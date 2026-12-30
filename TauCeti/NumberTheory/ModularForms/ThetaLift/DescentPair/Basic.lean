@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicMod
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Weight
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
 public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
@@ -43,7 +44,9 @@ the forms on `V` of this weight, of level `K_O` with this character
 doubled parameter `l_O` of the weight (`TauCeti.ThetaLift.DescentPair.paramV`); the parameters on
 `W` that fit the pair (`TauCeti.ThetaLift.DescentPair.FitsParams`); the characters
 `ν_W = υ^{r₋}` and `ν_V = μ υ^{⌊n/2⌋}` (`TauCeti.ThetaLift.DescentPair.charW`,
-`TauCeti.ThetaLift.DescentPair.charV`), read through their values `χ(ϖ_w) q^{m/2}` at uniformisers
+`TauCeti.ThetaLift.DescentPair.charV`, and as norm-one automorphic characters
+`TauCeti.ThetaLift.DescentPair.charWAut`, `TauCeti.ThetaLift.DescentPair.charVAut`), read through
+their values `χ(ϖ_w) q^{m/2}` at uniformisers
 (`TauCeti.WeilData.frobeniusValue`); and the lift Hecke polynomials of forms on `V`
 (`TauCeti.ThetaLift.DescentPair.HasLiftHeckePolynomial`), indexed by the split places `w` such
 that neither `w` nor its conjugate is a level place
@@ -505,6 +508,39 @@ theorem charV_apply (D : WeilData Φ) (x : normOneIdeles E⁺ E) :
       HeckeCharacter.normOneRestriction D.υ x ^ (n / 2) := by
   simp only [charV, mul_apply, ContinuousMonoidHom.coe_comp, Function.comp_apply,
     ContinuousMulEquiv.coe_toContinuousMonoidHom, pow_apply]
+
+/-- The character `ν_W = υ^{r₋}` is trivial on rational norm-one ideles. -/
+theorem charW_apply_of_mem_principalSubgroup (D : WeilData Φ) (x : normOneIdeles E⁺ E)
+    (hx : x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E) : O.charW D x = 1 := by
+  rw [charW_apply, D.υ.normOneRestriction_apply_of_mem_principalSubgroup x hx, one_pow]
+
+/-- The character `ν_V = μ υ^{⌊n/2⌋}` is trivial on rational norm-one ideles. -/
+theorem charV_apply_of_mem_principalSubgroup (D : WeilData Φ) (x : normOneIdeles E⁺ E)
+    (hx : x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E) : O.charV D x = 1 := by
+  rw [charV_apply, O.apply_principal (normOneIdelesEquivKer E⁺ E x) (by simpa using hx),
+    D.υ.normOneRestriction_apply_of_mem_principalSubgroup x hx, one_pow, one_mul]
+
+/-- The character `ν_W = υ^{r₋}` as a norm-one automorphic character. -/
+def charWAut (D : WeilData Φ) : HeckeCharacter.normOneAutomorphicCharacters E :=
+  HeckeCharacter.circleNormOneAutomorphicCharacter (O.charW D)
+    (O.charW_apply_of_mem_principalSubgroup D)
+
+/-- The character `ν_V = μ υ^{⌊n/2⌋}` as a norm-one automorphic character. -/
+def charVAut (D : WeilData Φ) : HeckeCharacter.normOneAutomorphicCharacters E :=
+  HeckeCharacter.circleNormOneAutomorphicCharacter (O.charV D)
+    (O.charV_apply_of_mem_principalSubgroup D)
+
+/-- The value of `charWAut` at `x` is `ν_W(x)` viewed in `ℂˣ`. -/
+@[simp]
+theorem charWAut_apply (D : WeilData Φ) (x : normOneIdeles E⁺ E) :
+    (O.charWAut D).val x = Circle.toUnits (O.charW D x) := by
+  rw [charWAut, HeckeCharacter.circleNormOneAutomorphicCharacter_apply]
+
+/-- The value of `charVAut` at `x` is `ν_V(x)` viewed in `ℂˣ`. -/
+@[simp]
+theorem charVAut_apply (D : WeilData Φ) (x : normOneIdeles E⁺ E) :
+    (O.charVAut D).val x = Circle.toUnits (O.charV D x) := by
+  rw [charVAut, HeckeCharacter.circleNormOneAutomorphicCharacter_apply]
 
 /-- The places at which the lift Hecke polynomials are read: the split places `w` such that
 neither `w` nor its conjugate is a level place. -/

@@ -9,13 +9,13 @@ public import Mathlib.NumberTheory.MulChar.Basic
 public import TauCeti.GroupTheory.DoubleCoset.ClassSum
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Fock
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.LevelModulus
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.CoefficientMap
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.ColumnWeight
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Modulus.Coefficient
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Refinement
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Basic
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import TauCeti.NumberTheory.ThetaLift.DescentBlock.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient
 
 /-!
@@ -26,35 +26,34 @@ and Weil data `D`, with hermitian space `W` of rank `r` and signs `ε`, definite
 embedding `r ↪ Fin n`, and disjoint chosen and twist places `C` and `Q`. This file constructs the
 remaining objects attached to `O`:
 
-* the automorphic characters `ν_W = υ^{r₋}` (`TauCeti.ThetaLift.DescentPair.charWAut`) and
-  `ν_V = μ υ^{⌊n/2⌋}` (`TauCeti.ThetaLift.DescentPair.charVAut`) of `U(1)`, and the theta kernel
-  of `(W, V)` with these characters (`TauCeti.ThetaLift.DescentPair.pairThetaKernel`);
+* the theta kernel of `(W, V)` with the norm-one automorphic characters
+  `ν_W = υ^{r₋}` (`TauCeti.ThetaLift.DescentPair.charWAut`) and
+  `ν_V = μ υ^{⌊n/2⌋}` (`TauCeti.ThetaLift.DescentPair.charVAut`)
+  (`TauCeti.ThetaLift.DescentPair.pairThetaKernel`);
 * the **block datum** `Ψ_bl ⊗ vac` on `Hom(W, V)` (`TauCeti.ThetaLift.DescentPair.blockDatum`),
-  given at the level places by `TauCeti.ThetaLift.DescentPair.residueBlockDatum` (equal to
+  given at the level places by `TauCeti.ThetaLift.DescentPair.residueBlockDatum` (built from
+  `TauCeti.ThetaLift.descentBlockDatum` after row reindexing, equal to
   `∏_{w ∈ Q} ψ_w(det of the rows of r)` when the reductions at the chosen places are the inclusion
   matrix of `O.embedding`, and `0` otherwise) and by the vacuum elsewhere, together with the Fock
   datum `v_{P_ξ} ⊗ Ψ_bl ⊗ vac` (`TauCeti.ThetaLift.DescentPair.fockDatum`);
 * the conjugate theta kernel (`TauCeti.ThetaLift.DescentPair.conjKernel`) and the **normalised
   descent** (`TauCeti.ThetaLift.DescentPair.normalizedDescent`), mapping an algebraic form `Ξ` on
-  `V` (in the tableau-coordinate model `TauCeti.ThetaLift.DescentPair.schurFormsV`, equivalent to
-  `O.formsV`) to the class sum over `K_O` of
+  `V` (in the tableau-coordinate model `TauCeti.ThetaLift.DescentPair.schurFormsV`, identified with
+  `O.formsV` via `TauCeti.ThetaLift.DescentPair.schurFormsVEquiv`) to the class sum over `K_O` of
   `conj θ(ω(g, (1, h))(v_{P_{star ξ}} ⊗ Ψ_bl ⊗ vac))` applied to `Ξ(h)`.
 
 ## Main definitions
 
-* `TauCeti.ThetaLift.DescentPair.charWAut`, `TauCeti.ThetaLift.DescentPair.charVAut`: the
-  characters `ν_W` and `ν_V` as norm-one automorphic characters.
 * `TauCeti.ThetaLift.DescentPair.pairThetaKernel`: the theta kernel of `(W, V)` with `ν_W`, `ν_V`.
-* `TauCeti.ThetaLift.DescentPair.levelModulusResidue`: the reduction `Ô ⧸ (M^c Q)Ô →+* 𝔽_w` at a
-  level place `w` for `c ≠ 0`.
 * `TauCeti.ThetaLift.DescentPair.residueBlockDatum`, `TauCeti.ThetaLift.DescentPair.blockDatumFun`:
   the block datum `Ψ_bl` on residue matrices and modulo `M^c Q`.
 * `TauCeti.ThetaLift.DescentPair.blockDatum`, `TauCeti.ThetaLift.DescentPair.fockDatum`: the finite
   datum `Ψ_bl ⊗ vac` and the Fock datum `v_{P_ξ} ⊗ Ψ_bl ⊗ vac` in `𝒮(Hom(W, V))`.
 * `TauCeti.ThetaLift.DescentPair.conjKernel`: the linear form
   `ξ ↦ conj θ(ω(g, (1, h))(v_{P_{star ξ}} ⊗ Ψ_bl ⊗ vac))`.
-* `TauCeti.ThetaLift.DescentPair.schurWeightRep`, `TauCeti.ThetaLift.DescentPair.schurFormsV`: the
-  weight representation and forms on `V` in tableau coordinates.
+* `TauCeti.ThetaLift.DescentPair.schurWeightRep`, `TauCeti.ThetaLift.DescentPair.schurFormsV`,
+  `TauCeti.ThetaLift.DescentPair.schurFormsVEquiv`: the weight representation and forms on `V` in
+  tableau coordinates and their linear equivalence with `O.formsV`.
 * `TauCeti.ThetaLift.DescentPair.normalizedDescent`: the normalised descent from `O.schurFormsV` to
   functions on `U(W)(𝔸)`.
 
@@ -101,38 +100,7 @@ local notation "𝔽" w => IsLocalRing.ResidueField (HeightOneSpectrum.adicCompl
 
 variable {Φ : CMType E} {r : Type*} [Fintype r] [DecidableEq r] {n : ℕ} (O : DescentPair Φ r n)
 
-/-! ### The automorphic characters and the theta kernel of `(W, V)` -/
-
-/-- The character `ν_W = υ^{r₋}` is trivial on rational norm-one ideles. -/
-theorem charW_apply_of_mem_principalSubgroup (D : WeilData Φ) (x : normOneIdeles E⁺ E)
-    (hx : x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E) : O.charW D x = 1 := by
-  rw [charW_apply, D.υ.normOneRestriction_apply_of_mem_principalSubgroup x hx, one_pow]
-
-/-- The character `ν_V = μ υ^{⌊n/2⌋}` is trivial on rational norm-one ideles. -/
-theorem charV_apply_of_mem_principalSubgroup (D : WeilData Φ) (x : normOneIdeles E⁺ E)
-    (hx : x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E) : O.charV D x = 1 := by
-  rw [charV_apply, O.apply_principal (normOneIdelesEquivKer E⁺ E x) (by simpa using hx),
-    D.υ.normOneRestriction_apply_of_mem_principalSubgroup x hx, one_pow, one_mul]
-
-/-- The character `ν_W = υ^{r₋}` as a norm-one automorphic character. -/
-def charWAut (D : WeilData Φ) : normOneAutomorphicCharacters E :=
-  circleNormOneAutomorphicCharacter (O.charW D) (O.charW_apply_of_mem_principalSubgroup D)
-
-/-- The character `ν_V = μ υ^{⌊n/2⌋}` as a norm-one automorphic character. -/
-def charVAut (D : WeilData Φ) : normOneAutomorphicCharacters E :=
-  circleNormOneAutomorphicCharacter (O.charV D) (O.charV_apply_of_mem_principalSubgroup D)
-
-/-- The value of `charWAut` at `x` is `ν_W(x)` viewed in `ℂˣ`. -/
-@[simp]
-theorem charWAut_apply (D : WeilData Φ) (x : normOneIdeles E⁺ E) :
-    (O.charWAut D).val x = Circle.toUnits (O.charW D x) := by
-  rw [charWAut, circleNormOneAutomorphicCharacter_apply]
-
-/-- The value of `charVAut` at `x` is `ν_V(x)` viewed in `ℂˣ`. -/
-@[simp]
-theorem charVAut_apply (D : WeilData Φ) (x : normOneIdeles E⁺ E) :
-    (O.charVAut D).val x = Circle.toUnits (O.charV D x) := by
-  rw [charVAut, circleNormOneAutomorphicCharacter_apply]
+/-! ### The theta kernel of `(W, V)` -/
 
 /-- The theta kernel of `(W, V)` with the characters `ν_W = O.charWAut D` and `ν_V = O.charVAut D`,
 for a bounded linear form `θ` on `𝒮(Hom(W, V))` invariant under the rational vectors of
@@ -164,65 +132,53 @@ theorem pairThetaKernel_theta (D : WeilData Φ) {ζ₄ ζ₇ : E} (h₄ : IsPrim
     (O.pairThetaKernel D h₄ h₇ hθ).θ = θ :=
   D.pairThetaKernel_theta (O.charWAut D) (O.charVAut D) h₄ h₇ hθ
 
-/-! ### Reductions modulo the level modulus and the block datum -/
-
-/-- Every level place divides the finite part of the level modulus `M^c Q` for `c ≠ 0`. -/
-theorem finitePart_levelModulus_le_asIdeal {c : ℕ} (hc : c ≠ 0) (i : O.chosen ⊕ O.twist) :
-    (O.levelModulus c).finitePart ≤ (columnFixingPlaces O.chosen O.twist i).asIdeal := by
-  have hmem : columnFixingPlaces O.chosen O.twist i ∈ (O.levelModulus c).support := by
-    rw [O.support_levelModulus hc]
-    exact O.columnFixingPlaces_mem_levelPlaces i
-  exact Ideal.dvd_iff_le.mp ((Modulus.mem_support_iff _ _).mp hmem)
-
-/-- For `c ≠ 0` and a level place `w`, the ring homomorphism `Ô ⧸ (M^c Q)Ô →+* 𝔽_w` reducing
-modulo `w`. -/
-def levelModulusResidue {c : ℕ} (hc : c ≠ 0) (i : O.chosen ⊕ O.twist) :
-    integralAdeles (𝓞 E) E ⧸ completedIdeal E (O.levelModulus c).finitePart →+*
-      𝔽 (columnFixingPlaces O.chosen O.twist i) :=
-  (columnFixingPlaces O.chosen O.twist i).quotientCompletedIdealResidue E
-    (O.finitePart_levelModulus_le_asIdeal hc i)
-
-/-- Reducing the class of `x ∈ Ô` modulo `M^c Q` at a level place `w` gives the local residue of
-`x` at `w`. -/
-@[simp]
-theorem levelModulusResidue_mk {c : ℕ} (hc : c ≠ 0) (i : O.chosen ⊕ O.twist)
-    (x : integralAdeles (𝓞 E) E) :
-    O.levelModulusResidue hc i (Ideal.Quotient.mk _ x) =
-      IsLocalRing.residue _ (integralProj E (columnFixingPlaces O.chosen O.twist i) x) :=
-  (columnFixingPlaces O.chosen O.twist i).quotientCompletedIdealResidue_mk _ x
-
-/-- Increasing the exponent of the chosen places in the level modulus shrinks its finite part. -/
-theorem finitePart_levelModulus_le_of_le {c₁ c₂ : ℕ} (h : c₁ ≤ c₂) :
-    (O.levelModulus c₂).finitePart ≤ (O.levelModulus c₁).finitePart := by
-  rw [finitePart_levelModulus, finitePart_levelModulus]
-  exact Ideal.mul_mono_left (Ideal.pow_le_pow_right h)
-
-/-- The reduction `Ô ⧸ (M^{c₂} Q)Ô →+* 𝔽_w` factors through `Ô ⧸ (M^{c₁} Q)Ô` for `0 < c₁ ≤ c₂`. -/
-@[simp]
-theorem levelModulusResidue_factor {c₁ c₂ : ℕ} (hc₁ : c₁ ≠ 0) (h : c₁ ≤ c₂)
-    (i : O.chosen ⊕ O.twist)
-    (x : integralAdeles (𝓞 E) E ⧸ completedIdeal E (O.levelModulus c₂).finitePart) :
-    O.levelModulusResidue hc₁ i
-        (Ideal.Quotient.factor (completedIdeal_mono E (O.finitePart_levelModulus_le_of_le h)) x) =
-      O.levelModulusResidue (Nat.pos_iff_ne_zero.mp (lt_of_lt_of_le (Nat.pos_of_ne_zero hc₁) h)) i
-        x := by
-  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rw [Ideal.Quotient.factor_mk, levelModulusResidue_mk, levelModulusResidue_mk]
+/-! ### The block datum -/
 
 open Classical in
+/-- Row reindexing `r ⊕ (Set.range O.embedding)ᶜ ≃ Fin n` placing the image of `O.embedding`
+first. -/
+private def rowReindex : r ⊕ ↑(Set.range O.embedding)ᶜ ≃ Fin n :=
+  (O.embedding.toEquivRange.sumCongr (Equiv.refl _)).trans
+    (Equiv.Set.sumCompl (Set.range O.embedding))
+
+private theorem submatrix_rowReindex_eq_fromRows_iff {k : Type*} [Zero k] [One k]
+    (X : Matrix (Fin n) r k) :
+    X.submatrix O.rowReindex id = Matrix.fromRows 1 0 ↔
+      X = Matrix.of (fun a b ↦ if a = O.embedding b then 1 else 0) := by
+  classical
+  constructor
+  · intro h
+    ext a b
+    have := congrFun (congrFun h (O.rowReindex.symm a)) b
+    simp only [submatrix_apply, Equiv.apply_symm_apply, id_eq] at this
+    rw [this, Matrix.of_apply]
+    by_cases ha : a ∈ Set.range O.embedding
+    · obtain ⟨a', rfl⟩ := ha
+      have hsymm : O.rowReindex.symm (O.embedding a') = Sum.inl a' :=
+        O.rowReindex.symm_apply_eq.mpr rfl
+      simp only [hsymm, Matrix.fromRows_apply_inl, Matrix.one_apply, O.embedding.injective.eq_iff]
+    · have hsymm : O.rowReindex.symm a = Sum.inr ⟨a, ha⟩ :=
+        O.rowReindex.symm_apply_eq.mpr rfl
+      have hne : a ≠ O.embedding b := fun h' ↦ ha ⟨b, h'.symm⟩
+      rw [hsymm, Matrix.fromRows_apply_inr, Matrix.zero_apply, ite_eq_right hne]
+  · rintro rfl
+    ext (a | ⟨a, ha⟩) b
+    · simp [rowReindex, Matrix.one_apply, O.embedding.injective.eq_iff]
+    · have hne : a ≠ O.embedding b := fun h' ↦ ha ⟨b, h'.symm⟩
+      simp [rowReindex, hne]
+
 /-- The **block datum `Ψ_bl` on residue matrices**: for a family `X` of `n × r` matrices over the
-residue fields at the level places, `Ψ_bl(X)` is `∏_{w ∈ Q} ψ_w(det(X_w|_r))` (extended by `0` on
-non-units) if `X_w` is the inclusion matrix of `O.embedding` at every chosen place `w ∈ C`, and
+residue fields at the level places, `Ψ_bl(X)` is `descentBlockDatum` after reindexing the rows by
+`r ⊕ (Set.range O.embedding)ᶜ ≃ Fin n`, so it equals `∏_{w ∈ Q} ψ_w(det(X_w|_r))` (extended by `0`
+on non-units) if `X_w` is the inclusion matrix of `O.embedding` at every chosen place `w ∈ C`, and
 `0` otherwise. -/
 def residueBlockDatum
     (X : ∀ i : O.chosen ⊕ O.twist, Matrix (Fin n) r (𝔽 (columnFixingPlaces O.chosen O.twist i))) :
     ℂ :=
-  if ∀ w : O.chosen,
-      X (.inl w) = Matrix.of (fun a b ↦ if a = O.embedding b then 1 else 0) then
-    ∏ w : O.twist,
-      MulChar.ofUnitHom (Circle.toUnits.comp (O.twistTamePart w))
-        ((X (.inr w)).submatrix O.embedding id).det
-  else 0
+  descentBlockDatum
+    (fun w : O.twist ↦ MulChar.ofUnitHom (Circle.toUnits.comp (O.twistTamePart w)))
+    (fun w : O.chosen ↦ (X (.inl w)).submatrix O.rowReindex id)
+    (fun w : O.twist ↦ (X (.inr w)).submatrix O.rowReindex id)
 
 /-- The defining formula of `residueBlockDatum`. -/
 theorem residueBlockDatum_def
@@ -236,8 +192,13 @@ theorem residueBlockDatum_def
           MulChar.ofUnitHom (Circle.toUnits.comp (O.twistTamePart w))
             ((X (.inr w)).submatrix O.embedding id).det
       else 0 := by
-  unfold residueBlockDatum
-  congr
+  classical
+  refine (descentBlockDatum_def
+    (fun w : O.twist ↦ MulChar.ofUnitHom (Circle.toUnits.comp (O.twistTamePart w)))
+    (fun w : O.chosen ↦ (X (.inl w)).submatrix O.rowReindex id)
+    (fun w : O.twist ↦ (X (.inr w)).submatrix O.rowReindex id)).trans ?_
+  simp only [O.submatrix_rowReindex_eq_fromRows_iff]
+  rfl
 
 /-- When every chosen-place matrix is the inclusion matrix of `O.embedding`, `residueBlockDatum`
 is the product over the twist places of `ψ_w` of the determinant of the rows indexed by `r`. -/
@@ -269,20 +230,12 @@ theorem residueBlockDatum_ne_zero_iff
       (∀ w : O.chosen,
         X (.inl w) = Matrix.of (fun a b ↦ if a = O.embedding b then 1 else 0)) ∧
       ∀ w : O.twist, IsUnit ((X (.inr w)).submatrix O.embedding id) := by
-  classical
-  by_cases h : ∀ w : O.chosen,
-      X (.inl w) = Matrix.of (fun a b ↦ if a = O.embedding b then 1 else 0)
-  · rw [residueBlockDatum_of_forall_eq O h, and_iff_right h]
-    simp_rw [isUnit_iff_isUnit_det]
-    refine ⟨fun hn w ↦ (MulChar.apply_ne_zero_iff
-        (χ := MulChar.ofUnitHom (Circle.toUnits.comp (O.twistTamePart w)))).mp fun hz ↦ hn ?_,
-      fun hu ↦ ?_⟩
-    · exact Finset.prod_eq_zero (Finset.mem_univ w) hz
-    · exact Finset.prod_ne_zero_iff.mpr fun w _ ↦
-        (MulChar.apply_ne_zero_iff
-          (χ := MulChar.ofUnitHom (Circle.toUnits.comp (O.twistTamePart w)))).mpr (hu w)
-  · rw [residueBlockDatum_of_not_forall_eq O h]
-    exact ⟨fun h0 ↦ absurd rfl h0, fun h' ↦ absurd h'.1 h⟩
+  refine (descentBlockDatum_ne_zero_iff
+    (fun w : O.twist ↦ MulChar.ofUnitHom (Circle.toUnits.comp (O.twistTamePart w)))
+    (fun w : O.chosen ↦ (X (.inl w)).submatrix O.rowReindex id)
+    (fun w : O.twist ↦ (X (.inr w)).submatrix O.rowReindex id)).trans ?_
+  simp only [O.submatrix_rowReindex_eq_fromRows_iff]
+  rfl
 
 /-- The block datum `Ψ_bl` as a function of matrices modulo `M^c Q` (`c ≠ 0`), obtained by reducing
 each entry at every level place and applying `residueBlockDatum`. -/
@@ -306,13 +259,6 @@ theorem blockDatumFun_comp_factor {c₁ c₂ : ℕ} (hc₁ : c₁ ≠ 0) (h : c�
         (Ideal.Quotient.factor (completedIdeal_mono E (O.finitePart_levelModulus_le_of_le h)) ∘ x) =
       O.blockDatumFun (Nat.pos_iff_ne_zero.mp (lt_of_lt_of_le (Nat.pos_of_ne_zero hc₁) h)) x := by
   simp only [blockDatumFun_def, Function.comp_apply, O.levelModulusResidue_factor hc₁ h]
-
-/-- The Young diagram `O.weightShape τ` equals `YoungDiagram.columnDiagram n (O.columnWeight τ)`. -/
-theorem weightShape_eq_columnDiagram (τ : InfinitePlace E) :
-    O.weightShape τ = YoungDiagram.columnDiagram n (O.columnWeight τ) :=
-  YoungDiagram.ext (Finset.ext fun ⟨i, j⟩ ↦ by
-    simp only [YoungDiagram.mem_cells, YoungDiagram.mem_iff_lt_rowLen, weightShape_def,
-      YoungDiagram.rowLen_ofColCounts, YoungDiagram.rowLen_columnDiagram])
 
 section Data
 
@@ -448,6 +394,32 @@ theorem nonempty_equiv_schurWeightRep_weightRep
   generalize O.weightShape = μ at inst h ⊢
   subst h
   exact Φ.nonempty_equiv_schurWeightRep_columnWeightRep
+
+/-- A linear equivalence between the tableau-coordinate forms `O.schurFormsV` and the forms
+`O.formsV` of the pair, induced by a representation equivalence `e : O.schurWeightRep.Equiv
+O.weightRep`. -/
+def schurFormsVEquiv [∀ τ, DecidableEq (BoundedSSYT n (O.weightShape τ))]
+    (e : O.schurWeightRep.Equiv O.weightRep) : O.schurFormsV ≃ₗ[ℂ] O.formsV :=
+  (FramedHermitianSpace.standard E (Fin n)).algebraicModularFormsOfLevelEquiv e
+    O.levelGroup O.levelChar
+
+/-- The image of a form `Ξ ∈ O.schurFormsV` under `O.schurFormsVEquiv e` evaluates at `g` to
+`e (Ξ g)`. -/
+@[simp]
+theorem schurFormsVEquiv_apply_val_val [∀ τ, DecidableEq (BoundedSSYT n (O.weightShape τ))]
+    (e : O.schurWeightRep.Equiv O.weightRep) (Ξ : O.schurFormsV)
+    (g : finiteAdelicUnitaryGroup E (Fin n)) :
+    (O.schurFormsVEquiv e Ξ).val.val g = e (Ξ.val.val g) :=
+  (FramedHermitianSpace.standard E (Fin n)).algebraicModularFormsOfLevelEquiv_apply_val_val e Ξ g
+
+/-- The inverse of `O.schurFormsVEquiv e` evaluates at `g` to `e.symm (Ξ g)`. -/
+@[simp]
+theorem schurFormsVEquiv_symm_apply_val_val [∀ τ, DecidableEq (BoundedSSYT n (O.weightShape τ))]
+    (e : O.schurWeightRep.Equiv O.weightRep) (Ξ : O.formsV)
+    (g : finiteAdelicUnitaryGroup E (Fin n)) :
+    ((O.schurFormsVEquiv e).symm Ξ).val.val g = e.symm (Ξ.val.val g) :=
+  (FramedHermitianSpace.standard E (Fin n)).algebraicModularFormsOfLevelEquiv_symm_apply_val_val
+    e Ξ g
 
 /-- The **normalised descent** of a form `Ξ` on `V` (in tableau coordinates) to a function on
 `U(W)(𝔸)`: at `g`, the class sum over `K_O` of

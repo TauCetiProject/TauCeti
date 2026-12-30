@@ -109,6 +109,18 @@ theorem quotientCompletedIdealResidue_mk (v : HeightOneSpectrum R) {N : Ideal R}
       IsLocalRing.residue _ (integralProj K v x) :=
   Ideal.Quotient.lift_mk _ _ _
 
+/-- For ideals `N₂ ≤ N₁ ≤ v.asIdeal`, the residue map `Ô ⧸ N₂Ô → k_v` factors through
+`Ô ⧸ N₁Ô`. -/
+@[simp]
+theorem quotientCompletedIdealResidue_factor (v : HeightOneSpectrum R) {N₁ N₂ : Ideal R}
+    (h₁ : N₁ ≤ v.asIdeal) (h₂ : N₂ ≤ N₁) (x : integralAdeles R K ⧸ completedIdeal K N₂) :
+    v.quotientCompletedIdealResidue K h₁
+        (Ideal.Quotient.factor (completedIdeal_mono K h₂) x) =
+      v.quotientCompletedIdealResidue K (h₂.trans h₁) x := by
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rw [Ideal.Quotient.factor_mk, quotientCompletedIdealResidue_mk,
+    quotientCompletedIdealResidue_mk]
+
 /-- For a unit of the integral adeles, congruence to `1` modulo the completed prime `v`
 is equivalent to reduction of its finite idele to `1` at `v`. -/
 theorem sub_one_mem_completedIdeal_iff_integralUnitsReduction_eq_one

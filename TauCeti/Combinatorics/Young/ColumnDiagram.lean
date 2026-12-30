@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.BetaNumbers.Free
+public import TauCeti.Combinatorics.Young.OfColCounts
 
 /-!
 # Young diagrams from column multiplicities
@@ -31,6 +32,8 @@ they are the negatives of the beta numbers of `ν`.
 ## Main results
 
 * `YoungDiagram.rowLen_columnDiagram`: the rows of the column diagram.
+* `YoungDiagram.ofColCounts_eq_columnDiagram`: `ofColCounts n c` coincides with
+  `columnDiagram n c`.
 * `YoungDiagram.card_filter_colLen_eq_columnMultiplicity`: the column multiplicities count the
   columns of a given height.
 * `YoungDiagram.sum_Ioo_columnMultiplicity_add`,
@@ -71,6 +74,11 @@ theorem rowLen_columnDiagram (n : ℕ) (κ : ℕ → ℕ) (p : ℕ) :
 /-- The column diagram has at most `n` rows. -/
 theorem colLen_zero_columnDiagram_le (n : ℕ) (κ : ℕ → ℕ) : (columnDiagram n κ).colLen 0 ≤ n :=
   colLen_zero_ofRowLensFin_le _ _
+
+/-- The Young diagram `ofColCounts n c` coincides with `columnDiagram n c`. -/
+theorem ofColCounts_eq_columnDiagram (n : ℕ) (c : ℕ → ℕ) :
+    ofColCounts n c = columnDiagram n c :=
+  rowLen_injective (funext fun i ↦ by rw [rowLen_ofColCounts, rowLen_columnDiagram])
 
 /-- The **column multiplicities** `h ↦ ν.rowLen (h - 1) - ν.rowLen h` of a Young diagram: for
 `h > 0`, the number of columns of height `h`. -/
