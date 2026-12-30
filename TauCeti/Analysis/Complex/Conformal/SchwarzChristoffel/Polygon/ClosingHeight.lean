@@ -9,14 +9,14 @@ public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Polygon.Edge
 import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Polygon.ClosingVertexSeparation
 
 /-!
-# Closing-side separation from vertex heights
+# Simplicity of the Schwarz--Christoffel boundary from vertex heights
 
-For a Schwarz--Christoffel polygon with possibly reentrant corners, strict height of every
-intermediate vertex above the horizontal closing line keeps the bounded sides away from
-both closing sides except at their prescribed endpoints. Together with a bounded-side
-intersection check, this proves simplicity of the compactified boundary. The height
-condition is finite and geometric, so it can be checked independently of the analytic
-construction of the vertices.
+This file combines a bounded-side intersection check with the closing-side separation proved in
+`Polygon.ClosingVertexSeparation`, where strict height of every intermediate vertex above the
+horizontal closing line keeps the bounded sides away from both closing sides except at their
+prescribed endpoints. The result is that the compactified boundary is simple, also for reentrant
+corners. The height condition is finite and geometric, so it can be checked independently of the
+analytic construction of the vertices.
 
 ## References
 

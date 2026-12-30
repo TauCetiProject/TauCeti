@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Polygon.Basic
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Turning
+import TauCeti.Analysis.Complex.Angle
 import TauCeti.Analysis.Complex.PlaneSeparation.Segment
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.ClosedEdge
@@ -135,11 +136,7 @@ theorem im_exp_neg_mul_schwarzChristoffelVertex_succ_sub_eq
         Real.sin (schwarzChristoffelEdgeAngle a e (a k.castSucc) - θ) := by
   conv_lhs => rw [schwarzChristoffelVertex_succ_sub_eq_norm_mul a e z₀ ha k
     hfinite_left hfinite_right]
-  rw [mul_left_comm, ← Complex.exp_add,
-    show -(θ : ℂ) * Complex.I + schwarzChristoffelEdgeAngle a e (a k.castSucc) * Complex.I =
-      ((schwarzChristoffelEdgeAngle a e (a k.castSucc) - θ : ℝ) : ℂ) * Complex.I by
-        push_cast; ring,
-    Complex.im_ofReal_mul, Complex.exp_ofReal_mul_I_im]
+  exact Complex.im_exp_neg_mul_mul_ofReal_mul_exp _ _ _
 
 /-- Two bounded Schwarz--Christoffel sides are disjoint if the chord from the
 end of the first side to the beginning of the second has a strict signed height,
@@ -179,31 +176,31 @@ theorem disjoint_schwarzChristoffelPolygon_bounded_edgeSet_of_chord_sine
       ‖V j.succ - V j.castSucc‖ * Real.sin (θj - θi) :=
     im_exp_neg_mul_schwarzChristoffelVertex_succ_sub_eq
       a e z₀ ha θi j hj₀ hj₁
-  have hfirst : (c * (V j.castSucc - V i.castSucc)).im =
-      (c * (V j.castSucc - V i.succ)).im := by
-    have h : V j.castSucc - V i.castSucc =
-        (V j.castSucc - V i.succ) + (V i.succ - V i.castSucc) := by ring
-    rw [h, mul_add, Complex.add_im, hline, add_zero]
-  have hlast : (c * (V j.succ - V i.castSucc)).im =
-      (c * (V j.castSucc - V i.castSucc)).im +
-        (c * (V j.succ - V j.castSucc)).im := by
-    have h : V j.succ - V i.castSucc =
-        (V j.castSucc - V i.castSucc) + (V j.succ - V j.castSucc) := by ring
-    rw [h, mul_add, Complex.add_im]
   simp only [schwarzChristoffelPolygon_edgeSet_castSucc_castSucc]
   rcases hsep with ⟨hchord, hsin⟩ | ⟨hchord, hsin⟩
-  · apply disjoint_segment_of_im_mul_sub_pos c (V i.castSucc) (V i.succ)
+  · have hj : 0 ≤ (c * (V j.succ - V j.castSucc)).im := by
+      rw [hstep]
+      exact mul_nonneg (norm_nonneg _) hsin
+    apply disjoint_segment_of_im_mul_sub_pos c (V i.castSucc) (V i.succ)
       (V j.castSucc) (V j.succ) hline
-    · rw [hfirst]
-      exact hchord
-    · rw [hlast, hfirst, hstep]
-      exact add_pos_of_pos_of_nonneg hchord (mul_nonneg (norm_nonneg _) hsin)
-  · apply disjoint_segment_of_im_mul_sub_neg c (V i.castSucc) (V i.succ)
-      (V j.castSucc) (V j.succ) hline
-    · rw [hfirst]
-      exact hchord
-    · rw [hlast, hfirst, hstep]
-      exact add_neg_of_neg_of_nonpos hchord (mul_nonpos_of_nonneg_of_nonpos (norm_nonneg _) hsin)
+    · simpa using Complex.im_mul_lineMap_sub_pos c (V i.castSucc) (V i.succ)
+        (V j.castSucc) (V j.succ) 0 0 le_rfl hline hchord hj
+    · simpa using Complex.im_mul_lineMap_sub_pos c (V i.castSucc) (V i.succ)
+        (V j.castSucc) (V j.succ) 0 1 zero_le_one hline hchord hj
+  · have hline' : (-c * (V i.succ - V i.castSucc)).im = 0 := by
+      rw [neg_mul, Complex.neg_im, hline, neg_zero]
+    have hchord' : 0 < (-c * (V j.castSucc - V i.succ)).im := by
+      rw [neg_mul, Complex.neg_im]
+      exact neg_pos.mpr hchord
+    have hj : 0 ≤ (-c * (V j.succ - V j.castSucc)).im := by
+      rw [neg_mul, Complex.neg_im, hstep]
+      exact neg_nonneg.mpr (mul_nonpos_of_nonneg_of_nonpos (norm_nonneg _) hsin)
+    apply disjoint_segment_of_im_mul_sub_pos (-c) (V i.castSucc) (V i.succ)
+      (V j.castSucc) (V j.succ) hline'
+    · simpa using Complex.im_mul_lineMap_sub_pos (-c) (V i.castSucc) (V i.succ)
+        (V j.castSucc) (V j.succ) 0 0 le_rfl hline' hchord' hj
+    · simpa using Complex.im_mul_lineMap_sub_pos (-c) (V i.castSucc) (V i.succ)
+        (V j.castSucc) (V j.succ) 0 1 zero_le_one hline' hchord' hj
 
 private lemma norm_schwarzChristoffelVertex_succ_sub_pos (a e : Fin (n + 1) → ℝ)
     (z₀ : UpperHalfPlane) (ha : Monotone a) (i : Fin n) (hai : a i.castSucc < a i.succ)
