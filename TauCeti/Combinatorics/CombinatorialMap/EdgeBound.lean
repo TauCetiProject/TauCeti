@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.CombinatorialMap.EulerCharacteristic
 import TauCeti.Combinatorics.CombinatorialMap.Connectivity
-import TauCeti.Combinatorics.CombinatorialMap.DeleteEdge
+import TauCeti.Combinatorics.CombinatorialMap.DeleteEdge.Component
 import TauCeti.Combinatorics.Graph.Connectivity.Bridge.Basic
 import TauCeti.Data.Set.Card
 import TauCeti.GroupTheory.Perm.Cycle.Enumeration

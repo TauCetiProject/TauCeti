@@ -39,10 +39,13 @@ root `ρ` has to be mirrored with the root `α ρ`.
   the degree of the face of `α d`.
 * `TauCeti.CombinatorialMap.vertexOf_mirror_facePerm_zpow`: the face of `α d` in the mirror image
   visits the vertices of the face of `d` in the reverse order.
-* `TauCeti.CombinatorialMap.isConnected_mirror_iff`, `TauCeti.CombinatorialMap.eulerChar_mirror`,
-  `TauCeti.CombinatorialMap.genus_mirror`, `TauCeti.CombinatorialMap.isPlanar_mirror_iff`: the
-  mirror image preserves connectedness and, when there are finitely many darts, the Euler
-  characteristic, the genus and planarity.
+* `TauCeti.CombinatorialMap.isConnected_mirror_iff`,
+  `TauCeti.CombinatorialMap.card_connectedComponent_mirror`,
+  `TauCeti.CombinatorialMap.eulerChar_mirror`, `TauCeti.CombinatorialMap.genus_mirror`,
+  `TauCeti.CombinatorialMap.totalGenus_mirror` and
+  `TauCeti.CombinatorialMap.isPlanar_mirror_iff` show that reflection preserves connectedness,
+  the component count and, for finite maps, the Euler characteristic, genus, total genus
+  and planarity.
 * `TauCeti.CombinatorialMap.simple_multigraph_mirror_iff`: the mirror image has no loops and no
   multiple edges iff the map has none.
 * `TauCeti.CombinatorialMap.dist_graph_mirror`: the mirror image preserves the graph distance.
@@ -239,6 +242,13 @@ theorem cartographicGroup_mirror : M.mirror.cartographicGroup = M.cartographicGr
 theorem isConnected_mirror_iff : M.mirror.IsConnected ↔ M.IsConnected := by
   rw [isConnected_iff, isConnected_iff, cartographicGroup_mirror]
 
+/-- Reflection preserves the number of connected components. -/
+@[simp]
+theorem card_connectedComponent_mirror :
+    Nat.card M.mirror.ConnectedComponent = Nat.card M.ConnectedComponent := by
+  unfold ConnectedComponent
+  rw [cartographicGroup_mirror]
+
 section Finite
 
 variable [Finite D]
@@ -253,6 +263,11 @@ theorem eulerChar_mirror : M.mirror.eulerChar = M.eulerChar := by
 @[simp]
 theorem genus_mirror : M.mirror.genus = M.genus := by
   rw [genus_eq_toNat, eulerChar_mirror, genus_eq_toNat]
+
+/-- Reflection preserves the total genus. -/
+@[simp]
+theorem totalGenus_mirror : M.mirror.totalGenus = M.totalGenus := by
+  simp only [totalGenus_def, card_connectedComponent_mirror, eulerChar_mirror]
 
 /-- The mirror image is planar iff the map is. -/
 @[simp]

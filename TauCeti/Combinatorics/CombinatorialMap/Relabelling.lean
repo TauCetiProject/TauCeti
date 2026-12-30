@@ -54,8 +54,12 @@ symmetry**. The type of darts can be infinite in this statement.
 * `TauCeti.CombinatorialMap.transport_eq_iff`: the transport of `M` along `e` is `N` iff `e` is an
   isomorphism from `M` to `N`.
 * `TauCeti.CombinatorialMap.isConnected_transport_iff`,
+  `TauCeti.CombinatorialMap.card_connectedComponent_transport`,
   `TauCeti.CombinatorialMap.eulerChar_transport`, `TauCeti.CombinatorialMap.genus_transport`,
-  `TauCeti.CombinatorialMap.isPlanar_transport_iff`: transport preserves the global invariants.
+  `TauCeti.CombinatorialMap.totalGenus_transport` and
+  `TauCeti.CombinatorialMap.isPlanar_transport_iff` show that transport preserves connectedness,
+  the component count and, for finite maps, the Euler characteristic, genus, total genus
+  and planarity.
 * `TauCeti.CombinatorialMap.simple_multigraph_transport_iff`: the transported map has no loops and
   no multiple edges iff the map has none.
 * `TauCeti.CombinatorialMap.ballDarts_transport`: transport preserves the ball darts.
@@ -305,6 +309,14 @@ theorem toPermutationTriple_transport {n : ℕ} (f : D' ≃ Fin n) :
     (M.transport e).toPermutationTriple f = M.toPermutationTriple (e.trans f) :=
   PermutationTriple.ext_of_two (by ext; simp) (by ext; simp)
 
+/-- Transport preserves the number of connected components. -/
+@[simp]
+theorem card_connectedComponent_transport :
+    Nat.card (M.transport e).ConnectedComponent = Nat.card M.ConnectedComponent := by
+  unfold ConnectedComponent
+  rw [cartographicGroup_transport]
+  exact e.card_orbitRelQuotient_map_permCongrHom M.cartographicGroup
+
 section Finite
 
 variable [Finite D] [Finite D']
@@ -318,6 +330,11 @@ theorem eulerChar_transport : (M.transport e).eulerChar = M.eulerChar := by
 @[simp]
 theorem genus_transport : (M.transport e).genus = M.genus := by
   simp [genus_eq_toNat]
+
+/-- Transport preserves the total genus. -/
+@[simp]
+theorem totalGenus_transport : (M.transport e).totalGenus = M.totalGenus := by
+  simp only [totalGenus_def, card_connectedComponent_transport, eulerChar_transport]
 
 /-- Transport preserves planarity. -/
 @[simp]
