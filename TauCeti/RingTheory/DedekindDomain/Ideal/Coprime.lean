@@ -37,16 +37,10 @@ theorem isCoprime_iff_forall_notMem_or_notMem {a b : R} (hb : b ≠ 0) :
     IsCoprime a b ↔ ∀ v : HeightOneSpectrum R, a ∉ v.asIdeal ∨ b ∉ v.asIdeal := by
   refine ⟨fun h v ↦ (em (a ∈ v.asIdeal)).symm.imp id
     fun ha ↦ Ideal.IsPrime.notMem_of_isCoprime_of_mem h ha, fun h ↦ ?_⟩
-  by_contra hab
-  -- the proper ideal `(a, b)` lies in a maximal ideal, which is nonzero as it contains `b`
-  have hne : Ideal.span {a, b} ≠ ⊤ := fun htop ↦ hab <| by
-    rw [IsCoprime, ← Ideal.mem_span_pair, htop]
-    exact Submodule.mem_top
-  obtain ⟨M, hM, hle⟩ := Ideal.exists_le_maximal _ hne
-  have hbM : b ∈ M := hle (Ideal.subset_span (by simp))
-  have hM0 : M ≠ ⊥ := fun h0 ↦ hb (by simpa [h0] using hbM)
-  rcases h ⟨M, hM.isPrime, hM0⟩ with ha | hb'
-  · exact ha (hle (Ideal.subset_span (by simp)))
-  · exact hb' hbM
+  -- a prime containing `a` and `b` is nonzero, as it contains `b`
+  refine (Ideal.isCoprime_span_singleton_iff a b).1 <| Ideal.coprime_of_no_prime_ge
+    fun P ha hbP hP ↦ ?_
+  rw [Ideal.span_singleton_le_iff_mem] at ha hbP
+  exact (h ⟨P, hP, fun h0 ↦ hb (by simpa [h0] using hbP)⟩).elim (· ha) (· hbP)
 
 end IsDedekindDomain.HeightOneSpectrum

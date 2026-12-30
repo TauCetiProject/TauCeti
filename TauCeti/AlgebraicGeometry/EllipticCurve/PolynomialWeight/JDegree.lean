@@ -8,7 +8,6 @@ module
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Semistable
 public import TauCeti.AlgebraicGeometry.EllipticCurve.PolynomialWeight.Basic
-import TauCeti.FieldTheory.RatFunc.FractionDegree
 import TauCeti.RingTheory.DedekindDomain.Ideal.Coprime
 
 /-!
@@ -65,24 +64,6 @@ open Polynomial IsDedekindDomain IsDedekindDomain.HeightOneSpectrum
 
 namespace WeierstrassCurve.HasWeightAtMost
 
-section Reflect
-
-variable {R : Type*} [CommRing R] {W : WeierstrassCurve R[X]} {d : ℕ}
-
-/-- The value of `c₄` at `s = 0` on the chart at infinity is the coefficient of `t^(4d)` of `c₄`:
-it is nonzero exactly when `c₄`, as a section of `𝒪(4d)`, does not vanish at `∞`. -/
-theorem coeff_zero_reflect_c₄ (hW : W.HasWeightAtMost d) :
-    (W.reflect d).c₄.coeff 0 = W.c₄.coeff (4 * d) := by
-  rw [hW.reflect_c₄, coeff_reflect, revAt_zero]
-
-/-- The value of `Δ` at `s = 0` on the chart at infinity is the coefficient of `t^(12d)` of `Δ`:
-it is nonzero exactly when `Δ`, as a section of `𝒪(12d)`, does not vanish at `∞`. -/
-theorem coeff_zero_reflect_Δ (hW : W.HasWeightAtMost d) :
-    (W.reflect d).Δ.coeff 0 = W.Δ.coeff (12 * d) := by
-  rw [hW.reflect_Δ, coeff_reflect, revAt_zero]
-
-end Reflect
-
 variable {K : Type*} [Field K] {W : WeierstrassCurve K[X]} {d : ℕ}
 
 /-- **The equality case of the `j`-degree bound, polynomial form.** For a Weierstrass equation of
@@ -121,9 +102,6 @@ theorem mapDegree_j_eq_iff (hW : W.HasWeightAtMost d) [(W.baseChange (RatFunc K)
           (Localization.AtPrime (idealX K).asIdeal)) := by
   have hΔ : W.Δ ≠ 0 := fun h ↦ (W.baseChange (RatFunc K)).isUnit_Δ.ne_zero <| by
     rw [baseChange, map_Δ, h, map_zero]
-  have hj : (W.baseChange (RatFunc K)).j =
-      algebraMap K[X] (RatFunc K) W.c₄ ^ 3 / algebraMap K[X] (RatFunc K) W.Δ := by
-    rw [j_eq, baseChange, map_c₄, map_Δ, div_eq_inv_mul]
   -- at a height-one prime, good or multiplicative reduction says that `Δ` or `c₄` is a unit there
   have hred (V : WeierstrassCurve K[X]) (v : HeightOneSpectrum K[X]) :
       ((V.baseChange (RatFunc K)).HasGoodReduction (Localization.AtPrime v.asIdeal) ∨
@@ -132,8 +110,8 @@ theorem mapDegree_j_eq_iff (hW : W.HasWeightAtMost d) [(W.baseChange (RatFunc K)
     rw [hasGoodReduction_baseChange_iff_Δ_notMem,
       hasMultiplicativeReduction_baseChange_iff_Δ_mem_and_c₄_notMem]
     tauto
-  simp_rw [hj, hW.mapDegree_c₄_pow_div_Δ_eq_iff hΔ, isCoprime_iff_forall_notMem_or_notMem hΔ,
-    hred, idealX_span, Ideal.mem_span_singleton, X_dvd_iff, hW.coeff_zero_reflect_c₄,
-    hW.coeff_zero_reflect_Δ]
+  simp_rw [W.j_baseChange_ratFunc, hW.mapDegree_c₄_pow_div_Δ_eq_iff hΔ,
+    isCoprime_iff_forall_notMem_or_notMem hΔ, hred, idealX_span, Ideal.mem_span_singleton,
+    X_dvd_iff, hW.coeff_zero_reflect_c₄, hW.coeff_zero_reflect_Δ]
 
 end WeierstrassCurve.HasWeightAtMost
