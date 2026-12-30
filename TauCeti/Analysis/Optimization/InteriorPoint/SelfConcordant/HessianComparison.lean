@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.LocalNorm
+public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.DualLocalNorm
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.SecondDerivative.Symmetric
 import TauCeti.Analysis.Convex.Star
 import TauCeti.Analysis.ODE.Gronwall.Power
+import TauCeti.NumericalAnalysis.Galerkin.WellPosedness
 
 /-!
 # Comparison of the Hessians of a self-concordant function
@@ -26,6 +28,9 @@ factor `1 / (1 - r)²`: for every direction `g`,
 
 `(1 - r)² D²f(x)[g, g] ≤ D²f(x + h)[g, g] ≤ D²f(x)[g, g] / (1 - r)²`.
 
+Consequently the dual local norms at the two points differ by at most a factor `1 / (1 - r)`, and
+the Hessian is invertible at every point of `U` if it is invertible at one of them.
+
 The Hessian may be degenerate, and `f` need not tend to infinity at the frontier of `U`.
 
 ## Main results
@@ -33,6 +38,9 @@ The Hessian may be degenerate, and `f` need not tend to infinity at the frontier
 * `TauCeti.SelfConcordantOn.localNorm_add_smul_le`,
   `TauCeti.SelfConcordantOn.le_localNorm_add_smul`: the two bounds on `|h|_{x + s h}`.
 * `TauCeti.SelfConcordantOn.hessian_comparison`: the comparison of the Hessians.
+* `TauCeti.SelfConcordantOn.isInvertible_fderiv_fderiv_iff`: the Hessian is invertible at one point
+  of `U` if and only if it is invertible at another.
+* `TauCeti.SelfConcordantOn.dualLocalNorm_comparison`: the comparison of the dual local norms.
 
 ## References
 
@@ -143,5 +151,58 @@ theorem hessian_comparison (hf : SelfConcordantOn f U) (hx : x ∈ U) (hxh : x +
     have := hm h0 h1 zero_le_one
     simp only [hψdef, zero_smul, one_smul, add_zero, zero_mul, one_mul, sub_zero, one_pow] at this
     rwa [le_div_iff₀' (pow_pos (sub_pos.2 hr) 2)]
+
+/-- **Invertibility of the Hessian is constant.** If `f` is self-concordant on `U`, then its second
+derivative is invertible at one point of `U` if and only if it is invertible at every other. -/
+theorem isInvertible_fderiv_fderiv_iff (hf : SelfConcordantOn f U) {y : E} (hx : x ∈ U)
+    (hy : y ∈ U) :
+    (fderiv ℝ (fderiv ℝ f) x).IsInvertible ↔ (fderiv ℝ (fderiv ℝ f) y).IsInvertible := by
+  -- `U` is connected, so it suffices to compare nearby points, where `|y - x|ₓ < 1`.
+  refine hf.convex.isPreconnected.induction₂ (fun x y ↦ (fderiv ℝ (fderiv ℝ f) x).IsInvertible ↔
+    (fderiv ℝ (fderiv ℝ f) y).IsInvertible) (fun x hx ↦ ?_) (fun _ _ _ _ _ _ ↦ Iff.trans)
+    (fun _ _ _ _ ↦ Iff.symm) hx hy
+  have hcont : Continuous fun y ↦ localNorm f x (y - x) := by
+    simp only [localNorm_def]
+    fun_prop
+  have hnear : ∀ᶠ y in nhds x, localNorm f x (y - x) < 1 :=
+    (hcont.tendsto x).eventually_lt_const (by simp)
+  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds hnear] with y hy hr
+  have hxy : x + (y - x) ∈ U := by rwa [add_sub_cancel]
+  have hc : 0 < (1 - localNorm f x (y - x)) ^ 2 := pow_pos (sub_pos.2 hr) 2
+  have hle := hf.hessian_comparison hx hxy hr
+  rw [add_sub_cancel] at hle
+  exact ⟨fun hH ↦ hH.of_mul_apply_self_le (isSymmSndFDerivAt f _).eq
+      (hf.fderiv_fderiv_self_nonneg hx) hc fun g ↦ (hle g).1,
+    fun hH ↦ hH.of_mul_apply_self_le (isSymmSndFDerivAt f _).eq
+      (hf.fderiv_fderiv_self_nonneg hy) hc fun g ↦ (le_div_iff₀' hc).1 (hle g).2⟩
+
+/-- **Comparison of dual local norms.** If `f` is self-concordant on `U`, `x, x + h ∈ U` and
+`r = |h|ₓ < 1`, then `(1 - r) |s|⋆ₓ ≤ |s|⋆_{x + h} ≤ |s|⋆ₓ / (1 - r)` for every continuous linear
+functional `s`. Where the second derivatives are not invertible, all three are `0`. -/
+theorem dualLocalNorm_comparison (hf : SelfConcordantOn f U) (hx : x ∈ U) (hxh : x + h ∈ U)
+    (hr : localNorm f x h < 1) (s : E →L[ℝ] ℝ) :
+    (1 - localNorm f x h) * dualLocalNorm f x s ≤ dualLocalNorm f (x + h) s ∧
+      dualLocalNorm f (x + h) s ≤ dualLocalNorm f x s / (1 - localNorm f x h) := by
+  have hr0 : 0 < 1 - localNorm f x h := sub_pos.2 hr
+  have hiff := hf.isInvertible_fderiv_fderiv_iff hx hxh
+  by_cases hH : (fderiv ℝ (fderiv ℝ f) x).IsInvertible
+  swap
+  · simp [hH, ← hiff]
+  -- The Hessian comparison, in terms of the local norms.
+  have h1 (v : E) : localNorm f x v ≤ (1 - localNorm f x h)⁻¹ * localNorm f (x + h) v := by
+    rw [le_inv_mul_iff₀ hr0]
+    refine le_of_sq_le_sq ?_ (localNorm_nonneg _ _ _)
+    rw [mul_pow, hf.sq_localNorm hx, hf.sq_localNorm hxh]
+    exact (hf.hessian_comparison hx hxh hr v).1
+  have h2 (v : E) : localNorm f (x + h) v ≤ (1 - localNorm f x h)⁻¹ * localNorm f x v := by
+    rw [← div_eq_inv_mul]
+    refine le_of_sq_le_sq ?_ (div_nonneg (localNorm_nonneg _ _ _) hr0.le)
+    rw [div_pow, hf.sq_localNorm hx, hf.sq_localNorm hxh]
+    exact (hf.hessian_comparison hx hxh hr v).2
+  rw [← le_inv_mul_iff₀ hr0, div_eq_inv_mul]
+  exact ⟨dualLocalNorm_le_mul_of_localNorm_le (hiff.1 hH) (hf.fderiv_fderiv_self_nonneg hxh)
+      h2 s,
+    dualLocalNorm_le_mul_of_localNorm_le hH (hf.fderiv_fderiv_self_nonneg hx)
+      h1 s⟩
 
 end TauCeti.SelfConcordantOn
