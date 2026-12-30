@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.CoordVolume
 import TauCeti.Analysis.Convolution.MultiplicativeWeight
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.PosDef.Measurable
+import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 import Mathlib.Analysis.Fourier.FourierTransform
 
 /-!
@@ -88,6 +89,15 @@ def coneInterval := {Y | Y ∈ posCone 𝕜 m ∧ X - Y ∈ posCone 𝕜 m}
 @[simp] theorem mem_coneInterval {Y : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)} :
     Y ∈ coneInterval X ↔ Y ∈ posCone 𝕜 m ∧ X - Y ∈ posCone 𝕜 m := Iff.rfl
 
+/-- The matrix interval is open as the intersection of two open cones related by reflection. -/
+theorem isOpen_coneInterval : IsOpen (coneInterval X) :=
+  isOpen_posCone.inter (isOpen_posCone.preimage (continuous_const.sub continuous_id))
+
+/-- The matrix interval is Borel measurable. -/
+theorem measurableSet_coneInterval [MeasurableSpace 𝕜] [BorelSpace 𝕜] :
+    MeasurableSet (coneInterval X) :=
+  (isOpen_coneInterval X).measurableSet
+
 /-- Outside the cone there is no decomposition into two positive definite summands. -/
 theorem coneInterval_eq_empty {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)}
     (hX : X ∉ posCone 𝕜 m) : coneInterval X = ∅ := by
@@ -134,6 +144,18 @@ theorem coneConv_eq_zero {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 
     (hX : X ∉ posCone 𝕜 m) : coneConv f g X = 0 := by
   rw [coneConv_apply, coneInterval_eq_empty hX, setIntegral_empty]
 
+/-- Cone convolution is commutative, by commutativity of convolution of zero extensions. -/
+theorem coneConv_comm : coneConv f g = coneConv g f := by
+  funext X
+  have hm : MeasurableSet (posCone 𝕜 m ∩ (fun Y ↦ X - Y) ⁻¹' posCone 𝕜 m) :=
+    measurableSet_coneInterval X
+  have : (coordVolume 𝕜 m).IsNegInvariant :=
+    Measure.isNegInvariant_of_isAddRightInvariant _
+  simpa only [convolution_indicator hm] using!
+    congrFun (convolution_symm (μ := coordVolume 𝕜 m) (f := (posCone 𝕜 m).indicator g)
+      (f' := (posCone 𝕜 m).indicator f) (ContinuousLinearMap.mul ℂ ℂ).flip
+      (by simp)) X
+
 /-- Absolute convergence at a tube point depends only on the real part `S`. -/
 theorem integrableOn_tubePoint_iff :
     IntegrableOn (fun X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦
@@ -147,6 +169,59 @@ theorem integrableOn_tubePoint_iff :
       (f := fun X ↦ (Real.exp (-inner ℝ X S) : ℂ) * f X) Real.continuous_probChar continuous_inner T
 
 variable {f g S}
+
+/-- The zero function is damped at every self-adjoint matrix. -/
+@[simp] theorem damped_zero : Damped 0 S := by
+  simp [Damped]
+
+/-- Damping at a fixed matrix is preserved by addition. -/
+theorem Damped.add (hf : Damped f S) (hg : Damped g S) : Damped (f + g) S := by
+  simpa only [Damped, IntegrableOn, Pi.add_apply, mul_add] using
+    Integrable.fun_add hf hg
+
+/-- Damping at a fixed matrix is preserved by subtraction. -/
+theorem Damped.sub (hf : Damped f S) (hg : Damped g S) : Damped (f - g) S := by
+  simpa only [Damped, IntegrableOn, Pi.sub_apply, mul_sub] using
+    Integrable.sub' hf hg
+
+/-- Multiplication by a complex constant preserves damping. -/
+theorem Damped.const_mul (hf : Damped f S) (c : ℂ) : Damped (fun X ↦ c * f X) S := by
+  simpa only [Damped, IntegrableOn, mul_left_comm c] using Integrable.const_mul hf c
+
+/-- Damping depends only on the almost-everywhere values on the cone. -/
+theorem Damped.congr (hf : Damped f S)
+    (h : f =ᵐ[(coordVolume 𝕜 m).restrict (posCone 𝕜 m)] g) : Damped g S :=
+  Integrable.congr hf (h.mono fun _ he ↦ congrArg (_ * ·) he)
+
+variable (Z : Matrix (Fin m) (Fin m) ℂ)
+
+/-- The Laplace transform of zero vanishes at every matrix. -/
+@[simp] theorem laplace_zero : laplace (𝕜 := 𝕜) 0 Z = 0 := by
+  simp [laplace]
+
+/-- A complex constant factors out of the Laplace integral. -/
+theorem laplace_const_mul (c : ℂ) :
+    laplace (fun X ↦ c * f X) Z = c * laplace f Z := by
+  simp only [laplace, ← integral_const_mul, mul_left_comm c]
+
+/-- Almost-everywhere equality on the cone suffices for equality of Laplace integrals. -/
+theorem laplace_congr (h : f =ᵐ[(coordVolume 𝕜 m).restrict (posCone 𝕜 m)] g) :
+    laplace f Z = laplace g Z :=
+  integral_congr_ae (h.mono fun _ he ↦ congrArg (_ * ·) he)
+
+/-- At a tube point the Laplace integral is additive on functions damped at its real part. -/
+theorem laplace_add (hf : Damped f S) (hg : Damped g S) :
+    laplace (f + g) (tubePoint S T) = laplace f (tubePoint S T) + laplace g (tubePoint S T) := by
+  simp only [laplace, Pi.add_apply, mul_add]
+  exact integral_add ((integrableOn_tubePoint_iff S T f).mpr hf)
+    ((integrableOn_tubePoint_iff S T g).mpr hg)
+
+/-- At a tube point the Laplace integral respects differences of damped functions. -/
+theorem laplace_sub (hf : Damped f S) (hg : Damped g S) :
+    laplace (f - g) (tubePoint S T) = laplace f (tubePoint S T) - laplace g (tubePoint S T) := by
+  simp only [laplace, Pi.sub_apply, mul_sub]
+  exact integral_sub ((integrableOn_tubePoint_iff S T f).mpr hf)
+    ((integrableOn_tubePoint_iff S T g).mpr hg)
 
 /-- **The convolution theorem for Laplace integrals on the positive definite cone.** Let `S` be
 self-adjoint and let the Laplace integrals of `f` and `g` converge absolutely at `S`, that is, let
