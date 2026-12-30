@@ -209,6 +209,12 @@ theorem fundamentalGroupEquiv_trans :
   rw [fundamentalGroupEquiv, fundamentalGroupEquiv, fundamentalGroupEquiv,
     ← Equiv.fundamentalGroupEquiv_comp, comp_comparison]
 
+/-- The canonical isomorphisms of algebraic fundamental groups compose, applied to a class. -/
+@[simp]
+theorem fundamentalGroupEquiv_fundamentalGroupEquiv_apply (c : D.fundamentalGroup) :
+    D'.fundamentalGroupEquiv D'' (D.fundamentalGroupEquiv D' c) = D.fundamentalGroupEquiv D'' c := by
+  rw [← LinearEquiv.trans_apply, fundamentalGroupEquiv_trans]
+
 /-- The inverse of the canonical isomorphism is the canonical isomorphism in the other direction. -/
 @[simp]
 theorem fundamentalGroupEquiv_symm :

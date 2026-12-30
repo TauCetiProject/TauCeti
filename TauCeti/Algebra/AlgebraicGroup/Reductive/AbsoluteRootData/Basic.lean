@@ -7,7 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Galois.GaloisClosure
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot
+public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
 public import TauCeti.LinearAlgebra.RootSystem.DualAction
@@ -264,8 +264,8 @@ theorem characterMulEquiv_eq_iff {g : X ≃ₗ[ℤ] X'}
     D.characterMulEquiv D' g = u ↔
       ∀ x, (D'.characterEquiv (g x)).toMul = u (D.characterEquiv x).toMul := by
   refine ⟨fun h x ↦ by rw [← h, characterMulEquiv_apply], fun h ↦ MulEquiv.ext fun χ ↦ ?_⟩
-  obtain ⟨x, hx⟩ := D.characterEquiv.surjective (Additive.ofMul χ)
-  obtain rfl : (D.characterEquiv x).toMul = χ := congrArg Additive.toMul hx
+  obtain ⟨x, rfl⟩ : ∃ x, (D.characterEquiv x).toMul = χ :=
+    ⟨D.characterEquiv.symm (.ofMul χ), by rw [LinearEquiv.apply_symm_apply, toMul_ofMul]⟩
   rw [characterMulEquiv_apply, h]
 
 /-- A linear equivalence between the weights is determined by the isomorphism of characters attached
@@ -319,6 +319,7 @@ theorem characterMulAut_reflection_mem_absoluteWeylGroup (i : ι) :
 
 /-- The isomorphism of characters attached to the action of `σ` on the weights is the action of `σ`
 on the characters. -/
+@[simp]
 theorem characterMulEquiv_weightAction (σ : Field.absoluteGaloisGroup k) :
     D.characterMulEquiv D (D.weightAction σ) = MulDistribMulAction.toMulAut _ _ σ :=
   (D.characterMulEquiv_eq_iff D).mpr fun x ↦ by
@@ -354,6 +355,7 @@ theorem characterEquiv_torusGaloisAction_smul (σ : Field.absoluteGaloisGroup k)
 
 /-- The isomorphism of characters attached to the action of `σ` on the root datum of the torus is
 the action of `σ` on the characters. -/
+@[simp]
 theorem characterMulEquiv_torusGaloisAction (σ : Field.absoluteGaloisGroup k) :
     D.characterMulEquiv D (D.torusGaloisAction σ).weightEquiv =
       MulDistribMulAction.toMulAut _ _ σ := by

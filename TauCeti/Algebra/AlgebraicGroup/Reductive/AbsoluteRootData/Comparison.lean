@@ -98,7 +98,7 @@ private noncomputable abbrev characterTag :
     CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus) ≃*
       Multiplicative (CommHopfAlgCat.additiveCharacterGroup
         (CommHopfAlgCat.quotient H.obj D.torus)) :=
-  (AddEquiv.toMultiplicativeLeft (.refl _)).symm
+  (MulEquiv.multiplicativeAdditive _).symm
 
 /-- The restriction to the torus over the algebraic closure, with values in the group algebra of its
 characters. -/
@@ -117,17 +117,17 @@ private theorem toMulAut_autCongr_characterDatumEquiv (f : D.rootDatum.Aut) :
         (D.characterDatumEquiv.autCongr f) =
       (D.characterTag.symm.trans (D.characterMulAut f.weightEquiv)).trans D.characterTag := by
   ext1 χ
-  obtain ⟨x, hx⟩ := D.characterEquiv.surjective χ.toAdd
-  obtain rfl : Multiplicative.ofAdd (D.characterEquiv x) = χ := congrArg Multiplicative.ofAdd hx
+  obtain ⟨x, rfl⟩ : ∃ x, Multiplicative.ofAdd (D.characterEquiv x) = χ :=
+    ⟨D.characterEquiv.symm χ.toAdd, by rw [LinearEquiv.apply_symm_apply, ofAdd_toAdd]⟩
   have he (x : X) : D.characterDatumEquiv.weightEquiv x = D.characterEquiv x :=
     LinearEquiv.congr_fun (D.rootDatum.equivMapDual_weightEquiv _ _) x
   have hsmul := (D.characterDatumEquiv.autCongr_smul f x).trans (he (f • x))
   rw [he] at hsmul
-  have hchar := DFunLike.congr_fun (D.characterMulAut_apply f.weightEquiv)
-    (D.characterEquiv x).toMul
-  -- Both sides only differ from those of `hsmul` in the type tags of the character group.
-  exact (congrArg Multiplicative.ofAdd hsmul).trans
-    (congrArg D.characterTag (hchar.trans (D.characterMulEquiv_apply D f.weightEquiv x))).symm
+  rw [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
+    ← Multiplicative.ofAdd_smul, hsmul, MulEquiv.trans_apply, MulEquiv.trans_apply,
+    MulEquiv.symm_symm, MulEquiv.multiplicativeAdditive_apply, toAdd_ofAdd, characterMulAut_apply,
+    characterMulEquiv_apply, MulEquiv.multiplicativeAdditive_symm_apply, ofMul_toMul,
+    ← Equiv.weightHom_apply, Equiv.weightHom_apply_eq_smul]
 
 private theorem nontrivialAdjointWeights_taggedTorusRestriction :
     Derivation.nontrivialAdjointWeights D.taggedTorusRestriction =
@@ -137,9 +137,8 @@ private theorem nontrivialAdjointWeights_taggedTorusRestriction :
   rw [(BialgHom.isConjugationEquiv_domCongr _ _).apply_mem_nontrivialAdjointWeights_iff]
   refine ((D.torus.mem_absoluteRoots_iff D.isTorus (χ := .ofMul χ)).symm.trans
     D.mem_absoluteRoots_iff).trans (exists_congr fun i ↦ ?_)
-  simp only [mapDual_root_apply]
-  -- By definition, `D.characterTag χ` is `χ` with the type tags of the character group.
-  exact (Multiplicative.ofAdd.injective.eq_iff (b := Additive.ofMul χ)).symm
+  simp only [mapDual_root_apply, _root_.Equiv.refl_symm, _root_.Equiv.refl_apply,
+    MulEquiv.multiplicativeAdditive_symm_apply, Multiplicative.ofAdd.injective.eq_iff]
 
 /-- **The absolute Weyl group of the torus is the Weyl group of the root datum**: an automorphism of
 the root datum acts on the characters of the torus through a point normalizing the torus exactly
@@ -171,11 +170,14 @@ theorem characterMulAut_mem_absoluteWeylGroup_iff {f : D.rootDatum.Aut} :
   have hsmooth : Algebra.Smooth k H.obj := hH.1
   have hconn : ConnectedSpace (PrimeSpectrum (AlgebraicClosure k ⊗[k] H.obj)) :=
     hH.2.1.connectedSpace_algebraicClosureBaseChange
-  -- By definition, an automorphism acts on the weights through its weight map, which determines it.
+  -- An automorphism acts on the weights through its weight map, which determines it.
   have hinj : Function.Injective (MulDistribMulAction.toMulAut D.characterDatum.Aut (Multiplicative
       (CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus)))) :=
     fun a b h ↦ Equiv.weightHom_injective _ <| LinearEquiv.ext fun m ↦
-      Multiplicative.ofAdd.injective (DFunLike.congr_fun h (Multiplicative.ofAdd m))
+      Multiplicative.ofAdd.injective <| by
+        simpa only [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
+          ← Multiplicative.ofAdd_smul, Equiv.weightHom_apply_eq_smul] using
+          DFunLike.congr_fun h (Multiplicative.ofAdd m)
   rw [key, BialgHom.weylGroup_eq_map_weylGroup (D.base.map D.characterDatumEquiv)
     D.nontrivialAdjointWeights_taggedTorusRestriction hrefl, Subgroup.mem_map_iff_mem hinj,
     ← D.characterDatumEquiv.map_weylGroup]
@@ -345,6 +347,7 @@ variable (D D') in
 /-- **The canonical equivalence intertwines the Galois actions on the based root data.** So the
 based root datum of a reductive group with its Galois action does not depend on the torus, the base,
 or the presentation of the root datum. -/
+@[simp]
 theorem autCongr_comparison_galoisAction (σ : Field.absoluteGaloisGroup k) :
     (D.comparison D').autCongr (D.galoisAction σ) = D'.galoisAction σ := by
   have hbased : (D.comparison D').autCongr (D.galoisAction σ) ∈ D'.base.basedAut := by
