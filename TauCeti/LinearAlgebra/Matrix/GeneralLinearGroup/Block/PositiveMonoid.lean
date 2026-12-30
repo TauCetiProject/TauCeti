@@ -15,7 +15,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 -- `Set.indicator`, for the fundamental cocharacters.
 public import Mathlib.Algebra.Notation.Indicator
 -- `Antitone.exists_antitone_sub_indicator_Iio`.
-import TauCeti.Data.Fin.Adjacent
+import TauCeti.Algebra.Order.Group.Fin
 -- `TauCeti.commute_diagonal_of_apply_eq_zero`.
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 -- `Finset.prod_zpow_eq_zpow_sum`.

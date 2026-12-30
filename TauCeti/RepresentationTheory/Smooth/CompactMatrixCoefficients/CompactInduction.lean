@@ -15,10 +15,10 @@ import TauCeti.Topology.Algebra.Group.Quotient.Compact
 # Admissible compactly induced representations are compact modulo the centre
 
 Let `H` be a subgroup of a topological group `G` that is compact modulo the centre of `G`, and `σ` a
-representation of `H`. Suppose that some compact open subgroup of `G` has invertible pro-order in the
-coefficients (`TauCeti.HasUnitProOrder`). This file proves that every admissible representation of
-`G` that embeds into `c-Ind_H^G σ` is compact modulo the centre, and in particular `c-Ind_H^G σ`
-itself if it is admissible. The subgroup `H` need not be open.
+representation of `H`. Suppose that some compact open subgroup of `G` has invertible pro-order in
+the coefficients (`TauCeti.HasUnitProOrder`). This file proves that every admissible
+representation of `G` that embeds into `c-Ind_H^G σ` is compact modulo the centre, and in particular
+`c-Ind_H^G σ` itself if it is admissible. The subgroup `H` need not be open.
 
 Let `K` be a small compact open subgroup and `e_K` the projector onto the vectors fixed by `K`. By
 admissibility the functions in the representation that are fixed by `K` are supported in one compact
@@ -57,7 +57,8 @@ the centre of `G`. Some compact open subgroup of `G` is assumed to have pro-orde
 coefficients. -/
 theorem HasCompactMatrixCoefficientsModCenter.of_injective_compactInduction [IsAdmissible π]
     {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) (hA : HasUnitProOrder A U₀)
-    (j : IntertwiningMap π σ.compactInduction.toRepresentation) (hj : Injective j) : HasCompactMatrixCoefficientsModCenter π where
+    (j : IntertwiningMap π σ.compactInduction.toRepresentation) (hj : Injective j) :
+    HasCompactMatrixCoefficientsModCenter π where
   isCompact_closure_image_support_matrixCoefficient {l} hl f := by
     have := hU₀.locallyCompactSpace_of_mem_nhds_of_group U₀.mem_nhds_one
     -- `l` does not change when its argument is averaged over a suitable compact open subgroup `K`.
