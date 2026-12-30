@@ -39,8 +39,10 @@ The space of a cube complex carries the weak topology, the quotient topology of 
 
 * `TauCeti.CubeComplex.mem_cubeFaceInterior_iff`: the relative interiors of the faces partition the
   cube.
-* `TauCeti.CubeComplex.isVertex_proj_iff`: a point of a cube maps to a vertex exactly when all its
-  coordinates are `0` or `1`.
+* `TauCeti.CubeComplex.isVertex_proj_iff`: a point of a cube maps to a vertex of the complex exactly
+  when it is a vertex of the cube.
+* `TauCeti.CubeComplex.isVertex_proj_iff_forall`: a point of a cube maps to a vertex of the complex
+  exactly when all its coordinates are `0` or `1`.
 
 ## References
 
@@ -127,6 +129,14 @@ theorem cubeVertex_injective : Function.Injective (cubeVertex (k := k)) := fun v
 @[simp]
 theorem cubeVertex_inj {v w : Fin k → Bool} : cubeVertex v = cubeVertex w ↔ v = w :=
   cubeVertex_injective.eq_iff
+
+/-- A point of the cube is a vertex exactly when all its coordinates are `0` or `1`. -/
+theorem exists_cubeVertex_eq_iff {x : unitCube k} :
+    (∃ v, cubeVertex v = x) ↔ ∀ i, x.val i = 0 ∨ x.val i = 1 := by
+  refine ⟨?_, fun h ↦ ⟨fun i ↦ decide (x.val i = 1), Subtype.ext <| PiLp.ext fun i ↦ ?_⟩⟩
+  · rintro ⟨v, rfl⟩ i
+    cases hv : v i <;> simp [hv]
+  · rcases h i with hi | hi <;> simp [hi]
 
 /-- The relative interiors of the faces partition the cube: `x` lies in the relative interior of
 `cubeFace f` exactly when `f` is the carrier of `x`. -/
@@ -265,6 +275,12 @@ theorem isVertex_proj_iff {i : X.Index} {x : unitCube (X.dim i)} :
   obtain ⟨w, hw⟩ := subsingleton_cubeFace_iff.1
     ((subsingleton_coe _).1 e.toEquiv.symm.subsingleton)
   exact ⟨w, (cubeCarrier_eq_some_iff.1 hw).symm⟩
+
+/-- A point of a cube maps to a vertex of the complex exactly when all its coordinates are `0` or
+`1`. -/
+theorem isVertex_proj_iff_forall {i : X.Index} {x : unitCube (X.dim i)} :
+    X.IsVertex (X.proj ⟨i, x⟩) ↔ ∀ l, x.val l = 0 ∨ x.val l = 1 :=
+  isVertex_proj_iff.trans exists_cubeVertex_eq_iff
 
 /-- The vertices of the cubes map to vertices of the complex. -/
 @[simp]

@@ -131,13 +131,6 @@ theorem edist_cubeVertex_not (v : Fin k → Bool) :
   simp only [h]
   simp
 
-private theorem edist_convexSegment_le (a b : unitCube k) (s t : I) :
-    edist ((unitCube k).convexSegment (convex_unitCube k) a b s)
-      ((unitCube k).convexSegment (convex_unitCube k) a b t) ≤ edist a b * edist s t := by
-  simp only [Subtype.edist_eq, coe_convexSegment_apply, projIcc_val]
-  rw [eDist_nnDist a.val]
-  exact lipschitzWith_lineMap (𝕜 := ℝ) a.val b.val s t
-
 private theorem cubeEll1Dist_convexSegment_le (a b : unitCube k) (s t : I) :
     cubeEll1Dist ((unitCube k).convexSegment (convex_unitCube k) a b s)
       ((unitCube k).convexSegment (convex_unitCube k) a b t) ≤ cubeEll1Dist a b * edist s t := by
@@ -188,6 +181,16 @@ theorem ell2Dist_triangle (x y z : X.Space) :
 
 theorem ell1Dist_triangle (x y z : X.Space) :
     X.ell1Dist x z ≤ X.ell1Dist x y + X.ell1Dist y z := stringDist_triangle x y z
+
+/-- The `ℓ²` string pseudometric is at most the Euclidean distance on each cube. -/
+theorem ell2Dist_proj_le (i : X.Index) (a b : unitCube (X.dim i)) :
+    X.ell2Dist (X.proj ⟨i, a⟩) (X.proj ⟨i, b⟩) ≤ edist a b :=
+  stringDist_apply_le (C := fun i ↦ unitCube (X.dim i)) i a b
+
+/-- The `ℓ¹` string pseudometric is at most the `ℓ¹` distance on each cube. -/
+theorem ell1Dist_proj_le (i : X.Index) (a b : unitCube (X.dim i)) :
+    X.ell1Dist (X.proj ⟨i, a⟩) (X.proj ⟨i, b⟩) ≤ cubeEll1Dist a b :=
+  stringDist_apply_le (C := fun i ↦ unitCube (X.dim i)) i a b
 
 /-- The `ℓ²` string pseudometric is at most the `ℓ¹` string pseudometric. -/
 theorem ell2Dist_le_ell1Dist (x y : X.Space) : X.ell2Dist x y ≤ X.ell1Dist x y :=
@@ -246,7 +249,7 @@ theorem edist_toEll1Space (x y : X.Space) :
 theorem lipschitzWith_toEll2Space_proj (i : X.Index) :
     LipschitzWith 1 fun a : unitCube (X.dim i) ↦ toEll2Space (X.proj ⟨i, a⟩) := fun a b ↦ by
   rw [edist_toEll2Space, ENNReal.coe_one, one_mul]
-  exact stringDist_apply_le (C := fun i ↦ unitCube (X.dim i)) i a b
+  exact ell2Dist_proj_le i a b
 
 /-- The map from a cube of dimension `k` with its Euclidean distance to a cube complex with its
 `ℓ¹` string pseudometric is `√k`-Lipschitz. -/
@@ -254,8 +257,7 @@ theorem lipschitzWith_toEll1Space_proj (i : X.Index) :
     LipschitzWith (√(X.dim i)).toNNReal
       fun a : unitCube (X.dim i) ↦ toEll1Space (X.proj ⟨i, a⟩) := fun a b ↦ by
   rw [edist_toEll1Space, ENNReal.ofNNReal_toNNReal]
-  exact (stringDist_apply_le (C := fun i ↦ unitCube (X.dim i)) i a b).trans
-    (cubeEll1Dist_le_sqrt_mul_edist a b)
+  exact (ell1Dist_proj_le i a b).trans (cubeEll1Dist_le_sqrt_mul_edist a b)
 
 /-- The identity from the weak topology to the topology of the `ℓ²` string pseudometric is
 continuous. -/
@@ -273,8 +275,9 @@ theorem continuous_toEll1Space : Continuous (toEll1Space (X := X)) :=
 instance : IsLengthSpace X.Ell2Space :=
   isLengthSpace_of_edist_eq_stringDist (X := X.Ell2Space) (edist_stringPseudoEMetricSpace _)
     fun _ a b _ ↦
-    ⟨fun t ↦ convexSegment _ (convex_unitCube _) a b t, by simp, by simp,
-      edist_convexSegment_le a b⟩
+    ⟨fun t ↦ convexSegment _ (convex_unitCube _) a b t, by simp, by simp, fun s t ↦ by
+      rw [eDist_nnDist a, Subtype.edist_eq s]
+      exact lipschitzWith_convexSegment _ (convex_unitCube _) a b s t⟩
 
 /-- A cube complex with its `ℓ¹` string pseudometric is a length space. -/
 instance : IsLengthSpace X.Ell1Space :=
