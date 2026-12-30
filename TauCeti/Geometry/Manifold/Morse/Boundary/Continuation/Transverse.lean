@@ -322,8 +322,7 @@ theorem IsAdaptedPseudoGradient.timeDependentFlowOf_continuationSpaceField_const
   have hY : continuationSpaceField C (constantContinuationField X C) = fun _ ↦ (1 : ℝ) • X := by
     funext s x
     simp [continuationSpaceField_apply]
-  rw [hY, timeDependentFlowOf_const_smul (hX.contMDiff.of_le (by simp)) hX.isCompleteVectorField,
-    mul_one]
+  rw [hY, timeDependentFlowOf_const_smul (hX.contMDiff.of_le (by simp)), mul_one]
   funext y
   rw [hX.flow_apply, flowOf_apply]
 

@@ -105,6 +105,11 @@ theorem mem_maximalIntegralCurveInterval {v : (x : M) → TangentSpace I x}
     (hv : IsCompleteVectorField v) (x : M) (t : ℝ) : t ∈ maximalIntegralCurveInterval v x :=
   TauCeti.mem_flowDomain.mp (hv.mem_flowDomain t x)
 
+/-- The opposite of a complete vector field is complete. -/
+theorem neg {v : (x : M) → TangentSpace I x} (hv : IsCompleteVectorField v) :
+    IsCompleteVectorField (-v) :=
+  eq_univ_of_forall fun p ↦ mem_flowDomain_neg_iff.2 (hv.mem_flowDomain (-p.1) p.2)
+
 end IsCompleteVectorField
 
 /-- A vector field is complete precisely when every pointwise maximal interval is all of `ℝ`. -/

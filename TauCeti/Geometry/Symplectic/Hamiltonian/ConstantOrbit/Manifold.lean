@@ -37,7 +37,7 @@ nondegenerate, `L` is injective exactly when `p` is a nondegenerate critical poi
 (`TauCeti.eventually_isNondegenerateFixedPt_flowOf`), a nondegenerate critical point is then a
 nondegenerate fixed point of the time-`t` map of `X_F` for every small `t ≠ 0`.
 
-On a compact manifold the time-one map of `ε F` is the time-`ε` map of `X_F`
+The time-one map of `ε F` is the time-`ε` map of `X_F`
 (`timeDependentFlowOf_hamiltonianVectorField_smul`). A Morse function on a compact manifold has
 finitely many critical points, and for small `ε > 0` the 1-periodic orbits of `ε F` are exactly the
 constant orbits at these points
@@ -63,8 +63,8 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
   critical point is injective exactly when the critical point is nondegenerate.
 * `eventually_isNondegenerateFixedPt_flowOf_hamiltonianVectorField`: a nondegenerate critical point
   is a nondegenerate fixed point of the time-`t` maps of `X_F` for small `t ≠ 0`.
-* `timeDependentFlowOf_hamiltonianVectorField_smul`: on a compact manifold the flow of `ε F` from
-  time `s` to time `t` is the time-`(t - s) * ε` map of `X_F`.
+* `timeDependentFlowOf_hamiltonianVectorField_smul`: the flow of `ε F` from time `s` to time `t` is
+  the time-`(t - s) * ε` map of `X_F`, even if `X_F` is incomplete.
 * `exists_pos_forall_isNondegenerateFixedPt_timeDependentFlowOf_smul`: for a Morse function `F` on
   a compact manifold, every 1-periodic orbit of `ε F` is nondegenerate for small `ε > 0`.
 * `exists_pos_forall_encard_fixedPoints_eq_and_isNondegenerateFixedPt_timeDependentFlowOf_smul`:
@@ -175,10 +175,12 @@ theorem eventually_isNondegenerateFixedPt_flowOf_hamiltonianVectorField (h : σ.
     (h.hamiltonianVectorField_eq_zero_iff.2 hcrit)
     ((injective_fderiv_mpullbackWithin_hamiltonianVectorField_iff h hF2 hcrit).2 hp)
 
-/-- **The flow of `ε F` is a rescaled flow of `X_F`.** On a compact manifold with a nondegenerate
-two-form, for a `C²` function `F` and all `ε s t`, flowing the autonomous Hamiltonian `ε F` from
-time `s` to time `t` is the time-`(t - s) * ε` map of the Hamiltonian vector field of `F`. -/
-theorem timeDependentFlowOf_hamiltonianVectorField_smul [CompactSpace M] (h : σ.IsNondegenerate)
+omit [I.Boundaryless] in
+/-- **The flow of `ε F` is a rescaled flow of `X_F`.** For a nondegenerate two-form, a `C²`
+function `F` and all `ε s t`, flowing the autonomous Hamiltonian `ε F` from time `s` to time `t` is
+the time-`(t - s) * ε` map of the Hamiltonian vector field of `F`. The field need not be
+complete. -/
+theorem timeDependentFlowOf_hamiltonianVectorField_smul (h : σ.IsNondegenerate)
     (hF : ContMDiff I 𝓘(ℝ) 2 F) (ε s t : ℝ) :
     timeDependentFlowOf (fun _ ↦ σ.hamiltonianVectorField (ε • F)) s t =
       flowOf (σ.hamiltonianVectorField F) ((t - s) * ε) := by
@@ -187,7 +189,7 @@ theorem timeDependentFlowOf_hamiltonianVectorField_smul [CompactSpace M] (h : σ
   have hεF : σ.hamiltonianVectorField (ε • F) = ε • σ.hamiltonianVectorField F :=
     funext (hamiltonianVectorField_const_smul ε)
   rw [hεF]
-  exact timeDependentFlowOf_const_smul hv (isCompleteVectorField_of_compactSpace hv) ε s t
+  exact timeDependentFlowOf_const_smul hv ε s t
 
 /-- **Small multiples of a Morse function have nondegenerate 1-periodic orbits.** Let `σ` be a
 nondegenerate two-form on a compact boundaryless manifold modelled on a finite-dimensional space,
