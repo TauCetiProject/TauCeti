@@ -129,21 +129,26 @@ private theorem hasDerivAt_iteratedIntegral_cons_of_continuousOn (hs : IsOpen s)
     ((hf.mono (hs'.uIcc_subset ha hb)).intervalIntegrable)
     (hf.stronglyMeasurableAtFilter hs b hb) (hf.continuousAt (hs.mem_nhds hb))
 
+/-- An order-connected subset of the real line is locally closed. -/
+private theorem _root_.Set.OrdConnected.isLocallyClosed (hs : s.OrdConnected) :
+    IsLocallyClosed s := by
+  rcases hs.isPreconnected.mem_intervals with (h | h | h | h | h | h | h | h | h | h) <;>
+    rw [h] <;>
+    simp only [isLocallyClosed_Icc, isLocallyClosed_Ico, isLocallyClosed_Ioc, isLocallyClosed_Ioo,
+      isLocallyClosed_Ici, isLocallyClosed_Ioi, isLocallyClosed_Iic, isLocallyClosed_Iio,
+      isClosed_univ.isLocallyClosed, isClosed_empty.isLocallyClosed]
+
 /-- For kernels locally integrable on an interval, the iterated integral is continuous in its
 upper endpoint there, for any base point. -/
 theorem continuousOn_iteratedIntegral (hs : s.OrdConnected)
     (hκ : ∀ c, MeasureTheory.LocallyIntegrableOn (κ c) s) (w : List ι) :
     ContinuousOn (fun b ↦ iteratedIntegral κ a b w) s := by
-  have hclosed : IsLocallyClosed s := by
-    rcases hs.isPreconnected.mem_intervals with (h | h | h | h | h | h | h | h | h | h) <;> rw [h]
-    exacts [isLocallyClosed_Icc, isLocallyClosed_Ico, isLocallyClosed_Ioc, isLocallyClosed_Ioo,
-      isLocallyClosed_Ici, isLocallyClosed_Ioi, isLocallyClosed_Iic, isLocallyClosed_Iio,
-      isClosed_univ.isLocallyClosed, isClosed_empty.isLocallyClosed]
   induction w with
   | nil => simpa using continuousOn_const
   | cons c u ih =>
     simp only [iteratedIntegral_cons]
-    exact ((hκ c).mul_continuousOn ih hclosed).continuousOn_primitive_of_ordConnected hs a
+    exact ((hκ c).mul_continuousOn ih hs.isLocallyClosed).continuousOn_primitive_of_ordConnected
+      hs a
 
 /-- For kernels continuous on an open interval `s` containing `a`, the derivative of
 `b ↦ I_{a,b}(c :: u)` at `b ∈ s` is `κ_c(b) I_{a,b}(u)`. -/

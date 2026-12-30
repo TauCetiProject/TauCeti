@@ -190,8 +190,9 @@ theorem hasPartitionLimit_sigCoord_cons_control (hα : 1 / 2 < α)
     exact_mod_cast (add_halves (1 : ℝ≥0)).symm.trans_lt (add_lt_add hα hα)
   obtain ⟨C, hC⟩ := exists_abs_sigCoord_sub_le_control hα hX w
   rw [sigCoord_cons]
-  exact hasPartitionLimit_youngIntegral_control hαα (norm_coord_sub_le_control hX i ht)
-    (norm_integrand_sub_le_control (lt_of_le_of_lt zero_le hα) hC ht) hs le_rfl
+  simpa only [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul] using
+    hasPartitionLimit_youngIntegral_control hαα (norm_coord_sub_le_control hX i ht)
+      (norm_integrand_sub_le_control (lt_of_le_of_lt zero_le hα) hC ht) hs le_rfl
 
 /-- **Chen's identity**, control form (Lyons–Caruana–Lévy, Theorem 2.9 and Corollary 2.13;
 Friz–Victoir, Theorem 7.11): if `‖X t - X s‖ ≤ ω(s, t) ^ α` for `a ≤ s ≤ t ≤ b` with a control `ω`
