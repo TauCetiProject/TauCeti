@@ -20,19 +20,19 @@ the central `p`-polynomial in `U(L)` whose existence
 The computation is driven by one identity at the Lie-algebra level: the adjoint action of
 `u : AffineLine K` satisfies `T ^ n = u.fst ^ (n - 1) • T` for `n ≠ 0`
 (`TauCeti.LieAlgebra.AffineLine.ad_pow`), because `T` sends the dilation direction into the
-translation line and scales that line by the dilation coordinate `u.fst`.  Taking `n = p` turns it
-into a linearized relation of degree `p`, monic when `p` is prime and `K` is nontrivial, so
+translation line and scales that line by the dilation coordinate `u.fst`.  Let `p` be the
+exponential characteristic of `K`.  Taking `n = p` turns the identity into a linearized relation,
+which for a positive prime characteristic `p` over a nontrivial `K` is monic of degree `p`, and
 
 `ι u ^ p - u.fst ^ (p - 1) • ι u`
 
 is central in `U(L)`; having zero constant term it also lies in the augmentation ideal, by
 `TauCeti.UniversalEnvelopingAlgebra.pPolynomial_ι_mem_augmentation_toIdeal`, so it belongs to
-Hochschild's `Z(U(L)) ∩ U⁺(L)`.  At the two generators this reads
-`ι x ^ p - ι x` and `ι y ^ p`, because the adjoint action of the dilation is idempotent and that of
-the translation squares to zero.
+Hochschild's `Z(U(L)) ∩ U⁺(L)`.  In positive prime characteristic `p` this reads at the two
+generators `ι x ^ p - ι x` and `ι y ^ p`, because the adjoint action of the dilation is idempotent
+and that of the translation squares to zero.
 
-Here `p` is the exponential characteristic of `K`; the polynomials are of interest when `K` has
-positive prime characteristic `p`.  In characteristic zero, that is for `p = 1`, the polynomials
+In characteristic zero, that is for `p = 1`, the polynomials
 `ι u ^ p - u.fst ^ (p - 1) • ι u` and
 `ι x ^ p - ι x` are zero, so their centrality says nothing, while `ι y ^ p = ι y` is not central:
 the statement for the translation assumes `p ≠ 1`.

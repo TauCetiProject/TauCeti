@@ -108,7 +108,9 @@ instance instAddCommGroup : AddCommGroup (AffineLine K) := toProd.addCommGroup
 
 end AddCommGroup
 
-variable [CommRing K]
+section Ring
+
+variable [Ring K]
 
 instance instModule : Module K (AffineLine K) := toProd.addEquiv.module K
 
@@ -127,6 +129,10 @@ def toProdl : AffineLine K ≃ₗ[K] K × K := by
 instance instModuleFree : Module.Free K (AffineLine K) := .of_equiv toProdl.symm
 
 instance instModuleFinite : Module.Finite K (AffineLine K) := .equiv toProdl.symm
+
+end Ring
+
+variable [CommRing K]
 
 instance instBracket : Bracket (AffineLine K) (AffineLine K) :=
   ⟨fun u v ↦ ⟨0, u.fst * v.snd - u.snd * v.fst⟩⟩
@@ -189,7 +195,8 @@ theorem translationIdeal_toSubmodule :
     exact fst_translation
 
 /-- The translation `y` is nonzero. -/
-theorem translation_ne_zero (K : Type*) [CommRing K] [Nontrivial K] : translation K ≠ 0 := by
+theorem translation_ne_zero (K : Type*) [AddCommGroup K] [One K] [NeZero (1 : K)] :
+    translation K ≠ 0 := by
   intro h
   have h2 := congrArg (fun u : AffineLine K ↦ u.snd) h
   simp at h2
@@ -234,20 +241,18 @@ theorem ad_mul_ad_self (u : AffineLine K) :
 /-- **The powers of the adjoint action**: `T ^ n = u.fst ^ (n - 1) • T` for every `n ≠ 0`, where
 `T = LieAlgebra.ad K (AffineLine K) u`.  Every positive power of `T` is therefore a scalar multiple
 of it, the scalar being a power of the dilation coordinate.  For `n > 1` over a nontrivial ring this
-is a monic relation satisfied by `T`.  In positive characteristic `p`, taking `n = p` gives a
+is a monic relation satisfied by `T`.  In positive prime characteristic `p`, taking `n = p` gives a
 linearized relation, which is what produces a central `p`-polynomial in the universal enveloping
 algebra. -/
 theorem ad_pow (u : AffineLine K) {n : ℕ} (hn : n ≠ 0) :
     LieAlgebra.ad K (AffineLine K) u ^ n = u.fst ^ (n - 1) • LieAlgebra.ad K (AffineLine K) u := by
-  have key : ∀ m : ℕ, LieAlgebra.ad K (AffineLine K) u ^ (m + 1) =
-      u.fst ^ m • LieAlgebra.ad K (AffineLine K) u := by
-    intro m
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      rw [pow_succ, ih, smul_mul_assoc, ad_mul_ad_self, smul_smul, pow_succ]
+  have h : SemiconjBy (LieAlgebra.ad K (AffineLine K) u) (LieAlgebra.ad K (AffineLine K) u)
+      (algebraMap K (Module.End K (AffineLine K)) u.fst) := by
+    rw [SemiconjBy, ← Algebra.smul_def]
+    exact ad_mul_ad_self u
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  simpa using key m
+  rw [Nat.succ_eq_add_one, pow_succ', (h.pow_right m).eq, ← map_pow, ← Algebra.smul_def,
+    Nat.add_sub_cancel]
 
 variable (K)
 
@@ -396,7 +401,7 @@ instance instIsTopologicalAddGroup [AddCommGroup K] [IsTopologicalAddGroup K] :
     IsTopologicalAddGroup (AffineLine K) :=
   isTopologicalAddGroup_induced (toProd (K := K)).addEquiv
 
-variable [CommRing K]
+variable [Ring K]
 
 instance instContinuousSMul [ContinuousMul K] : ContinuousSMul K (AffineLine K) :=
   continuousSMul_induced (toProdl (K := K))
