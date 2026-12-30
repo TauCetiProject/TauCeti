@@ -214,7 +214,7 @@ theorem isPreresolving_of_le_isProjective [P.ContainsZero] [P.IsClosedUnderBinar
     let s := E.splittingOfProjective hS (hP _ h₃)
     P.prop_of_retract ⟨S.f, s.r, s.f_r⟩ h₂
   exists_isDeflation_comp hp hQ :=
-    have ⟨_, Q', _, f, _, _, hQ', hf⟩ := exists_conflation_comp_of_le_isProjective hP hp hQ
+    have ⟨_, Q', _, f, _, _, hQ', hf⟩ := exists_prop_conflation_comp_of_le_isProjective hP hp hQ
     ⟨Q', f, hQ', E.isDeflation_g hf⟩
 
 /-- If every object admits a finite resolution by relative projectives, then the relative
@@ -256,7 +256,7 @@ variable {E P} [E.IsPreresolving P]
 
 /-- A deflation onto an object of a preresolving property `P` is refined by a deflation from an
 object of `P` whose kernel is in `P`. -/
-theorem IsPreresolving.exists_conflation_comp {X Q : C} {p : X ⟶ Q}
+theorem IsPreresolving.exists_prop_conflation_comp {X Q : C} {p : X ⟶ Q}
     (hp : E.IsDeflation p) (hQ : P Q) :
     ∃ (K Q' : C) (i : K ⟶ Q') (f : Q' ⟶ X) (w : i ≫ f ≫ p = 0), P K ∧ P Q' ∧
       E.Conflation (ShortComplex.mk i (f ≫ p) w) := by
@@ -271,7 +271,7 @@ theorem IsPreresolving.exists_finiteResolution_X₂_length_le {n : ℕ} {S : Sho
     (h₃ : ∃ r : E.FiniteResolution P S.X₃, r.length ≤ n) :
     ∃ r : E.FiniteResolution P S.X₂, r.length ≤ n :=
   exists_finiteResolution_X₂_length_le_of_refinement IsPreresolving.isExtensionClosed
-    IsPreresolving.exists_conflation_comp hS h₁ h₃
+    IsPreresolving.exists_prop_conflation_comp hS h₁ h₃
 
 /-- If the kernel of a conflation has `P`-dimension at most `n` and the middle term has
 `P`-dimension at most `n + 1`, then the quotient has `P`-dimension at most `n + 1`. -/
@@ -280,7 +280,7 @@ theorem IsPreresolving.exists_finiteResolution_X₃_length_le_succ {n : ℕ} {S 
     (h₂ : ∃ r : E.FiniteResolution P S.X₂, r.length ≤ n + 1) :
     ∃ r : E.FiniteResolution P S.X₃, r.length ≤ n + 1 :=
   exists_finiteResolution_X₃_length_le_succ_of_refinement IsPreresolving.isExtensionClosed
-    IsPreresolving.exists_conflation_comp hS h₁ h₂
+    IsPreresolving.exists_prop_conflation_comp hS h₁ h₂
 
 /-- **Dimension shifting.** If the middle term of a conflation has `P`-dimension at most `n` and
 the quotient has `P`-dimension at most `n + 1`, then the kernel has `P`-dimension at most `n`. In

@@ -73,7 +73,7 @@ extensions. -/
 theorem isExtensionClosed_admitsFiniteResolution :
     E.IsExtensionClosed (E.admitsFiniteResolution P) :=
   isExtensionClosed_admitsFiniteResolution_of_refinement IsPreresolving.isExtensionClosed
-    IsPreresolving.exists_conflation_comp
+    IsPreresolving.exists_prop_conflation_comp
 
 /-- Let `P` be a preresolving property. In the exact category of the objects of `P`-dimension at
 most `n + 1`, every object has a resolution of length at most one by objects of `P`-dimension at
