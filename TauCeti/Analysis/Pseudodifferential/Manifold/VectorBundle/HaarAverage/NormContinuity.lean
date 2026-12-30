@@ -38,6 +38,8 @@ classical operators of order `m` that commute with `G`.
 
 ## Main results
 
+* `TauCeti.contMDiff_totalSpaceMk_representation_apply`: the representation on smooth sections given
+  by a smooth isometric action is jointly smooth.
 * `TauCeti.sectionChartSobolevExtension_mem_continuousVectors_linHom`: the conjugates of a classical
   operator are continuous in the operator norm.
 * `TauCeti.closure_sectionChartSobolevExtension_subset_continuousVectors_linHom`: the same for
@@ -179,7 +181,7 @@ omit [NeZero n] [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [Fin
   [IG.Boundaryless] [T2Space G] [CompactSpace G]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
 /-- The representation on smooth sections given by a smooth isometric action is jointly smooth. -/
-private theorem contMDiff_totalSpaceMk_representation_apply
+theorem contMDiff_totalSpaceMk_representation_apply
     (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
     ContMDiff (IG.prod 𝓘(ℝ, CoordinateSpace n)) (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, V)) ∞
       fun z : G × M ↦ TotalSpace.mk' V z.2 (σ z.1 u z.2) := by
