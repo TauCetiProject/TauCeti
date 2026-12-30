@@ -85,7 +85,8 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 /-- The sum `0 + 0`, which indexes product orientations of two zero-dimensional manifolds, is
 zero. -/
-local instance : IsEmpty (Fin (0 + 0)) := inferInstanceAs (IsEmpty (Fin 0))
+local instance instIsEmptyFinZeroAddZeroPointSign : IsEmpty (Fin (0 + 0)) :=
+  inferInstanceAs (IsEmpty (Fin 0))
 
 /-- The **point sign** of an orientation `o` of a zero-dimensional manifold at `x`: `1` if the
 tangent orientation of `o` at `x` is the positive orientation, that of the empty basis, and `-1`
@@ -320,7 +321,8 @@ open Manifold.Orientation
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanHalfSpace (0 + 1)) M]
   [IsManifold (𝓡∂ (0 + 1)) 1 M]
 
-local instance : IsManifold 𝓘(ℝ, EuclideanSpace ℝ (Fin 0)) 1 ((𝓡∂ (0 + 1)).boundary M) :=
+local instance instIsManifoldBoundaryPointSign :
+    IsManifold 𝓘(ℝ, EuclideanSpace ℝ (Fin 0)) 1 ((𝓡∂ (0 + 1)).boundary M) :=
   isManifold_boundary M
 
 /-- **Boundary point signs of a one-manifold.** The point sign of the boundary orientation at `x`
@@ -352,7 +354,7 @@ variable {a b : ℝ} [Fact (a < b)]
 
 attribute [local instance] intervalBoundaryChartedSpace
 
-local instance : IsManifold 𝓘(ℝ, EuclideanSpace ℝ (Fin 0)) 1
+local instance instIsManifoldIntervalBoundaryPointSign : IsManifold 𝓘(ℝ, EuclideanSpace ℝ (Fin 0)) 1
     ((𝓡∂ (0 + 1)).boundary (Icc a b)) := isManifold_boundary (n := 0) (Icc a b)
 
 /-- The left endpoint of an increasingly oriented closed interval has point sign `-1`. -/
