@@ -173,4 +173,25 @@ theorem leibniz_norm (u : Sˣ) :
   · simp [Algebra.norm_eq_one_of_not_exists_basis A H,
       Algebra.trace_eq_zero_of_not_exists_basis A H]
 
+/-- Iterates of compatible derivations commute with the algebraic trace:
+`D^[n] (Tr s) = Tr (D'^[n] s)`. -/
+theorem iterate_trace (n : ℕ) (s : S) :
+    D^[n] (Algebra.trace A S s) = Algebra.trace A S (D'^[n] s) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih, map_trace D D' hD]
+
+omit hD in
+/-- **Jacobi's logarithmic derivative formula for invertible matrices**: for a unit
+`M : (Matrix n n A)ˣ`, `D (det M) = det M * Tr (M⁻¹ * D M)`. -/
+theorem leibniz_det_units {n : Type*} [Fintype n] [DecidableEq n] (M : (Matrix n n A)ˣ) :
+    D (M : Matrix n n A).det =
+      (M : Matrix n n A).det * (((M⁻¹ : (Matrix n n A)ˣ) : Matrix n n A) *
+        (M : Matrix n n A).map D).trace := by
+  have hadj : (M : Matrix n n A).adjugate =
+      (M : Matrix n n A).det • ((M⁻¹ : (Matrix n n A)ˣ) : Matrix n n A) :=
+    adjugate_eq_det_smul_of_mul_eq_one M.mul_inv
+  rw [leibniz_det, hadj, Matrix.smul_mul, trace_smul, smul_eq_mul]
+
 end Derivation
