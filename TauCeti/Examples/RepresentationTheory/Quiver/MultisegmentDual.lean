@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.GradedPair.AdjacentRank
-public import TauCeti.RepresentationTheory.Quiver.GradedPair.GenericType
+public import TauCeti.RepresentationTheory.Quiver.GradedPair.Generic.CommutingType
 
 /-!
 # Checks for multisegment duality
