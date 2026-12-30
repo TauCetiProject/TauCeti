@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Stone
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralSubspace
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import Mathlib.Topology.MetricSpace.UniformConvergence
+import TauCeti.Topology.Algebra.Module.ConvergenceLocus
 import TauCeti.Topology.UniformSpace.Equicontinuity.Cauchy
 
 /-!
@@ -77,24 +78,22 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 
 /-- The domain `D(B, A)` of the wave operator of two self-adjoint operators along a filter `l` on
 `ℝ`: the subspace of the vectors `ψ` for which `exp(i t B) exp(-i t A) ψ` converges along `l`. -/
-def waveDomain (hB : IsSelfAdjoint B) (hA : IsSelfAdjoint A) (l : Filter ℝ) : Submodule ℂ H where
-  carrier := {ψ | ∃ φ, Tendsto (fun t : ℝ ↦ (B.spectralPVM hB).expGroup t
-    ((A.spectralPVM hA).expGroup (-t) ψ)) l (𝓝 φ)}
-  zero_mem' := ⟨0, by simpa only [map_zero] using tendsto_const_nhds⟩
-  add_mem' := fun ⟨φ, hφ⟩ ⟨φ', hφ'⟩ ↦ ⟨φ + φ', by simpa only [map_add] using hφ.add hφ'⟩
-  smul_mem' c _ := fun ⟨φ, hφ⟩ ↦ ⟨c • φ, by
-    simpa only [(ProjValMeasure.isUnitary_expGroup _).map_smul] using hφ.const_smul c⟩
+def waveDomain (hB : IsSelfAdjoint B) (hA : IsSelfAdjoint A) (l : Filter ℝ) : Submodule ℂ H :=
+  (l.convergentSubmodule ℂ H).comap <| LinearMap.pi fun t : ℝ ↦
+    ((B.spectralPVM hB).integral (.expSymbol t) ∘L
+      (A.spectralPVM hA).integral (.expSymbol (-t))).toLinearMap
 
 /-- A vector is in the domain of `Ω(B, A)` exactly when `exp(i t B) exp(-i t A) ψ` converges. -/
 theorem mem_waveDomain_iff {hB : IsSelfAdjoint B} {hA : IsSelfAdjoint A} {ψ : H} :
     ψ ∈ hB.waveDomain hA l ↔ ∃ φ, Tendsto (fun t : ℝ ↦ (B.spectralPVM hB).expGroup t
-      ((A.spectralPVM hA).expGroup (-t) ψ)) l (𝓝 φ) :=
-  Iff.rfl
+      ((A.spectralPVM hA).expGroup (-t) ψ)) l (𝓝 φ) := by
+  simp only [ProjValMeasure.expGroup_apply]
+  exact Submodule.mem_comap.trans Filter.mem_convergentSubmodule
 
 /-- Along the trivial filter every vector is in the domain of the wave operator. -/
 @[simp]
 theorem waveDomain_bot (hB : IsSelfAdjoint B) (hA : IsSelfAdjoint A) : hB.waveDomain hA ⊥ = ⊤ :=
-  Submodule.eq_top_iff'.2 fun _ ↦ ⟨0, tendsto_bot⟩
+  Submodule.eq_top_iff'.2 fun _ ↦ mem_waveDomain_iff.2 ⟨0, tendsto_bot⟩
 
 /-- The products `exp(i t B) exp(-i t A)` are isometric. -/
 private theorem norm_expGroup_expGroup_neg (hB : IsSelfAdjoint B) (hA : IsSelfAdjoint A) (t : ℝ)
@@ -112,9 +111,10 @@ theorem isClosed_waveDomain (hB : IsSelfAdjoint B) (hA : IsSelfAdjoint A) (l : F
       (B.spectralPVM hB).expGroup t ((A.spectralPVM hA).expGroup (-t) ψ) :=
     LipschitzWith.uniformEquicontinuous _ 1 fun t ↦ LipschitzWith.mk_one fun x y ↦ by
       rw [dist_eq_norm, dist_eq_norm, ← map_sub, ← map_sub, norm_expGroup_expGroup_neg]
-  refine isClosed_of_closure_subset fun ψ hψ ↦ cauchy_map_iff_exists_tendsto.1 ?_
+  refine isClosed_of_closure_subset fun ψ hψ ↦
+    mem_waveDomain_iff.2 (cauchy_map_iff_exists_tendsto.1 ?_)
   refine (h.equicontinuous ψ).cauchy_map_of_mem_closure (fun ψ' hψ' ↦ ?_) hψ
-  obtain ⟨φ, hφ⟩ := hψ'
+  obtain ⟨φ, hφ⟩ := mem_waveDomain_iff.1 hψ'
   exact hφ.cauchy_map
 
 instance instCompleteSpaceWaveDomain (hB : IsSelfAdjoint B) (hA : IsSelfAdjoint A)
@@ -134,8 +134,10 @@ def waveOperator (hB : IsSelfAdjoint B) (hA : IsSelfAdjoint A) (l : Filter ℝ) 
     (fun t : ℝ ↦ ((B.spectralPVM hB).integral (.expSymbol t) ∘L
       (A.spectralPVM hA).integral (.expSymbol (-t)) ∘L (hB.waveDomain hA l).subtypeL).toLinearMap)
     (tendsto_pi_nhds.2 fun ψ ↦ by
-      simpa [ProjValMeasure.expGroup_apply] using tendsto_nhds_limUnder ψ.property)
-  norm_map' ψ := tendsto_nhds_unique (tendsto_nhds_limUnder ψ.property).norm <| by
+      simpa [ProjValMeasure.expGroup_apply] using
+        tendsto_nhds_limUnder (mem_waveDomain_iff.1 ψ.property))
+  norm_map' ψ := tendsto_nhds_unique
+    (tendsto_nhds_limUnder (mem_waveDomain_iff.1 ψ.property)).norm <| by
     simp only [norm_expGroup_expGroup_neg, Submodule.norm_coe, tendsto_const_nhds_iff]
 
 /-- The wave operator is the limit of `exp(i t B) exp(-i t A)` on its domain. -/
@@ -143,7 +145,7 @@ theorem tendsto_waveOperator (hB : IsSelfAdjoint B) (hA : IsSelfAdjoint A)
     (ψ : hB.waveDomain hA l) :
     Tendsto (fun t : ℝ ↦ (B.spectralPVM hB).expGroup t ((A.spectralPVM hA).expGroup (-t) (ψ : H)))
       l (𝓝 (hB.waveOperator hA l ψ)) :=
-  tendsto_nhds_limUnder ψ.property
+  tendsto_nhds_limUnder (mem_waveDomain_iff.1 ψ.property)
 
 /-- The value of the wave operator is characterized as a limit. -/
 theorem waveOperator_apply_eq_iff {hB : IsSelfAdjoint B} {hA : IsSelfAdjoint A}
@@ -173,8 +175,8 @@ when `ψ` is in the domain of `Ω(C, A)`. -/
 @[simp]
 theorem waveOperator_mem_waveDomain_iff {hC : IsSelfAdjoint C} {hB : IsSelfAdjoint B}
     {hA : IsSelfAdjoint A} {ψ : hB.waveDomain hA l} :
-    hB.waveOperator hA l ψ ∈ hC.waveDomain hB l ↔ (ψ : H) ∈ hC.waveDomain hA l :=
-  exists_congr fun _ ↦ hC.tendsto_expGroup_waveOperator_iff hB hA ψ
+    hB.waveOperator hA l ψ ∈ hC.waveDomain hB l ↔ (ψ : H) ∈ hC.waveDomain hA l := by
+  simp only [mem_waveDomain_iff, hC.tendsto_expGroup_waveOperator_iff hB hA ψ]
 
 /-- **The chain rule for wave operators**: `Ω(C, B) Ω(B, A) ψ = Ω(C, A) ψ` when `ψ` is in the domain
 of `Ω(B, A)` and `Ω(B, A) ψ` is in the domain of `Ω(C, B)`. -/
@@ -190,7 +192,7 @@ omit [l.NeBot] in
 /-- Comparing an operator with itself, the wave operator is defined everywhere. -/
 @[simp]
 theorem waveDomain_self (hA : IsSelfAdjoint A) (l : Filter ℝ) : hA.waveDomain hA l = ⊤ :=
-  Submodule.eq_top_iff'.2 fun ψ ↦ ⟨ψ, by
+  Submodule.eq_top_iff'.2 fun ψ ↦ mem_waveDomain_iff.2 ⟨ψ, by
     simpa only [(A.spectralPVM hA).expGroup.map_apply_map_neg_apply] using tendsto_const_nhds⟩
 
 /-- Comparing an operator with itself, the wave operator is the identity. -/
@@ -256,7 +258,8 @@ omit [l.NeBot] in
 theorem expGroup_apply_mem_waveDomain (hB : IsSelfAdjoint B) (hA : IsSelfAdjoint A)
     (hl : ∀ s : ℝ, Tendsto (· + s) l l) (s : ℝ) {ψ : H} (hψ : ψ ∈ hB.waveDomain hA l) :
     (A.spectralPVM hA).expGroup s ψ ∈ hB.waveDomain hA l :=
-  hψ.imp' _ fun _ ↦ hB.tendsto_expGroup_expGroup hA hl s
+  mem_waveDomain_iff.2 <| (mem_waveDomain_iff.1 hψ).imp' _ fun _ ↦
+    hB.tendsto_expGroup_expGroup hA hl s
 
 /-- **The wave operator intertwines the unitary groups**: `Ω(B, A) exp(i s A) = exp(i s B) Ω(B, A)`
 on the domain of `Ω(B, A)`, for every real `s`. -/
@@ -456,7 +459,8 @@ domain of `Ω(A - γ, A)`. The wave operator then exists, in the sense of
 theorem waveDomain_subScalar {γ : ℝ} (hB : IsSelfAdjoint (A.subScalar (γ : ℂ)))
     (hA : IsSelfAdjoint A) (hl : ∀ s : ℝ, Tendsto (· + s) l l) (hγ : γ ≠ 0) :
     hB.waveDomain hA l = ⊥ := by
-  refine (Submodule.eq_bot_iff _).2 fun ψ ⟨φ, hφ⟩ ↦ ?_
+  refine (Submodule.eq_bot_iff _).2 fun ψ hψ ↦ ?_
+  obtain ⟨φ, hφ⟩ := mem_waveDomain_iff.1 hψ
   have hnorm : ‖φ‖ = ‖ψ‖ := tendsto_nhds_unique hφ.norm <| by
     simp only [norm_expGroup_expGroup_neg, tendsto_const_nhds_iff]
   simp only [hA.expGroup_spectralPVM_subScalar_apply,
