@@ -15,6 +15,7 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Data.ZMod.QuotientGroup
+import TauCeti.Analysis.Complex.Circle.CircleMap
 import TauCeti.Analysis.Complex.Circle.Torsion
 import TauCeti.Analysis.Normed.Group.AddCircle.Trigonometric
 import TauCeti.Analysis.Normed.Module.Sphere
@@ -190,15 +191,6 @@ private theorem norm_le_pi (θ : AddCircle (2 * π / k)) : ‖θ‖ ≤ π := by
     mul_div_cancel_left₀ _ (two_ne_zero' ℝ)]
   exact div_le_self pi_nonneg hk
 
-omit [NeZero k] in
-/-- Every rotation in the group moves the angular coordinate by a multiple of `2π / k`. -/
-private theorem zpow_smul_circleMap (n : ℤ) (s β : ℝ) :
-    Circle.exp (2 * π / k) ^ n • circleMap 0 s β = circleMap 0 s (β + n * (2 * π / k)) := by
-  rw [← Circle.exp_zsmul, Circle.smul_def, Circle.coe_exp, circleMap_zero, circleMap_zero,
-    smul_eq_mul, mul_left_comm, ← Complex.exp_add]
-  push_cast
-  ring_nf
-
 /-- The distance of two orbits of rotations, in polar coordinates, is the cone distance. -/
 private theorem dist_mk_circleMap {r s : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s) (α β : ℝ) :
     dist (⟦circleMap 0 r α⟧ : MulAction.orbitRel.Quotient (rotations k) ℂ) ⟦circleMap 0 s β⟧ =
@@ -206,7 +198,7 @@ private theorem dist_mk_circleMap {r s : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s) (α 
   have hsq (g : rotations k) (n : ℤ) (hg : (g : Circle) = Circle.exp (2 * π / k) ^ n) :
       dist (circleMap 0 r α) (g • circleMap 0 s β) ^ 2 =
         r ^ 2 + s ^ 2 - 2 * r * s * cos (α - β - n * (2 * π / k)) := by
-    rw [Subgroup.smul_def, hg, zpow_smul_circleMap, dist_eq_norm,
+    rw [Subgroup.smul_def, hg, Circle.exp_zpow_smul_circleMap_zero, dist_eq_norm,
       norm_circleMap_sub_circleMap_sq, sub_add_eq_sub_sub]
   have hcone : dist (mk r (α : AddCircle (2 * π / k))) (mk s (β : AddCircle (2 * π / k))) ^ 2 =
       r ^ 2 + s ^ 2 - 2 * r * s * cos ‖((α - β : ℝ) : AddCircle (2 * π / k))‖ := by
