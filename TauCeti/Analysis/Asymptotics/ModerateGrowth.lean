@@ -183,6 +183,13 @@ of the zero element is not zero. -/
 theorem height (hH : ∀ x, 0 ≤ H x) : HasModerateGrowth H H :=
   ⟨1, zero_le_one, 1, zero_le_one, fun x ↦ by simp [Real.norm_of_nonneg (hH x)]⟩
 
+/-- A nonnegative real power of a real function of moderate growth has moderate growth. -/
+theorem rpow_const {a : X → ℝ} (ha : HasModerateGrowth H a) (hH : ∀ x, 0 ≤ H x) {r : ℝ}
+    (hr : 0 ≤ r) : HasModerateGrowth H fun x ↦ a x ^ r := by
+  have h : HasModerateGrowth (fun x ↦ |a x|) fun x ↦ a x ^ r := ⟨r, hr, 1, zero_le_one, fun x ↦ by
+    simpa using Real.abs_rpow_le_abs_rpow (a x) r⟩
+  exact h.comp (φ := id) (ha.of_norm_le fun x ↦ by simp) hH
+
 end HasModerateGrowth
 
 end Norm

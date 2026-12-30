@@ -9,8 +9,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.CharacterTwist
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
 import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
-public import TauCeti.Analysis.Asymptotics.ModerateGrowth
-public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
+public import TauCeti.RepresentationTheory.Automorphic.Form
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Twist
 
 /-!
@@ -48,6 +47,10 @@ automorphic.
   `TauCeti.adelicSmoothFunctions.derivedAction_mulCharacter`: the two formulas above.
 * `TauCeti.adelicSmoothFunctions.hasDerivAt_apply_mulInvariantExp_smul_zero`: the differential of
   `χ` at `X` is the derivative of `s ↦ χ(exp(sX), 1)` at `0`.
+* `TauCeti.adelicSmoothFunctions.isAutomorphicForm_mulCharacter_iff`: multiplication by a
+  character of the automorphic quotient preserves automorphic forms.
+* `TauCeti.adelicSmoothFunctions.isAutomorphicForm_characterUnit_iff`: which characters are
+  automorphic forms.
 * `isIrreducibleAdmissibleSubquotientOf_twist_iff_of_mulCharacter_mem_range_iff`, in the namespace
   `TauCeti.adelicSmoothFunctions`: twisting preserves the irreducible admissible subquotients of a
   space of functions stable under `χ`.
@@ -348,6 +351,47 @@ theorem hasModerateGrowth_mulCharacter_iff {ht : G × D → ℝ} (h₀ : ∀ x, 
     (hχ' : HasModerateGrowth ht fun p ↦ (χ.val p : ℂ)⁻¹) {f : adelicSmoothFunctions I G D} :
     HasModerateGrowth ht (mulCharacter χ f).val ↔ HasModerateGrowth ht f.val :=
   ⟨fun hf ↦ (hχ'.mul hf h₀).of_norm_le fun p ↦ by simp, hasModerateGrowth_mulCharacter h₀ hχ⟩
+
+section AutomorphicForm
+
+variable [LieGroup I ∞ G] [CompleteSpace E] [ContinuousConstSMul (ConjAct D) D]
+  {Γ : Subgroup (G × D)} {K : Subgroup G} {height : G × D → ℝ} {f : adelicSmoothFunctions I G D}
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+/-- **Multiplication by a character of the automorphic quotient preserves and reflects automorphic
+forms.** The character is trivial on `Γ`, and it and its inverse have moderate growth. -/
+theorem isAutomorphicForm_mulCharacter_iff (h₀ : ∀ x, 0 ≤ height x) {χ : smoothCharacters I G D}
+    (hΓ : Γ ≤ χ.val.ker) (hχ : HasModerateGrowth height fun p ↦ (χ.val p : ℂ))
+    (hχ' : HasModerateGrowth height fun p ↦ (χ.val p : ℂ)⁻¹) :
+    IsAutomorphicForm Γ K height (mulCharacter χ f) ↔ IsAutomorphicForm Γ K height f :=
+  ⟨fun hf ↦ ⟨(mulCharacter_mem_leftInvariant_iff hΓ).1 hf.left,
+      (isGFinite_mulCharacter_iff _ χ).1 hf.compactFinite,
+      (isCenterFinite_mulCharacter_iff χ).1 hf.centerFinite,
+      (hasModerateGrowth_mulCharacter_iff h₀ hχ hχ').1 hf.growth⟩,
+    fun hf ↦ ⟨(mulCharacter_mem_leftInvariant_iff hΓ).2 hf.left,
+      (isGFinite_mulCharacter_iff _ χ).2 hf.compactFinite,
+      (isCenterFinite_mulCharacter_iff χ).2 hf.centerFinite,
+      (hasModerateGrowth_mulCharacter_iff h₀ hχ hχ').2 hf.growth⟩⟩
+
+/-- **A smooth character is an automorphic form exactly when it is trivial on `Γ` and has moderate
+growth.** Finiteness under `K` and under the centre of the enveloping algebra hold for every
+character. -/
+theorem isAutomorphicForm_characterUnit_iff {χ : smoothCharacters I G D} :
+    IsAutomorphicForm Γ K height (characterUnit χ : adelicSmoothFunctions I G D) ↔
+      Γ ≤ χ.val.ker ∧ HasModerateGrowth height fun p ↦ (χ.val p : ℂ) := by
+  have h1 : (characterUnit χ : adelicSmoothFunctions I G D) = mulCharacter χ 1 := by
+    rw [mulCharacter_eq_mul, mul_one]
+  constructor
+  · refine fun hf ↦ ⟨fun γ hγ ↦ MonoidHom.mem_ker.2 (Units.ext ?_), hf.growth⟩
+    simpa using mem_leftInvariant_iff.1 hf.left γ hγ 1
+  · rintro ⟨hΓ, hχ⟩
+    have one := IsAutomorphicForm.one (I := I) (D := D) (Γ := Γ) (K := K) (height := height)
+    refine ⟨h1 ▸ (mulCharacter_mem_leftInvariant_iff hΓ).2 one.left,
+      h1 ▸ (isGFinite_mulCharacter_iff _ χ).2 one.compactFinite,
+      h1 ▸ (isCenterFinite_mulCharacter_iff χ).2 one.centerFinite, hχ⟩
+
+end AutomorphicForm
 
 /-! ### Twists of spaces of functions -/
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import TauCeti.Geometry.Manifold.Algebra.Pi
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePoints.Basic
@@ -89,6 +90,22 @@ noncomputable abbrev infinitePointsModel :
     ModelWithCorners ℝ (∀ w : InfinitePlace K, ModelSpace K H w.Completion)
       (ModelPi fun w : InfinitePlace K ↦ ModelSpace K H w.Completion) :=
   .pi fun w : InfinitePlace K ↦ 𝓘(ℝ, ModelSpace K H w.Completion)
+
+/-! The product `∏_w G(K_w)` is an analytic Lie group by instance search. The three instances below
+are the consequences used for functions on it and for its Lie algebra: search does not find them
+within the default limits, because it unfolds the normed structures on the completions `K_w`. -/
+
+instance instLieGroupPiInfiniteLocalPoints :
+    LieGroup (infinitePointsModel K H) ∞ (∀ w, InfiniteLocalPoints K H w) :=
+  .of_le (n := ω) le_top
+
+instance instContMDiffMulPiInfiniteLocalPoints :
+    ContMDiffMul (infinitePointsModel K H) ∞ (∀ w, InfiniteLocalPoints K H w) :=
+  (instLieGroupPiInfiniteLocalPoints K H).toContMDiffMul
+
+instance instLieGroupMinSmoothnessPiInfiniteLocalPoints :
+    LieGroup (infinitePointsModel K H) (minSmoothness ℝ 3) (∀ w, InfiniteLocalPoints K H w) :=
+  .of_le (n := ω) le_top
 
 /-- The charts on `G(K_∞)` are the products of analytic charts on the groups `G(K_w)`. -/
 noncomputable instance instChartedSpaceInfinitePoints :
