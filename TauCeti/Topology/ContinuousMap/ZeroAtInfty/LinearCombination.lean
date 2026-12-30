@@ -105,11 +105,13 @@ linear span of `v` is isomorphic to `c₀`.
 * `ZeroAtInftyContinuousMap.unitBallLinearCombination`: the map from the model space indexed
   by the discrete closed unit ball of a complete ultrametric module. Over a norm-one ring its
   closed unit-ball image is the closed unit ball (`image_closedBall_unitBallLinearCombination`).
-  Over a Tate ring it is surjective (`unitBallLinearCombination_surjective`).
+  Over a Tate ring it is surjective (`unitBallLinearCombination_surjective`) and gives the
+  model-space map in `TauCeti.hasPr_iff_forall_exists_comp_eq_id`. The pointwise and operator
+  bounds are `norm_unitBallLinearCombination_apply_le` and
+  `ringOpNorm_unitBallLinearCombination_le`.
+  The unit coordinates determine the map (`eq_unitBallLinearCombination_iff`).
 
 ## References
-
-* The model-space surjection in `TauCeti.hasPr_iff_forall_exists_comp_eq_id`, extracted here.
 
 * P. Schneider, *Nonarchimedean Functional Analysis*, Springer, 2002, §10.
 * J.-P. Serre, *Endomorphismes complètement continus des espaces de Banach p-adiques*,
@@ -322,6 +324,28 @@ theorem unitBallLinearCombination_single [DecidableEq (closedBall (0 : M) 1)]
     unitBallLinearCombination R M (single b r) = r • (b : M) :=
   linearCombination_single _ b r
 
+/-- The unit-ball linear combination map is the unique continuous linear map sending each
+unit coordinate vector to its index in the module. -/
+theorem eq_unitBallLinearCombination_iff [DecidableEq (closedBall (0 : M) 1)]
+    {u : C₀(closedBall (0 : M) 1, R) →L[R] M} :
+    u = unitBallLinearCombination R M ↔ ∀ b, u (single b 1) = (b : M) :=
+  eq_linearCombination_iff
+
+/-- The norm of the sum is at most the norm of the coefficients. -/
+theorem norm_unitBallLinearCombination_apply_le (a : C₀(closedBall (0 : M) 1, R)) :
+    ‖unitBallLinearCombination R M a‖ ≤ ‖a‖ := by
+  refine (norm_linearCombination_apply_le _ a).trans ?_
+  refine (mul_le_mul_of_nonneg_right (lp.norm_le_of_forall_le zero_le_one fun b ↦
+    mem_closedBall_zero_iff.mp b.property) (norm_nonneg a)).trans ?_
+  rw [one_mul]
+
+open scoped TauCeti.RingOpNorm in
+/-- The unit-ball linear combination map has operator norm at most one. -/
+theorem ringOpNorm_unitBallLinearCombination_le : ‖unitBallLinearCombination R M‖ ≤ 1 :=
+  ContinuousLinearMap.ringOpNorm_le_bound _ zero_le_one fun a ↦ by
+    rw [one_mul]
+    exact norm_unitBallLinearCombination_apply_le a
+
 /-- Over a norm-one ring, the image of the closed unit ball of the model space is the closed
 unit ball of the module. -/
 theorem image_closedBall_unitBallLinearCombination [NormOneClass R] :
@@ -330,11 +354,7 @@ theorem image_closedBall_unitBallLinearCombination [NormOneClass R] :
   refine Set.Subset.antisymm ?_ ?_
   · rintro _ ⟨a, ha, rfl⟩
     rw [mem_closedBall_zero_iff] at ha ⊢
-    unfold unitBallLinearCombination
-    refine (norm_linearCombination_apply_le _ a).trans ?_
-    refine (mul_le_mul_of_nonneg_right (lp.norm_le_of_forall_le zero_le_one fun b ↦
-      mem_closedBall_zero_iff.mp b.property) (norm_nonneg a)).trans ?_
-    simpa only [one_mul] using ha
+    exact (norm_unitBallLinearCombination_apply_le a).trans ha
   · intro y hy
     refine ⟨single ⟨y, hy⟩ 1, ?_, ?_⟩
     · rw [mem_closedBall_zero_iff, norm_single, norm_one]
