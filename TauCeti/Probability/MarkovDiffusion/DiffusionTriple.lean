@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Add
+import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Prod
 import TauCeti.Topology.Algebra.Order.QuadraticDiscriminant
@@ -360,21 +361,13 @@ theorem comp_mem_of_contDiff {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ�
   T.comp_mem (fun z : Fin 1 → ℝ ↦ ψ (z 0)) (hψ.comp (contDiff_apply ℝ _ 0)) hψ0 (fun _ ↦ f)
     fun _ ↦ hf
 
-/-- The derivative of `z ↦ χ (z 0)` on `Fin 1 → ℝ`, through which the one-variable chain rules are
-read off from the multivariable ones. -/
-private theorem hasFDerivAt_comp_apply_zero {χ : ℝ → ℝ} (hχ : ContDiff ℝ (⊤ : ℕ∞) χ)
-    (z : Fin 1 → ℝ) : HasFDerivAt (fun z : Fin 1 → ℝ ↦ χ (z 0))
-      (deriv χ (z 0) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 1 ↦ ℝ) 0) z :=
-  (hχ.differentiable (by simp) (z 0)).hasDerivAt.comp_hasFDerivAt z
-    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 1 ↦ ℝ) 0).hasFDerivAt
-
 /-- The chain rule `Γ(ψ(f), g) = ψ'(f) Γ(f, g)`, the diffusion property for a function `ψ` of one
 variable. -/
 theorem Γ_comp_left {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (hψ0 : ψ 0 = 0) (hf : f ∈ T.A₀)
     (hg : g ∈ T.A₀) : T.Γ (ψ ∘ f) g =ᵐ[T.μ] fun x ↦ deriv ψ (f x) * T.Γ f g x := by
   have hd (z : Fin 1 → ℝ) :
       fderiv ℝ (fun z : Fin 1 → ℝ ↦ ψ (z 0)) z (Pi.single 0 1) = deriv ψ (z 0) := by
-    simp [(hasFDerivAt_comp_apply_zero hψ z).fderiv]
+    simp [(hψ.differentiable (by simp) (z 0)).hasDerivAt.hasFDerivAt_comp_eval.fderiv]
   simpa only [Fin.sum_univ_one, hd, Function.comp_def] using
     T.Γ_comp (fun z : Fin 1 → ℝ ↦ ψ (z 0)) (hψ.comp (contDiff_apply ℝ _ 0)) hψ0 (fun _ ↦ f)
       (fun _ ↦ hf) g hg
@@ -564,8 +557,10 @@ theorem Γ_comp_mul_left {φ : ℝ → ℝ} (hφ : ContDiff ℝ (⊤ : ℕ∞) �
       φ (f x) * T.Γ h g x + deriv φ (f x) * h x * T.Γ f g x := by
   filter_upwards [Γ_comp_mul (φ := fun z : Fin 1 → ℝ ↦ φ (z 0)) (hφ.comp (contDiff_apply ℝ _ 0))
     (f := fun _ ↦ f) (fun _ ↦ hf) hh hg] with x hx
-  simp only [Fin.sum_univ_one, (hasFDerivAt_comp_apply_zero hφ _).fderiv, smul_apply,
-    ContinuousLinearMap.proj_apply, Pi.single_eq_same, smul_eq_mul, mul_one] at hx
+  have hd := (hφ.differentiable (by simp) (f x)).hasDerivAt.hasFDerivAt_comp_eval
+    (y := fun _ : Fin 1 ↦ f x) (i := 0)
+  simp only [Fin.sum_univ_one, hd.fderiv, smul_apply, ContinuousLinearMap.proj_apply,
+    Pi.single_eq_same, smul_eq_mul, mul_one] at hx
   rw [Pi.mul_def]
   simp only [Function.comp_apply, hx]
   ring
@@ -588,10 +583,10 @@ theorem L_comp_of_contDiff {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞)
   let π : (Fin 1 → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj 0
   -- the first two derivatives of `z ↦ ψ (z 0)` on `Fin 1 → ℝ`
   have h₁ : fderiv ℝ (fun z : Fin 1 → ℝ ↦ ψ (z 0)) = fun z ↦ deriv ψ (z 0) • π :=
-    funext fun z ↦ (hasFDerivAt_comp_apply_zero hψ z).fderiv
+    funext fun z ↦ (hψ.differentiable (by simp) (z 0)).hasDerivAt.hasFDerivAt_comp_eval.fderiv
   have h₂ (z : Fin 1 → ℝ) : fderiv ℝ (fun z : Fin 1 → ℝ ↦ deriv ψ (z 0) • π) z =
       (deriv (deriv ψ) (z 0) • π).smulRight π :=
-    ((hasFDerivAt_comp_apply_zero hψ' z).smul_const π).fderiv
+    ((hψ'.differentiable (by simp) (z 0)).hasDerivAt.hasFDerivAt_comp_eval.smul_const π).fderiv
   simpa [h₁, h₂, π, Function.comp_def] using
     L_comp (fun z : Fin 1 → ℝ ↦ ψ (z 0)) (hψ.comp (contDiff_apply ℝ _ 0)) hψ0
       (f := fun _ ↦ f) fun _ ↦ hf

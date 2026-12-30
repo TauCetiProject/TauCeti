@@ -22,12 +22,16 @@ Markov semigroup, up to the rate `ρ`; it feeds the strong gradient bound and th
 Sobolev inequality under curvature. The first is the estimate by which the Hessian extends from
 test functions to the domain of the generator.
 
-At a point `x` the inequality for the Hessian is `CD(ρ, ∞)` applied to
-`a f + (g - g(x)) (h - h(x))`, whose first-order part at `x` is that of `a f` and whose
-second-order part contains the product of the gradients of `g` and `h`; it is a quadratic
-polynomial in `a`, and its discriminant is nonpositive. The function depends on `x`, while
-`CD(ρ, ∞)` holds outside a null set depending on the function, so the constants `g(x)` and `h(x)`
-are replaced by rational numbers and recovered by density.
+The proof applies `CD(ρ, ∞)` to the test functions `a f + g h - s g - r h`, for real numbers `a`,
+`r` and `s`. Such a function is `a f + (g - r) (h - s)` without its constant term `r s`, which is
+omitted because constants need not belong to `A₀`. Expanding `Γ₂ - ρ Γ` at this function gives a
+polynomial in `a`, `r` and `s` whose coefficients are functions on `E`. For each fixed choice of
+the parameters it agrees with `Γ₂ - ρ Γ` almost everywhere, hence it is nonnegative there; so
+outside one null set it is nonnegative for all rational parameters, and by continuity for all real
+`r` and `s`. At a point `x` one may therefore take `r = g(x)` and `s = h(x)`, for which the
+first-order part of the function at `x` is that of `a f` and its second-order part contains the
+product of the gradients of `g` and `h`. The result is a quadratic polynomial in `a`, whose
+discriminant is nonpositive.
 
 ## Main statements
 
@@ -93,16 +97,18 @@ private theorem ae_apply_self_eq {B : (E → ℝ) → (E → ℝ) → E → ℝ}
 
 namespace CD
 
-/-- The value at `x` of `Γ₂(u, u) - ρ Γ(u, u)` for `u = a f + g h - s g - r h`, expanded as a
-polynomial in the real numbers `a`, `r` and `s`. -/
+/-- The bilinear expansion at `x` of `Γ₂(u, u) - ρ Γ(u, u)` for `u = a f + g h - s g - r h`, as a
+polynomial in the real numbers `a`, `r` and `s`. For each fixed `(a, r, s)` it agrees with
+`Γ₂(u, u) - ρ Γ(u, u)` for almost every `x`, with a null set which may depend on `(a, r, s)`. -/
 private def quadratic (T : DiffusionTriple E) (ρ : ℝ) (f g h : E → ℝ) (x : E) (a r s : ℝ) : ℝ :=
   let B := fun u v : E → ℝ ↦ T.Γ₂ u v x - ρ * T.Γ u v x
   B (g * h) (g * h) + a ^ 2 * B f f + s ^ 2 * B g g + r ^ 2 * B h h +
     2 * (a * B (g * h) f - s * B (g * h) g - r * B (g * h) h - a * s * B f g - a * r * B f h +
       r * s * B g h)
 
-/-- The curvature condition at the functions `a f + g h - s g - r h` for all rational `a` and all
-real `r` and `s` at once, outside one null set. -/
+/-- Under `CD(ρ, n)`, outside one null set, the polynomial `quadratic` is nonnegative for all
+rational `a` and all real `r` and `s` at once. This is a statement about the expanded polynomial,
+not about the values of `Γ₂ - ρ Γ` at the functions `a f + g h - s g - r h` for all real shifts. -/
 private theorem ae_forall_quadratic_nonneg (hT : T.CD ρ n) (hf : f ∈ T.A₀) (hg : g ∈ T.A₀)
     (hh : h ∈ T.A₀) : ∀ᵐ x ∂T.μ, ∀ (a : ℚ) (r s : ℝ), 0 ≤ quadratic T ρ f g h x a r s := by
   have hp := mul_mem hg hh
