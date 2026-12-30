@@ -322,7 +322,7 @@ section Reindex
 variable {K : Type u} [Field K] [TopologicalSpace K] [IsTopologicalDivisionRing K]
 
 /-- Compactness of projective points is unchanged by lifting the coordinate index type. -/
-theorem compactSpace_points_projToSpec_of_ulift [IsOpenUnits K] {ι : Type} [Finite ι]
+theorem compactSpace_points_projToSpec_of_ulift [IsOpenUnits K] {ι : Type}
     [CompactSpace (Points (R := K) (projToSpec K (ULift.{u} ι → K)))] :
     CompactSpace (Points (R := K) (projToSpec K (ι → K))) := by
   classical
