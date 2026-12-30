@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.Predictable.StrictPast
 public import TauCeti.Probability.Process.SingleJump.Basic
-import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Martingale.SingleJump
@@ -87,20 +86,6 @@ variable [IsFiniteMeasure μ] [TopologicalSpace ι] [OrderTopology ι] [SecondCo
   [MeasurableSpace ι] [BorelSpace ι] [CompleteSpace E] [CompleteSpace G]
 
 omit [MeasurableSpace ι] [BorelSpace ι] in
-/-- If `ρ ≤ t` is a stopping time and `X` is known at time `ρ`, up to a null set, then
-`B (L_t - L_ρ, X)` is centered given the past of `ρ`, as soon as it is integrable. This only uses
-optional sampling for integrals, so `L` need not be progressive. -/
-private theorem Martingale.condExp_bilin_sub_stoppedValue_eq_zero [Nonempty ι]
-    (B : E →L[ℝ] F →L[ℝ] G) (hL : Martingale L 𝓕 μ)
-    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (L · ω)) {ρ : Ω → WithTop ι} (hρ : IsStoppingTime 𝓕 ρ)
-    {t : ι} (hρt : ∀ ω, ρ ω ≤ t) {X : Ω → F} (hX : AEStronglyMeasurable[hρ.measurableSpace] X μ)
-    (hint : Integrable (fun ω ↦ B (L t ω - stoppedValue L ρ ω) (X ω)) μ) :
-    μ[fun ω ↦ B (L t ω - stoppedValue L ρ ω) (X ω) | hρ.measurableSpace] =ᵐ[μ] 0 :=
-  TauCeti.MeasureTheory.condExp_bilin_eq_zero_of_condExp_eq_zero B.flip hX hint
-    ((hL.integrable t).sub (hL.integrable_stoppedValue hcont hρ hρt))
-    (hL.condExp_sub_stoppedValue_ae_eq_zero hcont hρ hρt)
-
-omit [MeasurableSpace ι] [BorelSpace ι] in
 /-- The increments of the process `B (L_t - L_S, ξ) 1_{S ≤ t}` between `s` and `t` are centered
 given `𝓕 s`. The process need not be adapted, since `L` is not assumed to be progressive. -/
 private theorem Martingale.condExp_bilin_sub_stoppedProcess_singleJump_sub_eq_zero [Nonempty ι]
@@ -132,7 +117,7 @@ private theorem Martingale.condExp_bilin_sub_stoppedProcess_singleJump_sub_eq_ze
     · have h : max (min (S ω) t) (s : WithTop ι) = min (S ω) t := max_eq_left (le_min hsS.le hst')
       rw [singleJump_of_lt hsS, stoppedProcess, stoppedValue, h, min_comm]
       simp
-  have hzero := hL.condExp_bilin_sub_stoppedValue_eq_zero B hcont hρ
+  have hzero := hL.condExp_bilin_sub_stoppedValue_ae_eq_zero B hcont hρ
     (fun _ ↦ max_le (min_le_right _ _) hst')
     ((hS.stronglyMeasurable_singleJump_min_const hξ t).mono hle).aestronglyMeasurable
     (he ▸ (hinc t).sub (hinc s))
@@ -176,8 +161,9 @@ private theorem Martingale.integral_bilin_sub_stoppedProcess_singleJump [Nonempt
     simp only [stoppedProcess_eq_stoppedValue, min_comm]
   rw [he] at hint ⊢
   rw [← integral_condExp (hS.min_const t).measurableSpace_le]
-  exact integral_eq_zero_of_ae (hL.condExp_bilin_sub_stoppedValue_eq_zero B hcont (hS.min_const t)
-    (fun _ ↦ min_le_right _ _) (hS.aestronglyMeasurable_singleJump_min_const hξ t) hint)
+  exact integral_eq_zero_of_ae (hL.condExp_bilin_sub_stoppedValue_ae_eq_zero B hcont
+    (hS.min_const t) (fun _ ↦ min_le_right _ _)
+    (hS.aestronglyMeasurable_singleJump_min_const hξ t) hint)
 
 omit [MeasurableSpace ι] [BorelSpace ι] [CompleteSpace G] in
 /-- By Hölder's inequality, `B (L_t - L_S, ξ) 1_{S ≤ t}` is integrable if `L_t ∈ L^p` and

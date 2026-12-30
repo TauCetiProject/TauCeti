@@ -9,6 +9,7 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Martingale.CountableStopping
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.Metrizable.Urysohn
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.Process.StoppedValue.Basic
@@ -40,6 +41,9 @@ gives the following, with no progressivity assumption:
   the past of `τ`, and `MeasureTheory.Martingale.setIntegral_indicator_stoppedValue_eq` is the same
   statement on the event `{τ ≤ t}` for an unbounded `τ`;
 * `MeasureTheory.Martingale.condExp_sub_stoppedValue_ae_eq_zero`: `E[M_t - M_τ | ℱ_τ] = 0`;
+* `MeasureTheory.Martingale.condExp_bilin_sub_stoppedValue_ae_eq_zero`:
+  `E[B (M_t - M_τ, X) | ℱ_τ] = 0` for a continuous bilinear map `B` and `X` known at time `τ`, when
+  the product is integrable;
 * `MeasureTheory.Martingale.integral_sq_norm_sub_norm_stoppedValue_le`:
   `E (‖M_τ‖ - ‖M_σ‖)² ≤ E[‖M_τ‖² - ‖M_σ‖²]` for `σ ≤ τ ≤ t` when `M_t ∈ L²`;
 * `MeasureTheory.Martingale.integral_stoppedValue_sub_eq`: if `X - A` is such a martingale, then
@@ -233,6 +237,20 @@ theorem condExp_sub_stoppedValue_ae_eq_zero (hM : Martingale M ℱ μ)
   rw [integral_sub' (hM.integrable t).integrableOn hint.integrableOn,
     hM.setIntegral_stoppedValue_eq hcont hτ hb hA]
   simp
+
+/-- For a martingale with almost surely right-continuous paths, a stopping time `τ ≤ t` and `X`
+known at time `τ` up to a null set, the product `B (M_t - M_τ, X)` under a continuous bilinear map
+`B` is centered given the past of `τ`, as soon as it is integrable. No progressivity is needed. -/
+theorem condExp_bilin_sub_stoppedValue_ae_eq_zero {F G : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+    (B : E →L[ℝ] F →L[ℝ] G) (hM : Martingale M ℱ μ)
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) (hτ : IsStoppingTime ℱ τ)
+    (hb : ∀ ω, τ ω ≤ t) {X : Ω → F} (hX : AEStronglyMeasurable[hτ.measurableSpace] X μ)
+    (hint : Integrable (fun ω ↦ B (M t ω - stoppedValue M τ ω) (X ω)) μ) :
+    μ[fun ω ↦ B (M t ω - stoppedValue M τ ω) (X ω) | hτ.measurableSpace] =ᵐ[μ] 0 :=
+  TauCeti.MeasureTheory.condExp_bilin_eq_zero_of_condExp_eq_zero B.flip hX hint
+    ((hM.integrable t).sub (hM.integrable_stoppedValue hcont hτ hb))
+    (hM.condExp_sub_stoppedValue_ae_eq_zero hcont hτ hb)
 
 /-- For a martingale with almost surely right-continuous paths, a stopping time `τ` and a time `t`,
 the value at `τ` on the event `{τ ≤ t}` is integrable. The time `τ` may be unbounded. -/
