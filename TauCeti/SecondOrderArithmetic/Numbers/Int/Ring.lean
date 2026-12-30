@@ -229,19 +229,12 @@ theorem mul_assoc (x y z : CodedInt N) :
 theorem mul_comm (x y : CodedInt N) : mul hB hI x y = mul hB hI y x := by
   obtain ⟨m₁, n₁, rfl⟩ := exists_eq_mkPair hB hI x
   obtain ⟨m₂, n₂, rfl⟩ := exists_eq_mkPair hB hI y
-  let := commSemiring hB hI
-  let := L2.linearOrder hB hI
-  let : CompatibleArith N := compatibleArithOfStructure (N := N)
-  simp only [mul_mkPair, mkPair_eq_iff hB hI, intEq_def, L2.add_eq, L2.mul_eq]
-  ring
+  simp only [mul_mkPair, L2.mul_comm hB hI, L2.add_comm hB hI]
 
 theorem one_mul (x : CodedInt N) : mul hB hI (one hB hI) x = x := by
   obtain ⟨m, n, rfl⟩ := exists_eq_mkPair hB hI x
-  let := commSemiring hB hI
-  let := L2.linearOrder hB hI
-  let : CompatibleArith N := compatibleArithOfStructure (N := N)
-  rw [← mkPair_one_zero hB hI, mul_mkPair, mkPair_eq_iff hB hI, intEq_def]
-  simp only [L2.add_eq, L2.mul_eq, L2.one_eq, L2.zero_eq]; ring
+  rw [← mkPair_one_zero hB hI]
+  simp only [mul_mkPair, L2.one_mul hB hI, L2.zero_mul hB hI, L2.add_zero hB]
 
 theorem left_distrib (x y z : CodedInt N) :
     mul hB hI x (add hB hI y z) = add hB hI (mul hB hI x y) (mul hB hI x z) := by
@@ -618,7 +611,7 @@ private theorem exists_eq_ofNat_mul_add (a : CodedInt N) {d : N} (hd : d ≠ L2.
     · refine ⟨(-ofNat hB hI q₀, 0), ?_, _root_.le_refl _, hpos hd⟩
       subst hr0
       rw [L2.zero_eq, ofNat_zero hB hI, _root_.add_zero] at hu'
-      rw [hu']; ring
+      rw [hu', _root_.add_zero, mul_neg]
     · refine ⟨(-(ofNat hB hI q₀ + 1), ofNat hB hI d - ofNat hB hI r₀), ?_,
         sub_nonneg.mpr (_root_.le_of_lt (ofNat_strictMono hB hI ((L2.lt_iff _ _).mp hr₀))),
         sub_lt_self _ (hpos hr0)⟩
@@ -648,7 +641,7 @@ theorem existsUnique_eq_mul_add (a : CodedInt N) {b : CodedInt N} (hb : b ≠ ze
   have hex : ∃ qr : CodedInt N × CodedInt N, a = b * qr.1 + qr.2 ∧ 0 ≤ qr.2 ∧ qr.2 < |b| := by
     rcases hb_cases with hb_eq | hb_eq
     · exact ⟨(q, r), by rw [hb_eq, hqr], hr0, by rw [hd_eq]; exact hrd⟩
-    · exact ⟨(-q, r), by rw [hb_eq, hqr]; ring, hr0, by rw [hd_eq]; exact hrd⟩
+    · exact ⟨(-q, r), by rw [hb_eq, hqr, neg_mul_neg], hr0, by rw [hd_eq]; exact hrd⟩
   obtain ⟨qr, hqr_eq, hqr_nn, hqr_lt⟩ := hex
   refine ⟨qr, ⟨hqr_eq, hqr_nn, hqr_lt⟩, fun qr' ⟨hqr'_eq, hqr'_nn, hqr'_lt⟩ => ?_⟩
   have hdiff : b * (qr'.1 - qr.1) = qr.2 - qr'.2 := by

@@ -116,12 +116,14 @@ theorem intEq_trans {m₁ n₁ m₂ n₂ m₃ n₃ : N}
   let : CompatibleArith N := compatibleArithOfStructure (N := N)
   rw [intEq_def] at h₁₂ h₂₃ ⊢
   simp only [add_eq] at h₁₂ h₂₃ ⊢
-  apply add_right_cancel hB hI (z := add m₂ n₂)
+  apply add_right_cancel hB hI (z := n₂)
   simp only [add_eq]
   calc
-    m₁ + n₃ + (m₂ + n₂) = (m₁ + n₂) + (m₂ + n₃) := by ring
-    _ = (m₂ + n₁) + (m₃ + n₂) := by rw [h₁₂, h₂₃]
-    _ = m₃ + n₁ + (m₂ + n₂) := by ring
+    m₁ + n₃ + n₂ = m₁ + n₂ + n₃ := add_right_comm m₁ n₃ n₂
+    _ = m₂ + n₁ + n₃ := by rw [h₁₂]
+    _ = m₂ + n₃ + n₁ := add_right_comm m₂ n₁ n₃
+    _ = m₃ + n₂ + n₁ := by rw [h₂₃]
+    _ = m₃ + n₁ + n₂ := add_right_comm m₃ n₂ n₁
 
 /-- Addition of formal differences respects `IntEq` in both arguments. -/
 theorem intEq_add {m₁ n₁ m₁' n₁' m₂ n₂ m₂' n₂' : N}
@@ -184,10 +186,13 @@ theorem intLt_trans {m₁ n₁ m₂ n₂ m₃ n₃ : N}
   let : CompatibleArith N := compatibleArithOfStructure (N := N)
   rw [intLt_def] at h₁₂ h₂₃ ⊢
   simp only [lt_iff, add_eq] at h₁₂ h₂₃ ⊢
-  have hsum : m₁ + n₂ + (m₂ + n₃) < m₂ + n₁ + (m₃ + n₂) := _root_.add_lt_add h₁₂ h₂₃
-  rw [show m₁ + n₂ + (m₂ + n₃) = m₁ + n₃ + (m₂ + n₂) by ring,
-    show m₂ + n₁ + (m₃ + n₂) = m₃ + n₁ + (m₂ + n₂) by ring] at hsum
-  exact _root_.lt_of_add_lt_add_right hsum
+  refine _root_.lt_of_add_lt_add_right (a := n₂) ?_
+  calc
+    m₁ + n₃ + n₂ = m₁ + n₂ + n₃ := add_right_comm m₁ n₃ n₂
+    _ < m₂ + n₁ + n₃ := _root_.add_lt_add_left h₁₂ n₃
+    _ = m₂ + n₃ + n₁ := add_right_comm m₂ n₁ n₃
+    _ < m₃ + n₂ + n₁ := _root_.add_lt_add_left h₂₃ n₁
+    _ = m₃ + n₁ + n₂ := add_right_comm m₃ n₂ n₁
 
 /-- `IntLt` respects `IntEq` in both arguments. -/
 theorem intLt_congr {m₁ n₁ m₁' n₁' m₂ n₂ m₂' n₂' : N}
