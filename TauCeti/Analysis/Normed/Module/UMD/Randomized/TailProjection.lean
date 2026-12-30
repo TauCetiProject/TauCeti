@@ -12,10 +12,8 @@ public import TauCeti.Probability.Martingale.OnCover
 public import TauCeti.Probability.RandomSums.RademacherSpan
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Normed.Operator.RBounded.ConditionalExpectation
-import TauCeti.Data.Int.Interval
 import TauCeti.Probability.Martingale.OnCover.OperatorField
 import TauCeti.Probability.RandomSums.Bochner
-import TauCeti.Probability.Process.Filtration.Comp
 import TauCeti.Probability.Martingale.Transform.Boundedness
 import TauCeti.Probability.Martingale.Transform.Maximal.WeakOne.TwoSided
 
@@ -50,8 +48,6 @@ namespace TauCeti
 variable {ι Ω E : Type*} [Fintype ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
   {q : ℝ≥0∞} [Fact (1 ≤ q)]
 
-variable {h₀ : eLpNorm id q Probability.rademacherMeasure ≠ 0}
-
 /-- The transform by tail projections stops each coefficient of the input path at its
 assigned time, clamped to the test window. This identity holds for arbitrary paths and
 arbitrary assignments, including repeated times. -/
@@ -59,9 +55,8 @@ theorem martingaleTransform_rademacherTailProjection (τ : ι → ℤ) (a b : �
     (f : ℤ → Ω → ι → E) (ω : Ω) :
     martingaleTransform (fun _ ↦ ContinuousLinearMap.id ℝ _)
       (fun j _ ↦ rademacherTailProjection q E τ j) a
-      (fun k u ↦ finiteCoefficientEquiv (isUnitLaw_rademacherMeasure.memLp_id q) h₀ (f k u))
-      b ω = finiteCoefficientEquiv (isUnitLaw_rademacherMeasure.memLp_id q) h₀
-        (fun i ↦ f (max a (min (τ i) b)) ω i) := by
+      (fun k u ↦ rademacherSpanEquiv q ι E (f k u)) b ω =
+      rademacherSpanEquiv q ι E (fun i ↦ f (max a (min (τ i) b)) ω i) := by
   simp only [martingaleTransform_apply, ContinuousLinearMap.id_apply, ← map_sub,
     rademacherTailProjection_apply, ← _root_.map_sum, ← map_add]
   congr 1
@@ -81,23 +76,18 @@ conditional expectation of the corresponding terminal coefficient at its clamped
 This identification needs no randomized bound on the coefficient space. -/
 theorem MartingaleOnCover.isRelativeCondExp_martingaleTransform_rademacherTailProjection
     (hf : MartingaleOnCover f F μ) (hab : a ≤ b) (τ : ι → ℤ) (i : ι) :
-    let h₀ := (isUnitLaw_rademacherMeasure.eLpNorm_id
-      (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne').trans_ne one_ne_zero
-    let e := finiteCoefficientContinuousLinearEquiv (ι := ι) (X := E)
-      (isUnitLaw_rademacherMeasure.memLp_id q) h₀
-    IsRelativeCondExp (F.le (max a (min (τ i) b))) μ (fun ω ↦ e.symm (f b ω) i)
-      (fun ω ↦ e.symm (martingaleTransform (fun _ ↦ ContinuousLinearMap.id ℝ _)
-        (fun j _ ↦ rademacherTailProjection q E τ j) a f b ω) i) := by
-  intro h₀ e
-  let L := (ContinuousLinearMap.proj i).comp e.symm.toContinuousLinearMap
+    IsRelativeCondExp (F.le (max a (min (τ i) b))) μ
+      (fun ω ↦ (rademacherSpanEquiv q ι E).symm (f b ω) i)
+      (fun ω ↦ (rademacherSpanEquiv q ι E).symm (martingaleTransform
+        (fun _ ↦ ContinuousLinearMap.id ℝ _) (fun j _ ↦ rademacherTailProjection q E τ j)
+        a f b ω) i) := by
+  let L := (ContinuousLinearMap.proj i).comp (rademacherSpanEquiv q ι E).symm.toContinuousLinearMap
   have hi : max a (min (τ i) b) ≤ b := max_le hab (min_le_right _ _)
-  have hid (ω : Ω) := martingaleTransform_rademacherTailProjection (h₀ := h₀)
-    τ a b (fun k u ↦ e.symm (f k u)) ω
-  simp only [e, coe_finiteCoefficientContinuousLinearEquiv_symm,
-    LinearEquiv.apply_symm_apply] at hid
-  simpa only [hid, LinearEquiv.symm_apply_apply, L, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.proj_apply, ContinuousLinearEquiv.coe_coe, e,
-    coe_finiteCoefficientContinuousLinearEquiv_symm] using
+  have hid (ω : Ω) := martingaleTransform_rademacherTailProjection (q := q)
+    τ a b (fun k u ↦ (rademacherSpanEquiv q ι E).symm (f k u)) ω
+  simp only [ContinuousLinearEquiv.apply_symm_apply] at hid
+  simpa only [hid, ContinuousLinearEquiv.symm_apply_apply, L, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.proj_apply, ContinuousLinearEquiv.coe_coe] using
     (hf.continuousLinearMap_comp L).isRelativeCondExp hi
 
 namespace UMD
@@ -111,10 +101,7 @@ theorem RandomBound.eLpNorm_martingaleTransform_rademacherTailProjection_le
     (τ : ι → ℤ) (hf : MartingaleOnCover f F μ) (hab : a ≤ b) (hfb : MemLp (f b) q μ) :
     eLpNorm (martingaleTransform (fun _ ↦ ContinuousLinearMap.id ℝ _)
       (fun j _ ↦ rademacherTailProjection q E τ j) a f b) q μ ≤ C * eLpNorm (f b) q μ := by
-  have h₀ := (isUnitLaw_rademacherMeasure.eLpNorm_id
-    (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne').trans_ne one_ne_zero
-  let e := finiteCoefficientContinuousLinearEquiv (ι := ι) (X := E)
-    (isUnitLaw_rademacherMeasure.memLp_id q) h₀
+  let e := rademacherSpanEquiv q ι E
   let L (i : ι) := (ContinuousLinearMap.proj i).comp e.symm.toContinuousLinearMap
   have hx (i : ι) : MemLp (fun ω ↦ L i (f b ω)) q μ := (L i).comp_memLp' hfb
   let x (i : ι) := (hx i).toLp _
@@ -140,8 +127,7 @@ theorem RandomBound.eLpNorm_martingaleTransform_rademacherTailProjection_le
     exact hC.lawNorm_relativeCondExpLpCLM_le (F := G) hq (t ∘ σ) (x ∘ σ)
   -- Transfer the random-sum estimate back to the span by synthesis and Fubini.
   have he (u : rademacherSpan q ι E) :
-      finiteCoefficientEquiv (isUnitLaw_rademacherMeasure.memLp_id q) h₀
-        (fun i ↦ L i u) = u := by
+      rademacherSpanEquiv q ι E (fun i ↦ L i u) = u := by
     simp [e, L]
   have hm := stronglyMeasurable_martingaleTransform (ℱ := F) (f := f)
     (z := fun _ ↦ ContinuousLinearMap.id ℝ _)
@@ -154,10 +140,10 @@ theorem RandomBound.eLpNorm_martingaleTransform_rademacherTailProjection_le
   refine le_trans (le_of_eq (eLpNorm_congr_ae ?_)) (h.trans_eq (congrArg ((C : ℝ≥0∞) * ·)
     (eLpNorm_congr_ae ?_)))
   · filter_upwards [ae_all_iff.2 hy] with ω hω
-    rw [← eNorm_finiteCoefficientEquiv (isUnitLaw_rademacherMeasure.memLp_id q) h₀]
+    rw [← eNorm_rademacherSpanEquiv]
     simp only [hω, he, T]
   · filter_upwards [ae_all_iff.2 fun i ↦ (hx i).coeFn_toLp] with ω hω
-    rw [← eNorm_finiteCoefficientEquiv (isUnitLaw_rademacherMeasure.memLp_id q) h₀]
+    rw [← eNorm_rademacherSpanEquiv]
     simp only [x, hω, he]
 
 private theorem RandomBound.tailProjection_weak_hardy [SigmaFinite (μ.trim (F.le a))]
@@ -173,40 +159,6 @@ private theorem RandomBound.tailProjection_weak_hardy [SigmaFinite (μ.trim (F.l
 
 variable [SigmaFinite (μ.trim (F.le a))]
 
-omit [CompleteSpace E] in
-/-- Clamping the input and filtration gives the constant tails required by extrapolation
-and preserves both maxima tested on the window. -/
-private theorem exists_tailProjection_window (τ : ι → ℤ) (hf : MartingaleOnCover f F μ)
-    (hab : a ≤ b) :
-    ∃ (G : Filtration ℤ m) (g : ℤ → Ω → rademacherSpan q ι E),
-      SigmaFiniteFiltration μ G ∧ MartingaleOnCover g G μ ∧
-      (∀ j ≤ a, g j =ᵐ[μ] g a) ∧ (∀ j, b ≤ j → g j =ᵐ[μ] g b) ∧ g b = f b ∧
-      (fun ω ↦ ⨆ j ∈ Icc a b, ‖g j ω‖ₑ) = (fun ω ↦ ⨆ j ∈ Icc a b, ‖f j ω‖ₑ) ∧
-      (fun ω ↦ ⨆ j ∈ Icc a b, ‖martingaleTransform (fun _ ↦ ContinuousLinearMap.id ℝ _)
-        (fun k _ ↦ rademacherTailProjection q E τ k) a g j ω‖ₑ) =
-      (fun ω ↦ ⨆ j ∈ Icc a b, ‖martingaleTransform (fun _ ↦ ContinuousLinearMap.id ℝ _)
-        (fun k _ ↦ rademacherTailProjection q E τ k) a f j ω‖ₑ) := by
-  let t (j : ℤ) := max a (min j b)
-  have ht : Monotone t := monotone_const.max (monotone_id.min monotone_const)
-  have he (j : ℤ) (hj : j ∈ Icc a b) : t j = j := by
-    obtain ⟨hl, hr⟩ := mem_Icc.1 hj
-    exact (congrArg (max a) (min_eq_left hr)).trans (max_eq_right hl)
-  refine ⟨F.comp ht, fun j ↦ f (t j),
-    Filtration.sigmaFiniteFiltration_comp_of_le (n := a) ht (fun _ ↦ le_max_left _ _),
-    hf.comp ht, ?_, ?_, congrArg f (he b (right_mem_Icc.2 hab)), ?_, ?_⟩
-  · intro j hj
-    exact .of_eq (congrArg f (by unfold t; omega))
-  · intro j hj
-    exact .of_eq (congrArg f (by unfold t; omega))
-  · exact funext fun ω ↦ biSup_congr fun j hj ↦ by simp only [he j hj]
-  · funext ω
-    refine biSup_congr fun j hj ↦ ?_
-    rw [martingaleTransform_apply, martingaleTransform_apply, he a (left_mem_Icc.2 hab)]
-    congr 2
-    refine sum_congr rfl fun k hk ↦ ?_
-    have hk' := Ioc_subset_Ioc_right (mem_Icc.1 hj).2 hk
-    rw [he k (Ioc_subset_Icc_self hk'), he (k - 1) (sub_one_mem_Icc_of_mem_Ioc hk')]
-
 /-- The maximal tail transform on the Lᵠ Rademacher span satisfies a strong Hardy estimate
 at every finite outer exponent at least one, including the Hardy space endpoint. -/
 theorem RandomBound.eLpNorm_iSup_rademacherTailProjection_le_iSup
@@ -218,7 +170,9 @@ theorem RandomBound.eLpNorm_iSup_rademacherTailProjection_le_iSup
       (fun k _ ↦ rademacherTailProjection q E τ k) a f j ω‖ₑ) p μ ≤
       ENNReal.ofReal (113 * p.toReal * (1 + p.toReal / q.toReal)) * C *
         eLpNorm (fun ω ↦ ⨆ j ∈ Icc a b, ‖f j ω‖ₑ) p μ := by
-  obtain ⟨G, g, hG, hg, ha, hb, hgb, hmax, hT⟩ := exists_tailProjection_window τ hf hab
+  obtain ⟨G, g, hG, hg, ha, hb, hgb, hmax, hT⟩ :=
+    hf.exists_martingaleTransform_window hab (fun _ ↦ ContinuousLinearMap.id ℝ _)
+      (fun j _ ↦ rademacherTailProjection q E τ j)
   rw [← hT, ← hmax]
   exact hg.eLpNorm_iSup_eNorm_martingaleTransform_le_of_weak_hardy
     (z := fun _ ↦ ContinuousLinearMap.id ℝ _) (K := C)
@@ -237,7 +191,9 @@ theorem RandomBound.eLpNorm_iSup_rademacherTailProjection_le
       (fun k _ ↦ rademacherTailProjection q E τ k) a f j ω‖ₑ) (.ofReal p) μ ≤
       ENNReal.ofReal (113 * p * (1 + p / q.toReal) * (p / (p - 1))) * C *
         eLpNorm (f b) (.ofReal p) μ := by
-  obtain ⟨G, g, hG, hg, ha, hb, hgb, -, hT⟩ := exists_tailProjection_window τ hf hab
+  obtain ⟨G, g, hG, hg, ha, hb, hgb, -, hT⟩ :=
+    hf.exists_martingaleTransform_window hab (fun _ ↦ ContinuousLinearMap.id ℝ _)
+      (fun j _ ↦ rademacherTailProjection q E τ j)
   rw [← hT, ← hgb]
   exact hg.eLpNorm_iSup_eNorm_martingaleTransform_le_eLpNorm_terminal_of_weak_hardy
     (z := fun _ ↦ ContinuousLinearMap.id ℝ _) (K := C)
@@ -255,7 +211,9 @@ theorem RandomBound.eLorentzNorm_iSup_rademacherTailProjection_le
     eLorentzNorm (fun ω ↦ ⨆ j ≤ b, ‖martingaleTransform (fun _ ↦ ContinuousLinearMap.id ℝ _)
       (fun k _ ↦ rademacherTailProjection q E τ k) a f j ω‖ₑ) 1 ∞ μ ≤
       (if q = 1 then 48 else 1632) * C * eLpNorm (f b) 1 μ := by
-  obtain ⟨G, g, hG, hg, ha, -, hgb, -, hT⟩ := exists_tailProjection_window τ hf hab
+  obtain ⟨G, g, hG, hg, ha, -, hgb, -, hT⟩ :=
+    hf.exists_martingaleTransform_window hab (fun _ ↦ ContinuousLinearMap.id ℝ _)
+      (fun j _ ↦ rademacherTailProjection q E τ j)
   rw [iSup_le_eNorm_martingaleTransform_eq_iSup_Icc hab, ← hT,
     ← iSup_le_eNorm_martingaleTransform_eq_iSup_Icc hab, ← hgb]
   have he := ENNReal.ofReal_toReal hq

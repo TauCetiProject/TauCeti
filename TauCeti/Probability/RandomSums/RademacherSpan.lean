@@ -38,25 +38,41 @@ abbrev rademacherSpan (q : ℝ≥0∞) (ι E : Type*) [Fintype ι] [NormedAddCom
     [NormedSpace ℝ E] :=
   finiteCoefficientSpace (isUnitLaw_rademacherMeasure.memLp_id q) ι E
 
+private theorem rademacherMoment_ne_zero : eLpNorm id q Probability.rademacherMeasure ≠ 0 :=
+  (isUnitLaw_rademacherMeasure.eLpNorm_id (one_pos.trans_le (Fact.out : 1 ≤ q)).ne').trans_ne
+    one_ne_zero
+
+/-- Synthesis of a finite Rademacher sum, with continuous inverse recovering its coefficients. -/
+def rademacherSpanEquiv (q : ℝ≥0∞) (ι E : Type*) [Fintype ι] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [Fact (1 ≤ q)] : (ι → E) ≃L[ℝ] rademacherSpan q ι E :=
+  finiteCoefficientContinuousLinearEquiv (isUnitLaw_rademacherMeasure.memLp_id q)
+    rademacherMoment_ne_zero
+
+/-- Rademacher synthesis agrees with the coefficient equivalence for the real sign law. -/
+theorem coe_rademacherSpanEquiv (h₀ : eLpNorm id q Probability.rademacherMeasure ≠ 0) :
+    ⇑(rademacherSpanEquiv q ι E) =
+      finiteCoefficientEquiv (isUnitLaw_rademacherMeasure.memLp_id q) h₀ :=
+  coe_finiteCoefficientContinuousLinearEquiv (isUnitLaw_rademacherMeasure.memLp_id q) h₀
+
+/-- The norm of a synthesized tuple is its Rademacher random-sum norm. -/
+theorem eNorm_rademacherSpanEquiv (x : ι → E) :
+    ‖rademacherSpanEquiv q ι E x‖ₑ = lawNorm Probability.rademacherMeasure q x := by
+  rw [coe_rademacherSpanEquiv rademacherMoment_ne_zero, eNorm_finiteCoefficientEquiv]
+
 /-- Projection onto the signs whose assigned time is at least `j`. -/
 def rademacherTailProjection (q : ℝ≥0∞) (E : Type*) [NormedAddCommGroup E]
     [NormedSpace ℝ E] [Fact (1 ≤ q)] (τ : ι → ℤ) (j : ℤ) :
     rademacherSpan q ι E →L[ℝ] rademacherSpan q ι E :=
   RBounded.finiteDiagonal (isUnitLaw_rademacherMeasure.memLp_id q)
-    ((isUnitLaw_rademacherMeasure.eLpNorm_id
-      (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne').trans_ne one_ne_zero)
-    (fun i ↦ if j ≤ τ i then ContinuousLinearMap.id ℝ E else 0)
-
-variable {h₀ : eLpNorm id q Probability.rademacherMeasure ≠ 0}
+    rademacherMoment_ne_zero (fun i ↦ if j ≤ τ i then ContinuousLinearMap.id ℝ E else 0)
 
 /-- On coefficient tuples the tail projection is restriction by an indicator. -/
 @[simp]
 theorem rademacherTailProjection_apply (τ : ι → ℤ) (j : ℤ) (x : ι → E) :
-    rademacherTailProjection q E τ j
-      (finiteCoefficientEquiv (isUnitLaw_rademacherMeasure.memLp_id q) h₀ x) =
-    finiteCoefficientEquiv (isUnitLaw_rademacherMeasure.memLp_id q) h₀
-      ({i | j ≤ τ i}.indicator x) := by
-  rw [rademacherTailProjection, RBounded.finiteDiagonal_apply]
+    rademacherTailProjection q E τ j (rademacherSpanEquiv q ι E x) =
+      rademacherSpanEquiv q ι E ({i | j ≤ τ i}.indicator x) := by
+  rw [coe_rademacherSpanEquiv rademacherMoment_ne_zero, rademacherTailProjection,
+    RBounded.finiteDiagonal_apply]
   congr 1
   funext i
   by_cases hi : j ≤ τ i <;> simp [Set.indicator, hi]
@@ -67,9 +83,7 @@ theorem rademacherTailProjection_comp (τ : ι → ℤ) (j k : ℤ) :
     (rademacherTailProjection q E τ j).comp (rademacherTailProjection q E τ k) =
       rademacherTailProjection q E τ (max j k) := by
   ext1 y
-  obtain ⟨x, rfl⟩ := (finiteCoefficientEquiv (isUnitLaw_rademacherMeasure.memLp_id q)
-    ((isUnitLaw_rademacherMeasure.eLpNorm_id
-      (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne').trans_ne one_ne_zero)).surjective y
+  obtain ⟨x, rfl⟩ := (rademacherSpanEquiv q ι E).surjective y
   simp only [ContinuousLinearMap.comp_apply, rademacherTailProjection_apply,
     Set.indicator_indicator]
   simp only [max_le_iff, Set.ofPred_and]
@@ -78,22 +92,16 @@ theorem rademacherTailProjection_comp (τ : ι → ℤ) (j k : ℤ) :
 theorem norm_rademacherTailProjection_le (τ : ι → ℤ) (j : ℤ) :
     ‖rademacherTailProjection q E τ j‖ ≤ 1 := by
   refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun y ↦ ?_
-  obtain ⟨x, rfl⟩ := (finiteCoefficientEquiv (isUnitLaw_rademacherMeasure.memLp_id q)
-    ((isUnitLaw_rademacherMeasure.eLpNorm_id
-      (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne').trans_ne one_ne_zero)).surjective y
+  obtain ⟨x, rfl⟩ := (rademacherSpanEquiv q ι E).surjective y
   rw [one_mul, rademacherTailProjection_apply, ← toReal_eNorm, ← toReal_eNorm,
-    eNorm_finiteCoefficientEquiv, eNorm_finiteCoefficientEquiv]
+    eNorm_rademacherSpanEquiv, eNorm_rademacherSpanEquiv]
   exact ENNReal.toReal_mono ((isUnitLaw_rademacherMeasure.memLp_id q).lawNorm_ne_top x)
     (lawNorm_indicator_le Fact.out _ _)
 
 variable [CompleteSpace E]
 
 /-- The finite Rademacher span of a Banach space is complete in its random-sum norm. -/
-instance : CompleteSpace (rademacherSpan q ι E) := by
-  let e := finiteCoefficientContinuousLinearEquiv (ι := ι) (X := E)
-    (isUnitLaw_rademacherMeasure.memLp_id q)
-    ((isUnitLaw_rademacherMeasure.eLpNorm_id
-      (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne').trans_ne one_ne_zero)
-  exact (e.isUniformEmbedding.isUniformInducing.completeSpace_congr e.surjective).mp inferInstance
+instance : CompleteSpace (rademacherSpan q ι E) :=
+  completeSpace_finiteCoefficientSpace _ rademacherMoment_ne_zero
 
 end TauCeti
