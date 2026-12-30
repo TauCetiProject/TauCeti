@@ -59,6 +59,8 @@ translation.
 
 * `TauCeti.HaarMeasureWithValues.integral_mem_invariants_dual`: integration against a Haar measure
   is an invariant distribution.
+* `TauCeti.HaarMeasureWithValues.exists_integral_eq_of_forall_compactlySupportedRep`: over a
+  commutative semiring, every invariant functional is integration against a Haar measure.
 * `TauCeti.HaarMeasureWithValues.apply_mul_apply_toCompactOpens_eq_apply_mul_integral`:
   **uniqueness of invariant distributions** over a commutative semiring, in the form that invariant
   functionals are proportional to the integral.
@@ -127,12 +129,12 @@ end Invariants
 
 section Unique
 
-variable [CommSemiring A] [IsTopologicalGroup G] [T2Space G] {U₀ : OpenSubgroup G}
+variable [CommSemiring A] [T2Space G]
 
 open scoped Pointwise in
-/-- A linear functional on `C_c^∞(G, A)` that is invariant under left translation is integration
-against a Haar measure. -/
-private theorem exists_integral_eq_of_forall_compactlySupportedRep
+/-- **Invariant functionals are integrals, over a commutative semiring.** An `A`-linear functional
+on `C_c^∞(G, A)` that is invariant under left translation is integration against a Haar measure. -/
+theorem exists_integral_eq_of_forall_compactlySupportedRep [ContinuousConstSMul G G]
     {L : compactlySupported A G A →ₗ[A] A}
     (hL : ∀ g f, L (compactlySupportedRep A G G A g f) = L f) :
     ∃ ν : HaarMeasureWithValues A G, ν.integral = L := by
@@ -147,8 +149,8 @@ private theorem exists_integral_eq_of_forall_compactlySupportedRep
 /-- **Uniqueness of invariant functionals, over a commutative semiring.** For a compact
 open subgroup `U₀`, a Haar measure `μ` and an `A`-linear functional `L` on `C_c^∞(G, A)` that is
 invariant under left translation, `L(f) μ(U₀) = L(1_{U₀}) ∫ f dμ`. -/
-theorem apply_mul_apply_toCompactOpens_eq_apply_mul_integral (hU₀ : IsCompact (U₀ : Set G))
-    {L : compactlySupported A G A →ₗ[A] A}
+theorem apply_mul_apply_toCompactOpens_eq_apply_mul_integral [IsTopologicalGroup G]
+    {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) {L : compactlySupported A G A →ₗ[A] A}
     (hL : ∀ g f, L (compactlySupportedRep A G G A g f) = L f) (μ : HaarMeasureWithValues A G)
     (f : compactlySupported A G A) :
     L f * μ (U₀.toCompactOpens hU₀) =

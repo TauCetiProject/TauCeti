@@ -100,8 +100,9 @@ private theorem exists_finset_dependsOn (hKo : ∀ i, IsOpen (K i))
   · obtain ⟨z, hz, hxz⟩ := hcov hx
     exact hS hz hi ▸ hxz i
   · by_cases hx0 : f.val x = 0
-    · by_contra hne
-      exact hne (key (fun h ↦ hne (hx0.trans h.symm)) hx fun i hi ↦ (hxy i hi).symm).symm
+    · by_cases hy0 : f.val y = 0
+      · rw [hx0, hy0]
+      · exact (key hy0 hx fun i hi ↦ (hxy i hi).symm).symm
     · exact key hx0 hy hxy
 
 variable [∀ i, T2Space (X i)] {C : ∀ i, CompactOpens (X i)} (hC : ∀ i, (C i : Set (X i)) = K i)
@@ -163,9 +164,8 @@ private theorem ofStage_piTensorHom_tprod (S : Finset ι) (f : ∀ i, compactlyS
   by_cases hx : ∀ i ∉ S, x i ∈ K i
   · rw [ofStage_apply_of_forall_mem R hC _ hx, piTensorHom_tprod_apply]
     refine (Finset.prod_coe_sort S fun i ↦ (f i : LocallyConstant (X i) R) (x i)).trans
-      (finprod_eq_prod_of_mulSupport_subset _ fun i hi ↦ ?_).symm
-    by_contra hiS
-    exact mem_mulSupport.1 hi (by simp [hfK i hiS, hx i hiS])
+      (finprod_eq_prod_of_mulSupport_subset _ (mulSupport_subset_iff'.2 fun i hiS ↦ ?_)).symm
+    simp [hfK i hiS, hx i hiS]
   · rw [ofStage_apply_of_not_forall_mem R hC _ hx]
     obtain ⟨i, hiS, hi⟩ : ∃ i ∉ S, x i ∉ K i := by simpa using hx
     exact (finprod_eq_zero _ i (by simp [hfK i hiS, hi])

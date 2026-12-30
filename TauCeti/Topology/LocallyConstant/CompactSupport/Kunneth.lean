@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.PiTensorProduct.Option
 public import TauCeti.Topology.LocallyConstant.CompactSupport.Eval
 public import TauCeti.Topology.LocallyConstant.CompactSupport.Prod
 public import TauCeti.Topology.LocallyConstant.CompactSupport.ScalarRight
+import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.LocallyConstant.Algebra
 import TauCeti.Topology.PiCurry
 
@@ -100,9 +101,7 @@ private noncomputable def piProd (f : ∀ i, compactlySupported R (X i) R) :
       IsLocallyConstant.finsetProd _ fun i _ ↦
         (f i : LocallyConstant (X i) R).isLocallyConstant.comp_continuous (continuous_apply i)⟩,
     mem_compactlySupported.2 <|
-      (LocallyConstant.isLocallyConstant _).hasCompactSupport_of_support_subset
-        (isCompact_univ_pi fun i ↦ (mem_compactlySupported.1 (f i).property).isCompact)
-        fun _ hx i _ ↦ subset_tsupport _ fun h ↦ hx (Finset.prod_eq_zero (Finset.mem_univ i) h)⟩
+      HasCompactSupport.fintype_prod fun i ↦ mem_compactlySupported.1 (f i).property⟩
 
 variable {R X} in
 private theorem piProd_apply (f : ∀ i, compactlySupported R (X i) R) (x : ∀ i, X i) :

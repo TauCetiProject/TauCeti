@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.RCLike
 public import TauCeti.MeasureTheory.Measure.Haar.RestrictedProduct.Basic
 public import TauCeti.Topology.Algebra.RestrictedProduct.Basic
 public import TauCeti.Topology.LocallyConstant.CompactSupport.RestrictedProduct
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.LinearAlgebra.PiTensorProduct.Restricted.Update
 import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.InvariantDistribution
 import TauCeti.RepresentationTheory.Smooth.CompactSupport.RestrictedProduct
@@ -106,9 +107,9 @@ theorem integral_restrictedTensorHom_tprod
         (RestrictedTensor.tprod A _ f hf)) =
         μ ((integralOpenSubgroup U).toCompactOpens (isCompact_integralOpenSubgroup hU)) *
           ∏ i ∈ S, ↑(hν i).unit⁻¹ * (ν i).integral (f i) by
-    rw [H hf.toFinset f hf (by simp), finprod_eq_prod_of_mulSupport_subset _ fun i hi ↦ ?_]
-    by_contra h
-    exact mem_mulSupport.1 hi (by simp [show f i = _ by simpa using h])
+    rw [H hf.toFinset f hf (by simp), finprod_eq_prod_of_mulSupport_subset _
+      (mulSupport_subset_iff'.2 fun i hi ↦ ?_)]
+    simp [show f i = _ by simpa using hi]
   intro S
   induction S using Finset.induction_on with
   | empty =>
@@ -149,15 +150,10 @@ theorem ofMeasureRCLike_restrictedHaar_integralOpenSubgroup (𝕜 : Type*) [RCLi
       ∏ᶠ i, ofMeasureRCLike 𝕜 (m i) ((U i).toCompactOpens (hU i)) := by
   simp only [ofMeasureRCLike_apply, OpenSubgroup.coe_toCompactOpens,
     coe_integralOpenSubgroup_eq_box, Measure.real, restrictedHaar_box_self]
-  -- Both sides are products over the finitely many `i` with `m i (U i) ≠ 1`.
-  have hS (i) (hi : i ∉ (eventually_cofinite.1 hm).toFinset) : m i (U i) = 1 := by simpa using hi
-  rw [finprod_eq_prod_of_mulSupport_subset _ fun i hi ↦ by
-      by_contra h
-      exact mem_mulSupport.1 hi (hS i h),
-    finprod_eq_prod_of_mulSupport_subset _ fun i hi ↦ by
-      by_contra h
-      exact mem_mulSupport.1 hi (by rw [hS i h, ENNReal.toReal_one, RCLike.ofReal_one]),
-    ENNReal.toReal_prod, RCLike.ofReal_prod]
+  let φ : ENNReal →* 𝕜 := (algebraMap ℝ 𝕜 : ℝ →* 𝕜).comp (ENNReal.toRealHom : ENNReal →* ℝ)
+  -- Mathlib has no lemma evaluating `ENNReal.toRealHom`; it is `ENNReal.toReal` by definition.
+  have hφ (c : ENNReal) : φ c = (c.toReal : 𝕜) := rfl
+  simpa only [hφ] using map_finprod φ (hasFiniteMulSupport_iff_eventually_eq_one.2 hm)
 
 end Measure
 
