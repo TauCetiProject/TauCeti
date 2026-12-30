@@ -44,6 +44,10 @@ A product over `i + j = k` splits into its two ends `i < m` and `j < n`, which a
 `m + n ≤ k + 1`, and the middle. For a convolution this separates the terms in which one of the
 two indices is small.
 
+A sum over the triples `(i, p, q)` with `2 i + p + q = k` is a sum over `a + b = k` and
+`i ≤ min a b`, by the substitution `a = p + i`, `b = q + i`. It collects the coefficient of
+`X ^ a Y ^ b` in the terms `(X Y) ^ i (X + Y) ^ (k - 2 i)`.
+
 The sum over all antidiagonals `i + j = k` with `k < N` is the sum over the triangle `i < N`,
 `j < N - i`, so that the inner sum can be evaluated for each fixed `i`. A sum over a rectangle
 `i < N`, `j < K` is the sum over the antidiagonals below any `L ≤ min N K` plus the terms with
@@ -74,6 +78,8 @@ equations of a formal inverse, the first part is `e`.
   `i + j = k + 1`.
 * `Finset.Nat.prod_antidiagonal_eq_prod_range_mul_prod_Ico_mul_prod_range`: the split of a product
   over `i + j = k` into the ends `i < m` and `j < n` and the middle.
+* `Finset.Nat.prod_range_prod_antidiagonal_sub_two_mul`: a product over `2 i + p + q = k` as a
+  product over `a + b = k` and `i ≤ min a b`.
 * `Finset.Nat.sum_range_sum_antidiagonal`: the sum over the antidiagonals below `N` as a sum over a
   triangle.
 * `Finset.Nat.sum_range_sum_range_sub_eq`: the sum over a triangle when the antidiagonal sums
@@ -245,6 +251,29 @@ theorem natCast_add_one_smul_sum_antidiagonal_succ {R : Type*} [Semiring R] [Add
     rw [← add_smul, ← Nat.cast_add, mem_antidiagonal.1 hp, Nat.cast_add_one]
   rw [h, sum_antidiagonal_succ, sum_antidiagonal_succ']
   simp
+
+/-- A product over the triples `2 i + p + q = k`, of terms in `p + i`, `q + i` and `i`, is a product
+over `a + b = k` and `i ≤ min a b`. -/
+@[to_additive sum_range_sum_antidiagonal_sub_two_mul
+/-- A sum over the triples `2 i + p + q = k`, of terms in `p + i`, `q + i` and `i`, is a sum over
+`a + b = k` and `i ≤ min a b`. -/]
+theorem prod_range_prod_antidiagonal_sub_two_mul [CommMonoid M] (k : ℕ) (f : ℕ → ℕ → ℕ → M) :
+    ∏ i ∈ range (k / 2 + 1), ∏ p ∈ antidiagonal (k - 2 * i), f (p.1 + i) (p.2 + i) i =
+      ∏ p ∈ antidiagonal k, ∏ i ∈ range (min p.1 p.2 + 1), f p.1 p.2 i := by
+  rw [prod_sigma', prod_sigma']
+  refine prod_nbij' (fun a ↦ ⟨(a.2.1 + a.1, a.2.2 + a.1), a.1⟩)
+    (fun a ↦ ⟨a.2, (a.1.1 - a.2, a.1.2 - a.2)⟩) ?_ ?_ ?_ ?_ fun _ _ ↦ rfl
+  · rintro ⟨i, p, q⟩ h
+    simp only [mem_sigma, mem_range, mem_antidiagonal] at h ⊢
+    omega
+  · rintro ⟨⟨p, q⟩, i⟩ h
+    simp only [mem_sigma, mem_range, mem_antidiagonal] at h ⊢
+    omega
+  · rintro ⟨i, p, q⟩ -
+    simp
+  · rintro ⟨⟨p, q⟩, i⟩ h
+    simp only [mem_sigma, mem_range, mem_antidiagonal] at h
+    simp [Nat.sub_add_cancel (show i ≤ p by omega), Nat.sub_add_cancel (show i ≤ q by omega)]
 
 /-- The sum over the antidiagonals `i + j = k` with `k < N` is the sum over the triangle
 `i < N`, `j < N - i`. -/
