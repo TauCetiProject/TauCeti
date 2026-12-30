@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialObject.Bisimplicial
 public import TauCeti.AlgebraicTopology.SimplicialObject.Multisimplicial.Diagonal
-public import TauCeti.CategoryTheory.Pi.Basic
+public import TauCeti.CategoryTheory.Pi.Bool
 
 /-!
 # Two directions of a multisimplicial object
@@ -22,7 +22,8 @@ identifies restriction to constant tuples with `diag`.
 
 * Y. Liu and W. Zheng, *Enhanced six operations and base change theorem for higher
   Artin stacks*, arXiv:1211.5948v4, Proposition 2.2.4, for multisimplicial diagrams.
-* `CategoryTheory.Pi.boolEquivalence` for splitting the two directions.
+* Tau Ceti's `CategoryTheory.Pi.boolEquivalence` for splitting the two directions.
+  Compare Mathlib's `CategoryTheory.Pi.optionEquivalence` for a product indexed by `Option J`.
 * `CategoryTheory.Functor.currying` and `CategoryTheory.Equivalence.congrLeft`.
 -/
 
@@ -41,7 +42,7 @@ variable (C : Type u) [Category.{v} C]
 -- The component identities below need the degree of the transported object definitionally.
 @[expose, simps! functor_obj_obj functor_obj_map functor_map_app inverse_obj_obj_obj
   inverse_obj_obj_map inverse_obj_map_app inverse_map_app_app]
-def bisimplicialEquivalence :
+noncomputable def bisimplicialEquivalence :
     SimplicialObject (SimplicialObject C) ≌ ((Bool → SimplexCategoryᵒᵖ) ⥤ C) :=
   Functor.currying.trans (Pi.boolEquivalence (fun _ => SimplexCategoryᵒᵖ)).symm.congrLeft
 
@@ -81,7 +82,7 @@ lemma bisimplicialEquivalence_counitIso_inv_app_app
 
 /-- After identifying the two indexing categories, the multisimplicial diagonal
 is naturally isomorphic to the diagonal of bisimplicial objects. -/
-def bisimplicialEquivalenceCompMultisimplicialDiagonalIso :
+noncomputable def bisimplicialEquivalenceCompMultisimplicialDiagonalIso :
     (bisimplicialEquivalence C).functor ⋙ multisimplicialDiagonal Bool C ≅ diag C :=
   -- Uncurrying uses exactly the outer-then-inner composite in the definition of diag.
   Iso.refl _

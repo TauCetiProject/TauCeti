@@ -15,9 +15,6 @@ public import Mathlib.Logic.Equiv.Option
 /-!
 # Products of functors
 
-The equivalence `Pi.boolEquivalence` splits a product indexed by `Bool` into its
-`false` and `true` factors, in that order.
-
 For families of functors `G i : A i ⥤ B i`, the product functor `Functor.pi G` is fully faithful
 when every `G i` is (`CategoryTheory.Functor.FullyFaithful.pi`), and essentially surjective when
 every `G i` is (`CategoryTheory.Functor.essSurj_pi`). A functor to a product category given by
@@ -34,79 +31,6 @@ the images (`CategoryTheory.Functor.map_pi_comp`). Splitting off a coordinate `i
 @[expose] public section
 
 namespace CategoryTheory
-
-section
-
-universe v u
-
-variable (C : Bool → Type u) [∀ i, Category.{v} (C i)]
-
-/-- A product of categories indexed by `Bool` is equivalent to the binary product
-of the categories at `false` and `true`, in that order.
-The construction follows Mathlib's `CategoryTheory.Pi.optionEquivalence`,
-with `Bool` in place of `Option J`. -/
-@[simps! functor_obj_fst functor_obj_snd functor_map_fst functor_map_snd]
-def Pi.boolEquivalence : (∀ i, C i) ≌ C false × C true where
-  functor := Functor.prod' (Pi.eval C false) (Pi.eval C true)
-  inverse := Functor.pi' (fun i => match i with
-    | false => Prod.fst _ _
-    | true => Prod.snd _ _)
-  unitIso := NatIso.pi' (fun i => match i with
-    | false => Iso.refl _
-    | true => Iso.refl _)
-  counitIso := Iso.refl _
-
-/-- The inverse sends the false component to the false entry of the object tuple. -/
-@[simp]
-lemma Pi.boolEquivalence_inverse_obj_false (X : C false × C true) :
-    (Pi.boolEquivalence C).inverse.obj X false = X.1 := (rfl)
-
-/-- The inverse sends the false component to the false entry of the morphism tuple. -/
-@[simp]
-lemma Pi.boolEquivalence_inverse_map_false {X Y : C false × C true} (f : X ⟶ Y) :
-    (Pi.boolEquivalence C).inverse.map f false = f.1 := (rfl)
-
-/-- The inverse sends the true component to the true entry of the object tuple. -/
-@[simp]
-lemma Pi.boolEquivalence_inverse_obj_true (X : C false × C true) :
-    (Pi.boolEquivalence C).inverse.obj X true = X.2 := (rfl)
-
-/-- The inverse sends the true component to the true entry of the morphism tuple. -/
-@[simp]
-lemma Pi.boolEquivalence_inverse_map_true {X Y : C false × C true} (f : X ⟶ Y) :
-    (Pi.boolEquivalence C).inverse.map f true = f.2 := (rfl)
-
-/-- The forward unit map is the identity at false. -/
-@[simp]
-lemma Pi.boolEquivalence_unitIso_hom_app_false (X : ∀ i, C i) :
-    (Pi.boolEquivalence C).unitIso.hom.app X false = 𝟙 (X false) := (rfl)
-
-/-- The inverse unit map is the identity at false. -/
-@[simp]
-lemma Pi.boolEquivalence_unitIso_inv_app_false (X : ∀ i, C i) :
-    (Pi.boolEquivalence C).unitIso.inv.app X false = 𝟙 (X false) := (rfl)
-
-/-- The forward unit map is the identity at true. -/
-@[simp]
-lemma Pi.boolEquivalence_unitIso_hom_app_true (X : ∀ i, C i) :
-    (Pi.boolEquivalence C).unitIso.hom.app X true = 𝟙 (X true) := (rfl)
-
-/-- The inverse unit map is the identity at true. -/
-@[simp]
-lemma Pi.boolEquivalence_unitIso_inv_app_true (X : ∀ i, C i) :
-    (Pi.boolEquivalence C).unitIso.inv.app X true = 𝟙 (X true) := (rfl)
-
-/-- The forward counit map is the identity on the pair. -/
-@[simp]
-lemma Pi.boolEquivalence_counitIso_hom_app (X : C false × C true) :
-    (Pi.boolEquivalence C).counitIso.hom.app X = 𝟙 X := (rfl)
-
-/-- The inverse counit map is the identity on the pair. -/
-@[simp]
-lemma Pi.boolEquivalence_counitIso_inv_app (X : C false × C true) :
-    (Pi.boolEquivalence C).counitIso.inv.app X = 𝟙 X := (rfl)
-
-end
 
 variable {I : Type*} {A B : I → Type*} [∀ i, Category (A i)] [∀ i, Category (B i)]
 
