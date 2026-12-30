@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.IncidenceLocus
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 public import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Map
 public import Mathlib.CategoryTheory.RepresentedBy
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 
 /-!
 # Hilbert functors of closed subschemes
@@ -149,13 +150,9 @@ theorem exists_isClosedImmersion_representableBy {d : ℕ} {H : Over S}
     let a : T ⟶ H := representation.homEquiv.symm (Φ.app (op T) point)
     have hKa : K ≤ a.left.ker := (hK T a).mp ⟨point, by
       rw [← representation.homEquiv_eq, Equiv.apply_symm_apply]⟩
-    let b : T ⟶ Z := Over.homMk (IsClosedImmersion.lift K.subschemeι a.left
-      (by rwa [Scheme.IdealSheafData.ker_subschemeι])) (by
-        simp only [Z, Over.mk_hom, IsClosedImmersion.lift_fac_assoc]
-        exact Over.w a)
-    have hb : b ≫ j = a := by
-      apply Over.OverMorphism.ext
-      exact IsClosedImmersion.lift_fac _ _ _
+    have : IsClosedImmersion j.left := inferInstanceAs (IsClosedImmersion K.subschemeι)
+    obtain ⟨b, hb⟩ : ∃ b : T ⟶ Z, b ≫ j = a := (exists_over_comp_eq_iff_ker_le_ker j a).mpr
+      (K.ker_subschemeι.trans_le hKa)
     refine ⟨b, closedImmersionι_app_injective i f d T ?_⟩
     rw [hmap, hb, Equiv.apply_symm_apply]
   have represented : P.IsRepresentedBy universal := ⟨fun {T} ↦ ⟨hinjective T, hsurjective T⟩⟩

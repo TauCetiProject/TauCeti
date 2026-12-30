@@ -16,7 +16,8 @@ A subfunctor equal to the range of a monomorphism is isomorphic to its source
 (`CategoryTheory.Subfunctor.isoOfRangeEq`); in particular pulling a subfunctor `U` back to a
 subfunctor `G` gives `G ⊓ U` (`CategoryTheory.Subfunctor.preimageιIso`), and the preimage of a
 subfunctor along an isomorphism is isomorphic to it. The range of the inclusion of two subfunctors
-is a preimage (`CategoryTheory.Subfunctor.range_homOfLe`). Image and preimage form a Galois
+is a preimage (`CategoryTheory.Subfunctor.range_homOfLe`), and so is the range of a map corestricted
+to a subfunctor (`CategoryTheory.Subfunctor.range_lift`). Image and preimage form a Galois
 connection (`CategoryTheory.Subfunctor.gc_image_preimage`), so preimages are monotone
 (`CategoryTheory.Subfunctor.preimage_mono`). Preimages commute with intersections and unions
 (`CategoryTheory.Subfunctor.preimage_inf`, `CategoryTheory.Subfunctor.preimage_sup`), the
@@ -114,6 +115,14 @@ theorem range_homOfLe {A B : Subfunctor F} (h : A ≤ B) : range (homOfLe h) = A
   refine ⟨fun ⟨a, ha⟩ ↦ ?_, fun hx ↦ ⟨⟨x.val, hx⟩, rfl⟩⟩
   subst ha
   exact a.prop
+
+/-- The range of the map `F' ⟶ B` corresponding to a map `p : F' ⟶ F` with range in `B` is the
+preimage in `B` of the range of `p`. -/
+@[simp]
+theorem range_lift {B : Subfunctor F} (p : F' ⟶ F) (h : range p ≤ B) :
+    range (lift p h) = (range p).preimage B.ι := by
+  ext d x
+  exact ⟨fun ⟨y, hy⟩ ↦ ⟨y, congrArg Subtype.val hy⟩, fun ⟨y, hy⟩ ↦ ⟨y, Subtype.ext hy⟩⟩
 
 /-- The preimage of an intersection is the intersection of the preimages. -/
 @[simp]
