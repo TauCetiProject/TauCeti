@@ -198,13 +198,9 @@ theorem complexEulerClass_associatedBundle_eq_zero_of_mem_fixedPoints {V : Type}
     {v : V} (hv : v ∈ MulAction.fixedPoints G V) (hv₀ : v ≠ 0) (hV : finrank ℂ V = r + 1) :
     complexEulerClass V (AssociatedBundle G P V) hV = 0 := by
   refine complexEulerClass_eq_zero_of_forall_ne_zero V (AssociatedBundle G P V) hV
-    (s := AssociatedBundle.fixedPointSection ⟨v, hv⟩) ?_ fun b ↦ ?_
-  · refine continuous_iff_continuousAt.2 fun x ↦ (FiberBundle.continuousAt_totalSpace V _).2
-      ⟨continuousAt_id, (continuousAt_const (y := v)).congr ?_⟩
-    exact (AssociatedBundle.eventually_trivializationAt_fixedPointSection_snd ⟨v, hv⟩ x).mono
-      fun _ h ↦ h.symm
-  · obtain ⟨p⟩ := nonempty_fiber_of_nonempty G P b
-    rwa [AssociatedBundle.fixedPointSection_apply _ p, Ne, AssociatedBundle.mk_eq_zero_iff]
+    (AssociatedBundle.continuous_fixedPointSection ⟨v, hv⟩) fun b ↦ ?_
+  obtain ⟨p⟩ := nonempty_fiber_of_nonempty G P b
+  rwa [AssociatedBundle.fixedPointSection_apply _ p, Ne, AssociatedBundle.mk_eq_zero_iff]
 
 namespace PrincipalBundle
 

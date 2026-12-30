@@ -192,6 +192,13 @@ theorem eventually_trivializationAt_fixedPointSection_snd (v : MulAction.fixedPo
     (mem_baseSet_trivializationAt G P x)] with y hy
   exact trivializationAt_fixedPointSection_snd v hy
 
+/-- The section of a fixed vector is continuous. -/
+theorem continuous_fixedPointSection (v : MulAction.fixedPoints G F) :
+    Continuous fun b ↦ (⟨b, fixedPointSection v b⟩ : TotalSpace F (AssociatedBundle G P F)) :=
+  continuous_iff_continuousAt.2 fun x ↦ (FiberBundle.continuousAt_totalSpace F _).2
+    ⟨continuousAt_id, (continuousAt_const (y := (v : F))).congr
+      ((eventually_trivializationAt_fixedPointSection_snd v x).mono fun _ h ↦ h.symm)⟩
+
 variable [ContinuousInv G]
 
 /-- **The coordinates of a continuous family of points in a continuous family of frames are
@@ -232,12 +239,6 @@ theorem continuous_sectionFunction_iff (s : ∀ b, AssociatedBundle G P F b) :
   apply (FiberBundle.isQuotientMap_proj (F := G) (E := P)).continuous_iff.2
   exact (continuous_id.totalSpaceMk_associatedBundleMk hu).congr
     fun ⟨b, p⟩ ↦ congrArg (TotalSpace.mk b) (mk_sectionFunction s p)
-
-/-- The section of a fixed vector is continuous. -/
-theorem continuous_fixedPointSection (v : MulAction.fixedPoints G F) :
-    Continuous fun b ↦ (⟨b, fixedPointSection v b⟩ : TotalSpace F (AssociatedBundle G P F)) := by
-  rw [← continuous_sectionFunction_iff, sectionFunction_fixedPointSection]
-  exact continuous_const
 
 /-- The section correspondence restricts to continuous sections and continuous
 inverse-equivariant functions. -/

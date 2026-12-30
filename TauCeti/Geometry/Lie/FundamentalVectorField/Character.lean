@@ -158,7 +158,7 @@ theorem groupLieAlgebraWeight_id_circleExpGenerator :
 end ContinuousMonoidHom
 
 variable {EG HG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [TopologicalSpace HG]
-  {IG : ModelWithCorners ℝ EG HG} {G : Type} [TopologicalSpace G] [ChartedSpace HG G] [Group G]
+  {IG : ModelWithCorners ℝ EG HG} {G : Type*} [TopologicalSpace G] [ChartedSpace HG G] [Group G]
 
 namespace ContinuousMonoidHom
 
@@ -177,10 +177,6 @@ instance contMDiffSMul_one_distribMulActionComplex [FiniteDimensional ℝ EG] [L
   letI := χ.distribMulActionComplex
   ContMDiffSMul.of_le (M := ℂ) (show (1 : ℕ∞ω) ≤ ∞ by norm_cast)
 
-end ContinuousMonoidHom
-
-namespace ContinuousMonoidHom
-
 open TauCeti
 
 /-- **The real weight of a character is invariant under the adjoint action**: for a continuous
@@ -191,7 +187,7 @@ character `χ : G → U(1)` of a finite-dimensional Lie group, `ξ ↦ Im (ι_* 
 line of `χ`. -/
 @[simp]
 theorem groupLieAlgebraWeight_adjointContinuousLinearMap [FiniteDimensional ℝ EG]
-    [LieGroup IG ∞ G] (χ : G →ₜ* Circle) (g : G) (ξ : EG) :
+    [LieGroup IG ∞ G] (g : G) (ξ : EG) :
     χ.groupLieAlgebraWeight IG (Lie.adjointContinuousLinearMap (I := IG) g ξ) =
       χ.groupLieAlgebraWeight IG ξ :=
   -- The line of `χ` is acted on infinitesimally by multiples of `i`, which commutes with `G`.

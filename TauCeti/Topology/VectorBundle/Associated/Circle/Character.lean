@@ -290,13 +290,11 @@ end CharacterLineBundle
 
 end CharacterLineBundle
 
-variable {G : Type} [Group G] [TopologicalSpace G]
-
 namespace AssociatedBundle
 
-variable {B : Type} [TopologicalSpace B] {P : B → Type} [TopologicalSpace (TotalSpace G P)]
-  [∀ b, TopologicalSpace (P b)] [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
-  {χ : G →ₜ* Circle}
+variable {G : Type*} [Group G] [TopologicalSpace G] {B : Type*} [TopologicalSpace B]
+  {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] {χ : G →ₜ* Circle}
 
 /-- **The complex orientation of the line of a character has the frames `(e, i e)`.** Every fibre of
 `P ×_χ ℂ` has an orthonormal basis `(e, i e)` which is positive for the orientation underlying the
@@ -328,6 +326,8 @@ theorem exists_orthonormalBasis_orientation_eq_complex_characterLine
     simpa [e, f] using h1
 
 end AssociatedBundle
+
+variable {G : Type} [Group G] [TopologicalSpace G]
 
 namespace PrincipalBundle
 
