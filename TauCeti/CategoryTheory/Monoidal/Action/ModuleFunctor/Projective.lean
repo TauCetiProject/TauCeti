@@ -92,7 +92,7 @@ families preserve epimorphisms. -/
   have := faithful_actionLeft_of_epi (D := N) W.f
   have : Epi (F.toFunctor.map U.f) :=
     (actionLeft N W.p).epi_of_epi_map (by
-      simpa only [actionLeft, curriedAction_obj_map] using
+      simpa only [actionLeft, curriedAction_obj_obj, curriedAction_obj_map] using
         (inferInstance : Epi (W.p ⊴ₗ F.toFunctor.map U.f)))
   exact { p := F.toFunctor.obj U.p, f := F.toFunctor.map U.f }
 
