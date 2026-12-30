@@ -9,11 +9,13 @@ public import Mathlib.NumberTheory.LegendreSymbol.Basic
 public import TauCeti.NumberTheory.Redei.Cyclotomic
 public import TauCeti.NumberTheory.Redei.MinimalRamification
 public import TauCeti.NumberTheory.Redei.Symbol
+import Mathlib.Data.Nat.Squarefree
 import Mathlib.NumberTheory.LSeries.PrimesInAP
 import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum.Prime
+import TauCeti.Algebra.Squarefree
 import TauCeti.Data.ZMod.IntUnitsPower
 import TauCeti.Data.ZMod.PrincipalUnits
 import TauCeti.Data.ZMod.Two
@@ -240,16 +242,6 @@ private theorem exists_algHom_cyclotomicField {a : ℤ} (ha0 : a ≠ 0) (F : Typ
 
 /-! ### Congruence conditions for admissible triples `(a, a, c)` -/
 
-/-- The square of a prime does not divide a squarefree integer. -/
-private theorem not_sq_dvd_of_squarefree {m : ℤ} (hm : Squarefree m) {p : ℕ} (hp : p.Prime) :
-    ¬(p : ℤ) ^ 2 ∣ m := fun h ↦
-  (Nat.prime_iff_prime_int.mp hp).not_isUnit (hm _ (by rwa [← sq]))
-
-/-- An even squarefree integer is `2` modulo `4`. -/
-private theorem emod_four_eq_two {m : ℤ} (hm : Squarefree m) (h2 : 2 ∣ m) : m % 4 = 2 := by
-  have := TauCeti.Int.not_four_dvd_of_squarefree hm
-  omega
-
 namespace IsRedeiAdmissible
 
 variable {a c : ℤ}
@@ -281,10 +273,11 @@ private theorem exists_unit_sq_eq (h : IsRedeiAdmissible a a c) {N : ℕ} (hN0 :
     · have : Fact p.Prime := ⟨hp⟩
       have hc0 : (c : ZMod p) ≠ 0 := (ZMod.intCast_zmod_eq_zero_iff_dvd c p).not.mpr (hpc hp hpN)
       exact ⟨hc0, (legendreSym.eq_one_iff p hc0).mp (legendreSym_eq_one_of_conicSymbol_eq_one hp2
-        (hN p hp hpN) (not_sq_dvd_of_squarefree h.squarefree₁ hp) (hpc hp hpN)
+        (hN p hp hpN) (Int.squarefree_iff_prime_sq_not_dvd.mp h.squarefree₁ p hp) (hpc hp hpN)
         h.conicSymbol_eq_one₁₃)⟩
     · have h2a := hN 2 Nat.prime_two h2
-      exact emod_eight_eq_one_of_conicSymbol_eq_one (emod_four_eq_two h.squarefree₁ h2a)
+      exact emod_eight_eq_one_of_conicSymbol_eq_one
+        (Int.emod_four_eq_two_of_squarefree h.squarefree₁ h2a)
         (Multiquadratic.emod_four_eq_one_of_isCoprime_fundamentalDiscriminant h.isCoprime.symm h2a)
         h.conicSymbol_eq_one₁₃
   obtain ⟨u, rfl⟩ := isUnit_of_mul_isUnit_left (ht ▸ hcu)
@@ -368,10 +361,11 @@ private theorem redeiValue_eq_quarticSymbol {c : ℤ} (h : IsRedeiAdmissible a a
     · have h4 :=
         Multiquadratic.emod_four_eq_one_of_isCoprime_fundamentalDiscriminant h.isCoprime hpc
       exact (cyclotomicArtin_two_sq_eq_one_iff hE ha hpN h4).mpr
-        (emod_eight_eq_one_of_conicSymbol_eq_one (emod_four_eq_two h.squarefree₃ hpc) h4 hca)
+        (emod_eight_eq_one_of_conicSymbol_eq_one
+          (Int.emod_four_eq_two_of_squarefree h.squarefree₃ hpc) h4 hca)
     · exact (cyclotomicArtin_sq_eq_one_iff hE ha hpN hp2 hpa).mpr
         (legendreSym_eq_one_of_conicSymbol_eq_one hp2 hpc
-          (not_sq_dvd_of_squarefree h.squarefree₃ hp) hpa hca)
+          (Int.squarefree_iff_prime_sq_not_dvd.mp h.squarefree₃ p hp) hpa hca)
   exact ZMod.eq_iff_eq_zero_iff.mpr key
 
 end Frobenius
