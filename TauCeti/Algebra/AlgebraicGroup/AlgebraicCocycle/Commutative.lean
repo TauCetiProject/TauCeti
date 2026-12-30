@@ -27,6 +27,8 @@ As conjugation is trivial, the Newton point `ν` is fixed by `Gal(L/k)`.
   structures on algebraic 1-cocycles and on their classes.
 * `TauCeti.AlgebraicCocycle.toCrossedCocycleHom`: the underlying 1-cocycle of `W` in `T(L)` as a
   homomorphism.
+* `TauCeti.AlgebraicCocycle.newtonPointHom`: the Newton point of an algebraic 1-cocycle, as a
+  homomorphism to the cocharacters.
 * `TauCeti.AlgebraicH1.orbitCon`: the relation of lying in the same orbit of `T(L)`, as a congruence
   relation on the group of algebraic 1-cocycles.
 * `TauCeti.AlgebraicH1.mkHom`: the projection to classes as a homomorphism.
@@ -51,7 +53,8 @@ As conjugation is trivial, the Newton point `ν` is fixed by `Gal(L/k)`.
 The group structure on algebraic 1-cocycles and the homomorphisms `mkHom` and `mapHom` follow the
 pattern of those for continuous nonabelian cohomology with commutative coefficients,
 `TauCeti.NonabelianH1.instCommGroup` and the declarations around it. The group structure on classes
-is Mathlib's group structure on the quotient by the congruence relation `orbitCon`.
+is Mathlib's group structure on the quotient by the congruence relation `orbitCon`, and
+homomorphisms on classes are obtained with `Con.lift`.
 
 ## References
 
@@ -159,6 +162,31 @@ theorem newtonPoint_div (b b' : AlgebraicCocycle S H) :
       (toConv b.newtonPoint * toConv b'.newtonPoint.oppositeCocharacter).ofConv := by
   rw [div_eq_mul_inv, newtonPoint_mul, newtonPoint_inv]
 
+variable (S H) in
+/-- The Newton point of an algebraic 1-cocycle, as a homomorphism to the cocharacters. -/
+def newtonPointHom : AlgebraicCocycle S H →* WithConv (L ⊗[k] H →ₐc[L] LaurentPolynomial L) where
+  toFun b := toConv b.newtonPoint
+  map_one' := by rw [newtonPoint_one, toConv_ofConv]
+  map_mul' b b' := by rw [newtonPoint_mul, toConv_ofConv]
+
+@[simp]
+theorem newtonPointHom_apply (b : AlgebraicCocycle S H) :
+    newtonPointHom S H b = toConv b.newtonPoint :=
+  (rfl)
+
+@[simp]
+theorem newtonPoint_pow (b : AlgebraicCocycle S H) (n : ℕ) :
+    (b ^ n).newtonPoint = b.newtonPoint.powCocharacter n :=
+  WithConv.toConv_injective <| by simpa using map_pow (newtonPointHom S H) b n
+
+@[simp]
+theorem newtonPoint_zpow (b : AlgebraicCocycle S H) (n : ℤ) :
+    (b ^ n).newtonPoint = b.newtonPoint.powCocharacter n := by
+  obtain ⟨n, rfl | rfl⟩ := n.eq_nat_or_neg
+  · rw [zpow_natCast, newtonPoint_pow]
+  · rw [zpow_neg, zpow_natCast, newtonPoint_inv, newtonPoint_pow, ← BialgHom.powCocharacter_neg_one,
+      BialgHom.powCocharacter_powCocharacter, mul_neg_one]
+
 /-- For a point `g` of a commutative group, `(g • b) * b' = g • (b * b')`. -/
 instance instIsScalarTower :
     IsScalarTower (GaloisPoints k H L) (AlgebraicCocycle S H) (AlgebraicCocycle S H) where
@@ -259,63 +287,38 @@ theorem mk_pow (b : AlgebraicCocycle S H) (n : ℕ) : mk (b ^ n) = mk b ^ n :=
 theorem mk_zpow (b : AlgebraicCocycle S H) (n : ℤ) : mk (b ^ n) = mk b ^ n :=
   map_zpow (mkHom S H) b n
 
+variable (S) in
+/-- The map `H¹_alg(W, T(L)) → H¹_alg(W, T'(L))` of a homomorphism `T → T'` of commutative groups
+over `k`, given by its coordinate map `φ`, as a homomorphism. -/
+noncomputable def mapHom (φ : H' →ₐc[k] H) : AlgebraicH1 S H →* AlgebraicH1 S H' :=
+  (orbitCon S H).lift ((mkHom S H').comp (AlgebraicCocycle.mapHom S φ)) <| by
+    rintro _ b ⟨g, rfl⟩
+    simp [Con.ker_rel]
+
+@[simp]
+theorem mapHom_apply (φ : H' →ₐc[k] H) (x : AlgebraicH1 S H) : mapHom S φ x = map φ x := by
+  induction x using induction_on with | _ b
+  exact ((orbitCon S H).lift_mk' _ b).trans (by simp)
+
 /-- Functoriality is compatible with products of classes. -/
 @[simp]
 protected theorem map_mul (φ : H' →ₐc[k] H) (x y : AlgebraicH1 S H) :
     map φ (x * y) = map φ x * map φ y := by
-  induction x using induction_on; induction y using induction_on
-  rw [← mk_mul, map_mk, map_mk, map_mk, AlgebraicCocycle.map_mul, mk_mul]
-
-variable (S) in
-/-- The map `H¹_alg(W, T(L)) → H¹_alg(W, T'(L))` of a homomorphism `T → T'` of commutative groups
-over `k`, given by its coordinate map `φ`, as a homomorphism. -/
-noncomputable def mapHom (φ : H' →ₐc[k] H) : AlgebraicH1 S H →* AlgebraicH1 S H' where
-  toFun := map φ
-  map_one' := map_one φ
-  map_mul' := AlgebraicH1.map_mul φ
-
-@[simp]
-theorem mapHom_apply (φ : H' →ₐc[k] H) (x : AlgebraicH1 S H) : mapHom S φ x = map φ x :=
-  (rfl)
+  simp only [← mapHom_apply, _root_.map_mul]
 
 variable (S H) in
 /-- **The Newton point of a class** for a commutative group. It is a cocharacter, and not only a
 conjugacy class of cocharacters, and it is multiplicative in the class. -/
 noncomputable def newtonPointHom :
-    AlgebraicH1 S H →* WithConv (L ⊗[k] H →ₐc[L] LaurentPolynomial L) where
-  toFun := lift (fun b ↦ toConv b.newtonPoint) fun g b ↦ by simp
-  map_one' := by rw [← mk_one, lift_mk, AlgebraicCocycle.newtonPoint_one]
-  map_mul' x y := by
-    induction x using induction_on; induction y using induction_on
-    rw [← mk_mul, lift_mk, lift_mk, lift_mk, AlgebraicCocycle.newtonPoint_mul, toConv_ofConv]
+    AlgebraicH1 S H →* WithConv (L ⊗[k] H →ₐc[L] LaurentPolynomial L) :=
+  (orbitCon S H).lift (AlgebraicCocycle.newtonPointHom S H) <| by
+    rintro _ b ⟨g, rfl⟩
+    simp [Con.ker_rel]
 
 @[simp]
 theorem newtonPointHom_mk (b : AlgebraicCocycle S H) :
     newtonPointHom S H (mk b) = toConv b.newtonPoint :=
-  lift_mk b
-
-end AlgebraicH1
-
-namespace AlgebraicCocycle
-
-@[simp]
-theorem newtonPoint_pow (b : AlgebraicCocycle S H) (n : ℕ) :
-    (b ^ n).newtonPoint = b.newtonPoint.powCocharacter n := by
-  apply WithConv.toConv_injective
-  rw [← AlgebraicH1.newtonPointHom_mk, AlgebraicH1.mk_pow, map_pow, AlgebraicH1.newtonPointHom_mk,
-    BialgHom.toConv_powCocharacter]
-
-@[simp]
-theorem newtonPoint_zpow (b : AlgebraicCocycle S H) (n : ℤ) :
-    (b ^ n).newtonPoint = b.newtonPoint.powCocharacter n := by
-  obtain ⟨n, rfl | rfl⟩ := n.eq_nat_or_neg
-  · rw [zpow_natCast, newtonPoint_pow]
-  · rw [zpow_neg, zpow_natCast, newtonPoint_inv, newtonPoint_pow, ← BialgHom.powCocharacter_neg_one,
-      BialgHom.powCocharacter_powCocharacter, mul_neg_one]
-
-end AlgebraicCocycle
-
-namespace AlgebraicH1
+  (orbitCon S H).lift_mk' _ b
 
 /-- The Newton point of the inverse of a class is the opposite cocharacter. This is the inverse for
 the convolution product, but the instance on morphisms of bialgebras is only a `CommMonoid`, so

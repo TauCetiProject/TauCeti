@@ -61,10 +61,12 @@ For `F = ℂ` the Galois group is trivial, and `B(ℂ, T)` is isomorphic to `X_*
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.WeilGroupReal.torusKottwitzMulEquiv_map`,
-  `TauCeti.ClassFieldTheory.WeilGroupComplex.torusKottwitzMulEquiv_map`: naturality in `T`.
-* `TauCeti.ClassFieldTheory.WeilGroupReal.newtonCocharacter_torusKottwitzMulEquiv_symm_ofAdd_mk`:
-  the Newton point of the class that corresponds to `μ` is `μ + σ μ`.
+* `TauCeti.ClassFieldTheory.WeilGroupReal.torusKottwitzMulEquiv_map`: naturality in `T` for real
+  tori. For complex tori this is naturality of the Newton point,
+  `TauCeti.AlgebraicH1.newtonCocharacter_map`.
+* `TauCeti.ClassFieldTheory.WeilGroupReal.torusKottwitzMulEquiv_symm_ofAdd_mk`,
+  `TauCeti.ClassFieldTheory.WeilGroupReal.newtonPoint_torusCocycle`: the class that corresponds to
+  the class of `μ` is that of `torusCocycle hsplit μ`, whose Newton point is `μ + σ μ`.
 * `TauCeti.ClassFieldTheory.WeilGroupReal.mk_torusCocycle_bijective_of_cocharacterAut_eq_refl`: if
   `σ` acts trivially on `X_*`, then `B(ℝ, T)` is in bijection with `X_*`.
 
@@ -263,15 +265,7 @@ theorem torusKottwitzMulEquiv_map {H' : Type*} [CommRing H'] [HopfAlgebra ℝ H'
   obtain ⟨μ, rfl⟩ := mk_torusCocycle_surjective hsplit' x
   simp [map_torusCocycle hsplit]
 
-/-! ### Newton points and Galois cohomology -/
-
-/-- The Newton point of the class in `B(ℝ, T)` that corresponds to the class of `μ` in the
-coinvariants is `μ + σ μ`, where `σ` is complex conjugation. -/
-theorem newtonCocharacter_torusKottwitzMulEquiv_symm_ofAdd_mk (μ : CocharacterGroup ℝ ℂ H) :
-    AlgebraicH1.newtonCocharacter extension H ((torusKottwitzMulEquiv hsplit).symm
-        (.ofAdd (Coinvariants.mk (cocharacterAut H conjAe).zpowersRepresentation μ))) =
-      .ofAdd (μ + cocharacterAut H conjAe μ) := by
-  simp
+/-! ### Galois cohomology -/
 
 /-- **The Galois cohomology of a real torus**: `H¹(Gal(ℂ/ℝ), T(ℂ))` is isomorphic to the torsion
 subgroup of the coinvariants of complex conjugation on the cocharacters. The isomorphism is the
@@ -406,15 +400,6 @@ theorem torusKottwitzMulEquiv_apply (x : KottwitzSet H) :
 theorem torusKottwitzMulEquiv_symm_newtonCocharacter (x : KottwitzSet H) :
     (torusKottwitzMulEquiv hsplit).symm (AlgebraicH1.newtonCocharacter extension H x) = x := by
   rw [← torusKottwitzMulEquiv_apply hsplit, MulEquiv.symm_apply_apply]
-
-/-- **Naturality of Kottwitz's isomorphism.** For a morphism `φ : H →ₐc[ℂ] H'` of coordinate rings,
-the isomorphisms carry the map `B(ℂ, Spec H') → B(ℂ, Spec H)` to the map on cocharacters. -/
-theorem torusKottwitzMulEquiv_map {H' : Type*} [CommSemiring H'] [HopfAlgebra ℂ H']
-    [Coalgebra.IsCocomm ℂ H'] (hsplit' : SplitsOver ℂ ℂ H') (φ : H →ₐc[ℂ] H')
-    (x : KottwitzSet H') :
-    torusKottwitzMulEquiv hsplit (x.map φ) =
-      (cocharacterMap ℂ φ).toAddMonoidHom.toMultiplicative (torusKottwitzMulEquiv hsplit' x) := by
-  simp
 
 /-- The class in `B(ℂ, T)` that corresponds to a cocharacter is that of the algebraic 1-cocycle of
 the cocharacter. -/
