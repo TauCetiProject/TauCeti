@@ -193,7 +193,7 @@ of a cocycle of `Gal(L/k)` is determined by its inflation to `M`. -/
 theorem infl_injective (τ : L →ₐ[k] M) [IsGalois τ.fieldRange M] :
     Function.Injective (infl A τ) :=
   infl_def (A := A) τ ▸ NonabelianH1.map_injective_of_surjective _
-    (τ.coe_restrictNormalContinuousMonoidHom ▸ τ.restrictNormalHom_surjective)
+    τ.restrictNormalContinuousMonoidHom_surjective
     (mapValue_injective τ.injective) (mem_range_mapValue_of_forall_smul_eq τ)
 
 /-- A class is inflated to the base point exactly when it is the base point. -/
@@ -215,7 +215,7 @@ theorem mem_range_infl_iff (τ : L →ₐ[k] M) [IsGalois τ.fieldRange M]
     c ∈ Set.range (infl A τ) ↔ NonabelianH1.res τ.fieldRange.fixingSubgroup c = 1 := by
   rw [infl_def, ← τ.ker_restrictNormalHom, ← τ.toMonoidHom_restrictNormalContinuousMonoidHom]
   exact NonabelianH1.mem_range_map_iff_res_ker_eq_one _
-    (τ.coe_restrictNormalContinuousMonoidHom ▸ τ.isQuotientMap_restrictNormalHom)
+    τ.isQuotientMap_restrictNormalContinuousMonoidHom
     (isEmbedding_mapValue τ.injective) (mem_range_mapValue_of_forall_smul_eq τ)
 
 /-- **Inflation is bijective if `G` has no cohomology over `L`.** Let `L ⊆ M` be normal extensions
@@ -267,7 +267,7 @@ theorem exists_mem_range_infl_val (c : NonabelianH1 Gal(M/k) (GaloisPoints k A M
     (((isOpen_discrete {1}).preimage f.continuous).mem_nhds f.apply_one)
   obtain ⟨e, he⟩ := NonabelianH1.Cocycle.exists_map_eq
     (mapValue_restrictNormalContinuousMonoidHom_smul A F.val)
-    (F.val.coe_restrictNormalContinuousMonoidHom ▸ F.val.isQuotientMap_restrictNormalHom)
+    F.val.isQuotientMap_restrictNormalContinuousMonoidHom
     (isEmbedding_mapValue F.val.injective) (mem_range_mapValue_of_forall_smul_eq F.val) (f := f)
     fun g hg ↦ hF (by simpa using hg)
   exact ⟨F, .mk e, by rw [infl_mk, he]⟩

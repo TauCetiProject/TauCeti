@@ -120,6 +120,13 @@ def galoisGroupSMap {S T : Set (HeightOneSpectrum (𝓞 K))} (h : S ⊆ T) :
     galoisGroupS K Ω T →ₜ* galoisGroupS K Ω S :=
   (IntermediateField.inclusion (maxUnramifiedOutside_mono h)).restrictNormalContinuousMonoidHom
 
+/-- The function underlying the transition map is restriction along the inclusion of `K_S` in
+`K_T`. -/
+theorem coe_galoisGroupSMap {S T : Set (HeightOneSpectrum (𝓞 K))} (h : S ⊆ T) :
+    ⇑(galoisGroupSMap K Ω h) =
+      ⇑(IntermediateField.inclusion (maxUnramifiedOutside_mono (Ω := Ω) h)).restrictNormalHom := by
+  rw [galoisGroupSMap, AlgHom.coe_restrictNormalContinuousMonoidHom]
+
 /-- Restricting from `Gal(Ω / K)` to `G_{K,T}` and then to `G_{K,S}` equals restricting directly
 to `G_{K,S}`. -/
 @[simp]
@@ -127,8 +134,7 @@ theorem galoisGroupSMap_comp_restrictionS {S T : Set (HeightOneSpectrum (𝓞 K)
     (h : S ⊆ T) :
     (galoisGroupSMap K Ω h).comp (restrictionS K Ω T) = restrictionS K Ω S :=
   ContinuousMonoidHom.ext fun σ ↦ by
-    rw [ContinuousMonoidHom.comp_toFun, galoisGroupSMap,
-      AlgHom.coe_restrictNormalContinuousMonoidHom]
+    rw [ContinuousMonoidHom.comp_toFun, coe_galoisGroupSMap]
     exact restrictNormalHom_inclusion (maxUnramifiedOutside_mono h) σ
 
 /-- The transition map `G_{K,T} → G_{K,S}` acts on `K_S` by applying the element of `G_{K,T}`. -/
@@ -137,15 +143,15 @@ theorem galoisGroupSMap_apply {S T : Set (HeightOneSpectrum (𝓞 K))} (h : S �
     (σ : galoisGroupS K Ω T) (x : maxUnramifiedOutside K Ω S) :
     (galoisGroupSMap K Ω h σ x : Ω) =
       (σ (IntermediateField.inclusion (maxUnramifiedOutside_mono h) x) : Ω) := by
-  rw [galoisGroupSMap, AlgHom.coe_restrictNormalContinuousMonoidHom]
+  rw [coe_galoisGroupSMap]
   exact congrArg Subtype.val
     ((IntermediateField.inclusion (maxUnramifiedOutside_mono h)).restrictNormalHom_commutes σ x)
 
 /-- The transition map `G_{K,T} → G_{K,S}` is surjective. -/
 theorem galoisGroupSMap_surjective {S T : Set (HeightOneSpectrum (𝓞 K))} (h : S ⊆ T) :
     Function.Surjective (galoisGroupSMap K Ω h) := by
-  rw [galoisGroupSMap, AlgHom.coe_restrictNormalContinuousMonoidHom]
-  exact AlgHom.restrictNormalHom_surjective _
+  rw [galoisGroupSMap]
+  exact AlgHom.restrictNormalContinuousMonoidHom_surjective _
 
 /-- The transition map for `S ⊆ S` is the identity homomorphism. -/
 @[simp]

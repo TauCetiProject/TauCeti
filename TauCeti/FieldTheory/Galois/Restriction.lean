@@ -74,7 +74,8 @@ restriction, and conjugation transport properties.
 * `AlgHom.normal_fieldRange`: the image of a normal extension is normal.
 * `AlgHom.continuous_restrictNormalHom` and `AlgHom.restrictNormalContinuousMonoidHom`: restriction
   along an embedding of a normal extension into any extension of `F` is continuous for the Krull
-  topologies, and the resulting continuous homomorphism.
+  topologies, and the resulting continuous homomorphism, which is surjective if the larger extension
+  is normal (`AlgHom.restrictNormalContinuousMonoidHom_surjective`).
 * `AlgHom.isOpen_ker_restrictNormalHom_comp_restrictScalarsHom`: restriction of `Gal(Ω/F)` to
   `Gal(L/K)` along an embedding of a finite normal extension `L/K` into an extension `Ω` of `F` has
   open kernel.
@@ -379,6 +380,13 @@ theorem AlgHom.coe_restrictNormalContinuousMonoidHom (f : M →ₐ[F] K) [Normal
 theorem AlgHom.toMonoidHom_restrictNormalContinuousMonoidHom (f : M →ₐ[F] K) [Normal F M] :
     (f.restrictNormalContinuousMonoidHom : Gal(K/F) →* Gal(M/F)) = f.restrictNormalHom :=
   (rfl)
+
+/-- Restriction along an embedding of normal extensions, as a continuous homomorphism, is
+surjective. -/
+theorem AlgHom.restrictNormalContinuousMonoidHom_surjective (f : M →ₐ[F] K) [Normal F M]
+    [Normal F K] : Function.Surjective f.restrictNormalContinuousMonoidHom := by
+  rw [f.coe_restrictNormalContinuousMonoidHom]
+  exact f.restrictNormalHom_surjective
 
 /-- Let `F/K` be an extension, `Ω` an extension of `F` and `K`, and `L/K` finite normal.
 Restriction of `Gal(Ω/F)` to `Gal(L/K)` along a `K`-embedding `j : L →ₐ[K] Ω` has open kernel,

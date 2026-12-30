@@ -17,8 +17,8 @@ import TauCeti.NumberTheory.LocalField.Unramified.ResidueField
 
 Let `E` be a nonarchimedean local field, `E^{ur}` its maximal unramified extension, and `T` a torus
 over `E`, which may be ramified. The valuation ring of `E^{ur}` is a henselian discrete valuation
-ring with algebraically closed residue field, so `H¹(E^{ur}, T)` is trivial. This is the case of tori
-of a theorem of Steinberg, for perfect `E^{ur}`, and of Borel and Springer in general. By
+ring with algebraically closed residue field, so `H¹(E^{ur}, T)` is trivial. This is the case of
+tori of a theorem of Steinberg, for perfect `E^{ur}`, and of Borel and Springer in general. By
 inflation–restriction every class of the Galois cohomology group `H¹(E, T)` is therefore unramified,
 that is, inflation
 
