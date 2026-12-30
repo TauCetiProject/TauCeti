@@ -135,7 +135,8 @@ private theorem exists_eventually_dist_reading_le_and_eLpNorm_fderiv_le
       (extChartAt I' (u x) ∘ expReading hu hU hr i) (z, 0) =
         (extChartAt I' (u x) ∘ expChart hu hc hU hr (0 : SobolevSection A volume p 1) ∘
           (extChartAt 𝓘(ℝ, ℂ) (A.center i)).symm) z := by
-    rw [← hread 0 hz, A.coord_eq_zero (hρ₁i hz) (congrFun (toSection_zero hc) _)]
+    simp only [Function.comp_apply]
+    rw [expReading_zero hu hU hr (hρ₁i hz), expChart_zero, extChartAt_model_symm_eq_chartAt_symm]
   have hΩ : ball (A.chart i x) (min ρ₁ ρ₂) ⊆ (extChartAt 𝓘(ℝ, ℂ) (A.center i)).target :=
     (hsub₁.trans hρ₁i).trans (A.image_subset_extChartAt_target i)
   have hmem : ∀ z ∈ ball (A.chart i x) (min ρ₁ ρ₂), expChart hu hc hU hr ξ

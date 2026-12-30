@@ -15,38 +15,40 @@ import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.SmoothCokern
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.MapChart.Convergence
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MapChart.Convergence
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MapChart.LocalModuli
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # The evaluation map at a regular pseudoholomorphic curve
 
 Let `u : S → N` be a smooth pseudoholomorphic curve from a closed Riemann surface to a manifold with
 an almost complex structure `J`, let `y ∈ S`, and suppose that the linearized operator `D_u` is
-onto. If the solutions `ξ` of `D_u ξ = 0` take every value in `T_{u y} N` at `y`, then the points of
-`N` near `u y` are the values at `y` of the smooth `J`-holomorphic maps `v : S → N` near `u` in the
-topology of uniform convergence. More precisely, the evaluation `v ↦ v y` on these maps sends the
-neighbourhoods of `u` onto the neighbourhoods of `u y`
-(`TauCeti.map_apply_nhdsWithin_setOf_isPseudoholomorphic_eq`).
+onto. Let `h` be a `C¹` function near `u y` with values in a finite-dimensional vector space `P`.
+If the vectors `dh (ξ y)`, for the solutions `ξ` of `D_u ξ = 0`, fill `P`, then every `τ` near
+`h (u y)` is the value `h (v y)` of a pseudoholomorphic curve `v`, and `v` can be chosen to converge
+to `u` in `C¹` as `τ` tends to `h (u y)`
+(`TauCeti.exists_tendsto_isPseudoholomorphic_apply_eq`).
 
 The curves near `u` are `exp_u (φ k)` for `k` in a neighbourhood of `0` in `ker D_u`, for a map `φ`
 to `W^{1,p}(u^* TN)`, `p > 2`, with `φ 0 = 0` and `dφ_0 k = k`
 (`TauCeti.SobolevSection.exists_parametrization_expChart_isPseudoholomorphic`). So
-`k ↦ exp_{u y} (φ k y)` has the derivative `k ↦ k y` at `0`, which is onto, and the inverse function
-theorem applies. The complex structure and the marked point of the domain are fixed.
+`k ↦ h (exp_{u y} (φ k y))` has the derivative `k ↦ dh (k y)` at `0`, which is onto, and has a local
+right inverse (`HasStrictFDerivAt.exists_tendsto_eventually_apply_eq`). Convergence in `W^{1,p}` of
+pseudoholomorphic curves is convergence in `C¹`
+(`TauCeti.SobolevSection.tendsto_fderiv_expChart_of_isPseudoholomorphic`). The complex structure and
+the marked point of the domain are fixed.
 
-If only the vectors `dh (ξ y)` fill the target `P` of a `C¹` function `h` near `u y`, then every `τ`
-near `h (u y)` is the value `h (v y)` of a pseudoholomorphic curve `v`, and `v` can be chosen to
-converge to `u` in `C¹` as `τ` tends to `h (u y)`
-(`TauCeti.exists_tendsto_isPseudoholomorphic_apply_eq`). Here `k ↦ h (exp_{u y} (φ k y))` has a
-local right inverse (`HasStrictFDerivAt.exists_tendsto_eventually_apply_eq`), and convergence in
-`W^{1,p}` of pseudoholomorphic curves is convergence in `C¹`
-(`TauCeti.SobolevSection.tendsto_fderiv_expChart_of_isPseudoholomorphic`).
+In particular, if the solutions `ξ` take every value in `T_{u y} N` at `y`, then `h` can be the
+chart of `N` at `u y`. So the points of `N` near `u y` are the values at `y` of the smooth
+`J`-holomorphic maps `v : S → N` near `u` in the topology of uniform convergence. More precisely,
+the evaluation `v ↦ v y` on these maps sends the neighbourhoods of `u` onto the neighbourhoods of
+`u y` (`TauCeti.map_apply_nhdsWithin_setOf_isPseudoholomorphic_eq`).
 
 ## Main results
 
-* `TauCeti.map_apply_nhdsWithin_setOf_isPseudoholomorphic_eq`: the evaluation map at a point is open
-  at a regular pseudoholomorphic curve, if its linearization is onto.
 * `TauCeti.exists_tendsto_isPseudoholomorphic_apply_eq`: near a regular curve there are curves with
   prescribed values of a function at a point, converging to it in `C¹`.
+* `TauCeti.map_apply_nhdsWithin_setOf_isPseudoholomorphic_eq`: the evaluation map at a point is open
+  at a regular pseudoholomorphic curve, if its linearization is onto.
 
 ## References
 
@@ -169,68 +171,6 @@ end PrescribedValue
 variable [CompactSpace S] [SigmaCompactSpace N]
 
 variable (G) in
-/-- **The evaluation map is open at a regular curve.** Let `u` be a smooth pseudoholomorphic curve
-from a closed Riemann surface `S` to `N` whose linearized operator `D_u` is onto on smooth sections,
-and let `y ∈ S` be a point at which the smooth solutions of `D_u ξ = 0` take every value. On the
-smooth pseudoholomorphic maps `S → N` with the compact-open topology, the evaluation `v ↦ v y` maps
-the neighbourhoods of `u` onto the neighbourhoods of `u y`. -/
-theorem map_apply_nhdsWithin_setOf_isPseudoholomorphic_eq
-    (hJ : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J u)
-    (hsurj : Surjective (linearizedCauchyRiemannSmoothL G hJ)) (y : S)
-    (hy : ∀ w, ∃ ξ ∈ LinearMap.ker (linearizedCauchyRiemannSmoothL G hJ), ξ y = w) :
-    map (fun v : C(S, N) ↦ v y) (𝓝[{v | ContMDiff 𝓘(ℝ, ℂ) I' ∞ v ∧
-      IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J v}]
-        ⟨u, u.contMDiff.continuous⟩) = 𝓝 (u y) := by
-  refine le_antisymm ((continuous_eval_const y).continuousAt.tendsto.mono_left
-    nhdsWithin_le_nhds) ?_
-  obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := I') (n := ⊤) (F := E')
-    (E := fun y : N ↦ TangentSpace I' y)
-  let : RiemannianBundle (fun y : N ↦ TangentSpace I' y) := ⟨g.toRiemannianMetric⟩
-  have : IsContMDiffRiemannianBundle I' ∞ E' (fun y : N ↦ TangentSpace I' y) :=
-    Bundle.instIsContMDiffRiemannianBundle g
-  let u₀ : C(S, N) := ⟨u, u.contMDiff.continuous⟩
-  have : ContMDiffVectorBundle ∞ E' ((u₀ : S → N) *ᵖ (TangentSpace I' : N → Type _)) 𝓘(ℝ, ℂ) :=
-    Bundle.Pullback.contMDiffVectorBundle u.contMDiff
-  have : Fact ((1 : ℝ≥0∞) ≤ 4) := ⟨by norm_num⟩
-  have hp : (finrank ℝ ℂ : ℝ≥0∞) < 4 := by rw [Complex.finrank_real_complex]; norm_num
-  let A : FiniteBundleAtlas ℂ S E' ((u₀ : S → N) *ᵖ (TangentSpace I' : N → Type _)) :=
-    Classical.choice FiniteBundleAtlas.nonempty
-  let B : FiniteBundleAtlas ℂ S G (J.pullbackComplexStructure u).Fiber :=
-    Classical.choice FiniteBundleAtlas.nonempty
-  obtain ⟨r, -, U, hU, hKU, hr⟩ := (isCompact_range
-    u₀.continuous).exists_pos_exists_isOpen_superset_forall_isNormalDomain_ball (I := I')
-  have huU (x : S) : u x ∈ U := hKU (mem_range_self x)
-  let D := (isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator u J G hJ).sobolevL B
-    (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator u J G hJ) volume 4
-  obtain ⟨φ, ψ, W, -, -, hφ0, hφ, hφ', -, -, hev⟩ :=
-    exists_parametrization_expChart_isPseudoholomorphic A B hp hU hr (by simp) huU hJ hsurj
-  have hc : HasContinuousRepresentatives A volume 4 1 := .of_finrank_lt hp
-  have := D.isClosed_ker.completeSpace_coe
-  have hmap := map_expChart_apply_nhds_zero (A := A) (u := u₀) u.contMDiff hc hU hr
-    (hφ.hasStrictFDerivAt_fderiv (by simp)) hφ0 (huU y) fun w ↦ by
-      obtain ⟨ξ, hξ, hξy⟩ := hy (((J.pullbackComplexStructure u).fiberEquiv y).symm w)
-      obtain ⟨k, hk⟩ := exists_ker_toSection_pullbackFiberEquivL_symm_eq A B (p := 4) hJ hξ (y := y)
-      exact ⟨k, by
-        rw [hφ', hk, hξy]
-        exact ((J.pullbackComplexStructure u).fiberEquiv y).apply_symm_apply w⟩
-  classical
-  let F (k : D.ker) : C(S, N) := if h : Continuous (expChart (A := A) (u := u₀) u.contMDiff hc hU hr
-    (φ k)) then ⟨_, h⟩ else u₀
-  have hF : ∀ᶠ k in 𝓝 0, ⇑(F k) = expChart (A := A) (u := u₀) u.contMDiff hc hU hr (φ k) := by
-    filter_upwards [hev] with k hk
-    simp only [F, dite_eq_left hk.2.2.1.continuous, ContinuousMap.coe_mk]
-  have hFu : Tendsto F (𝓝 0) (𝓝[{v | ContMDiff 𝓘(ℝ, ℂ) I' ∞ v ∧
-      IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J v}] u₀) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨tendsto_nhds_of_eventually_coe_eq_expChart u.contMDiff hc hU hr
-      huU (hφ0 ▸ hφ.continuousAt.tendsto) hF, ?_⟩
-    refine (hev.and hF).mono fun k hk ↦ ?_
-    rw [mem_ofPred_eq, hk.2]
-    exact hk.1.2.2
-  refine le_trans (le_of_eq ?_) (map_mono hFu)
-  rw [map_map]
-  exact hmap.symm.trans (map_congr (hF.mono fun k hk ↦ (congrFun hk y).symm))
-
-variable (G) in
 /-- **Curves near a regular curve with prescribed values.** Let `u` be a pseudoholomorphic curve
 from a closed Riemann surface, with linearized operator `D_u` onto. Let `h` be a `C¹` map from a
 neighbourhood of `u y₀` to a finite-dimensional vector space `P` such that the vectors `dh (ξ y₀)`,
@@ -295,5 +235,48 @@ theorem exists_tendsto_isPseudoholomorphic_apply_eq
     filter_upwards [tendsto_fst.eventually hV] with q hq
     simp only [comp_apply, Prod.map_fst, Prod.map_snd, id_eq, ContinuousMap.coe_mk]
     rw [hq]
+
+variable (G) in
+/-- **The evaluation map is open at a regular curve.** Let `u` be a smooth pseudoholomorphic curve
+from a closed Riemann surface `S` to `N` whose linearized operator `D_u` is onto on smooth sections,
+and let `y ∈ S` be a point at which the smooth solutions of `D_u ξ = 0` take every value. On the
+smooth pseudoholomorphic maps `S → N` with the compact-open topology, the evaluation `v ↦ v y` maps
+the neighbourhoods of `u` onto the neighbourhoods of `u y`. This is
+`TauCeti.exists_tendsto_isPseudoholomorphic_apply_eq` for the chart of `N` at `u y`. -/
+theorem map_apply_nhdsWithin_setOf_isPseudoholomorphic_eq
+    (hJ : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J u)
+    (hsurj : Surjective (linearizedCauchyRiemannSmoothL G hJ)) (y : S)
+    (hy : ∀ w, ∃ ξ ∈ LinearMap.ker (linearizedCauchyRiemannSmoothL G hJ), ξ y = w) :
+    map (fun v : C(S, N) ↦ v y) (𝓝[{v | ContMDiff 𝓘(ℝ, ℂ) I' ∞ v ∧
+      IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J v}]
+        ⟨u, u.contMDiff.continuous⟩) = 𝓝 (u y) := by
+  refine le_antisymm ((continuous_eval_const y).continuousAt.tendsto.mono_left
+    nhdsWithin_le_nhds) ?_
+  obtain ⟨V, hV, hVu, -⟩ := exists_tendsto_isPseudoholomorphic_apply_eq G hJ hsurj (y₀ := y)
+    (h := extChartAt I' (u y)) contMDiffAt_extChartAt fun c ↦ by
+      obtain ⟨w, hw⟩ := (isInvertible_mfderiv_extChartAt
+        (mem_extChartAt_source (I := I') (u y))).bijective.surjective c
+      obtain ⟨ξ, hξ, hξy⟩ := hy (((J.pullbackComplexStructure u).fiberEquiv y).symm w)
+      have hw' : (J.pullbackComplexStructure u).fiberEquiv y (ξ y) = w := by
+        rw [hξy]
+        exact ((J.pullbackComplexStructure u).fiberEquiv y).apply_symm_apply w
+      exact ⟨ξ, hξ, (congrArg (mvfderiv I' (extChartAt I' (u y)) (u y)) hw').trans hw⟩
+  have hlim : Tendsto (fun τ ↦ (⟨V τ, (V τ).contMDiff.continuous⟩ : C(S, N)))
+      (𝓝 (extChartAt I' (u y) (u y))) (𝓝[{v | ContMDiff 𝓘(ℝ, ℂ) I' ∞ v ∧
+        IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J v}]
+          ⟨u, u.contMDiff.continuous⟩) :=
+    tendsto_nhdsWithin_iff.2 ⟨ContinuousMap.tendsto_nhds_compactOpen.2 fun K hK O hO hKO ↦
+      hK.eventually_forall_mem_of_tendsto_prod_nhds hO (fun x _ ↦ hVu x) hKO,
+      hV.mono fun τ hτ ↦ ⟨(V τ).contMDiff, hτ.1⟩⟩
+  have hc := (continuousAt_extChartAt (I := I') (u y)).tendsto
+  -- The chart at `u y` is injective, so the curve with chart value `q` at `y` passes through `q`.
+  have hq : ∀ᶠ q in 𝓝 (u y), V (extChartAt I' (u y) q) y = q := by
+    have hs := extChartAt_source_mem_nhds (I := I') (u y)
+    filter_upwards [hc.eventually hV, hs,
+      ((hVu y).comp (hc.prodMk tendsto_const_nhds)).eventually hs] with q hq hqs hqs'
+    exact (extChartAt I' (u y)).injOn hqs' hqs hq.2
+  refine le_trans (le_of_eq ?_) (map_mono (hlim.comp hc))
+  rw [map_map]
+  exact map_id.symm.trans (map_congr (hq.mono fun q h ↦ h.symm))
 
 end TauCeti
