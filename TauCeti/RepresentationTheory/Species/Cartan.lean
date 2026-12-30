@@ -78,7 +78,7 @@ theorem mul_cartanMatrix_of_valuation_balance {d : ι → ℕ}
   by_cases hij : i = j
   · subst j
     rfl
-  simp only [cartanMatrix_apply, if_neg hij, if_neg (Ne.symm hij), zero_sub, mul_neg,
+  simp only [cartanMatrix_apply, ite_eq_right hij, ite_eq_right (Ne.symm hij), zero_sub, mul_neg,
     ← Nat.cast_mul, Nat.mul_add]
   rw [h i j, h j i, Nat.add_comm]
 
