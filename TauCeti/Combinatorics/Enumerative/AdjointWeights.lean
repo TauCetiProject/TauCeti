@@ -256,15 +256,12 @@ theorem symmetricSquareWeights_eq_exteriorSquareWeights_add :
 multiplicity of `q` in `s`. -/
 theorem count_endWeights (t : ℤ) :
     count t s.endWeights = (s.map fun a => count (a - t) s).sum := by
-  have h (a : ℤ) : count t (s.map (a - ·)) = count (a - t) s := by
-    simpa using count_map_eq_count' (a - ·) s (sub_right_injective) (a - t)
-  simp only [endWeights, SProd.sprod, product, map_bind, map_map, Function.comp_def,
-    count_bind, h]
+  simp only [endWeights, count_map_product_sub, neg_add_eq_sub]
 
 /-- The weight-zero multiplicity of `End(V)` is the sum of the squared multiplicities of the
 weights of `V`, written as `∑_{a ∈ s} m_a`. -/
-theorem count_zero_endWeights : count 0 s.endWeights = (s.map fun a => count a s).sum := by
-  simp [count_endWeights]
+theorem count_zero_endWeights : count 0 s.endWeights = (s.map fun a => count a s).sum :=
+  count_zero_map_product_sub_self s
 
 /-- Ordered pairs of weights of `V` with sum `t` are twice the unordered pairs of distinct basis
 vectors with weight sum `t`, plus the basis vectors of weight `t / 2`:
