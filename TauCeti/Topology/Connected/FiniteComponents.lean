@@ -26,7 +26,7 @@ For the complement of a compact set, a finite local component bound suffices if 
 complementary component has frontier intersecting that set.
 
 Without local connectedness, a closed set with finite frontier has finitely many connected
-components, in a space that has finitely many itself
+components if it meets only finitely many components of the space
 (`IsClosed.finite_connectedComponents_of_finite_frontier`). The set must be closed: in the Hawaiian
 earring, the complement of the common point of the circles has a one-point frontier and infinitely
 many components.
@@ -35,8 +35,8 @@ many components.
 
 * `Set.Finite.finite_connectedComponents_of_forall_isClopen`: a space in which a finite set meets
   every nonempty clopen set has finitely many connected components.
-* `IsClosed.finite_connectedComponents_of_finite_frontier`: in a space with finitely many connected
-  components, so does every closed set with finite frontier.
+* `IsClosed.finite_connectedComponents_of_finite_frontier`: a closed set with finite frontier that
+  meets finitely many connected components of the space has finitely many connected components.
 * `IsCompact.finite_connectedComponents_of_frontier`: a compact frontier and finite
   local component counts give a finite global component count.
 * `IsCompact.finite_setOf_closure_carrierIn_inter_nonempty`: a local finite-component bound
@@ -75,15 +75,16 @@ theorem _root_.Set.Finite.finite_connectedComponents_of_forall_isClopen {F : Set
   rw [ncard_range_of_injective hf, Nat.card_fin] at hcard
   exact Nat.not_succ_le_self _ hcard
 
-/-- **Finitely many components from a finite frontier.** In a space with finitely many connected
-components, for instance in a preconnected space, a closed set with finite frontier has finitely
-many connected components. -/
-theorem _root_.IsClosed.finite_connectedComponents_of_finite_frontier
-    [Finite (ConnectedComponents X)] {s : Set X} (hs : IsClosed s) (hf : (frontier s).Finite) :
-    Finite (ConnectedComponents s) := by
-  -- one point in each component of `X`, together with the frontier of `s`
-  have hF : (frontier s ∪ range (surjInv (ConnectedComponents.surjective_coe (X := X)))).Finite :=
-    hf.union (finite_range _)
+/-- **Finitely many components from a finite frontier.** A closed set with finite frontier that
+meets only finitely many connected components of the space has finitely many connected components.
+In a space with finitely many connected components, for instance in a preconnected space, the
+hypothesis `hc` is `Set.toFinite _`. -/
+theorem _root_.IsClosed.finite_connectedComponents_of_finite_frontier {s : Set X}
+    (hs : IsClosed s) (hf : (frontier s).Finite)
+    (hc : (ConnectedComponents.mk '' s).Finite) : Finite (ConnectedComponents s) := by
+  -- one point in each component of `X` that meets `s`, together with the frontier of `s`
+  have hF : (frontier s ∪ surjInv (ConnectedComponents.surjective_coe (X := X)) ''
+      (ConnectedComponents.mk '' s)).Finite := hf.union (hc.image _)
   refine (hF.preimage Subtype.val_injective.injOn).finite_connectedComponents_of_forall_isClopen
     fun b hb ⟨y, hy⟩ ↦ ?_
   by_contra hbF
@@ -100,7 +101,7 @@ theorem _root_.IsClosed.finite_connectedComponents_of_finite_frontier
   obtain ⟨z, hz, hzy⟩ := hbX.connectedComponent_subset (mem_image_of_mem _ hy)
     (ConnectedComponents.coe_eq_coe'.1
       (surjInv_eq ConnectedComponents.surjective_coe (ConnectedComponents.mk (y : X))))
-  exact hbF ⟨z, hz, .inr ⟨_, hzy.symm⟩⟩
+  exact hbF ⟨z, hz, .inr ⟨_, mem_image_of_mem _ y.property, hzy.symm⟩⟩
 
 /-- Finitely many local components near each point of a compact set imply that only finitely
 many components of `S` have closure meeting the compact set. -/
