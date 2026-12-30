@@ -17,9 +17,7 @@ The transformations of Olver's regularized Gauss function `𝐅(a, b; c; z)` in 
 hold on the whole principal cut plane `1 - z ∈ Complex.slitPlane`, for all complex parameters.
 Pfaff's transformation replaces the argument by `z / (z - 1)`, which preserves this plane.
 In particular, it sends the negative real axis into `[0, 1)`, allowing the continued Gauss
-function there to be evaluated by its convergent series. At the argument `1 - z⁻¹` it reads
-`𝐅(a, b; c; 1 - z⁻¹) = z^b 𝐅(b, c - a; c; 1 - z)` for all `z`
-(`Complex.regularizedGaussHypergeometric_one_sub_inv`).
+function there to be evaluated by its convergent series.
 
 The proofs extend the series identities `Complex.regularizedGaussHGFun_pfaff_of_re_lt_half`
 and `Complex.regularizedGaussHGFun_euler` by the identity theorem.
@@ -81,24 +79,5 @@ theorem regularizedGaussHypergeometric_euler (a b c z : ℂ) :
   dsimp only
   simp only [regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ hnorm]
   exact regularizedGaussHGFun_euler a b c hnorm
-
-/-- Pfaff's transformation (DLMF 15.8.1) at the argument `1 - z⁻¹`:
-`𝐅(a, b; c; 1 - z⁻¹) = z^b 𝐅(b, c - a; c; 1 - z)`, for all complex parameters and all `z`; for `z`
-off the slit plane both sides vanish by definition. -/
-theorem regularizedGaussHypergeometric_one_sub_inv (a b c z : ℂ) :
-    regularizedGaussHypergeometric a b c (1 - z⁻¹) =
-      z ^ b * regularizedGaussHypergeometric b (c - a) c (1 - z) := by
-  by_cases hz : z ∉ slitPlane
-  · rw [regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane
-      (by rwa [sub_sub_cancel, inv_mem_slitPlane_iff]),
-      regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane (by rwa [sub_sub_cancel]),
-      mul_zero]
-  rw [not_not] at hz
-  have hz0 := slitPlane_ne_zero hz
-  have h := regularizedGaussHypergeometric_pfaff b a c
-    (by rwa [sub_sub_cancel, inv_mem_slitPlane_iff] : 1 - (1 - z⁻¹) ∈ slitPlane)
-  rw [sub_sub_cancel, inv_cpow _ _ (slitPlane_arg_ne_pi hz), cpow_neg, inv_inv,
-    show (1 - z⁻¹) / (1 - z⁻¹ - 1) = 1 - z by field_simp; ring] at h
-  rw [regularizedGaussHypergeometric_comm, h]
 
 end Complex
