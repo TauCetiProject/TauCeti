@@ -35,6 +35,11 @@ with no measurability hypothesis (`TauCeti.aemeasurable_of_ae_continuousAt`): it
 full measure, hence is null-measurable, and Mathlib's `ContinuousOn.aemeasurable₀` applies. This is
 what lets the mapping theorem of weak convergence push laws forward along maps that are only
 continuous at almost every point of the limit law.
+
+A map continuous on a set `U` is integrable on the sublevel set `{x ∈ U | f x < t}` when
+`{x ∈ U | f x ≤ t}` is compact (`ContinuousOn.integrableOn_sep_lt`), and a density `ψ(f) e` cut off
+beyond a compact sublevel set is integrable on `U`
+(`TauCeti.integrableOn_comp_mul_of_isCompact_sep_le`).
 -/
 
 public section
@@ -129,6 +134,16 @@ theorem ContinuousOn.integrableOn_ball {X E : Type*} [PseudoMetricSpace X] [Prop
   hf.integrableOn_of_subset_isCompact (isCompact_closedBall x r) measurableSet_ball
     ball_subset_closedBall measure_ball_ne_top
 
+open MeasureTheory in
+/-- A map continuous on `U` is integrable on the sublevel set `{x ∈ U | f x < t}` when
+`{x ∈ U | f x ≤ t}` is compact. -/
+theorem ContinuousOn.integrableOn_sep_lt {X α F : Type*} [TopologicalSpace X] [T2Space X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} [IsFiniteMeasureOnCompacts μ]
+    [Preorder α] [NormedAddCommGroup F] {U : Set X} {f : X → α} {e : X → F} {t : α}
+    (he : ContinuousOn e U) (hK : IsCompact {x ∈ U | f x ≤ t}) :
+    IntegrableOn e {x ∈ U | f x < t} μ :=
+  ((he.mono (sep_subset _ _)).integrableOn_compact hK).mono_set fun _ hx ↦ ⟨hx.1, hx.2.le⟩
+
 namespace TauCeti
 
 open MeasureTheory
@@ -142,5 +157,18 @@ theorem aemeasurable_of_ae_continuousAt {X Y : Type*} [TopologicalSpace X] [Meas
   have hs : NullMeasurableSet {x | ContinuousAt f x} μ := by
     simpa only [Set.compl_ofPred, not_not] using (NullMeasurableSet.of_null (ae_iff.1 hf)).compl
   exact (continuousOn_of_forall_continuousAt fun _ hx ↦ hx).aemeasurable₀ hs
+
+/-- A density `ψ(f) e`, for a cutoff `ψ` vanishing beyond `ρ`, is integrable on a measurable
+set `U` when the sublevel set `{x ∈ U | f x ≤ ρ}` is compact. -/
+theorem integrableOn_comp_mul_of_isCompact_sep_le {X : Type*} [TopologicalSpace X] [T2Space X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} [IsFiniteMeasureOnCompacts μ]
+    {U : Set X} {f e : X → ℝ} {ψ : ℝ → ℝ} {ρ : ℝ} (hU : MeasurableSet U) (hf : ContinuousOn f U)
+    (he : ContinuousOn e U) (hψ : Continuous ψ) (hψρ : ∀ s, ρ < s → ψ s = 0)
+    (hK : IsCompact {x ∈ U | f x ≤ ρ}) :
+    IntegrableOn (fun x ↦ ψ (f x) * e x) U μ := by
+  have hc : ContinuousOn (fun x ↦ ψ (f x) * e x) U := by fun_prop
+  refine ((hc.mono (sep_subset _ _)).integrableOn_compact hK).of_forall_sdiff_eq_zero
+    hU fun x hx ↦ ?_
+  simp [hψρ _ (not_le.1 fun h ↦ hx.2 ⟨hx.1, h⟩)]
 
 end TauCeti
