@@ -16,6 +16,7 @@ import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.BoundedVariation.OneDimensional.Comparison
 import TauCeti.Analysis.BoundedVariation.Poincare
 import TauCeti.MeasureTheory.Covering.DensityTheorem
+import TauCeti.MeasureTheory.Covering.MovingBall
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.Haar.SmulAdd
@@ -50,6 +51,9 @@ of `u₀` to the reconstruction of its cell averages by `Δx` times the essentia
 
 * `TauCeti.cellAverage_finiteVolumeReconstruction`: the cell averages of the reconstruction of
   `v` are `v` when the values lie in a complete real normed space.
+* `MeasureTheory.LocallyIntegrable.ae_tendsto_finiteVolumeReconstruction_cellAverage`: the
+  reconstructions of the cell averages of a locally integrable function with values in a complete
+  space converge to it almost everywhere as `Δx → 0⁺`.
 * `TauCeti.essVar_finiteVolumeReconstruction`: the essential variation of the reconstruction of
   `v` is `gridTV v`.
 * `TauCeti.gridTV_cellAverage_le`: the cell averages of a locally integrable `u₀` have grid
@@ -218,6 +222,28 @@ theorem cellAverage_finiteVolumeReconstruction [CompleteSpace E] (hΔx : Δx ≠
   rw [cellAverage_eq_intervalIntegral hΔx, intervalIntegral.integral_of_le zero_le_one,
     integral_Ioc_eq_integral_Ioo, setIntegral_congr_fun measurableSet_Ioo hconst]
   simp
+
+/-- **Cell averages converge almost everywhere.** As the mesh width decreases to `0`, the
+piecewise constant reconstruction of the cell averages of a locally integrable function with
+values in a complete space converges to the function at almost every point. -/
+theorem _root_.MeasureTheory.LocallyIntegrable.ae_tendsto_finiteVolumeReconstruction_cellAverage
+    [CompleteSpace E] {u₀ : ℝ → E} (hu₀ : LocallyIntegrable u₀ volume) :
+    ∀ᵐ x, Tendsto (fun h ↦ finiteVolumeReconstruction h (cellAverage h u₀) x) (𝓝[>] 0)
+      (𝓝 (u₀ x)) := by
+  filter_upwards [volume.ae_tendsto_average_ball hu₀ 1] with x hx
+  -- The cell of `x` is the ball of radius `h / 2` about its midpoint.
+  have hr : Tendsto (fun h : ℝ ↦ h / 2) (𝓝[>] 0) (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, eventually_mem_nhdsWithin.mono fun h hh ↦ half_pos hh⟩
+    simpa using ((continuous_id.div_const (2 : ℝ)).tendsto 0).mono_left nhdsWithin_le_nhds
+  refine (hx (fun h ↦ (⌊x / h⌋ + 1 / 2) * h) _ hr ?_).congr' ?_
+  · filter_upwards [eventually_mem_nhdsWithin] with h hh
+    have hcell := Real.mem_gridCell_floor hh x
+    rw [Real.gridCell_eq_Ico] at hcell
+    rw [Real.closedBall_eq_Icc]
+    constructor <;> linarith [hcell.1, hcell.2]
+  · filter_upwards [eventually_mem_nhdsWithin] with h hh
+    rw [finiteVolumeReconstruction_def, cellAverage_eq_setAverage (le_of_lt hh), Real.ball_eq_Ioo]
+    ring_nf
 
 /-- For almost every `s`, the samples `j ↦ u₀ (Δx s + j Δx)` of a locally integrable `u₀`
 have grid variation at most the essential variation of `u₀`. -/
