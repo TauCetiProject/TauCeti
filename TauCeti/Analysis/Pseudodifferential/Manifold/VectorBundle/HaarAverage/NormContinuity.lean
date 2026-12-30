@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology
 public import TauCeti.Geometry.Manifold.VectorBundle.IsometricAction
 public import TauCeti.RepresentationTheory.Compact.Intertwiner.NormContinuous
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Bochner
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Equivariant
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.JointContinuity
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Compact
 import TauCeti.Geometry.Diffeomorphism.Action
