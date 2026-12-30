@@ -36,6 +36,11 @@ gives a rational box enclosing `σ_c α` (`TauCeti.ComplexEmbeddingDatum.enclosu
 rectangle (`TauCeti.ComplexEmbeddingDatum.refine`) keeps the root and the embedding and makes the
 enclosure of `σ_c α` as precise as desired. If the box of any `ComplexEnclosure` of `σ_c α`
 excludes zero, then `α ≠ 0` (`TauCeti.ComplexEmbeddingDatum.ne_zero_of_zero_notMem_box`).
+Conversely this exclusion test is complete: for `α ≠ 0` the enclosure computed from a sufficiently
+fine refinement excludes zero
+(`TauCeti.ComplexEmbeddingDatum.ne_zero_iff_exists_zero_notMem_box_enclosure_refine`). Vanishing
+itself is never read off an enclosure: `α = 0` exactly when all power-basis coordinates of `α`
+vanish (`Module.Basis.forall_coord_eq_zero_iff`).
 
 Every embedding `K →+* ℂ` has a datum, and a family of at least `[K : ℚ]` data with pairwise
 disjoint rectangles lists every embedding of `K`. A rectangle whose imaginary side is
@@ -82,9 +87,12 @@ when their roots are equal or complex conjugate.
   `TauCeti.ComplexEmbeddingDatum.exists_hasPrecision_enclosure_refine`: the enclosure of `σ_c α`
   has width `2ρ`, and the enclosure computed from a refined datum reaches every absolute
   precision.
+* `TauCeti.ComplexEmbeddingDatum.ne_zero_iff_exists_zero_notMem_box_enclosure_refine`: `α ≠ 0`
+  exactly when the box of the enclosure of `σ_c α` computed from some refinement excludes `0`.
 
 The examples at the end check the datum `[1, 2] × [0, 0]` of the real embedding of `ℚ(√2)` sending
-`θ` to `√2`.
+`θ` to `√2`, and the zero test on the Pell unit `3363 - 2378θ`: its enclosures of absolute precision
+`14` exclude `0`, while one of precision `10` does not.
 
 ## References
 
@@ -573,11 +581,31 @@ theorem exists_hasPrecision_enclosure_refine (α : K) (n : ℕ) :
     _ = 4 * c.radius * S / 2 ^ k := by ring
     _ ≤ _ := hk.le
 
+/-- **The archimedean zero test is complete.** An element `α` is nonzero exactly when the box of
+the enclosure of `σ_c α` computed from some refinement of the datum excludes `0`. For `α ≠ 0`,
+every enclosure of `σ_c α` of absolute precision `n` with `2 · 4⁻ⁿ < |σ_c α|²` excludes `0`
+(`TauCeti.ComplexEnclosure.HasPrecision.zero_notMem_box`), and the refinements reach every
+precision. -/
+theorem ne_zero_iff_exists_zero_notMem_box_enclosure_refine (α : K) :
+    α ≠ 0 ↔ ∃ k, (0 : ℂ) ∉ ((c.refine k).enclosure α).box := by
+  refine ⟨fun hα => ?_, fun ⟨k, hk⟩ => (c.refine k).ne_zero_of_zero_notMem_box _ hk⟩
+  obtain ⟨n, hn⟩ :=
+    ComplexEnclosure.exists_forall_hasPrecision_zero_notMem_box ((map_ne_zero c.embedding).mpr hα)
+  obtain ⟨k, hk⟩ := c.exists_hasPrecision_enclosure_refine α n
+  -- The refined datum pins the same embedding, so `hn` applies to its enclosures.
+  have hn' : ∀ E : ComplexEnclosure ((c.refine k).embedding α), E.HasPrecision n →
+      (0 : ℂ) ∉ E.box := by
+    rw [embedding_refine]
+    exact hn
+  exact ⟨k, hn' _ hk⟩
+
 /-! ### Examples
 
 In `ℚ(√2) = ℚ[X]/(X² - 2)`, with the power basis `1, θ` of `AdjoinRoot`, the rectangle
 `[1, 2] × [0, 0]` contains exactly one root of `X² - 2`, namely `√2`. It pins the real embedding
-with `σ_c θ = √2` and `σ_c (1 + θ) = 1 + √2`. -/
+with `σ_c θ = √2` and `σ_c (1 + θ) = 1 + √2`. The embedding of the Pell unit `3363 - 2378θ` is
+`(1 - √2)¹⁰ ≈ 1.4867 · 10⁻⁴`; it is separated from `0` by every enclosure of absolute precision
+`14`, but not by every enclosure of precision `10`. -/
 
 section Examples
 
@@ -609,16 +637,61 @@ private noncomputable def sqrtTwoDatum : ComplexEmbeddingDatum pbSqrtTwo where
       have h0 : 0 ≤ w.re := le_trans (by norm_num) hre.1
       rw [← Real.sqrt_sq h0, h2]
 
+private theorem root_sqrtTwoDatum : sqrtTwoDatum.root = (√2 : ℝ) := by
+  refine (sqrtTwoDatum.eq_root_of_mem_box ?_ ?_).symm
+  · exact RationalRegion.mem_toSet_box.mpr ⟨by simp [sqrtTwoDatum],
+      by simp [sqrtTwoDatum, NonemptyInterval.pure]⟩
+  · simp [minpoly_pbSqrtTwo_gen, ← ofReal_pow]
+
 example : sqrtTwoDatum.embedding pbSqrtTwo.gen = (√2 : ℝ) ∧
     sqrtTwoDatum.embedding (1 + pbSqrtTwo.gen) = 1 + (√2 : ℝ) ∧
     ComplexEmbedding.IsReal sqrtTwoDatum.embedding := by
-  have hroot : sqrtTwoDatum.root = (√2 : ℝ) := by
-    refine (sqrtTwoDatum.eq_root_of_mem_box ?_ ?_).symm
-    · exact RationalRegion.mem_toSet_box.mpr ⟨by simp [sqrtTwoDatum],
-        by simp [sqrtTwoDatum, NonemptyInterval.pure]⟩
-    · simp [minpoly_pbSqrtTwo_gen, ← ofReal_pow]
-  refine ⟨by rw [embedding_gen, hroot], by rw [map_add, map_one, embedding_gen, hroot], ?_⟩
+  refine ⟨by rw [embedding_gen, root_sqrtTwoDatum],
+    by rw [map_add, map_one, embedding_gen, root_sqrtTwoDatum], ?_⟩
   exact sqrtTwoDatum.isReal_embedding (by simp [sqrtTwoDatum, NonemptyInterval.pure])
+
+/-- The Pell unit `(1 - √2)¹⁰ = 3363 - 2378√2` is the real number `x = 1 / (3363 + 2378√2)`, with
+`1 / 7000 < x ≤ 1 / 2048`. -/
+private theorem embedding_pellUnit :
+    sqrtTwoDatum.embedding (3363 - 2378 * pbSqrtTwo.gen) = ((3363 - 2378 * √2 : ℝ) : ℂ) ∧
+      1 / 7000 < 3363 - 2378 * √2 ∧ 3363 - 2378 * √2 ≤ 1 / 2048 := by
+  refine ⟨by simp [embedding_gen, root_sqrtTwoDatum, map_ofNat], ?_⟩
+  have hs : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
+  have hs0 : 0 ≤ √2 := Real.sqrt_nonneg 2
+  have hs1 : √2 < 3 / 2 := by nlinarith
+  -- `(3363 - 2378√2) (3363 + 2378√2) = 3363² - 2 · 2378² = 1`.
+  have hx : (3363 - 2378 * √2) * (3363 + 2378 * √2) = 1 := by
+    linear_combination (-(2378 : ℝ) ^ 2) * hs
+  have hpos : 0 < 3363 - 2378 * √2 := pos_of_mul_pos_left (hx ▸ one_pos) (by positivity)
+  constructor <;> nlinarith [hs1, hs0]
+
+/-- **The archimedean zero test on the Pell unit.** In `ℚ(√2)` let `α = 3363 - 2378θ`, so that
+`σ_c α = (1 - √2)¹⁰ ≈ 1.4867 · 10⁻⁴`. Every enclosure of `σ_c α` of absolute precision `14`
+excludes `0`, since `2 · 4⁻¹⁴ < |σ_c α|²`, while some enclosure of absolute precision `10` contains
+`0`. -/
+example : (∀ E : ComplexEnclosure (sqrtTwoDatum.embedding (3363 - 2378 * pbSqrtTwo.gen)),
+      E.HasPrecision 14 → (0 : ℂ) ∉ E.box) ∧
+    ∃ E : ComplexEnclosure (sqrtTwoDatum.embedding (3363 - 2378 * pbSqrtTwo.gen)),
+      E.HasPrecision 10 ∧ (0 : ℂ) ∈ E.box := by
+  obtain ⟨he, hlo, hhi⟩ := embedding_pellUnit
+  refine ⟨fun E hE => hE.zero_notMem_box ?_, ?_⟩
+  · rw [he, normSq_ofReal]
+    nlinarith
+  · have hre : |(sqrtTwoDatum.embedding (3363 - 2378 * pbSqrtTwo.gen)).re - ((0 : ℚ) : ℝ)| ≤
+        ((1 / 2048 : ℚ) : ℝ) := by
+      rw [he, ofReal_re, abs_le]
+      push_cast
+      constructor <;> linarith
+    have him : |(sqrtTwoDatum.embedding (3363 - 2378 * pbSqrtTwo.gen)).im - ((0 : ℚ) : ℝ)| ≤
+        ((0 : ℚ) : ℝ) := by
+      simp [he]
+    let E : ComplexEnclosure (sqrtTwoDatum.embedding (3363 - 2378 * pbSqrtTwo.gen)) :=
+      ⟨.ofAbsSubLe hre, .ofAbsSubLe him⟩
+    refine ⟨E, ?_, ?_⟩
+    · rw [ComplexEnclosure.hasPrecision_iff_width_le, ComplexEnclosure.width_def]
+      norm_num [E, NonemptyInterval.length]
+    · simpa using (E.ratCast_add_ratCast_mul_I_mem_box_iff 0 0).mpr
+        ⟨NonemptyInterval.mem_def.mpr (by simp [E]), NonemptyInterval.mem_def.mpr (by simp [E])⟩
 
 end Examples
 

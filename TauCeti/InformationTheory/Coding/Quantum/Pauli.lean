@@ -206,6 +206,13 @@ theorem conjTranspose_pauliOp (a b : ι → ZMod 2) :
   · have h' : t ≠ s + a := fun h' ↦ h (ZModModule.add_eq_iff_eq_add.mp h'.symm)
     simp [pauliOp_apply, h, h']
 
+/-- The product of the adjoint of `X(a) Z(b)` and `X(a') Z(b')`:
+`(X(a) Z(b))ᴴ X(a') Z(b') = (-1) ^ ((a ⬝ᵥ b).val + (b ⬝ᵥ a').val) X(a + a') Z(b + b')`. -/
+theorem conjTranspose_pauliOp_mul_pauliOp [DecidableEq ι] (a b a' b' : ι → ZMod 2) :
+    (pauliOp a b)ᴴ * pauliOp a' b' =
+      (-1 : ℂ) ^ ((a ⬝ᵥ b).val + (b ⬝ᵥ a').val) • pauliOp (a + a') (b + b') := by
+  rw [conjTranspose_pauliOp, smul_mul_assoc, pauliOp_mul_pauliOp, smul_smul, ← pow_add]
+
 /-- A Pauli operator is nonzero. -/
 @[simp]
 theorem pauliOp_ne_zero (a b : ι → ZMod 2) : pauliOp a b ≠ 0 := fun h ↦ by

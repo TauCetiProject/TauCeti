@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.IsFormallyReal
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
+import TauCeti.Algebra.Ring.IsFormallyReal
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -23,6 +25,8 @@ fields.
   induced by `f`.
 * `ValuationSubring.residueFieldMapComap_residue`: it sends the residue of `a` to the residue of
   `f a`.
+* `ValuationSubring.isFormallyReal_residueField_comap`: if `κ(A)` is formally real, then so is
+  `κ(A.comap f)`.
 -/
 
 public section
@@ -49,5 +53,10 @@ theorem residueFieldMapComap_residue (f : k →+* K) (a : A.comap f) :
   have := A.isLocalHom_restrict f rfl
   rw [residueFieldMapComap, ResidueField.map_residue]
   exact congrArg (residue A) (Subtype.ext (RingHom.coe_restrict_apply ..))
+
+/-- If the residue field of `A` is formally real, then so is that of `A.comap f`. -/
+instance isFormallyReal_residueField_comap (f : k →+* K) [IsFormallyReal (ResidueField A)] :
+    IsFormallyReal (ResidueField (A.comap f)) :=
+  .of_injective (A.residueFieldMapComap f) (RingHom.injective _)
 
 end ValuationSubring

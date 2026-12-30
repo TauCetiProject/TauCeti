@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.ShortComplex.Biproduct
 public import TauCeti.Algebra.Homology.ShortComplex.Preadditive
 public import TauCeti.CategoryTheory.Exact.Functor
+import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Kernels
 
 /-!
 # The componentwise exact structure on short complexes
@@ -134,8 +135,7 @@ private theorem shortComplexConflationClass_isInflation_iff {S T : ShortComplex 
       HasColimit (parallelPair φ 0 ⋙ G) := by
     obtain ⟨M, p, zero, hS⟩ := (ConflationClass.isInflation_iff _ _).mp h
     have : HasCokernel (G.map φ) := ⟨⟨⟨_, (E.isKernelCokernelPair _ hS).gIsCokernel⟩⟩⟩
-    exact hasColimit_of_iso (F := parallelPair (G.map φ) 0) (diagramIsoParallelPair _ ≪≫
-      parallelPair.ext (Iso.refl _) (Iso.refl _) (by simp) (by simp))
+    exact hasColimit_of_iso (G.mapParallelPairZeroIso φ)
   have := hc ShortComplex.π₁ h₁
   have := hc ShortComplex.π₂ h₂
   have := hc ShortComplex.π₃ h₃
@@ -162,8 +162,7 @@ private theorem shortComplexConflationClass_isDeflation_iff {S T : ShortComplex 
       HasLimit (parallelPair φ 0 ⋙ G) := by
     obtain ⟨M, i, zero, hS⟩ := (ConflationClass.isDeflation_iff _ _).mp h
     have : HasKernel (G.map φ) := ⟨⟨⟨_, (E.isKernelCokernelPair _ hS).fIsKernel⟩⟩⟩
-    exact hasLimit_of_iso (F := parallelPair (G.map φ) 0) (Iso.symm (diagramIsoParallelPair _ ≪≫
-      parallelPair.ext (Iso.refl _) (Iso.refl _) (by simp) (by simp)))
+    exact hasLimit_of_iso (G.mapParallelPairZeroIso φ).symm
   have := hk ShortComplex.π₁ h₁
   have := hk ShortComplex.π₂ h₂
   have := hk ShortComplex.π₃ h₃

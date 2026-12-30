@@ -60,6 +60,8 @@ In a layer with cyclic Galois group, two-periodicity of Tate cohomology carries 
 to degree zero: the norm quotient `A^U / N_{U/V}(A^V)` has exactly `[U : V]` elements
 (`ClassFormation.natCard_normQuotient`).
 
+The exponent of `H²` of a layer is its degree (`ClassFormation.exponent_H2`).
+
 ## Main definitions
 
 * `TauCeti.ClassFieldTheory.ClassFormation`: the class-formation axioms on a formation, with the
@@ -171,6 +173,12 @@ theorem isAddCyclic_H2 (cf : ClassFormation F) (L : NormalLayer G) : IsAddCyclic
   ⟨⟨cf.fundamentalClass L, fun x ↦ AddSubgroup.mem_zmultiples_iff.mp <| by
     rw [cf.zmultiples_fundamentalClass L]
     trivial⟩⟩
+
+/-- The exponent of `H²` of a finite normal layer of a class formation is `[K : F]`. -/
+theorem exponent_H2 (cf : ClassFormation F) (L : NormalLayer G) :
+    AddMonoid.exponent (L.H F 2) = L.degree := by
+  have := cf.isAddCyclic_H2 L
+  rw [IsAddCyclic.exponent_eq_card, cf.natCard_H2 L]
 
 /-- The fundamental class has order exactly `[K : F]`. -/
 @[simp]
@@ -293,6 +301,24 @@ theorem fundamentalClass_restrict_generates (cf : ClassFormation F)
     ∃ m : ℤ, x = m • (L.subgroupRestriction H).cohomologyRes F 2 (cf.fundamentalClass L) := by
   rw [fundamentalClass_restrict]
   exact cf.fundamentalClass_generates _ x
+
+open CategoryTheory in
+/-- Restriction of the fundamental class generates `H²` of every subgroup of the layer's Galois
+group, with coefficients in the restricted representation. -/
+theorem fundamentalClass_res_generates (cf : ClassFormation F) (L : NormalLayer G)
+    (H : Subgroup L.Gal) (x : groupCohomology (Rep.res H.subtype (L.rep F)) 2) :
+    ∃ m : ℤ, m • groupCohomology.map H.subtype (𝟙 (Rep.res H.subtype (L.rep F))) 2
+      (cf.fundamentalClass L) = x := by
+  revert x
+  rw [← L.range_galHom_subgroupRestriction H]
+  intro x
+  let e := (L.subgroupRestriction H).cohomologyRangeIso F 2
+  obtain ⟨m, hm⟩ := cf.fundamentalClass_restrict_generates L H (e.inv x)
+  refine ⟨m, (ConcreteCategory.bijective_of_isIso e.inv).injective ?_⟩
+  have hr := ConcreteCategory.congr_hom
+    ((L.subgroupRestriction H).map_subtype_comp_cohomologyRangeIso_inv F 2) (cf.fundamentalClass L)
+  simp only [ModuleCat.comp_apply] at hr
+  rw [map_zsmul, hr, ← hm]
 
 /-! ### The norm quotient of a cyclic layer -/
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Subsystem
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Torus.Basic
+import TauCeti.GroupTheory.Commutator.Subgroup
 
 /-!
 # The Borel-type subgroup attached to a set of Kostant root subgroups
@@ -269,32 +270,11 @@ theorem commutator_kostantTorusSubsystemSubgroup_le :
     ⁅kostantTorusSubsystemSubgroup e h ρ M hM hnil b wt S A,
         kostantTorusSubsystemSubgroup e h ρ M hM hnil b wt S A⁆ ≤
       kostantSubsystemSubgroup e h ρ M hM hnil S A := by
-  let U := kostantSubsystemSubgroup e h ρ M hM hnil S A
-  let T := (kostantTorusPoints M b wt A).range
-  let B' := kostantTorusSubsystemSubgroup e h ρ M hM hnil b wt S A
-  have hUB : U ≤ B' :=
-    kostantSubsystemSubgroup_le_kostantTorusSubsystemSubgroup e h ρ M hM hnil b wt S A
-  have hTB : T ≤ B' := by
-    dsimp only [B']
-    rw [kostantTorusSubsystemSubgroup_eq_sup]
-    exact le_sup_right
-  let N := U.subgroupOf B'
-  let H := T.subgroupOf B'
-  have hnormal : N.Normal :=
-    kostantSubsystemSubgroup_normal_subgroupOf_kostantTorusSubsystemSubgroup
-      e h ρ M hM hnil b wt hwt α S hα A
-  have htop : N ⊔ H = ⊤ := by
-    dsimp only [N, H]
-    rw [← Subgroup.subgroupOf_sup hUB hTB]
-    have hsup : U ⊔ T = B' := by
-      dsimp only [U, T, B']
-      rw [kostantTorusSubsystemSubgroup_eq_sup]
-    rw [hsup, Subgroup.subgroupOf_self]
-  have hcomm : _root_.commutator B' ≤ N :=
-    @Subgroup.Normal.commutator_le_of_self_sup_commutative_eq_top B' _ N hnormal H htop
-      inferInstance
-  rw [← B'.map_subtype_commutator, Subgroup.map_le_iff_le_comap]
-  exact hcomm
+  rw [kostantTorusSubsystemSubgroup_eq_sup]
+  refine Subgroup.commutator_sup_le_left_of_le_normalizer ?_
+  rintro _ ⟨s, rfl⟩
+  exact kostantTorusPoints_mem_normalizer_kostantSubsystemSubgroup e h ρ M hM hnil b wt hwt α S hα
+    A s
 
 end Normal
 

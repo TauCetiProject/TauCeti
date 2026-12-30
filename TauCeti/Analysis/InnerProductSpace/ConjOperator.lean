@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Opposite
+public import Mathlib.Algebra.Star.Subalgebra
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
-public import TauCeti.Analysis.InnerProductSpace.QuaternionicStructure
+public import TauCeti.Analysis.InnerProductSpace.Isometry
+
+import Mathlib.Algebra.Module.Submodule.EqLocus
 
 /-!
 # Conjugating operators by a conjugate-linear isometric equivalence
@@ -22,7 +25,7 @@ conjugation of an orthonormal basis and by the modular conjugation of a tracial 
 
 Composing with the adjoint, which is also conjugate linear and reverses products, turns a
 `⋆`-representation `π` of `A` on `E` into the *opposite representation* `b ↦ e π(b)⋆ e⁻¹` of
-`Aᵐᵒᵖ` on `F`, which is complex linear. For the real structure `J` of a spectral triple this is
+`Aᵐᵒᵖ` on `F`, which is `𝕜`-linear. For the real structure `J` of a spectral triple this is
 the right action `b° = J π(b⋆) J⁻¹` of noncommutative geometry.
 
 ## Main definitions
@@ -32,14 +35,22 @@ the right action `b° = J π(b⋆) J⁻¹` of noncommutative geometry.
 * `LinearIsometryEquiv.oppositeRep e π`: the opposite representation `b ↦ e π(b)⋆ e⁻¹`, a unital
   `⋆`-algebra homomorphism `Aᵐᵒᵖ →⋆ₐ[𝕜] (F →L[𝕜] F)`.
 
+* `LinearIsometryEquiv.fixedSubmodule e π`: the subspace where the two actions agree when `F = E`.
+* `LinearIsometryEquiv.fixedStarSubalgebra e π hc`: the fixed elements as a star subalgebra
+  when their represented actions commute pairwise.
+
 ## Main statements
 
-* `LinearIsometryEquiv.conjOperator_symm`: its inverse is conjugation by `e⁻¹`.
+* `LinearIsometryEquiv.conjOperator_symm`: the inverse of `conjOperator e` is conjugation by `e⁻¹`.
 * `LinearIsometryEquiv.conjOperator_one`, `LinearIsometryEquiv.conjOperator_mul`: it is unital
   and multiplicative.
 * `LinearIsometryEquiv.conjOperator_algebraMap`: it sends the scalar operator `c` to `conj c`.
 * `LinearIsometryEquiv.conjOperator_star`: it commutes with adjoints.
 * `LinearIsometryEquiv.commute_conjOperator_iff`: it preserves and reflects commutation.
+* `LinearIsometryEquiv.fixedSubmodule_eq_top_iff`: every element is fixed exactly when
+  `e π(a) e⁻¹ = π(a⋆)` for all `a`.
+* `LinearIsometryEquiv.mul_mem_fixedSubmodule_iff`: the product of fixed elements is fixed
+  exactly when their represented actions commute.
 -/
 
 public section
@@ -116,10 +127,9 @@ theorem conjOperator_star (A : E →L[𝕜] E) :
   rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.star_eq_adjoint,
     ContinuousLinearMap.eq_adjoint_iff]
   intro u v
-  have h (x y : E) : ⟪e x, e y⟫_𝕜 = ⟪y, x⟫_𝕜 :=
-    (e.toLinearIsometry.inner_map_map_eq_conj x y).trans (inner_conj_symm y x)
-  rw [conjOperator_apply, conjOperator_apply, ← e.apply_symm_apply v, h,
-    ContinuousLinearMap.adjoint_inner_right, ← h, e.apply_symm_apply, e.symm_apply_apply]
+  rw [conjOperator_apply, conjOperator_apply, ← e.apply_symm_apply v, e.inner_map_map_comm,
+    ContinuousLinearMap.adjoint_inner_right, ← e.inner_map_map_comm, e.apply_symm_apply,
+    e.symm_apply_apply]
 
 variable {A : Type*} [Semiring A] [Algebra 𝕜 A] [Star A]
 
@@ -150,5 +160,85 @@ theorem oppositeRep_apply_apply (b : Aᵐᵒᵖ) (x : F) :
   (rfl)
 
 end InnerProduct
+
+open MulOpposite
+
+variable {𝕜 E A : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [CompleteSpace E] [Semiring A] [Algebra 𝕜 A] (e : E ≃ₗᵢ⋆[𝕜] E)
+
+section Fixed
+
+variable [Star A] (π : A →⋆ₐ[𝕜] E →L[𝕜] E)
+
+/-- The subspace where the opposite action agrees with the representation. -/
+noncomputable def fixedSubmodule : Submodule 𝕜 A :=
+  LinearMap.eqLocus
+    ((e.oppositeRep π).toAlgHom.toLinearMap.comp (opLinearEquiv 𝕜).toLinearMap)
+    π.toAlgHom.toLinearMap
+
+/-- An element is fixed exactly when its two actions coincide. -/
+@[simp]
+theorem mem_fixedSubmodule_iff {a : A} :
+    a ∈ e.fixedSubmodule π ↔ e.oppositeRep π (op a) = π a :=
+  LinearMap.mem_eqLocus
+
+/-- An element `a` is fixed exactly when `e π(a) e⁻¹ = π(a⋆)`. -/
+theorem mem_fixedSubmodule_iff_conjOperator {a : A} :
+    a ∈ e.fixedSubmodule π ↔ e.conjOperator (π a) = π (star a) := by
+  rw [mem_fixedSubmodule_iff, oppositeRep_apply, unop_op,
+    conjOperator_star, map_star, star_eq_iff_star_eq, eq_comm]
+
+/-- The antiunitary implements the involution exactly when every element is fixed. -/
+theorem fixedSubmodule_eq_top_iff :
+    e.fixedSubmodule π = ⊤ ↔ ∀ a, e.conjOperator (π a) = π (star a) := by
+  rw [Submodule.eq_top_iff']
+  exact forall_congr' fun _ ↦ e.mem_fixedSubmodule_iff_conjOperator π
+
+variable {e π} {a b : A}
+
+/-- Fixed elements are closed under the involution. -/
+theorem star_mem_fixedSubmodule (ha : a ∈ e.fixedSubmodule π) : star a ∈ e.fixedSubmodule π := by
+  rw [mem_fixedSubmodule_iff, op_star, map_star, (e.mem_fixedSubmodule_iff π).mp ha, map_star]
+
+/-- The product of two fixed elements is fixed exactly when their represented actions commute. -/
+theorem mul_mem_fixedSubmodule_iff (ha : a ∈ e.fixedSubmodule π) (hb : b ∈ e.fixedSubmodule π) :
+    a * b ∈ e.fixedSubmodule π ↔ Commute (π a) (π b) := by
+  rw [mem_fixedSubmodule_iff, op_mul, map_mul, map_mul, (e.mem_fixedSubmodule_iff π).mp ha,
+    (e.mem_fixedSubmodule_iff π).mp hb]
+  exact eq_comm
+
+end Fixed
+
+section Algebra
+
+variable [StarRing A] [StarModule 𝕜 A]
+  (π : A →⋆ₐ[𝕜] E →L[𝕜] E)
+  (hc : ∀ a ∈ e.fixedSubmodule π, ∀ b ∈ e.fixedSubmodule π, Commute (π a) (π b))
+
+/-- The fixed star subalgebra, assuming the actions of fixed elements commute pairwise. -/
+noncomputable def fixedStarSubalgebra : StarSubalgebra 𝕜 A where
+  toSubalgebra := (e.fixedSubmodule π).toSubalgebra (by simp) fun a b ha hb ↦
+    (mul_mem_fixedSubmodule_iff ha hb).mpr (hc a ha b hb)
+  star_mem' := star_mem_fixedSubmodule
+
+@[simp]
+theorem mem_fixedStarSubalgebra_iff {a : A} :
+    a ∈ e.fixedStarSubalgebra π hc ↔ a ∈ e.fixedSubmodule π :=
+  Iff.rfl
+
+/-- Forgetting multiplication recovers the full space of fixed elements. -/
+@[simp]
+theorem fixedStarSubalgebra_toSubmodule :
+    (e.fixedStarSubalgebra π hc).toSubalgebra.toSubmodule = e.fixedSubmodule π :=
+  Submodule.toSubalgebra_toSubmodule _ _ _
+
+/-- The full fixed-algebra condition can be checked on the underlying fixed space. -/
+@[simp]
+theorem fixedStarSubalgebra_eq_top_iff :
+    e.fixedStarSubalgebra π hc = ⊤ ↔ e.fixedSubmodule π = ⊤ := by
+  rw [← StarSubalgebra.toSubalgebra_eq_top, ← Algebra.toSubmodule_eq_top,
+    fixedStarSubalgebra_toSubmodule]
+
+end Algebra
 
 end LinearIsometryEquiv

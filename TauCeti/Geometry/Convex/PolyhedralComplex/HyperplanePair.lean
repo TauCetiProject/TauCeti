@@ -126,18 +126,27 @@ theorem subset_ker_or_subset_ker_of_mem_hyperplanePairComplex_walls {P : Set V}
   · exact Or.inl (by simpa [hyperplanePairRows] using hj)
   · exact Or.inr (by simpa [hyperplanePairRows] using hj)
 
+private theorem exists_mem_hyperplanePairComplex_walls_subset_ker_row (j : Bool)
+    (hne : hyperplanePairRows f g j ≠ 0) {θ : V} (hθ : hyperplanePairRows f g j θ = 0) :
+    ∃ P ∈ (hyperplanePairComplex f g hf hg).walls, θ ∈ P ∧
+      P ⊆ {v | hyperplanePairRows f g j v = 0} :=
+  exists_mem_ofArrangement_walls_subset_zeroLocus
+    (fun i => (hyperplanePairRows f g i).toContinuousAffineMap)
+    (isRationalFunctional_hyperplanePairRows hf hg) (j := j)
+    (fun h0 => hne (ContinuousLinearMap.coe_injective h0)) hθ
+
 /-- Every point of `ker f` belongs to a wall of the hyperplane-pair complex contained in `ker f`
 when `f ≠ 0`. -/
 theorem exists_mem_hyperplanePairComplex_walls_subset_ker_left (hf0 : f ≠ 0) {θ : V}
     (hθ : f θ = 0) :
-    ∃ P ∈ (hyperplanePairComplex f g hf hg).walls, θ ∈ P ∧ P ⊆ {v | f v = 0} := by
-  have hne : ((hyperplanePairRows f g false).toContinuousAffineMap : V →ᴬ[ℝ] ℝ).toAffineMap.linear
-      ≠ 0 := fun h0 => hf0 (ContinuousLinearMap.coe_injective h0)
-  obtain ⟨P, hP, hθP, hPZ⟩ := exists_mem_ofArrangement_walls_subset_zeroLocus
-    (fun j => (hyperplanePairRows f g j).toContinuousAffineMap)
-    (isRationalFunctional_hyperplanePairRows hf hg) (j := false) hne
-    (by simpa [hyperplanePairRows] using hθ)
-  exact ⟨P, hP, hθP, by simpa [hyperplanePairRows] using hPZ⟩
+    ∃ P ∈ (hyperplanePairComplex f g hf hg).walls, θ ∈ P ∧ P ⊆ {v | f v = 0} :=
+  exists_mem_hyperplanePairComplex_walls_subset_ker_row hf hg false hf0 hθ
+
+/-- Each point of `ker g` lies on a wall contained in `ker g` when `g ≠ 0`. -/
+theorem exists_mem_hyperplanePairComplex_walls_subset_ker_right (hg0 : g ≠ 0) {θ : V}
+    (hθ : g θ = 0) :
+    ∃ P ∈ (hyperplanePairComplex f g hf hg).walls, θ ∈ P ∧ P ⊆ {v | g v = 0} :=
+  exists_mem_hyperplanePairComplex_walls_subset_ker_row hf hg true hg0 hθ
 
 /-- The locus `ker f` is not a cell of the hyperplane-pair complex when `g` takes a nonzero value
 on it, since it contains points on both sides of `ker g`. -/

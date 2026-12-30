@@ -9,9 +9,10 @@ public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.Analysis.Real.Inequalities
 
 /-!
-# The moments of Adam and its step bound
+# Adam and RMSProp: moments, update maps and step bounds
 
 Adam keeps exponential moving averages of the gradients `g t`, `t ≥ 1`, and of their
 coordinatewise squares. With decay rates `β₁` and `β₂`, its first moment is `m 0 = 0`,
@@ -21,11 +22,26 @@ coordinatewise squares. With decay rates `β₁` and `β₂`, its first moment i
 `m t / (1 - β₁ ^ t)` and `v t / (1 - β₂ ^ t)`. Gradients in `EuclideanSpace ℝ ι` are covered by
 their coordinate functions `fun t ↦ ⇑(g t)`.
 
+The methods themselves query a gradient oracle `G`, the gradient at round `t` at the point `x`
+being `G t x`, and run on points `x : ι → ℝ`. Adam keeps the state `(x, m, v)`: at round `t` it
+queries `g = G t x`, updates both moments, and moves to `x - α * m̂ / (√v̂ + ε)` coordinatewise,
+where `m̂` and `v̂` are the bias-corrected moments. RMSProp keeps `(x, v)` and moves to
+`x - α * g / (√v + ε)`, without first moment or bias correction. The step bound applies to the
+gradients each method actually queries. For a step size `α ≥ 0` and `ε ≥ 0`: if
+`β₁ ^ 2 < β₂ < 1`, then every coordinate of every step of Adam is at most `α * C` in absolute
+value, with the constant `C` of `TauCeti.adam_step_le` below; and if `0 ≤ β₂ < 1`, then every
+coordinate of every step of RMSProp is at most `α / √(1 - β₂)`.
+
 ## Main definitions
 
 * `TauCeti.adamFirstMoment β₁ g`: the first moment of Adam, in any real vector space.
 * `TauCeti.adamSecondMoment β₂ g`: the second moment of Adam, the first moment of the
   coordinatewise squares `fun t i ↦ g t i ^ 2` of the gradients.
+* `TauCeti.adamUpdate α β₁ β₂ ε t m v`: the update `α * m̂ / (√v̂ + ε)` of Adam at round `t`.
+* `TauCeti.adam α β₁ β₂ ε G x₀`: the states `TauCeti.AdamState` of Adam started at `x₀`, and
+  `TauCeti.adamGradient`, the gradients it queries.
+* `TauCeti.rmsProp α β₂ ε G x₀`: the states `TauCeti.RMSPropState` of RMSProp started at `x₀`,
+  and `TauCeti.rmsPropGradient`, the gradients it queries.
 
 ## Main results
 
@@ -39,12 +55,24 @@ their coordinate functions `fun t ↦ ⇑(g t)`.
   `|m t i / (1 - β₁ ^ t)|` is at most `C * √(v t i / (1 - β₂ ^ t))` with
   `C = (1 - β₁) / (1 - β₁ ^ t) * √((1 - β₂ ^ t) / (1 - β₂)) * √((1 - r ^ t) / (1 - r))`. Hence
   the `i`-th coordinate `α * m̂ t i / (√(v̂ t i) + ε)` of Adam's update, with step size `α ≥ 0`,
-  `ε > 0` and the bias-corrected moments `m̂` and `v̂`, has absolute value at most `α * C`.
+  `ε ≥ 0` and the bias-corrected moments `m̂` and `v̂`, has absolute value at most `α * C`.
+* `TauCeti.adam_firstMoment`, `TauCeti.adam_secondMoment`, `TauCeti.adam_point_succ`: the state
+  of Adam is given by the moments of the gradients it queried, and its step is
+  `x (t + 1) = x t - adamUpdate α β₁ β₂ ε (t + 1) (m (t + 1)) (v (t + 1))`.
+* `TauCeti.adam_one_point`: the first step of Adam is `α * g / (|g| + ε)` coordinatewise.
+* `TauCeti.abs_adam_point_succ_sub_le`: the step bound of Adam, for its iterates, and
+  `TauCeti.abs_adamUpdate_le`, for its update from the moments of any gradients, both for
+  `α ≥ 0`, `ε ≥ 0` and `β₁ ^ 2 < β₂ < 1`.
+* `TauCeti.rmsProp_secondMoment`, `TauCeti.rmsProp_point_succ`: the state and step of RMSProp.
+* `TauCeti.abs_rmsProp_point_succ_sub_le`: the step bound `α / √(1 - β₂)` of RMSProp, for
+  `α ≥ 0`, `ε ≥ 0` and `0 ≤ β₂ < 1`.
 
 ## References
 
 * D. P. Kingma and J. Ba, *Adam: a method for stochastic optimization*, ICLR 2015,
   arXiv:1412.6980, Algorithm 1 and Section 2.1.
+* T. Tieleman and G. Hinton, *Lecture 6.5 – RMSProp: divide the gradient by a running average
+  of its recent magnitude*, COURSERA: Neural Networks for Machine Learning, 2012.
 -/
 
 public section
@@ -216,6 +244,270 @@ theorem adam_step_le {β₁ β₂ : ℝ} (hβ₂ : β₂ < 1) (hβ : β₁ ^ 2 <
         rw [hv, ← hroot]
         ring
 
+/-- For `0 ≤ β₂ ≤ 1` the second moment of Adam is nonnegative. -/
+theorem adamSecondMoment_nonneg {β₂ : ℝ} (h₀ : 0 ≤ β₂) (h₁ : β₂ ≤ 1) (g : ℕ → ι → ℝ) (t : ℕ)
+    (i : ι) : 0 ≤ adamSecondMoment β₂ g t i := by
+  rw [adamSecondMoment_eq_sum]
+  exact sum_nonneg fun j _ ↦ by have := sub_nonneg.2 h₁; positivity
+
+/-- The latest squared gradient enters the second moment with weight `1 - β₂`:
+`(1 - β₂) * g (t + 1) i ^ 2 ≤ v (t + 1) i` for `0 ≤ β₂ ≤ 1`. -/
+theorem one_sub_mul_sq_le_adamSecondMoment_succ {β₂ : ℝ} (h₀ : 0 ≤ β₂) (h₁ : β₂ ≤ 1)
+    (g : ℕ → ι → ℝ) (t : ℕ) (i : ι) :
+    (1 - β₂) * g (t + 1) i ^ 2 ≤ adamSecondMoment β₂ g (t + 1) i := by
+  rw [adamSecondMoment_succ]
+  have := adamSecondMoment_nonneg h₀ h₁ g t i
+  nlinarith
+
 end SecondMoment
+
+section Update
+
+variable {ι : Type*}
+
+/-- The update of Adam at round `t` from the moments `m = m t` and `v = v t`, with step size `α`
+and `ε` added to the denominator: coordinatewise `α * m̂ i / (√(v̂ i) + ε)`, where
+`m̂ = m / (1 - β₁ ^ t)` and `v̂ = v / (1 - β₂ ^ t)` are the bias-corrected moments. -/
+noncomputable def adamUpdate (α β₁ β₂ ε : ℝ) (t : ℕ) (m v : ι → ℝ) : ι → ℝ :=
+  fun i ↦ α * (m i / (1 - β₁ ^ t)) / (√(v i / (1 - β₂ ^ t)) + ε)
+
+theorem adamUpdate_apply (α β₁ β₂ ε : ℝ) (t : ℕ) (m v : ι → ℝ) (i : ι) :
+    adamUpdate α β₁ β₂ ε t m v i = α * (m i / (1 - β₁ ^ t)) / (√(v i / (1 - β₂ ^ t)) + ε) :=
+  (rfl)
+
+/-- **The step bound of Adam, for its update.** If `β₁ ^ 2 < β₂ < 1`, `0 ≤ α` and `0 ≤ ε`,
+then each coordinate of Adam's update at round `t` from the moments of any gradients `g` has
+absolute value at most `α * C`, where, with `r = β₁ ^ 2 / β₂`,
+`C = (1 - β₁) / (1 - β₁ ^ t) * √((1 - β₂ ^ t) / (1 - β₂)) * √((1 - r ^ t) / (1 - r))`. -/
+theorem abs_adamUpdate_le {α β₁ β₂ ε : ℝ} (hα : 0 ≤ α) (hε : 0 ≤ ε) (hβ₂ : β₂ < 1)
+    (hβ : β₁ ^ 2 < β₂) (g : ℕ → ι → ℝ) (t : ℕ) (i : ι) :
+    |adamUpdate α β₁ β₂ ε t (adamFirstMoment β₁ g t) (adamSecondMoment β₂ g t) i| ≤
+      α * ((1 - β₁) / (1 - β₁ ^ t) * √((1 - β₂ ^ t) / (1 - β₂)) *
+        √((1 - (β₁ ^ 2 / β₂) ^ t) / (1 - β₁ ^ 2 / β₂))) := by
+  have hβ₁ : |β₁| < 1 := (sq_lt_one_iff_abs_lt_one β₁).1 (hβ.trans hβ₂)
+  have h1β₁ : 0 < 1 - β₁ := sub_pos.2 ((le_abs_self _).trans_lt hβ₁)
+  have hβ₁t : 0 ≤ 1 - β₁ ^ t := by
+    refine sub_nonneg.2 ((le_abs_self _).trans ?_)
+    rw [abs_pow]
+    exact pow_le_one₀ (abs_nonneg _) hβ₁.le
+  exact Real.abs_mul_div_sqrt_add_le hα hε (by positivity) (adam_step_le hβ₂ hβ g t i)
+
+/-- The state of Adam after a round: the current point and the first and second moments. -/
+@[ext]
+structure AdamState (ι : Type*) where
+  /-- The current point. -/
+  point : ι → ℝ
+  /-- The first moment, the moving average of the gradients. -/
+  firstMoment : ι → ℝ
+  /-- The second moment, the moving average of the coordinatewise squared gradients. -/
+  secondMoment : ι → ℝ
+
+/-- Round `t` of Adam with step size `α`, decay rates `β₁` and `β₂`, and `ε` added to the
+denominator, for the gradient oracle `G`. From the state `(x, m, v)` it queries the gradient
+`g = G t x`, updates the moments to `m' = β₁ • m + (1 - β₁) • g` and
+`v' i = β₂ * v i + (1 - β₂) * g i ^ 2`, and moves to `x - adamUpdate α β₁ β₂ ε t m' v'`. -/
+noncomputable def adamStep (α β₁ β₂ ε : ℝ) (G : ℕ → (ι → ℝ) → ι → ℝ) (t : ℕ)
+    (s : AdamState ι) : AdamState ι :=
+  let m := β₁ • s.firstMoment + (1 - β₁) • G t s.point
+  let v := fun i ↦ β₂ * s.secondMoment i + (1 - β₂) * G t s.point i ^ 2
+  ⟨s.point - adamUpdate α β₁ β₂ ε t m v, m, v⟩
+
+@[simp]
+theorem adamStep_firstMoment (α β₁ β₂ ε : ℝ) (G : ℕ → (ι → ℝ) → ι → ℝ) (t : ℕ)
+    (s : AdamState ι) :
+    (adamStep α β₁ β₂ ε G t s).firstMoment = β₁ • s.firstMoment + (1 - β₁) • G t s.point :=
+  (rfl)
+
+@[simp]
+theorem adamStep_secondMoment (α β₁ β₂ ε : ℝ) (G : ℕ → (ι → ℝ) → ι → ℝ) (t : ℕ)
+    (s : AdamState ι) (i : ι) :
+    (adamStep α β₁ β₂ ε G t s).secondMoment i =
+      β₂ * s.secondMoment i + (1 - β₂) * G t s.point i ^ 2 :=
+  (rfl)
+
+@[simp]
+theorem adamStep_point (α β₁ β₂ ε : ℝ) (G : ℕ → (ι → ℝ) → ι → ℝ) (t : ℕ) (s : AdamState ι) :
+    (adamStep α β₁ β₂ ε G t s).point =
+      s.point - adamUpdate α β₁ β₂ ε t (adamStep α β₁ β₂ ε G t s).firstMoment
+        (adamStep α β₁ β₂ ε G t s).secondMoment :=
+  (rfl)
+
+/-- **Adam**, with step size `α`, decay rates `β₁` and `β₂`, `ε` added to the denominator, and
+the gradient oracle `G`, where `G t x` is the gradient queried at round `t` at the point `x`,
+for instance `∇ f_t x` for online losses `f_t`. It starts from the state `(x₀, 0, 0)` and runs
+round `t + 1` of `adamStep` on the state after round `t`. -/
+noncomputable def adam (α β₁ β₂ ε : ℝ) (G : ℕ → (ι → ℝ) → ι → ℝ) (x₀ : ι → ℝ) :
+    ℕ → AdamState ι
+  | 0 => ⟨x₀, 0, 0⟩
+  | t + 1 => adamStep α β₁ β₂ ε G (t + 1) (adam α β₁ β₂ ε G x₀ t)
+
+/-- The gradients that Adam queries: `g t = G t (x (t - 1))` for `t ≥ 1`. The value at `0` is
+not used. -/
+noncomputable def adamGradient (α β₁ β₂ ε : ℝ) (G : ℕ → (ι → ℝ) → ι → ℝ) (x₀ : ι → ℝ)
+    (t : ℕ) : ι → ℝ :=
+  G t (adam α β₁ β₂ ε G x₀ (t - 1)).point
+
+variable {α β₁ β₂ ε : ℝ} {G : ℕ → (ι → ℝ) → ι → ℝ} {x₀ : ι → ℝ}
+
+@[simp]
+theorem adam_zero : adam α β₁ β₂ ε G x₀ 0 = ⟨x₀, 0, 0⟩ := (rfl)
+
+theorem adam_succ (t : ℕ) :
+    adam α β₁ β₂ ε G x₀ (t + 1) = adamStep α β₁ β₂ ε G (t + 1) (adam α β₁ β₂ ε G x₀ t) :=
+  (rfl)
+
+theorem adamGradient_apply (t : ℕ) :
+    adamGradient α β₁ β₂ ε G x₀ t = G t (adam α β₁ β₂ ε G x₀ (t - 1)).point :=
+  (rfl)
+
+@[simp]
+theorem adamGradient_succ (t : ℕ) :
+    adamGradient α β₁ β₂ ε G x₀ (t + 1) = G (t + 1) (adam α β₁ β₂ ε G x₀ t).point :=
+  (rfl)
+
+/-- The first moment of Adam's state is `adamFirstMoment` of the gradients it queried. -/
+theorem adam_firstMoment (t : ℕ) :
+    (adam α β₁ β₂ ε G x₀ t).firstMoment =
+      adamFirstMoment β₁ (adamGradient α β₁ β₂ ε G x₀) t := by
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+    rw [adam_succ, adamStep_firstMoment, ih, adamFirstMoment_succ, adamGradient_succ]
+
+/-- The second moment of Adam's state is `adamSecondMoment` of the gradients it queried. -/
+theorem adam_secondMoment (t : ℕ) :
+    (adam α β₁ β₂ ε G x₀ t).secondMoment =
+      adamSecondMoment β₂ (adamGradient α β₁ β₂ ε G x₀) t := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    ext i
+    rw [adam_succ, adamStep_secondMoment, ih, adamSecondMoment_succ, adamGradient_succ]
+
+/-- **The Adam step.** `x (t + 1) = x t - α * m̂ / (√v̂ + ε)` coordinatewise, where `m̂` and
+`v̂` are the bias-corrected moments at round `t + 1` of the gradients Adam queried. -/
+theorem adam_point_succ (t : ℕ) :
+    (adam α β₁ β₂ ε G x₀ (t + 1)).point = (adam α β₁ β₂ ε G x₀ t).point -
+      adamUpdate α β₁ β₂ ε (t + 1) (adamFirstMoment β₁ (adamGradient α β₁ β₂ ε G x₀) (t + 1))
+        (adamSecondMoment β₂ (adamGradient α β₁ β₂ ε G x₀) (t + 1)) := by
+  rw [adam_succ, adamStep_point, ← adam_succ, adam_firstMoment, adam_secondMoment]
+
+/-- The first step of Adam is `x 1 i = x₀ i - α * g i / (|g i| + ε)` with `g = G 1 x₀`: the
+bias corrections make both moments exact at round `1`. -/
+theorem adam_one_point (hβ₁ : β₁ ≠ 1) (hβ₂ : β₂ ≠ 1) (i : ι) :
+    (adam α β₁ β₂ ε G x₀ 1).point i = x₀ i - α * G 1 x₀ i / (|G 1 x₀ i| + ε) := by
+  have h₁ : 1 - β₁ ≠ 0 := sub_ne_zero.2 hβ₁.symm
+  have h₂ : 1 - β₂ ≠ 0 := sub_ne_zero.2 hβ₂.symm
+  rw [adam_point_succ, Pi.sub_apply, adam_zero, adamUpdate_apply]
+  simp [h₁, h₂, Real.sqrt_sq_eq_abs]
+
+/-- **The step bound of Adam.** If `β₁ ^ 2 < β₂ < 1`, `0 ≤ α` and `0 ≤ ε`, then, with
+`r = β₁ ^ 2 / β₂`, each coordinate of Adam's step at round `t + 1` is at most `α * C` in
+absolute value, where
+`C = (1 - β₁) / (1 - β₁ ^ (t + 1)) * √((1 - β₂ ^ (t + 1)) / (1 - β₂)) *
+√((1 - r ^ (t + 1)) / (1 - r))`. -/
+theorem abs_adam_point_succ_sub_le (hα : 0 ≤ α) (hε : 0 ≤ ε) (hβ₂ : β₂ < 1)
+    (hβ : β₁ ^ 2 < β₂) (t : ℕ) (i : ι) :
+    |(adam α β₁ β₂ ε G x₀ (t + 1)).point i - (adam α β₁ β₂ ε G x₀ t).point i| ≤
+      α * ((1 - β₁) / (1 - β₁ ^ (t + 1)) * √((1 - β₂ ^ (t + 1)) / (1 - β₂)) *
+        √((1 - (β₁ ^ 2 / β₂) ^ (t + 1)) / (1 - β₁ ^ 2 / β₂))) := by
+  rw [adam_point_succ, Pi.sub_apply, sub_sub_cancel_left, abs_neg]
+  exact abs_adamUpdate_le hα hε hβ₂ hβ _ (t + 1) i
+
+/-- The state of RMSProp after a round: the current point and the second moment. -/
+@[ext]
+structure RMSPropState (ι : Type*) where
+  /-- The current point. -/
+  point : ι → ℝ
+  /-- The second moment, the moving average of the coordinatewise squared gradients. -/
+  secondMoment : ι → ℝ
+
+/-- Round `t` of RMSProp with step size `α`, decay rate `β₂`, and `ε` added to the denominator,
+for the gradient oracle `G`. From the state `(x, v)` it queries the gradient `g = G t x`,
+updates the second moment to `v' i = β₂ * v i + (1 - β₂) * g i ^ 2`, and moves to the point
+with coordinates `x i - α * g i / (√(v' i) + ε)`. -/
+noncomputable def rmsPropStep (α β₂ ε : ℝ) (G : ℕ → (ι → ℝ) → ι → ℝ) (t : ℕ)
+    (s : RMSPropState ι) : RMSPropState ι :=
+  let v := fun i ↦ β₂ * s.secondMoment i + (1 - β₂) * G t s.point i ^ 2
+  ⟨fun i ↦ s.point i - α * G t s.point i / (√(v i) + ε), v⟩
+
+@[simp]
+theorem rmsPropStep_secondMoment (α β₂ ε : ℝ) (G : ℕ → (ι → ℝ) → ι → ℝ) (t : ℕ)
+    (s : RMSPropState ι) (i : ι) :
+    (rmsPropStep α β₂ ε G t s).secondMoment i =
+      β₂ * s.secondMoment i + (1 - β₂) * G t s.point i ^ 2 :=
+  (rfl)
+
+@[simp]
+theorem rmsPropStep_point (α β₂ ε : ℝ) (G : ℕ → (ι → ℝ) → ι → ℝ) (t : ℕ)
+    (s : RMSPropState ι) (i : ι) :
+    (rmsPropStep α β₂ ε G t s).point i =
+      s.point i - α * G t s.point i / (√((rmsPropStep α β₂ ε G t s).secondMoment i) + ε) :=
+  (rfl)
+
+/-- **RMSProp**, with step size `α`, decay rate `β₂`, `ε` added to the denominator, and the
+gradient oracle `G`. It starts from the state `(x₀, 0)` and runs round `t + 1` of
+`rmsPropStep` on the state after round `t`. -/
+noncomputable def rmsProp (α β₂ ε : ℝ) (G : ℕ → (ι → ℝ) → ι → ℝ) (x₀ : ι → ℝ) :
+    ℕ → RMSPropState ι
+  | 0 => ⟨x₀, 0⟩
+  | t + 1 => rmsPropStep α β₂ ε G (t + 1) (rmsProp α β₂ ε G x₀ t)
+
+/-- The gradients that RMSProp queries: `g t = G t (x (t - 1))` for `t ≥ 1`. The value at `0`
+is not used. -/
+noncomputable def rmsPropGradient (α β₂ ε : ℝ) (G : ℕ → (ι → ℝ) → ι → ℝ) (x₀ : ι → ℝ)
+    (t : ℕ) : ι → ℝ :=
+  G t (rmsProp α β₂ ε G x₀ (t - 1)).point
+
+@[simp]
+theorem rmsProp_zero : rmsProp α β₂ ε G x₀ 0 = ⟨x₀, 0⟩ := (rfl)
+
+theorem rmsProp_succ (t : ℕ) :
+    rmsProp α β₂ ε G x₀ (t + 1) = rmsPropStep α β₂ ε G (t + 1) (rmsProp α β₂ ε G x₀ t) :=
+  (rfl)
+
+theorem rmsPropGradient_apply (t : ℕ) :
+    rmsPropGradient α β₂ ε G x₀ t = G t (rmsProp α β₂ ε G x₀ (t - 1)).point :=
+  (rfl)
+
+@[simp]
+theorem rmsPropGradient_succ (t : ℕ) :
+    rmsPropGradient α β₂ ε G x₀ (t + 1) = G (t + 1) (rmsProp α β₂ ε G x₀ t).point :=
+  (rfl)
+
+/-- The second moment of RMSProp's state is `adamSecondMoment` of the gradients it queried. -/
+theorem rmsProp_secondMoment (t : ℕ) :
+    (rmsProp α β₂ ε G x₀ t).secondMoment =
+      adamSecondMoment β₂ (rmsPropGradient α β₂ ε G x₀) t := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    ext i
+    rw [rmsProp_succ, rmsPropStep_secondMoment, ih, adamSecondMoment_succ,
+      rmsPropGradient_succ]
+
+/-- **The RMSProp step.** `x (t + 1) i = x t i - α * g i / (√(v i) + ε)`, where `g` is the
+gradient queried at round `t + 1` and `v` the second moment after it. -/
+theorem rmsProp_point_succ (t : ℕ) (i : ι) :
+    (rmsProp α β₂ ε G x₀ (t + 1)).point i = (rmsProp α β₂ ε G x₀ t).point i -
+      α * rmsPropGradient α β₂ ε G x₀ (t + 1) i /
+        (√(adamSecondMoment β₂ (rmsPropGradient α β₂ ε G x₀) (t + 1) i) + ε) := by
+  rw [rmsProp_succ, rmsPropStep_point, ← rmsProp_succ, rmsProp_secondMoment,
+    rmsPropGradient_succ]
+
+/-- **The step bound of RMSProp.** For `0 ≤ β₂ < 1`, `0 ≤ α` and `0 ≤ ε`, each coordinate of
+every step of RMSProp is at most `α / √(1 - β₂)` in absolute value. -/
+theorem abs_rmsProp_point_succ_sub_le (hα : 0 ≤ α) (hε : 0 ≤ ε) (h₀ : 0 ≤ β₂) (h₁ : β₂ < 1)
+    (t : ℕ) (i : ι) :
+    |(rmsProp α β₂ ε G x₀ (t + 1)).point i - (rmsProp α β₂ ε G x₀ t).point i| ≤
+      α / √(1 - β₂) := by
+  rw [rmsProp_point_succ, sub_sub_cancel_left, abs_neg, div_eq_mul_inv α]
+  refine Real.abs_mul_div_sqrt_add_le hα hε (by positivity) ?_
+  have hpos : 0 < √(1 - β₂) := Real.sqrt_pos.2 (sub_pos.2 h₁)
+  rw [← div_eq_inv_mul, le_div_iff₀ hpos, ← Real.sqrt_sq_eq_abs, ← Real.sqrt_mul (sq_nonneg _),
+    mul_comm]
+  exact Real.sqrt_le_sqrt (one_sub_mul_sq_le_adamSecondMoment_succ h₀ h₁.le _ t i)
+
+end Update
 
 end TauCeti

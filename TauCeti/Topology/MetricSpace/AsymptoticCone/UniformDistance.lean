@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.MetricSpace.AsymptoticCone.Basic
 public import Mathlib.Topology.UniformSpace.Dini
+import TauCeti.Order.Monotone.Basic
 
 /-!
 # Uniform source-distance convergence on bounded cone regions
@@ -77,11 +78,9 @@ theorem tendstoUniformlyOn_dist_asymptoticConeRayProjection [CompactSpace (based
     ((continuous_asymptoticConeRayProjection hcomparison).comp continuous_fst).dist
       ((continuous_asymptoticConeRayProjection hcomparison).comp continuous_snd)
   have hanti (q : (ℝ≥0 × basedMinimizingRays p) × (ℝ≥0 × basedMinimizingRays p)) :
-      Antitone (fun L => F L q) := by
-    intro a b hab
-    exact antitoneOn_rescaled_ray_distance hcomparison q.1.2 q.2.2 q.1.1 q.2.1
-      (zero_lt_one.trans_le (le_max_right a 1)) (zero_lt_one.trans_le (le_max_right b 1))
-      (max_le_max_right 1 hab)
+      Antitone (fun L => F L q) :=
+    ((antitoneOn_rescaled_ray_distance hcomparison q.1.2 q.2.2 q.1.1 q.2.1).mono
+      (Set.Ici_subset_Ioi.2 zero_lt_one)).comp_sup_right
   have hpoint (q : (ℝ≥0 × basedMinimizingRays p) × (ℝ≥0 × basedMinimizingRays p)) :
       Tendsto (fun L => F L q) atTop
         (𝓝 (dist (asymptoticConeRayProjection hcomparison q.1)

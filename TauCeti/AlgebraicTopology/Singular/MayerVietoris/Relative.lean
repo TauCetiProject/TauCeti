@@ -88,6 +88,13 @@ corner pair with `(A ∪ B, C ∪ D)`.
   (`TopCat.chainComplexπ_smallSingularSubcomplexPairToUnion`) and natural along the maps
   `TopCat.smallSingularSubcomplexPairMap`
   (`TopCat.smallSingularSubcomplexPairToUnion_comp_ofSubsetMap`).
+* `TopCat.toSmallSingularSubcomplexPair`: the map of singular pairs from `(X, A)`, for `A`
+  contained in `U` or in `V`, to `X` relative to its singular simplices lying in `U` or in `V`;
+  followed by `TopCat.smallSingularSubcomplexPairToUnion` it is the map `(X, A) ⟶ (X, U ∪ V)`
+  (`TopCat.toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairToUnion`), compatible
+  with the quotient maps (`TopCat.singularChainComplexπ_toSmallSingularSubcomplexPair`) and natural
+  along the maps `TopCat.smallSingularSubcomplexPairMap`
+  (`TopCat.toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairMap`).
 * `TopCat.smallSingularPair`, `TopCat.toSmallSingularPair` and `TopCat.smallSingularPairToUnion`:
   the square of singular pairs underlying the sequence of two pairs and its comparison with
   `(A ∪ B, C ∪ D)`, through `TopCat.smallSingularSubcomplexToUnion`; they are shared with the
@@ -174,12 +181,44 @@ lemma inr_relativeMayerVietorisFromBiprod (n : ℕ) :
 private abbrev smallSubcomplex : (toSSet.obj X).Subcomplex :=
   X.smallSingularSubcomplex ![U, V]
 
-/-- The map of singular pairs `(X, A) ⟶ (X, smallSubcomplex U V)` for `A` contained in `U` or in
-`V`, with the identity on the singular simplicial set of `X`. -/
-private abbrev toSmallPair {A : Set X} {i : Fin 2} (h : A ⊆ ![U, V] i) :
-    TopPair.toSSetPair.obj (TopPair.ofSubset A) ⟶ (smallSubcomplex U V).pair :=
+/-- The map of singular pairs from `(X, A)` to `X` relative to its singular simplices lying in `U`
+or in `V`, for `A` contained in `U` or in `V`: the inclusion `TopCat.toSmallSingularSubcomplex` on
+subobjects and the identity on the singular simplicial set of `X`. -/
+def toSmallSingularSubcomplexPair {A : Set X} {i : Fin 2} (h : A ⊆ ![U, V] i) :
+    TopPair.toSSetPair.obj (TopPair.ofSubset A) ⟶ (X.smallSingularSubcomplex ![U, V]).pair :=
   SSetPair.homMk (toSmallSingularSubcomplex ![U, V] h) (𝟙 _)
     ((toSmallSingularSubcomplex_ι _ _).trans (Category.comp_id _).symm)
+
+@[simp]
+lemma toSmallSingularSubcomplexPair_left {A : Set X} {i : Fin 2} (h : A ⊆ ![U, V] i) :
+    (toSmallSingularSubcomplexPair U V h).left = toSmallSingularSubcomplex ![U, V] h :=
+  (rfl)
+
+@[simp]
+lemma toSmallSingularSubcomplexPair_right {A : Set X} {i : Fin 2} (h : A ⊆ ![U, V] i) :
+    (toSmallSingularSubcomplexPair U V h).right = 𝟙 (toSSet.obj X) :=
+  (rfl)
+
+/-- The chain map induced by the ambient component of `TopCat.toSmallSingularSubcomplexPair` is
+the identity. Not `@[simp]`: `TopCat.toSmallSingularSubcomplexPair_right` already rewrites its
+left-hand side. -/
+lemma chainComplexMap_toSmallSingularSubcomplexPair_right {A : Set X} {i : Fin 2}
+    (h : A ⊆ ![U, V] i) :
+    SSet.chainComplexMap (toSmallSingularSubcomplexPair U V h).right R = 𝟙 _ :=
+  (congrArg (SSet.chainComplexMap · R) (toSmallSingularSubcomplexPair_right U V h)).trans
+    (CategoryTheory.Functor.map_id _ _)
+
+/-- For `A` contained in `U` or in `V`, the quotient map to the relative singular chains of
+`(X, A)` followed by `TopCat.toSmallSingularSubcomplexPair` is the quotient map from the singular
+chains of `X` to its chains relative to the singular simplices lying in `U` or in `V`. -/
+@[reassoc]
+lemma singularChainComplexπ_toSmallSingularSubcomplexPair {A : Set X} {i : Fin 2}
+    (h : A ⊆ ![U, V] i) :
+    (TopPair.ofSubset A).singularChainComplexπ R ≫
+        SSetPair.chainComplexMap (toSmallSingularSubcomplexPair U V h) R =
+      (X.smallSingularSubcomplex ![U, V]).pair.chainComplexπ R := by
+  rw [← SSetPair.chainComplexπ_naturality, chainComplexMap_toSmallSingularSubcomplexPair_right]
+  exact Category.id_comp _
 
 /-- On singular simplicial sets of subspaces, the map of pairs induced by the identity of `X` is
 the map induced by the inclusion of subspaces. -/
@@ -208,8 +247,8 @@ attribute [local instance] mono_toSSetPair_map_ofSubsetMap_right
 private lemma isPushout_left :
     IsPushout (TopPair.toSSetPair.map (TopPair.ofSubsetMap (𝟙 X) Set.inter_subset_left)).left
       (TopPair.toSSetPair.map (TopPair.ofSubsetMap (𝟙 X) Set.inter_subset_right)).left
-      (toSmallPair U V (i := 0) (Matrix.cons_val_zero U ![V]).superset).left
-      (toSmallPair U V (i := 1)
+      (toSmallSingularSubcomplexPair U V (i := 0) (Matrix.cons_val_zero U ![V]).superset).left
+      (toSmallSingularSubcomplexPair U V (i := 1)
         ((Matrix.cons_val_one U ![V]).trans (Matrix.cons_val_zero V ![])).superset).left := by
   rw [toSSetPair_map_ofSubsetMap_left, toSSetPair_map_ofSubsetMap_left]
   exact isPushout_toSSet_inter_smallSingularSubcomplex U V
@@ -217,8 +256,8 @@ private lemma isPushout_left :
 private lemma isPushout_right :
     IsPushout (TopPair.toSSetPair.map (TopPair.ofSubsetMap (𝟙 X) Set.inter_subset_left)).right
       (TopPair.toSSetPair.map (TopPair.ofSubsetMap (𝟙 X) Set.inter_subset_right)).right
-      (toSmallPair U V (i := 0) (Matrix.cons_val_zero U ![V]).superset).right
-      (toSmallPair U V (i := 1)
+      (toSmallSingularSubcomplexPair U V (i := 0) (Matrix.cons_val_zero U ![V]).superset).right
+      (toSmallSingularSubcomplexPair U V (i := 1)
         ((Matrix.cons_val_one U ![V]).trans (Matrix.cons_val_zero V ![])).superset).right := by
   rw [toSSetPair_map_ofSubsetMap_right, toSSetPair_map_ofSubsetMap_right]
   exact IsPushout.of_id_fst
@@ -345,9 +384,12 @@ lemma chainComplexπ_smallSingularSubcomplexPairToUnion :
   rw [← SSetPair.chainComplexπ_naturality, chainComplexMap_smallSingularSubcomplexPairToUnion_right]
   exact Category.id_comp _
 
-private lemma toSmallPair_comp_smallPairToUnion {A : Set X} {i : Fin 2} (h : A ⊆ ![U, V] i)
-    (h' : A ⊆ U ∪ V) :
-    toSmallPair U V h ≫ smallSingularSubcomplexPairToUnion U V =
+/-- For `A` contained in `U` or in `V`, the map `TopCat.toSmallSingularSubcomplexPair` followed by
+`TopCat.smallSingularSubcomplexPairToUnion` is the map of pairs `(X, A) ⟶ (X, U ∪ V)` induced by the
+identity of `X`. -/
+lemma toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairToUnion {A : Set X} {i : Fin 2}
+    (h : A ⊆ ![U, V] i) (h' : A ⊆ U ∪ V) :
+    toSmallSingularSubcomplexPair U V h ≫ smallSingularSubcomplexPairToUnion U V =
       TopPair.toSSetPair.map (TopPair.ofSubsetMap (𝟙 X) h') := by
   refine MorphismProperty.Arrow.Hom.ext ?_ ?_
   · rw [MorphismProperty.Comma.comp_left, toSSetPair_map_ofSubsetMap_left]
@@ -402,17 +444,19 @@ private lemma relativeMayerVietorisToBiprod_eq (n : ℕ) :
 
 private lemma mayerVietorisFromBiprod_comp_homologyMap_smallPairToUnion (n : ℕ) :
     SSetPair.mayerVietorisFromBiprod R
-        (toSmallPair U V (i := 0) (Matrix.cons_val_zero U ![V]).superset)
-        (toSmallPair U V (i := 1)
+        (toSmallSingularSubcomplexPair U V (i := 0) (Matrix.cons_val_zero U ![V]).superset)
+        (toSmallSingularSubcomplexPair U V (i := 1)
           ((Matrix.cons_val_one U ![V]).trans (Matrix.cons_val_zero V ![])).superset) n ≫
       SSetPair.homologyMap (smallSingularSubcomplexPairToUnion U V) R n =
     relativeMayerVietorisFromBiprod R U V n := by
   apply biprod.hom_ext'
   · rw [SSetPair.inl_mayerVietorisFromBiprod_assoc, ← SSetPair.homologyMap_comp,
-      toSmallPair_comp_smallPairToUnion _ _ _ Set.subset_union_left,
+      toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairToUnion _ _ _
+        Set.subset_union_left,
       inl_relativeMayerVietorisFromBiprod]
   · rw [SSetPair.inr_mayerVietorisFromBiprod_assoc, ← SSetPair.homologyMap_comp,
-      toSmallPair_comp_smallPairToUnion _ _ _ Set.subset_union_right,
+      toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairToUnion _ _ _
+        Set.subset_union_right,
       inr_relativeMayerVietorisFromBiprod]
 
 /-! ### The long exact sequence -/
@@ -633,10 +677,12 @@ theorem quasiIso_cokernelDesc_relativeMayerVietorisChainFromBiprod (hW : U ∩ V
     apply biprod.hom_ext'
     · simp only [biprod.inl_desc, biprod.inl_desc_assoc, ← Functor.map_comp]
       exact congrArg (SSetPair.chainComplexMap · R)
-        (toSmallPair_comp_smallPairToUnion U V _ Set.subset_union_left).symm
+        (toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairToUnion U V _
+          Set.subset_union_left).symm
     · simp only [biprod.inr_desc, biprod.inr_desc_assoc, ← Functor.map_comp]
       exact congrArg (SSetPair.chainComplexMap · R)
-        (toSmallPair_comp_smallPairToUnion U V _ Set.subset_union_right).symm
+        (toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairToUnion U V _
+          Set.subset_union_right).symm
   rw [he]
   infer_instance
 
@@ -720,10 +766,16 @@ lemma smallSingularSubcomplexPairMap_right :
     (smallSingularSubcomplexPairMap f hfU hfV).right = toSSet.map f :=
   (rfl)
 
-private lemma toSmallPair_comp_smallPairMap {A : Set X} {A' : Set Y} {i : Fin 2}
+/-- The maps `TopCat.toSmallSingularSubcomplexPair` are natural along the maps
+`TopCat.smallSingularSubcomplexPairMap` induced by a map `f` carrying `U` into `U'`, `V` into `V'`
+and `A` into `A'`. -/
+@[reassoc]
+lemma toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairMap {A : Set X}
+    {A' : Set Y} {i : Fin 2}
     (h : A ⊆ ![U, V] i) (h' : A' ⊆ ![U', V'] i) (hA : Set.MapsTo f A A') :
-    toSmallPair U V h ≫ smallSingularSubcomplexPairMap f hfU hfV =
-      TopPair.toSSetPair.map (TopPair.ofSubsetMap f hA) ≫ toSmallPair U' V' h' := by
+    toSmallSingularSubcomplexPair U V h ≫ smallSingularSubcomplexPairMap f hfU hfV =
+      TopPair.toSSetPair.map (TopPair.ofSubsetMap f hA) ≫
+        toSmallSingularSubcomplexPair U' V' h' := by
   refine MorphismProperty.Arrow.Hom.ext ?_ ?_
   · rw [MorphismProperty.Comma.comp_left, MorphismProperty.Comma.comp_left,
       toSSetPair_map_ofSubsetMap_left_restrict]
@@ -772,8 +824,8 @@ lemma relativeMayerVietorisδ_naturality (n m : ℕ) (h : m + 1 = n := by lia) :
     exact congrArg _ (ofSubsetMap_id_comp_ofSubsetMap f _ _ _ _)
   · simp only [← Functor.map_comp]
     exact congrArg _ (ofSubsetMap_id_comp_ofSubsetMap f _ _ _ _)
-  · exact toSmallPair_comp_smallPairMap f hfU hfV _ _ hfU
-  · exact toSmallPair_comp_smallPairMap f hfU hfV _ _ hfV
+  · exact toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairMap f hfU hfV _ _ hfU
+  · exact toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairMap f hfU hfV _ _ hfV
 
 variable {R} in
 /-- **Naturality of the relative Mayer–Vietoris connecting morphism in the coefficients.** A

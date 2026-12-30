@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Incompressible.EulerHsSolution
+public import TauCeti.Analysis.PDE.Incompressible.LerayProjection.BesselPotential
 public import TauCeti.Analysis.Sobolev.BesselPotential.Operator
 import TauCeti.Analysis.Calculus.Deriv.Norm.Sq
 import TauCeti.Analysis.Fourier.Laplacian.Symbol
@@ -13,6 +14,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.ODE.ScalarComparison
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # `Hˢ` solutions of the Navier–Stokes equations: uniqueness, stability and the inviscid rate
@@ -65,6 +67,9 @@ The hypothesis `s ≥ 2` holds in every dimension `d ≥ 2`.
 * `TauCeti.IsEulerHsSolution.isNavierStokesHsSolution`: `Hˢ` solutions of the Euler equations
   are `Hˢ` solutions of the Navier–Stokes equations with `ν = 0`.
 * `TauCeti.isNavierStokesHsSolution_zero`: the zero solution.
+* `TauCeti.IsNavierStokesHsSolution.comp_add_const`: time translation of solutions.
+* `TauCeti.IsNavierStokesHsSolution.lerayProjectionCLM_eq_self_of_hasDerivWithinAt`: the time
+  derivative of a solution is solenoidal.
 * `TauCeti.IsNavierStokesHsSolution.eLpNorm_sub_le`: **`L²` stability**.
 * `TauCeti.IsNavierStokesHsSolution.eqOn`: **uniqueness**.
 * `TauCeti.IsNavierStokesHsSolution.eLpNorm_le`: the energy inequality.
@@ -171,6 +176,55 @@ theorem mono (h : IsNavierStokesHsSolution hs ν a b u p) {a' b' : ℝ} (ha : a 
       fun t ht ↦ hu t (hsub ht), fun t ht ↦ hn t (hsub ht), fun t ht ↦ heq t (hsub ht)⟩,
     fun t ht ↦ h.trace_fderiv_eq_zero t (hsub ht), fun t ht ↦ h.differentiable t (hsub ht)⟩
 
+/-- An `Hˢ` solution only depends on the velocity and the pressure at the times of `[a, b]`. -/
+theorem congr (h : IsNavierStokesHsSolution hs ν a b u p) {u' : ℝ → E → E} {p' : ℝ → E → ℝ}
+    (hu : EqOn u u' (Icc a b)) (hp : EqOn p p' (Icc a b)) :
+    IsNavierStokesHsSolution hs ν a b u' p' := by
+  obtain ⟨w, w', n, hw, hw', hd, hU, hn, heq⟩ := h.exists_hasDerivWithinAt
+  refine ⟨⟨w, w', n, hw, hw', hd, fun t ht x ↦ ?_, fun t ht x ↦ ?_, heq⟩, fun t ht ↦ ?_,
+    fun t ht ↦ ?_⟩
+  · rw [← hu ht, hU t ht]
+  · rw [← hu ht, ← hp ht, hn t ht]
+  · rw [← hu ht]
+    exact h.trace_fderiv_eq_zero t ht
+  · rw [← hp ht]
+    exact h.differentiable t ht
+
+/-- **Time translation.** An `Hˢ` solution on `[a, b]`, shifted in time by `c`, is an `Hˢ`
+solution on `[a - c, b - c]`: the equations are autonomous. -/
+theorem comp_add_const (h : IsNavierStokesHsSolution hs ν a b u p) (c : ℝ) :
+    IsNavierStokesHsSolution hs ν (a - c) (b - c) (fun t ↦ u (t + c)) (fun t ↦ p (t + c)) := by
+  have hmaps : MapsTo (· + c) (Icc (a - c) (b - c)) (Icc a b) := fun t ht ↦
+    ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  have hc : ContinuousOn (· + c) (Icc (a - c) (b - c)) := by fun_prop
+  obtain ⟨w, w', n, hw, hw', hd, hu, hn, heq⟩ := h.exists_hasDerivWithinAt
+  refine ⟨⟨fun t ↦ w (t + c), fun t ↦ w' (t + c), fun t ↦ n (t + c), hw.comp hc hmaps,
+    hw'.comp hc hmaps, fun t ht ↦ ?_, fun t ht ↦ hu _ (hmaps ht), fun t ht ↦ hn _ (hmaps ht),
+    fun t ht ↦ heq _ (hmaps ht)⟩, fun t ht ↦ h.trace_fderiv_eq_zero _ (hmaps ht),
+    fun t ht ↦ h.differentiable _ (hmaps ht)⟩
+  simpa [Function.comp_def] using
+    (hd _ (hmaps ht)).scomp t ((hasDerivAt_id' t).add_const c).hasDerivWithinAt hmaps
+
+/-- **The time derivative of an `Hˢ` solution is solenoidal.** On a nondegenerate interval
+`[a, b]`, the derivative in `H^{s-2}` of a lift `w` of the velocity to `Hˢ` is fixed by the Leray
+projection, since `ℙ (w t) = w t` at every time. -/
+theorem lerayProjectionCLM_eq_self_of_hasDerivWithinAt (h : IsNavierStokesHsSolution hs ν a b u p)
+    (hab : a < b) {w : ℝ → H^{s}(E, WithLp 2 (Complexification E))}
+    (hw : ∀ t ∈ Icc a b, ∀ x, BesselPotentialSpace.toZeroAtInfty (by linarith) (w t) x =
+      complexificationOfRealₗᵢ E (u t x))
+    {w' : H^{s - 2}(E, WithLp 2 (Complexification E))} {t : ℝ} (ht : t ∈ Icc a b)
+    (hd : HasDerivWithinAt (fun τ ↦ BesselPotentialSpace.inclusion (r := s - 2) (by linarith)
+      (w τ)) w' (Icc a b) t) :
+    BesselPotentialSpace.lerayProjectionCLM (s - 2) w' = w' := by
+  have hP (τ : ℝ) (hτ : τ ∈ Icc a b) : BesselPotentialSpace.lerayProjectionCLM s (w τ) = w τ :=
+    BesselPotentialSpace.lerayProjectionCLM_eq_self_of_trace_fderiv_eq_zero (by linarith)
+      (hw τ hτ) (h.trace_fderiv_eq_zero τ hτ)
+  refine (uniqueDiffOn_Icc hab t ht).eq_deriv _ ?_ hd
+  refine (((BesselPotentialSpace.lerayProjectionCLM (E := E) (s - 2)).restrictScalars ℝ
+    ).hasFDerivAt.comp_hasDerivWithinAt t hd).congr_of_mem (fun τ hτ ↦ ?_) ht
+  simp only [Function.comp_apply, ContinuousLinearMap.coe_restrictScalars',
+    BesselPotentialSpace.lerayProjectionCLM_inclusion, hP τ hτ]
+
 /-- **`Hˢ` solutions are smooth in space**: at every time, the velocity is `Cᵏ` for
 `k < s - d / 2`, in particular `C¹`. -/
 theorem contDiff (h : IsNavierStokesHsSolution hs ν a b u p) {k : ℕ}
@@ -194,6 +248,15 @@ theorem memLp_top_fderiv (h : IsNavierStokesHsSolution hs ν a b u p) {t : ℝ}
     (ht : t ∈ Icc a b) : MemLp (fderiv ℝ (u t)) ∞ volume := by
   obtain ⟨w, -, -, -, -, -, hu, -⟩ := h.exists_hasDerivWithinAt
   exact memLp_top_fderiv_of_toZeroAtInfty_eq_complexificationOfReal (by linarith) (hu t ht)
+
+/-- The sup norm `‖∇u(t)‖_∞` of the gradient of an `Hˢ` solution bounds it at every point, since
+the gradient is continuous (`ContinuousAt.eNorm_le_eLpNorm_top`). -/
+theorem norm_fderiv_le_lpNorm (h : IsNavierStokesHsSolution hs ν a b u p) {t : ℝ}
+    (ht : t ∈ Icc a b) (x : E) : ‖fderiv ℝ (u t) x‖ ≤ lpNorm (fderiv ℝ (u t)) ∞ volume := by
+  rw [← toReal_eNorm, ← toReal_eLpNorm]
+  exact ENNReal.toReal_mono (h.memLp_top_fderiv ht).eLpNorm_ne_top
+    ((h.contDiff (k := 1) (by push_cast; linarith) ht).continuous_fderiv
+      one_ne_zero).continuousAt.eNorm_le_eLpNorm_top
 
 /-- **The sup norm of the gradient is continuous in time.** For an `Hˢ` solution of the
 Navier–Stokes equations, `t ↦ ‖∇u(t)‖_∞` is continuous on `[a, b]`. -/

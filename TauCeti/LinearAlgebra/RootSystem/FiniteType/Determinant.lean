@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Fintype.Fiber
+public import TauCeti.Data.Fintype.Fiber.Basic
 public import TauCeti.LinearAlgebra.RootSystem.LacingNumber
 
 import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.SimpleRoots

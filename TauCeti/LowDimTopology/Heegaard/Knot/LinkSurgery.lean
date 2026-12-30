@@ -11,7 +11,7 @@ import Mathlib.Algebra.Field.ZMod
 import TauCeti.Algebra.MvPolynomial.Monomial
 
 /-!
-# The generalized Floer complexes `A⁻(H, s)` of a link and their inclusion maps
+# The complexes `A⁻(H, s)` of the link surgery formula and their inclusion maps
 
 Let `L = L₁ ∪ ⋯ ∪ L_ℓ` be a link, with components indexed by a finite type `K`, presented by a
 multi-pointed Heegaard diagram `H` in which the component `q` carries the basepoints `ws q` (the
@@ -22,17 +22,35 @@ for every domain `D` from `x` to `y`,
 
 (`TauCeti.HeegaardRegionSystem.componentAlexanderMultiplicity`). The link surgery formula of
 Manolescu and Ozsváth computes the Heegaard Floer homology of the surgeries on `L` from a hypercube
-of chain complexes whose vertices are the **generalized Floer complexes** `A⁻(H, s)`, one for each
-`s : K → ℤ`. With one variable `U_q` for each component, `A⁻(H, s)` is the free
-`𝔽₂[U_q | q ∈ K]`-module on the generators, with differential
+of chain complexes whose vertices are generalized Floer complexes, one for each `s : K → ℤ`. This
+file constructs a complex with one variable `U_q` for each component, written `A⁻(H, s)` here: the
+free `𝔽₂[U_q | q ∈ K]`-module on the generators, with differential
 
 `∂_s x = ∑_y ∑_D ∏_q U_q ^ E_q(D) y`,  `E_q(D) = ∑_{w ∈ ws q} n_w(D) + a_q(x) - a_q(y)`,
 
 the sum over the nonnegative domains `D` of Maslov index one from `x` to `y`, where
 `a_q(x) = max(A_q(x) - s_q, 0)`. The exponents are nonnegative because `n_z(D) ≥ 0`
 (`TauCeti.HeegaardRegionSystem.linkSurgeryCoefficient`,
-`TauCeti.HeegaardRegionSystem.linkSurgeryDifferential`). For a knot, the basis element `U^k x`
-corresponds to the cell `[x, -a(x) - k, A(x) - a(x) - k]` of the subcomplex
+`TauCeti.HeegaardRegionSystem.linkSurgeryDifferential`).
+
+**Relation to the generalized Floer complexes.** Suppose that `H` is link-minimal, that is, every
+component carries exactly one `w` and one `z`, and that `H` has no further basepoints. Then
+`A⁻(H, s)` has the form of the description of the **generalized Floer complex** as a free module in
+§3.6 of Manolescu and Ozsváth. For other diagrams this is not in general their generalized Floer
+complex, which is defined in their §3.2 as a subcomplex of `CFL⁻(H)`, over a ring with one variable
+for each `w`, and which is not free in general. If a component carries several `w`'s, and every
+`w` belongs to a component, then `A⁻(H, s)` has the form of the complex of their Remark 3.19, where
+the variables of the `w`'s of each component are set equal. They point out that this complex is not
+well behaved under index zero/three link stabilization, which turns it into the direct sum of two
+such complexes, for two values of `s`. A `w` that belongs to no component (a free basepoint) gets
+no variable here: its multiplicities do not enter the exponents, which amounts to setting its
+variable equal to `1` (`TauCeti.HeegaardRegionSystem.componentVariable_eq_one`). With free
+basepoints, `A⁻(H, s)` is therefore a further specialization, and not the complex of their
+Remark 3.19 itself. The constructions below make sense for all diagrams, but the comparisons with
+the maps of Manolescu and Ozsváth are for link-minimal ones.
+
+For a knot, the basis element `U^k x` corresponds to the cell
+`[x, -a(x) - k, A(x) - a(x) - k]` of the subcomplex
 `A_s = C{max(i, j - s) ≤ 0}` of `CFK^∞` in `TauCeti.LowDimTopology.Heegaard.Knot.Surgery`, which
 is how Manolescu and Ozsváth relate the two descriptions; that comparison, with the vertical,
 horizontal and inclusion maps, is `TauCeti.LowDimTopology.Heegaard.Knot.Surgery.LinkSurgery`.
@@ -65,8 +83,10 @@ horizontal and inclusion maps, is `TauCeti.LowDimTopology.Heegaard.Knot.Surgery.
 * **Horizontal maps.** Exchanging the roles of the `w`'s and the `z`'s and negating `A` and `s`
   does not change the complex: `A⁻(H, s)` is the complex `A⁻(H, -s)` of the diagram with the
   basepoints exchanged and the Alexander multigrading `-A` (`linkSurgeryDifferential_neg`),
-  because `a_q - b_q = A_q - s_q` for `b_q(x) = max(s_q - A_q(x), 0)`. So the vertical map and the
-  inclusions for `-A` give the other half of the maps. The **horizontal map** `x ↦ U^{b(x)} x`,
+  because `a_q - b_q = A_q - s_q` for `b_q(x) = max(s_q - A_q(x), 0)`. In particular the minus
+  differentials of the diagrams pointed at the `w`'s and at the `z`'s square to zero together
+  (`aevalFullDifferential_comp_self_eq_zero_comm`). So the vertical map and the inclusions for `-A`
+  give the other half of the maps. The **horizontal map** `x ↦ U^{b(x)} x`,
   the vertical map for `-A` and `-s` (`linkSurgeryShift_neg`), is an injective chain map from
   `A⁻(H, s)` to the minus complex of the diagram pointed at the `z`'s
   (`aevalFullDifferential_comp_linkSurgeryVerticalMap_neg`), onto exactly when `s` is at most every
@@ -103,8 +123,9 @@ the polynomial ones, over `𝔽₂[U_q]`, as for the minus complex.
 ## References
 
 * C. Manolescu and P. Ozsváth, *Heegaard Floer homology and integer surgeries on links*,
-  [arXiv:1011.1317](https://arxiv.org/abs/1011.1317), §4 (the generalized Floer complexes
-  `A⁻(H, s)`, their differentials with the exponents `E_s(φ)`, and the inclusion maps).
+  [arXiv:1011.1317](https://arxiv.org/abs/1011.1317), §3.2 (the generalized Floer complexes), §3.6
+  (their description by free modules for a link-minimal diagram, with the exponents `E_s(φ)`, and
+  Remark 3.19 on other diagrams) and §3.8 (the inclusion maps).
 * P. Ozsváth and Z. Szabó, *Knot Floer homology and integer surgeries*, Algebr. Geom. Topol. **8**
   (2008), [arXiv:math/0410300](https://arxiv.org/abs/math/0410300) (the case of a knot).
 -/
@@ -249,7 +270,7 @@ section VerticalMap
 variable [Fintype K] {A : K → H.Generator → ℤ} {s : K → ℤ}
 
 variable (H) in
-/-- The **vertical map** of the generalized Floer complex `A⁻(H, s)`: the
+/-- The **vertical map** of the complex `A⁻(H, s)`: the
 `𝔽₂[U_q | q ∈ K]`-linear map of free modules on the generators sending `x` to `U^{a(x)} x`, with
 `a_q(x) = max(A_q(x) - s_q, 0)`. It is a chain map to the minus complex of the diagram pointed at
 the `w`'s (`TauCeti.HeegaardRegionSystem.aevalFullDifferential_comp_linkSurgeryVerticalMap`). -/
@@ -312,7 +333,7 @@ section Inclusion
 variable [Fintype K] {A : K → H.Generator → ℤ} {s s' s'' : K → ℤ}
 
 variable (H) in
-/-- The **inclusion** `A⁻(H, s) → A⁻(H, s')` of generalized Floer complexes, for `s ≤ s'`: the
+/-- The **inclusion** `A⁻(H, s) → A⁻(H, s')`, for `s ≤ s'`: the
 `𝔽₂[U_q | q ∈ K]`-linear map sending `x` to `U^{a_s(x) - a_{s'}(x)} x`. For a knot it corresponds
 to the inclusion `A_s ⊆ A_{s'}` of subcomplexes of `CFK^∞`. It is a chain map for `s ≤ s'`
 (`TauCeti.HeegaardRegionSystem.linkSurgeryDifferential_comp_linkSurgeryInclusion`). -/
@@ -392,8 +413,8 @@ variable [Fintype Point] [DecidableEq Region] [Fintype Region] [Fintype K]
 section Coefficient
 
 variable (H) in
-/-- The coefficient of the generator `y` in the differential of the generalized Floer complex
-`A⁻(H, s)` of `x`: the sum of the monomials `∏_q U_q ^ E_q(D)`, with
+/-- The coefficient of the generator `y` in the differential of `x` in the complex `A⁻(H, s)` with
+one variable for each component: the sum of the monomials `∏_q U_q ^ E_q(D)`, with
 `E_q(D) = ∑_{w ∈ ws q} n_w(D) + a_q(x) - a_q(y)` and `a_q(x) = max(A_q(x) - s_q, 0)`, over the
 nonnegative domains `D` of Maslov index one from `x` to `y`. For an Alexander multigrading `A` the
 exponents `E_q(D)` are nonnegative. As for the full coefficient, this is meaningful when finitely
@@ -428,7 +449,7 @@ private theorem cast_sum_toNat_basepoint_of_mem_minusDomains
     Int.toNat_of_nonneg (basepoint_nonneg_of_mem_minusDomains hD b)
 
 omit [Fintype K] in
-/-- **The exponents of the generalized Floer differential.** For an Alexander multigrading `A` and
+/-- **The exponents of the differential of `A⁻(H, s)`.** For an Alexander multigrading `A` and
 a nonnegative domain `D` from `x` to `y`, `a_q(y) + E_q(D) = a_q(x) + ∑_{w ∈ ws q} n_w(D)`: the
 integer `E_q(D)` is nonnegative because `n_z(D) ≥ 0` for the `z`'s of `q`. -/
 private theorem toNat_add_toNat_eq
@@ -445,7 +466,7 @@ private theorem toNat_add_toNat_eq
   have hw := cast_sum_toNat_basepoint_of_mem_minusDomains hD (ws q)
   omega
 
-/-- **The generalized Floer coefficients are conjugate to the minus coefficients.** For an
+/-- **The coefficients of `A⁻(H, s)` are conjugate to the minus coefficients.** For an
 Alexander multigrading `A`, `U^{a(y)} c_s(x, y) = U^{a(x)} c(x, y)`, where `c_s` is the coefficient
 of `A⁻(H, s)` and `c` is the full coefficient with each variable `X_b` evaluated at
 `∏_{q | b ∈ ws q} U_q`. -/
@@ -475,9 +496,17 @@ variable {χ : Region → ℤ} {ws zs : K → Finset Basepoint} {A : K → H.Gen
 section Differential
 
 variable (H) in
-/-- The differential of the **generalized Floer complex** `A⁻(H, s)` of a link diagram: the
-`𝔽₂[U_q | q ∈ K]`-linear endomorphism of the free module on the generators whose coefficient from
-`x` to `y` is `TauCeti.HeegaardRegionSystem.linkSurgeryCoefficient`. -/
+/-- The differential of the complex `A⁻(H, s)` of a link diagram with one variable for each
+component: the `𝔽₂[U_q | q ∈ K]`-linear endomorphism of the free module on the generators whose
+coefficient from `x` to `y` is `TauCeti.HeegaardRegionSystem.linkSurgeryCoefficient`.
+
+If `H` is link-minimal, with one `w` and one `z` on each component, and has no further basepoints,
+this has the form of the differential of the **generalized Floer complex** in its description as a
+free module by Manolescu and Ozsváth (arXiv:1011.1317, §3.6). If a component has several `w`'s,
+their variables are set equal, as in Remark 3.19 there, and the complex is in general not the
+generalized Floer complex. The variable of a `w` that belongs to no component (a free basepoint)
+is set equal to `1`, so with free basepoints this is a further specialization of the complex of
+that remark. -/
 noncomputable def linkSurgeryDifferential (χ : Region → ℤ) (ws : K → Finset Basepoint)
     (A : K → H.Generator → ℤ) (s : K → ℤ) :
     (H.Generator →₀ MvPolynomial K (ZMod 2)) →ₗ[MvPolynomial K (ZMod 2)]
@@ -485,7 +514,7 @@ noncomputable def linkSurgeryDifferential (χ : Region → ℤ) (ws : K → Fins
   Finsupp.linearCombination _ fun x =>
     Finsupp.equivFunOnFinite.symm (H.linkSurgeryCoefficient χ ws A s x)
 
-/-- The matrix coefficients of the generalized Floer differential are the polynomials
+/-- The matrix coefficients of the differential of `A⁻(H, s)` are the polynomials
 `TauCeti.HeegaardRegionSystem.linkSurgeryCoefficient`. -/
 @[simp]
 theorem linkSurgeryDifferential_single_apply (x y : H.Generator) (a : MvPolynomial K (ZMod 2)) :
@@ -493,7 +522,7 @@ theorem linkSurgeryDifferential_single_apply (x y : H.Generator) (a : MvPolynomi
       a * H.linkSurgeryCoefficient χ ws A s x y :=
   Finsupp.linearCombination_equivFunOnFinite_symm_single_apply _ x y a
 
-/-- The coefficient of `y` in the generalized Floer differential of a chain `c`. -/
+/-- The coefficient of `y` in the differential of `A⁻(H, s)` applied to a chain `c`. -/
 theorem linkSurgeryDifferential_apply (c : H.Generator →₀ MvPolynomial K (ZMod 2))
     (y : H.Generator) :
     H.linkSurgeryDifferential χ ws A s c y =
@@ -524,7 +553,7 @@ theorem aevalFullDifferential_comp_linkSurgeryVerticalMap
     linkSurgeryShift_mul_linkSurgeryCoefficient hA]
 
 /-- **`∂_s ∘ ∂_s = 0` exactly when the minus differential squares to zero.** For an Alexander
-multigrading `A`, the differential of the generalized Floer complex `A⁻(H, s)` squares to zero
+multigrading `A`, the differential of the complex `A⁻(H, s)` squares to zero
 exactly when the minus differential of the diagram pointed at the `w`'s, with the variables of
 the `w`'s of each component identified, does. -/
 theorem linkSurgeryDifferential_comp_self_eq_zero_iff
@@ -591,7 +620,7 @@ end ChainMap
 
 section Truncation
 
-/-- **Independence of `s` on saturated components.** The generalized Floer complex depends on `s`
+/-- **Independence of `s` on saturated components.** The complex `A⁻(H, s)` depends on `s`
 only through the components where `s` is not at least every Alexander grading: if `s` and `s'`
 differ only on components where both are at least every Alexander grading, then
 `A⁻(H, s) = A⁻(H, s')`. This is not the sublink localization of Manolescu and Ozsváth, which is not
@@ -613,7 +642,7 @@ variable [Fintype Basepoint] [DecidableEq Basepoint] [DecidableEq K]
 
 /-- **Truncation.** Let `S` be a set of components on which `s` is at most every Alexander grading,
 `s` being at least every Alexander grading on the other components. Then the exponent of `U_q` in
-the generalized Floer differential counts the `z`'s of `q` for `q ∈ S` and its `w`'s otherwise:
+the differential of `A⁻(H, s)` counts the `z`'s of `q` for `q ∈ S` and its `w`'s otherwise:
 `A⁻(H, s)` is the minus complex of the diagram pointed at the `z`'s of the components of `S` and
 the `w`'s of the others, the full differential with each variable `X_b` evaluated at the product of
 the `U_q` over these components containing `b`. Only the Alexander relations of the components of
@@ -654,6 +683,21 @@ theorem linkSurgeryDifferential_eq_aevalFullDifferential_of_forall_le
   simpa using linkSurgeryDifferential_eq_aevalFullDifferential (zs := ws) ∅
     (fun _ q hq => absurd hq (Finset.notMem_empty q))
     (fun q hq => absurd hq (Finset.notMem_empty q)) fun q _ => h q
+
+omit [Fintype Basepoint] [DecidableEq Basepoint] [DecidableEq K] in
+/-- **The vertical map into large `s'` is a chain map.** For an Alexander multigrading `A` and `s'`
+at least every Alexander grading, the vertical map `x ↦ U^{a_s(x)} x` intertwines the differential
+of `A⁻(H, s)` with the one of `A⁻(H, s')`, the minus complex of the diagram pointed at the `w`'s. -/
+theorem linkSurgeryDifferential_comp_linkSurgeryVerticalMap_of_forall_le [Finite Basepoint]
+    (hA : ∀ {x y : H.Generator} {D : Region → ℤ}, H.IsDomainBetween x y D →
+      ∀ q, A q x - A q y = H.componentAlexanderMultiplicity ws zs D q)
+    (h : ∀ q x, A q x ≤ s' q) :
+    H.linkSurgeryDifferential χ ws A s' ∘ₗ H.linkSurgeryVerticalMap A s =
+      H.linkSurgeryVerticalMap A s ∘ₗ H.linkSurgeryDifferential χ ws A s := by
+  classical
+  have := Fintype.ofFinite Basepoint
+  rw [linkSurgeryDifferential_eq_aevalFullDifferential_of_forall_le h]
+  exact aevalFullDifferential_comp_linkSurgeryVerticalMap hA
 
 omit [DecidableEq K] in
 /-- **Small `s`.** For an Alexander multigrading `A` and `s` at most every Alexander grading,
@@ -698,8 +742,8 @@ private theorem neg_sub_neg_eq_componentAlexanderMultiplicity
   simp only [componentAlexanderMultiplicity_apply, Pi.neg_apply] at this ⊢
   omega
 
-/-- **Exchanging the `w`'s and the `z`'s.** For an Alexander multigrading `A`, the generalized
-Floer complex `A⁻(H, s)` is the complex `A⁻(H, -s)` of the same diagram with the roles of the
+/-- **Exchanging the `w`'s and the `z`'s.** For an Alexander multigrading `A`, the
+complex `A⁻(H, s)` is the complex `A⁻(H, -s)` of the same diagram with the roles of the
 `w`'s and the `z`'s exchanged and the Alexander multigrading `-A`. With
 `b_q(x) = max(s_q - A_q(x), 0)`, the exponent `E_q(D) = ∑_{w ∈ ws q} n_w(D) + a_q(x) - a_q(y)` is
 also `∑_{z ∈ zs q} n_z(D) + b_q(x) - b_q(y)`, because `a_q - b_q = A_q - s_q`. -/
@@ -732,6 +776,35 @@ theorem aevalFullDifferential_comp_linkSurgeryVerticalMap_neg [Fintype Basepoint
   rw [← linkSurgeryDifferential_neg hA]
   exact aevalFullDifferential_comp_linkSurgeryVerticalMap
     (neg_sub_neg_eq_componentAlexanderMultiplicity hA)
+
+/-- **Exchanging the `w`'s and the `z`'s preserves `∂ ∘ ∂ = 0`.** For an Alexander multigrading
+`A`, the minus differential of the diagram pointed at the `z`'s squares to zero exactly when that of
+the diagram pointed at the `w`'s does: both are equivalent to `∂_s ∘ ∂_s = 0` for `A⁻(H, s)`. -/
+theorem aevalFullDifferential_comp_self_eq_zero_comm [Fintype Basepoint] [DecidableEq Basepoint]
+    (hA : ∀ {x y : H.Generator} {D : Region → ℤ}, H.IsDomainBetween x y D →
+      ∀ q, A q x - A q y = H.componentAlexanderMultiplicity ws zs D q) :
+    H.aevalFullDifferential χ (componentVariable zs) ∘ₗ
+        H.aevalFullDifferential χ (componentVariable zs) = 0 ↔
+      H.aevalFullDifferential χ (componentVariable ws) ∘ₗ
+        H.aevalFullDifferential χ (componentVariable ws) = 0 := by
+  rw [← linkSurgeryDifferential_comp_self_eq_zero_iff (s := -0)
+    (neg_sub_neg_eq_componentAlexanderMultiplicity hA), linkSurgeryDifferential_neg hA]
+  exact linkSurgeryDifferential_comp_self_eq_zero_iff hA
+
+/-- **The horizontal map into small `s'` is a chain map.** For an Alexander multigrading `A` and
+`s'` at most every Alexander grading, the horizontal map `x ↦ U^{b_s(x)} x` of `A⁻(H, s)`, with
+`b_{s,q}(x) = max(s_q - A_q(x), 0)`, intertwines the differential of `A⁻(H, s)` with the one of
+`A⁻(H, s')`, the minus complex of the diagram pointed at the `z`'s. -/
+theorem linkSurgeryDifferential_comp_linkSurgeryVerticalMap_neg_of_forall_ge [Finite Basepoint]
+    (hA : ∀ {x y : H.Generator} {D : Region → ℤ}, H.IsDomainBetween x y D →
+      ∀ q, A q x - A q y = H.componentAlexanderMultiplicity ws zs D q)
+    (h : ∀ q x, s' q ≤ A q x) :
+    H.linkSurgeryDifferential χ ws A s' ∘ₗ H.linkSurgeryVerticalMap (-A) (-s) =
+      H.linkSurgeryVerticalMap (-A) (-s) ∘ₗ H.linkSurgeryDifferential χ ws A s := by
+  classical
+  have := Fintype.ofFinite Basepoint
+  rw [linkSurgeryDifferential_eq_aevalFullDifferential_of_forall_ge hA h]
+  exact aevalFullDifferential_comp_linkSurgeryVerticalMap_neg hA
 
 omit [Fintype Point] [DecidableEq Region] [Fintype Region] in
 /-- **Small `s`.** The horizontal map is onto exactly when `s` is at most every Alexander

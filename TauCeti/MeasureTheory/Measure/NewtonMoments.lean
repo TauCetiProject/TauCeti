@@ -192,8 +192,8 @@ private lemma integral_pow_sum_roots_newtonPolynomial {μ ν : Measure ℂ}
     exact_mod_cast hmass.symm
   · exact sum_map_pow_roots_newtonPolynomial _ hk₀ hk
 
-/-- Along an ultrafilter, the moments converge, and the measures `μ i` and the root counting
-measures of the Newton polynomials converge narrowly to limits carried by a common disc. -/
+/-- Along an ultrafilter, the measures `μ i` and the root counting measures of the Newton
+polynomials are eventually carried by a common disc and converge narrowly. -/
 private lemma exists_tendsto_finiteMeasure_roots {ι : Type*} {U : Ultrafilter ι} {m : ℕ} {R : ℝ}
     (hR : 0 ≤ R) {μ ν : ι → Measure ℂ} [∀ i, IsFiniteMeasure (μ i)] [∀ i, IsFiniteMeasure (ν i)]
     (hμR : ∀ i, μ i (closedBall 0 R)ᶜ = 0) (hνR : ∀ i, ν i (closedBall 0 R)ᶜ = 0)
@@ -202,11 +202,9 @@ private lemma exists_tendsto_finiteMeasure_roots {ι : Type*} {U : Ultrafilter �
     {τ : ι → Measure ℂ} [∀ i, IsFiniteMeasure (τ i)]
     (hτ : ∀ i, τ i = ((newtonPolynomial (fun k => ∫ w, w ^ k ∂μ i - ∫ w, w ^ k ∂ν i) m).roots.map
       Measure.dirac).sum) :
-    ∃ (M₀ : ℕ → ℂ) (B : ℝ) (ρ ρ' : FiniteMeasure ℂ),
-      Tendsto (fun i k => ∫ w, w ^ k ∂μ i - ∫ w, w ^ k ∂ν i) U (𝓝 M₀) ∧
+    ∃ (B : ℝ) (ρ ρ' : FiniteMeasure ℂ),
       (∀ i, μ i (closedBall 0 B)ᶜ = 0) ∧
       (∀ᶠ i in U, τ i (closedBall 0 B)ᶜ = 0) ∧
-      (ρ : Measure ℂ) (closedBall 0 B)ᶜ = 0 ∧ (ρ' : Measure ℂ) (closedBall 0 B)ᶜ = 0 ∧
       Tendsto (β := FiniteMeasure ℂ) (fun i => ⟨μ i, inferInstance⟩) U (𝓝 ρ) ∧
       Tendsto (β := FiniteMeasure ℂ) (fun i => ⟨τ i, inferInstance⟩) U (𝓝 ρ') := by
   have hν1 : ∀ᶠ i in U, (ν i).real univ ≤ 1 := hν.eventually (eventually_le_nhds one_pos)
@@ -223,14 +221,14 @@ private lemma exists_tendsto_finiteMeasure_roots {ι : Type*} {U : Ultrafilter �
     rw [hτ]
     exact Multiset.sum_map_dirac_apply_eq_zero measurableSet_closedBall.compl fun z hz hzB =>
       hzB (mem_closedBall_zero_iff.2 ((hi z hz).trans (le_max_left _ _)))
-  obtain ⟨ρ, hρB, hρ⟩ := exists_tendsto_finiteMeasure_of_eventually_measure_compl_eq_zero
+  obtain ⟨ρ, -, hρ⟩ := exists_tendsto_finiteMeasure_of_eventually_measure_compl_eq_zero
     (μs := fun i => (⟨μ i, inferInstance⟩ : FiniteMeasure ℂ)) hBK (C := m + 1) <|
     hν1.mono fun i hi => ⟨hμB i, by
       simp only [FiniteMeasure.toMeasure_mk, hμmass]; linarith⟩
-  obtain ⟨ρ', hρ'B, hρ'⟩ := exists_tendsto_finiteMeasure_of_eventually_measure_compl_eq_zero
+  obtain ⟨ρ', -, hρ'⟩ := exists_tendsto_finiteMeasure_of_eventually_measure_compl_eq_zero
     (μs := fun i => (⟨τ i, inferInstance⟩ : FiniteMeasure ℂ)) hBK (C := m) <|
     hτB.mono fun i hi => ⟨hi, by simp [hτ]⟩
-  exact ⟨M₀, B, ρ, ρ', hM, hμB, hτB, hρB, hρ'B, hρ, hρ'⟩
+  exact ⟨B, ρ, ρ', hμB, hτB, hρ, hρ'⟩
 
 /-- Two finite measures carried by a disc, with the same moments of order at most `m` and with
 vanishing mean squared value of the Newton polynomial of these moments, are equal. -/
@@ -254,9 +252,31 @@ private lemma measure_eq_of_integral_pow_eq_of_integral_norm_eval_newtonPolynomi
     P₀.roots.toFinset (hroots₀ hρB hρvar) (hroots₀ hρ'B hρ'var) fun k hk => by
       rw [hρmom k (by omega), hρ'mom k (by omega)]
 
-/-- If the measures `μ i` and the root counting measures `τ i` converge narrowly to limits carried
-by a disc and the Newton variances tend to zero, then the signed integrals minus the root sums tend
-to zero. -/
+/-- If the measures `μ i` are carried by a disc and converge narrowly to `ρ`, and the masses of the
+measures `ν i`, carried by a fixed disc, tend to zero, then the moments of `μ i - ν i` converge to
+those of `ρ`. -/
+private lemma tendsto_integral_pow_sub_of_tendsto_finiteMeasure {ι : Type*} {l : Filter ι}
+    {R B : ℝ} {μ ν : ι → Measure ℂ} [∀ i, IsFiniteMeasure (μ i)] [∀ i, IsFiniteMeasure (ν i)]
+    (hνR : ∀ i, ν i (closedBall 0 R)ᶜ = 0) (hν : Tendsto (fun i => (ν i).real univ) l (𝓝 0))
+    (hμB : ∀ i, μ i (closedBall 0 B)ᶜ = 0) {ρ : FiniteMeasure ℂ}
+    (hρ : Tendsto (β := FiniteMeasure ℂ) (fun i => ⟨μ i, inferInstance⟩) l (𝓝 ρ)) :
+    Tendsto (fun i k => ∫ w, w ^ k ∂μ i - ∫ w, w ^ k ∂ν i) l
+      (𝓝 fun k => ∫ w, w ^ k ∂(ρ : Measure ℂ)) := by
+  refine tendsto_pi_nhds.2 fun k => ?_
+  have hνk : Tendsto (fun i => ∫ w, w ^ k ∂ν i) l (𝓝 0) :=
+    MeasureTheory.tendsto_integral_of_tendsto_measureReal_univ hνR hν
+      (.of_forall fun _ _ hw => norm_pow_le_of_mem_closedBall hw k)
+  simpa using (FiniteMeasure.tendsto_integral_of_tendstoUniformlyOn_closedBall hρ
+    (.of_forall hμB) (.of_forall fun _ => (continuous_pow k).continuousOn)
+    TendstoUniformlyOn.const_left).sub hνk
+
+/-- Along an ultrafilter, let finite measures `μ i`, all carried by one disc, converge narrowly, let
+the root counting measures `τ i` of the Newton polynomials be eventually carried by that disc and
+converge narrowly, and let finite measures `ν i`, all carried by a fixed disc, have masses tending
+to zero, with `μ i` and `ν i` differing in total mass by `m`. If the Newton variances tend to zero
+and the continuous test functions `f i` converge uniformly on every disc to `g`, then the integrals
+of `f i` against `μ i` minus those against `ν i`, minus the sums of `f i` over the roots, tend to
+zero. -/
 private theorem tendsto_integral_sub_sum_roots_of_tendsto_finiteMeasure {𝕜 : Type*} [RCLike 𝕜]
     {ι : Type*} {U : Ultrafilter ι} {m : ℕ} {R : ℝ} {μ ν : ι → Measure ℂ}
     [∀ i, IsFiniteMeasure (μ i)] [∀ i, IsFiniteMeasure (ν i)]
@@ -265,37 +285,32 @@ private theorem tendsto_integral_sub_sum_roots_of_tendsto_finiteMeasure {𝕜 : 
     (hν : Tendsto (fun i => (ν i).real univ) U (𝓝 0))
     (hvar : Tendsto (fun i => ∫ w, ‖(newtonPolynomial
       (fun k => ∫ w, w ^ k ∂μ i - ∫ w, w ^ k ∂ν i) m).eval w‖ ^ 2 ∂μ i) U (𝓝 0))
-    {f : ι → ℂ → 𝕜} {g : ℂ → 𝕜} (hf : ∀ i, Continuous (f i)) (hg : Continuous g)
+    {f : ι → ℂ → 𝕜} {g : ℂ → 𝕜} (hf : ∀ i, Continuous (f i))
     (hfg : ∀ B, TendstoUniformlyOn f g U (closedBall 0 B))
     {τ : ι → Measure ℂ} [∀ i, IsFiniteMeasure (τ i)]
     (hτ : ∀ i, τ i = ((newtonPolynomial (fun k => ∫ w, w ^ k ∂μ i - ∫ w, w ^ k ∂ν i) m).roots.map
       Measure.dirac).sum)
-    {M₀ : ℕ → ℂ} {B : ℝ} {ρ ρ' : FiniteMeasure ℂ}
-    (hM : Tendsto (fun i k => ∫ w, w ^ k ∂μ i - ∫ w, w ^ k ∂ν i) U (𝓝 M₀))
+    {B : ℝ} {ρ ρ' : FiniteMeasure ℂ}
     (hμB : ∀ i, μ i (closedBall 0 B)ᶜ = 0)
     (hτB : ∀ᶠ i in U, τ i (closedBall 0 B)ᶜ = 0)
-    (hρB : (ρ : Measure ℂ) (closedBall 0 B)ᶜ = 0) (hρ'B : (ρ' : Measure ℂ) (closedBall 0 B)ᶜ = 0)
     (hρ : Tendsto (β := FiniteMeasure ℂ) (fun i => ⟨μ i, inferInstance⟩) U (𝓝 ρ))
     (hρ' : Tendsto (β := FiniteMeasure ℂ) (fun i => ⟨τ i, inferInstance⟩) U (𝓝 ρ')) :
     Tendsto (fun i => ∫ w, f i w ∂μ i - ∫ w, f i w ∂ν i - ((newtonPolynomial
       (fun k => ∫ w, w ^ k ∂μ i - ∫ w, w ^ k ∂ν i) m).roots.map (f i)).sum) U (𝓝 0) := by
   set M : ι → ℕ → ℂ := fun i k => ∫ w, w ^ k ∂μ i - ∫ w, w ^ k ∂ν i
   set P : ι → ℂ[X] := fun i => newtonPolynomial (M i) m
+  have hρB := FiniteMeasure.measure_compl_eq_zero_of_tendsto isClosed_closedBall
+    (.of_forall hμB) hρ
+  have hρ'B := FiniteMeasure.measure_compl_eq_zero_of_tendsto isClosed_closedBall hτB hρ'
+  set M₀ : ℕ → ℂ := fun k => ∫ w, w ^ k ∂(ρ : Measure ℂ)
+  have hM : Tendsto M U (𝓝 M₀) :=
+    tendsto_integral_pow_sub_of_tendsto_finiteMeasure hνR hν hμB hρ
   have hP2 := tendstoUniformlyOn_norm_eval_newtonPolynomial_sq hM m
-  have hconst {h : ℂ → ℂ} : TendstoUniformlyOn (fun _ : ι => h) h U (closedBall 0 B) :=
-    fun _ hu => Eventually.of_forall fun _ _ _ => refl_mem_uniformity hu
-  -- The limits `ρ` and `ρ'` have the same moments of order at most `m`, namely `M₀`.
-  have hρmom (k : ℕ) : ∫ w, w ^ k ∂(ρ : Measure ℂ) = M₀ k := by
-    have hνk : Tendsto (fun i => ∫ w, w ^ k ∂ν i) U (𝓝 0) :=
-      MeasureTheory.tendsto_integral_of_tendsto_measureReal_univ hνR hν
-        (.of_forall fun _ _ hw => norm_pow_le_of_mem_closedBall hw k)
-    refine tendsto_nhds_unique (FiniteMeasure.tendsto_integral_of_tendstoUniformlyOn_closedBall hρ
-      (.of_forall hμB) hρB (fun _ => (continuous_pow k).continuousOn)
-      (continuous_pow k).continuousOn hconst) ?_
-    simpa [M] using ((tendsto_pi_nhds.1 hM k).add hνk)
+  -- The moments of order at most `m` of the limit `ρ'` are the same.
   have hρ'mom (k : ℕ) (hk : k ≤ m) : ∫ w, w ^ k ∂(ρ' : Measure ℂ) = M₀ k :=
     tendsto_nhds_unique (FiniteMeasure.tendsto_integral_of_tendstoUniformlyOn_closedBall hρ'
-      hτB hρ'B (fun _ => (continuous_pow k).continuousOn) (continuous_pow k).continuousOn hconst)
+      hτB (.of_forall fun _ => (continuous_pow k).continuousOn)
+      TendstoUniformlyOn.const_left)
       ((tendsto_pi_nhds.1 hM k).congr fun i => by
         simp only [FiniteMeasure.toMeasure_mk]
         rw [hτ]
@@ -303,14 +318,12 @@ private theorem tendsto_integral_sub_sum_roots_of_tendsto_finiteMeasure {𝕜 : 
   -- Both limits have vanishing Newton variance for the limiting polynomial.
   have hPcont (i : ι) : Continuous fun w => ‖(P i).eval w‖ ^ 2 :=
     (continuous_norm.comp (P i).continuous).pow 2
-  have hP₀cont : Continuous fun w => ‖(newtonPolynomial M₀ m).eval w‖ ^ 2 :=
-    (continuous_norm.comp (newtonPolynomial M₀ m).continuous).pow 2
   have hρvar : ∫ w, ‖(newtonPolynomial M₀ m).eval w‖ ^ 2 ∂(ρ : Measure ℂ) = 0 :=
     tendsto_nhds_unique (FiniteMeasure.tendsto_integral_of_tendstoUniformlyOn_closedBall hρ
-      (.of_forall hμB) hρB (fun i => (hPcont i).continuousOn) hP₀cont.continuousOn (hP2 B)) hvar
+      (.of_forall hμB) (.of_forall fun i => (hPcont i).continuousOn) (hP2 B)) hvar
   have hρ'var : ∫ w, ‖(newtonPolynomial M₀ m).eval w‖ ^ 2 ∂(ρ' : Measure ℂ) = 0 :=
     tendsto_nhds_unique (FiniteMeasure.tendsto_integral_of_tendstoUniformlyOn_closedBall hρ'
-      hτB hρ'B (fun i => (hPcont i).continuousOn) hP₀cont.continuousOn (hP2 B))
+      hτB (.of_forall fun i => (hPcont i).continuousOn) (hP2 B))
       (tendsto_const_nhds.congr fun i =>
         by
         simp only [FiniteMeasure.toMeasure_mk]
@@ -318,23 +331,25 @@ private theorem tendsto_integral_sub_sum_roots_of_tendsto_finiteMeasure {𝕜 : 
         exact (Polynomial.integral_norm_eval_sq_sum_roots_eq_zero _).symm)
   have hρρ' : (ρ : Measure ℂ) = ρ' :=
     measure_eq_of_integral_pow_eq_of_integral_norm_eval_newtonPolynomial_sq_eq_zero hρB hρ'B
-      (fun k _ => hρmom k) hρ'mom hρvar hρ'var
+      (fun _ _ => rfl) hρ'mom hρvar hρ'var
   -- Compare the three terms with their limits; the integrals against `ν i` vanish in the limit.
   have hT₁ : Tendsto (fun i => ∫ w, f i w ∂μ i) U (𝓝 (∫ w, g w ∂(ρ : Measure ℂ))) :=
-    FiniteMeasure.tendsto_integral_of_tendstoUniformlyOn_closedBall hρ (.of_forall hμB) hρB
-      (fun i => (hf i).continuousOn) hg.continuousOn (hfg B)
+    FiniteMeasure.tendsto_integral_of_tendstoUniformlyOn_closedBall hρ (.of_forall hμB)
+      (.of_forall fun i => (hf i).continuousOn) (hfg B)
   have hT₂ := MeasureTheory.tendsto_integral_of_tendsto_measureReal_univ_of_tendstoUniformlyOn
-    (isCompact_closedBall 0 R) hνR hν hg.continuousOn (hfg R)
+    (isCompact_closedBall 0 R) hνR hν
+    ((hfg R).continuousOn (.of_forall fun i => (hf i).continuousOn)) (hfg R)
   have hT₃ : Tendsto (fun i => ((P i).roots.map (f i)).sum) U
       (𝓝 (∫ w, g w ∂(ρ' : Measure ℂ))) :=
-    (FiniteMeasure.tendsto_integral_of_tendstoUniformlyOn_closedBall hρ' hτB hρ'B
-      (fun i => (hf i).continuousOn) hg.continuousOn (hfg B)).congr fun i => by
+    (FiniteMeasure.tendsto_integral_of_tendstoUniformlyOn_closedBall hρ' hτB
+      (.of_forall fun i => (hf i).continuousOn) (hfg B)).congr fun i => by
       simp [P, M, hτ, Multiset.integral_sum_map_dirac]
   simpa [hρρ'] using (hT₁.sub hT₂).sub hT₃
 
-/-- The compactness core of the moment lemma, along an ultrafilter: if the negative masses and the
-Newton variances tend to zero, then the signed measures and the root counting measures have the
-same limit against test functions converging uniformly on discs. -/
+/-- The compactness core of the moment lemma, along an ultrafilter: let the finite measures `μ i`
+and `ν i` be carried by a fixed disc and differ in total mass by `m`. If the negative masses and the
+Newton variances tend to zero, then for continuous test functions converging uniformly on every
+disc, the signed integrals minus the sums over the roots of the Newton polynomials tend to zero. -/
 private theorem tendsto_integral_sub_sum_roots {𝕜 : Type*} [RCLike 𝕜] {ι : Type*}
     {U : Ultrafilter ι} {m : ℕ} {R : ℝ} (hR : 0 ≤ R) {μ ν : ι → Measure ℂ}
     [∀ i, IsFiniteMeasure (μ i)] [∀ i, IsFiniteMeasure (ν i)]
@@ -343,14 +358,14 @@ private theorem tendsto_integral_sub_sum_roots {𝕜 : Type*} [RCLike 𝕜] {ι 
     (hν : Tendsto (fun i => (ν i).real univ) U (𝓝 0))
     (hvar : Tendsto (fun i => ∫ w, ‖(newtonPolynomial
       (fun k => ∫ w, w ^ k ∂μ i - ∫ w, w ^ k ∂ν i) m).eval w‖ ^ 2 ∂μ i) U (𝓝 0))
-    {f : ι → ℂ → 𝕜} {g : ℂ → 𝕜} (hf : ∀ i, Continuous (f i)) (hg : Continuous g)
+    {f : ι → ℂ → 𝕜} {g : ℂ → 𝕜} (hf : ∀ i, Continuous (f i))
     (hfg : ∀ B, TendstoUniformlyOn f g U (closedBall 0 B)) :
     Tendsto (fun i => ∫ w, f i w ∂μ i - ∫ w, f i w ∂ν i - ((newtonPolynomial
       (fun k => ∫ w, w ^ k ∂μ i - ∫ w, w ^ k ∂ν i) m).roots.map (f i)).sum) U (𝓝 0) := by
-  obtain ⟨M₀, B, ρ, ρ', hM, hμB, hτB, hρB, hρ'B, hρ, hρ'⟩ :=
+  obtain ⟨B, ρ, ρ', hμB, hτB, hρ, hρ'⟩ :=
     exists_tendsto_finiteMeasure_roots hR hμR hνR hmass hν fun _ => rfl
-  exact tendsto_integral_sub_sum_roots_of_tendsto_finiteMeasure hνR hmass hν hvar hf hg hfg
-    (fun _ => rfl) hM hμB hτB hρB hρ'B hρ hρ'
+  exact tendsto_integral_sub_sum_roots_of_tendsto_finiteMeasure hνR hmass hν hvar hf hfg
+    (fun _ => rfl) hμB hτB hρ hρ'
 
 /-- The sequential form of the compactness core, used for
 `TauCeti.exists_forall_norm_integral_sub_sum_roots_le`: for data whose negative masses and Newton
@@ -364,7 +379,7 @@ private lemma exists_norm_integral_sub_sum_roots_lt {𝕜 : Type*} [RCLike 𝕜]
     (hvar : ∀ n, ∫ w, ‖(newtonPolynomial
       (fun k => ∫ w, w ^ k ∂μ n - ∫ w, w ^ k ∂ν n) m).eval w‖ ^ 2 ∂μ n ≤ 1 / (n + 1))
     {U : Ultrafilter ℕ} (hU : (U : Filter ℕ) ≤ atTop) {f : ℕ → ℂ → 𝕜} {g : ℂ → 𝕜}
-    (hf : ∀ n, Continuous (f n)) (hg : Continuous g)
+    (hf : ∀ n, Continuous (f n))
     (hfg : ∀ B, TendstoUniformlyOn f g U (closedBall 0 B)) {ε : ℝ} (hε : 0 < ε) :
     ∃ n, ‖∫ w, f n w ∂μ n - ∫ w, f n w ∂ν n - ((newtonPolynomial
       (fun k => ∫ w, w ^ k ∂μ n - ∫ w, w ^ k ∂ν n) m).roots.map (f n)).sum‖ < ε := by
@@ -375,7 +390,7 @@ private lemma exists_norm_integral_sub_sum_roots_lt {𝕜 : Type*} [RCLike 𝕜]
   have h := tendsto_integral_sub_sum_roots (U := U) (le_max_right R 0)
     (fun n => measure_mono_null hsub (hμR n)) (fun n => measure_mono_null hsub (hνR n)) hmass
     (squeeze_zero (fun n => measureReal_nonneg) hνδ hδ)
-    (squeeze_zero (fun n => integral_nonneg fun w => by positivity) hvar hδ) hf hg hfg
+    (squeeze_zero (fun n => integral_nonneg fun w => by positivity) hvar hδ) hf hfg
   simpa using (Metric.tendsto_nhds.1 h ε hε).exists
 
 /-- **The compact moment lemma against a fixed continuous test function.** For a continuous
@@ -398,8 +413,8 @@ theorem exists_forall_norm_integral_sub_sum_roots_le {𝕜 : Type*} [RCLike 𝕜
   choose μ ν hμ hν hμR hνR hmass hνδ hvar hgε using
     fun n : ℕ => h (1 / (n + 1)) Nat.one_div_pos_of_nat
   obtain ⟨n, hn⟩ := exists_norm_integral_sub_sum_roots_lt (f := fun _ => g) hμR hνR hmass hνδ
-    hvar (Ultrafilter.of_le atTop) (fun _ => hg) hg
-    (fun B u hu => Eventually.of_forall fun _ _ _ => refl_mem_uniformity hu) hε
+    hvar (Ultrafilter.of_le atTop) (fun _ => hg)
+    (fun _ => TendstoUniformlyOn.const_left) hε
   exact (hgε n).not_gt hn
 
 /-! ### Measures with small tails -/
@@ -553,7 +568,7 @@ private theorem tendsto_integral_sub_sum_roots_of_tendsto_setIntegral_compl {ι 
     (hvar : Tendsto (fun i => ∫ w in closedBall 0 R, ‖(newtonPolynomial
       (fun k => ∫ w, w ^ k ∂μ i - ∫ w, w ^ k ∂ν i) m).eval w‖ ^ 2 ∂μ i) U (𝓝 0))
     {f : ι → ℂ → ℝ} {g : ℂ → ℝ} (hfL : ∀ i, LipschitzWith 1 (f i)) (hfb : ∀ i w, |f i w| ≤ 1)
-    (hg : Continuous g) (hfg : ∀ B, TendstoUniformlyOn f g U (closedBall 0 B)) :
+    (hfg : ∀ B, TendstoUniformlyOn f g U (closedBall 0 B)) :
     Tendsto (fun i => ∫ w, f i w ∂μ i - ∫ w, f i w ∂ν i - ((newtonPolynomial
       (fun k => ∫ w, w ^ k ∂μ i - ∫ w, w ^ k ∂ν i) m).roots.map (f i)).sum) U (𝓝 0) := by
   have hR₀ : (0 : ℝ) ≤ max R 0 := le_max_right R 0
@@ -590,7 +605,7 @@ private theorem tendsto_integral_sub_sum_roots_of_tendsto_setIntegral_compl {ι 
     (hvar.congr fun i => by rw [hPM i])
   -- Compare the three terms with those for the `μ' i`.
   have hmain := tendsto_integral_sub_sum_roots hR₀ hμ'R hνR₀ hmass' hν hvar'
-    (fun i => (hfL i).continuous) hg hfg
+    (fun i => (hfL i).continuous) hfg
   have hfμ : Tendsto (fun i => ∫ w, f i w ∂μ i - ∫ w, f i w ∂μ' i) U (𝓝 0) := by
     refine squeeze_zero_norm (a := fun i => 2 * 1 * (μ i).real (closedBall 0 R)ᶜ)
       (fun i => ?_) (by simpa using ht.const_mul 2)
@@ -632,20 +647,18 @@ theorem exists_forall_abs_integral_sub_sum_roots_le_of_setIntegral_compl_le (m :
   let U : Ultrafilter ℕ := Ultrafilter.of atTop
   have hδ : Tendsto (fun n : ℕ => 1 / ((n : ℝ) + 1)) U (𝓝 0) :=
     tendsto_one_div_add_atTop_nhds_zero_nat.mono_left (Ultrafilter.of_le atTop)
-  -- The test functions have a pointwise limit along `U`, which is `1`-Lipschitz.
+  -- The test functions have a pointwise limit along `U`.
   have hlim (w : ℂ) : ∃ c, Tendsto (fun n => f n w) U (𝓝 c) := by
     obtain ⟨c, -, hc⟩ := (isCompact_Icc (a := -1) (b := 1)).exists_tendsto_of_eventually_mem
       (U := U) (Eventually.of_forall fun n => abs_le.1 (hfb n w))
     exact ⟨c, hc⟩
   choose g hg using hlim
-  have hgL : LipschitzWith 1 g := LipschitzWith.of_dist_le_mul fun x y =>
-    le_of_tendsto ((hg x).dist (hg y)) (Eventually.of_forall fun n => (hfL n).dist_le_mul x y)
   have h0 := tendsto_integral_sub_sum_roots_of_tendsto_setIntegral_compl hint
     (fun k hk => squeeze_zero (fun n => setIntegral_nonneg measurableSet_closedBall.compl
       fun _ _ => by positivity) (fun n => htail n k hk) hδ) hνR hmass
     (squeeze_zero (fun n => measureReal_nonneg) hνδ hδ)
     (squeeze_zero (fun n => setIntegral_nonneg measurableSet_closedBall fun _ _ => by positivity)
-      hvar hδ) hfL hfb hgL.continuous
+      hvar hδ) hfL hfb
     (fun B => ((LipschitzWith.uniformEquicontinuous f 1 hfL).equicontinuous.equicontinuousOn
       _).tendstoUniformlyOn_of_tendsto (isCompact_closedBall 0 B) fun w _ => hg w)
   obtain ⟨n, hn⟩ := (Metric.tendsto_nhds.1 h0 ε hε).exists

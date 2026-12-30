@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Topology.Subpath
 public import TauCeti.Topology.Homotopy.FiberHomotopyEquiv.Basic
+public import TauCeti.Topology.Homotopy.Homotopic.Square
 public import TauCeti.Topology.Homotopy.MappingPath.Functoriality
+import TauCeti.Topology.Homotopy.MappingPath.Lift
 
 /-!
 # Homotopy invariance of mapping-path fibres
@@ -21,8 +23,10 @@ Thus the comparison also restricts to the path spaces over each source point.
 The inverse homotopies shrink a track followed by its reverse, then remove the constant-path
 delays. A homotopy-commuting square `H : (p.comp α).Homotopy (h.comp p')` similarly induces a map
 on mapping-path fibres (`ContinuousMap.Homotopy.mappingPathFiberSqMap`), homotopic to
-`MappingPathFiber.map` when `H` is a constant homotopy. No connectedness, nonemptiness, separation
-or fibration hypothesis is needed.
+`MappingPathFiber.map` when `H` is a constant homotopy. The map induced by two squares pasted side
+by side is homotopic to the composite of the maps induced by the two squares
+(`ContinuousMap.Homotopy.mappingPathFiberSqMap_pasteHoriz_homotopicWith`). No connectedness,
+nonemptiness, separation or fibration hypothesis is needed.
 
 ## References
 
@@ -270,6 +274,48 @@ theorem mappingPathFiberSqMap_refl_homotopic_map (hcomm : p.comp α = h.comp p')
   simpa using ContinuousMap.Homotopic.comp
     ((mappingPathFiberMap_refl_homotopicWith (f := p) (h b')).map
       ContinuousMap.HomotopyWith.toHomotopy) (.refl _)
+
+/-- **Pasting squares composes the maps on mapping-path fibres.** For homotopy-commutative squares
+`L` and `R` side by side, the map on mapping-path fibres induced by the rectangle is homotopic,
+over the composite of the top maps, to the map induced by `L` followed by the map induced by `R`. -/
+theorem mappingPathFiberSqMap_pasteHoriz_homotopicWith {E'' B'' : Type*} [TopologicalSpace E'']
+    [TopologicalSpace B''] {α' : C(E'', E')} {p'' : C(E'', B'')} {h' : C(B'', B')}
+    (L : (p'.comp α').Homotopy (h'.comp p'')) (R : (p.comp α).Homotopy (h.comp p')) (b : B'') :
+    ((L.pasteHoriz R).mappingPathFiberSqMap b).HomotopicWith
+      ((R.mappingPathFiberSqMap (h' b)).comp (L.mappingPathFiberSqMap b))
+      (fun a ↦ (proj p (h (h' b))).comp a = (α.comp α').comp (proj p'' b)) := by
+  -- Both maps are lifts of `α ∘ α' ∘ proj p'' b` through the mapping-path fibre of `p`. As
+  -- nullhomotopies they are the two bracketings of a threefold concatenation.
+  let c : C(MappingPathFiber p'' b, E) := (α.comp α').comp (proj p'' b)
+  let l₀ : Lift p (h (h' b)) c :=
+    ⟨(L.pasteHoriz R).mappingPathFiberSqMap b, (L.pasteHoriz R).proj_comp_mappingPathFiberSqMap b⟩
+  let l₁ : Lift p (h (h' b)) c :=
+    ⟨(R.mappingPathFiberSqMap (h' b)).comp (L.mappingPathFiberSqMap b),
+      comp_eq_comp_horiz (L.proj_comp_mappingPathFiberSqMap b)
+        (R.proj_comp_mappingPathFiberSqMap (h' b))⟩
+  let F₁ : (p.comp c).Homotopy (h.comp (p'.comp (α'.comp (proj p'' b)))) :=
+    (R.compContinuousMap (α'.comp (proj p'' b))).cast (by simp only [c, comp_assoc])
+      (comp_assoc _ _ _)
+  let F₂ : (h.comp (p'.comp (α'.comp (proj p'' b)))).Homotopy
+      (h.comp (h'.comp (p''.comp (proj p'' b)))) :=
+    ((Homotopy.refl h).comp (L.compContinuousMap (proj p'' b))).cast
+      (by simp only [comp_assoc]) (by simp only [comp_assoc])
+  let F₃ : (h.comp (h'.comp (p''.comp (proj p'' b)))).Homotopy (const _ (h (h' b))) :=
+    ((Homotopy.refl (h.comp h')).comp
+      (liftEquivHomotopy p'' b (proj p'' b) ⟨.id _, comp_id _⟩)).cast
+        (comp_assoc _ _ _) (comp_const _ _)
+  have hF₃ (t : I) (x : MappingPathFiber p'' b) : F₃ (t, x) = h (h' (x.val.2 t)) := by
+    simp only [F₃, cast_apply, comp_apply, refl_apply, ContinuousMap.comp_apply,
+      liftEquivHomotopy_apply, Lift.path_apply, ContinuousMap.id_apply]
+  have h₀ : liftEquivHomotopy p (h (h' b)) c l₀ = (F₁.trans F₂).trans F₃ := by
+    ext ⟨t, x⟩
+    simp [l₀, F₁, F₂, hF₃, Lift.path_apply, trans_apply, Path.trans_apply]
+  have h₁ : liftEquivHomotopy p (h (h' b)) c l₁ = F₁.trans (F₂.trans F₃) := by
+    ext ⟨t, x⟩
+    simp [l₁, F₁, F₂, hF₃, Lift.path_apply, trans_apply, Path.trans_apply, apply_dite h]
+  refine Lift.homotopic_def.1 (Lift.homotopic_iff (l₀ := l₀) (l₁ := l₁).2 ?_)
+  rw [h₀, h₁]
+  exact Homotopic.trans_assoc F₁ F₂ F₃
 
 end Square
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
+public import TauCeti.Analysis.Normed.Module.RademacherSum.PiLp
 public import TauCeti.Probability.Distributions.Rademacher.Moment
 public import TauCeti.Probability.Distributions.Steinhaus.Moment
 public import TauCeti.MeasureTheory.Function.Lp.PiLp
@@ -21,8 +22,9 @@ at moment `p` is `N ^ (1 - 1 / p)`. This holds for real signs over either scalar
 field and for uniform complex phases. Coordinate vectors attain the bound.
 These sharp constants obstruct uniform containment of finite ℓ¹ spaces in a
 space with nontrivial type.
-The coordinate-vector lower bounds for `typeAt` and `tau` also hold at independent
-positive finite sequence exponents and random moments.
+The coordinate-vector lower bounds for `typeAt` and `tau` hold for every coefficient
+probability law concentrated on the scalars of norm one, such as real signs or uniform complex
+phases, at independent positive finite sequence exponents and random moments.
 
 ## References
 
@@ -109,19 +111,6 @@ theorem steinhausMoment_piLp_one_le {p : ℝ} (hp : 1 ≤ p) (hp₂ : p ≤ 2) {
     ENNReal.toReal_ofReal (norm_nonneg _)] at hreal
   simpa only [steinhausMoment_def, AddCircle.fourier_one] using hreal
 
-/-- The coordinate vectors of scalar ℓ¹ have constant randomized norm equal to
-the dimension, at every nonzero real-sign moment. -/
-@[simp]
-theorem rademacherMoment_piLp_one_single [DecidableEq κ] {p : ℝ} (hp : p ≠ 0) :
-    rademacherMoment p (fun i : κ ↦ PiLp.single 1 i (1 : 𝕜)) = Fintype.card κ := by
-  have hnorm (ε : κ → ℤˣ) :
-      ‖∑ i, ε i • PiLp.single 1 i (1 : 𝕜)‖ = (Fintype.card κ : ℝ) := by
-    simp [PiLp.norm_eq_of_L1, Pi.single_apply]
-  rw [rademacherMoment_def]
-  simp_rw [hnorm]
-  rw [Finset.expect_const (Finset.univ_nonempty), ← Real.rpow_mul (Nat.cast_nonneg _),
-    mul_one_div_cancel hp, Real.rpow_one]
-
 /-- The coordinate vectors of complex ℓ¹ have constant randomized norm equal to
 the dimension, at every positive phase moment. -/
 @[simp]
@@ -143,16 +132,6 @@ theorem steinhausMoment_piLp_one_single {p : ℝ} (hp : 0 < p) (N : ℕ) :
   rw [steinhausMoment_def, heq, eLpNorm_const' _ (by positivity) ENNReal.ofReal_ne_top]
   simp
 
-/-- The family of coordinate vectors of scalar `ℓ^q`, measured in `ℓᵖ` over the index,
-has norm `(card κ) ^ (1 / p)` for every positive real exponent `p`. -/
-theorem norm_toLp_piLp_single_one [DecidableEq κ] {p : ℝ} (hp : 0 < p) (q : ℝ≥0∞)
-    [Fact (1 ≤ q)] :
-    ‖WithLp.toLp (.ofReal p)
-      (fun i : κ ↦ (PiLp.single q i (1 : 𝕜) : PiLp q (fun _ : κ ↦ 𝕜)))‖ =
-      (Fintype.card κ : ℝ) ^ (1 / p) := by
-  simp [PiLp.norm_eq_sum (p := .ofReal p)
-    (by simpa only [ENNReal.toReal_ofReal hp.le] using hp), ENNReal.toReal_ofReal hp.le]
-
 /-- The sharpness step shared by the sign and phase characterizations: if the
 coordinate vectors force `N ≤ C * N ^ (1 / p)`, then `N ^ (1 - 1 / p) ≤ C`. -/
 private theorem rpow_one_sub_one_div_le_of_le_mul_norm_single {p C : ℝ} (hp : 0 < p)
@@ -161,7 +140,8 @@ private theorem rpow_one_sub_one_div_le_of_le_mul_norm_single {p C : ℝ} (hp : 
       (fun i : Fin N ↦ (PiLp.single 1 i (1 : 𝕜) : PiLp 1 (fun _ : Fin N ↦ 𝕜)))‖) :
     (N : ℝ) ^ (1 - 1 / p) ≤ C := by
   have hN₀ : (0 : ℝ) < N := Nat.cast_pos.mpr hN
-  rw [norm_toLp_piLp_single_one hp, Fintype.card_fin] at h
+  rw [PiLp.norm_toLp_piLp_single_one (by simpa only [ENNReal.toReal_ofReal hp.le] using hp),
+    ENNReal.toReal_ofReal hp.le, Fintype.card_fin] at h
   rwa [Real.rpow_sub hN₀, Real.rpow_one, div_le_iff₀ (Real.rpow_pos_of_pos hN₀ _)]
 
 /-- For nonzero dimension, a real-sign type multiplier at matching moment
@@ -176,7 +156,9 @@ theorem forall_rademacherMoment_piLp_one_le_iff {p C : ℝ} (hp : 1 ≤ p) (hp�
   constructor
   · intro h
     have hb := h N fun i ↦ PiLp.single 1 i (1 : 𝕜)
-    rw [rademacherMoment_piLp_one_single hp₀.ne', Fintype.card_fin] at hb
+    rw [rademacherMoment_piLp_single hp₀.ne', PiLp.norm_eq_of_L1] at hb
+    simp only [norm_one, Finset.sum_const, Finset.card_univ,
+      nsmul_eq_mul, mul_one, Fintype.card_fin] at hb
     exact rpow_one_sub_one_div_le_of_le_mul_norm_single hp₀ hN hb
   · intro h n x
     exact (rademacherMoment_piLp_one_le hp hp₂ x).trans
@@ -204,32 +186,49 @@ end TauCeti
 
 namespace TauCeti.TypeCotype
 
-/-- A nonzero finite scalar ℓ¹ space has real-sign type constant at its dimension
-at least `(card κ) ^ (1 - 1 / p)`, at every positive finite random moment. -/
-theorem ofReal_rpow_le_typeAt_piLp_one {κ 𝕜 : Type*} [Fintype κ] [Nonempty κ]
-    [RCLike 𝕜] {p s : ℝ} (hp : 0 < p) (hs : 0 < s) :
+/-- A nonzero finite scalar ℓ¹ space has type constant at its dimension at least
+`(card κ) ^ (1 - 1 / p)`, at every positive finite random moment, for every coefficient
+probability law concentrated on the scalars of norm one, such as real signs or uniform complex
+phases. -/
+theorem ofReal_rpow_le_typeAt_piLp_one {κ 𝕜 𝕜' : Type*} [Fintype κ] [Nonempty κ]
+    [RCLike 𝕜] [NormedField 𝕜'] [MeasurableSpace 𝕜'] [OpensMeasurableSpace 𝕜']
+    [SecondCountableTopology 𝕜'] [NormedSpace 𝕜' 𝕜] {ν : Measure 𝕜'} [IsProbabilityMeasure ν]
+    (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) {p s : ℝ} (hp : 0 < p) (hs : 0 < s) :
     ENNReal.ofReal ((Fintype.card κ : ℝ) ^ (1 - 1 / p)) ≤
-      typeAt (PiLp 1 (fun _ : κ ↦ 𝕜)) Probability.rademacherMeasure
-        (.ofReal p) (.ofReal s) (Fintype.card κ) := by
+      typeAt (PiLp 1 (fun _ : κ ↦ 𝕜)) ν (.ofReal p) (.ofReal s) (Fintype.card κ) := by
   classical
-  have h := div_le_typeAt (ν := Probability.rademacherMeasure)
-    (p := .ofReal p) (s := .ofReal s)
+  have h := div_le_typeAt (ν := ν) (p := .ofReal p) (s := .ofReal s)
     (fun i : Fin (Fintype.card κ) ↦ PiLp.single 1 i (1 : 𝕜))
-  rw [Measure.lawNorm_rademacherMeasure hs, rademacherMoment_piLp_one_single hs.ne',
-    norm_toLp_piLp_single_one hp, Fintype.card_fin] at h
+  have hmem : MemLp id (.ofReal s) ν :=
+    (memLp_top_of_bound aestronglyMeasurable_id 1 (hν.mono fun _ hc ↦ hc.le)).mono_exponent
+      le_top
+  -- Almost surely every coefficient has norm one, so the random ℓ¹ norm is the dimension.
+  have hlaw : Measure.lawNorm ν (.ofReal s)
+      (fun i : Fin (Fintype.card κ) ↦ PiLp.single 1 i (1 : 𝕜)) =
+        ENNReal.ofReal (Fintype.card κ) := by
+    rw [Measure.lawNorm_def, eLpNorm_congr_norm_ae (hmem.sum_smul_pi _).aestronglyMeasurable
+      (aestronglyMeasurable_const (b := (Fintype.card κ : ℝ))), eLpNorm_const' _
+        (by positivity) ENNReal.ofReal_ne_top]
+    · simp
+    filter_upwards [Measure.ae_pi_le_pi (Filter.eventually_pi fun _ ↦ hν)] with z hz
+    simp [PiLp.norm_eq_of_L1, Pi.single_apply, norm_smul, hz]
+  rw [hlaw, PiLp.norm_toLp_piLp_single_one (by simpa only [ENNReal.toReal_ofReal hp.le] using hp),
+    ENNReal.toReal_ofReal hp.le, Fintype.card_fin] at h
   have hκ : (0 : ℝ) < Fintype.card κ := Nat.cast_pos.mpr Fintype.card_pos
   rw [Real.rpow_sub hκ, Real.rpow_one,
     ENNReal.ofReal_div_of_pos (Real.rpow_pos_of_pos hκ _)]
-  exact h.trans (LinearIsometryEquiv.piLpCongrLeft 1 ℝ 𝕜
+  exact h.trans (LinearIsometryEquiv.piLpCongrLeft 1 𝕜' 𝕜
     (Fintype.equivFin κ).symm).toLinearIsometry.typeAt_le
 
-/-- The uniform real-sign type constant of a nonzero finite scalar ℓ¹ space is
-at least `(card κ) ^ (1 - 1 / p)`, at every positive finite random moment. -/
-theorem ofReal_rpow_le_tau_piLp_one {κ 𝕜 : Type*} [Fintype κ] [Nonempty κ]
-    [RCLike 𝕜] {p s : ℝ} (hp : 0 < p) (hs : 0 < s) :
+/-- The uniform type constant of a nonzero finite scalar ℓ¹ space is at least
+`(card κ) ^ (1 - 1 / p)`, at every positive finite random moment, for every coefficient
+probability law concentrated on the scalars of norm one. -/
+theorem ofReal_rpow_le_tau_piLp_one {κ 𝕜 𝕜' : Type*} [Fintype κ] [Nonempty κ]
+    [RCLike 𝕜] [NormedField 𝕜'] [MeasurableSpace 𝕜'] [OpensMeasurableSpace 𝕜']
+    [SecondCountableTopology 𝕜'] [NormedSpace 𝕜' 𝕜] {ν : Measure 𝕜'} [IsProbabilityMeasure ν]
+    (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) {p s : ℝ} (hp : 0 < p) (hs : 0 < s) :
     ENNReal.ofReal ((Fintype.card κ : ℝ) ^ (1 - 1 / p)) ≤
-      tau (PiLp 1 (fun _ : κ ↦ 𝕜)) Probability.rademacherMeasure
-        (.ofReal p) (.ofReal s) :=
-  (ofReal_rpow_le_typeAt_piLp_one hp hs).trans (typeAt_le_tau (Fintype.card κ))
+      tau (PiLp 1 (fun _ : κ ↦ 𝕜)) ν (.ofReal p) (.ofReal s) :=
+  (ofReal_rpow_le_typeAt_piLp_one hν hp hs).trans (typeAt_le_tau (Fintype.card κ))
 
 end TauCeti.TypeCotype

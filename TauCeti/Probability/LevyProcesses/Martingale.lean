@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Martingale.Basic
-public import TauCeti.Probability.LevyProcesses.CharFun
 public import TauCeti.Probability.LevyProcesses.Moments
+public import TauCeti.Probability.LevyProcesses.Triplet
 import Mathlib.Probability.ConditionalExpectation
+import TauCeti.Probability.Independence.CondExp
 import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.Martingale.SecondMoment
 
 /-!
 # Martingales of a Lévy process
@@ -23,18 +25,22 @@ integrability), and three classical processes are `ℱ`-martingales: for every `
 `exp (i u X t) / E[exp (i u X t)]`; if `X 1` is integrable, `X t - t E[X 1]`; and if `X 1` is
 square integrable, `(X t - t E[X 1]) ^ 2 - t Var[X 1]`. The normalising factor of the first is
 `exp (t * distLog φ u)` with `φ` the characteristic function of `X 1`
-(`TauCeti.IsLevyProcessInLaw.charFun_map_eq_cexp_mul_distLog`); for a law with Lévy–Khintchine
-exponent `ψ`, it is `exp (t ψ u)`. The moments used here are in
-`TauCeti.Probability.LevyProcesses.Moments`.
+(`TauCeti.IsLevyProcessInLaw.charFun_map_eq_cexp_mul_distLog`); if the law of `X 1` has
+Lévy–Khintchine exponent `ψ`, it is `exp (t ψ u)`, so that `exp (i u X t - t ψ u)` is a martingale.
+The moments used here are in `TauCeti.Probability.LevyProcesses.Moments`.
 
 ## Main results
 
 * `TauCeti.IsLevyProcessInLaw.condExp_comp_sub_eq_integral`: `E[f(X t - X s) | ℱ s]` is almost
   surely the constant `∫ f (X (t - s)) dP`.
+* `TauCeti.IsLevyProcessInLaw.condExp_comp_eq_integral`: the Markov property, that is,
+  `E[f (X t) | ℱ s]` is almost surely `E f (x + X (t - s))` at `x = X s`.
 * `TauCeti.IsLevyProcessInLaw.martingale_cexp_div_charFun`,
   `TauCeti.IsLevyProcessInLaw.martingale_sub_mul_integral`,
   `TauCeti.IsLevyProcessInLaw.martingale_sq_sub_mul_variance`: the exponential, compensated and
   compensated-square martingales.
+* `TauCeti.IsLevyProcessInLaw.martingale_cexp_sub_mul_exponent`: the exponential martingale
+  `exp (i u X t - t ψ u)`, for a triplet of the law of `X 1` with exponent `ψ`.
 
 ## Implementation notes
 
@@ -96,6 +102,36 @@ theorem condExp_comp_sub_eq_integral {E : Type*} [NormedAddCommGroup E] [NormedS
     (hg.comp_measurable (comap_measurable (X t - X s))) hindep).trans (.of_forall fun _ ↦ ?_))
   exact (hid.comp hg.measurable).integral_eq
 
+/-- **The Markov property of a Lévy process.** If `X s` is measurable for `ℱ s` and the increment
+`X t - X s`, `s ≤ t`, is independent of `ℱ s`, then for `f` a.e. strongly measurable under the law
+of `X t`, with `f (X t)` integrable, the conditional expectation of `f (X t)` given `ℱ s` is almost
+surely `E f (x + X (t - s))` evaluated at `x = X s`. -/
+theorem condExp_comp_eq_integral {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (hX : IsLevyProcessInLaw X P) {s t : ℝ≥0} (hst : s ≤ t)
+    (hs : Measurable[ℱ s] (X s)) (hindep : Indep (.comap (X t - X s) inferInstance) (ℱ s) P)
+    {f : ℝ → E} (hf : AEStronglyMeasurable f (P.map (X t)))
+    (hint : Integrable (fun ω ↦ f (X t ω)) P) :
+    P[fun ω ↦ f (X t ω) | ℱ s] =ᵐ[P] fun ω ↦ ∫ ω', f (X s ω + X (t - s) ω') ∂P := by
+  have := hX.isProbabilityMeasure
+  have hinc : Measurable (X t - X s) := (hX.measurable t).sub (hX.measurable s)
+  have hadd (ω : Ω) : X s ω + (X t - X s) ω = X t ω := by simp
+  have hlaw : P.map (X t - X s) = P.map (X (t - s)) := by
+    simpa only [add_tsub_cancel_of_le hst] using hX.map_eval_add_sub s (t - s)
+  have hprod : P.map (fun ω ↦ (X s ω, (X t - X s) ω)) = (P.map (X s)).prod (P.map (X t - X s)) := by
+    simpa using Probability.map_restrict_prodMk_eq_prod_of_indep (ℱ.le s) hs hinc hindep .univ
+  have hf' : AEStronglyMeasurable (fun p : ℝ × ℝ ↦ f (p.1 + p.2))
+      (P.map fun ω ↦ (X s ω, (X t - X s) ω)) := by
+    refine AEStronglyMeasurable.comp_measurable ?_ measurable_add
+    rw [Measure.map_map measurable_add ((hX.measurable s).prodMk hinc)]
+    simpa only [Function.comp_def, hadd] using hf
+  -- Freeze `X s` and integrate over the increment, which has the law of `X (t - s)`.
+  have h := Probability.condExp_comp_prodMk_ae_eq_integral_of_indep (ℱ.le s) hs hinc hindep hf'
+    (by simpa only [hadd] using hint)
+  rw [hprod, hlaw] at hf'
+  simp only [hadd, hlaw] at h
+  filter_upwards [h, ae_of_ae_map (hX.aemeasurable s) hf'.prodMk_left] with ω hω hfω
+  exact hω.trans (integral_map (hX.aemeasurable _) hfω)
+
 /-- **The compensated Lévy process is a martingale.** If `X` is adapted to `ℱ`, every
 increment `X t - X s`, `s ≤ t`, is independent of `ℱ s`, and `X 1` is integrable, then
 `X t - t E[X 1]` is an `ℱ`-martingale. -/
@@ -104,24 +140,8 @@ theorem martingale_sub_mul_integral (hX : IsLevyProcessInLaw X P) (hℱ : Strong
     (h1 : Integrable (X 1) P) :
     Martingale (fun t ω ↦ X t ω - t * ∫ ω, X 1 ω ∂P) ℱ P := by
   have := hX.isProbabilityMeasure
-  refine ⟨fun t ↦ (hℱ t).sub stronglyMeasurable_const, fun {s t} hst ↦ ?_⟩
-  set m := ∫ ω, X 1 ω ∂P
-  -- `X t - t m` is the past value `X s - t m` plus an increment independent of `ℱ s`.
-  have hD : Integrable (fun ω ↦ X t ω - X s ω) P :=
-    (hX.integrable_eval h1 t).sub (hX.integrable_eval h1 s)
-  have hS : Integrable (fun ω ↦ X s ω - t * m) P :=
-    (hX.integrable_eval h1 s).sub (integrable_const _)
-  have hsplit : (fun ω ↦ X t ω - t * m) = (fun ω ↦ X t ω - X s ω) + fun ω ↦ X s ω - t * m := by
-    ext ω
-    simp only [Pi.add_apply]
-    ring
-  simp only [hsplit]
-  filter_upwards [condExp_add hD hS (ℱ s),
-    hX.condExp_comp_sub_eq_integral hst (hindep hst) (f := fun x ↦ x) aestronglyMeasurable_id]
-    with ω h₁ h₂
-  rw [h₁, Pi.add_apply, h₂, condExp_of_stronglyMeasurable (f := fun ω ↦ X s ω - t * m) (ℱ.le s)
-    ((hℱ s).sub stronglyMeasurable_const) hS, hX.integral_eval, NNReal.coe_sub hst]
-  ring
+  convert hℱ.martingale_sub_integral_of_indep_sub (hX.integrable_eval h1) hindep using 4 with t
+  exact (hX.integral_eval t).symm
 
 /-- **The exponential martingale of a Lévy process.** If `X` is adapted to `ℱ` and every
 increment `X t - X s`, `s ≤ t`, is independent of `ℱ s`, then for every `u`,
@@ -172,6 +192,17 @@ theorem martingale_cexp_div_charFun (hX : IsLevyProcessInLaw X P) (hℱ : Strong
   filter_upwards [hpull, hcond] with ω h₁ h₂
   rw [h₁, ContinuousLinearMap.mul_apply', h₂, integral_div, hmean, hnorm,
     div_mul_cancel_right₀ (hX.charFun_map_ne_zero (t - s) u), div_eq_mul_inv]
+
+/-- **The exponential martingale of a Lévy process, through its exponent.** If `X` is adapted to
+`ℱ`, every increment `X t - X s`, `s ≤ t`, is independent of `ℱ s`, and the law of `X 1` has the
+Lévy–Khintchine triplet `T`, with exponent `ψ`, then for every `u`, `exp (i u X t - t ψ u)` is an
+`ℱ`-martingale. -/
+theorem martingale_cexp_sub_mul_exponent (hX : IsLevyProcessInLaw X P)
+    (hℱ : StronglyAdapted ℱ X)
+    (hindep : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → Indep (.comap (X t - X s) inferInstance) (ℱ s) P)
+    {T : LevyTriplet} (hT : HasLevyTriplet (P.map (X 1)) T) (u : ℝ) :
+    Martingale (fun t ω ↦ cexp (u * X t ω * I - t * T.exponent u)) ℱ P := by
+  simpa only [exp_sub, hX.charFun_map hT] using hX.martingale_cexp_div_charFun hℱ hindep u
 
 /-- **The compensated square of a Lévy process is a martingale.** If `X` is adapted to `ℱ`,
 every increment `X t - X s`, `s ≤ t`, is independent of `ℱ s`, and `X 1` is square integrable,

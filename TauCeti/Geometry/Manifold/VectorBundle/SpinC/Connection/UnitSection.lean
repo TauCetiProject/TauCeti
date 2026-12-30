@@ -80,7 +80,9 @@ connection, the connection on the determinant line `L = K⁻¹` characterized by
 `exists_isConnectionForm_covariantDerivative_eq_unitSectionConnection_canonicalSpinor`). The
 pointwise identity `D_(A₀) u₀ = 0` of its Dirac operator where the symplectic form is closed is
 `TauCeti.SeibergWitten.diracOperator_unitSectionConnection_self_eq_zero`, stated for the connection
-adapted to `u₀`.
+adapted to `u₀`; for the chiral Dirac operator of the canonical `Spinᶜ` structure it is
+`TauCeti.OrthonormalFrameBundle.`
+`halfSpinorDiracOperator_canonicalSpinor_eq_zero_of_phaseForm_eq_zero`.
 
 The real inner product of `F` is a separate instance with the same norm as the Hermitian one, so it
 is the real part `Re ⟪·, ·⟫` of the Hermitian inner product (`TauCeti.inner_real_eq_re_inner`);

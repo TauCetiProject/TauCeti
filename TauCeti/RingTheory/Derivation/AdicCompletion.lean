@@ -153,9 +153,7 @@ theorem adicCompletion_ext (hI : I.FG) {N : Type*} [AddCommGroup N]
   rw [SModEq.zero]
   -- `x` is congruent modulo `I ^ n` to an element of `A`, on which `Δ` vanishes
   obtain ⟨a, ha⟩ := exists_val_eq I x n
-  have hmem : x - of I A a ∈ (I ^ n • ⊤ : Submodule A (AdicCompletion I A)) := by
-    rw [pow_smul_top_eq_ker_eval hI, LinearMap.mem_ker, map_sub, eval_of, eval_apply, ha,
-      mkQ_apply, sub_self]
+  have hmem := SModEq.sub_mem.mp (hI.smodEq_of_eval_eq A (x := x) ha)
   have hΔx : Δ x = Δ (x - of I A a) := by rw [map_sub, hΔ, sub_zero]
   rw [hΔx]
   refine Submodule.smul_induction_on hmem (fun b hb y _ ↦ ?_) fun y z hy hz ↦ ?_
@@ -188,18 +186,13 @@ noncomputable def liftAdicCompletion (hI : I.FG) (D : Derivation R A N) :
     Derivation R (AdicCompletion I A) N :=
   haveI := IsScalarTower.to₁₃₄ R A (AdicCompletion I A) N
   haveI := IsScalarTower.to₁₃₄ R A (AdicCompletion I A) (AdicCompletion I N)
-  let e : AdicCompletion I N →ₗ[AdicCompletion I A] N :=
-    { toFun := (ofLinearEquiv I N).symm
-      map_add' := map_add _
-      map_smul' x m := (ofLinearEquiv I N).injective <| by
-        simp [AdicCompletion.of_smul hI] }
-  e.compDer (D.adicCompletion I)
+  (ofCompletionLinearEquiv hI N).symm.toLinearMap.compDer (D.adicCompletion I)
 
 /-- The image of `D.liftAdicCompletion I hI x` in the completion `N̂` is `D̂ x`. -/
 @[simp]
 theorem of_liftAdicCompletion (hI : I.FG) (D : Derivation R A N) (x : AdicCompletion I A) :
     of I N (D.liftAdicCompletion I hI x) = D.adicCompletion I x :=
-  of_ofLinearEquiv_symm I (D.adicCompletion I x)
+  by simp [liftAdicCompletion]
 
 /-- The extension of `D : A → N` to the completion agrees with `D` on `A`. -/
 @[simp]

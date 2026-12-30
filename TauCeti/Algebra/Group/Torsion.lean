@@ -8,8 +8,10 @@ module
 public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Algebra.Group.Torsion
 public import Mathlib.Algebra.Group.Units.Defs
+public import Mathlib.Basic.Finite.Defs
 import Mathlib.Algebra.Group.Commute.Basic
 import Mathlib.Algebra.Group.Commute.Units
+import Mathlib.GroupTheory.OrderOfElement
 
 /-!
 # Commuting with nonzero powers, and distinct powers along homomorphisms
@@ -24,6 +26,10 @@ The natural powers of an element whose image under a homomorphism into a torsion
 monoid is nontrivial are pairwise distinct. This is the pullback of Mathlib's
 `IsMulTorsionFree.pow_right_injective` along the homomorphism.
 
+Every element of a finite cancellative monoid has finite order, so its image in a
+torsion-free monoid is trivial: such a monoid has only the trivial homomorphism into a torsion-free
+monoid.
+
 ## Main results
 
 * `Commute.pow_right_iff`, `Commute.zpow_left_iff`: with unique roots, commuting with a nonzero
@@ -31,6 +37,9 @@ monoid is nontrivial are pairwise distinct. This is the pullback of Mathlib's
 * `MonoidHom.pow_right_injective_of_map_ne_one` and its additive form
   `AddMonoidHom.nsmul_left_injective_of_map_ne_zero`: if `f a ≠ 1` with torsion-free target, then
   `n ↦ a ^ n` is injective.
+* `MonoidHom.subsingleton_of_isMulTorsionFree` and its additive form
+  `AddMonoidHom.subsingleton_of_isAddTorsionFree`: a finite cancellative monoid has only the
+  trivial homomorphism into a torsion-free monoid.
 * `Function.Injective.of_comp_eq_nsmul`: transfer injectivity when `v (a x) = n • l x` with
   `n ≠ 0`, `l` injective, and unique division on the codomain.
 -/
@@ -93,6 +102,16 @@ theorem MonoidHom.pow_right_injective_of_map_ne_one {M G : Type*} [Monoid M] [Ca
     Function.Injective fun n : ℕ => a ^ n :=
   .of_comp (f := f) <| by
     simpa only [Function.comp_def, map_pow] using IsMulTorsionFree.pow_right_injective ha
+
+/-- A finite left-cancellative monoid has only the trivial homomorphism into a torsion-free monoid:
+every element has finite order, and so does its image. -/
+@[to_additive /-- A finite left-cancellative additive monoid has only the zero homomorphism into a
+torsion-free additive monoid: every element has finite additive order, and so does its image. -/]
+instance MonoidHom.subsingleton_of_isMulTorsionFree {M N : Type*} [LeftCancelMonoid M] [Finite M]
+    [Monoid N] [IsMulTorsionFree N] : Subsingleton (M →* N) :=
+  ⟨fun f g ↦ MonoidHom.ext fun m ↦
+    ((f.isOfFinOrder (isOfFinOrder_of_finite m)).eq_one').trans
+      ((g.isOfFinOrder (isOfFinOrder_of_finite m)).eq_one').symm⟩
 
 /-- If `v (a x) = n • l x` for all `x` with `n ≠ 0`, `l` injective, and the codomain has unique
 division, then `a` is injective. -/

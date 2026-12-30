@@ -70,8 +70,8 @@ compactification is a compact space locally modelled on the half-line whose endp
 kinds of ends, and they are evenly many (`TauCeti.even_ncard_of_forall_exists_homeomorph_Ico`).
 They are also finitely many and collared in the compactification
 (`IsParametrizedMorseSmalePair.finite_parametrizedEndRecords`,
-`IsParametrizedMorseSmalePair.isCollared_parametrizedEndRecords`), which is how the
-one-dimensional parametrized spaces of broken continuation trajectories get their collars
+`IsParametrizedMorseSmalePair.isCollared_parametrizedEndRecords`). The one-dimensional parametrized
+spaces of broken continuation trajectories are copies of this compactification
 (`TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Collar`).
 
 ## Main definitions
@@ -432,12 +432,10 @@ theorem closure_parametrizedRecords_subset :
   -- Where the limit lies on `W^u_{X₀}(p)`, resp. its image on `W^s_{X₁}(q)`, the outer records
   -- are the limits.
   have hup (hz : z.2 ∈ hX₀.flow.unstableSet p) : w.1 = hX₀.upperLevelPoint c₀ z.2 :=
-    tendsto_nhds_unique h₁w ((hX₀.continuousOn_upperLevelPoint hc₀ z.2 hz).tendsto.comp
-      (tendsto_nhdsWithin_iff.2 ⟨hy, .of_forall fun n ↦ (hxS' n).2.1⟩))
+    (hX₀.upperLevelPoint_eq_of_tendsto hc₀ (.of_forall fun n ↦ (hxS' n).2.1) hy h₁w hz).symm
   have hlow (hz : Φ z.1 z.2 ∈ hX₁.flow.stableSet q) :
       w.2.2 = hX₁.lowerLevelPoint c₁ (Φ z.1 z.2) :=
-    tendsto_nhds_unique h₃w ((hX₁.continuousOn_lowerLevelPoint hf₁ hc₁ _ hz).tendsto.comp
-      (tendsto_nhdsWithin_iff.2 ⟨hΦx, .of_forall fun n ↦ (hxS' n).2.2⟩))
+    (hX₁.lowerLevelPoint_eq_of_tendsto hf₁ hc₁ (.of_forall fun n ↦ (hxS' n).2.2) hΦx h₃w hz).symm
   rcases h.closure_parametrizedPairSlice_subset h₀ h₁ hf₀ hf₁ hΦ hind
     (mem_closure_of_tendsto hx (.of_forall hxS)) with (hz | hz) | hz
   · obtain ⟨-, hzu, hzs⟩ := mem_parametrizedPairSlice.1 hz

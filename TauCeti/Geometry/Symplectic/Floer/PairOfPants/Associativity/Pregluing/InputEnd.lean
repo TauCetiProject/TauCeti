@@ -723,13 +723,8 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_assoc
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
       (by linarith) τ
   -- The associativity datum is of class `C^(ℓ+1)` off the centers.
-  have hKℓ (w : ℂ) : ContDiffOn ℝ (ℓ + 1)
-      (uncurry fun z x ↦
-        associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x w)
-      ({z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
-        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j} ×ˢ univ) := fun q hq ↦
-    (contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's hL hq.1 q.2
-      w).contDiffWithinAt
+  have hKℓ :=
+    contDiffOn_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's hL τ
   obtain ⟨-, ⟨B', hB'⟩, ⟨CF, hCF⟩⟩ :=
     eventually_continuousOn_and_exists_le_preglueAffineEnd_of_associativity ω (by linarith) τ i
       (hH i) ((hHs i).of_le (WithTop.coe_le_coe.2 h2)) hJi hJiq hx hxp (hu.of_le hℓ') huF

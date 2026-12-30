@@ -24,8 +24,12 @@ of `T` to `A` are the crossed cocycles on `Γ` with values in `H`.
 
 The intended application is the free-cocycle presentation of Fargues and Scholze. There `T` is the
 diagram of the algebras that represent the crossed cocycles on free groups of finite rank, and `H`
-is the group of points in `A` of the dual group. This file does not construct that diagram, and it
-does not prove that the equivalences for all `A` together are natural.
+is the group of points in `A` of the dual group. This file does not construct that diagram.
+
+Given a morphism `g : A ⟶ B` and a `Γ`-equivariant homomorphism `φ : H →* K`, suppose the
+stagewise equivalences satisfy `e' u (f ≫ g) = φ ∘ e u f` on points. The comparison on the
+colimit satisfies the same compatibility. This gives functoriality of the classified cocycle
+in the coefficients, as needed for the free-cocycle presentation.
 
 ## Main declarations
 
@@ -34,6 +38,10 @@ does not prove that the equivalences for all `A` together are natural.
 * `TauCeti.CrossedCocycle.homEquivOfIsColimit`: for a fixed object `A`, the morphisms from the
   colimit to `A` are the crossed cocycles on `Γ`, if the morphisms from each `T u` to `A` are the
   crossed cocycles on the source of `u`, compatibly with the transition morphisms.
+* `TauCeti.CrossedCocycle.homEquivOfIsColimit_naturality` and
+  `TauCeti.CrossedCocycle.homEquivOfIsColimit_naturality_symm`: if the stagewise equivalences
+  respect `g : A ⟶ B` and the equivariant map `φ : H →* K`, the cocycle of `f ≫ g` is the image
+  under `φ` of the cocycle of `f`. The inverse comparison satisfies the corresponding identity.
 
 ## References
 
@@ -121,5 +129,39 @@ theorem ι_app_comp_homEquivOfIsColimit_symm [Nontrivial I] (hF : P F) (b : Free
   refine (e u).injective (CrossedCocycle.ext fun x ↦ ?_)
   rw [← homEquivOfIsColimit_apply hF b e he hs, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
     comap_apply]
+
+variable {K : Type*} [Group K] {β : Γ →* MulAut K}
+  [Nontrivial I] (hF : P F) (b : FreeGroup I ≃* F)
+  {𝒜 : Type*} [Category* 𝒜] {A B : 𝒜} {T : CostructuredArrow P.ι Γ ⥤ 𝒜}
+  (e : ∀ u, (T.obj u ⟶ A) ≃ CrossedCocycle (α.comp u.hom.hom))
+  (he : ∀ {u v : CostructuredArrow P.ι Γ} (k : u ⟶ v) (f : T.obj v ⟶ A) (x : u.left.obj),
+    e v f (k.left.hom.hom x) = e u (T.map k ≫ f) x)
+  (e' : ∀ u, (T.obj u ⟶ B) ≃ CrossedCocycle (β.comp u.hom.hom))
+  (he' : ∀ {u v : CostructuredArrow P.ι Γ} (k : u ⟶ v) (f : T.obj v ⟶ B) (x : u.left.obj),
+    e' v f (k.left.hom.hom x) = e' u (T.map k ≫ f) x)
+  {s : Cocone T} (hs : IsColimit s) (g : A ⟶ B) (φ : H →* K)
+  (hφ : ∀ γ x, φ (α γ x) = β γ (φ x))
+  (hg : ∀ u (f : T.obj u ⟶ A) (x : u.left.obj), e' u (f ≫ g) x = φ (e u f x))
+
+include hg in
+/-- If the stagewise equivalences are compatible with `g` and `φ`, then the morphism classifying
+`d.map φ hφ` is the morphism classifying `d` composed with `g`. -/
+theorem homEquivOfIsColimit_naturality_symm (d : CrossedCocycle α) :
+    (homEquivOfIsColimit hF b e' he' hs).symm (d.map φ hφ) =
+      (homEquivOfIsColimit hF b e he hs).symm d ≫ g := by
+  refine hs.hom_ext fun u ↦ (e' u).injective (CrossedCocycle.ext fun x ↦ ?_)
+  rw [← Category.assoc, ι_app_comp_homEquivOfIsColimit_symm,
+    ι_app_comp_homEquivOfIsColimit_symm, hg, Equiv.apply_symm_apply,
+    Equiv.apply_symm_apply, comap_apply, comap_apply, map_apply]
+
+include hg in
+/-- If the stagewise equivalences send `f ≫ g` to the image under the equivariant map `φ` of the
+cocycle of `f`, then the cocycle of `f ≫ g` on the colimit is `(cocycle of f).map φ`. -/
+theorem homEquivOfIsColimit_naturality (f : s.pt ⟶ A) :
+    homEquivOfIsColimit hF b e' he' hs (f ≫ g) =
+      (homEquivOfIsColimit hF b e he hs f).map φ hφ := by
+  apply (homEquivOfIsColimit hF b e' he' hs).symm.injective
+  rw [Equiv.symm_apply_apply,
+    homEquivOfIsColimit_naturality_symm hF b e he e' he' hs g φ hφ hg, Equiv.symm_apply_apply]
 
 end TauCeti.CrossedCocycle

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
 import TauCeti.Algebra.Category.CommAlgCat.Quotient
 import TauCeti.CategoryTheory.Sites.Subsheaf
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # Zariski covers by open subfunctors, and covers detected at fields
@@ -33,6 +34,8 @@ ideal cutting out `U i` at `x` is not contained in `m`; any of its elements outs
 * `TauCeti.FunctorOfPoints.isZariskiLocallyTop_iSup_of_isField`,
   `TauCeti.FunctorOfPoints.jointlySurjectiveZariski_of_isField`: open subfunctors containing all
   points with values in fields form a Zariski cover.
+* `TauCeti.FunctorOfPoints.JointlySurjectiveZariski.exists_mem_of_isLocalRing`: a Zariski cover
+  contains every point with values in a local ring, in particular in a field.
 
 ## References
 
@@ -85,6 +88,16 @@ theorem jointlySurjectiveZariski_iff_isZariskiLocallyTop_iSup {ι : Type*}
       principalLocalizationMap_hom_apply]
     exact IsLocalization.Away.algebraMap_isUnit (S := Localization.Away a) a
 
+/-- A point with values in a local ring lies in a member of every Zariski-jointly surjective
+family. -/
+theorem JointlySurjectiveZariski.exists_mem_of_isLocalRing {ι : Type*} {U : ι → Subfunctor F}
+    (hU : JointlySurjectiveZariski U) {A : CommAlgCat.{u} R} [IsLocalRing A]
+    (x : F.obj (op (op A))) : ∃ i, x ∈ (U i).obj (op (op A)) := by
+  have : IsLocalRing ((forget₂ (CommAlgCat.{u} R) CommRingCat.{u}).obj A) :=
+    inferInstanceAs (IsLocalRing A)
+  exact (Subfunctor.mem_whiskerLeft_iSup_obj_iff _ U _).1
+    (((jointlySurjectiveZariski_iff_isZariskiLocallyTop_iSup U).1 hU).mem_of_isLocalRing x)
+
 /-- Open subfunctors `U i` that together contain every point with values in a field have a union
 that is Zariski-locally everything on commutative `R`-algebras. -/
 theorem isZariskiLocallyTop_iSup_of_isField {ι : Type*} {U : ι → Subfunctor F}
@@ -100,13 +113,10 @@ theorem isZariskiLocallyTop_iSup_of_isField {ι : Type*} {U : ι → Subfunctor 
   have hK : IsField (A ⧸ m') := (Ideal.Quotient.maximal_ideal_iff_isField_quotient m').1 hm
   obtain ⟨i, hi⟩ := h (of R (A ⧸ m')) hK (F.map (quotientMk m').op.op x)
   obtain ⟨I, hI⟩ := (isOpenSubfunctor_iff _).1 (hU i) A x
-  obtain ⟨a, haI, ham⟩ : ∃ a ∈ I, a ∉ m' := by
-    by_contra! H
-    have : Nontrivial (A ⧸ m') := hK.nontrivial
-    have hbot : I.map ((quotientMk m').hom : A →+* of R (A ⧸ m')) = ⊥ := by
-      rw [hom_quotientMk]
-      exact Ideal.map_mk_eq_bot_of_le H
-    exact bot_ne_top (hbot.symm.trans ((hI _ _).1 hi))
+  have hIm := (hI _ _).1 hi
+  rw [hom_quotientMk] at hIm
+  have : m'.IsMaximal := hm
+  obtain ⟨a, haI, ham⟩ := Set.not_subset.1 (Ideal.map_mk_eq_top_iff_not_le.1 hIm)
   refine ⟨a, ham, fun B φ hφ ↦ (Subfunctor.mem_whiskerLeft_iSup_obj_iff _ U _).2
     ⟨i, (hI B φ).2 (Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ haI) hφ)⟩⟩
 

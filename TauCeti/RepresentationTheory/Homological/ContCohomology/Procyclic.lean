@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
+import TauCeti.Algebra.Group.Action.Quotient
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
@@ -75,18 +76,10 @@ private theorem explicitCoeff1_injective_of_splitProjection {g : G}
   | _ c =>
     obtain ⟨n, hn⟩ := (explicitCoeff1_eq_zero_iff G M f hf c).mp
       (AddMonoidHom.mem_ker.mp hx)
-    have hfn : g • n - n = f (c.val g) := hn g
-    have hfsmul : f (g • s n) = g • f (s n) := f.map_smul g (s n)
-    let z := c.val g - (g • s n - s n)
-    have hz : f z = 0 := by
-      dsimp only [z]
-      rw [map_sub, map_sub, hfsmul, hfs, ← hfn, sub_self]
-    obtain ⟨m, hm⟩ := hker z hz
-    have hvalue : g • (s n + m) - (s n + m) = c.val g := by
-      calc
-        _ = (g • s n - s n) + (g • m - m) := by rw [smul_add]; abel
-        _ = _ := by rw [hm]; dsimp only [z]; abel
-    exact H1_mk_eq_zero_of_dense_zpowers hg c (s n + m) hvalue
+    obtain ⟨m, hm⟩ := exists_smul_sub_eq_of_quotient g f
+      (fun x hx ↦ hker x (AddMonoidHom.mem_ker.mp hx)) (x := c.val g) (m := s n)
+      (by rw [hfs]; exact hn g)
+    exact H1_mk_eq_zero_of_dense_zpowers hg c m hm
 
 /-- A split coefficient projection induces an isomorphism on first continuous cohomology
 when the image of the generator minus the identity contains the kernel of the projection. -/

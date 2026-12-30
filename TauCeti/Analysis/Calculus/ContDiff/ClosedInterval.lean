@@ -10,8 +10,8 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Order.Interval.Set.ProjIcc
 public import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 public import TauCeti.Topology.Order.ExtendIoo
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Calculus.IntervalIntegral.ParametricPrimitive
+import Mathlib.Analysis.Calculus.ContDiff.Operations
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.Topology.Order.ProjIcc
 
 /-!
@@ -34,6 +34,10 @@ The endpoint argument uses Mathlib's
 `hasFDerivWithinAt_closure_of_tendsto_fderiv`; higher orders use
 `iteratedDerivWithin_succ` and the native criterion for `ContDiffOn` in terms of iterated
 derivatives. No completeness assumption on the codomain is needed.
+
+On `[a, b]`, degenerate or not, the iterated derivatives within the interval of a `C^n` function are
+continuous up to order `n` (`ContDiffOn.continuousOn_iteratedDerivWithin_Icc`), hence interval
+integrable when `a ≤ b` (`ContDiffOn.intervalIntegrable_iteratedDerivWithin_Icc`).
 
 `ContDiffOn.isBounded_image_deriv` bounds the derivative of a `C¹` function on a closed interval:
 it agrees with the continuous within-interval derivative away from the two endpoints.
@@ -71,6 +75,24 @@ public section
 
 open Set Filter Topology
 open scoped ContDiff
+
+/-- If `f` is `C^n` on `[a, b]` and `k ≤ n`, then the `k`-th iterated derivative within `[a, b]` is
+continuous on `[a, b]`. The interval may be degenerate, unlike in Mathlib's
+`ContDiffOn.continuousOn_iteratedDerivWithin`, which needs unique derivatives. -/
+theorem ContDiffOn.continuousOn_iteratedDerivWithin_Icc {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {f : ℝ → F} {a b : ℝ} {n : ℕ∞ω} {k : ℕ} (hf : ContDiffOn ℝ n f (Icc a b))
+    (hk : k ≤ n) : ContinuousOn (iteratedDerivWithin k f (Icc a b)) (Icc a b) := by
+  rcases lt_or_ge a b with hab | hba
+  · exact hf.continuousOn_iteratedDerivWithin hk (uniqueDiffOn_Icc hab)
+  · exact (subsingleton_Icc_of_ge hba).continuousOn _
+
+/-- If `f` is `C^n` on `[a, b]`, `a ≤ b`, and `k ≤ n`, then the `k`-th iterated derivative within
+`[a, b]` is interval integrable on `[a, b]`. -/
+theorem ContDiffOn.intervalIntegrable_iteratedDerivWithin_Icc {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {f : ℝ → F} {a b : ℝ} {n : ℕ∞ω} {k : ℕ} (hf : ContDiffOn ℝ n f (Icc a b))
+    (hk : k ≤ n) (hab : a ≤ b) :
+    IntervalIntegrable (iteratedDerivWithin k f (Icc a b)) MeasureTheory.volume a b :=
+  (hf.continuousOn_iteratedDerivWithin_Icc hk).intervalIntegrable_of_Icc hab
 
 namespace TauCeti
 
@@ -150,41 +172,34 @@ theorem contDiffOn_Icc_iff_exists_continuous_jet {n : ℕ} :
       ∃ J : ℕ → ℝ → F, EqOn (J 0) f (Icc a b) ∧
         (∀ j ≤ n, ContinuousOn (J j) (Icc a b)) ∧
         ∀ j < n, ∀ x ∈ Ioo a b, HasDerivAt (J j) (J (j + 1) x) x := by
-  rcases lt_or_ge a b with hab | hba
-  swap
-  · refine ⟨fun _ ↦ ⟨fun _ ↦ f, eqOn_refl _ _,
-      fun _ _ ↦ (subsingleton_Icc_of_ge hba).continuousOn _, fun j _ x hx ↦ ?_⟩,
-      fun ⟨J, hzero, hc, hd⟩ ↦ contDiffOn_Icc_of_continuous_jet hzero hc hd⟩
-    exact absurd hx.2 (not_lt.2 (hba.trans hx.1.le))
   constructor
   · intro hf
     refine ⟨fun j ↦ iteratedDerivWithin j f (Icc a b), ?_, ?_, ?_⟩
     · simp only [iteratedDerivWithin_zero]
       exact eqOn_refl _ _
     · intro j hj
-      exact hf.continuousOn_iteratedDerivWithin (by exact_mod_cast hj) (uniqueDiffOn_Icc hab)
+      exact hf.continuousOn_iteratedDerivWithin_Icc (by exact_mod_cast hj)
     · intro j hj x hx
       exact hf.hasDerivAt_iteratedDerivWithin (mod_cast hj) (Icc_mem_nhds hx.1 hx.2)
   · rintro ⟨J, hzero, hc, hd⟩
     exact contDiffOn_Icc_of_continuous_jet hzero hc hd
 
-/-- **`C¹` extension by integration.** For `g` continuous on `[a, b]`, the function
-`t ↦ c + ∫ s in a..t, g (projIcc a b s)` is `C¹` on `ℝ`, with derivative the constant extension
-`g ∘ projIcc a b` of `g`. -/
+/-- **`C¹` extension by integration.** For `a ≤ b` and Banach-valued `g` continuous on `[a, b]`,
+the function `t ↦ c + ∫ s in a..t, g (projIcc a b s)` is `C¹` on `ℝ`. Its derivative is the
+constant extension `g ∘ projIcc a b` of `g`. -/
 theorem _root_.ContinuousOn.contDiff_and_deriv_const_add_integral_comp_projIcc [CompleteSpace F]
     (hg : ContinuousOn g (Icc a b)) (hab : a ≤ b) (c : F) :
     ContDiff ℝ 1 (fun t => c + ∫ s in a..t, g (projIcc a b hab s)) ∧
       deriv (fun t => c + ∫ s in a..t, g (projIcc a b hab s)) =
         fun t => g (projIcc a b hab t) := by
   have hgₑ := hg.comp_projIcc hab
-  exact ⟨contDiff_const.add (by
-    simpa using intervalIntegral.contDiff_primitive_of_contDiff (n := 0) (contDiff_zero.2 hgₑ) a),
+  exact ⟨contDiff_const.add (hgₑ.contDiff_one_primitive a),
     funext fun t => ((hgₑ.integral_hasStrictDerivAt a t).hasDerivAt.const_add _).deriv⟩
 
-/-- **`C²` extension from a closed interval.** Let `v : ℝ → F` be `C¹`, and let `h` be continuous
-on `[a, b]` with `h t` the derivative of `v'` at every `t ∈ (a, b)`. Then there is a `C²` function
-`w` on `ℝ` with `w = v` and `w' = v'` on `[a, b]`, whose second derivative is
-`w'' t = h (projIcc a b t)` everywhere. -/
+/-- **`C²` extension from a closed interval.** Let `a ≤ b` and let `F` be a real Banach space.
+Suppose `v : ℝ → F` is `C¹` and `h` is continuous on `[a, b]` with `h t` the derivative of `v'`
+at every `t ∈ (a, b)`. Then there is a `C²` function `w` on `ℝ` with `w = v` and `w' = v'` on
+`[a, b]`, whose second derivative is `w'' t = h (projIcc a b t)` everywhere. -/
 theorem exists_contDiff_two_eqOn_and_deriv_deriv_eq [CompleteSpace F] (hab : a ≤ b) {v h : ℝ → F}
     (hv : ContDiff ℝ 1 v) (hd : ∀ t ∈ Ioo a b, HasDerivAt (deriv v) (h t) t)
     (hh : ContinuousOn h (Icc a b)) :
@@ -207,8 +222,7 @@ theorem exists_contDiff_two_eqOn_and_deriv_deriv_eq [CompleteSpace F] (hab : a �
   -- `w = v a + ∫ w₂` is `C²`, and is `v` on `[a, b]`.
   set w : ℝ → F := fun t => v a + ∫ s in a..t, w₂ s with hw_def
   have hw : ContDiff ℝ 2 w := contDiff_const.add (by
-    simpa [one_add_one_eq_two] using
-      intervalIntegral.contDiff_primitive_of_contDiff (n := 1) hw₂ a)
+    simpa [one_add_one_eq_two] using hw₂.contDiff_add_one_integral (k := 1) a)
   have hdw : deriv w = w₂ := funext fun t =>
     ((hw₂.continuous.integral_hasStrictDerivAt a t).hasDerivAt.const_add _).deriv
   refine ⟨w, hw, fun t ht => ?_, fun t ht => by rw [hdw, hw₂v t ht], by rw [hdw, hdw₂]⟩

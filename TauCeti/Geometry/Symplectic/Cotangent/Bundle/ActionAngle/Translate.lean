@@ -11,6 +11,7 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 import TauCeti.Geometry.Symplectic.Lagrangian.SymplecticTangent
+import TauCeti.Topology.Instances.AddCircle.Torus
 
 /-!
 # Translating the angles of covectors of a torus
@@ -219,7 +220,7 @@ private theorem surjective_prodMap_coe_actionAngleCover :
     Surjective
       (Prod.map (fun t : ι → ℝ ↦ fun i ↦ (t i : AddCircle p)) (actionAngleCover (ι := ι) p)) :=
   Prod.map_surjective.2
-    ⟨Surjective.piMap fun _ ↦ QuotientAddGroup.mk_surjective, surjective_actionAngleCover p⟩
+    ⟨AddCircle.surjective_coe_pi fun _ ↦ p, surjective_actionAngleCover p⟩
 
 /-- The differential of `[·] × κ` at `(t, y)` sends `(u, w)` to `(u, dκ w)`. -/
 private theorem mfderiv_prodMap_coe_actionAngleCover {t : ι → ℝ} {y : (ι → ℝ) × (ι → ℝ)}

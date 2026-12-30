@@ -41,6 +41,8 @@ by feeding in the character formula.
 
 ## Main definitions
 
+* `RootPairing.kostantPairing`: the pairing `g ↦ ∑_ν g_ν P(ν - μ)`, as an additive map
+  `ℤ[M] →+ ℤ`.
 * `RootPairing.kostantMultiplicity`: the alternating sum `∑_{w ∈ W} sgn(w) P(w ⬝ λ - μ)`.
 
 ## Main results
@@ -79,18 +81,21 @@ variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
 
 /-- The pairing of `ℤ[M]` against the formal series `∑_ν P(ν) e^{-ν}` inverse to the Weyl
 denominator, read at `μ`: it sends `e^x` to `P(x - μ)`. Packaging it as an additive map is what
-lets the expansions below be pushed through sums; the public statements spell it out as a
-`Finsupp.sum`. -/
-private noncomputable def kostantPairing (mu : M) : AddMonoidAlgebra ℤ M →+ ℤ :=
+lets expansions of elements of `ℤ[M]` be pushed through sums; the other statements spell it out as
+a `Finsupp.sum`, by `RootPairing.kostantPairing_apply`. -/
+noncomputable def kostantPairing (mu : M) : AddMonoidAlgebra ℤ M →+ ℤ :=
   (Finsupp.linearCombination ℤ fun x ↦ (kostantPartition P b (x - mu) : ℤ)).toAddMonoidHom.comp
     AddMonoidAlgebra.coeffAddEquiv.toAddMonoidHom
 
-private lemma kostantPairing_single (mu x : M) (c : ℤ) :
+/-- The pairing sends `c e^x` to `c P(x - μ)`. -/
+@[simp]
+lemma kostantPairing_single (mu x : M) (c : ℤ) :
     kostantPairing P b mu (AddMonoidAlgebra.single x c)
       = c * (kostantPartition P b (x - mu) : ℤ) := by
   simp [kostantPairing, AddMonoidAlgebra.coeff_single]
 
-private lemma kostantPairing_apply (mu : M) (g : AddMonoidAlgebra ℤ M) :
+/-- The pairing of `g` against the partition series at `μ` is `∑_x g_x P(x - μ)`. -/
+lemma kostantPairing_apply (mu : M) (g : AddMonoidAlgebra ℤ M) :
     kostantPairing P b mu g = g.coeff.sum fun x c ↦ c * (kostantPartition P b (x - mu) : ℤ) := by
   simp [kostantPairing, Finsupp.linearCombination_apply]
 

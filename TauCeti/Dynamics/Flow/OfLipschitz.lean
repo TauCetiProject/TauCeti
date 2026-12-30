@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.Flow
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.Analysis.ODE.InitialCondition
 import Mathlib.Analysis.ODE.ExistUnique
 import TauCeti.Analysis.Calculus.Taylor.LipschitzDeriv
@@ -26,11 +27,14 @@ the initial condition, and the joint continuity required by `Flow` is
 ## Main declarations
 
 * `TauCeti.flowOfLipschitz`: the flow of a globally Lipschitz vector field on a Banach space.
+* `ODE.measurableEmbedding_globalSolution`: its time-`t` maps are measurable embeddings.
 * `TauCeti.contDiff_flowOfLipschitz` and `TauCeti.contDiff_flowOfLipschitz_apply`: a globally
-  `C^(n+1)` field has a `C^(n+1)` flow, jointly and at each fixed time.
+  `C^n` field has a `C^n` flow, jointly and at each fixed time, for every `n : ℕ∞`.
 * `TauCeti.hasDerivAt_flowOfLipschitz` and `TauCeti.isIntegralCurve_flowOfLipschitz`: its
   orbits solve the differential equation.
 * `TauCeti.eq_flowOfLipschitz`: every global solution is an orbit of the flow.
+* `TauCeti.contDiff_flowOfLipschitz_param`: the flows of a jointly Lipschitz, jointly `C^n` family
+  of vector fields are jointly `C^n` in the parameter, the time and the initial condition.
 * `TauCeti.eq_flowOfLipschitz_of_isIntegralCurveOn`: the corresponding uniqueness statement for a
   solution on any time set containing the interval between zero and the chosen time.
 * `TauCeti.isIntegralCurve_flowOfLipschitz_sub` and
@@ -86,30 +90,43 @@ noncomputable def flowOfLipschitz (v : E → E) {K : ℝ≥0} (hv : LipschitzWit
 theorem flowOfLipschitz_apply (hv : LipschitzWith K v) (t : ℝ) (x : E) :
     flowOfLipschitz v hv t x = ODE.globalSolution v hv x t := (rfl)
 
+/-- The time-`t` map of a globally Lipschitz vector field on a Banach space is a measurable
+embedding, since it is a homeomorphism: the time-`(-t)` map inverts it. -/
+theorem _root_.ODE.measurableEmbedding_globalSolution [MeasurableSpace E] [BorelSpace E]
+    (hv : LipschitzWith K v) (t : ℝ) : MeasurableEmbedding fun x ↦ ODE.globalSolution v hv x t := by
+  have h : (fun x ↦ ODE.globalSolution v hv x t) = (flowOfLipschitz v hv).toHomeomorph t :=
+    funext fun x ↦ by rw [Flow.toHomeomorph_apply, flowOfLipschitz_apply]
+  rw [h]
+  exact ((flowOfLipschitz v hv).toHomeomorph t).measurableEmbedding
+
 /-- **Independence of the Lipschitz bound.** Two Lipschitz witnesses for the same vector field,
 with possibly different constants, produce the same flow. -/
 theorem flowOfLipschitz_congr {K' : ℝ≥0} (hv : LipschitzWith K v) (hv' : LipschitzWith K' v) :
     flowOfLipschitz v hv = flowOfLipschitz v hv' :=
   Flow.ext fun t x ↦ congrFun (ODE.globalSolution_congr v hv hv' x) t
 
-/-- **A globally Lipschitz `C^(n+1)` vector field has a `C^(n+1)` global flow**, jointly in time
-and the initial condition. -/
-theorem contDiff_flowOfLipschitz (n : ℕ) (v : E → E) (hv : LipschitzWith K v)
-    (hvs : ContDiff ℝ (n + 1) v) :
-    ContDiff ℝ (n + 1) (Function.uncurry (flowOfLipschitz v hv)) := by
-  convert (ODE.contDiff_globalSolution (n := n) v hv (by exact_mod_cast hvs)).comp
-    (contDiff_snd.prodMk contDiff_fst) using 1
-  funext p
-  rw [Function.comp_apply, Function.uncurry_apply_pair, flowOfLipschitz_apply]
+/-- **A globally Lipschitz `C^n` vector field has a `C^n` global flow**, jointly in time and the
+initial condition, for every `n : ℕ∞`. -/
+theorem contDiff_flowOfLipschitz (n : ℕ∞) (v : E → E) (hv : LipschitzWith K v)
+    (hvs : ContDiff ℝ n v) :
+    ContDiff ℝ n (Function.uncurry (flowOfLipschitz v hv)) := by
+  refine contDiff_iff_forall_nat_le.2 fun m hm ↦ ?_
+  cases m with
+  | zero => exact contDiff_zero.2 (flowOfLipschitz v hv).cont'
+  | succ m =>
+    convert (ODE.contDiff_globalSolution (n := m) v hv
+      (by exact_mod_cast hvs.of_le (by exact_mod_cast hm))).comp
+      (contDiff_snd.prodMk contDiff_fst) using 1
+    · push_cast; rfl
+    funext p
+    rw [Function.comp_apply, Function.uncurry_apply_pair, flowOfLipschitz_apply]
 
-/-- At each fixed time, the flow of a globally Lipschitz `C^(n+1)` vector field is `C^(n+1)` in
-the initial condition. -/
-theorem contDiff_flowOfLipschitz_apply (n : ℕ) (v : E → E) (hv : LipschitzWith K v)
-    (hvs : ContDiff ℝ (n + 1) v) (t : ℝ) :
-    ContDiff ℝ (n + 1) (flowOfLipschitz v hv t) := by
-  convert ODE.contDiff_globalSolution_apply (n := n) v hv (by exact_mod_cast hvs) t using 1
-  funext x
-  rw [flowOfLipschitz_apply]
+/-- At each fixed time, the flow of a globally Lipschitz `C^n` vector field is `C^n` in the initial
+condition, for every `n : ℕ∞`. -/
+theorem contDiff_flowOfLipschitz_apply (n : ℕ∞) (v : E → E) (hv : LipschitzWith K v)
+    (hvs : ContDiff ℝ n v) (t : ℝ) :
+    ContDiff ℝ n (flowOfLipschitz v hv t) :=
+  (contDiff_flowOfLipschitz n v hv hvs).comp (contDiff_const.prodMk contDiff_id)
 
 /-- Every orbit of the flow solves the differential equation. -/
 theorem hasDerivAt_flowOfLipschitz (hv : LipschitzWith K v) (x : E) (t : ℝ) :
@@ -125,6 +142,29 @@ theorem isIntegralCurve_flowOfLipschitz (hv : LipschitzWith K v) (x : E) :
 theorem eq_flowOfLipschitz (hv : LipschitzWith K v) {γ : ℝ → E}
     (hγ : ∀ t, HasDerivAt γ (v (γ t)) t) (t : ℝ) : γ t = flowOfLipschitz v hv t (γ 0) :=
   congrFun (ODE.eq_globalSolution v hv hγ) t
+
+/-- **The flows of a family of fields are jointly `C^n`.** Let `v (p, ·)` be vector fields on `E`,
+jointly Lipschitz and jointly `C^n` in the parameter `p` and the point. Then their flows are jointly
+`C^n` in the parameter, the time and the initial condition. The hypothesis `hvp` only fixes the
+Lipschitz bound through which the flows are stated, see `TauCeti.flowOfLipschitz_congr`. -/
+theorem contDiff_flowOfLipschitz_param {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+    [CompleteSpace P] {n : ℕ∞} {K' : ℝ≥0} {v : P × E → E} (hv : LipschitzWith K v)
+    (hvs : ContDiff ℝ n v) (hvp : ∀ p, LipschitzWith K' fun x ↦ v (p, x)) :
+    ContDiff ℝ n fun q : P × ℝ × E ↦
+      flowOfLipschitz (fun x ↦ v (q.1, x)) (hvp q.1) q.2.1 q.2.2 := by
+  -- The flows are the second component of the flow of the field `(0, v)` on `P × E`.
+  have hw : LipschitzWith (max 0 K) fun q : P × E ↦ ((0 : P), v q) :=
+    (LipschitzWith.const 0).prodMk hv
+  have hflow (q : P × ℝ × E) : flowOfLipschitz _ hw q.2.1 (q.1, q.2.2) =
+      (q.1, flowOfLipschitz (fun x ↦ v (q.1, x)) (hvp q.1) q.2.1 q.2.2) := by
+    simpa only [Flow.map_zero_apply] using (eq_flowOfLipschitz hw
+      (γ := fun t ↦ (q.1, flowOfLipschitz (fun x ↦ v (q.1, x)) (hvp q.1) t q.2.2))
+      (fun t ↦ (hasDerivAt_const t q.1).prodMk
+        (hasDerivAt_flowOfLipschitz (hvp q.1) q.2.2 t)) q.2.1).symm
+  have h : ContDiff ℝ n fun q : P × ℝ × E ↦ (flowOfLipschitz _ hw q.2.1 (q.1, q.2.2)).2 :=
+    contDiff_snd.comp ((contDiff_flowOfLipschitz n _ hw (contDiff_const.prodMk hvs)).comp
+      (f := fun q : P × ℝ × E ↦ (q.2.1, (q.1, q.2.2))) (by fun_prop))
+  simpa only [hflow] using h
 
 /-- **Uniqueness on a time set.** An integral curve on a set containing the interval between zero
 and `t` agrees at `t` with the globally Lipschitz flow through its value at zero. -/

@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.Dual
+public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Pullback
-import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 
 /-!
 # Pullback of the dual of a line bundle
@@ -183,6 +182,24 @@ theorem evaluationDualIso_pullback :
     (pullback_obj_obj f B) (InvertibleSheaf.dual_obj (B'))
 
 end TwistedToUnit
+
+/-- The monoidal evaluation of a pulled-back line bundle agrees with the pullback of evaluation
+through the tensor, dual, and unit comparisons. -/
+@[reassoc]
+theorem tensorDualUnitIso_pullback (D : InvertibleSheaf Y) :
+    δ (pullback f) D D.dual ≫ ((pullback f).obj D ◁ (pullbackDualIso f D).hom) ≫
+        (tensorDualUnitIso ((pullback f).obj D)).hom =
+      (pullback f).map (tensorDualUnitIso D).hom ≫ η (pullback f) := by
+  apply ObjectProperty.hom_ext
+  simp only [ObjectProperty.FullSubcategory.comp_hom, tensorDualUnitIso_hom_hom,
+    pullback_δ_hom, pullback_map, pullback_η_hom, Category.assoc, eqToHom_trans_assoc,
+    eqToHom_refl, Category.id_comp]
+  -- The underlying whisker is the module whisker in the evaluation comparison.
+  change eqToHom _ ≫ δ (Scheme.Modules.pullback f) D.obj D.dual.obj ≫
+      (eqToHom (pullback_obj_obj f D).symm ⊗ₘ eqToHom (pullback_obj_obj f D.dual).symm) ≫
+      (((pullback f).obj D).obj ◁ (pullbackDualIso f D).hom.hom) ≫
+      (evaluationDualIso ((pullback f).obj D)).hom = _
+  rw [tensorHom_comp_whiskerLeft_assoc, evaluationDualIso_pullback]
 
 /-- The twist comparison on underlying modules is the tensor comparison followed by the
 pullback comparison for the dual of the target. -/

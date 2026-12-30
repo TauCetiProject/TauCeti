@@ -1,0 +1,265 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.BassK1.ScalarChange
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.BassK1.Transfer
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Ring
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.ScalarChange
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Transfer.Basic
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.TensorAction
+public import TauCeti.CategoryTheory.GrothendieckGroup.Monoidal.BassK1
+
+/-!
+# The action of `K₀` of a commutative ring on `K₁` of an algebra
+
+Let `A` be a commutative ring and `B` a possibly noncommutative `A`-algebra. Tensoring an
+automorphism `a` of a finitely generated projective right `B`-module `X` with a finitely generated
+projective `A`-module `P` gives an automorphism `a ⊗ 1` of `X ⊗[A] P`, and this makes `K₁(B)` a
+module over the commutative ring `K₀(A)`:
+
+```text
+[P] • [X, a] = [X ⊗[A] P, a ⊗ 1].
+```
+
+As a module structure, the action is biadditive, `0` acts as zero, `[A] = 1` acts as the identity,
+and acting by `[P]` and then by `[Q]` is acting by `[P ⊗[A] Q]`. In multiplicative notation for
+`K₁(B)`, a free module of rank `n` acts as `x ↦ xⁿ`.
+
+The action is compatible with change of rings. For a homomorphism `f : B → C` of `A`-algebras, the
+induced map `f^* : K₁(B) → K₁(C)` is `K₀(A)`-linear, and so is the transfer `f_* : K₁(C) → K₁(B)`
+when it is defined. For commutative rings `A → A'` and an `A'`-algebra `B`, the action of `K₀(A)` on
+`K₁(B)` is the action of `K₀(A')` restricted along `K₀(A) → K₀(A')`. For a finite projective
+`A`-algebra `B` and the transfer from `K₁(B)` to `K₁(A)` there are the **projection formulas**
+
+```text
+f_* (f^* x) = [B] • x,        f_* (y • f^* x) = f_* y • x,        f_* (f^* r • z) = r • f_* z
+```
+
+for `x ∈ K₁(A)`, `r ∈ K₀(A)`, `y ∈ K₀(B)` and `z ∈ K₁(B)`, where `B` is assumed commutative in the
+last two. In particular `f_* (f^* x) = x ^ n` if `B` is free of rank `n` over `A`; for instance,
+extension along the diagonal `k → k × k` followed by the transfer sends `x` to `x²`.
+
+The group `K₁(B)` is written multiplicatively as `TauCeti.AlgebraicK1 B`, so the module structure is
+on `Additive (AlgebraicK1 B)`.
+
+## Main definitions
+
+* `TauCeti.AlgebraicK1.instModuleSplitK0`: the `K₀(A)`-module structure on `K₁(B)`.
+
+## Main results
+
+* `TauCeti.AlgebraicK1.splitK0_of_smul_bassK1Equiv_of`: `[P] • [X, a] = [X ⊗[A] P, a ⊗ 1]`.
+* `TauCeti.AlgebraicK1.splitK0_of_smul_of_basis`: a free module of rank `n` acts as multiplication
+  by `n`.
+* `TauCeti.AlgebraicK1.toAdditive_map_smul`, `AlgHom.algebraicK1Transfer_smul`: `f^*` and `f_*` are
+  `K₀(A)`-linear.
+* `TauCeti.AlgebraicK1.finiteProjectiveModulesSplitK0Extend_smul`: compatibility with extension of
+  the base ring `A`.
+* `RingHom.algebraicK1Transfer_map`: `f_* (f^* x) = [B] • x`;
+  `RingHom.algebraicK1Transfer_map_of_basis` is the case of a free algebra.
+* `RingHom.algebraicK1Transfer_smul_map` and
+  `RingHom.algebraicK1Transfer_finiteProjectiveModulesSplitK0Extend_smul`: the projection formulas
+  for a commutative algebra.
+
+## References
+
+* Charles A. Weibel, *The K-book: An Introduction to Algebraic K-theory*, Chapter III, §1,
+  1.6.1 (p. 185) for the action of `K₀(R)` on `K₁(R)`, and Lemma 1.7 for the transfer.
+-/
+
+public noncomputable section
+
+open CategoryTheory MonoidalCategory MonoidalLeftAction TauCeti
+
+universe u
+
+attribute [local instance] FiniteProjectiveModules.tensorLeftAction
+
+namespace TauCeti.AlgebraicK1
+
+section Action
+
+variable (A : Type u) [CommRing A] (B : Type u) [Ring B] [Algebra A B]
+
+/-- **`K₀` of a commutative ring acts on `K₁` of an algebra.** For a commutative ring `A` and an
+`A`-algebra `B`, the class of a finitely generated projective `A`-module `P` sends the class of an
+automorphism `a` of a finitely generated projective right `B`-module `X` to the class of the
+automorphism `a ⊗ 1` of `X ⊗[A] P` (`TauCeti.AlgebraicK1.splitK0_of_smul_bassK1Equiv_of`). -/
+instance instModuleSplitK0 :
+    Module (SplitK0.{u} (finiteProjectiveModules A).FullSubcategory) (Additive (AlgebraicK1 B)) :=
+  (FiniteProjectiveRight.bassK1Equiv B).symm.module _
+
+variable {A B}
+
+/-- The comparison of Bass's `K₁` with algebraic `K₁` is linear over `K₀(A)`. -/
+@[simp]
+theorem _root_.TauCeti.FiniteProjectiveRight.bassK1Equiv_smul
+    (r : SplitK0.{u} (finiteProjectiveModules A).FullSubcategory)
+    (x : BassK1 (FiniteProjectiveRight B)) :
+    FiniteProjectiveRight.bassK1Equiv B (r • x) =
+      r • FiniteProjectiveRight.bassK1Equiv B x :=
+  ((FiniteProjectiveRight.bassK1Equiv B).symm.linearEquiv _).symm.map_smul r x
+
+/-- **The action on classes.** `[P] • [X, a] = [X ⊗[A] P, a ⊗ 1]`. -/
+@[simp]
+theorem splitK0_of_smul_bassK1Equiv_of (P : (finiteProjectiveModules A).FullSubcategory)
+    {X : FiniteProjectiveRight B} (a : X ≅ X) :
+    SplitK0.of.{u} P • FiniteProjectiveRight.bassK1Equiv B (BassK1.of a) =
+      FiniteProjectiveRight.bassK1Equiv B
+        (BassK1.of ((actionLeft (FiniteProjectiveRight B) P).mapIso a)) := by
+  rw [← FiniteProjectiveRight.bassK1Equiv_smul, BassK1.of_smul_of]
+
+/-- **Free modules act by powers.** The class of an `A`-module with a basis of `n` elements acts on
+`K₁(B)` as multiplication by `n`, that is as `x ↦ xⁿ` in multiplicative notation. -/
+theorem splitK0_of_smul_of_basis {ι : Type*} [Fintype ι]
+    {P : (finiteProjectiveModules A).FullSubcategory} (b : Module.Basis ι A P.obj)
+    (x : Additive (AlgebraicK1 B)) : SplitK0.of.{u} P • x = Fintype.card ι • x := by
+  rw [SplitK0.of_eq_nsmul_of_linearEquiv_fin (R' := finiteProjectiveModulesRegular A)
+      (b.reindex (Fintype.equivFin ι)).equivFun (.refl _ _),
+    FiniteProjectiveModules.splitK0_of_finiteProjectiveModulesRegular, smul_assoc, one_smul]
+
+/-- **The map on `K₁` induced by a homomorphism of `A`-algebras is `K₀(A)`-linear.** -/
+theorem toAdditive_map_smul {C : Type u} [Ring C] [Algebra A C] (f : B →ₐ[A] C)
+    (r : SplitK0.{u} (finiteProjectiveModules A).FullSubcategory) (x : Additive (AlgebraicK1 B)) :
+    (AlgebraicK1.map (f : B →+* C)).toAdditive (r • x) =
+      r • (AlgebraicK1.map (f : B →+* C)).toAdditive x := by
+  obtain ⟨x, rfl⟩ := (FiniteProjectiveRight.bassK1Equiv B).surjective x
+  rw [← FiniteProjectiveRight.bassK1Equiv_smul, ← FiniteProjectiveRight.bassK1Equiv_bassK1Map,
+    ← FiniteProjectiveRight.bassK1Equiv_bassK1Map, ← FiniteProjectiveRight.bassK1Equiv_smul]
+  -- The ring homomorphism underlying `AlgHom.op f` is `RingHom.op f` by definition
+  -- (`AlgHom.toRingHom_op`). The isomorphism is used through this identity: rewriting would have to
+  -- transport it between the functors that depend on the homomorphism.
+  exact congrArg _ <| BassK1.map_smul_eq_smul_map (AddMonoidHom.id _) _
+    (fun P ↦ ⟨P, rfl, ⟨FiniteProjectiveModules.actionLeftCompExtendScalarsIso (AlgHom.op f) P⟩⟩) r x
+
+/-- **Extension of the base ring.** For commutative rings `A → A'` and an `A'`-algebra `B`, a class
+in `K₀(A)` acts on `K₁(B)` as its image in `K₀(A')` does. -/
+theorem finiteProjectiveModulesSplitK0Extend_smul {A' : Type u} [CommRing A'] [Algebra A A']
+    [Algebra A' B] [IsScalarTower A A' B]
+    (r : SplitK0.{u} (finiteProjectiveModules A).FullSubcategory) (x : Additive (AlgebraicK1 B)) :
+    (algebraMap A A').finiteProjectiveModulesSplitK0Extend r • x = r • x := by
+  obtain ⟨x, rfl⟩ := (FiniteProjectiveRight.bassK1Equiv B).surjective x
+  have h := BassK1.map_smul_eq_smul_map
+    (algebraMap A A').finiteProjectiveModulesSplitK0Extend.toAddMonoidHom
+    (𝟭 (FiniteProjectiveRight B)) (fun P ↦ ⟨_, RingHom.finiteProjectiveModulesSplitK0Extend_of _ P,
+      ⟨Functor.rightUnitor _ ≪≫
+        (FiniteProjectiveModules.actionLeftExtendScalarsIso Bᵐᵒᵖ P).symm ≪≫
+          (Functor.leftUnitor _).symm⟩⟩) r x
+  rw [BassK1.map_id, AddMonoidHom.id_apply, AddMonoidHom.id_apply] at h
+  rw [← FiniteProjectiveRight.bassK1Equiv_smul, ← FiniteProjectiveRight.bassK1Equiv_smul]
+  exact congrArg _ h.symm
+
+end Action
+
+end TauCeti.AlgebraicK1
+
+namespace AlgHom
+
+variable {A B C : Type u} [CommRing A] [Ring B] [Ring C] [Algebra A B] [Algebra A C]
+  (f : B →ₐ[A] C)
+  (hfin : letI := (RingHom.op (f : B →+* C)).toModule; Module.Finite Bᵐᵒᵖ Cᵐᵒᵖ)
+  (hproj : letI := (RingHom.op (f : B →+* C)).toModule; Module.Projective Bᵐᵒᵖ Cᵐᵒᵖ)
+
+/-- **The transfer on `K₁` along a homomorphism of `A`-algebras is `K₀(A)`-linear.** -/
+theorem algebraicK1Transfer_smul (r : SplitK0.{u} (finiteProjectiveModules A).FullSubcategory)
+    (x : Additive (AlgebraicK1 C)) :
+    ((f : B →+* C).algebraicK1Transfer hfin hproj).toAdditive (r • x) =
+      r • ((f : B →+* C).algebraicK1Transfer hfin hproj).toAdditive x := by
+  obtain ⟨x, rfl⟩ := (FiniteProjectiveRight.bassK1Equiv C).surjective x
+  rw [← FiniteProjectiveRight.bassK1Equiv_smul, ← RingHom.bassK1Equiv_bassK1Map_restrictScalars,
+    ← RingHom.bassK1Equiv_bassK1Map_restrictScalars, ← FiniteProjectiveRight.bassK1Equiv_smul]
+  -- As for `f^*`, the ring homomorphism underlying `AlgHom.op f` is `RingHom.op f` by definition
+  -- (`AlgHom.toRingHom_op`).
+  exact congrArg _ <| BassK1.map_smul_eq_smul_map (AddMonoidHom.id _)
+    ((RingHom.op (f : B →+* C)).finiteProjectiveModulesRestrictScalars hfin hproj)
+    (fun P ↦ ⟨P, rfl, ⟨FiniteProjectiveModules.actionLeftCompRestrictScalarsIso (AlgHom.op f) P
+      hfin hproj⟩⟩) r x
+
+end AlgHom
+
+namespace RingHom
+
+section Projection
+
+variable {A B : Type u} [CommRing A] [Ring B] [Algebra A B]
+
+/-- **Transfer after extension of scalars.** For a finite projective algebra `B` over a commutative
+ring `A`, the composite `K₁(A) → K₁(B) → K₁(A)` is the action of the class `[B] ∈ K₀(A)`. -/
+theorem algebraicK1Transfer_map [Module.Finite A B] [Module.Projective A B]
+    (x : Additive (AlgebraicK1 A)) :
+    ((algebraMap A B).algebraicK1Transfer (finite_op_algebraMap_iff.2 ‹_›)
+        (projective_op_algebraMap_iff.2 ‹_›)).toAdditive
+          ((AlgebraicK1.map (algebraMap A B)).toAdditive x) =
+      SplitK0.of.{u} (FiniteProjectiveModules.of A B) • x := by
+  obtain ⟨x, rfl⟩ := (FiniteProjectiveRight.bassK1Equiv A).surjective x
+  rw [← FiniteProjectiveRight.bassK1Equiv_bassK1Map, ← FiniteProjectiveRight.bassK1Equiv_smul,
+    ← bassK1Equiv_bassK1Map_restrictScalars, BassK1.of_smul, ← AddMonoidHom.comp_apply,
+    ← BassK1.map_comp, BassK1.map_congr _
+      (FiniteProjectiveModules.extendScalarsCompRestrictScalarsIso A B)]
+
+/-- **Transfer after extension of scalars along a free algebra.** If an algebra `B` over a
+commutative ring `A` has a basis of `n` elements, then the composite `K₁(A) → K₁(B) → K₁(A)` is
+`x ↦ xⁿ`. -/
+theorem algebraicK1Transfer_map_of_basis {ι : Type*} [Fintype ι] (b : Module.Basis ι A B)
+    (x : AlgebraicK1 A) :
+    (algebraMap A B).algebraicK1Transfer (finite_op_algebraMap_iff.2 (.of_basis b))
+        (projective_op_algebraMap_iff.2 (.of_basis b)) (AlgebraicK1.map (algebraMap A B) x) =
+      x ^ Fintype.card ι := by
+  have : Module.Finite A B := .of_basis b
+  have : Module.Projective A B := .of_basis b
+  simpa only [MonoidHom.toAdditive_apply_apply, toMul_ofMul, toMul_nsmul] using
+    congrArg Additive.toMul <| (algebraicK1Transfer_map (.ofMul x)).trans
+      (AlgebraicK1.splitK0_of_smul_of_basis (P := FiniteProjectiveModules.of A B) b _)
+
+end Projection
+
+section ProjectionComm
+
+variable {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
+
+/-- **The projection formula, for classes extended from `K₀(A)`.** For a commutative finite
+projective `A`-algebra `B`, `f_* (f^* r • x) = r • f_* x` for `r ∈ K₀(A)` and `x ∈ K₁(B)`. -/
+theorem algebraicK1Transfer_finiteProjectiveModulesSplitK0Extend_smul
+    (hfin : letI := (RingHom.op (algebraMap A B)).toModule; Module.Finite Aᵐᵒᵖ Bᵐᵒᵖ)
+    (hproj : letI := (RingHom.op (algebraMap A B)).toModule; Module.Projective Aᵐᵒᵖ Bᵐᵒᵖ)
+    (r : SplitK0.{u} (finiteProjectiveModules A).FullSubcategory) (x : Additive (AlgebraicK1 B)) :
+    ((algebraMap A B).algebraicK1Transfer hfin hproj).toAdditive
+        ((algebraMap A B).finiteProjectiveModulesSplitK0Extend r • x) =
+      r • ((algebraMap A B).algebraicK1Transfer hfin hproj).toAdditive x := by
+  rw [AlgebraicK1.finiteProjectiveModulesSplitK0Extend_smul]
+  -- The ring homomorphism underlying `Algebra.ofId A B` is `algebraMap A B` by definition
+  -- (`Algebra.toRingHom_ofId`); the transfer depends on it, so `rw` cannot replace it.
+  exact (Algebra.ofId A B).algebraicK1Transfer_smul hfin hproj r x
+
+/-- **The projection formula, for classes extended from `K₁(A)`.** For a commutative finite
+projective `A`-algebra `B`, `f_* (y • f^* x) = f_* y • x` for `y ∈ K₀(B)` and `x ∈ K₁(A)`, where
+`f_* y` is the transfer on projective `K₀`. -/
+theorem algebraicK1Transfer_smul_map [Module.Finite A B] [Module.Projective A B]
+    (y : SplitK0.{u} (finiteProjectiveModules B).FullSubcategory) (x : Additive (AlgebraicK1 A)) :
+    ((algebraMap A B).algebraicK1Transfer (finite_op_algebraMap_iff.2 ‹_›)
+        (projective_op_algebraMap_iff.2 ‹_›)).toAdditive
+          (y • (AlgebraicK1.map (algebraMap A B)).toAdditive x) =
+      (algebraMap A B).finiteProjectiveModulesK0Restrict (by rwa [RingHom.toModule_algebraMap])
+        (by rwa [RingHom.toModule_algebraMap]) y • x := by
+  obtain ⟨x, rfl⟩ := (FiniteProjectiveRight.bassK1Equiv A).surjective x
+  rw [← FiniteProjectiveRight.bassK1Equiv_bassK1Map, ← FiniteProjectiveRight.bassK1Equiv_smul,
+    ← FiniteProjectiveRight.bassK1Equiv_smul, ← bassK1Equiv_bassK1Map_restrictScalars]
+  have h := BassK1.map_smul_map_eq_smul_map
+    ((algebraMap A B).finiteProjectiveModulesK0Restrict (by rwa [RingHom.toModule_algebraMap])
+      (by rwa [RingHom.toModule_algebraMap]))
+    (RingHom.op (algebraMap A B)).finiteProjectiveModulesExtendScalars
+    ((RingHom.op (algebraMap A B)).finiteProjectiveModulesRestrictScalars
+      (finite_op_algebraMap_iff.2 ‹_›) (projective_op_algebraMap_iff.2 ‹_›))
+    (𝟭 (FiniteProjectiveRight A)) (fun Q ↦ ⟨_, finiteProjectiveModulesK0Restrict_of _ _ _ Q,
+      ⟨FiniteProjectiveModules.extendScalarsCompActionLeftCompRestrictScalarsIso A B Q ≪≫
+        (Functor.leftUnitor _).symm⟩⟩) y x
+  rw [BassK1.map_id, AddMonoidHom.id_apply] at h
+  rw [h]
+
+end ProjectionComm
+
+end RingHom

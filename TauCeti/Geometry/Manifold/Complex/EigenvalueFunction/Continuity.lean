@@ -135,6 +135,13 @@ theorem Compatible.continuousAt_complexLaplacian {κ : SmoothTwoForm 𝓘(ℝ, E
   rw [hfun]
   exact tendsto_finsetSum _ fun j _ ↦ ((continuous_apply j).continuousAt.comp h).tendsto
 
+/-- **Continuity of the complex Laplacian** `Δ_κ φ` of a `C²` function `φ`. -/
+theorem Compatible.continuous_complexLaplacian {κ : SmoothTwoForm 𝓘(ℝ, E) X}
+    (hκ : κ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E X)) {φ : X → ℝ}
+    (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 φ) :
+    Continuous (complexLaplacian E κ φ) :=
+  continuous_iff_continuousAt.2 fun x ↦ hκ.continuousAt_complexLaplacian (hφ x)
+
 end SmoothTwoForm
 
 end TauCeti

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Heights
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Neck
 import TauCeti.Data.Fin.Chain
 import TauCeti.Geometry.Manifold.ContMDiff.HalfCylinder
+import TauCeti.Geometry.Symplectic.Floer.Compactness.RemovableSingularity.Cylinder
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Breaking
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.Geometry.Symplectic.Floer.Rotation
@@ -39,8 +40,8 @@ drifting apart, such that:
   length `ℓ` far from all heights carries energy less than `δ`;
 * the translates `(s, t) ↦ u_n(s + σ_i(n), t)` converge, locally uniformly after `e`, off the
   translates `Z_i + (0, ℤ)` of a finite set `Z_i` of bubbling points of the strip, with
-  `#Z_i * κ ≤ E₀` for a quantum `κ > 0` fixed before the sequence, to a level `v_i`: a `C¹` Floer
-  cylinder off these points, of energy at most `E₀`;
+  `#Z_i * κ ≤ E₀` for a quantum `κ > 0` fixed before the sequence, to a level `v_i`: a `C³` Floer
+  cylinder, defined across these points too, of energy at most `E₀`;
 * there are orbits `x₀ = γ_0, γ_1, …, γ_m = x₁` such that each level `v_i` runs from `γ_i` at
   `s → -∞` to `γ_(i+1)` at `s → ∞`, its loops converging pointwise in `M` and uniformly in time
   after `e`. Without heights, `x₀ = x₁`.
@@ -50,23 +51,26 @@ sets `Z_i`. Compare `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Co
 in a weakly exact manifold, where no sphere bubbles off, chooses the heights at regular action
 values.
 
-**Proof.** The heights are those of
-`exists_pos_forall_exists_strictMono_heights_of_floer`, where the energy concentrates. For any
-finitely many heights, the translates at each height are Floer cylinders of energy at most `E₀`
-(`TauCeti.SmoothTwoForm.isComplexLinearMap_and_integrableOn_and_setIntegral_le_comp_add_right`),
-so along a further subsequence they converge off finitely many bubbling points to a level which
-runs between two orbits
+**Proof.** The heights are those of `exists_pos_forall_exists_strictMono_heights_of_floer`, where
+the energy concentrates. For any finitely many heights, the translates at each height are Floer
+cylinders of energy at most `E₀`
+(`TauCeti.SmoothTwoForm.isComplexLinearMap_and_integrableOn_and_setIntegral_le_comp_add_right`), so
+along a further subsequence they converge off finitely many bubbling points to a level which runs
+between two orbits
 (`exists_pos_forall_exists_mem_periodicSolutions_subseq_off_translates_Icc_cylindrical`), and one
 subsequence serves for all the heights (`TauCeti.extraction_forall_mem_finset`); this is
-`exists_pos_forall_exists_mem_periodicSolutions_subseq_comp_add_off_translates`. The levels
-converge at `t = 0` far out along their ends, where there are no bubbling points, so the matching
-of the heights theorem applies: the end orbit of each level is the start orbit of the next, the
-first level starts at `x₀` and the last one ends at `x₁`.
+`exists_pos_forall_exists_mem_periodicSolutions_subseq_comp_add_off_translates`. The levels converge
+at `t = 0` far out along their ends, where there are no bubbling points, so the matching of the
+heights theorem applies: the end orbit of each level is the start orbit of the next, the first level
+starts at `x₀` and the last one ends at `x₁`. Finally each level, found off the translates of its
+bubbling points, extends across them by the removal of singularities
+(`exists_contMDiff_level_of_finite_energy_cylindrical`), with the same energy and end orbits.
 
 A level may be stationary, when the energy concentrating at its height goes into bubbles at the
 points of `Z_i`; the bubbles are constructed in
-`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Bubble`. The accounting of the energy of
-the necks between the levels is not treated here.
+`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Bubble`. For a closed form `ω`, and `δ`
+small and `ℓ` large enough, the necks between the levels carry arbitrarily little energy far from
+the heights (`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Neck.Energy`).
 
 **Along an end.** The same holds along the end of Floer half-cylinders, as on the ends of
 continuation cylinders, pairs of pants and PSS planes read in end coordinates: maps `u_k`, smooth
@@ -90,7 +94,8 @@ and the translates at each height converge to a level
 (`exists_pos_forall_exists_mem_periodicSolutions_subseq_comp_add_off_translates_Ioo`): the `u_k`
 agree on the bands `[a + 1, b_k - 1]` with maps smooth on the whole cylinder
 (`TauCeti.exists_contMDiff_periodic_eq_of_contMDiffOn_Ioo_prod`), whose translates solve the
-Floer equation on bands exhausting the cylinder, so that
+Floer equation on bands exhausting the cylinder (`exists_contMDiff_floer_comp_add_of_band`), so
+that
 `exists_pos_forall_exists_mem_periodicSolutions_subseq_off_translates_Icc_cylindrical` applies.
 Neither end orbit of the chain is prescribed: with levels, the chain starts at the end orbit of the
 limit of the `u_k` read from the bottom of the bands and ends at that of their limit read from the
@@ -165,7 +170,7 @@ private theorem translate_of_floer (hω : ω.IsNondegenerate) {c : ℝ} (hc : 0 
   rw [hpre] at hwint hwE
   have hfl' (z : ℝ × ℝ) := hw z (mem_univ _)
   obtain ⟨hint', hE'⟩ := integrableOn_and_setIntegral_prod_le_of_subset hω
-    (J := fun z ↦ J z.2) (fun z x ↦ hω.tames_of_mul_norm_sq_le (hde x) hc (hJc z.2 x))
+    (J := fun z ↦ J z.2) (fun z _ ↦ hω.tames_of_mul_norm_sq_le (hde _) hc (hJc z.2 _))
     (S := Icc (-r) r) MeasurableSet.univ (subset_univ _) (fun z _ ↦ hfl' z) hwint hwE
   refine ⟨hu.comp (contMDiff_id.add contMDiff_const), fun s t ↦ ?_, hfl', hint', hE'⟩
   simpa only [Prod.mk_add_mk, add_zero] using hper (s + a) t
@@ -222,39 +227,57 @@ private def IsLevelLimit (κ E₀ : ℝ) (w : ℕ → ℝ × ℝ → M) (Z : Fin
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F]
   [FiniteDimensional ℝ F] in
 /-- If a chain of orbits `γ` ending at a `1`-periodic orbit `x₁` runs through the end orbits of
-levels `v i`, `γ i.castSucc = γs i` and `γ i.succ = γe i`, then all its orbits are `1`-periodic and
-each `v i` is a level between `γ i.castSucc` and `γ i.succ`, as in `IsLevelLimit` but without
-repeating that its end orbits are `1`-periodic. -/
-private theorem forall_mem_periodicSolutions_and_levels_of_isLevelLimit {κ E₀ : ℝ} {m : ℕ}
+levels `v i`, `γ i.castSucc = γs i` and `γ i.succ = γe i`, then all its orbits are `1`-periodic. -/
+private theorem forall_mem_periodicSolutions_of_isLevelLimit {κ E₀ : ℝ} {m : ℕ}
     {w : Fin m → ℕ → ℝ × ℝ → M} {Z : Fin m → Finset (ℝ × ℝ)} {v : Fin m → ℝ × ℝ → M}
     {γs γe : Fin m → ℝ → M} (hv : ∀ i, IsLevelLimit ω H J e κ E₀ (w i) (Z i) (v i) (γs i) (γe i))
     {x₁ : ℝ → M} (hx₁ : x₁ ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)
     {γ : Fin (m + 1) → ℝ → M} (hγm : γ (Fin.last m) = x₁)
-    (hγ : ∀ i, γ i.castSucc = γs i ∧ γ i.succ = γe i) :
-    (∀ j, γ j ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) ∧
+    (hγ : ∀ i, γ i.castSucc = γs i ∧ γ i.succ = γe i) (j : Fin (m + 1)) :
+    γ j ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 := by
+  induction j using Fin.lastCases with
+  | last => exact hγm ▸ hx₁
+  | cast i =>
+    obtain ⟨-, -, -, -, -, -, -, -, hγs, -⟩ := hv i
+    exact (hγ i).1 ▸ hγs
+
+omit [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
+/-- **The levels extend over their bubbling points.** Let the end orbits of levels `v i`, solutions
+off the translates of finite sets `Z i` as in `IsLevelLimit`, be joined by a chain of orbits `γ`,
+`γ i.castSucc = γs i` and `γ i.succ = γe i`. By removal of singularities, each `v i` agrees off the
+translates of `Z i` with a `C³` map which solves the Floer equation on the whole plane; it has the
+same energy, the same limits at both ends, and is still the limit of the maps `w i n` off the
+translates of `Z i`. -/
+private theorem exists_contMDiff_levels_of_isLevelLimit [T2Space M] (hω : ω.IsNondegenerate)
+    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ∀ α, ContDiffOn ℝ 3 (Floer.almostComplexInChartAt I α J)
+      (univ ×ˢ (extChartAt I α).target))
+    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) {κ E₀ : ℝ} {m : ℕ}
+    {w : Fin m → ℕ → ℝ × ℝ → M} {Z : Fin m → Finset (ℝ × ℝ)} {v : Fin m → ℝ × ℝ → M}
+    {γs γe : Fin m → ℝ → M} (hv : ∀ i, IsLevelLimit ω H J e κ E₀ (w i) (Z i) (v i) (γs i) (γe i))
+    {γ : Fin (m + 1) → ℝ → M} (hγ : ∀ i, γ i.castSucc = γs i ∧ γ i.succ = γe i) :
+    ∃ v' : Fin m → ℝ × ℝ → M,
       ∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E₀ ∧
-        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-        (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
-        TendstoLocallyUniformlyOn (fun n ↦ e ∘ w i n) (e ∘ v i) atTop
+        ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v' i) ∧ (∀ s t, v' i (s, t + 1) = v' i (s, t)) ∧
+        TendstoLocallyUniformlyOn (fun n ↦ e ∘ w i n) (e ∘ v' i) atTop
           {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-        (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-          IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (v i y))
-            (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (v i) y).toLinearMap) ∧
-        IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (v i)) (univ ×ˢ Ico 0 1) ∧
-        ∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (v i) y ≤ E₀ ∧
-        TendstoUniformly (fun s t ↦ e (v i (s, t))) (e ∘ γ i.castSucc) atBot ∧
-        (∀ t, Tendsto (fun s ↦ v i (s, t)) atBot (𝓝 (γ i.castSucc t))) ∧
-        TendstoUniformly (fun s t ↦ e (v i (s, t))) (e ∘ γ i.succ) atTop ∧
-        ∀ t, Tendsto (fun s ↦ v i (s, t)) atTop (𝓝 (γ i.succ t)) := by
-  refine ⟨fun j ↦ ?_, fun i ↦ ?_⟩
-  · induction j using Fin.lastCases with
-    | last => exact hγm ▸ hx₁
-    | cast i =>
-      obtain ⟨-, -, -, -, -, -, -, -, hγs, -⟩ := hv i
-      exact (hγ i).1 ▸ hγs
-  · obtain ⟨hZ, hcard, hvC1, hvper, hconv, hvfl, hvint, hvE, -, hUs, hps, -, hUe, hpe⟩ := hv i
-    rw [(hγ i).1, (hγ i).2]
-    exact ⟨hZ, hcard, hvC1, hvper, hconv, hvfl, hvint, hvE, hUs, hps, hUe, hpe⟩
+        (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (v' i y))
+          (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (v' i) y).toLinearMap) ∧
+        IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (v' i))
+          (univ ×ˢ Ico 0 1) ∧
+        ∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (v' i) y ≤ E₀ ∧
+        TendstoUniformly (fun s t ↦ e (v' i (s, t))) (e ∘ γ i.castSucc) atBot ∧
+        (∀ t, Tendsto (fun s ↦ v' i (s, t)) atBot (𝓝 (γ i.castSucc t))) ∧
+        TendstoUniformly (fun s t ↦ e (v' i (s, t))) (e ∘ γ i.succ) atTop ∧
+        ∀ t, Tendsto (fun s ↦ v' i (s, t)) atTop (𝓝 (γ i.succ t)) := by
+  choose hZ hcard hvC hvper hconv hvfl hvint hvE _ hUs hps _ hUe hpe using hv
+  choose v' hv'C hv'per hv'conv hv'fl hv'int hv'E _ hv'ends using fun i ↦
+    hω.exists_contMDiff_level_of_finite_energy_cylindrical (n := 3) le_rfl hH hHper hJ hJt (hvC i)
+      (hvper i) (hvfl i) (hvint i) (hconv i) (hUs i) (hps i) (hUe i) (hpe i)
+  refine ⟨v', fun i ↦ ?_⟩
+  rw [(hγ i).1, (hγ i).2]
+  exact ⟨hZ i, hcard i, hv'C i, hv'per i, hv'conv i, hv'fl i, hv'int i,
+    (hv'E i).trans_le (hvE i), hv'ends i⟩
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F]
   [FiniteDimensional ℝ F] in
@@ -459,11 +482,12 @@ period one in time all of whose `1`-periodic orbits are nondegenerate, and let `
 complex structures of period one in `t`, `C³` in the charts of `M`. Let `e : M → F` be a `C¹`
 injective map with injective differential into a finite-dimensional normed space, such as a
 Whitney embedding, with the structures `J_t` uniformly tame with respect to `e`,
-`c ‖d e v‖² ≤ ω(v, J_t v)` with `c > 0`. There are `δ > 0`, `ℓ > 0` and `κ > 0` with the following
-property. Let `u_k` be smooth Floer cylinders of period one in `t`, with energy density integrable
-over the strip `ℝ × [0, 1)` and energy at most `E₀` there, running at `t = 0` from `x₀` at
-`s → -∞` to `x₁` at `s → ∞`, measured through `e`, for `1`-periodic orbits `x₀` and `x₁`. Then
-along a subsequence `φ` there are heights `σ i n`, `i < m`, such that:
+`c ‖d e v‖² ≤ ω(v, J_t v)` with `c > 0`. There are `δ₀ > 0`, `ℓ₀ > 0` and `κ > 0` such that all
+`0 < δ ≤ δ₀` and `ℓ ≥ ℓ₀` have the following property. Let `u_k` be smooth Floer cylinders of period
+one in `t`, with energy density integrable over the strip `ℝ × [0, 1)` and energy at most `E₀`
+there, running at `t = 0` from `x₀` at `s → -∞` to `x₁` at `s → ∞`, measured through `e`, for
+`1`-periodic orbits `x₀` and `x₁`. Then along a subsequence `φ` there are heights `σ i n`, `i < m`,
+such that:
 
 * the heights drift apart: `σ j n - σ i n → ∞` for `i < j`;
 * at every height the energy concentrates: the window `(σ i n, σ i n + ℓ)` of `u_(φ n)` carries
@@ -475,7 +499,7 @@ and there are `1`-periodic orbits `x₀ = γ 0, γ 1, …, γ m = x₁`, finite 
 `ℝ × [0, 1)` with `#(Z i) * κ ≤ E₀`, and levels `v i` of period one in `t` such that, writing `G i`
 for the complement of the translates `Z i + (0, n)`:
 
-* `v i` is `C¹` on `G i` and solves the Floer equation there;
+* `v i` is `C³` and solves the Floer equation on the whole plane;
 * the translates `z ↦ u_(φ n)(z + (σ i n, 0))` converge to `v i` on `G i`, locally uniformly after
   applying `e`;
 * the energy density of `v i` is integrable over the strip, with energy at most `E₀`;
@@ -494,7 +518,8 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer (hω : ω.IsNondegen
     (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       IsNondegenerateFixedPt I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1)
         (x 0)) :
-    ∃ δ > 0, ∃ ℓ > 0, ∃ κ > 0, ∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄,
+    ∃ δ₀ > 0, ∃ ℓ₀ > 0, ∃ κ > 0, ∀ ⦃δ ℓ : ℝ⦄, 0 < δ → δ ≤ δ₀ → ℓ₀ ≤ ℓ →
+      ∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄,
       (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k)) → (∀ k s t, u k (s, t + 1) = u k (s, t)) →
       (∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k z))
         (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z).toLinearMap) →
@@ -517,12 +542,10 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer (hω : ω.IsNondegen
           γ 0 = x₀ ∧ γ (Fin.last m) = x₁ ∧
           (∀ j, γ j ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) ∧
           ∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E₀ ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦ u (φ n) (z + (σ i n, 0))) (e ∘ v i)
               atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (v i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (v i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (v i))
               (univ ×ˢ Ico 0 1) ∧
@@ -538,18 +561,19 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer (hω : ω.IsNondegen
   have hdata (α : M) :=
     hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical (n := 3)
       hH hJ α
-  obtain ⟨δ, hδ, ℓ, hℓ, hheights⟩ := exists_pos_forall_exists_strictMono_heights_of_floer hω hH2
+  obtain ⟨δ₀, hδ₀, ℓ₀, hℓ₀, hheights⟩ := exists_pos_forall_exists_strictMono_heights_of_floer hω hH2
     hHper (fun α ↦ (hdata α).1.of_le (by norm_num)) (fun α ↦ (hdata α).2.of_le (by norm_num)) he
     he_inj hde hc hJc
     (fun x hx ↦ hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq hH2 hx
       (hnd x hx))
-    (hω.finite_periodicSolutions_hamiltonianVectorField hH2 hnd)
   obtain ⟨κ, hκ, hlevels⟩ :=
     exists_pos_forall_exists_mem_periodicSolutions_subseq_comp_add_off_translates hω hH hHper hJ
       hJper he he_inj hde hc hJc hnd
-  refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun u E₀ hu hper hfl hint hE x₀ x₁ hx₀ hx₁ hux₀ hux₁ ↦ ?_⟩
+  refine ⟨δ₀, hδ₀, ℓ₀, hℓ₀, κ, hκ, fun δ ℓ hδ hδ' hℓ u E₀ hu hper hfl hint hE x₀ x₁ hx₀
+    hx₁ hux₀ hux₁ ↦ ?_⟩
   obtain ⟨φ, hφ, m, σ, hσ, hheavy, ⟨D, hlight⟩, hm0, hmatch⟩ :=
-    hheights ENNReal.ofReal_ne_top (fun k ↦ (hu k).of_le (by simp)) (fun k s t ↦ hper k s t) hfl
+    hheights hδ hδ' hℓ ENNReal.ofReal_ne_top (fun k ↦ (hu k).of_le (by simp))
+      (fun k s t ↦ hper k s t) hfl
       (fun k ↦ lintegral_floerEnergyDensity_le_ofReal hω hc hde hJc MeasurableSet.univ
         (fun z _ ↦ hfl k z) (hint k) (hE k)) hx₀
       hx₁ hux₀ hux₁
@@ -560,11 +584,13 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer (hω : ω.IsNondegen
   obtain ⟨hnext, hfirst, hlast⟩ := hmatch hψ
   obtain ⟨γ, hγm, hγ, hγ0⟩ := exists_chain_of_isLevelLimit (u := fun n ↦ u (φ (ψ n)))
     (σ := fun i n ↦ σ i (ψ n)) hv hnext hlast
-  refine ⟨φ ∘ ψ, hφ.comp hψ, m, fun i n ↦ σ i (ψ n),
+  obtain ⟨v', hv'⟩ := exists_contMDiff_levels_of_isLevelLimit hω hH hHper hJ
+    (fun t x ↦ hω.tames_of_mul_norm_sq_le (hde x) hc (hJc t x)) hv hγ
+  exact ⟨φ ∘ ψ, hφ.comp hψ, m, fun i n ↦ σ i (ψ n),
     fun i j hij ↦ (hσ i j hij j.isLt).comp hψ.tendsto_atTop, fun i n ↦ hheavy i i.isLt (ψ n),
-    ⟨D, fun n s hs ↦ hlight (ψ n) s fun i hi ↦ hs ⟨i, hi⟩⟩, γ, Z, v,
-    hγ0 strictMono_id hm0 hfirst, hγm,
-    forall_mem_periodicSolutions_and_levels_of_isLevelLimit hv hx₁ hγm hγ⟩
+    ⟨D, fun n s hs ↦ hlight (ψ n) s fun i hi ↦ hs ⟨i, hi⟩⟩, γ, Z, v',
+    hγ0 strictMono_id hm0 hfirst, hγm, forall_mem_periodicSolutions_of_isLevelLimit hv hx₁ hγm hγ,
+    hv'⟩
 
 /-! ### Along the end of Floer half-cylinders -/
 
@@ -655,13 +681,13 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_subseq_comp_add_off_trans
 
 /-- **Breaking Floer half-cylinders in a closed manifold converge to a chain of levels along their
 end.** Under the hypotheses of `exists_pos_forall_exists_strictMono_levels_of_floer`, with the
-structures `J_t` only assumed tamed by `ω`, there are `δ > 0`, `ℓ > 0` and `κ > 0` with the
-following property. Let `u_k` be maps of period one in `t`, smooth on an open half-cylinder `s > a`,
-which solve the Floer equation on the half-cylinder `s ≥ b`, `b > a`, with energy density integrable
-over the half-strip `[b, ∞) × [0, 1)` and energy at most `E₀` there, and which converge at `t = 0`
-to a `1`-periodic orbit `x₁` as `s → ∞`, measured through `e`; these are the ends of punctured Floer
-domains read in end coordinates. Then along a subsequence `φ` there are heights `σ i n`, `i < m`,
-such that:
+structures `J_t` only assumed tamed by `ω`, there are `δ₀ > 0`, `ℓ₀ > 0` and `κ > 0` such that all
+`0 < δ ≤ δ₀` and `ℓ ≥ ℓ₀` have the following property. Let `u_k` be maps of period one in `t`,
+smooth on an open half-cylinder `s > a`, which solve the Floer equation on the half-cylinder
+`s ≥ b`, `b > a`, with energy density integrable over the half-strip `[b, ∞) × [0, 1)` and energy at
+most `E₀` there, and which converge at `t = 0` to a `1`-periodic orbit `x₁` as `s → ∞`, measured
+through `e`; these are the ends of punctured Floer domains read in end coordinates. Then along a
+subsequence `φ` there are heights `σ i n`, `i < m`, such that:
 
 * the heights drift apart, `σ j n - σ i n → ∞` for `i < j`, and escape along the end, `σ i n → ∞`,
   all of them above `b`;
@@ -675,7 +701,7 @@ and there are `1`-periodic orbits `γ 0, γ 1, …, γ m = x₁`, finite sets `Z
 `ℝ × [0, 1)` with `#(Z i) * κ ≤ E₀`, and levels `v i` of period one in `t` such that, writing `G i`
 for the complement of the translates `Z i + (0, n)`:
 
-* `v i` is `C¹` on `G i` and solves the Floer equation there;
+* `v i` is `C³` and solves the Floer equation on the whole plane;
 * the translates `z ↦ u_(φ n)(z + (σ i n, 0))` converge to `v i` on `G i`, locally uniformly after
   applying `e`;
 * the energy density of `v i` is integrable over the strip, with energy at most `E₀`;
@@ -698,7 +724,8 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer_Ioi (hω : ω.IsNond
     (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       IsNondegenerateFixedPt I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1)
         (x 0)) :
-    ∃ δ > 0, ∃ ℓ > 0, ∃ κ > 0, ∀ ⦃a b : ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄, a < b →
+    ∃ δ₀ > 0, ∃ ℓ₀ > 0, ∃ κ > 0, ∀ ⦃δ ℓ : ℝ⦄, 0 < δ → δ ≤ δ₀ → ℓ₀ ≤ ℓ →
+      ∀ ⦃a b : ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄, a < b →
       (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) (Ioi a ×ˢ univ)) →
       (∀ k s t, u k (s, t + 1) = u k (s, t)) →
       (∀ k z, b ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k z))
@@ -722,12 +749,10 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer_Ioi (hω : ω.IsNond
           γ (Fin.last m) = x₁ ∧
           (∀ j, γ j ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E₀ ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦ u (φ n) (z + (σ i n, 0))) (e ∘ v i)
               atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (v i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (v i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (v i))
               (univ ×ˢ Ico 0 1) ∧
@@ -752,19 +777,19 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer_Ioi (hω : ω.IsNond
   have hdata (α : M) :=
     hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical (n := 3)
       hH hJ α
-  obtain ⟨δ, hδ, ℓ, hℓ, hheights⟩ := exists_pos_forall_exists_strictMono_heights_of_floer_Ioi hω
+  obtain ⟨δ₀, hδ₀, ℓ₀, hℓ₀, hheights⟩ := exists_pos_forall_exists_strictMono_heights_of_floer_Ioi hω
     hH2 hHper (fun α ↦ (hdata α).1.of_le (by norm_num)) (fun α ↦ (hdata α).2.of_le (by norm_num))
     he he_inj hde hc hJc
     (fun x hx ↦ hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq hH2 hx
       (hnd x hx))
-    (hω.finite_periodicSolutions_hamiltonianVectorField hH2 hnd)
   obtain ⟨κ, hκ, hlevels⟩ :=
     exists_pos_forall_exists_mem_periodicSolutions_subseq_comp_add_off_translates_Ici hω hH hHper
       hJ hJper he he_inj hde hJt hnd
-  refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun a b u E₀ hab hu hper hfl hint hE x₁ hx₁ hux₁ ↦ ?_⟩
+  refine ⟨δ₀, hδ₀, ℓ₀, hℓ₀, κ, hκ, fun δ ℓ hδ hδ' hℓ a b u E₀ hab hu hper hfl hint hE x₁
+    hx₁ hux₁ ↦ ?_⟩
   -- The heights are chosen on the half-cylinder `s > b`, where the `u_k` solve the equation.
   obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, ⟨D, hlight⟩, hmatch⟩ :=
-    hheights (a := b) ENNReal.ofReal_ne_top
+    hheights hδ hδ' hℓ (a := b) ENNReal.ofReal_ne_top
       (fun k ↦ ((hu k).of_le (by simp)).mono (prod_mono (Ioi_subset_Ioi hab.le) subset_rfl))
       (fun k s _ t ↦ hper k s t) (fun k z hz ↦ hfl k z (le_of_lt hz.1))
       (fun k ↦ (lintegral_mono_set (prod_mono Ioi_subset_Ici_self subset_rfl)).trans
@@ -778,12 +803,13 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer_Ioi (hω : ω.IsNond
   obtain ⟨hnext, -, hlast⟩ := hmatch hψ
   obtain ⟨γ, hγm, hγ, hγ0⟩ := exists_chain_of_isLevelLimit (u := fun n ↦ u (φ (ψ n)))
     (σ := fun i n ↦ σ i (ψ n)) hv hnext hlast
-  obtain ⟨hγper, hlev⟩ := forall_mem_periodicSolutions_and_levels_of_isLevelLimit hv hx₁ hγm hγ
+  obtain ⟨v', hv'⟩ := exists_contMDiff_levels_of_isLevelLimit hω hH hHper hJ hJt hv hγ
   refine ⟨φ ∘ ψ, hφ.comp hψ, m, fun i n ↦ σ i (ψ n),
     fun i j hij ↦ (hσ i j hij j.isLt).comp hψ.tendsto_atTop,
     fun i ↦ (htop i i.isLt).comp hψ.tendsto_atTop, fun i n ↦ hb i i.isLt (ψ n),
     fun i n ↦ hheavy i i.isLt (ψ n), ⟨D, fun n s hs hs' ↦ hlight (ψ n) s hs fun i hi ↦ hs' ⟨i, hi⟩⟩,
-    γ, Z, v, hγm, hγper, hlev, fun χ hχ g hg x hx hgx ↦ ?_⟩
+    γ, Z, v', hγm, forall_mem_periodicSolutions_of_isLevelLimit hv hx₁ hγm hγ, hv',
+    fun χ hχ g hg x hx hgx ↦ ?_⟩
   -- The base limit `g` along `χ` ends where the lowest level starts.
   obtain ⟨h0, hpos⟩ := (hmatch (hψ.comp hχ)).2.1 hg hx hgx
   exact hγ0 hχ h0 hpos
@@ -796,7 +822,7 @@ energy at most `E₀` over `(a, b) × [0, 1)`, agrees on `[a + 1, b - 1]` with a
 the whole cylinder of period one in `t`, every translate `w ↦ u'(w + (c, 0))` of which solves the
 Floer equation on the band `[a + 2 - c, b - 2 - c]`, with energy at most `E₀` over
 `[a + 2 - c, b - 2 - c] × [0, 1)`. -/
-private theorem exists_contMDiff_floer_comp_add_of_band (hω : ω.IsNondegenerate)
+theorem exists_contMDiff_floer_comp_add_of_band (hω : ω.IsNondegenerate)
     (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) {a b E₀ : ℝ} {u : ℝ × ℝ → M}
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u (Ioo a b ×ˢ univ))
     (hper : ∀ s ∈ Ioo a b, Periodic (fun t ↦ u (s, t)) 1)
@@ -829,7 +855,7 @@ private theorem exists_contMDiff_floer_comp_add_of_band (hω : ω.IsNondegenerat
       (by simpa only [(hgerm z hz').eq_of_nhds] using
         hfl z ⟨⟨by linarith [hz'.1], by linarith [hz'.2]⟩, mem_univ _⟩)
   have hsub := integrableOn_and_setIntegral_prod_le_of_subset hω (J := fun z ↦ J z.2)
-    (fun z x ↦ hJt z.2 x) (S := Icc (a + 2) (b - 2)) measurableSet_Ioo
+    (fun z _ ↦ hJt z.2 _) (S := Icc (a + 2) (b - 2)) measurableSet_Ioo
     (fun s hs ↦ ⟨by linarith [hs.1], by linarith [hs.2]⟩) (fun z hz ↦ hfl z ⟨hz, mem_univ _⟩)
     hint hE
   have hρ : EqOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u)
@@ -852,6 +878,50 @@ private theorem exists_contMDiff_floer_comp_add_of_band (hω : ω.IsNondegenerat
   refine ⟨fun z hz ↦ htr z ?_, htrint, htrE⟩
   simp only [mem_preimage, mem_ofPred_eq, Prod.fst_add, mem_Icc] at hz ⊢
   constructor <;> linarith [hz.1, hz.2]
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
+/-- For Floer solutions `uₖ` on the bands `a < s < bₖ`, of period one in `t` there and of energy
+at most `E₀`, there are maps `u'ₖ` smooth on the whole cylinder and of period one in `t`, whose
+translates by heights `Rₖ` moving away from both ends of the bands solve the equation on the bands
+`[a + 2 - Rₖ, bₖ - 2 - Rₖ]`, which exhaust the cylinder, with energy at most `E₀` there. On every
+closed ball the translates of the `u'ₖ` and of the `uₖ` eventually have the same germs. -/
+theorem exists_contMDiff_floer_comp_add_and_eventually_eventuallyEq_of_band
+    (hω : ω.IsNondegenerate) (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) {a E₀ : ℝ}
+    {b R : ℕ → ℝ} {u : ℕ → ℝ × ℝ → M} (hR : Tendsto R atTop atTop)
+    (hbR : Tendsto (fun k ↦ b k - R k) atTop atTop)
+    (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) (Ioo a (b k) ×ˢ univ))
+    (hper : ∀ k, ∀ s ∈ Ioo a (b k), Periodic (fun t ↦ u k (s, t)) 1)
+    (hfl : ∀ k, ∀ z ∈ Ioo a (b k) ×ˢ univ,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k z))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z).toLinearMap)
+    (hint : ∀ k, IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k))
+      (Ioo a (b k) ×ˢ Ico 0 1))
+    (hE : ∀ k, ∫ z in Ioo a (b k) ×ˢ Ico 0 1,
+      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z ≤ E₀) :
+    ∃ u' : ℕ → ℝ × ℝ → M, (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u' k)) ∧
+      (∀ k s t, u' k (s, t + 1) = u' k (s, t)) ∧
+      (∀ k, (∀ z : ℝ × ℝ, z.1 ∈ Icc (a + 2 - R k) (b k - 2 - R k) →
+          IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u' k (z + (R k, 0))))
+            (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u' k (w + (R k, 0)))
+              z).toLinearMap) ∧
+        IntegrableOn
+          (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) fun w ↦ u' k (w + (R k, 0)))
+          (Icc (a + 2 - R k) (b k - 2 - R k) ×ˢ Ico 0 1) ∧
+        ∫ z in Icc (a + 2 - R k) (b k - 2 - R k) ×ˢ Ico 0 1, ω.floerEnergyDensity
+          (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u' k (w + (R k, 0))) z ≤ E₀) ∧
+      Tendsto (fun k ↦ a + 2 - R k) atTop atBot ∧ Tendsto (fun k ↦ b k - 2 - R k) atTop atTop ∧
+      ∀ S : ℝ, ∀ᶠ k in atTop, ∀ y ∈ closedBall (0 : ℝ × ℝ) S,
+        (fun w ↦ u' k (w + (R k, 0))) =ᶠ[𝓝 y] fun w ↦ u k (w + (R k, 0)) := by
+  choose u' hu'C hper' hu' htr using fun k ↦
+    exists_contMDiff_floer_comp_add_of_band hω hJt (hu k) (hper k) (hfl k) (hint k) (hE k)
+  exact ⟨u', hu'C, hper', fun k ↦ htr k (R k),
+    (tendsto_atBot_add_const_left _ (a + 2) (tendsto_neg_atTop_atBot.comp hR)).congr
+      fun _ ↦ (sub_eq_add_neg _ _).symm,
+    (tendsto_atTop_add_const_right _ (-2) hbR).congr fun _ ↦ by ring,
+    fun S ↦ eventually_forall_mem_eventuallyEq_comp_add_of_forall_mem_Ioo (a := a + 1)
+      (b := fun k ↦ b k - 1) (fun k z hz ↦ hu' k z (Ioo_subset_Icc_self hz)) hR
+      ((tendsto_atTop_add_const_right _ (-1) hbR).congr fun _ ↦ by ring)
+      (isCompact_closedBall (0 : ℝ × ℝ) S)⟩
 
 /-- **Floer solutions on long necks read at finitely many heights converge to levels between
 orbits.** Under the hypotheses of
@@ -930,40 +1000,30 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_subseq_comp_add_off_trans
     exists_pos_forall_exists_mem_periodicSolutions_subseq_off_translates_Icc_cylindrical hω hH
       hHper hJ hJper he he_inj hde hc hJc hnd
   refine ⟨κ, hκ, fun a b u E₀ hu hper hfl hint hE ι _ σ hσ hbσ ↦ ?_⟩
-  -- Smooth maps on the whole cylinder which agree with the `u_k` on the bands `[a + 1, b_k - 1]`,
-  -- whose translates by `(c, 0)` solve the equation on `[a + 2 - c, b_k - 2 - c]`.
-  choose u' hu'C hper' hu' htr using fun k ↦
-    exists_contMDiff_floer_comp_add_of_band hω hJt (hu k) (hper k) (hfl k) (hint k) (hE k)
   obtain ⟨ψ, hψ, hlev⟩ := extraction_forall_mem_finset (s := (Finset.univ : Finset ι))
     (P := fun i ψ ↦ ∃ Z v γs γe,
       IsLevelLimit ω H J e κ E₀ (fun n z ↦ u (ψ n) (z + (σ i (ψ n), 0))) Z v γs γe)
     (fun i _ ψ hψ ↦ by
-      have hR := (hσ i).comp hψ.tendsto_atTop
-      have hbR := (hbσ i).comp hψ.tendsto_atTop
-      -- The translates of the `u'` at the heights `σ i` solve the equation on bands exhausting
-      -- the cylinder.
+      -- Smooth maps `u' n` on the whole cylinder which agree with the `u (ψ n)` on the bands
+      -- `[a + 1, b (ψ n) - 1]`, whose translates at the heights `σ i (ψ n)` solve the equation on
+      -- bands exhausting the cylinder.
+      obtain ⟨u', hu'C, hper', htr, hσ', hτ', hgerm⟩ :=
+        exists_contMDiff_floer_comp_add_and_eventually_eventuallyEq_of_band hω hJt
+          (u := fun n ↦ u (ψ n)) (b := fun n ↦ b (ψ n)) (R := fun n ↦ σ i (ψ n))
+          ((hσ i).comp hψ.tendsto_atTop) ((hbσ i).comp hψ.tendsto_atTop) (fun n ↦ hu (ψ n))
+          (fun n ↦ hper (ψ n)) (fun n ↦ hfl (ψ n)) (fun n ↦ hint (ψ n)) fun n ↦ hE (ψ n)
       obtain ⟨ψ', Z, v, hψ', hZ, hcard, hvC1, hvper, hconv, hvfl, hvint, hvE,
           ⟨γs, hγs, hUs, hps⟩, γe, hγe, hUe, hpe⟩ :=
-        hcomp (σ := fun n ↦ a + 2 - σ i (ψ n)) (τ := fun n ↦ b (ψ n) - 2 - σ i (ψ n))
-          (u := fun n w ↦ u' (ψ n) (w + (σ i (ψ n), 0)))
-          (tendsto_atBot_add_const_left _ (a + 2) (tendsto_neg_atTop_atBot.comp hR) |>.congr
-            fun n ↦ (sub_eq_add_neg _ _).symm)
-          (tendsto_atTop_add_const_right _ (-2) hbR |>.congr fun n ↦ by
-            simp only [comp_apply]; ring)
-          (fun n ↦ (hu'C _).comp (contDiff_id.add contDiff_const).contMDiff)
-          (fun n s t ↦ by simpa using hper' (ψ n) (s + σ i (ψ n)) t)
-          (fun n ↦ (htr (ψ n) (σ i (ψ n))).1) (fun n ↦ (htr (ψ n) (σ i (ψ n))).2.1)
-          fun n ↦ (htr (ψ n) (σ i (ψ n))).2.2
-      -- Near every point the translates of the `u'` and of the `u` eventually have the same germ.
-      have hev (x : ℝ × ℝ) := eventually_eventuallyEq_comp_add_of_forall_mem_Ioo
-        (u := fun n ↦ u (ψ (ψ' n))) (u' := fun n ↦ u' (ψ (ψ' n))) (a := a + 1)
-        (b := fun n ↦ b (ψ (ψ' n)) - 1)
-        (fun n z hz ↦ hu' _ z (Ioo_subset_Icc_self hz)) (hR.comp hψ'.tendsto_atTop)
-        (tendsto_atTop_add_const_right _ (-1) (hbR.comp hψ'.tendsto_atTop) |>.congr
-          fun n ↦ by simp only [comp_apply]; ring) x
+        hcomp (u := fun n w ↦ u' n (w + (σ i (ψ n), 0))) hσ' hτ'
+          (fun n ↦ (hu'C n).comp (contDiff_id.add contDiff_const).contMDiff)
+          (fun n s t ↦ by simpa using hper' n (s + σ i (ψ n)) t)
+          (fun n ↦ (htr n).1) (fun n ↦ (htr n).2.1) fun n ↦ (htr n).2.2
+      -- On every closed ball the translates of the `u'` and of the `u` eventually have the same
+      -- germs.
+      have hgerm' (S : ℝ) := hψ'.tendsto_atTop.eventually (hgerm S)
       exact ⟨ψ', hψ', Z, v, γs, γe, hZ, hcard, hvC1, hvper,
-        hconv.congr_eventually fun x _ ↦ ((hev x).mono fun p hp ↦
-          congrArg e hp.eq_of_nhds).filter_mono (prod_mono le_rfl nhdsWithin_le_nhds),
+        hconv.congr_of_eventually_eqOn_closedBall 0 fun S ↦
+          (hgerm' S).mono fun n hn y hy ↦ congrArg e (hn y hy).eq_of_nhds,
         hvfl, hvint, hvE, hγs, hUs, hps, hγe, hUe, hpe⟩)
     fun i _ ψ ψ' hψ' ⟨Z, v, γs, γe, hZ, hcard, hvC1, hvper, hconv, hrest⟩ ↦
       ⟨Z, v, γs, γe, hZ, hcard, hvC1, hvper, hconv.comp_tendsto hψ'.tendsto_atTop, hrest⟩
@@ -975,12 +1035,12 @@ be a nondegenerate two-form on a compact boundaryless manifold `M`, let `H` be a
 period one in time all of whose `1`-periodic orbits are nondegenerate, and let `J_t(x)` be almost
 complex structures of period one in `t`, tamed by `ω` and `C³` in the charts of `M`. Let
 `e : M → F` be a `C¹` injective map with injective differential into a finite-dimensional normed
-space, such as a Whitney embedding. There are `δ > 0`, `ℓ > 0` and `κ > 0` with the following
-property. Let `b_k → ∞`, and let `u_k` be maps smooth on the bands `a < s < b_k`, of period one in
-`t` there, which solve the Floer equation on these bands with energy density integrable over the
-rectangles `(a, b_k) × [0, 1)` and energy at most `E₀` there: the necks of a family of punctured
-Floer domains whose neck lengths tend to `∞`, read in neck coordinates. Then along a subsequence
-`φ` there are heights `σ i n`, `i < m`, such that:
+space, such as a Whitney embedding. There are `δ₀ > 0`, `ℓ₀ > 0` and `κ > 0` such that all
+`0 < δ ≤ δ₀` and `ℓ ≥ ℓ₀` have the following property. Let `b_k → ∞`, and let `u_k` be maps smooth
+on the bands `a < s < b_k`, of period one in `t` there, which solve the Floer equation on these
+bands with energy density integrable over the rectangles `(a, b_k) × [0, 1)` and energy at most `E₀`
+there: the necks of a family of punctured Floer domains whose neck lengths tend to `∞`, read in neck
+coordinates. Then along a subsequence `φ` there are heights `σ i n`, `i < m`, such that:
 
 * the heights drift apart, `σ j n - σ i n → ∞` for `i < j`, and move away from both ends of the
   bands, `σ i n → ∞` and `b_(φ n) - σ i n → ∞`, with `a < σ i n` and `σ i n + ℓ < b_(φ n)`;
@@ -994,7 +1054,7 @@ and there are orbits `γ 0, …, γ m`, finite sets `Z i` of the strip `ℝ × [
 `#(Z i) * κ ≤ E₀`, and levels `v i` of period one in `t` such that, when `m > 0`, every `γ j` is a
 `1`-periodic orbit, and, writing `G i` for the complement of the translates `Z i + (0, n)`:
 
-* `v i` is `C¹` on `G i` and solves the Floer equation there;
+* `v i` is `C³` and solves the Floer equation on the whole plane;
 * the translates `z ↦ u_(φ n)(z + (σ i n, 0))` converge to `v i` on `G i`, locally uniformly after
   applying `e`;
 * the energy density of `v i` is integrable over the strip, with energy at most `E₀`;
@@ -1019,7 +1079,8 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer_Ioo (hω : ω.IsNond
     (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       IsNondegenerateFixedPt I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1)
         (x 0)) :
-    ∃ δ > 0, ∃ ℓ > 0, ∃ κ > 0, ∀ ⦃a : ℝ⦄ ⦃b : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄,
+    ∃ δ₀ > 0, ∃ ℓ₀ > 0, ∃ κ > 0, ∀ ⦃δ ℓ : ℝ⦄, 0 < δ → δ ≤ δ₀ → ℓ₀ ≤ ℓ →
+      ∀ ⦃a : ℝ⦄ ⦃b : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄,
       Tendsto b atTop atTop →
       (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) (Ioo a (b k) ×ˢ univ)) →
       (∀ k, ∀ s ∈ Ioo a (b k), Periodic (fun t ↦ u k (s, t)) 1) →
@@ -1044,12 +1105,10 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer_Ioo (hω : ω.IsNond
         ∃ (γ : Fin (m + 1) → ℝ → M) (Z : Fin m → Finset (ℝ × ℝ)) (v : Fin m → ℝ × ℝ → M),
           (0 < m → ∀ j, γ j ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E₀ ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦ u (φ n) (z + (σ i n, 0))) (e ∘ v i)
               atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (v i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (v i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (v i))
               (univ ×ˢ Ico 0 1) ∧
@@ -1079,18 +1138,17 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer_Ioo (hω : ω.IsNond
   have hdata (α : M) :=
     hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical (n := 3)
       hH hJ α
-  obtain ⟨δ, hδ, ℓ, hℓ, hheights⟩ := exists_pos_forall_exists_strictMono_heights_of_floer_Ioo hω
+  obtain ⟨δ₀, hδ₀, ℓ₀, hℓ₀, hheights⟩ := exists_pos_forall_exists_strictMono_heights_of_floer_Ioo hω
     hH2 hHper (fun α ↦ (hdata α).1.of_le (by norm_num)) (fun α ↦ (hdata α).2.of_le (by norm_num))
     he he_inj hde hc hJc
     (fun x hx ↦ hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq hH2 hx
       (hnd x hx))
-    (hω.finite_periodicSolutions_hamiltonianVectorField hH2 hnd)
   obtain ⟨κ, hκ, hlevels⟩ :=
     exists_pos_forall_exists_mem_periodicSolutions_subseq_comp_add_off_translates_Ioo hω hH hHper
       hJ hJper he he_inj hde hJt hnd
-  refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun a b u E₀ hb hu hper hfl hint hE ↦ ?_⟩
+  refine ⟨δ₀, hδ₀, ℓ₀, hℓ₀, κ, hκ, fun δ ℓ hδ hδ' hℓ a b u E₀ hb hu hper hfl hint hE ↦ ?_⟩
   obtain ⟨φ, hφ, m, σ, hσ, htop, hbot, hab, hheavy, ⟨D, hlight⟩, hmatch⟩ :=
-    hheights ENNReal.ofReal_ne_top hb (fun k ↦ (hu k).of_le (by simp)) hper hfl
+    hheights hδ hδ' hℓ ENNReal.ofReal_ne_top hb (fun k ↦ (hu k).of_le (by simp)) hper hfl
       (fun k ↦ lintegral_floerEnergyDensity_le_ofReal hω hc hde hJc measurableSet_Ioo
         (fun z hz ↦ hfl k z ⟨hz, mem_univ _⟩) (hint k) (hE k))
   -- The levels at the heights, along a further subsequence `ψ`.
@@ -1100,21 +1158,19 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer_Ioo (hω : ω.IsNond
   -- The matching of consecutive heights joins the levels into a chain.
   obtain ⟨γ, -, hγ, hends⟩ := exists_chain_of_isLevelLimit_of_next (u := fun n ↦ u (φ (ψ n)))
     (σ := fun i n ↦ σ i (ψ n)) hv (hmatch hψ).1 (fun _ ↦ u 0 0)
+  obtain ⟨v', hv'⟩ := exists_contMDiff_levels_of_isLevelLimit hω hH hHper hJ hJt hv hγ
   refine ⟨φ ∘ ψ, hφ.comp hψ, m, fun i n ↦ σ i (ψ n),
     fun i j hij ↦ (hσ i j hij j.isLt).comp hψ.tendsto_atTop,
     fun i ↦ (htop i i.isLt).comp hψ.tendsto_atTop, fun i ↦ (hbot i i.isLt).comp hψ.tendsto_atTop,
     fun i n ↦ hab i i.isLt (ψ n), fun i n ↦ hheavy i i.isLt (ψ n),
-    ⟨D, fun n s hs hs' hs'' ↦ hlight (ψ n) s hs hs' fun i hi ↦ hs'' ⟨i, hi⟩⟩, γ, Z, v,
-    fun hm ↦ ?_, fun i ↦ ?_, fun χ hχ g g' hg hg' x x' hx hx' hgx hg'x ↦ ?_⟩
+    ⟨D, fun n s hs hs' hs'' ↦ hlight (ψ n) s hs hs' fun i hi ↦ hs'' ⟨i, hi⟩⟩, γ, Z, v',
+    fun hm ↦ ?_, hv', fun χ hχ g g' hg hg' x x' hx hx' hgx hg'x ↦ ?_⟩
   · -- With levels, the chain ends at the end orbit of the last level, which is `1`-periodic.
     have hlast : γ (Fin.last m) = γe ⟨m - 1, by omega⟩ := by
       rw [← (hγ ⟨m - 1, by omega⟩).2]
       exact congrArg γ (Fin.ext (by simp; omega))
     obtain ⟨-, -, -, -, -, -, -, -, -, -, -, hγe, -⟩ := hv ⟨m - 1, by omega⟩
-    exact (forall_mem_periodicSolutions_and_levels_of_isLevelLimit hv hγe hlast hγ).1
-  · obtain ⟨hZ, hcard, hvC1, hvper, hconv, hvfl, hvint, hvE, -, hUs, hps, -, hUe, hpe⟩ := hv i
-    rw [(hγ i).1, (hγ i).2]
-    exact ⟨hZ, hcard, hvC1, hvper, hconv, hvfl, hvint, hvE, hUs, hps, hUe, hpe⟩
+    exact forall_mem_periodicSolutions_of_isLevelLimit hv hγe hlast hγ
   · -- The extreme heights are matched with the limits read from the two ends of the bands.
     obtain ⟨-, hbase, htopm⟩ := hmatch (hψ.comp hχ)
     obtain ⟨hpos, hzero⟩ := hbase hg hx hgx

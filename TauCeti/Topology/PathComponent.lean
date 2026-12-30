@@ -42,6 +42,8 @@ gives local path connectedness of the subspace.
 * `Continuous.pathComponent_subset_preimage`: the preimage of a union of path components under a
   continuous map is a union of path components.
 * `IsClopen.pathComponent_subset`: a clopen set is a union of path components.
+* `IsClopen.isPathConnected_iff_subset_pathComponent`: a clopen set containing `y` is
+  path-connected exactly when it lies in the path component of `y`.
 * `Path.subtypeHomeomorphOfPathComponentSubset`: paths in a subspace containing the path component
   of their source are the paths in the ambient space. In particular the loop space of a path
   component, at any of its points, is the loop space of the ambient space at that point.
@@ -251,6 +253,16 @@ hence the path component, of each of its points. -/
 theorem IsClopen.pathComponent_subset {Y : Type*} [TopologicalSpace Y] {S : Set Y}
     (hS : IsClopen S) : ∀ y ∈ S, pathComponent y ⊆ S := fun _ hy ↦
   (pathComponent_subset_component _).trans (hS.connectedComponent_subset hy)
+
+/-- **A clopen set is path-connected exactly when it is a single path component.** A clopen set
+containing `y` contains the path component of `y`, so it is path-connected exactly when it lies in
+that path component. -/
+theorem IsClopen.isPathConnected_iff_subset_pathComponent {Y : Type*} [TopologicalSpace Y]
+    {S : Set Y} (hS : IsClopen S) {y : Y} (hy : y ∈ S) :
+    IsPathConnected S ↔ S ⊆ pathComponent y := by
+  refine ⟨fun h ↦ h.subset_pathComponent hy, fun h ↦ ?_⟩
+  rw [h.antisymm (hS.pathComponent_subset y hy)]
+  exact isPathConnected_pathComponent
 
 namespace Path
 

@@ -5,12 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 public import Mathlib.NumberTheory.LegendreSymbol.ZModChar
 public import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Padic
 public import TauCeti.NumberTheory.LocalField.QuadraticForm.PadicTwo
 public import TauCeti.NumberTheory.Padics.UnitsCharacter
 import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
+import TauCeti.Algebra.Group.Even
 import TauCeti.Data.ZMod.Eight
+import TauCeti.LinearAlgebra.QuadraticForm.Binary.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Descent
+import TauCeti.NumberTheory.HilbertSymbol.Binary
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.NumberTheory.Padics.Squares
 
@@ -42,6 +47,16 @@ Both follow from Serre's closed formulas for the Hilbert symbol. Through these i
 Hilbert product formula becomes the oddity formula of Conway and Sloane for rank-one forms over
 `ℚ`.
 
+Both functions are constant on square classes. For a diagonal form `⟨a₁, …, aₙ⟩` over `ℚ_p`, the
+sums `∑ᵢ e_p(aᵢ)` (`p` odd) and `∑ᵢ o(aᵢ)` (`p = 2`) are therefore isometry invariants: by the two
+identities above, an isometry `⟨a, b⟩ ≅ ⟨c, d⟩` of binary forms preserves `ab` up to squares and
+the Hilbert symbol, hence `e_p(a) + e_p(b)` and `o(a) + o(b)`, and Witt's chain theorem
+(`TauCeti.sum_eq_sum_of_equivalent_weightedSumSquares`) passes from binary forms to all diagonal
+forms. These sums are the Conway–Sloane `p`-excess and oddity of the form, the local terms of the
+oddity formula. The excess needs `p` odd: over `ℚ_2`, `⟨1, 1⟩ ≅ ⟨2, 2⟩`, by
+`(x + y)² + (x - y)² = 2x² + 2y²`, while the sums of the `2`-excesses are `0` and `1 + 1 = 2`;
+the oddities agree, being `1 + 1` on both sides.
+
 ## Main definitions
 
 * `TauCeti.padicExcess`: the `p`-excess of a nonzero `p`-adic number, for odd `p`.
@@ -54,12 +69,18 @@ Hilbert product formula becomes the oddity formula of Conway and Sloane for rank
 * `TauCeti.padicExcess_of_eq_pow_mul`: the excess of `p ^ i u` for a unit `u`.
 * `TauCeti.padicTwoOddity_of_eq_two_pow_mul_intCast`: the oddity of `2 ^ i m` for an odd integer
   `m`.
+* `TauCeti.padicExcess_eq_of_isSquare_mul`, `TauCeti.padicTwoOddity_eq_of_isSquare_mul`: both
+  functions are constant on square classes.
+* `TauCeti.sum_padicExcess_eq_of_equivalent`, `TauCeti.sum_padicTwoOddity_eq_of_equivalent`: the
+  excess and the oddity of a diagonal form over `ℚ_p` are isometry invariants.
 
 ## References
 
 * J. H. Conway and N. J. A. Sloane, *Sphere Packings, Lattices and Groups*, Chapter 15, §5 and §7
   (the `p`-excess and the oddity of a form).
 * J.-P. Serre, *A Course in Arithmetic*, Chapter III, §1.2, Theorem 1.
+* T. Y. Lam, *Introduction to Quadratic Forms over Fields*, Chapter I, Theorem 5.2 (Witt's chain
+  theorem).
 -/
 
 public section
@@ -259,5 +280,87 @@ theorem padicTwoOddity_mul (a b : ℚ_[2]ˣ) :
   generalize (β : ZMod 2) = B
   revert r s A B
   decide
+
+/-! ### Square classes and isometries of diagonal forms -/
+
+/-- The decomposition `a s² = p ^ (α + 2β) (u v²)` of `a s²`, for `a = p ^ α u` and `s = p ^ β v`
+with `u` and `v` units of `ℤ_p`. -/
+private theorem coe_mul_mul_self_eq (a s : ℚ_[p]ˣ) :
+    ((a * (s * s) : ℚ_[p]ˣ) : ℚ_[p]) =
+      (p : ℚ_[p]) ^ ((a : ℚ_[p]).valuation + (s : ℚ_[p]).valuation + (s : ℚ_[p]).valuation) *
+        ((padicUnitPart p a * (padicUnitPart p s * padicUnitPart p s) : ℤ_[p]ˣ) : ℤ_[p]) := by
+  have hp0 : (p : ℚ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
+  conv_lhs => rw [Units.val_mul, Units.val_mul, coe_eq_zpow_valuation_mul_padicUnitPart a,
+    coe_eq_zpow_valuation_mul_padicUnitPart s]
+  rw [zpow_add₀ hp0, zpow_add₀ hp0]
+  push_cast
+  ring
+
+/-- Multiplying by a square does not change the `p`-excess. -/
+private theorem padicExcess_mul_mul_self (a s : ℚ_[p]ˣ) :
+    padicExcess p (a * (s * s)) = padicExcess p a := by
+  classical
+  set v := padicUnitPart p s
+  rw [padicExcess_of_eq (coe_mul_mul_self_eq a s),
+    padicExcess_of_eq (coe_eq_zpow_valuation_mul_padicUnitPart a), Units.val_mul, Units.val_mul,
+    (v.isUnit.mul v.isUnit).isSquare_mul_iff_right ⟨_, rfl⟩]
+  simp [Int.odd_add, add_assoc]
+
+/-- **The `p`-excess is constant on square classes**: if `ab` is a square, then `a` and `b` have
+the same `p`-excess. -/
+theorem padicExcess_eq_of_isSquare_mul {a b : ℚ_[p]ˣ} (h : IsSquare (a * b)) :
+    padicExcess p a = padicExcess p b :=
+  h.apply_eq_of_mul_mul_self padicExcess_mul_mul_self
+
+/-- Multiplying by a square does not change the oddity: a unit of `ℤ_2` has square `1` modulo
+eight. -/
+private theorem padicTwoOddity_mul_mul_self (a s : ℚ_[2]ˣ) :
+    padicTwoOddity (a * (s * s)) = padicTwoOddity a := by
+  set v := padicUnitPart 2 s
+  have hv : toZModPow 3 (v : ℤ_[2]) * toZModPow 3 (v : ℤ_[2]) = 1 :=
+    isUnit_iff_toZModPow_three_mul_self.mp v.isUnit
+  rw [padicTwoOddity_of_eq (by exact_mod_cast coe_mul_mul_self_eq a s),
+    padicTwoOddity_of_eq (by exact_mod_cast coe_eq_zpow_valuation_mul_padicUnitPart a),
+    Units.val_mul, Units.val_mul, map_mul, map_mul, hv, mul_one]
+  simp [Int.odd_add, add_assoc]
+
+/-- **The oddity is constant on square classes**: if `ab` is a square, then `a` and `b` have the
+same oddity. -/
+theorem padicTwoOddity_eq_of_isSquare_mul {a b : ℚ_[2]ˣ} (h : IsSquare (a * b)) :
+    padicTwoOddity a = padicTwoOddity b :=
+  h.apply_eq_of_mul_mul_self padicTwoOddity_mul_mul_self
+
+/-- **The `p`-excess of a diagonal form is an isometry invariant.** At an odd prime `p`, if the
+diagonal forms `⟨w i⟩` and `⟨w' k⟩` over `ℚ_p` are isometric, then
+`∑ᵢ e_p(w i) = ∑ₖ e_p(w' k)`. This fails at `p = 2`, for `⟨1, 1⟩ ≅ ⟨2, 2⟩`. -/
+theorem sum_padicExcess_eq_of_equivalent (hp : p ≠ 2) {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {w : ι → ℚ_[p]ˣ} {w' : κ → ℚ_[p]ˣ}
+    (h : (QuadraticMap.weightedSumSquares ℚ_[p] fun i ↦ (w i : ℚ_[p])).Equivalent
+      (QuadraticMap.weightedSumSquares ℚ_[p] fun i ↦ (w' i : ℚ_[p]))) :
+    ∑ i, padicExcess p (w i) = ∑ i, padicExcess p (w' i) := by
+  refine sum_eq_sum_of_equivalent_weightedSumSquares (padicExcess p)
+    (fun _ _ ↦ padicExcess_eq_of_isSquare_mul) (fun a b c d hab ↦ ?_) h
+  -- The defects of `ab` and `cd` agree: equal excesses and equal Hilbert symbols.
+  have h₁ := padicExcess_mul hp a b
+  have h₂ := padicExcess_mul hp c d
+  rw [padicExcess_eq_of_isSquare_mul ((equivalent_binary_iff a b c d).mp hab).1,
+    hilbertSymbol_eq_of_equivalent_binary hab] at h₁
+  linear_combination h₂ - h₁
+
+/-- **The oddity of a diagonal form is an isometry invariant.** If the diagonal forms `⟨w i⟩` and
+`⟨w' k⟩` over `ℚ_2` are isometric, then `∑ᵢ o(w i) = ∑ₖ o(w' k)`. For instance the sign walk
+`⟨1, 4⟩ ≅ ⟨5, 20⟩` has oddities `1 + 1` and `5 + 5`, both `2` modulo eight. -/
+theorem sum_padicTwoOddity_eq_of_equivalent {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {w : ι → ℚ_[2]ˣ} {w' : κ → ℚ_[2]ˣ}
+    (h : (QuadraticMap.weightedSumSquares ℚ_[2] fun i ↦ (w i : ℚ_[2])).Equivalent
+      (QuadraticMap.weightedSumSquares ℚ_[2] fun i ↦ (w' i : ℚ_[2]))) :
+    ∑ i, padicTwoOddity (w i) = ∑ i, padicTwoOddity (w' i) := by
+  refine sum_eq_sum_of_equivalent_weightedSumSquares padicTwoOddity
+    (fun _ _ ↦ padicTwoOddity_eq_of_isSquare_mul) (fun a b c d hab ↦ ?_) h
+  have h₁ := padicTwoOddity_mul a b
+  have h₂ := padicTwoOddity_mul c d
+  rw [padicTwoOddity_eq_of_isSquare_mul ((equivalent_binary_iff a b c d).mp hab).1,
+    hilbertSymbol_eq_of_equivalent_binary hab] at h₁
+  linear_combination h₂ - h₁
 
 end TauCeti

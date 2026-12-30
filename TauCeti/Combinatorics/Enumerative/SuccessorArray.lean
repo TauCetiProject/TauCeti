@@ -40,8 +40,12 @@ The reconstruction is total: entries after the last genuine visit use the junk v
   sequence never visits is constant, and repeats the cell the starting value indexes.
 * `TauCeti.apply_visitTime_of_infinite` and `TauCeti.visitTime_strictMono_of_infinite`: visit
   times are genuine and strictly increasing when the value occurs infinitely often.
+* `TauCeti.tendsto_visitCount_atTop`: the visit counts of a value occurring infinitely often tend
+  to infinity.
 * `TauCeti.apply_visitTime_of_le` and `TauCeti.visitTime_lt_visitTime_of_le`: the same two facts
   below a visit that is known to exist.
+* `TauCeti.visitTime_eq_add_of_forall_ne`: the visit times of a sequence are read off its tail after
+  a stretch that avoids the value.
 * `TauCeti.visitTime_lt_of_lt_visitCount`: a visit indexed below a visit count is realised before
   the horizon.
 * `TauCeti.apply_visitTime_of_lt_visitCount`: such an index names a genuine visit.
@@ -425,12 +429,30 @@ theorem visitTime_lt_visitTime_of_le (h : ∃ n, x n = a ∧ visitCount x a n = 
   simpa only [visitTime_def] using
     Nat.nth_lt_nth' hkj (lt_card_of_lt_visitCount (lt_visitCount_succ_of_le hn hcount hj))
 
+/-- **Visit times after a stretch avoiding `a`.** If `x` avoids `a` before time `n` and the sequence
+seen from time `n` makes its `k`-th visit to `a`, then that visit is the `k`-th visit of `x`. -/
+theorem visitTime_eq_add_of_forall_ne (hne : ∀ i < n, x i ≠ a)
+    (h : ∃ t, x (n + t) = a ∧ visitCount (fun i => x (n + i)) a t = k) :
+    visitTime x a k = n + visitTime (fun i => x (n + i)) a k := by
+  obtain ⟨t, ht, rfl⟩ := h
+  have hcount : visitCount x a (n + t) = visitCount (fun i => x (n + i)) a t := by
+    rw [visitCount_add, visitCount_eq_zero_of_forall_ne hne, zero_add]
+  rw [← hcount, visitTime_visitCount ht, hcount, visitTime_visitCount (x := fun i => x (n + i)) ht]
+
 /-- If `x` visits `a` infinitely often, every visit count is realised. -/
 theorem exists_visitCount_of_infinite (h : {n | x n = a}.Infinite) (m : ℕ) :
     ∃ n, x n = a ∧ visitCount x a n = m := by
   refine ⟨visitTime x a m, apply_visitTime_of_infinite h m, ?_⟩
   apply (visitTime_strictMono_of_infinite h).injective
   rw [visitTime_visitCount (apply_visitTime_of_infinite h m)]
+
+/-- If `x` visits `a` infinitely often, its number of visits to `a` before time `n` tends to
+infinity with `n`. -/
+theorem tendsto_visitCount_atTop (h : {n | x n = a}.Infinite) :
+    Filter.Tendsto (visitCount x a) Filter.atTop Filter.atTop := by
+  refine Filter.tendsto_atTop_atTop.2 fun b => ?_
+  obtain ⟨n, -, hn⟩ := exists_visitCount_of_infinite h b
+  exact ⟨n, fun k hk => hn ▸ visitCount_monotone x a hk⟩
 
 end Counting
 

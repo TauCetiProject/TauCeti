@@ -41,7 +41,8 @@ operation is introduced.
   derivation for the coefficientwise and `Algebra.toModule` scalar actions.
 * `TauCeti.relativeLaurentSeriesDerivation k R`: `D` as a `k`-derivation of `R⸨X⸩` for a
   `k`-algebra `R`, with the coefficientwise `k`-algebra structure; it commutes with coefficient
-  maps (`TauCeti.relativeLaurentSeriesDerivation_mapAlgHom`).
+  maps (`TauCeti.relativeLaurentSeriesDerivation_mapAlgHom`) and extends the derivative of power
+  series (`TauCeti.relativeLaurentSeriesDerivation_ofPowerSeriesAlg`).
 * `Derivation.laurentSeries_module_eq_algebraModule`: agreement of the coefficientwise and
   `Algebra.toModule` scalar actions of `R` on `R⸨X⸩`.
 * `Derivation.laurentSeriesLieRing` and `Derivation.laurentSeriesLieAlgebra`: the commutator
@@ -51,9 +52,14 @@ operation is introduced.
   the Euler operator `X D`.
 * `LaurentSeries.coeff_neg_one_single_neg_mul_derivative`: `n` times the coefficient of `Xⁿ` in
   `f` is the residue of `X⁻ⁿ D f`.
+* `LaurentSeries.coeff_neg_one_eq_of_eq_add_derivative`: Laurent series which differ by a
+  derivative have the same residue.
+* `LaurentSeries.coeff_iterate_derivative_mul_single`: the coefficients of `Dⁱ (b v X ^ a)`.
 * `LaurentSeries.coeff_derivative_order_sub_one`: the coefficient of `X ^ (r - 1)` in `D f` is
   `r` times the leading coefficient of `f`, where `r = f.order`.
 * `LaurentSeries.orderTop_le_orderTop_derivative_add_one`: `ord f ≤ ord (D f) + 1`.
+* `LaurentSeries.coeff_neg_one_of_mul_eq_derivative`: if `f g = D f` with `f` nonzero, over a ring
+  without zero divisors, then the residue of `g` is the order of `f`.
 * `LaurentSeries.zero_le_orderTop_derivative`: `D` maps power series to power series.
 * `LaurentSeries.zero_le_orderTop_mul_derivative`: if `f` and `g` are power series, so is `f D g`.
 * `LaurentSeries.orderTop_derivative_eq_sub_one`: the order of `D f` is one less than the first
@@ -226,6 +232,11 @@ theorem coeff_neg_one_derivative (f : LaurentSeries V) :
     (derivative R f).coeff (-1) = 0 := by
   simp
 
+/-- Laurent series which differ by a derivative have the same residue. -/
+theorem coeff_neg_one_eq_of_eq_add_derivative {f g h : LaurentSeries V}
+    (hfg : f = g + derivative R h) : f.coeff (-1) = g.coeff (-1) := by
+  rw [hfg, coeff_add, coeff_neg_one_derivative, add_zero]
+
 /-- The coefficient of `X ^ (r - 1)` in `f'`, where `r` is the order of `f`, is `r` times the
 leading coefficient of `f`. -/
 theorem coeff_derivative_order_sub_one (f : LaurentSeries V) :
@@ -295,6 +306,17 @@ theorem derivative_eq_zero_iff_eq_single [IsAddTorsionFree V] {f : LaurentSeries
 
 end Module
 
+/-- The coefficient of `Xⁿ` in the `i`-th derivative of `b v X^a` is `(n + 1) ⋯ (n + i)` times the
+coefficient of `X^(n + i - a)` in `b`, times `v`. -/
+theorem coeff_iterate_derivative_mul_single {R : Type*} [Ring R] (b : R⸨X⸩) (i : ℕ) (a n : ℤ)
+    (v : R) : ((derivative R)^[i] (b * single a v)).coeff n =
+      b.coeff (n + i - a) * (ascPochhammer R i).eval ((n + 1 : ℤ) : R) * v := by
+  have h : (ascPochhammer R i).eval ((n + 1 : ℤ) : R) = ((ascPochhammer ℤ i).eval (n + 1) : ℤ) := by
+    rw [← ascPochhammer_map (Int.castRingHom R), Polynomial.eval_intCast_map]
+    simp
+  rw [derivative_iterate_coeff, ← Polynomial.eval_eq_smeval, descPochhammer_eval_eq_ascPochhammer,
+    add_sub_cancel_right, coeff_mul_single, h, ← Int.cast_comm, zsmul_eq_mul, mul_assoc]
+
 /-- Over any ring, the derivative of `X ^ n` vanishes if and only if `n` vanishes in `R`. -/
 theorem derivative_single_one_eq_zero_iff {R : Type*} [Ring R] {n : ℤ} :
     derivative R (single n (1 : R)) = 0 ↔ (n : R) = 0 := by
@@ -340,6 +362,30 @@ theorem orderTop_derivative_eq_order_sub_one_of_cast_ne_zero {R : Type*} [Ring R
     refine mul_ne_zero h (leadingCoeff_ne_zero.mpr ?_)
     rintro rfl
     simp at h
+
+/-- **The residue of a logarithmic derivative is the order.** If `f * g` is the derivative of a
+nonzero Laurent series `f` over a ring without zero divisors, then the coefficient of `X⁻¹` in `g`
+is the order of `f`. No inverse of `f` is needed. -/
+theorem coeff_neg_one_of_mul_eq_derivative {R : Type*} [Ring R] [NoZeroDivisors R] {f g : R⸨X⸩}
+    (hf : f ≠ 0) (h : f * g = derivative R f) : g.coeff (-1) = (f.order : R) := by
+  -- Differentiation lowers the order by at most one, so `g` has order at least `-1`.
+  have hg : -1 ≤ g.order := by
+    rcases eq_or_ne g 0 with rfl | hg
+    · simp
+    have hle := orderTop_le_orderTop_derivative_add_one (R := R) f
+    rw [← h, HahnSeries.orderTop_mul, ← HahnSeries.order_eq_orderTop_of_ne_zero hf,
+      ← HahnSeries.order_eq_orderTop_of_ne_zero hg] at hle
+    norm_cast at hle
+    omega
+  -- Compare the coefficients of `X ^ (f.order - 1)`.
+  have hc : (f * g).coeff (f.order + -1) = f.leadingCoeff * g.coeff (-1) := by
+    rw [HahnSeries.leadingCoeff_eq]
+    exact HahnSeries.coeff_mul_add_of_forall_le
+      (fun _ hi ↦ HahnSeries.order_le_of_coeff_ne_zero hi)
+      fun _ hj ↦ hg.trans (HahnSeries.order_le_of_coeff_ne_zero hj)
+  rw [h, ← sub_eq_add_neg, coeff_derivative_order_sub_one, zsmul_eq_mul,
+    (Int.cast_commute _ _).eq] at hc
+  exact (mul_left_cancel₀ (HahnSeries.leadingCoeff_ne_zero.2 hf) hc).symm
 
 /-- **The kernel of the derivative.** Over a ring without additive torsion, for instance a field
 of characteristic zero, the Laurent series with derivative zero are exactly the constants. -/
@@ -499,6 +545,14 @@ theorem relativeLaurentSeriesDerivation_mapAlgHom {S : Type*} [CommRing S] [Alge
       HahnSeries.mapAlgHom φ (relativeLaurentSeriesDerivation k R f) := by
   simpa only [relativeLaurentSeriesDerivation_apply, HahnSeries.mapAlgHom_apply] using
     _root_.LaurentSeries.derivative_map_addMonoidHom (R := R) (S := S) φ f
+
+/-- **The relative derivative extends the derivative of power series**: it commutes with the
+inclusion `R⟦X⟧ → R⸨X⸩`. -/
+theorem relativeLaurentSeriesDerivation_ofPowerSeriesAlg (f : PowerSeries R) :
+    relativeLaurentSeriesDerivation k R (HahnSeries.ofPowerSeriesAlg ℤ k f) =
+      HahnSeries.ofPowerSeriesAlg ℤ k (PowerSeries.derivative f) := by
+  rw [relativeLaurentSeriesDerivation_apply, HahnSeries.coe_ofPowerSeriesAlg]
+  exact (PowerSeries.coe_derivative f).symm
 
 end Relative
 

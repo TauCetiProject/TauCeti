@@ -6,20 +6,55 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackContinuous
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Basic
 public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
 
 import TauCeti.Algebra.Category.ModuleCat.Presheaf.ExtensionByZero
+import TauCeti.CategoryTheory.Sites.LocallyBijective
+import Mathlib.CategoryTheory.Adjunction.Triple
+import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Extension by zero and injective module sheaves
 
-On a preorder site, extension by zero from a lower interval is exact: it is
-presheaf extension by zero followed by sheafification. Consequently restriction
-to a lower interval preserves injective sheaves of modules. For open subsets
-this is the injectivity property needed to restrict injective resolutions.
+For a site `(C, J)`, an object `U : C`, sheaves of rings `R` on `C` and `S` on `Over U`, and an
+isomorphism `φ : S ⟶ ((Over.forget U).sheafPushforwardContinuous RingCat (J.over U) J).obj R`,
+restriction `SheafOfModules.pushforward.{v} φ` has an exact left adjoint `SheafOfModules.pullback φ`
+(extension by zero) in every module universe `v` for which each hom-type `X ⟶ U` is `v`-small,
+assuming `[HasWeakSheafify J AddCommGrpCat.{v}]` and
+`[J.WEqualsLocallyBijective AddCommGrpCat.{v}]`.
 
-The proof uses Mathlib's sheaf-module pullback construction and uniqueness of
-left adjoints to identify its canonical pullback with exact extension by zero.
+Consequently, restriction along `φ` — and in particular `SheafOfModules.overFunctor R U` —
+preserves injective sheaves of modules. On a preorder site (such as the opens of a topological space
+or scheme), every hom-type `X ⟶ U` is subsingleton and hence automatically `v`-small, yielding the
+injectivity property needed to restrict injective resolutions to open subsets.
+
+The proof combines exact presheaf extension by zero
+(`TauCeti.Algebra.Category.ModuleCat.Presheaf.ExtensionByZero`) with Mathlib's sheaf-module
+pullback construction (`SheafOfModules.pullbackIso`), using
+`CategoryTheory.hasSheafify_of_hasWeakSheafify` to obtain left-exactness of abelian sheafification
+from `HasWeakSheafify` and `WEqualsLocallyBijective`.
+
+## Main declarations
+
+* `SheafOfModules.isRightAdjoint_pushforward_over`: existence of extension by zero as a left adjoint
+  to `SheafOfModules.pushforward φ` for an isomorphism `φ` over `Over U`.
+* `SheafOfModules.preservesFiniteLimits_pullback_over`: left exactness of extension by zero.
+* `SheafOfModules.preservesInjectiveObjects_pushforward_over`: restriction along `φ` preserves
+  injective sheaves of modules.
+* `SheafOfModules.isRightAdjoint_overFunctor` and
+  `SheafOfModules.preservesInjectiveObjects_overFunctor`: the corresponding instances for the
+  semireducible presentation `SheafOfModules.overFunctor R U`.
+
+* `SheafOfModules.isIso_pullbackPushforwardAdjunction_unit_overMap`: for a monomorphism
+  `i : X ⟶ Y` in `C`, extension by zero from `Over X` to `Over Y` has invertible unit
+  against restriction along `Over.map i` whenever the left adjoint exists.
+
+## References
+
+* P. Scholze, *Étale cohomology of diamonds*, Remark 19.3, p. 108.
+
+* The Stacks Project, Modules on Sites, Section 18.19, Lemma 18.19.3 (tag 03DJ).
 -/
 
 public section
@@ -28,63 +63,113 @@ open CategoryTheory Limits
 
 namespace SheafOfModules
 
-universe u v w
+universe u₁ v₁ v w
 
 noncomputable section
 
-variable {P : Type u} [Preorder P] {J : GrothendieckTopology P}
-  (R : Sheaf J RingCat.{w}) (U : P)
+section Pushforward
 
-section
+variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C} {U : C}
+  {R : Sheaf J RingCat.{w}} {S : Sheaf (J.over U) RingCat.{w}}
+  (φ : S ⟶ ((Over.forget U).sheafPushforwardContinuous RingCat.{w} (J.over U) J).obj R)
+  [IsIso φ] [∀ X : C, Small.{v} (X ⟶ U)]
+  [HasWeakSheafify J AddCommGrpCat.{v}] [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
 
-variable [HasWeakSheafify J AddCommGrpCat.{v}]
-  [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
+-- The underlying presheaf of `((Over.forget U).sheafPushforwardContinuous …).obj R` is
+-- definitionally `(Over.forget U).op ⋙ R.obj`; restate `φ.hom` with that codomain so the
+-- presheaf extension-by-zero instances match.
+omit [IsIso φ] [∀ X : C, Small.{v} (X ⟶ U)] [HasWeakSheafify J AddCommGrpCat.{v}]
+  [J.WEqualsLocallyBijective AddCommGrpCat.{v}] in
+private abbrev overPresheafHom : S.obj ⟶ (Over.forget U).op ⋙ R.obj := φ.hom
 
-/-- Restriction to a lower interval is a right adjoint on sheaves of modules.
-Its left adjoint is extension by zero. -/
+omit [∀ X : C, Small.{v} (X ⟶ U)] [HasWeakSheafify J AddCommGrpCat.{v}]
+  [J.WEqualsLocallyBijective AddCommGrpCat.{v}] in
+private instance isIso_overPresheafHom : IsIso (overPresheafHom φ) :=
+  inferInstanceAs (IsIso φ.hom)
+
+/-- Restriction of module sheaves to `Over U` along an isomorphism of sheaves of rings is a right
+adjoint in every module universe `v` for which each hom-type `X ⟶ U` is `v`-small. Its left
+adjoint is extension by zero. -/
 instance isRightAdjoint_pushforward_over :
-    (SheafOfModules.pushforward.{v} (F := Over.forget U) (𝟙 (R.over U))).IsRightAdjoint := by
-  -- Name the continuous-site ring map so its presheaf projection is available
-  -- to instance search, while retaining Mathlib's canonical module pullback.
-  let φ : R.over U ⟶
-      ((Over.forget U).sheafPushforwardContinuous RingCat (J.over U) J).obj R := 𝟙 _
+    (SheafOfModules.pushforward.{v} φ).IsRightAdjoint :=
   have : (PresheafOfModules.pushforward.{v} φ.hom).IsRightAdjoint :=
-    inferInstanceAs (PresheafOfModules.pushforward.{v} (F := Over.forget U)
-      (𝟙 ((Over.forget U).op ⋙ R.obj))).IsRightAdjoint
-  exact (SheafOfModules.PullbackConstruction.adjunction φ).isRightAdjoint
+    PresheafOfModules.isRightAdjoint_pushforward_over (overPresheafHom φ)
+  (SheafOfModules.PullbackConstruction.adjunction φ).isRightAdjoint
 
-/-- The public restriction-functor presentation is also a right adjoint. Its
-semireducible wrapper needs a separate instance for instance search to match. -/
-instance isRightAdjoint_overFunctor : (SheafOfModules.overFunctor.{v} R U).IsRightAdjoint :=
+/-- Extension by zero from `Over U` along an isomorphism of sheaves of rings preserves finite
+limits and is therefore exact. -/
+instance preservesFiniteLimits_pullback_over :
+    PreservesFiniteLimits (SheafOfModules.pullback.{v} φ) :=
+  have := hasSheafify_of_hasWeakSheafify J AddCommGrpCat.{v}
+  have : (PresheafOfModules.pushforward.{v} φ.hom).IsRightAdjoint :=
+    PresheafOfModules.isRightAdjoint_pushforward_over (overPresheafHom φ)
+  have : PreservesFiniteLimits (PresheafOfModules.pullback.{v} φ.hom) :=
+    PresheafOfModules.preservesFiniteLimits_pullback_over (overPresheafHom φ)
+  preservesFiniteLimits_of_natIso (SheafOfModules.pullbackIso φ).symm
+
+/-- Restricting an injective sheaf of modules to `Over U` along an isomorphism of sheaves of rings
+gives an injective sheaf of modules. -/
+instance preservesInjectiveObjects_pushforward_over :
+    (SheafOfModules.pushforward.{v} φ).PreservesInjectiveObjects :=
+  Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
+    (SheafOfModules.pullbackPushforwardAdjunction φ)
+
+end Pushforward
+
+section OverFunctor
+
+variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C}
+  (R : Sheaf J RingCat.{w}) (U : C) [∀ X : C, Small.{v} (X ⟶ U)]
+  [HasWeakSheafify J AddCommGrpCat.{v}] [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
+
+/-- The public restriction-functor presentation `SheafOfModules.overFunctor R U` is a right adjoint.
+Its semireducible wrapper needs a separate instance for instance search to match. -/
+instance isRightAdjoint_overFunctor :
+    (SheafOfModules.overFunctor.{v} R U).IsRightAdjoint :=
   inferInstanceAs
     (SheafOfModules.pushforward.{v} (F := Over.forget U) (𝟙 (R.over U))).IsRightAdjoint
 
-end
-
-variable [HasSheafify J AddCommGrpCat.{v}] [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
-
-/-- Extension by zero from a lower interval of a preorder site preserves finite
-limits and is therefore exact. -/
-instance preservesFiniteLimits_pullback_over :
-    PreservesFiniteLimits (SheafOfModules.pullback.{v} (F := Over.forget U) (𝟙 (R.over U))) := by
-  -- Name the continuous-site ring map so its presheaf projection is available
-  -- to instance search, while retaining Mathlib's canonical module pullback.
-  let φ : R.over U ⟶
-      ((Over.forget U).sheafPushforwardContinuous RingCat (J.over U) J).obj R := 𝟙 _
-  have : (PresheafOfModules.pushforward.{v} φ.hom).IsRightAdjoint :=
-    inferInstanceAs (PresheafOfModules.pushforward.{v} (F := Over.forget U)
-      (𝟙 ((Over.forget U).op ⋙ R.obj))).IsRightAdjoint
-  have : PreservesFiniteLimits (PresheafOfModules.pullback.{v} φ.hom) :=
-    inferInstanceAs (PreservesFiniteLimits
-      (PresheafOfModules.pullback.{v} (F := Over.forget U) (𝟙 ((Over.forget U).op ⋙ R.obj))))
-  exact preservesFiniteLimits_of_natIso (SheafOfModules.pullbackIso φ).symm
-
-/-- Restricting an injective sheaf of modules to a lower interval of a preorder
-site gives an injective sheaf of modules. -/
+/-- Restricting an injective sheaf of modules via `SheafOfModules.overFunctor R U` gives an
+injective sheaf of modules. -/
 instance preservesInjectiveObjects_overFunctor :
     (SheafOfModules.overFunctor.{v} R U).PreservesInjectiveObjects :=
-  Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
-    (SheafOfModules.pullbackPushforwardAdjunction (F := Over.forget U) (𝟙 (R.over U)))
+  inferInstanceAs
+    (SheafOfModules.pushforward.{v} (F := Over.forget U) (𝟙 (R.over U))).PreservesInjectiveObjects
+
+end OverFunctor
+
+section OverMap
+
+variable {C : Type u₁} [Category.{v₁} C] [HasPullbacks C] {J : GrothendieckTopology C}
+  (R : Sheaf J RingCat.{w}) {X Y : C} (i : X ⟶ Y) [Mono i]
+
+/-- The adjunction of slice pushforwards has invertible counit along a monomorphism. -/
+instance isIso_overMapPushforwardAdj_counit :
+    -- The type annotation fixes the module universe on overMap before taking the counit.
+    -- There is no equality to rewrite here.
+    IsIso (show overMap.{v} R i ⊣ overPullback R i from overMapPushforwardAdj R i).counit := by
+  have : IsIso (Over.mapPullbackAdj i).unit :=
+    (NatTrans.isIso_iff_isIso_app _).mpr fun _ ↦ inferInstance
+  -- This unfolds overMapPushforwardAdj to pushforwardPushforwardAdj, with overMap
+  -- and overPullback the corresponding pushforwards.
+  exact isIso_pushforwardPushforwardAdj_counit (Over.mapPullbackAdj i) _ _ _ _
+
+/-- Restricting after extension by zero along a monomorphism recovers the original
+module sheaf via the canonical unit of the pullback-pushforward adjunction. -/
+instance isIso_pullbackPushforwardAdjunction_unit_overMap
+    [(pushforward.{v} (F := Over.map i) (Sheaf.pushforwardOverMapIso R i).inv).IsRightAdjoint] :
+    IsIso (pullbackPushforwardAdjunction.{v} (F := Over.map i)
+      (Sheaf.pushforwardOverMapIso R i).inv).unit := by
+  -- By definition overMap R i is this pushforward. We use its explicit type because
+  -- pullbackPushforwardAdjunction takes pushforward, and the counit instance transfers
+  -- by the same definitional equality.
+  let adj : pushforward.{v} (F := Over.map i) (Sheaf.pushforwardOverMapIso R i).inv ⊣
+      overPullback R i := overMapPushforwardAdj R i
+  have : IsIso adj.counit := isIso_overMapPushforwardAdj_counit R i
+  exact (Adjunction.Triple.mk (pullbackPushforwardAdjunction _) adj).isIso_unit_iff_isIso_counit.mpr
+    inferInstance
+
+end OverMap
 
 end
 

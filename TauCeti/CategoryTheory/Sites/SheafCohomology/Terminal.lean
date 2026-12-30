@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
-
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeYoneda
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.FreeYoneda
+import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
+import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # Sheaf cohomology at a terminal object
@@ -26,7 +29,13 @@ in terms of `Sheaf.H'`, so the comparison is what lets a covering of the whole s
 as characterized by `Limits.IsTerminal.freeYonedaSheafSectionsEquiv_inv_comp`. This makes the
 terminal-object comparison compatible with inverse image on sheaf cohomology.
 
+Over any ring, the constant regular module sheaf corepresents sections over a terminal object.
+It is the free module sheaf on that object.
+
 ## Main declarations
+
+* `CategoryTheory.Limits.IsTerminal.constantModuleCorepresentableBy`: the corepresentation.
+* `CategoryTheory.Limits.IsTerminal.freeModuleYonedaSheafIsoConstant`: the resulting isomorphism.
 
 * `TauCeti.CategoryTheory.extFunctorObjIsoFunctorH`: Mathlib's sheaf cohomology functor
   `Sheaf.functorH` as the functor `Extⁿ(ℤ, -)` out of the constant integral sheaf;
@@ -37,7 +46,12 @@ terminal-object comparison compatible with inverse image on sheaf cohomology.
 * `CategoryTheory.Sheaf.subsingleton_H_iff_subsingleton_H'`: in particular, the cohomology of
   the site vanishes in some degree exactly when that of a terminal object does;
 * `CategoryTheory.Sheaf.H.equiv₀_cohomologyPresheafObjIsoH_hom_apply`: in degree `0` the
-  comparison is the identity on sections over `T`.
+  comparison is the identity on sections over `T`;
+* `CategoryTheory.Limits.IsTerminal.constantIntegersCorepresentableBy`: the constant sheaf of
+  integers corepresents the sections over a terminal object;
+* `CategoryTheory.Limits.IsTerminal.extUliftFreeYonedaSheafEquivH`: the comparison with `Sheaf.H`
+  for coefficients in a universe `max w v` larger than that of the morphisms of the site, where the
+  cohomology of an object is `Ext` out of `TauCeti.CategoryTheory.uliftFreeYonedaSheafFunctor`.
 
 Terminal-object comparisons identify the native section restriction and cohomology maps.
 -/
@@ -46,7 +60,7 @@ public section
 
 open CategoryTheory Limits Opposite
 
-universe w v u
+universe w' w v u
 
 namespace TauCeti
 
@@ -89,24 +103,96 @@ end TauCeti
 
 namespace CategoryTheory.Limits.IsTerminal
 
+section
+
+variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
+  (R : Type w) [Ring R] [HasWeakSheafify J (ModuleCat.{w} R)] {T : C}
+
+/-- The constant sheaf of the regular module corepresents sections over a terminal object. -/
+noncomputable def constantModuleCorepresentableBy (hT : IsTerminal T) :
+    ((sheafSections J (ModuleCat.{w} R)).obj (Opposite.op T) ⋙
+      forget (ModuleCat.{w} R)).CorepresentableBy
+        ((constantSheaf J (ModuleCat.{w} R)).obj (ModuleCat.of R R)) :=
+  ((constantSheafAdj J (ModuleCat.{w} R) hT).corepresentableBy _).ofIso
+    (Functor.isoWhiskerLeft _ (coyoneda.mapIso (Shrink.linearEquiv R R).toModuleIso.op ≪≫
+      ModuleCat.coyonedaObjIsoForget R))
+
+/-- A morphism from the constant regular module gives the image of one under its adjoint. -/
+-- No simp attribute: the simplifier normalizes the codomain of the equivalence first.
+lemma constantModuleCorepresentableBy_homEquiv (hT : IsTerminal T) {F : Sheaf J (ModuleCat.{w} R)}
+    (f : (constantSheaf J (ModuleCat.{w} R)).obj (ModuleCat.of R R) ⟶ F) :
+    (hT.constantModuleCorepresentableBy J R).homEquiv f =
+      ((constantSheafAdj J (ModuleCat.{w} R) hT).homEquiv _ _ f).hom (1 : R) := by
+  rw [constantModuleCorepresentableBy, Functor.CorepresentableBy.ofIso_homEquiv_apply]
+  let q := (constantSheafAdj J (ModuleCat.{w} R) hT).homEquiv _ _ f
+  -- The coyoneda map precomposes the adjoint with the shrink isomorphism.
+  refine (ModuleCat.coyonedaObjIsoForget_hom_app R _
+    ((Shrink.linearEquiv R R).toModuleIso.hom ≫ q)).trans ?_
+  simp [q]
+
+end
+
 open TauCeti.CategoryTheory
+
+section
+
+variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
+  (R : Type v) [Ring R] [HasWeakSheafify J (ModuleCat.{v} R)] {T : C}
+
+/-- The free module sheaf on a terminal object is the constant regular module sheaf. -/
+noncomputable def freeModuleYonedaSheafIsoConstant (hT : IsTerminal T) :
+    (freeModuleYonedaSheafFunctor J R).obj T ≅
+      (constantSheaf J (ModuleCat.{v} R)).obj (ModuleCat.of R R) :=
+  (freeModuleYonedaSheafCorepresentableBy J R T).uniqueUpToIso
+    (hT.constantModuleCorepresentableBy J R)
+
+/-- Under the terminal comparison, the global section is the adjoint evaluated at one. -/
+-- No simp attribute: the simplifier first evaluates composites by naturality.
+lemma freeModuleYonedaSheafSectionsEquivOfRing_freeModuleYonedaSheafIsoConstant_hom_comp
+    (hT : IsTerminal T)
+    {F : Sheaf J (ModuleCat.{v} R)}
+    (g : (constantSheaf J (ModuleCat.{v} R)).obj (ModuleCat.of R R) ⟶ F) :
+    freeModuleYonedaSheafSectionsEquivOfRing J R T F
+      ((hT.freeModuleYonedaSheafIsoConstant J R).hom ≫ g) =
+      ((constantSheafAdj J (ModuleCat.{v} R) hT).homEquiv _ _ g).hom (1 : R) := by
+  rw [← freeModuleYonedaSheafCorepresentableBy_homEquiv, ← constantModuleCorepresentableBy_homEquiv]
+  exact (freeModuleYonedaSheafCorepresentableBy J R T).homEquiv_uniqueUpToIso_hom_comp
+    (hT.constantModuleCorepresentableBy J R) g
+
+end
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
   [HasSheafify J AddCommGrpCat.{v}]
 
-private noncomputable def constantIntegersCorepresentableBy {T : C} (hT : IsTerminal T) :
-    ((sheafSections J AddCommGrpCat.{v}).obj (Opposite.op T) ⋙
+omit [HasSheafify J AddCommGrpCat.{v}] in
+variable (J) in
+/-- The constant sheaf of integers corepresents the sections over a terminal object, for abelian
+sheaves with values in any universe for which sheafification exists. -/
+noncomputable def constantIntegersCorepresentableBy [HasSheafify J AddCommGrpCat.{w}] {T : C}
+    (hT : IsTerminal T) :
+    ((sheafSections J AddCommGrpCat.{w}).obj (Opposite.op T) ⋙
       forget AddCommGrpCat).CorepresentableBy
-      ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ))) :=
-  ((constantSheafAdj J AddCommGrpCat.{v} hT).corepresentableBy _).ofIso
+      ((constantSheaf J AddCommGrpCat.{w}).obj (AddCommGrpCat.of (ULift ℤ))) :=
+  ((constantSheafAdj J AddCommGrpCat.{w} hT).corepresentableBy _).ofIso
     (Functor.isoWhiskerLeft _ AddCommGrpCat.coyonedaObjIsoForget)
+
+omit [HasSheafify J AddCommGrpCat.{v}] in
+/-- The section corepresented by a morphism out of the constant sheaf of integers is the image of
+`1` under the adjoint morphism. -/
+lemma constantIntegersCorepresentableBy_homEquiv [HasSheafify J AddCommGrpCat.{w}] {T : C}
+    (hT : IsTerminal T) {F : Sheaf J AddCommGrpCat.{w}}
+    (f : (constantSheaf J AddCommGrpCat.{w}).obj (AddCommGrpCat.of (ULift ℤ)) ⟶ F) :
+    (hT.constantIntegersCorepresentableBy J).homEquiv f =
+      AddCommGrpCat.uliftZMultiplesAddEquiv _
+        ((constantSheafAdj J AddCommGrpCat.{w} hT).homEquiv _ _ f) :=
+  (rfl)
 
 /-- The free abelian sheaf on a terminal object is the constant sheaf of integers. -/
 noncomputable def freeYonedaSheafIsoConstant {T : C} (hT : IsTerminal T) :
     (freeYonedaSheafFunctor J).obj T ≅
       (constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ)) :=
   (freeYonedaSheafCorepresentableBy J T).uniqueUpToIso
-    (constantIntegersCorepresentableBy hT)
+    (hT.constantIntegersCorepresentableBy J)
 
 /-- The terminal-object comparison identifies the free generator with the constant section
 one, so precomposition with its inverse preserves the represented section. -/
@@ -116,15 +202,9 @@ lemma freeYonedaSheafSectionsEquiv_inv_comp {T : C} (hT : IsTerminal T)
         ((constantSheafAdj J AddCommGrpCat.{v} hT).homEquiv _ _
           (hT.freeYonedaSheafIsoConstant.inv ≫ a)) =
       freeYonedaSheafSectionsEquiv J T F a := by
-  let e := constantIntegersCorepresentableBy (J := J) hT
-  have he : hT.freeYonedaSheafIsoConstant.inv =
-      e.homEquiv.symm ((freeYonedaSheafCorepresentableBy J T).homEquiv (𝟙 _)) := rfl
-  -- The left side is the corepresentation bijection for the constant integer sheaf.
-  change e.homEquiv (hT.freeYonedaSheafIsoConstant.inv ≫ a) = _
-  rw [he, e.homEquiv_comp, Equiv.apply_symm_apply,
+  rw [← constantIntegersCorepresentableBy_homEquiv, freeYonedaSheafIsoConstant,
+    Functor.CorepresentableBy.homEquiv_uniqueUpToIso_inv_comp,
     freeYonedaSheafCorepresentableBy_homEquiv]
-  exact (freeYonedaSheafSectionsEquiv_naturality_right J (𝟙 _) a).symm.trans
-    (congrArg (freeYonedaSheafSectionsEquiv J T F) (Category.id_comp a))
 
 end CategoryTheory.Limits.IsTerminal
 
@@ -261,3 +341,66 @@ lemma H.equiv₀_symm_map_terminal_change [HasSheafify J AddCommGrpCat.{w}]
     (constantSheafAdj_homEquiv_comp_map J hU hV i
       (AddCommGrpCat.of (ULift ℤ)) F (Ext.addEquiv₀ x)) (ULift.up (1 : ℤ))
 end CategoryTheory.Sheaf
+
+/-! ### Coefficients in a larger universe -/
+
+namespace CategoryTheory.Limits.IsTerminal
+
+variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+  [HasSheafify J AddCommGrpCat.{max w v}] {T : C} (hT : IsTerminal T)
+
+/-- The free abelian sheaf `ℤ_T` on a terminal object `T` is the constant sheaf `ℤ`. -/
+noncomputable def uliftFreeYonedaSheafIsoConstant :
+    (uliftFreeYonedaSheafFunctor.{w} J).obj T ≅
+      (constantSheaf J AddCommGrpCat.{max w v}).obj (AddCommGrpCat.of (ULift ℤ)) :=
+  (uliftFreeYonedaSheafCorepresentableBy J T).uniqueUpToIso
+    (hT.constantIntegersCorepresentableBy J)
+
+/-- Under the identification of `ℤ_T` with the constant sheaf `ℤ`, the section over `T` of a
+morphism out of `ℤ_T` is the image of `1`. -/
+lemma uliftFreeYonedaSheafSectionsEquiv_inv_comp
+    {F : Sheaf J AddCommGrpCat.{max w v}} (f : (uliftFreeYonedaSheafFunctor.{w} J).obj T ⟶ F) :
+    AddCommGrpCat.uliftZMultiplesAddEquiv _
+        ((constantSheafAdj J AddCommGrpCat.{max w v} hT).homEquiv _ _
+          (hT.uliftFreeYonedaSheafIsoConstant.inv ≫ f)) =
+      uliftFreeYonedaSheafSectionsEquiv J T F f := by
+  rw [← constantIntegersCorepresentableBy_homEquiv, uliftFreeYonedaSheafIsoConstant,
+    Functor.CorepresentableBy.homEquiv_uniqueUpToIso_inv_comp,
+    uliftFreeYonedaSheafCorepresentableBy_homEquiv]
+
+variable [HasExt.{w'} (Sheaf J AddCommGrpCat.{max w v})]
+
+/-- The cohomology `Hⁿ(T, F)` of a terminal object `T` is the cohomology `Hⁿ(F)` of the site. -/
+noncomputable def extUliftFreeYonedaSheafEquivH (F : Sheaf J AddCommGrpCat.{max w v}) (n : ℕ) :
+    Ext.{w'} ((uliftFreeYonedaSheafFunctor.{w} J).obj T) F n ≃+ F.H n :=
+  TauCeti.extAddEquivOfIso hT.uliftFreeYonedaSheafIsoConstant (Iso.refl F) n
+
+lemma extUliftFreeYonedaSheafEquivH_apply {F : Sheaf J AddCommGrpCat.{max w v}} {n : ℕ}
+    (x : Ext.{w'} ((uliftFreeYonedaSheafFunctor.{w} J).obj T) F n) :
+    hT.extUliftFreeYonedaSheafEquivH F n x =
+      (Ext.mk₀ hT.uliftFreeYonedaSheafIsoConstant.inv).comp x (zero_add n) := by
+  simp [extUliftFreeYonedaSheafEquivH]
+
+/-- The comparison `Hⁿ(T, F) ≃+ Hⁿ(F)` commutes with composition with `Ext` classes of coefficient
+sheaves. -/
+lemma extUliftFreeYonedaSheafEquivH_comp {F G : Sheaf J AddCommGrpCat.{max w v}} {n p m : ℕ}
+    (x : Ext.{w'} ((uliftFreeYonedaSheafFunctor.{w} J).obj T) F n) (β : Ext.{w'} F G p)
+    (h : n + p = m) :
+    hT.extUliftFreeYonedaSheafEquivH G m (x.comp β h) =
+      Ext.comp (hT.extUliftFreeYonedaSheafEquivH F n x) β h := by
+  rw [extUliftFreeYonedaSheafEquivH_apply, extUliftFreeYonedaSheafEquivH_apply,
+    Ext.comp_assoc _ _ _ (zero_add n) h (by lia)]
+
+/-- In degree zero, the comparison `H⁰(T, F) ≃+ H⁰(F)` is the identity of the sections over `T`. -/
+@[simp]
+lemma equiv₀_extUliftFreeYonedaSheafEquivH {F : Sheaf J AddCommGrpCat.{max w v}}
+    (x : Ext.{w'} ((uliftFreeYonedaSheafFunctor.{w} J).obj T) F 0) :
+    Sheaf.H.equiv₀ F hT (hT.extUliftFreeYonedaSheafEquivH F 0 x) =
+      extZeroUliftFreeYonedaSheafEquiv F T x := by
+  rw [extUliftFreeYonedaSheafEquivH_apply, extZeroUliftFreeYonedaSheafEquiv_apply,
+    ← uliftFreeYonedaSheafSectionsEquiv_inv_comp hT]
+  exact congrArg (fun a ↦ AddCommGrpCat.uliftZMultiplesAddEquiv _
+    ((constantSheafAdj J AddCommGrpCat.{max w v} hT).homEquiv _ _ a))
+    (TauCeti.ext_addEquiv₀_mk₀_comp _ _)
+
+end CategoryTheory.Limits.IsTerminal

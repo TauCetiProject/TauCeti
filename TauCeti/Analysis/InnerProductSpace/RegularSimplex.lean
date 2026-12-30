@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 
 /-!
 # The vertices of a regular simplex in `ℝ^m`
@@ -25,6 +26,8 @@ at pairwise inner product `-1 / (m - 1)`, the least common value that `m` unit v
 * `TauCeti.EuclideanSpace.inner_regularSimplexVertex`: for `m ≥ 2`, the vertices are unit vectors
   at inner product `-1 / (m - 1)`; `TauCeti.EuclideanSpace.norm_regularSimplexVertex`: they are
   unit vectors.
+* `TauCeti.EuclideanSpace.exists_pairwise_dist_eq`: `ℝ^d` contains the `d + 1` vertices of a
+  regular simplex with any edge length `t ≥ 0`.
 -/
 
 public section
@@ -75,5 +78,28 @@ theorem norm_regularSimplexVertex {m : ℕ} (hm : 2 ≤ m) (k : Fin m) :
     ‖regularSimplexVertex m k‖ = 1 := by
   rw [norm_eq_sqrt_real_inner, inner_regularSimplexVertex hm]
   simp
+
+/-- **A regular simplex in `ℝ^d`.** For every `t ≥ 0` there are `d + 1` points of `ℝ^d` at
+pairwise distance `t`. They are the images of the points `(t / √2) (eᵢ - e₀)` of `ℝ^{d+1}`, which
+lie in the hyperplane orthogonal to `𝟙 = ∑ eᵢ`, under an isometry of that hyperplane onto
+`ℝ^d`. -/
+theorem exists_pairwise_dist_eq (d : ℕ) {t : ℝ} (ht : 0 ≤ t) :
+    ∃ x : Fin (d + 1) → EuclideanSpace ℝ (Fin d), Pairwise fun i j ↦ dist (x i) (x j) = t := by
+  have : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin (d + 1))) = d + 1) :=
+    ⟨finrank_euclideanSpace_fin⟩
+  set v : EuclideanSpace ℝ (Fin (d + 1)) := WithLp.toLp 2 fun _ ↦ 1
+  have hv : v ≠ 0 := fun h ↦ by simpa [v] using congr($h 0)
+  set e : Fin (d + 1) → EuclideanSpace ℝ (Fin (d + 1)) := fun i ↦ EuclideanSpace.single i 1
+  have ho : Orthonormal ℝ e := EuclideanSpace.orthonormal_single
+  have hmem (i : Fin (d + 1)) : (t / √2) • (e i - e 0) ∈ (ℝ ∙ v)ᗮ := by
+    refine Submodule.mem_orthogonal_singleton_iff_inner_right.2 ?_
+    simp [e, v, inner_sub_right, inner_smul_right, EuclideanSpace.inner_single_right]
+  refine ⟨fun i ↦ (OrthonormalBasis.fromOrthogonalSpanSingleton d hv).repr ⟨_, hmem i⟩,
+    fun i j hij ↦ ?_⟩
+  dsimp only
+  rw [LinearIsometryEquiv.dist_map, Subtype.dist_eq, dist_eq_norm, ← smul_sub,
+    sub_sub_sub_cancel_right, norm_smul, ho.norm_sub_eq_sqrt_two hij,
+    Real.norm_of_nonneg (by positivity),
+    div_mul_cancel₀ _ (by positivity)]
 
 end TauCeti.EuclideanSpace

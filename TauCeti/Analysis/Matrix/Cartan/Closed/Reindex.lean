@@ -37,15 +37,14 @@ namespace Subgroup
 variable {n p 𝕜 : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n] [Fintype p] [DecidableEq p]
   {e : n ≃ p} {H : Subgroup (GL n 𝕜)}
 
-/-- **The Hermitian part of the Lie algebra of a reindexed closed matrix group**: for `H` closed,
-a matrix `X` lies in `𝔭` of the reindexed group exactly when reindexing it back gives an element
-of `𝔭_H`. -/
-theorem mem_hermitianLieSubmodule_map_reindexGL_iff (hH : IsClosed (H : Set (GL n 𝕜)))
+/-- **The Hermitian part of the Lie algebra of a reindexed matrix group**: a matrix `X` lies in `𝔭`
+of the reindexed group exactly when reindexing it back gives an element of `𝔭_H`. -/
+theorem mem_hermitianLieSubmodule_map_reindexGL_iff
     {X : Matrix p p 𝕜} :
     X ∈ (H.map (e.reindexGL 𝕜 : GL n 𝕜 →* GL p 𝕜)).hermitianLieSubmodule ↔
       reindex e.symm e.symm X ∈ H.hermitianLieSubmodule := by
-  rw [mem_hermitianLieSubmodule_iff (Equiv.isClosed_map_reindexGL hH),
-    mem_hermitianLieSubmodule_iff hH, isHermitian_reindex_iff]
+  rw [mem_hermitianLieSubmodule_iff, mem_hermitianLieSubmodule_iff,
+    isHermitian_reindex_iff]
   refine and_congr_right fun _ ↦ forall_congr' fun t ↦ ?_
   -- an element `h` of the reindexed group corresponds to `e.symm.reindexGL 𝕜 h ∈ H`
   constructor
@@ -63,14 +62,14 @@ end Subgroup
 namespace TauCeti
 
 /-- **The Cartan coordinates in the model of a reindexed matrix group.** Let `H ≤ GL(N, ℝ)` be the
-reindexing along `e : p ≃ Fin N` of a closed subgroup `H' ≤ GL(p, ℝ)`. If `g` is the reindexing of
+reindexing along `e : p ≃ Fin N` of a subgroup `H' ≤ GL(p, ℝ)`. If `g` is the reindexing of
 `k * exp Y` with `k ∈ H'` orthogonal and `Y ∈ 𝔭_{H'}`, then the Cartan coordinates of `g` in the
 model `ofSubgroup H` are the reindexed `k` and `Y`. -/
 theorem FiniteCartanMatrixModel.ofSubgroup_cartanHomeomorph_symm_eq_reindex {p : Type*}
     [Fintype p] [DecidableEq p] {N : ℕ} {H : Subgroup (GL (Fin N) ℝ)}
     (hH : IsClosed (H : Set (GL (Fin N) ℝ))) (hstar : ∀ g ∈ H, star g ∈ H)
     (hfin : Finite (ConnectedComponents H)) {e : p ≃ Fin N} {H' : Subgroup (GL p ℝ)}
-    (hH' : IsClosed (H' : Set (GL p ℝ))) (he : H = H'.map (e.reindexGL ℝ : GL p ℝ →* GL (Fin N) ℝ))
+    (he : H = H'.map (e.reindexGL ℝ : GL p ℝ →* GL (Fin N) ℝ))
     {g : H} {k : GL p ℝ} (hkH : k ∈ H') (hk : k ∈ unitarySubgroup (GL p ℝ))
     {Y : Matrix p p ℝ} (hY : Y ∈ H'.hermitianLieSubmodule)
     (hg : ((g : GL (Fin N) ℝ) : Matrix (Fin N) (Fin N) ℝ) =
@@ -86,7 +85,7 @@ theorem FiniteCartanMatrixModel.ofSubgroup_cartanHomeomorph_symm_eq_reindex {p :
     Equiv.map_reindexGL_unitarySubgroup e ℝ ▸ Subgroup.mem_map_of_mem _ hk
   have hY' : reindex e e Y ∈
       (H'.map (e.reindexGL ℝ : GL p ℝ →* GL (Fin N) ℝ)).hermitianLieSubmodule := by
-    rwa [Subgroup.mem_hermitianLieSubmodule_map_reindexGL_iff hH', ← Matrix.reindex_symm,
+    rwa [Subgroup.mem_hermitianLieSubmodule_map_reindexGL_iff, ← Matrix.reindex_symm,
       Equiv.symm_apply_apply]
   rw [ofSubgroup_cartanHomeomorph_symm_eq hH hstar hfin hkH' hk' hY' (by
     rw [hg, exp_reindex]

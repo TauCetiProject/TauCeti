@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Analysis.Real.Cardinality
 import TauCeti.Analysis.Fredholm.CompactPerturbation
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.CommonDomain
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
@@ -39,9 +40,10 @@ The proof has two steps.
   eigenvalue of the pencil, `B x = c • ι x` for some `x ≠ 0`
   (`ContinuousLinearMap.countable_setOf_exists_ne_zero_apply_eq_ofReal_smul`). Since `B` is
   symmetric through `ι`, eigenvectors for distinct real eigenvalues have orthogonal images under
-  `ι`, and these images are nonzero when `ι` is injective on the kernel of `B`. Normalized, they
-  form an orthonormal family in the range of `ι`, which is separable since `ι` is compact
-  (`IsCompactOperator.isSeparable_range`), so the family is countable
+  `ι` (`ContinuousLinearMap.inner_eq_zero_of_apply_eq_smul`), and these images are nonzero when
+  `ι` is injective on the kernel of `B`. Normalized, they form an orthonormal family in the range
+  of `ι`, which is separable since `ι` is compact (`IsCompactOperator.isSeparable_range`), so the
+  family is countable
   (`Orthonormal.countable_of_separableSpace`). So there are only countably many real eigenvalues,
   and some real `c` is not one of them.
 
@@ -76,16 +78,6 @@ variable {𝕜 D H : Type*} [RCLike 𝕜] [NormedAddCommGroup D] [NormedSpace �
 
 local notation "⟪" x ", " y "⟫" => inner 𝕜 x y
 
-/-- Eigenvectors of an operator symmetric through `ι` for distinct real eigenvalues have orthogonal
-images under `ι`. -/
-private theorem inner_eq_zero_of_apply_eq_ofReal_smul
-    (hsymm : ∀ x y, ⟪B x, ι y⟫ = ⟪ι x, B y⟫) {c d : ℝ} (hcd : c ≠ d) {x y : D}
-    (hx : B x = (c : 𝕜) • ι x) (hy : B y = (d : 𝕜) • ι y) : ⟪ι x, ι y⟫ = 0 := by
-  have h := hsymm x y
-  rw [hx, hy, inner_smul_left, inner_smul_right, RCLike.conj_ofReal] at h
-  have hne : (c : 𝕜) - d ≠ 0 := sub_ne_zero.2 (RCLike.ofReal_injective.ne hcd)
-  exact (mul_eq_zero.1 (by rw [sub_mul]; exact sub_eq_zero.2 h)).resolve_left hne
-
 /-- **Countably many real eigenvalues.** Let `ι` be compact and `B` symmetric through `ι`,
 `⟪B x, ι y⟫ = ⟪ι x, B y⟫`, with `ι` injective on the kernel of `B`. Then the real `c` for which
 `B x = c • ι x` has a solution `x ≠ 0` form a countable set. -/
@@ -107,7 +99,7 @@ theorem countable_setOf_exists_ne_zero_apply_eq_ofReal_smul (hι : IsCompactOper
     · simp only [w, norm_smul, RCLike.norm_ofReal, abs_inv, abs_norm]
       exact inv_mul_cancel₀ (norm_ne_zero_iff.2 (hιx c))
     · simp only [w, inner_smul_left, inner_smul_right,
-        inner_eq_zero_of_apply_eq_ofReal_smul hsymm (Subtype.coe_injective.ne hcd) (hxB c)
+        inner_eq_zero_of_apply_eq_smul hsymm (Subtype.coe_injective.ne hcd) (hxB c)
           (hxB d), mul_zero]
   have hmem (c : S) : w c ∈ LinearMap.range (ι : D →ₗ[𝕜] H) :=
     ⟨((‖ι (x c)‖⁻¹ : ℝ) : 𝕜) • x c, map_smul _ _ _⟩

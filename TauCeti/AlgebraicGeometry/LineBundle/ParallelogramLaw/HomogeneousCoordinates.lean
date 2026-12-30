@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.GroupPairing
+public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.HomogeneousCoordinates
 
 /-!

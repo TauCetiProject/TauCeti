@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.FieldTheory.AbelRuffini
+public import TauCeti.FieldTheory.GaloisGroups.Symmetric.PrimeDegree
 
 /-!
 # Rational polynomials of prime degree with no radical roots
@@ -14,7 +14,8 @@ public import Mathlib.FieldTheory.AbelRuffini
 Let `p ∈ ℚ[X]` be irreducible of prime degree at least `5`, with exactly two nonreal complex
 roots. Complex conjugation then acts on the roots as a transposition, and an irreducible
 polynomial of prime degree whose Galois group contains a transposition has the full symmetric
-group on its roots as Galois group (`Polynomial.Gal.galActionHom_bijective_of_prime_degree'`).
+group on its roots as Galois group (`Irreducible.hasFullSymmetricGaloisGroup_of_prime_degree`),
+that is, `p.HasFullSymmetricGaloisGroup`; this part holds for every prime degree.
 The symmetric group on at least five points is not solvable, so by Mathlib's direction of the
 Abel–Ruffini theorem (`isSolvable_gal_of_irreducible`) no root of `p` in any extension
 field of `ℚ` is solvable by radicals over `ℚ`. In particular no root of `p` lies in the
@@ -57,14 +58,8 @@ theorem not_isSolvable_gal_of_prime_degree (hirr : Irreducible p) (hdeg : p.natD
     (h5 : 5 ≤ p.natDegree)
     (hroots₁ : Fintype.card (p.rootSet ℝ) + 1 ≤ Fintype.card (p.rootSet ℂ))
     (hroots₂ : Fintype.card (p.rootSet ℂ) ≤ Fintype.card (p.rootSet ℝ) + 3) :
-    ¬ Group.IsSolvable p.Gal := by
-  intro h
-  have hcard : Fintype.card (p.rootSet ℂ) = p.natDegree :=
-    card_rootSet_eq_natDegree hirr.separable (IsAlgClosed.splits _)
-  refine Equiv.Perm.not_isSolvable (p.rootSet ℂ) ?_ <| Group.isSolvable_of_surjective
-    (Gal.galActionHom_bijective_of_prime_degree' hirr hdeg hroots₁ hroots₂).2
-  rw [Cardinal.mk_fintype, hcard]
-  exact_mod_cast h5
+    ¬ Group.IsSolvable p.Gal :=
+  (hirr.hasFullSymmetricGaloisGroup_of_prime_degree hdeg hroots₁ hroots₂).not_isSolvable h5
 
 /-- **Rational polynomials of prime degree with no radical roots.** Let `p ∈ ℚ[X]` be irreducible
 of prime degree at least `5`, with between one and three nonreal complex roots (hence exactly
@@ -75,8 +70,7 @@ theorem notMem_solvableByRad_of_prime_degree (hirr : Irreducible p) (hdeg : p.na
     (hroots₁ : Fintype.card (p.rootSet ℝ) + 1 ≤ Fintype.card (p.rootSet ℂ))
     (hroots₂ : Fintype.card (p.rootSet ℂ) ≤ Fintype.card (p.rootSet ℝ) + 3)
     {E : Type*} [Field E] [Algebra ℚ E] {x : E} (hx : aeval x p = 0) :
-    x ∉ solvableByRad ℚ E := fun hxR ↦
-  hirr.not_isSolvable_gal_of_prime_degree hdeg h5 hroots₁ hroots₂ <|
-    isSolvable_gal_of_irreducible hxR hirr hx
+    x ∉ solvableByRad ℚ E :=
+  (hirr.hasFullSymmetricGaloisGroup_of_prime_degree hdeg hroots₁ hroots₂).notMem_solvableByRad h5 hx
 
 end Irreducible

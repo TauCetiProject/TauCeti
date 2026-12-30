@@ -19,7 +19,9 @@ coefficient morphism `Q ⟶ g_* Q`, compatibly with composition. This is a `Γ`-
 on `X`. Let `π : X ⟶ Y` be invariant, `g ≫ π = π` for every `g`, for instance the quotient map
 `X ⟶ X/Γ`. Then `Γ` acts on the direct image `π_* Q`, where `g` acts on the sections `Q(π⁻¹ V)`
 over the invariant open `π⁻¹ V` by the coefficient morphism of `g⁻¹`
-(`TauCeti.Topology.pushforwardAction`).
+(`TauCeti.Topology.pushforwardAction`). A morphism `u : F ⟶ π_* Q` from a presheaf `F` on `Y`
+which is invariant, `u ≫ g = u` for every `g`, is a cone over this action
+(`TauCeti.Topology.pushforwardActionCone`).
 
 Mathlib's `AlgebraicGeometry.PresheafedSpace.pushforwardDiagramToColimit` builds the same direct
 images, valued in the opposite category, for the colimit of the underlying spaces only; here `π`
@@ -87,5 +89,21 @@ theorem pushforwardAction_map_app (g : SingleObj.star Γ ⟶ SingleObj.star Γ) 
         (E.obj (SingleObj.star Γ)).presheaf.map
           (eqToHom (congrArg (fun f ↦ (Opens.map f).op.obj V) (hπ (inv g)))) := by
   rw [pushforwardAction_map, TopCat.Presheaf.pushforward_map_comp_pushforwardEq_hom_app]
+
+/-- **An invariant morphism to a direct image is a cone over the action.** A morphism
+`u : F ⟶ π_* Q` with `u ≫ g = u` for every `g`, for the action of `Γ` on `π_* Q`, is a cone with
+vertex `F` over that action. -/
+@[expose, simps]
+def pushforwardActionCone {F : Y.Presheaf A}
+    (u : F ⟶ (TopCat.Presheaf.pushforward A π).obj (E.obj (SingleObj.star Γ)).presheaf)
+    (hu : ∀ g : SingleObj.star Γ ⟶ SingleObj.star Γ, u ≫ (pushforwardAction E π hπ).map g = u) :
+    Limits.Cone (pushforwardAction E π hπ) where
+  pt := F
+  π :=
+    { app _ := u
+      naturality X Y g := by
+        obtain rfl : X = SingleObj.star Γ := rfl
+        obtain rfl : Y = SingleObj.star Γ := rfl
+        exact (Category.id_comp u).trans (hu g).symm }
 
 end TauCeti.Topology

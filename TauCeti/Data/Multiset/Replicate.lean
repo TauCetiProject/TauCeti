@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Algebra.Group.Action.Defs
@@ -27,6 +28,8 @@ weighted collection of points is specified on a finite set with prescribed multi
   sigma type `Σ i, Fin (N i)` gives `∑ i, replicate (N i) (a i)`.
 * `Multiset.count_sum_replicate`: the multiplicity of `b` in `∑ a ∈ s, replicate (f a) a` is
   `f b` when `b ∈ s` and `0` otherwise.
+* `Multiset.count_finsum_replicate`: for injective `c`, the value `c i` occurs `f i` times in
+  `∑ᶠ j, replicate (f j) (c j)`.
 * `Multiset.mem_sum_nsmul_singleton`, `Multiset.count_sum_nsmul_singleton`,
   `Multiset.toFinset_sum_nsmul_singleton`: the same for a family, the multiset
   `∑ i ∈ s, l i • {u i}` listing the values `u i` with multiplicities `l i`. A value of positive
@@ -72,6 +75,17 @@ otherwise. -/
 theorem count_sum_replicate [DecidableEq α] (s : Finset α) (f : α → ℕ) (b : α) :
     (∑ a ∈ s, replicate (f a) a).count b = if b ∈ s then f b else 0 := by
   simp [count_sum', count_replicate]
+
+/-- If `c` is injective and only finitely many multiplicities `f j` are nonzero, then `c i` occurs
+`f i` times in `∑ᶠ j, replicate (f j) (c j)`. -/
+theorem count_finsum_replicate [DecidableEq α] {ι : Type*} {c : ι → α} (hc : Function.Injective c)
+    {f : ι → ℕ} (hf : f.support.Finite) (i : ι) :
+    (∑ᶠ j, replicate (f j) (c j)).count (c i) = f i := by
+  rw [← coe_countAddMonoidHom, AddMonoidHom.map_finsum, finsum_eq_single _ i]
+  · simp
+  · intro j hj
+    simp [count_replicate, hc.ne hj]
+  · exact hf.subset fun j hj hb ↦ hj (by simp only [hb, replicate_zero])
 
 /-- A value `u i`, `i ∈ s`, of nonzero multiplicity `l i` belongs to `∑ j ∈ s, l j • {u j}`. -/
 theorem mem_sum_nsmul_singleton {ι : Type*} {s : Finset ι} {u : ι → α} {l : ι → ℕ} {i : ι}

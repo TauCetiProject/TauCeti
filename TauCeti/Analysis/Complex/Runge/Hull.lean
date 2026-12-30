@@ -12,9 +12,10 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Analysis.Normed.Module.Connected
 import TauCeti.Algebra.MvPolynomial.AevalConstX
-import TauCeti.Analysis.Normed.Module.InfDist
 import TauCeti.Topology.ConnectedComponents
+import TauCeti.Topology.MetricSpace.Frontier
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
@@ -357,7 +358,7 @@ theorem biInf_holomorphicHull_edist_frontier {Ω K : Set ℂ} (hKΩ : K ⊆ Ω) 
   have hpoint {z : ℂ} (hz : z ∈ Ω) :
       (⨅ ζ ∈ frontier Ω, edist z ζ) = ⨅ ζ ∈ Ωᶜ, edist z ζ := by
     simpa only [Metric.infEDist] using
-      infEDist_frontier_eq_infEDist_compl (subset_closure hz)
+      infEDist_frontier_eq_infEDist_compl (fun _ ↦ isPreconnected_eball) (subset_closure hz)
   calc
     (⨅ z ∈ holomorphicHull Ω K, ⨅ ζ ∈ frontier Ω, edist z ζ)
         = ⨅ z ∈ holomorphicHull Ω K, ⨅ ζ ∈ Ωᶜ, edist z ζ :=

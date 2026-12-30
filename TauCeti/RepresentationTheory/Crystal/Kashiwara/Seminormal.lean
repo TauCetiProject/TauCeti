@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Option.Iterate
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Hom
+public import TauCeti.RepresentationTheory.Crystal.Kashiwara.UpperSeminormal
 
 /-!
 # Seminormal Kashiwara crystals
@@ -33,16 +33,21 @@ seminormal crystals inducing a bijection `B₁ ⊔ {0} → B₂ ⊔ {0}` is a st
 ## Main definitions
 
 * `TauCeti.KashiwaraCrystal.IsSeminormal`: seminormal crystals.
+* `TauCeti.KashiwaraCrystal.IsUpperSeminormal.strictIso`: the strict isomorphism of upper seminormal
+  crystals given by a bijection that preserves the weights and commutes with the raising operators.
 
 ## Main results
 
 * `TauCeti.KashiwaraCrystal.isSeminormal_iff`: the local characterization of seminormality.
+* `TauCeti.KashiwaraCrystal.IsSeminormal.trivial`: the trivial crystal is seminormal.
 * `TauCeti.KashiwaraCrystal.not_isSeminormal_ofWeight`,
   `TauCeti.KashiwaraCrystal.not_isSeminormal_elementary`: `T_λ` and `Bᵢ` are not seminormal.
-* `TauCeti.KashiwaraCrystal.tensor_e_eq_none_iff`, `TauCeti.KashiwaraCrystal.tensor_f_eq_none_iff`:
-  the vanishing of the root operators on a tensor product of seminormal crystals.
+* `TauCeti.KashiwaraCrystal.not_isSeminormal_of_f_ne_none`: neither is a nonempty crystal in which
+  some lowering operator never vanishes.
 * `TauCeti.KashiwaraCrystal.IsSeminormal.tensor`: the tensor product of seminormal crystals is
   seminormal.
+* `TauCeti.KashiwaraCrystal.IsSeminormal.transport`: the transport of a seminormal crystal along a
+  bijection is seminormal.
 * `TauCeti.KashiwaraCrystal.Hom.isStrict_of_isSeminormal`: a morphism of seminormal crystals
   sending no element to `0` is strict.
 
@@ -86,22 +91,60 @@ theorem isSeminormal_iff {c : KashiwaraCrystal D B} :
   · exact ⟨(h i x).1, (h i x).2.1⟩
   · exact ⟨(h i x).2.2.1, (h i x).2.2.2⟩
 
+/-- A bijection between upper seminormal crystals that preserves the weights and commutes with the
+raising operators is a **strict isomorphism**. -/
+def IsUpperSeminormal.strictIso {c₁ : KashiwaraCrystal D B₁} {c₂ : KashiwaraCrystal D B₂}
+    (hc₁ : c₁.IsUpperSeminormal) (hc₂ : c₂.IsUpperSeminormal) (σ : B₁ ≃ B₂)
+    (hwt : ∀ x, c₂.wt (σ x) = c₁.wt x) (he : ∀ i x, c₂.e i (σ x) = (c₁.e i x).map σ) :
+    StrictIso c₁ c₂ where
+  toEquiv := σ
+  wt_toFun := hwt
+  ε_toFun i x := by
+    have h : c₁.transport σ = c₂ := (hc₁.transport σ).ext hc₂
+      (funext fun y => by rw [transport_wt, ← hwt, Equiv.apply_symm_apply])
+      (funext₂ fun i y => by rw [transport_e, ← he, Equiv.apply_symm_apply])
+    simp [← h]
+  e_toFun := he
+
+@[simp]
+theorem IsUpperSeminormal.strictIso_apply {c₁ : KashiwaraCrystal D B₁} {c₂ : KashiwaraCrystal D B₂}
+    (hc₁ : c₁.IsUpperSeminormal) (hc₂ : c₂.IsUpperSeminormal) (σ : B₁ ≃ B₂)
+    (hwt : ∀ x, c₂.wt (σ x) = c₁.wt x) (he : ∀ i x, c₂.e i (σ x) = (c₁.e i x).map σ) (x : B₁) :
+    hc₁.strictIso hc₂ σ hwt he x = σ x := (rfl)
+
 namespace IsSeminormal
 
 variable {c : KashiwaraCrystal D B} (hc : c.IsSeminormal) (i : ι) (x : B)
 include hc
 
-theorem zero_le_ε : 0 ≤ c.ε i x := (isSeminormal_iff.1 hc i x).1
+/-- Seminormal crystals are upper seminormal. -/
+theorem isUpperSeminormal : c.IsUpperSeminormal := ⟨hc.isSome_iterate_e_iff⟩
+
+theorem zero_le_ε : 0 ≤ c.ε i x := hc.isUpperSeminormal.zero_le_ε i x
 
 theorem zero_le_φ : 0 ≤ c.φ i x := (isSeminormal_iff.1 hc i x).2.2.1
 
 /-- In a seminormal crystal `eᵢ b = 0` exactly when `εᵢ b = 0`. -/
-theorem e_eq_none_iff : c.e i x = none ↔ c.ε i x = 0 := (isSeminormal_iff.1 hc i x).2.1
+theorem e_eq_none_iff : c.e i x = none ↔ c.ε i x = 0 :=
+  hc.isUpperSeminormal.e_eq_none_iff i x
 
 /-- In a seminormal crystal `fᵢ b = 0` exactly when `φᵢ b = 0`. -/
 theorem f_eq_none_iff : c.f i x = none ↔ c.φ i x = 0 := (isSeminormal_iff.1 hc i x).2.2.2
 
+/-- In a seminormal crystal every `fᵢ`-string stops. -/
+theorem exists_iterate_f_eq_none : ∃ n, Option.iterate (c.f i) n x = none :=
+  Option.exists_iterate_eq_none_of_isSome_imp_le fun n => (hc.isSome_iterate_f_iff i n x).1
+
 end IsSeminormal
+
+/-- The transport of a seminormal crystal along a bijection is seminormal. -/
+theorem IsSeminormal.transport {B' : Type*} {c : KashiwaraCrystal D B} (hc : c.IsSeminormal)
+    (σ : B ≃ B') : (c.transport σ).IsSeminormal :=
+  isSeminormal_iff.2 fun i x => by simpa using isSeminormal_iff.1 hc i (σ.symm x)
+
+/-- The trivial crystal is seminormal. -/
+theorem IsSeminormal.trivial : (trivial D).IsSeminormal :=
+  isSeminormal_iff.2 (by simp)
 
 /-- The crystal `T_λ` is not seminormal (over a nonempty index set): its string functions are
 `−∞`. -/
@@ -116,30 +159,19 @@ theorem not_isSeminormal_elementary [DecidableEq ι] (i : ι) : ¬(elementary D 
   rw [elementary_ε_self] at this
   exact absurd (WithBot.coe_le_coe.1 this) (by norm_num)
 
+/-- A nonempty crystal in which some lowering operator never vanishes is not seminormal. -/
+theorem not_isSeminormal_of_f_ne_none [Nonempty B] {c : KashiwaraCrystal D B} {i : ι}
+    (hf : ∀ x, c.f i x ≠ none) : ¬c.IsSeminormal := by
+  intro hc
+  obtain ⟨n, hn⟩ := hc.exists_iterate_f_eq_none i (Classical.arbitrary B)
+  exact Option.isSome_iff_ne_none.1
+    (Option.isSome_iterate (fun x => Option.isSome_iff_ne_none.2 (hf x)) n _) hn
+
 /-! ### Tensor products -/
 
 section Tensor
 
-variable {c : KashiwaraCrystal D B₁} {d : KashiwaraCrystal D B₂} {i : ι} {x₁ : B₁} {x₂ : B₂}
-
-/-- **Kashiwara's Lemma 4.1**: for seminormal crystals, `eᵢ (b₁ ⊗ b₂) = 0` exactly when
-`eᵢ b₁ = 0` and `εᵢ b₂ ≤ φᵢ b₁`. -/
-theorem tensor_e_eq_none_iff (hc : c.IsSeminormal) (hd : d.IsSeminormal) :
-    (c.tensor d).e i (x₁, x₂) = none ↔ c.e i x₁ = none ∧ d.ε i x₂ ≤ c.φ i x₁ := by
-  by_cases h : d.ε i x₂ ≤ c.φ i x₁
-  · simp [tensor_e_of_le h, h]
-  · rw [tensor_e_of_lt (not_le.1 h), Option.map_eq_none_iff, hd.e_eq_none_iff]
-    have : 0 < d.ε i x₂ := (hc.zero_le_φ i x₁).trans_lt (not_le.1 h)
-    simp [h, this.ne']
-
-/-- For seminormal crystals, `fᵢ (b₁ ⊗ b₂) = 0` exactly when `fᵢ b₂ = 0` and `φᵢ b₁ ≤ εᵢ b₂`. -/
-theorem tensor_f_eq_none_iff (hc : c.IsSeminormal) (hd : d.IsSeminormal) :
-    (c.tensor d).f i (x₁, x₂) = none ↔ d.f i x₂ = none ∧ c.φ i x₁ ≤ d.ε i x₂ := by
-  by_cases h : c.φ i x₁ ≤ d.ε i x₂
-  · simp [tensor_f_of_le h, h]
-  · rw [tensor_f_of_lt (not_le.1 h), Option.map_eq_none_iff, hc.f_eq_none_iff]
-    have : 0 < c.φ i x₁ := (hd.zero_le_ε i x₂).trans_lt (not_le.1 h)
-    simp [h, this.ne']
+variable {c : KashiwaraCrystal D B₁} {d : KashiwaraCrystal D B₂}
 
 /-- The arithmetic behind `εᵢ (b₁ ⊗ b₂) = 0`; here `a = εᵢ b₁`, `b = εᵢ b₂` and
 `m = ⟨wt b₁, hᵢ⟩`. -/
@@ -164,9 +196,10 @@ theorem IsSeminormal.tensor (hc : c.IsSeminormal) (hd : d.IsSeminormal) :
   obtain ⟨x₁, x₂⟩ := x
   refine ⟨by rw [tensor_ε]; exact le_max_of_le_left (hc.zero_le_ε i x₁), ?_,
     by rw [tensor_φ]; exact le_max_of_le_right (hd.zero_le_φ i x₂), ?_⟩
-  · rw [tensor_e_eq_none_iff hc hd, hc.e_eq_none_iff, tensor_ε,
-      max_add_neg_eq_zero_iff _ (hc.zero_le_ε i x₁), c.φ_eq_ε_add]
-  · rw [tensor_f_eq_none_iff hc hd, hd.f_eq_none_iff, tensor_φ, d.φ_eq_ε_add,
+  · rw [tensor_e_eq_none_iff (hc.zero_le_φ i x₁) (hd.e_eq_none_iff i x₂).1, hc.e_eq_none_iff,
+      tensor_ε, max_add_neg_eq_zero_iff _ (hc.zero_le_ε i x₁), c.φ_eq_ε_add]
+  · rw [tensor_f_eq_none_iff (hc.f_eq_none_iff i x₁).1 (hd.zero_le_ε i x₂), hd.f_eq_none_iff,
+      tensor_φ, d.φ_eq_ε_add,
       max_add_eq_zero_iff _ (hc.zero_le_φ i x₁) (d.φ_eq_ε_add i x₂ ▸ hd.zero_le_φ i x₂)]
 
 end Tensor

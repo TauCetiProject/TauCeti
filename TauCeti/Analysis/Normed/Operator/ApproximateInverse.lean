@@ -41,7 +41,9 @@ for the component `ξ - Q (D ξ)` of `ξ` along the kernel of `D`, with `Q` a ri
 * `ContinuousLinearMap.norm_sub_apply_le_of_opNorm_le_of_norm_le`: the bound on the defect at a
   vector.
 * `ContinuousLinearMap.isInvertible_of_norm_symm_comp_sub_id_lt_one` gives invertibility
-  when the approximate inverse is an equivalence and the Neumann series converges.
+  when the approximate inverse is an equivalence and the Neumann series converges;
+  `TauCeti.exists_frame_apply_eq_of_norm_sub_one_lt` applies it to a family of equivalences
+  `φ₀ i` perturbed by endomorphisms `T i` within `1` of the identity.
 * `ContinuousLinearMap.isInvertible_of_norm_one_sub_comp_lt_one` gives invertibility when the
   approximate inverse is approximate on both sides, with
   `ContinuousLinearMap.norm_inverse_le_of_norm_one_sub_comp_lt_one` and
@@ -185,3 +187,26 @@ theorem isUnit_and_norm_inverse_sub_le {𝕜 E : Type*} [NontriviallyNormedField
   rw [← mul_apply_eq_comp, Ring.mul_inverse_cancel A hA, one_apply_eq_self]
 
 end ContinuousLinearMap
+
+namespace TauCeti
+
+/-- **Frames near a given frame.** Suppose geometric series of endomorphisms of norm less than one
+converge on `G`. Let `φ₀ i : G ≃ V i` be a family of isomorphisms and let `T i` be endomorphisms
+of `G` within `1` of the identity. Then the maps `φ₀ i ∘ T i` are again isomorphisms `φ i`, whose
+comparison with `φ₀` is `φ₀(i)⁻¹ ∘ φ(i) = T i`. -/
+theorem exists_frame_apply_eq_of_norm_sub_one_lt {𝕜 G ι : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup G] [NormedSpace 𝕜 G] [HasSummableGeomSeries (G →L[𝕜] G)]
+    {V : ι → Type*} [∀ i, AddCommMonoid (V i)] [∀ i, Module 𝕜 (V i)]
+    [∀ i, TopologicalSpace (V i)] {φ₀ : ∀ i, G ≃L[𝕜] V i} {T : ι → G →L[𝕜] G}
+    (hT : ∀ i, ‖T i - 1‖ < 1) :
+    ∃ φ : ∀ i, G ≃L[𝕜] V i, (∀ i v, φ i v = φ₀ i (T i v)) ∧
+      ∀ i, ((φ i).trans (φ₀ i).symm : G →L[𝕜] G) = T i := by
+  have hsymm (i : ι) : ((φ₀ i).symm : V i →L[𝕜] G) ∘L ((φ₀ i : G →L[𝕜] V i) ∘L T i) = T i := by
+    ext v
+    simp
+  choose φ hφ using fun i ↦ ContinuousLinearMap.isInvertible_of_norm_symm_comp_sub_id_lt_one
+    (A := φ₀ i) (by rw [hsymm]; exact hT i)
+  refine ⟨φ, fun i v ↦ by rw [← ContinuousLinearEquiv.coe_coe, hφ i]; rfl, fun i ↦ ?_⟩
+  rw [← hsymm i, ← hφ i, ContinuousLinearEquiv.comp_coe]
+
+end TauCeti

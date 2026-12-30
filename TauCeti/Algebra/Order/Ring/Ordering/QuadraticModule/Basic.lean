@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Adjoin.Basic
-public import Mathlib.Algebra.Ring.SumsOfSquares
 public import Mathlib.Basic.NNReal.Basic
 public import Mathlib.Geometry.Convex.Cone.Pointed
+public import TauCeti.Algebra.Order.Ring.Ordering.QuadraticModule.Defs
 import Mathlib.Algebra.Order.Nonneg.Module
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Algebra.NatCast
 
 /-!
 # Quadratic modules, preprimes and bounded elements
@@ -47,7 +48,7 @@ a real algebra are pointed convex cones (`TauCeti.IsQuadraticModule.toPointedCon
 
 ## Main definitions
 
-* `TauCeti.IsQuadraticModule`, `TauCeti.IsPreprime`: quadratic modules and preprimes.
+* `TauCeti.IsPreprime`: preprimes.
 * `TauCeti.IsArchimedeanCone`: the Archimedean property.
 * `TauCeti.boundedElements`: the bounded elements `A_b(Q)`.
 * `TauCeti.IsQuadraticModule.boundedSubalgebra`, `TauCeti.IsPreprime.boundedSubalgebra`: the
@@ -62,6 +63,8 @@ a real algebra are pointed convex cones (`TauCeti.IsQuadraticModule.toPointedCon
   exactly when `c - a² ∈ Q` for some `c`.
 * `TauCeti.isArchimedeanCone_iff_boundedElements_eq_univ`: Archimedean means every element is
   bounded.
+* `TauCeti.IsQuadraticModule.eq_univ_of_algebraMap_sub_sq_mem`: a quadratic module containing
+  `r - c²` for some real `r < 0` is the whole algebra.
 * `TauCeti.isPreprime_iff`: preprimes are the carriers of `ℝ≥0`-subalgebras.
 * `TauCeti.IsQuadraticModule.isArchimedeanCone_iff_forall_sub_sq_mem`,
   `TauCeti.IsQuadraticModule.isArchimedeanCone_iff_exists_sub_sum_sq_mem`: the Archimedean
@@ -85,47 +88,6 @@ public section
 open scoped NNReal
 
 namespace TauCeti
-
-section CommSemiring
-
-variable {A : Type*} [CommSemiring A]
-
-/-- A *quadratic module* of a commutative semiring `A`: a subset containing `1` that is closed under
-addition and under multiplication by squares (Schmüdgen, Definition 12.1). -/
-structure IsQuadraticModule (Q : Set A) : Prop where
-  one_mem : (1 : A) ∈ Q
-  add_mem {a b : A} : a ∈ Q → b ∈ Q → a + b ∈ Q
-  mul_self_mul_mem (a : A) {q : A} : q ∈ Q → a * a * q ∈ Q
-
-namespace IsQuadraticModule
-
-variable {Q : Set A} (hQ : IsQuadraticModule Q)
-include hQ
-
-/-- A quadratic module contains `0`. -/
-theorem zero_mem : (0 : A) ∈ Q := by
-  simpa using hQ.mul_self_mul_mem 0 hQ.one_mem
-
-/-- A sum of squares times an element of a quadratic module lies in it. -/
-theorem mul_mem_of_isSumSq {s q : A} (hs : IsSumSq s) (hq : q ∈ Q) : s * q ∈ Q := by
-  induction hs with
-  | zero => simpa using hQ.zero_mem
-  | sq_add a _ ih => rw [add_mul]; exact hQ.add_mem (hQ.mul_self_mul_mem a hq) ih
-
-/-- Every sum of squares lies in a quadratic module. -/
-theorem mem_of_isSumSq {s : A} (hs : IsSumSq s) : s ∈ Q := by
-  simpa using hQ.mul_mem_of_isSumSq hs hQ.one_mem
-
-end IsQuadraticModule
-
-/-- The sums of squares of `A` form a quadratic module, the smallest one by
-`TauCeti.IsQuadraticModule.mem_of_isSumSq`. -/
-theorem isQuadraticModule_setOf_isSumSq : IsQuadraticModule {a : A | IsSumSq a} where
-  one_mem := IsSumSq.one
-  add_mem := IsSumSq.add
-  mul_self_mul_mem a _ hq := (IsSumSq.mul_self a).mul hq
-
-end CommSemiring
 
 variable {A : Type*} [CommRing A] [Algebra ℝ A]
 
@@ -231,6 +193,16 @@ theorem smul_mem {c : ℝ} (hc : 0 ≤ c) {q : A} (hq : q ∈ Q) : c • q ∈ Q
 /-- A quadratic module contains the nonnegative scalars. -/
 theorem algebraMap_mem {c : ℝ} (hc : 0 ≤ c) : algebraMap ℝ A c ∈ Q := by
   simpa [Algebra.smul_def] using hQ.smul_mem hc hQ.one_mem
+
+/-- A quadratic module containing `r - c ^ 2` for some real `r < 0` is the whole algebra: it
+contains `r = (r - c ^ 2) + c ^ 2`, hence `-1`. -/
+theorem eq_univ_of_algebraMap_sub_sq_mem {c : A} {r : ℝ} (hc : algebraMap ℝ A r - c ^ 2 ∈ Q)
+    (hr : r < 0) : Q = Set.univ := by
+  have hrQ : algebraMap ℝ A r ∈ Q := by
+    simpa [sq] using hQ.add_mem hc (hQ.mul_self_mul_mem c hQ.one_mem)
+  refine hQ.eq_univ_of_neg_one_mem (IsUnit.ofNat_of_algebra (K := ℝ) (.mk0 _ two_ne_zero)) ?_
+  simpa [Algebra.smul_def, ← map_mul, hr.ne] using
+    hQ.smul_mem (inv_nonneg.2 (neg_nonneg.2 hr.le)) hrQ
 
 /-- A quadratic module of a real algebra, as a pointed convex cone. -/
 def toPointedCone : PointedCone ℝ A where

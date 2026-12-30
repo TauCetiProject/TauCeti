@@ -30,8 +30,13 @@ equivalence `E ≃ₗ[ℝ] (ι ⊕ ι → ℝ)`.
 Rotating each coordinate so that `c j ω j²` is real diagonalizes the real quadratic form
 `Re (∑ⱼ c j ⟪b j, v⟫²)` in these real coordinates.
 
+An orthonormal basis of `S` turns an array of vectors in `S`, over any index type, into one scalar
+array for each basis vector. The inner product and the squared norm of arrays split as sums over
+the basis vectors, so that estimates on arrays of vectors reduce to estimates on scalar arrays.
+
 ## Main definitions
 
+* `OrthonormalBasis.scalarComponent`: the array of the `k`-th coordinates of an array of vectors.
 * `OrthonormalBasis.rotatedRealCoords`: the real and imaginary parts of the rotated coordinates
   `conj (ω j) ⟪b j, v⟫`, as a real linear equivalence `E ≃ₗ[ℝ] (ι ⊕ ι → ℝ)`.
 * `OrthonormalBasis.complexCoords`: for an orthonormal basis `b` of a real inner product space of
@@ -53,6 +58,10 @@ Rotating each coordinate so that `c j ω j²` is real diagonalizes the real quad
   basis is a complex-valued continuous real-linear form of norm at most one.
 * `OrthonormalBasis.subsingleton_of_isEmpty`: a space with an orthonormal basis indexed by an
   empty type is trivial.
+* `OrthonormalBasis.tendsto_iff_forall_repr_tendsto`: a family of vectors converges exactly when
+  each of its coordinates in an orthonormal basis converges.
+* `OrthonormalBasis.norm_sq_eq_sum_sq_norm_repr`: the squared norm of a vector is the sum of the
+  squared norms of its coordinates in an orthonormal basis.
 * `OrthonormalBasis.repr_apply_of_eigenbasis`: in an orthonormal eigenbasis of a linear map `S`,
   the coordinates of `S x` are those of `x` scaled by the eigenvalues.
 * `OrthonormalBasis.linearMap_eq_of_forall_inner_ne_zero_imp_eigenvalues_eq`: linear maps
@@ -64,6 +73,9 @@ Rotating each coordinate so that `c j ω j²` is real diagonalizes the real quad
   `xᵢ yⱼ = xⱼ yᵢ`, then `‖x‖² y = ⟪x, y⟫ x`.
 * `OrthonormalBasis.toBasis_equiv_refl`: for two finite orthonormal bases over the same index type,
   `Basis.equiv` along `Equiv.refl` agrees with `d₀.repr.trans c.repr.symm`.
+* `OrthonormalBasis.inner_eq_sum_inner_scalarComponent`,
+  `OrthonormalBasis.norm_sq_eq_sum_norm_sq_scalarComponent`: the inner product and the squared norm
+  of arrays of vectors as sums, over the basis vectors, of those of the scalar components.
 * `LinearMap.toMatrix_orthonormalBasis_apply`: the entries of the matrix of a linear map in
   orthonormal bases `(bⱼ)` and `(cᵢ)` are `⟪cᵢ, T bⱼ⟫`.
 * `TauCeti.exists_linearIsometryEquiv_inner_eq_norm_mul_eval`: for a vector `v` and a prescribed
@@ -71,6 +83,12 @@ Rotating each coordinate so that `c j ω j²` is real diagonalizes the real quad
   `⟪v, x⟫ = ‖v‖ * f x i` for all `x`.
 * `LinearIsometryEquiv.symm_apply_eq_sum_inner`: the coordinates of `φ⁻¹ w` in an orthonormal
   basis `(oᵢ)`, for a linear isometric equivalence `φ`, are the inner products `⟪φ oᵢ, w⟫`.
+
+## Attribution
+
+`OrthonormalBasis.scalarComponent` and its lemmas are adapted from
+https://github.com/TauCetiProject/TauCeti/pull/51071 by @AprilCrystal, generalized to arrays over any
+index type.
 -/
 
 public section
@@ -150,6 +168,23 @@ theorem exists_clm_norm_le_one_and_repr_eq {F : Type*} [NormedAddCommGroup F]
 theorem subsingleton_of_isEmpty [IsEmpty ι] (b : OrthonormalBasis ι 𝕜 E) : Subsingleton E :=
   b.repr.toEquiv.subsingleton
 
+open Filter Topology in
+/-- A family of vectors converges exactly when each of its coordinates in an orthonormal basis
+converges. -/
+theorem tendsto_iff_forall_repr_tendsto {α : Type*} {l : Filter α} (b : OrthonormalBasis ι 𝕜 E)
+    {u : α → E} {v : E} :
+    Tendsto u l (𝓝 v) ↔ ∀ i, Tendsto (fun n ↦ b.repr (u n) i) l (𝓝 (b.repr v i)) := by
+  rw [b.repr.toHomeomorph.isInducing.tendsto_nhds_iff,
+    (PiLp.homeomorph 2 fun _ : ι ↦ 𝕜).isInducing.tendsto_nhds_iff, tendsto_pi_nhds]
+  simp only [Function.comp_apply, LinearIsometryEquiv.coe_toHomeomorph]
+  simp only [← Homeomorph.coe_toEquiv, PiLp.toEquiv_homeomorph, WithLp.equiv_apply]
+
+/-- The squared norm of a vector is the sum of the squared norms of its coordinates in an
+orthonormal basis. -/
+theorem norm_sq_eq_sum_sq_norm_repr (b : OrthonormalBasis ι 𝕜 E) (x : E) :
+    ‖x‖ ^ 2 = ∑ i, ‖b.repr x i‖ ^ 2 := by
+  rw [← b.repr.norm_map, EuclideanSpace.norm_sq_eq]
+
 /-- The coordinates of `S x` in an orthonormal eigenbasis of `S` are the coordinates of `x`
 scaled by the eigenvalues. -/
 theorem repr_apply_of_eigenbasis (b : OrthonormalBasis ι 𝕜 E) (S : E →ₗ[𝕜] E) {μ : ι → 𝕜}
@@ -206,6 +241,45 @@ theorem toBasis_equiv_refl {F : Type*} [NormedAddCommGroup F] [InnerProductSpace
   refine LinearEquiv.toLinearMap_injective (d₀.toBasis.ext fun i ↦ ?_)
   rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply]
   simp
+
+end OrthonormalBasis
+
+namespace OrthonormalBasis
+
+variable {𝕜 ι κ S : Type*} [RCLike 𝕜] [NormedAddCommGroup S] [InnerProductSpace 𝕜 S] [Fintype κ]
+
+/-- The scalar array of the `k`-th coordinates, in the orthonormal basis `b` of `S`, of an array of
+vectors in `S`. -/
+noncomputable def scalarComponent (b : OrthonormalBasis κ 𝕜 S) (k : κ) :
+    PiLp 2 (fun _ : ι ↦ S) →ₗ[𝕜] EuclideanSpace 𝕜 ι :=
+  (((EuclideanSpace.proj k : EuclideanSpace 𝕜 κ →L[𝕜] 𝕜).toLinearMap ∘ₗ
+    b.repr.toLinearMap).compLeft ι).withLpMap 2
+
+/-- The entry at `p` of the `k`-th scalar component is the `k`-th coordinate of the entry at `p`. -/
+@[simp]
+theorem scalarComponent_apply (b : OrthonormalBasis κ 𝕜 S) (k : κ)
+    (z : PiLp 2 (fun _ : ι ↦ S)) (p : ι) :
+    b.scalarComponent k z p = b.repr (z p) k := (rfl)
+
+variable [Fintype ι]
+
+/-- The inner product of two arrays of vectors is the sum, over the basis vectors, of the inner
+products of their scalar components. -/
+theorem inner_eq_sum_inner_scalarComponent (b : OrthonormalBasis κ 𝕜 S)
+    (z v : PiLp 2 (fun _ : ι ↦ S)) :
+    ⟪z, v⟫_𝕜 = ∑ k, ⟪b.scalarComponent k z, b.scalarComponent k v⟫_𝕜 := by
+  simp only [PiLp.inner_apply, scalarComponent_apply]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  rw [← PiLp.inner_apply, b.repr.inner_map_map]
+
+/-- The squared norm of an array of vectors is the sum, over the basis vectors, of the squared
+norms of its scalar components. -/
+theorem norm_sq_eq_sum_norm_sq_scalarComponent (b : OrthonormalBasis κ 𝕜 S)
+    (z : PiLp 2 (fun _ : ι ↦ S)) :
+    ‖z‖ ^ 2 = ∑ k, ‖b.scalarComponent k z‖ ^ 2 := by
+  simp_rw [← inner_self_eq_norm_sq (𝕜 := 𝕜)]
+  rw [inner_eq_sum_inner_scalarComponent b z z, map_sum]
 
 end OrthonormalBasis
 

@@ -14,11 +14,15 @@ public import Mathlib.Topology.Order.Basic
 In a topological module `E` over a topological semiring `R` (more generally, whenever
 `0 • w = 0`, scalar multiplication is continuous and addition is continuous in each argument), the
 point `b + t • w` tends to `b` as `t` tends to `0`, also within any set of times such as
-`Set.Ioi 0`. This is the limit used to approach a point along a ray: a function continuous at `c`
-which takes a constant value at the points `c + t • d`, `t > 0`, takes it at `c` too
-(`TauCeti.eq_of_continuousAt_of_add_smul`). Over a linearly ordered
-semiring with the order topology, every short enough initial segment `[0, σ] • w` of the ray along
-`w` lies in a given neighbourhood of `0` (`TauCeti.eventually_nhdsGT_forall_Icc_smul_mem`).
+`Set.Ioi 0`. In particular, if every neighbourhood of `0` in `R` contains a positive scalar, then a
+ray from an interior point of a set meets the set at some positive time
+(`TauCeti.exists_pos_add_smul_mem_of_mem_interior`). This is also the limit used to approach a
+point along a ray: a function continuous at `c` which takes a constant value at the points
+`c + t • d`, `t > 0`, takes it at `c` too (`TauCeti.eq_of_continuousAt_of_add_smul`). In a
+torsion-free module, the points `b + t • w` with `t > 0` and `w ≠ 0` approach `b` without reaching
+it (`TauCeti.tendsto_add_smul_nhdsGT_nhdsNE`). Over a linearly ordered semiring with the order
+topology, every short enough initial segment `[0, σ] • w` of the ray along `w` lies in a given
+neighbourhood of `0` (`TauCeti.eventually_nhdsGT_forall_Icc_smul_mem`).
 
 Rescaling a plane by `v ↦ c + ε • v` and then again at a point `w₀` of it, by centres `w → w₀`,
 gives composed centres `c + ε • w` with the same limit as `c + ε • w₀`, along convergent scales `ε`
@@ -42,6 +46,25 @@ theorem tendsto_add_smul_nhdsWithin_zero {R E : Type*} [Zero R] [TopologicalSpac
       simpa using (tendsto_id (x := 𝓝 (0 : R))).smul_const w
     simpa [Function.comp_def] using
       ((SeparatelyContinuousAdd.continuous_const_add (a := b)).tendsto 0).comp h
+
+/-- If every neighbourhood of `0` in `R` contains a positive scalar, the ray from an interior point
+`x` of a set `s`, in any direction, meets `s` at some positive time. -/
+theorem exists_pos_add_smul_mem_of_mem_interior {R E : Type*} [Zero R] [Preorder R]
+    [TopologicalSpace R] [(𝓝[>] (0 : R)).NeBot] [AddZeroClass E] [TopologicalSpace E]
+    [SeparatelyContinuousAdd E] [SMulWithZero R E] [ContinuousSMul R E] {s : Set E} {x : E}
+    (hx : x ∈ interior s) (d : E) : ∃ t : R, 0 < t ∧ x + t • d ∈ s :=
+  (((tendsto_add_smul_nhdsWithin_zero (Ioi (0 : R)) x d).eventually
+    (mem_interior_iff_mem_nhds.1 hx)).and self_mem_nhdsWithin).exists.imp fun _ h ↦ ⟨h.2, h.1⟩
+
+/-- Along the ray from `c` in a nonzero direction `w`, the points `c + t • w` tend to `c` through
+points other than `c` as `t` decreases to `0`. -/
+theorem tendsto_add_smul_nhdsGT_nhdsNE {R E : Type*} [Semiring R] [IsCancelMulZero R] [Preorder R]
+    [TopologicalSpace R] [AddCommGroup E] [Module R E] [Module.IsTorsionFree R E]
+    [TopologicalSpace E] [SeparatelyContinuousAdd E] [ContinuousSMul R E] {c w : E} (hw : w ≠ 0) :
+    Tendsto (fun t : R => c + t • w) (𝓝[>] 0) (𝓝[≠] c) := by
+  refine tendsto_nhdsWithin_iff.2 ⟨tendsto_add_smul_nhdsWithin_zero (Ioi 0) c w, ?_⟩
+  filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
+  simp [ht.ne', hw]
 
 /-- **Limits along a ray.** A function `g` continuous at `c` which equals `a` at the points near `c`
 satisfying `P` equals `a` at `c`, provided the points `c + t • d` satisfy `P` for every `t > 0`. -/

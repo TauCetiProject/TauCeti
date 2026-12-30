@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Simple
 public import Mathlib.Algebra.Category.ModuleCat.Ulift
 import Mathlib.CategoryTheory.Preadditive.Schur
 import Mathlib.Order.Preorder.Finite
+import TauCeti.Algebra.Category.ModuleCat.Finrank
 
 /-!
 # The vertex simple representations of a quiver
@@ -60,6 +61,8 @@ line through `x` at `i` and zero elsewhere, which is `Sᵢ`.
   on the generator.
 * `TauCeti.hom_simpleRep_eq_zero_iff` and `TauCeti.simpleRep_hom_eq_zero_iff`: a morphism into or
   out of `Sᵢ` is detected by its component at `i`.
+* `TauCeti.finrank_simpleRep_obj_self`, `TauCeti.finrank_simpleRep_obj_of_ne`: `Sᵢ` has dimension
+  `1` at `i` and `0` at every other vertex.
 * `TauCeti.dimVector_simpleRep`: the dimension vector of `Sᵢ` is `Pi.single i 1`.
 * `TauCeti.exists_mono_simpleRep_of_not_isZero`: over a finite-vertex acyclic quiver, every
   nonzero representation contains a vertex simple.
@@ -128,6 +131,17 @@ instance finiteDimensional_simpleRep_obj (i a : Q) :
     have : Subsingleton ((0 : ModuleCat k) : Type u) :=
       ModuleCat.subsingleton_of_isZero (isZero_zero _)
     infer_instance
+
+/-- At `i`, the vertex simple `Sᵢ` is one-dimensional. -/
+@[simp]
+theorem finrank_simpleRep_obj_self (i : Q) : Module.finrank k ((simpleRep k Q i).obj i) = 1 := by
+  rw [simpleRep_obj_self, ModuleCat.finrank_of_self]
+
+/-- Away from `i`, the vertex simple `Sᵢ` has dimension zero. -/
+@[simp]
+theorem finrank_simpleRep_obj_of_ne {i a : Q} (h : a ≠ i) :
+    Module.finrank k ((simpleRep k Q i).obj a) = 0 :=
+  ModuleCat.finrank_eq_zero_of_isZero (isZero_simpleRep_obj h)
 
 /-! ### The vertex simple is a line at its vertex -/
 
@@ -282,12 +296,8 @@ theorem dimVector_simpleRep [DecidableEq Q] (i : Q) :
   funext a
   rw [dimVector_apply, Paths.of_obj, Pi.single_apply]
   rcases eq_or_ne a i with rfl | ha
-  · rw [ite_eq_left rfl, simpleRep_obj_self]
-    exact Module.finrank_self k
-  · rw [ite_eq_right ha]
-    have : Subsingleton ((simpleRep k Q i).obj a) :=
-      ModuleCat.subsingleton_of_isZero (isZero_simpleRep_obj ha)
-    exact Module.finrank_zero_of_subsingleton
+  · rw [ite_eq_left rfl, finrank_simpleRep_obj_self]
+  · rw [ite_eq_right ha, finrank_simpleRep_obj_of_ne ha]
 
 /-! ### The vertex simples are the only simples over an acyclic quiver -/
 

@@ -13,7 +13,7 @@ import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundedDomain
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.SphereChart
 import TauCeti.Analysis.PDE.Ellipticity.ScalarWeight
 import TauCeti.Analysis.Sobolev.W1p.Convex
-import TauCeti.Analysis.Sobolev.W1p.DivergenceFree
+import TauCeti.Analysis.Sobolev.W1p.Divergence.Free
 import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Basic
 import TauCeti.Topology.EMetricSpace.Lipschitz
 import TauCeti.Analysis.Calculus.Rademacher
@@ -221,8 +221,8 @@ private theorem exists_lipschitzOnWith_forall_setIntegral_matrixBilinearForm_eq
     simp only [Pi.neg_apply, inner_neg_left, neg_neg]
   -- The global `C^{1,α₁}` estimate on the ball.
   obtain ⟨C, -, HS⟩ := exists_holderOnWith_gradient_closure_of_isBounded (n := n)
-    (E := EuclideanSpace ℝ (Fin n)) hα₁ hα₁1 le_rfl (q := ⊤) le_top (by simp [hα₁1.le])
-    (Ω := U) isBounded_ball (fun x hx => by
+    (E := EuclideanSpace ℝ (Fin n)) hα₁ hα₁1 le_rfl (q := ⊤) ENNReal.top_ne_zero
+    (by simp [hα₁1.le]) (Ω := U) isBounded_ball (fun x hx => by
       rw [hU, Opens.coe_mk, frontier_ball y hR.ne'] at hx
       obtain ⟨ch, γ, Kγ, h0, hγ0, hγ, hK, hgraph⟩ :=
         exists_affineIsometryEquiv_graph_ball (n := n) hR hx hα₁1.le
@@ -450,11 +450,11 @@ private theorem forall_energyFormH1_exp_mul_nonneg {U : Opens 𝔼}
     (fun h ↦ by simp [h, eq_comm] at hpq) (hsob _ φ.property)
   have hdrift := integrable_inner_gradient_mul_value (beta := 0) (d := fun x => ‖β x‖)
     hβ.aestronglyMeasurable hβ.norm (fun x _ => by simp) hpq u hφs
-  have hmass := W1p0.integrable_mul_value_of_memLp hfin hr1 hrn (hcr.fun_mul huM) φ
+  have hmass := W1p0.integrable_mul_value_of_memLp hfin hr1.le hrn (hcr.fun_mul huM) φ
   have heφ := memLp_inner_gradient hetop (φ : W1p volume U 2)
   have hσφ := memLp_inner_gradient hσtop (φ : W1p volume U 2)
   have hflux := (Lp.memLp (W1p.value u)).integrable_mul heφ
-  have hsignI := (W1p0.integrable_mul_value_of_memLp hfin hr1 hrn hcr φ).add
+  have hsignI := (W1p0.integrable_mul_value_of_memLp hfin hr1.le hrn hcr φ).add
     (heφ.integrable one_le_two)
   have hσ1 := ((Lp.memLp (W1p.value u)).sub (memLp_const s₀)).integrable_mul hσφ
   have hσ2 := (memLp_inner_gradient hσtop u).integrable_mul

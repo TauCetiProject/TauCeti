@@ -39,6 +39,9 @@ piece `D_A⁺ : Γ(W⁺) → Γ(W⁻)` is the Dirac operator of the Seiberg–Wi
 
 The chiral pieces have the first-order calculus of the Dirac operator of a Clifford module:
 
+* **the frame bound** `‖D_A ψ‖ ≤ √n (∑ᵢ ‖∇_(A, eᵢ) ψ‖²)^(1/2)` in an orthonormal frame with `n`
+  vectors (`TauCeti.SpinCStructure.norm_halfSpinorDiracOperator_le`), since Clifford multiplication
+  by a unit vector is an isometry;
 * **smoothness**: `D_A ψ` is smooth for a smooth section `ψ`
   (`TauCeti.SpinCStructure.contMDiff_halfSpinorDiracOperator`), since the `Spinᶜ` connection and
   Clifford multiplication are smooth;
@@ -83,7 +86,10 @@ The chiral pieces have the first-order calculus of the Dirac operator of a Cliff
 * `TauCeti.SpinCStructure.spinorDiracOperator_eq_sum`,
   `TauCeti.SpinCStructure.halfSpinorDiracOperator_eq_sum`: the frame formulas.
 * `TauCeti.SpinCStructure.contMDiff_halfSpinorDiracOperator`: `D_A` preserves smooth sections.
-* `TauCeti.SpinCStructure.halfSpinorDiracOperator_smul`: the Leibniz rule.
+* `TauCeti.SpinCStructure.halfSpinorDiracOperator_smul`: the Leibniz rule, and
+  `TauCeti.SpinCStructure.halfSpinorDiracOperator_const_smul`: `D_A (a ψ) = a D_A ψ` for real `a`.
+* `TauCeti.SpinCStructure.halfSpinorDiracOperator_complex_smul`: `D_A (c ψ) = c D_A ψ` for complex
+  constants `c`.
 * `TauCeti.SpinCStructure.halfSpinorDiracOperator_add_mpullback_proj_mapCoeff`:
   `D_(A + i θ) = D_A + (i / 2) c(θ♯)`.
 * `TauCeti.SpinCStructure.halfSpinorDiracOperator_add_mpullback_proj_circleLogDeriv_smul`:
@@ -187,6 +193,26 @@ theorem halfSpinorDiracOperator_eq_sum (hε : ε' = -ε)
   simp only [halfSpinorDiracOperator_def, CovariantDerivative.diracOperator_eq_sum _ _ ψ x e,
     cliffordMulL_apply_apply]
 
+/-- **The chiral Dirac operator is bounded by the covariant derivative.** For every orthonormal
+basis `eᵢ`, `i ∈ ι`, of the tangent space at `x`,
+`‖D_A^ε ψ‖ ≤ √|ι| (∑ᵢ ‖∇_(A, eᵢ) ψ‖²)^(1/2)` at `x`, since Clifford multiplication by a unit vector
+is an isometry. -/
+theorem norm_halfSpinorDiracOperator_le (hε : ε' = -ε)
+    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
+    (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y) (x : B) {ι : Type*} [Fintype ι]
+    (e : OrthonormalBasis ι ℝ (TangentSpace IB x)) :
+    ‖s.halfSpinorDiracOperator o hQ b ρ hρ hs A' cov hε hcov ψ x‖ ≤
+      √(Fintype.card ι) * √(∑ i, ‖AssociatedBundle.covariantDerivative
+        (F := o.HalfSpinModel hQ b ρ hρ ε) (s.connectionForm hs
+          (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov) A') ψ x (e i)‖ ^
+            2) := by
+  rw [halfSpinorDiracOperator_eq_sum s hs A' cov hε hcov ψ x e]
+  refine (norm_sum_le _ _).trans ?_
+  simp only [norm_cliffordMul, e.orthonormal.1, one_mul]
+  -- Cauchy–Schwarz over the elements of the basis.
+  rw [← Real.sqrt_mul (Nat.cast_nonneg _)]
+  exact Real.le_sqrt_of_sq_le (by simpa using sq_sum_le_card_mul_sum_sq (s := Finset.univ))
+
 /-- **The chiral Dirac operator preserves smooth sections.** For a smooth section `ψ` of `W^ε`,
 the section `D_A^ε ψ` of `W^{ε'}`, `ε' = -ε`, is smooth: the `Spinᶜ` connection of a connection form
 `A'` is a smooth covariant derivative, and Clifford multiplication is a smooth bundle map
@@ -199,10 +225,6 @@ theorem contMDiff_halfSpinorDiracOperator (hε : ε' = -ε)
     ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε')) ∞
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε') y
         (s.halfSpinorDiracOperator o hQ b ρ hρ hs A' cov hε hcov ψ y)) := by
-  have := AssociatedBundle.contMDiffVectorBundle (n := ∞) (IB := IB) (𝕜 := ℝ) (G := SpinC) IC
-    (P := s.P) (F := o.HalfSpinModel hQ b ρ hρ ε)
-  have := AssociatedBundle.contMDiffVectorBundle (n := ∞) (IB := IB) (𝕜 := ℝ) (G := SpinC) IC
-    (P := s.P) (F := o.HalfSpinModel hQ b ρ hρ ε')
   have := AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
     (F := o.HalfSpinModel hQ b ρ hρ ε) (s.isConnectionForm_connectionForm hs _ A'
       (cov.isConnectionForm_orthonormalFrameConnectionForm hcov) hA') ⊤
@@ -222,6 +244,36 @@ theorem halfSpinorDiracOperator_smul (hε : ε' = -ε)
         s.cliffordMul o hQ b ρ hρ hε x (TauCeti.Manifold.mgradient IB f x) (ψ x) := by
   rw [halfSpinorDiracOperator_def, halfSpinorDiracOperator_def,
     CovariantDerivative.diracOperator_smul _ _ hf hψ, cliffordMulL_apply_apply]
+
+/-- **The chiral Dirac operator is complex linear**: it commutes with multiplication of a section,
+differentiable at `x`, by a complex constant. -/
+theorem halfSpinorDiracOperator_complex_smul (hε : ε' = -ε)
+    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
+    {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y} {x : B} (c : ℂ)
+    (hψ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε))
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) y (ψ y)) x) :
+    s.halfSpinorDiracOperator o hQ b ρ hρ hs A' cov hε hcov (fun y ↦ c • ψ y) x =
+      c • s.halfSpinorDiracOperator o hQ b ρ hρ hs A' cov hε hcov ψ x := by
+  have : FiniteDimensional ℝ (TangentSpace IB x) :=
+    VectorBundle.finiteDimensional ℝ EB (TangentSpace IB) x
+  let e := stdOrthonormalBasis ℝ (TangentSpace IB x)
+  rw [s.halfSpinorDiracOperator_eq_sum hs A' cov hε hcov _ x e,
+    s.halfSpinorDiracOperator_eq_sum hs A' cov hε hcov _ x e, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [AssociatedBundle.covariantDerivative_const_smul (𝕜 := ℂ) _ hψ c, _root_.map_smul]
+
+/-- The chiral Dirac operator commutes with multiplication of a section, differentiable at `x`, by a
+real constant. -/
+theorem halfSpinorDiracOperator_const_smul (hε : ε' = -ε)
+    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
+    {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y} {x : B} (a : ℝ)
+    (hψ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε))
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) y (ψ y)) x) :
+    s.halfSpinorDiracOperator o hQ b ρ hρ hs A' cov hε hcov (a • ψ) x =
+      a • s.halfSpinorDiracOperator o hQ b ρ hρ hs A' cov hε hcov ψ x := by
+  have h := s.halfSpinorDiracOperator_complex_smul hs A' cov hε hcov (a : ℂ) hψ
+  simp only [Complex.coe_smul] at h
+  exact h
 
 /-- **Changing the determinant connection by an imaginary one-form.** For a real one-form `θ` on
 `B`, translate the circle connection `A'` by the pullback of the `u(1)`-valued one-form

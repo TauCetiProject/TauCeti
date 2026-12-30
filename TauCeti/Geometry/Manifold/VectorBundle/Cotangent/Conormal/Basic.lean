@@ -19,8 +19,9 @@ embedded submanifold `Q ⊆ M` this is the conormal bundle `N*Q` as a subset of 
 over `q` is the annihilator `TauCeti.CotangentBundle.conormalSpace J I i q` of the tangent image;
 when `di_q` is injective and `M` is finite-dimensional it has dimension `dim M - dim Q`
 (`TauCeti.CotangentBundle.finrank_add_finrank_conormalSpace`), so that `N*Q` has the dimension
-of `M`. When `Q` is modelled on a space of smaller finite dimension than `M`, every conormal space
-is nonzero (`TauCeti.CotangentBundle.conormalSpace_ne_bot`).
+of `M`; in codimension one it is a line (`TauCeti.CotangentBundle.finrank_conormalSpace_eq_one`).
+When `Q` is modelled on a space of smaller finite dimension than `M`, every conormal space is
+nonzero (`TauCeti.CotangentBundle.conormalSpace_ne_bot`).
 
 A covector is conormal exactly when the cotangent relation of `i`
 (`TauCeti.CotangentBundle.cotangentRel`) relates it to a zero covector of `T*Q`. By the chain
@@ -83,6 +84,13 @@ theorem mem_conormalSpace_iff {i : Q → M} {q : Q} {p : TangentSpace I (i q) �
   rw [conormalSpace, Submodule.mem_orthogonalBilin, ContinuousLinearMap.ext_iff]
   simp
 
+/-- A covector at `i q` is conormal at `q` when its kernel contains the image of `di_q`. -/
+theorem mem_conormalSpace_iff_range_le_ker {i : Q → M} {q : Q}
+    {p : TangentSpace I (i q) →L[𝕜] 𝕜} :
+    p ∈ conormalSpace J I i q ↔ (mfderiv J I i q).range ≤ p.ker := by
+  rw [mem_conormalSpace_iff, LinearMap.range_le_ker_iff, ← ContinuousLinearMap.toLinearMap_comp,
+    ← ContinuousLinearMap.toLinearMap_zero, ContinuousLinearMap.coe_inj]
+
 /-- **The dimension of the conormal space.** If `M` is finite-dimensional and the differential
 of `i` at `q` is injective, then `dim Q + dim (conormalSpace J I i q) = dim M`. -/
 theorem finrank_add_finrank_conormalSpace [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E]
@@ -94,6 +102,15 @@ theorem finrank_add_finrank_conormalSpace [CompleteSpace 𝕜] [FiniteDimensiona
   rw [← LinearMap.finrank_range_of_inj (f := L.toLinearMap) hi, conormalSpace]
   -- `TangentSpace I (i q)` is `E` and `TangentSpace J q` is `F` by definition.
   exact StrongDual.finrank_add_finrank_polarSubmodule (𝕜 := 𝕜) (E := E) _
+
+/-- **The conormal space in codimension one is a line.** If the differential of `i` at `q` is
+injective and `dim Q + 1 = dim M`, then `conormalSpace J I i q` has dimension one. -/
+theorem finrank_conormalSpace_eq_one [CompleteSpace 𝕜] {i : Q → M} {q : Q}
+    (hi : Function.Injective (mfderiv J I i q)) (hcodim : finrank 𝕜 F + 1 = finrank 𝕜 E) :
+    finrank 𝕜 (conormalSpace J I i q) = 1 := by
+  have : FiniteDimensional 𝕜 E := Module.finite_of_finrank_eq_succ hcodim.symm
+  have := finrank_add_finrank_conormalSpace hi
+  omega
 
 /-- **Conormal spaces in positive codimension are nonzero.** If `Q` is modelled on a space of
 smaller finite dimension than that of `M`, then every conormal space of `i : Q → M` is nonzero,

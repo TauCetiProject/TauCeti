@@ -8,9 +8,13 @@ module
 public import Mathlib.Algebra.Module.ZMod
 
 import Mathlib.GroupTheory.FiniteAbelian.Duality
+import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.LinearAlgebra.FreeModule.ModN
+import TauCeti.Algebra.Group.Torsion
 import TauCeti.Algebra.Group.TypeTags.Hom
 import TauCeti.Algebra.Module.ZMod.Extend
 import TauCeti.Algebra.Module.ZMod.Injective
+import TauCeti.Data.ZMod.MonoidHomEquiv
 import TauCeti.RingTheory.RootsOfUnity.ZMod
 
 /-!
@@ -36,10 +40,14 @@ The case `n = p` prime is the linear algebra of the `𝔽_p`-vector space `M`.
 * `TauCeti.natCard_addMonoidHom_zmod`: `Nat.card (M →+ ZMod n) = Nat.card M` for `M` killed
   by `n`, and `AddEquiv.natCard_addMonoidHom_zmod`: the same count for the homomorphisms
   into any additive group `N ≃+ ZMod n`; `AddEquiv.natCard_linearMap_zmod`: the same count for the
-  `ℤ/n`-linear maps of a `ℤ/n`-module.
+  `ℤ/n`-linear maps of a `ℤ/n`-module. Without the exponent hypothesis, a finite `M` has at most
+  as many (`TauCeti.natCard_addMonoidHom_zmod_le`).
 * `TauCeti.exists_addMonoidHom_zmod_apply_ne_zero`: for `a ≠ 0` in `M` killed by `n`, some
   `f : M →+ ZMod n` has `f a ≠ 0`; `TauCeti.exists_distribMulActionHom_apply_ne_zero`: the same
-  for equivariant maps to any `N ≃+ ZMod n` when a monoid acts trivially on `M` and `N`.
+  separation for equivariant maps to any `N ≃+ ZMod n` when a monoid acts trivially on `M` and
+  `N`.
+* `TauCeti.exists_addMonoidHom_apply_eq_of_nsmul_eq_zero`: for prime `p`, a nonzero element of a
+  `p`-torsion group is sent to any prescribed `p`-torsion element of an additive group.
 * `TauCeti.forall_eq_zero_and_exists_eq_of_bijective_flip`: a pairing `M × M' → ZMod n`, `M`
   finite and killed by `n`, one of whose adjoints `M' → (M →+ ZMod n)` is bijective, is perfect;
   `TauCeti.forall_eq_zero_and_exists_eq_of_bijective_flip_of_addEquiv` reads it through additive
@@ -70,6 +78,17 @@ theorem exists_addMonoidHom_zmod_apply_ne_zero (hM : ∀ x : M, n • x = 0) {a 
   have := DFunLike.congr_fun hf ⟨a, AddSubgroup.mem_zmultiples a⟩
   simpa [h, ← Units.val_eq_one, ← toAdd_eq_zero] using this.symm
 
+/-- On a `p`-torsion additive commutative group (`p` prime), every nonzero element is sent to any
+prescribed `p`-torsion element of any additive group by some additive homomorphism. -/
+theorem exists_addMonoidHom_apply_eq_of_nsmul_eq_zero {p : ℕ} [Fact p.Prime] {V W : Type*}
+    [AddCommGroup V] [AddGroup W] (hV : ∀ v : V, p • v = 0)
+    {v : V} (hv : v ≠ 0) (w : W) (hw : p • w = 0) : ∃ φ : V →+ W, φ v = w := by
+  let _ := AddCommGroup.zmodModule hV
+  obtain ⟨f, hf⟩ := by
+    have : Module.Projective (ZMod p) V := Module.Projective.of_free
+    exact Module.Projective.exists_dual_eq_one (ZMod p) hv
+  exact ⟨(ZMod.liftOfNsmulEqZero w hw).comp f.toAddMonoidHom, by simp [hf]⟩
+
 /-- An additive commutative group killed by `n ≠ 0` has as many additive homomorphisms to
 `ZMod n` as elements. For infinite `M` both counts are `0`. -/
 theorem natCard_addMonoidHom_zmod (hM : ∀ x : M, n • x = 0) :
@@ -87,6 +106,29 @@ theorem natCard_addMonoidHom_zmod (hM : ∀ x : M, n • x = 0) :
           exact hf (by rw [map_sub, sub_eq_zero]; exact congr_fun hab f)
       exact not_finite M
     rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite]
+
+/-- A finite additive commutative group has finitely many additive homomorphisms to `ZMod m`. -/
+instance finite_addMonoidHom_zmod {m : ℕ} [Finite M] : Finite (M →+ ZMod m) := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · infer_instance
+  · have : NeZero m := ⟨hm⟩
+    exact .of_injective _ DFunLike.coe_injective
+
+omit [NeZero n] in
+/-- A finite additive commutative group has at most as many additive homomorphisms to `ZMod n` as
+elements, for every `n`, including `n = 0`. -/
+theorem natCard_addMonoidHom_zmod_le [Finite M] : Nat.card (M →+ ZMod n) ≤ Nat.card M := by
+  -- For `n = 0` the only homomorphism is `0`; for `n ≠ 0` they factor through `M ⧸ nM`, which is
+  -- killed by `n` (Mathlib's `ModN`).
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact (Finite.card_le_one_iff_subsingleton.mpr inferInstance).trans Nat.card_pos
+  have : NeZero n := ⟨hn⟩
+  calc Nat.card (M →+ ZMod n)
+      = Nat.card (ModN M n →+ ZMod n) :=
+        Nat.card_congr ((Equiv.subtypeUnivEquiv fun f m ↦
+          ZModModule.char_nsmul_eq_zero n (f m)).symm.trans ModN.liftEquiv.symm)
+    _ = Nat.card (ModN M n) := natCard_addMonoidHom_zmod (ZModModule.char_nsmul_eq_zero n)
+    _ ≤ Nat.card M := Nat.card_le_card_of_surjective _ (Submodule.mkQ_surjective _)
 
 /-- For `e : N ≃+ ZMod n` with `n ≠ 0` and a monoid `G` acting trivially on `N` and on an
 additive commutative group `M` killed by `n`, the equivariant maps `M → N` detect every nonzero
@@ -119,9 +161,7 @@ theorem forall_eq_zero_and_exists_eq_of_bijective_flip {M' : Type*} [AddCommGrou
     ext x
     rw [map_nsmul, map_zero, smul_apply, nsmul_eq_mul, ZMod.natCast_self, zero_mul,
       zero_apply]
-  have : Finite (M →+ ZMod n) := Finite.of_injective _ DFunLike.coe_injective
   have : Finite M' := Finite.of_equiv _ (Equiv.ofBijective _ hΦ).symm
-  have : Finite (M' →+ ZMod n) := Finite.of_injective _ DFunLike.coe_injective
   have hinj : Function.Injective Φ :=
     (injective_iff_map_eq_zero Φ).2 fun x hx => hsep x fun y => by
       rw [hx, zero_apply]

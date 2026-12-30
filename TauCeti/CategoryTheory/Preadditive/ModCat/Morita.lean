@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Adjunction.Additive
 public import TauCeti.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.Assoc
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.EilenbergWatts
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.Central
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Presentable
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Restriction
 import Mathlib.Algebra.Category.Grp.Biproducts
@@ -51,7 +51,11 @@ construction above is then `R`-linear when its input is: restriction along Yoned
 generated projectives, the restriction `congrProj` of an equivalence of module categories, and the
 extension `modCatOfProj` of an equivalence of finitely generated projectives. So `R`-linear
 equivalences of module categories, of finitely generated projectives, and of the idempotent
-completions `Karoubi (Mat_ C)` exist together.
+completions `Karoubi (Mat_ C)` exist together. When `R` is commutative, they also exist exactly
+when there are invertible `R`-central bimodules (`TauCeti.ModCat.LinearBimod`): tensoring with an
+`R`-central bimodule is `R`-linear, and the Eilenberg–Watts bimodules of an `R`-linear
+equivalence are `R`-central (`TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.Central`). This is
+the `R`-linear Morita theorem `TauCeti.ModCat.linear_morita_tfae`.
 
 ## Main results
 
@@ -71,6 +75,13 @@ completions `Karoubi (Mat_ C)` exist together.
 * `TauCeti.ModCat.exists_linear_equivalence_iff_exists_linear_projEquivalence` and
   `TauCeti.ModCat.exists_linear_projEquivalence_iff_exists_linear_karoubiMatEquivalence`: the
   `R`-linear forms of the first two equivalences.
+* `TauCeti.ModCat.Bimod.nonempty_tensor_eilenbergWatts_iso`: the Eilenberg–Watts bimodules of
+  the two functors of an equivalence are mutually inverse.
+* `TauCeti.ModCat.exists_linear_equivalence_iff_exists_invertible_linearBimod`: `ModCat.{v} C`
+  and `ModCat.{v} D` are `R`-linearly equivalent if and only if there are invertible `R`-central
+  bimodules.
+* `TauCeti.ModCat.linear_morita_tfae`: the **`R`-linear Morita theorem**, equating the `R`-linear
+  forms of the four conditions.
 
 ## References
 
@@ -82,6 +93,9 @@ completions `Karoubi (Mat_ C)` exist together.
   Remark 2, pp. 24–25 (colimit-preserving functors are determined by their values on the
   representables), and pp. 26–29 (the tensor product over `C`, its unit isomorphism
   `F ⊗_C C(-, p) ≅ F(p)` and its associativity).
+* B. Mitchell, *Rings with several objects*, Adv. Math. 8 (1972), §11, pp. 50–52 (over a
+  commutative ring `K`, the constructions of §6, among them the tensor product over a category and
+  its natural equivalences, carry over to `K`-categories and `K`-functors).
 * D. Simson, *On pure global dimension of locally finitely presented Grothendieck categories*,
   Fund. Math. 96 (1977), proof of Theorem 5.6, p. 110.
 -/
@@ -329,6 +343,26 @@ theorem Bimod.tensorLeftEquivalence_inverse (P : Bimod.{v} D C) (Q : Bimod.{v} C
     (Bimod.tensorLeftEquivalence P Q eQP ePQ).inverse = Bimod.tensorLeft Q :=
   (rfl)
 
+/-- **The Eilenberg–Watts bimodules of an equivalence are mutually inverse.** For an equivalence
+`e : ModCat C ≌ ModCat D`, the bimodules `P = eilenbergWatts e.functor` and
+`Q = eilenbergWatts e.inverse` satisfy `Q ⊗_D P ≅ C(-, -)` and `P ⊗_C Q ≅ D(-, -)`. -/
+theorem Bimod.nonempty_tensor_eilenbergWatts_iso (e : ModCat.{v} C ≌ ModCat.{v} D) :
+    Nonempty ((Bimod.tensor.obj (Bimod.eilenbergWatts e.inverse)).obj
+        (Bimod.eilenbergWatts e.functor) ≅ regularBimod C) ∧
+      Nonempty ((Bimod.tensor.obj (Bimod.eilenbergWatts e.functor)).obj
+        (Bimod.eilenbergWatts e.inverse) ≅ regularBimod D) := by
+  -- Both functors of `e` are tensoring with their Eilenberg–Watts bimodules, and the
+  -- composites of these bimodules are detected by tensoring.
+  let eP := Bimod.tensorLeftEilenbergWattsIso e.functor
+  let eQ := Bimod.tensorLeftEilenbergWattsIso e.inverse
+  refine ⟨?_, ?_⟩
+  · exact Bimod.nonempty_iso_iff_nonempty_tensorLeft_iso.2
+      ⟨Bimod.tensorLeftTensorIso _ _ ≪≫ Functor.isoWhiskerRight eP _ ≪≫
+        Functor.isoWhiskerLeft _ eQ ≪≫ e.unitIso.symm ≪≫ (Bimod.tensorLeftRegularIso C).symm⟩
+  · exact Bimod.nonempty_iso_iff_nonempty_tensorLeft_iso.2
+      ⟨Bimod.tensorLeftTensorIso _ _ ≪≫ Functor.isoWhiskerRight eQ _ ≪≫
+        Functor.isoWhiskerLeft _ eP ≪≫ e.counitIso ≪≫ (Bimod.tensorLeftRegularIso D).symm⟩
+
 /-- **Morita equivalence via invertible bimodules.** The module categories of `C` and `D` are
 equivalent if and only if there are bimodules `P : Bimod D C` and `Q : Bimod C D` with
 `Q ⊗_D P ≅ C(-, -)` and `P ⊗_C Q ≅ D(-, -)`. -/
@@ -336,19 +370,43 @@ theorem nonempty_equivalence_iff_exists_invertible_bimod :
     Nonempty (ModCat.{v} C ≌ ModCat.{v} D) ↔
       ∃ (P : Bimod.{v} D C) (Q : Bimod.{v} C D),
         Nonempty ((Bimod.tensor.obj Q).obj P ≅ regularBimod C) ∧
-          Nonempty ((Bimod.tensor.obj P).obj Q ≅ regularBimod D) := by
-  refine ⟨fun ⟨e⟩ ↦ ?_, fun ⟨P, Q, ⟨eQP⟩, ⟨ePQ⟩⟩ ↦ ⟨Bimod.tensorLeftEquivalence P Q eQP ePQ⟩⟩
-  -- Both functors of `e` are tensoring with their Eilenberg–Watts bimodules, and the
-  -- composites of these bimodules are detected by tensoring.
-  let eP := Bimod.tensorLeftEilenbergWattsIso e.functor
-  let eQ := Bimod.tensorLeftEilenbergWattsIso e.inverse
-  refine ⟨Bimod.eilenbergWatts e.functor, Bimod.eilenbergWatts e.inverse, ?_, ?_⟩
-  · exact Bimod.nonempty_iso_iff_nonempty_tensorLeft_iso.2
-      ⟨Bimod.tensorLeftTensorIso _ _ ≪≫ Functor.isoWhiskerRight eP _ ≪≫
-        Functor.isoWhiskerLeft _ eQ ≪≫ e.unitIso.symm ≪≫ (Bimod.tensorLeftRegularIso C).symm⟩
-  · exact Bimod.nonempty_iso_iff_nonempty_tensorLeft_iso.2
-      ⟨Bimod.tensorLeftTensorIso _ _ ≪≫ Functor.isoWhiskerRight eQ _ ≪≫
-        Functor.isoWhiskerLeft _ eP ≪≫ e.counitIso ≪≫ (Bimod.tensorLeftRegularIso D).symm⟩
+          Nonempty ((Bimod.tensor.obj P).obj Q ≅ regularBimod D) :=
+  ⟨fun ⟨e⟩ ↦ ⟨_, _, Bimod.nonempty_tensor_eilenbergWatts_iso e⟩,
+    fun ⟨P, Q, ⟨eQP⟩, ⟨ePQ⟩⟩ ↦ ⟨Bimod.tensorLeftEquivalence P Q eQP ePQ⟩⟩
+
+open scoped TauCeti.ModCat in
+/-- **`R`-linear Morita equivalence via invertible `R`-central bimodules.** For `R`-linear
+categories `C` and `D`, the module categories `ModCat C` and `ModCat D` are `R`-linearly
+equivalent if and only if there are `R`-central bimodules `P : LinearBimod R D C` and
+`Q : LinearBimod R C D` with `Q ⊗_D P ≅ C(-, -)` and `P ⊗_C Q ≅ D(-, -)`. The tensor products are
+formed in the underlying bimodules (`TauCeti.ModCat.LinearBimod.toBimod`), and the isomorphisms
+are isomorphisms of underlying bimodules. The tensor products are again `R`-central
+(`TauCeti.ModCat.Bimod.IsCentral.tensor`), so they underlie `R`-central bimodules
+(`TauCeti.ModCat.Bimod.isCentral_iff_exists_toBimod_iso`), and `C(-, -)` underlies the regular
+`R`-central bimodule (`TauCeti.ModCat.LinearBimod.toBimodLinearRegularBimodIso`); since `toBimod`
+is fully faithful, the isomorphisms therefore come from isomorphisms of `R`-central bimodules.
+Modules carry the `R`-linear structure induced by the source (`TauCeti.ModCat.linear`). -/
+theorem exists_linear_equivalence_iff_exists_invertible_linearBimod (R : Type*) [CommRing R]
+    [Linear R C] [Linear R D] :
+    (∃ e : ModCat.{v} C ≌ ModCat.{v} D, e.functor.Linear R) ↔
+      ∃ (P : LinearBimod.{v} R D C) (Q : LinearBimod.{v} R C D),
+        Nonempty ((Bimod.tensor.obj (LinearBimod.toBimod.obj Q)).obj
+            (LinearBimod.toBimod.obj P) ≅ regularBimod C) ∧
+          Nonempty ((Bimod.tensor.obj (LinearBimod.toBimod.obj P)).obj
+            (LinearBimod.toBimod.obj Q) ≅ regularBimod D) := by
+  refine ⟨fun ⟨e, _⟩ ↦ ?_, fun ⟨P, Q, ⟨eQP⟩, ⟨ePQ⟩⟩ ↦
+    ⟨Bimod.tensorLeftEquivalence _ _ eQP ePQ,
+      by rw [Bimod.tensorLeftEquivalence_functor]; infer_instance⟩⟩
+  -- The Eilenberg–Watts bimodules of the two `R`-linear functors of `e` are central, so they
+  -- underlie `R`-central bimodules, and they are mutually inverse.
+  have hP := Bimod.isCentral_eilenbergWatts (R := R) e.functor
+  have hQ := Bimod.isCentral_eilenbergWatts (R := R) e.inverse
+  obtain ⟨⟨eQP⟩, ⟨ePQ⟩⟩ := Bimod.nonempty_tensor_eilenbergWatts_iso e
+  exact ⟨hP.lift, hQ.lift,
+    ⟨(Bimod.tensor.mapIso hQ.toBimodLiftIso).app _ ≪≫
+      (Bimod.tensor.obj _).mapIso hP.toBimodLiftIso ≪≫ eQP⟩,
+    ⟨(Bimod.tensor.mapIso hP.toBimodLiftIso).app _ ≪≫
+      (Bimod.tensor.obj _).mapIso hQ.toBimodLiftIso ≪≫ ePQ⟩⟩
 
 end Invertible
 
@@ -371,6 +429,35 @@ theorem morita_tfae (C : Type u₁) [Category.{v} C] [Preadditive C] [Essentiall
   tfae_have 1 ↔ 2 := nonempty_equivalence_iff_nonempty_projEquivalence
   tfae_have 2 ↔ 3 := nonempty_projEquivalence_iff_nonempty_karoubiMatEquivalence
   tfae_have 1 ↔ 4 := nonempty_equivalence_iff_exists_invertible_bimod
+  tfae_finish
+
+open scoped TauCeti.ModCat in
+/-- **The `R`-linear Morita theorem for linear categories.** For `R`-linear categories `C` and `D`
+over a commutative ring `R`, with common morphism universe `v` and essentially small in `v`, the
+following are equivalent:
+1. their module categories `ModCat.{v} C` and `ModCat.{v} D` are `R`-linearly equivalent;
+2. their categories of finitely generated projective modules are `R`-linearly equivalent;
+3. the idempotent completions `Karoubi (Mat_ C)` and `Karoubi (Mat_ D)` are `R`-linearly
+   equivalent;
+4. there are `R`-central bimodules `P : LinearBimod R D C` and `Q : LinearBimod R C D` with
+   `Q ⊗_D P ≅ C(-, -)` and `P ⊗_C Q ≅ D(-, -)`.
+
+Modules carry the `R`-linear structure induced by the source (`TauCeti.ModCat.linear`). -/
+theorem linear_morita_tfae (R : Type*) [CommRing R] (C : Type u₁) [Category.{v} C]
+    [Preadditive C] [Linear R C] [EssentiallySmall.{v} C] (D : Type u₂) [Category.{v} D]
+    [Preadditive D] [Linear R D] [EssentiallySmall.{v} D] :
+    List.TFAE
+      [∃ e : ModCat.{v} C ≌ ModCat.{v} D, e.functor.Linear R,
+        ∃ e : (proj C).FullSubcategory ≌ (proj D).FullSubcategory, e.functor.Linear R,
+        ∃ e : Karoubi (Mat_ C) ≌ Karoubi (Mat_ D), e.functor.Linear R,
+        ∃ (P : LinearBimod.{v} R D C) (Q : LinearBimod.{v} R C D),
+          Nonempty ((Bimod.tensor.obj (LinearBimod.toBimod.obj Q)).obj
+              (LinearBimod.toBimod.obj P) ≅ regularBimod C) ∧
+            Nonempty ((Bimod.tensor.obj (LinearBimod.toBimod.obj P)).obj
+              (LinearBimod.toBimod.obj Q) ≅ regularBimod D)] := by
+  tfae_have 1 ↔ 2 := exists_linear_equivalence_iff_exists_linear_projEquivalence R
+  tfae_have 2 ↔ 3 := exists_linear_projEquivalence_iff_exists_linear_karoubiMatEquivalence R
+  tfae_have 1 ↔ 4 := exists_linear_equivalence_iff_exists_invertible_linearBimod R
   tfae_finish
 
 end TauCeti.ModCat

@@ -42,6 +42,8 @@ Riesz theorem.
   `CStarModule.inner_map_map_iff_forall_inner_map_map_self`: complex-linear endomorphisms are
   determined by diagonal inner products `⟪x, T x⟫_A`, and a complex-linear map preserves all inner
   products iff it preserves the diagonal inner products `⟪x, x⟫_A`.
+* `DenseRange.inner_map_map`: a continuous map between Hilbert C⋆-modules that preserves `A`-valued
+  inner products on a dense range preserves them everywhere.
 * `CStarModule.inner_eq_zero_symm`, `CStarModule.inner_add_self_of_inner_eq_zero`,
   `CStarModule.norm_add_sq_le_of_inner_eq_zero`,
   `CStarModule.norm_le_norm_add_right_of_inner_eq_zero`,
@@ -513,3 +515,19 @@ theorem inner_map_map_le_norm_sq_smul {E F : Type*} [SeminormedAddCommGroup E] [
 end Paschke
 
 end CStarModule
+
+/-! ### Extension from a dense range -/
+
+/-- A continuous map `U` between Hilbert C⋆-modules preserves `A`-valued inner products as soon as
+it does so on a dense range. -/
+theorem DenseRange.inner_map_map {A X G F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
+    [StarOrderedRing A]
+    [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul A G] [CStarModule A G]
+    [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
+    {e : X → G} (he : DenseRange e) {U : G → F} (hU : Continuous U)
+    (h : ∀ x y, inner A (U (e x)) (U (e y)) = inner A (e x) (e y)) (m m' : G) :
+    inner A (U m) (U m') = inner A m m' :=
+  he.induction_on₂ (p := fun m m' ↦ inner A (U m) (U m') = inner A m m')
+    (isClosed_eq (CStarModule.continuous_inner.comp
+      ((hU.comp continuous_fst).prodMk (hU.comp continuous_snd))) CStarModule.continuous_inner)
+    h m m'

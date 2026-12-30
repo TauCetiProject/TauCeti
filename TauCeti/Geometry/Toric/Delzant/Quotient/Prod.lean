@@ -572,8 +572,7 @@ theorem mpullback_delzantLevelProdDiffeomorph_prod :
     (m := ∞)
   -- Each part of the level of the product, read in `ℂ^ι` or `ℂ^ι'`, is the corresponding part of
   -- the splitting of the coordinates of `ℂ^(ι ⊕ ι')`.
-  rw [SmoothTwoForm.prod_def, map_add, SmoothForm.mpullback_mpullback _ Prod.fst,
-    SmoothForm.mpullback_mpullback _ Prod.snd,
+  rw [SmoothTwoForm.mpullback_prod,
     SmoothForm.mpullback_mpullback_of_comp_eq
       (g := ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι))
       (contMDiff_fst.comp (hΔ.delzantLevelProdDiffeomorph hΔ' hi hi').contMDiff)

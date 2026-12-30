@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.KrullSchmidt.Existence
 public import TauCeti.RingTheory.KrullSchmidt.Uniqueness
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.LinearAlgebra.DirectSum.Pi
 
 /-!

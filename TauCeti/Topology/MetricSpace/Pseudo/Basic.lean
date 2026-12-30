@@ -23,6 +23,11 @@ pairwise distances `dist (F p.1 x) (F p.2 x)` along `l ×ˢ l` implies `UniformC
 whose uniform distance on `s` is eventually bounded by a quantity tending to `0`
 (`TendstoUniformlyOn.congr_dist_le`).
 
+A double limit can be exchanged with an explicit rate (Moore–Osgood): if `F i → L i` along `l'`,
+`L → ℓ` along `l`, and eventually along `l ×ˢ l'` the distance from `f x` to `F i x` is at most a
+quantity `u i` tending to `0` along `l`, then `f → ℓ` along `l'`
+(`TauCeti.tendsto_of_eventually_dist_le`).
+
 A family whose pairwise distances are bounded by those of a Cauchy family along the same filter
 is Cauchy (`Cauchy.map_of_dist_le`).
 
@@ -103,6 +108,18 @@ theorem _root_.TendstoUniformlyOn.congr_dist_le {G : ι → α → β}
       ≤ dist (f x) (F i x) + dist (F i x) (G i x) := dist_triangle _ _ _
     _ < ε / 2 + ε / 2 := add_lt_add (hiF x hx) ((hiFG x hx).trans_lt ((le_abs_self _).trans_lt hiu))
     _ = ε := add_halves ε
+
+/-- **Moore–Osgood with a rate.** If, eventually along `l`, `F i` tends to `L i` along `l'`, if
+`L` tends to `ℓ` along `l`, and if, eventually along `l ×ˢ l'`, `dist (f x) (F i x) ≤ u i` with `u`
+tending to `0` along `l`, then `f` tends to `ℓ` along `l'`. -/
+theorem tendsto_of_eventually_dist_le [l.NeBot] {l' : Filter α} {L : ι → β} {ℓ : β}
+    (hF : ∀ᶠ i in l, Tendsto (F i) l' (𝓝 (L i))) (hL : Tendsto L l (𝓝 ℓ))
+    (hu : Tendsto u l (𝓝 0)) (h : ∀ᶠ p in l ×ˢ l', dist (f p.2) (F p.1 p.2) ≤ u p.1) :
+    Tendsto f l' (𝓝 ℓ) := by
+  refine TendstoUniformlyOnFilter.tendsto_of_eventually_tendsto ?_ hF hL
+  refine Metric.tendstoUniformlyOnFilter_iff.2 fun ε hε ↦ ?_
+  filter_upwards [(hu.comp tendsto_fst).eventually (gt_mem_nhds hε), h] with p hp hp'
+  exact hp'.trans_lt hp
 
 /-- Multiplication by a convergent factor preserves uniform convergence to a constant
 on a family of varying index types. -/

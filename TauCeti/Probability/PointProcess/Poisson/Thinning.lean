@@ -9,11 +9,11 @@ public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.MeasureTheory.Measure.NNReal
 public import TauCeti.Probability.PointProcess.Poisson.Independence
 public import TauCeti.Probability.PointProcess.Poisson.Marking
-import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.Distributions.Bernoulli.Measurability
+import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Independence.Map
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.PointProcess.Poisson.IntegerValued
@@ -24,8 +24,10 @@ import TauCeti.Probability.PointProcess.Poisson.IntegerValued
 Selecting occurrences from a marked Poisson random measure on `X × E` according to disjoint
 measurable subsets produces mutually independent random measures on `X`; for composition-product
 intensities `Λ ⊗ₘ κ`, each projected slice is a Poisson random measure whose intensity weights `Λ`
-by the corresponding section masses. Combining this splitting mechanism with the Poisson Marking
-Theorem (`IsPoissonRandomMeasure.exists_isMarkovKernel_marking`) yields independent thinning of an
+by the corresponding section masses. For a marking in law (`TauCeti.Probability.IsMarking`) by marks
+`true` and `false` this is the thinning theorem `IsPoissonRandomMeasure.thinning`. Combining this
+splitting mechanism with the Poisson Marking Theorem
+(`IsPoissonRandomMeasure.exists_isMarkovKernel_marking`) yields independent thinning of an
 uncoloured Poisson random measure `N` on a standard Borel space via realization-level Markov
 kernels:
 
@@ -84,6 +86,24 @@ theorem IsPoissonRandomMeasure.map_fst_restrict_univ_prod_compProd [SFinite Λ] 
       (Λ.withDensity fun x ↦ κ x B) := by
   simpa using hM.map_fst_restrict_compProd (MeasurableSet.univ.prod hB)
 
+/-- **The thinning theorem for markings in law** (Last–Penrose, Corollary 5.9). If `M` is a marking
+of a Poisson random measure `N` with s-finite intensity `Λ` by marks `true` and `false` with laws
+`κ x`, then the retained points (mark `true`) and the deleted points (mark `false`) are independent
+Poisson random measures, with intensities `κ x {true} Λ(dx)` and `κ x {false} Λ(dx)`. -/
+theorem IsPoissonRandomMeasure.thinning {N : Ω → Measure X} {M : Ω → Measure (X × Bool)}
+    {κ : Kernel X Bool} [SFinite Λ] [IsMarkovKernel κ] (hN : IsPoissonRandomMeasure P N Λ)
+    (hM : IsMarking P N M κ) :
+    IsPoissonRandomMeasure P (fun ω ↦ ((M ω).restrict (univ ×ˢ {true})).map Prod.fst)
+        (Λ.withDensity fun x ↦ κ x {true}) ∧
+      IsPoissonRandomMeasure P (fun ω ↦ ((M ω).restrict (univ ×ˢ {false})).map Prod.fst)
+        (Λ.withDensity fun x ↦ κ x {false}) ∧
+      IndepFun (fun ω ↦ ((M ω).restrict (univ ×ˢ {true})).map Prod.fst)
+        (fun ω ↦ ((M ω).restrict (univ ×ˢ {false})).map Prod.fst) P := by
+  have h := hN.isPoissonRandomMeasure_of_isMarking hM
+  exact ⟨h.map_fst_restrict_univ_prod_compProd .of_discrete,
+    h.map_fst_restrict_univ_prod_compProd .of_discrete,
+    h.indepFun_map_fst_restrict_univ_prod .of_discrete .of_discrete (by simp)⟩
+
 end MarkedProjection
 
 section CategoricalAndBernoulliThinning
@@ -129,16 +149,19 @@ theorem IsPoissonRandomMeasure.exists_categorical_thinning {ι : Type*} [Countab
     (fun i : ι ↦ measurableSet_singleton i) (fun _ _ hij ↦ Set.disjoint_singleton.mpr hij)
   have hcoord (i : ι) : Measurable (fun z : Ω × (ι → Measure X) ↦ z.2 i) :=
     (measurable_pi_apply i).comp measurable_snd
+  have hd : IdentDistrib
+      (fun (w : Ω × Measure (X × ι)) (i : ι) ↦ (w.2.restrict (univ ×ˢ {i})).map Prod.fst)
+      (fun z i ↦ z.2 i) (P ⊗ₘ η₀.comap N hN.measurable)
+      (P ⊗ₘ (η₀.map sliceFamily).comap N hN.measurable) := by
+    refine ⟨(Measurable.of_eval fun i ↦ (hslice i).measurable).aemeasurable,
+      (Measurable.of_eval hcoord).aemeasurable, ?_⟩
+    rw [hmap, Measure.map_map (Measurable.of_eval hcoord) hΦ]
+    -- The coordinates of `sliceFamily` are by definition the projected slices.
+    rfl
   -- Push the marked Poisson law, slice independence, and ground recovery forward via `hmap`.
-  refine ⟨η₀.map sliceFamily, hη, fun i ↦ ?_, ?_, ?_⟩
-  · refine (hslice i).of_identDistrib (hcoord i)
-      ⟨(hslice i).measurable.aemeasurable, (hcoord i).aemeasurable, ?_⟩
-    rw [hmap, Measure.map_map (hcoord i) hΦ]
-    simp only [Function.comp_def, Prod.map_snd, sliceFamily]
-  · refine (iIndepFun_iff_map_fun_eq_infinitePi_map hcoord).2 ?_
-    rw [hmap, Measure.map_map (measurable_pi_iff.2 hcoord) hΦ]
-    simp_rw [Measure.map_map (hcoord _) hΦ]
-    exact hind₀.map_fun_eq_infinitePi_map fun i ↦ (hslice i).measurable
+  refine ⟨η₀.map sliceFamily, hη,
+    fun i ↦ (hslice i).of_identDistrib (hcoord i) (hd.comp (measurable_pi_apply i)),
+    hind₀.of_identDistrib hd, ?_⟩
   · refine (hN.compProd_fst _).ae_eq_of_forall_ae_eq fun A hA ↦ ?_
     have hEA : MeasurableSet {z : Ω × (ι → Measure X) | Measure.sum z.2 A = N z.1 A} :=
       measurableSet_eq_fun

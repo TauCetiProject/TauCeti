@@ -9,7 +9,15 @@ public import Mathlib.Analysis.Meromorphic.IsolatedZeros
 public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 
 /-!
-# Codiscrete logarithmic product splitting for meromorphic functions
+# Isolated zeros of meromorphic functions
+
+A function meromorphic at `x` has, at every point of a punctured neighbourhood of `x`, meromorphic
+order `0` or `⊤` (`MeromorphicAt.eventually_meromorphicOrderAt_eq_zero_or_top`): either it
+vanishes on a punctured neighbourhood of `x`, or it is continuous and nonzero at all nearby points.
+So the points of nonzero finite order (the zeros and poles) of a function meromorphic at `x` do not
+accumulate at `x`.
+
+## Codiscrete logarithmic product splitting
 
 By `MeromorphicOn.codiscreteWithin_setOfPred_ne_zero`, two meromorphic functions `f, g : 𝕜 → 𝕜` of
 finite meromorphic order on `U` are nonzero (and finite) off a discrete subset of `U`. Outside that
@@ -21,6 +29,32 @@ discrete subset, `Real.log ‖f z * g z‖ = Real.log ‖f z‖ + Real.log ‖g 
 public section
 
 open Filter
+open scoped Topology
+
+/-- Near a point where `f` is meromorphic, every other point has meromorphic order `0` or `⊤`:
+either `f` vanishes on a punctured neighbourhood of `x`, or it is continuous and nonzero at all
+nearby points.
+
+This is the pointwise form of Mathlib's
+`MeromorphicOn.codiscreteWithin_setOfPred_meromorphicOrderAt_eq_zero_or_top`
+(`Mathlib/Analysis/Meromorphic/Order.lean`), whose proof it follows. -/
+theorem MeromorphicAt.eventually_meromorphicOrderAt_eq_zero_or_top
+    {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {f : 𝕜 → E} {x : 𝕜} (hf : MeromorphicAt f x) :
+    ∀ᶠ y in 𝓝[≠] x, meromorphicOrderAt f y = 0 ∨ meromorphicOrderAt f y = ⊤ := by
+  rcases hf.eventually_eq_zero_or_eventually_ne_zero with h | h
+  · -- `f` vanishes on a punctured neighbourhood of `x`, which is a neighbourhood of each of its
+    -- points.
+    filter_upwards [nhdsWithin_le_nhds (eventually_nhdsWithin_iff.mp h).eventually_nhds,
+      self_mem_nhdsWithin] with y hy hyx
+    refine .inr (meromorphicOrderAt_eq_top_iff.mpr (nhdsWithin_le_nhds ?_))
+    filter_upwards [hy, eventually_ne_nhds hyx] with z hz hzx using hz hzx
+  · -- At a nearby point where `f` is meromorphic, it is continuous, hence analytic, and nonzero.
+    filter_upwards [hf.eventually_continuousAt, h] with y hy hy0
+    by_cases hm : MeromorphicAt f y
+    · have hya := hm.analyticAt hy
+      simp [hya.meromorphicOrderAt_eq, hya.analyticOrderAt_eq_zero.mpr hy0]
+    · exact .inl (meromorphicOrderAt_of_not_meromorphicAt hm)
 
 /-- For meromorphic functions `f, g : 𝕜 → 𝕜` of finite meromorphic order on `U`, off a discrete
 subset of `U` (where neither vanishes nor has a pole), `log ‖f z‖ + log⁺ ‖g z‖` agrees with

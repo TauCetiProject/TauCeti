@@ -13,6 +13,8 @@ import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Analysis.Asymptotics.Sum.EulerMaclaurin
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.NumberTheory.Bernoulli.Values
 import TauCeti.NumberTheory.ZetaValues
 
@@ -37,9 +39,12 @@ neglected term `-B_{2m} / (2m) · n^{-2m}` and is at most that term in absolute 
   `∑_{j=1}^{n-1} 1/j = log n + γ - ∑_{s=1}^k B'_s / s · n^{-s} + ∫_n^∞ B_k({x}) / x^(k+1) dx`,
   with `B_k({x}) = bernoulliFun k (Int.fract x)` the periodic Bernoulli function. For `k = 1` it
   is a form of `TauCeti.eulerMascheroniConstant_eq_sum_sub_log_add_sawtooth` at integer points.
-* `TauCeti.integrableOn_Ioi_bernoulliFun_fract_div_pow` and
-  `TauCeti.isBigO_integral_Ioi_bernoulliFun_fract_div_pow`: the remainder integral converges and is
-  `O(n^{-k})`.
+* `TauCeti.integrableOn_Ioi_bernoulliFun_fract_div_pow`,
+  `TauCeti.norm_integral_Ioi_bernoulliFun_fract_div_pow_le` and
+  `TauCeti.isBigO_integral_Ioi_bernoulliFun_fract_div_pow`: the remainder integral converges, is at
+  most `M / (k c^k)` over `(c, ∞)` when `‖Bₖ({x})‖ ≤ M`, and is `O(n^{-k})`.
+* `TauCeti.hasDerivAt_integral_Ioi_bernoulliFun_fract_div_pow`: for `k ≥ 2` the remainder integral
+  `t ↦ ∫_t^∞ Bₖ({x}) / x^(k+1) dx` has derivative `-Bₖ({t}) / t^(k+1)` at every `t > 0`.
 * `TauCeti.hasAsymptoticExpansion_sum_Ico_inv_sub_log_sub_eulerMascheroniConstant`: the
   expansion, as `Asymptotics.HasAsymptoticExpansion` of `∑_{j=1}^{n-1} 1/j - log n - γ` in the
   scale `n^{-k}` along `atTop` with coefficients `-B'_k / k`.
@@ -152,7 +157,7 @@ theorem integrableOn_Ioi_bernoulliFun_fract_div_pow {k : ℕ} (hk : 1 ≤ k) {c 
     IntegrableOn (fun x => bernoulliFun k (Int.fract x) / x ^ (k + 1)) (Set.Ioi c) := by
   obtain ⟨M, hM⟩ := exists_norm_bernoulliFun_fract_le k
   simp only [div_eq_mul_inv]
-  exact (integrableOn_Ioi_inv_pow_succ hk hc).bdd_mul
+  exact (integrableOn_Ioi_inv_pow_iff.2 ⟨Nat.succ_le_succ hk, hc⟩).bdd_mul
     ((continuous_bernoulliFun k).measurable.comp measurable_fract).aestronglyMeasurable
     (Eventually.of_forall hM)
 
@@ -200,25 +205,46 @@ theorem sum_Ico_inv_eq_log_add_eulerMascheroniConstant {k : ℕ} (hk : 1 ≤ k) 
   simp only [mul_sub, mul_one, sum_sub_distrib]
   ring
 
-/-- For `k ≥ 1`, the remainder `∫_n^∞ Bₖ({x}) / x^(k+1) dx` of the harmonic sums is `O(n^{-k})`
-as `n → ∞`: it is at most `M / (k n^k)` when `|Bₖ| ≤ M` on `[0, 1]`. -/
-theorem isBigO_integral_Ioi_bernoulliFun_fract_div_pow {k : ℕ} (hk : 1 ≤ k) :
+/-- For `c > 0`, the remainder `∫_c^∞ Bₖ({x}) / x^(k+1) dx` of the harmonic sums is at most
+`M / (k c^k)` in norm when `‖Bₖ({x})‖ ≤ M` for every `x`. For `k = 0` both sides vanish: the
+integral of `1/x` over `(c, ∞)` diverges. -/
+theorem norm_integral_Ioi_bernoulliFun_fract_div_pow_le {k : ℕ} {c M : ℝ}
+    (hc : 0 < c) (hM : ∀ x : ℝ, ‖bernoulliFun k (Int.fract x)‖ ≤ M) :
+    ‖∫ x in Set.Ioi c, bernoulliFun k (Int.fract x) / x ^ (k + 1)‖ ≤ M / (k * c ^ k) := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · have h0 := integral_Ioi_inv_pow_succ 0 hc.le
+    simp only [zero_add, pow_one, CharP.cast_eq_zero, zero_mul, inv_zero] at h0
+    simp [h0]
+  have h := norm_integral_le_of_norm_le
+    (f := fun x => bernoulliFun k (Int.fract x) / x ^ (k + 1))
+    ((integrableOn_Ioi_inv_pow_iff.2 ⟨Nat.succ_le_succ hk, hc⟩).const_mul M)
+    ((ae_restrict_iff' measurableSet_Ioi).mpr (Eventually.of_forall fun x (hx : c < x) => by
+      have hx0 : 0 < x ^ (k + 1) := pow_pos (hc.trans hx) _
+      rw [norm_div, Real.norm_of_nonneg hx0.le, ← div_eq_mul_inv]
+      exact div_le_div_of_nonneg_right (hM x) hx0.le))
+  rwa [integral_const_mul, integral_Ioi_inv_pow_succ k hc.le, ← div_eq_mul_inv] at h
+
+/-- The remainder integral of the harmonic sums of order `k ≥ 2` as a function of its lower limit:
+at every `t > 0`, `s ↦ ∫_s^∞ Bₖ({x}) / x^(k+1) dx` has derivative `-Bₖ({t}) / t^(k+1)`. -/
+theorem hasDerivAt_integral_Ioi_bernoulliFun_fract_div_pow {k : ℕ} (hk : 2 ≤ k) {t : ℝ}
+    (ht : 0 < t) :
+    HasDerivAt (fun s ↦ ∫ x in Set.Ioi s, bernoulliFun k (Int.fract x) / x ^ (k + 1))
+      (-(bernoulliFun k (Int.fract t) / t ^ (k + 1))) t :=
+  (integrableOn_Ioi_bernoulliFun_fract_div_pow (by omega) (half_pos ht)).hasDerivAt_integral_Ioi
+    ((continuous_bernoulliFun_fract (by omega)).continuousAt.div (continuous_pow _).continuousAt
+      (pow_ne_zero _ ht.ne')) (half_lt_self ht)
+
+/-- The remainder `∫_n^∞ Bₖ({x}) / x^(k+1) dx` of the harmonic sums is `O(n^{-k})` as `n → ∞`:
+it is at most `M / (k n^k)` when `|Bₖ| ≤ M` on `[0, 1]`. -/
+theorem isBigO_integral_Ioi_bernoulliFun_fract_div_pow (k : ℕ) :
     (fun n : ℕ => ∫ x in Set.Ioi (n : ℝ), bernoulliFun k (Int.fract x) / x ^ (k + 1)) =O[atTop]
       fun n : ℕ => (n : ℝ)⁻¹ ^ k := by
   obtain ⟨M, hM⟩ := exists_norm_bernoulliFun_fract_le k
   refine IsBigO.of_bound (M / k) ?_
   filter_upwards [eventually_ge_atTop 1] with n hn
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
-  have h := norm_integral_le_of_norm_le
-    (f := fun x => bernoulliFun k (Int.fract x) / x ^ (k + 1))
-    ((integrableOn_Ioi_inv_pow_succ hk hn0).const_mul M)
-    ((ae_restrict_iff' measurableSet_Ioi).mpr (Eventually.of_forall fun x (hx : (n : ℝ) < x) => by
-      have hx0 : 0 < x ^ (k + 1) := pow_pos (hn0.trans hx) _
-      rw [norm_div, Real.norm_of_nonneg hx0.le, ← div_eq_mul_inv]
-      exact div_le_div_of_nonneg_right (hM x) hx0.le))
-  rw [integral_const_mul, integral_Ioi_inv_pow_succ hk hn0, mul_inv, ← mul_assoc,
-    ← div_eq_mul_inv] at h
-  rwa [norm_pow, norm_inv, Real.norm_natCast, inv_pow]
+  simp only [norm_pow, norm_inv, Real.norm_natCast]
+  exact (norm_integral_Ioi_bernoulliFun_fract_div_pow_le hn0 hM).trans_eq (by ring)
 
 /-- **The asymptotic expansion of the harmonic sums** (DLMF 2.10.8). As `n → ∞`,
 `∑_{j=1}^{n-1} 1/j - log n - γ ∼ ∑_{k ≥ 0} -B'_k / k · n^{-k}`
@@ -233,7 +259,7 @@ theorem hasAsymptoticExpansion_sum_Ico_inv_sub_log_sub_eulerMascheroniConstant :
   -- The remainder after the terms `k ≤ N` is `-B'_{N+1}/(N+1) n^{-N-1} + ∫_n^∞ B_{N+1}({x})/…`.
   refine HasAsymptoticExpansion.of_isLittleO fun N => ?_
   refine IsBigO.trans_isLittleO ?_ (hscale.isLittleO N)
-  have hB := (isBigO_integral_Ioi_bernoulliFun_fract_div_pow (k := N + 1) (by omega)).sub
+  have hB := (isBigO_integral_Ioi_bernoulliFun_fract_div_pow (N + 1)).sub
     ((isBigO_refl (fun n : ℕ => (n : ℝ)⁻¹ ^ (N + 1)) atTop).const_mul_left
       (bernoulli' (N + 1) / (N + 1 : ℕ) : ℝ))
   refine hB.congr' ?_ (Eventually.of_forall fun _ => rfl)
@@ -262,8 +288,9 @@ private theorem sum_Ico_inv_eq_sub_sum_add_integral {m : ℕ} (hm : 1 ≤ m) {n 
       (∫ x in Set.Ioi (n : ℝ), bernoulliFun (2 * m) (Int.fract x) / x ^ (2 * m + 1)) -
         (bernoulli (2 * m) / (2 * m) : ℝ) * (n : ℝ)⁻¹ ^ (2 * m) := by
     have h := integral_sub (integrableOn_Ioi_bernoulliFun_fract_div_pow h2m hn0)
-      ((integrableOn_Ioi_inv_pow_succ h2m hn0).const_mul (bernoulli (2 * m) : ℝ))
-    rw [integral_const_mul, integral_Ioi_inv_pow_succ h2m hn0] at h
+      ((integrableOn_Ioi_inv_pow_iff.2 ⟨Nat.succ_le_succ h2m, hn0⟩).const_mul
+        (bernoulli (2 * m) : ℝ))
+    rw [integral_const_mul, integral_Ioi_inv_pow_succ (2 * m) hn0.le] at h
     simp only [sub_div, ← div_eq_mul_inv] at h ⊢
     rw [h, inv_pow]
     push_cast

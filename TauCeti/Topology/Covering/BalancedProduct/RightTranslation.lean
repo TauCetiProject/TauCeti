@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.ProperAction.Basic
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.Topology.Covering.BalancedProduct.Basic
 
 import TauCeti.GroupTheory.GroupAction.Hom
@@ -33,6 +34,10 @@ leave it:
 * for a `K`-equivariant map `ι : Z → M` into a `G`-space, the map `[g, z] ↦ g • ι z`
   (`TauCeti.BalancedProduct.liftRightTranslation`), the unique `G`-equivariant map sending
   `[1, z]` to `ι z`;
+* for a `K`-invariant map `h` on `Z`, the map `[g, z] ↦ h z`, the projection onto `Z ⧸ K`
+  followed by the descent `TauCeti.MulAction.orbitRelQuotientLift` of `h`: it is the unique
+  `G`-invariant map sending `[1, z]` to `h z`
+  (`TauCeti.BalancedProduct.eq_orbitRelQuotientLift_comp_orbitProj`);
 * the projection `[g, z] ↦ [z]` onto the orbit space `Z ⧸ K`, the case of the projection
   `TauCeti.BalancedProduct.orbitProj` of any balanced product onto the orbit space of its second
   factor. It is `G`-invariant and its fibres are exactly the `G`-orbits, so that the orbit space
@@ -65,6 +70,9 @@ Lie group `G` is in `TauCeti.Geometry.Lie.Subgroup.BalancedProduct`.
 
 * `TauCeti.BalancedProduct.mk_toRightTranslation_eq_mk_toRightTranslation_iff`: when two classes
   agree.
+* `TauCeti.BalancedProduct.eq_orbitRelQuotientLift_comp_orbitProj`,
+  `TauCeti.BalancedProduct.comp_quotientMk_of_smul_invariant`: a `G`-invariant map on `G ×_K Z`
+  is determined by its values `H [1, z]` on the fibre over `1`.
 * `TauCeti.BalancedProduct.stabilizer_mk_toRightTranslation`: the stabilizer of `[g, z]` in `G`
   is `g K_z g⁻¹`, which is `K_z` when `G` is commutative
   (`TauCeti.BalancedProduct.stabilizer_mk_toRightTranslation_of_isMulCommutative`).
@@ -89,6 +97,12 @@ Lie group `G` is in `TauCeti.Geometry.Lie.Subgroup.BalancedProduct`.
 * `TauCeti.BalancedProduct.isOpenQuotientMap_mk_toRightTranslation`: `(g, z) ↦ [g, z]` is an open
   quotient map, so `G ×_K V` is open for every open `V ⊆ Z`
   (`TauCeti.BalancedProduct.isOpen_setOf_exists_mk_toRightTranslation`).
+* `TauCeti.BalancedProduct.isOpen_setOf_exists_mk_toRightTranslation_mem`,
+  `TauCeti.BalancedProduct.exists_mk_toRightTranslation_smul_mem_iff`: the points `z` with some
+  class `[g, z]` in a set of classes form a `K`-invariant subset of `Z`, open when the set is.
+* `TauCeti.BalancedProduct.slice_of_openPartialHomeomorph`: a `G`-equivariant local homeomorphism
+  from a neighbourhood of `p` to `G ×_K Z` sending `p` to `[1, 0]` gives the slice
+  `z ↦ Ψ⁻¹ [1, z]` through `p`.
 * `TauCeti.BalancedProduct.instContinuousSMulRightTranslation`,
   `TauCeti.BalancedProduct.instProperSMulRightTranslation`: `G` acts continuously on `G ×_K Z`,
   and properly when `K` acts properly on `Z`.
@@ -227,6 +241,16 @@ theorem mk_toRightTranslation_mul (g : G) (h : K) (z : Z) :
   rw [Subgroup.RightTranslation.smul_toRightTranslation, mul_inv_cancel_right, inv_smul_smul] at h₁
   exact h₁.symm
 
+/-- The points `z` with some class `[g, z]` in a set `O` of classes form a `K`-invariant subset of
+`Z`, since `[g, h • z] = [g h, z]`. -/
+theorem exists_mk_toRightTranslation_smul_mem_iff {O : Set (BalancedProduct K K.RightTranslation Z)}
+    (h : K) {z : Z} :
+    (∃ g, mk K (K.toRightTranslation g) (h • z) ∈ O) ↔
+      ∃ g, mk K (K.toRightTranslation g) z ∈ O := by
+  refine ⟨fun ⟨g, hg⟩ ↦ ⟨g * h, by rwa [mk_toRightTranslation_mul]⟩, fun ⟨g, hg⟩ ↦
+    ⟨g * (h : G)⁻¹, ?_⟩⟩
+  rwa [← mk_toRightTranslation_mul, inv_mul_cancel_right]
+
 /-- The quotient class of `x : K.RightTranslation × Z` is the class `[g, z]` with `g` the
 underlying element of `x.1` in `G`. -/
 theorem quotientMk_eq_mk_toRightTranslation (x : K.RightTranslation × Z) :
@@ -264,6 +288,14 @@ instance : MulAction G (BalancedProduct K K.RightTranslation Z) where
 theorem mk_toRightTranslation_one_smul (h : K) (z : Z) :
     mk K (K.toRightTranslation 1) (h • z) = (h : G) • mk K (K.toRightTranslation 1) z := by
   rw [smul_mk_toRightTranslation, mul_one, ← one_mul (h : G), mk_toRightTranslation_mul]
+
+/-- For `Z = A × V`, the inclusion `v ↦ [1, 0, v]` of `V` into `G ×_K (A × V)` is
+`K`-equivariant. -/
+theorem mk_toRightTranslation_one_zero_smul {A V : Type*} [AddMonoid A] [DistribMulAction K A]
+    [MulAction K V] (h : K) (v : V) :
+    mk K (K.toRightTranslation 1) ((0 : A), h • v) =
+      (h : G) • mk K (K.toRightTranslation 1) ((0 : A), v) := by
+  rw [← mk_toRightTranslation_one_smul, Prod.smul_mk, smul_zero]
 
 /-- **The action of `K` on `G ×_K Z` lifts to conjugation.** For `k ∈ K`, translating `[g, z]` by
 `k` gives `[k g k⁻¹, k • z]`. -/
@@ -314,6 +346,14 @@ theorem stabilizer_mk_toRightTranslation_of_isMulCommutative [IsMulCommutative G
     ext h
     simp [mul_comm' g h]
   rw [stabilizer_mk_toRightTranslation, hconj, Subgroup.map_id]
+
+/-- A `K`-equivariant map of fibres induces a `G`-equivariant map `[g, z] ↦ [g, f z]` of
+`G ×_K Z`. -/
+@[simp]
+theorem mapRight_smul_rightTranslation {Z' : Type*} [MulAction K Z'] (f : Z → Z')
+    (hf : ∀ (h : K) z, f (h • z) = h • f z) (k : G) (y : BalancedProduct K K.RightTranslation Z) :
+    mapRight f hf (k • y) = k • mapRight f hf y :=
+  y.induction_on_toRightTranslation fun g z ↦ by simp
 
 /-! ### The projection onto `G ⧸ K` -/
 
@@ -526,6 +566,33 @@ theorem stabilizer_eq_map_subtype_stabilizer {W : Set Z}
 
 end Lift
 
+/-! ### Invariant maps -/
+
+/-- **A `G`-invariant map on `G ×_K Z` is determined by the fibre over `1`.** On representatives
+`(g, z)`, a `G`-invariant map `H` on `G ×_K Z` is `(g, z) ↦ H [1, z]`. -/
+theorem comp_quotientMk_of_smul_invariant {β : Type*}
+    {H : BalancedProduct K K.RightTranslation Z → β} (hH : ∀ (g : G) y, H (g • y) = H y) :
+    H ∘ Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)) =
+      (fun z ↦ H (mk K (K.toRightTranslation 1) z)) ∘ Prod.snd := by
+  funext x
+  rw [Function.comp_apply, quotientMk_eq_mk_toRightTranslation, Function.comp_apply,
+    ← hH (K.toRightTranslation.symm x.1) (mk K (K.toRightTranslation 1) x.2),
+    smul_mk_toRightTranslation, mul_one]
+
+/-- **The universal property of the balanced product for invariant maps.** Let `h` be a
+`K`-invariant map on `Z`. A `G`-invariant map on `G ×_K Z` which sends `[1, z]` to `h z` for every
+`z` is `[g, z] ↦ h z`: the projection `TauCeti.BalancedProduct.orbitProj` onto `Z ⧸ K` followed by
+the descent `TauCeti.MulAction.orbitRelQuotientLift` of `h`. -/
+theorem eq_orbitRelQuotientLift_comp_orbitProj {β : Type*} {h : Z → β}
+    (hh : ∀ (k : K) (z : Z), h (k • z) = h z) {f : BalancedProduct K K.RightTranslation Z → β}
+    (hf : ∀ (k : G) y, f (k • y) = f y) (hfh : ∀ z, f (mk K (K.toRightTranslation 1) z) = h z) :
+    f = MulAction.orbitRelQuotientLift h hh ∘ orbitProj := by
+  funext y
+  induction y using induction_on_toRightTranslation with
+  | h g z =>
+    rw [Function.comp_apply, orbitProj_mk, MulAction.orbitRelQuotientLift_mk, ← hfh,
+      ← hf g (mk K (K.toRightTranslation 1) z), smul_mk_toRightTranslation, mul_one]
+
 /-! ### The projection onto `Z ⧸ K` -/
 
 /-- The projection onto `Z ⧸ K` is constant on the orbits of `G`. -/
@@ -650,6 +717,44 @@ theorem isOpen_setOf_exists_mk_toRightTranslation [ContinuousConstSMul K Z] {V :
   convert h using 1
   ext y
   simp [eq_comm]
+
+omit [IsTopologicalGroup G] in
+/-- The points `z` with some class `[g, z]` in an open set `O` of `G ×_K Z` form an open subset of
+`Z`. -/
+theorem isOpen_setOf_exists_mk_toRightTranslation_mem
+    {O : Set (BalancedProduct K K.RightTranslation Z)} (hO : IsOpen O) :
+    IsOpen {z : Z | ∃ g, mk K (K.toRightTranslation g) z ∈ O} := by
+  simp only [Set.ofPred_exists]
+  exact isOpen_iUnion fun g ↦ hO.preimage (continuous_mk.comp (continuous_const.prodMk
+    continuous_id))
+
+/-- **An equivariant chart onto `G ×_K Z` gives a slice.** An equivariant local homeomorphism `Ψ`
+from a neighbourhood of `p` in a `G`-space `X` to `G ×_K Z`, with `Ψ p = [1, 0]`, gives the slice
+`s z = Ψ⁻¹ [1, z]` through `p`: every point near `p` is moved by `G` to `s z` with `z` near `0`. -/
+theorem slice_of_openPartialHomeomorph [ContinuousConstSMul K Z] [Zero Z] {X : Type*}
+    [TopologicalSpace X] [MulAction G X]
+    (Ψ : OpenPartialHomeomorph X (BalancedProduct K K.RightTranslation Z)) {p : X}
+    (hp : p ∈ Ψ.source) (hΨp : Ψ p = mk K (K.toRightTranslation 1) 0)
+    (hΨ : ∀ g : G, ∀ x ∈ Ψ.source, g • x ∈ Ψ.source ∧ Ψ (g • x) = g • Ψ x) :
+    ContinuousAt (fun z ↦ Ψ.symm (mk K (K.toRightTranslation 1) z)) 0 ∧
+      Ψ.symm (mk K (K.toRightTranslation 1) 0) = p ∧
+      (∀ᶠ z in 𝓝 0, mk K (K.toRightTranslation 1) z ∈ Ψ.target) ∧
+      ∀ W ∈ 𝓝 (0 : Z), ∀ᶠ y in 𝓝 p, ∃ g : G, ∃ z ∈ W,
+        g • y = Ψ.symm (mk K (K.toRightTranslation 1) z) := by
+  have hc : Continuous (mk K (K.toRightTranslation 1) : Z → _) :=
+    continuous_mk.comp (continuous_const.prodMk continuous_id)
+  have h0 : mk K (K.toRightTranslation 1) (0 : Z) ∈ Ψ.target :=
+    hΨp ▸ Ψ.map_source hp
+  refine ⟨(Ψ.continuousAt_symm h0).comp hc.continuousAt, hΨp ▸ Ψ.left_inv hp,
+    hc.continuousAt.eventually_mem (Ψ.open_target.mem_nhds h0), fun W hW ↦ ?_⟩
+  have h1 := (isOpenQuotientMap_mk_toRightTranslation (K := K)
+    (Z := Z)).isOpenMap.image_mem_nhds (x := (1, 0)) (continuous_snd.continuousAt hW)
+  rw [← hΨp] at h1
+  filter_upwards [(Ψ.continuousAt hp).eventually_mem h1, Ψ.open_source.mem_nhds hp]
+    with y ⟨⟨g, z⟩, hzW, hy⟩ hyΨ
+  have hgy : Ψ (g⁻¹ • y) = mk K (K.toRightTranslation 1) z := by
+    rw [(hΨ g⁻¹ y hyΨ).2, ← hy, smul_mk_toRightTranslation, inv_mul_cancel]
+  exact ⟨g⁻¹, z, hzW, hgy ▸ (Ψ.left_inv (hΨ g⁻¹ y hyΨ).1).symm⟩
 
 /-- **`G` acts continuously on `G ×_K Z`** when `K` acts on `Z` by homeomorphisms. -/
 instance instContinuousSMulRightTranslation [ContinuousConstSMul K Z] :

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Vec
+public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
 /-!
 # Adelic matrices as adelic vectors
@@ -22,13 +24,16 @@ An adelic `m × q` matrix `X = (X_∞, X_f)` over a number field `E` is read as 
 ## Main results
 
 * `TauCeti.adelicMulVec_kronecker_adelicUncurry`: `(M ⊗ N) X = M X Nᵀ` on adelic matrices.
+* `TauCeti.continuous_adelicUncurry`: reading adelic matrices as adelic vectors is continuous.
 * `TauCeti.adelicUncurry_mul`: the left multiplication `X ↦ M X` is `M ⊗ 1` on the vectors.
+* `TauCeti.projectPlaces_adelicUncurry_mul_snd`: projecting the finite part of the vector of `X N`
+  to a set of places is applying `1 ⊗ Nᵀ` to the projected vector of `X`.
 -/
 
 public section
 noncomputable section
 
-open Matrix NumberField
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing Matrix NumberField
 open scoped Kronecker NumberField.AdeleRing
 
 namespace TauCeti
@@ -61,6 +66,12 @@ theorem adelicUncurry_symm_apply (u : (m × q → InfiniteAdeleRing E) × (m × 
     (adelicUncurry E m q).symm u = (Function.curry u.1, Function.curry u.2) :=
   (rfl)
 
+/-- Reading adelic matrices as adelic vectors is continuous. -/
+theorem continuous_adelicUncurry : Continuous (adelicUncurry E m q) := by
+  simp only [funext (adelicUncurry_apply (E := E) (m := m) (q := q))]
+  exact (continuous_pi fun k : m × q ↦ continuous_fst.matrix_elem k.1 k.2).prodMk
+    (continuous_pi fun k : m × q ↦ continuous_snd.matrix_elem k.1 k.2)
+
 /-- The adelic vector of the diagonal image of a rational matrix `ξ` is the diagonal image of the
 vector `vec ξᵀ`, that is `(i, j) ↦ ξ i j`. -/
 theorem adelicUncurry_map (ξ : Matrix m q E) :
@@ -90,5 +101,19 @@ theorem adelicUncurry_mul [Fintype m] [Fintype q] [DecidableEq q] {m' : Type*}
         (adelicUncurry E m q X) := by
   rw [adelicMulVec_kronecker_adelicUncurry, transpose_one, transpose_one, Matrix.mul_one,
     Matrix.mul_one]
+
+/-- Projecting the finite part of the vector of `X N` to a set of places is multiplying the
+projected vector of `X` by `1 ⊗ Nᵀ`. In particular, if the finite part of `X` vanishes at these
+places, so does that of `X N`. -/
+theorem projectPlaces_adelicUncurry_mul_snd [Fintype m] [DecidableEq m] [Fintype q] {q' : Type*}
+    (S : Set (HeightOneSpectrum (𝓞 E)))
+    (X : Matrix m q (InfiniteAdeleRing E) × Matrix m q 𝔸ᶠ[E])
+    (N₁ : Matrix q q' (InfiniteAdeleRing E)) (N₂ : Matrix q q' 𝔸ᶠ[E]) :
+    projectPlaces S (adelicUncurry E m q' (X.1 * N₁, X.2 * N₂)).2 =
+      ((1 : Matrix m m 𝔸ᶠ[E]) ⊗ₖ N₂ᵀ) *ᵥ projectPlaces S (adelicUncurry E m q X).2 := by
+  have h := congrArg Prod.snd (adelicMulVec_kronecker_adelicUncurry (1 : Matrix m m _) N₁ᵀ
+    (1 : Matrix m m _) N₂ᵀ X)
+  simp only [Prod.adelicMulVec_apply, transpose_transpose, Matrix.one_mul] at h
+  rw [← h, projectPlaces_eq_smul, projectPlaces_eq_smul, mulVec_smul]
 
 end TauCeti

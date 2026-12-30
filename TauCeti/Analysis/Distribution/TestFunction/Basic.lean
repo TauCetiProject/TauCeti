@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.TestFunction
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
+import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.Instances.RealVectorSpace
 import TauCeti.Topology.OpenPartialHomeomorph.Support
 
@@ -53,7 +54,10 @@ function on `M` vanishing off the source of `e` and wherever `φ ∘ e` vanishes
 * `TestFunction.sdiff_tsupport_nonempty_of_not_isCompact`: on a noncompact domain `Ω`, a test
   function vanishes on the nonempty set `Ω ∖ tsupport φ`.
 * `TestFunction.eq_zero_of_not_finiteDimensional`: on an infinite-dimensional space every test
-  function is zero.
+  function is zero; equivalently, a test function that does not vanish at some point forces finite
+  dimension (`TestFunction.finiteDimensional_of_apply_ne_zero`), and either `E` is
+  finite-dimensional or the space of test functions is trivial
+  (`TestFunction.finiteDimensional_or_subsingleton`).
 * `TestFunction.postcompCLM_postcompCLM`: postcomposing with `L₁` and then with `L₂` is
   postcomposing with `L₂ ∘L L₁`.
 * `TestFunction.postcompCLM_conj_postcompCLM_conj`: conjugating a complex test function twice
@@ -89,6 +93,13 @@ open scoped Distributions BoundedContinuousFunction
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {Ω : Opens E}
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ∞}
+
+/-- Scalar multiplication by a constant `c : R` is continuous on test functions whenever it is
+continuous on `F` and commutes with real scalar multiplication. -/
+instance {R : Type*} [Semiring R] [Module R F] [SMulCommClass ℝ R F]
+    [ContinuousConstSMul R F] : ContinuousConstSMul R 𝓓^{n}(Ω, F) where
+  continuous_const_smul c :=
+    (postcompCLM (𝕜 := ℝ) (c • ContinuousLinearMap.id ℝ F)).continuous
 
 /-- A test function is zero as a bounded continuous function exactly when it is zero. -/
 @[simp]
@@ -206,6 +217,21 @@ theorem eq_zero_of_not_finiteDimensional (φ : 𝓓^{n}(Ω, F)) (hE : ¬FiniteDi
   DFunLike.coe_injective <|
     (φ.hasCompactSupport.eq_zero_or_finiteDimensional ℝ φ.continuous).resolve_right hE
 
+/-- A test function that does not vanish at some point forces finite dimension; for instance, a
+test function equal to one near a point. -/
+theorem finiteDimensional_of_apply_ne_zero {φ : 𝓓^{n}(Ω, F)} {x : E} (hx : φ x ≠ 0) :
+    FiniteDimensional ℝ E := by
+  by_contra hE
+  exact hx (by simp [eq_zero_of_not_finiteDimensional φ hE])
+
+/-- Either `E` is finite-dimensional, or there is only the zero test function. -/
+theorem finiteDimensional_or_subsingleton (Ω : Opens E) (F : Type*) [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (n : ℕ∞) : FiniteDimensional ℝ E ∨ Subsingleton 𝓓^{n}(Ω, F) := by
+  by_cases hE : FiniteDimensional ℝ E
+  · exact .inl hE
+  · exact .inr ⟨fun φ ψ ↦
+      (eq_zero_of_not_finiteDimensional φ hE).trans (eq_zero_of_not_finiteDimensional ψ hE).symm⟩
+
 /-- Postcomposing a test function with `L₁` and then with `L₂` is postcomposing it with
 `L₂ ∘L L₁`. Unlike `SchwartzMap.postcompCLM_postcompCLM`, this is not a simp lemma: it would merge
 the factors of the basis expansion in `sum_postcompCLM_toSpanSingleton_coord` into composites such
@@ -261,7 +287,7 @@ noncomputable def compOfIsProperMap {D : Type*} [NormedAddCommGroup D] [NormedSp
   have hs := tsupport_comp_subset_preimage (ψ : E → F) hfp.continuous
   ⟨ψ ∘ f, (ψ.contDiff.comp_contDiffOn hf).contDiff_of_tsupport_subset
       (Ω.isOpen.preimage hfp.continuous) (hs.trans (Set.preimage_mono ψ.tsupport_subset)),
-    (hfp.isCompact_preimage ψ.hasCompactSupport.isCompact).of_isClosed_subset isClosed_closure hs,
+    ψ.hasCompactSupport.comp_isProperMap hfp,
     hs.trans ((Set.preimage_mono ψ.tsupport_subset).trans hΩ)⟩
 
 /-- The composite of a test function `ψ` with a proper map `f` is the function `ψ ∘ f`. -/

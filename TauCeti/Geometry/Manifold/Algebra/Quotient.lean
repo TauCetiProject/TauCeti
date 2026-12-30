@@ -154,6 +154,8 @@ Each of the following results also has an additive counterpart in the `AddSubgro
 * `TauCeti.torusDilation`: for `a ≠ 0` with `a Λ' = Λ`, multiplication by `a` induces a
   diffeomorphism of tori `ℂ ⧸ Λ' → ℂ ⧸ Λ`; `TauCeti.torusDilationLatticeEquiv` is the induced
   isomorphism of lattices `Λ' ≃+ Λ`.
+* `TauCeti.mfderiv_add_torusDilation_apply`: the differential of the affine map `x ↦ b + a x` of
+  tori is multiplication by `a`.
 
 ### Discrete submodules
 
@@ -174,6 +176,8 @@ Each of the following results also has an additive counterpart in the `AddSubgro
   induced by a `C^n` immersion of the ambient spaces is a `C^n` immersion.
 * `Submodule.orbitRelQuotientDiffeomorph`: a semilinear equivalence carrying `L` onto `L'` which is
   `C^n` in both directions induces a `C^n` diffeomorphism of quotients, which is additive.
+* `Submodule.orbitRelQuotientDiffeomorphQuotient`: the orbit space of translation by `L` is `C^n`
+  diffeomorphic to the coset space `E ⧸ L.toAddSubgroup`, by an additive equivalence.
 * `Submodule.orbitRelQuotientProdDiffeomorph`: the quotient of `E × E'` by `L.prod L'` is `C^n`
   diffeomorphic to the product of the quotients by `L` and by `L'`, by an additive equivalence.
 * `Submodule.isImmersion_orbitRelQuotientMap_subtype`: for a subspace `V` with a closed
@@ -483,6 +487,27 @@ theorem torusDilation_symm_mk (z : ℂ) :
     (torusDilation Λ Λ' ha h).symm z = ((a⁻¹ * z : ℂ) : ℂ ⧸ Λ') :=
   AddSubgroup.quotientDiffeomorph_symm_mk _ _ _ _ _ _ z
 
+variable (ha h) in
+/-- The differential of the affine map `x ↦ b + a x` of tori `ℂ ⧸ Λ' → ℂ ⧸ Λ` is multiplication by
+`a`, the tangent spaces of both tori being read as `ℂ`. -/
+theorem mfderiv_add_torusDilation_apply (b : ℂ ⧸ Λ) (x : ℂ ⧸ Λ') (v : ℂ) :
+    mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (fun y ↦ b + torusDilation Λ Λ' ha h y) x v = a * v := by
+  obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
+  obtain ⟨b, rfl⟩ := QuotientAddGroup.mk_surjective b
+  have h₁ : HasMFDerivAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (fun w : ℂ ↦ b + a * w) z
+      (ContinuousLinearMap.mul ℝ ℂ a) :=
+    ((ContinuousLinearMap.mul ℝ ℂ a).hasFDerivAt.const_add b).hasMFDerivAt
+  have h₂ := (Λ.hasMFDerivAt_quotientMk (𝕜 := ℝ) (b + a * z)).comp z h₁
+  have hd : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ)
+      (fun y ↦ (b : ℂ ⧸ Λ) + torusDilation Λ Λ' ha h y) (z : ℂ ⧸ Λ') :=
+    ((contMDiff_const.add (torusDilation Λ Λ' ha h).contMDiff).mdifferentiable (by simp)) _
+  have h₃ := hd.hasMFDerivAt.comp z (Λ'.hasMFDerivAt_quotientMk (𝕜 := ℝ) z)
+  have hc : (fun y ↦ (b : ℂ ⧸ Λ) + torusDilation Λ Λ' ha h y) ∘ QuotientAddGroup.mk =
+      (QuotientAddGroup.mk : ℂ → ℂ ⧸ Λ) ∘ fun w : ℂ ↦ b + a * w :=
+    funext fun w ↦ by simp
+  rw [hc] at h₃
+  exact congr($(hasMFDerivAt_unique h₃ h₂) v)
+
 end TauCeti
 
 end
@@ -500,6 +525,62 @@ instance Submodule.instLieAddGroupOrbitRelQuotient :
   IsLocalDiffeomorph.lieAddGroup
     (AddMonoidHom.mk' (_root_.Quotient.mk (AddAction.orbitRel L E)) L.orbitRelQuotient_mk_add)
     TauCeti.isLocalDiffeomorph_addQuotientMk _root_.Quotient.mk_surjective
+
+/-- **The orbit space of a discrete submodule is the coset space**, as a manifold. The additive
+equivalence `Submodule.orbitRelQuotientAddEquiv`, sending the orbit of `x` to the coset of `x`, is a
+`C^n` diffeomorphism from the orbit space of translation by `L` onto the coset space of the discrete
+subgroup `L.toAddSubgroup`. For a lattice `L` in `ℂ` and `n = ω` it identifies the two forms of the
+complex torus of `L` biholomorphically. -/
+def Submodule.orbitRelQuotientDiffeomorphQuotient (n : ℕ∞ω) :
+    haveI : DiscreteTopology L.toAddSubgroup := ‹DiscreteTopology L›
+    AddAction.orbitRel.Quotient L E ≃ₘ^n⟮𝓘(𝕜, E), 𝓘(𝕜, E)⟯ (E ⧸ L.toAddSubgroup) :=
+  haveI : DiscreteTopology L.toAddSubgroup := ‹DiscreteTopology L›
+  -- `orbitRelQuotientAddEquiv` lands in the quotient module `E ⧸ L`, which is by definition the
+  -- coset space `E ⧸ L.toAddSubgroup` with the same topology; `Submodule.Quotient.mk x` is the
+  -- coset of `x`.
+  { toEquiv := L.orbitRelQuotientAddEquiv.toEquiv
+    contMDiff_toFun :=
+      ((TauCeti.isLocalDiffeomorph_addQuotientMk (G := L) (I := 𝓘(𝕜, E))
+        (n := n)).contMDiff_comp_iff _root_.Quotient.mk_surjective le_rfl).1 <|
+      (L.toAddSubgroup.isLocalDiffeomorph_quotientMk (I := 𝓘(𝕜, E)) (n := n)).contMDiff.congr
+        L.orbitRelQuotientAddEquiv_mk
+    contMDiff_invFun :=
+      (L.toAddSubgroup.contMDiff_quotient_iff (I := 𝓘(𝕜, E)) (n := n) le_rfl _).2 <|
+      (TauCeti.isLocalDiffeomorph_addQuotientMk (G := L) (I := 𝓘(𝕜, E)) (n := n)).contMDiff.congr
+        L.orbitRelQuotientAddEquiv_symm_mk }
+
+/-- As a map, the diffeomorphism `Submodule.orbitRelQuotientDiffeomorphQuotient` is the additive
+equivalence `Submodule.orbitRelQuotientAddEquiv`, whose target `E ⧸ L` is by definition the coset
+space `E ⧸ L.toAddSubgroup`. This is not a `simp` lemma: `simp` evaluates the diffeomorphism on
+orbits, as a coset of `L.toAddSubgroup`, by `Submodule.orbitRelQuotientDiffeomorphQuotient_mk`. -/
+theorem Submodule.coe_orbitRelQuotientDiffeomorphQuotient (n : ℕ∞ω) :
+    haveI : DiscreteTopology L.toAddSubgroup := ‹DiscreteTopology L›
+    ⇑(L.orbitRelQuotientDiffeomorphQuotient (𝕜 := 𝕜) n) = L.orbitRelQuotientAddEquiv :=
+  (rfl)
+
+/-- As a map, the inverse of `Submodule.orbitRelQuotientDiffeomorphQuotient` is the inverse of the
+additive equivalence `Submodule.orbitRelQuotientAddEquiv`. As for
+`Submodule.coe_orbitRelQuotientDiffeomorphQuotient`, this is not a `simp` lemma. -/
+theorem Submodule.coe_orbitRelQuotientDiffeomorphQuotient_symm (n : ℕ∞ω) :
+    haveI : DiscreteTopology L.toAddSubgroup := ‹DiscreteTopology L›
+    ⇑(L.orbitRelQuotientDiffeomorphQuotient (𝕜 := 𝕜) n).symm = L.orbitRelQuotientAddEquiv.symm :=
+  (rfl)
+
+@[simp]
+theorem Submodule.orbitRelQuotientDiffeomorphQuotient_mk (n : ℕ∞ω) (x : E) :
+    haveI : DiscreteTopology L.toAddSubgroup := ‹DiscreteTopology L›
+    L.orbitRelQuotientDiffeomorphQuotient (𝕜 := 𝕜) n
+      (_root_.Quotient.mk (AddAction.orbitRel L E) x) = (x : E ⧸ L.toAddSubgroup) :=
+  -- The coset `(x : E ⧸ L.toAddSubgroup)` is `Submodule.Quotient.mk x` by definition.
+  L.orbitRelQuotientAddEquiv_mk x
+
+@[simp]
+theorem Submodule.orbitRelQuotientDiffeomorphQuotient_symm_mk (n : ℕ∞ω) (x : E) :
+    haveI : DiscreteTopology L.toAddSubgroup := ‹DiscreteTopology L›
+    (L.orbitRelQuotientDiffeomorphQuotient (𝕜 := 𝕜) n).symm (x : E ⧸ L.toAddSubgroup) =
+      _root_.Quotient.mk (AddAction.orbitRel L E) x :=
+  -- The coset `(x : E ⧸ L.toAddSubgroup)` is `Submodule.Quotient.mk x` by definition.
+  L.orbitRelQuotientAddEquiv_symm_mk x
 
 section Differential
 

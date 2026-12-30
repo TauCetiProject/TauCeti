@@ -80,6 +80,10 @@ the ergodic pointwise, `Lᵖ`, `L¹`, and visiting-frequency theorems.
   `Ergodic.tendsto_integral_norm_birkhoffAverage_sub_average`, and
   `Ergodic.tendsto_integral_norm_birkhoffAverage_sub_integral` — `Lᵖ` and `L¹` ergodic
   convergence for ergodic maps.
+* `Ergodic.tendsto_cesaro_measureReal_inter` — the Cesàro means of the correlations
+  `μ(D ∩ T⁻ⁿ B)` of an ergodic map tend to `μ(D) μ(B)`.
+* `Ergodic.tendsto_cesaro_integral_mul_comp_iterate` — the Cesàro means of the correlations
+  `∫ F (G ∘ T^[n]) dμ` of square-integrable observables tend to `∫ F dμ ∫ G dμ`.
 * `Ergodic.ae_tendsto_card_filter_iterate_mem_div` and
   `Ergodic.ae_tendsto_card_filter_iterate_mem_div_of_isProbabilityMeasure` — almost-everywhere
   convergence of orbit visiting frequencies.
@@ -529,6 +533,82 @@ theorem tendsto_integral_norm_birkhoffAverage_sub_integral [IsProbabilityMeasure
     (hT : Ergodic T μ) {f : Ω → E} (hf : Integrable f μ) :
     Tendsto (fun n ↦ ∫ x, ‖birkhoffAverage ℝ T f n x - ∫ y, f y ∂μ‖ ∂μ) atTop (𝓝 0) := by
   simpa only [average_eq_integral] using hT.tendsto_integral_norm_birkhoffAverage_sub_average hf
+
+/-- **Cesàro means of correlations of an ergodic map.** For an ergodic map `T` of a probability
+space `(Ω, μ)`, the Cesàro means of the correlations `μ(D ∩ T⁻ⁿ B)` of a set `D` with a measurable
+set `B` tend to `μ(D) μ(B)`. -/
+theorem tendsto_cesaro_measureReal_inter [IsProbabilityMeasure μ] (hT : Ergodic T μ)
+    {B : Set Ω} (hB : MeasurableSet B) (D : Set Ω) :
+    Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, μ.real (D ∩ T^[n] ⁻¹' B)) atTop
+      (𝓝 (μ.real D * μ.real B)) := by
+  set g : Ω → ℝ := B.indicator 1 with hg
+  have hgi : Integrable g μ := (integrable_const (1 : ℝ)).indicator hB
+  have hgn (n : ℕ) : Integrable (fun x ↦ g (T^[n] x)) μ :=
+    (hT.toMeasurePreserving.iterate n).integrable_comp_of_integrable hgi
+  have hint : ∫ x, g x ∂μ = μ.real B := integral_indicator_one hB
+  -- The means are integrals over `D` of Birkhoff averages of the indicator of `B`.
+  have hmean (N : ℕ) : (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, μ.real (D ∩ T^[n] ⁻¹' B) =
+      ∫ x in D, birkhoffAverage ℝ T g N x ∂μ := by
+    simp only [birkhoffAverage, birkhoffSum, smul_eq_mul]
+    rw [integral_const_mul, integral_finsetSum _ fun n _ ↦ (hgn n).integrableOn]
+    congr 1
+    refine Finset.sum_congr rfl fun n _ ↦ ?_
+    simp only [hg, ← Set.indicator_comp_right, Pi.one_comp]
+    rw [setIntegral_indicator ((hT.measurable.iterate n) hB)]
+    simp
+  have havg (N : ℕ) : Integrable (birkhoffAverage ℝ T g N) μ :=
+    (integrable_finsetSum _ fun n _ ↦ hgn n).const_mul _
+  simp_rw [hmean]
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun N ↦ ?_)
+    (hT.tendsto_integral_norm_birkhoffAverage_sub_integral hgi)
+  have hsub : μ.real D * μ.real B = ∫ _ in D, (∫ x, g x ∂μ) ∂μ := by simp [hint]
+  rw [hsub, ← integral_sub (havg N).integrableOn (integrable_const _)]
+  exact (norm_integral_le_integral_norm _).trans (setIntegral_le_integral
+    ((havg N).sub (integrable_const _)).norm (.of_forall fun _ ↦ norm_nonneg _))
+
+/-- **Cesàro means of correlations of square-integrable observables.** For an ergodic map `T` of a
+probability space `(Ω, μ)` and real observables `F` and `G` in `L²(μ)`, the Cesàro means of the
+correlations `∫ F (G ∘ T^[n]) dμ` tend to `∫ F dμ * ∫ G dμ`. -/
+theorem tendsto_cesaro_integral_mul_comp_iterate [IsProbabilityMeasure μ] (hT : Ergodic T μ)
+    {F G : Ω → ℝ} (hF : MemLp F 2 μ) (hG : MemLp G 2 μ) :
+    Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, ∫ x, F x * G (T^[n] x) ∂μ) atTop
+      (𝓝 ((∫ x, F x ∂μ) * ∫ x, G x ∂μ)) := by
+  have hGn (n : ℕ) : MemLp (fun x ↦ G (T^[n] x)) 2 μ :=
+    hG.comp_measurePreserving (hT.toMeasurePreserving.iterate n)
+  have hFG (n : ℕ) : Integrable (fun x ↦ F x * G (T^[n] x)) μ := hF.integrable_mul (hGn n)
+  -- The means are the correlations of `F` with the Birkhoff averages of `G`.
+  have hpt (N : ℕ) : (fun x ↦ F x * birkhoffAverage ℝ T G N x) =
+      fun x ↦ (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, F x * G (T^[n] x) := by
+    funext x
+    simp only [birkhoffAverage, birkhoffSum, smul_eq_mul, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun n _ ↦ by ring
+  have hint (N : ℕ) : Integrable (fun x ↦ F x * birkhoffAverage ℝ T G N x) μ := by
+    rw [hpt]
+    exact (integrable_finsetSum _ fun n _ ↦ hFG n).const_mul _
+  have hmean (N : ℕ) : (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, ∫ x, F x * G (T^[n] x) ∂μ =
+      ∫ x, F x * birkhoffAverage ℝ T G N x ∂μ := by
+    rw [hpt, integral_const_mul, integral_finsetSum _ fun n _ ↦ hFG n]
+  simp_rw [hmean]
+  rw [← integral_mul_const]
+  refine tendsto_integral_of_L1' _ (.of_forall hint) ?_
+  -- By Hölder's inequality, the `L¹` distance is at most `‖F‖₂` times the `L²` distance of the
+  -- Birkhoff averages from their limit, which tends to `0` by the `L²` ergodic theorem.
+  have hbound (N : ℕ) : eLpNorm ((fun x ↦ F x * birkhoffAverage ℝ T G N x) -
+      fun x ↦ F x * ∫ y, G y ∂μ) 1 μ ≤
+        eLpNorm F 2 μ * eLpNorm (birkhoffAverage ℝ T G N - fun _ ↦ ∫ y, G y ∂μ) 2 μ := by
+    have hB : AEStronglyMeasurable (birkhoffAverage ℝ T G N) μ :=
+      aestronglyMeasurable_birkhoffAverage hT.toMeasurePreserving.quasiMeasurePreserving
+        hG.aestronglyMeasurable
+    have h := eLpNorm_le_eLpNorm_mul_eLpNorm_of_norm (p := 2) (q := 2) (r := 1)
+      (f := F) (g := birkhoffAverage ℝ T G N - fun _ ↦ ∫ y, G y ∂μ) (fun a b : ℝ ↦ a * b) 1
+      continuous_mul hF.aestronglyMeasurable (hB.sub aestronglyMeasurable_const)
+      (.of_forall fun x ↦ by simp [norm_mul])
+    simpa only [one_mul, ENNReal.coe_one, Pi.sub_apply, mul_sub, Pi.sub_def] using h
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ ↦ zero_le) hbound
+  simpa only [mul_zero] using ENNReal.Tendsto.const_mul
+    (hT.tendsto_eLpNorm_birkhoffAverage_sub_integral one_le_two ENNReal.ofNat_ne_top hG)
+    (Or.inr hF.eLpNorm_lt_top.ne)
 
 /-- **Ergodic visiting frequencies (finite measure).** For an ergodic map `T` on a finite measure
 space `(Ω, μ)` and a null-measurable set `s`, the fraction of the first `n` orbit points landing in

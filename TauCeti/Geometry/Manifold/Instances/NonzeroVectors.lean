@@ -8,7 +8,9 @@ module
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import Mathlib.Topology.Algebra.MulAction
+public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
 /-!
 # The nonzero vectors of a normed space as a manifold
@@ -29,6 +31,8 @@ of dilations are the Hopf manifolds.
   a map into the nonzero vectors is `C^n` exactly when its composite with the inclusion is.
 * `TauCeti.instContMDiffConstSMulNonZero`: the units of `𝕜` act by analytic maps, and so does
   every subgroup of them, through `SetLike.contMDiffConstSMul`.
+* `TauCeti.puncturedSpaceDiffeomorph`: the open subset `TauCeti.puncturedSpace E` of `E`, with
+  its open-subset manifold structure, is diffeomorphic to the manifold of nonzero vectors.
 -/
 
 public noncomputable section
@@ -82,5 +86,31 @@ theorem contMDiff_nonZero_iff {f : M → {v : E // v ≠ 0}} :
 instance instContMDiffConstSMulNonZero : ContMDiffConstSMul 𝓘(𝕜, E) n 𝕜ˣ {v : E // v ≠ 0} where
   contMDiff_const_smul a := contMDiff_nonZero_iff.mpr
     ((contDiff_const_smul (a : 𝕜)).contMDiff.comp contMDiff_val_nonZero)
+
+variable (𝕜 E n) in
+/-- The punctured space `E ∖ {0}`, as an open subset of `E`, is diffeomorphic to the manifold of
+nonzero vectors of `E`. Both maps are the identity on underlying vectors. -/
+def puncturedSpaceDiffeomorph :
+    puncturedSpace E ≃ₘ^n⟮𝓘(𝕜, E), 𝓘(𝕜, E)⟯ {v : E // v ≠ 0} where
+  toFun z := ⟨z.val, mem_puncturedSpace.1 z.property⟩
+  invFun v := ⟨v.val, mem_puncturedSpace.2 v.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  contMDiff_toFun := contMDiff_nonZero_iff.2 contMDiff_subtypeVal
+  contMDiff_invFun := (ContMDiff.subtypeVal_comp_iff _ _).1 contMDiff_val_nonZero
+
+/-- The diffeomorphism `puncturedSpaceDiffeomorph` is the identity on underlying vectors. -/
+@[simp]
+theorem coe_puncturedSpaceDiffeomorph_apply (z : puncturedSpace E) :
+    (puncturedSpaceDiffeomorph 𝕜 E n z : E) = z := by
+  rw [puncturedSpaceDiffeomorph]
+  rfl
+
+/-- The inverse of `puncturedSpaceDiffeomorph` is the identity on underlying vectors. -/
+@[simp]
+theorem coe_puncturedSpaceDiffeomorph_symm_apply (v : {v : E // v ≠ 0}) :
+    ((puncturedSpaceDiffeomorph 𝕜 E n).symm v : E) = v := by
+  rw [puncturedSpaceDiffeomorph]
+  rfl
 
 end TauCeti

@@ -62,8 +62,8 @@ namespace Representation
 
 section Action
 
-variable {F G G' B V : Type*} [CommRing F] [CommRing B] [Algebra F B]
-  [AddCommGroup V] [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
+variable {F G G' B V : Type*} [CommSemiring F] [CommSemiring B] [Algebra F B]
+  [AddCommMonoid V] [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
   [Monoid G'] [MulSemiringAction G' B] [SMulCommClass G' F B]
   (ρ : Representation F G V) (φ : G' →* G) (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b)
 

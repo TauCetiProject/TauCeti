@@ -81,6 +81,8 @@ analytic diffeomorphism with derivative `p⁻¹ * q`.
 * `AddCircle.contDiffAt_chartAt_comp_coe`, `AddCircle.hasFDerivAt_chartAt_comp_coe`: a map out of
   `AddCircle p`, lifted to `ℝ` and read in a chart of its target, keeps its smoothness and its
   derivative.
+* `AddCircle.contMDiff_of_comp_prodMap_coe`, `AddCircle.contMDiff_of_comp_prodMap_id_coe`: a map out
+  of `AddCircle p × X`, or of `X × AddCircle p`, is `C^n` if its lift to `ℝ × X`, or `X × ℝ`, is.
 * `AddCircle.instLieAddGroup`: `AddCircle p` is an analytic additive Lie group. In particular,
   multiplication by an integer is analytic (`TauCeti.contMDiff_zsmul`).
 * `AddCircle.contMDiff_of_comp_coe_eq`, `AddCircle.hasMFDerivAt_of_comp_coe_eq`: a map
@@ -490,8 +492,8 @@ theorem hasDerivAt_of_hasMFDerivAt_coe_comp {Θ : ℝ → ℝ} {s w : ℝ} (hΘ 
     HasDerivAt Θ w s := by
   -- The quotient map has derivative the identity, which is its own left inverse.
   have h' := HasMFDerivWithinAt.of_comp_of_leftInverse (L := ContinuousLinearMap.id ℝ ℝ)
-    (hasMFDerivAt_coe p (Θ s)) hΘ.continuousWithinAt (s := univ) h.hasMFDerivWithinAt
-    fun _ ↦ rfl
+    (hasMFDerivAt_coe p (Θ s)).hasMFDerivWithinAt hΘ.continuousWithinAt (s := univ)
+    h.hasMFDerivWithinAt fun _ ↦ rfl
   rw [hasMFDerivWithinAt_univ] at h'
   exact hasDerivAt_iff_hasFDerivAt.2
     (hasMFDerivAt_iff_hasFDerivAt.1 (h'.congr_mfderiv (ContinuousLinearMap.id_comp _)))
@@ -571,6 +573,27 @@ theorem exists_contMDiffOn_coe_comp_eq {n : ℕ∞ω} {g : N → AddCircle p} (h
     (chartAt ℝ (g x)).open_source.preimage hg.continuous, mem_chart_source ℝ (g x),
     extChartAt 𝓘(ℝ) (g x) ∘ g, ?_, fun y hy ↦ coe_extChartAt_apply (g x) (by simpa using hy)⟩
   exact (contMDiffOn_extChartAt (n := n)).comp hg.contMDiffOn fun y hy ↦ hy
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] {H' : Type*} [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} {X : Type*} [TopologicalSpace X] [ChartedSpace H' X]
+
+/-- A map on `AddCircle p × X` is `C^n` if its composite with the quotient map
+`ℝ × X → AddCircle p × X` is. -/
+theorem contMDiff_of_comp_prodMap_coe {n : ℕ∞ω} {f : AddCircle p × X → N}
+    (hf : ContMDiff (𝓘(ℝ).prod I') I n (f ∘ Prod.map ((↑) : ℝ → AddCircle p) id)) :
+    ContMDiff (𝓘(ℝ).prod I') I n f :=
+  (((isLocalDiffeomorph_coe p n).prodMap
+    (Diffeomorph.refl I' X n).isLocalDiffeomorph).contMDiff_comp_iff
+      (QuotientAddGroup.mk_surjective.prodMap Function.surjective_id) le_rfl).1 hf
+
+/-- A map on `X × AddCircle p` is `C^n` if its composite with the quotient map
+`X × ℝ → X × AddCircle p` is. -/
+theorem contMDiff_of_comp_prodMap_id_coe {n : ℕ∞ω} {f : X × AddCircle p → N}
+    (hf : ContMDiff (I'.prod 𝓘(ℝ)) I n (f ∘ Prod.map id ((↑) : ℝ → AddCircle p))) :
+    ContMDiff (I'.prod 𝓘(ℝ)) I n f :=
+  (((Diffeomorph.refl I' X n).isLocalDiffeomorph.prodMap
+    (isLocalDiffeomorph_coe p n)).contMDiff_comp_iff
+      (Function.surjective_id.prodMap QuotientAddGroup.mk_surjective) le_rfl).1 hf
 
 end LocalLift
 

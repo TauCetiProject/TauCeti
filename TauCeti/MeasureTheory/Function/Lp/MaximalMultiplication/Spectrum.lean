@@ -44,6 +44,9 @@ measure-theoretic essential range of `f`.
   fiber and `1 ≤ p ≤ ∞`, for an almost-everywhere strongly measurable symbol `f`, the spectrum of
   `maximalMultiplication p μ f` is the measure-theoretic essential range
   `{z : 𝕜 | ∀ ε > 0, μ {x | ‖f x - z‖ < ε} ≠ 0}`.
+* `MeasureTheory.Lp.spectrum_maximalMultiplication_of_continuous`: on a sigma-finite space with
+  nontrivial fiber, for a continuous symbol `f` and a measure positive on nonempty open sets, the
+  spectrum is the closure of the range of `f`.
 * `MeasureTheory.Lp.isResolventAt_maximalMultiplication` and
   `MeasureTheory.Lp.resolvent_maximalMultiplication_eq_multiplicationOperator`: on a sigma-finite
   space with nontrivial fiber, at any `z` in the resolvent set, `(z - f)⁻¹` is essentially bounded
@@ -383,6 +386,20 @@ theorem spectrum_maximalMultiplication [SigmaFinite μ] [Nontrivial E]
   simp only [LinearPMap.mem_spectrum_iff,
     mem_continuousResolventSet_maximalMultiplication_iff (E := E) hf, Set.mem_ofPred_eq, not_exists,
     not_and]
+
+/-- On a sigma-finite space with nontrivial fiber `E`, for a continuous symbol `f` and a measure
+`μ` that is positive on nonempty open sets, the spectrum of `maximalMultiplication p μ f` is the
+closure of the range of `f`. -/
+theorem spectrum_maximalMultiplication_of_continuous [TopologicalSpace α]
+    [μ.IsOpenPosMeasure] [SigmaFinite μ] [Nontrivial E] {f : α → 𝕜} (hf : Continuous f)
+    (hfm : AEStronglyMeasurable f μ) :
+    (maximalMultiplication (E := E) p μ f).spectrum = closure (Set.range f) := by
+  ext z
+  rw [spectrum_maximalMultiplication hfm, Set.mem_ofPred_eq, Metric.mem_closure_range_iff]
+  refine forall₂_congr fun ε _ ↦ ?_
+  have ho : IsOpen {x | ‖f x - z‖ < ε} := isOpen_lt (by fun_prop) continuous_const
+  rw [← pos_iff_ne_zero, ho.measure_pos_iff μ]
+  exact exists_congr fun x ↦ by rw [Set.mem_ofPred_eq, dist_comm, dist_eq_norm_sub]
 
 end Spectrum
 

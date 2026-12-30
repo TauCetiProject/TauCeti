@@ -60,6 +60,8 @@ cohomology of `ℤ_p(1) = lim_m μ_{p^m}` to the inverse limit of the finite-lev
   classes.
 * `TauCeti.padicKummerMap_apply_of_eq`: the coordinates of the limit Kummer map are Kummer
   classes.
+* `TauCeti.padicKummerMap_padicCompletionUnitsOf_val_eq_zero_iff`: the `m`-th coordinate of the
+  limit Kummer class of a unit vanishes exactly when the unit is a `p^m`-th power.
 * `TauCeti.padicKummerMap_injective`, `TauCeti.padicKummerMap_surjective`: the limit Kummer map
   is bijective.
 * `TauCeti.padicKummerMap_smul`: the limit Kummer map is `ℤ_p`-linear.
@@ -219,6 +221,16 @@ theorem padicKummerMap_padicCompletionUnitsOf (hp : IsUnit (p : K)) (a : Kˣ) (m
         (Multiplicative.toAdd (kummerMap K (p ^ m) (hp.natCast_pow m) a)) :=
   padicKummerMap_apply_of_eq hp (by
     rw [toMul_ofMul, padicCompletionUnitsOf_apply, QuotientGroup.mk'_apply])
+
+/-- The `m`-th coordinate of the limit Kummer class of a unit `a ∈ Kˣ` vanishes exactly when `a` is
+a `p^m`-th power in `K`. -/
+theorem padicKummerMap_padicCompletionUnitsOf_val_eq_zero_iff (hp : IsUnit (p : K)) (a : Kˣ)
+    (m : ℕ) :
+    (padicKummerMap p K hp (Additive.ofMul (padicCompletionUnitsOf p K a))).val m = 0 ↔
+      ∃ y : K, y ^ p ^ m = a := by
+  rw [← powMonoidHom_range_mk_eq_one_iff_exists_pow]
+  simpa using
+    padicKummerMap_apply_eq_iff hp (Additive.ofMul (padicCompletionUnitsOf p K a)) 0 m
 
 /-- **The limit Kummer map is injective.** -/
 theorem padicKummerMap_injective (hp : IsUnit (p : K)) :

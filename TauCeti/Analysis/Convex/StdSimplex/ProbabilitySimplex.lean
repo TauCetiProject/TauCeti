@@ -27,6 +27,8 @@ probability distributions, or mixed strategies, over `ι`.
   a finite type.
 * `TauCeti.single_mem_simplex` and `TauCeti.const_inv_card_mem_simplex`: the pure strategies
   and the uniform strategy lie in the simplex.
+* `TauCeti.mem_productSimplex_iff` characterizes membership in `TauCeti.productSimplex`
+  by membership in the individual probability simplices.
 * `TauCeti.prod_mem_simplex`: the product of mixed strategies is a distribution on the action
   profiles.
 * `TauCeti.simplex_nonempty`, `TauCeti.nonempty_of_mem_simplex`: the simplex is nonempty exactly
@@ -127,6 +129,22 @@ theorem isCompact_simplex [Finite ι] : IsCompact (simplex ι) :=
 /-- The pure strategy playing `i` is a mixed strategy. -/
 theorem single_mem_simplex [DecidableEq ι] (i : ι) : Pi.single i 1 ∈ simplex ι :=
   StdSimplex.pi_single_mem_range_toFun_comp_weights i
+
+variable {V : Type*} {X : V → Type*}
+
+/-- Families of finitely supported probability vectors, one for each variable. -/
+def productSimplex : Set (∀ v, X v → ℝ) :=
+  Set.univ.pi fun v ↦ simplex (X v)
+
+/-- The product simplex is the Cartesian product of the individual simplices. -/
+theorem productSimplex_def :
+    productSimplex (X := X) = Set.univ.pi fun v ↦ simplex (X v) := (rfl)
+
+/-- Membership in the product simplex is coordinatewise. -/
+@[simp]
+theorem mem_productSimplex_iff {q : ∀ v, X v → ℝ} :
+    q ∈ productSimplex ↔ ∀ v, q v ∈ simplex (X v) := by
+  rw [productSimplex_def, Set.mem_univ_pi]
 
 /-- The product of mixed strategies is a distribution on the action profiles. -/
 theorem prod_mem_simplex {N : Type*} {A : N → Type*} [Fintype N] [∀ i, Finite (A i)]

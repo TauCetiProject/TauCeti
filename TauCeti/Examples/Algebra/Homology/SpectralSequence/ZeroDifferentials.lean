@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Filtration.Graded
 public import TauCeti.Algebra.Homology.SpectralSequence.Convergence.Hom
 public import TauCeti.Algebra.Homology.SpectralSequence.ZeroDifferentials
+import TauCeti.LinearAlgebra.Quotient.Subquotient
 
 /-!
 # Compatibility with the comparison isomorphisms is a real condition
@@ -66,18 +67,15 @@ noncomputable abbrev pointFiltration : FilteredObject (ModuleCat.{0} ℤ) ℤᵒ
   ofAntitone pointSteps antitone_pointSteps
 
 lemma isZero_gr_pointFiltration {p : ℤ} (hp : p ≠ 0) : IsZero ((gr p).obj pointFiltration) := by
-  have : Subsingleton (↥(pointSteps p) ⧸ (pointSteps (p + 1)).comap (pointSteps p).subtype) := by
-    refine Submodule.Quotient.subsingleton_iff.mpr (Submodule.comap_subtype_eq_top.mpr ?_)
-    exact pointSteps_le_pointSteps fun h ↦ by lia
+  have : Subsingleton (↥(pointSteps p) ⧸ (pointSteps (p + 1)).comap (pointSteps p).subtype) :=
+    Submodule.Subquotient.subsingleton_iff.2 <| pointSteps_le_pointSteps fun h ↦ by lia
   exact IsZero.of_iso (ModuleCat.isZero_of_subsingleton _)
     (grIsoOfAntitone _ antitone_pointSteps p)
 
 lemma nonempty_gr_zero_pointFiltration_iso :
-    Nonempty ((gr 0).obj pointFiltration ≅ ModuleCat.of ℤ ℤ) := by
-  have h₁ : (pointSteps (0 + 1)).comap (pointSteps 0).subtype = ⊥ := by
-    rw [pointSteps_of_pos (p := 0 + 1) (by lia), Submodule.comap_bot, Submodule.ker_subtype]
-  exact ⟨grIsoOfAntitone _ antitone_pointSteps 0 ≪≫ (Submodule.quotEquivOfEqBot _ h₁ ≪≫ₗ
-    LinearEquiv.ofEq _ _ (pointSteps_of_nonpos le_rfl) ≪≫ₗ Submodule.topEquiv).toModuleIso⟩
+    Nonempty ((gr 0).obj pointFiltration ≅ ModuleCat.of ℤ ℤ) :=
+  ⟨grIsoOfAntitone _ antitone_pointSteps 0 ≪≫ (Submodule.Subquotient.equivOfEqBotOfEqTop
+    (pointSteps_of_pos (by lia)) (pointSteps_of_nonpos le_rfl)).toModuleIso⟩
 
 lemma nonempty_limitPage_iso_gr (pq : ℤ × ℤ) (hpq : pq.1 + pq.2 = 0) :
     Nonempty (pointSpectralSequence.limitPage pq ≅ (gr pq.1).obj pointFiltration) := by

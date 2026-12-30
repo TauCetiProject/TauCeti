@@ -7,21 +7,25 @@ module
 
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Galois
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Corestrict
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.LinearlyReductive
-import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StableIdeal
+public import TauCeti.Algebra.Bialgebra.GeometricallyReductive
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive
 
 /-!
-# Invariant rings of linearly reductive closed subgroups
+# Invariant rings of reductive closed subgroups
 
-The functions on an affine group invariant under a closed subgroup are the coinvariants
-of its regular comodule algebra corestricted to the subgroup. This identifies the two
-existing notions of coinvariants and applies Hilbert--Nagata finite generation and ideal
-contraction to closed subgroups. Ideal contraction implies surjectivity on prime spectra,
-without finite-type or reducedness assumptions.
+The functions on an affine group invariant under a closed subgroup are the coinvariants of its
+regular comodule algebra corestricted to the subgroup, by
+`TauCeti.HopfIdeal.coinvariants_corestrict_regular`. This file applies Hilbert--Nagata finite
+generation and ideal contraction to linearly reductive closed subgroups. For geometrically reductive
+closed subgroups it proves surjectivity on prime spectra, without finite-type or reducedness
+assumptions.
 
 The central inputs are `ComoduleAlgebra.finiteType_coinvariants` and
-`ComoduleAlgebra.comap_map_coinvariants`, which use exactness of invariants.
+`ComoduleAlgebra.comap_map_coinvariants`, which use exactness of invariants, and
+`Bialgebra.IsGeometricallyReductive.comap_surjective_coinvariants`.
 
 ## References
 
@@ -34,27 +38,6 @@ public section
 namespace TauCeti.HopfIdeal
 
 universe u v
-
-section Ring
-
-variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{v} R}
-  (I : HopfIdeal R H)
-
-/-- Right-translation invariants are the coinvariants of the regular comodule algebra
-corestricted to the quotient Hopf algebra of the subgroup. -/
-theorem coinvariants_corestrict_regular :
-    letI := ComoduleAlgebra.Corestrict (R := R) (A := H)
-      (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
-    ComoduleAlgebra.coinvariants R (H ⧸ I.toIdeal) H = I.coinvariants := by
-  let := ComoduleAlgebra.Corestrict (R := R) (A := H)
-    (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
-  ext x
-  simp only [ComoduleAlgebra.mem_coinvariants, ← ComoduleAlgebra.coactAlgHom_apply,
-    ComoduleAlgebra.corestrict_coactAlgHom, ComoduleAlgebra.coactAlgHom_self,
-    AlgHom.comp_apply, Bialgebra.Quotient.mkBialgHom_toAlgHom,
-    Bialgebra.comulAlgHom_apply, mem_coinvariants_iff]
-
-end Ring
 
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{v} k}
   (I : HopfIdeal k H)
@@ -96,14 +79,14 @@ theorem comap_map_coinvariants_of_isLinearlyReductive
   rw [heq] at h
   exact h J
 
-/-- Every point of the invariant spectrum lifts to the ambient spectrum for a linearly
+/-- Every point of the invariant spectrum lifts to the ambient spectrum for a geometrically
 reductive subgroup. This does not require reducedness or finite type. -/
-theorem surjective_comap_coinvariants_of_isLinearlyReductive
-    (hI : Coalgebra.IsLinearlyReductive.{u, v, u} k (H ⧸ I.toIdeal)) :
+theorem surjective_comap_coinvariants_of_isGeometricallyReductive
+    (hI : Bialgebra.IsGeometricallyReductive k (H ⧸ I.toIdeal)) :
     Function.Surjective (PrimeSpectrum.comap I.coinvariants.val.toRingHom) := by
   let := ComoduleAlgebra.Corestrict (R := k) (A := H)
     (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal)
-  have h := ComoduleAlgebra.comap_surjective_coinvariants (A := H) hI
+  have h := hI.comap_surjective_coinvariants (A := H)
   rw [I.coinvariants_corestrict_regular] at h
   rwa [AlgHom.toRingHom_eq_coe, ← RingHom.id_comp (I.coinvariants.val : I.coinvariants →+* H),
     ← Algebra.algebraMap_self, ← Subalgebra.algebraMap_eq]

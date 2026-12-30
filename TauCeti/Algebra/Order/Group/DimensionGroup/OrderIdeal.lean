@@ -140,6 +140,11 @@ theorem directedOn (I : OrderIdeal G) : DirectedOn (· ≤ ·) (I : Set G) :=
 theorem isHereditary (I : OrderIdeal G) : IsHereditary I :=
   (isHereditary_congr (I.coe_toAddSubgroup)).1 I.isHereditary'
 
+/-- The underlying additive submonoid of an order ideal is hereditary in the positive cone. -/
+theorem isHereditary_toAddSubmonoid (I : OrderIdeal G) :
+    IsHereditary I.toAddSubgroup.toAddSubmonoid :=
+  (isHereditary_congr (s₁ := I) (s₂ := I.toAddSubgroup.toAddSubmonoid) rfl).1 I.isHereditary
+
 /-- Every element of an order ideal is dominated by a nonnegative element of the ideal. -/
 theorem exists_nonneg_le (I : OrderIdeal G) {x : G} (hx : x ∈ I) :
     ∃ y ∈ I, 0 ≤ y ∧ x ≤ y :=

@@ -7,7 +7,8 @@ module
 
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Basic
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Trivial
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.Data.Fintype.Fiber.Basic
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # Local Euler factors and Dedekind zeta coefficients from residue degrees
@@ -27,6 +28,8 @@ absolute norm (`TauCeti.dedekindZetaCoeff_eq_of_forall_map_inertiaDeg_eq`).
 * `TauCeti.normCoeff_one_apply_prime_pow_eq_prod_ofPowerSeries`: the ideal count at a rational
   prime power `p ^ k` is the coefficient of the product of `ofPowerSeries (p ^ d) (1 + X + ⋯)`
   over the multiset of residue degrees `d` above `p`.
+* `TauCeti.dedekindZetaCoeff_eq_count_one_map_inertiaDeg`: the coefficient at a rational prime
+  counts the primes of residue degree one above it.
 * `TauCeti.dedekindZetaCoeff_eq_prod_primeFactors`: each coefficient factors into the product
   of its prime-power coefficients, including the empty product at zero.
 * `TauCeti.dedekindZetaCoeff_eq_of_forall_map_inertiaDeg_eq`: equal residue-degree multisets above
@@ -67,7 +70,7 @@ theorem normCoeff_one_apply_prime_pow_eq_prod_ofPowerSeries (K : Type*) [Field K
       (Ideal.absNorm v.asIdeal : 𝓞 K) ∈ Q.asIdeal → Q ∈ Finset.univ.image toSpec := by
     intro Q hQ
     have hdvd : Q.asIdeal ∣ Ideal.map (algebraMap (𝓞 ℚ) (𝓞 K)) v.asIdeal := by
-      rw [Ideal.dvd_iff_le, ← Rat.RingOfIntegers.ideal_span_absNorm_eq_self v.asIdeal,
+      rw [Ideal.dvd_iff_le, ← Rat.IsIntegralClosure.ideal_span_absNorm_eq_self v.asIdeal,
         Ideal.map_span, Set.image_singleton, map_natCast, Ideal.span_singleton_le_iff_mem]
       exact hQ
     exact Finset.mem_image.mpr ⟨e ⟨Q, hdvd⟩, Finset.mem_univ _, by simp [toSpec]⟩
@@ -85,6 +88,31 @@ theorem normCoeff_one_apply_prime_pow_eq_prod_ofPowerSeries (K : Type*) [Field K
   congr 1
   ext n
   simp
+
+open scoped Classical in
+/-- The coefficient of the Dedekind zeta function at a rational prime counts the primes of
+residue degree one above it, including when the rational prime ramifies. -/
+theorem dedekindZetaCoeff_eq_count_one_map_inertiaDeg (F : Type*) [Field F] [NumberField F]
+    (v : HeightOneSpectrum (𝓞 ℚ)) :
+    dedekindZetaCoeff F (absNorm v.asIdeal) =
+      ((Finset.univ : Finset (v.asIdeal.primesOver (𝓞 F))).val.map
+        (fun P ↦ P.val.inertiaDeg (𝓞 ℚ))).count 1 := by
+  have hp := Rat.HeightOneSpectrum.prime_absNorm_asIdeal v
+  have hmem {I : Ideal (𝓞 F)} (hI : absNorm I = absNorm v.asIdeal) :
+      I ∈ v.asIdeal.primesOver (𝓞 F) := by
+    have hprime : (absNorm I).Prime := hI.symm ▸ hp
+    have : I.LiesOver (Ideal.span {(absNorm v.asIdeal : ℤ)}) := by
+      rw [← hI]
+      exact Ideal.liesOver_span_absNorm_of_prime hprime
+    exact ⟨Ideal.isPrime_of_irreducible_absNorm hprime,
+      Rat.HeightOneSpectrum.liesOver_of_liesOver_span_absNorm v I⟩
+  rw [dedekindZetaCoeff_eq_ncard, ← Nat.card_coe_set_eq,
+    ← Function.occCount_eq_count_map_univ, Function.occCount_def]
+  refine Nat.card_congr ((Equiv.subtypeSubtypeEquivSubtype hmem).symm.trans
+    (Equiv.subtypeEquivRight fun P ↦ ?_))
+  have hprime : P.val.IsPrime := P.property.1
+  have hover : P.val.LiesOver v.asIdeal := P.property.2
+  rw [← Ideal.absNorm_pow_inertiaDeg v.asIdeal P.val, Nat.pow_eq_self_iff hp.one_lt]
 
 /-- **Prime-power factorization of Dedekind zeta coefficients.** For every `m : ℕ` (including
 `m = 0`, where both sides are `1`), `dedekindZetaCoeff K m` equals the product over the prime
@@ -124,7 +152,7 @@ theorem dedekindZetaCoeff_eq_of_forall_map_inertiaDeg_eq
       IdealArithmeticFunction.isMultiplicative_one.normCoeff _
       IdealArithmeticFunction.isMultiplicative_one.normCoeff]
     intro p k hp
-    obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp
+    obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq (𝓞 ℚ) hp
     rw [← hv, normCoeff_one_apply_prime_pow_eq_prod_ofPowerSeries,
       normCoeff_one_apply_prime_pow_eq_prod_ofPowerSeries, h v]
   have hn_eq := congrArg (fun f : ArithmeticFunction ℂ ↦ f n) hfun

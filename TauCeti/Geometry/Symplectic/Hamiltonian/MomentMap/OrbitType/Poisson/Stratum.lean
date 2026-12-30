@@ -19,10 +19,10 @@ symplectomorphisms, with equivariant momentum map `μ : M → 𝔤*`, and let `K
 For a value `c ∈ 𝔤*`, the orbit-type piece `P ⊆ μ⁻¹(c)` of points with stabilizer `K` projects
 onto the stratum `P / W` of the singular reduced space, where `W` is the faithful quotient of
 `N_{G_c}(K)` acting on `P`. The stratum is a smooth manifold (`isManifold_orbitTypeStratum`, in
-the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`) and, for compact `K`, carries a
-unique symplectic form `ω_K` with `π^* ω_K = i^* σ` for the orbit projection `π : P → P / W` and the
-inclusion `i : P → M` (`existsUnique_isSymplectic_mpullback_quotientMk_orbitTypeStratum`, in the
-same namespace).
+the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`) and carries a unique symplectic
+form `ω_K` with `π^* ω_K = i^* σ` for the orbit projection `π : P → P / W` and the inclusion
+`i : P → M` (`existsUnique_isSymplectic_mpullback_quotientMk_orbitTypeStratum`, in the same
+namespace).
 The smooth functions on the singular reduced space are, following Arms, Cushman and Gotay, the
 quotient `C^∞(M)^G / I_Z` of the `G`-invariant smooth functions by those vanishing on the level
 `Z = μ⁻¹(S)`, for a set of values `S` such as `{c}` or the coadjoint orbit of `c`
@@ -71,10 +71,11 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
 ## References
 
 * E. Lerman and R. Sjamaar, *Stratified symplectic spaces and reduction*, Ann. of Math. (2) 134
-  (1991), 375–422, Definition 1.12 and Theorem 2.1 (the reduced space is a stratified symplectic
-  space: each stratum is symplectic and the restriction of functions to it is a Poisson map).
+  (1991), 375–422, Definition 1.12 (stratified symplectic spaces), Theorem 2.1 (each stratum is
+  symplectic) and Proposition 3.1 with its proof (the bracket of invariant functions on `M`
+  restricts to the brackets of the strata).
 * L. Bates and E. Lerman, *Proper group actions and symplectic stratified spaces*, Pacific J.
-  Math. 181 (1997), 201–229, Theorem 15.
+  Math. 181 (1997), 201–229, Theorem 7 and Corollary 14 (the inclusions of the strata are Poisson).
 * J. M. Arms, R. H. Cushman, M. J. Gotay, *A universal reduction procedure for Hamiltonian group
   actions*, in *The Geometry of Hamiltonian Systems* (T. Ratiu, ed.), MSRI Publications 22,
   Springer, 1991, 33–51.

@@ -20,27 +20,25 @@ import TauCeti.RingTheory.Polynomial.Monic.Factorization
 
 For `n ≠ 0`, the polynomial `Y ^ n - t` is irreducible over the rational function field `k(t)`,
 since `t` has order one at the place `t = 0`. So `k(t)[Y] / (Y ^ n - t)` is a field extension of
-`k(t)` of degree `n`, and it is separable when `n` is invertible in `k`. It is the function field
-of the source of the power map `u ↦ u ^ n` of the projective line.
-
-The same valuative argument at the place at infinity, where a polynomial `f` has order
-`-deg f`, shows that `Y ^ n - f` is irreducible over `k[t]` when `n ≠ 0` is coprime to `deg f`:
-it is irreducible over `k(t)`, and Gauss's lemma descends irreducibility to `k[t]`.
+`k(t)` of degree `n`, and it is separable when `n` is invertible in `k`. This extension is the
+function field of the source of the power map `u ↦ u ^ n` of the projective line. For `n` the
+characteristic `p > 0` it is inseparable, so `k(t)` is not perfect.
 
 ## Main results
 
 * `TauCeti.irreducible_X_pow_sub_C_X`: `Y ^ n - t` is irreducible over `k(t)`.
-* `TauCeti.irreducible_X_pow_sub_C_of_coprime_natDegree`: `Y ^ n - f` is irreducible over `k[t]`
-  when `n ≠ 0` is coprime to `deg f`.
 * `TauCeti.finrank_adjoinRoot_X_pow_sub_C_X`: `k(t)[Y] / (Y ^ n - t)` has degree `n` over `k(t)`.
 * `TauCeti.isSeparable_adjoinRoot_X_pow_sub_C_X`: it is separable over `k(t)` when `n` is
   invertible in `k`.
+* `TauCeti.not_perfectField_ratFunc`: in characteristic `p > 0`, `Y ^ p - t` is irreducible and
+  inseparable, so `k(t)` is not perfect.
 * `TauCeti.isTotallyRamified_adjoinRoot_X_pow_sub_C_X` and
   `TauCeti.ramificationIdx_adjoinRoot_X_pow_sub_C_X_eq_one`: when `n` is invertible in `k`, it is
   totally ramified over `t = 0` and `t = ∞` and unramified elsewhere.
 * `TauCeti.exists_equiv_restrict_eq_adicOfIrreducible_X_sub_one`: when `n` is invertible in `k`,
-  the places over `t = 1` correspond to the monic irreducible factors `q` of `X ^ n - 1` over `k`,
-  with relative degree `deg q`. This is Kummer's theorem
+  the places over `t = 1` correspond to the monic irreducible factors `q` of `X ^ n - 1` over `k`:
+  `q (y)` vanishes at the place attached to `q`, for the root `y`, and its relative degree is
+  `deg q`. This is Kummer's theorem
   (`TauCeti.Place.exists_equiv_restrict_eq_of_prod_eq_map_residue`): `Y ^ n - t` reduces to
   `Y ^ n - 1` at `t = 1`, which is separable.
 * `TauCeti.exists_setOf_restrict_eq_adicOfIrreducible_X_sub_one_eq_pair`: when `X ^ 2 + X + 1` is
@@ -59,18 +57,6 @@ public section
 open Polynomial
 
 namespace TauCeti
-
-/-- **`Y ^ n - f` is irreducible over `k[t]` when `n` is coprime to `deg f`**: if `n ≠ 0` is
-coprime to the degree of `f ∈ k[t]`, then `Y ^ n - f` is irreducible over `k[t]`. -/
-theorem irreducible_X_pow_sub_C_of_coprime_natDegree {k : Type*} [Field k] {n : ℕ} {f : k[X]}
-    (hn : n ≠ 0) (hcop : n.Coprime f.natDegree) : Irreducible (X ^ n - C f : k[X][X]) := by
-  -- by Gauss's lemma it suffices to work over `k(t)`, where `f` has order `-deg f` at infinity
-  rw [(monic_X_pow_sub_C f hn).irreducible_iff_irreducible_map_fraction_map (K := RatFunc k),
-    Polynomial.map_sub, Polynomial.map_pow, map_X, map_C]
-  refine (Place.infty k).valuation.X_pow_sub_C_irreducible_of_gcd_ord_eq_one hn ?_
-  rw [Place.ord_valuation, Place.ord_infty, RatFunc.intDegree_polynomial, Int.gcd_neg,
-    Int.gcd_natCast_natCast]
-  exact hcop
 
 variable (k : Type*) [Field k] (n : ℕ) [NeZero n]
 
@@ -100,6 +86,18 @@ theorem isSeparable_adjoinRoot_X_pow_sub_C_X (hn : (n : k) ≠ 0) :
   exact isSeparable_of_pow_eq_of_adjoin_eq_top hn'
     (by simpa [AdjoinRoot.algebraMap_eq] using root_X_pow_sub_C_pow n (RatFunc.X : RatFunc k))
     (IntermediateField.adjoin_root_eq_top _)
+
+/-- **`k(t)` is not perfect in positive characteristic.** In characteristic `p` the polynomial
+`Y ^ p - t` is irreducible over `k(t)` (`TauCeti.irreducible_X_pow_sub_C_X`) but not separable,
+since its derivative `p Y ^ (p - 1)` vanishes. -/
+theorem not_perfectField_ratFunc (p : ℕ) [hp : Fact p.Prime] [CharP k p] :
+    ¬PerfectField (RatFunc k) := by
+  intro _
+  have : NeZero p := ⟨hp.out.ne_zero⟩
+  have : CharP (RatFunc k) p := charP_of_injective_algebraMap' k p
+  exact (X_pow_sub_C_separable_iff hp.out.pos RatFunc.X_ne_zero).mp
+    (PerfectField.separable_of_irreducible (irreducible_X_pow_sub_C_X k p))
+    (CharP.cast_eq_zero _ p)
 
 /-- The root of `Y ^ n - t` is an `n`-th root of `t`, written in the form
 `y ^ n = c t ^ a (t - 1) ^ b` with `c = 1`, `a = 1` and `b = 0`. -/
@@ -151,7 +149,8 @@ open UniqueFactorizationMonoid
 open scoped Classical in
 /-- **The places of the power map over `t = 1`**: if `n` is invertible in `k`, the places of
 `k(t)[Y] / (Y ^ n - t)` over `t = 1` correspond to the monic irreducible factors `q` of
-`X ^ n - 1` in `k[X]`, the place attached to `q` having relative degree `deg q`. They are
+`X ^ n - 1` in `k[X]`. For the root `y` of `Y ^ n - t`, `q (y)` vanishes at the place attached to
+`q`, and that place has relative degree `deg q`. These places are
 unramified (`TauCeti.ramificationIdx_adjoinRoot_X_pow_sub_C_X_eq_one`), so the local data of the
 power map over `t = 1` is `{(1, deg q)}`.
 
@@ -162,7 +161,9 @@ theorem exists_equiv_restrict_eq_adicOfIrreducible_X_sub_one (hn : (n : k) ≠ 0
     ∃ e : (normalizedFactors (X ^ n - 1 : k[X])).toFinset ≃
         {P : Place k (AdjoinRoot (X ^ n - C (RatFunc.X : RatFunc k))) //
           P.restrict k (RatFunc k) = Place.adicOfIrreducible (irreducible_X_sub_C (1 : k))},
-      ∀ q, Place.relativeDegree k (RatFunc k) (e q).val = (q : k[X]).natDegree := by
+      ∀ q, Place.relativeDegree k (RatFunc k) (e q).val = (q : k[X]).natDegree ∧
+        (e q).val.valuation
+          (aeval (AdjoinRoot.root (X ^ n - C (RatFunc.X : RatFunc k))) (q : k[X])) < 1 := by
   set P := Place.adicOfIrreducible (irreducible_X_sub_C (1 : k))
   have hX : (RatFunc.X : RatFunc k) ∈ P.integers := Place.X_mem_integers_adicOfIrreducible _
   -- The residue field of `t = 1` is `k`.
@@ -201,7 +202,15 @@ theorem exists_equiv_restrict_eq_adicOfIrreducible_X_sub_one (hn : (n : k) ≠ 0
     (fun q ↦ by simpa using (irreducible_of_normalized_factor _
       (Multiset.mem_toFinset.mp q.property)).map (mapEquiv σ))
     (fun q r h ↦ Subtype.ext (map_injective _ σ.injective h)) hprod
-  exact ⟨e, fun q ↦ (he q).trans (natDegree_map _)⟩
+  refine ⟨e, fun q ↦ ⟨(he q).1.trans (natDegree_map _), ?_⟩⟩
+  -- `q`, with constants in `𝒪_P`, is a lift of the factor attached to it.
+  have hv := (he q).2 ((q : k[X]).map (algebraMap k P.integers)) (by
+    rw [Polynomial.map_map]
+    congr 1
+    ext a
+    simpa [σ] using (IsScalarTower.algebraMap_apply k P.integers P.ResidueField a).symm)
+  rwa [Place.integersEval_eq_aeval_map, Polynomial.map_map, ← IsScalarTower.algebraMap_eq,
+    aeval_map_algebraMap] at hv
 
 /-- **A cube map with two places over `t = 1`**: if `X ^ 2 + X + 1` is irreducible over `k`, as it
 is over `ℚ`, where it is the cyclotomic polynomial `Φ₃` (`Polynomial.cyclotomic.irreducible_rat`),
@@ -261,9 +270,9 @@ theorem exists_setOf_restrict_eq_adicOfIrreducible_X_sub_one_eq_pair
         exact Subtype.ext h
     · rintro (rfl | rfl)
       exacts [(e _).property, (e _).property]
-  · rw [he]
+  · rw [(he _).1]
     exact natDegree_X_sub_C 1
-  · rw [he]
+  · rw [(he _).1]
     exact hdeg₂
 
 end XSubOne

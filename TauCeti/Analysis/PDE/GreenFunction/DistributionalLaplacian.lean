@@ -107,7 +107,7 @@ theorem integral_planarGreenKernelDisk_mul_laplacian {c : ℂ} {ρ : ℝ} {Ω : 
   -- The regular part `H = G(w, ·) - Φ(ρ⁻¹ • (· - w))` of the kernel is harmonic in the disc.
   set H : ℂ → ℝ := fun a ↦ planarGreenKernelDisk c ρ w a - planarNewtonianKernel (ρ⁻¹ • (a - w))
   have hH : HarmonicOnNhd H Ω := fun a ha ↦
-    harmonicAt_planarGreenKernelDisk_sub_newtonianKernel hρ hw' (mem_ball_iff_norm.1 (hΩ ha))
+    harmonicAt_planarGreenKernelDisk_sub_newtonianKernel hw' (mem_ball_iff_norm.1 (hΩ ha))
   have hHi : Integrable fun a ↦ Δ (φ : ℂ → ℝ) a • H a :=
     φ.integrable_laplacian_smul le_top
       (hH.contDiffOn.continuousOn.locallyIntegrableOn Ω.isOpen.measurableSet)

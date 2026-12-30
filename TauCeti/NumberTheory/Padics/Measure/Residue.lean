@@ -173,6 +173,17 @@ theorem coeff_amiceTransform_restrictResidue [Algebra ℤ_[p] R] [ContinuousSMul
         ((mahler k : C(ℤ_[p], ℤ_[p])) • (1 : C(ℤ_[p], R)))) := by
   rw [coeff_amiceTransform, restrictResidue_apply]
 
+/-- The zero residue class modulo `p` recovers restriction to the multiples of `p`. -/
+theorem restrictResidue_one_zero (μ : D(ℤ_[p], R)) :
+    restrictResidue 1 0 μ = restrictMultiples μ := by
+  ext f
+  rw [restrictResidue_apply, restrictMultiples_apply]
+  congr 2
+  ext x
+  by_cases hx : (p : ℤ_[p]) ∣ x
+  · simp [fiberIndicator_apply, PadicInt.toZModPow_eq_zero_iff_dvd, hx]
+  · simp [fiberIndicator_apply, PadicInt.toZModPow_eq_zero_iff_dvd, hx]
+
 end TopologicalRing
 
 section NormedRing
@@ -208,17 +219,6 @@ theorem continuous_restrictResidue_weak (n : ℕ) (a : ZMod (p ^ n)) :
       (R := R) (E := R)
   exact (h.comp (Clopens.continuous_restrictClopen_weak (PadicInt.residueClopen n a))).congr
     fun μ ↦ (restrictResidue_eq_map_restrictClopen n a μ).symm
-
-/-- The zero residue class modulo `p` recovers restriction to the multiples of `p`. -/
-theorem restrictResidue_one_zero (μ : D(ℤ_[p], R)) :
-    restrictResidue 1 0 μ = restrictMultiples μ := by
-  ext f
-  rw [restrictResidue_apply, restrictMultiples_apply]
-  congr 2
-  ext x
-  by_cases hx : (p : ℤ_[p]) ∣ x
-  · simp [fiberIndicator_apply, PadicInt.toZModPow_eq_zero_iff_dvd, hx]
-  · simp [fiberIndicator_apply, PadicInt.toZModPow_eq_zero_iff_dvd, hx]
 
 end NormedRing
 

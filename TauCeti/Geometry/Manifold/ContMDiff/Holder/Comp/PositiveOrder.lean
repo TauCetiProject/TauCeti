@@ -23,7 +23,8 @@ of the composite near the base point. Boundary and corners are allowed.
 For `α ≤ 1` at any order `k`, pre- and postcomposition with `C^{k+1}` maps preserve
 `C^{k,α}` regularity (`ContMDiffAt.comp_contMDiffHolderAt`,
 `TauCeti.ContMDiffHolderAt.comp_contMDiffAt`). The order-zero case uses the order-zero
-composition lemmas.
+composition lemmas. The versions on sets take the `C^{k+1}` map on an open set
+(`ContMDiffOn.comp_contMDiffHolderOn`, `TauCeti.ContMDiffHolderOn.comp_contMDiffOn`).
 -/
 
 public section
@@ -120,6 +121,23 @@ theorem ContMDiffHolderAt.comp_contMDiffAt (hα : α ≤ 1)
   · simp only [zero_add, Nat.cast_one] at hf
     exact hg.comp_of_order_zero_of_contMDiffAt_right hf
   · exact hg.comp hk hα (hf.contMDiffHolderAt_one.of_exponent_le hα)
+
+/-- Postcomposition with a map that is `C^{k+1}` on an open set `t` preserves `C^{k,α}` regularity
+on sets mapped into `t`, for `α ≤ 1`. -/
+theorem _root_.ContMDiffOn.comp_contMDiffHolderOn {s : Set M} {t : Set N} (hα : α ≤ 1)
+    (hg : ContMDiffOn J K (k + 1 : ℕ) g t) (hf : ContMDiffHolderOn I J k α f s) (ht : IsOpen t)
+    (hst : MapsTo f s t) : ContMDiffHolderOn I K k α (g ∘ f) s :=
+  contMDiffHolderOn_iff.2 fun x hx ↦
+    (hg.contMDiffAt (ht.mem_nhds (hst hx))).comp_contMDiffHolderAt hα
+      (contMDiffHolderOn_iff.1 hf x hx)
+
+/-- Precomposition with a map that is `C^{k+1}` on an open set `s` preserves `C^{k,α}` regularity on
+sets, for `α ≤ 1`. -/
+theorem ContMDiffHolderOn.comp_contMDiffOn {s : Set M} {t : Set N} (hα : α ≤ 1)
+    (hg : ContMDiffHolderOn J K k α g t) (hf : ContMDiffOn I J (k + 1 : ℕ) f s) (hs : IsOpen s)
+    (hst : MapsTo f s t) : ContMDiffHolderOn I K k α (g ∘ f) s :=
+  contMDiffHolderOn_iff.2 fun x hx ↦ (contMDiffHolderOn_iff.1 hg (f x) (hst hx)).comp_contMDiffAt hα
+    (hf.contMDiffAt (hs.mem_nhds hx))
 
 /-- Postcomposition with a `C^{k+1}` map preserves `C^{k,α}` for `α ≤ 1`. -/
 theorem _root_.ContMDiff.comp_contMDiffHolder (hα : α ≤ 1)

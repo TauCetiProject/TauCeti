@@ -449,25 +449,17 @@ theorem foldedNormalMeasure_eq_withDensity (m s : ℝ) :
 all noncentralities, scales, and coordinates. -/
 theorem noncentralChiPDFReal_one (δ : ℝ≥0) (s x : ℝ) :
     noncentralChiPDFReal 1 δ s x = foldedNormalPDFReal (δ * s) s x := by
-  by_cases hsx : 0 < s ∧ 0 < x
-  swap
-  · rcases not_and_or.mp hsx with hs | hx
-    · rw [noncentralChiPDFReal_of_scale_nonpos (not_lt.mp hs),
-        foldedNormalPDFReal_of_scale_nonpos (not_lt.mp hs)]
-    · rw [noncentralChiPDFReal_of_nonpos (not_lt.mp hx),
-        foldedNormalPDFReal_of_nonpos (not_lt.mp hx)]
-  obtain ⟨hs, hx⟩ := hsx
+  rcases le_or_gt x 0 with hx | hx
+  · rw [noncentralChiPDFReal_of_nonpos hx, foldedNormalPDFReal_of_nonpos hx]
   -- Both measures agree and have continuous densities on `(0, ∞)`, so the densities agree
   -- everywhere on `(0, ∞)`.
   have hmeas_eq : volume.withDensity (noncentralChiPDF 1 δ s) =
       volume.withDensity (foldedNormalPDF (δ * s) s) := by
-    rw [← noncentralChiMeasure_eq_withDensity one_pos hs, noncentralChiMeasure_one,
+    rw [← noncentralChiMeasure_eq_withDensity one_ne_zero, noncentralChiMeasure_one,
       foldedNormalMeasure_eq_withDensity]
-  have hae : noncentralChiPDF 1 δ s =ᵐ[volume] foldedNormalPDF (δ * s) s := by
-    have h1 := Measure.rnDeriv_withDensity volume (measurable_noncentralChiPDF 1 δ s)
-    have h2 := Measure.rnDeriv_withDensity volume (measurable_foldedNormalPDF (δ * s) s)
-    rw [hmeas_eq] at h1
-    exact h1.symm.trans h2
+  have hae : noncentralChiPDF 1 δ s =ᵐ[volume] foldedNormalPDF (δ * s) s :=
+    (withDensity_eq_iff_of_sigmaFinite (measurable_noncentralChiPDF 1 δ s).aemeasurable
+      (measurable_foldedNormalPDF (δ * s) s).aemeasurable).1 hmeas_eq
   have hae_real : noncentralChiPDFReal 1 δ s =ᵐ[volume] foldedNormalPDFReal (δ * s) s := by
     filter_upwards [hae] with y hy
     simpa only [toReal_noncentralChiPDF, toReal_foldedNormalPDF] using

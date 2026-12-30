@@ -8,11 +8,11 @@ module
 public import TauCeti.Analysis.Normed.Module.UMD.Burkholder.Envelope
 public import TauCeti.Probability.Martingale.Difference.OnCover
 import TauCeti.Analysis.Normed.Module.UMD.Predictable.FiniteRange
+import TauCeti.Analysis.Normed.Module.UMD.Predictable.Martingale
 public import TauCeti.Probability.Martingale.Transform.Simple
 import TauCeti.Probability.Martingale.OnCover.SimpleApproximation
-import TauCeti.MeasureTheory.Function.LpSeminorm.PhaseContraction
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
-import TauCeti.Basic.ENNReal.Approximation
+import TauCeti.Topology.Instances.ENNReal
 import TauCeti.Algebra.BigOperators.Intervals
 
 /-!
@@ -27,6 +27,11 @@ The Burkholder envelope and conditional Jensen give the estimate for finite-rang
 Simple martingale approximation then preserves the constant. In particular the estimate
 applies to locally centered Lᵖ differences, even when they are not globally integrable.
 Shifting time gives the same phase bound on every finite integer-time window.
+
+For the bound with an initial value, we realize the differences using
+`LpDifferences.exists_martingaleOnCover`. Adding a time-constant martingale and
+applying `CubeBound.eLpNorm_scalarTransform_predictable_le_of_martingaleOnCover`
+allows a random initial value without any global integrability requirement.
 
 ## References
 
@@ -114,8 +119,10 @@ theorem CubeBound.eLpNorm_scalarTransform_le_of_martingaleOnCover
   have hL (j : ℕ) (hj : j ≤ n) : MemLp (f j) p μ := by
     have : SigmaFinite (μ.trim (F.le j)) := sigmaFiniteTrim_mono (F.le j) (F.mono (Nat.zero_le j))
     exact hf.memLp_of_le hj hp hfn
-  exact ENNReal.le_of_forall_ne_zero_le_add_mul (by finiteness)
-    (fun δ hδ ↦ hC.approx_bound hf hp hptop hL c hc hδ)
+  refine ENNReal.le_of_forall_pos_le_add_ofReal_mul (C := (C : ℝ≥0∞) + (1 + 2 * n))
+    (by finiteness) fun ε hε ↦ ?_
+  rw [mul_comm (ENNReal.ofReal ε)]
+  exact hC.approx_bound hf hp hptop hL c hc (ENNReal.ofReal_pos.2 hε).ne'
 
 /-- A cube bound controls every finite locally centered Lᵖ difference sequence on a
 sigma-finite filtration, with the same constant. The differences need not be globally
@@ -181,6 +188,47 @@ variable {𝕜 E Ω : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
   {m : MeasurableSpace Ω} {μ : Measure Ω} {F : Filtration ℕ m}
   {p : ℝ≥0∞} {C : ℝ≥0} {n : ℕ}
 
+/-- A cube bound controls contractions of the increments and of an arbitrary
+initially measurable value. The latter need not belong to Lᵖ. -/
+theorem CubeBound.eLpNorm_smul_add_sum_smul_le_of_lpDifferences
+    {d : Fin n → Ω → E}
+    (hC : CubeBound 𝕜 E p C) (hd : LpDifferences μ F p d) (hp : 1 ≤ p) (hptop : p ≠ ∞)
+    {x : Ω → E} (hx : AEStronglyMeasurable[F 0] x μ) (a : 𝕜) (ha : ‖a‖ ≤ 1)
+    (c : Fin n → 𝕜) (hc : ∀ i, ‖c i‖ ≤ 1) :
+    eLpNorm (fun ω ↦ a • x ω + ∑ i, c i • d i ω) p μ ≤
+      C * eLpNorm (fun ω ↦ x ω + ∑ i, d i ω) p μ := by
+  let := hd.sigmaFiniteFiltration
+  obtain ⟨f, hf, hf0, -, -, hdf, hplain⟩ := hd.exists_martingaleOnCover hp
+  obtain ⟨g, hg, hxg⟩ := hx
+  have hgm (j : ℕ) := hg.mono (F.mono (Nat.zero_le j))
+  have hg' : MartingaleOnCover (fun _ ↦ g) F μ :=
+    martingaleOnCover_const_fun hgm (fun j ↦
+      (hgm j).aestronglyMeasurable.sigmaIntegrable (F.le j))
+  let b : ℕ → 𝕜
+    | 0 => a
+    | j + 1 => if hj : j < n then c ⟨j, hj⟩ else 0
+  have hb (j : ℕ) : ‖b j‖ ≤ 1 := by
+    cases j with
+    | zero => exact ha
+    | succ j =>
+      dsimp only [b]
+      split
+      · exact hc _
+      · simp
+  have ht := hC.eLpNorm_scalarTransform_predictable_le_of_martingaleOnCover (hg'.add hf)
+    hp hptop (fun j _ ↦ b j) (fun _ _ ↦ aestronglyMeasurable_const) (fun j _ ↦ by
+      rw [eLpNorm_exponent_top aestronglyMeasurable_const]
+      exact (eLpNormEssSup_le_of_ae_bound (.of_forall fun _ ↦ hb j)).trans_eq
+        ENNReal.ofReal_one) (n := n)
+  have heq : scalarTransform (fun j _ ↦ b j) ((fun _ ↦ g) + f) n =ᵐ[μ]
+      fun ω ↦ a • x ω + ∑ i, c i • d i ω := by
+    filter_upwards [ae_all_iff.2 hdf, hxg] with ω hω hxω
+    rw [scalarTransform_apply, ← Fin.sum_univ_eq_sum_range]
+    simp only [Pi.add_apply, hf0, Pi.zero_apply, add_zero, add_sub_add_left_eq_sub, hxω]
+    exact congrArg (a • g ω + ·) (sum_congr rfl fun i _ ↦ by
+      simpa only [b, dite_eq_left i.isLt, Pi.sub_apply] using congrArg (c i • ·) (hω i))
+  rwa [eLpNorm_congr_ae heq, Pi.add_apply, eLpNorm_congr_ae (hxg.symm.add hplain)] at ht
+
 /-- Deterministic coefficients in the closed scalar unit disk have the same cube bound
 on every finite Lᵖ difference sequence, over either real or complex scalars. In particular
 arbitrary differences may be suppressed without changing the constant. -/
@@ -188,13 +236,8 @@ theorem CubeBound.eLpNorm_sum_smul_le_of_lpDifferences_of_norm_le_one
     (hC : CubeBound 𝕜 E p C) {d : Fin n → Ω → E} (hd : LpDifferences μ F p d)
     (hp : 1 ≤ p) (hptop : p ≠ ∞) (c : Fin n → 𝕜) (hc : ∀ i, ‖c i‖ ≤ 1) :
     eLpNorm (fun ω ↦ ∑ i, c i • d i ω) p μ ≤ C * eLpNorm (fun ω ↦ ∑ i, d i ω) p μ := by
-  let : SigmaFiniteFiltration μ F := hd.sigmaFiniteFiltration
-  have h := eLpNorm_sum_const_smul_le_of_forall_norm_eq_one hp
-    (s := Finset.univ) (f := d) (fun i _ ↦ (lpDifferences_iff.mp hd i).2.1)
-    (fun ε hε ↦ by
-      simpa only [Finset.sum_fn, Pi.smul_apply] using
-        hC.eLpNorm_sum_smul_le_of_lpDifferences hd hp hptop ε hε)
-    (t := 1) (a := c) (fun i _ ↦ hc i)
-  simpa only [Finset.sum_fn, Pi.smul_apply, ENNReal.coe_one, one_mul] using h
+  simpa only [smul_zero, zero_add] using
+    hC.eLpNorm_smul_add_sum_smul_le_of_lpDifferences hd hp hptop
+      (x := fun _ ↦ 0) aestronglyMeasurable_const 0 (by simp) c hc
 
 end TauCeti.UMD

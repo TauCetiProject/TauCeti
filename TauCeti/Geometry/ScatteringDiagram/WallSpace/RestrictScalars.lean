@@ -70,6 +70,14 @@ theorem restrictScalars_restrictScalars {T : Type*} [CommRing T] [LieAlgebra T L
     (H.restrictScalars T).restrictScalars R = H.restrictScalars R :=
   DirectedWallSpaces.ext fun _ _ => rfl
 
+variable (R) in
+/-- Restricting scalars commutes with spatial projection of directed wall spaces. -/
+@[simp]
+theorem restrictScalars_mapTangent {Λ' : Type*} [AddCommMonoid Λ'] (π : Λ →+ Λ') :
+    (H.mapTangent π).restrictScalars R = (H.restrictScalars R).mapTangent π := by
+  ext n m
+  simp only [restrictScalars_wall, mapTangent_wall]
+
 end Restrict
 
 /-- Restricting scalars to the current ring leaves directed wall spaces unchanged. -/

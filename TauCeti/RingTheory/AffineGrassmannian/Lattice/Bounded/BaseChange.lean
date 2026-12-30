@@ -41,11 +41,8 @@ variable {ι : Type*}
 /-- Applying a coefficient map preserves every Laurent pole bound. -/
 theorem map_mem_piLattice {a : ℤ} {v : ι → R⸨X⸩}
     (hv : v ∈ piLattice R ι a) :
-    (fun i ↦ HahnSeries.mapRingHom (algebraMap R A) (v i)) ∈ piLattice A ι a := by
-  refine mem_piLattice_iff.mpr fun i ↦ ?_
-  rw [mem_lattice_iff]
-  intro m hm
-  rw [coeff_mapRingHom, (mem_lattice_iff.mp (mem_piLattice_iff.mp hv i)) m hm, map_zero]
+    (fun i ↦ HahnSeries.mapRingHom (algebraMap R A) (v i)) ∈ piLattice A ι a :=
+  mem_piLattice_iff.mpr fun i ↦ mapRingHom_mem_lattice _ (mem_piLattice_iff.mp hv i)
 
 /-- The scalar extension of a coordinate lattice is the coordinate lattice with the same
 exponent over the new coefficient ring. -/
@@ -60,12 +57,9 @@ theorem span_image_piLattice [Finite ι] (a : ℤ) :
     exact map_mem_piLattice hv
   · intro v hv
     choose p hp using fun i ↦ mem_lattice_iff_exists.mp (mem_piLattice_iff.mp hv i)
-    have hsingle (i : ι) : Pi.single i (single a (1 : R)) ∈ piLattice R ι a := by
-      refine mem_piLattice_iff.mpr fun j ↦ ?_
-      by_cases h : j = i
-      · subst j
-        simp [single_mem_lattice (R := R) le_rfl (1 : R)]
-      · simp [h]
+    have hsingle (i : ι) : Pi.single i (single a (1 : R)) ∈ piLattice R ι a :=
+      mem_piLattice_iff.mpr <| ProjectiveLattice.mem_diagonal_X_iff.mp <|
+        ProjectiveLattice.single_mem_diagonal_X (fun _ ↦ a) i
     have heq : v = ∑ i, p i •
         (fun j ↦ HahnSeries.mapRingHom (Γ := ℤ) (algebraMap R A)
           ((Pi.single i (single a (1 : R)) : ι → R⸨X⸩) j)) := by
@@ -268,14 +262,18 @@ theorem IsBounded.baseChange
     {Λ : ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι → R⸨X⸩)} (hΛ : Λ.IsBounded N) :
     (Λ.baseChange A⟦X⟧ (Submonoid.powers (PowerSeries.X : R⟦X⟧))
       (.finitePow ι (.linearMap R⸨X⸩ A⸨X⸩))).IsBounded N := by
-  have hΛ := isBounded_iff.mp hΛ
-  rw [isBounded_iff, toSubmodule_baseChange]
-  constructor
-  · rw [← span_image_piLattice (R := R) (A := A) (ι := ι) (N : ℤ)]
-    exact Submodule.span_mono (Set.image_mono hΛ.1)
-  · refine Submodule.span_le.mpr ?_
-    rintro _ ⟨v, hv, rfl⟩
-    exact map_mem_piLattice (hΛ.2 hv)
+  rw [isBounded_iff_isBoundedBy] at hΛ ⊢
+  simpa only [RingHom.algebraMap_toAlgebra, map_pow, PowerSeries.map_X] using
+    hΛ.baseChange (B' := A⟦X⟧) _
+
+/-- Extension of the coefficient ring carries `X ^ (-N) R⟦X⟧^ι` to `X ^ (-N) A⟦X⟧^ι`. -/
+@[simp]
+theorem baseChange_windowLattice :
+    (windowLattice R ι N).baseChange A⟦X⟧ (Submonoid.powers (PowerSeries.X : R⟦X⟧))
+      (.finitePow ι (.linearMap R⸨X⸩ A⸨X⸩)) = windowLattice A ι N := by
+  rw [← toSubmodule_inj, toSubmodule_baseChange, ← coe_toSubmodule, toSubmodule_windowLattice,
+    toSubmodule_windowLattice]
+  exact span_image_piLattice _
 
 /-- The bounded-lattice correspondence is natural under arbitrary base change of coefficients:
 its submodule becomes the coefficient-ring span of its image in the new finite window. -/

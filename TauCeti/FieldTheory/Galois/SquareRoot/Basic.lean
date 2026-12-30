@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.FieldTheory.Galois.Basic
+public import Mathlib.GroupTheory.Index
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.LinearAlgebra.Dimension.Finrank
@@ -20,7 +21,9 @@ import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Separable.PrimeDegree
+import TauCeti.FieldTheory.Separable.SimpleRoot
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.GroupTheory.Index.Two
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Tactic.IntervalCases
 
@@ -38,6 +41,8 @@ generating a quadratic extension is negated by an automorphism, and in a normal 
 ## Main results
 
 * `AlgEquiv.apply_eq_or_eq_neg_of_sq_eq`: `σ x = ± x` when `x ^ 2` comes from the base.
+* `TauCeti.index_stabilizer_dvd_two_of_sq_eq`: the automorphisms fixing such a square root form a
+  subgroup of index `1` or `2`.
 * `TauCeti.exists_algEquiv_apply_eq_neg_of_sq_eq`: some automorphism negates a square root
   `y` generating a quadratic extension `K⟮y⟯ / K`.
 * `TauCeti.two_ne_zero_of_sq_eq`: a separable square root outside the base field
@@ -70,6 +75,18 @@ theorem apply_eq_or_eq_neg_of_sq_eq (σ : L ≃ₐ[F] L) {x : L} {c : R}
 end AlgEquiv
 
 namespace TauCeti
+
+/-- **The stabilizer of a square root has index at most two**: if `x ^ 2` comes from the base
+semiring `R`, the automorphisms of `L` fixing `x` form a subgroup of index `1` or `2` of
+`L ≃ₐ[F] L`, since every automorphism fixes or negates `x`. -/
+theorem index_stabilizer_dvd_two_of_sq_eq {R F L : Type*} [CommSemiring R] [CommSemiring F]
+    [CommRing L] [NoZeroDivisors L] [Algebra R F] [Algebra R L] [Algebra F L]
+    [IsScalarTower R F L] {x : L} {c : R} (hx : x ^ 2 = algebraMap R L c) :
+    (MulAction.stabilizer (L ≃ₐ[F] L) x).index ∣ 2 := by
+  refine Subgroup.index_dvd_two_of_mul_mem fun a b ha hb ↦ ?_
+  rw [MulAction.mem_stabilizer_iff, AlgEquiv.smul_def] at ha hb ⊢
+  rw [AlgEquiv.mul_apply, (b.apply_eq_or_eq_neg_of_sq_eq hx).resolve_left hb, map_neg,
+    (a.apply_eq_or_eq_neg_of_sq_eq hx).resolve_left ha, neg_neg]
 
 /-- **A square root generating a quadratic extension is negated by an automorphism**:
 if `L = K⟮y⟯` is an extension of degree two and `y ^ 2 ∈ K`, then some `K`-automorphism
@@ -117,13 +134,8 @@ theorem mem_range_algebraMap_of_sq_eq_of_forall_apply_eq {K L : Type*} [Field K]
     [Algebra K L] [Normal K L] {a : L} {c : K} (ha : a ^ 2 = algebraMap K L c)
     (h2 : (2 : K) ≠ 0) (hfix : ∀ g : L ≃ₐ[K] L, g a = a) :
     a ∈ Set.range (algebraMap K L) := by
-  by_cases hc : c = 0
-  · subst hc
-    exact ⟨0, by rw [map_zero, eq_comm, ← pow_eq_zero_iff two_ne_zero, ha, map_zero]⟩
-  -- `a` is a root of the separable polynomial `X² - c`, and it lies in the perfect closure
-  have hsep : IsSeparable K a :=
-    (Polynomial.separable_X_pow_sub_C c (by exact_mod_cast h2) hc).of_dvd
-      (minpoly.dvd K a (by simp [ha]))
+  -- `a` is separable, being a square root of `c`, and it lies in the perfect closure
+  have hsep : IsSeparable K a := isSeparable_of_pow_eq_algebraMap (by exact_mod_cast h2) ha
   have hmem : a ∈ separableClosure K L ⊓ perfectClosure K L :=
     ⟨mem_separableClosure_iff.mpr hsep, mem_perfectClosure_iff_fixed.mpr hfix⟩
   rw [separableClosure_inf_perfectClosure] at hmem

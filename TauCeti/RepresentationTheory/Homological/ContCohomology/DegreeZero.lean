@@ -150,9 +150,9 @@ theorem map_comp_zeroIso_hom (φ : H →ₜ* G) {X : TopRep R G} {Y : TopRep R H
 /-- Coefficient maps in degree zero are the maps induced on invariants. -/
 @[reassoc]
 theorem coeffMap_comp_zeroIso_hom {X Y : TopRep R G} (f : X ⟶ Y) :
-    coeffMap f 0 ≫ (zeroIso Y).hom =
+    (continuousCohomologyFunctor _ _ 0).map f ≫ (zeroIso Y).hom =
       (zeroIso X).hom ≫ (TopRep.invariantsFunctor R G).map f := by
-  rw [coeffMap_def]
+  rw [continuousCohomologyFunctor_map]
   exact map_comp_zeroIso_hom (ContinuousMonoidHom.id G) f
 
 variable (R G) in

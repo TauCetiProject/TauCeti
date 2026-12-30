@@ -45,7 +45,8 @@ of the system `−∂_α(A^{αβ}_{ij} ∂_β u^j) + b^β_{ij} ∂_β u^j + c_{i
   terms, `B(u, v) = ∑_{p, q} A p q ∫_Ω ∂_{p.2} v^{p.1} ∂_{q.2} u^{q.1}`, a finite combination of
   such pairings, so that `B` is jointly continuous in `u` and `v`
   (`TauCeti.PDE.continuous_systemEnergyForm_const_zero_zero`).
-* `TauCeti.PDE.setIntegral_sum_sq_gradMatrix`: `∫_Ω |∇u|² = ∑_i ‖∇u^i‖²_{L²(Ω)}`.
+* `TauCeti.PDE.setIntegral_sum_sq_gradMatrix`: `∫_Ω |∇u|² = ∑_i ‖∇u^i‖²_{L²(Ω)}`, and
+  `TauCeti.PDE.setIntegral_sum_sq_valueVec`: `∫_Ω |u|² = ∑_i ‖u^i‖²_{L²(Ω)}`.
 * `TauCeti.PDE.gradMatrix_ofTestFunctionₗ_ae`: for a family of test functions on `Ω` the gradient
   matrix is almost everywhere the classical one, so that the energy form and `∑_i ‖∇u^i‖²` of such
   a family are the corresponding classical integrals over the whole space
@@ -333,6 +334,25 @@ theorem setIntegral_sum_sq_gradMatrix (u : κ → W1p mu Omega 2) :
   rw [integral_finsetSum _ fun i _ => (Lp.memLp (W1p.gradient (u i))).integrable_norm_pow
     two_ne_zero]
   exact Finset.sum_congr rfl fun i _ => W1p.integral_norm_gradient_sq_eq_norm_gradient_sq (u i)
+
+/-- The squared L² norms of the entries of the gradient matrix sum to the squared
+gradient seminorm of the field. -/
+theorem sum_norm_directionalGradientL_sq (v : κ → W1p mu Omega 2) :
+    ∑ i, ∑ j, ‖W1p.directionalGradientL (EuclideanSpace.basisFun ι ℝ j) (v i)‖ ^ 2 =
+      ∑ i, ‖W1p.gradient (v i)‖ ^ 2 := by
+  rw [← setIntegral_sum_sq_gradMatrix v, integral_finsetSum, Fintype.sum_prod_type]
+  · simp only [sq, setIntegral_gradMatrix_mul_gradMatrix, real_inner_self_eq_norm_mul_norm]
+  · intro q _
+    simp only [sq]
+    exact integrableOn_gradMatrix_mul_gradMatrix v v q q
+
+/-- `∫_Ω |u|² = ∑_i ‖u^i‖²_{L²(Ω)}`, the squared Euclidean norm of the value vector integrated
+over `Ω`. -/
+theorem setIntegral_sum_sq_valueVec (u : κ → W1p mu Omega 2) :
+    ∫ x in Omega, ∑ i, valueVec u x i ^ 2 ∂mu = ∑ i, ‖W1p.value (u i)‖ ^ 2 := by
+  simp only [valueVec_apply]
+  rw [integral_finsetSum _ fun i _ => (Lp.memLp (W1p.value (u i))).integrable_sq]
+  exact Finset.sum_congr rfl fun i _ => W1p.integral_value_sq_eq_norm_value_sq (u i)
 
 open scoped Distributions in
 /-- For families `ψ, ψ'` of test functions on `Ω`, embedded in `H¹(Ω)`, the constant-coefficient

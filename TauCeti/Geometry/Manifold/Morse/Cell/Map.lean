@@ -74,6 +74,9 @@ charts `φ i` not depending on `p` has jointly continuous inverses
 * `OpenPartialHomeomorph.morseAttachingMap`: the attaching map `∂D^k ⟶ M_{c-ε}` of the cell.
 * `OpenPartialHomeomorph.morseCharacteristicPairMap`: the characteristic map as a map of pairs
   `(D^k, ∂D^k) ⟶ (M_{c+ε}, M_{c-ε})`.
+* `TauCeti.coe_morseFamilyCharacteristicMap_apply` and
+  `TauCeti.coe_morseFamilyCharacteristicMap_comp_diskMapFamily_apply` evaluate the underlying
+  cell maps before and after a family of disk isometries.
 * `TauCeti.morseFamilyCharacteristicMap`, `TauCeti.morseFamilyAttachingMap`: the characteristic
   and attaching maps of the cells of a family of charts `ψ p i`, as families over `P`.
 
@@ -610,6 +613,27 @@ theorem morseFamilyCharacteristicMap_apply (i : ι) (q : P × TopCat.disk.{u} (k
     morseFamilyCharacteristicMap ψ k hk hε hdisc hf hs i q =
       (ψ q.1 i).morseCharacteristicMap (hk i) hε (hdisc q.1 i) (hf q.1 i) q.2 :=
   (rfl)
+
+/-- The underlying point of a family characteristic map is the chart's cell map. -/
+@[simp↓]
+theorem coe_morseFamilyCharacteristicMap_apply (i : ι) (q : P × TopCat.disk.{u} (k i)) :
+    (morseFamilyCharacteristicMap ψ k hk hε hdisc hf hs i q : M) =
+      (ψ q.1 i).morseCellMap (hk i) ε q.2.down := by
+  rw [morseFamilyCharacteristicMap_apply, OpenPartialHomeomorph.coe_morseCharacteristicMap_apply]
+
+/-- Precomposing a family characteristic map with a family of disk isometries applies
+the isometry to the coordinate before evaluating the cell map. -/
+@[simp↓]
+theorem coe_morseFamilyCharacteristicMap_comp_diskMapFamily_apply (i : ι)
+    (g : P → EuclideanSpace ℝ (Fin (k i)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (k i)))
+    (hg : Continuous fun p ↦ (g p :
+      EuclideanSpace ℝ (Fin (k i)) →L[ℝ] EuclideanSpace ℝ (Fin (k i))))
+    (q : P × TopCat.disk.{u} (k i)) :
+    (((morseFamilyCharacteristicMap ψ k hk hε hdisc hf hs i).comp
+      (ContinuousMap.fst.prodMk (diskMapFamily.{u} g hg))) q : M) =
+      (ψ q.1 i).morseCellMap (hk i) ε (g q.1 q.2.down) := by
+  simp only [ContinuousMap.comp_apply, ContinuousMap.prod_eval, ContinuousMap.fst_apply,
+    coe_morseFamilyCharacteristicMap_apply, coe_diskMapFamily_apply_down]
 
 include hs in
 /-- The attaching maps `P × ∂D^{k i} → M_{c-ε}` of the cells of a family of charts: the

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
+import TauCeti.Analysis.Matrix.Frobenius
 
 /-!
 # The complex Ginibre density
@@ -17,8 +18,8 @@ one dimension is zero, the matrix space has one point and the density is one.
 
 The vectorization bridges in `Ginibre.Basic` identify the law with the centered
 identity-covariance proper complex Gaussian. Here this gives the explicit density and its
-normalization, absolute continuity for the rank results, and `HasPDF` and `pdf` identities for
-random matrices with the prescribed law.
+normalization, its invariance under unitary matrices on both sides, absolute continuity for the
+rank results, and `HasPDF` and `pdf` identities for random matrices with the prescribed law.
 
 ## References
 
@@ -116,6 +117,17 @@ theorem ginibreComplexPDF_def (m n : ℕ) (X : Matrix (Fin m) (Fin n) ℂ) :
     ginibreComplexPDF m n X =
       ENNReal.ofReal (Real.exp (-(∑ i, ∑ j, ‖X i j‖ ^ 2)) / Real.pi ^ (m * n)) := (rfl)
 
+open scoped Matrix.Norms.Frobenius in
+/-- The complex Ginibre density is invariant under multiplication by unitary matrices on both
+sides. -/
+theorem ginibreComplexPDF_unitary_mul_mul (m n : ℕ) {U : Matrix (Fin m) (Fin m) ℂ}
+    {V : Matrix (Fin n) (Fin n) ℂ} (hU : U ∈ unitaryGroup (Fin m) ℂ)
+    (hV : V ∈ unitaryGroup (Fin n) ℂ) (X : Matrix (Fin m) (Fin n) ℂ) :
+    ginibreComplexPDF m n (U * X * V) = ginibreComplexPDF m n X := by
+  rw [ginibreComplexPDF_def, ginibreComplexPDF_def, ← frobenius_norm_sq_eq_sum_norm_sq,
+    ← frobenius_norm_sq_eq_sum_norm_sq, UnitaryGroup.frobenius_norm_mul_right ⟨V, hV⟩,
+    UnitaryGroup.frobenius_norm_mul_left ⟨U, hU⟩]
+
 /-- The complex Ginibre density is strictly positive at every matrix. -/
 theorem ginibreComplexPDF_pos (m n : ℕ) (X : Matrix (Fin m) (Fin n) ℂ) :
     0 < ginibreComplexPDF m n X := by
@@ -188,6 +200,16 @@ theorem rnDeriv_ginibreComplex (m n : ℕ) :
     (ginibreComplex m n).rnDeriv volume =ᵐ[volume] ginibreComplexPDF m n := by
   rw [ginibreComplex_eq_withDensity]
   exact Measure.rnDeriv_withDensity _ (measurable_ginibreComplexPDF m n)
+
+/-- The complex Ginibre law has the density `π ^ (-(m n)) * exp (-tr (X * Xᴴ))`. -/
+theorem ginibreComplex_eq_smul_withDensity_exp (m n : ℕ) :
+    ginibreComplex m n = ENNReal.ofReal ((Real.pi ^ (m * n))⁻¹) •
+      volume.withDensity fun X : Matrix (Fin m) (Fin n) ℂ ↦
+        ENNReal.ofReal (Real.exp (-(X * Xᴴ).trace.re)) := by
+  rw [ginibreComplex_eq_withDensity, ← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
+  refine congrArg _ (funext fun X ↦ ?_)
+  rw [ginibreComplexPDF_eq_exp_neg_trace, Pi.smul_apply, smul_eq_mul,
+    ← ENNReal.ofReal_mul (by positivity), div_eq_inv_mul]
 
 end TauCeti.Probability
 

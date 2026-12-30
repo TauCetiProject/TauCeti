@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.MeasureTheory.Measure.Regular
 public import Mathlib.Topology.UrysohnsLemma
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.UrysohnsLemma
 
@@ -47,9 +48,10 @@ measure.
 * `MeasureTheory.Integrable.ae_eq_zero_of_forall_integral_hasCompactSupport_smul_eq_zero`: for a
   regular measure on a locally compact space, an integrable function whose integrals against all
   compactly supported continuous real functions vanish is zero almost everywhere.
-* `MeasureTheory.Integrable.integral_smul_eq_zero_of_span_closure_eq_top`: on a compact space, if
-  the integrals of an integrable function against a family of continuous scalar functions with
-  dense span vanish, then its integrals against all continuous scalar functions vanish.
+* `MeasureTheory.Integrable.integral_smul_eq_zero_of_span_closure_eq_top`: for a continuous map
+  `p : Z → X` to a compact space, for instance the identity, if the integrals of an integrable
+  function on `Z` against `φ ∘ p` vanish for a family of continuous scalar functions `φ` on `X`
+  with dense span, then they vanish for all continuous scalar functions `φ` on `X`.
 * `MeasureTheory.Continuous.eq_zero_of_forall_integral_smul_eq_zero`: on a compact space with an
   open-positive finite measure, a continuous scalar function whose integral against every
   continuous function vanishes is identically zero.
@@ -168,42 +170,37 @@ end LocallyCompact
 
 section DenseSpan
 
-variable {X 𝕜 E : Type*} [TopologicalSpace X] [CompactSpace X] [MeasurableSpace X]
-  [OpensMeasurableSpace X] {μ : Measure X} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
-  [NormedSpace ℝ E] [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E] {f : X → E}
+variable {X Z 𝕜 E : Type*} [TopologicalSpace X] [CompactSpace X] [TopologicalSpace Z]
+  [MeasurableSpace Z] [OpensMeasurableSpace Z] {ν : Measure Z} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E] {p : Z → X}
+  {f : Z → E}
 
-/-- **Integrals against a dense family of test functions.** On a compact space, if `f` is
-integrable and `∫ x, φ x • f x ∂μ = 0` for every `φ` in a set `S` of continuous `𝕜`-valued
-functions whose span is uniformly dense, then the same holds for every continuous `φ`: integration
-against `f` is an `E`-valued continuous linear map on `C(X, 𝕜)` of norm at most `‖f‖₁`, so it
-vanishes on the closure of the span of `S`. -/
-theorem Integrable.integral_smul_eq_zero_of_span_closure_eq_top (hf : Integrable f μ)
-    {S : Set C(X, 𝕜)} (hS : (Submodule.span 𝕜 S).topologicalClosure = ⊤)
-    (h : ∀ φ ∈ S, ∫ x, φ x • f x ∂μ = 0) (φ : C(X, 𝕜)) : ∫ x, φ x • f x ∂μ = 0 := by
-  have hint (φ : C(X, 𝕜)) : Integrable (fun x ↦ φ x • f x) μ :=
-    hf.bdd_smul ‖φ‖ φ.continuous.aestronglyMeasurable_of_compactSpace
-      (ae_of_all _ φ.norm_coe_le_norm)
+/-- **Integrals against a dense family of test functions.** Let `p : Z → X` be continuous with `X`
+compact, for instance the identity of `X`, and let `f` be integrable on `Z`. If
+`∫ z, φ (p z) • f z ∂ν = 0` for every `φ` in a set `S` of continuous `𝕜`-valued functions on `X`
+whose span is uniformly dense, then the same holds for every continuous `φ`: the integral is an
+`E`-valued continuous linear map of `φ ∈ C(X, 𝕜)` of norm at most `‖f‖₁`, so it vanishes on the
+closure of the span of `S`. -/
+theorem Integrable.integral_smul_eq_zero_of_span_closure_eq_top (hf : Integrable f ν)
+    (hp : Continuous p) {S : Set C(X, 𝕜)} (hS : (Submodule.span 𝕜 S).topologicalClosure = ⊤)
+    (h : ∀ φ ∈ S, ∫ z, φ (p z) • f z ∂ν = 0) (φ : C(X, 𝕜)) : ∫ z, φ (p z) • f z ∂ν = 0 := by
+  have hm (φ : C(X, 𝕜)) :
+      AEStronglyMeasurable (fun z ↦ ContinuousMap.evalCLM 𝕜 (p z) φ) ν := by
+    simpa only [ContinuousMap.evalCLM_apply, Function.comp_def] using
+      ((φ.continuous.comp hp).stronglyMeasurable_of_range_subset_isCompact
+        (isCompact_range φ.continuous) fun z ↦ mem_range_self (p z)).aestronglyMeasurable
   -- Integration against `f`, as an `E`-valued continuous linear map on `C(X, 𝕜)`.
-  let L : C(X, 𝕜) →ₗ[𝕜] E :=
-    { toFun := fun φ ↦ ∫ x, φ x • f x ∂μ
-      map_add' := fun φ ψ ↦ by
-        simp only [add_apply, add_smul]
-        exact integral_add (hint φ) (hint ψ)
-      map_smul' := fun c φ ↦ by
-        simp only [smul_apply, smul_eq_mul, mul_smul, RingHom.id_apply]
-        exact MeasureTheory.integral_smul c _ }
-  let Lc := L.mkContinuous (∫ x, ‖f x‖ ∂μ) fun φ ↦ by
-    refine (norm_integral_le_of_norm_le (hf.norm.const_mul ‖φ‖) (ae_of_all _ fun x ↦ ?_)).trans_eq
-      (by rw [integral_const_mul, mul_comm])
-    rw [norm_smul]
-    exact mul_le_mul_of_nonneg_right (φ.norm_coe_le_norm x) (norm_nonneg _)
-  have hLc (φ : C(X, 𝕜)) : Lc φ = ∫ x, φ x • f x ∂μ := by
-    simp [Lc, L]
+  let L : C(X, 𝕜) →L[𝕜] E := (ContinuousLinearMap.lsmul 𝕜 𝕜).integralBilinCLM
+    (fun z ↦ ContinuousMap.evalCLM 𝕜 (p z)) (fun φ z ↦ by
+      simpa only [ContinuousMap.evalCLM_apply] using φ.norm_coe_le_norm (p z)) hm hf
+  have hL (φ : C(X, 𝕜)) : L φ = ∫ z, φ (p z) • f z ∂ν := by
+    simp only [L, ContinuousLinearMap.integralBilinCLM_apply, ContinuousLinearMap.lsmul_apply,
+      ContinuousMap.evalCLM_apply]
   -- It vanishes on `S`, hence everywhere, since the span of `S` is dense.
-  have hL0 : Lc = 0 :=
+  have hL₀ : L = 0 :=
     ContinuousLinearMap.ext_on (Submodule.dense_iff_topologicalClosure_eq_top.2 hS) fun ψ hψ ↦ by
-      rw [hLc, h ψ hψ, zero_apply]
-  rw [← hLc, hL0, zero_apply]
+      rw [hL, h ψ hψ, zero_apply]
+  rw [← hL, hL₀, zero_apply]
 
 /-- On a compact space with an open-positive finite measure, a continuous scalar function whose
 integral against every continuous function vanishes is identically zero. -/

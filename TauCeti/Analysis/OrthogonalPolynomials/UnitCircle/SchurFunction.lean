@@ -34,6 +34,8 @@ The definition makes sense for every measure. The bound needs total mass one: if
 * `MeasureTheory.Measure.herglotzTransform_eq_one_add_div_one_sub`: on the unit disc the
   Herglotz transform of a probability measure is `(1 + z f(z)) / (1 - z f(z))` with
   `f = measureSchur μ`.
+* `TauCeti.IsSchurFunction.exists_isProbabilityMeasure_eqOn_measureSchur`: every Schur function is,
+  on the unit disc, the Schur function of a probability measure.
 * `MeasureTheory.Measure.measureSchur_zero`: the value at `0` is the moment `∫ ζ⁻¹ dμ(ζ)`.
 * `Circle.eqOn_measureSchur_dirac`: the Schur function of the unit mass at `ζ` is the constant
   `ζ⁻¹` on the unit disc.
@@ -143,6 +145,51 @@ theorem herglotzTransform_eq_one_add_div_one_sub (μ : Measure Circle) [IsProbab
   rw [hden]
   field_simp
   ring
+
+/-- Every Schur function is, on the unit disc, the Schur function of a probability measure on the
+unit circle: the measure that represents `(1 + z f(z)) / (1 - z f(z))` in Herglotz's theorem. -/
+theorem _root_.TauCeti.IsSchurFunction.exists_isProbabilityMeasure_eqOn_measureSchur {f : ℂ → ℂ}
+    (hf : IsSchurFunction f) :
+    ∃ μ : Measure Circle, IsProbabilityMeasure μ ∧ EqOn (measureSchur μ) f (ball 0 1) := by
+  have hlt {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) : ‖z * f z‖ < 1 := by
+    rw [norm_mul]
+    nlinarith [mem_ball_zero_iff.1 hz, hf.norm_apply_le_one hz, norm_nonneg z, norm_nonneg (f z)]
+  have hne {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) : 1 - z * f z ≠ 0 := fun h ↦ by
+    simpa [← sub_eq_zero.1 h] using hlt hz
+  have hd : DifferentiableOn ℂ (fun z ↦ (1 + z * f z) / (1 - z * f z)) (ball 0 1) :=
+    ((differentiableOn_id.mul hf.differentiableOn).const_add 1).div
+      ((differentiableOn_id.mul hf.differentiableOn).const_sub 1) fun z hz ↦ hne hz
+  have hre : ∀ z ∈ ball (0 : ℂ) 1, 0 ≤ ((1 + z * f z) / (1 - z * f z)).re := fun z hz ↦ by
+    have h := normSq_eq_norm_sq (z * f z)
+    rw [div_re, ← add_div]
+    refine div_nonneg ?_ (normSq_nonneg _)
+    rw [normSq_apply] at h
+    simp only [add_re, sub_re, one_re, add_im, sub_im, one_im]
+    nlinarith [hlt hz, norm_nonneg (z * f z)]
+  obtain ⟨μ, _, hμ⟩ := exists_isFiniteMeasure_eq_herglotzTransform_add hd hre
+  simp only [zero_mul, add_zero, sub_zero, div_one, one_im, ofReal_zero] at hμ
+  have hprob : IsProbabilityMeasure μ := by
+    have h := hμ 0 (mem_ball_self one_pos)
+    rw [herglotzTransform_zero] at h
+    exact isProbabilityMeasure_iff_real.2 (by simpa using congrArg re h.symm)
+  have hoff {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) (hz0 : z ≠ 0) : measureSchur μ z = f z := by
+    have h := hne hz
+    have h2 : μ.herglotzTransform z + 1 = 2 / (1 - z * f z) := by
+      rw [← hμ z hz]
+      field_simp
+      ring
+    rw [measureSchur_of_ne_zero μ hz0, h2, ← hμ z hz]
+    field_simp
+    ring
+  refine ⟨μ, hprob, fun z hz ↦ ?_⟩
+  rcases eq_or_ne z 0 with rfl | hz0
+  · -- Both functions are continuous at `0` and agree off `0`.
+    have hμf := ((isSchurFunction_measureSchur μ).analyticAt hz).continuousAt
+    refine ((hμf.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE
+      (hf.analyticAt hz).continuousAt).1 ?_).eq_of_nhds
+    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (ball_mem_nhds (0 : ℂ) one_pos)]
+      with w hw0 hw using hoff hw hw0
+  · exact hoff hz hz0
 
 end MeasureTheory.Measure
 

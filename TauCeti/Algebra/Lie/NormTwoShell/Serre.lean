@@ -35,9 +35,11 @@ the ordered sign `ε(αᵢ, -αᵢ)` is `1`, since the ordered form only sees st
 entries of `B`, so `⁅Eᵢ, Fᵢ⁆ = Hᵢ` holds on the nose.
 
 The Serre relations themselves are instances of a statement about arbitrary roots
-(`Matrix.ShellLieAlgebra.ad_root_pow_lie_root`): for roots `a ≠ -b` with pairing `p = ⟪a, b⟫`, the
-iterated bracket `(ad x_a) ^ (-p).toNat ⁅x_a, x_b⁆` vanishes, because positive definiteness confines
-`p` to `{-1, 0, 1, 2}` and the root strings through `b` have length at most two. Generation is the
+(`Matrix.ShellLieAlgebra.ad_root_pow_lie_root`): for roots `a`, `b` with pairing `p = ⟪a, b⟫`, the
+iterated bracket `(ad x_a) ^ (-p).toNat ⁅x_a, x_b⁆` vanishes. For `a ≠ ±b`, positive
+definiteness confines `p` to `{-1, 0, 1}` and the root strings through `b` have length at most two;
+for `a = b` the bracket `⁅x_a, x_a⁆` is already `0` and `p = 2`; for `a = -b` the string is
+`-a, 0, a` and `p = -2`. Generation is the
 height induction `Matrix.PosDef.normTwoShell_nonneg_induction`: every positive root is reached from
 a simple root by adding simple roots without leaving `Φ`, and each such step is a bracket with some
 `Eᵢ` up to a sign; the negative roots are reached in the same way with the `Fᵢ`, and the Cartan
@@ -75,15 +77,14 @@ open LieAlgebra TauCeti
 
 variable {I : Type*} [Fintype I] [LinearOrder I] (B : Matrix I I ℤ)
 
-/-! ### Root strings of length at most two -/
+/-! ### The Serre relation for two roots -/
 
 variable {B} in
 /-- **The Serre relation for two roots**, for a positive definite `B` with even diagonal: if `a` and
-`b` are roots with `a + b ≠ 0` and pairing `p = ⟪a, b⟫`, then
-`(ad x_a) ^ (-p).toNat ⁅x_a, x_b⁆ = 0`. The pairing is `2` when `a = b`, and otherwise lies in
-`{-1, 0, 1}`. -/
-theorem ad_root_pow_lie_root (hB : B.PosDef) (hev : ∀ i, Even (B i i)) {a b : B.normTwoShell}
-    (hab : (a : I → ℤ) + b ≠ 0) :
+`b` are roots with pairing `p = ⟪a, b⟫`, then `(ad x_a) ^ (-p).toNat ⁅x_a, x_b⁆ = 0`. The pairing
+is `2` when `a = b` and `-2` when `a = -b`, and otherwise lies in `{-1, 0, 1}`. -/
+theorem ad_root_pow_lie_root (hB : B.PosDef) (hev : ∀ i, Even (B i i))
+    (a b : B.normTwoShell) :
     letI := lieRing hB hev
     (ad ℤ (ShellLieAlgebra B) (root B a) ^ (-((a : I → ℤ) ⬝ᵥ B *ᵥ b)).toNat)
       ⁅root B a, root B b⁆ = 0 := by
@@ -92,6 +93,12 @@ theorem ad_root_pow_lie_root (hB : B.PosDef) (hev : ∀ i, Even (B i i)) {a b : 
   by_cases heq : a = b
   · subst heq
     rw [ShellLieAlgebra.lie_self hS hev, map_zero]
+  by_cases hab : (a : I → ℤ) + b = 0
+  · -- `⁅x_a, x_b⁆ = ±H_a`, which `ad x_a` sends to a multiple of `x_a` and then to `0`.
+    have hp := (hB.dotProduct_mulVec_eq_neg_two_iff a.property b.property).2
+      (eq_neg_of_add_eq_zero_left hab)
+    rw [root_lie_root, rootBracket_of_add_eq_zero hab, hp]
+    simp [pow_two, root_lie_cartan]
   have hcases := hB.dotProduct_mulVec_cases a.property b.property (Subtype.coe_injective.ne heq)
     fun h ↦ hab (by rw [h, neg_add_cancel])
   rcases (by omega : 0 ≤ (a : I → ℤ) ⬝ᵥ B *ᵥ b ∨ (a : I → ℤ) ⬝ᵥ B *ᵥ b = -1) with hp | hp
@@ -144,10 +151,6 @@ theorem isSerreSystem (hB : B.PosDef) (hdiag : ∀ i, B i i = 2)
   have single_dotProduct_mulVec_single (i j : I) :
       (Pi.single i 1 : I → ℤ) ⬝ᵥ B *ᵥ Pi.single j 1 = B i j := by
     simp
-  have single_add_single_ne_zero (i j : I) : (Pi.single i 1 : I → ℤ) + Pi.single j 1 ≠ 0 :=
-    fun h ↦ by
-      have := congr_fun h i
-      rcases eq_or_ne i j with rfl | hij <;> simp_all
   refine
     { lie_H_H := fun i j ↦ cartan_lie_cartan _ _
       lie_E_F_self := fun i ↦ ?_
@@ -167,13 +170,12 @@ theorem isSerreSystem (hB : B.PosDef) (hdiag : ∀ i, B i i = 2)
   · rw [chevalleyF_def, cartan_lie_root, mulVec_neg, dotProduct_neg,
       single_dotProduct_mulVec_single, neg_smul]
   · have h := ad_root_pow_lie_root hB hev
-      (a := ⟨Pi.single i 1, single_mem_normTwoShell (hdiag i)⟩)
-      (b := ⟨Pi.single j 1, single_mem_normTwoShell (hdiag j)⟩) (single_add_single_ne_zero i j)
+      ⟨Pi.single i 1, single_mem_normTwoShell (hdiag i)⟩
+      ⟨Pi.single j 1, single_mem_normTwoShell (hdiag j)⟩
     rwa [single_dotProduct_mulVec_single] at h
   · have h := ad_root_pow_lie_root hB hev
-      (a := ⟨-Pi.single i 1, neg_mem_normTwoShell.mpr (single_mem_normTwoShell (hdiag i))⟩)
-      (b := ⟨-Pi.single j 1, neg_mem_normTwoShell.mpr (single_mem_normTwoShell (hdiag j))⟩)
-      (by rw [← neg_add, neg_ne_zero]; exact single_add_single_ne_zero i j)
+      ⟨-Pi.single i 1, neg_mem_normTwoShell.mpr (single_mem_normTwoShell (hdiag i))⟩
+      ⟨-Pi.single j 1, neg_mem_normTwoShell.mpr (single_mem_normTwoShell (hdiag j))⟩
     rwa [mulVec_neg, dotProduct_neg, neg_dotProduct, neg_neg,
       single_dotProduct_mulVec_single] at h
 

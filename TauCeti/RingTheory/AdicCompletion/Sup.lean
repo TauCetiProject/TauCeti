@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.AdicCompletion.Principal
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Completeness along a sum of ideals
@@ -52,9 +53,8 @@ instance IsPrecomplete.sup [IsPrecomplete J₁ M] [IsPrecomplete J₂ M] :
   have hd (n : ℕ) : ∃ x ∈ (J₁ ^ n • ⊤ : Submodule R M), ∃ y ∈ (J₂ ^ n • ⊤ : Submodule R M),
       x + y = f (2 * (n + 1)) - f (2 * n) := by
     have h := SModEq.sub_mem.mp (hf (show 2 * n ≤ 2 * (n + 1) by omega)).symm
-    have hle : (J₁ ⊔ J₂) ^ (2 * n) • (⊤ : Submodule R M) ≤ J₁ ^ n • ⊤ ⊔ J₂ ^ n • ⊤ := by
-      rw [← Submodule.sup_smul, two_mul]
-      exact Submodule.smul_mono_left Ideal.sup_pow_add_le_pow_sup_pow
+    have hle : (J₁ ⊔ J₂) ^ (2 * n) • (⊤ : Submodule R M) ≤ J₁ ^ n • ⊤ ⊔ J₂ ^ n • ⊤ :=
+      two_mul n ▸ Submodule.sup_pow_add_smul_le_sup J₁ J₂ n n ⊤
     exact Submodule.mem_sup.mp (hle h)
   choose x hx y hy hxy using hd
   -- Sum the two series separately, in the `J₁`-adic and the `J₂`-adic topology: partial sums of

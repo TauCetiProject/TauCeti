@@ -8,6 +8,7 @@ module
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 public import TauCeti.Algebra.Coalgebra.Comodule.Hom
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
+public import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Matrix coefficients of comodules
@@ -90,6 +91,15 @@ theorem matrixCoefficient_def (φ : M →ₗ[R] R) (m : M) :
       TensorProduct.lid R C
         (TensorProduct.map φ LinearMap.id (coact (R := R) (C := C) (M := M) m)) :=
   rfl
+
+/-- Swapping the coaction factors turns a matrix coefficient into a right tensor contraction. -/
+theorem tensorComponent_comm_coact (φ : Module.Dual R M) (m : M) :
+    LinearMap.tensorComponent φ (TensorProduct.comm R M C (Comodule.coact m)) =
+      Comodule.matrixCoefficient (C := C) φ m := by
+  rw [LinearMap.tensorComponent_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearMap.lTensor_comm, TensorProduct.rid_comm, Comodule.matrixCoefficient_def,
+    LinearMap.rTensor_def]
+
 
 /-- Pairing a matrix coefficient with a coalgebra functional is evaluation on the
 corresponding contraction of the coaction. -/
@@ -237,6 +247,15 @@ theorem matrixCoefficient_counit_self (c : C) :
     matrixCoefficient (R := R) (C := C) (M := C) (Coalgebra.counit (R := R) (A := C)) c = c := by
   simpa [matrixCoefficient_def, LinearMap.rTensor] using
     congrArg (TensorProduct.lid R C) (Coalgebra.rTensor_counit_comul (R := R) (A := C) c)
+
+/-- For a comodule morphism `Φ` to the regular comodule, the matrix coefficient of a vector
+against the functional `counit ∘ Φ` is its image under `Φ`. -/
+@[simp]
+theorem matrixCoefficient_counit_comp (Φ : Hom R C M C) (m : M) :
+    matrixCoefficient (R := R) (C := C)
+      ((Coalgebra.counit (R := R) (A := C)).comp Φ.toLinearMap) m = Φ m := by
+  rw [← matrixCoefficient_map Φ (Coalgebra.counit (R := R) (A := C)) m,
+    matrixCoefficient_counit_self]
 
 section GroupLike
 

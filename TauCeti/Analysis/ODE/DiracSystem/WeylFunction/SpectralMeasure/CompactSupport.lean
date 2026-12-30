@@ -36,6 +36,16 @@ function is `-1 / m` and whose Hermite–Biehler function is `i E~`.
 * `TauCeti.im_diracWeylFunction_eq_of_ae_eq_zero`,
   `TauCeti.im_neg_inv_diracWeylFunction_eq_of_ae_eq_zero`: `Im m = P[μ_q]` and
   `Im(-1 / m) = P[μ~_q]` on the upper half-plane, so `β = 0`.
+* `TauCeti.diracSpectralMeasure_indicator_Icc`,
+  `TauCeti.diracDirichletSpectralMeasure_indicator_Icc`: for `q` cut off to `[0, T]` the spectral
+  measures are `dx / |E(T, x)|²` and `dx / |E~(T, x)|²`. Only integrability of `q` on `[0, T]` is
+  needed.
+* `TauCeti.isPoissonFinite_diracSpectralMeasure_indicator_Icc`,
+  `TauCeti.isPoissonFinite_diracDirichletSpectralMeasure_indicator_Icc`: these measures are
+  Poisson-finite.
+* `TauCeti.rnDeriv_diracSpectralMeasure_indicator_Icc`,
+  `TauCeti.rnDeriv_diracDirichletSpectralMeasure_indicator_Icc`: their densities with respect to
+  Lebesgue measure.
 
 ## References
 
@@ -136,5 +146,85 @@ theorem diracDirichletSpectralMeasure_eq_withDensity_of_ae_eq_zero
     diracSpectralMeasure_eq_withDensity_of_ae_eq_zero hq.neg hT
       (h.mono fun u hu hu' ↦ by simp [hu hu'])]
   simp_rw [norm_diracHermiteBiehler_neg_potential hq hT]
+
+/-! ### Truncated potentials -/
+
+/-- The Neumann spectral measure of the potential cut off to `[0, T]` is Poisson-finite. -/
+theorem isPoissonFinite_diracSpectralMeasure_indicator_Icc {T : ℝ}
+    (hq : IntegrableOn q (Icc 0 T)) :
+    IsPoissonFinite (diracSpectralMeasure ((Icc 0 T).indicator q)) :=
+  isPoissonFinite_diracSpectralMeasure
+    (hq.locallyIntegrableOn_indicator measurableSet_Icc.nullMeasurableSet)
+
+/-- The Dirichlet spectral measure of the potential cut off to `[0, T]` is Poisson-finite. -/
+theorem isPoissonFinite_diracDirichletSpectralMeasure_indicator_Icc {T : ℝ}
+    (hq : IntegrableOn q (Icc 0 T)) :
+    IsPoissonFinite (diracDirichletSpectralMeasure ((Icc 0 T).indicator q)) :=
+  isPoissonFinite_diracDirichletSpectralMeasure
+    (hq.locallyIntegrableOn_indicator measurableSet_Icc.nullMeasurableSet)
+
+/-- The Neumann spectral measure of the potential cut off to `[0, T]` is `dx / |E(T, x)|²`. -/
+theorem diracSpectralMeasure_indicator_Icc {T : ℝ} (hq : IntegrableOn q (Icc 0 T))
+    (hT : 0 ≤ T) : diracSpectralMeasure ((Icc 0 T).indicator q) =
+      volume.withDensity fun x : ℝ ↦ ENNReal.ofReal (‖diracHermiteBiehler q T x‖ ^ 2)⁻¹ := by
+  rw [diracSpectralMeasure_eq_withDensity_of_ae_eq_zero
+    (hq.locallyIntegrableOn_indicator measurableSet_Icc.nullMeasurableSet) hT
+    (ae_indicator_Icc_eq_zero_of_mem_Ioi q 0 T)]
+  simp_rw [diracHermiteBiehler_indicator hT]
+
+/-- The Dirichlet spectral measure of the potential cut off to `[0, T]` is
+`dx / |E~(T, x)|²`. -/
+theorem diracDirichletSpectralMeasure_indicator_Icc {T : ℝ} (hq : IntegrableOn q (Icc 0 T))
+    (hT : 0 ≤ T) : diracDirichletSpectralMeasure ((Icc 0 T).indicator q) =
+      volume.withDensity fun x : ℝ ↦
+        ENNReal.ofReal (‖diracHermiteBiehlerDirichlet q T x‖ ^ 2)⁻¹ := by
+  rw [diracDirichletSpectralMeasure_eq_withDensity_of_ae_eq_zero
+    (hq.locallyIntegrableOn_indicator measurableSet_Icc.nullMeasurableSet) hT
+    (ae_indicator_Icc_eq_zero_of_mem_Ioi q 0 T)]
+  simp_rw [diracHermiteBiehlerDirichlet_indicator hT]
+
+/-- For `q` integrable on `[0, T]`, the density of the Neumann spectral measure of the potential
+cut off to `[0, T]` is `1 / |E(T, x)|²` almost everywhere. -/
+theorem rnDeriv_diracSpectralMeasure_indicator_Icc {T : ℝ} (hq : IntegrableOn q (Icc 0 T))
+    (hT : 0 ≤ T) : (diracSpectralMeasure ((Icc 0 T).indicator q)).rnDeriv volume =ᵐ[volume]
+      fun x : ℝ ↦ ENNReal.ofReal (‖diracHermiteBiehler q T x‖ ^ 2)⁻¹ := by
+  have hc : Continuous fun x : ℝ ↦ diracHermiteBiehler q T x :=
+    (differentiable_diracHermiteBiehler (uIcc_of_le hT ▸ hq)).continuous.comp continuous_ofReal
+  rw [diracSpectralMeasure_indicator_Icc hq hT]
+  exact Measure.rnDeriv_withDensity volume (hc.measurable.norm.pow_const 2).inv.ennreal_ofReal
+
+/-- For `q` integrable on `[0, T]`, the density of the Dirichlet spectral measure of the potential
+cut off to `[0, T]` is `1 / |E~(T, x)|²` almost everywhere. -/
+theorem rnDeriv_diracDirichletSpectralMeasure_indicator_Icc {T : ℝ}
+    (hq : IntegrableOn q (Icc 0 T)) (hT : 0 ≤ T) :
+    (diracDirichletSpectralMeasure ((Icc 0 T).indicator q)).rnDeriv volume =ᵐ[volume]
+      fun x : ℝ ↦ ENNReal.ofReal (‖diracHermiteBiehlerDirichlet q T x‖ ^ 2)⁻¹ := by
+  have hc : Continuous fun x : ℝ ↦ diracHermiteBiehlerDirichlet q T x :=
+    (differentiable_diracHermiteBiehlerDirichlet (uIcc_of_le hT ▸ hq)).continuous.comp
+      continuous_ofReal
+  rw [diracDirichletSpectralMeasure_indicator_Icc hq hT]
+  exact Measure.rnDeriv_withDensity volume (hc.measurable.norm.pow_const 2).inv.ennreal_ofReal
+
+/-- For a truncated potential, `Im m_T = P[μ_T]`: there is no mass at infinity. -/
+theorem im_diracWeylFunction_indicator_Icc {T : ℝ} (hq : IntegrableOn q (Icc 0 T)) (hT : 0 ≤ T)
+    {z : ℂ} (hz : 0 < z.im) :
+    (diracWeylFunction ((Icc 0 T).indicator q) z).im =
+      upperHalfPlanePoissonIntegral (diracSpectralMeasure ((Icc 0 T).indicator q)) z := by
+  have hq' : LocallyIntegrableOn ((Icc 0 T).indicator q) (Ici 0) :=
+    hq.locallyIntegrableOn_indicator measurableSet_Icc.nullMeasurableSet
+  have h0 := ae_indicator_Icc_eq_zero_of_mem_Ioi (μ := volume) q 0 T
+  rw [diracSpectralMeasure_eq_withDensity_of_ae_eq_zero hq' hT h0,
+    im_diracWeylFunction_eq_of_ae_eq_zero hq' hT h0 hz]
+
+/-- For a truncated potential, `Im(-1 / m_T) = P[μ~_T]`: there is no mass at infinity. -/
+theorem im_neg_inv_diracWeylFunction_indicator_Icc {T : ℝ} (hq : IntegrableOn q (Icc 0 T))
+    (hT : 0 ≤ T) {z : ℂ} (hz : 0 < z.im) :
+    (-(diracWeylFunction ((Icc 0 T).indicator q) z)⁻¹).im =
+      upperHalfPlanePoissonIntegral (diracDirichletSpectralMeasure ((Icc 0 T).indicator q)) z := by
+  have hq' : LocallyIntegrableOn ((Icc 0 T).indicator q) (Ici 0) :=
+    hq.locallyIntegrableOn_indicator measurableSet_Icc.nullMeasurableSet
+  have h0 := ae_indicator_Icc_eq_zero_of_mem_Ioi (μ := volume) q 0 T
+  rw [diracDirichletSpectralMeasure_eq_withDensity_of_ae_eq_zero hq' hT h0,
+    im_neg_inv_diracWeylFunction_eq_of_ae_eq_zero hq' hT h0 hz]
 
 end TauCeti

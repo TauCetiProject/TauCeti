@@ -40,6 +40,8 @@ subspace correction, and the sweep is the error operator of multiplicative Schwa
 
 * `TauCeti.one_sub_partialSweep`, `TauCeti.one_sub_star_sweep_mul_sweep`: the telescoping
   identities of the sweep.
+* `TauCeti.one_sub_partialSweep_apply`: the first identity applied to a vector, for continuous
+  linear operators on any topological module.
 * `TauCeti.isLeast_xzEnergies`: the least energy of the decompositions of `v` is
   `re ⟪v, u⟫ - ‖v‖ ^ 2` whenever `(1 - sweep P).symmetrized u = v`.
 * `TauCeti.norm_sweep_sq_eq_xuZikatanov`: the Xu–Zikatanov identity.
@@ -155,6 +157,21 @@ theorem one_sub_star_sweep_mul_sweep [StarRing R] (hP : ∀ i, IsStarProjection 
 
 end Ring
 
+section Operator
+
+open ContinuousLinearMap
+
+variable {R V : Type*} [Ring R] [AddCommGroup V] [Module R V] [TopologicalSpace V]
+  [IsTopologicalAddGroup V] {n : ℕ}
+
+/-- Applied to a vector, the defect of the first `i` steps is the sum of the corrections made. -/
+theorem one_sub_partialSweep_apply (P : Fin n → V →L[R] V) (i : Fin n) (x : V) :
+    x - partialSweep P i x = ∑ j ∈ Iio i, P j (partialSweep P j x) := by
+  simpa only [sub_apply, one_apply_eq_self, sum_apply, mul_apply_eq_comp] using
+    congrArg (fun T : V →L[R] V => T x) (one_sub_partialSweep P i)
+
+end Operator
+
 section InnerProduct
 
 open scoped InnerProductSpace
@@ -201,12 +218,6 @@ theorem xzConstant_nonneg (W : Fin n → Submodule 𝕜 V) [∀ i, (W i).HasOrth
     hs ▸ sum_nonneg fun _ _ => sq_nonneg _
 
 section Helpers
-
-/-- Applied to a vector, the defect of the first `i` steps is the sum of the corrections made. -/
-private theorem one_sub_partialSweep_apply (P : Fin n → V →L[𝕜] V) (i : Fin n) (x : V) :
-    x - partialSweep P i x = ∑ j ∈ Iio i, P j (partialSweep P j x) := by
-  simpa only [sub_apply, one_apply_eq_self, sum_apply, mul_apply_eq_comp] using
-    congrArg (fun T : V →L[𝕜] V => T x) (one_sub_partialSweep P i)
 
 variable (W : Fin n → Submodule 𝕜 V) [∀ i, (W i).HasOrthogonalProjection]
 

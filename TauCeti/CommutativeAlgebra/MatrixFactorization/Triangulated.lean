@@ -15,7 +15,7 @@ Let `S` be a commutative ring and `w : S`. Finite-projective matrix factorizatio
 the componentwise split exact structure form a Frobenius exact category, and its stable category
 is identified with `HMF(S,w)`, here `MatrixFactorization.HomotopyCategory`, by
 `MatrixFactorization.stableToHomotopy`, compatibly with the shifts by `ℤ` (stable suspension on
-one side, the parity shift on the other). This file transports Happel's triangulation of the
+one side, the parity shift on the other). This file transports the triangulation of the
 stable category along this equivalence, which makes `HMF(S,w)` a triangulated category whose
 shift by `1` is the parity shift. No regularity hypothesis on `S` or `w` is needed.
 
@@ -73,7 +73,7 @@ namespace HomotopyCategory
 variable (S w)
 
 /-- The homotopy category of matrix factorizations is pretriangulated: its distinguished triangles
-are the images of Happel's distinguished triangles under the equivalence with the componentwise
+are the images of the distinguished triangles under the equivalence with the componentwise
 split stable category. -/
 noncomputable instance instPretriangulated : Pretriangulated (HomotopyCategory (S := S) (w := w)) :=
   (splitExact_isFrobenius S w).pretriangulatedOfCommShiftEquivalence
@@ -104,7 +104,7 @@ instance instIsTriangulated : IsTriangulated (HomotopyCategory (S := S) (w := w)
 
 variable {T : ShortComplex (MatrixFactorization S w)}
 
-/-- The image of Happel's standard triangle of a componentwise split conflation is isomorphic to
+/-- The image of the standard triangle of a componentwise split conflation is isomorphic to
 the triangle of homotopy classes whose third map is induced by an extension to the disk sum. -/
 private noncomputable def mapStableConflationTriangleIso (hT : (splitExact S w).Conflation T)
     (a : T.X₂ ⟶ diskSum T.X₁) (δ : T.X₃ ⟶ parityShift.obj T.X₁)

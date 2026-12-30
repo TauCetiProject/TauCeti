@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Quotient
+public import TauCeti.LinearAlgebra.IntegralLattice.Characteristic.EvenSublattice
 import TauCeti.LinearAlgebra.IntegralLattice.Gram
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Saturation
 
@@ -17,6 +18,11 @@ For a cycle with span `M` and null class `δ`, project the cycle into the radica
 `E` of `δ^⊥`. The image of `M^⊥` is the orthogonal complement of the projected cycle in `E`.
 Both restrictions are nondegenerate. For a nondegenerate ambient lattice, the saturation
 index of the projection equals the original saturation index of the cycle.
+In this case the double orthogonal of `M` equals its saturation, and the radical
+of `M^⊥` is the line `ℤ ∙ δ`.
+The projected cycle has discriminant `n`. For a nondegenerate ambient lattice, the saturated
+cycle quotient is isometric to the projected saturation and has discriminant `n / s²`,
+where `s` is the saturation index.
 
 ## References
 
@@ -81,6 +87,20 @@ theorem isotropicQuotientComp_def (i : ZMod n) :
       L.integralForm (C.comp i) (C.comp j) :=
   L.integralForm_restrictRadicalQuotientMap P _ _
 
+/-- Pairing with a cycle component gives the cyclic second difference of the coefficients. -/
+theorem integralForm_isotropicQuotientComp_sum_smul_isotropicQuotientComp
+    (a : ZMod n → ℤ) (j : ZMod n) :
+    (E).integralForm (C.isotropicQuotientComp j) (∑ k, a k • C.isotropicQuotientComp k) =
+      a (j - 1) - 2 * a j + a (j + 1) := by
+  apply Int.cast_injective (α := ℚ)
+  rw [map_sum]
+  simp only [map_zsmul, C.integralForm_isotropicQuotientComp, smul_eq_mul]
+  push_cast
+  have h := C.form_comp_sum_smul_comp (fun i ↦ (a i : ℚ)) j
+  simp only [map_sum, map_smul, smul_eq_mul, ← L.integralForm_cast] at h
+  rw [h]
+  ring
+
 /-- The sublattice `Mbar = ∑ ℤ Dbar_i` inside `E`. -/
 noncomputable def isotropicQuotientCycle : Submodule ℤ E :=
   Submodule.span ℤ (Set.range C.isotropicQuotientComp)
@@ -92,6 +112,17 @@ theorem isotropicQuotientCycle_eq_span :
 @[simp] theorem isotropicQuotientComp_mem_isotropicQuotientCycle (i : ZMod n) :
     C.isotropicQuotientComp i ∈ C.isotropicQuotientCycle :=
   Submodule.subset_span ⟨i, rfl⟩
+
+/-- The projected components span an even sublattice, including in lengths one and two. -/
+theorem isotropicQuotientCycle_le_evenSubmodule :
+    C.isotropicQuotientCycle ≤ (L.isotropicQuotient C.nullClass).evenSubmodule := by
+  rw [C.isotropicQuotientCycle_eq_span, span_le]
+  rintro _ ⟨i, rfl⟩
+  rw [SetLike.mem_coe, mem_evenSubmodule_iff, integralNorm_apply,
+    C.integralForm_isotropicQuotientComp, C.integralForm_comp]
+  have h : i = i - 1 ↔ i = i + 1 := by rw [eq_sub_iff_add_eq, eq_comm]
+  simp only [h, ↓reduceIte]
+  split <;> norm_num
 
 /-- `Mbar` is the image of `M` under `isotropicQuotientMap`. -/
 theorem isotropicQuotientCycle_eq_map :
@@ -199,6 +230,13 @@ instance instIsNondegenerateRestrictIsotropicQuotientOrthogonal :
     C.isotropicQuotientCycle).mpr
     C.instIsNondegenerateRestrictIsotropicQuotientCycle
 
+/-- The orthogonal complement of the projected cycle embeds primitively in the quotient. -/
+theorem isPrimitiveEmbedding_isotropicQuotientOrthogonal :
+    IsPrimitiveEmbedding ((E).restrict C.isotropicQuotientOrthogonal) E
+      ((E).restrictMap C.isotropicQuotientOrthogonal) := by
+  rw [C.isotropicQuotientOrthogonal_eq_orthogonal]
+  exact (E).isPrimitiveEmbedding_restrictMap_orthogonal _
+
 /-- Projecting the cycle to the ambient quotient preserves the saturation index. -/
 theorem natCard_torsion_isotropicQuotientCycle [L.IsNondegenerate] :
     Nat.card (Submodule.torsion ℤ (E ⧸ C.isotropicQuotientCycle)) =
@@ -206,6 +244,137 @@ theorem natCard_torsion_isotropicQuotientCycle [L.IsNondegenerate] :
   rw [C.isotropicQuotientCycle_eq_map, C.saturationIndex_def]
   exact L.natCard_torsion_quotient_isotropicQuotient C.isPrimitive_nullClass C.spanSubmodule
     C.nullClass_mem_spanSubmodule (C.nullOrthogonal_def ▸ C.spanSubmodule_le_nullOrthogonal)
+
+/-! ## Saturation of `Mbar` in `E` and restriction isometries -/
+
+/-- The saturation `Mbar^sat` of `Mbar` inside `E`. -/
+noncomputable def isotropicQuotientSaturation : Submodule ℤ E :=
+  Submodule.saturation (nonZeroDivisors ℤ) C.isotropicQuotientCycle
+
+/-- Unfolding `isotropicQuotientSaturation`. -/
+theorem isotropicQuotientSaturation_def :
+    C.isotropicQuotientSaturation =
+      Submodule.saturation (nonZeroDivisors ℤ) C.isotropicQuotientCycle := (rfl)
+
+/-- Membership in the saturation means that some nonzero multiple lies in the cycle. -/
+@[simp]
+theorem mem_isotropicQuotientSaturation_iff (w : E) :
+    w ∈ C.isotropicQuotientSaturation ↔ ∃ k : ℤ, k ≠ 0 ∧ k • w ∈ C.isotropicQuotientCycle := by
+  simp only [isotropicQuotientSaturation_def, Submodule.mem_saturation_iff,
+    mem_nonZeroDivisors_iff_ne_zero]
+
+/-- `Mbar` is contained in its saturation `Mbar^sat`. -/
+theorem isotropicQuotientCycle_le_isotropicQuotientSaturation :
+    C.isotropicQuotientCycle ≤ C.isotropicQuotientSaturation :=
+  fun _ ↦ Submodule.mem_saturation_of_mem
+
+/-- Inside `E`, `Mbar^sat` equals `R^⊥ = Mbar^⊥⊥`. -/
+theorem isotropicQuotientSaturation_eq_orthogonal_isotropicQuotientOrthogonal :
+    C.isotropicQuotientSaturation =
+      (E).integralForm.orthogonal C.isotropicQuotientOrthogonal := by
+  rw [isotropicQuotientSaturation_def, C.isotropicQuotientOrthogonal_eq_orthogonal,
+    (E).orthogonal_orthogonal_eq_saturation]
+
+/-- `Mbar^sat` is the image of `M^sat ∩ δ^⊥` under `isotropicQuotientMap`. -/
+theorem isotropicQuotientSaturation_eq_map [L.IsNondegenerate] :
+    C.isotropicQuotientSaturation =
+      (C.saturationSubmodule.comap (P).subtype).map (L.isotropicQuotientMap C.nullClass) := by
+  rw [C.isotropicQuotientSaturation_def, C.isotropicQuotientCycle_eq_map,
+    C.saturationSubmodule_def, Submodule.comap_saturation, Submodule.saturation_map_of_surjective
+      (L.restrictRadicalQuotientMap_surjective P)]
+  rw [L.ker_isotropicQuotientMap C.isPrimitive_nullClass]
+  exact Submodule.comap_mono (Submodule.span_le.mpr
+    (Set.singleton_subset_iff.mpr C.nullClass_mem_spanSubmodule))
+
+/-- `Mbar^sat` is nondegenerate inside `E`. -/
+instance instIsNondegenerateRestrictIsotropicQuotientSaturation :
+    ((E).restrict C.isotropicQuotientSaturation).IsNondegenerate := by
+  rw [C.isotropicQuotientSaturation_eq_orthogonal_isotropicQuotientOrthogonal]
+  exact ((E).isNondegenerate_restrict_orthogonal_iff C.isotropicQuotientOrthogonal).mpr
+    C.instIsNondegenerateRestrictIsotropicQuotientOrthogonal
+
+/-- Isometry identifying `M / ℤδ` with `Mbar ⊆ E`. -/
+noncomputable def cycleQuotientIsometryRestrict :
+    Isometry C.cycleQuotientLattice ((E).restrict C.isotropicQuotientCycle) :=
+  L.radicalQuotientIsometryIsotropicQuotientRestrict
+    (C.nullOrthogonal_def ▸ C.spanSubmodule_le_nullOrthogonal)
+    C.isotropicQuotientCycle_eq_map C.ker_toCycleQuotient
+
+/-- Isometry identifying `M^sat / ℤδ` with `Mbar^sat ⊆ E`. -/
+noncomputable def saturatedCycleQuotientIsometryRestrict [L.IsNondegenerate] :
+    Isometry C.saturatedCycleQuotientLattice ((E).restrict C.isotropicQuotientSaturation) :=
+  L.radicalQuotientIsometryIsotropicQuotientRestrict
+    (C.nullOrthogonal_def ▸ C.saturationSubmodule_le_nullOrthogonal)
+    C.isotropicQuotientSaturation_eq_map C.ker_toSaturatedCycleQuotient
+
+/-- The saturated cycle quotient isometry sends a representative to its isotropic quotient class. -/
+@[simp] theorem saturatedCycleQuotientIsometryRestrict_apply [L.IsNondegenerate]
+    (x : C.saturationSubmodule) :
+    (((E).restrictCarrierEquiv C.isotropicQuotientSaturation).symm
+      (C.saturatedCycleQuotientIsometryRestrict.carrierEquiv (C.toSaturatedCycleQuotient x)) : E) =
+      L.isotropicQuotientMap C.nullClass
+        (Submodule.inclusion (C.nullOrthogonal_def ▸ C.saturationSubmodule_le_nullOrthogonal) x) :=
+  L.radicalQuotientIsometryIsotropicQuotientRestrict_apply
+    (C.nullOrthogonal_def ▸ C.saturationSubmodule_le_nullOrthogonal)
+    C.isotropicQuotientSaturation_eq_map C.ker_toSaturatedCycleQuotient x
+
+/-- The cycle quotient isometry sends a representative to its isotropic quotient class. -/
+@[simp] theorem cycleQuotientIsometryRestrict_apply
+    (x : C.spanSubmodule) :
+    (((E).restrictCarrierEquiv C.isotropicQuotientCycle).symm
+      (C.cycleQuotientIsometryRestrict.carrierEquiv (C.toCycleQuotient x)) : E) =
+      L.isotropicQuotientMap C.nullClass
+        (Submodule.inclusion (C.nullOrthogonal_def ▸ C.spanSubmodule_le_nullOrthogonal) x) :=
+  L.radicalQuotientIsometryIsotropicQuotientRestrict_apply
+    (C.nullOrthogonal_def ▸ C.spanSubmodule_le_nullOrthogonal)
+    C.isotropicQuotientCycle_eq_map C.ker_toCycleQuotient x
+
+/-- The discriminant of `Mbar` in `E` is `n`. -/
+@[simp]
+theorem discriminant_restrict_isotropicQuotientCycle :
+    ((E).restrict C.isotropicQuotientCycle).discriminant = n := by
+  rw [← C.cycleQuotientIsometryRestrict.discriminant_eq, C.discriminant_cycleQuotientLattice]
+
+/-- The discriminant of `Mbar^sat` satisfies `disc(Mbar^sat) * s ^ 2 = n`. -/
+theorem discriminant_restrict_isotropicQuotientSaturation_mul_saturationIndex_sq
+    [L.IsNondegenerate] :
+    ((E).restrict C.isotropicQuotientSaturation).discriminant * C.saturationIndex ^ 2 = n := by
+  rw [← C.saturatedCycleQuotientIsometryRestrict.discriminant_eq]
+  exact C.discriminant_saturatedCycleQuotientLattice_mul_saturationIndex_sq
+
+/-- The index `[Mbar^sat : Mbar]` equals the saturation index `s`. -/
+theorem natCard_quotient_isotropicQuotientCycle_submoduleOf_isotropicQuotientSaturation
+    [L.IsNondegenerate] :
+    Nat.card (C.isotropicQuotientSaturation ⧸
+      C.isotropicQuotientCycle.submoduleOf C.isotropicQuotientSaturation) = C.saturationIndex :=
+  (Submodule.natCard_quotient_submoduleOf C.isotropicQuotientCycle
+    C.isotropicQuotientSaturation).trans (by
+    rw [isotropicQuotientSaturation_def, Submodule.relIndex_saturation,
+      C.natCard_torsion_isotropicQuotientCycle])
+
+variable [L.IsNondegenerate]
+
+/-- The double orthogonal of the span of the components is its saturation. -/
+theorem orthogonal_cycleOrthogonal_eq_saturationSubmodule :
+    L.integralForm.orthogonal C.cycleOrthogonal = C.saturationSubmodule := by
+  rw [C.cycleOrthogonal_def, L.orthogonal_orthogonal_eq_saturation, C.saturationSubmodule_def]
+
+/-- The radical of the orthogonal complement of the components is the null line. -/
+theorem cycleOrthogonal_inf_orthogonal_eq_span_nullClass :
+    C.cycleOrthogonal ⊓ L.integralForm.orthogonal C.cycleOrthogonal = ℤ ∙ C.nullClass := by
+  apply le_antisymm
+  · rintro x ⟨hx, hx'⟩
+    rw [C.orthogonal_cycleOrthogonal_eq_saturationSubmodule] at hx'
+    refine C.ker_toSaturatedCycleQuotient.le (show (⟨x, hx'⟩ : C.saturationSubmodule) ∈
+      LinearMap.ker C.toSaturatedCycleQuotient from ?_)
+    rw [LinearMap.mem_ker, toSaturatedCycleQuotient,
+      restrictRadicalQuotientMap_eq_zero_iff_forall]
+    intro y
+    have hy := C.orthogonal_cycleOrthogonal_eq_saturationSubmodule.ge y.property
+    exact LinearMap.BilinForm.mem_orthogonal_iff.mp hy x hx
+  · refine (span_le.mpr ∘ Set.singleton_subset_iff.mpr) ⟨C.nullClass_mem_cycleOrthogonal, ?_⟩
+    rw [C.orthogonal_cycleOrthogonal_eq_saturationSubmodule]
+    exact C.spanSubmodule_le_saturationSubmodule C.nullClass_mem_spanSubmodule
 
 end SquareZeroCycle
 

@@ -14,7 +14,9 @@ Deleting entries of a list never increases its number of sign variations
 (`List.Sublist.signVariations_le`). Consequently, giving the zero entries of a list nonzero values
 never decreases it (`List.signVariations_le_of_forall₂`), and the zero entries can always be given
 values `±1` without changing it (`List.exists_forall₂_signVariations_eq`): each zero takes the
-sign of the nearest nonzero entry to its left, or to its right when there is none.
+sign of the nearest nonzero entry to its left, or to its right when there is none. A list whose
+nonzero entries have the signs of entries of `l` at increasing positions has at most as many sign
+variations as `l` (`List.signVariations_ofFn_le_of_strictMonoOn`).
 
 For a tuple `y` of `n + 1` nonzero entries and its alternation `y'ᵢ = (-1)ⁱ yᵢ`, every adjacent pair
 is a sign change of exactly one of `y` and `y'`, so their sign variations add up to `n`
@@ -49,6 +51,46 @@ theorem signVariations_le_of_forall₂ {l₁ l₂ : List R}
       · simpa using ih.cons b
       · simpa [ha, hab ha] using ih.cons_cons a
   simpa using hsub.signVariations_le
+
+/-- If every nonzero entry of `v` has the sign of an entry of `l`, at positions of `l` that
+increase with the position in `v`, then `v` has at most as many sign variations as `l`. -/
+theorem signVariations_ofFn_le_of_strictMonoOn {m : ℕ} {v : Fin m → R} {l : List R}
+    {ι : Fin m → ℕ}
+    (hι : ∀ r, v r ≠ 0 → ∃ h : ι r < l.length, SignType.sign (v r) = SignType.sign l[ι r])
+    (hmono : StrictMonoOn ι {r | v r ≠ 0}) :
+    (ofFn v).signVariations ≤ l.signVariations := by
+  -- The signs of the nonzero entries of `v` form a sublist of the signs of `l`.
+  suffices h : ((ofFn v).filter fun x ↦ !decide (x = 0)).map SignType.sign <+
+      l.map SignType.sign by
+    simpa using h.signVariations_le
+  induction m generalizing l with
+  | zero => simp
+  | succ m ih =>
+    have hι' : ∀ r : Fin m, v r.succ ≠ 0 → ∃ h : ι r.succ < l.length,
+        SignType.sign (v r.succ) = SignType.sign l[ι r.succ] := fun r ↦ hι r.succ
+    rw [ofFn_succ]
+    by_cases h0 : v 0 = 0
+    · simpa [h0] using ih hι' fun r hr s hs hrs ↦ hmono hr hs (Fin.succ_lt_succ_iff.2 hrs)
+    obtain ⟨hlt, hsign⟩ := hι 0 h0
+    have hpos : ∀ r : Fin m, v r.succ ≠ 0 → ι 0 < ι r.succ := fun r hr ↦
+      hmono h0 hr (Fin.succ_pos r)
+    -- The remaining nonzero entries are matched in the entries of `l` after position `ι 0`.
+    have key := ih (l := l.drop (ι 0 + 1)) (ι := fun r ↦ ι r.succ - (ι 0 + 1))
+      (fun r hr ↦ by
+        obtain ⟨h, hs⟩ := hι' r hr
+        have := hpos r hr
+        refine ⟨by simp; omega, ?_⟩
+        rw [hs, getElem_drop]
+        congr 2
+        omega)
+      (fun r hr s hs hrs ↦ by
+        have := hpos r hr
+        have := hpos s hs
+        have := hmono hr hs (Fin.succ_lt_succ_iff.2 hrs)
+        dsimp only
+        omega)
+    rw [← take_append_drop (ι 0) l, drop_eq_getElem_cons hlt, map_append, map_cons]
+    simpa [h0, hsign] using sublist_append_of_sublist_right (key.cons_cons _)
 
 end Order
 

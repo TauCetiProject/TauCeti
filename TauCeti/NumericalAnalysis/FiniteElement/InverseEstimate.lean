@@ -5,15 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
 public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.IteratedFDeriv.InverseEstimate
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Measure.Hausdorff
+import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
 
 /-!
 # Local inverse estimates and discrete trace inequalities on shape-regular cells
@@ -45,7 +52,12 @@ reference inverse inequality holds because the space is finite-dimensional and, 
 every polynomial `w` with `Dᵐ w = 0` also has `Dˡ w = 0`, so that on it the seminorm `‖Dᵐ ·‖`
 controls `‖Dˡ ·‖` (`TauCeti.exists_eLpNorm_iteratedFDeriv_le_mul_eLpNorm_iteratedFDeriv`). There
 `P_K` is the same space, polynomials being invariant under affine changes of variables, which
-gives the local inverse estimate for polynomials (`TauCeti.exists_inverse_estimate`).
+gives the local inverse estimate for polynomials (`TauCeti.exists_inverse_estimate`). With
+`m = l = 0` and `q = ∞` it bounds the values of a polynomial on the closed cell by its `Lᵖ` norm
+(`TauCeti.exists_abs_apply_le_mul_lpNorm`).
+
+At `l = 1`, `m = 0` and `p = q = ∞` this bounds the gradient of a polynomial pointwise by its
+maximum (`TauCeti.exists_norm_gradient_le`).
 
 The same two steps give the **discrete trace inequality** (`TauCeti.exists_discrete_trace`): for
 `1 ≤ p ≤ ∞`, a polynomial `v` of degree at most `k` and a facet `F` of a cell `K` with
@@ -72,7 +84,7 @@ bound the face terms of nonconforming and discontinuous Galerkin methods.
 public section
 
 open Metric Set MeasureTheory Affine
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Gradient
 
 namespace TauCeti
 
@@ -215,6 +227,70 @@ theorem exists_inverse_estimate {d : ℕ} [NeZero d] (k : ℕ) {l m : ℕ} (hml 
     (fun w hw ↦ by simpa only [ENNReal.ofReal_coe_nnreal] using hC₀ w hw) σ
   exact ⟨C, hC, fun K hK v hv ↦ hCK K hK v (comp_affineMap_mem_polynomialsDegLE hv K.cellMap)⟩
 
+/-- **Pointwise inverse estimate.** Let `1 ≤ p ≤ ∞`. For every degree bound `k` and every real `σ`
+there is `C ≥ 0` such that on every `d`-simplex `K` of `ℝᵈ` with `h_K ≤ σ ρ_K`, every polynomial
+`v` of degree at most `k` satisfies `|v x| ≤ C h_K ^ (-d/p) ‖v‖_{Lᵖ(K)}` at every point `x` of the
+closed cell. -/
+theorem exists_abs_apply_le_mul_lpNorm {d : ℕ} [NeZero d] (k : ℕ) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (σ : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d,
+      K.cellDiam ≤ σ * K.cellInball → ∀ v ∈ polynomialsDegLE (Fin d) k, ∀ x ∈ K.closedInterior,
+        |v x| ≤ C * K.cellDiam ^ (-((d : ℝ) / p.toReal)) *
+          lpNorm v p (volume.restrict K.closedInterior) := by
+  obtain ⟨C, hC, hCK⟩ := exists_inverse_estimate (d := d) k le_rfl hp le_top σ (m := 0) (l := 0)
+  refine ⟨C, hC, fun K hK v hv x hx ↦ ?_⟩
+  have hcont := (contDiff_of_mem_polynomialsDegLE (n := 0) hv).continuous
+  have hx' : x ∈ closure (interior K.closedInterior) := by
+    rwa [← K.coe_cellOpen, K.closure_cellOpen
+      (K.cellOpen_nonempty (K.affineSpan_eq_top finrank_euclideanSpace_fin))]
+  have h := (hcont.continuousWithinAt.eNorm_le_eLpNorm_top_restrict_of_mem_closure_interior
+    (μ := volume) hx').trans (by simpa only [eLpNorm_iteratedFDeriv_zero] using hCK K hK v hv)
+  have hfin : eLpNorm v p (volume.restrict K.closedInterior) ≠ ∞ :=
+    (hcont.continuousOn.memLp_restrict_of_subset_isCompact K.isCompact_closedInterior
+      K.isClosed_closedInterior.measurableSet subset_rfl p).eLpNorm_ne_top
+  have hexp : ((0 : ℕ) : ℝ) - (0 : ℕ) + d * ((⊤ : ℝ≥0∞)⁻¹.toReal - p⁻¹.toReal) =
+      -((d : ℝ) / p.toReal) := by
+    simp only [ENNReal.toReal_inv, ENNReal.inv_top, ENNReal.toReal_zero]
+    ring
+  rw [hexp] at h
+  have hr := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin) h
+  rwa [toReal_eNorm, Real.norm_eq_abs, ENNReal.toReal_mul, ENNReal.toReal_ofReal
+    (mul_nonneg hC (Real.rpow_nonneg K.cellDiam_nonneg _)), toReal_eLpNorm] at hr
+
+/-- **Pointwise inverse estimate for the gradient** on shape-regular cells. For every real `σ`
+there is `C ≥ 0` such that for every `d`-simplex `K` of `ℝᵈ` with `h_K ≤ σ ρ_K` and every
+polynomial `v` of total degree at most `k` with `|v| ≤ B` on the closed cell, `‖∇v‖ ≤ C h_K⁻¹ B`
+there. -/
+theorem exists_norm_gradient_le (d : ℕ) [NeZero d] (k : ℕ) (σ : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d,
+      K.cellDiam ≤ σ * K.cellInball → ∀ v ∈ polynomialsDegLE (Fin d) k, ∀ B : ℝ,
+        (∀ x ∈ K.closedInterior, |v x| ≤ B) →
+        ∀ x ∈ K.closedInterior, ‖∇ v x‖ ≤ C * (K.cellDiam⁻¹ * B) := by
+  obtain ⟨C, hC0, hC⟩ := exists_inverse_estimate (d := d) k (l := 1) (m := 0) zero_le_one
+    (p := ∞) (q := ∞) le_top le_top σ
+  refine ⟨C, hC0, fun K hK v hv B hB x hx ↦ ?_⟩
+  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB x hx)
+  have h := hC K hK v hv
+  have hh := K.cellDiam_pos
+  rw [eLpNorm_iteratedFDeriv_zero] at h
+  have hvB : eLpNorm v ∞ (volume.restrict K.closedInterior) ≤ ENNReal.ofReal B := by
+    rw [eLpNorm_exponent_top
+      (contDiff_of_mem_polynomialsDegLE (n := 0) hv).continuous.aestronglyMeasurable]
+    refine eLpNormEssSup_le_of_ae_bound ?_
+    exact (ae_restrict_iff' K.isClosed_closedInterior.measurableSet).2 (ae_of_all _ hB)
+  have hcont : Continuous (iteratedFDeriv ℝ 1 v) :=
+    (contDiff_of_mem_polynomialsDegLE (n := 1) hv).continuous_iteratedFDeriv le_rfl
+  have hx' : x ∈ closure (interior K.closedInterior) := by
+    rwa [← K.coe_cellOpen, K.closure_cellOpen
+      (K.cellOpen_nonempty (K.affineSpan_eq_top finrank_euclideanSpace_fin))]
+  have h1 : ‖iteratedFDeriv ℝ 1 v x‖ₑ ≤ ENNReal.ofReal (C * (K.cellDiam⁻¹ * B)) := by
+    refine (hcont.continuousWithinAt.eNorm_le_eLpNorm_top_restrict_of_mem_closure_interior
+      (μ := volume) hx').trans (h.trans ((mul_le_mul_right hvB _).trans_eq ?_))
+    rw [← ENNReal.ofReal_mul (by positivity)]
+    simp [Real.rpow_neg_one, mul_assoc]
+  rw [← ofReal_norm, ENNReal.ofReal_le_ofReal_iff (by positivity), norm_iteratedFDeriv_one] at h1
+  rwa [norm_gradient_eq_norm_fderiv]
+
 /-- Transfer of a trace inequality from the reference simplex to a cell `K`: an estimate
 `‖v ∘ F_K‖_{Lᵖ(F̂ᵢ)} ≤ C₀ ‖v ∘ F_K‖_{Lᵖ(K̂)}` on the facet `F̂ᵢ` of `K̂` opposite its vertex `i`
 gives `‖v‖_{Lᵖ(Fᵢ)} ≤ (‖J_K‖ⁿ |det J_K|⁻¹) ^ (1/p) C₀ ‖v‖_{Lᵖ(K)}` on the facet `Fᵢ` of `K`, both
@@ -303,5 +379,38 @@ theorem exists_discrete_trace {d : ℕ} [NeZero d] (k : ℕ) {p : ℝ≥0∞} (h
         rw [Real.mul_rpow (by positivity) (by positivity), Real.inv_rpow hh.le,
           Real.rpow_neg hh.le]
         ring
+
+/-- The squared L² discrete trace inequality with Euclidean surface measure. The diameter
+on the left is that of the whole cell, even for a facet of smaller diameter. -/
+theorem exists_cellDiam_mul_setIntegral_sq_le {d : ℕ} [NeZero d] (k : ℕ) (σ : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d,
+      K.cellDiam ≤ σ * K.cellInball → ∀ f ∈ polynomialsDegLE (Fin d) k, ∀ i : Fin (d + 1),
+        K.cellDiam * (∫ x in (K.faceOpposite i).closedInterior, f x ^ 2 ∂μHE[d - 1]) ≤
+          C ^ 2 * ∫ x in K.closedInterior, f x ^ 2 := by
+  obtain ⟨B, hB, htrace⟩ := exists_discrete_trace (d := d) k (p := 2) one_le_two σ
+  let a := Measure.addHaarScalarFactor (volume : Measure (EuclideanSpace ℝ (Fin (d - 1))))
+    μH[((d - 1 : ℕ) : ℝ)]
+  refine ⟨Real.sqrt a * B, by positivity, fun K hK f hf i ↦ ?_⟩
+  have hc := (contDiff_of_mem_polynomialsDegLE (n := 0) hf).continuous
+  have hmem := K.memLp_euclideanHausdorffMeasure_of_mem_polynomialsDegLE hf (ENNReal.ofReal 2)
+  rw [EuclideanSpace.euclideanHausdorffMeasure_eq_volume] at hmem
+  have ht := htrace K hK f hf i
+  rw [← Nat.cast_pred (NeZero.pos d)] at ht
+  have hd := K.cellDiam_pos
+  have hsq := integral_rpow_le_mul_integral_rpow_of_eLpNorm_le
+    (μ := μH[((d - 1 : ℕ) : ℝ)].restrict (K.faceOpposite i).closedInterior)
+    (u := fun x ↦ ‖f x‖) (c := B * K.cellDiam ^ (-(2 : ℝ≥0∞)⁻¹.toReal))
+    zero_lt_two (by positivity) (ae_of_all _ fun x ↦ norm_nonneg _)
+    (ae_of_all _ fun x ↦ norm_nonneg _) hmem.norm
+    (by simpa only [ENNReal.ofReal_ofNat, eLpNorm_norm f hc.aestronglyMeasurable] using ht)
+  simp only [Real.rpow_two, Real.norm_eq_abs, sq_abs] at hsq
+  rw [mul_pow, ← Real.rpow_mul_natCast hd.le] at hsq
+  norm_num [ENNReal.toReal_inv, Real.rpow_neg_one] at hsq
+  simp only [Measure.euclideanHausdorffMeasure_def, Measure.restrict_smul,
+    integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
+  rw [mul_pow, Real.sq_sqrt (by positivity)]
+  refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hsq
+    (NNReal.coe_nonneg a)) hd.le).trans_eq ?_
+  field_simp
 
 end TauCeti

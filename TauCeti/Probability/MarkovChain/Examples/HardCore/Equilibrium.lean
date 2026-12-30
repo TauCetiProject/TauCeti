@@ -144,7 +144,7 @@ theorem tendsto_tvDist (a : ℝ≥0) (ha : 0 < a) (ν : Measure (State G))
   let := isIrreducible G (activityProbability a) hp hq
   let := (isAperiodic G (activityProbability a) hp hq).isIrreducible_parallelComp
     (isAperiodic G (activityProbability a) hp hq)
-  simpa only [((invariant G a).pow _).def] using
+  simpa only [(invariant G a).pow_comp _] using
     (kernel G (activityProbability a)).tendsto_tvDist_pow_comp_of_parallelComp_isRecurrent
       (Kernel.isRecurrent_of_finite (κ := kernel G (activityProbability a) ∥ₖ
         kernel G (activityProbability a)) (empty G, empty G)) ν (G.hardCorePMF a).toMeasure

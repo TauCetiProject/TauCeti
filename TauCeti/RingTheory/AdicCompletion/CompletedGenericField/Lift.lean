@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.AdicCompletion.CompletedGenericField.Basic
 
 import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Algebra
+import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Valuation.Integers
 import Mathlib.GroupTheory.ArchimedeanDensely
 
@@ -175,28 +176,10 @@ theorem valuation_completedGenericField_hom
     (x : completedGenericField π hπ) : Valued.v (g x) = Valued.v x := by
   let := isRegularLocalRing_completedGenericIntegers π hπ
   let := isDiscreteValuationRing_completedGenericIntegers π hπ
-  have hparam : Valued.v (algebraMap (completedGenericIntegers π') (completedGenericField π' hπ')
-      (k (algebraMap A (completedGenericIntegers π) π))) =
-      Valued.v (algebraMap (completedGenericIntegers π) (completedGenericField π hπ)
-        (algebraMap A (completedGenericIntegers π) π)) := by
-    obtain ⟨u, hu⟩ := hk
-    rw [← IsScalarTower.algebraMap_apply A (completedGenericIntegers π),
-      valuation_completedGenericField_algebraMap]
-    have h := valuation_completedGenericField_algebraMap π' hπ'
-    rwa [IsScalarTower.algebraMap_apply B (completedGenericIntegers π'), ← hu, map_mul, map_mul,
-      (completedGenericField_integers π' hπ').valuation_unit, mul_one] at h
-  have hval (a : completedGenericIntegers π) :
-      Valued.v (g (algebraMap (completedGenericIntegers π) (completedGenericField π hπ) a)) =
-        Valued.v (algebraMap (completedGenericIntegers π) (completedGenericField π hπ) a) := by
-    rcases eq_or_ne a 0 with rfl | ha
-    · simp
-    obtain ⟨n, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible ha
-      (irreducible_completedGenericIntegers π hπ)
-    rw [hg]
-    simp only [map_mul, map_pow, (completedGenericField_integers π hπ).valuation_unit,
-      (completedGenericField_integers π' hπ').one_of_isUnit (u.isUnit.map k), one_mul, hparam]
-  obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (A := completedGenericIntegers π) x
-  rw [map_div₀, map_div₀, map_div₀, hval, hval]
+  let := isRegularLocalRing_completedGenericIntegers π' hπ'
+  let := isDiscreteValuationRing_completedGenericIntegers π' hπ'
+  exact TauCeti.IsDiscreteValuationRing.valuation_map_eq_of_irreducible hg
+    (hk.symm.irreducible (irreducible_completedGenericIntegers π' hπ')) x
 
 variable (hzero : f π ≠ 0)
 

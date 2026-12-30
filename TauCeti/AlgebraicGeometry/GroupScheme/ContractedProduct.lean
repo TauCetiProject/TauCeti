@@ -47,6 +47,11 @@ of `H` is the image of the class of `P`.
 * `CategoryTheory.Sheaf.Torsor.contractedProductSchemeIsoOfSection` and
   `CategoryTheory.Sheaf.Torsor.contractedProductSchemeTrivialIso`: a global section of `P` gives
   `P ×^G X ≅ X`, and `G ×^G X ≅ X`.
+* `TauCeti.GroupScheme.contractedProductScheme_of_isTorsor`: a property of the structure morphism
+  of `X` which is stable under base change and descends along fppf coverings passes to `P ×^G X`;
+  in particular `smooth_contractedProductScheme`.
+* `TauCeti.GroupScheme.exists_section_contractedProductScheme_iff`: `P ×^G X` has a section over
+  `S` if and only if there is a `G`-equivariant morphism `P ⟶ X`.
 * `TauCeti.GroupScheme.pullbackContractedProductSchemeIso`: for a `G`-torsor `P` and
   `p : S' ⟶ S`, `(P ×^G X) ×_S S' ≅ (P ×_S S') ×^(G ×_S S') (X ×_S S')`.
 * `TauCeti.GroupScheme.pushforwardTorsor φ P`: the `H`-torsor representing `Torsor.map φ P`,
@@ -210,6 +215,65 @@ end CategoryTheory.Sheaf.Torsor
 namespace TauCeti.GroupScheme
 
 open GrothendieckTopology
+
+section IsTorsor
+
+open Limits MonoidalCategory CartesianMonoidalCategory
+open scoped MonObj
+
+variable {S : Scheme.{u}} {G : Grp (Over S)} {P : Over S} [ModObj G.X P]
+  (h : (Scheme.fppfTopology.over S).IsTorsor G P) (X : Over S) [ModObj G.X X] [IsAffineHom X.hom]
+  [HasWeakSheafify (Scheme.fppfTopology.over S) (Type (max u w))]
+  [(Scheme.fppfTopology.over S).WEqualsLocallyBijective (Type (max u w))]
+
+/-- Let `Q` be a property of morphisms of schemes which is stable under base change and descends
+along flat, surjective morphisms locally of finite presentation. If the structure morphism of `X`
+has `Q`, so does that of the contracted product `P ×^G X`, for every `G`-torsor `P`. -/
+theorem contractedProductScheme_of_isTorsor (Q : MorphismProperty Scheme.{u})
+    [Q.IsStableUnderBaseChange]
+    [Q.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)] (hX : Q X.hom) :
+    Q ((h.toTorsor.{w}).contractedProductScheme X).hom := by
+  obtain ⟨Z, q, x, _, _, _, hx⟩ := exists_comp_hom_eq_of_isTorsor h
+  have : Q.RespectsIso := MorphismProperty.IsStableUnderBaseChange.respectsIso
+  let T : Over S := Over.mk q
+  let e := (h.toTorsor.{w}).pullbackContractedProductSchemeIsoOfSection X
+    ((h.toTorsorSectionEquiv (op T)).symm (Over.homMk x hx))
+  refine MorphismProperty.of_pullback_snd_of_descendsAlong
+    (Q := @Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation) (g := q) ⟨⟨‹_›, ‹_›⟩, ‹_›⟩ ?_
+  -- The structure morphism of `(Over.pullback q).obj Y` is `pullback.snd Y.hom q`.
+  have hX' : Q ((Over.pullback T.hom).obj X).hom := Q.pullback_snd _ _ hX
+  rw [← Q.cancel_left_of_respectsIso e.hom.left, Over.w e.hom] at hX'
+  exact hX'
+
+/-- The contracted product of a torsor with a scheme smooth over `S` is smooth over `S`. -/
+theorem smooth_contractedProductScheme [Smooth X.hom] :
+    Smooth ((h.toTorsor.{w}).contractedProductScheme X).hom := by
+  have : IsZariskiLocalAtTarget @Smooth.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtTarget @Smooth.{u} (Q := @RingHom.Smooth)
+  have := MorphismProperty.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation
+    @Smooth.{u}
+  exact contractedProductScheme_of_isTorsor h X @Smooth ‹_›
+
+/-- **Sections of a contracted product are equivariant morphisms.** For a `G`-torsor `P` and a
+scheme `X` affine over `S` with an action of `G`, the scheme `P ×^G X` has a section over `S` if
+and only if there is a `G`-equivariant morphism `P ⟶ X` over `S`. -/
+theorem exists_section_contractedProductScheme_iff :
+    (∃ s, s ≫ ((h.toTorsor.{w}).contractedProductScheme X).hom = 𝟙 S) ↔
+      ∃ f : P ⟶ X, IsModHom G.X f := by
+  let F := h.toTorsor.{w}
+  let Y := (Scheme.fppfTopology.over S).uliftYonedaMulActionSheaf.{w} G X
+  let e := (F.contractedProductSchemeRepresentableBy X).homEquiv (X := 𝟙_ (Over S))
+  let c := (F.contractedProductSectionsEquiv Y).trans h.toTorsorMulActionSheafHomEquiv
+  constructor
+  · rintro ⟨s, hs⟩
+    obtain ⟨σ, hσ⟩ := Functor.nonempty_sections_of_isInitial _
+      (initialOpOfTerminal (isTerminalTensorUnit (C := Over S))) (e (Over.homMk s hs))
+    exact ⟨_, (c ⟨σ, hσ⟩).property⟩
+  · rintro ⟨f, hf⟩
+    let s := e.symm ((c.symm ⟨f, hf⟩).val (op (𝟙_ (Over S))))
+    exact ⟨s.left, Over.w s⟩
+
+end IsTorsor
 
 section Pushforward
 

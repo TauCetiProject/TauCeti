@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.Quasicategory.InnerFibration
+public import Mathlib.AlgebraicTopology.SimplicialSet.CompStruct
 public import Mathlib.AlgebraicTopology.SimplicialSet.KanComplex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Op
 
@@ -21,7 +22,10 @@ an `(n + 1)`-simplex of `Y` extends to an `(n + 1)`-simplex of `X` over it
 `SSet.KanComplex.iff` for Kan complexes, which also gives the horn-extension criterion
 `SSet.kanComplex_of_hornFilling`. It reduces horn-lifting conditions to statements about
 simplices and their faces, which is how such conditions are transported along constructions
-that act on simplices, such as universe lifts.
+that act on simplices, such as universe lifts. In dimension one, lifting against `Λ[1, i] ⟶ Δ[1]` is
+lifting edges with one prescribed endpoint, the target for `i = 1` and the source for `i = 0`
+(`SSet.Edge.hasLiftingProperty_horn_one_of_exists_edge`,
+`SSet.Edge.exists_edge_of_hasLiftingProperty_horn_one`).
 
 Kan fibrations and inner fibrations are the maps with the right lifting property with respect
 to all horn inclusions, respectively all inner horn inclusions
@@ -40,7 +44,9 @@ the `0`th are constant at a vertex is compatible on the horn `Λ[n + 2, 0]`
 of their last faces (`SSet.horn.edge_two_zero_eq_ι_app`, `SSet.horn.edge_three_zero_eq_ι_app`).
 The two targets of the span `Λ[2, 0]` and the two sources of the cospan `Λ[2, 2]` include into
 these horns through `SSet.horn₂₀.ιTargets` and `SSet.horn₂₂.ιSources`, which horn reversal
-exchanges (`SSet.horn₂₂.ιSources_comp_opIso_inv`).
+exchanges (`SSet.horn₂₂.ιSources_comp_opIso_inv`). The first source of `Λ[2, 2]`, Mathlib's vertex
+`SSet.horn.const 0 2 0`, is the source of its edge from `0` to `2`
+(`SSet.horn₂₂.const_horn_const_zero`).
 -/
 
 public section
@@ -209,6 +215,39 @@ lemma horn.δ_yonedaEquiv_eq_iff_one {i j : Fin 2} (hj : j ≠ i)
   rw [← cancel_epi (horn.ι i j hj), horn.ι_ι_assoc, ← stdSimplex.yonedaEquiv_δ_comp,
     Equiv.apply_eq_iff_eq]
 
+/-- Lifting edges with prescribed `j`-th face, that is with prescribed target for `j = 0` and with
+prescribed source for `j = 1`, suffices to lift against `Λ[1, i] ⟶ Δ[1]` for `i ≠ j`. -/
+lemma Edge.hasLiftingProperty_horn_one_of_exists_edge (q : X ⟶ Y) {i j : Fin 2} (hj : j ≠ i)
+    (lift : ∀ (x : X _⦋0⦌) (e : Y _⦋1⦌), Y.δ j e = q.app _ x →
+      ∃ g : X _⦋1⦌, X.δ j g = x ∧ q.app _ g = e) :
+    HasLiftingProperty Λ[1, i].ι q where
+  sq_hasLift {a b} sq := by
+    let x := yonedaEquiv (horn.ι i j hj ≫ a)
+    have hx : Y.δ j (yonedaEquiv b) = q.app _ x := by
+      simpa only [x, ← Category.assoc, yonedaEquiv_comp] using
+        (horn.δ_yonedaEquiv_eq_iff_one hj).2 sq.w.symm
+    obtain ⟨g, hg, hqg⟩ := lift x _ hx
+    refine ⟨⟨{ l := yonedaEquiv.symm g, fac_left := ?_, fac_right := ?_ }⟩⟩
+    · apply (horn.δ_yonedaEquiv_eq_iff_one hj).1
+      simpa only [Equiv.apply_symm_apply] using hg
+    · rw [yonedaEquiv_symm_comp, hqg, Equiv.symm_apply_apply]
+
+/-- If `q : X ⟶ Y` has the right lifting property with respect to `Λ[1, i] ⟶ Δ[1]` and `j ≠ i`,
+every edge of `Y` whose `j`-th face is the image of a vertex `x` of `X` is the image of an edge of
+`X` with `j`-th face `x`. So `Λ[1, 1]` lifts edges with prescribed target, and `Λ[1, 0]` lifts edges
+with prescribed source. -/
+lemma Edge.exists_edge_of_hasLiftingProperty_horn_one (q : X ⟶ Y) {i j : Fin 2} (hj : j ≠ i)
+    [HasLiftingProperty Λ[1, i].ι q] (x : X _⦋0⦌) (f : Y _⦋1⦌) (hf : Y.δ j f = q.app _ x) :
+    ∃ g : X _⦋1⦌, X.δ j g = x ∧ q.app _ g = f := by
+  have := horn.isIso_ι_one i j hj
+  have sq : CommSq (inv (horn.ι i j hj) ≫ yonedaEquiv.symm x) Λ[1, i].ι q (yonedaEquiv.symm f) :=
+    ⟨((horn.δ_yonedaEquiv_eq_iff_one hj).1 (by simp [hf, yonedaEquiv_const])).symm⟩
+  obtain ⟨g, hg⟩ := yonedaEquiv.symm.surjective sq.lift
+  refine ⟨g, ?_, yonedaEquiv.symm.injective ?_⟩
+  · have := (horn.δ_yonedaEquiv_eq_iff_one hj).2 sq.fac_left
+    rwa [← hg, IsIso.hom_inv_id_assoc, Equiv.apply_symm_apply, Equiv.apply_symm_apply] at this
+  · rw [← yonedaEquiv_symm_comp, hg, sq.fac_right]
+
 namespace horn₂₀
 
 /-- The inclusion of the two targets `1` and `2` of the span `Λ[2, 0]`. -/
@@ -239,6 +278,26 @@ lemma inl_ιSources : coprod.inl ≫ ιSources.{u} = stdSimplex.δ 1 ≫ ι₀�
 lemma inr_ιSources : coprod.inr ≫ ιSources.{u} = stdSimplex.δ 1 ≫ ι₁₂ :=
   coprod.inr_desc _ _
 
+/-- The vertex `0` of `Λ[2, 2]` is the source of its edge from `0` to `2`. -/
+lemma const_horn_const_zero :
+    (const (horn.const 0 2 0 (.op ⦋0⦌)) : Δ[0] ⟶ (Λ[2, 2] : SSet.{u})) =
+      stdSimplex.δ 1 ≫ ι₀₂ := by
+  rw [← yonedaEquiv_symm_zero, Equiv.symm_apply_eq]
+  apply Subtype.ext
+  ext i
+  fin_cases i
+  rfl
+
+/-- The vertex `1` of `Λ[2, 2]` is the source of its edge from `1` to `2`. -/
+lemma const_horn_const_one :
+    (const (horn.const 0 2 1 (.op ⦋0⦌)) : Δ[0] ⟶ (Λ[2, 2] : SSet.{u})) =
+      stdSimplex.δ 1 ≫ ι₁₂ := by
+  rw [← yonedaEquiv_symm_zero, Equiv.symm_apply_eq]
+  apply Subtype.ext
+  ext i
+  fin_cases i
+  rfl
+
 /-- Reversal exchanges the vertices `0` and `2` and fixes the vertex `1`, so through
 `SSet.horn.opIso` it carries the two sources of the cospan `Λ[2, 2]` to the two targets of the
 span `Λ[2, 0]`, in swapped order. -/
@@ -263,6 +322,49 @@ lemma ιSources_comp_opIso_inv :
   · simpa only [Category.assoc, coprod.braiding_hom, coprod.inr_desc_assoc, coprod.inl_map_assoc,
       inl_coprodComparison_assoc, ← Functor.map_comp, horn₂₀.inl_ιTargets,
       inr_ιSources_assoc] using h₂
+
+/-- The edge of the cospan `Λ[2, 2]` from `0` to `2`. -/
+noncomputable def edge₀₂ : (Λ[2, 2] : SSet.{u}).Edge
+    ((Λ[2, 2] : SSet.{u}).δ 1 (yonedaEquiv ι₀₂)) ((Λ[2, 2] : SSet.{u}).δ 0 (yonedaEquiv ι₀₂)) :=
+  Edge.mk (yonedaEquiv ι₀₂) rfl rfl
+
+/-- The edge of the cospan `Λ[2, 2]` from `1` to `2`. -/
+noncomputable def edge₁₂ : (Λ[2, 2] : SSet.{u}).Edge
+    ((Λ[2, 2] : SSet.{u}).δ 1 (yonedaEquiv ι₁₂)) ((Λ[2, 2] : SSet.{u}).δ 0 (yonedaEquiv ι₀₂)) :=
+  Edge.mk (yonedaEquiv ι₁₂) rfl (by
+    rw [← stdSimplex.yonedaEquiv_δ_comp, ← stdSimplex.yonedaEquiv_δ_comp, isPushout.w])
+
+@[simp]
+lemma edge₀₂_edge : edge₀₂.{u}.edge = yonedaEquiv ι₀₂ := (rfl)
+
+@[simp]
+lemma edge₁₂_edge : edge₁₂.{u}.edge = yonedaEquiv ι₁₂ := (rfl)
+
+/-- The vertices of the cospan `Λ[2, 2]` are its two sources and its target. -/
+lemma vertex_cases (k : (Λ[2, 2] : SSet.{u}) _⦋0⦌) :
+    k = (Λ[2, 2] : SSet.{u}).δ 1 (yonedaEquiv ι₀₂) ∨
+      k = (Λ[2, 2] : SSet.{u}).δ 1 (yonedaEquiv ι₁₂) ∨
+        k = (Λ[2, 2] : SSet.{u}).δ 0 (yonedaEquiv ι₀₂) := by
+  obtain ⟨i, hi⟩ := stdSimplex.obj₀Equiv.symm.surjective k.val
+  fin_cases i
+  · refine .inl (Subtype.ext (hi.symm.trans ?_))
+    ext t; fin_cases t; rfl
+  · refine .inr (.inl (Subtype.ext (hi.symm.trans ?_)))
+    ext t; fin_cases t; rfl
+  · refine .inr (.inr (Subtype.ext (hi.symm.trans ?_)))
+    ext t; fin_cases t; rfl
+
+/-- The source of the edge of the cospan from `0` to `2` is the vertex `0`. Not a `simp` lemma: the
+left side occurs in the type of `SSet.horn₂₂.edge₀₂`. -/
+lemma δ_one_yonedaEquiv_ι₀₂ : (Λ[2, 2] : SSet.{u}).δ 1 (yonedaEquiv ι₀₂) =
+    horn.const 0 2 0 (.op ⦋0⦌) := by
+  rw [← stdSimplex.yonedaEquiv_δ_comp, ← const_horn_const_zero, yonedaEquiv_const]
+
+/-- The source of the edge of the cospan from `1` to `2` is the vertex `1`. Not a `simp` lemma: the
+left side occurs in the type of `SSet.horn₂₂.edge₁₂`. -/
+lemma δ_one_yonedaEquiv_ι₁₂ : (Λ[2, 2] : SSet.{u}).δ 1 (yonedaEquiv ι₁₂) =
+    horn.const 0 2 1 (.op ⦋0⦌) := by
+  rw [← stdSimplex.yonedaEquiv_δ_comp, ← const_horn_const_one, yonedaEquiv_const]
 
 end horn₂₂
 

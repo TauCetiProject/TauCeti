@@ -7,12 +7,18 @@ module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.CategoryTheory.Abelian.Basic
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.BicartesianSq
+public import Mathlib.Topology.Sheaves.Abelian
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
+public import TauCeti.CategoryTheory.Abelian.CommSq.Basic
 import Mathlib.Algebra.Category.Grp.Zero
-import Mathlib.Topology.Sheaves.Abelian
+import Mathlib.CategoryTheory.Abelian.ShortExact
+import Mathlib.CategoryTheory.Functor.ReflectsIso.Exact
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Germ
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
-import TauCeti.Topology.Sheaves.Stalks
+import TauCeti.CategoryTheory.Abelian.CommSq.ShortExact
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
 # Stalks of kernels, cokernels and exact sequences of scheme modules
@@ -24,21 +30,28 @@ consequences of this used to compute supports `{x | M_x ≠ 0}` along morphisms 
   (`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ_injective_of_mono`), complementing Tau Ceti's
   surjectivity of epimorphisms on stalks;
 * an exact sequence of `𝒪_X`-modules is exact on stalks
-  (`AlgebraicGeometry.Scheme.Modules.exact_stalkₗ_of_exact`);
+  (`AlgebraicGeometry.Scheme.Modules.exact_stalkₗ_of_exact`), and a short complex is short exact
+  exactly when all its stalk complexes are
+  (`AlgebraicGeometry.Scheme.Modules.shortExact_iff_forall_shortExact_map_stalkFunctor`), for
+  instance the one given by a commutative square with two opposite sides isomorphisms on each stalk;
+* a pullback square is bicartesian if on each stalk one of the two maps into the final corner is an
+  isomorphism
+  (`AlgebraicGeometry.Scheme.Modules.bicartesianSq_of_isPullback_of_forall_isIso_stalkFunctor_map`);
 * `Hom.cokernelStalkLinearEquiv` identifies a cokernel stalk with the quotient by the image
   of the map on stalks, over the original local ring;
 * a module vanishes exactly when all its stalks do
   (`AlgebraicGeometry.Scheme.Modules.isZero_iff_forall_subsingleton_stalk`), and a biproduct has
   zero stalk where both summands do (`AlgebraicGeometry.Scheme.Modules.subsingleton_stalk_biprod`);
 * the kernel of a morphism injective on the stalk at `x`, and the cokernel of a morphism
-  surjective on it, have zero stalk at `x`;
+  surjective on it, have zero stalk at `x`; conversely a monomorphism is an isomorphism on the
+  stalks where its cokernel vanishes;
 * a morphism bijective on sections over every open inside `R`, for instance one restricting to an
   isomorphism over an open subscheme, is bijective on stalks at the points of `R`.
 
-Exactness and injectivity on stalks are Mathlib's results for the underlying abelian sheaves
-(`TopCat.Sheaf.exact_iff_stalkFunctor_map_exact`, `TopCat.Presheaf.stalk_mono_of_mono`); the
-remaining proofs work with germs, since stalks of sheaves of modules on the small Zariski site are
-filtered colimits of sections.
+Exactness and injectivity on stalks are the results for sheaves of modules on a ringed space
+(`SheafOfModules.exact_stalkMapCommRing_of_exact`,
+`SheafOfModules.mono_iff_forall_injective_stalkMapCommRing`); the remaining proofs work with germs,
+since stalks of sheaves of modules on the small Zariski site are filtered colimits of sections.
 -/
 
 public section
@@ -54,10 +67,8 @@ variable {X : Scheme.{u}} {M N : X.Modules}
 /-- A monomorphism of `𝒪_X`-modules is injective on every stalk. -/
 theorem Hom.stalkₗ_injective_of_mono (φ : M ⟶ N) [Mono φ] (x : X) :
     Function.Injective (φ.stalkₗ x) := by
-  have h := TopCat.Presheaf.stalk_mono_of_mono
-    ((TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X).map φ) x
-  rw [Hom.coe_stalkₗ, ← TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf_map_hom]
-  exact (AddCommGrpCat.mono_iff_injective _).mp h
+  rw [Hom.stalkₗ_eq_stalkMapCommRing]
+  exact (SheafOfModules.mono_iff_forall_injective_stalkMapCommRing φ).mp ‹Mono φ› x
 
 /-- The support of the source of a monomorphism of `𝒪_X`-modules is contained in the support
 of its target. -/
@@ -73,26 +84,61 @@ theorem Hom.setOf_nontrivial_stalk_subset_of_epi (φ : M ⟶ N) [Epi φ] :
 
 /-- An `𝒪_X`-module is zero exactly when all its stalks are zero. -/
 theorem isZero_iff_forall_subsingleton_stalk (M : X.Modules) :
-    IsZero M ↔ ∀ x : X, Subsingleton (M.presheaf.stalk x) := by
-  refine ⟨fun h x ↦ subsingleton_of_forall_eq 0 fun m ↦ ?_, fun h ↦ ?_⟩
-  · have h' := congrArg (fun φ : M ⟶ M ↦ φ.stalkₗ x m) (h.eq_zero_of_src (𝟙 M))
-    simpa using h'
-  · have h' : IsZero ((TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X).obj M) :=
-      (TopCat.Sheaf.isZero_iff_forall_isZero_stalk _).mpr fun x ↦
-        @AddCommGrpCat.isZero_of_subsingleton _ (h x)
-    rw [IsZero.iff_id_eq_zero] at h' ⊢
-    exact (TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X).map_injective (by simpa using h')
+    IsZero M ↔ ∀ x : X, Subsingleton (M.presheaf.stalk x) :=
+  -- the stalks of `M` are by definition those of the underlying sheaf of modules over `X.sheaf`
+  (SheafOfModules.isZero_iff_forall_isZero_stalkFunctor_obj (R := X.sheaf) (F := M)).trans
+    (forall_congr' fun _ ↦ ModuleCat.isZero_iff_subsingleton)
 
 /-- **Stalks are exact.** An exact sequence `M₁ ⟶ M₂ ⟶ M₃` of `𝒪_X`-modules is exact on the
 stalks at every point. -/
 theorem exact_stalkₗ_of_exact {K : ShortComplex X.Modules} (hK : K.Exact) (x : X) :
     Function.Exact (K.f.stalkₗ x) (K.g.stalkₗ x) := by
-  have h := (TopCat.Sheaf.exact_iff_stalkFunctor_map_exact _).mp
-    (hK.map (TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X)) x
-  rw [ShortComplex.ab_exact_iff_function_exact] at h
-  rw [Hom.coe_stalkₗ, Hom.coe_stalkₗ, ← TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf_map_hom,
-    ← TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf_map_hom]
-  exact h
+  rw [Hom.stalkₗ_eq_stalkMapCommRing, Hom.stalkₗ_eq_stalkMapCommRing]
+  exact SheafOfModules.exact_stalkMapCommRing_of_exact hK x
+
+/-- **Short exactness is detected on stalks**: a short complex of `𝒪_X`-modules is short exact
+exactly when all its stalk complexes are. -/
+theorem shortExact_iff_forall_shortExact_map_stalkFunctor {S : ShortComplex X.Modules} :
+    S.ShortExact ↔ ∀ x : X, (S.map (stalkFunctor x)).ShortExact := by
+  refine ⟨fun h x ↦ h.map_of_exact (stalkFunctor x), fun hS ↦ ?_⟩
+  apply ShortExact.reflects_shortExact_of_faithful
+    (TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X)
+  have h : JointlyReflectIsomorphisms fun x : X ↦
+      TopCat.Sheaf.forget AddCommGrpCat.{u} X.toTopCat ⋙
+        TopCat.Presheaf.stalkFunctor AddCommGrpCat.{u} x :=
+    ⟨fun f hf ↦ (TopCat.Presheaf.isIso_iff_stalkFunctor_map_iso f).2 hf⟩
+  -- `stalkFunctor x` is by definition the composite of `toSheaf X` with the `x`-th functor of `h`.
+  exact (h.shortExact_iff _).2 hS
+
+/-- A commutative square of `𝒪_X`-modules gives a short exact sequence, and so is bicartesian, if on
+the stalks at every point two opposite sides of it are isomorphisms. -/
+theorem shortExact_shortComplex_of_forall_isIso_stalkFunctor_map {M₁ M₂ M₃ M₄ : X.Modules}
+    {t : M₁ ⟶ M₂} {l : M₁ ⟶ M₃} {r : M₂ ⟶ M₄} {b : M₃ ⟶ M₄} (sq : CommSq t l r b)
+    (h : ∀ x : X, (IsIso ((stalkFunctor x).map t) ∧ IsIso ((stalkFunctor x).map b)) ∨
+      (IsIso ((stalkFunctor x).map l) ∧ IsIso ((stalkFunctor x).map r))) :
+    sq.shortComplex.ShortExact := by
+  refine shortExact_iff_forall_shortExact_map_stalkFunctor.mpr fun x ↦ ?_
+  have sqx := (stalkFunctor x).map_commSq sq
+  have hx : BicartesianSq ((stalkFunctor x).map t) ((stalkFunctor x).map l)
+      ((stalkFunctor x).map r) ((stalkFunctor x).map b) := by
+    rcases h x with ⟨_, _⟩ | ⟨_, _⟩
+    · exact .of_isPullback_isPushout (IsPullback.of_horiz_isIso sqx) (IsPushout.of_horiz_isIso sqx)
+    · exact .of_isPullback_isPushout (IsPullback.of_vert_isIso sqx) (IsPushout.of_vert_isIso sqx)
+  exact ShortComplex.shortExact_of_iso (sq.shortComplexMapIso (F := stalkFunctor x)).symm
+    hx.shortExact_shortComplex
+
+/-- A pullback square of `𝒪_X`-modules is bicartesian if on the stalks at every point one of the two
+maps into the final corner is an isomorphism. -/
+theorem bicartesianSq_of_isPullback_of_forall_isIso_stalkFunctor_map {M₁ M₂ M₃ M₄ : X.Modules}
+    {t : M₁ ⟶ M₂} {l : M₁ ⟶ M₃} {r : M₂ ⟶ M₄} {b : M₃ ⟶ M₄} (sq : IsPullback t l r b)
+    (h : ∀ x : X, IsIso ((stalkFunctor x).map r) ∨ IsIso ((stalkFunctor x).map b)) :
+    BicartesianSq t l r b := by
+  refine .of_shortExact_shortComplex sq.toCommSq
+    (shortExact_shortComplex_of_forall_isIso_stalkFunctor_map sq.toCommSq fun x ↦ ?_)
+  have sqx := sq.map (stalkFunctor x)
+  obtain hx | hx := h x
+  · exact .inr ⟨sqx.isIso_snd_of_isIso, hx⟩
+  · exact .inl ⟨sqx.isIso_fst_of_isIso, hx⟩
 
 /-- The stalk of a cokernel is the quotient of the target stalk by the image of the stalk map.
 This equivalence is linear over the scheme's original local ring. -/
@@ -136,6 +182,12 @@ theorem Hom.subsingleton_stalk_cokernel_of_surjective_stalkₗ (φ : M ⟶ N) {y
   obtain ⟨m, rfl⟩ := hφ n
   rw [← LinearMap.comp_apply, ← Hom.stalkₗ_comp, cokernel.condition, Hom.stalkₗ_zero,
     LinearMap.zero_apply]
+
+/-- A monomorphism of `𝒪_X`-modules is an isomorphism on the stalks where its cokernel vanishes. -/
+theorem Hom.isIso_stalkFunctor_map_of_subsingleton_stalk_cokernel (φ : M ⟶ N) [Mono φ] (x : X)
+    [h : Subsingleton ((cokernel φ).presheaf.stalk x)] : IsIso ((stalkFunctor x).map φ) := by
+  have hS := (TauCeti.cokernelSequence_shortExact φ).map_of_exact (stalkFunctor x)
+  exact hS.isIso_f_iff.mpr (AddCommGrpCat.isZero_iff_subsingleton.mpr h)
 
 /-- The biproduct of two `𝒪_X`-modules has zero stalk at every point where both summands do. -/
 theorem subsingleton_stalk_biprod {y : X} [Subsingleton (M.presheaf.stalk y)]

@@ -80,7 +80,8 @@ theorem IsOfTypeFP.subgroup (h : IsOfTypeFP R G) (H : Subgroup G) [H.FiniteIndex
     ⟨fun _ y z ↦ mul_smul _ y z⟩
   obtain ⟨m, hm⟩ := (isOfTypeFP_iff R G).mp h
   exact (isOfTypeFP_iff R H).mpr
-    ⟨m, hm.trans.of_equiv (Representation.trivialAsModuleCompHomEquiv R R H.subtype).symm⟩
+    ⟨m, (hm.trans .of_projective).of_equiv
+      (Representation.trivialAsModuleCompHomEquiv R R H.subtype).symm⟩
 
 /-- **Type `FL` passes to subgroups of finite index**: a resolution of finite length by finitely
 generated free `R[G]`-modules is one by finitely generated free `R[H]`-modules

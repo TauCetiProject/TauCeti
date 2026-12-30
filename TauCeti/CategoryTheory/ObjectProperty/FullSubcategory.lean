@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Groupoid
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 
+import Mathlib.CategoryTheory.Adjunction.Limits
 import Mathlib.CategoryTheory.Limits.FullSubcategory
 
 /-!
@@ -27,8 +28,17 @@ The objects in the range of the inclusion are exactly those satisfying the prope
   inclusion, is the original functor.
 * `CategoryTheory.ObjectProperty.map_hom_of_comp_ι_eq`: a functor `G` with `G ⋙ P.ι = F` acts on
   morphisms as `F`, up to the identifications of the underlying objects.
+* `CategoryTheory.ObjectProperty.isoWhiskerLeft_lift_trans`: a compatibility of isomorphisms of
+  functors with comparisons of composites restricts to the lifts of these functors through full
+  subcategories.
 * `CategoryTheory.ObjectProperty.essSurj_lift_iff`: a lift of `F` through a full subcategory is
   essentially surjective exactly when the property is contained in the essential image of `F`.
+* `CategoryTheory.ObjectProperty.preservesLimitsOfShape_lift`,
+  `CategoryTheory.ObjectProperty.preservesColimitsOfShape_lift`: a lift of `F` through a full
+  subcategory preserves the limits and colimits of every shape which `F` preserves. So it preserves
+  finite limits and finite colimits if `F` does
+  (`CategoryTheory.ObjectProperty.preservesFiniteLimits_lift`,
+  `CategoryTheory.ObjectProperty.preservesFiniteColimits_lift`).
 
 ## Morphisms and instances
 
@@ -39,8 +49,12 @@ The objects in the range of the inclusion are exactly those satisfying the prope
 * `CategoryTheory.ObjectProperty.FullSubcategory.isGroupoid`: a full subcategory of a groupoid is a
   groupoid, and `CategoryTheory.ObjectProperty.FullSubcategory.groupoid` equips it with the
   ambient inverses.
-* `CategoryTheory.ObjectProperty.ιOfLE_additive`: the inclusion of a smaller property into a
-  larger one is additive.
+* `CategoryTheory.ObjectProperty.lift_linear`: a lift of a scalar-linear functor through a full
+  subcategory is scalar-linear.
+* `CategoryTheory.ObjectProperty.ιOfLE_additive`, `CategoryTheory.ObjectProperty.ιOfLE_linear`: the
+  inclusion of a smaller property into a larger one is additive, and scalar-linear.
+* `CategoryTheory.ObjectProperty.ιOfLE_preimage_hom`: the preimage of a morphism under that
+  inclusion is the same morphism of the ambient category.
 * `CategoryTheory.ObjectProperty.hasBinaryBiproducts_fullSubcategory`,
   `CategoryTheory.ObjectProperty.hasFiniteBiproducts_fullSubcategory`: a full subcategory closed
   under binary (resp. finite) products of a preadditive category with binary (resp. finite)
@@ -54,6 +68,12 @@ objects satisfy `Q`, is canonically equivalent to restricting to `P ⊓ Q`
 leaves underlying objects and morphisms unchanged, commutes with the inclusions, and is
 linear whenever the ambient category is linear. No closure under isomorphisms is needed.
 The construction uses Mathlib's `ObjectProperty.lift` and `ObjectProperty.ιOfLE`.
+
+For `h : P ≤ Q`, the inclusion `ιOfLE h` is, after such a comparison, the inclusion of
+`P.inverseImage Q.ι` in `Q.FullSubcategory`
+(`CategoryTheory.ObjectProperty.ιOfLE_eq_comp_inverseImage_ι`). So it preserves finite limits
+(colimits) when that inclusion does (`CategoryTheory.ObjectProperty.preservesFiniteLimits_ιOfLE`,
+`CategoryTheory.ObjectProperty.preservesFiniteColimits_ιOfLE`).
 -/
 
 public section
@@ -68,6 +88,11 @@ theorem range_fullSubcategory_obj : Set.range (FullSubcategory.obj : P.FullSubca
     {X | P X} := by
   ext X
   exact ⟨fun ⟨Y, h⟩ ↦ h ▸ Y.property, fun h ↦ ⟨⟨X, h⟩, rfl⟩⟩
+
+/-- The strict image of the inclusion of a full subcategory recovers its defining property. -/
+@[simp]
+lemma ofObj_ι_obj : ofObj P.ι.obj = P :=
+  le_antisymm ((ofObj_le_iff _ _).mpr P.prop_ι_obj) fun X hX ↦ ofObj_apply P.ι.obj ⟨X, hX⟩
 
 /-- A full subcategory of a groupoid is a groupoid, without any closure condition on objects. -/
 instance FullSubcategory.isGroupoid [IsGroupoid C] : IsGroupoid P.FullSubcategory :=
@@ -98,6 +123,50 @@ theorem map_hom_of_comp_ι_eq {E : Type*} [Category* E] {F : E ⥤ C} {G : E ⥤
     (hB : (G.obj B).obj = F.obj B) :
     (G.map f).hom = eqToHom hA ≫ F.map f ≫ eqToHom hB.symm := by
   simpa only [Functor.comp_map, Functor.comp_obj, ι_map, ι_obj] using Functor.congr_hom hG f
+
+section LiftIso
+
+variable {A A' B B' : Type*} [Category* A] [Category* A'] [Category* B] [Category* B']
+  {P : ObjectProperty A} {Q : ObjectProperty A'} {P' : ObjectProperty B} {Q' : ObjectProperty B'}
+  {T T₁ : A ⥤ A'} {T' T₁' : B ⥤ B'} {G : A ⥤ B} {G' : A' ⥤ B'}
+  {hT : ∀ M : P.FullSubcategory, Q ((P.ι ⋙ T).obj M)}
+  {hT₁ : ∀ M : P.FullSubcategory, Q ((P.ι ⋙ T₁).obj M)}
+  {hT' : ∀ M : P'.FullSubcategory, Q' ((P'.ι ⋙ T').obj M)}
+  {hT₁' : ∀ M : P'.FullSubcategory, Q' ((P'.ι ⋙ T₁').obj M)}
+  {hG : ∀ M : P.FullSubcategory, P' ((P.ι ⋙ G).obj M)}
+  {hG' : ∀ M : Q.FullSubcategory, Q' ((Q.ι ⋙ G').obj M)}
+
+/-- **Compatibilities of natural isomorphisms restrict to full subcategories.** Let `β` and `β₁`
+compare the composites of functors `T`, `T'` and of functors `T₁`, `T₁'` with `G` and `G'`, and let
+the isomorphisms `α : T ≅ T₁` and `α' : T' ≅ T₁'` be compatible with them. The same compatibility
+holds for all isomorphisms `b`, `b₁`, `a`, `a'` between the restrictions of these functors to full
+subcategories which have the same underlying maps. -/
+theorem isoWhiskerLeft_lift_trans {α : T ≅ T₁} {α' : T' ≅ T₁'}
+    {β : G ⋙ T' ≅ T ⋙ G'} {β₁ : G ⋙ T₁' ≅ T₁ ⋙ G'}
+    (h : Functor.isoWhiskerLeft G α' ≪≫ β₁ = β ≪≫ Functor.isoWhiskerRight α G')
+    {a : Q.lift (P.ι ⋙ T) hT ≅ Q.lift (P.ι ⋙ T₁) hT₁}
+    {a' : Q'.lift (P'.ι ⋙ T') hT' ≅ Q'.lift (P'.ι ⋙ T₁') hT₁'}
+    {b : P'.lift (P.ι ⋙ G) hG ⋙ Q'.lift (P'.ι ⋙ T') hT' ≅
+      Q.lift (P.ι ⋙ T) hT ⋙ Q'.lift (Q.ι ⋙ G') hG'}
+    {b₁ : P'.lift (P.ι ⋙ G) hG ⋙ Q'.lift (P'.ι ⋙ T₁') hT₁' ≅
+      Q.lift (P.ι ⋙ T₁) hT₁ ⋙ Q'.lift (Q.ι ⋙ G') hG'}
+    (ha' : ∀ M, (a'.hom.app M).hom = α'.hom.app M.obj)
+    (hb₁ : ∀ M, (b₁.hom.app M).hom = β₁.hom.app M.obj)
+    (hb : ∀ M, (b.hom.app M).hom = β.hom.app M.obj)
+    (ha : ∀ M, (a.hom.app M).hom = α.hom.app M.obj) :
+    Functor.isoWhiskerLeft (P'.lift (P.ι ⋙ G) hG) a' ≪≫ b₁ =
+      b ≪≫ Functor.isoWhiskerRight a (Q'.lift (Q.ι ⋙ G') hG') := by
+  ext M : 4
+  have h₁ := congrArg (fun i => i.hom.app M.obj) h
+  simp only [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerLeft_hom,
+    Functor.whiskerLeft_app, Functor.isoWhiskerRight_hom, Functor.whiskerRight_app,
+    FullSubcategory.comp_hom] at h₁ ⊢
+  rw [ha', hb₁, hb]
+  -- The lift of `Q.ι ⋙ G'` acts on a morphism as `G'` on the underlying map, by
+  -- `ObjectProperty.ι_obj_lift_map`.
+  exact h₁.trans (congrArg (β.hom.app M.obj ≫ G'.map ·) (ha M).symm)
+
+end LiftIso
 
 /-- The lift of a functor through a full subcategory is essentially surjective exactly when every
 object satisfying the property lies in the essential image of the original functor. -/
@@ -215,6 +284,74 @@ lemma iteratedFullSubcategoryEquivalence_counitIso_inv_app_hom
     ((P.iteratedFullSubcategoryEquivalence Q).counitIso.inv.app X).hom = 𝟙 X.obj :=
   rfl
 
+/-- The preimage of a morphism under the inclusion of a smaller full subcategory is the same
+morphism of the ambient category. -/
+@[simp]
+lemma ιOfLE_preimage_hom {P Q : ObjectProperty C} (h : P ≤ Q) {X Y : P.FullSubcategory}
+    (f : (ιOfLE h).obj X ⟶ (ιOfLE h).obj Y) : ((ιOfLE h).preimage f).hom = f.hom :=
+  congrArg (·.hom) ((ιOfLE h).map_preimage f)
+
+section Exactness
+
+open Limits
+
+section Lift
+
+variable {E : Type*} [Category* E] (F : E ⥤ C) (hF : ∀ A, P (F.obj A))
+
+/-- A lift of `F` through a full subcategory preserves the limits of shape `J` which `F`
+preserves, since the inclusion reflects them. -/
+instance preservesLimitsOfShape_lift (J : Type*) [Category* J] [PreservesLimitsOfShape J F] :
+    PreservesLimitsOfShape J (P.lift F hF) :=
+  have := preservesLimitsOfShape_of_natIso (J := J) (P.liftCompιIso F hF).symm
+  preservesLimitsOfShape_of_reflects_of_preserves _ P.ι
+
+/-- A lift of `F` through a full subcategory preserves the colimits of shape `J` which `F`
+preserves, since the inclusion reflects them. -/
+instance preservesColimitsOfShape_lift (J : Type*) [Category* J] [PreservesColimitsOfShape J F] :
+    PreservesColimitsOfShape J (P.lift F hF) :=
+  have := preservesColimitsOfShape_of_natIso (J := J) (P.liftCompιIso F hF).symm
+  preservesColimitsOfShape_of_reflects_of_preserves _ P.ι
+
+/-- A lift through a full subcategory of a functor that preserves finite limits preserves them. -/
+instance preservesFiniteLimits_lift [PreservesFiniteLimits F] :
+    PreservesFiniteLimits (P.lift F hF) :=
+  ⟨fun _ _ _ ↦ inferInstance⟩
+
+/-- A lift through a full subcategory of a functor that preserves finite colimits preserves
+them. -/
+instance preservesFiniteColimits_lift [PreservesFiniteColimits F] :
+    PreservesFiniteColimits (P.lift F hF) :=
+  ⟨fun _ _ _ ↦ inferInstance⟩
+
+end Lift
+
+variable {P Q}
+
+/-- For `h : P ≤ Q`, the inclusion `ιOfLE h` of `P.FullSubcategory` in `Q.FullSubcategory` is the
+inclusion of `P.inverseImage Q.ι`, after the equivalence of `P.FullSubcategory` with the full
+subcategory of `Q.FullSubcategory` on the objects in `P`. -/
+lemma ιOfLE_eq_comp_inverseImage_ι (h : P ≤ Q) :
+    ιOfLE h = (fullSubcategoryCongr (inf_eq_right.2 h)).inverse ⋙
+      (Q.iteratedFullSubcategoryEquivalence P).inverse ⋙ (P.inverseImage Q.ι).ι :=
+  (rfl)
+
+/-- For `h : P ≤ Q`, the inclusion `ιOfLE h` preserves finite limits when the inclusion of
+`P.inverseImage Q.ι` in `Q.FullSubcategory` does. -/
+instance preservesFiniteLimits_ιOfLE (h : P ≤ Q) [PreservesFiniteLimits (P.inverseImage Q.ι).ι] :
+    PreservesFiniteLimits (ιOfLE h) := by
+  rw [ιOfLE_eq_comp_inverseImage_ι h]
+  infer_instance
+
+/-- For `h : P ≤ Q`, the inclusion `ιOfLE h` preserves finite colimits when the inclusion of
+`P.inverseImage Q.ι` in `Q.FullSubcategory` does. -/
+instance preservesFiniteColimits_ιOfLE (h : P ≤ Q)
+    [PreservesFiniteColimits (P.inverseImage Q.ι).ι] : PreservesFiniteColimits (ιOfLE h) := by
+  rw [ιOfLE_eq_comp_inverseImage_ι h]
+  infer_instance
+
+end Exactness
+
 section Linear
 
 variable [Preadditive C]
@@ -232,10 +369,21 @@ instance iteratedFullSubcategoryEquivalence_functor_additive :
     (P.iteratedFullSubcategoryEquivalence Q).functor.Additive :=
   inferInstanceAs ((P ⊓ Q).lift ((Q.inverseImage P.ι).ι ⋙ P.ι) _).Additive
 
+/-- A lift through a full subcategory of a scalar-linear functor is scalar-linear. -/
+instance lift_linear (R : Type*) [Semiring R] [Linear R C] {E : Type*} [Category* E]
+    [Preadditive E] [Linear R E] (F : E ⥤ C) [F.Linear R] (hF : ∀ X, P (F.obj X)) :
+    (P.lift F hF).Linear R where
+  map_smul f r := hom_ext _ (F.map_smul r f)
+
+variable {P Q} in
+/-- The inclusion of a smaller object property into a larger one is scalar-linear. -/
+instance ιOfLE_linear (R : Type*) [Semiring R] [Linear R C] (h : P ≤ Q) : (ιOfLE h).Linear R where
+  map_smul f r := hom_ext _ (P.ι.map_smul r f)
+
 /-- The comparison between successive restrictions and the intersection is scalar-linear. -/
 instance iteratedFullSubcategoryEquivalence_functor_linear (R : Type*) [Semiring R]
-    [Linear R C] : (P.iteratedFullSubcategoryEquivalence Q).functor.Linear R where
-  map_smul f r := by ext; rfl
+    [Linear R C] : (P.iteratedFullSubcategoryEquivalence Q).functor.Linear R :=
+  inferInstanceAs (((P ⊓ Q).lift ((Q.inverseImage P.ι).ι ⋙ P.ι) _).Linear R)
 
 end Linear
 

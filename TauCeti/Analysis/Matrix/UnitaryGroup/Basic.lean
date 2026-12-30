@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Analysis.Complex.Circle.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
+import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
@@ -34,6 +35,8 @@ unitary group. Rescaling by a scalar of modulus one keeps a matrix unitary, so n
   `Aᴴ A` is a scalar matrix and `‖det A‖ = 1` is unitary. This turns conditions that determine a
   matrix only up to a scalar factor, such as those coming from its action on a projective space,
   into unitarity.
+* `Matrix.mem_unitaryGroup_of_transpose_mul_map_star_eq_scalar`: the same with the conjugate on the
+  other factor, for a matrix `A` for which `Aᵀ conj(A)` is a scalar matrix.
 * `Matrix.inv_sqrt_smul_mem_unitaryGroup_of_mul_conjTranspose_eq`: a matrix `A` over `ℝ` or `ℂ`
   with `A Aᴴ = r • 1` for a positive real number `r` becomes unitary after division by `√r`.
 * `Matrix.forall_sq_norm_add_sq_norm_eq_iff_mem_unitaryGroup`: a complex `2 × 2` matrix is
@@ -44,6 +47,8 @@ unitary group. Rescaling by a scalar of modulus one keeps a matrix unitary, so n
   `ℝ` or `ℂ` has modulus one, `star α * α = 1`.
 * `Matrix.star_dotProduct_eq_zero_of_mem_unitaryGroup`: eigenvectors of a unitary matrix over
   `ℝ` or `ℂ` for distinct eigenvalues are orthogonal for the Hermitian dot product.
+* `Matrix.sum_norm_sq_mulVec_of_mem_unitaryGroup`: Parseval's identity, a unitary matrix over `ℝ`
+  or `ℂ` preserves the squared Euclidean norm `∑ i, ‖v i‖ ^ 2`.
 * `Matrix.UnitaryGroup.transpose_mul_map_star`: the inverse of the transpose of a unitary matrix
   `U` is its entrywise conjugate, `Uᵀ conj(U) = 1`.
 
@@ -93,6 +98,15 @@ theorem mem_unitaryGroup_of_star_mul_self_eq_scalar {𝕜 : Type*} [RCLike 𝕜]
     (Finset.sum_nonneg fun _ _ => sq_nonneg _)
     Fintype.card_ne_zero).mp hpow]
   simp
+
+/-- **Recognizing unitary matrices, with the conjugate on the right.** If `Aᵀ conj(A)` is a scalar
+matrix and the determinant of `A` has norm one, then `A` is unitary. -/
+theorem mem_unitaryGroup_of_transpose_mul_map_star_eq_scalar {𝕜 : Type*} [RCLike 𝕜]
+    {A : Matrix n n 𝕜} {u : 𝕜} (hdet : ‖A.det‖ = 1) (h : Aᵀ * A.map star = scalar n u) :
+    A ∈ unitaryGroup n 𝕜 := by
+  refine mem_unitaryGroup_of_star_mul_self_eq_scalar (u := u) hdet ?_
+  have h' := (transpose_mul_mul_map_star_eq_iff A 1 (scalar n u)).1 (by rw [Matrix.mul_one, h])
+  simpa [star_eq_conjTranspose] using h'
 
 /-- **Normalizing a matrix with orthogonal rows of a common length.** If `A Aᴴ = r • 1` for a
 positive real number `r`, then `A / √r` is unitary. -/
@@ -185,6 +199,15 @@ theorem star_dotProduct_eq_zero_of_mem_unitaryGroup {𝕜 : Type*} [RCLike 𝕜]
   calc α = α * (star α * β) := by rw [hαβ', mul_one]
     _ = (star α * α) * β := by ring
     _ = β := by rw [hαα, one_mul]
+
+/-- **Parseval's identity for a unitary matrix.** A unitary matrix over `ℝ` or `ℂ` preserves the
+squared Euclidean norm `∑ i, ‖v i‖ ^ 2` of every vector `v`. -/
+theorem sum_norm_sq_mulVec_of_mem_unitaryGroup {𝕜 : Type*} [RCLike 𝕜] {A : Matrix n n 𝕜}
+    (hA : A ∈ unitaryGroup n 𝕜) (v : n → 𝕜) :
+    ∑ i, ‖(A *ᵥ v) i‖ ^ 2 = ∑ i, ‖v i‖ ^ 2 := by
+  apply RCLike.ofReal_injective (K := 𝕜)
+  rw [ofReal_sum_norm_sq_eq_dotProduct_star_self, ofReal_sum_norm_sq_eq_dotProduct_star_self,
+    star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup hA]
 
 /-- `U(n) = Circle · SU(n)`: every complex unitary matrix becomes special unitary after
 multiplication by a suitable scalar of modulus one. The scalar is a `card n`-th root of the inverse

@@ -78,8 +78,8 @@ theorem exists_refinement_energy_add_sq_lt (P : Finpartition (Set.univ : Set Ω)
     subst T
     simp only [SymmKernel.rectIntegral_empty_right, abs_zero] at hrect
     linarith
-  obtain ⟨Q, hQ, hQP, hQS, hQT, hcard⟩ :=
-    Finpartition.exists_measurable_le_splitPartition_card_le P hP hS hT
+  obtain ⟨Q, hQ, hQP, hQst, hcard⟩ :=
+    Finpartition.exists_measurable_le_splitPartition_card_le P hP {S, T} (by simp [hS, hT])
   let pS : (Finpartition.splitPartition Set.univ S).parts :=
     ⟨S, Finpartition.mem_parts_splitPartition_of_ne_bot (Set.subset_univ S) hS_ne⟩
   let pT : (Finpartition.splitPartition Set.univ T).parts :=
@@ -88,7 +88,7 @@ theorem exists_refinement_energy_add_sq_lt (P : Finpartition (Set.univ : Set Ω)
       (stepGraphonAvg (μ := μ) Q hQ W).toSymmKernel.rectIntegral μ S T =
         W.toSymmKernel.rectIntegral μ S T := by
     simpa [pS, pT] using stepGraphonAvg_rectIntegral_of_le_of_le μ pS pT hQ
-      hQS hQT W
+      (hQst S (by simp)) (hQst T (by simp)) W
   let L := (stepGraphonAvg (μ := μ) Q hQ W).toSymmKernel -
     (stepGraphonAvg (μ := μ) P hP W).toSymmKernel
   have hLrect : L.rectIntegral μ S T = D.rectIntegral μ S T := by
@@ -101,7 +101,8 @@ theorem exists_refinement_energy_add_sq_lt (P : Finpartition (Set.univ : Set Ω)
   have hgain : ε ^ 2 < l2sq μ L := by
     rw [← hLrect] at hsq
     exact lt_of_lt_of_le hsq (sq_rectIntegral_le_l2sq μ L S T)
-  refine ⟨Q, hQ, hQP, hcard, ?_⟩
+  refine ⟨Q, hQ, hQP,
+    hcard.trans (Nat.mul_le_mul_right _ (Nat.pow_le_pow_right (by omega) Finset.card_le_two)), ?_⟩
   rw [graphonPartitionEnergy_increment μ P Q hP hQ hQP W]
   simpa only [L, add_comm] using add_lt_add_left hgain (graphonPartitionEnergy μ P hP W)
 
@@ -176,12 +177,8 @@ theorem weak_regularity_frieze_kannan (W : Graphon Ω μ) {ε : ℝ} (hε : 0 < 
   -- Instantiate the refinement invariant at the indiscrete partition, then rule out the
   -- energy-growth branch: `N` steps would push the energy past its upper bound of one.
   let P₀ : Finpartition (Set.univ : Set Ω) := ⊤
-  have hP₀ : ∀ p ∈ P₀.parts, MeasurableSet p := by
-    intro p hp
-    have : p = Set.univ := Finset.mem_singleton.mp
-      (Finpartition.parts_top_subset (Set.univ : Set Ω) hp)
-    subst p
-    exact MeasurableSet.univ
+  have hP₀ : ∀ p ∈ P₀.parts, MeasurableSet p :=
+    fun _ => Finpartition.measurableSet_of_mem_top MeasurableSet.univ
   have hP₀_card : P₀.parts.card ≤ 1 :=
     Finset.card_le_one.mpr (Finpartition.parts_top_subsingleton _)
   obtain ⟨Q, hQ, _, hQcard, hgood | henergy⟩ :=

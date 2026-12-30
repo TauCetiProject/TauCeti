@@ -115,6 +115,15 @@ theorem mem_compactSubgroup_iff {g : G} :
 theorem continuous_π : Continuous M.π :=
   M.isCoveringMap.continuous
 
+/-- The covering homomorphism of a model, as a continuous homomorphism `G → GL(N, ℝ)`. -/
+def toGL : G →ₜ* GL (Fin M.N) ℝ where
+  __ := M.H.subtype.comp M.π
+  continuous_toFun := continuous_subtypeVal.comp M.continuous_π
+
+@[simp]
+theorem toGL_apply (g : G) : M.toGL g = M.π g :=
+  (rfl)
+
 /-- The covering homomorphism of a model is a proper map: its fibres are finite, since the kernel
 is (`MonoidHom.finite_fiber`). -/
 theorem isProperMap : IsProperMap M.π :=

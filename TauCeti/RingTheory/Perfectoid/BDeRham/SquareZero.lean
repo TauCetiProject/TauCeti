@@ -167,6 +167,15 @@ theorem fontaineThickeningMap_ι (f : R →+* S)
   rw [fontaineThickeningSquareZero_ι_apply, fontaineThickeningMap_mk, map_mul, ← hnat,
     fontaineThickeningSquareZero_ι_apply, Localization.awayNatCastMap_algebraMap, hμ]
 
+/-- If `θ_R(τ)` is a unit of `R[1/p]`, then `θ_S` of the image of `τ` along `f : R →+* S` is a
+unit of `S[1/p]`. -/
+theorem isUnit_algebraMap_fontaineTheta_map (f : R →+* S) {τ : WittVector p (PreTilt R p)}
+    (hτ : IsUnit (algebraMap R (Localization.Away (p : R)) (fontaineTheta R p τ))) :
+    IsUnit (algebraMap S (Localization.Away (p : S))
+      (fontaineTheta S p (WittVector.map (PreTilt.map p f) τ))) := by
+  have h := hτ.map (Localization.awayNatCastMap p f)
+  rwa [Localization.awayNatCastMap_algebraMap, ← theta_natural] at h
+
 end Naturality
 
 end TauCeti

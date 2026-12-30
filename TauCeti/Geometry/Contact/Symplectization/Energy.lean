@@ -16,6 +16,8 @@ import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 
 /-!
 # The ω-energy and the end energy of maps into a cylinder `ℝ × V`
@@ -32,6 +34,14 @@ with coordinates `(s, t)`:
 * the **end energy** (the `λ`-energy) `E_λ(u) = sup_φ ∫ (φ ∘ a) da ∧ f^*α`
   (`TauCeti.SmoothForm.endEnergy`), the supremum over the smooth nonnegative compactly supported
   functions `φ : ℝ → ℝ` of integral `1` (`TauCeti.endEnergyTestFunctions`).
+
+The primitive `Φ(r) = ∫_{x ≤ r} φ(x) dx` of a test function `φ` is `C¹` with derivative `φ` and
+values in `[0, 1]` (`TauCeti.contDiff_integral_Iic_of_mem_endEnergyTestFunctions`,
+`TauCeti.deriv_integral_Iic_of_mem_endEnergyTestFunctions`,
+`TauCeti.integral_Iic_mem_Icc_of_mem_endEnergyTestFunctions`), and for `m < m'` some test function
+has a primitive that is `0` below `m` and `1` above `m'`
+(`TauCeti.exists_mem_endEnergyTestFunctions_separating`). These primitives serve as weights when
+the end energy is compared with boundary terms by Stokes' theorem.
 
 As for `TauCeti.SmoothTwoForm.stdComplexLineEnergy`, a map is given together with a field `du` of
 candidate differentials, `du z : ℝ × ℝ → ℝ × T_{f z} V`, and integrands are read through their
@@ -53,7 +63,10 @@ positive parts. The two densities, `(f^*ω)(∂_s, ∂_t)` (`TauCeti.SmoothForm.
   `TauCeti.SmoothForm.endEnergyDensity_comp`).
 * **Additivity.** The ω-energy is additive in the domain measure
   (`TauCeti.SmoothForm.omegaEnergy_add_measure`). The end energy, a supremum, is only subadditive
-  (`TauCeti.SmoothForm.endEnergy_add_measure_le`).
+  (`TauCeti.SmoothForm.endEnergy_add_measure_le`). Both are monotone
+  (`TauCeti.SmoothForm.omegaEnergy_mono_measure`, `TauCeti.SmoothForm.endEnergy_mono_measure`).
+  Over a half-cylinder `[s₀, ∞) × [0, 1]` of finite ω-energy, the ω-energy of the tails tends to
+  `0` (`TauCeti.SmoothForm.tendsto_omegaEnergy_tail`).
 * **Trivial cylinders.** Let `γ` be an integral curve of a vector field `R` with `α(R) = 1` along
   `γ`, such as the characteristic vector field
   (`TauCeti.SmoothForm.apply_characteristicVectorField`), and `c > 0`. The cylinder
@@ -65,6 +78,17 @@ positive parts. The two densities, `(f^*ω)(∂_s, ∂_t)` (`TauCeti.SmoothForm.
   which is `1`-periodic in `t` (`Function.Periodic.const_mul`) and has end energy `k T`, the action
   of the orbit counted with covering multiplicity, while its ω-energy vanishes. So for varying
   asymptotic orbits a bound on the ω-energy alone does not bound the end energy.
+* **Maps into the cylinder.** The differential field of a differentiable map `(a, f)` is
+  `TauCeti.cylinderMapDeriv I a f`, with components the differentials of `a` and `f`
+  (`TauCeti.cylinderMapDeriv_eq_of_hasMFDerivAt`). Its densities are given by the partial
+  derivatives of `a` and `f` (`TauCeti.SmoothForm.endEnergyDensity_cylinderMapDeriv`,
+  `TauCeti.SmoothForm.omegaEnergyDensity_cylinderMapDeriv`), and they are continuous for a `C¹`
+  map (`TauCeti.SmoothForm.continuous_endEnergyDensity_cylinderMapDeriv`,
+  `TauCeti.SmoothForm.continuous_omegaEnergyDensity_cylinderMapDeriv`).
+* **Comparison of two-forms.** If `|f^*η| ≤ C f^*ω` for a second two-form `η`, then the integral of
+  `|f^*η|` is at most `C E_ω` (`TauCeti.SmoothForm.setLIntegral_eNorm_omegaEnergyDensity_le`). So
+  when `C E_ω` is finite, `f^*η` is integrable
+  (`TauCeti.SmoothForm.integrableOn_omegaEnergyDensity_cylinderMapDeriv_of_abs_le`).
 
 ## References
 
@@ -82,7 +106,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set Module
-open scoped Manifold ENNReal
+open scoped Manifold ENNReal NNReal
 
 namespace TauCeti
 
@@ -112,6 +136,67 @@ theorem comp_add_const_mem_endEnergyTestFunctions {φ : ℝ → ℝ}
   obtain ⟨h₁, h₂, h₃, h₄⟩ := hφ
   exact ⟨h₁.comp (contDiff_id.add contDiff_const), fun r ↦ h₂ _,
     h₃.comp_homeomorph (Homeomorph.addRight c), by rw [integral_add_right_eq_self φ c, h₄]⟩
+
+/-- The primitive `r ↦ ∫_{x ≤ r} φ(x) dx` of a test function `φ` of the end energy has derivative
+`φ`. -/
+theorem deriv_integral_Iic_of_mem_endEnergyTestFunctions {φ : ℝ → ℝ}
+    (hφ : φ ∈ endEnergyTestFunctions) : (deriv fun r ↦ ∫ x in Iic r, φ x) = φ := by
+  obtain ⟨hs, -, hc, -⟩ := mem_endEnergyTestFunctions.1 hφ
+  exact funext fun r ↦ ((hs.continuous.integrable_of_hasCompactSupport hc).integrableOn
+    |>.hasDerivAt_integral_Iic hs.continuous.continuousAt (lt_add_one r)).deriv
+
+/-- The primitive `r ↦ ∫_{x ≤ r} φ(x) dx` of a test function `φ` of the end energy is `C¹`. -/
+theorem contDiff_integral_Iic_of_mem_endEnergyTestFunctions {φ : ℝ → ℝ}
+    (hφ : φ ∈ endEnergyTestFunctions) : ContDiff ℝ 1 fun r ↦ ∫ x in Iic r, φ x := by
+  obtain ⟨hs, -, hc, -⟩ := mem_endEnergyTestFunctions.1 hφ
+  refine contDiff_one_iff_deriv.2 ⟨fun r ↦
+    ((hs.continuous.integrable_of_hasCompactSupport hc).integrableOn.hasDerivAt_integral_Iic
+      hs.continuous.continuousAt (lt_add_one r)).differentiableAt, ?_⟩
+  rw [deriv_integral_Iic_of_mem_endEnergyTestFunctions hφ]
+  exact hs.continuous
+
+/-- The primitive `r ↦ ∫_{x ≤ r} φ(x) dx` of a test function `φ` of the end energy takes values in
+`[0, 1]`. -/
+theorem integral_Iic_mem_Icc_of_mem_endEnergyTestFunctions {φ : ℝ → ℝ}
+    (hφ : φ ∈ endEnergyTestFunctions) (r : ℝ) : ∫ x in Iic r, φ x ∈ Icc (0 : ℝ) 1 := by
+  obtain ⟨hs, h0, hc, h1⟩ := mem_endEnergyTestFunctions.1 hφ
+  refine ⟨integral_nonneg h0, ?_⟩
+  rw [← h1]
+  exact setIntegral_le_integral (hs.continuous.integrable_of_hasCompactSupport hc) (.of_forall h0)
+
+/-- For `m < m'` there is a test function of the end energy whose primitive is `0` below `m` and `1`
+above `m'`. -/
+theorem exists_mem_endEnergyTestFunctions_separating {m m' : ℝ} (hm : m < m') :
+    ∃ φ ∈ endEnergyTestFunctions, (∀ r ≤ m, ∫ x in Iic r, φ x = 0) ∧
+      ∀ r, m' ≤ r → ∫ x in Iic r, φ x = 1 := by
+  let b : ContDiffBump ((m + m') / 2) :=
+    ⟨(m' - m) / 4, (m' - m) / 2, by linarith, by linarith⟩
+  have hrOut : b.rOut = (m' - m) / 2 := rfl
+  have hφ : b.normed volume ∈ endEnergyTestFunctions :=
+    mem_endEnergyTestFunctions.2 ⟨b.contDiff_normed (n := ⊤), b.nonneg_normed,
+      b.hasCompactSupport_normed, b.integral_normed⟩
+  have hsupp {x : ℝ} (hx : x ≤ m ∨ m' ≤ x) : b.normed volume x = 0 := by
+    rw [← Function.notMem_support, b.support_normed_eq, Real.ball_eq_Ioo, hrOut, mem_Ioo,
+      not_and_or, not_lt, not_lt]
+    exact hx.imp (fun h ↦ by linarith) fun h ↦ by linarith
+  refine ⟨_, hφ, fun r hr ↦ setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦
+    hsupp (.inl (hx.trans hr)), fun r hr ↦ ?_⟩
+  rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦
+    hsupp (.inr (hr.trans (not_le.1 hx).le)), b.integral_normed]
+
+/-- There is a test function of the end energy which is at least `1 / (4 ρ)` on the interval of
+radius `ρ` about `x₀`. -/
+theorem exists_mem_endEnergyTestFunctions_le (x₀ : ℝ) {ρ : ℝ} (hρ : 0 < ρ) :
+    ∃ φ ∈ endEnergyTestFunctions, ∀ r ∈ Metric.closedBall x₀ ρ, 1 / (4 * ρ) ≤ φ r := by
+  let b : ContDiffBump x₀ := ⟨ρ, 2 * ρ, hρ, by linarith⟩
+  refine ⟨b.normed volume, mem_endEnergyTestFunctions.2 ⟨b.contDiff_normed (n := ⊤),
+    b.nonneg_normed, b.hasCompactSupport_normed, b.integral_normed⟩, fun r hr ↦ ?_⟩
+  have hint : ∫ x, b x ≤ 4 * ρ := by
+    refine (b.integral_le_measure_closedBall volume).trans_eq ?_
+    rw [Real.volume_real_closedBall b.rOut_pos.le, show b.rOut = 2 * ρ from rfl]
+    ring
+  rw [b.normed_def, b.one_of_mem_closedBall hr]
+  exact one_div_le_one_div_of_le b.integral_pos hint
 
 namespace SmoothForm
 
@@ -262,6 +347,17 @@ theorem endEnergy_def (a : ℝ × ℝ → ℝ) (μ : Measure (ℝ × ℝ)) :
         ∫⁻ z, ENNReal.ofReal (φ (a z) * α.endEnergyDensity f du z) ∂μ :=
   (rfl)
 
+/-- Where `|f^*η| ≤ C f^*ω` for two-forms `η` and `ω`, the integral of `|f^*η|` is at most `C` times
+the ω-energy. -/
+theorem setLIntegral_eNorm_omegaEnergyDensity_le {η : SmoothForm I M ℝ 2} {C : ℝ≥0}
+    {S : Set (ℝ × ℝ)} (hS : MeasurableSet S)
+    (hC : ∀ z ∈ S, |η.omegaEnergyDensity f du z| ≤ C * ω.omegaEnergyDensity f du z) :
+    ∫⁻ z in S, ‖η.omegaEnergyDensity f du z‖ₑ ≤ C * ω.omegaEnergy f du (volume.restrict S) := by
+  rw [omegaEnergy_def, ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
+  refine setLIntegral_mono' hS fun z hz ↦ ?_
+  rw [Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul C.coe_nonneg]
+  exact ENNReal.ofReal_le_ofReal (hC z hz)
+
 variable {a : ℝ × ℝ → ℝ}
 
 /-- **The ω-energy is additive** in the domain measure. -/
@@ -276,6 +372,32 @@ theorem endEnergy_add_measure_le (μ ν : Measure (ℝ × ℝ)) :
     α.endEnergy f du a (μ + ν) ≤ α.endEnergy f du a μ + α.endEnergy f du a ν := by
   simp only [endEnergy_def, lintegral_add_measure]
   exact iSup₂_le fun φ hφ ↦ add_le_add (le_iSup₂_of_le φ hφ le_rfl) (le_iSup₂_of_le φ hφ le_rfl)
+
+/-- The ω-energy is monotone in the domain measure. -/
+@[gcongr]
+theorem omegaEnergy_mono_measure {μ ν : Measure (ℝ × ℝ)} (h : μ ≤ ν) :
+    ω.omegaEnergy f du μ ≤ ω.omegaEnergy f du ν := by
+  simp only [omegaEnergy_def]
+  gcongr
+
+open Filter Topology in
+/-- The tails of a finite ω-energy over a half-cylinder `[s₀, ∞) × [0, 1]` tend to zero: the
+ω-energy over `[max s₀ s, ∞) × [0, 1]` tends to `0` as `s → ∞`. -/
+theorem tendsto_omegaEnergy_tail {s₀ : ℝ}
+    (hE : ω.omegaEnergy f du (volume.restrict (Ici s₀ ×ˢ Icc (0 : ℝ) 1)) ≠ ∞) :
+    Tendsto (fun s ↦ ω.omegaEnergy f du (volume.restrict ((Ici s₀ ∩ Ici s) ×ˢ Icc (0 : ℝ) 1)))
+      atTop (𝓝 0) := by
+  simp only [omegaEnergy_def] at hE ⊢
+  refine tendsto_setLIntegral_of_eventually_subset hE fun R ↦ ?_
+  filter_upwards [eventually_ge_atTop R] with s hs z hz
+  exact ⟨⟨hz.1.1, hz.2⟩, hs.trans (hz.1.2.trans (le_abs_self _))⟩
+
+/-- The end energy is monotone in the domain measure. -/
+@[gcongr]
+theorem endEnergy_mono_measure {μ ν : Measure (ℝ × ℝ)} (h : μ ≤ ν) :
+    α.endEnergy f du a μ ≤ α.endEnergy f du a ν := by
+  simp only [endEnergy_def]
+  gcongr
 
 /-- **Translation invariance of the end energy.** Translating the `ℝ`-coordinate `a` of the map by
 a constant `c` does not change its end energy. -/
@@ -423,5 +545,99 @@ theorem endEnergy_trivialCylinder {α : SmoothForm I M ℝ 1} (hR : ∀ t, α.va
   field_simp
 
 end SmoothForm
+
+/-! ### The differential of a map into the cylinder -/
+
+section CylinderMap
+
+variable (I) in
+/-- The differential of a map `(a, f)` from the plane into `ℝ × M`, as a linear map into
+`ℝ × T_{f z} M`: its components are the differentials of `a` and `f`. This is the differential
+field to use in `TauCeti.SmoothForm.omegaEnergy` and `TauCeti.SmoothForm.endEnergy` for a
+differentiable map. -/
+def cylinderMapDeriv (a : ℝ × ℝ → ℝ) (f : ℝ × ℝ → M) (z : ℝ × ℝ) :
+    (ℝ × ℝ) →ₗ[ℝ] ℝ × TangentSpace I (f z) :=
+  (fderiv ℝ a z : (ℝ × ℝ) →ₗ[ℝ] ℝ).prod
+    (ContinuousLinearMap.toLinearMap (M := ℝ × ℝ) (mfderiv 𝓘(ℝ, ℝ × ℝ) I f z))
+
+variable {a : ℝ × ℝ → ℝ} {f : ℝ × ℝ → M}
+
+@[simp]
+theorem cylinderMapDeriv_apply (z v : ℝ × ℝ) :
+    cylinderMapDeriv I a f z v = (fderiv ℝ a z v, mfderiv 𝓘(ℝ, ℝ × ℝ) I f z v) :=
+  (rfl)
+
+/-- If the map `(a, f)` into `ℝ × M` has manifold derivative `L` at `z`, then
+`TauCeti.cylinderMapDeriv I a f z` is `L`. -/
+theorem cylinderMapDeriv_eq_of_hasMFDerivAt {z : ℝ × ℝ}
+    {L : (ℝ × ℝ) →L[ℝ] ℝ × TangentSpace I (f z)}
+    (h : HasMFDerivAt 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ, ℝ).prod I) (fun z ↦ (a z, f z)) z L) :
+    cylinderMapDeriv I a f z = L := by
+  have h₁ : HasFDerivAt a ((ContinuousLinearMap.fst ℝ ℝ (TangentSpace I (f z))).comp L) z :=
+    hasMFDerivAt_iff_hasFDerivAt.1
+      (HasMFDerivAt.comp (g := Prod.fst) z (hasMFDerivAt_fst (I := 𝓘(ℝ, ℝ)) (I' := I) _) h)
+  have h₂ : HasMFDerivAt 𝓘(ℝ, ℝ × ℝ) I f z
+      ((ContinuousLinearMap.snd ℝ ℝ (TangentSpace I (f z))).comp L) :=
+    (hasMFDerivAt_snd (I := 𝓘(ℝ, ℝ)) (I' := I) (a z, f z)).comp z h
+  refine LinearMap.ext fun v ↦ ?_
+  rw [cylinderMapDeriv_apply, h₁.fderiv, h₂.mfderiv]
+  -- The right-hand side is `(fst (L v), snd (L v))`, which is `L v`.
+  rfl
+
+namespace SmoothForm
+
+variable [IsManifold I 1 M] {α : SmoothForm I M ℝ 1} {ω : SmoothForm I M ℝ 2}
+
+/-- The end-energy density of a map `(a, f)` in terms of the partial derivatives of `a` and `f`:
+`∂_s a α(∂_t f) - ∂_t a α(∂_s f)`. -/
+theorem endEnergyDensity_cylinderMapDeriv (z : ℝ × ℝ) :
+    α.endEnergyDensity f (cylinderMapDeriv I a f) z =
+      fderiv ℝ a z (1, 0) * α.val (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z ((0, 1) : ℝ × ℝ)] -
+        fderiv ℝ a z (0, 1) * α.val (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z ((1, 0) : ℝ × ℝ)] := by
+  simp only [endEnergyDensity_def, stdComplexLineReal_eq, stdComplexLineImag_eq,
+    cylinderMapDeriv_apply, degreeOneEquiv_coe_apply]
+
+/-- The ω-energy density of a map `(a, f)` is `ω(∂_s f, ∂_t f)`; it does not depend on `a`. -/
+theorem omegaEnergyDensity_cylinderMapDeriv (z : ℝ × ℝ) :
+    ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z =
+      ω.val (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z ((1, 0) : ℝ × ℝ),
+        mfderiv 𝓘(ℝ, ℝ × ℝ) I f z ((0, 1) : ℝ × ℝ)] := by
+  simp only [omegaEnergyDensity_def, stdComplexLineReal_eq, stdComplexLineImag_eq,
+    cylinderMapDeriv_apply, bilinFormAt_apply, SmoothBundleForm.eval₂_apply]
+
+/-- The end-energy density of a `C¹` map `(a, f)` is continuous. -/
+theorem continuous_endEnergyDensity_cylinderMapDeriv (α : SmoothForm I M ℝ 1)
+    (ha : ContDiff ℝ 1 a) (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 f) :
+    Continuous (α.endEnergyDensity f (cylinderMapDeriv I a f)) := by
+  rw [funext (endEnergyDensity_cylinderMapDeriv (α := α) (a := a) (f := f))]
+  have h (v : ℝ × ℝ) : Continuous fun z ↦ fderiv ℝ a z v :=
+    (ha.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hα (v : ℝ × ℝ) : Continuous fun z ↦ α.val (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z v] :=
+    ((α.isSmoothForm.of_le (by simp)).contDiff_apply_mfderiv (m := 0) (by simpa using hf)
+      v).continuous
+  exact ((h _).mul (hα _)).sub ((h _).mul (hα _))
+
+/-- The ω-energy density of a map whose component `f` is `C¹` is continuous. -/
+theorem continuous_omegaEnergyDensity_cylinderMapDeriv (ω : SmoothForm I M ℝ 2) (a : ℝ × ℝ → ℝ)
+    (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 f) :
+    Continuous (ω.omegaEnergyDensity f (cylinderMapDeriv I a f)) := by
+  rw [funext (omegaEnergyDensity_cylinderMapDeriv (ω := ω) (a := a) (f := f))]
+  exact (ω.isSmoothForm.of_le (by simp)).continuous_apply_mfderiv hf _ _
+
+/-- **Integrability from finite ω-energy.** Let `η` and `ω` be two-forms. If `|f^*η| ≤ C f^*ω`
+pointwise on a measurable set and `C` times the ω-energy over that set is finite, then `f^*η` is
+integrable over it. -/
+theorem integrableOn_omegaEnergyDensity_cylinderMapDeriv_of_abs_le {η : SmoothForm I M ℝ 2}
+    {C : ℝ≥0} {S : Set (ℝ × ℝ)} (hS : MeasurableSet S) (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 f)
+    (hC : ∀ z ∈ S, |η.omegaEnergyDensity f (cylinderMapDeriv I a f) z| ≤
+      C * ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z)
+    (hE : C * ω.omegaEnergy f (cylinderMapDeriv I a f) (volume.restrict S) ≠ ∞) :
+    IntegrableOn (η.omegaEnergyDensity f (cylinderMapDeriv I a f)) S :=
+  ⟨(continuous_omegaEnergyDensity_cylinderMapDeriv η a hf).aestronglyMeasurable,
+    (setLIntegral_eNorm_omegaEnergyDensity_le hS hC).trans_lt hE.lt_top⟩
+
+end SmoothForm
+
+end CylinderMap
 
 end TauCeti

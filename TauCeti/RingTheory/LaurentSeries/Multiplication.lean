@@ -6,14 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.LaurentSeries
+public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import TauCeti.RingTheory.HahnSeries.Multiplication
+public import TauCeti.RingTheory.HahnSeries.Map
 
 /-!
 # Multiplication of Laurent series
 
 A coefficient of a product is a finite convolution over the interval determined by lower
 order bounds on its factors. This form of the coefficient formula is useful when the bounds
-are specified in advance, rather than extracted from the supports.
+are specified in advance, rather than extracted from the supports. In particular the coefficient is
+the sum of the full bilateral convolution series, which has finitely many nonzero terms
+(`LaurentSeries.hasSum_coeff_mul`). This compares products of Laurent series with convolution
+products of convergent bilateral series.
 
 Over a reduced semiring, the order of a power of a nonzero Laurent series is the exponent
 times its integer order. In particular, a power greater than one strictly lowers a negative
@@ -59,6 +64,22 @@ theorem coeff_mul_eq_sum {R : Type*} [NonUnitalNonAssocSemiring R] {f g : R⸨X�
     have hj : n - i = j := by omega
     simp [hj]
 
+/-- The coefficient of a product of Laurent series is the sum of the bilateral convolution series
+of the coefficients, all but finitely many terms of which vanish. The topology on the coefficients
+is arbitrary. -/
+theorem hasSum_coeff_mul {R : Type*} [NonUnitalNonAssocSemiring R] [TopologicalSpace R]
+    (f g : R⸨X⸩) (n : ℤ) :
+    HasSum (fun i ↦ f.coeff i * g.coeff (n - i)) ((f * g).coeff n) := by
+  have horder (f : R⸨X⸩) : (f.order : WithTop ℤ) ≤ f.orderTop :=
+    HahnSeries.le_orderTop_iff_forall.2 fun j hj ↦
+      HahnSeries.coeff_eq_zero_of_lt_order (by exact_mod_cast hj)
+  rw [coeff_mul_eq_sum (horder f) (horder g)]
+  refine hasSum_sum_of_ne_finset_zero fun i hi ↦ ?_
+  rw [Finset.mem_Icc, not_and_or, not_le, not_le] at hi
+  rcases hi with hi | hi
+  · rw [HahnSeries.coeff_eq_zero_of_lt_order hi, zero_mul]
+  · rw [HahnSeries.coeff_eq_zero_of_lt_order (sub_lt_comm.1 hi), mul_zero]
+
 end LaurentSeries
 
 namespace TauCeti
@@ -75,6 +96,30 @@ theorem LaurentSeries.exists_single_mul_of_le_orderTop {R : Type*} [Semiring R] 
   split_ifs with hn
   · exact (le_orderTop_iff_forall.mp hf n (by exact_mod_cast sub_neg.mp hn)).symm
   · simp [Int.natAbs_of_nonneg (le_of_not_gt hn)]
+
+/-- Clear all poles of a rectangular Laurent matrix with one power of the variable. -/
+theorem LaurentSeries.exists_map_ofPowerSeries_eq_single_smul
+    {R m n : Type*} [Semiring R] (A : Matrix m n R⸨X⸩) (d : ℤ)
+    (h : ∀ i j, ((-d : ℤ) : WithTop ℤ) ≤ (A i j).orderTop) :
+    ∃ B : Matrix m n R⟦X⟧, B.map (HahnSeries.ofPowerSeries ℤ R) = single d (1 : R) • A := by
+  choose p hp using fun i j ↦ LaurentSeries.exists_single_mul_of_le_orderTop (h i j)
+  refine ⟨Matrix.of p, ?_⟩
+  ext i j : 1
+  simp [smul_eq_mul, ← hp i j, ← mul_assoc]
+
+/-- A regularization by a power of the variable remains one after any coefficient map. -/
+theorem LaurentSeries.map_ofPowerSeries_map_eq_single_smul
+    {R S m n : Type*} [Semiring R] [Semiring S]
+    (φ : R →+* S)
+    {A : Matrix m n R⸨X⸩} {P : Matrix m n R⟦X⟧} {a : ℤ}
+    (hP : P.map (ofPowerSeries ℤ R) = single a (1 : R) • A) :
+    (P.map (PowerSeries.map φ)).map (ofPowerSeries ℤ S) =
+      single a (1 : S) • A.map (mapRingHom φ) := by
+  have he := congrArg (fun M ↦ M.map (mapRingHom (Γ := ℤ) φ)) hP
+  rw [Matrix.map_smul' _ _ _ (map_mul (mapRingHom φ)), mapRingHom_single, map_one] at he
+  refine Eq.trans ?_ he
+  ext i j : 1
+  simp only [Matrix.map_apply, mapRingHom_apply, map_ofPowerSeries]
 
 variable {k : Type*} [Semiring k] [IsReduced k] {n : ℕ}
 

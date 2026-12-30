@@ -16,7 +16,8 @@ If `n` is coprime to `k`, then `n` divides `n.choose k`. In particular, for a pr
 `0 < i < p`, the prime `p` divides `p.choose i`. Weighting the quotients `p.choose i / p` by `i` or
 by `p - i` gives the binomial coefficients of `p - 1`, so the corresponding weighted sums of the
 terms of `(a + c) ^ p` are binomial expansions of `(a + c) ^ (p - 1)` with one endpoint term
-removed.
+removed. A binomial sum of upper index `p` whose terms are killed by `p` collapses to its two end
+terms.
 
 ## Main results
 
@@ -28,6 +29,8 @@ removed.
 * `Nat.Prime.sum_choose_div_mul_right`:
   `∑_{0 < i < p} (p.choose i / p * (p - i)) a ^ i c ^ (p - i - 1)` is
   `(a + c) ^ (p - 1) - c ^ (p - 1)`.
+* `Nat.Prime.sum_range_choose_nsmul_eq_add`: if `p • f j = 0` for all `j`, then
+  `∑ j ∈ Finset.range (p + 1), p.choose j • f j = f 0 + f p`.
 -/
 
 public section
@@ -84,5 +87,19 @@ theorem sum_choose_div_mul_right (hp : p.Prime) {R : Type*} [CommRing R] (a c : 
   rw [hp.choose_div_mul_eq hj' ((mul_comm _ _).trans (Nat.choose_mul_succ_eq q (j + 1))),
     Nat.add_sub_add_right, Nat.sub_sub]
   ring
+
+/-- For a prime `p` and a sequence `f` in an additive commutative monoid with `p • f j = 0` for all
+`j`, the binomial sum `∑ j ∈ Finset.range (p + 1), p.choose j • f j` is `f 0 + f p`. -/
+theorem sum_range_choose_nsmul_eq_add (hp : p.Prime) {M : Type*} [AddCommMonoid M] {f : ℕ → M}
+    (hf : ∀ j, p • f j = 0) :
+    ∑ j ∈ Finset.range (p + 1), p.choose j • f j = f 0 + f p := by
+  rw [Finset.sum_eq_add 0 p hp.ne_zero.symm]
+  · simp [one_nsmul]
+  · intro j hj ⟨hj0, hjp⟩
+    have hlt : j < p := lt_of_le_of_ne (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)) hjp
+    obtain ⟨q, hq⟩ := hp.dvd_choose_self hj0 hlt
+    rw [hq, mul_nsmul, hf j, nsmul_zero]
+  · simp
+  · simp
 
 end Nat.Prime

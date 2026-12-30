@@ -19,6 +19,11 @@ Additions to Mathlib's `Mathlib.ModelTheory.Substructures`.
   elements of a directed union of substructures lies in one of them.
 * `FirstOrder.Language.Substructure.mem_closure_range_iff_exists_term`: the substructure generated
   by the range of a family `v` consists of the values at `v` of terms in the indices of `v`.
+* `FirstOrder.Language.Embedding.exists_equiv_comp_eq_of_range_eq`: two embeddings with the same
+  range differ by an automorphism of the domain, through the equivalence of an embedding with its
+  range (`FirstOrder.Language.Embedding.equivRange`).
+* `FirstOrder.Language.Embedding.eq_of_range_eq`: so embeddings of a rigid structure are
+  determined by their ranges.
 -/
 
 public section
@@ -56,6 +61,35 @@ theorem mem_closure_range_iff_exists_term {α : Type*} {v : α → M} {x : M} :
     exact Term.realize_mem t v fun i => subset_closure (Set.mem_range_self i)
 
 end Substructure
+
+namespace Embedding
+
+variable {L : Language} {M N : Type*} [L.Structure M] [L.Structure N]
+
+/-- **Embeddings with the same range differ by an automorphism.** If two embeddings `f` and `g`
+have the same range, then `f = g ∘ α` for an automorphism `α` of the domain. -/
+theorem exists_equiv_comp_eq_of_range_eq {f g : M ↪[L] N} (h : Set.range f = Set.range g) :
+    ∃ α : M ≃[L] M, g.comp α.toEmbedding = f := by
+  have hf : ∀ x, f x ∈ g.toHom.range := fun x => by
+    rw [← SetLike.mem_coe, Hom.range_coe, coe_toHom, ← h]
+    exact Set.mem_range_self x
+  -- `φ x` is the point that `g` sends to `f x`.
+  let φ : M ↪[L] M := g.equivRange.symm.toEmbedding.comp (codRestrict g.toHom.range f hf)
+  have hφ : ∀ x, g (φ x) = f x := fun x => by
+    rw [← equivRange_apply]
+    simp only [φ, comp_apply, Equiv.coe_toEmbedding, Equiv.apply_symm_apply, codRestrict_apply]
+  have hsurj : Function.Surjective φ := fun y => by
+    obtain ⟨x, hx⟩ : g y ∈ Set.range f := h ▸ Set.mem_range_self y
+    exact ⟨x, g.injective ((hφ x).trans hx)⟩
+  exact ⟨⟨φ.toEmbedding.equivOfSurjective hsurj, φ.map_fun', φ.map_rel'⟩, ext hφ⟩
+
+/-- **Embeddings of a rigid structure are determined by their ranges.** -/
+theorem eq_of_range_eq [Subsingleton (M ≃[L] M)] {f g : M ↪[L] N}
+    (h : Set.range f = Set.range g) : f = g := by
+  obtain ⟨α, rfl⟩ := exists_equiv_comp_eq_of_range_eq h
+  rw [Subsingleton.elim α (Equiv.refl L M), Equiv.refl_toEmbedding, comp_refl]
+
+end Embedding
 
 end Language
 

@@ -51,7 +51,7 @@ theorem analyticAt_of_eventually_rootMultiplicity_eq
     AnalyticAt 𝕜 r x₀ := by
   obtain ⟨hmd, hdegree, hroot, hsimple⟩ :=
     isRoot_iterate_derivative_pred_and_eval_derivative_ne_zero_of_eventually_rootMultiplicity_eq
-      hdeg hm hmult
+      (pure_le_nhds x₀) hdeg hm hmult
   refine analyticAt_of_eventually_isRoot (fun i hi ↦ ?_) hdegree hr hroot hsimple
   simp only [coeff_iterate_derivative, nsmul_eq_mul]
   exact (hF _ (by omega)).const_smul (c := ((i + (m - 1)).descFactorial (m - 1) : 𝕜))

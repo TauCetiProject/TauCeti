@@ -16,6 +16,7 @@ import TauCeti.Topology.Circle.Degree.Disc
 import TauCeti.Topology.Circle.Normalize
 import TauCeti.Geometry.Manifold.VectorBundle.UnitSection
 import TauCeti.Topology.Algebra.Support
+import TauCeti.Topology.VectorBundle.Riemannian.FrameCoord
 
 /-!
 # The curvature integral of a Hermitian line over a surface and local degrees
@@ -124,10 +125,7 @@ theorem continuous_frameCoord (hL : cov.IsHermitianLine J) [IsContinuousRiemanni
     Continuous fun y ↦ frameCoord (J (u y)) (a y) (v y) := by
   have hJ : Continuous fun y ↦ TotalSpace.mk' (F →L[ℝ] F)
       (E := fun x : M ↦ V x →L[ℝ] V x) (u y) (J (u y)) := hL.contMDiff.continuous.comp hu
-  simp only [frameCoord_def]
-  exact (Complex.continuous_ofReal.comp (ha.inner_bundle hv)).add
-    ((Complex.continuous_ofReal.comp ((hJ.clm_bundle_apply ha).inner_bundle hv)).mul
-      continuous_const)
+  exact ha.frameCoord_bundle (hJ.clm_bundle_apply ha) hv
 
 /-! ### Degrees of boundary loops in frames -/
 

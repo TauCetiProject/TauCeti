@@ -9,15 +9,17 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
+import TauCeti.MeasureTheory.Function.MetricDerivative.Basic
+import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
-import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 
 /-!
@@ -27,23 +29,30 @@ Mathlib's `AbsolutelyContinuousOnInterval.integral_deriv_eq_sub` is the fundamen
 calculus for an absolutely continuous real function. This file composes it with a `C¹` function:
 if `γ : ℝ → F` is an absolutely continuous curve in a normed space with derivative `V t` at almost
 every time and `φ : F → ℝ` is `C¹`, then `∫_a^b φ'(γ t) (V t) dt = φ (γ b) - φ (γ a)`.
-In finite dimension, it also extends Mathlib's real-valued derivative integrability and
-fundamental-theorem results to curves.
+It also extends Mathlib's real-valued derivative integrability and fundamental-theorem results to
+curves: in real Banach spaces for a supplied almost-everywhere derivative, and in finite dimension,
+where this derivative always exists, for the canonical one.
 
 ## Main results
 
 * `AbsolutelyContinuousOnInterval.integral_fderiv_apply_eq_sub`: the fundamental theorem of
   calculus for the composition of a `C¹` function with an absolutely continuous curve.
 * `AbsolutelyContinuousOnInterval.intervalIntegrable_of_ae_hasDerivAt`: the almost-everywhere
-  derivative of an absolutely continuous curve in a finite-dimensional space is interval
-  integrable.
+  derivative of an absolutely continuous curve in a real Banach space is interval integrable.
 * `AbsolutelyContinuousOnInterval.integral_eq_sub_of_ae_hasDerivAt`: the fundamental theorem for
-  the almost-everywhere derivative of an absolutely continuous curve in finite dimension;
-  `AbsolutelyContinuousOnInterval.integral_eq_sub_of_ae_hasDerivAt_of_intervalIntegrable` is the
-  same in any real Banach space for an interval integrable derivative.
+  the almost-everywhere derivative of an absolutely continuous curve in a real Banach space.
 * `AbsolutelyContinuousOnInterval.intervalIntegrable_deriv_of_finiteDimensional` and
   `AbsolutelyContinuousOnInterval.integral_deriv_eq_sub_of_finiteDimensional`: integrability and
-  the fundamental theorem for the canonical derivative of such a curve.
+  the fundamental theorem for the canonical derivative of such a curve in finite dimension.
+* `AbsolutelyContinuousOnInterval.norm_sub_le_integral_norm_deriv`: the increment
+  `‖γ b - γ a‖` of such a curve is at most `∫_a^b ‖γ'‖`;
+  `AbsolutelyContinuousOnInterval.norm_sub_le_integral_norm_deriv_of_mem` bounds the difference of
+  any two of its values on `[a, b]` in the same way.
+* `AbsolutelyContinuousOnInterval.abs_sq_sub_sq_le_integral`: the oscillation of the square of an
+  absolutely continuous real function `f` with square integrable derivative on `[a, b]` is at most
+  `∫_a^b (ε⁻¹ f² + ε f'²)`.
+* `AbsolutelyContinuousOnInterval.norm_integral_sub_smul_le`: the rectangle rule with an
+  arbitrary node `c ∈ [a, b]`, `‖∫_a^b γ - (b - a) γ c‖ ≤ (b - a) ∫_a^b ‖γ'‖`.
 * `AbsolutelyContinuousOnInterval.eNorm_sub_le_lintegral_deriv`: the increment of such a curve is
   at most the lower integral of the norm of its derivative;
   `TauCeti.eNorm_le_lintegral_Ioc_deriv_of_tendsto_nhdsGT` and
@@ -51,6 +60,9 @@ fundamental-theorem results to curves.
   `0` at the left end of `(c, x]` or at `∞`.
 * `AbsolutelyContinuousOnInterval.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt`:
   integration by parts with supplied almost-everywhere derivatives.
+* `TauCeti.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt_of_integrable`: global integration by
+  parts on `ℝ` for locally absolutely continuous functions valued in a real normed algebra with
+  supplied almost-everywhere derivatives whose product and product-derivative terms are integrable.
 * `AbsolutelyContinuousOnInterval.integral_div_eq_log_sub_log`: the fundamental theorem for the
   logarithmic derivative of a nonvanishing absolutely continuous real function.
 * `TauCeti.Probability.survival_eq_exp_integral_hazard`: a positive absolutely continuous
@@ -108,58 +120,42 @@ theorem integral_fderiv_apply_eq_sub (hγ : AbsolutelyContinuousOnInterval γ a 
   exact (HasFDerivAt.comp_hasDerivAt t (hφ.differentiable one_ne_zero (γ t)).hasFDerivAt
     (ht hmem)).deriv.symm
 
+/-- The derivative of an absolutely continuous curve in a finite-dimensional real normed space
+is interval integrable. This is a case of
+`BoundedVariationOn.intervalIntegrable_deriv_of_completeSpace`, which holds in every real Banach
+space. -/
+theorem intervalIntegrable_deriv_of_finiteDimensional [FiniteDimensional ℝ F]
+    (hγ : AbsolutelyContinuousOnInterval γ a b) :
+    IntervalIntegrable (deriv γ) volume a b :=
+  have := FiniteDimensional.completeSpace ℝ F
+  hγ.boundedVariationOn.intervalIntegrable_deriv_of_completeSpace
+
 /-- The almost-everywhere derivative `V` of a curve `γ` which is absolutely continuous on
-`uIcc a b` in a finite-dimensional real normed space is interval integrable on `a..b`. This reduces
-to Mathlib's real-valued `AbsolutelyContinuousOnInterval.intervalIntegrable_deriv` in the
-coordinates of a basis. -/
-theorem intervalIntegrable_of_ae_hasDerivAt [FiniteDimensional ℝ F]
+`uIcc a b` in a real Banach space is interval integrable on `a..b`. -/
+theorem intervalIntegrable_of_ae_hasDerivAt [CompleteSpace F]
     (hγ : AbsolutelyContinuousOnInterval γ a b)
     (hV : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt γ (V t) t) :
     IntervalIntegrable V volume a b := by
-  let e := (Module.finBasis ℝ F).equivFun.toContinuousLinearEquiv
-  rw [intervalIntegrable_iff, IntegrableOn, ← e.integrable_comp_iff,
-    integrable_pi_iff]
-  intro i
-  let L : F →L[ℝ] ℝ := (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ ↦ ℝ) i).comp (e : F →L[ℝ] _)
-  refine (intervalIntegrable_iff.1
-    (L.lipschitzWith.comp_absolutelyContinuousOnInterval hγ).intervalIntegrable_deriv).congr ?_
+  refine hγ.boundedVariationOn.intervalIntegrable_deriv_of_completeSpace.congr_ae ?_
   rw [Filter.EventuallyEq, ae_restrict_iff' measurableSet_uIoc]
-  filter_upwards [hV] with t ht hmem
-  exact (L.hasFDerivAt.comp_hasDerivAt t (ht hmem)).deriv
-
-/-- The derivative of an absolutely continuous curve in a finite-dimensional real normed space
-is interval integrable. -/
-theorem intervalIntegrable_deriv_of_finiteDimensional [FiniteDimensional ℝ F]
-    (hγ : AbsolutelyContinuousOnInterval γ a b) :
-    IntervalIntegrable (deriv γ) volume a b := by
-  apply hγ.intervalIntegrable_of_ae_hasDerivAt
-  filter_upwards [hγ.boundedVariationOn.ae_differentiableAt_of_mem_uIcc] with t ht hmem
-  exact (ht (uIoc_subset_uIcc hmem)).hasDerivAt
-
-/-- The fundamental theorem of calculus for an interval integrable almost-everywhere derivative of
-an absolutely continuous curve in a real Banach space. -/
-theorem integral_eq_sub_of_ae_hasDerivAt_of_intervalIntegrable [CompleteSpace F]
-    (hγ : AbsolutelyContinuousOnInterval γ a b)
-    (hV : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt γ (V t) t) (hVi : IntervalIntegrable V volume a b) :
-    ∫ t in a..b, V t = γ b - γ a := by
-  refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun g ↦ ?_
-  rw [← g.intervalIntegral_comp_comm hVi, map_sub]
-  simpa [g.fderiv] using hγ.integral_fderiv_apply_eq_sub hV g.contDiff
+  filter_upwards [hV] with t ht hmem using (ht hmem).deriv
 
 /-- The fundamental theorem of calculus for the almost-everywhere derivative of an absolutely
-continuous curve in a finite-dimensional real normed space. -/
-theorem integral_eq_sub_of_ae_hasDerivAt [FiniteDimensional ℝ F]
+continuous curve in a real Banach space. -/
+theorem integral_eq_sub_of_ae_hasDerivAt [CompleteSpace F]
     (hγ : AbsolutelyContinuousOnInterval γ a b)
     (hV : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt γ (V t) t) :
-    ∫ t in a..b, V t = γ b - γ a :=
-  hγ.integral_eq_sub_of_ae_hasDerivAt_of_intervalIntegrable hV
-    (hγ.intervalIntegrable_of_ae_hasDerivAt hV)
+    ∫ t in a..b, V t = γ b - γ a := by
+  refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun g ↦ ?_
+  rw [← g.intervalIntegral_comp_comm (hγ.intervalIntegrable_of_ae_hasDerivAt hV), map_sub]
+  simpa [g.fderiv] using hγ.integral_fderiv_apply_eq_sub hV g.contDiff
 
 /-- The fundamental theorem of calculus for an absolutely continuous curve in a
 finite-dimensional real normed space. -/
 theorem integral_deriv_eq_sub_of_finiteDimensional [FiniteDimensional ℝ F]
     (hγ : AbsolutelyContinuousOnInterval γ a b) :
     ∫ t in a..b, deriv γ t = γ b - γ a := by
+  have := FiniteDimensional.completeSpace ℝ F
   apply hγ.integral_eq_sub_of_ae_hasDerivAt
   filter_upwards [hγ.boundedVariationOn.ae_differentiableAt_of_mem_uIcc] with t ht hmem
   exact (ht (uIoc_subset_uIcc hmem)).hasDerivAt
@@ -177,6 +173,67 @@ theorem eNorm_sub_le_lintegral_deriv [FiniteDimensional ℝ F]
   rw [← hγ.integral_deriv_eq_sub_of_finiteDimensional, intervalIntegral.integral_of_le hab,
     restrict_Ioc_eq_restrict_Icc, uIcc_of_le hab]
   exact eNorm_integral_le_lintegral_eNorm _
+
+/-- The increment of an absolutely continuous curve in a finite-dimensional real normed space is
+at most the integral of the norm of its derivative. -/
+theorem norm_sub_le_integral_norm_deriv [FiniteDimensional ℝ F]
+    (hγ : AbsolutelyContinuousOnInterval γ a b) (hab : a ≤ b) :
+    ‖γ b - γ a‖ ≤ ∫ t in a..b, ‖deriv γ t‖ := by
+  rw [← hγ.integral_deriv_eq_sub_of_finiteDimensional]
+  exact intervalIntegral.norm_integral_le_integral_norm hab
+
+/-- Any two values on `[a, b]` of an absolutely continuous curve in a finite-dimensional real
+normed space differ by at most the integral of the norm of its derivative over `[a, b]`. -/
+theorem norm_sub_le_integral_norm_deriv_of_mem [FiniteDimensional ℝ F]
+    (hγ : AbsolutelyContinuousOnInterval γ a b) {u v : ℝ} (hu : u ∈ Icc a b) (hv : v ∈ Icc a b) :
+    ‖γ v - γ u‖ ≤ ∫ t in a..b, ‖deriv γ t‖ := by
+  wlog huv : u ≤ v generalizing u v
+  · rw [norm_sub_rev]
+    exact this hv hu (le_of_not_ge huv)
+  have hγ' := hγ.mono (uIcc_subset_uIcc (Icc_subset_uIcc hu) (Icc_subset_uIcc hv))
+  exact (hγ'.norm_sub_le_integral_norm_deriv huv).trans
+    (intervalIntegral.integral_mono_interval hu.1 huv hv.2
+      (.of_forall fun _ ↦ norm_nonneg _)
+      hγ.intervalIntegrable_deriv_of_finiteDimensional.norm)
+
+/-- The oscillation of the square of an absolutely continuous real function `f` on `[a, b]` whose
+derivative is square integrable: by `(f²)' = 2 f f'` and Young's inequality, it is at most
+`∫_a^b (ε⁻¹ f² + ε f'²)` for every `ε > 0`. -/
+theorem abs_sq_sub_sq_le_integral {f : ℝ → ℝ} (hf : AbsolutelyContinuousOnInterval f a b)
+    (hf' : IntervalIntegrable (fun t ↦ deriv f t ^ 2) volume a b) {ε : ℝ} (hε : 0 < ε) {u v : ℝ}
+    (hu : u ∈ Icc a b) (hv : v ∈ Icc a b) :
+    |f v ^ 2 - f u ^ 2| ≤ ∫ t in a..b, (ε⁻¹ * f t ^ 2 + ε * deriv f t ^ 2) := by
+  have hab : a ≤ b := hu.1.trans hu.2
+  have hff : AbsolutelyContinuousOnInterval (fun t ↦ f t ^ 2) a b := by
+    simpa only [sq] using hf.fun_mul hf
+  have hint : IntervalIntegrable (fun t ↦ ε⁻¹ * f t ^ 2 + ε * deriv f t ^ 2) volume a b :=
+    (((hf.continuousOn.pow 2).const_smul ε⁻¹).intervalIntegrable).add (hf'.const_mul ε)
+  refine (hff.norm_sub_le_integral_norm_deriv_of_mem hu hv).trans <|
+    intervalIntegral.integral_mono_ae_restrict hab
+      hff.intervalIntegrable_deriv_of_finiteDimensional.norm hint ?_
+  filter_upwards [ae_restrict_of_ae hf.ae_differentiableAt, ae_restrict_mem measurableSet_Icc]
+    with t ht hmem
+  have hd := ((ht (Icc_subset_uIcc hmem)).hasDerivAt.fun_pow 2).deriv
+  have h := two_mul_le_add_mul_sq (a := |deriv f t|) (b := |f t|) hε
+  rw [sq_abs, sq_abs] at h
+  rw [hd, Real.norm_eq_abs, abs_mul, abs_mul]
+  norm_num
+  linarith
+
+/-- **The rectangle rule for an absolutely continuous curve.** Replacing an absolutely continuous
+curve in a finite-dimensional real normed space by its value at any point `c` of `[a, b]` changes
+its integral over `[a, b]` by at most `(b - a) ∫_a^b ‖γ'‖`. -/
+theorem norm_integral_sub_smul_le [FiniteDimensional ℝ F]
+    (hγ : AbsolutelyContinuousOnInterval γ a b) {c : ℝ} (hc : c ∈ Icc a b) :
+    ‖(∫ t in a..b, γ t) - (b - a) • γ c‖ ≤ (b - a) * ∫ t in a..b, ‖deriv γ t‖ := by
+  have hab : a ≤ b := hc.1.trans hc.2
+  have h : (∫ t in a..b, γ t) - (b - a) • γ c = ∫ t in a..b, (γ t - γ c) := by
+    rw [intervalIntegral.integral_sub hγ.continuousOn.intervalIntegrable
+      intervalIntegrable_const, intervalIntegral.integral_const]
+  rw [h, ← abs_of_nonneg (sub_nonneg.2 hab), mul_comm]
+  refine intervalIntegral.norm_integral_le_of_norm_le_const fun t ht ↦ ?_
+  rw [uIoc_of_le hab] at ht
+  exact hγ.norm_sub_le_integral_norm_deriv_of_mem hc (Ioc_subset_Icc_self ht)
 
 /-- For two absolutely continuous curves with the same left endpoint, their pointwise distance
 is bounded by the `L¹` difference of their velocities over the whole interval. -/
@@ -281,6 +338,56 @@ theorem integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt
   exact eq_sub_of_add_eq' h
 
 end AbsolutelyContinuousOnInterval
+
+namespace TauCeti
+
+open Filter Topology
+
+/-- **Integration by parts on `ℝ` for locally absolutely continuous functions.** If `f` and `g` are
+valued in a real normed algebra, are absolutely continuous on every compact interval, have
+derivatives `f'` and `g'` almost everywhere, and `f * g`, `f * g'`, and `f' * g` are integrable on
+`ℝ`, then `∫ x, f x * g' x = -∫ x, f' x * g x`. -/
+theorem integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt_of_integrable {A : Type*} [NormedRing A]
+    [NormedAlgebra ℝ A] {f f' g g' : ℝ → A}
+    (hf : ∀ a b, AbsolutelyContinuousOnInterval f a b)
+    (hg : ∀ a b, AbsolutelyContinuousOnInterval g a b)
+    (hff' : ∀ᵐ t, HasDerivAt f (f' t) t)
+    (hgg' : ∀ᵐ t, HasDerivAt g (g' t) t)
+    (hfg : Integrable (fun x ↦ f x * g x))
+    (hfg' : Integrable (fun x ↦ f x * g' x))
+    (hf'g : Integrable (fun x ↦ f' x * g x)) :
+    ∫ x, f x * g' x = -∫ x, f' x * g x := by
+  by_cases hA : CompleteSpace A
+  swap
+  · simp [integral_of_not_completeSpace hA]
+  have hsum : Integrable (fun x ↦ f' x * g x + f x * g' x) := hf'g.add hfg'
+  have hsub (a b : ℝ) : f b * g b - f a * g a =
+      ∫ x in a..b, (f' x * g x + f x * g' x) :=
+    (((hf a b).fun_mul' (hg a b)).integral_eq_sub_of_ae_hasDerivAt <|
+      (hff'.and hgg').mono fun _ ⟨ht, hu⟩ _ ↦ ht.mul hu).symm
+  have htop : Tendsto (fun b ↦ f b * g b) atTop
+      (𝓝 (f 0 * g 0 + ∫ x in Ioi 0, (f' x * g x + f x * g' x))) := by
+    have h := (intervalIntegral_tendsto_integral_Ioi 0 hsum.integrableOn tendsto_id).const_add
+      (f 0 * g 0)
+    exact h.congr fun b ↦ by simp only [id_eq]; rw [← hsub 0 b, add_sub_cancel]
+  have hbot : Tendsto (fun a ↦ f a * g a) atBot
+      (𝓝 (f 0 * g 0 - ∫ x in Iic 0, (f' x * g x + f x * g' x))) := by
+    have h := (intervalIntegral_tendsto_integral_Iic 0 hsum.integrableOn tendsto_id).const_sub
+      (f 0 * g 0)
+    exact h.congr fun a ↦ by simp only [id_eq]; rw [← hsub a 0, sub_sub_cancel]
+  have htop0 : f 0 * g 0 + ∫ x in Ioi 0, (f' x * g x + f x * g' x) = 0 :=
+    IntegrableAtFilter.eq_zero_of_tendsto ⟨Ioi 0, Ioi_mem_atTop 0, hfg.integrableOn⟩
+      (fun _ ↦ volume_eq_top_of_mem_atTop) htop
+  have hbot0 : f 0 * g 0 - ∫ x in Iic 0, (f' x * g x + f x * g' x) = 0 :=
+    IntegrableAtFilter.eq_zero_of_tendsto ⟨Iic 0, Iic_mem_atBot 0, hfg.integrableOn⟩
+      (fun _ ↦ volume_eq_top_of_mem_atBot) hbot
+  have htot : ∫ x, (f' x * g x + f x * g' x) = 0 := by
+    rw [← intervalIntegral.integral_Iic_add_Ioi (b := 0) hsum.integrableOn hsum.integrableOn,
+      (sub_eq_zero.1 hbot0).symm, eq_neg_of_add_eq_zero_right htop0, add_neg_cancel]
+  rw [integral_add hf'g hfg'] at htot
+  exact eq_neg_of_add_eq_zero_right htot
+
+end TauCeti
 
 namespace AbsolutelyContinuousOnInterval
 
@@ -411,15 +518,13 @@ with derivative `v'` almost everywhere and a factor `Φ` that is `C¹` on `[a, b
 `Φ t (v t) = Φ a (v a) + ∫ s in a..t, Φ' s (v s) + Φ s (v' s)`. -/
 theorem clm_apply_eq_add_intervalIntegral
     (hv : AbsolutelyContinuousOnInterval v a b) (hab : a ≤ b)
-    (hΦ : ContDiffOn ℝ 1 Φ (Icc a b)) (hvd : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt v (v' t) t)
-    (hgI : IntervalIntegrable (fun t ↦ deriv Φ t (v t) + Φ t (v' t)) volume a b) :
+    (hΦ : ContDiffOn ℝ 1 Φ (Icc a b)) (hvd : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt v (v' t) t) :
     ∀ t ∈ Icc a b, Φ t (v t) = Φ a (v a) + ∫ s in a..t, (deriv Φ s (v s) + Φ s (v' s)) := by
   intro t ht
   have hsub : uIcc a t ⊆ uIcc a b := uIcc_subset_uIcc_left (by rwa [uIcc_of_le hab])
   have hwac : AbsolutelyContinuousOnInterval (fun t ↦ Φ t (v t)) a b :=
     (ContDiffOn.absolutelyContinuousOnInterval (uIcc_of_le hab ▸ hΦ)).clm_apply hv
-  rw [(hwac.mono hsub).integral_eq_sub_of_ae_hasDerivAt_of_intervalIntegrable ?_
-    (hgI.mono_set hsub), add_sub_cancel]
+  rw [(hwac.mono hsub).integral_eq_sub_of_ae_hasDerivAt ?_, add_sub_cancel]
   filter_upwards [hvd, volume.ae_ne b] with s hvs hsb hs
   rw [uIoc_of_le ht.1] at hs
   have hsI : s ∈ Ioo a b := ⟨hs.1, lt_of_le_of_ne (hs.2.trans ht.2) hsb⟩

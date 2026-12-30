@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
+public import Mathlib.LinearAlgebra.CliffordAlgebra.Even
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Grading
--- Private: `CliffordAlgebra.exists_algebraMap_of_mem_range_ι_pow_zero` and
--- `CliffordAlgebra.exists_ι_of_mem_range_ι_pow_one` are used only inside a proof.
+import Mathlib.Tactic.NoncommRing
+-- Private: `CliffordAlgebra.involute_eq_self_iff` and `CliffordAlgebra.involute_eq_neg_iff`
+-- are used only inside a proof.
 import TauCeti.LinearAlgebra.CliffordAlgebra.Grading
 
 /-!
@@ -32,11 +34,6 @@ The degree bookkeeping is in `ZMod 2`, where lowering and raising the degree by 
 map, so `evenOdd Q (i + 1)` and `evenOdd Q (i - 1)` are the same submodule; the statement below
 names the first.
 
-The parity statement is proved by induction over the grading; its base case is read off by
-`CliffordAlgebra.exists_algebraMap_of_mem_range_ι_pow_zero` and
-`CliffordAlgebra.exists_ι_of_mem_range_ι_pow_one`, which are general facts about the
-grading and live with it.
-
 Mathlib's `CliffordAlgebra.changeForm` is built by folding from the left, so Mathlib describes
 it on left factors only (`CliffordAlgebra.changeForm_ι_mul`). The second half of this file supplies
 the right-handed description `CliffordAlgebra.changeForm_mul_ι`, which rests on the graded
@@ -57,6 +54,10 @@ involution, `changeForm` commutes with the grade involution for every bilinear f
 * `CliffordAlgebra.contractLeft_mul_ι` and `CliffordAlgebra.contractRight_ι_mul`: the graded
   Leibniz rules for a vector factor on the far side.
 * `CliffordAlgebra.contractRight_contractLeft`: `(d ⌋ x) ⌊ d' = d ⌋ (x ⌊ d')`.
+* `CliffordAlgebra.contractLeft_polarBilin`: contraction by the polar form is the twisted
+  commutator with a vector, `b_Q(v, ·) ⌋ x = ι(v) x - α(x) ι(v)`, with no assumption on `2`.
+* `CliffordAlgebra.map_mul_comm_of_map_contractLeft_polarBilin_eq_zero_of_mem_even`: a linear map
+  `τ` which vanishes on the contractions by the polar form satisfies `τ(a x) = τ(x a)` for even `a`.
 * `CliffordAlgebra.contractLeft_prod_map_ι_eq_zero`: a contraction kills a product of vectors in
   its kernel.
 * `CliffordAlgebra.changeForm_mul_ι`: `changeForm` on a right vector factor.
@@ -135,9 +136,9 @@ theorem contractLeft_mem_evenOdd (d : Module.Dual R M) {i : ZMod 2} {x : Cliffor
   | range_ι_pow v hv =>
     -- `i.val` is `0` or `1`, so `v` is a scalar or a vector.
     rcases (by decide : ∀ c : ZMod 2, c = 0 ∨ c = 1) i with rfl | rfl
-    · obtain ⟨r, rfl⟩ := exists_algebraMap_of_mem_range_ι_pow_zero hv
+    · obtain ⟨r, rfl⟩ := Submodule.mem_one.mp (by simpa only [ZMod.val_zero, pow_zero] using hv)
       simp
-    · obtain ⟨a, rfl⟩ := exists_ι_of_mem_range_ι_pow_one hv
+    · obtain ⟨a, rfl⟩ := LinearMap.mem_range.mp (by simpa only [ZMod.val_one, pow_one] using hv)
       rw [contractLeft_ι, hone]
       exact SetLike.algebraMap_mem_graded _ _
   | add x y hx hy ihx ihy => simpa only [map_add] using add_mem ihx ihy
@@ -194,6 +195,45 @@ theorem contractRight_contractLeft (d d' : Module.Dual R M) (x : CliffordAlgebra
   | ι_mul x a hx =>
     simp [contractLeft_ι_mul, contractRight_ι_mul, hx, involute_contractLeft]
     abel
+
+/-- **Contraction by the polar form is the twisted commutator with a vector**:
+`b_Q(v, ·) ⌋ x = ι(v) x - α(x) ι(v)`, with no assumption on `2`. -/
+theorem contractLeft_polarBilin (v : M) (x : CliffordAlgebra Q) :
+    contractLeft (Q.polarBilin v) x = ι Q v * x - involute x * ι Q v := by
+  induction x using CliffordAlgebra.left_induction with
+  | algebraMap r => rw [contractLeft_algebraMap, AlgHom.commutes, Algebra.commutes, sub_self]
+  | add x y hx hy => rw [map_add, hx, hy, map_add, mul_add, add_mul]; abel
+  | ι_mul x m hx =>
+    rw [contractLeft_ι_mul, hx, map_mul, involute_ι, QuadraticMap.polarBilin_apply_apply,
+      Algebra.smul_def, ← ι_mul_ι_add_swap]
+    noncomm_ring
+
+/-- An element `x` satisfies `α(x) ι(v) = ι(v) x` exactly when it is annihilated by the contraction
+with `b_Q(v, ·)`. -/
+theorem contractLeft_polarBilin_eq_zero_iff {v : M} {x : CliffordAlgebra Q} :
+    contractLeft (Q.polarBilin v) x = 0 ↔ involute x * ι Q v = ι Q v * x := by
+  rw [contractLeft_polarBilin, sub_eq_zero, eq_comm]
+
+/-- **A linear map which vanishes on the contractions by the polar form is symmetric against even
+elements**: `τ(a x) = τ(x a)` for `a` even. For a vector `v` in place of `a` the rule is
+`τ(ι(v) x) = τ(α(x) ι(v))`. -/
+theorem map_mul_comm_of_map_contractLeft_polarBilin_eq_zero_of_mem_even {N : Type*} [AddCommGroup N]
+    [Module R N] {τ : CliffordAlgebra Q →ₗ[R] N}
+    (hτ : ∀ v x, τ (contractLeft (Q.polarBilin v) x) = 0) {a : CliffordAlgebra Q} (ha : a ∈ even Q)
+    (x : CliffordAlgebra Q) : τ (a * x) = τ (x * a) := by
+  have hι (v : M) (x : CliffordAlgebra Q) : τ (ι Q v * x) = τ (involute x * ι Q v) := by
+    rw [← sub_eq_zero, ← map_sub, ← contractLeft_polarBilin, hτ]
+  induction a, ha using even_induction generalizing x with
+  | algebraMap r => rw [Algebra.commutes]
+  | add a a' _ _ h h' => rw [add_mul, mul_add, map_add, map_add, h, h']
+  | ι_mul_ι_mul v w a _ h =>
+    have h1 : involute (ι Q w * (a * x)) * ι Q v = -(ι Q w * (involute (a * x) * ι Q v)) := by
+      rw [map_mul involute, involute_ι, neg_mul, neg_mul, mul_assoc]
+    have h2 : involute (involute (a * x) * ι Q v) * ι Q w = -(a * (x * ι Q v * ι Q w)) := by
+      rw [map_mul involute, involute_involute, involute_ι, mul_neg, neg_mul]
+      simp only [mul_assoc]
+    rw [mul_assoc, mul_assoc, hι, h1, map_neg, hι, h2, map_neg, neg_neg, h]
+    simp only [mul_assoc]
 
 /-- Contraction against a functional `d` kills a product of vectors that `d` annihilates. -/
 theorem contractLeft_prod_map_ι_eq_zero (d : Module.Dual R M) {l : List M}

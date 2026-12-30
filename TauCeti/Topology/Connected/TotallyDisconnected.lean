@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.Faithful
+public import Mathlib.Topology.Connected.LocallyConnected
 public import Mathlib.Topology.Connected.TotallyDisconnected
 public import Mathlib.Topology.Separation.Basic
 
@@ -15,9 +17,17 @@ A discrete set is totally disconnected, since a preconnected discrete set has at
 In a `T₁` space every finite set is discrete (`Set.Finite.isDiscrete`), which is how a finite
 ω-limit set is shown to be a single point. Likewise a continuous map from a preconnected space to a
 discrete space is constant, so it is the constant map at its limit along any nontrivial filter
-(`Continuous.eq_const_of_tendsto`). In a totally disconnected space every connected component is
-a single point, so the projection to the connected components is injective
-(`ConnectedComponents.mk_injective`).
+(`Continuous.eq_const_of_tendsto`). On a locally connected space, a function that is continuous near
+a point with values in a totally disconnected space is constant near that point
+(`ContinuousOn.eventually_eq_of_locallyConnectedSpace`). Two functions to a totally disconnected
+space, each continuous on one of two open sets covering a preconnected set, take one and the same
+value there if they agree on the overlap (`IsPreconnected.eq_of_eqOn_inter`). In a totally
+disconnected space every connected component is a single point, so the projection to the connected
+components is injective (`ConnectedComponents.mk_injective`). A space that acts faithfully on a
+totally disconnected space with continuous orbit maps is totally disconnected
+(`TotallyDisconnectedSpace.of_continuous_smul`). More generally an injective family of maps
+into a totally disconnected space with continuous evaluations has a totally disconnected
+parameter space (`TotallyDisconnectedSpace.of_injective_continuous_apply`).
 
 The universe lift `ULift X` of a topological space embeds into `X` via `ULift.down`
 (`Topology.IsEmbedding.uliftDown`), so it is totally disconnected when `X` is. Mathlib records the
@@ -44,12 +54,61 @@ theorem Continuous.eq_const_of_tendsto {X Y : Type*} [TopologicalSpace X] [Preco
   funext fun x => tendsto_const_nhds_iff.1 <|
     h.congr fun x' => hf.isConst_of_preconnectedSpace x' x
 
+open Topology in
+/-- On a locally connected space, a function to a totally disconnected space that is continuous on a
+neighbourhood of a point is constant near that point. -/
+theorem ContinuousOn.eventually_eq_of_locallyConnectedSpace {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [LocallyConnectedSpace X] [TotallyDisconnectedSpace Y] {f : X → Y}
+    {s : Set X} {x : X} (hf : ContinuousOn f s) (hs : s ∈ 𝓝 x) : ∀ᶠ y in 𝓝 x, f y = f x := by
+  filter_upwards [connectedComponentIn_mem_nhds hs] with y hy
+  exact (isPreconnected_connectedComponentIn.image f
+    (hf.mono (connectedComponentIn_subset s x))).subsingleton (Set.mem_image_of_mem f hy)
+      (Set.mem_image_of_mem f (mem_connectedComponentIn (mem_of_mem_nhds hs)))
+
+open Set in
+/-- Let two open sets `U` and `V` cover a preconnected set `s`, and let `f` and `g` be functions to
+a totally disconnected space, continuous on `s ∩ U` and on `s ∩ V` respectively, that agree on
+`s ∩ (U ∩ V)`. Then `f` on `s ∩ U` and `g` on `s ∩ V` take one and the same value. -/
+theorem IsPreconnected.eq_of_eqOn_inter {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [TotallyDisconnectedSpace Y] {s U V : Set X} (hs : IsPreconnected s) (hU : IsOpen U)
+    (hV : IsOpen V) (hsUV : s ⊆ U ∪ V) {f g : X → Y} (hf : ContinuousOn f (s ∩ U))
+    (hg : ContinuousOn g (s ∩ V)) (hfg : EqOn f g (s ∩ (U ∩ V))) {x y : X} (hx : x ∈ s ∩ U)
+    (hy : y ∈ s ∩ V) : f x = g y := by
+  classical
+  -- The function equal to `f` on `U` and to `g` off `U` is continuous on `s`.
+  have hfU : EqOn (U.piecewise f g) f (s ∩ U) := fun z hz ↦ piecewise_eq_of_mem _ _ _ hz.2
+  have hgV : EqOn (U.piecewise f g) g (s ∩ V) := fun z hz ↦ by
+    by_cases hzU : z ∈ U
+    · rw [piecewise_eq_of_mem _ _ _ hzU, hfg ⟨hz.1, hzU, hz.2⟩]
+    · exact piecewise_eq_of_notMem _ _ _ hzU
+  have hcont : ContinuousOn (U.piecewise f g) s := continuousOn_of_locally_continuousOn fun z hz ↦
+    (hsUV hz).elim (fun hzU ↦ ⟨U, hU, hzU, hf.congr hfU⟩) fun hzV ↦ ⟨V, hV, hzV, hg.congr hgV⟩
+  rw [← hfU hx, ← hgV hy]
+  exact (hs.image _ hcont).subsingleton (mem_image_of_mem _ hx.1) (mem_image_of_mem _ hy.1)
+
 /-- On a totally disconnected space every connected component is a single point, so the projection
 to the connected components is injective. -/
 theorem ConnectedComponents.mk_injective {X : Type*} [TopologicalSpace X]
     [TotallyDisconnectedSpace X] :
     Function.Injective (ConnectedComponents.mk : X → ConnectedComponents X) := fun x y h ↦ by
   simpa using ConnectedComponents.coe_eq_coe.1 h
+
+/-- An injective family of maps into a totally disconnected space with continuous evaluations
+has a totally disconnected parameter space. -/
+theorem TotallyDisconnectedSpace.of_injective_continuous_apply {G X M : Type*}
+    [TopologicalSpace G] [TopologicalSpace M] [TotallyDisconnectedSpace M]
+    (f : G → X → M) (hf : Function.Injective f)
+    (hcont : ∀ x : X, Continuous fun g ↦ f g x) : TotallyDisconnectedSpace G :=
+  ⟨isTotallyDisconnected_of_image (continuous_pi hcont).continuousOn hf
+    (isTotallyDisconnected_of_totallyDisconnectedSpace _)⟩
+
+/-- If `G` acts faithfully on a totally disconnected space `M` and every orbit map `g ↦ g • x` is
+continuous, then `G` is totally disconnected. -/
+theorem TotallyDisconnectedSpace.of_continuous_smul {G M : Type*} [TopologicalSpace G]
+    [TopologicalSpace M] [SMul G M] [FaithfulSMul G M] [TotallyDisconnectedSpace M]
+    (hcont : ∀ x : M, Continuous fun g : G ↦ g • x) : TotallyDisconnectedSpace G :=
+  .of_injective_continuous_apply (fun g x ↦ g • x)
+    smul_left_injective' hcont
 
 /-- The universe lift of a totally disconnected space is totally disconnected. -/
 instance ULift.totallyDisconnectedSpace {X : Type u} [TopologicalSpace X]

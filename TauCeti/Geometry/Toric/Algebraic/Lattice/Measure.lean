@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # The lattice-normalized Lebesgue measure on the dual of a lattice
@@ -33,7 +34,10 @@ dual basis therefore gives measure one to a fundamental domain of `Λ*`, and so 
 lattice have the same measure. This is the measure `dualMeasure`; the weight lattice has covolume
 one for it (`TauCeti.Toric.IsIntegralLattice.covolume_weightLattice`), and the coordinates of any
 dual basis carry it to Lebesgue measure on `ℝ^κ`
-(`TauCeti.Toric.IsIntegralLattice.measurePreserving_dualBasis_equivFun`).
+(`TauCeti.Toric.IsIntegralLattice.measurePreserving_dualBasis_equivFun`). Equivalently, a density
+read in dual coordinates turns the image of Lebesgue measure under `a ↦ ∑ⱼ aⱼ Bⱼ` into
+`dualMeasure` with that density
+(`TauCeti.Toric.IsIntegralLattice.map_withDensity_comp_dualBasis_equivFun_symm`).
 
 On a product of lattices the measure is the product measure, under `V* × V'* ≃ (V × V')*`
 (`TauCeti.Toric.IsIntegralLattice.dualMeasure_prod`). Its naturality under maps of lattices is
@@ -57,6 +61,8 @@ and the volume formula `vol(M) = (2π)^n vol(Δ)` for a symplectic toric manifol
   `dualMeasure` to Lebesgue measure.
 * `TauCeti.Toric.IsIntegralLattice.dualMeasure_preimage_dualBasis_equivFun`: so the measure of a
   set described in dual coordinates is the Lebesgue measure of its coordinate description.
+* `TauCeti.Toric.IsIntegralLattice.map_withDensity_comp_dualBasis_equivFun_symm`: densities read in
+  dual coordinates.
 * `TauCeti.Toric.IsIntegralLattice.dualMeasure_prod`: products.
 
 ## References
@@ -163,6 +169,22 @@ theorem dualMeasure_preimage_dualBasis_equivFun (b : Basis κ ℤ N) (S : Set (�
   have hemb : MeasurableEmbedding (h.dualBasis b).equivFun := by
     simpa using (h.dualBasis b).equivFun.toContinuousLinearEquiv.toHomeomorph.measurableEmbedding
   exact (h.measurePreserving_dualBasis_equivFun b).measure_preimage_emb hemb S
+
+/-- **Densities read in dual coordinates.** The image of Lebesgue measure on `ℝ^κ` with density
+`a ↦ f (∑ⱼ aⱼ Bⱼ)` under `a ↦ ∑ⱼ aⱼ Bⱼ`, for the dual basis `B` of an integral basis, is the
+lattice-normalized measure with density `f`. -/
+theorem map_withDensity_comp_dualBasis_equivFun_symm (b : Basis κ ℤ N)
+    (f : StrongDual ℝ V → ENNReal) :
+    (volume.withDensity (f ∘ (h.dualBasis b).equivFun.symm)).map (h.dualBasis b).equivFun.symm =
+      h.dualMeasure.withDensity f := by
+  have := (h.dualBasis b).finiteDimensional_of_finite
+  let e : StrongDual ℝ V ≃ᵐ (κ → ℝ) :=
+    (h.dualBasis b).equivFun.toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv
+  have hvol : volume.map e.symm = h.dualMeasure :=
+    ((h.measurePreserving_dualBasis_equivFun b).symm e).map_eq
+  have he : ⇑e.symm = (h.dualBasis b).equivFun.symm := by ext; simp [e]
+  rw [← he]
+  exact (e.symm.measurableEmbedding.map_withDensity_comp f).trans (congrArg (·.withDensity f) hvol)
 
 /-! ### Products -/
 

@@ -15,7 +15,7 @@ import TauCeti.Analysis.Calculus.IteratedDeriv.Polynomial
 import TauCeti.Analysis.NeuralNetwork.Shallow.Convolution
 import TauCeti.Analysis.NeuralNetwork.Shallow.Polynomial
 import TauCeti.Analysis.NeuralNetwork.Shallow.Ridge
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Topology.ContinuousMap.CompactConvergence.Polynomial
 
 /-!
@@ -174,7 +174,7 @@ theorem denseOnCompacts_shallowNetFunctions_of_tendsto {E : Type*} [NormedAddCom
     (hbot : Tendsto σ atBot (𝓝 a)) (htop : Tendsto σ atTop (𝓝 b)) :
     DenseOnCompacts (shallowNetFunctions σ E) := by
   refine denseOnCompacts_shallowNetFunctions_of_bounded hσ ?_ ?_
-  · obtain ⟨M, hM⟩ := exists_forall_norm_le_of_tendsto hσ hbot htop
+  · obtain ⟨M, hM⟩ := hσ.exists_forall_norm_le_of_tendsto hbot htop
     exact ⟨M, fun t => by simpa [Real.norm_eq_abs] using hM t⟩
   · by_contra hconst
     push Not at hconst

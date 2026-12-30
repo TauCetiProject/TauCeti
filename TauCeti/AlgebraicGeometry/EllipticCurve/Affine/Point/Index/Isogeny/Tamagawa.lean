@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Differential
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.AdicCompletion
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.ObstructionExponent
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Tamagawa.Product
-public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Basic
 
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FinitePoint
 import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Point.Index
@@ -224,8 +224,6 @@ theorem kummerRatio_eq_of_isMinimal
   have htam : (W₁.tamagawaNumber (valuation F_u) : ℚ) ≠ 0 := by
     let : HenselianLocalRing (valuation F_u).valuationSubring :=
       inferInstanceAs (HenselianLocalRing 𝒪[F_u])
-    let : Finite (ResidueField (valuation F_u).valuationSubring) :=
-      inferInstanceAs (Finite 𝓀[F_u])
     exact Nat.cast_ne_zero.mpr (W₁.tamagawaNumber_pos (valuation F_u)).ne'
   have h := normalizedAbsoluteValue_mul_tamagawaNumber_mul_kummerRatio_of_isMinimal u φ hc h2 hn
   rw [eq_div_iff htam]

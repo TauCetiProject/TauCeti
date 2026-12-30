@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.AlgHom
-public import TauCeti.FieldTheory.FunctionField.Place.Extension.Basic
+public import TauCeti.FieldTheory.FunctionField.Place.Extension.ResidueField
+public import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Place.Hom
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 
 /-!
 # Morphisms of two-chart models act on points by restricting places
@@ -37,6 +39,8 @@ of places, as in Stichtenoth's dictionary between places and points.
 
 * `TauCeti.AlgebraicGeometry.twoChartModel.homOfAlgHom_equivPlace_symm`: the point of `P'` is
   sent to the point of `P'.restrict k F`.
+* `TauCeti.AlgebraicGeometry.twoChartModel.stalkEquivIntegers_algebraMap`: the stalk map is the
+  inclusion of valuation rings under `stalkEquivIntegers`.
 * `TauCeti.AlgebraicGeometry.twoChartModel.homOfAlgHom_equivPlace_symm_eq_iff`: the point of `P'`
   is sent to the point of `P` exactly when `P'` lies over `P`.
 
@@ -105,5 +109,22 @@ theorem homOfAlgHom_equivPlace_symm_eq_iff (P' : Place k F') (P : Place k F) :
         ((equivPlace hx't).symm P' : twoChartModel hF' hx') =
       ((equivPlace hxt).symm P : twoChartModel hF hx) ↔ P'.restrict k F = P := by
   rw [homOfAlgHom_equivPlace_symm, Subtype.val_inj, Equiv.apply_eq_iff_eq]
+
+/-- Under `stalkEquivIntegers`, the stalk map of `homOfAlgHom` at the point of `P'` is the
+inclusion `𝒪_P ⊆ 𝒪_{P'}` of the valuation ring of `P = P'.restrict k F`. -/
+theorem stalkEquivIntegers_algebraMap (P' : Place k F') :
+    letI := (homOfAlgHom hF hF' hx hx' hxt hx't
+      (IsScalarTower.toAlgHom k F F')).stalkAlgebraOfApplyEq
+        (homOfAlgHom_equivPlace_symm hF hF' hx hx' P')
+    ∀ a, stalkEquivIntegers hx't P' (algebraMap _ _ a) =
+      algebraMap (P'.restrict k F).integers P'.integers (stalkEquivIntegers hxt _ a) := by
+  intro a
+  apply Subtype.ext
+  rw [coe_stalkEquivIntegers_apply, Place.coe_algebraMap_integers, coe_stalkEquivIntegers_apply,
+    Scheme.Hom.algebraMap_stalkAlgebraOfApplyEq, CommRingCat.hom_comp, RingHom.comp_apply,
+    ← Scheme.Hom.functionFieldMap_algebraMap_stalk, Scheme.algebraMap_stalkSpecializes]
+  -- Read in `F` and `F'`, the pullback of rational functions along `homOfAlgHom` is `F → F'`.
+  simpa using functionFieldEquiv_functionFieldMap_homOfAlgHom hF hF' hx hx' (hxt := hxt)
+    (hx't := hx't) (IsScalarTower.toAlgHom k F F') (functionFieldEquiv hxt (algebraMap _ _ a))
 
 end TauCeti.AlgebraicGeometry.twoChartModel

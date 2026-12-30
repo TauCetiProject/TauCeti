@@ -556,6 +556,12 @@ theorem swapMarkings_toOddComponentGridDiagram :
       (G.isKnot_swapMarkings.mpr hG).toOddComponentGridDiagram :=
   Subtype.ext (by rw [OddComponentGridDiagram.val_swapMarkings, val_toOddComponentGridDiagram])
 
+/-- Reflecting the odd-component diagram of a knot grid in a vertical axis gives that of
+`G.mirror`. -/
+theorem mirror_toOddComponentGridDiagram :
+    hG.toOddComponentGridDiagram.mirror = (G.isKnot_mirror.mpr hG).toOddComponentGridDiagram :=
+  Subtype.ext (by rw [OddComponentGridDiagram.val_mirror, val_toOddComponentGridDiagram])
+
 end GridDiagram.IsKnot
 
 end TauCeti

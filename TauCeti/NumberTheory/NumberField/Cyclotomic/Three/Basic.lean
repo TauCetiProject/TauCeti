@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Three
 public import TauCeti.RingTheory.Norm.Quadratic
+import TauCeti.NumberTheory.Cyclotomic.OddLevel
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Quadratic
 import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
@@ -19,6 +20,9 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 Let `K = ℚ(ζ₃)`, so that `𝓞 K = ℤ[ζ]` for a primitive cube root of unity `ζ`. This file records
 elementary facts about `ℤ[ζ]` complementing Mathlib's `Cyclotomic.Three`:
 
+* `TauCeti.instIsCyclotomicExtensionSix`: the third cyclotomic field is also the sixth;
+* `IsPrimitiveRoot.one_add_two_mul_toInteger_eq` and `IsPrimitiveRoot.one_add_two_mul_toInteger_sq`:
+  `λ = 1 + 2ζ = ζ(1 - ζ)` satisfies `λ² = -3`;
 * `TauCeti.finrank_ringOfIntegers_three`: `𝓞 K` has rank `2` over `ℤ`;
 * `IsPrimitiveRoot.toInteger_sub_one_dvd_three`: `ζ - 1`, the prime above `3`, divides `3`;
 * `IsPrimitiveRoot.minpoly_toInteger_eq_X_sq_add_X_add_one`: the minimal polynomial of `ζ` over
@@ -27,6 +31,8 @@ elementary facts about `ℤ[ζ]` complementing Mathlib's `Cyclotomic.Three`:
   trace `-1` and norm `1`;
 * `IsPrimitiveRoot.norm_intCast_add_intCast_mul_toInteger_of_three`: the norm of `a + b ζ` is
   `a² - ab + b²`;
+* `IsPrimitiveRoot.exists_coe_unit_eq_neg_toInteger_pow_of_three`: every unit of `ℤ[ζ]` is a
+  power of the primitive sixth root of unity `-ζ`;
 * `TauCeti.exists_gal_apply_eq_sq_of_three`: complex conjugation, the automorphism of `𝓞 K`
   corresponding to `-1 ∈ (ZMod 3)ˣ`, squares every cube root of unity;
 * `TauCeti.intCast_norm_eq_mul_of_three`, `TauCeti.apply_apply_eq_self_of_three`: a ring
@@ -44,6 +50,12 @@ open NumberField Polynomial
 
 namespace TauCeti
 
+/-- The third cyclotomic field is also the sixth cyclotomic field. -/
+instance instIsCyclotomicExtensionSix {K : Type*} [Field K] [CharZero K]
+    [IsCyclotomicExtension {3} ℚ K] : IsCyclotomicExtension {6} ℚ K :=
+  (IsCyclotomicExtension.singleton_two_mul_iff_of_odd (by decide : Odd 3)).mpr
+    ⟨two_ne_zero, inferInstance⟩
+
 /-- The ring of integers of the third cyclotomic field has rank `2` over `ℤ`. -/
 theorem finrank_ringOfIntegers_three {K : Type*} [Field K] [CharZero K]
     [IsCyclotomicExtension {3} ℚ K] : Module.finrank ℤ (𝓞 K) = 2 := by
@@ -54,6 +66,18 @@ end TauCeti
 namespace IsPrimitiveRoot
 
 variable {K : Type*} [Field K] {ζ : K} (hζ : IsPrimitiveRoot ζ 3)
+
+/-- The Eisenstein parameter `λ` is the associate `ζ(1 - ζ)` of `1 - ζ`. -/
+theorem one_add_two_mul_toInteger_eq :
+    1 + 2 * hζ.toInteger = hζ.toInteger * (1 - hζ.toInteger) := by
+  have hw := IsCyclotomicExtension.Rat.Three.eta_sq hζ
+  rw [IsCyclotomicExtension.Rat.Three.coe_eta] at hw
+  linear_combination hw
+
+/-- The Eisenstein parameter `λ = 1 + 2ζ` squares to `-3`. -/
+@[simp]
+theorem one_add_two_mul_toInteger_sq : (1 + 2 * hζ.toInteger) ^ 2 = -3 := by
+  linear_combination 4 * hζ.one_add_two_mul_toInteger_eq
 
 /-- `ζ - 1`, the prime above `3`, divides `3` in `𝓞 K`: its square is associated to `3`
 (`IsPrimitiveRoot.associated_sub_one_pow_prime`). -/
@@ -98,6 +122,22 @@ theorem norm_intCast_add_intCast_mul_toInteger_of_three [NumberField K]
     Algebra.IsQuadraticExtension.norm_algebraMap_add_algebraMap_mul, trace_toInteger_of_three,
     norm_toInteger_of_three]
   ring
+
+/-- Every unit of `𝓞 K = ℤ[ζ]`, one of `±1, ±ζ, ±ζ²`, is a power of the primitive sixth root of
+unity `-ζ`. -/
+theorem exists_coe_unit_eq_neg_toInteger_pow_of_three [NumberField K]
+    [IsCyclotomicExtension {3} ℚ K] (u : (𝓞 K)ˣ) : ∃ k : ℕ, (u : 𝓞 K) = (-hζ.toInteger) ^ k := by
+  have h := IsCyclotomicExtension.Rat.Three.Units.mem hζ u
+  have h3 := hζ.toInteger_cube_eq_one
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp only [Units.val_neg, Units.val_pow_eq_pow_val, Units.val_one, IsUnit.unit_spec]
+  · exact ⟨0, by simp⟩
+  · exact ⟨3, by linear_combination h3⟩
+  · exact ⟨4, by linear_combination -hζ.toInteger * h3⟩
+  · exact ⟨1, by ring⟩
+  · exact ⟨2, by ring⟩
+  · exact ⟨5, by linear_combination hζ.toInteger ^ 2 * h3⟩
 
 end IsPrimitiveRoot
 

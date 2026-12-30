@@ -298,6 +298,37 @@ theorem dense_iInter_admissibleChains
     (fun j => isOpen_admissibleChains (fun i => (hpoly j i).isClosed) n)
     (fun j => dense_admissibleChains (hpoly j) (hdim j) n)
 
+omit [Finite ι] in
+/-- Perturb a loop with at least two edges while fixing its basepoint. The resulting vertex
+list gives an admissible loop in each of countably many finite polyhedral wall families. -/
+theorem exists_admissible_loops_forall₂_dist_lt
+    (hpoly : ∀ j i, IsConvexPolyhedron (W j i))
+    (hdim : ∀ j i, Module.finrank ℝ (affineSpan ℝ (W j i)).direction + 1 = Module.finrank ℝ V)
+    {A : ι → Set V} {b x y : WallComplement A} (hb : ∀ j i, b.val ∉ W j i)
+    (q : AdmissiblePLPath b x) (e : x ⟶ y) (last : y ⟶ b) {ε : ℝ} (hε : 0 < ε) :
+    ∃ l : List V, List.Forall₂ (fun a c => dist a c < ε)
+      (((q.cons e).cons last).vertices.map val) l ∧
+      ∀ j, ∃ p : AdmissiblePLPath (⟨b.val, hb j⟩ : WallComplement (W j)) ⟨b.val, hb j⟩,
+        p.vertices.map val = l := by
+  let l := (q.vertices.map val).tail.concat (q.cons e).end.val
+  have hl : l.length = (q.vertices.map val).tail.length + 1 := by simp [l]
+  let v : Fin _ → V := fun j => l.get (Fin.cast hl.symm j)
+  have hv : List.ofFn v = l := (List.ofFn_congr hl l.get).symm.trans (List.ofFn_get l)
+  obtain ⟨w, hw, hdist⟩ := (dense_iInter_admissibleInteriorVertices W hpoly hdim _ hb hb
+    ).exists_dist_lt v hε
+  refine ⟨b.val :: (List.ofFn w).concat b.val, ?_, fun j =>
+    exists_path_of_mem_admissibleInteriorVertices (Set.mem_iInter.mp hw j)⟩
+  have hvw : List.Forall₂ (fun a c => dist a c < ε) (List.ofFn v) (List.ofFn w) :=
+    List.forall₂_ofFn_left_iff.mpr ⟨w, (dist_pi_lt_iff hε).mp hdist, rfl⟩
+  have hq : q.vertices.map val = b.val :: (q.vertices.map val).tail :=
+    (List.cons_head_tail (by simpa using q.vertices_ne_nil)).symm.trans (by simp)
+  have hp : ((q.cons e).cons last).vertices.map val = b.val :: (List.ofFn v).concat b.val := by
+    simp only [Quiver.Path.vertices_cons, List.map_concat, hv, l, Quiver.Path.end_cons]
+    rw [hq]; simp only [List.tail_cons, List.concat_eq_append, List.cons_append]
+  rw [hp]
+  simp only [List.concat_eq_append]
+  exact .cons (by simpa using hε) (List.rel_append hvw (.cons (by simpa using hε) .nil))
+
 /-- Within any positive entrywise tolerance, a nonempty vertex list can be approximated
 by one list admissible simultaneously for countably many finite families of codimension-one
 convex polyhedral walls. Both endpoints are free to move. -/

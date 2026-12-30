@@ -29,13 +29,20 @@ longer windows linearly in their length, and so makes the measure locally finite
 
 ## Main results
 
+* `MeasureTheory.ae_restrict_Ioc_mem_Ioo`: for a measure with null singletons, almost every point
+  of `(a, b]` lies in `(a, b)`.
 * `MeasureTheory.tendsto_measure_Ioo_atBot`, `MeasureTheory.tendsto_measure_Icc_atBot`:
   `μ (x, a) → μ (-∞, a)` and `μ [x, a] → μ (-∞, a]` as `x → -∞`.
+* `MeasureTheory.measureReal_Ioc_eq_sub`: the real mass of `(a, b]` is the increment of
+  `x ↦ μ.real (-∞, x]` from `a` to `b`, provided `μ (-∞, b]` is finite.
 * `MeasureTheory.tendsto_measure_Iio_nhdsGT`, `MeasureTheory.tendsto_measure_Iic_nhdsGT`:
   `μ (-∞, x) → μ (-∞, a]` and `μ (-∞, x] → μ (-∞, a]` as `x → a⁺`, provided some `μ (-∞, r)`,
   respectively `μ (-∞, r]`, with `r > a` is finite;
   `MeasureTheory.tendsto_measureReal_Iio_nhdsGT` is the real-valued form of the first for a finite
-  measure, and `MeasureTheory.tendsto_measureReal_Ioi_nhdsLT` is its order dual.
+  measure, and `MeasureTheory.tendsto_measureReal_Ioi_nhdsLT` is its order dual;
+  `MeasureTheory.tendsto_measureReal_Iic_nhdsGT` is the real-valued form of the second.
+* `MeasureTheory.tendsto_measure_Ioc_nhdsLT`: `μ (x, a] → μ {a}` as `x → a⁻`, provided some
+  `μ (r, a]` with `r < a` is finite.
 * `MeasureTheory.Measure.continuousWithinAt_Iio_measure_Iic`: the cumulative function of an
   atomless measure is left-continuous, without a finiteness assumption.
 * `MeasureTheory.Measure.continuous_cumulative_restrict_lt_top`: restricting an atomless
@@ -47,15 +54,19 @@ longer windows linearly in their length, and so makes the measure locally finite
   intervals with endpoints `±δx` tends to the total mass of a finite real measure when `δ > 0`.
 * `MeasureTheory.tendsto_measureReal_Ioi_atBot`: the real mass of the ray `(x, ∞)` tends to
   the total mass of a finite measure as `x → -∞`.
+* `MeasureTheory.Measure.tendsto_measureReal_Iic_atTop`: the real mass of the ray `(-∞, x]` of a
+  finite measure tends to the total mass as `x → ∞`.
 * `MeasureTheory.Measure.tendsto_measureReal_Ioi_atTop`,
   `MeasureTheory.Measure.tendsto_rpow_mul_measureReal_Ioi_of_nonpos`: the real mass
   `μ.real (Ioi x)` of the open right tail of a measure tends to `0` (infinite right tails have
   real mass `0` by convention), also after weighting by `x ^ α` for `α ≤ 0`.
 * `MeasureTheory.Measure.map_neg_real_Ioi`: the right tail of a reflected measure is its left tail.
 * `MeasureTheory.Measure.measure_Iic_neg_eq_measure_Ici`, `measure_Iio_neg_eq_measure_Ioi`,
-  `measure_Iic_eq_measure_Ioi_neg`, `measureReal_Iic_eq_measureReal_Ioi_neg`: a negation-invariant
-  measure on an ordered additive group assigns equal measure to opposite half-lines (and to `Iic x`
-  and `Ioi (-x)` when `μ {-x} = 0`). For a negation-invariant probability measure on a linearly
+  `measureReal_Iio_neg_eq_measureReal_Ioi`, `measure_Iic_eq_measure_Ioi_neg`,
+  `measureReal_Iic_eq_measureReal_Ioi_neg`: a negation-invariant measure on an ordered additive
+  group assigns equal measure to opposite half-lines (and to `Iic x` and `Ioi (-x)` when
+  `μ {-x} = 0`). On a linearly ordered group, `{y | x ≤ |y|}` has twice the measure of `Ici x` for
+  `0 < x` (`measure_setOf_le_abs`). For a negation-invariant probability measure on a linearly
   ordered additive group, `Ici 0` and `Iic 0` have measure at least `2⁻¹`, `Ioi 0` and `Iio 0` have
   measure at most `2⁻¹`, and all four have measure `2⁻¹` when `μ {0} = 0`
   (`inv_two_le_measure_Ici_zero`, `inv_two_le_measure_Iic_zero`, `measure_Ioi_zero_le_inv_two`,
@@ -65,9 +76,14 @@ longer windows linearly in their length, and so makes the measure locally finite
   `MeasureTheory.Measure.isLocallyFiniteMeasure_of_measure_Icc_add_one_le`: a measure on `ℝ`
   whose unit windows `[a, a + 1]` have mass at most `C` gives `[a, a + n]` mass at most
   `(n + 1) * C`, and is locally finite.
+* `MeasureTheory.ae_le_of_measure_Iio_eq_zero`: a measure without mass on `(-∞, a)` is carried
+  by `[a, ∞)`.
 * `MeasureTheory.Measure.measureReal_inter_Iio_add_one`,
   `MeasureTheory.Measure.measureReal_Iio_add_one`: for a finite measure on `ℕ`, moving the cut from
   `k` to `k + 1` adds the mass at `k`.
+* `MeasureTheory.Measure.measure_Ici_eq_singleton_add_Ioi`,
+  `MeasureTheory.Measure.measureReal_Ici_eq_singleton_add_Ioi`: on a partial order with measurable
+  singletons, the mass of `[a, ∞)` is the mass of `{a}` plus the mass of `(a, ∞)`.
 -/
 
 public section
@@ -96,6 +112,11 @@ same measure. -/
 theorem measure_Iio_neg_eq_measure_Ioi (x : α) : μ (Iio (-x)) = μ (Ioi x) := by
   simpa only [Set.neg_Ioi] using measure_neg μ (Ioi x)
 
+/-- A negation-invariant measure on an ordered additive group gives `Iio (-x)` and `Ioi x` the
+same mass. -/
+theorem measureReal_Iio_neg_eq_measureReal_Ioi (x : α) : μ.real (Iio (-x)) = μ.real (Ioi x) := by
+  rw [Measure.real, Measure.real, measure_Iio_neg_eq_measure_Ioi]
+
 /-- A negation-invariant measure on an ordered additive group gives the same measure to `Iic x` as
 to `Ioi (-x)`, provided the point `-x` is null. -/
 theorem measure_Iic_eq_measure_Ioi_neg {x : α} (hnull : μ {-x} = 0) : μ (Iic x) = μ (Ioi (-x)) := by
@@ -109,6 +130,17 @@ theorem measureReal_Iic_eq_measureReal_Ioi_neg {x : α} (hnull : μ {-x} = 0) :
   rw [Measure.real, Measure.real, measure_Iic_eq_measure_Ioi_neg μ hnull]
 
 end
+
+/-- A negation-invariant measure on a linearly ordered additive group gives the set of points of
+absolute value at least `x > 0` twice the measure of `Ici x`. -/
+theorem measure_setOf_le_abs [LinearOrder α] [IsOrderedAddMonoid α] [TopologicalSpace α]
+    [ClosedIciTopology α] [OpensMeasurableSpace α] (μ : Measure α) [μ.IsNegInvariant] {x : α}
+    (hx : 0 < x) : μ {y | x ≤ |y|} = 2 * μ (Ici x) := by
+  have hunion : {y | x ≤ |y|} = Iic (-x) ∪ Ici x := by
+    ext y
+    rw [mem_ofPred_eq, le_abs', mem_union, mem_Iic, mem_Ici]
+  rw [hunion, measure_union (Iic_disjoint_Ici.2 (neg_lt_self hx).not_ge) measurableSet_Ici,
+    measure_Iic_neg_eq_measure_Ici, two_mul]
 
 section
 variable [LinearOrder α] [IsOrderedAddMonoid α] (μ : Measure α) [IsProbabilityMeasure μ]
@@ -177,6 +209,19 @@ end Measure
 
 variable {α : Type*} {mα : MeasurableSpace α} {μ : Measure α}
 
+/-- A measure that gives no mass to `(-∞, a)` is carried by `[a, ∞)`: almost every point is at
+least `a`. -/
+theorem ae_le_of_measure_Iio_eq_zero [LinearOrder α] {a : α} (h : μ (Iio a) = 0) :
+    ∀ᵐ x ∂μ, a ≤ x :=
+  measure_mono_null (fun x (hx : ¬a ≤ x) ↦ (not_le.1 hx : x < a)) h
+
+/-- For a measure with null singletons, almost every point of `(a, b]` lies in `(a, b)`. -/
+theorem ae_restrict_Ioc_mem_Ioo [LinearOrder α] [TopologicalSpace α] [OrderClosedTopology α]
+    [OpensMeasurableSpace α] [NullSingletonClass μ] (a b : α) :
+    ∀ᵐ x ∂μ.restrict (Ioc a b), x ∈ Ioo a b := by
+  rw [← restrict_Ioo_eq_restrict_Ioc]
+  exact ae_restrict_mem measurableSet_Ioo
+
 section Preorder
 
 variable [Preorder α] [(atBot : Filter α).IsCountablyGenerated]
@@ -202,7 +247,20 @@ theorem tendsto_measureReal_Ioi_atBot [NoMinOrder α] (μ : Measure α) [IsFinit
   simp only [measureReal_def]
   exact (ENNReal.tendsto_toReal (measure_ne_top μ univ)).comp h
 
+/-- For a finite measure, the real mass of `(-∞, x]` tends to the total real mass as `x → ∞`. -/
+theorem Measure.tendsto_measureReal_Iic_atTop {α : Type*} [Preorder α] [MeasurableSpace α]
+    [(atTop : Filter α).IsCountablyGenerated] (μ : Measure α) [IsFiniteMeasure μ] :
+    Tendsto (fun x ↦ μ.real (Iic x)) atTop (𝓝 (μ.real univ)) :=
+  (ENNReal.tendsto_toReal (measure_ne_top μ univ)).comp (tendsto_measure_Iic_atTop μ)
+
 end Preorder
+
+/-- If `μ (-∞, b]` is finite, then the real mass of `(a, b]` is the increment of
+`x ↦ μ.real (-∞, x]` from `a` to `b`. -/
+theorem measureReal_Ioc_eq_sub [LinearOrder α] [TopologicalSpace α] [ClosedIicTopology α]
+    [OpensMeasurableSpace α] {a b : α} (hab : a ≤ b) (hb : μ (Iic b) ≠ ∞ := by finiteness) :
+    μ.real (Ioc a b) = μ.real (Iic b) - μ.real (Iic a) := by
+  rw [← Iic_sdiff_Iic, measureReal_sdiff (Iic_subset_Iic.2 hab) measurableSet_Iic hb]
 
 section LinearOrder
 
@@ -239,6 +297,14 @@ theorem tendsto_measure_Iic_nhdsGT (hf : ∃ r > a, μ (Iic r) ≠ ∞) :
   exact tendsto_measure_biInter_gt (fun _ _ => measurableSet_Iic.nullMeasurableSet)
     (fun _ _ _ hij => Iic_subset_Iic.2 hij) hf
 
+/-- If some `μ (-∞, r]` with `r > a` is finite, then the real mass of `(-∞, x]` is a
+right-continuous function of `x` at `a`. -/
+theorem tendsto_measureReal_Iic_nhdsGT (hf : ∃ r > a, μ (Iic r) ≠ ∞) :
+    Tendsto (fun x => μ.real (Iic x)) (𝓝[>] a) (𝓝 (μ.real (Iic a))) := by
+  obtain ⟨r, hr, hμr⟩ := hf
+  exact (ENNReal.tendsto_toReal (measure_ne_top_of_subset (Iic_subset_Iic.2 hr.le) hμr)).comp
+    (tendsto_measure_Iic_nhdsGT ⟨r, hr, hμr⟩)
+
 /-- For a finite measure, the real mass of `(-∞, x)` tends to the real mass of `(-∞, a]` as
 `x → a⁺`. -/
 theorem tendsto_measureReal_Iio_nhdsGT [IsFiniteMeasure μ] (a : α) :
@@ -259,6 +325,22 @@ theorem tendsto_measureReal_Ioi_nhdsLT [IsFiniteMeasure μ] (a : α) :
   -- of `α`, `Iio` and `Iic` of `αᵒᵈ` are `Ioi` and `Ici` of `α`, and `𝓝[>]` is `𝓝[<]`.
   have : @IsFiniteMeasure αᵒᵈ mα μ := ‹IsFiniteMeasure μ›
   exact tendsto_measureReal_Iio_nhdsGT (α := αᵒᵈ) (μ := μ) a
+
+/-- If some `μ (r, a]` with `r < a` is finite, then the measure of `(x, a]` tends to the mass of
+the point `a` as `x → a⁻`. -/
+theorem tendsto_measure_Ioc_nhdsLT (hf : ∃ r < a, μ (Ioc r a) ≠ ∞) :
+    Tendsto (fun x ↦ μ (Ioc x a)) (𝓝[<] a) (𝓝 (μ {a})) := by
+  have h : ⋂ r < a, Ioc r a = {a} := by
+    ext x
+    simp only [mem_iInter, mem_Ioc, mem_singleton_iff]
+    refine ⟨fun h ↦ ?_, fun h r hr ↦ ⟨h.symm ▸ hr, h.le⟩⟩
+    obtain ⟨r, hr, -⟩ := hf
+    exact (h r hr).2.eq_of_not_lt fun hx ↦ lt_irrefl x (h x hx).1
+  rw [← h]
+  -- The intervals `(x, a]` decrease as `x` increases, so they are monotone in `x : αᵒᵈ`, where
+  -- `𝓝[>]` and `r > a` are by definition `𝓝[<]` and `r < a` in `α`.
+  exact tendsto_measure_biInter_gt (ι := αᵒᵈ) (s := fun x ↦ Ioc (OrderDual.ofDual x) a)
+    (fun _ _ ↦ nullMeasurableSet_Ioc) (fun _ _ _ hij ↦ Ioc_subset_Ioc_left hij) hf
 
 namespace Measure
 
@@ -435,6 +517,28 @@ theorem measureReal_inter_Iio_add_one (μ : Measure ℕ) [IsFiniteMeasure μ] (A
 theorem measureReal_Iio_add_one (μ : Measure ℕ) [IsFiniteMeasure μ] (k : ℕ) :
     μ.real (Iio (k + 1)) = μ.real (Iio k) + μ.real {k} := by
   simpa using measureReal_inter_Iio_add_one μ univ k
+
+section SingletonAddIoi
+
+variable {α : Type*} [PartialOrder α] [MeasurableSpace α] [MeasurableSingletonClass α]
+
+/-- On a partial order with measurable singletons, the closed upper ray at `a` splits off its least
+point: `μ [a, ∞) = μ {a} + μ (a, ∞)`. -/
+theorem measure_Ici_eq_singleton_add_Ioi (μ : Measure α) (a : α) :
+    μ (Ici a) = μ {a} + μ (Ioi a) := by
+  rw [← Ioi_union_left, measure_union (disjoint_singleton_right.2 (lt_irrefl a))
+    (measurableSet_singleton a), add_comm]
+
+/-- On a partial order with measurable singletons, the closed upper ray at `a`, if it has finite
+measure, splits off its least point: `μ.real [a, ∞) = μ.real {a} + μ.real (a, ∞)`. -/
+theorem measureReal_Ici_eq_singleton_add_Ioi (μ : Measure α) (a : α)
+    (h : μ (Ici a) ≠ ∞ := by finiteness) :
+    μ.real (Ici a) = μ.real {a} + μ.real (Ioi a) := by
+  rw [measure_Ici_eq_singleton_add_Ioi, ENNReal.add_ne_top] at h
+  rw [measureReal_def, measure_Ici_eq_singleton_add_Ioi, ENNReal.toReal_add h.1 h.2,
+    measureReal_def, measureReal_def]
+
+end SingletonAddIoi
 
 end Measure
 

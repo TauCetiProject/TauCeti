@@ -81,7 +81,7 @@ private theorem periodLattice_eq_closure_mvfderiv_comp {ι : Type*} [Fintype ι]
     {b : B} (y : π ⁻¹' {b}) {D : F ≃L[ℝ] (ι → ℝ)}
     (hD : (D : F →L[ℝ] ι → ℝ) = mfderiv J 𝓘(ℝ, ι → ℝ) κ b) {p : ι → ι → ℝ}
     (hstab : (⟨hσc, hσ⟩ : σ.IsSymplectic).hamiltonianFlowStabilizer (hκ.comp h.contMDiff)
-      (h.poissonBracket_comp_apply_eq_zero_of_mdifferentiable (hκ.mdifferentiable (by simp)))
+      (h.poissonBracket_comp_apply_eq_zero κ)
       (h.isCompleteVectorField_hamiltonianVectorField_comp_apply (hκ.of_le (by simp)))
       y = AddSubgroup.closure (range p))
     {A : (ι → ℝ) → ι → ℝ}
@@ -141,36 +141,28 @@ theorem exists_periodLattice_eq_closure_mvfderiv (b₀ : B) :
       ∀ b ∈ V, h.periodLattice hσc b =
         AddSubgroup.closure
           (range fun i ↦ ((2 * Real.pi) • mvfderiv J (fun c ↦ a c i) b : F →L[ℝ] ℝ)) := by
-  classical
-  set ι := Fin (finrank ℝ F)
-  have hσS : σ.IsSymplectic := ⟨hσc, hσ⟩
   obtain ⟨x₀, hx₀⟩ := (h.isConnected_preimage_singleton b₀).nonempty
   have : Nonempty M := ⟨x₀⟩
-  have hπx₀ : π x₀ = b₀ := hx₀
+  have hπx₀ : π x₀ = b₀ := by simpa only [mem_preimage, mem_singleton_iff] using hx₀
   -- Coordinates `κ` around the fibre over `b₀`, and the integrable system `G = κ ∘ π`.
   obtain ⟨κ, e, hκ, hdκ, hreg, hcomp⟩ := h.exists_coordinates b₀
-  set G : M → ι → ℝ := κ ∘ π with hGdef
-  have hG : ContMDiff I 𝓘(ℝ, ι → ℝ) ∞ G := hκ.comp h.contMDiff
-  have hcomm : ∀ i j x, σ.poissonBracket (G · i) (G · j) x = 0 :=
-    h.poissonBracket_comp_apply_eq_zero_of_mdifferentiable (hκ.mdifferentiable (by simp))
-  have hc : ∀ i, IsCompleteVectorField (σ.hamiltonianVectorField (G · i)) :=
-    h.isCompleteVectorField_hamiltonianVectorField_comp_apply (hκ.of_le (by simp))
+  have hG := hκ.comp h.contMDiff
   -- A smooth local section `s` of `G` through `x₀`.
   obtain ⟨t, ht, hxt, s, hsx, hs, hGs⟩ :=
     (hreg x₀ hx₀).exists_contMDiffOn_section hG.contMDiffOn isOpen_univ (mem_univ _) (by simp)
   -- The action variables `A` of `G` along `s`.
-  have hL : connectedComponentIn (G ⁻¹' {G x₀}) x₀ = π ⁻¹' {b₀} := hcomp x₀ hx₀
-  obtain ⟨p, A, hA, hev⟩ := hσS.exists_isLocalDiffeomorphAt_action_of_isCompact hG hcomm hc
-    h.two_mul_card_fin_finrank (x := x₀) (fun y hy ↦ hreg y (hL ▸ hy))
-    (hL ▸ h.isCompact_preimage_singleton b₀) ht hxt hsx hs hGs
-  have hGx₀ : G x₀ = κ b₀ := by rw [hGdef, comp_apply, hπx₀]
-  rw [hGx₀] at hA hev hxt hsx
+  have hL := hcomp x₀ hx₀
+  obtain ⟨p, A, hA, hev⟩ :=
+    (⟨hσc, hσ⟩ : σ.IsSymplectic).exists_isLocalDiffeomorphAt_action_of_isCompact
+      hG (h.poissonBracket_comp_apply_eq_zero κ)
+      (h.isCompleteVectorField_hamiltonianVectorField_comp_apply (hκ.of_le (by simp)))
+      h.two_mul_card_fin_finrank (x := x₀) (fun y hy ↦ hreg y (hL ▸ hy))
+      (hL ▸ h.isCompact_preimage_singleton b₀) ht hxt hsx hs hGs
+  simp only [comp_apply, hπx₀] at hA hev hxt hsx
   -- `κ` and the action coordinates `a = A ∘ κ` are local diffeomorphisms at `b₀`.
-  have hκloc : IsLocalDiffeomorphAt J 𝓘(ℝ, ι → ℝ) ∞ κ b₀ :=
-    isLocalDiffeomorphAt_of_mfderiv_eq hκ.contMDiffOn isOpen_univ (mem_univ _)
+  have hκloc := isLocalDiffeomorphAt_of_mfderiv_eq hκ.contMDiffOn isOpen_univ (mem_univ _)
       BoundarylessManifold.isInteriorPoint (by simp) (e := e) hdκ.symm
-  have haloc : IsLocalDiffeomorphAt J 𝓘(ℝ, ι → ℝ) ∞ (fun b ↦ A (κ b)) b₀ :=
-    IsLocalDiffeomorphAt.comp (hf := hκloc) (hg := hA)
+  have haloc := IsLocalDiffeomorphAt.comp (hf := hκloc) (hg := hA)
   -- An open neighbourhood `O` of `b₀` on which `κ` and `a` are injective local diffeomorphisms.
   obtain ⟨Tκ, hTκ, hκinj⟩ := hκloc.exists_mem_nhds_injOn
   obtain ⟨Ta, hTa, hainj⟩ := haloc.exists_mem_nhds_injOn

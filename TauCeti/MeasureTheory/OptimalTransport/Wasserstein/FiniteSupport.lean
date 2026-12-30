@@ -278,7 +278,7 @@ theorem exists_map_range_wassersteinEDist_le
   refine ⟨fun x ↦ u (Nat.find (hidx x)), hT_meas, fun x ↦ ⟨_, rfl⟩, ?_⟩
   have hdisp : Measurable fun x ↦ edist x (u (Nat.find (hidx x))) :=
     hd.comp (measurable_id.prodMk hT_meas)
-  refine (wassersteinEDist_map_le hd hT_meas.aemeasurable p).trans ?_
+  refine (wassersteinEDist_map_le hd.aestronglyMeasurable hT_meas.aemeasurable p).trans ?_
   refine le_trans (eLpNorm_mono_eNorm hdisp.aestronglyMeasurable
     (g := fun _ : X ↦ ENNReal.ofReal δ) fun x ↦ ?_) ?_
   · simpa [edist_dist] using ENNReal.ofReal_le_ofReal (Nat.find_spec (hidx x)).le
@@ -365,7 +365,8 @@ theorem exists_map_wassersteinEDist_le (hp : 1 ≤ p) (hp_top : p ≠ ∞) [IsPr
     ∃ (s : Finset X) (T : X → X), Measurable T ∧ (∀ x, T x ∈ s) ∧
       wassersteinEDist p μ (μ.map T) ≤ ε := by
   obtain ⟨s, T, hT, hTs, hle⟩ := exists_eLpNorm_edist_le hp hp_top hμ hε
-  exact ⟨s, T, hT, hTs, (wassersteinEDist_map_le measurable_edist hT.aemeasurable p).trans hle⟩
+  exact ⟨s, T, hT, hTs, (wassersteinEDist_map_le measurable_edist.aestronglyMeasurable
+    hT.aemeasurable p).trans hle⟩
 
 variable [MeasurableSingletonClass X]
 

@@ -11,7 +11,12 @@ public import Mathlib.Probability.Independence.Basic
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Function.FactorsThrough
 import Mathlib.Probability.ConditionalExpectation
+import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
+import TauCeti.Probability.Independence.Basic
+import TauCeti.Probability.Independence.Completion
 import TauCeti.Probability.Independence.Integration
+import TauCeti.Probability.Independence.RestrictedLaw
 
 /-!
 # Conditioning a function of a known and an independent variable
@@ -43,19 +48,28 @@ module.
 
 * `TauCeti.Probability.map_restrict_prodMk_eq_prod_of_indep`: on an event of `m`, the joint law
   of `X` and `Y` is a product measure.
+* `TauCeti.Probability.setLIntegral_comp_prodMk_of_indep`: the integral of a nonnegative function
+  of `X` and `Y` over an event of `m`, with `Y` integrated out first.
 * `TauCeti.Probability.condExp_comp_prodMk_ae_eq_integral_of_indep`: the conditional expectation
   of `f (X, Y)` given `m`.
 * `TauCeti.Probability.integral_comp_prodMk_eq_integral_integral_of_indep`: its expectation,
   with `Y` integrated out first.
+* `TauCeti.Probability.condExp_eval_ae_eq_sum_of_indep`: for `Y` with finitely many values, the
+  conditional expectation of `h (Y ω) ω`, with each branch `h y` known to `m`, is the average of
+  the branches against the law of `Y`.
 * `ProbabilityTheory.Indep.condExp_eq_of_le_of_stronglyMeasurable_sup`: extra information
   independent of the future does not change the conditional prediction of a past/future observable.
 * `ProbabilityTheory.Indep.condExp_sup_eq`: **adjoining independent information.** For
   sub-σ-algebras `m ≤ m₁` and `m₂` of the ambient σ-algebra with `m₁` and `m₂` independent, if
   `f` is known to `m₁`, then `μ[f | m ⊔ m₂] = μ[f | m]` `μ`-almost everywhere.
+* `ProbabilityTheory.Indep.condExp_ae_eq_integral`: **conditioning on independent information.** If
+  `f` is known to `m₁`, independent of `m₂`, then `μ[f | m₂] = E f` `μ`-almost everywhere.
 * `ProbabilityTheory.Indep.condExp_smul_sup_eq`, `ProbabilityTheory.Indep.condExp_smul_eq`,
   `ProbabilityTheory.Indep.condExp_smul_sup_sub_eq`: **conditioning a product with an
   independent bounded factor.** If `a` is known to `m₁` and `g` is bounded and known to `m₂`, then
   `μ[a • g | m ⊔ m₂] = μ[a | m] • g` and `μ[a • g | m] = μ[a | m] • E g`.
+* `ProbabilityTheory.Indep.condExp_bilin_sup_eq`: a bilinear product of independent
+  observables conditioned on separate sub-σ-algebras factors into the two predictions.
 
 ## References
 
@@ -70,6 +84,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
+open scoped ENNReal
 
 namespace TauCeti.Probability
 
@@ -82,50 +97,97 @@ independent of `m` is the product of the law of `X` under `μ.restrict A` and th
 theorem map_restrict_prodMk_eq_prod_of_indep (hm : m ≤ mΩ) (hX : Measurable[m] X)
     (hY : Measurable Y) (hindep : Indep (mβ.comap Y) m μ) {A : Set Ω} (hA : MeasurableSet[m] A) :
     (μ.restrict A).map (fun ω ↦ (X ω, Y ω)) = ((μ.restrict A).map X).prod (μ.map Y) := by
-  have hX' : Measurable X := hX.mono hm le_rfl
-  refine (Measure.prod_eq fun s t hs ht ↦ ?_).symm
-  simp only [Measure.map_apply (hX'.prodMk hY) (hs.prod ht), Measure.map_apply hX' hs,
-    Measure.map_apply hY ht, Measure.restrict_apply' (hm A hA), Set.mk_preimage_prod]
-  -- The event `{X ∈ s} ∩ A` lies in `m`, so it is independent of `{Y ∈ t}`.
-  rw [mul_comm, ← (Indep_iff _ _ μ).1 hindep _ _ ⟨t, ht, rfl⟩ ((hX hs).inter hA)]
-  congr 1
-  ac_rfl
+  simpa using map_restrict_prodMk_eq_prod_of_forall_hasLaw_restrict_inter (F := .univ) hm
+    (fun B hB ↦ by simpa using hindep.hasLaw_restrict ⟨hY.aemeasurable, rfl⟩ hB) hX hA
 
-/-- **Freezing the known variable.** If `X` is `m`-measurable and `Y` is independent of `m`, the
+/-- **Integrating out the independent variable.** If `X` is `m`-measurable and the a.e. measurable
+`Y` is independent of `m`, then on an event `A` of `m` the integral of a nonnegative measurable
+function of `X` and `Y` is the integral over `A` of its integral against the law of `Y`, with `X`
+kept fixed. -/
+theorem setLIntegral_comp_prodMk_of_indep (hm : m ≤ mΩ) (hX : Measurable[m] X)
+    (hY : AEMeasurable Y μ) (hindep : Indep (mβ.comap Y) m μ) {A : Set Ω}
+    (hA : MeasurableSet[m] A) {f : α × β → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ ω in A, f (X ω, Y ω) ∂μ = ∫⁻ ω in A, ∫⁻ y, f (X ω, y) ∂(μ.map Y) ∂μ := by
+  have hX' : Measurable X := hX.mono hm le_rfl
+  -- Independence and both integrals are unchanged when `Y` is replaced by a measurable version.
+  have hindep' : Indep (mβ.comap (hY.mk Y)) m μ := hindep.comap_congr_left hY.ae_eq_mk
+  calc ∫⁻ ω in A, f (X ω, Y ω) ∂μ
+      = ∫⁻ ω in A, f (X ω, hY.mk Y ω) ∂μ :=
+        lintegral_congr_ae <| (ae_restrict_of_ae hY.ae_eq_mk).mono fun ω hω ↦ by simp only [hω]
+    _ = ∫⁻ ω in A, ∫⁻ y, f (X ω, y) ∂(μ.map Y) ∂μ := by
+        rw [← lintegral_map hf (hX'.prodMk hY.measurable_mk),
+          map_restrict_prodMk_eq_prod_of_indep hm hX hY.measurable_mk hindep' hA,
+          lintegral_prod _ hf.aemeasurable, lintegral_map hf.lintegral_prod_right' hX',
+          Measure.map_congr hY.ae_eq_mk]
+
+/-- **Freezing the known variable.** If `X` is `m`-measurable and `Y` is independent of `m`, then
+for `f` a.e. strongly measurable under the joint law of `X` and `Y`, with `f (X, Y)` integrable, the
 conditional expectation of `f (X, Y)` given `m` is almost everywhere the integral of
 `y ↦ f (X ω, y)` against the law of `Y`. -/
 theorem condExp_comp_prodMk_ae_eq_integral_of_indep (hm : m ≤ mΩ) (hX : Measurable[m] X)
     (hY : Measurable Y) (hindep : Indep (mβ.comap Y) m μ) {f : α × β → E}
-    (hf : StronglyMeasurable f) (hint : Integrable (fun ω ↦ f (X ω, Y ω)) μ) :
+    (hf : AEStronglyMeasurable f (μ.map fun ω ↦ (X ω, Y ω)))
+    (hint : Integrable (fun ω ↦ f (X ω, Y ω)) μ) :
     μ[fun ω ↦ f (X ω, Y ω) | m] =ᵐ[μ] fun ω ↦ ∫ y, f (X ω, y) ∂(μ.map Y) := by
   have hX' : Measurable X := hX.mono hm le_rfl
   have hXY : Measurable fun ω ↦ (X ω, Y ω) := hX'.prodMk hY
-  have hg : StronglyMeasurable fun x ↦ ∫ y, f (x, y) ∂(μ.map Y) := hf.integral_prod_right'
+  have hprod₀ : μ.map (fun ω ↦ (X ω, Y ω)) = (μ.map X).prod (μ.map Y) := by
+    simpa using map_restrict_prodMk_eq_prod_of_indep hm hX hY hindep .univ
+  have hg : AEStronglyMeasurable (fun x ↦ ∫ y, f (x, y) ∂(μ.map Y)) (μ.map X) :=
+    (hprod₀ ▸ hf).integral_prod_right'
   -- On an event `A` of `m`, Fubini's theorem for the product law integrates `Y` out first.
   have key (A : Set Ω) (hA : MeasurableSet[m] A) :
       IntegrableOn (fun ω ↦ ∫ y, f (X ω, y) ∂(μ.map Y)) A μ ∧
         ∫ ω in A, ∫ y, f (X ω, y) ∂(μ.map Y) ∂μ = ∫ ω in A, f (X ω, Y ω) ∂μ := by
     have hprod := map_restrict_prodMk_eq_prod_of_indep hm hX hY hindep hA
+    have hfA := hf.mono_measure (Measure.map_mono (Measure.restrict_le_self (s := A)) hXY)
+    have hgA := hg.mono_measure (Measure.map_mono (Measure.restrict_le_self (s := A)) hX')
     have hfi : Integrable f (((μ.restrict A).map X).prod (μ.map Y)) := by
-      rw [← hprod, integrable_map_measure hf.aestronglyMeasurable hXY.aemeasurable]
+      rw [← hprod, integrable_map_measure hfA hXY.aemeasurable]
       exact hint.integrableOn
-    refine ⟨(integrable_map_measure hg.aestronglyMeasurable hX'.aemeasurable).1
-      hfi.integral_prod_left, ?_⟩
-    rw [← integral_map hXY.aemeasurable hf.aestronglyMeasurable, hprod, integral_prod _ hfi,
-      integral_map hX'.aemeasurable hg.aestronglyMeasurable]
+    refine ⟨(integrable_map_measure hgA hX'.aemeasurable).1 hfi.integral_prod_left, ?_⟩
+    rw [← integral_map hXY.aemeasurable hfA, hprod, integral_prod _ hfi,
+      integral_map hX'.aemeasurable hgA]
   exact (ae_eq_condExp_of_forall_setIntegral_eq (g := fun ω ↦ ∫ y, f (X ω, y) ∂(μ.map Y)) hm hint
     (fun A hA _ ↦ (key A hA).1) (fun A hA _ ↦ (key A hA).2)
-    (hg.comp_measurable hX).aestronglyMeasurable).symm
+    ⟨_, hg.stronglyMeasurable_mk.comp_measurable hX,
+      ae_of_ae_map hX'.aemeasurable hg.ae_eq_mk⟩).symm
 
+omit [CompleteSpace E] in
 /-- **Integrating out an independent variable.** If `X` is `m`-measurable and `Y` is independent
-of `m`, the expectation of `f (X, Y)` is the expectation of `y ↦ f (X ω, y)` integrated against
+of `m`, then for `f` a.e. strongly measurable under the joint law of `X` and `Y`, with `f (X, Y)`
+integrable, the expectation of `f (X, Y)` is the expectation of `y ↦ f (X ω, y)` integrated against
 the law of `Y`. -/
 theorem integral_comp_prodMk_eq_integral_integral_of_indep (hm : m ≤ mΩ) (hX : Measurable[m] X)
     (hY : Measurable Y) (hindep : Indep (mβ.comap Y) m μ) {f : α × β → E}
-    (hf : StronglyMeasurable f) (hint : Integrable (fun ω ↦ f (X ω, Y ω)) μ) :
+    (hf : AEStronglyMeasurable f (μ.map fun ω ↦ (X ω, Y ω)))
+    (hint : Integrable (fun ω ↦ f (X ω, Y ω)) μ) :
     ∫ ω, f (X ω, Y ω) ∂μ = ∫ ω, ∫ y, f (X ω, y) ∂(μ.map Y) ∂μ := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp only [integral_of_not_completeSpace hE]
   rw [← integral_condExp hm,
     integral_congr_ae (condExp_comp_prodMk_ae_eq_integral_of_indep hm hX hY hindep hf hint)]
+
+/-- **Evaluating at an independent finite index.** Let `Y` take finitely many values and be
+independent of `m`, and let each `h y` be integrable and `m`-measurable. Given `m`, the function
+`ω ↦ h (Y ω) ω`, which follows the branch `h y` selected by `Y`, has conditional expectation the
+average `∑ y, P(Y = y) • h y` of the branches against the law of `Y`. -/
+theorem condExp_eval_ae_eq_sum_of_indep [Fintype β] [MeasurableSingletonClass β] (hm : m ≤ mΩ)
+    (hY : Measurable Y) (hindep : Indep (mβ.comap Y) m μ) {h : β → Ω → E}
+    (hh : ∀ y, StronglyMeasurable[m] (h y)) (hint : ∀ y, Integrable (h y) μ) :
+    μ[fun ω ↦ h (Y ω) ω | m] =ᵐ[μ] fun ω ↦ ∑ y, μ.real (Y ⁻¹' {y}) • h y ω := by
+  have hf : StronglyMeasurable[m.prod mβ] fun p : Ω × β ↦ h p.2 p.1 :=
+    stronglyMeasurable_eval_of_countable (h := fun y p ↦ h y p.1) measurable_snd
+      fun y ↦ (hh y).comp_measurable measurable_fst
+  have hint' : Integrable (fun ω ↦ h (Y ω) ω) μ :=
+    memLp_one_iff_integrable.1
+      (memLp_eval_of_finite hY.aemeasurable fun y ↦ memLp_one_iff_integrable.2 (hint y))
+  filter_upwards [condExp_comp_prodMk_ae_eq_integral_of_indep (mα := m) (X := id) hm
+    measurable_id hY hindep hf.aestronglyMeasurable hint'] with ω hω
+  simp only [id_eq] at hω
+  rw [hω, integral_fintype .of_finite]
+  simp [map_measureReal_apply hY (measurableSet_singleton _)]
 
 end TauCeti.Probability
 
@@ -152,11 +214,11 @@ theorem condExp_eq_of_le_of_stronglyMeasurable_sup (h : Indep m₂ m₃ μ)
   have hY : @Measurable Ω Ω mΩ m₃ id := measurable_id.mono h₃ le_rfl
   have hX : @Measurable Ω Ω m₂ m₁ id := measurable_id.mono h₁₂ le_rfl
   have hbig := TauCeti.Probability.condExp_comp_prodMk_ae_eq_integral_of_indep
-    (mα := m₁) (mβ := m₃) h₂ hX hY (by simpa using h.symm) hg
+    (mα := m₁) (mβ := m₃) h₂ hX hY (by simpa using h.symm) hg.aestronglyMeasurable
     (by simpa only [Function.comp_def, id_eq] using hint)
   have hsmall := TauCeti.Probability.condExp_comp_prodMk_ae_eq_integral_of_indep
     (mα := m₁) (mβ := m₃) (h₁₂.trans h₂) measurable_id hY
-    (by simpa using indep_of_indep_of_le_left h h₁₂ |>.symm) hg
+    (by simpa using indep_of_indep_of_le_left h h₁₂ |>.symm) hg.aestronglyMeasurable
     (by simpa only [Function.comp_def, id_eq] using hint)
   exact hbig.trans hsmall.symm
 
@@ -167,7 +229,6 @@ namespace ProbabilityTheory.Indep
 variable {Ω E : Type*} {m m₁ m₂ mΩ : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-open scoped ENNReal in
 /-- **Adjoining independent information.** Let `m₁` and `m₂` be sub-σ-algebras of the ambient
 σ-algebra that are independent under `μ`, let `m ≤ m₁`, and let `f` be almost everywhere strongly
 `m₁`-measurable. Then conditioning `f` on `m ⊔ m₂` gives `μ`-almost everywhere the same result as
@@ -191,6 +252,39 @@ theorem condExp_sup_eq (h : Indep m₁ m₂ μ) (hm : m ≤ m₁) (h₁ : m₁ �
   exact h.setIntegral_eq_of_measurableSet_sup hm h₁ h₂ integrable_condExp hint
     (stronglyMeasurable_condExp.aestronglyMeasurable.mono hm) hf
     (fun t ht ↦ setIntegral_condExp (hm.trans h₁) hint ht) hs
+
+/-- **Conditioning on independent information.** If `f` is almost everywhere strongly measurable for
+a σ-algebra `m₁` independent of the sub-σ-algebra `m₂`, then `E[f | m₂] = E f` almost everywhere.
+This is Mathlib's `MeasureTheory.condExp_indep_eq` for an `f` that is only almost everywhere
+`m₁`-measurable, a σ-algebra `m₁` that need not be contained in the ambient one, and an arbitrary
+measure. If `f` is not integrable, both sides are `0` by convention. -/
+theorem condExp_ae_eq_integral (h : Indep m₁ m₂ μ) (h₂ : m₂ ≤ mΩ) {f : Ω → E}
+    (hf : AEStronglyMeasurable[m₁] f μ) : μ[f | m₂] =ᵐ[μ] fun _ ↦ ∫ ω, f ω ∂μ := by
+  by_cases hint : Integrable f μ
+  swap
+  · rw [condExp_of_not_integrable hint, integral_undef hint]
+    exact .rfl
+  by_cases hμ : μ Set.univ = ⊤
+  · have hf0 := h.ae_eq_zero_of_measure_univ_eq_top hμ hint hf
+    refine (condExp_congr_ae hf0).trans ?_
+    simp [integral_congr_ae hf0, Pi.zero_def]
+  have : IsFiniteMeasure μ := ⟨lt_top_iff_ne_top.2 hμ⟩
+  borelize E
+  -- Pass to a representative `g` measurable for the ambient σ-algebra; the σ-algebra that it
+  -- generates is still independent of `m₂`.
+  obtain ⟨g, hg, hfg⟩ := hint.1
+  have hgm : StronglyMeasurable[MeasurableSpace.comap g inferInstance] g :=
+    stronglyMeasurable_iff_measurable_separable.2
+      ⟨comap_measurable g, hg.isSeparable_range⟩
+  have hind : Indep (MeasurableSpace.comap g inferInstance) m₂ μ := by
+    refine (Indep_iff _ _ _).2 ?_
+    rintro _ t ⟨s, hs, rfl⟩ ht
+    have hs' : g ⁻¹' s =ᵐ[μ] hf.mk f ⁻¹' s :=
+      (hfg.symm.trans hf.ae_eq_mk).preimage s
+    rw [measure_congr hs', measure_congr (hs'.inter .rfl)]
+    exact (Indep_iff _ _ _).1 h _ _ (hf.stronglyMeasurable_mk.measurable hs) ht
+  rw [integral_congr_ae hfg]
+  exact (condExp_congr_ae hfg).trans (condExp_indep_eq hg.measurable.comap_le h₂ hgm hind)
 
 section Smul
 
@@ -223,12 +317,8 @@ theorem condExp_smul_eq [IsFiniteMeasure μ] (h : Indep m₁ m₂ μ) (hm : m �
   have hpull := condExp_smul_of_aestronglyMeasurable_left (m := m) (f := μ[a | m])
     stronglyMeasurable_condExp.aestronglyMeasurable (integrable_condExp.smul_of_top_left hgb)
     (hgb.integrable le_top)
-  have hindg : μ[g | m] =ᵐ[μ] fun _ => ∫ x, g x ∂μ := by
-    have hind := condExp_indep_eq h₂ hmΩ hg.stronglyMeasurable_mk
-      (indep_of_indep_of_le_right h.symm hm)
-    have hmk : g =ᵐ[μ] hg.mk g := hg.ae_eq_mk
-    filter_upwards [condExp_congr_ae (m := m) hmk, hind] with ω hω₁ hω₂
-    rw [hω₁, hω₂, integral_congr_ae hmk]
+  have hindg : μ[g | m] =ᵐ[μ] fun _ => ∫ x, g x ∂μ :=
+    (indep_of_indep_of_le_right h.symm hm).condExp_ae_eq_integral hmΩ hg
   filter_upwards [htower, hsup, hpull, hindg] with ω hω₁ hω₂ hω₃ hω₄
   rw [← hω₁, hω₂, hω₃, Pi.smul_apply', hω₄]
 
@@ -244,5 +334,61 @@ theorem condExp_smul_sup_sub_eq [IsFiniteMeasure μ] (h : Indep m₁ m₂ μ) (h
   rw [Pi.sub_apply, hω₁, hω₂, Pi.smul_apply', smul_sub]
 
 end Smul
+
+end ProbabilityTheory.Indep
+
+namespace ProbabilityTheory.Indep
+
+variable {Ω E F G : Type*} {m n m₁ m₂ mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+
+/-- Conditioning a bilinear product of independent observables on separate sub-σ-algebras
+factors into the bilinear product of the two conditional expectations. Both observables
+are integrable when the measure is finite. For infinite total mass, only the first must be
+integrable: independence forces it to vanish almost everywhere. -/
+theorem condExp_bilin_sup_eq (h : Indep m₁ m₂ μ) (hm : m ≤ m₁) (hn : n ≤ m₂)
+    (h₁ : m₁ ≤ mΩ) (h₂ : m₂ ≤ mΩ) (B : E →L[ℝ] F →L[ℝ] G)
+    {f : Ω → E} {g : Ω → F} (hf : AEStronglyMeasurable[m₁] f μ) (hfi : Integrable f μ)
+    (hg : AEStronglyMeasurable[m₂] g μ) (hgi : IsFiniteMeasure μ → Integrable g μ) :
+    μ[fun ω ↦ B (f ω) (g ω) | m ⊔ n] =ᵐ[μ]
+      fun ω ↦ B (μ[f | m] ω) (μ[g | n] ω) := by
+  by_cases hμ : μ Set.univ = ∞
+  · have hf0 := h.ae_eq_zero_of_measure_univ_eq_top hμ hfi hf
+    have hfg0 : (fun ω ↦ B (f ω) (g ω)) =ᵐ[μ] 0 :=
+      hf0.mono fun ω hω ↦ by simp [hω]
+    filter_upwards [condExp_congr_ae (m := m ⊔ n) hfg0,
+      condExp_congr_ae (m := m) hf0] with ω hp hfω
+    simp only [condExp_zero, Pi.zero_apply] at hp hfω
+    rw [hp, hfω]
+    simp
+  have : IsFiniteMeasure μ := ⟨lt_top_iff_ne_top.mpr hμ⟩
+  have hgi := hgi inferInstance
+  borelize E F
+  have hindep (u : Ω → E) (hu : AEStronglyMeasurable[m₁] u μ) : IndepFun u g μ := by
+    exact ((IndepFun_iff_Indep _ _ _).mpr (indep_of_indep_of_le h
+      hu.stronglyMeasurable_mk.measurable.comap_le
+      hg.stronglyMeasurable_mk.measurable.comap_le)).congr hu.ae_eq_mk.symm hg.ae_eq_mk.symm
+  have hfg := (hindep f hf).integrable_bilin hfi hgi B
+  have hcg := (hindep μ[f | m]
+    (stronglyMeasurable_condExp.aestronglyMeasurable.mono hm)).integrable_bilin
+      integrable_condExp hgi B
+  have hbig : μ[fun ω ↦ B (f ω) (g ω) | m ⊔ m₂] =ᵐ[μ]
+      fun ω ↦ B (μ[f | m] ω) (g ω) := by
+    filter_upwards [condExp_bilin_of_aestronglyMeasurable_right (m := m ⊔ m₂) B
+      (hg.mono le_sup_right) hfg hfi, h.condExp_sup_eq hm h₁ h₂ hf] with ω hp hc
+    rw [hp, hc]
+  have hsmall : μ[g | m ⊔ n] =ᵐ[μ] μ[g | n] := by
+    rw [sup_comm]
+    exact (indep_of_indep_of_le_right h.symm hm).condExp_sup_eq hn h₂ (hm.trans h₁) hg
+  have htower := condExp_condExp_of_le (μ := μ) (f := fun ω ↦ B (f ω) (g ω))
+    (sup_le_sup_left hn m) (sup_le (hm.trans h₁) h₂)
+  have hpull := condExp_bilin_of_aestronglyMeasurable_left (m := m ⊔ n) B
+    (stronglyMeasurable_condExp.aestronglyMeasurable.mono le_sup_left) hcg
+    hgi
+  filter_upwards [htower, condExp_congr_ae (m := m ⊔ n) hbig, hpull, hsmall]
+    with ω ht hb hp hs
+  rw [← ht, hb, hp, hs]
 
 end ProbabilityTheory.Indep

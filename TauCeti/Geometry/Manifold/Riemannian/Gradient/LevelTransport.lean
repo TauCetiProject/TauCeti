@@ -50,7 +50,7 @@ embeddings, the same restriction is
 `TauCeti.SmoothTwoForm.IsMomentMap.exists_equivariant_diffeomorph_and_homotopy`, and for the
 regular levels themselves `exists_equivariant_diffeomorph_levelSubMulAction_and_homotopy` in the
 namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`, both in
-`TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.LevelFlow`.
+`TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Level.Flow`.
 
 The flow is that of the vector field `V = ρ(μ) gradientLift I μ (c₁ - c₀)`: the gradient lift of
 the direction `c₁ - c₀` (`TauCeti.Manifold.gradientLift`), cut off by a smooth bump `ρ` on `F`

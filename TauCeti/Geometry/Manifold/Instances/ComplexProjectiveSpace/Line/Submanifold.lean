@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Analytic.Submanifold.Affine
-public import TauCeti.Geometry.Manifold.AnalyticSubmanifold.Basic
+public import TauCeti.Geometry.Manifold.AnalyticSubmanifold.Transport
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.PointedIncidence
 public import TauCeti.Geometry.Manifold.Instances.Grassmannian
 public import TauCeti.Geometry.Manifold.IsManifold.Pi
+public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Projectivization
 
 /-!
@@ -22,8 +23,14 @@ is a complex analytic submanifold of `Gr(2, n + 2) × (CPⁿ⁺¹)ᴸ` of comple
 (`TauCeti.ComplexProjectiveSpace.isMAnalyticSubmanifold_pointedLineIncidence`): the Grassmannian
 has dimension `2 n`, and each point moves on a line, a copy of `CP¹`. It is compact
 (`TauCeti.ComplexProjectiveSpace.isCompact_pointedLineIncidence`), and
-`TauCeti.IsMAnalyticSubmanifold.exists_isManifold` makes it a compact complex manifold whose
-inclusion into `Gr(2, n + 2) × (CPⁿ⁺¹)ᴸ` is analytic.
+`TauCeti.IsMAnalyticSubmanifold.exists_isSmoothEmbedding` makes it a compact complex manifold whose
+inclusion into `Gr(2, n + 2) × (CPⁿ⁺¹)ᴸ` is an analytic embedding. This file fixes such an atlas,
+modelled on `ℂ^(2 n + |L|)` (`TauCeti.ComplexProjectiveSpace.instChartedSpacePointedLineIncidence`,
+`TauCeti.ComplexProjectiveSpace.instIsManifoldPointedLineIncidence`,
+`TauCeti.ComplexProjectiveSpace.isSmoothEmbedding_subtypeVal_pointedLineIncidence`). Any two such
+atlases have the same analytic maximal atlas, since a chart of one is analytic for the other
+through the embedding, so maps into the compact manifold are tested for smoothness after the
+inclusion (`Manifold.IsSmoothEmbedding.contMDiffAt_iff_comp`).
 
 For three labels, every three-pointed genus-zero stable map in the line class of `CPⁿ⁺¹` gives a
 point of the incidence correspondence, and the three-pointed lines form a dense open subset of it
@@ -52,6 +59,11 @@ The proof straightens the incidence correspondence in charts adapted to it.
 
 * `TauCeti.ComplexProjectiveSpace.isMAnalyticSubmanifold_pointedLineIncidence`: the pointed line
   incidence correspondence is a complex analytic submanifold of dimension `2 n + |L|`.
+* `TauCeti.ComplexProjectiveSpace.instIsManifoldPointedLineIncidence`,
+  `TauCeti.ComplexProjectiveSpace.instCompactSpacePointedLineIncidence`,
+  `TauCeti.ComplexProjectiveSpace.isSmoothEmbedding_subtypeVal_pointedLineIncidence`: with the
+  fixed atlas it is a compact complex manifold, analytically embedded in
+  `Gr(2, n + 2) × (CPⁿ⁺¹)ᴸ`.
 
 ## References
 
@@ -413,5 +425,63 @@ theorem isMAnalyticSubmanifold_pointedLineIncidence {m : ℕ}
     exact isAnalyticSubmanifold_image_setOf_mem_orderedGraph σ k e
 
 end Submanifold
+
+/-! ### The compact complex manifold of pointed lines -/
+
+section Manifold
+
+variable (n L) [Fintype L]
+
+/-- The pointed line incidence correspondence carries a complex analytic manifold structure,
+modelled on `ℂ^(2 n + |L|)`, for which its inclusion into `Gr(2, n + 2) × (CPⁿ⁺¹)ᴸ` is an analytic
+embedding. -/
+theorem exists_isSmoothEmbedding_subtypeVal_pointedLineIncidence :
+    ∃ C : ChartedSpace (Fin (2 * n + Fintype.card L) → ℂ) (pointedLineIncidence n L), letI := C
+      IsManifold 𝓘(ℂ, Fin (2 * n + Fintype.card L) → ℂ) ω (pointedLineIncidence n L) ∧
+        Manifold.IsSmoothEmbedding 𝓘(ℂ, Fin (2 * n + Fintype.card L) → ℂ)
+          ((𝓘(ℂ, Fin 2 → Fin (n + 2 - 2) → ℂ)).prod
+            (ModelWithCorners.pi fun _ : L ↦ 𝓘(ℂ, Fin (n + 1) → ℂ))) ω
+          (Subtype.val : pointedLineIncidence n L → _) :=
+  (isMAnalyticSubmanifold_pointedLineIncidence (m := 2 * (n + 2 - 2) + Fintype.card L * (n + 1))
+    (ContinuousLinearEquiv.ofFinrankEq (by simp [Module.finrank_pi_fintype])))
+    |>.exists_isSmoothEmbedding
+
+/-- **The atlas of the pointed line incidence correspondence**, modelled on `ℂ^(2 n + |L|)`: an
+atlas for which the inclusion into `Gr(2, n + 2) × (CPⁿ⁺¹)ᴸ` is an analytic embedding. Any two such
+atlases have the same analytic maximal atlas, since a chart of one is analytic for the other
+through the embedding. -/
+@[instance_reducible]
+noncomputable def pointedLineIncidenceChartedSpace :
+    ChartedSpace (Fin (2 * n + Fintype.card L) → ℂ) (pointedLineIncidence n L) :=
+  (exists_isSmoothEmbedding_subtypeVal_pointedLineIncidence n L).choose
+
+/-- The pointed line incidence correspondence is charted by
+`TauCeti.ComplexProjectiveSpace.pointedLineIncidenceChartedSpace`. -/
+noncomputable instance instChartedSpacePointedLineIncidence :
+    ChartedSpace (Fin (2 * n + Fintype.card L) → ℂ) (pointedLineIncidence n L) :=
+  pointedLineIncidenceChartedSpace n L
+
+/-- **The pointed line incidence correspondence is a complex manifold** of dimension `2 n + |L|`:
+a `C^r` manifold over `ℂ` for every `r`, including `ω`. -/
+instance instIsManifoldPointedLineIncidence (r : ℕ∞ω) :
+    IsManifold 𝓘(ℂ, Fin (2 * n + Fintype.card L) → ℂ) r (pointedLineIncidence n L) :=
+  (exists_isSmoothEmbedding_subtypeVal_pointedLineIncidence n L).choose_spec.1.of_le le_top
+
+/-- The pointed line incidence correspondence is compact
+(`TauCeti.ComplexProjectiveSpace.isCompact_pointedLineIncidence`). -/
+instance instCompactSpacePointedLineIncidence : CompactSpace (pointedLineIncidence n L) :=
+  isCompact_iff_compactSpace.1 (isCompact_pointedLineIncidence n L)
+
+/-- **The pointed line incidence correspondence is an embedded complex submanifold** of
+`Gr(2, n + 2) × (CPⁿ⁺¹)ᴸ`: its inclusion is a `C^r` embedding for every `r`, analytic for
+`r = ω`. -/
+theorem isSmoothEmbedding_subtypeVal_pointedLineIncidence (r : ℕ∞ω) :
+    Manifold.IsSmoothEmbedding 𝓘(ℂ, Fin (2 * n + Fintype.card L) → ℂ)
+      ((𝓘(ℂ, Fin 2 → Fin (n + 2 - 2) → ℂ)).prod
+        (ModelWithCorners.pi fun _ : L ↦ 𝓘(ℂ, Fin (n + 1) → ℂ))) r
+      (Subtype.val : pointedLineIncidence n L → _) :=
+  (exists_isSmoothEmbedding_subtypeVal_pointedLineIncidence n L).choose_spec.2.of_le le_top
+
+end Manifold
 
 end TauCeti.ComplexProjectiveSpace

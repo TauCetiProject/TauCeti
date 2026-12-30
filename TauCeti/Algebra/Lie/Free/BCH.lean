@@ -40,7 +40,8 @@ words longer than `c`. Its reduction modulo `(U⁺) ^ (c + 1)` is the image of `
 The compatible classes determine a formal series graded by word length. Its degree-`n`
 term can be read from any representative at any cutoff `c ≥ n`, since the lower central
 ideal at index `c` consists of the terms of length greater than `c`. In particular this applies
-to the right-normed bracket sum in `TauCeti.Algebra.Lie.Free.Dynkin.Formula`.
+to the right-normed bracket sum in `TauCeti.Algebra.Lie.Free.Dynkin.Formula`. In degrees two
+and three the homogeneous terms are the quadratic and cubic summands of the polynomial above.
 
 ## Main definitions
 
@@ -74,6 +75,8 @@ to the right-normed bracket sum in `TauCeti.Algebra.Lie.Free.Dynkin.Formula`.
   of the representative.
 * `TauCeti.FreeLieAlgebra.bchTerm_zero` and `TauCeti.FreeLieAlgebra.coe_bchTerm_one`:
   the constant and linear terms are `0` and `X + Y`.
+* `TauCeti.FreeLieAlgebra.coe_bchTerm_two` and `TauCeti.FreeLieAlgebra.coe_bchTerm_three`:
+  the quadratic and cubic terms as brackets of the free generators.
 * `TauCeti.FreeLieAlgebra.mk_sum_range_bchTerm`: summing through degree `c` recovers `bchElement c`.
 
 ## References
@@ -353,6 +356,41 @@ theorem coe_bchTerm_one : (bchTerm 1 : 𝔣) = X + Y := by
   rw [← decompose_eq_bchTerm bchElement_one.symm le_rfl]
   exact DirectSum.decompose_of_mem_same ℒ (add_mem (of_mem_homogeneousSubmodule_one ℚ 0)
     (of_mem_homogeneousSubmodule_one ℚ 1))
+
+open SetLike.GradedBracket (bracket_mem)
+
+-- In a representative split into a lower part and a homogeneous top term,
+-- only the latter contributes in degree n.
+private theorem coe_bchTerm_eq_of_add {n : ℕ} {a b : 𝔣}
+    (h : bchElement n = LieSubmodule.Quotient.mk (a + b))
+    (ha : decompose ℒ a n = 0) (hb : b ∈ ℒ n) :
+    (bchTerm n : 𝔣) = b := by
+  rw [← decompose_eq_bchTerm h.symm le_rfl, decompose_add, DirectSum.add_apply, ha, zero_add,
+    decompose_of_mem_same ℒ hb]
+
+/-- The quadratic BCH term is half the bracket of the free generators. -/
+@[simp]
+theorem coe_bchTerm_two : (bchTerm 2 : 𝔣) = (1 / 2 : ℚ) • ⁅X, Y⁆ := by
+  apply coe_bchTerm_eq_of_add bchElement_two
+  · rw [← coe_bchTerm_one]
+    exact decompose_apply_of_mem_ne ℒ (bchTerm 1).property (by decide)
+  · exact Submodule.smul_mem _ _ (bracket_mem (of_mem_homogeneousSubmodule_one ℚ 0)
+      (of_mem_homogeneousSubmodule_one ℚ 1))
+
+/-- The cubic BCH term is the sum of the two repeated brackets of the generators
+divided by twelve. -/
+@[simp]
+theorem coe_bchTerm_three :
+    (bchTerm 3 : 𝔣) = (1 / 12 : ℚ) • (⁅X, ⁅X, Y⁆⁆ + ⁅Y, ⁅Y, X⁆⁆) := by
+  apply coe_bchTerm_eq_of_add bchElement_three
+  · rw [← coe_bchTerm_one, ← coe_bchTerm_two]
+    simp only [decompose_add, DirectSum.add_apply,
+      decompose_apply_of_mem_ne ℒ (bchTerm 1).property (by decide : 1 ≠ 3),
+      decompose_apply_of_mem_ne ℒ (bchTerm 2).property (by decide : 2 ≠ 3), zero_add]
+  · have hx := of_mem_homogeneousSubmodule_one ℚ (0 : Fin 2)
+    have hy := of_mem_homogeneousSubmodule_one ℚ (1 : Fin 2)
+    exact Submodule.smul_mem _ _
+      (add_mem (bracket_mem hx (bracket_mem hx hy)) (bracket_mem hy (bracket_mem hy hx)))
 
 /-- Summing the homogeneous BCH terms through degree `c` recovers the
 universal BCH element in the free nilpotent Lie algebra of class at most `c`. -/

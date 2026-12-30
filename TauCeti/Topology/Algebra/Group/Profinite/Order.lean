@@ -215,7 +215,7 @@ theorem _root_.Subgroup.profiniteOrder_apply_eq_iSup_image (H : Subgroup G) (ℓ
   rw [profiniteOrder_apply]
   apply le_antisymm
   · refine iSup_le fun V ↦ ?_
-    obtain ⟨N, hNV⟩ := H.exists_openNormalSubgroup_comap_le V
+    obtain ⟨N, hNV⟩ := H.exists_openNormalSubgroup_comap_le V.toOpenSubgroup
     refine le_trans ?_ (le_iSup (fun N : OpenNormalSubgroup G ↦
       (padicValNat ℓ (Nat.card (H.map (QuotientGroup.mk' N.toSubgroup))) : ℕ∞)) N)
     have hdvd : Nat.card (H ⧸ V.toSubgroup) ∣

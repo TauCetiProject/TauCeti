@@ -188,13 +188,12 @@ theorem isReactionInvariant_ricci_diagonal_finThree (e : OrthonormalBasis (Fin 3
   have hset : (D : Set (FourTensor V)) = {r | IsAlgebraicCurvature r ∧
       ∀ i j : Fin 3, i ≠ j → ricci r (e i) (e j) = 0} := Set.ext hmem
   rw [← hset]
-  refine (isReactionInvariant_iff_forall_mem_posTangentConeAt D.convex
-    D.isClosed_of_finiteDimensional).2 fun r hr ↦ mem_posTangentConeAt_of_segment_subset ?_
+  refine isReactionInvariant_of_forall_add_reactionTensor_mem D.convex
+    D.isClosed_of_finiteDimensional fun r hr ↦ D.add_mem hr ?_
   obtain ⟨halg, hdiag⟩ := (hmem r).mp hr
-  have hr' : reactionTensor r ∈ D := (hmem _).mpr
+  exact (hmem _).mpr
     ⟨halg.reactionTensor,
       halg.ricci_reactionTensor_apply_eq_zero_of_ricci_diagonal_finThree e hdiag⟩
-  exact D.convex.segment_subset hr (D.add_mem hr hr')
 
 /-- The logarithmic Hamilton–Ivey estimate for an algebraic curvature reaction trajectory
 with an initially ordered Ricci-diagonal orthonormal basis. -/

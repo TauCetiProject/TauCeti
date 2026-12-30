@@ -39,6 +39,9 @@ the conjugate of that of `I`, so its torus clutching number is minus the first C
 first Chern number of `(D, -σ|D)` is minus that of `(D, σ|D)`
 (`TauCeti.SmoothTwoForm.restrictTorusChernNumber_neg`).
 
+In the three comparisons along a map `g` or `f` below, `u` is a map of the square which agrees on
+opposite edges whenever its composite with that map does.
+
 **Symplectic identifications.** Let `f : N → M` be a `C¹` map whose differential identifies every
 tangent space `T_y N` with the fibre `D (f y)`, carrying a two-form `σ'` on `N` to `σ`. Then the
 first Chern number of `(D, σ|D)` on `f ∘ u` is the torus clutching number of `(TN, K)` on `u` for
@@ -124,50 +127,6 @@ open scoped ContDiff Manifold
 
 namespace TauCeti.SmoothTwoForm
 
-/-! ### Torus clutching numbers along the complex-linear part of a bundle map -/
-
-section LinearPart
-
-variable {B C F F' : Type*} [TopologicalSpace B] [TopologicalSpace C]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
-  {V : B → Type*} [∀ b, AddCommGroup (V b)] [∀ b, Module ℝ (V b)] [∀ b, TopologicalSpace (V b)]
-  [∀ b, IsTopologicalAddGroup (V b)] [∀ b, ContinuousSMul ℝ (V b)] [∀ b, T2Space (V b)]
-  [∀ b, FiniteDimensional ℝ (V b)] [TopologicalSpace (TotalSpace F V)] [FiberBundle F V]
-  [VectorBundle ℝ F V]
-  {W : C → Type*} [∀ c, AddCommGroup (W c)] [∀ c, Module ℝ (W c)] [∀ c, TopologicalSpace (W c)]
-  [∀ c, IsTopologicalAddGroup (W c)] [∀ c, ContinuousSMul ℝ (W c)] [∀ c, T2Space (W c)]
-  [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
-
-/-- **Torus clutching numbers along the complex-linear part of a bundle map.** Let
-`L b : V b → W (g b)` be real linear maps covering a continuous map `g`, continuous on total spaces,
-whose complex-linear parts `v ↦ (L v - K (L (J v))) / 2` from `J` to `K` are bijective. These
-complex-linear parts are then an isomorphism of complex vector bundles from `J.Fiber` to the
-pullback of `K.Fiber`, so on every map `u` of the torus the torus clutching number of `K.Fiber` on
-`g ∘ u` is that of `J.Fiber` on `u`. -/
-private theorem torusClutchingNumber_comp_of_bijective_complexLinearPart
-    (J : Bundle.ContinuousComplexStructure F V) (K : Bundle.ContinuousComplexStructure F' W)
-    (g : C(B, C)) (L : ∀ b, V b →ₗ[ℝ] W (g b))
-    (hL : Continuous fun q : TotalSpace F V ↦ TotalSpace.mk' F' (g q.proj) (L q.proj q.snd))
-    (hbij : ∀ b, Function.Bijective
-      (complexLinearPart (J b : V b →ₗ[ℝ] V b) (K (g b) : W (g b) →ₗ[ℝ] W (g b)) (L b)))
-    (G G' : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
-    [Fact (finrank ℝ F = 2 * finrank ℂ G)] [NormedAddCommGroup G'] [NormedSpace ℂ G']
-    [FiniteDimensional ℂ G'] [Fact (finrank ℝ F' = 2 * finrank ℂ G')]
-    (u : C(Fin 2 → unitInterval, B)) (hR : ∀ t, u ![1, t] = u ![0, t])
-    (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
-    torusClutchingNumber G' K.Fiber (g.comp u) = torusClutchingNumber G J.Fiber u := by
-  let e (b : B) : V b ≃L[ℝ] W (g b) :=
-    (LinearEquiv.ofBijective _ (hbij b)).toContinuousLinearEquiv
-  have he (b : B) (v : V b) : e b (J b v) = K (g b) (e b v) :=
-    (isComplexLinear_complexLinearPart (LinearMap.ext fun w ↦ by simp)
-      (LinearMap.ext fun w ↦ by simp) _).apply v
-  exact torusClutchingNumber_map_of_continuousLinearEquiv g (J.fiberEquivOfIntertwines K e he)
-    (J.continuous_fiberEquivOfIntertwines G K e he G'
-      (J.continuous_complexLinearPart_totalSpace K L hL)) u hR hT
-
-end LinearPart
-
 /-! ### The differential along a symplectic identification -/
 
 section Comparison
@@ -206,7 +165,7 @@ variable [FiberBundle (Fin k → ℝ) (fun x ↦ D x)] [VectorBundle ℝ (Fin k 
   (hK : ∀ y (v : TangentSpace I' y), v ≠ 0 → 0 < σ'.eval₂ y v (K y v))
   (hJ : ∀ x (v : D x), v ≠ 0 → 0 < σ.eval₂ x (v : TangentSpace I x) (J x v : TangentSpace I x))
 
-variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
+variable [FiniteDimensional ℝ E']
 
 include hσf hK hJ in
 /-- The complex-linear part `v ↦ (df v - J (df (K v))) / 2` of the differential of `f`, from `K`
@@ -215,8 +174,6 @@ is tamed by `σ`, and `df` maps `T_y N` onto `D (f y)`. -/
 private theorem bijective_complexLinearPart_diffInto (y : N) :
     Function.Bijective (complexLinearPart (K y : TangentSpace I' y →ₗ[ℝ] TangentSpace I' y)
       (J (f y) : D (f y) →ₗ[ℝ] D (f y)) (diffInto hrange y)) := by
-  have : FiniteDimensional ℝ (TangentSpace I' y) := inferInstanceAs (FiniteDimensional ℝ E')
-  have : FiniteDimensional ℝ (TangentSpace I (f y)) := inferInstanceAs (FiniteDimensional ℝ E)
   refine bijective_complexLinearPart_of_tames (β := (σ.bilinFormAt (f y)).restrict (D (f y)))
     (fun v hv ↦ ?_) (fun v ↦ SmoothForm.isAlt_bilinFormAt σ (f y) (v : TangentSpace I (f y)))
     (fun w hw ↦ ?_) fun w ↦ ?_
@@ -268,7 +225,7 @@ variable [FiberBundle (Fin k → ℝ) (fun x ↦ D x)] [VectorBundle ℝ (Fin k 
   (hJ : ∀ x (v : D x), v ≠ 0 → 0 < σ.eval₂ x (v : TangentSpace I x) (J x v : TangentSpace I x))
   (hK : ∀ y (v : TangentSpace I' y), v ≠ 0 → 0 < σ'.eval₂ y v (K y v))
 
-variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
+variable [FiniteDimensional ℝ E]
   (hsurj : ∀ x (w : TangentSpace I' (g x)), ∃ v ∈ D x, mfderiv I I' g x v = w)
 
 include hσg hJ hK hsurj in
@@ -278,8 +235,6 @@ include hσg hJ hK hsurj in
 private theorem bijective_complexLinearPart_diffFrom (x : M) :
     Function.Bijective (complexLinearPart (J x : D x →ₗ[ℝ] D x)
       (K (g x) : TangentSpace I' (g x) →ₗ[ℝ] TangentSpace I' (g x)) (diffFrom I' x)) := by
-  have : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
-  have : FiniteDimensional ℝ (TangentSpace I' (g x)) := inferInstanceAs (FiniteDimensional ℝ E')
   refine bijective_complexLinearPart_of_tames (β := σ'.bilinFormAt (g x)) (fun v hv ↦ ?_)
     (SmoothForm.isAlt_bilinFormAt σ' (g x)) (fun w hw ↦ ?_) fun w ↦ ?_
   · rw [diffFrom_apply, diffFrom_apply, ContinuousLinearMap.coe_coe, SmoothForm.bilinFormAt_apply,
@@ -347,7 +302,7 @@ variable [FiberBundle (Fin k → ℝ) (fun x ↦ D x)] [VectorBundle ℝ (Fin k 
   (hK : ∀ y (v : D' y), v ≠ 0 →
     0 < σ'.eval₂ y (v : TangentSpace I' y) (K y v : TangentSpace I' y))
 
-variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
+variable [FiniteDimensional ℝ E]
 
 include hσg hJ hK in
 /-- The complex-linear part `v ↦ (dg v - K (dg (J v))) / 2` of the differential of `g` from `D` to
@@ -357,8 +312,6 @@ private theorem bijective_complexLinearPart_diffBetween
     (hsurj : ∀ x, Function.Surjective (diffBetween hmaps x)) (x : M) :
     Function.Bijective (complexLinearPart (J x : D x →ₗ[ℝ] D x)
       (K (g x) : D' (g x) →ₗ[ℝ] D' (g x)) (diffBetween hmaps x)) := by
-  have : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
-  have : FiniteDimensional ℝ (TangentSpace I' (g x)) := inferInstanceAs (FiniteDimensional ℝ E')
   refine bijective_complexLinearPart_of_tames (β := (σ'.bilinFormAt (g x)).restrict (D' (g x)))
     (fun v hv ↦ ?_) (fun v ↦ SmoothForm.isAlt_bilinFormAt σ' (g x) (v : TangentSpace I' (g x)))
     (fun w hw ↦ ?_) (hsurj x)
@@ -385,8 +338,8 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 /-- **The first Chern number of a symplectic distribution on a torus.** For a smooth distribution
 `D` on whose fibres `σ` is nondegenerate, and a map `u` of the square, the torus clutching number
 of `D` along `u`, made a complex vector bundle with model fibre `G` by a continuous complex
-structure compatible with `σ|D`. On maps of the torus it is the torus clutching number for every
-complex structure tamed by `σ|D` and every model fibre
+structure compatible with `σ|D`. It is the torus clutching number for every complex
+structure tamed by `σ|D` and every model fibre
 (`TauCeti.SmoothTwoForm.torusClutchingNumber_eq_restrictTorusChernNumber`). -/
 def restrictTorusChernNumber (u : C(Fin 2 → unitInterval, M)) : ℤ :=
   letI := hD.fiberBundle
@@ -394,12 +347,19 @@ def restrictTorusChernNumber (u : C(Fin 2 → unitInterval, M)) : ℤ :=
   torusClutchingNumber G
     (σ.exists_compatible_restrictSymplecticForm_contMDiff hD h).choose.Fiber u
 
+/-- The first Chern number of a symplectic distribution is `0` on a map of the square that does not
+agree on opposite edges. -/
+theorem restrictTorusChernNumber_eq_zero_of_not_periodic {u : C(Fin 2 → unitInterval, M)}
+    (hu : ¬((∀ t, u ![1, t] = u ![0, t]) ∧ ∀ s, u ![s, 1] = u ![s, 0])) :
+    σ.restrictTorusChernNumber hD h G u = 0 := by
+  rw [restrictTorusChernNumber]
+  exact torusClutchingNumber_eq_zero_of_not_periodic hu
+
 /-- **The first Chern number of a symplectic distribution is that of every tame structure.** On a
-map `u` of the torus, the first Chern number of `(D, σ|D)` is the torus clutching number of
+map `u` of the square, the first Chern number of `(D, σ|D)` is the torus clutching number of
 `J.Fiber` for every continuous complex structure `J` on `D` tamed by `σ` on every fibre, with any
 complex model fibre `G'`. -/
-theorem torusClutchingNumber_eq_restrictTorusChernNumber (u : C(Fin 2 → unitInterval, M))
-    (hR : ∀ t, u ![1, t] = u ![0, t]) (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+theorem torusClutchingNumber_eq_restrictTorusChernNumber (u : C(Fin 2 → unitInterval, M)) :
     letI := hD.fiberBundle
     haveI := hD.vectorBundle
     ∀ J : Bundle.ContinuousComplexStructure (Fin k → ℝ) (fun x ↦ D x),
@@ -410,15 +370,14 @@ theorem torusClutchingNumber_eq_restrictTorusChernNumber (u : C(Fin 2 → unitIn
   intro J hJ
   have hJ₀ := (σ.exists_compatible_restrictSymplecticForm_contMDiff hD h).choose_spec.1
   exact Bundle.ContinuousComplexStructure.torusClutchingNumber_fiber_eq_of_tames G G'
-    (fun x ↦ σ.restrictSymplecticForm x (D x) (h x)) (fun x ↦ (hJ₀ x).tames) hJ u hR hT
+    (fun x ↦ σ.restrictSymplecticForm x (D x) (h x)) (fun x ↦ (hJ₀ x).tames) hJ u
 
 /-- **The first Chern number of a symplectic distribution does not depend on the model fibre.** On
-a map of the torus, the first Chern number of `(D, σ|D)` is the same for any two complex model
+a map of the square, the first Chern number of `(D, σ|D)` is the same for any two complex model
 fibres `G` and `G'`. -/
-theorem restrictTorusChernNumber_eq_of_model (u : C(Fin 2 → unitInterval, M))
-    (hR : ∀ t, u ![1, t] = u ![0, t]) (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+theorem restrictTorusChernNumber_eq_of_model (u : C(Fin 2 → unitInterval, M)) :
     σ.restrictTorusChernNumber hD h G' u = σ.restrictTorusChernNumber hD h G u :=
-  σ.torusClutchingNumber_eq_restrictTorusChernNumber hD h G G' u hR hT _
+  σ.torusClutchingNumber_eq_restrictTorusChernNumber hD h G G' u _
     fun x ↦ ((σ.exists_compatible_restrictSymplecticForm_contMDiff hD h).choose_spec.1 x).tames
 
 /-- **Homotopy invariance.** If `H` is a homotopy through maps of the torus, its ends `H (0, ·)`
@@ -483,11 +442,10 @@ private theorem tames_neg_almostComplexStructureAt_iff (x : M) :
     SmoothBundleForm.eval₂_neg_right, SmoothBundleForm.eval₂_swap, neg_neg]
 
 /-- **The first Chern number for a complex structure with `σ(J v, v) > 0`.** On a map `u` of the
-torus, the torus clutching number of `J.Fiber` is minus the first Chern number of
+square, the torus clutching number of `J.Fiber` is minus the first Chern number of
 `(D, σ|D)` for every continuous complex structure `J` on `D` with `σ(J v, v) > 0` for every nonzero
 `v`, with any complex model fibre `G'`. Such a `J` is tamed by `-σ|D`, and `-J` by `σ|D`. -/
-theorem torusClutchingNumber_eq_neg_restrictTorusChernNumber (u : C(Fin 2 → unitInterval, M))
-    (hR : ∀ t, u ![1, t] = u ![0, t]) (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+theorem torusClutchingNumber_eq_neg_restrictTorusChernNumber (u : C(Fin 2 → unitInterval, M)) :
     letI := hD.fiberBundle
     haveI := hD.vectorBundle
     ∀ J : Bundle.ContinuousComplexStructure (Fin k → ℝ) (fun x ↦ D x),
@@ -499,25 +457,25 @@ theorem torusClutchingNumber_eq_neg_restrictTorusChernNumber (u : C(Fin 2 → un
   intro J hJ
   -- `-J` is tamed by `σ|D`, and the complex vector bundle of `J = -(-J)` is conjugate to that of
   -- `-J`.
-  have hJ' := σ.torusClutchingNumber_eq_restrictTorusChernNumber hD h G G' u hR hT (-J)
+  have hJ' := σ.torusClutchingNumber_eq_restrictTorusChernNumber hD h G G' u (-J)
     fun x ↦ (σ.tames_neg_almostComplexStructureAt_iff hD h x J).2 (hJ x)
-  have hneg := (-J).torusClutchingNumber_fiber_neg G' G' u hR hT
+  have hneg := (-J).torusClutchingNumber_fiber_neg G' G' u
   rw [neg_neg] at hneg
   rw [hneg, hJ']
 
-/-- **The first Chern number of the reversed form.** On a map `u` of the torus, the first Chern
+/-- **The first Chern number of the reversed form.** On a map `u` of the square, the first Chern
 number of the symplectic distribution `(D, -σ|D)` is minus that of `(D, σ|D)`. -/
 theorem restrictTorusChernNumber_neg
-    (h' : ∀ x, (((-σ).bilinFormAt x).restrict (D x)).Nondegenerate) (u : C(Fin 2 → unitInterval, M))
-    (hR : ∀ t, u ![1, t] = u ![0, t]) (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    (h' : ∀ x, (((-σ).bilinFormAt x).restrict (D x)).Nondegenerate)
+    (u : C(Fin 2 → unitInterval, M)) :
     (-σ).restrictTorusChernNumber hD h' G u = -σ.restrictTorusChernNumber hD h G u := by
   let := hD.fiberBundle
   have := hD.vectorBundle
   obtain ⟨J, hJ, -⟩ := (-σ).exists_compatible_restrictSymplecticForm_contMDiff hD h'
   -- A structure tamed by `-σ|D` has `σ(J v, v) > 0`.
-  rw [← (-σ).torusClutchingNumber_eq_restrictTorusChernNumber hD h' G G u hR hT J
+  rw [← (-σ).torusClutchingNumber_eq_restrictTorusChernNumber hD h' G G u J
     fun x ↦ (hJ x).tames]
-  exact σ.torusClutchingNumber_eq_neg_restrictTorusChernNumber hD h G G u hR hT J fun x ↦
+  exact σ.torusClutchingNumber_eq_neg_restrictTorusChernNumber hD h G G u J fun x ↦
     (σ.tames_neg_restrictSymplecticForm_iff hD h' x J).1 (hJ x).tames
 
 /-- The chosen complex structure on `D` compatible with `σ|D` is tamed by `σ` on every fibre. -/
@@ -541,8 +499,9 @@ variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteD
 /-- **The first Chern number of a symplectic distribution along a symplectic identification.** Let
 `f : N → M` be a `C¹` map whose differential at every point `y` has range the fibre `D (f y)` and
 carries a two-form `σ'` on `N` to `σ`, and let `K` be a continuous complex structure on `TN` tamed
-by `σ'`. Then on every map `u` of the torus into `N`, the torus clutching number of `(TN, K)` is
-the first Chern number of `(D, σ|D)` on `f ∘ u`. -/
+by `σ'`. Then on every map `u` of the square into `N` which agrees on opposite edges whenever
+`f ∘ u` does, the torus clutching number of `(TN, K)` is the first Chern number of `(D, σ|D)` on
+`f ∘ u`. -/
 theorem torusClutchingNumber_eq_restrictTorusChernNumber_comp {f : N → M}
     (hf : ContMDiff I' I 1 f) (hrange : ∀ y, (mfderiv I' I f y).range = D (f y))
     {σ' : SmoothTwoForm I' N}
@@ -552,26 +511,27 @@ theorem torusClutchingNumber_eq_restrictTorusChernNumber_comp {f : N → M}
     (G G' : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
     [Fact (finrank ℝ (Fin k → ℝ) = 2 * finrank ℂ G)] [NormedAddCommGroup G'] [NormedSpace ℂ G']
     [FiniteDimensional ℂ G'] [Fact (finrank ℝ E' = 2 * finrank ℂ G')]
-    (u : C(Fin 2 → unitInterval, N)) (hR : ∀ t, u ![1, t] = u ![0, t])
-    (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    (u : C(Fin 2 → unitInterval, N))
+    (hu : ((∀ t, f (u ![1, t]) = f (u ![0, t])) ∧ ∀ s, f (u ![s, 1]) = f (u ![s, 0])) →
+      (∀ t, u ![1, t] = u ![0, t]) ∧ ∀ s, u ![s, 1] = u ![s, 0]) :
     torusClutchingNumber G' K.Fiber u =
       σ.restrictTorusChernNumber hD h G ((⟨f, hf.continuous⟩ : C(N, M)).comp u) := by
   let := hD.fiberBundle
   have := hD.vectorBundle
   have hJ := σ.tames_choose_restrict hD h
   set J := (σ.exists_compatible_restrictSymplecticForm_contMDiff hD h).choose
-  have (y : N) : FiniteDimensional ℝ (TangentSpace I' y) := inferInstanceAs (FiniteDimensional ℝ E')
   -- The complex-linear part `v ↦ (df v - J (df (K v))) / 2` of the differential is an isomorphism
   -- of complex vector bundles from `(TN, K)` to the pullback of `(D, J)`.
-  exact (torusClutchingNumber_comp_of_bijective_complexLinearPart K J ⟨f, hf.continuous⟩
+  exact (K.torusClutchingNumber_comp_of_bijective_complexLinearPart J ⟨f, hf.continuous⟩
     (diffInto hrange) (continuous_diffInto hrange hf)
-    (bijective_complexLinearPart_diffInto hrange J K hσf hK hJ) G' G u hR hT).symm
+    (bijective_complexLinearPart_diffInto hrange J K hσf hK hJ) G' G u hu).symm
 
 /-- **The first Chern number of a symplectic distribution along a symplectic projection.** Let
 `g : M → N` be a `C¹` map whose differential maps every fibre `D x` onto the tangent space
 `T_(g x) N` and carries a two-form `σ'` on `N` to `σ` on `D`, and let `K` be a continuous complex
-structure on `TN` tamed by `σ'`. Then on every map `u` of the torus into `M`, the first Chern
-number of `(D, σ|D)` is the torus clutching number of `(TN, K)` on `g ∘ u`. -/
+structure on `TN` tamed by `σ'`. Then on every map `u` of the square into `M` which agrees on
+opposite edges whenever `g ∘ u` does, the first Chern number of `(D, σ|D)` is the torus clutching
+number of `(TN, K)` on `g ∘ u`. -/
 theorem torusClutchingNumber_comp_eq_restrictTorusChernNumber {g : M → N}
     (hg : ContMDiff I I' 1 g)
     (hsurj : ∀ x (w : TangentSpace I' (g x)), ∃ v ∈ D x, mfderiv I I' g x v = w)
@@ -583,25 +543,26 @@ theorem torusClutchingNumber_comp_eq_restrictTorusChernNumber {g : M → N}
     (G G' : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
     [Fact (finrank ℝ (Fin k → ℝ) = 2 * finrank ℂ G)] [NormedAddCommGroup G'] [NormedSpace ℂ G']
     [FiniteDimensional ℂ G'] [Fact (finrank ℝ E' = 2 * finrank ℂ G')]
-    (u : C(Fin 2 → unitInterval, M)) (hR : ∀ t, u ![1, t] = u ![0, t])
-    (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    (u : C(Fin 2 → unitInterval, M))
+    (hu : ((∀ t, g (u ![1, t]) = g (u ![0, t])) ∧ ∀ s, g (u ![s, 1]) = g (u ![s, 0])) →
+      (∀ t, u ![1, t] = u ![0, t]) ∧ ∀ s, u ![s, 1] = u ![s, 0]) :
     torusClutchingNumber G' K.Fiber ((⟨g, hg.continuous⟩ : C(M, N)).comp u) =
       σ.restrictTorusChernNumber hD h G u := by
   let := hD.fiberBundle
   have := hD.vectorBundle
   have hJ := σ.tames_choose_restrict hD h
   set J := (σ.exists_compatible_restrictSymplecticForm_contMDiff hD h).choose
-  have (x : M) : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
   -- The complex-linear part `v ↦ (dg v - K (dg (J v))) / 2` of the differential on `D` is an
   -- isomorphism of complex vector bundles from `(D, J)` to the pullback of `(TN, K)`.
-  exact torusClutchingNumber_comp_of_bijective_complexLinearPart J K ⟨g, hg.continuous⟩
+  exact J.torusClutchingNumber_comp_of_bijective_complexLinearPart K ⟨g, hg.continuous⟩
     (diffFrom I') (continuous_diffFrom hg)
-    (bijective_complexLinearPart_diffFrom J K hσg hJ hK hsurj) G G' u hR hT
+    (bijective_complexLinearPart_diffFrom J K hσg hJ hK hsurj) G G' u hu
 
 /-- **The first Chern number along a symplectic map of distributions.** Let `g : M → N` be a `C¹`
 map whose differential maps every fibre `D x` into the fibre `D' (g x)` of a smooth distribution
 `D'` of the same rank on `N`, carrying `σ'` on `D'` to `σ` on `D`. Then on every map `u` of the
-torus into `M`, the first Chern number of `(D', σ'|D')` on `g ∘ u` is that of `(D, σ|D)` on `u`. -/
+square into `M` which agrees on opposite edges whenever `g ∘ u` does, the first Chern number of
+`(D', σ'|D')` on `g ∘ u` is that of `(D, σ|D)` on `u`. -/
 theorem restrictTorusChernNumber_comp [T2Space N] [SigmaCompactSpace N] {g : M → N}
     (hg : ContMDiff I I' 1 g)
     {D' : Π y : N, Submodule ℝ (TangentSpace I' y)} (hD' : IsContMDiffDistribution I' ∞ k D')
@@ -609,8 +570,9 @@ theorem restrictTorusChernNumber_comp [T2Space N] [SigmaCompactSpace N] {g : M �
     (hmaps : ∀ x, ∀ v ∈ D x, mfderiv I I' g x v ∈ D' (g x))
     (hσg : ∀ x, ∀ v ∈ D x, ∀ w ∈ D x,
       σ'.eval₂ (g x) (mfderiv I I' g x v) (mfderiv I I' g x w) = σ.eval₂ x v w)
-    (u : C(Fin 2 → unitInterval, M)) (hR : ∀ t, u ![1, t] = u ![0, t])
-    (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    (u : C(Fin 2 → unitInterval, M))
+    (hu : ((∀ t, g (u ![1, t]) = g (u ![0, t])) ∧ ∀ s, g (u ![s, 1]) = g (u ![s, 0])) →
+      (∀ t, u ![1, t] = u ![0, t]) ∧ ∀ s, u ![s, 1] = u ![s, 0]) :
     σ'.restrictTorusChernNumber hD' h' G ((⟨g, hg.continuous⟩ : C(M, N)).comp u) =
       σ.restrictTorusChernNumber hD h G u := by
   let := hD.fiberBundle
@@ -621,8 +583,6 @@ theorem restrictTorusChernNumber_comp [T2Space N] [SigmaCompactSpace N] {g : M �
   have hK := σ'.tames_choose_restrict hD' h'
   set J := (σ.exists_compatible_restrictSymplecticForm_contMDiff hD h).choose
   set K := (σ'.exists_compatible_restrictSymplecticForm_contMDiff hD' h').choose
-  have (x : M) : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
-  have (y : N) : FiniteDimensional ℝ (TangentSpace I' y) := inferInstanceAs (FiniteDimensional ℝ E')
   -- `dg` is injective on `D x`, since it pulls `σ'` back to the nondegenerate `σ|D`, so it maps
   -- `D x` onto `D' (g x)`, which has the same rank.
   have hsurj (x : M) : Function.Surjective (diffBetween hmaps x) :=
@@ -631,8 +591,8 @@ theorem restrictTorusChernNumber_comp [T2Space N] [SigmaCompactSpace N] {g : M �
       (injective_diffBetween hmaps hσg (h x))
   -- The complex-linear part `v ↦ (dg v - K (dg (J v))) / 2` of the differential from `D` to `D'`
   -- is an isomorphism of complex vector bundles from `(D, J)` to the pullback of `(D', K)`.
-  exact torusClutchingNumber_comp_of_bijective_complexLinearPart J K ⟨g, hg.continuous⟩
+  exact J.torusClutchingNumber_comp_of_bijective_complexLinearPart K ⟨g, hg.continuous⟩
     (diffBetween hmaps) (continuous_diffBetween hmaps hg)
-    (bijective_complexLinearPart_diffBetween hmaps hσg J K hJ hK hsurj) G G u hR hT
+    (bijective_complexLinearPart_diffBetween hmaps hσg J K hJ hK hsurj) G G u hu
 
 end TauCeti.SmoothTwoForm

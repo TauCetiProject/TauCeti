@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.Quantile
 public import TauCeti.Probability.Distributions.MatrixNormal.Transforms
+import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 
 /-!
 # Quantiles of matrix normal linear statistics

@@ -6,19 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Group.Defs
+public import Mathlib.Topology.Order.Basic
 public import Mathlib.Topology.Order.LocalExtr
+import Mathlib.Topology.Order.DenselyOrdered
 
 /-!
 # Local extrema, sublevel and superlevel sets, and touching functions
 
 For a function into a total preorder, `x` lies in the closure of `{y | u x < u y}` exactly when
 `u` has no local maximum at `x` (`TauCeti.mem_closure_setOfPred_lt_iff_not_isLocalMax`). For a
-linearly ordered target this gives criteria for the closure and frontier of a strict superlevel
-set (`TauCeti.closure_setOfPred_lt_eq_iff` and `TauCeti.frontier_setOfPred_lt_eq_iff`).
+linearly ordered target this gives criteria for the closure and frontier of strict superlevel and
+sublevel sets (`TauCeti.closure_setOfPred_lt_eq_iff`, `TauCeti.frontier_setOfPred_lt_eq_iff`,
+`TauCeti.closure_setOfPred_gt_eq_iff`, `TauCeti.frontier_setOfPred_gt_eq_iff`), and by taking
+complements, for the interior and frontier of non-strict superlevel and sublevel sets
+(`TauCeti.interior_setOfPred_le_eq_iff`, `TauCeti.frontier_setOfPred_le_eq_iff`,
+`TauCeti.interior_setOfPred_ge_eq_iff`, `TauCeti.frontier_setOfPred_ge_eq_iff`).
 
-The corresponding criteria for strict sublevel sets use local minima
-(`TauCeti.mem_closure_setOfPred_gt_iff_not_isLocalMin`, `TauCeti.closure_setOfPred_gt_eq_iff` and
-`TauCeti.frontier_setOfPred_gt_eq_iff`).
+The strict region `{z | z.2 < ψ z.1}` below the graph of a continuous function `ψ` with values in a
+densely ordered linear order with its order topology has the graph as its frontier, if no value of
+`ψ` is a least element (`TauCeti.frontier_setOfPred_snd_lt_apply_fst`).
 
 If `(x, s)` minimizes `q` over `K × S` and `x` lies in the interior of `K`, then `x` is a local
 minimum of `y ↦ q y (γ y)` for every local section `γ` of `S` through `s`
@@ -110,7 +116,46 @@ theorem frontier_setOfPred_lt_eq_iff :
     ext x
     simp [le_antisymm_iff, and_comm]
 
+/-- The interior of the superlevel set `{x | t ≤ u x}` is `{x | t < u x}` if and only if
+`{x | t < u x}` is open and no point of the level `{x | u x = t}` is a local minimum of `u`. -/
+@[to_dual interior_setOfPred_ge_eq_iff
+/-- The interior of the sublevel set `{x | u x ≤ t}` is `{x | u x < t}` if and only if
+`{x | u x < t}` is open and no point of the level `{x | u x = t}` is a local maximum of `u`. -/]
+theorem interior_setOfPred_le_eq_iff :
+    interior {x | t ≤ u x} = {x | t < u x} ↔
+      IsOpen {x | t < u x} ∧ ∀ x, u x = t → ¬ IsLocalMin u x := by
+  rw [← compl_inj_iff, ← closure_compl, ← isClosed_compl_iff]
+  simp only [compl_ofPred, not_le, not_lt, closure_setOfPred_gt_eq_iff]
+
+/-- The frontier of the superlevel set `{x | t ≤ u x}` is `{x | u x = t}` if and only if
+`{x | t ≤ u x}` is closed, `{x | t < u x}` is open, and no point of the level `{x | u x = t}` is a
+local minimum of `u`. -/
+@[to_dual frontier_setOfPred_ge_eq_iff
+/-- The frontier of the sublevel set `{x | u x ≤ t}` is `{x | u x = t}` if and only if
+`{x | u x ≤ t}` is closed, `{x | u x < t}` is open, and no point of the level `{x | u x = t}` is a
+local maximum of `u`. -/]
+theorem frontier_setOfPred_le_eq_iff :
+    frontier {x | t ≤ u x} = {x | u x = t} ↔
+      IsClosed {x | t ≤ u x} ∧ IsOpen {x | t < u x} ∧ ∀ x, u x = t → ¬ IsLocalMin u x := by
+  rw [← frontier_compl, ← isOpen_compl_iff (s := {x | t ≤ u x}),
+    ← isClosed_compl_iff (s := {x | t < u x})]
+  simp only [compl_ofPred, not_le, not_lt, frontier_setOfPred_gt_eq_iff]
+
 end LevelSets
+
+/-- The frontier of the region strictly below the graph of a continuous function `ψ`, with values
+in a densely ordered linear order with its order topology and none of whose values is a least
+element, is the graph. -/
+theorem frontier_setOfPred_snd_lt_apply_fst {X Y : Type*} [TopologicalSpace X] [LinearOrder Y]
+    [TopologicalSpace Y] [OrderTopology Y] [DenselyOrdered Y] {ψ : X → Y} (hψ : Continuous ψ)
+    (h : ∀ x, ∃ y, y < ψ x) : frontier {z : X × Y | z.2 < ψ z.1} = {z | z.2 = ψ z.1} := by
+  refine (frontier_lt_subset_eq continuous_snd (hψ.comp continuous_fst)).antisymm ?_
+  rintro ⟨x, y⟩ (rfl : y = ψ x)
+  rw [(isOpen_lt continuous_snd (hψ.comp continuous_fst)).frontier_eq]
+  have : (𝓝[<] ψ x).NeBot := nhdsLT_neBot_of_exists_lt (h x)
+  have ht : Tendsto (fun y ↦ (x, y)) (𝓝[<] ψ x) (𝓝 (x, ψ x)) :=
+    ((by fun_prop : Continuous fun y : Y ↦ (x, y)).tendsto _).mono_left nhdsWithin_le_nhds
+  exact ⟨mem_closure_of_tendsto ht self_mem_nhdsWithin, lt_irrefl (ψ x)⟩
 
 /-- **The minimum test for a lower envelope.** If `(x, s)` minimizes `q` over `K × S` and `x` lies
 in the interior of `K`, then `x` is a local minimum of `y ↦ q y (γ y)` for every local section `γ`

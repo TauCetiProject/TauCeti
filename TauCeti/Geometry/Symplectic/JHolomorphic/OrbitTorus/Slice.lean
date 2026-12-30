@@ -40,7 +40,14 @@ vanishes at `z` exactly when `D v` does
 the slice formula `TauCeti.SmoothEmbedding.fiberEquiv_normalCauchyRiemannOperator_prodMkLeft_apply`
 read on the plane, where `j₀ ∂s = ∂t`: a `(0, 1)`-form on the plane is determined by its value on
 `∂s`, so the vanishing of `D v` at `z` is the vanishing of `D_N ν` at `z` on every tangent vector.
-Both statements hold for every family `K`.
+Both statements hold for every family `K`. Read in a frame `Φ(t) : W → T_x M` that is complex
+linear from a model complex structure `J₀`, writing `v z = Φ(t) (w z)`, the vertical operator is the
+model operator `∂s + J₀ ∂t + S(t)` of the connection `S` of the frame
+(`TauCeti.orbitTorusVerticalOperator_frame_apply`), so
+
+`D_N ν z ∂s = ½ [(0, Φ(t) (∂s w + J₀ ∂t w + S(t) w))]`
+
+(`fiberEquiv_normalCauchyRiemannOperator_prodMkLeft_apply_stdComplexLineReal_of_frame`).
 
 **Twisted kernels.** When `K_((s, t), x)` does not depend on `s`, as for the seam families of
 `TauCeti.SmoothMappingTorus.seamFamily`, these loops are all one loop `K(t) = K_((s₀, t), x)`.
@@ -67,6 +74,9 @@ All in the namespace `TauCeti.SmoothEmbedding`:
 
 * `fiberEquiv_normalCauchyRiemannOperator_prodMkLeft_apply_stdComplexLineReal`: the normal
   operator of the slice on `∂s` is half the vertical operator.
+* `fiberEquiv_normalCauchyRiemannOperator_prodMkLeft_apply_stdComplexLineReal_of_frame`: read in a
+  frame `Φ(t)` of the vertical tangent space that is complex linear from `J₀`, the normal operator
+  of the slice on `∂s` is half the model operator `∂s + J₀ ∂t + S(t)` of the connection `S` of `Φ`.
 * `normalCauchyRiemannOperator_prodMkLeft_eq_zero_iff_orbitTorusVerticalOperator_eq_zero`: the two
   operators vanish at the same points.
 * `eq_one_and_det_eq_zero_of_normalCauchyRiemannOperator_prodMkLeft_eq_zero`: a twisted kernel
@@ -162,6 +172,40 @@ theorem fiberEquiv_normalCauchyRiemannOperator_prodMkLeft_apply_stdComplexLineRe
   -- product `(ℝ × ℝ) × E` only by definition, is the sum of the second components.
   exact congrArg₂ (· + ·) (mvfderiv_eq_fderiv_apply v z _)
     (congrArg (K (z, c)) (mvfderiv_eq_fderiv_apply v z _))
+
+/-- **The normal operator of an orbit torus in a frame.** In the setting of
+`fiberEquiv_normalCauchyRiemannOperator_prodMkLeft_apply_stdComplexLineReal`, in
+`TauCeti.SmoothEmbedding`, let `Φ(t) : W → T_c M` be a path of frames of the vertical tangent space,
+differentiable and invertible at `t = z.2`, where it intertwines a complex structure `J₀` of the
+model space `W` with `K_(z, c)`. If the vertical part of `ν` is `y ↦ Φ(y.2) (w y)` near `z`, for a
+function `w` differentiable at `z`, then the normal Cauchy–Riemann operator of the slice sends `∂s`
+to half the class of `(0, Φ(t) (∂s w + J₀ ∂t w + S(t) w))`, where `S` is the connection of `Φ`
+(`TauCeti.frameConnection`). So in the frame `Φ` the normal operator of the orbit torus is half the
+model operator `∂s + J₀ ∂t + S(t)` of `TauCeti.orbitTorusOperator`. -/
+theorem fiberEquiv_normalCauchyRiemannOperator_prodMkLeft_apply_stdComplexLineReal_of_frame
+    {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W] {J₀ : W →L[ℝ] W}
+    {Φ : ℝ → W →L[ℝ] E} {c : M}
+    {ν : letI := (prodMkLeft 𝓘(ℝ, ℝ × ℝ) I (B := ℝ × ℝ) c).normalSpaceFiberBundle hn hdim
+      letI := (prodMkLeft 𝓘(ℝ, ℝ × ℝ) I (B := ℝ × ℝ) c).normalSpaceVectorBundle hn hdim
+      Π z, (JN c).Fiber z} {z : ℝ × ℝ}
+    (hν : letI := (prodMkLeft 𝓘(ℝ, ℝ × ℝ) I (B := ℝ × ℝ) c).normalSpaceFiberBundle hn hdim
+      letI := (prodMkLeft 𝓘(ℝ, ℝ × ℝ) I (B := ℝ × ℝ) c).normalSpaceVectorBundle hn hdim
+      MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, P))
+        (fun y ↦ TotalSpace.mk' P y ((JN c).fiberEquiv y (ν y))) z)
+    {w : ℝ × ℝ → W}
+    (hv : letI := (prodMkLeft 𝓘(ℝ, ℝ × ℝ) I (B := ℝ × ℝ) c).normalSpaceFiberBundle hn hdim
+      letI := (prodMkLeft 𝓘(ℝ, ℝ × ℝ) I (B := ℝ × ℝ) c).normalSpaceVectorBundle hn hdim
+      ∀ᶠ y in 𝓝 z, (prodMkLeft 𝓘(ℝ, ℝ × ℝ) I c).isImmersion.normalClass y hn
+        ((0, Φ y.2 (w y)) : (ℝ × ℝ) × E) = (JN c).fiberEquiv y (ν y))
+    (hΦd : DifferentiableAt ℝ Φ z.2) (hw : DifferentiableAt ℝ w z) (hΦ : (Φ z.2).IsInvertible)
+    (hKΦ : verticalFamilyAt K z.1 c z.2 ∘L Φ z.2 = Φ z.2 ∘L J₀) :
+    letI := (prodMkLeft 𝓘(ℝ, ℝ × ℝ) I (B := ℝ × ℝ) c).normalSpaceFiberBundle hn hdim
+    letI := (prodMkLeft 𝓘(ℝ, ℝ × ℝ) I (B := ℝ × ℝ) c).normalSpaceVectorBundle hn hdim
+    (JN c).fiberEquiv z ((DN c) ν z (stdComplexLineReal : TangentSpace 𝓘(ℝ, ℝ × ℝ) z)) =
+      (2⁻¹ : ℝ) • (prodMkLeft 𝓘(ℝ, ℝ × ℝ) I c).isImmersion.normalClass z hn
+        ((0, Φ z.2 (orbitTorusOperator J₀ (frameConnection J₀ Φ) w z)) : (ℝ × ℝ) × E) := by
+  rw [fiberEquiv_normalCauchyRiemannOperator_prodMkLeft_apply_stdComplexLineReal hn K hK hdim hν hv,
+    orbitTorusVerticalOperator_frame_apply hΦd hw hΦ hKΦ]
 
 /-- **The kernel of the normal operator of an orbit torus.** In the setting of
 `fiberEquiv_normalCauchyRiemannOperator_prodMkLeft_apply_stdComplexLineReal`, in

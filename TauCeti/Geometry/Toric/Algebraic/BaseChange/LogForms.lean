@@ -21,7 +21,6 @@ import TauCeti.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.LinearAlgebra.ExteriorPower.TensorProduct
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.LinearAlgebra.Dual.Basis
-import TauCeti.RingTheory.DeRham.FormallyEtale
 
 /-!
 # Logarithmic differential forms on toric charts and fans
@@ -317,7 +316,7 @@ private theorem regularChart_dlogOne_inl
     dualBasisInt_reindex_coord, regularChart_reindex_apply, hcast, Sum.map_inl]
   congr 1
   apply Units.ext
-  rw [val_groupAlgebraUnit, IsUnit.unit_spec, halgT, regularChartCoord_X_castLE_eq_single,
+  rw [val_groupAlgebraUnit, DeRham.coe_branchUnit, halgT, regularChartCoord_X_castLE_eq_single,
     ← coe_dualSemigroupCoord hi hσ hb (Sum.inl (eRay j))]
   exact (chartToTorus_single _ _ 1).symm
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Map
-public import TauCeti.RingTheory.MvPolynomial.Quotient.Fiber
+public import TauCeti.RingTheory.MvPolynomial.Quotient.Fiber.Basic
 import TauCeti.RingTheory.Spectrum.Prime.Point
 
 /-!
@@ -20,6 +20,9 @@ The coefficient extension results of `Groebner.Map` compare this fibre with any
 field-valued specialization having that kernel. In particular a candidate set may
 be tested over residue fields alone, even when the choice of candidates depends
 on parameter conditions. No finiteness assumption on the variables is needed.
+
+Clearing denominators, the leading exponents of a fibre are those of the nonzero specializations of
+the elements of the ideal itself (`MonomialOrder.notMem_standardMonomials_fiberIdeal_iff`).
 -/
 
 public section
@@ -32,6 +35,23 @@ variable {A : Type u} [CommRing A] {σ K : Type*} [Field K]
   (m : MonomialOrder σ) (I : Ideal (MvPolynomial σ A)) (p : PrimeSpectrum A)
 
 namespace MonomialOrder
+
+variable {m I p} in
+/-- An exponent leads an element of the fibre of `I` at `p` exactly when it leads the nonzero
+specialization of an element of `I`. -/
+theorem notMem_standardMonomials_fiberIdeal_iff {b : σ →₀ ℕ} :
+    b ∉ m.standardMonomials (I.fiberIdeal p) ↔
+      ∃ f ∈ I, map (algebraMap A p.asIdeal.ResidueField) f ≠ 0 ∧
+        m.degree (map (algebraMap A p.asIdeal.ResidueField) f) = b := by
+  rw [← Set.mem_compl_iff, ← m.image_degree_eq_compl_standardMonomials]
+  refine ⟨?_, fun ⟨f, hf, hf0, hfb⟩ ↦ ⟨_, ⟨I.map_mem_fiberIdeal p hf, hf0⟩, hfb⟩⟩
+  rintro ⟨g, ⟨hg, hg0⟩, rfl⟩
+  obtain ⟨f, hf, r, hr, hfg⟩ := I.exists_map_eq_C_mul_of_mem_fiberIdeal p hg
+  have hr0 : IsUnit (algebraMap A p.asIdeal.ResidueField r) :=
+    isUnit_iff_ne_zero.2 fun h ↦ hr (Ideal.algebraMap_residueField_eq_zero.1 h)
+  refine ⟨f, hf, ?_, ?_⟩ <;> rw [hfg]
+  · exact mul_ne_zero (C_ne_zero.2 hr0.ne_zero) hg0
+  · rw [← smul_eq_C_mul, m.degree_smul_of_isRegular hr0.isRegular]
 
 section
 

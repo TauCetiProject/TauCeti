@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.SpinorNorm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.CartanDieudonne.SpecialOrthogonal
 import TauCeti.RingTheory.Henselian.BinaryForm
 import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Reflections and spinor norms of integral orthogonal groups at odd primes
@@ -90,11 +91,6 @@ private theorem polar_mem_subring (hpolar : ∀ i j, polar Q (b i) (b j) ∈ Pad
   | smul_right c x y _ _ h =>
     rw [Subring.smul_def, polar_smul_right, smul_eq_mul]; exact mul_mem c.property h
 
-/-- Two has norm one in `ℚ_[p]` for an odd prime `p`. -/
-private theorem norm_two_eq_one (hp : p ≠ 2) : ‖(2 : ℚ_[p])‖ = 1 := by
-  exact_mod_cast (Padic.norm_natCast_eq_one_iff (p := p) (n := 2)).mpr
-    ((Nat.coprime_primes Fact.out Nat.prime_two).mpr hp)
-
 /-- At an odd prime, if the polar form is integral on the basis, `Q` is integral on integral
 vectors. -/
 private theorem apply_mem_subring (hp : p ≠ 2)
@@ -103,7 +99,7 @@ private theorem apply_mem_subring (hp : p ≠ 2)
   have hQ : Q x = (2 : ℚ_[p])⁻¹ * polar Q x x := by
     rw [polar_self, two_nsmul, ← two_mul, inv_mul_cancel_left₀ two_ne_zero]
   rw [hQ]
-  exact mul_mem (inv_mem_subring_of_norm_eq_one (norm_two_eq_one hp))
+  exact mul_mem (inv_mem_subring_of_norm_eq_one (Padic.norm_two_eq_one hp))
     (polar_mem_subring hpolar hx hx)
 
 /-- If `e` and `f` are integral with the same unit norm, then `e - f` or `e + f` has unit norm,
@@ -119,7 +115,7 @@ private theorem norm_sub_eq_one_or_norm_add_eq_one (hp : p ≠ 2)
     ring
   have hle : ‖Q (e - f) + Q (e + f)‖ ≤ max ‖Q (e - f)‖ ‖Q (e + f)‖ :=
     Padic.nonarchimedean _ _
-  rw [hsum, norm_mul, norm_mul, norm_two_eq_one hp, hQe, one_mul, one_mul] at hle
+  rw [hsum, norm_mul, norm_mul, Padic.norm_two_eq_one hp, hQe, one_mul, one_mul] at hle
   have h₁ := (PadicInt.mem_subring_iff (p := p)).mp
     (apply_mem_subring hp hpolar (sub_mem he hf))
   have h₂ := (PadicInt.mem_subring_iff (p := p)).mp
@@ -319,7 +315,7 @@ private theorem exists_spinorNorm_eq_squareClassHom (hp : p ≠ 2) [Nontrivial �
   obtain ⟨i, j, hij⟩ := exists_pair_ne ι
   have h2 : IsUnit (2 : ℤ_[p]) := by
     rw [PadicInt.isUnit_iff, PadicInt.norm_def]
-    exact_mod_cast norm_two_eq_one hp
+    exact_mod_cast Padic.norm_two_eq_one hp
   -- The norms of `b i` and `b j` are units of `ℤ_[p]`.
   let a : ℤ_[p] := ⟨Q (b i), (hunit i).le⟩
   let d : ℤ_[p] := ⟨Q (b j), (hunit j).le⟩

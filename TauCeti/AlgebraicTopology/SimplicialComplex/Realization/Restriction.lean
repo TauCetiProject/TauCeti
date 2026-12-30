@@ -92,14 +92,18 @@ theorem restrictRealizationHomeomorph_symm_val
   rw [← h]
   exact (Finsupp.comapDomain_mapDomain _ Subtype.val_injective _).symm
 
+/-- The points supported on a set of vertices form a closed subpolyhedron, the realization of
+the full subcomplex on those vertices. -/
+theorem isClosed_setOf_support_subset :
+    IsClosed {x : Realization K | (x.val.support : Set ι) ⊆ s} := by
+  simpa only [Function.Embedding.coe_subtype, mem_map_restrict_iff, support_mem, true_and] using
+    isClosed_setOf_support_mem (L := K) ((K.restrict s).toPreAbstractSimplicialComplex.map
+      (Function.Embedding.subtype (· ∈ s)))
+
 /-- The realized vertex inclusion is a closed embedding, for arbitrary vertex subsets. -/
 theorem isClosedEmbedding_restrictInclusion_realizationMap :
     IsClosedEmbedding (K.restrictInclusion s).realizationMap := by
-  have hclosed : IsClosed {x : Realization K | (x.val.support : Set ι) ⊆ s} := by
-    simpa only [Function.Embedding.coe_subtype, mem_map_restrict_iff, support_mem, true_and] using
-      isClosed_setOf_support_mem (L := K) ((K.restrict s).toPreAbstractSimplicialComplex.map
-        (Function.Embedding.subtype (· ∈ s)))
-  have he := hclosed.isClosedEmbedding_subtypeVal.comp
+  have he := (isClosed_setOf_support_subset K s).isClosedEmbedding_subtypeVal.comp
     (K.restrictRealizationHomeomorph s).isClosedEmbedding
   convert he using 1
   funext x
@@ -107,8 +111,8 @@ theorem isClosedEmbedding_restrictInclusion_realizationMap :
 
 /-- A point lies in the realized restriction exactly when its support uses only the chosen
 vertices. -/
--- Normalize to support containment before `Set.mem_range` expands the existential.
-@[simp 1100]
+-- Normalize to support containment before the general `mem_range_realizationMap_iff` applies.
+@[simp 1200]
 theorem mem_range_restrictInclusion_realizationMap (x : Realization K) :
     x ∈ range (K.restrictInclusion s).realizationMap ↔ (x.val.support : Set ι) ⊆ s := by
   constructor
@@ -127,6 +131,17 @@ theorem isCompact_setOf_support_subset (hs : s.Finite) :
   convert isCompact_range (K.restrictInclusion s).realizationMap.continuous using 1
   ext x
   exact (mem_range_restrictInclusion_realizationMap K s x).symm
+
+variable {K s} in
+/-- A map to the weak realization whose values are supported on a fixed finite set of vertices is
+continuous as soon as its barycentric coordinates are. -/
+theorem continuous_of_support_subset {X : Type*} [TopologicalSpace X] {f : X → Realization K}
+    (hs : s.Finite) (hf : ∀ x, ((f x).val.support : Set ι) ⊆ s)
+    (hc : ∀ v, Continuous fun x ↦ (f x).val v) : Continuous f :=
+  continuous_subtypeVal.comp (f := fun x ↦
+    (⟨f x, hf x⟩ : {y : Realization K | (y.val.support : Set ι) ⊆ s}))
+    ((isClosedEmbedding_realization_coe_restrict K
+      (isCompact_setOf_support_subset K s hs)).isInducing.continuous_iff.2 (continuous_pi hc))
 
 /-- Every continuous map with compact image factors continuously through a finite vertex
 restriction. The statement includes empty domains and imposes no hypothesis on the vertices. -/

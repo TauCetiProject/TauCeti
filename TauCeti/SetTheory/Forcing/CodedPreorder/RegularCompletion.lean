@@ -10,6 +10,7 @@ public import TauCeti.ModelTheory.SetTheory.Definable
 public import TauCeti.SetTheory.Forcing.CodedPreorder
 public import TauCeti.SetTheory.Forcing.RegularCompletion
 import TauCeti.Data.Fin.VecNotation
+import TauCeti.ModelTheory.SetTheory.Class.Axioms
 
 /-!
 # The ground-internal regular completion of a coded preorder
@@ -299,6 +300,16 @@ theorem isCoded_Iic (q : P.Cond) : P.IsCoded (Set.Iic q) := by
     ![P.rel, ⟨q.val, q.val_mem hM⟩] fun p ↦ ?_
   simp [Formula.realize_relabel, hM.realize_pairMemFormula, Cond.le_def]
 
+/-- In a transitive model of ZF, the conditions incompatible with a condition `q` form a set coded
+in the ground: they are the pseudocomplement of the lower set of strengthenings of `q`. -/
+theorem isCoded_setOf_not_compatible (q : P.Cond) : P.IsCoded {r | ¬∃ s, s ≤ r ∧ s ≤ q} := by
+  have h : P.IsCoded (LowerSet.Iic q : Set P.Cond) := by
+    rw [LowerSet.coe_Iic]
+    exact isCoded_Iic hM q
+  convert h.compl hM using 1
+  ext r
+  simp [LowerSet.mem_compl_iff_forall_le_notMem]
+
 /-- In a transitive model of ZF, the union of the regular cuts in a member `F` of the ground is
 coded in the ground. -/
 theorem isCoded_biUnion_decodeFamily (F : M) :
@@ -431,19 +442,14 @@ theorem exists_forall_mem_iff_regularFormula : ∃ R : M, ∀ X : M,
       (X : ZFSet.{u}) ⊆ P.carrier ∧ regularFormula.Realize ![P.carrier, P.rel, X] := by
   obtain ⟨Y, hY⟩ := set.realize_powerSet.1 set.realize_powerSet_of_model_zf P.carrier
   -- Separate the members of `Y` that are subsets of the set of conditions and regular cuts.
-  let ψ : Language.set.Formula (Fin 2 ⊕ Fin 1) :=
-    ∀' (mem.boundedFormula₂ &0 (var (Sum.inl (Sum.inr 0))) ⟹
-      mem.boundedFormula₂ &0 (var (Sum.inl (Sum.inl 0))))
   refine ⟨⟨_, hM.sep_mem_of_realize_separation (set.realize_separation_of_model_zf
-    (ψ ⊓ regularFormula.relabel ![Sum.inl 0, Sum.inl 1, Sum.inr 0])) ![P.carrier, P.rel] Y.prop⟩,
+    (set.subsetFormula (Sum.inr 0) (Sum.inl 0) ⊓
+      regularFormula.relabel ![Sum.inl 0, Sum.inl 1, Sum.inr 0])) ![P.carrier, P.rel] Y.prop⟩,
     fun X ↦ ?_⟩
-  have hsub : ψ.Realize (Sum.elim ![P.carrier, P.rel] ![X]) ↔ (X : ZFSet.{u}) ⊆ P.carrier := by
-    simp only [ψ, Formula.Realize, BoundedFormula.realize_all, BoundedFormula.realize_imp,
-      realize_rel₂, Term.realize_var, Sum.elim_inl, Sum.elim_inr, relMap_mem_coe]
-    exact ⟨fun h Z hZ ↦ h ⟨Z, hM.mem_trans hZ X.prop⟩ hZ, fun h Z hZ ↦ h hZ⟩
   simp only [mem_sep, X.prop, exists_true_left, Subtype.coe_eta, Formula.realize_inf,
     Formula.realize_relabel, Matrix.sumElim_comp_vecCons_inl_inl_inr,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, hsub]
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+    hM.realize_subsetFormula, Sum.elim_inl, Sum.elim_inr]
   exact ⟨fun h ↦ h.2, fun h ↦ ⟨hY X fun _ hZ ↦ h.1 hZ, h⟩⟩
 
 variable (P) in

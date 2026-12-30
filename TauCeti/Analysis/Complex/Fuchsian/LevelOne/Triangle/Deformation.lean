@@ -151,6 +151,14 @@ theorem continuous_b : Continuous b := by
   unfold b
   fun_prop
 
+/-- `b` is differentiable wherever `4 sin² θ ≠ 1`, where the square root in its definition is
+not taken at `0`. -/
+theorem differentiableAt_b (h : 4 * Real.sin θ ^ 2 ≠ 1) : DifferentiableAt ℝ b θ := by
+  have hs : DifferentiableAt ℝ (fun t ↦ √(1 - 4 * Real.sin t ^ 2)) θ :=
+    DifferentiableAt.sqrt (by fun_prop) (sub_ne_zero.2 h.symm)
+  rw [show b = fun t ↦ (1 + √(1 - 4 * Real.sin t ^ 2)) / 2 from funext b_def]
+  fun_prop
+
 /-! ### The deformed matrices -/
 
 /-- The deformed matrix `U θ = !![cos θ, b θ; b θ - 1, cos θ]`. At `θ = π / p` with `6 ≤ p` its

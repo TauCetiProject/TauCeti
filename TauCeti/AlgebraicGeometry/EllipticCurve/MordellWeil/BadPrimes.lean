@@ -26,17 +26,19 @@ occurring in a denominator of `a₂`, `a₄` or `a₆`. There are finitely many 
 them the Weierstrass equation is as well behaved as it can be.
 
 The arithmetic of Step 6 of the weak Mordell–Weil theorem needs less than goodness. At a prime `w`
-of the ring of integers of a field factor `K[X] ⧸ (p)` of the étale algebra, it needs `a₂`, `a₄`
-and `a₆` to be integral at the prime of `R` under `w`, which makes the root `θ` of `f` integral at
-`w`, and it needs the derivative `f' θ = 3θ² + 2a₂θ + a₄` to be a `w`-unit. The latter holds as
-soon as `a₂` and `a₄` are integral and the discriminant `disc f` of the cubic is a unit at the
-prime under `w`: at the root `θ`, `disc f = (f' θ)² ((a₂² - 3a₄) - f' θ)`, so that `f' θ` is a
-unit (`Valuation.map_cubic_deriv_eq_one`). Since `Δ = 16 · disc f`, this holds at every good prime,
+of the ring of integers of a field factor `K[X] ⧸ (p)` of the étale algebra, it needs `a₂` and `a₄`
+to be integral at the prime of `R` under `w`, and it needs the derivative `f' θ = 3θ² + 2a₂θ + a₄`
+to be a `w`-unit. Together these make `3θ + a₂` integral at `w`
+(`Valuation.map_three_mul_add_le_one`); neither `a₆` nor the root `θ` of `f` need be integral. The
+condition on `f' θ` holds as soon as `a₂` and `a₄` are integral and the discriminant `disc f` of the
+cubic is a unit at the prime under `w`: at the root `θ`,
+`disc f = (f' θ)² ((a₂² - 3a₄) - f' θ)`, so that `f' θ` is a unit
+(`Valuation.map_cubic_deriv_eq_one`). Since `Δ = 16 · disc f`, this holds at every good prime,
 but also at a prime above `2` at which `f` has separable reduction.
 
-The lemmas here take exactly these hypotheses at the prime under `w`. They combine into
+The lemmas here take their hypotheses at the prime under `w`. They combine into
 `even_valuationOfNeZero_sub_root`: at such a prime the valuation of `x - θ` is **even**, for
-`(x, y)` any point of `W` with `f x ≠ 0`. That is the arithmetic content of Step 6 with all the
+`(x, y)` any point of `W` with `x ≠ θ`. That is the arithmetic content of Step 6 with all the
 group theory stripped away; `TauCeti.AlgebraicGeometry.EllipticCurve.MordellWeil.SelmerGroupA`
 puts the group theory back and reads it as membership in a Selmer group.
 
@@ -53,16 +55,18 @@ puts the group theory back and reads it as membership in a Selmer group.
   `disc f` is a unit.
 * `WeierstrassCurve.Affine.valuation_root_le_one`: if `a₂`, `a₄`, `a₆` are integral at the prime
   under `w`, the root `θ` is integral at `w`.
-* `WeierstrassCurve.Affine.valuation_deriv_root_le_one`: then `f' θ` is integral at `w` too.
+* `WeierstrassCurve.Affine.valuation_deriv_root_le_one`: if `a₂`, `a₄` and `disc f` are integral at
+  the prime under `w`, `f' θ` is integral at `w`.
 * `WeierstrassCurve.Affine.valuation_deriv_root_eq_one`: if `a₂` and `a₄` are integral and
   `disc f` is a unit at the prime under `w`, `f' θ` is a `w`-unit.
-* `WeierstrassCurve.Affine.valuation_cofactor_eq_one`: if `f' θ` is a `w`-unit, `x` is integral
-  and `x - θ` is not a unit, then the cofactor of `x - θ` in the Weierstrass equation is a unit.
-* `WeierstrassCurve.Affine.valuation_projFactor_torsion_eq_one`: at a root `x` of `f` with `f' x`
-  a unit, the component of the corrected `2`-torsion representative `x - T + fCofactor x` is a
-  unit.
-* `WeierstrassCurve.Affine.even_valuationOfNeZero_sub_root`: if `f' θ` is a `w`-unit, the
-  valuation of `x - θ` is even. This is the arithmetic core of Step 6.
+* `WeierstrassCurve.Affine.valuation_cofactor_eq_one`: if `a₂` and `a₄` are integral at the prime
+  under `w`, `f' θ` is a `w`-unit and `x - θ` has valuation less than `1`, then the cofactor of
+  `x - θ` in the Weierstrass equation is a unit.
+* `WeierstrassCurve.Affine.valuation_projFactor_torsion_eq_one`: if `a₂` and `a₄` are integral at
+  the prime under `w`, then at a root `x` of `f` with `f' x` a unit there, the component of the
+  corrected `2`-torsion representative `x - T + fCofactor x` is a unit.
+* `WeierstrassCurve.Affine.even_valuationOfNeZero_sub_root`: if `a₂` and `a₄` are integral and
+  `f' θ` is a `w`-unit, the valuation of `x - θ` is even. This is the arithmetic core of Step 6.
 
 ## Implementation notes
 
@@ -88,7 +92,7 @@ source carries its own `HeightOneSpectrum.below`; at our Mathlib pin that map is
 The per-prime hypotheses (integral `a₂`, `a₄`, `a₆` and a unit `disc f`, or a unit `f' θ`, resp.
 `f' x`, at the prime under `w`, in place of `w` not lying above a bad prime) and the use of
 `disc f` rather than `Δ` follow the later revision `3bfe124` of the same project, same file and
-sections.
+sections. That revision asks for integral `a₆` throughout; here only the estimate for `θ` does.
 -/
 
 public section
@@ -288,16 +292,17 @@ lemma valuation_algebraMap_eq_one {z : K}
     w.valuation (𝕃 p) (ι p z) = 1 := by
   rw [← W.valuation_algebraMap_eq R p w z, hz, one_pow]
 
-/-- If `a₂`, `a₄` and `a₆` are integral at the prime under `w`, then so is
-`f' θ = 3θ² + 2a₂θ + a₄`: it is a polynomial in `θ` and the coefficients. -/
-lemma valuation_deriv_root_le_one :
+omit ha₆ in
+/-- If `a₂`, `a₄` and `disc f` are integral at the prime under `w`, then `f' θ = 3θ² + 2a₂θ + a₄` is
+integral at `w` (`Valuation.map_cubic_deriv_le_one`). -/
+lemma valuation_deriv_root_le_one
+    (hd : (HeightOneSpectrum.under R w).valuation K W.f.discr ≤ 1) :
     w.valuation (𝕃 p) (3 * θ p ^ 2 + 2 * ι p W.a₂ * θ p + ι p W.a₄) ≤ 1 := by
-  have h₂ := W.valuation_algebraMap_le_one R p w ha₂
-  have h₄ := W.valuation_algebraMap_le_one R p w ha₄
-  have hθ := W.valuation_root_le_one R p ha₂ ha₄ ha₆
-  have h₃ : (3 : 𝕃 p) ∈ (w.valuation (𝕃 p)).integer := ofNat_mem _ 3
-  have h₂' : (2 : 𝕃 p) ∈ (w.valuation (𝕃 p)).integer := ofNat_mem _ 2
-  exact add_mem (add_mem (mul_mem h₃ (pow_mem hθ 2)) (mul_mem (mul_mem h₂' h₂) hθ)) h₄
+  refine Valuation.map_cubic_deriv_le_one _ (W.valuation_algebraMap_le_one R p w ha₂)
+    (W.valuation_algebraMap_le_one R p w ha₄) (W.root_cubic_eq_zero p) ?_
+  have h := W.valuation_algebraMap_le_one R p w hd
+  rw [W.discr_f] at h
+  simpa only [map_sub, map_add, map_mul, map_pow, map_ofNat] using h
 
 omit ha₆ in
 /-- If `a₂` and `a₄` are integral and `disc f` is a unit at the prime under `w`, then
@@ -312,16 +317,16 @@ lemma valuation_deriv_root_eq_one
   rw [W.discr_f] at h
   simpa only [map_sub, map_add, map_mul, map_pow, map_ofNat] using h
 
-/-- If `a₂`, `a₄` and `a₆` are integral at the prime under `w` and `f' θ = 3θ² + 2a₂θ + a₄` is a
-`w`-unit, if `x` is `w`-integral and `x - θ` is not a `w`-unit, then the cofactor
+omit ha₆ in
+/-- If `a₂` and `a₄` are integral at the prime under `w` and `f' θ = 3θ² + 2a₂θ + a₄` is a
+`w`-unit, and if `x - θ` has `w`-adic valuation less than `1`, then the cofactor
 `θ² + (x + a₂)θ + (x² + a₂x + a₄)` is a `w`-unit: it differs from `f' θ` by the multiple
-`(x - θ)(x + 2θ + a₂)` of `x - θ`.
+`(x - θ)(x + 2θ + a₂)` of `x - θ`, and `x + 2θ + a₂ = (x - θ) + (3θ + a₂)` is integral.
 
 Stated in the shape `mk_fCofactor_eq` produces, so that it applies to the image of `fCofactor x`
 in the field factor without reshaping. -/
 lemma valuation_cofactor_eq_one {x : K}
     (hderiv : w.valuation (𝕃 p) (3 * θ p ^ 2 + 2 * ι p W.a₂ * θ p + ι p W.a₄) = 1)
-    (hx : w.valuation (𝕃 p) (ι p x) ≤ 1)
     (hlt : w.valuation (𝕃 p) (ι p x - θ p) < 1) :
     w.valuation (𝕃 p) (θ p ^ 2 + (ι p x + ι p W.a₂) * θ p
       + (ι p x ^ 2 + ι p W.a₂ * ι p x + ι p W.a₄)) = 1 := by
@@ -332,9 +337,10 @@ lemma valuation_cofactor_eq_one {x : K}
   set A₂ := algebraMap K L W.a₂
   set A := algebraMap K L W.a₄
   have hA₂ : ν A₂ ≤ 1 := W.valuation_algebraMap_le_one R p w ha₂
-  have ht : ν t ≤ 1 := W.valuation_root_le_one R p ha₂ ha₄ ha₆
-  have h2t : s + 2 * t + A₂ ∈ ν.integer :=
-    add_mem (add_mem hx (mul_mem (ofNat_mem _ 2) ht)) hA₂
+  have hA : ν A ≤ 1 := W.valuation_algebraMap_le_one R p w ha₄
+  have h2t : ν (s + 2 * t + A₂) ≤ 1 := by
+    rw [show s + 2 * t + A₂ = (s - t) + (3 * t + A₂) by ring]
+    exact ν.map_add_le hlt.le (ν.map_three_mul_add_le_one hA₂ hA hderiv.le)
   have hlt' : ν ((s - t) * (s + 2 * t + A₂)) < ν (3 * t ^ 2 + 2 * A₂ * t + A) := by
     rw [hderiv, map_mul]
     exact (mul_le_of_le_one_right' h2t).trans_lt hlt
@@ -342,13 +348,14 @@ lemma valuation_cofactor_eq_one {x : K}
       = (s - t) * (s + 2 * t + A₂) + (3 * t ^ 2 + 2 * A₂ * t + A) by ring,
     ν.map_add_eq_of_lt_right hlt', hderiv]
 
-/-- If `x` is a root of `f`, if `a₂`, `a₄` and `a₆` are integral at the prime under `w` and
+omit ha₆ in
+/-- If `x` is a root of `f`, if `a₂` and `a₄` are integral at the prime under `w` and
 `f' x = 3x² + 2a₂x + a₄` is a unit there, then the `p`-component of the `x - T` representative is
 a unit at `w`.
 
-Both `x` and `θ` are roots of `f`, so `x - θ` times the cofactor is `0` and, `L` being a field,
-one of the two factors vanishes. If `x = θ` the component is `f' x`; if the cofactor vanishes the
-component is `x - θ`, and `f' x = (x - θ)(2x + θ + a₂)`. Either way it is a unit. -/
+If `x = θ` the component is `f' x`. Otherwise the cofactor vanishes (`mk_fCofactor_of_ne`), the
+component is `x - θ`, which is a root of `Y² - (3x + a₂) Y + f' x`; here `3x + a₂` is integral, so
+`x - θ` is a unit. -/
 lemma valuation_projFactor_torsion_eq_one {x : K} (hx : W.f.eval x = 0)
     (hdx : (HeightOneSpectrum.under R w).valuation K (3 * x ^ 2 + 2 * W.a₂ * x + W.a₄) = 1) :
     w.valuation (𝕃 p) (ι p x - θ p + AdjoinRoot.mk (p : K[X]) (W.fCofactor x)) = 1 := by
@@ -356,35 +363,31 @@ lemma valuation_projFactor_torsion_eq_one {x : K} (hx : W.f.eval x = 0)
   set L := 𝕃 p
   set ν := w.valuation L
   set t := θ p
-  set s := algebraMap K L x with hsdef
-  set A₂ := algebraMap K L W.a₂ with hA₂def
-  set A := algebraMap K L W.a₄ with hAdef
-  set B := algebraMap K L W.a₆ with hBdef
+  set s := algebraMap K L x
+  set A₂ := algebraMap K L W.a₂
+  set A := algebraMap K L W.a₄
   have hA₂ : ν A₂ ≤ 1 := W.valuation_algebraMap_le_one R p w ha₂
   have hA : ν A ≤ 1 := W.valuation_algebraMap_le_one R p w ha₄
-  have hB : ν B ≤ 1 := W.valuation_algebraMap_le_one R p w ha₆
-  have ht : ν t ≤ 1 := W.valuation_root_le_one R p ha₂ ha₄ ha₆
   have hderiv : ν (3 * s ^ 2 + 2 * A₂ * s + A) = 1 := by
     simpa only [map_add, map_mul, map_pow, map_ofNat] using
       W.valuation_algebraMap_eq_one R p (w := w) hdx
-  -- `x` is a root of the cubic too, hence integral at `w`
-  have hs : s ^ 3 + A₂ * s ^ 2 + A * s + B = 0 := by
-    rw [hsdef, hA₂def, hAdef, hBdef, ← W.map_eval_f, hx, map_zero]
-  have hs1 : ν s ≤ 1 := ν.le_one_of_root_cubic hA₂ hA hB hs
-  have hprod : (s - t) * (t ^ 2 + (s + A₂) * t + (s ^ 2 + A₂ * s + A)) = 0 := by
-    linear_combination hs - W.root_cubic_eq_zero p
-  rcases mul_eq_zero.mp hprod with h0 | h0
+  rcases eq_or_ne s t with hst | hst
   · -- `x = θ`: the component is `f' x`
+    have h0 : s - t = 0 := sub_eq_zero.mpr hst
     rw [h0, zero_add, show t ^ 2 + (s + A₂) * t + (s ^ 2 + A₂ * s + A)
         = 3 * s ^ 2 + 2 * A₂ * s + A by linear_combination -(t + 2 * s + A₂) * h0, hderiv]
-  · -- the cofactor vanishes: the component is `x - θ`, and `f' x = (x - θ)(2x + θ + a₂)`
+  · -- the cofactor vanishes: the component is `x - θ`, a root of `Y² - (3x + a₂) Y + f' x`
+    have h0 : t ^ 2 + (s + A₂) * t + (s ^ 2 + A₂ * s + A) = 0 := by
+      rw [← W.mk_fCofactor_eq p x]
+      exact W.mk_fCofactor_of_ne p.dvd hx hst
     rw [h0, add_zero]
-    have hst : s - t ∈ ν.integer := sub_mem hs1 ht
-    have h2t : 2 * s + t + A₂ ∈ ν.integer :=
-      add_mem (add_mem (mul_mem (ofNat_mem _ 2) hs1) ht) hA₂
-    refine ν.eq_one_of_mul_eq_one hst h2t ?_
-    rw [show (s - t) * (2 * s + t + A₂) = 3 * s ^ 2 + 2 * A₂ * s + A by linear_combination -h0,
-      hderiv]
+    have h3s : ν (3 * s + A₂) ≤ 1 := ν.map_three_mul_add_le_one hA₂ hA hderiv.le
+    have hst : ν (s - t) ≤ 1 :=
+      ν.le_one_of_root_quadratic (a := -(3 * s + A₂)) (c := 3 * s ^ 2 + 2 * A₂ * s + A)
+        (by rwa [ν.map_neg]) hderiv.le (by linear_combination h0)
+    refine ν.eq_one_of_mul_eq_one (b := 3 * s + A₂ - (s - t)) hst (ν.map_sub_le h3s hst) ?_
+    rw [show (s - t) * (3 * s + A₂ - (s - t)) = 3 * s ^ 2 + 2 * A₂ * s + A by
+      linear_combination -h0, hderiv]
 
 end RingOfIntegers
 
@@ -392,112 +395,52 @@ section Core
 
 variable [W.IsElliptic] [W.IsCharNeTwoNF]
   (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebra R K] [IsFractionRing R K]
-  (p : W.f.Factors)
-  {x y : K} (h : W.Equation x y) (hx : W.f.eval x ≠ 0)
-  (u : (AdjoinRoot (p : K[X]))ˣ)
-  (hu : (u : AdjoinRoot (p : K[X])) =
-    algebraMap K (AdjoinRoot (p : K[X])) x - AdjoinRoot.root (p : K[X]))
-  (w : HeightOneSpectrum (W.ringOfIntegersFactor R p))
-  (ha₂ : (HeightOneSpectrum.under R w).valuation K W.a₂ ≤ 1)
-  (ha₄ : (HeightOneSpectrum.under R w).valuation K W.a₄ ≤ 1)
-  (ha₆ : (HeightOneSpectrum.under R w).valuation K W.a₆ ≤ 1)
-  -- `f' θ` is a `w`-unit; the local notation for `θ` is not available in a `variable` command
-  (hderiv : w.valuation (AdjoinRoot (p : K[X]))
-    (3 * AdjoinRoot.root (p : K[X]) ^ 2
-      + 2 * algebraMap K (AdjoinRoot (p : K[X])) W.a₂ * AdjoinRoot.root (p : K[X])
-      + algebraMap K (AdjoinRoot (p : K[X])) W.a₄) = 1)
 
-include h hx hu ha₂ ha₄ ha₆
-
-/-- Non-integral case: `x` has a pole at the prime of `R` under `w`.
-
-The coefficients `a₂`, `a₄`, `a₆` and the root `θ` are `w`-integral, so `1 < ν x` makes the
-leading term of the cubic dominate: `ν (f x) = ν x ³`, hence `ν y ² = ν x ³`. Also `ν θ ≤ 1 < ν x`
-gives `ν (x - θ) = ν x`. Therefore `ν (x - θ) = ν (y / x) ²` is an even power. -/
-private lemma even_valuationOfNeZero_sub_root_of_one_lt
-    (hx' : 1 < w.valuation (𝕃 p) (ι p x)) :
-    (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) := by
-  set L := 𝕃 p
-  set ν := w.valuation L
-  have hx0 : algebraMap K L x ≠ 0 := by
-    intro h0
-    rw [h0, map_zero] at hx'
-    exact absurd hx' (by simp)
-  have hx0' : ν (algebraMap K L x) ≠ 0 := ν.ne_zero_iff.mpr hx0
-  have hy0 : algebraMap K L y ≠ 0 := (_root_.map_ne_zero _).mpr (W.y_ne_zero_of_eval_f_ne_zero h hx)
-  -- the Weierstrass equation, transported to `L`
-  have heq : (algebraMap K L y) ^ 2 = algebraMap K L x ^ 3 +
-      algebraMap K L W.a₂ * algebraMap K L x ^ 2 +
-      algebraMap K L W.a₄ * algebraMap K L x + algebraMap K L W.a₆ := by
-    rw [← W.map_eval_f, (equation_iff_eval_f_eq_sq W x y).mp h, map_pow]
-  have hval : ν (algebraMap K L y) ^ 2 = ν (algebraMap K L x) ^ 3 := by
-    rw [← map_pow, heq,
-      ν.map_cubic_eq_of_one_lt (W.valuation_algebraMap_le_one R p w ha₂)
-      (W.valuation_algebraMap_le_one R p w ha₄) (W.valuation_algebraMap_le_one R p w ha₆) hx']
-  -- `ν (x - θ) = ν x`, since `θ` is integral and `x` is not
-  have hu' : ν (u : L) = ν (algebraMap K L x) := by
-    rw [hu]
-    exact Valuation.map_sub_eq_of_lt_left _ ((W.valuation_root_le_one R p ha₂ ha₄ ha₆).trans_lt hx')
-  have hkey : ν (u : L) = ν ((Units.mk0 _ (div_ne_zero hy0 hx0) : Lˣ) : L) ^ 2 := by
-    rw [hu', Units.val_mk0, map_div₀, div_pow, hval, eq_div_iff (pow_ne_zero 2 hx0'), mul_comm]
-    exact (pow_succ _ 2).symm
-  simpa using w.dvd_toAdd_valuationOfNeZero hkey
-
-include hderiv in
-/-- Integral case: `x` is integral at the prime of `R` under `w`.
-
-Over `L` the Weierstrass equation factors as `y ² = (x - θ) * c` with cofactor
-`c = x ² + θ x + θ ² + a₂ (x + θ) + a₄`. If `x - θ` is a `w`-unit there is nothing to do.
-Otherwise `ν (x - θ) < 1`, and since `c = (x - θ) * (x + 2 θ + a₂) + f' θ` with `f' θ` a `w`-unit,
-the cofactor is a `w`-unit. Hence `ν (x - θ) = ν y ²` is an even power. -/
-private lemma even_valuationOfNeZero_sub_root_of_le_one
-    (hx' : w.valuation (𝕃 p) (ι p x) ≤ 1) :
-    (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) := by
-  set L := 𝕃 p
-  set ν := w.valuation L
-  set t := θ p
-  set A₂ := algebraMap K L W.a₂ with hA₂def
-  set A := algebraMap K L W.a₄ with hAdef
-  have ht : ν t ≤ 1 := W.valuation_root_le_one R p ha₂ ha₄ ha₆
-  -- `y ² = (x - θ) * (x ² + θ x + θ ² + a₂ (x + θ) + a₄)` over `L`
-  have heqL : (algebraMap K L y) ^ 2 = algebraMap K L x ^ 3 + A₂ * algebraMap K L x ^ 2 +
-      A * algebraMap K L x + algebraMap K L W.a₆ := by
-    rw [hA₂def, hAdef, ← W.map_eval_f, (equation_iff_eval_f_eq_sq W x y).mp h, map_pow]
-  have hfac : (u : L) * (t ^ 2 + (algebraMap K L x + A₂) * t
-        + (algebraMap K L x ^ 2 + A₂ * algebraMap K L x + A)) =
-      (algebraMap K L y) ^ 2 := by
-    rw [hu]
-    linear_combination -W.root_cubic_eq_zero p - heqL
-  have hu1 : ν (u : L) ≤ 1 := by rw [hu]; exact ν.map_sub_le hx' ht
-  by_cases hlt : ν (u : L) = 1
-  · -- `x - θ` is a unit, so its valuation is trivially even
-    have hkey : ν (u : L) = ν ((1 : Lˣ) : L) ^ 2 := by rw [Units.val_one, map_one, one_pow, hlt]
-    simpa using w.dvd_toAdd_valuationOfNeZero hkey
-  -- otherwise `w` divides `x - θ`, and then it cannot divide the cofactor
-  replace hlt : ν (u : L) < 1 := lt_of_le_of_ne hu1 hlt
-  rw [hu] at hlt
-  have hcof : ν (t ^ 2 + (algebraMap K L x + A₂) * t
-      + (algebraMap K L x ^ 2 + A₂ * algebraMap K L x + A)) = 1 :=
-    W.valuation_cofactor_eq_one R p ha₂ ha₄ ha₆ hderiv hx' hlt
-  have hy0 : algebraMap K L y ≠ 0 := (_root_.map_ne_zero _).mpr (W.y_ne_zero_of_eval_f_ne_zero h hx)
-  have hkey : ν (u : L) = ν ((Units.mk0 _ hy0 : Lˣ) : L) ^ 2 := by
-    rw [Units.val_mk0, ← map_pow, ← hfac, map_mul, hcof, mul_one]
-  simpa using w.dvd_toAdd_valuationOfNeZero hkey
-
-include hderiv in
 /-- The arithmetic core of Step 6, generic case, with all the group theory stripped away: for
-`(x, y)` on `W` with `f x ≠ 0`, and `w` a prime of the ring of integers of the field factor
-`K[X] ⧸ (p)` such that `a₂`, `a₄` and `a₆` are integral at the prime under `w` and `f' θ` is a
-`w`-unit, the `w`-adic valuation of `x - θ` is even. By `valuation_deriv_root_eq_one`, the last
-condition holds when `disc f` is a unit at the prime under `w`.
+`(x, y)` on `W`, and `w` a prime of the ring of integers of the field factor `K[X] ⧸ (p)` such that
+`x ≠ θ`, `a₂` and `a₄` are integral at the prime under `w` and `f' θ` is a `w`-unit, the `w`-adic
+valuation of `x - θ` is even. By `valuation_deriv_root_eq_one`, the last condition holds when
+`disc f` is a unit at the prime under `w`.
 
-The proof splits on whether `x` has a pole at the prime of `R` under `w`. -/
-lemma even_valuationOfNeZero_sub_root :
+With `u = x - θ` the Weierstrass equation reads `y² = u³ + (3θ + a₂) u² + (f' θ) u`, and
+`3θ + a₂` is integral. If `u` has a pole, the leading term dominates and `ν u = ν (y / u) ²`. If
+`ν u < 1`, the cofactor of `u` is a unit, and `ν u = ν y ²`. -/
+lemma even_valuationOfNeZero_sub_root (p : W.f.Factors) {x y : K} (h : W.Equation x y)
+    (u : (𝕃 p)ˣ) (hu : (u : 𝕃 p) = ι p x - θ p) (w : HeightOneSpectrum (W.ringOfIntegersFactor R p))
+    (ha₂ : (HeightOneSpectrum.under R w).valuation K W.a₂ ≤ 1)
+    (ha₄ : (HeightOneSpectrum.under R w).valuation K W.a₄ ≤ 1)
+    (hderiv : w.valuation (𝕃 p) (3 * θ p ^ 2 + 2 * ι p W.a₂ * θ p + ι p W.a₄) = 1) :
     (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) := by
-  by_cases hx' : 1 < w.valuation (𝕃 p) (ι p x)
-  · exact W.even_valuationOfNeZero_sub_root_of_one_lt R p h hx u hu w ha₂ ha₄ ha₆ hx'
-  · exact W.even_valuationOfNeZero_sub_root_of_le_one R p h hx u hu w ha₂ ha₄ ha₆ hderiv
-      (not_lt.mp hx')
+  set ν := w.valuation (𝕃 p)
+  have hu0 : ν u ≠ 0 := ν.ne_zero_iff.mpr u.ne_zero
+  have hf : ι p y ^ 2 = ι p x ^ 3 + ι p W.a₂ * ι p x ^ 2 + ι p W.a₄ * ι p x + ι p W.a₆ := by
+    rw [← W.map_eval_f, (equation_iff_eval_f_eq_sq W x y).mp h, map_pow]
+  suffices ∃ z : (𝕃 p)ˣ, ν u = ν z ^ 2 by
+    obtain ⟨z, hz⟩ := this
+    simpa using w.dvd_toAdd_valuationOfNeZero hz
+  rcases lt_trichotomy (ν u) 1 with hlt | h1 | hlt
+  · -- the cofactor of `x - θ` is a unit
+    have hy : ν u = ν (ι p y) ^ 2 := by
+      rw [← map_pow, show ι p y ^ 2 = u * (θ p ^ 2 + (ι p x + ι p W.a₂) * θ p
+          + (ι p x ^ 2 + ι p W.a₂ * ι p x + ι p W.a₄)) by
+        rw [hu]; linear_combination hf + W.root_cubic_eq_zero p, map_mul,
+        W.valuation_cofactor_eq_one R p ha₂ ha₄ hderiv (hu ▸ hlt), mul_one]
+    have hy0 : ι p y ≠ 0 := fun h0 ↦ hu0 (by rw [hy, h0, map_zero, zero_pow two_ne_zero])
+    exact ⟨.mk0 _ hy0, hy⟩
+  · exact ⟨1, by simp [h1]⟩
+  · -- `x - θ` has a pole, and the leading term dominates
+    have hy : ν (ι p y) ^ 2 = ν u ^ 3 := by
+      rw [← ν.map_cubic_eq_of_one_lt (c := 0) (ν.map_three_mul_add_le_one
+        (W.valuation_algebraMap_le_one R p w ha₂) (W.valuation_algebraMap_le_one R p w ha₄)
+        hderiv.le) hderiv.le (by simp) hlt, ← map_pow]
+      congr 1
+      rw [hu]
+      linear_combination hf + W.root_cubic_eq_zero p
+    have hy0 : ι p y ≠ 0 := fun h0 ↦
+      pow_ne_zero 3 hu0 (by rw [← hy, h0, map_zero, zero_pow two_ne_zero])
+    refine ⟨.mk0 _ hy0 / u, ?_⟩
+    rw [Units.val_div_eq_div_val, Units.val_mk0, map_div₀, div_pow, hy,
+      eq_div_iff (pow_ne_zero 2 hu0), ← pow_succ']
 
 end Core
 

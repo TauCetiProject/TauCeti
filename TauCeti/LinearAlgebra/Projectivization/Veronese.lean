@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Tuple.NatAntidiagonal
-public import Mathlib.Data.Finset.Sort
 public import Mathlib.Order.PiLex
 public import TauCeti.Algebra.BigOperators.Pi
+public import TauCeti.Data.Finset.Sort
 public import TauCeti.LinearAlgebra.Projectivization.ZeroLocus
 
 /-!
@@ -90,14 +90,8 @@ def veroneseDim (N d : ℕ) : ℕ :=
 order. -/
 noncomputable def veroneseExponentEquiv (N d : ℕ) :
     Fin (veroneseDim N d) ≃ {α : Fin N → ℕ // ∑ i, α i = d} :=
-  (((Nat.antidiagonalTuple N d).map toLex.toEmbedding).orderIsoOfFin
-      (card_map _)).toEquiv.trans
-    { toFun α := ⟨ofLex α.val, by
-        obtain ⟨β, hβ, h⟩ := mem_map.mp α.property
-        simpa [← h] using Nat.mem_antidiagonalTuple.mp hβ⟩
-      invFun α := ⟨toLex α.val, mem_map_of_mem _ (Nat.mem_antidiagonalTuple.mpr α.property)⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }
+  (Nat.antidiagonalTuple N d).lexEquivOfFin.trans
+    (Equiv.subtypeEquivRight fun _ ↦ Nat.mem_antidiagonalTuple)
 
 /-- The `k`-th exponent vector of degree `d` in `N` variables, in lexicographic order. -/
 noncomputable def veroneseExponent (N d : ℕ) (k : Fin (veroneseDim N d)) : Fin N → ℕ :=
@@ -135,8 +129,9 @@ theorem veroneseExponent_veroneseExponentEquiv_symm {d : ℕ}
 /-- The enumeration of exponent vectors is increasing for the lexicographic order. -/
 theorem veroneseExponent_strictMono (N d : ℕ) :
     StrictMono fun k ↦ toLex (veroneseExponent N d k) :=
-  fun _ _ h ↦ ((Nat.antidiagonalTuple N d).map toLex.toEmbedding).orderIsoOfFin
-    (card_map _) |>.strictMono h
+  -- By definition, `veroneseExponent N d k` is the value of `veroneseExponentEquiv N d k`, which is
+  -- `(Nat.antidiagonalTuple N d).lexEquivOfFin k` with only its membership proof changed.
+  (Nat.antidiagonalTuple N d).strictMono_lexEquivOfFin
 
 /-! ### The vector of monomials -/
 
@@ -221,6 +216,12 @@ of monomials of degree `d` of every vector. -/
 noncomputable def veroneseRelation (R : Type*) [CommRing R] (N d : ℕ)
     (q : VeroneseRelationIndex N d) : MvPolynomial (Fin (veroneseDim N d)) R :=
   X q.val.1.1 * X q.val.1.2 - X q.val.2.1 * X q.val.2.2
+
+/-- The polynomial attached to an equal-sum pair of pairs is a difference of products. -/
+theorem veroneseRelation_def (R : Type*) [CommRing R] (N d : ℕ)
+    (q : VeroneseRelationIndex N d) :
+    veroneseRelation R N d q = X q.val.1.1 * X q.val.1.2 - X q.val.2.1 * X q.val.2.2 :=
+  (rfl)
 
 /-- The relations among the monomials are homogeneous quadrics. -/
 theorem isHomogeneous_veroneseRelation (R : Type*) [CommRing R] (N d : ℕ)

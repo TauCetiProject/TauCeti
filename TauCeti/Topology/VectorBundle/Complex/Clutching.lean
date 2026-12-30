@@ -27,8 +27,9 @@ that it is an additive homomorphism `π₂(X, x) → ℤ` (`TauCeti.clutchingNum
 clutching description of the first Chern number of `E` on the sphere `p` (Milnor–Stasheff, §14);
 no comparison with a cohomological first Chern class is made here.
 
-The sphere is the union of the square, a disc, and a small disc around the collapsed boundary,
-where `p` is constant at `x`. The pullback of `E` to each piece is trivial:
+The sphere is the union of the square, a disc, and a small disc around the collapsed boundary: `p`
+equals `x` on the boundary and maps a neighbourhood of it into the domain of a trivialization near
+`x`. The pullback of `E` to each piece is trivial:
 
 * over the square, by a **frame of `E` along `p`**, a family of complex-linear isomorphisms
   `φ y : F ≃ E (p y)` for which `(y, v) ↦ φ y v` is continuous into the total space of `E`; it
@@ -44,7 +45,8 @@ counterclockwise around the boundary of the square: the degree around the bounda
 The clutching function depends on the choices, but its degree does not:
 
 * **frames:** two frames along the same map differ by a continuous map from the domain to
-  `GL(F)`, so their clutching functions differ by a factor continuous on the whole square
+  `GL(F)`, so at the points mapped into the base set of the trivialization, in particular on the
+  boundary, their clutching functions differ by a factor that is continuous on the whole square
   (`TauCeti.clutchingFunction_eq_mul_normalizedDet_inv`,
   `TauCeti.continuous_normalizedDet_trans_symm`), which has degree `0`;
 * **trivializations:** two trivializations near `x` change the clutching function on the boundary
@@ -179,8 +181,8 @@ theorem clutchingFunction_comp {B' : Type*} (f : B → X) (k : B' → B) (φ : �
 
 omit [TopologicalSpace B] in
 /-- **Change of frame.** If `φ` and `ψ` are frames along the same map, their clutching functions
-in a trivialization differ by the inverse normalized determinant of the automorphism
-`(φ y)⁻¹ ∘ ψ y` of `F`. -/
+in a trivialization differ, at the points mapped into its base set, by the inverse normalized
+determinant of the automorphism `(φ y)⁻¹ ∘ ψ y` of `F`. -/
 theorem clutchingFunction_eq_mul_normalizedDet_inv {y : B} (hy : f y ∈ e.baseSet) :
     clutchingFunction f ψ e y =
       clutchingFunction f φ e y * ((ψ y).trans (φ y).symm).normalizedDet⁻¹ := by
@@ -253,14 +255,8 @@ determinant of `(φ y)⁻¹ ∘ ψ y` is continuous on `s`. -/
 theorem continuousOn_normalizedDet_trans_symm [VectorBundle ℂ F E] {s : Set B}
     (hφ : ContinuousOn (fun q : B × F ↦ TotalSpace.mk' F (f q.1) (φ q.1 q.2)) (s ×ˢ univ))
     (hψ : ContinuousOn (fun q : B × F ↦ TotalSpace.mk' F (f q.1) (ψ q.1 q.2)) (s ×ˢ univ)) :
-    ContinuousOn (fun y ↦ ((ψ y).trans (φ y).symm).normalizedDet) s := by
-  rw [continuousOn_iff_continuous_domRestrict]
-  -- Restrict both frames to the subspace `s`, where they are continuous.
-  have hval : Continuous fun q : s × F ↦ ((q.1 : B), q.2) :=
-    (continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd
-  have hs : ∀ q : s × F, ((q.1 : B), q.2) ∈ s ×ˢ univ := fun q ↦ ⟨q.1.property, mem_univ _⟩
-  exact continuous_normalizedDet_trans_symm (f := fun y : s ↦ f y)
-    (hφ.comp_continuous hval hs) (hψ.comp_continuous hval hs)
+    ContinuousOn (fun y ↦ ((ψ y).trans (φ y).symm).normalizedDet) s :=
+  (continuousOn_trans_symm_of_continuousOn_frame hψ hφ).normalizedDet
 
 end ClutchingFunction
 

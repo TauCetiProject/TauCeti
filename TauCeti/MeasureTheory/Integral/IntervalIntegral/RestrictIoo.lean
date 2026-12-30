@@ -18,6 +18,8 @@ Functions of time on an interval `(a, b)` are often only given as elements of `L
 measure restricted to `(a, b)`. This file relates such data to interval integrals over subintervals
 `[s, t]` of `[a, b]`:
 
+* `TauCeti.intervalIntegral_restrict_of_uIoc_subset`: restricting a measure on `ℝ` to a set that
+  contains `Ι s t` does not change the interval integral over `s..t`;
 * `TauCeti.setIntegral_Ioo_eq_intervalIntegral`: on a subinterval `(s, t)`, integrals for the
   restricted measure are interval integrals;
 * `TauCeti.intervalIntegrable_of_integrable_restrict_Ioo`: integrability on `(a, b)` gives
@@ -31,6 +33,10 @@ measure restricted to `(a, b)`. This file relates such data to interval integral
   everywhere on `(a, b)`;
 * `TauCeti.ae_restrict_uIoc_of_ae_restrict_Ioo`: a property that holds almost everywhere on
   `(a, b)` holds almost everywhere on `Ι s t` for `s, t ∈ [a, b]`;
+* `TauCeti.intervalIntegrable_of_continuousOn_Ioo_diff` and
+  `TauCeti.norm_intervalIntegral_le_of_Ioo_diff`: a function continuous and bounded on `(a, b)`
+  off a countable set, such as the finitely many cuts of a piecewise smooth function, is interval
+  integrable on every `[s, t]` with `s, t ∈ [a, b]`, with the bound from its sup off that set;
 * `TauCeti.ae_restrict_Ioo_of_forall_lt`: a property that holds almost everywhere on `(a, b')`
   for every `b' ∈ (a, b)` holds almost everywhere on `(a, b)`, and
   `TauCeti.ae_restrict_Ioo_forall_of_forall_lt` for properties depending antitonely on `b'`;
@@ -46,6 +52,14 @@ open MeasureTheory Set Filter Topology
 open scoped ENNReal Interval
 
 namespace TauCeti
+
+/-- The interval integral over `s..t` does not change when the measure is restricted to a set
+containing `Ι s t`, for instance to an order-connected set containing `s` and `t`. -/
+theorem intervalIntegral_restrict_of_uIoc_subset {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {μ : Measure ℝ} {I : Set ℝ} {s t : ℝ} (h : Ι s t ⊆ I) (g : ℝ → F) :
+    ∫ r in s..t, g r ∂μ.restrict I = ∫ r in s..t, g r ∂μ := by
+  simp only [intervalIntegral.intervalIntegral_eq_integral_uIoc,
+    Measure.restrict_restrict_of_subset h]
 
 variable {a b : ℝ}
 
@@ -98,6 +112,44 @@ theorem ae_restrict_uIoc_of_ae_restrict_Ioo {s t : ℝ} {P : ℝ → Prop} (hs :
   rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc] at h
   exact ae_restrict_of_ae_restrict_of_subset (show Ι s t ⊆ Ioc a b from
     fun r hr ↦ ⟨(le_inf hs.1 ht.1).trans_lt hr.1, hr.2.trans (sup_le hs.2 ht.2)⟩) h
+
+/-- Almost every point between two points of `[a, b]` lies in `(a, b)` off a countable set. -/
+theorem ae_restrict_uIoc_mem_Ioo_diff {N : Set ℝ} (hN : N.Countable) {s t : ℝ}
+    (hs : s ∈ Icc a b) (ht : t ∈ Icc a b) : ∀ᵐ r ∂volume.restrict (Ι s t), r ∈ Ioo a b \ N :=
+  ae_restrict_uIoc_of_ae_restrict_Ioo hs ht <| by
+    filter_upwards [ae_restrict_mem measurableSet_Ioo, ae_restrict_of_ae (hN.ae_notMem volume)]
+      with r h1 h2 using ⟨h1, h2⟩
+
+/-- A function continuous on `(a, b)` off a countable set is a.e. strongly measurable on every
+interval `Ι s t` with `s, t ∈ [a, b]`. -/
+theorem aestronglyMeasurable_of_continuousOn_Ioo_diff {X : Type*} [TopologicalSpace X]
+    [TopologicalSpace.PseudoMetrizableSpace X] {φ : ℝ → X} {N : Set ℝ} (hN : N.Countable)
+    (hφ : ContinuousOn φ (Ioo a b \ N)) {s t : ℝ} (hs : s ∈ Icc a b) (ht : t ∈ Icc a b) :
+    AEStronglyMeasurable φ (volume.restrict (Ι s t)) := by
+  have hS : MeasurableSet (Ioo a b \ N) := measurableSet_Ioo.diff hN.measurableSet
+  rw [← Measure.restrict_eq_self_of_ae_mem (ae_restrict_uIoc_mem_Ioo_diff hN hs ht),
+    Measure.restrict_restrict hS]
+  exact (hφ.mono inter_subset_left).aestronglyMeasurable (hS.inter measurableSet_uIoc)
+
+/-- A function continuous and bounded on `(a, b)` off a countable set is interval integrable on
+every interval `[s, t]` with `s, t ∈ [a, b]`. -/
+theorem intervalIntegrable_of_continuousOn_Ioo_diff {F : Type*} [NormedAddCommGroup F]
+    {φ : ℝ → F} {N : Set ℝ} (hN : N.Countable) (hφ : ContinuousOn φ (Ioo a b \ N)) {M : ℝ}
+    (hM : ∀ r ∈ Ioo a b \ N, ‖φ r‖ ≤ M) {s t : ℝ} (hs : s ∈ Icc a b) (ht : t ∈ Icc a b) :
+    IntervalIntegrable φ volume s t := by
+  rw [intervalIntegrable_iff]
+  exact IntegrableOn.of_bound measure_uIoc_lt_top
+    (aestronglyMeasurable_of_continuousOn_Ioo_diff hN hφ hs ht) M
+    ((ae_restrict_uIoc_mem_Ioo_diff hN hs ht).mono fun r hr ↦ hM r hr)
+
+/-- The interval integral over `[s, t]`, with `s, t ∈ [a, b]`, of a function bounded by `M` on
+`(a, b)` off a countable set is at most `M * |t - s|`. -/
+theorem norm_intervalIntegral_le_of_Ioo_diff {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {φ : ℝ → F} {N : Set ℝ} (hN : N.Countable) {M : ℝ}
+    (hM : ∀ r ∈ Ioo a b \ N, ‖φ r‖ ≤ M) {s t : ℝ} (hs : s ∈ Icc a b) (ht : t ∈ Icc a b) :
+    ‖∫ r in s..t, φ r‖ ≤ M * |t - s| :=
+  intervalIntegral.norm_integral_le_of_norm_le_const_ae <| (ae_restrict_iff' measurableSet_uIoc).1
+    ((ae_restrict_uIoc_mem_Ioo_diff hN hs ht).mono fun r hr ↦ hM r hr)
 
 /-- **Exhausting an interval from the right, with a property depending on the endpoint.** Let
 `P t b'` be antitone in `b'`. If, for every `b' ∈ (a, b)`, `P t b'` holds for almost every

@@ -11,7 +11,8 @@ public import Mathlib.Data.Nat.Factorization.Basic
 /-!
 # Square products and prime-free parts
 
-A pair of natural numbers has square product exactly when both are squares times a common factor.
+A pair of natural numbers has square product exactly when both are squares times a common factor;
+in particular, each factor of a square product of coprime natural numbers is a square.
 For a prime `p`, the `p`-free part of a natural number is square precisely when the number is
 square or becomes square after multiplication by `p`. In particular, a product with square odd
 part is either a square or twice a square.
@@ -51,6 +52,20 @@ theorem isSquare_mul_iff_exists_eq_mul_sq {m n : ℕ} :
     refine ⟨a * b * c, ?_⟩
     simp only [pow_two]
     ac_rfl
+
+/-- The left factor of a square product of coprime natural numbers is a square. -/
+theorem Coprime.isSquare_left_of_isSquare_mul {m n : ℕ} (hmn : m.Coprime n)
+    (h : IsSquare (m * n)) : IsSquare m := by
+  obtain ⟨r, hr⟩ := h
+  have hu : IsUnit (GCDMonoid.gcd m n) := by
+    simpa only [gcd_eq_nat_gcd, hmn.gcd_eq_one] using (isUnit_one : IsUnit (1 : ℕ))
+  obtain ⟨d, hd⟩ := exists_eq_pow_of_mul_eq_pow hu (hr.trans (sq r).symm)
+  exact ⟨d, hd.trans (sq d)⟩
+
+/-- The right factor of a square product of coprime natural numbers is a square. -/
+theorem Coprime.isSquare_right_of_isSquare_mul {m n : ℕ} (hmn : m.Coprime n)
+    (h : IsSquare (m * n)) : IsSquare n :=
+  hmn.symm.isSquare_left_of_isSquare_mul (mul_comm m n ▸ h)
 
 /-- If `ordCompl[p] n` is a square, then `n` is a square times `p ^ d`, where `d` is zero or one. -/
 theorem exists_eq_pow_mul_sq_of_isSquare_ordCompl {p n : ℕ} (h : IsSquare (ordCompl[p] n)) :

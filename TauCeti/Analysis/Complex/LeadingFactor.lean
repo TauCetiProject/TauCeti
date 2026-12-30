@@ -36,7 +36,9 @@ Composing with a holomorphic map `φ` that has local degree `e ≥ 1` at `b`, wi
 factorization with exponent `k` at `a` into one with exponent `(e - 1) + e * k` at `b`
 (`TauCeti.exists_hasFDerivAt_comp_comp_lsmul_sub_pow_of_analyticOrderAt`,
 `TauCeti.leadingOrder_fderiv_comp_of_analyticOrderAt`): a critical point of order `k` pulled back
-by a branch point of multiplicity `e` has order `(e - 1) + e * k`.
+by a branch point of multiplicity `e` has order `(e - 1) + e * k`. The leading range does not change
+(`TauCeti.leadingRange_fderiv_comp_of_analyticOrderAt`): the tangent line of the curve at the branch
+point is that at its image.
 
 For a holomorphic map `f : ℂ → W` into a complex normed space, the derivative is
 `df_z w = w • f' z`, and a factorization `f' z = (z - a) ^ n • g z` with `g a ≠ 0` is one of `df`.
@@ -123,13 +125,13 @@ theorem eq_and_eq_of_hasFDerivAt_comp_lsmul_sub_pow_of_analyticAt {u : ℂ → V
 /-- **Composing a factorization of a derivative with a holomorphic map.** Let the derivative of
 `u` factor near `a` as `F z ∘ (z - a) ^ k`, with `F` continuous at `a`, and let `φ - a` vanish to
 order `e ≥ 1` at `b`, so that `φ` is analytic at `b` with `φ b = a`. Then the derivative of
-`u ∘ φ` factors near `b` as `G w ∘ (w - b) ^ ((e - 1) + e * k)`, with `G` continuous at `b`, and
-nonzero there when `F a` is. -/
+`u ∘ φ` factors near `b` as `G w ∘ (w - b) ^ ((e - 1) + e * k)`, with `G` continuous at `b` and
+leading value `G b = F a ∘ c` for a nonzero complex number `c`. -/
 theorem exists_hasFDerivAt_comp_comp_lsmul_sub_pow_of_analyticOrderAt {u : ℂ → V}
     {F : ℂ → ℂ →L[ℝ] V} {φ : ℂ → ℂ} {a b : ℂ} {k e : ℕ}
     (hu : ∀ᶠ z in 𝓝 a, HasFDerivAt u (F z ∘L lsmul ℝ ℂ ((z - a) ^ k)) z)
     (hF : ContinuousAt F a) (he : analyticOrderAt (fun w ↦ φ w - a) b = e) (he₀ : e ≠ 0) :
-    ∃ G : ℂ → ℂ →L[ℝ] V, ContinuousAt G b ∧ (F a ≠ 0 → G b ≠ 0) ∧
+    ∃ G : ℂ → ℂ →L[ℝ] V, ContinuousAt G b ∧ (∃ c : ℂ, c ≠ 0 ∧ G b = F a ∘L lsmul ℝ ℂ c) ∧
       ∀ᶠ w in 𝓝 b, HasFDerivAt (u ∘ φ) (G w ∘L lsmul ℝ ℂ ((w - b) ^ (e - 1 + e * k))) w := by
   -- A positive order forces `φ - a` to be analytic at `b` and to vanish there.
   have hφa : AnalyticAt ℂ (fun w ↦ φ w - a) b := by
@@ -146,11 +148,10 @@ theorem exists_hasFDerivAt_comp_comp_lsmul_sub_pow_of_analyticOrderAt {u : ℂ �
   have hd : analyticOrderAt (deriv φ) b = n := by
     simpa using analyticOrderAt_deriv_of_pos hφa (n := n) (by rw [he, Nat.cast_succ])
   obtain ⟨h₂, hh₂, hh₂₀, hφ'⟩ := hφ.deriv.analyticOrderAt_eq_natCast.1 hd
-  refine ⟨fun w ↦ F (φ w) ∘L lsmul ℝ ℂ (h w ^ k * h₂ w), ?_, fun hF₀ ↦ ?_, ?_⟩
+  refine ⟨fun w ↦ F (φ w) ∘L lsmul ℝ ℂ (h w ^ k * h₂ w), ?_,
+    ⟨h b ^ k * h₂ b, mul_ne_zero (pow_ne_zero _ hh₀) hh₂₀, rfl⟩, ?_⟩
   · exact (hF.comp hφ.continuousAt).clm_comp ((lsmul ℝ ℂ).continuous.continuousAt.comp
       ((hh.continuousAt.pow k).mul hh₂.continuousAt))
-  · rw [Ne, comp_lsmul_eq_zero_iff _ (mul_ne_zero (pow_ne_zero _ hh₀) hh₂₀)]
-    exact hF₀
   · have hu' : ∀ᶠ w in 𝓝 b, HasFDerivAt u (F (φ w) ∘L lsmul ℝ ℂ ((φ w - φ b) ^ k)) (φ w) :=
       hφ.continuousAt.tendsto.eventually hu
     -- By the chain rule, the derivative at `w` is `F (φ w)` after multiplication by
@@ -175,10 +176,27 @@ theorem leadingOrder_fderiv_comp_of_analyticOrderAt {u : ℂ → V} {F : ℂ →
     (hF : ContinuousAt F a) (hF₀ : F a ≠ 0)
     (he : analyticOrderAt (fun w ↦ φ w - a) b = e) (he₀ : e ≠ 0) :
     leadingOrder (fderiv ℝ (u ∘ φ)) b = e - 1 + e * k := by
-  obtain ⟨G, hG, hG₀, hG'⟩ :=
+  obtain ⟨G, hG, ⟨c, hc, hGc⟩, hG'⟩ :=
     exists_hasFDerivAt_comp_comp_lsmul_sub_pow_of_analyticOrderAt hu hF he he₀
-  exact leadingOrder_eq hG (hG₀ hF₀)
+  exact leadingOrder_eq hG (hGc ▸ (comp_lsmul_eq_zero_iff _ hc).not.2 hF₀)
     ((hG'.filter_mono nhdsWithin_le_nhds).mono fun w hw ↦ hw.fderiv)
+
+/-- **The leading range of a composite with a holomorphic map.** Let the derivative of `u` factor
+near `a` as `F z ∘ (z - a) ^ k`, with `F` continuous and nonzero at `a`, and let `φ - a` vanish to
+order `e ≥ 1` at `b`. Then the leading range at `b` of the derivative of `u ∘ φ` is the range of
+`F a`, the leading range at `a` of the derivative of `u`: composing with a branched holomorphic map
+does not change the tangent line of a curve. -/
+theorem leadingRange_fderiv_comp_of_analyticOrderAt {u : ℂ → V} {F : ℂ → ℂ →L[ℝ] V}
+    {φ : ℂ → ℂ} {a b : ℂ} {k e : ℕ}
+    (hu : ∀ᶠ z in 𝓝 a, HasFDerivAt u (F z ∘L lsmul ℝ ℂ ((z - a) ^ k)) z)
+    (hF : ContinuousAt F a) (hF₀ : F a ≠ 0)
+    (he : analyticOrderAt (fun w ↦ φ w - a) b = e) (he₀ : e ≠ 0) :
+    leadingRange (fderiv ℝ (u ∘ φ)) b = (F a).range := by
+  obtain ⟨G, hG, ⟨c, hc, hGc⟩, hG'⟩ :=
+    exists_hasFDerivAt_comp_comp_lsmul_sub_pow_of_analyticOrderAt hu hF he he₀
+  rw [leadingRange_eq hG (hGc ▸ (comp_lsmul_eq_zero_iff _ hc).not.2 hF₀)
+    ((hG'.filter_mono nhdsWithin_le_nhds).mono fun w hw ↦ hw.fderiv), hGc]
+  exact range_comp_lsmul _ hc
 
 /-- **The leading order of the derivative of a holomorphic map.** Let `f : ℂ → W`, a map into a
 complex Banach space, be analytic at `a`. Then the leading order at `a` of the real derivative of

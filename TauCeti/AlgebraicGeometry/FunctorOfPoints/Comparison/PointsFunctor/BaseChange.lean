@@ -20,6 +20,11 @@ points functor of `Y_k` over `k`.
 
 * `TauCeti.CommAlgCat.algPointsFunctorIso`: the points on `k`-algebras of a scheme over `Spec R`
   are the points of its base change to `k`, naturally in the scheme.
+
+## Main results
+
+* `CategoryTheory.Over.Hom.isIso_pullback_map_of_bijective`: a morphism over `Spec R` that is
+  bijective on points with values in `k`-algebras becomes an isomorphism after base change to `k`.
 -/
 
 public section
@@ -72,3 +77,38 @@ theorem algPointsFunctorIso_inv_app_app_apply {Y : Over (Spec (CommRingCat.of R)
   (rfl)
 
 end TauCeti.CommAlgCat
+
+namespace CategoryTheory.Over.Hom
+
+open TauCeti.CommAlgCat
+
+variable {R k : Type u} [CommRing R] [CommRing k] [Algebra R k]
+
+/-- **Isomorphisms after base change are detected on `k`-algebras.** A morphism `f : X ⟶ Y` over
+`Spec R` that is bijective on points with values in every `k`-algebra becomes an isomorphism after
+base change along `Spec k ⟶ Spec R`. -/
+theorem isIso_pullback_map_of_bijective {X Y : Over (Spec (CommRingCat.of R))} (f : X ⟶ Y)
+    (h : ∀ (A : Type u) [CommRing A] [Algebra R A] [Algebra k A] [IsScalarTower R k A],
+      Function.Bijective (fun x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ X ↦
+        x ≫ f)) :
+    IsIso ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).map f) := by
+  -- it suffices that `f` is an isomorphism on the points functors on `k`-algebras
+  suffices IsIso ((algPointsFunctor R k).map f) by
+    have : IsIso ((pointsFunctor k).map
+        ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).map f)) :=
+      (NatIso.isIso_map_iff (algPointsFunctorIso R k) f).mp this
+    exact isIso_of_reflects_iso _ (pointsFunctor k)
+  refine (NatTrans.isIso_iff_isIso_app _).mpr fun B ↦ ?_
+  let A := B.unop.unop
+  let : Algebra R A := Algebra.compHom A (algebraMap R k)
+  have : IsScalarTower R k A := .of_algebraMap_eq' rfl
+  -- the relative spectrum of `A` is `Spec A` with its structure morphism
+  let e : (algSpec (CommRingCat.of R)).obj
+      (op (_root_.CommAlgCat.restrictScalarsObj (algebraMap R k) A)) ≅
+        Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) :=
+    algSpecObjIsoOverMk (R := CommRingCat.of R) _
+  -- `f` acts on points by composition: `algPointsFunctor_map_app_apply`
+  exact (NatTrans.isIso_app_iff_of_iso (yoneda.map f) e.op).mp
+    ((ConcreteCategory.isIso_iff_bijective _).mpr (h A))
+
+end CategoryTheory.Over.Hom

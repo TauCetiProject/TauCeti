@@ -56,7 +56,10 @@ itself and preserves the parts `M^K_d` of the fixed set
 (`orbitTypeLevelSubMulAction`, in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`).
 In `N_{G_c}(K)` every point of the piece has stabilizer exactly `K`
 (`stabilizer_orbitTypeLevelSubMulAction`, in the same namespace), so `N_{G_c}(K) / K` acts freely
-on the piece: this is the free action whose quotient is the stratum. For a `G`-invariant subset,
+on the piece: this is the free action whose quotient is the stratum. Conversely, an element of `G`
+carrying a point of the piece into the piece lies in `N_{G_c}(K)`
+(`mem_normalizer_inf_stabilizer_of_smul_mem_orbitTypeLevelSubMulAction`, in the same namespace).
+For a `G`-invariant subset,
 the points with stabilizer `K` form the `N(K)`-space `SubMulAction.stabilizerEq`; the level is
 only `G_c`-invariant, and the smooth structure of the piece needs the condition `M^K_d` as well,
 so the piece here is an `N_{G_c}(K)`-space of its own.
@@ -217,6 +220,18 @@ theorem stabilizer_orbitTypeLevelSubMulAction (y : h.orbitTypeLevelSubMulAction 
       K.subgroupOf (Subgroup.normalizer (K : Set G) ⊓
         (Lie.coadjointRepresentation ℝ I G).stabilizer c) := by
   rw [SubMulAction.stabilizer_eq_subgroupOf, ((h.mem_orbitTypeLevelSubMulAction).1 y.property).1]
+
+/-- **Only `N_{G_c}(K)` carries the orbit-type piece of a level into itself.** If an element `g`
+of `G` carries a point of the orbit-type piece of the level `μ⁻¹(c)` into the piece, then `g`
+normalizes the common stabilizer `K` and fixes `c` under the coadjoint action. -/
+theorem mem_normalizer_inf_stabilizer_of_smul_mem_orbitTypeLevelSubMulAction {g : G} {y : M}
+    (hy : y ∈ h.orbitTypeLevelSubMulAction K d c)
+    (hgy : g • y ∈ h.orbitTypeLevelSubMulAction K d c) :
+    g ∈ Subgroup.normalizer (K : Set G) ⊓ (Lie.coadjointRepresentation ℝ I G).stabilizer c := by
+  obtain ⟨hyK, -, hyc⟩ := h.mem_orbitTypeLevelSubMulAction.1 hy
+  obtain ⟨hgyK, -, hgyc⟩ := h.mem_orbitTypeLevelSubMulAction.1 hgy
+  exact Subgroup.mem_inf.2 ⟨(stabilizer_smul_eq_iff_mem_normalizer hyK).1 hgyK,
+    h.mem_stabilizer_coadjointRepresentation_of_apply_eq hyc hgyc⟩
 
 end SmoothTwoForm.IsEquivariantMomentMap
 

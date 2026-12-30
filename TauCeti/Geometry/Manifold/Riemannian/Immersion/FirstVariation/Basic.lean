@@ -94,40 +94,6 @@ variable [IsManifold I 2 M] [IsManifold J 2 N]
 
 variable [FiniteDimensional ℝ F] {cov : CovariantDerivative J F (fun y : N ↦ TangentSpace J y)}
 
-/-- **The `t`-derivative of `dΦ_t v`.** For a family which is `C²` at `(t₀, x)`, with `x` an
-interior point, and a torsion-free connection on `N`, the covariant derivative of
-`t ↦ dΦ_t v` along `t ↦ Φ t x` at `t₀` is the covariant derivative `∇_v X` of the variation field
-along `Φ t₀`. -/
-theorem alongCurve_mfderiv_family (ht : cov.IsTorsionFree)
-    (hΦ : ContMDiffAt (𝓘(ℝ).prod I) J 2 (uncurry Φ) (t₀, x)) (hx : I.IsInteriorPoint x)
-    (v : TangentSpace I x) :
-    CovariantDerivative.alongCurve cov (fun t ↦ Φ t x) (fun t ↦ mfderiv I J (Φ t) x v) t₀ =
-      cov.alongMap I (Φ t₀) (familyVariationField J Φ t₀) x v := by
-  obtain ⟨c, hc0, hc, hcv⟩ := exists_contMDiffAt_curveVelocity_eq (n := 2) x hx v (0 : ℝ)
-  subst hc0 hcv
-  have hc1 : MDifferentiableAt 𝓘(ℝ, ℝ) I c 0 := hc.mdifferentiableAt (by norm_num)
-  have hσ := contMDiffAt_surface_family hΦ hc
-  have hfield : CovariantDerivative.alongCurve cov (fun t ↦ Φ t (c 0))
-      (fun t ↦ mfderiv I J (Φ t) (c 0) (curveVelocity I c 0)) t₀ =
-      CovariantDerivative.alongCurve cov (fun t ↦ Φ t (c 0))
-      (fun t ↦ curveVelocity J (fun s ↦ Φ t (c s)) 0) t₀ :=
-    CovariantDerivative.alongCurve_congr cov _ _
-      (eventually_mfderiv_family_apply_curveVelocity hΦ two_ne_zero hc1)
-  rw [hfield]
-  have : IsManifold J (minSmoothness ℝ 2) N := by
-    rw [minSmoothness_of_isRCLikeNormedField]
-    infer_instance
-  have hcomm := CovariantDerivative.alongCurve_curveVelocity_comm
-    (f := fun t s ↦ Φ t (c s)) (u := t₀) (v := (0 : ℝ)) cov ht
-    (by rwa [minSmoothness_of_isRCLikeNormedField])
-  rw [← hcomm]
-  have hX := (contMDiffAt_familyVariationField (Φ := Φ) (t₀ := t₀) (x := c 0) hΦ).mdifferentiableAt
-    (by norm_num)
-  have h := (CovariantDerivative.alongMap_curveVelocity (Φ t₀) cov (familyVariationField J Φ t₀)
-    hc1 hX).symm
-  simp only [familyVariationField_def] at h ⊢
-  exact h
-
 variable [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
   [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
 

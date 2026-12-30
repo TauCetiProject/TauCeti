@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.GradedModule.Coarsen
 public import TauCeti.Algebra.Module.GradedModule.Internal
+public import TauCeti.Algebra.Module.GradedModule.Shift
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import TauCeti.LinearAlgebra.Finsupp.Supported
@@ -87,6 +88,12 @@ theorem single_mem_finsupp_piece_iff (i : I) (a : A) (p : ι) :
     · by_cases hji : j = i
       · simpa [hji] using hp
       · simp [hji] at hj
+
+/-- Shifting the grading of the free module by `c` lowers the degree of each basis vector by `c`. -/
+theorem shift_finsupp {ι : Type*} [DecidableEq ι] [AddGroup ι] {g : I → ι} (c : ι) :
+    (finsupp A g).shift c = finsupp A fun i ↦ g i - c := by
+  refine InternalGrading.ext fun p ↦ SetLike.ext fun x ↦ ?_
+  simp only [shift_piece, mem_finsupp_piece_iff, sub_eq_iff_eq_add]
 
 variable (A g) in
 /-- The basis of the degree-`p` piece of `InternalGrading.finsupp A g` formed by the basis vectors

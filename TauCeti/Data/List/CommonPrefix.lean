@@ -13,11 +13,16 @@ public import Mathlib.Data.List.Infix
 `List.commonPrefixLength l₁ l₂` is the length of the longest list that is a prefix of both `l₁`
 and `l₂`. It is characterized by `List.le_commonPrefixLength_iff`: a number `n` is at most the
 common prefix length exactly when the first `n` entries of the two lists exist and agree.
+`List.le_commonPrefixLength_map_range_iff` is the case where one list is `[f 0, …, f (n - 1)]`.
 
 Common prefix lengths satisfy the ultrametric inequality
 `min (commonPrefixLength l₁ l₂) (commonPrefixLength l₂ l₃) ≤ commonPrefixLength l₁ l₃`.
 For reduced words in a free group, the common prefix length is the Gromov product of word
 length, and this inequality is what makes word length a Lyndon length function.
+
+A list determines the entry following each of its prefixes: two extensions `β ++ [a]` and
+`β ++ [b]` that are both prefixes of the same list have `a = b`
+(`List.IsPrefix.eq_of_append_singleton`).
 -/
 
 public section
@@ -68,6 +73,18 @@ theorem le_commonPrefixLength_iff {l₁ l₂ : List α} {n : ℕ} :
         by_cases hab : a = b
         · simp [hab, ih]
         · simp [hab]
+
+/-- The common prefix of `[f 0, …, f (n - 1)]` with a list `l` has at least `k` entries if and only
+if `k ≤ n` and the first `k` entries of `l` are `f 0, …, f (k - 1)`. -/
+theorem le_commonPrefixLength_map_range_iff {f : ℕ → α} {k n : ℕ} {l : List α} :
+    k ≤ commonPrefixLength ((range n).map f) l ↔ k ≤ n ∧ ∀ i < k, l[i]? = some (f i) := by
+  have hpre : (range k).map f <+: l ↔ ∀ i < k, l[i]? = some (f i) := by
+    simp [prefix_iff_getElem?]
+  rw [le_commonPrefixLength_iff, length_map, length_range, ← hpre]
+  refine and_congr_right fun hk ↦ ?_
+  rw [← map_take, take_range, min_eq_left hk]
+  exact ⟨fun h ↦ h.2 ▸ take_prefix k l,
+    fun h ↦ ⟨by simpa using h.length_le, by simpa using prefix_iff_eq_take.1 h⟩⟩
 
 theorem commonPrefixLength_comm (l₁ l₂ : List α) :
     commonPrefixLength l₁ l₂ = commonPrefixLength l₂ l₁ :=
@@ -131,5 +148,12 @@ theorem commonPrefixLength_eq_of_lt {a b c : List α}
   have h₂ := min_commonPrefixLength_le a c b
   rw [commonPrefixLength_comm c b] at h₂
   exact le_antisymm (le_of_not_gt fun h' ↦ (lt_min h' h).not_ge h₂) h₁
+
+omit [DecidableEq α] in
+/-- Two extensions of `β` by one entry that are both prefixes of `l` agree: `l` determines the
+entry following each of its prefixes. -/
+theorem IsPrefix.eq_of_append_singleton {β l : List α} {a b : α} (ha : β ++ [a] <+: l)
+    (hb : β ++ [b] <+: l) : a = b := by
+  simpa using (prefix_of_prefix_length_le ha hb (by simp)).eq_of_length (by simp)
 
 end List

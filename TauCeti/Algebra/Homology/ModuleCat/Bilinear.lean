@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.LinearAlgebra.Quotient.Lift
 
 /-!
 # Products on the cohomology of cochain complexes of modules
@@ -59,6 +60,11 @@ multiplicatively filtered complex `K`, which is the connecting map of the sequen
   cocycles is the class of their product.
 * `TauCeti.CochainComplex.moduleCatHomologyMap₂_homologyπ_moduleCatCyclesMk`: the same for cocycles
   given as elements of the cochain modules.
+* `TauCeti.CochainComplex.moduleCatHomologyMap₂_moduleCatKerHomologyClass`: the same for cocycles
+  given as elements of the kernels of the differentials.
+* `TauCeti.CochainComplex.moduleCatHomologyMap₂_left_eq_homologyMap`,
+  `TauCeti.CochainComplex.moduleCatHomologyMap₂_right_eq_homologyMap`: when multiplying cocycles by
+  a `0`-cocycle is a cochain map, multiplying by its class is the induced map on cohomology.
 * `TauCeti.CochainComplex.moduleCatHomologyMap₂_unit_left`,
   `TauCeti.CochainComplex.moduleCatHomologyMap₂_unit_right`: the class of a `0`-cocycle which is a
   unit for the product of cochains is a unit for the product on cohomology.
@@ -173,50 +179,22 @@ private lemma homologyπ_moduleCatCyclesMap₂_toCycles_right {p q n : ℕ} (h :
   · rw [K₂.toCycles_eq_zero hiq]
     simp
 
-/-- The product with a fixed cocycle on the left, on cohomology. -/
-private def moduleCatHomologyMap₂Left (p q n : ℕ) (h : p + q = n) (a : K₁.cycles p) :
-    K₂.homology q ⟶ K₀.homology n :=
-  (CokernelCofork.IsColimit.desc' (K₂.homologyIsCokernel _ q rfl)
-    (ModuleCat.ofHom (moduleCatCyclesMap₂ μ hμ p q n h a) ≫ K₀.homologyπ n) (by
-      ext y
-      exact homologyπ_moduleCatCyclesMap₂_toCycles_right μ hμ h a _ y)).val
-
-private lemma moduleCatHomologyMap₂Left_homologyπ (p q n : ℕ) (h : p + q = n) (a : K₁.cycles p)
-    (b : K₂.cycles q) :
-    (moduleCatHomologyMap₂Left μ hμ p q n h a).hom ((K₂.homologyπ q).hom b) =
-      (K₀.homologyπ n).hom (moduleCatCyclesMap₂ μ hμ p q n h a b) :=
-  ConcreteCategory.congr_hom (CokernelCofork.IsColimit.desc' (K₂.homologyIsCokernel _ q rfl)
-    (ModuleCat.ofHom (moduleCatCyclesMap₂ μ hμ p q n h a) ≫ K₀.homologyπ n) _).property b
-
-/-- The product on the left with a cocycle, on cohomology, as a linear function of the cocycle. -/
-private def moduleCatHomologyMap₂Cycles (p q n : ℕ) (h : p + q = n) :
-    K₁.cycles p ⟶ ModuleCat.of R (K₂.homology q →ₗ[R] K₀.homology n) :=
-  ModuleCat.ofHom (X := K₁.cycles p)
-    { toFun a := (moduleCatHomologyMap₂Left μ hμ p q n h a).hom
-      map_add' a a' := LinearMap.ext fun β ↦ by
-        obtain ⟨b, rfl⟩ := K₂.moduleCat_homologyπ_surjective q β
-        simp only [moduleCatHomologyMap₂Left_homologyπ, map_add, LinearMap.add_apply]
-      map_smul' r a := LinearMap.ext fun β ↦ by
-        obtain ⟨b, rfl⟩ := K₂.moduleCat_homologyπ_surjective q β
-        simp only [moduleCatHomologyMap₂Left_homologyπ, LinearMap.smul_apply, RingHom.id_apply]
-        rw [map_smul, LinearMap.smul_apply, map_smul] }
-
-private lemma toCycles_comp_moduleCatHomologyMap₂Cycles (p q n : ℕ) (h : p + q = n) :
-    K₁.toCycles ((ComplexShape.up ℕ).prev p) p ≫ moduleCatHomologyMap₂Cycles μ hμ p q n h = 0 := by
-  ext y : 2
-  refine LinearMap.ext fun β ↦ ?_
-  obtain ⟨b, rfl⟩ := K₂.moduleCat_homologyπ_surjective q β
-  exact (moduleCatHomologyMap₂Left_homologyπ μ hμ p q n h _ b).trans
-    (homologyπ_moduleCatCyclesMap₂_toCycles_left μ hμ h _ y b)
-
 /-- **The product on cohomology** `Hᵖ(K₁) × H^q(K₂) → Hⁿ(K₀)`, `p + q = n`, of a family of products
 of cochains obeying the Leibniz rule: the class of the product of representing cocycles
 (`TauCeti.CochainComplex.moduleCatHomologyMap₂_homologyπ`). -/
 def moduleCatHomologyMap₂ (p q n : ℕ) (h : p + q = n) :
     K₁.homology p →ₗ[R] K₂.homology q →ₗ[R] K₀.homology n :=
-  (CokernelCofork.IsColimit.desc' (K₁.homologyIsCokernel _ p rfl)
-    (moduleCatHomologyMap₂Cycles μ hμ p q n h)
-    (toCycles_comp_moduleCatHomologyMap₂Cycles μ hμ p q n h)).val.hom
+  LinearMap.liftOfSurjective₂ (K₁.homologyπ p).hom (K₁.moduleCat_homologyπ_surjective p)
+    (K₂.homologyπ q).hom (K₂.moduleCat_homologyπ_surjective q)
+    ((moduleCatCyclesMap₂ μ hμ p q n h).compr₂ (K₀.homologyπ n).hom)
+    (by
+      intro a ha
+      obtain ⟨y, rfl⟩ := (K₁.moduleCat_homologyπ_eq_zero_iff rfl a).1 ha
+      exact LinearMap.ext fun b ↦ homologyπ_moduleCatCyclesMap₂_toCycles_left μ hμ h _ y b)
+    (by
+      intro b hb
+      obtain ⟨y, rfl⟩ := (K₂.moduleCat_homologyπ_eq_zero_iff rfl b).1 hb
+      exact LinearMap.ext fun a ↦ homologyπ_moduleCatCyclesMap₂_toCycles_right μ hμ h a _ y)
 
 /-- **The product on classes**: the product of the classes of two cocycles is the class of their
 product. -/
@@ -225,11 +203,7 @@ theorem moduleCatHomologyMap₂_homologyπ (p q n : ℕ) (h : p + q = n) (a : K�
     (b : K₂.cycles q) :
     moduleCatHomologyMap₂ μ hμ p q n h ((K₁.homologyπ p).hom a) ((K₂.homologyπ q).hom b) =
       (K₀.homologyπ n).hom (moduleCatCyclesMap₂ μ hμ p q n h a b) := by
-  have hfac := ConcreteCategory.congr_hom (CokernelCofork.IsColimit.desc'
-    (K₁.homologyIsCokernel _ p rfl) (moduleCatHomologyMap₂Cycles μ hμ p q n h)
-    (toCycles_comp_moduleCatHomologyMap₂Cycles μ hμ p q n h)).property a
-  rw [moduleCatHomologyMap₂, ← moduleCatHomologyMap₂Left_homologyπ]
-  exact LinearMap.congr_fun hfac _
+  rw [moduleCatHomologyMap₂, LinearMap.liftOfSurjective₂_apply, LinearMap.compr₂_apply]
 
 /-- **The product on classes of elements**: the product of the classes of two cocycles given as
 elements of the cochain modules is the class of their product. -/
@@ -244,6 +218,55 @@ theorem moduleCatHomologyMap₂_homologyπ_moduleCatCyclesMk {p q n : ℕ} (h : 
   congr 1
   apply K₀.moduleCat_iCycles_injective
   simp
+
+/-- **The product on classes of kernel elements**: the product of the classes of two elements of the
+kernels of the differentials is the class of their product. -/
+theorem moduleCatHomologyMap₂_moduleCatKerHomologyClass {p q n : ℕ} (h : p + q = n)
+    (x : LinearMap.ker (K₁.d p (p + 1)).hom) (y : LinearMap.ker (K₂.d q (q + 1)).hom) :
+    moduleCatHomologyMap₂ μ hμ p q n h
+        (K₁.moduleCatKerHomologyClass (CochainComplex.next ℕ p) x)
+        (K₂.moduleCatKerHomologyClass (CochainComplex.next ℕ q) y) =
+      K₀.moduleCatKerHomologyClass (CochainComplex.next ℕ n) ⟨μ p q n h x y, by
+        rw [LinearMap.mem_ker, hμ, LinearMap.mem_ker.1 x.property, LinearMap.mem_ker.1 y.property]
+        simp⟩ := by
+  simp only [HomologicalComplex.moduleCatKerHomologyClass_apply]
+  exact moduleCatHomologyMap₂_homologyπ_moduleCatCyclesMk μ hμ h _ _ _ _ _ _ _ _
+
+section DegreeZero
+
+/-- **Multiplying by a class of degree zero on the left.** If multiplying on the left by a
+`0`-cocycle `e` agrees with a cochain map `φ : K₂ ⟶ K₀` on the cocycles of degree `q`, then
+multiplying by the class of `e` is the map induced by `φ` on cohomology. -/
+theorem moduleCatHomologyMap₂_left_eq_homologyMap (φ : K₂ ⟶ K₀) (e : K₁.X 0)
+    (he : (K₁.d 0 1).hom e = 0) {q : ℕ}
+    (heφ : ∀ b : K₂.cycles q, μ 0 q q (zero_add q) e ((K₂.iCycles q).hom b) =
+      (φ.f q).hom ((K₂.iCycles q).hom b)) (β : K₂.homology q) :
+    moduleCatHomologyMap₂ μ hμ 0 q q (zero_add q)
+      ((K₁.homologyπ 0).hom (K₁.moduleCatCyclesMk e 1 (by simp) he)) β =
+        (homologyMap φ q).hom β := by
+  obtain ⟨b, rfl⟩ := K₂.moduleCat_homologyπ_surjective q β
+  rw [moduleCatHomologyMap₂_homologyπ, moduleCat_homologyMap_homologyπ]
+  congr 1
+  apply K₀.moduleCat_iCycles_injective
+  simp [heφ]
+
+/-- **Multiplying by a class of degree zero on the right.** If multiplying on the right by a
+`0`-cocycle `e` agrees with a cochain map `φ : K₁ ⟶ K₀` on the cocycles of degree `p`, then
+multiplying by the class of `e` is the map induced by `φ` on cohomology. -/
+theorem moduleCatHomologyMap₂_right_eq_homologyMap (φ : K₁ ⟶ K₀) (e : K₂.X 0)
+    (he : (K₂.d 0 1).hom e = 0) {p : ℕ}
+    (heφ : ∀ a : K₁.cycles p, μ p 0 p (add_zero p) ((K₁.iCycles p).hom a) e =
+      (φ.f p).hom ((K₁.iCycles p).hom a)) (α : K₁.homology p) :
+    moduleCatHomologyMap₂ μ hμ p 0 p (add_zero p) α
+      ((K₂.homologyπ 0).hom (K₂.moduleCatCyclesMk e 1 (by simp) he)) =
+        (homologyMap φ p).hom α := by
+  obtain ⟨a, rfl⟩ := K₁.moduleCat_homologyπ_surjective p α
+  rw [moduleCatHomologyMap₂_homologyπ, moduleCat_homologyMap_homologyπ]
+  congr 1
+  apply K₀.moduleCat_iCycles_injective
+  simp [heφ]
+
+end DegreeZero
 
 section Unit
 
@@ -262,11 +285,7 @@ theorem moduleCatHomologyMap₂_unit_left (e : K₁.X 0) (he : (K₁.d 0 1).hom 
     (heε : ∀ b : K₂.X q, ε 0 q q (zero_add q) e b = b) (β : K₂.homology q) :
     moduleCatHomologyMap₂ ε hε 0 q q (zero_add q)
       ((K₁.homologyπ 0).hom (K₁.moduleCatCyclesMk e 1 (by simp) he)) β = β := by
-  obtain ⟨b, rfl⟩ := K₂.moduleCat_homologyπ_surjective q β
-  rw [moduleCatHomologyMap₂_homologyπ]
-  congr 1
-  apply K₂.moduleCat_iCycles_injective
-  simp [heε]
+  simpa using moduleCatHomologyMap₂_left_eq_homologyMap ε hε (𝟙 K₂) e he (by simp [heε]) β
 
 end Unit
 
@@ -287,11 +306,7 @@ theorem moduleCatHomologyMap₂_unit_right (e : K₂.X 0) (he : (K₂.d 0 1).hom
     (heε : ∀ a : K₁.X p, ε p 0 p (add_zero p) a e = a) (α : K₁.homology p) :
     moduleCatHomologyMap₂ ε hε p 0 p (add_zero p) α
       ((K₂.homologyπ 0).hom (K₂.moduleCatCyclesMk e 1 (by simp) he)) = α := by
-  obtain ⟨a, rfl⟩ := K₁.moduleCat_homologyπ_surjective p α
-  rw [moduleCatHomologyMap₂_homologyπ]
-  congr 1
-  apply K₁.moduleCat_iCycles_injective
-  simp [heε]
+  simpa using moduleCatHomologyMap₂_right_eq_homologyMap ε hε (𝟙 K₁) e he (by simp [heε]) α
 
 end Unit
 

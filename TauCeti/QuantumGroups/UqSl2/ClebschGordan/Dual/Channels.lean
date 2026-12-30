@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.UqSl2.ClebschGordan.Dual.Basic
-public import TauCeti.Algebra.HopfAlgebra.Module.TensorDual
+public import TauCeti.Algebra.HopfAlgebra.Module.Tensor.Dual
 
 /-!
 # Rigid pairings of Clebsch–Gordan channels

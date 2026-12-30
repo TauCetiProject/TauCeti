@@ -31,8 +31,14 @@ is the summand split off by `e ⊗ₘ e'` (`Karoubi.tensorObj_p`).
 * `CategoryTheory.Idempotents.toKaroubiMonoidal`: the strong monoidal structure on `toKaroubi C`,
   whose unit and tensorator have identity underlying morphisms
   (`CategoryTheory.Idempotents.toKaroubi_ε_f`, `CategoryTheory.Idempotents.toKaroubi_μ_f`).
+* `CategoryTheory.Idempotents.toKaroubiEquivalenceFunctorMonoidal` and
+  `CategoryTheory.Idempotents.toKaroubiEquivalenceInverseMonoidal`: for `C` idempotent complete, the
+  equivalence `C ≌ Karoubi C` is strong monoidal in both directions.
 * `CategoryTheory.Idempotents.Karoubi.instMonoidalPreadditive`: `Karoubi C` is monoidal
   preadditive when `C` is.
+* `CategoryTheory.Idempotents.Karoubi.additive_tensorLeft` and
+  `CategoryTheory.Idempotents.Karoubi.additive_tensorRight`: `(X, p) ⊗ -` is additive if `X ⊗ -`
+  is, and likewise on the other side.
 -/
 
 -- The data are exposed so that the projection lemmas below are `rfl` lemmas, usable by `dsimp`
@@ -153,6 +159,24 @@ instance instMonoidalPreadditive [Preadditive C] [MonoidalPreadditive C] :
   whiskerLeft_add := by intros; ext; simp [tensorHom_def]
   add_whiskerRight := by intros; ext; simp [tensorHom_def]
 
+/-- For an object `P = (X, p)` of `Karoubi C`, if `X ⊗ -` is additive, then so is `P ⊗ -`. -/
+instance additive_tensorLeft [Preadditive C] (P : Karoubi C)
+    [(tensorLeft P.X).Additive] : (tensorLeft P).Additive where
+  map_add {Q R f g} := by
+    have h := (tensorLeft P.X).map_add (f := f.f) (g := g.f)
+    dsimp at h
+    ext
+    simp [tensorHom_def, h]
+
+/-- For an object `P = (X, p)` of `Karoubi C`, if `- ⊗ X` is additive, then so is `- ⊗ P`. -/
+instance additive_tensorRight [Preadditive C] (P : Karoubi C)
+    [(tensorRight P.X).Additive] : (tensorRight P).Additive where
+  map_add {Q R f g} := by
+    have h := (tensorRight P.X).map_add (f := f.f) (g := g.f)
+    dsimp at h
+    ext
+    simp [tensorHom_def, h]
+
 end Karoubi
 
 end CategoryTheory.Idempotents
@@ -200,6 +224,28 @@ theorem toKaroubi_μ_f (X Y : C) : (Functor.LaxMonoidal.μ (toKaroubi C) X Y).f 
 @[simp]
 theorem toKaroubi_δ_f (X Y : C) : (Functor.OplaxMonoidal.δ (toKaroubi C) X Y).f = 𝟙 (X ⊗ Y) :=
   (rfl)
+
+section Equivalence
+
+variable (C) [IsIdempotentComplete C]
+
+/-- For `C` idempotent complete, the functor of the equivalence `C ≌ Karoubi C` is strong
+monoidal. -/
+instance toKaroubiEquivalenceFunctorMonoidal : (toKaroubiEquivalence C).functor.Monoidal :=
+  inferInstanceAs (toKaroubi C).Monoidal
+
+/-- For `C` idempotent complete, the inverse of the equivalence `C ≌ Karoubi C` is strong
+monoidal. -/
+noncomputable instance toKaroubiEquivalenceInverseMonoidal :
+    (toKaroubiEquivalence C).inverse.Monoidal :=
+  (toKaroubiEquivalence C).inverseMonoidal
+
+/-- For `C` idempotent complete, the equivalence `C ≌ Karoubi C` is monoidal. -/
+instance isMonoidal_toKaroubiEquivalence : (toKaroubiEquivalence C).IsMonoidal :=
+  inferInstanceAs (letI := (toKaroubiEquivalence C).inverseMonoidal
+    (toKaroubiEquivalence C).IsMonoidal)
+
+end Equivalence
 
 end CategoryTheory.Idempotents
 

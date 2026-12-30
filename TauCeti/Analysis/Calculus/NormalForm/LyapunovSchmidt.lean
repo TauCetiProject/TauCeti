@@ -56,6 +56,17 @@ the chart is `x ↦ x - a`.
   form, `pr_range (f (φ.symm y) - f a) = T y`.
 * `HasStrictFDerivAt.projectionL_ker_lyapunovSchmidtChart_symm`:
   `pr_ker (φ.symm y - a) = pr_ker y`.
+* `HasStrictFDerivAt.generalizedInverse_apply_lyapunovSchmidtChart_symm`: the generalized inverse
+  attached to `C` and `Q` sends `f (φ.symm y) - f a` to the component of `y` in `C`.
+* `HasStrictFDerivAt.lyapunovSchmidtChart_sub_sub_mem`,
+  `HasStrictFDerivAt.lyapunovSchmidtChart_mem_ker_iff`: the chart moves `x - a` along `C`, and if
+  `f x - f a` lies in the range of `T`, it sends `x` into the kernel of `T` exactly when
+  `f x = f a`.
+* `HasStrictFDerivAt.hasStrictFDerivAt_lyapunovSchmidtChart`,
+  `HasStrictFDerivAt.hasStrictFDerivAt_lyapunovSchmidtChart_symm`,
+  `HasStrictFDerivAt.hasStrictFDerivAt_comp_lyapunovSchmidtChart_symm`: the chart and its inverse
+  have strict derivative the identity at `a` and at `0`, and `f ∘ φ.symm` has strict derivative
+  `T` at `0`.
 * `HasStrictFDerivAt.contDiffAt_lyapunovSchmidtChart_symm`,
   `HasStrictFDerivAt.contDiffOn_lyapunovSchmidtChart_symm`: the inverse chart is `C^n` wherever
   `f` is.
@@ -142,6 +153,21 @@ theorem projectionL_ker_lyapunovSchmidtMap (f : E → F) (a : E) (hT : T.HasGene
     T.ker.projectionL C hC (lyapunovSchmidtMap f a hT hC hQ x) =
       T.ker.projectionL C hC (x - a) :=
   apply_lyapunovSchmidtMap_of_le_ker f a hT hC hQ (Submodule.ker_projectionL hC).ge x
+
+/-- The Lyapunov–Schmidt map moves `x - a` along the complement `C` of the kernel of `T`. -/
+theorem lyapunovSchmidtMap_sub_sub_mem (f : E → F) (a : E) (hT : T.HasGeneralizedInverse)
+    (hC : T.ker.IsTopCompl C) (hQ : Q.IsTopCompl T.range) (x : E) :
+    lyapunovSchmidtMap f a hT hC hQ x - (x - a) ∈ C := by
+  rw [← Submodule.projectionL_apply_eq_zero_iff hC, map_sub,
+    projectionL_ker_lyapunovSchmidtMap, sub_self]
+
+/-- If `f x - f a` lies in the range of `T`, then the Lyapunov–Schmidt map sends `x` into the
+kernel of `T` exactly when `f x = f a`. -/
+theorem lyapunovSchmidtMap_mem_ker_iff (f : E → F) (a : E) (hT : T.HasGeneralizedInverse)
+    (hC : T.ker.IsTopCompl C) (hQ : Q.IsTopCompl T.range) {x : E} (hx : f x - f a ∈ T.range) :
+    lyapunovSchmidtMap f a hT hC hQ x ∈ T.ker ↔ f x = f a := by
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, apply_lyapunovSchmidtMap,
+    (Submodule.projectionL_eq_self_iff hQ.symm _).2 hx, sub_eq_zero]
 
 /-- The Lyapunov–Schmidt map sends `a` to `0`. -/
 @[simp]
@@ -246,6 +272,20 @@ theorem mem_lyapunovSchmidtChart_source : a ∈ (hf.lyapunovSchmidtChart hT hC h
 theorem lyapunovSchmidtChart_self : hf.lyapunovSchmidtChart hT hC hQ a = 0 := by
   rw [coe_lyapunovSchmidtChart, lyapunovSchmidtMap_self]
 
+/-- The Lyapunov–Schmidt chart moves `x - a` along the complement `C` of the kernel of `T`. -/
+theorem lyapunovSchmidtChart_sub_sub_mem (x : E) :
+    hf.lyapunovSchmidtChart hT hC hQ x - (x - a) ∈ C := by
+  rw [coe_lyapunovSchmidtChart]
+  exact lyapunovSchmidtMap_sub_sub_mem f a hT hC hQ x
+
+/-- **The chart straightens the fibre.** If `f x - f a` lies in the range of `T`, then the
+Lyapunov–Schmidt chart sends `x` into the kernel of `T` exactly when `f x = f a`. So, when `f` takes
+its values in `f a + range T`, the chart carries the fibre `f⁻¹ (f a)` into the kernel of `T`. -/
+theorem lyapunovSchmidtChart_mem_ker_iff {x : E} (hx : f x - f a ∈ T.range) :
+    hf.lyapunovSchmidtChart hT hC hQ x ∈ T.ker ↔ f x = f a := by
+  rw [coe_lyapunovSchmidtChart]
+  exact lyapunovSchmidtMap_mem_ker_iff f a hT hC hQ hx
+
 /-- `0` lies in the target of the Lyapunov–Schmidt chart. -/
 theorem zero_mem_lyapunovSchmidtChart_target :
     0 ∈ (hf.lyapunovSchmidtChart hT hC hQ).target := by
@@ -274,6 +314,43 @@ theorem projectionL_ker_lyapunovSchmidtChart_symm {y : E}
       T.ker.projectionL C hC y := by
   conv_rhs => rw [← (hf.lyapunovSchmidtChart hT hC hQ).right_inv hy]
   rw [coe_lyapunovSchmidtChart, projectionL_ker_lyapunovSchmidtMap]
+
+/-- In the Lyapunov–Schmidt chart, the generalized inverse attached to `C` and `Q` sends
+`f (φ.symm y) - f a` to the component of `y` in `C` along the kernel of `T`, for every `y` in the
+target of the chart `φ`. -/
+theorem generalizedInverse_apply_lyapunovSchmidtChart_symm {y : E}
+    (hy : y ∈ (hf.lyapunovSchmidtChart hT hC hQ).target) :
+    hT.generalizedInverse hC hQ (f ((hf.lyapunovSchmidtChart hT hC hQ).symm y) - f a) =
+      C.projectionL T.ker hC.symm y := by
+  conv_rhs => rw [← (hf.lyapunovSchmidtChart hT hC hQ).right_inv hy]
+  rw [coe_lyapunovSchmidtChart, lyapunovSchmidtMap_apply, map_add,
+    Submodule.projectionL_apply_eq_zero_of_mem_right hC.symm
+      (Submodule.projectionL_apply_mem hC _),
+    zero_add, (Submodule.projectionL_eq_self_iff hC.symm _).2
+      (generalizedInverse_apply_mem hT hC hQ _)]
+
+/-- The strict derivative of the Lyapunov–Schmidt chart at `a` is the identity. -/
+theorem hasStrictFDerivAt_lyapunovSchmidtChart :
+    HasStrictFDerivAt (hf.lyapunovSchmidtChart hT hC hQ) (.id 𝕜 E) a := by
+  rw [coe_lyapunovSchmidtChart]
+  exact hasStrictFDerivAt_lyapunovSchmidtMap hf hT hC hQ
+
+/-- The strict derivative of the inverse of the Lyapunov–Schmidt chart at `0` is the identity. -/
+theorem hasStrictFDerivAt_lyapunovSchmidtChart_symm :
+    HasStrictFDerivAt (hf.lyapunovSchmidtChart hT hC hQ).symm (.id 𝕜 E) 0 := by
+  have h := HasStrictFDerivAt.to_localInverse (f' := ContinuousLinearEquiv.refl 𝕜 E)
+    (by simpa using hasStrictFDerivAt_lyapunovSchmidtMap hf hT hC hQ)
+  rwa [localInverse_def, ← lyapunovSchmidtChart_def, lyapunovSchmidtMap_self,
+    ContinuousLinearEquiv.refl_symm, ContinuousLinearEquiv.coe_refl] at h
+
+/-- In the Lyapunov–Schmidt chart, `f` has strict derivative `T` at `0`. -/
+theorem hasStrictFDerivAt_comp_lyapunovSchmidtChart_symm :
+    HasStrictFDerivAt (f ∘ (hf.lyapunovSchmidtChart hT hC hQ).symm) T 0 := by
+  have h : HasStrictFDerivAt f T ((hf.lyapunovSchmidtChart hT hC hQ).symm 0) := by
+    rw [lyapunovSchmidtChart_symm_zero]
+    exact hf
+  have h' := h.comp 0 (hasStrictFDerivAt_lyapunovSchmidtChart_symm hf hT hC hQ)
+  rwa [ContinuousLinearMap.comp_id] at h'
 
 /-- The inverse of the Lyapunov–Schmidt chart is `C^n` at every point `y` of its target such that
 `f` is `C^n` at the preimage of `y`. -/

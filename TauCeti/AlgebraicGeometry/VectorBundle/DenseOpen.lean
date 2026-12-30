@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
-import TauCeti.AlgebraicGeometry.Modules.StructureSheafSequence
+import TauCeti.AlgebraicGeometry.Modules.StructureSheafSequence.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
 
 /-!
@@ -20,6 +20,10 @@ Morphisms into a finite locally free sheaf are determined by pullback along a qu
 scheme-theoretically dominant morphism. In particular, pullback of finite locally free
 sheaves along such a morphism is faithful. This applies to restriction from an open
 containing the complement of an effective Cartier divisor to that complement.
+For such a quasi-compact, scheme-theoretically dominant morphism `j`, the adjunction unit
+`M ⟶ j_* j^* M` is mono for every finite locally free module `M`.
+A morphism into a finite locally free module vanishes on the kernel of every morphism whose
+pullback along `j` is a monomorphism, so it factors through the image of that morphism.
 -/
 
 public section
@@ -60,6 +64,37 @@ theorem hom_ext_of_pullback_map_eq {U X : Scheme.{u}} (j : U ⟶ X)
   apply (cancel_mono isoN.hom).mp
   exact free_hom_ext_of_pullback_map_eq jW (I := I) hres
 
+/-- Let `j : U ⟶ X` be quasi-compact and scheme-theoretically dominant and `e : A ⟶ B` a morphism
+of `𝒪_X`-modules whose pullback along `j` is a monomorphism. Then every morphism from `A` to a
+finite locally free `𝒪_X`-module vanishes on the kernel of `e`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.kernel_ι_comp_eq_zero_of_mono_pullback_map
+    {U X : Scheme.{u}} (j : U ⟶ X)
+    [IsSchemeTheoreticallyDominant j] [QuasiCompact j] {A B N : X.Modules}
+    (hN : isFiniteLocallyFree X N) (e : A ⟶ B) [Mono ((pullback j).map e)] (g : A ⟶ N) :
+    kernel.ι e ≫ g = 0 := by
+  refine hom_ext_of_pullback_map_eq j hN ?_
+  have h : (pullback j).map (kernel.ι e) = 0 := by
+    rw [← cancel_mono ((pullback j).map e), ← Functor.map_comp, kernel.condition, zero_comp,
+      Functor.map_zero]
+  rw [Functor.map_comp, h, zero_comp, Functor.map_zero]
+
+/-- For a quasi-compact scheme-theoretically dominant morphism `j : U ⟶ X`, the unit of
+`j^* ⊣ j_*` on any finite locally free `𝒪_X`-module is a monomorphism. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.mono_pullbackPushforwardAdjunction_unit
+    {U X : Scheme.{u}} (j : U ⟶ X) [IsSchemeTheoreticallyDominant j] [QuasiCompact j]
+    {M : X.Modules}
+    (hM : Scheme.Modules.isFiniteLocallyFree X M) :
+    Mono ((Scheme.Modules.pullbackPushforwardAdjunction j).unit.app M) where
+  right_cancellation _ _ hfg := Scheme.Modules.hom_ext_of_pullback_map_eq j hM <| by
+    have htri : (Scheme.Modules.pullback j).map
+        ((Scheme.Modules.pullbackPushforwardAdjunction j).unit.app M) ≫
+        (Scheme.Modules.pullbackPushforwardAdjunction j).counit.app
+          ((Scheme.Modules.pullback j).obj M) = 𝟙 _ :=
+      (Scheme.Modules.pullbackPushforwardAdjunction j).left_triangle_components M
+    simpa only [Functor.map_comp, Category.assoc, htri, Category.comp_id] using
+      congrArg (fun k ↦ (Scheme.Modules.pullback j).map k ≫
+        (Scheme.Modules.pullbackPushforwardAdjunction j).counit.app _) hfg
+
 end
 
 end AlgebraicGeometry.Scheme.Modules
@@ -80,6 +115,14 @@ instance pullback_faithful_of_isSchemeTheoreticallyDominant {U X : Scheme.{u}} (
     refine Scheme.Modules.hom_ext_of_pullback_map_eq j F.property ?_
     have hh := congrArg (fun x : (pullback j).obj E ⟶ (pullback j).obj F ↦ x.hom) h
     simpa only [pullback_map_hom, cancel_epi, cancel_mono] using hh
+
+/-- Restriction to the complement of an effective Cartier divisor is faithful. -/
+theorem pullback_ι_faithful_of_isEffectiveCartier {X : Scheme.{u}} {I : X.IdealSheafData}
+    (hI : I.IsEffectiveCartier) : (pullback (Scheme.Opens.ι I.support.compl)).Faithful := by
+  have : IsAffineHom (Scheme.Opens.ι I.support.compl) :=
+    I.isAffineHom_support_compl_ι_of_locallyPrincipal hI.locallyPrincipal
+  have := hI.isSchemeTheoreticallyDominant_support_compl_ι
+  infer_instance
 
 /-- Restriction from any open containing the complement of an effective Cartier divisor
 to that complement is faithful. -/

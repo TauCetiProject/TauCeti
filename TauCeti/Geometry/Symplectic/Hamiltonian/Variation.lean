@@ -26,7 +26,9 @@ fields `X_{H_t}` are Lipschitz on each bounded set with a constant independent o
 (`TauCeti.SymplecticForm.exists_forall_lipschitzOnWith_hamiltonianVectorField`), and for a family
 `H_{p,t}` jointly `C²` in a parameter `p` as well, the vector fields `X_{H_{p,t}}` and their
 derivatives converge as `p → lam`, uniformly over `(t, y)` in a compact set
-(`TauCeti.SymplecticForm.eventually_forall_norm_hamiltonianVectorField_sub_le`).
+(`TauCeti.SymplecticForm.eventually_forall_norm_hamiltonianVectorField_sub_le`). Along a continuous
+path `x`, the linearized vector fields `dX_{H_t}(x(t))` are bounded over a compact set of times
+(`TauCeti.SymplecticForm.exists_forall_norm_fderiv_hamiltonianVectorField_comp_le`).
 
 The contraction convention is `ω(X_H, ·) = dH`. See McDuff–Salamon, *Introduction to Symplectic
 Topology*, the discussion of Hamiltonian vector fields. Mixed derivatives use
@@ -60,6 +62,25 @@ theorem contDiff_hamiltonianVectorField_uncurry (ω : SymplecticForm V)
     {K : P → V → ℝ} {n : WithTop ℕ∞} (hK : ContDiff ℝ (n + 1) (Function.uncurry K)) :
     ContDiff ℝ n (fun w : P × V ↦ ω.hamiltonianVectorField (K w.1) w.2) :=
   contDiff_iff_contDiffAt.2 fun _ ↦ ω.contDiffAt_hamiltonianVectorField_uncurry hK.contDiffAt
+
+/-- A Hamiltonian family that is jointly `C^(n+1)` on an open set `W` has Hamiltonian vector fields
+that are jointly `C^n` on `W`. This is the form of `contDiffAt_hamiltonianVectorField_uncurry` on an
+open set. -/
+theorem contDiffOn_hamiltonianVectorField_uncurry (ω : SymplecticForm V) {K : P → V → ℝ}
+    {n : WithTop ℕ∞} {W : Set (P × V)} (hW : IsOpen W)
+    (hK : ContDiffOn ℝ (n + 1) (Function.uncurry K) W) :
+    ContDiffOn ℝ n (fun w : P × V ↦ ω.hamiltonianVectorField (K w.1) w.2) W := fun _ hw ↦
+  (ω.contDiffAt_hamiltonianVectorField_uncurry
+    (hK.contDiffAt (hW.mem_nhds hw))).contDiffWithinAt
+
+/-- If a Hamiltonian family `K` is jointly `C²` on `U × V`, for a set `U` of parameters, then the
+Hamiltonian vector field of each `K p`, `p ∈ U`, is differentiable. -/
+theorem differentiable_hamiltonianVectorField_of_contDiffOn (ω : SymplecticForm V)
+    {K : P → V → ℝ} {U : Set P} (hK : ContDiffOn ℝ 2 (Function.uncurry K) (U ×ˢ Set.univ)) {p : P}
+    (hp : p ∈ U) : Differentiable ℝ (ω.hamiltonianVectorField (K p)) := by
+  have hKp : ContDiff ℝ 2 (K p) := contDiffOn_univ.1
+    (hK.comp (contDiff_prodMk_right p).contDiffOn fun y _ ↦ ⟨hp, Set.mem_univ y⟩)
+  exact (ω.contDiff_hamiltonianVectorField (n := 1) hKp).differentiable one_ne_zero
 
 /-- **A uniform Lipschitz bound.** For a jointly `C²`, `1`-periodic Hamiltonian family `H`, the
 vector fields `X_{H_t}` are Lipschitz on every bounded set `s`, with a constant independent of
@@ -98,6 +119,17 @@ theorem continuous_fderiv_hamiltonianVectorField_comp (ω : SymplecticForm V) {H
     Continuous fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) :=
   (ω.contDiff_fderiv_hamiltonianVectorField_comp (n := 0) (by simpa using hH)
     (contDiff_zero.2 hx)).continuous
+
+/-- Along a continuous path `x`, the linearized Hamiltonian vector fields
+`S_t = dX_{H_t}(x(t))` of a jointly `C²` Hamiltonian have a nonnegative bound over a compact set of
+times. -/
+theorem exists_forall_norm_fderiv_hamiltonianVectorField_comp_le (ω : SymplecticForm V)
+    {H : ℝ → V → ℝ} (hH : ContDiff ℝ 2 (Function.uncurry H)) {x : ℝ → V} (hx : Continuous x)
+    {K : Set ℝ} (hK : IsCompact K) :
+    ∃ B, 0 ≤ B ∧ ∀ t ∈ K, ‖fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)‖ ≤ B := by
+  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn
+    (ω.continuous_fderiv_hamiltonianVectorField_comp hH hx).continuousOn
+  exact ⟨|B|, abs_nonneg B, fun t ht ↦ (hB t ht).trans (le_abs_self B)⟩
 
 /-- Along a `p`-periodic path `x`, the linearized Hamiltonian vector fields
 `S_t = dX_{H_t}(x(t))` of a `p`-periodic time-dependent Hamiltonian `H` are `p`-periodic in `t`. -/

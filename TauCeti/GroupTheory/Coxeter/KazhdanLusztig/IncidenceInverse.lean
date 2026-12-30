@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.PPolynomial
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.GeometricInverse
+public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.StrictChain
 
 /-!
 # The incidence inverse of the Kazhdan–Lusztig polynomials
@@ -22,6 +23,10 @@ recursions for its entries. This is the unsigned incidence inverse; the inverse 
 is obtained by multiplying its entries by `(-1)` to the length difference. The constant
 coefficient of the unsigned inverse is this sign on Bruhat-comparable pairs `u ≤ v`,
 by the Eulerian identity, and is zero otherwise.
+
+Expanding each power of `-(P - 1)` over strict Bruhat chains gives the strict-chain formula
+`J(u, v) = ∑_{u = a₀ < ⋯ < a_m = v} (-1)^m P(a₀, a₁) ⋯ P(a_{m-1}, a_m)`, with no repeated
+vertices.
 
 ## References
 
@@ -224,5 +229,18 @@ is the Eulerian Möbius sign. -/
 theorem pIncidenceInverse_coeff_zero {u v : W} (huv : cs.BruhatLE u v) :
     (cs.pIncidenceInverse u v).coeff 0 = (-1 : ℤ) ^ (cs.length v - cs.length u) := by
   rw [cs.pIncidenceInverse_coeff_zero_eq_mu, cs.mu_eq_neg_one_pow huv]
+
+/-- *Strict-chain formula* for the unsigned KL inverse: `J(u, v)` is the sum, over the strict
+Bruhat chains `u = a₀ < ⋯ < a_m = v`, of `(-1)^m P(a₀, a₁) ⋯ P(a_{m-1}, a_m)`. A strict chain
+has at most `ℓ(v) - ℓ(u)` steps, so the range of `m` loses no chain. -/
+theorem pIncidenceInverse_eq_sum_strictChains (u v : W) :
+    letI := cs.bruhatPartialOrder
+    letI := cs.bruhatLocallyFiniteOrder
+    cs.pIncidenceInverse u v =
+      ∑ m ∈ Finset.range (cs.length v - cs.length u + 1), ∑ l ∈ TauCeti.strictChains u v m,
+        (-1) ^ m * (l.zipWith cs.pPolynomial l.tail).prod := by
+  let _ := cs.bruhatPartialOrder
+  let _ := cs.bruhatLocallyFiniteOrder
+  exact geometricInverse_neg_sub_one_apply_eq_sum_strictChains _ cs.pPolynomial_self _ u v
 
 end CoxeterSystem

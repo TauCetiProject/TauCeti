@@ -1045,6 +1045,35 @@ theorem smoothGradedResolutionResMap_differential
   rw [smoothGradedResolutionResMap_hom_hom_apply, smoothGradedResolutionResMap_hom_hom_apply]
   exact TopRep.gradedResolutionMap_differential _ _ x
 
+/-- The restriction of the smooth total resolution carries cocycles to cocycles. -/
+theorem smoothGradedResolutionResMap_differential_eq_zero
+    (A : SmoothDiscreteTopRep.{u, v, max v w} R G) {x : A.obj.gradedResolutionModule}
+    (hx : A.obj.gradedResolutionDifferential x = 0) :
+    ((smoothResFunctor R φ hφ).obj A).obj.gradedResolutionDifferential
+      ((smoothGradedResolutionResMap φ hφ A).hom.hom x) = 0 := by
+  rw [← smoothGradedResolutionResMap_differential, hx]
+  exact map_zero _
+
+/-- The restriction of the smooth total resolution preserves each homogeneous piece. -/
+theorem smoothGradedResolutionResMap_mem_piece
+    (A : SmoothDiscreteTopRep.{u, v, max v w} R G) {n : ℕ} {x : A.obj.gradedResolutionModule}
+    (hx : x ∈ A.obj.gradedResolutionPiece n) :
+    (smoothGradedResolutionResMap φ hφ A).hom.hom x ∈
+      ((smoothResFunctor R φ hφ).obj A).obj.gradedResolutionPiece n := by
+  rw [smoothGradedResolutionResMap_hom_hom_apply]
+  exact TopRep.gradedResolutionMap_mem_piece _ _ hx
+
+/-- The restriction of the smooth total resolution carries invariant elements to invariant
+elements. -/
+theorem smoothGradedResolutionResMap_invariant
+    (A : SmoothDiscreteTopRep.{u, v, max v w} R G) {x : A.obj.gradedResolutionModule}
+    (hx : ∀ g, A.obj.gradedResolutionTopRep.ρ g x = x) (h : H) :
+    ((smoothResFunctor R φ hφ).obj A).obj.gradedResolutionTopRep.ρ h
+        ((smoothGradedResolutionResMap φ hφ A).hom.hom x) =
+      (smoothGradedResolutionResMap φ hφ A).hom.hom x := by
+  rw [smoothGradedResolutionResMap_hom_hom_apply]
+  exact TopRep.gradedResolutionMap_invariant _ _ hx h
+
 /-- The restriction of the smooth total resolution commutes with the augmentations. -/
 @[simp↓]
 theorem smoothGradedResolutionResMap_augmentation

@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Adapted
 public import TauCeti.Geometry.ScatteringDiagram.Path.Meridian
 public import Mathlib.GroupTheory.Subgroup.Center
-import TauCeti.Analysis.Normed.Affine.Generic
+import TauCeti.Geometry.ScatteringDiagram.Path.PolyhedralComplex
 
 /-!
 # Chamber trivializations of directed scattering diagrams
@@ -118,15 +118,7 @@ theorem IsAdapted.exists_chamberTrivialization (hk : D.IsLevelConsistent k)
 theorem exists_chamberTrivialization (D : DirectedDiagram (d := d) h H ι)
     (hk : D.IsLevelConsistent k) :
     Nonempty (ChamberTrivialization (D.isAdapted_adaptedComplex (k + 1))) := by
-  let := h.finiteDimensional
-  let C := D.adaptedComplex (k + 1)
-  obtain ⟨x, _, hx⟩ := AffineSubspace.exists_mem_open_genericLocus
-    (fun Q : C.walls => affineSpan ℝ (Q : Set V))
-    (fun Q => (affineSpan ℝ (Q : Set V)).ne_top_of_finrank_direction_add_one_eq
-      (FinitePolyhedralComplex.mem_cellsOfCodimension.mp Q.property).2) isOpen_univ
-    Set.univ_nonempty
-  let b : WallComplement (fun Q : C.walls => (Q : Set V)) :=
-    ⟨x, fun Q hQ => hx Q (subset_affineSpan ℝ _ hQ)⟩
+  obtain ⟨b⟩ := (D.adaptedComplex (k + 1)).nonempty_wallComplement
   obtain ⟨T, -⟩ := (D.isAdapted_adaptedComplex (k + 1)).exists_chamberTrivialization hk b
   exact ⟨T⟩
 

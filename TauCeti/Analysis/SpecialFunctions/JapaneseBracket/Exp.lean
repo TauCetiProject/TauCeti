@@ -178,7 +178,7 @@ theorem eLpNorm_exp_mul_smul_adjoint_apply_le_restrict_coe_opens_top {c : ℝ} {
     (g : Lp F 2 (μ.restrict ((⊤ : TopologicalSpace.Opens X) : Set X))) :
     eLpNorm (fun z ↦ Real.exp (c * √(b + ‖z‖ ^ 2)) • ContinuousLinearMap.adjoint T g z) 2 μ ≤
       C * eLpNorm (fun z ↦ Real.exp (c * √(b + ‖z‖ ^ 2)) • g z) 2 μ := by
-  simp only [← TauCeti.eLpNorm_restrict_coe_opens_top _ 2 μ] at hT ⊢
+  simp only [← eLpNorm_restrict_coe_opens_top μ] at hT ⊢
   exact T.eLpNorm_exp_mul_smul_adjoint_apply_le hT g
 
 end ContinuousLinearMap

@@ -8,11 +8,10 @@ module
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import TauCeti.AlgebraicGeometry.Chow.Basic
-import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.Topology.KrullDimension.Basic
-import TauCeti.Topology.LocallyFinsupp.Finsupp
-import TauCeti.Topology.Sober
+import TauCeti.Topology.KrullDimension.Irreducible
 
 /-!
 # Cycles on quasi-compact schemes and the Chow group in the top dimension
@@ -24,7 +23,9 @@ points of the integral closed subschemes of dimension `k`:
 * `Chow.cyclesOfDimensionEquivFinsupp X k`: the identification of `Z_k(X)` with the finitely
   supported functions on the points of dimension `k`, reading off the coefficients;
 * `Chow.cyclesOfDimensionBasis X k`: the basis of `Z_k(X)` given by the cycles `[x]` of the points
-  `x` of dimension `k`.
+  `x` of dimension `k`;
+* `Chow.mem_of_forall_single_mem`: a subgroup of `Z_k(X)` containing `[x]` for every point `x` of
+  the support of a cycle contains the cycle.
 
 Now let `X` be a locally Noetherian scheme of dimension at most `n`. It has no integral closed
 subschemes of dimension `n + 1`, so no nonzero `n`-cycle is rationally equivalent to zero and the
@@ -55,6 +56,16 @@ universe u
 namespace TauCeti.AlgebraicGeometry.Chow
 
 open AlgebraicGeometry.Scheme.IdealSheafData in
+/-- The generic point of the reduced closure of a point of dimension `d` has dimension `d`. -/
+theorem genericPoint_subscheme_vanishingIdeal_closure_mem_pointsOfDimension
+    {X : Scheme.{u}} {d : ℤ} {x : X} (hx : x ∈ pointsOfDimension X d) :
+    genericPoint (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).subscheme ∈
+      pointsOfDimension (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).subscheme d := by
+  rwa [mem_pointsOfDimension,
+    ← (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).subschemeι.height_apply_eq_height,
+    subschemeι_genericPoint_vanishingIdeal_closure_singleton, ← mem_pointsOfDimension]
+
+open AlgebraicGeometry.Scheme.IdealSheafData in
 /-- The reduced closure of a point of dimension `d` is a closed subscheme of Krull
 dimension `d`. -/
 theorem topologicalKrullDim_subscheme_vanishingIdeal_closure_of_mem_pointsOfDimension
@@ -74,46 +85,25 @@ section Compact
 
 variable (X : Scheme.{u}) [CompactSpace X] (k : ℤ)
 
-omit [CompactSpace X] in
-/-- The cycle with coefficients given by a finitely supported function on the points of
-dimension `k`, extended by zero. -/
-private noncomputable def cycleOfFinsupp (f : pointsOfDimension X k →₀ ℤ) :
-    cyclesOfDimension X k :=
-  ⟨Function.locallyFinsupp.ofFinsupp (f.embDomain (Function.Embedding.subtype _)),
-    mem_cyclesOfDimension_iff.mpr fun x hx ↦ by
-      by_contra h
-      exact hx <| (Function.locallyFinsupp.ofFinsupp_apply _ _).trans <|
-        Finsupp.embDomain_of_notMem_range _ _ _ (by simpa using h)⟩
-
-omit [CompactSpace X] in
-private lemma cycleOfFinsupp_apply (f : pointsOfDimension X k →₀ ℤ) (x : pointsOfDimension X k) :
-    (cycleOfFinsupp X k f : AlgebraicCycle X ℤ) x = f x :=
-  (Function.locallyFinsupp.ofFinsupp_apply _ _).trans (Finsupp.embDomain_apply_self _ f x)
-
 /-- On a quasi-compact scheme, the `k`-cycles are the finitely supported functions on the points
 of dimension `k`: a cycle corresponds to its coefficients. -/
 noncomputable def cyclesOfDimensionEquivFinsupp :
     cyclesOfDimension X k ≃ₗ[ℤ] (pointsOfDimension X k →₀ ℤ) :=
-  AddEquiv.toIntLinearEquiv
-    { toFun α := Finsupp.ofSupportFinite (fun x ↦ (α : AlgebraicCycle X ℤ) x)
-        ((Function.locallyFinsupp.finite_support (α : AlgebraicCycle X ℤ)).preimage
-          Subtype.val_injective.injOn)
-      invFun := cycleOfFinsupp X k
-      left_inv α := by
-        refine Subtype.ext (Function.locallyFinsuppWithin.ext fun x ↦ ?_)
-        by_cases h : x ∈ pointsOfDimension X k
-        · exact cycleOfFinsupp_apply X k _ ⟨x, h⟩
-        · rw [apply_eq_zero_of_notMem_pointsOfDimension α.property h]
-          exact apply_eq_zero_of_notMem_pointsOfDimension (cycleOfFinsupp X k _).property h
-      right_inv f := Finsupp.ext (cycleOfFinsupp_apply X k f)
-      map_add' _ _ := Finsupp.ext fun _ ↦ rfl }
+  -- The body of `cyclesOfDimension` is not exposed, so it is identified by its membership lemma.
+  have h : cyclesOfDimension X k =
+      Function.locallyFinsuppWithin.supported ℤ Set.univ (pointsOfDimension X k) :=
+    AddSubgroup.ext fun _ ↦
+      mem_cyclesOfDimension_iff.trans Function.locallyFinsuppWithin.mem_supported.symm
+  ((AddEquiv.addSubgroupCongr h).trans
+    (Function.locallyFinsuppWithin.supportedEquivFinsupp ℤ _)).toIntLinearEquiv
 
 /-- The coefficients of a cycle under `cyclesOfDimensionEquivFinsupp`. -/
 @[simp]
 lemma cyclesOfDimensionEquivFinsupp_apply (α : cyclesOfDimension X k)
     (x : pointsOfDimension X k) :
-    cyclesOfDimensionEquivFinsupp X k α x = (α : AlgebraicCycle X ℤ) x :=
-  (rfl)
+    cyclesOfDimensionEquivFinsupp X k α x = (α : AlgebraicCycle X ℤ) x := by
+  rw [cyclesOfDimensionEquivFinsupp, AddEquiv.coe_toIntLinearEquiv, AddEquiv.trans_apply,
+    Function.locallyFinsuppWithin.supportedEquivFinsupp_apply, AddEquiv.addSubgroupCongr_apply]
 
 /-- The cycle with given coefficients, under `cyclesOfDimensionEquivFinsupp`, at a point of
 dimension `k`. -/
@@ -133,7 +123,7 @@ noncomputable def cyclesOfDimensionBasis :
 @[simp]
 lemma cyclesOfDimensionBasis_repr_apply (α : cyclesOfDimension X k) (x : pointsOfDimension X k) :
     (cyclesOfDimensionBasis X k).repr α x = (α : AlgebraicCycle X ℤ) x :=
-  (rfl)
+  cyclesOfDimensionEquivFinsupp_apply X k α x
 
 /-- The basis vector of `cyclesOfDimensionBasis` at a point `x` of dimension `k` is the cycle `[x]`
 with coefficient one at `x`. -/
@@ -151,6 +141,20 @@ lemma coe_cyclesOfDimensionBasis [DecidableEq X] (x : pointsOfDimension X k) :
     simp only [hne, ite_false]
     exact apply_eq_zero_of_notMem_pointsOfDimension (cyclesOfDimensionBasis X k x).property hy
 
+variable {X k} in
+/-- On a quasi-compact scheme, a subgroup of the `k`-cycles which contains the cycles `[x]` of the
+points `x` of the support of `α` contains `α`. -/
+lemma mem_of_forall_single_mem [DecidableEq X] (T : AddSubgroup (cyclesOfDimension X k))
+    (α : cyclesOfDimension X k)
+    (h : ∀ x (hx : x ∈ pointsOfDimension X k), (α : AlgebraicCycle X ℤ) x ≠ 0 →
+      ⟨Function.locallyFinsuppWithin.single x 1, single_mem_cyclesOfDimension hx 1⟩ ∈ T) :
+    α ∈ T := by
+  rw [← (cyclesOfDimensionBasis X k).linearCombination_repr α, Finsupp.linearCombination_apply]
+  refine sum_mem fun x hx ↦ zsmul_mem ?_ _
+  rw [Finsupp.mem_support_iff, cyclesOfDimensionBasis_repr_apply] at hx
+  convert h x.val x.property hx
+  exact coe_cyclesOfDimensionBasis _ _ x
+
 end Compact
 
 /-! ### The top dimension -/
@@ -167,13 +171,9 @@ lemma mem_pointsOfDimension_iff_of_topologicalKrullDim_le (hX : topologicalKrull
   refine ⟨fun hx ↦ ?_, fun h ↦ mem_pointsOfDimension.mpr ⟨n, h.2, rfl⟩⟩
   obtain ⟨m, hm, hmn⟩ := mem_pointsOfDimension.mp hx
   obtain rfl : m = n := by omega
-  refine ⟨mem_genericPoints_iff.mpr fun y hy ↦ ?_, hm⟩
-  by_contra hne
-  -- A proper generization `y` of `x` is above `x` for the specialization order.
-  have hxy : x < y := lt_of_le_not_ge hy fun h ↦ hne (hy.antisymm h).eq
-  have := (height_strictMono hxy (by simp [hm])).trans_le
-    (WithBot.coe_le_coe.mp ((height_le_topologicalKrullDim y).trans hX))
-  simp [hm] at this
+  refine ⟨mem_genericPoints_of_le_topologicalKrullDim_closure hX ?_, hm⟩
+  rw [← height_eq_topologicalKrullDim_closure_singleton, hm]
+  norm_cast
 
 /-- On a scheme of dimension at most `n`, taking closures identifies the points of dimension `n`
 with the irreducible components of dimension `n`. -/

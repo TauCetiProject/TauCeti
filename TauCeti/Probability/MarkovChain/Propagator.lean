@@ -9,6 +9,9 @@ public import TauCeti.Analysis.ODE.DysonSeries
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.LinearAlgebra.Matrix.Metzler
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import TauCeti.Analysis.Calculus.Deriv.Matrix
+import TauCeti.Analysis.Normed.Algebra.Exponential
+import TauCeti.Topology.Order.ProjIcc
 
 /-!
 # The propagator of time-dependent rates
@@ -23,9 +26,9 @@ matrices.
 For a time-inhomogeneous continuous-time Markov chain with jump rates `Q`, rows index the
 starting state and, for `s ≤ t`, `propagator Q s t` is the transition matrix from time `s` to
 time `t`: a row vector of masses `p` solving `p' = p ᵥ* Q` on an interval `[a, b]` is
-`p t = p a ᵥ* propagator Q a t` there. For `t < s` the propagator is defined as well: for
-continuous rates it is the inverse `P(t, s)⁻¹` of the forward propagator, and it is not a
-transition matrix.
+`p t = p a ᵥ* propagator Q a t` there. For `t < s` the propagator is defined as well: for continuous
+rates it is the inverse `P(t, s)⁻¹` of the forward propagator, and in general it is not a transition
+matrix.
 
 ## Main definitions
 
@@ -39,6 +42,8 @@ transition matrix.
 * `TauCeti.Probability.hasDerivAt_propagator_right_apply`: the forward equation
   `∂ₜ P(s, t) = P(s, t) Q(t)`, entry by entry, at every time; `hasDerivAt_propagator_right` is
   the same equation for the matrix-valued function.
+* `TauCeti.Probability.hasDerivAt_vecMul_propagator`: for continuous rates, every initial row
+  vector `p` gives a solution `t ↦ p ᵥ* P(s, t)` of the forward equation.
 * `TauCeti.Probability.propagator_mul_propagator`: the composition law
   `P(r, s) P(s, t) = P(r, t)` for all real `r`, `s`, `t`, in any order;
   `TauCeti.Probability.ringInverse_propagator`: `P(s, t)⁻¹ = P(t, s)`.
@@ -50,9 +55,15 @@ transition matrix.
 * `TauCeti.Probability.eq_vecMul_propagator`: for rates continuous on `[a, b]`, a row vector
   solving `p' = p ᵥ* Q` within `[a, b]` is `p t = p a ᵥ* P(a, t)` on `[a, b]`;
   `TauCeti.Probability.eq_mul_propagator` is the same for matrix solutions of `M' = M Q`.
+* `TauCeti.Probability.propagator_mulVec_one`: for rates continuous between `s` and `t` whose
+  rows sum to zero there, the rows of `P(s, t)` sum to one, in either order of the times.
 * `TauCeti.Probability.propagator_mem_rowStochastic`: if `s ≤ t`, `Q` is continuous on `[s, t]`
   and `Q r` is a Q-matrix for every `r ∈ [s, t]`, then `P(s, t)` is a stochastic matrix.
-* `TauCeti.Probability.propagator_const`: for constant rates `A`, `P(s, t) = exp ((t - s) A)`.
+* `TauCeti.Probability.propagator_smul_const`: rates `a r • A` with `a` continuous between `s`
+  and `t` have the propagator `exp ((∫ r in s..t, a r) • A)`; in particular
+  `TauCeti.Probability.propagator_const`: for constant rates `A`, `P(s, t) = exp ((t - s) A)`.
+* `TauCeti.Probability.propagator_smul_of_isIdempotentElem`: for an idempotent `A`, the
+  propagator of the rates `a r • A` is `exp (∫ₛᵗ a) • A + (1 - A)`.
 
 ## Implementation notes
 
@@ -71,7 +82,8 @@ extension (`Set.IccExtend`), which leaves the propagator unchanged by locality.
 For stochasticity, `c` is chosen with `Q r + c • 1` entrywise nonnegative on `[s, t]`. The
 propagator of `Q + c • 1` is `exp (c (t - s))` times that of `Q`, and its Dyson terms, iterated
 integrals over `[0, t - s]` of products of nonnegative matrices, are entrywise nonnegative. The
-row sums of `P(s, ·)` have derivative zero on `[s, t]` because the rows of `Q r` sum to zero.
+row sums of `P(s, ·)` have derivative zero between `s` and `t` because the rows of `Q r` sum to
+zero.
 
 ## References
 
@@ -175,17 +187,46 @@ theorem hasDerivAt_propagator_left (hQ : Continuous Q) (s t : ℝ) :
   simp only [neg_apply, ContinuousLinearMap.mulLeftRight_apply,
     ← propagator_mul_propagator hQ s 0 t, neg_mul, ← mul_assoc, e, one_mul]
 
+/-- **Rates proportional to a fixed matrix.** If `a` is continuous on the interval between `s`
+and `t`, the rates `a r • A` have the propagator `P(s, t) = exp ((∫ r in s..t, a r) • A)`. The
+rates commute with each other, so the time-ordered exponential is an ordinary exponential. -/
+theorem propagator_smul_const {a : ℝ → ℝ} {s t : ℝ} (ha : ContinuousOn a (uIcc s t))
+    (A : Matrix S S ℝ) :
+    propagator (fun r ↦ a r • A) s t = NormedSpace.exp ((∫ r in s..t, a r) • A) := by
+  -- Replace `a` by a continuous extension from `uIcc s t = Icc (s ⊓ t) (s ⊔ t)`.
+  rw [uIcc] at ha
+  obtain ⟨a', ha', heq⟩ := ha.exists_continuous_eqOn_Icc
+  rw [← uIcc] at heq
+  rw [propagator_congr (Q' := fun r ↦ a' r • A) fun r hr ↦ by rw [← heq hr],
+    intervalIntegral.integral_congr heq.symm]
+  have hQ : Continuous fun r ↦ a' r • A := ha'.smul continuous_const
+  refine congrFun (TauCeti.eq_of_hasDerivAt_mul hQ (hasDerivAt_propagator_right hQ s)
+    (g := fun t ↦ NormedSpace.exp ((∫ r in s..t, a' r) • A)) (fun t ↦ ?_) (t₀ := s)
+    (by simp)) t
+  have hint : HasDerivAt (fun t ↦ ∫ r in s..t, a' r) (a' t) t :=
+    intervalIntegral.integral_hasDerivAt_right (ha'.intervalIntegrable _ _)
+      (ha'.stronglyMeasurableAtFilter _ _) ha'.continuousAt
+  have h := (hasDerivAt_exp_smul_const (𝕂 := ℝ) A (∫ r in s..t, a' r)).scomp t hint
+  simp only [Function.comp_def] at h
+  rw [mul_smul_comm]
+  exact h
+
 /-- **Constant rates.** For a constant rate matrix `A`, `P(s, t) = exp ((t - s) A)`. -/
 @[simp]
 theorem propagator_const (A : Matrix S S ℝ) (s t : ℝ) :
     propagator (fun _ ↦ A) s t = NormedSpace.exp ((t - s) • A) := by
-  refine congrFun (TauCeti.eq_of_hasDerivAt_mul continuous_const
-    (hasDerivAt_propagator_right continuous_const s)
-    (g := fun t ↦ NormedSpace.exp ((t - s) • A))
-    (fun t ↦ ?_) (t₀ := s) (by simp)) t
-  have h := (hasDerivAt_exp_smul_const (𝕂 := ℝ) A (t - s)).scomp t
-    ((hasDerivAt_id t).sub_const s)
-  simp only [Function.comp_def, id, one_smul] at h
+  simpa using propagator_smul_const (a := fun _ ↦ 1) (s := s) (t := t) continuousOn_const A
+
+/-- **Rates proportional to an idempotent.** If `A` is idempotent and `a` is continuous on the
+interval between `s` and `t`, the rates `a r • A` have the propagator
+`P(s, t) = exp (∫ r in s..t, a r) • A + (1 - A)`: on the range of `A` the masses are multiplied
+by the scalar exponential, and on the range of `1 - A` they are unchanged. -/
+theorem propagator_smul_of_isIdempotentElem {a : ℝ → ℝ} {s t : ℝ}
+    (ha : ContinuousOn a (uIcc s t)) {A : Matrix S S ℝ} (hA : IsIdempotentElem A) :
+    propagator (fun r ↦ a r • A) s t = Real.exp (∫ r in s..t, a r) • A + (1 - A) := by
+  have h := hA.exp_smul (𝕂 := ℝ) (∫ r in s..t, a r)
+  rw [← Real.exp_eq_exp_ℝ] at h
+  rw [propagator_smul_const ha]
   exact h
 
 /-- Shifting the rates by a multiple of the identity multiplies the propagator by an
@@ -263,6 +304,15 @@ variable {Q : ℝ → Matrix S S ℝ}
 theorem hasDerivAt_propagator_right_apply (hQ : Continuous Q) (s t : ℝ) (i j : S) :
     HasDerivAt (fun t ↦ propagator Q s t i j) ((propagator Q s t * Q t) i j) t :=
   hasDerivAt_pi.1 (hasDerivAt_pi.1 (hasDerivAt_propagator_right hQ s t) i) j
+
+/-- For continuous rates, the row vector obtained by evolving `p` from time `s` solves the
+forward equation at every time `t`. -/
+theorem hasDerivAt_vecMul_propagator (hQ : Continuous Q) (p : S → ℝ) (s t : ℝ) :
+    HasDerivAt (fun t ↦ p ᵥ* propagator Q s t) ((p ᵥ* propagator Q s t) ᵥ* Q t) t := by
+  simpa only [mulVec_transpose, mulVec_zero, add_zero, vecMul_vecMul] using
+    Matrix.hasDerivAt_mulVec_of_entries (A := fun t ↦ (propagator Q s t)ᵀ)
+      (A' := (propagator Q s t * Q t)ᵀ)
+      (fun i j ↦ hasDerivAt_propagator_right_apply hQ s t j i) (hasDerivAt_const t p)
 
 /-- **The backward equation.** For continuous rates, `s ↦ P(s, t)` has derivative
 `-Q(s) P(s, t)` at every time `s`, entry by entry. -/
@@ -349,6 +399,29 @@ theorem eq_mul_propagator {R : Type*} {a b : ℝ} (hQ : ContinuousOn Q (Icc a b)
   rw [← mul_apply_eq_vecMul]
   exact hasDerivWithinAt_pi.2 fun j ↦ hM t ht i j
 
+/-- **Row sums.** If `Q` is continuous on the interval between `s` and `t` and the rows of
+every `Q r` there sum to zero, then the rows of the propagator `P(s, t)` sum to one, in either
+order of the times. -/
+theorem propagator_mulVec_one {s t : ℝ} (hQ : ContinuousOn Q (uIcc s t))
+    (hq : ∀ r ∈ uIcc s t, Q r *ᵥ 1 = 0) : propagator Q s t *ᵥ 1 = 1 := by
+  obtain ⟨Q', hQ', hQQ'⟩ := exists_continuous_eqOn inf_le_sup hQ
+  rw [propagator_congr (hQQ'.mono (uIcc_subset_uIcc left_mem_uIcc right_mem_uIcc))]
+  -- `u ↦ P(s, u) *ᵥ 1` has derivative `P(s, u) *ᵥ (Q u *ᵥ 1)`, which vanishes between `s` and
+  -- `t`, so it is constant there.
+  have hderiv (u : ℝ) : HasDerivAt (fun u ↦ propagator Q' s u *ᵥ 1)
+      ((propagator Q' s u * Q' u) *ᵥ 1) u := by
+    simpa only [mulVec_zero, add_zero] using Matrix.hasDerivAt_mulVec_of_entries
+      (fun i j ↦ hasDerivAt_propagator_right_apply hQ' s u i j) (hasDerivAt_const u (1 : S → ℝ))
+  have hzero (u : ℝ) (hu : u ∈ uIcc s t) : (propagator Q' s u * Q' u) *ᵥ 1 = 0 := by
+    rw [← mulVec_mulVec, ← hQQ' hu, hq u hu, mulVec_zero]
+  have hconst := constant_of_has_deriv_right_zero (f := fun u ↦ propagator Q' s u *ᵥ 1)
+    (a := s ⊓ t) (b := s ⊔ t) (fun u _ ↦ (hderiv u).continuousAt.continuousWithinAt)
+    (fun u hu ↦ by simpa only [hzero u (Ico_subset_Icc_self hu)] using
+      (hderiv u).hasDerivWithinAt)
+  have hs := hconst s left_mem_uIcc
+  simp only [propagator_self, one_mulVec] at hs
+  exact (hconst t right_mem_uIcc).trans hs.symm
+
 /-- `propagator_mem_rowStochastic` for rates continuous on the whole line. -/
 private theorem propagator_mem_rowStochastic_of_continuous (hQ : Continuous Q) {s t : ℝ}
     (hst : s ≤ t) (hq : ∀ r ∈ Icc s t, (Q r).IsQMatrix) :
@@ -375,21 +448,9 @@ private theorem propagator_mem_rowStochastic_of_continuous (hQ : Continuous Q) {
       (hQ.add continuous_const) hst hpos i j
     rw [propagator_add_smul_one hQ, Matrix.smul_apply, smul_eq_mul] at h
     exact (mul_nonneg_iff_of_pos_left (Real.exp_pos _)).1 h
-  · -- The row sums have derivative `((P(s, u) Q(u)) *ᵥ 1) i = (P(s, u) *ᵥ (Q(u) *ᵥ 1)) i = 0`
-    -- on `[s, t]`.
-    have hderiv (u : ℝ) : HasDerivAt (fun u ↦ ∑ j, propagator Q s u i j)
-        (∑ j, (propagator Q s u * Q u) i j) u :=
-      HasDerivAt.fun_sum fun j _ ↦ hasDerivAt_propagator_right_apply hQ s u i j
-    have hzero (u : ℝ) (hu : u ∈ Icc s t) : ∑ j, (propagator Q s u * Q u) i j = 0 := by
-      have h := congrFun (mulVec_mulVec 1 (propagator Q s u) (Q u)) i
-      rw [(hq u hu).mulVec_one_eq_zero, mulVec_zero, mulVec_apply_eq_sum] at h
-      simpa only [Pi.one_apply, mul_one, Pi.zero_apply] using h.symm
-    have hconst := constant_of_has_deriv_right_zero (f := fun u ↦ ∑ j, propagator Q s u i j)
-      (a := s) (b := t)
-      (fun u _ ↦ (hderiv u).continuousAt.continuousWithinAt)
-      (fun u hu ↦ by simpa only [hzero u (Ico_subset_Icc_self hu)] using
-        (hderiv u).hasDerivWithinAt)
-    simpa [Matrix.one_apply] using hconst t ⟨hst, le_rfl⟩
+  · simpa only [mulVec_apply_eq_sum, Pi.one_apply, mul_one] using
+      congrFun (propagator_mulVec_one hQ.continuousOn
+        fun r hr ↦ (hq r (uIcc_of_le hst ▸ hr)).mulVec_one_eq_zero) i
 
 /-- **Stochasticity.** For rates `Q` continuous on `[s, t]`, `s ≤ t`, with `Q r` a Q-matrix for
 every `r ∈ [s, t]`, the propagator `P(s, t)` is a stochastic matrix. For constant rates this is

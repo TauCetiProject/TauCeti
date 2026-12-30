@@ -9,11 +9,13 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.Ideal.Operations
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.RingTheory.Finiteness.Projective
+import TauCeti.Algebra.Module.LinearMap.HomLength
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Length.Free
+import TauCeti.RingTheory.Regular.LinearMap.Divisibility
 
 /-!
 # Hom spaces out of a projective module
@@ -41,6 +43,8 @@ the maps `P → V`. Over `R = ℤ_p` and `x = p`, this makes the number of maps 
   for a projective `P` and any scalar `x`.
 * `Module.Finite.linearMap_of_projective`: `Hom_A(P, V)` is finitely generated over `S` when `P`
   is finitely generated and projective over `A` and `V` is finitely generated over `S`.
+* `AddMonoidHom.exists_comp_eq_of_projective`: an additive homomorphism out of a projective
+  `ℤ`-module, such as `ℤ ^ r`, lifts through every surjection of commutative groups.
 -/
 
 public section
@@ -73,23 +77,12 @@ over `k`: a submodule and its quotient split the dimension of the hom space out 
 theorem finrank_linearMap_quotient_add_finrank_linearMap (N : Submodule A M) :
     Module.finrank k (P →ₗ[A] M ⧸ N) + Module.finrank k (P →ₗ[A] N)
       = Module.finrank k (P →ₗ[A] M) := by
-  set α : (P →ₗ[A] N) →ₗ[k] (P →ₗ[A] M) := LinearMap.compRight k N.subtype with hα
-  set β : (P →ₗ[A] M) →ₗ[k] (P →ₗ[A] M ⧸ N) := LinearMap.compRight k N.mkQ with hβ
-  have hβsurj : Function.Surjective β := compRight_mkQ_surjective k P N
-  have hαinj : Function.Injective α := N.injective_subtype.injective_linearMapComp_left
-  have hker : LinearMap.ker β = LinearMap.range α := by
-    ext g
-    refine ⟨fun hg => ?_, ?_⟩
-    · have hmem : ∀ p, g p ∈ N := fun p =>
-        (Submodule.Quotient.mk_eq_zero N).mp (DFunLike.congr_fun hg p)
-      exact ⟨g.codRestrict N hmem, by ext p; simp [hα]⟩
-    · rintro ⟨g', rfl⟩
-      ext p
-      simp [hα, hβ]
-  have h1 := LinearMap.finrank_range_add_finrank_ker β
-  rw [hker, LinearMap.range_eq_top.mpr hβsurj, Submodule.topEquiv.finrank_eq,
-    ← (LinearEquiv.ofInjective α hαinj).finrank_eq] at h1
-  exact h1
+  have h := length_linearMap_eq_add_of_lift k P N.injective_subtype
+    (LinearMap.exact_subtype_mkQ N) (compRight_mkQ_surjective k P N)
+  have hfin : Module.length k (P →ₗ[A] M) ≠ ⊤ := Module.length_ne_top
+  rw [h, ne_eq, ENat.add_eq_top, not_or] at hfin
+  rw [add_comm, ← Module.toNat_length_eq_finrank k (P →ₗ[A] M), h,
+    ENat.toNat_add hfin.1 hfin.2, Module.toNat_length_eq_finrank, Module.toNat_length_eq_finrank]
 
 section Reduction
 
@@ -109,26 +102,10 @@ theorem ker_compRight_mkQ_eq_smul_top (hx : IsSMulRegular V x) :
     LinearMap.ker (LinearMap.compRight (M := P) R
       (Ideal.span {algebraMap R A x} • (⊤ : Submodule A V)).mkQ) = x • ⊤ := by
   ext h
-  simp only [LinearMap.mem_ker, Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_top,
-    true_and]
-  constructor
-  · -- A map into `x • V` is `x` times a map, because multiplication by `x` is injective on `V`.
-    intro h0
-    have hp (p : P) : ∃ w, x • w = h p := by
-      simpa only [Submodule.mem_top, true_and] using
-        (Submodule.mem_span_algebraMap_smul_iff (⊤ : Submodule A V) x).mp
-          ((Submodule.Quotient.mk_eq_zero _).mp (LinearMap.congr_fun h0 p))
-    choose w hw using hp
-    refine ⟨{ toFun := w, map_add' := fun p p' ↦ hx ?_, map_smul' := fun a p ↦ hx ?_ }, ?_⟩
-    · simp only [smul_add, hw, map_add]
-    · simp only [RingHom.id_apply, hw, map_smul, smul_comm x a]
-    · ext p
-      exact hw p
-  · rintro ⟨g, rfl⟩
-    ext p
-    simp only [LinearMap.compRight_apply, LinearMap.comp_apply, LinearMap.smul_apply,
-      Submodule.mkQ_apply, LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero]
-    exact (Submodule.mem_span_algebraMap_smul_iff ⊤ x).mpr ⟨g p, Submodule.mem_top, rfl⟩
+  simp only [LinearMap.mem_ker, hx.linearMap_mem_smul_top_iff, LinearMap.ext_iff,
+    LinearMap.compRight_apply, LinearMap.comp_apply, Submodule.mkQ_apply, LinearMap.zero_apply,
+    Submodule.Quotient.mk_eq_zero, Submodule.mem_span_algebraMap_smul_iff,
+    Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_top]
 
 variable (P) [Module.Projective A P] in
 /-- For `P` projective, a map `P → V` vanishes modulo `x` exactly when it is `x` times a map,
@@ -209,3 +186,12 @@ instance Module.Finite.linearMap_of_projective [Module.Finite A P] [Module.Proje
     ⟨φ ∘ₗ f, by rw [LinearMap.lcomp_apply', LinearMap.comp_assoc, hfg, LinearMap.comp_id]⟩
 
 end Finite
+
+/-- **Lifting out of a projective `ℤ`-module.** If the commutative group `F` is projective as a
+`ℤ`-module, for instance free abelian, every homomorphism `π : F →+ G` lifts through every
+surjection `f : B →+ G`. -/
+theorem AddMonoidHom.exists_comp_eq_of_projective {F G B : Type*} [AddCommGroup F]
+    [AddCommGroup G] [AddCommGroup B] [Module.Projective ℤ F] (π : F →+ G) {f : B →+ G}
+    (hf : Function.Surjective f) : ∃ φ : F →+ B, f.comp φ = π := by
+  obtain ⟨φ, hφ⟩ := Module.projective_lifting_property f.toIntLinearMap π.toIntLinearMap hf
+  exact ⟨φ.toAddMonoidHom, AddMonoidHom.ext fun x ↦ LinearMap.congr_fun hφ x⟩

@@ -17,10 +17,17 @@ images of faces, and rational normals are transported by the existing presentati
 translation of `e` and the offsets of the presentations are arbitrary). The image complex has
 support `e '' C.support` (`TauCeti.FinitePolyhedralComplex.support_image`), and transport preserves
 weak refinements, subdivisions, subcomplexes and the cells of each ambient codimension.
+The induced bijection `C.walls ≃ (C.image e).walls` sends each wall to its image.
 
 Adapted from `Mei/Geometry/Convex/PolyhedralComplex/Map.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
+
+The wall-image bijection and its use in path transport are adapted from
+`Mei/Geometry/Convex/PolyhedralComplex/AffineTransport.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
+commit `89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0).
+Original copyright (c) 2026 Mei contributors. Original author: Codex.
 -/
 
 public section
@@ -184,3 +191,42 @@ theorem mem_cellsOfCodimension_image (C : FinitePolyhedralComplex h)
 end FinitePolyhedralComplex
 
 end TauCeti
+
+noncomputable section
+
+open Set
+
+namespace TauCeti.FinitePolyhedralComplex
+
+variable {N N' V V' : Type*} [AddCommGroup N] [AddCommGroup N']
+  [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup V'] [NormedSpace ℝ V']
+  {i : N →+ V} {i' : N' →+ V'}
+  {h : Toric.IsIntegralLattice i} {h' : Toric.IsIntegralLattice i'}
+  (C : FinitePolyhedralComplex h) (e : Toric.IntegralAffineEquiv h h')
+
+/-- An integral affine equivalence identifies the walls of a complex with those of its image. -/
+def wallImageEquiv : C.walls ≃ (C.image e).walls where
+  toFun P := ⟨e '' (P : Set V), (C.mem_cellsOfCodimension_image e 1 _).mpr ⟨P.val, P.property, rfl⟩⟩
+  invFun Q := ⟨e.symm '' (Q : Set V'), by
+    have hm := ((C.image e).mem_cellsOfCodimension_image e.symm 1 _).mpr ⟨Q.val, Q.property, rfl⟩
+    rwa [C.image_symm_image e] at hm⟩
+  left_inv P := Subtype.ext (e.symm_image_image _)
+  right_inv Q := Subtype.ext (e.image_symm_image _)
+
+@[simp] theorem wallImageEquiv_apply_coe (P : C.walls) :
+    ((C.wallImageEquiv e P : (C.image e).walls) : Set V') = e '' (P : Set V) := (rfl)
+
+/-- The inverse wall correspondence takes the preimage under the affine equivalence. -/
+@[simp] theorem wallImageEquiv_symm_apply_coe (Q : (C.image e).walls) :
+    (((C.wallImageEquiv e).symm Q : C.walls) : Set V) = e.symm '' (Q : Set V') := (rfl)
+
+/-- The direction of a transported wall is the linear image of its original direction. -/
+theorem direction_affineSpan_wallImageEquiv (P : C.walls) :
+    (affineSpan ℝ (C.wallImageEquiv e P : Set V')).direction =
+      (affineSpan ℝ (P : Set V)).direction.map e.toAffineEquiv.linear.toLinearMap := by
+  rw [C.wallImageEquiv_apply_coe]
+  have hmap := (affineSpan ℝ (P : Set V)).map_direction e.toAffineEquiv.toAffineMap
+  rw [AffineSubspace.map_span] at hmap
+  simpa only [AffineEquiv.linear_toAffineMap, AffineEquiv.coe_toAffineMap] using hmap
+
+end TauCeti.FinitePolyhedralComplex

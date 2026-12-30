@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ArithmeticFunction.LFunction
+import TauCeti.NumberTheory.ArithmeticFunction.LFunction
+import TauCeti.NumberTheory.ArithmeticFunction.OfPowerSeries
 import TauCeti.NumberTheory.Divisors
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
@@ -32,6 +34,8 @@ identities at each prime.
 ## Main results
 
 * `ArithmeticFunction.bellSeries_ofPowerSeries`: `bellSeries p hp (ofPowerSeries p F) = F`.
+* `ArithmeticFunction.bellSeries_ofPowerSeries_of_not_dvd`: for `¬p ∣ q`,
+  `bellSeries p hp (ofPowerSeries q F) = PowerSeries.C (PowerSeries.constantCoeff F)`.
 * `ArithmeticFunction.bellSeries_ofPowerSeries_pow`:
   `bellSeries p hp (ofPowerSeries (p ^ m) F) = F.subst (PowerSeries.X ^ m)`.
 * `ArithmeticFunction.IsMultiplicative.eq_iff_forall_bellSeries_eq`: two multiplicative arithmetic
@@ -92,6 +96,22 @@ theorem constantCoeff_bellSeries {p : ℕ} (hp : p.Prime) (f : ArithmeticFunctio
 theorem bellSeries_ofPowerSeries {p : ℕ} (hp : p.Prime) (F : PowerSeries R) :
     bellSeries p hp (ofPowerSeries p F) = F :=
   PowerSeries.ext fun k ↦ by rw [coeff_bellSeries, ofPowerSeries_apply_pow hp.one_lt]
+
+/-- At a prime `p` not dividing `q`, the Bell series of `ofPowerSeries q F` is the constant
+coefficient of `F`: the powers of `q` other than `1` are not powers of `p`. -/
+theorem bellSeries_ofPowerSeries_of_not_dvd {p q : ℕ} (hp : p.Prime) (hpq : ¬p ∣ q)
+    (F : PowerSeries R) :
+    bellSeries p hp (ofPowerSeries q F) = PowerSeries.C (PowerSeries.constantCoeff F) := by
+  ext k
+  rcases k with _ | k
+  · simp
+  simp only [coeff_bellSeries, PowerSeries.coeff_C, k.succ_ne_zero, ite_false]
+  rcases le_or_gt q 1 with hq | hq
+  · simp [ofPowerSeries_of_le_one hq, Algebra.algebraMap_eq_smul_one,
+      one_apply_ne (Nat.one_lt_pow k.succ_ne_zero hp.one_lt).ne']
+  · refine ofPowerSeries_apply_eq_zero_of_not_exists_pow_eq hq F ?_
+    rintro ⟨j, hj⟩
+    exact hpq (hp.dvd_of_dvd_pow (hj ▸ dvd_pow_self p k.succ_ne_zero))
 
 /-- Two multiplicative arithmetic functions are equal if and only if their Bell series coincide at
 every prime. -/

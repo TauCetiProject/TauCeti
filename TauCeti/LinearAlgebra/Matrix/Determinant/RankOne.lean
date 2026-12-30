@@ -20,7 +20,11 @@ The **matrix determinant lemma** in adjugate form,
 any invertibility of `A` (`Matrix.det_add_vecMulVec`); Mathlib's
 `Matrix.det_add_replicateCol_mul_replicateRow` is the version for an invertible `A`. Applied to
 the singular Laplacian of a weighted digraph and the all-ones matrix, it turns the adjugate form of
-the matrix-tree theorem into a single determinant.
+the matrix-tree theorem into a single determinant. Changing a single entry of a matrix is also a
+rank-one perturbation, so a minor containing this entry in its last row and column changes by a
+multiple of the minor without them (`Matrix.det_submatrix_add_single`). Similarly the entry `(i, j)`
+is determined by the other entries and the determinant if its cofactor, the entry `(j, i)` of the
+adjugate, is not a zero divisor (`Matrix.apply_eq_of_det_eq`).
 
 In particular the determinant is affine in the scalar multiplying a rank-one perturbation, even
 when the original matrix is singular and the coefficient ring has zero divisors. This is the
@@ -91,6 +95,43 @@ theorem det_add_vecMulVec (A : Matrix ι ι R) (u v : ι → R) :
   simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true, dotProduct, mulVec, Finset.mul_sum]
   rw [Finset.sum_comm]
   exact congrArg _ <| Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+
+/-- Adding `c` to the entry `(a, b)` of a rectangular matrix `A` changes a minor whose last row is
+`a` and whose last column is `b` by `c` times the minor without its last row and column. -/
+theorem det_submatrix_add_single {m n : Type*} [DecidableEq m] [DecidableEq n] (A : Matrix m n R)
+    {a : m} {b : n} (c : R) {k : ℕ} {rows : Fin (k + 1) → m} {cols : Fin (k + 1) → n}
+    (hrows : Function.Injective rows) (hcols : Function.Injective cols)
+    (hr : rows (Fin.last k) = a) (hc : cols (Fin.last k) = b) :
+    ((A + single a b c).submatrix rows cols).det = (A.submatrix rows cols).det +
+      c * (A.submatrix (rows ∘ Fin.castSucc) (cols ∘ Fin.castSucc)).det := by
+  have h : (A + single a b c).submatrix rows cols = A.submatrix rows cols +
+      vecMulVec (Pi.single (Fin.last k) c) (Pi.single (Fin.last k) 1) := by
+    ext i j
+    have hi : a = rows i ↔ i = Fin.last k := by rw [← hr, hrows.eq_iff, eq_comm]
+    have hj : b = cols j ↔ j = Fin.last k := by rw [← hc, hcols.eq_iff, eq_comm]
+    by_cases h : i = Fin.last k <;>
+      simp [single_apply, vecMulVec_apply, Pi.single_apply, hi, hj, hr, h]
+  rw [h, det_add_vecMulVec]
+  simp [adjugate_last_last_eq_det_submatrix_castSucc]
+
+/-- If two square matrices agree except possibly in the entry `(i, j)`, have the same determinant
+and the cofactor of that entry is not a zero divisor, then they agree there too. -/
+theorem apply_eq_of_det_eq {M N : Matrix ι ι R} {i j : ι}
+    (h : ∀ a b, ¬(a = i ∧ b = j) → M a b = N a b) (hdet : M.det = N.det)
+    (h0 : M.adjugate j i ∈ nonZeroDivisors R) : M i j = N i j := by
+  have hN : M.updateRow i (N i) = N := by
+    ext a b
+    by_cases ha : a = i
+    · rw [ha, updateRow_self]
+    · rw [updateRow_ne ha, h a b fun hab ↦ ha hab.1]
+  -- Expand both determinants along row `i`, in which only the entry `j` can differ.
+  have hM := det_updateRow_eq_dotProduct_adjugate M i (M i)
+  have hd := det_updateRow_eq_dotProduct_adjugate M i (N i)
+  rw [updateRow_eq_self, hdet] at hM
+  rw [hN, hM, ← sub_eq_zero, ← dotProduct_sub, dotProduct, Finset.sum_eq_single j
+    (fun b _ hb ↦ by rw [Pi.sub_apply, h i b fun hab ↦ hb hab.2, sub_self, mul_zero])
+    (by simp)] at hd
+  exact sub_eq_zero.1 ((mul_left_mem_nonZeroDivisors_eq_zero_iff h0).1 hd)
 
 /-- A rank-one perturbation changes the determinant by the weighted sum of determinants
 obtained by replacing each column of `A` by `u`. No invertibility of `A` is required. -/

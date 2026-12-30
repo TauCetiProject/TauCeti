@@ -637,10 +637,10 @@ theorem LiftLaw.gluedLift_apply_eq_smul [IsLocalHom red] (hred : Function.Surjec
           L' (mirrorDatum ψ l' l'') (L (directDatum k l l') φ) else 0 := by
     split_ifs with hy
     · -- a column nonzero at every place is the column of an integral invertible matrix `b`
-      obtain ⟨b, hb⟩ := exists_map_col_eq_of_mem_piNonzeroVectors red hred hy l'
+      obtain ⟨b, hb⟩ := exists_map_col_eq_of_forall_ne_zero hred (mem_piNonzeroVectors.1 hy) l'
       rw [← hb, hL.apply_lastColDatum_col, hL'.apply_charDatum_col]
     · -- a column vanishing at a place `w` gives a datum invariant under the scalings at `w`
-      obtain ⟨w, hw⟩ : ∃ w, ∀ i, y i w = 0 := by simpa using hy
+      obtain ⟨w, hw⟩ : ∃ w, ∀ i, y i w = 0 := by simpa [funext_iff] using hy
       rw [hL.apply_eq_zero_of_isRamified hφ w fun t ht T ↦
         lastColDatum_mulSingle_smul k l hw ht T, map_zero]
   rw [gluedLift_apply, Finset.sum_congr rfl fun y _ ↦ hterm y, Finset.sum_ite_mem, univ_inter,

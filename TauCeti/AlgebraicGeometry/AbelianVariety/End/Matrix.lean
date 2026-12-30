@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Coefficient
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Product
+public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Product
 public import TauCeti.Algebra.Matrix.BaseChange
+import Mathlib.RingTheory.TensorProduct.Pi
 
 /-!
 # Endomorphisms of a power of an abelian variety are matrices
@@ -26,6 +26,8 @@ multiplication because multiplication in `End A` is composition in the order of
 `Function.comp`. Tensoring with `ℚ` gives the same description of the rational endomorphism
 algebra, `End0 (∏ᶜ fun _ : ι ↦ A) ≃ₐ[ℚ] Matrix ι ι (End0 A)`
 (`AbelianVariety.end0PiAlgEquivMatrix`), using `TauCeti.Algebra.matrixCoeffBaseChangeAlgEquiv`.
+Block-diagonal endomorphisms (`AbelianVariety.endPiMap`, `AbelianVariety.tensorEndPiMap`) correspond
+to diagonal matrices.
 
 These identifications reduce the endomorphism algebra of an isotypic abelian variety `Aⁿ` to the
 endomorphism algebra of `A`: once `End0 A` is a division algebra, `End0 (Aⁿ)` is a matrix
@@ -91,17 +93,23 @@ lemma toHom_endPiRingEquivMatrix_symm_apply (M : Matrix ι ι (End A)) :
       ∏ i, ∏ j, Pi.π _ j ≫ (M i j).toHom ≫ piι (fun _ : ι ↦ A) i :=
   (End.toHom_ofHom _).trans (piHomMulEquiv_symm_apply _ _ _)
 
-/-- The product of endomorphisms of the factors has the diagonal matrix of those
-endomorphisms. -/
+/-- A block-diagonal endomorphism of a power (`AbelianVariety.endPiMap`) has the diagonal matrix of
+its blocks. -/
 @[simp]
-lemma endPiRingEquivMatrix_ofHom_piMap (a : ι → End A) :
-    endPiRingEquivMatrix A ι (End.ofHom (Limits.Pi.map fun i ↦ (a i).toHom)) =
-      Matrix.diagonal a := by
+lemma endPiRingEquivMatrix_endPiMap (a : ι → End A) :
+    endPiRingEquivMatrix A ι (endPiMap (fun _ ↦ A) a) = Matrix.diagonal a := by
   ext i j : 1
   refine End.toHom_injective ?_
   rcases eq_or_ne i j with rfl | h
   · simp
   · simp [Matrix.diagonal_apply_ne _ h, piι_π_of_ne_assoc _ h.symm]
+
+/-- The endomorphism of a power with a diagonal matrix is block-diagonal
+(`AbelianVariety.endPiMap`), with blocks the diagonal entries. -/
+@[simp]
+lemma endPiRingEquivMatrix_symm_diagonal (a : ι → End A) :
+    (endPiRingEquivMatrix A ι).symm (Matrix.diagonal a) = endPiMap (fun _ ↦ A) a :=
+  (RingEquiv.symm_apply_eq _).mpr (endPiRingEquivMatrix_endPiMap A ι a).symm
 
 /-- The rational endomorphism algebra of the power `∏ᶜ fun _ : ι ↦ A` of an abelian variety is the
 algebra of `ι × ι` matrices over the rational endomorphism algebra of `A`. It is obtained from
@@ -116,6 +124,50 @@ def end0PiAlgEquivMatrix : End0 (∏ᶜ fun _ : ι ↦ A) ≃ₐ[ℚ] Matrix ι 
 lemma end0PiAlgEquivMatrix_tmul_apply (q : ℚ) (α : End (∏ᶜ fun _ : ι ↦ A)) (i j : ι) :
     end0PiAlgEquivMatrix A ι (q ⊗ₜ α) i j = q ⊗ₜ endPiRingEquivMatrix A ι α i j := by
   simp [end0PiAlgEquivMatrix]
+
+/-- A block-diagonal rational endomorphism of a power (`AbelianVariety.tensorEndPiMap`) has the
+diagonal matrix of its blocks. -/
+@[simp]
+lemma end0PiAlgEquivMatrix_tensorEndPiMap (a : ι → End0 A) :
+    end0PiAlgEquivMatrix A ι (tensorEndPiMap ℚ (fun _ ↦ A) a) = Matrix.diagonal a := by
+  obtain ⟨x, rfl⟩ := (Algebra.TensorProduct.piRight ℤ ℚ ℚ fun _ : ι ↦ End A).surjective a
+  induction x using TensorProduct.inductionOn with
+  | tmul q b =>
+    ext i j
+    rw [Algebra.TensorProduct.piRight_tmul, tensorEndPiMap_tmul, end0PiAlgEquivMatrix_tmul_apply,
+      endPiRingEquivMatrix_endPiMap,
+      ← Matrix.diagonal_map (f := fun x : End A ↦ q ⊗ₜ[ℤ] x) (tmul_zero _ q), Matrix.map_apply]
+  | add x y hx hy =>
+    rw [map_add, map_add, map_add, hx, hy]
+    exact Matrix.diagonal_add _ _
+
+/-- The rational endomorphism of a power with a diagonal matrix is block-diagonal
+(`AbelianVariety.tensorEndPiMap`), with blocks the diagonal entries. -/
+@[simp]
+lemma end0PiAlgEquivMatrix_symm_diagonal (a : ι → End0 A) :
+    (end0PiAlgEquivMatrix A ι).symm (Matrix.diagonal a) = tensorEndPiMap ℚ (fun _ ↦ A) a :=
+  (AlgEquiv.symm_apply_eq _).mpr (end0PiAlgEquivMatrix_tensorEndPiMap A ι a).symm
+
+/-- The `(i, j)` entry of the rational matrix of a rational endomorphism `α` of a power is its
+component from the `j`-th factor to the `i`-th factor: the composite, with rational
+coefficients, of the inclusion of the `j`-th factor, `α`, and the projection to the `i`-th
+factor. -/
+lemma end0PiAlgEquivMatrix_apply (α : End0 (∏ᶜ fun _ : ι ↦ A)) (i j : ι) :
+    end0PiAlgEquivMatrix A ι α i j = CoefficientHom.endEquiv ℚ A
+      (CoefficientHom.comp (CoefficientHom.ofHom ℚ (piι (fun _ : ι ↦ A) j))
+        (CoefficientHom.comp ((CoefficientHom.endEquiv ℚ _).symm α)
+          (CoefficientHom.ofHom ℚ (Pi.π (fun _ : ι ↦ A) i)))) := by
+  induction α using TensorProduct.inductionOn with
+  | tmul q a =>
+    have ha :
+        (CoefficientHom.endEquiv ℚ _).symm (q ⊗ₜ[ℤ] a) = q ⊗ₜ[ℤ] Additive.ofMul a.toHom := by
+      rw [LinearEquiv.symm_apply_eq, CoefficientHom.endEquiv_tmul, End.ofHom_toHom]
+    have he : endPiRingEquivMatrix A ι a i j =
+        End.ofHom (piι (fun _ : ι ↦ A) j ≫ a.toHom ≫ Pi.π _ i) :=
+      End.toHom_injective (by rw [toHom_endPiRingEquivMatrix_apply, End.toHom_ofHom])
+    simp only [end0PiAlgEquivMatrix_tmul_apply, he, ha, CoefficientHom.ofHom_def,
+      CoefficientHom.comp_tmul, CoefficientHom.endEquiv_tmul, one_mul, mul_one]
+  | add α β hα hβ => simp only [map_add, Matrix.add_apply, LinearMap.add_apply, hα, hβ]
 
 end Matrix
 

@@ -31,11 +31,10 @@ namespace WeierstrassCurve.IsWeaklyHolomorphicModularForm
 private theorem zero_le_order_specializeElliptic_tateCurve_iff
     {k : ℤ} {f : Universal.EllipticRing} (hf : IsWeaklyHolomorphicModularForm k f)
     (R : Type*) [CommRing R] [CharZero R] :
-    0 ≤ (((tateCurve.baseChange ℤ⸨X⸩).map
-      (HahnSeries.mapRingHom (Int.castRingHom R))).specializeElliptic f).order ↔
+    0 ≤ ((tateCurveLaurent R).specializeElliptic f).order ↔
         ∃ p, IsIntegralModularForm k.toNat p ∧ f = algebraMap _ _ p := by
-  rw [specializeElliptic_map, RingHom.comp_apply,
-    HahnSeries.order_mapRingHom_of_injective _ (Int.cast_injective (α := R))]
+  simp only [tateCurveLaurent_def, specializeElliptic_map, RingHom.comp_apply]
+  rw [HahnSeries.order_mapRingHom_of_injective _ (Int.cast_injective (α := R))]
   simpa only [LaurentSeries.coe_algebraMap, mem_range_ofPowerSeries_iff_zero_le_order] using
     hf.specializeElliptic_tateCurve_mem_range_iff
 
@@ -48,8 +47,7 @@ theorem map_specializeElliptic_tateCurve_mem_range_iff
     {R : Type*} [CommRing R] [CharZero R] (d : ℕ+) (u : R⟦X⟧ˣ)
     (σ : R⸨X⸩ →+* R⸨X⸩) (hσ : ∀ p : R⟦X⟧,
       σ p = ((p.subst ((X : R⟦X⟧) ^ (d : ℕ) * (u : R⟦X⟧)) : R⟦X⟧) : R⸨X⸩)) :
-    σ (((tateCurve.baseChange ℤ⸨X⸩).map
-      (HahnSeries.mapRingHom (Int.castRingHom R))).specializeElliptic f) ∈
+    σ ((tateCurveLaurent R).specializeElliptic f) ∈
       Set.range (algebraMap R⟦X⟧ R⸨X⸩) ↔
         ∃ p, IsIntegralModularForm k.toNat p ∧ f = algebraMap _ _ p := by
   have hd : 0 < (d : ℤ) := by exact_mod_cast d.pos
@@ -63,15 +61,13 @@ theorem substAlgEquiv_expand_specializeElliptic_tateCurve_mem_range_iff
     {k : ℤ} {f : Universal.EllipticRing} (hf : IsWeaklyHolomorphicModularForm k f)
     {R : Type*} [CommRing R] [CharZero R] (φ : FormalCoordinate R) (d : ℕ+) :
     substAlgEquiv φ (LaurentSeries.expand R d
-      (((tateCurve.baseChange ℤ⸨X⸩).map
-        (HahnSeries.mapRingHom (Int.castRingHom R))).specializeElliptic f)) ∈
+      ((tateCurveLaurent R).specializeElliptic f)) ∈
       Set.range (algebraMap R⟦X⟧ R⸨X⸩) ↔
         ∃ p, IsIntegralModularForm k.toNat p ∧ f = algebraMap _ _ p := by
   have hlattice (g : R⸨X⸩) :
       g ∈ Set.range (HahnSeries.ofPowerSeries ℤ R) ↔ g ∈ lattice R R 0 :=
     (mem_lattice_zero_iff (f := g)).symm
-  let g := ((tateCurve.baseChange ℤ⸨X⸩).map
-    (HahnSeries.mapRingHom (Int.castRingHom R))).specializeElliptic f
+  let g := (tateCurveLaurent R).specializeElliptic f
   calc
     _ ↔ LaurentSeries.expand R d g ∈ Set.range (algebraMap R⟦X⟧ R⸨X⸩) := by
       simp only [g, LaurentSeries.coe_algebraMap, hlattice, substAlgEquiv_mem_lattice_iff]
@@ -87,8 +83,7 @@ theorem substAlgHom_specializeElliptic_tateCurve_mem_range_iff
     {k : ℤ} {f : Universal.EllipticRing} (hf : IsWeaklyHolomorphicModularForm k f)
     {K : Type*} [Field K] [CharZero K] {ψ : K⟦X⟧} (hψ : PowerSeries.constantCoeff ψ = 0)
     (hψ₀ : ψ ≠ 0) :
-    substAlgHom hψ hψ₀ (((tateCurve.baseChange ℤ⸨X⸩).map
-      (HahnSeries.mapRingHom (Int.castRingHom K))).specializeElliptic f) ∈
+    substAlgHom hψ hψ₀ ((tateCurveLaurent K).specializeElliptic f) ∈
       Set.range (algebraMap K⟦X⟧ K⸨X⸩) ↔
         ∃ p, IsIntegralModularForm k.toNat p ∧ f = algebraMap _ _ p := by
   have hd : 0 < (ψ.order.toNat : ℤ) := by

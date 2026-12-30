@@ -76,12 +76,11 @@ def reverse (S : FlowHyperbolicSplitting I g Λ) : FlowHyperbolicSplitting I g.r
   stable_eq_bot := S.unstable_eq_bot
   unstable_eq_bot := S.stable_eq_bot
   disjoint_span_generator x hx := by
-    rw [Flow.generator_reverse, ← Set.neg_singleton, Submodule.span_neg]
+    rw [Flow.span_generator_reverse]
     exact ((S.isCompl x hx).disjoint.mono_left le_sup_right).symm
   isCompl x hx := by
-    rw [Flow.generator_reverse, ← Set.neg_singleton, Submodule.span_neg, sup_comm]
-    exact (Disjoint.isCompl_sup_right_of_isCompl_sup_left (S.disjoint_span_generator x hx)
-      (S.isCompl x hx)).symm
+    rw [Flow.span_generator_reverse]
+    exact S.isCompl_unstable_sup_span hx
   map_stable x hx t := by rw [Flow.coe_reverse_apply]; exact S.map_unstable x hx (-t)
   map_unstable x hx t := by rw [Flow.coe_reverse_apply]; exact S.map_stable x hx (-t)
   norm_stable_le x hx t ht v hv := by

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.CartanInvolution.Basic
 public import TauCeti.Algebra.Lie.SpecialLinear.Cartan.Basic
 
+import TauCeti.Algebra.Lie.GeneralLinear.Basic
 import TauCeti.Algebra.Lie.SpecialLinear.Killing
 import TauCeti.LinearAlgebra.Matrix.Trace.Positive
 
@@ -20,9 +21,9 @@ involution `LieAlgebra.SpecialLinear.cartanInvolution` is `B_θ(X, Y) = 2 n trac
 `R`.
 
 Over any ordered field `K`, `trace (X * Xᵀ) > 0` for nonzero `X` makes `X ↦ -Xᵀ` a Cartan
-involution of `sl n K` (`LieAlgebra.SpecialLinear.isCartanInvolution_cartanInvolution`), whereas
-`LieEquiv.refl` is not a Cartan involution whenever `1 < Fintype.card n`
-(`LieAlgebra.SpecialLinear.not_isCartanInvolution_refl`).
+involution of `sl n K` (`LieAlgebra.SpecialLinear.isCartanInvolution_cartanInvolution`). Over any
+linearly ordered field `K`, `LieEquiv.refl` is a Cartan involution of `sl n K` if and only if
+`Fintype.card n ≤ 1` (`LieAlgebra.SpecialLinear.isCartanInvolution_refl_iff`).
 
 ## Main results
 
@@ -30,8 +31,8 @@ involution of `sl n K` (`LieAlgebra.SpecialLinear.isCartanInvolution_cartanInvol
   twisted Killing form `B_θ(X, Y) = 2 n trace (X * Yᵀ)`.
 * `LieAlgebra.SpecialLinear.isCartanInvolution_cartanInvolution`: `X ↦ -Xᵀ` is a Cartan
   involution of `sl n K` over every ordered field `K`.
-* `LieAlgebra.SpecialLinear.not_isCartanInvolution_refl`: `LieEquiv.refl` is not a Cartan
-  involution of `sl n K` when `1 < Fintype.card n`.
+* `LieAlgebra.SpecialLinear.isCartanInvolution_refl_iff`: `LieEquiv.refl` is a Cartan involution
+  of `sl n K` if and only if `Fintype.card n ≤ 1`.
 
 ## References
 
@@ -60,48 +61,47 @@ theorem twistedKillingForm_cartanInvolution_apply (X Y : sl n R) :
 
 end CommRing
 
-section OrderedField
+section Field
 
 variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K] [LinearOrder K]
-  [IsStrictOrderedRing K]
 
 /-- **`X ↦ -Xᵀ` is a Cartan involution of `sl n K`** over every ordered field `K`. -/
-theorem isCartanInvolution_cartanInvolution :
+theorem isCartanInvolution_cartanInvolution [IsStrictOrderedRing K] :
     (cartanInvolution n K).IsCartanInvolution := by
-  rw [LieEquiv.isCartanInvolution_iff]
   refine ⟨cartanInvolution_cartanInvolution, fun X hX ↦ ?_⟩
-  rw [← neg_pos, ← LieEquiv.twistedKillingForm_apply, twistedKillingForm_cartanInvolution_apply]
-  have hne : Nonempty n := not_isEmpty_iff.mp fun h ↦ by
-    have := h
-    exact hX (Subtype.ext (Subsingleton.elim _ _))
+  rw [LinearMap.BilinMap.toQuadraticMap_apply, twistedKillingForm_cartanInvolution_apply]
+  have : Nonempty n := not_isEmpty_iff.mp fun _ ↦ hX (Subtype.ext (Subsingleton.elim _ _))
   have : (0 : K) < Fintype.card n := Nat.cast_pos.mpr Fintype.card_pos
-  have htr : 0 < ((X : Matrix n n K) * (X : Matrix n n K)ᵀ).trace :=
+  have : 0 < ((X : Matrix n n K) * (X : Matrix n n K)ᵀ).trace :=
     Matrix.trace_mul_transpose_pos fun h ↦ hX (Subtype.ext h)
   positivity
 
-/-- The identity automorphism is **not** a Cartan involution of `sl n K` whenever
-`1 < Fintype.card n` (in particular for `sl (Fin 2) K`): a nonzero diagonal trace-zero matrix
-`h = E_{ii} - E_{jj}` lies in `cartanP` of `X ↦ -Xᵀ`, so `B(h, h) > 0` while `B_id(h, h) =
--B(h, h)`. -/
-theorem not_isCartanInvolution_refl (hn : 1 < Fintype.card n) :
-    ¬ (LieEquiv.refl : sl n K ≃ₗ⁅K⁆ sl n K).IsCartanInvolution := by
-  intro hθ
-  obtain ⟨i, j, hij⟩ := Fintype.exists_pair_of_one_lt_card hn
-  let H : sl n K := singleSubSingle i j (1 : K)
-  have hH0 : H ≠ 0 := by
-    intro h0
-    have hentry := congrArg (fun M : sl n K ↦ (M : Matrix n n K) i i) h0
-    simp [H, Matrix.single, hij.symm] at hentry
-  have hH_symm : H ∈ (cartanInvolution n K).cartanP := by
-    rw [mem_cartanP_cartanInvolution_iff]
-    simp [H, val_singleSubSingle]
-  have hpos : 0 < killingForm K (sl n K) H H :=
-    isCartanInvolution_cartanInvolution.killingForm_apply_self_pos_of_mem_cartanP hH_symm hH0
-  have hneg : killingForm K (sl n K) H H < 0 := by
-    simpa only [LinearMap.BilinMap.toQuadraticMap_apply, LieEquiv.twistedKillingForm_refl,
-      LinearMap.neg_apply, neg_pos] using hθ.posDef_twistedKillingForm H hH0
-  exact lt_asymm hpos hneg
+/-- The identity automorphism is a Cartan involution of `sl n K` if and only if
+`Fintype.card n ≤ 1`, that is, exactly when `sl n K` is trivial. -/
+theorem isCartanInvolution_refl_iff :
+    (LieEquiv.refl : sl n K ≃ₗ⁅K⁆ sl n K).IsCartanInvolution ↔ Fintype.card n ≤ 1 := by
+  refine ⟨fun hθ ↦ ?_, fun hn ↦ ?_⟩
+  · -- For `1 < card n`, `E_{ij}^2 = 0`, so the twisted Killing form vanishes at `E_{ij}`.
+    by_contra hn
+    obtain ⟨i, j, hij⟩ := Fintype.exists_pair_of_one_lt_card (not_le.mp hn)
+    let E : sl n K := single i j hij (1 : K)
+    have hE0 : E ≠ 0 := by
+      intro h0
+      have := congrArg (fun M : sl n K ↦ (M : Matrix n n K) i j) h0
+      simp [E] at this
+    have hpos := hθ.posDef_twistedKillingForm E hE0
+    simp only [LinearMap.BilinMap.toQuadraticMap_apply, LieEquiv.twistedKillingForm_refl,
+      LinearMap.neg_apply, killingForm_apply, E, val_single,
+      Matrix.single_mul_single_of_ne _ _ _ _ hij.symm, trace_zero, mul_zero, neg_zero,
+      lt_self_iff_false] at hpos
+  · have := Fintype.card_le_one_iff_subsingleton.mp hn
+    refine ⟨fun _ ↦ rfl, fun X hX ↦ absurd (Subtype.ext ?_) hX⟩
+    ext i j
+    obtain rfl := Subsingleton.elim i j
+    have htr := mem_sl_iff.mp X.property
+    rw [Matrix.trace, Fintype.sum_subsingleton _ i] at htr
+    simpa using htr
 
-end OrderedField
+end Field
 
 end LieAlgebra.SpecialLinear

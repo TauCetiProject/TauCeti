@@ -47,33 +47,33 @@ along the splittings of determinant lines of Fredholm operators into direct sums
 along the eigenspaces of an involution commuting with a complex-linear operator, or along finitely
 many Fourier modes, where determinant signs are fixed relative to complex-linear references.
 
-**Conjugation beside a real summand.** Let `T : M → N` be a real-linear map and `D : P → Q` a
-complex-linear map, both with finite-dimensional kernel and cokernel, and consider the direct sum
-`T ⊕ D`, a real-linear map `M × P → N × Q`. Its determinant line is `det T ⊗ det D`
-(`LinearMap.detLineProdMapEquiv`). Let `D' : P' → Q'` be a second complex-linear map and
-`j₁ : P → P'`, `j₂ : Q → Q'` real isomorphisms which anticommute with `I` and intertwine `D` with
-`D'`. Transporting `det (T ⊕ D)` to
-`det (T ⊕ D')` along the commuting square `(-1 × j₁, -1 × j₂)` splits, by the naturality of the
-direct sum isomorphism (`LinearMap.detLineProdMapEquiv_detLineCongr_prodCongr`), into the
-transport of `det T` along `(-1, -1)`, which is multiplication by
-`(-1) ^ (dim ker T + dim coker T)` (`LinearMap.detLineCongr_neg_apply`), and the transport of
-`det D` along `(j₁, j₂)`, which carries a complex positive element to `(-1) ^ (k + c)` times a
-complex positive element, `k` and `c` being the complex dimensions of the kernel and cokernel of
-`D` (`LinearMap.IsComplexPositiveDetLine.neg_one_pow_smul_detLineCongr`). So an element
-`x ⊗ z` with `z` complex positive is carried to
+**Conjugation beside a real summand.** Let `T : M → N` and `T' : M' → N'` be real-linear maps
+intertwined by isomorphisms `e₁ : M → M'` and `e₂ : N → N'`, and let `D : P → Q` and `D' : P' → Q'`
+be complex-linear maps intertwined by real isomorphisms `j₁ : P → P'` and `j₂ : Q → Q'` which
+anticommute with `I`, all with finite-dimensional kernels and cokernels. The determinant line of
+the direct sum `T ⊕ D`, a real-linear map `M × P → N × Q`, is `det T ⊗ det D`
+(`LinearMap.detLineProdMapEquiv`). Transporting `det (T ⊕ D)` to `det (T' ⊕ D')` along the
+commuting square `(-e₁ × j₁, -e₂ × j₂)` splits, by the naturality of the direct sum isomorphism
+(`LinearMap.detLineProdMapEquiv_detLineCongr_prodCongr`), into the transport of `det T` along
+`(-e₁, -e₂)`, which is `(-1) ^ (dim ker T + dim coker T)` times the transport along `(e₁, e₂)`
+(`LinearMap.detLineCongr_neg_apply`), and the transport of `det D` along `(j₁, j₂)`, which carries a
+complex positive element to `(-1) ^ (k + c)` times a complex positive element, `k` and `c` being the
+complex dimensions of the kernel and cokernel of `D`
+(`LinearMap.IsComplexPositiveDetLine.neg_one_pow_smul_detLineCongr`). So an element `x ⊗ z` with
+`z` complex positive is carried to
 
-`(-1) ^ (dim ker T + dim coker T + k + c) • x ⊗ z'`
+`(-1) ^ (dim ker T + dim coker T + k + c) • x' ⊗ z'`
 
-with `z'` complex positive for `D'`
+with `x'` the transport of `x` along `(e₁, e₂)` and `z'` complex positive for `D'`
 (`LinearMap.IsComplexPositiveDetLine.exists_detLineCongr_neg_prodCongr`).
 
 This is the linear algebra of the determinant sign of charge conjugation in Seiberg–Witten
 theory. After a homotopy through operators of order zero, the gauge-fixed linearization of the
 Seiberg–Witten equations at a reducible configuration is the direct sum of the real deformation
 operator `T = (-2 d*, d⁺)` on imaginary one-forms and the complex Dirac operator `D`. Charge
-conjugation negates imaginary forms and acts on spinors by the quaternionic structure, a
-conjugate-linear isomorphism intertwining the Dirac operators of a `Spinᶜ` structure and of its
-conjugate. With `dim ker T = b₁` and `dim coker T = 1 + b⁺`, the sign is
+conjugation negates imaginary forms, identifies the self-dual two-forms of a `Spinᶜ` structure and
+of its conjugate, and acts on spinors by the quaternionic structure, a conjugate-linear isomorphism
+intertwining the two Dirac operators. With `dim ker T = b₁` and `dim coker T = 1 + b⁺`, the sign is
 `ε_det = (-1) ^ (1 + b₁ + b⁺ + ind_ℂ D)`.
 
 The kernel and cokernel of the underlying real-linear map of `D` are finite-dimensional over `ℝ`
@@ -90,9 +90,9 @@ as soon as those of `D` are over `ℂ` (`LinearMap.finite_ker_restrictScalars`,
   `LinearMap.IsComplexPositiveDetLine.exists_detLineProdMapEquiv_detLineCongrOfEq_eq_tmul`: the
   direct sum isomorphism of determinant lines respects complex orientations.
 * `LinearMap.IsComplexPositiveDetLine.exists_detLineCongr_neg_prodCongr`: the transport of
-  `det (T ⊕ D)` along `(-1 × j₁, -1 × j₂)` multiplies `x ⊗ z`, for `z` complex positive, by
-  `(-1) ^ (dim ker T + dim coker T + k + c)`, up to replacing `z` by a complex positive element of
-  `det D'`.
+  `det (T ⊕ D)` along `(-e₁ × j₁, -e₂ × j₂)` multiplies `x ⊗ z`, for `z` complex positive, by
+  `(-1) ^ (dim ker T + dim coker T + k + c)`, up to replacing `x` by its transport along `(e₁, e₂)`
+  and `z` by a complex positive element of `det D'`.
 
 ## References
 
@@ -318,44 +318,53 @@ end ComplexSummands
 
 section Conjugation
 
-variable {M N P Q P' Q' : Type*} [AddCommGroup M] [Module ℝ M] [AddCommGroup N] [Module ℝ N]
+variable {M N M' N' P Q P' Q' : Type*} [AddCommGroup M] [Module ℝ M] [AddCommGroup N] [Module ℝ N]
+  [AddCommGroup M'] [Module ℝ M'] [AddCommGroup N'] [Module ℝ N']
   [AddCommGroup P] [Module ℂ P] [Module ℝ P] [IsScalarTower ℝ ℂ P]
   [AddCommGroup Q] [Module ℂ Q] [Module ℝ Q] [IsScalarTower ℝ ℂ Q]
   [AddCommGroup P'] [Module ℂ P'] [Module ℝ P'] [IsScalarTower ℝ ℂ P']
   [AddCommGroup Q'] [Module ℂ Q'] [Module ℝ Q'] [IsScalarTower ℝ ℂ Q']
   (T : M →ₗ[ℝ] N) [FiniteDimensional ℝ (ker T)] [FiniteDimensional ℝ (N ⧸ range T)]
+  {T' : M' →ₗ[ℝ] N'} [FiniteDimensional ℝ (ker T')] [FiniteDimensional ℝ (N' ⧸ range T')]
   {D : P →ₗ[ℂ] Q} [FiniteDimensional ℂ (ker D)] [FiniteDimensional ℂ (Q ⧸ range D)]
   {D' : P' →ₗ[ℂ] Q'} [FiniteDimensional ℂ (ker D')] [FiniteDimensional ℂ (Q' ⧸ range D')]
+  (e₁ : M ≃ₗ[ℝ] M') (e₂ : N ≃ₗ[ℝ] N') (he : T' ∘ₗ e₁.toLinearMap = e₂.toLinearMap ∘ₗ T)
   (j₁ : P ≃ₗ[ℝ] P') (j₂ : Q ≃ₗ[ℝ] Q')
   (hj : D'.restrictScalars ℝ ∘ₗ j₁.toLinearMap = j₂.toLinearMap ∘ₗ D.restrictScalars ℝ)
 
-/-- **The determinant sign of a conjugation on a real plus complex operator.** Let `j₁` and `j₂`
-be real isomorphisms anticommuting with `I` and intertwining the complex-linear maps `D` and
-`D'`. The transport of `det (T ⊕ D)` to `det (T ⊕ D')` along `(-1 × j₁, -1 × j₂)` carries the
-element `x ⊗ z` of `det T ⊗ det D`, for `z` complex positive, to
-`(-1) ^ (dim ker T + dim coker T + k + c)` times `x ⊗ z'` for a complex positive `z'`, where `k`
+/-- **The determinant sign of a conjugation on a real plus complex operator.** Let `e₁` and `e₂`
+be isomorphisms intertwining the real maps `T` and `T'`, and let `j₁` and `j₂` be real isomorphisms
+anticommuting with `I` and intertwining the complex-linear maps `D` and `D'`. The transport of
+`det (T ⊕ D)` to `det (T' ⊕ D')` along `(-e₁ × j₁, -e₂ × j₂)` carries the element `x ⊗ z` of
+`det T ⊗ det D`, for `z` complex positive, to `(-1) ^ (dim ker T + dim coker T + k + c)` times
+`x' ⊗ z'`, where `x'` is the transport of `x` along `(e₁, e₂)`, `z'` is complex positive, and `k`
 and `c` are the complex dimensions of the kernel and cokernel of `D`. Both elements are read
 through `LinearMap.detLineProdMapEquiv`. -/
 theorem IsComplexPositiveDetLine.exists_detLineCongr_neg_prodCongr
     (hj₁ : ∀ x, j₁ (I • x) = -(I • j₁ x)) (hj₂ : ∀ y, j₂ (I • y) = -(I • j₂ y))
     (x : T.detLine) {z : (D.restrictScalars ℝ).detLine} (hz : D.IsComplexPositiveDetLine z) :
     ∃ z', D'.IsComplexPositiveDetLine z' ∧
-      (T.prodMap (D.restrictScalars ℝ)).detLineCongr ((LinearEquiv.neg ℝ).prodCongr j₁)
-          ((LinearEquiv.neg ℝ).prodCongr j₂)
-          (prodMap_comp_prodCongr_eq_of_comp_eq (comp_neg_eq_neg_comp T) hj)
+      (T.prodMap (D.restrictScalars ℝ)).detLineCongr
+          (((LinearEquiv.neg ℝ).trans e₁).prodCongr j₁)
+          (((LinearEquiv.neg ℝ).trans e₂).prodCongr j₂)
+          (prodMap_comp_prodCongr_eq_of_comp_eq
+            (comp_trans_eq_of_comp_eq (comp_neg_eq_neg_comp T) he) hj)
           ((detLineProdMapEquiv T (D.restrictScalars ℝ)).symm (x ⊗ₜ z)) =
         (-1 : ℝ) ^ (finrank ℝ (ker T) + finrank ℝ (N ⧸ range T) +
             (finrank ℂ (ker D) + finrank ℂ (Q ⧸ range D))) •
-          (detLineProdMapEquiv T (D'.restrictScalars ℝ)).symm (x ⊗ₜ z') := by
+          (detLineProdMapEquiv T' (D'.restrictScalars ℝ)).symm
+            (T.detLineCongr e₁ e₂ he x ⊗ₜ z') := by
   set c := finrank ℂ (ker D) + finrank ℂ (Q ⧸ range D)
   refine ⟨(-1 : ℝ) ^ c • (D.restrictScalars ℝ).detLineCongr j₁ j₂ hj z,
     hz.neg_one_pow_smul_detLineCongr j₁ j₂ hj hj₁ hj₂, ?_⟩
-  apply (detLineProdMapEquiv T (D'.restrictScalars ℝ)).injective
+  apply (detLineProdMapEquiv T' (D'.restrictScalars ℝ)).injective
   have h := detLineProdMapEquiv_detLineCongr_prodCongr T (D.restrictScalars ℝ)
-    (LinearEquiv.neg ℝ) (LinearEquiv.neg ℝ) j₁ j₂ (comp_neg_eq_neg_comp T) hj
+    ((LinearEquiv.neg ℝ).trans e₁) ((LinearEquiv.neg ℝ).trans e₂) j₁ j₂
+    (comp_trans_eq_of_comp_eq (comp_neg_eq_neg_comp T) he) hj
     ((detLineProdMapEquiv T (D.restrictScalars ℝ)).symm (x ⊗ₜ z))
   refine h.trans ?_
   simp only [LinearEquiv.apply_symm_apply, map_smul, map_tmul, LinearEquiv.coe_toLinearMap,
+    detLineCongr_trans T _ _ (comp_neg_eq_neg_comp T) e₁ e₂ he, LinearEquiv.trans_apply,
     detLineCongr_neg_apply, tmul_smul, smul_tmul', smul_smul, ← pow_add]
   -- The exponents differ by the even number `c + c`.
   rw [add_assoc _ c c, pow_add _ _ (c + c), Even.neg_one_pow ⟨c, rfl⟩, mul_one]

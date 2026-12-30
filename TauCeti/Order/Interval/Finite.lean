@@ -28,7 +28,12 @@ property of closed intervals by checking it on such pieces and gluing at shared 
 
 Between two points `a₀ < a₁` of a finite set `C` in a linear order, the points of `C ∩ [a₀, a₁]`
 can be listed in increasing order `a₀ = d 0 < ⋯ < d (m + 1) = a₁`, with no point of `C` between
-two consecutive ones (`Set.Finite.exists_strictMono_fin_consecutive`). In a densely ordered linear
+two consecutive ones (`Set.Finite.exists_strictMono_fin_consecutive`). Any two points `a ≤ b` are
+likewise joined by a grid `a = τ 0 < ⋯ < τ n = b` with no point of a given finset `D` strictly
+between two consecutive terms (`Finset.exists_strictMonoOn_Iic_forall_notMem_Ioo`): a finite sum of
+indicators of intervals `(s, t]` with endpoints in `D` is constant on each `(τ k, τ (k + 1)]`.
+
+In a densely ordered linear
 order there is also a finite version with exactly one point of `C` in each band: points
 `b 0 < ⋯ < b m` chosen strictly between consecutive points of `C ∩ [a₀, a₁]` avoid `C`, and
 `[a₀, b 0]`, each `[b i, b (i + 1)]` and `[b m, a₁]` contain exactly one point of `C`
@@ -150,6 +155,27 @@ theorem Set.Finite.exists_strictMono_fin_consecutive {α : Type*} [LinearOrder �
     rw [Fin.lt_def, Fin.val_castSucc] at h₁
     rw [Fin.lt_def, Fin.val_succ] at h₂
     omega
+
+/-- For `a ≤ b` and a finset `D` of a linear order, there is a strictly increasing finite sequence
+from `a` to `b` with no point of `D` strictly between two consecutive terms. -/
+theorem Finset.exists_strictMonoOn_Iic_forall_notMem_Ioo {α : Type*} [LinearOrder α]
+    (D : Finset α) {a b : α} (hab : a ≤ b) :
+    ∃ (n : ℕ) (τ : ℕ → α), StrictMonoOn τ (Iic n) ∧ τ 0 = a ∧ τ n = b ∧
+      ∀ k < n, ∀ x ∈ D, x ∉ Ioo (τ k) (τ (k + 1)) := by
+  rcases hab.eq_or_lt with rfl | hab
+  · exact ⟨0, fun _ ↦ a, by simp [StrictMonoOn], rfl, rfl, by simp⟩
+  -- List the points of `D` in `[a, b]`, together with `a` and `b`, and freeze the list at `b`.
+  obtain ⟨m, d, hd, -, hd0, hdl, hgap⟩ :=
+    ((D.finite_toSet.insert b).insert a).exists_strictMono_fin_consecutive (by simp) (by simp) hab
+  let τ (k : ℕ) : α := d ⟨min k (m + 1), by omega⟩
+  have hτ {k : ℕ} (hk : k ≤ m + 1) : τ k = d ⟨k, by omega⟩ := by
+    simp only [τ, min_eq_left hk]
+  refine ⟨m + 1, τ, fun i hi j hj hij ↦ ?_, (hτ (Nat.zero_le _)).trans hd0,
+    (hτ le_rfl).trans hdl, fun k hk x hx hxk ↦ ?_⟩
+  · rw [hτ hi, hτ hj]
+    exact hd hij
+  · rw [hτ hk.le, hτ hk] at hxk
+    exact hgap ⟨k, hk⟩ (.inr (.inr hx)) hxk.1 hxk.2
 
 /-- **Finitely many points separating a finite set between two of its points.** Let `C` be a
 finite subset of a densely ordered linear order and let `a₀ < a₁` be two of its points. There are

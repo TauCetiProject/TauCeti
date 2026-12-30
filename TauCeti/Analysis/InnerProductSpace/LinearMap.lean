@@ -15,7 +15,8 @@ sesquilinear map `innerₛₗ 𝕜` (`ContinuousLinearMap.toLinearMap₁₂_inne
 bilinear form `innerₗ E`, which is defined as `innerₛₗ ℝ`. Together with the conversion rules
 of `TauCeti/Topology/Algebra/Module/Spaces/ContinuousLinearMap.lean`, this turns metric lowerings
 `innerSL ℝ ∘L T` into the bilinear forms `innerₗ E ∘ₗ T`, to which the algebraic API of bilinear
-forms applies.
+forms applies. Over `ℝ`, `innerSL ℝ` used as a bilinear map `E →L[ℝ] E →L[ℝ] ℝ` evaluates to the
+inner product (`innerSL_real_apply_apply`).
 
 An operator `T` whose matrix coefficients satisfy `‖⟪η, T ξ⟫‖ ≤ C ‖ξ‖ ‖η‖` has norm at most `C`
 (`ContinuousLinearMap.opNorm_le_of_norm_inner_le`), and the coefficients of a bilinear map `T`
@@ -33,6 +34,14 @@ A linear map multiplying all norms by `c` multiplies inner products by `c²`
 public section
 
 open scoped InnerProductSpace
+
+/-- The evaluation of `innerSL ℝ` used as a bilinear map. The coercion is written out because
+`innerSL ℝ` is by definition semilinear for the conjugation of `ℝ`, not for the identity, so that
+`innerSL_apply_apply` does not rewrite this form. -/
+@[simp]
+theorem innerSL_real_apply_apply {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (x y : E) : DFunLike.coe (F := E →L[ℝ] E →L[ℝ] ℝ) (innerSL ℝ) x y = ⟪x, y⟫_ℝ :=
+  innerSL_apply_apply (𝕜 := ℝ) x y
 
 namespace ContinuousLinearMap
 

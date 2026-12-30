@@ -8,12 +8,16 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Analysis.Complex.RootsOfUnity.Circle
 public import TauCeti.Geometry.Symplectic.Complex.Line
 public import TauCeti.Geometry.Symplectic.Prod.Basic
 public import TauCeti.Geometry.Toric.WeightedCircle.Basic
+import Mathlib.Analysis.Complex.Isometry
+import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
 # Slice charts of the weighted ellipsoid quotient
@@ -61,6 +65,9 @@ slice charts, over `z₁ ≠ 0` and over `z₂ ≠ 0`, retaining the finite stab
 * **Smoothness.** The slices are smooth on their open discs (`TauCeti.Toric.weightedSliceDisc`,
   `TauCeti.Toric.contDiffOn_weightedSliceFst`, `TauCeti.Toric.contDiffOn_weightedSliceSnd`), where
   the square root of `(2 ε - b |w|²) / a` is positive.
+* **Rotations of the discs.** The circle acts on each open disc by rotations
+  (`TauCeti.Toric.discRotation`), which preserve Lebesgue measure
+  (`TauCeti.Toric.measurePreserving_discRotation`). The residual groups act through them.
 * **Weight one.** When the weight `a` is `1`, the residual group `ℤ / a` is trivial and the slice
   chart over `z₁ ≠ 0` is injective (`TauCeti.Toric.weightedSliceChartFst_one_injective`): there the
   orbit space is an ordinary disc rather than a cone. Likewise for `b = 1` and the slice over
@@ -506,7 +513,7 @@ theorem stdComplexSymplecticForm_prod_fderiv_weightedSliceSnd (hb : 0 < b) {u : 
     ContinuousLinearMap.coe_comp, Function.comp_apply, Complex.ofRealCLM_apply,
     ContinuousLinearMap.coe_id', id_eq, stdComplexSymplecticForm_ofReal, add_zero]
 
-/-! ### Smoothness of the slices -/
+/-! ### The slice discs -/
 
 variable (b ε) in
 /-- The open disc `b |w|² < 2 ε` of `ℂ`, the domain of the slice over `z₁ ≠ 0` of the ellipsoid
@@ -528,6 +535,52 @@ theorem weightedSliceDisc_mul_mul {k : ℕ} (hk : k ≠ 0) :
   ext w
   simp only [SetLike.mem_coe, mem_weightedSliceDisc, Nat.cast_mul, mul_assoc,
     mul_left_comm (2 : ℝ), mul_lt_mul_iff_right₀ hk']
+
+/-! ### Rotations of the slice discs -/
+
+variable (b ε) in
+/-- The rotation `w ↦ ζ w` of the disc `b |w|² < 2 ε` by an element `ζ` of the circle. -/
+def discRotation (ζ : Circle) (w : weightedSliceDisc b ε) : weightedSliceDisc b ε :=
+  ⟨(ζ : ℂ) * w, by simpa [-SetLike.coe_mem] using mem_weightedSliceDisc.1 w.property⟩
+
+@[simp]
+theorem coe_discRotation (ζ : Circle) (w : weightedSliceDisc b ε) :
+    (discRotation b ε ζ w : ℂ) = ζ * w :=
+  (rfl)
+
+/-- The rotation of the disc `b |w|² < 2 ε` by `1` is the identity. -/
+@[simp]
+theorem discRotation_one (w : weightedSliceDisc b ε) : discRotation b ε 1 w = w :=
+  Subtype.ext (by simp)
+
+/-- The rotation of the disc `b |w|² < 2 ε` by a product is the composite of the rotations. -/
+theorem discRotation_mul (ζ ξ : Circle) (w : weightedSliceDisc b ε) :
+    discRotation b ε (ζ * ξ) w = discRotation b ε ζ (discRotation b ε ξ w) :=
+  Subtype.ext (by simp [mul_assoc])
+
+/-- The rotations of the disc `b |w|² < 2 ε` are continuous. -/
+theorem continuous_discRotation (ζ : Circle) : Continuous (discRotation b ε ζ) :=
+  (continuous_const.mul continuous_subtypeVal).subtype_mk _
+
+open MeasureTheory in
+/-- The rotations of the disc `b |w|² < 2 ε` preserve Lebesgue measure. -/
+theorem measurePreserving_discRotation (ζ : Circle) :
+    MeasurePreserving (discRotation b ε ζ) (volume.comap Subtype.val)
+      (volume.comap Subtype.val) := by
+  have hD := (weightedSliceDisc b ε).isOpen.measurableSet
+  have hι : MeasurableEmbedding (Subtype.val : weightedSliceDisc b ε → ℂ) := .subtypeVal hD
+  refine .of_comp_eq_comp hι.measurable hι (F := rotation ζ) ?_
+    (funext fun w ↦ (coe_discRotation ζ w).trans (rotation_apply ζ w).symm)
+  have hmap : (volume.comap Subtype.val).map (Subtype.val : weightedSliceDisc b ε → ℂ) =
+      volume.restrict (weightedSliceDisc b ε) :=
+    map_comap_subtypeVal hD _
+  rw [hmap]
+  have hpre : rotation ζ ⁻¹' (weightedSliceDisc b ε : Set ℂ) = weightedSliceDisc b ε := by
+    ext w
+    simp [-SetLike.coe_mem]
+  simpa only [hpre] using (rotation ζ).measurePreserving.restrict_preimage hD
+
+/-! ### Smoothness of the slices on their discs -/
 
 /-- The slice over `z₁ ≠ 0` is smooth on the open disc `b |w|² < 2 ε`. -/
 theorem contDiffOn_weightedSliceFst (ha : 0 < a) :

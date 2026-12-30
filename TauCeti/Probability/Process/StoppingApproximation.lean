@@ -11,25 +11,45 @@ public import TauCeti.Topology.Instances.NNReal.Dyadic.Grid
 import Mathlib.Algebra.Order.Floor.Semiring
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
-import TauCeti.Probability.Process.StoppedValue
+import Mathlib.Topology.Order.LeftRightNhds
+import TauCeti.Probability.Process.Filtration.RightCont
+import TauCeti.Probability.Process.StoppedValue.Basic
+import TauCeti.Probability.Process.Stopping
 
 /-!
-# Dyadic approximation of stopping times
+# Approximation of stopping times from above
 
-Round a nonnegative stopping time upwards to the grid of mesh `2⁻ⁿ`, leaving infinity
-unchanged. The resulting times have countable range, remain stopping times on the original
-filtration, decrease to the original time, and preserve zero. No completeness or right
-continuity of the filtration is needed. These approximations allow countable-range sampling
-identities to be passed to right-continuous processes at bounded stopping times, and show
-that the restarted increment path `t ↦ X (τ + t) - X τ` of an almost-surely right-continuous
-process into a pseudo-metrizable Borel group whose shifted increment paths are a.e.-measurable is
-almost-everywhere measurable in the product σ-algebra on path space
+On a second-countable linear order every stopping time is the decreasing limit of stopping times
+with finitely many values
+(`MeasureTheory.IsStoppingTime.exists_seq_antitone_finite_range_tendsto`): the approximating times
+are the least points above it of growing finite sets of times. If the stopping time is bounded by
+`t`, they can be chosen bounded by `t`
+(`MeasureTheory.IsStoppingTime.exists_seq_antitone_finite_range_tendsto_of_le_const`). The values of
+an almost surely right-continuous process along times which tend to a finite time and are eventually
+above it converge almost surely (`TauCeti.ae_tendsto_stoppedValue_of_tendsto_of_le`). The process
+stopped at such times converges at every deterministic time
+(`TauCeti.tendsto_stoppedProcess_of_tendsto_of_le`), also if the limit time is infinite. The rest of
+the file concerns the time index `ℝ≥0`, where the dyadic grids give an explicit approximation.
+
+Round a nonnegative stopping time upwards to the grid of mesh `2⁻ⁿ`, leaving infinity unchanged. The
+resulting times have countable range, remain stopping times on the original filtration, decrease to
+the original time, and preserve zero. No completeness or right continuity of the filtration is
+needed. These approximations allow countable-range sampling identities to be passed to
+right-continuous processes at bounded stopping times. A finite stopping time is thus a limit from
+above of rational stopping times (`MeasureTheory.IsStoppingTime.exists_seq_nnrat_tendsto`). The
+dyadic approximations also show that the restarted increment path `t ↦ X (τ + t) - X τ` of an
+almost-surely right-continuous process into a pseudo-metrizable Borel group whose shifted increment
+paths are a.e.-measurable is almost-everywhere measurable in the product σ-algebra on path space
 (`MeasureTheory.IsStoppingTime.aemeasurable_stoppedValue_add_const_sub_stoppedValue`).
 The same approximation shows that a process with measurable coordinates and pseudo-metrizable
 Borel values is almost-everywhere measurable at any stopping time when its paths are almost surely
 right-continuous at the finite stopped time
 (`MeasureTheory.IsStoppingTime.aemeasurable_stoppedValue`), without adaptation or a
 finite-measure assumption.
+
+Finite stopping times for the right-continuation of the filtration are delayed a little before they
+are rounded, and so become stopping times for the filtration itself
+(`MeasureTheory.Filtration.exists_seq_forall_isStoppingTime_comp_of_rightCont`).
 
 Stopped-value convergence is asserted only at finite times: the native value at infinity
 is a fallback, not a terminal path limit.
@@ -220,6 +240,35 @@ theorem tendsto_stoppedValue_of_tendsto_of_le {α Ω E ι : Type*} [TopologicalS
     exact WithTop.untopA_mono ha hle
   simpa only [stoppedValue, Function.comp_def] using hX.tendsto.comp h
 
+/-- The values of an almost surely right-continuous process along random times which almost surely
+tend to an almost surely finite time `τ`, and are eventually above it, converge almost surely to its
+value at `τ`. No measurability is needed. -/
+theorem ae_tendsto_stoppedValue_of_tendsto_of_le {α Ω E ι : Type*} [TopologicalSpace E]
+    [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [Nonempty ι] {mΩ : MeasurableSpace Ω}
+    {μ : Measure Ω} {X : ι → Ω → E} {l : Filter α} {σ : α → Ω → WithTop ι} {τ : Ω → WithTop ι}
+    (hτ : ∀ᵐ ω ∂μ, τ ω ≠ ⊤) (hσ : ∀ᵐ ω ∂μ, Tendsto (σ · ω) l (𝓝 (τ ω)))
+    (hle : ∀ᵐ ω ∂μ, ∀ᶠ a in l, τ ω ≤ σ a ω) (hX : ∀ᵐ ω ∂μ, IsRightContinuous (X · ω)) :
+    ∀ᵐ ω ∂μ, Tendsto (fun a ↦ stoppedValue X (σ a) ω) l (𝓝 (stoppedValue X τ ω)) := by
+  filter_upwards [hτ, hσ, hle, hX] with ω hτω hσω hleω hXω
+  exact tendsto_stoppedValue_of_tendsto_of_le X hτω hσω hleω
+    (continuousWithinAt_Ioi_iff_Ici.1 (hXω _))
+
+/-- At every deterministic time `t`, the values of a process stopped at random times which tend from
+above to `τ` converge to its value stopped at `τ`, if the path is right-continuous at `min t τ`. The
+time `τ` may be infinite, and no measurability is needed. -/
+theorem tendsto_stoppedProcess_of_tendsto_of_le {α Ω E ι : Type*} [TopologicalSpace E]
+    [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [Nonempty ι]
+    (X : ι → Ω → E) {l : Filter α} {σ : α → Ω → WithTop ι} {τ : Ω → WithTop ι} (t : ι) {ω : Ω}
+    (hσ : Tendsto (σ · ω) l (𝓝 (τ ω))) (hle : ∀ᶠ a in l, τ ω ≤ σ a ω)
+    (hX : ContinuousWithinAt (X · ω) (Ici (min (t : WithTop ι) (τ ω)).untopA)
+      (min (t : WithTop ι) (τ ω)).untopA) :
+    Tendsto (fun a ↦ stoppedProcess X (σ a) t ω) l (𝓝 (stoppedProcess X τ t ω)) := by
+  simp only [stoppedProcess_eq_stoppedValue_apply]
+  exact tendsto_stoppedValue_of_tendsto_of_le X
+    (σ := fun a ω ↦ min (t : WithTop ι) (σ a ω)) (τ := fun ω ↦ min (t : WithTop ι) (τ ω))
+    (min_lt_of_left_lt (WithTop.coe_lt_top t)).ne (tendsto_const_nhds.min hσ)
+    (hle.mono fun _ h ↦ min_le_min_left _ h) hX
+
 /-- Right-continuous paths converge along the dyadic approximations at a finite random time.
 No measurability hypothesis is needed for this pathwise assertion. -/
 theorem tendsto_stoppedValue_dyadicCeilTime {Ω E : Type*} [TopologicalSpace E]
@@ -237,21 +286,65 @@ theorem tendsto_stoppedProcess_dyadicCeilTime {Ω E : Type*} [TopologicalSpace E
     (hX : ContinuousWithinAt (fun u => X u ω)
       (Ici (min (t : WithTop ℝ≥0) (τ ω)).untopA) (min (t : WithTop ℝ≥0) (τ ω)).untopA) :
     Tendsto (fun n => stoppedProcess X (fun ω => dyadicCeilTime n (τ ω)) t ω)
-      atTop (𝓝 (stoppedProcess X τ t ω)) := by
-  have hfinite : min (t : WithTop ℝ≥0) (τ ω) ≠ ⊤ :=
-    ne_of_lt (lt_of_le_of_lt (min_le_left _ _) (WithTop.coe_lt_top t))
-  have hmin : Tendsto (fun n => min (t : WithTop ℝ≥0) (dyadicCeilTime n (τ ω)))
-      atTop (𝓝 (min (t : WithTop ℝ≥0) (τ ω))) :=
-    tendsto_const_nhds.min (tendsto_dyadicCeilTime (τ ω))
-  simp only [stoppedProcess_eq_stoppedValue_apply]
-  exact tendsto_stoppedValue_of_tendsto_of_le X
-      (σ := fun n ω => min (t : WithTop ℝ≥0) (dyadicCeilTime n (τ ω)))
-      (τ := fun ω => min (t : WithTop ℝ≥0) (τ ω)) (ω := ω) hfinite hmin
-      (Eventually.of_forall fun n => min_le_min_left _ (le_dyadicCeilTime n _)) hX
+      atTop (𝓝 (stoppedProcess X τ t ω)) :=
+  tendsto_stoppedProcess_of_tendsto_of_le X t (tendsto_dyadicCeilTime (τ ω))
+    (Eventually.of_forall fun n => le_dyadicCeilTime n _) hX
 
 end TauCeti
 
 namespace MeasureTheory.IsStoppingTime
+
+/-- Every stopping time on a second-countable linear order is the pointwise limit of a decreasing
+sequence of stopping times which are above it and take finitely many values. Neither density of the
+order nor right continuity of the filtration is needed. -/
+theorem exists_seq_antitone_finite_range_tendsto {Ω ι : Type*} [LinearOrder ι] [Nonempty ι]
+    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω}
+    {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) :
+    ∃ σ : ℕ → Ω → WithTop ι, (∀ n, IsStoppingTime ℱ (σ n)) ∧ (∀ n, (range (σ n)).Finite) ∧
+      Antitone σ ∧ (∀ n, τ ≤ σ n) ∧ ∀ ω, Tendsto (σ · ω) atTop (𝓝 (τ ω)) := by
+  classical
+  -- Enumerate a countable set of times which approximates every time from above.
+  obtain ⟨D, -, hDc, hD⟩ := exists_countable_subset_mem_closure_inter_Ici (univ : Set ι)
+  obtain ⟨d, hd⟩ := countable_iff_exists_subset_range.1 hDc
+  -- The `n`-th time is the least of the first `n` points of the enumeration at or above `τ`.
+  let s (n : ℕ) : Finset ι := (Finset.range n).image d
+  let σ (n : ℕ) (ω : Ω) : WithTop ι := ({x ∈ s n | τ ω ≤ x} : Finset ι).min
+  have hle_σ (n : ℕ) (ω : Ω) : τ ω ≤ σ n ω := Finset.le_min fun x hx ↦ (Finset.mem_filter.1 hx).2
+  refine ⟨σ, fun n ↦ hτ.finset_min_filter_le (s n), fun n ↦ ?_, fun n k hnk ω ↦ ?_, hle_σ,
+    fun ω ↦ ?_⟩
+  · refine ((s n).powerset.finite_toSet.image Finset.min).subset ?_
+    rintro _ ⟨ω, rfl⟩
+    exact ⟨_, Finset.mem_powerset.2 (Finset.filter_subset _ _), rfl⟩
+  · exact Finset.min_mono (Finset.filter_subset_filter _
+      (Finset.image_subset_image (Finset.range_mono hnk)))
+  · refine tendsto_order.2 ⟨fun a ha ↦ .of_forall fun n ↦ ha.trans_le (hle_σ n ω), fun b hb ↦ ?_⟩
+    obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 hb.ne_top
+    obtain ⟨x, hxb, hxD, htx⟩ := mem_closure_iff.1 (hD t (mem_univ t)) _
+      (isOpen_Iio.preimage WithTop.continuous_coe) (mem_preimage.2 (ht ▸ hb : (t : WithTop ι) < b))
+    obtain ⟨i, rfl⟩ := hd hxD
+    filter_upwards [eventually_gt_atTop i] with n hn
+    exact (Finset.min_le (Finset.mem_filter.2 ⟨Finset.mem_image_of_mem d (Finset.mem_range.2 hn),
+      ht ▸ WithTop.coe_le_coe.2 htx⟩)).trans_lt hxb
+
+/-- On a second-countable linear order, a stopping time bounded by `t` is the pointwise limit of a
+decreasing sequence of stopping times which are above it, bounded by `t`, and take finitely many
+values. -/
+theorem exists_seq_antitone_finite_range_tendsto_of_le_const {Ω ι : Type*} [LinearOrder ι]
+    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω}
+    {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} {t : ι} (hτ : IsStoppingTime ℱ τ)
+    (hb : ∀ ω, τ ω ≤ t) :
+    ∃ σ : ℕ → Ω → WithTop ι, (∀ n, IsStoppingTime ℱ (σ n)) ∧ (∀ n, (range (σ n)).Finite) ∧
+      Antitone σ ∧ (∀ n, τ ≤ σ n) ∧ (∀ n ω, σ n ω ≤ t) ∧
+        ∀ ω, Tendsto (σ · ω) atTop (𝓝 (τ ω)) := by
+  have : Nonempty ι := ⟨t⟩
+  obtain ⟨σ, hσ, hfin, hanti, hle, hlim⟩ := hτ.exists_seq_antitone_finite_range_tendsto
+  refine ⟨fun n ω ↦ min (σ n ω) t, fun n ↦ (hσ n).min_const t, fun n ↦ ?_,
+    fun n k hnk ω ↦ min_le_min_right _ (hanti hnk ω), fun n ω ↦ le_min (hle n ω) (hb ω),
+    fun n ω ↦ min_le_right _ _, fun ω ↦ ?_⟩
+  · rw [range_comp' (min · (t : WithTop ι)) (σ n)]
+    exact (hfin n).image _
+  · simpa only [min_eq_left (hb ω)] using
+      (hlim ω).min (tendsto_const_nhds (x := (t : WithTop ι)))
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ}
   {τ : Ω → WithTop ℝ≥0}
@@ -345,4 +438,62 @@ theorem aemeasurable_stoppedValue {β : Type*} [MeasurableSpace β] [Topological
         atTop (𝓝 (U (⊤ : WithTop ℝ≥0).untopA ω)))
   · exact TauCeti.tendsto_stoppedValue_dyadicCeilTime U τ ω hfin (hω hfin)
 
+/-- A finite stopping time `τ` is the limit of rational stopping times `σ k` with
+`τ ≤ σ k ≤ τ + 1`. If `τ` is bounded, then each `σ k` takes finitely many values. -/
+theorem exists_seq_nnrat_tendsto {τ : Ω → ℝ≥0} (hτ : IsStoppingTime ℱ fun ω ↦ (τ ω : WithTop ℝ≥0)) :
+    ∃ σ : ℕ → Ω → ℚ≥0, (∀ k, IsStoppingTime ℱ fun ω ↦ ((σ k ω : ℝ≥0) : WithTop ℝ≥0)) ∧
+      (∀ k ω, τ ω ≤ σ k ω) ∧ (∀ k ω, (σ k ω : ℝ≥0) ≤ τ ω + 1) ∧
+      (BddAbove (range τ) → ∀ k, (range (σ k)).Finite) ∧
+      ∀ ω, Tendsto (fun k ↦ (σ k ω : ℝ≥0)) atTop (𝓝 (τ ω)) := by
+  let σ (k : ℕ) (ω : Ω) : ℚ≥0 := TauCeti.dyadicNNRat k ⌈τ ω * 2 ^ k⌉₊
+  have hσ (k ω) : TauCeti.dyadicCeilTime k (τ ω) = ((σ k ω : ℝ≥0) : WithTop ℝ≥0) := by
+    rw [TauCeti.dyadicCeilTime_coe, TauCeti.coe_dyadicNNRat]
+  refine ⟨σ, fun k ↦ ?_, fun k ω ↦ ?_, fun k ω ↦ ?_, fun ⟨N, hN⟩ k ↦ ?_, fun ω ↦ ?_⟩
+  · simpa only [hσ] using hτ.dyadicCeilTime k
+  · exact WithTop.coe_le_coe.1 (hσ k ω ▸ TauCeti.le_dyadicCeilTime k (τ ω))
+  · refine (WithTop.coe_lt_coe.1 (hσ k ω ▸ TauCeti.dyadicCeilTime_lt k (τ ω))).le.trans ?_
+    gcongr
+    exact inv_le_one_of_one_le₀ (one_le_pow₀ one_le_two)
+  · refine ((finite_Iic ⌈N * 2 ^ k⌉₊).image (TauCeti.dyadicNNRat k)).subset ?_
+    rintro _ ⟨ω, rfl⟩
+    exact mem_image_of_mem _ (Nat.ceil_mono (by gcongr; exact hN (mem_range_self ω)))
+  · refine WithTop.isEmbedding_coe.tendsto_nhds_iff.2 ?_
+    simpa only [hσ, Function.comp_def] using TauCeti.tendsto_dyadicCeilTime (τ ω : WithTop ℝ≥0)
+
 end MeasureTheory.IsStoppingTime
+
+namespace MeasureTheory
+
+/-- **Approximation of stopping times for the right-continuation.** There are nondecreasing maps
+`ρ k : ℝ≥0 → ℝ≥0` with countable range and `t < ρ k t < t + 2⁻ᵏ` which turn every finite stopping
+time `τ` for the right-continuation of a filtration `ℱ` into a stopping time `ρ k ∘ τ` for `ℱ`
+itself. As the same maps serve for all `τ`, inequalities between stopping times are kept. -/
+theorem Filtration.exists_seq_forall_isStoppingTime_comp_of_rightCont
+    {Ω : Type*} {mΩ : MeasurableSpace Ω} (ℱ : Filtration ℝ≥0 mΩ) : ∃ ρ : ℕ → ℝ≥0 → ℝ≥0,
+      (∀ k, Monotone (ρ k)) ∧ (∀ k, (range (ρ k)).Countable) ∧
+      (∀ k t, t < ρ k t ∧ ρ k t < t + (2 ^ k)⁻¹) ∧
+      ∀ k (τ : Ω → ℝ≥0), IsStoppingTime ℱ.rightCont (fun ω ↦ (τ ω : WithTop ℝ≥0)) →
+        IsStoppingTime ℱ (fun ω ↦ (ρ k (τ ω) : WithTop ℝ≥0)) := by
+  let a (k : ℕ) : ℝ≥0 := (2 ^ (k + 1))⁻¹
+  let ρ (k : ℕ) (t : ℝ≥0) : ℝ≥0 := ⌈(t + a k) * 2 ^ (k + 1)⌉₊ / 2 ^ (k + 1)
+  have hρ (k : ℕ) (t : ℝ≥0) :
+      (ρ k t : WithTop ℝ≥0) = TauCeti.dyadicCeilTime (k + 1) ((t + a k : ℝ≥0) : WithTop ℝ≥0) :=
+    (TauCeti.dyadicCeilTime_coe _ _).symm
+  have ha (k : ℕ) : 0 < a k := by positivity
+  refine ⟨ρ, fun k s t hst ↦ ?_, fun k ↦ ?_, fun k t ↦ ⟨?_, ?_⟩, fun k τ hτ ↦ ?_⟩
+  · rw [← WithTop.coe_le_coe, hρ, hρ]
+    exact TauCeti.monotone_dyadicCeilTime _ (WithTop.coe_le_coe.2 (by gcongr))
+  · exact (countable_range fun n : ℕ ↦ (n : ℝ≥0) / 2 ^ (k + 1)).mono
+      (by rintro _ ⟨t, rfl⟩; exact mem_range_self ⌈(t + a k) * 2 ^ (k + 1)⌉₊)
+  · refine (lt_add_of_pos_right t (ha k)).trans_le (WithTop.coe_le_coe.1 ?_)
+    rw [hρ]
+    exact TauCeti.le_dyadicCeilTime _ _
+  · have h2 : t + a k + a k = t + (2 ^ k)⁻¹ := by
+      simp only [a]
+      rw [add_assoc, ← two_mul, pow_succ', mul_inv, mul_inv_cancel_left₀ two_ne_zero]
+    rw [← h2, ← WithTop.coe_lt_coe, hρ]
+    exact TauCeti.dyadicCeilTime_lt _ _
+  · simp only [hρ, WithTop.coe_add]
+    exact (hτ.add_const_of_rightCont (ha k)).dyadicCeilTime (k + 1)
+
+end MeasureTheory
