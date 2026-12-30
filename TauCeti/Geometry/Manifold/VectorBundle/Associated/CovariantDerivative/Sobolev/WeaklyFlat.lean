@@ -119,6 +119,21 @@ local instance instIsContMDiffRiemannianBundleOneTangentSpaceWeaklyFlat
 
 /-! ### Coulomb gauge relative to a nearby smooth connection -/
 
+omit [IsIsometricSMul G (AdjointModule IG G)] in
+/-- If the infinitesimal gauge transformations `ξ a` tend to zero as the connection `Θ + a` of class
+`H^s` tends to `Θ`, then so do the differences `exp(ξ a) · a`. -/
+private theorem tendsto_sobolevGaugeExp_zero (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
+    {ξ : B.sobolevSpace s → A.sobolevSpace (s + 1)} (hξ : Tendsto ξ (𝓝 0) (𝓝 0)) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    Tendsto (fun a ↦ (covariantDerivative (F := AdjointModule IG G) Θ).sobolevGaugeExp A B
+      (oneFormAction I₀ IG P (AdjointModule IG G)) hs (ξ a) a) (𝓝 0) (𝓝 0) := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  have h := ((CovariantDerivative.contDiff_sobolevGaugeExp (n := 0)
+    (covariantDerivative (F := AdjointModule IG G) Θ) A B
+    (oneFormAction I₀ IG P (AdjointModule IG G)) hs).continuous.tendsto (0, 0)).comp
+      (hξ.prodMk_nhds tendsto_id)
+  rwa [CovariantDerivative.sobolevGaugeExp_zero] at h
+
 section Metric
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
@@ -269,14 +284,7 @@ theorem eventually_exists_sobolevGaugeExp_eq_ofContMDiffSection_of_sobolevCurvat
         gaugeCurvature β (Θ + (η : SmoothForm _ _ EG 1)) = ζ := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
   obtain ⟨ξ, hξ, hslice⟩ := exists_tendsto_sobolevGaugeExp_sub_mem_ker hΘ A B hs 0
-  have hcont : Tendsto (fun a ↦ (covariantDerivative (F := AdjointModule IG G)
-      Θ).sobolevGaugeExp A B (oneFormAction I₀ IG P (AdjointModule IG G)) hs (ξ a) a)
-      (𝓝 0) (𝓝 0) := by
-    have h := ((CovariantDerivative.contDiff_sobolevGaugeExp (n := 0)
-      (covariantDerivative (F := AdjointModule IG G) Θ) A B
-      (oneFormAction I₀ IG P (AdjointModule IG G)) hs).continuous.tendsto (0, 0)).comp
-        (hξ.prodMk_nhds tendsto_id)
-    rwa [CovariantDerivative.sobolevGaugeExp_zero] at h
+  have hcont := tendsto_sobolevGaugeExp_zero hΘ A B hs hξ
   filter_upwards [hslice, hξ.eventually_mem hU, hcont.eventually_mem hV] with a ha haU haV hcurv
   -- The Coulomb condition relative to `Θ`, for the formal adjoint of the smooth connection.
   rw [sub_zero, CovariantDerivative.sobolevFormalAdjointAddCLM_zero] at ha
