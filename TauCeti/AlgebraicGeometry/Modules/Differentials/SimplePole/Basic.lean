@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Generation
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.Restriction
 import TauCeti.CategoryTheory.Thin
 
 /-!
@@ -36,6 +37,7 @@ change when a differential regular at `y` is added to `ω`.
 * `HasAtMostSimplePoleWithResidue.smul`: multiplication of `ω` by a function.
 * `HasAtMostSimplePoleWithResidue.hom_app`: compatibility with a change of the base ring.
 * `exists_hasAtMostSimplePoleWithResidue`: if `f ω` extends over `y`, then `ω` has a residue at `y`.
+* `Scheme.Hom.hasAtMostSimplePoleWithResidue_restrict`: compatibility with open immersions.
 * `HasAtMostSimplePoleWithResidue.add_map`: adding a regular differential does not change the
   residue.
 
@@ -231,5 +233,38 @@ theorem HasAtMostSimplePoleWithResidue.add_map {N₀ W : X.Opens} {y : X}
   · have h0 : X.residue y (X.presheaf.germ N y hy f) = 0 :=
       (residue_eq_zero_iff _).mpr (hspan ▸ Ideal.mem_span_singleton_self _)
     simp only [map_add, map_mul, X.presheaf.germ_res_apply, h0, zero_mul, add_zero]
+
+section Restriction
+
+/-- **Residues and open immersions.** Let `j : X ⟶ Y` be an open immersion over `R` and `ω` a
+section of `Ω_{Y/R}` over `W` with at most a simple pole at `j(x)`, with residue `c`. Then the
+restriction of `ω` to `j⁻¹(W)`, a section of `Ω_{X/R}`, has at most a simple pole at `x`, and its
+residue is the image of `c` under `κ(j(x)) ⟶ κ(x)`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.hasAtMostSimplePoleWithResidue_restrict
+    {X Y : Scheme.{u}} (j : X ⟶ Y) (R : Type u) [CommRing R] [X.Over (Spec (.of R))]
+    [Y.Over (Spec (.of R))] [j.IsOver (Spec (.of R))] [IsOpenImmersion j] {W : Y.Opens}
+    {ω : Γ(Y.relativeDifferentials R, W)} {x : X} {c : Y.residueField (j x)}
+    (h : HasAtMostSimplePoleWithResidue R ω (j x) c) :
+    HasAtMostSimplePoleWithResidue R ((relativeDifferentialsRestrictIso R j).hom.app (j ⁻¹ᵁ W)
+      (((Scheme.Modules.restrictAdjunction j).unit.app (Y.relativeDifferentials R)).app W ω)) x
+      (j.residueFieldMap x c) := by
+  obtain ⟨N, hy, f, a, hspan, hreg, hω, rfl⟩ := hasAtMostSimplePoleWithResidue_iff.mp h
+  rw [hasAtMostSimplePoleWithResidue_iff]
+  let e := (asIso (j.stalkMap x)).commRingCatIsoToRingEquiv
+  have he (g : Γ(Y, N)) : X.presheaf.germ (j ⁻¹ᵁ N) x hy (j.app N g) =
+      e (Y.presheaf.germ N (j x) hy g) := (j.germ_stalkMap_apply N x hy g).symm
+  refine ⟨j ⁻¹ᵁ N, hy, j.app N f, j.app N a, ?_, ?_, ?_, ?_⟩
+  · rw [he, ← map_ringEquiv_maximalIdeal e, ← hspan, Ideal.map_span]
+    exact congrArg Ideal.span Set.image_singleton.symm
+  · rw [he, ← MulEquivClass.map_nonZeroDivisors e]
+    exact Submonoid.mem_map_of_mem e hreg
+  · -- By definition, `restrictAdjunction.unit ≫ pushforward.map` acts on sections over `V` by
+    -- applying the unit and then the restriction isomorphism over `j⁻¹ V`.
+    exact j.app_smul_eq_app ((Scheme.Modules.restrictAdjunction j).unit.app _ ≫
+      (Scheme.Modules.pushforward j).map (relativeDifferentialsRestrictIso R j).hom) rfl
+      (relativeDifferentialsRestrictIso_hom_app_unit_app_d R j N f) hω
+  · exact (Scheme.evaluation_naturality_apply j x hy a).symm
+
+end Restriction
 
 end TauCeti.AlgebraicGeometry

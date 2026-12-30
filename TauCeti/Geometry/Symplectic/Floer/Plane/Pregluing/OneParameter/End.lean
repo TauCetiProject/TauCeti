@@ -205,6 +205,7 @@ private theorem exists_pos_forall_isFloerPlane_preglueEnd_add_continuousValue (h
     add_sub_cancel_left]
   exact ((T ξ).norm_coe_le_norm _).trans (T.norm_apply_le_of_norm_le_div hξ)
 
+omit hnd in
 /-- **The glued planes are different.** Let `ξ_R → 0` in `W^{1,p}(ℂ)` satisfy the end constraint of
 a functional `m` at `z₀` with `m (∂s v z₀) ≠ 0`, and suppose that the maps `w_R + ξ_R` are Floer
 planes asymptotic to `x₁`. If the ends of `v` are different, then `w_R + ξ_R` and `w_{R'} + ξ_{R'}`
@@ -239,7 +240,7 @@ private theorem exists_forall_eq_of_preglueEnd_add_continuousValue_eq (hne : x �
   have ha : Tendsto (fun q : ℝ × ℝ ↦ 2 * (q.1 - q.2)) l (𝓝 0) :=
     tendsto_zero_of_preglueEnd_add_continuousValue_eq hu.periodic hv hne hξ h₁ h₂ hl
   have hd := IsFloerPlane.tendstoLocallyUniformly_fderiv_comp_realChart_add hKH hH hB hJt hJeq'
-    (hK 1) (hK Complex.I) hJ hL hnd (h₁.eventually hG) (h₂.const_mul_atTop two_pos) (v := v)
+    (hK 1) (hK Complex.I) hJ (h₁.eventually hG) (h₂.const_mul_atTop two_pos) (v := v)
     fun z ↦ ((hgv z).comp h₂).congr' (hl.mono fun q hq ↦ (hq.2 _).symm)
   have h0 := TendstoLocallyUniformly.eventually_eq_zero_of_apply_add_smul_eq
     (w := fun q z ↦ (g q.1 ∘ φ) (z + (2 * q.2, 0)))
@@ -330,11 +331,12 @@ private theorem exists_nhds_forall_exists_eq_preglueEnd_add_continuousValue (hp 
     (fun q ↦ (hs (hw q)).of_le (hle (n := 3)))
     (fun q z ↦ (ω.floerOperator_eq_zero_iff J _ _ _ z).2 ((hw q).isComplexLinearMap z))
     (fun q _ _ ↦ (hw q).mem _) (.of_forall fun q ↦ ((hw q).hasDerivAt_and_tendsto_hamiltonianAction
-      hKH hH hB hJt hJeq' hL hnd (hK 1) (hK Complex.I) hJ).2) hwu
+      hKH hH hB hJt hJeq' ((hK 1).of_le (hle (n := 3))) ((hK Complex.I).of_le (hle (n := 3)))
+      (hJ.of_le (hle (n := 2)))).2) hwu
     (IsFloerPlane.tendstoLocallyUniformly_fderiv hKH hH hB hJt hJeq' (hK 1) (hK Complex.I) hJ hw
-      hu.contDiff fun z ↦ hwu.tendsto_at z) hwv
+      fun z ↦ hwu.tendsto_at z) hwv
     (IsFloerPlane.tendstoLocallyUniformly_fderiv_comp_realChart_add hKH hH hB hJt hJeq' (hK 1)
-      (hK Complex.I) hJ hL hnd (.of_forall hw) (hR.const_mul_atTop two_pos)
+      (hK Complex.I) hJ (.of_forall hw) (hR.const_mul_atTop two_pos)
       fun z ↦ hwv.tendsto_at z)
   obtain ⟨U, hU, W, hW, ρ, hρ⟩ := Eventually.exists_mem_nhds_forall_exists_abs_sub_le_one
     (P := fun q R'' ↦ ∀ z, q.1.val z = preglueEnd x u v R'' z +
@@ -493,8 +495,8 @@ theorem exists_isOpenEmbedding_floerPlaneSpace (hp : 2 < p) (hpt : p ≠ ∞) (h
     exact hplane R h1 _ (hRr.trans (min_le_right _ _)) (hR _ (hRr.trans (min_le_left _ _)))
       ((h _ h0 hrR).2 rfl)
   obtain ⟨R₂, hR₂⟩ := eventually_atTop.1 hG
-  obtain ⟨R₃, hR₃⟩ := exists_forall_eq_of_preglueEnd_add_continuousValue_eq hH hHs hJ hJeq hB hJt hL
-    hnd hKu hKv hne hm hξ0 ((eventually_gt_atTop R₁).mono fun R hR ↦ (hξ R hR).1) hG
+  obtain ⟨R₃, hR₃⟩ := exists_forall_eq_of_preglueEnd_add_continuousValue_eq hH hHs hJ hJeq hB hJt
+    hKu hKv hne hm hξ0 ((eventually_gt_atTop R₁).mono fun R hR ↦ (hξ R hR).1) hG
   have hnear := exists_nhds_forall_exists_eq_preglueEnd_add_continuousValue hp hpt hH hHs hJ hJeq hB
     hJt hL hnd hKu hKv hm hr ((eventually_gt_atTop R₁).mono fun R hR η h0 hηr ↦
       ((hξ R hR).2.2 η h0 hηr).1)
