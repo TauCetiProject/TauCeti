@@ -137,6 +137,22 @@ lemma singularChainComplexπ_f_cupCochain_rightAlexanderWhitneyDiagonal (P : Top
     (P.singularChainComplexπ T) (𝟙 _) (P.singularChainComplexπ S)
     (P.singularChainComplexπ_rightAlexanderWhitneyDiagonal u) p q n h φ ψ).symm
 
+/-- Precomposed with the quotient map to relative chains, the cup product of a relative cochain
+`φ` with an absolute cochain `ψ` along the relative Alexander–Whitney diagonal is the absolute
+cup product of `φ` pulled back to absolute chains with `ψ`. -/
+lemma singularChainComplexπ_f_cupCochain_alexanderWhitneyDiagonal (P : TopPair.{w})
+    (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L) (p q n : ℕ) (h : p + q = n)
+    (φ : (P.singularChainComplex R).X p ⟶ M)
+    (ψ : ((TopCat.toSSet.obj P.fst).chainComplex S).X q ⟶ N) :
+    (P.singularChainComplexπ T).f n ≫
+        TauCeti.ChainComplex.cupCochain k (P.alexanderWhitneyDiagonal u) μ p q n h φ ψ =
+      TauCeti.ChainComplex.cupCochain k (P.fst.alexanderWhitneyDiagonal u) μ p q n h
+        ((P.singularChainComplexπ R).f p ≫ φ) ψ := by
+  simpa using (TauCeti.ChainComplex.cupCochain_naturality (k := k)
+    (P.alexanderWhitneyDiagonal u) μ (P.fst.alexanderWhitneyDiagonal u)
+    (P.singularChainComplexπ T) (P.singularChainComplexπ R) (𝟙 _)
+    (P.singularChainComplexπ_alexanderWhitneyDiagonal u) p q n h φ ψ).symm
+
 /-- **Naturality of the cup product of absolute and relative cochains** in maps of pairs: pulling
 back `φ ⌣ ψ` along `f : P ⟶ P'` is the cup product of the pull-backs of `φ` and `ψ`. -/
 lemma singularChainComplexMap_f_cupCochain_rightAlexanderWhitneyDiagonal {P P' : TopPair.{w}}
