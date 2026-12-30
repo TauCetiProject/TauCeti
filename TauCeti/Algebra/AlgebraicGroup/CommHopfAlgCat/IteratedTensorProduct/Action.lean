@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Factor
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Map
 public import Mathlib.Topology.Basic
-import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!
 # Actions on finite products of affine groups
@@ -27,6 +26,7 @@ points `W` acts on every coordinate through the given action.
 
 * `CommHopfAlgCat.includeFactor_piAction` and `CommHopfAlgCat.piAction_projectFactor`: the
   projections and the embeddings of the factors are equivariant.
+* `CommHopfAlgCat.piAction_comp`: the action is compatible with restriction along a homomorphism.
 * `CommHopfAlgCat.ker_piAction`: an element acts trivially on the product exactly when it acts
   trivially on every factor.
 * `TauCeti.CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_pointsAction_piAction`: the action on
@@ -57,30 +57,37 @@ variable (σ : ∀ i, W →* Aut (H i))
 
 /-- An element acts on the coordinate ring of the product by the map of the family of its actions on
 the factors. -/
+@[simp]
 theorem piAction_asIso_hom (w : W) :
     (piAction σ w).asIso.hom = iteratedTensorProductMap R fun i ↦ (σ i w).asIso.hom :=
   (rfl)
 
+/-- The inverse of the action of an element on the coordinate ring of the product is the map of the
+family of the inverses of its actions on the factors. -/
+@[simp]
+theorem piAction_asIso_inv (w : W) :
+    (piAction σ w).asIso.inv = iteratedTensorProductMap R fun i ↦ (σ i w).asIso.inv :=
+  (rfl)
+
+/-- Restricting the actions on the factors along a homomorphism `f` restricts the action on the
+product along `f`. -/
+theorem piAction_comp {W' : Type*} [Monoid W'] (f : W' →* W) :
+    piAction (fun i ↦ (σ i).comp f) = (piAction σ).comp f :=
+  MonoidHom.ext fun w ↦ Aut.ext <| Iso.ext <| by simp
+
 /-- The projection from the product to a factor is equivariant. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem includeFactor_piAction (w : W) (i : ι) :
     includeFactor R H i ≫ (piAction σ w).asIso.hom =
       (σ i w).asIso.hom ≫ includeFactor R H i := by
   rw [piAction_asIso_hom, includeFactor_iteratedTensorProductMap]
 
 /-- The embedding of a factor into the product is equivariant. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem piAction_projectFactor (w : W) (i : ι) :
     (piAction σ w).asIso.hom ≫ projectFactor R H i =
       projectFactor R H i ≫ (σ i w).asIso.hom := by
-  refine iteratedTensorProduct_hom_ext R H fun j ↦ ?_
-  rw [includeFactor_piAction_assoc]
-  rcases eq_or_ne j i with rfl | hj
-  · rw [includeFactor_projectFactor_self, includeFactor_projectFactor_self_assoc, Category.comp_id]
-  · rw [includeFactor_projectFactor_of_ne R H hj, includeFactor_projectFactor_of_ne_assoc R H hj]
-    refine hom_ext ?_
-    rw [hom_comp, hom_comp, hom_ofHom, BialgHom.unitBialgHom_comp_counitBialgHom_comp,
-      BialgHom.comp_unitBialgHom_comp_counitBialgHom]
+  rw [piAction_asIso_hom, iteratedTensorProductMap_projectFactor]
 
 /-- A family of equivariant homomorphisms between the factors gives an equivariant homomorphism
 between the products. The equivariance is along a pair of elements `w` and `w'`, which may act

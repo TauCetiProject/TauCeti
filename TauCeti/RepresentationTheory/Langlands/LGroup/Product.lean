@@ -198,6 +198,15 @@ theorem piProj_piEquiv_symm (y : piFiberProduct fun i ↦ pointsAction (σ i) K)
   have h := congr(($((piEquiv σ K).apply_symm_apply y)).val.1 i)
   rwa [coe_piEquiv_apply] at h
 
+/-- The point of the product group in the element given by a point `y` of the fibre product has the
+points of the factor groups in the coordinates of `y` as its coordinates. -/
+@[simp↓]
+theorem mapDomain_includeFactor_piEquiv_symm_left
+    (y : piFiberProduct fun i ↦ pointsAction (σ i) K) (i : ι) :
+    BialgHom.mapDomain (includeFactor.{u, u} k H i).hom ((piEquiv σ K).symm y).left =
+      (y.val.1 i).left := by
+  rw [← piProj_left, piProj_piEquiv_symm]
+
 @[simp]
 theorem piEquiv_symm_right (y : piFiberProduct fun i ↦ pointsAction (σ i) K) :
     ((piEquiv σ K).symm y).right = y.val.2 := by
@@ -233,6 +242,13 @@ private theorem piPointsEquiv_piLift (γ : Γ) :
 theorem piProj_piLift (i : ι) (γ : Γ) : piProj σ K i (piLift p f hf γ) = f i γ := by
   rw [← piProj_piPointsEquiv, piPointsEquiv_piLift, SemidirectProduct.piProj_piLift]
 
+/-- The point of the product group in `piLift p f hf γ` has the points of the factor groups in the
+elements `f i γ` as its coordinates. -/
+@[simp↓]
+theorem mapDomain_includeFactor_piLift_left (i : ι) (γ : Γ) :
+    BialgHom.mapDomain (includeFactor.{u, u} k H i).hom (piLift p f hf γ).left = (f i γ).left := by
+  rw [← piProj_left, piProj_piLift]
+
 @[simp]
 theorem piLift_right (γ : Γ) : (piLift p f hf γ).right = p γ := by
   rw [← piPointsEquiv_right, piPointsEquiv_piLift, SemidirectProduct.piLift_right]
@@ -265,6 +281,18 @@ theorem piProj_map {H' : ι → _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group
       map (φ i) f (h i) K (piProj σ K i x) := by
   simp only [piProj_def, ← MonoidHom.comp_apply, map_comp_map,
     includeFactor_iteratedTensorProductMap, MonoidHom.id_comp, MonoidHom.comp_id]
+
+/-- **Naturality of the inclusions.** The homomorphism of `piProj_map` restricts to the given one on
+the L-group of every factor. -/
+theorem map_piIncl {H' : ι → _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W']
+    {σ' : ∀ i, W' →* Aut (H' i)} (φ : ∀ i, H' i ⟶ H i) (f : W →* W')
+    (h : ∀ i w, (σ' i (f w)).asIso.hom ≫ φ i = φ i ≫ (σ i w).asIso.hom) (i : ι)
+    (x : LGroup (σ i) K) :
+    map (iteratedTensorProductMap.{u, u} k φ) f
+        (fun w ↦ piAction_iteratedTensorProductMap.{u, u} σ fun i ↦ h i w) K (piIncl σ K i x) =
+      piIncl σ' K i (map (φ i) f (h i) K x) := by
+  simp only [piIncl_def, ← MonoidHom.comp_apply, map_comp_map,
+    iteratedTensorProductMap_projectFactor, MonoidHom.id_comp, MonoidHom.comp_id]
 
 section Topology
 
