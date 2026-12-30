@@ -408,14 +408,10 @@ private lemma inr_totalCorner (x : (factorizationPresheaf φ).sections) (j : J)
   rw [ofCocone_map_to_top (newCocone (prefixFactorization x j) hf) s.val.val s.property]
   simp only [ofCoconeObjIso, ofCoconeObjIsoPt, ofCocone.objIso,
     ofCocone.objIsoPt, eqToIso]
-  apply eq_of_heq
-  apply (eqToHom_comp_heq_iff _ _ _).2
-  apply (comp_eqToHom_heq_iff _ _ _).2
-  apply (comp_eqToHom_heq_iff _ _ _).2
-  conv_rhs => rw [Category.assoc]
-  conv_rhs => rw [Category.assoc]
-  apply (heq_eqToHom_comp_iff _ _ _).2
-  apply (heq_eqToHom_comp_iff _ _ _).2
+  apply eq_of_heq; apply (eqToHom_comp_heq_iff _ _ _).2
+  iterate 2 apply (comp_eqToHom_heq_iff _ _ _).2
+  conv_rhs => rw [Category.assoc, Category.assoc]
+  iterate 2 apply (heq_eqToHom_comp_iff _ _ _).2
   apply (heq_comp_eqToHom_iff _ _ _).2
   apply (heq_eqToHom_comp_iff _ _ _).2
   apply (heq_comp_eqToHom_iff _ _ _).2
