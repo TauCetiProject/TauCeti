@@ -31,10 +31,16 @@ Groups*, §7, p. 23; Wawrzyńczyk, *Group Representations and Special Functions*
 pp. 326–327, and (9.2.10)–(9.2.11), p. 330).
 
 For `n = 2` the stabilizer of `η` is trivial and the statement fails: every element of the
-two-dimensional space `H_l(ℝ²)`, `l ≥ 1`, is invariant.
+two-dimensional space `H_l(ℝ²)`, `l ≥ 1`, is invariant. What the proof uses is that `p(x)` depends
+only on `⟪η, x⟫` and `|x|`; under this hypothesis the conclusion holds for every `n ≥ 2`
+(`TauCeti.eq_smul_zonalHarmonic_of_forall_eval_eq`). For `n = 2` it holds, for instance, for the
+polynomials invariant under the reflection fixing `η`.
 
 ## Main results
 
+* `TauCeti.eq_smul_zonalHarmonic_of_forall_eval_eq`: for `n ≥ 2` and a unit vector `η`, a
+  harmonic homogeneous polynomial `p` of degree `l` whose values depend only on `⟪η, x⟫` and `|x|`
+  is `p(η) Z_{l,η}`.
 * `TauCeti.eq_smul_zonalHarmonic`: for `n ≥ 3` and a unit vector `η`, a `K_η`-invariant harmonic
   homogeneous polynomial `p` of degree `l` is `p(η) Z_{l,η}`.
 
@@ -42,10 +48,11 @@ two-dimensional space `H_l(ℝ²)`, `l ≥ 1`, is invariant.
 
 Fix a unit vector `ζ` orthogonal to `η`. For `n ≥ 3`, `K_η` is transitive on each set
 `{x : ⟪η, x⟫ = a, |x| = r}` (`TauCeti.exists_mem_stabilizer_smul_eq`), so an invariant `p`
-is determined by its values on the half-plane spanned by `η` and `ζ`. Its restriction
-`G(u) = p(ζ + u η)` has degree at most `l` and, since `ζ + u η` and `-(ζ - u η)` lie in one
-`K_η`-orbit, only coefficients `g_j` with `j ≡ l (mod 2)`. Off the axis `ℝ η` homogeneity
-then gives `p(x) = |x|ˡ P(⟪η, x⟫ / |x|)` with the polynomial
+depends only on `⟪η, x⟫` and `|x|`, and such a `p` is determined by its values on the half-plane
+spanned by `η` and `ζ`. Its restriction `G(u) = p(ζ + u η)` has degree at most `l` and, since
+`ζ + u η` and `-(ζ - u η)` have the same inner product with `η` and the same norm, only
+coefficients `g_j` with `j ≡ l (mod 2)`. Off the axis `ℝ η` homogeneity then gives
+`p(x) = |x|ˡ P(⟪η, x⟫ / |x|)` with the polynomial
 `P(t) = ∑_{j ≡ l (2)} g_j tʲ (1 - t²)^{(l - j)/2}`. Because `p` is harmonic, the Laplacian
 of `|x|ˡ P(⟪η, x⟫ / |x|)` (`TauCeti.laplacian_norm_rpow_mul_comp_inner_div_norm`) vanishes, so
 `P` satisfies the differential equation of `ω_{n,l}` on `(-1, 1)`, hence identically, and is
@@ -83,14 +90,13 @@ private noncomputable def axialProfile (p : MvPolynomial (Fin n) ℝ)
   ∑ j ∈ Finset.range (l + 1), if Even (l - j) then
     C ((lineRestriction p η ζ).coeff j) * X ^ j * (1 - X ^ 2) ^ ((l - j) / 2) else 0
 
-/-- For `p` invariant and homogeneous of degree `l`, the restriction of `p` to the line `ζ + u η`
-with `ζ ⊥ η` has only coefficients of the parity of `l`: `ζ + u η` and `-(ζ - u η)` lie in one
-`K_η`-orbit. -/
-private theorem coeff_lineRestriction_eq_zero_of_not_even (hn : 3 ≤ n) (hηζ : ⟪η, ζ⟫_ℝ = 0)
+/-- For `p` homogeneous of degree `l` whose values depend only on `⟪η, x⟫` and `|x|`, the
+restriction of `p` to the line `ζ + u η` with `ζ ⊥ η` has only coefficients of the parity of `l`:
+`ζ + u η` and `-(ζ - u η)` have the same inner product with `η` and the same norm. -/
+private theorem coeff_lineRestriction_eq_zero_of_not_even (hηζ : ⟪η, ζ⟫_ℝ = 0)
     (hp : p.IsHomogeneous l)
-    (hinv : ∀ k ∈ MulAction.stabilizer (Matrix.specialOrthogonalGroup (Fin n) ℝ) η,
-      ∀ x : EuclideanSpace ℝ (Fin n),
-        MvPolynomial.eval (fun i ↦ (k • x) i) p = MvPolynomial.eval (fun i ↦ x i) p)
+    (hdep : ∀ x y : EuclideanSpace ℝ (Fin n), ⟪η, x⟫_ℝ = ⟪η, y⟫_ℝ → ‖x‖ = ‖y‖ →
+      MvPolynomial.eval (fun i ↦ x i) p = MvPolynomial.eval (fun i ↦ y i) p)
     {j : ℕ} (hj : ¬Even (l - j)) : (lineRestriction p η ζ).coeff j = 0 := by
   have hcomp : (lineRestriction p η ζ).comp (C (-1) * X) =
       C ((-1 : ℝ) ^ l) * lineRestriction p η ζ := Polynomial.funext fun u ↦ by
@@ -99,8 +105,7 @@ private theorem coeff_lineRestriction_eq_zero_of_not_even (hn : 3 ≤ n) (hηζ 
         (-1 : ℝ) • fun i ↦ (-(ζ + (-1 * u) • η)) i := by
       ext i
       simp
-    rw [hsmul, hp.eval_smul, apply_eq_of_inner_eq_of_norm_eq (by simpa using hn) hinv
-      (f := fun x ↦ MvPolynomial.eval (fun i ↦ x i) p) (y := ζ + u • η)]
+    rw [hsmul, hp.eval_smul, hdep _ (ζ + u • η)]
     · simp [inner_add_right, inner_neg_right, inner_smul_right, hηζ]
     · rw [norm_neg, neg_one_mul, neg_smul, ← sub_eq_add_neg]
       exact norm_sub_eq_norm_add (by rw [inner_smul_left, hηζ, mul_zero])
@@ -111,13 +116,12 @@ private theorem coeff_lineRestriction_eq_zero_of_not_even (hn : 3 ≤ n) (hηζ 
   rw [Nat.even_iff]
   omega
 
-/-- Off the axis `ℝ η`, a `K_η`-invariant homogeneous polynomial of degree `l` is
-`|x|ˡ P(⟪η, x⟫ / |x|)` for its axial profile `P`. -/
-private theorem eval_eq_norm_pow_mul_axialProfile (hn : 3 ≤ n) (hη : ‖η‖ = 1) (hζ : ‖ζ‖ = 1)
+/-- Off the axis `ℝ η`, a homogeneous polynomial of degree `l` whose values depend only on
+`⟪η, x⟫` and `|x|` is `|x|ˡ P(⟪η, x⟫ / |x|)` for its axial profile `P`. -/
+private theorem eval_eq_norm_pow_mul_axialProfile (hη : ‖η‖ = 1) (hζ : ‖ζ‖ = 1)
     (hηζ : ⟪η, ζ⟫_ℝ = 0) (hp : p.IsHomogeneous l)
-    (hinv : ∀ k ∈ MulAction.stabilizer (Matrix.specialOrthogonalGroup (Fin n) ℝ) η,
-      ∀ x : EuclideanSpace ℝ (Fin n),
-        MvPolynomial.eval (fun i ↦ (k • x) i) p = MvPolynomial.eval (fun i ↦ x i) p)
+    (hdep : ∀ x y : EuclideanSpace ℝ (Fin n), ⟪η, x⟫_ℝ = ⟪η, y⟫_ℝ → ‖x‖ = ‖y‖ →
+      MvPolynomial.eval (fun i ↦ x i) p = MvPolynomial.eval (fun i ↦ y i) p)
     {x : EuclideanSpace ℝ (Fin n)} (hx : ⟪η, x⟫_ℝ ^ 2 < ‖x‖ ^ 2) :
     MvPolynomial.eval (fun i ↦ x i) p =
       ‖x‖ ^ l * (axialProfile p η ζ l).eval (⟪η, x⟫_ℝ / ‖x‖) := by
@@ -136,8 +140,7 @@ private theorem eval_eq_norm_pow_mul_axialProfile (hn : 3 ≤ n) (hη : ‖η‖
   have hsmul : (fun i ↦ (b • (ζ + (a / b) • η)) i) = b • fun i ↦ (ζ + (a / b) • η) i := by
     ext i
     simp [mul_add]
-  rw [apply_eq_of_inner_eq_of_norm_eq (f := fun x ↦ MvPolynomial.eval (fun i ↦ x i) p)
-    (by simpa using hn) hinv hinner hnorm, hsmul, hp.eval_smul,
+  rw [hdep _ _ hinner hnorm, hsmul, hp.eval_smul,
     ← eval_lineRestriction, eval_eq_sum_range' hdeg, axialProfile, eval_finsetSum,
     Finset.mul_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j hj ↦ ?_
@@ -152,16 +155,15 @@ private theorem eval_eq_norm_pow_mul_axialProfile (hn : 3 ≤ n) (hη : ‖η‖
     have h1 : 1 - (a / r) ^ 2 = (r ^ 2 - a ^ 2) / r ^ 2 := by field_simp
     rw [h1, div_pow, div_pow, div_pow]
     field_simp
-  · rw [ite_eq_right hj', coeff_lineRestriction_eq_zero_of_not_even hn hηζ hp hinv hj', zero_mul,
+  · rw [ite_eq_right hj', coeff_lineRestriction_eq_zero_of_not_even hηζ hp hdep hj', zero_mul,
       mul_zero, eval_zero, mul_zero]
 
-/-- The axial profile of a `K_η`-invariant harmonic polynomial of degree `l` satisfies the
-differential equation of `ω_{n,l}`, for `n ≥ 3`. -/
-private theorem axialProfile_ode (hn : 3 ≤ n) (hη : ‖η‖ = 1) (hζ : ‖ζ‖ = 1)
+/-- The axial profile of a harmonic polynomial of degree `l` whose values depend only on `⟪η, x⟫`
+and `|x|` satisfies the differential equation of `ω_{n,l}`. -/
+private theorem axialProfile_ode (hη : ‖η‖ = 1) (hζ : ‖ζ‖ = 1)
     (hηζ : ⟪η, ζ⟫_ℝ = 0) (hp : p ∈ MvPolynomial.harmonicSubmodule (Fin n) ℝ l)
-    (hinv : ∀ k ∈ MulAction.stabilizer (Matrix.specialOrthogonalGroup (Fin n) ℝ) η,
-      ∀ x : EuclideanSpace ℝ (Fin n),
-        MvPolynomial.eval (fun i ↦ (k • x) i) p = MvPolynomial.eval (fun i ↦ x i) p) :
+    (hdep : ∀ x y : EuclideanSpace ℝ (Fin n), ⟪η, x⟫_ℝ = ⟪η, y⟫_ℝ → ‖x‖ = ‖y‖ →
+      MvPolynomial.eval (fun i ↦ x i) p = MvPolynomial.eval (fun i ↦ y i) p) :
     (1 - X ^ 2) * derivative (derivative (axialProfile p η ζ l)) -
         C ((n : ℝ) - 1) * X * derivative (axialProfile p η ζ l) +
       C ((l : ℝ) * ((l : ℝ) + n - 2)) * axialProfile p η ζ l = 0 := by
@@ -189,7 +191,7 @@ private theorem axialProfile_ode (hn : 3 ≤ n) (hη : ‖η‖ = 1) (hζ : ‖�
     Filter.eventually_of_mem (hU.mem_nhds hxU) fun y hy ↦ by
       dsimp only
       rw [Real.rpow_natCast]
-      exact eval_eq_norm_pow_mul_axialProfile hn hη hζ hηζ hhom hinv hy
+      exact eval_eq_norm_pow_mul_axialProfile hη hζ hηζ hhom hdep hy
   have h0 : Laplacian.laplacian
       (fun y : EuclideanSpace ℝ (Fin n) ↦ MvPolynomial.eval (fun i ↦ y i) p) x = 0 := by
     have h := congrFun (MvPolynomial.laplacian_eval_euclidean p) x
@@ -238,6 +240,38 @@ private theorem eq_smul_zonalHarmonic_of_eval_eq (hn : 2 ≤ n) (hη : ‖η‖ 
     ← EuclideanSpace.real_norm_sq_eq, hζ] at h1
   norm_num at h1
 
+/-- **Uniqueness of the zonal harmonic, axial form.** For `n ≥ 2` and a unit vector `η`, a
+harmonic homogeneous polynomial `p` of degree `l` whose value at `x` depends only on `⟪η, x⟫` and
+`|x|` is the multiple `p(η) Z_{l,η}` of the zonal harmonic. -/
+theorem eq_smul_zonalHarmonic_of_forall_eval_eq (hn : 2 ≤ n) (hη : ‖η‖ = 1)
+    (hp : p ∈ MvPolynomial.harmonicSubmodule (Fin n) ℝ l)
+    (hdep : ∀ x y : EuclideanSpace ℝ (Fin n), ⟪η, x⟫_ℝ = ⟪η, y⟫_ℝ → ‖x‖ = ‖y‖ →
+      MvPolynomial.eval (fun i ↦ x i) p = MvPolynomial.eval (fun i ↦ y i) p) :
+    p = MvPolynomial.eval (fun i ↦ η i) p • zonalHarmonic n l η := by
+  obtain ⟨ζ, hζ, hηζ⟩ := exists_norm_eq_one_inner_eq_zero_of_one_lt_rank
+    (Module.one_lt_rank_of_one_lt_finrank (by rw [finrank_euclideanSpace_fin]; omega)) η
+  -- the axial profile is `c ω_{n,l}`, so `p = c Z_{l,η}` off the axis, hence everywhere
+  have hPω (t : ℝ) : (axialProfile p η ζ l).eval t =
+      (axialProfile p η ζ l).eval 1 * (zonalPolynomial n l).eval t := by
+    conv_lhs => rw [eq_C_mul_zonalPolynomial_of_ode (by omega)
+      (axialProfile_ode hη hζ hηζ hp hdep)]
+    rw [eval_mul, eval_C]
+  have hpZ : p = (axialProfile p η ζ l).eval 1 • zonalHarmonic n l η := by
+    refine eq_smul_zonalHarmonic_of_eval_eq hn hη fun x hx ↦ ?_
+    have hx0 : x ≠ 0 := by
+      rintro rfl
+      simp at hx
+    rw [eval_eq_norm_pow_mul_axialProfile hη hζ hηζ
+      (MvPolynomial.mem_harmonicSubmodule_iff.1 hp).1 hdep hx, hPω,
+      eval_zonalHarmonic_of_ne_zero hn l η hx0]
+    ring
+  -- the constant is the value at `η`, where `Z_{l,η}` is `1`
+  have hc : MvPolynomial.eval (fun i ↦ η i) p = (axialProfile p η ζ l).eval 1 := by
+    conv_lhs => rw [hpZ]
+    rw [MvPolynomial.smul_eval, eval_zonalHarmonic_self hn l hη, mul_one]
+  rw [hc]
+  exact hpZ
+
 /-- **Uniqueness of the zonal harmonic.** For `n ≥ 3` and a unit vector `η`, a harmonic
 homogeneous polynomial `p` of degree `l` invariant under the rotations fixing `η` is the multiple
 `p(η) Z_{l,η}` of the zonal harmonic. -/
@@ -246,29 +280,9 @@ theorem eq_smul_zonalHarmonic (hn : 3 ≤ n) (hη : ‖η‖ = 1)
     (hinv : ∀ k ∈ MulAction.stabilizer (Matrix.specialOrthogonalGroup (Fin n) ℝ) η,
       ∀ x : EuclideanSpace ℝ (Fin n),
         MvPolynomial.eval (fun i ↦ (k • x) i) p = MvPolynomial.eval (fun i ↦ x i) p) :
-    p = MvPolynomial.eval (fun i ↦ η i) p • zonalHarmonic n l η := by
-  obtain ⟨ζ, hζ, hηζ⟩ := exists_norm_eq_one_inner_eq_zero_of_one_lt_rank
-    (Module.one_lt_rank_of_one_lt_finrank (by rw [finrank_euclideanSpace_fin]; omega)) η
-  -- the axial profile is `c ω_{n,l}`, so `p = c Z_{l,η}` off the axis, hence everywhere
-  have hPω (t : ℝ) : (axialProfile p η ζ l).eval t =
-      (axialProfile p η ζ l).eval 1 * (zonalPolynomial n l).eval t := by
-    conv_lhs => rw [eq_C_mul_zonalPolynomial_of_ode (by omega)
-      (axialProfile_ode hn hη hζ hηζ hp hinv)]
-    rw [eval_mul, eval_C]
-  have hpZ : p = (axialProfile p η ζ l).eval 1 • zonalHarmonic n l η := by
-    refine eq_smul_zonalHarmonic_of_eval_eq (by omega) hη fun x hx ↦ ?_
-    have hx0 : x ≠ 0 := by
-      rintro rfl
-      simp at hx
-    rw [eval_eq_norm_pow_mul_axialProfile hn hη hζ hηζ
-      (MvPolynomial.mem_harmonicSubmodule_iff.1 hp).1 hinv hx, hPω,
-      eval_zonalHarmonic_of_ne_zero (by omega) l η hx0]
-    ring
-  -- the constant is the value at `η`, where `Z_{l,η}` is `1`
-  have hc : MvPolynomial.eval (fun i ↦ η i) p = (axialProfile p η ζ l).eval 1 := by
-    conv_lhs => rw [hpZ]
-    rw [MvPolynomial.smul_eval, eval_zonalHarmonic_self (by omega) l hη, mul_one]
-  rw [hc]
-  exact hpZ
+    p = MvPolynomial.eval (fun i ↦ η i) p • zonalHarmonic n l η :=
+  eq_smul_zonalHarmonic_of_forall_eval_eq (by omega) hη hp fun _ _ hinner hnorm ↦
+    apply_eq_of_inner_eq_of_norm_eq (f := fun x ↦ MvPolynomial.eval (fun i ↦ x i) p)
+      (by simpa using hn) hinv hinner hnorm
 
 end TauCeti
