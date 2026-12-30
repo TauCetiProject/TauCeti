@@ -14,10 +14,15 @@ import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import Mathlib.Topology.MetricSpace.HausdorffDistance
+import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.ExtChartAt.LocallyCompact
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
+import TauCeti.Geometry.Manifold.Riemannian.DerivativeBound
 import TauCeti.Geometry.Manifold.Riemannian.Distance
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Norm
+import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.VectorBundle.Riemannian.Basic
 
 /-!
@@ -177,55 +182,23 @@ theorem mfderiv_tangentChart_zero {p x : M} (hx : x ∈ (chartAt H p).source) :
     mfderiv 𝓘(ℝ, TangentSpace I x) I (tangentChart I p x) 0 =
       ContinuousLinearMap.id ℝ (TangentSpace I x) := by
   have hx' : x ∈ (extChartAt I p).source := by rwa [extChartAt_source I]
-  have hbase : x ∈ (trivializationAt E (TangentSpace I) p).baseSet := by
-    rwa [TangentBundle.trivializationAt_baseSet]
   have hv : extChartAt I p x + (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x 0 ∈
       (extChartAt I p).target := by
     simpa only [map_zero, add_zero] using (extChartAt I p).map_source hx'
   rw [(hasMFDerivAt_tangentChart hv).mfderiv, map_zero, add_zero, ← mfderivWithin_univ,
-    ← I.range_eq_univ, ← TangentBundle.symmL_trivializationAt hx]
-  ext w
-  exact (trivializationAt E (TangentSpace I) p).symmL_continuousLinearMapAt hbase w
+    ← I.range_eq_univ, TangentBundle.continuousLinearMapAt_trivializationAt hx]
+  exact mfderivWithin_extChartAt_symm_comp_mfderiv_extChartAt' hx'
 
 theorem mfderiv_tangentChart_injective {p x : M} {v : TangentSpace I x}
     (hx : x ∈ (extChartAt I p).source)
     (hv : extChartAt I p x + (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x v ∈
       (extChartAt I p).target) :
     Function.Injective (mfderiv 𝓘(ℝ, TangentSpace I x) I (tangentChart I p x) v) := by
-  let A := (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x
-  have hmem : (extChartAt I p).symm (extChartAt I p x + A v) ∈ (chartAt H p).source := by
-    rw [← extChartAt_source I]; exact (extChartAt I p).map_target hv
-  have hsrc : (extChartAt I p).symm (extChartAt I p x + A v) ∈
-      (trivializationAt E (TangentSpace I) p).baseSet := by
-    rwa [TangentBundle.trivializationAt_baseSet]
-  have hsymm : mfderiv 𝓘(ℝ, E) I (extChartAt I p).symm (extChartAt I p x + A v) =
-      (trivializationAt E (TangentSpace I) p).symmL ℝ
-        ((extChartAt I p).symm (extChartAt I p x + A v)) := by
-    rw [TangentBundle.symmL_trivializationAt hmem, (extChartAt I p).right_inv hv, I.range_eq_univ,
-      mfderivWithin_univ]
-  have hx' : x ∈ (trivializationAt E (TangentSpace I) p).baseSet := by
-    rwa [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I]
-  rw [(hasMFDerivAt_tangentChart hv).mfderiv, hsymm]
-  exact (Function.LeftInverse.injective
-      ((trivializationAt E (TangentSpace I) p).continuousLinearMapAt_symmL hsrc)).comp
-    (Function.LeftInverse.injective
-      ((trivializationAt E (TangentSpace I) p).symmL_continuousLinearMapAt hx'))
-
-omit [RiemannianBundle (TangentSpace I : M → Type _)] in
-private theorem contDiffAt_extChartAt_comp_comp_symm {p q x : M} {g : M → M}
-    (hg : ContMDiffAt I I 1 g x) (hx : x ∈ (extChartAt I p).source)
-    (hgx : g x ∈ (extChartAt I q).source) :
-    ContDiffAt ℝ 1 (extChartAt I q ∘ g ∘ (extChartAt I p).symm) (extChartAt I p x) := by
-  have hsymm : ContMDiffAt 𝓘(ℝ, E) I 1 (extChartAt I p).symm (extChartAt I p x) :=
-    (contMDiffOn_extChartAt_symm p).contMDiffAt
-      ((isOpen_extChartAt_target p).mem_nhds ((extChartAt I p).map_source hx))
-  have hg' : ContMDiffAt I I 1 g ((extChartAt I p).symm (extChartAt I p x)) := by
-    rwa [(extChartAt I p).left_inv hx]
-  have hq' : ContMDiffAt I 𝓘(ℝ, E) 1 (extChartAt I q)
-      (g ((extChartAt I p).symm (extChartAt I p x))) := by
-    rw [(extChartAt I p).left_inv hx]
-    exact contMDiffAt_extChartAt' (I := I) (by rwa [← extChartAt_source I])
-  exact contMDiffAt_iff_contDiffAt.1 ((hq'.comp _ hg').comp _ hsymm)
+  rw [(hasMFDerivAt_tangentChart hv).mfderiv,
+    TangentBundle.continuousLinearMapAt_trivializationAt (extChartAt_source I p ▸ hx)]
+  rw [TangentBundle.continuousLinearMapAt_trivializationAt (extChartAt_source I p ▸ hx)] at hv
+  exact (isInvertible_mfderiv_extChartAt_symm hv).injective.comp
+    (isInvertible_mfderiv_extChartAt hx).injective
 
 /-- Regularity of a `C¹` map read in linearized charts at `0`. -/
 theorem contDiffAt_tangentChartInv_comp_comp_tangentChart {p q x : M} {g : M → M}
@@ -234,7 +207,11 @@ theorem contDiffAt_tangentChartInv_comp_comp_tangentChart {p q x : M} {g : M →
     ContDiffAt ℝ 1 (tangentChartInv I q (g x) ∘ g ∘ tangentChart I p x) 0 := by
   let Ap := (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x
   let Bq := (trivializationAt E (TangentSpace I) q).symmL ℝ (g x)
-  have hcoord := contDiffAt_extChartAt_comp_comp_symm hg hx hgx
+  have hcoord : ContDiffAt ℝ 1 (extChartAt I q ∘ g ∘ (extChartAt I p).symm) (extChartAt I p x) :=
+    ContMDiffAt.contDiffAt_extChartAt_comp_extChartAt_symm
+      (by rwa [(extChartAt I p).left_inv hx])
+      (by rw [(isOpen_extChartAt_target p).interior_eq]; exact (extChartAt I p).map_source hx)
+      (by rwa [(extChartAt I p).left_inv hx])
   have haff : ContDiffAt ℝ 1 (fun v : TangentSpace I x ↦ extChartAt I p x + Ap v) 0 :=
     (contDiff_const.add Ap.contDiff).contDiffAt
   have hcoord0 : ContDiffAt ℝ 1 (extChartAt I q ∘ g ∘ (extChartAt I p).symm)
@@ -265,38 +242,27 @@ theorem fderiv_tangentChartInv_comp_comp_tangentChart_zero {p q x : M} {g : M �
     (hg : ContMDiffAt I I 1 g x) (hx : x ∈ (extChartAt I p).source)
     (hgx : g x ∈ (extChartAt I q).source) :
     fderiv ℝ (tangentChartInv I q (g x) ∘ g ∘ tangentChart I p x) 0 = mfderiv I I g x := by
+  have hcoord : ContDiffAt ℝ 1 (extChartAt I q ∘ g ∘ (extChartAt I p).symm) (extChartAt I p x) :=
+    ContMDiffAt.contDiffAt_extChartAt_comp_extChartAt_symm
+      (by rwa [(extChartAt I p).left_inv hx])
+      (by rw [(isOpen_extChartAt_target p).interior_eq]; exact (extChartAt I p).map_source hx)
+      (by rwa [(extChartAt I p).left_inv hx])
   have hG : DifferentiableAt ℝ (extChartAt I q ∘ g ∘ (extChartAt I p).symm)
       (extChartAt I p x + (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x 0) := by
-    simpa only [map_zero, add_zero] using
-      (contDiffAt_extChartAt_comp_comp_symm hg hx hgx).differentiableAt one_ne_zero
+    simpa only [map_zero, add_zero] using hcoord.differentiableAt one_ne_zero
   rw [fderiv_tangentChartInv_comp_comp_tangentChart_of_hasFDerivAt hG]
   simp only [map_zero, add_zero]
   have h := hg.continuousAt.fderivWithin_extChartAt_comp_extChartAt_symm hx hgx
   rw [I.range_eq_univ, fderivWithin_univ] at h
   have hx' : x ∈ (chartAt H p).source := extChartAt_source I p ▸ hx
   have hgx' : g x ∈ (chartAt H q).source := extChartAt_source I q ▸ hgx
-  have h1 (w : E) : tangentCoordChange I p x x w =
-      (trivializationAt E (TangentSpace I) p).symmL ℝ x w :=
-    congrArg (fun L : E →L[ℝ] E ↦ L w)
-      (TangentBundle.symmL_trivializationAt_eq_core (I := I) hx').symm
-  have h2 (w : TangentSpace I (g x)) : tangentCoordChange I (g x) q (g x) w =
-      (trivializationAt E (TangentSpace I) q).continuousLinearMapAt ℝ (g x) w :=
-    congrArg (fun L : E →L[ℝ] E ↦ L w)
-      (TangentBundle.continuousLinearMapAt_trivializationAt_eq_core (I := I) hgx').symm
-  rw [h]; ext v; simp only [ContinuousLinearMap.comp_apply]
-  have hp_id : tangentCoordChange I p x x
-      ((trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x v) = v := by
-    rw [h1]
-    exact (trivializationAt E (TangentSpace I) p).symmL_continuousLinearMapAt
-      (TangentBundle.trivializationAt_baseSet (I := I) p ▸ hx') v
-  have hq_id (u : TangentSpace I (g x)) :
-      (trivializationAt E (TangentSpace I) q).symmL ℝ (g x)
-        (tangentCoordChange I (g x) q (g x) u) = u := by
-    rw [h2]
-    exact (trivializationAt E (TangentSpace I) q).symmL_continuousLinearMapAt
-      (TangentBundle.trivializationAt_baseSet (I := I) q ▸ hgx') u
-  exact (congrArg (fun u ↦ (trivializationAt E (TangentSpace I) q).symmL ℝ (g x)
-    (tangentCoordChange I (g x) q (g x) (mfderiv I I g x u))) hp_id).trans (hq_id _)
+  rw [h, TangentBundle.symmL_trivializationAt_eq_core hgx',
+    TangentBundle.continuousLinearMapAt_trivializationAt_eq_core hx']
+  ext v
+  exact (congrArg (fun u ↦ tangentCoordChange I q (g x) (g x)
+      (tangentCoordChange I (g x) q (g x) (mfderiv I I g x u)))
+      (tangentCoordChange_tangentCoordChange (mem_extChartAt_source x) hx v)).trans
+    (tangentCoordChange_tangentCoordChange (mem_extChartAt_source (g x)) hgx _)
 
 end Regularity
 
@@ -311,57 +277,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)]
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- Near each point of `(extChartAt I p).source`, the trivialization at `p` and its inverse have
-bounded operator norms. -/
-private theorem exists_eventually_trivializationAt_norm_le {p x : M}
-    (hx : x ∈ (extChartAt I p).source) :
-    ∃ C > 0, ∃ U : Set M, IsOpen U ∧ x ∈ U ∧ ∀ y ∈ U,
-      ‖(trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ y‖ ≤ C ∧
-      ‖(trivializationAt E (TangentSpace I) p).symmL ℝ y‖ ≤ C := by
-  let ep := trivializationAt E (TangentSpace I) p
-  let ex := trivializationAt E (TangentSpace I) x
-  obtain ⟨C₁, hC₁, hb₁⟩ := eventually_norm_trivializationAt_lt E (TangentSpace I) x
-  obtain ⟨C₂, hC₂, hb₂⟩ := eventually_norm_symmL_trivializationAt_lt E (TangentSpace I) x
-  have hcc₁ : ContinuousAt (tangentCoordChange I x p) x :=
-    (continuousOn_tangentCoordChange (I := I) x p).continuousAt
-      (((isOpen_extChartAt_source x).inter (isOpen_extChartAt_source p)).mem_nhds
-        ⟨mem_extChartAt_source x, hx⟩)
-  have hcc₂ : ContinuousAt (tangentCoordChange I p x) x :=
-    (continuousOn_tangentCoordChange (I := I) p x).continuousAt
-      (((isOpen_extChartAt_source p).inter (isOpen_extChartAt_source x)).mem_nhds
-        ⟨hx, mem_extChartAt_source x⟩)
-  let C := max ((‖tangentCoordChange I x p x‖ + 1) * C₁) ((‖tangentCoordChange I p x x‖ + 1) * C₂)
-  have hCpos : 0 < C := lt_of_lt_of_le (mul_pos (by positivity) hC₁) (le_max_left _ _)
-  have hev : ∀ᶠ y in 𝓝 x, ‖ep.continuousLinearMapAt ℝ y‖ ≤ C ∧ ‖ep.symmL ℝ y‖ ≤ C := by
-    filter_upwards [hb₁, hb₂,
-      (chartAt H x).open_source.mem_nhds (mem_chart_source H x),
-      (chartAt H p).open_source.mem_nhds (extChartAt_source I p ▸ hx),
-      hcc₁.norm.eventually (gt_mem_nhds (lt_add_one ‖tangentCoordChange I x p x‖)),
-      hcc₂.norm.eventually (gt_mem_nhds (lt_add_one ‖tangentCoordChange I p x x‖))]
-      with y h1 h2 hyx hyp hd1 hd2
-    have hys : y ∈ (extChartAt I x).source ∧ y ∈ (extChartAt I p).source :=
-      ⟨extChartAt_source I x ▸ hyx, extChartAt_source I p ▸ hyp⟩
-    refine ⟨?_, ?_⟩
-    · have hfac : ep.continuousLinearMapAt ℝ y =
-          tangentCoordChange I x p y ∘L ex.continuousLinearMapAt ℝ y := by
-        ext v; rw [ContinuousLinearMap.comp_apply,
-          TangentBundle.continuousLinearMapAt_trivializationAt_eq_core hyp,
-          TangentBundle.continuousLinearMapAt_trivializationAt_eq_core hyx]
-        exact (tangentCoordChange_comp (I := I) ⟨⟨mem_extChartAt_source y, hys.1⟩, hys.2⟩).symm
-      rw [hfac]; exact ((ContinuousLinearMap.opNorm_comp_le _ _).trans
-        (mul_le_mul hd1.le h1.le (norm_nonneg _) (by positivity))).trans (le_max_left _ _)
-    · have hfac : ep.symmL ℝ y = ex.symmL ℝ y ∘L tangentCoordChange I p x y := by
-        ext v; rw [ContinuousLinearMap.comp_apply,
-          TangentBundle.symmL_trivializationAt_eq_core hyp,
-          TangentBundle.symmL_trivializationAt_eq_core hyx]
-        exact (tangentCoordChange_comp (I := I) ⟨⟨hys.2, hys.1⟩, mem_extChartAt_source y⟩).symm
-      rw [hfac]; exact ((ContinuousLinearMap.opNorm_comp_le _ _).trans
-        (mul_le_mul h2.le hd2.le (norm_nonneg _) hC₂.le)).trans
-        ((mul_comm _ _).trans_le (le_max_right _ _))
-  obtain ⟨U, hUsub, hUopen, hxU⟩ := mem_nhds_iff.1 hev
-  exact ⟨C, hCpos, U, hUopen, hxU, hUsub⟩
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- Over a compact subset of a chart source, the tangent-bundle trivialization and its inverse
 have uniformly bounded operator norms. -/
 theorem exists_trivializationAt_norm_bounds {p : M} {K : Set M}
@@ -369,20 +284,28 @@ theorem exists_trivializationAt_norm_bounds {p : M} {K : Set M}
     ∃ M₀ : ℝ, 1 ≤ M₀ ∧ ∀ x ∈ K,
       ‖(trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x‖ ≤ M₀ ∧
       ‖(trivializationAt E (TangentSpace I) p).symmL ℝ x‖ ≤ M₀ := by
-  rcases K.eq_empty_or_nonempty with rfl | hne
-  · exact ⟨1, le_rfl, fun _ h ↦ h.elim⟩
-  choose C _ U hUopen hUmem hUbd using
-    fun x : K ↦ exists_eventually_trivializationAt_norm_le (I := I) (hKsrc x.property)
-  obtain ⟨t, ht⟩ := hK.elim_finite_subcover U hUopen fun y hy ↦
-    mem_iUnion.2 ⟨⟨y, hy⟩, hUmem ⟨y, hy⟩⟩
-  have htne : t.Nonempty := by
-    obtain ⟨y, hy⟩ := hne
-    obtain ⟨x, hxt, _⟩ := mem_iUnion₂.1 (ht hy)
-    exact ⟨x, hxt⟩
-  refine ⟨max 1 (t.sup' htne C), le_max_left _ _, fun y hy ↦ ?_⟩
-  obtain ⟨x, hxt, hyU⟩ := mem_iUnion₂.1 (ht hy)
-  have hle : C x ≤ max 1 (t.sup' htne C) := (Finset.le_sup' C hxt).trans (le_max_right _ _)
-  exact ⟨(hUbd x y hyU).1.trans hle, (hUbd x y hyU).2.trans hle⟩
+  let ep := trivializationAt E (TangentSpace I) p
+  obtain ⟨M₀, hM₀⟩ := hK.exists_forall_of_forall_exists_eventually (r := (· ≤ ·))
+    (p := fun M₀ y ↦ ‖ep.continuousLinearMapAt ℝ y‖ ≤ M₀ ∧ ‖ep.symmL ℝ y‖ ≤ M₀)
+    (fun _ _ hab _ h ↦ ⟨h.1.trans hab, h.2.trans hab⟩) fun x hx ↦ by
+      have hxbase : x ∈ ep.baseSet := by
+        rw [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I]
+        exact hKsrc hx
+      obtain ⟨c, hc, C, hbd⟩ := (isContinuousTangentNorm_norm I M).eventually_bounds ep hxbase
+      refine ⟨max c⁻¹ (max 0 C), ?_⟩
+      refine (?_ : ∀ᶠ y in 𝓝 x, _).filter_mono nhdsWithin_le_nhds
+      filter_upwards [ep.open_baseSet.mem_nhds hxbase, hbd] with y hybase hy
+      refine ⟨ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_,
+        ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_⟩
+      · have h1 := (hy (ep.continuousLinearMapAt ℝ y w)).1
+        rw [ep.symmL_continuousLinearMapAt hybase w] at h1
+        have hle : ‖ep.continuousLinearMapAt ℝ y w‖ ≤ c⁻¹ * ‖w‖ := by
+          rwa [le_inv_mul_iff₀ hc]
+        exact hle.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg w))
+      · exact (hy v).2.trans
+          (mul_le_mul_of_nonneg_right ((le_max_right 0 C).trans (le_max_right _ _)) (norm_nonneg v))
+  exact ⟨max 1 M₀, le_max_left _ _, fun x hx ↦
+    ⟨(hM₀ x hx).1.trans (le_max_right _ _), (hM₀ x hx).2.trans (le_max_right _ _)⟩⟩
 
 omit [FiniteDimensional ℝ E]
   [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)] in
@@ -403,87 +326,9 @@ private theorem exists_radius_add_mem_target {p : M} {K : Set M}
   refine mem_thickening_iff.2 ⟨extChartAt I p x, mem_image_of_mem _ hx, ?_⟩
   rw [dist_eq_norm, add_sub_cancel_left]
   calc ‖(trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x v‖
-      ≤ M₀ * ‖v‖ := (ContinuousLinearMap.le_opNorm _ v).trans
-        (mul_le_mul_of_nonneg_right (hbd x hx) (norm_nonneg v))
+      ≤ M₀ * ‖v‖ := ContinuousLinearMap.le_of_opNorm_le _ (hbd x hx) v
     _ < M₀ * (ε / M₀) := mul_lt_mul_of_pos_left hv hM₀
     _ = ε := mul_div_cancel₀ ε hM₀.ne'
-
-omit [FiniteDimensional ℝ E]
-  [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)] in
-private theorem exists_mfderiv_norm_bound_on {p q : M} {g : M → M}
-    (hg : ContMDiff I I 1 g) {K : Set M} (hK : IsCompact K)
-    (hKp : K ⊆ (extChartAt I p).source) (hKq : MapsTo g K (extChartAt I q).source)
-    {M₀ : ℝ} (hM₀ : 1 ≤ M₀)
-    (hbdp : ∀ x ∈ K, ‖(trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x‖ ≤ M₀ ∧
-      ‖(trivializationAt E (TangentSpace I) p).symmL ℝ x‖ ≤ M₀)
-    (hbdq : ∀ y ∈ g '' K, ‖(trivializationAt E (TangentSpace I) q).continuousLinearMapAt ℝ y‖ ≤ M₀ ∧
-      ‖(trivializationAt E (TangentSpace I) q).symmL ℝ y‖ ≤ M₀) :
-    ∃ B : ℝ, 1 ≤ B ∧ ∀ x ∈ K, ‖mfderiv I I g x‖ ≤ B := by
-  let G := extChartAt I q ∘ g ∘ (extChartAt I p).symm
-  let U : Set E := (extChartAt I p).target ∩
-    (extChartAt I p).symm ⁻¹' (g ⁻¹' (extChartAt I q).source)
-  have hUopen : IsOpen U := (continuousOn_extChartAt_symm p).isOpen_inter_preimage
-    (isOpen_extChartAt_target p) ((isOpen_extChartAt_source q).preimage hg.continuous)
-  have hGU : ContDiffOn ℝ 1 G U := contMDiffOn_iff_contDiffOn.1 <|
-    (contMDiffOn_extChartAt (I := I) (x := q)).comp
-      (hg.comp_contMDiffOn ((contMDiffOn_extChartAt_symm p).mono inter_subset_left))
-      fun _ hz ↦ (extChartAt_source I q ▸ hz.2 : g ((extChartAt I p).symm _) ∈ (chartAt H q).source)
-  have hKimg : IsCompact (extChartAt I p '' K) :=
-    hK.image_of_continuousOn ((continuousOn_extChartAt p).mono hKp)
-  have hKsub : extChartAt I p '' K ⊆ U := by
-    rintro _ ⟨x, hx, rfl⟩
-    refine ⟨(extChartAt I p).map_source (hKp hx), ?_⟩
-    rw [mem_preimage, mem_preimage, (extChartAt I p).left_inv (hKp hx)]
-    exact hKq hx
-  have hfdU : ContinuousOn (fderiv ℝ G) U :=
-    (hGU.continuousOn_fderivWithin hUopen.uniqueDiffOn le_rfl).congr fun z hz ↦
-      (fderivWithin_of_isOpen hUopen hz).symm
-  rcases (extChartAt I p '' K).eq_empty_or_nonempty with hemp | hne
-  · exact ⟨1, le_rfl, fun x hx ↦ (hemp ▸ mem_image_of_mem _ hx).elim⟩
-  obtain ⟨z₀, _, hmax⟩ := hKimg.exists_isMaxOn hne (hfdU.norm.mono hKsub)
-  refine ⟨max 1 (M₀ * (‖fderiv ℝ G z₀‖ * M₀)), le_max_left _ _, fun x hx ↦ ?_⟩
-  have h0 := hKsub (mem_image_of_mem _ hx)
-  have hGdiff : DifferentiableAt ℝ G (extChartAt I p x) :=
-    (hGU.contDiffAt (hUopen.mem_nhds h0)).differentiableAt one_ne_zero
-  have hfd0 : mfderiv I I g x =
-      (trivializationAt E (TangentSpace I) q).symmL ℝ (g x) ∘L
-        fderiv ℝ G (extChartAt I p x) ∘L
-        (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x := by
-    have hG0 : DifferentiableAt ℝ (extChartAt I q ∘ g ∘ (extChartAt I p).symm)
-        (extChartAt I p x + (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x 0) :=
-      by simpa only [map_zero, add_zero] using hGdiff
-    have := fderiv_tangentChartInv_comp_comp_tangentChart_of_hasFDerivAt
-      (p := p) (q := q) (x := x) (g := g) (v := 0) hG0
-    rw [← fderiv_tangentChartInv_comp_comp_tangentChart_zero hg.contMDiffAt (hKp hx) (hKq hx), this,
-      map_zero, add_zero]
-  rw [hfd0]
-  have hM₀pos : 0 < M₀ := by linarith
-  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans <|
-    (mul_le_mul (hbdq (g x) (mem_image_of_mem g hx)).2
-      ((ContinuousLinearMap.opNorm_comp_le _ _).trans
-        (mul_le_mul (hmax (mem_image_of_mem _ hx)) (hbdp x hx).1 (norm_nonneg _) (norm_nonneg _)))
-      (norm_nonneg _) hM₀pos.le).trans (le_max_right _ _)
-
-omit [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)] in
-omit [I.Boundaryless] in
-private theorem exists_compact_cthickening_uc {G : E → E} {U : Set E} {K : Set E} {α : ℝ}
-    (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) (hfd : ContinuousOn (fderiv ℝ G) U)
-    (hα : 0 < α) :
-    ∃ ε > 0, ∃ η > 0, cthickening ε K ⊆ U ∧
-      ∀ z ∈ cthickening ε K, ∀ w ∈ cthickening ε K, dist z w < η →
-        ‖fderiv ℝ G z - fderiv ℝ G w‖ ≤ α := by
-  obtain ⟨ε₁, hε₁, hthick₁⟩ := hK.exists_thickening_subset_open hU hKU
-  obtain ⟨ε₂, hε₂, hKc₂⟩ := hK.exists_isCompact_cthickening
-  let ε : ℝ := min (ε₁ / 2) ε₂
-  have hKc : IsCompact (cthickening ε K) :=
-    hKc₂.of_isClosed_subset isClosed_cthickening (cthickening_mono (min_le_right _ _) _)
-  have hKcU : cthickening ε K ⊆ U :=
-    (cthickening_subset_thickening' hε₁ ((min_le_left _ _).trans_lt (half_lt_self hε₁)) _).trans
-      hthick₁
-  obtain ⟨η, hη, hηuc⟩ := Metric.uniformContinuousOn_iff.1
-    (hKc.uniformContinuousOn_of_continuous (hfd.mono hKcU)) α hα
-  exact ⟨ε, lt_min (half_pos hε₁) hε₂, η, hη, hKcU,
-    fun z hz w hw hzw ↦ by rw [← dist_eq_norm]; exact (hηuc z hz w hw hzw).le⟩
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless]
   [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)] in
@@ -539,26 +384,22 @@ private theorem exists_pair_tangentChart_c1_bound {p q : M} {g : M → M}
     (extChartAt I p).symm ⁻¹' (g ⁻¹' (extChartAt I q).source)
   have hUopen : IsOpen U := (continuousOn_extChartAt_symm p).isOpen_inter_preimage
     (isOpen_extChartAt_target p) ((isOpen_extChartAt_source q).preimage hg.continuous)
-  have hGU : ContDiffOn ℝ 1 G U := contMDiffOn_iff_contDiffOn.1 <|
-    (contMDiffOn_extChartAt (I := I) (x := q)).comp
-      (hg.comp_contMDiffOn ((contMDiffOn_extChartAt_symm p).mono inter_subset_left))
-      fun _ hz ↦ extChartAt_source I q ▸ hz.2
+  have hGU : ContDiffOn ℝ 1 G U := (contMDiff_iff.1 hg).2 p q
   have hKimg := hK.image_of_continuousOn ((continuousOn_extChartAt p).mono hKp)
   have hKsub : extChartAt I p '' K ⊆ U := by
     rintro _ ⟨x, hx, rfl⟩; refine ⟨(extChartAt I p).map_source (hKp hx), ?_⟩
     rw [mem_preimage, mem_preimage, (extChartAt I p).left_inv (hKp hx)]; exact hKq hx
-  have hfdU : ContinuousOn (fderiv ℝ G) U :=
-    (hGU.continuousOn_fderivWithin hUopen.uniqueDiffOn le_rfl).congr fun z hz ↦
-      (fderivWithin_of_isOpen hUopen hz).symm
+  have hfdU : ContinuousOn (fderiv ℝ G) U := hGU.continuousOn_fderiv_of_isOpen hUopen le_rfl
   have hM₀pos : 0 < M₀ := by linarith
-  obtain ⟨ε, hε, η, hη, hKcU, huc⟩ :=
-    exists_compact_cthickening_uc hKimg hUopen hKsub hfdU (show 0 < δ / (M₀ * M₀) by positivity)
+  obtain ⟨ε, hε, hKcU⟩ := hKimg.exists_cthickening_subset_open hUopen hKsub
+  obtain ⟨η, hη, huc⟩ := Metric.uniformContinuousOn_iff.1
+    (hKimg.cthickening.uniformContinuousOn_of_continuous (hfdU.mono hKcU))
+    (δ / (M₀ * M₀)) (by positivity)
   refine ⟨min ε η / M₀, div_pos (lt_min hε hη) hM₀pos, fun x hx ↦ ?_⟩
   let Ap := (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x
   have hdisp {v : TangentSpace I x} (hv : v ∈ ball (0 : TangentSpace I x) (min ε η / M₀)) :
       ‖Ap v‖ < min ε η :=
-    ((ContinuousLinearMap.le_opNorm _ v).trans
-      (mul_le_mul_of_nonneg_right (hbdp x hx).1 (norm_nonneg v))).trans_lt
+    (ContinuousLinearMap.le_of_opNorm_le _ (hbdp x hx).1 v).trans_lt
       ((mul_lt_mul_of_pos_left (mem_ball_zero_iff.1 hv) hM₀pos).trans_eq
         (mul_div_cancel₀ _ hM₀pos.ne'))
   have hmem_c {v : TangentSpace I x} (hv : v ∈ ball (0 : TangentSpace I x) (min ε η / M₀)) :
@@ -577,8 +418,11 @@ private theorem exists_pair_tangentChart_c1_bound {p q : M} {g : M → M}
           (hUopen.mem_nhds (hKsub (mem_image_of_mem _ hx)))).differentiableAt one_ne_zero)
       (fderiv_tangentChartInv_comp_comp_tangentChart_zero hg.contMDiffAt (hKp hx) (hKq hx))
       (hbdp x hx).1 (hbdq (g x) (mem_image_of_mem g hx)).2
-      (huc _ (hmem_c hv) _ (self_subset_cthickening _ (mem_image_of_mem _ hx))
-        (by rw [dist_eq_norm, add_sub_cancel_left]; exact (hdisp hv).trans_le (min_le_right _ _)))⟩
+      (by
+        rw [← dist_eq_norm]
+        exact (huc _ (hmem_c hv) _ (self_subset_cthickening _ (mem_image_of_mem _ hx))
+          (by rw [dist_eq_norm, add_sub_cancel_left]
+              exact (hdisp hv).trans_le (min_le_right _ _))).le)⟩
 
 end UniformBounds
 
@@ -598,19 +442,6 @@ private abbrev LocallyBiLipschitzExtChart : Prop :=
         dist y z ≤ C * ‖extChartAt I p y - extChartAt I p z‖
 
 variable {I M}
-
-omit [FiniteDimensional ℝ E] [IsManifold I 1 M] in
-private theorem isOpen_extChartAt_image_of_subset {p : M} {W : Set M}
-    (hW : IsOpen W) (hWsub : W ⊆ (extChartAt I p).source) :
-    IsOpen (extChartAt I p '' W) := by
-  have heq : extChartAt I p '' W = (extChartAt I p).target ∩ (extChartAt I p).symm ⁻¹' W := by
-    ext z
-    simp only [mem_image, mem_inter_iff, mem_preimage]
-    exact ⟨fun ⟨y, hy, hyz⟩ ↦ hyz ▸ ⟨(extChartAt I p).map_source (hWsub hy),
-        by rwa [(extChartAt I p).left_inv (hWsub hy)]⟩,
-      fun ⟨hz, hzw⟩ ↦ ⟨(extChartAt I p).symm z, hzw, (extChartAt I p).right_inv hz⟩⟩
-  rw [heq]
-  exact (continuousOn_extChartAt_symm p).isOpen_inter_preimage (isOpen_extChartAt_target p) hW
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I 1 M] in
 private theorem dist_eq_toReal_riemannianEDist_of_lt_one
@@ -744,8 +575,7 @@ private theorem tangentChart_biLipschitz_fwd_step
       (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x (v - w) := by
     rw [hyv_eq, hyw_eq, add_sub_add_left_eq_sub, map_sub]
   have hnorm_up : ‖extChartAt I p yv - extChartAt I p yw‖ ≤ M₀ * ‖v - w‖ := by
-    rw [hdiff]; exact (ContinuousLinearMap.le_opNorm _ _).trans
-      (mul_le_mul_of_nonneg_right hbd.1 (norm_nonneg _))
+    rw [hdiff]; exact ContinuousLinearMap.le_of_opNorm_le _ hbd.1 (v - w)
   have hnorm_lo : M₀⁻¹ * ‖v - w‖ ≤ ‖extChartAt I p yv - extChartAt I p yw‖ := by
     have hxbase : x ∈ (trivializationAt E (TangentSpace I) p).baseSet :=
       TangentBundle.trivializationAt_baseSet (I := I) p ▸ extChartAt_source I p ▸ hx
@@ -753,8 +583,7 @@ private theorem tangentChart_biLipschitz_fwd_step
         (extChartAt I p yv - extChartAt I p yw) = v - w := by
       rw [hdiff]; exact (trivializationAt E (TangentSpace I) p).symmL_continuousLinearMapAt hxbase _
     rw [inv_mul_le_iff₀ hM₀pos, ← hsymm_eq]
-    exact (ContinuousLinearMap.le_opNorm _ _).trans
-      (mul_le_mul_of_nonneg_right hbd.2 (norm_nonneg _))
+    exact ContinuousLinearMap.le_of_opNorm_le _ hbd.2 _
   obtain ⟨hlo, hup⟩ := hWbi yv hyvW yw hywW
   rw [tangentChart_def, ← hyv_eq, (extChartAt I p).left_inv (hWsub hyvW),
     tangentChart_def, ← hyw_eq, (extChartAt I p).left_inv (hWsub hywW)]
@@ -786,8 +615,7 @@ private theorem tangentChartInv_ball_of_lebesgue
     exact h1.trans (mul_le_mul_of_nonneg_right hCq dist_nonneg)
   calc ‖(trivializationAt E (TangentSpace I) p).symmL ℝ x (extChartAt I p y - extChartAt I p x)‖
       ≤ M₀ * ‖extChartAt I p x - extChartAt I p y‖ := by
-        rw [← norm_sub_rev]; exact (ContinuousLinearMap.le_opNorm _ _).trans
-          (mul_le_mul_of_nonneg_right hbd2 (norm_nonneg _))
+        rw [← norm_sub_rev]; exact ContinuousLinearMap.le_of_opNorm_le _ hbd2 _
     _ ≤ M₀ * (C₀ * dist x y) := by gcongr
     _ = L * dist x y := by rw [hL]; ring
     _ < L * (r / L) := mul_lt_mul_of_pos_left hxy hLpos
@@ -825,7 +653,10 @@ private theorem exists_tangentChart_biLipschitz_on
   have hKimg := hK.image_of_continuousOn ((continuousOn_extChartAt p).mono hKsrc)
   obtain ⟨ρ₂, hρ₂, hleb₂⟩ := lebesgue_number_lemma_of_metric hKimg (ι := {q // q ∈ t})
     (c := fun q ↦ extChartAt I p '' W q.val)
-    (fun q ↦ isOpen_extChartAt_image_of_subset (hWopen q.val) (hWsub q.val)) fun _ ⟨y, hy, hyz⟩ ↦ by
+    (fun q ↦ by
+      rw [(extChartAt I p).image_eq_target_inter_inv_preimage (hWsub q.val)]
+      exact (chartAt H p).isOpen_extend_target_inter_preimage (hWopen q.val))
+    fun _ ⟨y, hy, hyz⟩ ↦ by
       obtain ⟨q, hqt, hyq⟩ := mem_iUnion₂.1 (ht hy)
       exact mem_iUnion.2 ⟨⟨q, hqt⟩, hyz ▸ mem_image_of_mem _ hyq⟩
   let L : ℝ := C₀ * M₀
@@ -838,8 +669,7 @@ private theorem exists_tangentChart_biLipschitz_on
         extChartAt I p x + (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x u ∈
           extChartAt I p '' W q.val := hqsub <| by
       rw [mem_ball, dist_eq_norm, add_sub_cancel_left]
-      exact ((ContinuousLinearMap.le_opNorm _ u).trans
-        (mul_le_mul_of_nonneg_right (hbd x hx).1 (norm_nonneg u))).trans_lt <|
+      exact (ContinuousLinearMap.le_of_opNorm_le _ (hbd x hx).1 u).trans_lt <|
         (mul_lt_mul_of_pos_left (mem_ball_zero_iff.1 hu) hM₀pos).trans_le <|
           (mul_le_mul_of_nonneg_left (min_le_left _ _) hM₀pos.le).trans_eq
             (mul_div_cancel₀ _ hM₀pos.ne')
@@ -862,16 +692,12 @@ private theorem exists_precompact_chart_cover {Λ : Set M} (hΛ : IsCompact Λ) 
       (∀ c, closure (U c) ⊆ (extChartAt I c).source) ∧
       Λ ⊆ ⋃ c ∈ t, U c := by
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional (M := M) I
-  have hpre (x : M) : ∃ U : Set M, IsOpen U ∧ x ∈ U ∧ IsCompact (closure U) ∧
-      closure U ⊆ (extChartAt I x).source := by
-    obtain ⟨K, hKcomp, hKnhds, hKsub⟩ :=
-      exists_compact_subset (isOpen_extChartAt_source x) (mem_extChartAt_source (I := I) x)
-    exact ⟨interior K, isOpen_interior, hKnhds,
-      hKcomp.of_isClosed_subset isClosed_closure (closure_minimal interior_subset hKcomp.isClosed),
-      (closure_minimal interior_subset hKcomp.isClosed).trans hKsub⟩
-  choose U hUopen hUmem hUcomp hUsub using hpre
-  obtain ⟨t, ht⟩ := hΛ.elim_finite_subcover U hUopen fun x _ ↦ mem_iUnion.2 ⟨x, hUmem x⟩
-  exact ⟨t, U, hUopen, hUmem, hUcomp, hUsub, ht⟩
+  choose U hUopen hUmem hUsub hUcomp using fun x : M ↦
+    exists_open_between_and_isCompact_closure isCompact_singleton (isOpen_extChartAt_source x)
+      (singleton_subset_iff.2 (mem_extChartAt_source (I := I) x))
+  obtain ⟨t, ht⟩ := hΛ.elim_finite_subcover U hUopen fun x _ ↦
+    mem_iUnion.2 ⟨x, singleton_subset_iff.1 (hUmem x)⟩
+  exact ⟨t, U, hUopen, fun x ↦ singleton_subset_iff.1 (hUmem x), hUcomp, hUsub, ht⟩
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 private theorem mapsTo_tangentChart_of_fderiv_bound
@@ -980,51 +806,6 @@ private theorem exists_uniform_c1_radius
     fun v hv ↦ hfd_f v (ball_subset_ball hrf_le hv),
     fun w hw ↦ hfd_fi w (ball_subset_ball hrfi_le hw)⟩
 
-omit [FiniteDimensional ℝ E] in
-private theorem exists_uniform_mfderiv_bound_on_cover
-    [RiemannianBundle (TangentSpace I : M → Type _)]
-    {f : M ≃ₘ^1⟮I, I⟯ M} {Λ : Set M} (hfΛ : ⇑f '' Λ = Λ)
-    {t : Finset M} (htne : t.Nonempty) {U : M → Set M}
-    (hUcomp : ∀ c, IsCompact (closure (U c)))
-    (hUsub : ∀ c, closure (U c) ⊆ (extChartAt I c).source)
-    {p : Λ → M} (hp_mem : ∀ x : Λ, p x ∈ t) (hp_in : ∀ x : Λ, (x : M) ∈ U (p x))
-    {M₀ : ℝ} (hM₀1 : 1 ≤ M₀)
-    (hM₀bd : ∀ c ∈ t, ∀ x ∈ closure (U c),
-      ‖(trivializationAt E (TangentSpace I) c).continuousLinearMapAt ℝ x‖ ≤ M₀ ∧
-      ‖(trivializationAt E (TangentSpace I) c).symmL ℝ x‖ ≤ M₀) :
-    ∃ B : ℝ, 1 ≤ B ∧ ∀ x : Λ, ‖mfderiv I I f x‖ ≤ B ∧ ‖mfderiv I I f.symm x‖ ≤ B := by
-  have ht'_ne : t.attach.Nonempty := t.attach_nonempty_iff.2 htne
-  let P := t.attach ×ˢ t.attach
-  have hPne : P.Nonempty := ht'_ne.product ht'_ne
-  have hKpair (g : M → M) (hg : ContMDiff I I 1 g) (q : t × t) :=
-    (hUcomp q.1.val).inter_right ((hUcomp q.2.val).isClosed.preimage hg.continuous)
-  choose Bpf hBpf1 hBpf using fun q : t × t ↦
-    exists_mfderiv_norm_bound_on (I := I) f.contMDiff (hKpair f f.contMDiff q)
-      (inter_subset_left.trans (hUsub q.1.val)) (fun _ hx ↦ hUsub q.2.val hx.2) hM₀1
-      (fun x hx ↦ hM₀bd q.1.val q.1.property x hx.1)
-      (fun _ ⟨x, hx, hxy⟩ ↦ hxy ▸ hM₀bd q.2.val q.2.property (f x) hx.2)
-  choose Bpfi _ hBpfi using fun q : t × t ↦
-    exists_mfderiv_norm_bound_on (I := I) f.symm.contMDiff (hKpair f.symm f.symm.contMDiff q)
-      (inter_subset_left.trans (hUsub q.1.val)) (fun _ hx ↦ hUsub q.2.val hx.2) hM₀1
-      (fun x hx ↦ hM₀bd q.1.val q.1.property x hx.1)
-      (fun _ ⟨x, hx, hxy⟩ ↦ hxy ▸ hM₀bd q.2.val q.2.property (f.symm x) hx.2)
-  have ⟨q₀, hq₀⟩ := hPne
-  refine ⟨max (P.sup' hPne Bpf) (P.sup' hPne Bpfi),
-    (hBpf1 q₀).trans ((Finset.le_sup' Bpf hq₀).trans (le_max_left _ _)), fun x ↦ ?_⟩
-  let fx : Λ := ⟨f x, hfΛ.subset (mem_image_of_mem f x.property)⟩
-  let f'x : Λ := ⟨f.symm x, by
-    obtain ⟨y, hy, hyx⟩ := hfΛ.symm.subset x.property; rwa [← hyx, f.symm_apply_apply]⟩
-  exact ⟨(hBpf (⟨p x, hp_mem x⟩, ⟨p fx, hp_mem fx⟩) x
-      ⟨subset_closure (hp_in x), subset_closure (hp_in fx)⟩).trans <|
-      (Finset.le_sup' Bpf
-        (Finset.mem_product.2 ⟨Finset.mem_attach _ _, Finset.mem_attach _ _⟩)).trans
-        (le_max_left _ _),
-    (hBpfi (⟨p x, hp_mem x⟩, ⟨p f'x, hp_mem f'x⟩) x
-      ⟨subset_closure (hp_in x), subset_closure (hp_in f'x)⟩).trans <|
-      (Finset.le_sup' Bpfi
-        (Finset.mem_product.2 ⟨Finset.mem_attach _ _, Finset.mem_attach _ _⟩)).trans
-        (le_max_right _ _)⟩
-
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 private theorem tangentChartInv_ball_of_cover
     [RiemannianBundle (TangentSpace I : M → Type _)] {p x y : M} {r_dist L r_c L_c : ℝ}
@@ -1105,8 +886,15 @@ private theorem exists_tangentChart_uniform_bounds_of_locallyBiLipschitz
   choose r_bl hr_blpos L_c hL_c1 hbl_fwd hbl_inv using fun c : t ↦
     exists_tangentChart_biLipschitz_on (I := I) hloc (hUcomp c.val) (hUsub c.val) hM₀1
       (fun x hx ↦ hM₀bd c.val c.property x hx)
-  obtain ⟨B, hB1, hBbd⟩ := exists_uniform_mfderiv_bound_on_cover hfΛ htne hUcomp hUsub
-    hp_mem hp_in hM₀1 hM₀bd
+  obtain ⟨Bf, _, hBf⟩ := hΛ.exists_pos_bound_norm_mfderiv (I := I) (J := I)
+    fun x _ ↦ f.contMDiff.contMDiffAt
+  obtain ⟨Bfi, _, hBfi⟩ := hΛ.exists_pos_bound_norm_mfderiv (I := I) (J := I)
+    fun x _ ↦ f.symm.contMDiff.contMDiffAt
+  let B : ℝ := max 1 (max Bf Bfi)
+  have hB1 : 1 ≤ B := le_max_left _ _
+  have hBbd (x : Λ) : ‖mfderiv I I f x‖ ≤ B ∧ ‖mfderiv I I f.symm x‖ ≤ B :=
+    ⟨(hBf x x.property).trans ((le_max_left Bf Bfi).trans (le_max_right 1 _)),
+     (hBfi x x.property).trans ((le_max_right Bf Bfi).trans (le_max_right 1 _))⟩
   have ⟨c₀, hc₀⟩ := ht'_ne
   have hr_ch_pos := (Finset.lt_inf'_iff ht'_ne).2 fun c _ ↦ hr_tcpos c
   refine ⟨p, t.attach.inf' ht'_ne r_tc, t.attach.inf' ht'_ne r_bl, t.attach.sup' ht'_ne L_c, B,
@@ -1219,13 +1007,8 @@ theorem exists_tangentChart_uniform_bounds_for_metric
         y ∈ (extChartAt I (p x)).source ∧
         tangentChartInv I (p x) x y ∈ ball (0 : TangentSpace I (x : M)) r_dist) := by
   have hloc : LocallyBiLipschitzExtChart I M := exists_open_biLipschitz_extChartAt_dist (I := I) hd
-  have hcont :
-      letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-      IsContinuousRiemannianBundle E (TangentSpace I : M → Type _) := by
-    let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-    exact ⟨g.inner, g.continuous, fun _ _ _ ↦ rfl⟩
-  exact @exists_tangentChart_uniform_bounds_of_locallyBiLipschitz E _ _ _ H _ I _ M _ _ _
-    ⟨g.toRiemannianMetric⟩ hcont hloc f Λ hΛ hfΛ
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  exact exists_tangentChart_uniform_bounds_of_locallyBiLipschitz hloc f hΛ hfΛ
 
 end MetricBounds
 

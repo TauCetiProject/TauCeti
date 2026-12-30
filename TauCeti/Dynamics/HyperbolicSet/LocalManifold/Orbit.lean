@@ -9,10 +9,11 @@ public import TauCeti.Dynamics.HadamardPerron.Rates
 public import TauCeti.Dynamics.HadamardPerron.Stable
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Comp
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.SetTheory.Cardinal.SchroederBernstein
+import Mathlib.Analysis.Calculus.FDeriv.Equiv
+import Mathlib.Analysis.InnerProductSpace.ProdL2
+import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry.OfFinrankEq
-import TauCeti.Dynamics.HadamardPerron.OrthogonalSum
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
 # Orbit-level Hadamard–Perron bridge for local invariant manifolds
@@ -23,8 +24,7 @@ and unstable manifolds of a hyperbolic set along `ℤ`-orbits in linearized char
 * `TauCeti.exists_linearIsometryEquiv_orthogonal`: orthogonal sum of linear isometries between
   complementary orthogonal decompositions of equal dimensions.
 * `TauCeti.exists_equiv_extend_of_local_inv`: extends local mutual inverses on `ball 0 r_b`
-  mapping into `ball 0 R` to a global bijection of a real inner product space (via
-  Schröder–Bernstein).
+  mapping into `ball 0 R` to a global bijection of a real inner product space.
 * `TauCeti.HadamardPerron.restrictSubmoduleIsometry`: restricts a linear isometry equivalence to
   invariant submodules.
 * `TauCeti.HadamardPerron.IsC1PerturbedSplit.conj_linearIsometryEquiv`: conjugates a `C¹`
@@ -36,7 +36,7 @@ and unstable manifolds of a hyperbolic set along `ℤ`-orbits in linearized char
 * `TauCeti.HadamardPerron.exists_uniform_isHadamardPerronStableFamily_of_finite`: selects uniform
   `(γ, δ)` for any finite family of orthogonal decompositions and target contraction rate
   `r' ∈ (r₁, 1)`, yielding existence and uniqueness of stable families by reusing
-  `TauCeti.HadamardPerron.exists_isHadamardPerronFamily_of_surjective`.
+  `TauCeti.HadamardPerron.exists_isHadamardPerronStableFamily`.
 -/
 
 public section
@@ -51,41 +51,6 @@ namespace TauCeti
 section OrthogonalHelpers
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-
-private theorem norm_add_eq_of_mem_orthogonal {V' : Type*} [NormedAddCommGroup V']
-    [InnerProductSpace ℝ V'] {E F : Submodule ℝ V'} (hEF : Eᗮ = F) (x : E) (y : F) :
-    ‖(x : V') + (y : V')‖ ^ 2 = ‖x‖ ^ 2 + ‖y‖ ^ 2 := by
-  have hy : (y : V') ∈ Eᗮ := hEF ▸ y.property
-  have horth : inner ℝ (x : V') (y : V') = 0 := hy _ x.property
-  rw [norm_add_sq_real, horth, mul_zero, add_zero, Submodule.norm_coe, Submodule.norm_coe]
-
-private theorem orthogonalProjectionOnto_add_orth {V' : Type*} [NormedAddCommGroup V']
-    [InnerProductSpace ℝ V'] (S : Submodule ℝ V') [S.HasOrthogonalProjection] (a : S) (b : Sᗮ) :
-    S.orthogonalProjectionOnto ((a : V') + (b : V')) = a ∧
-    Sᗮ.orthogonalProjectionOnto ((a : V') + (b : V')) = b :=
-  ⟨by rw [map_add, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self,
-          Submodule.orthogonalProjectionOnto_eq_zero_iff.2 b.property, add_zero],
-   by rw [map_add, Submodule.orthogonalProjectionOnto_eq_zero_iff.2
-          (S.orthogonal_orthogonal.symm ▸ a.property),
-          Submodule.orthogonalProjectionOnto_mem_subspace_eq_self, zero_add]⟩
-
-private theorem orthogonalSumMap_mem {V₁ V₂ : Type*}
-    [NormedAddCommGroup V₁] [InnerProductSpace ℝ V₁]
-    [NormedAddCommGroup V₂] [InnerProductSpace ℝ V₂]
-    {E₁ : Submodule ℝ V₁} [E₁.HasOrthogonalProjection]
-    {E₂ : Submodule ℝ V₂} (eE : E₁ ≃ₗᵢ[ℝ] E₂) (eF : E₁ᗮ ≃ₗᵢ[ℝ] E₂ᗮ) :
-    let f (v : V₁) : V₂ :=
-      (eE (E₁.orthogonalProjectionOnto v) : V₂) + eF (E₁ᗮ.orthogonalProjectionOnto v)
-    (∀ u : E₁, f (u : V₁) ∈ E₂) ∧ (∀ w : E₁ᗮ, f (w : V₁) ∈ E₂ᗮ) := by
-  refine ⟨fun u ↦ ?_, fun w ↦ ?_⟩
-  · have h0 : E₁ᗮ.orthogonalProjectionOnto (u : V₁) = 0 :=
-      Submodule.orthogonalProjectionOnto_eq_zero_iff.2 (E₁.orthogonal_orthogonal.symm ▸ u.property)
-    change (eE (E₁.orthogonalProjectionOnto u) : V₂) + eF (E₁ᗮ.orthogonalProjectionOnto u) ∈ E₂
-    rw [h0, map_zero, Submodule.coe_zero, add_zero]; exact (eE _).property
-  · have h0 : E₁.orthogonalProjectionOnto (w : V₁) = 0 :=
-      Submodule.orthogonalProjectionOnto_eq_zero_iff.2 w.property
-    change (eE (E₁.orthogonalProjectionOnto w) : V₂) + eF (E₁ᗮ.orthogonalProjectionOnto w) ∈ E₂ᗮ
-    rw [h0, map_zero, Submodule.coe_zero, zero_add]; exact (eF _).property
 
 /-- Orthogonal sum of two linear isometries between complementary orthogonal decompositions of
 finite-dimensional real inner product spaces. -/
@@ -102,69 +67,20 @@ theorem exists_linearIsometryEquiv_orthogonal
   subst h1; subst h2
   let eE : E₁ ≃ₗᵢ[ℝ] E₂ := LinearIsometryEquiv.ofFinrankEq hE
   let eF : E₁ᗮ ≃ₗᵢ[ℝ] E₂ᗮ := LinearIsometryEquiv.ofFinrankEq hF
-  let fwd : V₁ →ₗ[ℝ] V₂ :=
-    E₂.subtype.comp (eE.toLinearMap.comp E₁.orthogonalProjectionOnto.toLinearMap) +
-    E₂ᗮ.subtype.comp (eF.toLinearMap.comp E₁ᗮ.orthogonalProjectionOnto.toLinearMap)
-  let bwd : V₂ →ₗ[ℝ] V₁ :=
-    E₁.subtype.comp (eE.symm.toLinearMap.comp E₂.orthogonalProjectionOnto.toLinearMap) +
-    E₁ᗮ.subtype.comp (eF.symm.toLinearMap.comp E₂ᗮ.orthogonalProjectionOnto.toLinearMap)
-  have hnorm (v : V₁) : ‖fwd v‖ = ‖v‖ := by
-    have hsq : ‖fwd v‖ ^ 2 = ‖v‖ ^ 2 := by
-      rw [show fwd v = (eE (E₁.orthogonalProjectionOnto v) : V₂) +
-            eF (E₁ᗮ.orthogonalProjectionOnto v) from rfl,
-        norm_add_eq_of_mem_orthogonal rfl, eE.norm_map, eF.norm_map,
-        ← Submodule.norm_sq_eq_add_norm_sq_projection v E₁]
-    nlinarith [norm_nonneg (fwd v), norm_nonneg v]
-  have hL (v : V₁) : bwd (fwd v) = v := by
-    obtain ⟨hp1, hp2⟩ := orthogonalProjectionOnto_add_orth E₂
-      (eE (E₁.orthogonalProjectionOnto v)) (eF (E₁ᗮ.orthogonalProjectionOnto v))
-    change (eE.symm (E₂.orthogonalProjectionOnto (fwd v)) : V₁) +
-      eF.symm (E₂ᗮ.orthogonalProjectionOnto (fwd v)) = v
-    rw [show fwd v = (eE (E₁.orthogonalProjectionOnto v) : V₂) +
-          eF (E₁ᗮ.orthogonalProjectionOnto v) from rfl,
-      hp1, hp2, eE.symm_apply_apply, eF.symm_apply_apply]
-    exact E₁.starProjection_add_starProjection_orthogonal v
-  have hR (v : V₂) : fwd (bwd v) = v := by
-    obtain ⟨hp1, hp2⟩ := orthogonalProjectionOnto_add_orth E₁
-      (eE.symm (E₂.orthogonalProjectionOnto v)) (eF.symm (E₂ᗮ.orthogonalProjectionOnto v))
-    change (eE (E₁.orthogonalProjectionOnto (bwd v)) : V₂) +
-      eF (E₁ᗮ.orthogonalProjectionOnto (bwd v)) = v
-    rw [show bwd v = (eE.symm (E₂.orthogonalProjectionOnto v) : V₁) +
-          eF.symm (E₂ᗮ.orthogonalProjectionOnto v) from rfl,
-      hp1, hp2, eE.apply_symm_apply, eF.apply_symm_apply]
-    exact E₂.starProjection_add_starProjection_orthogonal v
-  obtain ⟨hEm, hFm⟩ := orthogonalSumMap_mem eE eF
-  obtain ⟨hEm', hFm'⟩ := orthogonalSumMap_mem eE.symm eF.symm
-  exact ⟨⟨⟨fwd, bwd, hL, hR⟩, hnorm⟩, hEm, hFm, hEm', hFm'⟩
-
-/-- An explicit injection from a nontrivial real inner product space into the complement of any
-open ball `ball 0 R`. -/
-private theorem exists_injective_into_compl_ball [Nontrivial V] {R : ℝ} (hR : 0 < R) :
-    ∃ j : V → V, Injective j ∧ ∀ v : V, j v ∉ ball (0 : V) R := by
-  obtain ⟨u, hu⟩ := exists_ne (0 : V)
-  let u₀ : V := (‖u‖)⁻¹ • u
-  have hu₀ : ‖u₀‖ = 1 := by simp [u₀, norm_smul, inv_mul_cancel₀ (norm_ne_zero_iff.2 hu)]
-  have hinner_u₀ : inner ℝ u₀ u₀ = 1 := by rw [real_inner_self_eq_norm_sq, hu₀, one_pow]
-  let j (v : V) : V := (Real.exp (inner ℝ u₀ v) + R) • u₀ + (v - inner ℝ u₀ v • u₀)
-  have hproj (v : V) : inner ℝ u₀ (j v) = Real.exp (inner ℝ u₀ v) + R := by
-    simp only [j, inner_add_right, inner_sub_right, inner_smul_right, hinner_u₀, mul_one]; ring
-  refine ⟨j, fun v w hvw ↦ ?_, fun v hv ↦ ?_⟩
-  · have harg : inner ℝ u₀ (j v) = inner ℝ u₀ (j w) := congrArg (inner ℝ u₀) hvw
-    rw [hproj v, hproj w] at harg
-    have heq : inner ℝ u₀ v = inner ℝ u₀ w := Real.exp_injective (by linarith)
-    have hsub : v - inner ℝ u₀ v • u₀ = w - inner ℝ u₀ w • u₀ :=
-      add_left_cancel (show (Real.exp (inner ℝ u₀ v) + R) • u₀ + (v - inner ℝ u₀ v • u₀) =
-        (Real.exp (inner ℝ u₀ v) + R) • u₀ + (w - inner ℝ u₀ w • u₀) by
-        simpa only [j, heq] using hvw)
-    rw [heq] at hsub; exact sub_left_inj.1 hsub
-  · rw [mem_ball_zero_iff] at hv
-    have hcs : |inner ℝ u₀ (j v)| ≤ ‖u₀‖ * ‖j v‖ := abs_real_inner_le_norm _ _
-    rw [hu₀, one_mul, hproj v, abs_of_pos (by linarith [Real.exp_pos (inner ℝ u₀ v)])] at hcs
-    linarith [Real.exp_pos (inner ℝ u₀ v)]
+  let e : V₁ ≃ₗᵢ[ℝ] V₂ :=
+    E₁.orthogonalDecomposition.trans
+      ((LinearIsometryEquiv.withLpProdCongr 2 eE eF).trans E₂.orthogonalDecomposition.symm)
+  refine ⟨e, fun v ↦ ?_, fun w ↦ ?_, fun v ↦ ?_, fun w ↦ ?_⟩
+  · simp [e,
+      Submodule.orthogonalProjectionOnto_eq_zero_iff.2 (E₁.le_orthogonal_orthogonal v.property)]
+  · simp [e, Submodule.orthogonalProjectionOnto_eq_zero_iff.2 w.property]
+  · simp [e,
+      Submodule.orthogonalProjectionOnto_eq_zero_iff.2 (E₂.le_orthogonal_orthogonal v.property)]
+  · simp [e, Submodule.orthogonalProjectionOnto_eq_zero_iff.2 w.property]
 
 /-- Extend local mutual inverses `F, Finv` on `ball 0 r_b` mapping into `ball 0 R` (`r_b ≤ R`) to
 a global bijection `Φ : V ≃ V` agreeing with `F` and `Finv` on `ball 0 r_b`. -/
-theorem exists_equiv_extend_of_local_inv {r_b R : ℝ} (hR : 0 < R) (hrR : r_b ≤ R) {F Finv : V → V}
+theorem exists_equiv_extend_of_local_inv {r_b R : ℝ} (_ : 0 < R) (hrR : r_b ≤ R) {F Finv : V → V}
     (hF_maps : MapsTo F (ball 0 r_b) (ball 0 R))
     (hFinv_maps : MapsTo Finv (ball 0 r_b) (ball 0 R))
     (hleft : ∀ v ∈ ball (0 : V) r_b, Finv (F v) = v)
@@ -194,23 +110,19 @@ theorem exists_equiv_extend_of_local_inv {r_b R : ℝ} (hR : 0 < R) (hrR : r_b �
        fun y ↦ Subtype.ext (by rcases y.property with ⟨v, hv, hv'⟩ | hy
                                · change F (Finv y.val) = y.val; rw [← hv', hleft v hv]
                                · exact hright y.val hy)⟩
-    obtain ⟨j, hj_inj, hj_out⟩ := exists_injective_into_compl_ball (V := V) hR
-    have hf : Injective (fun x : (Dᶜ : Set V) ↦
-        (⟨j x.val, fun hx ↦ hj_out x.val (hRsub hx)⟩ : (R'ᶜ : Set V))) :=
-      fun _ _ hxy ↦ Subtype.ext (hj_inj (congrArg Subtype.val hxy))
-    have hg : Injective (fun y : (R'ᶜ : Set V) ↦
-        (⟨j y.val, fun hy ↦ hj_out y.val (hDsub hy)⟩ : (Dᶜ : Set V))) :=
-      fun _ _ hxy ↦ Subtype.ext (hj_inj (congrArg Subtype.val hxy))
-    let eC : (Dᶜ : Set V) ≃ (R'ᶜ : Set V) :=
-      Equiv.ofBijective _ (Function.Embedding.schroeder_bernstein hf hg).choose_spec
-    let Φ : V ≃ V := (Equiv.Set.sumCompl D).symm.trans ((Equiv.sumCongr eDR eC).trans
-      (Equiv.Set.sumCompl R'))
-    refine ⟨Φ, fun v hv ↦ ?_, fun w hw ↦ ?_⟩
-    · change (Equiv.Set.sumCompl R') ((Equiv.sumCongr eDR eC) ((Equiv.Set.sumCompl D).symm v)) = F v
-      rw [Equiv.Set.sumCompl_symm_apply_of_mem (Or.inl hv)]; rfl
-    · change (Equiv.Set.sumCompl D) ((Equiv.sumCongr eDR.symm eC.symm)
-        ((Equiv.Set.sumCompl R').symm w)) = Finv w
-      rw [Equiv.Set.sumCompl_symm_apply_of_mem (Or.inr hw)]; rfl
+    obtain ⟨x, hx⟩ := NormedSpace.exists_lt_norm ℝ V R
+    have hx_compl : (closedBall (0 : V) R)ᶜ ∈ nhds x :=
+      isClosed_closedBall.isOpen_compl.mem_nhds
+        (by simpa [mem_compl_iff, mem_closedBall_zero_iff] using hx)
+    have hD_nhds : Dᶜ ∈ nhds x :=
+      Filter.mem_of_superset hx_compl (compl_subset_compl.2 (hDsub.trans ball_subset_closedBall))
+    have hR_nhds : R'ᶜ ∈ nhds x :=
+      Filter.mem_of_superset hx_compl (compl_subset_compl.2 (hRsub.trans ball_subset_closedBall))
+    obtain ⟨eC⟩ := Cardinal.eq.1
+      ((cardinal_eq_of_mem_nhds ℝ hD_nhds).trans (cardinal_eq_of_mem_nhds ℝ hR_nhds).symm)
+    obtain ⟨Φ, hΦ⟩ := (Equiv.Set.compl eDR).symm eC
+    refine ⟨Φ, fun v hv ↦ hΦ ⟨v, Or.inl hv⟩, fun w hw ↦ ?_⟩
+    exact Φ.symm_apply_eq.2 ((hΦ ⟨Finv w, Or.inr ⟨w, hw, rfl⟩⟩).trans (hright w hw)).symm
   · have : Subsingleton V := not_nontrivial_iff_subsingleton.1 hnt
     exact ⟨Equiv.refl V, fun _ _ ↦ Subsingleton.elim _ _, fun _ _ ↦ Subsingleton.elim _ _⟩
 
@@ -224,14 +136,11 @@ def restrictSubmoduleIsometry {V₁ V₂ : Type*}
     [NormedAddCommGroup V₂] [InnerProductSpace ℝ V₂]
     {S₁ : Submodule ℝ V₁} {S₂ : Submodule ℝ V₂} (U : V₁ ≃ₗᵢ[ℝ] V₂)
     (h1 : ∀ v : S₁, U (v : V₁) ∈ S₂) (h2 : ∀ v : S₂, U.symm (v : V₂) ∈ S₁) :
-    S₁ ≃ₗᵢ[ℝ] S₂ where
-  toFun v := ⟨U v.val, h1 v⟩
-  invFun v := ⟨U.symm v.val, h2 v⟩
-  left_inv v := Subtype.ext (U.symm_apply_apply v.val)
-  right_inv v := Subtype.ext (U.apply_symm_apply v.val)
-  map_add' _ _ := Subtype.ext (U.map_add _ _)
-  map_smul' _ _ := Subtype.ext (U.map_smul _ _)
-  norm_map' v := U.norm_map v.val
+    S₁ ≃ₗᵢ[ℝ] S₂ :=
+  (U.submoduleMap S₁).trans <| LinearIsometryEquiv.ofEq _ _ <| Submodule.ext fun y ↦ by
+    rw [Submodule.mem_map_equiv]
+    exact ⟨fun hy ↦ by simpa only [U.apply_symm_apply] using h1 ⟨U.symm y, hy⟩,
+      fun hy ↦ h2 ⟨y, hy⟩⟩
 
 @[simp]
 theorem coe_restrictSubmoduleIsometry_apply {V₁ V₂ : Type*}
@@ -240,7 +149,7 @@ theorem coe_restrictSubmoduleIsometry_apply {V₁ V₂ : Type*}
     {S₁ : Submodule ℝ V₁} {S₂ : Submodule ℝ V₂} (U : V₁ ≃ₗᵢ[ℝ] V₂)
     (h1 : ∀ v : S₁, U (v : V₁) ∈ S₂) (h2 : ∀ v : S₂, U.symm (v : V₂) ∈ S₁) (v : S₁) :
     ((restrictSubmoduleIsometry U h1 h2 v : S₂) : V₂) = U (v : V₁) := by
-  unfold restrictSubmoduleIsometry; rfl
+  simp [restrictSubmoduleIsometry]
 
 @[simp]
 theorem coe_restrictSubmoduleIsometry_symm_apply {V₁ V₂ : Type*}
@@ -249,7 +158,10 @@ theorem coe_restrictSubmoduleIsometry_symm_apply {V₁ V₂ : Type*}
     {S₁ : Submodule ℝ V₁} {S₂ : Submodule ℝ V₂} (U : V₁ ≃ₗᵢ[ℝ] V₂)
     (h1 : ∀ v : S₁, U (v : V₁) ∈ S₂) (h2 : ∀ v : S₂, U.symm (v : V₂) ∈ S₁) (v : S₂) :
     (((restrictSubmoduleIsometry U h1 h2).symm v : S₁) : V₁) = U.symm (v : V₂) := by
-  unfold restrictSubmoduleIsometry; rfl
+  exact U.injective <| by
+    rw [U.apply_symm_apply]
+    exact (coe_restrictSubmoduleIsometry_apply U h1 h2 _).symm.trans
+      (congrArg Subtype.val ((restrictSubmoduleIsometry U h1 h2).apply_symm_apply v))
 
 section IsometryTransport
 
@@ -259,46 +171,42 @@ variable {V₁ V₂ : Type*} [NormedAddCommGroup V₁] [InnerProductSpace ℝ V�
   {E₂ F₂ : Submodule ℝ V₂} [E₂.HasOrthogonalProjection] [F₂.HasOrthogonalProjection]
 
 private theorem orthogonalProjectionOnto_conj_isometry
-    (hEF₁ : E₁ᗮ = F₁) (hEF₂ : E₂ᗮ = F₂) (U : V₁ ≃ₗᵢ[ℝ] V₂)
-    (hE : ∀ v : E₁, U (v : V₁) ∈ E₂) (hF : ∀ w : F₁, U (w : V₁) ∈ F₂)
-    (hE' : ∀ v : E₂, U.symm (v : V₂) ∈ E₁) (hF' : ∀ w : F₂, U.symm (w : V₂) ∈ F₁) (v : V₁) :
+    (U : V₁ ≃ₗᵢ[ℝ] V₂)
+    (hE : ∀ v : E₁, U (v : V₁) ∈ E₂) (hE' : ∀ v : E₂, U.symm (v : V₂) ∈ E₁) (v : V₁) :
     E₂.orthogonalProjectionOnto (U v) =
       restrictSubmoduleIsometry U hE hE' (E₁.orthogonalProjectionOnto v) := by
-  subst hEF₁; subst hEF₂
-  let uE := restrictSubmoduleIsometry U hE hE'
-  let uF := restrictSubmoduleIsometry U hF hF'
-  have hsplit : U v = (uE (E₁.orthogonalProjectionOnto v) : V₂) +
-      (uF (E₁ᗮ.orthogonalProjectionOnto v) : V₂) := by
-    change U v = U (E₁.orthogonalProjectionOnto v : V₁) + U (E₁ᗮ.orthogonalProjectionOnto v : V₁)
-    rw [← map_add]; congr 1
-    exact (E₁.starProjection_add_starProjection_orthogonal v).symm
-  rw [hsplit, map_add, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self (uE _),
-    Submodule.orthogonalProjectionOnto_eq_zero_iff.2 (uF _).property, add_zero]
+  have hmap : E₁.map (U.toLinearEquiv : V₁ →ₗ[ℝ] V₂) = E₂ := Submodule.ext fun y ↦ by
+    rw [Submodule.mem_map_equiv]
+    exact ⟨fun hy ↦ by simpa only [U.apply_symm_apply] using hE ⟨U.symm y, hy⟩,
+      fun hy ↦ hE' ⟨y, hy⟩⟩
+  apply Subtype.ext
+  change E₂.starProjection (U v) =
+    (restrictSubmoduleIsometry U hE hE' (E₁.orthogonalProjectionOnto v) : V₂)
+  rw [coe_restrictSubmoduleIsometry_apply, ← Submodule.starProjection_congr hmap (U v),
+    Submodule.starProjection_map_apply, U.symm_apply_apply]
+  rfl
 
 private theorem mem_hadamardPerronBox_conj_isometry
-    (hEF₁ : E₁ᗮ = F₁) (hEF₂ : E₂ᗮ = F₂) (U : V₁ ≃ₗᵢ[ℝ] V₂)
+    (U : V₁ ≃ₗᵢ[ℝ] V₂)
     (hE : ∀ v : E₁, U (v : V₁) ∈ E₂) (hF : ∀ w : F₁, U (w : V₁) ∈ F₂)
     (hE' : ∀ v : E₂, U.symm (v : V₂) ∈ E₁) (hF' : ∀ w : F₂, U.symm (w : V₂) ∈ F₁)
     {r : ℝ} (z : V₂) :
     z ∈ hadamardPerronBox E₂ F₂ r ↔ U.symm z ∈ hadamardPerronBox E₁ F₁ r := by
-  have h1F : F₁ᗮ = E₁ := hEF₁ ▸ E₁.orthogonal_orthogonal
-  have h2F : F₂ᗮ = E₂ := hEF₂ ▸ E₂.orthogonal_orthogonal
   have hpe : E₂.orthogonalProjectionOnto z =
       restrictSubmoduleIsometry U hE hE' (E₁.orthogonalProjectionOnto (U.symm z)) := by
     simpa only [LinearIsometryEquiv.apply_symm_apply] using
-      orthogonalProjectionOnto_conj_isometry hEF₁ hEF₂ U hE hF hE' hF' (U.symm z)
+      orthogonalProjectionOnto_conj_isometry U hE hE' (U.symm z)
   have hpf : F₂.orthogonalProjectionOnto z =
       restrictSubmoduleIsometry U hF hF' (F₁.orthogonalProjectionOnto (U.symm z)) := by
     simpa only [LinearIsometryEquiv.apply_symm_apply] using
-      orthogonalProjectionOnto_conj_isometry h1F h2F U hF hE hF' hE' (U.symm z)
+      orthogonalProjectionOnto_conj_isometry U hF hF' (U.symm z)
   simp only [mem_hadamardPerronBox, hpe, hpf, LinearIsometryEquiv.norm_map]
 
 private theorem norm_proj_fderiv_conj_le
-    (hEF₁ : E₁ᗮ = F₁) (hEF₂ : E₂ᗮ = F₂) (U : V₁ ≃ₗᵢ[ℝ] V₂)
+    (U : V₁ ≃ₗᵢ[ℝ] V₂)
     (hE : ∀ v : E₁, U (v : V₁) ∈ E₂) (hF : ∀ w : F₁, U (w : V₁) ∈ F₂)
     (hE' : ∀ v : E₂, U.symm (v : V₂) ∈ E₁) (hF' : ∀ w : F₂, U.symm (w : V₂) ∈ F₁)
     {A : E₁ →L[ℝ] E₁} {δ : ℝ≥0} {r : ℝ} {f : V₁ → V₁}
-    (hf : ContDiffOn ℝ 1 f (hadamardPerronBox E₁ F₁ r))
     (hA : ∀ w ∈ hadamardPerronBox E₁ F₁ r,
       ‖E₁.orthogonalProjectionOnto ∘L fderiv ℝ f w - A ∘L E₁.orthogonalProjectionOnto‖ ≤ δ)
     {z : V₂} (hz : z ∈ hadamardPerronBox E₂ F₂ r) :
@@ -309,39 +217,40 @@ private theorem norm_proj_fderiv_conj_le
         E₂.orthogonalProjectionOnto‖ ≤ δ := by
   intro uE
   have hzw : U.symm z ∈ hadamardPerronBox E₁ F₁ r :=
-    (mem_hadamardPerronBox_conj_isometry hEF₁ hEF₂ U hE hF hE' hF' z).1 hz
-  have hdiff := (hf.differentiableOn one_ne_zero).differentiableAt
-    (isOpen_hadamardPerronBox.mem_nhds hzw)
+    (mem_hadamardPerronBox_conj_isometry U hE hF hE' hF' z).1 hz
   have hfd : fderiv ℝ (U ∘ f ∘ U.symm) z =
-      U.toContinuousLinearEquiv.toContinuousLinearMap ∘L fderiv ℝ f (U.symm z) ∘L
-        U.symm.toContinuousLinearEquiv.toContinuousLinearMap :=
-    (U.toContinuousLinearEquiv.hasFDerivAt.comp z
-      (hdiff.hasFDerivAt.comp z U.symm.toContinuousLinearEquiv.hasFDerivAt)).fderiv
+      (U : V₁ →L[ℝ] V₂) ∘L fderiv ℝ f (U.symm z) ∘L (U.symm : V₂ →L[ℝ] V₁) := by
+    rw [U.comp_fderiv]
+    exact congrArg ((U : V₁ →L[ℝ] V₂).comp ·)
+      (U.symm.toContinuousLinearEquiv.comp_right_fderiv (f := f) (x := z))
   have hproj (v : V₂) : E₂.orthogonalProjectionOnto v =
       uE (E₁.orthogonalProjectionOnto (U.symm v)) := by
     simpa only [LinearIsometryEquiv.apply_symm_apply] using
-      orthogonalProjectionOnto_conj_isometry hEF₁ hEF₂ U hE hF hE' hF' (U.symm v)
-  refine ContinuousLinearMap.opNorm_le_bound _ δ.coe_nonneg fun v ↦ ?_
-  have heq : (E₂.orthogonalProjectionOnto ∘L fderiv ℝ (U ∘ f ∘ U.symm) z -
+      orthogonalProjectionOnto_conj_isometry U hE hE' (U.symm v)
+  have hfac : E₂.orthogonalProjectionOnto ∘L fderiv ℝ (U ∘ f ∘ U.symm) z -
       (uE.toContinuousLinearEquiv.toContinuousLinearMap ∘L A ∘L
         uE.symm.toContinuousLinearEquiv.toContinuousLinearMap) ∘L
-        E₂.orthogonalProjectionOnto) v =
-      uE ((E₁.orthogonalProjectionOnto ∘L fderiv ℝ f (U.symm z) -
-        A ∘L E₁.orthogonalProjectionOnto) (U.symm v)) := by
+        E₂.orthogonalProjectionOnto =
+      (uE : E₁ →L[ℝ] E₂) ∘L
+        (E₁.orthogonalProjectionOnto ∘L fderiv ℝ f (U.symm z) -
+          A ∘L E₁.orthogonalProjectionOnto) ∘L
+        (U.symm : V₂ →L[ℝ] V₁) := by
+    ext v
     rw [hfd]
-    change E₂.orthogonalProjectionOnto (U (fderiv ℝ f (U.symm z) (U.symm v))) -
-        uE (A (uE.symm (E₂.orthogonalProjectionOnto v))) = _
-    rw [orthogonalProjectionOnto_conj_isometry hEF₁ hEF₂ U hE hF hE' hF', hproj v,
-      uE.symm_apply_apply, ← map_sub]
+    change (E₂.orthogonalProjectionOnto (U (fderiv ℝ f (U.symm z) (U.symm v))) : V₂) -
+        (uE (A (uE.symm (E₂.orthogonalProjectionOnto v))) : V₂) =
+      (uE (E₁.orthogonalProjectionOnto (fderiv ℝ f (U.symm z) (U.symm v)) -
+        A (E₁.orthogonalProjectionOnto (U.symm v))) : V₂)
+    rw [orthogonalProjectionOnto_conj_isometry U hE hE', hproj v, uE.symm_apply_apply, map_sub]
     rfl
-  rw [heq, uE.norm_map]
-  exact (ContinuousLinearMap.le_opNorm _ _).trans <| by
-    rw [U.symm.norm_map]; exact mul_le_mul_of_nonneg_right (hA _ hzw) (norm_nonneg v)
+  rw [hfac, ContinuousLinearMap.opNorm_linearIsometryEquiv_comp,
+    ContinuousLinearMap.opNorm_comp_linearIsometryEquiv]
+  exact hA _ hzw
 
 /-- Conjugating a `C¹` perturbed split map by a constant splitting-preserving linear isometry
 preserves `IsC1PerturbedSplit` with the same constants. -/
 theorem IsC1PerturbedSplit.conj_linearIsometryEquiv
-    (hEF₁ : E₁ᗮ = F₁) (hEF₂ : E₂ᗮ = F₂) (U : V₁ ≃ₗᵢ[ℝ] V₂)
+    (U : V₁ ≃ₗᵢ[ℝ] V₂)
     (hE : ∀ v : E₁, U (v : V₁) ∈ E₂) (hF : ∀ w : F₁, U (w : V₁) ∈ F₂)
     (hE' : ∀ v : E₂, U.symm (v : V₂) ∈ E₁) (hF' : ∀ w : F₂, U.symm (w : V₂) ∈ F₁)
     {A : E₁ →L[ℝ] E₁} {B : F₁ →L[ℝ] F₁} {μ lam : ℝ} {δ : ℝ≥0} {r : ℝ} {f : V₁ → V₁}
@@ -355,27 +264,22 @@ theorem IsC1PerturbedSplit.conj_linearIsometryEquiv
         uF.symm.toContinuousLinearEquiv.toContinuousLinearMap)
       μ lam δ r (U ∘ f ∘ U.symm) := by
   intro uE uF
-  have h1F : F₁ᗮ = E₁ := hEF₁ ▸ E₁.orthogonal_orthogonal
-  have h2F : F₂ᗮ = E₂ := hEF₂ ▸ E₂.orthogonal_orthogonal
   have hmaps : MapsTo U.symm (hadamardPerronBox E₂ F₂ r) (hadamardPerronBox E₁ F₁ r) :=
-    fun z hz ↦ (mem_hadamardPerronBox_conj_isometry hEF₁ hEF₂ U hE hF hE' hF' z).1 hz
-  refine ⟨by simp [hf.map_zero], fun x ↦ ?_,
-    ContinuousLinearMap.opNorm_le_bound _ (by linarith [norm_nonneg B, hf.opNorm_le]) fun y ↦ ?_,
+    fun z hz ↦ (mem_hadamardPerronBox_conj_isometry U hE hF hE' hF' z).1 hz
+  refine ⟨by simp [hf.map_zero], fun x ↦ ?_, by
+    change ‖(uF : F₁ →L[ℝ] F₂) ∘L B ∘L (uF.symm : F₂ →L[ℝ] F₁)‖ ≤ lam
+    rw [ContinuousLinearMap.opNorm_linearIsometryEquiv_comp,
+      ContinuousLinearMap.opNorm_comp_linearIsometryEquiv]
+    exact hf.opNorm_le,
     U.toContinuousLinearEquiv.toContinuousLinearMap.contDiff.comp_contDiffOn
       (hf.contDiffOn.comp U.symm.toContinuousLinearEquiv.toContinuousLinearMap.contDiff.contDiffOn
         hmaps),
-    fun z hz ↦ norm_proj_fderiv_conj_le hEF₁ hEF₂ U hE hF hE' hF' hf.contDiffOn
-      hf.norm_fst_fderiv_sub_le hz,
-    fun z hz ↦ norm_proj_fderiv_conj_le h1F h2F U hF hE hF' hE'
-      (by simpa only [hadamardPerronBox_comm] using hf.contDiffOn)
+    fun z hz ↦ norm_proj_fderiv_conj_le U hE hF hE' hF' hf.norm_fst_fderiv_sub_le hz,
+    fun z hz ↦ norm_proj_fderiv_conj_le U hF hE hF' hE'
       (fun w hw ↦ hf.norm_snd_fderiv_sub_le w (by simpa only [hadamardPerronBox_comm] using hw))
       (by simpa only [hadamardPerronBox_comm] using hz)⟩
-  · change μ * ‖x‖ ≤ ‖uE (A (uE.symm x))‖
-    rw [uE.norm_map]; simpa only [uE.symm.norm_map] using hf.le_norm_apply (uE.symm x)
-  · change ‖uF (B (uF.symm y))‖ ≤ lam * ‖y‖
-    rw [uF.norm_map]
-    exact (ContinuousLinearMap.le_opNorm B _).trans <| by
-      rw [uF.symm.norm_map]; exact mul_le_mul_of_nonneg_right hf.opNorm_le (norm_nonneg y)
+  change μ * ‖x‖ ≤ ‖uE (A (uE.symm x))‖
+  rw [uE.norm_map]; simpa only [uE.symm.norm_map] using hf.le_norm_apply (uE.symm x)
 
 omit [E₁.HasOrthogonalProjection] [F₁.HasOrthogonalProjection]
   [E₂.HasOrthogonalProjection] [F₂.HasOrthogonalProjection] in
@@ -408,25 +312,15 @@ private theorem mem_hadamardPerronGraph_conj_isometry
 private theorem norm_fderiv_conj_lt
     {S₁ : Submodule ℝ V₁} {T₁ : Submodule ℝ V₁} {S₂ : Submodule ℝ V₂} {T₂ : Submodule ℝ V₂}
     {r γ : ℝ} {ψ : T₁ → S₁} (uS : S₁ ≃ₗᵢ[ℝ] S₂) (uT : T₁ ≃ₗᵢ[ℝ] T₂)
-    (hcd : ContDiffOn ℝ 1 ψ (ball 0 r))
     (hfd : ∀ w ∈ ball (0 : T₁) r, ‖fderiv ℝ ψ w‖ < γ)
     {w : T₂} (hw : w ∈ ball (0 : T₂) r) :
     ‖fderiv ℝ (fun u ↦ uS (ψ (uT.symm u))) w‖ < γ := by
   have hwn : uT.symm w ∈ ball (0 : T₁) r := by
     simpa only [mem_ball_zero_iff, uT.symm.norm_map] using hw
-  have hdiff := (hcd.differentiableOn one_ne_zero).differentiableAt (isOpen_ball.mem_nhds hwn)
-  have hfd_eq : fderiv ℝ (fun u ↦ uS (ψ (uT.symm u))) w =
-      uS.toContinuousLinearEquiv.toContinuousLinearMap ∘L fderiv ℝ ψ (uT.symm w) ∘L
-        uT.symm.toContinuousLinearEquiv.toContinuousLinearMap :=
-    (uS.toContinuousLinearEquiv.hasFDerivAt.comp w
-      (hdiff.hasFDerivAt.comp w uT.symm.toContinuousLinearEquiv.hasFDerivAt)).fderiv
-  have hnorm : ‖fderiv ℝ (fun u ↦ uS (ψ (uT.symm u))) w‖ ≤ ‖fderiv ℝ ψ (uT.symm w)‖ := by
-    rw [hfd_eq]
-    refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg (fderiv ℝ ψ (uT.symm w))) fun u ↦ ?_
-    change ‖uS (fderiv ℝ ψ (uT.symm w) (uT.symm u))‖ ≤ ‖fderiv ℝ ψ (uT.symm w)‖ * ‖u‖
-    rw [uS.norm_map]
-    exact (ContinuousLinearMap.le_opNorm _ _).trans_eq (by rw [uT.symm.norm_map])
-  exact hnorm.trans_lt (hfd _ hwn)
+  change ‖fderiv ℝ (uS ∘ ψ ∘ uT.symm) w‖ < γ
+  rw [← norm_iteratedFDeriv_one, uS.norm_iteratedFDeriv_comp_left,
+    uT.symm.norm_iteratedFDeriv_comp_right, norm_iteratedFDeriv_one]
+  exact hfd _ hwn
 
 /-- Two families of bijections that agree (with their inverses) on the Hadamard–Perron box share
 the same stable graph families. -/
@@ -454,7 +348,6 @@ theorem IsHadamardPerronStableFamily.congr_box
 /-- Conjugating a sequence of bijections by linear isometries preserving the orthogonal splitting
 transports `IsHadamardPerronStableFamily`. -/
 theorem IsHadamardPerronStableFamily.conj_linearIsometryEquiv
-    (hEF₁ : E₁ᗮ = F₁) (hEF₂ : E₂ᗮ = F₂)
     {r γ lam' μ' : ℝ} {Φ : ℤ → V₁ ≃ V₁} {ψ : ℤ → F₁ → E₁}
     (U : ℤ → V₁ ≃ₗᵢ[ℝ] V₂)
     (hE : ∀ n (v : E₁), U n (v : V₁) ∈ E₂) (hF : ∀ n (w : F₁), U n (w : V₁) ∈ F₂)
@@ -468,7 +361,7 @@ theorem IsHadamardPerronStableFamily.conj_linearIsometryEquiv
       (fun n w ↦ uE n (ψ n ((uF n).symm w))) := by
   intro uE uF
   have hbox (n : ℤ) (z : V₂) :=
-    mem_hadamardPerronBox_conj_isometry hEF₁ hEF₂ (U n) (hE n) (hF n) (hE' n) (hF' n) (r := r) z
+    mem_hadamardPerronBox_conj_isometry (U n) (hE n) (hF n) (hE' n) (hF' n) (r := r) z
   have hgr (n : ℤ) (z : V₂) :=
     mem_hadamardPerronGraph_conj_isometry (r := r) (ψ := ψ n) (U n) (hE n) (hF n) (hE' n) (hF' n) z
   have hgr_img (n : ℤ) : hadamardPerronGraph r (fun w ↦ uE n (ψ n ((uF n).symm w))) =
@@ -485,7 +378,7 @@ theorem IsHadamardPerronStableFamily.conj_linearIsometryEquiv
       rw [(uE n).norm_map]
       exact mem_ball_zero_iff.1
         (h.mapsTo n (by simpa only [mem_ball_zero_iff, (uF n).symm.norm_map] using hw)),
-    fun n w hw ↦ norm_fderiv_conj_lt (uE n) (uF n) (h.contDiffOn n) (h.norm_fderiv_lt n) hw,
+    fun n w hw ↦ norm_fderiv_conj_lt (uE n) (uF n) (h.norm_fderiv_lt n) hw,
     fun n ↦ by
       ext z
       have himg : ((U n).symm.toEquiv.trans ((Φ n).trans (U (n + 1)).toEquiv)).symm ''
@@ -522,8 +415,7 @@ section UniformRates
 
 private theorem stable_rate_bounds_of_small {r₁ r' : ℝ} {γ δ : ℝ≥0}
     (hr₁0 : 0 < r₁) (hr₁' : r₁ < r') (hr'1 : r' < 1)
-    (hγ_pos : 0 < γ) (hγ_small : (γ : ℝ) ≤ (r' / r₁ - 1) / 8)
-    (hγ_half : (γ : ℝ) ≤ 1 / 2)
+    (hγ_pos : 0 < γ)
     (hδ_st : (δ : ℝ) ≤ (1 - r₁) / (2 * (1 + (γ : ℝ)⁻¹)))
     (hδ_un : (δ : ℝ) ≤ (r₁⁻¹ - r'⁻¹ * (1 + (γ : ℝ)) ^ 2) / (2 * (1 + (γ : ℝ))))
     (hμ'_pos : 0 < unstableRate r₁⁻¹ γ δ) :
@@ -540,13 +432,7 @@ private theorem stable_rate_bounds_of_small {r₁ r' : ℝ} {γ δ : ℝ≥0}
   · rw [div_le_iff₀ hμ'_pos, unstableRate_def]
     have hmul : (1 + (γ : ℝ)) * (δ : ℝ) ≤ (r₁⁻¹ - r'⁻¹ * (1 + (γ : ℝ)) ^ 2) / 2 :=
       (mul_le_mul_of_nonneg_left hδ_un (by positivity)).trans_eq (by field_simp)
-    have hgap : 0 < r₁⁻¹ - r'⁻¹ * (1 + (γ : ℝ)) ^ 2 := by
-      have hlim : 1 < r' / r₁ := (one_lt_div hr₁0).2 hr₁'
-      have h1 : (1 + (γ : ℝ)) ^ 2 * r₁ < r' :=
-        (lt_div_iff₀ hr₁0).1 (by nlinarith [γ.coe_nonneg, hγ_small, hγ_half, hlim])
-      have h2 : (1 + (γ : ℝ)) ^ 2 / r' < r₁⁻¹ := by
-        rw [div_lt_iff₀ hr'pos, inv_mul_eq_div, lt_div_iff₀ hr₁0]; linarith
-      simpa [div_eq_inv_mul] using sub_pos.2 h2
+    have hnn : 0 ≤ (1 + (γ : ℝ)) * (δ : ℝ) := by positivity
     have hbound : r'⁻¹ * (1 + (γ : ℝ)) ^ 2 ≤ r₁⁻¹ - (1 + (γ : ℝ)) * (δ : ℝ) := by linarith
     calc Real.sqrt (1 + (γ : ℝ) ^ 2) ≤ 1 + (γ : ℝ) := hsqrt_le
       _ = r' * (r'⁻¹ * (1 + (γ : ℝ)) ^ 2) / (1 + (γ : ℝ)) := by field_simp
@@ -592,7 +478,7 @@ private theorem exists_gamma_of_threshold {r₁ r' : ℝ} {γ_m : ℝ≥0}
 
 /-- Select uniform slope `γ ∈ (0, 1)` and perturbation bound `δ > 0` for a finite family of
 orthogonal decompositions `(E i, F i)` and target contraction rate `r' ∈ (r₁, 1)`, reusing
-`exists_isHadamardPerronFamily_of_surjective` to provide existence and uniqueness of stable
+`exists_isHadamardPerronStableFamily` to provide existence and uniqueness of stable
 families with `stableRate r₁ γ δ < 1` and `√(1 + γ²) / unstableRate r₁⁻¹ γ δ ≤ r'`. -/
 theorem exists_uniform_isHadamardPerronStableFamily_of_finite.{u}
     {ι : Type*} [Finite ι]
@@ -612,44 +498,45 @@ theorem exists_uniform_isHadamardPerronStableFamily_of_finite.{u}
           ∀ χ, IsHadamardPerronStableFamily (E i) (F i) r γ
             (stableRate r₁ γ δ) (unstableRate r₁⁻¹ γ δ) Φ χ →
             ∀ n, EqOn (χ n) (ψ n) (ball 0 r) := by
+  classical
+  let : Fintype ι := Fintype.ofFinite ι
   have hr₁1 : r₁ < 1 := hr₁'.trans hr'1
-  have hmax : max 1 r₁ < r₁⁻¹ :=
-    max_lt ((one_lt_inv₀ hr₁0).2 hr₁1) (hr₁1.trans ((one_lt_inv₀ hr₁0).2 hr₁1))
-  by_cases hne : Nonempty ι
-  · classical
-    let : Fintype ι := Fintype.ofFinite ι
-    choose γ₀ hγ₀ Hγ using fun i : ι ↦
-      exists_isHadamardPerronFamily_of_surjective (hEF i ▸ (E i).orthogonal_orthogonal) hmax
-    obtain ⟨γ, hγ_pos, hγ_lt_m, hγ_lt1, hγ_half, hγ_small⟩ :=
-      exists_gamma_of_threshold hr₁0 hr₁'
-        ((Finset.lt_inf'_iff Finset.univ_nonempty).2 fun i _ ↦ hγ₀ i)
-    choose δ₀ hδ₀ Hδ using fun i : ι ↦
-      Hγ i γ hγ_pos (hγ_lt_m.trans_le (Finset.inf'_le γ₀ (Finset.mem_univ i)))
-    obtain ⟨δ, hδ_pos, hδ_lt_m, hδ_st, hδ_un⟩ := exists_delta_of_threshold hr₁0 hr₁' hr'1
-      hγ_pos hγ_small hγ_half ((Finset.lt_inf'_iff Finset.univ_nonempty).2 fun i _ ↦ hδ₀ i)
-    have hδ_lt (i : ι) : δ < δ₀ i := hδ_lt_m.trans_le (Finset.inf'_le δ₀ (Finset.mem_univ i))
-    obtain ⟨i₀⟩ := hne
-    have hRC : RateConditions r₁⁻¹ r₁ γ δ := (Hδ i₀ δ (hδ_lt i₀)).1
-    obtain ⟨hst, hcontr⟩ := stable_rate_bounds_of_small hr₁0 hr₁' hr'1 hγ_pos hγ_small hγ_half
-      hδ_st hδ_un (zero_lt_one.trans ((le_max_left ..).trans_lt hRC.rate_gap))
-    refine ⟨γ, δ, hγ_pos, hγ_lt1, hδ_pos, hRC, hst, hcontr, fun i A B r Φ hΦ ↦ ?_⟩
-    obtain ⟨φ, hφ, huniq⟩ := (Hδ i δ (hδ_lt i)).2 (fun n ↦ (B (-n - 1)).symm)
-      (fun n ↦ (A (-n - 1)).symm) r (fun n ↦ (Φ (-n - 1)).symm) (fun n ↦ hΦ _)
-      fun n ↦ (B (-n - 1)).symm.surjective
-    exact ⟨fun n ↦ φ (-n), isHadamardPerronStableFamily_iff.2 (by simpa only [neg_neg] using hφ),
-      fun χ hχ n ↦ by
-        simpa only [neg_neg] using huniq _ (isHadamardPerronStableFamily_iff.1 hχ) (-n)⟩
-  · have : IsEmpty ι := not_nonempty_iff.1 hne
-    obtain ⟨γ₀, hγ₀, Hst⟩ := exists_slope_threshold hmax
-    obtain ⟨γ, hγ_pos, hγ_lt, hγ_lt1, hγ_half, hγ_small⟩ :=
-      exists_gamma_of_threshold hr₁0 hr₁' hγ₀
-    obtain ⟨δ₀, hδ₀, Hδ⟩ := Hst γ hγ_pos hγ_lt
-    obtain ⟨δ, hδ_pos, hδ_lt, hδ_st, hδ_un⟩ :=
-      exists_delta_of_threshold hr₁0 hr₁' hr'1 hγ_pos hγ_small hγ_half hδ₀
-    have hRC : RateConditions r₁⁻¹ r₁ γ δ := Hδ δ hδ_lt
-    obtain ⟨hst, hcontr⟩ := stable_rate_bounds_of_small hr₁0 hr₁' hr'1 hγ_pos hγ_small hγ_half
-      hδ_st hδ_un (zero_lt_one.trans ((le_max_left ..).trans_lt hRC.rate_gap))
-    exact ⟨γ, δ, hγ_pos, hγ_lt1, hδ_pos, hRC, hst, hcontr, fun i ↦ IsEmpty.elim ‹_› i⟩
+  have hr₁_lt_inv : r₁ < r₁⁻¹ := hr₁1.trans ((one_lt_inv₀ hr₁0).2 hr₁1)
+  have hmax : max 1 r₁ < r₁⁻¹ := max_lt ((one_lt_inv₀ hr₁0).2 hr₁1) hr₁_lt_inv
+  obtain ⟨γ_rc, hγ_rc, H_rc⟩ := exists_slope_threshold hmax
+  choose γ₀ hγ₀ Hγ using fun i : ι ↦
+    exists_isHadamardPerronStableFamily (hEF i) hr₁0 hr₁1 hr₁_lt_inv
+  let γs : Finset ℝ≥0 := insert γ_rc (Finset.univ.image γ₀)
+  have hγm : 0 < γs.inf' (Finset.insert_nonempty _ _) id :=
+    (Finset.lt_inf'_iff _).2 fun x hx ↦ by
+      rcases Finset.mem_insert.1 hx with rfl | hx
+      · exact hγ_rc
+      · obtain ⟨i, _, rfl⟩ := Finset.mem_image.1 hx; exact hγ₀ i
+  obtain ⟨γ, hγ_pos, hγ_lt_m, hγ_lt1, hγ_half, hγ_small⟩ :=
+    exists_gamma_of_threshold hr₁0 hr₁' hγm
+  have hγ_lt_rc : γ < γ_rc :=
+    hγ_lt_m.trans_le (Finset.inf'_le id (Finset.mem_insert_self _ _))
+  have hγ_lt_i (i : ι) : γ < γ₀ i := hγ_lt_m.trans_le <|
+    Finset.inf'_le id (Finset.mem_insert_of_mem (Finset.mem_image_of_mem γ₀ (Finset.mem_univ i)))
+  obtain ⟨δ_rc, hδ_rc, Hδ_rc⟩ := H_rc γ hγ_pos hγ_lt_rc
+  choose δ₀ hδ₀ Hδ using fun i : ι ↦ Hγ i γ hγ_pos (hγ_lt_i i)
+  let δs : Finset ℝ≥0 := insert δ_rc (Finset.univ.image δ₀)
+  have hδm : 0 < δs.inf' (Finset.insert_nonempty _ _) id :=
+    (Finset.lt_inf'_iff _).2 fun x hx ↦ by
+      rcases Finset.mem_insert.1 hx with rfl | hx
+      · exact hδ_rc
+      · obtain ⟨i, _, rfl⟩ := Finset.mem_image.1 hx; exact hδ₀ i
+  obtain ⟨δ, hδ_pos, hδ_lt_m, hδ_st, hδ_un⟩ :=
+    exists_delta_of_threshold hr₁0 hr₁' hr'1 hγ_pos hγ_small hγ_half hδm
+  have hδ_lt_rc : δ < δ_rc :=
+    hδ_lt_m.trans_le (Finset.inf'_le id (Finset.mem_insert_self _ _))
+  have hδ_lt_i (i : ι) : δ < δ₀ i := hδ_lt_m.trans_le <|
+    Finset.inf'_le id (Finset.mem_insert_of_mem (Finset.mem_image_of_mem δ₀ (Finset.mem_univ i)))
+  have hRC : RateConditions r₁⁻¹ r₁ γ δ := Hδ_rc δ hδ_lt_rc
+  obtain ⟨hst, hcontr⟩ := stable_rate_bounds_of_small hr₁0 hr₁' hr'1 hγ_pos
+    hδ_st hδ_un (zero_lt_one.trans ((le_max_left ..).trans_lt hRC.rate_gap))
+  refine ⟨γ, δ, hγ_pos, hγ_lt1, hδ_pos, hRC, hst, hcontr, fun i A B r Φ hΦ ↦ ?_⟩
+  simpa only [inv_inv] using (Hδ i δ (hδ_lt_i i)).2 A B r Φ (by simpa only [inv_inv] using hΦ)
 
 end UniformRates
 
