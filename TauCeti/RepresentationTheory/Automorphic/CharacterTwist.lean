@@ -155,9 +155,7 @@ theorem rightTranslate_characterUnit [ContMDiffMul I ∞ G] [ContinuousConstSMul
     (χ : smoothCharacters I G D) (y : G × D) :
     rightTranslate I G D y (characterUnit χ : adelicSmoothFunctions I G D) =
       (χ.val y : ℂ) • (characterUnit χ : adelicSmoothFunctions I G D) := by
-  refine Subtype.ext (funext fun p ↦ ?_)
-  have h : χ.val (p.1 * y.1, p.2 * y.2) = χ.val p * χ.val y := map_mul χ.val p y
-  simp [h, mul_comm]
+  simpa [mulCharacter_eq_mul] using rightTranslate_mulCharacter χ y 1
 
 /-- The function `χ` is an eigenvector of right translation by the group `D` of finite
 adelic points, with eigenvalue the finite part of `χ`. -/

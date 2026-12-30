@@ -95,17 +95,23 @@ variable (j : K →* G) (ψ : GKModule.PairCharacter ((Lie.complexAd I G).comp j
 /-- The smooth functions of finite level on which `𝔤` and `K` act through the character `ψ` of the
 pair, by right differentiation and right translation, and `D` acts by right translation through
 `η`. This is the joint eigenspace `TauCeti.GKModule.jointEigenspace` of these actions. -/
-abbrev eigenfunctions : Submodule ℂ (adelicSmoothFunctions I G D) :=
+def eigenfunctions : Submodule ℂ (adelicSmoothFunctions I G D) :=
   GKModule.jointEigenspace ((rightTranslate I G D).comp ((MonoidHom.inl G D).comp j))
     (finiteRightTranslate I G D) ψ η
 
+theorem eigenfunctions_def : eigenfunctions j ψ η =
+    GKModule.jointEigenspace ((rightTranslate I G D).comp ((MonoidHom.inl G D).comp j))
+      (finiteRightTranslate I G D) ψ η :=
+  (rfl)
+
 variable {j ψ η}
 
+@[simp]
 theorem mem_eigenfunctions {f : adelicSmoothFunctions I G D} : f ∈ eigenfunctions j ψ η ↔
     (∀ X, derivedAction I G D X f = ψ.toLieCharacter X • f) ∧
       (∀ a, rightTranslate I G D (j a, 1) f = (ψ.toMonoidHom a : ℂ) • f) ∧
         ∀ t, finiteRightTranslate I G D t f = (η t : ℂ) • f := by
-  simp [lie_eq_derivedAction]
+  simp [eigenfunctions_def, lie_eq_derivedAction]
 
 /-- A smooth character is an eigenfunction for its archimedean and finite parts. -/
 theorem characterUnit_mem_eigenfunctions (χ : smoothCharacters I G D) :
@@ -138,7 +144,7 @@ include hr hK hD
 theorem jointEigenspace_eq_comap_eigenfunctions :
     GKModule.jointEigenspace M.ρ A.ρ ψ η = (eigenfunctions j ψ η).comap r.toLinearMap := by
   ext v
-  rw [Submodule.mem_comap, LieModuleHom.coe_toLinearMap]
+  rw [Submodule.mem_comap, LieModuleHom.coe_toLinearMap, eigenfunctions_def]
   exact (GKModule.apply_mem_jointEigenspace_iff hr ⟨fun a v ↦ by simpa using hK a v⟩
     ⟨fun t v ↦ by simpa using hD t v⟩).symm
 
@@ -220,6 +226,7 @@ theorem exists_smoothCharacter_of_mem_eigenfunctions {f : adelicSmoothFunctions 
   have hmem : f ∈ eigenfunctions j (pairCharacter j χ) (finitePart χ) := by
     rw [hfχ]
     exact Submodule.smul_mem _ _ (characterUnit_mem_eigenfunctions χ)
+  rw [eigenfunctions_def] at hf hmem
   obtain ⟨h₁, h₂⟩ := GKModule.eq_and_eq_of_mem_jointEigenspace hf0 hmem hf
   exact ⟨χ, h₁, h₂, hfχ⟩
 
