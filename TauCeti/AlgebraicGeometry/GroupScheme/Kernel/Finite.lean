@@ -20,8 +20,8 @@ import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
 A homomorphism of group schemes locally of finite type is locally quasi-finite exactly when its
 scheme-theoretic kernel is locally quasi-finite over the base. A proper homomorphism is finite
 exactly when its kernel is finite. This criterion is used to characterize isogenies of abelian
-varieties. Over an algebraically closed field it is enough that the kernel have finitely many
-rational points.
+varieties. Over an algebraically closed field, a homomorphism of group schemes locally of finite
+type is locally quasi-finite as soon as its kernel has finitely many rational points.
 
 ## References
 
@@ -73,32 +73,17 @@ theorem isFinite_iff_isFinite_kernel {S : Scheme.{u}} {G H : Grp (Over S)} (f : 
   have := (locallyQuasiFinite_iff_locallyQuasiFinite_kernel f).mpr inferInstance
   exact IsFinite.of_isProper_of_locallyQuasiFinite _
 
-section AlgClosed
-
-variable {K : Type u} [Field K] [IsAlgClosed K] {G H : Grp (Over (Spec (.of K)))} (f : G ⟶ H)
-
 /-- Over an algebraically closed field, a homomorphism of group schemes locally of finite type whose
 kernel has finitely many rational points is locally quasi-finite. -/
-theorem locallyQuasiFinite_of_finite_ker [hf : LocallyOfFiniteType f.hom.hom.left]
+theorem locallyQuasiFinite_of_finite_ker {K : Type u} [Field K] [IsAlgClosed K]
+    {G H : Grp (Over (Spec (.of K)))} (f : G ⟶ H) [LocallyOfFiniteType f.hom.hom.left]
     (h : Finite (IsMonHom.monoidHom f.hom.hom (𝟙_ (Over (Spec (.of K))))).ker) :
     LocallyQuasiFinite f.hom.hom.left := by
   refine (locallyQuasiFinite_iff_locallyQuasiFinite_kernel f).mpr ?_
-  have : LocallyOfFiniteType (kernel f).X.hom :=
-    MorphismProperty.of_isPullback (TauCeti.GroupScheme.isPullback_kernel_left f) hf
   -- `Over.mk X.hom` is `X` by eta; `isFinite_of_finite_points` needs the instance for `Over.mk`
   have : Finite (𝟙_ (Over (Spec (.of K))) ⟶ Over.mk (kernel f).X.hom) :=
     (TauCeti.GroupScheme.kernelPointsMulEquiv f _).toEquiv.finite_iff.mpr h
   have := Scheme.Hom.isFinite_of_finite_points (kernel f).X.hom
   infer_instance
-
-/-- Over an algebraically closed field, a proper homomorphism of group schemes whose kernel has
-finitely many rational points is finite. -/
-theorem isFinite_of_finite_ker [IsProper f.hom.hom.left]
-    (h : Finite (IsMonHom.monoidHom f.hom.hom (𝟙_ (Over (Spec (.of K))))).ker) :
-    IsFinite f.hom.hom.left :=
-  have := locallyQuasiFinite_of_finite_ker f h
-  IsFinite.of_isProper_of_locallyQuasiFinite _
-
-end AlgClosed
 
 end CategoryTheory.Grp

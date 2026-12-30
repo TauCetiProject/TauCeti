@@ -32,8 +32,8 @@ In particular `A(Ω) → B(Ω)` is surjective, so that
 0 → A(Ω)[f] → A(Ω) → B(Ω) → 0
 ```
 is exact, and the kernel has `d` elements. For `Ω = Kˢ` this is the Kummer sequence of `f`.
-Surjectivity on `Ω`-points holds for every étale homomorphism, which is surjective by
-`AbelianVariety.surjective_of_flat`, such as multiplication by `n` when it is étale.
+An étale homomorphism is automatically an isogeny (`AbelianVariety.isIsogeny_of_etale`), so these
+statements hold for every étale homomorphism, such as multiplication by `n` when it is étale.
 
 ## Main results
 
@@ -41,12 +41,12 @@ Surjectivity on `Ω`-points holds for every étale homomorphism, which is surjec
   étale.
 * `AbelianVariety.IsIsogeny.etale_of_charZero`: over a field of characteristic zero every isogeny is
   étale.
-* `AbelianVariety.IsIsogeny.natCard_fiber_eq_deg`: for an étale isogeny `f` and a separably closed
+* `AbelianVariety.natCard_fiber_eq_deg`: for an étale homomorphism `f` and a separably closed
   extension `Ω` of `K`, the fibers of `A(Ω) → B(Ω)` have `deg f` elements.
 * `AbelianVariety.exists_comp_eq_of_isSepClosed`: for an étale homomorphism and such an `Ω`,
   `A(Ω) → B(Ω)` is surjective.
-* `AbelianVariety.IsIsogeny.natCard_ker_eq_deg`: for an étale isogeny `f` and such an `Ω`, the
-  kernel of `A(Ω) → B(Ω)` has `deg f` elements.
+* `AbelianVariety.natCard_ker_eq_deg`: for an étale homomorphism `f` and such an `Ω`, the kernel of
+  `A(Ω) → B(Ω)` has `deg f` elements.
 
 ## References
 
@@ -87,12 +87,15 @@ variable {Ω : Type u} [Field Ω] [Algebra K Ω]
 
 variable [IsSepClosed Ω]
 
-/-- **The fibers of an étale isogeny on geometric points.** For a separably closed extension `Ω`
-of `K`, every `Ω`-valued point of `B` is the image of exactly `deg f` points of `A`. -/
-theorem IsIsogeny.natCard_fiber_eq_deg (hf : IsIsogeny f) [Etale (Hom.toSchemeHom f)]
+variable (f) in
+/-- **The fibers of an étale homomorphism on geometric points.** For a separably closed extension
+`Ω` of `K`, every `Ω`-valued point of `B` is the image of exactly `deg f` points of `A`. Such a
+homomorphism is an isogeny (`AbelianVariety.isIsogeny_of_etale`). -/
+theorem natCard_fiber_eq_deg [Etale (Hom.toSchemeHom f)]
     (y : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ B.toOver) :
     Nat.card {x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ A.toOver //
       x ≫ Hom.toOverHom f = y} = deg f := by
+  have hf := isIsogeny_of_etale f
   have := hf.isFinite
   let i := ((FiniteEtaleScheme.fiberCompInclIso y.left).app
     (FiniteEtaleScheme.ofHom (Hom.toSchemeHom f))).toEquiv
@@ -118,12 +121,13 @@ theorem exists_comp_eq_of_isSepClosed [Etale (Hom.toSchemeHom f)]
   obtain ⟨l, hl, -⟩ := Scheme.exists_fac_of_etale_of_isSepClosed (Hom.toSchemeHom f) y.left a ha
   exact ⟨_, (((Hom.toOverHom f).liftEquiv y).symm ⟨l, hl⟩).property⟩
 
-variable (Ω) in
-/-- **The kernel of an étale isogeny on geometric points has as many elements as the degree.** -/
-theorem IsIsogeny.natCard_ker_eq_deg (hf : IsIsogeny f) [Etale (Hom.toSchemeHom f)] :
+variable (f Ω) in
+/-- **The kernel of an étale homomorphism on geometric points has as many elements as the
+degree.** -/
+theorem natCard_ker_eq_deg [Etale (Hom.toSchemeHom f)] :
     Nat.card (IsMonHom.monoidHom (Hom.toOverHom f)
       (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))))).ker = deg f :=
   (Nat.card_congr (Equiv.subtypeEquivRight fun x ↦ by
-    rw [MonoidHom.mem_ker, IsMonHom.monoidHom_apply])).trans (hf.natCard_fiber_eq_deg 1)
+    rw [MonoidHom.mem_ker, IsMonHom.monoidHom_apply])).trans (natCard_fiber_eq_deg f 1)
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

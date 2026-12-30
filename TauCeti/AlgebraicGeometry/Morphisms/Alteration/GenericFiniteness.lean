@@ -22,14 +22,8 @@ finite over an open neighbourhood of `η_Y` (Mathlib's
 `AlgebraicGeometry.exists_isFinite_morphismRestrict_of_finite_preimage_singleton`, from Zariski's
 main theorem), so `f` is an alteration.
 
-Conversely, `f^*` is finite as soon as `f` is locally quasi-finite.
-
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Hom.finite_functionFieldMap_of_locallyQuasiFinite`: `K(X)` is finite
-  over `K(Y)` for a locally quasi-finite dominant morphism, for instance a finite one. It is enough
-  that the morphism be quasi-finite at the generic point
-  (`AlgebraicGeometry.Scheme.Hom.finite_functionFieldMap_of_quasiFiniteAt`).
 * `AlgebraicGeometry.Scheme.Hom.isField_stalk_of_apply_eq_genericPoint`: for `f^*` integral, the
   stalk at a point over `η_Y` is a field.
 * `AlgebraicGeometry.Scheme.Hom.eq_genericPoint_of_apply_eq_genericPoint`: for `f^*` integral, a
@@ -51,43 +45,7 @@ namespace AlgebraicGeometry
 
 namespace Scheme.Hom
 
-variable {X Y : Scheme.{u}}
-
-/-- A dominant morphism `f : X ⟶ Y` from an irreducible scheme to an integral one that is
-quasi-finite at the generic point has finite pullback of rational functions
-`f^* : K(Y) → K(X)`. -/
-theorem finite_functionFieldMap_of_quasiFiniteAt [IrreducibleSpace X] [IsIntegral Y] (f : X ⟶ Y)
-    [IsDominant f] (hf : f.QuasiFiniteAt (genericPoint X)) : f.functionFieldMap.hom.Finite := by
-  have h : f.functionFieldMap.hom.QuasiFinite := by
-    rw [← f.stalkCongr_hom_stalkMap_genericPoint, CommRingCat.hom_comp]
-    exact RingHom.QuasiFinite.comp hf (.of_finite (.of_surjective _
-      (ConcreteCategory.bijective_of_isIso _).2))
-  let := f.functionFieldMap.hom.toAlgebra
-  have : Algebra.QuasiFinite Y.functionField X.functionField := h
-  exact .of_quasiFinite
-
-/-- A locally quasi-finite dominant morphism `f : X ⟶ Y` from an irreducible scheme to an integral
-one, for instance a finite one, has finite pullback of rational functions
-`f^* : K(Y) → K(X)`. -/
-theorem finite_functionFieldMap_of_locallyQuasiFinite [IrreducibleSpace X] [IsIntegral Y]
-    (f : X ⟶ Y) [IsDominant f] [LocallyQuasiFinite f] : f.functionFieldMap.hom.Finite :=
-  f.finite_functionFieldMap_of_quasiFiniteAt (f.quasiFiniteAt _)
-
-variable [IsIntegral X] [IsIntegral Y]
-
-/-- For a locally quasi-finite dominant morphism `f : X ⟶ Y` of integral schemes, the function field
-`K(X)` is a finite extension of its subfield `f^* K(Y)`. -/
-theorem finiteDimensional_fieldRange_functionFieldMap (f : X ⟶ Y) [IsDominant f]
-    [LocallyQuasiFinite f] :
-    FiniteDimensional f.functionFieldMap.hom.fieldRange X.functionField := by
-  let := f.functionFieldMap.hom.toAlgebra
-  let := f.functionFieldMap.hom.rangeRestrictField.toAlgebra
-  -- the two algebra structures are both given by `f^*`
-  have : IsScalarTower Y.functionField f.functionFieldMap.hom.fieldRange X.functionField :=
-    .of_algebraMap_eq' rfl
-  have : Module.Finite Y.functionField X.functionField :=
-    f.finite_functionFieldMap_of_locallyQuasiFinite
-  exact .of_restrictScalars_finite Y.functionField _ _
+variable {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
 
 /-- **A point over the generic point has a field as stalk** when `f^*` is integral. Let
 `f : X ⟶ Y` be a dominant morphism of integral schemes with `f^* : K(Y) → K(X)` integral, and

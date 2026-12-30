@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Basic
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Zero
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Finite
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
 import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Fiber
 import TauCeti.AlgebraicGeometry.AbelianVariety.Points.FiniteKernel
@@ -25,9 +24,9 @@ import TauCeti.AlgebraicGeometry.RationalPoint.AlgClosed
 Let `f : A ⟶ B` be a homomorphism of abelian varieties over a field `K` and `ℓ` a prime nonzero in
 `K`. The Tate map `T_ℓ f : T_ℓ A → T_ℓ B` is injective exactly when `f` is finite, that is, when its
 kernel is finite: if the kernel were infinite, it would contain a nonzero abelian variety over the
-algebraic closure of `K`, whose nonzero Tate module would be killed by `T_ℓ f`. Since `T_ℓ A` is
-torsion-free, it follows that `f` is finite as soon as it has finite kernel on points with values in
-a separably closed field.
+algebraic closure of `K`, whose nonzero Tate module would be killed by `T_ℓ f`. Conversely, since
+`T_ℓ A` is torsion-free, `T_ℓ f` is injective as soon as `f` has finite kernel on points with values
+in a separably closed field, for every prime `ℓ`. It follows that such an `f` is finite.
 
 If moreover `dim B ≤ dim A`, for instance if `f` is an endomorphism, then `T_ℓ f` is injective
 exactly when `f` is an isogeny. Without the assumption on dimensions, `f` is an isogeny exactly when
@@ -35,6 +34,8 @@ exactly when `f` is an isogeny. Without the assumption on dimensions, `f` is an 
 
 ## Main results
 
+* `AbelianVariety.tateMap_injective_of_finite_ker_mapHom`: if the kernel of `A(Ω) → B(Ω)` is finite,
+  for a separably closed extension `Ω` of `K`, then `T_ℓ f` is injective for every prime `ℓ`.
 * `AbelianVariety.isFinite_toSchemeHom_iff_tateMap_injective`: `f` is finite exactly when `T_ℓ f` is
   injective.
 * `AbelianVariety.isFinite_toSchemeHom_iff_finite_ker_mapHom`: `f` is finite exactly when the kernel
@@ -62,16 +63,28 @@ universe u
 
 variable {K : Type u} [Field K] {A B : AbelianVariety K} {ℓ : ℕ} [Fact ℓ.Prime]
 
-/-- The Tate map of a homomorphism `f` is conjugate to that of its base change to an algebraic
-closure. -/
-private theorem exists_tateMap_baseChange_comm (f : A ⟶ B) (hℓ : (ℓ : K) ≠ 0) :
-    ∃ (e : A.tateModule ℓ ≃ₗ[ℤ_[ℓ]] (A.baseChange (AlgebraicClosure K)).tateModule ℓ)
-      (e' : B.tateModule ℓ ≃ₗ[ℤ_[ℓ]] (B.baseChange (AlgebraicClosure K)).tateModule ℓ),
-      ⇑(tateMap ℓ (Hom.baseChange f (AlgebraicClosure K))) = e' ∘ tateMap ℓ f ∘ e.symm := by
-  let σ : SeparableClosure K →ₐ[K] SeparableClosure (AlgebraicClosure K) := IsSepClosed.lift
-  refine ⟨A.tateModuleBaseChangeEquiv σ hℓ, B.tateModuleBaseChangeEquiv σ hℓ, ?_⟩
-  rw [← Function.comp_assoc, LinearEquiv.eq_comp_symm]
-  exact funext fun x ↦ by simpa using tateMap_homBaseChange_tateModuleBaseChange ℓ f σ x
+/-- **A homomorphism whose kernel has finitely many points with values in a separably closed
+extension of the ground field has injective Tate map**, for every prime `ℓ`, including the
+characteristic: an element of the kernel of `T_ℓ f` is killed by the order of that finite group, and
+`T_ℓ A` is torsion-free. -/
+theorem tateMap_injective_of_finite_ker_mapHom (ℓ : ℕ) [Fact ℓ.Prime] (f : A ⟶ B) (Ω : Type u)
+    [Field Ω] [IsSepClosed Ω] [Algebra K Ω] [Finite (Points.mapHom Ω f).ker] :
+    Function.Injective (tateMap ℓ f) := by
+  let σ : SeparableClosure K →ₐ[K] Ω := IsSepClosed.lift
+  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
+  have hN : Nat.card (Points.mapHom Ω f).ker • x = 0 := by
+    refine TateModule.ext fun n ↦ Subtype.ext (Points.map_injective σ ?_)
+    have hk : (TateModule.proj n x : A.Points (SeparableClosure K)) ∈
+        (Points.mapHom (SeparableClosure K) f).ker := by
+      have h := congr((TateModule.proj n $hx : B.Points (SeparableClosure K)))
+      rw [tateMap_apply, TateModule.proj_map, TateModule.levelMap_apply] at h
+      simpa using h
+    replace hk := AddMonoidHom.ker_le_comap_ker_of_comp_eq
+      (AddMonoidHom.ext (Points.map_mapHom σ f)) hk
+    simpa using congrArg Subtype.val
+      (card_nsmul_eq_zero' (x := (⟨_, hk⟩ : (Points.mapHom Ω f).ker)))
+  rw [← Nat.cast_smul_eq_nsmul ℤ_[ℓ]] at hN
+  exact (smul_eq_zero.mp hN).resolve_left (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
 
 /-- A homomorphism with injective Tate map is finite. This is one direction of
 `isFinite_toSchemeHom_iff_tateMap_injective`. -/
@@ -80,9 +93,9 @@ private theorem isFinite_toSchemeHom_of_tateMap_injective (f : A ⟶ B) (hℓ : 
   -- replace `f` by its base change to an algebraic closure `Ω` of `K`
   let Ω := AlgebraicClosure K
   have hℓΩ : (ℓ : Ω) ≠ 0 := by simpa using (algebraMap K Ω).injective.ne hℓ
-  obtain ⟨e, e', he⟩ := exists_tateMap_baseChange_comm f hℓ
-  replace h : Function.Injective (tateMap ℓ (Hom.baseChange f Ω)) :=
-    he ▸ e'.injective.comp (h.comp e.symm.injective)
+  replace h : Function.Injective (tateMap ℓ (Hom.baseChange f Ω)) := by
+    rw [tateMap_homBaseChange_eq_comp f IsSepClosed.lift hℓ]
+    simpa using h
   rw [← isFinite_toSchemeHom_baseChange_iff f Ω]
   generalize Hom.baseChange f Ω = f at h ⊢
   generalize A.baseChange Ω = A, B.baseChange Ω = B at f h ⊢
@@ -97,10 +110,13 @@ private theorem isFinite_toSchemeHom_of_tateMap_injective (f : A ⟶ B) (hℓ : 
       refine closure_minimal ?_ (B.isClosed_singleton_zeroPoint.preimage
         (Hom.toSchemeHom f).continuous)
       rintro _ ⟨y, hy, rfl⟩
-      have hy' : y ≫ Hom.toOverHom f = 1 := by simpa using MonoidHom.mem_ker.mp hy
-      exact congr(Over.pointValue $hy').trans (Over.pointValue_one.trans B.zeroPoint_def.symm)
-    exact TauCeti.RationalPoint.point_ext
-      ((hsub hx).trans (B.zeroPoint_def.trans Over.pointValue_one.symm))
+      rw [SetLike.mem_coe, MonoidHom.mem_ker, IsMonHom.monoidHom_apply] at hy
+      rw [Set.mem_preimage, Set.mem_singleton_iff, ← Over.pointValue_comp, hy,
+        Over.pointValue_one, B.zeroPoint_def]
+    rw [MonoidHom.mem_ker, IsMonHom.monoidHom_apply]
+    have hfx : Over.pointValue (x ≫ Hom.toOverHom f) = Over.pointValue 1 := by
+      rw [Over.pointValue_comp, hsub hx, B.zeroPoint_def, Over.pointValue_one]
+    exact TauCeti.RationalPoint.point_ext hfx
   -- so `f` is trivial on the identity component of this closure
   have hif : i ≫ f = 1 := by
     ext1
@@ -108,9 +124,9 @@ private theorem isFinite_toSchemeHom_of_tateMap_injective (f : A ⟶ B) (hℓ : 
       (A.pointSubgroupClosureIdentityComponent H).toOver.hom fun p hp ↦ ?_
     let q : 𝟙_ (Over (Spec (.of Ω))) ⟶ (A.pointSubgroupClosureIdentityComponent H).toOver :=
       Over.homMk p hp
-    have hq : (q ≫ Hom.toOverHom i) ≫ Hom.toOverHom f = 1 :=
-      comp_toOverHom_pointSubgroupClosureIdentityComponentι_mem hH q
-    rw [← MonObj.comp_one q, ← Hom.toOverHom_one, Category.assoc, ← Hom.toOverHom_comp] at hq
+    have hq := comp_toOverHom_pointSubgroupClosureIdentityComponentι_mem hH q
+    rw [MonoidHom.mem_ker, IsMonHom.monoidHom_apply, ← MonObj.comp_one q, ← Hom.toOverHom_one,
+      Category.assoc, ← Hom.toOverHom_comp] at hq
     exact congr(($hq).left)
   have hi : i = 1 := injective_tateMap _ _ hℓΩ <| LinearMap.ext fun t ↦ h <| by
     simpa using congr(tateMap ℓ $hif t)
@@ -121,45 +137,24 @@ private theorem isFinite_toSchemeHom_of_tateMap_injective (f : A ⟶ B) (hℓ : 
   exact (isFinite_toOver_hom_iff _).mp (.of_comp _ A.zeroSection)
 
 /-- **A homomorphism is finite exactly when its Tate map is injective**, for a prime `ℓ` nonzero in
-the ground field. -/
+the ground field. The Tate map of a finite homomorphism is injective for every prime `ℓ`, by
+`tateMap_injective_of_finite_ker_mapHom`. -/
 theorem isFinite_toSchemeHom_iff_tateMap_injective (f : A ⟶ B) (hℓ : (ℓ : K) ≠ 0) :
     IsFinite (Hom.toSchemeHom f) ↔ Function.Injective (tateMap ℓ f) := by
-  refine ⟨fun h ↦ ?_, isFinite_toSchemeHom_of_tateMap_injective f hℓ⟩
-  let Ω := AlgebraicClosure K
-  obtain ⟨e, e', he⟩ := exists_tateMap_baseChange_comm f hℓ
-  obtain ⟨r, n, hn, hr⟩ := exists_comp_eq_mulBy_of_isFinite _ <|
-    (isFinite_toSchemeHom_baseChange_iff f Ω).mpr h
-  have hf : Function.Injective (tateMap ℓ (Hom.baseChange f Ω)) := by
-    refine .of_comp (f := tateMap ℓ r) ?_
-    rw [← LinearMap.coe_comp, ← tateMap_comp, hr]
-    exact (isIsogeny_mulBy _ hn).tateMap_injective ℓ
-  rwa [he, e'.injective.of_comp_iff, Function.Injective.of_comp_iff' _ e.symm.bijective] at hf
+  refine ⟨fun _ ↦ ?_, isFinite_toSchemeHom_of_tateMap_injective f hℓ⟩
+  have := Points.finite_ker_mapHom f (SeparableClosure K)
+  exact tateMap_injective_of_finite_ker_mapHom ℓ f (SeparableClosure K)
 
 /-- **A homomorphism of abelian varieties is finite exactly when its kernel has finitely many points
 with values in a separably closed extension** `Ω` of the ground field. -/
 theorem isFinite_toSchemeHom_iff_finite_ker_mapHom (f : A ⟶ B) (Ω : Type u) [Field Ω]
     [IsSepClosed Ω] [Algebra K Ω] :
     IsFinite (Hom.toSchemeHom f) ↔ Finite (Points.mapHom Ω f).ker := by
-  refine ⟨fun _ ↦ Points.finite_ker_mapHom f Ω, fun h ↦ ?_⟩
+  refine ⟨fun _ ↦ Points.finite_ker_mapHom f Ω, fun _ ↦ ?_⟩
   obtain ⟨ℓ, hℓp, hℓ⟩ := exists_prime_natCast_ne_zero K
   have : Fact ℓ.Prime := ⟨hℓp⟩
-  refine (isFinite_toSchemeHom_iff_tateMap_injective (ℓ := ℓ) f hℓ).mpr ?_
-  -- an element of the kernel of `T_ℓ f` is killed by the order `N` of the kernel on points
-  let σ : SeparableClosure K →ₐ[K] Ω := IsSepClosed.lift
-  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
-  have hN : Nat.card (Points.mapHom Ω f).ker • x = 0 := by
-    refine TateModule.ext fun n ↦ Subtype.ext (Points.map_injective σ ?_)
-    have hk : (TateModule.proj n x : A.Points (SeparableClosure K)) ∈
-        (Points.mapHom (SeparableClosure K) f).ker := by
-      have h2 := congr((TateModule.proj n $hx : B.Points (SeparableClosure K)))
-      rw [tateMap_apply, TateModule.proj_map, TateModule.levelMap_apply] at h2
-      simpa using h2
-    replace hk := AddMonoidHom.ker_le_comap_ker_of_comp_eq
-      (AddMonoidHom.ext (Points.map_mapHom σ f)) hk
-    simpa using congrArg Subtype.val
-      (card_nsmul_eq_zero' (x := (⟨_, hk⟩ : (Points.mapHom Ω f).ker)))
-  rw [← Nat.cast_smul_eq_nsmul ℤ_[ℓ]] at hN
-  exact (smul_eq_zero.mp hN).resolve_left (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
+  exact (isFinite_toSchemeHom_iff_tateMap_injective f hℓ).mpr
+    (tateMap_injective_of_finite_ker_mapHom ℓ f Ω)
 
 /-- **A homomorphism to an abelian variety of at most the same dimension is an isogeny exactly when
 its Tate map is injective**, for a prime `ℓ` nonzero in the ground field. This applies in particular
@@ -178,27 +173,19 @@ theorem isIsogeny_iff_tateMap_injective_and_nsmul_mem_range (f : A ⟶ B) (hℓ 
       ∀ y, ∃ m : ℕ, m ≠ 0 ∧ m • y ∈ LinearMap.range (tateMap ℓ f) := by
   refine ⟨fun hf ↦ ⟨hf.tateMap_injective ℓ, fun y ↦
     ⟨deg f, (deg_pos hf).ne', hf.nsmul_mem_range_tateMap ℓ y⟩⟩, fun ⟨h, hc⟩ ↦ ?_⟩
-  let Ω := AlgebraicClosure K
-  have hℓΩ : (ℓ : Ω) ≠ 0 := by simpa using (algebraMap K Ω).injective.ne hℓ
-  obtain ⟨e, e', he⟩ := exists_tateMap_baseChange_comm f hℓ
-  obtain ⟨r, n, hn, hr⟩ := exists_comp_eq_mulBy_of_isFinite _ <|
-    (isFinite_toSchemeHom_baseChange_iff f Ω).mpr <|
-      (isFinite_toSchemeHom_iff_tateMap_injective f hℓ).mpr h
+  obtain ⟨r, n, hn, hr⟩ := exists_comp_eq_mulBy_of_isFinite f
+    ((isFinite_toSchemeHom_iff_tateMap_injective f hℓ).mpr h)
   -- the one-sided quasi-inverse `r` is two-sided, as can be checked on Tate modules
-  have hr' : r ≫ Hom.baseChange f Ω = mulBy _ n := by
-    refine injective_tateMap _ _ hℓΩ <| LinearMap.ext <| e'.surjective.forall.mpr fun y ↦ ?_
+  have hr' : r ≫ f = mulBy B n := by
+    refine injective_tateMap _ _ hℓ <| LinearMap.ext fun y ↦ ?_
     obtain ⟨m, hm, x, hx⟩ := hc y
-    have hy : m • e' y = tateMap ℓ (Hom.baseChange f Ω) (e x) := by
-      rw [he]
-      simp [hx]
-    have := HasUniqueDiv.of_isTorsionFree ℤ_[ℓ] ((B.baseChange Ω).tateModule ℓ)
+    have := HasUniqueDiv.of_isTorsionFree ℤ_[ℓ] (B.tateModule ℓ)
     refine nsmul_right_injective hm ?_
-    have := congr(tateMap ℓ (Hom.baseChange f Ω) (tateMap ℓ $hr (e x)))
+    have := congr(tateMap ℓ f (tateMap ℓ $hr x))
     beta_reduce
-    rw [← map_nsmul (tateMap ℓ (r ≫ _)), ← map_nsmul (tateMap ℓ (mulBy _ n)), hy]
+    rw [← map_nsmul (tateMap ℓ (r ≫ f)), ← map_nsmul (tateMap ℓ (mulBy B n)), ← hx]
     simpa using this
-  exact (isIsogeny_baseChange_iff f Ω).mp <|
-    (isIso_rat_coefficientFunctor_map_iff_isIsogeny _).mp <|
-    (isIso_rat_coefficientFunctor_map_iff _).mpr ⟨n, r, hn, hr, hr'⟩
+  exact (isIso_rat_coefficientFunctor_map_iff_isIsogeny f).mp <|
+    (isIso_rat_coefficientFunctor_map_iff f).mpr ⟨n, r, hn, hr, hr'⟩
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

@@ -38,7 +38,9 @@ with values in `Lˢᵉᵖ`, that is a point of the base change `A_L` with values
   (`tateModuleBaseChange_injective`) and, for `ℓ` invertible in `K`, a `ℤ_ℓ`-linear equivalence
   `AbelianVariety.tateModuleBaseChangeEquiv`.
 * `AbelianVariety.tateMap_homBaseChange_tateModuleBaseChange`: the map is natural in homomorphisms
-  of abelian varieties, with respect to `AbelianVariety.Hom.baseChange`.
+  of abelian varieties, with respect to `AbelianVariety.Hom.baseChange`. For `ℓ` invertible in `K`,
+  the Tate map of `f_L` is therefore conjugate to that of `f`
+  (`AbelianVariety.tateMap_homBaseChange_eq_comp`).
 * `AbelianVariety.tateModuleBaseChange_tateModuleGaloisRepresentation`: the map is
   Galois-equivariant along the restriction map `TauCeti.absoluteGaloisGroupMap σ` from
   `Gal(Lˢᵉᵖ / L)` to `Gal(Kˢᵉᵖ / K)`.
@@ -235,6 +237,18 @@ theorem tateMap_homBaseChange_tateModuleBaseChange {A B : AbelianVariety K} (f :
   refine TateModule.ext fun n ↦ Subtype.ext (Additive.toMul.injective ?_)
   rw [coe_proj_tateMap, coe_proj_tateModuleBaseChange, coe_proj_tateModuleBaseChange, h,
     geometricPointsBaseChange_mapHom, Points.toMul_mapHom]
+
+variable {ℓ} in
+/-- For a prime `ℓ` invertible in `K`, the Tate map of the base change `f_L` is conjugate to that of
+`f` by the equivalences `tateModuleBaseChangeEquiv`. In particular each of the two is injective, or
+surjective, if the other is. -/
+theorem tateMap_homBaseChange_eq_comp {A B : AbelianVariety K} (f : A ⟶ B)
+    (σ : SeparableClosure K →ₐ[K] SeparableClosure L) (hℓ : (ℓ : K) ≠ 0) :
+    tateMap ℓ (Hom.baseChange f L) =
+      (B.tateModuleBaseChangeEquiv σ hℓ).toLinearMap ∘ₗ tateMap ℓ f ∘ₗ
+        (A.tateModuleBaseChangeEquiv σ hℓ).symm.toLinearMap := by
+  rw [← LinearMap.comp_assoc, LinearEquiv.eq_comp_toLinearMap_symm]
+  exact LinearMap.ext fun x ↦ by simpa using tateMap_homBaseChange_tateModuleBaseChange ℓ f σ x
 
 /-- The base-change map of Tate modules is Galois-equivariant: for `τ ∈ Gal(Lˢᵉᵖ / L)`, it
 intertwines the action of the restriction `absoluteGaloisGroupMap σ τ ∈ Gal(Kˢᵉᵖ / K)` on

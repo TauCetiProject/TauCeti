@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.FaithfullyFlat
 public import TauCeti.AlgebraicGeometry.GroupScheme.Isogeny.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 
 /-!
@@ -20,7 +22,9 @@ schemes of finite type with geometrically reduced target,
 `TauCeti.GroupScheme.flat_of_surjective`: the homomorphism is proper, hence of finite type,
 and the target is smooth, hence geometrically reduced. Conversely, a flat homomorphism of abelian
 varieties is open and closed, hence surjective
-(`TauCeti.AlgebraicGeometry.AbelianVariety.surjective_of_flat`).
+(`TauCeti.AlgebraicGeometry.AbelianVariety.surjective_of_flat`). An étale homomorphism is moreover
+quasi-finite, hence finite as it is proper, so it is an isogeny
+(`TauCeti.AlgebraicGeometry.AbelianVariety.isIsogeny_of_etale`).
 
 In particular an isogeny of abelian varieties, defined as a finite surjective homomorphism, is
 flat (`TauCeti.AlgebraicGeometry.AbelianVariety.IsIsogeny.flat`). So over a field the definition
@@ -36,6 +40,7 @@ In the namespace `TauCeti.AlgebraicGeometry.AbelianVariety`:
 * `flat_of_surjective`: a surjective homomorphism of abelian varieties is flat, hence
   faithfully flat.
 * `surjective_of_flat`: a flat homomorphism of abelian varieties is surjective.
+* `isIsogeny_of_etale`: an étale homomorphism of abelian varieties is an isogeny.
 * `IsIsogeny.flat`: an isogeny of abelian varieties is flat.
 * `isIsogeny_iff_groupScheme_isIsogeny`: a homomorphism of abelian varieties is an isogeny
   exactly when the underlying homomorphism of group schemes over `Spec K` is a group-scheme
@@ -70,6 +75,11 @@ theorem surjective_of_flat (f : A ⟶ B) [Flat (Hom.toSchemeHom f)] :
   exact ⟨Set.range_eq_univ.1 <| IsClopen.eq_univ
     ⟨(Hom.toSchemeHom f).isClosedMap.isClosed_range, (Hom.toSchemeHom f).isOpenMap.isOpen_range⟩
     (Set.range_nonempty _)⟩
+
+/-- **Étale homomorphisms of abelian varieties are isogenies**: such a homomorphism is flat, hence
+surjective, and it is proper and quasi-finite, hence finite. -/
+theorem isIsogeny_of_etale (f : A ⟶ B) [Etale (Hom.toSchemeHom f)] : IsIsogeny f :=
+  (isIsogeny_iff f).mpr ⟨.of_isProper_of_locallyQuasiFinite _, surjective_of_flat f⟩
 
 /-- An isogeny of abelian varieties is flat: it is a surjective homomorphism. -/
 theorem IsIsogeny.flat {f : A ⟶ B} (hf : IsIsogeny f) : Flat (Hom.toSchemeHom f) :=

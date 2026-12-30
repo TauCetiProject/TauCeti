@@ -17,8 +17,10 @@ import TauCeti.CategoryTheory.Comma.Over.Lift
 Let `f : A ⟶ B` be a homomorphism of abelian varieties over a field `K`. For a `K`-algebra `L`, the
 fibre of `A(L) → B(L)` over a point `Q` is the set of lifts of the morphism `Q : Spec L ⟶ B` along
 `f` as morphisms of schemes (`AbelianVariety.Points.fiberEquiv`): such a lift is automatically a
-morphism over `K`. This gives two facts about points.
+morphism over `K`. This gives three facts about points.
 
+* `AbelianVariety.Points.natCard_ker_mapHom_eq_natCard_comp_eq`: the kernel of `A(L) → B(L)` has as
+  many elements as the set of lifts of the image of any `L`-valued point of `A`.
 * `AbelianVariety.Points.finite_ker_mapHom`: if `f` is finite, then the kernel of `A(L) → B(L)` is
   finite for every `K`-algebra `L` that is a domain.
 * `AbelianVariety.Points.mapHom_surjective_of_isAlgClosed`: if `f` is surjective, for instance an
@@ -61,6 +63,16 @@ theorem fiberEquiv_symm_apply_val_left (f : A ⟶ B) {L : Type u} [CommRing L] [
     ((fiberEquiv f Q).symm l).val.toMul.left = l.val := by
   rw [fiberEquiv]
   exact (Hom.toOverHom f).liftEquiv_symm_apply_val_left _ _
+
+/-- All nonempty fibres of `A(L) → B(L)` have as many elements as the kernel: the kernel is in
+bijection with the scheme-theoretic lifts along `f` of the image of any `L`-valued point `P` of
+`A`. -/
+theorem natCard_ker_mapHom_eq_natCard_comp_eq (f : A ⟶ B) {L : Type u} [CommRing L] [Algebra K L]
+    (P : A.Points L) :
+    Nat.card (mapHom L f).ker =
+      Nat.card {l : Spec (.of L) ⟶ A.toScheme // l ≫ Hom.toSchemeHom f =
+        (mapHom L f P).toMul.left} :=
+  Nat.card_congr (((mapHom L f).fiberEquivKer P).symm.trans (fiberEquiv f _))
 
 /-- The kernel of a finite homomorphism of abelian varieties on points with values in a domain, for
 instance a field, is finite. -/

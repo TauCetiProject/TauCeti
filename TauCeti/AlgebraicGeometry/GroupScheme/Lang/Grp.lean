@@ -14,7 +14,6 @@ import TauCeti.AlgebraicGeometry.Frobenius.Thickening
 import TauCeti.AlgebraicGeometry.GroupScheme.Surjective.AlgClosed
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
 import TauCeti.AlgebraicGeometry.Pullback.Over
-import TauCeti.CategoryTheory.Comma.Over.Lift
 
 /-!
 # Lang's theorem for group schemes over a finite field
@@ -218,7 +217,9 @@ theorem exists_inv_mul_qPowerFrobeniusOver_comp_eq [LocallyOfFinitePresentation 
   let y₀ : Spec (CommRingCat.of K) ⟶ G.X.left := y.left
   obtain ⟨g, hg⟩ := L.left.surjective (y₀ default)
   obtain ⟨x₀, hx₀, -⟩ := Scheme.exists_fac_of_etale_of_isSepClosed L.left y₀ g hg
-  obtain ⟨x, hx⟩ := (L.liftEquiv y).symm ⟨x₀, hx₀⟩
+  let x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k K))) ⟶ G.X :=
+    Over.homMk x₀ ((L.comp_hom_eq_of_comp_left_eq hx₀).trans (Over.w y))
+  have hx : x ≫ L = y := Over.OverMorphism.ext hx₀
   refine ⟨x, ?_⟩
   simpa only [L, MonObj.comp_mul, GrpObj.comp_inv, Category.comp_id,
     comp_qPowerFrobeniusOver_assoc] using hx

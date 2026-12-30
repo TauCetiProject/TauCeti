@@ -214,6 +214,7 @@ theorem property_toSchemeHom_baseChange_iff {A B : AbelianVariety K} (f : A ⟶ 
 
 /-- A homomorphism of abelian varieties is finite exactly when its base change along a field
 extension is finite. -/
+@[simp↓]
 theorem isFinite_toSchemeHom_baseChange_iff {A B : AbelianVariety K} (f : A ⟶ B)
     (L : Type u) [Field L] [Algebra K L] :
     IsFinite (Hom.toSchemeHom (Hom.baseChange f L)) ↔ IsFinite (Hom.toSchemeHom f) :=

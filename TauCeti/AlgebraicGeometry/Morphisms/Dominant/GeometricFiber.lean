@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.SeparableDegree
+public import Mathlib.FieldTheory.SeparableClosure
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.Alteration.GenericFiniteness
+import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
+import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 import TauCeti.FieldTheory.SeparableDegree
 
@@ -22,7 +24,9 @@ only point over that of `Y`, so they are the extensions of this embedding to `K(
 as many of them as the separable degree `[K(X) : f^* K(Y)]_s`
 (`AlgebraicGeometry.Scheme.Hom.natCard_comp_eq_finSepDegree_of_isDominant`), while the rank of a
 finite flat `f` is the full degree `[K(X) : f^* K(Y)]`
-(`AlgebraicGeometry.Scheme.Hom.finrank_eq_finrank_fieldRange_functionFieldMap`).
+(`AlgebraicGeometry.Scheme.Hom.finrank_eq_finrank_fieldRange_functionFieldMap`). Over a field, the
+two differ by a power of its characteristic exponent, the inseparable degree
+(`AlgebraicGeometry.Scheme.Hom.exists_finInsepDegree_fieldRange_functionFieldMap_eq_pow`).
 -/
 
 public section
@@ -59,23 +63,34 @@ theorem Hom.natCard_comp_eq_finSepDegree_of_isDominant (f : X ⟶ Y) [IsDominant
   rw [Field.finSepDegree_eq_of_surjective (K := Y.functionField)
     f.functionFieldMap.hom.rangeRestrictField_bijective.surjective,
     Field.finSepDegree_eq_of_isAlgClosed _ _ Ω]
-  refine (Nat.card_congr (.ofBijective (fun a : X.functionField →ₐ[Y.functionField] Ω ↦
-    (⟨Spec.map (CommRingCat.ofHom a.toRingHom) ≫ X.fromSpecStalk (genericPoint X), ?_⟩ :
-      {x : Spec (.of Ω) ⟶ X // x ≫ f = y})) ⟨fun a a' h ↦ ?_, ?_⟩)).symm
-  · have ha : f.functionFieldMap ≫ CommRingCat.ofHom a.toRingHom = b :=
-      CommRingCat.hom_ext (RingHom.ext a.commutes)
-    rw [Category.assoc, ← f.SpecMap_functionFieldMap_fromSpecStalk, ← Spec.map_comp_assoc]
-    exact congr(Spec.map $ha ≫ _).trans hb.symm
-  · have h' := Spec.map_injective ((cancel_mono _).mp congr(($h).val))
-    exact AlgHom.ext fun r ↦ congr($h' r)
-  · rintro ⟨x, rfl⟩
-    obtain ⟨a, ha⟩ := exists_eq_SpecMap_comp_fromSpecStalk x
-      (f.eq_genericPoint_of_apply_eq_genericPoint hf
-        ((Scheme.Hom.comp_apply x f _).symm.trans hy))
-    have hab : f.functionFieldMap ≫ a = b := by
-      apply Spec.map_injective
-      rw [← cancel_mono (Y.fromSpecStalk (genericPoint Y)), ← hb]
-      simp [ha, f.SpecMap_functionFieldMap_fromSpecStalk]
-    exact ⟨{ a.hom with commutes' r := congr($hab r) }, Subtype.ext ha.symm⟩
+  -- morphisms `Spec Ω ⟶ Spec K(X)` over `Spec K(Y)` are the lifts of `y` along `f`
+  let ξ : Spec (.of X.functionField) ⟶ X := X.fromSpecStalk (genericPoint X)
+  have h (g : Spec (.of Ω) ⟶ Spec (.of X.functionField)) :
+      g ≫ Spec.algebraMap Y.functionField X.functionField = Spec.algebraMap Y.functionField Ω ↔
+        (g ≫ ξ) ≫ f = y := by
+    rw [Category.assoc, ← f.SpecMap_functionFieldMap_fromSpecStalk, hb, ← Category.assoc,
+      cancel_mono]
+    rfl
+  refine Nat.card_congr ((Equiv.ofBijective (Subtype.map (· ≫ ξ) fun g ↦ (h g).mp)
+    ⟨Subtype.map_injective _ fun _ _ ↦ (cancel_mono ξ).mp, ?_⟩).symm.trans Spec.homEquivAlgHom)
+  rintro ⟨x, hx⟩
+  obtain ⟨a, ha⟩ := exists_eq_SpecMap_comp_fromSpecStalk x
+    (f.eq_genericPoint_of_apply_eq_genericPoint hf
+      ((Scheme.Hom.comp_apply x f _).symm.trans (hx ▸ hy)))
+  exact ⟨⟨Spec.map a, (h _).mpr (ha ▸ hx)⟩, Subtype.ext ha.symm⟩
+
+/-- **The inseparable degree of a generically finite morphism is a power of the characteristic
+exponent.** For a dominant morphism `f : X ⟶ Y` of integral schemes with `K(X)` finite over
+`f^* K(Y)`, and `X` a scheme over a field `k` of characteristic exponent `q`, the inseparable degree
+`[K(X) : f^* K(Y)]_i` is a power of `q`. -/
+theorem Hom.exists_finInsepDegree_fieldRange_functionFieldMap_eq_pow (f : X ⟶ Y) [IsDominant f]
+    (hf : f.functionFieldMap.hom.Finite) (k : Type u) [Field k] [X.Over (Spec (.of k))] (q : ℕ)
+    [ExpChar k q] :
+    ∃ n : ℕ,
+      Field.finInsepDegree f.functionFieldMap.hom.fieldRange X.functionField = q ^ n := by
+  have := f.finiteDimensional_fieldRange_functionFieldMap hf
+  have : ExpChar X.functionField q :=
+    expChar_of_injective_ringHom (X.baseRingToFunctionField k).injective q
+  exact finInsepDegree_eq_pow f.functionFieldMap.hom.fieldRange X.functionField q
 
 end AlgebraicGeometry.Scheme

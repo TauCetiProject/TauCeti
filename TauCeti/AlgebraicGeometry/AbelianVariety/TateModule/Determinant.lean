@@ -16,6 +16,8 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.FiniteKernel
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Isogeny
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Rank
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.SeparablyClosed
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant.GeometricFiber
+import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.GroupTheory.Index.Map
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.Determinant
@@ -39,6 +41,8 @@ This holds for all endomorphisms, with both sides equal to `0` when `f` is not a
 ## Main results
 
 * `AbelianVariety.IsIsogeny.index_range_tateMap`: the image of `T_ℓ f` has index `ℓ ^ v_ℓ(deg f)`.
+* `AbelianVariety.IsIsogeny.index_range_tateMap_of_isAlgClosed`: over an algebraically closed field,
+  and for every prime `ℓ`, this index is the `ℓ`-part of the order of the kernel of `A(K) → B(K)`.
 * `AbelianVariety.tateMap_bijective_iff`: for every homomorphism `f`, `T_ℓ f` is bijective exactly
   when `ℓ` does not divide `deg f`.
 * `AbelianVariety.norm_det_tateMap`: `|det T_ℓ f|_ℓ = |deg f|_ℓ` for every endomorphism `f`.
@@ -62,8 +66,10 @@ universe u
 variable {K : Type u} [Field K] {A B : AbelianVariety K} {ℓ : ℕ} [Fact ℓ.Prime]
 
 /-- Over an algebraically closed field, the image of the Tate map of an isogeny has as index the
-`ℓ`-part of the order of the kernel on rational points. -/
-private theorem IsIsogeny.index_range_tateMap_of_isAlgClosed [IsAlgClosed K] {f : A ⟶ B}
+`ℓ`-part of the order of the kernel on rational points. Here `ℓ` is any prime, possibly the
+characteristic; for `ℓ` nonzero in the ground field the index is the `ℓ`-part of the degree, by
+`IsIsogeny.index_range_tateMap`. -/
+theorem IsIsogeny.index_range_tateMap_of_isAlgClosed [IsAlgClosed K] {f : A ⟶ B}
     (hf : IsIsogeny f) :
     (LinearMap.range (tateMap ℓ f)).toAddSubgroup.index =
       ℓ ^ (Nat.card (Points.mapHom K f).ker).factorization ℓ := by
@@ -99,7 +105,9 @@ theorem IsIsogeny.index_range_tateMap {f : A ⟶ B} (hf : IsIsogeny f) (hℓ : (
   obtain ⟨q, _⟩ := ExpChar.exists K
   have : ExpChar Ω q := expChar_of_injective_algebraMap (algebraMap K Ω).injective q
   have := hfΩ.isFinite
-  obtain ⟨n, hqn⟩ := exists_finInsepDegree_functionField_eq_pow (Hom.baseChange f Ω) q
+  let φ := Hom.toSchemeHom (Hom.baseChange f Ω)
+  obtain ⟨n, hqn⟩ := φ.exists_finInsepDegree_fieldRange_functionFieldMap_eq_pow
+    φ.finite_functionFieldMap_of_locallyQuasiFinite Ω q
   have hn := hqn ▸ deg_eq_natCard_ker_mapHom_mul_finInsepDegree (Hom.baseChange f Ω) Ω
   have hdeg := hn ▸ (deg_pos hfΩ).ne'
   -- `ℓ` is prime to the characteristic exponent, so the degree and the order of the kernel have the

@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.Fibers.SubsetOpen
 public import TauCeti.AlgebraicGeometry.RationalPoint.Dense
 public import TauCeti.AlgebraicGeometry.RationalPoint.Over
 public import TauCeti.Topology.Constructible.Jacobson
-import TauCeti.CategoryTheory.Comma.Over.Lift
 
 /-!
 # Rational points in images of scheme morphisms
@@ -202,8 +201,9 @@ theorem exists_point_comp_eq_of_mem_image
     (hy : y.left pt ∈ f.left '' Z) :
     ∃ x : 𝟙_ (Over (Spec (.of k))) ⟶ A, x ≫ f = y ∧ x.left pt ∈ Z := by
   obtain ⟨x, hy', hx⟩ := f.left.exists_comp_eq_and_mem_of_mem_image hZ y.left hy
-  exact ⟨_, ((f.liftEquiv y).symm ⟨x, hy'⟩).property, by
-    rwa [f.liftEquiv_symm_apply_val_left y ⟨x, hy'⟩]⟩
+  have hw : x ≫ A.hom = 𝟙 _ := by
+    rw [← Over.w f, ← Category.assoc, hy', Over.w y, Over.tensorUnit_hom]
+  exact ⟨Over.homMk x hw, Over.OverMorphism.ext hy', hx⟩
 
 /-- Over an algebraically closed field, a rational point lifts along a surjective morphism whose
 rational fibre is locally of finite type. -/

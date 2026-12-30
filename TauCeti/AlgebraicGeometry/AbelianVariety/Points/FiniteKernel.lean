@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Basic
+import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Finite
 
 /-!
@@ -43,6 +44,8 @@ theorem isFinite_toSchemeHom_of_finite_ker [IsAlgClosed K] (f : A ⟶ B)
     IsFinite (Hom.toSchemeHom f) := by
   have hproper := isProper_toSchemeHom f
   rw [toSchemeHom_eq_hom_hom_hom_hom_left] at hproper ⊢
-  exact Grp.isFinite_of_finite_ker f.hom.hom h
+  simp only [toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom] at h
+  have := Grp.locallyQuasiFinite_of_finite_ker f.hom.hom h
+  exact .of_isProper_of_locallyQuasiFinite _
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

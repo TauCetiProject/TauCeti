@@ -8,23 +8,24 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Galois
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Fiber
 
 /-!
-# The kernel of an isogeny on points over a separable closure
+# The kernel of a finite homomorphism on points over a separable closure
 
-Let `φ : A ⟶ B` be an isogeny of abelian varieties over a field `K`, and let `L` be an extension of
-`K`. The Galois module `A(Lˢ)[φ]`, here `KerCoeff L φ`, is finite, which is what finiteness theorems
-in Galois cohomology ask of a coefficient module. If `φ` is étale, for instance if `K` has
-characteristic zero, it has `deg φ` elements.
+Let `φ : A ⟶ B` be a finite homomorphism of abelian varieties over a field `K`, for instance an
+isogeny, and let `L` be an extension of `K`. The Galois module `A(Lˢ)[φ]`, here `KerCoeff L φ`, is
+finite, which is what finiteness theorems in Galois cohomology ask of a coefficient module. If `φ`
+is étale, for instance an isogeny over a field of characteristic zero, it has `deg φ` elements.
 
 ## Main results
 
-* `AbelianVariety.IsIsogeny.natCard_kerCoeff_eq_deg`: for `φ` étale, `A(Lˢ)[φ]` has `deg φ`
-  elements.
-* `AbelianVariety.IsIsogeny.finite_kerCoeff`: `A(Lˢ)[φ]` is finite.
+* `AbelianVariety.kerMapHomEquivKerCoeff`: `A(Lˢ)[φ]` is the kernel of `φ` on the points `A(Lˢ)`.
+* `AbelianVariety.natCard_kerCoeff_eq_deg`: for `φ` étale, `A(Lˢ)[φ]` has `deg φ` elements.
+* `AbelianVariety.finite_kerCoeff`: for `φ` finite, `A(Lˢ)[φ]` is finite.
 * `AbelianVariety.finite_kerCoeff_of_comp_eq_mulBy`: `A(Lˢ)[φ]` is finite for every `φ` that divides
   some `[n]` with `n ≠ 0`.
 
@@ -42,41 +43,44 @@ namespace TauCeti.AlgebraicGeometry.AbelianVariety
 
 universe u
 
-variable {K : Type u} [Field K] {A B : AbelianVariety K} {φ : A ⟶ B} (L : Type u) [Field L]
-  [Algebra K L]
+variable {K : Type u} [Field K] {A B : AbelianVariety K} (L : Type u) [Field L] [Algebra K L]
+  (φ : A ⟶ B)
 
-/-- **The kernel of an étale isogeny on `A(Lˢ)` has as many elements as the degree.** -/
-theorem IsIsogeny.natCard_kerCoeff_eq_deg (hφ : IsIsogeny φ) [Etale (Hom.toSchemeHom φ)] :
+/-- The Galois module `A(Lˢ)[φ]` is the kernel of `φ` on the group of points `A(Lˢ)`. -/
+noncomputable def kerMapHomEquivKerCoeff :
+    (Points.mapHom (SeparableClosure L) φ).ker ≃+ KerCoeff L φ :=
+  (A.pointCoeffEquiv L).kerEquivOfComp (ψ := (pointCoeffMap L φ).toAddMonoidHom)
+    (B.pointCoeffEquiv L) (pointCoeffMap_pointCoeffEquiv φ)
+
+@[simp]
+theorem coe_kerMapHomEquivKerCoeff_apply (P : (Points.mapHom (SeparableClosure L) φ).ker) :
+    (kerMapHomEquivKerCoeff L φ P : A.PointCoeff L) = A.pointCoeffEquiv L P := by
+  rw [kerMapHomEquivKerCoeff]
+  exact AddEquiv.coe_kerEquivOfComp_apply _ _ _ P
+
+/-- **The kernel of an étale homomorphism on `A(Lˢ)` has as many elements as the degree.** -/
+theorem natCard_kerCoeff_eq_deg [Etale (Hom.toSchemeHom φ)] :
     Nat.card (KerCoeff L φ) = deg φ := by
-  rw [← hφ.natCard_ker_eq_deg (SeparableClosure L)]
-  refine Nat.card_congr <| ((A.pointCoeffEquiv L).symm.toEquiv.trans Additive.toMul).subtypeEquiv
-    fun P ↦ ?_
-  have h : (pointCoeffMap L φ P = 0) ↔
-      ((A.pointCoeffEquiv L).symm P).toMul ≫ Hom.toOverHom φ = 1 := by
-    rw [← Points.toMul_mapHom, ← pointCoeffEquiv_symm_pointCoeffMap, toMul_eq_one,
-      map_eq_zero_iff _ (B.pointCoeffEquiv L).symm.injective]
-  -- membership in the two kernels is by definition the respective side of `h`
-  exact h
+  rw [← Nat.card_congr (kerMapHomEquivKerCoeff L φ).toEquiv,
+    ← natCard_fiber_eq_deg φ (Ω := SeparableClosure L) 1]
+  exact Nat.card_congr (Additive.toMul.subtypeEquiv fun P ↦ by
+    rw [AddMonoidHom.mem_ker, ← Points.toMul_mapHom, ← toMul_zero,
+      Additive.toMul.injective.eq_iff])
 
-/-- **The kernel of an isogeny on `A(Lˢ)` is finite**, in every characteristic. -/
-theorem IsIsogeny.finite_kerCoeff (hφ : IsIsogeny φ) : Finite (KerCoeff L φ) := by
-  have := hφ.isFinite
-  have := Points.finite_ker_mapHom φ (SeparableClosure L)
-  exact .of_injective (β := (Points.mapHom (SeparableClosure L) φ).ker)
-    (Subtype.map (A.pointCoeffEquiv L).symm.toAddMonoidHom
-      (AddMonoidHom.ker_le_comap_ker_of_comp_eq (f₁ := (B.pointCoeffEquiv L).symm.toAddMonoidHom)
-        (AddMonoidHom.ext (pointCoeffEquiv_symm_pointCoeffMap φ))))
-    (Subtype.map_injective _ (A.pointCoeffEquiv L).symm.injective)
+/-- **The kernel of a finite homomorphism on `A(Lˢ)` is finite**, in every characteristic. This
+applies in particular to isogenies. -/
+theorem finite_kerCoeff [IsFinite (Hom.toSchemeHom φ)] : Finite (KerCoeff L φ) :=
+  (kerMapHomEquivKerCoeff L φ).toEquiv.finite_iff.mp
+    (Points.finite_ker_mapHom φ (SeparableClosure L))
 
+variable {φ} in
 /-- **The kernel on `A(Lˢ)` of a homomorphism that divides `[n]` is finite**, for `n ≠ 0`. -/
 theorem finite_kerCoeff_of_comp_eq_mulBy {ψ : B ⟶ A} {n : ℤ} (hn : n ≠ 0)
     (h : φ ≫ ψ = mulBy A n) : Finite (KerCoeff L φ) := by
-  have := (isIsogeny_mulBy A hn).finite_kerCoeff L
-  -- `A[φ]` is contained in `A[n]`
-  refine Finite.of_injective (kerCoeffMap L (𝟙 A) ψ (h.trans (Category.id_comp _).symm))
-    fun P Q hPQ ↦ Subtype.ext ?_
-  have h' := congrArg Subtype.val hPQ
-  rwa [coe_kerCoeffMap, coe_kerCoeffMap, pointCoeffMap_id, DistribMulActionHom.id_apply,
-    DistribMulActionHom.id_apply] at h'
+  have : IsFinite (Hom.toSchemeHom φ ≫ Hom.toSchemeHom ψ) := by
+    rw [← Hom.toSchemeHom_comp, h]
+    exact (isIsogeny_mulBy A hn).isFinite
+  have : IsFinite (Hom.toSchemeHom φ) := .of_comp _ (Hom.toSchemeHom ψ)
+  exact finite_kerCoeff L φ
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
