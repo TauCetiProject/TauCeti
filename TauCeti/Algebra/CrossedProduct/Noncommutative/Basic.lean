@@ -127,12 +127,6 @@ def equivFinsupp : Algebra c ≃+ (G →₀ D) where
   right_inv _ := rfl
   map_add' _ _ := rfl
 
-@[simp]
-theorem equivFinsupp_apply (a : Algebra c) : equivFinsupp c a = a.toFinsupp := (rfl)
-
-@[simp]
-theorem equivFinsupp_symm_apply (f : G →₀ D) : (equivFinsupp c).symm f = ofFinsupp f := (rfl)
-
 /-- The coefficient algebra acts by left multiplication on coordinates. -/
 noncomputable instance : Module D (Algebra c) := (equivFinsupp c).module D
 
@@ -144,6 +138,31 @@ instance : IsScalarTower k D (Algebra c) where
 /-- The coefficient-module basis, with `basis c g` denoting `[g]`. -/
 noncomputable def basis : Module.Basis G D (Algebra c) :=
   .ofRepr ((equivFinsupp c).linearEquiv D)
+
+/-- Evaluation of `equivFinsupp` coincides with the coordinates in `basis c`. -/
+@[simp]
+theorem equivFinsupp_apply (a : Algebra c) : equivFinsupp c a = (basis c).repr a := (rfl)
+
+/-- The inverse of `equivFinsupp` coincides with `(basis c).repr.symm`. -/
+@[simp]
+theorem equivFinsupp_symm_apply (f : G →₀ D) :
+    (equivFinsupp c).symm f = (basis c).repr.symm f := (rfl)
+
+/-- The underlying finite-support coordinates coincide with the coordinates in `basis c`. -/
+@[simp]
+theorem toFinsupp_eq_repr {c : CrossedSystem k D G} (a : Algebra c) :
+    a.toFinsupp = (basis c).repr a := (rfl)
+
+/-- Constructing an element from coordinates is the inverse of `(basis c).repr`.
+Not marked `@[simp]`, since simplifying `ofFinsupp` breaks `simpNF` on the generated
+`ofFinsupp.injEq` and `ofFinsupp.sizeOf_spec` lemmas. -/
+theorem ofFinsupp_eq_repr_symm {c : CrossedSystem k D G} (f : G →₀ D) :
+    (ofFinsupp f : Algebra c) = (basis c).repr.symm f := (rfl)
+
+/-- The coordinates of `ofFinsupp f` in `basis c` are `f`. -/
+@[simp]
+theorem repr_ofFinsupp {c : CrossedSystem k D G} (f : G →₀ D) :
+    (basis c).repr (ofFinsupp f) = f := (rfl)
 
 noncomputable instance : Mul (Algebra c) where
   mul a b := ((basis c).repr a).sum fun g d => ((basis c).repr b).sum fun h e =>
@@ -357,6 +376,21 @@ theorem isUnit_basis_of_isUnit (c : CrossedSystem k D G) {g : G} (hg : IsUnit g)
     (by rw [key _ _ u.inv_mul]; exact hunit _)
     (by rw [key _ _ u.mul_inv]; exact hunit _)
 
+/-- An additive endomorphism sending every `d[j]` to an element with zero identity coefficient
+cannot attain `1` when the coefficients are nontrivial. -/
+private theorem ne_one_of_repr_smul_basis_one_eq_zero [Nontrivial D]
+    (f : Algebra c →+ Algebra c)
+    (hf : ∀ (j : G) (d : D), (basis c).repr (f (d • basis c j)) 1 = 0) (a : Algebra c) :
+    f a ≠ 1 := by
+  have h0 : (basis c).repr (f a) 1 = 0 := by
+    induction a using induction_on with
+    | zero => simp
+    | add x y hx hy => simp [hx, hy]
+    | smul_basis j d => exact hf j d
+  intro h1
+  rw [h1, repr_one, Finsupp.single_eq_same] at h0
+  exact one_ne_zero h0
+
 /-- Over a nontrivial coefficient semiring, `[g]` is a unit if and only if `g` is a unit. -/
 @[simp]
 theorem isUnit_basis_iff [Nontrivial D] (g : G) : IsUnit (basis c g) ↔ IsUnit g := by
@@ -364,27 +398,15 @@ theorem isUnit_basis_iff [Nontrivial D] (g : G) : IsUnit (basis c g) ↔ IsUnit 
   obtain ⟨⟨b, hb⟩, ⟨b', hb'⟩⟩ := isUnit_iff_exists_and_exists.1 h
   refine isUnit_iff_exists_and_exists.2 ⟨?_, ?_⟩
   · by_contra! hne
-    have h0 (a : Algebra c) : (basis c).repr (basis c g * a) 1 = 0 := by
-      induction a using induction_on with
-      | zero => simp
-      | add x y hx hy => simp [mul_add, hx, hy]
-      | smul_basis j d =>
-        rw [← one_smul D (basis c g), smul_basis_mul_smul_basis]
-        simp [hne j]
-    have h1 := h0 b
-    rw [hb, repr_one, Finsupp.single_eq_same] at h1
-    exact one_ne_zero h1
+    exact ne_one_of_repr_smul_basis_one_eq_zero (AddMonoidHom.mulLeft (basis c g)) (fun j d ↦ by
+      simp only [AddMonoidHom.coe_mulLeft]
+      rw [← one_smul D (basis c g), smul_basis_mul_smul_basis]
+      simp [hne j]) b hb
   · by_contra! hne
-    have h0 (a : Algebra c) : (basis c).repr (a * basis c g) 1 = 0 := by
-      induction a using induction_on with
-      | zero => simp
-      | add x y hx hy => simp [add_mul, hx, hy]
-      | smul_basis j d =>
-        rw [← one_smul D (basis c g), smul_basis_mul_smul_basis]
-        simp [hne j]
-    have h1 := h0 b'
-    rw [hb', repr_one, Finsupp.single_eq_same] at h1
-    exact one_ne_zero h1
+    exact ne_one_of_repr_smul_basis_one_eq_zero (AddMonoidHom.mulRight (basis c g)) (fun j d ↦ by
+      simp only [AddMonoidHom.coe_mulRight]
+      rw [← one_smul D (basis c g), smul_basis_mul_smul_basis]
+      simp [hne j]) b' hb'
 
 instance [Subsingleton D] : Subsingleton (Algebra c) :=
   (equivFinsupp c).toEquiv.subsingleton
@@ -405,6 +427,7 @@ variable (c) in
 /-- `Module.rank k` of the crossed product is `#G * Module.rank k D` (with universe lifts),
 if the coefficient algebra is free over the base semiring and the base semiring has the strong
 rank condition. -/
+@[simp]
 theorem rank_eq_card_mul_rank [Module.Free k D] [StrongRankCondition k] :
     Module.rank k (Algebra c) =
       Cardinal.lift.{v} (Cardinal.mk G) * Cardinal.lift.{w} (Module.rank k D) := by
@@ -414,6 +437,7 @@ variable (c) in
 /-- `Module.finrank k` of the crossed product is `Nat.card G * Module.finrank k D`, if the
 coefficient algebra is free over the base semiring and the base semiring has the strong rank
 condition. Both sides are `0` when `G` is infinite. -/
+@[simp]
 theorem finrank_eq_card_mul_finrank [Module.Free k D] [StrongRankCondition k] :
     Module.finrank k (Algebra c) = Nat.card G * Module.finrank k D := by
   simp only [Module.finrank, rank_eq_card_mul_rank, Cardinal.toNat_mul, Cardinal.toNat_lift,
