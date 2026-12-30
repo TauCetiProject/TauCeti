@@ -52,8 +52,6 @@ group of automorphisms partitioned by subgroups.
   a finite subgroup `K` of the same order carries `H` onto `K`.
 * `MonoidHom.finite_range_comp`: a homomorphism which factors through a finite group has finite
   range.
-* `MonoidHom.neZero_natCard_range_of_eq_one`: the order of the range of the trivial homomorphism is
-  nonzero wherever `1 ≠ 0`.
 -/
 
 public section
@@ -163,11 +161,5 @@ theorem finite_range_comp {K : Type*} [Group K] [Finite H] (f : G →* H) (g : H
     Finite (g.comp f).range := by
   rw [← SetLike.coe_sort_coe, coe_range, coe_comp]
   exact Finite.Set.subset (Set.range g) (Set.range_comp_subset_range f g)
-
-/-- The range of the trivial homomorphism has order `1`, which is nonzero in every `R` with
-`1 ≠ 0`. -/
-theorem neZero_natCard_range_of_eq_one {R : Type*} [AddMonoidWithOne R] [NeZero (1 : R)]
-    {f : G →* H} (hf : f = 1) : NeZero (Nat.card f.range : R) :=
-  ⟨by simp [hf, range_one]⟩
 
 end MonoidHom

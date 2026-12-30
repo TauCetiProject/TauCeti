@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Norm
 public import TauCeti.RepresentationTheory.Langlands.Arthur.Parameter.Class
 public import TauCeti.RepresentationTheory.Langlands.LGroup.BinaryForm
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
-import TauCeti.Algebra.Group.Subgroup.Finite
+import TauCeti.GroupTheory.OrderOfElement.Cauchy
 import TauCeti.RepresentationTheory.Langlands.Tempered.GeneralLinear
 import TauCeti.Topology.Separation.Hausdorff
 
