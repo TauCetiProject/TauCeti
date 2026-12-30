@@ -50,16 +50,20 @@ Infinity and Choice, and the upward absoluteness of Infinity, also apply to tran
 * `ZFClass.IsTransitive.realize_infinity_substructure`: a substructure of the universe of sets
   containing every member of a transitive class that satisfies Infinity satisfies Infinity.
 * `ZFClass.realize_separation_of_forall_subset_mem`,
-  `ZFClass.realize_replacement_of_forall_exists_range_subset`: the sufficient conditions for
-  Separation and Replacement that do not mention formulas.
+  `ZFClass.realize_replacement_of_forall_exists_range_subset`,
+  `ZFClass.IsTransitive.realize_choice_of_union_of_forall_subset_mem`,
+  `ZFClass.IsTransitive.realize_powerSet_iff_forall_powerset_mem`: the sufficient conditions for
+  Separation, Replacement, Choice and Power Set.
 * `ZFClass.IsTransitive.sep_mem_of_realize_iff`: closure of a transitive class satisfying the
   Separation instance for a formula under separation by a predicate that the formula expresses in
   the class.
 * `ZFClass.IsTransitive.insert_singleton_mem_of_pairing`,
   `ZFClass.IsTransitive.sUnion_mem_of_union`,
   `ZFClass.IsTransitive.sep_powerset_mem_of_powerSet`,
-  `ZFClass.IsTransitive.omega_mem_of_infinity`: a transitive class satisfying Separation and one of
-  Pairing, Union, Power Set and Infinity contains the set that the axiom describes.
+  `ZFClass.IsTransitive.omega_mem_of_infinity`,
+  `ZFClass.IsTransitive.realize_infinity_iff_omega_mem`: a transitive class satisfying Separation
+  and one of Pairing, Union, Power Set and Infinity contains the set that the axiom describes, and
+  satisfies Infinity exactly when it contains `ω`.
 * `ZFSet.IsTransitive.realize_isInductiveFormula`,
   `ZFSet.IsTransitive.sep_mem_of_realize_separation`,
   `ZFSet.IsTransitive.exists_mem_of_realize_infinity`, `ZFSet.IsTransitive.exists_selector_mem`: the
@@ -269,6 +273,34 @@ theorem realize_replacement_of_forall_exists_range_subset
   rw [dite_eq_left x.prop] at this
   rwa [(hφ x hx).unique hy (hφ x hx).choose_spec.1]
 
+/-- A transitive class satisfying Union and containing every subset of each of its members
+satisfies the Axiom of Choice: for any family `F ∈ C` of nonempty pairwise disjoint sets,
+intersecting a selector `S` with `⋃₀ F` produces a subset of a member of `C` containing `⋃₀ F`,
+and hence a selector in `C`. -/
+theorem IsTransitive.realize_choice_of_union_of_forall_subset_mem (hC : C.IsTransitive)
+    (hU : C ⊨ set.union) (hsub : ∀ x ∈ C, ∀ y ⊆ x, y ∈ C) : C ⊨ set.choice := by
+  rw [hC.realize_choice_iff]
+  intro F hF hne hdisj
+  obtain ⟨U, hUC, hFU⟩ := hC.realize_union_iff.1 hU F hF
+  obtain ⟨S, hS⟩ := exists_selector hne hdisj
+  refine ⟨S ∩ ⋃₀ F, hsub U hUC _ fun _ hz ↦ hFU (mem_inter.1 hz).2, fun x hx ↦ ?_⟩
+  have hmem (z : ZFSet.{u}) : z ∈ S ∩ ⋃₀ F ∧ z ∈ x ↔ z ∈ S ∧ z ∈ x := by
+    rw [mem_inter]
+    exact ⟨fun ⟨⟨hS, _⟩, hzx⟩ ↦ ⟨hS, hzx⟩,
+      fun ⟨hS, hzx⟩ ↦ ⟨⟨hS, mem_sUnion_of_mem hzx hx⟩, hzx⟩⟩
+  simpa only [hmem] using hS x hx
+
+/-- A transitive class `C` containing every subset of each of its members satisfies Power Set
+exactly when it is closed under power sets. -/
+theorem IsTransitive.realize_powerSet_iff_forall_powerset_mem (hC : C.IsTransitive)
+    (hsub : ∀ x ∈ C, ∀ y ⊆ x, y ∈ C) :
+    C ⊨ set.powerSet ↔ ∀ x ∈ C, ZFSet.powerset x ∈ C := by
+  rw [hC.realize_powerSet_iff]
+  refine forall₂_congr fun x hx ↦ ⟨fun ⟨z, hz, hxz⟩ ↦ ?_, fun hx' ↦ ?_⟩
+  · exact hsub z hz _ fun y hy ↦
+      hxz y (hsub x hx y (ZFSet.mem_powerset.1 hy)) (ZFSet.mem_powerset.1 hy)
+  · exact ⟨ZFSet.powerset x, hx', fun y _ hy ↦ ZFSet.mem_powerset.2 hy⟩
+
 /-! ### Closure of a transitive class satisfying Separation -/
 
 /-- In a transitive class `C` satisfying the Separation instance for a formula `φ`, the elements of
@@ -362,6 +394,12 @@ theorem IsTransitive.omega_mem_of_infinity (hI : C ⊨ set.infinity) : omega ∈
   have hωord : omega.IsOrdinal := Ordinal.toZFSet_omega0 ▸ isOrdinal_toZFSet _
   rcases (hωord.subset_iff_eq_or_mem hot).1 hωo with h | h
   exacts [h ▸ ho, hC.mem_trans h ho]
+
+/-- A transitive class satisfying Separation satisfies Infinity exactly when `ω` is a member of the
+class. -/
+theorem IsTransitive.realize_infinity_iff_omega_mem : C ⊨ set.infinity ↔ omega ∈ C :=
+  ⟨hC.omega_mem_of_infinity hsep,
+    fun hω ↦ hC.realize_infinity_iff.2 ⟨omega, hω, omega_zero, fun _ ↦ omega_succ⟩⟩
 
 end Separation
 
