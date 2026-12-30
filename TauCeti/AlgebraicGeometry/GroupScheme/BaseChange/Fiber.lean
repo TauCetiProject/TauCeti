@@ -5,14 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Fiber
 public import TauCeti.AlgebraicGeometry.Fibers.Equality
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 
 /-!
-# Fibrewise equality of group scheme homomorphisms
+# Fibres of group schemes and of their homomorphisms
 
-The underlying morphisms agree on a fibre exactly when the base-changed group homomorphisms
-over the residue field agree.
+The fibre of a group scheme `G` over a point `s` is the underlying scheme of the base change of `G`
+to the residue field of `s`, so the base change is affine when the fibre is.
+
+The underlying morphisms of two homomorphisms agree on a fibre exactly when the base-changed group
+homomorphisms over the residue field agree.
 -/
 
 public section
@@ -22,6 +26,13 @@ open AlgebraicGeometry CategoryTheory
 universe u
 
 namespace CategoryTheory.Grp
+
+/-- The fibre of `G` over `s` is by definition the underlying scheme of the base change of `G` to
+the residue field of `s`. This restates its affineness for the base change. -/
+instance isAffine_pullback_fromSpecResidueField {S : Scheme.{u}} (G : Grp (Over S)) {s : S}
+    [IsAffine (G.X.hom.fiber s)] :
+    IsAffine ((Over.pullback (S.fromSpecResidueField s)).mapGrp.obj G).X.left :=
+  ‹IsAffine (G.X.hom.fiber s)›
 
 /-- Membership in the fibrewise equality locus can be tested on group homomorphisms. -/
 theorem mem_fiberEqLocus_iff {S : Scheme.{u}} {G H : Grp (Over S)} (φ ψ : G ⟶ H) (s : S) :

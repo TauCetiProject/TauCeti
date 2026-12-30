@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Fiber
 public import TauCeti.AlgebraicGeometry.GroupScheme.IdentityComponent
 import Mathlib.RingTheory.Unramified.Finite
 import TauCeti.Algebra.AlgebraicGroup.Connected.ComponentGroup.UniversalProperty
@@ -56,6 +57,9 @@ projection is `G⁰` (`TauCeti.CommHopfAlgCat.kernelHopfIdeal_coinvariantsι`).
 * `CategoryTheory.Grp.componentGroupMap`: functoriality.
 * `CategoryTheory.Grp.toComponentGroup_eq_zero_iff`: the projection is trivial exactly when `G` is
   connected.
+* `CategoryTheory.Grp.componentGroupAt` and `CategoryTheory.Grp.toComponentGroupAt`: the component
+  group of the fibre over a point `s` of a group scheme over any base, when the fibre is affine of
+  finite type, and the projection to it.
 
 ## References
 
@@ -102,16 +106,6 @@ instance connectedSpace_kernelSpec :
 end Coordinates
 
 variable (G : Grp (Over (Spec (.of k)))) [IsAffine G.X.left] [LocallyOfFiniteType G.X.hom]
-
-/-- The coordinate Hopf algebra of `G`. -/
-def coordinateRing : FiniteTypeCommHopfAlgCat.{u, u} k :=
-  ((finiteTypeCommHopfAlgCatOpEquivFiniteTypeAffineGroupSchemeCat k).inverse.obj
-    ⟨⟨G, (affineGroupSchemeProperty_iff _).2 inferInstance⟩,
-      (finiteTypeAffineGroupSchemeProperty_iff _ _).2 inferInstance⟩).unop
-
-/-- The group scheme `G` is the spectrum of its coordinate Hopf algebra. -/
-def coordinateRingIso : (hopfSpec (.of k)).obj (op G.coordinateRing.obj) ≅ G :=
-  FiniteTypeAffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso k ⟨⟨G, _⟩, _⟩
 
 public section
 
@@ -198,8 +192,8 @@ theorem comp_toComponentGroup_eq_one_iff {T : Over (Spec (.of k))} (x : T ⟶ G.
     rw [← hj, Grp.comp_hom_hom, ← Category.assoc, Over.comp_left, ← G.range_identityComponentι]
     exact Scheme.Hom.range_comp_subset_range _ _
   · rw [← G.identityComponentLiftOfRange_identityComponentι x hx, Category.assoc,
-      ← Grp.comp_hom_hom, identityComponentι_comp_toComponentGroup]
-    exact MonObj.comp_one _
+      ← Grp.comp_hom_hom, identityComponentι_comp_toComponentGroup, Grp.zero_hom, Mon.zero_hom,
+      ← Hom.one_def, MonObj.comp_one]
 
 /-- The component group is the cokernel of the inclusion of the identity component. -/
 def isColimitToComponentGroup :
@@ -252,7 +246,7 @@ theorem componentGroupMap_id : componentGroupMap (𝟙 G) = 𝟙 G.componentGrou
   simp [← cancel_epi G.toComponentGroup]
 
 /-- The construction `componentGroupMap` is compatible with composition. -/
-@[reassoc]
+@[simp, reassoc]
 theorem componentGroupMap_comp (f : G ⟶ H) (g : H ⟶ K) :
     componentGroupMap (f ≫ g) = componentGroupMap f ≫ componentGroupMap g := by
   simp [← cancel_epi G.toComponentGroup]
@@ -263,9 +257,49 @@ end Map
 theorem toComponentGroup_eq_zero_iff : G.toComponentGroup = 0 ↔ PreconnectedSpace G.X.left := by
   refine ⟨fun h ↦ ?_, fun _ ↦ eq_zero_of_preconnectedSpace _⟩
   have h1 := (G.comp_toComponentGroup_eq_one_iff (𝟙 G.X)).1
-    ((Category.id_comp _).trans (congrArg (·.hom.hom) h))
+    (by rw [Category.id_comp, h, Grp.zero_hom, Mon.zero_hom, Hom.one_def])
   have h2 : Set.univ ⊆ connectedComponent (Over.pointValue η[G.X]) := fun y _ ↦ h1 ⟨y, rfl⟩
   exact ⟨Set.univ_subset_iff.1 h2 ▸ isPreconnected_connectedComponent⟩
+
+/-! ### The component group of a fibre -/
+
+section Fiber
+
+variable {S : Scheme.{u}} (G : Grp (Over S)) (s : S) [IsAffine (G.X.hom.fiber s)]
+  [LocallyOfFiniteType ((Over.pullback (S.fromSpecResidueField s)).mapGrp.obj G).X.hom]
+
+/-- The component group of the fibre of `G` over `s`, a finite étale group scheme over the residue
+field of `s`. -/
+abbrev componentGroupAt : Grp (Over (Spec (S.residueField s))) :=
+  componentGroup (k := S.residueField s) ((Over.pullback (S.fromSpecResidueField s)).mapGrp.obj G)
+
+/-- The projection from the fibre of `G` over `s` to its component group. -/
+abbrev toComponentGroupAt :
+    (Over.pullback (S.fromSpecResidueField s)).mapGrp.obj G ⟶ G.componentGroupAt s :=
+  toComponentGroup (k := S.residueField s) ((Over.pullback (S.fromSpecResidueField s)).mapGrp.obj G)
+
+-- Instance search does not identify the base `Spec (S.residueField s)` with
+-- `Spec (.of (S.residueField s))` on its own, so the instances for group schemes over a field are
+-- restated here with the field supplied explicitly.
+instance isAffine_componentGroupAt : IsAffine (G.componentGroupAt s).X.left :=
+  isAffine_componentGroup (k := S.residueField s) _
+
+instance etale_componentGroupAt : Etale (G.componentGroupAt s).X.hom :=
+  etale_componentGroup (k := S.residueField s) _
+
+instance isFinite_componentGroupAt : IsFinite (G.componentGroupAt s).X.hom :=
+  isFinite_componentGroup (k := S.residueField s) _
+
+instance surjective_toComponentGroupAt : Surjective (G.toComponentGroupAt s).hom.hom.left :=
+  surjective_toComponentGroup (k := S.residueField s) _
+
+instance flat_toComponentGroupAt : Flat (G.toComponentGroupAt s).hom.hom.left :=
+  flat_toComponentGroup (k := S.residueField s) _
+
+instance epi_toComponentGroupAt : Epi (G.toComponentGroupAt s) :=
+  epi_toComponentGroup (k := S.residueField s) _
+
+end Fiber
 
 end
 

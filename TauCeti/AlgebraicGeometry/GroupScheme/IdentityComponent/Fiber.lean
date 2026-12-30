@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.IdentityComponent
 import Mathlib.AlgebraicGeometry.Noetherian
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
+import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # The identity component of a closed fibre
@@ -130,24 +132,12 @@ theorem range_pullback_map_left_subset_connectedComponent_iff {T : Over S} (a : 
         connectedComponent (Over.pointValue (k := S.residueField s)
           η[((Over.pullback (S.fromSpecResidueField s)).mapGrp.obj G).X]) ↔
       Set.range a.left ⊆ G.identityComponentAtOpens hs := by
-  have h (z : ((Over.pullback (S.fromSpecResidueField s)).obj T).left) :
-      ((Over.pullback (S.fromSpecResidueField s)).map a).left z ∈ G.fiberIdentitySet s ↔
-        a.left (pullback.fst T.hom (S.fromSpecResidueField s) z) ∈
-          G.identityComponentAtOpens hs := by
-    refine (G.fst_mem_identityComponentAtOpens_iff hs _).symm.trans ?_
-    rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply]
-    simp
-  rw [Set.range_subset_iff, Set.range_subset_iff]
-  refine ⟨fun ha t ↦ ?_, fun ha z ↦ (h z).2 (ha _)⟩
-  by_cases ht : T.hom t = s
-  · obtain ⟨y, hy⟩ : s ∈ Set.range (S.fromSpecResidueField s) := by
-      rw [Scheme.range_fromSpecResidueField]
-      rfl
-    obtain ⟨z, rfl, -⟩ := Scheme.Pullback.exists_preimage_pullback (f := T.hom)
-      (g := S.fromSpecResidueField s) t y (ht.trans hy.symm)
-    exact (h z).1 (ha z)
-  · refine G.mem_identityComponentAtOpens_of_ne hs ?_
-    rwa [← Scheme.Hom.comp_apply, Over.w]
+  have h : (G.identityComponentAtOpens hs : Set G.X.left) =
+      Set.kernImage (pullback.fst G.X.hom (S.fromSpecResidueField s)) (G.fiberIdentitySet s) :=
+    Set.ext (G.mem_identityComponentAtOpens_iff hs)
+  rw [h, Scheme.Pullback.range_fst_of_isPullback
+    (Over.isPullback_pullback_map_left (S.fromSpecResidueField s) a)]
+  exact Set.subset_kernImage_iff.symm
 
 /-- Removing from `G` the points of its fibre over `s` outside the identity component of the fibre
 leaves an open subgroup scheme. -/

@@ -57,8 +57,8 @@ namespace CategoryTheory.Grp
 
 noncomputable section
 
-variable {S Z : Scheme.{u}} (J : GrothendieckTopology Scheme.{u}) [J.Subcanonical] (i : Z ⟶ S)
-  {G : Grp (Over S)} {P : Grp (Over Z)}
+variable {S Z : Scheme.{u}} (G : Grp (Over S)) (J : GrothendieckTopology Scheme.{u})
+  [J.Subcanonical] (i : Z ⟶ S) {P : Grp (Over Z)}
 
 /-- The homomorphism of sheaves of groups `h_G ⟶ i_* h_P` attached to a morphism of schemes
 `i : Z ⟶ S`, a group scheme `G` over `S` and a homomorphism `q : G ×_S Z ⟶ P` of group schemes over
@@ -70,24 +70,32 @@ def toBigPushforward (q : (Over.pullback i).mapGrp.obj G ⟶ P) :
   (J.over S).uliftYonedaGrpMap (J.over Z) (Over.pullback i) G ≫
     (i.bigPushforward J GrpCat.{max u w}).map ((J.over Z).uliftYonedaGrp.map q)
 
-/-- On points, `toBigPushforward J i q` is base change along `i` followed by `q`. -/
+/-- The homomorphism `toBigPushforward` is the action of base change along `i` on points
+(`uliftYonedaGrpMap`), followed by the direct image of the homomorphism of sheaves given by `q`. -/
+theorem toBigPushforward_def (q : (Over.pullback i).mapGrp.obj G ⟶ P) :
+    toBigPushforward.{w} G J i q =
+      (J.over S).uliftYonedaGrpMap (J.over Z) (Over.pullback i) G ≫
+        (i.bigPushforward J GrpCat.{max u w}).map ((J.over Z).uliftYonedaGrp.map q) :=
+  (rfl)
+
+/-- On points, `G.toBigPushforward J i q` is base change along `i` followed by `q`. -/
 @[simp]
 theorem uliftYonedaGrpObjEquiv_toBigPushforward_hom_app (q : (Over.pullback i).mapGrp.obj G ⟶ P)
     (T : (Over S)ᵒᵖ) (x : ((J.over S).uliftYonedaGrp.{w}.obj G).obj.obj T) :
     uliftYonedaGrpObjEquiv (J := J.over Z) P (op ((Over.pullback i).obj T.unop))
-        ((toBigPushforward J i q).hom.app T x) =
+        ((G.toBigPushforward J i q).hom.app T x) =
       (Over.pullback i).map (uliftYonedaGrpObjEquiv G T x) ≫ q.hom.hom :=
   (uliftYonedaGrpObjEquiv_map_hom_app (J := J.over Z) q _ _).trans
     (congrArg (· ≫ q.hom.hom) (uliftYonedaGrpObjEquiv_uliftYonedaGrpMap_hom_app
       (J.over S) (J.over Z) (Over.pullback i) G T x))
 
-/-- A point of `G` is in the kernel of `toBigPushforward J i q` exactly when `q` kills its base
+/-- A point of `G` is in the kernel of `G.toBigPushforward J i q` exactly when `q` kills its base
 change along `i`. -/
 theorem toBigPushforward_hom_app_eq_one_iff (q : (Over.pullback i).mapGrp.obj G ⟶ P)
     (T : (Over S)ᵒᵖ) (x : ((J.over S).uliftYonedaGrp.{w}.obj G).obj.obj T) :
-    (toBigPushforward J i q).hom.app T x = 1 ↔
+    (G.toBigPushforward J i q).hom.app T x = 1 ↔
       (Over.pullback i).map (uliftYonedaGrpObjEquiv G T x) ≫ q.hom.hom = 1 := by
-  rw [← uliftYonedaGrpObjEquiv_toBigPushforward_hom_app J i q T x]
+  rw [← G.uliftYonedaGrpObjEquiv_toBigPushforward_hom_app J i q T x]
   exact (map_eq_one_iff _ (uliftYonedaGrpObjEquiv (J := J.over Z) P _).injective).symm
 
 /-- **Points of a quotient over a closed subscheme lift étale locally.** Let `i : Z ⟶ S` be a closed
@@ -97,7 +105,7 @@ on the big étale site of `S`. -/
 theorem isLocallySurjective_toBigPushforward [IsClosedImmersion i] [Smooth G.X.hom]
     [FormallyUnramified P.X.hom] [LocallyOfFiniteType P.X.hom]
     (q : (Over.pullback i).mapGrp.obj G ⟶ P) [Surjective q.hom.hom.left] :
-    Sheaf.IsLocallySurjective (toBigPushforward.{w} Scheme.etaleTopology i q) := by
+    Sheaf.IsLocallySurjective (toBigPushforward.{w} G Scheme.etaleTopology i q) := by
   let q' : (Over.pullback i).obj G.X ⟶ P.X := q.hom.hom
   have : Surjective q'.left := ‹Surjective q.hom.hom.left›
   refine ⟨fun {T} y ↦ ?_⟩
@@ -110,7 +118,7 @@ theorem isLocallySurjective_toBigPushforward [IsClosedImmersion i] [Smooth G.X.h
   refine ⟨(uliftYonedaGrpObjEquiv G (op T')).symm σ, ?_⟩
   refine (uliftYonedaGrpObjEquiv (J := Scheme.etaleTopology.over Z) P
     (op ((Over.pullback i).obj T'))).injective ?_
-  refine (uliftYonedaGrpObjEquiv_toBigPushforward_hom_app _ i q (op T') _).trans ?_
+  refine (G.uliftYonedaGrpObjEquiv_toBigPushforward_hom_app _ i q (op T') _).trans ?_
   rw [MulEquiv.apply_symm_apply]
   exact h.trans (uliftYonedaGrpObjEquiv_map (J := Scheme.etaleTopology.over Z) P
     ((Over.pullback i).map g).op y).symm
@@ -126,7 +134,7 @@ theorem isGroupExtension_toBigPushforward [IsClosedImmersion i] [Smooth G.X.hom]
     (hj : ∀ {T : Over S} (x : T ⟶ G.X),
       (∃ y, y ≫ j.hom.hom = x) ↔ (Over.pullback i).map x ≫ q.hom.hom = 1) :
     Sheaf.IsGroupExtension ((Scheme.etaleTopology.over S).uliftYonedaGrp.{w}.map j)
-      (toBigPushforward Scheme.etaleTopology i q) where
+      (G.toBigPushforward Scheme.etaleTopology i q) where
   injective T x y hxy := (uliftYonedaGrpObjEquiv N T).injective <| by
     have h := congrArg (uliftYonedaGrpObjEquiv G T) hxy
     have : Mono j.hom.hom := inferInstanceAs (Mono ((Grp.forget _).map j))
@@ -134,7 +142,7 @@ theorem isGroupExtension_toBigPushforward [IsClosedImmersion i] [Smooth G.X.hom]
       cancel_mono] at h
   range_eq_ker T := by
     ext x
-    refine Iff.trans ?_ (((hj _).trans (toBigPushforward_hom_app_eq_one_iff _ i q T x).symm))
+    refine Iff.trans ?_ (((hj _).trans (G.toBigPushforward_hom_app_eq_one_iff _ i q T x).symm))
     constructor
     · rintro ⟨y, rfl⟩
       exact ⟨_, (uliftYonedaGrpObjEquiv_map_hom_app j T y).symm⟩
@@ -142,7 +150,7 @@ theorem isGroupExtension_toBigPushforward [IsClosedImmersion i] [Smooth G.X.hom]
       refine ⟨(uliftYonedaGrpObjEquiv N T).symm y, (uliftYonedaGrpObjEquiv G T).injective ?_⟩
       exact (uliftYonedaGrpObjEquiv_map_hom_app j T _).trans
         ((congrArg (· ≫ j.hom.hom) (MulEquiv.apply_symm_apply _ _)).trans hy)
-  isLocallySurjective := isLocallySurjective_toBigPushforward i q
+  isLocallySurjective := G.isLocallySurjective_toBigPushforward i q
 
 end
 

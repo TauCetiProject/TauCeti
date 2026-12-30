@@ -309,7 +309,7 @@ lemma uliftYonedaGrpObjEquiv_uliftYonedaGrpMap_hom_app (G : Grp C) (T : Cᵒᵖ)
 
 variable (J) in
 /-- The homomorphisms `uliftYonedaGrpMap` are natural in the group object. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma uliftYonedaGrpMap_naturality {G H : Grp C} (φ : G ⟶ H) :
     J.uliftYonedaGrp.{w}.map φ ≫ uliftYonedaGrpMap J K F H =
       uliftYonedaGrpMap J K F G ≫ (F.sheafPushforwardContinuous GrpCat.{max v w} J K).map
