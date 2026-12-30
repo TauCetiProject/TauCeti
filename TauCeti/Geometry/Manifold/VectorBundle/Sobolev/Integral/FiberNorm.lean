@@ -10,7 +10,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Basic
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.FiberNorm
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.PositiveDensity.Lp
-import TauCeti.MeasureTheory.Function.LpSection.Measurable.Basic
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
+import TauCeti.Topology.VectorBundle.Section.Basic
 
 /-!
 # The norm of `W^{0,p}(V)` through fibre norms
@@ -125,6 +126,8 @@ theorem exists_enorm_le_mul_eLpNorm_norm (hν : IsPositiveDensityMeasure 𝓘(�
   obtain ⟨C₁, hC₁⟩ := A.exists_norm_coord_chart_le_and_norm_le
   let ℓ (j : Fin (finrank ℝ F)) : F →L[ℝ] ℝ :=
     LinearMap.toContinuousLinearMap ((finBasis ℝ F).coord j)
+  have hℓ (v : F) (j : Fin (finrank ℝ F)) : (finBasis ℝ F).repr v j = ℓ j v := by
+    rw [LinearMap.coe_toContinuousLinearMap', Basis.coord_apply]
   refine ⟨∑ _i : Fin A.n, ∑ j, ‖ℓ j‖₊ * C₁ * C₀, fun w s hs ↦ ?_⟩
   have key (i : Fin A.n) (j : Fin (finrank ℝ F)) :
       ‖(w : A.sectionChartData.SobolevData μ p 0) i j‖ₑ ≤
@@ -141,8 +144,9 @@ theorem exists_enorm_le_mul_eLpNorm_norm (hν : IsPositiveDensityMeasure 𝓘(�
           filter_upwards [hval, ae_restrict_mem (A.image i).isOpen.measurableSet] with y hy hyi
           have h := (hC₁ s i _ (A.symm_mem_dom hyi)).1
           rw [(A.chart i).right_inv (A.image_subset_target_inter_preimage_baseSet i hyi).1] at h
-          rw [hy, A.sectionChartData_coord_of_mem _ hyi, norm_norm, NNReal.coe_mul, mul_assoc]
-          exact ((ℓ j).le_opNorm _).trans (by gcongr; rfl)
+          rw [hy, A.sectionChartData_coord_of_mem _ hyi, norm_norm, NNReal.coe_mul, mul_assoc,
+            hℓ, coe_nnNorm]
+          exact ((ℓ j).le_opNorm _).trans (by gcongr)
       _ ≤ (‖ℓ j‖₊ * C₁ : ℝ≥0) * (C₀ * eLpNorm (fun x ↦ ‖s x‖) p ν) := by
           gcongr
           exact hC₀ (fun x ↦ ‖s x‖) i

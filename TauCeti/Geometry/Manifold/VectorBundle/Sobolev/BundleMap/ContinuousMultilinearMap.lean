@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.ContinuousMultilinearMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Basic
+public import TauCeti.Topology.Algebra.Module.Multilinear.Curry
 
 /-!
 # Sobolev sections of the bundles of covariant tensors
@@ -58,7 +59,7 @@ public section
 
 noncomputable section
 
-open Bundle MeasureTheory Set
+open Bundle ContinuousMultilinearMap MeasureTheory Set
 open scoped Manifold ENNReal
 
 universe u
@@ -74,70 +75,6 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
   [∀ x, ContinuousSMul ℝ (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
 
-/-! ### Currying tensor fields
-
-The fibres carry no norms, so Mathlib's `ContinuousLinearMap.uncurryLeft` and
-`ContinuousMultilinearMap.curryLeft` do not apply. Continuity holds because the tangent spaces are
-finite-dimensional. -/
-
-variable [FiniteDimensional ℝ E] in
-/-- The tensor field of rank `j + 1` of a one-form with values in the tensors of rank `j`. -/
-private def uncurryTangent {j : ℕ}
-    (θ : ∀ x : M, TangentSpace 𝓘(ℝ, E) x →L[ℝ]
-      ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ TangentSpace 𝓘(ℝ, E) x) (V x)) (x : M) :
-    ContinuousMultilinearMap ℝ (fun _ : Fin (j + 1) ↦ TangentSpace 𝓘(ℝ, E) x) (V x) :=
-  ⟨LinearMap.uncurryLeft <| ContinuousMultilinearMap.toMultilinearMapLinear ∘ₗ (θ x).toLinearMap,
-    MultilinearMap.continuous_of_finiteDimensional _⟩
-
-variable [FiniteDimensional ℝ E] in
-private theorem uncurryTangent_apply {j : ℕ}
-    (θ : ∀ x : M, TangentSpace 𝓘(ℝ, E) x →L[ℝ]
-      ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ TangentSpace 𝓘(ℝ, E) x) (V x)) (x : M)
-    (u : Fin (j + 1) → TangentSpace 𝓘(ℝ, E) x) :
-    uncurryTangent θ x u = θ x (u 0) (Fin.tail u) :=
-  LinearMap.uncurryLeft_apply _ u
-
-variable [FiniteDimensional ℝ E] in
-/-- The one-form with values in the tensors of rank `j` of a tensor field of rank `j + 1`. -/
-private def curryTangent {j : ℕ}
-    (φ : ∀ x : M, ContinuousMultilinearMap ℝ (fun _ : Fin (j + 1) ↦ TangentSpace 𝓘(ℝ, E) x) (V x))
-    (x : M) : TangentSpace 𝓘(ℝ, E) x →L[ℝ]
-      ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ TangentSpace 𝓘(ℝ, E) x) (V x) :=
-  LinearMap.toContinuousLinearMap
-    { toFun := fun u ↦ ⟨(φ x).toMultilinearMap.curryLeft u,
-        MultilinearMap.continuous_of_finiteDimensional _⟩
-      map_add' := fun u v ↦ by
-        ext w
-        exact (φ x).toMultilinearMap.cons_add w u v
-      map_smul' := fun c u ↦ by
-        ext w
-        exact (φ x).toMultilinearMap.cons_smul w c u }
-
-variable [FiniteDimensional ℝ E] in
-private theorem curryTangent_apply {j : ℕ}
-    (φ : ∀ x : M, ContinuousMultilinearMap ℝ (fun _ : Fin (j + 1) ↦ TangentSpace 𝓘(ℝ, E) x) (V x))
-    (x : M) (u : TangentSpace 𝓘(ℝ, E) x) (v : Fin j → TangentSpace 𝓘(ℝ, E) x) :
-    curryTangent φ x u v = φ x (Fin.cons u v) :=
-  (rfl)
-
-variable [FiniteDimensional ℝ E] in
-private theorem uncurryTangent_curryTangent {j : ℕ}
-    (φ : ∀ x : M,
-      ContinuousMultilinearMap ℝ (fun _ : Fin (j + 1) ↦ TangentSpace 𝓘(ℝ, E) x) (V x)) :
-    uncurryTangent (curryTangent φ) = φ := by
-  funext x
-  ext u
-  rw [uncurryTangent_apply, curryTangent_apply, Fin.cons_self_tail]
-
-variable [FiniteDimensional ℝ E] in
-private theorem curryTangent_uncurryTangent {j : ℕ}
-    (θ : ∀ x : M, TangentSpace 𝓘(ℝ, E) x →L[ℝ]
-      ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ TangentSpace 𝓘(ℝ, E) x) (V x)) :
-    curryTangent (uncurryTangent θ) = θ := by
-  funext x
-  ext u v
-  rw [curryTangent_apply, uncurryTangent_apply, Fin.cons_zero, Fin.tail_cons]
-
 variable [IsManifold 𝓘(ℝ, E) 1 M] (A : FiniteBundleAtlas E M F V)
 
 private theorem isCoeffMap_zero :
@@ -151,8 +88,8 @@ private theorem isCoeffMap_zero :
     fun (i : Fin A.n) s y hy ↦ by
       have hy' : y ∈ A.image i := (A.image_tangentMultilinear 0 i).le hy
       rw [(A.tangentMultilinear 0).sectionChartData_coord_of_mem _ hy,
-        A.sectionChartData_coord_of_mem _ hy', A.coord_tangentMultilinear_zero i s hy']
-      rfl
+        A.sectionChartData_coord_of_mem _ hy', A.coord_tangentMultilinear_zero i s hy',
+        LinearIsometryEquiv.coe_coe'']
 
 private theorem isCoeffMap_zero_symm :
     (A.tangentMultilinear 0).sectionChartData.IsCoeffMap A.sectionChartData
@@ -169,8 +106,8 @@ private theorem isCoeffMap_zero_symm :
       have h := A.coord_tangentMultilinear_zero i (fun x ↦ φ x 0) hy
       rw [← hφ] at h
       rw [(A.tangentMultilinear 0).sectionChartData_coord_of_mem _
-        ((A.image_tangentMultilinear 0 i).ge hy), A.sectionChartData_coord_of_mem _ hy, h]
-      exact ((continuousMultilinearCurryFin0 ℝ E F).apply_symm_apply _).symm
+        ((A.image_tangentMultilinear 0 i).ge hy), A.sectionChartData_coord_of_mem _ hy, h,
+        LinearIsometryEquiv.coe_coe'', LinearIsometryEquiv.apply_symm_apply]
 
 /-- The chart images of the one-forms with values in the tensors of rank `j` are those of the
 tensors of rank `j + 1`. -/
@@ -179,10 +116,16 @@ private theorem image_tangentHom_tangentMultilinear (j : ℕ) (i : Fin A.n) :
   ((A.tangentMultilinear j).image_tangentHom i).trans
     ((A.image_tangentMultilinear j i).trans (A.image_tangentMultilinear (j + 1) i).symm)
 
+/-! The fibres carry no norms, so tensor fields are curried through
+`ContinuousMultilinearMap.curryLeftEquivOfFiniteDimensional`, for the finite-dimensional tangent
+spaces. -/
+
 variable [FiniteDimensional ℝ E] in
-private theorem isCoeffMap_uncurryTangent (j : ℕ) :
+private theorem isCoeffMap_uncurryLeft (j : ℕ) :
     (A.tangentMultilinear j).tangentHom.sectionChartData.IsCoeffMap
-      (A.tangentMultilinear (j + 1)).sectionChartData uncurryTangent :=
+      (A.tangentMultilinear (j + 1)).sectionChartData fun θ x ↦
+        (curryLeftEquivOfFiniteDimensional ℝ
+          (fun _ : Fin (j + 1) ↦ TangentSpace 𝓘(ℝ, E) x) (V x)).symm (θ x) :=
   SectionChartData.isCoeffMap_of_coord_eq_clm_apply (fun i : Fin A.n ↦ i)
     (fun _ ↦ ((continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (j + 1) ↦ E) F).symm :
       (E →L[ℝ] ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ E) F) →L[ℝ] _))
@@ -191,14 +134,17 @@ private theorem isCoeffMap_uncurryTangent (j : ℕ) :
     fun (i : Fin A.n) θ y hy ↦ by
       rw [(A.tangentMultilinear (j + 1)).sectionChartData_coord_of_mem _ hy,
         (A.tangentMultilinear j).tangentHom.sectionChartData_coord_of_mem _
-          ((image_tangentHom_tangentMultilinear A j i).ge hy)]
-      exact A.coord_tangentMultilinear_succ i (uncurryTangent_apply θ)
+          ((image_tangentHom_tangentMultilinear A j i).ge hy), LinearIsometryEquiv.coe_coe'']
+      exact A.coord_tangentMultilinear_succ i
+        (fun x ↦ curryLeftEquivOfFiniteDimensional_symm_apply (θ x))
         ((A.image_tangentMultilinear (j + 1) i).le hy)
 
 variable [FiniteDimensional ℝ E] in
-private theorem isCoeffMap_curryTangent (j : ℕ) :
+private theorem isCoeffMap_curryLeft (j : ℕ) :
     (A.tangentMultilinear (j + 1)).sectionChartData.IsCoeffMap
-      (A.tangentMultilinear j).tangentHom.sectionChartData curryTangent :=
+      (A.tangentMultilinear j).tangentHom.sectionChartData fun φ x ↦
+        curryLeftEquivOfFiniteDimensional ℝ
+          (fun _ : Fin (j + 1) ↦ TangentSpace 𝓘(ℝ, E) x) (V x) (φ x) :=
   SectionChartData.isCoeffMap_of_coord_eq_clm_apply (fun i : Fin A.n ↦ i)
     (fun _ ↦ (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (j + 1) ↦ E) F :
       _ →L[ℝ] (E →L[ℝ] ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ E) F)))
@@ -206,13 +152,15 @@ private theorem isCoeffMap_curryTangent (j : ℕ) :
     (A.tangentMultilinear j).tangentHom.isCompact_closure_image
     fun (i : Fin A.n) φ y hy ↦ by
       have hy' := (image_tangentHom_tangentMultilinear A j i).le hy
-      have h := A.coord_tangentMultilinear_succ i (uncurryTangent_apply (curryTangent φ))
+      have h := A.coord_tangentMultilinear_succ i (φ := φ)
+        (ω := fun x ↦ curryLeftEquivOfFiniteDimensional ℝ
+          (fun _ : Fin (j + 1) ↦ TangentSpace 𝓘(ℝ, E) x) (V x) (φ x))
+        (fun x u ↦ by rw [curryLeftEquivOfFiniteDimensional_apply_apply, Fin.cons_self_tail])
         ((A.image_tangentMultilinear (j + 1) i).le hy')
-      rw [uncurryTangent_curryTangent] at h
       rw [(A.tangentMultilinear (j + 1)).sectionChartData_coord_of_mem _ hy',
         (A.tangentMultilinear j).tangentHom.sectionChartData_coord_of_mem _ hy, h]
-      exact ((continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (j + 1) ↦ E)
-        F).apply_symm_apply _).symm
+      exact ((congrFun (LinearIsometryEquiv.coe_coe'' _) _).trans
+        (LinearIsometryEquiv.apply_symm_apply _ _)).symm
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ F]
   (μ : Measure E) [μ.IsAddHaarMeasure] (p : ℝ≥0∞) [Fact (1 ≤ p)] (j k : ℕ)
@@ -273,8 +221,9 @@ rank `j + 1`: `θ` represents `w` exactly when `φ` represents the image of `w`
 def tangentMultilinearSuccEquivL :
     SobolevSection (A.tangentMultilinear j).tangentHom μ p k ≃L[ℝ]
       SobolevSection (A.tangentMultilinear (j + 1)) μ p k :=
-  (isCoeffMap_uncurryTangent A j).mapEquivL μ p k (isCoeffMap_curryTangent A j)
-    curryTangent_uncurryTangent uncurryTangent_curryTangent
+  (isCoeffMap_uncurryLeft A j).mapEquivL μ p k (isCoeffMap_curryLeft A j)
+    (fun _ ↦ funext fun _ ↦ LinearEquiv.apply_symm_apply _ _)
+    fun _ ↦ funext fun _ ↦ LinearEquiv.symm_apply_apply _ _
 
 /-- A tensor field `φ` of rank `j + 1` represents the image of a Sobolev one-form `w` with values
 in the tensors of rank `j` exactly when the one-form `u₀ ↦ φ(u₀, …)` represents `w`. -/
@@ -285,11 +234,12 @@ theorem represents_tangentMultilinearSuccEquivL_iff
     {φ : ∀ x, ContinuousMultilinearMap ℝ (fun _ : Fin (j + 1) ↦ TangentSpace 𝓘(ℝ, E) x) (V x)}
     (hφ : ∀ x u, φ x u = θ x (u 0) (Fin.tail u)) :
     (tangentMultilinearSuccEquivL A μ p j k w).Represents φ ↔ w.Represents θ := by
-  obtain rfl : uncurryTangent θ = φ := by
+  obtain rfl : (fun x ↦ (curryLeftEquivOfFiniteDimensional ℝ
+      (fun _ : Fin (j + 1) ↦ TangentSpace 𝓘(ℝ, E) x) (V x)).symm (θ x)) = φ := by
     funext x
     ext u
-    rw [uncurryTangent_apply, hφ]
-  exact represents_mapEquivL_iff (isCoeffMap_uncurryTangent A j) (isCoeffMap_curryTangent A j) _ _
+    rw [curryLeftEquivOfFiniteDimensional_symm_apply, hφ]
+  exact represents_mapEquivL_iff (isCoeffMap_uncurryLeft A j) (isCoeffMap_curryLeft A j) _ _
 
 /-- Separating the first variable commutes with forgetting the highest weak derivative. -/
 @[simp]
@@ -299,7 +249,10 @@ theorem lowerOrderL_tangentMultilinearSuccEquivL
         (tangentMultilinearSuccEquivL A μ p j (k + 1) w) =
       tangentMultilinearSuccEquivL A μ p j k
         ((A.tangentMultilinear j).tangentHom.sectionChartData.lowerOrderL μ p k w) :=
-  have hφ := uncurryTangent_apply w.representative
+  have hφ (x : M) (u : Fin (j + 1) → TangentSpace 𝓘(ℝ, E) x) :
+      (curryLeftEquivOfFiniteDimensional ℝ (fun _ : Fin (j + 1) ↦ TangentSpace 𝓘(ℝ, E) x)
+        (V x)).symm (w.representative x) u = w.representative x (u 0) (Fin.tail u) :=
+    curryLeftEquivOfFiniteDimensional_symm_apply _ u
   eq_of_ae_eq_coord
     (((represents_tangentMultilinearSuccEquivL_iff hφ).2 w.represents_representative).lowerOrderL)
     ((represents_tangentMultilinearSuccEquivL_iff hφ).2 w.represents_representative.lowerOrderL)

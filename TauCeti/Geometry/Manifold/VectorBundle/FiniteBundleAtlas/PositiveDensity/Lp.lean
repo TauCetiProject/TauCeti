@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.PositiveDensity
 import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import TauCeti.Geometry.Manifold.Measure.Chart.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 
 /-!
@@ -20,7 +21,7 @@ atlas of a fibre bundle over `M`. For every exponent `1 ≤ p ≤ ∞` the `Lᵖ
 for `ν` is equivalent to the sum of the `Lᵖ` norms of its chart readings over the chart images for
 `μ`, because on the domain of a chart of `A` the measure `ν` read in the chart and `μ` on the chart
 image are bounded by constant multiples of each other
-(`TauCeti.FiniteBundleAtlas.exists_map_restrict_dom_le_smul`).
+(`TauCeti.FiniteBundleAtlas.exists_map_restrict_dom_le_smul_and_restrict_image_le_smul`).
 
 ## Main results
 
@@ -63,15 +64,13 @@ private theorem eLpNorm_restrict_dom_eq (g : M → G) (p : ℝ≥0∞) (i : Fin 
   · rw [eLpNorm_map_measure hm he]
     exact (eLpNorm_congr_ae hae).symm
   · rw [eLpNorm_of_not_aestronglyMeasurable hm, eLpNorm_of_not_aestronglyMeasurable fun hg ↦ hm ?_]
-    -- `g` is measurable for `ν` on the chart domain, which is the image of the reading of `ν`.
-    have hsymm : AEMeasurable (A.chart i).symm ((ν.restrict (A.dom i)).map (A.chart i)) := by
-      rw [map_chart_restrict_dom]
-      exact (A.continuousOn_chart_symm i).aemeasurable (A.image i).isOpen.measurableSet
-    refine AEStronglyMeasurable.comp_aemeasurable (g := g) ?_ hsymm
-    rwa [AEMeasurable.map_map_of_aemeasurable hsymm he, Measure.map_congr (g := id) ?_,
-      Measure.map_id]
-    filter_upwards [ae_restrict_mem hdom] with x hx
-    exact (A.chart i).left_inv (A.dom_subset_chart_source i hx)
+    have hsource : (ν.restrict (A.dom i)).restrict (A.chart i).source = ν.restrict (A.dom i) := by
+      rw [Measure.restrict_restrict (A.chart i).open_source.measurableSet,
+        inter_eq_right.2 (A.dom_subset_chart_source i)]
+    have h := (A.chart i).aestronglyMeasurable_comp_symm_map_iff
+      (μ := ν.restrict (A.dom i)) (F := g)
+    rw [hsource] at h
+    exact h.2 hg
 
 /-- **The `Lᵖ` norm is bounded by the chart readings.** For `1 ≤ p ≤ ∞` there is a constant `C` such
 that the `Lᵖ` norm for `ν` of every function on `M` is at most `C` times the sum over the charts of
@@ -80,7 +79,8 @@ theorem exists_eLpNorm_le_mul_sum_eLpNorm (hν : IsPositiveDensityMeasure 𝓘(�
     (μ : Measure E) [μ.IsAddHaarMeasure] {p : ℝ≥0∞} (hp : 1 ≤ p) :
     ∃ C : ℝ≥0, ∀ g : M → G, eLpNorm g p ν ≤
       C * ∑ i, eLpNorm (fun y ↦ g ((A.chart i).symm y)) p (μ.restrict (A.image i)) := by
-  choose C hC using fun i ↦ exists_map_restrict_dom_le_smul (A := A) hν μ i
+  choose C hC using fun i ↦
+    exists_map_restrict_dom_le_smul_and_restrict_image_le_smul (A := A) hν μ i
   refine ⟨∑ i, C i ^ (1 / p).toReal, fun g ↦ ?_⟩
   calc eLpNorm g p ν = eLpNorm g p (ν.restrict univ) := by rw [Measure.restrict_univ]
     _ ≤ ∑ i, eLpNorm g p (ν.restrict (A.dom i)) :=
@@ -103,7 +103,8 @@ theorem exists_eLpNorm_comp_chart_symm_le_mul_eLpNorm (hν : IsPositiveDensityMe
     (μ : Measure E) [μ.IsAddHaarMeasure] (p : ℝ≥0∞) :
     ∃ C : ℝ≥0, ∀ (g : M → G) (i : Fin A.n),
       eLpNorm (fun y ↦ g ((A.chart i).symm y)) p (μ.restrict (A.image i)) ≤ C * eLpNorm g p ν := by
-  choose C hC using fun i ↦ exists_map_restrict_dom_le_smul (A := A) hν μ i
+  choose C hC using fun i ↦
+    exists_map_restrict_dom_le_smul_and_restrict_image_le_smul (A := A) hν μ i
   refine ⟨∑ i, C i ^ (1 / p).toReal, fun g i ↦ ?_⟩
   calc eLpNorm (fun y ↦ g ((A.chart i).symm y)) p (μ.restrict (A.image i))
       ≤ (C i ^ (1 / p).toReal : ℝ≥0) * eLpNorm g p (ν.restrict (A.dom i)) := by

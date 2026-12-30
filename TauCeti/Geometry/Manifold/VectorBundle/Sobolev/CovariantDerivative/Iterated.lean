@@ -57,6 +57,7 @@ for all `j` at once, reduces to `k = 0`.
   `CovariantDerivative.represents_iteratedCovariantDerivativeSobolevL`: agreement with the classical
   covariant derivatives on sections of class `C^{k+1}` and `Cᵐ`.
 * `CovariantDerivative.lowerOrderL_iteratedCovariantDerivativeSobolevL`,
+  `CovariantDerivative.orderInclusionL_iteratedCovariantDerivativeSobolevL`,
   `CovariantDerivative.iteratedCovariantDerivativeSobolevL_orderInclusionL`: independence of the
   orders `k` and `m`.
 * `CovariantDerivative.exists_norm_le_mul_sum_norm_iteratedCovariantDerivativeSobolevL`,
@@ -195,7 +196,7 @@ rank `0`, and `∇ʲ⁺¹` is the total covariant derivative
 def iteratedCovariantDerivativeSobolevL : (j : ℕ) → {k m : ℕ} → k + j ≤ m →
     (SobolevSection A μ p m →L[ℝ] SobolevSection (A.tangentMultilinear j) μ p k)
   | 0, k, _, h => (tangentMultilinearZeroEquivL A μ p k).toContinuousLinearMap ∘L
-      orderInclusionL A μ p h
+      A.sectionChartData.orderInclusionL μ p h
   | j + 1, k, _, h => totalCovariantDerivativeSobolevL covT cov A μ p j k ∘L
       iteratedCovariantDerivativeSobolevL j (k := k + 1) (by omega)
 
@@ -203,7 +204,7 @@ def iteratedCovariantDerivativeSobolevL : (j : ℕ) → {k m : ℕ} → k + j �
 theorem iteratedCovariantDerivativeSobolevL_zero_apply {k m : ℕ} (h : k + 0 ≤ m)
     (w : SobolevSection A μ p m) :
     iteratedCovariantDerivativeSobolevL covT cov A μ p 0 h w =
-      tangentMultilinearZeroEquivL A μ p k (orderInclusionL A μ p h w) :=
+      tangentMultilinearZeroEquivL A μ p k (A.sectionChartData.orderInclusionL μ p h w) :=
   (rfl)
 
 /-- The recursion `∇ʲ⁺¹ = ∇ ∘ ∇ʲ` for the total covariant derivative `∇`. -/
@@ -225,21 +226,36 @@ theorem lowerOrderL_iteratedCovariantDerivativeSobolevL {j k m : ℕ} (h : k + 1
   induction j generalizing k with
   | zero =>
     simp only [iteratedCovariantDerivativeSobolevL_zero_apply,
-      lowerOrderL_tangentMultilinearZeroEquivL, lowerOrderL_orderInclusionL]
+      lowerOrderL_tangentMultilinearZeroEquivL, SectionChartData.lowerOrderL_orderInclusionL]
   | succ j ih =>
     simp only [iteratedCovariantDerivativeSobolevL_succ_apply,
       lowerOrderL_totalCovariantDerivativeSobolevL, ih]
+
+/-- The iterated covariant derivatives do not depend on the order of the target: for `k ≤ l`, the
+inclusion into `W^{k,p}` of `∇ʲw` in `W^{l,p}` is `∇ʲw` in `W^{k,p}`. -/
+@[simp]
+theorem orderInclusionL_iteratedCovariantDerivativeSobolevL {j k l m : ℕ} (hk : k ≤ l)
+    (h : l + j ≤ m) (w : SobolevSection A μ p m) :
+    (A.tangentMultilinear j).sectionChartData.orderInclusionL μ p hk
+        (iteratedCovariantDerivativeSobolevL covT cov A μ p j h w) =
+      iteratedCovariantDerivativeSobolevL covT cov A μ p j (k := k) (by omega) w := by
+  induction l, hk using Nat.le_induction with
+  | base => rw [SectionChartData.orderInclusionL_self]
+  | succ l hk ih =>
+    rw [← ih (by omega), ← lowerOrderL_iteratedCovariantDerivativeSobolevL covT cov h,
+      SectionChartData.orderInclusionL_lowerOrderL]
 
 /-- The iterated covariant derivatives do not depend on the order of the source: they commute with
 the inclusions `W^{m,p}(V) → W^{l,p}(V)`. -/
 @[simp]
 theorem iteratedCovariantDerivativeSobolevL_orderInclusionL {j k l m : ℕ} (h : k + j ≤ l)
     (hl : l ≤ m) (w : SobolevSection A μ p m) :
-    iteratedCovariantDerivativeSobolevL covT cov A μ p j h (orderInclusionL A μ p hl w) =
+    iteratedCovariantDerivativeSobolevL covT cov A μ p j h
+        (A.sectionChartData.orderInclusionL μ p hl w) =
       iteratedCovariantDerivativeSobolevL covT cov A μ p j (h.trans hl) w := by
   induction j generalizing k with
   | zero => simp only [iteratedCovariantDerivativeSobolevL_zero_apply,
-      orderInclusionL_orderInclusionL]
+      SectionChartData.orderInclusionL_orderInclusionL]
   | succ j ih => simp only [iteratedCovariantDerivativeSobolevL_succ_apply, ih]
 
 /-- **Agreement with the classical iterated covariant derivatives.** If a `Cᵐ` section `σ`
@@ -314,7 +330,7 @@ theorem exists_norm_le_mul_sum_norm_iteratedCovariantDerivativeSobolevL (m : ℕ
   refine ⟨‖e.symm.toContinuousLinearMap‖ * C, by positivity, fun w ↦ ?_⟩
   have hw := e.symm.toContinuousLinearMap.le_opNorm (e w)
   have h' := h w
-  rw [iteratedCovariantDerivativeSobolevL_zero_apply, orderInclusionL_self] at h'
+  rw [iteratedCovariantDerivativeSobolevL_zero_apply, SectionChartData.orderInclusionL_self] at h'
   rw [ContinuousLinearEquiv.coe_coe, e.symm_apply_apply] at hw
   rw [mul_assoc]
   exact hw.trans (by gcongr)
