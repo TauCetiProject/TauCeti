@@ -51,12 +51,11 @@ theorem summable_div_add_iff (hp : Tendsto (fun k ↦ ‖p k‖) cofinite atTop)
   exact ((IsEquivalent.refl (u := c)).div
     (IsEquivalent.refl.const_add_of_norm_tendsto_atTop (c := a) (v := p) hp)).summable_iff
 
-/-- If `‖p k‖ → ∞` and `a₀` is a pole only of terms with `c k = 0`, then the distances from `a₀`
-to the poles that carry a nonzero coefficient are bounded below by `θ (1 + ‖p k‖)` for some
-`θ > 0`. -/
-private theorem exists_pos_mul_le_norm_add (hp : Tendsto (fun k ↦ ‖p k‖) cofinite atTop)
-    {a₀ : ℂ} (h : ∀ k, a₀ + p k = 0 → c k = 0) :
-    ∃ θ : ℝ, 0 < θ ∧ ∀ k, c k ≠ 0 → θ * (1 + ‖p k‖) ≤ ‖a₀ + p k‖ := by
+/-- When `‖p k‖` tends to infinity, every nonzero translate `a₀ + p k` has norm at least
+a fixed positive multiple of `1 + ‖p k‖`. -/
+theorem exists_pos_mul_le_norm_add {E : Type*} [NormedAddCommGroup E] {p : ι → E}
+    (hp : Tendsto (fun k ↦ ‖p k‖) cofinite atTop) (a₀ : E) :
+    ∃ θ : ℝ, 0 < θ ∧ ∀ k, a₀ + p k ≠ 0 → θ * (1 + ‖p k‖) ≤ ‖a₀ + p k‖ := by
   have hO : (fun k ↦ 1 + ‖p k‖) =O[cofinite] (fun k ↦ a₀ + p k) := by
     have h₁ := IsEquivalent.refl.const_add_of_norm_tendsto_atTop (c := (1 : ℝ))
       (v := fun k ↦ ‖p k‖) (tendsto_norm_atTop_atTop.comp hp)
@@ -65,7 +64,7 @@ private theorem exists_pos_mul_le_norm_add (hp : Tendsto (fun k ↦ ‖p k‖) c
   obtain ⟨C, hC, hbound⟩ := bound_of_isBigO_cofinite hO
   refine ⟨C⁻¹, inv_pos.mpr hC, fun k hk ↦ (inv_mul_le_iff₀ hC).mpr ?_⟩
   simpa only [Real.norm_of_nonneg (by positivity : 0 ≤ 1 + ‖p k‖)] using
-    hbound (mt (h k) hk)
+    hbound hk
 
 /-- A series `∑ c k / (a + p k)` with poles `−p k` tending to infinity and with `∑ c k / p k`
 convergent is analytic in `a` at every point `a₀` that is a pole only of terms with `c k = 0`.
@@ -77,14 +76,14 @@ theorem analyticAt_tsum_div_add (hp : Tendsto (fun k ↦ ‖p k‖) cofinite atT
   swap
   · simp only [tsum_eq_zero_of_not_summable (mt (summable_div_add_iff hp _).1 hc)]
     exact analyticAt_const
-  obtain ⟨θ, hθ, hθle⟩ := exists_pos_mul_le_norm_add hp h
+  obtain ⟨θ, hθ, hθle⟩ := exists_pos_mul_le_norm_add hp a₀
   have hdist : ∀ k, c k ≠ 0 → ∀ a ∈ Metric.ball a₀ (θ / 2),
       θ / 2 * (1 + ‖p k‖) ≤ ‖a + p k‖ := by
     intro k hk a ha
     have h₂ : ‖a₀ + p k‖ ≤ ‖a + p k‖ + ‖a - a₀‖ := by
       simpa only [add_sub_add_right_eq_sub] using norm_le_norm_add_norm_sub (a + p k) (a₀ + p k)
     rw [Metric.mem_ball, dist_eq_norm] at ha
-    nlinarith [hθle k hk, norm_nonneg (p k)]
+    nlinarith [hθle k (mt (h k) hk), norm_nonneg (p k)]
   refine DifferentiableOn.analyticAt (s := Metric.ball a₀ (θ / 2)) ?_
     (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self (by positivity)))
   refine Complex.differentiableOn_tsum_of_summable_norm

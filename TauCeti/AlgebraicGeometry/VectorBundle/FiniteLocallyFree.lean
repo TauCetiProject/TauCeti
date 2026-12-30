@@ -250,8 +250,27 @@ noncomputable def pullbackFreeIso {Y : Scheme.{u}} (f : X ⟶ Y) (J : Type u) [F
     (pullback f).obj (free Y J) ≅ free X J :=
   ObjectProperty.isoMk _
     (eqToIso (by rw [pullback_obj_obj, free_obj]; rfl) ≪≫
-      SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom J ≪≫
-      eqToIso (free_obj X J).symm)
+      SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom J)
+
+variable {X} in
+/-- On underlying modules, `pullbackFreeIso f J` is Mathlib's identification of the pullback of a
+free sheaf. -/
+@[simp]
+lemma pullbackFreeIso_hom_hom {Y : Scheme.{u}} (f : X ⟶ Y) (J : Type u) [Finite J] :
+    (pullbackFreeIso f J).hom.hom =
+      eqToHom (by rw [pullback_obj_obj, free_obj]; rfl) ≫
+        (SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom J).hom :=
+  (rfl)
+
+variable {X} in
+/-- On underlying modules, the inverse of `pullbackFreeIso f J` is the inverse of Mathlib's
+identification of the pullback of a free sheaf. -/
+@[simp]
+lemma pullbackFreeIso_inv_hom {Y : Scheme.{u}} (f : X ⟶ Y) (J : Type u) [Finite J] :
+    (pullbackFreeIso f J).inv.hom =
+      (SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom J).inv ≫
+        eqToHom (by rw [pullback_obj_obj, free_obj]; rfl) :=
+  (rfl)
 
 variable {X} in
 /-- Pullback of finite locally free sheaves is the lift of module pullback to the full subcategories
@@ -319,6 +338,13 @@ theorem toModuleHom_def (f : (pullback j).obj E ⟶ (pullback j).obj F) :
 theorem hom_ext_of_toModuleHom_eq {f g : (pullback j).obj E ⟶ (pullback j).obj F}
     (h : toModuleHom f = toModuleHom g) : f = g :=
   ObjectProperty.hom_ext _ ((Iso.homCongr _ _).injective h)
+
+/-- Every morphism between the module pullbacks of two finite locally free sheaves underlies a
+morphism of their pullbacks. -/
+theorem toModuleHom_surjective :
+    Function.Surjective (toModuleHom (j := j) (E := E) (F := F)) := fun m ↦
+  ⟨ObjectProperty.homMk (eqToHom (pullback_obj_obj j E) ≫ m ≫
+    eqToHom (pullback_obj_obj j F).symm), by simp [toModuleHom_def]⟩
 
 @[simp] theorem toModuleHom_id (E : FiniteLocallyFreeSheaf X) :
     toModuleHom (𝟙 ((pullback j).obj E)) = 𝟙 _ := by

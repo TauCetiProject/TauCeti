@@ -8,6 +8,8 @@ module
 public import Mathlib.Data.Int.Init
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Logic.Equiv.Fin.Basic
+public import Mathlib.Order.Bounds.Defs
+public import Mathlib.Order.Interval.Set.Defs
 import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -37,6 +39,8 @@ by the remainder so that they apply to the periodic indexing `m ↦ (m / n, m % 
 * `Int.abs_ediv_add_one_sub_abs_neg_ediv_add_one`: for `0 < x` not divisible by `0 < n`,
   `|x / n + 1| - |-x / n + 1| = 1`.
 * `Int.sq_emod_eight`: every integer square has remainder `0`, `1`, or `4` modulo `8`.
+* `Int.emod_four_sq_emod_eight`: the square of an integer modulo `8` is determined by the integer
+  modulo `4`.
 * `Int.sq_mul_emod_four_eq_zero_or_one`: multiplying a residue `0` or `1` modulo `4`
   by a square preserves this property.
 * `Int.four_dvd_sub_sq_iff`: `4 ∣ D - D ^ 2` iff `D % 4 = 0 ∨ D % 4 = 1`.
@@ -46,6 +50,8 @@ by the remainder so that they apply to the periodic indexing `m ↦ (m / n, m % 
   `⌊b (T - x) / T⌋ = b - 1 - ⌊b x / T⌋` for `x ≤ T` with `T ∤ b x`.
 * `TauCeti.mem_of_le_of_modEq`: a set of integers stable under adding `h` contains every integer
   above one of its elements and congruent to it modulo `h`.
+* `TauCeti.mem_lowerBounds_of_forall_notMem_Ico`: a set stable under adding `h` which does not meet
+  a window of length `h` lies above it.
 -/
 
 public section
@@ -110,6 +116,12 @@ theorem sq_emod_eight (a : ℤ) : a ^ 2 % 8 = 0 ∨ a ^ 2 % 8 = 1 ∨ a ^ 2 % 8 
   have h : a % 8 = 0 ∨ a % 8 = 1 ∨ a % 8 = 2 ∨ a % 8 = 3 ∨ a % 8 = 4 ∨ a % 8 = 5 ∨
       a % 8 = 6 ∨ a % 8 = 7 := by omega
   rcases h with h | h | h | h | h | h | h | h <;> rw [hs, h] <;> norm_num
+
+/-- The square of an integer modulo `8` is determined by the integer modulo `4`. -/
+theorem emod_four_sq_emod_eight (a : ℤ) : (a % 4) ^ 2 % 8 = a ^ 2 % 8 := by
+  have h : a ^ 2 = (a % 4) ^ 2 + 8 * (a / 4 * (a % 4) + 2 * (a / 4) ^ 2) := by
+    linear_combination (-a - (4 * (a / 4) + a % 4)) * Int.mul_ediv_add_emod a 4
+  rw [h, Int.add_mul_emod_self_left]
 
 /-- For `D ≡ 0, 1 mod 4` and any integer `f`, `f² D ≡ 0, 1 mod 4`. -/
 theorem sq_mul_emod_four_eq_zero_or_one {D : ℤ} (hD : D % 4 = 0 ∨ D % 4 = 1) (f : ℤ) :
@@ -205,5 +217,24 @@ theorem mem_of_le_of_modEq {h : ℕ} {A : Set ℤ} {a b : ℤ} (hA : ∀ a ∈ A
     omega
   · rw [Int.toNat_of_nonneg (nonneg_of_mul_nonneg_right (hk ▸ sub_nonneg.mpr hle) hh)]
     linear_combination hk
+
+/-- If a set of integers stable under adding `h > 0` does not meet the window `[b, b + h)`, it
+contains no element below the end of this window. -/
+theorem mem_lowerBounds_of_forall_notMem_Ico {h : ℕ} {A : Set ℤ} {b : ℤ} (hh : 0 < h)
+    (hA : ∀ a ∈ A, a + (h : ℤ) ∈ A) (hb : ∀ a ∈ Set.Ico b (b + h), a ∉ A) :
+    b + h ∈ lowerBounds A := by
+  intro a ha
+  by_contra! hab
+  -- The integer of the window that is congruent to `a` is at least `a`.
+  have hh' : (0 : ℤ) < h := by exact_mod_cast hh
+  have hlt := Int.emod_lt_of_pos (a - b) hh'
+  have hnn := Int.emod_nonneg (a - b) hh'.ne'
+  have hle : a ≤ b + (a - b) % h := by
+    rcases le_total b a with hba | hba
+    · rw [Int.emod_eq_of_lt (by omega) (by omega)]
+      omega
+    · omega
+  exact hb (b + (a - b) % h) (Set.mem_Ico.mpr (by omega)) (mem_of_le_of_modEq hA ha hle
+    (Int.modEq_iff_dvd.mpr ⟨-((a - b) / h), by linear_combination Int.emod_add_mul_ediv (a - b) h⟩))
 
 end TauCeti

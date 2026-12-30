@@ -45,6 +45,10 @@ after their stronger level-preserving notion of non-ambient isotopy (Definition 
   `TauCeti.Topology.Homotopy.AmbientIsotopic.Basic`.
 * `TauCeti.AmbientIsotopy Y`: a homotopy of `Y` from the identity whose total
   level-preserving map is a homeomorphism.
+* `TauCeti.AmbientIsotopy.totalHomeomorph`: the bundled level-preserving homeomorphism of
+  `I × Y` associated with an ambient isotopy.
+* `Homeomorph.toAmbientIsotopy`: the ambient isotopy given by the spatial projection of a
+  homeomorphism of `I × Y` that preserves time and fixes the time-zero slice.
 * `TauCeti.AmbientIsotopy.ofContinuousFamily`: the ambient isotopy built from a family of
   homeomorphisms `F : I → Y ≃ₜ Y` whose forward and inverse evaluations are jointly continuous
   and whose time-zero slice is the identity.
@@ -67,6 +71,8 @@ after their stronger level-preserving notion of non-ambient isotopy (Definition 
 * `TauCeti.Isotopic.refl` / `TauCeti.Isotopic.symm` / `TauCeti.Isotopic.trans`: isotopy is
   reflexive on embeddings, symmetric, and transitive.
 * `TauCeti.Isotopic.homotopic`: isotopic maps are homotopic.
+* `Homeomorph.totalHomeomorph_toAmbientIsotopy`: bundling the total map of the ambient isotopy
+  constructed from a homeomorphism recovers that homeomorphism.
 * `TauCeti.AmbientIsotopy.isotopy` / `TauCeti.AmbientIsotopy.isotopic`: an ambient isotopy
   carries any embedding `f` to the isotopic embedding `Φ.final ∘ f`. This is the "ambient
   isotopy implies isotopy" direction.
@@ -295,7 +301,7 @@ theorem finalHomeomorph_refl : (refl Y).finalHomeomorph = Homeomorph.refl Y := b
 instance : Inhabited (AmbientIsotopy Y) := ⟨refl Y⟩
 
 /-- An ambient isotopy carries any embedding `f` to the embedding `Φ.final ∘ f` through an
-explicit isotopy: at time `t` the embedding is the homeomorphism `Φ t` postcomposed with `f`. -/
+explicit isotopy: at time `t` the embedding is `f` followed by the homeomorphism `Φ t`. -/
 def isotopy {f : C(X, Y)} (hf : IsEmbedding f) : Isotopy f (Φ.final.comp f) where
   toFun := fun p => Φ.toContinuousMap (p.1, f p.2)
   continuous_toFun := by fun_prop
@@ -326,6 +332,35 @@ theorem totalHomeomorph_apply (p : I × Y) :
 @[simp]
 theorem totalHomeomorph_symm_fst (p : I × Y) : (Φ.totalHomeomorph.symm p).1 = p.1 := by
   simpa only [totalHomeomorph_apply] using congrArg Prod.fst (Φ.totalHomeomorph.apply_symm_apply p)
+
+/-- A homeomorphism of `I × Y` that preserves time and fixes the time-zero slice pointwise
+induces an ambient isotopy of `Y`. -/
+def _root_.Homeomorph.toAmbientIsotopy (H : I × Y ≃ₜ I × Y) (ht : ∀ p, (H p).1 = p.1)
+    (hzero : ∀ y, (H (0, y)).2 = y) : AmbientIsotopy Y where
+  toContinuousMap := ⟨fun p ↦ (H p).2, continuous_snd.comp H.continuous⟩
+  isHomeomorph_total' := by
+    have htotal : (fun p : I × Y ↦ (p.1, (H p).2)) = H :=
+      funext fun p ↦ Prod.ext (ht p).symm rfl
+    rw [htotal]
+    exact H.isHomeomorph
+  map_zero_left' := hzero
+
+/-- The motion of the induced ambient isotopy is the spatial projection of `H`. -/
+@[simp]
+theorem _root_.Homeomorph.toAmbientIsotopy_apply (H : I × Y ≃ₜ I × Y)
+    (ht : ∀ p, (H p).1 = p.1) (hzero : ∀ y, (H (0, y)).2 = y) (p : I × Y) :
+    (H.toAmbientIsotopy ht hzero).toContinuousMap p = (H p).2 :=
+  (rfl)
+
+/-- The total homeomorphism of the induced ambient isotopy recovers the original homeomorphism. -/
+@[simp]
+theorem _root_.Homeomorph.totalHomeomorph_toAmbientIsotopy (H : I × Y ≃ₜ I × Y)
+    (ht : ∀ p, (H p).1 = p.1) (hzero : ∀ y, (H (0, y)).2 = y) :
+    (H.toAmbientIsotopy ht hzero).totalHomeomorph = H := by
+  apply Homeomorph.ext
+  intro p
+  rw [totalHomeomorph_apply, Homeomorph.toAmbientIsotopy_apply]
+  exact Prod.ext (ht p).symm rfl
 
 /-- **Composition of ambient isotopies**: follow `Φ_t` then `Ψ_t` at each time `t`. -/
 def trans (Ψ : AmbientIsotopy Y) : AmbientIsotopy Y where

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Algebra.Polynomial.Module.AEval
 public import Mathlib.GroupTheory.GroupAction.ConjAct
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.GroupTheory.GroupAction.ConjAct
@@ -17,6 +18,11 @@ import TauCeti.GroupTheory.GroupAction.ConjAct
 
 `Module.AEval.conj_aeval_eq_lsmul` transports the action of a polynomial evaluation to
 scalar multiplication on the associated polynomial module using `Module.AEval.of_aeval_smul`.
+Hence the kernel of `q(g)`, for an endomorphism `g`, has the same `finrank` over `R` as the
+`q`-torsion of any `R[X]`-module isomorphic to `Module.AEval' g`
+(`Module.End.finrank_ker_aeval_eq_finrank_torsionBy`).
+`LinearEquiv.ofAEval_of` evaluates Mathlib's equivalences `LinearEquiv.ofAEval` out of a polynomial
+module.
 
 An endomorphism `f` of an `R`-module `M` makes `M` an `R[X]`-module `Module.AEval' f`, on which
 `X` acts by `f`. The `R[X]`-linear isomorphisms `AEval' f ≃ AEval' g` are exactly the `R`-linear
@@ -71,6 +77,15 @@ theorem conj_aeval_eq_lsmul {R A M : Type*} [CommSemiring R] [Semiring A] [Algeb
   rw [LinearEquiv.conj_apply_apply, Algebra.lsmul_coe, Algebra.lsmul_coe,
     AEval.of_aeval_smul, LinearEquiv.apply_symm_apply]
 
+/-- The `R[X]`-linear equivalence `LinearEquiv.ofAEval a f hf` out of `AEval R M a` applies `f`. -/
+@[simp]
+theorem _root_.LinearEquiv.ofAEval_of {R A M N : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M] [AddCommMonoid N]
+    [Module R N] [Module R[X] N] [IsScalarTower R R[X] N] {a : A} (f : M ≃ₗ[R] N)
+    (hf : ∀ m : M, f (a • m) = (X : R[X]) • f m) (m : M) :
+    LinearEquiv.ofAEval a f hf (AEval.of R M a m) = f m := by
+  simp [LinearEquiv.ofAEval, LinearMap.ofAEval]
+
 /-- Polynomial scalars act on the evaluation module through their values. -/
 @[simp] theorem smul_eq_eval_smul {R V : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V]
     {r : R} (p : R[X]) (x : AEval R V r) : p • x = p.eval r • x := by
@@ -78,6 +93,24 @@ theorem conj_aeval_eq_lsmul {R A M : Type*} [CommSemiring R] [Semiring A] [Algeb
   rw [of_symm_smul, coe_aeval_eq_eval, map_smul]
 
 end Module.AEval
+
+/-- If `V`, as an `R[X]`-module through its endomorphism `g`, is isomorphic to `M`, then the kernel
+of `q(g)` has the same `finrank` over `R` as the `q`-torsion of `M`. -/
+theorem Module.End.finrank_ker_aeval_eq_finrank_torsionBy {R V M : Type*} [CommSemiring R]
+    [AddCommMonoid V] [Module R V] [AddCommMonoid M] [Module R M] [Module R[X] M]
+    [IsScalarTower R R[X] M] {g : End R V} (φ : AEval' g ≃ₗ[R[X]] M) (q : R[X]) :
+    finrank R (LinearMap.ker (aeval g q)) = finrank R (Submodule.torsionBy R[X] M q) := by
+  let E : V ≃ₗ[R] M := AEval'.of g ≪≫ₗ φ.restrictScalars R
+  have hE (x : V) : q • E x = E (aeval g q x) := by
+    simp only [E, LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply]
+    rw [← map_smul, ← AEval.of_aeval_smul, Module.End.smul_def]
+  have h : (LinearMap.ker (aeval g q)).map E.toLinearMap =
+      (Submodule.torsionBy R[X] M q).restrictScalars R := by
+    ext y
+    obtain ⟨x, rfl⟩ := E.surjective y
+    simp [hE]
+  rw [(E.submoduleMap _).finrank_eq, h]
+  exact ((Submodule.restrictScalarsEquiv R R[X] M _).restrictScalars R).finrank_eq
 
 namespace Module.AEval'
 

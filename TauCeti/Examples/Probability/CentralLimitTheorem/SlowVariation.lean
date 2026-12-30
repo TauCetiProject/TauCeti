@@ -75,6 +75,14 @@ theorem integral_id_symmetricPareto : ∫ x, x ∂symmetricPareto = 0 := by
     integral_map (by fun_prop) (by fun_prop), integral_neg]
   simp
 
+/-- The symmetric Pareto law of shape `2` has an infinite second moment. -/
+theorem not_memLp_two_id_symmetricPareto : ¬ MemLp id 2 symmetricPareto := by
+  intro h
+  have h2 := h.integrable_sq
+  rw [symmetricPareto_def, integrable_add_measure,
+    integrable_smul_measure (by simp) (by simp)] at h2
+  exact Probability.not_integrable_sq_paretoMeasure one_pos two_pos le_rfl h2.1
+
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
 
 /-- **The central limit theorem for the symmetric Pareto law.** The sums normalized by `√(n log n)`

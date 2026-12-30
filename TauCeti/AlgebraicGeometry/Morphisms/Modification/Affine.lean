@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Conductor.Cohomology
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
-import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
 import TauCeti.AlgebraicGeometry.Modules.Sections
 import TauCeti.LinearAlgebra.Exact
@@ -76,9 +75,12 @@ theorem finite_appTop_of_isModification [IsNoetherian X] [LocallyOfFiniteType (X
     SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom
   have : Mono φ := f.mono_unitToPushforwardObjUnit
   -- Global sections are left exact, so `Γ(X, 𝒪_X) → Γ(Y, 𝒪_Y) → Γ(X, Q)` is exact.
+  let S : ShortComplex X.Modules := .cokernelSequence φ
+  have hS : S.ShortExact := TauCeti.cokernelSequence_shortExact φ
+  have := hS.mono_f
   have hexact : Function.Exact (Scheme.Modules.Hom.app φ ⊤)
       (Scheme.Modules.Hom.app (cokernel.π φ) ⊤) :=
-    exact_sections (TauCeti.cokernelSequence_shortExact φ)
+    Scheme.Modules.exact_app_of_mono hS.exact ⊤
   let _ : Algebra Γ(X, ⊤) Γ(Y, f ⁻¹ᵁ ⊤) := (f.app ⊤).hom.toAlgebra
   -- The second map is `Γ(X, 𝒪_X)`-linear for the module structure given by `f.app ⊤`.
   let g : Γ(Y, f ⁻¹ᵁ ⊤) →ₗ[Γ(X, ⊤)] Γ((cokernel φ : X.Modules), ⊤) :=

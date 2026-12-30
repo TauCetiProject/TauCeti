@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Monodromy
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.SingleValued
-import Mathlib.Analysis.Complex.ReImTopology
+import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Complex.SlitPlane
-import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
 import TauCeti.GroupTheory.GroupAction.Closure
 
 /-!
@@ -39,12 +38,10 @@ determinations of the tower at once.
   point of each fibre carries the principal values
   (`TauCeti.Polylog.polylogBranch_eq_polylog_of_one_sub_mem_slitPlane`), and the group acts
   transitively on fibres.
-* On the cut, the projected combination is continuous on the cover, and `Lₙ` is continuous from
-  the closed lower half-plane. As the projection of the cover is open, points over the open lower
-  half-plane accumulate at every point over the cut, and the two limits agree.
-
-As a consequence `Lₙ` is continuous at every point of `ℂ ∖ {0, 1}`, across the cut included,
-although every principal `Liⱼ` with `j ≥ 1` jumps there.
+* On the cut, the projected combination is continuous on the cover, and `Lₙ` is continuous on
+  `ℂ ∖ {0, 1}`, being real analytic there (`TauCeti.Polylog.analyticAt_singleValued`). As the
+  projection of the cover is open, the points over the non-real numbers are dense in the cover, so
+  the two sides agree everywhere.
 
 The statements hold in every weight `n`, with no lower bound: in weight zero both sides vanish,
 and in weight one the combination is `Re Li₁ = -log |1 - z|`.
@@ -56,7 +53,10 @@ and in weight one the combination is `Re Li₁ = -log |1 - z|`.
 * `TauCeti.Polylog.singleValued_eq_of_isAnalyticContinuationAlong`: branch independence along
   paths, for every continuation of `polylogTower n` along a path from `1 / 2`, which in positive
   weight then lies in `ℂ ∖ {0, 1}`.
-* `TauCeti.Polylog.continuousAt_singleValued`: `Lₙ` is continuous at every `z ≠ 0, 1`.
+
+* `TauCeti.Polylog.hasFDerivAt_singleValued_proj` and `TauCeti.Polylog.fderiv_singleValued_proj`:
+  the real differential on `ℂ ∖ {0, 1}` can be computed from any lift, provided all the
+  continued values come from that lift.
 
 ## References
 
@@ -64,7 +64,9 @@ and in weight one the combination is `Re Li₁ = -log |1 - z|`.
   in *Arithmetic Algebraic Geometry* (Texel, 1989), Progress in Mathematics 89,
   Birkhäuser (1991), pp. 391–430, §7, (33)–(35), pp. 413–414.
 * Joseph Oesterlé, *Polylogarithmes*, Séminaire Bourbaki, exposé 762, Astérisque 216 (1993),
-  §2.2, p. 53, and §3.1, p. 57.
+  §2.2, p. 53, §3.1, p. 57, and §3.3, (27)–(28), p. 58.
+* Alexander B. Goncharov, *Explicit regulator maps on polylogarithmic motivic complexes*,
+  arXiv:math/0003086, §4, Proposition 4.1 and Lemma 4.2.
 -/
 
 public section
@@ -158,53 +160,24 @@ private theorem parityProj_branchSum_of_one_sub_mem_slitPlane (n : ℕ)
   rw [polylogBranch_eq_polylog_of_one_sub_mem_slitPlane n γ
     (fun t ↦ by simpa [γ] using (hJ.somePath_mem t).2) (by simp only; omega), Nat.cast_sub hk.le]
 
-/-- `Lₙ` is continuous at every point `z ≠ 0, 1` from the closed lower half-plane, since every
-principal `Liⱼ` is. -/
-private theorem continuousWithinAt_singleValued_im_nonpos (n : ℕ) {z : ℂ} (hz0 : z ≠ 0)
-    (hz1 : z ≠ 1) : ContinuousWithinAt (singleValued n) {w : ℂ | w.im ≤ 0} z := by
-  have hlog : ContinuousAt (fun w : ℂ ↦ (Real.log ‖w‖ : ℂ)) z :=
-    Complex.continuous_ofReal.continuousAt.comp
-      ((Real.continuousAt_log (norm_ne_zero_iff.mpr hz0)).comp continuous_norm.continuousAt)
-  have hsum : ContinuousWithinAt (bernoulliSum n) {w : ℂ | w.im ≤ 0} z := by
-    rw [funext (bernoulliSum_def n)]
-    exact tendsto_finsetSum _ fun k _ ↦
-      (continuousWithinAt_const.mul (continuousWithinAt_polylog_im_nonpos _ (Or.inl hz1))).mul
-        (hlog.continuousWithinAt.pow k)
-  rw [funext (singleValued_eq_parityProj n)]
-  exact (parityProj n).continuous.continuousAt.comp_continuousWithinAt hsum
-
 /-- The endpoint map `p ↦ (proj p : ℂ)` of the universal cover of `ℂ ∖ {0, 1}` is open. -/
 private theorem isOpenMap_coe_proj :
     IsOpenMap fun p : UniversalCover basePt ↦ (p.proj : ℂ) :=
   isOpenEmbedding_coe.isOpenMap.comp (UniversalCover.isOpenMap_proj basePt)
 
 /-- Branch independence at every point of the universal cover, in terms of the private
-combination. Points over the open lower half-plane are off the cut, and every point over the
-cut lies in their closure, where both sides are continuous from the closed lower half-plane. -/
+combination. Both sides are continuous on the cover and agree over the non-real numbers, which are
+off the cut and whose preimage is dense. -/
 private theorem parityProj_branchSum (n : ℕ) (p : UniversalCover basePt) :
     parityProj n (branchSum n p) = singleValued n p.proj := by
-  by_cases hp : 1 - (p.proj : ℂ) ∈ Complex.slitPlane
-  · exact parityProj_branchSum_of_one_sub_mem_slitPlane n hp
-  set π : UniversalCover basePt → ℂ := fun q ↦ (q.proj : ℂ) with hπ
-  have hπc : Continuous π := by fun_prop
-  -- As `π` is open, the closure of the points over the open lower half-plane is the preimage of
-  -- the closed lower half-plane.
-  have hcl : closure (π ⁻¹' {w : ℂ | w.im < 0}) = π ⁻¹' {w : ℂ | w.im ≤ 0} := by
-    rw [← isOpenMap_coe_proj.preimage_closure_eq_closure_preimage hπc,
-      Complex.closure_setOfPred_im_lt]
-  have hp0 : (π p).im ≤ 0 := by
-    have := Complex.im_eq_zero_of_notMem_slitPlane hp
-    simp only [Complex.sub_im, Complex.one_im, zero_sub, neg_eq_zero] at this
-    exact this.le
-  refine Set.EqOn.of_subset_closure (s := π ⁻¹' {w : ℂ | w.im < 0})
-    (t := π ⁻¹' {w : ℂ | w.im ≤ 0}) (f := fun q ↦ parityProj n (branchSum n q))
-    (g := fun q ↦ singleValued n (π q)) (fun q (hq : (π q).im < 0) ↦ ?_)
-    (continuous_parityProj_branchSum n).continuousOn (fun q _ ↦ ?_)
-    (fun q (hq : (π q).im < 0) ↦ hq.le) hcl.ge hp0
-  · exact parityProj_branchSum_of_one_sub_mem_slitPlane n
-      (Complex.mem_slitPlane_iff.mpr (Or.inr (by simp [hπ] at hq ⊢; linarith)))
-  · exact (continuousWithinAt_singleValued_im_nonpos n q.proj.property.1
-      q.proj.property.2).comp (f := π) hπc.continuousWithinAt (mapsTo_preimage _ _)
+  have hcont : Continuous fun q : UniversalCover basePt ↦ singleValued n q.proj :=
+    continuous_iff_continuousAt.mpr fun q ↦
+      (analyticAt_singleValued n q.proj.property.1 q.proj.property.2).continuousAt.comp
+        (f := fun q : UniversalCover basePt ↦ (q.proj : ℂ)) (by fun_prop)
+  refine congrFun ((continuous_parityProj_branchSum n).ext_on
+    (Complex.dense_setOf_im_ne_zero.preimage isOpenMap_coe_proj) hcont fun q hq ↦ ?_) p
+  exact parityProj_branchSum_of_one_sub_mem_slitPlane n
+    (Complex.mem_slitPlane_iff.mpr (Or.inr (by simpa using hq)))
 
 /-- **Branch independence of `Lₙ` on the universal cover.** For every point `p` of the universal
 cover of `ℂ ∖ {0, 1}` based at `1 / 2`, Zagier's combination of the values
@@ -216,6 +189,64 @@ theorem singleValued_proj_eq_polylogBranch (n : ℕ) (p : UniversalCover basePt)
         polylogBranch n p ⟨n - k, Nat.sub_lt_succ n k⟩ * (Real.log ‖(p.proj : ℂ)‖ : ℂ) ^ k
       if Odd n then w.re else w.im := by
   rw [← parityProj_branchSum, parityProj_apply, branchSum]
+
+/-- The real Fréchet derivative at `z = proj p ∈ ℂ ∖ {0, 1}` using a single lift `p` for all
+continued values. For `k < n`, `L k` has weight `n - k`. The tower stores the continued logarithm
+in `L n`, so the Euler derivative of weight one uses `Li₀(z) = z / (1 - z)`. -/
+theorem hasFDerivAt_singleValued_proj (n : ℕ) (p : UniversalCover basePt) :
+    let z : ℂ := p.proj
+    let L (k : ℕ) := polylogBranch n p ⟨n - k, Nat.sub_lt_succ n k⟩
+    HasFDerivAt (singleValued n) (singleValuedDifferential n z L
+      (fun k ↦ if n - k = 1 then z / (1 - z) else L (k + 1))) z := by
+  intro z L
+  have hπ : IsLocalHomeomorph fun q : UniversalCover basePt ↦ (q.proj : ℂ) :=
+    isOpenEmbedding_coe.isLocalHomeomorph.comp
+      (UniversalCover.isCoveringMap basePt).isLocalHomeomorph
+  let sec := hπ.localInverseAt p
+  have hz : z ∈ sec.source := hπ.apply_self_mem_localInverseAt_source
+  have hat : sec z = p := hπ.localInverseAt_apply_self
+  have hsec : (fun w ↦ ((sec w).proj : ℂ)) =ᶠ[𝓝 z] id := by
+    simpa only [EventuallyEq, id_eq, sec, hπ.localInverseAt_symm p] using
+      sec.eventually_left_inverse hz
+  have hg := isPolylogTowerGerm_polylogBranch_comp_of_continuousAt n (sec.continuousAt hz) hsec
+  let f (k : ℕ) (w : ℂ) := polylogBranch n (sec w) ⟨n - k, Nat.sub_lt_succ n k⟩
+  have he : ∀ᶠ w in 𝓝 z, singleValued n w = parityProj n
+      (∑ k ∈ range n, (bernoulliCoeff k : ℂ) * f k w * (Real.log ‖w‖ : ℂ) ^ k) := by
+    filter_upwards [hsec] with w hw
+    have hw' : ((sec w).proj : ℂ) = w := hw
+    simpa only [hw', f, parityProj_apply] using singleValued_proj_eq_polylogBranch n (sec w)
+  have hd (k : ℕ) (hk : k < n) :
+      HasDerivAt (f k) ((if n - k = 1 then z / (1 - z) else L (k + 1)) / z) z := by
+    let i : Fin n := ⟨n - (k + 1), by omega⟩
+    have hi : (⟨n - k, Nat.sub_lt_succ n k⟩ : Fin (n + 1)) = i.succ := by
+      ext
+      simp only [Fin.val_succ, i]
+      omega
+    unfold f
+    rw [hi]
+    split_ifs with h
+    · have : NeZero n := ⟨by omega⟩
+      have hi₀ : i = 0 := Fin.ext (by simp only [i, Fin.val_zero]; omega)
+      rw [hi₀, Fin.succ_zero_eq_one']
+      exact hg.hasDerivAt_one.congr_deriv (div_div_cancel_left₀ hg.ne_zero).symm
+    · have hi' : (i : ℕ) ≠ 0 := by simp only [i]; omega
+      simpa only [Function.comp_apply, hat, i, Fin.castSucc_mk, L] using hg.hasDerivAt_succ hi'
+  simpa only [f, hat, L] using hasFDerivAt_singleValued_of_eventuallyEq n hg.ne_zero f _ he hd
+
+/-- **Real differential on any coherent branch.** At `z = proj p ∈ ℂ ∖ {0, 1}`, take all values
+from the same lift `p`. For `k < n`, `L k` is the continued polylogarithm of weight `n - k`.
+Since `L n` is the continued logarithm, the formula uses `z / (1 - z)` for `Li₀(z)`.
+Every lift gives the same differential. -/
+theorem fderiv_singleValued_proj (n : ℕ) (p : UniversalCover basePt) (v : ℂ) :
+    let z : ℂ := p.proj
+    let L (k : ℕ) := polylogBranch n p ⟨n - k, Nat.sub_lt_succ n k⟩
+    fderiv ℝ (singleValued n) z v = parityProj n
+      ((∑ k ∈ range n, (bernoulliCoeff k : ℂ) *
+          (if n - k = 1 then z / (1 - z) else L (k + 1)) * (Real.log ‖z‖ : ℂ) ^ k * (v / z)) +
+        ∑ k ∈ Finset.Icc 1 (n - 1), (k : ℂ) * (bernoulliCoeff k : ℂ) * L k *
+          (Real.log ‖z‖ : ℂ) ^ (k - 1) * ((v / z).re : ℂ)) := by
+  intro z L
+  rw [(hasFDerivAt_singleValued_proj n p).fderiv, singleValuedDifferential_apply]
 
 /-- **Branch independence of `Lₙ` along paths.** For every path `c` from `1 / 2` and every analytic
 continuation `f` of the tower `polylogTower n = (Log, Li₁, …, Liₙ)` along `c`, Zagier's
@@ -246,17 +277,5 @@ theorem singleValued_eq_of_isAnalyticContinuationAlong (n : ℕ)
   have hval := polylogBranch_eq_of_isAnalyticContinuationAlong n (γ := γ) (by rwa [hγ]) h0
   rw [← hval]
   exact singleValued_proj_eq_polylogBranch n ⟨⟨c 1, hcX 1⟩, Path.Homotopic.Quotient.mk γ⟩
-
-/-- **Continuity of `Lₙ` on `ℂ ∖ {0, 1}`.** In every weight `n`, `Lₙ` is continuous at every
-`z ≠ 0, 1`, including the points of the cut `(1, ∞)` where the principal polylogarithms jump. -/
-theorem continuousAt_singleValued (n : ℕ) {z : ℂ} (hz0 : z ≠ 0) (hz1 : z ≠ 1) :
-    ContinuousAt (singleValued n) z := by
-  obtain ⟨p, hp⟩ := UniversalCover.proj_surjective (x₀ := basePt)
-    (⟨z, hz0, hz1⟩ : ThricePuncturedSphere)
-  have h : Continuous fun q : UniversalCover basePt ↦ singleValued n q.proj := by
-    simpa only [parityProj_branchSum] using continuous_parityProj_branchSum n
-  have hz : z = (p.proj : ℂ) := by rw [hp]
-  rw [hz]
-  exact (tendsto_map'_iff.mpr (h.tendsto p)).mono_left (isOpenMap_coe_proj.nhds_le p)
 
 end TauCeti.Polylog

@@ -22,7 +22,9 @@ seminorms of both sides gives `t ≤ μ(X)^{-1/p} ‖u‖_{Lᵖ(μ)}`
 (`MeasureTheory.le_toReal_eLpNorm_div_of_ae_le`).
 
 Under a probability measure the factor `μ(X)^{1/p}` is `1`, so a constant `c` has `Lᵖ(μ)`
-seminorm `‖c‖` (`MeasureTheory.eLpNorm_const_of_isProbabilityMeasure`).
+seminorm `‖c‖` (`MeasureTheory.eLpNorm_const_of_isProbabilityMeasure`), and an almost everywhere
+strongly measurable function bounded in norm by `C` almost everywhere has `Lᵖ(μ)` seminorm at most
+`C` (`MeasureTheory.eLpNorm_le_ofReal_of_ae_norm_le`).
 
 Applied to `‖c‖ - A`, this is the averaging step that turns an almost-everywhere oscillation bound
 `dist c (u y) ≤ A` with respect to a nonzero measure `μ` into a bound on `‖c‖`: if `u` has finite
@@ -59,6 +61,17 @@ seminorm equal to the norm of its value when `μ` is a probability measure. -/
 theorem eLpNorm_const_of_isProbabilityMeasure {E : Type*} [TopologicalSpace E] [ENorm E]
     [IsProbabilityMeasure μ] (c : E) (hp : p ≠ 0) : eLpNorm (fun _ : X ↦ c) p μ = ‖c‖ₑ := by
   rw [eLpNorm_const c hp (IsProbabilityMeasure.ne_zero μ), measure_univ, ENNReal.one_rpow, mul_one]
+
+/-- **A bounded function under a probability measure.** An almost everywhere strongly measurable
+function that is bounded in norm by `C` almost everywhere has `Lᵖ(μ)` seminorm at most `C` when `μ`
+is a probability measure, for every exponent `p`. -/
+theorem eLpNorm_le_ofReal_of_ae_norm_le [IsProbabilityMeasure μ] {u : X → F}
+    (hu : AEStronglyMeasurable u μ) {C : ℝ} (hC : ∀ᵐ x ∂μ, ‖u x‖ ≤ C) (p : ℝ≥0∞) :
+    eLpNorm u p μ ≤ ENNReal.ofReal C := by
+  have h : ∀ᵐ x ∂μ, ‖u x‖ₑ ≤ ENNReal.ofReal C := hC.mono fun x hx ↦ by
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_le_ofReal hx
+  simpa using eLpNorm_le_of_ae_eNorm_bound (p := p) hu h
 
 /-- **A constant bounded by `‖u‖` almost everywhere.** Let `p ≠ 0`, let `μ` be a nonzero
 measure and let `u` have finite `Lᵖ(μ)` seminorm. If `t ≤ ‖u y‖` for almost every `y`, then

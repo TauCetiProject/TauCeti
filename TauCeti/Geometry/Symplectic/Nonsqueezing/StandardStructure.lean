@@ -27,15 +27,18 @@ into `S²(a) × T²ⁿ⁻²`, and the structure is extended from the closed ball
 By the monotonicity of holomorphic curves in the standard ball
 (`TauCeti.pi_mul_sq_le_integralTopForm_mpullback`), every nonconstant pseudoholomorphic sphere
 through the centre `φ c` then has symplectic area at least `π r'²`
-(`PartialDiffeomorph.exists_compatible_forall_pi_mul_sq_le_integralTopForm_mpullback`).
+(`PartialDiffeomorph.exists_compatible_forall_pi_mul_sq_le_integralTopForm_mpullback`). The bound
+only uses `J` on the image `φ(closedBall c r')`, so it also holds for every other tame structure
+which agrees with `J` there. This leaves the structure free outside the image of the ball, where it
+can be perturbed to make moduli spaces of spheres regular.
 
 ## Main results
 
 * `PartialDiffeomorph.exists_compatible_mfderiv_I_smul`: a `σ`-compatible structure extending the
   pushed-forward standard structure from a compact set.
-* `PartialDiffeomorph.exists_compatible_forall_pi_mul_sq_le_integralTopForm_mpullback`: for that
-  structure, extended from the closed ball of radius `r'` about `c`, nonconstant pseudoholomorphic
-  spheres through `φ c` have area at least `π r'²`.
+* `PartialDiffeomorph.exists_compatible_forall_pi_mul_sq_le_integralTopForm_mpullback`: for every
+  tame structure agreeing with that one on the image of the closed ball of radius `r'` about `c`,
+  nonconstant pseudoholomorphic spheres through `φ c` have area at least `π r'²`.
 
 ## References
 
@@ -92,8 +95,9 @@ theorem exists_compatible_mfderiv_I_smul (φ : PartialDiffeomorph 𝓘(ℝ, E) I
 diffeomorphism from a finite-dimensional complex inner product space into a Hausdorff σ-compact
 manifold with a nondegenerate two-form `σ`, defined on the ball `B(c, r)` and pulling `σ` back to
 `Im ⟪·, ·⟫_ℂ` there, and let `0 ≤ r' < r`. There is a smooth `σ`-compatible almost complex
-structure `J` for which every nonconstant smooth `J`-holomorphic sphere through `φ c` has
-symplectic area at least `π r'²`. -/
+structure `J` such that, for every almost complex structure `J'` tamed by `σ` which agrees with
+`J` on the image of the closed ball `closedBall c r'`, every nonconstant smooth `J'`-holomorphic
+sphere through `φ c` has symplectic area at least `π r'²`. -/
 theorem exists_compatible_forall_pi_mul_sq_le_integralTopForm_mpullback
     (φ : PartialDiffeomorph 𝓘(ℝ, E) I E M ∞) (hσ : σ.IsNondegenerate) {c : E} {r r' : ℝ}
     (hball : ball c r ⊆ φ.source)
@@ -101,8 +105,10 @@ theorem exists_compatible_forall_pi_mul_sq_le_integralTopForm_mpullback
       σ.eval₂ (φ x) (mfderiv 𝓘(ℝ, E) I φ x v) (mfderiv 𝓘(ℝ, E) I φ x w) = (⟪v, w⟫_ℂ).im)
     (hr' : 0 ≤ r') (hr'r : r' < r) :
     ∃ J : SmoothAlmostComplexStructure I M, σ.Compatible J ∧
+      ∀ J' : SmoothAlmostComplexStructure I M, σ.Tames J' →
+        (∀ y ∈ φ '' closedBall c r', J' y = J y) →
       ∀ (u : OnePoint ℂ → M) (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u),
-        IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J u →
+        IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J' u →
         (∃ z₀, u z₀ = φ c) → (∃ y, u y ≠ φ c) →
         π * r' ^ 2 ≤ integralTopForm ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
           (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
@@ -110,9 +116,11 @@ theorem exists_compatible_forall_pi_mul_sq_le_integralTopForm_mpullback
   have hsub : closedBall c r' ⊆ ball c r := closedBall_subset_ball hr'r
   obtain ⟨J, hJ, hJK⟩ := φ.exists_compatible_mfderiv_I_smul hσ isOpen_ball hball hφ
     (isCompact_closedBall c r') hsub
-  refine ⟨J, hJ, fun u hu hhol ⟨z₀, hz₀⟩ hnc ↦ ?_⟩
+  refine ⟨J, hJ, fun J' hJ' hJJ' u hu hhol ⟨z₀, hz₀⟩ hnc ↦ ?_⟩
   have hin : ball c r' ⊆ ball c r := ball_subset_closedBall.trans hsub
-  exact pi_mul_sq_le_integralTopForm_mpullback hJ.tames (hin.trans hball)
-    (fun x hx ↦ hφ x (hin hx)) (fun x hx ↦ hJK x (ball_subset_closedBall hx)) hu hhol hr' hz₀ hnc
+  refine pi_mul_sq_le_integralTopForm_mpullback hJ' (hin.trans hball)
+    (fun x hx ↦ hφ x (hin hx)) (fun x hx v ↦ ?_) hu hhol hr' hz₀ hnc
+  rw [hJJ' _ (mem_image_of_mem φ (ball_subset_closedBall hx)),
+    hJK x (ball_subset_closedBall hx) v]
 
 end PartialDiffeomorph

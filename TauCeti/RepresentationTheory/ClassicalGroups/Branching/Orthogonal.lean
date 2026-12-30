@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Succ
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.BlockSucc
 public import TauCeti.LinearAlgebra.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.Orthogonal
+import TauCeti.RepresentationTheory.FDRep.Basic
 
 /-!
 # Branching of the orthogonal standard representation along the block inclusion
@@ -22,12 +23,12 @@ proves that, in the form
 
 as `TauCeti.stdOrthogonalRepBlockSuccEquiv`, records that the splitting is **orthogonal** for the
 invariant dot product (`TauCeti.dotProduct_eq_stdOrthogonalRepBlockSuccEquiv`), and derives the
-character identity `TauCeti.char_stdOrthogonalRep_orthogonalBlockSucc`.
+character identity `TauCeti.char_stdOrthogonalRep_orthogonalBlockSucc` over a commutative ring.
 
 This is the branching problem `O(n + 1) ↓ O(n)` for the standard representation, the orthogonal
 counterpart of `TauCeti.stdRepBlockSuccEquiv` in
-`TauCeti/RepresentationTheory/ClassicalGroups/Branching/Basic.lean`.  The decomposition of the
-other irreducible representations along this chain is type-specific — the orthogonal interlacing is
+`TauCeti/RepresentationTheory/ClassicalGroups/Branching/Basic.lean`.  The decomposition of
+irreducible representations along this chain is type-specific — the orthogonal interlacing is
 not the general linear one — and needs the orthogonal highest-weight classification, so it is not
 proved here; what is proved here is the restriction formula
 `TauCeti.stdOrthogonalRep_orthogonalBlockSucc_apply` that any such computation starts from, the one
@@ -138,6 +139,12 @@ theorem stdOrthogonalRep_comp_orthogonalBlockSucc_injective :
     Function.Injective ((stdOrthogonalRep k (n + 1)).comp (orthogonalBlockSucc k n)) :=
   (stdOrthogonalRep_injective k (n + 1)).comp (orthogonalBlockSucc_injective k n)
 
+/-- The fixed last coordinate contributes `1` to the restricted standard orthogonal character. -/
+theorem char_stdOrthogonalRep_orthogonalBlockSucc (g : Matrix.orthogonalGroup (Fin n) k) :
+    (stdOrthogonalRep k (n + 1)).character (orthogonalBlockSucc k n g) =
+      (stdOrthogonalRep k n).character g + 1 := by
+  rw [char_stdOrthogonalRep, char_stdOrthogonalRep, coe_orthogonalBlockSucc, trace_blockSucc]
+
 end CommRing
 
 section Field
@@ -146,19 +153,12 @@ variable [Field k]
 
 attribute [local instance] starRingOfComm
 
-/-- The character of the restricted standard orthogonal representation is the character of the
-standard representation of the smaller orthogonal group plus one, the dimension of the trivial
-summand. -/
-theorem char_stdOrthogonalRep_orthogonalBlockSucc (g : Matrix.orthogonalGroup (Fin n) k) :
-    (stdOrthogonalRep k (n + 1)).character (orthogonalBlockSucc k n g) =
-      (stdOrthogonalRep k n).character g + 1 := by
-  rw [char_stdOrthogonalRep, char_stdOrthogonalRep, coe_orthogonalBlockSucc, trace_blockSucc]
-
 /-- The character identity for the bundled standard representation of the orthogonal group. -/
 theorem char_stdOrthogonalFDRep_orthogonalBlockSucc (g : Matrix.orthogonalGroup (Fin n) k) :
     (stdOrthogonalFDRep k (n + 1)).character (orthogonalBlockSucc k n g) =
       (stdOrthogonalFDRep k n).character g + 1 := by
-  rw [char_stdOrthogonalFDRep, char_stdOrthogonalFDRep, coe_orthogonalBlockSucc, trace_blockSucc]
+  simpa only [stdOrthogonalFDRep, FDRep.character_of] using
+    char_stdOrthogonalRep_orthogonalBlockSucc k n g
 
 end Field
 

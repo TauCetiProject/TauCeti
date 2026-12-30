@@ -8,11 +8,14 @@ module
 public import Mathlib.Algebra.GroupWithZero.WithZero
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.LinearAlgebra.FreeModule.Basic
+public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 import Mathlib.Algebra.MonoidAlgebra.Ideal
-import Mathlib.LinearAlgebra.Isomorphisms
 import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Algebra.MonoidAlgebra.Basis
+import TauCeti.LinearAlgebra.Basis.QuotientSpan
+import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -39,6 +42,8 @@ coefficients: `k[P] ≃ k × k(P)`.
 * `TauCeti.PointedMonoidAlgebra.lift`: the universal property.
 * `TauCeti.PointedMonoidAlgebra.map`, `TauCeti.PointedMonoidAlgebra.domCongr`,
   `TauCeti.PointedMonoidAlgebra.mapRingHom`: functoriality in `P` and in `k`.
+* `TauCeti.PointedMonoidAlgebra.mapAlgHom`: functoriality in `k`, for homomorphisms of algebras over
+  a base ring.
 * `TauCeti.PointedMonoidAlgebra.withZeroEquiv`: `k(WithZero M) ≃ k[M]` for a monoid `M`.
 * `TauCeti.PointedMonoidAlgebra.prodEquiv`: `k[P] ≃ k × k(P)`.
 
@@ -167,43 +172,33 @@ theorem mk_eq_zero_iff {a : k[P]} : mk k P a = 0 ↔ ∀ x ≠ 0, a.coeff x = 0 
 /-! ### The basis of nonzero elements -/
 
 variable (k P) in
-/-- The coefficients of an element of the monoid algebra at the nonzero elements of `P`, as a
-linear map. -/
-private def coords : k[P] →ₗ[k] {x : P // x ≠ 0} →₀ k :=
-  Finsupp.lcomapDomain (↑) Subtype.val_injective ∘ₗ (coeffLinearEquiv k).toLinearMap
+/-- The basis `basis`, on the quotient of which `PointedMonoidAlgebra k P` is a synonym. -/
+private def quotientBasis : Module.Basis {x : P // x ≠ 0} k (k[P] ⧸ zeroIdeal k P) :=
+  (((MonoidAlgebra.basis P k).quotientSpanImage {0}).map
+    (Submodule.quotEquivOfEqRestrictScalars _ (zeroIdeal k P) <| by
+      ext a
+      rw [Module.Basis.mem_span_image, Submodule.restrictScalars_mem, mem_zeroIdeal_iff]
+      simp [Set.subset_def, not_imp_comm, MonoidAlgebra.basis_repr])).reindex
+    (Equiv.subtypeEquivRight fun _ ↦ Set.mem_compl_singleton_iff)
 
-private theorem coords_apply (a : k[P]) (x : {x : P // x ≠ 0}) : coords k P a x = a.coeff x := by
-  simp [coords]
-
-private theorem coords_surjective : Function.Surjective (coords k P) := by
-  rw [coords, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
-  exact (Finsupp.leftInverse_lcomapDomain_mapDomain _ _).surjective.comp
-    (coeffLinearEquiv k).surjective
-
-private theorem ker_mk_eq_ker_coords :
-    LinearMap.ker (mk k P).toLinearMap = LinearMap.ker (coords k P) := by
-  ext a
-  simp only [LinearMap.mem_ker, AlgHom.toLinearMap_apply, mk_eq_zero_iff, DFunLike.ext_iff,
-    coords_apply, Subtype.forall, zero_apply]
-
-private theorem toLinearMap_mk_surjective : Function.Surjective (mk k P).toLinearMap := by
-  simpa only [AlgHom.coe_toLinearMap] using mk_surjective k P
+private theorem quotientBasis_repr_mk (a : k[P]) (x : {x : P // x ≠ 0}) :
+    (quotientBasis k P).repr (Submodule.Quotient.mk a) x = a.coeff x := by
+  rw [quotientBasis, Module.Basis.repr_reindex_apply, Module.Basis.map_repr,
+    LinearEquiv.trans_apply, Submodule.quotEquivOfEqRestrictScalars_symm_mk,
+    Module.Basis.quotientSpanImage_repr_mk, MonoidAlgebra.basis_repr,
+    Equiv.subtypeEquivRight_symm_apply_coe]
 
 variable (k P) in
 /-- The nonzero elements of `P` form a basis of the pointed monoid algebra `k(P)`. -/
-def basis : Module.Basis {x : P // x ≠ 0} k (PointedMonoidAlgebra k P) where
-  repr := ((mk k P).toLinearMap.quotKerEquivOfSurjective toLinearMap_mk_surjective).symm ≪≫ₗ
-    Submodule.quotEquivOfEq _ _ ker_mk_eq_ker_coords ≪≫ₗ
-    (coords k P).quotKerEquivOfSurjective coords_surjective
+def basis : Module.Basis {x : P // x ≠ 0} k (PointedMonoidAlgebra k P) :=
+  quotientBasis k P
 
 /-- The coordinates of the class of `a ∈ k[P]` are the coefficients of `a` away from `0`. -/
 @[simp]
 theorem basis_repr_mk (a : k[P]) (x : {x : P // x ≠ 0}) :
-    (basis k P).repr (mk k P a) x = a.coeff x := by
-  have h := LinearMap.quotKerEquivOfSurjective_symm_apply (mk k P).toLinearMap
-    toLinearMap_mk_surjective a
-  rw [AlgHom.toLinearMap_apply] at h
-  simp [basis, h, coords_apply]
+    (basis k P).repr (mk k P a) x = a.coeff x :=
+  -- `basis` is `quotientBasis`, and `mk` is the quotient map, on the type synonym
+  quotientBasis_repr_mk a x
 
 /-- The coordinates of the class of `x ∈ P`: it is a basis vector if `x ≠ 0`, and zero if
 `x = 0`. -/
@@ -220,6 +215,9 @@ theorem basis_apply (x : {x : P // x ≠ 0}) : basis k P x = of k P x := by
   simp [Finsupp.single_apply, Subtype.ext_iff]
 
 instance : Module.Free k (PointedMonoidAlgebra k P) := .of_basis (basis k P)
+
+/-- The pointed monoid algebra of a finite monoid with zero is a finite module. -/
+instance [Finite P] : Module.Finite k (PointedMonoidAlgebra k P) := .of_basis (basis k P)
 
 /-- Over a nontrivial ring, distinct elements of `P` have distinct classes in `k(P)`. -/
 theorem of_injective [Nontrivial k] : Function.Injective (of k P) := by
@@ -412,6 +410,32 @@ theorem mapRingHom_id : mapRingHom P (.id k) = .id (PointedMonoidAlgebra k P) :=
 theorem mapRingHom_comp (g : l →+* m) (f : k →+* l) :
     mapRingHom P (g.comp f) = (mapRingHom P g).comp (mapRingHom P f) :=
   ringHom_ext (by simp) (by simp)
+
+/-- The algebra homomorphism `k(P) → l(P)` induced by a homomorphism `k → l` of algebras over a base
+ring. -/
+def mapAlgHom {R : Type*} [CommSemiring R] [Algebra R k] [Algebra R l] (f : k →ₐ[R] l) :
+    PointedMonoidAlgebra k P →ₐ[R] PointedMonoidAlgebra l P where
+  __ := mapRingHom P (f : k →+* l)
+  commutes' r := by
+    simp [IsScalarTower.algebraMap_apply R k (PointedMonoidAlgebra k P),
+      IsScalarTower.algebraMap_apply R l (PointedMonoidAlgebra l P)]
+
+@[simp]
+theorem mapAlgHom_apply {R : Type*} [CommSemiring R] [Algebra R k] [Algebra R l] (f : k →ₐ[R] l)
+    (a : PointedMonoidAlgebra k P) : mapAlgHom P f a = mapRingHom P (f : k →+* l) a :=
+  (rfl)
+
+@[simp]
+theorem mapAlgHom_id (R : Type*) [CommSemiring R] [Algebra R k] :
+    mapAlgHom P (.id R k) = .id R (PointedMonoidAlgebra k P) :=
+  AlgHom.ext fun a ↦ by simp
+
+theorem mapAlgHom_comp {R : Type*} [CommSemiring R] [Algebra R k] [Algebra R l] [Algebra R m]
+    (g : l →ₐ[R] m) (f : k →ₐ[R] l) :
+    mapAlgHom P (g.comp f) = (mapAlgHom P g).comp (mapAlgHom P f) :=
+  AlgHom.ext fun a ↦ by
+    simp only [mapAlgHom_apply, AlgHom.comp_apply, AlgHom.comp_toRingHom, mapRingHom_comp,
+      RingHom.comp_apply]
 
 /-- The functorialities of `k(P)` in `k` and in `P` commute. -/
 theorem mapRingHom_map {Q : Type*} [MonoidWithZero Q] (f : k →+* l) (g : P →*₀ Q)

@@ -27,6 +27,9 @@ minimal valuation, which then divides all the other coordinates.
 * `TauCeti.ValuationRing.exists_ne_zero_forall_isInteger_div`: over the fraction field of a
   valuation ring, a nonzero finite family `x` has a nonzero member `x j` such that every quotient
   `x i / x j` is integral.
+* `TauCeti.ValuationRing.exists_eq_one_and_algebraMap_comp_eq_smul`: over the fraction field of a
+  valuation ring, dividing a nonzero finite family by a suitable nonzero member gives an integral
+  family with a member equal to `1`.
 -/
 
 public section
@@ -83,6 +86,15 @@ theorem exists_ne_zero_forall_isInteger_div {x : ι → K} (hx : x ≠ 0) :
   refine ⟨j, hj0, fun i ↦ (_root_.ValuationRing.mem_integer_iff R K _).mp ?_⟩
   rw [Valuation.mem_integer_iff, map_div₀]
   exact div_le_one_of_le₀ (hj i) zero_le
+
+/-- Over the fraction field of a valuation ring `R`, a nonzero finite family `x` has a nonzero
+member `x j` such that `(x j)⁻¹ • x` is the image of a family `z` in `R` with `z j = 1`. -/
+theorem exists_eq_one_and_algebraMap_comp_eq_smul {x : ι → K} (hx : x ≠ 0) :
+    ∃ (z : ι → R) (j : ι), x j ≠ 0 ∧ z j = 1 ∧ algebraMap R K ∘ z = (x j)⁻¹ • x := by
+  obtain ⟨j, hj, hint⟩ := exists_ne_zero_forall_isInteger_div (R := R) hx
+  choose z hz using fun i ↦ RingHom.mem_rangeS.mp (hint i)
+  exact ⟨z, j, hj, IsFractionRing.injective R K (by rw [hz, div_self hj, map_one]),
+    funext fun i ↦ by rw [Function.comp_apply, hz, div_eq_inv_mul, Pi.smul_apply, smul_eq_mul]⟩
 
 end ValuationRing
 

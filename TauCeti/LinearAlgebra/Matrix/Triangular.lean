@@ -76,6 +76,9 @@ business importing Lie-algebra theory.
   matrix with nonnegative diagonal is the identity.
 * `Matrix.IsUpperTriangular.submatrix_swap` — permuting rows and columns by an adjacent
   transposition `a ⋖ b` preserves upper triangularity when the `(a, b)` entry vanishes.
+* `Matrix.IsUpperTriangular.reindex_of_forall_lt`, `Matrix.IsLowerTriangular.reindex_of_forall_lt`
+  — renumbering rows and columns by a bijection preserves triangularity when the bijection keeps
+  the order of the row and column of every nonzero entry off the diagonal.
 * `Matrix.IsLowerTriangular.eq_of_mul_transpose_self_eq` — lower-triangular matrices with positive
   diagonal are determined by their product with their transpose.
 * `Matrix.IsLowerTriangular.submatrix_mul` — the rows of `L * U` indexed by a lower set only see
@@ -137,6 +140,7 @@ business importing Lie-algebra theory.
   unit `Eᵢⱼ` whose row is the least index, respectively whose column is the greatest, and
   `Matrix.IsUpperUnitriangular.eq_one_add_single` — an upper-unitriangular matrix vanishing away
   from the diagonal and one off-diagonal position `(i, j)` is `1 + t Eᵢⱼ`.
+* `Matrix.isNilpotent_of_weight_lt`: a strict increase of weights implies nilpotency.
 * `Matrix.isNilpotent_of_apply_eq_zero_of_le` — a matrix that is strictly block triangular for a
   ranking of its indices, not necessarily injective, is nilpotent.
 * `Matrix.StrictBlockTriangular.mul_eq_zero` — the product of two strictly block triangular
@@ -409,6 +413,35 @@ theorem IsUpperTriangular.submatrix_swap [LinearOrder m] [Zero R] {a b : m} (hab
     simpa using hM0
   · exact hM (Equiv.swap_apply_lt_swap_apply hab hji h)
 
+/-- Renumbering rows and columns by the same bijection `e` keeps an upper-triangular matrix upper
+triangular when `e` increases from the row to the column of every nonzero entry above the
+diagonal. -/
+theorem IsUpperTriangular.reindex_of_forall_lt {n : Type*} [LinearOrder m] [Preorder n] [Zero R]
+    {M : Matrix m m R} (hM : M.IsUpperTriangular) {e : m ≃ n}
+    (he : ∀ i j, i < j → M i j ≠ 0 → e i < e j) : (reindex e e M).IsUpperTriangular := by
+  intro a b hba
+  rw [reindex_apply, submatrix_apply]
+  by_contra h
+  rcases lt_trichotomy (e.symm a) (e.symm b) with hab | hab | hab
+  · exact (he _ _ hab h).asymm (by simpa using hba)
+  · exact hba.ne (e.symm.injective hab).symm
+  · exact h (hM hab)
+
+/-- Renumbering rows and columns by the same bijection `e` keeps a lower-triangular matrix lower
+triangular when `e` increases from the column to the row of every nonzero entry below the
+diagonal. -/
+theorem IsLowerTriangular.reindex_of_forall_lt {n : Type*} [LinearOrder m] [Preorder n] [Zero R]
+    {M : Matrix m m R} (hM : M.IsLowerTriangular) {e : m ≃ n}
+    (he : ∀ i j, j < i → M i j ≠ 0 → e j < e i) : (reindex e e M).IsLowerTriangular := by
+  intro a b hab
+  rw [OrderDual.toDual_lt_toDual] at hab
+  rw [reindex_apply, submatrix_apply]
+  by_contra h
+  rcases lt_trichotomy (e.symm a) (e.symm b) with hab' | hab' | hab'
+  · exact h (hM (OrderDual.toDual_lt_toDual.2 hab'))
+  · exact hab.ne (e.symm.injective hab')
+  · exact (he _ _ hab' h).asymm (by simpa using hab)
+
 /-- Selecting the same strictly increasing family of rows and columns preserves upper
 unitriangularity. In particular, this applies to principal submatrices and order-preserving
 reindexing. -/
@@ -531,6 +564,14 @@ theorem isNilpotent_of_apply_eq_zero_of_le [Fintype m] [DecidableEq m] {α : Typ
     [LinearOrder α] {b : m → α} {M : Matrix m m S} (hM : ∀ i j, b j ≤ b i → M i j = 0) :
     _root_.IsNilpotent M :=
   ⟨Fintype.card m, pow_card_eq_zero_of_apply_eq_zero_of_le hM⟩
+
+/-- A matrix is nilpotent if its nonzero entries strictly increase a weight in a preorder. -/
+theorem isNilpotent_of_weight_lt [Fintype m] [DecidableEq m] {A : Type*} [Preorder A]
+    {X : Matrix m m S} (f : m → A) (hf : ∀ i j, X i j ≠ 0 → f i < f j) :
+    IsNilpotent X := by
+  obtain ⟨r, _, hr⟩ := TauCeti.exists_injective_nat_lt_of_apply_lt f
+  refine isNilpotent_of_apply_eq_zero_of_le (b := r) fun i j hij ↦ ?_
+  exact not_not.mp fun h ↦ (hr i j (hf i j h)).not_ge hij
 
 /-- The product of two strictly block triangular matrices for the same partition of the indices
 into two blocks, given by a ranking `b : m → Bool`, vanishes. In particular a matrix supported on

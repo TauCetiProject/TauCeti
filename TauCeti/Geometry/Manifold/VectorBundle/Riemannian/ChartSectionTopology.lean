@@ -43,6 +43,8 @@ metrics; it does not assert that smooth sections are open among Cᵏ sections.
 
 * `Bundle.ContMDiffRiemannianMetric.chartCkTopology_eq_induced_ofLE`: the chart Cᵏ topology is
   induced from the section topology on Cᵏ metrics, for `k : ℕ∞`.
+* `Bundle.ContMDiffRiemannianMetric.continuous_ofLE_chartCkTopology`: forgetting regularity is
+  continuous from smooth metrics with the chart Cˡ topology to Cᵏ metrics, for `k ≤ l`.
 * `Bundle.ContMDiffRiemannianMetric.chartCkTopology_eq_frameCkTopology`: the finite-order chart
   and section topologies on the fixed smooth-metric carrier coincide.
 * `Bundle.ContMDiffRiemannianMetric.chartC2Topology_eq_frameCkTopology`: the C² comparison
@@ -51,6 +53,8 @@ metrics; it does not assert that smooth sections are open among Cᵏ sections.
   and section topologies coincide without forgetting regularity.
 * `Bundle.ContMDiffRiemannianMetric.isEmbedding_toSymmetricSection_chartCInfty`: the smooth
   section map is an embedding.
+* `Bundle.ContMDiffRiemannianMetric.continuous_chartCInftyTopology_of_contMDiff`: jointly smooth
+  families of metrics are continuous in the smooth chart topology.
 * `Bundle.ContMDiffRiemannianMetric.isOpenEmbedding_toSymmetricSection_chartCInfty`: on a compact
   manifold it is an open embedding.
 
@@ -297,6 +301,25 @@ theorem chartCkTopology_eq_induced_ofLE [LocallyCompactSpace E] (k : ℕ∞)
         x₀).toContinuousMap).comp hincl).congr fun g ↦ ?_
     exact (chartMetricDerivative_eq k g x₀ m hm).symm
 
+/-- Forgetting regularity is continuous from the chart Cˡ topology on smooth metrics to the
+section topology on Cᵏ metrics, for `k ≤ l`. -/
+theorem continuous_ofLE_chartCkTopology [LocallyCompactSpace E] {k l : ℕ∞} (hkl : k ≤ l)
+    {ι : Type*}
+    (e : ι → Trivialization (symmetricBilinearMaps ℝ E ℝ)
+      (π (symmetricBilinearMaps ℝ E ℝ)
+        (fun x : M ↦ symmetricBilinearMaps ℝ (TangentSpace I x) ℝ)))
+    [∀ i, MemTrivializationAtlas (e i)]
+    (U : ι → Opens M) (hU : ∀ i, (U i : Set M) ⊆ (e i).baseSet)
+    (hcover : ∀ x, ∃ i, x ∈ U i) :
+    letI := chartCkTopology (I := I) (M := M) l
+    letI := frameTopology I k e U hU
+    Continuous fun g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x) ↦
+      g.ofLE (m := (k : ℕ∞ω)) (by exact_mod_cast le_top) := by
+  let _ := chartCkTopology (I := I) (M := M) l
+  let _ := frameTopology I k e U hU
+  rw [continuous_iff_le_induced, ← chartCkTopology_eq_induced_ofLE k e U hU hcover]
+  exact antitone_chartCkTopology hkl
+
 /-- The chart and section definitions of the finite-order topology on smooth metrics agree.
 In particular the chart C² topology is the topology induced from C² symmetric tensor sections. -/
 theorem chartCkTopology_eq_frameCkTopology [LocallyCompactSpace E] (k : ℕ)
@@ -360,6 +383,22 @@ theorem isEmbedding_toSymmetricSection_chartCInfty [LocallyCompactSpace E]
   exact ⟨⟨(chartCInftyTopology_eq_frameTopology e U hU hcover).trans
     (frameTopology_eq_induced_toSymmetricSection (IB := I) (n := ∞) e U hU)⟩,
     toSymmetricSection_injective⟩
+
+/-- **Jointly smooth families of metrics are continuous in the chart C∞ topology**: if
+`(p, x) ↦ (g p).inner x` is smooth on `P × M`, then `p ↦ g p` is continuous. -/
+theorem continuous_chartCInftyTopology_of_contMDiff [LocallyCompactSpace E]
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] {H' : Type*} [TopologicalSpace H']
+    {I' : ModelWithCorners ℝ E' H'} {P : Type*} [TopologicalSpace P] [ChartedSpace H' P]
+    [IsManifold I' ∞ P] {g : P → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)}
+    (hg : ContMDiff (I'.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞
+      fun z : P × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) z.2
+        ((g z.1).inner z.2)) :
+    letI := chartCInftyTopology (I := I) (M := M)
+    Continuous g := by
+  rw [chartCInftyTopology_eq_frameTopology (symTriv (I := I) (M := M)) (chartSourceOpens H)
+    chartSourceOpens_subset_baseSet fun x ↦ ⟨x, by simp⟩]
+  exact continuous_frameTopology_of_contMDiff _ _ _ hg
 
 /-- On a compact manifold the smooth metrics with the chart C∞ topology form an open subspace of
 the smooth sections of `Sym²(T*M)`, with the compact derivative topology of any covering frame

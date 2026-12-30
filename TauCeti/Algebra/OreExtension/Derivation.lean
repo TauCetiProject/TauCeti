@@ -25,8 +25,9 @@ with an adjoined derivation is such a ring.
 For a commutative algebra `A` and Mathlib's `D : Derivation R A A` this is the ring
 `Derivation.OperatorRing D` of linear differential operators `∑ aᵢ Xⁱ`
 (`Derivation.toSigmaDerivation_derivationEquivDerivationLieAlgebra`). It acts on `A`, with `X`
-acting by `D` (`Derivation.operatorRingEnd`, `Derivation.OperatorRing.smul_eq_sum`), and it is
-functorial in `A` (`Derivation.OperatorRing.map`).
+acting by `D` (`Derivation.operatorRingEnd`, `Derivation.OperatorRing.smul_eq_sum`), and more
+generally with `X` acting by `D + a` for a fixed `a : A` (`Derivation.shiftedOperatorRingEnd`). It
+is functorial in `A` (`Derivation.OperatorRing.map`).
 
 ## References
 
@@ -105,6 +106,18 @@ theorem OperatorRing.X_mul_C (a : A) :
     (X : D.OperatorRing) * C a = C a * X + C (D a) := by
   simp [OreExtension.X_mul_C]
 
+/-- The product `X * (a • P)` of the variable with a multiple of a differential operator. -/
+theorem OperatorRing.X_mul_smul (a : A) (P : D.OperatorRing) :
+    X * a • P = a • (X * P) + D a • P := by
+  simp only [smul_eq_C_mul, ← mul_assoc, OperatorRing.X_mul_C, add_mul]
+
+/-- **The classical Miura factorization**: `(X - v) (X + v) = X² - (v² - D v)`. -/
+theorem OperatorRing.X_sub_C_mul_X_add_C {A : Type*} [CommRing A] [Algebra R A]
+    (D : Derivation R A A) (v : A) :
+    (X - C v) * (X + C v) = (X ^ 2 - C (v ^ 2 - D v) : D.OperatorRing) := by
+  simp only [mul_add, sub_mul, OperatorRing.X_mul_C, C_mul, map_sub, pow_two]
+  abel
+
 /-- The action of the differential operators `∑ aᵢ Xⁱ` on `A`, in which `X` acts by `D`. -/
 noncomputable def operatorRingEnd : D.OperatorRing →ₐ[R] Module.End R A :=
   liftAlgHom (Algebra.lmul R A) (D : A →ₗ[R] A) fun a ↦ LinearMap.ext fun b ↦ by
@@ -117,6 +130,38 @@ theorem operatorRingEnd_C (a b : A) : D.operatorRingEnd (C a) b = a * b := by
 @[simp]
 theorem operatorRingEnd_X (b : A) : D.operatorRingEnd X b = D b := by
   simp [operatorRingEnd]
+
+/-- The action of the differential operators `∑ bᵢ Xⁱ` on `A` in which `X` acts by the rank one
+connection `D + a`. For `a = 0` it is `Derivation.operatorRingEnd`. -/
+noncomputable def shiftedOperatorRingEnd (a : A) : D.OperatorRing →ₐ[R] Module.End R A :=
+  liftAlgHom (Algebra.lmul R A) ((D : A →ₗ[R] A) + Algebra.lmul R A a) fun b ↦
+    LinearMap.ext fun c ↦ by simp [mul_comm, mul_left_comm, mul_add, add_comm, add_assoc]
+
+@[simp]
+theorem shiftedOperatorRingEnd_C (a b c : A) : D.shiftedOperatorRingEnd a (C b) c = b * c := by
+  simp [shiftedOperatorRingEnd]
+
+@[simp]
+theorem shiftedOperatorRingEnd_X (a b : A) :
+    D.shiftedOperatorRingEnd a X b = D b + a * b := by
+  simp [shiftedOperatorRingEnd]
+
+@[simp]
+theorem shiftedOperatorRingEnd_zero : D.shiftedOperatorRingEnd 0 = D.operatorRingEnd :=
+  algHom_ext (fun a ↦ LinearMap.ext fun b ↦ by simp) (LinearMap.ext fun b ↦ by simp)
+
+/-- If `D` kills `a`, then the action of `∑ bᵢ Xⁱ` with `X` acting by `D + a` sends `1` to the value
+`∑ bᵢ aⁱ` at `a` of the polynomial with the same coefficients. -/
+theorem shiftedOperatorRingEnd_apply_one {a : A} (ha : D a = 0) (P : D.OperatorRing) :
+    D.shiftedOperatorRingEnd a P 1 = P.toFinsupp.sum fun n b ↦ b * a ^ n := by
+  have hX (n : ℕ) : (D.shiftedOperatorRingEnd a X ^ n) 1 = a ^ n := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ', mul_apply_eq_comp, ih, shiftedOperatorRingEnd_X]
+      simp [D.leibniz_pow, ha, pow_succ']
+  conv_lhs => rw [← sum_monomial_eq P]
+  simp [← C_mul_X_pow_eq_monomial, hX, Finsupp.sum, coeff_def]
 
 namespace OperatorRing
 
@@ -184,6 +229,13 @@ coefficient. -/
 @[simp]
 theorem coeff_map (P : D.OperatorRing) (k : ℕ) : coeff (map φ hφ P) k = φ (coeff P k) :=
   coeff_mapRingHom ..
+
+/-- The coefficients of the image of `P` under the homomorphism induced by `φ`, as a finitely
+supported function. -/
+@[simp]
+theorem toFinsupp_map (P : D.OperatorRing) :
+    (map φ hφ P).toFinsupp = P.toFinsupp.mapRange φ (map_zero φ) :=
+  Finsupp.ext fun n ↦ by simpa [coeff_def] using coeff_map φ hφ P n
 
 /-- The identity of `A` induces the identity of the ring of differential operators. -/
 @[simp]

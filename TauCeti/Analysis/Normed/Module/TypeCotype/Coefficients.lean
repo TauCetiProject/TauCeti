@@ -6,16 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
+public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.Symmetry
 public import TauCeti.MeasureTheory.Function.Lorentz.Embedding
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Analysis.Normed.Module.TypeCotype.Bochner
 import TauCeti.Analysis.Normed.Module.TypeCotype.ContinuousMap
 import TauCeti.MeasureTheory.Function.Lorentz.JointTail
-import TauCeti.MeasureTheory.Function.Lp.PiLp
-import TauCeti.MeasureTheory.Function.LpSeminorm.Count
-import TauCeti.MeasureTheory.Function.LpSeminorm.DisjointSum
 import TauCeti.Probability.RandomSums.FiniteSpace
+import TauCeti.Probability.RandomSums.Norm.Synthesis
 import TauCeti.Probability.RandomSums.UnitRandomization
 
 /-!
@@ -43,6 +42,15 @@ arbitrary measure space `(Ω, μ)` bounds the moment of the random sum with func
   is at most `q ^ (1 / q) L(q, r) C H_q(x) maxᵢ ‖fᵢ‖_r`, where `L(q, r)` is the sharp constant
   `TauCeti.lorentzEmbeddingConstant q r` of the embedding of `L^r` into the normalized Lorentz
   gauge `‖·‖_{q,1} / q`.
+
+The inner moment need not equal the cotype exponent. If `1 ≤ s ≤ ∞` and `C` is instead a cotype
+`q` constant for `ν` of the Bochner space `L^s(E)` over the product law of `ν`, the domination by a
+probability on `ι` holds for `H_s` in place of `H_q`, with the tail integral unchanged
+(`TauCeti.TypeCotype.exists_isProbabilityMeasure_lawNorm_smul_le_of_cot_Lp_le`). If `ν` is any
+field-symmetric law with finite `s`-moment, `1 ≤ s ≤ ∞`, and the Bochner space `L^s(E)` over the
+product law of `ν` has unit cotype `q` with constant `C`, then
+`TauCeti.TypeCotype.eLpNorm_lawNorm_smul_le_of_cot_Lp` gives the second bound for `H_s` in place of
+`H_q`, with the multiplier unchanged.
 
 The first bound uses Minkowski's inequality in the level variable, and the second the sharp
 Lorentz embedding under the probability `ρ` on the index set. No integrability of the `fᵢ` is
@@ -101,6 +109,34 @@ private theorem eNorm_le_lawNorm [TopologicalSpace ι]
   rw [hT, mul_comm]
   exact lawNorm_smul_le_of_forall_norm_le hsymm hs (M := ‖g‖₊) (fun i ↦ g.norm_coe_le_norm i) x
 
+/-- **Pisier domination with a separate random moment.** Let the coefficient law `ν` be invariant
+under all scalars of modulus one and supported in the closed unit ball, let `1 ≤ s ≤ ∞` and
+`1 ≤ q < ∞`, and let the Bochner space `L^s(E)` of the product law have cotype `q` with constant
+`C` for `ν`. Then for every tuple `x` on a nonempty finite index set, some probability measure `ρ`
+on that index set dominates all coefficient changes:
+`H_s((aᵢ xᵢ)ᵢ) ≤ q ^ (1 / q) C H_s(x) ∫₀^∞ ρ {i | |aᵢ| > t} ^ (1 / q) dt` for every `a`.
+
+Since `s` can differ from `q`, one can improve the cotype exponent used for domination without
+changing the random norm being estimated. -/
+theorem exists_isProbabilityMeasure_lawNorm_smul_le_of_cot_Lp_le [Nonempty ι]
+    [MeasurableSpace ι] [MeasurableSingletonClass ι] [Fact (1 ≤ s)] (hsymm : SymmetricLaw 𝕜 id ν)
+    (hν : ∀ᵐ z ∂ν, ‖z‖ ≤ 1) (hq : 1 ≤ q)
+    (hC : cot (Lp E s (Measure.pi fun _ : ι ↦ ν)) ν (.ofReal q) (.ofReal q) ≤ C)
+    (x : ι → E) :
+    ∃ μ : Measure ι, IsProbabilityMeasure μ ∧ ∀ a : ι → 𝕜,
+      lawNorm ν s (fun i ↦ a i • x i) ≤ ENNReal.ofReal (q ^ (1 / q)) * C * lawNorm ν s x *
+        ∫⁻ t in Ioi (0 : ℝ), μ {i | ENNReal.ofReal t < ‖a i‖ₑ} ^ (1 / q) := by
+  let : TopologicalSpace ι := ⊥
+  have : DiscreteTopology ι := ⟨rfl⟩
+  have hmem : MemLp id s ν := MemLp.of_bound aestronglyMeasurable_id 1 (by simpa using hν)
+  obtain ⟨T, hT⟩ := exists_synthesis hmem x
+  obtain ⟨μ, hμ, -, hdom⟩ :=
+    T.exists_isProbabilityMeasure_setLIntegral_bound_of_cot_le hν hq hC
+  refine ⟨μ, hμ, fun a ↦ ?_⟩
+  have h := hdom ⟨a, continuous_of_discreteTopology⟩
+  simp only [hT, ContinuousMap.coe_mk] at h
+  exact h.trans (by gcongr; exact eNorm_le_lawNorm hsymm Fact.out x T hT)
+
 /-- **Pisier's domination for random sums.** Let the coefficient law `ν` be invariant under all
 scalars of modulus one and supported in the closed unit ball, and let `E` have cotype `q` with
 constant `C` for `ν`, where `1 ≤ q < ∞`. Then for every tuple `x` on a nonempty finite index set,
@@ -113,21 +149,13 @@ theorem exists_isProbabilityMeasure_lawNorm_smul_le [Nonempty ι] [MeasurableSpa
       lawNorm ν (.ofReal q) (fun i ↦ a i • x i) ≤
         ENNReal.ofReal (q ^ (1 / q)) * C * lawNorm ν (.ofReal q) x *
           ∫⁻ t in Ioi (0 : ℝ), μ {i | ENNReal.ofReal t < ‖a i‖ₑ} ^ (1 / q) := by
-  let : TopologicalSpace ι := ⊥
-  have : DiscreteTopology ι := ⟨rfl⟩
   have : Fact (1 ≤ ENNReal.ofReal q) := ⟨by simpa using ENNReal.ofReal_le_ofReal hq⟩
   have hmem : MemLp id (.ofReal q) ν := MemLp.of_bound aestronglyMeasurable_id 1 (by simpa using hν)
-  obtain ⟨T, hT⟩ := exists_synthesis hmem x
   -- The Bochner space of the product law inherits the cotype of `E`.
   have hCLp := hmem.cot_Lp_le (E := E) (μ := Measure.pi fun _ : ι ↦ ν) (q := .ofReal q)
     ENNReal.ofReal_ne_top le_rfl
   rw [max_self] at hCLp
-  obtain ⟨μ, hμ, -, hdom⟩ :=
-    T.exists_isProbabilityMeasure_setLIntegral_bound_of_cot_le hν hq (hCLp.trans hC)
-  refine ⟨μ, hμ, fun a ↦ ?_⟩
-  have h := hdom ⟨a, continuous_of_discreteTopology⟩
-  simp only [hT, ContinuousMap.coe_mk] at h
-  exact h.trans (by gcongr; exact eNorm_le_lawNorm hsymm Fact.out x T hT)
+  exact exists_isProbabilityMeasure_lawNorm_smul_le_of_cot_Lp_le hsymm hν hq (hCLp.trans hC) x
 
 section FunctionCoefficients
 
@@ -210,6 +238,35 @@ theorem eLpNorm_lawNorm_smul_le (hsymm : SymmetricLaw 𝕜 id ν)
     _ ≤ K * ⨆ i, eLpNorm (f i) (.ofReal r) μ :=
       mul_le_mul' le_rfl (eLpNorm_eLpNorm_le_iSup ρ f)
 
+/-- **Function coefficients with a separate inner moment.** Let `ν` be a field-symmetric law with
+finite `s`-moment, where `1 ≤ s ≤ ∞`, let `u` be the unit law, and suppose that the Bochner space
+`L^s(E)` over the product law of `ν` has `u`-cotype `q` with constant `C`, where `1 ≤ q < r < ∞`.
+For finitely many scalar functions `fᵢ` on an arbitrary measure space,
+`‖w ↦ H_s((fᵢ(w) xᵢ)ᵢ)‖_r ≤ q ^ (1 / q) L(q, r) C H_s(x) maxᵢ ‖fᵢ‖_r`, where `H_s = lawNorm ν s`
+and `L(q, r) = TauCeti.lorentzEmbeddingConstant q r`. The moment `s` stays the same on both sides,
+so passing to the larger cotype exponent `q` costs no change of moment. -/
+theorem eLpNorm_lawNorm_smul_le_of_cot_Lp {u : Measure 𝕜} [IsProbabilityMeasure u]
+    [Fact (1 ≤ s)] (hν : SymmetricLaw 𝕜 id ν) (hs : MemLp id s ν) (hu : IsUnitLaw u)
+    (hq : 1 ≤ q) {r : ℝ} (hqr : q < r)
+    (hC : cot (Lp E s (Measure.pi fun _ : ι ↦ ν)) u (.ofReal q) (.ofReal q) ≤ C)
+    (f : ι → Ω → 𝕜) (x : ι → E) :
+    eLpNorm (fun w ↦ lawNorm ν s (fun i ↦ f i w • x i)) (.ofReal r) μ ≤
+      ENNReal.ofReal (q ^ (1 / q) * lorentzEmbeddingConstant q r) * C *
+        lawNorm ν s x * ⨆ i, eLpNorm (f i) (.ofReal r) μ := by
+  classical
+  have hq0 : ENNReal.ofReal q ≠ 0 := (ENNReal.ofReal_pos.2 (zero_lt_one.trans_le hq)).ne'
+  -- Apply the estimate to the coordinate generators of the Bochner space.
+  let y (i : ι) := synthesisLp (fun i ↦ hs.comp_measurePreserving
+    (measurePreserving_eval (fun _ : ι ↦ ν) i)) (Pi.single i (x i))
+  have hy (a : ι → 𝕜) : lawNorm u (.ofReal q) (fun i ↦ a i • y i) =
+      lawNorm ν s (fun i ↦ a i • x i) := by
+    simpa only [y, Pi.single_smul, map_smul] using
+      lawNorm_synthesisLp_single hν hs hu.ae_norm_eq_one hq0 fun i ↦ a i • x i
+  have hy1 : lawNorm u (.ofReal q) y = lawNorm ν s x :=
+    lawNorm_synthesisLp_single hν hs hu.ae_norm_eq_one hq0 x
+  simpa only [hy, hy1] using eLpNorm_lawNorm_smul_le (μ := μ) hu.symmetricLaw
+    (hu.ae_norm_eq_one.mono fun _ h ↦ h.le) hq hqr hC f y
+
 end FunctionCoefficients
 
 end Domination
@@ -222,12 +279,12 @@ variable {𝕜 E Ω : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] {ν : Measure 𝕜}
   [IsProbabilityMeasure ν] {q : ℝ} [MeasurableSpace Ω] {μ : Measure Ω}
 
-/-- On disjoint measurable sets of measure `b`, unit coefficients on the `i`-th set turn the random
-norm of a tuple into a function whose `L^q` norm is `b ^ (1 / q)` times the `ℓ^q` norm of the
-tuple, for a law with `q`-th moment one. -/
+/-- On disjoint measurable sets of finite measure `b`, unit coefficients on the `i`-th set turn the
+random norm of a tuple into a function whose `L^q` norm is `b ^ (1 / q)` times the `ℓ^q` norm of
+the tuple, for a law with `q`-th moment one. -/
 private theorem eLpNorm_lawNorm_indicator_one_smul (hν : eLpNorm id (.ofReal q) ν = 1)
     (hq : 1 ≤ q) {n : ℕ} {s : Fin n → Set Ω} {b : ℝ≥0∞} (hsm : ∀ i, MeasurableSet (s i))
-    (hsd : Pairwise (Disjoint on s)) (hs : ∀ i, μ (s i) = b) (x : Fin n → E) :
+    (hsd : Pairwise (Disjoint on s)) (hs : ∀ i, μ (s i) = b) (hb : b ≠ ∞) (x : Fin n → E) :
     eLpNorm (fun w ↦ lawNorm ν (.ofReal q) (fun i ↦ (s i).indicator (fun _ ↦ (1 : 𝕜)) w • x i))
       (.ofReal q) μ = b ^ (1 / q) * ENNReal.ofReal ‖WithLp.toLp (.ofReal q) x‖ := by
   classical
@@ -247,10 +304,10 @@ private theorem eLpNorm_lawNorm_indicator_one_smul (hν : eLpNorm id (.ofReal q)
     rw [htuple, Finset.comp_sum_indicator hsd (fun i ↦ Pi.single i (x i))
       (φ := lawNorm ν (.ofReal q)) lawNorm_zero w]
     simp only [hmeas.lawNorm_single, hν, one_mul]
-  rw [hg, eLpNorm_sum_indicator_const hp0 ENNReal.ofReal_ne_top hsm hsd, ofReal_norm,
-    ← eLpNorm_count_eq_enorm_toLp, eLpNorm_count_eq_tsum hp0 ENNReal.ofReal_ne_top, tsum_fintype]
-  simp only [hs, ← Finset.mul_sum, ENNReal.toReal_ofReal (zero_le_one.trans hq), one_div]
-  exact ENNReal.mul_rpow_of_nonneg _ _ (by positivity)
+  have hμs (i : Fin n) : μ (s i) ≠ ∞ := (hs i).trans_ne hb
+  rw [hg, ← eNorm_sum_indicatorConstLp_eq_eLpNorm hsm hμs hsd,
+    eNorm_sum_indicatorConstLp_of_forall_measure_eq hp0 ENNReal.ofReal_ne_top hsm hμs hsd hs,
+    ENNReal.toReal_ofReal (zero_le_one.trans hq)]
 
 /-- **Cotype from disjoint tests.** Let `ν` have `q`-th moment one, and let the measure space carry,
 for every `n`, `n` pairwise disjoint measurable sets of a common positive finite measure. If the
@@ -282,7 +339,7 @@ theorem cot_le_of_forall_eLpNorm_lawNorm_smul_le (hν : eLpNorm id (.ofReal q) �
       eNorm_ne_top (by rw [hs i]; exact hb)
   have hJ := setLIntegral_iSup_measure_indicator_le (μ := μ) hq0 (fun i ↦ (hs i).le) (1 : 𝕜)
   rw [eNorm_one, one_mul] at hJ
-  have h := (eLpNorm_lawNorm_indicator_one_smul hν hq hsm hsd hs x).symm.trans_le
+  have h := (eLpNorm_lawNorm_indicator_one_smul hν hq hsm hsd hs hb x).symm.trans_le
     ((hA n _ hf x).trans (mul_le_mul' le_rfl hJ))
   rw [mul_comm (b ^ (1 / q))] at h
   exact (ENNReal.mul_le_mul_iff_left hb0' hb').1 h

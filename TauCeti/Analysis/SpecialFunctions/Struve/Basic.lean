@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
@@ -490,6 +491,13 @@ theorem cpow_neg_mul_struveH (ν z : ℂ) :
       regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(z / 2) ^ 2) := by
   rw [struveH_eq_struveAux, cpow_neg_mul_struveAux_self, neg_one_mul]
 
+/-- The branch powers in `z^{−ν−1} 𝐇_ν(z)` cancel for `z ≠ 0`, giving an entire function. -/
+theorem cpow_neg_sub_one_mul_struveH (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    z ^ (-ν - 1) * struveH ν z =
+      regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(z / 2) ^ 2) / 2 ^ (ν + 1) := by
+  rw [cpow_sub _ _ hz, cpow_one, div_mul_eq_mul_div, cpow_neg_mul_struveH]
+  field_simp
+
 /-- The branch powers in `z^{−ν} 𝐋_ν(z)` cancel, including at zero, giving an entire function. -/
 theorem cpow_neg_mul_struveL (ν z : ℂ) :
     z ^ (-ν) * struveL ν z = z / 2 ^ (ν + 1) *
@@ -582,12 +590,10 @@ theorem struveL_eq_mul_struveH_I_mul (ν : ℂ) {z : ℂ} (harg : arg (I * z) = 
   have hIs0 : I * z / 2 ≠ 0 := div_ne_zero (mul_ne_zero I_ne_zero hz) two_ne_zero
   -- the principal logarithm turns by `iπ/2`
   have hlog : log (I * z / 2) = log (z / 2) + π / 2 * I := by
-    have h2 : ((2 : ℝ) : ℂ) = 2 := by norm_num
-    apply Complex.ext
-    · simp [log_re]
-    · rw [log_im, add_im, log_im, ← h2, arg_div_ofReal _ two_pos, arg_div_ofReal _ two_pos,
-        harg]
-      simp
+    rw [mul_div_assoc]
+    apply log_I_mul hs0
+    rw [← ofReal_ofNat, arg_div_ofReal _ two_pos]
+    linarith [arg_le_pi (I * z)]
   have hsq : -(I * z / 2) ^ 2 = (z / 2) ^ 2 := by
     rw [div_pow, div_pow, mul_pow, I_sq]
     ring

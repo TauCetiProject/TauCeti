@@ -224,14 +224,7 @@ theorem projectiveCharpolyRev_eq_pow_of_isNilpotent_sub_smul (f : Module.End R M
     f.projectiveCharpolyRev = (1 - C μ * X) ^ finrank R M := by
   nontriviality R
   rw [projectiveCharpolyRev_eq_reverse_charpoly, Polynomial.reverse, charpoly_natDegree,
-    charpoly_eq_pow_of_isNilpotent_sub_smul f μ hf]
-  have hlinear : (X - C μ : R[X]).reflect 1 = 1 - C μ * X := by
-    rw [reflect_sub, reflect_one_X, reflect_C, pow_one]
-  calc
-    _ = (X - C μ : R[X]).reflect 1 ^ finrank R M := by
-      simpa only [Nat.mul_one] using
-        reflect_pow (X - C μ) (N := 1) (by simp) (finrank R M)
-    _ = _ := congrArg (fun p : R[X] ↦ p ^ finrank R M) hlinear
+    charpoly_eq_pow_of_isNilpotent_sub_smul f μ hf, reflect_X_sub_C_pow]
 
 /-- Over a reduced commutative ring, adding a commuting nilpotent endomorphism of a finite free
 module does not change the characteristic polynomial. -/
@@ -355,3 +348,11 @@ theorem projectiveCharpolyRev_eq_pow_of_isNilpotent_sub_smul_of_isUnit (f : Modu
 end CommRing
 
 end LinearMap
+
+/-- Over a reduced commutative ring, a nilpotent matrix has reversed characteristic
+polynomial `1`. -/
+theorem Matrix.charpolyRev_eq_one_of_isNilpotent {ι R : Type*} [Fintype ι] [DecidableEq ι]
+    [CommRing R] [IsReduced R] {A : Matrix ι ι R} (hA : IsNilpotent A) : A.charpolyRev = 1 := by
+  simpa only [LinearMap.projectiveCharpolyRev_eq_charpolyRev (Pi.basisFun R ι),
+    LinearMap.toMatrix_eq_toMatrix', Matrix.toMatrix'_mulVecLin] using
+    LinearMap.projectiveCharpolyRev_eq_one_of_isNilpotent (A.isNilpotent_mulVecLin_iff.2 hA)

@@ -53,8 +53,10 @@ act strictly on `F` by `f · ω = Φ (f, ω)(end)`, and transport is strictly eq
   restriction of `p` to the part `p ⁻¹' pathComponent b` of `E` over the path component of `b`,
   since every point of `F'` lies over that component
   (`TauCeti.MooreReplacement.Fiber.mem_pathComponent_point`).
-* `TauCeti.MooreReplacement.Fiber.squareMap h g hsq hg`: the map of fibres induced by a map `h`
-  covering a map `g` of the bases, which intertwines the actions through `Ω g`.
+* `TauCeti.MooreReplacement.squareMap h g hsq`: the map `(e, γ) ↦ (h e, g ∘ γ)` of replacements
+  induced by a map `h` covering a map `g` of the bases.
+* `TauCeti.MooreReplacement.Fiber.squareMap h g hsq hg`: the map of fibres it restricts to, which
+  intertwines the actions through `Ω g`.
 * `TauCeti.MooreLiftingFunction.transport`: transport `F' → F` along a lifting function.
 
 ## Main results
@@ -821,6 +823,45 @@ end MooreReplacement.Fiber
 
 /-! ### Maps of fibres covering a map of the bases -/
 
+namespace MooreReplacement
+
+variable {E E' B B' : Type*} [TopologicalSpace E] [TopologicalSpace E'] [TopologicalSpace B]
+  [TopologicalSpace B'] {p : C(E, B)} {p' : C(E', B')}
+
+/-- The map of Moore-path replacements induced by a commutative square: a map `h : E → E'` covering
+`g : B → B'`, that is with `p' ∘ h = g ∘ p`, sends `(e, γ)` to `(h e, g ∘ γ)`. -/
+def squareMap (h : C(E, E')) (g : C(B, B')) (hsq : p'.comp h = g.comp p) :
+    C(MooreReplacement p, MooreReplacement p') :=
+  ⟨fun x ↦ mk (h x.point) (x.path.map g)
+      (((MoorePath.source_map g _).trans (congrArg g (source_path _))).trans
+        (DFunLike.congr_fun hsq _).symm),
+    continuous_mk (h.continuous.comp continuous_point)
+      ((MoorePath.continuous_map g).comp continuous_path) _⟩
+
+@[simp]
+theorem point_squareMap (h : C(E, E')) (g : C(B, B')) (hsq : p'.comp h = g.comp p)
+    (x : MooreReplacement p) : (squareMap h g hsq x).point = h x.point :=
+  point_mk _ _ _
+
+@[simp]
+theorem path_squareMap (h : C(E, E')) (g : C(B, B')) (hsq : p'.comp h = g.comp p)
+    (x : MooreReplacement p) : (squareMap h g hsq x).path = x.path.map g :=
+  path_mk _ _ _
+
+/-- The induced map of replacements covers `g` along the endpoint maps. -/
+@[simp]
+theorem endpoint_comp_squareMap (h : C(E, E')) (g : C(B, B')) (hsq : p'.comp h = g.comp p) :
+    (endpoint p').comp (squareMap h g hsq) = g.comp (endpoint p) :=
+  ContinuousMap.ext fun _ ↦ by simp
+
+/-- The induced map of replacements covers `h` along the projections. -/
+@[simp]
+theorem proj_comp_squareMap (h : C(E, E')) (g : C(B, B')) (hsq : p'.comp h = g.comp p) :
+    (proj p').comp (squareMap h g hsq) = h.comp (proj p) :=
+  ContinuousMap.ext fun _ ↦ by simp
+
+end MooreReplacement
+
 namespace MooreReplacement.Fiber
 
 variable {E E' E'' B B' B'' : Type*} [TopologicalSpace E] [TopologicalSpace E']
@@ -832,27 +873,28 @@ variable {E E' E'' B B' B'' : Type*} [TopologicalSpace E] [TopologicalSpace E']
 `b` to `(h e, g ∘ γ)` in the fibre over `b' = g b`. -/
 def squareMap (h : C(E, E')) (g : C(B, B')) (hsq : p'.comp h = g.comp p) (hg : g b = b') :
     C(Fiber p b, Fiber p' b') :=
-  ⟨fun x ↦ ⟨MooreReplacement.mk (h x.val.point) (x.val.path.map g)
-      (((MoorePath.source_map g _).trans (congrArg g (source_path _))).trans
-        (DFunLike.congr_fun hsq _).symm),
-      (congrArg MoorePath.target (path_mk _ _ _)).trans
-        (((MoorePath.target_map g _).trans (congrArg g (target_path_val x))).trans hg)⟩,
-    (continuous_mk (h.continuous.comp (continuous_point.comp continuous_val))
-      ((MoorePath.continuous_map g).comp (continuous_path.comp continuous_val)) _).subtype_mk _⟩
+  ⟨fun x ↦ mk' (MooreReplacement.squareMap h g hsq x.val)
+      ((congrArg MoorePath.target (MooreReplacement.path_squareMap h g hsq _)).trans
+        (((MoorePath.target_map g _).trans (congrArg g (target_path_val x))).trans hg)),
+    ((MooreReplacement.squareMap h g hsq).continuous.comp continuous_val).subtype_mk _⟩
+
+/-- The induced map of fibres is the restriction of the induced map of replacements. -/
+theorem val_squareMap (h : C(E, E')) (g : C(B, B')) (hsq : p'.comp h = g.comp p)
+    (hg : g b = b') (x : Fiber p b) :
+    (squareMap h g hsq hg x).val = MooreReplacement.squareMap h g hsq x.val :=
+  val_mk' _ _
 
 @[simp]
 theorem point_squareMap (h : C(E, E')) (g : C(B, B')) (hsq : p'.comp h = g.comp p)
     (hg : g b = b') (x : Fiber p b) :
     (squareMap h g hsq hg x).val.point = h x.val.point := by
-  rw [val_eq_subtypeVal]
-  exact point_mk _ _ _
+  rw [val_squareMap, MooreReplacement.point_squareMap]
 
 @[simp]
 theorem path_squareMap (h : C(E, E')) (g : C(B, B')) (hsq : p'.comp h = g.comp p)
     (hg : g b = b') (x : Fiber p b) :
     (squareMap h g hsq hg x).val.path = x.val.path.map g := by
-  rw [val_eq_subtypeVal]
-  exact path_mk _ _ _
+  rw [val_squareMap, MooreReplacement.path_squareMap]
 
 /-- The induced map of fibres intertwines the actions of the Moore loops through the map
 `Ω g : Ω_b B → Ω_{b'} B'`. -/

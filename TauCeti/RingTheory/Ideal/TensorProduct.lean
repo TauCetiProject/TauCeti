@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.TensorProduct.Quotient
 public import TauCeti.Algebra.Module.Submodule.LinearMap.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Kernel
-public import TauCeti.LinearAlgebra.TensorProduct.Submodule
+public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Torsion
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.PicardGroup
@@ -91,6 +91,9 @@ Combining these for an idempotent ideal `K : Ideal R` with `K ≤ (Ideal.span {t
 `R`-module `N` annihilated by `t`, the quotient map `A → A ⧸ I` induces a bijection after
 tensoring with `D ⊗[R] (N ⊗[R] K)` whenever `I ⊆ (algebraMap R A t)` or `algebraMap R A t` is
 radical in `A` (`Ideal.rTensor_mkQ_bijective_of_isIdempotentElem`).
+
+For ideals `I ≤ J` of a commutative ring `A`, one has `(J/I) (A/I ⊗ M) = A/I ⊗ M` exactly when
+`J M = M` (`Ideal.map_smul_top_quotient_tensorProduct_eq_top_iff`).
 
 ## References
 
@@ -424,6 +427,25 @@ theorem smul_top_eq_top_tensorProduct (K : Ideal R) (hQ : K • (⊤ : Submodule
       hq (fun s hs q' _ ↦ ?_) fun _ _ h₁ h₂ ↦ by rw [tmul_add]; exact add_mem h₁ h₂
     rw [tmul_smul, ← algebraMap_smul S s (w ⊗ₜ[R] q')]
     exact Submodule.smul_mem_smul (Ideal.mem_map_of_mem _ hs) Submodule.mem_top
+
+/-- For ideals `I ≤ J` of `A`, the ideal `J/I` of `A/I` satisfies `(J/I) (A/I ⊗ M) = A/I ⊗ M`
+exactly when `J M = M`. -/
+theorem map_smul_top_quotient_tensorProduct_eq_top_iff {A M : Type*} [CommRing A]
+    [AddCommGroup M] [Module A M] {I J : Ideal A} (h : I ≤ J) :
+    J.map (Ideal.Quotient.mk I) • (⊤ : Submodule (A ⧸ I) ((A ⧸ I) ⊗[A] M)) = ⊤ ↔
+      J • (⊤ : Submodule A M) = ⊤ := by
+  -- The map `M → A/I ⊗ M` is surjective with kernel `I M ≤ J M`.
+  let π := TensorProduct.mk A (A ⧸ I) M 1
+  have hπ : LinearMap.range π = ⊤ := LinearMap.range_eq_top.2 <|
+    TensorProduct.mk_surjective A M (A ⧸ I) Ideal.Quotient.mk_surjective
+  have hker : LinearMap.ker π ≤ J • (⊤ : Submodule A M) := by
+    rw [LinearMap.ker_tensorProductMk]
+    exact Submodule.smul_mono_left h
+  have hmap : (J • (⊤ : Submodule A M)).map π = J • ⊤ := by
+    rw [Submodule.map_smul'', Submodule.map_top, hπ]
+  rw [← Submodule.restrictScalars_eq_top_iff A, ← Ideal.Quotient.algebraMap_eq,
+    Ideal.smul_restrictScalars, Submodule.restrictScalars_top, ← hmap,
+    LinearMap.map_eq_top_iff hπ, sup_eq_left.2 hker]
 
 end Ideal
 

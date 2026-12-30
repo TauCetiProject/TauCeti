@@ -75,6 +75,8 @@ Uniqueness is the previous paragraph. For the abelian group `U(1)` these are the
 
 ## Main definitions
 
+* `TauCeti.PrincipalBundle.localPotential A x`: the pullback of a one-form `A` along the preferred
+  section of `P` at `x`, at the point `x`.
 * `TauCeti.PrincipalBundle.relCoord`: the fibre coordinate `h(x) = division G (σ (π x)) x` of `x`
   relative to a section `σ`.
 * `TauCeti.PrincipalBundle.roughSectionConnectionForm`: the rough one-form
@@ -99,6 +101,9 @@ Uniqueness is the previous paragraph. For the abelian group `U(1)` these are the
   potential `a` along `σ`.
 * `TauCeti.PrincipalBundle.existsUnique_isConnectionForm_mpullback_eq`: local potentials which
   transform correctly glue to a unique connection form.
+* `TauCeti.ManifoldTotalSpace.mpullback_fiberwiseMap_section_apply`: for a smooth fibrewise map
+  `f : P → Q`, the local potential along `f ∘ s` of a one-form `A'` on `Q` is the potential of
+  `f^* A'` along `s`. This holds for all smooth fibre bundles.
 
 ## References
 
@@ -114,7 +119,53 @@ noncomputable section
 
 open Bundle Function Manifold MulOpposite Set
 open scoped ContDiff Manifold Topology
-open TauCeti.ManifoldTotalSpace (proj proj_homeomorph proj_smul)
+open TauCeti.ManifoldTotalSpace (fiberwiseMap fiberwiseMap_homeomorph homeomorph proj
+  proj_homeomorph proj_smul)
+
+namespace TauCeti.ManifoldTotalSpace
+
+section LocalPotential
+
+/-! ### Local potentials along the image of a section
+
+These statements use only the smooth fibre bundles, not the actions of the structure groups. -/
+
+variable {B F F' : Type*}
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
+  [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B]
+  {EF : Type*} [NormedAddCommGroup EF] [NormedSpace ℝ EF]
+  {HF : Type*} [TopologicalSpace HF] {IF : ModelWithCorners ℝ EF HF}
+  [TopologicalSpace F] [ChartedSpace HF F] [IsManifold IF ∞ F]
+  {P : B → Type*} [TopologicalSpace (TotalSpace F P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle F P] [ContMDiffFiberBundle ∞ F P IB IF]
+  {EF' : Type*} [NormedAddCommGroup EF'] [NormedSpace ℝ EF']
+  {HF' : Type*} [TopologicalSpace HF'] {IF' : ModelWithCorners ℝ EF' HF'}
+  [TopologicalSpace F'] [ChartedSpace HF' F'] [IsManifold IF' ∞ F']
+  {Q : B → Type*} [TopologicalSpace (TotalSpace F' Q)] [∀ b, TopologicalSpace (Q b)]
+  [FiberBundle F' Q] [ContMDiffFiberBundle ∞ F' Q IB IF']
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  {f : ∀ b, P b → Q b}
+
+/-- **The local potential along `f ∘ s`.** For a section `s` of `P` differentiable at `b`, the
+pullback of a form `η` on `Q` along the section `f ∘ s` of `Q` is, at `b`, the pullback along `s`
+of `f^* η`. -/
+theorem mpullback_fiberwiseMap_section_apply
+    (hf : ContMDiff (IB.prod IF) (IB.prod IF') ∞ (fiberwiseMap (F := F) (F' := F') f))
+    (η : SmoothForm (IB.prod IF') (ManifoldTotalSpace F' Q) V 1) {s : ∀ b, P b} {b : B}
+    (hs : MDifferentiableAt IB (IB.prod IF) (fun y ↦ homeomorph F P ⟨y, s y⟩) b) :
+    mpullback (F := V) IB (IB.prod IF') (fun y ↦ homeomorph F' Q ⟨y, f y (s y)⟩) η.val b =
+      mpullback (F := V) IB (IB.prod IF) (fun y ↦ homeomorph F P ⟨y, s y⟩)
+        (SmoothForm.mpullback _ hf η).val b := by
+  have hfun : (fun y ↦ homeomorph F' Q ⟨y, f y (s y)⟩) =
+      fiberwiseMap (F := F) (F' := F') f ∘ fun y ↦ homeomorph F P ⟨y, s y⟩ :=
+    funext fun y ↦ (fiberwiseMap_homeomorph f ⟨y, s y⟩).symm
+  rw [hfun, mpullback_comp_at hs ((hf _).mdifferentiableAt (by simp)),
+    SmoothForm.coe_mpullback]
+
+end LocalPotential
+
+end TauCeti.ManifoldTotalSpace
 
 namespace TauCeti.PrincipalBundle
 
@@ -131,6 +182,26 @@ variable {B G : Type*}
   {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
   {HM : Type*} [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM}
   {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
+
+/-! ### The local potential along the preferred section -/
+
+/-- The local potential of a `𝔤`-valued one-form `A` along the preferred section of `P` at `x`,
+at the point `x`, as a linear map on the tangent space. -/
+def localPotential (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (x : B) :
+    EB →L[ℝ] EG :=
+  (SmoothForm.degreeOneEquiv A (preferredSection G P x x)).comp
+    (mfderiv IB (IB.prod IG) (preferredSection G P x) x)
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+/-- The local potential of `A` at `x` is the value at `x` of the pullback of `A` along the preferred
+section of `P` at `x`. -/
+theorem localPotential_apply (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
+    (x : B) (v : TangentSpace IB x) :
+    localPotential A x v =
+      mpullback (F := EG) IB (IB.prod IG) (preferredSection G P x) A.val x
+        ![v] := by
+  rw [mpullback_apply_one]
+  exact SmoothForm.degreeOneEquiv_apply_apply_vec A _ _
 
 namespace IsConnectionForm
 
@@ -226,7 +297,7 @@ theorem apply_eq_of_mpullback_apply_eq (hA : IsConnectionForm A) (hA' : IsConnec
     exact (mpullback_apply_one _ _ _ _).symm.trans ((heq _).trans (mpullback_apply_one _ _ _ _))
   -- The point `x` lies in the fibre over `b`, so it is `s b · g` for some `g`.
   obtain ⟨g, rfl⟩ : ∃ g : G, op g • s b = x :=
-    exists_op_smul_eq_of_proj_eq (hsec.self_of_nhds.trans hx.symm)
+    ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G (hsec.self_of_nhds.trans hx.symm)
   -- Equivariance carries the agreement at `s b` to `s b · g`: every tangent vector there is the
   -- right translate of a tangent vector at `s b`.
   refine ContinuousAlternatingMap.ext fun w ↦ ?_

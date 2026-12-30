@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.PositiveCe
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Skeleton
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.ZeroCell
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.SemifreeModel
+import TauCeti.LinearAlgebra.Finsupp.Supported
 
 /-!
 # Brown's theorem for the Brown model of a CW complex
@@ -47,7 +48,7 @@ quasi-isomorphism by the cell-by-cell computations of
 * `TauCeti.exists_mapRange_eq_and_coefficientPairing_cellPathChain_add_differential_sub_mem`: the
   pairing of coefficients with the chains of the cells of one dimension is a quasi-isomorphism onto
   the graded piece of the skeletal filtration, for a CW complex relative to a base.
-* `TauCeti.BrownModel.exists_mem_rowFiniteIndexFiltration_and_fibrationComparison_add_sub_mem`:
+* `TauCeti.BrownModel.isRelativeQuasiIso_fibrationComparison`:
   the fibration comparison of a Brown model whose generators of one index are the cells of one
   dimension is a quasi-isomorphism on that graded piece of the filtrations.
 * `TauCeti.exists_mem_rowFiniteIndexFiltration_and_brownModel_fibrationComparison_add_eq`: the
@@ -72,14 +73,16 @@ noncomputable section
 
 open Set Topology Topology.RelCWComplex Finsupp
 
+universe u
+
 namespace TauCeti
 
 open MooreReplacement
 
 section Cell
 
-variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C D : Set B}
-  [RelCWComplex C D] {H : Type*} {R : Type} [CommRing R]
+variable {E B : Type u} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C D : Set B}
+  [RelCWComplex C D] {H : Type*} {R : Type u} [CommRing R]
   (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (map n j 0)) (p : C(E, B))
 
 /-- **The cells of one dimension.** For the cells of dimension `n` of a CW complex `C` relative to a
@@ -146,90 +149,54 @@ generators of index `n`, such that
 
 * the image of `ι j` agrees with the chain of the cell `TauCeti.cellPathChain τ n j` modulo the
   chains over the `(n - 1)`-skeleton;
-* the generators of index at most `n` do not involve `ι j` in their rows, and the row of `ι j`
-  involves generators of index `< n` only.
+* the row of a generator of index at most `n` involves generators of index `< n` only.
 
 Then the fibration comparison of `M` is a quasi-isomorphism from the coefficients carried by the
 generators of index at most `n` to the chains over the `n`-skeleton, modulo the generators of index
 at most `n - 1` and the chains over the `(n - 1)`-skeleton. -/
-theorem BrownModel.exists_mem_rowFiniteIndexFiltration_and_fibrationComparison_add_sub_mem
+theorem BrownModel.isRelativeQuasiIso_fibrationComparison
     {P : Type*} {ind : P → ℤ} (M : BrownModel B b H R P ind) {φ : P → ℤ}
     (hMφ : ∀ x, M.comparison x ∈ pathFromChainSkeleton b C H R (φ x)) {n : ℕ} {ι : cell C n → P}
     (hι : Function.Injective ι) (hφ : ∀ x, φ x = n ↔ x ∈ range ι)
     (hcell : ∀ j, M.comparison (ι j) - cellPathChain H R τ n j ∈
       pathFromChainSkeleton b C H R ((n : ℤ) - 1))
-    (hin : ∀ x j, φ x ≤ n → M.cocycle.m x (ι j) = 0)
-    (hout : ∀ j y, (n : ℤ) ≤ φ y → M.cocycle.m (ι j) y = 0)
-    {u : P →₀ cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R}
-    (hu : u ∈ rowFiniteIndexFiltration (R := R) φ n)
-    {w : cubicalChainModule (MooreReplacement p) H R}
-    (hw : w ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) n))
-    (hDu : M.cocycle.coefficientDifferential
-      (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u ∈
-        rowFiniteIndexFiltration (R := R) φ ((n : ℤ) - 1))
-    (huw : M.fibrationComparison p u - cubicalChainModuleDifferential (MooreReplacement p) H R w ∈
-      cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) ((n : ℤ) - 1))) :
-    ∃ u' ∈ rowFiniteIndexFiltration (R := R) φ n,
-      ∃ w' ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) n),
-        M.cocycle.coefficientDifferential
-            (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u' - u ∈
-          rowFiniteIndexFiltration (R := R) φ ((n : ℤ) - 1) ∧
-        M.fibrationComparison p u' + cubicalChainModuleDifferential (MooreReplacement p) H R w' -
-            w ∈
-          cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) ((n : ℤ) - 1)) := by
-  classical
-  set hM := cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R
-  -- The coefficients `c` of `u` on the cells of dimension `n`.
-  set c := comapDomain ι u hι.injOn
-  have hu' := sub_mapDomain_comapDomain_mem_rowFiniteIndexFiltration _ hι (fun x ↦ (hφ x).1) hu
-  -- They are cycles, since the differential of `u` vanishes on the cells of dimension `n`.
-  have hc : mapRange.linearMap
-      (cubicalChainModuleDifferential (Fiber p b) (MooreLoopSpace B b) R) c = 0 := by
-    refine Finsupp.ext fun j ↦ ?_
-    rw [mapRange.linearMap_apply, mapRange_apply, comapDomain_apply,
-      ← M.cocycle.coefficientDifferential_apply_of_forall_m_eq_zero hM fun y hy ↦ hin y j
-        (le_of_not_gt fun h ↦ hy ((mem_rowFiniteIndexFiltration_iff _).1 hu y h)),
-      FunLike.coe_zero, Pi.zero_apply]
-    exact (mem_rowFiniteIndexFiltration_iff _).1 hDu (ι j) (by rw [(hφ _).2 ⟨j, rfl⟩]; omega)
-  -- On coefficients on the cells of dimension `n`, the coefficient differential is the
-  -- differential of the coefficients, modulo the generators of index at most `n - 1`.
-  have hD (c : cell C n →₀ cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R) :
-      M.cocycle.coefficientDifferential hM (mapDomain ι c) - mapDomain ι (mapRange.linearMap
-        (cubicalChainModuleDifferential (Fiber p b) (MooreLoopSpace B b) R) c) ∈
-        rowFiniteIndexFiltration (R := R) φ ((n : ℤ) - 1) := by
-    induction c using Finsupp.induction_linear with
-    | zero => simp
-    | add c₁ c₂ h₁ h₂ =>
-      rw [map_add, mapDomain_add, map_add, mapDomain_add, add_sub_add_comm]
-      exact add_mem h₁ h₂
-    | single j σ =>
-      rw [mapDomain_single, mapRange.linearMap_apply, mapRange_single, mapDomain_single]
-      exact (mem_rowFiniteIndexFiltration_iff _).2 fun z hz ↦
-        M.cocycle.coefficientDifferential_single_sub_apply_of_m_eq_zero hM _ _
-          (hout j z (by omega))
+    (hm : ∀ x y, φ x ≤ n → (n : ℤ) ≤ φ y → M.cocycle.m x y = 0) :
+    IsRelativeQuasiIso (M.fibrationComparison p)
+      (M.cocycle.coefficientDifferential
+        (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R))
+      (cubicalChainModuleDifferential (MooreReplacement p) H R)
+      (rowFiniteIndexFiltration φ ((n : ℤ) - 1)) (rowFiniteIndexFiltration φ n)
+      (cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) ((n : ℤ) - 1)))
+      (cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) n)) := by
+  have hφι (j : cell C n) : φ (ι j) = n := (hφ _).2 ⟨j, rfl⟩
   -- Read on coefficients on the cells of dimension `n`, the comparison is the pairing with the
   -- chains of the cells.
   have hΨ := M.fibrationComparison_mapDomain_sub_coefficientPairing_mem τ p hcell
-  obtain ⟨c', w', hw', hc', hcw'⟩ :=
-    exists_mapRange_eq_and_coefficientPairing_cellPathChain_add_differential_sub_mem τ p n c w hc
-      hw (by
-        convert sub_mem (sub_mem huw
-          (M.fibrationComparison_mem_cubicalChainModuleSupportedIn p hMφ hu')) (hΨ c) using 1
-        rw [map_sub]
-        abel)
-  refine ⟨mapDomain ι c', mapDomain_mem_rowFiniteIndexFiltration _
-    (fun j ↦ ((hφ _).2 ⟨j, rfl⟩).le) c', w', hw', ?_, ?_⟩
-  · -- `D u' ≡ d u' = mapDomain (d c') = mapDomain c ≡ u`.
-    convert add_mem (hD c') (neg_mem hu') using 1
-    rw [hc']
-    abel
-  · convert add_mem hcw' (hΨ c') using 1
+  have hΨN (u) (hu : u ∈ rowFiniteIndexFiltration (R := R) φ ((n : ℤ) - 1)) :=
+    M.fibrationComparison_mem_cubicalChainModuleSupportedIn p hMφ hu
+  simp only [rowFiniteIndexFiltration_eq_supported] at hΨN ⊢
+  refine isRelativeQuasiIso_iff.2 fun u hu w hw hDu huw ↦
+    exists_sub_mem_supported_and_add_sub_mem_of_mapDomain R hι (fun j ↦ (hφι j).le)
+      (fun j hj ↦ ?_) (fun x hx ↦ ?_)
+      (fun v hv ↦ RowFiniteTwistingCocycle.coefficientDifferential_sub_mapRange_mem_supported _ _
+        (fun x hx y hy ↦ hm x y hx ?_) hv)
+      hΨN (fun c hc w hw hcw ↦ ?_) hu hw hDu huw
+  · rw [mem_ofPred_eq, hφι] at hj
+    omega
+  · exact (le_iff_eq_or_lt.1 hx).imp (hφ x).1 fun h ↦ Int.le_sub_one_of_lt h
+  · rw [mem_ofPred_eq] at hy
+    omega
+  · obtain ⟨c', w', hw', hc', hcw'⟩ :=
+      exists_mapRange_eq_and_coefficientPairing_cellPathChain_add_differential_sub_mem τ p n c w hc
+        hw (by simpa using sub_mem hcw (hΨ c))
+    refine ⟨c', w', hw', hc', ?_⟩
+    convert add_mem hcw' (hΨ c') using 1
     abel
 
 end Cell
 
-variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C : Set B}
-  [CWComplex C] {H : Type*} {R : Type} [CommRing R]
+variable {E B : Type u} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C : Set B}
+  [CWComplex C] {H : Type*} {R : Type u} [CommRing R]
   (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (map n j 0)) (hC : pathComponent b ⊆ C)
   {p : C(E, B)}
 
@@ -238,31 +205,20 @@ variable (p) in
 fibration comparison is a quasi-isomorphism from the coefficients carried by the cells of dimension
 at most `n` to the chains over the `n`-skeleton, modulo the cells of dimension at most `n - 1` and
 the chains over the `(n - 1)`-skeleton. -/
-private theorem brownModel_exists_of_mem_rowFiniteIndexFiltration (n : ℕ)
-    {u : (Σ n, cell C n) →₀ cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R}
-    (hu : u ∈ rowFiniteIndexFiltration (R := R) (fun x : Σ n, cell C n ↦ (x.1 : ℤ)) n)
-    {w : cubicalChainModule (MooreReplacement p) H R}
-    (hw : w ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) n))
-    (hDu : (brownModel H R τ hC).cocycle.coefficientDifferential
-      (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u ∈
-        rowFiniteIndexFiltration (R := R) (fun x : Σ n, cell C n ↦ (x.1 : ℤ)) ((n : ℤ) - 1))
-    (huw : (brownModel H R τ hC).fibrationComparison p u -
-        cubicalChainModuleDifferential (MooreReplacement p) H R w ∈
-      cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) ((n : ℤ) - 1))) :
-    ∃ u' ∈ rowFiniteIndexFiltration (R := R) (fun x : Σ n, cell C n ↦ (x.1 : ℤ)) n,
-      ∃ w' ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) n),
-        (brownModel H R τ hC).cocycle.coefficientDifferential
-            (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u' - u ∈
-          rowFiniteIndexFiltration (R := R) (fun x : Σ n, cell C n ↦ (x.1 : ℤ)) ((n : ℤ) - 1) ∧
-        (brownModel H R τ hC).fibrationComparison p u' +
-            cubicalChainModuleDifferential (MooreReplacement p) H R w' - w ∈
-          cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) ((n : ℤ) - 1)) :=
-  (brownModel H R τ hC).exists_mem_rowFiniteIndexFiltration_and_fibrationComparison_add_sub_mem τ p
+private theorem isRelativeQuasiIso_brownModel_fibrationComparison (n : ℕ) :
+    IsRelativeQuasiIso ((brownModel H R τ hC).fibrationComparison p)
+      ((brownModel H R τ hC).cocycle.coefficientDifferential
+        (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R))
+      (cubicalChainModuleDifferential (MooreReplacement p) H R)
+      (rowFiniteIndexFiltration (fun x : Σ n, cell C n ↦ (x.1 : ℤ)) ((n : ℤ) - 1))
+      (rowFiniteIndexFiltration (fun x : Σ n, cell C n ↦ (x.1 : ℤ)) n)
+      (cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) ((n : ℤ) - 1)))
+      (cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) n)) :=
+  (brownModel H R τ hC).isRelativeQuasiIso_fibrationComparison τ p
     (brownModel_comparison_mem_pathFromChainSkeleton τ hC) sigma_mk_injective
     (fun _ ↦ by rw [range_sigmaMk, mem_preimage, mem_singleton_iff, Nat.cast_inj])
     (fun j ↦ brownModel_comparison_sub_cellPathChain_mem_pathFromChainSkeleton τ hC ⟨n, j⟩)
-    (fun _ _ h ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le h)
-    (fun _ _ h ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le h) hu hw hDu huw
+    fun _ _ hx hy ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le (hx.trans hy)
 
 variable (p) in
 /-- **Brown's theorem on the stages of the skeletal filtrations, below the stage `0`.** At and
@@ -314,10 +270,10 @@ theorem exists_mem_rowFiniteIndexFiltration_and_brownModel_fibrationComparison_a
       (rowFiniteIndexFiltration_mono _)
       (fun _ _ h ↦ cubicalChainModuleSupportedIn_mono (monotone_preimageSkeleton _ h))
       (fun _ hu _ hw _ _ ↦ brownModel_exists_of_le_neg_one τ hC p le_rfl hu hw)
-      (fun k hk u hu w hw hDu huw ↦ by
+      (fun k hk ↦ by
         obtain ⟨n, rfl⟩ : ∃ n : ℕ, k = (n : ℤ) - 1 := ⟨(k + 1).toNat, by omega⟩
-        rw [sub_add_cancel] at hu hw ⊢
-        exact brownModel_exists_of_mem_rowFiniteIndexFiltration τ hC p n hu hw hDu huw)
+        rw [sub_add_cancel]
+        exact isRelativeQuasiIso_brownModel_fibrationComparison τ hC p n)
       hq u hu w hw hdu huw
 
 /-- **Brown's theorem for the Brown model of a CW complex.** Let `C` be a CW complex in `B`
@@ -345,9 +301,9 @@ theorem exists_coefficientDifferential_eq_and_brownModel_fibrationComparison_add
         cubicalChainModuleDifferential (MooreReplacement p) H R w' = w :=
   BrownModel.exists_coefficientDifferential_eq_and_fibrationComparison_add_eq_of_forall_exists
     (brownModel H R τ hC) p (fun _ ↦ Int.natCast_nonneg _) hpC
-    (fun q hq u hu w hw hDu huw ↦ by
+    (fun q hq ↦ by
       lift q to ℕ using hq
-      exact brownModel_exists_of_mem_rowFiniteIndexFiltration τ hC p q hu hw hDu huw)
+      exact isRelativeQuasiIso_brownModel_fibrationComparison τ hC p q)
     hu hw
 
 /-- **Brown's comparison detects the classes coming from a skeleton.** For Brown's model of a CW

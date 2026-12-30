@@ -10,8 +10,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Rescale
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Action
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Isometry
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Exponential
 
@@ -71,12 +69,12 @@ namespace TauCeti.RiemannianIsometry
 
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'} [J.Boundaryless]
+  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
   [IsContMDiffRiemannianBundle J ∞ F (fun y : N ↦ TangentSpace J y)]
@@ -108,14 +106,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [RiemannianBundle (fun x : N ↦ TangentSpace J x)]
   {f : M → N} {p : M} {r : ℝ}
 
-private theorem mem_ball_zero_iff_linearIsometryEquiv
-    (e : TangentSpace I p ≃ₗᵢ[ℝ] TangentSpace J (f p)) (v : TangentSpace I p) :
-    e v ∈ Metric.ball 0 r ↔ v ∈ Metric.ball 0 r := by
-  simp only [mem_ball_zero_iff, LinearIsometryEquiv.norm_map]
-
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [FiniteDimensional ℝ F] [J.Boundaryless] [IsManifold J ∞ N] [T2Space N]
+  [FiniteDimensional ℝ F] [IsManifold J ∞ N] [T2Space N]
   [IsContMDiffRiemannianBundle J ∞ F (fun x : N ↦ TangentSpace J x)]
 
 /-- A normal ball projects to a normal ball if the projection is injective on its image. -/
@@ -144,32 +137,17 @@ theorem isNormalDomain_ball_and_injOn_of_isNormalDomain_ball
     (hN : IsNormalDomain J N (f p) (Metric.ball 0 r)) :
     IsNormalDomain I M p (Metric.ball 0 r) ∧
       InjOn f (riemannianExp I M p '' Metric.ball 0 r) := by
-  have hr : 0 < r := by simpa using hN.zero_mem
-  obtain ⟨e, he⟩ := hf.exists_linearIsometryEquiv_eq_mfderiv p
-  have heB := mem_ball_zero_iff_linearIsometryEquiv (r := r) e
-  have hcomm : riemannianExp J N (f p) ∘ e = f ∘ riemannianExp I M p := by
-    funext v
-    exact (congrArg (riemannianExp J N (f p)) (he v)).trans (hf.riemannianExp_mfderiv hp v)
-  have hinj : InjOn (f ∘ riemannianExp I M p) (Metric.ball 0 r) := by
-    rw [← hcomm]
-    exact fun u hu v hv huv ↦ e.injective (hN.injOn ((heB u).2 hu) ((heB v).2 hv) huv)
-  have hdom : expDomain I M p = univ := expDomain_eq_univ_iff.2 hp
-  refine ⟨⟨Metric.isOpen_ball, Metric.mem_ball_self hr,
-    (convex_ball _ _).starConvex (Metric.mem_ball_self hr), by rw [hdom]; exact subset_univ _,
-    fun u hu v hv huv ↦ hinj hu hv (congrArg f huv), ?_⟩, ?_⟩
-  · rintro ⟨v, hv⟩
-    have He : IsLocalDiffeomorphAt 𝓘(ℝ, TangentSpace I p) 𝓘(ℝ, TangentSpace J (f p)) ∞ e v := by
-      simpa only [ContinuousLinearEquiv.coe_toDiffeomorph,
-        LinearIsometryEquiv.coe_toContinuousLinearEquiv] using
-        e.toContinuousLinearEquiv.toDiffeomorph.isLocalDiffeomorph v
-    have H := IsLocalDiffeomorphAt.comp (hf := He)
-      (hg := hN.isLocalDiffeomorphOn ⟨e v, (heB v).2 hv⟩)
-    rw [hcomm] at H
-    exact H.of_comp_left
-      (hf.isLocalDiffeomorph (n := ∞) (by simp) le_rfl (riemannianExp I M p v))
-      (continuousAt_riemannianExp (by rw [hdom]; trivial))
-  · rintro _ ⟨u, hu, rfl⟩ _ ⟨v, hv, rfl⟩ h
-    exact congrArg (riemannianExp I M p) (hinj hu hv h)
+  have hball : mfderiv I J f p ⁻¹' Metric.ball 0 r = Metric.ball 0 r := by
+    ext v
+    simp only [mem_preimage, mem_ball_zero_iff, hf.norm_mfderiv]
+  have hM := hf.isNormalDomain_preimage_mfderiv hN (by
+    rw [expDomain_eq_univ_iff.2 hp]; exact subset_univ _)
+  rw [hball] at hM
+  refine ⟨hM, ?_⟩
+  rintro _ ⟨u, hu, rfl⟩ _ ⟨v, hv, rfl⟩ h
+  rw [← hball] at hu hv
+  rw [← hf.riemannianExp_mfderiv hp, ← hf.riemannianExp_mfderiv hp] at h
+  exact congrArg (riemannianExp I M p) (hf.mfderiv_injective p (hN.injOn hu hv h))
 
 /-- For a local Riemannian isometry at a geodesically complete source point, a normal ball
 in the target corresponds to a normal ball in the source on whose exponential image the map
@@ -198,7 +176,7 @@ namespace TauCeti
 
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
@@ -227,6 +205,8 @@ theorem injectivityRadius_eq_injectivityRadiusAt_of_isPretransitive
     injectivityRadius I M = injectivityRadiusAt I M p :=
   le_antisymm (injectivityRadius_le p) (le_injectivityRadius_iff.2 fun q ↦
     (injectivityRadiusAt_eq_of_isPretransitive q p).ge)
+
+variable [I.Boundaryless]
 
 /-- Every homogeneous Riemannian manifold (compact or noncompact; if empty, `inj(M) = ⊤`) has
 strictly positive global injectivity radius. -/
@@ -258,7 +238,7 @@ include hg
 
 /-- The pointwise injectivity radius on `WithMetric g` agrees with that on `M` when `M` carries the
 inner product of `g`. -/
-theorem injectivityRadiusAt_toWithMetric [I.Boundaryless] [T2Space M]
+theorem injectivityRadiusAt_toWithMetric [T2Space M]
     [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] (p : M) :
     injectivityRadiusAt I (WithMetric g) (toWithMetric g p) = injectivityRadiusAt I M p := by
   simpa only [riemannianIsometryOfInner_apply, ofWithMetric_toWithMetric] using
@@ -266,7 +246,7 @@ theorem injectivityRadiusAt_toWithMetric [I.Boundaryless] [T2Space M]
 
 /-- The global injectivity radius on `WithMetric g` agrees with that on `M` when `M` carries the
 inner product of `g`. -/
-theorem injectivityRadius_eq [I.Boundaryless] [T2Space M]
+theorem injectivityRadius_eq [T2Space M]
     [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
     injectivityRadius I (WithMetric g) = injectivityRadius I M :=
   (riemannianIsometryOfInner g hg).injectivityRadius_eq.symm
@@ -282,7 +262,7 @@ include h
 
 /-- Pointwise equal smooth Riemannian metrics have equal pointwise injectivity radius on their
 `WithMetric` copies. -/
-theorem injectivityRadiusAt_congr [I.Boundaryless] [T2Space M] (p : M) :
+theorem injectivityRadiusAt_congr [T2Space M] (p : M) :
     injectivityRadiusAt I (WithMetric g₁) (toWithMetric g₁ p) =
       injectivityRadiusAt I (WithMetric g₂) (toWithMetric g₂ p) := by
   simpa only [riemannianIsometryOfInnerEq_apply, ofWithMetric_toWithMetric] using
@@ -290,7 +270,7 @@ theorem injectivityRadiusAt_congr [I.Boundaryless] [T2Space M] (p : M) :
 
 /-- Pointwise equal smooth Riemannian metrics have equal global injectivity radius on their
 `WithMetric` copies. -/
-theorem injectivityRadius_congr [I.Boundaryless] [T2Space M] :
+theorem injectivityRadius_congr [T2Space M] :
     injectivityRadius I (WithMetric g₁) = injectivityRadius I (WithMetric g₂) :=
   (riemannianIsometryOfInnerEq g₁ g₂ h).injectivityRadius_eq.symm
 
@@ -299,7 +279,7 @@ end InnerEq
 section Rescale
 
 variable (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
-  [I.Boundaryless] [T2Space M]
+  [T2Space M]
 
 /-- **Scaling of the pointwise injectivity radius (`WithMetric` form).** Multiplying a smooth
 Riemannian metric `g` by a positive constant `c` multiplies `inj(p)` by `ENNReal.ofReal √c`. -/
@@ -339,7 +319,7 @@ namespace Bundle.ContMDiffRiemannianMetric
 
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
 
 /-- Pointwise injectivity radius in the `letI`-installed metric `g` equals that of

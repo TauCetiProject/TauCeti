@@ -258,7 +258,7 @@ theorem IsStronglyEven.even_homologyEulerChar_fiber {R : Type u} [CommRing R]
     [C.IsStrictlyGE a] [C.IsStrictlyLE b] (p : PrimeSpectrum R) :
     Even (((ModuleCat.extendScalars (algebraMap R p.asIdeal.ResidueField)).mapHomologicalComplex
       (ComplexShape.up ℤ)).obj C).homologyEulerChar := by
-  rw [CochainComplex.homologyEulerChar_fiber_eq_sum_finrank C (fun _ ↦ inferInstance) a b p]
+  rw [CochainComplex.homologyEulerChar_extendScalars_eq_sum_finrank C (fun _ ↦ inferInstance) a b]
   refine Finset.even_sum _ fun i _ ↦ Even.mul_left ?_ _
   rw [p.asIdeal.finrank_fiber_eq_rankAtStalk]
   exact (hC i p).natCast
