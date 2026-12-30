@@ -28,8 +28,8 @@ by the `q`-binomial theorem. For `μ = 1` these are the parameters of the trivia
 
 ## Main results
 
-* `Representation.HasSphericalCharacter.apply_indicatorDoubleCoset_minusculeDiag`: the eigenvalues
-  of the operators `[K η_j K]`.
+* `Representation.HasSphericalCharacter.apply_indicatorDoubleCoset_minusculeDiag_det`: the
+  eigenvalues of the operators `[K η_j K]`.
 * `Representation.HasSphericalCharacter.glnHeckePolynomial_det`: the Hecke polynomial.
 
 The same computation for a vector on which the unitary group of a CM field acts at a split place
@@ -53,7 +53,7 @@ variable {A : Type*} [CommSemiring A] {μ : Kˣ →* Aˣ}
 
 /-- **The eigenvalues of the minuscule Hecke operators on `μ ∘ det`.** The double coset of
 `diag(π^{(j)}, 1^{(n - j)})` acts by `μ(π)^j [n, j]_q`. -/
-theorem apply_indicatorDoubleCoset_minusculeDiag
+theorem apply_indicatorDoubleCoset_minusculeDiag_det
     (hμ : integralGL R K (Fin n) ≤ (μ.comp GeneralLinearGroup.det).ker)
     (h : (ofLinearCharacter (μ.comp GeneralLinearGroup.det)).HasSphericalCharacter _ θ)
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) {j : ℕ} (hj : j ≤ n) :
@@ -84,7 +84,7 @@ theorem glnHeckePolynomial_det
       ∏ i ∈ Finset.range n, (X - C (μ π * (Nat.card (ResidueField R) : A) ^ i)) := by
   rw [← glnHeckePolynomial_gaussianBinomial]
   congr 1
-  exact funext fun j ↦ h.apply_indicatorDoubleCoset_minusculeDiag hμ hϖ hπ j.is_le
+  exact funext fun j ↦ h.apply_indicatorDoubleCoset_minusculeDiag_det hμ hϖ hπ j.is_le
 
 end CommRing
 

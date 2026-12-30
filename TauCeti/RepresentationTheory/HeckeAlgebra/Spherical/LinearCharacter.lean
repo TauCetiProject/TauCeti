@@ -9,6 +9,8 @@ public import TauCeti.RepresentationTheory.HeckeAlgebra.CoinducedCharacter
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Character
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
+import TauCeti.RepresentationTheory.LinearCharacter.WeightSpace
+
 /-!
 # The spherical Hecke character of a linear character
 
@@ -49,22 +51,6 @@ universe u
 
 variable {G : Type u} [Group G] {K : Subgroup G} {A : Type*} [CommSemiring A] {χ : G →* Aˣ}
 
-/-- If `χ` is trivial on `K`, then `K` fixes every vector of the line of `χ`. -/
-theorem mem_weightSpace_ofLinearCharacter_comp_subtype (hχ : K ≤ χ.ker) (x : A) :
-    x ∈ weightSpace ((ofLinearCharacter χ).comp K.subtype) 1 :=
-  mem_weightSpace_comp_subgroup_subtype_one_iff.2 fun k hk ↦ by
-    simp [MonoidHom.mem_ker.1 (hχ hk)]
-
-/-- The line of `χ` has a nonzero `K`-fixed vector exactly when `χ` is trivial on `K`. -/
-theorem nontrivial_weightSpace_ofLinearCharacter_iff [IsCancelMulZero A] [Nontrivial A] :
-    Nontrivial (weightSpace ((ofLinearCharacter χ).comp K.subtype) 1) ↔ K ≤ χ.ker := by
-  refine ⟨fun h k hk ↦ ?_, fun h ↦ ⟨⟨0, zero_mem _⟩,
-    ⟨1, mem_weightSpace_ofLinearCharacter_comp_subtype h 1⟩, by simp⟩⟩
-  obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).1 (Submodule.nontrivial_iff_ne_bot.1 h)
-  have hk := mem_weightSpace_comp_subgroup_subtype_one_iff.1 hx k hk
-  rw [ofLinearCharacter_apply] at hk
-  exact Units.ext ((mul_eq_right₀ hx0).1 hk)
-
 /-- A Hecke function `f` acts on the line of `χ` by the scalar `∑ q ∈ G ⧸ K, f q * χ q`. -/
 theorem heckeOp_ofLinearCharacter_apply (f : K.HeckeFunctionAlgebra A) (x : A) :
     (ofLinearCharacter χ).heckeOp K f x = (∑ᶠ q : G ⧸ K, f q.out * χ q.out) * x := by
@@ -78,7 +64,7 @@ theorem hasSphericalCharacter_ofLinearCharacter_iff [Nontrivial A] (hχ : K ≤ 
     {θ : K.HeckeFunctionAlgebra A →ₐ[A] A} :
     (ofLinearCharacter χ).HasSphericalCharacter K θ ↔
       ∀ f : K.HeckeFunctionAlgebra A, θ f = ∑ᶠ q : G ⧸ K, f q.out * χ q.out := by
-  have hmem := mem_weightSpace_ofLinearCharacter_comp_subtype hχ
+  have hmem := mem_weightSpace_ofLinearCharacter_comp_subtype_one hχ
   rw [hasSphericalCharacter_iff]
   refine ⟨fun h f ↦ ?_, fun h ↦ ⟨⟨⟨0, hmem 0⟩, ⟨1, hmem 1⟩, by simp⟩, fun f v _ ↦ ?_⟩⟩
   · simpa [heckeOp_ofLinearCharacter_apply] using (h.2 f 1 (hmem 1)).symm
@@ -102,7 +88,8 @@ theorem hasSphericalCharacter_ofLinearCharacter_coindHeckeCharacter [Nontrivial 
 /-- The line of `χ` has a spherical character at `K` exactly when `χ` is trivial on `K`. -/
 theorem exists_hasSphericalCharacter_ofLinearCharacter_iff [IsCancelMulZero A] [Nontrivial A] :
     (∃ θ, (ofLinearCharacter χ).HasSphericalCharacter K θ) ↔ K ≤ χ.ker := by
-  refine ⟨fun ⟨θ, h⟩ ↦ nontrivial_weightSpace_ofLinearCharacter_iff.1 h.nontrivial, fun h ↦ ?_⟩
+  refine ⟨fun ⟨θ, h⟩ ↦ of_not_not fun hK ↦ Submodule.nontrivial_iff_ne_bot.1 h.nontrivial
+    ((weightSpace_ofLinearCharacter_comp_subtype_one_eq_bot_iff χ).2 hK), fun h ↦ ?_⟩
   exact ⟨_, hasSphericalCharacter_ofLinearCharacter_coindHeckeCharacter (B := ⊤) h
     fun g ↦ ⟨g, Subgroup.mem_top g, 1, one_mem K, (mul_one g).symm⟩⟩
 
@@ -113,7 +100,7 @@ theorem HasSphericalCharacter.apply_indicatorDoubleCoset_ofLinearCharacter (hχ 
     (h : (ofLinearCharacter χ).HasSphericalCharacter K θ) (g : G)
     [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] :
     θ (indicatorDoubleCoset K A g) = (ConjAct.toConjAct g • K).relIndex K * χ g := by
-  have hmem := mem_weightSpace_ofLinearCharacter_comp_subtype hχ
+  have hmem := mem_weightSpace_ofLinearCharacter_comp_subtype_one hχ
   have hθ := ((hasSphericalCharacter_iff _ _ _).1 h).2 (indicatorDoubleCoset K A g) 1 (hmem 1)
   have hsum := (ofLinearCharacter χ).map_doubleCosetOperator_apply (.id A) (g := g)
     (fun k hk ↦ mem_weightSpace_comp_subgroup_subtype_one_iff.1 (hmem _) k hk) (hmem 1)

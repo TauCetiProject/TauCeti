@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Artin
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 public import TauCeti.RepresentationTheory.Langlands.FrobeniusSatake
+
+import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.NumberTheory.NumberField.FinitePlace.AbsNorm
 
 /-!
 # Recovery of Hecke character blocks by global reciprocity
@@ -26,7 +28,8 @@ character on Frobenius itself. The comparison in `heckeSatake_map_ofArtin` trans
 recovery to `eq_of_eventually_characterSatake_eq` without ordering the local spectra.
 
 The block `(μ, n)` has the same spectra as the sum of the characters `μ ‖·‖ ^ (n / 2 - j)` for
-`0 ≤ j ≤ n` (`heckeSatake_singleton_eq_heckeSatake_map_normPow`).
+`0 ≤ j ≤ n` (`heckeSatake_singleton_eq_heckeSatake_map_normPow`). For `n ≥ 1` its spectrum at a
+place is never that of `n + 1` copies of one Hecke character (`heckeSatake_singleton_ne_nsmul`).
 -/
 
 public noncomputable section
@@ -41,29 +44,9 @@ variable {K : Type} [Field K] [NumberField K]
 
 variable {L : Type} [Field L] [NumberField L] [Algebra K L] [IsAbelianGalois K L]
 
-/-- At a place where a Hecke character `μ` is unramified, its component takes the same value at
-every uniformizer, namely the value of `μ` on the prime idele class. -/
-theorem GlobalNumberFields.HeckeCharacter.finiteComponent_eq_apply_primeIdeleClass
-    {μ : HeckeCharacter K} {v : HeightOneSpectrum (𝓞 K)} (hv : μ.conductorExponent v = 0)
-    {π : (v.adicCompletion K)ˣ} (hπ : Valued.v (π : v.adicCompletion K) = WithZero.exp (-1)) :
-    μ.finiteComponent v π = μ (primeIdeleClass K v) := by
-  obtain ⟨π', hπ', h⟩ := exists_isUniformizer_primeIdeleClass_eq K v
-  rw [h, ← finiteComponent_apply]
-  exact μ.finiteComponent_eq_of_valued_eq hv
-    (hπ.trans (v.isUniformizer_iff_valued_eq_exp_neg_one.1 hπ').symm)
-
-/-- The norm power `‖·‖ ^ s` takes the value `N(v) ^ (-s)` on the prime idele class at `v`. -/
-theorem GlobalNumberFields.HeckeCharacter.coe_normPow_primeIdeleClass (s : ℂ)
-    (v : HeightOneSpectrum (𝓞 K)) :
-    (HeckeCharacter.normPow K s (primeIdeleClass K v) : ℂ) = (v.asIdeal.absNorm : ℂ) ^ (-s) := by
-  obtain ⟨π, hπ, h⟩ := exists_isUniformizer_primeIdeleClass_eq K v
-  rw [h, ← finiteComponent_apply]
-  exact coe_finiteComponent_normPow_of_valued_eq_exp_neg_one s v
-    (v.isUniformizer_iff_valued_eq_exp_neg_one.1 hπ)
-
 namespace Langlands
 
-open Multiset
+open Multiset Polynomial
 
 /-- The eigenvalues at a finite place of the isobaric sum of Hecke character blocks.
 At a place unramified for all characters these are the Satake parameters. At ramified
@@ -150,6 +133,49 @@ theorem heckeSatake_map_degree_one (v : HeightOneSpectrum (𝓞 K))
     rw [map_cons, map_cons, ← singleton_add, heckeSatake_add, heckeSatake_degree_one, ih,
       singleton_add]
 
+/-- The normalized parameters `q^{n / 2 - j} μ(ϖ_v)` of the block `(μ, n)`, scaled by `q^{n / 2}`,
+are `μ(ϖ_v) q^i` for `0 ≤ i ≤ n`. -/
+theorem prod_map_heckeSatake_singleton (v : HeightOneSpectrum (𝓞 K)) (μ : HeckeCharacter K)
+    (n : ℕ) :
+    ((heckeSatake v {(μ, n)}).map fun z ↦
+        X - C ((Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ n * z)).prod =
+      ∏ i ∈ Finset.range (n + 1),
+        (X - C ((μ (primeIdeleClass K v) : ℂ) * (Ideal.absNorm v.asIdeal : ℂ) ^ i)) := by
+  have hq0 : (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.2 (one_pos.trans v.one_lt_sqrt_absNorm).ne'
+  have hq : (Ideal.absNorm v.asIdeal : ℂ) = (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ 2 := by
+    rw [Complex.sq_ofReal_sqrt (Nat.cast_nonneg _), Complex.ofReal_natCast]
+  -- the weight `n - 2 j`, scaled by `(√q) ^ n`, is `q ^ (n - j)`
+  have hpow {j : ℕ} (hj : j ≤ n) : (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ n *
+      (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ ((n : ℤ) - 2 * j) =
+        (Ideal.absNorm v.asIdeal : ℂ) ^ (n - j) := by
+    have he : (n : ℤ) + (n - 2 * j) = (2 * (n - j) : ℕ) := by omega
+    rw [hq, ← pow_mul, ← zpow_natCast, ← zpow_natCast, ← zpow_add₀ hq0, he]
+  rw [heckeSatake_singleton, twistString_def, Multiset.map_map, Multiset.map_map,
+    ← Finset.range_val, Finset.prod_map_val, ← Finset.prod_range_reflect (fun i ↦ X - C _)]
+  refine Finset.prod_congr rfl fun j hj ↦ ?_
+  simp only [Function.comp_apply, Nat.add_sub_cancel]
+  rw [mul_left_comm, hpow (Finset.mem_range_succ_iff.1 hj)]
+
+/-- **A block of dimension at least two is never scalar.** For `n ≥ 1` the parameters of the block
+`(μ, n)` at any finite place `v` differ from `n + 1` copies of `χ(ϖ_v)`: they contain
+`μ(ϖ_v) q_v^{n / 2}` and `μ(ϖ_v) q_v^{-n / 2}`. For `n = 0` they agree when `χ = μ`. -/
+theorem heckeSatake_singleton_ne_nsmul {n : ℕ} (hn : n ≠ 0) (v : HeightOneSpectrum (𝓞 K))
+    (μ χ : HeckeCharacter K) : heckeSatake v {(μ, n)} ≠ heckeSatake v ((n + 1) • {(χ, 0)}) := by
+  intro h
+  have hq := v.one_lt_sqrt_absNorm
+  -- every weight `k` of the block gives the same number `χ(ϖ)`
+  have hmem (k : ℤ) (hk : k ∈ twistString n) : (μ (primeIdeleClass K v) : ℂ) *
+      (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ k = χ (primeIdeleClass K v) := by
+    have hz : _ ∈ heckeSatake v {(μ, n)} := mem_heckeSatake.2 ⟨μ, k, ⟨n, by simp, hk⟩, rfl⟩
+    rw [h, heckeSatake_nsmul, heckeSatake_degree_one] at hz
+    simpa using Multiset.mem_of_mem_nsmul hz
+  have hpow := (μ (primeIdeleClass K v)).mul_right_inj.1
+    ((hmem n (by simp)).trans (hmem (-n) (by simp; omega)).symm)
+  have hnn : (n : ℤ) = -n :=
+    (zpow_right_inj₀ (one_pos.trans hq) hq.ne').1 (by exact_mod_cast hpow)
+  omega
+
 /-- **A block has the spectra of an isobaric sum of Hecke characters.** At every finite place the
 block `(μ, n)` has the eigenvalues of the sum of the characters `μ ‖·‖ ^ (-k / 2)`, for `k` in the
 twist string `n, n - 2, …, -n`. For `n = 1` these are `μ ‖·‖ ^ (-1 / 2)` and `μ ‖·‖ ^ (1 / 2)`. -/
@@ -158,14 +184,13 @@ theorem heckeSatake_singleton_eq_heckeSatake_map_normPow (v : HeightOneSpectrum 
     heckeSatake v {(μ, n)} = heckeSatake v
       (((twistString n).map fun k : ℤ ↦ μ * HeckeCharacter.normPow K (-(k / 2))).map
         fun χ ↦ (χ, 0)) := by
+  have hpow (k : ℤ) : (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ k =
+      (Ideal.absNorm v.asIdeal : ℂ) ^ (k / 2 : ℂ) := by
+    simp [Real.sqrt_eq_rpow, Complex.ofReal_cpow, ← Complex.cpow_mul_int, div_eq_inv_mul]
   rw [heckeSatake_map_degree_one, heckeSatake_singleton, Multiset.map_map]
   refine map_congr rfl fun k _ ↦ ?_
-  rw [Function.comp_apply, mul_apply, Units.val_mul,
-    HeckeCharacter.coe_normPow_primeIdeleClass, neg_neg, Real.sqrt_eq_rpow,
-    Complex.ofReal_cpow (Nat.cast_nonneg _), Complex.ofReal_natCast, ← Complex.cpow_mul_int]
-  congr 2
-  push_cast
-  ring
+  rw [Function.comp_apply, mul_apply, Units.val_mul, HeckeCharacter.coe_normPow_primeIdeleClass,
+    neg_neg, hpow]
 
 /-- At an unramified prime, the eigenvalues of the Artin pullbacks are computed by
 evaluating the original characters at Frobenius. -/
