@@ -12,9 +12,9 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Orbits
 # Permutation modules with formation coefficients
 
 For a formation and a normal layer with Galois group `Γ`,
-`TauCeti.ClassFieldTheory.Formation.subsingleton_h1_ihom_ofMulAction` gives vanishing
-for maps out of a permutation module if first cohomology vanishes on the layers of
-the point stabilizers.
+`TauCeti.ClassFieldTheory.Formation.subsingleton_groupCohomology_ihom_ofMulAction` gives
+vanishing in degree `n` for maps out of a permutation module if cohomology in degree `n`
+vanishes on the layers of the point stabilizers.
 
 For a layer with Galois group `Γ` and coefficient module `C` in a class formation,
 `TauCeti.ClassFieldTheory.ClassFormation.subsingleton_h1_ihom_ofMulAction` gives
@@ -39,19 +39,20 @@ namespace TauCeti.ClassFieldTheory
 variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
   [TotallyDisconnectedSpace G] {F : Formation G}
 
-/-- For a formation `F`, a normal layer `L` and an `L.Gal`-set `X`, suppose first cohomology
-vanishes on the subgroup layer of every point stabilizer. Then first cohomology vanishes
-for maps from the permutation module on `X` to the coefficient module of `L`. -/
-theorem Formation.subsingleton_h1_ihom_ofMulAction (F : Formation G) (L : NormalLayer G)
-    (X : Type) [MulAction L.Gal X]
-    (h : ∀ x : X, Subsingleton ((L.subgroupLayer (stabilizer L.Gal x)).H F 1)) :
-    Subsingleton (groupCohomology ((Rep.ihom (Rep.ofMulAction ℤ L.Gal X)).obj (L.rep F)) 1) := by
+/-- For a formation `F`, a normal layer `L` and an `L.Gal`-set `X`, suppose degree-`n`
+cohomology vanishes on the subgroup layer of every point stabilizer. Then degree-`n`
+cohomology vanishes for maps from the permutation module on `X` to the coefficient module
+of `L`. -/
+theorem Formation.subsingleton_groupCohomology_ihom_ofMulAction (F : Formation G)
+    (L : NormalLayer G) (X : Type) [MulAction L.Gal X] (n : ℕ)
+    (h : ∀ x : X, Subsingleton ((L.subgroupLayer (stabilizer L.Gal x)).H F n)) :
+    Subsingleton (groupCohomology ((Rep.ihom (Rep.ofMulAction ℤ L.Gal X)).obj (L.rep F)) n) := by
   refine subsingleton_of_forall_eq 0 fun z ↦ ?_
-  refine (Rep.groupCohomologyIhom_eq_zero_iff_of_surjective _ 1
+  refine (Rep.groupCohomologyIhom_eq_zero_iff_of_surjective _ n
     (x := fun x : X ↦ x) (fun q ↦ Quotient.exists_rep q) z).mpr fun x ↦ ?_
-  have : Subsingleton (groupCohomology (Rep.res (stabilizer L.Gal x).subtype (L.rep F)) 1) := by
+  have : Subsingleton (groupCohomology (Rep.res (stabilizer L.Gal x).subtype (L.rep F)) n) := by
     rw [← L.range_galHom_subgroupRestriction (stabilizer L.Gal x)]
-    exact ((L.subgroupRestriction (stabilizer L.Gal x)).cohomologyRangeIso F 1).toLinearEquiv
+    exact ((L.subgroupRestriction (stabilizer L.Gal x)).cohomologyRangeIso F n).toLinearEquiv
       |>.toEquiv.subsingleton_congr.mp (h x)
   exact Subsingleton.elim _ _
 
@@ -60,6 +61,7 @@ the maps from the permutation module on `X` to the coefficient module of `L` van
 theorem ClassFormation.subsingleton_h1_ihom_ofMulAction (cf : ClassFormation F) (L : NormalLayer G)
     (X : Type) [MulAction L.Gal X] :
     Subsingleton (groupCohomology ((Rep.ihom (Rep.ofMulAction ℤ L.Gal X)).obj (L.rep F)) 1) :=
-  F.subsingleton_h1_ihom_ofMulAction L X fun x ↦ cf.h1_subgroupLayer L (stabilizer L.Gal x)
+  F.subsingleton_groupCohomology_ihom_ofMulAction L X 1 fun x ↦
+    cf.h1_subgroupLayer L (stabilizer L.Gal x)
 
 end TauCeti.ClassFieldTheory
