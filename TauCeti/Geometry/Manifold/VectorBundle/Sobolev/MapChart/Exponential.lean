@@ -47,11 +47,10 @@ neighbourhood of `u(M)`
   target (`TauCeti.SobolevSection.zero_mem_expChart_source`,
   `TauCeti.SobolevSection.mem_expChart_target_self`).
 * `TauCeti.SobolevSection.isOpen_expChart_source`: its source is open.
+* `TauCeti.SobolevSection.hasStrictFDerivAt_comp_expChart_apply`: the derivative at `ξ = 0` of
+  `f (exp_u ξ (x))` is `ξ ↦ df (ξ x)`.
 * `TauCeti.SobolevSection.tendsto_nhds_of_eventually_coe_eq_expChart`: it is continuous at the zero
   section for the topology of uniform convergence on the maps `M → N`.
-* `TauCeti.SobolevSection.map_expChart_apply_nhds_zero`: a family of sections `φ k` with `φ 0 = 0`
-  whose derivative at `0` takes every value at `y` gives maps `exp_u (φ k)` whose values at `y` fill
-  a neighbourhood of `u y`.
 * `TauCeti.SobolevSection.contDiffOn_expChart_trans_symm`: the transition map between the
   exponential charts at two smooth maps is smooth, on an open domain
   (`TauCeti.SobolevSection.isOpen_expChart_trans_symm_source`).
@@ -183,6 +182,31 @@ theorem expChart_zero : expChart hu h hU hr 0 = u := by
   exact (congrArg (Manifold.riemannianExp J N (u x)) (congrFun (toSection_zero h) x)).trans
     (Manifold.riemannianExp_zero _)
 
+/-- The value at `exp_u ξ (x)` of a map `f` which is `C¹` at `u x` has a strict derivative at
+`ξ = 0`, which is `ξ ↦ df (ξ x)`. -/
+theorem hasStrictFDerivAt_comp_expChart_apply {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {f : N → G} {x : M} (hf : ContMDiffAt J 𝓘(ℝ, G) 1 f (u x)) :
+    letI L : TangentSpace J (u x) →L[ℝ] G := mvfderiv J f (u x)
+    HasStrictFDerivAt (fun ξ : SobolevSection A volume p 1 ↦ f (expChart hu h hU hr ξ x))
+      (L.comp (evalL h x)) 0 := by
+  let F : TangentSpace J (u x) → G := f ∘ Manifold.riemannianExp J N (u x)
+  have hF : ContDiffAt ℝ 1 F 0 := by
+    refine contMDiffAt_iff_contDiffAt.1 (ContMDiffAt.comp (I' := J) (0 : TangentSpace J (u x))
+      ?_ ((Manifold.contMDiffAt_riemannianExp (Manifold.zero_mem_expDomain _)).of_le (by simp)))
+    rwa [Manifold.riemannianExp_zero]
+  have hF' : HasStrictFDerivAt F (mvfderiv J f (u x)) 0 :=
+    hF.hasStrictFDerivAt (Manifold.hasFDerivAt_comp_riemannianExp_zero
+      (hf.mdifferentiableAt one_ne_zero)) one_ne_zero
+  have h0 : evalL (A := A) h x (0 : SobolevSection A volume p 1) = 0 := map_zero _
+  have h1 := HasStrictFDerivAt.comp (f := evalL (A := A) h x) (g := F)
+    (0 : SobolevSection A volume p 1) (by rw [h0]; exact hF') (evalL h x).hasStrictFDerivAt
+  have hfun : (fun ξ : SobolevSection A volume p 1 ↦ f (expChart hu h hU hr ξ x)) =
+      fun ξ ↦ F (evalL h x ξ) := funext fun ξ ↦
+    congrArg f ((expChart_apply hu h hU hr ξ x).trans
+      (congrArg (Manifold.riemannianExp J N (u x)) (evalL_apply h x ξ).symm))
+  rw [hfun]
+  exact h1
+
 /-- If `u(M) ⊆ U`, then the zero section lies in the source of the exponential chart. -/
 theorem zero_mem_expChart_source (huU : ∀ x, u x ∈ U) :
     0 ∈ (expChart (A := A) hu h hU hr).source := by
@@ -250,28 +274,6 @@ theorem tendsto_nhds_of_eventually_coe_eq_expChart [T2Space M] (huU : ∀ x, u x
   have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
   exact tendsto_nhds_of_eventually_coe_eq_mapChart h _ _ (zero_mem_expChart_source hu h hU hr huU)
     hξ (expChart_zero hu h hU hr).symm hv
-
-/-- **Evaluating maps in the exponential chart is open.** Let `φ` be a map from a Banach space `K`
-to `W^{1,p}(u^* TN)`, strictly differentiable at `0` with `φ 0 = 0`. If the derivative of `φ` at `0`
-followed by evaluation of sections at `y` maps `K` onto `T_{u y} N`, then `k ↦ exp_{u y} (φ k y)`
-maps the neighbourhoods of `0` to the neighbourhoods of `u y`. -/
-theorem map_expChart_apply_nhds_zero {K : Type*} [NormedAddCommGroup K] [NormedSpace ℝ K]
-    [CompleteSpace K] {φ : K → SobolevSection A volume p 1}
-    {φ' : K →L[ℝ] SobolevSection A volume p 1}
-    (hφ : HasStrictFDerivAt φ φ' 0) (hφ0 : φ 0 = 0) {y : M} (hy : u y ∈ U)
-    (hsurj : ∀ w : TangentSpace J (u y), ∃ k, toSection (φ' k) y = w) :
-    map (fun k ↦ expChart hu h hU hr (φ k) y) (𝓝 0) = 𝓝 (u y) := by
-  have : CompleteSpace (TangentSpace J (u y)) := FiniteDimensional.completeSpace ℝ _
-  let L : SobolevSection A volume p 1 →L[ℝ] TangentSpace J (u y) := evalL h y
-  have hL := (L.hasStrictFDerivAt.comp (0 : K) hφ).map_nhds_eq_of_surj <|
-    LinearMap.range_eq_top.2 fun w ↦ (hsurj w).imp fun k hk ↦ (evalL_apply h y (φ' k)).trans hk
-  have hL0 : L (φ 0) = 0 := by rw [hφ0, map_zero]
-  have hexp := (hr (u y) hy).isLocalDiffeomorphOn.isLocalHomeomorphOn.map_nhds_eq
-    (hr (u y) hy).zero_mem
-  rw [hL0] at hL
-  rw [Manifold.riemannianExp_zero, ← hL, map_map] at hexp
-  exact (map_congr (.of_forall fun k ↦ (expChart_apply hu h hU hr (φ k) y).trans
-    (congrArg _ (evalL_apply h y (φ k)).symm))).trans hexp
 
 section Transition
 
