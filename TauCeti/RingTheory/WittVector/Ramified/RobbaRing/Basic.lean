@@ -49,6 +49,8 @@ does not define a topology on `ℛ`; the Fréchet topologies are those of the ri
   `B_(0,r]`.
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.exists_generalLinearGroupMap_of_eq`: an invertible
   matrix over `ℛ` comes from one over some `B_(0,r]`.
+* `TauCeti.RamifiedWittVector.ExtendedRobbaRing.map_uniformizer_zpow`: `O`-algebra maps between the
+  rings `ℛ` preserve the integer powers of `π`.
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.frobeniusEquiv_of`: the Frobenius divides
   exponents by `q`.
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.exists_of_natCard_mul`: every element comes
@@ -239,6 +241,45 @@ theorem of_puncturedDiscUniformizer_zpow_inv (hr : 0 < r) (n : ℤ) :
     of hpow hπ hc hr (((puncturedDiscUniformizer hpow hπ hc r ^ n)⁻¹ : (D r)ˣ) : D r) =
       (((uniformizer hpow hπ hc ^ n)⁻¹ : Rˣ) : R) := by
   simpa only [zpow_neg] using of_puncturedDiscUniformizer_zpow hr (-n)
+
+/-- The inclusion `B_(0,r] → ℛ` preserves the inverse of `π`. -/
+@[simp]
+theorem of_puncturedDiscUniformizer_inv (hr : 0 < r) :
+    of hpow hπ hc hr (((puncturedDiscUniformizer hpow hπ hc r)⁻¹ : (D r)ˣ) : D r) =
+      (((uniformizer hpow hπ hc)⁻¹ : Rˣ) : R) := by
+  simpa only [zpow_one] using of_puncturedDiscUniformizer_zpow_inv hr 1
+
+section Uniformizer
+
+variable {A' : Type*} [CommRing A'] [Algebra O A'] {F' : Type*} [FunLike F' A' ℝ]
+  [RingSeminormClass F' A' ℝ] {f' : F'} {c' : ℝ} {hpow' : IsPowMul f'}
+  {hπ' : algebraMap O A' π = 0} {hc' : c' ∈ Set.Ioo 0 1}
+
+local notation "R'" => ExtendedRobbaRing hpow' hπ' hc'
+
+/-- `O`-algebra maps between relative Robba rings, for instance the Frobenius and the maps induced
+by maps of coefficient algebras, preserve the integer powers of the uniformizer. -/
+@[simp]
+theorem map_uniformizer_zpow {G : Type*} [FunLike G R R'] [AlgHomClass G O R R'] (g : G) (n : ℤ) :
+    g ((uniformizer hpow hπ hc ^ n : Rˣ) : R) = ((uniformizer hpow' hπ' hc' ^ n : R'ˣ) : R') :=
+  Units.map_val_zpow (by simpa using AlgHomClass.commutes g π) n
+
+/-- `O`-algebra maps between relative Robba rings preserve the inverses of the integer powers of the
+uniformizer. This is the simp-normal form of `map_uniformizer_zpow` for negated exponents. -/
+@[simp]
+theorem map_uniformizer_zpow_inv {G : Type*} [FunLike G R R'] [AlgHomClass G O R R'] (g : G)
+    (n : ℤ) :
+    g (((uniformizer hpow hπ hc ^ n)⁻¹ : Rˣ) : R) =
+      (((uniformizer hpow' hπ' hc' ^ n)⁻¹ : R'ˣ) : R') := by
+  simpa only [zpow_neg] using map_uniformizer_zpow g (-n)
+
+/-- `O`-algebra maps between relative Robba rings preserve the inverse of the uniformizer. -/
+@[simp]
+theorem map_uniformizer_inv {G : Type*} [FunLike G R R'] [AlgHomClass G O R R'] (g : G) :
+    g (((uniformizer hpow hπ hc)⁻¹ : Rˣ) : R) = (((uniformizer hpow' hπ' hc')⁻¹ : R'ˣ) : R') := by
+  simpa only [zpow_one] using map_uniformizer_zpow_inv g 1
+
+end Uniformizer
 
 /-- **An invertible matrix over `ℛ` is an invertible matrix over some punctured disc.** -/
 theorem exists_generalLinearGroupMap_of_eq {κ : Type*} [Fintype κ] [DecidableEq κ] (U : GL κ R) :

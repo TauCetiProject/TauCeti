@@ -95,17 +95,28 @@ private theorem exists_restrict_eq_of_mul {M : Matrix κ κ (D r)} {y : κ → D
     M.map (puncturedDiscToInterval hv (hvqv.trans hvr) le_rfl) *ᵥ
       (intervalRingFrobenius hpow hπ hc hv hr ∘ X) -
         puncturedDiscToInterval hv (hvqv.trans hvr) le_rfl ∘ y
+  have hM : (M.map (puncturedDiscToInterval hv (hvqv.trans hvr) le_rfl)).map
+      (intervalRingRestrict hpow hπ hc hv hr (hvqv.trans hvr) le_rfl le_rfl) = M.map res := by
+    ext i j
+    simp only [Matrix.map_apply, intervalRingRestrict_puncturedDiscToInterval]
+  have hφ : intervalRingRestrict hpow hπ hc hv hr (hvqv.trans hvr) le_rfl le_rfl ∘
+      intervalRingFrobenius hpow hπ hc hv hr ∘ X = boundaryFrobenius hpow hπ hc hr ∘ x := by
+    ext i
+    simp only [Function.comp_apply, ← hX, boundaryFrobenius_apply,
+      intervalRingRestrict_intervalRingFrobenius, intervalRingRestrict_intervalRingRestrict]
   have hZ (i : κ) : intervalRingRestrict hpow hπ hc hv hr hvqv hvr le_rfl (Z i) =
       intervalRingRestrict hpow hπ hc _ _ le_rfl hvr r≤qr (X i) := by
     refine intervalRingRestrict_injective hvr le_rfl le_rfl ?_
-    have h := congrFun hx i
-    simp only [Pi.sub_apply, Function.comp_apply, sub_eq_iff_eq_add, ← hX, boundaryRestrict_apply,
-      boundaryFrobenius_apply, intervalRingRestrict_intervalRingRestrict, Matrix.mulVec, dotProduct,
-      Matrix.map_apply] at h
-    simp only [Z, Pi.sub_apply, Matrix.mulVec, dotProduct, Matrix.map_apply, map_sub, map_sum,
-      map_mul, Function.comp_apply, intervalRingRestrict_puncturedDiscToInterval,
-      intervalRingRestrict_intervalRingFrobenius, intervalRingRestrict_intervalRingRestrict, h,
-      add_sub_cancel_left]
+    have h := RingHom.map_mulVec
+      (intervalRingRestrict hpow hπ hc hv hr (hvqv.trans hvr) le_rfl le_rfl).toRingHom
+      (M.map (puncturedDiscToInterval hv (hvqv.trans hvr) le_rfl))
+      (intervalRingFrobenius hpow hπ hc hv hr ∘ X) i
+    simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hM, hφ] at h
+    simp only [Z, Pi.sub_apply, Function.comp_apply, map_sub, h,
+      intervalRingRestrict_intervalRingRestrict, intervalRingRestrict_puncturedDiscToInterval]
+    rw [sub_eq_iff_eq_add, ← sub_eq_iff_eq_add']
+    simpa only [Pi.sub_apply, Function.comp_apply, boundaryRestrict_apply, ← hX,
+      intervalRingRestrict_intervalRingRestrict] using congrFun hx i
   choose X' hX' using fun i ↦ (existsUnique_intervalRingRestrict_eq hvqv hvr r≤qr (hZ i)).exists
   refine ⟨X', fun i ↦ ?_⟩
   rw [← hX, ← (hX' i).2, intervalRingRestrict_intervalRingRestrict]
@@ -156,12 +167,18 @@ theorem existsUnique_mulVec_puncturedDiscFrobenius_sub_eq {M : Matrix κ κ (D r
     puncturedDiscToInterval_injective hr r≤qr le_rfl (congrFun (hX'.1.trans hXx.symm) i)⟩
   -- The equation holds on the circle with exponent `r`, hence on the punctured disc.
   refine funext fun i ↦ puncturedDiscToInterval_injective hr le_rfl le_rfl ?_
-  have h := congrFun hx i
-  simp only [← hXx, Pi.sub_apply, Function.comp_apply, boundaryRestrict_apply,
-    boundaryFrobenius_apply, intervalRingRestrict_puncturedDiscToInterval, Matrix.mulVec,
-    dotProduct, Matrix.map_apply] at h
-  simpa only [Pi.sub_apply, Matrix.mulVec, dotProduct, map_sub, map_sum, map_mul,
-    Function.comp_apply, puncturedDiscToInterval_puncturedDiscFrobenius,
-    puncturedDiscToInterval_puncturedDiscRestrict] using h
+  have hφ : res ∘ puncturedDiscFrobenius hpow hπ hc r ∘ X =
+      boundaryFrobenius hpow hπ hc hr ∘ x := by
+    ext i
+    simp only [← hXx, Function.comp_apply, boundaryFrobenius_apply,
+      puncturedDiscToInterval_puncturedDiscFrobenius, intervalRingRestrict_puncturedDiscToInterval]
+  have h := RingHom.map_mulVec
+    (puncturedDiscToInterval hr le_rfl le_rfl : D r →ₐ[_] IntervalRing hpow hπ hc hr hr).toRingHom M
+    (puncturedDiscFrobenius hpow hπ hc r ∘ X) i
+  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hφ] at h
+  rw [Pi.sub_apply, map_sub, h]
+  simpa only [← hXx, Pi.sub_apply, Function.comp_apply, boundaryRestrict_apply,
+    intervalRingRestrict_puncturedDiscToInterval, puncturedDiscToInterval_puncturedDiscRestrict]
+    using congrFun hx i
 
 end TauCeti.RamifiedWittVector

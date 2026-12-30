@@ -347,6 +347,7 @@ theorem norm_intervalRingUniformizer_zpow_mul (n : ℤ) (x : B) :
 
 /-- Multiplication by an integer power `π ^ n` multiplies the norm of a vector over `B_[r,s]` by
 `c ^ n`. -/
+@[simp]
 theorem norm_intervalRingUniformizer_zpow_smul {κ : Type*} [Fintype κ] (n : ℤ) (v : κ → B) :
     ‖intervalRingUniformizer hpow hπ hc hr hs ^ n • v‖ = c ^ n * ‖v‖ := by
   have hle (n : ℤ) (v : κ → B) :
@@ -358,8 +359,14 @@ theorem norm_intervalRingUniformizer_zpow_smul {κ : Type*} [Fintype κ] (n : �
     exact norm_le_pi_norm v i
   refine (hle n v).antisymm ?_
   have := hle (-n) (intervalRingUniformizer hpow hπ hc hr hs ^ n • v)
-  rwa [smul_smul, ← zpow_add, neg_add_cancel, zpow_zero, one_smul, zpow_neg,
-    le_inv_mul_iff₀ (zpow_pos hc.1 n)] at this
+  rwa [zpow_neg, inv_smul_smul, zpow_neg, le_inv_mul_iff₀ (zpow_pos hc.1 n)] at this
+
+/-- Multiplication by the inverse of `π ^ n` divides the norm of a vector over `B_[r,s]` by `c ^ n`.
+This is the simp-normal form of `norm_intervalRingUniformizer_zpow_smul` for the exponent `-n`. -/
+@[simp]
+theorem norm_intervalRingUniformizer_zpow_inv_smul {κ : Type*} [Fintype κ] (n : ℤ) (v : κ → B) :
+    ‖(intervalRingUniformizer hpow hπ hc hr hs ^ n)⁻¹ • v‖ = (c ^ n)⁻¹ * ‖v‖ := by
+  simpa only [zpow_neg] using norm_intervalRingUniformizer_zpow_smul hpow hπ hc hr hs (-n) v
 
 /-- Multiplication by the inverse of `π ^ n` divides the norm of `B_[r,s]` by `c ^ n`. This is the
 simp-normal form of `norm_intervalRingUniformizer_zpow_mul` for the exponent `-n`. -/

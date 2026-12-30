@@ -97,8 +97,8 @@ private theorem zpow_smul_mulVec_sub_eq (U : Matrix κ κ B₁) (n : ℤ) (a b :
     simp only [Function.comp_apply, Pi.sub_apply, Pi.smul_apply, Units.smul_def, smul_eq_mul,
       map_sub, map_mul, map_intervalRingUniformizer_zpow]
     exact congrArg _ (RingHom.map_mulVec (g : B₁ →+* B₀) U b i)
-  rw [h, h, Matrix.mulVec_sub, Matrix.mulVec_smul, smul_sub, smul_smul, ← zpow_add,
-    neg_add_cancel, zpow_zero, one_smul, Matrix.mulVec_add]
+  rw [h, h, Matrix.mulVec_sub, Matrix.mulVec_smul, smul_sub, zpow_neg, inv_smul_smul,
+    Matrix.mulVec_add]
   abel
 
 open scoped Matrix.Norms.Elementwise in
