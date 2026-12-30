@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Geometry.Manifold.Complex.TotallyReal.FlatChart
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.FDeriv.CircleMap
 import TauCeti.Analysis.Calculus.FDeriv.Inv
 import TauCeti.Analysis.Calculus.FDeriv.Puncture
@@ -58,8 +59,9 @@ the boundary condition, and the point is to show that `u` converges.
   (`TauCeti.IsTotallyRealFlatChart.exists_pos_contDiffOn_update_inter_of_tendsto_of_finite_energy`).
 
 The proof uses only that `L` is closed and has a flat chart at each point of `L ∩ K`
-(`TauCeti.IsTotallyRealFlatChart`), and the result is stated in this generality in
-`TauCeti.exists_contDiffOn_update_inter_of_finite_energy_of_flatChart`.
+(`TauCeti.IsTotallyRealFlatChart`), and both results are stated in this generality, in
+`TauCeti.exists_contDiffOn_update_inter_of_finite_energy_of_flatChart` and
+`TauCeti.exists_contDiffOn_update_comp_neg_inv_inter_of_finite_energy_of_flatChart`.
 
 ## Main results
 
@@ -67,10 +69,13 @@ The proof uses only that `L` is closed and has a flat chart at each point of `L 
 * `TauCeti.exists_tendsto_of_finite_energy_of_flatChart`: convergence at the puncture.
 * `TauCeti.exists_contDiffOn_update_inter_of_finite_energy_of_flatChart`: removal of a finite-energy
   boundary puncture for a closed set with flat charts.
+* `TauCeti.exists_contDiffOn_update_comp_neg_inv_inter_of_finite_energy_of_flatChart`: removal of
+  the singularity at the end of a finite-energy half-plane for a closed set with flat charts.
 * `TauCeti.exists_contDiffOn_update_inter_of_finite_energy_of_isMaximalTotallyReal`: removal of a
   finite-energy boundary puncture for the closed image of a smooth embedding.
 * `TauCeti.exists_contDiffOn_update_comp_neg_inv_inter_of_finite_energy_of_isMaximalTotallyReal`:
-  removal of the singularity at the end of a finite-energy half-plane.
+  removal of the singularity at the end of a finite-energy half-plane for the closed image of a
+  smooth embedding.
 
 ## References
 
@@ -161,15 +166,6 @@ private theorem tendsto_norm_sub_mul_norm_fderivWithin_nhdsWithin_of_flatChart (
     (fun z hz ↦ hM _ (huK hz))
     (tendsto_norm_sub_mul_norm_fderivWithin_one_nhdsWithin_of_sq_le hδ hR henergy hmean)
 
-omit [FiniteDimensional ℝ W] in
-/-- A `C³` curve on the punctured half-disc is differentiable within the closed upper half-plane. -/
-private theorem differentiableWithinAt_of_contDiffOn_inter_ball_diff
-    (hu : ContDiffOn ℝ 3 u ({z | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀}))) {z : ℂ}
-    (hz : z ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀})) :
-    DifferentiableWithinAt ℝ u {z | 0 ≤ z.im} z :=
-  (differentiableWithinAt_inter ((isOpen_ball.sdiff isClosed_singleton).mem_nhds hz.2)).1
-    ((hu.differentiableOn (by norm_num)) z hz)
-
 /-- **Pointwise decay at a boundary puncture on a totally real submanifold.** Let `J` be a `C²`
 field of endomorphisms on an open subset `Ω` of a finite-dimensional real normed space, `K ⊆ Ω`
 compact with `J² = -1` on `K`, and `L` a closed set with a flat chart at each point of `L ∩ K`. Let
@@ -206,7 +202,8 @@ theorem exists_pos_norm_fderivWithin_le_rpow_of_flatChart (hΩ : IsOpen Ω)
     (by norm_num) (hK.inter_left hL) inter_subset_left hΩ (inter_subset_right.trans hKΩ)
     hJ.continuousOn hchart
   obtain ⟨r, hr, hrR, hmaps⟩ := exists_pos_mapsTo_thickening_inter_of_tendsto hx₀ hR
-    (fun _ ↦ differentiableWithinAt_of_contDiffOn_inter_ball_diff hu) huL huK hd hη
+    (fun _ ↦ hu.differentiableWithinAt_of_inter (by norm_num)
+      (isOpen_ball.sdiff isClosed_singleton)) huL huK hd hη
   have hsub : ball x₀ r \ {x₀} ⊆ ball x₀ R \ {x₀} := sdiff_subset_sdiff_left (ball_subset_ball hrR)
   have hsub' := inter_subset_inter_right {z : ℂ | 0 ≤ z.im} hsub
   -- Stokes' formula with `β` gives power decay of the energy, hence of the derivative.
@@ -247,7 +244,7 @@ theorem exists_tendsto_of_finite_energy_of_flatChart (hΩ : IsOpen Ω)
     hKΩ hsq hL hchart hx₀ hR hu hCR huL huK henergy
   have hdiff (z : ℂ) (hz : z ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball x₀ ε \ {x₀})) :
       DifferentiableWithinAt ℝ u {z | 0 ≤ z.im} z :=
-    differentiableWithinAt_of_contDiffOn_inter_ball_diff hu
+    hu.differentiableWithinAt_of_inter (by norm_num) (isOpen_ball.sdiff isClosed_singleton)
       ⟨hz.1, ball_subset_ball hεR hz.2.1, hz.2.2⟩
   have hrad := integrableOn_deriv_radial_of_norm_fderivWithin_le_rpow (v := 1) hα (by simp)
     (fun t _ ↦ by simp [hx₀]) hdiff hB
@@ -298,6 +295,56 @@ theorem exists_contDiffOn_update_inter_of_finite_energy_of_flatChart {ℓ : ℕ�
       (fun y hy ↦ hsq y (hΩe hy)) (by simpa using ⟨hqe, hKΩ hq.2⟩) hq.1 hR hx₀ hu hCR huL henergy
       hlim⟩
 
+/-- **Removal of the singularity at the end of a half-plane, on a set with flat charts.** Let `J`,
+`K` and `L` be as in `TauCeti.exists_contDiffOn_update_inter_of_finite_energy_of_flatChart`, and let
+`u` be a `C³` solution of `∂ₜu = J(u) ∂ₛu` on the part `{0 ≤ im z} ∩ {‖z‖ > R}` of the closed upper
+half-plane outside a disc, mapping the real axis into `L` and the whole set into `K`, of finite
+energy. Then `u` has a limit `q ∈ L ∩ K` at infinity within the closed upper half-plane, and the map
+`w ↦ u (-w⁻¹)`, filled with `q` at `0`, is a `C^ℓ` solution of the Cauchy–Riemann equation on some
+half-disc `{0 ≤ im w} ∩ B_r(0)`. -/
+theorem exists_contDiffOn_update_comp_neg_inv_inter_of_finite_energy_of_flatChart {ℓ : ℕ∞}
+    (hℓ : 2 ≤ ℓ) (hΩ : IsOpen Ω) (hJ : ContDiffOn ℝ ℓ J Ω) (hK : IsCompact K) (hKΩ : K ⊆ Ω)
+    (hsq : ∀ y ∈ Ω, ∀ w, J y (J y w) = -w) (hL : IsClosed L)
+    (hchart : ∀ p ∈ L ∩ K, ∃ e : OpenPartialHomeomorph (WithLp 2 (V × V)) W,
+      p ∈ e.target ∧ IsTotallyRealFlatChart ℓ J L e)
+    (hu : ContDiffOn ℝ 3 u ({z | 0 ≤ z.im} ∩ (closedBall 0 R)ᶜ))
+    (hCR : ∀ z ∈ {z : ℂ | 0 ≤ z.im} ∩ (closedBall 0 R)ᶜ,
+      fderivWithin ℝ u {z | 0 ≤ z.im} z I = J (u z) (fderivWithin ℝ u {z | 0 ≤ z.im} z 1))
+    (huL : ∀ z ∈ (closedBall (0 : ℂ) R)ᶜ, z.im = 0 → u z ∈ L)
+    (huK : MapsTo u ({z | 0 ≤ z.im} ∩ (closedBall 0 R)ᶜ) K)
+    (henergy : IntegrableOn (fun z ↦ ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2)
+      ({z | 0 ≤ z.im} ∩ (closedBall 0 R)ᶜ)) :
+    ∃ q ∈ L ∩ K, Tendsto u (cocompact ℂ ⊓ 𝓟 {z | 0 ≤ z.im}) (𝓝 q) ∧ ∃ r > 0,
+      ContDiffOn ℝ ℓ (Function.update (fun w ↦ u (-w⁻¹)) 0 q)
+        ({z : ℂ | 0 ≤ z.im} ∩ ball 0 r) ∧
+      ∀ w ∈ {z : ℂ | 0 ≤ z.im} ∩ ball 0 r,
+        fderivWithin ℝ (Function.update (fun w ↦ u (-w⁻¹)) 0 q) {z | 0 ≤ z.im} w I =
+          J (Function.update (fun w ↦ u (-w⁻¹)) 0 q w)
+            (fderivWithin ℝ (Function.update (fun w ↦ u (-w⁻¹)) 0 q) {z | 0 ≤ z.im} w 1) := by
+  -- Enlarging `R`, assume that it is positive.
+  wlog hR : 0 < R generalizing R
+  · have hS := inter_subset_inter_right {z : ℂ | 0 ≤ z.im} (compl_subset_compl.2
+      (closedBall_subset_closedBall (x := (0 : ℂ)) (by linarith : R ≤ 1)))
+    exact this (hu.mono hS) (fun z hz ↦ hCR z (hS hz))
+      (fun z hz hz0 ↦ huL z (hS ⟨hz0.ge, hz⟩).2 hz0) (huK.mono_left hS)
+      (henergy.mono_set hS) one_pos
+  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn (hJ.continuousOn.mono hKΩ)
+  have hDS := mapsTo_neg_inv_inter_ball_diff_singleton R
+  -- The inverted map is a finite-energy boundary puncture at `0`.
+  obtain ⟨q, hq, hlim, r, hr, -, h⟩ :=
+    exists_contDiffOn_update_inter_of_finite_energy_of_flatChart hℓ hΩ hJ hK hKΩ hsq hL hchart
+      zero_im (inv_pos.2 hR) hu.comp_neg_inv_inter_ball_diff_singleton
+      (fun w hw ↦ fderivWithin_comp_neg_inv_apply_I_eq hw.2.2
+        ((hu.differentiableOn (by norm_num)).differentiableWithinAt_setOf_im_nonneg_neg_inv hw)
+        (fun _ hz ↦ im_neg_inv_nonneg.2 hz) (uniqueDiffOn_setOfPred_le_im 0 w hw.1)
+        (hCR _ (hDS hw)) (hsq _ (hKΩ (huK (hDS hw)))))
+      (fun w hw hw0 ↦ huL _ (hDS ⟨hw0.ge, hw⟩).2 (by simp [Complex.inv_im, hw0])) (huK.comp hDS)
+      (integrableOn_norm_fderivWithin_comp_neg_inv_apply_one_sq (hu.of_le (by norm_num)) hCR
+        (fun z hz ↦ hM _ (huK hz)) henergy)
+  refine ⟨q, hq, ?_, r, hr, h⟩
+  rw [← Metric.cobounded_eq_cocompact]
+  exact (hlim.comp tendsto_neg_inv_cobounded).congr fun z ↦ by simp
+
 end FlatCharts
 
 section Embedding
@@ -306,6 +353,20 @@ variable {E H N W : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [TopologicalSpace H] {I' : ModelWithCorners ℝ E H} [I'.Boundaryless] [TopologicalSpace N]
   [ChartedSpace H N] [IsManifold I' ∞ N] [NormedAddCommGroup W] [NormedSpace ℝ W]
   [FiniteDimensional ℝ W] {f : N → W} {J : W → W →L[ℝ] W} {K Ω : Set W} {u : ℂ → W} {ℓ : ℕ∞}
+
+/-- The image of a smooth embedding has a flat chart at each of its points in `K` where its tangent
+space is maximal totally real. -/
+private theorem forall_exists_isTotallyRealFlatChart_range
+    (hf : IsSmoothEmbedding I' 𝓘(ℝ, W) ∞ f) (hΩ : IsOpen Ω) (hJ : ContDiffOn ℝ (ℓ + 1) J Ω)
+    (hKΩ : K ⊆ Ω) (hsq : ∀ y ∈ Ω, ∀ w, J y (J y w) = -w)
+    (htr : ∀ x, f x ∈ K →
+      IsMaximalTotallyReal (J (f x)).toLinearMap (mfderiv I' 𝓘(ℝ, W) f x).range) :
+    ∀ p ∈ range f ∩ K, ∃ e : OpenPartialHomeomorph (WithLp 2
+      (EuclideanSpace ℝ (Fin (finrank ℝ E)) × EuclideanSpace ℝ (Fin (finrank ℝ E)))) W,
+      p ∈ e.target ∧ IsTotallyRealFlatChart ℓ J (range f) e := by
+  rintro _ ⟨⟨x, rfl⟩, hxK⟩
+  obtain ⟨e, hxe, -, he⟩ := exists_isTotallyRealFlatChart_range hf hΩ (hKΩ hxK) hJ hsq (htr x hxK)
+  exact ⟨e, hxe, he⟩
 
 /-- **Removal of boundary punctures at a curved totally real boundary.** Let `f` be a smooth
 embedding with closed image, as of a compact manifold, of a manifold without boundary into a
@@ -339,12 +400,9 @@ theorem exists_contDiffOn_update_inter_of_finite_energy_of_isMaximalTotallyReal 
         fderivWithin ℝ (Function.update u x₀ q) {z | 0 ≤ z.im} z I =
           J (Function.update u x₀ q z)
             (fderivWithin ℝ (Function.update u x₀ q) {z | 0 ≤ z.im} z 1) := by
-  refine exists_contDiffOn_update_inter_of_finite_energy_of_flatChart
-    (V := EuclideanSpace ℝ (Fin (finrank ℝ E))) hℓ hΩ (hJ.of_le le_self_add) hK hKΩ hsq hfc ?_ hx₀
-    hR hu hCR huL huK henergy
-  rintro _ ⟨⟨x, rfl⟩, hxK⟩
-  obtain ⟨e, hxe, -, he⟩ := exists_isTotallyRealFlatChart_range hf hΩ (hKΩ hxK) hJ hsq (htr x hxK)
-  exact ⟨e, hxe, he⟩
+  exact exists_contDiffOn_update_inter_of_finite_energy_of_flatChart
+    (V := EuclideanSpace ℝ (Fin (finrank ℝ E))) hℓ hΩ (hJ.of_le le_self_add) hK hKΩ hsq hfc
+    (forall_exists_isTotallyRealFlatChart_range hf hΩ hJ hKΩ hsq htr) hx₀ hR hu hCR huL huK henergy
 
 /-- **Removal of the singularity at the end of a half-plane with curved totally real boundary.** Let
 `f`, `J` and `K` be as in
@@ -374,29 +432,9 @@ theorem exists_contDiffOn_update_comp_neg_inv_inter_of_finite_energy_of_isMaxima
         fderivWithin ℝ (Function.update (fun w ↦ u (-w⁻¹)) 0 q) {z | 0 ≤ z.im} w I =
           J (Function.update (fun w ↦ u (-w⁻¹)) 0 q w)
             (fderivWithin ℝ (Function.update (fun w ↦ u (-w⁻¹)) 0 q) {z | 0 ≤ z.im} w 1) := by
-  -- Enlarging `R`, assume that it is positive.
-  wlog hR : 0 < R generalizing R
-  · have hS := inter_subset_inter_right {z : ℂ | 0 ≤ z.im} (compl_subset_compl.2
-      (closedBall_subset_closedBall (x := (0 : ℂ)) (by linarith : R ≤ 1)))
-    exact this (hu.mono hS) (fun z hz ↦ hCR z (hS hz))
-      (fun z hz hz0 ↦ huL z (hS ⟨hz0.ge, hz⟩).2 hz0) (huK.mono_left hS)
-      (henergy.mono_set hS) one_pos
-  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn (hJ.continuousOn.mono hKΩ)
-  have hDS := mapsTo_neg_inv_inter_ball_diff_singleton R
-  -- The inverted map is a finite-energy boundary puncture at `0`.
-  obtain ⟨q, hq, hlim, r, hr, -, h⟩ :=
-    exists_contDiffOn_update_inter_of_finite_energy_of_isMaximalTotallyReal hℓ hf hfc hΩ hJ hK hKΩ
-      hsq htr zero_im (inv_pos.2 hR) hu.comp_neg_inv_inter_ball_diff_singleton
-      (fun w hw ↦ fderivWithin_comp_neg_inv_apply_I_eq hw.2.2
-        ((hu.differentiableOn (by norm_num)).differentiableWithinAt_setOf_im_nonneg_neg_inv hw)
-        (fun _ hz ↦ im_neg_inv_nonneg.2 hz) (uniqueDiffOn_setOfPred_le_im 0 w hw.1)
-        (hCR _ (hDS hw)) (hsq _ (hKΩ (huK (hDS hw)))))
-      (fun w hw hw0 ↦ huL _ (hDS ⟨hw0.ge, hw⟩).2 (by simp [Complex.inv_im, hw0])) (huK.comp hDS)
-      (integrableOn_norm_fderivWithin_comp_neg_inv_apply_one_sq (hu.of_le (by norm_num)) hCR
-        (fun z hz ↦ hM _ (huK hz)) henergy)
-  refine ⟨q, hq, ?_, r, hr, h⟩
-  rw [← Metric.cobounded_eq_cocompact]
-  exact (hlim.comp tendsto_neg_inv_cobounded).congr fun z ↦ by simp
+  exact exists_contDiffOn_update_comp_neg_inv_inter_of_finite_energy_of_flatChart
+    (V := EuclideanSpace ℝ (Fin (finrank ℝ E))) hℓ hΩ (hJ.of_le le_self_add) hK hKΩ hsq hfc
+    (forall_exists_isTotallyRealFlatChart_range hf hΩ hJ hKΩ hsq htr) hu hCR huL huK henergy
 
 end Embedding
 

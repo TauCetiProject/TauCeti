@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Complex.TotallyReal.FlatChart
 public import TauCeti.Geometry.Symplectic.JHolomorphic.RemovableSingularity.Boundary
 public import TauCeti.LinearAlgebra.TotallyReal.Basic
 import Mathlib.Analysis.InnerProductSpace.ProdL2
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Geometry.Symplectic.CompatibleMetric
@@ -172,14 +173,12 @@ private theorem exists_contDiffOn_update_inter_of_flatChart
   set H : Set ℂ := {z | 0 ≤ z.im}
   set S := H ∩ (ball x₀ R \ {x₀})
   set v : ℂ → WithLp 2 (V × V) := fun z ↦ e.symm (u z)
-  have hSo : IsOpen (ball x₀ R \ {x₀}) := isOpen_ball.sdiff isClosed_singleton
   have h3 : (3 : WithTop ℕ∞) ≤ ℓ + 1 :=
     calc (3 : WithTop ℕ∞) = 2 + 1 := by norm_num
       _ ≤ ℓ + 1 := by gcongr; exact WithTop.coe_le_coe.2 hℓ
   have hv : ContDiffOn ℝ 3 v S := he.contDiffOn_symm_comp h3 hu fun z hz ↦ (huK hz).1
   have hDu (z : ℂ) (hz : z ∈ S) : DifferentiableWithinAt ℝ u H z :=
-    ((hu.differentiableOn (by norm_num)) z hz).mono_of_mem_nhdsWithin
-      (inter_mem_nhdsWithin H (hSo.mem_nhds hz.2))
+    hu.differentiableWithinAt_of_inter (by norm_num) (isOpen_ball.sdiff isClosed_singleton) hz
   have hus (z : ℂ) (hz : z ∈ S) := uniqueDiffOn_setOfPred_le_im 0 z hz.1
   -- In the chart, `v = e⁻¹ ∘ u` is a finite-energy solution for the pulled-back structure, to
   -- which the flat theorem applies.

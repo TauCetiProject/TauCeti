@@ -127,13 +127,6 @@ private theorem continuousOn_fderivWithin_one (h : HalfDiscCurve J L S u z r) :
   (h.contDiffOn.continuousOn_fderivWithin_of_inter (uniqueDiffOn_setOfPred_le_im _) isOpen_ball
     (by norm_num)).clm_apply continuousOn_const
 
-/-- The curve is differentiable up to the real axis. -/
-private theorem differentiableWithinAt (h : HalfDiscCurve J L S u z r) {y : ℂ}
-    (hy : y ∈ {z : ℂ | 0 ≤ z.im} ∩ ball z r) :
-    DifferentiableWithinAt ℝ u {z | 0 ≤ z.im} y :=
-  ((h.contDiffOn.differentiableOn (by norm_num)) y hy).mono_of_mem_nhdsWithin
-    (inter_mem_nhdsWithin _ (isOpen_ball.mem_nhds hy.2))
-
 end HalfDiscCurve
 
 /-- It suffices to prove the estimate on every smaller concentric disc, up to whose boundary the
@@ -182,7 +175,7 @@ private theorem IsTotallyRealFlatChart.symm_comp_halfDiscCurve
     fun y hy ↦ ?_⟩
   obtain ⟨hut, huQ⟩ := hu.mapsTo hy
   have hus := uniqueDiffOn_setOfPred_le_im 0 y hy.1
-  have hDu := hu.differentiableWithinAt hy
+  have hDu := hu.contDiffOn.differentiableWithinAt_of_inter (by norm_num) isOpen_ball hy
   rw [← mul_pow, ← mul_pow]
   exact ⟨he.fderivWithin_symm_comp_apply_eq_pullbackEnd hus hDu hut (hu.apply_I y hy),
     pow_le_pow_left₀ (norm_nonneg _) (he.norm_fderivWithin_symm_comp_apply_le hus hDu hut
@@ -361,7 +354,8 @@ private theorem HalfDiscCurve.mapsTo_ball {u : ℂ → W} {z : ℂ} {r M m η : 
   have hd : ‖u y - u z‖ ≤ (1 + M) * (2 * m) * ‖y - z‖ := by
     refine hconv.norm_image_sub_le_of_norm_hasFDerivWithin_le
       (f' := fun w ↦ fderivWithin ℝ u {z | 0 ≤ z.im} w)
-      (fun w hw ↦ (hu.differentiableWithinAt hw).hasFDerivWithinAt.mono inter_subset_left)
+      (fun w hw ↦ (hu.contDiffOn.differentiableWithinAt_of_inter (by norm_num) isOpen_ball hw
+        ).hasFDerivWithinAt.mono inter_subset_left)
       (fun w hw ↦ (fderivWithin ℝ u {z | 0 ≤ z.im} w).norm_le_of_apply_I_eq (hu.apply_I w hw)
         (hM _ (hu.mapsTo hw)) (hm w hw)) ⟨hu.im_nonneg, mem_ball_self hr⟩ hy
   have hyr : ‖y - z‖ * m ≤ r * m :=
