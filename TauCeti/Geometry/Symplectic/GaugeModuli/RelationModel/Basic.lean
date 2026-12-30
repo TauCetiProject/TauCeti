@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary
 public import TauCeti.Topology.Algebra.Group.CommutatorProduct
+public import TauCeti.Topology.Algebra.GroupAction.Quotient
 public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup.SpecialUnitary
 public import TauCeti.Topology.Algebra.ProperAction.Basic
 import TauCeti.Topology.Homeomorph.Quotient
@@ -53,7 +54,8 @@ surface of genus `g` (Wehrheim–Woodward, *Floer field theory for coprime rank 
   `TauCeti.GaugeModuli.simplyConnectedSpace_relationModuli_rank_one`: for `r = 1` and `ζ = 1`, the
   moduli is a point (hence simply connected) in every genus.
 * Continuous central-twist action of `(Z(SU(r)) × Z(SU(r)))^g` (representing `H¹(X; μ_r)` for
-  `r ≥ 1`, and trivial at `r = 0`) on both `relationSet r ζ g` and `relationModuli r ζ g`.
+  `r ≥ 1`, and trivial at `r = 0`) on both `relationSet r ζ g` and `relationModuli r ζ g`; on the
+  latter it is continuous by `MulAction.orbitRel.Quotient.instContinuousSMulOfSMulCommClass`.
 
 ## References
 
@@ -258,19 +260,6 @@ theorem relationModuliEquivPSUOrbitQuotient_symm_smul {r : ℕ} {ζ : ℂ} {g : 
       ε • (relationModuliEquivPSUOrbitQuotient r ζ g).symm q :=
   Quotient.inductionOn q fun _ => by
     simp only [MulAction.orbitRel.Quotient.smul_mk, relationModuliEquivPSUOrbitQuotient_symm_mk]
-
-/-- The central-twist action on `relationModuli r ζ g` is continuous. -/
-instance instContinuousSMulCenterTwistRelationModuli (r : ℕ) (ζ : ℂ) (g : ℕ) :
-    ContinuousSMul
-      (Fin g → Subgroup.center (Matrix.specialUnitaryGroup (Fin r) ℂ) ×
-        Subgroup.center (Matrix.specialUnitaryGroup (Fin r) ℂ))
-      (relationModuli r ζ g) where
-  continuous_smul := by
-    rw [← (IsOpenQuotientMap.id.prodMap
-      (MulAction.isOpenQuotientMap_quotientMk (Γ := ConjAct (Matrix.specialUnitaryGroup (Fin r) ℂ))
-        (T := relationSet r ζ g))).continuous_comp_iff,
-      MulAction.orbitRel.Quotient.smul_comp_prodMap_mk]
-    exact continuous_quot_mk.comp continuous_smul
 
 end CentralTwistAction
 
