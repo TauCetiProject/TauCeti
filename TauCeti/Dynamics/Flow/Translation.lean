@@ -47,9 +47,10 @@ uniformly in `t`, that is, along the filter `atBot ×ˢ ⊤`.
 Translation along `s` alone acts on the maps that are periodic in `s`. Its rest points are the maps
 that do not depend on `s` (`ContinuousMap.forall_translationFlow_apply_eq_iff`). If the translates
 of `u` converge to `v` as the time runs along a filter `l`, then the loops of `u` converge to the
-loop of `v` along `l` (`ContinuousMap.tendsto_of_tendsto_translationFlow`). Translates along any
-vector of maps on any domain that converge do so pointwise, and locally uniformly after a continuous
-map into a uniform space (`ContinuousMap.tendsto_apply_add_of_tendsto_translationFlow`,
+loop of `v` along `l` (`ContinuousMap.tendsto_of_tendsto_translationFlow`). For `G` as above and
+any vector of `G`, converging translates of maps `G → X` converge pointwise, and locally uniformly
+after a continuous map into a uniform space
+(`ContinuousMap.tendsto_apply_add_of_tendsto_translationFlow`,
 `ContinuousMap.tendstoLocallyUniformly_comp_of_tendsto_translationFlow`). Let `X` be a T₁
 space, so that a periodic map that depends on `s` has a least positive period. A map `u` of period
 `T > 0` in `s` that depends on `s` is a periodic trajectory of this flow
