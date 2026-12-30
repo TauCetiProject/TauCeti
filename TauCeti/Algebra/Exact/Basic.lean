@@ -40,6 +40,7 @@ An exact pair of linear maps `M₁ → M₂ → M₃` stays exact after conjugat
 semilinear equivalence over a ring isomorphism (`Function.Exact.conj_semilinearEquiv`); this
 transports resolutions from one ring to an isomorphic one. Over a single ring, the conjugated pair
 is exact exactly when the original one is (`LinearEquiv.symm_comp_comp_exact_iff_exact`).
+If the first term is a finite set, so is the kernel of the second map (`Function.Exact.finite_ker`).
 
 A short exact sequence of modules with finitely generated middle term is isomorphic to one of the
 form `0 → N → P → P ⧸ N → 0` with `P` in the universe of the ring
@@ -319,6 +320,12 @@ theorem shortExact_restrict_of_comap_eq (hex : Exact f g) (hf : Injective f)
     (LinearMap.surjective_restrict_iff hb).mpr hm⟩
   rw [LinearMap.exact_restrict_iff, ← hc, Submodule.map_comap_eq, inf_comm f.range,
     ← LinearMap.exact_iff.mp hex]
+
+/-- In an exact sequence `M₁ → M₂ → M₃` whose first term is a finite set, the kernel of
+`M₂ → M₃` is a finite set. -/
+theorem finite_ker [Finite M₁] (hex : Exact f g) : Finite (LinearMap.ker g) :=
+  .of_surjective (fun x ↦ ⟨f x, hex.apply_apply_eq_zero x⟩) fun y ↦
+    ((hex y).1 y.property).imp fun _ ↦ Subtype.ext
 
 end Semiring
 

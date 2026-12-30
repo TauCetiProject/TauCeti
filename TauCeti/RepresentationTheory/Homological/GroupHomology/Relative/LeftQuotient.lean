@@ -35,6 +35,8 @@ map is natural in them.
   left-action chains.
 * `TauCeti.relativeGroupHomology.leftQuotientMap`: the map induced by a commutative square of groups
   and coefficients.
+* `TauCeti.relativeGroupHomology.leftQuotientShortComplexMap`: the morphism of short complexes of
+  left-action chains induced by such a square.
 
 ## Main results
 
@@ -91,6 +93,11 @@ def leftQuotientπIsCokernel :
     IsColimit (CokernelCofork.ofπ (leftQuotientπ f φ) (leftChainsMap_comp_leftQuotientπ f φ)) :=
   cokernelIsCokernel _
 
+/-- For a finite group `H` and a finite module `B`, the quotient complex is finite in each
+degree. -/
+instance [Finite H] [Finite B] (n : ℕ) : Finite ((leftQuotientChains f φ).X n) :=
+  .of_surjective ((leftQuotientπ f φ).f n) ((ModuleCat.epi_iff_surjective _).1 inferInstance)
+
 /-- In each degree `n`, the projection is the cokernel of `C_n(G; A) ⟶ C_n(H; B)`. -/
 def leftQuotientπFIsCokernel (n : ℕ) :
     IsColimit (CokernelCofork.ofπ ((leftQuotientπ f φ).f n)
@@ -146,11 +153,11 @@ lemma isZero_leftQuotientChains_X_of_surjective (hf : Function.Surjective f)
 
 /-! ### The short exact sequence -/
 
--- The body is exposed because the statement of `leftQuotientδ_eq` identifies the terms of this
--- short complex with the three chain complexes, as for `quotientShortComplex`.
+-- This is reducible because statements such as `leftQuotientδ_eq` identify the terms of this short
+-- complex with the three chain complexes, and rewriting with them has to see through it.
 /-- The short complex `C_*(G; A) ⟶ C_*(H; B) ⟶ C_*(H; B) / C_*(G; A)` of left-action chains. -/
-@[expose, simps]
-def leftQuotientShortComplex : ShortComplex (ChainComplex (ModuleCat k) ℕ) where
+@[simps]
+abbrev leftQuotientShortComplex : ShortComplex (ChainComplex (ModuleCat k) ℕ) where
   f := leftChainsMap f φ
   g := leftQuotientπ f φ
   zero := leftChainsMap_comp_leftQuotientπ f φ
@@ -300,6 +307,54 @@ lemma leftQuotientMap_comp_leftQuotientMap {G'' H'' : Type u} [Group G''] [Group
     leftQuotientπ_comp_leftQuotientMap, leftQuotientπ_comp_leftQuotientMap, leftChainsMap_comp,
     Category.assoc]
 
+/-- The morphism of short complexes `C_*(G; A) ⟶ C_*(H; B) ⟶ C_*(H; B) / C_*(G; A)` induced by a
+commutative square of groups and coefficients. -/
+def leftQuotientShortComplexMap (hab : f'.comp a = b.comp f)
+    (hαβ : ∀ x, φ'.hom (α.hom x) = β.hom (φ.hom x)) :
+    leftQuotientShortComplex f φ ⟶ leftQuotientShortComplex f' φ' where
+  τ₁ := leftChainsMap a α
+  τ₂ := leftChainsMap b β
+  τ₃ := leftQuotientMap hab hαβ
+  comm₁₂ := leftChainsMap_comp_leftChainsMap_of_comm hab hαβ
+  comm₂₃ := (leftQuotientπ_comp_leftQuotientMap hab hαβ).symm
+
+@[simp]
+lemma leftQuotientShortComplexMap_τ₁ (hab : f'.comp a = b.comp f)
+    (hαβ : ∀ x, φ'.hom (α.hom x) = β.hom (φ.hom x)) :
+    (leftQuotientShortComplexMap hab hαβ).τ₁ = leftChainsMap a α := (rfl)
+
+@[simp]
+lemma leftQuotientShortComplexMap_τ₂ (hab : f'.comp a = b.comp f)
+    (hαβ : ∀ x, φ'.hom (α.hom x) = β.hom (φ.hom x)) :
+    (leftQuotientShortComplexMap hab hαβ).τ₂ = leftChainsMap b β := (rfl)
+
+@[simp]
+lemma leftQuotientShortComplexMap_τ₃ (hab : f'.comp a = b.comp f)
+    (hαβ : ∀ x, φ'.hom (α.hom x) = β.hom (φ.hom x)) :
+    (leftQuotientShortComplexMap hab hαβ).τ₃ = leftQuotientMap hab hαβ := (rfl)
+
+@[simp]
+lemma leftQuotientShortComplexMap_id :
+    leftQuotientShortComplexMap (f := f) (f' := f) (φ := φ) (φ' := φ) (a := .id G) (b := .id H)
+      (α := 𝟙 A) (β := 𝟙 B) rfl (fun _ ↦ rfl) = 𝟙 (leftQuotientShortComplex f φ) :=
+  ShortComplex.hom_ext _ _ leftChainsMap_id leftChainsMap_id leftQuotientMap_id
+
+/-- Morphisms of short complexes of left-action chains compose along pasted squares. -/
+@[reassoc]
+lemma leftQuotientShortComplexMap_comp_leftQuotientShortComplexMap {G'' H'' : Type u} [Group G'']
+    [Group H''] {A'' : Rep.{u} k G''} {B'' : Rep.{u} k H''} {f'' : G'' →* H''}
+    {φ'' : A'' ⟶ Rep.res f'' B''} {a' : G' →* G''} {α' : A' ⟶ Rep.res a' A''} {b' : H' →* H''}
+    {β' : B' ⟶ Rep.res b' B''}
+    (hab : f'.comp a = b.comp f) (hαβ : ∀ x, φ'.hom (α.hom x) = β.hom (φ.hom x))
+    (hab' : f''.comp a' = b'.comp f') (hαβ' : ∀ x, φ''.hom (α'.hom x) = β'.hom (φ'.hom x)) :
+    leftQuotientShortComplexMap hab hαβ ≫ leftQuotientShortComplexMap hab' hαβ' =
+      leftQuotientShortComplexMap (a := a'.comp a) (b := b'.comp b)
+        (α := α ≫ (Rep.resFunctor a).map α') (β := β ≫ (Rep.resFunctor b).map β')
+        (by rw [← MonoidHom.comp_assoc, hab', MonoidHom.comp_assoc, hab, MonoidHom.comp_assoc])
+        (fun x ↦ by simp [hαβ, hαβ']) :=
+  ShortComplex.hom_ext _ _ (leftChainsMap_comp ..).symm (leftChainsMap_comp ..).symm
+    (leftQuotientMap_comp_leftQuotientMap ..)
+
 /-- The connecting maps `leftQuotientδ` are natural in the pair. -/
 @[reassoc]
 lemma leftQuotientδ_naturality (hf : Function.Injective f) [Mono φ]
@@ -307,16 +362,7 @@ lemma leftQuotientδ_naturality (hf : Function.Injective f) [Mono φ]
     (hαβ : ∀ x, φ'.hom (α.hom x) = β.hom (φ.hom x)) (n : ℕ) :
     leftQuotientδ φ hf n ≫ homologyMap (leftChainsMap a α) n =
       homologyMap (leftQuotientMap hab hαβ) (n + 1) ≫ leftQuotientδ φ' hf' n :=
-  have h : leftChainsMap a α ≫ leftChainsMap f' φ' = leftChainsMap f φ ≫ leftChainsMap b β := by
-    rw [← cancel_mono (leftInhomogeneousChainsIso B').hom]
-    simp [chainsMap_comp_chainsMap_of_comm hab hαβ]
-  HomologySequence.δ_naturality
-    (S₁ := leftQuotientShortComplex f φ) (S₂ := leftQuotientShortComplex f' φ')
-    { τ₁ := leftChainsMap a α
-      τ₂ := leftChainsMap b β
-      τ₃ := leftQuotientMap hab hαβ
-      comm₁₂ := h
-      comm₂₃ := (leftQuotientπ_comp_leftQuotientMap hab hαβ).symm } _ _ _ _ _
+  HomologySequence.δ_naturality (leftQuotientShortComplexMap hab hαβ) _ _ _ _ _
 
 end Functoriality
 
