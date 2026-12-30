@@ -40,7 +40,7 @@ proof for maximum likelihood.
 * `MeasureTheory.Integrable.integral_max_log_neg_one_lt_zero`: the strict inequality
   `∫ max (log y) (-1) dμ < 0` for positive integrable `y ≠ 1` with `∫ y dμ ≤ μ(X)`.
 * `MeasureTheory.integrable_max_log_sub_withDensity` gives integrability of the truncated
-  log-likelihood ratio for finite laws with positive numerator density, even when the laws agree.
+  log-likelihood ratio when the numerator is positive a.e. under the reference law.
 * `MeasureTheory.integral_max_log_sub_neg_one_lt_zero_withDensity` gives strict negativity for
   distinct finite measures when the other measure has at most the reference mass.
 
@@ -144,60 +144,59 @@ namespace MeasureTheory
 
 variable {X : Type*} [MeasurableSpace X] {ν : Measure X} {q p : X → ℝ}
 
-/-- For finite laws with a.e. positive numerator density, the truncated log-likelihood ratio
-is integrable under the reference law at any truncation level. The reference law ignores
-points where `p` is nonpositive. -/
+/-- For finite laws, if `q` is positive almost everywhere under the reference law with density
+`ENNReal.ofReal ∘ p`, the truncated log-likelihood ratio is integrable under that law at any
+truncation level. -/
 theorem integrable_max_log_sub_withDensity (hq : AEMeasurable q ν)
-    (hp : AEMeasurable p ν) (hqpos : ∀ᵐ x ∂ν, 0 < q x)
+    (hp : AEMeasurable p ν)
+    (hqpos : ∀ᵐ x ∂(ν.withDensity fun x ↦ ENNReal.ofReal (p x)), 0 < q x)
     [IsFiniteMeasure (ν.withDensity fun x ↦ ENNReal.ofReal (p x))]
     (hnorm : ν.withDensity (fun x ↦ ENNReal.ofReal (q x)) Set.univ < ⊤) (c : ℝ) :
     Integrable (fun x ↦ max (log (q x) - log (p x)) c)
       (ν.withDensity fun x ↦ ENNReal.ofReal (p x)) := by
-  let : IsFiniteMeasure (ν.withDensity fun x ↦ ENNReal.ofReal (q x)) := ⟨hnorm⟩
-  have hqi : Integrable q ν := TauCeti.MeasureTheory.integrable_of_eq_withDensity rfl hq
-    (hqpos.mono fun _ hx ↦ hx.le)
+  rw [withDensity_apply _ .univ, Measure.restrict_univ] at hnorm
+  have hqi := integrable_toReal_of_lintegral_ne_top hq.ennreal_ofReal hnorm.ne
   have hy := hqi.div_withDensity_ofReal hp
   refine (hy.max_log_const c).congr ?_
-  filter_upwards [(withDensity_absolutelyContinuous ν _).ae_le hqpos,
-    TauCeti.ae_pos_withDensity_ofReal hp] with x hx hp'
-  rw [log_div hx.ne' hp'.ne']
+  filter_upwards [hqpos, TauCeti.ae_pos_withDensity_ofReal hp] with x hx hp'
+  rw [ENNReal.toReal_ofReal hx.le, log_div hx.ne' hp'.ne']
 
-/-- **The strict information inequality for densities, truncated.** Suppose `q` is a.e. positive
-and the law with density `q` has at most the mass of the finite reference law with density
-`ENNReal.ofReal ∘ p`. If the laws differ, the log-likelihood ratio truncated at `-1` has
-negative integral under the reference law. -/
+/-- **The strict information inequality for densities, truncated.** Suppose `q` is positive
+almost everywhere under the finite reference law with density `ENNReal.ofReal ∘ p`, and the
+law with density `ENNReal.ofReal ∘ q` has at most the reference mass. If the laws differ, the
+log-likelihood ratio truncated at `-1` has negative integral under the reference law. -/
 theorem integral_max_log_sub_neg_one_lt_zero_withDensity (hq : AEMeasurable q ν)
-    (hp : AEMeasurable p ν) (hqpos : ∀ᵐ x ∂ν, 0 < q x)
+    (hp : AEMeasurable p ν)
+    (hqpos : ∀ᵐ x ∂(ν.withDensity fun x ↦ ENNReal.ofReal (p x)), 0 < q x)
     [IsFiniteMeasure (ν.withDensity fun x ↦ ENNReal.ofReal (p x))]
     (hnorm : ν.withDensity (fun x ↦ ENNReal.ofReal (q x)) Set.univ ≤
       ν.withDensity (fun x ↦ ENNReal.ofReal (p x)) Set.univ)
     (hne : ν.withDensity (fun x ↦ ENNReal.ofReal (q x)) ≠
       ν.withDensity fun x ↦ ENNReal.ofReal (p x)) :
     ∫ x, max (log (q x) - log (p x)) (-1) ∂(ν.withDensity fun x ↦ ENNReal.ofReal (p x)) < 0 := by
-  let : IsFiniteMeasure (ν.withDensity fun x ↦ ENNReal.ofReal (q x)) :=
-    ⟨hnorm.trans_lt (measure_lt_top _ _)⟩
-  have hqi : Integrable q ν := TauCeti.MeasureTheory.integrable_of_eq_withDensity rfl hq
-    (hqpos.mono fun _ hx ↦ hx.le)
+  have hmass := hnorm
+  rw [withDensity_apply _ .univ, Measure.restrict_univ] at hmass
+  have hqi := integrable_toReal_of_lintegral_ne_top hq.ennreal_ofReal
+    (hmass.trans_lt (measure_lt_top _ _)).ne
   have hyint := hqi.div_withDensity_ofReal hp
-  have hpos : ∀ᵐ x ∂(ν.withDensity fun x ↦ ENNReal.ofReal (p x)), 0 < q x ∧ 0 < p x :=
-    Filter.Eventually.and ((withDensity_absolutelyContinuous ν _).ae_le hqpos)
-      (TauCeti.ae_pos_withDensity_ofReal hp)
+  have hpos := hqpos.and (TauCeti.ae_pos_withDensity_ofReal hp)
   refine lt_of_eq_of_lt (integral_congr_ae ?_) (hyint.integral_max_log_neg_one_lt_zero
-    (hpos.mono fun _ hx ↦ div_pos hx.1 hx.2) ?_ fun h ↦ hne ?_)
+    ?_ ?_ fun h ↦ hne ?_)
   · filter_upwards [hpos] with x hx
-    rw [log_div hx.1.ne' hx.2.ne']
+    rw [ENNReal.toReal_ofReal hx.1.le, log_div hx.1.ne' hx.2.ne']
+  · filter_upwards [hpos] with x hx
+    rw [ENNReal.toReal_ofReal hx.1.le]
+    exact div_pos hx.1 hx.2
   · rw [hyint.integral_withDensity_eq_integral_toReal_smul hp.ennreal_ofReal]
-    have hmass := ENNReal.toReal_mono (measure_ne_top _ _) hnorm
-    rw [← measureReal_def, TauCeti.MeasureTheory.measureReal_withDensity_ofReal
-      (ae_restrict_of_ae (hqpos.mono fun _ hx ↦ hx.le)) MeasurableSet.univ.nullMeasurableSet
-      hq.restrict, Measure.restrict_univ] at hmass
     refine le_trans (integral_mono_ae
       ((integrable_withDensity_iff_integrable_smul₀' hp.ennreal_ofReal
-        (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)).1 hyint) hqi ?_) hmass
-    filter_upwards [hqpos] with x hx
-    by_cases hp' : 0 < p x
-    · rw [ENNReal.toReal_ofReal hp'.le, smul_eq_mul, mul_div_cancel₀ _ hp'.ne']
-    · simp [ENNReal.ofReal_of_nonpos (not_lt.mp hp'), hx.le]
+        (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)).1 hyint) hqi ?_) ?_
+    · filter_upwards with x
+      by_cases hp' : 0 < p x
+      · rw [ENNReal.toReal_ofReal hp'.le, smul_eq_mul, mul_div_cancel₀ _ hp'.ne']
+      · simp [ENNReal.ofReal_of_nonpos (not_lt.mp hp')]
+    · rw [integral_toReal hq.ennreal_ofReal (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
+      exact ENNReal.toReal_mono (measure_ne_top _ _) hmass
   · -- Equality on the support gives domination, and the mass bound forces equality.
     suffices hle : (ν.withDensity fun x ↦ ENNReal.ofReal (p x)) ≤
         ν.withDensity fun x ↦ ENNReal.ofReal (q x) from
@@ -208,7 +207,7 @@ theorem integral_max_log_sub_neg_one_lt_zero_withDensity (hq : AEMeasurable q ν
     by_cases hp' : 0 < p x
     · have h1 := hx (ENNReal.ofReal_pos.2 hp').ne'
       rw [Pi.one_apply, div_eq_one_iff_eq hp'.ne'] at h1
-      rw [h1]
+      rw [← h1, ENNReal.ofReal_toReal ENNReal.ofReal_ne_top]
     · simp [ENNReal.ofReal_of_nonpos (not_lt.mp hp')]
 
 end MeasureTheory
