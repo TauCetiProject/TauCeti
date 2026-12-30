@@ -173,10 +173,10 @@ theorem map_frobenius_symm_algebraMap [Module.Finite E E'] (ψ : Breve E ≃ₐ[
         rw [frobeniusAlgEquiv_apply_of_pow_natCard_pow_eq_self hd hz.2, map_pow]
 
 variable (E) in
-/-- **Uniformizers are norms from `Breve E ⊗[E] K`.** For a finite extension `K/E` of nonarchimedean
-local fields, which may be ramified or inseparable, some unit of `Breve E ⊗[E] K` has norm a
-uniformizer of `Breve E`. The norm of `1 ⊗ x` for `x` in `K` has valuation divisible by the residue
-degree of `K/E`, so it does not suffice in general. -/
+/-- **Some uniformizer of `Breve E` is a norm from `Breve E ⊗[E] K`.** For a finite extension `K/E`
+of nonarchimedean local fields, which may be ramified or inseparable, some unit of `Breve E ⊗[E] K`
+has norm a uniformizer of `Breve E`. The norm of `1 ⊗ x` for `x` in `K` has valuation divisible by
+the residue degree of `K/E`, so it does not suffice in general. -/
 theorem exists_isUniformizer_norm_tensorProduct (K : Type*) [Field K] [Algebra E K]
     [Module.Finite E K] :
     ∃ y : (Breve E ⊗[E] K)ˣ,
@@ -207,9 +207,9 @@ theorem exists_isUniformizer_norm_tensorProduct (K : Type*) [Field K] [Algebra E
   obtain ⟨y, hy⟩ :=
     Algebra.FormallyUnramified.exists_unit_norm_tensorProduct_eq (R := E) (S := K₀) (Breve E) ϖ
   refine ⟨y, hy ▸ ?_⟩
-  have h := isUniformizer_algHom ι hN
-  rw [Algebra.coe_normUnits] at h
-  -- `algebraMap K₀ (Breve E)` is `ι` by the definition of `ι.toAlgebra`.
-  exact h
+  have hι (x : K₀) : algebraMap K₀ (Breve E) x = ι x :=
+    DFunLike.congr_fun (RingHom.algebraMap_toAlgebra ι.toRingHom) x
+  rw [hι, ← Algebra.coe_normUnits]
+  exact isUniformizer_algHom ι hN
 
 end TauCeti.MaxUnramifiedCompletion

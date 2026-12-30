@@ -76,7 +76,9 @@ theorem isAnisotropicModCenter_of_isCocomm [Coalgebra.IsCocomm R H'] (φ : H' �
 `T' → T`. -/
 theorem IsAnisotropicModCenter.comp [Semiring H''] [Bialgebra R H''] {φ : H' →ₐc[R] H}
     (hφ : φ.IsAnisotropicModCenter) (ψ : H →ₐc[R] H'') : (ψ.comp φ).IsAnisotropicModCenter :=
-  fun l ↦ hφ (l.comp ψ)
+  fun l ↦ by
+    rw [← comp_assoc]
+    exact hφ (l.comp ψ)
 
 /-- If `T → G` is anisotropic modulo the center, then so is `T → G → G'` for every homomorphism
 `G → G'` which is dominant, that is, injective on coordinate rings. -/
@@ -111,7 +113,9 @@ theorem isAnisotropicModCenter_iff_forall_slopeProtorus [Algebra.FiniteType R H]
     φ.IsAnisotropicModCenter ↔ ∀ ν : H →ₐc[R] SlopeProtorus.CoordinateRing R,
       HopfAlgebra.IsCentralPoint (toConv (ν.comp φ).toAlgHom) :=
   ⟨fun hφ ↦ hφ.isCentralPoint_comp, fun h l ↦
-    (SlopeProtorus.isCentralPoint_character_comp_iff _ one_ne_zero).1 (h (.comp _ l))⟩
+    (SlopeProtorus.isCentralPoint_character_comp_iff _ one_ne_zero).1 <| by
+      rw [← comp_assoc]
+      exact h _⟩
 
 end SlopeProtorus
 

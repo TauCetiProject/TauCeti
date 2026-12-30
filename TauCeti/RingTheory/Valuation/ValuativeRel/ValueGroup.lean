@@ -153,11 +153,13 @@ theorem mapValueGroupWithZero_comp_apply (γ : ValueGroupWithZero A) :
   DFunLike.congr_fun (mapValueGroupWithZero_comp A B C) γ
 
 variable {B C} in
+omit [ValuativeExtension A B] in
 /-- If `C` has no values beyond those of `A`, then it has none beyond those of an intermediate
 algebra `B`. -/
 theorem mapValueGroupWithZero_surjective_of_isScalarTower
     (h : Function.Surjective (mapValueGroupWithZero A C)) :
     Function.Surjective (mapValueGroupWithZero B C) := by
+  have : ValuativeExtension A B := .of_tower_top A B C
   rw [← mapValueGroupWithZero_comp A B C, MonoidWithZeroHom.coe_comp] at h
   exact h.of_comp
 

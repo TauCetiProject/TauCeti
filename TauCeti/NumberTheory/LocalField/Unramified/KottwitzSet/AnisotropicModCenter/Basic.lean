@@ -65,8 +65,7 @@ theorem IsBasic.mapDomain_of_isAnisotropicModCenter [CommRing H] [HopfAlgebra E 
   exact (hν.mapDomain φ).isBasic_iff.2 (hφ.isCentralPoint_comp ν)
 
 /-- **If the image of `B(T)` in `B(G)` consists of basic classes, then `T → G` is anisotropic modulo
-the center.** It suffices to consider the classes of `l(ϖ)` for the cocharacters `l` of `T` over
-`E` and a uniformizer `ϖ` of `E`. -/
+the center.** The group `T` need not be commutative or of finite type. -/
 theorem isAnisotropicModCenter_of_forall_isBasic_mapDomain [Semiring H] [HopfAlgebra E H]
     {φ : H' →ₐc[E] H} (h : ∀ x : KottwitzSet E H,
       IsBasic (AlgHom.TwistedConjClasses.mapDomain _ φ x : KottwitzSet E H')) :
@@ -75,7 +74,9 @@ theorem isAnisotropicModCenter_of_forall_isBasic_mapDomain [Semiring H] [HopfAlg
   obtain ⟨ϖ, hϖ⟩ : ∃ ϖ : (Breve E)ˣ, (ϖ : Breve E) = algebraMap E (Breve E) π :=
     ⟨.mk0 _ hπ.algebraMap_breve_ne_zero, rfl⟩
   refine BialgHom.isAnisotropicModCenter_iff.2 fun l ↦ ?_
+  -- the class of `l(ϖ)` has the representative `l`
   have hl := ((isNewtonRepresentative_mk_pointsHom hπ hϖ l).mapDomain φ).isBasic_iff.1 (h _)
+  rw [BialgHom.comp_assoc] at hl
   exact (SlopeProtorus.isCentralPoint_character_comp_iff _ one_ne_zero).1 hl
 
 /-- **The image of `B(T)` consists of basic classes exactly for tori which are anisotropic modulo

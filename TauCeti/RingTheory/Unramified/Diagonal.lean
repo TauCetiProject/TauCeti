@@ -364,6 +364,8 @@ theorem exists_unit_norm_tensorProduct_eq {R S B : Type*} (L : Type*) [CommRing 
   obtain ⟨y, -, hy⟩ := Algebra.exists_unit_norm_eq_of_ker_eq_span
     (Algebra.TensorProduct.mapOfCompatibleSMul_surjective S R L L B) he hker
     (Units.map (Algebra.TensorProduct.includeRight : B →ₐ[S] L ⊗[S] B) x)
-  exact ⟨y, hy.trans (Algebra.norm_baseChange_tmul _)⟩
+  rw [Units.coe_map, MonoidHom.coe_ofClass, Algebra.TensorProduct.includeRight_apply,
+    Algebra.norm_baseChange_tmul] at hy
+  exact ⟨y, hy⟩
 
 end TauCeti.Algebra.FormallyUnramified

@@ -237,8 +237,10 @@ theorem isUniformizer_algHom {E' : Type*} [Field E'] [ValuativeRel E'] [Topologi
   have : ValuativeExtension E' (Breve E) := ι.valuativeExtension
   have : IsScalarTower E E' (Breve E) := .of_algebraMap_eq fun x ↦ (ι.commutes x).symm
   obtain ⟨ϖ, hϖ, hϖπ⟩ := (isUniformizer_iff_exists_irreducible E' π).1 hπ
-  -- `algebraMap E' (Breve E)` is `ι` by the definition of `ι.toAlgebra`.
-  exact hϖπ ▸ hϖ.isUniformizer_algebraMap_of_surjective_mapValueGroupWithZero
+  have hι (x : E') : algebraMap E' (Breve E) x = ι x :=
+    DFunLike.congr_fun (RingHom.algebraMap_toAlgebra ι.toRingHom) x
+  rw [← hι, ← hϖπ]
+  exact hϖ.isUniformizer_algebraMap_of_surjective_mapValueGroupWithZero
     (ValuativeExtension.mapValueGroupWithZero_surjective_of_isScalarTower E
       mapValueGroupWithZero_breve_surjective)
 
