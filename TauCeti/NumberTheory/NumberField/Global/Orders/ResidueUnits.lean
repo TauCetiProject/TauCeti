@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Orders.ClassNumber
 public import TauCeti.NumberTheory.NumberField.Global.Orders.IntAddMulOrder
 public import TauCeti.Algebra.CharP.Quotient
 import Mathlib.Data.ZMod.Units
+import TauCeti.Algebra.Group.Subgroup.Pointwise.Range
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
 import TauCeti.NumberTheory.NumberField.Global.Orders.Overorder
@@ -63,34 +64,31 @@ theorem residueUnitsToPic_eq_one_iff_of_mem (h : O.toSubalgebra ≤ A.toSubalgeb
       RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, ← map_mul]
     exact ⟨fun ⟨_, hy, he⟩ => O.mem_toRingOfIntegers_of_mk_eq hy he,
       fun hx => ⟨_, hx, rfl⟩⟩
-  rw [← MonoidHom.mem_ker, ker_residueUnitsToPic]
+  rw [← MonoidHom.mem_ker, ker_residueUnitsToPic, Subgroup.mem_sup_range_iff_of_le_normalizer]
+  case hLE => simp [CommGroup.normalizer_eq_top]
   constructor
-  · intro hu'
-    obtain ⟨w, hw, _, ⟨e, rfl⟩, he⟩ := Subgroup.mem_sup.mp hu'
-    have hx : (x : 𝓞 K) * (e⁻¹).val ∈ O.toRingOfIntegers := by
-      apply (hmul e⁻¹).mp
-      rw [map_inv, ← he, mul_inv_cancel_right]
-      exact hw
+  · rintro ⟨e, he⟩
+    have hx := (hmul e).mp he
     -- Reduce to the conductor of A to recognize the correcting unit.
     let π := Units.map (Ideal.Quotient.factor (conductor_mono h)).toMonoidHom
     have hxA : π u ∈ A.orderResidueUnits := by
       apply A.mem_orderResidueUnits_iff.mpr
       exact ⟨_, x.property, by simp [π, hu]⟩
-    have heA : e⁻¹ ∈ (Units.map (A.toRingOfIntegers.val : A.toRingOfIntegers →* 𝓞 K)).range := by
+    have heA : e ∈ (Units.map (A.toRingOfIntegers.val : A.toRingOfIntegers →* 𝓞 K)).range := by
       rw [← comap_orderResidueUnits, Subgroup.mem_comap]
-      have hp : π (u * r e⁻¹) ∈ A.orderResidueUnits := by
+      have hp : π (u * r e) ∈ A.orderResidueUnits := by
         apply A.mem_orderResidueUnits_iff.mpr
         refine ⟨_, toRingOfIntegers_le_toRingOfIntegers_iff.mpr h hx, ?_⟩
         simp [π, r, hu]
-      rw [map_mul] at hp
+      have hπ : π (r e) = Units.map (Ideal.Quotient.mk A.conductor).toMonoidHom e :=
+        Units.ext (by simp [π, r])
+      rw [map_mul, hπ] at hp
       exact (Subgroup.mul_mem_cancel_left _ hxA).mp hp
     obtain ⟨ε, hε⟩ := heA
     rw [← hε] at hx
     exact ⟨ε, hx⟩
   · rintro ⟨ε, hε⟩
-    let e := Units.map (A.toRingOfIntegers.val : A.toRingOfIntegers →* 𝓞 K) ε
-    exact Subgroup.mem_sup.mpr ⟨_, (hmul e).mpr hε, _, ⟨e⁻¹, rfl⟩, by
-      rw [map_inv, mul_inv_cancel_right]⟩
+    exact ⟨_, (hmul (Units.map (A.toRingOfIntegers.val : A.toRingOfIntegers →* 𝓞 K) ε)).mpr hε⟩
 
 /-- A class dies on extension to `A` exactly when it comes from a residue unit represented
 by an element of `A` modulo the conductor of `O`. -/
@@ -248,7 +246,7 @@ theorem range_relativeResidueUnitsToPic :
     simp [← hy] at he
     rw [hu, Ideal.Quotient.eq]
     have hxy := Ideal.Quotient.eq.mp he.symm
-    exact hxy
+    simpa [Ideal.mem_comap] using hxy
 
 include h in
 /-- A unit modulo `I` lies in the kernel precisely when **any** representative can be
@@ -298,12 +296,12 @@ theorem mem_scalarResidueUnits_iff
     exact ⟨a, by rw [Units.coe_map, ← ha, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
       map_intCast]⟩
   · rintro ⟨a, ha⟩
-    have hcop : IsCoprime (a : A.toRingOfIntegers) (m : A.toRingOfIntegers) := by
-      rw [← Ideal.sup_eq_top_iff_isCoprime, ← Ideal.Quotient.isUnit_mk_iff, map_intCast, ← ha]
+    have hcop : IsCoprime (m : A.toRingOfIntegers) (a : A.toRingOfIntegers) := by
+      apply Ideal.Quotient.isUnit_mk_span_singleton_iff.mp
+      rw [map_intCast, ← ha]
       exact u.isUnit
     have hw : IsUnit (a : ZMod m) := by
-      rw [ZMod.isUnit_intCast_iff_isCoprime, isCoprime_comm,
-        ← RingOfIntegers.isCoprime_intCast (K := K)]
+      rw [ZMod.isUnit_intCast_iff_isCoprime, ← RingOfIntegers.isCoprime_intCast (K := K)]
       simpa using hcop.map (A.toRingOfIntegers.val : A.toRingOfIntegers →+* 𝓞 K)
     refine ⟨hw.unit, Units.ext ?_⟩
     rw [Units.coe_map, hw.unit_spec, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
@@ -337,50 +335,14 @@ theorem mem_scalarAndGlobalUnits_iff
     u ∈ A.scalarAndGlobalUnits m ↔ ∃ ε : A.toRingOfIntegersˣ,
       u * Units.map (Ideal.Quotient.mk (Ideal.span {(m : A.toRingOfIntegers)})).toMonoidHom ε ∈
         A.scalarResidueUnits m := by
-  rw [scalarAndGlobalUnits_eq_sup, Subgroup.mem_sup (x := u)]
-  constructor
-  · rintro ⟨w, hw, _, ⟨ε, rfl⟩, rfl⟩
-    exact ⟨ε⁻¹, by rw [map_inv, mul_inv_cancel_right]; exact hw⟩
-  · rintro ⟨ε, hε⟩
-    exact ⟨_, hε, _, ⟨ε⁻¹, rfl⟩, by rw [map_inv, mul_inv_cancel_right]⟩
+  rw [scalarAndGlobalUnits_eq_sup]
+  refine Subgroup.mem_sup_range_iff_of_le_normalizer ?_
+  intro g _
+  apply Subgroup.mem_normalizer_iff'.mpr
+  intro n
+  rw [mul_comm n g]
 
-variable {c} [NeZero c] [NeZero m]
-
-/-- Inside `O_c`, the order `O_{cm}` is the preimage of the scalar residues modulo `m O_c`. -/
-theorem mem_toRingOfIntegers_intAddMulOrder_mul_iff
-    {x : (intAddMulOrder K c).toRingOfIntegers} :
-    (x : 𝓞 K) ∈ (intAddMulOrder K (c * m)).toRingOfIntegers ↔
-      ∃ a : ℤ, Ideal.Quotient.mk (Ideal.span {(m : (intAddMulOrder K c).toRingOfIntegers)}) x =
-        a := by
-  rw [mem_toRingOfIntegers_intAddMulOrder]
-  simp only [← map_intCast (Ideal.Quotient.mk
-    (Ideal.span {(m : (intAddMulOrder K c).toRingOfIntegers)})), Ideal.Quotient.eq,
-    Ideal.mem_span_singleton]
-  constructor
-  · rintro ⟨a, y, hy⟩
-    let z : (intAddMulOrder K c).toRingOfIntegers :=
-      ⟨c * y, mem_toRingOfIntegers_intAddMulOrder.mpr ⟨0, y, by simp⟩⟩
-    refine ⟨a, z, Subtype.ext ?_⟩
-    simp only [Subalgebra.coe_sub, SubringClass.coe_intCast, Subalgebra.coe_mul,
-      SubringClass.coe_natCast, z, hy, Nat.cast_mul]
-    ring
-  · rintro ⟨a, y, hy⟩
-    obtain ⟨b, z, hz⟩ := mem_toRingOfIntegers_intAddMulOrder.mp y.property
-    refine ⟨a + m * b, z, ?_⟩
-    rw [eq_add_of_sub_eq hy, Subalgebra.coe_add, Subalgebra.coe_mul, SubringClass.coe_natCast,
-      SubringClass.coe_intCast, hz]
-    push_cast
-    ring
-
-variable (K c m)
-
-/-- The ideal `m O_c` of `O_c` is contained in `O_{cm}`. -/
-theorem span_natCast_le_intAddMulOrder_mul :
-    ∀ x ∈ Ideal.span {(m : (intAddMulOrder K c).toRingOfIntegers)},
-      (x : 𝓞 K) ∈ (intAddMulOrder K (c * m)).toRingOfIntegers := by
-  intro x hx
-  exact mem_toRingOfIntegers_intAddMulOrder_mul_iff.mpr
-    ⟨0, by rw [Int.cast_zero, Ideal.Quotient.eq_zero_iff_mem]; exact hx⟩
+variable (K m) [NeZero c] [NeZero m]
 
 /-- For `O_{cm} ⊆ O_c`, the kernel on residue units is generated by the scalar units
 and the reductions of global units of `O_c`. -/
