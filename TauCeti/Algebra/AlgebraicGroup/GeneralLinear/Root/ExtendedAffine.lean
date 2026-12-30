@@ -47,6 +47,8 @@ The coordinates also give:
   `TauCeti.GeneralLinear.weylGroupToPerm_diagonalExtendedAffineWeylGroupMulEquiv_symm_apply`), and
   the inversions of a permutation
   (`TauCeti.GeneralLinear.mem_inversions_diagonalExtendedAffineWeylGroupMulEquiv_iff`);
+* the action of the longest element on characters, which reverses the coordinates
+  (`TauCeti.GeneralLinear.longestElement_smul_apply`);
 * the shift of the standard alcove along a root
   (`TauCeti.GeneralLinear.alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv`), and the criterion
   for all these shifts to be nonzero, for an element `x t_λ y` in dominant normal form
@@ -294,6 +296,19 @@ theorem extendedAffineWeylGroupToWeylGroup_diagonalExtendedAffineWeylGroupMulEqu
   ext p
   rw [mem_inversions_diagonalExtendedAffineWeylGroupMulEquiv_iff, mem_posRoots,
     diagonalRootBase_isPos_iff]
+  simp
+
+/-- **The longest element reverses the coordinates of a character** of the diagonal torus of
+`GL_(n+1)`. -/
+@[simp]
+theorem longestElement_smul_apply (x : ULift.{u} (Fin (n + 1)) →₀ ℤ) (a : ULift.{u} (Fin (n + 1))) :
+    (longestElement (diagonalRootDatum.{u} (n + 1)) (diagonalRootBase n) • x) a =
+      x ⟨a.down.rev⟩ := by
+  rw [← extendedAffineWeylGroupToWeylGroup_diagonalExtendedAffineWeylGroupMulEquiv_inr_revPerm,
+    diagonalExtendedAffineWeylGroupMulEquiv_inr,
+    RootPairing.extendedAffineWeylGroupToWeylGroup_weylGroupToExtendedAffine,
+    diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_smul_apply,
+    SplitTorus.coordinatePermMulEquivWeylGroup_smul_apply]
   simp
 
 /-- The Iwahori–Matsumoto length in permutation and translation coordinates. For the ordered
