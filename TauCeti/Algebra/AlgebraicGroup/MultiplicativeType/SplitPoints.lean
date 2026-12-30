@@ -204,12 +204,10 @@ theorem splitPointsMulEquiv_comp_mapValue_algEquiv (σ : L ≃ₐ[k] L) :
         (AlgHom.mapValue (σ : L →ₐ[k] L)) =
       (MonoidHom.conjComp (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ)
         (Units.map (σ : L →* L))).comp (splitPointsMulEquiv L hsplit) := by
-  refine MonoidHom.ext fun b ↦ MonoidHom.ext fun χ ↦ Units.ext ?_
-  simpa only [MonoidHom.comp_apply, MonoidHom.coe_ofClass,
-    MonoidHom.conjComp_apply_apply, MulDistribMulAction.toMulEquiv_symm_apply,
-    Units.coe_map, AlgEquiv.coe_toAlgHom] using
-    congrArg Units.val (splitPointsMulEquiv_mapValue_apply hsplit (σ : L →ₐ[k] L) σ
-      (fun a ↦ by simp) b χ)
+  refine MonoidHom.ext fun b ↦ ?_
+  have hσ : ((σ : L →ₐ[k] L) : L →* L) = σ := MonoidHom.ext fun x ↦ by simp
+  simpa only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, hσ] using
+    splitPointsMulEquiv_mapValue_semilinear hsplit σ (σ : L →ₐ[k] L) (fun x ↦ by simp) b
 
 /-- The homomorphism attached to the image `σ(b)` of a point `b` is `σ ∘ b ∘ σ⁻¹`. -/
 theorem splitPointsMulEquiv_mapValue_algEquiv (σ : L ≃ₐ[k] L) (b : WithConv (H →ₐ[k] L)) :

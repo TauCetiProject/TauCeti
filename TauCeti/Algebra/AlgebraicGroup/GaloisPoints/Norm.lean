@@ -128,7 +128,8 @@ theorem _root_.AlgEquiv.galoisNorm_mapValue_algEquiv {K' L' : Type*} [CommSemiri
   refine mapValue_injective (φ := IsScalarTower.toAlgHom R K' L')
     (FaithfulSMul.algebraMap_injective K' L') ?_
   have h' : (φ : L →ₐ[R] L').comp (IsScalarTower.toAlgHom R K L) =
-    (IsScalarTower.toAlgHom R K' L').comp (σ : K →ₐ[R] K') := AlgHom.ext h
+    (IsScalarTower.toAlgHom R K' L').comp (σ : K →ₐ[R] K') :=
+    AlgHom.ext fun x ↦ by simpa using h x
   rw [mapValue_galoisNorm, mapValue_mapValue, ← h', ← mapValue_mapValue, mapValue_galoisNorm,
     map_prod]
   refine (Fintype.prod_equiv (RingEquiv.algAutCongr σ.toRingEquiv φ.toRingEquiv h).toEquiv _ _
@@ -140,7 +141,7 @@ theorem _root_.AlgEquiv.galoisNorm_mapValue_algEquiv {K' L' : Type*} [CommSemiri
 theorem _root_.AlgEquiv.galoisNorm_mapValue_gal (γ : Gal(L/K)) (t : WithConv (H →ₐ[R] L)) :
     galoisNorm K (mapValue ((γ : L →ₐ[K] L).restrictScalars R) t) = galoisNorm K t := by
   rw [← AlgEquiv.toAlgHom_restrictScalars,
-    AlgEquiv.galoisNorm_mapValue_algEquiv .refl (γ.restrictScalars R) γ.commutes,
+    AlgEquiv.galoisNorm_mapValue_algEquiv .refl (γ.restrictScalars R) fun x ↦ by simp,
     AlgEquiv.refl_toAlgHom, mapValue_id, MonoidHom.id_apply]
 
 /-- The lemma `AlgEquiv.galoisNorm_mapValue_gal` in the form for `simp`, which unfolds
@@ -199,18 +200,19 @@ theorem _root_.WithConv.galoisNorm_galoisNorm {M : Type*} [CommRing M] [IsDomain
     (FaithfulSMul.algebraMap_injective K M) ?_
   have h : IsScalarTower.toAlgHom R K M =
     (IsScalarTower.toAlgHom R L M).comp (IsScalarTower.toAlgHom R K L) :=
-    AlgHom.ext fun x ↦ IsScalarTower.algebraMap_apply K L M x
+    AlgHom.ext fun x ↦ by simp [← IsScalarTower.algebraMap_apply K L M]
   -- the restriction `Gal(M/K) → Gal(L/K)`
   let f := IsGaloisGroup.restrictHom Gal(M/K) Gal(L/K) K L M
-  have hf (g : Gal(M/K)) (x : L) : algebraMap L M (f g x) = g (algebraMap L M x) :=
-    IsGaloisGroup.algebraMap_restrictHom_smul Gal(M/K) Gal(L/K) K L M g x
+  have hf (g : Gal(M/K)) (x : L) : algebraMap L M (f g x) = g (algebraMap L M x) := by
+    simpa only [AlgEquiv.smul_def] using
+      IsGaloisGroup.algebraMap_restrictHom_smul Gal(M/K) Gal(L/K) K L M g x
   rw [mapValue_galoisNorm, h, ← mapValue_mapValue, mapValue_galoisNorm, map_prod,
     ← Finset.prod_fiberwise _ f]
   refine Finset.prod_congr rfl fun γ _ ↦ ?_
   obtain ⟨g, hg⟩ := IsGaloisGroup.restrictHom_surjective Gal(M/K) Gal(L/K) K L M γ
   have h' : (IsScalarTower.toAlgHom R L M).comp ((γ : L →ₐ[K] L).restrictScalars R) =
       ((g : M →ₐ[K] M).restrictScalars R).comp (IsScalarTower.toAlgHom R L M) :=
-    AlgHom.ext fun x ↦ hg ▸ hf g x
+    AlgHom.ext fun x ↦ by simp [← hg, f, hf]
   rw [mapValue_mapValue, h', ← mapValue_mapValue, mapValue_galoisNorm, map_prod,
     MonoidHom.prod_fiber_eq_prod_mul_restrictScalars f hf hg]
   refine Finset.prod_congr rfl fun τ _ ↦ ?_

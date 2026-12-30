@@ -268,14 +268,6 @@ private theorem normClass_mapValue_gal_div (γ : Gal(L/K)) (s : WithConv (H →�
   rw [normClass_apply, AlgEquiv.toAlgHom_restrictScalars, map_div,
     AlgEquiv.galoisNorm_mapValue_gal, div_self', map_one]
 
-omit [FiniteDimensional K L] [IsGalois K L] in
-/-- `o ∘ N` is invariant under the Galois group. -/
-private theorem comp_normUnits_comp_unitsMap_gal (γ : Gal(L/K)) :
-    (o.comp (Algebra.normUnits K)).comp (Units.map (γ.restrictScalars k : L →* L)) =
-      o.comp (Algebra.normUnits K) :=
-  -- Restriction of scalars does not change the underlying homomorphism of monoids.
-  γ.comp_normUnits_comp_unitsMap o
-
 include hN hφ ho in
 /-- If the norm of `t` is `σ`-conjugate to `1`, the class of the cocharacter of `t` is zero. -/
 private theorem toAdd_cocharacterOfPoint_mem_ker {t : WithConv (H →ₐ[k] L)}
@@ -299,8 +291,9 @@ private theorem toAdd_cocharacterOfPoint_mem_ker {t : WithConv (H →ₐ[k] L)}
       (comp_normUnits_comp_unitsMap hφ ho), ← toAdd_mul, ← map_mul, hc, map_prod, toAdd_prod]
     refine Finset.sum_congr rfl fun γ _ ↦ ?_
     rw [← AlgEquiv.toAlgHom_restrictScalars]
-    exact toAdd_cocharacterOfPoint_mapValue_gal_div hsplit
-      (comp_normUnits_comp_unitsMap_gal γ) (c γ)
+    -- Restriction of scalars does not change the underlying homomorphism of monoids of `γ`.
+    exact toAdd_cocharacterOfPoint_mapValue_gal_div hsplit (g := γ.restrictScalars k)
+      (γ.comp_normUnits_comp_unitsMap o) (c γ)
   rw [h]
   exact sub_mem (sum_mem fun _ _ ↦ Coinvariants.sub_mem_ker _ _) (Coinvariants.sub_mem_ker _ _)
 
@@ -338,7 +331,8 @@ private theorem ofAdd_mem_map_ker_normClass [FiniteDimensional k M] {l : Cochara
     · exact hgen (comp_normUnits_comp_unitsMap hφ ho) (normClass_mapValue_div hφ) l
     · rw [IntermediateField.restrictRestrictAlgEquivMapHom_eq_restrictNormal,
         ← AlgEquiv.restrictNormalHom_apply_eq_restrictNormal]
-      exact hgen (g := γ.restrictScalars k) (comp_normUnits_comp_unitsMap_gal γ)
+      -- Restriction of scalars does not change the underlying homomorphism of monoids of `γ`.
+      exact hgen (g := γ.restrictScalars k) (γ.comp_normUnits_comp_unitsMap o)
         (normClass_mapValue_gal_div γ) l
   simpa only [AddSubgroup.mem_toIntSubmodule, Subgroup.mem_toAddSubgroup'] using hle hl
 
@@ -387,7 +381,7 @@ private theorem ker_normClass : (normClass (H := H) (L := L) σ).ker =
   Subgroup.ext fun t ↦ by
     rw [MonoidHom.mem_ker, MonoidHom.mem_ker, normClass_apply,
       mkHom_galoisNorm_eq_one_iff hsplit hN hφ hσ ho hsurj hlang,
-      ← MonoidHom.toAdd_toCoinvariants_apply, toAdd_eq_zero]
+      MonoidHom.toCoinvariants_eq_one_iff, Coinvariants.mk_eq_zero]
 
 /-- **Kottwitz's isomorphism for a torus.** Let `T = Spec H` be a torus over `k` that splits over
 the finite normal extension `M` of `k`, let `σ` be an automorphism of an extension `K` of `k` with
