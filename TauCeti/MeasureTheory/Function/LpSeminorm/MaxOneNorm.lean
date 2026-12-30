@@ -12,8 +12,9 @@ public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 
 For a finite measure and `p < ∞`, a function `f` is in `Lᵖ` if and only if `max 1 ‖f‖ ^ p` is
 integrable (`MeasureTheory.memLp_iff_integrable_max_one_norm_rpow`). Unlike `‖x‖ ^ p`, the function
-`x ↦ max 1 ‖x‖ ^ p` is submultiplicative up to a constant (`max_one_norm_add_rpow_le`), so this is
-the form in which results on submultiplicative functions apply to moments. It also covers `p = 0`.
+`x ↦ max 1 ‖x‖ ^ p` is submultiplicative up to a constant (`TauCeti.max_one_norm_add_rpow_le`), so
+this is the form in which results on submultiplicative functions apply to moments. It also covers
+`p = 0`.
 -/
 
 public section

@@ -12,13 +12,15 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 # Powers of `max 1 ‖x‖` are submultiplicative
 
 On a seminormed group, `f x = max 1 ‖x‖ ^ q` with `q ≥ 0` is submultiplicative up to a constant:
-`f (x * y) ≤ 2 ^ q * f x * f y` (`max_one_norm_mul_rpow_le`), and in additive notation
-`f (x + y) ≤ 2 ^ q * f x * f y` (`max_one_norm_add_rpow_le`). So results on submultiplicative
-functions apply to moments of order `q`. The power `‖x‖ ^ q` itself is not submultiplicative in this
-sense for `q > 0`: on `ℝ`, take `x = 0` and `y = 1`.
+`f (x * y) ≤ 2 ^ q * f x * f y` (`TauCeti.max_one_norm_mul_rpow_le`), and in additive notation
+`f (x + y) ≤ 2 ^ q * f x * f y` (`TauCeti.max_one_norm_add_rpow_le`). So results on
+submultiplicative functions apply to moments of order `q`. The power `‖x‖ ^ q` itself is not
+submultiplicative in this sense for `q > 0`: on `ℝ`, take `x = 0` and `y = 1`.
 -/
 
 public section
+
+namespace TauCeti
 
 /-- For `q ≥ 0`, `x ↦ max 1 ‖x‖ ^ q` is submultiplicative on a seminormed group, up to the constant
 `2 ^ q`. -/
@@ -35,3 +37,5 @@ theorem max_one_norm_mul_rpow_le {E : Type*} [SeminormedGroup E] {q : ℝ} (hq :
   have hx := le_max_right 1 ‖x‖
   have hy := le_max_right 1 ‖y‖
   exact max_le (by nlinarith) ((norm_mul_le' x y).trans (by nlinarith))
+
+end TauCeti
