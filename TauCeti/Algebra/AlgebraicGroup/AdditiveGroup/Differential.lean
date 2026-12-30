@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
+import TauCeti.Algebra.AlgebraicGroup.Distribution.FirstOrder
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Comodule
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Translation
 
@@ -137,7 +138,6 @@ theorem _root_.BialgHom.exists_dual_cotangentSpace_eq_coeff (x : H →ₐc[R] Sy
     {n : ℕ} (hn : n ≠ 0) (h : ∀ m ≠ 0, m < n → ∀ a, coeff R m (x a) = 0) :
     ∃ D : Module.Dual R (Bialgebra.CotangentSpace R H),
       ∀ a, D (Bialgebra.cotangentMap R H a) = coeff R n (x a) := by
-  let e := Bialgebra.CounitAlgebra.algEquivSelf R H R
   have h0 (a : H) : coeff R 0 (x a) = Coalgebra.counit (R := R) a := by
     rw [coeff_zero_eq_counit, CoalgHomClass.counit_comp_apply]
   have hmul (a b : H) : coeff R n (x (a * b)) =
@@ -151,17 +151,18 @@ theorem _root_.BialgHom.exists_dual_cotangentSpace_eq_coeff (x : H →ₐc[R] Sy
     simp only [Finset.mem_antidiagonal, Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq,
       not_or, not_and] at hij hne
     rw [h i (by grind) (by grind), zero_mul]
-  let d : Derivation R H (Bialgebra.CounitAlgebra R H R) :=
-    .mk' (e.symm.toLinearMap ∘ₗ coeff R n ∘ₗ (x : H →ₐ[R] SymmetricAlgebra R R).toLinearMap)
-      fun a b ↦ e.injective (by
-        simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, AlgHom.toLinearMap_apply,
-          BialgHom.coe_toAlgHom, AlgEquiv.apply_symm_apply, map_add, hmul, e,
-          Bialgebra.CounitAlgebra.algEquivSelf_smul, Algebra.algebraMap_self,
-          RingHom.id_apply])
-  refine ⟨Derivation.cotangentLinearEquiv.symm d, fun a ↦ ?_⟩
-  rw [← Derivation.algEquivSelf_cotangentLinearEquiv_apply, LinearEquiv.apply_symm_apply]
-  simp only [d, e, Derivation.coe_mk', LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
-    AlgHom.toLinearMap_apply, BialgHom.coe_toAlgHom, AlgEquiv.apply_symm_apply]
+  have h1 : coeff R n (x 1) = 0 := by
+    rw [map_one, ← pow_zero (SymmetricAlgebra.ι R R 1), coeff_pow, ite_eq_right hn.symm]
+  -- The coefficient is a distribution of order at most one that vanishes on constants.
+  let μ : ConvolutionDual R H :=
+    WithConv.toConv (coeff R n ∘ₗ (x : H →ₐ[R] SymmetricAlgebra R R).toLinearMap)
+  have hμ (a : H) : μ.ofConv a = coeff R n (x a) := by
+    rw [WithConv.ofConv_toConv, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+      BialgHom.coe_toAlgHom]
+  have hmem : μ ∈ Bialgebra.distributions R H 1 :=
+    Bialgebra.mem_distributions_one_iff.mpr fun a b ↦ by rw [hμ, hμ, hμ, hμ, h1, hmul]; ring
+  exact ⟨(Bialgebra.distributionsOneEquiv R H ⟨μ, hmem⟩).snd, fun a ↦ by
+    rw [Bialgebra.snd_distributionsOneEquiv_cotangentMap, hμ, hμ, h1, mul_zero, sub_zero]⟩
 
 /-- An injective additive one-parameter subgroup differential sends the unit tangent vector
 to a nonzero vector over every nontrivial coefficient algebra. -/

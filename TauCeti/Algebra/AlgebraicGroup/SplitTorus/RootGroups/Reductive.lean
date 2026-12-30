@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
@@ -79,18 +80,19 @@ spanned by `Lie T` and the images of the `Lie 𝔾ₐ`. Let `G → Q` be a quoti
 that restricts to a closed immersion of `T` and to a nontrivial homomorphism on every `x i`. Then
 `Lie G → Lie Q` is injective. -/
 private theorem dualCotangentMap_injective_of_forall_ne {k : Type u} [Field k]
-    {G Q : CommHopfAlgCat.{u} k} [Algebra.FiniteType k G] [Algebra.FiniteType k Q]
+    {G Q : CommHopfAlgCat.{u} k} [Algebra.FiniteType k G]
     (T : SplitMaximalTorus k G r) (P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y) [P.IsReduced]
     {x : ι → G →ₐc[k] SymmetricAlgebra k k}
     (hx : ∀ i, (x i).HasConjugationWeight T.coordinateMap.hom (.ofAdd (P.root i)))
     (hspan : LinearMap.range (Derivation.dualCotangentMap T.coordinateMap.hom) ⊔
       ⨆ i, LinearMap.range (Derivation.dualCotangentMap (x i)) = ⊤)
-    (p : Q ⟶ G) (hp : p.hom.toAlgHom.toRingHom.FaithfullyFlat)
+    (p : Q ⟶ G) (hp : Function.Injective p.hom)
     [Algebra.Smooth k (CommHopfAlgCat.quotient G (CommHopfAlgCat.kernelHopfIdeal p))]
     (hT : Function.Surjective (p ≫ T.coordinateMap).hom)
     (hne : ∀ i, (x i).comp p.hom ≠
       (Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k Q)) :
     Function.Injective (Derivation.dualCotangentMap p.hom) := by
+  have := CommHopfAlgCat.finiteType_of_injective p hp
   -- `isInternal_adjointWeightSpace` is stated with classical decidable equality of characters.
   let := Classical.decEq (SplitTorus.characterGroup (ULift.{u} (Fin r)))
   let π := (p ≫ T.coordinateMap).hom
@@ -99,7 +101,7 @@ private theorem dualCotangentMap_injective_of_forall_ne {k : Type u} [Field k]
     rw [Derivation.dualCotangentMap_eq_dualMap]
     exact LinearMap.dualMap_surjective_of_injective <|
       (CommHopfAlgCat.isShortExact_mkQuotient_kernelHopfIdeal p
-        hp).cotangentSpaceMap_injective_of_smooth
+        (p.faithfullyFlat_of_injective hp)).cotangentSpaceMap_injective_of_smooth
   have hx' (i) : ((x i).comp p.hom).HasConjugationWeight π (.ofAdd (P.root i)) :=
     hπ ▸ (hx i).comp p.hom
   -- The subspaces `Lie T` and `Lie 𝔾ₐ` of `Lie G`, indexed together, and their weights.
@@ -143,11 +145,11 @@ variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteTyp
 variable {T : SplitMaximalTorus R H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
   (D : T.RootGroups P)
 
-variable (k : Type u) [Field k] [IsAlgClosed k] [Algebra R k]
+variable (k : Type u) [Field k] [Algebra R k]
 
-/-- Let `G_k → Q` be a homomorphism from a geometric fibre that restricts to a closed immersion of
-the torus. Then it is nontrivial on every root group: otherwise it would be trivial on the coroot
-`α_i^∨`, but `α_i^∨(c)` acts on `x_i` by `c²`. -/
+/-- Let `G_k → Q` be a homomorphism from the fibre over a field `k` that restricts to a closed
+immersion of the torus. Then it is nontrivial on every root group: otherwise it would be trivial on
+the coroot `α_i^∨`, but `α_i^∨(c)` acts on `x_i` by `c²`. -/
 private theorem baseChange_rootHom_comp_ne (i : ι) {Q : CommHopfAlgCat.{u} k}
     (p : Q ⟶ CommHopfAlgCat.baseChange (K := k) H)
     (hT : Function.Surjective ((T.coordinateMap.hom.monoidAlgebraBaseChange k).comp p.hom)) :
@@ -156,7 +158,9 @@ private theorem baseChange_rootHom_comp_ne (i : ι) {Q : CommHopfAlgCat.{u} k}
       (Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k Q) := by
   classical
   intro h
-  let q : WithConv (H →ₐ[R] k) →* WithConv (Q →ₐ[k] k) :=
+  -- Compare points in an algebraic closure, since a finite field `k` may have too few units.
+  let E := AlgebraicClosure k
+  let q : WithConv (H →ₐ[R] E) →* WithConv (Q →ₐ[k] E) :=
     p.hom.mapDomain.comp (AlgHom.baseChangePointsMulEquiv (K := k)).toMonoidHom
   -- On points, the base change of `x_i` is `x_i`, and its composite with `G_k → Q` is trivial.
   have hx : q.comp (D.rootPoints i) = 1 := by
@@ -177,7 +181,7 @@ private theorem baseChange_rootHom_comp_ne (i : ι) {Q : CommHopfAlgCat.{u} k}
     rw [MonoidHom.comp_assoc, BialgHom.baseChangePointsMulEquiv_comp_mapDomain,
       ← MonoidHom.comp_assoc, ← BialgHom.mapDomain_comp, MonoidHom.coe_comp]
     exact (BialgHom.mapDomain_injective_of_surjective _ hT').comp (MulEquiv.injective _)
-  have hc (c : kˣ) : T.corootPoints P i c = 1 := by
+  have hc (c : Eˣ) : T.corootPoints P i c = 1 := by
     have h1 : q (T.corootPoints P i c) = 1 :=
       apply_eq_one_of_map_ofAdd_mul_map_ofAdd_eq (y := q.comp (D.rootPoints (P.reflectionPerm i i)))
         (t := fun c ↦ q (T.corootPoints P i c)) (fun a b c hc ↦ by
@@ -187,11 +191,11 @@ private theorem baseChange_rootHom_comp_ne (i : ι) {Q : CommHopfAlgCat.{u} k}
       ⟨_, by rw [T.corootPoints_def, T.cocharacter_def, BialgHom.pointsHom_cocharacter]⟩
     rw [ht] at h1 ⊢
     rw [(injective_iff_map_eq_one _).mp hq t h1, map_one]
-  obtain ⟨c, hc'⟩ : ∃ c : k, c ∉ ({0, 1, -1} : Finset k) := Infinite.exists_notMem_finset _
+  obtain ⟨c, hc'⟩ : ∃ c : E, c ∉ ({0, 1, -1} : Finset E) := Infinite.exists_notMem_finset _
   simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hc'
   have h2 := D.corootPoints_mul_rootPoints i i (Units.mk0 c hc'.1) 1
   rw [hc, one_mul, mul_one, P.pairing_same, mul_one] at h2
-  have h3 : (1 : k) = c ^ 2 := by
+  have h3 : (1 : E) = c ^ 2 := by
     simpa using Multiplicative.ofAdd.injective (D.rootPoints_injective i h2)
   exact (sq_eq_sq_iff_eq_or_eq_neg.mp (h3.symm.trans (one_pow 2).symm)).elim hc'.2.1 hc'.2.2
 
@@ -199,16 +203,16 @@ include D in
 /-- Let `G` be an affine group of finite type over `R` with projective cotangent space and with a
 system of root groups for a reduced root datum. Then a quotient map from a geometric fibre of `G`
 with smooth connected unipotent kernel has trivial kernel. -/
-private theorem kernelHopfIdeal_eq_augmentation [P.IsReduced]
+private theorem kernelHopfIdeal_eq_augmentation [IsAlgClosed k] [P.IsReduced]
     [Module.Projective R (Bialgebra.CotangentSpace R H)] {Q : CommHopfAlgCat.{u} k}
-    [Algebra.FiniteType k Q] (p : Q ⟶ CommHopfAlgCat.baseChange (K := k) H)
-    (hp : p.hom.toAlgHom.toRingHom.FaithfullyFlat)
+    (p : Q ⟶ CommHopfAlgCat.baseChange (K := k) H) (hp : Function.Injective p.hom)
     (hconn : geometricallyConnectedCommHopfAlgProperty k
       (CommHopfAlgCat.quotient _ (CommHopfAlgCat.kernelHopfIdeal p)))
     (hU : smoothUnipotentCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient
       (FiniteTypeCommHopfAlgCat.of k (CommHopfAlgCat.baseChange (K := k) H))
       (CommHopfAlgCat.kernelHopfIdeal p))) :
     CommHopfAlgCat.kernelHopfIdeal p = HopfIdeal.augmentation k _ := by
+  have := CommHopfAlgCat.finiteType_of_injective p hp
   have hT : Function.Surjective (p ≫ (T.baseChange k).coordinateMap).hom := by
     have h := FiniteTypeCommHopfAlgCat.comp_mkQuotient_surjective_of_groupLikeSpanned
       (G := FiniteTypeCommHopfAlgCat.of k (CommHopfAlgCat.baseChange (K := k) H))
@@ -257,9 +261,8 @@ theorem reductiveCommHopfAlgPropertyOver_iff [P.IsReduced] :
     ⟨inferInstanceAs (Algebra.Smooth k (k ⊗[R] H)), hconn k,
       (FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_eq_augmentation_iff _).mpr
         fun I hI ↦ ?_⟩
-  have := hI.isNormal.finiteType_coinvariants
   have h := D.kernelHopfIdeal_eq_augmentation k (CommHopfAlgCat.coinvariantsι hI.isNormal)
-    (CommHopfAlgCat.faithfullyFlat_coinvariantsι hI.isNormal)
+    (CommHopfAlgCat.hopfSubalgebraι_injective hI.isNormal.isHopfSubalgebra_coinvariants)
   rw [CommHopfAlgCat.kernelHopfIdeal_coinvariantsι] at h
   exact h hI.geometricallyConnected hI.smoothUnipotent
 
