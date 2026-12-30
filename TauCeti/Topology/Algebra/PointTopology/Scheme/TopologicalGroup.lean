@@ -153,9 +153,9 @@ noncomputable def affineContinuousMulEquiv (H : Type u) [CommRing H] [Bialgebra 
 private theorem affineContinuousMulEquiv_apply (H : Type u) [CommRing H] [Bialgebra k H]
     (x : WithConv (H →ₐ[k] R)) :
     affineContinuousMulEquiv k R H x = Spec.homEquivAlgHom.symm x.ofConv :=
-  -- By definition `affineContinuousMulEquiv` is `affineHomeomorph` on points. The structure morphism
-  -- of `(Spec H).asOver (Spec k)` is `Spec.algebraMap k H` by definition only, so this lemma is used
-  -- below as a term, not in `rw`.
+  -- By definition `affineContinuousMulEquiv` is `affineHomeomorph` on points. The structure
+  -- morphism of `(Spec H).asOver (Spec k)` is `Spec.algebraMap k H` by definition only, so this
+  -- lemma is used below as a term, not in `rw`.
   have h : affineContinuousMulEquiv k R H x = affineHomeomorph (k := k) (R := R) H x.ofConv := rfl
   h.trans (affineHomeomorph_apply H x.ofConv)
 
