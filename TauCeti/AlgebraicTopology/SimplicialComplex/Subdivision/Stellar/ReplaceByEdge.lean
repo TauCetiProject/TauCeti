@@ -49,9 +49,7 @@ subsets of `{a, b}`. -/
 @[simp]
 theorem mem_replaceByEdge {σ : Finset ι} :
     σ ∈ replaceByEdge K v a b ↔ σ ∈ K ∧ v ∉ σ ∨ σ.Nonempty ∧ σ ⊆ {a, b} := by
-  have hsup : σ ∈ replaceByEdge K v a b ↔ σ ∈ deletion K {v} ∨ σ ∈ simplex {a, b} :=
-    Set.mem_union ..
-  rw [hsup, mem_deletion, singleton_subset_iff, mem_simplex]
+  rw [replaceByEdge, mem_sup, mem_deletion, singleton_subset_iff, mem_simplex]
 
 /-- The replaced vertex does not belong to `replaceByEdge K v a b`. -/
 theorem singleton_notMem_replaceByEdge (ha : a ≠ v) (hb : b ≠ v) :

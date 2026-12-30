@@ -58,23 +58,15 @@ theorem ncard_cofaces_erase_of_isMaxChain [DecidableEq P] {C : Finset P}
       w ∉ C.erase y ∧ ∀ c ∈ C.erase y, w ≤ c ∨ c ≤ w := by
     simpa only [← coe_erase, mem_coe] using
       hC.forall_lt_and_forall_gt_iff (mem_coe.mpr hy) (w := w)
-  have himage : {τ | τ ∈ (orderComplex P).toPreAbstractSimplicialComplex ∧ C.erase y ⊆ τ ∧
-      τ.card = C.card} = (fun w => insert w (C.erase y)) ''
-        {w | (∀ c ∈ C, c < y → c < w) ∧ ∀ c ∈ C, y < c → w < c} := by
-    ext τ
-    simp only [Set.mem_ofPred_eq, Set.mem_image, hiff]
-    refine ⟨fun ⟨hτ, hsub, hτcard⟩ => ?_, ?_⟩
-    · obtain ⟨w, hw, rfl⟩ := exists_eq_insert_iff.mpr ⟨hsub, by rw [herase, hτcard]⟩
-      exact ⟨w, ⟨hw, fun c hc => le_or_le_of_mem_orderComplex hτ (mem_insert_self _ _)
-        (mem_insert_of_mem hc)⟩, rfl⟩
-    · rintro ⟨w, ⟨hw, hcomp⟩, rfl⟩
-      refine ⟨mem_orderComplex_iff.mpr ⟨insert_nonempty _ _, ?_⟩, subset_insert _ _, by
-        rw [card_insert_of_notMem hw, herase]⟩
-      rw [coe_insert]
-      exact (hC.isChain.mono (coe_subset.mpr (erase_subset _ _))).insert fun c hc _ => hcomp c hc
-  rw [himage, Set.InjOn.ncard_image]
-  intro w hw w' _ heq
-  exact (insert_inj ((hiff w).mp hw).1).mp heq
+  rw [← herase, ncard_setOf_subset_card_eq_add_one]
+  congr 1
+  ext w
+  rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, hiff]
+  refine and_congr_right fun _ => ⟨fun hτ c hc => le_or_le_of_mem_orderComplex hτ
+    (mem_insert_self _ _) (mem_insert_of_mem hc), fun hcomp => ?_⟩
+  refine mem_orderComplex_iff.mpr ⟨insert_nonempty _ _, ?_⟩
+  rw [coe_insert]
+  exact (hC.isChain.mono (coe_subset.mpr (erase_subset _ _))).insert fun c hc _ => hcomp c hc
 
 /-- **The ridge condition in terms of maximal chains.** Let `P` be a nonempty partial order whose
 order complex is pure of dimension `d`. Every ridge of the order complex lies in exactly two facets

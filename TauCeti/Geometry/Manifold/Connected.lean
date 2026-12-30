@@ -27,8 +27,14 @@ is connected.
 The local input is that every point has arbitrarily small neighbourhoods whose punctured versions
 are connected: in a chart these are punctured balls of `E`
 (`TauCeti.isConnected_ball_sdiff_singleton`). The global argument is
-`TauCeti.isPreconnected_compl_of_isDiscrete`. Only the charted-space structure is used, with the
-model space `E` itself; no smoothness of the transition maps is needed.
+`TauCeti.isPreconnected_compl_of_isDiscrete`. For these results only the charted-space structure is
+used, with the model space `E` itself.
+
+The file also proves the local statement for manifolds with corners, charted on `H` through a model
+with corners `I` on a real normed space of dimension greater than one. There the neighbourhoods are
+the images, under the inverse of the extended chart, of a ball intersected with `range I`. This set
+is convex with nonempty interior, so it stays connected when a point is removed, also when the point
+lies on the boundary. No smoothness of the transition maps is needed in this file.
 
 ## Main declarations
 

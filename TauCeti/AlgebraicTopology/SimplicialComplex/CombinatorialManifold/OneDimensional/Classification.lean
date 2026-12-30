@@ -81,9 +81,8 @@ private theorem isCombinatorialSphere_of_pair_mem (hK : IsCombinatorialManifold 
     exact (Set.ext_iff.mp heq w).mpr ⟨hwx, hxw⟩
   -- So all neighbours of `v`, `a`, `b` are among these vertices.
   have hsub {σ : Finset ι} (hσ : σ ∈ K) : σ ⊆ {v, a, b} := by
-    refine subset_of_forall_neighbor hconn (insert_nonempty _ _) ?_ ?_ hσ
-    · simpa using ⟨singleton_mem_of_mem hva (by simp), singleton_mem_of_mem hva (by simp),
-        singleton_mem_of_mem hvb (by simp)⟩
+    refine subset_of_forall_neighbor hconn (mem_insert_self v _)
+      (singleton_mem_of_mem hva (by simp)) ?_ hσ
     simp only [mem_insert, mem_singleton, forall_eq_or_imp, forall_eq]
     refine ⟨fun w hw hvw => .inr ((hN w).mp ⟨hw, hvw⟩), fun w hw haw => ?_, fun w hw hbw => ?_⟩
     · have := htwo hav.symm hab.symm hbv.symm (by rwa [pair_comm]) hKab w hw haw
@@ -129,7 +128,7 @@ private theorem isCombinatorialBall_of_ncard_ne_two (hK : IsCombinatorialManifol
   obtain ⟨b, hb⟩ := hone haK
   obtain rfl : v = b := (hb v).mp ⟨hav.symm, by rwa [pair_comm]⟩
   have hsub {σ : Finset ι} (hσ : σ ∈ K) : σ ⊆ {v, a} := by
-    refine subset_of_forall_neighbor hconn (insert_nonempty _ _) (by simpa using ⟨hvK, haK⟩) ?_ hσ
+    refine subset_of_forall_neighbor hconn (mem_insert_self v _) hvK ?_ hσ
     simp only [mem_insert, mem_singleton, forall_eq_or_imp, forall_eq]
     exact ⟨fun w hw hvw => .inr ((ha w).mp ⟨hw, hvw⟩), fun w hw haw => .inl ((hb w).mp ⟨hw, haw⟩)⟩
   have hKeq : K = simplex {v, a} := SetLike.ext fun σ => mem_simplex.trans

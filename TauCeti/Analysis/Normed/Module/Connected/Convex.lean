@@ -6,18 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Basic
-public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.Dimension.Basic
+public import Mathlib.Topology.Algebra.Module.Basic
+public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 import Mathlib.Analysis.Convex.Topology
-import Mathlib.Analysis.Convex.PathConnected
 import TauCeti.Analysis.Normed.Module.Connected
 
 /-!
 # Convex sets without a point
 
-A convex set with nonempty interior in a real normed space of dimension greater than one stays
-connected when a point is removed. The point may lie on the frontier of the set, so this applies to
-half-balls and to other models of neighbourhoods of boundary points and corners of a manifold.
+A convex set with nonempty interior in a real topological vector space of dimension greater than one
+stays connected when a point is removed. The point may lie on the frontier of the set, so this
+applies to half-balls and to other models of neighbourhoods of boundary points and corners of a
+manifold.
 
 ## Main results
 
@@ -29,16 +30,22 @@ public section
 
 open Set Topology
 
-/-- Removing a point from a convex set with nonempty interior, in a real normed space of dimension
-greater than one, leaves a preconnected set. The point may lie on the frontier of the set. -/
-theorem Convex.isPreconnected_sdiff_singleton {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+/-- Removing a point from a convex set with nonempty interior, in a real topological vector space of
+dimension greater than one, leaves a preconnected set. The point may lie on the frontier of the
+set. -/
+theorem Convex.isPreconnected_sdiff_singleton {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T1Space E]
     (h : 1 < Module.rank ℝ E) {s : Set E} (hs : Convex ℝ s) (hint : (interior s).Nonempty) (q : E) :
     IsPreconnected (s \ {q}) := by
-  have hq : (Subtype.val ⁻¹' {q} : Set (interior s)).Subsingleton := fun x hx y hy ↦
-    Subtype.ext (hx.trans hy.symm)
-  refine (hs.interior.isPreconnected.sdiff_of_isOpen_of_isDiscrete_of_one_lt_rank h isOpen_interior
-    (isClosed_singleton.preimage continuous_subtypeVal) hq.isDiscrete).subset_closure
-    (sdiff_subset_sdiff_left interior_subset) fun x hx ↦ ?_
+  -- For the interior, translate `q` to `0` and remove the zero subspace.
+  have hopen : IsPreconnected (interior s \ {q}) := by
+    have h0 := (hs.interior.translate_preimage_right q).isPreconnected_sdiff_of_one_lt_codim
+      (isOpen_interior.preimage (continuous_const_add q)) (F := ⊥)
+      (by rwa [(Submodule.quotEquivOfEqBot (⊥ : Submodule ℝ E) rfl).rank_eq])
+    convert h0.image (q + ·) (continuous_const_add q).continuousOn using 1
+    ext x
+    simp [image_add_left, eq_comm]
+  refine hopen.subset_closure (sdiff_subset_sdiff_left interior_subset) fun x hx ↦ ?_
   have hx' : x ∈ closure (interior s) :=
     (hs.closure_interior_eq_closure_of_nonempty_interior hint).symm ▸ subset_closure hx.1
   rw [mem_closure_iff_nhds] at hx' ⊢

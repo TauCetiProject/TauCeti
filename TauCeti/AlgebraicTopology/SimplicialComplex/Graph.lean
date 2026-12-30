@@ -20,7 +20,7 @@ graph of a prescribed triangulated loop use the same edge type when formalizing
 Epstein's Theorem 1.7.
 
 A complex is connected when any two of its vertices are joined by a walk in the edge graph. In that
-case a nonempty set of vertices that is closed under passing to neighbours contains every face
+case a set that contains a vertex and is closed under passing to neighbours contains every face
 (`PreAbstractSimplicialComplex.subset_of_forall_neighbor`).
 
 ## References
@@ -53,18 +53,17 @@ theorem mem_edgeSet_edgeGraph (A : PreAbstractSimplicialComplex ι) (p : Sym2 ι
     Sym2.mem_diagSet]
   simp [Sym2.card_toFinset]
 
-/-- In a complex with connected edge graph, a nonempty set of vertices that is closed under passing
-to neighbours contains every face. -/
+/-- In a complex with connected edge graph, a set that contains a vertex of the complex and is
+closed under passing to neighbours contains every face. -/
 theorem subset_of_forall_neighbor {A : PreAbstractSimplicialComplex ι}
     (hconn : ∀ ⦃x y : ι⦄, ({x} : Finset ι) ∈ A → ({y} : Finset ι) ∈ A →
-      A.edgeGraph.Reachable x y) {s : Finset ι} (hne : s.Nonempty)
-    (hsA : ∀ x ∈ s, ({x} : Finset ι) ∈ A)
+      A.edgeGraph.Reachable x y) {s : Finset ι} {x : ι} (hxs : x ∈ s)
+    (hxA : ({x} : Finset ι) ∈ A)
     (hs : ∀ x ∈ s, ∀ w, w ≠ x → ({x, w} : Finset ι) ∈ A → w ∈ s) {σ : Finset ι} (hσ : σ ∈ A) :
     σ ⊆ s := by
   intro y hy
-  obtain ⟨x, hx⟩ := hne
-  exact (hconn (hsA x hx) (singleton_mem_of_mem hσ hy)).imp_of_adj (p := (· ∈ s))
-    (fun a b hab ha ↦ let ⟨hne, h⟩ := (edgeGraph_adj A a b).mp hab; hs a ha b hne.symm h) hx
+  exact (hconn hxA (singleton_mem_of_mem hσ hy)).imp_of_adj (p := (· ∈ s))
+    (fun a b hab ha ↦ let ⟨hne, h⟩ := (edgeGraph_adj A a b).mp hab; hs a ha b hne.symm h) hxs
 
 /-- Inclusion of precomplexes gives inclusion of their edge graphs on the same vertices. -/
 @[gcongr] theorem edgeGraph_mono {A B : PreAbstractSimplicialComplex ι} (hAB : A ≤ B) :

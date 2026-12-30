@@ -16,6 +16,7 @@ import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Pseudom
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Coordinates
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LocallyCompact
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LocallyFinite
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OpenSimplex.Closure
 import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
 import TauCeti.Geometry.Manifold.Boundary.Invariance
 import TauCeti.Geometry.Manifold.Connected
@@ -114,39 +115,18 @@ private theorem eventually_mem [LocallyCompactSpace (Realization K)] {x : Realiz
   exact hWV (by rwa [mem_preimage, hy])
 
 /-- Every neighbourhood of a vertex `v` contains points different from `v` on each edge `{v, w}`. -/
-private theorem exists_mem_ne_vertex [LocallyCompactSpace (Realization K)] {v w : ι} (hwv : w ≠ v)
-    {s : Finset ι} (hs : s ∈ K) (hvs : v ∈ s) (hws : w ∈ s) {V : Set (Realization K)}
-    (hV : V ∈ 𝓝 (vertex K v)) : ∃ x ∈ V, x ≠ vertex K v ∧ w ∈ x.val.support := by
-  have hv : (![v, w] : Fin 2 → ι).Injective := by
-    intro i j h
-    fin_cases i <;> fin_cases j <;> simp_all
-  have hp : Continuous fun t : ℝ ↦ (![1 - t, t] : Fin 2 → ℝ) :=
-    continuous_pi fun i ↦ by fin_cases i <;> dsimp <;> fun_prop
-  have hev := eventually_mem (x := vertex K v) hV
-    ((Function.ExtendByZero.continuous_linearMap ℝ _).comp hp).continuousAt
-    (by
-      have h (i : Fin 2) := hv.extend_apply ![1 - (0 : ℝ), 0] (0 : ι → ℝ) i
-      ext u
-      by_cases hu : ∃ i, (![v, w] : Fin 2 → ι) i = u
-      · obtain ⟨i, rfl⟩ := hu
-        fin_cases i
-        · exact (h 0).trans (by simp)
-        · exact (h 1).trans (by simp [hwv])
-      · have huv : v ≠ u := fun h ↦ hu ⟨0, h⟩
-        simp [Function.extend_apply' _ _ _ hu, huv])
-  obtain ⟨t, ht, ht0, ht1⟩ := ((hev.filter_mono nhdsWithin_le_nhds).and
-    (Ioo_mem_nhdsGT (zero_lt_one' ℝ))).exists
-  obtain ⟨x, hx⟩ := isPoint_extend (K := K) hv (s := Finset.univ) (r := ![1 - t, t])
-    ((K.isRelLowerSet_faces hs).2 (fun x hx ↦ by
-      obtain rfl | rfl : v = x ∨ w = x := by simpa using hx
-      exacts [hvs, hws]) Finset.univ_nonempty.map)
-    (fun i ↦ by fin_cases i <;> dsimp <;> linarith) (by simp) (by simp [Fin.sum_univ_two])
-  have hxw : x.val w = t := (congrFun hx w).trans (hv.extend_apply _ _ 1)
-  refine ⟨x, ht x hx, fun h ↦ ?_, ?_⟩
-  · rw [h, vertex_val, Finsupp.single_eq_of_ne hwv] at hxw
-    exact ht0.ne hxw
-  · rw [Finsupp.mem_support_iff, hxw]
-    exact ht0.ne'
+private theorem exists_mem_ne_vertex {v w : ι} (hwv : w ≠ v) {s : Finset ι} (hs : s ∈ K)
+    (hvs : v ∈ s) (hws : w ∈ s) {V : Set (Realization K)} (hV : V ∈ 𝓝 (vertex K v)) :
+    ∃ x ∈ V, x ≠ vertex K v ∧ w ∈ x.val.support := by
+  have hcl : vertex K v ∈ closure {x : Realization K | x.val.support = s} := by
+    rw [closure_setOf_support_eq K ⟨s, hs⟩]
+    exact (mem_range_faceInclusion_iff K _ _).2 (by simpa using hvs)
+  obtain ⟨x, hxV, hx⟩ := mem_closure_iff_nhds.1 hcl V hV
+  have hwx : w ∈ x.val.support := (show x.val.support = s from hx) ▸ hws
+  refine ⟨x, hxV, ?_, hwx⟩
+  rintro rfl
+  rw [support_vertex, Finset.mem_singleton] at hwx
+  exact hwv hwx
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
 
@@ -171,17 +151,20 @@ private theorem exists_pos_eq [LocallyCompactSpace (Realization K)] {n : ℕ} {v
   have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
   have hemb := K.isEmbedding_realization_coe_of_finite_vertex_stars
     (locallyCompactSpace_realization_iff.1 inferInstance)
+  have hext : Continuous fun q : Fin n → ℝ ↦ Function.extend v q (0 : ι → ℝ) :=
+    (Function.ExtendByZero.continuous_linearMap ℝ v).congr
+      fun q ↦ funext fun i ↦ Function.ExtendByZero.linearMap_apply _ _ v q i
   obtain ⟨x₀, -⟩ := hrK z hz
   have : Nonempty (Realization K) := ⟨x₀⟩
   choose! f hf using hrK
   have hfc : ContinuousOn f U := hemb.continuousOn_iff.2
-    (((Function.ExtendByZero.continuous_linearMap ℝ _).comp hr).continuousOn.congr hf)
+    ((hext.comp hr).continuousOn.congr hf)
   have hfi : InjOn f U := fun x hx y hy h ↦ hinj hx hy
     (Function.extend_injective hv (0 : ι → ℝ) ((hf x hx).symm.trans
       ((congrArg (fun q : Realization K ↦ (q.val : ι → ℝ)) h).trans (hf y hy))))
   have hev := eventually_mem (hfc.image_mem_nhds_of_injOn (I := 𝓘(ℝ, ℝ × ℝ)) I (by simp [hE])
       (hU.mem_nhds hz) hfi BoundarylessManifold.isInteriorPoint)
-    ((Function.ExtendByZero.continuous_linearMap ℝ _).comp hp).continuousAt
+    (hext.comp hp).continuousAt
     ((congrArg (Function.extend v · (0 : ι → ℝ)) h0).trans (hf z hz).symm)
   obtain ⟨t, ⟨ht, y, hy⟩, ht0⟩ :=
     ((hev.filter_mono nhdsWithin_le_nhds).and hpK |>.and self_mem_nhdsWithin).exists
@@ -311,7 +294,7 @@ private theorem isPure_two [LocallyCompactSpace (Realization K)] :
 
 /-- In a triangulated surface any two vertices of the link of a vertex are joined by a walk in the
 link: small neighbourhoods of the vertex are connected without it. -/
-private theorem reachable_link [DecidableEq ι] [LocallyCompactSpace (Realization K)] {v a b : ι}
+private theorem reachable_link [DecidableEq ι] {v a b : ι}
     (ha : {a} ∈ link K.toPreAbstractSimplicialComplex {v})
     (hb : {b} ∈ link K.toPreAbstractSimplicialComplex {v}) :
     (link K.toPreAbstractSimplicialComplex {v}).edgeGraph.Reachable a b := by
@@ -415,38 +398,7 @@ theorem ncard_setOf_subset_card_eq_three_of_chartedSpace {s : Finset ι} (hs : s
     (hs2 : s.card = 2) :
     {t | t ∈ K ∧ s ⊆ t ∧ t.card = 3}.ncard = 1 ∨ {t | t ∈ K ∧ s ⊆ t ∧ t.card = 3}.ncard = 2 := by
   classical
-  have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
-  have : LocallyCompactSpace (Realization K) := Manifold.locallyCompact_of_finiteDimensional I
-  obtain ⟨v, w, hvw, rfl⟩ := Finset.card_eq_two.1 hs2
-  have hw : {w} ∈ link K.toPreAbstractSimplicialComplex {v} :=
-    mem_link_nonempty.2 ⟨Finset.singleton_nonempty w, by simpa using hvw.symm, by
-      rwa [Finset.union_comm, ← Finset.insert_eq]⟩
-  -- The triangles are the faces `{c, v, w}`, for the neighbours `c` of `w` in the link of `v`.
-  have himage : {t | t ∈ K ∧ {v, w} ⊆ t ∧ t.card = 3} = (fun c ↦ insert c {v, w}) ''
-      {c | c ≠ w ∧ ({w, c} : Finset ι) ∈ link K.toPreAbstractSimplicialComplex {v}} := by
-    have hmem (c : ι) : c ≠ w ∧ ({w, c} : Finset ι) ∈ link K.toPreAbstractSimplicialComplex {v} ↔
-        c ∉ ({v, w} : Finset ι) ∧ insert c {v, w} ∈ K := by
-      have hc : ({w, c} ∪ {v} : Finset ι) = insert c {v, w} := by grind
-      rw [mem_link_nonempty, hc]
-      simp [hvw, eq_comm, and_assoc, and_left_comm]
-    ext t
-    simp only [mem_image, mem_ofPred_eq, hmem]
-    constructor
-    · rintro ⟨ht, hvwt, htc⟩
-      obtain ⟨c, hc, rfl⟩ := Finset.exists_eq_insert_iff.2 ⟨hvwt, by rw [hs2, htc]⟩
-      exact ⟨c, ⟨hc, ht⟩, rfl⟩
-    · rintro ⟨c, ⟨hc, ht⟩, rfl⟩
-      exact ⟨ht, Finset.subset_insert _ _, by rw [Finset.card_insert_of_notMem hc, hs2]⟩
-  have hinj : InjOn (fun c ↦ insert c ({v, w} : Finset ι))
-      {c | c ≠ w ∧ ({w, c} : Finset ι) ∈ link K.toPreAbstractSimplicialComplex {v}} := by
-    rintro c ⟨hcw, hcL⟩ d - hcd
-    have hcv : c ≠ v := by
-      rintro rfl
-      simpa using (mem_link_nonempty.1 hcL).2.1
-    have hc : c ∈ insert d ({v, w} : Finset ι) := by simp [← show insert c _ = insert d _ from hcd]
-    simpa [hcv, hcw] using hc
-  rw [himage, hinj.ncard_image]
-  exact ncard_neighbors_link I hE hw
+  exact (isCombinatorialManifold_two_of_chartedSpace I hE).ncard_cofaces_eq_one_or_eq_two hs hs2
 
 section Boundaryless
 
