@@ -73,10 +73,10 @@ We also identify the invariant projector `e_G` with three averaging formulas:
 
 ## References
 
-* P. Cartier, *Representations of p-adic groups: a survey*, PSPUM 33 Part 1 (1979), §2.7,
-  Corollary 2.3.
-* W. T. Gan and G. Savin, *Howe duality and dichotomy for exceptional theta correspondences*,
-  Invent. Math. 232 (2023), §11.1, Lemma 11.4.
+* W. T. Gan and G. Savin, *The local Langlands conjecture for G_2*, Forum of Mathematics, Pi 11
+  (2023), e28, §11.1, Lemma 11.4 and the projector preceding it.
+* W. Casselman, *Introduction to the theory of admissible representations of p-adic reductive
+  groups*, draft of 1 May 1995, §2.1, the definition of `P_K`, p. 20.
 -/
 
 public section
