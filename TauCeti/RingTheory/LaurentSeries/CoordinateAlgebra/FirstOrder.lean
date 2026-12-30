@@ -36,6 +36,8 @@ of `f` with respect to `q_(i,-1-n)`, so the gradient is the variational derivati
 
 ## Main results
 
+* `TauCeti.LaurentCoordinateAlgebra.eval_add_C_mul`: evaluation at `q + e u` for a scalar `e` of
+  square zero.
 * `TauCeti.LaurentCoordinateAlgebra.snd_evalFirstOrder_eq`: the linear term is the only point
   derivation at `q` which factors through a stage and has the values `coeff_j(u_i)` on the
   coordinates `q_(i,j)`.
@@ -107,6 +109,22 @@ theorem fst_evalFirstOrder (f : LaurentCoordinateAlgebra ι k) :
   congr 2
   ext i j
   simp
+
+/-- **Evaluation at `q + e u` for a square-zero scalar `e`** is `f(q) + e (d_q f)(u)`. For the dual
+numbers and `e = ε` this is `evalFirstOrder`, with the constant tuples `q` and `u`. -/
+theorem eval_add_C_mul {e : R} (he : e * e = 0)
+    (hqu : ∃ N, IsPoleBound (fun i ↦ q i + HahnSeries.C e * u i) N)
+    (f : LaurentCoordinateAlgebra ι k) :
+    eval (fun i ↦ q i + HahnSeries.C e * u i) hqu f =
+      eval q hq f + e * (evalFirstOrder q u hq hu f).snd := by
+  -- specialize the evaluation at `q + ε u` along `ε ↦ e`
+  let φ : DualNumber R →ₐ[k] R := DualNumber.lift ⟨(AlgHom.id k R, e), he, fun _ ↦ .all _ _⟩
+  have hφ (x : DualNumber R) : φ x = x.fst + e * x.snd := by
+    simp [φ, DualNumber.lift_apply_apply, mul_comm]
+  rw [← fst_evalFirstOrder hq hu, ← hφ, evalFirstOrder, ← AlgHom.comp_apply, ← eval_map]
+  congr 2
+  ext i j
+  simp [hφ]
 
 /-- The linear term of a product: `f ↦ (d_q f)(u)` is a derivation at the point `q`. -/
 theorem snd_evalFirstOrder_mul (f g : LaurentCoordinateAlgebra ι k) :
