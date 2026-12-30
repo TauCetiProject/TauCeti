@@ -37,6 +37,7 @@ linear group, converts smooth left representations into smooth right ones.
   restriction along `φ.symm`.
 * `TauCeti.SmoothRep.resFunctorCompIso A φ ψ`: restriction in two steps is restriction along the
   composite homomorphism.
+* `TauCeti.SmoothRep.resFunctorCongr A h`: restriction along equal homomorphisms.
 * `TauCeti.SmoothRep.resFunctorCompSymmIso A φ e`: for an isomorphism `e`, restriction along
   `φ.comp e` and then along `e.symm` is restriction along `φ`.
 
@@ -195,6 +196,25 @@ theorem resFunctorCompIso_inv_app_hom_hom_apply (φ : H →ₜ* G) (ψ : K →�
     (V : SmoothRep.{w} A G) (v : V.obj.V) :
     ((resFunctorCompIso A φ ψ).inv.app V).hom.hom v = v :=
   rfl
+
+/-- Restrictions along equal homomorphisms are isomorphic. The components are identities of the
+underlying modules. -/
+@[no_expose] def resFunctorCongr {φ ψ : H →ₜ* G} (h : φ = ψ) :
+    resFunctor.{w} A φ ≅ resFunctor.{w} A ψ :=
+  NatIso.ofComponents (fun V ↦ mkIso (LinearEquiv.refl A V.obj.V) fun x ↦ by subst h; rfl)
+    fun _ ↦ rfl
+
+/-- The isomorphism `resFunctorCongr` is the identity on the underlying module. -/
+theorem resFunctorCongr_hom_app_hom_hom_apply {φ ψ : H →ₜ* G} (h : φ = ψ)
+    (V : SmoothRep.{w} A G) (v : V.obj.V) :
+    ((resFunctorCongr A h).hom.app V).hom.hom v = v :=
+  (rfl)
+
+/-- The inverse of `resFunctorCongr` is the identity on the underlying module. -/
+theorem resFunctorCongr_inv_app_hom_hom_apply {φ ψ : H →ₜ* G} (h : φ = ψ)
+    (V : SmoothRep.{w} A G) (v : V.obj.V) :
+    ((resFunctorCongr A h).inv.app V).hom.hom v = v :=
+  (rfl)
 
 /-- **Restriction along an isomorphism cancels with restriction along its inverse.** For an
 isomorphism `e : K ≃ₜ* H` of topological groups, restriction along `φ.comp e` followed by

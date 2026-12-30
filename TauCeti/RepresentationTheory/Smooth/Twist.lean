@@ -29,6 +29,15 @@ autoequivalence of `SmoothRep A G` (`SmoothRep.twistEquiv`).
   `twist χ ⋙ twist χ⁻¹ ≅ 𝟭` and `twist χ⁻¹ ⋙ twist χ ≅ 𝟭`.
 * `TauCeti.SmoothRep.twistEquiv χ hχ`: the twist as an autoequivalence of `SmoothRep A G`.
 
+## Main results
+
+* `TauCeti.SmoothRep.twist_obj_obj_ρ_apply`, `TauCeti.SmoothRep.twist_map_hom_hom_apply`: the action
+  on a twist, and the twist of a morphism.
+* `TauCeti.SmoothRep.twistEquiv_symm_toAdjunction_homEquiv_apply_hom_hom_apply`: the bijection
+  `Hom(V ⊗ χ⁻¹, W) ≃ Hom(V, W ⊗ χ)` keeps the underlying linear maps.
+* `TauCeti.SmoothRep.additive_twist`, `TauCeti.SmoothRep.linear_twist`: over a commutative ring the
+  twist is additive and linear.
+
 ## References
 
 * I. Bernstein and A. Zelevinsky, *Representations of the group GL(n, F)*, Russian Math. Surveys
@@ -57,6 +66,18 @@ abbrev twist (χ : G →* Aˣ) (hχ : IsSmoothCharacter χ) : SmoothRep.{w} A G 
   map f := ObjectProperty.homMk <| Rep.ofHom <| IntertwiningMap.charTwistLinearEquiv χ f.hom.hom
   map_id _ := by ext; simp
   map_comp _ _ := by ext; simp
+
+/-- In the twist by `χ`, the element `g` acts by `χ g • ρ g`. This is not a `simp` lemma, because
+`simp` first rewrites the twisted object on its left side. -/
+theorem twist_obj_obj_ρ_apply (χ : G →* Aˣ) (hχ : IsSmoothCharacter χ) (V : SmoothRep.{w} A G)
+    (g : G) (v : V.obj) : ((twist χ hχ).obj V).obj.ρ g v = χ g • V.obj.ρ g v :=
+  charTwist_apply_apply χ V.obj.ρ g v
+
+/-- The twist of a morphism is the same linear map. This is not a `simp` lemma, because `simp` first
+rewrites the twisted morphism on its left side. -/
+theorem twist_map_hom_hom_apply (χ : G →* Aˣ) (hχ : IsSmoothCharacter χ) {V W : SmoothRep.{w} A G}
+    (f : V ⟶ W) (v : V.obj) : ((twist χ hχ).map f).hom.hom v = f.hom.hom v :=
+  congrFun (IntertwiningMap.coe_charTwistLinearEquiv χ f.hom.hom) v
 
 /-- **Twisting by the trivial character is the identity**: `twist 1 ≅ 𝟭`, with components the
 identity of the underlying module. -/
@@ -115,5 +136,68 @@ def twistEquiv (χ : G →* Aˣ) (hχ : IsSmoothCharacter χ) :
 instance isEquivalence_twist (χ : G →* Aˣ) (hχ : IsSmoothCharacter χ) :
     (twist.{w} χ hχ).IsEquivalence :=
   (twistEquiv χ hχ).isEquivalence_functor
+
+section Ring
+
+variable {A : Type u} {G : Type v} [CommRing A] [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G] (χ : G →* Aˣ) (hχ : IsSmoothCharacter χ)
+
+/-- Twisting preserves addition of morphisms. -/
+instance additive_twist : (twist.{w} χ hχ).Additive where
+  map_add {_ _ f k} := ObjectProperty.hom_ext _ <| Rep.hom_ext <|
+    map_add (IntertwiningMap.charTwistLinearEquiv χ) f.hom.hom k.hom.hom
+
+/-- Twisting is linear over the coefficient ring. -/
+instance linear_twist : (twist.{w} χ hχ).Linear A where
+  map_smul {_ _} f a := ObjectProperty.hom_ext _ <| Rep.hom_ext <|
+    map_smul (IntertwiningMap.charTwistLinearEquiv χ) a f.hom.hom
+
+end Ring
+
+variable {χ ψ : G →* Aˣ} (hχ : IsSmoothCharacter χ) (hψ : IsSmoothCharacter ψ)
+  (V : SmoothRep.{w} A G) (v : V.obj)
+
+/-- The isomorphism `twistCongr` is the identity on vectors. -/
+theorem twistCongr_hom_app_hom_hom_apply (h : χ = ψ) :
+    ((twistCongr (hχ := hχ) (hψ := hψ) h).hom.app V).hom.hom v = v := (rfl)
+
+/-- The inverse of `twistCongr` is the identity on vectors. -/
+theorem twistCongr_inv_app_hom_hom_apply (h : χ = ψ) :
+    ((twistCongr (hχ := hχ) (hψ := hψ) h).inv.app V).hom.hom v = v := (rfl)
+
+/-- The isomorphism `twistCompTwistIso` is the identity on vectors. -/
+theorem twistCompTwistIso_hom_app_hom_hom_apply :
+    ((twistCompTwistIso hχ hψ).hom.app V).hom.hom v = v := (rfl)
+
+/-- The inverse of `twistCompTwistIso` is the identity on vectors. -/
+theorem twistCompTwistIso_inv_app_hom_hom_apply :
+    ((twistCompTwistIso hχ hψ).inv.app V).hom.hom v = v := (rfl)
+
+/-- The isomorphism `twistInvCompTwistIso` is the identity on vectors. -/
+theorem twistInvCompTwistIso_hom_app_hom_hom_apply :
+    ((twistInvCompTwistIso hχ).hom.app V).hom.hom v = v := (rfl)
+
+/-- The inverse of `twistInvCompTwistIso` is the identity on vectors. -/
+theorem twistInvCompTwistIso_inv_app_hom_hom_apply :
+    ((twistInvCompTwistIso hχ).inv.app V).hom.hom v = v := (rfl)
+
+variable {V} {W : SmoothRep.{w} A G}
+
+/-- The bijection `Hom(V ⊗ χ, W) ≃ Hom(V, W ⊗ χ⁻¹)` keeps the underlying linear maps. -/
+theorem twistEquiv_toAdjunction_homEquiv_apply_hom_hom_apply (f : (twist χ hχ).obj V ⟶ W) :
+    ((twistEquiv χ hχ).toAdjunction.homEquiv V W f).hom.hom v = f.hom.hom v :=
+  -- The bijection is the unit, an identity on vectors, followed by the twist of `f`.
+  (congrArg (fun k : V ⟶ (twist χ⁻¹ hχ.inv).obj W ↦ k.hom.hom v)
+    ((twistEquiv χ hχ).toAdjunction.homEquiv_unit (f := f))).trans
+      (twist_map_hom_hom_apply χ⁻¹ hχ.inv f v)
+
+/-- The bijection `Hom(V ⊗ χ⁻¹, W) ≃ Hom(V, W ⊗ χ)` keeps the underlying linear maps. -/
+theorem twistEquiv_symm_toAdjunction_homEquiv_apply_hom_hom_apply
+    (f : (twist χ⁻¹ hχ.inv).obj V ⟶ W) :
+    ((twistEquiv χ hχ).symm.toAdjunction.homEquiv V W f).hom.hom v = f.hom.hom v :=
+  -- The bijection is the unit, an identity on vectors, followed by the twist of `f`.
+  (congrArg (fun k : V ⟶ (twist χ hχ).obj W ↦ k.hom.hom v)
+    ((twistEquiv χ hχ).symm.toAdjunction.homEquiv_unit (f := f))).trans
+      (twist_map_hom_hom_apply χ hχ f v)
 
 end TauCeti.SmoothRep
