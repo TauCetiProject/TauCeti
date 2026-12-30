@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.BaseChange
 public import TauCeti.LinearAlgebra.End.DualNumber
-public import Mathlib.Algebra.Lie.Basic
+public import Mathlib.Algebra.Lie.OfAssociative
 
 /-!
 # Tensor derivations of scalar extension and first-order tensor automorphisms
@@ -312,29 +312,20 @@ theorem tensorDerivations_bracket_apply (D D' : tensorDerivations R H B)
     (⁅D, D'⁆ : tensorDerivations R H B).val M = D.val M * D'.val M - D'.val M * D.val M :=
   rfl
 
+-- The Lie axioms below are those of the commutator on each `Module.End B (B ⊗[R] M)`.
+attribute [local instance 100] LieRing.ofAssociativeRing
+
 /-- The tensor derivations form a Lie ring under the componentwise commutator. -/
 instance instLieRingTensorDerivations : LieRing (tensorDerivations R H B) where
-  add_lie D₁ D₂ D₃ := Subtype.ext <| funext fun M ↦ LinearMap.ext fun x ↦ by
-    simp only [tensorDerivations_bracket_apply, Submodule.coe_add, Pi.add_apply,
-      LinearMap.sub_apply, LinearMap.add_apply, mul_apply_eq_comp, map_add]
-    abel
-  lie_add D₁ D₂ D₃ := Subtype.ext <| funext fun M ↦ LinearMap.ext fun x ↦ by
-    simp only [tensorDerivations_bracket_apply, Submodule.coe_add, Pi.add_apply,
-      LinearMap.sub_apply, LinearMap.add_apply, mul_apply_eq_comp, map_add]
-    abel
-  lie_self D := Subtype.ext <| funext fun M ↦ LinearMap.ext fun x ↦ by
-    simp only [tensorDerivations_bracket_apply, LinearMap.sub_apply, sub_self,
-      ZeroMemClass.coe_zero, Pi.zero_apply, LinearMap.zero_apply]
-  leibniz_lie D₁ D₂ D₃ := Subtype.ext <| funext fun M ↦ LinearMap.ext fun x ↦ by
-    simp only [tensorDerivations_bracket_apply, Submodule.coe_add, Pi.add_apply,
-      LinearMap.sub_apply, LinearMap.add_apply, mul_apply_eq_comp, map_sub]
-    abel
+  add_lie D₁ D₂ D₃ := Subtype.ext <| funext fun M ↦ add_lie (D₁.val M) (D₂.val M) (D₃.val M)
+  lie_add D₁ D₂ D₃ := Subtype.ext <| funext fun M ↦ lie_add (D₁.val M) (D₂.val M) (D₃.val M)
+  lie_self D := Subtype.ext <| funext fun M ↦ lie_self (D.val M)
+  leibniz_lie D₁ D₂ D₃ :=
+    Subtype.ext <| funext fun M ↦ LieRing.leibniz_lie (D₁.val M) (D₂.val M) (D₃.val M)
 
 /-- The tensor derivations form a Lie algebra over `B` under the componentwise commutator. -/
 instance instLieAlgebraTensorDerivations : LieAlgebra B (tensorDerivations R H B) where
-  lie_smul b D D' := Subtype.ext <| funext fun M ↦ LinearMap.ext fun x ↦ by
-    simp only [tensorDerivations_bracket_apply, Submodule.coe_smul, Pi.smul_apply,
-      LinearMap.sub_apply, LinearMap.smul_apply, mul_apply_eq_comp, map_smul, smul_sub]
+  lie_smul b D D' := Subtype.ext <| funext fun M ↦ lie_smul b (D.val M) (D'.val M)
 
 end Lie
 
