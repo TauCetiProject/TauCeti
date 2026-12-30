@@ -107,13 +107,13 @@ theorem BiorthogonalAt.norm_truncation_prod_le [NormedAddCommGroup E] [NormedSpa
     ‖(h.prod h').truncation E (t ×ˢ u)‖ ≤ ‖h.truncation E t‖ * ‖h'.truncation E u‖ := by
   -- The truncation is the coordinate operator of the products, indexed by `t × u`.
   have heq : (firstChaos (h.prod h').coord E).subtypeL.comp ((h.prod h').truncation E (t ×ˢ u)) =
-      finiteBiorthogonalProjection
+      finiteCoordinateOperator
         (fun k : t × u ↦ Lp.prodMul (h.coord k.1) (h'.coord k.2))
         (fun k : t × u ↦ Lp.prodMul ((h.memLp_right k.1).toLp (b k.1))
           ((h'.memLp_right k.2).toLp (d k.2))) := by
     ext1 f
     refine ((h.prod h').coe_truncation_apply (t ×ˢ u) f).trans ?_
-    rw [Finset.sum_product, finiteBiorthogonalProjection_apply, Fintype.sum_prod_type,
+    rw [Finset.sum_product, finiteCoordinateOperator_apply, Fintype.sum_prod_type,
       ← Finset.sum_coe_sort t]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [← Finset.sum_coe_sort u]
@@ -127,8 +127,25 @@ theorem BiorthogonalAt.norm_truncation_prod_le [NormedAddCommGroup E] [NormedSpa
     rw [h₁, h₂, h₃]
   rw [h.norm_truncation, h'.norm_truncation,
     ← (firstChaos (h.prod h').coord E).subtypeₗᵢ.norm_toContinuousLinearMap_comp]
-  exact (congrArg norm heq).trans_le (norm_finiteBiorthogonalProjection_prodMul_le
+  exact (congrArg norm heq).trans_le (norm_finiteCoordinateOperator_prodMul_le
     (fun i : t ↦ h.coord i) (fun i : t ↦ (h.memLp_right i).toLp (b i))
     (fun j : u ↦ h'.coord j) (fun j : u ↦ (h'.memLp_right j).toLp (d j)))
+
+/-- The norm of the finite projection for double random sums is at most the square of the norm for
+single random sums. -/
+theorem BiorthogonalAt.enorm_truncation_prod_univ_le [Fintype ι] [SFinite μ] {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] {a b : ι → Ω → 𝕜} (h : BiorthogonalAt a b p μ) [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E] {K : ℝ≥0∞}
+    (hK : ‖h.truncation E Finset.univ‖ₑ ≤ K) :
+    ‖(h.prod h).truncation E Finset.univ‖ₑ ≤ K ^ 2 := by
+  have hle := h.norm_truncation_prod_le h (E := E) Finset.univ Finset.univ
+  rw [Finset.univ_product_univ] at hle
+  calc ‖(h.prod h).truncation E Finset.univ‖ₑ
+      = ENNReal.ofReal ‖(h.prod h).truncation E Finset.univ‖ := (ofReal_norm _).symm
+    _ ≤ ENNReal.ofReal (‖h.truncation E Finset.univ‖ * ‖h.truncation E Finset.univ‖) :=
+        ENNReal.ofReal_le_ofReal hle
+    _ = ‖h.truncation E Finset.univ‖ₑ ^ 2 := by
+        rw [ENNReal.ofReal_mul (norm_nonneg (h.truncation E Finset.univ)), ofReal_norm, sq]
+    _ ≤ K ^ 2 := by gcongr
 
 end TauCeti

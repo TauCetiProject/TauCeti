@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import TauCeti.Basic.Real.ConjExponents
 import TauCeti.Data.ENNReal.InterpolatedExponent
@@ -81,7 +82,7 @@ theorem BiorthogonalAt.integral_mul_conj {a b : ι → Ω → 𝕜} {p : ℝ≥0
   · exact h.integral_mul_conj_of_ne hij
 
 /-- The Kronecker-delta pairing also holds for the `Lᵖ` classes of the coordinates and tests,
-the form of the biorthogonality hypothesis of `TauCeti.finiteBiorthogonalProjection`. -/
+the form of the biorthogonality hypothesis of `TauCeti.finiteCoordinateOperator`. -/
 theorem BiorthogonalAt.integral_toLp_mul_conj {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
     (h : BiorthogonalAt a b p μ) [DecidableEq ι] (i j : ι) :
     (∫ ω, (h.memLp_left i).toLp (a i) ω * conj ((h.memLp_right j).toLp (b j) ω) ∂μ) =
@@ -159,6 +160,24 @@ theorem BiorthogonalAt.integrable_conj_smul [Fact (1 ≤ p)] {a b : ι → Ω �
     (h : BiorthogonalAt a b p μ) (i : ι) {f : Ω → E} (hf : MemLp f p μ) :
     Integrable (fun ω ↦ conj (b i ω) • f ω) μ :=
   (h.memLp_right i).star.integrable_smul hf
+
+/-- For coordinates with biorthogonal tests, a vanishing coefficient sum has only zero
+coefficients. The vector space need not be complete. -/
+theorem BiorthogonalAt.eq_zero_of_eLpNorm_sum_smul_eq_zero [Fintype ι] [Fact (1 ≤ p)]
+    {a b : ι → Ω → 𝕜} (h : BiorthogonalAt a b p μ) {x : ι → E}
+    (h0 : eLpNorm (fun ω ↦ ∑ i, a i ω • x i) p μ = 0) : x = 0 := by
+  classical
+  rw [eLpNorm_eq_zero_iff (zero_lt_one.trans_le Fact.out).ne'] at h0
+  funext j
+  refine SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := 𝕜) fun φ ↦ ?_
+  rw [← integral_mul_sum_mul_of_biorthogonal (φ := a) (g := fun ω ↦ conj (b j ω))
+    (fun i ↦ φ (x i)) (j := j) (fun i ↦ h.integrable_conj_smul j (h.memLp_left i))
+    (fun i ↦ by simpa only [mul_comm] using h.integral_mul_conj i j)]
+  apply integral_eq_zero_of_ae
+  filter_upwards [h0] with ω hω
+  have he := congrArg φ hω
+  simp only [Pi.zero_apply, map_sum, map_smul, smul_eq_mul, map_zero] at he
+  simp only [mul_comm (φ _), he, mul_zero, Pi.zero_apply]
 
 variable [NormedSpace ℝ E] [CompleteSpace E]
 

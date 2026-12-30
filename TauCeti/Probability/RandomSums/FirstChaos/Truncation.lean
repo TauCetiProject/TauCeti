@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Projection
 public import TauCeti.Probability.RandomSums.FirstChaos.Couple
 import Mathlib.Order.Filter.AtTopBot.Finset
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
+import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
 
 /-!
 # Truncations of coefficient sums
@@ -59,18 +60,18 @@ variable (E) in
 coordinates, with values in the closed span of the coefficient sums. It is the finite biorthogonal
 projection of the coordinates in `t`. -/
 def truncation : Lp E p μ →L[𝕜] firstChaos h.coord E :=
-  (finiteBiorthogonalProjection (fun i : t ↦ h.coord i)
+  (finiteCoordinateOperator (fun i : t ↦ h.coord i)
     (fun i : t ↦ (h.memLp_right i).toLp (b i))).codRestrict _ fun f ↦ by
-      rw [finiteBiorthogonalProjection_apply]
+      rw [finiteCoordinateOperator_apply]
       exact Submodule.sum_mem _ fun i _ ↦ compLp_toSpanSingleton_mem_firstChaos h.coord i _
 
 /-- As an operator on `Lᵖ(μ; E)`, the truncation to `t` is the finite biorthogonal projection of the
 coordinates in `t`. Hence bounds for such projections, as
-`TauCeti.norm_finiteBiorthogonalProjection_le`, apply to truncations. -/
+`TauCeti.norm_finiteCoordinateOperator_le`, apply to truncations. -/
 @[simp]
 theorem subtypeL_comp_truncation :
     (firstChaos h.coord E).subtypeL.comp (h.truncation E t) =
-      finiteBiorthogonalProjection (fun i : t ↦ h.coord i)
+      finiteCoordinateOperator (fun i : t ↦ h.coord i)
         (fun i : t ↦ (h.memLp_right i).toLp (b i)) := by
   ext1 f
   rw [comp_apply, Submodule.subtypeL_apply, truncation, coe_codRestrict_apply]
@@ -78,16 +79,34 @@ theorem subtypeL_comp_truncation :
 /-- The truncation to `t` has the norm of the finite biorthogonal projection of the coordinates in
 `t`. -/
 theorem norm_truncation :
-    ‖h.truncation E t‖ = ‖(finiteBiorthogonalProjection (fun i : t ↦ h.coord i)
+    ‖h.truncation E t‖ = ‖(finiteCoordinateOperator (fun i : t ↦ h.coord i)
       (fun i : t ↦ (h.memLp_right i).toLp (b i)) : Lp E p μ →L[𝕜] Lp E p μ)‖ := by
   rw [← h.subtypeL_comp_truncation t]
   exact ((firstChaos h.coord E).subtypeₗᵢ.norm_toContinuousLinearMap_comp).symm
+
+/-- An estimate between coefficient sums extends to the whole Bochner space through the projection
+onto the coordinates. -/
+theorem enorm_finiteCoordinateOperator_le_enorm_truncation_mul {Ω' : Type*}
+    [MeasurableSpace Ω'] {ν : Measure Ω'} {r : ℝ≥0∞} [Fact (1 ≤ r)]
+    {γ : ι → Ω' → 𝕜} {t : Finset ι} (hγ : ∀ i : t, MemLp (γ i) r ν) {M : ℝ≥0∞}
+    (hM : ∀ x : ι → E, eLpNorm (fun ω ↦ ∑ i ∈ t, γ i ω • x i) r ν ≤
+      M * eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • x i) p μ) :
+    ‖(finiteCoordinateOperator (fun i : t ↦ (hγ i).toLp (γ i))
+        (fun i : t ↦ (h.memLp_right i).toLp (b i)) : Lp E p μ →L[𝕜] Lp E r ν)‖ₑ ≤
+      ‖h.truncation E t‖ₑ * M := by
+  rw [mul_comm, ← ofReal_norm (h.truncation E t), h.norm_truncation, ofReal_norm]
+  refine enorm_finiteCoordinateOperator_le_mul_of_forall_sum_le fun x ↦ ?_
+  obtain ⟨x, rfl⟩ := Subtype.val_injective.surjective_comp_right x
+  simp only [BiorthogonalAt.coord_def, Function.comp_apply]
+  rw [enorm_sum_toSpanSingleton_compLp_toLp hγ x,
+    enorm_sum_toSpanSingleton_compLp_toLp (fun i : t ↦ h.memLp_left i) x]
+  exact hM x
 
 /-- The truncation is the sum of the terms `a i ⊗ ∫ conj (b i) f` for `i ∈ t`. -/
 theorem truncation_apply (f : Lp E p μ) :
     h.truncation E t f = ∑ i ∈ t, chaosTerm h.coord i (∫ ω, conj (b i ω) • f ω ∂μ) := by
   ext1
-  rw [truncation, coe_codRestrict_apply, finiteBiorthogonalProjection_apply,
+  rw [truncation, coe_codRestrict_apply, finiteCoordinateOperator_apply,
     ← Finset.sum_coe_sort t, Submodule.coe_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [coe_chaosTerm]

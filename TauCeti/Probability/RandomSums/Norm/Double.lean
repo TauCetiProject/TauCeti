@@ -85,6 +85,21 @@ theorem doubleNorm_def (ν : Measure 𝕜) (s : ℝ≥0∞) (x : ι × κ → E)
       eLpNorm (fun z : (ι → 𝕜) × (κ → 𝕜) ↦ ∑ i, ∑ j, (z.1 i * z.2 j) • x (i, j)) s
         ((Measure.pi fun _ : ι ↦ ν).prod (Measure.pi fun _ : κ ↦ ν)) := (rfl)
 
+/-- The double random norm as a single sum over the product of the index types. -/
+theorem doubleNorm_eq_eLpNorm_sum (x : ι × κ → E) :
+    doubleNorm ν s x = eLpNorm (fun z : (ι → 𝕜) × (κ → 𝕜) ↦
+      ∑ k, (z.1 k.1 * z.2 k.2) • x k) s
+        ((Measure.pi fun _ ↦ ν).prod (Measure.pi fun _ ↦ ν)) := by
+  simp only [doubleNorm_def, Fintype.sum_prod_type]
+
+/-- Entrywise multiplication of an array multiplies the corresponding scalar coordinates
+in the double random sum. -/
+theorem doubleNorm_smul_eq_eLpNorm_sum (a : ι × κ → 𝕜) (x : ι × κ → E) :
+    doubleNorm ν s (a • x) = eLpNorm (fun z : (ι → 𝕜) × (κ → 𝕜) ↦
+      ∑ k, (a k * (z.1 k.1 * z.2 k.2)) • x k) s
+        ((Measure.pi fun _ ↦ ν).prod (Measure.pi fun _ ↦ ν)) := by
+  simp only [doubleNorm_eq_eLpNorm_sum, Pi.smul_apply', smul_smul, mul_comm (a _)]
+
 /-- The zero array has double random norm zero at every exponent. -/
 @[simp]
 theorem doubleNorm_zero : doubleNorm ν s (0 : ι × κ → E) = 0 := by

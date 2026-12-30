@@ -19,11 +19,11 @@ The products `aᵢ(x) cⱼ(y)` of the coordinates of two biorthogonal systems ar
 products of the tests, for the product measure (`TauCeti.BiorthogonalAt.prod`).
 
 The finite coordinate operator of such products
-(`TauCeti.finiteBiorthogonalProjection`) acts on `Lᵖ(μ ⊗ ν; E)` as the operator of the second system
+(`TauCeti.finiteCoordinateOperator`) acts on `Lᵖ(μ ⊗ ν; E)` as the operator of the second system
 in the second variable, followed by the operator of the first system in the first variable
-(`TauCeti.coeFn_finiteBiorthogonalProjection_prodMul`). By Fubini's theorem its norm is at most the
+(`TauCeti.coeFn_finiteCoordinateOperator_prodMul`). By Fubini's theorem its norm is at most the
 product of the norms of the two operators
-(`TauCeti.norm_finiteBiorthogonalProjection_prodMul_le`), for every `1 ≤ p ≤ ∞` and s-finite
+(`TauCeti.norm_finiteCoordinateOperator_prodMul_le`), for every `1 ≤ p ≤ ∞` and s-finite
 measures. Biorthogonality is not needed for this bound. For the projection onto double random sums
 it gives the square of the norm of the projection onto single random sums.
 
@@ -45,7 +45,7 @@ variable {Ω Ω' S S' ι κ 𝕜 E : Type*} [MeasurableSpace Ω] [MeasurableSpac
 
 /-- Products of the coordinates of two biorthogonal systems are biorthogonal to the products of the
 tests, on the product measure space. -/
-theorem BiorthogonalAt.prod {μ : Measure Ω} {ν : Measure S} [SFinite μ] [SFinite ν] {p : ℝ≥0∞}
+theorem BiorthogonalAt.prod {μ : Measure Ω} {ν : Measure S} [SFinite ν] {p : ℝ≥0∞}
     {a b : ι → Ω → 𝕜} {c d : κ → S → 𝕜} (h : BiorthogonalAt a b p μ)
     (h' : BiorthogonalAt c d p ν) :
     BiorthogonalAt (fun (k : ι × κ) (z : Ω × S) ↦ a k.1 z.1 * c k.2 z.2)
@@ -58,8 +58,10 @@ theorem BiorthogonalAt.prod {μ : Measure Ω} {ν : Measure S} [SFinite μ] [SFi
           simp only [map_mul]
           ring
       _ = _ := by
-          rw [integral_prod_mul (fun ω ↦ a k.1 ω * conj (b l.1 ω)) fun s ↦ c k.2 s * conj (d l.2 s),
-            h.integral_mul_conj, h'.integral_mul_conj]
+          have hprod := integral_prod_smul_of_sFinite_right (μ := μ) (ν := ν)
+            (fun ω ↦ a k.1 ω * conj (b l.1 ω)) fun s ↦ c k.2 s * conj (d l.2 s)
+          simp only [smul_eq_mul] at hprod
+          rw [hprod, h.integral_mul_conj, h'.integral_mul_conj]
           simp only [Prod.ext_iff]
           split_ifs <;> simp_all
   exact ⟨fun k ↦ (h.memLp_left k.1).mul_prod (h'.memLp_left k.2),
@@ -68,7 +70,7 @@ theorem BiorthogonalAt.prod {μ : Measure Ω} {ν : Measure S} [SFinite μ] [SFi
 
 /-- The class of a product coordinate is the product of the classes. -/
 @[simp]
-theorem BiorthogonalAt.coord_prod {μ : Measure Ω} {ν : Measure S} [SFinite μ] [SFinite ν]
+theorem BiorthogonalAt.coord_prod {μ : Measure Ω} {ν : Measure S} [SFinite ν]
     {p : ℝ≥0∞} {a b : ι → Ω → 𝕜} {c d : κ → S → 𝕜} (h : BiorthogonalAt a b p μ)
     (h' : BiorthogonalAt c d p ν) (k : ι × κ) :
     (h.prod h').coord k = Lp.prodMul (h.coord k.1) (h'.coord k.2) := by
@@ -82,25 +84,13 @@ variable [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [Comple
   [Fintype ι] [Fintype κ] {μ : Measure Ω} {μ' : Measure Ω'} {ν : Measure S} {ν' : Measure S'}
   {p q : ℝ≥0∞} [Fact (1 ≤ p)] [ENNReal.HolderConjugate q p]
 
-/-- The coordinate operator bounds the seminorm of its formula, for every function in `Lᵖ`. -/
-private theorem eLpNorm_sum_smul_integral_le (a : ι → Lp 𝕜 p μ') (b : ι → Lp 𝕜 q μ) {f : Ω → E}
-    (hf : MemLp f p μ) :
-    eLpNorm (fun ω ↦ ∑ i, a i ω • ∫ η, conj (b i η) • f η ∂μ) p μ' ≤
-      ‖(finiteBiorthogonalProjection a b : Lp E p μ →L[𝕜] Lp E p μ')‖ₑ * eLpNorm f p μ := by
-  have h := (finiteBiorthogonalProjection a b : Lp E p μ →L[𝕜] Lp E p μ').le_opENorm (hf.toLp f)
-  rw [Lp.eNorm_def, Lp.eNorm_def, eLpNorm_congr_ae hf.coeFn_toLp,
-    eLpNorm_congr_ae (coeFn_finiteBiorthogonalProjection a b _)] at h
-  have hm (i : ι) : ∫ η, conj (b i η) • (hf.toLp f) η ∂μ = ∫ η, conj (b i η) • f η ∂μ :=
-    integral_congr_ae (hf.coeFn_toLp.mono fun η hη ↦ by simp only [hη])
-  simpa only [hm] using h
-
 /-- A coordinate operator acting in the second variable of a function on a product space is bounded
 by its norm on functions of that variable. -/
 private theorem memLp_and_eLpNorm_sum_smul_integral_snd_le [SFinite μ] [SFinite μ']
     (a : ι → Lp 𝕜 p μ') (b : ι → Lp 𝕜 q μ) {f : S × Ω → E} (hf : MemLp f p (ν.prod μ)) :
     MemLp (fun z : S × Ω' ↦ ∑ i, a i z.2 • ∫ ω, conj (b i ω) • f (z.1, ω) ∂μ) p (ν.prod μ') ∧
       eLpNorm (fun z : S × Ω' ↦ ∑ i, a i z.2 • ∫ ω, conj (b i ω) • f (z.1, ω) ∂μ) p (ν.prod μ') ≤
-        ‖(finiteBiorthogonalProjection a b : Lp E p μ →L[𝕜] Lp E p μ')‖ₑ *
+        ‖(finiteCoordinateOperator a b : Lp E p μ →L[𝕜] Lp E p μ')‖ₑ *
           eLpNorm f p (ν.prod μ) := by
   set G : S × Ω' → E := fun z ↦ ∑ i, a i z.2 • ∫ ω, conj (b i ω) • f (z.1, ω) ∂μ
   have hG : AEStronglyMeasurable G (ν.prod μ') :=
@@ -109,7 +99,7 @@ private theorem memLp_and_eLpNorm_sum_smul_integral_snd_le [SFinite μ] [SFinite
         ((Lp.aestronglyMeasurable (b i)).star.comp_snd.smul
           hf.aestronglyMeasurable).integral_prod_right'.comp_fst
   have hle : eLpNorm G p (ν.prod μ') ≤
-      ‖(finiteBiorthogonalProjection a b : Lp E p μ →L[𝕜] Lp E p μ')‖ₑ *
+      ‖(finiteCoordinateOperator a b : Lp E p μ →L[𝕜] Lp E p μ')‖ₑ *
         eLpNorm f p (ν.prod μ) := by
     rw [eLpNorm_prod_eq_eLpNorm_eLpNorm hG, eLpNorm_prod_eq_eLpNorm_eLpNorm hf.aestronglyMeasurable,
       ← eLpNorm_const_mul_ennreal hf.aestronglyMeasurable.eLpNorm_prod_right]
@@ -121,13 +111,13 @@ private theorem memLp_and_eLpNorm_sum_smul_integral_snd_le [SFinite μ] [SFinite
   have := hf.eLpNorm_ne_top
   finiteness
 
-variable [SFinite μ] [SFinite ν] (a : ι → Lp 𝕜 p μ') (b : ι → Lp 𝕜 q μ) (c : κ → Lp 𝕜 p ν')
+variable [SFinite ν] (a : ι → Lp 𝕜 p μ') (b : ι → Lp 𝕜 q μ) (c : κ → Lp 𝕜 p ν')
   (d : κ → Lp 𝕜 q ν)
 
 /-- **Fubini for coordinate operators.** The coordinate operator of products of coordinates and
 tests acts first in the second variable and then in the first one. -/
-theorem coeFn_finiteBiorthogonalProjection_prodMul (F : Lp E p (μ.prod ν)) :
-    finiteBiorthogonalProjection (fun k : ι × κ ↦ Lp.prodMul (a k.1) (c k.2))
+theorem coeFn_finiteCoordinateOperator_prodMul (F : Lp E p (μ.prod ν)) :
+    finiteCoordinateOperator (fun k : ι × κ ↦ Lp.prodMul (a k.1) (c k.2))
         (fun k : ι × κ ↦ Lp.prodMul (b k.1) (d k.2)) F =ᵐ[μ'.prod ν']
       fun z ↦ ∑ i, a i z.1 • ∫ s, conj (b i s) •
         ∑ j, c j z.2 • ∫ t, conj (d j t) • F (s, t) ∂ν ∂μ := by
@@ -142,11 +132,11 @@ theorem coeFn_finiteBiorthogonalProjection_prodMul (F : Lp E p (μ.prod ν)) :
   have hmoment (k : ι × κ) : ∫ z, conj (Lp.prodMul (b k.1) (d k.2) z) • F z ∂μ.prod ν =
       ∫ s, conj (b k.1 s) • m k.2 s ∂μ := by
     rw [integral_congr_ae ((Lp.coeFn_prodMul (b k.1) (d k.2)).mono fun z hz ↦
-      congrArg (fun w ↦ conj w • F z) hz), integral_prod _ (hint k)]
+      congrArg (fun w ↦ conj w • F z) hz), ← integral_integral_eq_integral_prod (hint k)]
     simp only [hinner]
   have hbm (i : ι) (j : κ) : Integrable (fun s ↦ conj (b i s) • m j s) μ :=
     (hint (i, j)).integral_prod_left.congr (.of_forall fun s ↦ hinner (i, j) s)
-  filter_upwards [coeFn_finiteBiorthogonalProjection
+  filter_upwards [coeFn_finiteCoordinateOperator
       (fun k : ι × κ ↦ Lp.prodMul (a k.1) (c k.2)) (fun k : ι × κ ↦ Lp.prodMul (b k.1) (d k.2)) F,
     ae_all_iff.2 fun k : ι × κ ↦ Lp.coeFn_prodMul (a k.1) (c k.2)] with z hz hac
   rw [hz, Fintype.sum_prod_type]
@@ -161,12 +151,12 @@ theorem coeFn_finiteBiorthogonalProjection_prodMul (F : Lp E p (μ.prod ν)) :
 
 /-- The norm of the coordinate operator of products of coordinates and tests is at most the product
 of the norms of the two coordinate operators, at every exponent, including infinity. -/
-theorem norm_finiteBiorthogonalProjection_prodMul_le [SFinite μ'] [SFinite ν'] :
-    ‖(finiteBiorthogonalProjection (fun k : ι × κ ↦ Lp.prodMul (a k.1) (c k.2))
+theorem norm_finiteCoordinateOperator_prodMul_le [SFinite μ] [SFinite μ'] [SFinite ν'] :
+    ‖(finiteCoordinateOperator (fun k : ι × κ ↦ Lp.prodMul (a k.1) (c k.2))
         (fun k : ι × κ ↦ Lp.prodMul (b k.1) (d k.2)) :
           Lp E p (μ.prod ν) →L[𝕜] Lp E p (μ'.prod ν'))‖ ≤
-      ‖(finiteBiorthogonalProjection a b : Lp E p μ →L[𝕜] Lp E p μ')‖ *
-        ‖(finiteBiorthogonalProjection c d : Lp E p ν →L[𝕜] Lp E p ν')‖ := by
+      ‖(finiteCoordinateOperator a b : Lp E p μ →L[𝕜] Lp E p μ')‖ *
+        ‖(finiteCoordinateOperator c d : Lp E p ν →L[𝕜] Lp E p ν')‖ := by
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun F ↦ ?_
   obtain ⟨hG, hGle⟩ := memLp_and_eLpNorm_sum_smul_integral_snd_le c d (Lp.memLp F)
   -- Exchange the variables to apply the first operator.
@@ -174,11 +164,11 @@ theorem norm_finiteBiorthogonalProjection_prodMul_le [SFinite μ'] [SFinite ν']
     (hG.comp_measurePreserving Measure.measurePreserving_swap)
   rw [eLpNorm_comp_measurePreserving hG.aestronglyMeasurable
     Measure.measurePreserving_swap] at hHle
-  have h : ‖finiteBiorthogonalProjection (fun k : ι × κ ↦ Lp.prodMul (a k.1) (c k.2))
+  have h : ‖finiteCoordinateOperator (fun k : ι × κ ↦ Lp.prodMul (a k.1) (c k.2))
       (fun k : ι × κ ↦ Lp.prodMul (b k.1) (d k.2)) F‖ₑ ≤
-      ‖(finiteBiorthogonalProjection a b : Lp E p μ →L[𝕜] Lp E p μ')‖ₑ *
-        (‖(finiteBiorthogonalProjection c d : Lp E p ν →L[𝕜] Lp E p ν')‖ₑ * ‖F‖ₑ) := by
-    rw [Lp.eNorm_def, eLpNorm_congr_ae (coeFn_finiteBiorthogonalProjection_prodMul a b c d F),
+      ‖(finiteCoordinateOperator a b : Lp E p μ →L[𝕜] Lp E p μ')‖ₑ *
+        (‖(finiteCoordinateOperator c d : Lp E p ν →L[𝕜] Lp E p ν')‖ₑ * ‖F‖ₑ) := by
+    rw [Lp.eNorm_def, eLpNorm_congr_ae (coeFn_finiteCoordinateOperator_prodMul a b c d F),
       Lp.eNorm_def F]
     refine ((eLpNorm_comp_measurePreserving hH.aestronglyMeasurable
       Measure.measurePreserving_swap).trans_le hHle).trans ?_

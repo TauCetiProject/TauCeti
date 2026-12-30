@@ -43,7 +43,7 @@ namespace TauCeti.CompatibleCouple
 variable {Ω Ω' X₀ X₁ V Y₀ Y₁ W : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω']
   [NormedAddCommGroup X₀] [NormedSpace ℂ X₀] [CompleteSpace X₀]
   [NormedAddCommGroup X₁] [NormedSpace ℂ X₁] [CompleteSpace X₁]
-  [AddCommGroup V] [Module ℂ V] [TopologicalSpace V] [ContinuousAdd V] [T2Space V]
+  [AddCommGroup V] [Module ℂ V] [TopologicalSpace V] [ContinuousAdd V] [T1Space V]
   [NormedAddCommGroup Y₀] [NormedSpace ℂ Y₀] [CompleteSpace Y₀]
   [NormedAddCommGroup Y₁] [NormedSpace ℂ Y₁] [CompleteSpace Y₁]
   [AddCommGroup W] [Module ℂ W] [TopologicalSpace W] [ContinuousAdd W] [T1Space W]
@@ -107,22 +107,16 @@ theorem opNorm_bochner_complexMethodSpace_le (hθ : θ ∈ Ioo (0 : ℝ) 1)
   -- The endpoint operators form a map of the Bochner couples.
   let S₁ : bochnerUpperEndpoint ℂ X₁ p₁ μ →L[ℂ] bochnerUpperEndpoint ℂ Y₁ r₁ ν :=
     T₁.restrict hT₁
-  have hS₁ : ‖S₁‖ ≤ ‖T₁‖ := opNorm_le_bound _ (norm_nonneg _) fun g ↦ by
-    rw [← Submodule.norm_coe, ← Submodule.norm_coe g]
-    exact T₁.le_opNorm g
   have hS (u : (C.bochnerCouple p₀ p₁ μ).inter) :
       (D.bochnerCouple r₀ r₁ ν).fstToSum (T₀ ((C.bochnerCouple p₀ p₁ μ).interFst u)) =
         (D.bochnerCouple r₀ r₁ ν).sndToSum (S₁ ((C.bochnerCouple p₀ p₁ μ).interSnd u)) := by
     rw [fstToSum_eq_sndToSum_iff, bochnerCouple_embed₀_eq_embed₁_iff]
     exact h₀₁ _ _ (by simpa using C.mem_bochnerCouple_inter_iff.1 u.property)
   -- Its interpolated map is `T`, since they agree on the dense image of the intersection.
-  have key (v : (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ) :
-      D.lpToBochnerComplexMethod (Ioo_subset_Icc_self hθ) hr hr_top
-        (T (C.bochnerComplexMethodEquiv hθ hp hp_top v)) = ComplexMethodSpace.map θ T₀ S₁ hS v := by
-    refine (ComplexMethodSpace.denseRange_ofInter θ).induction_on
-      (p := fun v ↦ D.lpToBochnerComplexMethod (Ioo_subset_Icc_self hθ) hr hr_top
-        (T (C.bochnerComplexMethodEquiv hθ hp hp_top v)) = ComplexMethodSpace.map θ T₀ S₁ hS v) v
-      (isClosed_eq (by fun_prop) (by fun_prop)) fun u ↦ ?_
+  have key : (D.lpToBochnerComplexMethod (Ioo_subset_Icc_self hθ) hr hr_top).comp
+      (T.comp (C.bochnerComplexMethodEquiv hθ hp hp_top).toLinearIsometry.toContinuousLinearMap)
+        = ComplexMethodSpace.map θ T₀ S₁ hS := by
+    refine ComplexMethodSpace.ext_ofInter fun u ↦ ?_
     let w := (C.bochnerCouple p₀ p₁ μ).interMap T₀ S₁ hS u
     have hw : (D.bochnerCouple r₀ r₁ ν).interFst w =
         T₀ ((C.bochnerCouple p₀ p₁ μ).interFst u) := by simp [w]
@@ -130,10 +124,11 @@ theorem opNorm_bochner_complexMethodSpace_le (hθ : θ ∈ Ioo (0 : ℝ) 1)
     exact C.lpToBochnerComplexMethod_apply_eq_ofInter D hθ hp hp_top hr hr_top T₀ T h₀ u w hw
   refine opNorm_le_bound _ (by positivity) fun f ↦ ?_
   obtain ⟨v, rfl⟩ := (C.bochnerComplexMethodEquiv (p₀ := p₀) (p₁ := p₁) hθ hp hp_top).surjective f
-  rw [← D.norm_lpToBochnerComplexMethod (p₀ := r₀) (p₁ := r₁) hθ hr hr_top, key,
+  have hv := DFunLike.congr_fun key v
+  simp only [comp_apply, LinearIsometry.coe_toContinuousLinearMap,
+    LinearIsometryEquiv.coe_toLinearIsometry] at hv
+  rw [← D.norm_lpToBochnerComplexMethod (p₀ := r₀) (p₁ := r₁) hθ hr hr_top, hv,
     LinearIsometryEquiv.norm_map]
-  refine (le_of_opNorm_le _ (ComplexMethodSpace.opNorm_map_le_opNorm _ _ hS) _).trans ?_
-  gcongr
-  exact hθ.1.le
+  exact ComplexMethodSpace.norm_map_le T₀ S₁ hS T₀.le_opNorm (fun g ↦ T₁.le_opNorm g) v
 
 end TauCeti.CompatibleCouple
