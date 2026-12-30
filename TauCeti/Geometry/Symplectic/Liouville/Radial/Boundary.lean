@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Liouville.IdealBoundary.Cylindrical
-public import TauCeti.Geometry.Symplectic.Liouville.Radial.ProductStop
+public import TauCeti.Geometry.Symplectic.Liouville.Radial.Stop.Basic
 
 /-!
 # Boundary at infinity of a radial product
