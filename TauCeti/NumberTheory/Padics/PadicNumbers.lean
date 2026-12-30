@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.RingTheory.Valuation.Discrete.Order
+import TauCeti.RingTheory.Valuation.Surjective
 
 /-!
 # Multiplicative `p`-adic valuations on `ℚ` and `ℚ_[p]`; `p`-adic norms
@@ -21,6 +22,7 @@ in terms of the norm of `x`.
 
 ## Main results
 
+* `Rat.padicValuation p` is a nontrivial valuation, as an instance.
 * `Rat.padicValuation_of_ne_zero`: `Rat.padicValuation p x = WithZero.exp (-padicValRat p x)`
   for `x ≠ 0`.
 * `Rat.ord_padicValuation`: the order function of `Rat.padicValuation p` is `padicValRat p`.
@@ -41,6 +43,10 @@ public section
 namespace Rat
 
 variable {p : ℕ} [Fact p.Prime] {x y : ℚ}
+
+/-- The `p`-adic valuation of `ℚ` is nontrivial. -/
+instance : (padicValuation p).IsNontrivial :=
+  Valuation.isNontrivial_of_surjective (surjective_padicValuation p)
 
 /-- The multiplicative `p`-adic valuation of a nonzero rational number `x` is
 `WithZero.exp (-padicValRat p x)`. -/
