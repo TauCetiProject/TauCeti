@@ -29,6 +29,13 @@ disjoint union of the coordinates of the factors. For `κ = Fin m` one can take 
 * `TauCeti.DynkinType.ChevalleyDatum.piSplitMaximalTorus`: the split maximal torus of the product.
 * `TauCeti.DynkinType.ChevalleyDatum.piRootGroups`: the root groups of the product.
 
+## Main results
+
+* `TauCeti.DynkinType.ChevalleyDatum.piRootDatum_root_apply` and
+  `TauCeti.DynkinType.ChevalleyDatum.piRootDatum_coroot_apply`: the roots and coroots of the product
+  in coordinates. The pairing and the reflections of `piRootDatum` are likewise given by those of
+  the factors.
+
 ## References
 
 * M. Demazure, A. Grothendieck, *Schémas en groupes* (SGA 3), Exposé XXV, Théorème 1.1 (split
@@ -73,6 +80,64 @@ theorem piRootDatumEquiv_indexEquiv : (piRootDatumEquiv D e).indexEquiv = .refl 
 theorem piRootDatum_toLinearMap : (piRootDatum D e).toLinearMap = Module.Dual.eval ℤ _ :=
   RootPairing.mapDual_toLinearMap ..
 
+/-- On coweights, the component at `k` of the isomorphism from the orthogonal sum is the restriction
+of a functional to the character lattice of the factor `k`. -/
+@[simp]
+theorem piRootDatumEquiv_coweightMap_apply (φ : Module.Dual ℤ (ULift.{0} (Fin n) →₀ ℤ)) (k : κ) :
+    (piRootDatumEquiv D e).coweightMap φ k =
+      φ.comp ((SplitTorus.piLatticeEquiv e).toLinearMap.comp
+        (LinearMap.single ℤ (fun k ↦ ULift.{0} (Fin (t k).rank) →₀ ℤ) k)) := by
+  refine LinearMap.ext fun x ↦ ?_
+  have h := RootPairing.Equiv.toLinearMap_weightEquiv (piRootDatumEquiv D e) (Pi.single k x) φ
+  rw [RootPairing.toLinearMap_pi_single_left, piRootDatumEquiv_weightEquiv, piRootDatum_toLinearMap,
+    coordinateRootDatum_toLinearMap] at h
+  exact h.symm
+
+/-- The coroot `⟨k, γ⟩` of the product is the coroot `γ` of the factor `k`, evaluated at the
+component at `k`. -/
+@[simp]
+theorem piRootDatum_coroot_apply (k : κ) (γ : Fin (t k).numRoots) (χ : ULift.{0} (Fin n) →₀ ℤ) :
+    (piRootDatum D e).coroot ⟨k, γ⟩ χ =
+      (D k).coordinateRootDatum.coroot γ ((SplitTorus.piLatticeEquiv e).symm χ k) := by
+  rw [piRootDatum, RootPairing.mapDual_coroot_apply]
+  simp [RootPairing.coroot']
+
+/-- Two roots of one factor pair as in that factor. -/
+@[simp]
+theorem piRootDatum_pairing_mk_mk (k : κ) (β γ : Fin (t k).numRoots) :
+    (piRootDatum D e).pairing ⟨k, β⟩ ⟨k, γ⟩ = (D k).coordinateRootDatum.pairing β γ := by
+  have h := (piRootDatumEquiv D e).toHom.pairing (i := ⟨k, β⟩) (j := ⟨k, γ⟩)
+  rwa [piRootDatumEquiv_indexEquiv, Equiv.refl_apply, Equiv.refl_apply,
+    RootPairing.pairing_pi_mk_mk] at h
+
+/-- Roots of different factors are orthogonal. -/
+@[simp]
+theorem piRootDatum_pairing_of_ne {i j : Σ k, Fin (t k).numRoots} (h : i.1 ≠ j.1) :
+    (piRootDatum D e).pairing i j = 0 := by
+  have h' := (piRootDatumEquiv D e).toHom.pairing (i := i) (j := j)
+  rwa [piRootDatumEquiv_indexEquiv, Equiv.refl_apply, Equiv.refl_apply,
+    RootPairing.pairing_pi_of_ne _ h] at h'
+
+/-- The reflection in a root of the factor `k` permutes the roots of that factor as in the
+factor. -/
+@[simp]
+theorem piRootDatum_reflectionPerm_mk_mk (k : κ) (β γ : Fin (t k).numRoots) :
+    (piRootDatum D e).reflectionPerm ⟨k, β⟩ ⟨k, γ⟩ =
+      ⟨k, (D k).coordinateRootDatum.reflectionPerm β γ⟩ := by
+  have h := (piRootDatumEquiv D e).toHom.indexEquiv_reflectionPerm ⟨k, β⟩ ⟨k, γ⟩
+  rw [RootPairing.reflectionPerm_pi_mk_mk, piRootDatumEquiv_indexEquiv, Equiv.refl_apply,
+    Equiv.refl_apply, Equiv.refl_apply] at h
+  exact h.symm
+
+/-- The reflection in a root fixes the roots of the other factors. -/
+@[simp]
+theorem piRootDatum_reflectionPerm_of_ne {i j : Σ k, Fin (t k).numRoots} (h : j.1 ≠ i.1) :
+    (piRootDatum D e).reflectionPerm i j = j := by
+  have h' := (piRootDatumEquiv D e).toHom.indexEquiv_reflectionPerm i j
+  rw [RootPairing.reflectionPerm_pi_of_ne _ h, piRootDatumEquiv_indexEquiv, Equiv.refl_apply,
+    Equiv.refl_apply] at h'
+  exact h'.symm
+
 /-- The root datum of the product is reduced. -/
 instance isReduced_piRootDatum : (piRootDatum D e).IsReduced :=
   (piRootDatumEquiv D e).isReduced
@@ -91,6 +156,7 @@ theorem mem_support_piRootDatumBase_iff {k : κ} {γ : Fin (t k).numRoots} :
 
 /-- The coordinates of the root `⟨k, γ⟩` of the product are those of the root `γ` in the factor `k`
 and `0` in the other factors. -/
+@[simp]
 theorem piRootDatum_root_apply (k : κ) (γ : Fin (t k).numRoots) (l : κ) (i : Fin (t l).rank) :
     (piRootDatum D e).root ⟨k, γ⟩ ⟨e ⟨l, i⟩⟩ =
       (Pi.single k ((D k).coordinateRootDatum.root γ) : ∀ k, ULift.{0} (Fin (t k).rank) →₀ ℤ)

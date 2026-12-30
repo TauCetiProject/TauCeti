@@ -48,7 +48,7 @@ root datum `Q` on it, with an isomorphism `e` from the orthogonal sum.
 
 public section
 
-open CategoryTheory TauCeti.AdditiveGroup TensorProduct WithConv
+open CategoryTheory TauCeti.AdditiveGroup WithConv
 
 universe u v
 
@@ -111,18 +111,10 @@ private theorem hasConjugationWeight_projectFactor_comp_rootHom (k : κ) (i : ι
     (CommHopfAlgCat.projectFactor.{u, u} R H k ≫ (D k).rootHom i).hom.HasConjugationWeight
       (SplitMaximalTorus.pi T e.weightEquiv.toAddEquiv).coordinateMap.hom
       (.ofAdd (Q.root (e.indexEquiv ⟨k, i⟩))) := by
-  refine BialgHom.hasConjugationWeight_iff.2 ?_
-  have h := mapDomain_mul_mapDomain_projectFactor_comp_rootHom D e k i
-    (toConv Algebra.TensorProduct.includeLeft)
-    ((1 : MonoidAlgebra R (Multiplicative (ULift.{u} (Fin n) →₀ ℤ))) ⊗ₜ[R] SymmetricAlgebra.ι R R 1)
-  have hr : (gaPointsMulEquiv.symm (Multiplicative.ofAdd
-      ((1 : MonoidAlgebra R (Multiplicative (ULift.{u} (Fin n) →₀ ℤ))) ⊗ₜ[R]
-        SymmetricAlgebra.ι R R 1)) : WithConv (SymmetricAlgebra R R →ₐ[R] _)) =
-      toConv Algebra.TensorProduct.includeRight := by
-    rw [MulEquiv.symm_apply_eq, ← ofAdd_toAdd (gaPointsMulEquiv _), toAdd_gaPointsMulEquiv,
-      ofConv_toConv, Algebra.TensorProduct.includeRight_apply]
-  rwa [hr, ofConv_toConv, Algebra.TensorProduct.includeLeft_apply,
-    Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul] at h
+  refine BialgHom.hasConjugationWeight_iff_forall.2 fun A _ _ t a ↦ ?_
+  -- The criterion takes commutative semirings `A` over `R`, and the points lemma takes rings.
+  let : CommRing A := (algebraMap R A).commSemiringToCommRing
+  exact mapDomain_mul_mapDomain_projectFactor_comp_rootHom D e k i t a
 
 /-- The Lie algebra of the product is the sum of those of the torus and the root groups. -/
 private theorem range_sup_iSup_range_projectFactor_comp_rootHom_eq_top :
@@ -158,7 +150,9 @@ noncomputable def pi : (SplitMaximalTorus.pi T e.weightEquiv.toAddEquiv).RootGro
     rw [CommHopfAlgCat.hom_comp, BialgHom.coe_comp]
     exact ((D _).rootHom_surjective _).comp fun x ↦
       ⟨(CommHopfAlgCat.includeFactor.{u, u} R H _).hom x,
-      congr($(CommHopfAlgCat.includeFactor_projectFactor_self.{u, u} R H _).hom x)⟩
+      by rw [← BialgHom.comp_apply, ← CommHopfAlgCat.hom_comp,
+        CommHopfAlgCat.includeFactor_projectFactor_self,
+        TauCeti.CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.id_apply]⟩
   hasConjugationWeight i := by
     obtain ⟨⟨k, i⟩, rfl⟩ := e.indexEquiv.surjective i
     rw [Equiv.symm_apply_apply]

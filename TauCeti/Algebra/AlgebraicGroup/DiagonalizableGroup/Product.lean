@@ -139,7 +139,7 @@ private theorem piCoordinateMap_bijective : Function.Bijective (piCoordinateMap 
     _root_.MonoidAlgebra.algHom_ext (single_one_left := Subsingleton.elim _ _) fun χ ↦ by
       refine (congrArg (piCoordinateMap R e).hom (hg χ)).trans ((map_prod _ _ _).trans ?_)
       simp only [hF, ← map_prod, Finset.univ_prod_mulSingle, MulEquiv.apply_symm_apply]
-      rfl
+      rw [_root_.MonoidAlgebra.of_apply, AlgHom.id_apply]
   exact ⟨Function.LeftInverse.injective (g := g) fun x ↦ DFunLike.congr_fun hleft x,
     Function.RightInverse.surjective (g := g) fun x ↦ DFunLike.congr_fun hright x⟩
 
@@ -172,6 +172,24 @@ theorem piCoordinateRingIso_hom_includeFactor_single (k : κ) (χ : G k) (a : R)
       _root_.MonoidAlgebra.single (e (Pi.mulSingle k χ)) a :=
   piCoordinateMap_includeFactor_single R e k χ a
 
+/-- The inverse of the product isomorphism sends the monomial of a character of the product to the
+product of the monomials of its components. -/
+@[simp]
+theorem piCoordinateRingIso_inv_single_one {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {G : κ → FGCommGrpCat.{v}} (e : (∀ k, G k) ≃* G') (χ : G') :
+    (piCoordinateRingIso R e).inv.hom (_root_.MonoidAlgebra.single χ 1) =
+      ∏ k, (_root_.CommHopfAlgCat.includeFactor.{u, v} R (fun k ↦ (coordinateRing R (G k)).obj)
+        k).hom (_root_.MonoidAlgebra.single (e.symm χ k) 1) := by
+  have h : (piCoordinateRingIso R e).hom.hom (∏ k, (_root_.CommHopfAlgCat.includeFactor.{u, v} R
+      (fun k ↦ (coordinateRing R (G k)).obj) k).hom (_root_.MonoidAlgebra.single (e.symm χ k) 1)) =
+        _root_.MonoidAlgebra.of R G' χ := by
+    rw [map_prod, Finset.prod_congr rfl fun k _ ↦
+      (piCoordinateRingIso_hom_includeFactor_single R e k (e.symm χ k) 1).trans
+        (_root_.MonoidAlgebra.of_apply _ _ _).symm,
+      ← map_prod, ← map_prod, Finset.univ_prod_mulSingle, MulEquiv.apply_symm_apply]
+  rw [← _root_.MonoidAlgebra.of_apply, ← h]
+  simp
+
 /-- The coordinate map of the projection of the product of the character groups to the factor `k` is
 the coordinate map of the embedding of the factor `k`. -/
 @[reassoc]
@@ -191,8 +209,8 @@ theorem piCoordinateRingIso_hom_coordinateMap (k : κ) :
     congrFun (e.symm_apply_apply _) k
   refine (congrArg (_root_.MonoidAlgebra.single · (1 : R)) hχ).trans ?_
   obtain rfl | h := eq_or_ne j k
-  · rw [_root_.CommHopfAlgCat.includeFactor_projectFactor_self, Pi.mulSingle_eq_same]
-    rfl
+  · rw [_root_.CommHopfAlgCat.includeFactor_projectFactor_self, Pi.mulSingle_eq_same,
+      CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.id_apply]
   · rw [_root_.CommHopfAlgCat.includeFactor_projectFactor_of_ne.{u, v} R _ h,
       Pi.mulSingle_eq_of_ne h.symm]
     -- Both sides are the constant function `1`: the trivial character is sent to `counit χ = 1`.

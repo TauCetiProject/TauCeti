@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Factor
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.IteratedTensorProduct
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.Product
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
 public import TauCeti.LinearAlgebra.RootSystem.Pi
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Map
@@ -31,9 +32,6 @@ torus containing `T k`, so it is `T k`.
 
 ## Main definitions
 
-* `TauCeti.SplitTorus.piInclusion` and `TauCeti.SplitTorus.piProjection`: the character maps of the
-  projection of a product of split tori to a factor, and of the embedding of a factor.
-* `TauCeti.SplitTorus.piLatticeEquiv`: a product of standard lattices is a standard lattice.
 * `TauCeti.SplitMaximalTorus.pi`: the product of split maximal tori.
 
 ## Main results
@@ -59,62 +57,6 @@ universe u v w
 
 namespace TauCeti
 
-namespace SplitTorus
-
-variable {κ : Type*} [DecidableEq κ] {r : κ → ℕ} {n : ℕ}
-  (φ : (∀ k, ULift.{u} (Fin (r k)) →₀ ℤ) ≃+ (ULift.{u} (Fin n) →₀ ℤ))
-
-/-- Let `φ` present the standard lattice of rank `n` as the product of the standard lattices of
-ranks `r k`. This is the inclusion of the factor `k`, on character groups: the character group map
-of the projection of a product of split tori to its factor `k`. -/
-noncomputable def piInclusion (k : κ) :
-    characterGroup (ULift.{u} (Fin (r k))) ⟶ characterGroup (ULift.{u} (Fin n)) :=
-  FGCommGrpCat.ofHom (AddMonoidHom.toMultiplicative
-    (φ.toAddMonoidHom.comp (AddMonoidHom.single (fun k ↦ ULift.{u} (Fin (r k)) →₀ ℤ) k)))
-
-/-- The inclusion of the factor `k` extends a character by `0` to the other factors. -/
-@[simp]
-theorem piInclusion_ofAdd (k : κ) (χ : ULift.{u} (Fin (r k)) →₀ ℤ) :
-    (piInclusion φ k).hom.hom (.ofAdd χ) = .ofAdd (φ (Pi.single k χ)) :=
-  (rfl)
-
-omit [DecidableEq κ] in
-/-- The projection to the factor `k`, on character groups: the character group map of the embedding
-of the factor `k` in a product of split tori. -/
-noncomputable def piProjection (k : κ) :
-    characterGroup (ULift.{u} (Fin n)) ⟶ characterGroup (ULift.{u} (Fin (r k))) :=
-  FGCommGrpCat.ofHom (AddMonoidHom.toMultiplicative
-    ((Pi.evalAddMonoidHom (fun k ↦ ULift.{u} (Fin (r k)) →₀ ℤ) k).comp φ.symm.toAddMonoidHom))
-
-omit [DecidableEq κ] in
-/-- The projection to the factor `k` takes the component at `k` of a character. -/
-@[simp]
-theorem piProjection_ofAdd (k : κ) (χ : ULift.{u} (Fin n) →₀ ℤ) :
-    (piProjection φ k).hom.hom (.ofAdd χ) = .ofAdd (φ.symm χ k) :=
-  (rfl)
-
-/-- The standard lattice of rank `n` as the product of the standard lattices of ranks `r k`, for a
-bijection `e` of the coordinates. -/
-noncomputable def piLatticeEquiv {κ : Type*} [Fintype κ] {r : κ → ℕ} {n : ℕ}
-    (e : (Σ k, Fin (r k)) ≃ Fin n) :
-    (∀ k, ULift.{u} (Fin (r k)) →₀ ℤ) ≃ₗ[ℤ] (ULift.{u} (Fin n) →₀ ℤ) :=
-  (Finsupp.sigmaFinsuppLEquivPiFinsupp ℤ).symm ≪≫ₗ
-    Finsupp.domLCongr ((Equiv.sigmaCongrRight fun _ ↦ Equiv.ulift).trans (e.trans Equiv.ulift.symm))
-
-/-- The coordinate at `e ⟨k, i⟩` of a tuple of lattice elements is the coordinate at `i` of its
-component at `k`. -/
-@[simp]
-theorem piLatticeEquiv_apply {κ : Type*} [Fintype κ] {r : κ → ℕ} {n : ℕ}
-    (e : (Σ k, Fin (r k)) ≃ Fin n) (χ : ∀ k, ULift.{u} (Fin (r k)) →₀ ℤ) (k : κ)
-    (i : Fin (r k)) : piLatticeEquiv e χ ⟨e ⟨k, i⟩⟩ = χ k ⟨i⟩ := by
-  simp only [piLatticeEquiv, LinearEquiv.trans_apply, Finsupp.domLCongr_apply,
-    Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply, Equiv.symm_trans_apply, Equiv.symm_symm,
-    Equiv.ulift_apply, Equiv.symm_apply_apply, Finsupp.sigmaFinsuppLEquivPiFinsupp_symm_apply]
-  -- What is left is that `Equiv.sigmaCongrRight` acts on the second component.
-  rfl
-
-end SplitTorus
-
 namespace SplitMaximalTorus
 
 variable {R : Type u} [CommRing R] {κ : Type*} [Finite κ] [DecidableEq κ]
@@ -130,6 +72,42 @@ private noncomputable def characterEquiv :
     (AddEquiv.toMultiplicative φ : Multiplicative (∀ k, ULift.{u} (Fin (r k)) →₀ ℤ) ≃*
       Multiplicative (ULift.{u} (Fin n) →₀ ℤ))
 
+omit [Finite κ] [DecidableEq κ] in
+private theorem characterEquiv_apply (x : ∀ k, ULift.{u} (Fin (r k)) →₀ ℤ) :
+    characterEquiv φ (fun k ↦ .ofAdd (x k)) = .ofAdd (φ x) :=
+  (rfl)
+
+omit [Finite κ] [DecidableEq κ] in
+private theorem characterEquiv_symm_ofAdd_apply (χ : ULift.{u} (Fin n) →₀ ℤ) (k : κ) :
+    (characterEquiv φ).symm (.ofAdd χ) k = .ofAdd (φ.symm χ k) :=
+  (rfl)
+
+omit [Finite κ] in
+/-- The character map `SplitTorus.piInclusion` in terms of `characterEquiv`. -/
+private theorem piInclusion_eq_ofHom (k : κ) :
+    SplitTorus.piInclusion φ k = FGCommGrpCat.ofHom
+      ((characterEquiv φ : _ →* SplitTorus.characterGroup (ULift.{u} (Fin n))).comp
+        (MonoidHom.mulSingle (fun k ↦ SplitTorus.characterGroup (ULift.{u} (Fin (r k)))) k)) := by
+  refine FGCommGrpCat.hom_ext (MonoidHom.ext fun χ : Multiplicative (_ →₀ ℤ) ↦ ?_)
+  obtain ⟨χ, rfl⟩ := Multiplicative.ofAdd.surjective χ
+  have h : Pi.mulSingle (M := fun k ↦ Multiplicative (ULift.{u} (Fin (r k)) →₀ ℤ)) k (.ofAdd χ) =
+      fun j ↦ .ofAdd (Pi.single (M := fun k ↦ ULift.{u} (Fin (r k)) →₀ ℤ) k χ j) :=
+    funext (Pi.mulSingle_multiplicativeOfAdd_eq (M := fun k ↦ ULift.{u} (Fin (r k)) →₀ ℤ) k χ)
+  rw [FGCommGrpCat.hom_hom_ofHom, MonoidHom.comp_apply, MonoidHom.mulSingle_apply]
+  exact (SplitTorus.piInclusion_ofAdd φ k χ).trans
+    ((congrArg (characterEquiv φ) h).trans (characterEquiv_apply φ _)).symm
+
+omit [Finite κ] [DecidableEq κ] in
+/-- The character map `SplitTorus.piProjection` in terms of `characterEquiv`. -/
+private theorem piProjection_eq_ofHom (k : κ) :
+    SplitTorus.piProjection φ k = FGCommGrpCat.ofHom
+      ((Pi.evalMonoidHom (fun k ↦ SplitTorus.characterGroup (ULift.{u} (Fin (r k)))) k).comp
+        ((characterEquiv φ).symm : SplitTorus.characterGroup (ULift.{u} (Fin n)) →* _)) := by
+  refine FGCommGrpCat.hom_ext (MonoidHom.ext fun χ : Multiplicative (_ →₀ ℤ) ↦ ?_)
+  obtain ⟨χ, rfl⟩ := Multiplicative.ofAdd.surjective χ
+  rw [FGCommGrpCat.hom_hom_ofHom, MonoidHom.comp_apply, Pi.evalMonoidHom_apply]
+  exact (SplitTorus.piProjection_ofAdd φ k χ).trans (characterEquiv_symm_ofAdd_apply φ χ k).symm
+
 /-- The coordinate map of the product torus: the product of those of the factors, followed by the
 presentation of the product of the split tori. -/
 private noncomputable def piCoordinateMap : CommHopfAlgCat.iteratedTensorProduct.{u, u} R H ⟶
@@ -141,19 +119,16 @@ private theorem includeFactor_comp_piCoordinateMap (k : κ) :
     CommHopfAlgCat.includeFactor.{u, u} R H k ≫ piCoordinateMap T φ =
       (T k).coordinateMap ≫
         (DiagonalizableGroup.coordinateMap R (SplitTorus.piInclusion φ k)).hom := by
-  rw [piCoordinateMap, CommHopfAlgCat.includeFactor_iteratedTensorProductMap_assoc]
-  exact congrArg _
-    (DiagonalizableGroup.includeFactor_piCoordinateRingIso_hom R (characterEquiv φ) k)
+  rw [piCoordinateMap, CommHopfAlgCat.includeFactor_iteratedTensorProductMap_assoc,
+    DiagonalizableGroup.includeFactor_piCoordinateRingIso_hom, piInclusion_eq_ofHom]
 
 private theorem projectFactor_comp_coordinateMap (k : κ) :
     CommHopfAlgCat.projectFactor.{u, u} R H k ≫ (T k).coordinateMap =
       piCoordinateMap T φ ≫
         (DiagonalizableGroup.coordinateMap R (SplitTorus.piProjection φ k)).hom := by
-  rw [piCoordinateMap, Category.assoc]
-  refine (CommHopfAlgCat.iteratedTensorProductMap_projectFactor.{u, u} R
-    (fun k ↦ (T k).coordinateMap) k).symm.trans ?_
-  exact congrArg _
-    (DiagonalizableGroup.piCoordinateRingIso_hom_coordinateMap R (characterEquiv φ) k).symm
+  rw [piCoordinateMap, Category.assoc, piProjection_eq_ofHom,
+    DiagonalizableGroup.piCoordinateRingIso_hom_coordinateMap,
+    CommHopfAlgCat.iteratedTensorProductMap_projectFactor]
 
 private theorem piCoordinateMap_surjective : Function.Surjective (piCoordinateMap T φ).hom :=
   CommHopfAlgCat.comp_iso_hom_surjective
@@ -171,8 +146,8 @@ private theorem kerOfSurjective_piCoordinateMap :
     HopfIdeal.kerOfSurjective_toIdeal]
   simp only [HopfIdeal.map_toIdeal, definingIdeal_eq_kerOfSurjective,
     HopfIdeal.kerOfSurjective_toIdeal]
-  exact (CommHopfAlgCat.ker_iteratedTensorProductMap.{u, u} R (fun k ↦ (T k).coordinateMap)
-    fun k ↦ (T k).surjective) ▸ Iff.rfl
+  exact Ideal.ext_iff.1 (CommHopfAlgCat.ker_iteratedTensorProductMap.{u, u} R
+    (fun k ↦ (T k).coordinateMap) fun k ↦ (T k).surjective) x
 
 /-- The restriction of the ideal of the product torus to a factor is contained in the ideal of the
 torus of that factor. -/
@@ -182,7 +157,10 @@ private theorem map_projectFactor_le (k : κ) :
   HopfIdeal.map_le_iff.2 fun x hx ↦ by
     rw [HopfIdeal.mem_kerOfSurjective] at hx
     rw [mem_definingIdeal]
-    refine (congr($(projectFactor_comp_coordinateMap T φ k).hom x)).trans ?_
+    have h := congr($(projectFactor_comp_coordinateMap T φ k).hom x)
+    rw [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
+      BialgHom.comp_apply] at h
+    refine h.trans ?_
     exact (congrArg (DiagonalizableGroup.coordinateMap R (SplitTorus.piProjection φ k)).hom.hom
       hx).trans (map_zero _)
 
@@ -269,10 +247,12 @@ theorem reindex_pi (ψ : (ULift.{u} (Fin n) →₀ ℤ) ≃+ (ULift.{u} (Fin n) 
     (pi T φ).reindex ψ = pi T (φ.trans ψ) :=
   (eq_pi_iff T _).2 fun k ↦ by
     rw [reindex_coordinateMap, includeFactor_pi_coordinateMap_assoc,
-      SplitTorus.characterCoordinateRingIso_hom]
-    -- The inclusion of a factor for `φ.trans ψ` is the inclusion for `φ` followed by `ψ`.
-    exact congrArg (fun f ↦ (T k).coordinateMap ≫ f.hom)
-      ((DiagonalizableGroup.coordinateRingFunctor R).map_comp (SplitTorus.piInclusion φ k) _).symm
+      SplitTorus.characterCoordinateRingIso_hom, SplitTorus.piInclusion_trans,
+      ← DiagonalizableGroup.coordinateRingFunctor_map R (_ ≫ _), Functor.map_comp,
+      ObjectProperty.FullSubcategory.comp_hom, DiagonalizableGroup.coordinateRingFunctor_map,
+      DiagonalizableGroup.coordinateRingFunctor_map]
+    -- What is left is that `coordinateRingFunctor R` is `coordinateRing R` on objects.
+    rfl
 
 section Points
 
@@ -291,7 +271,10 @@ theorem iteratedTensorProductPointsMulEquiv_mapDomain_pi_coordinateMap
   refine WithConv.ext (AlgHom.ext fun x ↦ ?_)
   rw [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply,
     BialgHom.mapDomain_apply_apply, DiagonalizableGroup.pointsMap, BialgHom.mapDomain_apply_apply]
-  exact congrArg t.ofConv (congr($(includeFactor_pi_coordinateMap T φ k).hom x))
+  have h := congr($(includeFactor_pi_coordinateMap T φ k).hom x)
+  rw [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
+    BialgHom.comp_apply] at h
+  exact congrArg t.ofConv h
 
 end Points
 
@@ -320,10 +303,12 @@ theorem iteratedTensorProductPointsMulEquiv_pointsHom_cocharacter_pi (y : Y') (c
   refine congrArg (fun ψ ↦ DiagonalizableGroup.cocharPoints ψ _) (MonoidHom.ext fun χ ↦ ?_)
   rw [MonoidHom.comp_apply, LinearMap.coweightCocharacter_apply,
     LinearMap.coweightCocharacter_apply]
-  -- The inclusion of the factor `k` sends `χ` to `e.weightEquiv (Pi.single k χ)`.
-  exact congrArg Multiplicative.ofAdd
-    ((RootPairing.Equiv.toLinearMap_weightEquiv e (Pi.single k χ.toAdd) y).trans
-      (RootPairing.toLinearMap_pi_single_left P k χ.toAdd _))
+  refine congrArg Multiplicative.ofAdd ?_
+  obtain ⟨χ, rfl⟩ := Multiplicative.ofAdd.surjective (α := _ →₀ ℤ) χ
+  refine (congrArg (fun x : Multiplicative (_ →₀ ℤ) ↦ Q.toLinearMap x.toAdd y)
+    (SplitTorus.piInclusion_ofAdd e.weightEquiv.toAddEquiv k χ)).trans ?_
+  exact (RootPairing.Equiv.toLinearMap_weightEquiv e (Pi.single k χ) y).trans
+    (RootPairing.toLinearMap_pi_single_left P k χ _)
 
 /-- **Coroots of the product torus.** The coroot of a root of the factor `k` is the coroot of that
 factor, followed by the embedding of the factor. -/
