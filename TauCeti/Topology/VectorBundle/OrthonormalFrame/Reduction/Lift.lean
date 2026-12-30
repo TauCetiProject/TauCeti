@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Topology.FiberBundle.MapFiber
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Basic
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Reduction.Basic
+import TauCeti.Topology.FiberBundle.Principal.Reduction
 
 /-!
 # Reductions of the orthonormal frame bundle as principal bundles
@@ -307,8 +308,8 @@ theorem coe_division_reductionLift [NormedAddCommGroup F] [NormedSpace ℝ F] [F
         (unitary (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))) p.val q.val :=
   -- The fibres of `reductionLift hS` are those of `ReductionFiber S` (`reductionLift_P`), on which
   -- `H` acts through the orthogonal group (`ReductionFiber.val_smul`).
-  (PrincipalBundle.division_eq_iff.2 <| (ReductionFiber.val_smul _ _).symm.trans <|
-    congrArg Subtype.val (PrincipalBundle.smul_division (G := H) p q)).symm
+  PrincipalBundle.map_division (Q := (reductionLift hS).P) (φ := Subtype.val) (ψ := Subtype.val)
+    (fun p h ↦ ReductionFiber.val_smul (op h) p) p q
 
 end Lift
 

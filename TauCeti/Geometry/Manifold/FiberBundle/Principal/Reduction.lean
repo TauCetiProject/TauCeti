@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Lie.Subgroup.Embedded
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Extension
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.SectionAtlas
 public import TauCeti.Topology.FiberBundle.Principal.Reduction
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.SmoothOfComp
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
 /-!
@@ -110,19 +109,27 @@ theorem exists_mk_mem (h : IsContMDiffReduction IB IG n H S) (b : B) :
   let ⟨_, _, hb, τ, hτS, _⟩ := h.exists_contMDiffOn_section b
   ⟨τ b, hτS b hb⟩
 
+/-- A `C^n` reduction has a continuous local section near every point of the base. -/
+theorem exists_continuousOn_section (h : IsContMDiffReduction IB IG n H S) (b₀ : B) :
+    ∃ U : Set B, IsOpen U ∧ b₀ ∈ U ∧ ∃ τ : ∀ b, P b,
+      (∀ b ∈ U, (⟨b, τ b⟩ : TotalSpace G P) ∈ S) ∧
+        ContinuousOn (fun b ↦ TotalSpace.mk' G b (τ b)) U :=
+  let ⟨U, hU, hb, τ, hτS, hτ⟩ := h.exists_contMDiffOn_section b₀
+  ⟨U, hU, hb, τ, hτS, ((homeomorph G P).comp_continuousOn_iff _ _).1 hτ.continuousOn⟩
+
 /-- A `C^n` reduction is a locally trivial reduction. -/
 theorem isLocallyTrivialReduction [PrincipalBundle G P] [IsTopologicalGroup G]
     (h : IsContMDiffReduction IB IG n H S) :
     IsLocallyTrivialReduction (TotalSpace.proj : TotalSpace G P → B) H S :=
-  isLocallyTrivialReduction_of_forall_exists_section h.op_smul_mem_iff fun b₀ ↦
-    let ⟨U, hU, hb, τ, hτS, hτ⟩ := h.exists_contMDiffOn_section b₀
-    ⟨U, hU, hb, τ, hτS, ((homeomorph G P).comp_continuousOn_iff _ _).1 hτ.continuousOn⟩
+  isLocallyTrivialReduction_of_forall_exists_section h.op_smul_mem_iff
+    h.exists_continuousOn_section
 
 end IsContMDiffReduction
 
 variable {IB IG} {n : ℕ∞ω} {H : Subgroup G} {S : Set (TotalSpace G P)}
 
 /-- **The only reduction to the whole group is the whole bundle.** -/
+@[simp]
 theorem isContMDiffReduction_top_iff [PrincipalBundle G P] [ContMDiffFiberBundle n G P IB IG] :
     IsContMDiffReduction IB IG n (⊤ : Subgroup G) S ↔ S = univ := by
   refine ⟨fun h ↦ eq_univ_of_forall fun ⟨b, p⟩ ↦ ?_, ?_⟩
@@ -207,11 +214,13 @@ end Defs
 
 namespace IsContMDiffReduction
 
-variable {B G : Type*}
-  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] {HB : Type*} [TopologicalSpace HB]
-  {IB : ModelWithCorners ℝ EB HB} [TopologicalSpace B] [ChartedSpace HB B]
-  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] {HG : Type*} [TopologicalSpace HG]
-  {IG : ModelWithCorners ℝ EG HG} [Group G] [TopologicalSpace G] [ChartedSpace HG G]
+section Bundle
+
+variable {𝕜 B G : Type*} [NontriviallyNormedField 𝕜]
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB] {HB : Type*} [TopologicalSpace HB]
+  {IB : ModelWithCorners 𝕜 EB HB} [TopologicalSpace B] [ChartedSpace HB B]
+  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace 𝕜 EG] {HG : Type*} [TopologicalSpace HG]
+  {IG : ModelWithCorners 𝕜 EG HG} [Group G] [TopologicalSpace G] [ChartedSpace HG G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   {n : ℕ∞ω} {H : Subgroup G} {S : Set (TotalSpace G P)}
@@ -261,9 +270,19 @@ theorem principalBundle (h : IsContMDiffReduction IB IG n H S) :
   haveI := principalBundle_reductionFiber h.isLocallyTrivialReduction h.op_smul_mem
   h.sectionAtlas.principalBundle
 
+end Bundle
+
 section Smooth
 
-variable [FiniteDimensional ℝ EG] [IG.Boundaryless] [LieGroup IG ∞ G] [ENat.LEInfty n]
+variable {B G : Type*}
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] {HB : Type*} [TopologicalSpace HB]
+  {IB : ModelWithCorners ℝ EB HB} [TopologicalSpace B] [ChartedSpace HB B]
+  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] {HG : Type*} [TopologicalSpace HG]
+  {IG : ModelWithCorners ℝ EG HG} [Group G] [TopologicalSpace G] [ChartedSpace HG G]
+  {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IsTopologicalGroup G]
+  {n : ℕ∞ω} {H : Subgroup G} {S : Set (TotalSpace G P)}
+  [FiniteDimensional ℝ EG] [IG.Boundaryless] [LieGroup IG ∞ G] [ENat.LEInfty n]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   (h : IsContMDiffReduction IB IG n H S) (d : Lie.EmbeddedLieSubgroupData IG H E')
 
@@ -278,12 +297,10 @@ theorem contMDiffFiberBundle :
   let _ := reductionFiberBundle h.isLocallyTrivialReduction
   let _ := reductionFiberMulAction h.op_smul_mem
   have := principalBundle_reductionFiber h.isLocallyTrivialReduction h.op_smul_mem
-  refine h.sectionAtlas.contMDiffFiberBundle fun x x' ↦ ?_
-  -- Smoothness of the quotients of the sections is tested in `G`.
-  refine (d.isSmoothEmbedding_subtypeVal.of_le ENat.LEInfty.out).contMDiffOn_iff_comp.2 ?_
-  exact (((h.contMDiffOn_extendSection_val x').mono inter_subset_right).division
-    ((h.contMDiffOn_extendSection_val x).mono inter_subset_left)).congr fun b _ ↦
-      coe_division_reductionFiber h.op_smul_mem _ _
+  exact h.sectionAtlas.contMDiffFiberBundle_of_equivariant
+    (d.isSmoothEmbedding_subtypeVal.of_le ENat.LEInfty.out)
+    (fun b p g ↦ coe_reductionFiberMulAction_smul h.op_smul_mem (op g) p)
+    h.contMDiffOn_extendSection_val
 
 /-- The local sections of `sectionAtlas` are `C^n` as sections of the bundle of the reduction. -/
 private theorem contMDiffOn_extendSection (b₀ : B) :
@@ -307,16 +324,13 @@ theorem contMDiff_fiberwiseMap_val :
       (fiberwiseMap (F := H) (F' := G) fun b (p : ReductionFiber S b) ↦ p.val) := by
   let _ := d.chartedSpace
   have := d.lieGroup
-  let _ := h.fiberBundle
+  let _ := reductionFiberBundle h.isLocallyTrivialReduction
   let _ := reductionFiberMulAction h.op_smul_mem
-  have := h.principalBundle
-  -- The inclusion is equivariant and carries the `C^n` local sections to `C^n` sections of `P`.
-  refine contMDiff_fiberwiseMap_of_forall_exists_section
-    (d.contMDiff_subtypeVal.of_le ENat.LEInfty.out) (fun b p g ↦
-      coe_reductionFiberMulAction_smul h.op_smul_mem (op g) p) fun b₀ ↦
-    have hb₀ := (h.sectionAtlas.isOpen_baseSet b₀).mem_nhds (h.sectionAtlas.mem_baseSet b₀)
-    ⟨h.sectionAtlas.extendSection b₀, (h.contMDiffOn_extendSection d b₀).contMDiffAt hb₀,
-      (h.contMDiffOn_extendSection_val b₀).contMDiffAt hb₀⟩
+  have := principalBundle_reductionFiber h.isLocallyTrivialReduction h.op_smul_mem
+  exact h.sectionAtlas.contMDiff_fiberwiseMap_of_equivariant
+    (d.isSmoothEmbedding_subtypeVal.of_le ENat.LEInfty.out)
+    (fun b p g ↦ coe_reductionFiberMulAction_smul h.op_smul_mem (op g) p)
+    h.contMDiffOn_extendSection_val
 
 variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*} [TopologicalSpace HM]
   {IM : ModelWithCorners ℝ EM HM} {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
@@ -435,6 +449,39 @@ theorem extendDiffeomorph_op_smul (g : G) :
   letI := reductionFiberMulAction h.op_smul_mem
   haveI := h.principalBundle
   Extend.diffeomorphOfEquivariant_op_smul _ _ _ _ _ g
+
+/-- The inverse of the diffeomorphism from the extension of a reduction onto `P` sends a point `p`
+of the reduction to `[p, 1]`. -/
+@[simp]
+theorem extendDiffeomorph_symm_coe {b : B} (p : ReductionFiber S b) :
+    letI := h.fiberBundle
+    letI := reductionFiberMulAction h.op_smul_mem
+    haveI := h.principalBundle
+    (h.extendDiffeomorph d).symm (homeomorph G P ⟨b, p.val⟩) =
+      homeomorph G _ ⟨b, Extend.inl H.subtype continuous_subtypeVal p⟩ :=
+  letI := d.chartedSpace
+  haveI := d.lieGroup
+  letI := h.fiberBundle
+  letI := reductionFiberMulAction h.op_smul_mem
+  haveI := h.principalBundle
+  Extend.diffeomorphOfEquivariant_symm_inl (φ := fun b (p : ReductionFiber S b) ↦ p.val) ..
+
+/-- The inverse of the diffeomorphism from the extension of a reduction onto `P` intertwines the
+right actions of `G`. -/
+@[simp]
+theorem extendDiffeomorph_symm_op_smul (g : G) (x : ManifoldTotalSpace G P) :
+    letI := h.fiberBundle
+    letI := reductionFiberMulAction h.op_smul_mem
+    haveI := h.principalBundle
+    letI (b : B) := Extend.instMulActionOp (P := ReductionFiber S) H.subtype
+      continuous_subtypeVal b
+    (h.extendDiffeomorph d).symm (op g • x) = op g • (h.extendDiffeomorph d).symm x :=
+  letI := d.chartedSpace
+  haveI := d.lieGroup
+  letI := h.fiberBundle
+  letI := reductionFiberMulAction h.op_smul_mem
+  haveI := h.principalBundle
+  Extend.diffeomorphOfEquivariant_symm_op_smul _ _ _ _ _ g x
 
 end Smooth
 

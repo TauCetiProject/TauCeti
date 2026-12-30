@@ -20,9 +20,11 @@ of `P` meeting every fibre in one orbit of `H`
 `b ↦ [p, H]`, for any point `p` of `S` over `b`.
 
 When `H` is closed, the set of a continuous section is closed in the total space of `P`
-(`TauCeti.PrincipalBundle.isClosed_reductionOfSection`). The sets with `C^n` local sections, which
-are the `C^n` reductions of the structure group of `P` to `H`, correspond to the `C^n` sections;
-see `TauCeti.Geometry.Manifold.FiberBundle.Principal.Reduction.Section`.
+(`TauCeti.PrincipalBundle.isClosed_reductionOfSection`). A set with continuous local sections has a
+continuous section, so it is closed
+(`TauCeti.PrincipalBundle.isClosed_of_forall_exists_section`). The sets with `C^n` local sections,
+which are the `C^n` reductions of the structure group of `P` to `H`, correspond to the `C^n`
+sections; see `TauCeti.Geometry.Manifold.FiberBundle.Principal.Reduction.Section`.
 
 ## Main definitions
 
@@ -42,12 +44,37 @@ public section
 
 open Bundle MulOpposite TauCeti.AssociatedBundle
 
-namespace TauCeti.PrincipalBundle
+namespace TauCeti
+
 
 variable {B G : Type*} [Group G] [TopologicalSpace B] [TopologicalSpace G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   {H : Subgroup G}
+
+/-! ### Classes of the coset `H` -/
+
+namespace AssociatedBundle
+
+variable [ContinuousMul G]
+
+/-- The class of `(p • g, H)` in `P ×_G (G ⧸ H)` is that of `(p, gH)`. -/
+theorem mk_op_smul_coe_one {b : B} (p : P b) (g : G) :
+    AssociatedBundle.mk G (op g • p) ((1 : G) : G ⧸ H) = AssociatedBundle.mk G p (g : G ⧸ H) := by
+  rw [mk_smul, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one]
+
+/-- The classes of `(p, H)` and `(q, H)` in `P ×_G (G ⧸ H)` agree exactly when the element of `G`
+carrying `p` to `q` lies in `H`. -/
+@[simp]
+theorem mk_coe_one_eq_mk_coe_one_iff {b : B} {p q : P b} :
+    AssociatedBundle.mk G p ((1 : G) : G ⧸ H) = AssociatedBundle.mk G q ((1 : G) : G ⧸ H) ↔
+      PrincipalBundle.division G p q ∈ H := by
+  rw [mk_eq_mk_iff, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one, QuotientGroup.eq, inv_one,
+    one_mul]
+
+end AssociatedBundle
+
+namespace PrincipalBundle
 
 section ContinuousMul
 
@@ -88,8 +115,7 @@ theorem exists_mk_mem_reductionOfSection (s : ∀ b, AssociatedBundle G P (G ⧸
     ∃ p : P b, (⟨b, p⟩ : TotalSpace G P) ∈ reductionOfSection s := by
   obtain ⟨p, x, hx⟩ := AssociatedBundle.exists_mk (s b)
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
-  refine ⟨op g • p, mk_mem_reductionOfSection.2 ?_⟩
-  rw [AssociatedBundle.mk_smul, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one, hx]
+  exact ⟨op g • p, mk_mem_reductionOfSection.2 <| (mk_op_smul_coe_one p g).trans hx⟩
 
 /-- The section `b ↦ [p, H]` of `P ×_G (G ⧸ H)` of a set `S` of points of `P` meeting every fibre,
 for a point `p` of `S` over `b`. It does not depend on `p` when `S` meets the fibre in one orbit of
@@ -106,12 +132,9 @@ theorem sectionOfReduction_eq_mk {S : Set (TotalSpace G P)}
     (hS : ∀ b, ∃ p : P b, (⟨b, p⟩ : TotalSpace G P) ∈ S) {b : B} {p : P b}
     (hp : (⟨b, p⟩ : TotalSpace G P) ∈ S) :
     sectionOfReduction H hS b = AssociatedBundle.mk G p ((1 : G) : G ⧸ H) := by
-  have hg : division G p (hS b).choose ∈ H := (hSH ⟨b, p⟩ hp _).1 <| by
-    rw [TotalSpace.smul_mk, smul_division]
-    exact (hS b).choose_spec
-  rw [sectionOfReduction, ← smul_division (G := G) p (hS b).choose, AssociatedBundle.mk_smul,
-    MulAction.Quotient.smul_coe, smul_eq_mul, mul_one]
-  exact congrArg (AssociatedBundle.mk G p) (QuotientGroup.eq.2 <| by rwa [mul_one, inv_mem_iff])
+  rw [sectionOfReduction, mk_coe_one_eq_mk_coe_one_iff, ← hSH _ (hS b).choose_spec,
+    smul_division_mk]
+  exact hp
 
 /-- The set of the section of a set `S` meeting every fibre in one orbit of `H` is `S`. -/
 theorem reductionOfSection_sectionOfReduction {S : Set (TotalSpace G P)}
@@ -122,11 +145,10 @@ theorem reductionOfSection_sectionOfReduction {S : Set (TotalSpace G P)}
   rw [mk_mem_reductionOfSection]
   refine ⟨fun h ↦ ?_, fun h ↦ (sectionOfReduction_eq_mk hSH hS h).symm⟩
   obtain ⟨q, hq⟩ := hS b
-  -- `[p, H] = [q, H]` for a point `q` of `S`, so `H` contains the element carrying `q` to `p`.
-  rw [sectionOfReduction_eq_mk hSH hS hq, ← smul_division (G := G) q p,
-    AssociatedBundle.mk_smul, (AssociatedBundle.mk_bijective q).1.eq_iff,
-    MulAction.Quotient.smul_coe, smul_eq_mul, mul_one, QuotientGroup.eq, mul_one, inv_mem_iff] at h
-  simpa only [TotalSpace.smul_mk, smul_division] using (hSH _ hq _).2 h
+  -- `[q, H] = [p, H]` for a point `q` of `S`, so `H` contains the element carrying `q` to `p`.
+  rw [sectionOfReduction_eq_mk hSH hS hq, eq_comm, mk_coe_one_eq_mk_coe_one_iff, ← hSH _ hq,
+    smul_division_mk] at h
+  exact h
 
 /-- A section of `P ×_G (G ⧸ H)` is the section of its set of points. -/
 @[simp]
@@ -173,4 +195,39 @@ theorem isClosed_reductionOfSection [IsTopologicalGroup G] [IsClosed (H : Set G)
     IsClosed (reductionOfSection s) :=
   isClosed_singleton.preimage (continuous_sectionFunction s hs)
 
-end TauCeti.PrincipalBundle
+section LocalSections
+
+variable [IsTopologicalGroup G] {S : Set (TotalSpace G P)}
+  (hSH : ∀ p ∈ S, ∀ g : G, op g • p ∈ S ↔ g ∈ H)
+  (hsec : ∀ b : B, ∃ U : Set B, IsOpen U ∧ b ∈ U ∧ ∃ τ : ∀ b, P b,
+    (∀ y ∈ U, (⟨y, τ y⟩ : TotalSpace G P) ∈ S) ∧
+      ContinuousOn (fun y ↦ TotalSpace.mk' G y (τ y)) U)
+
+include hSH hsec
+
+/-- **The section of a set with continuous local sections is continuous**, for a set `S` which the
+right action carries into itself by exactly the elements of `H`. -/
+theorem continuous_sectionOfReduction (hS : ∀ b, ∃ p : P b, (⟨b, p⟩ : TotalSpace G P) ∈ S) :
+    Continuous fun b ↦
+      (⟨b, sectionOfReduction H hS b⟩ : TotalSpace (G ⧸ H) (AssociatedBundle G P (G ⧸ H))) := by
+  refine continuous_iff_continuousAt.2 fun b₀ ↦ ?_
+  obtain ⟨U, hU, hb₀, τ, hτS, hτ⟩ := hsec b₀
+  -- Over `U` the section is `b ↦ [τ b, H]`.
+  refine ((hτ.totalSpaceMk_associatedBundleMk (continuousOn_const
+    (c := ((1 : G) : G ⧸ H)))).congr fun b hb ↦ ?_).continuousAt (hU.mem_nhds hb₀)
+  rw [sectionOfReduction_eq_mk hSH hS (hτS b hb)]
+
+/-- **A set with continuous local sections, carried into itself by exactly the elements of a closed
+subgroup, is closed** in the total space of `P`. -/
+theorem isClosed_of_forall_exists_section (hH : IsClosed (H : Set G)) : IsClosed S := by
+  have hS (b : B) : ∃ p : P b, (⟨b, p⟩ : TotalSpace G P) ∈ S :=
+    let ⟨_, _, hb, τ, hτS, _⟩ := hsec b
+    ⟨τ b, hτS b hb⟩
+  rw [← reductionOfSection_sectionOfReduction hSH hS]
+  exact isClosed_reductionOfSection (continuous_sectionOfReduction hSH hsec hS)
+
+end LocalSections
+
+end PrincipalBundle
+
+end TauCeti

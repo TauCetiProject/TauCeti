@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal
 public import TauCeti.Topology.FiberBundle.Principal.Section.Atlas
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.SmoothOfComp
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+import TauCeti.Topology.FiberBundle.Principal.Reduction
 
 /-!
 # Smooth principal bundles from local sections
@@ -18,6 +22,14 @@ bundle as soon as these quotients are `C^n`
 (`TauCeti.PrincipalBundle.SectionAtlas.contMDiffFiberBundle`). The sections themselves are then
 `C^n` (`TauCeti.PrincipalBundle.SectionAtlas.contMDiffOn_extendSection`).
 
+Let `φ : Q → P` be a map of fibres from a principal `H`-bundle to a `C^n` principal `G`-bundle,
+equivariant along a `C^n` embedding `ψ : H → G`, and let `A` be a family of local sections of `Q`
+whose images under `φ` are `C^n`. The quotients of the images are the images under `ψ` of the
+quotients of the sections, so `Q` with the atlas determined by `A` is a `C^n` principal bundle
+(`TauCeti.PrincipalBundle.SectionAtlas.contMDiffFiberBundle_of_equivariant`), and `φ` is `C^n`
+(`TauCeti.PrincipalBundle.SectionAtlas.contMDiff_fiberwiseMap_of_equivariant`). This applies to
+reductions of the structure group of `P` to an embedded Lie subgroup.
+
 ## References
 
 * S. Kobayashi, K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
@@ -26,7 +38,7 @@ bundle as soon as these quotients are `C^n`
 
 public section
 
-open Bundle MulOpposite
+open Bundle Manifold MulOpposite
 open scoped Manifold ContDiff
 
 namespace TauCeti.PrincipalBundle
@@ -90,6 +102,55 @@ theorem contMDiffOn_extendSection
     (congrArg (ManifoldTotalSpace.homeomorph G P)
       ((key b hb).trans (homeomorph_symm_preferredSection hb).symm)).trans
         (Homeomorph.apply_symm_apply _ _)
+
+section Equivariant
+
+variable {n : ℕ∞ω} {𝕜 B G H : Type*} [NontriviallyNormedField 𝕜]
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB] {HB : Type*} [TopologicalSpace HB]
+  {IB : ModelWithCorners 𝕜 EB HB} [TopologicalSpace B] [ChartedSpace HB B]
+  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace 𝕜 EG] {HG : Type*} [TopologicalSpace HG]
+  {IG : ModelWithCorners 𝕜 EG HG} [Group G] [TopologicalSpace G] [ChartedSpace HG G]
+  [LieGroup IG n G]
+  {EH : Type*} [NormedAddCommGroup EH] [NormedSpace 𝕜 EH] {HH : Type*} [TopologicalSpace HH]
+  {IH : ModelWithCorners 𝕜 EH HH} [Group H] [TopologicalSpace H] [ChartedSpace HH H]
+  [IsTopologicalGroup H] [LieGroup IH n H]
+  {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
+  {Q : B → Type*} [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]
+  [FiberBundle H Q] [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q]
+  (A : SectionAtlas H Q) {ψ : H → G} (hψ : IsSmoothEmbedding IH IG n ψ) {φ : ∀ b, Q b → P b}
+  (hφ : ∀ b (q : Q b) (h : H), φ b (op h • q) = op (ψ h) • φ b q)
+  (hA : ∀ x, ContMDiffOn IB (IB.prod IG) n
+    (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, φ b (A.extendSection x b)⟩) (A.baseSet x))
+
+include hψ hφ hA
+
+/-- **Smooth principal bundles from local sections with smooth images.** Let `φ : Q → P` be
+equivariant along a `C^n` embedding `ψ : H → G`. If `φ` carries the local sections of `A` to `C^n`
+sections of `P`, then `Q`, with the atlas determined by `A`, is a `C^n` fibre bundle. -/
+theorem contMDiffFiberBundle_of_equivariant :
+    letI := A.fiberBundle
+    ContMDiffFiberBundle n H Q IB IH :=
+  -- Smoothness of the quotients of the sections is tested in `G`.
+  A.contMDiffFiberBundle fun x x' ↦ hψ.contMDiffOn_iff_comp.2 <|
+    (((hA x').mono Set.inter_subset_right).division ((hA x).mono Set.inter_subset_left)).congr
+      fun b _ ↦ map_division (hφ b) _ _
+
+/-- **Smoothness of an equivariant map which is smooth on the sections of an atlas.** Let
+`φ : Q → P` be equivariant along a `C^n` embedding `ψ : H → G`. If `φ` carries the local sections of
+`A` to `C^n` sections of `P`, then `φ` is `C^n` for the atlas determined by `A`. -/
+theorem contMDiff_fiberwiseMap_of_equivariant :
+    letI := A.fiberBundle
+    ContMDiff (IB.prod IH) (IB.prod IG) n
+      (ManifoldTotalSpace.fiberwiseMap (F := H) (F' := G) φ) := by
+  have hσ := A.contMDiffOn_extendSection (A.contMDiffFiberBundle_of_equivariant hψ hφ hA)
+  have hQ := A.principalBundle
+  let := A.fiberBundle
+  exact contMDiff_fiberwiseMap_of_forall_exists_section hψ.contMDiff hφ fun b₀ ↦
+    have hb₀ := (A.isOpen_baseSet b₀).mem_nhds (A.mem_baseSet b₀)
+    ⟨A.extendSection b₀, (hσ b₀).contMDiffAt hb₀, (hA b₀).contMDiffAt hb₀⟩
+
+end Equivariant
 
 end SectionAtlas
 

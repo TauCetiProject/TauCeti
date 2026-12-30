@@ -55,6 +55,18 @@ open scoped ContDiff Manifold
 
 namespace TauCeti.PrincipalBundle
 
+/-- **A reduction to a closed subgroup is closed** in the total space of `P`. -/
+theorem IsContMDiffReduction.isClosed {𝕜 B G : Type*} [NontriviallyNormedField 𝕜]
+    {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB] {HB : Type*} [TopologicalSpace HB]
+    {IB : ModelWithCorners 𝕜 EB HB} [TopologicalSpace B] [ChartedSpace HB B]
+    {EG : Type*} [NormedAddCommGroup EG] [NormedSpace 𝕜 EG] {HG : Type*} [TopologicalSpace HG]
+    {IG : ModelWithCorners 𝕜 EG HG} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+    [ChartedSpace HG G] {P : B → Type*} [TopologicalSpace (TotalSpace G P)]
+    [∀ b, TopologicalSpace (P b)] [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
+    [PrincipalBundle G P] {n : ℕ∞ω} {H : Subgroup G} {S : Set (TotalSpace G P)}
+    (h : IsContMDiffReduction IB IG n H S) (hH : IsClosed (H : Set G)) : IsClosed S :=
+  isClosed_of_forall_exists_section h.op_smul_mem_iff h.exists_continuousOn_section hH
+
 variable {B G : Type*}
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] {HB : Type*} [TopologicalSpace HB]
   {IB : ModelWithCorners ℝ EB HB} [TopologicalSpace B] [ChartedSpace HB B]
@@ -99,8 +111,7 @@ theorem isContMDiffReduction_reductionOfSection_iff [ContMDiffFiberBundle n G P 
     refine ⟨(trivializationAt G P b₀).baseSet ∩ u ⁻¹' V,
       hu.continuousOn.isOpen_inter_preimage (trivializationAt G P b₀).open_baseSet hV,
       ⟨mem_baseSet_trivializationAt G P b₀, hbV⟩, fun b ↦ op (c (u b)) • σ b, fun b hb ↦ ?_, ?_⟩
-    · rw [mk_mem_reductionOfSection, AssociatedBundle.mk_smul, MulAction.Quotient.smul_coe,
-        smul_eq_mul, mul_one, hcV _ hb.2]
+    · rw [mk_mem_reductionOfSection, mk_op_smul_coe_one, hcV _ hb.2]
       exact mk_sectionFunction s (σ b)
     · exact (hσ.mono inter_subset_left).totalSpaceMk_smul
         ((hc.of_le ENat.LEInfty.out).comp (hu.mono inter_subset_left) fun _ hb ↦ hb.2)
@@ -145,14 +156,5 @@ theorem coe_contMDiffReductionEquivSection_symm_apply [ContMDiffFiberBundle n G 
           (fun b ↦ homeomorph (G ⧸ H) (AssociatedBundle G P (G ⧸ H)) ⟨b, s b⟩)},
       ((contMDiffReductionEquivSection IB IG P n hH).symm s).val = reductionOfSection s.val :=
   fun _ ↦ (rfl)
-
-/-- **A reduction to a closed subgroup is closed** in the total space of `P`. -/
-theorem IsContMDiffReduction.isClosed [ContMDiffFiberBundle n G P IB IG]
-    {S : Set (TotalSpace G P)} (h : IsContMDiffReduction IB IG n H S) (hH : IsClosed (H : Set G)) :
-    IsClosed S := by
-  let _ := quotientChartedSpaceOfIsClosed IG hH
-  have hs := (contMDiffReductionEquivSection IB IG P n hH ⟨S, h⟩).property.continuous
-  rw [← reductionOfSection_sectionOfReduction h.op_smul_mem_iff h.exists_mk_mem]
-  exact isClosed_reductionOfSection ((homeomorph _ _).comp_continuous_iff.1 hs)
 
 end TauCeti.PrincipalBundle
