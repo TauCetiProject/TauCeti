@@ -151,18 +151,15 @@ private theorem isCubicalRepresentative_zero_of_hurewicz_eq_zero {X : BasedTopPa
   have h := (isCubicalRepresentative_ofCube_upCube ℤ (n + 1)).map (cubeBoundaryPairHom _ hc)
   rw [NormalizedCubicalChain.map_ofCube, cubeBoundaryPairHom_fst_comp_upCube] at h
   convert h
-  -- In singular homology, this image is the Hurewicz class up to sign.
+  -- In singular homology, this image is the Hurewicz class.
   let e := TopPair.singularCubicalHomologyIso ℤ X.pair (n + 2)
   have hε := singularCubicalHomologyIso_inv_homologyπ_cubeBoundaryPairCycle ℤ (n + 1)
   rw [hurewicz_mk, RelGenLoop.hurewicz_def, RelGenLoop.toCubeBoundaryPairHom_def,
     ModuleCat.hom_comp, LinearMap.comp_apply] at hp
   refine ((ConcreteCategory.bijective_of_isIso e.inv).1 ?_).symm
-  -- The sign acts through the ℤ-module structure, while map_zsmul uses the additive action.
-  -- Casting the sign to ℤ exposes the bridge Int.cast_smul_eq_zsmul between these instances.
   rw [map_zero, ← ModuleCat.comp_apply, TopPair.singularCubicalHomologyIso_inv_naturality,
-    ModuleCat.comp_apply, hε, ← @Int.cast_id ((-1 : ℤ) ^ ((n + 1) * (n + 1 + 1) / 2)),
-    Int.cast_smul_eq_zsmul ℤ, map_zsmul]
-  exact (congrArg (_ • ·) hp).trans (zsmul_zero _)
+    ModuleCat.comp_apply, hε]
+  exact hp
 
 section Deformation
 

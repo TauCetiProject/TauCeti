@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Nat.Digits.Defs
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.Logic.Equiv.Fin.Basic
+public import TauCeti.Data.Nat.Bit.Field
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
 
 /-!
@@ -39,6 +40,8 @@ and the surjection is not shown to be injective.
 * `TauCeti.Sporadic.J3.orderOf_a`, `TauCeti.Sporadic.J3.orderOf_b`,
   `TauCeti.Sporadic.J3.orderOf_a_mul_b`: the generators have orders `2` and `3`, and their product
   has order `19`.
+* `TauCeti.Sporadic.J3.aImage`, `TauCeti.Sporadic.J3.bImage`: the generators as functions on the
+  numbers of the points, in the form the kernel evaluates.
 * `TauCeti.Sporadic.J3.presentationImage`: the images of the presentation generators.
 * `TauCeti.Sporadic.J3.lift_presentationImage_toFreeGroup_eq_one`: every transcribed relator of
   the presentation of `J₃` holds at those images.
@@ -699,6 +702,43 @@ theorem a_mem : a ∈ J3 := J3_def ▸ Subgroup.subset_closure (by simp)
 
 /-- The second generator lies in the model. -/
 theorem b_mem : b ∈ J3 := J3_def ▸ Subgroup.subset_closure (by simp)
+
+/-! ### Images of the numbers of the points
+
+The kernel evaluates a product of the generators faster, and in less memory, on the number of a
+point than as a permutation, where it unfolds the definitions of the generators at every step. The
+two functions below are the generators in the faster form. -/
+
+/-- The number of the image under `a` of the point of number `k`, in the form the kernel
+evaluates. The index is forced first, so that the kernel shifts the table once for each point. -/
+@[expose] def aImage (k : ℕ) : ℕ :=
+  Nat.force k fun k ↦ Nat.mod (Nat.readField 16 aTable k) 6156
+
+/-- The number of the image under `b` of the point of number `k`, in the form the kernel
+evaluates. -/
+@[expose] def bImage (k : ℕ) : ℕ :=
+  Nat.force k fun k ↦ Nat.mod (Nat.readField 16 bTable k) 6156
+
+/-- The number of the image of a point under `a` is read by `aImage`. -/
+theorem a_apply_val (x : Fin 6156) : (a x : ℕ) = aImage x := by
+  rw [aImage, Nat.force_eq, Nat.readField_eq_bitField]
+  simp only [a, Function.Involutive.coe_toPerm, Fin.val_ofNat, Nat.bitField,
+    Nat.shiftRight_eq_div_pow]
+  -- the two sides differ only in that `aImage` calls `Nat.mod`, the function behind `%` on `ℕ`
+  with_reducible_and_instances rfl
+
+/-- The number of the image of a point under `b` is read by `bImage`. -/
+theorem b_apply_val (x : Fin 6156) : (b x : ℕ) = bImage x := by
+  rw [bImage, Nat.force_eq, Nat.readField_eq_bitField]
+  simp only [b, Equiv.coe_fn_mk, Fin.val_ofNat, Nat.bitField, Nat.shiftRight_eq_div_pow]
+  -- the two sides differ only in that `bImage` calls `Nat.mod`, the function behind `%` on `ℕ`
+  with_reducible_and_instances rfl
+
+/-- The number of the image of a point under the inverse of `b`, the square of `b`, is read by
+applying `bImage` twice. -/
+theorem b_inv_apply_val (x : Fin 6156) : (b⁻¹ x : ℕ) = bImage (bImage x) := by
+  rw [← b_apply_val, ← b_apply_val]
+  simp only [b, Equiv.Perm.inv_def, Equiv.coe_fn_symm_mk, Equiv.coe_fn_mk]
 
 /-! ### Transcription checks -/
 

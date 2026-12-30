@@ -39,18 +39,23 @@ its imaginary part a difference of two, so the identity follows from four real o
 on sections `1 ⊗ s` and `1 ⊗ t` included from the real bundles the Hermitian pairing is the real
 one; so on a compact manifold, formal adjunction of `P` and `Q` is equivalent to the Hermitian
 adjoint identity for all sections
-(`LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq`).
+(`LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq`). If neither `P` nor
+`Q` enlarges supports, as differential operators do, then neither do their complexifications
+(`ContMDiffSection.tsupport_complexifyLinearMap_apply_subset`), and the Hermitian adjoint identity
+holds as soon as one of `u` and `v` has compact support
+(`LinearMap.IsFormalAdjoint.integral_inner_complexifyLinearMap_of_tsupport_subset`), on any
+manifold.
 
 This is the form in which the Hodge theory of elliptic complexes of complex bundles takes the
 formal adjoints of its operators, and it is how formal adjoints of complexified real operators,
 such as the complexified exterior derivative on the bundles `ℂ ⊗ Λᵏ T*M` of complex-valued forms,
 are computed from their real formal adjoints.
 
-The Hermitian adjoint identity above needs both supports compact but no hypothesis on `P` and
-`Q`. A second version needs only one compact support, for operators not enlarging supports, as
-differential operators do, on bundles whose fibre inner products are already given by the
-Riemannian metrics `g_V` and `g_W` (so that `LinearMap.IsFormalAdjoint` is formal adjunction for
-them directly). Then the complexified operators satisfy
+The first Hermitian adjoint identity above needs both supports compact but no hypothesis on `P`
+and `Q`. The one-support version has a counterpart, again for operators not enlarging supports, on
+bundles whose fibre inner products are already given by the Riemannian metrics `g_V` and `g_W` (so
+that `LinearMap.IsFormalAdjoint` is formal adjunction for them directly). Then the complexified
+operators satisfy
 
 `∫ g_ℂ(P_ℂ σ, τ) dμ = ∫ g_ℂ(σ, Q_ℂ τ) dμ` and `∫ ⟪P_ℂ σ, τ⟫_ℂ dμ = ∫ ⟪σ, Q_ℂ τ⟫_ℂ dμ`
 
@@ -74,6 +79,11 @@ and `i P_ℂ σ = P_ℂ (i σ)`, so the second identity is the first one applied
 * `LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq`: on a compact
   manifold, real operators are formally adjoint exactly when their complexifications satisfy the
   Hermitian adjoint identity for all sections.
+* `ContMDiffSection.integrable_inner_complexification`: the Hermitian pairing of two smooth
+  sections of `ℂ ⊗ V`, one of which has compact support, is integrable.
+* `LinearMap.IsFormalAdjoint.integral_inner_complexifyLinearMap_of_tsupport_subset`: for operators
+  not enlarging supports, the Hermitian adjoint identity for the Hermitian metrics of the
+  complexifications of `gV` and `gW` when one of the two sections has compact support.
 * `LinearMap.IsFormalAdjoint.integral_complexification_inner_complexifyLinearMap`: for operators
   not enlarging supports, the adjoint identity for the complexified metrics `g_ℂ` when one of the
   two sections has compact support.
@@ -176,7 +186,76 @@ private theorem integral_inner_complexification [MeasurableSpace M] [OpensMeasur
   rw [integral_add (i₁₁.add i₂₂).ofReal ((i₁₂.sub i₂₁).ofReal.const_mul _), integral_const_mul,
     integral_complex_ofReal, integral_complex_ofReal, integral_add i₁₁ i₂₂, integral_sub i₁₂ i₂₁]
 
+/-- The Hermitian pairing `x ↦ ⟪s x, t x⟫` of two smooth sections of `ℂ ⊗ V`, for the Hermitian
+metric of the complexification of a Riemannian metric `g`, is integrable for every measure finite on
+compact sets when one of the two sections has compact support. -/
+theorem ContMDiffSection.integrable_inner_complexification [MeasurableSpace M]
+    [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+    (g : ContMDiffRiemannianMetric I n F V)
+    {s t : Cₛ^∞⟮I; Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯}
+    (hst : IsCompact s.tsupport ∨ IsCompact t.tsupport) :
+    letI := fun x ↦ g.complexificationNormedAddCommGroup x
+    letI := fun x ↦ g.complexificationInnerProductSpace x
+    Integrable (fun x ↦ ⟪s x, t x⟫_ℂ) μ := by
+  let _ := fun x ↦ g.complexificationNormedAddCommGroup x
+  let _ := fun x ↦ g.complexificationInnerProductSpace x
+  -- `ContMDiffSection.integrable_inner_complex` asks for the real structure that the fibres get
+  -- from their complex inner product space structure (`NormedSpace.complexToReal`), which
+  -- `VectorBundle.restrictScalars` provides. On `ℂ ⊗[ℝ] V x` this real structure agrees
+  -- definitionally, but not reducibly, with the tensor-product `Module ℝ`, so it is installed in
+  -- its place.
+  let _ : ∀ x, Module ℝ (ℂ ⊗[ℝ] V x) := fun x ↦
+    (NormedSpace.complexToReal (E := ℂ ⊗[ℝ] V x)).toModule
+  have _ : VectorBundle ℝ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) :=
+    VectorBundle.restrictScalars ℝ ℂ _ _
+  refine ContMDiffSection.integrable_inner_complex ?_ hst
+  let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (ℂ ⊗[ℝ] V x)
+  have := g.isContMDiffRiemannianBundle_rclikeToReal_complexification
+  exact IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := n)
+
 namespace LinearMap
+
+/-- The common core of the Hermitian adjoint identities for complexified formal adjoints: the
+identity holds as soon as each of the three Hermitian pairings `⟪P_ℂ u, v⟫`, `⟪u, Q_ℂ v⟫` and
+`⟪u, v⟫` has a factor with compact support. -/
+private theorem IsFormalAdjoint.integral_inner_complexifyLinearMap_of_isCompact_or
+    [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+    {gV : ContMDiffRiemannianMetric I n F V} {gW : ContMDiffRiemannianMetric I n G W}
+    {P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; G, W⟯} {Q : Cₛ^∞⟮I; G, W⟯ →ₗ[ℝ] Cₛ^∞⟮I; F, V⟯}
+    (h : ((WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        gW.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        gV.toContinuousRiemannianMetric).symm.toLinearMap).IsFormalAdjoint
+      ((WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        gV.toContinuousRiemannianMetric).toLinearMap ∘ₗ Q ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        gW.toContinuousRiemannianMetric).symm.toLinearMap) μ)
+    {u : Cₛ^∞⟮I; Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯}
+    {v : Cₛ^∞⟮I; Complexification G, fun x ↦ ℂ ⊗[ℝ] W x⟯}
+    (hPuv : IsCompact (complexifyLinearMap P u).tsupport ∨ IsCompact v.tsupport)
+    (huQv : IsCompact u.tsupport ∨ IsCompact (complexifyLinearMap Q v).tsupport)
+    (huv : IsCompact u.tsupport ∨ IsCompact v.tsupport) :
+    letI := fun x ↦ gV.complexificationNormedAddCommGroup x
+    letI := fun x ↦ gV.complexificationInnerProductSpace x
+    letI := fun x ↦ gW.complexificationNormedAddCommGroup x
+    letI := fun x ↦ gW.complexificationInnerProductSpace x
+    ∫ x, ⟪complexifyLinearMap P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, complexifyLinearMap Q v x⟫_ℂ ∂μ := by
+  set eV := WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+    gV.toContinuousRiemannianMetric
+  set eW := WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+    gW.toContinuousRiemannianMetric
+  -- Each of the four real pairings of parts is an instance of formal adjunction.
+  have key (a : Cₛ^∞⟮I; F, V⟯) (b : Cₛ^∞⟮I; G, W⟯)
+      (hab : IsCompact (eV a).tsupport ∨ IsCompact (eW b).tsupport) :
+      ∫ x, ⟪eW (P a) x, eW b x⟫_ℝ ∂μ = ∫ x, ⟪eV a x, eV (Q b) x⟫_ℝ ∂μ := by
+    simpa [eV, eW] using h.integral_inner_eq (s := eV a) (t := eW b) hab
+  rw [integral_inner_complexification gW hPuv, integral_inner_complexification gV huQv]
+  simp only [realPartLinearMap_complexifyLinearMap, imaginaryPartLinearMap_complexifyLinearMap]
+  rcases huv with hu | hv
+  · obtain ⟨h₁, h₂⟩ := isCompact_tsupport_parts gV hu
+    rw [key _ _ (.inl h₁), key _ _ (.inl h₂), key _ _ (.inl h₁), key _ _ (.inl h₂)]
+  · obtain ⟨h₁, h₂⟩ := isCompact_tsupport_parts gW hv
+    rw [key _ _ (.inr h₁), key _ _ (.inr h₂), key _ _ (.inr h₂), key _ _ (.inr h₁)]
 
 /-- **Complexified formal adjoints satisfy the Hermitian adjoint identity.** Let `Q` be a formal
 adjoint of `P` for the Riemannian metrics `gV` on `V` and `gW` on `W` and the measure `μ`, that
@@ -203,19 +282,8 @@ theorem IsFormalAdjoint.integral_inner_complexifyLinearMap [MeasurableSpace M]
     letI := fun x ↦ gV.complexificationInnerProductSpace x
     letI := fun x ↦ gW.complexificationNormedAddCommGroup x
     letI := fun x ↦ gW.complexificationInnerProductSpace x
-    ∫ x, ⟪complexifyLinearMap P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, complexifyLinearMap Q v x⟫_ℂ ∂μ := by
-  set eV := WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
-    gV.toContinuousRiemannianMetric
-  set eW := WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
-    gW.toContinuousRiemannianMetric
-  -- Each of the four real pairings of parts is an instance of formal adjunction.
-  have key (a : Cₛ^∞⟮I; F, V⟯) (b : Cₛ^∞⟮I; G, W⟯) (ha : IsCompact (eV a).tsupport) :
-      ∫ x, ⟪eW (P a) x, eW b x⟫_ℝ ∂μ = ∫ x, ⟪eV a x, eV (Q b) x⟫_ℝ ∂μ := by
-    simpa [eV, eW] using h.integral_inner_eq (s := eV a) (t := eW b) (.inl ha)
-  rw [integral_inner_complexification gW (.inr hv), integral_inner_complexification gV (.inl hu)]
-  simp only [realPartLinearMap_complexifyLinearMap, imaginaryPartLinearMap_complexifyLinearMap]
-  obtain ⟨h₁, h₂⟩ := isCompact_tsupport_parts gV hu
-  rw [key _ _ h₁, key _ _ h₂, key _ _ h₁, key _ _ h₂]
+    ∫ x, ⟪complexifyLinearMap P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, complexifyLinearMap Q v x⟫_ℂ ∂μ :=
+  h.integral_inner_complexifyLinearMap_of_isCompact_or (.inr hv) (.inl hu) (.inl hu)
 
 /-- **Formal adjunction through complexification.** On a compact manifold, the real operators `P`
 and `Q` are formally adjoint for the Riemannian metrics `gV` on `V` and `gW` on `W` and the
@@ -256,6 +324,40 @@ theorem isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq [Compac
     coe_zero, Pi.zero_apply, inner_zero_left, inner_zero_right, add_zero, sub_zero,
     Complex.ofReal_zero, mul_zero, integral_complex_ofReal, Complex.ofReal_inj] at h₁
   simpa [eV, eW] using h₁
+
+/-- **Complexified formal adjoints satisfy the Hermitian adjoint identity, one support compact.**
+Let `Q` be a formal adjoint of `P` for the Riemannian metrics `gV` on `V` and `gW` on `W` and the
+measure `μ`, neither operator enlarging supports, as differential operators do. Then their
+complexifications satisfy `∫ ⟪P_ℂ u, v⟫ dμ = ∫ ⟪u, Q_ℂ v⟫ dμ` for the Hermitian metrics of the
+complexifications of `gV` and `gW`, for smooth sections `u` of `ℂ ⊗ V` and `v` of `ℂ ⊗ W` one of
+which has compact support. -/
+theorem IsFormalAdjoint.integral_inner_complexifyLinearMap_of_tsupport_subset
+    [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+    {gV : ContMDiffRiemannianMetric I n F V} {gW : ContMDiffRiemannianMetric I n G W}
+    {P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; G, W⟯} {Q : Cₛ^∞⟮I; G, W⟯ →ₗ[ℝ] Cₛ^∞⟮I; F, V⟯}
+    (h : ((WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        gW.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        gV.toContinuousRiemannianMetric).symm.toLinearMap).IsFormalAdjoint
+      ((WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        gV.toContinuousRiemannianMetric).toLinearMap ∘ₗ Q ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        gW.toContinuousRiemannianMetric).symm.toLinearMap) μ)
+    (hP : ∀ s, (P s).tsupport ⊆ s.tsupport) (hQ : ∀ t, (Q t).tsupport ⊆ t.tsupport)
+    {u : Cₛ^∞⟮I; Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯}
+    {v : Cₛ^∞⟮I; Complexification G, fun x ↦ ℂ ⊗[ℝ] W x⟯}
+    (huv : IsCompact u.tsupport ∨ IsCompact v.tsupport) :
+    letI := fun x ↦ gV.complexificationNormedAddCommGroup x
+    letI := fun x ↦ gV.complexificationInnerProductSpace x
+    letI := fun x ↦ gW.complexificationNormedAddCommGroup x
+    letI := fun x ↦ gW.complexificationInnerProductSpace x
+    ∫ x, ⟪complexifyLinearMap P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, complexifyLinearMap Q v x⟫_ℂ ∂μ :=
+  -- The complexified operators do not enlarge supports either.
+  h.integral_inner_complexifyLinearMap_of_isCompact_or
+    (huv.imp_left (·.of_isClosed_subset (isClosed_tsupport _)
+      (tsupport_complexifyLinearMap_apply_subset hP u)))
+    (huv.imp_right (·.of_isClosed_subset (isClosed_tsupport _)
+      (tsupport_complexifyLinearMap_apply_subset hQ v))) huv
 
 end LinearMap
 

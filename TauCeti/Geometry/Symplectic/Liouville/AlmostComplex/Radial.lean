@@ -178,10 +178,7 @@ private theorem contMDiff_contactBilin (hω : ω.IsNondegenerate)
   have hb : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (⊤ : ℕ∞) (fun x ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
       (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x (w x • SmoothForm.degreeOneEquiv α x)) :=
     fun x ↦ (hw x).smul_section (hα x)
-  -- `Z` is the smooth vector field that `ω` pairs to `α`.
-  have hZs : ContMDiff I I.tangent (⊤ : ℕ∞) (T% Z) := by
-    rw [hω.interior_injective (hZ.trans (hω.interior_interiorEquiv_symm α).symm)]
-    exact (hω.interiorEquiv.symm α).contMDiff
+  have hZs : ContMDiff I I.tangent (⊤ : ℕ∞) (T% Z) := hω.contMDiff_of_interior_eq hZ
   have hP : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E)) (⊤ : ℕ∞) (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
       (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x
         (contactProjection ω α Z ρ w x)) :=

@@ -122,35 +122,6 @@ theorem map_ofHom (f : H ⟶ G) (μ : G ⟶ CommHopfAlgCat.of R (LaurentPolynomi
     map f (ofHom μ) = ofHom (f ≫ μ) := by
   rw [ofHom, map, Quotient.lift_mk]
 
-variable (G) in
-/-- The class of the trivial cocharacter, the base point of the set of classes. -/
-noncomputable def trivial : CocharacterClass G :=
-  ofHom (CommHopfAlgCat.ofHom ((Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R G)))
-
-variable (G) in
-theorem trivial_def : trivial G = ofHom (CommHopfAlgCat.ofHom
-    ((Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R G))) :=
-  (rfl)
-
-/-- The only cocharacter in the class of the trivial cocharacter is the trivial one. -/
-@[simp]
-theorem ofHom_eq_trivial_iff {μ : G ⟶ CommHopfAlgCat.of R (LaurentPolynomial R)} :
-    ofHom μ = trivial G ↔ μ = CommHopfAlgCat.ofHom
-      ((Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R G)) := by
-  rw [trivial_def, eq_comm (a := ofHom μ), ofHom_eq_ofHom_iff]
-  have hfix (g : HopfAlgebra.points (R := R) (H := G) (CommAlgCat.of R R)) :=
-    CommHopfAlgCat.smul_hom_unit_comp_counit (H := G)
-      (L := CommHopfAlgCat.of R (LaurentPolynomial R)) g
-  exact ⟨fun ⟨g, hg⟩ ↦ hg.symm.trans (hfix g), fun h ↦ ⟨1, (hfix 1).trans h.symm⟩⟩
-
-/-- A homomorphism sends the trivial class to the trivial class. -/
-@[simp]
-theorem map_trivial (f : H ⟶ G) : map f (trivial G) = trivial H := by
-  rw [trivial_def, map_ofHom, ofHom_eq_trivial_iff]
-  apply CommHopfAlgCat.hom_ext
-  ext x
-  simp
-
 /-- The identity morphism preserves each cocharacter class. -/
 @[simp]
 theorem map_id (C : CocharacterClass G) : map (𝟙 G) C = C := by
@@ -166,6 +137,37 @@ theorem map_comp (f : K ⟶ H) (g : H ⟶ G) (C : CocharacterClass G) :
     map (f ≫ g) (ofHom μ) = ofHom ((f ≫ g) ≫ μ) := map_ofHom (f ≫ g) μ
     _ = ofHom (f ≫ g ≫ μ) := congrArg ofHom (Category.assoc f g μ)
     _ = map f (map g (ofHom μ)) := by simp only [map_ofHom]
+
+/-- Mapping a class along the inverse and then the forward coordinate map cancels. -/
+@[simp]
+theorem map_hom_map_inv (e : H ≅ G) (X : CocharacterClass H) :
+    map e.hom (map e.inv X) = X := by
+  rw [← map_comp, e.hom_inv_id, map_id]
+
+/-- Mapping a class along the forward and then the inverse coordinate map cancels. -/
+@[simp]
+theorem map_inv_map_hom (e : H ≅ G) (X : CocharacterClass G) :
+    map e.inv (map e.hom X) = X := by
+  rw [← map_comp, e.inv_hom_id, map_id]
+
+/-- An isomorphism of coordinate Hopf algebras identifies cocharacter conjugacy classes. -/
+noncomputable def mapEquiv (e : H ≅ G) : CocharacterClass H ≃ CocharacterClass G where
+  toFun := map e.inv
+  invFun := map e.hom
+  left_inv := map_hom_map_inv e
+  right_inv := map_inv_map_hom e
+
+/-- Transport of classes along an isomorphism uses its inverse on coordinates. -/
+@[simp]
+theorem mapEquiv_apply (e : H ≅ G) (X : CocharacterClass H) :
+    mapEquiv e X = map e.inv X :=
+  (rfl)
+
+/-- Inverse transport of classes uses the forward map on coordinates. -/
+@[simp]
+theorem mapEquiv_symm_apply (e : H ≅ G) (X : CocharacterClass G) :
+    (mapEquiv e).symm X = map e.hom X :=
+  (rfl)
 
 end CocharacterClass
 

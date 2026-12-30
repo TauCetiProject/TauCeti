@@ -10,7 +10,10 @@ public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import TauCeti.Probability.Distributions.Gaussian.Stein.Wasserstein
 import TauCeti.Algebra.Order.Group.MinMax
-import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.Probability.Independence.CondExp
 import TauCeti.Topology.Algebra.Order.Group
 
 /-!
@@ -19,8 +22,10 @@ import TauCeti.Topology.Algebra.Order.Group
 Let `X` be a real random variable with mean `μ` and variance `s² > 0`, and let `Xˢ` satisfy the
 *size-bias identity* `E[X f(X)] = μ E[f(Xˢ)]` for every bounded continuous `f`. For `X ≥ 0` with
 `μ > 0` this says that `Xˢ` has the size-biased law of `X`, the law with density `x / μ` with
-respect to the law of `X`. If `E(Xˢ - X)² < ∞` and `m` is a sub-σ-algebra for which `X` is
-measurable, then the law of `W = (X - μ)/s` is within
+respect to the law of `X`
+(`TauCeti.Probability.hasLaw_weighted_toNNReal_iff_forall_boundedContinuous`). If
+`E(Xˢ - X)² < ∞` and `m` is a sub-σ-algebra for which `X` is measurable, then the law of
+`W = (X - μ)/s` is within
 
   `|μ| s⁻² √(2/π) √(Var E[Xˢ - X | m]) + |μ| s⁻³ E(Xˢ - X)²`
 
@@ -45,9 +50,20 @@ its standard deviation, and `|f′| ≤ √(2/π)` bounds the first term.
 
 No sign condition on `X` is assumed; the bound carries `|μ|`.
 
+Often the coupling is a mixture: `Xˢ` is one of finitely many variables `Xsᵢ`, chosen by an
+independent random index with weights proportional to `aᵢ ≥ 0`. The identity is then
+`E[X f(X)] = ∑ᵢ aᵢ E[f(Xsᵢ)]`, with `μ = ∑ᵢ aᵢ`. Conditioning on everything but the index gives
+the bound
+
+  `√(2/π) s⁻² √(Var ∑ᵢ aᵢ (Xsᵢ - X)) + s⁻³ ∑ᵢ aᵢ E(Xsᵢ - X)²`,
+
+in which neither the index nor a conditional expectation appears.
+
 ## Main results
 
 * `TauCeti.Probability.wassersteinEDist_le_of_sizeBias`: the normal approximation in `W₁`.
+* `TauCeti.Probability.wassersteinEDist_le_of_sum_sizeBias`: the bound for a mixture of finitely
+  many couplings.
 
 ## References
 
@@ -128,24 +144,6 @@ private theorem integral_mul_comp_eq_of_sizeBias [IsFiniteMeasure P] {X Xs : Ω 
           (hfW.const_mul _), integral_const_mul, integral_const_mul, hg]
         ring
 
-/-- **Conditioning.** For `f` in the Stein class and a sub-σ-algebra `m` for which `X` is
-measurable, `f′((X - a)/s)` is `m`-measurable, so it does not distinguish the increment
-`D = Xˢ - X` from its conditional expectation `E[D | m]`. -/
-private theorem integral_mul_deriv_comp_eq_condExp (hm : m ≤ mΩ)
-    [SigmaFinite (P.trim hm)] {X Xs : Ω → ℝ} (hX : Measurable[m] X)
-    (hD : Integrable (fun ω => Xs ω - X ω) P) (a s : ℝ) {f : ℝ → ℝ} (hf : f ∈ steinClass) :
-    ∫ ω, (Xs ω - X ω) * deriv f ((X ω - a) / s) ∂P =
-      ∫ ω, deriv f ((X ω - a) / s) * P[fun ω => Xs ω - X ω | m] ω ∂P := by
-  obtain ⟨-, -, hd, hL⟩ := mem_steinClass.1 hf
-  have hWm : StronglyMeasurable[m] fun ω => deriv f ((X ω - a) / s) :=
-    (hL.continuous.measurable.comp ((hX.sub_const a).div_const s)).stronglyMeasurable
-  have hb : ∀ᵐ ω ∂P, ‖deriv f ((X ω - a) / s)‖ ≤ √(2 / π) := .of_forall fun ω => hd _
-  have he := TauCeti.MeasureTheory.integral_condExp_smul hm hD hWm.aestronglyMeasurable
-    (hD.mul_bdd (hWm.mono hm).aestronglyMeasurable hb)
-  simp only [smul_eq_mul] at he
-  simp_rw [mul_comm (deriv f _)]
-  exact he.symm
-
 /-- **The Stein operator under a size-bias coupling.** For `f` in the Stein class,
 `W = (X - μ)/s`, `D = Xˢ - X`, `Y = E[D | m]` for a sub-σ-algebra `m` for which `X` is
 measurable, and the Taylor remainder
@@ -163,7 +161,10 @@ private theorem integral_stein_eq_of_sizeBias [IsProbabilityMeasure P] (hm : m �
           (Xs ω - X ω) / s * deriv f ((X ω - P[X]) / s)) ∂P := by
   obtain ⟨hfd, hf1, hd, hL⟩ := mem_steinClass.1 hf
   have h1 := integral_mul_comp_eq_of_sizeBias hXi hsb s hf
-  have h3 := integral_mul_deriv_comp_eq_condExp hm hX hDi P[X] s hf
+  -- `f′(W)` is `m`-measurable, so it does not distinguish `D` from `E[D | m]`
+  have h3 := (integral_mul_deriv_comp_eq_condExp_of_mem_steinClass hf hm
+    ((hX.sub_const P[X]).div_const s).stronglyMeasurable.aestronglyMeasurable hDi).trans
+      (integral_congr_ae (.of_forall fun ω => mul_comm _ _))
   set μ := P[X]
   set Y := P[fun ω => Xs ω - X ω | m]
   have hXm : AEStronglyMeasurable X P := hXi.aestronglyMeasurable
@@ -284,5 +285,150 @@ theorem wassersteinEDist_le_of_sizeBias [IsProbabilityMeasure P] (hm : m ≤ mΩ
     fun_prop
   exact wassersteinEDist_map_le_of_abs_integral_stein_le hW fun f hf =>
     abs_integral_stein_le_of_sizeBias hm hX (hX2.integrable one_le_two) hD hs hsb hmean hf
+
+section Mixture
+
+variable {ι : Type*} [Fintype ι] {X : Ω → ℝ} {Xs : ι → Ω → ℝ} {a : ι → ℝ}
+
+variable [MeasurableSpace ι] [MeasurableSingletonClass ι]
+
+/-- The mean of a function on `Ω × ι` under the product of `P` and the law on `ι` with weights
+`aᵢ / ∑ⱼ aⱼ`, the law of the index of the variable `Xsᵢ` that is used as the size-biased partner
+of `X`. -/
+private theorem integral_prod_finiteBoltzmannMeasure_univ [IsProbabilityMeasure P]
+    (ha : ∀ i, 0 ≤ a i) {g : Ω × ι → ℝ}
+    (hg : Integrable g (P.prod (finiteBoltzmannMeasure Set.finite_univ a))) :
+    ∫ z, g z ∂P.prod (finiteBoltzmannMeasure Set.finite_univ a) =
+      (∑ i, a i * ∫ ω, g (ω, i) ∂P) / ∑ i, a i := by
+  rw [integral_prod_symm _ hg, integral_finiteBoltzmannMeasure _ fun i _ => ha i]
+  simp [Finset.sum_div, div_mul_eq_mul_div]
+
+/-- Given the first coordinate, the conditional mean of the increment `Xsᵢ ω - X ω` over the
+product of `P` and the law on `ι` with weights `aᵢ / ∑ⱼ aⱼ` is its mean over the index `i`. -/
+private theorem condExp_prod_finiteBoltzmannMeasure_univ_sub [IsProbabilityMeasure P]
+    [IsProbabilityMeasure (finiteBoltzmannMeasure Set.finite_univ a)] (hX : Measurable X)
+    (hXs : ∀ i, Measurable (Xs i)) (ha : ∀ i, 0 ≤ a i)
+    (hD : ∀ i, Integrable (fun ω => Xs i ω - X ω) P) :
+    (P.prod (finiteBoltzmannMeasure Set.finite_univ a))[fun z => Xs z.2 z.1 - X z.1 |
+        MeasurableSpace.comap (Prod.fst : Ω × ι → Ω) inferInstance]
+      =ᵐ[P.prod (finiteBoltzmannMeasure Set.finite_univ a)]
+      fun z => (∑ i, a i)⁻¹ * ∑ i, a i * (Xs i z.1 - X z.1) := by
+  have hind : Indep (MeasurableSpace.comap (Prod.snd : Ω × ι → ι) inferInstance)
+      (MeasurableSpace.comap (Prod.fst : Ω × ι → Ω) inferInstance)
+      (P.prod (finiteBoltzmannMeasure Set.finite_univ a)) :=
+    (IndepFun_iff_Indep _ _ _).1 (indepFun_prod measurable_id measurable_id).symm
+  refine (condExp_eval_ae_eq_sum_of_indep measurable_fst.comap_le measurable_snd hind
+    (h := fun i z => Xs i z.1 - X z.1)
+    (fun i => (((hXs i).sub hX).comp (comap_measurable Prod.fst)).stronglyMeasurable)
+    fun i => (hD i).comp_fst _).trans (.of_forall fun z => ?_)
+  have hw (i : ι) : (P.prod (finiteBoltzmannMeasure Set.finite_univ a)).real
+      (Prod.snd ⁻¹' {i}) = a i / ∑ j, a j := by
+    rw [measurePreserving_snd.measureReal_preimage (measurableSet_singleton i).nullMeasurableSet,
+      measureReal_def, finiteBoltzmannMeasure_singleton _ _ (Set.mem_univ i),
+      Set.Finite.toFinset_univ,
+      ENNReal.toReal_ofReal (div_nonneg (ha i) (Finset.sum_nonneg fun j _ => ha j))]
+  simp only [hw, smul_eq_mul, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ => by ring
+
+/-- The mixture bound for measurable variables: apply `wassersteinEDist_le_of_sizeBias` on
+`Ω × ι` to `X` and `(ω, i) ↦ Xsᵢ ω`, conditioning on the first coordinate. -/
+private theorem wassersteinEDist_le_of_sum_sizeBias_of_measurable [IsProbabilityMeasure P]
+    (hX : Measurable X) (hXs : ∀ i, Measurable (Xs i))
+    (ha : ∀ i, 0 ≤ a i) (hpos : 0 < ∑ i, a i) (hmean : P[X] = ∑ i, a i)
+    (hD : ∀ i, MemLp (fun ω => Xs i ω - X ω) 2 P) {s : ℝ} (hs : 0 < s)
+    (hvar : variance X P = s ^ 2)
+    (hsb : ∀ f : ℝ →ᵇ ℝ, ∫ ω, X ω * f (X ω) ∂P = ∑ i, a i * ∫ ω, f (Xs i ω) ∂P) :
+    wassersteinEDist 1 (P.map fun ω => (X ω - P[X]) / s) (gaussianReal 0 1) ≤
+      ENNReal.ofReal (√(2 / π) * √(variance (fun ω => ∑ i, a i * (Xs i ω - X ω)) P) / s ^ 2 +
+        (∑ i, a i * ∫ ω, (Xs i ω - X ω) ^ 2 ∂P) / s ^ 3) := by
+  have hν := isProbabilityMeasure_finiteBoltzmannMeasure Set.finite_univ (fun i _ => ha i)
+    (by simpa using hpos)
+  set Q := P.prod (finiteBoltzmannMeasure Set.finite_univ a) with hQ
+  have hfst : MeasurePreserving (Prod.fst : Ω × ι → Ω) Q P := measurePreserving_fst
+  have hD2 : MemLp (fun z : Ω × ι => Xs z.2 z.1 - X z.1) 2 Q :=
+    memLp_eval_of_finite (h := fun i z => Xs i z.1 - X z.1) measurable_snd.aemeasurable
+      fun i => (hD i).comp_fst _
+  have hQ1 (g : Ω → ℝ) : ∫ z, g z.1 ∂Q = ∫ ω, g ω ∂P := by simp [hQ, integral_fun_fst]
+  have hcond := condExp_prod_finiteBoltzmannMeasure_univ_sub hX hXs ha
+    fun i => (hD i).integrable one_le_two
+  have key := wassersteinEDist_le_of_sizeBias (P := Q) measurable_fst.comap_le
+    (X := fun z => X z.1) (Xs := fun z => Xs z.2 z.1) (hX.comp (comap_measurable Prod.fst))
+    hD2 hs ((hfst.variance_fun_comp hX.aemeasurable).trans hvar) fun f => by
+      rw [hQ1 fun ω => X ω * f (X ω), hsb, hQ1 X, hmean,
+        integral_prod_finiteBoltzmannMeasure_univ ha (g := fun z => f (Xs z.2 z.1))
+          (.of_bound (f.continuous.measurable.comp
+            (measurable_from_prod_countable_left hXs)).aestronglyMeasurable ‖f‖
+            (.of_forall fun z => f.norm_coe_le_norm _)), mul_div_cancel₀ _ hpos.ne']
+  have hlaw : Q.map (fun z => (X z.1 - P[X]) / s) = P.map fun ω => (X ω - P[X]) / s := by
+    rw [← hfst.map_eq, Measure.map_map (by fun_prop) measurable_fst]
+    rfl
+  have hV : variance (fun z : Ω × ι => (∑ i, a i)⁻¹ * ∑ i, a i * (Xs i z.1 - X z.1)) Q =
+      (∑ i, a i)⁻¹ ^ 2 * variance (fun ω => ∑ i, a i * (Xs i ω - X ω)) P := by
+    rw [variance_const_mul, ← hfst.variance_fun_comp (by fun_prop)]
+  rw [hQ1 X, hlaw, variance_congr hcond, hV,
+    integral_prod_finiteBoltzmannMeasure_univ ha hD2.integrable_sq, hmean, abs_of_pos hpos,
+    Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (inv_nonneg.2 hpos.le)] at key
+  rw [hmean]
+  refine key.trans_eq (congrArg ENNReal.ofReal ?_)
+  field_simp
+
+end Mixture
+
+/-- **Normal approximation by a mixture of size-bias couplings.** Let `X` have variance `s² > 0`,
+and let the finitely many variables `Xsᵢ` and weights `aᵢ ≥ 0` satisfy
+`E[X f(X)] = ∑ᵢ aᵢ E[f(Xsᵢ)]` for every bounded continuous `f`, with `E(Xsᵢ - X)² < ∞`. Then the
+law of `(X - E X)/s` is within
+`√(2/π) s⁻² √(Var ∑ᵢ aᵢ (Xsᵢ - X)) + s⁻³ ∑ᵢ aᵢ E(Xsᵢ - X)²` of the standard normal law in the
+`1`-Wasserstein distance.
+
+The identity for `f = 1` says that `E X = ∑ᵢ aᵢ`, so `Xsᵢ` for a random index `i` chosen with
+probability `aᵢ / E X`, independently of the rest, is a size-bias coupling of `X`; the index does
+not appear in the statement. For a sum `X = ∑ᵢ Yᵢ` of nonnegative variables one takes `aᵢ = E Yᵢ`
+and for `Xsᵢ` a variable with the law that `X` has under `P` weighted by `Yᵢ`. -/
+theorem wassersteinEDist_le_of_sum_sizeBias [IsProbabilityMeasure P] {ι : Type*} [Fintype ι]
+    {X : Ω → ℝ} {Xs : ι → Ω → ℝ} {a : ι → ℝ} (hX : AEMeasurable X P) (ha : ∀ i, 0 ≤ a i)
+    (hD : ∀ i, MemLp (fun ω => Xs i ω - X ω) 2 P) {s : ℝ} (hs : 0 < s)
+    (hvar : variance X P = s ^ 2)
+    (hsb : ∀ f : ℝ →ᵇ ℝ, ∫ ω, X ω * f (X ω) ∂P = ∑ i, a i * ∫ ω, f (Xs i ω) ∂P) :
+    wassersteinEDist 1 (P.map fun ω => (X ω - P[X]) / s) (gaussianReal 0 1) ≤
+      ENNReal.ofReal (√(2 / π) * √(variance (fun ω => ∑ i, a i * (Xs i ω - X ω)) P) / s ^ 2 +
+        (∑ i, a i * ∫ ω, (Xs i ω - X ω) ^ 2 ∂P) / s ^ 3) := by
+  let _ : MeasurableSpace ι := ⊤
+  have hmean : P[X] = ∑ i, a i := by simpa using hsb (.const ℝ 1)
+  have hX2 : MemLp X 2 P := memLp_two_of_variance_ne_zero hX.aestronglyMeasurable
+    (by rw [hvar]; positivity)
+  -- if all the weights vanish, then `E X² = 0`, which contradicts the positive variance
+  have hpos : 0 < ∑ i, a i := by
+    refine (Finset.sum_nonneg fun i _ => ha i).lt_of_ne' fun h0 => ?_
+    have ha0 (i : ι) : a i = 0 :=
+      (Finset.sum_eq_zero_iff_of_nonneg fun i _ => ha i).1 h0 i (Finset.mem_univ i)
+    have hsq := integral_sq_eq_integral_mul_integral_of_sizeBias hX2 (hX2.integrable one_le_two)
+      fun f => by rw [hsb, hmean, h0]; simp [ha0]
+    have hv := variance_eq_sub hX2
+    simp only [Pi.pow_apply, hsq, hmean, h0, hvar] at hv
+    nlinarith
+  -- pass to measurable versions
+  have hXs (i : ι) : AEMeasurable (Xs i) P :=
+    ((hD i).aestronglyMeasurable.aemeasurable.add hX).congr (ae_of_all _ fun ω => by simp)
+  have hXe := hX.ae_eq_mk
+  have hXse (i : ι) := (hXs i).ae_eq_mk
+  have hDe (i : ι) : (fun ω => Xs i ω - X ω) =ᵐ[P] fun ω => (hXs i).mk _ ω - hX.mk X ω :=
+    (hXse i).sub hXe
+  have hall : ∀ᵐ ω ∂P, ∀ i, Xs i ω = (hXs i).mk _ ω := ae_all_iff.2 hXse
+  have key := wassersteinEDist_le_of_sum_sizeBias_of_measurable (P := P) hX.measurable_mk
+    (fun i => (hXs i).measurable_mk) ha hpos ((integral_congr_ae hXe).symm.trans hmean)
+    (fun i => (hD i).ae_eq (hDe i)) hs ((variance_congr hXe).symm.trans hvar) fun f => by
+      rw [integral_congr_ae (g := fun ω => X ω * f (X ω)) (hXe.symm.mono fun ω h => by simp [h]),
+        hsb]
+      exact Finset.sum_congr rfl fun i _ => congrArg (a i * ·)
+        (integral_congr_ae ((hXse i).mono fun ω h => congrArg f h))
+  convert key using 2
+  · refine Measure.map_congr (hXe.mono fun ω h => ?_)
+    simp only [h, integral_congr_ae hXe]
+  · congr 2
+    · congr 2
+      exact variance_congr (hXe.mp (hall.mono fun ω h h' => by simp [h, h']))
+    · exact Finset.sum_congr rfl fun i _ => congrArg (a i * ·)
+        (integral_congr_ae ((hDe i).mono fun ω h => congrArg (· ^ 2) h))
 
 end TauCeti.Probability

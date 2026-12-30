@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Free.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.LeftResolution
 public import TauCeti.Algebra.Homology.LeftResolution
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Kernel
 
 /-!
 # Resolutions by free comodules

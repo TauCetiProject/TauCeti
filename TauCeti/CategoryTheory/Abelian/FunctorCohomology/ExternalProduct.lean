@@ -28,7 +28,10 @@ biadditive (`CategoryTheory.Abelian.Ext.add_externalProduct`,
 as `CategoryTheory.Abelian.Ext.externalProductAddHom`), natural
 in both arguments (`CategoryTheory.Abelian.Ext.mk₀_comp_externalProduct`) and in the coefficients
 (`CategoryTheory.Abelian.Ext.externalProduct_comp_mk₀_left_right`,
-`CategoryTheory.Abelian.Ext.externalProduct_comp_mk₀_eq_of_balanced`), moves past a connecting
+`CategoryTheory.Abelian.Ext.externalProduct_comp_mk₀_eq_of_balanced`), takes a map on one
+coefficient functor to a map on the values of the pairing when the pairing does
+(`CategoryTheory.Abelian.Ext.externalProduct_comp_mk₀_left_eq_of_comm`,
+`CategoryTheory.Abelian.Ext.externalProduct_comp_mk₀_right_eq_of_comm`), moves past a connecting
 class up to a sign (`CategoryTheory.Abelian.Ext.externalProduct_extClass_comp_of_sign_comm`),
 commutes with restriction along a functor, and comparison maps
 (`CategoryTheory.Functor.extComparison`) carry external products to external products when they
@@ -189,6 +192,32 @@ lemma externalProduct_comp_mk₀_eq_of_balanced [M.HasFlatValues] [G.HasFlatValu
   have hr := externalProduct_comp_mk₀_left_right (𝟙 F) γ μ' x y h
   rw [comp_mk₀_id] at hl hr
   simp only [hl, hr, Functor.map_id, NatTrans.id_app, Category.id_comp, hbal]
+
+/-- If the pairings `μ : F ⊗ G ⟶ K` and `μ' : F' ⊗ G ⟶ K'` carry `β : F ⟶ F'` to `κ : K ⟶ K'`, then
+pushing `x` forward along `β` and pairing by `μ'` is pushing the product along `μ` forward along
+`κ`. For `β` and `κ` the actions of a scalar, this is linearity in the first argument. -/
+lemma externalProduct_comp_mk₀_left_eq_of_comm [M.HasFlatValues] [G.HasFlatValues]
+    {F' K' : C ⥤ AddCommGrpCat.{w}} {β : F ⟶ F'} {κ : K ⟶ K'} {μ : ((T).obj F).obj G ⟶ K}
+    {μ' : ((T).obj F').obj G ⟶ K'} (hμ : ((T).map β).app G ≫ μ' = μ ≫ κ)
+    (x : Ext.{t} M F a) (y : Ext.{t} N G b) (h : a + b = n) :
+    externalProduct μ' (x.comp (mk₀ β) (add_zero a)) y h =
+      (externalProduct μ x y h).comp (mk₀ κ) (add_zero n) := by
+  have e := externalProduct_comp_mk₀_left_right β (𝟙 G) μ' x y h
+  rwa [comp_mk₀_id, Functor.map_id, Category.id_comp, hμ, ← externalProduct_comp_mk₀] at e
+
+/-- If the pairings `μ : F ⊗ G ⟶ K` and `μ' : F ⊗ G' ⟶ K'` carry `γ : G ⟶ G'` to `κ : K ⟶ K'`, then
+pushing `y` forward along `γ` and pairing by `μ'` is pushing the product along `μ` forward along
+`κ`. For `γ` and `κ` the actions of a scalar, this is linearity in the second argument. -/
+lemma externalProduct_comp_mk₀_right_eq_of_comm [M.HasFlatValues] [G.HasFlatValues]
+    {G' K' : C ⥤ AddCommGrpCat.{w}} [G'.HasFlatValues] {γ : G ⟶ G'} {κ : K ⟶ K'}
+    {μ : ((T).obj F).obj G ⟶ K} {μ' : ((T).obj F).obj G' ⟶ K'}
+    (hμ : ((T).obj F).map γ ≫ μ' = μ ≫ κ)
+    (x : Ext.{t} M F a) (y : Ext.{t} N G b) (h : a + b = n) :
+    externalProduct μ' x (y.comp (mk₀ γ) (add_zero b)) h =
+      (externalProduct μ x y h).comp (mk₀ κ) (add_zero n) := by
+  have e := externalProduct_comp_mk₀_left_right (𝟙 F) γ μ' x y h
+  rwa [comp_mk₀_id, Functor.map_id, NatTrans.id_app, Category.id_comp, hμ,
+    ← externalProduct_comp_mk₀] at e
 
 /-- **Naturality of the external product in both arguments.** For `α : M' ⟶ M`, `β : N' ⟶ N`
 and `γ : L ⟶ M ⊗ N` equal to `γ' : L ⟶ M' ⊗ N'` followed by `α ⊗ β`, pulling back the external

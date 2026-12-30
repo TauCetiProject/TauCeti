@@ -10,6 +10,9 @@ public import TauCeti.Analysis.Asymptotics.Gevrey.Sector
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Analysis.Complex.Liouville
+import Mathlib.Analysis.Complex.LocallyUniformLimit
+import TauCeti.Analysis.Asymptotics.Expansion.Poincare
+import TauCeti.Analysis.SpecificLimits.Normed
 
 /-!
 # Algebra of Gevrey asymptotic functions
@@ -18,6 +21,9 @@ Let `f` be Gevrey asymptotic of order `s` to `∑ aₙ xⁿ` on a sector `logSec
 coordinate `x = exp ζ`) with `α < β` and `0 < ρ`. Then the series `∑ aₙ xⁿ` is a Gevrey series of
 order `s`: at a fixed point of a proper subsector, `aₙ xⁿ` is the difference of the remainders
 after `n` and after `n + 1` terms.
+
+Conversely, the sum of a convergent series (Gevrey of order `0`) is Gevrey asymptotic of order `0`
+to it on every sector of small enough radius: the remainder after `N` terms is a geometric tail.
 
 Gevrey asymptotics of order `s` are stable under products and under the derivative
 `d/dx = exp(−ζ) d/dζ`, for every real `s`, and the map to the asymptotic series is compatible with
@@ -30,6 +36,8 @@ estimate on discs of a fixed radius `δ` in the coordinate `ζ`, that is of radi
 ## Main results
 
 * `TauCeti.IsGevreyAsymp.isGevrey`: a Gevrey asymptotic series is a Gevrey series.
+* `TauCeti.IsGevrey.isGevreyAsymp_tsum`: the sum of a convergent series is Gevrey asymptotic to
+  it.
 * `TauCeti.IsGevreyAsymp.mul`: products, in a normed algebra over `ℂ`, with the Cauchy product of
   the series.
 * `TauCeti.IsGevreyAsymp.exp_neg_smul_deriv`: the derivative `exp(−ζ) f′(ζ)`, in a complete normed
@@ -85,6 +93,40 @@ theorem IsGevreyAsymp.isGevrey {s α β ρ : ℝ} {a : ℕ → E} {f : ℂ → E
         exact norm_sub_le_of_le (hζ₀ n) (hζ₀ (n + 1))
     _ = r ^ n * (C * A ^ n * (n ! : ℝ) ^ s + r * (C * A ^ (n + 1) * ((n + 1)! : ℝ) ^ s)) := by
         ring
+
+/-- **Convergent series are Gevrey asymptotic to their sums.** If `a` is Gevrey of order `0`, that
+is `∑ aₙ xⁿ` has a positive radius of convergence, then for some `ρ > 0` the sum
+`∑' n, exp (n ζ) • aₙ` of the series in the coordinate `x = exp ζ` is Gevrey asymptotic of order
+`0` to `a` on every sector `logSector α β ρ`. -/
+theorem IsGevrey.isGevreyAsymp_tsum [CompleteSpace E] {a : ℕ → E} (ha : IsGevrey 0 a) :
+    ∃ ρ > 0, ∀ α β : ℝ, IsGevreyAsymp 0 a (fun ζ ↦ ∑' n : ℕ, cexp (n * ζ) • a n) α β ρ := by
+  obtain ⟨C, A, -, hA, hCA⟩ := ha.exists_nonneg_one_le
+  have hA₀ : 0 < A := zero_lt_one.trans_le hA
+  have hc (n : ℕ) : ‖a n‖ ≤ C * A ^ n := by simpa using hCA n
+  -- On `|x| < ρ = (2 A)⁻¹` the terms are bounded by `C (1 / 2)ⁿ`.
+  have hx {ζ : ℂ} (hζ : ζ.re < Real.log (2 * A)⁻¹) : Real.exp ζ.re < (2 * A)⁻¹ :=
+    (Real.lt_log_iff_exp_lt (by positivity)).1 hζ
+  have hterm {ζ : ℂ} (hζ : ζ.re < Real.log (2 * A)⁻¹) (n : ℕ) :
+      ‖cexp (n * ζ) • a n‖ ≤ C * (1 / 2) ^ n := by
+    rw [Complex.exp_natCast_mul]
+    exact norm_pow_smul_le_of_geometric_bound hc ((Complex.norm_exp ζ).trans_le (hx hζ).le) n
+  refine ⟨(2 * A)⁻¹, by positivity, fun α β ↦ isGevreyAsymp_iff.2 ⟨?_, fun _ _ ρ' _ _ hρ' hρ ↦ ?_⟩⟩
+  · exact differentiableOn_tsum_of_summable_norm (summable_geometric_two.mul_left C)
+      (fun n ↦ by fun_prop) isOpen_logSector fun n ζ hζ ↦ hterm (mem_logSector.1 hζ).1 n
+  · refine ⟨2 * C, A, fun N ζ hre _ ↦ ?_⟩
+    have hζ : ζ.re < Real.log (2 * A)⁻¹ := hre.trans_lt (Real.log_lt_log hρ' hρ)
+    -- In the coordinate `z = 1 / x = exp (-ζ)`, `|z| ≥ 2 A`.
+    have hinv (n : ℕ) : (cexp (-ζ) ^ n)⁻¹ = cexp (n * ζ) := by
+      rw [← Complex.exp_natCast_mul, ← Complex.exp_neg, mul_neg, neg_neg]
+    have hz : 2 * ‖(A : ℂ)‖ ≤ ‖cexp (-ζ)‖ := by
+      rw [Complex.norm_real, Real.norm_of_nonneg hA₀.le, Complex.norm_exp, neg_re,
+        Real.exp_neg, le_inv_comm₀ (by positivity) (Real.exp_pos _)]
+      exact (hx hζ).le
+    have h := Asymptotics.norm_sub_sum_le_of_hasSum (z₀ := (A : ℂ)) (by simpa using hA₀.ne') hz
+      (by simpa [Real.norm_of_nonneg hA₀.le] using hc)
+      (Summable.of_norm_bounded (summable_geometric_two.mul_left C) (hinv · ▸ hterm hζ _)).hasSum N
+    simp only [hinv, Complex.norm_real, Real.norm_of_nonneg hA₀.le, Complex.norm_exp] at h
+    simpa [Real.rpow_zero, mul_assoc] using h
 
 end NormedSpace
 

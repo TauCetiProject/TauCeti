@@ -61,6 +61,8 @@ Unlike a bound on the exponent, the condition is elementwise: for prime `p`,
 * `AddEquiv.primaryComponent_eq_bot_iff`: an additive equivalence preserves the triviality of
   the `p`-primary component.
 * `IsAddPGroup.isAddTorsion`: a `p`-primary torsion group is torsion when `p ≠ 0`.
+* `IsAddTorsion.of_natCast_eq_zero`: a semiring in which a positive integer maps to `0` has
+  torsion underlying additive monoid.
 * `TauCeti.AddCommGroup.prime_dvd_natCard_torsion_iff`: a prime `p` divides the order of a finite
   torsion subgroup exactly when some nonzero element is killed by `p`.
 -/
@@ -75,6 +77,21 @@ theorem AddCommGroup.primaryComponent_toAddSubmonoid {G : Type*} [AddCommGroup G
   (rfl)
 
 namespace TauCeti
+
+/-- The multiplicative type tag of an additive monoid is torsion if and only if the original
+additive monoid is torsion. -/
+@[simp]
+theorem isMulTorsion_multiplicative_iff {A : Type*} [AddMonoid A] :
+    IsMulTorsion (Multiplicative A) ↔ IsAddTorsion A :=
+  ⟨fun h a ↦ isOfFinOrder_ofAdd_iff.mp (h (.ofAdd a)),
+    fun h g ↦ (isOfFinOrder_ofAdd_iff (α := A)).mpr (h g.toAdd)⟩
+
+/-- The additive type tag of a monoid is torsion if and only if the original monoid is torsion. -/
+@[simp]
+theorem isAddTorsion_additive_iff {A : Type*} [Monoid A] :
+    IsAddTorsion (Additive A) ↔ IsMulTorsion A :=
+  ⟨fun h a ↦ isOfFinAddOrder_ofMul_iff.mp (h (.ofMul a)),
+    fun h g ↦ (isOfFinAddOrder_ofMul_iff (G := A)).mpr (h g.toMul)⟩
 
 open CommGroup (torsion)
 open Multiplicative
@@ -245,6 +262,12 @@ every `m`. -/
 theorem _root_.IsAddPGroup.isAddTorsion {M : Type*} [AddGroup M] (h : IsAddPGroup p M)
     (hp : p ≠ 0) : IsAddTorsion M := fun m ↦ h.isOfFinAddOrder hp m
 
+/-- A semiring in which a positive integer `p` maps to `0` has torsion underlying additive monoid:
+every element is killed by `p`. -/
+theorem _root_.IsAddTorsion.of_natCast_eq_zero {S : Type*} [NonAssocSemiring S] (hp : 0 < p)
+    (h : (p : S) = 0) : IsAddTorsion S :=
+  fun z ↦ isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨p, hp, by rw [nsmul_eq_mul, h, zero_mul]⟩
+
 /-- **Cauchy's theorem for the torsion subgroup.** For a prime `p` and an abelian group whose
 torsion subgroup is finite, `p` divides the order of the torsion subgroup exactly when some
 nonzero element is killed by `p`. -/
@@ -324,3 +347,18 @@ theorem MonoidHom.injective_domRestrict_of_isMulTorsion {H : Type*} [Group H] (f
   exact Subtype.ext h1
 
 end PrimeOrder
+
+/-- Reindexing a family preserves uniqueness and existence of a decomposition into a torsion
+factor and a product of integral powers. The exponents follow the same reindexing as the family. -/
+theorem Equiv.existsUnique_eq_torsion_mul_prod_zpow {G : Type*} [CommGroup G]
+    {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (e : ι ≃ κ) {ε : κ → G} {x : G}
+    (h : ∃! ζa : CommGroup.torsion G × (κ → ℤ),
+      x = ζa.1 * ∏ j, ε j ^ ζa.2 j) :
+    ∃! ζa : CommGroup.torsion G × (ι → ℤ),
+      x = ζa.1 * ∏ i, ε (e i) ^ ζa.2 i := by
+  let E := Equiv.prodCongr (Equiv.refl (CommGroup.torsion G))
+    (e.symm.arrowCongr (Equiv.refl ℤ))
+  refine (E.existsUnique_congr ?_).mp h
+  rintro ⟨ζ, a⟩
+  simp [E, e.prod_comp (fun j ↦ ε j ^ a j)]

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Coalgebra
-public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Affine
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Affine.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.Basic
 
 /-!

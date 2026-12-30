@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Inflation
+public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.Invariants
 public import TauCeti.RepresentationTheory.Smooth.Res
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.CategoryTheory.Adjunction.Restrict
+import TauCeti.CategoryTheory.ConcreteCategory.Basic
 import TauCeti.CategoryTheory.Linear.LinearFunctor
 import TauCeti.RepresentationTheory.Smooth.Invariants.Exact
 import TauCeti.Topology.Algebra.Group.OpenQuotient
@@ -25,10 +27,14 @@ are a smooth representation of `Q`, and the functor `V ↦ V^{ker φ}` is right 
 Inflation is fully faithful, so the unit of the adjunction is an isomorphism.
 
 If the kernel is compact and has invertible pro-order in the coefficient ring, then this functor is
-exact, since surjections are surjective on the invariants.
+exact, since surjections are surjective on the invariants. Averaging over the kernel gives a
+projection onto the invariants. This projection is the unit of a second adjunction, with the
+invariants on the left and inflation on the right.
 
-This is the smooth version of the adjunction `Rep.resKerInvariantsAdjunction` for abstract
-representations. The left adjoint of inflation along the projection `G → G ⧸ N` is the functor of
+The first adjunction is the smooth version of `Rep.resKerInvariantsAdjunction`. For a finite
+kernel of invertible order, `Rep.kerAverage` and `Rep.kerInvariantsResAdjunction` are the
+analogues of the averaging projection and the second adjunction. The left adjoint of inflation
+along the projection `G → G ⧸ N` is the functor of
 coinvariants `TauCeti.SmoothRep.quotientToCoinvariantsFunctor`.
 
 ## Main definitions
@@ -36,12 +42,20 @@ coinvariants `TauCeti.SmoothRep.quotientToCoinvariantsFunctor`.
 * `TauCeti.SmoothRep.kerInvariantsFunctor`: the functor `V ↦ V^{ker φ}` from smooth representations
   of `G` to smooth representations of `Q`.
 * `TauCeti.SmoothRep.resKerInvariantsAdjunction`: inflation is left adjoint to it.
+* `TauCeti.SmoothRep.kerAverage`: the projection onto the invariants of the kernel.
+* `TauCeti.SmoothRep.kerInvariantsResAdjunction`: the invariants are left adjoint to inflation.
 
 ## Main results
 
 * `TauCeti.SmoothRep.isIso_resKerInvariantsAdjunction_unit`: the unit is an isomorphism.
 * `TauCeti.SmoothRep.preservesFiniteColimits_kerInvariantsFunctor`: exactness for a compact kernel
   of invertible pro-order.
+
+## References
+
+* J. Bernstein, *Representations of p-adic groups*, Harvard lectures 1992, written by
+  K. Rumelhart, Chapter I, §2.1, p. 11, and §3.3, Proposition 10(2), p. 17, for averaging and
+  the exactness of invariants.
 -/
 
 public section
@@ -178,5 +192,122 @@ theorem preservesFiniteColimits_kerInvariantsFunctor [SeparatelyContinuousMul G]
       (invariantsFunctor_map_surjective (φ : G →* Q).ker hU f ((epi_iff_surjective f).1 ‹_›))⟩
   have := Functor.preservesHomology_of_preservesEpis_and_kernels (kerInvariantsFunctor.{w} A φ hφ)
   exact Functor.preservesFiniteColimits_of_preservesHomology _
+
+variable [SeparatelyContinuousMul G] [CompactSpace (φ : G →* Q).ker]
+  (hU : HasUnitProOrder A (φ : G →* Q).ker)
+
+/-- **The averaging projection onto the invariants of the kernel**, as a morphism from a smooth
+representation `V` of `G` to the inflation of `V^{ker φ}`. -/
+noncomputable def kerAverage (V : SmoothRep.{w} A G) :
+    V ⟶ (resFunctor A φ).obj ((kerInvariantsFunctor A φ hφ).obj V) :=
+  have p := isProj_smoothAverage (V.obj.ρ.comp (φ : G →* Q).ker.subtype) hU
+  ObjectProperty.homMk <| Rep.ofHom
+    ⟨p.codRestrict, fun g ↦ by
+      refine LinearMap.ext fun v ↦ Subtype.ext ?_
+      exact (smoothAverage_apply_comm_of_normal V.obj.ρ _ hU g v).trans
+        (Rep.coe_kerInvariants_ρ_apply (φ : G →* Q) hφ.surjective V.obj g (p.codRestrict v)).symm⟩
+
+/-- The averaging projection applies the averaging operator of the kernel. It is not a `simp` lemma,
+since `simp` rewrites the functor objects in the type of its left-hand side. -/
+theorem coe_kerAverage_hom_hom_apply (V : SmoothRep.{w} A G) (v : V.obj) :
+    Subtype.val (p := (· ∈ invariants (V.obj.ρ.comp (φ : G →* Q).ker.subtype)))
+        ((kerAverage hφ hU V).hom.hom v) =
+      smoothAverage (V.obj.ρ.comp (φ : G →* Q).ker.subtype) hU v :=
+  (rfl)
+
+/-- The averaging projection fixes the invariant vectors. It is not a `simp` lemma, for the same
+reason as `coe_kerAverage_hom_hom_apply`. -/
+theorem kerAverage_hom_hom_apply_coe (V : SmoothRep.{w} A G)
+    (v : invariants (V.obj.ρ.comp (φ : G →* Q).ker.subtype)) :
+    (kerAverage hφ hU V).hom.hom (v : V.obj) = v :=
+  (isProj_smoothAverage (V.obj.ρ.comp (φ : G →* Q).ker.subtype) hU).codRestrict_apply_cod v
+
+/-- **Invariants under a compact kernel of invertible pro-order are left adjoint to inflation.** The
+unit is the averaging projection `kerAverage`. For an arbitrary kernel the invariants are right
+adjoint to inflation, by `resKerInvariantsAdjunction`. -/
+noncomputable def kerInvariantsResAdjunction :
+    kerInvariantsFunctor.{w} A φ hφ ⊣ resFunctor A φ :=
+  Adjunction.mkOfUnitCounit
+    { unit :=
+        { app := kerAverage hφ hU
+          naturality V W f := by
+            ext v
+            have h := (f.hom.hom.res (φ : G →* Q).ker.subtype).map_smoothAverage _ hU v
+            rw [IntertwiningMap.coe_res] at h
+            let hf := (kerInvariantsFunctor A φ hφ).map f
+            have he := congrArg (fun g ↦ g.hom ((kerAverage hφ hU V).hom.hom v))
+              (resFunctor_map_hom φ hf)
+            have hr := he.trans (Rep.resMap_hom_apply (φ : G →* Q) hf.hom
+              ((kerAverage hφ hU V).hom.hom v))
+            -- Extensionality inserts toLinearMap, so rewriting misses the pointwise composite.
+            change (kerAverage hφ hU W).hom.hom (f.hom.hom v) =
+              ((resFunctor A φ).map hf).hom.hom ((kerAverage hφ hU V).hom.hom v)
+            apply Subtype.ext
+            exact (coe_kerAverage_hom_hom_apply hφ hU W (f.hom.hom v)).trans <|
+              h.symm.trans <|
+                (congrArg f.hom.hom (coe_kerAverage_hom_hom_apply hφ hU V v).symm).trans
+                  ((coe_kerInvariantsFunctor_map_hom_hom_apply A φ hφ f _).symm.trans
+                    (congrArg Subtype.val hr.symm)) }
+      counit := inv (resKerInvariantsAdjunction A φ hφ).unit
+      left_triangle := by
+        ext1; ext1 V
+        have h : (kerInvariantsFunctor A φ hφ).map (kerAverage hφ hU V) =
+            (resKerInvariantsAdjunction A φ hφ).unit.app ((kerInvariantsFunctor A φ hφ).obj V) := by
+          ext v
+          exact Subtype.ext <|
+            (coe_kerInvariantsFunctor_map_hom_hom_apply A φ hφ (kerAverage hφ hU V) v).trans <|
+              (kerAverage_hom_hom_apply_coe hφ hU V v).trans
+                (coe_resKerInvariantsAdjunction_unit_app_hom_hom_apply A φ hφ _ v).symm
+        simp [h]
+      right_triangle := by
+        ext1; ext1 M
+        have h : kerAverage hφ hU ((resFunctor A φ).obj M) =
+            (resFunctor A φ).map ((resKerInvariantsAdjunction A φ hφ).unit.app M) := by
+          ext m
+          have hm := coe_resKerInvariantsAdjunction_unit_app_hom_hom_apply A φ hφ M m
+          have := kerAverage_hom_hom_apply_coe hφ hU ((resFunctor A φ).obj M)
+            (((resKerInvariantsAdjunction A φ hφ).unit.app M).hom.hom m)
+          rw [hm] at this
+          have he := congrArg (fun g ↦ g.hom m)
+            (resFunctor_map_hom φ ((resKerInvariantsAdjunction A φ hφ).unit.app M))
+          have hr := he.trans (Rep.resMap_hom_apply (φ : G →* Q)
+            ((resKerInvariantsAdjunction A φ hφ).unit.app M).hom m)
+          exact this.trans hr.symm
+        simp [h] }
+
+/-- The unit of the adjunction is the averaging projection. -/
+@[simp]
+theorem kerInvariantsResAdjunction_unit_app (V : SmoothRep.{w} A G) :
+    (kerInvariantsResAdjunction hφ hU).unit.app V = kerAverage hφ hU V :=
+  (rfl)
+
+/-- The counit of the adjunction is the inverse of the unit of the adjunction between inflation and
+invariants. -/
+theorem kerInvariantsResAdjunction_counit :
+    (kerInvariantsResAdjunction.{w} hφ hU).counit =
+      inv (resKerInvariantsAdjunction A φ hφ).unit :=
+  (rfl)
+
+/-- The counit sends a kernel-invariant vector of the inflation of `M` to its value in `M`.
+This is not a `simp` lemma because `simp` rewrites the composite and identity functor objects
+in the type of the left-hand side. -/
+theorem kerInvariantsResAdjunction_counit_app_hom_hom_apply (M : SmoothRep.{w} A Q)
+    (v : invariants (((resFunctor A φ).obj M).obj.ρ.comp (φ : G →* Q).ker.subtype)) :
+    ((kerInvariantsResAdjunction hφ hU).counit.app M).hom.hom v = v.val := by
+  let η := (resKerInvariantsAdjunction A φ hφ).unit
+  have hv : (η.app M).hom.hom v.val = v :=
+    Subtype.ext (coe_resKerInvariantsAdjunction_unit_app_hom_hom_apply A φ hφ M _)
+  rw [kerInvariantsResAdjunction_counit]
+  exact ((ι A Q).map_inv_apply_eq_iff ((asIso η).app M)).2 hv
+
+/-- The inverse hom-set equivalence restricts a map `V → M` to the invariant vectors of `V`. -/
+@[simp]
+theorem kerInvariantsResAdjunction_homEquiv_symm_apply_hom_hom_apply
+    {V : SmoothRep.{w} A G} {M : SmoothRep.{w} A Q} (f : V ⟶ (resFunctor A φ).obj M)
+    (v : invariants (V.obj.ρ.comp (φ : G →* Q).ker.subtype)) :
+    (((kerInvariantsResAdjunction hφ hU).homEquiv V M).symm f).hom.hom v = f.hom.hom v := by
+  rw [Adjunction.homEquiv_counit]
+  exact (kerInvariantsResAdjunction_counit_app_hom_hom_apply hφ hU M _).trans
+    (coe_kerInvariantsFunctor_map_hom_hom_apply A φ hφ f v)
 
 end TauCeti.SmoothRep

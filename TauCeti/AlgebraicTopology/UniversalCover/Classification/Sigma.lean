@@ -13,9 +13,9 @@ public import TauCeti.Topology.Homotopy.Sigma
 # Covering spaces of a disjoint union are classified by their monodromy
 
 Let `X i` be a family of path-connected, locally path-connected, semilocally simply connected
-spaces. Their disjoint union is locally path connected but not path connected, so it falls
-outside the standing hypotheses of `TauCeti.CoveringSpace.monodromyEquivalence`; this file proves
-the classification for it anyway.
+spaces. Their disjoint union is locally path connected but in general not path connected, so it
+falls outside the standing hypotheses of `TauCeti.CoveringSpace.monodromyEquivalence`; this file
+proves the classification for it anyway.
 
 Only essential surjectivity has to be redone: monodromy is always faithful, and it is full over
 any locally path-connected base. A functor `F` out of the fundamental groupoid of `Σ i, X i`
@@ -29,8 +29,8 @@ single summand.
 
 * `TauCeti.sigmaMonodromyNatIso`: summandwise identifications of monodromy assemble into one
   over the disjoint union.
-* `TauCeti.CoveringSpace.exists_monodromyFunctor_iso_sigma`: every functor out of the fundamental
-  groupoid of a disjoint union is the monodromy of a covering space.
+* `TauCeti.CoveringSpace.exists_monodromyFunctor_iso_sigma`: every functor to types out of the
+  fundamental groupoid of a disjoint union of nice spaces is the monodromy of a covering space.
 * `TauCeti.CoveringSpace.sigmaMonodromyEquivalence`: **covering spaces of a disjoint union of
   nice spaces are equivalent to functors from its fundamental groupoid to types.**
 -/

@@ -15,7 +15,8 @@ Restricting scalars in each homogeneous submodule preserves internality and an
 internal direct sum decomposition. Its homogeneous projections have the same
 underlying values, so a subobject is homogeneous before restriction exactly when
 it is homogeneous after restriction. This lets graded constructions retain their
-components when the coefficient semiring changes.
+components when the coefficient semiring changes. Likewise, a decomposition by submodules is one by
+their underlying additive subgroups (`DirectSum.Decomposition.instToAddSubgroup`).
 
 Adapted from `Mei/Algebra/DirectSum/RestrictScalars.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
@@ -59,5 +60,13 @@ theorem isHomogeneous_restrictScalars_iff {P : Type*} [SetLike P M] (p : P) :
     SetLike.IsHomogeneous (fun i => (ℳ i).restrictScalars R) p ↔
       SetLike.IsHomogeneous ℳ p := by
   simp only [SetLike.IsHomogeneous, coe_decompose_restrictScalars]
+
+/-- If a module is decomposed by submodules, it is decomposed by their underlying additive
+subgroups. -/
+@[no_expose] noncomputable instance Decomposition.instToAddSubgroup {R M ι : Type*}
+    [Ring R] [AddCommGroup M] [Module R M] [DecidableEq ι] (ℳ : ι → Submodule R M)
+    [Decomposition ℳ] : Decomposition fun i ↦ (ℳ i).toAddSubgroup :=
+  TauCeti.DirectSum.Decomposition.restrict ℳ _ (AddMonoidHom.id M) Function.injective_id
+    (fun _ _ ↦ Iff.rfl) fun _ _ ↦ ⟨_, rfl⟩
 
 end DirectSum

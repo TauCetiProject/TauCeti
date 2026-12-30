@@ -50,10 +50,18 @@ is unique, with no hypothesis on `f`.
 * `TauCeti.ButcherTableau.isStage_autonomous_iff`: under `c i = ∑ j, A i j`, the stages of the
   autonomous system `(t, y)' = (1, f(t, y))` are the vectors `(1, k i)` with `k` a stage vector of
   `y' = f(t, y)`.
+* `TauCeti.ButcherTableau.isStage_neg_comp_neg_iff`,
+  `TauCeti.ButcherTableau.increment_neg_comp_neg`: time reversal; the stage vectors and the
+  increment of the reversed field `(r, v) ↦ -f (-r) v` with step `h` are the negatives of those of
+  `f` with step `-h`.
 * `TauCeti.ButcherTableau.isStage_iff_of_isExplicit`: for an explicit tableau the stage equations
   only involve earlier stages.
 * `TauCeti.ButcherTableau.IsExplicit.stages_eq_stageMap_iterate`: for an explicit tableau with
   `s` stages the stage vector is the `s`-th iterate of `stageMap` from any starting vector.
+* `TauCeti.ButcherTableau.IsExplicit.pow_apply_eq_zero`,
+  `TauCeti.ButcherTableau.IsExplicit.vecMul_pow_apply_eq_zero` and
+  `TauCeti.ButcherTableau.IsExplicit.mulVec_apply_eq_zero`: the zero entries of the powers of the
+  matrix of an explicit tableau and of their products with vectors.
 * `TauCeti.ButcherTableau.isStage_zero_right_iff` and
   `TauCeti.ButcherTableau.increment_zero_right`: at step `0` the unique stage vector is constant,
   equal to `f t y`, and the increment is `(∑ i, b i) • f t y`.
@@ -75,6 +83,7 @@ is unique, with no hypothesis on `f`.
 public section
 
 open Function
+open scoped Matrix
 
 namespace TauCeti
 
@@ -167,6 +176,41 @@ noncomputable def increment : E := ∑ i, T.b i • T.stages f t y h i
 variable (T f t y h) in
 theorem increment_def : T.increment f t y h = ∑ i, T.b i • T.stages f t y h i := (rfl)
 
+/-! ### Time reversal -/
+
+/-- **Time reversal of the stage equations.** If `v` solves `v' = f(r, v)`, then `r ↦ v (-r)`
+solves `w' = -f(-r, w)`. The stage vectors of the reversed field from `(t, y)` with step `h` are
+the negatives of the stage vectors of `f` from `(-t, y)` with step `-h`. -/
+theorem isStage_neg_comp_neg_iff :
+    T.IsStage (fun r v ↦ -f (-r) v) t y h k ↔ T.IsStage f (-t) y (-h) (-k) := by
+  refine forall_congr' fun i ↦ ?_
+  simp only [Pi.neg_apply, smul_neg, Finset.sum_neg_distrib, neg_smul, neg_neg,
+    show -t + T.c i * -h = -(t + T.c i * h) by ring]
+  exact neg_eq_iff_eq_neg.symm
+
+/-- **Time reversal of the stage vector.** The stage vector of the reversed field
+`(r, v) ↦ -f (-r) v` from `(t, y)` with step `h` is the negative of the stage vector of `f` from
+`(-t, y)` with step `-h`, junk values included. -/
+theorem stages_neg_comp_neg :
+    T.stages (fun r v ↦ -f (-r) v) t y h = -T.stages f (-t) y (-h) := by
+  by_cases hk : ∃! k, T.IsStage f (-t) y (-h) k
+  · have hk' : T.IsStage f (-t) y (-h) (-(-T.stages f (-t) y (-h))) := by
+      rw [neg_neg]
+      exact isStage_stages hk
+    refine stages_eq_of_isStage (isStage_neg_comp_neg_iff.2 hk') fun k' hk' ↦ ?_
+    rw [← neg_neg k', hk.unique (isStage_neg_comp_neg_iff.1 hk') (isStage_stages hk)]
+  · rw [stages_of_not_existsUnique hk, neg_zero, stages_of_not_existsUnique]
+    rintro ⟨k, hk', huniq⟩
+    refine hk ⟨-k, isStage_neg_comp_neg_iff.1 hk', fun k'' hk'' ↦ ?_⟩
+    rw [← neg_neg k'', huniq (-k'') (isStage_neg_comp_neg_iff.2 (by rwa [neg_neg]))]
+
+/-- **Time reversal of the increment function.** The increment of the reversed field
+`(r, v) ↦ -f (-r) v` at `(t, y)` with step `h` is the negative of the increment of `f` at `(-t, y)`
+with step `-h`: one step of size `h` for the reversed field is one step of size `-h` for `f`. -/
+theorem increment_neg_comp_neg :
+    T.increment (fun r v ↦ -f (-r) v) t y h = -T.increment f (-t) y (-h) := by
+  simp only [increment_def, stages_neg_comp_neg, Pi.neg_apply, smul_neg, Finset.sum_neg_distrib]
+
 /-! ### Explicit tableaux -/
 
 /-- For an explicit tableau only the earlier stages enter row `i` of the stage equations. -/
@@ -180,6 +224,32 @@ theorem IsExplicit.pow_eq_zero (hT : T.IsExplicit) : T.A ^ s = 0 := by
   simpa [Fintype.card_fin] using Matrix.pow_card_eq_zero_of_apply_eq_zero_of_le
     (b := OrderDual.toDual) fun i j hij ↦
       isExplicit_iff.mp hT i j (OrderDual.toDual_le_toDual.mp hij)
+
+/-- For an explicit tableau `(A ^ k) i j = 0` unless stage `j` precedes stage `i` by at least `k`
+places. -/
+theorem IsExplicit.pow_apply_eq_zero (hT : T.IsExplicit) {k : ℕ} {i j : Fin s}
+    (h : (i : ℕ) < j + k) : (T.A ^ k) i j = 0 := by
+  rw [← Matrix.transpose_apply (T.A ^ k), Matrix.transpose_pow]
+  exact Matrix.pow_apply_eq_zero_of_isUpperTriangular_of_diag_eq_zero
+    (fun a b hba ↦ hT b a (le_of_lt hba)) (fun a ↦ hT a a le_rfl) k j i h
+
+/-- For an explicit tableau with `s` stages the row `x A ^ k` vanishes at the last `k` stages, for
+every row vector `x`. -/
+theorem IsExplicit.vecMul_pow_apply_eq_zero (hT : T.IsExplicit) (x : Fin s → ℝ) {k : ℕ}
+    {j : Fin s} (h : s ≤ j + k) : (x ᵥ* T.A ^ k) j = 0 := by
+  rw [Matrix.vecMul_apply_eq_sum]
+  exact Finset.sum_eq_zero fun i _ ↦ by rw [hT.pow_apply_eq_zero (by omega), mul_zero]
+
+/-- For an explicit tableau `A v` vanishes at the first `k + 1` stages if `v` vanishes at the first
+`k` stages. -/
+theorem IsExplicit.mulVec_apply_eq_zero (hT : T.IsExplicit) {k : ℕ} {v : Fin s → ℝ}
+    (hv : ∀ j : Fin s, (j : ℕ) < k → v j = 0) {i : Fin s} (hi : (i : ℕ) < k + 1) :
+    (T.A *ᵥ v) i = 0 := by
+  rw [Matrix.mulVec_apply_eq_sum]
+  refine Finset.sum_eq_zero fun j _ ↦ ?_
+  rcases le_or_gt i j with hij | hij
+  · rw [isExplicit_iff.1 hT i j hij, zero_mul]
+  · rw [hv j (by omega), mul_zero]
 
 /-- For an explicit tableau the stage equations are solved stage by stage:
 `k i = f (t + c i * h) (y + h • ∑ j < i, A i j • k j)`. -/

@@ -54,13 +54,19 @@ and in weight one the combination is `Re Li₁ = -log |1 - z|`.
   paths, for every continuation of `polylogTower n` along a path from `1 / 2`, which in positive
   weight then lies in `ℂ ∖ {0, 1}`.
 
+* `TauCeti.Polylog.hasFDerivAt_singleValued_proj` and `TauCeti.Polylog.fderiv_singleValued_proj`:
+  the real differential on `ℂ ∖ {0, 1}` can be computed from any lift, provided all the
+  continued values come from that lift.
+
 ## References
 
 * Don Zagier, *Polylogarithms, Dedekind zeta functions and the algebraic K-theory of fields*,
   in *Arithmetic Algebraic Geometry* (Texel, 1989), Progress in Mathematics 89,
   Birkhäuser (1991), pp. 391–430, §7, (33)–(35), pp. 413–414.
 * Joseph Oesterlé, *Polylogarithmes*, Séminaire Bourbaki, exposé 762, Astérisque 216 (1993),
-  §2.2, p. 53, and §3.1, p. 57.
+  §2.2, p. 53, §3.1, p. 57, and §3.3, (27)–(28), p. 58.
+* Alexander B. Goncharov, *Explicit regulator maps on polylogarithmic motivic complexes*,
+  arXiv:math/0003086, §4, Proposition 4.1 and Lemma 4.2.
 -/
 
 public section
@@ -183,6 +189,64 @@ theorem singleValued_proj_eq_polylogBranch (n : ℕ) (p : UniversalCover basePt)
         polylogBranch n p ⟨n - k, Nat.sub_lt_succ n k⟩ * (Real.log ‖(p.proj : ℂ)‖ : ℂ) ^ k
       if Odd n then w.re else w.im := by
   rw [← parityProj_branchSum, parityProj_apply, branchSum]
+
+/-- The real Fréchet derivative at `z = proj p ∈ ℂ ∖ {0, 1}` using a single lift `p` for all
+continued values. For `k < n`, `L k` has weight `n - k`. The tower stores the continued logarithm
+in `L n`, so the Euler derivative of weight one uses `Li₀(z) = z / (1 - z)`. -/
+theorem hasFDerivAt_singleValued_proj (n : ℕ) (p : UniversalCover basePt) :
+    let z : ℂ := p.proj
+    let L (k : ℕ) := polylogBranch n p ⟨n - k, Nat.sub_lt_succ n k⟩
+    HasFDerivAt (singleValued n) (singleValuedDifferential n z L
+      (fun k ↦ if n - k = 1 then z / (1 - z) else L (k + 1))) z := by
+  intro z L
+  have hπ : IsLocalHomeomorph fun q : UniversalCover basePt ↦ (q.proj : ℂ) :=
+    isOpenEmbedding_coe.isLocalHomeomorph.comp
+      (UniversalCover.isCoveringMap basePt).isLocalHomeomorph
+  let sec := hπ.localInverseAt p
+  have hz : z ∈ sec.source := hπ.apply_self_mem_localInverseAt_source
+  have hat : sec z = p := hπ.localInverseAt_apply_self
+  have hsec : (fun w ↦ ((sec w).proj : ℂ)) =ᶠ[𝓝 z] id := by
+    simpa only [EventuallyEq, id_eq, sec, hπ.localInverseAt_symm p] using
+      sec.eventually_left_inverse hz
+  have hg := isPolylogTowerGerm_polylogBranch_comp_of_continuousAt n (sec.continuousAt hz) hsec
+  let f (k : ℕ) (w : ℂ) := polylogBranch n (sec w) ⟨n - k, Nat.sub_lt_succ n k⟩
+  have he : ∀ᶠ w in 𝓝 z, singleValued n w = parityProj n
+      (∑ k ∈ range n, (bernoulliCoeff k : ℂ) * f k w * (Real.log ‖w‖ : ℂ) ^ k) := by
+    filter_upwards [hsec] with w hw
+    have hw' : ((sec w).proj : ℂ) = w := hw
+    simpa only [hw', f, parityProj_apply] using singleValued_proj_eq_polylogBranch n (sec w)
+  have hd (k : ℕ) (hk : k < n) :
+      HasDerivAt (f k) ((if n - k = 1 then z / (1 - z) else L (k + 1)) / z) z := by
+    let i : Fin n := ⟨n - (k + 1), by omega⟩
+    have hi : (⟨n - k, Nat.sub_lt_succ n k⟩ : Fin (n + 1)) = i.succ := by
+      ext
+      simp only [Fin.val_succ, i]
+      omega
+    unfold f
+    rw [hi]
+    split_ifs with h
+    · have : NeZero n := ⟨by omega⟩
+      have hi₀ : i = 0 := Fin.ext (by simp only [i, Fin.val_zero]; omega)
+      rw [hi₀, Fin.succ_zero_eq_one']
+      exact hg.hasDerivAt_one.congr_deriv (div_div_cancel_left₀ hg.ne_zero).symm
+    · have hi' : (i : ℕ) ≠ 0 := by simp only [i]; omega
+      simpa only [Function.comp_apply, hat, i, Fin.castSucc_mk, L] using hg.hasDerivAt_succ hi'
+  simpa only [f, hat, L] using hasFDerivAt_singleValued_of_eventuallyEq n hg.ne_zero f _ he hd
+
+/-- **Real differential on any coherent branch.** At `z = proj p ∈ ℂ ∖ {0, 1}`, take all values
+from the same lift `p`. For `k < n`, `L k` is the continued polylogarithm of weight `n - k`.
+Since `L n` is the continued logarithm, the formula uses `z / (1 - z)` for `Li₀(z)`.
+Every lift gives the same differential. -/
+theorem fderiv_singleValued_proj (n : ℕ) (p : UniversalCover basePt) (v : ℂ) :
+    let z : ℂ := p.proj
+    let L (k : ℕ) := polylogBranch n p ⟨n - k, Nat.sub_lt_succ n k⟩
+    fderiv ℝ (singleValued n) z v = parityProj n
+      ((∑ k ∈ range n, (bernoulliCoeff k : ℂ) *
+          (if n - k = 1 then z / (1 - z) else L (k + 1)) * (Real.log ‖z‖ : ℂ) ^ k * (v / z)) +
+        ∑ k ∈ Finset.Icc 1 (n - 1), (k : ℂ) * (bernoulliCoeff k : ℂ) * L k *
+          (Real.log ‖z‖ : ℂ) ^ (k - 1) * ((v / z).re : ℂ)) := by
+  intro z L
+  rw [(hasFDerivAt_singleValued_proj n p).fderiv, singleValuedDifferential_apply]
 
 /-- **Branch independence of `Lₙ` along paths.** For every path `c` from `1 / 2` and every analytic
 continuation `f` of the tower `polylogTower n = (Log, Li₁, …, Liₙ)` along `c`, Zagier's

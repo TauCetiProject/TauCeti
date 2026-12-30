@@ -15,7 +15,10 @@ import Mathlib.RingTheory.Etale.Kaehler
 # Cotangent maps along formally étale morphisms
 
 Pullback along a formally étale morphism over an affine base preserves the sheaf of relative
-differentials.
+differentials. This is stated for the cotangent map
+(`TauCeti.AlgebraicGeometry.isIso_cotangentMap_of_formallyEtale`) and for the morphism
+`relativeDifferentialsPullbackHom` of the commutative square over the identity of the base
+(`TauCeti.AlgebraicGeometry.isIso_relativeDifferentialsPullbackHom_of_formallyEtale`).
 -/
 
 public section
@@ -50,5 +53,13 @@ instance isIso_cotangentMap_of_formallyEtale (R : Type u) [CommRing R] {X Y : Sc
   apply (Function.Bijective.of_comp_iff _ e.bijective).mp
   rw [hcomp]
   exact (relativeDifferentialsSectionsEquiv R X U).bijective.comp hbij
+
+/-- Differentials pull back to differentials along a formally étale morphism over `Spec R`. -/
+instance isIso_relativeDifferentialsPullbackHom_of_formallyEtale (R : Type u) [CommRing R]
+    {X Y : Scheme.{u}} [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))] (f : X ⟶ Y)
+    [f.IsOver (Spec (.of R))] [FormallyEtale f] :
+    IsIso (relativeDifferentialsPullbackHom (f.commSq_specMap_algebraMap_self R)) := by
+  rw [← cotangentMap_eq_relativeDifferentialsPullbackHom]
+  infer_instance
 
 end TauCeti.AlgebraicGeometry

@@ -29,6 +29,7 @@ tensor-product Hopf algebra antipode formula, and `AlgHom.liftEquiv`.
   groups, so this is automatically an isomorphism of groups.
 * `TauCeti.AlgHom.pointsBaseChange`: base change of base-valued points,
   `WithConv (A →ₐ[k] k) →* WithConv (K ⊗[k] A →ₐ[K] K)`, as a convolution monoid homomorphism.
+  It is injective if `k → K` is (`TauCeti.AlgHom.pointsBaseChange_injective`).
 * `TauCeti.AlgHom.pointsLTensor`: base change of arbitrary points,
   `WithConv (A →ₐ[k] T) →* WithConv (K ⊗[k] A →ₐ[K] K ⊗[k] T)`, `f ↦ K ⊗[k] f`, as a convolution
   monoid homomorphism.
@@ -183,6 +184,13 @@ lemma ofConv_pointsBaseChange (f : WithConv (A →ₐ[k] k)) :
     (pointsBaseChange K f).ofConv = f.ofConv.sectionBaseChange K := by
   ext a
   simp
+
+/-- Base change of base-valued points along an injective map `k → K` is injective. -/
+lemma pointsBaseChange_injective [FaithfulSMul k K] :
+    Function.Injective (pointsBaseChange (k := k) (A := A) K) := by
+  rw [pointsBaseChange_def]
+  exact (baseChangePointsMulEquiv (k := k) (K := K) (A := A) (R := K)).injective.comp
+    (AlgHom.mapValue_injective (FaithfulSMul.algebraMap_injective k K))
 
 variable {T : Type*} [CommSemiring T] [Algebra k T]
 
