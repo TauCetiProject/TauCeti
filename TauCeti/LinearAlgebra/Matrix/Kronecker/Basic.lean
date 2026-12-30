@@ -180,10 +180,11 @@ def mulVecLin₂ {R l m n : Type*} [CommSemiring R] [Fintype m] [Fintype n]
 theorem mulVecLin₂_apply {R l m n : Type*} [CommSemiring R] [Fintype m] [Fintype n]
     (N : Matrix l (m × n) R) (a : m → R) (b : n → R) :
     N.mulVecLin₂ a b = N *ᵥ fun p ↦ a p.1 * b p.2 := by
+  classical
   ext k
-  simp only [mulVecLin₂, toLinearMap₂'Aux, LinearMap.mk₂'ₛₗ_apply, RingHom.id_apply, of_apply,
-    Finset.sum_apply, Pi.smul_apply, smul_eq_mul, col_apply, mulVec, dotProduct,
-    Fintype.sum_prod_type]
+  rw [mulVecLin₂, toLinearMapₛₗ₂'_aux_eq (R := R), toLinearMapₛₗ₂'_apply]
+  simp only [RingHom.id_apply, of_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, col_apply,
+    mulVec, dotProduct, Fintype.sum_prod_type]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
 
 /-- On basis vectors, the bilinear map with matrix `N` takes the entries of `N` as values. -/
