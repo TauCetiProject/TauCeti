@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Ring.Action.Invariant
+public import TauCeti.LinearAlgebra.RootSystem.Flip
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Alternating
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.GroupAlgebra
 
@@ -104,6 +105,18 @@ rule. -/
 theorem IsWeylInvariant.coeff_smul {f : AddMonoidAlgebra ℤ M} (hf : IsWeylInvariant P f)
     (w : P.weylGroup) (x : M) : f.coeff (w • x) = f.coeff x :=
   (isWeylInvariant_iff P f).mp hf w x
+
+variable {P} in
+open AddMonoidAlgebra in
+/-- Specializing a Weyl-invariant character along a coweight depends only on its Weyl orbit. -/
+theorem IsWeylInvariant.mapDomain_toLinearMap_flip {f : AddMonoidAlgebra ℤ M}
+    (hf : IsWeylInvariant P f) (w : P.weylGroup) (y : N) :
+    mapDomain (P.toLinearMap.flip (P.weylGroupFlipEquiv w • y)) f =
+      mapDomain (P.toLinearMap.flip y) f := by
+  have hw := FixedPoints.mem_subring.mp hf w
+  rw [comapSMul_eq_mapDomain] at hw
+  conv_lhs => rw [← hw, mapDomain_mapDomain]
+  exact congrArg (mapDomain · f) (funext fun x ↦ P.toLinearMap_smul_weylGroupFlipEquiv_smul w x y)
 
 /-! ### Invariance under the simple reflections -/
 

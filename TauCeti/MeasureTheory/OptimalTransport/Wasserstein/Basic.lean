@@ -14,6 +14,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.Existence.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.GraphPlan.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Gluing
 public import TauCeti.Topology.EMetricSpace.Rpow
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # The Wasserstein distance of two measures
@@ -86,6 +87,9 @@ gluing lemma consumes.
 * `TauCeti.wassersteinEDist_dirac_left`, `TauCeti.wassersteinEDist_dirac_right` and
   `TauCeti.wassersteinEDist_dirac_dirac` — the unique-coupling identity
   `W_p (δ_x, ν) = ‖edist x ·‖_{L^p (ν)}`, its mirror image, and the two-Dirac value `edist x y`;
+* `TauCeti.wassersteinEDist_one_dirac_right` and `TauCeti.wassersteinEDist_one_dirac_left` — the
+  case `p = 1` as a real integral, `W₁ (μ, δ_y) = ∫ dist x y ∂μ`, for a probability measure `μ` with
+  a finite first moment, and its mirror image;
 * `TauCeti.eLpNorm_edist_le_wassersteinEDist_dirac_left` and
   `TauCeti.eLpNorm_edist_le_wassersteinEDist_dirac_right` — the lower bounds in that identity and
   its mirror image, for every measure and with no measurability assumption;
@@ -132,8 +136,8 @@ gluing lemma consumes.
   `K * (edist x₀ x ^ r + edist x₀ y ^ r)` for the cost `edist x y ^ r`, with
   `TauCeti.HasFiniteMoment.lintegral_const_mul_edist_rpow_ne_top` its integrability under a finite
   `p`-moment;
-* `TauCeti.exists_isCoupling_eLpNorm_eq_wassersteinEDist` — on a Polish space with a compatible
-  extended pseudometric and for a finite nonzero exponent, between finite measures that admit a
+* `TauCeti.exists_isCoupling_eLpNorm_eq_wassersteinEDist_of_ne_top` — on a Polish space with a
+  compatible extended pseudometric and for a finite exponent, between finite measures that admit a
   coupling, the infimum is attained;
 * `TauCeti.wassersteinEDist_eq_zero_iff` — on such a space and for a finite nonzero exponent,
   `W_p (μ, ν) = 0` exactly when `μ = ν` if the source measure is finite, with
@@ -151,7 +155,7 @@ different total mass — get the value `∞` with no case split, and `TauCeti.wa
 The exponent is unrestricted in the definition. Only `1 ≤ p` makes the triangle inequality true,
 and `TauCeti.wassersteinEDist_exponent_zero` records that the value collapses to `0` at `p = 0`
 whenever the two measures are coupled at all. A theorem carries `p ≠ 0` exactly when it needs it:
-the two-Dirac value, the transport-cost bridge, attainment and separation do, while the
+the two-Dirac value, the transport-cost bridge and separation do, while attainment, the
 order-theoretic API, the vanishing on the diagonal, symmetry, the one-sided Dirac identities and
 `TauCeti.wassersteinEDist_mono_exponent` — monotonicity holds already from `p = 0` — do not.
 
@@ -280,8 +284,8 @@ theorem wassersteinEDist_eq_top_of_not_exists_isCoupling (h : ¬ ∃ π, IsCoupl
     (p : ℝ≥0∞) : wassersteinEDist p μ ν = ⊤ :=
   wassersteinEDist_eq_top_iff.2 fun π hπ ↦ absurd ⟨π, hπ⟩ h
 
-/-- A finite Wasserstein distance is witnessed by a coupling. The converse fails: a coupling whose
-ground distance is not `p`-integrable leaves the value `∞`. -/
+/-- A finite Wasserstein distance is witnessed by a coupling. The converse fails: the value is `∞`
+when no coupling has `p`-integrable ground distance. -/
 theorem exists_isCoupling_of_wassersteinEDist_ne_top (h : wassersteinEDist p μ ν ≠ ⊤) :
     ∃ π, IsCoupling π μ ν := by
   obtain ⟨π, hπ, -⟩ := wassersteinEDist_lt_iff.1 h.lt_top
@@ -856,6 +860,26 @@ theorem hasFiniteMoment_iff_wassersteinEDist_dirac_ne_top
       (hd.comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable).trans
     (memLp_edist_iff_wassersteinEDist_dirac_ne_top hd x ν)
 
+/-- The `1`-Wasserstein distance to a Dirac law is the mean distance to its atom, as a real
+integral, for a probability measure with a finite first moment. -/
+theorem wassersteinEDist_one_dirac_right (hd : Measurable fun z : X × X ↦ edist z.1 z.2)
+    {μ : Measure X} [IsProbabilityMeasure μ] {y : X} (hμ : Integrable (fun x ↦ dist x y) μ) :
+    wassersteinEDist 1 μ (Measure.dirac y) = ENNReal.ofReal (∫ x, dist x y ∂μ) := by
+  have h (x : X) : edist x y = ‖dist x y‖ₑ := by
+    rw [edist_dist, Real.eNorm_eq_ofReal dist_nonneg]
+  simp_rw [wassersteinEDist_dirac_right hd, h]
+  rw [eLpNorm_eNorm _ hμ.aestronglyMeasurable, hμ.eLpNorm_one_eq_ofReal_integral_norm]
+  simp only [Real.norm_of_nonneg dist_nonneg]
+
+/-- The mirror image of `TauCeti.wassersteinEDist_one_dirac_right`: the `1`-Wasserstein distance
+from a Dirac law is the mean distance from its atom, as a real integral, for a probability measure
+with a finite first moment. -/
+theorem wassersteinEDist_one_dirac_left (hd : Measurable fun z : X × X ↦ edist z.1 z.2)
+    {ν : Measure X} [IsProbabilityMeasure ν] {x : X} (hν : Integrable (fun y ↦ dist x y) ν) :
+    wassersteinEDist 1 (Measure.dirac x) ν = ENNReal.ofReal (∫ y, dist x y ∂ν) := by
+  simp_rw [dist_comm x] at hν ⊢
+  rw [wassersteinEDist_comm hd, wassersteinEDist_one_dirac_right hd hν]
+
 section Anchor
 
 /-- **Displacement versus moment along a coupling.** If the first marginal of `π` has finite
@@ -1227,13 +1251,18 @@ section Polish
 
 variable {X : Type u} [PseudoEMetricSpace X] [PolishSpace X] [MeasurableSpace X] [BorelSpace X]
 
-/-- **Attainment.** On a Polish space with a compatible extended pseudometric and for a finite
-nonzero exponent, the infimum between two finite measures that admit a coupling is a minimum.
-The chosen extended pseudometric need not be complete. -/
-theorem exists_isCoupling_eLpNorm_eq_wassersteinEDist (hp0 : p ≠ 0) (hp : p ≠ ∞) (μ ν : Measure X)
+/-- **Attainment at a finite exponent.** On a Polish space with a compatible extended pseudometric
+and for a finite exponent, the infimum between two finite measures that admit a coupling is a
+minimum. The chosen extended pseudometric need not be complete. The statement for every exponent is
+`TauCeti.exists_isCoupling_eLpNorm_eq_wassersteinEDist`. -/
+theorem exists_isCoupling_eLpNorm_eq_wassersteinEDist_of_ne_top (hp : p ≠ ∞) (μ ν : Measure X)
     [IsFiniteMeasure μ] (hcoup : ∃ π, IsCoupling π μ ν) :
     ∃ π, IsCoupling π μ ν ∧
       eLpNorm (fun z : X × X ↦ edist z.1 z.2) p π = wassersteinEDist p μ ν := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · -- At the exponent `0` every coupling has displacement `0`.
+    rw [wassersteinEDist_exponent_zero measurable_edist hcoup]
+    exact hcoup.imp fun _ hπ ↦ ⟨hπ, eLpNorm_exponent_zero measurable_edist.aestronglyMeasurable⟩
   obtain ⟨π₀, hπ₀⟩ := hcoup
   let _ : IsFiniteMeasure ν := ⟨by
     rw [← hπ₀.measure_univ_eq]
@@ -1283,7 +1312,7 @@ theorem wassersteinEDist_eq_zero_iff (hp0 : p ≠ 0) (hp : p ≠ ∞) (μ ν : M
   obtain ⟨π₀, hπ₀⟩ :=
     exists_isCoupling_of_wassersteinEDist_ne_top (h.trans_ne ENNReal.zero_ne_top)
   obtain ⟨π, hπ, hval⟩ :=
-    exists_isCoupling_eLpNorm_eq_wassersteinEDist hp0 hp μ ν ⟨π₀, hπ₀⟩
+    exists_isCoupling_eLpNorm_eq_wassersteinEDist_of_ne_top hp μ ν ⟨π₀, hπ₀⟩
   have hzero : (fun z : X × X ↦ edist z.1 z.2) =ᵐ[π] 0 :=
     (eLpNorm_eq_zero_iff hp0).1 (hval.trans h)
   have hdiag : (Prod.fst : X × X → X) =ᵐ[π] Prod.snd := by

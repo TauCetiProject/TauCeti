@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.BoundedParameter
 public import TauCeti.RepresentationTheory.Langlands.Tempered.Basic
 import TauCeti.Analysis.Normed.Field.ZPowers
+import TauCeti.Topology.Maps.Proper.CompactClosure
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.Basic
 
 /-!
@@ -20,7 +22,8 @@ homomorphisms `r : Γ → GL_n(ℂ)`. This file compares the general notions wit
   `TauCeti.ClassFieldTheory.IsBoundedParameter`.
 * A homomorphism to `ℂˣ` is tempered exactly when it is unitary. It is always essentially tempered,
   by `TauCeti.CrossedCocycle.isEssentiallyTempered_of_isMulCommutative`.
-* If a sum of characters `χ₁ ⊕ ⋯ ⊕ χ_n` is essentially tempered, then `‖χ_i‖ = ‖χ_j‖` for all `i`
+* A sum of characters is tempered exactly when each character is unitary.
+* It is essentially tempered exactly when `‖χ_i‖ = ‖χ_j‖` for all `i`
   and `j`. So `χ‖·‖^s ⊕ χ‖·‖^{-s}` is not essentially tempered for real `s ≠ 0`, and in particular
   it is not tempered.
 
@@ -28,7 +31,8 @@ homomorphisms `r : Γ → GL_n(ℂ)`. This file compares the general notions wit
 
 * `TauCeti.CrossedCocycle.isTempered_iff_isBoundedParameter`
 * `TauCeti.CrossedCocycle.isTempered_iff_norm_eq_one`
-* `TauCeti.CrossedCocycle.IsEssentiallyTempered.norm_eq_norm_of_diagonal`
+* `TauCeti.CrossedCocycle.isTempered_diagonal_iff`
+* `TauCeti.CrossedCocycle.isEssentiallyTempered_diagonal_iff`
 
 ## References
 
@@ -85,5 +89,52 @@ theorem IsEssentiallyTempered.norm_eq_norm_of_diagonal {n : Type*} [Fintype n] [
     (one_lt_div (norm_pos_iff.2 (Units.ne_zero _))).2 hlt
   obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt B h1
   exact (hratio m).not_gt hm
+
+variable {n : Type*} [Fintype n] [DecidableEq n] {χ : Γ →* (n → ℂˣ)}
+
+/-- A diagonal parameter is tempered exactly when each character is unitary. -/
+theorem isTempered_diagonal_iff :
+    (equivMonoidHom.symm (GeneralLinearGroup.diagonal.comp χ)).IsTempered ↔
+      ∀ i γ, ‖(χ γ i : ℂ)‖ = 1 := by
+  let χ' (i : n) := (Pi.evalMonoidHom (fun _ : n ↦ ℂˣ) i).comp χ
+  rw [isTempered_iff, funext (equivMonoidHom_symm_apply (GeneralLinearGroup.diagonal.comp χ))]
+  rw [MonoidHom.coe_comp, range_comp,
+    (isClosedEmbedding_diagGL (ι := n) (k := ℂ)).isProperMap.isCompact_closure_image_iff,
+    Pi.isCompact_closure_iff]
+  exact forall_congr' fun i ↦ by
+    rw [← range_comp]
+    exact isCompact_closure_range_iff_norm_eq_one (χ' i)
+
+/-- A diagonal parameter is essentially tempered exactly when all its characters have the
+same absolute value. -/
+theorem isEssentiallyTempered_diagonal_iff :
+    (equivMonoidHom.symm (GeneralLinearGroup.diagonal.comp χ)).IsEssentiallyTempered ↔
+      ∀ i j γ, ‖(χ γ i : ℂ)‖ = ‖(χ γ j : ℂ)‖ := by
+  refine ⟨fun h ↦ h.norm_eq_norm_of_diagonal, fun h ↦ ?_⟩
+  rcases isEmpty_or_nonempty n with h₀ | ⟨⟨j⟩⟩
+  · exact (isTempered_diagonal_iff.mpr fun i ↦ isEmptyElim i).isEssentiallyTempered
+  let ρ := (Pi.evalMonoidHom (fun _ : n ↦ ℂˣ) j).comp χ
+  let ψ := χ / MonoidHom.pi fun _ : n ↦ ρ
+  have hψ (γ : Γ) (i : n) : ψ γ i = χ γ i / χ γ j := rfl
+  let s := (GeneralLinearGroup.scalar n).codRestrict (Subgroup.center (GL n ℂ)) scalar_mem_center
+  let a : CrossedCocycle (1 : Γ →* MulAut (GL n ℂ)).centerAction :=
+    ofMonoidHom (s.comp ρ⁻¹) (fun _ _ ↦ by
+      apply Subtype.ext
+      simp [MonoidHom.coe_centerAction_apply])
+  have ha (γ : Γ) : (a γ : GL n ℂ) = GeneralLinearGroup.scalar n (χ γ j)⁻¹ := by
+    simp [a, s, ρ]
+  have he : (equivMonoidHom.symm (GeneralLinearGroup.diagonal.comp χ)).centralTwist a =
+      equivMonoidHom.symm (GeneralLinearGroup.diagonal.comp ψ) := by
+    apply CrossedCocycle.ext
+    intro γ
+    rw [centralTwist_apply, ha, equivMonoidHom_symm_apply, equivMonoidHom_symm_apply,
+      MonoidHom.comp_apply, MonoidHom.comp_apply, ← diagGL_const_mul]
+    apply congrArg GeneralLinearGroup.diagonal
+    funext i
+    rw [hψ, div_eq_mul_inv, mul_comm]
+  apply IsTempered.isEssentiallyTempered_of_centralTwist (a := a)
+  rw [he, isTempered_diagonal_iff]
+  intro i γ
+  rw [hψ, Units.val_div_eq_div_val, norm_div, h i j γ, div_self (χ γ j).norm_pos.ne']
 
 end TauCeti.CrossedCocycle

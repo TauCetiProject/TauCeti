@@ -45,8 +45,10 @@ of the continuous `g_N`. Hence the oscillation of `f` is at most `3 ε` off a me
 
 ## References
 
-* A. S. Kechris, *Classical Descriptive Set Theory*, Graduate Texts in Mathematics 156,
-  Springer, 1995, §24.A, p. 190, and Theorem (24.14), p. 193.
+* A. S. Kechris, *Classical Descriptive Set Theory*, Graduate Texts in Mathematics 156, Springer,
+  1995, §24.A, p. 190, and Theorem (24.14), p. 193. There a function is of Baire class 1 when its
+  preimages of open sets are `Fσ`, which in general does not make it a pointwise limit of continuous
+  functions.
 * J. C. Oxtoby, *Measure and Category*, 2nd ed., Springer, 1980, Theorem 7.3.
 -/
 
@@ -127,8 +129,9 @@ private theorem eventually_dist_le_mem_residual [PseudoMetricSpace Y] {f : X →
         linarith [hgy.le]
     _ = 3 * ε := by ring
 
-/-- **Baire's continuity theorem** (Kechris, Theorem (24.14)): the points of continuity of a
-function of the first Baire class into a pseudometrizable space form a residual set. -/
+/-- **Baire's continuity theorem** (compare Kechris, Theorem (24.14), for functions whose preimages
+of open sets are `Fσ`): the points of continuity of a function of the first Baire class into a
+pseudometrizable space form a residual set. -/
 theorem IsBaireOne.setOf_continuousAt_mem_residual [TopologicalSpace Y]
     [TopologicalSpace.PseudoMetrizableSpace Y] {f : X → Y} (hf : IsBaireOne f) :
     {x | ContinuousAt f x} ∈ residual X := by

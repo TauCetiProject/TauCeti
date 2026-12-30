@@ -72,6 +72,8 @@ operator and restricts it to a scalar.
 * `IsIdempotentElem.two_mul_sub_one_mul_self`: `(2 p - 1) * (2 p - 1) = 1`.
 * `IsIdempotentElem.compress_sub_compress_mul_compress`:
   `p x p - (p y p)(p z p) = p (x - y z) p + p y (1 - p) · (1 - p) z p`.
+* `IsIdempotentElem.prod_one_sub_mul`: for an idempotent `e` of a commutative ring,
+  `∏_{i ∈ s} (1 - e y i) = 1 - e (1 - ∏_{i ∈ s} (1 - y i))`.
 * `TauCeti.one_add_mul_self_of_mul_self_eq_one`: if `u * u = 1`, then
   `(1 + u) * (1 + u) = (1 + u) + (1 + u)`.
 * `TauCeti.one_add_mul_one_add_mul_one_add_of_mul_self_eq_one`: if `u * u = 1` and
@@ -214,6 +216,19 @@ theorem mul_add_one_sub_pow {R : Type*} [Ring R]
   | zero => simp only [pow_zero, one_mul, add_sub_cancel]
   | succ n ih =>
     simp only [pow_succ, ih, add_mul, mul_assoc, he, he']
+
+/-- For an idempotent `e` of a commutative ring,
+`∏_{i ∈ s} (1 - e y i) = 1 - e (1 - ∏_{i ∈ s} (1 - y i))`: multiplying every factor's second term
+by `e` multiplies the complement of the product by `e`. -/
+theorem prod_one_sub_mul {R ι : Type*} [CommRing R] {e : R} (he : IsIdempotentElem e)
+    (s : Finset ι) (y : ι → R) :
+    ∏ i ∈ s, (1 - e * y i) = 1 - e * (1 - ∏ i ∈ s, (1 - y i)) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.prod_insert ha, Finset.prod_insert ha, ih]
+    linear_combination (y a * (1 - ∏ i ∈ s, (1 - y i))) * he.eq
 
 end IsIdempotentElem
 

@@ -60,6 +60,11 @@ multiplicatively filtered complex `K`, which is the connecting map of the sequen
   cocycles is the class of their product.
 * `TauCeti.CochainComplex.moduleCatHomologyMap₂_homologyπ_moduleCatCyclesMk`: the same for cocycles
   given as elements of the cochain modules.
+* `TauCeti.CochainComplex.moduleCatHomologyMap₂_moduleCatKerHomologyClass`: the same for cocycles
+  given as elements of the kernels of the differentials.
+* `TauCeti.CochainComplex.moduleCatHomologyMap₂_left_eq_homologyMap`,
+  `TauCeti.CochainComplex.moduleCatHomologyMap₂_right_eq_homologyMap`: when multiplying cocycles by
+  a `0`-cocycle is a cochain map, multiplying by its class is the induced map on cohomology.
 * `TauCeti.CochainComplex.moduleCatHomologyMap₂_unit_left`,
   `TauCeti.CochainComplex.moduleCatHomologyMap₂_unit_right`: the class of a `0`-cocycle which is a
   unit for the product of cochains is a unit for the product on cohomology.
@@ -214,6 +219,55 @@ theorem moduleCatHomologyMap₂_homologyπ_moduleCatCyclesMk {p q n : ℕ} (h : 
   apply K₀.moduleCat_iCycles_injective
   simp
 
+/-- **The product on classes of kernel elements**: the product of the classes of two elements of the
+kernels of the differentials is the class of their product. -/
+theorem moduleCatHomologyMap₂_moduleCatKerHomologyClass {p q n : ℕ} (h : p + q = n)
+    (x : LinearMap.ker (K₁.d p (p + 1)).hom) (y : LinearMap.ker (K₂.d q (q + 1)).hom) :
+    moduleCatHomologyMap₂ μ hμ p q n h
+        (K₁.moduleCatKerHomologyClass (CochainComplex.next ℕ p) x)
+        (K₂.moduleCatKerHomologyClass (CochainComplex.next ℕ q) y) =
+      K₀.moduleCatKerHomologyClass (CochainComplex.next ℕ n) ⟨μ p q n h x y, by
+        rw [LinearMap.mem_ker, hμ, LinearMap.mem_ker.1 x.property, LinearMap.mem_ker.1 y.property]
+        simp⟩ := by
+  simp only [HomologicalComplex.moduleCatKerHomologyClass_apply]
+  exact moduleCatHomologyMap₂_homologyπ_moduleCatCyclesMk μ hμ h _ _ _ _ _ _ _ _
+
+section DegreeZero
+
+/-- **Multiplying by a class of degree zero on the left.** If multiplying on the left by a
+`0`-cocycle `e` agrees with a cochain map `φ : K₂ ⟶ K₀` on the cocycles of degree `q`, then
+multiplying by the class of `e` is the map induced by `φ` on cohomology. -/
+theorem moduleCatHomologyMap₂_left_eq_homologyMap (φ : K₂ ⟶ K₀) (e : K₁.X 0)
+    (he : (K₁.d 0 1).hom e = 0) {q : ℕ}
+    (heφ : ∀ b : K₂.cycles q, μ 0 q q (zero_add q) e ((K₂.iCycles q).hom b) =
+      (φ.f q).hom ((K₂.iCycles q).hom b)) (β : K₂.homology q) :
+    moduleCatHomologyMap₂ μ hμ 0 q q (zero_add q)
+      ((K₁.homologyπ 0).hom (K₁.moduleCatCyclesMk e 1 (by simp) he)) β =
+        (homologyMap φ q).hom β := by
+  obtain ⟨b, rfl⟩ := K₂.moduleCat_homologyπ_surjective q β
+  rw [moduleCatHomologyMap₂_homologyπ, moduleCat_homologyMap_homologyπ]
+  congr 1
+  apply K₀.moduleCat_iCycles_injective
+  simp [heφ]
+
+/-- **Multiplying by a class of degree zero on the right.** If multiplying on the right by a
+`0`-cocycle `e` agrees with a cochain map `φ : K₁ ⟶ K₀` on the cocycles of degree `p`, then
+multiplying by the class of `e` is the map induced by `φ` on cohomology. -/
+theorem moduleCatHomologyMap₂_right_eq_homologyMap (φ : K₁ ⟶ K₀) (e : K₂.X 0)
+    (he : (K₂.d 0 1).hom e = 0) {p : ℕ}
+    (heφ : ∀ a : K₁.cycles p, μ p 0 p (add_zero p) ((K₁.iCycles p).hom a) e =
+      (φ.f p).hom ((K₁.iCycles p).hom a)) (α : K₁.homology p) :
+    moduleCatHomologyMap₂ μ hμ p 0 p (add_zero p) α
+      ((K₂.homologyπ 0).hom (K₂.moduleCatCyclesMk e 1 (by simp) he)) =
+        (homologyMap φ p).hom α := by
+  obtain ⟨a, rfl⟩ := K₁.moduleCat_homologyπ_surjective p α
+  rw [moduleCatHomologyMap₂_homologyπ, moduleCat_homologyMap_homologyπ]
+  congr 1
+  apply K₀.moduleCat_iCycles_injective
+  simp [heφ]
+
+end DegreeZero
+
 section Unit
 
 variable
@@ -231,11 +285,7 @@ theorem moduleCatHomologyMap₂_unit_left (e : K₁.X 0) (he : (K₁.d 0 1).hom 
     (heε : ∀ b : K₂.X q, ε 0 q q (zero_add q) e b = b) (β : K₂.homology q) :
     moduleCatHomologyMap₂ ε hε 0 q q (zero_add q)
       ((K₁.homologyπ 0).hom (K₁.moduleCatCyclesMk e 1 (by simp) he)) β = β := by
-  obtain ⟨b, rfl⟩ := K₂.moduleCat_homologyπ_surjective q β
-  rw [moduleCatHomologyMap₂_homologyπ]
-  congr 1
-  apply K₂.moduleCat_iCycles_injective
-  simp [heε]
+  simpa using moduleCatHomologyMap₂_left_eq_homologyMap ε hε (𝟙 K₂) e he (by simp [heε]) β
 
 end Unit
 
@@ -256,11 +306,7 @@ theorem moduleCatHomologyMap₂_unit_right (e : K₂.X 0) (he : (K₂.d 0 1).hom
     (heε : ∀ a : K₁.X p, ε p 0 p (add_zero p) a e = a) (α : K₁.homology p) :
     moduleCatHomologyMap₂ ε hε p 0 p (add_zero p) α
       ((K₂.homologyπ 0).hom (K₂.moduleCatCyclesMk e 1 (by simp) he)) = α := by
-  obtain ⟨a, rfl⟩ := K₁.moduleCat_homologyπ_surjective p α
-  rw [moduleCatHomologyMap₂_homologyπ]
-  congr 1
-  apply K₁.moduleCat_iCycles_injective
-  simp [heε]
+  simpa using moduleCatHomologyMap₂_right_eq_homologyMap ε hε (𝟙 K₁) e he (by simp [heε]) α
 
 end Unit
 

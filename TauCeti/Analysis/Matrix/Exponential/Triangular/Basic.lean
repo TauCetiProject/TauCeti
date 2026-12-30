@@ -441,26 +441,29 @@ private theorem expCornerRemainder_congr {n : ℕ} {X Y : Matrix (Fin (n + 2)) (
   omega
 
 private theorem triangular_corner_exp {n : ℕ} {X : Matrix (Fin (n + 2)) (Fin (n + 2)) 𝕜}
-    (hX : X.IsUpperTriangular) (hreal : ∀ i, RCLike.im (X i i) = 0) :
+    (hX : X.IsUpperTriangular) (h₀ : RCLike.im (X 0 0) = 0)
+    (h₁ : RCLike.im (X (Fin.last (n + 1)) (Fin.last (n + 1))) = 0) :
     exp X 0 (Fin.last (n + 1)) =
       ((dslope Real.exp (RCLike.re (X 0 0))
           (RCLike.re (X (Fin.last (n + 1)) (Fin.last (n + 1)))) : ℝ) : 𝕜) *
         X 0 (Fin.last (n + 1)) + expCornerRemainder X := by
   let A := X.submatrix Fin.castSucc Fin.castSucc
   have hA : A.IsUpperTriangular := hX.submatrix_of_strictMono Fin.strictMono_castSucc
-  have h00 : A 0 0 = (RCLike.re (A 0 0) : 𝕜) :=
-    (RCLike.re_eq_self_of_im_eq_zero (hreal (Fin.castSucc 0))).symm
+  have h00 : A 0 0 = (RCLike.re (A 0 0) : 𝕜) := by
+    simpa only [A, submatrix_apply, Fin.castSucc_zero] using
+      (RCLike.re_eq_self_of_im_eq_zero h₀).symm
   have hd := hA.expColumnCoefficient_apply_diag
     (RCLike.re (X (Fin.last (n + 1)) (Fin.last (n + 1)))) (RCLike.re (A 0 0)) 0 h00
   have hc := congrArg (fun M : Matrix (Fin (n + 1)) (Fin 1) 𝕜 ↦ M 0 0)
-    (hX.exp_submatrix_castSucc_last (hreal (Fin.last (n + 1))))
+    (hX.exp_submatrix_castSucc_last h₁)
   simp only [submatrix_apply, Matrix.mul_apply, Fin.sum_univ_succ] at hc
   rw [hd] at hc
   simpa only [A, submatrix_apply, Fin.castSucc_zero, expCornerRemainder] using hc
 
 /-- On the principal interval from `i` to `j`, sum the first row of the column coefficient
 times the last-column entries, omitting the term containing `X i j`. For upper-triangular `X`
-with real diagonal this is the remainder in `IsUpperTriangular.exp_apply_eq_dslope_mul_add`. -/
+with `X i i` and `X j j` real this is the remainder in
+`IsUpperTriangular.exp_apply_eq_dslope_mul_add`. -/
 def triangularExpRemainder {m : ℕ} (X : Matrix (Fin m) (Fin m) 𝕜)
     (i j : Fin m) (hij : i < j) : 𝕜 :=
   expCornerRemainder (X.submatrix (Fin.intervalOrderEmbOfLt i j hij)
@@ -491,12 +494,12 @@ theorem triangularExpRemainder_congr {m : ℕ} {X Y : Matrix (Fin m) (Fin m) �
 
 /-- In the `(i,j)` entry of the exponential, the coefficient of `X i j` is the divided
 difference of the real exponential at the two diagonal entries. The remaining terms use
-only entries at smaller gaps. The diagonal need only be real on the interval from `i` to `j`.
+only entries at smaller gaps. Only the two diagonal entries `X i i` and `X j j` need be real.
 At equal diagonal entries, `dslope_same` and `Real.deriv_exp` give the coefficient
 `Real.exp (RCLike.re (X i i))`. -/
 theorem IsUpperTriangular.exp_apply_eq_dslope_mul_add {m : ℕ} {X : Matrix (Fin m) (Fin m) 𝕜}
     (hX : X.IsUpperTriangular) (i j : Fin m) (hij : i < j)
-    (hreal : ∀ k ∈ Set.Icc i j, RCLike.im (X k k) = 0) :
+    (hi : RCLike.im (X i i) = 0) (hj : RCLike.im (X j j) = 0) :
     exp X i j =
       ((dslope Real.exp (RCLike.re (X i i)) (RCLike.re (X j j)) : ℝ) : 𝕜) * X i j +
         triangularExpRemainder X i j hij := by
@@ -504,7 +507,9 @@ theorem IsUpperTriangular.exp_apply_eq_dslope_mul_add {m : ℕ} {X : Matrix (Fin
   have hblock : (X.submatrix e e).IsUpperTriangular :=
     hX.submatrix_of_strictMono e.strictMono
   have hrange : Set.range e = Set.Icc i j := Fin.range_intervalOrderEmbOfLt i j hij
-  have hc := triangular_corner_exp hblock (fun k ↦ hreal (e k) (hrange ▸ Set.mem_range_self k))
+  have hc := triangular_corner_exp hblock
+    (by simpa only [Matrix.submatrix_apply, e, Fin.intervalOrderEmbOfLt_apply_zero] using hi)
+    (by simpa only [Matrix.submatrix_apply, e, Fin.intervalOrderEmbOfLt_apply_last] using hj)
   have he : Set.OrdConnected (Set.range e) := hrange.symm ▸ Set.ordConnected_Icc
   have hexp : (exp X).submatrix e e = exp (X.submatrix e e) := by
     simpa only [RelEmbedding.coe_toEmbedding] using hX.exp_submatrix e.toEmbedding he

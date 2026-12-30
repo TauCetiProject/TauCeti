@@ -8,6 +8,8 @@ module
 public import Mathlib.Probability.Process.LocalProperty
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.Probability.Process.Stopping
+import TauCeti.Order.WithBot
+import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
 # The process stopped at a random time and killed where the time is `⊥`
@@ -43,9 +45,14 @@ This file gives the explicit value of `stopIndicator τ X`, its dependence only 
 path up to the current time, its values up to `τ`, where `τ = ⊥` and at the initial time, the
 constancy of its paths from `τ` on, its agreement with `X^τ` when `τ` is everywhere positive
 (`MeasureTheory.stopIndicator_eq_stoppedProcess`), the three possible forms of its paths
-(`MeasureTheory.stopIndicator_path_cases`), the bound of their variation on initial segments by that
-of the paths of `X` (`MeasureTheory.eVariationOn_stopIndicator_le`),
-stopping twice (`MeasureTheory.stopIndicator_stopIndicator`), its commutation with indicators of
+(`MeasureTheory.stopIndicator_path_cases`), the suprema along its paths
+(`MeasureTheory.iSup_stopIndicator_eq`), their variation on initial segments
+(`MeasureTheory.eVariationOn_stopIndicator`) and its bound by that of the paths of `X`
+(`MeasureTheory.eVariationOn_stopIndicator_le`), the bound of their total variation by the
+variations of the paths of `X` up to the times `t ≤ τ`
+(`MeasureTheory.eVariationOn_stopIndicator_univ_le_biSup`), stopping twice
+(`MeasureTheory.stopIndicator_stopIndicator`,
+`MeasureTheory.stoppedProcess_stopIndicator_apply`), its commutation with indicators of
 events, with pointwise maps and operations vanishing at `0` (sums, differences, negation and
 scalar multiples among them), its almost-sure nonnegativity when `X` is nonnegative
 (`MeasureTheory.ae_nonneg_stopIndicator`), its compatibility with indistinguishability
@@ -63,8 +70,8 @@ The definition of `stopIndicator` and the statement of `stopIndicator_stopIndica
 brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0: files
 `BrownianMotion/Auxiliary/StoppedProcess.lean` by Rémy Degenne and Etienne Marion, and
-`BrownianMotion/Auxiliary/StoppedValue.lean` by Etienne Marion. No code was copied; the proofs
-are written from the mathematics.
+`BrownianMotion/Auxiliary/StoppedValue.lean` by Etienne Marion. No code was copied for these; the
+proofs are written from the mathematics.
 
 The statement of `stopIndicator_path_cases` follows `BrownianMotion/FiniteVariation/Process.lean` by
 Rémy Degenne, the statement of `IsStable.stopIndicator_of_le` follows
@@ -72,6 +79,9 @@ Rémy Degenne, the statement of `IsStable.stopIndicator_of_le` follows
 the statements of `Locally.map` and `Locally.map₂` follow
 `BrownianMotion/SquareIntegrable/DoobMeyerLocalUnique.lean` by Rémy Degenne, at the same commit of
 brownian-motion.
+
+`eVariationOn_stopIndicator_le` is adapted from `BrownianMotion/FiniteVariation/Process.lean` by
+Rémy Degenne, at the same commit, Apache 2.0, Copyright (c) 2026 Rémy Degenne.
 -/
 
 public section
@@ -115,6 +125,14 @@ theorem stopIndicator_apply (τ : Ω → WithTop ι) (X : ι → Ω → E) (t : 
   rw [stopIndicator_eq_indicator]
   simp only [Set.indicator_apply, Set.mem_ofPred_eq, stoppedProcess]
 
+/-- The value at `(t, ω)` of the process `stopIndicator τ X` stopped at `σ`: the value of `X` at the
+smallest of `t`, `σ ω` and `τ ω` if `⊥ < τ ω`, and `0` otherwise. -/
+theorem stoppedProcess_stopIndicator_apply (σ τ : Ω → WithTop ι) (X : ι → Ω → E) (t : ι) (ω : Ω) :
+    stoppedProcess (stopIndicator τ X) σ t ω =
+      if ⊥ < τ ω then X (min (min (t : WithTop ι) (σ ω)) (τ ω)).untopA ω else 0 := by
+  have h : min (t : WithTop ι) (σ ω) ≠ ⊤ := ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_left _ _)
+  rw [stoppedProcess, stopIndicator_apply, WithTop.untopA_eq_untop h, WithTop.coe_untop]
+
 /-- The value of `stopIndicator τ X` at `(t, ω)` depends only on `τ ω` and on the path `X · ω`
 up to time `t`. -/
 theorem stopIndicator_apply_congr {Y : ι → Ω → E} {ω' : Ω} (hτ : τ ω = σ ω')
@@ -149,6 +167,28 @@ theorem stopIndicator_apply_eq_of_le {s : ι} (hs : τ ω ≤ s) (hst : s ≤ t)
 theorem stopIndicator_apply_of_eq_bot (h : τ ω = ⊥) : stopIndicator τ X t ω = 0 := by
   simp [stopIndicator_apply, h]
 
+/-- The value at time `t` of `stopIndicator τ X` stopped at `σ` is `0` or a value of the path of `X`
+at a time which is at most `t`, at most `σ` and at most `τ`. -/
+theorem stoppedProcess_stopIndicator_apply_eq_zero_or_exists (τ σ : Ω → WithTop ι)
+    (X : ι → Ω → E) (t : ι) (ω : Ω) :
+    stoppedProcess (stopIndicator τ X) σ t ω = 0 ∨
+      ∃ s ≤ t, (s : WithTop ι) ≤ σ ω ∧ (s : WithTop ι) ≤ τ ω ∧
+        stoppedProcess (stopIndicator τ X) σ t ω = X s ω := by
+  rw [stopIndicator_eq_indicator', stoppedProcess_indicator_comm, stoppedProcess_stoppedProcess,
+    indicator_apply]
+  split_ifs with h
+  · have hle := (WithTop.coe_untopA_min t ((σ ⊓ τ) ω)).trans_le (min_le_right _ _)
+    exact .inr ⟨_, WithTop.untopA_le (min_le_left _ _), hle.trans inf_le_left,
+      hle.trans inf_le_right, rfl⟩
+  · exact .inl rfl
+
+/-- The value of `stopIndicator τ X` at time `t` is `0` or a value of the path of `X` at a time
+which is at most `t` and at most `τ`. -/
+theorem stopIndicator_apply_eq_zero_or_exists (τ : Ω → WithTop ι) (X : ι → Ω → E) (t : ι) (ω : Ω) :
+    stopIndicator τ X t ω = 0 ∨
+      ∃ s ≤ t, (s : WithTop ι) ≤ τ ω ∧ stopIndicator τ X t ω = X s ω := by
+  simpa using stoppedProcess_stopIndicator_apply_eq_zero_or_exists τ (fun _ ↦ ⊤) X t ω
+
 /-- A path of `stopIndicator τ X` is the zero path (where `τ = ⊥`), the path of `X` (where
 `τ = ⊤`), or the path of `X` stopped at the time `τ ω`. -/
 theorem stopIndicator_path_cases (τ : Ω → WithTop ι) (X : ι → Ω → E) (ω : Ω) :
@@ -165,6 +205,22 @@ theorem stopIndicator_path_cases (τ : Ω → WithTop ι) (X : ι → Ω → E) 
         WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe]
   · have h := not_bot_lt_iff.1 h
     exact .inl ⟨h, funext fun t ↦ stopIndicator_apply_of_eq_bot h⟩
+
+/-- For a path starting at zero, the supremum of a function `g` along the path of
+`stopIndicator τ X` is its supremum along the path of `X` up to the time `τ`. -/
+theorem iSup_stopIndicator_eq {α : Type*} [CompleteLattice α] (g : E → α)
+    (τ : Ω → WithTop ι) (h0 : X ⊥ ω = 0) :
+    ⨆ t, g (stopIndicator τ X t ω) = ⨆ t : ι, ⨆ _ : (t : WithTop ι) ≤ τ ω, g (X t ω) := by
+  refine le_antisymm (iSup_le fun t ↦ ?_) (iSup₂_le fun t ht ↦ le_iSup_of_le t ?_)
+  · rcases stopIndicator_path_cases τ X ω with ⟨-, h⟩ | ⟨hτ, h⟩ | ⟨s, hτ, h⟩ <;>
+      rw [show stopIndicator τ X t ω = _ from congrFun h t]
+    · exact (congrArg g h0.symm).trans_le (le_iSup₂_of_le ⊥ bot_le le_rfl)
+    · exact le_iSup₂_of_le t (hτ ▸ le_top) le_rfl
+    · exact le_iSup₂_of_le (min t s) (hτ ▸ WithTop.coe_le_coe.2 (min_le_right _ _)) le_rfl
+  · rcases eq_bot_or_bot_lt (τ ω) with h | h
+    · have : t = ⊥ := le_bot_iff.1 (WithTop.coe_le_coe.1 (ht.trans h.le))
+      rw [this, stopIndicator_apply_of_eq_bot h, h0]
+    · rw [stopIndicator_apply_of_le h ht]
 
 /-- If a property of paths holds for the zero path and is preserved by stopping a path at a
 deterministic positive time, then it passes from the path `X · ω` to the path
@@ -260,6 +316,17 @@ theorem stopIndicator_comp [Zero F] (τ : Ω → WithTop ι) (X : ι → Ω → 
   simp only [stopIndicator_apply]
   split_ifs <;> simp [hg]
 
+/-- Applying a pointwise map before stopping at `τ` is the same as applying it to
+`stopIndicator τ X` and stopping again at `τ`. The map need not send `0` to `0`. -/
+theorem stopIndicator_comp_stopIndicator [Zero F] (τ : Ω → WithTop ι) (X : ι → Ω → E)
+    (g : E → F) :
+    stopIndicator τ (fun t ω ↦ g (stopIndicator τ X t ω)) =
+      stopIndicator τ (fun t ω ↦ g (X t ω)) := by
+  ext t ω
+  by_cases h : ⊥ < τ ω
+  · simp only [stopIndicator_apply, h, ↓reduceIte, WithTop.coe_untopA_min, min_assoc, min_self]
+  · simp [stopIndicator_apply, h]
+
 /-- `stopIndicator τ` commutes with a pointwise operation sending `(0, 0)` to `0`. -/
 theorem stopIndicator_comp₂ [Zero F] [Zero G] (τ : Ω → WithTop ι) (X : ι → Ω → E)
     (Y : ι → Ω → F) (f : E → F → G) (hf : f 0 0 = 0) :
@@ -308,16 +375,31 @@ section Variation
 variable [Zero E] [TopologicalSpace E] [WeakPseudoEMetricSpace E] {X : ι → Ω → E} {ω : Ω}
   {s : Set ι}
 
+/-- The variation on an initial segment `s` of a path of `stopIndicator τ X` is the variation of the
+path of `X` on the times of `s` which are at most `τ`. -/
+theorem eVariationOn_stopIndicator (τ : Ω → WithTop ι) (X : ι → Ω → E) (ω : Ω)
+    (hs : IsLowerSet s) :
+    eVariationOn (stopIndicator τ X · ω) s =
+      eVariationOn (X · ω) (s ∩ {t | (t : WithTop ι) ≤ τ ω}) := by
+  rcases stopIndicator_path_cases τ X ω with ⟨h, hp⟩ | ⟨h, hp⟩ | ⟨a, h, hp⟩ <;> rw [hp, h]
+  · rw [Pi.zero_def, eVariationOn.const, eVariationOn.subsingleton]
+    exact subsingleton_singleton.anti fun t ht ↦ (by simpa using ht.2 : t = ⊥)
+  · simp
+  · have himage : (min · a) '' s = s ∩ {t | (t : WithTop ι) ≤ a} := by
+      ext t
+      simp only [mem_image, mem_inter_iff, mem_ofPred_eq, WithTop.coe_le_coe]
+      exact ⟨fun ⟨u, hu, hut⟩ ↦ hut ▸ ⟨hs (min_le_left u a) hu, min_le_right u a⟩,
+        fun ⟨ht, hta⟩ ↦ ⟨t, ht, min_eq_left hta⟩⟩
+    rw [← himage]
+    exact eVariationOn.comp_eq_of_monotoneOn (X · ω) (min · a)
+      fun _ _ _ _ h ↦ min_le_min_right a h
+
 /-- On an initial segment `s`, the variation of a path of `stopIndicator τ X` is at most the
 variation of the path of `X`. -/
 theorem eVariationOn_stopIndicator_le (τ : Ω → WithTop ι) (X : ι → Ω → E) (ω : Ω)
     (hs : IsLowerSet s) :
-    eVariationOn (stopIndicator τ X · ω) s ≤ eVariationOn (X · ω) s := by
-  rcases stopIndicator_path_cases τ X ω with ⟨-, h⟩ | ⟨-, h⟩ | ⟨a, -, h⟩ <;> rw [h]
-  · exact (eVariationOn.constant_on (subsingleton_singleton.anti
-      (image_subset_iff.2 fun _ _ ↦ rfl))).trans_le zero_le
-  · exact eVariationOn.comp_le_of_monotoneOn (X · ω) (min · a)
-      (fun _ _ _ _ hab ↦ min_le_min_right a hab) fun _ ht ↦ hs (min_le_left _ _) ht
+    eVariationOn (stopIndicator τ X · ω) s ≤ eVariationOn (X · ω) s :=
+  (eVariationOn_stopIndicator τ X ω hs).trans_le (eVariationOn.mono _ inter_subset_left)
 
 /-- If the path of `X` has bounded variation on an initial segment, then so does the path of
 `stopIndicator τ X`. -/
@@ -325,6 +407,20 @@ theorem _root_.BoundedVariationOn.stopIndicator (h : BoundedVariationOn (X · ω
     (hs : IsLowerSet s) (τ : Ω → WithTop ι) :
     BoundedVariationOn (MeasureTheory.stopIndicator τ X · ω) s :=
   ne_top_of_le_ne_top h (eVariationOn_stopIndicator_le τ X ω hs)
+
+/-- The total variation of a path of `stopIndicator τ X` is at most the supremum over the times
+`t ≤ τ` of the variation of the path of `X` up to `t`. -/
+theorem eVariationOn_stopIndicator_univ_le_biSup (τ : Ω → WithTop ι) (X : ι → Ω → E) (ω : Ω) :
+    eVariationOn (stopIndicator τ X · ω) univ ≤
+      ⨆ (t : ι) (_ : (t : WithTop ι) ≤ τ ω), eVariationOn (X · ω) (Iic t) := by
+  rcases stopIndicator_path_cases τ X ω with ⟨-, h⟩ | ⟨hτ, h⟩ | ⟨a, hτ, h⟩ <;> rw [h]
+  · exact (eVariationOn.constant_on (subsingleton_singleton.anti
+      (image_subset_iff.2 fun _ _ ↦ rfl))).trans_le zero_le
+  · rw [eVariationOn.eq_biSup_inter_Icc]
+    exact iSup₂_le fun p _ ↦ le_iSup₂_of_le p.2 (hτ ▸ le_top)
+      (eVariationOn.mono _ fun _ ht ↦ ht.2.2)
+  · exact le_iSup₂_of_le a hτ.ge (eVariationOn.comp_le_of_monotoneOn (X · ω) (min · a)
+      (fun _ _ _ _ hab ↦ min_le_min_right a hab) fun _ _ ↦ min_le_right _ _)
 
 end Variation
 
@@ -336,16 +432,10 @@ variable [TopologicalSpace E] [ESeminormedAddMonoid E]
 norm of the path over the times before both `t` and `τ`. -/
 theorem eNorm_stopIndicator_le_biSup (τ : Ω → WithTop ι) (X : ι → Ω → E) (t : ι) (ω : Ω) :
     ‖stopIndicator τ X t ω‖ₑ ≤ ⨆ (s : ι) (_ : s ≤ t) (_ : (s : WithTop ι) ≤ τ ω), ‖X s ω‖ₑ := by
-  by_cases h : ⊥ < τ ω
-  · have hne : min (t : WithTop ι) (τ ω) ≠ ⊤ :=
-      ((min_le_left _ _).trans_lt (WithTop.coe_lt_top t)).ne
-    rw [stopIndicator_apply]
-    simp only [h, ↓reduceIte]
-    refine le_iSup₂_of_le (f := fun (s : ι) _ ↦ ⨆ (_ : (s : WithTop ι) ≤ τ ω), ‖X s ω‖ₑ) _
-      (WithTop.untopA_le (min_le_left _ _)) (le_iSup_of_le ?_ le_rfl)
-    rw [WithTop.untopA_eq_untop hne, WithTop.coe_untop]
-    exact min_le_right _ _
-  · simp [stopIndicator_apply_of_eq_bot (not_bot_lt_iff.mp h)]
+  rcases stopIndicator_apply_eq_zero_or_exists τ X t ω with h | ⟨s, hst, hsτ, h⟩
+  · simp [h]
+  · rw [h]
+    exact le_iSup₂_of_le s hst (le_iSup_of_le hsτ le_rfl)
 
 /-- The extended norm of `stopIndicator τ X` is at most the supremum of the extended norm of
 the path. -/
@@ -372,8 +462,7 @@ protected theorem IsRightContinuous.stopIndicator {ι Ω E : Type*} [LinearOrder
     {X : ι → Ω → E} {τ : Ω → WithTop ι} {ω : Ω} (hX : IsRightContinuous (X · ω)) :
     IsRightContinuous (MeasureTheory.stopIndicator τ X · ω) :=
   MeasureTheory.prop_stopIndicator_of_prop continuous_const.isRightContinuous
-    (fun _ _ _ hf ↦ hf.comp_monotone (monotone_id.min monotone_const)
-      (continuous_id.min continuous_const).isRightContinuous) hX
+    (fun _ u _ hf ↦ hf.comp_min_const u) hX
 
 namespace ProbabilityTheory
 

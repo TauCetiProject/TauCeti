@@ -7,7 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Descent
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf.Basic
+public import Mathlib.AlgebraicGeometry.Geometrically.Connected
+public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
+import TauCeti.AlgebraicGeometry.Cohomology.Proper.StructureSheaf
+import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidity
 import TauCeti.AlgebraicGeometry.PicardFunctor.BaseChange
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import Mathlib.Algebra.Category.Grp.Limits
@@ -21,7 +25,7 @@ import TauCeti.CategoryTheory.Sites.Over.Basic
 Trivial rigidified automorphisms on every base change make the rigidified Picard presheaf an
 fpqc sheaf, and hence an fppf sheaf. Universal surjectivity on global functions suffices.
 In particular, a line bundle class on `T ×_S X` is determined by its pullbacks along an fpqc cover
-of `T` and along the base-changed section (`LineBundleClass.eq_of_pullback_map_eq`).
+of `T` and along the base-changed section (`LineBundleClass.eq_of_pullback_baseChangeMap_eq`).
 
 Under the same rigidity hypothesis, the relative Picard presheaf is an fppf sheaf and its
 sheafification map is an isomorphism. The comparison `rigidifiedPicardFppfIso` identifies
@@ -30,6 +34,11 @@ restriction to schemes over a base `S'`: if the base change of `X` to `S'` has a
 trivial rigidified automorphisms, then `Pic(T ×_S X) / Pic(T) → Pic_{X/S}(T)` is bijective for
 every scheme `T` over `S'`
 (`relativePicardToFppfSheaf_app_map_obj_bijective_of_hasTrivialRigidifiedAutomorphisms`).
+
+If `f` is proper and flat with geometrically reduced and geometrically connected fibres over a
+locally Noetherian scheme, then `f_* 𝒪_X = 𝒪_S` holds after every base change, so every section of
+`f` has trivial rigidified automorphisms, and the relative Picard presheaf is an fppf sheaf
+(`isIso_relativePicardToFppfSheaf_of_section`).
 -/
 
 public section
@@ -70,9 +79,10 @@ theorem isSheaf_rigidifiedPicardFunctor_fpqc_of_hasTrivialRigidifiedAutomorphism
   choose P hP using hx_mk
   have hcompat (V : Over S) (i j : E.I₀) (a : V ⟶ E.X i) (b : V ⟶ E.X j)
       (hab : a ≫ E.f i = b ≫ E.f j) :
-      RigidifiedLineBundleClass.mk ((P i).pullback (baseChangeSection_comp_pullback_map f s hs a)) =
+      RigidifiedLineBundleClass.mk ((P i).pullback
+        (baseChangeSection_comp_baseChangeMap f s hs a)) =
         RigidifiedLineBundleClass.mk ((P j).pullback
-          (baseChangeSection_comp_pullback_map f s hs b)) := by
+          (baseChangeSection_comp_baseChangeMap f s hs b)) := by
     rw [← rigidifiedPicardFunctor_map_mk, ← rigidifiedPicardFunctor_map_mk, hP, hP]
     exact hx i j V a b hab
   -- The underlying type of the presheaf at T is the quotient of rigidified bundles.
@@ -107,11 +117,12 @@ theorem isSheaf_rigidifiedPicardFunctor_fppf_of_surjective_appTop
 automorphisms, and let `φ : T' ⟶ T` be an fpqc cover over `S`. Two line bundle classes on `T ×_S X`
 are equal if their pullbacks to `T' ×_S X` are equal and their pullbacks along the base-changed
 section `T ⟶ T ×_S X` are equal. -/
-theorem LineBundleClass.eq_of_pullback_map_eq (hRigid : HasTrivialRigidifiedAutomorphisms f s hs)
+theorem LineBundleClass.eq_of_pullback_baseChangeMap_eq
+    (hRigid : HasTrivialRigidifiedAutomorphisms f s hs)
     {T' T : Over S} (φ : T' ⟶ T) [IsFpqcCover φ.left]
     {c d : LineBundleClass (Limits.pullback T.hom f)}
-    (hcover : LineBundleClass.pullback ((Over.pullback f).map φ).left c =
-      LineBundleClass.pullback ((Over.pullback f).map φ).left d)
+    (hcover : LineBundleClass.pullback (baseChangeMap f φ) c =
+      LineBundleClass.pullback (baseChangeMap f φ) d)
     (hsection : LineBundleClass.pullback (baseChangeSection f s hs T) c =
       LineBundleClass.pullback (baseChangeSection f s hs T) d) : c = d := by
   -- The quotient `c / d` is the class of a line bundle rigidified along the section.
@@ -171,6 +182,14 @@ theorem isIso_relativePicardToFppfSheaf_of_hasTrivialRigidifiedAutomorphisms :
   have := isIso_toSheafify (Scheme.fppfTopology.over S) h
   infer_instance
 
+include hRigid in
+/-- With trivial rigidified automorphisms, sheafification is bijective at every test scheme. -/
+theorem relativePicardToFppfSheaf_app_bijective_of_hasTrivialRigidifiedAutomorphisms
+    (T : Over S) :
+    Function.Bijective ((relativePicardToFppfSheaf f).app (op T)) := by
+  have := isIso_relativePicardToFppfSheaf_of_hasTrivialRigidifiedAutomorphisms f x₀ hx₀ hRigid
+  exact ConcreteCategory.bijective_of_isIso _
+
 /-- With trivial rigidified automorphisms, rigidified classes realize the relative Picard fppf
 sheaf. -/
 noncomputable def rigidifiedPicardFppfIso :
@@ -207,6 +226,23 @@ theorem rigidifiedPicardFppfIso_hom_app_mk (T : Over S)
   rw [rigidifiedPicardFppfIso_hom_app, RigidifiedLineBundleClass.toLineBundleClass_mk]
 
 end Comparison
+
+section Section
+
+variable {S X : Scheme.{u}} {f : X ⟶ S} [IsLocallyNoetherian S] [IsProper f] [Flat f]
+  [GeometricallyReduced f] [GeometricallyConnected f]
+
+/-- The relative Picard presheaf of a proper flat morphism with geometrically reduced and
+geometrically connected fibres over a locally Noetherian scheme is an fppf sheaf if the morphism has
+a section. -/
+theorem isIso_relativePicardToFppfSheaf_of_section {x₀ : S ⟶ X} (hx₀ : x₀ ≫ f = 𝟙 S) :
+    IsIso (relativePicardToFppfSheaf f) :=
+  isIso_relativePicardToFppfSheaf_of_hasTrivialRigidifiedAutomorphisms f x₀ hx₀
+    (hasTrivialRigidifiedAutomorphisms_of_surjective_appTop f x₀ hx₀ fun V ↦
+      (f.appTop_pullback_fst_bijective_of_flat_of_geometricallyReduced_of_geometricallyConnected
+        V.hom).surjective)
+
+end Section
 
 section BaseChange
 

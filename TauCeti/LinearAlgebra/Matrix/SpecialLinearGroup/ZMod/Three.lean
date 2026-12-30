@@ -40,6 +40,12 @@ in `SL(2, ZMod 3)`. Moreover `SL(2, ZMod 3)` has no subgroup of order `12`
 (`TauCeti.not_exists_subgroup_sl2_zmod_three_card_twelve`), showing that a converse to Lagrange's
 theorem fails in this solvable group of order `24`.
 
+The quotient of `SL(2, ZMod 3)` by `sl2ZModThreeQuaternionSubgroup` is cyclic of order `3`; the
+corresponding character `TauCeti.sl2ZModThreeChar`, with values in `Multiplicative (ZMod 3)`, is
+given by the explicit formula `!![a, b; c, d] ↦ ofAdd ((a + d) c - b d (c² - 1))`. It sends `T` to
+the generator `ofAdd 1` and `I` to the identity `1 = ofAdd 0`. Pulled back to `SL(2, ℤ)`, it governs
+the transformation law of the cube root `γ₂` of the modular invariant.
+
 ## Main definitions
 
 * `TauCeti.sl2ZModThreeI`, `TauCeti.sl2ZModThreeJ`, `TauCeti.sl2ZModThreeT`: the standard order-four
@@ -49,6 +55,8 @@ theorem fails in this solvable group of order `24`.
   image of order `8`, and the resulting isomorphism.
 * `TauCeti.sl2ZModThreeSylowTwo`: `sl2ZModThreeQuaternionSubgroup` packaged as the unique
   `Sylow 2 SL(2, ZMod 3)`.
+* `TauCeti.sl2ZModThreeChar`: the character `SL(2, ZMod 3) →* Multiplicative (ZMod 3)` of order
+  three.
 
 ## Main results
 
@@ -57,9 +65,19 @@ theorem fails in this solvable group of order `24`.
 * `TauCeti.sl2ZModThreeQuaternionSubgroup_normal`,
   `TauCeti.conj_ne_and_ne_neg_of_notMem_sl2ZModThreeQuaternionSubgroup`: normality of the `Q₈`
   subgroup and outer conjugation action moving every order-four element across `±`-pairs.
+* `TauCeti.centralizer_sl2ZModThreeQuaternionSubgroup_le`: the `Q₈` subgroup contains its
+  centralizer.
 * `TauCeti.not_exists_isLocalComplement_center_sl2ZModThreeQuaternionSubgroup`,
   `TauCeti.not_exists_isComplement'_center_sl2_zmod_three`: `{±1}` has neither a local complement
   in the Sylow `2`-subgroup nor a complement in `SL(2, ZMod 3)`.
+* `TauCeti.map_S_eq_sl2ZModThreeI`, `TauCeti.map_T_eq_sl2ZModThreeT`: the reductions modulo `3` of
+  `ModularGroup.S` and `ModularGroup.T`.
+* `TauCeti.sl2ZModThreeChar_sl2ZModThreeT`, `TauCeti.sl2ZModThreeChar_sl2ZModThreeI`: the values of
+  the character of order three on the generators.
+* `TauCeti.eq_sl2ZModThreeChar_of_apply`: the character of order three is the only homomorphism
+  to `Multiplicative (ZMod 3)` sending `T` to the generator `ofAdd 1`.
+* `TauCeti.surjective_sl2ZModThreeChar`, `TauCeti.ker_sl2ZModThreeChar`: the character of order
+  three is surjective, with kernel `TauCeti.sl2ZModThreeQuaternionSubgroup`.
 
 ## References
 
@@ -173,20 +191,28 @@ theorem orderOf_sl2ZModThreeJ : orderOf sl2ZModThreeJ = 4 :=
 theorem orderOf_sl2ZModThreeT : orderOf sl2ZModThreeT = 3 := by
   exact orderOf_eq_prime sl2ZModThreeT_pow_three (by decide)
 
+/-- The reduction modulo `3` of the rotation `ModularGroup.S` is `TauCeti.sl2ZModThreeI`. -/
+@[simp]
+theorem map_S_eq_sl2ZModThreeI :
+    Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod 3)) ModularGroup.S = sl2ZModThreeI := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> decide
+
+/-- The reduction modulo `3` of the translation `ModularGroup.T` is `TauCeti.sl2ZModThreeT`. -/
+@[simp]
+theorem map_T_eq_sl2ZModThreeT :
+    Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod 3)) ModularGroup.T = sl2ZModThreeT := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> decide
+
 /-- `TauCeti.sl2ZModThreeI` and `TauCeti.sl2ZModThreeT` generate `SL(2, ZMod 3)`. -/
 theorem closure_sl2ZModThreeI_sl2ZModThreeT :
     Subgroup.closure ({sl2ZModThreeI, sl2ZModThreeT} : Set SL(2, ZMod 3)) = ⊤ := by
   let φ : SL(2, ℤ) →* SL(2, ZMod 3) :=
     Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod 3))
-  have hS : φ ModularGroup.S = sl2ZModThreeI := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> decide
-  have hT : φ ModularGroup.T = sl2ZModThreeT := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> decide
   have hpair : φ '' ({ModularGroup.S, ModularGroup.T} : Set SL(2, ℤ)) =
       {sl2ZModThreeI, sl2ZModThreeT} := by
-    rw [Set.image_pair, hS, hT]
+    rw [Set.image_pair, map_S_eq_sl2ZModThreeI, map_T_eq_sl2ZModThreeT]
   rw [← hpair, ← MonoidHom.map_closure, SpecialLinearGroup.SL2Z_generators,
     Subgroup.map_top_of_surjective φ Matrix.SpecialLinearGroup.map_intCast_zmod_surjective]
 
@@ -438,6 +464,17 @@ theorem conj_ne_and_ne_neg_of_notMem_sl2ZModThreeQuaternionSubgroup {g q : SL(2,
       (rcases mem_quaternionSubgroup_cases hq hq1 hqneg with
         rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
 
+/-- `TauCeti.sl2ZModThreeQuaternionSubgroup` contains its centralizer in `SL(2, ZMod 3)`. -/
+theorem centralizer_sl2ZModThreeQuaternionSubgroup_le :
+    Subgroup.centralizer (sl2ZModThreeQuaternionSubgroup : Set SL(2, ZMod 3)) ≤
+      sl2ZModThreeQuaternionSubgroup := by
+  intro g hg
+  by_contra hgQ
+  refine (conj_ne_and_ne_neg_of_notMem_sl2ZModThreeQuaternionSubgroup hgQ
+    sl2ZModThreeI_mem_sl2ZModThreeQuaternionSubgroup (by decide) (by decide)).1 ?_
+  rw [← Subgroup.mem_centralizer_iff.1 hg _ sl2ZModThreeI_mem_sl2ZModThreeQuaternionSubgroup,
+    mul_inv_cancel_right]
+
 /-- The centre `{±1}` of `SL(2, ZMod 3)` has no local complement in the Sylow `2`-subgroup
 `sl2ZModThreeQuaternionSubgroup`. -/
 theorem not_exists_isLocalComplement_center_sl2ZModThreeQuaternionSubgroup :
@@ -467,5 +504,97 @@ theorem not_exists_isComplement'_center_sl2_zmod_three :
     ¬ ∃ D : Subgroup SL(2, ZMod 3), (Subgroup.center SL(2, ZMod 3)).IsComplement' D := by
   have : NeZero (2 : ZMod 3) := ⟨by decide⟩
   exact Matrix.SpecialLinearGroup.not_exists_isComplement'_center
+
+/-! ## The character of order three -/
+
+/-- **The character of order three of `SL(2, ZMod 3)`**, the homomorphism to
+`Multiplicative (ZMod 3)` given by `!![a, b; c, d] ↦ ofAdd ((a + d) c - b d (c² - 1))`. It sends the
+upper transvection `TauCeti.sl2ZModThreeT` to the generator `ofAdd 1`
+(`TauCeti.sl2ZModThreeChar_sl2ZModThreeT`) and the rotation `TauCeti.sl2ZModThreeI` to the identity
+`1` (`TauCeti.sl2ZModThreeChar_sl2ZModThreeI`). It is the only homomorphism
+`SL(2, ZMod 3) →* Multiplicative (ZMod 3)` sending `T` to `ofAdd 1`
+(`TauCeti.eq_sl2ZModThreeChar_of_apply`), and its kernel is
+`TauCeti.sl2ZModThreeQuaternionSubgroup` (`TauCeti.ker_sl2ZModThreeChar`). Written additively and
+composed with the reduction `SL(2, ℤ) → SL(2, ZMod 3)`, it is the reduction modulo `3` of the
+abelianization character `SL(2, ℤ) → ℤ/12ℤ` that sends `T` to the residue class of `1`. -/
+def sl2ZModThreeChar : SL(2, ZMod 3) →* Multiplicative (ZMod 3) where
+  toFun g := Multiplicative.ofAdd ((g 0 0 + g 1 1) * g 1 0 - g 0 1 * g 1 1 * (g 1 0 ^ 2 - 1))
+  map_one' := by simp
+  map_mul' g h := by
+    rw [← ofAdd_add]
+    congr 1
+    have hg := g.property
+    have hh := h.property
+    rw [Matrix.det_fin_two] at hg hh
+    simp only [Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_two]
+    generalize g 0 0 = a, g 0 1 = b, g 1 0 = c, g 1 1 = d at hg ⊢
+    generalize h 0 0 = e, h 0 1 = f, h 1 0 = k, h 1 1 = l at hh ⊢
+    revert a b c d e f k l
+    decide
+
+/-- The value of `TauCeti.sl2ZModThreeChar` at `!![a, b; c, d]` is
+`ofAdd ((a + d) c - b d (c² - 1))`. -/
+theorem sl2ZModThreeChar_apply (g : SL(2, ZMod 3)) :
+    sl2ZModThreeChar g =
+      Multiplicative.ofAdd ((g 0 0 + g 1 1) * g 1 0 - g 0 1 * g 1 1 * (g 1 0 ^ 2 - 1)) :=
+  (rfl)
+
+/-- `TauCeti.sl2ZModThreeChar` sends the upper transvection to the generator `ofAdd 1`. -/
+@[simp]
+theorem sl2ZModThreeChar_sl2ZModThreeT :
+    sl2ZModThreeChar sl2ZModThreeT = Multiplicative.ofAdd 1 := by
+  rw [sl2ZModThreeChar_apply]
+  decide
+
+/-- `TauCeti.sl2ZModThreeChar` sends the rotation `!![0, -1; 1, 0]` to the identity `1`. -/
+@[simp]
+theorem sl2ZModThreeChar_sl2ZModThreeI : sl2ZModThreeChar sl2ZModThreeI = 1 := by
+  rw [sl2ZModThreeChar_apply]
+  decide
+
+/-- `TauCeti.sl2ZModThreeChar` sends `TauCeti.sl2ZModThreeJ` to the identity `1`. -/
+@[simp]
+theorem sl2ZModThreeChar_sl2ZModThreeJ : sl2ZModThreeChar sl2ZModThreeJ = 1 := by
+  rw [sl2ZModThreeChar_apply]
+  decide
+
+/-- **Uniqueness of the character of order three.** A homomorphism
+`SL(2, ZMod 3) →* Multiplicative (ZMod 3)` sending `TauCeti.sl2ZModThreeT` to the generator
+`ofAdd 1` is `TauCeti.sl2ZModThreeChar`. -/
+theorem eq_sl2ZModThreeChar_of_apply {f : SL(2, ZMod 3) →* Multiplicative (ZMod 3)}
+    (hT : f sl2ZModThreeT = Multiplicative.ofAdd 1) : f = sl2ZModThreeChar := by
+  -- `f` kills `TauCeti.sl2ZModThreeI`, whose order `4` is prime to `3`.
+  have hI : f sl2ZModThreeI = 1 := by
+    have h4 : f sl2ZModThreeI ^ 4 = 1 := by
+      rw [← map_pow, ← orderOf_sl2ZModThreeI, pow_orderOf_eq_one, map_one]
+    revert h4
+    generalize f sl2ZModThreeI = x
+    revert x
+    decide
+  refine MonoidHom.eq_of_eqOn_dense closure_sl2ZModThreeI_sl2ZModThreeT ?_
+  rintro g (rfl | rfl)
+  · rw [hI, sl2ZModThreeChar_sl2ZModThreeI]
+  · rw [hT, sl2ZModThreeChar_sl2ZModThreeT]
+
+/-- `TauCeti.sl2ZModThreeChar` is surjective. -/
+theorem surjective_sl2ZModThreeChar : Function.Surjective sl2ZModThreeChar := fun x ↦
+  ⟨sl2ZModThreeT ^ (Multiplicative.toAdd x).val, by
+    rw [map_pow, sl2ZModThreeChar_sl2ZModThreeT, ← ofAdd_nsmul, nsmul_one, ZMod.natCast_zmod_val,
+      ofAdd_toAdd]⟩
+
+/-- **The kernel of the character of order three** is the quaternion subgroup
+`TauCeti.sl2ZModThreeQuaternionSubgroup`. -/
+theorem ker_sl2ZModThreeChar : sl2ZModThreeChar.ker = sl2ZModThreeQuaternionSubgroup := by
+  have hle : sl2ZModThreeQuaternionSubgroup ≤ sl2ZModThreeChar.ker := by
+    rw [sl2ZModThreeQuaternionSubgroup_eq_closure, Subgroup.closure_le]
+    rintro g (rfl | rfl) <;> simp
+  have hindex : sl2ZModThreeChar.ker.index = 3 := by
+    rw [Subgroup.index_ker, MonoidHom.range_eq_top.mpr surjective_sl2ZModThreeChar,
+      Subgroup.card_top, Nat.card_eq_fintype_card, Fintype.card_multiplicative, ZMod.card]
+  have hcard := sl2ZModThreeChar.ker.card_mul_index
+  rw [hindex, natCard_sl2_zmod_three] at hcard
+  refine (Subgroup.eq_of_le_of_card_ge hle ?_).symm
+  rw [natCard_sl2ZModThreeQuaternionSubgroup]
+  omega
 
 end TauCeti

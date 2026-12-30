@@ -28,6 +28,9 @@ instance `X⁴ + 4` is reducible over `ℚ` although `-4` is not a square there.
   and `4 ∣ n`, then `a ∉ -4K⁴`.
 * `TauCeti.X_pow_sub_C_irreducible_of_forall_prime`: the sufficiency half of Capelli's theorem.
 * `TauCeti.X_pow_sub_C_irreducible_iff_forall_prime`: **Capelli's theorem**.
+* `IsPrimitiveRoot.irreducible_X_pow_prime_pow_sub_C`: `X ^ (p ^ m) - ζ` is irreducible for a
+  primitive `p ^ a`-th root of unity `ζ` that is not a `p`-th power in `K` (so of maximal
+  `p`-power order), where `a ≥ 2` if `p = 2`.
 
 ## Implementation notes
 
@@ -198,5 +201,30 @@ theorem X_pow_sub_C_irreducible_iff_forall_prime {n : ℕ} (hn : n ≠ 0) {a : K
   ⟨fun H ↦ ⟨fun _ hp hpn ↦ pow_ne_of_irreducible_X_pow_sub_C H hpn hp.ne_one,
       fun h4 ↦ neg_four_mul_pow_four_ne_of_irreducible_X_pow_sub_C H h4⟩,
     fun h ↦ X_pow_sub_C_irreducible_of_forall_prime hn h.1 h.2⟩
+
+/-- **Radical extensions by a root of unity of maximal order.** Let `p` be a prime and `ζ ∈ K` a
+primitive `p ^ a`-th root of unity, with `a ≥ 2` if `p = 2`. If `ζ` is not a `p`-th power in `K`
+(equivalently, `a ≥ 1` and `K` has no primitive `p ^ (a + 1)`-th root of unity), then
+`X ^ (p ^ m) - ζ` is irreducible over `K` for every `m`. For `p = 2` and `a = 1` this fails when
+`-2` is a square in `K`, as `X ^ 4 + 1` is then reducible. -/
+theorem _root_.IsPrimitiveRoot.irreducible_X_pow_prime_pow_sub_C {p : ℕ} (hp : p.Prime) {a : ℕ}
+    {ζ : K} (hζ : IsPrimitiveRoot ζ (p ^ a)) (ha2 : p = 2 → a ≠ 1)
+    (hroot : ∀ b : K, b ^ p ≠ ζ) (m : ℕ) :
+    Irreducible (X ^ p ^ m - C ζ) := by
+  -- `a ≠ 0`, since otherwise `ζ = 1 = 1 ^ p`.
+  obtain ⟨c, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (n := a) fun ha ↦
+    hroot 1 (by rw [one_pow, eq_comm, ← IsPrimitiveRoot.one_right_iff]; simpa [ha] using hζ)
+  refine X_pow_sub_C_irreducible_of_forall_prime (pow_ne_zero _ hp.ne_zero)
+    (fun q hq hqp ↦ ?_) fun h4 b hb ↦ ?_
+  · rw [(Nat.prime_dvd_prime_iff_eq hq hp).1 (hq.dvd_of_dvd_pow hqp)]
+    exact hroot
+  · -- For `p = 2`, a power `I` of `ζ` is a square root of `-1`, and `-4 b ^ 4 = (2 I b ^ 2) ^ 2`.
+    obtain rfl : 2 = p := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hp).1
+      (Nat.prime_two.dvd_of_dvd_pow ((by norm_num : 2 ∣ 4).trans h4))
+    obtain ⟨d, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (n := c) (by simpa using ha2 rfl)
+    have hI : (ζ ^ 2 ^ d) ^ 2 = -1 := by
+      rw [← pow_mul, ← pow_succ]
+      exact (hζ.pow (by positivity) (pow_succ 2 (d + 1))).eq_neg_one_of_two_right
+    exact hroot (2 * ζ ^ 2 ^ d * b ^ 2) (by linear_combination hb + 4 * b ^ 4 * hI)
 
 end TauCeti

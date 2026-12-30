@@ -37,6 +37,8 @@ rational functions of `λ`.
 * `TauCeti.ModularForm.modularLambdaKummerUnit N`: the binomial root `w = (x / q) ^ (1 / N)`.
 * `TauCeti.ModularForm.modularLambdaKummerCoordinate N`: the Kummer coordinate
   `x_N(t) = t w(t ^ N)`.
+* `TauCeti.ModularForm.modularLambdaKummerFormalCoordinate N`: the Kummer coordinate as a
+  `FormalCoordinate ℚ`.
 
 ## Main results
 
@@ -166,6 +168,18 @@ theorem coeff_one_modularLambdaKummerCoordinate (N : ℕ) [NeZero N] :
     coeff 1 (modularLambdaKummerCoordinate N) = 1 := by
   rw [modularLambdaKummerCoordinate_def, coeff_succ_X_mul]
   simp
+
+/-- The Kummer coordinate `x_N(t) = t + ⋯` as a formal coordinate over `ℚ`. -/
+def modularLambdaKummerFormalCoordinate (N : ℕ) [NeZero N] : FormalCoordinate ℚ where
+  toPowerSeries := modularLambdaKummerCoordinate N
+  constantCoeff_toPowerSeries := constantCoeff_modularLambdaKummerCoordinate N
+  isUnit_coeff_one := by simp
+
+/-- The power series of the formal coordinate `x_N` is the Kummer coordinate. -/
+@[simp]
+theorem toPowerSeries_modularLambdaKummerFormalCoordinate (N : ℕ) [NeZero N] :
+    (modularLambdaKummerFormalCoordinate N).toPowerSeries = modularLambdaKummerCoordinate N :=
+  (rfl)
 
 /-- **The Kummer equation** `x_N(t) ^ N = x(t ^ N)`. -/
 theorem modularLambdaKummerCoordinate_pow (N : ℕ) [NeZero N] :

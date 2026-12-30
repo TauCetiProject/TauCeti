@@ -42,6 +42,16 @@ open CategoryTheory
 
 namespace CategoryTheory.GrothendieckTopology
 
+open Limits in
+/-- Restriction along a map of slices is left adjoint to pushforward along base change. -/
+instance (priority := 100) isLeftAdjoint_overMapPullback {C : Type*} [Category* C]
+    (J : GrothendieckTopology C) (A : Type*) [Category* A] {X Y : C} (f : X ⟶ Y)
+    [HasPullbacksAlong f] : (J.overMapPullback A f).IsLeftAdjoint := by
+  let : (Over.pullback f).IsContinuous (J.over Y) (J.over X) :=
+    (Over.mapPullbackAdj f).isContinuous_of_isCocontinuous (J.over X) (J.over Y)
+  exact ((Over.mapPullbackAdj f).sheafPushforwardContinuous (E := A)
+    (J.over X) (J.over Y)).isLeftAdjoint
+
 variable {C : Type*} [Category* C] (J K : GrothendieckTopology C) (A : Type*) [Category* A]
   {X Y : C} (f : X ⟶ Y) [(𝟭 (Over X)).IsContinuous (J.over X) (K.over X)]
   [(𝟭 (Over Y)).IsContinuous (J.over Y) (K.over Y)]

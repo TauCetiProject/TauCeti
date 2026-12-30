@@ -12,10 +12,12 @@ public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.ResidueField
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.FieldTheory.Separable
+public import Mathlib.RingTheory.Unramified.Basic
 public import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
+import TauCeti.RingTheory.Kaehler.Separable
 
 /-!
 # Algebra structures induced by a scheme over an affine base
@@ -55,7 +57,10 @@ the base, stalk, and function-field algebra structures form a scalar tower.
 * `Scheme.Hom.functionFieldAlgEquiv`: when that pullback is an isomorphism, for instance along a
   modification or an open immersion, it is a `k`-algebra isomorphism of function fields.
 * `Scheme.Hom.residueFieldMap_algebraMap`: the residue field maps of a morphism over the affine
-  base are compatible with the base-ring algebra structures.
+  base are compatible with the base-ring algebra structures;
+  `Scheme.Hom.residueFieldMap_algebraMap_of_comp_eq` is the version for a change of base rings.
+* `Scheme.Hom.residueFieldAlgEquivOfIsIsoResidueFieldMap`: a morphism over the affine base inducing
+  an isomorphism of residue fields at a point identifies them as algebras over the base ring.
 * `Scheme.Hom.stalkMap_algebraMap`: the stalk maps of a morphism over the affine base are
   compatible with the base-ring algebra structures.
 * `TauCeti.AlgebraicGeometry.Scheme.stalkSpecializes_algebraMap`: over a base ring `k`, the
@@ -72,6 +77,8 @@ the base, stalk, and function-field algebra structures form a scalar tower.
   corresponding global function.
 * `Scheme.baseStalkFunctionFieldIsScalarTower`: compatibility of the base, stalk, and
   function-field algebra structures.
+* `TauCeti.AlgebraicGeometry.formallyUnramified_residueField`: a residue field separable over the
+  base ring is formally unramified over it.
 * `Scheme.residueFieldBaseAlgebra_eq_compHom`: the base-ring algebra structure on a residue field
   is the one used by Mathlib's `Scheme.Hom.residueDegree_eq_finrank`.
 * `Scheme.residueDegree_over_eq_finrank`: the residue degree over a field is the dimension
@@ -192,6 +199,13 @@ instance (priority := 900) stalkBaseAlgebra (x : X) :
 instance (priority := 900) residueFieldBaseAlgebra (x : X) :
     Algebra k (X.residueField x) :=
   ((X.residue x).hom.comp (Scheme.baseRingToStalk k X x)).toAlgebra
+
+variable {k X} in
+/-- If the residue field `κ(x)` of a scheme over a commutative ring `k` is separable over `k`, it is
+formally unramified over `k`. -/
+instance _root_.TauCeti.AlgebraicGeometry.formallyUnramified_residueField (x : X)
+    [Algebra.IsSeparable k (X.residueField x)] : Algebra.FormallyUnramified k (X.residueField x) :=
+  Algebra.FormallyUnramified.of_isSeparable' k _
 
 /-- The base-ring action on a local ring factors through the sections on any
 neighbourhood of the point. -/
@@ -663,6 +677,23 @@ end FunctionFieldMap
 
 section ResidueFieldMap
 
+/-- If a morphism of schemes lies over the map of spectra induced by `φ : R →+* S`, its residue
+field maps send the image of `r` to that of `φ r`. -/
+theorem residueFieldMap_algebraMap_of_comp_eq
+    {R S : Type u} [CommRing R] [CommRing S] {X Y : Scheme.{u}}
+    [X.Over (Spec (.of R))] [Y.Over (Spec (.of S))] (g : Y ⟶ X) {φ : R →+* S}
+    (h : g ≫ (X ↘ Spec (.of R)) = (Y ↘ Spec (.of S)) ≫ Spec.map (CommRingCat.ofHom φ))
+    (y : Y) (r : R) :
+    g.residueFieldMap y (algebraMap R (X.residueField (g y)) r) =
+      algebraMap S (Y.residueField y) (φ r) := by
+  have h' : Spec.map (CommRingCat.ofHom (algebraMap R (X.residueField (g y))) ≫
+      g.residueFieldMap y) =
+      Spec.map (CommRingCat.ofHom ((algebraMap S (Y.residueField y)).comp φ)) := by
+    rw [Spec.map_comp, ← Scheme.fromSpecResidueField_comp_over,
+      Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField_assoc, h, CommRingCat.ofHom_comp,
+      Spec.map_comp, ← Scheme.fromSpecResidueField_comp_over, Category.assoc]
+  exact congr($(Spec.map_injective h') r)
+
 variable (k : Type u) [CommRing k] {X Y : Scheme.{u}} [X.Over (Spec (.of k))]
   [Y.Over (Spec (.of k))]
 
@@ -671,13 +702,32 @@ structures of the residue fields. -/
 theorem residueFieldMap_algebraMap (f : X ⟶ Y)
     [f.IsOver (Spec (.of k))] (x : X) (c : k) :
     f.residueFieldMap x (algebraMap k (Y.residueField (f x)) c) =
-      algebraMap k (X.residueField x) c := by
-  have h : Spec.map (CommRingCat.ofHom (algebraMap k (Y.residueField (f x))) ≫
-      f.residueFieldMap x) = Spec.map (CommRingCat.ofHom (algebraMap k (X.residueField x))) := by
-    rw [Spec.map_comp, ← Scheme.fromSpecResidueField_comp_over,
-      ← Scheme.fromSpecResidueField_comp_over,
-      Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField_assoc, comp_over]
-  exact congr($(Spec.map_injective h) c)
+      algebraMap k (X.residueField x) c :=
+  f.residueFieldMap_algebraMap_of_comp_eq (φ := RingHom.id k)
+    (by rw [CommRingCat.ofHom_id, Spec.map_id, Category.comp_id, comp_over]) x c
+
+/-- Let `f : X ⟶ Y` be a morphism over `Spec k` which induces an isomorphism of residue fields at
+`x`, for instance an open immersion. Then `f` identifies the residue field of `Y` at `f x` with the
+residue field of `X` at `x`, as `k`-algebras. -/
+def residueFieldAlgEquivOfIsIsoResidueFieldMap (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X)
+    [IsIso (f.residueFieldMap x)] : Y.residueField (f x) ≃ₐ[k] X.residueField x :=
+  .ofCommutes (e := (asIso (f.residueFieldMap x)).commRingCatIsoToRingEquiv) fun c ↦
+    f.residueFieldMap_algebraMap k x c
+
+/-- `residueFieldAlgEquivOfIsIsoResidueFieldMap` is the map of residue fields. -/
+@[simp]
+lemma residueFieldAlgEquivOfIsIsoResidueFieldMap_apply (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X)
+    [IsIso (f.residueFieldMap x)] (a : Y.residueField (f x)) :
+    f.residueFieldAlgEquivOfIsIsoResidueFieldMap k x a = f.residueFieldMap x a :=
+  (rfl)
+
+/-- The inverse of `residueFieldAlgEquivOfIsIsoResidueFieldMap` is the inverse of the map of residue
+fields. -/
+@[simp]
+lemma residueFieldAlgEquivOfIsIsoResidueFieldMap_symm_apply (f : X ⟶ Y) [f.IsOver (Spec (.of k))]
+    (x : X) [IsIso (f.residueFieldMap x)] (a : X.residueField x) :
+    (f.residueFieldAlgEquivOfIsIsoResidueFieldMap k x).symm a = (inv (f.residueFieldMap x)).hom a :=
+  (rfl)
 
 end ResidueFieldMap
 

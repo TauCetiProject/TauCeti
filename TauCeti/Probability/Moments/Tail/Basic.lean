@@ -17,7 +17,8 @@ vanish. Consequently, adding a random variable with that moment preserves any fi
 `x ^ α * μ.real {ω | x < X ω}`, without an independence assumption. Reflection gives the
 left-tail version. The convolution corollaries express the same fact for measures on the real
 line. For a finite measure and a positive exponent, the tail constant of `|X|` is
-also that of `|X - m|`.
+also that of `|X - m|`. The left tail of a random variable that is bounded below is eventually zero.
+Normalized tails of a random variable and of its law have the same limits.
 
 These estimates transfer power-law tail constants from a large-jump component to its sum with a
 remainder having sufficiently many moments. In particular, a finite second moment suffices for
@@ -70,6 +71,30 @@ end MeasureTheory.Integrable
 namespace TauCeti
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+
+/-- The normalized right tail `x ^ α * μ {X > x}` of a random variable and that of its law have the
+same limits as `x → ∞`. -/
+theorem _root_.AEMeasurable.tendsto_rpow_mul_map_real_Ioi_iff {X : Ω → ℝ} (hX : AEMeasurable X μ)
+    {α : ℝ} {l : Filter ℝ} :
+    Tendsto (fun x : ℝ ↦ x ^ α * (μ.map X).real (Ioi x)) atTop l ↔
+      Tendsto (fun x : ℝ ↦ x ^ α * μ.real {ω | x < X ω}) atTop l := by
+  simp only [map_measureReal_apply_of_aemeasurable hX measurableSet_Ioi, preimage, mem_Ioi]
+
+/-- The normalized left tail `x ^ α * μ {X < -x}` of a random variable and that of its law have the
+same limits as `x → ∞`. -/
+theorem _root_.AEMeasurable.tendsto_rpow_mul_map_real_Iio_neg_iff {X : Ω → ℝ}
+    (hX : AEMeasurable X μ) {α : ℝ} {l : Filter ℝ} :
+    Tendsto (fun x : ℝ ↦ x ^ α * (μ.map X).real (Iio (-x))) atTop l ↔
+      Tendsto (fun x : ℝ ↦ x ^ α * μ.real {ω | X ω < -x}) atTop l := by
+  simp only [map_measureReal_apply_of_aemeasurable hX measurableSet_Iio, preimage, mem_Iio]
+
+/-- The left tail of a function that is almost everywhere bounded below is eventually zero. -/
+theorem measureReal_lt_neg_eventuallyEq_zero {Y : Ω → ℝ} {c : ℝ} (hc : ∀ᵐ ω ∂μ, c ≤ Y ω) :
+    (fun x : ℝ ↦ μ.real {ω | Y ω < -x}) =ᶠ[atTop] 0 := by
+  filter_upwards [eventually_ge_atTop (-c)] with x hx
+  have h : μ {ω | Y ω < -x} = 0 := measure_eq_zero_iff_ae_notMem.2 <| hc.mono fun ω hω ↦
+    not_lt.2 ((neg_le.1 hx).trans hω)
+  rw [measureReal_def, h, ENNReal.toReal_zero, Pi.zero_apply]
 
 /-- The right tail of a sum is bounded by the right tail of its first summand and the
 absolute tail of its second summand, with arbitrary real thresholds. -/

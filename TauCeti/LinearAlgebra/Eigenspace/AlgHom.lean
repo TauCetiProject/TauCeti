@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.GradedMonoid
+public import TauCeti.Algebra.GradedMonoid
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
+public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.RingTheory.Nilpotent.Defs
+import Mathlib.Algebra.Ring.Action.ConjAct
 
 /-!
 # Eigenspaces and generalized eigenspaces of algebra endomorphisms
@@ -25,12 +28,16 @@ eigenvalues on generators of the coordinate algebra.
 For a scalar `a`, the eigenspaces `A^{f = aⁿ}`, `n ∈ ℕ`, form a graded family of submodules of `A`:
 the product of an `aᵐ`-eigenvector and an `aⁿ`-eigenvector is an `aᵐ⁺ⁿ`-eigenvector.
 
+The eigenspaces indexed by all scalars are multiplicatively graded.
+The grading by powers of `a` is the pullback of this grading.
+
 ## Main definitions
 
 * `AlgHom.powEigenspace f a n`: the eigenspace `A^{f = aⁿ}`.
 
 ## Main results
 
+* `AlgHom.gradedMonoid_eigenspace`: the grading by all scalars.
 * `AlgHom.mul_mem_genEigenspace`: generalized eigenvectors multiply, with exponents adding.
 * `AlgHom.mul_mem_maxGenEigenspace`: the same for maximal generalized eigenspaces.
 * `AlgHom.one_mem_iSup_maxGenEigenspace`, `AlgHom.mul_mem_iSup_maxGenEigenspace`: the sum of the
@@ -39,8 +46,19 @@ the product of an `aᵐ`-eigenvector and an `aⁿ`-eigenvector is an `aᵐ⁺ⁿ
 * `AlgHom.exists_pow_mem_of_isIntegralElem`: if a non-nilpotent eigenvector with nonzero eigenvalue
   is integral over a subring that lies in the sum of the generalized eigenspaces for the scalars in
   a set `S`, then a positive power of its eigenvalue lies in `S`.
+* `AlgHom.mulUnitEigenspaceEquiv`: if the endomorphism scales a unit `u` by a scalar `a`,
+  then multiplication by `u` identifies the `c`-eigenspace with the `a * c`-eigenspace.
+* `AlgHom.zpowEigenspaceEquiv`: if it scales a unit `v` by `π' / π`, then multiplication by `v ^ d`
+  identifies the `π ^ d`-eigenspace with the `π' ^ d`-eigenspace for every integer `d`.
+* `IsIntegral.isNilpotent_of_mul_eq_smul_mul`: an integral element `u` with `x * u = c • (u * x)`,
+  for a unit `x` and a scalar `c` that is not a root of unity, is nilpotent.
 * `AlgHom.toSubmodule_equalizer_id`: `A^{f = a⁰}` is the subalgebra of elements fixed by `f`.
 * `AlgHom.gradedMonoid_powEigenspace`: `A^{f = aᵐ} · A^{f = aⁿ} ⊆ A^{f = aᵐ⁺ⁿ}`.
+
+## References
+
+* L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
+  Astérisque 406, §6.1.
 -/
 
 public section
@@ -124,12 +142,12 @@ theorem mul_mem_iSup_maxGenEigenspace (f : A →ₐ[R] A) {S : Submonoid R} {x y
   exact Submodule.mem_iSup_of_mem (a * b) <|
     Submodule.mem_iSup_of_mem (S.mul_mem ha hb) (f.mul_mem_maxGenEigenspace hx hy)
 
-/-- **Eigenvalues along an integral extension.** Let `f` be an endomorphism of a commutative algebra
-`A` over a domain, torsion-free as a module, and let `φ : B → A` be a ring homomorphism whose image
+/-- **Eigenvalues along an integral extension.** Let `f` be an endomorphism of an algebra `A` over
+a domain, torsion-free as a module, and let `φ : B → A` be a ring homomorphism whose image
 lies in the sum of the generalized eigenspaces of `f` for the scalars in a set `S`. If an
 eigenvector `a` of `f` with nonzero eigenvalue `c` is integral over `B` and not nilpotent, then
 `c ^ n ∈ S` for some `n ≠ 0`. -/
-theorem exists_pow_mem_of_isIntegralElem {K A B : Type*} [CommRing K] [IsDomain K] [CommRing A]
+theorem exists_pow_mem_of_isIntegralElem {K A B : Type*} [CommRing K] [IsDomain K] [Ring A]
     [Algebra K A] [Module.IsTorsionFree K A] [CommRing B] (f : A →ₐ[K] A) {φ : B →+* A} {S : Set K}
     (hS : ∀ b, φ b ∈ ⨆ μ ∈ S, Module.End.maxGenEigenspace f.toLinearMap μ) {a : A} {c : K}
     (hc : c ≠ 0) (hfa : f a = c • a) (hint : φ.IsIntegralElem a) (ha : ¬IsNilpotent a) :
@@ -177,12 +195,163 @@ theorem toSubmodule_equalizer_id (f : A →ₐ[R] A) (a : R) :
     (equalizer f (AlgHom.id R A)).toSubmodule = f.powEigenspace a 0 := by
   ext; simp
 
+/-- Products of elements in the `a`- and `b`-eigenspaces lie in the `a * b`-eigenspace. -/
+theorem mul_mem_eigenspace (f : A →ₐ[R] A) {a b : R} {x y : A}
+    (hx : x ∈ Module.End.eigenspace f.toLinearMap a)
+    (hy : y ∈ Module.End.eigenspace f.toLinearMap b) :
+    x * y ∈ Module.End.eigenspace f.toLinearMap (a * b) := by
+  rw [Module.End.mem_eigenspace_iff, toLinearMap_apply, map_mul]
+  rw [Module.End.mem_eigenspace_iff, toLinearMap_apply] at hx hy
+  rw [hx, hy, smul_mul_smul_comm]
+
+/-- Eigenspaces form a multiplicatively graded family indexed by the scalars. -/
+instance gradedMonoid_eigenspace (f : A →ₐ[R] A) :
+    SetLike.GradedMonoid (fun r : Additive R ↦ Module.End.eigenspace f.toLinearMap r.toMul) where
+  one_mem := by
+    rw [Module.End.mem_eigenspace_iff, toLinearMap_apply, map_one, toMul_zero, one_smul]
+  mul_mem m n _ _ hx hy := by
+    rw [toMul_add]
+    exact f.mul_mem_eigenspace hx hy
+
 /-- `A^{f = aᵐ} · A^{f = aⁿ} ⊆ A^{f = aᵐ⁺ⁿ}`, and `1 ∈ A^{f = 1}`. -/
 instance gradedMonoid_powEigenspace (f : A →ₐ[R] A) (a : R) :
-    SetLike.GradedMonoid (f.powEigenspace a) where
-  one_mem := by simp
-  mul_mem m n x y hx hy := by
-    rw [mem_powEigenspace_iff] at hx hy ⊢
-    rw [map_mul, hx, hy, smul_mul_smul_comm, pow_add]
+    SetLike.GradedMonoid (f.powEigenspace a) := by
+  have h : f.powEigenspace a =
+      (fun r : Additive R ↦ Module.End.eigenspace f.toLinearMap r.toMul) ∘
+        multiplesHom (Additive R) (.ofMul a) := by
+    funext n
+    simp only [powEigenspace, Function.comp_apply, multiplesHom_apply, toMul_nsmul, toMul_ofMul]
+  rw [h]
+  exact SetLike.GradedMonoid.comp _ (multiplesHom (Additive R) (.ofMul a))
+
+/-- If an algebra endomorphism scales the unit `u` by the unit scalar `a`, then it scales `u ^ d`
+by `a ^ d` for every integer `d`. -/
+theorem map_units_zpow_eq_smul (f : A →ₐ[R] A) {a : Rˣ} {u : Aˣ} (h : f u = (a : R) • (u : A))
+    (d : ℤ) : f ↑(u ^ d) = (↑(a ^ d) : R) • (↑(u ^ d) : A) := by
+  have hu : Units.map (f : A →* A) u = Units.map (algebraMap R A : R →* A) a * u :=
+    Units.ext (by simp [h, Algebra.smul_def])
+  have hc : Commute (Units.map (algebraMap R A : R →* A) a) u :=
+    Commute.units_of_val (by simpa using Algebra.commute_algebraMap_left (a : R) (u : A))
+  have hd := congrArg (fun w : Aˣ => w ^ d) hu
+  rw [hc.mul_zpow, ← map_zpow, ← map_zpow] at hd
+  rw [Algebra.smul_def]
+  simpa only [Units.coe_map, Units.val_mul, MonoidHom.coe_ofClass] using congrArg Units.val hd
+
+/-- If the algebra endomorphism `f` scales the unit `u` by the scalar `a`, then multiplication by
+`u` is a linear equivalence from the `c`-eigenspace of `f` to its `a * c`-eigenspace. -/
+def mulUnitEigenspaceEquiv (f : A →ₐ[R] A) {a : R} {u : Aˣ} (h : f u = a • (u : A)) (c : R) :
+    Module.End.eigenspace f.toLinearMap c ≃ₗ[R] Module.End.eigenspace f.toLinearMap (a * c) :=
+  (LinearEquiv.ofEq _ _ (by
+    ext x
+    -- `f (u * x) = (a * c) • (u * x)` is `f u * f x = f u * (c • x)`, and `f u` is a unit.
+    rw [Submodule.mem_comap, Module.End.mem_eigenspace_iff, Module.End.mem_eigenspace_iff,
+      LinearEquiv.coe_toLinearMap, Units.mulLeftLinearEquiv_apply, AlgHom.toLinearMap_apply,
+      AlgHom.toLinearMap_apply, map_mul, ← smul_mul_smul_comm, ← h,
+      (u.isUnit.map f).mul_right_inj])).trans
+    ((u.mulLeftLinearEquiv R A).ofSubmodule' (Module.End.eigenspace f.toLinearMap (a * c)))
+
+/-- `mulUnitEigenspaceEquiv` is multiplication by `u`. -/
+@[simp]
+theorem coe_mulUnitEigenspaceEquiv_apply (f : A →ₐ[R] A) {a : R} {u : Aˣ}
+    (h : f u = a • (u : A)) (c : R) (x : Module.End.eigenspace f.toLinearMap c) :
+    (mulUnitEigenspaceEquiv f h c x : A) = u * x := by
+  rw [mulUnitEigenspaceEquiv, LinearEquiv.trans_apply, LinearEquiv.ofSubmodule'_apply,
+    LinearEquiv.coe_ofEq_apply, Units.mulLeftLinearEquiv_apply]
+
+/-- The inverse of `mulUnitEigenspaceEquiv` is multiplication by `u⁻¹`. -/
+@[simp]
+theorem coe_mulUnitEigenspaceEquiv_symm_apply (f : A →ₐ[R] A) {a : R} {u : Aˣ}
+    (h : f u = a • (u : A)) (c : R) (y : Module.End.eigenspace f.toLinearMap (a * c)) :
+    ((mulUnitEigenspaceEquiv f h c).symm y : A) = ↑u⁻¹ * y := by
+  rw [mulUnitEigenspaceEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofSubmodule'_symm_apply,
+    Units.symm_mulLeftLinearEquiv_apply]
+
+/-- If every fixed element is scalar, the one-eigenspace is the image of the scalars. -/
+theorem eigenspace_one_eq_bot_toSubmodule (f : A →ₐ[R] A)
+    (h : ∀ x : A, f x = x → ∃ r : R, algebraMap R A r = x) :
+    Module.End.eigenspace f.toLinearMap 1 = (⊥ : Subalgebra R A).toSubmodule := by
+  ext x
+  rw [Module.End.mem_eigenspace_iff, toLinearMap_apply, one_smul, Subalgebra.mem_toSubmodule,
+    Algebra.mem_bot]
+  exact ⟨h x, by rintro ⟨r, rfl⟩; exact f.commutes r⟩
+
+/-- If `f` scales the unit `u` by `a` and every element fixed by `f` is a scalar, then
+left multiplication by `u⁻¹` identifies the `a`-eigenspace with the image of `R` in `A`. -/
+def eigenspaceEquivBot (f : A →ₐ[R] A) {a : R} {u : Aˣ}
+    (hu : f u = a • (u : A)) (h : ∀ x : A, f x = x → ∃ r : R, algebraMap R A r = x) :
+    Module.End.eigenspace f.toLinearMap a ≃ₗ[R] (⊥ : Subalgebra R A) := by
+  exact ((mulUnitEigenspaceEquiv f hu 1).trans
+    (LinearEquiv.ofEq _ _ (by rw [mul_one]))).symm.trans (
+      (LinearEquiv.ofEq _ _ (eigenspace_one_eq_bot_toSubmodule f h)).trans
+        (Subalgebra.toSubmoduleEquiv ⊥))
+
+/-- The scalar identification divides on the left by the chosen unit. -/
+@[simp]
+theorem coe_eigenspaceEquivBot_apply (f : A →ₐ[R] A) {a : R} {u : Aˣ}
+    (hu : f u = a • (u : A)) (h : ∀ x : A, f x = x → ∃ r : R, algebraMap R A r = x)
+    (x : Module.End.eigenspace f.toLinearMap a) : (eigenspaceEquivBot f hu h x : A) = ↑u⁻¹ * x := by
+  rw [eigenspaceEquivBot, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    Subalgebra.coe_toSubmoduleEquiv_apply, LinearEquiv.coe_ofEq_apply]
+  rw [LinearEquiv.trans_symm, LinearEquiv.trans_apply, coe_mulUnitEigenspaceEquiv_symm_apply,
+    LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]
+
+/-- The inverse scalar identification multiplies on the left by the chosen unit. -/
+@[simp]
+theorem coe_eigenspaceEquivBot_symm_apply (f : A →ₐ[R] A) {a : R} {u : Aˣ}
+    (hu : f u = a • (u : A)) (h : ∀ x : A, f x = x → ∃ r : R, algebraMap R A r = x)
+    (x : (⊥ : Subalgebra R A)) : ((eigenspaceEquivBot f hu h).symm x : A) = u * x := by
+  rw [eigenspaceEquivBot, LinearEquiv.trans_symm, LinearEquiv.trans_apply, LinearEquiv.symm_symm]
+  rw [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply, coe_mulUnitEigenspaceEquiv_apply]
+  rw [LinearEquiv.trans_symm, LinearEquiv.trans_apply, LinearEquiv.ofEq_symm,
+    LinearEquiv.coe_ofEq_apply, Subalgebra.coe_toSubmoduleEquiv_symm_apply]
+
+/-- Change of the scalar `π` in the eigenspaces of an algebra endomorphism `f`: if `f` scales the
+unit `v` by `π' / π`, then multiplication by `v ^ d` is a linear equivalence from the
+`π ^ d`-eigenspace of `f` to its `π' ^ d`-eigenspace, for every integer `d`. -/
+def zpowEigenspaceEquiv (f : A →ₐ[R] A) {π π' : Rˣ} {v : Aˣ}
+    (h : f v = (↑(π' / π) : R) • (v : A)) (d : ℤ) :
+    Module.End.eigenspace f.toLinearMap (↑(π ^ d) : R) ≃ₗ[R]
+      Module.End.eigenspace f.toLinearMap (↑(π' ^ d) : R) :=
+  (mulUnitEigenspaceEquiv f (map_units_zpow_eq_smul f h d) _).trans
+    (LinearEquiv.ofEq _ _ (by rw [← Units.val_mul, ← mul_zpow, div_mul_cancel]))
+
+/-- `zpowEigenspaceEquiv` in degree `d` is multiplication by `v ^ d`. -/
+@[simp]
+theorem coe_zpowEigenspaceEquiv_apply (f : A →ₐ[R] A) {π π' : Rˣ} {v : Aˣ}
+    (h : f v = (↑(π' / π) : R) • (v : A)) (d : ℤ)
+    (x : Module.End.eigenspace f.toLinearMap (↑(π ^ d) : R)) :
+    (zpowEigenspaceEquiv f h d x : A) = ↑(v ^ d) * x := by
+  rw [zpowEigenspaceEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    coe_mulUnitEigenspaceEquiv_apply]
+
+/-- The inverse of `zpowEigenspaceEquiv` in degree `d` is multiplication by `(v ^ d)⁻¹`. -/
+@[simp]
+theorem coe_zpowEigenspaceEquiv_symm_apply (f : A →ₐ[R] A) {π π' : Rˣ} {v : Aˣ}
+    (h : f v = (↑(π' / π) : R) • (v : A)) (d : ℤ)
+    (y : Module.End.eigenspace f.toLinearMap (↑(π' ^ d) : R)) :
+    ((zpowEigenspaceEquiv f h d).symm y : A) = ↑(v ^ d)⁻¹ * y := by
+  rw [zpowEigenspaceEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    coe_mulUnitEigenspaceEquiv_symm_apply, LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]
 
 end AlgHom
+
+/-- Let `x * u = c • (u * x)` in an algebra over a field, with `x` a unit, `u` integral and `c` not
+a root of unity. Then `u` is nilpotent. The field may have any characteristic. -/
+theorem IsIntegral.isNilpotent_of_mul_eq_smul_mul {K A : Type*} [Field K] [Ring A] [Algebra K A]
+    {x u : A} {c : K} (hu : IsIntegral K u) (hx : IsUnit x) (hc : ¬IsOfFinOrder c)
+    (h : x * u = c • (u * x)) : IsNilpotent u := by
+  obtain rfl | hc0 := eq_or_ne c 0
+  · exact hx.mul_right_eq_zero.1 (h.trans (zero_smul K _)) ▸ IsNilpotent.zero
+  obtain ⟨x, rfl⟩ := hx
+  -- Conjugation by `x` scales `u` by `c` and fixes the scalars, over which `u` is integral.
+  let σ := MulSemiringAction.toAlgEquiv K A (ConjAct.toConjAct x)
+  have hσ : σ u = c • u := by
+    rw [MulSemiringAction.toAlgEquiv_apply, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, h,
+      smul_mul_assoc, Units.mul_inv_cancel_right]
+  by_contra hnil
+  obtain ⟨n, hn, hcn⟩ := σ.toAlgHom.exists_pow_mem_of_isIntegralElem (φ := algebraMap K A)
+    (S := {1}) (fun b ↦ by
+      rw [iSup_singleton]
+      exact Module.End.eigenspace_le_maxGenEigenspace (by simp)) hc0 hσ hu hnil
+  exact hc (isOfFinOrder_iff_pow_eq_one.2 ⟨n, Nat.pos_of_ne_zero hn, hcn⟩)

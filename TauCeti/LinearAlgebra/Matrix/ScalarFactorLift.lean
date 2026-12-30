@@ -12,10 +12,14 @@ public import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.LinearAlgebra.Matrix.Defs
 public import TauCeti.LinearAlgebra.Matrix.IdealEntries
 
-import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.Data.Matrix.Basic
 
 /-!
-# Lifting factorizations of a scalar matrix modulo `ϖ ^ 2`
+# Lifting factorizations of a scalar matrix modulo powers of a radical element
+
+For rectangular factors, an error divisible by `ϖ ^ N` in a factorization of `ϖ ^ d • 1`
+can be corrected in the right factor modulo `ϖ ^ (N - d)` when `d < N` and `ϖ` belongs to
+the Jacobson radical. Transposing gives a correction in the left factor.
 
 Let `R` be a commutative ring and `ϖ ∈ R`. If square matrices `c`, `g` over `R ⧸ (ϖ ^ 2)` satisfy
 `c g = ϖ • 1`, and `ϖ` lies in the Jacobson radical of `R`, then `g` lifts to a matrix `G` over
@@ -44,6 +48,32 @@ public section
 
 namespace Matrix
 
+/-- Correct a scalar factorization with error divisible by `ϖ ^ N`, changing only the right
+factor and preserving it modulo `ϖ ^ (N - d)`. The scalar need not be a non-zero-divisor. -/
+theorem exists_mul_eq_pow_smul_one_of_mem_jacobson
+    {m n R : Type*} [Finite m] [DecidableEq m] [Fintype n] [CommRing R]
+    {ϖ : R} (hϖ : ϖ ∈ Ring.jacobson R) {d N : ℕ} (hd : d < N)
+    {A : Matrix m n R} {B : Matrix n m R} {C : Matrix m m R}
+    (h : A * B = ϖ ^ d • 1 + ϖ ^ N • C) :
+    ∃ D : Matrix n m R, A * D = ϖ ^ d • 1 ∧ ∃ E, D - B = ϖ ^ (N - d) • E := by
+  let := Fintype.ofFinite m
+  let U := 1 + ϖ ^ (N - d) • C
+  have hU : IsUnit U.det :=
+    isUnit_det_one_add_smul (Ideal.pow_mem_of_mem _ hϖ _ (Nat.sub_pos_of_lt hd)) C
+  have hAB : A * B = ϖ ^ d • U := by
+    dsimp only [U]
+    rw [h, smul_add, smul_smul, ← pow_add, Nat.add_sub_of_le hd.le]
+  let D := B * U⁻¹
+  refine ⟨D, ?_, -(D * C), ?_⟩
+  · dsimp only [D]
+    rw [← Matrix.mul_assoc, hAB, Matrix.smul_mul, mul_nonsing_inv _ hU]
+  · have hDU : D * U = B := by
+      dsimp only [D]
+      rw [Matrix.mul_assoc, nonsing_inv_mul _ hU, Matrix.mul_one]
+    dsimp only [U] at hDU
+    rw [Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul] at hDU
+    rw [← hDU, sub_add_cancel_left, smul_neg]
+
 variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] {ϖ : R}
 
 /-- **Lifting `C G = ϖ • 1` from modulo `ϖ ^ 2`**, for `ϖ` in the Jacobson radical: if
@@ -61,11 +91,11 @@ theorem exists_mul_eq_smul_one_and_map_eq_of_mem_jacobson (hϖ : ϖ ∈ Ring.jac
       (ϖ • (1 : Matrix n n R)).map (Ideal.Quotient.mk (Ideal.span {ϖ ^ 2})) := by
     rw [Matrix.map_mul, h, Matrix.map_smul_one]
   obtain ⟨X, hX⟩ := map_mk_eq_map_mk_iff.mp h'
-  have h_mul : C₀ * G = ϖ • (1 + ϖ • X) := by rw [hX, smul_add, smul_smul, pow_two]
-  -- `1 + ϖ • X` is invertible, and `C = (1 + ϖ • X)⁻¹ C₀` works.
-  have hU := isUnit_det_one_add_smul hϖ X
-  refine ⟨(1 + ϖ • X)⁻¹ * C₀, G, ?_, rfl⟩
-  rw [Matrix.mul_assoc, h_mul, Matrix.mul_smul, Matrix.nonsing_inv_mul _ hU]
+  have ht : Gᵀ * C₀ᵀ = ϖ ^ 1 • 1 + ϖ ^ 2 • Xᵀ := by
+    rw [← transpose_mul, hX]
+    simp only [transpose_add, transpose_smul, transpose_one, pow_one]
+  obtain ⟨D, hD, -⟩ := exists_mul_eq_pow_smul_one_of_mem_jacobson hϖ (by decide : 1 < 2) ht
+  exact ⟨Dᵀ, G, by simpa using congrArg Matrix.transpose hD, rfl⟩
 
 /-- **Lifting `C G = ϖ • 1` from modulo `ϖ ^ 2` over a local ring**: if `c g = ϖ • 1` over
 `R ⧸ (ϖ ^ 2)`, then `C G = ϖ • 1` over `R` for some `C` and some lift `G` of `g`. -/

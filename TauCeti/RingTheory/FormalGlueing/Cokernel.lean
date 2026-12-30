@@ -54,11 +54,9 @@ theorem isBaseChange_coker_of_localized_surjective (f : M →ₗ[S] N) (G : Fins
   classical
   have hQ : ((Ideal.span (G : Set R)).map (algebraMap R S)).primaryComponent
       (N ⧸ f.range) = ⊤ := by
-    rw [Ideal.map_span, ← Finset.coe_image,
-      Ideal.primaryComponent_span_eq_top_iff_subsingleton_localized]
-    intro s hs
-    obtain ⟨g, hg, rfl⟩ := Finset.mem_image.mp hs
-    exact (f.localizedMap_surjective_iff_subsingleton_localized_coker _).mp (hloc g hg)
+    rw [Ideal.map_span, ← Finset.coe_image]
+    exact Ideal.primaryComponent_span_coker_eq_top_of_surjective_localizedMap f
+      (by simpa using hloc)
   exact TauCeti.isBaseChange_of_primaryComponent_eq_top hG hQ
 
 end LinearMap

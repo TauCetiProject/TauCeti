@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.AddChar.DualLattice
 public import TauCeti.NumberTheory.LocalField.Haar.Character
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport
 public import TauCeti.Topology.LocallyConstant.CompactSupport
+import TauCeti.Analysis.Fourier.Dilation
 import TauCeti.NumberTheory.LocalField.AddChar.Fourier
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Group.LocallyConstant
@@ -80,6 +81,8 @@ zeta integrals of `f` and of `𝓕 f`. Nothing here uses the characteristic of `
   `𝓕 (f (a⁻¹ ·)) = |a| (𝓕 f) (a ·)` on the Schwartz–Bruhat space.
 * `AddChar.fourierCompactlySupported_fourierCompactlySupported`: `𝓕 (𝓕 f) = f (-·)` on the
   Schwartz–Bruhat space.
+* `AddChar.fourierCompactlySupported_mulShift`: the transform for `x ↦ ψ (b * x)` is
+  `|b| ^ (1/2) (𝓕 f)(b ·)`.
 * `AddChar.exists_fourierIntegral_eq`: for every additive Haar measure, every locally constant
   compactly supported function is the Fourier transform of one.
 
@@ -489,6 +492,25 @@ theorem fourierCompactlySupported_fourierCompactlySupported (hψ : Continuous ψ
       (f : LocallyConstant K E).isLocallyConstant (mem_compactlySupported.1 f.property),
     compactlySupportedRep_apply_coe]
   simp
+
+/-- **The Fourier transform for a shifted character.** For `b ∈ Kˣ` and `ψ_b = ψ.mulShift b`,
+`x ↦ ψ (b * x)`, the transform for `ψ_b` and its self-dual measure is `|b| ^ (1/2)` times the
+translate `y ↦ 𝓕 f (b * y)` of the transform for `ψ`: `𝓕_{ψ_b} f = |b| ^ (1/2) (𝓕_ψ f)(b ·)`. -/
+theorem fourierCompactlySupported_mulShift (hψ : Continuous ψ) (h1 : ψ ≠ 1) (b : Kˣ)
+    (hψb : Continuous (ψ.mulShift (b : K))) (h1b : ψ.mulShift (b : K) ≠ 1)
+    (f : compactlySupported ℂ K E) :
+    fourierCompactlySupported (ψ.mulShift (b : K)) hψb h1b f =
+      ((NNReal.sqrt (normalizedAbsoluteValue K (b : K)) : ℝ) : ℂ) •
+        compactlySupportedRep ℂ Kˣ K E b⁻¹ (fourierCompactlySupported ψ hψ h1 f) := by
+  refine compactlySupported.ext fun y ↦ ?_
+  rw [coe_fourierCompactlySupported_apply,
+    selfDualMeasure_mulShift_eq_sqrt_smul (setOf_eq_one_mem_nhds_zero hψ) h1 b,
+    Fourier.fourierIntegral_eq_vectorFourierIntegral,
+    VectorFourier.fourierIntegral_smul_nnreal_measure, Pi.smul_apply,
+    VectorFourier.fourierIntegral_mulShift]
+  simp only [Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply, compactlySupportedRep_apply_coe,
+    coe_fourierCompactlySupported_apply, Fourier.fourierIntegral_eq_vectorFourierIntegral, inv_inv,
+    Units.smul_def, Complex.coe_smul]
 
 /-- **The Fourier transform of `S(K)` is onto, for every Haar measure.** For a nontrivial
 continuous additive character `ψ` and any additive Haar measure `μ` on `K`, every locally constant

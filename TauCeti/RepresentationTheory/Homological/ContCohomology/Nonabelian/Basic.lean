@@ -78,12 +78,17 @@ restriction. Inflation, the other named instance, is in
   is functorial.
 * `TauCeti.NonabelianH1.map_leftInverse`: a left inverse of a compatible pair induces a left
   inverse on classes.
+* `TauCeti.NonabelianH1.Cocycle.apply_eq_of_equiv_of_mem_center`: cohomologous cocycles have the
+  same value at an element that acts trivially, if this value is central.
 * `TauCeti.NonabelianH1.Cocycle.apply_eq_one_of_res_eq_one`: a cocycle whose class restricts to
   the base point on `S` is `1` at each element of `S` that acts trivially.
 * The instances `TauCeti.NonabelianH1.Cocycle.instFinite` and `TauCeti.NonabelianH1.instFinite`:
   for `G` and `A` finite there are finitely many cocycles and classes.
 * `TauCeti.NonabelianH1.Cocycle.ext_of_topologicalClosure_closure_eq_top`: a continuous cocycle
   with values in a Hausdorff group is determined by its values on a topological generating set.
+* `TauCeti.NonabelianH1.Cocycle.exists_forall_apply_pow_eq_one`: for `G` compact, finitely many
+  cocycles with discrete coefficients are trivial on a common positive power of a given element.
+  The group operations of `G` need not be continuous.
 
 ## References
 
@@ -190,6 +195,23 @@ theorem ext_of_topologicalClosure_closure_eq_top [IsTopologicalGroup G] [T2Space
   rw [← Subgroup.topologicalClosure_coe, hs] at htop
   exact ext fun g ↦ htop (Subgroup.mem_top g)
 
+/-- For `G` compact, finitely many cocycles with discrete coefficients are all trivial on a common
+positive power of a given `g : G`. The group operations of `G` need not be continuous. -/
+theorem exists_forall_apply_pow_eq_one [CompactSpace G] {ι : Type*} [Finite ι]
+    {B : ι → Type*} [∀ i, Group (B i)] [∀ i, TopologicalSpace (B i)] [∀ i, DiscreteTopology (B i)]
+    [∀ i, MulDistribMulAction G (B i)] (f : ∀ i, Cocycle G (B i)) (g : G) :
+    ∃ n ≠ 0, ∀ i, f i (g ^ n) = 1 := by
+  -- The cocycles have finite image, so they agree at `g ^ m` and `g ^ n` for some `m < n`.
+  obtain ⟨m, n, hmn, h⟩ := Set.Finite.exists_lt_map_eq_of_forall_mem
+    (f := fun (n : ℕ) i ↦ f i (g ^ n)) (fun n i ↦ Set.mem_range_self (g ^ n))
+    (Set.Finite.pi' fun i ↦ (isCompact_range (f i).continuous).finite_of_discrete)
+  refine ⟨n - m, Nat.sub_ne_zero_of_lt hmn, fun i ↦ ?_⟩
+  have hi : f i (g ^ m) = f i (g ^ m * g ^ (n - m)) := by
+    rw [pow_mul_pow_sub g hmn.le]
+    exact congrFun h i
+  rw [(f i).apply_mul, left_eq_mul] at hi
+  exact smul_left_cancel (g ^ m) (hi.trans (smul_one _).symm)
+
 /-- The trivial cocycle `g ↦ 1`; its underlying crossed cocycle is the unit crossed cocycle
 (`TauCeti.NonabelianH1.Cocycle.toCrossedCocycle_one`). -/
 instance : One (Cocycle G A) :=
@@ -220,6 +242,25 @@ instance setoid : Setoid (Cocycle G A) where
 
 theorem equiv_iff {f f' : Cocycle G A} : f ≈ f' ↔ ∃ a : A, ∀ g, f' g = a⁻¹ * f g * g • a :=
   Iff.rfl
+
+/-- If `n` acts trivially on `A` and the value at `n` of a cocycle is central, then each
+cohomologous cocycle has the same value at `n`. -/
+theorem apply_eq_of_equiv_of_mem_center {f f' : Cocycle G A} (h : f ≈ f') {n : G}
+    (hn : ∀ a : A, n • a = a) (hf : f n ∈ Subgroup.center A) : f' n = f n := by
+  obtain ⟨a, ha⟩ := equiv_iff.1 h
+  rw [ha, hn, mul_assoc, ← Subgroup.mem_center_iff.1 hf a, inv_mul_cancel_left]
+
+/-- If the value of a cocycle at `n` is central and the conjugate `w n w⁻¹` acts trivially, then the
+value at `w n w⁻¹` is the translate by `w` of the value at `n`. -/
+theorem apply_conj_of_mem_center (f : Cocycle G A) (w : G) {n : G}
+    (hn : ∀ a : A, (w * n * w⁻¹) • a = a) (hf : f n ∈ Subgroup.center A) :
+    f (w * n * w⁻¹) = w • f n := by
+  have hc (b : A) : b * w • f n = w • f n * b := by
+    simpa [smul_mul'] using congrArg (w • ·) (Subgroup.mem_center_iff.1 hf (w⁻¹ • b))
+  refine mul_right_cancel (b := f w) ?_
+  calc f (w * n * w⁻¹) * f w = f (w * n * w⁻¹ * w) := by rw [f.apply_mul (w * n * w⁻¹) w, hn]
+    _ = f w * w • f n := by rw [inv_mul_cancel_right, f.apply_mul]
+    _ = w • f n * f w := hc _
 
 section Twist
 
