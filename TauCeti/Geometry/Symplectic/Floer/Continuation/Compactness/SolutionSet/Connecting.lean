@@ -97,6 +97,20 @@ theorem mem_connectingCylinderSet {J : ℝ × ℝ → V → AlmostComplexStructu
         TendstoUniformly (fun s t ↦ u (s, t)) xp atTop :=
   .rfl
 
+/-- The Floer cylinders between two loops depend only on the Hamiltonian vector fields of the
+components of the perturbation. In particular they do not change when functions on the domain are
+added to these components. -/
+theorem connectingCylinderSet_eq_of_hamiltonianVectorField_eq
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt Ks' Kt' : ℝ × ℝ → V → ℝ}
+    (hs : ∀ z, ω.hamiltonianVectorField (Ks z) = ω.hamiltonianVectorField (Ks' z))
+    (ht : ∀ z, ω.hamiltonianVectorField (Kt z) = ω.hamiltonianVectorField (Kt' z)) :
+    ω.connectingCylinderSet J Ks Kt B xm xp = ω.connectingCylinderSet J Ks' Kt' B xm xp := by
+  have hD (u : ℝ × ℝ → V) (z : ℝ × ℝ) :
+      ω.perturbedFDeriv Ks Kt u z = ω.perturbedFDeriv Ks' Kt' u z :=
+    ContinuousLinearMap.ext fun v ↦ by rw [perturbedFDeriv_apply, perturbedFDeriv_apply, hs, ht]
+  ext u
+  simp only [mem_connectingCylinderSet, mem_floerCylinderSet, floerEnergyDensity_def, hD]
+
 /-- **A Floer cylinder determines its ends.** If `u` is a Floer cylinder from `x₋` to `x₊` and from
 `x₋'` to `x₊'`, then `x₋ = x₋'` and `x₊ = x₊'`. -/
 theorem eq_and_eq_of_mem_connectingCylinderSet {J : ℝ × ℝ → V → AlmostComplexStructure V}

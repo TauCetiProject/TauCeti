@@ -118,6 +118,28 @@ structure IsConnectingTrajectory (ω : SymplecticForm V) (H : ℝ → V → ℝ)
   /-- The loops converge uniformly to `x₁` at the positive end. -/
   tendstoUniformly_atTop : TendstoUniformly (fun s t ↦ u (s, t)) x₁ atTop
 
+/-- The connecting trajectories depend only on the Hamiltonian vector fields. In particular those of
+`H` and `H + c(t)` are the same. -/
+theorem isConnectingTrajectory_iff_of_hamiltonianVectorField_eq {ω : SymplecticForm V}
+    {H H' : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V} {K : Set V} {x₀ x₁ : ℝ → V}
+    {u : ℝ × ℝ → V} (h : ∀ t, ω.hamiltonianVectorField (H t) = ω.hamiltonianVectorField (H' t)) :
+    ω.IsConnectingTrajectory H J K x₀ x₁ u ↔ ω.IsConnectingTrajectory H' J K x₀ x₁ u := by
+  have hD (z : ℝ × ℝ) : ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z =
+      ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H' w.2) u z :=
+    ContinuousLinearMap.ext fun v ↦ by rw [perturbedFDeriv_apply, perturbedFDeriv_apply, h]
+  have hE (z : ℝ × ℝ) : ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z =
+      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H' w.2) u z := by
+    rw [floerEnergyDensity_def, floerEnergyDensity_def, hD]
+  constructor
+  · exact fun hu ↦ { hu with
+      isComplexLinearMap := fun z ↦ hD z ▸ hu.isComplexLinearMap z
+      lintegral_floerEnergyDensity_ne_top := by
+        simpa only [hE] using hu.lintegral_floerEnergyDensity_ne_top }
+  · exact fun hu ↦ { hu with
+      isComplexLinearMap := fun z ↦ (hD z).symm ▸ hu.isComplexLinearMap z
+      lintegral_floerEnergyDensity_ne_top := by
+        simpa only [hE] using hu.lintegral_floerEnergyDensity_ne_top }
+
 namespace IsConnectingTrajectory
 
 variable {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}

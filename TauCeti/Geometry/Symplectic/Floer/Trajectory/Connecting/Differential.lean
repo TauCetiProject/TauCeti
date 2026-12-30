@@ -160,6 +160,22 @@ theorem floerMatrix_congr {H' : ℝ → V → ℝ} {J' : ℝ → V → AlmostCom
       fun hu ↦ { hu with isComplexLinearMap z := hJ z.2 (hu.mem z) ▸ hu.isComplexLinearMap z }⟩
   rw [floerMatrix_apply, floerMatrix_apply, ConnectingModuliSpace, ConnectingModuliSpace, hS]
 
+/-- The entries of the Floer matrix depend only on the Hamiltonian vector fields, the almost complex
+structures and the loops of the two orbits. In particular they are the same for `H` and
+`H + c(t)`. -/
+theorem floerMatrix_apply_eq_of_hamiltonianVectorField_eq {H' : ℝ → V → ℝ}
+    (hH' : ContDiff ℝ 2 (uncurry H'))
+    (h : ∀ t, ω.hamiltonianVectorField (H t) = ω.hamiltonianVectorField (H' t))
+    {x' y' : ω.periodicOrbitsIn H' K} (hx : x.val = x'.val) (hy : y.val = y'.val) :
+    ω.floerMatrix J K hH x y = ω.floerMatrix J K hH' x' y' := by
+  have hS : ω.connectingTrajectorySpace H J K x y = ω.connectingTrajectorySpace H' J K x' y' := by
+    ext u
+    rw [mem_connectingTrajectorySpace, mem_connectingTrajectorySpace,
+      isConnectingTrajectory_iff_of_hamiltonianVectorField_eq h, hx, hy]
+  rw [floerMatrix_apply, floerMatrix_apply, ConnectingModuliSpace, ConnectingModuliSpace, hS,
+    floerDegree_eq_of_hamiltonianVectorField_eq hH hH' h hx,
+    floerDegree_eq_of_hamiltonianVectorField_eq hH hH' h hy]
+
 /-- Once-broken trajectories in a closed set `K` between orbits in `K`, sorted by their intermediate
 orbit, which is a one-periodic orbit in `K`. -/
 private def brokenModuliSpaceEquiv (hK : IsClosed K) (x z : ω.periodicOrbitsIn H K) :

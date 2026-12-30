@@ -101,6 +101,16 @@ theorem floerDegree_congr {H' : ℝ → V → ℝ} {K' : Set V} (hH : ContDiff �
     floerDegree hH x = floerDegree hH' x' := by
   rw [floerDegree_def, floerDegree_def, ω.orbitConleyZehnderIndex_congr hH _ hH' _ h hx]
 
+/-- The degree of an orbit depends only on the Hamiltonian vector fields and on the loop. In
+particular it is the same for `H` and `H + c(t)`. -/
+theorem floerDegree_eq_of_hamiltonianVectorField_eq {H' : ℝ → V → ℝ} {K' : Set V}
+    (hH : ContDiff ℝ 2 (uncurry H)) (hH' : ContDiff ℝ 2 (uncurry H'))
+    (h : ∀ t, ω.hamiltonianVectorField (H t) = ω.hamiltonianVectorField (H' t))
+    {x : ω.periodicOrbitsIn H K} {x' : ω.periodicOrbitsIn H' K'} (hx : x.val = x'.val) :
+    floerDegree hH x = floerDegree hH' x' := by
+  rw [floerDegree_def, floerDegree_def,
+    ω.orbitConleyZehnderIndex_eq_of_hamiltonianVectorField_eq hH _ hH' _ h hx]
+
 /-- **The degree of an orbit does not depend on the time origin**, for `H` of period one in time. -/
 theorem floerDegree_rotate {hH : ContDiff ℝ 2 (uncurry H)} (hHp : Periodic H 1) (a : ℝ)
     (x : ω.periodicOrbitsIn H K) :

@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Data.ZMod.Defs
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Rigid.Index
 import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
@@ -40,10 +41,15 @@ results are about data `(J, 0, H_{(s, t)})` that are smooth, of period one in `t
   integrable on `ℝ × [0, 1]`, the continuation map sends the vectors supported on the orbits of
   action at least `a` to vectors supported on the orbits of action at least `a - ∫ b`
   (`sub_integral_le_hamiltonianAction_of_vecMul_continuationMatrix_ne_zero`, in the namespace
-  `TauCeti.SymplecticForm`). For the linear homotopy from `H₋` to `H₊` the shift is `∫₀¹ h` if
+  `TauCeti.SymplecticForm`). For a homotopy `H_{(s, t)} = K_{β(s)}(t, ·)` along a path `K_ϑ` from
+  `H₋` to `H₊`, with `β` nondecreasing from `0` to `1`, the shift is `∫₀¹ k` if
+  `-∂_ϑ K_ϑ(t, ·) ≤ k(t)` on `B`, whatever `β` is
+  (`hamiltonianAction_le_add_integral_of_continuationMatrix_reparam_ne_zero`, in the namespace
+  `TauCeti.SymplecticForm`). For the linear homotopy from `H₋` to `H₊` it is `∫₀¹ h` if
   `H₋_t - H₊_t ≤ h(t)` on `B` for `t ∈ [0, 1]`, where `h` is integrable on `[0, 1]`
   (`hamiltonianAction_le_add_integral_of_continuationMatrix_continuationHomotopy_ne_zero`, in the
-  namespace `TauCeti.SymplecticForm`).
+  namespace `TauCeti.SymplecticForm`). The last two bounds are attained when `H₊ - H₋` is a function
+  of time, see `TauCeti.Geometry.Symplectic.Floer.Continuation.Matrix.AddConst`.
 
 The results below assume moreover that `V` is a complex inner product space with
 `ω = Im ⟪·, ·⟫`, that `J` is compatible with `ω`, that the suspended Hamiltonian vector fields of
@@ -180,6 +186,32 @@ theorem nonempty_connectingCylinderSet_of_continuationMatrix_ne_zero {x y}
   by_contra hne
   exact h (by simp [not_nonempty_iff_eq_empty.1 hne])
 
+/-- The entries of the continuation matrix depend only on the Hamiltonian vector fields, the almost
+complex structures and the loops of the two orbits. In particular they do not change when functions
+on the domain are added to the components of the perturbation, and functions of time to the
+Hamiltonians of the ends. -/
+theorem continuationMatrix_apply_eq_of_hamiltonianVectorField_eq
+    {Ks' Kt' : ℝ × ℝ → V → ℝ} {Hm' Hp' : ℝ → V → ℝ}
+    (hHm' : ContDiff ℝ 2 (uncurry Hm')) (hHp' : ContDiff ℝ 2 (uncurry Hp'))
+    (hs : ∀ z, ω.hamiltonianVectorField (Ks z) = ω.hamiltonianVectorField (Ks' z))
+    (ht : ∀ z, ω.hamiltonianVectorField (Kt z) = ω.hamiltonianVectorField (Kt' z))
+    (hm : ∀ t, ω.hamiltonianVectorField (Hm t) = ω.hamiltonianVectorField (Hm' t))
+    (hp : ∀ t, ω.hamiltonianVectorField (Hp t) = ω.hamiltonianVectorField (Hp' t))
+    {x : ω.periodicOrbitsIn Hm B} {x' : ω.periodicOrbitsIn Hm' B}
+    {y : ω.periodicOrbitsIn Hp B} {y' : ω.periodicOrbitsIn Hp' B}
+    (hx : x.val = x'.val) (hy : y.val = y'.val) :
+    ω.continuationMatrix J Ks Kt hHm hHp B x y =
+      ω.continuationMatrix J Ks' Kt' hHm' hHp' B x' y' := by
+  have hix := ω.orbitConleyZehnderIndex_eq_of_hamiltonianVectorField_eq hHm
+    (periodicOrbitsIn.continuous x) hHm' (periodicOrbitsIn.continuous x') hm hx
+  have hiy := ω.orbitConleyZehnderIndex_eq_of_hamiltonianVectorField_eq hHp
+    (periodicOrbitsIn.continuous y) hHp' (periodicOrbitsIn.continuous y') hp hy
+  by_cases h : ω.orbitConleyZehnderIndex hHm' (periodicOrbitsIn.continuous x') =
+      ω.orbitConleyZehnderIndex hHp' (periodicOrbitsIn.continuous y')
+  · rw [continuationMatrix_apply_of_eq h, continuationMatrix_apply_of_eq (by rwa [hix, hiy]),
+      connectingCylinderSet_eq_of_hamiltonianVectorField_eq hs ht, hx, hy]
+  · rw [continuationMatrix_apply_of_ne h, continuationMatrix_apply_of_ne (by rwa [hix, hiy])]
+
 end Defs
 
 section Action
@@ -232,6 +264,93 @@ theorem sub_integral_le_hamiltonianAction_of_vecMul_continuationMatrix_ne_zero
 
 end Homotopy
 
+section Reparam
+
+variable {J : ℝ × ℝ → V → AlmostComplexStructure V} {K : ℝ × ℝ → V → ℝ} {β : ℝ → ℝ} {R : ℝ}
+  {u₀ : ℝ × ℝ → V}
+  (hcyl : IsCylindricalNearEnds J (fun _ _ ↦ 0) (fun z ↦ K (β z.1, z.2)) Jm Jp Hm Hp R u₀)
+  (hK : ContDiff ℝ (⊤ : ℕ∞) (uncurry K)) (hβ : ContDiff ℝ (⊤ : ℕ∞) β) (hβm : Monotone β)
+  (hβ₀ : ∀ s ≤ -R, β s = 0) (hβ₁ : ∀ s, R ≤ s → β s = 1)
+  (hJ : ContDiff ℝ (⊤ : ℕ∞)
+    fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+  (hKper : ∀ θ t, K (θ, t + 1) = K (θ, t))
+  (hB : IsCompact B) (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x))
+include hcyl hK hβ hβm hβ₀ hβ₁ hJ hKper hB hJt
+
+/-- **The action shift of the continuation map of a reparametrized path.** Let `K_ϑ`,
+`ϑ ∈ [0, 1]`, be a smooth path of Hamiltonians of period one in `t` from `H₋` to `H₊`, let `β` be a
+nondecreasing smooth function equal to `0` for `s ≤ -R` and to `1` for `s ≥ R`, and let `J` be
+smooth, cylindrical near the ends and tamed by `ω` on the compact set `B`. Suppose that
+`-∂_ϑ K_ϑ(t, x) ≤ k(t)` for `x ∈ B`, where `k` is integrable on `[0, 1]`. If the entry at `(x, y)`
+of the continuation matrix of the homotopy `H_{(s, t)} = K_{β(s)}(t, ·)` is not zero, then
+`A(x) ≤ A(y) + ∫₀¹ k`. The bound does not depend on `β`. -/
+theorem hamiltonianAction_le_add_integral_of_continuationMatrix_reparam_ne_zero {k : ℝ → ℝ}
+    (hki : IntegrableOn k (Icc 0 1))
+    (hk : ∀ θ ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1, ∀ x ∈ B, -deriv (fun θ ↦ K (θ, t) x) θ ≤ k t)
+    {x y} (h : ω.continuationMatrix J (fun _ _ ↦ 0) (fun z ↦ K (β z.1, z.2)) hHm hHp B x y ≠ 0) :
+    ω.hamiltonianAction Hm x ≤ ω.hamiltonianAction Hp y + ∫ t in Icc 0 1, k t := by
+  -- Bound `-∂_s H = -β'(s) ∂_ϑ K` by `b(s, t) = β'(s) k(t)`. As `∫ β' = 1`, its integral is
+  -- `∫₀¹ k`.
+  have hβd : Differentiable ℝ β := hβ.differentiable (by simp)
+  have hsupp : HasCompactSupport (deriv β) := .intro isCompact_Icc (K := Icc (-R) R) fun s hs ↦ by
+    rcases not_and_or.1 hs with hs | hs
+    · have h0 : β =ᶠ[nhds s] fun _ ↦ 0 := (eventually_le_nhds (not_le.1 hs)).mono hβ₀
+      rw [h0.deriv_eq, deriv_const]
+    · have h1 : β =ᶠ[nhds s] fun _ ↦ 1 := (eventually_ge_nhds (not_le.1 hs)).mono hβ₁
+      rw [h1.deriv_eq, deriv_const]
+  have hβi : Integrable (deriv β) :=
+    (hβ.continuous_deriv (by simp)).integrable_of_hasCompactSupport hsupp
+  have hβ1 : ∫ s, deriv β s = 1 := by
+    simpa using integral_of_hasDerivAt_of_tendsto (fun s ↦ (hβd s).hasDerivAt) hβi
+      (tendsto_const_nhds.congr' ((eventually_le_atBot (-R)).mono fun s hs ↦ (hβ₀ s hs).symm))
+      (tendsto_const_nhds.congr' ((eventually_ge_atTop R).mono fun s hs ↦ (hβ₁ s hs).symm))
+  have hvol : (volume : Measure (ℝ × ℝ)) = volume.prod volume := Measure.volume_eq_prod ℝ ℝ
+  have hint : ∫ z in (univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1, deriv β z.1 * k z.2 =
+      ∫ t in Icc 0 1, k t := by
+    rw [hvol, setIntegral_prod_mul, setIntegral_univ, hβ1, one_mul]
+  have hrange (s : ℝ) : β s ∈ Icc (0 : ℝ) 1 :=
+    ⟨(hβ₀ _ (min_le_right s (-R))).symm.trans_le (hβm (min_le_left _ _)),
+      (hβm (le_max_left s R)).trans_eq (hβ₁ _ (le_max_right _ _))⟩
+  rw [← hint]
+  refine hamiltonianAction_le_add_integral_of_continuationMatrix_ne_zero hcyl
+    (hK.comp (((hβ.comp (contDiff_fst.comp contDiff_fst)).prodMk
+      (contDiff_snd.comp contDiff_fst)).prodMk contDiff_snd)) hJ (fun s t ↦ hKper (β s) t) hB hJt
+    ?_ (fun z hz x hx ↦ ?_) h
+  · rw [IntegrableOn, hvol, ← Measure.prod_restrict]
+    exact hβi.integrableOn.mul_prod hki
+  · -- The chain rule: `∂_s H = β'(s) ∂_ϑ K(β(s), t)`.
+    have hKx : ContDiff ℝ (⊤ : ℕ∞) fun w ↦ K w x := hK.comp (contDiff_id.prodMk contDiff_const)
+    have hHx : DifferentiableAt ℝ (fun w : ℝ × ℝ ↦ K (β w.1, w.2) x) z :=
+      (hKx.comp ((hβ.comp contDiff_fst).prodMk contDiff_snd)).differentiable (by simp) z
+    have hchain : deriv (fun s ↦ K (β s, z.2) x) z.1 =
+        deriv (fun θ ↦ K (θ, z.2) x) (β z.1) * deriv β z.1 :=
+      deriv_comp (h₂ := fun θ ↦ K (θ, z.2) x) z.1
+        ((hKx.comp (contDiff_id.prodMk contDiff_const)).differentiable (by simp) _) (hβd z.1)
+    rw [stdComplexLineReal_eq, fderiv_apply_mk_one_zero hHx, hchain, mul_comm, ← mul_neg]
+    exact mul_le_mul_of_nonneg_left (hk _ (hrange _) _ hz.2 x hx) hβm.deriv_nonneg
+
+/-- **The action shift of a path close to the linear one.** Under the hypotheses of
+`TauCeti.SymplecticForm.hamiltonianAction_le_add_integral_of_continuationMatrix_reparam_ne_zero`,
+suppose instead that `∂_ϑ K_ϑ ≥ H₊ - H₋ - ε` and `H₋ - H₊ ≤ h(t)` on `B`, where `h` is integrable on
+`[0, 1]`. If the entry of the continuation matrix at `(x, y)` is not zero, then
+`A(x) ≤ A(y) + ∫₀¹ h + ε`. -/
+theorem hamiltonianAction_le_add_integral_add_of_continuationMatrix_reparam_ne_zero {ε : ℝ}
+    (hε : ∀ θ ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1, ∀ x ∈ B,
+      Hp t x - Hm t x - ε ≤ deriv (fun θ ↦ K (θ, t) x) θ)
+    {h : ℝ → ℝ} (hhi : IntegrableOn h (Icc 0 1))
+    (hh : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x ∈ B, Hm t x - Hp t x ≤ h t) {x y}
+    (hne : ω.continuationMatrix J (fun _ _ ↦ 0) (fun z ↦ K (β z.1, z.2)) hHm hHp B x y ≠ 0) :
+    ω.hamiltonianAction Hm x ≤ ω.hamiltonianAction Hp y + ((∫ t in Icc 0 1, h t) + ε) := by
+  have hint : ∫ t in Icc (0 : ℝ) 1, (h t + ε) = (∫ t in Icc 0 1, h t) + ε := by
+    rw [integral_add hhi (integrable_const ε)]
+    simp
+  rw [← hint]
+  exact hamiltonianAction_le_add_integral_of_continuationMatrix_reparam_ne_zero hcyl hK hβ hβm hβ₀
+    hβ₁ hJ hKper hB hJt (k := fun t ↦ h t + ε) (hhi.add (integrable_const ε))
+    (fun θ hθ t ht x hx ↦ by linarith [hε θ hθ t ht x hx, hh t ht x hx]) hne
+
+end Reparam
+
 /-- **The action shift of the continuation map of the linear homotopy.** Let `H₋` and `H₊` be smooth
 Hamiltonians of period one in time with `H₋_t - H₊_t ≤ h(t)` on the compact set `B` for
 `t ∈ [0, 1]`, where `h` is integrable on `[0, 1]`, and let `J₋` and `J₊` be smooth families of
@@ -250,26 +369,22 @@ theorem hamiltonianAction_le_add_integral_of_continuationMatrix_continuationHomo
     (hne : ω.continuationMatrix (continuationAlmostComplex h₀ Jm Jp hJmt hJpt) (fun _ _ ↦ 0)
       (continuationHomotopy Hm Hp) hHm hHp B x y ≠ 0) :
     ω.hamiltonianAction Hm x ≤ ω.hamiltonianAction Hp y + ∫ t in Icc 0 1, h t := by
-  -- Bound `-∂_s H = β'(s) (H₋ - H₊)` by `b(s, t) = β'(s) h(t)`. As `∫ β' = 1`, its integral is
-  -- `∫₀¹ h`.
-  have hd {G : ℝ → V → ℝ} (hG : ContDiff ℝ 2 (uncurry G)) (t : ℝ) (x : V) :
-      DifferentiableAt ℝ (fun t ↦ G t x) t :=
-    (hG.comp (contDiff_id.prodMk contDiff_const)).differentiable two_ne_zero t
-  have hvol : (volume : Measure (ℝ × ℝ)) = volume.prod volume := Measure.volume_eq_prod ℝ ℝ
-  have hint : ∫ z in (univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1, deriv smoothTransition z.1 * h z.2 =
-      ∫ t in Icc 0 1, h t := by
-    rw [hvol, setIntegral_prod_mul, setIntegral_univ, smoothTransition.integral_deriv, one_mul]
-  rw [← hint]
-  refine hamiltonianAction_le_add_integral_of_continuationMatrix_ne_zero
-    (isCylindricalNearEnds_continuationHomotopy h₀ (hJm.of_le (by simp)) (hJp.of_le (by simp))
-      hHm hHp 0) (contDiff_uncurry_continuationHomotopy hHms hHps)
-    (contDiff_continuationAlmostComplex h₀ hJm hJp) (continuationHomotopy_add_one hHmper hHpper)
-    hB (fun z x _ ↦ tames_continuationAlmostComplex h₀ z x) ?_ (fun z hz x hx ↦ ?_) hne
-  · rw [IntegrableOn, hvol, ← Measure.prod_restrict]
-    exact smoothTransition.integrable_deriv.integrableOn.mul_prod hhi
-  · rw [fderiv_continuationHomotopy_stdComplexLineReal (hd hHm _ _) (hd hHp _ _), ← mul_neg,
-      neg_sub]
-    exact mul_le_mul_of_nonneg_left (hh z.2 hz.2 x hx) (smoothTransition.deriv_nonneg z.1)
+  -- The linear homotopy is the reparametrization by `β` of the path `ϑ ↦ H₋ + ϑ (H₊ - H₋)`, whose
+  -- derivative is `H₊ - H₋`.
+  have hK : (fun z : ℝ × ℝ ↦ linearHomotopy id Hm Hp (smoothTransition z.1, z.2)) =
+      continuationHomotopy Hm Hp := by
+    funext z x
+    simp [linearHomotopy_def, continuationHomotopy_def]
+  have hcyl := isCylindricalNearEnds_continuationHomotopy h₀ (hJmt := hJmt) (hJpt := hJpt)
+    (hJm.of_le (by simp)) (hJp.of_le (by simp)) hHm hHp 0
+  rw [← hK] at hne hcyl
+  refine hamiltonianAction_le_add_integral_of_continuationMatrix_reparam_ne_zero hcyl
+    (contDiff_uncurry_linearHomotopy contDiff_id hHms hHps) smoothTransition.contDiff
+    smoothTransition.monotone (fun s hs ↦ smoothTransition.zero_of_nonpos (by linarith))
+    (fun s hs ↦ smoothTransition.one_of_one_le hs) (contDiff_continuationAlmostComplex h₀ hJm hJp)
+    (fun θ t ↦ funext fun x ↦ by simp [linearHomotopy_def, hHmper t, hHpper t]) hB
+    (fun z x _ ↦ tames_continuationAlmostComplex h₀ z x) hhi (fun θ _ t ht x hx ↦ ?_) hne
+  simpa [linearHomotopy_def] using hh t ht x hx
 
 end Action
 

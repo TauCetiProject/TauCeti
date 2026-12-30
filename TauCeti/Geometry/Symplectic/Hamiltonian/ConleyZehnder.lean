@@ -175,6 +175,17 @@ theorem orbitConleyZehnderIndex_congr {H' : ℝ → V → ℝ} {x' : ℝ → V}
   subst hHH' hxx'
   rfl
 
+/-- The Conley–Zehnder index of an orbit depends only on the Hamiltonian vector fields and on the
+loop. In particular it is the same for `H` and `H + c(t)`. -/
+theorem orbitConleyZehnderIndex_eq_of_hamiltonianVectorField_eq {H' : ℝ → V → ℝ} {x' : ℝ → V}
+    (hH : ContDiff ℝ 2 (uncurry H)) (hx : Continuous x) (hH' : ContDiff ℝ 2 (uncurry H'))
+    (hx' : Continuous x')
+    (h : ∀ t, ω.hamiltonianVectorField (H t) = ω.hamiltonianVectorField (H' t)) (hxx' : x = x') :
+    ω.orbitConleyZehnderIndex hH hx = ω.orbitConleyZehnderIndex hH' hx' := by
+  subst hxx'
+  rw [orbitConleyZehnderIndex_def, orbitConleyZehnderIndex_def]
+  exact ω.conleyZehnderIndex_congr _ _ _ fun t ↦ by simp only [linearizedFlowPath_apply, h]
+
 /-! ### Reflection -/
 
 /-- **The reflection identity for Hamiltonian orbits.** Let `H` be a jointly `C²` Hamiltonian of

@@ -36,7 +36,12 @@ whenever the matrix is zero.
   the tensor product of `M` with the Floer complex, as proved in
   `TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Complex.Tensor`.
 * **Comparison.** A bijection of the orbits that preserves the degrees and the entries of the Floer
-  matrices identifies the Floer complexes (`TauCeti.SymplecticForm.floerComplexIsoOfEquiv`).
+  matrices identifies the Floer complexes (`TauCeti.SymplecticForm.floerComplexIsoOfEquiv`). If it
+  lowers the action `𝒜_H` of every orbit by `δ`, it carries the level `b` of the action filtration
+  of the homology below onto the level `b - δ`
+  (`TauCeti.SymplecticForm.map_floerHomologyFiltration_floerComplexIsoOfEquiv`) and lowers every
+  spectral invariant by `δ`
+  (`TauCeti.SymplecticForm.spectralInvariant_homologyMap_floerComplexIsoOfEquiv`).
 * **The action filtration.** The action functional that decreases along the differential is
   `𝒜_H = -A`, for `A` the action `TauCeti.SymplecticForm.hamiltonianAction`: the Floer matrix
   raises `A` (`TauCeti.SymplecticForm.hamiltonianAction_lt_of_floerMatrix_ne_zero`), which the
@@ -241,6 +246,53 @@ theorem floerComplexIsoOfEquiv_inv_f_floerComplexBasis (n : ℤ)
     gradedMatrixComplexIsoOfEquiv_inv_f_basis,
     floerComplexIsoGradedMatrixComplex_inv_f_gradedMatrixComplexBasis]
 
+/-- The inverse of the isomorphism of a bijection `e` of the orbits is the isomorphism of the
+inverse bijection. -/
+theorem floerComplexIsoOfEquiv_symm :
+    (floerComplexIsoOfEquiv hDD hDD' e hdeg hmat).symm =
+      floerComplexIsoOfEquiv hDD' hDD e.symm
+        (fun y ↦ by rw [← hdeg, e.apply_symm_apply])
+        (by rw [← hmat, submatrix_submatrix, Equiv.self_comp_symm, submatrix_id_id]) := by
+  ext n : 3
+  refine (floerComplexBasis hDD' n).ext fun y ↦ ?_
+  rw [Iso.symm_hom, floerComplexIsoOfEquiv_inv_f_floerComplexBasis,
+    floerComplexIsoOfEquiv_hom_f_floerComplexBasis]
+
+/-- The coefficient of the image of a chain at the orbit `e x` is the coefficient of the chain at
+the orbit `x`. -/
+theorem twistedCochainComplexXEquiv_floerComplexIsoOfEquiv_hom_f_apply (n : ℤ)
+    (f : (floerComplex hDD).X n) (x : ω.periodicOrbitsIn H K) :
+    (twistedCochainComplexXEquiv (TwistingCocycle.mem_graded _) (TwistingCocycle.twisting _)
+        (isDGAlgebra_trivialGrading (ZMod 2)).isDGRightModule n
+        (((floerComplexIsoOfEquiv hDD hDD' e hdeg hmat).hom.f n).hom f) :
+          ω.periodicOrbitsIn H' K' → ZMod 2) (e x) =
+      (twistedCochainComplexXEquiv (TwistingCocycle.mem_graded _) (TwistingCocycle.twisting _)
+        (isDGAlgebra_trivialGrading (ZMod 2)).isDGRightModule n f :
+          ω.periodicOrbitsIn H K → ZMod 2) x := by
+  classical
+  by_cases hx : floerDegree hH x = n
+  · -- Both sides are linear in the chain, and agree on the orbits.
+    rw [← floerComplexBasis_repr_apply hDD n f ⟨x, hx⟩,
+      ← floerComplexBasis_repr_apply hDD' n _ ⟨e x, (hdeg x).trans hx⟩]
+    refine LinearMap.congr_fun (f := (floerComplexBasis hDD' n).coord _ ∘ₗ
+        ((floerComplexIsoOfEquiv hDD hDD' e hdeg hmat).hom.f n).hom)
+      (g := (floerComplexBasis hDD n).coord _) ((floerComplexBasis hDD n).ext fun y ↦ ?_) f
+    rw [LinearMap.comp_apply, floerComplexIsoOfEquiv_hom_f_floerComplexBasis, Basis.coord_apply,
+      Basis.coord_apply, Basis.repr_self, Basis.repr_self, Finsupp.single_apply,
+      Finsupp.single_apply]
+    simp only [Subtype.ext_iff, e.apply_eq_iff_eq]
+  · -- A chain of degree `n` has no component at an orbit of another degree.
+    have h0 {H₀ : ℝ → V → ℝ} {J₀ : ℝ → V → AlmostComplexStructure V} {K₀ : Set V}
+        {hH₀ : ContDiff ℝ 2 (uncurry H₀)} [Fintype (ω.periodicOrbitsIn H₀ K₀)]
+        (hD₀ : ω.floerMatrix J₀ K₀ hH₀ * ω.floerMatrix J₀ K₀ hH₀ = 0) (g : (floerComplex hD₀).X n)
+        {y : ω.periodicOrbitsIn H₀ K₀} (hy : floerDegree hH₀ y ≠ n) :
+        (twistedCochainComplexXEquiv (TwistingCocycle.mem_graded _) (TwistingCocycle.twisting _)
+          (isDGAlgebra_trivialGrading (ZMod 2)).isDGRightModule n g :
+            ω.periodicOrbitsIn H₀ K₀ → ZMod 2) y = 0 :=
+      ((mem_trivialGrading_iff _ _).1 (mem_twistedTotalGrading_iff.1 (Subtype.property _)
+        y)).resolve_left (by omega)
+    rw [h0 hDD _ hx, h0 hDD' _ fun h ↦ hx ((hdeg x).symm.trans h)]
+
 end OfEquiv
 
 /-! ### Ranks of Floer homology -/
@@ -303,6 +355,75 @@ abbrev floerHomologyFiltration (n : ℤ) (b : ℝ) :
       (isDGAlgebra_trivialGrading (ZMod 2)).map_one_eq_zero).actionHomologyFiltration
     (isDGAlgebra_trivialGrading (ZMod 2)).isDGRightModule
     (fun x : ω.periodicOrbitsIn H K ↦ -ω.hamiltonianAction H x) n b
+
+section OfEquiv
+
+variable {H' : ℝ → V → ℝ} {J' : ℝ → V → AlmostComplexStructure V} {K' : Set V}
+  {hH' : ContDiff ℝ 2 (uncurry H')} [Fintype (ω.periodicOrbitsIn H' K')]
+  (hDD' : ω.floerMatrix J' K' hH' * ω.floerMatrix J' K' hH' = 0)
+  (e : ω.periodicOrbitsIn H K ≃ ω.periodicOrbitsIn H' K')
+  (hdeg : ∀ x, floerDegree hH' (e x) = floerDegree hH x)
+  (hmat : (ω.floerMatrix J' K' hH').submatrix e e = ω.floerMatrix J K hH) {δ : ℝ}
+  (hδ : ∀ x, ω.hamiltonianAction H' (e x) = ω.hamiltonianAction H x + δ)
+
+include hδ in
+/-- If a bijection `e` of the orbits preserves the degrees and the entries of the Floer matrices,
+and lowers the action `𝒜 = -A` of every orbit by `δ`, the isomorphism on Floer homology carries the
+level `b` into the level `b - δ`. This is one inclusion of
+`TauCeti.SymplecticForm.map_floerHomologyFiltration_floerComplexIsoOfEquiv`. -/
+private theorem map_floerHomologyFiltration_floerComplexIsoOfEquiv_le (n : ℤ) (b : ℝ) :
+    (floerHomologyFiltration hDD n b).map (HomologicalComplex.homologyMap
+        (floerComplexIsoOfEquiv hDD hDD' e hdeg hmat).hom n).hom ≤
+      floerHomologyFiltration hDD' n (b - δ) := by
+  rw [floerHomologyFiltration, floerHomologyFiltration,
+    TwistingCocycle.actionHomologyFiltration_def, TwistingCocycle.actionHomologyFiltration_def]
+  refine HomologicalComplex.map_moduleCatHomologyImage_le _ ?_
+  rintro _ ⟨f, hf, rfl⟩
+  rw [SetLike.mem_coe, TwistingCocycle.mem_actionFiltration_generatorSubmodule_iff] at hf
+  rw [TwistingCocycle.mem_actionFiltration_generatorSubmodule_iff]
+  intro y hy
+  obtain ⟨x, rfl⟩ := e.surjective y
+  rw [twistedCochainComplexXEquiv_floerComplexIsoOfEquiv_hom_f_apply]
+  exact hf x (by linarith [hδ x])
+
+include hδ in
+/-- **A bijection of the orbits that shifts the action shifts the action filtration.** If `e`
+preserves the degrees and the entries of the Floer matrices, and lowers the action `𝒜 = -A` of every
+orbit by `δ`, the isomorphism on Floer homology carries the level `b` onto the level `b - δ`. -/
+theorem map_floerHomologyFiltration_floerComplexIsoOfEquiv (n : ℤ) (b : ℝ) :
+    (floerHomologyFiltration hDD n b).map (HomologicalComplex.homologyMap
+        (floerComplexIsoOfEquiv hDD hDD' e hdeg hmat).hom n).hom =
+      floerHomologyFiltration hDD' n (b - δ) := by
+  refine le_antisymm (map_floerHomologyFiltration_floerComplexIsoOfEquiv_le hDD hDD' e hdeg hmat hδ
+    n b) fun σ hσ ↦ ?_
+  -- The inverse isomorphism is that of `e.symm`, which raises the action by `δ`.
+  have hinv := map_floerHomologyFiltration_floerComplexIsoOfEquiv_le hDD' hDD e.symm
+    (fun y ↦ by rw [← hdeg, e.apply_symm_apply])
+    (by rw [← hmat, submatrix_submatrix, Equiv.self_comp_symm, submatrix_id_id]) (δ := -δ)
+    (fun y ↦ by
+      obtain ⟨x, rfl⟩ := e.surjective y
+      rw [e.symm_apply_apply, hδ, add_neg_cancel_right]) n (b - δ)
+  rw [sub_neg_eq_add, sub_add_cancel, ← floerComplexIsoOfEquiv_symm hDD hDD' e hdeg hmat] at hinv
+  exact ⟨_, hinv ⟨σ, hσ, rfl⟩, ConcreteCategory.congr_hom (HomologicalComplex.homologyMapIso
+    (floerComplexIsoOfEquiv hDD hDD' e hdeg hmat) n).inv_hom_id σ⟩
+
+include hδ in
+/-- **A bijection of the orbits that shifts the action shifts spectral invariants.** If `e`
+preserves the degrees and the entries of the Floer matrices, and lowers the action `𝒜 = -A` of every
+orbit by `δ`, the isomorphism on Floer homology lowers every spectral invariant by `δ`. -/
+theorem spectralInvariant_homologyMap_floerComplexIsoOfEquiv {n : ℤ}
+    (σ : (floerComplex hDD).homology n) :
+    spectralInvariant (floerHomologyFiltration hDD' n)
+        (HomologicalComplex.homologyMap (floerComplexIsoOfEquiv hDD hDD' e hdeg hmat).hom n σ) =
+      spectralInvariant (floerHomologyFiltration hDD n) σ - δ := by
+  rw [← spectralInvariant_comp_add_right, ← spectralInvariant_map_linearEquiv
+    (HomologicalComplex.homologyMapIso (floerComplexIsoOfEquiv hDD hDD' e hdeg hmat)
+      n).toLinearEquiv]
+  refine congrArg₂ spectralInvariant (funext fun b ↦ ?_) rfl
+  exact ((map_floerHomologyFiltration_floerComplexIsoOfEquiv hDD hDD' e hdeg hmat hδ n
+    (b + δ)).trans (by rw [add_sub_cancel_right])).symm
+
+end OfEquiv
 
 /-- **Spectrality.** The spectral invariant of a nonzero Floer homology class of degree `n`, the
 infimum of the levels at which it is represented, is the action `𝒜_H = -A` of a one-periodic orbit
