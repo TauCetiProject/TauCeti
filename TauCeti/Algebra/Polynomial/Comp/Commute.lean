@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import TauCeti.Algebra.Polynomial.Decomposition.Basic
 import TauCeti.Algebra.Polynomial.Degree.Comp
+import TauCeti.Algebra.Polynomial.Taylor
 
 /-!
 # Polynomials commuting under composition
@@ -46,11 +47,14 @@ The hypothesis on `n` is needed: over a field with `p` elements every polynomial
 * `Polynomial.eq_of_comp_comm_of_natDegree_eq_two`: at most one polynomial of each positive degree
   commutes with a given quadratic polynomial.
 * `Polynomial.comp_X_pow_eq_iff`: the nonconstant polynomials commuting with `X ^ n`.
+* `Polynomial.natDegree_eq_one_of_comp_X_add_C_eq`: a polynomial that commutes with a nontrivial
+  translation, of degree nonzero in the ring, has degree one.
 
 ## References
 
 * T. J. Rivlin, *Chebyshev Polynomials*, 2nd ed., Wiley, 1990, Theorems 4.2 and 4.3, pp. 194–195,
-  where the last two results are proved over `ℝ`.
+  where `Polynomial.eq_of_comp_comm_of_natDegree_eq_two` and `Polynomial.comp_X_pow_eq_iff` are
+  proved over `ℝ`.
 -/
 
 public section
@@ -173,5 +177,23 @@ theorem comp_X_pow_eq_iff {n k : ℕ} (hn : 2 ≤ n) (hn' : (n : R) ≠ 0) (hk :
     (by rwa [natDegree_X_pow]) (hg ▸ hk) ?_ ?_ h (hcomm hε)⟩
   · rw [natDegree_C_mul_X_pow k _ hlc, hg]
   · rw [leadingCoeff_C_mul_X_pow]
+
+/-- **Polynomials commuting with a translation.** Over a ring without zero divisors, let `f` commute
+with the translation `X + b`, where `b ≠ 0`. If `deg f` is nonzero in the ring, then `f` has degree
+one. The hypothesis on the degree is needed: over a field with `p` elements, `X ^ p` commutes with
+every translation. -/
+theorem natDegree_eq_one_of_comp_X_add_C_eq {S : Type*} [Ring S] [NoZeroDivisors S] {f : S[X]}
+    {b : S} (hb : b ≠ 0) (hf : (f.natDegree : S) ≠ 0)
+    (h : f.comp (X + C b) = (X + C b).comp f) : f.natDegree = 1 := by
+  by_contra h1
+  have h0 : f.natDegree ≠ 0 := fun h0 ↦ hf (by rw [h0, Nat.cast_zero])
+  have hlc : f.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr fun hf0 ↦ h0 (by simp [hf0])
+  -- Compare the coefficients of degree `deg f - 1 ≥ 1`.
+  have hnext := congrArg nextCoeff h
+  rw [← taylor_apply, nextCoeff_taylor, add_comp, X_comp, C_comp,
+    nextCoeff_of_natDegree_pos (p := f + C b) (by rw [natDegree_add_C]; omega), natDegree_add_C,
+    coeff_add, coeff_C_of_ne_zero (by omega), add_zero,
+    ← nextCoeff_of_natDegree_pos (Nat.pos_of_ne_zero h0), add_eq_left] at hnext
+  exact mul_ne_zero (mul_ne_zero hf hlc) hb hnext
 
 end Polynomial

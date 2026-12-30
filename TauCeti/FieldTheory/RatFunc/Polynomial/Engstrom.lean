@@ -27,6 +27,8 @@ The hypothesis on the degree cannot be dropped. Over the field with two elements
 * `TauCeti.RatFunc.engstrom`: Engstrom's theorem.
 * `TauCeti.RatFunc.relfinrank_inf_eq_relfinrank_adjoin_pair`: under the same hypothesis,
   `[F(G) : F(G) ∩ F(H)] = [F(G, H) : F(H)]`.
+* `Polynomial.exists_eq_comp_of_comp_eq_comp_of_natDegree_dvd`: if `U ∘ G = V ∘ H` has degree
+  nonzero in `F` and `deg G ∣ deg H`, then `H = W ∘ G`.
 
 ## Implementation notes
 
@@ -272,5 +274,24 @@ theorem relfinrank_inf_eq_relfinrank_adjoin_pair {G H : F[X]}
     _ = G.natDegree * H.natDegree := Nat.gcd_mul_lcm _ _
     _ = _ := by conv_lhs => rw [← h₂]
                 ring
+
+/-- Let `U ∘ G = V ∘ H` have degree nonzero in `F`. If the degree of `G` divides that of `H`, then
+`H` is a composite `W ∘ G`. -/
+theorem _root_.Polynomial.exists_eq_comp_of_comp_eq_comp_of_natDegree_dvd {G H U V : F[X]}
+    (hUV : U.comp G = V.comp H) (hdeg : ((U.comp G).natDegree : F) ≠ 0)
+    (hdvd : G.natDegree ∣ H.natDegree) : ∃ W : F[X], H = W.comp G := by
+  obtain ⟨A, -, hA, -, hAdeg, -⟩ := engstrom ⟨U.comp G, hdeg, IntermediateField.mem_inf.mpr
+    ⟨algebraMap_comp_mem_adjoin U G, hUV ▸ algebraMap_comp_mem_adjoin V H⟩⟩
+  obtain ⟨hAG, hAH⟩ := IntermediateField.mem_inf.mp (hA ▸ mem_adjoin_simple_self F _)
+  obtain ⟨W, hW⟩ := (mem_adjoin_polynomial_iff G A).mp hAG
+  obtain ⟨L, hL⟩ := (mem_adjoin_polynomial_iff H A).mp hAH
+  have hH : H.natDegree ≠ 0 := fun h ↦
+    hdeg (by rw [hUV, natDegree_comp, h, mul_zero, Nat.cast_zero])
+  -- `A` has the degree of `H`, so `A = L ∘ H` with `L` of degree one.
+  have hL1 : L.natDegree = 1 := by
+    rw [Nat.lcm_eq_right hdvd, hL, natDegree_comp] at hAdeg
+    exact (Nat.mul_eq_right hH).mp hAdeg
+  obtain ⟨L', -, -, hL'⟩ := exists_comp_eq_X_of_natDegree_eq_one hL1
+  exact ⟨L'.comp W, by rw [comp_assoc, ← hW, hL, ← comp_assoc, hL', X_comp]⟩
 
 end TauCeti.RatFunc

@@ -43,8 +43,17 @@ For the second result, a linear change of variable turns the quadratic polynomia
 `X ^ 2 - 2` is a rescaling of `T 2`. Since at most one polynomial of each positive degree commutes
 with a given quadratic polynomial, `s` determines all nonconstant polynomials commuting with it.
 
+Over any commutative ring, `T n (σ X) = σ ^ n T n (X)` when `σ ^ 2 = 1`
+(`Polynomial.chebyshev_T_comp_C_mul`). So the multiples `σ T m` and `τ T n` with
+`σ ^ 2 = τ ^ 2 = 1` commute exactly when `σ ^ (n - 1) = τ ^ (m - 1)`
+(`Polynomial.C_mul_chebyshev_T_comp_comm_iff`).
+
 ## Main results
 
+* `Polynomial.chebyshev_T_comp_C_mul`: `T n (σ p) = σ ^ n T n (p)` for `σ ^ 2 = 1`.
+* `Polynomial.C_mul_chebyshev_T_comp_C_mul_chebyshev_T`:
+  `τ T n ∘ σ T m = τ σ ^ n T (n m)` for `σ ^ 2 = 1`.
+* `Polynomial.C_mul_chebyshev_T_comp_comm_iff`: when `σ T m` and `τ T n` commute.
 * `Polynomial.comp_chebyshev_T_eq_iff`: the nonconstant polynomials commuting with `T n`.
 * `Polynomial.exists_comp_eq_X_pow_comp_or_chebyshev_T_comp`: the nonconstant polynomials
   commuting with a quadratic polynomial that commutes with some cubic polynomial.
@@ -62,6 +71,45 @@ public section
 namespace Polynomial
 
 open Chebyshev
+
+section Sign
+
+variable {R : Type*} [CommRing R] {σ τ : R}
+
+/-- `T n (σ p) = σ ^ n T n (p)` if `σ ^ 2 = 1`, because `T n` has the parity of `n`. -/
+theorem chebyshev_T_comp_C_mul (hσ : σ ^ 2 = 1) (n : ℕ) (p : R[X]) :
+    (T R n).comp (C σ * p) = C (σ ^ n) * (T R n).comp p := by
+  induction n using Nat.twoStepInduction with
+  | zero => simp
+  | one => simp
+  | more n h0 h1 =>
+    have hσC : (C σ : R[X]) ^ 2 = 1 := by rw [← C_pow, hσ, C_1]
+    push_cast at h1 ⊢
+    simp only [T_add_two, sub_comp, mul_comp, X_comp, ofNat_comp, h0, h1, C_pow]
+    linear_combination C σ ^ n * (T R n).comp p * hσC
+
+/-- `τ T n ∘ σ T m = τ σ ^ n T (n m)` if `σ ^ 2 = 1`. -/
+theorem C_mul_chebyshev_T_comp_C_mul_chebyshev_T (hσ : σ ^ 2 = 1) (τ : R) (m n : ℕ) :
+    (C τ * T R n).comp (C σ * T R m) = C (τ * σ ^ n) * T R (n * m : ℕ) := by
+  rw [mul_comp, C_comp, chebyshev_T_comp_C_mul hσ, ← T_mul, C_mul, mul_assoc, Nat.cast_mul]
+
+/-- Let `σ ^ 2 = τ ^ 2 = 1` and `m, n ≥ 1`. The polynomials `σ T m` and `τ T n` commute exactly when
+`σ ^ (n - 1) = τ ^ (m - 1)`. For instance `T 2` and `-T 2` do not commute if `2 ≠ 0`. -/
+theorem C_mul_chebyshev_T_comp_comm_iff (hσ : σ ^ 2 = 1) (hτ : τ ^ 2 = 1) {m n : ℕ} (hm : m ≠ 0)
+    (hn : n ≠ 0) : (C σ * T R m).comp (C τ * T R n) = (C τ * T R n).comp (C σ * T R m) ↔
+      σ ^ (n - 1) = τ ^ (m - 1) := by
+  have hστ : IsUnit (σ * τ) :=
+    (IsUnit.of_pow_eq_one hσ two_ne_zero).mul (IsUnit.of_pow_eq_one hτ two_ne_zero)
+  rw [C_mul_chebyshev_T_comp_C_mul_chebyshev_T hτ, C_mul_chebyshev_T_comp_C_mul_chebyshev_T hσ,
+    mul_comm n m, ← mul_pow_sub_one hm τ, ← mul_pow_sub_one hn σ, mul_left_comm τ σ,
+    ← mul_assoc σ τ, ← mul_assoc σ τ]
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
+  -- Compare the values at `1`.
+  have h1 := congrArg (eval 1) h
+  simp only [eval_mul, eval_C, T_eval_one, mul_one] at h1
+  exact (hστ.mul_left_cancel h1).symm
+
+end Sign
 
 section Commutant
 
@@ -169,11 +217,9 @@ theorem comp_chebyshev_T_eq_iff {R : Type*} [CommRing R] [IsDomain R] (h2 : (2 :
   · rintro (rfl | ⟨hodd, rfl⟩)
     · rw [← T_mul, ← T_mul, mul_comm]
     · -- `T n` is odd: `T n ∘ (-T k) = -(T n ∘ T k)`.
-      have hcomp (q : R[X]) : (T R n).comp q = (T R[X] n).eval q := by
-        rw [comp, eval₂_eq_eval_map, map_T]
-      rw [neg_comp, hcomp, T_eval_neg, Int.negOnePow_odd _ (by exact_mod_cast hodd), ← hcomp,
-        ← T_mul, ← T_mul, mul_comm]
-      simp
+      have hodd' : (T R n).comp (-T R k) = -(T R n).comp (T R k) := by
+        simpa [hodd.neg_one_pow] using chebyshev_T_comp_C_mul (σ := (-1 : R)) (by simp) n (T R k)
+      rw [neg_comp, hodd', ← T_mul, ← T_mul, mul_comm]
 
 end Commutant
 
