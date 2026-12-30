@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.DoubleCoset
 
 import Mathlib.Tactic.Group
-import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 
