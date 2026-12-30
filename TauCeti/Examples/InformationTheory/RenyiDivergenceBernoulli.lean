@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.InformationTheory.RenyiDivergence.Bernoulli
+public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.InformationTheory.RenyiDivergence.OneHalf
 import TauCeti.InformationTheory.Hellinger.Bernoulli
 import TauCeti.Probability.Distributions.Bernoulli.Basic

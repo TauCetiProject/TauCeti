@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 public import TauCeti.InformationTheory.Hellinger.Basic
 public import TauCeti.InformationTheory.RenyiDivergence.Basic
-import TauCeti.InformationTheory.Hellinger.Prod
 import TauCeti.InformationTheory.Hellinger.TotalVariation
 import TauCeti.InformationTheory.RenyiDivergence.Prod
 import TauCeti.MeasureTheory.Measure.MutuallySingular

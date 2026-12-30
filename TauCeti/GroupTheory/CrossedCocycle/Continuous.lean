@@ -20,7 +20,9 @@ import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 /-!
 # Continuity of crossed cocycles
 
-The continuous crossed cocycles are the subtype cut out by continuity of the underlying map.
+The continuous crossed cocycles are the subtype cut out by continuity of the underlying map. For the
+trivial action they are the continuous homomorphisms
+(`TauCeti.CrossedCocycle.equivContinuousMonoidHom`).
 Restriction along a continuous homomorphism, continuous equivariant change of coefficients and
 twists by continuous crossed cocycles, central or not, preserve this subtype. When every action
 orbit map on the coefficient group is continuous, the subtype is stable under gauge and inherits the
@@ -87,6 +89,26 @@ theorem continuous_twistEquiv [ContinuousMul H] {d : CrossedCocycle c.twistActio
     (hc : Continuous c) (hd : Continuous d) : Continuous (c.twistEquiv d) := by
   rw [funext (twistEquiv_apply c d)]
   exact hd.mul hc
+
+/-- For the trivial action, the continuous crossed cocycles are the continuous homomorphisms. -/
+def equivContinuousMonoidHom :
+    {c : CrossedCocycle (1 : Γ →* MulAut H) // Continuous c} ≃ (Γ →ₜ* H) where
+  toFun c := ⟨equivMonoidHom c.val, c.property.congr fun _ ↦ (equivMonoidHom_apply ..).symm⟩
+  invFun f :=
+    ⟨equivMonoidHom.symm f, f.continuous.congr fun _ ↦ (equivMonoidHom_symm_apply ..).symm⟩
+  left_inv _ := Subtype.ext (equivMonoidHom.symm_apply_apply _)
+  right_inv _ := ContinuousMonoidHom.toMonoidHom_injective (equivMonoidHom.apply_symm_apply _)
+
+@[simp]
+theorem equivContinuousMonoidHom_apply
+    (c : {c : CrossedCocycle (1 : Γ →* MulAut H) // Continuous c}) (γ : Γ) :
+    equivContinuousMonoidHom c γ = c.val γ := by
+  simp [equivContinuousMonoidHom]
+
+@[simp]
+theorem equivContinuousMonoidHom_symm_apply (f : Γ →ₜ* H) (γ : Γ) :
+    (equivContinuousMonoidHom.symm f).val γ = f γ := by
+  simp [equivContinuousMonoidHom]
 
 section Gauge
 
