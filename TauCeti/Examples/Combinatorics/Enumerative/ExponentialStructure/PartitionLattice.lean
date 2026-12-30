@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Combinatorics.Enumerative.ExponentialStructure.GeneratingFunction
-import TauCeti.Order.Partition.ProductFactors
 
 /-!
 # The exponential structure of partition lattices
@@ -25,11 +24,11 @@ example : Nat.card {σ : Finpartition (univ : Finset (Fin 4)) // σ.parts.val.ma
   obtain ⟨p, hp⟩ : ∃ p : Nat.Partition 4, p.parts = {2, 1, 1} :=
     ⟨⟨{2, 1, 1}, by simp, by simp⟩, rfl⟩
   have h := isExponentialStructure_finpartition
-    |>.natCard_nonempty_orderIso_Iic_mul_eq_factorial_mul_denom p
+    |>.natCard_type_eq_mul_eq_factorial_mul_denom p
   have h4 : (({2, 1, 1} : Multiset ℕ).map Nat.factorial).prod *
       ∏ i ∈ ({2, 1, 1} : Multiset ℕ).toFinset,
         (({2, 1, 1} : Multiset ℕ).count i).factorial = 4 := by decide
-  simp only [Finpartition.nonempty_orderIso_Iic_pi_iff, card_fin,
+  simp only [Nat.Partition.ext_iff, IsExponentialStructure.parts_type_finpartition,
     ExponentialStructure.denom_finpartition, mul_one, hp, h4] at h
   exact Nat.eq_of_mul_eq_mul_right four_pos (h.trans (by decide))
 
@@ -38,11 +37,4 @@ compositional formula `TauCeti.egf_sum_finpartition_eq_subst`. -/
 example {K : Type*} [CommRing K] [Algebra ℚ K] (f g : ℕ → K) (hf : f 0 = 0) :
     egf (fun n => ∑ σ : Finpartition (univ : Finset (Fin n)),
       g #σ.parts * ∏ B ∈ σ.parts, f #B) = (egf g).subst (egf f) := by
-  have hQ := isExponentialStructure_finpartition
-  have h := hQ.denomEGF_sum_eq_subst f g hf
-    (fun n (σ : Finpartition (univ : Finset (Fin n))) => g #σ.parts * ∏ B ∈ σ.parts, f #B)
-    fun n σ => ?_
-  · simpa using h
-  · obtain ⟨p, hp⟩ := hQ.exists_nonempty_orderIso_Iic σ
-    refine ⟨p, hp, ?_⟩
-    simp [← (σ.nonempty_orderIso_Iic_pi_iff (card_fin n) p).1 hp, prod_map_val]
+  simpa [prod_map_val] using isExponentialStructure_finpartition.denomEGF_sum_eq_subst f g hf
