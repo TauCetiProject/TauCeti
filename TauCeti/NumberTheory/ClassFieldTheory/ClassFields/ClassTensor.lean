@@ -54,7 +54,7 @@ theorem classTensorArtinEquiv_apply (t : ℤ_[p] ⊗[ℤ] Additive (ClassGroup (
     ← LinearEquiv.coe_toLinearMap (e.toIntLinearEquiv.baseChange ℤ ℤ_[p] _ _)]
   simp only [LinearEquiv.coe_baseChange, he,
     AddMonoidHom.padicIntTensorEquivPrimaryComponent_baseChange,
-    AddMonoidHom.coe_primaryComponent_apply]
+    AddMonoidHom.coe_primaryComponentLinearMap_apply]
   simp [e]
 
 /-- The inverse sends a p-primary automorphism to one tensored with its inverse Artin image. -/

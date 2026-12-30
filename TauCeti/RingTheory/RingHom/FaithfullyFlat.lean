@@ -41,6 +41,8 @@ faithful flatness of its finite-type stages.
 * `Ideal.faithfullyFlat_baseChange_iff_map_eq_top`: the spectral-complement criterion for
   faithful flatness after base change.
 * `RingHom.FaithfullyFlat.comp`: composition preserves faithful flatness across universes.
+* `RingHom.FaithfullyFlat.range`: the target of a faithfully flat algebra homomorphism is faithfully
+  flat over the range.
 * `RingHom.FaithfullyFlat.of_flat_of_comap_comp_surjective`: a flat first factor is faithfully
   flat if the composite is surjective on prime spectra.
 * `RingHom.FaithfullyFlat.of_flat_of_comp_eq_id`: a flat ring homomorphism with a retraction is
@@ -109,6 +111,19 @@ theorem comp {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
   refine iff_flat_and_comap_surjective.mpr ⟨hf.flat.comp hg.flat, ?_⟩
   exact (iff_flat_and_comap_surjective.mp hf).2.comp
     (iff_flat_and_comap_surjective.mp hg).2
+
+/-- If an algebra homomorphism `f` is faithfully flat, then its target is a faithfully flat module
+over the subalgebra `f.range`. -/
+theorem range {R A B : Type*} [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+    {f : A →ₐ[R] B} (hf : (f : A →+* B).FaithfullyFlat) : Module.FaithfullyFlat f.range B := by
+  let e := AlgEquiv.ofInjective f hf.injective
+  have h : algebraMap f.range B = (f : A →+* B).comp (e.symm : f.range →+* A) := by
+    refine RingHom.ext fun x ↦ ?_
+    obtain ⟨a, rfl⟩ := e.surjective x
+    simp only [Subalgebra.algebraMap_apply, RingHom.comp_apply]
+    exact (congrArg f (e.symm_apply_apply a)).symm
+  rw [← faithfullyFlat_algebraMap_iff, h]
+  exact .comp (.of_bijective e.symm.bijective) hf
 
 /-- A flat ring homomorphism `f` is faithfully flat if it admits a composite `g.comp f`
 that is surjective on prime spectra. -/

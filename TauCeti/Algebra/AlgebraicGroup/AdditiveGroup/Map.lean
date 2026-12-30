@@ -1,0 +1,33 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors, Richard Eager
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+
+/-!
+# Change of values for points of a homomorphism from the additive group
+
+`BialgHom.mapValue_mapDomain_gaPointsMulEquiv_symm` describes how a change of the algebra of
+values acts on the images of points of `𝔾ₐ`.
+-/
+
+public section
+
+open TauCeti.AdditiveGroup
+
+namespace BialgHom
+
+/-- A homomorphism from the additive group is natural in the ring of values: a homomorphism `f` of
+rings of values takes the point with parameter `a` to the point with parameter `f a`. -/
+theorem mapValue_mapDomain_gaPointsMulEquiv_symm {R H A B : Type*} [CommSemiring R] [Semiring H]
+    [Bialgebra R H] [CommSemiring A] [Algebra R A] [CommSemiring B] [Algebra R B]
+    (φ : H →ₐc[R] SymmetricAlgebra R R) (f : A →ₐ[R] B) (a : A) :
+    AlgHom.mapValue f (mapDomain φ ((gaPointsMulEquiv (R := R)).symm (.ofAdd a))) =
+      mapDomain φ ((gaPointsMulEquiv (R := R)).symm (.ofAdd (f a))) := by
+  rw [← mapDomain_mapValue_apply, mapValue_gaPointsMulEquiv_symm_apply, toAdd_ofAdd]
+
+end BialgHom

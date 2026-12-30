@@ -55,6 +55,11 @@ inequalities, such as a cone of curvature tensors, with its strict counterpart.
   closed half-space `{x | 0 ≤ f x}` embeds openly into the ambient space.
 * `TauCeti.locallyCompactSpace_halfSpace` — a closed half-space `{x | 0 ≤ f x}` of a
   finite-dimensional space is locally compact.
+* `ContinuousLinearMap.interior_setOfPred_le` — in a real topological vector space, the
+  interior of the closed half-space `{y | c ≤ ℓ y}` of a nonzero continuous functional is the
+  open half-space `{y | c < ℓ y}`, and `ContinuousLinearMap.notMem_interior_setOfPred_le_iff`
+  places the remaining points of the half-space on the hyperplane `ℓ = c`; dually,
+  `ContinuousLinearMap.closure_setOfPred_lt` makes the open half-space dense in the closed one.
 -/
 
 public section
@@ -222,3 +227,47 @@ instance locallyCompactSpace_halfSpace [FiniteDimensional ℝ E] {f : StrongDual
   (isClosed_le continuous_const f.continuous).locallyCompactSpace
 
 end TauCeti
+
+/-! ### The half-space of a single functional -/
+
+namespace ContinuousLinearMap
+
+open Set
+
+variable {E : Type*} [AddCommGroup E] [TopologicalSpace E] [ContinuousAdd E] [Module ℝ E]
+  [ContinuousSMul ℝ E]
+
+/-- The interior of the closed half-space `{y | c ≤ ℓ y}` of a nonzero continuous linear
+functional `ℓ` is the open half-space `{y | c < ℓ y}`. -/
+@[simp]
+theorem interior_setOfPred_le (ℓ : StrongDual ℝ E) (hℓ : ℓ ≠ 0) (c : ℝ) :
+    interior {y | c ≤ ℓ y} = {y | c < ℓ y} := by
+  have h := (ℓ.isOpenMap_of_ne_zero hℓ).preimage_interior_eq_interior_preimage ℓ.continuous
+    (Ici c)
+  rw [interior_Ici] at h
+  exact h.symm
+
+/-- The open half-space `{y | c < ℓ y}` of a nonzero continuous linear functional `ℓ` is dense in
+the closed half-space `{y | c ≤ ℓ y}`. -/
+@[simp]
+theorem closure_setOfPred_lt (ℓ : StrongDual ℝ E) (hℓ : ℓ ≠ 0) (c : ℝ) :
+    closure {y | c < ℓ y} = {y | c ≤ ℓ y} := by
+  have h := (ℓ.isOpenMap_of_ne_zero hℓ).preimage_closure_eq_closure_preimage ℓ.continuous
+    (Ioi c)
+  rw [closure_Ioi] at h
+  exact h.symm
+
+/-- A point of the closed half-space `{y | c ≤ ℓ y}` lies outside its interior exactly when the
+functional `ℓ` is nonzero and the point lies on the hyperplane `ℓ = c`. For `ℓ = 0` the
+half-space is empty or the whole space, and has no such points. -/
+theorem notMem_interior_setOfPred_le_iff (ℓ : StrongDual ℝ E) {c : ℝ} {y : E} (hy : c ≤ ℓ y) :
+    y ∉ interior {y | c ≤ ℓ y} ↔ ℓ ≠ 0 ∧ ℓ y = c := by
+  by_cases hℓ : ℓ = 0
+  · subst hℓ
+    rw [show {y : E | c ≤ (0 : StrongDual ℝ E) y} = univ from
+      eq_univ_of_forall fun z => by simpa using hy, interior_univ]
+    simp
+  rw [ℓ.interior_setOfPred_le hℓ, mem_ofPred_eq, not_lt]
+  exact ⟨fun h => ⟨hℓ, le_antisymm h hy⟩, fun h => h.2.le⟩
+
+end ContinuousLinearMap

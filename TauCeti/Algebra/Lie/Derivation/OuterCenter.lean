@@ -28,7 +28,9 @@ This anchor is linear over the center and satisfies the Lie–Rinehart coefficie
 `⁅D, z • E⁆ = z • ⁅D, E⁆ + restrictCenter R A D z • E`, so the continuous outer derivations form a
 Lie–Rinehart algebra over the center (`ContinuousOuterDerivation.instLieRinehartAlgebraCenter`).
 These identities allow central coefficients in infinitesimal module deformations; they do
-not assert that derivations are linear over the center.
+not assert that derivations are linear over the center. For a morphism `θ` of Lie–Rinehart algebras
+to the continuous outer derivations, a derivation which represents `θ x` acts on the image of the
+coefficient algebra through the anchor of `x` (`LieRinehartAlgebra.Hom.restrictCenter_of_mkQ_eq`).
 
 The construction combines `derivationLieAlgebra.restrictCenter`, the quotient by the actual
 inner image, and the universal property `LieIdeal.liftQ`.
@@ -193,3 +195,25 @@ theorem anchor_apply_eq_restrictCenter (D : ContinuousOuterDerivation R A) :
 end ContinuousOuterDerivation
 
 end TauCeti
+
+namespace LieRinehartAlgebra.Hom
+
+open TauCeti
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- Let `θ` be a morphism of Lie–Rinehart algebras to the continuous outer derivations of `A`, over
+a homomorphism `σ` to the center. A continuous derivation of `A` which represents `θ x` acts on the
+central elements `σ f` through the action of `x` on `f`. -/
+theorem restrictCenter_of_mkQ_eq {R A C T : Type*} [CommRing R] [Ring A] [Algebra R A]
+    [TopologicalSpace A] [IsTopologicalAddGroup A] [ContinuousConstSMul R A]
+    [SeparatelyContinuousMul A] [CommRing C] [Algebra R C] [LieRing T] [Module C T]
+    [LieRingModule T C] [LieAlgebra R T] {σ : C →ₐ[R] Subalgebra.center R A}
+    {θ : LieRinehartAlgebra.Hom σ T (ContinuousOuterDerivation R A)} {x : T}
+    {D : continuousDerivationLieAlgebra R A}
+    (hD : (LieIdeal.mkQ _ D : ContinuousOuterDerivation R A) = θ x) (f : C) :
+    derivationLieAlgebra.restrictCenter R A D (σ f) = σ ⁅x, f⁆ := by
+  rw [← ContinuousOuterDerivation.restrictCenter_mkQ, hD, θ.apply_lie,
+    ContinuousOuterDerivation.lie_center_apply]
+
+end LieRinehartAlgebra.Hom

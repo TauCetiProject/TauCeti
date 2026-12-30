@@ -23,6 +23,7 @@ import TauCeti.Data.Finsupp.MonomialOrder.DegRevLex
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Basic
 import TauCeti.RingTheory.MvPolynomial.Groebner.Basic
+import TauCeti.RingTheory.MvPolynomial.Groebner.ZeroDimensional
 import TauCeti.RingTheory.PowerBasis
 
 /-!
@@ -484,13 +485,12 @@ theorem standardMonomials_span_X_sq_sub_X_X_sq_sub_one
       rw [degree_X_one_sq_sub_one, Finsupp.single_le_iff, not_le] at h1
       exact Finsupp.mem_zero_single_single_add_single_of_fin_two_lt_two h0 h1
   -- There are as many standard monomials as the dimension of the quotient, `4`.
-  have hcard : Nat.card (m.standardMonomials I) = 4 := by
-    rw [← finrank_quotient_span_X_sq_sub_X_X_sq_sub_one (k := k)]
-    exact (Module.finrank_eq_nat_card_basis
-      ((_root_.MonomialOrder.isGroebnerBasis_self I).basisQuotient
-        fun g _ hg ↦ (m.leadingCoeff_ne_zero_iff.2 hg).isUnit)).symm
+  have hcard : (m.standardMonomials I).ncard = 4 :=
+    ((_root_.MonomialOrder.isGroebnerBasis_self I).finrank_quotient
+      fun g _ hg ↦ (m.leadingCoeff_ne_zero_iff.2 hg).isUnit).symm.trans
+      finrank_quotient_span_X_sq_sub_X_X_sq_sub_one
   refine Set.eq_of_subset_of_ncard_le hsub ?_ (Set.toFinite _)
-  rw [← Nat.card_coe_set_eq (m.standardMonomials I), hcard]
+  rw [hcard]
   refine (Set.ncard_insert_le _ _).trans <| Nat.succ_le_succ <| (Set.ncard_insert_le _ _).trans <|
     Nat.succ_le_succ <| (Set.ncard_insert_le _ _).trans ?_
   simp

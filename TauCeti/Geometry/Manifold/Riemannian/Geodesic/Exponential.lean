@@ -75,6 +75,8 @@ defined for all time.
   radius over a compact base have compact exponential image when they lie in the domain.
 * `TauCeti.Manifold.isOpen_expDomain`: the natural domain is open.
 * `TauCeti.Manifold.contMDiffOn_riemannianExp`: the exponential map is smooth on its domain.
+* `TauCeti.Manifold.hasMFDerivAt_riemannianExp_comp_continuousLinearMap`: the chain rule for the
+  exponential map in a frame of the tangent space.
 * `TauCeti.Manifold.mfderiv_riemannianExp_eq_mfderivExp`: the differential of the exponential map
   is that of the exponential map of the Levi-Civita connection, `CovariantDerivative.mfderivExp`.
 * `TauCeti.Manifold.curveVelocity_riemannianExp_add_smul` and
@@ -445,6 +447,15 @@ theorem contMDiffAt_riemannianExp [T2Space M] {p : M}
     ContMDiffAt 𝓘(ℝ, TangentSpace I p) I ∞ (riemannianExp I M p) v :=
   (contMDiffOn_riemannianExp (I := I) (M := M) p v hv).contMDiffAt
     (isOpen_expDomain (I := I) (M := M) p |>.mem_nhds hv)
+
+/-- Chain rule for the exponential map in a frame: for a continuous linear map `L` into `T_p M`, the
+derivative of `y ↦ exp_p (L y)` is that of `exp_p` at `L y`, composed with `L`. -/
+theorem hasMFDerivAt_riemannianExp_comp_continuousLinearMap [T2Space M] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {p : M} (L : F →L[ℝ] TangentSpace I p) {y : F}
+    (hy : L y ∈ expDomain I M p) :
+    HasMFDerivAt 𝓘(ℝ, F) I (fun y ↦ riemannianExp I M p (L y)) y
+      ((mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (L y)).comp L) :=
+  ((contMDiffAt_riemannianExp hy).mdifferentiableAt (by simp)).hasMFDerivAt.comp y L.hasMFDerivAt
 
 omit [I.Boundaryless] in
 /-- The Riemannian exponential map read on the model space is that of the Levi-Civita

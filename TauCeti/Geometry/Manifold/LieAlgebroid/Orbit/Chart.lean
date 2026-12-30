@@ -36,7 +36,9 @@ compactly supported sections, whose anchors are then complete
 `TauCeti.LieAlgebroid.isCompleteVectorField_anchorField`). So every point has an orbit chart
 (`TauCeti.LieAlgebroid.exists_orbitChart`).
 
-The orbit's own topology and smooth structure, glued from these charts, are not built here.
+The orbit topology, in which these charts become open embeddings once restricted to suitable open
+neighbourhoods of `0` (the full composite flow may be periodic), is in
+`TauCeti.Geometry.Manifold.LieAlgebroid.Orbit.Topology`.
 
 ## Main results
 
@@ -44,6 +46,8 @@ The orbit's own topology and smooth structure, glued from these charts, are not 
   constant on orbits.
 * `TauCeti.LieAlgebroid.mfderiv_orderedFlowOf_anchorField_apply_mem`: composite flows of anchors
   are tangent to the anchor distribution in the times.
+* `TauCeti.LieAlgebroid.mfderiv_orderedFlowOf_anchorField_comp_apply_mem`: composite flows of
+  anchors keep maps tangent to the anchor distribution.
 * `TauCeti.LieAlgebroid.eventually_range_mfderiv_orderedFlowOf_anchorField_eq`: for anchors
   forming a basis of `ρ(A_x)`, the derivative of the composite flow near `0` has image the anchor
   distribution.
@@ -105,6 +109,27 @@ section Chart
 
 variable {k : ℕ} {a : Fin k → Cₛ^∞⟮I; F, V⟯}
 
+/-- **Composite flows of anchors keep maps tangent to the anchor distribution.** For smooth
+sections `a i` with complete anchors, if the derivative of `f : N → M` at `z` takes values in the
+anchor distribution, then so does that of
+`n ↦ φ^ρ(a 0)_(g n 0) ∘ ⋯ ∘ φ^ρ(a (k-1))_(g n (k-1)) (f n)`, for times `g n` depending
+differentiably on `n`. -/
+theorem mfderiv_orderedFlowOf_anchorField_comp_apply_mem
+    (hc : ∀ i, IsCompleteVectorField (A.anchorField (a i)))
+    {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+    {g : N → Fin k → ℝ} {f : N → M} {z : N} (hg : MDifferentiableAt J 𝓘(ℝ, Fin k → ℝ) g z)
+    (hfD : ∀ w, mfderiv J I f z w ∈ A.anchorDistribution (f z)) (w : TangentSpace J z) :
+    mfderiv J I (fun n ↦ orderedFlowOf (fun i ↦ A.anchorField (a i)) (g n) (f n)) z w ∈
+      A.anchorDistribution (orderedFlowOf (fun i ↦ A.anchorField (a i)) (g z) (f z)) := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
+  refine mfderiv_orderedFlowOf_comp_apply_mem
+    (fun i ↦ (A.anchorField (a i)).contMDiff.of_le (by simp)) hc
+    (fun i y ↦ A.anchorField_apply_mem_anchorDistribution (a i) y) (fun i s y w hw ↦ ?_) hg hfD w
+  rw [← A.map_mfderiv_flowOf_anchorField (a i) ((hc i).mem_flowDomain s y)]
+  exact Submodule.mem_map_of_mem hw
+
 /-- **Composite flows of anchors are tangent to the anchor distribution.** For smooth sections
 `a i` with complete anchors, the derivative of
 `t ↦ φ^ρ(a 0)_(t 0) ∘ ⋯ ∘ φ^ρ(a (k-1))_(t (k-1)) x` at any times `t` takes values in the anchor
@@ -112,13 +137,9 @@ distribution at its value. -/
 theorem mfderiv_orderedFlowOf_anchorField_apply_mem
     (hc : ∀ i, IsCompleteVectorField (A.anchorField (a i))) (x : M) (t τ : Fin k → ℝ) :
     mfderiv 𝓘(ℝ, Fin k → ℝ) I (fun s ↦ orderedFlowOf (fun i ↦ A.anchorField (a i)) s x) t τ ∈
-      A.anchorDistribution (orderedFlowOf (fun i ↦ A.anchorField (a i)) t x) := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  refine mfderiv_orderedFlowOf_apply_mem (fun i ↦ (A.anchorField (a i)).contMDiff.of_le (by simp))
-    hc (fun i y ↦ A.anchorField_apply_mem_anchorDistribution (a i) y) (fun i s y w hw ↦ ?_) x t τ
-  rw [← A.map_mfderiv_flowOf_anchorField (a i) ((hc i).mem_flowDomain s y)]
-  exact Submodule.mem_map_of_mem hw
+      A.anchorDistribution (orderedFlowOf (fun i ↦ A.anchorField (a i)) t x) :=
+  A.mfderiv_orderedFlowOf_anchorField_comp_apply_mem hc (f := fun _ ↦ x) mdifferentiableAt_id
+    (fun w ↦ by rw [mfderiv_const]; exact zero_mem _) τ
 
 /-- **Orbit charts.** Let `a i` be smooth sections with complete anchors whose values at `x` form a
 basis of the anchor distribution `ρ(A_x)`. Then, for all times `t` near `0`, the image of the

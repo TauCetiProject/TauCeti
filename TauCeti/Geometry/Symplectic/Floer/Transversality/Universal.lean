@@ -67,24 +67,6 @@ section Cokernel
 
 variable [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- The coefficient field on jets of the linearized Floer operator along a map of period one in
-`t`, for data `(J_t, 0, H_t dt)` of period one in `t`, has period one in `t`. -/
-private lemma floerJetCoeff_add_one (ω : SymplecticForm V) {J : ℝ → V → AlmostComplexStructure V}
-    (hJper : ∀ t y, J (t + 1) y = J t y) {H : ℝ → V → ℝ} (hHper : Periodic H 1)
-    {u : ℝ × ℝ → V} (huper : ∀ s t, u (s, t + 1) = u (s, t)) (s t : ℝ) :
-    ω.floerJetCoeff (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun w ↦ H w.2) u (s, t + 1) =
-      ω.floerJetCoeff (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun w ↦ H w.2) u (s, t) := by
-  have h := ω.floerJetCoeff_comp_add_right
-    (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) u
-    ((0 : ℝ), (1 : ℝ)) (s, t)
-  have hu : (fun w ↦ u (w + ((0 : ℝ), (1 : ℝ)))) = u := by
-    funext ⟨a, b⟩
-    simp [huper]
-  simp only [Prod.snd_add, add_zero, hJper, hHper _, hu, Prod.mk_add_mk] at h
-  exact h.symm
-
 /-- **The cokernel of the universal linearized Floer operator along a Floer trajectory is
 trivial** (Floer, Hofer and Salamon). Let `J_t` be a `Cⁿ` family of almost complex structures
 preserving `ω`, `2 ≤ n`, of period one in `t`, and let `u` be a nonstationary `C²` Floer
@@ -145,7 +127,9 @@ theorem eq_zero_of_forall_inner_floerSobolevOperator_eq_zero (ω : SymplecticFor
     intro ξ hξ hξc
     simp only [ηc, innerSL_apply_apply, ← floerJetCoeff_jet]
     exact integral_inner_jet_eq_zero_of_forall_inner_jetOperator_eq_zero hM hMc
-      (floerJetCoeff_add_one ω hJper hHper huper)
+      (ω.floerJetCoeff_add_snd_of_periodic
+        (J := fun t y ↦ (J t y).toLinearMap.toContinuousLinearMap)
+        (fun t ↦ funext fun y ↦ by simp only [hJper]) hHper huper)
       (fun x hx ↦ by simpa [floerSobolevOperator_def] using hD ⟨x, hx⟩) hg hgper hgη
       (hξ.of_le (WithTop.coe_le_coe.2 le_top)) hξc
   -- It also annihilates the variations of the Floer operator along `J + τ Y`.

@@ -844,7 +844,8 @@ theorem existsUnique_continuous_ringHom_completion_of_continuous_algebraMap_of_i
     letI := isUniformAddGroup_locUniformSpace P T s S hden
     letI := isTopologicalRing_locUniformSpace P T s S hden
     ∃! g : UniformSpace.Completion S →+* B, Continuous g ∧ ∀ x : S, g x = f x := by
-  have hfc := continuous_of_continuous_algebraMap_of_isPowerBounded P T s S hden f hf hpow
+  have hfc := continuous_of_continuousAt_algebraMap_of_isPowerBounded P T s S hden f
+    hf.continuousAt hpow
   rw [← locUniformSpace_toTopologicalSpace P T s S hden] at hfc
   let _ := locUniformSpace P T s S hden
   have _ := isUniformAddGroup_locUniformSpace P T s S hden

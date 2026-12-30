@@ -8,44 +8,52 @@ module
 public import TauCeti.Algebra.Homology.DG.Twisted.DirectLimit.Sequence
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.DirectMap
-public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Manifold
-import TauCeti.Geometry.Manifold.CollapsePoints
+public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Track
+public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.FundamentalClasses
+public import TauCeti.Topology.Homotopy.Restrict
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Perturbation
-import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Representing
 
 /-!
 # Direct maps between DG Morse data
 
 Let `W₀` and `W₁` be regions of closed manifolds `M` and `M'`, with maps `φ₀ : W₀ → Y` and
-`φ₁ : W₁ → Y` to a based space, let `j : W₀ → W₁` be a map, and let `Hj` be a homotopy from `φ₀` to
-`φ₁ ∘ j`. For a DG local system `𝓕` on `(Y, y₀)`, `j` and `Hj` induce a map from the homology of
-`W₀` with coefficients in `φ₀^* 𝓕` to that of `W₁` with coefficients in `φ₁^* 𝓕`. This file
-constructs the direct map, the Morse-theoretic counterpart of this map: a chain map between the DG
-Morse complexes of two DG Morse data `D₀` and `D₁` (`TauCeti.DGMorseRegionDatum`). Its
-identification with the induced map in homology is not proved here.
+`φ₁ : W₁ → Y` to a based space, let `g : M → M'` be a map sending `W₀` into `W₁`, and let `Hj` be a
+homotopy from `φ₀` to `φ₁ ∘ g` on `W₀`. For a DG local system `𝓕` on `(Y, y₀)`, `g` and `Hj` induce
+a map from the homology of `W₀` with coefficients in `φ₀^* 𝓕` to that of `W₁` with coefficients in
+`φ₁^* 𝓕`. This file constructs the direct map, the Morse-theoretic counterpart of this map: a chain
+map between the DG Morse complexes of two DG Morse data `D₀` and `D₁`
+(`TauCeti.DGMorseRegionDatum`). For the DG local system of a map `p : Z → Y`, the file
+`TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap.Fibration` shows that, under the
+fibration comparisons (`TauCeti.DGMorseRegionDatum.fibrationHomologyMap`), it corresponds to the map
+induced on the homology of the homotopy pullbacks of `p`. When the regions are unions of path
+components of strict sublevels of the Morse functions, the comparisons are isomorphisms.
 
-The map `j` need not be transverse to the stable manifolds of `D₁`, and the evaluation map of `D₁`
-need not send the images of the critical points of `D₀` to `y₀`. A **direct map datum**
+The map `g` need not be transverse to the stable manifolds of `D₁`. A **direct map datum**
 (`TauCeti.DGMorseRegionDatum.DirectMapDatum`) supplies
 
-* a Morse–Smale map `M → M'` of class `C¹` sending `W₀` into `W₁`, and a homotopy from `j` to it
-  through maps `W₀ → W₁`;
-* a map `W₁ → Y`, and a homotopy to it from the evaluation map of `D₁`, which sends to `y₀` the
-  critical points of `D₁` in `W₁` and the images of those of `D₀` in `W₀`;
-* a continuation chain system along the Morse–Smale map which represents the fundamental classes of
-  the continuation spaces, and marked homotopies for the two changes of evaluation map.
+* a smooth Morse–Smale map `ψ : M → M'` sending the closure of `W₀` into `W₁`, and a homotopy from
+  `g` to it through maps sending `W₀` into `W₁`;
+* a continuation chain system along `ψ` which represents the fundamental classes of the continuation
+  spaces.
 
 Direct map data are only defined with coefficients in a ring whose only unit is `1`, such as
 `ZMod 2`. Over a ring with other units, such as `ℤ`, the fundamental classes of the continuation
 spaces would have to be the ones induced by orientations of the unstable manifolds of `D₀` and `D₁`;
 arbitrary fundamental classes could change the signs of the direct map.
 
-Its **direct cocycle** (`TauCeti.DGMorseRegionDatum.DirectMapDatum.cocycle`) is the composite of the
-continuation cocycle along the Morse–Smale map with the continuation cocycles of the changes of
-evaluation maps before and after it. The first of these uses the composite of all the recorded
-homotopies, `Hj` included. The homotopies are data because two homotopies between the same maps can
-induce different maps in homology: a self-homotopy of `φ₀` acts on the homology of `W₀` with
-coefficients in `φ₀^* 𝓕`.
+The recorded homotopies, `Hj` included, compose to a homotopy
+
+`θ₀ ∼ φ₀ ∼ φ₁ ∘ g ∼ φ₁ ∘ ψ ∼ θ₁ ∘ ψ`
+
+between the evaluation maps `θ₀` of `D₀` and `θ₁` of `D₁`
+(`TauCeti.DGMorseRegionDatum.DirectMapDatum.evalHomotopy`). A continuation configuration along `ψ`
+is evaluated by mapping its first half by `θ₀`, following the track of this homotopy at the end of
+the first half, and mapping the second half by `θ₁`. The **direct cocycle**
+(`TauCeti.DGMorseRegionDatum.DirectMapDatum.cocycle`) is the resulting continuation cocycle
+(`TauCeti.IsAdaptedPseudoGradient.regionTrackCocycle`). The evaluation map `θ₁` need not send the
+images under `ψ` of the critical points of `D₀` to `y₀`. The homotopies are data because two
+homotopies between the same maps can induce different maps in homology: a self-homotopy of `φ₀` acts
+on the homology of `W₀` with coefficients in `φ₀^* 𝓕`.
 
 Direct map data exist for every smooth map `M → M'` sending `W₀` into `W₁`, if `W₁` is open and no
 critical point of the Morse function of `D₁` lies on its frontier
@@ -57,17 +65,58 @@ direct limit of its cohomology is the DG Morse homology of the sequence of regio
 finite-dimensional approximations of a free loop space, it is the DG Morse homology of the free loop
 space.
 
+A second construction, along a map `j : W₀ → W₁` and a homotopy from `φ₀` to `φ₁ ∘ j`, changes the
+evaluation map on `W₀`, and has coefficients in any commutative ring. A **direct datum**
+(`TauCeti.DGMorseRegionDatum.DirectDatum`) consists of a Morse–Smale map `ψ` of class `C¹` sending
+`W₀` into `W₁`, for which the evaluation map of `D₁` sends the images of the critical points of `D₀`
+in `W₀` to `y₀`, a homotopy from `j` to the restriction of `ψ`, a marked homotopy of the chain
+system of `D₀`, which makes the change of evaluation map act on chains, and a continuation chain
+system along `ψ` representing the fundamental classes of the continuation spaces. Its direct map
+(`TauCeti.DGMorseRegionDatum.DirectDatum.hom`) is the change of evaluation map along the composite
+
+`θ₀ ∼ φ₀ ∼ φ₁ ∘ j ∼ φ₁ ∘ ψ ∼ θ₁ ∘ ψ`
+
+of the recorded homotopies (`TauCeti.DGMorseRegionDatum.DirectDatum.evalHomotopy`), followed by the
+continuation map along `ψ`. Over a ring with units other than `1`, the fundamental classes are not
+required to be compatible with orientations, and the direct map can depend on them. In a ring whose
+only unit is `1`, direct data exist along every such `ψ`
+(`TauCeti.DGMorseRegionDatum.DirectDatum.exists_toMap_eq`).
+
+If `W₁` is open and no critical point of the Morse function of `D₁` lies on its frontier, the direct
+maps of two direct map data with the same `g` and `Hj` are chain homotopic, and so induce the same
+map in homology: see `TauCeti.DGMorseRegionDatum.DirectMapDatum.nonempty_homotopy_hom_app` and
+`TauCeti.DGMorseRegionDatum.DirectMapDatum.homologyMap_hom_app_eq` in the file
+`TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap.Independence`. In the same file,
+with coefficients in a ring whose only unit is `1`, the direct maps of two direct data with the same
+Morse–Smale map are proved to be chain homotopic when their homotopies of evaluation maps are
+homotopic relative to their ends
+(`TauCeti.DGMorseRegionDatum.DirectDatum.nonempty_homotopy_hom_app`). The two constructions are not
+compared.
+
 ## Main definitions
 
+* `TauCeti.DGMorseRegionDatum.RepresentingContinuation`: a chain system on the continuation spaces
+  along a Morse–Smale map which represents their fundamental classes. It is part of both kinds of
+  data below.
 * `TauCeti.DGMorseRegionDatum.DirectMapDatum`: the choices from which a direct map is built.
+* `TauCeti.DGMorseRegionDatum.DirectMapDatum.evalHomotopy`: the homotopy of evaluation maps.
 * `TauCeti.DGMorseRegionDatum.DirectMapDatum.cocycle`,
   `TauCeti.DGMorseRegionDatum.DirectMapDatum.hom`: the direct cocycle, and the direct map, a natural
   transformation of functors of the DG local system.
 * `TauCeti.DGMorseRegionDatum.directSystem`: the continuation system of a sequence.
+* `TauCeti.DGMorseRegionDatum.DirectDatum`: the choices for a direct map built from a change of
+  evaluation map, over any commutative ring.
+* `TauCeti.DGMorseRegionDatum.DirectDatum.evalHomotopy`: the homotopy between the evaluation maps.
+* `TauCeti.DGMorseRegionDatum.DirectDatum.hom`: its direct map, natural in the DG local system.
 
 ## Main results
 
+* `TauCeti.DGMorseRegionDatum.nonempty_representingContinuation`: existence of representing
+  continuations.
 * `TauCeti.DGMorseRegionDatum.nonempty_directMapDatum`: existence of direct map data.
+* `TauCeti.DGMorseRegionDatum.DirectDatum.exists_toMap_eq`: existence of direct data.
+* `TauCeti.DGMorseRegionDatum.DirectDatum.quasiIso_hom_app_iff`: the direct map of a direct datum is
+  a quasi-isomorphism exactly when the continuation map along `ψ` is.
 
 ## References
 
@@ -94,129 +143,125 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {M' : Type} [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℝ, E') ∞ M']
   [CompactSpace M'] [T2Space M'] {W₁ : Set M'}
-  {Y : Type*} [TopologicalSpace Y] {φ₀ : C(W₀, Y)} {φ₁ : C(W₁, Y)} {y₀ : Y}
+
+section RepresentingContinuation
+
+variable {Y₀ : Type*} [TopologicalSpace Y₀] {φ₀ : C(W₀, Y₀)} {y₀ : Y₀}
+  {Y₁ : Type*} [TopologicalSpace Y₁] {φ₁ : C(W₁, Y₁)} {y₁ : Y₁}
+  {k : Type} [CommRing k]
+
+/-! ### Representing chain systems on the continuation spaces -/
+
+/-- **A representing continuation** along a map `φ : M → M'`, between DG Morse data `D₀` of a region
+of `M` and `D₁` of a region of `M'`: a proof that `φ` is Morse–Smale for the two pseudo-gradients,
+and a chain system on the spaces of continuation trajectories along `φ` which represents their
+fundamental classes. It does not involve the regions or the evaluation maps.
+
+Over a ring with units other than `1`, the fundamental classes are not required to be compatible
+with orientations. -/
+structure RepresentingContinuation (D₀ : DGMorseRegionDatum E φ₀ y₀ k)
+    (D₁ : DGMorseRegionDatum E' φ₁ y₁ k) (φ : C(M, M')) where
+  isMorseSmaleMap : IsAdaptedPseudoGradient.IsMorseSmaleMap D₀.isAdapted D₁.isAdapted φ
+  /-- The chain system on the continuation spaces along `φ`. -/
+  chainSystem : ContinuationChainSystem
+    (fun (x y : criticalPoints 𝓘(ℝ, E) D₀.morseFunction)
+        (z : criticalPoints 𝓘(ℝ, E') D₁.morseFunction) ↦
+      D₀.isAdapted.morseContinuationSpaceSourceComp φ D₁.isAdapted D₁.isMorse D₀.level_ne x y z)
+    (fun (x : criticalPoints 𝓘(ℝ, E) D₀.morseFunction)
+        (y z : criticalPoints 𝓘(ℝ, E') D₁.morseFunction) ↦
+      D₀.isAdapted.morseContinuationSpaceTargetComp φ D₁.isAdapted D₁.isMorse D₁.level_ne x y z)
+    D₀.chainSystem D₁.chainSystem
+  representsFundamentalClasses : D₀.isAdapted.ContinuationRepresentsFundamentalClasses φ
+    D₁.isAdapted D₁.isMorse D₀.level_ne D₁.level_ne chainSystem
+
+/-- **Representing continuations exist along Morse–Smale maps** of class `C¹`, with coefficients in
+a ring whose only unit is `1`. -/
+theorem nonempty_representingContinuation [Subsingleton kˣ] {D₀ : DGMorseRegionDatum E φ₀ y₀ k}
+    {D₁ : DGMorseRegionDatum E' φ₁ y₁ k} {φ : C(M, M')}
+    (h : IsAdaptedPseudoGradient.IsMorseSmaleMap D₀.isAdapted D₁.isAdapted φ)
+    (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 φ) : Nonempty (D₀.RepresentingContinuation D₁ φ) := by
+  obtain ⟨T, hT⟩ := h.exists_continuationRepresentsFundamentalClasses D₁.isMorse D₀.level_ne
+    D₁.level_ne D₀.isMorseSmale D₁.isMorseSmale D₀.isMorse hφ D₀.subset_closure_range_level
+    D₁.subset_closure_range_level D₀.representsFundamentalClasses D₁.representsFundamentalClasses
+  exact ⟨⟨h, T, hT⟩⟩
+
+end RepresentingContinuation
+
+section
+
+variable {Y : Type*} [TopologicalSpace Y] {φ₀ : C(W₀, Y)} {φ₁ : C(W₁, Y)} {y₀ : Y}
   {k : Type} [CommRing k]
 
 /-! ### Direct map data -/
 
 /-- **A direct map datum** between DG Morse data `D₀` and `D₁` of regions `W₀` and `W₁`, along a map
-`j : W₀ → W₁` and a homotopy `Hj` from `φ₀` to `φ₁ ∘ j`: a Morse–Smale map homotopic to `j`, a
-change of the evaluation map of `D₁` which sends the images of the critical points of `D₀` to `y₀`
-as well, and chain systems on the spaces of continuation trajectories and of marked trajectories.
+`g : M → M'` sending `W₀` into `W₁` and a homotopy `Hj` from `φ₀` to `φ₁ ∘ g` on `W₀`: a smooth
+Morse–Smale map which sends the closure of `W₀` into `W₁`, a homotopy from `g` to it through maps
+sending `W₀` into `W₁`, and a chain system on its spaces of continuation trajectories representing
+their fundamental classes.
 
 The coefficient ring `k` is required to have `1` as its only unit, such as `ZMod 2`: the
 fundamental classes of the continuation spaces are then unique, so no choice of orientations is
 needed. Over a ring with other units they would have to be induced by orientations. -/
 structure DirectMapDatum [Subsingleton kˣ] (D₀ : DGMorseRegionDatum E φ₀ y₀ k)
-    (D₁ : DGMorseRegionDatum E' φ₁ y₀ k)
-    [DecidablePred (· ∈ W₀)] [DecidablePred (· ∈ W₁)] (j : C(W₀, W₁))
-    (Hj : φ₀.Homotopy (φ₁.comp j)) where
+    (D₁ : DGMorseRegionDatum E' φ₁ y₀ k) {g : C(M, M')} {hg : MapsTo g W₀ W₁}
+    (Hj : φ₀.Homotopy (φ₁.comp (g.mapsToRestrict hg))) where
   /-- The Morse–Smale map. -/
   map : C(M, M')
-  contMDiff_map : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 map
-  isMorseSmaleMap : IsAdaptedPseudoGradient.IsMorseSmaleMap D₀.isAdapted D₁.isAdapted map
-  mapsTo : MapsTo map W₀ W₁
-  /-- The homotopy from `j` to the Morse–Smale map, through maps `W₀ → W₁`. -/
-  mapHomotopy : j.Homotopy (map.mapsToRestrict mapsTo)
-  /-- The changed evaluation map of `W₁`. -/
-  eval : C(W₁, Y)
-  /-- The homotopy from the evaluation map of `D₁` to the changed one. -/
-  evalHomotopy : D₁.eval.Homotopy eval
-  eval_eq : ∀ x : criticalPointsIn 𝓘(ℝ, E') D₁.morseFunction W₁, eval ⟨x, x.property⟩ = y₀
-  eval_map_eq : ∀ x : criticalPointsIn 𝓘(ℝ, E) D₀.morseFunction W₀,
-    eval.comp (map.mapsToRestrict mapsTo) ⟨x, x.property⟩ = y₀
-  /-- The marked homotopy for the change of evaluation map on `W₀`. -/
-  sourceMarkedHomotopy : (D₀.isAdapted.regionChainSystem D₀.isMorse D₀.subset_closure_range_level
-      D₀.isSublevelSaturated D₀.level_ne D₀.chainSystem).MarkedHomotopy
-    (D₀.isAdapted.length_regionLevelPath_morseBrokenTrajectorySpaceComp D₀.isMorse
-      D₀.subset_closure_range_level D₀.isSublevelSaturated D₀.level_ne)
-  /-- The marked homotopy for the change of evaluation map on `W₁`. -/
-  targetMarkedHomotopy : (D₁.isAdapted.regionChainSystem D₁.isMorse D₁.subset_closure_range_level
-      D₁.isSublevelSaturated D₁.level_ne D₁.chainSystem).MarkedHomotopy
-    (D₁.isAdapted.length_regionLevelPath_morseBrokenTrajectorySpaceComp D₁.isMorse
-      D₁.subset_closure_range_level D₁.isSublevelSaturated D₁.level_ne)
-  /-- The chain system on the continuation spaces along the Morse–Smale map. -/
-  chainSystem : ContinuationChainSystem
-    (N := fun (x : criticalPoints 𝓘(ℝ, E) D₀.morseFunction)
-        (y : criticalPoints 𝓘(ℝ, E') D₁.morseFunction) ↦
-      TopCat.of (D₀.isAdapted.morseContinuationSpace map D₁.isAdapted D₁.isMorse D₀.level D₁.level
-        x y))
-    (fun (x y : criticalPoints 𝓘(ℝ, E) D₀.morseFunction)
-        (z : criticalPoints 𝓘(ℝ, E') D₁.morseFunction) ↦
-      D₀.isAdapted.morseContinuationSpaceSourceComp map D₁.isAdapted D₁.isMorse D₀.level_ne x y z)
-    (fun (x : criticalPoints 𝓘(ℝ, E) D₀.morseFunction)
-        (y z : criticalPoints 𝓘(ℝ, E') D₁.morseFunction) ↦
-      D₀.isAdapted.morseContinuationSpaceTargetComp map D₁.isAdapted D₁.isMorse D₁.level_ne x y z)
-    D₀.chainSystem D₁.chainSystem
-  exists_isRepresenting : ∃ ν : ∀ (x : criticalPoints 𝓘(ℝ, E) D₀.morseFunction)
-      (y : criticalPoints 𝓘(ℝ, E') D₁.morseFunction),
-      ((TopPair.ofSubset
-        (X := TopCat.of (D₀.isAdapted.morseContinuationSpace map D₁.isAdapted D₁.isMorse D₀.level
-          D₁.level x y))
-        (D₀.isAdapted.morseContinuationSpaceBoundary map D₁.isAdapted D₁.isMorse D₀.level D₁.level
-          x y)).cubicalChainComplex k).homology
-        ((manifoldMorseIndex 𝓘(ℝ, E) D₀.morseFunction x : ℤ) -
-          manifoldMorseIndex 𝓘(ℝ, E') D₁.morseFunction y).toNat,
-    (∀ x y, IsFundamentalClassRel (ν x y)) ∧
-      chainSystem.IsRepresenting
-        (N := fun (x : criticalPoints 𝓘(ℝ, E) D₀.morseFunction)
-            (y : criticalPoints 𝓘(ℝ, E') D₁.morseFunction) ↦
-          TopCat.of (D₀.isAdapted.morseContinuationSpace map D₁.isAdapted D₁.isMorse D₀.level
-            D₁.level x y))
-        (fun x y ↦ D₀.isAdapted.morseContinuationSpaceBoundary map D₁.isAdapted D₁.isMorse D₀.level
-          D₁.level x y) ν
+  contMDiff_map : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ map
+  mapsTo_closure : MapsTo map (closure W₀) W₁
+  /-- The homotopy from `g` to the Morse–Smale map. -/
+  mapHomotopy : g.Homotopy map
+  mapHomotopy_mem : ∀ t, ∀ x ∈ W₀, mapHomotopy (t, x) ∈ W₁
+  /-- The representing chain system on the continuation spaces along the Morse–Smale map. -/
+  continuation : D₀.RepresentingContinuation D₁ map
 
 namespace DirectMapDatum
 
 variable [Subsingleton kˣ] {D₀ : DGMorseRegionDatum E φ₀ y₀ k} {D₁ : DGMorseRegionDatum E' φ₁ y₀ k}
-  [DecidablePred (· ∈ W₀)] [DecidablePred (· ∈ W₁)] {j : C(W₀, W₁)}
-  {Hj : φ₀.Homotopy (φ₁.comp j)} (T : D₀.DirectMapDatum D₁ j Hj)
+  {g : C(M, M')} {hg : MapsTo g W₀ W₁} {Hj : φ₀.Homotopy (φ₁.comp (g.mapsToRestrict hg))}
+  (T : D₀.DirectMapDatum D₁ Hj)
 
-/-- **The homotopy of evaluation maps on `W₀`** of a direct map datum: from the evaluation map of
-`D₀` back to `φ₀`, to `φ₁ ∘ j` by `Hj`, to `φ₁` composed with the Morse–Smale map, and to the
-changed evaluation map of `W₁` composed with it. -/
-def sourceHomotopy : D₀.eval.Homotopy (T.eval.comp (T.map.mapsToRestrict T.mapsTo)) :=
+/-- The Morse–Smale map of a direct map datum sends `W₀` into `W₁`. -/
+theorem mapsTo : MapsTo T.map W₀ W₁ := T.mapsTo_closure.mono_left subset_closure
+
+/-- **The homotopy of evaluation maps** of a direct map datum: from the evaluation map of `D₀` back
+to `φ₀`, to `φ₁ ∘ g` by `Hj`, to `φ₁` composed with the Morse–Smale map, and to the evaluation map
+of `D₁` composed with it. -/
+def evalHomotopy : D₀.eval.Homotopy (D₁.eval.comp (T.map.mapsToRestrict T.mapsTo)) :=
   D₀.evalHomotopy.symm.trans <| Hj.trans <|
-    ((ContinuousMap.Homotopy.refl φ₁).comp T.mapHomotopy).trans <|
-      (D₁.evalHomotopy.trans T.evalHomotopy).compContinuousMap _
+    ((ContinuousMap.Homotopy.refl φ₁).comp
+      (T.mapHomotopy.mapsToRestrict hg T.mapsTo T.mapHomotopy_mem)).trans <|
+        D₁.evalHomotopy.compContinuousMap _
 
-/-- The homotopy of evaluation maps on `W₀` is the concatenation of the recorded homotopies. -/
-theorem sourceHomotopy_def :
-    T.sourceHomotopy =
+/-- The homotopy of evaluation maps is the concatenation of the recorded homotopies. -/
+theorem evalHomotopy_def :
+    T.evalHomotopy =
       D₀.evalHomotopy.symm.trans (Hj.trans
-        (((ContinuousMap.Homotopy.refl φ₁).comp T.mapHomotopy).trans
-          ((D₁.evalHomotopy.trans T.evalHomotopy).compContinuousMap _))) :=
+        (((ContinuousMap.Homotopy.refl φ₁).comp
+          (T.mapHomotopy.mapsToRestrict hg T.mapsTo T.mapHomotopy_mem)).trans
+            (D₁.evalHomotopy.compContinuousMap _))) :=
   (rfl)
 
-variable [DecidableEq (criticalPoints 𝓘(ℝ, E) D₀.morseFunction)]
-  [DecidableEq (criticalPoints 𝓘(ℝ, E') D₁.morseFunction)]
+variable [DecidablePred (· ∈ W₀)] [DecidablePred (· ∈ W₁)]
 
 /-- **The direct cocycle** of a direct map datum, from the Barraud–Cornea cocycle of `D₀` to that of
-`D₁`: the continuation cocycle of the homotopy `sourceHomotopy`, followed by the continuation
-cocycle along the Morse–Smale map, followed by the continuation cocycle of the homotopy from the
-changed evaluation map of `W₁` back to that of `D₁`. -/
+`D₁`: the continuation cocycle along the Morse–Smale map, evaluated along the homotopy of evaluation
+maps `evalHomotopy`. -/
 def cocycle : ContinuationCocycle D₀.cocycle D₁.cocycle :=
-  (D₀.isAdapted.regionDirectCocycle T.map D₁.isAdapted D₁.isMorse D₀.isSublevelSaturated
-      D₁.isSublevelSaturated T.mapsTo D₀.isMorseSmale D₁.isMorseSmale D₀.isMorse D₀.level_ne
-      D₁.level_ne D₀.subset_closure_range_level D₁.subset_closure_range_level D₀.eval_eq
-      T.eval_map_eq T.eval_eq (.id Y) rfl T.sourceHomotopy T.sourceMarkedHomotopy
-      T.chainSystem).comp (loopChain_isDGAlgebra Y y₀ k)
-    (D₁.isAdapted.regionCollapseCocycle D₁.isMorse D₁.subset_closure_range_level
-      D₁.isSublevelSaturated D₁.level_ne T.eval_eq D₁.eval_eq T.evalHomotopy.symm
-      T.targetMarkedHomotopy)
+  D₀.isAdapted.regionTrackCocycle D₁.isAdapted D₁.isMorse D₀.isSublevelSaturated
+    D₁.isSublevelSaturated D₀.isMorseSmale D₁.isMorseSmale D₀.isMorse D₀.level_ne D₁.level_ne
+    D₀.subset_closure_range_level D₁.subset_closure_range_level D₀.eval_eq D₁.eval_eq T.map T.mapsTo
+    T.evalHomotopy T.continuation.chainSystem
 
-/-- The direct cocycle of a direct map datum is the direct cocycle of the regions along its
-Morse–Smale map, followed by the continuation cocycle of the homotopy of evaluation maps on `W₁`. -/
+/-- The direct cocycle of a direct map datum is the continuation cocycle of the regions along its
+Morse–Smale map and its homotopy of evaluation maps. -/
 theorem cocycle_def :
     T.cocycle =
-      (D₀.isAdapted.regionDirectCocycle T.map D₁.isAdapted D₁.isMorse D₀.isSublevelSaturated
-          D₁.isSublevelSaturated T.mapsTo D₀.isMorseSmale D₁.isMorseSmale D₀.isMorse D₀.level_ne
-          D₁.level_ne D₀.subset_closure_range_level D₁.subset_closure_range_level D₀.eval_eq
-          T.eval_map_eq T.eval_eq (.id Y) rfl T.sourceHomotopy T.sourceMarkedHomotopy
-          T.chainSystem).comp (loopChain_isDGAlgebra Y y₀ k)
-        (D₁.isAdapted.regionCollapseCocycle D₁.isMorse D₁.subset_closure_range_level
-          D₁.isSublevelSaturated D₁.level_ne T.eval_eq D₁.eval_eq T.evalHomotopy.symm
-          T.targetMarkedHomotopy) :=
+      D₀.isAdapted.regionTrackCocycle D₁.isAdapted D₁.isMorse D₀.isSublevelSaturated
+        D₁.isSublevelSaturated D₀.isMorseSmale D₁.isMorseSmale D₀.isMorse D₀.level_ne D₁.level_ne
+        D₀.subset_closure_range_level D₁.subset_closure_range_level D₀.eval_eq D₁.eval_eq T.map
+        T.mapsTo T.evalHomotopy T.continuation.chainSystem :=
   (rfl)
 
 /-- **The direct map** of a direct map datum: the morphism of DG Morse complexes induced by its
@@ -245,60 +290,16 @@ of `M` and `W₁` of `M'`, with coefficients in a ring whose only unit is `1`, s
 smooth map `g : M → M'` sending `W₀` into `W₁`, with a homotopy from `φ₀` to `φ₁ ∘ g`, has a direct
 map datum from `D₀` to `D₁`. -/
 theorem nonempty_directMapDatum [Subsingleton kˣ] (D₀ : DGMorseRegionDatum E φ₀ y₀ k)
-    (D₁ : DGMorseRegionDatum E' φ₁ y₀ k) [DecidablePred (· ∈ W₀)] [DecidablePred (· ∈ W₁)]
-    (hW₁ : IsOpen W₁)
+    (D₁ : DGMorseRegionDatum E' φ₁ y₀ k) (hW₁ : IsOpen W₁)
     (hfr : ∀ x ∈ frontier W₁, mfderiv 𝓘(ℝ, E') 𝓘(ℝ) D₁.morseFunction x ≠ 0) {g : C(M, M')}
     (hg : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ g) (hgW : MapsTo g W₀ W₁)
     (Hj : φ₀.Homotopy (φ₁.comp (g.mapsToRestrict hgW))) :
-    Nonempty (D₀.DirectMapDatum D₁ (g.mapsToRestrict hgW) Hj) := by
-  obtain ⟨φ, hφW, hφ, hMS, ⟨F⟩⟩ :=
-    IsAdaptedPseudoGradient.exists_isMorseSmaleMap_mapsTo_homotopic D₀.isAdapted D₁.isAdapted
+    Nonempty (D₀.DirectMapDatum D₁ Hj) := by
+  obtain ⟨φ, F, hφ, hMS, hφW, hF⟩ :=
+    IsAdaptedPseudoGradient.exists_homotopy_isMorseSmaleMap_mapsTo D₀.isAdapted D₁.isAdapted
       D₀.isMorse D₁.isMorse hW₁ D₁.isSublevelSaturated hfr g hg hgW
-  have hφ₁ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 φ := hφ.of_le (by simp)
-  -- The evaluation map of `D₁` sends the images of the critical points of `D₀` into the path
-  -- component of `y₀`, so it can be changed by a homotopy to send them to `y₀`.
-  obtain ⟨θ, ⟨G⟩, hθ⟩ := hW₁.exists_homotopic_apply_eq_of_joined 𝓘(ℝ, E')
-    (S := criticalPoints 𝓘(ℝ, E') D₁.morseFunction ∪
-      φ '' (criticalPoints 𝓘(ℝ, E) D₀.morseFunction ∩ W₀))
-    (D₁.isMorse.finite_criticalPoints.union
-      ((D₀.isMorse.finite_criticalPoints.inter_of_left _).image _)) D₁.eval (y₀ := y₀) <| by
-    rintro ⟨w, hw⟩ (hx | ⟨x, ⟨hx, hxW⟩, rfl⟩)
-    · rw [D₁.eval_eq ⟨⟨w, hx⟩, hw⟩]
-    · have h₁ : Joined (D₀.eval ⟨x, hxW⟩) ((φ₁.comp (g.mapsToRestrict hgW)) ⟨x, hxW⟩) :=
-        ⟨(D₀.evalHomotopy.symm.trans Hj).evalAt _⟩
-      have h₂ : Joined (φ₁ (g.mapsToRestrict hgW ⟨x, hxW⟩)) (φ₁ (φ.mapsToRestrict hφW ⟨x, hxW⟩)) :=
-        Joined.map ⟨F.evalAt _⟩ φ₁.continuous
-      have h₃ := (h₁.trans h₂).trans ⟨D₁.evalHomotopy.evalAt _⟩
-      rw [D₀.eval_eq ⟨⟨x, hx⟩, hxW⟩] at h₃
-      convert h₃.symm
-      exact (φ.coe_mapsToRestrict_apply hφW ⟨x, hxW⟩).symm
-  obtain ⟨T₀⟩ := D₀.isAdapted.nonempty_regionChainSystem_markedHomotopy D₀.isMorse
-    D₀.subset_closure_range_level D₀.isSublevelSaturated D₀.level_ne (S := D₀.chainSystem)
-  obtain ⟨T₁⟩ := D₁.isAdapted.nonempty_regionChainSystem_markedHomotopy D₁.isMorse
-    D₁.subset_closure_range_level D₁.isSublevelSaturated D₁.level_ne (S := D₁.chainSystem)
-  obtain ⟨μ₀, hμ₀, hS₀⟩ := (D₀.isAdapted.representsFundamentalClasses_iff D₀.level_ne).1
-    D₀.representsFundamentalClasses
-  obtain ⟨μ₁, hμ₁, hS₁⟩ := (D₁.isAdapted.representsFundamentalClasses_iff D₁.level_ne).1
-    D₁.representsFundamentalClasses
-  obtain ⟨ν, hν, T, hT⟩ := hMS.exists_continuationChainSystem_isRepresenting D₀.isMorseSmale
-    D₁.isMorseSmale D₀.isMorse hφ₁ D₀.level_ne D₁.level_ne D₀.subset_closure_range_level
-    D₁.subset_closure_range_level k hμ₀ hS₀ hμ₁ hS₁
-  exact ⟨{
-    map := φ
-    contMDiff_map := hφ₁
-    isMorseSmaleMap := hMS
-    mapsTo := hφW
-    mapHomotopy := F
-    eval := θ
-    evalHomotopy := G.symm
-    eval_eq := fun x ↦ hθ _ (.inl x.val.property)
-    eval_map_eq := fun x ↦ hθ _
-      (.inr ⟨x, ⟨x.val.property, x.property⟩,
-        (φ.coe_mapsToRestrict_apply hφW ⟨x, x.property⟩).symm⟩)
-    sourceMarkedHomotopy := T₀
-    targetMarkedHomotopy := T₁
-    chainSystem := T
-    exists_isRepresenting := ⟨ν, hν, hT⟩ }⟩
+  obtain ⟨T⟩ := nonempty_representingContinuation hMS (hφ.of_le (by simp))
+  exact ⟨⟨φ, hφ, hφW, F, hF, T⟩⟩
 
 /-! ### The direct system of a sequence -/
 
@@ -310,8 +311,9 @@ variable {F : ℕ → Type*} [∀ n, NormedAddCommGroup (F n)] [∀ n, NormedSpa
   [∀ n, T2Space (N n)] {W : ∀ n, Set (N n)} [∀ n, DecidablePred (· ∈ W n)] [Subsingleton kˣ]
   {φ : ∀ n, C(W n, Y)} (D : ∀ n, DGMorseRegionDatum (F n) (φ n) y₀ k)
   [∀ n, DecidableEq (criticalPoints 𝓘(ℝ, F n) (D n).morseFunction)]
-  {j : ∀ n, C(W n, W (n + 1))} {Hj : ∀ n, (φ n).Homotopy ((φ (n + 1)).comp (j n))}
-  (T : ∀ n, (D n).DirectMapDatum (D (n + 1)) (j n) (Hj n))
+  {g : ∀ n, C(N n, N (n + 1))} {hg : ∀ n, MapsTo (g n) (W n) (W (n + 1))}
+  {Hj : ∀ n, (φ n).Homotopy ((φ (n + 1)).comp ((g n).mapsToRestrict (hg n)))}
+  (T : ∀ n, (D n).DirectMapDatum (D (n + 1)) (Hj n))
 
 /-- **The direct system of a sequence of DG Morse data**: the continuation system over `ℕ` whose
 twisting cocycles are the Barraud–Cornea cocycles of the data `D n`, and whose continuation
@@ -357,6 +359,137 @@ theorem directSystem_homologyFunctor_map_le_succ (𝓕 : DGLocalSystem.{uM} Y y�
   rfl
 
 end Sequence
+
+/-! ### Direct data, which use a change of evaluation map -/
+
+/-- **A direct datum** along a map `j : W₀ → W₁` of regions with DG Morse data `D₀` and `D₁`: a
+Morse–Smale map of class `C¹` between the manifolds which sends `W₀` into `W₁`, a homotopy from `j`
+to its restriction, a marked homotopy of the chain system of `D₀`, through which the change of
+evaluation map acts on chains, and a continuation chain system along the Morse–Smale map
+representing the fundamental classes of the continuation spaces. The evaluation map of `D₁` is
+required to send the images of the critical points in `W₀` to the base point.
+
+In contrast to `TauCeti.DGMorseRegionDatum.DirectMapDatum`, which has no such requirement, `k` may
+be any commutative ring. -/
+structure DirectDatum (D₀ : DGMorseRegionDatum E φ₀ y₀ k) (D₁ : DGMorseRegionDatum E' φ₁ y₀ k)
+    (j : C(W₀, W₁)) [DecidablePred (· ∈ W₀)] where
+  /-- The Morse–Smale map. -/
+  toMap : C(M, M')
+  contMDiff : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 toMap
+  mapsTo : MapsTo toMap W₀ W₁
+  /-- The homotopy from the given map of regions to the restriction of the Morse–Smale map. -/
+  homotopyMap : j.Homotopy (toMap.mapsToRestrict mapsTo)
+  eval_map_eq : ∀ x : criticalPointsIn 𝓘(ℝ, E) D₀.morseFunction W₀,
+    D₁.eval.comp (toMap.mapsToRestrict mapsTo) ⟨x, x.property⟩ = y₀
+  /-- The marked homotopy which makes the change of evaluation map act on chains. -/
+  markedHomotopy : (D₀.isAdapted.regionChainSystem D₀.isMorse D₀.subset_closure_range_level
+    D₀.isSublevelSaturated D₀.level_ne D₀.chainSystem).MarkedHomotopy
+      (D₀.isAdapted.length_regionLevelPath_morseBrokenTrajectorySpaceComp D₀.isMorse
+        D₀.subset_closure_range_level D₀.isSublevelSaturated D₀.level_ne)
+  /-- The representing chain system on the continuation spaces along the Morse–Smale map. -/
+  continuation : D₀.RepresentingContinuation D₁ toMap
+
+namespace DirectDatum
+
+variable {D₀ : DGMorseRegionDatum E φ₀ y₀ k} {D₁ : DGMorseRegionDatum E' φ₁ y₀ k} {j : C(W₀, W₁)}
+  [DecidablePred (· ∈ W₀)]
+
+/-- **Direct data exist along every Morse–Smale map** `ψ` of class `C¹` whose restriction to the
+regions is homotopic to `j`, with coefficients in a ring whose only unit is `1`, as soon as the
+evaluation map of the target sends the images under `ψ` of the critical points in the source region
+to the base point. -/
+theorem exists_toMap_eq [Subsingleton kˣ] {ψ : C(M, M')}
+    (hψ : IsAdaptedPseudoGradient.IsMorseSmaleMap D₀.isAdapted D₁.isAdapted ψ)
+    (hψ' : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 ψ) (hW : MapsTo ψ W₀ W₁)
+    (hj : j.Homotopic (ψ.mapsToRestrict hW))
+    (hy : ∀ x : criticalPointsIn 𝓘(ℝ, E) D₀.morseFunction W₀,
+      D₁.eval.comp (ψ.mapsToRestrict hW) ⟨x, x.property⟩ = y₀) :
+    ∃ T : DirectDatum D₀ D₁ j, T.toMap = ψ := by
+  obtain ⟨H⟩ := hj
+  obtain ⟨Tm⟩ := D₀.isAdapted.nonempty_regionChainSystem_markedHomotopy D₀.isMorse
+    D₀.subset_closure_range_level D₀.isSublevelSaturated D₀.level_ne (S := D₀.chainSystem)
+  obtain ⟨T⟩ := nonempty_representingContinuation hψ hψ'
+  exact ⟨⟨ψ, hψ', hW, H, hy, Tm, T⟩, rfl⟩
+
+variable (T : DirectDatum D₀ D₁ j) (K : φ₀.Homotopy (φ₁.comp j))
+
+/-- **The homotopy between the evaluation maps** of a direct datum, from the evaluation map of
+the source to the one of the target composed with the Morse–Smale map `ψ`: the composite
+`θ₀ ∼ φ₀ ∼ φ₁ ∘ j ∼ φ₁ ∘ ψ ∼ θ₁ ∘ ψ` of the recorded homotopies. -/
+def evalHomotopy : D₀.eval.Homotopy (D₁.eval.comp (T.toMap.mapsToRestrict T.mapsTo)) :=
+  D₀.evalHomotopy.symm.trans <| K.trans <|
+    ((ContinuousMap.Homotopy.refl φ₁).comp T.homotopyMap).trans
+      (D₁.evalHomotopy.compContinuousMap _)
+
+/-- The homotopy between the evaluation maps is the composite of the recorded homotopies. -/
+theorem evalHomotopy_def :
+    T.evalHomotopy K =
+      D₀.evalHomotopy.symm.trans (K.trans
+        (((ContinuousMap.Homotopy.refl φ₁).comp T.homotopyMap).trans
+          (D₁.evalHomotopy.compContinuousMap _))) :=
+  (rfl)
+
+variable [DecidablePred (· ∈ W₁)] [DecidableEq (criticalPoints 𝓘(ℝ, E) D₀.morseFunction)]
+
+/-- **The direct map of a direct datum**, natural in the DG local system: the change of
+evaluation map along `evalHomotopy`, followed by the continuation map along the Morse–Smale map.
+Both complexes have coefficients in the same DG local system on `Y`, so no pullback along the
+identity of `Y` occurs, in contrast to
+`TauCeti.IsAdaptedPseudoGradient.dgMorseRegionComplexDirectHom`. -/
+def hom : D₀.complexFunctor.{uM} ⟶ D₁.complexFunctor.{uM} where
+  app 𝓕 := D₀.isAdapted.dgMorseRegionComplexCollapseHom D₀.isMorse D₀.subset_closure_range_level
+      D₀.isSublevelSaturated D₀.level_ne D₀.eval_eq T.eval_map_eq (T.evalHomotopy K)
+      T.markedHomotopy 𝓕 ≫
+    (D₀.isAdapted.regionContinuationCocycle T.toMap D₁.isAdapted D₁.isMorse D₀.isSublevelSaturated
+      D₁.isSublevelSaturated T.mapsTo D₀.isMorseSmale D₁.isMorseSmale D₀.isMorse D₀.level_ne
+      D₁.level_ne D₀.subset_closure_range_level D₁.subset_closure_range_level T.eval_map_eq
+      D₁.eval_eq T.continuation.chainSystem).continuationHom 𝓕.isDGRightModule
+  naturality _ _ ψ :=
+    (D₀.isAdapted.dgMorseRegionComplexCollapseHom_naturality_assoc _ _ _ _ _ _ _ _ ψ _).trans <|
+      (Category.assoc _ _ _).trans <| (whisker_eq _
+        (ContinuationCocycle.continuationHom_twistedCochainComplexMap _ _ _ ψ).symm).trans
+          (Category.assoc _ _ _).symm
+
+/-- The direct map at a DG local system is the change of evaluation map followed by the continuation
+map along the Morse–Smale map. -/
+theorem hom_app (𝓕 : DGLocalSystem.{uM} Y y₀ k) :
+    (T.hom K).app 𝓕 =
+      D₀.isAdapted.dgMorseRegionComplexCollapseHom D₀.isMorse D₀.subset_closure_range_level
+          D₀.isSublevelSaturated D₀.level_ne D₀.eval_eq T.eval_map_eq (T.evalHomotopy K)
+          T.markedHomotopy 𝓕 ≫
+        (D₀.isAdapted.regionContinuationCocycle T.toMap D₁.isAdapted D₁.isMorse
+          D₀.isSublevelSaturated D₁.isSublevelSaturated T.mapsTo D₀.isMorseSmale D₁.isMorseSmale
+          D₀.isMorse D₀.level_ne D₁.level_ne D₀.subset_closure_range_level
+          D₁.subset_closure_range_level T.eval_map_eq D₁.eval_eq
+          T.continuation.chainSystem).continuationHom 𝓕.isDGRightModule :=
+  (rfl)
+
+end DirectDatum
+
+end
+
+/-- **The direct map is a quasi-isomorphism exactly when the continuation map along the Morse–Smale
+map is**: the change of evaluation map is a quasi-isomorphism. In particular this does not depend on
+the homotopy `K`. -/
+theorem DirectDatum.quasiIso_hom_app_iff {Y : Type} [TopologicalSpace Y] {φ₀ : C(W₀, Y)}
+    {φ₁ : C(W₁, Y)} {y₀ : Y} {k : Type} [CommRing k] {D₀ : DGMorseRegionDatum E φ₀ y₀ k}
+    {D₁ : DGMorseRegionDatum E' φ₁ y₀ k} {j : C(W₀, W₁)} [DecidablePred (· ∈ W₀)]
+    [DecidablePred (· ∈ W₁)] [DecidableEq (criticalPoints 𝓘(ℝ, E) D₀.morseFunction)]
+    (T : DirectDatum D₀ D₁ j) (K : φ₀.Homotopy (φ₁.comp j)) (𝓕 : DGLocalSystem.{uM} Y y₀ k) :
+    QuasiIso ((T.hom K).app 𝓕) ↔
+      QuasiIso ((D₀.isAdapted.regionContinuationCocycle T.toMap D₁.isAdapted D₁.isMorse
+        D₀.isSublevelSaturated D₁.isSublevelSaturated T.mapsTo D₀.isMorseSmale D₁.isMorseSmale
+        D₀.isMorse D₀.level_ne D₁.level_ne D₀.subset_closure_range_level
+        D₁.subset_closure_range_level T.eval_map_eq D₁.eval_eq
+        T.continuation.chainSystem).continuationHom 𝓕.isDGRightModule) := by
+  have := D₀.isAdapted.quasiIso_dgMorseRegionComplexCollapseHom D₀.isMorse
+    D₀.subset_closure_range_level D₀.isSublevelSaturated D₀.level_ne D₀.eval_eq T.eval_map_eq
+    (T.evalHomotopy K) T.markedHomotopy D₀.isMorseSmale 𝓕
+  rw [hom_app]
+  -- The collapse map is typed into `dgMorseRegionComplex`, which unfolds to the
+  -- `twistedCochainComplex` that is the source of the continuation map; instance search does not
+  -- see through this wrapper, so the quasi-isomorphism instance is passed by name.
+  exact quasiIso_iff_comp_left (hφ := this) _ _
 
 end DGMorseRegionDatum
 
