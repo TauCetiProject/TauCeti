@@ -119,11 +119,16 @@ theorem exists_isUnit_frobeniusMul_eq_self [Module.Finite k B] (hA : IsUnit A) (
     ∃ h : Matrix ι ι (K ⊗[k] B), IsUnit h ∧ frobeniusMul A h = h := by
   let f : Spec (.of B) ⟶ Spec (.of k) := Spec.map (CommRingCat.ofHom (algebraMap k B))
   have : IsFinite f := (IsFinite.SpecMap_iff _).mpr (RingHom.finite_algebraMap.mpr inferInstance)
-  -- With this algebra structure, `B` is `Γ(Spec B, 𝒪)` as a `k`-algebra.
+  -- With this algebra structure, `B` is `Γ(Spec B, 𝒪)` as a `k`-algebra, and the hypothesis `hf` of
+  -- `exists_frobeniusMul_eq_self_of_isFinite` holds by `rfl`.
   let : Algebra k Γ(Spec (.of B), ⊤) := ((ΓSpecIso (.of k)).inv ≫ f.appTop).hom.toAlgebra
   let e : B ≃ₐ[k] Γ(Spec (.of B), ⊤) :=
-    AlgEquiv.ofCommutes (ΓSpecIso (.of B)).symm.commRingCatIsoToRingEquiv fun c ↦
-      congr($(ΓSpecIso_inv_naturality (CommRingCat.ofHom (algebraMap k B))) c)
+    AlgEquiv.ofCommutes (ΓSpecIso (.of B)).symm.commRingCatIsoToRingEquiv fun c ↦ by
+      have h := congr($(ΓSpecIso_inv_naturality (CommRingCat.ofHom (algebraMap k B))) c)
+      rw [CommRingCat.comp_apply, CommRingCat.ofHom_apply] at h
+      rw [RingHom.algebraMap_toAlgebra, ← RingEquiv.coe_toRingHom,
+        RingEquiv.toRingHom_eq_coe, Iso.commRingCatIsoToRingEquiv_toRingHom, Iso.symm_hom]
+      exact h
   let σ := Fintype.equivFin ι
   let A₁ := A.submatrix σ.symm σ.symm
   have hσ : A₁.submatrix σ σ = A := by simp [A₁]
@@ -200,12 +205,15 @@ private theorem exists_finite_etale_mul_eq {R : Type u} [CommRing R] [Algebra k 
   let b := Module.finBasis k Γ(X, ⊤)
   obtain ⟨A₀, rfl⟩ := (mapEquiv (Fin n) (tensorGlobalSectionsEquiv rfl R)).surjective A
   let F := FixedFrameAlgebra b A₀.val
+  have hψ : (IsScalarTower.toAlgHom k R F).toRingHom = algebraMap R F :=
+    IsScalarTower.coe_toAlgHom k R F
   refine ⟨F, inferInstance, inferInstance, IsScalarTower.toAlgHom k R F, ?_, ?_, ?_, ?_⟩
-  · exact RingHom.finite_algebraMap.mpr (FixedFrameAlgebra.finite b A₀.isUnit)
-  · exact RingHom.etale_algebraMap.mpr inferInstance
-  · have := FixedFrameAlgebra.faithfullyFlat b A₀.isUnit
-    -- The ring homomorphism underlying `IsScalarTower.toAlgHom k R F` is `algebraMap R F`, by
-    -- definition.
+  · rw [hψ]
+    exact RingHom.finite_algebraMap.mpr (FixedFrameAlgebra.finite b A₀.isUnit)
+  · rw [hψ]
+    exact RingHom.etale_algebraMap.mpr inferInstance
+  · rw [hψ]
+    have := FixedFrameAlgebra.faithfullyFlat b A₀.isUnit
     exact PrimeSpectrum.comap_surjective_of_faithfullyFlat (A := R) (B := F)
   · obtain ⟨u, hu⟩ := FixedFrameAlgebra.isUnit_universalFrame b A₀.val
     refine ⟨_, (frobeniusMul_eq_self_iff_inv_mul_eq rfl A₀ u).mp ?_⟩
@@ -232,11 +240,12 @@ theorem exists_mem_finite_etale_iso_trivial [IsFinite f] (hU : ∀ j, legsCompl 
   obtain ⟨γ, hγ⟩ := Spec.map_surjective (hUa.fromSpec ≫ S.hom)
   let : Algebra k Γ(S.left, U) := γ.hom.toAlgebra
   let ψ₁ : Over.mk (Spec.algebraMap k Γ(S.left, U)) ⟶ S := Over.homMk hUa.fromSpec hγ.symm
+  have hψ₁ : ψ₁.left = hUa.fromSpec := Over.homMk_left _ _
   have hr : Set.range (baseChangeMap f ψ₁) ⊆ Set.range (pullback.fst S.hom f ⁻¹ᵁ W).ι := by
     rintro _ ⟨z, rfl⟩
-    rw [Scheme.Opens.range_ι]
-    exact hUW (hUa.range_fromSpec.subset
-      ⟨pullback.fst _ f z, congr($(baseChangeMap_fst f ψ₁) z).symm⟩)
+    rw [Scheme.Opens.range_ι, SetLike.mem_coe, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply,
+      baseChangeMap_fst, Scheme.Hom.comp_apply, hψ₁]
+    exact hUW (hUa.range_fromSpec.subset (Set.mem_range_self _))
   let l := IsOpenImmersion.lift (pullback.fst S.hom f ⁻¹ᵁ W).ι (baseChangeMap f ψ₁) hr
   have hl : l ≫ (pullback.fst S.hom f ⁻¹ᵁ W).ι = baseChangeMap f ψ₁ :=
     IsOpenImmersion.lift_fac _ _ _
@@ -256,11 +265,10 @@ theorem exists_mem_finite_etale_iso_trivial [IsFinite f] (hU : ∀ j, legsCompl 
   let π : Spec (.of R') ⟶ Spec (.of Γ(S.left, U)) := Spec.map (CommRingCat.ofHom ψ.toRingHom)
   have : IsFinite π := (IsFinite.SpecMap_iff _).mpr hfin
   have : Etale π := (HasRingHomProperty.Spec_iff (P := @Etale)).mpr het
-  have : Surjective π := ⟨hsurj⟩
+  have : Surjective π := ⟨fun y ↦ (hsurj y).imp fun z hz ↦ (Spec.map_apply _ z).trans hz⟩
   refine ⟨U, hsU, Over.mk (Spec.algebraMap k R'), specOverMap ψ ≫ ψ₁, π ≫ hUa.isoSpec.inv, ?_,
     inferInstance, inferInstance, inferInstance, fun c' x' ↦ ?_⟩
-  · have hψ₁ : ψ₁.left = hUa.fromSpec := Over.homMk_left _ _
-    rw [Category.assoc, IsAffineOpen.isoSpec_inv_ι, Over.comp_left, specOverMap_left, hψ₁]
+  · rw [Category.assoc, IsAffineOpen.isoSpec_inv_ι, Over.comp_left, specOverMap_left, hψ₁]
   · have hx' (j : Fin m) : legsCompl c' x' j ≤
         baseChangeMap f (specOverMap ψ) ⁻¹ᵁ legsCompl c (fun b ↦ ψ₁ ≫ x b) j :=
       le_top.trans_eq (by rw [hU₁ j, Scheme.Hom.preimage_top])

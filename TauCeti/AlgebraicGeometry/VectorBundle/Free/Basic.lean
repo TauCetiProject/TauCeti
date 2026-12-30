@@ -363,6 +363,7 @@ lemma FixedRank.exists_freeMatrixHom_eq_hom {n : ℕ}
     ∃ A : GL (Fin n) Γ(X, ⊤), freeMatrixHom (A.val.submatrix ULift.down ULift.down) = e.hom := by
   obtain ⟨A, hA⟩ := (FixedRank.generalLinearGroupMulEquivAutFree X n).surjective
     ⟨ObjectProperty.isoMk _ e⟩
+  -- The morphism of sheaves underlying `ObjectProperty.isoMk _ e` is `e.hom`, by definition.
   exact ⟨A, (FixedRank.generalLinearGroupMulEquivAutFree_apply_asIso_hom_hom A).symm.trans
     congr(($hA).asIso.hom.hom)⟩
 

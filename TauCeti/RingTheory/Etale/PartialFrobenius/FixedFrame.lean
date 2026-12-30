@@ -82,6 +82,29 @@ theorem frobeniusMul_def (A : Matrix ι ι (R ⊗[k] B)) (h : Matrix ι ι' (S �
       h.map (rTensor B (frobeniusAlgHom k S)) :=
   (rfl)
 
+@[simp]
+theorem frobeniusMul_zero (A : Matrix ι ι (R ⊗[k] B)) :
+    frobeniusMul A (0 : Matrix ι ι' (S ⊗[k] B)) = 0 := by
+  rw [frobeniusMul_def, Matrix.map_zero _ (map_zero _), Matrix.mul_zero]
+
+@[simp]
+theorem frobeniusMul_add (A : Matrix ι ι (R ⊗[k] B)) (h h' : Matrix ι ι' (S ⊗[k] B)) :
+    frobeniusMul A (h + h') = frobeniusMul A h + frobeniusMul A h' := by
+  simp only [frobeniusMul_def, Matrix.map_add _ (map_add _), Matrix.mul_add]
+
+/-- The map `h ↦ A * φ(h)` is semilinear with respect to the partial Frobenius `φ`. -/
+@[simp]
+theorem frobeniusMul_smul (A : Matrix ι ι (R ⊗[k] B)) (c : S ⊗[k] B)
+    (h : Matrix ι ι' (S ⊗[k] B)) :
+    frobeniusMul A (c • h) = rTensor B (frobeniusAlgHom k S) c • frobeniusMul A h := by
+  rw [frobeniusMul_def, Matrix.map_smul' _ _ _ (map_mul _), Matrix.mul_smul, ← frobeniusMul_def]
+
+/-- Multiplying `h` on the right by `C` multiplies `A * φ(h)` on the right by `φ(C)`. -/
+theorem frobeniusMul_mul {ι'' : Type*} [Fintype ι'] (A : Matrix ι ι (R ⊗[k] B))
+    (h : Matrix ι ι' (S ⊗[k] B)) (C : Matrix ι' ι'' (S ⊗[k] B)) :
+    frobeniusMul A (h * C) = frobeniusMul A h * C.map (rTensor B (frobeniusAlgHom k S)) := by
+  rw [frobeniusMul_def, Matrix.map_mul, ← Matrix.mul_assoc, ← frobeniusMul_def]
+
 /-- The semilinear map `h ↦ A * φ(h)` commutes with base change along an `R`-algebra map. -/
 @[simp]
 theorem frobeniusMul_map (A : Matrix ι ι (R ⊗[k] B)) (f : S →ₐ[R] T)
@@ -131,10 +154,8 @@ theorem basisCoord_frobeniusMul (A : Matrix ι ι (R ⊗[k] B)) (h : Matrix ι �
       (comp ι ι κ κ R (A.map (Algebra.leftMulMatrix (basis R b)))).frobeniusMul (Fintype.card k)
         (h.basisCoord (basis S b)) := by
   rw [frobeniusMul_def, basisCoord_mul, basisCoord_map_rTensor,
-    comp_map_leftMulMatrix_map_rTensor, Matrix.frobeniusMul_def]
-  -- `IsScalarTower.toAlgHom k R S` is `algebraMap R S`, and `frobeniusAlgHom k S` is
-  -- `c ↦ c ^ Fintype.card k`, by definition.
-  rfl
+    comp_map_leftMulMatrix_map_rTensor, Matrix.frobeniusMul_def, IsScalarTower.coe_toAlgHom',
+    FiniteField.coe_frobeniusAlgHom]
 
 variable (A : Matrix ι ι (R ⊗[k] B))
 
@@ -159,7 +180,7 @@ def universalTuple : Matrix ι ι' (FixedTupleAlgebra ι' b A ⊗[k] B) :=
 theorem basisCoord_universalTuple :
     (universalTuple ι' b A).basisCoord (basis (FixedTupleAlgebra ι' b A) b) =
       FrobeniusFixedTupleAlgebra.universalMatrix := by
-  rw [universalTuple, ← basisCoordEquiv_apply, LinearEquiv.apply_symm_apply]
+  rw [universalTuple, basisCoord_basisCoordEquiv_symm]
 
 @[simp]
 theorem frobeniusMul_universalTuple :

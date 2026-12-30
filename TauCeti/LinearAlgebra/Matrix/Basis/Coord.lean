@@ -131,6 +131,16 @@ theorem basisCoordEquiv_apply [Finite ι] (b : Basis ι K L) (A : Matrix m n L) 
   (rfl)
 
 @[simp]
+theorem basisCoord_basisCoordEquiv_symm [Finite ι] (b : Basis ι K L) (Y : Matrix (m × ι) n K) :
+    ((basisCoordEquiv m n b).symm Y).basisCoord b = Y :=
+  (basisCoordEquiv m n b).apply_symm_apply Y
+
+@[simp]
+theorem basisCoordEquiv_symm_basisCoord [Finite ι] (b : Basis ι K L) (A : Matrix m n L) :
+    (basisCoordEquiv m n b).symm (A.basisCoord b) = A :=
+  (basisCoordEquiv m n b).symm_apply_apply A
+
+@[simp]
 theorem repr_basisCoordEquiv_symm_apply [Finite ι] (b : Basis ι K L) (Y : Matrix (m × ι) n K)
     (i : m) (j : n) (l : ι) : b.repr ((basisCoordEquiv m n b).symm Y i j) l = Y (i, l) j :=
   b.repr_piEquivFun_symm_apply (Y.col j) i l

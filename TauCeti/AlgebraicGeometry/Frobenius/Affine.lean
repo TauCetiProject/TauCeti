@@ -67,10 +67,11 @@ theorem qPowerFrobeniusOver_eq_specOverMap :
   rw [qPowerFrobeniusOver_left, specOverMap_left]
   refine ext_of_isAffine (CommRingCat.hom_ext (RingHom.ext fun s ↦ ?_))
   obtain ⟨r, rfl⟩ := (ConcreteCategory.bijective_of_isIso (ΓSpecIso (.of R)).inv).surjective s
-  refine (qPowerFrobenius_appTop_apply k _ a ha _).trans ?_
-  refine Eq.trans ?_ congr($(ΓSpecIso_inv_naturality
+  have h := congr($(ΓSpecIso_inv_naturality
     (CommRingCat.ofHom (FiniteField.frobeniusAlgHom k R).toRingHom)) r)
-  rw [← map_pow, Nat.card_eq_fintype_card, CommRingCat.comp_apply, CommRingCat.ofHom_apply,
-    AlgHom.toRingHom_eq_coe, RingHom.coe_coe, FiniteField.frobeniusAlgHom_apply]
+  rw [CommRingCat.comp_apply, CommRingCat.comp_apply, CommRingCat.ofHom_apply,
+    AlgHom.toRingHom_eq_coe, RingHom.coe_coe, FiniteField.frobeniusAlgHom_apply, map_pow,
+    ← Nat.card_eq_fintype_card] at h
+  exact (qPowerFrobenius_appTop_apply k _ a ha _).trans h
 
 end AlgebraicGeometry.Scheme

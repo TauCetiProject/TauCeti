@@ -25,11 +25,13 @@ factor. The two partial Frobenius maps commute and their composite is the `q`-po
 ## Main definitions
 
 * `AlgebraicGeometry.Scheme.partialFrobenius`: the endomorphism `id × Frob_Y` of `X ×_k Y`.
+* `AlgebraicGeometry.Scheme.partialFrobeniusAppTop`: the action of the partial Frobenius
+  `Frob_S × id_X` of `S ×_k X` on global functions. It fixes the functions coming from `X`
+  (`AlgebraicGeometry.Scheme.partialFrobeniusAppTop_snd_appTop`) and raises those coming from `S`
+  to the `q`-th power (`AlgebraicGeometry.Scheme.partialFrobeniusAppTop_fst_appTop`).
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.partialFrobeniusAppTop`: the action of the partial Frobenius
-  `Frob_S × id_X` of `S ×_k X` on global functions;
 * `AlgebraicGeometry.Scheme.isPullback_partialFrobenius`: the partial Frobenius is the base change
   of the `q`-power Frobenius of `Y` along the projection.
 * `AlgebraicGeometry.Scheme.app_comp_partialFrobenius_appLE`: the partial Frobenius fixes the
@@ -105,6 +107,28 @@ theorem partialFrobenius_snd :
     partialFrobenius h ha ≫ snd = snd ≫ qPowerFrobenius k g a ha :=
   h.lift_snd _ _ _
 
+section AppTop
+
+variable {S : Over (Spec (.of k))}
+
+/-- The partial Frobenius `Frob_S × id_X` fixes the functions on `S × X` coming from `X`. -/
+@[simp]
+theorem partialFrobeniusAppTop_snd_appTop (s : Γ(X, ⊤)) :
+    partialFrobeniusAppTop f S ha ((Limits.pullback.snd S.hom f).appTop s) =
+      (Limits.pullback.snd S.hom f).appTop s := by
+  rw [partialFrobeniusAppTop_def, ← CommRingCat.comp_apply, ← Hom.comp_appTop, partialFrobenius_fst]
+
+/-- The partial Frobenius `Frob_S × id_X` raises the functions on `S × X` coming from `S` to the
+`q`-th power. -/
+@[simp]
+theorem partialFrobeniusAppTop_fst_appTop (r : Γ(S.left, ⊤)) :
+    partialFrobeniusAppTop f S ha ((Limits.pullback.fst S.hom f).appTop r) =
+      (Limits.pullback.fst S.hom f).appTop r ^ Nat.card k := by
+  rw [partialFrobeniusAppTop_def, ← CommRingCat.comp_apply, ← Hom.comp_appTop, partialFrobenius_snd,
+    Hom.comp_appTop, CommRingCat.comp_apply, qPowerFrobenius_appTop_apply, map_pow]
+
+end AppTop
+
 /-- The partial Frobenius in the second factor is the base change of the `q`-power Frobenius of
 that factor. -/
 theorem isPullback_partialFrobenius :
@@ -145,6 +169,16 @@ theorem partialFrobenius_comp_baseChangeMap {S' S : Over (Spec (.of k))} (φ : S
     partialFrobenius (IsPullback.of_hasPullback S'.hom f).flip ha ≫ baseChangeMap f φ =
       baseChangeMap f φ ≫ partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha :=
   partialFrobenius_naturality _ ha _ (u := 𝟙 X) (by simp) (baseChangeMap_fst f φ)
+
+open TauCeti.AlgebraicGeometry in
+/-- The action of the partial Frobenius `Frob_S × id_X` on functions on `S × X` is natural in `S`.
+-/
+theorem partialFrobeniusAppTop_baseChangeMap_appTop {S' S : Over (Spec (.of k))} (φ : S' ⟶ S)
+    (s : Γ(Limits.pullback S.hom f, ⊤)) :
+    partialFrobeniusAppTop f S' ha ((baseChangeMap f φ).appTop s) =
+      (baseChangeMap f φ).appTop (partialFrobeniusAppTop f S ha s) := by
+  rw [partialFrobeniusAppTop_def, partialFrobeniusAppTop_def, ← CommRingCat.comp_apply,
+    ← Hom.comp_appTop, partialFrobenius_comp_baseChangeMap, Hom.comp_appTop, CommRingCat.comp_apply]
 
 /-- The partial Frobenius maps `Frob_S × id` of `S ×_k X'` and `S ×_k X` commute with `id_S × i`,
 for a morphism `i : X' ⟶ X` over `k`. -/

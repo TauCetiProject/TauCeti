@@ -263,11 +263,14 @@ variable (Φ : Limits.pullback S'.hom f' ⟶ Limits.pullback S.hom f)
 
 @[simp] theorem pullbackOfMatrixIso_hom_hom_hom_app :
     (pullbackOfMatrixIso Φ hΦ h A).hom.hom.hom.app j = (pullbackFreeIso Φ _).hom :=
+  -- The isomorphism is built from `e.symm`, for `e` the isomorphism `trivialIsoPullback Φ h` of
+  -- chains, and `e.symm.hom` is `e.inv` by definition.
   (congrArg (ModificationChain.Hom.app · j) (isoMk_hom_hom_hom _ _)).trans
     (ModificationChain.trivialIsoPullback_inv_app Φ h j)
 
 @[simp] theorem pullbackOfMatrixIso_inv_hom_hom_app :
     (pullbackOfMatrixIso Φ hΦ h A).inv.hom.hom.app j = (pullbackFreeIso Φ _).inv :=
+  -- As in `pullbackOfMatrixIso_hom_hom_hom_app`.
   (congrArg (ModificationChain.Hom.app · j) (isoMk_inv_hom_hom _ _)).trans
     (ModificationChain.trivialIsoPullback_hom_app Φ h j)
 
