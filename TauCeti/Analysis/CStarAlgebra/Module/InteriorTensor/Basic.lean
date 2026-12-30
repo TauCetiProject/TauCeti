@@ -404,10 +404,12 @@ section Norm
 
 variable [CompleteSpace F]
 
+omit [PartialOrder B] [StarOrderedRing B] in
 /-- The norm estimate behind those on the interior tensor product: `‖⟨y, φ(b) y⟩‖ ≤ ‖b‖ ‖y‖²` for a
 `*`-homomorphism `φ` into the adjointable operators. -/
 theorem _root_.TauCeti.AdjointableMap.norm_inner_starHom_apply_le
-    (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F) (b : B) (y : F) : ‖inner A y (φ b y)‖ ≤ ‖y‖ * (‖b‖ * ‖y‖) :=
+    (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F) (b : B) (y : F) :
+    ‖inner A y (φ b y)‖ ≤ ‖y‖ * (‖b‖ * ‖y‖) :=
   (CStarModule.norm_inner_le F).trans <| by
     gcongr
     exact (AdjointableMap.le_opNorm _ _).trans <| by
