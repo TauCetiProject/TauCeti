@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Bar.H1
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.LeftQuotient
+import TauCeti.Algebra.Homology.ShortComplex.Basic
 
 /-!
 # The relative bar complex of a subgroup and the presentation of `H₁(G, H; M)`
@@ -26,6 +27,9 @@ file proves that identification, and with it that `RelativeBarH1 H M` is the rel
 * `TauCeti.relativeBarChains.homologyOneIso`: the isomorphism of its first homology with
   `RelativeBarH1 H M`, matching the classes `[g] ⊗ m`.
 * `TauCeti.relativeBarChains.map`: the chain map induced by a map of pairs and a coefficient map.
+* `TauCeti.relativeBarSequence H M`: the short exact sequence
+  `C_*(H; M) ⟶ C_*(G; M) ⟶ C_*(G, H; M)`, functorial in the pair by
+  `TauCeti.relativeBarSequence.map`.
 * `TauCeti.relativeBarH1Iso`: the isomorphism of `RelativeBarH1 H M` with the relative group
   homology `H₁(G, H; M)`.
 
@@ -408,6 +412,69 @@ theorem homologyMap_comp_homologyOneIso_hom (f : G →* G') (hf : H ≤ H'.comap
 end Functoriality
 
 end relativeBarChains
+
+/-! ### The short exact sequence of a pair -/
+
+/-- The short complex `C_*(H; M) ⟶ C_*(G; M) ⟶ C_*(G, H; M)` of left-action bar complexes of a
+subgroup `H ≤ G` and a representation `M` of `G`. Its third term is `TauCeti.relativeBarChains`. -/
+abbrev relativeBarSequence : ShortComplex (ChainComplex (ModuleCat k) ℕ) :=
+  leftQuotientShortComplex H.subtype (𝟙 (Rep.res H.subtype M))
+
+namespace relativeBarSequence
+
+/-- The relative chains are the quotient of the chains of `G` by those of `H`. -/
+lemma shortExact : (relativeBarSequence H M).ShortExact :=
+  leftQuotientShortComplex_shortExact _ H.subtype_injective
+
+variable {H M} {G' : Type u} [Group G'] {H' : Subgroup G'} {M' : Rep.{u} k G'}
+
+/-- Morphisms between the sequences of two pairs are determined by the maps on the chains of the
+groups. -/
+lemma hom_ext {φ ψ : relativeBarSequence H M ⟶ relativeBarSequence H' M'} (h : φ.τ₂ = ψ.τ₂) :
+    φ = ψ := by
+  have := (shortExact H M).epi_g
+  have := (shortExact H' M').mono_f
+  exact ShortComplex.hom_ext_of_τ₂ h
+
+/-- The morphism of sequences induced by a group homomorphism `f : G →* G'` with `f(H) ≤ H'` and a
+coefficient map `u : M ⟶ Res_f M'`. -/
+def map (f : G →* G') (hf : H ≤ H'.comap f) (u : M ⟶ Rep.res f M') :
+    relativeBarSequence H M ⟶ relativeBarSequence H' M' :=
+  leftQuotientShortComplexMap (a := (f.comp H.subtype).codRestrict H' fun h ↦ hf h.property)
+    (α := (Rep.resFunctor H.subtype).map u) (b := f) (β := u) rfl fun _ ↦ rfl
+
+@[simp]
+lemma map_τ₁ (f : G →* G') (hf : H ≤ H'.comap f) (u : M ⟶ Rep.res f M') :
+    (map f hf u).τ₁ = leftChainsMap ((f.comp H.subtype).codRestrict H' fun h ↦ hf h.property)
+      ((Rep.resFunctor H.subtype).map u) :=
+  leftQuotientShortComplexMap_τ₁ ..
+
+@[simp]
+lemma map_τ₂ (f : G →* G') (hf : H ≤ H'.comap f) (u : M ⟶ Rep.res f M') :
+    (map f hf u).τ₂ = leftChainsMap f u :=
+  leftQuotientShortComplexMap_τ₂ ..
+
+@[simp]
+lemma map_τ₃ (f : G →* G') (hf : H ≤ H'.comap f) (u : M ⟶ Rep.res f M') :
+    (map f hf u).τ₃ = relativeBarChains.map f hf u :=
+  -- `relativeBarChains.map` is by definition the map of quotient complexes of this square.
+  leftQuotientShortComplexMap_τ₃ ..
+
+@[simp]
+lemma map_id : map (.id G) H.comap_id.ge (𝟙 M) = 𝟙 (relativeBarSequence H M) :=
+  hom_ext <| by rw [map_τ₂, leftChainsMap_id, ShortComplex.id_τ₂]
+
+@[reassoc]
+lemma map_comp_map {G'' : Type u} [Group G''] {H'' : Subgroup G''} {M'' : Rep.{u} k G''}
+    (f : G →* G') (hf : H ≤ H'.comap f) (u : M ⟶ Rep.res f M')
+    (f' : G' →* G'') (hf' : H' ≤ H''.comap f') (u' : M' ⟶ Rep.res f' M'') :
+    map f hf u ≫ map f' hf' u' =
+      map (H' := H'') (f'.comp f)
+        (by rw [← Subgroup.comap_comap]; exact hf.trans (Subgroup.comap_mono hf'))
+        (u ≫ (Rep.resFunctor f).map u') :=
+  hom_ext <| by rw [ShortComplex.comp_τ₂, map_τ₂, map_τ₂, map_τ₂, leftChainsMap_comp]
+
+end relativeBarSequence
 
 /-! ### Comparison with relative group homology -/
 
