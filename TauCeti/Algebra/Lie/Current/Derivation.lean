@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.BaseChange.Cancel
 public import TauCeti.Algebra.Lie.Current.LeftIdeal
 public import TauCeti.Algebra.Lie.Derivation.Basic
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Derivation.Basic
 public import TauCeti.RingTheory.LaurentSeries.Derivative
 public import Mathlib.Algebra.Lie.Derivation.BaseChange
 -- Private: the dual numbers appear only in the construction below, never in a statement.
@@ -82,6 +83,8 @@ the dual numbers, as in `TauCeti.UniversalEnvelopingAlgebra.envelopingDerivation
   connection over a commutative `R`-algebra.
 * `TauCeti.CurrentAlgebra.vectorFieldEnvelopingDerivation_envelopingι`: the lift acts by `h d/dt`
   on the current generators.
+* `TauCeti.CurrentAlgebra.vectorFieldEnvelopingDerivation_mk`: the lift is induced by a derivation
+  of `U(ĝ)`.
 * `TauCeti.CurrentAlgebra.lie_vectorFieldDerivation` and
   `TauCeti.CurrentAlgebra.lie_vectorFieldEnvelopingDerivation`: the commutator of the vector fields
   of `h₁` and `h₂` is the vector field of `h₁ h₂' - h₂ h₁'`.
@@ -508,6 +511,20 @@ theorem vectorFieldEnvelopingDerivation_ι (h : R⸨X⸩) (x : ofTwoCocycle c) :
   rw [ι_ofProd, map_add, vectorFieldEnvelopingDerivation_envelopingι,
     vectorFieldExtensionDerivation_ofProd, ι_ofProd, Algebra.algebraMap_eq_smul_one, map_smul,
     derivationLieAlgebra.apply_one_eq_zero, smul_zero, map_zero, mul_zero, map_zero]
+
+/-- The lift to `U(ĝ) / (ι K - a)` is induced by the derivation of `U(ĝ)` extending the lift to the
+residue central extension. -/
+theorem vectorFieldEnvelopingDerivation_mk (h : R⸨X⸩)
+    (u : UniversalEnvelopingAlgebra R (ofTwoCocycle c)) :
+    (vectorFieldEnvelopingDerivation Φ hΦ hΦs a h : Module.End R UK)
+        (CentralQuotient.mk (centralElement c) a u) =
+      CentralQuotient.mk (centralElement c) a
+        ((envelopingDerivation R (ofTwoCocycle c) (vectorFieldExtensionDerivation Φ hΦ hΦs h) :
+          Module.End R (UniversalEnvelopingAlgebra R (ofTwoCocycle c))) u) :=
+  (algHom_envelopingDerivation R _ (CentralQuotient.mk (centralElement c) a) _ _
+    (fun x ↦ by
+      rw [← CentralQuotient.ι_apply, ← CentralQuotient.ι_apply,
+        vectorFieldEnvelopingDerivation_ι]) u).symm
 
 /-- A vector field of order at least `P` carries `I_N` into `I_(min N (P + N - 1))`.
 The minimum accounts for differentiating the left factor in a left-ideal generator. -/

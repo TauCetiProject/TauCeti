@@ -142,10 +142,8 @@ theorem exists_localIndex_eq_and_isTheta_of_isLittleO_of_norm_le {Ω : Set ℂ} 
   let x : O := ⟨z₀, hz₀⟩
   let B : C(O, ℂ) := ⟨fun z ↦ b z, hb.continuousOn.domRestrict⟩
   let F : C(O, ℂ) := f.comp ⟨Subtype.val, continuous_subtypeVal⟩
-  have hF : (o.comap O.isOpenEmbedding').localIndex o F x = o.localIndex o f z₀ := by
-    simpa [HomologicalOrientation.comap_id] using
-      o.localIndex_comap o Complex.finrank_real_complex O.isOpenEmbedding' IsOpenEmbedding.id
-        (f := F) (g := f) (x := x) (Eventually.of_forall fun _ ↦ rfl)
+  have hF : (o.comap O.isOpenEmbedding').localIndex o F x = o.localIndex o f z₀ :=
+    o.localIndex_comap_comp o Complex.finrank_real_complex O.isOpenEmbedding' f x
   -- `F` is `A ∘ B` up to `o(B)` and `A` preserves orientation, so `F` has the local index of `B`.
   -- By the definitions of `B` and `x`, `B x` is `b z₀`.
   have hB₀ : B x = 0 := hb₀

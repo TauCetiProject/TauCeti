@@ -76,6 +76,8 @@ holomorphic sheets merely cross, `v` meets the diagonal but the normalized proje
   parameter set.
 * `TauCeti.finite_inter_setOf_not_nodup_of_isPreconnected`: a curve leaving the diagonal somewhere
   on a preconnected parameter set meets it at only finitely many parameters of each compact subset.
+* `TauCeti.countable_inter_setOf_not_nodup_of_isPreconnected`: it meets the diagonal at only
+  countably many parameters of the whole preconnected set.
 
 ## References
 
@@ -292,6 +294,23 @@ theorem finite_inter_setOf_not_nodup_of_isPreconnected (hU : IsPreconnected U) (
   hK.finite_inter_of_compl_mem_codiscreteWithin hKU <|
     eventually_codiscreteWithin_iff_forall_eventually_nhdsNE.mpr fun _ hw =>
       (eventually_nodup_of_isPreconnected hU hf ha hnodup hw).mono fun _ hnd _ hnd' => hnd' hnd
+
+/-- **Countably many diagonal parameters.** A curve continuous at the parameters of a preconnected
+set `U`, with analytic chart coordinates at the parameters of `U` sent into the diagonal, and
+leaving the diagonal at some parameter of `U`, meets the diagonal at only countably many parameters
+of `U`. -/
+theorem countable_inter_setOf_not_nodup_of_isPreconnected (hU : IsPreconnected U)
+    (hf : ∀ w ∈ U, ContinuousAt f w)
+    (ha : ∀ w ∈ U, ¬ (f w : Multiset α).Nodup →
+      AnalyticAt ℂ (fun t => symChartAt (K := ℂ) (f w) (f t)) w)
+    (hnodup : ∃ t ∈ U, (f t : Multiset α).Nodup) :
+    (U ∩ {t | ¬ (f t : Multiset α).Nodup}).Countable :=
+  -- the diagonal parameters are isolated at each parameter of `U`
+  (HereditarilyLindelofSpace.isLindelof _).countable_of_isDiscrete <|
+    isDiscrete_iff_nhdsNE.2 fun _ hw => by
+      rw [← disjoint_iff, disjoint_principal_right]
+      filter_upwards [eventually_nodup_of_isPreconnected hU hf ha hnodup hw.1] with t ht ht'
+      exact ht'.2 ht
 
 end Curve
 

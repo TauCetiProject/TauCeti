@@ -34,6 +34,9 @@ the `L^p` one-forms with values in them, by isomorphisms of Banach spaces.
   representatives by the identity of the fibres, and so do their inverses
   (`TauCeti.SobolevSection.Represents.pullbackFiberEquivL_symm`,
   `TauCeti.SobolevSection.Represents.pullbackFiberOneFormEquivL_symm`).
+* `TauCeti.SobolevSection.pullbackFiberEquivL_ofExponentLEL`,
+  `TauCeti.SobolevSection.pullbackFiberOneFormEquivL_ofExponentLEL`: both isomorphisms commute with
+  lowering the exponent `p`.
 * `TauCeti.SobolevSection.represents_sobolevL_pullbackFiberEquivL`: the action of `D_u` on elements
   represented by smooth sections.
 
@@ -169,6 +172,26 @@ theorem Represents.pullbackFiberOneFormEquivL_symm {w : SobolevSection B.tangent
   funext x
   ext v
   simp [fiberOneFormEquiv, ContinuousLinearEquiv.arrowCongr_apply]
+
+/-- The identification of `W^{1,p}(u^* TN)` with `W^{1,p}(u^*(TN, J))` commutes with lowering the
+exponent. -/
+theorem pullbackFiberEquivL_ofExponentLEL {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
+    (w : SobolevSection A volume q 1) :
+    pullbackFiberEquivL u J A B p (A.sectionChartData.ofExponentLEL volume 1 hpq w) =
+      B.sectionChartData.ofExponentLEL volume 1 hpq (pullbackFiberEquivL u J A B q w) := by
+  have : ContMDiffVectorBundle ∞ E' V 𝓘(ℝ, ℂ) := Bundle.Pullback.contMDiffVectorBundle u.contMDiff
+  simp only [pullbackFiberEquivL, sectionMapEquivL_apply, sectionMapL_ofExponentLEL hpq]
+
+/-- The identification of the `L^p` one-forms with values in `u^* TN` with those with values in
+`u^*(TN, J)` commutes with lowering the exponent. -/
+theorem pullbackFiberOneFormEquivL_ofExponentLEL {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
+    (w : SobolevSection A.tangentHom volume q 0) :
+    pullbackFiberOneFormEquivL u J A B p
+        (A.tangentHom.sectionChartData.ofExponentLEL volume 0 hpq w) =
+      B.tangentHom.sectionChartData.ofExponentLEL volume 0 hpq
+        (pullbackFiberOneFormEquivL u J A B q w) := by
+  have : ContMDiffVectorBundle ∞ E' V 𝓘(ℝ, ℂ) := Bundle.Pullback.contMDiffVectorBundle u.contMDiff
+  simp only [pullbackFiberOneFormEquivL, sectionMapEquivL_apply, sectionMapL_ofExponentLEL hpq]
 
 variable [I'.Boundaryless]
   (hJ : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J u)
