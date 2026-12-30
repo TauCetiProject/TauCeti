@@ -53,10 +53,10 @@ applied to `τ hW hp`, and likewise for the cubical version. The hypothesis `hε
 Latour cells is a quasi-isomorphism, holds over every commutative ring when `θ` is a weak homotopy
 equivalence and the chains of the cell chain system `Γ` represent fundamental classes of the Latour
 cells (in the namespace `TauCeti.IsAdaptedPseudoGradient`,
-`exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_of_isRepresenting`). When
-`1` is the only unit of the ring, such a `Γ` exists over every chain system `S` representing the
-fundamental classes of the trajectory spaces, so the Barraud–Cornea cocycle of `S` is the cocycle of
-a Brown model
+`exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_of_isRepresenting`). For a
+chain system `S` on the trajectory spaces over which such a `Γ` exists
+(`TauCeti.IsAdaptedPseudoGradient.ExtendsToLatourCells`), the Barraud–Cornea cocycle of `S` is
+therefore the cocycle of a Brown model
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_brownModel_cocycle_eq`).
 
 ## Main results

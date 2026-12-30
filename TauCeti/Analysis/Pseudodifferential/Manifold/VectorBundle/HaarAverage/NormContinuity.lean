@@ -14,6 +14,7 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Con
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Equivariant
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Compact
 import TauCeti.Geometry.Diffeomorphism.Action
+import TauCeti.Geometry.Manifold.VectorBundle.Section.IsometricAction.Representation
 
 /-!
 # Conjugation by a compact group is continuous in the Sobolev operator norms
@@ -174,18 +175,6 @@ variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M] [ChartedSpace (Co
     τ g (f • v) = (a' g).compRightComplexAlgEquiv f • τ g v)
   {m s q : ℝ}
 
-include hΦ hσΦ in
-omit [NeZero n] [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℝ EG]
-  [IG.Boundaryless] [T2Space G] [CompactSpace G]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
-/-- The representation on smooth sections given by a smooth isometric action is jointly smooth. -/
-private theorem contMDiff_totalSpaceMk_representation_apply
-    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    ContMDiff (IG.prod 𝓘(ℝ, CoordinateSpace n)) (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, V)) ∞
-      fun z : G × M ↦ TotalSpace.mk' V z.2 (σ z.1 u z.2) := by
-  simp only [hσΦ]
-  exact hΦ.contMDiff_apply_section (contMDiff_inv_smul IG 𝓘(ℝ, CoordinateSpace n) ∞) u.contMDiff
-
 include hΦ hΨ hσΦ hτΨ
 
 /-- **Conjugation is continuous in the Sobolev operator norms.** Let a compact Lie group `G` act
@@ -226,9 +215,9 @@ theorem closure_sectionChartSobolevExtension_subset_continuousVectors_linHom (hq
         hP hq)
     (isClosed_continuousVectors_linHom
       (continuous_sectionChartSobolevRepresentation_apply he ψ t ρ hρ b hψ hρψ σ hσ
-        (contMDiff_totalSpaceMk_representation_apply hΦ hσΦ) s)
+        (hΦ.contMDiff_totalSpaceMk_representation_apply hσΦ) s)
       (continuous_sectionChartSobolevRepresentation_apply he' φ t' χ hχ b' hφ hχφ τ hτ
-        (contMDiff_totalSpaceMk_representation_apply hΨ hτΨ) q))
+        (hΨ.contMDiff_totalSpaceMk_representation_apply hτΨ) q))
 
 variable [MeasurableSpace G] [BorelSpace G]
 
@@ -247,8 +236,8 @@ theorem sectionChartSobolevExtension_eq_integral_linHom [IsTopologicalGroup G]
       ∫ g, linHom (sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s)
         (sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q) g
         (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s q) ∂haarProb G := by
-  have hσG := contMDiff_totalSpaceMk_representation_apply hΦ hσΦ
-  have hτG := contMDiff_totalSpaceMk_representation_apply hΨ hτΨ
+  have hσG := hΦ.contMDiff_totalSpaceMk_representation_apply hσΦ
+  have hτG := hΨ.contMDiff_totalSpaceMk_representation_apply hτΨ
   rw [← averageOperator_sectionChartSobolevExtension_eq hψ hρψ hφ hχφ hσ hτ hσG hτG hP hPQ hq]
   exact averageOperator_eq_integral_linHom _ _
     (sectionChartSobolevExtension_mem_continuousVectors_linHom hψ hρψ hφ hχφ hΦ hΨ hσΦ hτΨ hσ hτ
@@ -301,8 +290,8 @@ theorem closure_sectionChartSobolevExtension_inter_intertwining (hq : q ≤ s - 
   borelize G
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup IG ∞
   have := compactSpace_of_forall_sum_cutoffPullback_eq_one he ψ hψ
-  have hσG := contMDiff_totalSpaceMk_representation_apply hΦ hσΦ
-  have hτG := contMDiff_totalSpaceMk_representation_apply hΨ hτΨ
+  have hσG := hΦ.contMDiff_totalSpaceMk_representation_apply hσΦ
+  have hτG := hΨ.contMDiff_totalSpaceMk_representation_apply hτΨ
   refine Subset.antisymm (fun T ⟨hT, hTG⟩ ↦ ?_) (subset_inter
     (closure_mono (image_mono fun P hP ↦ hP.1)) (closure_minimal ?_ ?_))
   · -- The average of `T` is `T`, and averaging is continuous and maps classical operators to
