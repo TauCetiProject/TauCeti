@@ -72,4 +72,5 @@ theorem IsOpen.isCompact_setOf_exists_forall_apply_eq {X Y : Type*} [Topological
     fun _ u hu ↦ (hP u hu).imp fun _ ⟨hφ, h⟩ ↦ ⟨hφ, (), tendsto_const_nhds, h⟩
   convert h.image continuous_snd using 1
   ext f
-  simp
+  simp only [Subtype.forall, Set.mem_ofPred_eq, Set.mem_image, Prod.exists, exists_eq_right,
+    exists_const]
