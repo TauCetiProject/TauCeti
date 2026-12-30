@@ -19,7 +19,8 @@ after the second factor of `y`. The case `c = 1` is the left-to-right form of
 
 For a module `M` instead of `C`, the associator `(A ⊗ B) ⊗ M ≃ A ⊗ (B ⊗ M)` is computed on the image
 of `B ⊗ M` along `b ↦ 1 ⊗ b`, and followed by the multiplication of the first two factors. These
-identities compare a coaction `M → S ⊗ M` with a descent datum on `(S ⊗ S) ⊗ M`.
+identities compare a coaction `S ⊗ M → S ⊗ (S ⊗ M)` with a descent datum given by an endomorphism of
+`(S ⊗ S) ⊗ M`.
 
 ## Main results
 

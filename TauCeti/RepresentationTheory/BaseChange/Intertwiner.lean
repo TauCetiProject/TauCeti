@@ -69,6 +69,9 @@ field `L`, the dimension of the intertwiner space over `L` is computed by the ch
   intertwiner spaces out of a representation on a finitely presented module, if finitely many
   elements of the monoid suffice to test intertwiners. A spanning condition for this is in
   `Representation.isIntertwiningMap_of_forall_mem_span`.
+* `Representation.toLinearMap_mem_span_image_baseChangeHom`: under the same conditions, the
+  intertwiners between the scalar extensions are linear combinations of scalar extensions of
+  intertwiners.
 * `Representation.sum_character_mul_character_inv_eq_card_mul_finrank_baseChange`: the pairing of
   the characters of two lattices is `|G|` times the dimension of the intertwiner space over a field
   containing the coefficient ring.
@@ -311,6 +314,23 @@ theorem intertwiningMapBaseChangeEquivOfFlat_symm_baseChange {T : Set G} (hT : T
     (f : IntertwiningMap ρ σ) :
     (intertwiningMapBaseChangeEquivOfFlat hT h).symm (f.baseChange L) = 1 ⊗ₜ[K] f := by
   rw [LinearEquiv.symm_apply_eq, intertwiningMapBaseChangeEquivOfFlat_tmul, one_smul]
+
+/-- Under the hypotheses of `intertwiningMapBaseChangeEquivOfFlat`, every intertwining map between
+the base changes is a linear combination of base changes of intertwining maps. -/
+theorem toLinearMap_mem_span_image_baseChangeHom {T : Set G} (hT : T.Finite)
+    (h : ∀ f : V →ₗ[K] W, (∀ t ∈ T, f ∘ₗ ρ t = σ t ∘ₗ f) → ρ.IsIntertwiningMap σ f)
+    (F : IntertwiningMap (baseChange L ρ) (baseChange L σ)) :
+    F.toLinearMap ∈ Submodule.span L
+      (LinearMap.baseChangeHom K L V W '' LinearMap.range (IntertwiningMap.toLinearMapl ρ σ)) := by
+  obtain ⟨x, rfl⟩ := (intertwiningMapBaseChangeEquivOfFlat hT h).surjective F
+  induction x with
+  | tmul a f =>
+    rw [intertwiningMapBaseChangeEquivOfFlat_tmul, IntertwiningMap.toLinearMap_smul,
+      IntertwiningMap.toLinearMap_baseChange]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, ⟨f, rfl⟩, rfl⟩)
+  | add x y hx hy =>
+    rw [map_add, ← IntertwiningMap.toLinearMapl_apply, map_add]
+    exact add_mem hx hy
 
 end Flat
 

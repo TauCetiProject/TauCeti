@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.RepresentationTheory.BaseChange.Invariants
 public import TauCeti.RepresentationTheory.BaseChange.Noetherian
 public import TauCeti.RepresentationTheory.OfGL
-import Mathlib.LinearAlgebra.Matrix.BaseChange
 import Mathlib.RingTheory.TensorProduct.Free
 
 /-!

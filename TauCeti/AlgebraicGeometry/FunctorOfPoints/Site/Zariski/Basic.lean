@@ -351,12 +351,14 @@ theorem mem_zariskiTopology_of_bijective_pi {ι : Type*} [_root_.Finite ι] {A :
   algebraize [(π i).hom.toRingHom]
   have : IsScalarTower R A (B i) := .of_algebraMap_eq fun r ↦ ((π i).hom.commutes r).symm
   have : IsLocalization.Away (e i) (B i) := by
+    have h (x : A) : RingHom.pi (fun i ↦ (π i).hom.toRingHom) (e i * x) =
+        Pi.single i (algebraMap A (B i) x) := by
+      rw [map_mul, he, ← Pi.single_mul_left, one_mul, RingHom.pi_apply,
+        RingHom.algebraMap_toAlgebra]
     refine IsLocalization.away_of_isIdempotentElem_of_mul ?_ (fun x y ↦ ?_)
       ((Function.surjective_eval i).comp hπ.surjective)
     · exact hπ.injective (by rw [map_mul, he, ← Pi.single_mul, one_mul])
-    · rw [← hπ.injective.eq_iff, map_mul, map_mul, he, ← Pi.single_mul_left, ← Pi.single_mul_left,
-        one_mul, one_mul, (Pi.single_injective i).eq_iff, RingHom.pi_apply, RingHom.pi_apply,
-        RingHom.algebraMap_toAlgebra]
+    · rw [← hπ.injective.eq_iff, h, h, (Pi.single_injective i).eq_iff]
   let g := IsLocalization.algEquiv (.powers (e i)) (B i) (Localization.Away (e i))
   have hg : principalLocalizationMap A (e i) =
       π i ≫ ofHom (g.restrictScalars R : B i →ₐ[R] Localization.Away (e i)) :=
