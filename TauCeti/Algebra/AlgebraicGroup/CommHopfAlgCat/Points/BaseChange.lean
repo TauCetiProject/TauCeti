@@ -87,6 +87,13 @@ theorem algHomBaseChangePointsMulEquiv_pointsAction (ρ : Θ →* Aut H) (θ : �
   rw [pointsAction_apply, pointsAction_apply, BialgHom.baseChangePointsMulEquiv_mapDomain]
   simp
 
+/-- The base change of base-valued points, `AlgHom.pointsBaseChange`, is equivariant. -/
+theorem pointsBaseChange_pointsAction (ρ : Θ →* Aut H) (θ : Θ) (x : WithConv (H →ₐ[R] R)) :
+    AlgHom.pointsBaseChange K (pointsAction ρ R θ x) =
+      pointsAction (baseChangeAction K ρ) K θ (AlgHom.pointsBaseChange K x) := by
+  rw [AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MonoidHom.comp_apply,
+    mapValue_pointsAction, MulEquiv.coe_toMonoidHom, algHomBaseChangePointsMulEquiv_pointsAction]
+
 variable (K A) in
 /-- The crossed cocycles with values in the `A`-points of the group of `H` are the crossed cocycles
 with values in the `A`-points of its base change to `K`, for a `K`-algebra `A`. -/
