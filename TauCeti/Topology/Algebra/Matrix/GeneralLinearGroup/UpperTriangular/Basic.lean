@@ -18,7 +18,8 @@ type `m`, the block upper triangular subgroup `TauCeti.blockTriangularGroup R b`
 of `GL m R`, which carries the topology of `Units`: it is the preimage, under the continuous
 coercion to matrices, of the vanishing locus of the entries below the diagonal blocks. So the
 quotient `GL m R ⧸ blockTriangularGroup R b` is Hausdorff whenever `GL m R` is a topological group.
-The upper triangular subgroup `TauCeti.upperTriangularGroup ι R` is the case of the identity ranking.
+The upper triangular subgroup `TauCeti.upperTriangularGroup ι R` is the case of the identity
+ranking.
 
 ## Main results
 

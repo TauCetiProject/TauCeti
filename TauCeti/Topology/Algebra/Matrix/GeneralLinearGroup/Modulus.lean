@@ -19,13 +19,15 @@ instance a nonarchimedean local field (`Matrix.GeneralLinearGroup.instNonarchime
 group `GL m K` and its block diagonal subgroups are unimodular: conjugations have modulus `1`.
 
 The modulus is a homomorphism to `ℚ≥0` that is trivial on the centre, and such a homomorphism is
-trivial: some power of every element of `GL m K` is the product of a scalar matrix and an element of
-the commutator subgroup.
+trivial (`Matrix.GeneralLinearGroup.monoidHom_eq_one_of_scalar`): it is trivial on the
+transvections, which are conjugate to their inverses by elements of finite order, and some power of
+every element of `GL m K` is the product of a scalar matrix and a matrix of determinant one.
 
 ## Main results
 
 * `Matrix.GeneralLinearGroup.modulus_conj_eq_one`: conjugations of `GL m K` have modulus `1`.
-* `TauCeti.modulus_conj_leviSubgroup_eq_one`: conjugations of a standard Levi subgroup have modulus `1`.
+* `TauCeti.modulus_conj_leviSubgroup_eq_one`: conjugations of a standard Levi subgroup have
+  modulus `1`.
 
 ## References
 

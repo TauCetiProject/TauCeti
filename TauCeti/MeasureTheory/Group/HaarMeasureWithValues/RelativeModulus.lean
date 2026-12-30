@@ -184,8 +184,8 @@ theorem relativeModulus_eq_modulusChar {P N : Subgroup G} [NonarchimedeanGroup N
     rightTranslationCharacter_apply_eq_zpow _ _ hu hp, zpow_neg, inv_inv,
     Subgroup.modulusChar_apply_of_conjModulus_eq hPN hq hmod u hk]
 
-/-- **The square of `δ_P^{1/2}` is the relative modulus** `δ_P / δ_G`, for unimodular `G` and `M` and
-a unit `r` with `r² = q`. -/
+/-- **The square of `δ_P^{1/2}` is the relative modulus** `δ_P / δ_G`, for unimodular `G` and `M`
+and a unit `r` with `r² = q`. -/
 theorem sq_modulusChar_eq_relativeModulus {P N : Subgroup G} [NonarchimedeanGroup N]
     [WeaklyLocallyCompactSpace N] {M : Type*} [Group M] [TopologicalSpace M]
     [NonarchimedeanGroup M] [WeaklyLocallyCompactSpace M] (hP : IsClosed (P : Set G))

@@ -47,8 +47,8 @@ open Matrix Topology ValuativeRel
 
 namespace TauCeti
 
-variable {m : Type*} [Fintype m] [DecidableEq m] {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
-  [IsNonarchimedeanLocalField F] {A : Type*} [Semiring A]
+variable {m : Type*} [Fintype m] [DecidableEq m] {F : Type*} [Field F] [ValuativeRel F]
+  [TopologicalSpace F] [IsNonarchimedeanLocalField F] {A : Type*} [Semiring A]
 
 variable (m) in
 /-- **Compact open subgroups of `GL m F` of invertible pro-order.** If the order of the residue

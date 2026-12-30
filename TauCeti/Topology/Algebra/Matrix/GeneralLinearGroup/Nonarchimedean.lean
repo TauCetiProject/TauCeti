@@ -18,9 +18,9 @@ import TauCeti.Topology.Instances.Matrix
 # `GL m R` is a nonarchimedean group
 
 Let `R` be a locally compact, totally disconnected topological semiring, for instance a
-nonarchimedean local field. Then `GL m R` is a locally compact, totally disconnected group. By van
-Dantzig's theorem (`TauCeti.IsTopologicalGroup.nonarchimedeanGroup_of_weaklyLocallyCompactSpace`) its
-open subgroups form a neighbourhood basis of `1`.
+nonarchimedean local field. Then `GL m R` is a locally compact, totally disconnected group. Its
+open subgroups form a neighbourhood basis of `1`, by van Dantzig's theorem
+(`TauCeti.IsTopologicalGroup.nonarchimedeanGroup_of_weaklyLocallyCompactSpace`).
 
 ## Main results
 

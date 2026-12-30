@@ -120,8 +120,9 @@ private theorem twistSmoothDualIso_hom_naturality {V W : SmoothRep.{max u v w} A
   have h₁ := (twist (relativeModulus A hU₀ hA hP) (isSmoothCharacter_relativeModulus hU₀ hA hP)
     ).map_commSq ⟨smoothDualObjMap_twist_comp_smoothDualTwistIso_hom.{max v w} hδ
       ((resFunctor A φ).map t)⟩
-  have h₂ := CommSq.mk <| (twistInvCompTwistRelativeModulusIso.{w} hU₀ hA hP hδ hδ' h).hom.naturality
-    (smoothDualObjMap.{max v w} ((resFunctor A φ).map t))
+  have h₂ := CommSq.mk <|
+    (twistInvCompTwistRelativeModulusIso.{w} hU₀ hA hP hδ hδ' h).hom.naturality
+      (smoothDualObjMap.{max v w} ((resFunctor A φ).map t))
   have h₃ := (twist δ' hδ').map_commSq
     ⟨smoothDualObjMap_resFunctor_comp_smoothDualResIso_hom.{max v w} hφ t⟩
   exact (h₁.vert_comp (h₂.vert_comp h₃)).w
@@ -250,8 +251,8 @@ noncomputable def smoothDualNormalizedParabolicIndIso (W : SmoothRep.{max u v w}
       (normalizedParabolicInd.{u, v, v', max u w} A φ hPN hq hmod r).obj
         (smoothDualObj.{max v w} W) :=
   smoothDualTwistedParabolicIndIso.{w} hU₀ hA hP hφ.isQuotientMap _ _
-    ((sq _).symm.trans <| sq_modulusChar_eq_relativeModulus hU₀ hA hP hG hM hNP (φ := (φ : P →* M)) hφ
-      hN hPN hq hmod hr) W
+    ((sq _).symm.trans <| sq_modulusChar_eq_relativeModulus hU₀ hA hP hG hM hNP (φ := (φ : P →* M))
+      hφ hN hPN hq hmod hr) W
 
 /-- **The function attached to a linear form.** The isomorphism
 `smoothDualNormalizedParabolicIndIso` attaches to a smooth linear form on `i_P^G(W)` the same
@@ -315,8 +316,8 @@ noncomputable def normalizedParabolicIndCompSmoothDualIso :
       smoothDualFunctor.{max v w} A M ⋙
         (normalizedParabolicInd.{u, v, v', max u w} A φ hPN hq hmod r).op :=
   twistedParabolicIndCompSmoothDualIso.{w} hU₀ hA hP hφ.isQuotientMap _ _
-    ((sq _).symm.trans <| sq_modulusChar_eq_relativeModulus hU₀ hA hP hG hM hNP (φ := (φ : P →* M)) hφ
-      hN hPN hq hmod hr)
+    ((sq _).symm.trans <| sq_modulusChar_eq_relativeModulus hU₀ hA hP hG hM hNP (φ := (φ : P →* M))
+      hφ hN hPN hq hmod hr)
 
 /-- The components of `normalizedParabolicIndCompSmoothDualIso` are the inverses of
 `smoothDualNormalizedParabolicIndIso`. -/

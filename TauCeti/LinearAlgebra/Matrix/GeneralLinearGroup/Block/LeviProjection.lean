@@ -39,7 +39,7 @@ The target is a subgroup of `GL m R`. The same projection with values in the pro
 * `TauCeti.leviProjection_comp_blockDiagonalHom_surjective`: every element of the Levi subgroup is
   block diagonal with invertible blocks.
 * `TauCeti.monoidHom_leviSubgroup_eq_one_of_center`: over a field, a homomorphism from the Levi
-  subgroup to a torsion-free commutative monoid is trivial if it is trivial on the centre.
+  subgroup to a torsion-free monoid is trivial if it is trivial on the centre.
 -/
 
 public section
@@ -163,9 +163,9 @@ theorem leviProjection_comp_blockDiagonalHom_surjective [Fintype α] :
     leviProjection_inclusion, mul_inv_eq_one] at h
 
 omit [LinearOrder α] in
-/-- Over a field, a homomorphism from the block diagonal Levi subgroup to a torsion-free commutative
-monoid, such as `ℚ≥0`, is trivial as soon as it is trivial on the centre. -/
-theorem monoidHom_leviSubgroup_eq_one_of_center {K : Type*} [Field K] {N : Type*} [CommMonoid N]
+/-- Over a field, a homomorphism from the block diagonal Levi subgroup to a torsion-free monoid,
+such as `ℚ≥0`, is trivial as soon as it is trivial on the centre. -/
+theorem monoidHom_leviSubgroup_eq_one_of_center {K : Type*} [Field K] {N : Type*} [Monoid N]
     [IsMulTorsionFree N] {f : leviSubgroup b K →* N}
     (hf : ∀ z ∈ Subgroup.center (leviSubgroup b K), f z = 1) : f = 1 := by
   -- Replace the type `α` of labels by the range of `b`, which is finite.

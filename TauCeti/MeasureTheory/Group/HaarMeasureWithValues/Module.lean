@@ -316,15 +316,12 @@ theorem rightTranslationCharacter_apply_eq_zpow {q : ℕ} {u : Aˣ} (hu : (u : A
   · have : Subsingleton A := subsingleton_of_zero_eq_one <| (isUnit_zero_iff.1 <| by
       simpa [hu] using u.isUnit)
     exact Subsingleton.elim _ _
-  let V : OpenSubgroup G :=
-    U₀.comap (ContinuousAut.conj g : G →* G) (ContinuousAut.conj g).continuous
-  have hV : (V : Subgroup G) = ConjAct.toConjAct g⁻¹ • (U₀ : Subgroup G) := by
-    ext x
-    simp [V, Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def]
-  have hmap : (U₀ : Subgroup G).map (ContinuousAut.conj g⁻¹).toMulEquiv.toMonoidHom = V := by
-    rw [hV]
-    ext x
-    simp [Subgroup.mem_smul_pointwise_iff_exists, ConjAct.smul_def]
+  let U : CompactOpenSubgroup G := ⟨U₀, hU₀⟩
+  let V : OpenSubgroup G := (ContinuousAut.conj g⁻¹ • U).toOpenSubgroup
+  have hV : (V : Subgroup G) = ConjAct.toConjAct g⁻¹ • (U₀ : Subgroup G) :=
+    ContinuousAut.conj_smul_compactOpenSubgroup_toSubgroup g⁻¹ U
+  have hmap : (U₀ : Subgroup G).map (ContinuousAut.conj g⁻¹).toMulEquiv.toMonoidHom = V :=
+    (ContinuousAut.smul_compactOpenSubgroup_toSubgroup (ContinuousAut.conj g⁻¹) U).symm
   -- The numerator `a` and the denominator `b` of the index formula satisfy `a / b = q ^ (-k)`.
   have hab := ContinuousAut.modulus_apply_eq_indexRatio (ContinuousAut.conj g⁻¹) U₀.isOpen hU₀
   rw [hmap, map_inv, map_inv, hk, ← zpow_neg, Subgroup.indexRatio_def, eq_comm,
