@@ -8,9 +8,9 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.HilbertFunction
 public import TauCeti.RingTheory.MvPolynomial.Initial.Ideal
 public import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Multiplicity
-import Mathlib.RingTheory.Nakayama
-import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 import TauCeti.RingTheory.GradedAlgebra.HilbertSeries.RegularSequence
 import TauCeti.RingTheory.MvPolynomial.Finrank
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
@@ -223,18 +223,18 @@ private theorem map_mem_span_of_degree_bound (hcard : Fintype.card ι = Fintype.
     Ideal.hilbertFunction_eq_zero_iff] at hH
   exact hH _ ((mem_homogeneousSubmodule _ _).mpr (hp.map _))
 
--- The colon ideal annihilates the degree-s quotient. If it were proper, reduction modulo
--- a maximal ideal containing it would contradict Nakayama's lemma.
+-- Apply global Nakayama to the image of the degree-s part in the quotient.
 private theorem homogeneousSubmodule_le_span_of_degree_bound
     (hcard : Fintype.card ι = Fintype.card σ) (hg : ∀ i, (G i).IsHomogeneous (d i))
     [Module.Finite R (MvPolynomial σ R ⧸ Ideal.span (Set.range G))]
     {s : ℕ} (hs : ∑ i, (d i - 1) < s) :
     homogeneousSubmodule σ R s ≤ (Ideal.span (Set.range G)).restrictScalars R := by
-  rw [← Submodule.colon_eq_top_iff_le]
-  by_contra h
-  obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ h
-  have hred : homogeneousSubmodule σ R s ≤
-      (Ideal.span (Set.range G)).restrictScalars R ⊔ m • homogeneousSubmodule σ R s := by
+  let N := (Ideal.span (Set.range G)).restrictScalars R
+  let H := homogeneousSubmodule σ R s
+  refine Submodule.map_mkQ_eq_bot_iff.mp ?_
+  refine Submodule.eq_bot_of_forall_isMaximal_le_smul
+    ((homogeneousSubmodule_fg σ R s).map N.mkQ) fun m hm ↦ ?_
+  have hred : H ≤ N ⊔ m • H := by
     intro p hp
     have hp' := (mem_homogeneousSubmodule _ _).mp hp
     obtain ⟨q, hq, he⟩ := (Ideal.mem_map_iff_of_surjective _
@@ -246,22 +246,14 @@ private theorem homogeneousSubmodule_le_span_of_degree_bound
       rw [ker_map, Ideal.mk_ker] at hk
       rw [Ideal.smul_top_eq_map]
       exact hk
-    have hpart : homogeneousComponent s (p - q) ∈ m • homogeneousSubmodule σ R s := by
-      refine Submodule.smul_induction_on hdiff ?_ ?_
-      · intro r hr x _
-        rw [map_smul]
-        exact Submodule.smul_mem_smul hr (homogeneousComponent_mem _ _)
-      · intro x y hx hy
-        rw [map_add]
-        exact add_mem hx hy
+    have h : ⊤ ≤ H.comap (homogeneousComponent s) := fun x _ ↦ homogeneousComponent_mem s x
+    have hpart : homogeneousComponent s (p - q) ∈ m • H :=
+      Submodule.smul_comap_le_comap_smul (homogeneousComponent s) H m (smul_mono_right m h hdiff)
     refine Submodule.mem_sup.mpr ⟨homogeneousComponent s q, ?_, _, hpart, ?_⟩
     · exact homogeneousComponent_mem_of_mem (Ideal.homogeneous_span _ _
         (Set.forall_mem_range.mpr fun i ↦ ⟨d i, (mem_homogeneousSubmodule _ _).mpr (hg i)⟩)) hq s
     · rw [map_sub, homogeneousComponent_eq_self hp', add_sub_cancel]
-  obtain ⟨r, hr, hr'⟩ := Submodule.exists_sub_one_mem_and_smul_le_of_fg_of_le_sup
-    (homogeneousSubmodule_fg σ R s) le_rfl hred
-  exact hm.ne_top ((Ideal.eq_top_iff_one m).mpr (by
-    simpa using m.sub_mem (hle (Submodule.mem_colon_iff_le.mpr hr')) hr))
+  simpa [Submodule.map_sup] using Submodule.map_mono (f := N.mkQ) hred
 
 /-- Let there be as many forms `G i` as variables, with quotient finite as an `R`-module.
 Every form of degree `s > ∑ᵢ (dᵢ - 1)` is a sum of the generators times homogeneous cofactors
