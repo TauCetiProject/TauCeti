@@ -112,10 +112,8 @@ private theorem lintegral_eNorm_stage_sq_le {θ θ' : Ω → WithTop ι} {t : ι
   have hWc : ∀ᵐ ω ∂P, IsRightContinuous (W · ω) :=
     hc.mono fun ω h ↦ IsRightContinuous.stopIndicator (X := fun t ω ↦ ‖M t ω‖ ^ 2 - A t ω) h
   have h02 := h0.norm.integrable_sq
-  have hWi : Integrable (stoppedProcess W (τ ⊓ θ) t) P := by
-    rw [stoppedProcess_eq_stoppedValue]
-    exact hW.integrable_stoppedValue hWc ((isStoppingTime_const 𝓕 t).min (hτ.min hθ))
-      fun _ ↦ min_le_left _ _
+  have hWi : Integrable (stoppedProcess W (τ ⊓ θ) t) P :=
+    hW.integrable_stoppedProcess hWc (hτ.min hθ) t
   have hle : ∀ᵐ ω ∂P, ‖stoppedProcess (stopIndicator θ M) (τ ⊓ θ') t ω‖ ^ 2 ≤
       stoppedProcess W (τ ⊓ θ) t ω + C + Sᶜ.indicator (fun ω ↦ ‖M ⊥ ω‖ ^ 2) ω :=
     hC.mono fun ω h ↦ norm_stage_sq_le t h

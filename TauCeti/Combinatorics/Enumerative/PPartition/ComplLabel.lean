@@ -182,16 +182,21 @@ theorem isPPartition_orderDual_complLabel_iff [PartialOrder P] {σ : Type*} [Pre
     fun ⟨hf, h⟩ => ⟨monotone_comp_ofDual_iff.mpr hf, fun _ _ hst hω =>
       h hst (complLabel_lt_complLabel_iff.mp hω)⟩⟩
 
+/-- The label words of the complementary labelling descend at the same positions as the words of
+`γ` with the labels compared in the reversed order. -/
+theorem descentSet_complLabel_comp_eq_toDual_comp {n : ℕ} (u : Fin n → P) :
+    descentSet (complLabel γ ∘ u) = descentSet (OrderDual.toDual ∘ γ ∘ u) := by
+  ext i
+  simp only [mem_descentSet, comp_apply, complLabel_lt_complLabel_iff,
+    OrderDual.toDual_lt_toDual]
+
 /-- **The label words of the complementary labelling have the complementary descent sets**: if
 the label word `γ ∘ u` of a word `u : Fin n → P` is injective, then `complLabel γ ∘ u` descends
 exactly at the positions `i ≤ n - 2` where `γ ∘ u` ascends. This applies to the linear extensions
 of `P`, for an injective labelling `γ`. -/
 theorem descentSet_complLabel_comp {n : ℕ} {u : Fin n → P} (hu : Injective (γ ∘ u)) :
     descentSet (complLabel γ ∘ u) = range (n - 1) \ descentSet (γ ∘ u) := by
-  rw [← descentSet_toDual_comp hu]
-  ext i
-  simp only [mem_descentSet, comp_apply, complLabel_lt_complLabel_iff,
-    OrderDual.toDual_lt_toDual]
+  rw [descentSet_complLabel_comp_eq_toDual_comp, descentSet_toDual_comp hu]
 
 end LinearOrder
 

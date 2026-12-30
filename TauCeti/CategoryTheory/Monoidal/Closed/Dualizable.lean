@@ -33,6 +33,8 @@ comparison are induced by that endomorphism.
 ## Main definitions
 
 * `CategoryTheory.MonoidalClosed.ihomTensorStrength`: the tensor strength `[A, X] ⊗ Y ⟶ [A, X ⊗ Y]`.
+* `CategoryTheory.MonoidalClosed.dualTensorIhomFlip`: the dual-tensor comparison
+  `[A, 𝟙_ C] ⊗ Y ⟶ [A, Y]` as a natural transformation in `A`, for fixed `Y`.
 * `CategoryTheory.MonoidalClosed.ihomTensorToTensorIhom`: the morphism
   `[A, X ⊗ Y] ⟶ [A, X] ⊗ Y` given by maps `u i : A ⟶ 𝟙_ C` and `v i : 𝟙_ C ⟶ A`.
 
@@ -48,6 +50,8 @@ comparison are induced by that endomorphism.
   `X ⊗ Y` factors through the comparison at `X` tensored with `Y`.
 * `CategoryTheory.MonoidalClosed.isIso_dualTensorIhom_app_tensor`: for closed `A`, invertibility
   at `X` extends to `X ⊗ Y` if the tensor strength at `X, Y` is invertible.
+* `CategoryTheory.MonoidalClosed.pre_app_whiskerRight_comp_dualTensorIhom_app`: the dual-tensor
+  comparison is natural in the closed object `A`.
 
 ## References
 
@@ -235,7 +239,28 @@ instance isIso_dualTensorIhom_app_tensor (X Y : C)
   rw [dualTensorIhom_app_tensor]
   infer_instance
 
+variable {A} in
+/-- The dual-tensor comparison `[A, 𝟙] ⊗ Y ⟶ [A, Y]` is natural in the closed object. -/
+@[reassoc]
+theorem pre_app_whiskerRight_comp_dualTensorIhom_app {B : C} [Closed B] (f : B ⟶ A) (Y : C) :
+    (pre f).app (𝟙_ C) ▷ Y ≫ (TauCeti.dualTensorIhom B).app Y =
+      (TauCeti.dualTensorIhom A).app Y ≫ (pre f).app Y := by
+  simp [dualTensorIhom_app_eq_ihomTensorStrength_comp,
+    pre_app_whiskerRight_comp_ihomTensorStrength_assoc]
+
 end TensorStrength
+
+/-- The dual-tensor comparison `[A, 𝟙] ⊗ Y ⟶ [A, Y]` as a natural transformation of functors of
+`A`, for a fixed object `Y`. For fixed `A` it is the transformation `TauCeti.dualTensorIhom A`. -/
+noncomputable def dualTensorIhomFlip [MonoidalClosed C] (Y : C) :
+    (internalHom (C := C)).flip.obj (𝟙_ C) ⋙ tensorRight Y ⟶ (internalHom (C := C)).flip.obj Y where
+  app A := (TauCeti.dualTensorIhom A.unop).app Y
+  -- The functors `[-, 𝟙]` and `[-, Y]` send `f` to `(pre f.unop).app _`, by definition.
+  naturality _ _ f := by exact pre_app_whiskerRight_comp_dualTensorIhom_app f.unop Y
+
+@[simp]
+theorem dualTensorIhomFlip_app [MonoidalClosed C] (Y : C) (A : Cᵒᵖ) :
+    (dualTensorIhomFlip Y).app A = (TauCeti.dualTensorIhom A.unop).app Y := (rfl)
 
 /-- Out of the unit, the tensor strength composes the two identifications `[𝟙, Z] ≅ Z`. -/
 theorem ihomTensorStrength_unit [Closed (𝟙_ C)] (X Y : C) :

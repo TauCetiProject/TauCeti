@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.MinTensor.ExternalProduct
+public import TauCeti.Analysis.CStarAlgebra.MinTensor.ExternalProduct.Basic
 public import TauCeti.Analysis.Matrix.ProjectionKZero.Basic
 
 /-!
