@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.Prod.Basic
-import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Exchanging an interval integral with a Bochner integral
@@ -69,30 +68,31 @@ variable {X E : Type*} [MeasurableSpace X] {ν : Measure X} [SFinite ν]
   [NormedAddCommGroup E] {B : ℝ}
   [NormedSpace ℝ E]
 
-variable {v : ℝ → X → E} {a : ℝ}
-  (hv : AEStronglyMeasurable (Function.uncurry v) ((volume.restrict (Ioi a)).prod ν))
-  (hB : ∀ᵐ z ∂((volume.restrict (Ioi a)).prod ν), ‖v z.1 z.2‖ ≤ B)
+variable {μ : Measure ℝ} [IsLocallyFiniteMeasure μ] {v : ℝ → X → E} {a t : ℝ}
+  (hv : AEStronglyMeasurable (Function.uncurry v) ((μ.restrict (Ioc a t)).prod ν))
+  (hB : ∀ᵐ z ∂((μ.restrict (Ioc a t)).prod ν), ‖v z.1 z.2‖ ≤ B)
 
 include hv hB
 
-/-- Exchange of the integrals over time and space of a weighted bounded function
-over the interval `(s, t]`. -/
+/-- Exchange the time and space integrals over `(s, t]` for an integrable weight and a
+function that is measurable and essentially bounded on `(a, t] × X`. -/
 theorem intervalIntegral_sub_intervalIntegral_eq_integral_smul_setIntegral
-    {k : X → ℝ} (hk : Integrable k ν) {s t : ℝ}
-    (hs : a ≤ s) (hst : s ≤ t) :
-    (∫ τ in a..t, ∫ x, k x • v τ x ∂ν) - ∫ τ in a..s, ∫ x, k x • v τ x ∂ν =
-      ∫ x, k x • (∫ τ in Ioc s t, v τ x) ∂ν := by
-  have hprod {b : ℝ} (hb : a ≤ b) (r : ℝ) :=
-    Measure.prod_restrict_Ioc_le (μ := volume) (ν := ν) hb r
-  have hint {r : ℝ} (hr : a ≤ r) :
-      IntervalIntegrable (fun τ ↦ ∫ x, k x • v τ x ∂ν) volume a r :=
-    (intervalIntegrable_iff_integrableOn_Ioc_of_le hr).2
-      ((hv.mono_measure (hprod le_rfl r)).integrable_smul_prod
-        (ae_mono (hprod le_rfl r) hB) hk).integral_prod_left
-  rw [intervalIntegral.integral_interval_sub_left (hint (hs.trans hst)) (hint hs),
+    {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E]
+    {k : X → 𝕜} (hk : Integrable k ν) {s : ℝ} (hs : a ≤ s) (hst : s ≤ t) :
+    (∫ τ in a..t, (∫ x, k x • v τ x ∂ν) ∂μ) - ∫ τ in a..s, (∫ x, k x • v τ x ∂ν) ∂μ =
+      ∫ x, k x • (∫ τ in Ioc s t, v τ x ∂μ) ∂ν := by
+  have : IsFiniteMeasure (μ.restrict (Ioc a t)) :=
+    ⟨by rw [Measure.restrict_apply_univ]; exact measure_Ioc_lt_top⟩
+  have hi := hv.integrable_smul_prod hB hk
+  have hint : IntegrableOn (fun τ ↦ ∫ x, k x • v τ x ∂ν) (Ioc a t) μ :=
+    hi.integral_prod_left
+  rw [intervalIntegral.integral_interval_sub_left
+    ((intervalIntegrable_iff_integrableOn_Ioc_of_le (hs.trans hst)).2 hint)
+    ((intervalIntegrable_iff_integrableOn_Ioc_of_le hs).2
+      (hint.mono_set (Ioc_subset_Ioc le_rfl hst))),
     intervalIntegral.integral_of_le hst]
   simp_rw [← integral_smul]
-  exact integral_integral_swap ((hv.mono_measure (hprod hs t)).integrable_smul_prod
-    (ae_mono (hprod hs t) hB) hk)
+  exact integral_integral_swap (hi.mono_measure
+    (Measure.prod_mono (Measure.restrict_mono (Ioc_subset_Ioc_left hs) le_rfl) le_rfl))
 
 end MeasureTheory.AEStronglyMeasurable

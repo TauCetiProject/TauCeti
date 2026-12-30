@@ -17,7 +17,6 @@ import TauCeti.MeasureTheory.Integral.Bochner.Variation
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Swap
-import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Topology.Algebra.Support.Prod
 
 /-!
@@ -108,8 +107,9 @@ theorem ae_integral_smul_eq {B : ℝ} (hu : IsWeakConservationLaw f u₀ u)
   have hψi := hψ.continuous.integrable_of_hasCompactSupport (μ := volume) hψc
   have hψi' := (hψ.continuous_deriv le_rfl).integrable_of_hasCompactSupport (μ := volume)
     hψc.deriv
-  have hle := Measure.prod_restrict_Ioc_le (μ := volume) (ν := (volume : Measure ℝ))
-    (le_refl 0) T
+  have hle := Measure.prod_mono
+    (Measure.restrict_mono (Ioc_subset_Ioi_self : Ioc 0 T ⊆ Ioi 0) (le_refl volume))
+    (le_refl (volume : Measure ℝ))
   have h1 := (hum.mono_measure hle).integrable_smul_prod (ae_mono hle hM) hψi
   have h2 := (hfu.mono_measure hle).integrable_smul_prod (ae_mono hle hB) hψi'
   refine ae_eq_const_add_primitive hT (h1.integral_prod_left.mono_measure
@@ -189,12 +189,12 @@ theorem lintegral_sub_le_of_isWeakConservationLaw [CompleteSpace E] {f : E → E
   have key {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t)
       (hus : LocallyIntegrable (u s)) (hut : LocallyIntegrable (u t)) (his : P s) (hit : P t) :
       ∫⁻ x, ‖u t x - u s x‖ₑ ≤ L * ENNReal.ofReal C * ENNReal.ofReal (t - s) := by
-    have hV := ae_mono (Measure.restrict_mono
-      ((Ioc_subset_Ioi_self : Ioc s t ⊆ Ioi s).trans (Ioi_subset_Ioi hs)) le_rfl) hfV
-    have hle := Measure.prod_restrict_Ioc_le (μ := volume) (ν := (volume : Measure ℝ)) hs t
+    have hres {r : ℝ} (hr : 0 ≤ r) := Measure.restrict_mono
+      ((Ioc_subset_Ioi_self : Ioc r t ⊆ Ioi r).trans (Ioi_subset_Ioi hr)) (le_refl volume)
+    have hle {r : ℝ} (hr : 0 ≤ r) := Measure.prod_mono (hres hr) (le_refl (volume : Measure ℝ))
     refine (lintegral_enorm_le_eVariationOn_of_mollifier_tests (φ := ρ)
       (ContDiffBump.tendsto_rOut_shrinking two_pos) (hut.sub hus) (fun n q ↦ ?_)
-      ((hfu.mono_measure hle).ae_integrable_slice (ae_mono hle hB))).trans
+      ((hfu.mono_measure (hle hs)).ae_integrable_prodMk_right (ae_mono (hle hs) hB))).trans
       ((eVariationOn_integral_le_lintegral (F := fun τ x ↦ f (u τ x))
         (S := {x | Integrable (fun τ ↦ f (u τ x)) (volume.restrict (Ioc s t))})
         (fun _ hx ↦ hx)).trans ?_)
@@ -204,19 +204,19 @@ theorem lintegral_sub_le_of_isWeakConservationLaw [CompleteSpace E] {f : E → E
       rw [integral_sub (hut.integrable_smul_left_of_hasCompactSupport hψ.continuous hc)
         (hus.integrable_smul_left_of_hasCompactSupport hψ.continuous hc), hit, his,
         add_sub_add_left_eq_sub]
-      exact hfu.intervalIntegral_sub_intervalIntegral_eq_integral_smul_setIntegral hB
+      have hv := hfu.mono_measure (hle le_rfl)
+      exact hv.intervalIntegral_sub_intervalIntegral_eq_integral_smul_setIntegral
+        (ae_mono (hle le_rfl) hB)
         ((hψ.continuous_deriv le_rfl).integrable_of_hasCompactSupport hc.deriv) hs hst
-    · refine (lintegral_mono_ae (Eventually.mono hV fun τ hτ ↦
+    · refine (lintegral_mono_ae (Eventually.mono (ae_mono (hres hs) hfV) fun τ hτ ↦
         (eVariationOn.mono _ (subset_univ _)).trans hτ)).trans_eq ?_
       rw [setLIntegral_const, Real.volume_Ioc]
-  have hgood := (hum.ae_locallyIntegrable hM).and (hid.and (ae_restrict_mem measurableSet_Ioi))
-  filter_upwards [hgood] with s ⟨hus, his, hs⟩
-  filter_upwards [hgood] with t ⟨hut, hit, ht⟩
+  have hgood := (hum.ae_locallyIntegrable_prodMk_left hM).and hid
+  filter_upwards [hgood, ae_restrict_mem measurableSet_Ioi] with s ⟨hus, his⟩ hs
+  filter_upwards [hgood, ae_restrict_mem measurableSet_Ioi] with t ⟨hut, hit⟩ ht
   rcases le_total s t with hst | hts
-  · rw [abs_of_nonneg (sub_nonneg.2 hst)]
-    exact key (le_of_lt hs) hst hus hut his hit
-  · rw [abs_of_nonpos (sub_nonpos.2 hts), neg_sub]
-    simp_rw [← eDist_eq_eNorm_sub, edist_comm (u t _), eDist_eq_eNorm_sub]
-    exact key (le_of_lt ht) hts hut hus hit his
+  · simpa only [abs_of_nonneg (sub_nonneg.2 hst)] using key (le_of_lt hs) hst hus hut his hit
+  · simp only [abs_of_nonpos (sub_nonpos.2 hts), neg_sub, ← eDist_eq_eNorm_sub, edist_comm (u t _)]
+    simpa only [eDist_eq_eNorm_sub] using key (le_of_lt ht) hts hut hus hit his
 
 end TauCeti

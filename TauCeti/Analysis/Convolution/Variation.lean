@@ -23,8 +23,8 @@ finite sequence of points lies in such a set.
 
 ## Main results
 
-* `TauCeti.eVariationOn_convolution_le`: convolution multiplies variation by at most the
-  `L¹` norm of the kernel.
+* `MeasureTheory.Integrable.eVariationOn_convolution_le`: convolution multiplies variation by
+  at most the `L¹` norm of the kernel.
 * `ContDiffBump.eVariationOn_normed_convolution_le`: mollification does not increase the
   pointwise variation.
 -/
@@ -38,7 +38,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Convolution with an integrable scalar kernel increases pointwise variation by at most
 a factor of the kernel's `L¹` norm. The input variation may be taken on any full-measure set. -/
-theorem TauCeti.eVariationOn_convolution_le {k : ℝ → ℝ} {H : ℝ → E} {S : Set ℝ}
+theorem MeasureTheory.Integrable.eVariationOn_convolution_le
+    {k : ℝ → ℝ} {H : ℝ → E} {S : Set ℝ}
     (hk : Integrable k) (hS : ∀ᵐ x, x ∈ S) :
     eVariationOn (k ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] H) univ ≤
       (∫⁻ z, ‖k z‖ₑ) * eVariationOn H S := by
@@ -91,4 +92,4 @@ theorem ContDiffBump.eVariationOn_normed_convolution_le (ρ : ContDiffBump (0 : 
     simpa only [eLpNorm_one_eq_lintegral_eNorm ρ.integrable_normed.aestronglyMeasurable] using
       ρ.eLpNorm_one_normed volume
   simpa only [hmass, one_mul] using
-    (TauCeti.eVariationOn_convolution_le (H := H) ρ.integrable_normed hS)
+    ρ.integrable_normed.eVariationOn_convolution_le (H := H) hS

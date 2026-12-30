@@ -1165,14 +1165,3 @@ theorem ae_restrict_mem_Ioo_prod_Ioo {α β : Type*} [MeasurableSpace α] [Measu
   exact hp.mpr hpI
 
 end MeasureTheory
-
-open Set in
-/-- Restricting the first factor to `(s, t]` gives a smaller product measure than restricting
-it to `(a, ∞)` whenever `a ≤ s`. -/
-theorem MeasureTheory.Measure.prod_restrict_Ioc_le {α β : Type*} [Preorder α]
-    [MeasurableSpace α] [MeasurableSpace β] {μ : MeasureTheory.Measure α}
-    {ν : MeasureTheory.Measure β} [MeasureTheory.SFinite ν] {a s : α} (hs : a ≤ s) (t : α) :
-    (μ.restrict (Ioc s t)).prod ν ≤ (μ.restrict (Ioi a)).prod ν :=
-  MeasureTheory.Measure.prod_mono
-    (MeasureTheory.Measure.restrict_mono (Ioc_subset_Ioi_self.trans (Ioi_subset_Ioi hs)) le_rfl)
-    le_rfl
