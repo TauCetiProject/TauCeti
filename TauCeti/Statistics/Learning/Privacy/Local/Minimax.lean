@@ -290,10 +290,10 @@ theorem localMinimaxMeanRisk_le_ofReal_div {n : ℕ} (hn : 0 < n) {ε : ℝ} (h�
   have hae : ∀ᵐ x ∂P, id x ∈ Icc (-1 : ℝ) 1 := mem_ae_iff.2 hP.2
   have hmem := memLp_of_bounded hae measurable_id.aestronglyMeasurable 2
   have hL : ∀ x, L x = Probability.laplaceMeasure x (2 / ε) := fun _ ↦ rfl
-  have hid : MemLp (fun y : ℝ ↦ y) 2 ν := Probability.memLp_two_id_comp_laplaceMeasure hmem hL
-  have hmean := Probability.integral_id_comp_laplaceMeasure hb hL (hid.integrable one_le_two)
+  have hid : MemLp (fun y : ℝ ↦ y) 2 ν := Probability.memLp_two_id_laplaceMeasure_comp hmem hL
+  have hmean := Probability.integral_id_laplaceMeasure_comp hb hL (hid.integrable one_le_two)
   have hsq' : variance id ν ≤ 2 + 16 / ε ^ 2 := by
-    rw [Probability.variance_id_comp_laplaceMeasure hmem hb hL]
+    rw [Probability.variance_id_laplaceMeasure_comp hmem hb hL]
     have hv := variance_le_sq_of_bounded hae measurable_id.aemeasurable
     rw [div_pow, div_eq_mul_inv, div_eq_mul_inv]
     linarith [show 0 ≤ (ε ^ 2)⁻¹ by positivity]
