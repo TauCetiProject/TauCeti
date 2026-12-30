@@ -236,9 +236,9 @@ theorem hasSum_re_inner_apply_self (hW : MeasurableSet W)
 /-- **The trace norm of the integral operator of a spectral form** is the sum of the eigenvalues:
 `‖T‖₁ = ∑ₖ λₖ` in `ℝ≥0∞`. -/
 theorem nuclearENorm_eq_tsum (hW : MeasurableSet W) (hT : IsKernelOperatorL2 T fun z ↦ K z.1 z.2) :
-    T.nuclearENorm = ∑' k, ENNReal.ofReal (F.eigenvalue k) :=
-  (F.hasSum_rankOne hW hT).nuclearENorm_eq_tsum_of_smul_rankOne
-    F.eigenvalue_nonneg F.eigenvalue_mul_norm_eigenvector_sq F.summable_eigenvalue
+    T.nuclearENorm = ∑' k, ENNReal.ofReal (F.eigenvalue k) := by
+  rw [(F.hasSum_rankOne hW hT).nuclearENorm_eq_tsum_of_smul_rankOne F.eigenvalue_nonneg]
+  simp_rw [F.eigenvalue_mul_norm_eigenvector_sq]
 
 /-- **Eigenvectors**: each eigenfunction of nonzero eigenvalue is an eigenvector of the integral
 operator, `T φₖ = λₖ φₖ`. -/
@@ -257,7 +257,7 @@ theorem eigenvalue_mem_spectrum (hW : MeasurableSet W)
 that is, the integral operator is at most the identity. -/
 theorem le_one (hW : MeasurableSet W) (hT : IsKernelOperatorL2 T fun z ↦ K z.1 z.2)
     (h : ∀ k, F.eigenvalue k ≤ 1) : T ≤ 1 :=
-  (F.hasSum_rankOne hW hT).le_one_of_smul_rankOne F.eigenvalue_nonneg F.orthonormal_eigenvector h
+  (F.hasSum_rankOne hW hT).le_one_of_smul_rankOne F.orthonormal_eigenvector h
 
 /-- **The spectrum of the integral operator** lies in `[0, 1]` exactly when every eigenvalue is
 at most `1`. -/
@@ -271,7 +271,7 @@ theorem spectrum_subset_Icc_iff (hW : MeasurableSet W)
 is at most `1`. -/
 theorem le_one_iff (hW : MeasurableSet W) (hT : IsKernelOperatorL2 T fun z ↦ K z.1 z.2) :
     T ≤ 1 ↔ ∀ k, F.eigenvalue k ≤ 1 :=
-  (F.hasSum_rankOne hW hT).le_one_iff_of_smul_rankOne F.eigenvalue_nonneg F.orthonormal_eigenvector
+  (F.hasSum_rankOne hW hT).le_one_iff_of_smul_rankOne F.orthonormal_eigenvector
 
 end SpectralForm
 
