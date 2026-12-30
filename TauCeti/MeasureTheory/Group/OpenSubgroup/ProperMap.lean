@@ -8,18 +8,20 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import TauCeti.MeasureTheory.Function.Lp.SMulMeasure
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Basic
+import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
 # Haar measures and proper homomorphisms with open range
 
-Let `f : G →* H` be a proper homomorphism of locally compact groups whose range is open, for
-instance the projection to the quotient by a compact normal subgroup, the inclusion of an open
-subgroup, or `SL(n, ℝ) → PGL(n, ℝ)`. The image under `f` of a Haar measure `ν` of `G` is
-then a positive multiple of the restriction to `f(G)` of any Haar measure `μ` of `H`
-(`MonoidHom.exists_restrict_range_eq_smul_map`). So a function on `H` that vanishes off `f(G)` is in
-`Lᵖ(μ)` exactly when its pullback along `f` is in `Lᵖ(ν)`
-(`MonoidHom.memLp_comp_iff_of_isProperMap`).
+Let `f : G →* H` be a proper homomorphism of topological groups whose range is open, where `H` is
+locally compact and second countable. Examples, for such `H`, are the projection to the quotient by
+a compact normal subgroup, the inclusion of an open subgroup, and `SL(n, ℝ) → PGL(n, ℝ)`. The image
+under `f` of a Haar measure `ν` of `G` is then a positive multiple of the restriction to `f(G)` of
+any Haar measure `μ` of `H` (`MonoidHom.exists_restrict_range_eq_smul_map`). So an almost everywhere
+strongly measurable function on `H` that vanishes off `f(G)` is in `Lᵖ(μ)` exactly when its pullback
+along `f` is in `Lᵖ(ν)` (`MonoidHom.memLp_comp_iff_of_isProperMap`).
 
 ## Main results
 
@@ -38,11 +40,12 @@ variable {G H : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Me
   [BorelSpace G] [Group H] [TopologicalSpace H] [IsTopologicalGroup H] [LocallyCompactSpace H]
   [SecondCountableTopology H] [MeasurableSpace H] [BorelSpace H]
 
-/-- Let `f : G →* H` be a proper homomorphism with open range. The restriction to the range of a
-Haar measure of `H` is a positive multiple of the image under `f` of a given Haar measure of `G`. -/
-@[to_additive /-- Let `f : G →+ H` be a proper homomorphism with open range. The restriction to the
-range of an additive Haar measure of `H` is a positive multiple of the image under `f` of a given
-additive Haar measure of `G`. -/]
+/-- Let `f : G →* H` be a proper homomorphism with open range, where `H` is locally compact and
+second countable. The restriction to the range of a Haar measure of `H` is a positive multiple of
+the image under `f` of a given Haar measure of `G`. -/
+@[to_additive /-- Let `f : G →+ H` be a proper homomorphism with open range, where `H` is locally
+compact and second countable. The restriction to the range of an additive Haar measure of `H` is a
+positive multiple of the image under `f` of a given additive Haar measure of `G`. -/]
 theorem exists_restrict_range_eq_smul_map (f : G →* H) (hf : IsProperMap f)
     (hr : IsOpen (Set.range f)) (ν : Measure G) [ν.IsHaarMeasure] (μ : Measure H)
     [μ.IsHaarMeasure] :
@@ -55,9 +58,7 @@ theorem exists_restrict_range_eq_smul_map (f : G →* H) (hf : IsProperMap f)
   have : LocallyCompactSpace R := hR.locallyCompactSpace
   have : SecondCountableTopology R := hR.isEmbedding.secondCountableTopology
   have : (ν.map q).IsHaarMeasure :=
-    isHaarMeasure_map ν q hq.continuous f.rangeRestrict_surjective <|
-      Filter.hasBasis_cocompact.tendsto_right_iff.2 fun K hK ↦
-        (hq.isCompact_preimage hK).compl_mem_cocompact
+    isHaarMeasure_map ν q hq.continuous f.rangeRestrict_surjective hq.tendsto_cocompact
   -- Both `ν.map q` and the pullback of `μ` are Haar measures of the open subgroup `f(G)`.
   refine ⟨haarScalarFactor (μ.comap ((↑) : R → H)) (ν.map q),
     (haarScalarFactor_pos_of_isHaarMeasure _ _).ne', ?_⟩
@@ -71,10 +72,12 @@ theorem exists_restrict_range_eq_smul_map (f : G →* H) (hf : IsProperMap f)
         · rfl
         · exact hR.measurableEmbedding.measurable.aemeasurable
 
-/-- Let `f : G →* H` be a proper homomorphism with open range, and `u` a function on `H` vanishing
+/-- Let `f : G →* H` be a proper homomorphism with open range, where `H` is locally compact and
+second countable, and let `u` be an almost everywhere strongly measurable function on `H` vanishing
 off the range. Then `u` is in `Lᵖ` for a Haar measure of `H` exactly when `u ∘ f` is in `Lᵖ` for a
 Haar measure of `G`. -/
-@[to_additive /-- Let `f : G →+ H` be a proper homomorphism with open range, and `u` a function on
+@[to_additive /-- Let `f : G →+ H` be a proper homomorphism with open range, where `H` is locally
+compact and second countable, and let `u` be an almost everywhere strongly measurable function on
 `H` vanishing off the range. Then `u` is in `Lᵖ` for an additive Haar measure of `H` exactly when
 `u ∘ f` is in `Lᵖ` for an additive Haar measure of `G`. -/]
 theorem memLp_comp_iff_of_isProperMap {E : Type*} [NormedAddCommGroup E] (f : G →* H)
@@ -89,8 +92,6 @@ theorem memLp_comp_iff_of_isProperMap {E : Type*} [NormedAddCommGroup E] (f : G 
   rw [← memLp_map_measure_iff hu' hf.continuous.aemeasurable]
   nth_rw 2 [← hind]
   rw [memLp_indicator_iff_restrict hr.measurableSet.nullMeasurableSet, h]
-  exact ⟨fun h ↦ h.smul_measure ENNReal.coe_ne_top, fun h' ↦ by
-    simpa [smul_smul, inv_mul_cancel₀ hc] using
-      h'.smul_measure (c := ((c⁻¹ : ℝ≥0) : ℝ≥0∞)) ENNReal.coe_ne_top⟩
+  exact (memLp_smul_measure_nnreal_iff hc).symm
 
 end MonoidHom

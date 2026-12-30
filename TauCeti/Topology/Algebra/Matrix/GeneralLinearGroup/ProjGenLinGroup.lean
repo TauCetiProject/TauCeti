@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Topology.Algebra.Group.Subgroup
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos.Basic
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.Topology.Algebra.Group.Cocompact
+import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
 
 /-!
 # The quotient topology on the projective general linear group
@@ -187,27 +187,15 @@ namespace Matrix.SpecialLinearGroup
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- Over `ℝ`, the image of `SL n ℝ` in `PGL(n, ℝ)` consists of the classes of the matrices of
-positive determinant. -/
-theorem range_toPGL : Set.range (toPGL : SpecialLinearGroup n ℝ → PGL(n, ℝ)) =
-    ProjGenLinGroup.mk '' (GLPos n ℝ : Set (GL n ℝ)) := by
-  ext x
-  constructor
-  · rintro ⟨g, rfl⟩
-    exact ⟨toGL g, (toGLPos g).property, rfl⟩
-  · rintro ⟨g, hg, rfl⟩
-    have h := GLPos.toPGL_toPSL ⟨g, hg⟩
-    rw [GLPos.toPSL_apply, ProjectiveSpecialLinearGroup.toPGL_mk] at h
-    exact ⟨GLPos.toSL ⟨g, hg⟩, h⟩
-
 /-- Over `ℝ`, the image of `SL n ℝ` in `PGL(n, ℝ)` is open. -/
 theorem isOpen_range_toPGL : IsOpen (Set.range (toPGL : SpecialLinearGroup n ℝ → PGL(n, ℝ))) := by
   rw [range_toPGL]
   exact ProjGenLinGroup.isOpenQuotientMap_mk.isOpenMap _ GLPos.isOpen
 
-/-- **The homomorphism `SL n ℝ → PGL(n, ℝ)` is proper**: it is the quotient by the finite centre
-followed by an embedding onto an open, hence closed, subgroup. -/
+/-- **The homomorphism `SL n ℝ → PGL(n, ℝ)` is proper.** -/
 theorem isProperMap_toPGL : IsProperMap (toPGL : SpecialLinearGroup n ℝ → PGL(n, ℝ)) := by
+  -- It is the quotient by the finite centre followed by an embedding onto an open, hence closed,
+  -- subgroup.
   have hrange : Set.range (ProjectiveSpecialLinearGroup.toPGL (n := n) (R := ℝ)) =
       ((ProjectiveSpecialLinearGroup.toPGL (n := n) (R := ℝ)).range : Set PGL(n, ℝ)) :=
     (MonoidHom.coe_range _).symm
@@ -217,6 +205,6 @@ theorem isProperMap_toPGL : IsProperMap (toPGL : SpecialLinearGroup n ℝ → PG
       (hrange ▸ ProjectiveSpecialLinearGroup.isOpenEmbedding_toPGL.isOpen_range)
   exact (Topology.IsClosedEmbedding.isProperMap
     ⟨ProjectiveSpecialLinearGroup.isOpenEmbedding_toPGL.isEmbedding, hclosed⟩).comp
-      (QuotientGroup.isProperMap_mk_of_isCompact (Set.finite_coe_iff.1 finite_center).isCompact)
+      (QuotientGroup.isProperMap_mk_of_isCompact isCompact_center)
 
 end Matrix.SpecialLinearGroup

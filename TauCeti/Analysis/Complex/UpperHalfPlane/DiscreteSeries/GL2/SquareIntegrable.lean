@@ -64,11 +64,9 @@ private theorem norm_inner_gl2DiscreteSeries (hμ : μ.re = 0) (g : GL (Fin 2) �
     (f f' : gl2DiscreteSeriesSpace n) :
     ‖⟪gl2DiscreteSeries n μ g f, f'⟫_ℂ‖ = ‖⟪induced (gl2PosDiscreteSeries n) g f, f'⟫_ℂ‖ := by
   have hdet : 0 < |g.det.val| := abs_pos.2 g.det.ne_zero
-  rw [gl2DiscreteSeries_apply]
-  refine (congrArg (‖·‖)
-    (inner_smul_left (𝕜 := ℂ) (induced (gl2PosDiscreteSeries n) g f) f' _)).trans ?_
-  rw [norm_mul, RCLike.norm_conj, Complex.norm_cpow_eq_rpow_re_of_pos hdet, Complex.div_ofNat_re,
-    hμ, zero_div, Real.rpow_zero, one_mul]
+  rw [gl2DiscreteSeries_apply, inner_smul_left (𝕜 := ℂ) (E := gl2DiscreteSeriesSpace n), norm_mul,
+    RCLike.norm_conj, Complex.norm_cpow_eq_rpow_re_of_pos hdet, Complex.div_ofNat_re, hμ, zero_div,
+    Real.rpow_zero, one_mul]
 
 variable (ν : Measure (GL (Fin 2) ℝ ⧸ Subgroup.center (GL (Fin 2) ℝ))) [ν.IsHaarMeasure]
 
@@ -82,7 +80,7 @@ theorem isSquareIntegrableMod_gl2DiscreteSeries (hn : 2 ≤ n) (hμ : μ.re = 0)
   have h := hirr.hasUnitaryCentralCharacter hu (le_refl (Subgroup.center (GL (Fin 2) ℝ)))
   have : BorelSpace (GL (Fin 2) ℝ ⧸ Subgroup.center (GL (Fin 2) ℝ)) := QuotientGroup.borelSpace
   have : ν.IsMulRightInvariant := Measure.isMulRightInvariant_of_modularCharacter_eq_one ν
-    (DFunLike.congr_fun GeneralLinearGroup.modularCharacter_quotient_center_eq_one)
+    (DFunLike.congr_fun (GeneralLinearGroup.modularCharacter_quotient_eq_one _))
   have : ν.IsInvInvariant := Measure.isInvInvariant_of_isMulRightInvariant ν
   let v := discreteSeriesKernelI n
   have hv : inducedSingle (gl2PosDiscreteSeries n) 1 v ≠ 0 := fun h0 ↦
@@ -109,8 +107,10 @@ theorem isSquareIntegrableMod_gl2DiscreteSeries (hn : 2 ≤ n) (hμ : μ.re = 0)
         (inducedSingle (gl2PosDiscreteSeries n) 1 v) ∘ q =
           fun g ↦ ‖⟪holomorphicDiscreteSeries n g v, v⟫_ℂ‖ := by
       ext g
-      refine (h.normCoeffMod_mk _ _ (SpecialLinearGroup.toGLPos g : GL(2, ℝ)⁺)).trans ?_
-      rw [norm_inner_gl2DiscreteSeries hμ,
+      have hqg : q g = ((SpecialLinearGroup.toGLPos g : GL(2, ℝ)⁺) : GL (Fin 2) ℝ) := by
+        rw [SpecialLinearGroup.coe_toGLPos_eq_toGL]
+        rfl
+      rw [Function.comp_apply, hqg, h.normCoeffMod_mk, norm_inner_gl2DiscreteSeries hμ,
         inner_induced_inducedSingle_one isUnitary_gl2PosDiscreteSeries,
         gl2PosDiscreteSeries_toGLPos]
     rw [hcoeff]
@@ -136,11 +136,12 @@ theorem isSquareIntegrableMod_gl2DiscreteSeries_iff (hn : 2 ≤ n) :
   exact (Real.rpow_right_inj two_pos (by norm_num)).1 (h2.trans (Real.rpow_zero 2).symm)
 
 /-- **`D_n(μ)` is essentially square integrable modulo the centre** for `n ≥ 2` and every complex
-number `μ`: it is the twist by `|det| ^ (μ / 2)` of `D_n(0)`, which is unitary and square integrable
-modulo the centre. -/
+number `μ`. -/
 theorem isEssentiallySquareIntegrableMod_gl2DiscreteSeries (hn : 2 ≤ n) (μ : ℂ) :
     (gl2DiscreteSeries n μ).IsEssentiallySquareIntegrableMod
       (Subgroup.center (GL (Fin 2) ℝ)) ν := by
+  -- `D_n(μ)` is the twist by `|det| ^ (μ / 2)` of `D_n(0)`, which is unitary and square integrable
+  -- modulo the centre.
   rw [← add_zero μ, gl2DiscreteSeries_add, isEssentiallySquareIntegrableMod_charTwist_iff
     (GeneralLinearGroup.normDetCpowCharacter (Fin 2) ℝ (μ / 2)).continuous,
     (isUnitary_gl2DiscreteSeries Complex.zero_re).isEssentiallySquareIntegrableMod_iff]
