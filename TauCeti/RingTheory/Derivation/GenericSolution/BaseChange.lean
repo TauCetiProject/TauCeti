@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RingTheory.Derivation.GenericSolution.Bounded
 import Mathlib.LinearAlgebra.Dual.BaseChange
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
-import Mathlib.RingTheory.Flat.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.PowerSeries.GaussNorm.BaseChange
 import TauCeti.RingTheory.PowerSeries.Independence
@@ -16,8 +16,8 @@ import TauCeti.RingTheory.PowerSeries.Independence
 /-!
 # Base change of generic solutions
 
-Let `F` be a differential field of characteristic zero and `L` a commutative differential
-`F`-algebra. For a finite-dimensional differential module over `F`, scalar extension of
+Let `F` be a commutative differential ℚ-algebra and `L` a commutative differential
+`F`-algebra. For a finite free differential module over `F`, scalar extension of
 its formal solutions is given on initial values by Mathlib's `IsBaseChange.toDualBaseChange`.
 On vectors `1 ⊗ v` it simply extends coefficients.
 On `a ⊗ v` there is an additional factor, the generic Taylor expansion of `a`.
@@ -54,10 +54,10 @@ universe v
 
 section Algebraic
 
-variable {F : Type*} [Field F] [CharZero F] [Differential F]
+variable {F : Type*} [CommRing F] [Algebra ℚ F] [Differential F]
   {L : Type v} [CommRing L] [Algebra ℚ L] [Differential L] [Algebra F L]
   [DifferentialAlgebra F L]
-  {V : Type*} [AddCommGroup V] [Module F V] [FiniteDimensional F V]
+  {V : Type*} [AddCommGroup V] [Module F V] [Module.Free F V] [Module.Finite F V]
   {D : V →+ V} (hD : IsDifferentialModuleMap F D)
   {S : Submodule F F⟦X⟧} {T : Submodule L L⟦X⟧}
 
@@ -101,8 +101,8 @@ theorem genericSolutionsBaseChange_tmul_tmul (c : L) (f : genericSolutions S D) 
   rw [← genericSolutionsBaseChange_tmul_one_tmul, ← smul_eq_mul, ← LinearMap.map_smulₛₗ,
     smul_tmul', smul_eq_mul, mul_one]
 
-/-- Scalar extension of solutions is injective even with a restriction on their values. -/
-theorem genericSolutionsBaseChange_injective :
+/-- Flat scalar extension of solutions is injective even with a restriction on their values. -/
+theorem genericSolutionsBaseChange_injective [Module.Flat F L] :
     Function.Injective (hD.genericSolutionsBaseChange L S) := by
   simp only [genericSolutionsBaseChange, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
   refine Subtype.val_injective.comp (LinearEquiv.injective _ |>.comp
@@ -121,10 +121,11 @@ theorem range_genericSolutionsBaseChange_top :
   simp only [genericSolutionsBaseChange, hinit, LinearMap.range_comp, LinearMap.range_baseChange,
     Submodule.baseChange_top, Submodule.map_top, LinearEquiv.range, Submodule.range_subtype]
 
-/-- A criterion for scalar extension to identify two spaces of generic solutions.
+/-- A criterion for scalar extension to identify two spaces of generic solutions when
+`L` is free as an `F`-module.
 It suffices that Taylor multiples of extended values belong to `T` and that membership in
 `T` descends through linear combinations with independent coefficients. -/
-theorem range_genericSolutionsBaseChange
+theorem range_genericSolutionsBaseChange [Module.Free F L]
     (hup : ∀ a : L, ∀ p ∈ S, genericTaylor L a * PowerSeries.map (algebraMap F L) p ∈ T)
     (hdown : ∀ {ι : Type v} [Fintype ι] {b : ι → L}, LinearIndependent F b →
       ∀ p : ι → F⟦X⟧, (∑ i, b i • PowerSeries.map (algebraMap F L) (p i)) ∈ T →
@@ -146,7 +147,7 @@ theorem range_genericSolutionsBaseChange
   have htop := (mem_genericSolutions_iff_top.1 hf).1
   rw [← hD.range_genericSolutionsBaseChange_top] at htop
   obtain ⟨x, rfl⟩ := htop
-  let b := Basis.ofVectorSpace F L
+  let b := Module.Free.chooseBasis F L
   obtain ⟨g, hx⟩ := TensorProduct.eq_repr_basis_left b x
   rw [Finsupp.sum, ← Finset.sum_coe_sort] at hx
   subst x
