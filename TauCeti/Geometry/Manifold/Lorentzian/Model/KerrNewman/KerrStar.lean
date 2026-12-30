@@ -377,7 +377,7 @@ theorem kerrStarLorentzianMetric_apply (x : U)
 
 /-- At each point the Lorentzian metric `kerrStarLorentzianMetric` is the bilinear form
 `kerrStarMetric`. The two sides have the same type because the tangent space at a point of `U` is
-the model space `ℝ⁴` by definition; the proofs below cross from one to the other by this lemma. -/
+the model space `ℝ⁴` by definition. -/
 theorem kerrStarLorentzianMetric_eq_kerrStarMetric (x : U) :
     kerrStarLorentzianMetric U M a e Λ hΞ hU k x = kerrStarMetric M a e Λ x := by
   ext v w
