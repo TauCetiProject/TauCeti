@@ -33,7 +33,7 @@ This file proves the two cell-integral properties of the top floor needed to ass
   in `p : ℕ → ℂˣ`.
 * `TauCeti.inner_besselNormalizedCellIntegral_eq_of_frameGram_last_last`: when `μ` is
   left-invariant and finite on compact sets, and `W` is almost everywhere strongly measurable,
-  bounded, transforms by a unitary representation of `U(κ)` under `splitInclusion ϱ 1`, and vanishes
+  bounded, transforms by linear isometries of `ℂ^I` under `splitInclusion ϱ 1`, and vanishes
   off the translates by `besselU` of a bounded ball, the Gram form `⟪Ξ(p), Ξ(q)⟫` agrees with
   the inner product of the normalized orbital integrals at any `σ ∈ H_ϱ` with
   `h(z, σ z) = p ϱ = q ϱ`.
@@ -262,7 +262,7 @@ on the right by `ι(k')` changes the orbital integrals of `W` at the points `w_p
 isometry `U`, the same for all `p` and `τ`: on rank-one tensors, `U` sends `v ⊗ conj w` to
 `π k v ⊗ conj (π k'⁻¹ w)`. -/
 private theorem exists_besselOrbitalIntegral_mul_splitInclusion
-    {π : unitaryGroup κ ℂ →* (EuclideanSpace ℂ I ≃ₗᵢ[ℂ] EuclideanSpace ℂ I)}
+    {π : unitaryGroup κ ℂ → (EuclideanSpace ℂ I ≃ₗᵢ[ℂ] EuclideanSpace ℂ I)}
     (hW_meas : AEStronglyMeasurable W μ) (hW_bdd : ∃ C, ∀ y, ‖W y‖ ≤ C)
     (hW_unitary : ∀ h y, W (splitInclusion ϱ 1 h * y) = π h (W y))
     {ρ : ℝ} (hcut : ∀ y, W y ≠ 0 → ∃ u ∈ besselU ϱ (middleGram 1),
@@ -316,7 +316,7 @@ finite on compact sets, let `σ ∈ H_ϱ` have `h(z, σ z) = p ϱ`, and let `q �
 `besselU`, the Gram form of the normalized cell integral `besselNormalizedCellIntegral` at `(p, q)`
 equals the inner product of the normalized orbital integrals at `σ`. -/
 theorem inner_besselNormalizedCellIntegral_eq_of_frameGram_last_last (k₀ : κ)
-    {π : unitaryGroup κ ℂ →* (EuclideanSpace ℂ I ≃ₗᵢ[ℂ] EuclideanSpace ℂ I)}
+    {π : unitaryGroup κ ℂ → (EuclideanSpace ℂ I ≃ₗᵢ[ℂ] EuclideanSpace ℂ I)}
     (hW_meas : AEStronglyMeasurable W μ) (hW_bdd : ∃ C, ∀ y, ‖W y‖ ≤ C)
     (hW_unitary : ∀ h y, W (splitInclusion ϱ 1 h * y) = π h (W y))
     {ρ : ℝ} (hcut : ∀ y, W y ≠ 0 → ∃ u ∈ besselU ϱ (middleGram 1),

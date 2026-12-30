@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GramSize.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
-import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
+import TauCeti.Topology.Algebra.Matrix.GramSize
 
 /-!
 # The norm-based `GramSize` at the complex place
@@ -108,14 +108,9 @@ theorem isCompact_setOf_mem_matsOfSize_complexSize {L : ℝ}
     {hL : (Fintype.card (BesselIndex ϱ κ) : ℝ) + 1 ≤ L} (j : ℕ) :
     IsCompact {y : unitaryGroupOf J |
       ((y : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) ∈
-        (complexSize L hL).matsOfSize j} := by
-  have h_emb := unitaryGroupOf.isClosedEmbedding_val
+        (complexSize L hL).matsOfSize j} :=
+  (complexSize L hL).isCompact_setOf_mem_matsOfSize
     (isUnit_splitGram ϱ (isUnit_middleGram (κ := κ) (isUnit_one (M := ℂ))))
-  refine h_emb.isCompact_preimage ?_
-  have h_eq : ((complexSize L hL).matsOfSize j :
-      Set (Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)) =
-      ((complexSize L hL).ofSize j).matrix :=
-    Set.ext fun _ ↦ (complexSize L hL).mem_matsOfSize.trans Set.mem_matrix.symm
-  exact h_eq ▸ (isCompact_ofSize_complexSize j).matrix
+    (isCompact_ofSize_complexSize j)
 
 end TauCeti

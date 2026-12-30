@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.De
 public import TauCeti.LinearAlgebra.Matrix.GramSize.Head.StableProducts
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Quadric
 public import Mathlib.Probability.Kernel.Defs
+import TauCeti.Topology.Algebra.Matrix.GramSize
 
 /-!
 # Gauges of a place datum
@@ -230,10 +231,8 @@ theorem measurableSet_vecsOfSize [T2Space A] [SecondCountableTopology A] [BorelS
 
 /-- The matrices of size `j` form a compact set. -/
 theorem isCompact_matsOfSize {n n' : Type*} (j : ℕ) :
-    IsCompact (Γ.matsOfSize j : Set (Matrix n n' A)) := by
-  have h : (Γ.matsOfSize j : Set (Matrix n n' A)) = (Γ.ofSize j).matrix :=
-    Set.ext fun _ ↦ Γ.mem_matsOfSize.trans Set.mem_matrix.symm
-  exact h ▸ (Γ.isCompact_ofSize j).matrix
+    IsCompact (Γ.matsOfSize j : Set (Matrix n n' A)) :=
+  Γ.toGramSize.isCompact_matsOfSize (Γ.isCompact_ofSize j)
 
 /-- **Near points are balanced.** If `g` is near the box at `j`, then for `a < j` the vector `e_a`
 has a lift modulo the earlier ones and a dual vector, both of size `5` read at `g`. -/

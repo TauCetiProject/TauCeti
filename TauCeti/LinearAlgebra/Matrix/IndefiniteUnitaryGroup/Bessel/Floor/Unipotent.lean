@@ -11,8 +11,12 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.B
 # Vector action of the floor subgroups `𝒩_{<l}` and `H_l`
 
 An element of `𝒩_{<l} = TauCeti.unipotentBelow ϱ T l` agrees with `1` on every entry whose column
-has collapsed level at most that of the row, so outside the rows `e_c` with `c < l` it fixes every
-vector vanishing at `e*_c` for `c < l` (`TauCeti.mulVec_apply_of_mem_unipotentBelow`).
+has collapsed level at most that of the row: in particular, outside the rows `e_c` and columns
+`e*_c` with `c < l` it agrees with `1` (`TauCeti.apply_eq_one_apply_of_mem_unipotentBelow`), its
+block on the indices `e*_c` with `c < l` has determinant `1`
+(`TauCeti.det_submatrix_eStar_eq_one_of_mem_unipotentBelow`), and outside the rows `e_c` with
+`c < l` it fixes every vector vanishing at `e*_c` for `c < l`
+(`TauCeti.mulVec_apply_of_mem_unipotentBelow`).
 
 An element of `H_l = TauCeti.floorFixingSubgroup ϱ T l` does not change the coordinates of a vector
 at `e_a` and `e*_a` for `a < l` (`TauCeti.mulVec_apply_inl_of_mem_floorFixingSubgroup`,
@@ -44,6 +48,39 @@ namespace TauCeti
 
 variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
   {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
+
+/-- Outside the rows `e_a` and the columns `e*_b`, for `a, b < j`, an element of `𝒩_{<j}` agrees
+with the identity. -/
+theorem apply_eq_one_apply_of_mem_unipotentBelow {j : ℕ}
+    {v : unitaryGroupOf (splitGram ϱ T)} (hv : v ∈ unipotentBelow ϱ T j) {i l : BesselIndex ϱ κ}
+    (hi : ∀ a, i = .inl a → j ≤ (a : ℕ)) (hl : ∀ b, l = .inr (.inr b) → j ≤ (b : ℕ)) :
+    ((v : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i l =
+      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i l := by
+  refine mem_unipotentBelow.1 hv i l ?_
+  rcases i with a | (i | ⟨⟩) | a <;> rcases l with b | (l | ⟨⟩) | b <;>
+    simp at hi hl ⊢ <;> split_ifs <;> omega
+
+/-- The block of an element of `𝒩_{<j}` on the rows and columns `e*_c`, `c < j`, is unitriangular,
+so it has determinant `1`. -/
+theorem det_submatrix_eStar_eq_one_of_mem_unipotentBelow {j : ℕ}
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ unipotentBelow ϱ T j) :
+    (((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix
+      (fun c : {c : Fin ϱ // (c : ℕ) < j} ↦ .inr (.inr c))
+      fun c : {c : Fin ϱ // (c : ℕ) < j} ↦ .inr (.inr c)).det = 1 := by
+  have hle {c c' : {c : Fin ϱ // (c : ℕ) < j}} (h : c ≤ c') :
+      ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+          (.inr (.inr c)) (.inr (.inr c')) =
+        (1 : Matrix {c : Fin ϱ // (c : ℕ) < j} {c : Fin ϱ // (c : ℕ) < j} R) c c' := by
+    have h' : ((c : Fin ϱ) : ℕ) ≤ (c' : Fin ϱ) := h
+    rw [mem_unipotentBelow.1 hs]
+    · simp [Matrix.one_apply, Subtype.ext_iff]
+    · simp only [besselFloor_eStar, c.property, c'.property, ite_true, splitLevel_eStar]
+      omega
+  rw [det_of_isLowerTriangular]
+  · simp [hle]
+  · intro c c' h
+    have h' : c < c' := h
+    rw [submatrix_apply, hle h'.le, Matrix.one_apply_ne h'.ne]
 
 /-- An element `ν` of `𝒩_{<l}` does not change the entries, outside the rows `e_c` with `c < l`,
 of a vector vanishing at the `e*_c` with `c < l`. -/

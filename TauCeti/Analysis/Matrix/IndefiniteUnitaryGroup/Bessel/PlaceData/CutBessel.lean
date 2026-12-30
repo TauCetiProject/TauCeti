@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Gauge
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.GroupMeasure.Basic
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.System
+import TauCeti.Topology.Algebra.Matrix.GramSize
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 import TauCeti.MeasureTheory.Integral.Kernel.Pairing
@@ -304,10 +305,8 @@ theorem Gauge.inner_besselOrbitalIntegral (Γ : F.Gauge)
           W ((splitWeylElement ϱ (fun b : Fin ϱ ↦ q b) T * x)⁻¹ * z.2)⟫_ℂ ∂μ.prod μ := by
   have h_emb := unitaryGroupOf.isClosedEmbedding_val (isUnit_splitGram ϱ F.isUnit)
   have : SigmaCompactSpace (unitaryGroupOf (splitGram ϱ T)) := h_emb.sigmaCompactSpace
-  let K := {y : unitaryGroupOf (splitGram ϱ T) |
-    ((y : GL (BesselIndex ϱ κ) A) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) A) ∈
-      Γ.matsOfSize (60 * (ϱ + 1) ^ 2)}
-  have h_compact : IsCompact K := h_emb.isCompact_preimage (Γ.isCompact_matsOfSize _)
+  have h_compact := Γ.toGramSize.isCompact_setOf_mem_matsOfSize (isUnit_splitGram ϱ F.isUnit)
+    (Γ.isCompact_ofSize (60 * (ϱ + 1) ^ 2))
   have h_integrable {r : ℕ → Aˣ} (hr : Γ.IsHead ϱ r) :=
     integrable_besselOrbitalIntegrand (μ := μ) hW.stronglyMeasurable.aestronglyMeasurable
       hW.exists_norm_le h_compact.measure_lt_top.ne

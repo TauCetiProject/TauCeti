@@ -84,6 +84,23 @@ theorem det_mem {κ : Type*} [Fintype κ] [DecidableEq κ] {i : ℕ}
       Nat.mul_add, mul_one]
     omega
 
+/-- **Cramer's rule in sizes.** If a square matrix `N` of determinant `1` and the row `x N` have
+size `d`, then `x` has size `(d + 1) * #κ`, provided `#κ ≤ #ι + 1`. -/
+theorem mem_vecsOfSize_of_vecMul_mem_vecsOfSize {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (hκ : Fintype.card κ ≤ Fintype.card ι + 1) {N : Matrix κ κ A} (hN : N.det = 1)
+    {d : ℕ} (hNd : N ∈ S.matsOfSize d) {x : κ → A} (hx : x ᵥ* N ∈ S.vecsOfSize d) :
+    x ∈ S.vecsOfSize ((d + 1) * Fintype.card κ) := by
+  refine S.mem_vecsOfSize.2 fun b ↦ ?_
+  have h : x b = (N.updateRow b (x ᵥ* N)).det := by
+    rw [← cramer_transpose_apply, cramer_eq_adjugate_mulVec, ← mulVec_transpose, mulVec_mulVec,
+      adjugate_mul, det_transpose, hN, one_smul, one_mulVec]
+  rw [h, mul_comm]
+  refine S.det_mem hκ (S.mem_matsOfSize.2 fun a c ↦ ?_)
+  rw [updateRow_apply]
+  split_ifs
+  · exact S.mem_vecsOfSize.1 hx c
+  · exact S.mem_matsOfSize.1 hNd a c
+
 /-- Bounds for individual columns bound the determinant of their pairings against a matrix
 of bounded size. Orders larger than the ambient dimension cause no problem: their pairing
 matrices factor through the ambient space and have determinant zero. -/

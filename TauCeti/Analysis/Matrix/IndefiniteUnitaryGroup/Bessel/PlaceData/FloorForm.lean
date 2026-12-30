@@ -11,6 +11,7 @@ import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Gauge.Flo
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.GroupMeasure.Mass
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.DiagonalConj
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Unipotent
+import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Support
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 
@@ -139,22 +140,6 @@ theorem partialCorrelationProduct_def (j : ℕ)
         conj (F.partialCorrelation j (frameCorrelation W d) (w⁻¹ * g) (w⁻¹ * g * x)) :=
   (rfl)
 
-/-- `dirac 1 ∗ₘ μ = μ` as soon as `{1}` is measurable, with no measurability assumption on the
-multiplication. -/
-private theorem dirac_one_mconv_of_measurableSet_singleton {M : Type*} [Monoid M]
-    [MeasurableSpace M] (h1 : MeasurableSet ({1} : Set M)) (μ : Measure M) [SFinite μ] :
-    dirac 1 ∗ₘ μ = μ := by
-  have h : (fun x : M × M ↦ x.1 * x.2) =ᵐ[(dirac 1).prod μ] Prod.snd := by
-    have : ∀ᵐ x ∂(dirac (1 : M)).prod μ, x.1 = 1 := by
-      rw [dirac_prod]
-      exact (ae_map_iff measurable_prodMk_left.aemeasurable (measurable_fst h1)).2
-        (.of_forall fun _ ↦ rfl)
-    filter_upwards [this] with x hx
-    rw [hx, one_mul]
-  unfold mconv
-  rw [map_congr h, dirac_prod, map_map measurable_snd measurable_prodMk_left]
-  exact map_id
-
 omit [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] in
 /-- The identity matrix is a measurable point of the group when points of the ring are. -/
 private theorem measurableSet_singleton_one [MeasurableSingletonClass A] :
@@ -186,7 +171,7 @@ theorem partialCorrelationProduct_succ_top_eq [MeasurableSingletonClass A]
   intro wp wq
   have hq_meas : F.quotientMeasureFrom (ϱ + 1) = F.measureH := by
     rw [quotientMeasureFrom_def, show ϱ + 2 - (ϱ + 1) = 1 by omega, descConv_succ, descConv_zero,
-      F.floorMeasure_succ_top, dirac_one_mconv_of_measurableSet_singleton
+      F.floorMeasure_succ_top, Measure.dirac_one_mconv_of_measurableSet_singleton
         measurableSet_singleton_one]
   -- A twist `d` that commutes with `H` does not see the average over `H`.
   have h_avg (d : unitaryGroupOf (splitGram ϱ T)) (hd : ∀ h ∈ besselH ϱ T, d * h = h * d)

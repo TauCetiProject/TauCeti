@@ -370,53 +370,6 @@ theorem hasShortDual_splitFrameVec_one_inv {s : unitaryGroupOf (splitGram ϱ T)}
     exact S.sub_mem_vecsOfSize (S.single_one_mem_vecsOfSize d _)
       (S.mem_vecsOfSize.mpr fun i ↦ by simpa using hcol i)
 
-/-- **Cramer's rule in sizes.** If a square matrix `N` of determinant `1` and the row `x N` have
-size `d`, then `x` has size `(d + 1) m`, where `m` is the order of `N`. -/
-private theorem mem_vecsOfSize_of_vecMul_mem_vecsOfSize {P : Type*} [Fintype P] [DecidableEq P]
-    (hP : Fintype.card P ≤ Fintype.card (BesselIndex ϱ κ) + 1) {N : Matrix P P A} (hN : N.det = 1)
-    {d : ℕ} (hNd : N ∈ S.matsOfSize d) {x : P → A} (hx : x ᵥ* N ∈ S.vecsOfSize d) :
-    x ∈ S.vecsOfSize ((d + 1) * Fintype.card P) := by
-  refine S.mem_vecsOfSize.2 fun b ↦ ?_
-  have h : x b = (N.updateRow b (x ᵥ* N)).det := by
-    rw [← cramer_transpose_apply, cramer_eq_adjugate_mulVec, ← mulVec_transpose, mulVec_mulVec,
-      adjugate_mul, det_transpose, hN, one_smul, one_mulVec]
-  rw [h, mul_comm]
-  refine S.det_mem hP (S.mem_matsOfSize.2 fun a c ↦ ?_)
-  rw [updateRow_apply]
-  split_ifs
-  · exact S.mem_vecsOfSize.1 hx c
-  · exact S.mem_matsOfSize.1 hNd a c
-
-/-- Outside the rows `e_a` and the columns `e*_b`, for `a, b < j`, an element of `𝒩_{<j}` agrees
-with the identity. -/
-private theorem apply_eq_one_apply_of_mem_unipotentBelow {j : ℕ}
-    {v : unitaryGroupOf (splitGram ϱ T)} (hv : v ∈ unipotentBelow ϱ T j) {i l : BesselIndex ϱ κ}
-    (hi : ∀ a, i = .inl a → j ≤ (a : ℕ)) (hl : ∀ b, l = .inr (.inr b) → j ≤ (b : ℕ)) :
-    ⟪v⟫ i l = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) A) i l := by
-  refine mem_unipotentBelow.1 hv i l ?_
-  rcases i with a | (i | ⟨⟩) | a <;> rcases l with b | (l | ⟨⟩) | b <;>
-    simp at hi hl ⊢ <;> split_ifs <;> omega
-
-/-- The block of an element of `𝒩_{<j}` on the rows and columns `e*_c`, `c < j`, is unitriangular,
-so it has determinant `1`. -/
-private theorem det_submatrix_eStar_eq_one_of_mem_unipotentBelow {j : ℕ}
-    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ unipotentBelow ϱ T j) :
-    (⟪s⟫.submatrix (fun c : {c : Fin ϱ // (c : ℕ) < j} ↦ .inr (.inr c))
-      fun c : {c : Fin ϱ // (c : ℕ) < j} ↦ .inr (.inr c)).det = 1 := by
-  have hle {c c' : {c : Fin ϱ // (c : ℕ) < j}} (h : c ≤ c') :
-      ⟪s⟫ (.inr (.inr c)) (.inr (.inr c')) =
-        (1 : Matrix {c : Fin ϱ // (c : ℕ) < j} {c : Fin ϱ // (c : ℕ) < j} A) c c' := by
-    have h' : ((c : Fin ϱ) : ℕ) ≤ (c' : Fin ϱ) := h
-    rw [mem_unipotentBelow.1 hs]
-    · simp [Matrix.one_apply, Subtype.ext_iff]
-    · simp only [besselFloor_eStar, c.property, c'.property, ite_true, splitLevel_eStar]
-      omega
-  rw [det_of_isLowerTriangular]
-  · simp [hle]
-  · intro c c' h
-    have h' : c < c' := h
-    rw [submatrix_apply, hle h'.le, Matrix.one_apply_ne h'.ne]
-
 /-- If the columns `s e*_a`, `a < j`, of an element `s ∈ 𝒩_{<j}` have size `d`, then outside the
 rows `e_a`, `a < j`, the columns `s⁻¹ e*_a` have size `(d + 1) j`: the identity `s⁻¹ s = 1` is a
 linear system for them with a unitriangular matrix. -/

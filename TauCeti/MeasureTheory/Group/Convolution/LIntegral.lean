@@ -15,8 +15,10 @@ Noncommutative Lebesgue integral, total-mass, set-measure, and commutation lemma
 multiplicative measure convolution (`MeasureTheory.Measure.mconv`), together with their
 `@[to_additive]` counterparts:
 
-* `MeasureTheory.Measure.mconv_eq_zero_of_not_sfinite_right` and
-  `MeasureTheory.Measure.mconv_apply_univ`: zero-on-non-s-finite and total-mass formulas.
+* `MeasureTheory.Measure.mconv_eq_zero_of_not_sfinite_right`,
+  `MeasureTheory.Measure.dirac_one_mconv_of_measurableSet_singleton`, and
+  `MeasureTheory.Measure.mconv_apply_univ`: zero-on-non-s-finite, left-unit without measurable
+  multiplication, and total-mass formulas.
 * `MeasureTheory.Measure.mconv_ne_zero`: a convolution of nonzero measures whose right factor is
   s-finite is nonzero.
 * `MeasureTheory.Measure.lintegral_mconv_dirac`, `MeasureTheory.Measure.lintegral_dirac_mconv`,
@@ -56,6 +58,25 @@ namespace MeasureTheory.Measure
 theorem mconv_eq_zero_of_not_sfinite_right {M : Type*} [Monoid M] [MeasurableSpace M]
     (μ : Measure M) {ν : Measure M} (hν : ¬ SFinite ν) : μ ∗ₘ ν = 0 := by
   rw [mconv, prod_eq_zero_of_not_sfinite hν, Measure.map_zero]
+
+/-- `dirac 1 ∗ₘ μ = μ` as soon as `{1}` is measurable, with no measurability assumption on the
+multiplication. -/
+@[to_additive
+  /-- `dirac 0 ∗ μ = μ` as soon as `{0}` is measurable, with no measurability assumption on the
+  addition. -/]
+theorem dirac_one_mconv_of_measurableSet_singleton {M : Type*} [Monoid M]
+    [MeasurableSpace M] (h1 : MeasurableSet ({1} : Set M)) (μ : Measure M) [SFinite μ] :
+    dirac 1 ∗ₘ μ = μ := by
+  have h : (fun x : M × M ↦ x.1 * x.2) =ᵐ[(dirac 1).prod μ] Prod.snd := by
+    have : ∀ᵐ x ∂(dirac (1 : M)).prod μ, x.1 = 1 := by
+      rw [dirac_prod]
+      exact (ae_map_iff measurable_prodMk_left.aemeasurable (measurable_fst h1)).2
+        (.of_forall fun _ ↦ rfl)
+    filter_upwards [this] with x hx
+    rw [hx, one_mul]
+  unfold mconv
+  rw [map_congr h, dirac_prod, map_map measurable_snd measurable_prodMk_left]
+  exact map_id
 
 section Convolution
 variable {M : Type*} [Monoid M] [MeasurableSpace M] [MeasurableMul₂ M]
