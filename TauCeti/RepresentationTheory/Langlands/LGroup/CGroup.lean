@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.
 public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Inclusion
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
 import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Topology
 
 /-!
 # The C-group
@@ -34,7 +35,8 @@ C-group has a homomorphism `d` to `Kˣ`, whose kernel is the L-group of `G`.
 
 * `TauCeti.Langlands.CGroup`: the C-group.
 * `TauCeti.Langlands.CGroup.mk`: the element of the C-group given by `g ∈ G(K)` and `z ∈ Kˣ`.
-* `TauCeti.Langlands.CGroup.d`: the homomorphism from the C-group to `Kˣ`.
+* `TauCeti.Langlands.CGroup.d`: the homomorphism from the C-group to `Kˣ`. It is continuous
+  (`TauCeti.Langlands.CGroup.continuous_d`).
 * `TauCeti.Langlands.CGroup.ofLGroup`: the homomorphism from the L-group to the C-group.
   It is continuous (`TauCeti.Langlands.CGroup.continuous_ofLGroup`).
 
@@ -169,6 +171,20 @@ theorem d_apply (x : CGroup hε σ hσ K) :
   simp only [MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
     MonoidHom.eval_apply_apply]
 
+/-- The image in `𝔾ₘ(K)` of the first component of `x`, as a character of `ℤ`, is `n ↦ d(x) ^ n`. -/
+theorem pointsMulEquiv_mapDomain_toDiagonalizable_left (x : CGroup hε σ hσ K) :
+    DiagonalizableGroup.pointsMulEquiv (BialgHom.mapDomain
+      (CentralPushout.toDiagonalizable hε (toMultiplicativeZMod_surjective 2)
+        (toMultiplicativeZMod_comp_powMonoidHom 2)) x.left) = zpowersMulHom Kˣ (d hε σ hσ K x) :=
+  MonoidHom.ext_mint <| by
+    rw [← d_apply]
+    simp
+
+/-- The homomorphism `d` is continuous. -/
+theorem continuous_d [TopologicalSpace K] [TopologicalSpace W] : Continuous (d hε σ hσ K) :=
+  ((DiagonalizableGroup.continuous_pointsMulEquiv_apply (Multiplicative.ofAdd (1 : ℤ))).comp <|
+    (BialgHom.continuous_mapDomain _).comp continuous_left).congr fun x ↦ (d_apply hε σ hσ K x).symm
+
 /-- The homomorphism `d` sends `[(g, z)]` to `z²`. -/
 @[simp]
 theorem d_mk (x : WithConv (H →ₐ[k] K) × Kˣ) : d hε σ hσ K (mk hε σ hσ K x) = x.2 ^ 2 := by
@@ -187,9 +203,9 @@ theorem exists_mk_mul_inr_eq_iff {x : CGroup hε σ hσ K} :
     have h : DiagonalizableGroup.pointsMulEquiv (BialgHom.mapDomain
         (CentralPushout.toDiagonalizable hε (toMultiplicativeZMod_surjective 2)
           (toMultiplicativeZMod_comp_powMonoidHom 2)) x.left) =
-        (zpowersMulHom Kˣ r).comp (powMonoidHom 2) := MonoidHom.ext_mint <| by
-      rw [← d_apply, hr]
-      simp [sq]
+        (zpowersMulHom Kˣ r).comp (powMonoidHom 2) := by
+      rw [pointsMulEquiv_mapDomain_toDiagonalizable_left, hr]
+      exact MonoidHom.ext_mint (by simp [sq])
     obtain ⟨⟨g, χ⟩, hx⟩ := (CentralPushout.exists_mk_eq_iff _ _ _
       (ker_toMultiplicativeZMod_eq_range 2).le).mpr ⟨_, h⟩
     refine ⟨(g, χ (Multiplicative.ofAdd 1)), x.right, ?_⟩
@@ -248,9 +264,8 @@ theorem range_ofLGroup : (ofLGroup hε σ hσ K).range = (d hε σ hσ K).ker :=
       (toMultiplicativeZMod_surjective 2) (toMultiplicativeZMod_comp_powMonoidHom 2)
       (ker_toMultiplicativeZMod_eq_range 2).le <| by
         rw [← map_eq_one_iff (DiagonalizableGroup.pointsMulEquiv (R := k) (A := K))
-          (MulEquiv.injective _)]
-        refine MonoidHom.ext_mint ?_
-        rw [← d_apply, MonoidHom.mem_ker.mp hx, one_apply]
+          (MulEquiv.injective _), pointsMulEquiv_mapDomain_toDiagonalizable_left,
+          MonoidHom.mem_ker.mp hx, map_one]
     refine ⟨inl g * inr x.right, ?_⟩
     rw [map_mul, ofLGroup_inl, ofLGroup_inr, mk_apply, map_one, ← CentralPushout.mapDomain_inl, hg,
       inl_left_mul_inr_right]

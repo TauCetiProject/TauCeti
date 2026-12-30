@@ -57,7 +57,6 @@ theorem ofConv_mapDomain_of_mem_weightSpace {R H X A : Type*} [CommSemiring R] [
       Coalgebra.counit (R := R) h • (charOfPoint t.ofConv x : A) := by
   have hπ := map_eq_counit_smul_single_of_mem_weightSpace π.toCoalgHom hh
   rw [BialgHom.toCoalgHom_apply] at hπ
-  rw [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom, hπ,
-    map_smul, charOfPoint_apply_coe]
+  simp [BialgHom.mapDomain_apply, hπ, -MonoidAlgebra.smul_single]
 
 end TauCeti.DiagonalizableGroup
