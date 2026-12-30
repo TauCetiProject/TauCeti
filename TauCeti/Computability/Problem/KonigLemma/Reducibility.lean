@@ -18,10 +18,10 @@ import TauCeti.SecondOrderArithmetic.OmegaModels.KleeneTree
 This file places `Problem.wkl`, `Problem.kl`, and `Problem.tj` in the Weihrauch, computable, and
 `ω`-model reducibility hierarchies:
 
-* **Strong Weihrauch reductions.** `Problem.id ≤_sW Problem.wkl`, `Problem.wkl ≤_sc Problem.tj`,
-  and `Problem.wkl * Problem.tj ≤_sW Problem.kl` (pairing witness-code guesses for `U'` with bits
-  of a binary path while enforcing bounded halting checks of the second-stage code `e` against the
-  simulated oracle `(Z ⊕ U) ⊕ U'`). Combined with
+* **Strong Weihrauch and strong computable reductions.** `Problem.id ≤_sW Problem.wkl`,
+  `Problem.wkl ≤_sc Problem.tj`, and `Problem.wkl * Problem.tj ≤_sW Problem.kl` (pairing
+  witness-code guesses for `U'` with bits of a binary path while enforcing bounded halting checks
+  of the second-stage code `e` against the simulated oracle `(Z ⊕ U) ⊕ U'`). Combined with
   `TauCeti.ReverseMathematics.kl_strongWeihrauchReducible_wkl_compProd_tj` from
   `TauCeti.Computability.Problem.KonigLemma.UnaryTree`, this yields the exact strong Weihrauch
   degree `Problem.kl ≡_sW Problem.wkl * Problem.tj`, from which `Problem.wkl ≤_sW Problem.kl` and
@@ -157,7 +157,7 @@ theorem wkl_strongComputableReducible_tj : Problem.wkl ≤_sc Problem.tj :=
 
 end BasicReductions
 
-/-! ### `WKL * TJ ≤_sW KL` via alternating witness-code and binary-path tree -/
+/-! ### `WKL * TJ ≤_sW KL` via a tree of paired witness codes and path bits -/
 
 section CompProdToKL
 
