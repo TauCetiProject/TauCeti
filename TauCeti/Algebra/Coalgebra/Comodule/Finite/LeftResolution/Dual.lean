@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Free
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Dual
 import Mathlib.Basic.Finite.Sigma
+import TauCeti.LinearAlgebra.TensorProduct.Finiteness
 
 /-!
 # Left resolutions by duals of finite subcoalgebras of a Hopf algebra
@@ -28,6 +29,9 @@ direct sums of the `(E j)^∨`.
 ## Main declarations
 
 * `TauCeti.FGComoduleCat.exists_isLeftResolution_biproduct_dualCorestrict`: the resolutions.
+* `TauCeti.FGComoduleCat.exists_fg_forall_exists_isLeftResolution_biproduct_dualCorestrict`: the
+  resolutions exist as soon as the image of `E` contains a finitely generated submodule of `H` which
+  depends only on the comodule.
 * `TauCeti.FGComoduleCat.exists_isLeftResolution_biproduct_dual_self_of_bijective_antipode`: if `H`
   is finite and projective over `R` and `S` is bijective, left resolutions by sums of the dual
   regular comodule.
@@ -74,6 +78,36 @@ theorem exists_isLeftResolution_biproduct_dualCorestrict [Module.Flat R H] {J : 
   exact ⟨Σ _ : ι, J, inferInstance, fun x ↦ x.2, ⟨e ≪≫ biproduct.mapIso (fun _ ↦
     CoalgHom.corestrictFreeOneIso _ ≪≫ dualCorestrictPiIso i) ≪≫
       biproductBiproductIso _ fun _ j ↦ (i j).dualCorestrict⟩⟩
+
+/-- **Left resolutions from the coefficients of a comodule.** Let `V` be a finite projective
+comodule over a flat Hopf algebra `H` whose antipode is bijective, for example a commutative one.
+There is a finitely generated submodule `P` of `H` with the following property. If a finite family
+of maps `i j : E j → H` from finite projective coalgebras induces an injective map from the product
+of the `E j`, and `P` lies in the range of that map, then `V` has a left resolution, in general
+infinite, whose terms are finite direct sums of duals of the comodules `E j`. -/
+theorem exists_fg_forall_exists_isLeftResolution_biproduct_dualCorestrict [Module.Flat R H]
+    (hS : Function.Bijective (HopfAlgebra.antipode R : H →ₗ[R] H))
+    (V : FGComoduleCat.{u, w, max u v} R H) (hV : isProjective R H V) :
+    ∃ P : Submodule R H, P.FG ∧ ∀ {J : Type} [Fintype J] [DecidableEq J] {E : J → Type v}
+      [∀ j, AddCommMonoid (E j)] [∀ j, Module R (E j)] [∀ j, Coalgebra R (E j)]
+      [∀ j, Module.Finite R (E j)] [∀ j, Module.Projective R (E j)] (i : ∀ j, E j →ₗc[R] H),
+      Function.Injective (Pi.coalgHomDesc i) →
+        P ≤ LinearMap.range (Pi.coalgHomDesc i).toLinearMap →
+          ∃ (K : ChainComplex (FGComoduleCat.{u, w, max u v} R H) ℕ) (ε : K.X 0 ⟶ V),
+            IsLeftResolution ε ∧ ∀ n, ∃ (ι : Type) (_ : Finite ι) (d : ι → J),
+              Nonempty (K.X n ≅ ⨁ fun x ↦ (i (d x)).dualCorestrict) := by
+  obtain ⟨Q, hQ, hVQ⟩ :=
+    (Comodule.coact (R := R) (C := H) (M := V)).exists_fg_forall_mem_range_lTensor
+  let S := LinearEquiv.ofBijective (HopfAlgebra.antipode R : H →ₗ[R] H) hS
+  refine ⟨Q.map S.symm.toLinearMap, hQ.map _, fun i hi h ↦ ?_⟩
+  -- The coefficients of `V` lie in `Q`, so they are antipodes of values of `i`.
+  have hQi : Q ≤ LinearMap.range (Pi.coalgHomDesc i).antipodeComp.toLinearMap := fun f hf ↦ by
+    obtain ⟨p, hp⟩ := h ⟨f, hf, rfl⟩
+    exact ⟨Coop.mk p, (CoalgHom.antipodeComp_apply _ _).trans <|
+      (congrArg S hp).trans (S.apply_symm_apply f)⟩
+  exact exists_isLeftResolution_biproduct_dualCorestrict i
+    (CoalgHom.antipodeComp_injective hS.1 hi) V hV fun v ↦
+      TensorProduct.range_map_mono le_rfl (Q.range_subtype.trans_le hQi) (hVQ v)
 
 section Self
 
