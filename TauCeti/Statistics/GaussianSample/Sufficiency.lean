@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Statistics.Completeness.Basic
 public import TauCeti.Statistics.Sufficiency.Basic
 
+import TauCeti.Algebra.Order.BigOperators.Ring.Multiset
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Pi.Diagonal
 import TauCeti.Statistics.ExponentialFamily.Completeness
@@ -21,8 +22,8 @@ import TauCeti.Statistics.ExponentialFamily.Sufficiency
 
 For independent real Gaussian observations `x : ι → ℝ` with unknown mean and variance, the
 canonical statistic `(∑ i, x i, ∑ i, x i ^ 2)` (packaged in `WithLp 2 (ℝ × ℝ)`) is sufficient
-for every family of i.i.d. Gaussian laws—including laws of variance zero—and complete for the
-two-parameter Gaussian family (both with positive variance and with all nonnegative variances).
+for every family of i.i.d. Gaussian laws—including laws of variance zero—and complete for every
+such family whose pairs of mean and variance fill a set with nonempty interior.
 
 Positive-variance laws belong to the two-parameter Gaussian natural exponential family of
 `TauCeti.Statistics.ExponentialFamily.Gaussian`, which gives sufficiency and completeness on the
@@ -34,12 +35,14 @@ extends sufficiency to zero-variance laws as well.
 
 ## Main results
 
+* `TauCeti.measure_pi_sq_sum_eq_card_mul_sum_sq_eq_zero`: the Cauchy–Schwarz equality event
+  `(∑ k, x k) ^ 2 = Fintype.card ι * ∑ k, x k ^ 2` is null under a product of at least two σ-finite
+  real measures, one of which has null singletons.
 * `TauCeti.isSufficientStatistic_sum_prodMk_sum_sq_pi_gaussianReal`: sufficiency of
   `(∑ i, x i, ∑ i, x i ^ 2)` for every family of i.i.d. Gaussian laws.
-* `TauCeti.isCompleteStatistic_sum_prodMk_sum_sq_pi_gaussianReal_of_var_pos`: completeness for
-  the positive-variance two-parameter Gaussian sample family.
-* `TauCeti.isCompleteStatistic_sum_prodMk_sum_sq_pi_gaussianReal`: completeness for the full
-  two-parameter Gaussian sample family including zero variance.
+* `TauCeti.isCompleteStatistic_sum_prodMk_sum_sq_pi_gaussianReal`: completeness of
+  `(∑ i, x i, ∑ i, x i ^ 2)` for i.i.d. Gaussian laws whose means and variances `(m θ, v θ)` range
+  over a set with nonempty interior.
 
 ## References
 
@@ -47,7 +50,7 @@ extends sufficiency to zero-variance laws as well.
   Chapter 1.
 * M. J. Schervish, *Theory of Statistics*, Springer, 1995, Theorems 2.21 and 2.74.
 
-The completeness proofs adapt the exponential-family and degenerate-case reduction of
+The completeness proof adapts the exponential-family and degenerate-case reduction of
 `NNReal.isCompleteStatistic_finiteMean_gaussianSample` in
 `TauCeti.Statistics.GaussianSample.Estimation`.
 -/
@@ -62,6 +65,23 @@ open scoped NNReal
 namespace TauCeti
 
 variable {ι : Type*} [Fintype ι]
+
+/-- For at least two σ-finite real measures, one of which has null singletons, the Cauchy–Schwarz
+equality event `(∑ k, x k) ^ 2 = Fintype.card ι * ∑ k, x k ^ 2` (where all coordinates coincide)
+has product measure zero. -/
+theorem measure_pi_sq_sum_eq_card_mul_sum_sq_eq_zero [Nontrivial ι]
+    (μ : ι → Measure ℝ) [∀ i, SigmaFinite (μ i)] (i : ι) [NullSingletonClass (μ i)] :
+    Measure.pi μ
+      {x : ι → ℝ | (∑ k, x k) ^ 2 = (Fintype.card ι : ℝ) * ∑ k, x k ^ 2} = 0 := by
+  obtain ⟨a, ha⟩ := exists_ne i
+  refine measure_mono_null (fun x (hEq : (∑ k, x k) ^ 2 = (Fintype.card ι : ℝ) * ∑ k, x k ^ 2) ↦
+    ?_) (ae_iff.mp (Measure.ae_eval_ne_eval μ ha))
+  have hall := Multiset.eq_of_sq_sum_eq_card_mul_sum_sq (Finset.univ.val.map x) (by
+    rw [Multiset.card_map, Multiset.map_map]
+    simpa only [Finset.sum_eq_multiset_sum, ← Finset.card_univ, Finset.card_def,
+      Function.comp_def] using hEq)
+  exact not_not.mpr (hall (x a) (Multiset.mem_map_of_mem x (Finset.mem_univ a))
+    (x i) (Multiset.mem_map_of_mem x (Finset.mem_univ i)))
 
 /-- The canonical statistic `(∑ i, x i, ∑ i, x i ^ 2)` is sufficient for every family of i.i.d.
 Gaussian laws on `ι → ℝ`, including laws of variance zero. -/
@@ -109,54 +129,81 @@ theorem isSufficientStatistic_sum_prodMk_sum_sq_pi_gaussianReal {Θ : Type*} (m 
     rw [Measure.compProd_congr hae]
     exact hdis₀ (m θ, ⟨v θ, hvpos⟩)
 
-/-- The canonical statistic `(∑ i, x i, ∑ i, x i ^ 2)` is complete for the two-parameter
-Gaussian sample family with positive variance. -/
-theorem isCompleteStatistic_sum_prodMk_sum_sq_pi_gaussianReal_of_var_pos :
-    IsCompleteStatistic
-      (fun θ : ℝ × {v : ℝ≥0 // 0 < v} ↦ Measure.pi fun _ : ι ↦ gaussianReal θ.1 θ.2)
+/-- If the pairs `(m θ, v θ)` fill a set with nonempty interior, then so do the Gaussian natural
+parameters `(m θ / v θ, -(2 * v θ)⁻¹)` of the indices `θ` with `0 < v θ`. -/
+private theorem nonempty_interior_range_toLp_div_neg_inv {Θ : Type*} {m : Θ → ℝ} {v : Θ → ℝ≥0}
+    (h : (interior (range fun θ ↦ (m θ, v θ))).Nonempty) :
+    (interior (range fun θ : {θ // 0 < v θ} ↦
+      WithLp.toLp 2 (m θ / (v θ : ℝ), -(2 * (v θ : ℝ))⁻¹))).Nonempty := by
+  -- The inverse reparametrization, from natural parameters to mean and variance.
+  let ψ : WithLp 2 (ℝ × ℝ) → ℝ × ℝ≥0 :=
+    fun p ↦ (-p.fst / (2 * p.snd), (-(2 * p.snd))⁻¹.toNNReal)
+  have hψ : ContinuousOn ψ {p | p.snd < 0} := by
+    have hne (p : WithLp 2 (ℝ × ℝ)) (hp : p ∈ {p : WithLp 2 (ℝ × ℝ) | p.snd < 0}) :
+        2 * p.snd ≠ 0 := mul_ne_zero two_ne_zero (ne_of_lt hp)
+    exact ((by fun_prop : Continuous fun p : WithLp 2 (ℝ × ℝ) ↦ -p.fst).continuousOn.div
+      (by fun_prop) hne).prodMk (continuous_real_toNNReal.comp_continuousOn
+        (ContinuousOn.inv₀ (by fun_prop) fun p hp ↦ neg_ne_zero.mpr (hne p hp)))
+  obtain ⟨⟨a, w⟩, haw, hw⟩ : (interior (range fun θ ↦ (m θ, v θ)) ∩ {q | 0 < q.2}).Nonempty := by
+    have hd : Dense {q : ℝ × ℝ≥0 | 0 < q.2} := by
+      have h0 : {q : ℝ × ℝ≥0 | 0 < q.2} = univ ×ˢ Ioi 0 := by ext; simp
+      rw [h0]
+      exact dense_univ.prod (dense_iff_closure_eq.mpr (by simp))
+    exact hd.inter_open_nonempty _ isOpen_interior h
+  have hw' : (0 : ℝ) < w := by exact_mod_cast hw
+  refine ⟨WithLp.toLp 2 (a / (w : ℝ), -(2 * (w : ℝ))⁻¹), mem_interior.mpr ⟨_, ?_,
+    hψ.isOpen_inter_preimage (t := interior (range fun θ ↦ (m θ, v θ)))
+      (isOpen_lt (by fun_prop) continuous_const) isOpen_interior, ?_, ?_⟩⟩
+  · rintro p ⟨hp, hpR⟩
+    obtain ⟨θ, hθ⟩ := interior_subset hpR
+    have hp' : p.snd < 0 := hp
+    have hpos : 0 < (-(2 * p.snd))⁻¹ := inv_pos.mpr (by linarith)
+    have hm : m θ = -p.fst / (2 * p.snd) := congrArg Prod.fst hθ
+    have hv : v θ = (-(2 * p.snd))⁻¹.toNNReal := congrArg Prod.snd hθ
+    have hv' : (v θ : ℝ) = (-(2 * p.snd))⁻¹ := by rw [hv, Real.coe_toNNReal _ hpos.le]
+    have _ : p.snd ≠ 0 := hp'.ne
+    refine ⟨⟨θ, hv ▸ Real.toNNReal_pos.mpr hpos⟩, WithLp.ofLp_injective 2 (Prod.ext ?_ ?_)⟩
+    · simp only [hm, hv', WithLp.ofLp_fst]
+      field_simp
+    · simp only [hv', WithLp.ofLp_snd]
+      field_simp
+  · exact neg_lt_zero.mpr (by positivity)
+  · have hψa : ψ (WithLp.toLp 2 (a / (w : ℝ), -(2 * (w : ℝ))⁻¹)) = (a, w) := by
+      refine Prod.ext ?_ (NNReal.coe_injective ?_)
+      · simp only [ψ, WithLp.toLp_fst, WithLp.toLp_snd]
+        field_simp
+      · have hval : (-(2 * -(2 * (w : ℝ))⁻¹))⁻¹ = w := by field_simp
+        simp only [ψ, WithLp.toLp_snd, hval, Real.toNNReal_coe]
+    rwa [mem_preimage, hψa]
+
+/-- The canonical statistic `(∑ i, x i, ∑ i, x i ^ 2)` is complete for every family of i.i.d.
+Gaussian laws whose means and variances `(m θ, v θ)` fill a set with nonempty interior in
+`ℝ × ℝ≥0`; variance zero is allowed. The interior condition is needed only when some variance is
+positive. In particular this covers the full families indexed by `ℝ × ℝ≥0` and by
+`ℝ × {v : ℝ≥0 // 0 < v}`. -/
+theorem isCompleteStatistic_sum_prodMk_sum_sq_pi_gaussianReal {Θ : Type*} (m : Θ → ℝ)
+    (v : Θ → ℝ≥0)
+    (hint : (∃ θ, 0 < v θ) → (interior (range fun θ ↦ (m θ, v θ))).Nonempty) :
+    IsCompleteStatistic (fun θ ↦ Measure.pi fun _ : ι ↦ gaussianReal (m θ) (v θ))
       (fun x : ι → ℝ ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)) := by
   rw [isCompleteStatistic_iff]
   intro g hg hzero θ
   rcases isEmpty_or_nonempty ι with _ | _
   · simpa only [Measure.pi_of_empty _ (0 : ι → ℝ), integral_dirac, ae_dirac_eq,
       Filter.eventually_pure] using (hzero θ).2
-  have hU : {p : WithLp 2 (ℝ × ℝ) | p.snd < 0} ⊆
-      naturalParameterSpace (volume : Measure (ι → ℝ))
-        (fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)) := by
-    rw [naturalParameterSpace_volume_sum_prodMk_sum_sq]
-  have hUopen := isOpen_naturalParameterSpace_volume_sum_prodMk_sum_sq (ι := ι)
-  rw [naturalParameterSpace_volume_sum_prodMk_sum_sq] at hUopen
-  have hc := isCompleteStatistic_exponentialFamilyMeasure
-    (ν := (volume : Measure (ι → ℝ)))
-    (fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2))
-    {p | p.snd < 0} (fun hne ↦ by rwa [hUopen.interior_eq]) hU
-  have hparam : (WithLp.toLp 2 (θ.1 / (θ.2 : ℝ), -(2 * (θ.2 : ℝ))⁻¹)).snd < 0 := by
-    have hv : (0 : ℝ) < θ.2 := by exact_mod_cast θ.2.property
-    exact neg_lt_zero.mpr (by positivity)
-  rw [pi_gaussianReal_eq_exponentialFamilyMeasure_volume_sum_prodMk_sum_sq θ.1 θ.2.property]
-  refine (isCompleteStatistic_iff.mp hc) g hg ?_ ⟨_, hparam⟩
-  intro p
-  have hp : p.val.snd < 0 := p.property
-  rw [exponentialFamilyMeasure_volume_sum_prodMk_sum_sq hp]
-  have hv : 0 < (-(2 * p.val.snd))⁻¹.toNNReal := by
-    rw [Real.toNNReal_pos]
-    exact inv_pos.mpr (by linarith)
-  exact hzero (-p.val.fst / (2 * p.val.snd), ⟨_, hv⟩)
-
-/-- The canonical statistic `(∑ i, x i, ∑ i, x i ^ 2)` is complete for the full two-parameter
-Gaussian sample family `ℝ × ℝ≥0` (including zero variance). -/
-theorem isCompleteStatistic_sum_prodMk_sum_sq_pi_gaussianReal :
-    IsCompleteStatistic
-      (fun θ : ℝ × ℝ≥0 ↦ Measure.pi fun _ : ι ↦ gaussianReal θ.1 θ.2)
+  rcases eq_zero_or_pos (v θ) with hv | hv
+  · simpa only [hv, gaussianReal_zero_var, Measure.pi_dirac, integral_dirac, ae_dirac_eq,
+      Filter.eventually_pure] using (hzero θ).2
+  have hc : IsCompleteStatistic
+      (fun θ : {θ // 0 < v θ} ↦ Measure.pi fun _ : ι ↦ gaussianReal (m θ) (v θ))
       (fun x : ι → ℝ ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)) := by
-  rw [isCompleteStatistic_iff]
-  intro g hg hzero ⟨m, v⟩
-  by_cases hv : v = 0
-  · subst hv
-    simpa only [gaussianReal_zero_var, Measure.pi_dirac, integral_dirac, ae_dirac_eq,
-      Filter.eventually_pure] using (hzero (m, 0)).2
-  · exact (isCompleteStatistic_iff.mp
-      isCompleteStatistic_sum_prodMk_sum_sq_pi_gaussianReal_of_var_pos) g hg
-      (fun p ↦ hzero (p.1, p.2.val)) (m, ⟨v, pos_iff_ne_zero.mpr hv⟩)
+    refine (volume : Measure (ι → ℝ)).isCompleteStatistic_of_eq_exponentialFamilyMeasure _
+      (fun θ ↦ pi_gaussianReal_eq_exponentialFamilyMeasure_volume_sum_prodMk_sum_sq (m θ)
+        θ.property) (fun θ ↦ ?_)
+      fun _ ↦ nonempty_interior_range_toLp_div_neg_inv (hint ⟨θ, hv⟩)
+    have _ : (0 : ℝ) < v θ := by exact_mod_cast θ.property
+    rw [naturalParameterSpace_volume_sum_prodMk_sum_sq]
+    exact neg_lt_zero.mpr (by positivity)
+  exact isCompleteStatistic_iff.mp hc g hg (fun θ ↦ hzero θ) ⟨θ, hv⟩
 
 end TauCeti

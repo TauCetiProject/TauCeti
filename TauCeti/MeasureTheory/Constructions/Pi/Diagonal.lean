@@ -5,53 +5,35 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
-import TauCeti.Algebra.Order.BigOperators.Ring.Multiset
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 
 /-!
-# Nullity of the constant diagonal under finite product measures
+# Coincidence of two coordinates is null under a finite product measure
 
-For a finite product of at least two σ-finite real measures, one of which has null singletons,
-the Cauchy–Schwarz equality locus
-`{x : ι → ℝ | (∑ k, x k) ^ 2 = (Fintype.card ι : ℝ) * ∑ k, x k ^ 2}` — where all coordinates
-coincide — has product measure zero
-(`TauCeti.measure_pi_sq_sum_eq_card_mul_sum_sq_eq_zero`).
+Under a finite product of σ-finite measures on a common space, two distinct coordinates almost
+surely differ as soon as the measure of one of them gives no mass to points. In particular, the
+constant diagonal is null.
 
 ## Main results
 
-* `TauCeti.measure_pi_sq_sum_eq_card_mul_sum_sq_eq_zero`: under `Measure.pi μ` for σ-finite
-  real measures `μ : ι → Measure ℝ` on a nontrivial index type, at least one of which has null
-  singletons, the event `(∑ k, x k) ^ 2 = Fintype.card ι * ∑ k, x k ^ 2` has measure zero.
+* `MeasureTheory.Measure.ae_eval_ne_eval`: for `i ≠ j`, almost every `x` under `Measure.pi μ`
+  has `x i ≠ x j` when `μ j` has null singletons.
 -/
 
 public section
 
-open MeasureTheory
+namespace MeasureTheory.Measure
 
-namespace TauCeti
+/-- Under a finite product of σ-finite measures on a common space, two distinct coordinates `i`
+and `j` almost surely differ when `μ j` gives no mass to points. This compares two coordinates,
+where Mathlib's `MeasureTheory.Measure.ae_eval_ne` compares one coordinate with a constant. -/
+theorem ae_eval_ne_eval {ι α : Type*} [Fintype ι] [MeasurableSpace α] [MeasurableEq α]
+    (μ : ι → Measure α) [∀ i, SigmaFinite (μ i)] {i j : ι} (hij : i ≠ j)
+    [NullSingletonClass (μ j)] : ∀ᵐ x ∂Measure.pi μ, x i ≠ x j :=
+  (quasiMeasurePreserving_eval_pair μ hij).ae (ae_fst_ne_snd_prod (μ i) (μ j))
 
-/-- For at least two σ-finite real measures, one of which has null singletons, the Cauchy–Schwarz
-equality event `(∑ k, x k) ^ 2 = Fintype.card ι * ∑ k, x k ^ 2` (where all coordinates coincide)
-has product measure zero. -/
-theorem measure_pi_sq_sum_eq_card_mul_sum_sq_eq_zero {ι : Type*} [Fintype ι] [Nontrivial ι]
-    (μ : ι → Measure ℝ) [∀ i, SigmaFinite (μ i)] (i : ι) [NullSingletonClass (μ i)] :
-    Measure.pi μ
-      {x : ι → ℝ | (∑ k, x k) ^ 2 = (Fintype.card ι : ℝ) * ∑ k, x k ^ 2} = 0 := by
-  obtain ⟨a, ha⟩ := exists_ne i
-  have hne : ∀ᵐ x ∂Measure.pi μ, x a ≠ x i :=
-    (Measure.quasiMeasurePreserving_eval_pair μ ha).ae (Measure.ae_fst_ne_snd_prod (μ a) (μ i))
-  refine measure_mono_null (fun x (hEq : (∑ k, x k) ^ 2 = (Fintype.card ι : ℝ) * ∑ k, x k ^ 2) ↦
-    ?_) (ae_iff.mp hne)
-  have hall := Multiset.eq_of_sq_sum_eq_card_mul_sum_sq (Finset.univ.val.map x) (by
-    rw [Multiset.card_map, Multiset.map_map]
-    simpa only [Finset.sum_eq_multiset_sum, ← Finset.card_univ, Finset.card_def,
-      Function.comp_def] using hEq)
-  exact not_not.mpr (hall (x a) (Multiset.mem_map_of_mem x (Finset.mem_univ a))
-    (x i) (Multiset.mem_map_of_mem x (Finset.mem_univ i)))
-
-end TauCeti
+end MeasureTheory.Measure

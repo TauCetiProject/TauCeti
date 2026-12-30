@@ -51,11 +51,9 @@ maximizer is then unique.
   `TauCeti.exponentialFamilyMeasure_volume_prodMk_sq`,
   `TauCeti.gaussianReal_eq_exponentialFamilyMeasure_volume_prodMk_sq`,
   `TauCeti.integral_exponentialFamilyMeasure_volume_prodMk_sq`,
-  `MeasureTheory.Measure.isMinimalExponentialFamily_prodMk_sq`,
-  `TauCeti.isMinimalExponentialFamily_volume_prodMk_sq`: single-observation two-parameter
+  `MeasureTheory.Measure.isMinimalExponentialFamily_prodMk_sq`: single-observation two-parameter
   Gaussian family with statistic `x ↦ WithLp.toLp 2 (x, x ^ 2)`.
 * `MeasureTheory.Measure.isMinimalExponentialFamily_sum_prodMk_sum_sq_iff`,
-  `TauCeti.isMinimalExponentialFamily_volume_sum_prodMk_sum_sq_iff`,
   `TauCeti.naturalParameterSpace_volume_sum_prodMk_sum_sq`,
   `TauCeti.naturalParameterSpace_volume_sum_prodMk_sum_sq_of_isEmpty`,
   `TauCeti.isOpen_naturalParameterSpace_volume_sum_prodMk_sum_sq`,
@@ -308,11 +306,6 @@ theorem _root_.MeasureTheory.Measure.isMinimalExponentialFamily_prodMk_sq
   apply WithLp.ofLp_injective
   ext <;> simp only [WithLp.ofLp_zero, Prod.fst_zero, Prod.snd_zero] <;> linarith
 
-/-- The single-observation two-parameter Gaussian family is minimal. -/
-theorem isMinimalExponentialFamily_volume_prodMk_sq :
-    IsMinimalExponentialFamily (volume : Measure ℝ) (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)) :=
-  (volume : Measure ℝ).isMinimalExponentialFamily_prodMk_sq
-
 end SingleObservation
 
 /-! ### Finite-sample two-parameter Gaussian natural exponential family -/
@@ -347,17 +340,9 @@ theorem _root_.MeasureTheory.Measure.isMinimalExponentialFamily_sum_prodMk_sum_s
       fun_prop
     have heq : ∀ x : ι → ℝ, ⟪u, WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)⟫ = c :=
       congrFun ((hcont.ae_eq_iff_eq μ continuous_const).mp hc)
-    refine isMinimalExponentialFamily_iff.mp isMinimalExponentialFamily_volume_prodMk_sq
-      u hu c (ae_of_all _ fun y ↦ ?_)
+    refine isMinimalExponentialFamily_iff.mp
+      (volume : Measure ℝ).isMinimalExponentialFamily_prodMk_sq u hu c (ae_of_all _ fun y ↦ ?_)
     simpa [apply_ite (· ^ 2), Pi.single_apply] using heq (Pi.single i₀ y)
-
-/-- The two-parameter Gaussian exponential family on `ι → ℝ` with canonical statistic
-`(∑ i, x i, ∑ i, x i ^ 2)` is minimal if and only if `ι` is nonempty. -/
-theorem isMinimalExponentialFamily_volume_sum_prodMk_sum_sq_iff :
-    IsMinimalExponentialFamily (volume : Measure (ι → ℝ))
-        (fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)) ↔
-      Nonempty ι :=
-  (volume : Measure (ι → ℝ)).isMinimalExponentialFamily_sum_prodMk_sum_sq_iff
 
 /-- Tilting Lebesgue measure on `ι → ℝ` by `η₁ ∑ xᵢ + η₂ ∑ xᵢ²` with `η₂ < 0` produces the i.i.d.
 Gaussian product law `N(-η₁ / (2 η₂), -(2 η₂)⁻¹)^ι`. -/
@@ -524,7 +509,7 @@ theorem interior_convexHull_support_map_volume_sum_prodMk_sum_sq :
     (Measure.map_ne_zero_iff hT.aemeasurable).2 (NeZero.ne _)
   have hmin : IsMinimalExponentialFamily ((volume : Measure (ι → ℝ)).map T) id :=
     (isMinimalExponentialFamily_map_iff hT.aemeasurable).mpr
-      (isMinimalExponentialFamily_volume_sum_prodMk_sum_sq_iff.mpr ‹Nonempty ι›)
+      ((volume : Measure (ι → ℝ)).isMinimalExponentialFamily_sum_prodMk_sum_sq_iff.mpr ‹_›)
   have hNne : (naturalParameterSpace ((volume : Measure (ι → ℝ)).map T) id).Nonempty := by
     rw [naturalParameterSpace_map hT.aemeasurable, naturalParameterSpace_volume_sum_prodMk_sum_sq]
     exact ⟨WithLp.toLp 2 (0, -1), by simp⟩
