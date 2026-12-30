@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Orbit
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
 public import Mathlib.RingTheory.Ideal.Operations
 
@@ -28,6 +28,9 @@ When `M` and `A` are commutative this is an action of the diagonalizable monoid 
   that they preserve.
 * `TauCeti.ComoduleAlgebra.weightProj_mem_pow`: the weight projections preserve the powers of an
   ideal that they preserve.
+* `AlgHom.pointAct_apply_of_mem_weightSpace`: the action of `D(M)` on the value of a function of a
+  given weight.
+* `TauCeti.ComoduleAlgebra.coeff_orbitAlgHom`: the coefficients of the orbit map of a point.
 -/
 
 public section
@@ -79,5 +82,33 @@ theorem weightProj_mem_pow {I : Ideal A} (hI : ∀ m, ∀ a ∈ I, weightProj R 
   | succ n ih =>
     rw [Submodule.pow_succ] at ha ⊢
     exact weightProj_mem_mul (fun m _ hb ↦ ih m hb) hI m ha
+
+/-! ### Weights and points -/
+
+section Points
+
+variable {R M A : Type*} [CommSemiring R] [CommMonoid M] [Semiring A] [Algebra R A]
+  [ComoduleAlgebra R (MonoidAlgebra R M) A]
+
+/-- A point `g` of `D(M)` multiplies the value of a function of weight `m` by the value of the
+character `m` at `g`. -/
+theorem _root_.AlgHom.pointAct_apply_of_mem_weightSpace {S : Type*} [CommSemiring S] [Algebra R S]
+    {m : M} {a : A} (ha : a ∈ weightSpace R M A m) (p : A →ₐ[R] S)
+    (g : WithConv (MonoidAlgebra R M →ₐ[R] S)) :
+    p.pointAct g a = p a * g.ofConv (MonoidAlgebra.single m 1) := by
+  rw [AlgHom.pointAct_apply, mem_weightSpace.mp ha]
+  simp
+
+/-- The coefficients of the orbit map of a point `q` for an action of `D(M)` are the values at `q`
+of the weight components. -/
+@[simp]
+theorem coeff_orbitAlgHom (q : A →ₐ[R] R) (a : A) (m : M) :
+    (orbitAlgHom (MonoidAlgebra R M) q a).coeff m = q (weightProj R M A m a) := by
+  rw [orbitAlgHom_apply, matrixCoefficient_def, weightProj_apply]
+  induction coact (R := R) (C := MonoidAlgebra R M) a with
+  | add x y hx hy => simp only [map_add, MonoidAlgebra.coeff_add, add_apply, hx, hy]
+  | tmul b f => simp [mul_comm]
+
+end Points
 
 end TauCeti.ComoduleAlgebra

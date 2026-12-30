@@ -142,23 +142,15 @@ theorem toUnit_comp_smul {c : CrossedCocycle ((φ (.of k k)).comp θ)}
     toUnit 𝐗[k, k] ≫ (g • x) = (algSpec (CommRingCat.of k)).map
       ((e.homEquiv (Y := .of k k)).symm ((ν.app (.of k k)).hom (toConv u) • c)).op := by
   let := (gaugeAction _ φ hφ ν θ e).toComoduleAlgebra
-  have hi : toConv (u.comp (HopfAlgebra.antipodeAlgHom k H)) = (toConv u)⁻¹ :=
-    WithConv.ext <| AlgHom.ext fun h ↦ (WithConv.algHom_inv_apply (toConv u) h).symm
   have hν : ((ν.app (.of k k)).hom (toConv u)⁻¹)⁻¹ = (ν.app (.of k k)).hom (toConv u) :=
     inv_eq_iff_eq_inv.2 (map_inv (ν.app (.of k k)).hom (toConv u))
-  -- The left action evaluates the coaction at the inverse of `u`.
-  have h : ((e.homEquiv (Y := .of k k)).symm c).hom.pointAct
-      (toConv (u.comp (HopfAlgebra.antipodeAlgHom k H))) =
-        ((e.homEquiv (Y := .of k k)).symm ((ν.app (.of k k)).hom (toConv u) • c)).hom := by
-    rw [ComoduleAlgebra.NaturalAction.pointAct_toComoduleAlgebra, hi]
+  have h : ((e.homEquiv (Y := .of k k)).symm c).hom.pointAct (toConv u)⁻¹ =
+      ((e.homEquiv (Y := .of k k)).symm ((ν.app (.of k k)).hom (toConv u) • c)).hom := by
+    rw [ComoduleAlgebra.NaturalAction.pointAct_toComoduleAlgebra]
     exact (gaugeAction_act_homEquiv_symm N φ hφ ν θ e c (toConv u)⁻¹).trans
       (congrArg (fun n : N.obj (.of k k) ↦ ((e.homEquiv (Y := .of k k)).symm (n • c)).hom) hν)
-  rw [AlgHom.pointAct_def] at h
-  refine (ModObj.comp_smul _ _ _).trans ?_
-  rw [hg, hx]
-  exact (ComoduleAlgebra.specModObj_smul_map k H A k u
-    ((e.homEquiv (Y := .of k k)).symm c).hom).trans
-      (congrArg (fun p : A →ₐ[k] k ↦ (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom p).op) h)
+  exact (ComoduleAlgebra.toUnit_comp_smul hx hg).trans
+    (congrArg (fun p : A →ₐ[k] k ↦ (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom p).op) h)
 
 /-- Let the rational points `x`, `x'` and `g` correspond to the crossed cocycles `c`, `c'` and to
 `u : H →ₐ[k] k`. Then `g` moves `x` to `x'` if and only if `ν u` moves `c` to `c'`. -/
