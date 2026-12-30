@@ -186,4 +186,18 @@ theorem unramifiedLocus_of_adjoin_eq :
     Ideal.annihilator_quotient, PrimeSpectrum.zeroLocus_span,
     PrimeSpectrum.basicOpen_eq_zeroLocus_compl]
 
+/-- The relative cotangent module `Ω[R[X]⁄S]` over `S = R[f]` vanishes if and only if
+`derivative f` is a unit in `R[X]`. -/
+theorem subsingleton_kaehlerDifferential_of_adjoin_eq_iff :
+    Subsingleton Ω[R[X]⁄S] ↔ IsUnit (derivative f) := by
+  rw [(kaehlerDifferentialEquivOfAdjoinEq f hS).toEquiv.subsingleton_congr,
+    Ideal.Quotient.subsingleton_iff, Ideal.span_singleton_eq_top]
+
+/-- `R[X]` is formally unramified over `S = R[f]` if and only if `derivative f` is a unit in
+`R[X]`. -/
+theorem formallyUnramified_of_adjoin_eq_iff :
+    Algebra.FormallyUnramified S R[X] ↔ IsUnit (derivative f) :=
+  ⟨fun _ ↦ (subsingleton_kaehlerDifferential_of_adjoin_eq_iff f hS).mp inferInstance,
+    fun h ↦ ⟨(subsingleton_kaehlerDifferential_of_adjoin_eq_iff f hS).mpr h⟩⟩
+
 end Polynomial
