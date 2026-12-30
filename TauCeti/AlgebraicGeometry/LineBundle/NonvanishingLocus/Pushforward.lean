@@ -18,9 +18,6 @@ relates the nonvanishing locus of `σ` in `f_* M` to the restrictions of `σ` to
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Modules.pullbackSections_pushforward_eq_zero_iff`: when the base
-  change morphism of a commutative square is an isomorphism at `M`, a section of `f_* M` pulls back
-  to zero exactly when its pullback as a section of `M` is zero.
 * `AlgebraicGeometry.Scheme.Modules.mem_nonvanishingLocus_pushforward_iff`: if the formation of
   `f_* M` commutes with base change to the residue field at `s`, then `σ` generates `f_* M` at `s`
   exactly when its restriction to the fibre over `s` is nonzero.
@@ -34,7 +31,7 @@ relates the nonvanishing locus of `σ` in `f_* M` to the restrictions of `σ` to
 The pointwise criterion combines the residue-field criterion for nonvanishing loci
 (`AlgebraicGeometry.Scheme.Modules.mem_nonvanishingLocus_iff_pullbackSectionsLE_ne_zero`) with the
 compatibility of the base change morphism with pullbacks of sections
-(`AlgebraicGeometry.Scheme.Modules.pushforwardBaseChange_app_app_pullbackSections`).
+(`AlgebraicGeometry.Scheme.Modules.pullbackSections_pushforward_eq_zero_iff`).
 -/
 
 public section
@@ -46,22 +43,6 @@ universe u
 namespace AlgebraicGeometry.Scheme.Modules
 
 open TauCeti.AlgebraicGeometry
-
-/-- **Pullbacks of sections of a direct image under an isomorphic base change.** For a
-commutative square `g' : X' ⟶ X`, `f' : X' ⟶ S'` over `f : X ⟶ S`, `g : S' ⟶ S` whose base change
-morphism `g^* f_* M ⟶ f'_* g'^* M` is an isomorphism, a global section `σ` of `M`, viewed as a
-section of `f_* M`, pulls back to zero along `g` exactly when it pulls back to zero along `g'`. -/
-theorem pullbackSections_pushforward_eq_zero_iff {X S X' S' : Scheme.{u}} {f : X ⟶ S}
-    {g : S' ⟶ S} {f' : X' ⟶ S'} {g' : X' ⟶ X} (w : CommSq g' f' f g) (M : X.Modules)
-    [IsIso ((pushforwardBaseChange w).app M)] (σ : Γ(M, ⊤)) :
-    g.pullbackSections ((pushforward f).obj M) ⊤ σ = 0 ↔ g'.pullbackSections M ⊤ σ = 0 := by
-  have hinj : Function.Injective
-      (((pushforwardBaseChange w).app M).app (g ⁻¹ᵁ ⊤)) :=
-    (ConcreteCategory.bijective_of_isIso _).1
-  rw [← hinj.eq_iff, pushforwardBaseChange_app_app_pullbackSections w M ⊤ σ, map_zero]
-  -- The remaining restriction is along an equality of opens, so it is injective; the two
-  -- pullbacks of `σ` along `g'`, over `f⁻¹ ⊤` and over `⊤`, are the same section.
-  exact map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso _).1
 
 /-- **A section generates the direct image exactly where it is nonzero on the fibre.** Let the
 direct image `f_* M` be invertible, and let its formation commute with base change to the residue
