@@ -46,7 +46,8 @@ coboundary.
 
 * `TauCeti.GaloisPoints.infl_def` and `TauCeti.GaloisPoints.infl_mk`: inflation is the map induced
   by a compatible pair, and its value on the class of a cocycle.
-* `TauCeti.GaloisPoints.infl_embedding_independent`: the inflation map does not depend on the embedding.
+* `TauCeti.GaloisPoints.infl_embedding_independent`: the inflation map does not depend on the
+  embedding.
 * `TauCeti.GaloisPoints.infl_id` and `TauCeti.GaloisPoints.infl_comp`: the identity and composition
   laws.
 * `TauCeti.GaloisPoints.map_infl`: the inflation map is natural in `G`.
