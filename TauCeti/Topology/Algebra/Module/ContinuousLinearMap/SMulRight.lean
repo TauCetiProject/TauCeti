@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
+import TauCeti.LinearAlgebra.Dual.Codimension
 
 /-!
 # Continuous linear maps vanishing on the kernel of a functional
 
 A continuous linear map `A` which vanishes on the kernel of a continuous functional `ζ` has the form
 `w ↦ ζ w • y` for some vector `y`, that is, `A = ζ.smulRight y`
-(`ContinuousLinearMap.exists_eq_smulRight`).
+(`ContinuousLinearMap.exists_eq_smulRight`). This is the case of one functional of
+`Module.Dual.exists_eq_sum_smulRight_of_iInf_ker_le_ker`, for continuous maps.
 -/
 
 public section
@@ -27,14 +29,10 @@ variable {𝕜 V F : Type*} [Field 𝕜] [TopologicalSpace 𝕜]
 `ζ.smulRight y` for some vector `y`. -/
 theorem exists_eq_smulRight {ζ : V →L[𝕜] 𝕜} {A : V →L[𝕜] F}
     (h : ∀ w, ζ w = 0 → A w = 0) : ∃ y, A = ζ.smulRight y := by
-  by_cases hζ : ∃ u, ζ u ≠ 0
-  · obtain ⟨u, hu⟩ := hζ
-    refine ⟨(ζ u)⁻¹ • A u, ContinuousLinearMap.ext fun w ↦ ?_⟩
-    have hw : A (w - (ζ w * (ζ u)⁻¹) • u) = 0 :=
-      h _ (by rw [map_sub, map_smul, smul_eq_mul, inv_mul_cancel_right₀ hu, sub_self])
-    rw [smulRight_apply, smul_smul, ← map_smul]
-    exact sub_eq_zero.1 (by rw [← map_sub, hw])
-  · push Not at hζ
-    exact ⟨0, ContinuousLinearMap.ext fun w ↦ by rw [h w (hζ w), smulRight_zero, zero_apply]⟩
+  obtain ⟨y, hy⟩ := Module.Dual.exists_eq_sum_smulRight_of_iInf_ker_le_ker (ι := Unit)
+    (L := fun _ ↦ (ζ : V →ₗ[𝕜] 𝕜)) (f := (A : V →ₗ[𝕜] F))
+    fun w hw ↦ h w ((Submodule.mem_iInf _).1 hw ())
+  refine ⟨y (), ContinuousLinearMap.coe_injective ?_⟩
+  rw [hy, Fintype.sum_unique, coe_smulRight]
 
 end ContinuousLinearMap

@@ -5,28 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.CompressibleEuler.Barotropic.Basic
-public import TauCeti.Analysis.PDE.CompressibleEuler.Characteristic.InnerExpression
-import TauCeti.Analysis.Calculus.FDeriv.Prod
+public import TauCeti.Analysis.PDE.CompressibleEuler.Barotropic.Residual
+public import TauCeti.Analysis.PDE.CompressibleEuler.Characteristic.Hypersurface
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SMulRight
 
 /-!
 # The inner expression of the barotropic Euler equations
 
-For a barotropic law `p(ρ)` the states are the pairs `U = (ρ, v)`. The residual of the system in
-material form, the symbol, its two kernels and the inner expression are those of the full system for
-the pressure law `P(ρ, s) = p(ρ)` with the entropy component dropped:
+For a barotropic law `p(ρ)` the states are the pairs `U = (ρ, v)`. The two kernels of the symbol and
+the inner expression are those of the full system for the pressure law `P(ρ, s) = p(ρ)` with the
+entropy component dropped:
 
 * `ℓ = (1, -(ρ / c) N)` spans the left kernel of the symbol at a future null covector, and
   `r = (1, -(c / ρ) N)` its kernel;
 * the inner expression is `ℓ · ℰ = (B - c N · ∇) ρ + ρ (div v - c⁻¹ N · Bv)`.
 
-The proofs compare the barotropic objects with those of the full system.
+Most proofs compare the barotropic objects with those of the full system. As for the full system,
+the inner expression involves only derivatives along a sound-null hypersurface `C`, the remaining
+equations determine the transverse derivative up to multiples of `r`, and classical solutions
+satisfy the inner equation on `C`.
 
 ## Main declarations
 
-* `TauCeti.CompressibleEuler.BarotropicEquationOfState.residual`,
-  `TauCeti.CompressibleEuler.BarotropicEquationOfState.materialSymbol`,
-  `TauCeti.CompressibleEuler.BarotropicEquationOfState.soundCovector`,
+* `TauCeti.CompressibleEuler.BarotropicEquationOfState.soundCovector`,
   `TauCeti.CompressibleEuler.BarotropicEquationOfState.soundVector`,
   `TauCeti.CompressibleEuler.BarotropicEquationOfState.innerExpression`: the barotropic objects.
 * `TauCeti.CompressibleEuler.BarotropicEquationOfState.ker_materialSymbol` and
@@ -34,8 +35,13 @@ The proofs compare the barotropic objects with those of the full system.
   kernels.
 * `TauCeti.CompressibleEuler.BarotropicEquationOfState.innerExpression_congr`: the inner expression
   involves only the values of the derivative on `ker ζ`.
-* `TauCeti.CompressibleEuler.BarotropicEquationOfState.IsSolution.innerExpression_eq_zero`: it
-  vanishes along classical solutions.
+* `TauCeti.CompressibleEuler.BarotropicEquationOfState.innerExpression_eq_zero_iff` and
+  `TauCeti.CompressibleEuler.BarotropicEquationOfState.exists_sub_eq_smulRight_soundVector`: when
+  the inner expression vanishes, the equations can be solved for the transverse derivative, uniquely
+  modulo `r`.
+* `TauCeti.CompressibleEuler.BarotropicEquationOfState.innerExpression_fderivWithin_eq` and
+  `BarotropicEquationOfState.IsSolution.innerExpression_characteristicHypersurface`:
+  the inner expression on a hypersurface, and the inner equation for classical solutions.
 
 ## References
 
@@ -52,102 +58,9 @@ namespace TauCeti.CompressibleEuler
 
 variable {n : ℕ}
 
-/-- The inclusion `(ρ, v) ↦ (ρ, v, 0)` of the barotropic states in the states of the full
-system. -/
-noncomputable def withZeroEntropy (n : ℕ) :
-    (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n) × ℝ :=
-  (ContinuousLinearMap.fst ℝ ℝ (EuclideanSpace ℝ (Fin n))).prod
-    ((ContinuousLinearMap.snd ℝ ℝ (EuclideanSpace ℝ (Fin n))).prod 0)
-
-/-- The formula for the inclusion of the barotropic states. -/
-@[simp]
-theorem withZeroEntropy_apply (Y : ℝ × EuclideanSpace ℝ (Fin n)) :
-    withZeroEntropy n Y = (Y.1, Y.2, 0) := (rfl)
-
-/-- The inclusion of the barotropic states is injective. -/
-theorem withZeroEntropy_injective : Function.Injective (withZeroEntropy n) := by
-  intro Y Z h
-  rw [withZeroEntropy_apply, withZeroEntropy_apply, Prod.mk.injEq, Prod.mk.injEq] at h
-  exact Prod.ext h.1 h.2.1
-
 namespace BarotropicEquationOfState
 
 variable (e : BarotropicEquationOfState)
-
-/-- The residual `(Bρ + ρ div v, Bv + ρ⁻¹ p'(ρ) ∇ρ)` of the barotropic system in material form at a
-state `U = (ρ, v)`, as a linear function of the derivative `A` of the field. -/
-noncomputable def residual (U : ℝ × EuclideanSpace ℝ (Fin n)) :
-    ((ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n)) →ₗ[ℝ]
-      ℝ × EuclideanSpace ℝ (Fin n) where
-  toFun A := ((A (1, U.2)).1 + U.1 * ∑ i, (A (0, EuclideanSpace.single i 1)).2 i,
-    (A (1, U.2)).2 + ∑ i, (deriv e.pressure U.1 * (A (0, EuclideanSpace.single i 1)).1 / U.1) •
-      EuclideanSpace.single i 1)
-  map_add' A A' := by
-    refine Prod.ext ?_ ?_
-    · simp only [add_apply, Prod.fst_add, Prod.snd_add, PiLp.add_apply, Finset.sum_add_distrib]
-      ring
-    · simp only [add_apply, Prod.fst_add, Prod.snd_add, mul_add, add_div, add_smul,
-        Finset.sum_add_distrib]
-      abel
-  map_smul' a A := by
-    refine Prod.ext ?_ ?_
-    · simp only [smul_apply, Prod.smul_fst, Prod.smul_snd, PiLp.smul_apply, smul_eq_mul,
-        RingHom.id_apply, ← Finset.mul_sum]
-      ring
-    · simp only [smul_apply, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, smul_add,
-        Finset.smul_sum, smul_smul, RingHom.id_apply]
-      congr 1
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      congr 1
-      ring
-
-/-- The formula for the barotropic residual. -/
-theorem residual_apply (U : ℝ × EuclideanSpace ℝ (Fin n))
-    (A : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n)) :
-    e.residual U A =
-      ((A (1, U.2)).1 + U.1 * ∑ i, (A (0, EuclideanSpace.single i 1)).2 i,
-        (A (1, U.2)).2 + ∑ i,
-          (deriv e.pressure U.1 * (A (0, EuclideanSpace.single i 1)).1 / U.1) •
-            EuclideanSpace.single i 1) := (rfl)
-
-/-- The residual of the full system for the law `P(ρ, s) = p(ρ)`, at derivatives of zero entropy
-component, is the barotropic residual. -/
-theorem residual_toEquationOfState (s₀ : ℝ) (U : ℝ × EuclideanSpace ℝ (Fin n))
-    (A : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n)) :
-    e.toEquationOfState.residual (U.1, U.2, s₀) ((withZeroEntropy n).comp A) =
-      withZeroEntropy n (e.residual U A) := by
-  simp only [EquationOfState.residual_apply, residual_apply,
-    EquationOfState.pressureVariation_def, densityDerivative_toEquationOfState,
-    entropyDerivative_toEquationOfState, ContinuousLinearMap.comp_apply, withZeroEntropy_apply,
-    zero_mul, add_zero]
-
-/-- The symbol of the barotropic system in material form at the state `U` and the covector `ζ`: the
-residual of the derivative `ζ ⊗ Y`, as a linear function of `Y`. -/
-noncomputable def materialSymbol (U : ℝ × EuclideanSpace ℝ (Fin n))
-    (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
-    (ℝ × EuclideanSpace ℝ (Fin n)) →ₗ[ℝ] ℝ × EuclideanSpace ℝ (Fin n) where
-  toFun Y := e.residual U (ζ.smulRight Y)
-  map_add' Y Z := by
-    rw [← map_add]
-    exact congrArg (e.residual U) (ContinuousLinearMap.ext fun x ↦ smul_add (ζ x) Y Z)
-  map_smul' a Y := by
-    rw [RingHom.id_apply, ← map_smul]
-    exact congrArg (e.residual U) (ContinuousLinearMap.ext fun x ↦ smul_comm (ζ x) a Y)
-
-/-- The barotropic symbol is the residual of the derivative `ζ ⊗ Y`. -/
-theorem materialSymbol_apply (U : ℝ × EuclideanSpace ℝ (Fin n))
-    (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) (Y : ℝ × EuclideanSpace ℝ (Fin n)) :
-    e.materialSymbol U ζ Y = e.residual U (ζ.smulRight Y) := (rfl)
-
-/-- On states of zero entropy component, the symbol of the full system for the law `P(ρ, s) = p(ρ)`
-is the barotropic symbol. -/
-theorem materialSymbol_toEquationOfState (s₀ : ℝ) (U : ℝ × EuclideanSpace ℝ (Fin n))
-    (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) (Y : ℝ × EuclideanSpace ℝ (Fin n)) :
-    e.toEquationOfState.materialSymbol (U.1, U.2, s₀) ζ (withZeroEntropy n Y) =
-      withZeroEntropy n (e.materialSymbol U ζ Y) := by
-  have h : ζ.smulRight (withZeroEntropy n Y) = (withZeroEntropy n).comp (ζ.smulRight Y) :=
-    ContinuousLinearMap.ext fun x ↦ ((withZeroEntropy n).map_smul (ζ x) Y).symm
-  rw [EquationOfState.materialSymbol_apply, h, residual_toEquationOfState, materialSymbol_apply]
 
 /-- The covector `ℓ = (1, -(ρ / c) N)` on the barotropic states, for a spatial vector `N`. -/
 noncomputable def soundCovector (U : ℝ × EuclideanSpace ℝ (Fin n))
@@ -211,6 +124,12 @@ theorem innerExpression_toEquationOfState (s₀ : ℝ) (U : ℝ × EuclideanSpac
       e.innerExpression U ζ A := by
   rw [EquationOfState.innerExpression_apply, residual_toEquationOfState,
     soundCovector_toEquationOfState, withZeroEntropy_apply, innerExpression_apply]
+
+/-- The barotropic inner expression only depends on the direction of the covector. -/
+theorem innerExpression_smul {a : ℝ} (ha : 0 < a) (U : ℝ × EuclideanSpace ℝ (Fin n))
+    (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
+    e.innerExpression U (a • ζ) = e.innerExpression U ζ :=
+  LinearMap.ext fun A ↦ by rw [innerExpression_apply, innerExpression_apply, waveNormal_smul ha]
 
 variable {e} {U : ℝ × EuclideanSpace ℝ (Fin n)} {ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ}
 
@@ -285,8 +204,7 @@ theorem comp_materialSymbol_eq_zero_iff (hU : U.1 ∈ e.domain)
       rw [h₁, materialSymbol_toEquationOfState, hd, withZeroEntropy_apply]
     have hl : (l ∘ₗ d) ∘ₗ e.toEquationOfState.materialSymbol (U.1, U.2, 0) ζ = 0 := by
       refine LinearMap.ext fun Y ↦ ?_
-      change l (d (e.toEquationOfState.materialSymbol (U.1, U.2, 0) ζ Y)) = 0
-      rw [hσ]
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, hσ]
       exact LinearMap.congr_fun h (Y.1, Y.2.1)
     rw [EquationOfState.comp_materialSymbol_eq_zero_iff (U := (U.1, U.2, 0)) hU' hζ',
       Submodule.mem_span_singleton] at hl
@@ -298,12 +216,12 @@ theorem comp_materialSymbol_eq_zero_iff (hU : U.1 ∈ e.domain)
   · intro h
     obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 h
     refine LinearMap.ext fun Y ↦ ?_
-    change a * e.soundCovector U (waveNormal ζ) (e.materialSymbol U ζ Y) = 0
+    rw [LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.zero_apply]
     have hY := EquationOfState.soundCovector_materialSymbol (U := (U.1, U.2, 0)) hU' hζ'
       (withZeroEntropy n Y)
     rw [materialSymbol_toEquationOfState, soundCovector_toEquationOfState,
       withZeroEntropy_apply] at hY
-    exact mul_eq_zero_of_right a hY
+    exact smul_eq_zero_of_right a hY
 
 /-- **Formula for the barotropic inner expression**,
 `(B - c N · ∇) ρ + ρ (div v - c⁻¹ ⟪N, Bv⟫)`. -/
@@ -328,21 +246,106 @@ theorem innerExpression_congr (hU : U.1 ∈ e.domain)
     (isFutureNullCovector_toEquationOfState hζ 0) fun w hw ↦ ?_
   rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, h w hw]
 
+/-- The barotropic inner expression vanishes on derivatives `ζ ⊗ Y`, which are the transverse
+ones. -/
+theorem innerExpression_smulRight (hU : U.1 ∈ e.domain)
+    (hζ : IsFutureNullCovector (e.soundSpeed U.1, U.2) ζ) (Y : ℝ × EuclideanSpace ℝ (Fin n)) :
+    e.innerExpression U ζ (ζ.smulRight Y) = 0 := by
+  rw [← innerExpression_toEquationOfState e 0, withZeroEntropy_comp_smulRight]
+  exact EquationOfState.innerExpression_smulRight (U := (U.1, U.2, 0)) (mk_mem_domain hU 0)
+    (isFutureNullCovector_toEquationOfState hζ 0) _
+
+/-- **The remaining equations determine the transverse derivative.** At a future null covector `ζ`,
+the barotropic inner expression of `A` vanishes exactly when `A + ζ ⊗ Y` has zero residual for some
+`Y`. -/
+theorem innerExpression_eq_zero_iff (hU : U.1 ∈ e.domain)
+    (hζ : IsFutureNullCovector (e.soundSpeed U.1, U.2) ζ)
+    {A : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n)} :
+    e.innerExpression U ζ A = 0 ↔ ∃ Y, e.residual U (A + ζ.smulRight Y) = 0 := by
+  constructor
+  · intro h
+    rw [← innerExpression_toEquationOfState e 0, EquationOfState.innerExpression_eq_zero_iff
+      (U := (U.1, U.2, 0)) (mk_mem_domain hU 0) (isFutureNullCovector_toEquationOfState hζ 0)] at h
+    obtain ⟨Y, hY⟩ := h
+    -- The entropy equation reads `ζ (1, v) σ = 0`, so the entropy component `σ` of `Y` vanishes.
+    have hσ : Y.2.2 = 0 := by
+      have h₂ := congrArg (fun Z : ℝ × EuclideanSpace ℝ (Fin n) × ℝ ↦ Z.2.2) hY
+      simp only [EquationOfState.residual_apply, add_apply, ContinuousLinearMap.comp_apply,
+        withZeroEntropy_apply, ContinuousLinearMap.smulRight_apply, Prod.snd_add, Prod.smul_snd,
+        zero_add, smul_eq_mul, Prod.snd_zero] at h₂
+      exact (mul_eq_zero.1 h₂).resolve_left (hζ.apply_pos (e.soundSpeed_pos hU)).ne'
+    have hY' : Y = withZeroEntropy n (Y.1, Y.2.1) := by
+      rw [withZeroEntropy_apply, ← hσ]
+    refine ⟨(Y.1, Y.2.1), withZeroEntropy_injective ?_⟩
+    rw [← residual_toEquationOfState e 0, ContinuousLinearMap.comp_add,
+      withZeroEntropy_comp_smulRight, ← hY', map_zero, hY]
+  · rintro ⟨Y, hY⟩
+    have h : e.innerExpression U ζ (A + ζ.smulRight Y) = 0 := by
+      rw [innerExpression_apply, hY, map_zero]
+    rwa [map_add, innerExpression_smulRight hU hζ, add_zero] at h
+
+/-- **The transverse derivative is unique modulo `r`.** Two derivatives of equal barotropic
+residual, for instance of zero residual, which agree on the kernel of a future null covector `ζ`
+differ by `ζ ⊗ (a r)`, where `r = (1, -(c / ρ) N)`. -/
+theorem exists_sub_eq_smulRight_soundVector (hU : U.1 ∈ e.domain)
+    (hζ : IsFutureNullCovector (e.soundSpeed U.1, U.2) ζ)
+    {A A' : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n)}
+    (hres : e.residual U A = e.residual U A') (h : ∀ w, ζ w = 0 → A w = A' w) :
+    ∃ a : ℝ, A - A' = ζ.smulRight (a • e.soundVector U (waveNormal ζ)) := by
+  obtain ⟨Y, hY⟩ := ContinuousLinearMap.exists_eq_smulRight (ζ := ζ) (A := A - A')
+    fun w hw ↦ sub_eq_zero.2 (h w hw)
+  have hker : Y ∈ LinearMap.ker (e.materialSymbol U ζ) := by
+    rw [LinearMap.mem_ker, materialSymbol_apply, ← hY, map_sub, hres, sub_self]
+  rw [ker_materialSymbol hU hζ, Submodule.mem_span_singleton] at hker
+  obtain ⟨a, rfl⟩ := hker
+  exact ⟨a, hY⟩
+
+/-! ### The barotropic inner equation on a hypersurface -/
+
+section Solution
+
+variable {t₀ : ℝ} {W D : Set (ℝ × EuclideanSpace ℝ (Fin n))}
+  {φ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ} {p : ℝ × EuclideanSpace ℝ (Fin n)}
+  {U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n)}
+
 /-- At every point of the domain of a classical barotropic solution, the inner expression of its
 derivative vanishes for every covector. -/
-theorem IsSolution.innerExpression_eq_zero {D : Set (ℝ × EuclideanSpace ℝ (Fin n))}
-    {U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n)} (h : e.IsSolution D U)
+theorem IsSolution.innerExpression_eq_zero (h : e.IsSolution D U)
     {q : ℝ × EuclideanSpace ℝ (Fin n)} (hq : q ∈ D)
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
     e.innerExpression (U q) ζ (fderivWithin ℝ U D q) = 0 := by
-  have hA : fderivWithin ℝ (fun q ↦ ((U q).1, (U q).2, (0 : ℝ))) D q =
-      (withZeroEntropy n).comp (fderivWithin ℝ U D q) :=
-    ContinuousLinearMap.ext fun w ↦ fderivWithin_prodMk_const_apply (h.uniqueDiffOn q hq)
-      (h.contDiffOn.differentiableOn one_ne_zero q hq) 0 w
-  have h₀ := ((isSolution_toEquationOfState_iff 0).2 h).innerExpression_eq_zero hq ζ
-  rw [hA] at h₀
-  rw [← innerExpression_toEquationOfState e 0]
-  exact h₀
+  rw [innerExpression_apply, h.residual_eq_zero hq, map_zero]
+
+/-- **The barotropic inner expression is defined on the hypersurface alone.** Where `dφ` is future
+null, the inner expression of the derivative of `U` within the hypersurface is that of every other
+derivative of `U` within the hypersurface. -/
+theorem innerExpression_fderivWithin_eq (hW : IsOpen W)
+    (hφ : ContDiffOn ℝ 1 φ W) (hp : p ∈ characteristicHypersurface t₀ W φ)
+    (hU : (U p).1 ∈ e.domain)
+    (hζ : IsFutureNullCovector (e.soundSpeed (U p).1, (U p).2) (fderiv ℝ φ p))
+    {A : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n)}
+    (hA : HasFDerivWithinAt U A (characteristicHypersurface t₀ W φ) p) :
+    e.innerExpression (U p) (fderiv ℝ φ p)
+        (fderivWithin ℝ U (characteristicHypersurface t₀ W φ) p) =
+      e.innerExpression (U p) (fderiv ℝ φ p) A :=
+  innerExpression_congr hU hζ fun _ hw ↦
+    apply_eq_of_hasFDerivWithinAt_characteristicHypersurface hW hφ hp hζ.comp_inr_ne_zero
+      hA.differentiableWithinAt.hasFDerivWithinAt hA hw
+
+/-- **The barotropic inner equation holds on sound-null hypersurfaces.** Let `U` be a classical
+barotropic solution on a set `D` containing the hypersurface. At every point where `dφ` is future
+null for the sound cone of `U`, the inner expression of `U` along the hypersurface vanishes. -/
+theorem IsSolution.innerExpression_characteristicHypersurface (h : e.IsSolution D U)
+    (hW : IsOpen W) (hφ : ContDiffOn ℝ 1 φ W) (hD : characteristicHypersurface t₀ W φ ⊆ D)
+    (hp : p ∈ characteristicHypersurface t₀ W φ)
+    (hζ : IsFutureNullCovector (e.soundSpeed (U p).1, (U p).2) (fderiv ℝ φ p)) :
+    e.innerExpression (U p) (fderiv ℝ φ p)
+      (fderivWithin ℝ U (characteristicHypersurface t₀ W φ) p) = 0 := by
+  rw [innerExpression_fderivWithin_eq hW hφ hp (h.mem_domain p (hD hp)) hζ
+    ((h.contDiffOn.differentiableOn one_ne_zero p (hD hp)).hasFDerivWithinAt.mono hD)]
+  exact h.innerExpression_eq_zero (hD hp) _
+
+end Solution
 
 end BarotropicEquationOfState
 

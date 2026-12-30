@@ -124,7 +124,7 @@ private theorem exists_symbol_form_eq (hU : (U.1, U.2.2) ∈ e.domain) (θ : ℝ
     refine ⟨(U.1 * ‖k‖ / c, -k, 0), fun h ↦ hk (by simpa using congr_arg (·.2.1) h),
       2 * U.1 * ‖k‖ ^ 2, by positivity, ?_⟩
     have h₀ : e.pressureVariation U (U.1 * ‖k‖ / c, -k, 0) = U.1 * c * ‖k‖ := by
-      rw [pressureVariation_def, ← hc₂]
+      rw [pressureVariation_eq_soundSpeed_sq_mul_add hU]
       field_simp
       ring
     rw [h₀]

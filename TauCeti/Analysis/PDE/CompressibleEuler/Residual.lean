@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Solution
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import TauCeti.Analysis.InnerProductSpace.Euclidean.ProdMap
 
 /-!
 # The residual of the compressible Euler equations
@@ -18,18 +19,21 @@ compressible Euler system in material form is
     ℰ(U, A) = (Bρ + ρ div v, Bv + ρ⁻¹ ∇P, Bs),
 
 where `B = ∂ₜ + v · ∇` is the material derivative and `∇P = ∂_ρP ∇ρ + ∂_sP ∇s`, all derivatives
-being read off from `A`. It is linear in `A`. A `C¹` field with admissible states is a classical
-solution exactly when the residual of its derivative vanishes.
+being read off from `A`. It is linear in `A`. Its values at the derivatives `ζ ⊗ Y`, for a covector
+`ζ` and a state `Y`, are the *symbol* of the system in material form.
 
-The equations hold up to the boundary by continuity: a field that is `C¹` on `D` and a classical
-solution on a subset `D₀` which is dense in `D` is a classical solution on `D`.
+Let `D` be a set of unique differentiability. A `C¹` field on `D` with admissible states is a
+classical solution exactly when the residual of its derivative vanishes. The equations hold up to
+the boundary by continuity: a field which is `C¹` with admissible states on `D` and a classical
+solution on a subset `D₀` dense in `D` is a classical solution on `D`.
 
 ## Main declarations
 
 * `TauCeti.CompressibleEuler.EquationOfState.residual`: the residual, a linear map in the
   derivative.
-* `TauCeti.CompressibleEuler.EquationOfState.isSolution_iff_residual`: classical solutions are the
-  `C¹` admissible fields of zero residual.
+* `TauCeti.CompressibleEuler.EquationOfState.materialSymbol`: the symbol in material form.
+* `TauCeti.CompressibleEuler.EquationOfState.isSolution_iff_residual`: on a set of unique
+  differentiability, classical solutions are the `C¹` admissible fields of zero residual.
 * `TauCeti.CompressibleEuler.EquationOfState.IsSolution.of_subset_closure`: extension of the
   equations to the boundary.
 
@@ -48,35 +52,9 @@ namespace TauCeti.CompressibleEuler
 
 variable {n : ℕ}
 
-/-- A linear map on spacetime is determined on spatial vectors by the basis vectors. -/
-theorem apply_zero_mk_eq_sum {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (A : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] F) (w : EuclideanSpace ℝ (Fin n)) :
-    A (0, w) = ∑ i, w i • A (0, EuclideanSpace.single i 1) := by
-  simpa [map_sum] using (congrArg (A.comp (ContinuousLinearMap.inr ℝ ℝ _))
-    ((EuclideanSpace.basisFun (Fin n) ℝ).sum_repr w)).symm
-
 namespace EquationOfState
 
 variable (e : EquationOfState)
-
-/-- The variation of the pressure is additive in the variation of the state. -/
-theorem pressureVariation_add (U Y Z : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
-    e.pressureVariation U (Y + Z) = e.pressureVariation U Y + e.pressureVariation U Z := by
-  simp only [pressureVariation_def, Prod.fst_add, Prod.snd_add]
-  ring
-
-/-- The variation of the pressure is homogeneous in the variation of the state. -/
-theorem pressureVariation_smul (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) (a : ℝ)
-    (Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
-    e.pressureVariation U (a • Y) = a * e.pressureVariation U Y := by
-  simp only [pressureVariation_def, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
-  ring
-
-/-- The zero variation of the state does not change the pressure. -/
-@[simp]
-theorem pressureVariation_zero (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
-    e.pressureVariation U 0 = 0 := by
-  simp [pressureVariation_def]
 
 /-- The residual `(Bρ + ρ div v, Bv + ρ⁻¹ (∂_ρP ∇ρ + ∂_sP ∇s), Bs)` of the compressible Euler system
 in material form at a state `U = (ρ, v, s)`, as a linear function of the derivative `A` of the
@@ -121,7 +99,7 @@ private theorem inner_sum_pressureVariation_smul_single (U : ℝ × EuclideanSpa
         EuclideanSpace.single i (1 : ℝ), w⟫ = (U.1)⁻¹ * e.pressureVariation U (A (0, w)) := by
   have h : e.pressureVariation U (A (0, w)) =
       ∑ i, w i * e.pressureVariation U (A (0, EuclideanSpace.single i 1)) := by
-    rw [apply_zero_mk_eq_sum A w]
+    rw [A.apply_zero_mk_eq_sum w]
     simp only [pressureVariation_def, Prod.fst_sum, Prod.snd_sum, Prod.smul_fst, Prod.smul_snd,
       smul_eq_mul, Finset.mul_sum, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
@@ -139,11 +117,56 @@ theorem inner_residual_snd_fst (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
       ⟪(A (1, U.2.1)).2.1, w⟫ + (U.1)⁻¹ * e.pressureVariation U (A (0, w)) := by
   simp only [residual_apply, inner_add_left, inner_sum_pressureVariation_smul_single]
 
+/-- The residual of the derivative `dt ⊗ Y` is `Y`: the Euler system in material form is solved for
+the time derivative. -/
+@[simp]
+theorem residual_fst_smulRight (U Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    e.residual U ((ContinuousLinearMap.fst ℝ ℝ (EuclideanSpace ℝ (Fin n))).smulRight Y) = Y := by
+  simp [residual_apply]
+
+/-! ### The symbol in material form -/
+
+/-- The symbol of the compressible Euler system in material form at the state `U` and the covector
+`ζ`: the residual of the derivative `ζ ⊗ Y`, as a linear function of the state `Y`. -/
+noncomputable def materialSymbol (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
+    (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
+    (ℝ × EuclideanSpace ℝ (Fin n) × ℝ) →ₗ[ℝ] ℝ × EuclideanSpace ℝ (Fin n) × ℝ :=
+  e.residual U ∘ₗ ζ.smulRightₗ
+
+/-- The symbol is the residual of the derivative `ζ ⊗ Y`. -/
+theorem materialSymbol_apply (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
+    (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) (Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    e.materialSymbol U ζ Y = e.residual U (ζ.smulRight Y) := (rfl)
+
+/-- If `k` is the vector representing the spatial part of `ζ`, the symbol maps `Y = (r, y, σ)` to
+`(ζ (1, v) r + ρ ⟪k, y⟫, ζ (1, v) y + ρ⁻¹ (∂_ρP r + ∂_sP σ) k, ζ (1, v) σ)`. -/
+theorem materialSymbol_apply_of_inner_eq (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
+    {ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ} {k : EuclideanSpace ℝ (Fin n)}
+    (hk : ∀ w, ⟪k, w⟫ = ζ (0, w)) (Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    e.materialSymbol U ζ Y = (ζ (1, U.2.1) * Y.1 + U.1 * ⟪k, Y.2.1⟫,
+      ζ (1, U.2.1) • Y.2.1 + ((U.1)⁻¹ * e.pressureVariation U Y) • k, ζ (1, U.2.1) * Y.2.2) := by
+  rw [materialSymbol_apply]
+  refine Prod.ext ?_ (Prod.ext ?_ ?_)
+  · rw [hk, ζ.apply_zero_mk_eq_sum Y.2.1]
+    simp only [residual_apply, ContinuousLinearMap.smulRight_apply, Prod.smul_fst, Prod.smul_snd,
+      PiLp.smul_apply, smul_eq_mul]
+    congr 2
+    exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
+  · refine ext_inner_right ℝ fun w ↦ ?_
+    rw [inner_residual_snd_fst]
+    simp only [ContinuousLinearMap.smulRight_apply, Prod.smul_fst, Prod.smul_snd,
+      pressureVariation_smul, inner_add_left, real_inner_smul_left, hk]
+    ring
+  · simp only [residual_apply, ContinuousLinearMap.smulRight_apply, Prod.smul_snd, smul_eq_mul]
+
+/-! ### Classical solutions -/
+
 variable {e} {D D₀ : Set (ℝ × EuclideanSpace ℝ (Fin n))}
   {U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
 
-/-- At a point where a field is differentiable with an admissible state, the residual of its
-derivative vanishes exactly when the Euler equations in material form hold there. -/
+/-- Let `q` be a point at which derivatives within `D` are unique, and let a field be differentiable
+within `D` at `q` with an admissible state. Then the residual of its derivative vanishes exactly
+when the Euler equations in material form hold at `q`. -/
 theorem residual_fderivWithin_eq_zero_iff {q : ℝ × EuclideanSpace ℝ (Fin n)}
     (hq : UniqueDiffWithinAt ℝ D q) (hd : DifferentiableWithinAt ℝ U D q)
     (hmem : ((U q).1, (U q).2.2) ∈ e.domain) :
@@ -179,7 +202,8 @@ theorem IsSolution.residual_eq_zero (h : e.IsSolution D U) {q : ℝ × Euclidean
     (hq : q ∈ D) : e.residual (U q) (fderivWithin ℝ U D q) = 0 :=
   (isSolution_iff_residual h.uniqueDiffOn h.contDiffOn h.mem_domain).1 h q hq
 
-/-- The residual of a `C¹` field with admissible states is continuous. -/
+/-- On a set of unique differentiability, the residual of a `C¹` field with admissible states is
+continuous. -/
 theorem continuousOn_residual (hD : UniqueDiffOn ℝ D) (hU : ContDiffOn ℝ 1 U D)
     (hmem : ∀ q ∈ D, ((U q).1, (U q).2.2) ∈ e.domain) :
     ContinuousOn (fun q ↦ e.residual (U q) (fderivWithin ℝ U D q)) D := by
@@ -204,10 +228,10 @@ theorem continuousOn_residual (hD : UniqueDiffOn ℝ D) (hU : ContDiffOn ℝ 1 U
   · exact hB.snd.fst.add (continuousOn_finsetSum _ fun i _ ↦
       (((hP.mul (hi i).fst).add (hS.mul (hi i).snd.snd)).div hc.fst hρ).smul continuousOn_const)
 
-/-- **The Euler equations extend to the boundary.** A field which is `C¹` with admissible states on
-`D` and a classical solution on a subset `D₀` dense in `D` is a classical solution on `D`. For
-instance, `D₀` may be an open set on one side of a hypersurface and `D` its union with a piece of
-the hypersurface. -/
+/-- **The Euler equations extend to the boundary.** Let `D` be a set of unique differentiability. A
+field which is `C¹` with admissible states on `D` and a classical solution on a subset `D₀` dense in
+`D` is a classical solution on `D`. For instance, `D₀` may be an open set on one side of a
+hypersurface and `D` its union with a piece of the hypersurface. -/
 theorem IsSolution.of_subset_closure (h : e.IsSolution D₀ U) (hD : UniqueDiffOn ℝ D)
     (hU : ContDiffOn ℝ 1 U D) (hmem : ∀ q ∈ D, ((U q).1, (U q).2.2) ∈ e.domain)
     (hsub : D₀ ⊆ D) (hcl : D ⊆ closure D₀) : e.IsSolution D U := by

@@ -147,6 +147,36 @@ theorem pressureVariation_def (U Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
     e.pressureVariation U Y =
       e.densityDerivative (U.1, U.2.2) * Y.1 + e.entropyDerivative (U.1, U.2.2) * Y.2.2 := (rfl)
 
+/-- The variation of the pressure is additive in the variation of the state. -/
+@[simp]
+theorem pressureVariation_add (U Y Z : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    e.pressureVariation U (Y + Z) = e.pressureVariation U Y + e.pressureVariation U Z := by
+  simp only [pressureVariation_def, Prod.fst_add, Prod.snd_add]
+  ring
+
+/-- The variation of the pressure is homogeneous in the variation of the state. -/
+@[simp]
+theorem pressureVariation_smul (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) (a : ℝ)
+    (Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    e.pressureVariation U (a • Y) = a * e.pressureVariation U Y := by
+  simp only [pressureVariation_def, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+  ring
+
+/-- The zero variation of the state does not change the pressure. -/
+@[simp]
+theorem pressureVariation_zero (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    e.pressureVariation U 0 = 0 := by
+  simp [pressureVariation_def]
+
+variable {e} in
+/-- At an admissible state the variation of the pressure is `c² r + ∂_sP σ`, with `c` the sound
+speed. -/
+theorem pressureVariation_eq_soundSpeed_sq_mul_add {U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
+    (hU : (U.1, U.2.2) ∈ e.domain) (Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    e.pressureVariation U Y = e.soundSpeed (U.1, U.2.2) ^ 2 * Y.1 +
+      e.entropyDerivative (U.1, U.2.2) * Y.2.2 := by
+  rw [pressureVariation_def, e.soundSpeed_sq hU]
+
 /-- A classical solution of the full compressible Euler system on a spacetime set `D` for the
 equation of state `e`. The fluid field `U = (ρ, v, s)` is `C¹` on `D` with admissible
 density–entropy pairs, and with `B = ∂ₜ + v · ∇` the material derivative,

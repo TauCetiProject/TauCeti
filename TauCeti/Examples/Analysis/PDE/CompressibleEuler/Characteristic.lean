@@ -7,23 +7,28 @@ module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Characteristic.Barotropic
 public import TauCeti.Analysis.PDE.CompressibleEuler.Characteristic.Data
+import TauCeti.Analysis.InnerProductSpace.Dual.Prod
 
 /-!
 # Checks for the inner expression and for characteristic data
 
-The checks are in one space dimension, for the pressure law `p = ρ² / 2` and the state `ρ = 1`,
-`v = 0` of sound speed `1`, with the covector `ζ = dt - dx`, whose wave normal is `-e₁`.
+Unless stated otherwise, the checks are in one space dimension, for the pressure law `p = ρ² / 2`
+and the state `ρ = 1`, `v = 0` of sound speed `1`, with the covector `ζ = dt - dx`, whose wave
+normal is `-e₁`.
 
 * The symbol is `σ(r, y) = (r - y, y - r)`, and `ℓ = (1, 1)` annihilates it. The sign-reversed
   covector gives `2 (r - y)`.
-* The expanding flow satisfies the inner equation for every covector.
-* The constant state with the hyperplane `{x = t}` is a characteristic data set. Another constant on
-  the hyperplane violates condition 1.
+* In every dimension and for every equation of state, the expanding flow satisfies the inner
+  equation for every covector.
+* The constant state with the hyperplane `{x = t}` is a characteristic data set. In every dimension
+  and for every equation of state, different constants on the two sets violate condition 1.
 * For the initial data `(1, a x)` on `x < 0` and the constant state `(1, 0)` on `{x = t}`, all
   conditions hold exactly when `a = 0`: the velocity component of the compatibility condition at the
   edge is `a = 0`.
 * Condition 5 is needed: in the region with the point `(0, 5)` removed, the hypersurface
-  `{x = t + 5}` has empty edge, and carries no characteristic data set.
+  `{x = t + 5}` has empty edge, and the constant state on it satisfies nullity and the inner
+  equation, while conditions 1 and 4 are vacuous. But the hypersurface does not issue from its edge.
+  It carries no characteristic data set for any equation of state.
 -/
 
 public section
@@ -62,19 +67,28 @@ private theorem soundSpeed_one : halfSquare.soundSpeed 1 = 1 := by
 private theorem norm_neg_e₁ : ‖-e₁‖ = 1 := by
   rw [norm_neg, PiLp.norm_single, norm_one]
 
-private theorem ζ₁_zero_mk (w : EuclideanSpace ℝ (Fin 1)) : ζ₁ (0, w) = 1 * ⟪-e₁, w⟫ := by
-  change 0 - w 0 = _
-  rw [inner_neg_left, EuclideanSpace.inner_single_left, map_one]
-  ring
+private theorem ζ₁_zero_mk (w : EuclideanSpace ℝ (Fin 1)) : ζ₁ (0, w) = ⟪-e₁, w⟫ := by
+  rw [ζ₁_apply, inner_neg_left, EuclideanSpace.inner_single_left, map_one, one_mul, zero_sub]
+
+private theorem waveNormal_ζ₁ : waveNormal ζ₁ = -e₁ := by
+  rw [waveNormal_eq_normalize ζ₁_zero_mk,
+    NormedSpace.normalize_eq_self_of_norm_eq_one norm_neg_e₁]
 
 private theorem isFutureNullCovector_ζ₁ :
     IsFutureNullCovector (1, (0 : EuclideanSpace ℝ (Fin 1))) ζ₁ := by
-  have hnorm := norm_comp_inr_eq zero_le_one norm_neg_e₁ ζ₁_zero_mk
+  have hnorm := (InnerProductSpace.norm_comp_inr_eq ζ₁_zero_mk).trans norm_neg_e₁
   refine ⟨?_, ?_⟩
   · rw [← norm_ne_zero_iff, hnorm]
     exact one_ne_zero
   · rw [hnorm, ζ₁_apply]
     simp
+
+private theorem isFutureNullCovector_acousticalCone (p : ℝ × EuclideanSpace ℝ (Fin 1)) :
+    IsFutureNullCovector
+      (halfSquare.toEquationOfState.acousticalCone (fun _ ↦ (1, 0, 0)) p) ζ₁ := by
+  rw [EquationOfState.acousticalCone_apply, BarotropicEquationOfState.soundSpeed_toEquationOfState,
+    soundSpeed_one]
+  exact isFutureNullCovector_ζ₁
 
 /-- The symbol at the state `(1, 0)` and the covector `dt - dx` is
 `(r, y) ↦ (r - y, y - r)`. -/
@@ -99,7 +113,7 @@ theorem soundCovector_halfSquare (r y : ℝ) :
         (halfSquare.materialSymbol (1, 0) ζ₁ (r, y • e₁)) = 0 := by
   have h (a b : ℝ) : halfSquare.soundCovector (1, 0) (waveNormal ζ₁) (a, b • e₁) = a + b := by
     simp only [BarotropicEquationOfState.soundCovector_apply,
-      waveNormal_eq one_pos norm_neg_e₁ ζ₁_zero_mk, soundSpeed_one, real_inner_smul_right,
+      waveNormal_ζ₁, soundSpeed_one, real_inner_smul_right,
       inner_neg_left, real_inner_self_eq_norm_sq, PiLp.norm_single, norm_one]
     ring
   refine ⟨h r y, ?_⟩
@@ -112,7 +126,7 @@ theorem soundCovector_halfSquare_neg (r y : ℝ) :
     halfSquare.soundCovector (1, 0) (-waveNormal ζ₁)
       (halfSquare.materialSymbol (1, 0) ζ₁ (r, y • e₁)) = 2 * (r - y) := by
   simp only [materialSymbol_halfSquare, BarotropicEquationOfState.soundCovector_apply,
-    waveNormal_eq one_pos norm_neg_e₁ ζ₁_zero_mk, soundSpeed_one, neg_neg, real_inner_smul_right,
+    waveNormal_ζ₁, soundSpeed_one, neg_neg, real_inner_smul_right,
     real_inner_self_eq_norm_sq, PiLp.norm_single, norm_one]
   ring
 
@@ -135,10 +149,7 @@ theorem isCharacteristicData_halfSquare :
   · rw [BarotropicEquationOfState.toEquationOfState_domain,
       BarotropicEquationOfState.polytropic_domain]
     exact ⟨one_pos, mem_univ _⟩
-  · rw [BarotropicEquationOfState.soundSpeed_toEquationOfState]
-    change IsFutureNullCovector (halfSquare.soundSpeed 1, 0) ζ₁
-    rw [soundSpeed_one]
-    exact isFutureNullCovector_ζ₁
+  · simpa only [EquationOfState.acousticalCone_apply] using isFutureNullCovector_acousticalCone 0
   · intro l hl
     rw [AddSubgroup.mem_bot.1 hl]
     exact map_zero ζ₁
@@ -163,8 +174,7 @@ theorem isCharacteristicData_halfSquare_linear_iff (a : ℝ) :
   · intro h
     have h0 : (0 : EuclideanSpace ℝ (Fin 1)) ∈
         characteristicEdge 0 univ (fun p ↦ ζ₁ (p - (0, 0))) := by
-      refine ⟨mem_univ _, ?_⟩
-      change ζ₁ (((0 : ℝ), (0 : EuclideanSpace ℝ (Fin 1))) - (0, 0)) = 0
+      refine mem_characteristicEdge.2 ⟨mem_univ _, ?_⟩
       rw [sub_self, map_zero]
     -- The derivative of the initial data at the edge.
     have hd : HasFDerivAt (fun x : EuclideanSpace ℝ (Fin 1) ↦ ((1 : ℝ), a • x, (0 : ℝ)))
@@ -189,39 +199,75 @@ theorem isCharacteristicData_halfSquare_linear_iff (a : ℝ) :
     rw [hU]
     exact isCharacteristicData_halfSquare
 
-/-- **Condition 5 is needed.** Remove the point `(0, 5)` from the plane. The part `t ≥ 0` of the
-characteristic line `{x = t + 5}` is not empty but does not meet `{t = 0}`, so it is not the
-hypersurface of a characteristic data set. -/
+/-- The plane with the point `(0, 5)` removed. -/
+noncomputable abbrev puncturedPlane : Set (ℝ × EuclideanSpace ℝ (Fin 1)) :=
+  {((0 : ℝ), (5 : ℝ) • e₁)}ᶜ
+
+/-- The function `t - x + 5`, whose zero set is the line `{x = t + 5}` through `(0, 5)`. -/
+noncomputable abbrev shiftedPhase (p : ℝ × EuclideanSpace ℝ (Fin 1)) : ℝ :=
+  ζ₁ (p - (0, (5 : ℝ) • e₁))
+
+private theorem shiftedPhase_apply (p : ℝ × EuclideanSpace ℝ (Fin 1)) :
+    shiftedPhase p = p.1 - p.2 0 + 5 := by
+  simp only [shiftedPhase, ζ₁_apply, Prod.fst_sub, Prod.snd_sub, PiLp.sub_apply, PiLp.smul_apply,
+    PiLp.single_eq_same, smul_eq_mul, mul_one]
+  ring
+
+/-- In the punctured plane, the line `{x = t + 5}` has empty edge at the time `0`. -/
+theorem characteristicEdge_punctured :
+    characteristicEdge 0 puncturedPlane shiftedPhase = ∅ := by
+  refine eq_empty_iff_forall_notMem.2 fun x hx ↦ ?_
+  obtain ⟨hx₁, hx₂⟩ := mem_characteristicEdge.1 hx
+  refine hx₁ (mem_singleton_iff.2 (Prod.ext rfl ?_))
+  rw [shiftedPhase_apply] at hx₂
+  ext i
+  rw [Subsingleton.elim i 0]
+  simp only [PiLp.smul_apply, PiLp.single_eq_same, smul_eq_mul, mul_one]
+  linarith
+
+/-- The part `t ≥ 0` of the line `{x = t + 5}` in the punctured plane is not empty. -/
+theorem characteristicHypersurface_punctured_nonempty :
+    (characteristicHypersurface 0 puncturedPlane shiftedPhase).Nonempty := by
+  refine ⟨(1, (6 : ℝ) • e₁), mem_characteristicHypersurface.2
+    ⟨fun h ↦ one_ne_zero (congrArg Prod.fst (mem_singleton_iff.1 h)), zero_le_one, ?_⟩⟩
+  rw [shiftedPhase_apply]
+  simp only [PiLp.smul_apply, PiLp.single_eq_same, smul_eq_mul, mul_one]
+  norm_num
+
+/-- **Condition 5 is needed: the other conditions hold.** The constant state `(1, 0)` on the part
+`t ≥ 0` of the line `{x = t + 5}` in the punctured plane satisfies conditions 2 and 3, nullity and
+the inner equation. Conditions 1 and 4 only concern the edge, which is empty by
+`characteristicEdge_punctured`. -/
+theorem isFutureNullCovector_and_innerExpression_eq_zero_punctured
+    {p : ℝ × EuclideanSpace ℝ (Fin 1)} :
+    IsFutureNullCovector (halfSquare.toEquationOfState.acousticalCone (fun _ ↦ (1, 0, 0)) p)
+        (fderiv ℝ shiftedPhase p) ∧
+      halfSquare.toEquationOfState.innerExpression (1, 0, 0) (fderiv ℝ shiftedPhase p)
+        (fderivWithin ℝ (fun _ ↦ (1, 0, 0))
+          (characteristicHypersurface 0 puncturedPlane shiftedPhase) p) = 0 := by
+  refine ⟨?_, by rw [fderivWithin_const_apply, map_zero]⟩
+  rw [show fderiv ℝ shiftedPhase p = ζ₁ by rw [fderiv_comp_sub, ζ₁.fderiv]]
+  exact isFutureNullCovector_acousticalCone p
+
+/-- **Condition 5 is needed: it fails.** No past causal curve in the part `t ≥ 0` of the line
+`{x = t + 5}` in the punctured plane starts at the time `0`, for any cone field, in particular for
+the acoustical cone of the constant state `(1, 0)`. -/
+theorem not_isPastCausalCurve_punctured
+    {κ : ℝ × EuclideanSpace ℝ (Fin 1) → ℝ × EuclideanSpace ℝ (Fin 1)}
+    {p : ℝ × EuclideanSpace ℝ (Fin 1)} {J : Set ℝ} {x : ℝ → EuclideanSpace ℝ (Fin 1)}
+    (h₀ : (0 : ℝ) ∈ J) :
+    ¬ IsPastCausalCurve κ (characteristicHypersurface 0 puncturedPlane shiftedPhase) p J x :=
+  fun h ↦ eq_empty_iff_forall_notMem.1 characteristicEdge_punctured (x 0)
+    (mk_mem_characteristicHypersurface_iff.1 (h.mem 0 h₀))
+
+/-- The part `t ≥ 0` of the line `{x = t + 5}` in the punctured plane is not empty but does not meet
+`{t = 0}`, so it is not the hypersurface of a characteristic data set. -/
 theorem not_isCharacteristicData_punctured {e : EquationOfState}
     {Λ : AddSubgroup (EuclideanSpace ℝ (Fin 1))} {S₀ : Set (EuclideanSpace ℝ (Fin 1))}
     {Ubar : EuclideanSpace ℝ (Fin 1) → ℝ × EuclideanSpace ℝ (Fin 1) × ℝ}
     {UC : ℝ × EuclideanSpace ℝ (Fin 1) → ℝ × EuclideanSpace ℝ (Fin 1) × ℝ} :
-    ¬ e.IsCharacteristicData 0 Λ {((0 : ℝ), (5 : ℝ) • e₁)}ᶜ
-      (fun p ↦ ζ₁ (p - (0, (5 : ℝ) • e₁))) S₀ Ubar UC := by
-  intro h
-  have hE : characteristicEdge 0 {((0 : ℝ), (5 : ℝ) • e₁)}ᶜ
-      (fun p ↦ ζ₁ (p - (0, (5 : ℝ) • e₁))) = ∅ := by
-    refine eq_empty_iff_forall_notMem.2 fun x hx ↦ hx.1 ?_
-    have hx₀ : ζ₁ (((0 : ℝ), x) - (0, (5 : ℝ) • e₁)) = 0 := hx.2
-    rw [ζ₁_apply] at hx₀
-    simp only [Prod.fst_sub, Prod.snd_sub, PiLp.sub_apply, PiLp.smul_apply, PiLp.single_eq_same,
-      smul_eq_mul, mul_one] at hx₀
-    have hx₅ : x = (5 : ℝ) • e₁ := by
-      ext i
-      rw [Subsingleton.elim i 0]
-      simp only [PiLp.smul_apply, PiLp.single_eq_same, smul_eq_mul, mul_one]
-      linarith
-    rw [hx₅]
-    exact mem_singleton _
-  have hC : ((1 : ℝ), (6 : ℝ) • e₁) ∈ characteristicHypersurface 0 {((0 : ℝ), (5 : ℝ) • e₁)}ᶜ
-      (fun p ↦ ζ₁ (p - (0, (5 : ℝ) • e₁))) := by
-    refine ⟨fun h₁ ↦ one_ne_zero (congrArg Prod.fst (mem_singleton_iff.1 h₁)), zero_le_one, ?_⟩
-    change ζ₁ (((1 : ℝ), (6 : ℝ) • e₁) - (0, (5 : ℝ) • e₁)) = 0
-    rw [ζ₁_apply]
-    simp only [Prod.fst_sub, Prod.snd_sub, PiLp.sub_apply, PiLp.smul_apply, PiLp.single_eq_same,
-      smul_eq_mul, mul_one]
-    norm_num
-  rw [h.hypersurface_eq_empty hE] at hC
-  exact hC
+    ¬ e.IsCharacteristicData 0 Λ puncturedPlane shiftedPhase S₀ Ubar UC := fun h ↦
+  characteristicHypersurface_punctured_nonempty.ne_empty
+    (h.hypersurface_eq_empty characteristicEdge_punctured)
 
 end TauCeti.CompressibleEuler.Examples.Characteristic

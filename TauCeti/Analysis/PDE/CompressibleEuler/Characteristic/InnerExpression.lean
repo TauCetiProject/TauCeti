@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Characteristic.NullCovector
-public import TauCeti.Analysis.PDE.CompressibleEuler.Symmetrizer
+public import TauCeti.Analysis.PDE.CompressibleEuler.Residual
+import TauCeti.Algebra.GroupWithZero.Action.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SMulRight
 
 /-!
@@ -30,7 +31,6 @@ derivative of the field up to multiples of `r`.
 
 ## Main declarations
 
-* `TauCeti.CompressibleEuler.EquationOfState.materialSymbol`: the symbol in material form.
 * `TauCeti.CompressibleEuler.EquationOfState.soundCovector`,
   `TauCeti.CompressibleEuler.EquationOfState.soundVector`: `ℓ` and `r`.
 * `TauCeti.CompressibleEuler.EquationOfState.comp_materialSymbol_eq_zero_iff` and
@@ -54,7 +54,7 @@ derivative of the field up to multiples of `r`.
 
 public section
 
-open Set Matrix
+open Set
 open scoped RealInnerProductSpace
 
 namespace TauCeti.CompressibleEuler
@@ -64,81 +64,6 @@ variable {n : ℕ}
 namespace EquationOfState
 
 variable (e : EquationOfState)
-
-/-! ### The symbol in material form -/
-
-/-- The symbol of the compressible Euler system in material form at the state `U` and the covector
-`ζ`: the residual of the derivative `ζ ⊗ Y`, as a linear function of the state `Y`. -/
-noncomputable def materialSymbol (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
-    (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
-    (ℝ × EuclideanSpace ℝ (Fin n) × ℝ) →ₗ[ℝ] ℝ × EuclideanSpace ℝ (Fin n) × ℝ where
-  toFun Y := e.residual U (ζ.smulRight Y)
-  map_add' Y Z := by
-    rw [← map_add]
-    exact congrArg (e.residual U) (ContinuousLinearMap.ext fun x ↦ smul_add (ζ x) Y Z)
-  map_smul' a Y := by
-    rw [RingHom.id_apply, ← map_smul]
-    exact congrArg (e.residual U) (ContinuousLinearMap.ext fun x ↦ smul_comm (ζ x) a Y)
-
-/-- The symbol is the residual of the derivative `ζ ⊗ Y`. -/
-theorem materialSymbol_apply (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
-    (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) (Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
-    e.materialSymbol U ζ Y = e.residual U (ζ.smulRight Y) := (rfl)
-
-/-- If `k` is the vector representing the spatial part of `ζ`, the symbol maps `Y = (r, y, σ)` to
-`(ζ (1, v) r + ρ ⟪k, y⟫, ζ (1, v) y + ρ⁻¹ (∂_ρP r + ∂_sP σ) k, ζ (1, v) σ)`. -/
-theorem materialSymbol_apply_of_inner_eq (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
-    {ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ} {k : EuclideanSpace ℝ (Fin n)}
-    (hk : ∀ w, ⟪k, w⟫ = ζ (0, w)) (Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
-    e.materialSymbol U ζ Y = (ζ (1, U.2.1) * Y.1 + U.1 * ⟪k, Y.2.1⟫,
-      ζ (1, U.2.1) • Y.2.1 + ((U.1)⁻¹ * e.pressureVariation U Y) • k, ζ (1, U.2.1) * Y.2.2) := by
-  rw [materialSymbol_apply]
-  refine Prod.ext ?_ (Prod.ext ?_ ?_)
-  · rw [hk, apply_zero_mk_eq_sum ζ Y.2.1]
-    simp only [residual_apply, ContinuousLinearMap.smulRight_apply, Prod.smul_fst, Prod.smul_snd,
-      PiLp.smul_apply, smul_eq_mul]
-    congr 2
-    exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
-  · refine ext_inner_right ℝ fun w ↦ ?_
-    rw [inner_residual_snd_fst]
-    simp only [ContinuousLinearMap.smulRight_apply, Prod.smul_fst, Prod.smul_snd,
-      pressureVariation_smul, inner_add_left, real_inner_smul_left, hk]
-    ring
-  · simp only [residual_apply, ContinuousLinearMap.smulRight_apply, Prod.smul_snd, smul_eq_mul]
-
-/-- The symbol of the symmetric hyperbolic Euler system is the product of the symmetrizer and the
-symbol in material form. -/
-theorem quasilinearSystem_symbol_mulVec {U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
-    (hU : (U.1, U.2.2) ∈ e.domain) (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ)
-    (Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
-    (e.quasilinearSystem n).symbol (stateEquiv n U) ζ *ᵥ (stateEquiv n Y).ofLp =
-      e.symmetrizer U *ᵥ (stateEquiv n (e.materialSymbol U ζ Y)).ofLp := by
-  -- The spatial part of `ζ` is represented by the vector `k` of its components.
-  obtain ⟨k, hki⟩ : ∃ k : EuclideanSpace ℝ (Fin n),
-      ∀ i, k i = ζ (0, EuclideanSpace.single i 1) :=
-    ⟨WithLp.toLp 2 fun i ↦ ζ (0, EuclideanSpace.single i 1), fun _ ↦ rfl⟩
-  have hk (w : EuclideanSpace ℝ (Fin n)) : ⟪k, w⟫ = ζ (0, w) := by
-    rw [apply_zero_mk_eq_sum ζ w]
-    simp [PiLp.inner_apply, hki]
-  have hv : ζ (1, U.2.1) = ζ (1, 0) + ⟪k, U.2.1⟫ := by
-    rw [hk, ← map_add]
-    simp
-  have key : ζ (1, 0) • Y + (⟪k, U.2.1⟫ * Y.1 + U.1 * ⟪k, Y.2.1⟫,
-      ⟪k, U.2.1⟫ • Y.2.1 + (e.pressureVariation U Y / U.1) • k, ⟪k, U.2.1⟫ * Y.2.2) =
-      e.materialSymbol U ζ Y := by
-    rw [e.materialSymbol_apply_of_inner_eq U hk, hv]
-    refine Prod.ext ?_ (Prod.ext ?_ ?_)
-    · simp only [Prod.fst_add, Prod.smul_fst, smul_eq_mul]
-      ring
-    · simp only [Prod.snd_add, Prod.fst_add, Prod.smul_snd, Prod.smul_fst, div_eq_inv_mul]
-      module
-    · simp only [Prod.snd_add, Prod.smul_snd, smul_eq_mul]
-      ring
-  rw [quasilinearSystem_symbol hU, ← Matrix.mulVec_mulVec]
-  simp only [← hki]
-  rw [Matrix.add_mulVec, smul_mulVec, Matrix.one_mulVec, sum_smul_materialCoefficient_mulVec,
-    ← WithLp.ofLp_smul, ← WithLp.ofLp_add, ← map_smul (stateEquiv n), ← map_add (stateEquiv n),
-    key]
 
 /-! ### The covector and the vector of the sound sheet -/
 
@@ -175,13 +100,6 @@ theorem soundVector_def (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) (N : Eucl
 variable {e} {U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
   {ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ}
 
-/-- The squared sound speed gives the density part of the variation of the pressure. -/
-private theorem pressureVariation_eq (hU : (U.1, U.2.2) ∈ e.domain)
-    (Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
-    e.pressureVariation U Y = e.soundSpeed (U.1, U.2.2) ^ 2 * Y.1 +
-      e.entropyDerivative (U.1, U.2.2) * Y.2.2 := by
-  rw [pressureVariation_def, e.soundSpeed_sq hU]
-
 /-- At a future null covector the symbol is `|ζ'|` times the map
 `(r, y, σ) ↦ (c r + ρ ⟪N, y⟫, c y + ρ⁻¹ (∂_ρP r + ∂_sP σ) N, c σ)`. -/
 theorem materialSymbol_apply_of_isFutureNullCovector
@@ -213,7 +131,8 @@ theorem materialSymbol_soundVector (hU : (U.1, U.2.2) ∈ e.domain)
   have hρ : U.1 ≠ 0 := (e.domain_subset hU).1.ne'
   have hN : ⟪waveNormal ζ, waveNormal ζ⟫ = 1 := by
     rw [real_inner_self_eq_norm_sq, norm_waveNormal hζ.comp_inr_ne_zero, one_pow]
-  rw [materialSymbol_apply_of_isFutureNullCovector hζ, pressureVariation_eq hU]
+  rw [materialSymbol_apply_of_isFutureNullCovector hζ,
+    pressureVariation_eq_soundSpeed_sq_mul_add hU]
   refine smul_eq_zero_of_right _ ?_
   simp only [soundVector_def]
   rw [Prod.mk_eq_zero, Prod.mk_eq_zero]
@@ -234,7 +153,7 @@ theorem ker_materialSymbol (hU : (U.1, U.2.2) ∈ e.domain)
   refine le_antisymm (fun Y hY ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).2
     (LinearMap.mem_ker.2 (materialSymbol_soundVector hU hζ)))
   rw [LinearMap.mem_ker, materialSymbol_apply_of_isFutureNullCovector hζ,
-    pressureVariation_eq hU] at hY
+    pressureVariation_eq_soundSpeed_sq_mul_add hU] at hY
   have hY' := (smul_eq_zero.1 hY).resolve_left hζ.norm_comp_inr_pos.ne'
   rw [Prod.mk_eq_zero, Prod.mk_eq_zero] at hY'
   obtain ⟨-, hy, hs⟩ := hY'
@@ -269,7 +188,8 @@ theorem soundCovector_materialSymbol (hU : (U.1, U.2.2) ∈ e.domain)
     e.soundCovector U (waveNormal ζ) (e.materialSymbol U ζ Y) = 0 := by
   have hN : ⟪waveNormal ζ, waveNormal ζ⟫ = 1 := by
     rw [real_inner_self_eq_norm_sq, norm_waveNormal hζ.comp_inr_ne_zero, one_pow]
-  rw [materialSymbol_apply_of_isFutureNullCovector hζ, map_smul, pressureVariation_eq hU]
+  rw [materialSymbol_apply_of_isFutureNullCovector hζ, map_smul,
+    pressureVariation_eq_soundSpeed_sq_mul_add hU]
   refine smul_eq_zero_of_right _ ?_
   simp only [soundCovector_apply, inner_add_right, real_inner_smul_right, hN]
   linear_combination soundCovector_algebra (e.soundSpeed_pos hU).ne' (e.domain_subset hU).1.ne'
@@ -304,8 +224,8 @@ theorem comp_materialSymbol_eq_zero_iff (hU : (U.1, U.2.2) ∈ e.domain)
   swap
   · rintro ⟨a, rfl⟩
     refine LinearMap.ext fun Y ↦ ?_
-    change a * e.soundCovector U (waveNormal ζ) (e.materialSymbol U ζ Y) = 0
-    rw [soundCovector_materialSymbol hU hζ, mul_zero]
+    rw [LinearMap.comp_apply, LinearMap.smul_apply, soundCovector_materialSymbol hU hζ, smul_zero,
+      LinearMap.zero_apply]
   intro h
   have hN : ⟪waveNormal ζ, waveNormal ζ⟫ = 1 := by
     rw [real_inner_self_eq_norm_sq, norm_waveNormal hζ.comp_inr_ne_zero, one_pow]
@@ -319,7 +239,8 @@ theorem comp_materialSymbol_eq_zero_iff (hU : (U.1, U.2.2) ∈ e.domain)
             e.entropyDerivative (U.1, U.2.2) * Y.2.2)) • waveNormal ζ, 0) +
         e.soundSpeed (U.1, U.2.2) * Y.2.2 * l (0, 0, 1) = 0 := by
     have hY : l (e.materialSymbol U ζ Y) = 0 := LinearMap.congr_fun h Y
-    rw [materialSymbol_apply_of_isFutureNullCovector hζ, map_smul, pressureVariation_eq hU] at hY
+    rw [materialSymbol_apply_of_isFutureNullCovector hζ, map_smul,
+      pressureVariation_eq_soundSpeed_sq_mul_add hU] at hY
     rw [← apply_mk_eq]
     exact (smul_eq_zero.1 hY).resolve_left hζ.norm_comp_inr_pos.ne'
   -- Velocities and the entropy give the two relations that determine the functional.
@@ -369,7 +290,8 @@ theorem exists_materialSymbol_eq (hU : (U.1, U.2.2) ∈ e.domain)
     ((e.soundSpeed (U.1, U.2.2))⁻¹ * ((U.1)⁻¹ * (e.entropyDerivative (U.1, U.2.2) *
       ((a * e.soundSpeed (U.1, U.2.2))⁻¹ * R.2.2)))) • waveNormal ζ,
     (a * e.soundSpeed (U.1, U.2.2))⁻¹ * R.2.2), ?_⟩
-  rw [materialSymbol_apply_of_isFutureNullCovector hζ, pressureVariation_eq hU, ← haeq]
+  rw [materialSymbol_apply_of_isFutureNullCovector hζ,
+    pressureVariation_eq_soundSpeed_sq_mul_add hU, ← haeq]
   refine Prod.ext ?_ (Prod.ext ?_ ?_)
   · simp only [Prod.smul_fst, smul_eq_mul, inner_sub_right, real_inner_smul_right, hN, mul_one]
     exact range_algebra ha hρ hR
@@ -425,14 +347,13 @@ theorem innerExpression_eq (hU : (U.1, U.2.2) ∈ e.domain)
           (A (1, U.2.1 - e.soundSpeed (U.1, U.2.2) • waveNormal ζ)).2.2 := by
   have hL : A (1, U.2.1 - e.soundSpeed (U.1, U.2.2) • waveNormal ζ) =
       A (1, U.2.1) - e.soundSpeed (U.1, U.2.2) • A (0, waveNormal ζ) := by
-    rw [← map_smul A, ← map_sub A]
-    congr 1
-    exact Prod.ext (by simp) (by simp)
+    rw [Prod.mk_sub_smul, map_sub, map_smul]
   have hin : ⟪waveNormal ζ, (e.residual U A).2.1⟫ = ⟪waveNormal ζ, (A (1, U.2.1)).2.1⟫ +
       (U.1)⁻¹ * (e.soundSpeed (U.1, U.2.2) ^ 2 * (A (0, waveNormal ζ)).1 +
         e.entropyDerivative (U.1, U.2.2) * (A (0, waveNormal ζ)).2.2) := by
     rw [real_inner_comm (e.residual U A).2.1 (waveNormal ζ), inner_residual_snd_fst,
-      pressureVariation_eq hU, real_inner_comm (waveNormal ζ) (A (1, U.2.1)).2.1]
+      pressureVariation_eq_soundSpeed_sq_mul_add hU,
+      real_inner_comm (waveNormal ζ) (A (1, U.2.1)).2.1]
   have h₁ : (e.residual U A).1 =
       (A (1, U.2.1)).1 + U.1 * ∑ i, (A (0, EuclideanSpace.single i 1)).2.1 i := by
     rw [residual_apply]
@@ -475,18 +396,18 @@ theorem innerExpression_eq_zero_iff (hU : (U.1, U.2.2) ∈ e.domain)
       rw [innerExpression_apply, hY, map_zero]
     rwa [map_add, innerExpression_smulRight hU hζ, add_zero] at h
 
-/-- **The transverse derivative is unique modulo `r`.** Two derivatives of zero residual which agree
-on the kernel of a future null covector `ζ` differ by `ζ ⊗ (a r)`, where
-`r = (1, -(c / ρ) N, 0)`. -/
+/-- **The transverse derivative is unique modulo `r`.** Two derivatives of equal residual, for
+instance of zero residual, which agree on the kernel of a future null covector `ζ` differ by
+`ζ ⊗ (a r)`, where `r = (1, -(c / ρ) N, 0)`. -/
 theorem exists_sub_eq_smulRight_soundVector (hU : (U.1, U.2.2) ∈ e.domain)
     (hζ : IsFutureNullCovector (e.soundSpeed (U.1, U.2.2), U.2.1) ζ)
     {A A' : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
-    (hA : e.residual U A = 0) (hA' : e.residual U A' = 0) (h : ∀ w, ζ w = 0 → A w = A' w) :
+    (hres : e.residual U A = e.residual U A') (h : ∀ w, ζ w = 0 → A w = A' w) :
     ∃ a : ℝ, A - A' = ζ.smulRight (a • e.soundVector U (waveNormal ζ)) := by
   obtain ⟨Y, hY⟩ := ContinuousLinearMap.exists_eq_smulRight (ζ := ζ) (A := A - A')
     fun w hw ↦ sub_eq_zero.2 (h w hw)
   have hker : Y ∈ LinearMap.ker (e.materialSymbol U ζ) := by
-    rw [LinearMap.mem_ker, materialSymbol_apply, ← hY, map_sub, hA, hA', sub_zero]
+    rw [LinearMap.mem_ker, materialSymbol_apply, ← hY, map_sub, hres, sub_self]
   rw [ker_materialSymbol hU hζ, Submodule.mem_span_singleton] at hker
   obtain ⟨a, rfl⟩ := hker
   exact ⟨a, hY⟩

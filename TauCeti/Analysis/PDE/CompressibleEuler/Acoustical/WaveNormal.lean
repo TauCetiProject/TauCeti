@@ -1,0 +1,78 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.InnerProductSpace.Dual
+public import Mathlib.Analysis.Normed.Module.Normalize
+import TauCeti.Analysis.InnerProductSpace.Dual
+import TauCeti.Analysis.InnerProductSpace.Dual.Prod
+
+/-!
+# The wave normal of a covector
+
+Let `ζ` be a covector on the spacetime `ℝ × E`, for a real Hilbert space `E`, and let `ζ'` be the
+vector of `E` which represents its spatial part `w ↦ ζ (0, w)`. The *wave normal* of `ζ` is the unit
+vector `N = ζ' / |ζ'|`. For the differential of a function `u` it is the unit normal of the level
+sets of `u` in the time slices, pointing toward increasing `u`.
+
+## Main declarations
+
+* `TauCeti.CompressibleEuler.waveNormal`: the wave normal.
+* `TauCeti.CompressibleEuler.norm_mul_inner_waveNormal`: the spatial part of `ζ` is `|ζ'| ⟪N, ·⟫`.
+* `TauCeti.CompressibleEuler.waveNormal_eq_normalize`: if `ζ (0, w) = ⟪g, w⟫`, the wave normal is
+  `g / |g|`.
+
+## References
+
+* D. Christodoulou and S. Miao, *Compressible Flow and Euler's Equations*, Surveys of Modern
+  Mathematics 9, 2014, arXiv:1212.2867, §2.1.
+-/
+
+public section
+
+open InnerProductSpace
+open scoped RealInnerProductSpace
+
+namespace TauCeti.CompressibleEuler
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+  {ζ : (ℝ × E) →L[ℝ] ℝ}
+
+/-- The wave normal `N = ζ' / |ζ'|` of a covector `ζ` on `ℝ × E`, where `ζ'` is the vector of `E`
+representing the spatial part of `ζ`. It is `0` if the spatial part vanishes. -/
+noncomputable def waveNormal (ζ : (ℝ × E) →L[ℝ] ℝ) : E :=
+  NormedSpace.normalize ((toDual ℝ E).symm (ζ.comp (ContinuousLinearMap.inr ℝ ℝ E)))
+
+/-- The wave normal is the normalized vector representing the spatial part of the covector. -/
+theorem waveNormal_def (ζ : (ℝ × E) →L[ℝ] ℝ) : waveNormal ζ =
+    NormedSpace.normalize ((toDual ℝ E).symm (ζ.comp (ContinuousLinearMap.inr ℝ ℝ E))) := (rfl)
+
+/-- The wave normal of a covector with nonzero spatial part is a unit vector. -/
+@[simp]
+theorem norm_waveNormal (h : ζ.comp (ContinuousLinearMap.inr ℝ ℝ E) ≠ 0) :
+    ‖waveNormal ζ‖ = 1 :=
+  NormedSpace.norm_normalize ((map_ne_zero_iff _ (toDual ℝ E).symm.injective).2 h)
+
+/-- The spatial part of a covector is `|ζ'| ⟪N, ·⟫`. -/
+theorem norm_mul_inner_waveNormal (ζ : (ℝ × E) →L[ℝ] ℝ) (w : E) :
+    ‖ζ.comp (ContinuousLinearMap.inr ℝ ℝ E)‖ * ⟪waveNormal ζ, w⟫ = ζ (0, w) := by
+  rw [← real_inner_smul_left, ← (toDual ℝ E).symm.norm_map, waveNormal_def,
+    NormedSpace.norm_smul_normalize, inner_toDual_symm_comp_inr]
+
+/-- If the spatial part of `ζ` is `⟪g, ·⟫`, then its wave normal is `g / |g|`. -/
+theorem waveNormal_eq_normalize {g : E} (h : ∀ w, ζ (0, w) = ⟪g, w⟫) :
+    waveNormal ζ = NormedSpace.normalize g := by
+  rw [waveNormal_def, toDual_symm_comp_inr_eq h]
+
+/-- The wave normal only depends on the direction of the covector. -/
+theorem waveNormal_smul {a : ℝ} (ha : 0 < a) (ζ : (ℝ × E) →L[ℝ] ℝ) :
+    waveNormal (a • ζ) = waveNormal ζ := by
+  rw [waveNormal_eq_normalize (ζ := a • ζ)
+    (g := a • (toDual ℝ E).symm (ζ.comp (ContinuousLinearMap.inr ℝ ℝ E))) fun w ↦ ?_,
+    NormedSpace.normalize_smul_of_pos ha, waveNormal_def]
+  rw [real_inner_smul_left, inner_toDual_symm_comp_inr, smul_apply, smul_eq_mul]
+
+end TauCeti.CompressibleEuler

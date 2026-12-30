@@ -29,6 +29,8 @@ solutions follow from those of the full system.
 
 ## Main declarations
 
+* `TauCeti.CompressibleEuler.withZeroEntropy`: the inclusion `(ρ, v) ↦ (ρ, v, 0)` of the barotropic
+  states in the states of the full system.
 * `TauCeti.CompressibleEuler.BarotropicEquationOfState.IsSolution`: classical solutions of the
   barotropic system.
 * `TauCeti.CompressibleEuler.BarotropicEquationOfState.isSolution_toEquationOfState_iff` and
@@ -57,6 +59,44 @@ open scoped Pointwise RealInnerProductSpace
 namespace TauCeti.CompressibleEuler
 
 variable {n : ℕ} {D D' : Set (ℝ × EuclideanSpace ℝ (Fin n))}
+
+/-- The inclusion `(ρ, v) ↦ (ρ, v, 0)` of the barotropic states in the states of the full
+system. -/
+noncomputable def withZeroEntropy (n : ℕ) :
+    (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n) × ℝ :=
+  (ContinuousLinearMap.fst ℝ ℝ (EuclideanSpace ℝ (Fin n))).prod
+    ((ContinuousLinearMap.snd ℝ ℝ (EuclideanSpace ℝ (Fin n))).prod 0)
+
+/-- The formula for the inclusion of the barotropic states. -/
+@[simp]
+theorem withZeroEntropy_apply (Y : ℝ × EuclideanSpace ℝ (Fin n)) :
+    withZeroEntropy n Y = (Y.1, Y.2, 0) := (rfl)
+
+/-- The inclusion of the barotropic states is injective. -/
+theorem withZeroEntropy_injective : Function.Injective (withZeroEntropy n) := by
+  intro Y Z h
+  rw [withZeroEntropy_apply, withZeroEntropy_apply, Prod.mk.injEq, Prod.mk.injEq] at h
+  exact Prod.ext h.1 h.2.1
+
+/-- The inclusion of the barotropic states maps the derivative `ζ ⊗ Y` to `ζ ⊗ (Y, 0)`. -/
+theorem withZeroEntropy_comp_smulRight (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ)
+    (Y : ℝ × EuclideanSpace ℝ (Fin n)) :
+    (withZeroEntropy n).comp (ζ.smulRight Y) = ζ.smulRight (withZeroEntropy n Y) :=
+  ContinuousLinearMap.ext fun x ↦ by
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.smulRight_apply, map_smul,
+      ContinuousLinearMap.smulRight_apply]
+
+/-- The derivative of the field `(ρ, v, s₀)` of constant entropy is that of `(ρ, v)`, with zero
+entropy component. -/
+theorem fderivWithin_mk_const_eq_withZeroEntropy_comp
+    {U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n)}
+    {q : ℝ × EuclideanSpace ℝ (Fin n)} (hq : UniqueDiffWithinAt ℝ D q)
+    (hU : DifferentiableWithinAt ℝ U D q) (s₀ : ℝ) :
+    fderivWithin ℝ (fun r ↦ ((U r).1, (U r).2, s₀)) D q =
+      (withZeroEntropy n).comp (fderivWithin ℝ U D q) :=
+  ContinuousLinearMap.ext fun w ↦ by
+    rw [fderivWithin_prodMk_const_apply hq hU, ContinuousLinearMap.comp_apply,
+      withZeroEntropy_apply]
 
 namespace BarotropicEquationOfState
 

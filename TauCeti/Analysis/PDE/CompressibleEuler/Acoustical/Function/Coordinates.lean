@@ -244,7 +244,7 @@ theorem acousticalForm_transversal_angularField (c : ℝ) (v : E) (θ : G) :
     acousticalForm (innerₗ E) c v (transversal W u p) (angularField W u ϑ p θ) = 0 := by
   have h1 : ((0 : ℝ), (angularField W u ϑ p θ).2) = angularField W u ϑ p θ :=
     Prod.ext (angularField_fst h θ).symm rfl
-  simp [angularField_fst h, inner_normal, h1, fderivWithin_angularField h]
+  simp [angularField_fst h, inner_waveNormal_fderivWithin, h1, fderivWithin_angularField h]
 
 end Transversal
 
@@ -408,8 +408,9 @@ theorem angularShift_const (hW : UniqueDiffWithinAt ℝ W p) :
     angularShift W (fun q : ℝ × E ↦ (⟪v₀, e⟫ + c₀) * (q.1 - t₀) - ⟪e, q.2⟫)
       (fun q ↦ (ℝ ∙ e)ᗮ.orthogonalProjectionOnto (q.2 - q.1 • v₀)) p = 0 := by
   set u : ℝ × E → ℝ := fun q ↦ (⟪v₀, e⟫ + c₀) * (q.1 - t₀) - ⟪e, q.2⟫ with hu
-  have hn : normal W u p = -frontSpacing W u p • e := ext_inner_right ℝ fun x ↦ by
-    simp [inner_normal, hu, fderivWithin_planeFront_apply hW, real_inner_smul_left]
+  have hn : waveNormal (fderivWithin ℝ u W p) = -frontSpacing W u p • e :=
+      ext_inner_right ℝ fun x ↦ by
+    simp [inner_waveNormal_fderivWithin, hu, fderivWithin_planeFront_apply hW, real_inner_smul_left]
   rw [angularShift_eq_zero_iff, fderivWithin_planeAngle_apply v₀ hW]
   simp [hn, Submodule.orthogonalProjectionOnto_orthogonalComplement_singleton_eq_zero]
 

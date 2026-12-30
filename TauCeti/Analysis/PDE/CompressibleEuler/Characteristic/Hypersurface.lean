@@ -59,15 +59,15 @@ variable {E : Type*} {t₀ : ℝ} {W V : Set (ℝ × E)} {φ : ℝ × E → ℝ}
 
 /-- The edge of `φ` in `W` at the time `t₀`: the points `x` with `(t₀, x) ∈ W` and
 `φ (t₀, x) = 0`. -/
-@[expose] def characteristicEdge (t₀ : ℝ) (W : Set (ℝ × E)) (φ : ℝ × E → ℝ) : Set E :=
+def characteristicEdge (t₀ : ℝ) (W : Set (ℝ × E)) (φ : ℝ × E → ℝ) : Set E :=
   {x | (t₀, x) ∈ W ∧ φ (t₀, x) = 0}
 
 /-- The hypersurface `{φ = 0}` in the part `t₀ ≤ t` of `W`. -/
-@[expose] def characteristicHypersurface (t₀ : ℝ) (W : Set (ℝ × E)) (φ : ℝ × E → ℝ) : Set (ℝ × E) :=
+def characteristicHypersurface (t₀ : ℝ) (W : Set (ℝ × E)) (φ : ℝ × E → ℝ) : Set (ℝ × E) :=
   {p | p ∈ W ∧ t₀ ≤ p.1 ∧ φ p = 0}
 
 /-- The wedge of `φ`: the half-space `t₀ ≤ t` with the points of `W` where `φ < 0` removed. -/
-@[expose] def characteristicWedge (t₀ : ℝ) (W : Set (ℝ × E)) (φ : ℝ × E → ℝ) : Set (ℝ × E) :=
+def characteristicWedge (t₀ : ℝ) (W : Set (ℝ × E)) (φ : ℝ × E → ℝ) : Set (ℝ × E) :=
   {p | t₀ ≤ p.1 ∧ (p ∈ W → 0 ≤ φ p)}
 
 /-- Membership in the edge. -/
@@ -86,7 +86,7 @@ theorem mem_characteristicWedge {p : ℝ × E} :
     p ∈ characteristicWedge t₀ W φ ↔ t₀ ≤ p.1 ∧ (p ∈ W → 0 ≤ φ p) := Iff.rfl
 
 /-- The wedge is the half-space `t₀ ≤ t` with the points of `W` where `φ < 0` removed. -/
-theorem characteristicWedge_eq_diff :
+theorem characteristicWedge_eq_sdiff :
     characteristicWedge t₀ W φ = {p | t₀ ≤ p.1} \ {p | p ∈ W ∧ φ p < 0} := by
   ext p
   simp only [mem_characteristicWedge, Set.mem_sdiff, mem_ofPred_eq, not_and, not_lt]
@@ -201,9 +201,9 @@ theorem apply_eq_of_hasFDerivWithinAt_characteristicHypersurface (hW : IsOpen W)
   -- A tangent vector `L` with time component `1`.
   obtain ⟨L, hL, hL₁⟩ : ∃ L : ℝ × E, fderiv ℝ φ p L = 0 ∧ L.1 = 1 := by
     obtain ⟨u, hu⟩ := ContinuousLinearMap.exists_ne_zero hd
-    have hu' : fderiv ℝ φ p (0, u) ≠ 0 := hu
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply] at hu
     refine ⟨(1, 0) - (fderiv ℝ φ p (1, 0) * (fderiv ℝ φ p (0, u))⁻¹) • (0, u), ?_, by simp⟩
-    rw [map_sub, map_smul, smul_eq_mul, inv_mul_cancel_right₀ hu', sub_self]
+    rw [map_sub, map_smul, smul_eq_mul, inv_mul_cancel_right₀ hu, sub_self]
   have hLA : A L = A' L := apply_eq_of_pos hW hφ hp hd' hA hA' hL (by rw [hL₁]; exact one_pos)
   -- Adding a large multiple of `L` to `w` gives a vector pointing to the future.
   have hwA : A (w + (|w.1| + 1) • L) = A' (w + (|w.1| + 1) • L) := by

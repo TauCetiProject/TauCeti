@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Acoustical.Function.Basic
+public import TauCeti.Analysis.PDE.CompressibleEuler.Acoustical.WaveNormal
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.SoundCone
-import TauCeti.Analysis.InnerProductSpace.Dual
+import TauCeti.Algebra.GroupWithZero.Action.Basic
 
 /-!
 # Future null covectors of a sound cone
@@ -20,8 +21,9 @@ the spacetime `ℝ × E`, with time component `ζ₀ = ζ (1, 0)` and spatial pa
 
 Future null covectors are the conormals of the fronts of sound waves: an acoustical function is a
 `C¹` function whose differential is future null at every point. The direction of propagation is
-read off from the unit vector `N = ζ' / |ζ'|`, the *wave normal*, and the vector `(1, v - c N)`
-is annihilated by `ζ`: it is the null generator.
+read off from the unit vector `N = ζ' / |ζ'|`, the *wave normal*
+(`TauCeti.CompressibleEuler.waveNormal`), and the vector `(1, v - c N)` is annihilated by `ζ`: it is
+the null generator.
 
 ## Main declarations
 
@@ -30,7 +32,6 @@ is annihilated by `ζ`: it is the null generator.
   with future null differentials.
 * `TauCeti.CompressibleEuler.isFutureNullCovector_iff_isNull_and_pos`: for `c > 0`, these are the
   covectors that are null for the inverse acoustical form and positive on `(1, v)`.
-* `TauCeti.CompressibleEuler.waveNormal`: the unit vector `N = ζ' / |ζ'|`.
 * `TauCeti.CompressibleEuler.IsFutureNullCovector.apply_generator`: `ζ (1, v - c N) = 0`.
 
 ## References
@@ -41,7 +42,7 @@ is annihilated by `ζ`: it is the null generator.
 
 public section
 
-open Set InnerProductSpace
+open Set
 open scoped RealInnerProductSpace
 
 namespace TauCeti.CompressibleEuler
@@ -88,8 +89,8 @@ theorem smul (h : IsFutureNullCovector κ ζ) (ha : 0 < a) : IsFutureNullCovecto
   refine ⟨?_, ?_⟩
   · rw [ContinuousLinearMap.smul_comp]
     exact smul_ne_zero ha.ne' h.comp_inr_ne_zero
-  · change a * ζ (1, κ.2) = _
-    rw [h.apply_eq, ContinuousLinearMap.smul_comp, norm_smul, Real.norm_of_nonneg ha.le]
+  · rw [smul_apply, smul_eq_mul, h.apply_eq, ContinuousLinearMap.smul_comp, norm_smul,
+      Real.norm_of_nonneg ha.le]
     ring
 
 end IsFutureNullCovector
@@ -116,85 +117,13 @@ theorem isFutureNullCovector_iff_isNull_and_pos [FiniteDimensional ℝ E] {c : �
     refine ⟨fun h₀ ↦ hpos.ne' ?_, heq⟩
     rw [heq, h₀, norm_zero, mul_zero]
 
-/-! ### The wave normal -/
-
-section WaveNormal
-
-variable [CompleteSpace E]
-
-/-- The wave normal `N = ζ' / |ζ'|` of a covector `ζ` on `ℝ × E`, where `ζ'` is the vector of `E`
-representing the spatial part of `ζ`. It is `0` if the spatial part vanishes. -/
-noncomputable def waveNormal (ζ : (ℝ × E) →L[ℝ] ℝ) : E :=
-  ‖ζ.comp (ContinuousLinearMap.inr ℝ ℝ E)‖⁻¹ •
-    (toDual ℝ E).symm (ζ.comp (ContinuousLinearMap.inr ℝ ℝ E))
-
-/-- The formula `ζ' / |ζ'|` for the wave normal. -/
-theorem waveNormal_def (ζ : (ℝ × E) →L[ℝ] ℝ) :
-    waveNormal ζ = ‖ζ.comp (ContinuousLinearMap.inr ℝ ℝ E)‖⁻¹ •
-      (toDual ℝ E).symm (ζ.comp (ContinuousLinearMap.inr ℝ ℝ E)) := (rfl)
-
-/-- The wave normal of a covector with nonzero spatial part is a unit vector. -/
-theorem norm_waveNormal (h : ζ.comp (ContinuousLinearMap.inr ℝ ℝ E) ≠ 0) :
-    ‖waveNormal ζ‖ = 1 := by
-  rw [waveNormal_def, norm_smul, norm_inv, norm_norm, LinearIsometryEquiv.norm_map,
-    inv_mul_cancel₀ (norm_ne_zero_iff.2 h)]
-
-/-- The spatial part of a covector is `|ζ'| ⟪N, ·⟫`. -/
-theorem norm_mul_inner_waveNormal (ζ : (ℝ × E) →L[ℝ] ℝ) (w : E) :
-    ‖ζ.comp (ContinuousLinearMap.inr ℝ ℝ E)‖ * ⟪waveNormal ζ, w⟫ = ζ (0, w) := by
-  by_cases h : ζ.comp (ContinuousLinearMap.inr ℝ ℝ E) = 0
-  · rw [h, norm_zero, zero_mul]
-    exact (DFunLike.congr_fun h w).symm
-  · rw [waveNormal_def, real_inner_smul_left, inner_toDual_symm_comp_inr,
-      mul_inv_cancel_left₀ (norm_ne_zero_iff.2 h)]
-
-/-- If the spatial part of `ζ` is `a ⟪N, ·⟫`, then it is represented by the vector `a N`. -/
-private theorem toDual_symm_eq_smul {N : E} (h : ∀ w, ζ (0, w) = a * ⟪N, w⟫) :
-    (toDual ℝ E).symm (ζ.comp (ContinuousLinearMap.inr ℝ ℝ E)) = a • N :=
-  ext_inner_right ℝ fun w ↦ by rw [inner_toDual_symm_comp_inr, h, real_inner_smul_left]
-
-/-- If the spatial part of `ζ` is `a ⟪N, ·⟫` with `N` a unit vector and `a ≥ 0`, then its norm is
-`a`. -/
-theorem norm_comp_inr_eq {N : E} (ha : 0 ≤ a) (hN : ‖N‖ = 1) (h : ∀ w, ζ (0, w) = a * ⟪N, w⟫) :
-    ‖ζ.comp (ContinuousLinearMap.inr ℝ ℝ E)‖ = a := by
-  rw [← (toDual ℝ E).symm.norm_map (ζ.comp (ContinuousLinearMap.inr ℝ ℝ E)),
-    toDual_symm_eq_smul h, norm_smul, hN, mul_one, Real.norm_of_nonneg ha]
-
-/-- If the spatial part of `ζ` is `a ⟪N, ·⟫` with `N` a unit vector and `a > 0`, then its wave
-normal is `N`. -/
-theorem waveNormal_eq {N : E} (ha : 0 < a) (hN : ‖N‖ = 1) (h : ∀ w, ζ (0, w) = a * ⟪N, w⟫) :
-    waveNormal ζ = N := by
-  rw [waveNormal_def, norm_comp_inr_eq ha.le hN h, toDual_symm_eq_smul h, smul_smul,
-    inv_mul_cancel₀ ha.ne', one_smul]
-
-/-- The wave normal only depends on the direction of the covector. -/
-theorem waveNormal_smul (ha : 0 < a) (ζ : (ℝ × E) →L[ℝ] ℝ) :
-    waveNormal (a • ζ) = waveNormal ζ := by
-  by_cases h : ζ.comp (ContinuousLinearMap.inr ℝ ℝ E) = 0
-  · simp [waveNormal_def, ContinuousLinearMap.smul_comp, h]
-  · refine waveNormal_eq (mul_pos ha (norm_pos_iff.2 h)) (norm_waveNormal h) fun w ↦ ?_
-    change a * ζ (0, w) = _
-    rw [← norm_mul_inner_waveNormal ζ w, mul_assoc]
-
 /-- The null generator `(1, v - c N)` is annihilated by the covector: it is tangent to the
 fronts. -/
-theorem IsFutureNullCovector.apply_generator (h : IsFutureNullCovector κ ζ) :
+theorem IsFutureNullCovector.apply_generator [CompleteSpace E] (h : IsFutureNullCovector κ ζ) :
     ζ (1, κ.2 - κ.1 • waveNormal ζ) = 0 := by
-  have hsplit : ((1 : ℝ), κ.2 - κ.1 • waveNormal ζ) =
-      (1, κ.2) - κ.1 • ((0 : ℝ), waveNormal ζ) :=
-    Prod.ext (by simp) (by simp)
-  rw [hsplit, map_sub, map_smul, h.apply_eq,
+  rw [Prod.mk_sub_smul, map_sub, map_smul, h.apply_eq,
     ← norm_mul_inner_waveNormal ζ (waveNormal ζ), real_inner_self_eq_norm_sq,
     norm_waveNormal h.comp_inr_ne_zero, smul_eq_mul]
   ring
-
-/-- The null generator of a function is `(1, v - c N)`, with `N` the wave normal of its
-differential. -/
-theorem nullGenerator_eq_waveNormal (κ : ℝ × E → ℝ × E) (W : Set (ℝ × E)) (u : ℝ × E → ℝ)
-    (p : ℝ × E) : nullGenerator κ W u p =
-      (1, (κ p).2 - (κ p).1 • waveNormal (fderivWithin ℝ u W p)) := by
-  rw [nullGenerator_def, LinearIsometryEquiv.norm_map, waveNormal_def, mul_smul]
-
-end WaveNormal
 
 end TauCeti.CompressibleEuler
