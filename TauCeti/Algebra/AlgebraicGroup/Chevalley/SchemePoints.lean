@@ -28,7 +28,7 @@ the section attached to an integral point `n` multiplies points by `n`.
 
 ## Main results
 
-* `ChevalleyDatum.schemePointsMulEquiv_specMap_comp`: the identification of scheme-valued points
+* `ChevalleyDatum.schemePointsMulEquiv_mapValue`: the identification of scheme-valued points
   with matrices commutes with change of the value ring.
 * `ChevalleyDatum.schemePointsMulEquiv_comp_groupSchemeι`: composing with the closed immersion of
   the group scheme into `GLₙ` is the inclusion of the matrix points into `GLₙ(A)`.
@@ -119,7 +119,7 @@ theorem schemePointsMulEquiv_comp_groupSchemeι (A : Type) [CommRing A]
     _ _ _ _ _ _ _ _ A q
 
 /-- The comparison commutes with change of the value ring. -/
-theorem schemePointsMulEquiv_specMap_comp {A B : Type} [CommRing A] [CommRing B] (f : A →ₐ[ℤ] B)
+theorem schemePointsMulEquiv_mapValue {A B : Type} [CommRing A] [CommRing B] (f : A →ₐ[ℤ] B)
     (p : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of ℤ)) ⟶ D.groupScheme.X) :
     D.schemePointsMulEquiv B
         ((Spec.map (CommRingCat.ofHom f.toRingHom)).asOver (Spec (CommRingCat.of ℤ)) ≫ p) =
@@ -155,7 +155,7 @@ theorem toUnit_comp_integralSection (A : Type) [CommRing A] (n : D.points ℤ) :
         ((D.pointsPresentation ℤ).map (D.pointsPresentation A) (Int.castRingHom A) n) := by
   rw [MulEquiv.eq_symm_apply, integralSection, MulEquiv.trans_apply, ← comp_toUnit_assoc
       ((Spec.map (CommRingCat.ofHom (Algebra.ofId ℤ A).toRingHom)).asOver (Spec (.of ℤ))),
-    toUnit_comp_specSectionsMulEquiv_symm, schemePointsMulEquiv_specMap_comp,
+    toUnit_comp_specSectionsMulEquiv_symm, schemePointsMulEquiv_mapValue,
     MulEquiv.apply_symm_apply, RingHom.ext_int (Int.castRingHom A) (Algebra.ofId ℤ A).toRingHom]
 
 /-- The underlying morphism of the section given by an integral point is the spectrum of evaluation

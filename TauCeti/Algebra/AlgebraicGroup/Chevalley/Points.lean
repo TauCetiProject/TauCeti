@@ -148,7 +148,7 @@ private theorem exists_weylElement_mul_eq (i : Fin t.rank) {b : D.points L}
     simpa only [map_inv, coe_simpleWeylLift] using
       D.weylSubgroup_conj_torusPoints_mem_borelSubgroup L (D.simpleWeylLift L i) s⁻¹
   have hV : n * v * n⁻¹ ∈ D.borelSubgroup L :=
-    D.weylElement_conj_mem_borelSubgroup_of_mem_puncturedPositivePoints L i hv
+    D.weylElement_conj_mem_borelSubgroup_of_mem_puncturedPositivePoints L i 1 hv
   refine ⟨_, mul_mem (mul_mem hT hV) hb₁, k, hk, ?_⟩
   rw [ofAdd_toAdd] at h
   rw [mul_assoc _ b₁, ← h, ← inv_inv b, ← hs, mul_inv_rev, hr]

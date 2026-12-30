@@ -14,6 +14,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Points
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
@@ -165,10 +166,13 @@ include hrep in
 `ℤ` of the elements of the Weyl group. -/
 theorem exists_mem_range_bigCellTranslateι (x : D.groupScheme.X.left) :
     ∃ w, x ∈ Set.range (D.bigCellTranslateι (rep w)) := by
-  let k := D.groupScheme.X.left.residueField x
-  let p : (Spec (CommRingCat.of k)).asOver (Spec (CommRingCat.of ℤ)) ⟶ D.groupScheme.X :=
-    Over.homMk (D.groupScheme.X.left.fromSpecResidueField x) (specZIsTerminal.hom_ext _ _)
-  obtain ⟨w, q, hq⟩ := D.exists_comp_bigCellTranslateι_eq_of_isLocalRing rep hrep p
+  -- Stated for a variable `k`: the residue field carries a second `ℤ`-algebra structure.
+  have h (k : Type) [CommRing k] [IsLocalRing k]
+      (f : Spec (CommRingCat.of k) ⟶ D.groupScheme.X.left) :
+      ∃ w, ∃ q : Spec (CommRingCat.of k) ⟶ D.blockBigCell ρ, q ≫ D.bigCellTranslateι (rep w) = f :=
+    D.exists_comp_bigCellTranslateι_eq_of_isLocalRing rep hrep
+      (Over.homMk f (specZIsTerminal.hom_ext _ _))
+  obtain ⟨w, q, hq⟩ := h _ (D.groupScheme.X.left.fromSpecResidueField x)
   refine ⟨w, q default, ?_⟩
   rw [← Scheme.Hom.comp_apply, hq]
   exact D.groupScheme.X.left.fromSpecResidueField_apply x _
@@ -187,9 +191,6 @@ instance smoothOfRelativeDimension_groupScheme_X_hom :
   let rep w := (D.weylQuotientLift ℤ w).out
   have hrep w : D.weylSubgroupQuotientMulEquiv ℤ (QuotientGroup.mk (rep w)) = w := by
     rw [QuotientGroup.out_eq', weylSubgroupQuotientMulEquiv_weylQuotientLift]
-  -- Instance search does not find that this property is local on the source.
-  have := HasRingHomProperty.instIsZariskiLocalAtSource
-    (P := @SmoothOfRelativeDimension (t.rank + t.numRoots))
   refine IsZariskiLocalAtSource.of_openCover (P := @SmoothOfRelativeDimension _)
     (D.bigCellOpenCover rep hrep) fun w => ?_
   -- The members of the cover are the translates by definition.

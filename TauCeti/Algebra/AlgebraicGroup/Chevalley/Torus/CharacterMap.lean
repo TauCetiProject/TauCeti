@@ -35,7 +35,7 @@ The words `nᵢ(s)` and `hᵢ(s)` lie in the elementary subgroup `E(A)` generate
 subgroups, and so does every full-weight torus point. The computation is therefore carried out for
 a homomorphism defined only on `E(A)`, and specialized to homomorphisms defined on all points. The
 general form covers endomorphisms built from Steinberg's presentation of `E(A)`, such as the
-exceptional isogenies, which are not known to extend to all points; on the full-weight datum they
+exceptional isogenies, which are constructed on `E(A)`; on the full-weight datum they
 act on the torus `TauCeti.DynkinType.scElementaryTorusPoints` with values in `E(A)`.
 
 ## Main results
