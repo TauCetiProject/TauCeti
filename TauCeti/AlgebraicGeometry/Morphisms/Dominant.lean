@@ -137,8 +137,8 @@ The generic stalk morphism used below is defined in
   `Scheme.Hom.functionFieldEquiv_symm_algebraMap_stalk_mem_range_of_specMap_comp_eq`:
   along a morphism from the spectrum of a local ring `R` compatible with the generic-point pullback
   of a dominant morphism inducing an isomorphism on generic stalks, the stalk at the closed-point
-  image maps into the image of `R` in the target function field. The homomorphism `φ` from `R` to
-  that field is not assumed injective, so this image can be a proper quotient of `R`.
+  image maps into the image of `R` in the target generic stalk `K(Y)`. The homomorphism `φ` from
+  `R` to that stalk is not assumed injective, so this image can be a proper quotient of `R`.
 
 ## References
 
@@ -567,7 +567,7 @@ theorem functionFieldMap_comp [IrreducibleSpace Z] (f : X ⟶ Y) (g : Y ⟶ Z) [
   rw [eq_comm, eq_functionFieldMap_iff, Spec.map_comp_assoc,
     SpecMap_functionFieldMap_fromSpecStalk, SpecMap_functionFieldMap_fromSpecStalk_assoc]
 
-/-- **A commuting square of dominant morphisms gives scalar towers of function fields.** If the
+/-- **A commuting square of dominant morphisms gives scalar towers of generic stalks.** If the
 dominant morphisms `πX : X' ⟶ X`, `f : X ⟶ Y`, `f' : X' ⟶ Y'` and `πY : Y' ⟶ Y` of irreducible
 schemes satisfy `πY ∘ f' = f ∘ πX`, then `f'^* ∘ πY^* = πX^* ∘ f^*`, so that, with the algebra
 structures given by the pullbacks of rational functions, the generic stalks form the scalar towers
@@ -790,7 +790,7 @@ theorem stalkClosedPointTo_comp_ofHom_of_specMap_comp_eq (f : X ⟶ Y) [IsDomina
   -- The stalk algebra at x is defined by specialization from x to the generic point.
   congr 2
 
-/-- Evaluation of the closed-point stalk map in the base function field. -/
+/-- Evaluation of the closed-point stalk map in the base generic stalk. -/
 theorem stalkClosedPointTo_comp_ofHom_of_specMap_comp_eq_apply (f : X ⟶ Y) [IsDominant f]
     [IsIso f.functionFieldMap] {R : Type u} [CommRing R] [IsLocalRing R]
     (φ : R →+* Y.functionField) (l : Spec (.of R) ⟶ X)
