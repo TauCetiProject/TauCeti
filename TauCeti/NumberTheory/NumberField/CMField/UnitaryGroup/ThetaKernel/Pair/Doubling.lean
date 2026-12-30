@@ -196,15 +196,12 @@ private theorem tsum_enorm_weilMatrixCoeff_eq_tsum_zeroTerm [DecidableEq (Infini
           T W Θ (W.doubledDatum hu c (W.pairWeilRep s s' 1 b h₄ h₇ (g', 1) f')
             (W.pairWeilRep s s' 1 b h₄ h₇ (g, 1) f))‖ₑ := by
   let e : unitaryGroupOf V.gram ≃ V.rationalPoints :=
-    (unitaryGroupOf.negInvEquiv V.gram).trans
-      ((MonoidHom.ofInjective V.rationalEmbedding_injective).trans
-        (MulEquiv.subgroupCongr V.rationalPoints_def.symm)).toEquiv
+    (unitaryGroupOf.negInvEquiv V.gram).trans V.rationalPointsEquiv.toEquiv
   rw [← e.tsum_eq]
   refine tsum_congr fun δ ↦ ?_
   have he : ((e δ : V.rationalPoints) : adelicUnitaryGroup E s) =
-      V.rationalEmbedding (unitaryGroupOf.negInvEquiv V.gram δ) := by
-    simp only [e, Equiv.trans_apply, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv,
-      MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply, MonoidHom.ofInjective_apply]
+      V.rationalEmbedding (unitaryGroupOf.negInvEquiv V.gram δ) :=
+    V.coe_rationalPointsEquiv _
   have hδε : ((δ : GL n E) : Matrix n n E) *
       (((unitaryGroupOf.negInvEquiv V.gram δ : GL n E) : Matrix n n E)) = -1 := by
     rw [unitaryGroupOf.coe_negInvEquiv, Units.val_neg, Matrix.mul_neg, Units.mul_inv]
@@ -243,9 +240,8 @@ private theorem exists_tsum_enorm_weilMatrixCoeff_le_of_nonempty
     V.lagrangian_graphSplitting_injective (coe_star_mul_self_eq_neg_one hu)
       (congrArg Subtype.val h)
   set Z : ℝ≥0∞ := ∑' δ : unitaryGroupOf V.gram, ‖(lagMap δ).property.zeroTerm T W Θ‖ₑ
-  have hZ : Z ≠ ∞ :=
-    ((tsum_comp_le_tsum_of_injective hlag_inj fun L ↦ ‖L.property.zeroTerm T W Θ‖ₑ).trans_lt
-      (ENNReal.tsum_coe_ne_top_iff_summable.2 (NNReal.summable_coe.1 hsum)).lt_top).ne
+  have hZ : Z ≠ ∞ := ne_top_of_le_ne_top (tsum_eNorm_ne_top_iff_summable_norm.2 hsum)
+    (tsum_comp_le_tsum_of_injective hlag_inj fun L ↦ ‖L.property.zeroTerm T W Θ‖ₑ)
   let D := W.doubledDatum (s := s) (s' := s') hu c
   refine ⟨Z * ‖D‖ₑ, ENNReal.mul_ne_top hZ eNorm_ne_top, fun b f' f g' g ↦ ?_⟩
   let d := D (W.pairWeilRep s s' 1 b h₄ h₇ (g', 1) f') (W.pairWeilRep s s' 1 b h₄ h₇ (g, 1) f)
