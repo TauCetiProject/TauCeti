@@ -51,8 +51,8 @@ of `M.ρ` are `K`-stable but not `𝔤`-stable in general, since `𝔤` moves `K
   is its own `σ`-isotypic component is its own `σ`-isotypic component.
 * `Representation.isotypicProjection_apply_eq_zero_of_mem`: the isotypic projection kills the
   isotypic components of the other irreducible representations.
-* `Representation.apply_isotypicProjection_apply`: the isotypic projection commutes with every
-  self-intertwiner.
+* `Representation.apply_isotypicProjection_apply`: the isotypic projections commute with every
+  intertwining map.
 * `Representation.exists_forall_asAlgebraHom_apply_eq_isotypicProjection`: on finitely many vectors
   the isotypic projection agrees with an element of `k[G]`.
 * `Representation.evalIntertwiningMap_injective`: for irreducible `σ` and `w ≠ 0`, evaluation at
@@ -417,14 +417,6 @@ open scoped MonoidAlgebra
 
 variable (ρ σ) [ρ.IsSemisimpleRepresentation] [σ.IsIrreducible]
 
-private theorem isSemisimpleModule_asModule : IsSemisimpleModule k[G] ρ.asModule :=
-  (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).1 ‹_›
-
-private theorem isSimpleModule_asModule : IsSimpleModule k[G] σ.asModule :=
-  (irreducible_iff_isSimpleModule_asModule σ).1 ‹_›
-
-attribute [local instance] isSemisimpleModule_asModule isSimpleModule_asModule
-
 /-- **The projection of a semisimple representation onto its `σ`-isotypic component**, for
 irreducible `σ`: the `G`-equivariant projection along the sum of the other isotypic components. No
 finiteness is assumed of `ρ` or `σ`. -/
@@ -440,14 +432,6 @@ private theorem isotypicProjection_apply (v : V) :
         (IsSemisimpleModule.isCompl_isotypicComponent_sSup_sdiff σ.asModule)
           (ρ.asModuleEquiv.symm v)) :=
   IntertwiningMap.equivLinearMapAsModule_symm_apply _ v
-
-private theorem apply_projection_asModule_apply (f : Module.End k[G] ρ.asModule) (x : ρ.asModule) :
-    f ((_root_.isotypicComponent k[G] ρ.asModule σ.asModule).projection _
-      (IsSemisimpleModule.isCompl_isotypicComponent_sSup_sdiff σ.asModule) x) =
-    (_root_.isotypicComponent k[G] ρ.asModule σ.asModule).projection _
-      (IsSemisimpleModule.isCompl_isotypicComponent_sSup_sdiff σ.asModule) (f x) :=
-  (Submodule.IsFullyInvariant.isotypicComponent k[G] ρ.asModule σ.asModule).apply_projection_apply
-    (isFullyInvariant_iff_sSup_isotypicComponents.2 ⟨_, Set.sdiff_subset, rfl⟩) _ f x
 
 /-- The isotypic projection takes values in the isotypic component. -/
 @[simp]
@@ -516,14 +500,23 @@ theorem isotypicProjection_apply_eq_zero_iff {v : V} :
 
 variable (σ)
 
-/-- The isotypic projection commutes with every self-intertwiner. -/
-theorem apply_isotypicProjection_apply (f : IntertwiningMap ρ ρ) (v : V) :
-    f (ρ.isotypicProjection σ v) = ρ.isotypicProjection σ (f v) := by
-  have hf (v : V) : f v = ρ.asModuleEquiv
-      (IntertwiningMap.equivLinearMapAsModule ρ ρ f (ρ.asModuleEquiv.symm v)) := by
-    rw [← IntertwiningMap.equivLinearMapAsModule_symm_apply, LinearEquiv.symm_apply_apply]
-  rw [isotypicProjection_apply, isotypicProjection_apply, hf, hf v, LinearEquiv.symm_apply_apply,
-    LinearEquiv.symm_apply_apply, apply_projection_asModule_apply]
+/-- The isotypic projections of semisimple representations commute with every intertwining map. -/
+theorem apply_isotypicProjection_apply {V' : Type*} [AddCommGroup V'] [Module k V']
+    {ρ' : Representation k G V'} [ρ'.IsSemisimpleRepresentation] (f : IntertwiningMap ρ ρ')
+    (v : V) : f (ρ.isotypicProjection σ v) = ρ'.isotypicProjection σ (f v) := by
+  -- `f` maps the kernel into the kernel, since it preserves the other isotypic components.
+  have hker (w : V) (hw : ρ.isotypicProjection σ w = 0) : ρ'.isotypicProjection σ (f w) = 0 := by
+    have hle : (⨆ U : {U : Subrepresentation ρ //
+          U.toRepresentation.IsIrreducible ∧ IsEmpty (σ.Equiv U.toRepresentation)},
+        ρ.isotypicComponent U.val.toRepresentation) ≤
+        LinearMap.ker ((ρ'.isotypicProjection σ).comp f).toLinearMap := iSup_le fun U w hw ↦
+      have := U.property.1
+      isotypicProjection_apply_eq_zero_of_mem U.property.2 (f.apply_mem_isotypicComponent_of_mem hw)
+    exact hle (isotypicProjection_apply_eq_zero_iff.1 hw)
+  have h := hker (v - ρ.isotypicProjection σ v) (by simp)
+  rw [map_sub, map_sub, (ρ'.isotypicProjection_apply_eq_self_iff σ).2
+    (f.apply_mem_isotypicComponent_of_mem (ρ.isotypicProjection_apply_mem σ v))] at h
+  exact (sub_eq_zero.1 h).symm
 
 /-- **The isotypic projection is locally given by the monoid algebra**: on any finite set of
 vectors it agrees with some element of `k[G]`, by Jacobson density. -/
@@ -534,7 +527,9 @@ theorem exists_forall_asAlgebraHom_apply_eq_isotypicProjection (s : Finset V) :
     { toFun := (_root_.isotypicComponent k[G] ρ.asModule σ.asModule).projection _
         (IsSemisimpleModule.isCompl_isotypicComponent_sSup_sdiff σ.asModule)
       map_add' := map_add _
-      map_smul' := fun f x ↦ (apply_projection_asModule_apply ρ σ f x).symm }
+      map_smul' := fun f x ↦ ((Submodule.IsFullyInvariant.isotypicComponent k[G] ρ.asModule
+        σ.asModule).apply_projection_apply
+          (isFullyInvariant_iff_sSup_isotypicComponents.2 ⟨_, Set.sdiff_subset, rfl⟩) _ f x).symm }
   obtain ⟨a, ha⟩ := jacobson_density F (s.image ρ.asModuleEquiv.symm)
   refine ⟨a, fun v hv ↦ ?_⟩
   have hF : ρ.isotypicProjection σ v = ρ.asModuleEquiv (F (ρ.asModuleEquiv.symm v)) :=

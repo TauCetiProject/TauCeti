@@ -52,7 +52,7 @@ theorem apply_mem_isotypicComponent_comp_mulSingle_of_mem (g : ∀ i, G i) {j : 
     · simp
     · simp [hij]
   have hcomm (x : G j) : Commute (Pi.mulSingle j x) (Function.update g j 1) := by
-    ext i
+    refine Pi.commute_iff.2 fun i ↦ ?_
     obtain rfl | hij := eq_or_ne i j
     · simp
     · simp [hij]

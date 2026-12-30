@@ -89,9 +89,10 @@ private theorem coe_lieOp (i : ι) (X : 𝔤 i) :
 private theorem commute_operators {i j : ι} (hij : i ≠ j) (a : operators hc hl M i)
     (b : operators hc hl M j) : Commute (a : Module.End k V) b := by
   have hmix {i j : ι} (hij : i ≠ j) (g : G i) (X : 𝔤 j) : Commute (M.ρ (p.compactMulSingle hc i g))
-      (LieModule.toEnd k L V (p.lieSingle hl j X)) := LinearMap.ext fun v ↦ by
-    simpa [mul_apply_eq_comp, ad_compactMulSingle_lieSingle_of_ne hc hl hij] using
-      M.map_lie (p.compactMulSingle hc i g) (p.lieSingle hl j X) v
+      (LieModule.toEnd k L V (p.lieSingle hl j X)) :=
+    (commute_iff_eq _ _).2 <| LinearMap.ext fun v ↦ by
+      simpa [mul_apply_eq_comp, ad_compactMulSingle_lieSingle_of_ne hc hl hij] using
+        M.map_lie (p.compactMulSingle hc i g) (p.lieSingle hl j X) v
   have hgen : ∀ x ∈ Set.range (fun g ↦ M.ρ (p.compactMulSingle hc i g)) ∪
       Set.range (fun X ↦ LieModule.toEnd k L V (p.lieSingle hl i X)),
       ∀ y ∈ Set.range (fun g ↦ M.ρ (p.compactMulSingle hc j g)) ∪
@@ -100,7 +101,7 @@ private theorem commute_operators {i j : ι} (hij : i ≠ j) (a : operators hc h
     · exact (commute_compactMulSingle_of_ne hc hij g h).map M.ρ
     · exact hmix hij g Y
     · exact (hmix hij.symm h X).symm
-    · refine LinearMap.ext fun v ↦ ?_
+    · refine (commute_iff_eq _ _).2 (LinearMap.ext fun v ↦ ?_)
       have h := lie_lie (p.lieSingle hl i X) (p.lieSingle hl j Y) v
       rw [lie_lieSingle_lieSingle_of_ne hl hij, zero_lie] at h
       simpa [mul_apply_eq_comp] using (sub_eq_zero.1 h.symm)
@@ -119,6 +120,10 @@ private def operatorRep : Representation k (∀ i, operators hc hl M i) V :=
 private theorem operatorRep_mulSingle (i : ι) (a : operators hc hl M i) :
     operatorRep hc hl M (Pi.mulSingle i a) = a :=
   MonoidHom.noncommPiCoprod_mulSingle _ _ _
+
+private theorem operatorRep_comp_mulSingle (i : ι) (a : operators hc hl M i) :
+    (operatorRep hc hl M).comp (MonoidHom.mulSingle _ i) a = a :=
+  operatorRep_mulSingle hc hl M i a
 
 private theorem operatorRep_comp_piMap_compactOp :
     (operatorRep hc hl M).comp (MonoidHom.piMap (compactOp hc hl M)) =
@@ -180,12 +185,12 @@ private def factorSubmodule (i : ι)
       { S.toSubmodule with
         lie_mem := fun {X v} hv ↦ by
           have h := S.apply_mem_toSubmodule (lieOp hc hl M i X) hv
-          rwa [MonoidHom.comp_apply, MonoidHom.mulSingle_apply, operatorRep_mulSingle,
-            coe_lieOp, LieModule.toEnd_apply_apply, ← factor_lie hl] at h }
+          rwa [operatorRep_comp_mulSingle, coe_lieOp, LieModule.toEnd_apply_apply,
+            ← factor_lie hl] at h }
     apply_mem := fun g v hv ↦ by
       have h := S.apply_mem_toSubmodule (compactOp hc hl M i g) hv
-      rwa [MonoidHom.comp_apply, MonoidHom.mulSingle_apply, operatorRep_mulSingle, coe_compactOp,
-        ← MonoidHom.comp_apply, ← factor_ρ p hc hl M] at h }
+      rwa [operatorRep_comp_mulSingle, coe_compactOp, ← MonoidHom.comp_apply,
+        ← factor_ρ p hc hl M] at h }
 
 /-- The identity map from `factorSubmodule` to the subspace it is built from. -/
 private def factorSubmoduleEquiv (i : ι)
@@ -219,10 +224,8 @@ private theorem factorSubmoduleEquiv_ρ {i : ι}
   let := p.factorLieRingModule hl V i
   let := p.factorLieModule hl V i
   intro x
-  refine Subtype.ext ?_
-  rw [Subrepresentation.coe_toRepresentation_apply, MonoidHom.comp_apply, MonoidHom.mulSingle_apply,
-    operatorRep_mulSingle, coe_compactOp, factorSubmoduleEquiv_apply_coe,
-    factorSubmoduleEquiv_apply_coe, submodule_ρ_apply_coe, factor_ρ, MonoidHom.comp_apply]
+  exact Subtype.ext <| by
+    simp [operatorRep_mulSingle, coe_compactOp, factorSubmoduleEquiv_apply_coe]
 
 private theorem factorSubmoduleEquiv_lie {i : ι}
     {S : Subrepresentation ((operatorRep hc hl M).comp (MonoidHom.mulSingle _ i))} (X : 𝔤 i) :
@@ -234,10 +237,8 @@ private theorem factorSubmoduleEquiv_lie {i : ι}
   let := p.factorLieRingModule hl V i
   let := p.factorLieModule hl V i
   intro x
-  refine Subtype.ext ?_
-  rw [Subrepresentation.coe_toRepresentation_apply, MonoidHom.comp_apply, MonoidHom.mulSingle_apply,
-    operatorRep_mulSingle, coe_lieOp, LieModule.toEnd_apply_apply, factorSubmoduleEquiv_apply_coe,
-    factorSubmoduleEquiv_apply_coe, LieSubmodule.coe_bracket, factor_lie]
+  exact Subtype.ext <| by
+    simp [operatorRep_mulSingle, coe_lieOp, factorSubmoduleEquiv_apply_coe, factor_lie]
 
 private theorem isIrreducible_factorSubmodule {i : ι}
     {S : Subrepresentation ((operatorRep hc hl M).comp (MonoidHom.mulSingle _ i))}

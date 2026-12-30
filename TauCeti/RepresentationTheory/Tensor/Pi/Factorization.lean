@@ -90,7 +90,7 @@ private theorem apply_asAlgebraHom_apply (he : IsCornerFamily τ e) {i j : ι} (
 private theorem commute_apply (he : IsCornerFamily τ e) {i j : ι} (hij : i ≠ j) :
     Commute (e i) (e j) := by
   classical
-  refine LinearMap.ext fun v ↦ ?_
+  refine (commute_iff_eq _ _).2 (LinearMap.ext fun v ↦ ?_)
   obtain ⟨a, ha⟩ := he.exists_asAlgebraHom j {v, e i v}
   rw [mul_apply_eq_comp, mul_apply_eq_comp, ← ha v (by simp), ← ha (e i v) (by simp),
     he.apply_asAlgebraHom_apply hij]
@@ -271,7 +271,7 @@ end FiniteDimensional
 section JointIsotypic
 
 variable [Finite ι] [IsAlgClosed k]
-/-- **Joint isotypic components are finite-dimensional.** Let `τ` be a semisimple locally finite
+/-- Joint isotypic components are finite-dimensional. Let `τ` be a semisimple locally finite
 representation, with finite multiplicities, of a finite product of monoids over an algebraically
 closed field. The vectors which are `U j`-isotypic under the factor `G j` for every `j` form a
 finite-dimensional space: it is the isotypic component of the external tensor product of the
@@ -345,9 +345,9 @@ private theorem isCornerFamily_isotypicProjection
     let f : IntertwiningMap ((τ.comp (MonoidHom.piMap φ)).comp (MonoidHom.mulSingle H i))
         ((τ.comp (MonoidHom.piMap φ)).comp (MonoidHom.mulSingle H i)) :=
       (τ (Pi.mulSingle j g)).intertwiningMap_of_isIntertwiningMap _ _ fun h v ↦ by
-        rw [MonoidHom.comp_assoc, MonoidHom.piMap_comp_mulSingle, ← MonoidHom.comp_assoc]
-        exact LinearMap.congr_fun (commute_apply_mulSingle hij.symm g (φ i h)) v
-    exact LinearMap.ext fun v ↦ (apply_isotypicProjection_apply (σ i) f v).symm
+        simpa using LinearMap.congr_fun (commute_apply_mulSingle hij.symm g (φ i h)).eq v
+    exact (commute_iff_eq _ _).2 <| LinearMap.ext fun v ↦
+      (apply_isotypicProjection_apply (σ i) f v).symm
   exists_asAlgebraHom j s := by
     obtain ⟨a, ha⟩ := exists_forall_asAlgebraHom_apply_eq_isotypicProjection
       (ρ := (τ.comp (MonoidHom.piMap φ)).comp (MonoidHom.mulSingle H j)) (σ j) s
@@ -394,9 +394,7 @@ private theorem hasFiniteMultiplicities_piCyclicFactor_comp [Finite ι] [IsAlgCl
   refine hasFiniteMultiplicities_of_finiteDimensional_isotypicComponent fun X hX ↦ ?_
   let f : IntertwiningMap ((piCyclicFactor τ u i).toRepresentation.comp (φ i))
       ((τ.comp (MonoidHom.piMap φ)).comp (MonoidHom.mulSingle H i)) :=
-    (piCyclicFactor τ u i).toSubmodule.subtype.intertwiningMap_of_isIntertwiningMap _ _ fun h x ↦ by
-      rw [MonoidHom.comp_assoc, MonoidHom.piMap_comp_mulSingle, ← MonoidHom.comp_assoc]
-      exact (piCyclicFactor τ u i).coe_toRepresentation_apply (φ i h) x
+    (piCyclicFactor τ u i).toSubmodule.subtype.intertwiningMap_of_isIntertwiningMap _ _ fun h x ↦ by simp
   obtain ⟨Y, hY, hfY⟩ :=
     f.exists_isIrreducible_forall_apply_mem_isotypicComponent Subtype.val_injective hX
   -- The `X`-isotypic component is `Y`-isotypic under `H i`, `U j`-isotypic under the other `H j`.

@@ -62,6 +62,8 @@ modules over the group algebra, carried across the supremum by
   map out of a semisimple representation is semisimple.
 * `Representation.Equiv.isSemisimpleRepresentation_iff`: an equivalence of representations
   preserves and reflects semisimplicity.
+* `Representation.isSemisimpleModule_asModule`: the module over the monoid algebra attached to a
+  semisimple representation is semisimple.
 * `Representation.isSemisimpleRepresentation_trivial`: a trivial representation is semisimple, in
   every characteristic.
 * `Representation.isSemisimpleRepresentation_dual`: the dual of a finite-dimensional semisimple
@@ -88,6 +90,11 @@ open scoped MonoidAlgebra
 
 variable {k G V W : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V] [AddCommGroup W]
   [Module k W] {ρ : Representation k G W}
+
+/-- The module over the monoid algebra attached to a semisimple representation is semisimple. -/
+instance Representation.isSemisimpleModule_asModule [ρ.IsSemisimpleRepresentation] :
+    IsSemisimpleModule k[G] ρ.asModule :=
+  (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).1 ‹_›
 
 /-- **A representation embedding into a semisimple one is semisimple.** If `f : σ → ρ` is an
 injective intertwining map and `ρ` is semisimple, then `σ` is semisimple. -/
