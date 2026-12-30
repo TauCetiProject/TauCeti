@@ -70,7 +70,7 @@ def Hom.levelDiagonal
             (w - n - 1) := by
           simpa only [G, InternalGrading.ofDecomposition_piece] using
             (shift w a ha).isHomogeneous n
-        simpa only [Module.End.smul_def] using
+        simpa only [G, LinearMap.toFun_eq_coe, Module.End.smul_def] using
           G.homogeneousPart_apply_smul G f.toLinearMap 0 (w - n - 1) ((B.field a)[[n]])
             (fun y ↦ f.map_ncoeff_field_apply a n y)
             (fun _ _ hy ↦ by simpa only [Module.End.smul_def] using hmode.map_mem hy)
