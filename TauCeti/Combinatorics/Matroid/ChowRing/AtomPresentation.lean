@@ -139,6 +139,10 @@ theorem xWithTop_mul_xWithTop_eq_zero_of_not_le_of_not_le {F G : M.Flat}
   rw [xWithTop_of_ne_top hF, xWithTop_of_ne_top hG]
   exact x_mul_x_eq_zero_of_not_le_of_not_le hFG hGF
 
+private theorem Ici_closure_singleton {e : α} (he : e ∈ M.E) :
+    Ici (Flat.closure M {e}) = {F : M.Flat | e ∈ F} :=
+  Set.ext fun _ ↦ (Flat.closure_le_iff (singleton_subset_iff.2 he)).trans singleton_subset_iff
+
 variable [Finite M.Flat]
 
 private theorem alpha_eq_finsum_ne_top {e : α} (he : M.IsNonloop e) :
@@ -149,11 +153,8 @@ private theorem alpha_eq_finsum_ne_top {e : α} (he : M.IsNonloop e) :
 theorem finsum_xWithTop_eq_zero {A : M.Flat} (hA : IsAtom A) :
     ∑ᶠ F ∈ Ici A, (xWithTop F : M.ChowRing R) = 0 := by
   obtain ⟨e, he, rfl⟩ := Flat.isAtom_iff_exists_isNonloop.1 hA
-  have hs : Ici (Flat.closure M {e}) = {F : M.Flat | e ∈ F} :=
-    Set.ext fun _ ↦ (Flat.closure_le_iff (singleton_subset_iff.2 he.mem_ground)).trans
-      singleton_subset_iff
-  rw [hs, finsum_mem_eq_add_finsum_mem_ne_top he.mem_ground, xWithTop_top,
-    alpha_eq_finsum_ne_top he, neg_add_eq_zero]
+  rw [Ici_closure_singleton he.mem_ground, finsum_mem_eq_add_finsum_mem_ne_top he.mem_ground,
+    xWithTop_top, alpha_eq_finsum_ne_top he, neg_add_eq_zero]
   exact finsum_mem_congr rfl fun _ h ↦ (xWithTop_of_ne_top h.2).symm
 
 omit [Finite M.Flat] in
@@ -216,10 +217,7 @@ private theorem atomClass_mul_atomClass {F G : M.Flat} (hFG : ¬F ≤ G) (hGF : 
 private theorem finsum_atomClass_eq_zero {e : α} (he : M.IsNonloop e) :
     ∑ᶠ F ∈ {F : M.Flat | e ∈ F}, atomClass (R := R) F = 0 := by
   have hA := Flat.isAtom_closure_singleton_iff.2 he
-  have hs : Ici (Flat.closure M {e}) = {F : M.Flat | e ∈ F} :=
-    Set.ext fun _ ↦ (Flat.closure_le_iff (singleton_subset_iff.2 he.mem_ground)).trans
-      singleton_subset_iff
-  rw [← hs, ← finsum_nonbot atomClass (by simp [atomClass])]
+  rw [← Ici_closure_singleton he.mem_ground, ← finsum_nonbot atomClass (by simp [atomClass])]
   have h := Ideal.Quotient.eq_zero_iff_mem.2 <| Ideal.subset_span <|
     (mem_atomChowRelations_iff M R).2 (.inr ⟨_, hA, rfl⟩)
   rw [TauCeti.map_finsum_mem _ _ (toFinite _)] at h
@@ -359,7 +357,7 @@ private theorem mul_finsum_xWithTop_pow_eq_zero {n : ℕ} {F G : M.Flat} (hFG : 
       have := TauCeti.isSubmodular_grade.apply H G
       have := grade_strictMono (𝕆 := ℕ) hlt
       omega
-    have hsup : H < H ⊔ G := lt_of_le_not_ge le_sup_left fun hle ↦ hGH (le_sup_right.trans hle)
+    have hsup : H < H ⊔ G := left_lt_sup.mpr hGH
     rw [xWithTop_mul_finsum_pow_sup hGH, ih hsup hgap
       (fun _ ↦ xWithTop_mul_xWithTop_eq_zero_of_not_le_of_not_le), mul_zero]
 
