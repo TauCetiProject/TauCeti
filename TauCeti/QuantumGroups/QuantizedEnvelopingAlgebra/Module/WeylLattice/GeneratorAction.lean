@@ -419,7 +419,8 @@ theorem isGreatest_baseChangeWeylLatticeRadicalOfSubsingleton :
       (S.smul_mem _ hx) hj)
 
 variable (k) in
-/-- The Jacobson radical of `k ⊗_A V_A(λ)`. -/
+/-- **The Jacobson radical of `k ⊗_A V_A(λ)`** is `baseChangeWeylLatticeRadicalOfSubsingleton`: the
+vectors `x` with `[n choose j]_(vᵢ) x_j = 0` for all `j`. -/
 theorem jacobson_baseChange_weylLattice_of_subsingleton :
     Module.jacobson (k ⊗[ℤ[T;T⁻¹]] integralForm D K) (k ⊗[ℤ[T;T⁻¹]] weylLattice D K lam) =
       baseChangeWeylLatticeRadicalOfSubsingleton hn k :=

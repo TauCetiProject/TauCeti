@@ -56,8 +56,8 @@ section Generators
 
 variable {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K]
 
-/-- A subalgebra which contains the `Eᵢ^(n)`, the `Fᵢ^(n)` and the `[K_y; c choose n]` contains
-`U_A`. -/
+/-- If `v` is not a root of unity in `K`, a subalgebra which contains the `Eᵢ^(n)`, the `Fᵢ^(n)` and
+the `[K_y; c choose n]` contains `U_A`. -/
 private theorem integralForm_le_of_mem (hv : IsGenericQuantumParameter (laurentParameter K))
     {S : Subalgebra ℤ[T;T⁻¹] (QuantizedEnvelopingAlgebra D (laurentParameter K))}
     (hE : ∀ i n, quantumDividedPower (laurentParameter K ^ D.symmetrizer i)
@@ -112,9 +112,9 @@ theorem adjoin_one_tmul_generators_eq_top
   rintro _ ⟨⟨_, _⟩, (⟨⟨i, m⟩, rfl⟩ | ⟨⟨i, m⟩, rfl⟩) | ⟨⟨y, c, m⟩, rfl⟩, rfl⟩
   exacts [.inl ⟨i, m, rfl⟩, .inr (.inl ⟨i, m, rfl⟩), .inr (.inr ⟨y, c, m, rfl⟩)]
 
-/-- An `R`-submodule of a module over `R ⊗_A U_A` which is stable under `1 ⊗ x`, for `x` in the
-three families of generators `Eᵢ^(m)`, `Fᵢ^(m)` and `[K_y; c choose m]` of `U_A`, is stable under
-`R ⊗_A U_A`. -/
+/-- If `v` is not a root of unity in `K`, an `R`-submodule of a module over `R ⊗_A U_A` which is
+stable under `1 ⊗ x`, for `x` in the three families of generators `Eᵢ^(m)`, `Fᵢ^(m)` and
+`[K_y; c choose m]` of `U_A`, is stable under `R ⊗_A U_A`. -/
 theorem smul_mem_of_forall_generators_smul_mem {M : Type*} [AddCommMonoid M] [Module R M]
     [Module (R ⊗[ℤ[T;T⁻¹]] integralForm D K) M] [IsScalarTower R (R ⊗[ℤ[T;T⁻¹]] integralForm D K) M]
     (hv : IsGenericQuantumParameter (laurentParameter K)) {S : Submodule R M}
