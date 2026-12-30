@@ -7,11 +7,11 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SourceForms
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LatticeShift
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LevelPrime.Reduction
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LevelPrime.Induced
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.SplitSet
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.ResidueOverN
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data.ResidueAddChar
+public import TauCeti.NumberTheory.NumberField.SplitsCompletely.PiIntegers
 public import TauCeti.NumberTheory.ThetaLift.UpOperator
 
 /-!
@@ -20,12 +20,15 @@ public import TauCeti.NumberTheory.ThetaLift.UpOperator
 Let `D` be admissible data, `ι : ℂ → F` an embedding into a normed division ring over `ℚ_N`, and
 `Σ_N` the conjugates of the primes above the level prime `N` induced through `ι`
 (`TauCeti.OneSidedBound.AdmissibleData.conjInducedLevelPlaces`). Write `F_N = ∏_{w ∈ Σ_N} E_w`
-and `𝒪_N = ∏_{w ∈ Σ_N} 𝒪_w` for its integers, with the reduction `𝒪_N → (ℤ/N)^{Σ_N}`
-(`TauCeti.OneSidedBound.AdmissibleData.levelPrimeReduction`).
+and `𝒪_N = ∏_{w ∈ Σ_N} 𝒪_w` for its integers. Every place of `Σ_N` lies above `N`, which splits
+completely, so reduction at every place is a reduction `𝒪_N → (ℤ/N)^{Σ_N}`
+(`TauCeti.OneSidedBound.AdmissibleData.levelPrimeReduction`), the case `S = Σ_N` of
+`IsDedekindDomain.FiniteAdeleRing.piIntegersToZMod`.
 
-The group `GL_{n₀}(F_N)` acts on the forms on the definite source space `X₀` by right translation
-through the embedding at the split places `Σ_N`, conjugated by the base point
-`δ₀ = levelLatticeShift Σ_N l`, `l` the marked row. So a matrix is read in a basis of the lattice
+The group `GL_{n₀}(F_N)` acts on the functions on the definite source space `X₀` coinduced from
+the source weight (the forms are their smooth vectors) by right translation through the embedding
+at the split places `Σ_N`, conjugated by the base point `δ₀ = levelLatticeShift Σ_N l`, `l` the
+marked row. So a matrix is read in a basis of the lattice
 `L₀ = δ₀ 𝒪^{n₀}` at `Σ_N`. On this representation the operator `Up` is the operator
 `TauCeti.ThetaLift.upOperator` for `diag(1, …, 1, N⁻¹)` at the marked row, a chosen `Up`-family and
 the additive character `ψ_N(c) = ψ₀(-c/N)` of `(ℤ/N)^{Σ_N}`, where `ψ₀` is the self-dual character
@@ -39,20 +42,17 @@ where `m = 2 ^ D.e` is the length of the chain and `𝒪_ι = {z : ℂ | ‖ι z
 
 ## Main definitions
 
+* `TauCeti.OneSidedBound.AdmissibleData.levelPrimeReduction`: the reduction `𝒪_N → (ℤ/N)^{Σ_N}`.
 * `TauCeti.OneSidedBound.AdmissibleData.levelPrimeEmbed`: `GL_{n₀}(F_N) → G_f`, read in a basis
   of `L₀`.
-* `TauCeti.OneSidedBound.AdmissibleData.levelPrimeFormRep`: the forms on `X₀` as a representation
-  of `GL_{n₀}(F_N)`.
-* `TauCeti.WeilData.residueAddChar`: the additive character `c ↦ ψ₀(-c/N)` of `(ℤ/N)^S` for
-  any finite set `S` of finite places; `ψ_N` is the case `S = Σ_N`.
+* `TauCeti.OneSidedBound.AdmissibleData.levelPrimeFormRep`: the coinduced functions on `X₀` as a
+  representation of `GL_{n₀}(F_N)`.
 * `TauCeti.OneSidedBound.AdmissibleData.levelPrimeUpFamily`: a chosen `Up`-family.
 * `TauCeti.OneSidedBound.AdmissibleData.levelPrimeUp`: the operator `Up`.
 * `TauCeti.OneSidedBound.AdmissibleData.upIntegralForms`: the module `𝒜′`.
 
 ## Main results
 
-* `TauCeti.residueOverN_add_sub_mem_integralAdeles`: `c/N + c'/N - (c + c')/N` is integral, so
-  `TauCeti.WeilData.residueAddChar` is additive.
 * `TauCeti.OneSidedBound.AdmissibleData.levelPrimeEmbed_injective`: the embedding is injective.
 * `TauCeti.OneSidedBound.AdmissibleData.isUpFamily_levelPrimeUpFamily`: the chosen family is an
   `Up`-family; it is the identity off the vectors with unit marked entry
@@ -62,8 +62,9 @@ where `m = 2 ^ D.e` is the length of the chain and `𝒪_ι = {z : ℂ | ‖ι z
 ## References
 
 This follows `New.Data.conjEmbedGL`, `New.Data.formRepAtN` and `New.Data.upIntegralForms` of
-`grh/src/New/UpperBound/Divisibility/SetupAtLevel.lean`, and `New.IsSplitLevel.psiN` and
-`New.IsSplitLevel.upOperator` of `grh/src/New/UpperBound/Objects/LiftLawsModuloN.lean`, in
+`grh/src/New/UpperBound/Divisibility/SetupAtLevel.lean`, and `New.IsSplitLevel.reduction`,
+`New.IsSplitLevel.psiN` and `New.IsSplitLevel.upOperator` of
+`grh/src/New/UpperBound/Objects/LiftLawsModuloN.lean`, in
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
@@ -73,70 +74,6 @@ public noncomputable section
 open IsDedekindDomain HeightOneSpectrum FiniteAdeleRing Matrix NumberField
 open TauCeti.DualWeylModule
 open scoped NNReal
-
-namespace TauCeti
-
-section ResidueAddChar
-
-variable {E : Type*} [Field E] [NumberField E]
-
-/-- The finite adele `c / N + c' / N - (c + c') / N` is integral: at a place `w` of `S` it is the
-carry `⌊(c_w + c'_w) / N⌋`, `c_w` and `c'_w` read in `[0, N)`, and it vanishes elsewhere. -/
-theorem residueOverN_add_sub_mem_integralAdeles {S : Finset (HeightOneSpectrum (𝓞 E))} {N : ℕ}
-    (c c' : S → ZMod N) :
-    residueOverN S N c + residueOverN S N c' - residueOverN S N (c + c') ∈
-      integralAdeles (𝓞 E) E := by
-  refine mem_integralAdeles.2 fun v ↦ ?_
-  by_cases hv : v ∈ S
-  · obtain ⟨w, rfl⟩ : ∃ w : S, (w : HeightOneSpectrum (𝓞 E)) = v := ⟨⟨v, hv⟩, rfl⟩
-    have key : ((c w).val : E) / N + ((c' w).val : E) / N - (((c + c') w).val : E) / N =
-        (((c w).val + (c' w).val) / N : ℕ) := by
-      rcases eq_or_ne N 0 with rfl | hN
-      · simp
-      have : NeZero N := ⟨hN⟩
-      have hmod := congrArg (Nat.cast : ℕ → E) (Nat.mod_add_div ((c w).val + (c' w).val) N)
-      push_cast at hmod
-      rw [Pi.add_apply, ZMod.val_add]
-      field_simp
-      linear_combination -hmod
-    rw [FiniteAdeleRing.sub_apply, FiniteAdeleRing.add_apply, residueOverN_apply_of_mem,
-      residueOverN_apply_of_mem, residueOverN_apply_of_mem, ← map_add, ← map_sub, key,
-      map_natCast]
-    exact natCast_mem _ _
-  · rw [FiniteAdeleRing.sub_apply, FiniteAdeleRing.add_apply, residueOverN_apply_of_notMem _ hv,
-      residueOverN_apply_of_notMem _ hv, residueOverN_apply_of_notMem _ hv, add_zero, sub_zero]
-    exact zero_mem _
-
-namespace WeilData
-
-variable [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
-
-/-- The additive character `c ↦ ψ₀(-c/N)` of `(ℤ/N)^S` for a finite set `S` of finite places,
-where `ψ₀` is the self-dual character of the finite adeles and `c / N` is the finite adele
-`TauCeti.residueOverN`, with component `c_w / N` at `w ∈ S`, `c_w` read in `[0, N)`, and `0`
-elsewhere. It is additive since the carries of `c_w + c'_w` form an integral adele, on which `ψ₀`
-is trivial. -/
-def residueAddChar (S : Finset (HeightOneSpectrum (𝓞 E))) (N : ℕ) : AddChar (S → ZMod N) ℂ where
-  toFun c := W.selfDualAddChar (-residueOverN S N c)
-  map_zero_eq_one' := by simp
-  map_add_eq_mul' c c' := by
-    rw [show -residueOverN S N (c + c') = -residueOverN S N c + -residueOverN S N c' +
-        (residueOverN S N c + residueOverN S N c' - residueOverN S N (c + c')) by abel,
-      AddChar.map_add_eq_mul,
-      W.selfDualAddChar_eq_one_of_mem (residueOverN_add_sub_mem_integralAdeles c c'), mul_one,
-      AddChar.map_add_eq_mul, Circle.coe_mul]
-
-/-- The defining formula of the character `c ↦ ψ₀(-c/N)` of `(ℤ/N)^S`. -/
-@[simp]
-theorem residueAddChar_apply (S : Finset (HeightOneSpectrum (𝓞 E))) (N : ℕ) (c : S → ZMod N) :
-    W.residueAddChar S N c = W.selfDualAddChar (-residueOverN S N c) :=
-  (rfl)
-
-end WeilData
-
-end ResidueAddChar
-
-end TauCeti
 
 namespace TauCeti.OneSidedBound.AdmissibleData
 
@@ -153,6 +90,12 @@ variable {F : Type*} [NormedDivisionRing F] [Fact D.N.Prime] [NormedAlgebra ℚ_
 
 local notation "Σ_N" =>
   ((D.conjInducedLevelPlaces ι : Finset (HeightOneSpectrum (𝓞 E))) : Set (HeightOneSpectrum (𝓞 E)))
+
+/-- The reduction `∏_{w ∈ Σ_N} 𝒪_w → (ℤ/N)^{Σ_N}`: every place of `Σ_N` lies above the level
+prime `N`, which splits completely, so its residue field is `ℤ/N`. -/
+abbrev levelPrimeReduction : piIntegers E Σ_N →+* (Σ_N → ZMod D.N) :=
+  piIntegersToZMod E Σ_N (fun _ hw ↦ liesOver_of_mem_conjInducedLevelPlaces (Finset.mem_coe.mp hw))
+    D.ncard_primesOver_levelPrime
 
 /-- The embedding `GL_{n₀}(∏_{w ∈ Σ_N} E_w) → G_f` at the split places `Σ_N`, conjugated by the
 base point `δ₀ = levelLatticeShift Σ_N l`: a matrix `a` goes to `δ₀ i_{Σ_N}(a) δ₀⁻¹`, so `a` is read
@@ -194,7 +137,7 @@ whose reductions have `y` as marked column and marked row, whenever the marked e
 unit, and the identity on the other vectors, which `Up` does not use. -/
 def levelPrimeUpFamily (y : Fin n₀ → Σ_N → ZMod D.N) : GL (Fin n₀) (piIntegers E Σ_N) :=
   if IsUnit (y D.sourceRow) then
-    (ThetaLift.exists_isUpFamily (D.levelPrimeReduction ι) (D.levelPrimeReduction_surjective ι)
+    (ThetaLift.exists_isUpFamily (D.levelPrimeReduction ι) (piIntegersToZMod_surjective _ _)
       D.sourceRow).choose y
   else 1
 
@@ -208,7 +151,7 @@ theorem levelPrimeUpFamily_of_not_isUnit {y : Fin n₀ → Σ_N → ZMod D.N}
 theorem isUpFamily_levelPrimeUpFamily :
     ThetaLift.IsUpFamily (D.levelPrimeReduction ι) D.sourceRow (D.levelPrimeUpFamily ι) := by
   have h := (ThetaLift.exists_isUpFamily (D.levelPrimeReduction ι)
-    (D.levelPrimeReduction_surjective ι) D.sourceRow).choose_spec
+    (piIntegersToZMod_surjective _ _) D.sourceRow).choose_spec
   exact ⟨fun y hy ↦ by rw [levelPrimeUpFamily, ite_eq_left hy]; exact h.col_eq y hy,
     fun y hy ↦ by rw [levelPrimeUpFamily, ite_eq_left hy]; exact h.row_eq y hy⟩
 
@@ -216,23 +159,24 @@ variable [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))]
   [∀ τ : InfinitePlace (P.hostField (22 * D.e)),
     DecidableEq (BoundedSSYT ((3 : ℕ) ^ D.e' + 1 - 2 ^ D.e) (D.sourceWeightDiagram τ))]
 
-/-- The forms on `X₀` of the source weight, the ambient space of the source forms, as a
-representation of `GL_{n₀}(∏_{w ∈ Σ_N} E_w)` acting by right translation in a basis of `L₀`. -/
+/-- The functions on `X₀` coinduced from the source weight, whose smooth vectors are the forms, as
+a representation of `GL_{n₀}(∏_{w ∈ Σ_N} E_w)` acting by right translation in a basis of `L₀`. -/
 def levelPrimeFormRep : Representation ℂ (GL (Fin n₀) (∀ w : Σ_N, w.val.adicCompletion E))
     (Representation.coindV (X₀).finiteRationalEmbedding
       ((X₀).coefficientRep D.sourceWeightRep)) :=
   (Representation.coind (X₀).finiteRationalEmbedding ((X₀).coefficientRep D.sourceWeightRep)).comp
     (D.levelPrimeEmbed ι)
 
-/-- The action at `Σ_N` in a basis of `L₀` is the right translation action of `G_f` on the forms
-on `X₀`, composed with the embedding at `Σ_N`. -/
+/-- The action at `Σ_N` in a basis of `L₀` is the right translation action of `G_f` on the
+coinduced functions on `X₀`, composed with the embedding at `Σ_N`. -/
 theorem levelPrimeFormRep_def :
     D.levelPrimeFormRep ι =
       (Representation.coind (X₀).finiteRationalEmbedding
         ((X₀).coefficientRep D.sourceWeightRep)).comp (D.levelPrimeEmbed ι) :=
   (rfl)
 
-/-- A matrix `a` at `Σ_N` acts on forms on `X₀` by right translation by `δ₀ i_{Σ_N}(a) δ₀⁻¹`. -/
+/-- A matrix `a` at `Σ_N` acts on coinduced functions on `X₀` by right translation by
+`δ₀ i_{Σ_N}(a) δ₀⁻¹`. -/
 theorem levelPrimeFormRep_apply_apply (a : GL (Fin n₀) (∀ w : Σ_N, w.val.adicCompletion E))
     (φ : Representation.coindV (X₀).finiteRationalEmbedding
       ((X₀).coefficientRep D.sourceWeightRep)) (g : finiteAdelicUnitaryGroup E (Fin n₀)) :
@@ -240,7 +184,8 @@ theorem levelPrimeFormRep_apply_apply (a : GL (Fin n₀) (∀ w : Σ_N, w.val.ad
   simp [levelPrimeFormRep]
 
 open Classical in
-/-- **The operator `Up` at the level prime** on the forms on `X₀`:
+/-- **The operator `Up` at the level prime** on the functions on `X₀` coinduced from the source
+weight:
 `Up = π(diag(1, …, 1, N⁻¹)) ∑_y ψ_N(y_l) π(g_y)`, where `π` is the action of `GL` at `Σ_N` in a
 basis of `L₀`, `N⁻¹` sits at the marked row `l`, `g` is the chosen `Up`-family and `y` runs over
 the vectors of `((ℤ/N)^{Σ_N})^{n₀}` whose marked entry `y_l` is a unit. -/
