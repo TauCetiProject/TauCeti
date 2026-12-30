@@ -149,16 +149,18 @@ theorem bijOn_sphere [MetricSpace X] {δ : ℝ≥0 → X → X}
     rw [(hδ r hr).dist_vertex, Metric.mem_sphere.mp hu, mul_one]
   constructor
   · rintro ⟨r, u⟩ ⟨hr, hu⟩
-    change δ r u ≠ o
+    apply Set.mem_compl_singleton_iff.mpr
     rw [← dist_pos, radius r hr hu]
-    exact hr
+    exact NNReal.coe_pos.mpr (Set.mem_Ioi.mp hr)
   constructor
   · rintro ⟨r, u⟩ ⟨hr, hu⟩ ⟨s, v⟩ ⟨hs, hv⟩ (h : δ r u = δ s v)
     have hrs : r = s := NNReal.eq (by rw [← radius r hr hu, h, radius s hs hv])
     subst s
     exact Prod.ext rfl ((cancel r hr).injective h)
   · intro x hx
-    have hr : 0 < nnDist x o := dist_pos.mpr (show x ≠ o from hx)
+    have hr : 0 < nnDist x o := by
+      rw [← NNReal.coe_pos, coe_nnDist, dist_pos]
+      exact Set.mem_compl_singleton_iff.mp hx
     refine ⟨(nnDist x o, δ (nnDist x o)⁻¹ x), ⟨hr, ?_⟩, ?_⟩
     · rw [Metric.mem_sphere, (hδ _ (inv_pos.mpr hr)).dist_vertex, dist_nnDist]
       exact_mod_cast inv_mul_cancel₀ hr.ne'
