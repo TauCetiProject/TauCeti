@@ -36,6 +36,8 @@ the square of the index.
 ## Main results
 
 * `LinearMap.BilinForm.gramDet_eq_det_toMatrix`: on a basis it is the determinant of the form.
+* `Matrix.gramDet_toBilin'_col`: for the form of a matrix `G` and the columns of a matrix `Y` it is
+  `det (Yᵀ G Y)`.
 * `RingHom.map_gramDet`: ring homomorphisms commute with Gram determinants.
 * `LinearMap.BilinForm.existsUnique_forall_apply_sum_smul_eq`: if the Gram determinant of `v` is a
   unit, a combination of the `vᵢ` is determined by its pairings with the `vⱼ`, which are arbitrary.
@@ -84,6 +86,16 @@ theorem gramDet_eq_det_toMatrix (B : BilinForm R M) (b : Basis ι R M) :
   congr 1
   ext i j
   rw [of_apply, BilinForm.toMatrix_apply]
+
+/-- The Gram determinant of the columns of a matrix `Y` for the bilinear form of a matrix `G` is
+`det (Yᵀ G Y)`. -/
+theorem _root_.Matrix.gramDet_toBilin'_col {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (G : Matrix κ κ R) (Y : Matrix κ ι R) :
+    (Matrix.toBilin' G).gramDet Y.col = (Yᵀ * G * Y).det := by
+  rw [gramDet_def]
+  congr 1
+  ext i j
+  simp only [of_apply, Matrix.toBilin'_apply', Matrix.mul_mul_apply, Matrix.col_def]
 
 /-- Reindexing a family does not change its Gram determinant. -/
 @[simp]
