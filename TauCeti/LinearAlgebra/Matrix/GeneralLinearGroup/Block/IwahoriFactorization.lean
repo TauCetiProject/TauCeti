@@ -145,17 +145,13 @@ theorem hasIwahoriFactorization_map_ker_map_quotientMk (hJ : J ≤ Ring.jacobson
         (leviSubgroup b L).subtype := by
   refine Subgroup.hasIwahoriFactorization_iff.2 ⟨?_, ?_⟩
   · rintro _ ⟨q, hq, rfl⟩
-    obtain ⟨U, D, N, hU, hD, hD', hN, -, hDdet, h⟩ :=
-      BlockCongruenceSubgroup.exists_blockUDL hJ (q := q) (lev := b) <|
-        (mem_blockCongruenceSubgroup_iff_of_le le_top).2 ⟨fun i j hij ↦
+    obtain ⟨u, hu, d, hd, n, hn, hudn⟩ :=
+      BlockCongruenceSubgroup.exists_eq_unitriangular_mul_levi_mul_unitriangular hJ (q := q)
+        (lev := b) <| (mem_blockCongruenceSubgroup_iff_of_le le_top).2 ⟨fun i j hij ↦
           GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk hq (ne_of_apply_ne b hij.ne'),
           fun _ _ _ ↦ trivial⟩
-    let u := GeneralLinearGroup.mk'' U hU.isUnit_det
-    let d := GeneralLinearGroup.mk'' D hDdet
-    let n := GeneralLinearGroup.mk'' N hN.isUnit_det
-    have hudn : q = u * d * n := Units.ext h
-    have hd : d ∈ leviSubgroup b O := (mem_leviSubgroup b).2 fun i j hij ↦
-      hij.lt_or_gt.elim (fun h ↦ hD' (toDual_lt_toDual.2 h)) fun h ↦ hD h
+    have hU := (mem_unitriangularSubgroup _).1 hu
+    have hN := (mem_unitriangularSubgroup _).1 hn.1
     -- Modulo `J` the product is `1`, so each factor is `1` by uniqueness.
     obtain ⟨hu₁, hd₁, hn₁⟩ := eq_of_unitriangular_mul_levi_mul_unitriangular_eq (lev := b)
       (u := GeneralLinearGroup.map (Ideal.Quotient.mk J) u)

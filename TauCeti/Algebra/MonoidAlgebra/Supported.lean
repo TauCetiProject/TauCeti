@@ -280,6 +280,17 @@ theorem mapDomain_supportedAddSingletonEquiv_symm (hs : s = (P : Set M) + {m})
         mapDomainRingHom_apply, AddSubmonoid.coe_subtype]
     _ = _ := by rw [LinearEquiv.apply_symm_apply]
 
+/-- The inverse translate frame sends the monomial at `u` to the monomial at `u - m`. -/
+-- Not `@[simp]`: simp rewrites `P + {m}` in the type of `hs`, so the lemma would never apply.
+theorem supportedAddSingletonEquiv_symm_single (hs : s = (P : Set M) + {m}) {u : M} (hu : u ∈ s)
+    (c : R) :
+    (supportedAddSingletonEquiv P hs).symm ⟨single u c, single_mem_supported (R := R) c hu⟩ =
+      single ⟨u - m, by simpa [hs, sub_eq_add_neg] using hu⟩ c := by
+  rw [LinearEquiv.symm_apply_eq]
+  ext1
+  rw [coe_supportedAddSingletonEquiv, mapDomainRingHom_apply, mapDomain_single,
+    single_mul_single, mul_one, AddSubmonoid.coe_subtype, sub_add_cancel]
+
 end Translate
 
 end AddSubmonoid
