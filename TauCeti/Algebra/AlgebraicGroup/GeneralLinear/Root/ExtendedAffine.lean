@@ -54,7 +54,9 @@ The coordinates also give:
   for all these shifts to be nonzero, for an element `x t_λ y` in dominant normal form
   (`TauCeti.GeneralLinear.forall_alcoveShift_inr_mul_inl_mul_inr_ne_zero_iff`);
 * the criterion for straight elements
-  (`TauCeti.GeneralLinear.isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff`), and that two
+  (`TauCeti.GeneralLinear.isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff`), that
+  translations are straight
+  (`TauCeti.GeneralLinear.isStraight_diagonalExtendedAffineWeylGroupMulEquiv_inl`), and that two
   straight elements are conjugate if and only if they have the same dominant Newton point
   (`TauCeti.GeneralLinear.twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight`);
 * the lengths of `x t_λ` and `w₀ t_λ y` in terms of the finite factor, if `λ` is decreasing and, for
@@ -405,6 +407,15 @@ theorem apply_up_right_apply_eq_of_isNormTranslation {n m : ℕ}
   have hx := congrFun (congr($(h.map_twistedNorm_eq.symm.trans h'.map_twistedNorm_eq) 0))
     (.up (g.right i))
   simpa using hx
+
+/-- **Translations are straight** in the extended affine Weyl group of `GL_(n+1)`. -/
+theorem isStraight_diagonalExtendedAffineWeylGroupMulEquiv_inl {n : ℕ}
+    [DecidableEq (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.Component]
+    (a : Fin (n + 1) → Multiplicative ℤ) :
+    (MonoidHom.id _).IsStraight (diagonalRootBase n).iwahoriWeylLength
+      (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (SemidirectProduct.inl a)) := by
+  rw [diagonalExtendedAffineWeylGroupMulEquiv_inl]
+  exact RootPairing.Base.isStraight_cocharacterTranslation_of_apply_eq_self rfl
 
 /-- **Straight elements in permutation and translation coordinates.** Let a power of `g` be the
 translation by `x`, so that `x` is a positive multiple of the Newton point of `g`. Then `g` is

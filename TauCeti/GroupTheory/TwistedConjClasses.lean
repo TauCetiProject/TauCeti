@@ -61,11 +61,16 @@ along a surjective homomorphism.
 
 ## Main results
 
+* `MonoidHom.TwistedConjClasses.mk_eq_mk_iff_exists_twistedConjugate_eq`: two elements have the same
+  class exactly when one is a twisted conjugate of the other.
 * `MonoidHom.TwistedConjClasses.mk_eq_mk_one_iff`: the class of `1` is the image of the Lang map.
 * `MonoidHom.TwistedConjClasses.eq_lift`: a function on classes is determined by its values on
   representatives.
 * `MonoidHom.TwistedConjClasses.mk_eq_mk_iff_div_mem_range`: in a commutative group, two elements
   are `σ`-conjugate exactly when their quotient is a value of the Lang map.
+* `MonoidHom.TwistedConjClasses.mk_apply_eq_mk_apply_iff`: two elements of `G` are `σ`-conjugate if
+  their images under an injective homomorphism `κ` are `τ`-conjugate, provided that all conjugating
+  elements lie in the image of `κ`.
 * `MonoidHom.TwistedConjClasses.subsingleton_iff`: there is one class exactly when the Lang map
   is surjective.
 * `MonoidHom.TwistedConjClasses.map_injective_iff` and
@@ -127,6 +132,16 @@ theorem mk_mul_mul_inv (x g : G) : mk σ (x * g * (σ x)⁻¹) = mk σ g :=
 theorem mk_inv_mul_mul (x g : G) : mk σ (x⁻¹ * g * σ x) = mk σ g :=
   mk_eq_mk_iff.mpr ⟨x⁻¹, by rw [map_inv, inv_inv]⟩
 
+/-- The elements `a` and `b` have the same `σ`-twisted conjugacy class exactly when `b` is a
+`σ`-twisted conjugate `g⁻¹ * a * σ g` of `a`. -/
+theorem mk_eq_mk_iff_exists_twistedConjugate_eq {a b : G} :
+    mk σ a = mk σ b ↔ ∃ g, σ.twistedConjugate a g = b := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨g, rfl⟩ := mk_eq_mk_iff.1 h
+    exact ⟨g, by simp [mul_assoc]⟩
+  · rintro ⟨g, rfl⟩
+    rw [twistedConjugate_apply, mk_inv_mul_mul]
+
 /-- An element is `σ`-conjugate to `1` exactly when it is a value `x * (σ x)⁻¹` of the Lang
 map. -/
 theorem mk_eq_mk_one_iff {g : G} : mk σ g = mk σ 1 ↔ g ∈ Set.range (commutatorMap σ) := by
@@ -180,6 +195,20 @@ theorem map_mk (κ : G →* G') (hκ : κ.comp σ = τ.comp κ) (g : G) :
     map κ hκ (mk σ g) = mk τ (κ g) := by
   simp only [← quotientMk_eq_mk, map, MulActionHom.orbitRelQuotientMap_mk,
     twistedConjActionHom_apply]
+
+/-- **Descent of twisted conjugacy.** Let `κ : G →* G'` be an injective homomorphism intertwining
+`σ` with `τ`, and suppose that every `g` whose `τ`-twisted conjugate of `κ a` is `κ b` lies in the
+image of `κ`. Then `κ a` and `κ b` are `τ`-conjugate if and only if `a` and `b` are
+`σ`-conjugate. -/
+theorem mk_apply_eq_mk_apply_iff {κ : G →* G'} (hκ : κ.comp σ = τ.comp κ)
+    (hinj : Function.Injective κ) {a b : G}
+    (h : ∀ g, τ.twistedConjugate (κ a) g = κ b → g ∈ κ.range) :
+    mk τ (κ a) = mk τ (κ b) ↔ mk σ a = mk σ b := by
+  refine ⟨fun hab ↦ ?_, fun hab ↦ by rw [← map_mk κ hκ, hab, map_mk]⟩
+  obtain ⟨g, hg⟩ := mk_eq_mk_iff_exists_twistedConjugate_eq.1 hab
+  obtain ⟨g, rfl⟩ := h g hg
+  rw [← map_twistedConjugate κ hκ] at hg
+  exact mk_eq_mk_iff_exists_twistedConjugate_eq.2 ⟨g, hinj hg⟩
 
 /-- The identity homomorphism induces the identity on twisted conjugacy classes. -/
 @[simp]
