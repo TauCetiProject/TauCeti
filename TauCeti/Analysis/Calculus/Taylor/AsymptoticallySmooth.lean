@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.Taylor.Polynomial
 import TauCeti.Analysis.Calculus.Taylor.Integral
+import TauCeti.Analysis.SpecialFunctions.Choose
 
 /-!
 # Taylor approximation of asymptotically smooth kernels
@@ -66,28 +67,18 @@ structure IsAsymptoticallySmooth (κ : E → E → F) (X Y : Set E) (C γ ρ s :
   /-- The kernel is smooth off the diagonal. -/
   contDiffOn : ContDiffOn ℝ ∞ (Function.uncurry κ) {z | z.1 ≠ z.2}
   /-- The bound on the directional derivatives in the first variable. -/
-  norm_iteratedFDeriv_le : ∀ x ∈ X, ∀ y ∈ Y, x ≠ y → ∀ t : E, ‖t‖ = 1 → ∀ p : ℕ, 1 ≤ p →
+  norm_iteratedFDeriv_apply_le_of_norm_eq_one :
+    ∀ x ∈ X, ∀ y ∈ Y, x ≠ y → ∀ t : E, ‖t‖ = 1 → ∀ p : ℕ, 1 ≤ p →
     ‖iteratedFDeriv ℝ p (fun ξ ↦ κ ξ y) x (fun _ ↦ t)‖ ≤
       C * p ! * (p : ℝ) ^ ρ * γ ^ p * ‖x - y‖ ^ (-(p : ℝ) - s)
-
-/-- **Separability of the Taylor polynomials of a kernel.** On a space `E` of finite dimension `d`,
-the Taylor polynomial of degree `n` about `x₀` of `κ(·, y)` is a sum of `(n + d).choose d` products
-of a real function of `x` and a function of `y`. No regularity of `κ` is needed. -/
-theorem exists_taylorPolynomial_kernel_eq_sum_smul [FiniteDimensional ℝ E] {G : Type*}
-    (κ : E → G → F) (x₀ : E) (n : ℕ) :
-    ∃ (p : Fin ((n + Module.finrank ℝ E).choose (Module.finrank ℝ E)) → E → ℝ)
-      (c : Fin ((n + Module.finrank ℝ E).choose (Module.finrank ℝ E)) → G → F),
-      ∀ x y, taylorPolynomial n (fun ξ ↦ κ ξ y) x₀ x = ∑ i, p i x • c i y := by
-  obtain ⟨p, hp⟩ := exists_taylorPolynomial_eq_sum_smul (F := F) n x₀
-  choose c hc using fun y ↦ hp fun ξ ↦ κ ξ y
-  exact ⟨p, fun i y ↦ c y i, fun x y ↦ hc y x⟩
 
 namespace IsAsymptoticallySmooth
 
 /-- Asymptotic smoothness passes to smaller sets. -/
 theorem mono (hκ : IsAsymptoticallySmooth κ X Y C γ ρ s) (hX : X' ⊆ X) (hY : Y' ⊆ Y) :
     IsAsymptoticallySmooth κ X' Y' C γ ρ s :=
-  ⟨hκ.contDiffOn, fun x hx y hy ↦ hκ.norm_iteratedFDeriv_le x (hX hx) y (hY hy)⟩
+  ⟨hκ.contDiffOn, fun x hx y hy ↦
+    hκ.norm_iteratedFDeriv_apply_le_of_norm_eq_one x (hX hx) y (hY hy)⟩
 
 /-- An asymptotically smooth kernel is smooth in its first variable off the diagonal. -/
 theorem contDiffAt (hκ : IsAsymptoticallySmooth κ X Y C γ ρ s) (hxy : x ≠ y) :
@@ -95,8 +86,8 @@ theorem contDiffAt (hκ : IsAsymptoticallySmooth κ X Y C γ ρ s) (hxy : x ≠ 
   (hκ.contDiffOn.contDiffAt ((isOpen_ne_fun continuous_fst continuous_snd).mem_nhds hxy)).comp x
     (contDiffAt_id.prodMk contDiffAt_const)
 
-/-- The sum of two asymptotically smooth kernels with the same exponents is asymptotically
-smooth. -/
+/-- The sum of two asymptotically smooth kernels sharing `γ`, `ρ` and `s` is asymptotically
+smooth with constant `C + C'`. -/
 theorem add (hκ : IsAsymptoticallySmooth κ X Y C γ ρ s)
     (hκ' : IsAsymptoticallySmooth κ' X Y C' γ ρ s) :
     IsAsymptoticallySmooth (κ + κ') X Y (C + C') γ ρ s := by
@@ -105,26 +96,32 @@ theorem add (hκ : IsAsymptoticallySmooth κ X Y C γ ρ s)
     ((hκ'.contDiffAt hxy).of_le (mod_cast le_top))
   simp only [Pi.add_apply]
   rw [← Pi.add_def, h, add_apply]
-  refine (norm_add_le_of_le (hκ.norm_iteratedFDeriv_le x hx y hy hxy t ht p hp)
-    (hκ'.norm_iteratedFDeriv_le x hx y hy hxy t ht p hp)).trans_eq (by ring)
+  refine (norm_add_le_of_le
+    (hκ.norm_iteratedFDeriv_apply_le_of_norm_eq_one x hx y hy hxy t ht p hp)
+    (hκ'.norm_iteratedFDeriv_apply_le_of_norm_eq_one x hx y hy hxy t ht p hp)).trans_eq (by ring)
 
-/-- A real multiple of an asymptotically smooth kernel is asymptotically smooth. -/
-theorem const_smul (hκ : IsAsymptoticallySmooth κ X Y C γ ρ s) (c : ℝ) :
-    IsAsymptoticallySmooth (c • κ) X Y (|c| * C) γ ρ s := by
+/-- A scalar multiple of an asymptotically smooth kernel is asymptotically smooth. -/
+theorem const_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F]
+    (hκ : IsAsymptoticallySmooth κ X Y C γ ρ s) (c : 𝕜) :
+    IsAsymptoticallySmooth (c • κ) X Y (‖c‖ * C) γ ρ s := by
+  have : SMulCommClass ℝ 𝕜 F := ⟨fun t a x ↦
+    (map_real_smul (DistribSMul.toAddMonoidHom F a) (continuous_const_smul a) t x).symm⟩
   refine ⟨hκ.contDiffOn.const_smul c, fun x hx y hy hxy t ht p hp ↦ ?_⟩
   have h := iteratedFDeriv_const_smul_apply (i := p) (a := c)
     ((hκ.contDiffAt hxy).of_le (mod_cast le_top))
   simp only [Pi.smul_apply]
-  rw [← Pi.smul_def, h, smul_apply, norm_smul, Real.norm_eq_abs]
-  exact (mul_le_mul_of_nonneg_left (hκ.norm_iteratedFDeriv_le x hx y hy hxy t ht p hp)
-    (abs_nonneg c)).trans_eq (by ring)
+  rw [← Pi.smul_def, h, smul_apply, norm_smul]
+  exact (mul_le_mul_of_nonneg_left
+    (hκ.norm_iteratedFDeriv_apply_le_of_norm_eq_one x hx y hy hxy t ht p hp)
+    (norm_nonneg c)).trans_eq (by ring)
 
 /-- If `X × Y` contains a point off the diagonal, the constants of an asymptotically smooth kernel
 satisfy `0 ≤ C γ ^ p` for `p ≥ 1`. -/
 theorem mul_pow_nonneg (hκ : IsAsymptoticallySmooth κ X Y C γ ρ s) (hx : x ∈ X) (hy : y ∈ Y)
     (hxy : x ≠ y) {p : ℕ} (hp : 1 ≤ p) : 0 ≤ C * γ ^ p := by
   have hpos : 0 < ‖x - y‖ := norm_pos_iff.2 (sub_ne_zero.2 hxy)
-  have h := (norm_nonneg _).trans (hκ.norm_iteratedFDeriv_le x hx y hy hxy (‖x - y‖⁻¹ • (x - y))
+  have h := (norm_nonneg _).trans (hκ.norm_iteratedFDeriv_apply_le_of_norm_eq_one x hx y hy hxy
+    (‖x - y‖⁻¹ • (x - y))
     (norm_smul_inv_norm (𝕜 := ℝ) (sub_ne_zero.2 hxy)) p hp)
   have : (0 : ℝ) < p := mod_cast hp
   have hq : 0 < p ! * (p : ℝ) ^ ρ * ‖x - y‖ ^ (-(p : ℝ) - s) := by positivity
@@ -144,7 +141,8 @@ theorem norm_iteratedFDeriv_apply_le (hκ : IsAsymptoticallySmooth κ X Y C γ �
     simp only [smul_inv_smul₀ hv', Finset.prod_const, Finset.card_univ, Fintype.card_fin] at h
     rw [h, norm_smul, norm_pow, norm_norm, mul_comm]
     gcongr
-    exact hκ.norm_iteratedFDeriv_le x hx y hy hxy _ (norm_smul_inv_norm (𝕜 := ℝ) hv) p hp
+    exact hκ.norm_iteratedFDeriv_apply_le_of_norm_eq_one x hx y hy hxy _
+      (norm_smul_inv_norm (𝕜 := ℝ) hv) p hp
 
 /-- **Taylor error for an asymptotically smooth kernel.** Let `X` be star-shaped about `x₀`, at
 distance at least `δ > 0` from `y ∈ Y`, and let `x ∈ X` be within distance `R` of `x₀`. If
@@ -181,42 +179,6 @@ theorem norm_sub_taylorPolynomial_le (hκ : IsAsymptoticallySmooth κ X Y C γ �
 
 end IsAsymptoticallySmooth
 
-/-- For `0 ≤ r ≤ η < 1`, the factor `(n + 1) ^ ρ r ^ (n + 1)` decays exponentially in the
-`d`-th root of `(n + d).choose d`, uniformly in `r`. -/
-private theorem exists_rpow_mul_pow_le_exp_neg_choose (ρ : ℝ) {η : ℝ} (hη : η < 1) (d : ℕ) :
-    ∃ c₁ c₂ : ℝ, 0 < c₁ ∧ 0 < c₂ ∧ ∀ (n : ℕ) (r : ℝ), 0 ≤ r → r ≤ η →
-      ((n : ℝ) + 1) ^ ρ * r ^ (n + 1) ≤
-        c₁ * Real.exp (-c₂ * ((n + d).choose d : ℝ) ^ (d : ℝ)⁻¹) := by
-  -- Write `η ≤ exp (-2 b)` with `b > 0`; one factor `exp (-b (n + 1))` absorbs `(n + 1) ^ ρ`.
-  obtain ⟨a, haη, ha1⟩ := exists_between (max_lt hη one_pos)
-  have ha0 : 0 < a := (le_max_right _ _).trans_lt haη
-  set b := -Real.log a / 2 with hb
-  have hb0 : 0 < b := by have := Real.log_neg ha0 ha1; linarith
-  have hab : a = Real.exp (-b + -b) := by
-    rw [hb, neg_div, neg_neg, add_halves, Real.exp_log ha0]
-  obtain ⟨K, hK⟩ := ((tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero ρ b hb0).comp
-    tendsto_natCast_atTop_atTop).bddAbove_range
-  refine ⟨max K 1 * Real.exp (b * d), b, by positivity, hb0, fun n r hr hrη ↦ ?_⟩
-  have hK' : ((n : ℝ) + 1) ^ ρ * Real.exp (-b * ((n : ℝ) + 1)) ≤ K := by
-    simpa using hK (mem_range_self (n + 1))
-  have hroot : ((n + d).choose d : ℝ) ^ (d : ℝ)⁻¹ ≤ (n : ℝ) + 1 + d := by
-    rcases eq_or_ne d 0 with rfl | hd
-    · simp
-    · calc ((n + d).choose d : ℝ) ^ (d : ℝ)⁻¹ ≤ (((n : ℝ) + d) ^ d) ^ (d : ℝ)⁻¹ := by
-            gcongr; exact_mod_cast Nat.choose_le_pow (n + d) d
-        _ = (n : ℝ) + d := Real.pow_rpow_inv_natCast (by positivity) hd
-        _ ≤ _ := by linarith
-  calc ((n : ℝ) + 1) ^ ρ * r ^ (n + 1) ≤ ((n : ℝ) + 1) ^ ρ * a ^ (n + 1) := by
-        gcongr; exact hrη.trans ((le_max_left _ _).trans haη.le)
-    _ = ((n : ℝ) + 1) ^ ρ * Real.exp (-b * ((n : ℝ) + 1)) * Real.exp (-b * ((n : ℝ) + 1)) := by
-        rw [hab, ← Real.exp_natCast_mul, mul_assoc, ← Real.exp_add]
-        congr 2; push_cast; ring
-    _ ≤ max K 1 * Real.exp (b * d + -b * ((n + d).choose d : ℝ) ^ (d : ℝ)⁻¹) := by
-        gcongr
-        · exact hK'.trans (le_max_left _ _)
-        · nlinarith
-    _ = _ := by rw [Real.exp_add, mul_assoc]
-
 /-- **Exponential accuracy of the Taylor approximation in the number of terms.** For `η < 1` and
 `d : ℕ` there are positive constants `c₁` and `c₂`, depending only on `ρ`, `η` and `d`, such that
 for every asymptotically smooth kernel `κ` on `X × Y`, with `X` star-shaped about `x₀`, within
@@ -228,13 +190,16 @@ dimension of `E`, then `r` is the number of terms in
 theorem exists_norm_sub_taylorPolynomial_le_exp_of_isAsymptoticallySmooth (ρ : ℝ) {η : ℝ}
     (hη : η < 1) (d : ℕ) :
     ∃ c₁ c₂ : ℝ, 0 < c₁ ∧ 0 < c₂ ∧
-      ∀ {κ : E → E → F} {X Y : Set E} {C γ s R δ : ℝ} {x₀ : E} {n : ℕ},
+      ∀ {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+        [NormedAddCommGroup F] [NormedSpace ℝ F] {κ : E → E → F} {X Y : Set E}
+        {C γ s R δ : ℝ} {x₀ : E} {n : ℕ},
         IsAsymptoticallySmooth κ X Y C γ ρ s → StarConvex ℝ x₀ X → 0 ≤ (n : ℝ) + 1 + s → 0 < δ →
         (∀ x ∈ X, ∀ y ∈ Y, δ ≤ ‖x - y‖) → (∀ x ∈ X, ‖x - x₀‖ ≤ R) → γ * R / δ ≤ η →
         ∀ x ∈ X, ∀ y ∈ Y, ‖κ x y - taylorPolynomial n (fun ξ ↦ κ ξ y) x₀ x‖ ≤
           c₁ * |C| * δ ^ (-s) * Real.exp (-c₂ * ((n + d).choose d : ℝ) ^ (d : ℝ)⁻¹) := by
   obtain ⟨c₁, c₂, hc₁, hc₂, h⟩ := exists_rpow_mul_pow_le_exp_neg_choose ρ hη d
-  refine ⟨c₁, c₂, hc₁, hc₂, fun {κ X Y C γ s R δ x₀ n} hκ hX hns hδ hsep hR hle x hx y hy ↦ ?_⟩
+  refine ⟨c₁, c₂, hc₁, hc₂,
+    fun {E F} _ _ _ _ {κ X Y C γ s R δ x₀ n} hκ hX hns hδ hsep hR hle x hx y hy ↦ ?_⟩
   refine (hκ.norm_sub_taylorPolynomial_le hX hns hδ hx hy (fun ξ hξ ↦ hsep ξ hξ y hy)
     (hR x hx)).trans ?_
   have hxy : x ≠ y := sub_ne_zero.1 (norm_pos_iff.1 (hδ.trans_le (hsep x hx y hy)))

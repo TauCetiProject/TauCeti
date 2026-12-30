@@ -45,7 +45,8 @@ remainder bound `TauCeti.abs_sub_taylorWithinEval_le` along the segment `[0, 1]`
 * `ContDiffAt.iteratedDeriv_comp_add_smul`: the `n`-th derivative of `s ↦ f (x + s • y)` at `t`
   is `iteratedFDeriv 𝕜 n f (x + t • y) (fun _ ↦ y)`.
 * `TauCeti.norm_map_add_sub_sum_iteratedFDeriv_le_of_apply_le`: the order-`n` Taylor remainder
-  along `[x, x + y]` is at most `B / (n + 1)!` when the derivative of order `n + 1` applied to
+  along `[x, x + y]` is at most `B / (n + 1)!` when `f` is `C^(n + 1)` at every point of the
+  closed segment and the derivative of order `n + 1` applied to
   `(y, …, y)` is bounded by `B` on the open segment, for an arbitrary target space.
 * `TauCeti.norm_map_add_sub_sum_iteratedFDeriv_le`: Taylor's remainder bound of order `n` along a
   segment `[x, x + y]` between arbitrary real normed spaces.
