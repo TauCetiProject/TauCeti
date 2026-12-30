@@ -11,7 +11,7 @@ public import Mathlib.Probability.Process.HittingTime
 public import Mathlib.Dynamics.BirkhoffSum.Average
 import TauCeti.Probability.Process.HittingTime.Basic
 import TauCeti.Probability.Process.HittingTime.Shift
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Path-space reindexing and iterates of the one-sided shift
