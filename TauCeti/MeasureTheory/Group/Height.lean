@@ -26,7 +26,7 @@ The file also defines the space of measurable functions of moderate growth with 
 ## Main definitions
 
 * `TauCeti.GroupHeight.HasIntegrableInvPow H μ`: some negative power of `H` is `μ`-integrable.
-* `TauCeti.GroupHeight.measurableModerateGrowth H μ`: the space of almost everywhere strongly
+* `TauCeti.GroupHeight.moderateGrowthSubmodule H μ`: the space of almost everywhere strongly
   measurable functions of moderate growth.
 
 ## Main results
@@ -42,8 +42,9 @@ The file also defines the space of measurable functions of moderate growth with 
   height only up to polynomial equivalence.
 * `TauCeti.GroupHeight.HasIntegrableInvPow.exists_integrableOn_univ_prod`: for a height on a product
   `G × G'`, a negative power is integrable on `G × S` with `S` compact, if this holds on `G`.
-* `TauCeti.GroupHeight.measurableModerateGrowth_le_of_hasModerateGrowth`: the space of measurable
-  functions of moderate growth depends on the height only up to polynomial equivalence.
+* `TauCeti.GroupHeight.moderateGrowthSubmodule_le_of_hasModerateGrowth`: a measurable function
+  of moderate growth relative to `H'` is one relative to `H` if `H'` is polynomially dominated by
+  `H`.
 -/
 
 public section
@@ -84,28 +85,28 @@ theorem hasIntegrableInvPow_one_iff :
 variable (H μ) in
 /-- The space of almost everywhere strongly measurable functions of moderate growth relative to the
 height `H`. The growth bound holds at every point. -/
-def measurableModerateGrowth : Submodule ℂ (G → ℂ) where
+def moderateGrowthSubmodule : Submodule ℂ (G → ℂ) where
   carrier := {φ | AEStronglyMeasurable φ μ ∧ HasModerateGrowth H φ}
   zero_mem' := ⟨aestronglyMeasurable_zero, .const 0⟩
   add_mem' h h' := ⟨h.1.add h'.1, h.2.add h'.2 H.one_le⟩
   smul_mem' c _ h := ⟨h.1.const_smul c, h.2.const_smul c⟩
 
 @[simp]
-theorem mem_measurableModerateGrowth {φ : G → ℂ} :
-    φ ∈ H.measurableModerateGrowth μ ↔ AEStronglyMeasurable φ μ ∧ HasModerateGrowth H φ :=
+theorem mem_moderateGrowthSubmodule {φ : G → ℂ} :
+    φ ∈ H.moderateGrowthSubmodule μ ↔ AEStronglyMeasurable φ μ ∧ HasModerateGrowth H φ :=
   Iff.rfl
 
 variable (H μ) in
-theorem const_mem_measurableModerateGrowth (c : ℂ) :
-    (fun _ ↦ c) ∈ H.measurableModerateGrowth μ :=
-  mem_measurableModerateGrowth.2 ⟨aestronglyMeasurable_const, .const c⟩
+theorem const_mem_moderateGrowthSubmodule (c : ℂ) :
+    (fun _ ↦ c) ∈ H.moderateGrowthSubmodule μ :=
+  mem_moderateGrowthSubmodule.2 ⟨aestronglyMeasurable_const, .const c⟩
 
 /-- **Change of the height.** If `H'` is polynomially dominated by `H`, then a measurable function
 of moderate growth relative to `H'` is one relative to `H`. -/
-theorem measurableModerateGrowth_le_of_hasModerateGrowth (h : HasModerateGrowth ⇑H ⇑H') :
-    H'.measurableModerateGrowth μ ≤ H.measurableModerateGrowth μ := fun _ hφ ↦
-  have ⟨hm, hg⟩ := mem_measurableModerateGrowth.1 hφ
-  mem_measurableModerateGrowth.2 ⟨hm, hg.comp (φ := id) h H.nonneg⟩
+theorem moderateGrowthSubmodule_le_of_hasModerateGrowth (h : HasModerateGrowth ⇑H ⇑H') :
+    H'.moderateGrowthSubmodule μ ≤ H.moderateGrowthSubmodule μ := fun _ hφ ↦
+  have ⟨hm, hg⟩ := mem_moderateGrowthSubmodule.1 hφ
+  mem_moderateGrowthSubmodule.2 ⟨hm, hg.comp (φ := id) h H.nonneg⟩
 
 /-! ### Integrability of the negative powers -/
 

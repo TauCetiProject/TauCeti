@@ -21,7 +21,7 @@ Let `K` be a height on `G × Gf`, where `G` is a real Lie group and `Gf` a local
 with left-invariant measures `μ` and `m`, where `m` is s-finite and finite on compact sets, for
 instance a Haar measure on a second countable `Gf`. An adelic Schwartz function `Φ` acts on a
 measurable function `φ` of moderate growth on `G × Gf`
-(`TauCeti.GroupHeight.measurableModerateGrowth`) by right convolution,
+(`TauCeti.GroupHeight.moderateGrowthSubmodule`) by right convolution,
 `(R(Φ) φ) x = ∫ p, Φ p * φ (x * p) ∂(μ.prod m)`.
 
 If some negative power of `K (·, 1)` is `μ`-integrable, then the integral converges absolutely and
@@ -140,11 +140,11 @@ include hK in
 moderate growth. -/
 theorem integrable_mul_comp_mul_left [IsFiniteMeasureOnCompacts m]
     (Φ : AdelicSchwartzFunction I K.restrictFst Gf) {φ : G × Gf → ℂ}
-    (hφ : φ ∈ K.measurableModerateGrowth (μ.prod m)) (x : G × Gf) :
+    (hφ : φ ∈ K.moderateGrowthSubmodule (μ.prod m)) (x : G × Gf) :
     Integrable (fun p ↦ Φ p * φ (x * p)) (μ.prod m) := by
   have := hK.sigmaFinite
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  obtain ⟨hφm, hφg⟩ := GroupHeight.mem_measurableModerateGrowth.1 hφ
+  obtain ⟨hφm, hφg⟩ := GroupHeight.mem_moderateGrowthSubmodule.1 hφ
   obtain ⟨N, -, hN⟩ := hφg.isBigO
   have h := (integrable_mul hK hN hφm (leftTranslate x Φ)).comp_mul_left x
   simpa using h
@@ -158,15 +158,14 @@ variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsFiniteMeasureOnCompacts m
 include hK in
 /-- Smoothness and the first derivatives of `R(Φ) φ` in the archimedean variable. -/
 private theorem contMDiff_integral_and_frameDeriv (Φ : AdelicSchwartzFunction I K.restrictFst Gf)
-    {φ : G × Gf → ℂ} (hφ : φ ∈ K.measurableModerateGrowth (μ.prod m)) (h : Gf) :
+    {φ : G × Gf → ℂ} (hφ : φ ∈ K.moderateGrowthSubmodule (μ.prod m)) (h : Gf) :
     ContMDiff I 𝓘(ℝ, ℂ) ∞ (fun x : G ↦ ∫ p, Φ ((x, h)⁻¹ * p) * φ p ∂μ.prod m) ∧
       ∀ X, frameDeriv I mulInvariantVectorField X
         (fun x : G ↦ ∫ p, Φ ((x, h)⁻¹ * p) * φ p ∂μ.prod m) =
           fun x ↦ ∫ p, (-leftDeriv X Φ) ((x, h)⁻¹ * p) * φ p ∂μ.prod m := by
-  have := FiniteDimensional.completeSpace ℝ E
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   have := Manifold.locallyCompact_of_finiteDimensional (M := G) I
-  obtain ⟨hφm, hφg⟩ := GroupHeight.mem_measurableModerateGrowth.1 hφ
+  obtain ⟨hφm, hφg⟩ := GroupHeight.mem_moderateGrowthSubmodule.1 hφ
   obtain ⟨N, -, hN⟩ := hφg.isBigO
   have hf : ∀ᵐ p ∂μ.prod m, ContMDiff I 𝓘(ℝ, ℂ) ∞ fun x : G ↦ Φ ((x, h)⁻¹ * p) * φ p :=
     .of_forall fun p ↦ contMDiff_inv_mul Φ h p _
@@ -189,7 +188,7 @@ variable [μ.IsMulLeftInvariant] [m.IsMulLeftInvariant]
 include hK in
 /-- `R(Φ) φ` is smooth of the level of `Φ`. -/
 private theorem integral_mem_level (Φ : AdelicSchwartzFunction I K.restrictFst Gf)
-    {φ : G × Gf → ℂ} (hφ : φ ∈ K.measurableModerateGrowth (μ.prod m)) {J : Subgroup Gf}
+    {φ : G × Gf → ℂ} (hφ : φ ∈ K.moderateGrowthSubmodule (μ.prod m)) {J : Subgroup Gf}
     (hJ : ∀ u ∈ J, ∀ g h, Φ (g, u * h) = Φ (g, h)) :
     (fun x ↦ ∫ p, Φ p * φ (x * p) ∂μ.prod m) ∈ adelicSmoothFunctions.level I G J := by
   simp only [integral_mul_comp_mul_left hK]
@@ -202,7 +201,7 @@ private theorem integral_mem_level (Φ : AdelicSchwartzFunction I K.restrictFst 
 `(R(Φ) φ) x = ∫ p, Φ p * φ (x * p) ∂(μ.prod m)`, maps the measurable functions of moderate growth to
 the smooth functions of finite level. It is bilinear in `Φ` and `φ`. -/
 def smoothing : AdelicSchwartzFunction I K.restrictFst Gf →ₗ[ℂ]
-    K.measurableModerateGrowth (μ.prod m) →ₗ[ℂ] adelicSmoothFunctions I G Gf :=
+    K.moderateGrowthSubmodule (μ.prod m) →ₗ[ℂ] adelicSmoothFunctions I G Gf :=
   LinearMap.mk₂ ℂ
     (fun Φ φ ↦ ⟨fun x ↦ ∫ p, Φ p * φ.val (x * p) ∂μ.prod m,
       have ⟨J, hJ⟩ := Φ.exists_openSubgroup_forall_eq
@@ -219,7 +218,7 @@ def smoothing : AdelicSchwartzFunction I K.restrictFst Gf →ₗ[ℂ]
       simp [mul_left_comm _ c, integral_const_mul])
 
 variable (Φ : AdelicSchwartzFunction I K.restrictFst Gf)
-  (φ : K.measurableModerateGrowth (μ.prod m))
+  (φ : K.moderateGrowthSubmodule (μ.prod m))
 
 /-- `(R(Φ) φ) x = ∫ p, Φ p * φ (x * p) ∂(μ.prod m)`. -/
 @[simp]
@@ -240,17 +239,18 @@ theorem smoothing_mem_level {J : Subgroup Gf} (hJ : ∀ u ∈ J, ∀ g h, Φ (g,
 
 /-- `R(Φ)` maps the constant function `c` to the constant function `(∫ Φ) c`. -/
 theorem smoothing_const (c : ℂ) :
-    smoothing hK Φ ⟨fun _ ↦ c, K.const_mem_measurableModerateGrowth (μ.prod m) c⟩ =
+    smoothing hK Φ ⟨fun _ ↦ c, K.const_mem_moderateGrowthSubmodule (μ.prod m) c⟩ =
       algebraMap ℂ (adelicSmoothFunctions I G Gf) ((∫ p, Φ p ∂μ.prod m) * c) :=
   Subtype.ext <| funext fun x ↦ by simp [integral_mul_const]
 
 /-- **Change of the height.** If the height `K'` is polynomially dominated by `K`, then the
-operators `R(Φ)` relative to `K` and `K'` agree on the functions of moderate growth relative to `K'`. -/
+operators `R(Φ)` relative to `K` and `K'` agree on the measurable functions of moderate growth
+relative to `K'`. -/
 theorem smoothing_changeHeight {K' : GroupHeight (G × Gf)} (h : HasModerateGrowth ⇑K ⇑K')
-    (hK' : K'.restrictFst.HasIntegrableInvPow μ) (φ : K'.measurableModerateGrowth (μ.prod m)) :
+    (hK' : K'.restrictFst.HasIntegrableInvPow μ) (φ : K'.moderateGrowthSubmodule (μ.prod m)) :
     smoothing hK' (changeHeight (GroupHeight.hasModerateGrowth_restrictFst h) Φ) φ =
       smoothing (hK'.of_hasModerateGrowth (GroupHeight.hasModerateGrowth_restrictFst h)) Φ
-        ⟨φ, GroupHeight.measurableModerateGrowth_le_of_hasModerateGrowth h φ.property⟩ :=
+        ⟨φ, GroupHeight.moderateGrowthSubmodule_le_of_hasModerateGrowth h φ.property⟩ :=
   Subtype.ext <| funext fun x ↦ by simp
 
 /-- **Translation**: `R(y) (R(Φ) φ) = R(Φ (y⁻¹ ·)) φ`. -/
@@ -270,7 +270,7 @@ theorem smoothing_mem_leftInvariant {Γ : Subgroup (G × Gf)}
     simp only [smoothing_apply, mul_assoc, hφ γ hγ]
 
 /-- **The first derivative of `R(Φ) φ` falls on `Φ`**: `R_X (R(Φ) φ) = R(-L_X Φ) φ`. -/
-theorem derivedAction_one_tmul_smoothing [CompleteSpace E] (X : GroupLieAlgebra I G) :
+theorem derivedAction_one_tmul_smoothing (X : GroupLieAlgebra I G) :
     adelicSmoothFunctions.derivedAction I G Gf (1 ⊗ₜ[ℝ] X) (smoothing hK Φ φ) =
       smoothing hK (-leftDeriv X Φ) φ := by
   refine Subtype.ext <| funext fun ⟨x, h⟩ ↦ ?_
@@ -287,7 +287,7 @@ theorem derivedAction_one_tmul_smoothing [CompleteSpace E] (X : GroupLieAlgebra 
 `C`, depending on `Φ` and `N` but not on `φ`, such that `‖φ‖ ≤ A * K ^ N` implies
 `‖R(Φ) φ‖ ≤ C * A * K ^ N`. -/
 theorem exists_forall_norm_smoothing_le (N : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (φ : K.measurableModerateGrowth (μ.prod m)) (A : ℝ),
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (φ : K.moderateGrowthSubmodule (μ.prod m)) (A : ℝ),
       (∀ p, ‖φ.val p‖ ≤ A * K p ^ N) →
         ∀ x, ‖(smoothing hK Φ φ).val x‖ ≤ C * A * K x ^ N := by
   obtain ⟨C, k, hC, hmul⟩ := K.exists_mul_rpow_le N
@@ -318,10 +318,10 @@ theorem isBigO_smoothing {N : ℝ} (hφ : φ.val =O[⊤] fun p ↦ K p ^ N) :
   exact isBigO_top.2 ⟨C * A, fun x ↦ by simpa only [hn] using hC φ A hA x⟩
 
 /-- `R(Φ) φ` is again a measurable function of moderate growth. -/
-theorem smoothing_mem_measurableModerateGrowth :
-    (smoothing hK Φ φ).val ∈ K.measurableModerateGrowth (μ.prod m) := by
-  obtain ⟨N, hN, h⟩ := (GroupHeight.mem_measurableModerateGrowth.1 φ.property).2.isBigO
-  refine GroupHeight.mem_measurableModerateGrowth.2
+theorem smoothing_mem_moderateGrowthSubmodule :
+    (smoothing hK Φ φ).val ∈ K.moderateGrowthSubmodule (μ.prod m) := by
+  obtain ⟨N, hN, h⟩ := (GroupHeight.mem_moderateGrowthSubmodule.1 φ.property).2.isBigO
+  refine GroupHeight.mem_moderateGrowthSubmodule.2
     ⟨(adelicSmoothFunctions.continuous _).aestronglyMeasurable, ?_⟩
   exact (HasModerateGrowth.iff_isBigO K.nonneg).2 ⟨N, hN, isBigO_smoothing hK Φ φ h⟩
 

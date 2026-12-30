@@ -44,7 +44,7 @@ noncomputable section
 
 open Asymptotics MeasureTheory
 open scoped ContDiff Manifold TensorProduct
-open TauCeti.UniversalEnvelopingAlgebra (representation)
+open TauCeti.UniversalEnvelopingAlgebra (map_id representation representation_def)
 
 namespace TauCeti.AdelicSchwartzFunction
 
@@ -56,7 +56,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-variable [FiniteDimensional ℝ E] [I.Boundaryless] [CompleteSpace E] [SecondCountableTopology G]
+variable [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology G]
   [MeasurableSpace G] [BorelSpace G] {μ : Measure G} [μ.IsMulLeftInvariant]
   [IsTopologicalGroup Gf] [MeasurableSpace Gf] [BorelSpace Gf]
   {m : Measure Gf} [SFinite m] [IsFiniteMeasureOnCompacts m] [m.IsMulLeftInvariant]
@@ -65,7 +65,7 @@ variable [FiniteDimensional ℝ E] [I.Boundaryless] [CompleteSpace E] [SecondCou
 
 /-- The derivative of `R(Φ) φ` along an element of the complexified Lie algebra. -/
 theorem derivedAction_smoothing (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
-    (φ : K.measurableModerateGrowth (μ.prod m)) :
+    (φ : K.moderateGrowthSubmodule (μ.prod m)) :
     adelicSmoothFunctions.derivedAction I G Gf X (smoothing hK Φ φ) =
       smoothing hK (leftDerivedAction I Gf _ X Φ) φ := by
   induction X using TensorProduct.inductionOn with
@@ -79,17 +79,25 @@ theorem derivedAction_smoothing (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
 algebra of the complexified Lie algebra, `u · R(Φ) φ = R(u · Φ) φ`, where `u` acts on `R(Φ) φ` by
 right differentiation and on `Φ` by the derivative of left translation. -/
 theorem representation_smoothing (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
-    (φ : K.measurableModerateGrowth (μ.prod m)) :
+    (φ : K.moderateGrowthSubmodule (μ.prod m)) :
     representation ℂ _ (adelicSmoothFunctions I G Gf) u (smoothing hK Φ φ) =
       smoothing hK (UniversalEnvelopingAlgebra.lift ℂ (leftDerivedAction I Gf _) u Φ) φ := by
-  induction u using UniversalEnvelopingAlgebra.induction_ι generalizing Φ with
-  | ι X =>
-    rw [UniversalEnvelopingAlgebra.representation_ι_apply,
-      adelicSmoothFunctions.lie_eq_derivedAction, derivedAction_smoothing,
-      UniversalEnvelopingAlgebra.lift_ι_apply]
-  | algebraMap c => simp [Algebra.algebraMap_eq_smul_one]
-  | add u v hu hv => simp only [map_add, LinearMap.add_apply, hu, hv]
-  | mul u v hu hv => simp only [map_mul, mul_apply_eq_comp, hu, hv]
+  -- `X` acts on adelic Schwartz functions by `leftDerivedAction X`.
+  let := LieRingModule.compLieHom (AdelicSchwartzFunction I K.restrictFst Gf)
+    (leftDerivedAction I Gf K.restrictFst)
+  have := LieModule.compLieHom (AdelicSchwartzFunction I K.restrictFst Gf)
+    (leftDerivedAction I Gf K.restrictFst)
+  have hX : LieModule.toEnd ℂ _ (AdelicSchwartzFunction I K.restrictFst Gf) =
+      leftDerivedAction I Gf K.restrictFst :=
+    LieHom.ext fun X ↦ LinearMap.ext fun Ψ ↦ by
+      rw [LieModule.toEnd_apply_apply, LieRingModule.compLieHom_apply, Module.End.lie_apply]
+  have h := UniversalEnvelopingAlgebra.map_representation_of_map_lie LieHom.id
+    ((smoothing (I := I) hK).flip φ) (fun X Ψ ↦ by
+      rw [LinearMap.flip_apply, LinearMap.flip_apply, LieHom.id_apply,
+        adelicSmoothFunctions.lie_eq_derivedAction, derivedAction_smoothing,
+        ← LieModule.toEnd_apply_apply ℂ, hX]) u Φ
+  simpa only [map_id, representation_def _ _ (AdelicSchwartzFunction I K.restrictFst Gf), hX,
+    AlgHom.id_apply, LinearMap.flip_apply] using h.symm
 
 /-- **Uniform moderate growth with uniform constants.** For every real exponent `N` and every `u` in
 the enveloping algebra there is a constant `C`, depending on `Φ` but not on `φ`, such that
@@ -97,7 +105,7 @@ the enveloping algebra there is a constant `C`, depending on `Φ` but not on `φ
 `u`. -/
 theorem exists_forall_norm_representation_smoothing_le (N : ℝ)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (φ : K.measurableModerateGrowth (μ.prod m)) (A : ℝ),
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (φ : K.moderateGrowthSubmodule (μ.prod m)) (A : ℝ),
       (∀ p, ‖φ.val p‖ ≤ A * K p ^ N) → ∀ x,
         ‖(representation ℂ _ (adelicSmoothFunctions I G Gf) u (smoothing hK Φ φ)).val x‖ ≤
           C * A * K x ^ N := by
@@ -105,7 +113,7 @@ theorem exists_forall_norm_representation_smoothing_le (N : ℝ)
 
 /-- **Uniform moderate growth.** If `φ = O(K ^ N)`, then `u · R(Φ) φ = O(K ^ N)` for every `u` in
 the enveloping algebra, with the exponent `N` of `φ`. -/
-theorem isBigO_representation_smoothing (φ : K.measurableModerateGrowth (μ.prod m)) {N : ℝ}
+theorem isBigO_representation_smoothing (φ : K.moderateGrowthSubmodule (μ.prod m)) {N : ℝ}
     (hφ : φ.val =O[⊤] fun p ↦ K p ^ N)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
     (representation ℂ _ (adelicSmoothFunctions I G Gf) u (smoothing hK Φ φ)).val =O[⊤]

@@ -58,12 +58,12 @@ include hK in
 /-- The integrand of `R(Φ) (R(Φ') φ)`, after the substitution `q ↦ p⁻¹ * q`, is integrable on the
 square of `G × Gf`. -/
 private theorem integrable_mul_inv_mul_mul (Φ Φ' : AdelicSchwartzFunction I K.restrictFst Gf)
-    {φ : G × Gf → ℂ} (hφ : φ ∈ K.measurableModerateGrowth (μ.prod m)) (x : G × Gf) :
+    {φ : G × Gf → ℂ} (hφ : φ ∈ K.moderateGrowthSubmodule (μ.prod m)) (x : G × Gf) :
     Integrable (fun z : (G × Gf) × (G × Gf) ↦ Φ z.1 * (Φ' (z.1⁻¹ * z.2) * φ (x * z.2)))
       ((μ.prod m).prod (μ.prod m)) := by
   have := hK.sigmaFinite
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  obtain ⟨hφm, hφg⟩ := GroupHeight.mem_measurableModerateGrowth.1 hφ
+  obtain ⟨hφm, hφg⟩ := GroupHeight.mem_moderateGrowthSubmodule.1 hφ
   obtain ⟨N, -, A, hA, hN⟩ := hasModerateGrowth_iff.1 hφg
   obtain ⟨C, k, hC, hmul⟩ := K.exists_mul_rpow_le N
   have hw := (((integrable_pow_mul_norm hK Φ k (ν := m)).mul_prod
@@ -89,13 +89,13 @@ private theorem integrable_mul_inv_mul_mul (Φ Φ' : AdelicSchwartzFunction I K.
       _ = _ := by ring
 
 variable (Φ Φ' : AdelicSchwartzFunction I K.restrictFst Gf)
-  (φ : K.measurableModerateGrowth (μ.prod m))
+  (φ : K.moderateGrowthSubmodule (μ.prod m))
 
 /-- **Composition of smoothing operators.** If the adelic Schwartz function `Ψ` is the convolution
 of `Φ` and `Φ'`, then `R(Φ) (R(Φ') φ) = R(Ψ) φ`. -/
 theorem smoothing_smoothing {Ψ : AdelicSchwartzFunction I K.restrictFst Gf}
     (hΨ : ∀ p, Ψ p = ∫ q, Φ q * Φ' (q⁻¹ * p) ∂μ.prod m) :
-    smoothing hK Φ ⟨_, smoothing_mem_measurableModerateGrowth hK Φ' φ⟩ = smoothing hK Ψ φ := by
+    smoothing hK Φ ⟨_, smoothing_mem_moderateGrowthSubmodule hK Φ' φ⟩ = smoothing hK Ψ φ := by
   have := hK.sigmaFinite
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   refine Subtype.ext <| funext fun x ↦ ?_
@@ -115,7 +115,7 @@ theorem smoothing_ofTestFunction_convolution [T2Space Gf] [IsFiniteMeasureOnComp
     smoothing hK (ofTestFunction I K.restrictFst Gf
       (AdelicTestFunction.convolution μ (.ofMeasureRCLike ℂ m) F F')) φ =
       smoothing hK (ofTestFunction I K.restrictFst Gf F)
-        ⟨_, smoothing_mem_measurableModerateGrowth hK (ofTestFunction I K.restrictFst Gf F') φ⟩ :=
+        ⟨_, smoothing_mem_moderateGrowthSubmodule hK (ofTestFunction I K.restrictFst Gf F') φ⟩ :=
   have := hK.sigmaFinite
   .symm <| smoothing_smoothing hK _ _ φ fun p ↦ by
     simp only [ofTestFunction_apply, AdelicTestFunction.toFunction_convolution_ofMeasureRCLike]

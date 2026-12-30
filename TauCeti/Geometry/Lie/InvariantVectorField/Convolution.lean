@@ -30,7 +30,7 @@ under the integral sign (`TauCeti.contMDiff_integral_of_dominated_mulInvariantVe
 public section
 
 open Function MeasureTheory
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
@@ -66,16 +66,23 @@ private theorem aestronglyMeasurable_apply_inv_mul (x : G) :
   exact L.aestronglyMeasurable_comp₂ ha.aestronglyMeasurable
     (hb.continuous.comp (by fun_prop : Continuous fun y : G ↦ y⁻¹ * x)).aestronglyMeasurable
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [MeasurableSpace G] [BorelSpace G]
-  [SecondCountableTopology G] ha in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [BorelSpace G] [SecondCountableTopology G] in
 /-- The right derivatives of the integrand of a convolution are dominated by multiples of `‖a‖`. -/
-private theorem exists_forall_norm_frameDerivWord_le (v : List (GroupLieAlgebra I G)) :
-    ∃ B : ℝ, ∀ y x, ‖frameDerivWord I mulInvariantVectorField v (fun x ↦ L (a y) (b (y⁻¹ * x))) x‖ ≤
-      ‖L‖ * ‖a y‖ * B := by
+private theorem exists_integrable_norm_frameDerivWord_le (v : List (GroupLieAlgebra I G)) (x₀ : G) :
+    ∃ B : G → ℝ, Integrable B μ ∧ ∃ u ∈ 𝓝 x₀, ∀ᵐ y ∂μ, ∀ x ∈ u,
+      ‖frameDerivWord I mulInvariantVectorField v (fun x ↦ L (a y) (b (y⁻¹ * x))) x‖ ≤ B y := by
   obtain ⟨B, hB⟩ := hB v
   simp only [frameDerivWord_apply_inv_mul L hb]
-  exact ⟨B, fun y x ↦
-    (L.le_opNorm₂ _ _).trans (mul_le_mul_of_nonneg_left (hB _) (by positivity))⟩
+  exact ⟨fun y ↦ ‖L‖ * ‖a y‖ * B, (ha.norm.const_mul _).mul_const _, _, Filter.univ_mem,
+    .of_forall fun y x _ ↦
+      (L.le_opNorm₂ _ _).trans (mul_le_mul_of_nonneg_left (hB _) (by positivity))⟩
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [MeasurableSpace G] [BorelSpace G]
+  [SecondCountableTopology G] ha hB in
+/-- The integrand of a convolution is smooth. -/
+private theorem contMDiff_apply_inv_mul (y : G) :
+    ContMDiff I 𝓘(ℝ, F) ∞ fun x ↦ L (a y) (b (y⁻¹ * x)) :=
+  (L (a y)).contMDiff.comp (hb.comp (contMDiff_mul_left (a := y⁻¹)))
 
 /-- **Smoothness of a convolution without compact support.** If `a` is integrable and all iterated
 right derivatives of the smooth function `b` are bounded, then the convolution
@@ -84,10 +91,8 @@ differentiated. -/
 theorem _root_.ContinuousLinearMap.contMDiff_integral_inv_mul_of_integrable :
     ContMDiff I 𝓘(ℝ, F) ∞ fun x ↦ ∫ y, L (a y) (b (y⁻¹ * x)) ∂μ :=
   contMDiff_integral_of_dominated_mulInvariantVectorField
-    (.of_forall fun y ↦ (L (a y)).contMDiff.comp (hb.comp (contMDiff_mul_left (a := y⁻¹))))
-    (aestronglyMeasurable_apply_inv_mul L ha hb) fun v _ ↦
-      have ⟨_, hB'⟩ := exists_forall_norm_frameDerivWord_le L hb hB v
-      ⟨_, (ha.norm.const_mul _).mul_const _, _, Filter.univ_mem, .of_forall fun y x _ ↦ hB' y x⟩
+    (.of_forall (contMDiff_apply_inv_mul L hb)) (aestronglyMeasurable_apply_inv_mul L ha hb)
+    (exists_integrable_norm_frameDerivWord_le L ha hb hB)
 
 /-- **Right derivatives of a convolution without compact support** fall on the second factor:
 `R_v (a * b) = a * R_v b`, if `a` is integrable and all iterated right derivatives of the smooth
@@ -98,10 +103,8 @@ theorem _root_.ContinuousLinearMap.frameDerivWord_integral_inv_mul_of_integrable
       fun x ↦ ∫ y, L (a y) (frameDerivWord I mulInvariantVectorField v b (y⁻¹ * x)) ∂μ := by
   rw [frameDerivWord_mulInvariantVectorField_integral_of_dominated
     (f := fun y x ↦ L (a y) (b (y⁻¹ * x)))
-    (.of_forall fun y ↦ (L (a y)).contMDiff.comp (hb.comp (contMDiff_mul_left (a := y⁻¹))))
-    (aestronglyMeasurable_apply_inv_mul L ha hb) fun v _ ↦
-      have ⟨_, hB'⟩ := exists_forall_norm_frameDerivWord_le L hb hB v
-      ⟨_, (ha.norm.const_mul _).mul_const _, _, Filter.univ_mem, .of_forall fun y x _ ↦ hB' y x⟩]
+    (.of_forall (contMDiff_apply_inv_mul L hb)) (aestronglyMeasurable_apply_inv_mul L ha hb)
+    (exists_integrable_norm_frameDerivWord_le L ha hb hB)]
   simp only [frameDerivWord_apply_inv_mul L hb]
 
 end TauCeti
