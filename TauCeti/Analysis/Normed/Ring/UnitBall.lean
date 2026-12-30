@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Ring.MulUnit
 public import TauCeti.Analysis.Normed.Ring.Ultra
+public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 import TauCeti.RingTheory.Jacobson.Basic
@@ -46,6 +47,10 @@ the valuation ring of a nonarchimedean field.
 
 * `TauCeti.exists_norm_lt_one_forall_norm_le_of_fg`: if the open-ball ideal is finitely
   generated, some element has the largest norm less than one.
+* `IsPowMul.apply_lt_one_of_isTopologicallyNilpotent`: a power-multiplicative function which is
+  less than one near zero is less than one at topologically nilpotent elements.
+* `IsPowMul.isTopologicallyNilpotent_iff_apply_lt_one`: if the topology near zero is that of a
+  power-multiplicative seminorm `f`, the topologically nilpotent elements are those with `f < 1`.
 * `TauCeti.isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul`: for a power-multiplicative
   norm, topological nilpotence is equivalent to norm less than one.
 * `TauCeti.norm_map_lt_one_of_continuousAt_zero`: a zero-preserving monoid homomorphism continuous
@@ -182,16 +187,36 @@ theorem exists_norm_lt_one_forall_norm_le_of_fg (h : (unitBallIdeal R).FG) :
 
 end UnitBallIdeal
 
+/-- A power-multiplicative function which is less than one near zero is less than one at every
+topologically nilpotent element. -/
+theorem _root_.IsPowMul.apply_lt_one_of_isTopologicallyNilpotent {A : Type*} [MonoidWithZero A]
+    [TopologicalSpace A] {f : A → ℝ} (hpow : IsPowMul f) (hf : ∀ᶠ a in 𝓝 0, f a < 1) {a : A}
+    (ha : IsTopologicallyNilpotent a) : f a < 1 := by
+  obtain ⟨n, hn, hn₀⟩ := ((ha.eventually hf).and (eventually_ge_atTop 1)).exists
+  rw [hpow a hn₀] at hn
+  exact lt_of_not_ge fun h ↦ hn.not_ge (one_le_pow₀ h)
+
+/-- **Topological nilpotence for a power-multiplicative seminorm.** If the topology near zero is
+that of a power-multiplicative ring seminorm `f`, then `a` is topologically nilpotent exactly when
+`f a < 1`. Any nonnegative power-multiplicative function `f` is allowed. -/
+theorem _root_.IsPowMul.isTopologicallyNilpotent_iff_apply_lt_one {A F : Type*} [MonoidWithZero A]
+    [TopologicalSpace A] [FunLike F A ℝ] [NonnegHomClass F A ℝ] {f : F} (hpow : IsPowMul f)
+    (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) {a : A} :
+    IsTopologicallyNilpotent a ↔ f a < 1 := by
+  refine ⟨hpow.apply_lt_one_of_isTopologicallyNilpotent (hf.mem_of_mem one_pos),
+    fun ha ↦ hf.tendsto_right_iff.2 fun ε hε ↦ ?_⟩
+  have hlim := tendsto_pow_atTop_nhds_zero_of_lt_one (apply_nonneg f a) ha
+  filter_upwards [hlim.eventually_lt_const hε, eventually_ge_atTop 1] with n hn hn₀
+  exact (hpow a hn₀).trans_lt hn
+
 /-- **Topological nilpotence for power-multiplicative norms.** If `‖x ^ n‖ = ‖x‖ ^ n` for all
 `n ≥ 1`, then `x` is topologically nilpotent exactly when `‖x‖ < 1`. The implication from right
 to left holds for every seminormed ring (`tendsto_pow_atTop_nhds_zero_of_norm_lt_one`). -/
 theorem isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul {R : Type*} [SeminormedRing R]
-    (hR : IsPowMul (‖·‖ : R → ℝ)) {x : R} : IsTopologicallyNilpotent x ↔ ‖x‖ < 1 := by
-  refine ⟨fun hx ↦ ?_, tendsto_pow_atTop_nhds_zero_of_norm_lt_one⟩
-  have hpow : Tendsto (fun n : ℕ ↦ ‖x‖ ^ n) atTop (𝓝 0) := by
-    refine (tendsto_norm_zero.comp hx).congr' ?_
-    filter_upwards [eventually_ge_atTop 1] with n hn using hR x hn
-  rwa [← abs_of_nonneg (norm_nonneg x), ← tendsto_pow_atTop_nhds_zero_iff]
+    (hR : IsPowMul (‖·‖ : R → ℝ)) {x : R} : IsTopologicallyNilpotent x ↔ ‖x‖ < 1 :=
+  IsPowMul.isTopologicallyNilpotent_iff_apply_lt_one (f := normRingSeminorm R) hR
+    -- by definition, `normRingSeminorm R` is the norm
+    (Metric.nhds_basis_ball.congr (fun _ ↦ Iff.rfl) fun _ _ ↦ Set.ext fun _ ↦ mem_ball_zero_iff)
 
 /-- A zero-preserving monoid homomorphism continuous at zero maps elements of norm less than one
 to elements of norm less than one when the target seminorm is power-multiplicative. -/

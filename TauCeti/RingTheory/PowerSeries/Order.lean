@@ -42,6 +42,8 @@ least `n`, the coefficient of `X ^ (n * k)` in `f ^ k` is the `k`-th power of th
 
 * `PowerSeries.X_pow_sub_natDegree_dvd_of_X_pow_dvd_mul`: if `X^k ∣ c g` for a nonzero polynomial
   `c`, then `X^{k - deg c} ∣ g`.
+* `PowerSeries.X_pow_dvd_C_mul_iff`: a constant factor which is not a zero divisor does not affect
+  divisibility by `X ^ n`.
 * `PowerSeries.right_eq_mul_iff_eq_zero`: if `constantCoeff g = 0`, then `f = g * f ↔ f = 0`.
 * `PowerSeries.left_eq_mul_iff_eq_zero`: the same for `f = f * g`.
 * `PowerSeries.order_map_of_injective`: injective coefficient maps preserve orders.
@@ -138,6 +140,11 @@ theorem order_X_pow_mul (k : ℕ) (f : R⟦X⟧) : (X ^ k * f).order = k + f.ord
   calc (X ^ k * f).order ≤ ((f.order.toNat + k : ℕ) : ℕ∞) :=
         order_le _ (by rw [coeff_X_pow_mul]; exact coeff_order hf)
     _ = k + f.order := by rw [Nat.cast_add, coe_toNat_order hf, add_comm]
+
+/-- A constant factor which is not a zero divisor does not affect divisibility by `X ^ n`. -/
+theorem X_pow_dvd_C_mul_iff {R : Type*} [CommSemiring R] {a : R} (ha : a ∈ nonZeroDivisors R)
+    {n : ℕ} {f : R⟦X⟧} : X ^ n ∣ C a * f ↔ X ^ n ∣ f := by
+  simp only [X_pow_dvd_iff, coeff_C_mul, mul_left_mem_nonZeroDivisors_eq_zero_iff ha]
 
 /-- A nonzero polynomial factor `c` takes away at most `deg c` powers of `X`: if `X^k` divides
 `c g` in the power series ring, then `X^{k - deg c}` divides `g`. -/

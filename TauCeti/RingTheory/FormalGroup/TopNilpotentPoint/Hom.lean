@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.FormalGroup.TopNilpotentPoint.Basic
 
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Evaluation
+import TauCeti.RingTheory.PowerSeries.Trunc
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
 /-!
@@ -24,6 +25,8 @@ A homomorphism whose series becomes `X ^ q` over `A` raises coordinates to the `
 (`TauCeti.FormalGroupHom.val_toTopNilpotentPointHom_of_map_eq_X_pow`). If taking the `q`-th power
 is bijective and `q ≠ 0`, the induced map is bijective
 (`TauCeti.FormalGroupHom.bijective_toTopNilpotentPointHom_of_map_eq_X_pow`).
+To first order, a homomorphism is multiplication by its linear coefficient
+(`TauCeti.FormalGroupHom.exists_val_toTopNilpotentPointHom_eq`).
 On power-series points, applying a homomorphism also commutes with substitution
 (`TauCeti.FormalGroupHom.applyPoint_substPointHom`).
 
@@ -90,6 +93,20 @@ theorem hasSum_val_toTopNilpotentPointHom (f : FormalGroupHom F G)
   rw [val_toTopNilpotentPointHom]
   simpa only [Algebra.smul_def] using
     PowerSeries.hasSum_eval₂ continuous_of_discreteTopology x.hasEval f.toPowerSeries
+
+/-- A homomorphism with linear coefficient `a` sends a point with coordinate `x` to one with
+coordinate `a x + x² c` for some `c`. -/
+theorem exists_val_toTopNilpotentPointHom_eq (f : FormalGroupHom F G) (x : F.TopNilpotentPoint A) :
+    ∃ c : A, (f.toTopNilpotentPointHom A x).val =
+      algebraMap R A (PowerSeries.coeff 1 f.toPowerSeries) * x.val + x.val ^ 2 * c := by
+  let _ : UniformSpace R := ⊥
+  let _ : ContinuousSMul R A := DiscreteTopology.instContinuousSMul R A
+  obtain ⟨c, hc⟩ :=
+    PowerSeries.exists_aeval_eq_aeval_trunc_add_pow_mul x.hasEval f.toPowerSeries 2
+  refine ⟨c, ?_⟩
+  rw [val_toTopNilpotentPointHom, ← PowerSeries.coe_aeval x.hasEval]
+  simpa [PowerSeries.aeval_trunc, Finset.sum_range_succ, f.zero_constantCoeff,
+    Algebra.smul_def] using hc
 
 /-- If the series of a homomorphism becomes `X ^ q` over `A`, then the homomorphism acts on the
 points over `A` by raising the coordinate to the `q`-th power. -/

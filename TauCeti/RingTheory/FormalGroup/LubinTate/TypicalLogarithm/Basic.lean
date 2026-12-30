@@ -22,10 +22,10 @@ norm by a constant `c < 1`. The series `ℓ(b) = ∑ₙ ϖ⁻ⁿ b ^ qⁿ` (`Tau
 `‖b‖ < 1`.
 
 Let `ρ` be a formal `O`-module such that the series `[π]` satisfies `ℓ([π](X)) = π ℓ(X)`
-(`TauCeti.HasTypicalLogarithm`), and let `ι : S → B` be a continuous map of `O`-algebras with values
+(`TauCeti.HasTypicalLog`), and let `ι : S → B` be a continuous map of `O`-algebras with values
 in the closed unit ball, and in the open unit ball on topologically nilpotent elements. Then `ℓ` is
-an `O`-linear map from the points of `ρ` in `S` to `B` (`TauCeti.FormalModule.typicalLogPoint`): it
-turns the addition of the formal group law into the addition of `B`.
+an `O`-linear map from the points of `ρ` in `S` to `B` (`TauCeti.FormalModule.typicalLogPointHom`):
+it turns the addition of the formal group law into the addition of `B`.
 
 No identity between power series over a ring containing `1 / π` is used. Since `[π]` contracts the
 points, `[πᵐ](x)` has norm at most a constant times `cᵐ`, while `ℓ(b) - b` and the difference
@@ -35,12 +35,13 @@ between the formal and the ordinary sum of two points are of second order. So th
 ## Main definitions
 
 * `TauCeti.typicalLog ϖ q b`: the sum `∑ₙ ϖ⁻ⁿ b ^ qⁿ`.
-* `TauCeti.FormalModule.typicalLogPoint`: the logarithm as an `O`-linear map on points.
+* `TauCeti.FormalModule.typicalLogPointHom`: the logarithm as an `O`-linear map on points.
 
 ## Main results
 
-* `TauCeti.HasTypicalLogarithm.typicalLog_toTopNilpotentPointHom`: if the series of a homomorphism
-  `f` of formal groups satisfies `ℓ(f(X)) = π ℓ(X)`, then `ℓ(f(x)) = ϖ ℓ(x)` at every point `x`.
+* `TauCeti.HasTypicalLog.typicalLog_toTopNilpotentPointHom`: if the series of a homomorphism
+  `f` of formal groups satisfies `ℓ(f(X)) = π ℓ(X)`, then `ℓ(f(x)) = ϖ ℓ(x)` at every point `x`
+  with `‖ι(x)‖ < 1`.
 * `TauCeti.norm_typicalLog_sub_le`: `‖ℓ(b) - b‖ ≤ c⁻¹ ‖b‖²` for `‖b‖ ≤ c`.
 
 ## References
@@ -84,20 +85,11 @@ section Scaling
 variable (hc : c ∈ Set.Ioo 0 1) (hϖ : ∀ b : B, ‖(ϖ : B) * b‖ = c * ‖b‖)
 include hϖ
 
-private theorem norm_inv_pow_mul (m : ℕ) (b : B) :
-    ‖((ϖ⁻¹ ^ m : Bˣ) : B) * b‖ = c⁻¹ ^ m * ‖b‖ := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · have h₀ (b : B) : ‖b‖ = 0 := by simpa using hϖ (((ϖ⁻¹ : Bˣ) : B) * b)
-    rw [h₀, h₀, mul_zero]
-  have h : ‖(ϖ : B) ^ m * (((ϖ⁻¹ ^ m : Bˣ) : B) * b)‖ = c ^ m * ‖((ϖ⁻¹ ^ m : Bˣ) : B) * b‖ :=
-    RingSeminorm.map_pow_mul_of_forall_map_mul_eq (p := normRingSeminorm B) hϖ m _
-  rw [← mul_assoc, ← Units.val_pow_eq_pow_val, ← Units.val_mul, inv_pow, mul_inv_cancel,
-    Units.val_one, one_mul] at h
-  rw [inv_pow, h, inv_pow, inv_mul_cancel_left₀ (pow_ne_zero m hc)]
-
 private theorem norm_inv_pow_mul_le (n : ℕ) {b : B} {R : ℝ} (hb : ‖b‖ ≤ R) :
     ‖((ϖ⁻¹ ^ n : Bˣ) : B) * b‖ ≤ |c⁻¹| ^ n * R := by
-  rw [norm_inv_pow_mul hϖ, ← abs_pow]
+  have h : ‖((ϖ⁻¹ ^ n : Bˣ) : B) * b‖ = c⁻¹ ^ n * ‖b‖ :=
+    RingSeminorm.map_units_inv_pow_mul_of_forall_map_mul_eq (p := normRingSeminorm B) hϖ n b
+  rw [h, ← abs_pow]
   exact mul_le_mul (le_abs_self _) hb (norm_nonneg b) (abs_nonneg _)
 
 private theorem norm_typicalLog_term_le (hq : q ≠ 0) (n : ℕ) (b : B) :
@@ -235,9 +227,9 @@ variable [CompleteSpace B] (hq : 1 < q)
 
 include hϖ hπ hq hι in
 /-- If the series of a homomorphism `f` of formal groups satisfies `ℓ(f(X)) = π ℓ(X)`, then
-`ℓ(f(x)) = ϖ ℓ(x)` at every point `x`. -/
-theorem HasTypicalLogarithm.typicalLog_toTopNilpotentPointHom (f : FormalGroupHom F G)
-    (hf : HasTypicalLogarithm π q f.toPowerSeries) (x : F.TopNilpotentPoint S)
+`ℓ(f(x)) = ϖ ℓ(x)` at every point `x` with `‖ι(x)‖ < 1`. -/
+theorem HasTypicalLog.typicalLog_toTopNilpotentPointHom (f : FormalGroupHom F G)
+    (hf : HasTypicalLog π q f.toPowerSeries) (x : F.TopNilpotentPoint S)
     (hx : ‖ι x.val‖ < 1) :
     typicalLog ϖ q (ι (f.toTopNilpotentPointHom S x).val) = ϖ * typicalLog ϖ q (ι x.val) := by
   let _ : UniformSpace O := ⊥
@@ -252,7 +244,7 @@ theorem HasTypicalLogarithm.typicalLog_toTopNilpotentPointHom (f : FormalGroupHo
   -- the partial sums differ by a multiple of `ϖ⁻ᴺ ι(x) ^ q ^ (N + 1)`
   refine squeeze_zero_norm (a := fun N ↦ |c⁻¹| ^ N * ‖ι x.val‖ ^ q ^ N) (fun N ↦ ?_)
     (tendsto_pow_mul_pow_pow_atTop_nhds_zero |c⁻¹| (by rwa [abs_norm]) hq)
-  obtain ⟨e, he⟩ := hasTypicalLogarithm_iff.1 hf N
+  obtain ⟨e, he⟩ := hasTypicalLog_iff.1 hf N
   replace he := congrArg (fun h ↦ ((ϖ⁻¹ ^ N : Bˣ) : B) * ι (PowerSeries.aeval x.hasEval h)) he
   have hfx : PowerSeries.aeval x.hasEval f.toPowerSeries =
       (f.toTopNilpotentPointHom S x).val := by
@@ -270,8 +262,7 @@ theorem HasTypicalLogarithm.typicalLog_toTopNilpotentPointHom (f : FormalGroupHo
         ϖ * ∑ k ∈ Finset.range (N + 2), ((ϖ⁻¹ ^ k : Bˣ) : B) * ι x.val ^ q ^ k =
       ((ϖ⁻¹ ^ N : Bˣ) : B) * (ι x.val ^ q ^ (N + 1) * ι (PowerSeries.aeval x.hasEval e)) := by
     have hN : ((ϖ⁻¹ ^ N : Bˣ) : B) * (ϖ : B) ^ (N + 1) = ϖ := by
-      rw [pow_succ, ← mul_assoc, ← Units.val_pow_eq_pow_val, ← Units.val_mul, inv_pow,
-        inv_mul_cancel, Units.val_one, one_mul]
+      simpa [pow_succ] using inv_pow_mul_pow_sub_mul N.zero_le (ϖ : B)
     rw [← he, Finset.sum_range_succ' _ (N + 1), mul_add, Finset.mul_sum, ← mul_assoc _ _ (ι x.val),
       hN]
     simp only [← mul_assoc, hunit']
@@ -345,7 +336,7 @@ private theorem norm_typicalLog_smul_sub_le {δ : ℝ} (hδ : δ ≤ c) (a : O)
     (hlog ((norm_map_val_toTopNilpotentPointHom_le hι _ x).trans hx)) (hxe.trans hle)))
     ((norm_neg _).trans_le <| (norm_mul_le_of_norm_le_one_left ha _).trans (hlog hx))
 
-variable (hρ : HasTypicalLogarithm π q (ρ.act π).toPowerSeries)
+variable (hρ : HasTypicalLog π q (ρ.act π).toPowerSeries)
   (hB : ∀ s : S, IsTopologicallyNilpotent s → ‖ι s‖ < 1)
 
 include hϖ hπ hι hq hρ in
@@ -369,7 +360,7 @@ private theorem typicalLog_pow_smul (x : F.TopNilpotentPoint S) (hx : ‖ι x.va
 `ℓ = ∑ X ^ qⁿ / πⁿ`, and let `ι : S → B` be a continuous map of `O`-algebras with values in the
 closed unit ball and sending topologically nilpotent elements into the open unit ball. Then
 `x ↦ ∑ₙ ϖ⁻ⁿ ι(x) ^ qⁿ` is `O`-linear for the module structure of `ρ` on its points in `S`. -/
-noncomputable def typicalLogPoint :
+noncomputable def typicalLogPointHom :
     letI := ρ.isComm
     letI := ρ.topNilpotentPointModule S
     F.TopNilpotentPoint S →ₗ[O] B :=
@@ -397,8 +388,8 @@ noncomputable def typicalLogPoint :
         (pow_le_of_le_one hc.1.le hc.2.le j.succ_ne_zero) a (hM _ le_rfl j) }
 
 @[simp]
-theorem typicalLogPoint_apply (x : F.TopNilpotentPoint S) :
-    ρ.typicalLogPoint hc hϖ hπ hι hq hρ hB x = typicalLog ϖ q (ι x.val) :=
+theorem typicalLogPointHom_apply (x : F.TopNilpotentPoint S) :
+    ρ.typicalLogPointHom hc hϖ hπ hι hq hρ hB x = typicalLog ϖ q (ι x.val) :=
   (rfl)
 
 end FormalModule
