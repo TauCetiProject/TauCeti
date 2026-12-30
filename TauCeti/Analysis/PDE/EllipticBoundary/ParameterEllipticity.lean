@@ -74,21 +74,15 @@ theorem IsParameterEllipticOn_def {ι : Type*} (P : E → ℂ[X]) (Q : ι → E 
           IsLopatinskiiShapiroAt (P ξ' - C z) fun h ↦ Q h ξ' :=
   Iff.rfl
 
-/-- If one boundary symbol vanishes at `ξ′ = 0`, the problem cannot be parameter-elliptic in any
-spectral set containing a nonzero point. -/
-theorem not_isParameterEllipticOn_of_apply_zero_eq_zero {ι : Type*} {P : E → ℂ[X]}
-    {Q : ι → E → ℂ[X]} {S : Set ℂ} {i : ι} (hQ : Q i 0 = 0) (hS : ∃ z ∈ S, z ≠ 0) :
-    ¬ IsParameterEllipticOn P Q S := by
+/-- If one boundary symbol vanishes at any tangential frequency, the problem cannot be
+parameter-elliptic in any spectral set containing a nonzero point. -/
+theorem not_isParameterEllipticOn_of_apply_eq_zero {ι : Type*} {P : E → ℂ[X]}
+    {Q : ι → E → ℂ[X]} {S : Set ℂ} {i : ι} {ξ' : E} (hQ : Q i ξ' = 0)
+    (hS : ∃ z ∈ S, z ≠ 0) : ¬ IsParameterEllipticOn P Q S := by
   rintro ⟨-, h⟩
   obtain ⟨z, hzS, hz⟩ := hS
-  have hLS := h 0 z hzS (Or.inr hz)
-  rw [isLopatinskiiShapiroAt_def] at hLS
-  obtain ⟨v, ⟨-, hv⟩, -⟩ := hLS (fun _ => 1)
-  have h10 : (0 : ℂ) = 1 := by
-    have hi := hv i
-    rw [hQ] at hi
-    simp at hi
-  exact zero_ne_one h10
+  exact not_isLopatinskiiShapiroAt_of_eq_zero (p := P ξ' - C z)
+    (q := fun h => Q h ξ') hQ (h ξ' z hzS (Or.inr hz))
 
 end ParameterElliptic
 
@@ -103,7 +97,7 @@ therefore zero, so the boundary datum `1` has no bounded solution. -/
 theorem not_isParameterEllipticOn_tangential (β' : E) {S : Set ℂ} (hS : ∃ z ∈ S, z ≠ 0) :
     ¬ IsParameterEllipticOn (laplaceNormalSymbol (E := E))
       (fun _ : Unit ↦ obliqueSymbol 0 β') S := by
-  refine not_isParameterEllipticOn_of_apply_zero_eq_zero (i := ()) ?_ hS
+  refine not_isParameterEllipticOn_of_apply_eq_zero (i := ()) (ξ' := 0) ?_ hS
   simp
 
 end Tangential

@@ -154,6 +154,16 @@ theorem not_isLopatinskiiShapiroAt_of_isRoot {σ : ℂ} (hσ : 0 ≤ σ.im) (hp 
     ⟨h0, fun h ↦ by simp⟩
   simpa using congrFun this 0
 
+/-- If one of the boundary polynomials is zero, the Lopatinskii–Shapiro condition fails: the
+boundary datum `1` cannot be attained on that component. -/
+theorem not_isLopatinskiiShapiroAt_of_eq_zero {ι : Type*} {p : ℂ[X]} {q : ι → ℂ[X]} {i : ι}
+    (hq : q i = 0) : ¬IsLopatinskiiShapiroAt p q := by
+  intro H
+  obtain ⟨v, ⟨-, hv⟩, -⟩ := H (fun _ => 1)
+  have hi := hv i
+  rw [hq] at hi
+  simp at hi
+
 /-- **Invariance.** Replacing the boundary operators by an invertible linear combination of them
 does not change the Lopatinskii–Shapiro condition. -/
 theorem isLopatinskiiShapiroAt_sum_C_mul_iff [Fintype ι] [DecidableEq ι] {G : Matrix ι ι ℂ}
