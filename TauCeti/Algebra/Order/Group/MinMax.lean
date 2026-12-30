@@ -24,6 +24,7 @@ twice its absolute value is `|a| + |b| - |b - a|`.
 
 * `TauCeti.max_zero_min_add`: `max 0 (min t (a + b)) = max 0 (min t a) + max 0 (min (t - a) b)`.
 * `TauCeti.abs_max_min_le`: the max-min clipping formula is bounded by `|M|` for any height `M`.
+* `TauCeti.abs_sub_max_min_le`: clipping `x` at a height `M` moves it by at most `max (|x| - M) 0`.
 * `TauCeti.abs_max_min_le_abs`: clipping at a nonnegative height does not increase absolute value.
 * `TauCeti.abs_max_neg_le_abs`: truncating from below at a nonpositive height does not increase
   absolute value.
@@ -54,6 +55,12 @@ theorem max_zero_min_add {a b : α} (ha : 0 ≤ a) (hb : 0 ≤ b) (t : α) :
 /-- The max-min clipping formula is bounded by the absolute value of its height,
 including when the height is negative. -/
 theorem abs_max_min_le (M x : α) : |max (-M) (min M x)| ≤ |M| := by
+  rw [abs_le]
+  constructor <;> grind [le_abs_self, neg_abs_le]
+
+/-- Clipping `x` to a symmetric interval of height `M` moves it by at most the excess
+`max (|x| - M) 0` of its absolute value over the height, including when the height is negative. -/
+theorem abs_sub_max_min_le (M x : α) : |x - max (-M) (min M x)| ≤ max (|x| - M) 0 := by
   rw [abs_le]
   constructor <;> grind [le_abs_self, neg_abs_le]
 

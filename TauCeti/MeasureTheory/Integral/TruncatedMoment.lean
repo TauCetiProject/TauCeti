@@ -20,8 +20,9 @@ import TauCeti.MeasureTheory.Integral.LayerCake
 Multiplying a squared norm by `min (c * ‖f x‖) 1` gives an integrable weight when `f` has a
 finite second moment and `c ≥ 0`. Its integral tends to zero as `c` tends to zero from above.
 
-For a real integrable function `g`, the excess `∫ (|g| - K)⁺` of `|g|` over a level `K` tends to
-zero as `K → ∞`. Since `|g| ≤ (|g| - K)⁺ + K`, it controls the integral of `|g ∘ φ|` over a set
+For a real integrable function `g`, the excess `(|g| - K)⁺` of `|g|` over a level `K ≥ 0` is
+integrable (`MeasureTheory.Integrable.max_abs_sub`), and its integral tends to zero as
+`K → ∞`. Since `|g| ≤ (|g| - K)⁺ + K`, that integral controls the integral of `|g ∘ φ|` over a set
 `B` by `∫ (|g| - K)⁺ + K P(B)` when `φ` carries `P` to the law of `g`: the integrals of a fixed
 law over sets of vanishing mass are uniformly small.
 
@@ -94,6 +95,15 @@ theorem tendsto_integral_norm_sq_mul_min_mul_one (h : Integrable (fun x ↦ ‖f
 end MeasureTheory.Integrable
 
 namespace MeasureTheory
+
+/-- The excess `(|g| - K)⁺` of an integrable real function `g` over a level `K ≥ 0` is integrable,
+for an arbitrary measure. -/
+theorem Integrable.max_abs_sub {α : Type*} [MeasurableSpace α] {μ : Measure α} {g : α → ℝ}
+    (hg : Integrable g μ) {K : ℝ} (hK : 0 ≤ K) : Integrable (fun x ↦ max (|g x| - K) 0) μ :=
+  hg.abs.mono' ((hg.abs.aestronglyMeasurable.sub aestronglyMeasurable_const).sup
+    aestronglyMeasurable_const) (.of_forall fun x ↦ by
+      rw [Real.norm_of_nonneg (le_max_right _ _)]
+      exact max_le (sub_le_self _ hK) (abs_nonneg _))
 
 /-- **Excess over a level.** The excess `∫ (|g| - K)⁺` of an integrable real function `g` over
 the level `K` tends to zero as `K → ∞`. -/

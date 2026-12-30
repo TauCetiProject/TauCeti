@@ -47,6 +47,8 @@ convolution gives that of the convex order, `TauCeti.ConvexOrderLE.conv`.
 * `TauCeti.convexOrderLE_iff_quantile`: the lower quantile integral form,
   `∫ u in Ioo 0 p, ν.quantile u ≤ ∫ u in Ioo 0 p, μ.quantile u` for every level `p ∈ [0, 1]`.
 * `TauCeti.ConvexOrderLE.integrable_and_integral_le`: the strong form.
+* `TauCeti.ConvexOrderLE.measureReal_univ_eq`: finite measures in the convex order have the same
+  total mass.
 * `TauCeti.ConvexOrderLE.increasingConvexOrderLE`: the convex order implies the increasing convex
   order, and `TauCeti.convexOrderLE_iff_increasingConvexOrderLE_and_integral_id_eq` characterises
   it as the increasing convex order with equal means.
@@ -107,6 +109,15 @@ theorem ConvexOrderLE.integral_id_eq (h : ConvexOrderLE μ ν) : ∫ x, x ∂μ 
     h.integrable_right.neg
   rw [integral_neg, integral_neg] at this
   linarith
+
+/-- Finite measures in the convex order have the same total mass. -/
+theorem ConvexOrderLE.measureReal_univ_eq [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (h : ConvexOrderLE μ ν) : μ.real univ = ν.real univ := by
+  refine le_antisymm ?_ ?_
+  · simpa using h.integral_le (convexOn_const 1 convex_univ) (integrable_const _)
+      (integrable_const _)
+  · simpa using h.integral_le (convexOn_const (-1) convex_univ) (integrable_const _)
+      (integrable_const _)
 
 /-- The convex order implies the increasing convex order. -/
 theorem ConvexOrderLE.increasingConvexOrderLE (h : ConvexOrderLE μ ν) :
