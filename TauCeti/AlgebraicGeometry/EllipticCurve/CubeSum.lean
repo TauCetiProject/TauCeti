@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ShortWeierstrass
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Projective.Basic
 
@@ -19,7 +20,8 @@ the parameter. We use the model of invariant zero with constant coefficient
 (revision addc90d241877d5c6b91cbe09b4d502bc85bd91c), adapting its short-form
 invariant proofs.
 
-The two homogeneous substitutions below compare the equations even at infinity.
+The two homogeneous substitutions below identify the equations even at infinity
+when `18 n` is regular.
 When `18 n` is a unit they induce inverse maps on projective coordinate classes,
 taking the marked flex to the Weierstrass origin. The ambient quotient includes
 the zero triple, which is fixed. These are coordinate identities, with no choice
@@ -159,29 +161,21 @@ theorem linearEquiv_symm_apply (h : IsUnit (18 * n)) :
     (linearEquiv n h).symm P = h.unit⁻¹ • backward n P := (rfl)
 
 /-- The induced permutation of ambient coordinate classes modulo unit scaling. -/
-def pointClassEquiv (h : IsUnit (18 * n)) : PointClass R ≃ PointClass R where
-  toFun := Quotient.map (forward n) (by
-    rintro _ _ ⟨u, rfl⟩
-    exact ⟨u, by simp [Units.smul_def]⟩)
-  invFun := Quotient.map (backward n) (by
-    rintro _ _ ⟨u, rfl⟩
-    exact ⟨u, by simp [Units.smul_def]⟩)
-  left_inv := by
-    intro p
-    induction p using Quotient.inductionOn with
-    | _ Q => simp only [Quotient.map_mk, backward_forward, smul_eq Q h]
-  right_inv := by
-    intro p
-    induction p using Quotient.inductionOn with
-    | _ Q => simp only [Quotient.map_mk, forward_backward, smul_eq Q h]
+noncomputable def pointClassEquiv (h : IsUnit (18 * n)) : PointClass R ≃ PointClass R :=
+  MulAction.orbitRelQuotientCongr (MulEquiv.refl Rˣ) (linearEquiv n h).toEquiv
+    (by intro u Q; simp [Units.smul_def])
 
 variable (h : IsUnit (18 * n))
 
 -- Expanding a representative inside a composite would hide the inverse law.
-theorem pointClassEquiv_mk : pointClassEquiv n h ⟦P⟧ = ⟦forward n P⟧ := (rfl)
+theorem pointClassEquiv_mk : pointClassEquiv n h ⟦P⟧ = ⟦forward n P⟧ := by
+  exact MulAction.orbitRelQuotientCongr_mk _ _ _ P
 
 theorem pointClassEquiv_symm_mk :
-    (pointClassEquiv n h).symm ⟦P⟧ = ⟦backward n P⟧ := (rfl)
+    (pointClassEquiv n h).symm ⟦P⟧ = ⟦backward n P⟧ := by
+  refine (MulAction.orbitRelQuotientCongr_symm_mk _ _ _ P).trans ?_
+  change (⟦(linearEquiv n h).symm P⟧ : PointClass R) = _
+  rw [linearEquiv_symm_apply, Units.smul_def, smul_eq _ h.unit⁻¹.isUnit]
 
 /-- The marked flex maps to the origin at infinity. -/
 @[simp] theorem pointClassEquiv_origin :
@@ -193,28 +187,60 @@ theorem pointClassEquiv_symm_mk :
     ring
   rw [ho, smul_eq _ h]
 
-/-- The projective substitution identifies the two cubic equations over any ring
-in which the composite scalar is invertible. -/
-theorem equation_forward_iff (hn : IsUnit (18 * n)) :
-    (shortCurve 0 (-27 * n ^ 2)).toProjective.Equation (forward n P) ↔
-      P 0 ^ 3 + P 1 ^ 3 = 2 * n * P 2 ^ 3 := by
+/-- The inverse projective substitution recovers the marked flex. -/
+@[simp] theorem pointClassEquiv_symm_origin :
+    (pointClassEquiv n h).symm ⟦![0, 1, 0]⟧ = ⟦![1, -1, 0]⟧ :=
+  (Equiv.symm_apply_eq _).2 (pointClassEquiv_origin n h).symm
+
+private theorem equation_short_iff :
+    (shortCurve 0 (-27 * n ^ 2)).toProjective.Equation P ↔
+      P 1 ^ 2 * P 2 - P 0 ^ 3 + 27 * n ^ 2 * P 2 ^ 3 = 0 := by
   rw [Projective.equation_iff]
   simp only [shortCurve_a₁, shortCurve_a₂, shortCurve_a₃, shortCurve_a₄, shortCurve_a₆,
-    zero_mul, add_zero, neg_mul, ← sub_eq_add_neg, sub_sub_eq_add_sub]
-  have hu : IsUnit (108 * n ^ 2) := by
-    have e : (18 * n) ^ 2 = 108 * n ^ 2 * 3 := by ring
-    exact (IsUnit.mul_iff.mp (e ▸ hn.pow 2 : IsUnit (108 * n ^ 2 * 3))).1
-  conv_rhs => rw [← sub_eq_zero, ← hu.mul_right_inj, mul_zero, ← forward_cubic]
+    zero_mul, add_zero]
   ring_nf
 
-/-- After extension of scalars the same comparison applies to the rational model. -/
-theorem equation_baseChange_forward_iff [Algebra ℚ R] (m : ℤ) (hm : m ≠ 0) :
-    (m.cubeSumModel.baseChange R).toProjective.Equation (forward (m : R) P) ↔
-      P 0 ^ 3 + P 1 ^ 3 = 2 * (m : R) * P 2 ^ 3 := by
-  have hu : IsUnit (18 * (m : ℚ)) := isUnit_iff_ne_zero.mpr (by simp [hm])
+/-- The forward substitution identifies the two equations when `18 n` is regular. -/
+theorem equation_forward_iff (hn : IsRegular (18 * n)) :
+    (shortCurve 0 (-27 * n ^ 2)).toProjective.Equation (forward n P) ↔
+      P 0 ^ 3 + P 1 ^ 3 = 2 * n * P 2 ^ 3 := by
+  have e : (18 * n) ^ 2 = 108 * n ^ 2 * 3 := by ring
+  have hr : IsRegular (108 * n ^ 2) := IsRegular.of_mul_left (e ▸ hn.pow 2 :
+    IsRegular (108 * n ^ 2 * 3))
+  rw [equation_short_iff, forward_cubic, hr.left.mul_left_eq_zero_iff, sub_eq_zero]
+
+/-- The reverse substitution identifies the two equations when `18 n` is regular. -/
+theorem equation_backward_iff (hn : IsRegular (18 * n)) :
+    (backward n P 0) ^ 3 + (backward n P 1) ^ 3 = 2 * n * (backward n P 2) ^ 3 ↔
+      (shortCurve 0 (-27 * n ^ 2)).toProjective.Equation P := by
+  have e : (18 * n) ^ 2 = 54 * n * (6 * n) := by ring
+  have hr : IsRegular (54 * n) := IsRegular.of_mul_left (e ▸ hn.pow 2 :
+    IsRegular (54 * n * (6 * n)))
+  rw [← sub_eq_zero, backward_cubic, equation_short_iff]
+  exact hr.left.mul_left_eq_zero_iff
+
+variable [Algebra ℚ R] (m : ℤ)
+
+private theorem baseChange_model :
+    m.cubeSumModel.baseChange R = shortCurve 0 (-27 * (m : R) ^ 2) := by
   rw [Int.cubeSumModel_def, baseChange_shortCurve]
   simp only [map_zero, map_mul, map_neg, map_ofNat, map_pow, map_intCast]
-  apply equation_forward_iff
-  simpa only [map_mul, map_ofNat, map_intCast] using hu.map (algebraMap ℚ R)
+
+private theorem regular_scalar (hm : m ≠ 0) : IsRegular (18 * (m : R)) := by
+  have hu : IsUnit (18 * (m : ℚ)) := isUnit_iff_ne_zero.mpr (by simp [hm])
+  simpa only [map_mul, map_ofNat, map_intCast] using (hu.map (algebraMap ℚ R)).isRegular
+
+/-- The forward comparison after extension of scalars from the rational model. -/
+theorem equation_baseChange_forward_iff (hm : m ≠ 0) :
+    (m.cubeSumModel.baseChange R).toProjective.Equation (forward (m : R) P) ↔
+      P 0 ^ 3 + P 1 ^ 3 = 2 * (m : R) * P 2 ^ 3 := by
+  rw [baseChange_model, equation_forward_iff _ _ (regular_scalar m hm)]
+
+/-- The reverse comparison after extension of scalars from the rational model. -/
+theorem equation_baseChange_backward_iff (hm : m ≠ 0) :
+    (backward (m : R) P 0) ^ 3 + (backward (m : R) P 1) ^ 3 =
+      2 * (m : R) * (backward (m : R) P 2) ^ 3 ↔
+      (m.cubeSumModel.baseChange R).toProjective.Equation P := by
+  rw [baseChange_model, equation_backward_iff _ _ (regular_scalar m hm)]
 
 end TauCeti.CubeSum
