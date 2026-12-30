@@ -45,7 +45,7 @@ for `b (g, dz)` computes the first-order change `(g · s z - s z) / ℏ mod ℏ`
 
 * `TauCeti.CurrentAlgebra.hasSum_completedLevelDividedDerivation_sugawaraOperLift`: the formula for
   `D_ξ`.
-* `TauCeti.CurrentAlgebra.exists_lie_completedLevelDividedDerivation_sugawaraOperLift_eq`:
+* `TauCeti.CurrentAlgebra.exists_lie_completedLevelDividedDerivation_sugawaraOperLift_eq_add`:
   `⁅D_ξ, D_η⁆` is the derivation of the Koszul bracket of `ξ` and `η`, up to an inner derivation.
 * `TauCeti.CurrentAlgebra.MaurerCartanAction.hasSum_completedCorrection_sugawaraOperLift`: the
   formula for `b (g, ξ)` on commutators.
@@ -149,7 +149,7 @@ local notation "⟦" ξ ", " η "⟧" => PoissonBracket.completedKoszulBracket
 /-- **The bracket of the derivations of two differentials on opers.** At the critical level,
 `⁅D_ξ, D_η⁆` is the derivation of the Koszul bracket of `ξ` and `η`, up to an inner derivation
 `ad c`. The element `c` is unique up to the center of `Û`. -/
-theorem exists_lie_completedLevelDividedDerivation_sugawaraOperLift_eq
+theorem exists_lie_completedLevelDividedDerivation_sugawaraOperLift_eq_add
     (ξ η : CompletedDifferential Unit K) :
     ∃ c : Û, ⁅(D₀ ξ : derivationLieAlgebra K Û), (D₀ η : derivationLieAlgebra K Û)⁆ =
       (D₀ ⟦ξ, η⟧ : derivationLieAlgebra K Û) + innerDerivation K c := by

@@ -21,7 +21,7 @@ finite-dimensional commutative `K`-algebra. The loops `g` of `SLₙ` with coeffi
 The differentials on opers form a Lie algebra for the Koszul bracket `⟦ξ, η⟧` of the Poisson bracket
 on the functions on opers. The derivations `⁅D_ξ, D_η⁆` and `D_⟦ξ, η⟧` have the same outer class, so
 there is an element `c` of `Û`, unique up to the center, such that `⁅D_ξ, D_η⁆ = D_⟦ξ, η⟧ + ad c`
-(`TauCeti.CurrentAlgebra.exists_lie_completedLevelDividedDerivation_sugawaraOperLift_eq`). The
+(`TauCeti.CurrentAlgebra.exists_lie_completedLevelDividedDerivation_sugawaraOperLift_eq_add`). The
 corrections satisfy the corresponding identity
 
 `D_ξ (b (g, η)) - D_η (b (g, ξ)) + [b (g, ξ), b (g, η)] = b (g, ⟦ξ, η⟧) + (g c - c)`
@@ -84,7 +84,6 @@ local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
 local notation "D₀" => completedLevelDividedDerivation (continuous_sugawaraOperHom hΦ hΦs h)
   (tendsto_sugawaraOperLift hΦ hΦs h)
 local notation "DS[" ξ "]" => derivationLieAlgebra.baseChange S (D₀ ξ : derivationLieAlgebra K Û)
-local notation "b[" ξ "]" => baseChangeLoopOperCorrection S (hΦ := hΦ) (hΦs := hΦs) h ξ
 
 universe v
 
@@ -116,8 +115,6 @@ theorem isLeftLinear_mixedRestrictionIsoOfLieEq_operSpecialLinear_hom
   exact derivationLieAlgebra.isLeftLinear_mixedRestrictionIsoOfLieEq_hom he hf _ _ _ _ _ _
     fun g ↦ (congrArg _ (Ring.lie_def _ _)).trans (baseChangeLoopOperCorrection_lie h hc g)
 
-variable [Invertible (2 : K)]
-
 local notation "𝔤" => Module.Dual K (Bialgebra.CotangentSpace K (coordinateHopfAlgebra K n))
 -- The Koszul bracket of continuous differentials on opers, for the Poisson bracket which
 -- `sugawaraOperHom` carries to the bracket of the center.
@@ -145,7 +142,8 @@ theorem exists_isLeftLinear_mixedRestrictionIsoOfLieEq_operSpecialLinear_hom
     ∃ (c : Û) (hc : ⁅DS[ξ], DS[η]⁆ = DS[⟦ξ, η⟧] + innerDerivation S (1 ⊗ₜ c)),
       NatTrans.IsLeftLinear (derivationLieAlgebra.mixedRestrictionIsoOfLieEq.{v} he hf
         (1 ⊗ₜ c) hc).hom (Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ)) := by
-  obtain ⟨c, hc⟩ := exists_lie_completedLevelDividedDerivation_sugawaraOperLift_eq hΦ hΦs h ξ η
+  obtain ⟨c, hc⟩ :=
+    exists_lie_completedLevelDividedDerivation_sugawaraOperLift_eq_add hΦ hΦs h ξ η
   exact ⟨c, _, isLeftLinear_mixedRestrictionIsoOfLieEq_operSpecialLinear_hom h he hf <|
     (derivationLieAlgebra.baseChange_lie S _ _).symm.trans
       (derivationLieAlgebra.baseChange_eq_add_innerDerivation S hc)⟩
