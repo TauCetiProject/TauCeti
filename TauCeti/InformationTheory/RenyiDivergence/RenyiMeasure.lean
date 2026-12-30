@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.RenyiDivergence.Basic
-import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 
 /-!
@@ -20,17 +19,17 @@ probability measures these are `μ` and `ν`, and at an order `a > 0` at which t
 the Rényi measure is then the probability measure proportional to the geometric mean `p^a q^(1-a)`.
 It is also called the tilting of `μ` towards `ν`.
 
-The divergence of two finite nonzero measures is meant to be that of their normalizations, but
-`TauCeti.renyiDiv` does not normalize its arguments. This is why the normalizations appear in the
-definition here. With them, multiplying `μ` by `c` and `ν` by `d` multiplies the Rényi measure by
-`c^a d^(1-a)` (`TauCeti.renyiMeasure_smul_smul`).
+The divergence in the exponent is taken between the normalizations `μ'` and `ν'`, so that it does
+not change when `μ` and `ν` are multiplied by constants in `(0, ∞)`. Hence multiplying `μ` by `c`
+and `ν` by `d` multiplies the Rényi measure by `c^a d^(1-a)` (`TauCeti.renyiMeasure_smul_smul`).
 
 At the order `a = 0` the value of `TauCeti.renyiDiv` is a convention, and so is the constant in the
 Rényi measure of order `0`.
 
-For `0 < a < 1` the Rényi measure is the law that minimizes the weighted sum
-`a KL(ξ ‖ μ) + (1 - a) KL(ξ ‖ ν)` of relative entropies over all laws `ξ`; see
-`TauCeti.mul_renyiDiv_eq_iInf_klDiv`.
+For probability measures `μ` and `ν` that are not mutually singular and `0 < a < 1`, the Rényi
+measure is the unique law that minimizes the weighted sum `a KL(ξ ‖ μ) + (1 - a) KL(ξ ‖ ν)` of
+relative entropies over all laws `ξ`; see `TauCeti.mul_renyiDiv_eq_iInf_klDiv` and
+`TauCeti.mul_klDiv_add_mul_klDiv_eq_mul_renyiDiv_iff`.
 
 ## Main definitions
 
@@ -97,6 +96,11 @@ theorem renyiMeasure_def (a : ℝ) (μ ν : Measure X) :
           (renyiDiv a ((μ univ)⁻¹ • μ) ((ν univ)⁻¹ • ν)).toReal)) :=
   (rfl)
 
+/-- The Rényi measure of s-finite measures is s-finite, for every order. -/
+instance [SFinite μ] [SFinite ν] (a : ℝ) : SFinite (renyiMeasure a μ ν) := by
+  rw [renyiMeasure_def]
+  infer_instance
+
 /-- The total mass of the Rényi measure is the Hellinger integral multiplied by
 `exp ((1 - a) D_a(μ' ‖ ν'))`, where `μ'` and `ν'` are the normalizations of `μ` and `ν`. -/
 theorem renyiMeasure_univ (a : ℝ) (μ ν : Measure X) :
@@ -120,7 +124,7 @@ theorem renyiMeasure_eq_withDensity [SigmaFinite ζ] (hμ : μ ≪ ζ) (hν : ν
   rw [renyiMeasure_def, withDensity_apply _ hs, withDensity_apply _ hs,
     ← setLIntegral_rnDeriv_mul (hμ.add_left hν) (by fun_prop) hs]
   refine lintegral_congr_ae (ae_restrict_of_ae ?_)
-  filter_upwards [rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_rnDeriv_add_mul μ ν ζ a] with x hx
+  filter_upwards [μ.rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_rnDeriv_add_mul ν ζ a] with x hx
   rw [hx]
   ring
 
@@ -134,7 +138,7 @@ theorem renyiMeasure_eq_withDensity_right (h : a < 1 ∨ μ ≪ ν) :
   rw [renyiMeasure_def, withDensity_apply _ hs, withDensity_apply _ hs,
     ← setLIntegral_rnDeriv_mul (Measure.absolutelyContinuous_add_self μ ν) (by fun_prop) hs]
   refine lintegral_congr_ae (ae_restrict_of_ae ?_)
-  filter_upwards [rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_mul_rnDeriv_rpow h] with x hx
+  filter_upwards [Measure.rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_mul_rnDeriv_rpow h] with x hx
   rw [hx, mul_assoc]
 
 /-- If `a > 0`, or if `ν ≪ μ`, the density of the Rényi measure relative to `μ` is
@@ -147,8 +151,8 @@ theorem renyiMeasure_eq_withDensity_left (h : 0 < a ∨ ν ≪ μ) :
   rw [renyiMeasure_def, withDensity_apply _ hs, withDensity_apply _ hs,
     ← setLIntegral_rnDeriv_mul (Measure.absolutelyContinuous_self_add μ ν) (by fun_prop) hs]
   refine lintegral_congr_ae (ae_restrict_of_ae ?_)
-  have hx := rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_mul_rnDeriv_rpow (P := ν) (Q := μ) (α := 1 - a)
-    (h.imp_left (sub_lt_self 1))
+  have hx := Measure.rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_mul_rnDeriv_rpow (P := ν) (Q := μ)
+    (α := 1 - a) (h.imp_left (sub_lt_self 1))
   rw [add_comm ν μ, sub_sub_cancel] at hx
   filter_upwards [hx] with x hx
   rw [mul_comm (μ.rnDeriv _ _ ^ a), hx, mul_assoc]
@@ -220,8 +224,8 @@ theorem renyiMeasure_smul_smul (a : ℝ) (μ ν : Measure X) [SigmaFinite μ] [S
   have hν := (Measure.absolutelyContinuous_add_self μ ν).smul_left d
   lift c to ℝ≥0 using hc
   lift d to ℝ≥0 using hd
-  have : SigmaFinite ((c : ℝ≥0∞) • μ) := inferInstanceAs (SigmaFinite (c • μ))
-  have : SigmaFinite ((d : ℝ≥0∞) • ν) := inferInstanceAs (SigmaFinite (d • ν))
+  have : SigmaFinite ((c : ℝ≥0∞) • μ) := by rw [← ENNReal.smul_def]; infer_instance
+  have : SigmaFinite ((d : ℝ≥0∞) • ν) := by rw [← ENNReal.smul_def]; infer_instance
   rw [renyiMeasure_eq_withDensity hμ hν, renyiMeasure_def,
     ← withDensity_smul _ (by fun_prop), hnorm μ hc₀ ENNReal.coe_ne_top,
     hnorm ν hd₀ ENNReal.coe_ne_top]

@@ -45,9 +45,9 @@ hypotheses on `α` it uses. At order `1/2` it is the Hellinger affinity
   respect to `μ`, it is `∫⁻ f^α g^(1-α) dμ`.
 * `TauCeti.hellingerIntegral_eq_lintegral_rnDeriv_rpow`: if `α < 1` or `P ≪ Q`, it is
   `∫⁻ (dP/dQ)^α dQ`.
-* `TauCeti.rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_rnDeriv_add_mul`,
-  `TauCeti.rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_mul_rnDeriv_rpow`: the pointwise identities behind
-  these formulas.
+* `MeasureTheory.Measure.rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_rnDeriv_add_mul`,
+  `MeasureTheory.Measure.rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_mul_rnDeriv_rpow`: the pointwise
+  identities behind these formulas.
 * `TauCeti.hellingerIntegral_eq_top_of_not_absolutelyContinuous`: if `α > 1` and `P` is not
   absolutely continuous with respect to `Q`, it is `∞`.
 * `TauCeti.integrable_toReal_rnDeriv_rpow`, `TauCeti.hellingerIntegral_eq_ofReal_integral`: a
@@ -118,8 +118,8 @@ private lemma measurable_rnDeriv_rpow_mul_rpow (α : ℝ) (P Q μ : Measure X) :
 /-- Changing the reference measure in the integrand of the Hellinger integral: for every σ-finite
 `μ`, the function `(dP/dμ)^α (dQ/dμ)^(1-α)` is `p^α q^(1-α)` multiplied by the density of `P + Q`
 with respect to `μ`, where `p` and `q` are the densities relative to `P + Q`. -/
-theorem rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_rnDeriv_add_mul (P Q μ : Measure X) [SigmaFinite P]
-    [SigmaFinite Q] [SigmaFinite μ] (α : ℝ) :
+theorem _root_.MeasureTheory.Measure.rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_rnDeriv_add_mul
+    (P Q μ : Measure X) [SigmaFinite P] [SigmaFinite Q] [SigmaFinite μ] (α : ℝ) :
     (fun x ↦ P.rnDeriv μ x ^ α * Q.rnDeriv μ x ^ (1 - α)) =ᵐ[μ] fun x ↦
       (P + Q).rnDeriv μ x * (P.rnDeriv (P + Q) x ^ α * Q.rnDeriv (P + Q) x ^ (1 - α)) := by
   -- With `r = d(P + Q)/dμ`, `dP/dμ = p r` and `dQ/dμ = q r`, and
@@ -142,7 +142,7 @@ theorem hellingerIntegral_eq_lintegral {P Q μ : Measure X} [SigmaFinite P] [Sig
     hellingerIntegral α P Q = ∫⁻ x, P.rnDeriv μ x ^ α * Q.rnDeriv μ x ^ (1 - α) ∂μ := by
   rw [hellingerIntegral_def, ← lintegral_rnDeriv_mul (hP.add_left hQ)
     (measurable_rnDeriv_rpow_mul_rpow α P Q (P + Q)).aemeasurable]
-  exact lintegral_congr_ae (rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_rnDeriv_add_mul P Q μ α).symm
+  exact lintegral_congr_ae (P.rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_rnDeriv_add_mul Q μ α).symm
 
 /-- The Hellinger integral of σ-finite measures with densities `f` and `g` relative to a
 σ-finite measure `μ`, both almost everywhere measurable with respect to `μ`, is
@@ -186,8 +186,8 @@ theorem hellingerIntegral_zero (P Q : Measure X) [SigmaFinite P] [SigmaFinite Q]
 /-- If `α < 1`, or if `P ≪ Q`, the integrand `p^α q^(1-α)` of the Hellinger integral is
 `q (dP/dQ)^α`, almost everywhere for `P + Q`, where `p` and `q` are the densities relative to
 `P + Q`. -/
-theorem rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_mul_rnDeriv_rpow {P Q : Measure X} [SigmaFinite P]
-    [SigmaFinite Q] {α : ℝ} (h : α < 1 ∨ P ≪ Q) :
+theorem _root_.MeasureTheory.Measure.rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_mul_rnDeriv_rpow
+    {P Q : Measure X} [SigmaFinite P] [SigmaFinite Q] {α : ℝ} (h : α < 1 ∨ P ≪ Q) :
     (fun x ↦ P.rnDeriv (P + Q) x ^ α * Q.rnDeriv (P + Q) x ^ (1 - α)) =ᵐ[P + Q] fun x ↦
       Q.rnDeriv (P + Q) x * P.rnDeriv Q x ^ α := by
   have hQ := Measure.absolutelyContinuous_add_self P Q
@@ -215,7 +215,7 @@ theorem hellingerIntegral_eq_lintegral_rnDeriv_rpow {P Q : Measure X} [SigmaFini
     [SigmaFinite Q] {α : ℝ} (h : α < 1 ∨ P ≪ Q) :
     hellingerIntegral α P Q = ∫⁻ x, P.rnDeriv Q x ^ α ∂Q := by
   rw [hellingerIntegral_def,
-    lintegral_congr_ae (rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_mul_rnDeriv_rpow h)]
+    lintegral_congr_ae (Measure.rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_mul_rnDeriv_rpow h)]
   exact lintegral_rnDeriv_mul (Measure.absolutelyContinuous_add_self P Q)
     ((P.measurable_rnDeriv Q).pow_const α).aemeasurable
 
