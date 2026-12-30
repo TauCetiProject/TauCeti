@@ -25,8 +25,9 @@ representation on the perfect matchings of `2 n` points, is the direct sum of th
 `S^{2λ}` over the partitions `λ` of `n`, each occurring once. Here `2λ` is obtained from `λ` by
 doubling every part. Equivalently, over `ℚ` and over `ℂ`, the `K`-invariants of the Specht module
 `S^μ` have dimension `1` if all parts of `μ` are even, and are zero otherwise. Over an arbitrary
-field of characteristic zero, both statements are proved for representations that are assumed to
-have the characters `χ^{2λ}` and `χ^μ` of these Specht modules.
+field of characteristic zero, both statements hold for representations with the corresponding
+Specht characters `χ^{2λ}` and `χ^μ`. Their nonzero values at `1` ensure that each representation
+is finite-dimensional.
 
 ## The proof
 
@@ -124,10 +125,11 @@ matching.** Let `K` be the centralizer of a perfect matching of `2 n` points. Fo
 over a field of characteristic zero with the character `χ^μ`, the `K`-invariants have dimension `1`
 if all parts of `μ` are even, and are zero otherwise. -/
 theorem finrank_invariants_of_character_eq {k V : Type*} [Field k] [CharZero k] [AddCommGroup V]
-    [Module k V] [FiniteDimensional k V] (ρ : Representation k (Perm (Fin (2 * n))) V)
+    [Module k V] (ρ : Representation k (Perm (Fin (2 * n))) V)
     {μ : (2 * n).Partition} (hρ : ∀ σ, ρ.character σ = spechtChar μ σ) :
     finrank k (Representation.invariants (ρ.comp (centralizer {D.val}).subtype)) =
       if ∀ r ∈ μ.parts, Even r then 1 else 0 := by
+  have := ρ.finiteDimensional_of_character_one_eq_spechtChar_one (hρ 1)
   have h := ρ.natCard_mul_finrank_invariants_of_character_eq hρ (centralizer {D.val})
   simp_rw [D.natCard_fixedBy_quotient_centralizer_eq_sum_spechtChar, sum_mul] at h
   rw [sum_comm] at h
@@ -168,10 +170,12 @@ representation of `S_{2 n}` induced from the trivial representation of `K` is th
 representations `ρ λ`. -/
 theorem nonempty_equiv_ind_trivial_directSum_of_character_eq {k : Type*} [Field k]
     [CharZero k] {V : n.Partition → Type*} [∀ l, AddCommGroup (V l)] [∀ l, Module k (V l)]
-    [∀ l, FiniteDimensional k (V l)] (ρ : ∀ l, Representation k (Perm (Fin (2 * n))) (V l))
+    (ρ : ∀ l, Representation k (Perm (Fin (2 * n))) (V l))
     (hρ : ∀ l σ, (ρ l).character σ = spechtChar (l.scale 2) σ) :
     Nonempty (((Representation.trivial k (centralizer {D.val}) k).ind
       (centralizer {D.val}).subtype).Equiv (Representation.directSum ρ)) := by
+  have : ∀ l, FiniteDimensional k (V l) := fun l ↦
+    (ρ l).finiteDimensional_of_character_one_eq_spechtChar_one (hρ l 1)
   have h : Nonempty ((Representation.ofMulAction k (Perm (Fin (2 * n)))
       (Perm (Fin (2 * n)) ⧸ centralizer {D.val})).Equiv (Representation.directSum ρ)) := by
     refine Representation.nonempty_equiv_directSum_iff_character_eq_sum.2 (funext fun σ ↦ ?_)

@@ -66,7 +66,8 @@ When a finite-dimensional `M` has a single Specht character `χ^μ`, row orthogo
 other partition `ν`. In any dimension, for any nonzero `w ∈ c_μ M`, the intertwining map
 `k[S_d] c_μ → M`, `r c_μ ↦ r w`, is injective: `c_μ` acts on `w` as the unit `d! / f^μ`, so
 `r w` is a unit multiple of `(r c_μ) · w`, the image of `r c_μ ⊗ w` under evaluation on `M`.
-It is bijective as soon as `M` has dimension `f^μ`, as it does when its character is `χ^μ`.
+It is bijective as soon as `M` has dimension `f^μ`. The character `χ^μ` alone forces this
+dimension: its value `f^μ` at `1` is nonzero, whereas the trace vanishes in infinite dimension.
 Over `ℂ` this identifies the ideal
 `ℂ[S_d] c_μ` with the complex Specht module `TauCeti.spechtModuleℂ μ`, the form in which the
 Schur-Weyl decomposition is stated in
@@ -92,8 +93,8 @@ Schur-Weyl decomposition is stated in
 * `Representation.youngSymmetrizerEval_surjective` and
   `Representation.youngSymmetrizerEval_bijective`: the Young-symmetrizer images generate `M`, and
   the evaluation map is an isomorphism.
-* `Representation.finrank_range_asAlgebraHom_youngSymmetrizer_of_character_eq`: if `M` is
-  finite-dimensional with character `χ^μ`, then `dim (c_ν M)` is `1` for `ν = μ` and `0` otherwise.
+* `Representation.finrank_range_asAlgebraHom_youngSymmetrizer_of_character_eq`: if `M` has
+  character `χ^μ`, then `dim (c_ν M)` is `1` for `ν = μ` and `0` otherwise.
 * `Representation.exists_ne_zero_range_asAlgebraHom_youngSymmetrizer_of_character_eq` and
   `Representation.finrank_eq_finrank_spechtModule_of_character_eq`: such an `M` has a nonzero vector
   in `c_μ M` and dimension `f^μ`.
@@ -421,10 +422,11 @@ variable [AddCommGroup M] [Module k M] (ρ : Representation k (Equiv.Perm (Fin d
 /-- **The images of the Young symmetrizers on a representation with a Specht character.** If `M`
 has the character `χ^μ` of the Specht module `S^μ`, then `c_ν M` is a line for `ν = μ` and is zero
 for every other partition `ν`. -/
-theorem finrank_range_asAlgebraHom_youngSymmetrizer_of_character_eq [FiniteDimensional k M]
+theorem finrank_range_asAlgebraHom_youngSymmetrizer_of_character_eq
     {μ : d.Partition} (h : ∀ σ, ρ.character σ = spechtChar μ σ) (ν : d.Partition) :
     finrank k (LinearMap.range (ρ.asAlgebraHom (ν.youngSymmetrizer k))) =
       if ν = μ then 1 else 0 := by
+  have := ρ.finiteDimensional_of_character_one_eq_spechtChar_one (h 1)
   apply Nat.cast_injective (R := k)
   refine mul_left_cancel₀ (Nat.cast_ne_zero.mpr d.factorial_ne_zero : (d.factorial : k) ≠ 0) ?_
   have horth := congrArg (Int.cast : ℤ → k) (sum_perm_spechtChar_mul_spechtChar ν μ)
@@ -434,18 +436,20 @@ theorem finrank_range_asAlgebraHom_youngSymmetrizer_of_character_eq [FiniteDimen
 
 /-- **A representation with a Specht character has a nonzero Young-symmetrizer vector.** If `M` has
 the character `χ^μ`, then the line `c_μ M` has a nonzero vector. -/
-theorem exists_ne_zero_range_asAlgebraHom_youngSymmetrizer_of_character_eq [FiniteDimensional k M]
+theorem exists_ne_zero_range_asAlgebraHom_youngSymmetrizer_of_character_eq
     {μ : d.Partition} (h : ∀ σ, ρ.character σ = spechtChar μ σ) :
     ∃ w : LinearMap.range (ρ.asAlgebraHom (μ.youngSymmetrizer k)), w ≠ 0 := by
   have hμ := ρ.finrank_range_asAlgebraHom_youngSymmetrizer_of_character_eq h μ
   simp only [ite_true] at hμ
-  exact Module.finrank_pos_iff_exists_ne_zero.mp (by rw [hμ]; exact Nat.one_pos)
+  have := Module.nontrivial_of_finrank_eq_succ hμ
+  exact exists_ne 0
 
 /-- A representation with the character `χ^μ` has the dimension `f^μ` of the Specht module. -/
-theorem finrank_eq_finrank_spechtModule_of_character_eq [FiniteDimensional k M] {μ : d.Partition}
+theorem finrank_eq_finrank_spechtModule_of_character_eq {μ : d.Partition}
     (h : ∀ σ, ρ.character σ = spechtChar μ σ) :
     finrank k M = finrank ℚ (spechtModule (R := ℚ) μ) := by
   have h1 := h 1
+  have := ρ.finiteDimensional_of_character_one_eq_spechtChar_one h1
   rw [char_one, spechtChar_one] at h1
   exact_mod_cast h1
 
