@@ -23,20 +23,21 @@ is named explicitly to avoid installing a competing topology on symmetric powers
 
 public section
 
+open scoped ENNReal
 open WithLp MulAction
 
 namespace Sym
 
 variable {α : Type*} {n : ℕ}
 
-/-- Two ordered tuples lie in the same orbit of the permutation action on ℓ² exactly when they
+/-- Two ordered tuples lie in the same orbit of the permutation action on ℓᵖ exactly when they
 have the same underlying unordered tuple. -/
-theorem mk_toLp_eq_mk_toLp_iff {f g : Fin n → α} :
-    (⟦toLp 2 f⟧ : orbitRel.Quotient (Equiv.Perm (Fin n))ᵈᵐᵃ (PiLp 2 fun _ : Fin n ↦ α)) =
-      ⟦toLp 2 g⟧ ↔ ofFn f = ofFn g := by
+theorem mk_toLp_eq_mk_toLp_iff {p : ℝ≥0∞} {f g : Fin n → α} :
+    (⟦toLp p f⟧ : orbitRel.Quotient (Equiv.Perm (Fin n))ᵈᵐᵃ (PiLp p fun _ : Fin n ↦ α)) =
+      ⟦toLp p g⟧ ↔ ofFn f = ofFn g := by
   rw [Quotient.eq, orbitRel_apply, mem_orbit_iff, eq_comm (a := ofFn f), ofFn_eq_ofFn_iff,
     DomMulAct.mk.symm.exists_congr_left]
-  simp only [← toLp_smul, DomMulAct.perm_smul_eq_comp, (toLp_injective 2).eq_iff,
+  simp only [← toLp_smul, DomMulAct.perm_smul_eq_comp, (toLp_injective p).eq_iff,
     Equiv.symm_symm, Equiv.symm_apply_apply]
 
 variable [PseudoMetricSpace α]
@@ -57,12 +58,11 @@ private theorem exists_dist_mk_toLp_eq (f g : Fin n → α) :
     ∃ σ : Equiv.Perm (Fin n),
       dist (α := orbitRel.Quotient (Equiv.Perm (Fin n))ᵈᵐᵃ (PiLp 2 fun _ : Fin n ↦ α))
         ⟦toLp 2 f⟧ ⟦toLp 2 g⟧ = dist (toLp 2 f) (toLp 2 (g ∘ σ)) := by
-  -- The group is finite, so the infimum over it is attained without topologizing it.
   have : Finite (Equiv.Perm (Fin n))ᵈᵐᵃ := .of_equiv _ DomMulAct.mk
-  obtain ⟨σ, hσ⟩ := exists_eq_ciInf_of_finite
-    (f := fun σ : (Equiv.Perm (Fin n))ᵈᵐᵃ ↦ dist (toLp 2 f) (σ • toLp 2 g))
+  obtain ⟨σ, hσ⟩ := orbitRel.Quotient.exists_dist_mk_mk_eq_of_finite
+    (G := (Equiv.Perm (Fin n))ᵈᵐᵃ) (toLp 2 f) (toLp 2 g)
   exact ⟨DomMulAct.mk.symm σ, by
-    rw [orbitRel.Quotient.dist_mk_mk, ← hσ, ← toLp_smul, DomMulAct.perm_smul_eq_comp]⟩
+    rw [hσ, ← toLp_smul, DomMulAct.perm_smul_eq_comp]⟩
 
 /-- The matching distance is the distance between the orbits of any two orderings under the
 permutation action on ℓ². -/

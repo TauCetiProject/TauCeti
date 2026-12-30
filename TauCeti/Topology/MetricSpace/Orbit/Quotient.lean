@@ -240,6 +240,15 @@ theorem dist_mk_mk_eq_zero_iff {x y : X} (hy : IsClosed (MulAction.orbit G y)) :
   rw [dist_mk_mk_eq_infDist, ← hy.mem_iff_infDist_zero (MulAction.nonempty_orbit y), Quotient.eq,
     orbitRel_apply]
 
+/-- For a finite group, the orbit distance is attained without any topology on the group. -/
+@[to_additive /-- For a finite additive group, the orbit distance is attained without any
+topology on the group. -/]
+theorem exists_dist_mk_mk_eq_of_finite [Finite G] (x y : X) :
+    ∃ g : G, dist (⟦x⟧ : orbitRel.Quotient G X) ⟦y⟧ = dist x (g • y) := by
+  rw [dist_mk_mk]
+  obtain ⟨g, hg⟩ := exists_eq_ciInf_of_finite (f := fun g : G ↦ dist x (g • y))
+  exact ⟨g, hg.symm⟩
+
 section Compact
 
 variable [TopologicalSpace G] [CompactSpace G] [ContinuousSMul G X]
