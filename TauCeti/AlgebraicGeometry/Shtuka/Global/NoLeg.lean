@@ -40,7 +40,8 @@ the finite group that acts on level structures, see
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.isEquivalence_ofBundle`: it is an equivalence over a
   separably closed field if `X` is proper and there are no legs, and
   `TauCeti.AlgebraicGeometry.GlobalShtuka.mem_essImage_ofBundle_of_modification_eq_map`: with legs,
-  its essential image contains the shtukas whose modifications extend to isomorphisms;
+  its essential image contains the shtukas whose modifications extend to isomorphisms of bundles on
+  `Spec Ω × X`;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.generalLinearGroupMulEquivAutTrivial`: over a connected
   affine base the automorphism group of the trivial shtuka is `GL_n(Γ(X, 𝒪_X))`, if the
   modifications are defined on large enough opens.
@@ -265,10 +266,10 @@ bundle `𝒪^n` by the pullback of `A` to `Spec Ω × X`. -/
 
 end Spec
 
-/-- **Global shtukas whose modifications are isomorphisms come from the curve.** Let `X` be proper
-over the finite field `k` and let `Ω` be a separably closed extension of `k`. If every modification
-of a global shtuka over `Spec Ω` is the restriction of an isomorphism of bundles on `Spec Ω × X`,
-the shtuka is the constant shtuka of a vector bundle on `X`. -/
+/-- **Global shtukas whose modifications extend to isomorphisms of bundles on `Spec Ω × X` come from
+the curve.** Let `X` be proper over the finite field `k` and let `Ω` be a separably closed extension
+of `k`. If every modification of a global shtuka over `Spec Ω` is the restriction of an isomorphism
+of bundles on `Spec Ω × X`, the shtuka is the constant shtuka of a vector bundle on `X`. -/
 theorem mem_essImage_ofBundle_of_modification_eq_map {Ω : Type u} [Field Ω] [IsSepClosed Ω]
     [Algebra k Ω] [IsProper f] {y : I → (Over.mk (Spec.algebraMap k Ω) ⟶ Over.mk f)}
     (E : GlobalShtuka ha c n y)

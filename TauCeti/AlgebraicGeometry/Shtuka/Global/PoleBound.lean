@@ -33,9 +33,10 @@ coweight of `GL_n` are not treated here.
 The bounds are stable under base change in `S`, under merging blocks of legs and under tensoring
 with line bundles on `X`, and multiplicities add up when legs collide. If `S × X` is quasi-compact,
 every shtuka satisfies the bounds `b_i = b'_i = N` for all large `N`. A shtuka satisfies the bounds
-`b = b' = 0` if and only if its modifications are isomorphisms, so that it amounts to one bundle `E`
-with an isomorphism `(Frob_S × id_X)^* E ≅ E`. If `X` is proper, over a separably closed field these
-are the constant shtukas of the vector bundles on `X`.
+`b = b' = 0` if and only if its modifications, which are given outside the graphs of the legs,
+extend to isomorphisms of bundles on `S × X`. It then amounts to one bundle `E` with an isomorphism
+`(Frob_S × id_X)^* E ≅ E`. If `X` is proper, over a separably closed field these are the constant
+shtukas of the vector bundles on `X`.
 
 ## Main declarations
 
@@ -196,9 +197,9 @@ theorem isPoleBounded_zero_iff {E : GlobalShtuka ha c n x} :
 
 end Curve
 
-/-- **Shtukas without poles come from the curve.** Let `X` be proper and let `Ω` be a separably
-closed extension of `k`. The global shtukas over `Spec Ω` whose modifications have no poles in
-either direction are the constant shtukas of the vector bundles on `X`. -/
+/-- **Shtukas without poles come from the curve.** Let `X` be a smooth proper curve over `k` and let
+`Ω` be a separably closed extension of `k`. The global shtukas over `Spec Ω` whose modifications
+have no poles in either direction are the constant shtukas of the vector bundles on `X`. -/
 theorem isPoleBounded_zero_eq_essImage_ofBundle [IsProper f]
     [SmoothOfRelativeDimension 1 f] {Ω : Type u} [Field Ω] [IsSepClosed Ω] [Algebra k Ω]
     (x : I → (Over.mk (Spec.algebraMap k Ω) ⟶ Over.mk f)) :
