@@ -113,6 +113,7 @@ def heightReflection (p : PSSPlane) : ℝ × ℝ →L[ℝ] ℝ × ℝ :=
 
 /-- The reflection `TauCeti.Floer.PSSPlane.heightReflection` multiplies the first coordinate by
 the sign of the plane. -/
+@[simp]
 theorem heightReflection_apply (p : PSSPlane) (v : ℝ × ℝ) :
     p.heightReflection v = (p.endSign * v.1, v.2) := by
   simp [heightReflection]

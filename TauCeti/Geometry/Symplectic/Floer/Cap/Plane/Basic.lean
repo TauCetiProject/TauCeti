@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.PantsGlue
 public import TauCeti.Geometry.Symplectic.Floer.Plane.End.HeightChart.Basic
 public import TauCeti.Topology.Homotopy.AsymptoticCylinder
-import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 
 /-!
 # The cap class of a PSS plane

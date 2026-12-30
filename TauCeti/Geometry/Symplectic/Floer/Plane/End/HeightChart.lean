@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.End.HeightChart.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.Complex.RealChart.LocalInverse
-import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 
 /-!
 # The end of a PSS plane is a cylindrical end
