@@ -8,6 +8,12 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Weighted
 import Mathlib.LinearAlgebra.Matrix.IsDiag
 import TauCeti.LinearAlgebra.Matrix.Symmetric
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.Analysis.Matrix.PosDef
+public import Mathlib.Combinatorics.SimpleGraph.Sum
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
+import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.ZMatrix
 
 /-!
 # Generalized Laplacians of a graph
@@ -201,5 +207,89 @@ theorem IsGeneralizedLaplacian.mul_dotProduct_mulVec_mul_le [Fintype V]
     · simp [hM.eq_zero_of_not_adj hxy hadj]
   rw [h, hθ] at hnonneg
   linarith
+
+/-! ### Block diagonal generalized Laplacians -/
+
+/-- A block diagonal matrix is a generalized Laplacian of the disjoint union exactly when its
+blocks are generalized Laplacians of the two graphs. -/
+@[simp] theorem isGeneralizedLaplacian_sum_fromBlocks_iff {H : SimpleGraph W}
+    {A : Matrix V V ℝ} {B : Matrix W W ℝ} :
+    (G ⊕g H).IsGeneralizedLaplacian (fromBlocks A 0 0 B) ↔
+      G.IsGeneralizedLaplacian A ∧ H.IsGeneralizedLaplacian B := by
+  refine ⟨fun h ↦ ?_, fun ⟨hA, hB⟩ ↦ ⟨.fromBlocks hA.isHermitian (by simp) hB.isHermitian, ?_, ?_⟩⟩
+  · have hl : (fromBlocks A 0 0 B).submatrix (Embedding.sumInl : G ↪g G ⊕g H)
+        (Embedding.sumInl : G ↪g G ⊕g H) = A := by ext; simp
+    have hr : (fromBlocks A 0 0 B).submatrix (Embedding.sumInr : H ↪g G ⊕g H)
+        (Embedding.sumInr : H ↪g G ⊕g H) = B := by ext; simp
+    exact ⟨hl ▸ h.submatrix Embedding.sumInl, hr ▸ h.submatrix Embedding.sumInr⟩
+  · rintro (x | x) (y | y) h
+    · exact hA.neg_of_adj h
+    · simp at h
+    · simp at h
+    · exact hB.neg_of_adj h
+  · rintro (x | x) (y | y) hxy h
+    · exact hA.eq_zero_of_not_adj (by simpa using hxy) h
+    · rfl
+    · rfl
+    · exact hB.eq_zero_of_not_adj (by simpa using hxy) h
+
+/-- A generalized Laplacian of a disjoint union is block diagonal. -/
+theorem IsGeneralizedLaplacian.fromBlocks_toBlocks_eq {H : SimpleGraph W}
+    {M : Matrix (V ⊕ W) (V ⊕ W) ℝ}
+    (hM : (G ⊕g H).IsGeneralizedLaplacian M) :
+    fromBlocks M.toBlocks₁₁ 0 0 M.toBlocks₂₂ = M := by
+  ext (x | x) (y | y)
+  · rfl
+  · exact (hM.eq_zero_of_not_adj (by simp) (by simp)).symm
+  · exact (hM.eq_zero_of_not_adj (by simp) (by simp)).symm
+  · rfl
+
+/-! ### Generalized Laplacians and their kernels -/
+
+variable [Fintype V]
+
+/-- A generalized Laplacian with a prescribed negative diagonal entry and positive definite
+restriction to the complementary coordinate hyperplane. -/
+theorem exists_isGeneralizedLaplacian_diag_neg_one (G : SimpleGraph V) (a : V) :
+    ∃ N : Matrix V V ℝ, G.IsGeneralizedLaplacian N ∧ N a a = -1 ∧
+      ∀ x : V → ℝ, x a = 0 → x ≠ 0 → 0 < x ⬝ᵥ N *ᵥ x := by
+  classical
+  let N := G.lapMatrix ℝ + diagonal fun x ↦ if x = a then -(G.degree a + 1 : ℝ) else 1
+  have hN : G.IsGeneralizedLaplacian N := G.isGeneralizedLaplacian_lapMatrix.add_diagonal _
+  have hNa : N a a = -1 := by simp [N, lapMatrix_apply_self]
+  refine ⟨N, hN, hNa, fun x hxa hx ↦ ?_⟩
+  have hd : diagonal (fun x ↦ if x = a then -(G.degree a + 1 : ℝ) else 1) *ᵥ x = x := by
+    ext y
+    rcases eq_or_ne y a with rfl | hy
+    · simp [mulVec_diagonal, hxa]
+    · simp [mulVec_diagonal, hy]
+  rw [add_mulVec, hd, dotProduct_add]
+  exact add_pos_of_nonneg_of_pos
+    (by simpa using (G.posSemidef_lapMatrix ℝ).dotProduct_mulVec_nonneg x)
+    (by simpa using dotProduct_star_self_pos_iff.2 hx)
+
+/-- For a positive semidefinite generalized Laplacian, the positive part of a kernel vector is a
+kernel vector, and the products of the entries of the two parts vanish on the edges. -/
+theorem IsGeneralizedLaplacian.mulVec_posPart_eq_zero (hM : G.IsGeneralizedLaplacian M)
+    (hpos : M.PosSemidef) {f : V → ℝ} (hf : M *ᵥ f = 0) :
+    M *ᵥ f⁺ = 0 ∧ ∀ x y, G.Adj x y → f⁺ x * f⁻ y = 0 := by
+  have hoff (x y : V) (hne : x ≠ y) : M x y ≤ 0 := by
+    by_cases hxy : G.Adj x y
+    · exact (hM.neg_of_adj hxy).le
+    · exact (hM.eq_zero_of_not_adj hne hxy).le
+  have hle := posPart_mul_entry_mul_negPart_nonpos hoff f
+  have hsum : f⁺ ⬝ᵥ M *ᵥ f⁻ = ∑ x, ∑ y, f⁺ x * (M x y * f⁻ y) := by
+    simp [dotProduct, mulVec, mul_sum]
+  have hle' := posPart_dotProduct_mulVec_negPart_nonpos hoff f
+  have hfeq : f⁺ ⬝ᵥ M *ᵥ f⁺ = f⁺ ⬝ᵥ M *ᵥ f⁻ := by
+    rw [← sub_eq_zero, ← dotProduct_sub, ← mulVec_sub, posPart_sub_negPart, hf, dotProduct_zero]
+  have hnonneg : 0 ≤ f⁺ ⬝ᵥ M *ᵥ f⁺ := by simpa using hpos.dotProduct_mulVec_nonneg f⁺
+  have h0 : ∑ x, ∑ y, f⁺ x * (M x y * f⁻ y) = 0 := by linarith
+  refine ⟨hpos.dotProduct_mulVec_zero_iff.1 (by simpa using hfeq.trans (hsum.trans h0)),
+    fun x y hxy ↦ ?_⟩
+  have h1 := (sum_eq_zero_iff_of_nonpos fun x _ ↦ sum_nonpos fun y _ ↦ hle x y).1 h0 x (mem_univ x)
+  have h2 := (sum_eq_zero_iff_of_nonpos fun y _ ↦ hle x y).1 h1 y (mem_univ y)
+  exact (mul_eq_zero.1 (by linear_combination h2 : M x y * (f⁺ x * f⁻ y) = 0)).resolve_left
+    (hM.neg_of_adj hxy).ne
 
 end SimpleGraph

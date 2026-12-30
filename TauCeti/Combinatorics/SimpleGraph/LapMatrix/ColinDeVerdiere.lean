@@ -223,27 +223,6 @@ theorem Iso.colinDeVerdiere_eq (e : G ≃g H) : G.colinDeVerdiere = H.colinDeVer
 
 /-! ### Existence of Colin de Verdière matrices -/
 
-omit [DecidableEq V] in
-/-- A generalized Laplacian with a prescribed negative diagonal entry and positive definite
-restriction to the complementary coordinate hyperplane. -/
-theorem exists_isGeneralizedLaplacian_diag_neg_one (G : SimpleGraph V) (a : V) :
-    ∃ N : Matrix V V ℝ, G.IsGeneralizedLaplacian N ∧ N a a = -1 ∧
-      ∀ x : V → ℝ, x a = 0 → x ≠ 0 → 0 < x ⬝ᵥ N *ᵥ x := by
-  classical
-  let N := G.lapMatrix ℝ + diagonal fun x ↦ if x = a then -(G.degree a + 1 : ℝ) else 1
-  have hN : G.IsGeneralizedLaplacian N := G.isGeneralizedLaplacian_lapMatrix.add_diagonal _
-  have hNa : N a a = -1 := by simp [N, lapMatrix_apply_self]
-  refine ⟨N, hN, hNa, fun x hxa hx ↦ ?_⟩
-  have hd : diagonal (fun x ↦ if x = a then -(G.degree a + 1 : ℝ) else 1) *ᵥ x = x := by
-    ext y
-    rcases eq_or_ne y a with rfl | hy
-    · simp [mulVec_diagonal, hxa]
-    · simp [mulVec_diagonal, hy]
-  rw [add_mulVec, hd, dotProduct_add]
-  exact add_pos_of_nonneg_of_pos
-    (by simpa using (G.posSemidef_lapMatrix ℝ).dotProduct_mulVec_nonneg x)
-    (by simpa using dotProduct_star_self_pos_iff.2 hx)
-
 /-- On a nonempty vertex type there is a Colin de Verdière matrix: the Laplacian plus the identity,
 with the diagonal entry at one vertex replaced by `-1`. -/
 theorem colinDeVerdiereMatrices_nonempty [Nonempty V] (G : SimpleGraph V) :

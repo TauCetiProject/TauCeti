@@ -74,26 +74,20 @@ variable {n : Type*} [Fintype n]
 
 omit [Fintype n] in
 /-- Each summand pairing the positive and negative parts through a Z-matrix is nonpositive. -/
-theorem posPart_mul_entry_mul_negPart_nonpos {R : Type*} [CommRing R] [LinearOrder R]
+theorem posPart_mul_entry_mul_negPart_nonpos {R : Type*} [Ring R] [LinearOrder R]
     [IsOrderedRing R] {A : Matrix n n R} (hoff : ∀ i j, i ≠ j → A i j ≤ 0)
     (x : n → R) (i j : n) : x⁺ i * (A i j * x⁻ j) ≤ 0 := by
   have hp : 0 ≤ x⁺ i := posPart_nonneg x i
   have hn : 0 ≤ x⁻ j := negPart_nonneg x j
   rcases eq_or_ne i j with rfl | hij
-  · have : x⁺ i * x⁻ i = 0 := by
-      simp only [Pi.posPart_apply, Pi.negPart_apply]
-      rcases le_total 0 (x i) with h | h
-      · simp [negPart_eq_zero.mpr h]
-      · simp [posPart_eq_zero.mpr h]
-    calc x⁺ i * (A i i * x⁻ i) = A i i * (x⁺ i * x⁻ i) := by ring
-      _ ≤ 0 := by rw [this, mul_zero]
-  · calc x⁺ i * (A i j * x⁻ j) = A i j * (x⁺ i * x⁻ j) := by ring
-      _ ≤ 0 := mul_nonpos_of_nonpos_of_nonneg (hoff i j hij) (mul_nonneg hp hn)
+  · rcases le_total 0 (x i) with h | h <;> simp [h]
+  · exact mul_nonpos_of_nonneg_of_nonpos hp
+      (mul_nonpos_of_nonpos_of_nonneg (hoff i j hij) hn)
 
 /-- The positive and negative parts of a vector pair nonpositively when every off-diagonal entry
 of the matrix is nonpositive: the diagonal terms vanish because the two parts have disjoint
 supports. -/
-theorem posPart_dotProduct_mulVec_negPart_nonpos {R : Type*} [CommRing R]
+theorem posPart_dotProduct_mulVec_negPart_nonpos {R : Type*} [Ring R]
     [LinearOrder R] [IsOrderedRing R] {A : Matrix n n R} (hoff : ∀ i j, i ≠ j → A i j ≤ 0)
     (x : n → R) : x⁺ ⬝ᵥ A *ᵥ x⁻ ≤ 0 := by
   simp only [dotProduct, mulVec, Finset.mul_sum]

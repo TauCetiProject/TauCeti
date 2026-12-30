@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Algebra.QuadraticDiscriminant
+import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import TauCeti.Analysis.Convex.QuadraticMinimizer
@@ -127,6 +128,48 @@ theorem update_sub_dotProduct_mulVec [CommRing R] [DecidableEq n]
   simp only [single_dotProduct, one_mul, hsa, mulVec_single, Pi.smul_apply, col_apply,
     MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op, mul_one]
   ring
+
+/-- Let the quadratic form of a symmetric matrix `N` be negative at the basis vector of `a` and
+positive definite on the vectors which vanish at `a`. Then for every `b` the diagonal entry at `b`
+can be changed so that the matrix becomes singular. -/
+theorem exists_add_diagonal_mulVec_eq_zero [DecidableEq n]
+    {N : Matrix n n ℝ} (hN : N.IsSymm)
+    {a : n} (b : n) (hNa : N a a < 0)
+    (hpos : ∀ x : n → ℝ, x a = 0 → x ≠ 0 → 0 < x ⬝ᵥ N *ᵥ x) :
+    ∃ t : ℝ, ∃ f ≠ 0, (N + diagonal (Pi.single b t)) *ᵥ f = 0 := by
+  -- a vector `f` for which all entries of `N f` except the one at `b` vanish
+  obtain ⟨f, hf0, hf⟩ := exists_mulVec_eq_zero_iff.2
+    (det_eq_zero_of_row_eq_zero (A := N.updateRow b 0) b (by simp))
+  replace hf (x : n) (hx : x ≠ b) : (N *ᵥ f) x = 0 := by
+    simpa [mulVec, updateRow_ne hx] using congrFun hf x
+  suffices hfb : f b ≠ 0 by
+    refine ⟨-(N *ᵥ f) b / f b, f, hf0, ?_⟩
+    ext x
+    rw [add_mulVec, Pi.add_apply, mulVec_diagonal]
+    rcases eq_or_ne x b with rfl | hx
+    · simp [hfb]
+    · simp [hf x hx, hx]
+  intro hfb
+  have hff : f ⬝ᵥ N *ᵥ f = 0 := sum_eq_zero fun x _ ↦ by
+    rcases eq_or_ne x b with rfl | hx
+    · rw [hfb, zero_mul]
+    · rw [hf x hx, mul_zero]
+  rcases eq_or_ne a b with rfl | hab
+  · exact (hpos f hfb hf0).ne' hff
+  -- the form at `f - f a • e_a`, which vanishes at `a`, is `(f a)² N a a`
+  have hy : (f - Pi.single a (f a)) ⬝ᵥ N *ᵥ (f - Pi.single a (f a)) = f a ^ 2 * N a a := by
+    have h1 : f ⬝ᵥ N *ᵥ Pi.single a (f a) = 0 := by
+      rw [dotProduct_mulVec, ← mulVec_transpose, hN.eq, dotProduct_single, hf a hab, zero_mul]
+    simp only [mulVec_sub, dotProduct_sub, sub_dotProduct, hff, h1]
+    simp [single_dotProduct, hf a hab, mulVec_single]
+    ring
+  by_cases h0 : f - Pi.single a (f a) = 0
+  · rw [h0, zero_dotProduct, eq_comm, mul_eq_zero, or_iff_left hNa.ne, sq_eq_zero_iff] at hy
+    rw [hy, Pi.single_zero, sub_zero] at h0
+    exact hf0 h0
+  · have := hpos _ (by simp) h0
+    rw [hy] at this
+    exact this.not_ge (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg _) hNa.le)
 
 end Matrix.IsSymm
 
