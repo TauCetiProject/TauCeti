@@ -34,33 +34,26 @@ namespace TauCeti.Examples.RandomWalk.Reflection
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω → ℤ}
 
-/-- The walk ends at `2` at time four with probability `1 / 4`. -/
-theorem measure_partialSum_four_eq_two (h : IsSimpleRandomWalk P ξ) :
-    P {ω | partialSum ξ 4 ω = 2} = 1 / 4 := by
-  have hraw := h.measure_partialSum_eq_sub_two_mul 4 1
-  rw [show ((4 : ℕ) : ℤ) - 2 * ((1 : ℕ) : ℤ) = 2 by norm_num] at hraw
-  refine hraw.trans ?_
-  rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
-  norm_num [ENNReal.toReal_div, Nat.choose]
-
 /-- Up to time four, reaching level `1` and ending at `0` has probability `1 / 4`, equal to the
-probability of ending at the reflected point `2`. -/
+probability of ending at the reflected point `2`; the maximum of the walk is at least `1` with
+probability `5 / 8`, the sum of the probabilities `5 / 16` of ending at or above `1` and strictly
+above `1`. -/
 example (h : IsSimpleRandomWalk P ξ) :
-    P {ω | (∃ k ≤ 4, (1 : ℤ) ≤ partialSum ξ k ω) ∧ partialSum ξ 4 ω = 0} = 1 / 4 ∧
-      P {ω | partialSum ξ 4 ω = 2} = 1 / 4 := by
-  have h2 := measure_partialSum_four_eq_two h
-  refine ⟨?_, h2⟩
-  have hrefl := h.measure_exists_le_partialSum_and_partialSum_eq 4 1 (b := 0) (by omega)
-  rw [Nat.cast_one, mul_one, sub_zero] at hrefl
-  exact hrefl.trans h2
-
-/-- Up to time four, the maximum of the walk is at least `1` with probability `5 / 8`, the sum of
-the probabilities `5 / 16` of ending at or above `1` and strictly above `1`. -/
-example (h : IsSimpleRandomWalk P ξ) :
-    P {ω | ∃ k ≤ 4, (1 : ℤ) ≤ partialSum ξ k ω} = 5 / 8 ∧
+    (P {ω | (∃ k ≤ 4, (1 : ℤ) ≤ partialSum ξ k ω) ∧ partialSum ξ 4 ω = 0} = 1 / 4 ∧
+      P {ω | partialSum ξ 4 ω = 2} = 1 / 4) ∧
+    (P {ω | ∃ k ≤ 4, (1 : ℤ) ≤ partialSum ξ k ω} = 5 / 8 ∧
       P {ω | (1 : ℤ) ≤ partialSum ξ 4 ω} = 5 / 16 ∧
-      P {ω | (1 : ℤ) < partialSum ξ 4 ω} = 5 / 16 := by
-  have h2 := measure_partialSum_four_eq_two h
+      P {ω | (1 : ℤ) < partialSum ξ 4 ω} = 5 / 16) := by
+  have h2 : P {ω | partialSum ξ 4 ω = 2} = 1 / 4 := by
+    have hraw := h.measure_partialSum_eq_sub_two_mul 4 1
+    rw [show ((4 : ℕ) : ℤ) - 2 * ((1 : ℕ) : ℤ) = 2 by norm_num] at hraw
+    refine hraw.trans ?_
+    rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
+    norm_num [ENNReal.toReal_div, Nat.choose]
+  have hrefl : P {ω | (∃ k ≤ 4, (1 : ℤ) ≤ partialSum ξ k ω) ∧ partialSum ξ 4 ω = 0} = 1 / 4 := by
+    have h' := h.measure_exists_le_partialSum_and_partialSum_eq 4 1 (b := 0) (by omega)
+    rw [Nat.cast_one, mul_one, sub_zero] at h'
+    exact h'.trans h2
   have h4 : P {ω | partialSum ξ 4 ω = 4} = 1 / 16 := by
     have hraw := h.measure_partialSum_eq_sub_two_mul 4 0
     rw [show ((4 : ℕ) : ℤ) - 2 * ((0 : ℕ) : ℤ) = 4 by norm_num] at hraw
@@ -71,9 +64,7 @@ example (h : IsSimpleRandomWalk P ξ) :
     have hnull : NullMeasurableSet {ω | partialSum ξ 4 ω = 2} P :=
       (h.aemeasurable_partialSum 4).nullMeasurable (measurableSet_singleton 2)
     have hdisj : Disjoint {ω | partialSum ξ 4 ω = 2} {ω | partialSum ξ 4 ω = 4} :=
-      Set.disjoint_left.2 fun ω hω2 hω4 ↦ by
-        simp only [Set.mem_ofPred_eq] at hω2 hω4
-        omega
+      pairwise_disjoint_fiber (partialSum ξ 4) (show (2 : ℤ) ≠ 4 by decide)
     rw [measure_union₀' hnull hdisj.aedisjoint, h2, h4,
       ← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness),
       ENNReal.toReal_add (by finiteness) (by finiteness)]
@@ -87,7 +78,7 @@ example (h : IsSimpleRandomWalk P ξ) :
       filter_upwards [h.ae_exists_partialSum_eq_sub_two_mul 4] with ω ⟨j, hj, hS⟩
       simp only [Set.mem_union, Set.mem_ofPred_eq]
       omega
-  refine ⟨?_, hge, hgt⟩
+  refine ⟨⟨hrefl, h2⟩, ?_, hge, hgt⟩
   have hmax := h.measure_exists_le_partialSum 4 1
   rw [Nat.cast_one] at hmax
   rw [hmax, hge, hgt, ENNReal.div_add_div_same,

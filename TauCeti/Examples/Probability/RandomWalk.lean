@@ -35,17 +35,38 @@ namespace TauCeti.Examples.RandomWalk
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω → ℤ}
 
-/-- The return probabilities after two, four and six steps are `1 / 2`, `3 / 8` and `5 / 16`. -/
+/-- The return probabilities after two, four and six steps are `1 / 2`, `3 / 8` and `5 / 16`; the
+walk avoids zero at times `1, ..., 4` with probability `3 / 8`; and the first return times `2`, `4`
+and `6` have probabilities `1 / 2`, `1 / 8` and `1 / 16`. -/
 example (h : IsSimpleRandomWalk P ξ) :
-    P {ω | partialSum ξ 2 ω = 0} = 1 / 2 ∧
+    let R := fun ω ↦ Function.hittingAfter (partialSum ξ · ω) {0} 1
+    (P {ω | partialSum ξ 2 ω = 0} = 1 / 2 ∧
       P {ω | partialSum ξ 4 ω = 0} = 3 / 8 ∧
-      P {ω | partialSum ξ 6 ω = 0} = 5 / 16 := by
-  refine ⟨(h.measure_partialSum_two_mul_eq_zero_eq_centralBinom_div 1).trans ?_,
-    (h.measure_partialSum_two_mul_eq_zero_eq_centralBinom_div 2).trans ?_,
-    (h.measure_partialSum_two_mul_eq_zero_eq_centralBinom_div 3).trans ?_⟩
+      P {ω | partialSum ξ 6 ω = 0} = 5 / 16) ∧
+    P {ω | ∀ j ∈ Icc 1 4, partialSum ξ j ω ≠ 0} = 3 / 8 ∧
+    (P {ω | R ω = 2} = 1 / 2 ∧ P {ω | R ω = 4} = 1 / 8 ∧ P {ω | R ω = 6} = 1 / 16) := by
+  have ⟨h2, h4, h6⟩ :
+      P {ω | partialSum ξ 2 ω = 0} = 1 / 2 ∧
+        P {ω | partialSum ξ 4 ω = 0} = 3 / 8 ∧
+        P {ω | partialSum ξ 6 ω = 0} = 5 / 16 := by
+    refine ⟨(h.measure_partialSum_two_mul_eq_zero_eq_centralBinom_div 1).trans ?_,
+      (h.measure_partialSum_two_mul_eq_zero_eq_centralBinom_div 2).trans ?_,
+      (h.measure_partialSum_two_mul_eq_zero_eq_centralBinom_div 3).trans ?_⟩
+    all_goals
+      rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
+      norm_num [ENNReal.toReal_div, Nat.centralBinom_eq_two_mul_choose, Nat.choose]
+  have h0 : P {ω | partialSum ξ 0 ω = 0} = 1 := by
+    simpa using h.measure_partialSum_two_mul_eq_zero_eq_centralBinom_div 0
+  refine ⟨⟨h2, h4, h6⟩, (h.measure_forall_ne_zero_eq 2).trans h4,
+    (h.measure_hittingAfter_zero_eq_two_mul 1).trans ?_,
+    (h.measure_hittingAfter_zero_eq_two_mul 2).trans ?_,
+    (h.measure_hittingAfter_zero_eq_two_mul 3).trans ?_⟩
   all_goals
-    rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
-    norm_num [ENNReal.toReal_div, Nat.centralBinom_eq_two_mul_choose, Nat.choose]
+    simp only [Nat.reduceSub, Nat.reduceMul, mul_zero, mul_one, h0, h2, h4, h6]
+    refine ENNReal.sub_eq_of_eq_add (by finiteness) ?_
+    rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness),
+      ENNReal.toReal_add (by finiteness) (by finiteness)]
+    norm_num [ENNReal.toReal_div]
 
 /-- At time five, the ballot theorem gives positive-path probabilities `3 / 32` for endpoint `3`
 (against `5 / 32`) and `1 / 16` for endpoint `1` (against `5 / 16`). -/
@@ -76,29 +97,5 @@ example (h : IsSimpleRandomWalk P ξ) :
   all_goals
     rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
     norm_num [ENNReal.toReal_div, ENNReal.toReal_mul]
-
-/-- The walk avoids zero at times `1, ..., 4` with probability `3 / 8`. -/
-example (h : IsSimpleRandomWalk P ξ) :
-    P {ω | ∀ j ∈ Icc 1 4, partialSum ξ j ω ≠ 0} = 3 / 8 := by
-  have havoid := h.measure_forall_ne_zero_eq 2
-  rw [show 2 * 2 = 4 by norm_num,
-    h.measure_partialSum_two_mul_eq_zero_eq_centralBinom_div 2] at havoid
-  refine havoid.trans ?_
-  rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
-  norm_num [ENNReal.toReal_div, Nat.centralBinom_eq_two_mul_choose, Nat.choose]
-
-/-- The first return times `2`, `4` and `6` have probabilities `1 / 2`, `1 / 8` and `1 / 16`. -/
-example (h : IsSimpleRandomWalk P ξ) :
-    let R := fun ω ↦ Function.hittingAfter (partialSum ξ · ω) {0} 1
-    P {ω | R ω = 2} = 1 / 2 ∧ P {ω | R ω = 4} = 1 / 8 ∧ P {ω | R ω = 6} = 1 / 16 := by
-  refine ⟨(h.measure_hittingAfter_zero_eq_two_mul 1).trans ?_,
-    (h.measure_hittingAfter_zero_eq_two_mul 2).trans ?_,
-    (h.measure_hittingAfter_zero_eq_two_mul 3).trans ?_⟩
-  all_goals
-    simp only [h.measure_partialSum_two_mul_eq_zero_eq_centralBinom_div]
-    refine ENNReal.sub_eq_of_eq_add (by finiteness) ?_
-    rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness),
-      ENNReal.toReal_add (by finiteness) (by finiteness)]
-    norm_num [ENNReal.toReal_div, Nat.centralBinom_eq_two_mul_choose, Nat.choose]
 
 end TauCeti.Examples.RandomWalk

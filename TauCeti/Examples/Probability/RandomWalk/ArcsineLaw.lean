@@ -93,16 +93,13 @@ example (h : IsSimpleRandomWalk P ξ) :
     simp only [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_Iic]
     omega
   have hsymm : μ (Set.Iic 3) = μ (Set.Ioi 3) := by
-    have hmap := map_sub_betaBinomialMeasure 7 (1 / 2) (1 / 2)
-    calc μ (Set.Iic 3)
-        = (μ.map fun k ↦ 7 - k) (Set.Iic 3) := by rw [hmap]
-      _ = μ ((fun k ↦ 7 - k) ⁻¹' Set.Iic 3) :=
-            Measure.map_apply Measurable.of_discrete MeasurableSet.of_discrete
-      _ = μ (Set.Ioi 3) := by
-            refine measure_congr ?_
-            filter_upwards [ae_le_betaBinomialMeasure 7 (1 / 2) (1 / 2)] with k hk
-            simp only [Set.mem_preimage, Set.mem_Iic, Set.mem_Ioi]
-            omega
+    have hmap : μ.map (fun k ↦ 7 - k) = μ := map_sub_betaBinomialMeasure 7 (1 / 2) (1 / 2)
+    refine (Measure.measure_preimage_of_map_eq_self hmap Measurable.of_discrete.aemeasurable
+      MeasurableSet.of_discrete.nullMeasurableSet).symm.trans ?_
+    congr 1
+    ext k
+    simp only [Set.mem_preimage, Set.mem_Iic, Set.mem_Ioi]
+    omega
   have htwo : 2 * μ (Set.Iic 3) = 1 := by
     have htot := prob_add_prob_compl (μ := μ) (s := Set.Iic 3) MeasurableSet.of_discrete
     rw [Set.compl_Iic, ← hsymm, ← two_mul] at htot
