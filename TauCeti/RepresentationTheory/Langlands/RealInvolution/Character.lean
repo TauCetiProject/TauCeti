@@ -26,20 +26,6 @@ public section
 
 namespace TauCeti.ClassFieldTheory.WeilGroupReal
 
-/-- The restriction of a real Weil character has integral exponents `a, b` exactly
-when they coincide and give its radial exponent. -/
-theorem character_includeComplex_eq_zpow_mul_iff (s : ℂ) (ε : ZMod 2) (a b : ℤ) :
-    (∀ z : ℂˣ, character s ε (includeComplex z) = z ^ a * star z ^ b) ↔
-      a = b ∧ s = a := by
-  have h (z : ℂˣ) : z ^ a * star z ^ b =
-      complexUnitsCharacter ((a + b : ℤ) : ℂ) (a - b) z := by
-    apply Units.ext
-    simpa using (coe_complexUnitsCharacter_intCast a b z).symm
-  simp only [character_includeComplex, h]
-  rw [← DFunLike.ext_iff, complexUnitsCharacter_inj, and_comm,
-    show (0 : ℤ) = a - b ↔ a = b by omega]
-  exact and_congr_right fun hab ↦ by simp [← hab, ← two_mul]
-
 open DeligneTorus
 
 /-- For the split torus extension `(xy)^n`, the dual coordinate of the involution
@@ -53,7 +39,7 @@ theorem realInvolution_character (n : ℤ) (ε : ZMod 2) {i : ℂˣ} (hi : i ^ 2
     simp
   rw [MonoidHom.realInvolution_comp_complexSplitting_symm, characterGroup_apply,
     complexSplitting_diagonal]
-  change i ^ n * i ^ n * character n ε j = _
+  simp only [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
   rw [← mul_zpow, ← sq, hi, hj]
 
 end TauCeti.ClassFieldTheory.WeilGroupReal

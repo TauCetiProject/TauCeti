@@ -107,6 +107,20 @@ theorem character_eq_on_includeComplex_iff (s t : ℂ) (ε η : ZMod 2) :
   rw [← DFunLike.ext_iff, complexUnitsCharacter_inj]
   simp
 
+/-- The restriction of a real Weil character has integral exponents `a, b` exactly
+when they coincide and give its radial exponent. -/
+theorem character_includeComplex_eq_zpow_mul_iff (s : ℂ) (ε : ZMod 2) (a b : ℤ) :
+    (∀ z : ℂˣ, character s ε (includeComplex z) = z ^ a * star z ^ b) ↔
+      a = b ∧ s = a := by
+  have h (z : ℂˣ) : z ^ a * star z ^ b =
+      complexUnitsCharacter ((a + b : ℤ) : ℂ) (a - b) z := by
+    apply Units.ext
+    simpa using (coe_complexUnitsCharacter_intCast a b z).symm
+  simp only [character_includeComplex, h]
+  rw [← DFunLike.ext_iff, complexUnitsCharacter_inj, and_comm,
+    show (0 : ℤ) = a - b ↔ a = b by omega]
+  exact and_congr_right fun hab ↦ by simp [← hab, ← two_mul]
+
 /-- At `j`, the character `character s ε` is `(-1) ^ ε`: the norm of `j` is `-1`. -/
 @[simp]
 theorem character_j (s : ℂ) (ε : ZMod 2) : (character s ε j : ℂ) = (-1) ^ ε.val := by
