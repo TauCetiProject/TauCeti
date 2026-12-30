@@ -11,15 +11,15 @@ public import TauCeti.Combinatorics.TopologicalCombinatorics.Owners
 /-!
 # The labelling by the least nonzero coordinate
 
-`leastNonzeroLabel x` is the least index `i` with `x i ≠ 0`. On the grid `simplexGrid n N` with
-`N > 0` this is a Sperner labelling, so Sperner labellings exist exactly for `N > 0`
-(`exists_isSpernerLabelling_iff`).
+`leastNonzeroLabel x` is the least index `i` with `x i ≠ 0`, and the last index `Fin.last n` if
+`x = 0`. On the grid `simplexGrid n N` with `N > 0` this is a Sperner labelling, so Sperner
+labellings exist exactly for `N > 0` (`exists_isSpernerLabelling_iff`).
 
-By Sperner's lemma every Sperner labelling has an odd number of fully labelled cells. For the
-labelling by the least nonzero coordinate there is exactly one
+By Sperner's lemma every Sperner labelling has an odd number of fully labelled cells. For `N > 0`
+the labelling by the least nonzero coordinate has exactly one
 (`fullyLabelledCells_leastNonzeroLabel`): the staircase from the corner `N • e_n` that takes its
 steps in decreasing order. So the lower bound of one fully labelled cell given by Sperner's lemma
-is attained in every dimension and for every subdivision.
+is attained in every dimension and for every subdivision with `N > 0`.
 
 For `n > 0` the Sperner condition cannot be dropped, not even at a single grid point: changing the
 label of the corner `N • e_n` leaves no fully labelled cell
@@ -36,26 +36,21 @@ variable {n N : ℕ}
 
 /-- The least index `i` with `x i ≠ 0`, and the last index if `x = 0`. -/
 def leastNonzeroLabel (x : Fin (n + 1) → ℤ) : Fin (n + 1) :=
-  ({i | x i ≠ 0} : Finset (Fin (n + 1))).inf id
+  Fin.find (fun i => x i = 0 → i = Fin.last n) ⟨Fin.last n, fun _ => rfl⟩
+
+/-- The label of `x` is the least index that is the last one or has a nonzero coordinate. -/
+theorem leastNonzeroLabel_def (x : Fin (n + 1) → ℤ) :
+    leastNonzeroLabel x =
+      Fin.find (fun i => x i = 0 → i = Fin.last n) ⟨Fin.last n, fun _ => rfl⟩ :=
+  (rfl)
 
 /-- The label of `x` is `i` when the coordinates before `i` vanish and the coordinate `i` does not;
 the condition at `i` is void at the last index, which is also the label of `0`. -/
 theorem leastNonzeroLabel_eq_iff {x : Fin (n + 1) → ℤ} {i : Fin (n + 1)} :
     leastNonzeroLabel x = i ↔ (∀ j < i, x j = 0) ∧ (x i = 0 → i = Fin.last n) := by
-  have hlt : ∀ j < leastNonzeroLabel x, x j = 0 := fun j hj => by
-    by_contra h
-    exact (inf_le (f := id) (mem_filter.2 ⟨mem_univ j, h⟩)).not_gt hj
-  have hlast : x (leastNonzeroLabel x) = 0 → leastNonzeroLabel x = Fin.last n := fun h => by
-    rcases ({i | x i ≠ 0} : Finset (Fin (n + 1))).eq_empty_or_nonempty with h0 | h0
-    · rw [leastNonzeroLabel, h0, inf_empty, Fin.top_eq_last]
-    · obtain ⟨j, hj, hj'⟩ := exists_mem_eq_inf _ h0 id
-      rw [leastNonzeroLabel, hj'] at h
-      exact absurd h (mem_filter.1 hj).2
-  refine ⟨fun h => h ▸ ⟨hlt, hlast⟩, fun ⟨h, h'⟩ => ?_⟩
-  rcases lt_trichotomy (leastNonzeroLabel x) i with hi | hi | hi
-  · exact absurd (hlast (h _ hi)) (hi.trans_le (Fin.le_last i)).ne
-  · exact hi
-  · exact absurd (h' (hlt i hi)) (hi.trans_le (Fin.le_last _)).ne
+  rw [leastNonzeroLabel, Fin.find_eq_iff, and_comm]
+  refine and_congr_left' (forall₂_congr fun j hj => ?_)
+  simp [(hj.trans_le (Fin.le_last i)).ne]
 
 /-- The label of `x` is the last index when all other coordinates vanish. -/
 theorem leastNonzeroLabel_eq_last_iff {x : Fin (n + 1) → ℤ} :
@@ -67,7 +62,7 @@ theorem leastNonzeroLabel_eq_last_iff {x : Fin (n + 1) → ℤ} :
   simp [leastNonzeroLabel_eq_last_iff]
 
 /-- The coordinate of `x` at its label vanishes only for `x = 0`. -/
-theorem apply_leastNonzeroLabel_eq_zero_iff {x : Fin (n + 1) → ℤ} :
+@[simp] theorem apply_leastNonzeroLabel_eq_zero_iff {x : Fin (n + 1) → ℤ} :
     x (leastNonzeroLabel x) = 0 ↔ x = 0 := by
   refine ⟨fun h => ?_, fun h => by simp [h]⟩
   obtain ⟨hlt, hlast⟩ := leastNonzeroLabel_eq_iff.1 (rfl : leastNonzeroLabel x = _)
@@ -80,13 +75,8 @@ theorem apply_leastNonzeroLabel_eq_zero_iff {x : Fin (n + 1) → ℤ} :
 theorem leastNonzeroLabel_eq_last_iff_eq_single {x : Fin (n + 1) → ℤ} {a : ℤ}
     (hsum : ∑ i, x i = a) :
     leastNonzeroLabel x = Fin.last n ↔ x = Pi.single (Fin.last n) a := by
-  rw [leastNonzeroLabel_eq_last_iff]
-  refine ⟨fun h => ?_, fun h i hi => by simp [h, hi]⟩
-  rw [Fintype.sum_eq_single (Fin.last n) h] at hsum
-  funext i
-  by_cases hi : i = Fin.last n
-  · simp [hi, hsum]
-  · simp [hi, h i hi]
+  rw [leastNonzeroLabel_eq_last_iff, Pi.single, Function.eq_update_iff]
+  exact ⟨fun h => ⟨(Fintype.sum_eq_single _ h).symm.trans hsum, h⟩, And.right⟩
 
 /-- For `N > 0` the labelling by the least nonzero coordinate is a Sperner labelling. -/
 theorem isSpernerLabelling_leastNonzeroLabel (hN : 0 < N) :
@@ -107,7 +97,7 @@ theorem exists_isSpernerLabelling_iff : (∃ lab, IsSpernerLabelling n N lab) �
 
 /-- Along the staircase from `a • e_n` that takes its steps in decreasing order, the labels are
 `n, n - 1, …, 0`. -/
-@[simp] theorem leastNonzeroLabel_kuhnVertex_single_last_revPerm (a : ℤ) (t : Fin (n + 1)) :
+@[simp↓] theorem leastNonzeroLabel_kuhnVertex_single_last_revPerm (a : ℤ) (t : Fin (n + 1)) :
     leastNonzeroLabel (kuhnVertex (Pi.single (Fin.last n) a) Fin.revPerm t) = t.rev := by
   rw [leastNonzeroLabel_eq_iff, kuhnVertex_revPerm]
   refine ⟨fun j hj => ?_, fun h => ?_⟩
@@ -115,9 +105,9 @@ theorem exists_isSpernerLabelling_iff : (∃ lab, IsSpernerLabelling n N lab) �
   · by_contra hne
     simp [hne] at h
 
-/-- The labelling by the least nonzero coordinate has exactly one fully labelled cell, the staircase
-from the corner `N • e_n` that takes its steps in decreasing order. So the lower bound of one fully
-labelled cell given by Sperner's lemma is attained for all `n` and all `N > 0`. -/
+/-- For `N > 0` the labelling by the least nonzero coordinate has exactly one fully labelled cell,
+the staircase from the corner `N • e_n` that takes its steps in decreasing order. So the lower bound
+of one fully labelled cell given by Sperner's lemma is attained for all `n` and all `N > 0`. -/
 theorem fullyLabelledCells_leastNonzeroLabel (hN : 0 < N) :
     fullyLabelledCells n N leastNonzeroLabel =
       {(Pi.single (Fin.last n) (N : ℤ), Fin.revPerm)} := by
@@ -135,8 +125,8 @@ theorem fullyLabelledCells_leastNonzeroLabel (hN : 0 < N) :
     simpa only [leastNonzeroLabel_kuhnVertex_single_last_revPerm] using Fin.rev_injective
 
 /-- Along the staircase from `a • e_n` that takes its steps in decreasing order, the vertex with
-owner `p` has the label `p.rev`. So when all agents use the labelling by the least nonzero
-coordinate, the agent `p` gets the label `n - p` in the only fully labelled cell. -/
+owner `p` has the label `p.rev`. So for `a = N > 0`, when all agents use the labelling by the least
+nonzero coordinate, the agent `p` gets the label `n - p` in the only fully labelled cell. -/
 @[simp] theorem leastNonzeroLabel_kuhnVertexByOwner_single_last_revPerm (a : ℤ)
     (p : Fin (n + 1)) :
     leastNonzeroLabel (kuhnVertexByOwner (Pi.single (Fin.last n) a) Fin.revPerm p) = p.rev := by

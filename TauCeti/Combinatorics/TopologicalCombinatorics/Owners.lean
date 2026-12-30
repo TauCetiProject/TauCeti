@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.TopologicalCombinatorics.Basic
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Ring
+import TauCeti.Data.ZMod.FinEquiv
 
 /-!
 # Owners of Kuhn staircase vertices
@@ -39,23 +40,18 @@ def kuhnOwner {n : ℕ} (x : Fin (n + 1) → ℤ) : Fin (n + 1) :=
 /-- Under the canonical identification with residues, the owner is the weighted sum. -/
 theorem finEquiv_kuhnOwner {n : ℕ} (x : Fin (n + 1) → ℤ) :
     ZMod.finEquiv (n + 1) (kuhnOwner x) =
-      ((∑ i, ((n : ℤ) - i.val) * x i : ℤ) : ZMod (n + 1)) := by
-  simp [kuhnOwner]
+      ((∑ i, ((n : ℤ) - i.val) * x i : ℤ) : ZMod (n + 1)) :=
+  (ZMod.finEquiv (n + 1)).apply_symm_apply _
 
-open scoped Fin.CommRing in
 /-- The owner of `x` is the remainder of the weighted sum modulo `n + 1`. -/
 theorem val_kuhnOwner {n : ℕ} (x : Fin (n + 1) → ℤ) :
     ((kuhnOwner x).val : ℤ) = (∑ i, ((n : ℤ) - i.val) * x i) % (n + 1 : ℕ) := by
-  have h := finEquiv_kuhnOwner x
-  rw [← Fin.cast_val_eq_self (kuhnOwner x), map_natCast, ← Int.cast_natCast,
-    ZMod.intCast_eq_intCast_iff'] at h
-  rwa [Int.emod_eq_of_lt (Int.natCast_nonneg _) (by exact_mod_cast (kuhnOwner x).isLt)] at h
+  rw [kuhnOwner, ZMod.finEquiv_symm_apply_val, ZMod.val_intCast]
 
 /-- The corner `a • e_n` of the simplex has owner `0`. -/
 @[simp] theorem kuhnOwner_single_last {n : ℕ} (a : ℤ) :
     kuhnOwner (Pi.single (Fin.last n) a) = 0 := by
-  apply (ZMod.finEquiv (n + 1)).injective
-  simp [finEquiv_kuhnOwner, Pi.single_apply]
+  simp [kuhnOwner, Pi.single_apply]
 
 /-- Along a Kuhn staircase, the integer sum defining owners increases by the vertex index. -/
 theorem owner_weighted_sum_kuhnVertex {n : ℕ} (v : Fin (n + 1) → ℤ)

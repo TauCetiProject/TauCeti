@@ -46,7 +46,9 @@ steps in decreasing order, `kuhnVertex_revPerm` gives them in closed form. By
 For `N > 0`, `simplexGrid` is the vertex set of the Kuhn triangulation of the scaled
 simplex. The staircase chains that stay in `simplexGrid` span its maximal simplices.
 Cumulative-coordinate formulas (`prefixSum_kuhnVertex`) describe each step and show that any two
-vertices are coordinatewise within one, even when the staircase leaves the grid.
+vertices are coordinatewise within one, even when the staircase leaves the grid. They also show that
+a staircase with a nonnegative base vector meets the multiples of the last unit vector only at its
+base (`kuhnVertex_eq_single_last_iff`).
 
 This triangulation provides the cells for Sperner labellings; see H. W. Kuhn,
 *Some combinatorial lemmas in topology* (1960).
@@ -355,6 +357,23 @@ theorem prefixSum_kuhnVertex {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Equiv.Per
       prefixSum (i.val + 1) v + if (σ.symm i).castSucc < t then 1 else 0 := by
   simpa only [← prefixSum_val_add_one_eq_sum_Iic, Fin.val_castSucc] using
     sum_Iic_kuhnVertex_castSucc v σ t i
+
+/-- A staircase with a nonnegative base point can contain a multiple `a • e_n` of the last unit
+vector only as that base point. -/
+theorem kuhnVertex_eq_single_last_iff {n : ℕ} {v : Fin (n + 1) → ℤ} {σ : Equiv.Perm (Fin n)}
+    (hv : 0 ≤ v) {t : Fin (n + 1)} {a : ℤ} :
+    kuhnVertex v σ t = Pi.single (Fin.last n) a ↔ v = Pi.single (Fin.last n) a ∧ t = 0 := by
+  refine ⟨fun h => ?_, fun ⟨h, ht⟩ => by rw [ht, kuhnVertex_zero, h]⟩
+  suffices ht : t = 0 from ⟨by rw [← h, ht, kuhnVertex_zero], ht⟩
+  by_contra ht
+  obtain ⟨k, rfl⟩ := Fin.exists_succ_eq.2 ht
+  -- the step into the vertex `k.succ` raises a nonnegative partial sum, so that partial sum is
+  -- positive there, while every proper partial sum of `a • e_n` vanishes
+  have hp := prefixSum_kuhnVertex v σ k.succ (σ k)
+  have hnonneg := monotone_prefixSum hv (Nat.zero_le ((σ k).val + 1))
+  simp only [prefixSum_zero] at hnonneg
+  simp [h] at hp
+  omega
 
 private theorem sum_Iic_kuhnVertex_sub_mem_Icc {n : ℕ}
     (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n)) {s t : Fin (n + 1)} (hst : s ≤ t)

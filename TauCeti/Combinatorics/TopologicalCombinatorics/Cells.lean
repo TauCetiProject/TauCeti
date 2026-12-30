@@ -9,7 +9,6 @@ public import Mathlib.Data.Finset.Prod
 public import Mathlib.Data.Fintype.Perm
 public import TauCeti.Combinatorics.TopologicalCombinatorics.Basic
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.Order.Group.Int
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Logic.Equiv.Fin.Basic
 
@@ -188,23 +187,6 @@ theorem kuhnCellVertices_injective (n : ℕ) : Function.Injective (kuhnCellVerti
     {c d : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)} :
     kuhnCellVertices c = kuhnCellVertices d ↔ c = d :=
   (kuhnCellVertices_injective n).eq_iff
-
-/-- A staircase with a nonnegative base point can contain a multiple `a • e_n` of the last unit
-vector only as that base point. -/
-theorem kuhnVertex_eq_single_last_iff {n : ℕ} {v : Fin (n + 1) → ℤ} {σ : Equiv.Perm (Fin n)}
-    (hv : 0 ≤ v) {t : Fin (n + 1)} {a : ℤ} :
-    kuhnVertex v σ t = Pi.single (Fin.last n) a ↔ v = Pi.single (Fin.last n) a ∧ t = 0 := by
-  refine ⟨fun h => ?_, fun ⟨h, ht⟩ => by rw [ht, kuhnVertex_zero, h]⟩
-  suffices ht : t = 0 from ⟨by rw [← h, ht, kuhnVertex_zero], ht⟩
-  by_contra ht
-  obtain ⟨k, rfl⟩ := Fin.exists_succ_eq.2 ht
-  -- the step into the vertex `k.succ` raises a nonnegative partial sum, so that partial sum is
-  -- positive there, while every proper partial sum of `a • e_n` vanishes
-  have hp := prefixSum_kuhnVertex v σ k.succ (σ k)
-  have hnonneg := monotone_prefixSum hv (Nat.zero_le ((σ k).val + 1))
-  simp only [prefixSum_zero] at hnonneg
-  simp [h] at hp
-  omega
 
 /-- The only cell of the subdivision that can contain the corner `N • e_n` of the simplex is the
 staircase from it that takes its steps in decreasing order; for `N > 0` this is a cell, by

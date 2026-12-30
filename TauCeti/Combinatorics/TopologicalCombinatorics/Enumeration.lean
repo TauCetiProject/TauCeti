@@ -116,7 +116,7 @@ private theorem kuhnCellOfWord_kuhnCellWord {n N : ℕ}
 /-- The grid of the `N`-th subdivision of the `n`-simplex has `(N + n).choose n` points. -/
 @[simp] theorem card_simplexGrid (n N : ℕ) : (simplexGrid n N).card = (N + n).choose n := by
   -- the grid points are the functions `Fin (n + 1) → ℕ` with sum `N`, cast to `ℤ`
-  have h : simplexGrid n N = (piAntidiag univ N).image fun f i => ((f i : ℕ) : ℤ) := by
+  have h : simplexGrid n N = (piAntidiag univ N).image fun f => ((↑) : ℕ → ℤ) ∘ f := by
     ext x
     simp only [mem_simplexGrid, mem_image, mem_piAntidiag, mem_univ, implies_true, and_true]
     constructor
@@ -125,7 +125,7 @@ private theorem kuhnCellOfWord_kuhnCellWord {n N : ℕ}
       exact ⟨x, by simpa [← Nat.cast_sum] using hsum, rfl⟩
     · rintro ⟨f, rfl, rfl⟩
       simp
-  rw [h, card_image_of_injective _ fun f g hfg => funext fun i => by simpa using congrFun hfg i,
+  rw [h, card_image_of_injective _ (Nat.cast_injective (R := ℤ)).comp_left,
     card_piAntidiag_nat_eq_choose, card_fin, Nat.add_right_comm, Nat.add_sub_cancel, Nat.add_comm n,
     Nat.choose_symm_add]
 
