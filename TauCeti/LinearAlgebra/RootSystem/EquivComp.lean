@@ -170,6 +170,10 @@ theorem autCongr_apply (e : P.Equiv Q) (g : Aut P) :
     e.autCongr g = .comp e (.comp g (.symm P Q e)) :=
   (rfl)
 
+/-- The unit of the automorphism group is the identity equivalence. -/
+theorem one_eq_id : (1 : Aut P) = RootPairing.Equiv.id P :=
+  (rfl)
+
 /-- The inverse in the automorphism group is the inverse equivalence. -/
 theorem inv_eq_symm (g : Aut P) : g⁻¹ = RootPairing.Equiv.symm P P g :=
   (rfl)

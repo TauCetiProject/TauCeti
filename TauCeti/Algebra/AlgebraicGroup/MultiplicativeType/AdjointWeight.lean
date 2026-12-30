@@ -240,7 +240,9 @@ theorem isConjugationEquiv_characterRestriction_iff
     · simp only [BialgHom.comp_apply, BialgEquiv.coe_toBialgHom, ← hρ, ← hρ',
         BialgEquiv.symm_apply_apply]
       rw [← MonoidAlgebra.domCongrBialgEquiv_toAlgHom] at hg
-      exact congrArg ev' (AlgHom.congr_fun hg x)
+      have hx := AlgHom.congr_fun hg x
+      simp only [AlgHom.comp_apply, coe_toAlgHom, BialgEquiv.coe_toBialgHom] at hx
+      rw [hx]
   · rintro ⟨g, u, hu, hg⟩
     refine ⟨g, AlgHom.ext fun x ↦ (show Function.Injective ev' from ev'.injective) ?_⟩
     -- Both sides of `u ∘ ev = ev' ∘ w` are linear, so they may be compared on characters.
@@ -337,7 +339,9 @@ theorem conj_toMulAut_mem_weylGroup (σ : K ≃ₐ[k] K) {w : MulAut (GroupLike 
         (MulDistribMulAction.toMulAut (K ≃ₐ[k] K) (GroupLike K (K ⊗[k] A)) σ)⁻¹ ∈
       weylGroup (f.characterRestriction hK) (characterRestriction_surjective hK hf) := by
   rw [← isConjugationEquiv_self_iff] at hw ⊢
-  exact hw.conj_toMulAut σ
+  convert hw.conj_toMulAut σ using 1
+  ext1 χ
+  simp only [MulAut.mul_apply, MulAut.inv_def, MulEquiv.trans_apply]
 
 end Weyl
 

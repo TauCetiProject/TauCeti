@@ -146,8 +146,7 @@ theorem ker_cocharacterToFundamentalGroup :
   rw [cocharacterToFundamentalGroup, LinearMap.ker_comp, Submodule.ker_mkQ,
     Submodule.comap_equiv_eq_map_symm, LinearEquiv.symm_symm, corootSpan, Submodule.map_span,
     ← Set.range_comp]
-  -- Both sides are now the span of the same family, written as a composite on the left.
-  rfl
+  simp only [Function.comp_def, LinearEquiv.coe_toLinearMap]
 
 /-- **The projection from the cocharacters commutes with the Galois actions.** -/
 theorem cocharacterToFundamentalGroup_cocharacterGaloisRepresentation
@@ -199,8 +198,9 @@ choice of a maximal torus. -/
 theorem fundamentalGroupEquiv_fundamentalGroupRepresentation (σ : Field.absoluteGaloisGroup k)
     (c : D.fundamentalGroup) :
     D.fundamentalGroupEquiv D' (D.fundamentalGroupRepresentation σ c) =
-      D'.fundamentalGroupRepresentation σ (D.fundamentalGroupEquiv D' c) :=
-  (D.comparison D').fundamentalGroupEquiv_fundamentalGroupRepresentation
+      D'.fundamentalGroupRepresentation σ (D.fundamentalGroupEquiv D' c) := by
+  rw [fundamentalGroupEquiv, fundamentalGroupRepresentation, fundamentalGroupRepresentation]
+  exact (D.comparison D').fundamentalGroupEquiv_fundamentalGroupRepresentation
     ((D.isConjugation_comparison D').torusGaloisAction_mul_inv_mem_weylGroup σ) c
 
 /-- The canonical isomorphism for an absolute root datum and itself is the identity. -/

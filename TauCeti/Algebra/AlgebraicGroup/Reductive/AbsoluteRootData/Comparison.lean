@@ -202,22 +202,22 @@ theorem isConjugation_iff {e : D.rootDatum.Equiv D'.rootDatum} :
 
 /-- **The automorphisms of an absolute root datum induced by conjugation are the Weyl group.** -/
 theorem isConjugation_self_iff {f : D.rootDatum.Aut} :
-    D.IsConjugation D f ↔ f ∈ D.rootDatum.weylGroup :=
-  HopfIdeal.isCharacterConjugation_self_iff.trans <| by
-    rw [← characterMulAut_apply, characterMulAut_mem_absoluteWeylGroup_iff]
+    D.IsConjugation D f ↔ f ∈ D.rootDatum.weylGroup := by
+  rw [isConjugation_iff, HopfIdeal.isCharacterConjugation_self_iff, ← characterMulAut_apply,
+    characterMulAut_mem_absoluteWeylGroup_iff]
 
 /-- The inverse of an equivalence induced by conjugation is induced by conjugation. -/
 theorem IsConjugation.symm {e : D.rootDatum.Equiv D'.rootDatum} (h : D.IsConjugation D' e) :
     D'.IsConjugation D (RootPairing.Equiv.symm _ _ e) := by
   rw [isConjugation_iff, Equiv.weightEquiv_symm, characterMulEquiv_symm]
-  exact HopfIdeal.IsCharacterConjugation.symm h
+  exact (isConjugation_iff.mp h).symm
 
 /-- Equivalences induced by conjugation compose. -/
 theorem IsConjugation.comp {f : D'.rootDatum.Equiv D''.rootDatum}
     {e : D.rootDatum.Equiv D'.rootDatum} (hf : D'.IsConjugation D'' f)
     (he : D.IsConjugation D' e) : D.IsConjugation D'' (Equiv.comp f e) := by
   rw [isConjugation_iff, Equiv.weightEquiv_comp, D.characterMulEquiv_trans D' D'']
-  exact HopfIdeal.IsCharacterConjugation.trans he hf
+  exact (isConjugation_iff.mp he).trans (isConjugation_iff.mp hf)
 
 /-- **Two equivalences induced by conjugation differ by an element of the Weyl group.** -/
 theorem IsConjugation.exists_weylGroup_comp_eq {e f : D.rootDatum.Equiv D'.rootDatum}
@@ -269,7 +269,7 @@ theorem IsConjugation.torusGaloisAction_mul_inv_mem_weylGroup
     rw [isConjugation_iff, Equiv.weightEquiv_comp, Equiv.weightEquiv_comp, Equiv.weightEquiv_symm,
       D.characterMulEquiv_trans D' D', D.characterMulEquiv_trans D D', characterMulEquiv_symm,
       characterMulEquiv_torusGaloisAction, characterMulEquiv_torusGaloisAction]
-    exact he.conj_galois σ
+    exact (isConjugation_iff.mp he).conj_galois σ
   have h' := isConjugation_self_iff.mp (h.comp he.symm)
   rwa [Equiv.comp_assoc, Equiv.comp_assoc, ← Equiv.inv_eq_symm, ← Equiv.autCongr_apply, map_inv,
     ← Equiv.mul_eq_comp] at h'
@@ -321,7 +321,9 @@ variable (D) in
 /-- The canonical equivalence of an absolute root datum with itself is the identity. -/
 @[simp]
 theorem comparison_self : D.comparison D = Equiv.id D.rootDatum :=
-  comparison_eq_iff.mpr ⟨isConjugation_self_iff.mpr (one_mem _), D.base.map_one⟩
+  comparison_eq_iff.mpr <| by
+    rw [← Equiv.one_eq_id]
+    exact ⟨isConjugation_self_iff.mpr (one_mem _), D.base.map_one⟩
 
 variable (D D' D'') in
 /-- **The canonical equivalences are compatible with composition.** -/

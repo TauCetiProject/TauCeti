@@ -188,8 +188,8 @@ theorem fundamentalGroupEquiv_eq_refl_of_mem_weylGroup {w : P.Aut} (hw : w ∈ P
   refine LinearEquiv.ext fun c ↦ ?_
   obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ c
   have hw' : autFlip P w ∈ P.flip.weylGroup := autFlip_mem_weylGroup hw
-  rw [fundamentalGroupEquiv_mk, LinearEquiv.refl_apply, ← autFlip_smul_coweight, ← rootSpan_flip]
-  exact weylGroup.mk_rootSpan_smul ⟨_, hw'⟩ y
+  rw [fundamentalGroupEquiv_mk, LinearEquiv.refl_apply, ← autFlip_smul_coweight, ← rootSpan_flip,
+    ← Subgroup.mk_smul _ hw', weylGroup.mk_rootSpan_smul]
 
 /-- **An inner twisting identifies the actions on the algebraic fundamental groups**: if the action
 `ν` on `Q` and the action `μ` on `P` correspond under `e` up to the Weyl group, then `e` induces an

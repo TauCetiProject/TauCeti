@@ -297,8 +297,8 @@ theorem characterMulEquiv_symm (g : X ≃ₗ[ℤ] X') :
 noncomputable def characterMulAut : (X ≃ₗ[ℤ] X) →* MulAut
     (CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus)) where
   toFun v := D.characterMulEquiv D v
-  map_one' := D.characterMulEquiv_refl
-  map_mul' v w := D.characterMulEquiv_trans D D w v
+  map_one' := by rw [LinearEquiv.one_eq_refl, characterMulEquiv_refl, MulAut.one_def]
+  map_mul' v w := by rw [LinearEquiv.mul_eq_trans, D.characterMulEquiv_trans D, MulAut.mul_def]
 
 /-- The automorphism of the characters attached to `v` is the case `D' = D` of
 `TauCeti.AbsoluteRootData.characterMulEquiv`. -/
@@ -308,8 +308,8 @@ theorem characterMulAut_apply (v : X ≃ₗ[ℤ] X) :
   (rfl)
 
 /-- The linear automorphisms of the weights act faithfully on the characters of the torus. -/
-theorem characterMulAut_injective : Function.Injective D.characterMulAut :=
-  D.characterMulEquiv_injective D
+theorem characterMulAut_injective : Function.Injective D.characterMulAut := fun v w h ↦
+  D.characterMulEquiv_injective D <| by rwa [characterMulAut_apply, characterMulAut_apply] at h
 
 /-- The reflections of the root datum act on the characters through the absolute Weyl group. -/
 theorem characterMulAut_reflection_mem_absoluteWeylGroup (i : ι) :
@@ -331,8 +331,8 @@ permutes the roots, and it respects the coroots because it normalizes the Weyl g
 theorem weightAction_mem_range_weightHom (σ : Field.absoluteGaloisGroup k) :
     D.weightAction σ ∈ (RootPairing.Equiv.weightHom D.rootDatum).range := by
   have := D.finite_index
-  have hσ : D.characterMulAut (D.weightAction σ) = MulDistribMulAction.toMulAut _ _ σ :=
-    D.characterMulEquiv_weightAction σ
+  have hσ : D.characterMulAut (D.weightAction σ) = MulDistribMulAction.toMulAut _ _ σ := by
+    rw [characterMulAut_apply, characterMulEquiv_weightAction]
   refine RootPairing.mem_range_weightHom_of_conj_mem D.characterMulAut_injective
     (D.torus.absoluteWeylGroup D.isTorus) (fun i ↦ ?_) (fun w hw ↦ ?_) fun i ↦ ?_
   · exact D.characterMulAut_reflection_mem_absoluteWeylGroup i

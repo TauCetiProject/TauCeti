@@ -164,8 +164,11 @@ theorem exists_weightEquiv_eq_of_conj_mem {ι₂ M₂ N₂ : Type*} [AddCommGrou
   have hfW : Module.reflection hf = (g.symm.trans (P.reflection i)).trans g := by
     ext y
     simp [f, reflection_apply, Module.reflection_apply, he]
-  have h := Dual.eq_of_reflection_mem (W.comap φ) (Q.coroot_root_two (e i)) hf (hQ (e i))
-    (hfW ▸ hP i)
+  have hQW : Module.reflection (Q.coroot_root_two (e i)) = Q.reflection (e i) := by
+    ext y
+    simp [reflection_apply, Module.reflection_apply]
+  have h := Dual.eq_of_reflection_mem (W.comap φ) (Q.coroot_root_two (e i)) hf
+    (Subgroup.mem_comap.mpr (hQW ▸ hQ (e i))) (Subgroup.mem_comap.mpr (hfW ▸ hP i))
   simpa [f] using LinearMap.congr_fun h (g x)
 
 section Finite
@@ -185,8 +188,12 @@ theorem mem_range_weightHom_of_conj_mem [IsAddTorsionFree R] {G : Type*} [Group 
   -- An injective map from the finite set of roots to itself is onto.
   have heq : g '' range P.root = range P.root :=
     eq_of_subset_of_ncard_le hsub (ncard_image_of_injective _ g.injective).ge
-  obtain ⟨e, he⟩ := exists_weightEquiv_eq_of_conj_mem P P hφ W (fun i ↦ hg _ (hW i)) hW heq
-  exact ⟨e, he⟩
+  have hconj (i : ι) : (g.symm.trans (P.reflection i)).trans g = g * P.reflection i * g⁻¹ := by
+    ext x
+    simp
+  obtain ⟨e, he⟩ := exists_weightEquiv_eq_of_conj_mem P P hφ W
+    (fun i ↦ hconj i ▸ hg _ (hW i)) hW heq
+  exact ⟨e, by rw [Equiv.weightHom_apply, he]⟩
 
 end Finite
 

@@ -90,13 +90,12 @@ group.** -/
 theorem isCharacterConjugation_self_iff
     {w : MulAut (CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj T))} :
     IsCharacterConjugation hT hT w ↔ w ∈ T.absoluteWeylGroup hT := by
-  rw [absoluteWeylGroup_def]
-  exact BialgHom.isConjugationEquiv_self_iff _
+  rw [isCharacterConjugation_iff, absoluteWeylGroup_def, BialgHom.isConjugationEquiv_self_iff]
 
 /-- The inverse of an isomorphism induced by conjugation is induced by conjugation. -/
 theorem IsCharacterConjugation.symm (h : IsCharacterConjugation hT hT' u) :
     IsCharacterConjugation hT' hT u.symm :=
-  BialgHom.IsConjugationEquiv.symm h
+  isCharacterConjugation_iff.mpr (isCharacterConjugation_iff.mp h).symm
 
 /-- Isomorphisms induced by conjugation compose. -/
 theorem IsCharacterConjugation.trans
@@ -104,14 +103,15 @@ theorem IsCharacterConjugation.trans
       CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj T'')}
     (h : IsCharacterConjugation hT hT' u) (h' : IsCharacterConjugation hT' hT'' v) :
     IsCharacterConjugation hT hT'' (u.trans v) :=
-  BialgHom.IsConjugationEquiv.trans h h'
+  isCharacterConjugation_iff.mpr <|
+    (isCharacterConjugation_iff.mp h).trans (isCharacterConjugation_iff.mp h')
 
 /-- **Isomorphisms induced by conjugation match the absolute roots.** -/
 theorem IsCharacterConjugation.mem_absoluteRoots_iff (h : IsCharacterConjugation hT hT' u)
     {χ : CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj T)} :
     Additive.ofMul (u χ) ∈ T'.absoluteRoots hT' ↔ Additive.ofMul χ ∈ T.absoluteRoots hT := by
-  rw [HopfIdeal.mem_absoluteRoots_iff, HopfIdeal.mem_absoluteRoots_iff, toMul_ofMul, toMul_ofMul]
-  exact BialgHom.IsConjugationEquiv.apply_mem_nontrivialAdjointWeights_iff h
+  rw [HopfIdeal.mem_absoluteRoots_iff, HopfIdeal.mem_absoluteRoots_iff, toMul_ofMul, toMul_ofMul,
+    (isCharacterConjugation_iff.mp h).apply_mem_nontrivialAdjointWeights_iff]
 
 /-- **The absolute Galois group preserves the isomorphisms induced by conjugation**: if `u` is
 induced by conjugation, then so is `σ ∘ u ∘ σ⁻¹`. -/
@@ -120,7 +120,7 @@ theorem IsCharacterConjugation.conj_galois (h : IsCharacterConjugation hT hT' u)
     IsCharacterConjugation hT hT' (((MulDistribMulAction.toMulAut _ _ σ).symm.trans u).trans
       (MulDistribMulAction.toMulAut _ _ σ)) := by
   rw [CommHopfAlgCat.toMulAut_absoluteGaloisGroup, CommHopfAlgCat.toMulAut_absoluteGaloisGroup]
-  exact BialgHom.IsConjugationEquiv.conj_toMulAut _ h
+  exact isCharacterConjugation_iff.mpr ((isCharacterConjugation_iff.mp h).conj_toMulAut _)
 
 /-- **The characters of two maximal tori are isomorphic through a conjugation.** The tori are
 maximal over the algebraic closure, where they are conjugate. -/
@@ -144,6 +144,7 @@ theorem exists_isCharacterConjugation
     HopfIdeal.ext fun x ↦ by
       rw [mem_kerOfSurjective, CommHopfAlgCat.mem_baseChangeHopfIdeal_iff,
         CommHopfAlgCat.hom_baseChangeMap]
+  simp only [isCharacterConjugation_iff]
   exact BialgHom.exists_isConjugationEquiv_characterRestriction _ _ (hsurj T) (hsurj T')
     (by rw [hker, hker]; exact hg.symm)
 
