@@ -6,15 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Product
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+public import TauCeti.NumberTheory.NumberField.Global.RayClass.Local
+import TauCeti.Algebra.Group.PowerClassGroup.Basic
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Finite
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Powers
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.RingTheory.DedekindDomain.SInteger.Unit.Saturation
 import TauCeti.Analysis.Normed.Field.Powers
-import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
-import Mathlib.GroupTheory.FiniteAbelian.Basic
 
 /-!
 # Chevalley's congruence theorem away from finitely many places
@@ -40,45 +39,10 @@ open scoped NumberField
 
 variable {K : Type*} [Field K] [NumberField K]
 
-namespace IsDedekindDomain.HeightOneSpectrum
-
-/-- A neighbourhood of one in the local multiplicative group contains all global elements
-congruent to one modulo a suitable power of this prime. -/
-theorem exists_modulus_forall_mem_of_mem_nhds (v : HeightOneSpectrum (𝓞 K))
-    {U : Set (v.adicCompletion K)ˣ} (hU : U ∈ 𝓝 1) :
-    ∃ m : Modulus K, m.infinitePart = ∅ ∧ m.support = {v} ∧
-      ∀ x : Kˣ, IsCongrOne m x →
-        Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom x ∈ U := by
-  rw [Units.isEmbedding_val₀.isInducing.nhds_eq_comap, Filter.mem_comap, Units.val_one] at hU
-  obtain ⟨V, hV, hVU⟩ := hU
-  obtain ⟨γ, hγ⟩ := Valued.mem_nhds.mp hV
-  have hne := (Units.map MonoidWithZeroHom.ValueGroup₀.embedding.toMonoidHom γ).ne_zero
-  obtain ⟨n, hn, hn'⟩ := WithZero.exists_exp_neg_natCast_lt_and_lt hne one_ne_zero
-  have hn0 : n ≠ 0 := by
-    rintro rfl
-    simp at hn'
-  obtain ⟨m, hm, he, he'⟩ := (Modulus.one K).exists_exponent_eq_and_forall_ne v n
-  have hs : m.support = {v} := by
-    ext w
-    rw [Modulus.mem_support_iff_exponent_ne_zero, Finset.mem_singleton]
-    by_cases hw : w = v
-    · simp [hw, he, hn0]
-    · rw [he' w hw, ← Modulus.mem_support_iff_exponent_ne_zero]
-      simp [hw]
-  refine ⟨m, hm.trans Modulus.one_infinitePart, hs, fun x hx ↦ hVU (hγ ?_)⟩
-  have h := hx.valuation_sub_one_le ((m.mem_support_iff v).mp (by simp [hs]))
-  rw [he] at h
-  simp only [Set.mem_ofPred_eq, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-    Valuation.restrict_lt_iff_lt_embedding]
-  rw [← map_one (algebraMap K (v.adicCompletion K)), ← map_sub, valuedAdicCompletion_algebraMap]
-  exact h.trans_lt hn
-
-end IsDedekindDomain.HeightOneSpectrum
-
 namespace Subgroup
 
-/-- It suffices to test local powers away from `T` at one witness for each failing power class.
-Each witness gives a congruence supported at that place alone. -/
+/-- A single purely finite modulus avoiding `T` forces every element of `E` congruent to one
+to be an `N`-th power locally at every finite place outside `T`. -/
 private theorem exists_modulus_forall_local_pow (E : Subgroup Kˣ) [Group.FG E]
     {N : ℕ} (hN : N ≠ 0) (T : Finset (HeightOneSpectrum (𝓞 K))) :
     ∃ m : Modulus K, m.infinitePart = ∅ ∧ Disjoint m.support T ∧
@@ -93,8 +57,10 @@ private theorem exists_modulus_forall_local_pow (E : Subgroup Kˣ) [Group.FG E]
     (powMonoidHom N : (v.adicCompletion K)ˣ →* _).range.comap
       ((Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom).comp E.subtype)
   have hL (v) : P ≤ L v := by
-    rintro _ ⟨y, rfl⟩
-    exact ⟨_, (map_pow _ y N).symm⟩
+    simpa only [TauCeti.powerSubgroup_eq_range_powMonoidHom] using
+      TauCeti.powerSubgroup_le_comap N
+        ((Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom).comp E.subtype)
+  -- Choose one witness place for each failing power class and impose a congruence there.
   let B := {q : E ⧸ P // ∃ x : E, QuotientGroup.mk x = q ∧ ∃ v ∉ T, x ∉ L v}
   suffices ∀ s : Finset B, ∃ m : Modulus K, m.infinitePart = ∅ ∧ Disjoint m.support T ∧
       ∀ q ∈ s, ∀ x : E, QuotientGroup.mk x = q.val → ¬ IsCongrOne m (x : Kˣ) by
@@ -108,9 +74,7 @@ private theorem exists_modulus_forall_local_pow (E : Subgroup Kˣ) [Group.FG E]
   | @insert q s _ ih =>
     obtain ⟨x, hx, v, hv, hbad⟩ := q.property
     obtain ⟨m, hm, hd, h⟩ := ih
-    have hN' : (N : v.adicCompletion K) ≠ 0 := by
-      rw [← map_natCast (algebraMap K (v.adicCompletion K))]
-      exact (_root_.map_ne_zero _).mpr (Nat.cast_ne_zero.mpr hN)
+    have hN' : (N : v.adicCompletion K) ≠ 0 := Nat.cast_ne_zero.mpr hN
     obtain ⟨a, ha, hs, hloc⟩ := v.exists_modulus_forall_mem_of_mem_nhds
       ((TauCeti.isOpen_range_powMonoidHom_units hN').mem_nhds (one_mem _))
     refine ⟨a * m, by simp [ha, hm], by simp [hs, hv, hd], fun r hr y hy hy' ↦ ?_⟩
@@ -120,7 +84,9 @@ private theorem exists_modulus_forall_local_pow (E : Subgroup Kˣ) [Group.FG E]
         (hloc _ (hy'.mono (a.dvd_mul_right m))) |>.mp hxy))
     · exact h r hr y hy (hy'.mono (m.dvd_mul_left a))
 
-open NumberField.Units
+end Subgroup
+
+namespace Finset
 
 /-- An auxiliary modulus away from the excluded places separates the roots of unity of
 order dividing `w` from one. -/
@@ -132,16 +98,20 @@ private theorem exists_modulus_eq_one_of_pow_eq_one (T : Finset (HeightOneSpectr
   let j := Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom
   have hj : Function.Injective j :=
     Units.map_injective (algebraMap K (v.adicCompletion K)).injective
-  have hf : (j '' ((rootsOfUnity w K : Set Kˣ) \ {1})).Finite :=
-    ((Set.finite_coe_iff.mp (inferInstance : Finite (rootsOfUnity w K))).sdiff).image j
-  have h1 : 1 ∉ j '' ((rootsOfUnity w K : Set Kˣ) \ {1}) := by
-    rintro ⟨x, ⟨-, hx⟩, he⟩
-    exact hx (hj (he.trans (map_one j).symm))
-  obtain ⟨m, hm, hs, h⟩ := v.exists_modulus_forall_mem_of_mem_nhds
-    (hf.isClosed.isOpen_compl.mem_nhds h1)
-  refine ⟨m, hm, by simp [hs, hv], fun x hx hw ↦ ?_⟩
-  by_contra hne
-  exact h x hx ⟨x, ⟨(mem_rootsOfUnity w x).mpr hw, hne⟩, rfl⟩
+  have hf : (j '' (rootsOfUnity w K : Set Kˣ)).Finite :=
+    (Set.finite_coe_iff.mp (inferInstance : Finite (rootsOfUnity w K))).image j
+  obtain ⟨U, hU, h1⟩ := nhds_inter_eq_singleton_of_mem_discrete hf.isDiscrete
+    (show 1 ∈ j '' (rootsOfUnity w K : Set Kˣ) from ⟨1, one_mem _, map_one j⟩)
+  obtain ⟨m, hm, hs, h⟩ := v.exists_modulus_forall_mem_of_mem_nhds hU
+  refine ⟨m, hm, by simp [hs, hv], fun x hx hw ↦ hj ?_⟩
+  rw [map_one, ← Set.mem_singleton_iff, ← h1]
+  exact ⟨h x hx, x, (mem_rootsOfUnity w x).mpr hw, rfl⟩
+
+end Finset
+
+namespace Subgroup
+
+open NumberField.Units
 
 /-- **Chevalley's power congruence theorem.** In a finitely generated subgroup `E` of the
 multiplicative group of a number field, a congruence away from any prescribed finite set of
@@ -156,7 +126,7 @@ theorem chevalley_power_congruence (E : Subgroup Kˣ) [Group.FG E]
   let w := torsionOrder K
   have hw : w ≠ 0 := torsionOrder_ne_zero K
   have : NeZero w := ⟨hw⟩
-  obtain ⟨a, ha, had, hsep⟩ := exists_modulus_eq_one_of_pow_eq_one T w
+  obtain ⟨a, ha, had, hsep⟩ := T.exists_modulus_eq_one_of_pow_eq_one w
   let C := (congruenceSubgroup a).subgroupOf (primeToSubgroup a)
   let N := u * C.index * n * w
   have hN : N ≠ 0 := mul_ne_zero (mul_ne_zero
