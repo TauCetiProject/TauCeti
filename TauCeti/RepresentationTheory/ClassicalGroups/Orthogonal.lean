@@ -5,19 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.Standard
-public import Mathlib.LinearAlgebra.UnitaryGroup
 
 /-!
 # The standard representation of the orthogonal group
 
 This file restricts the standard representation of the general linear group to the orthogonal
-group. It records the matrix action, its faithfulness, preservation of the standard symmetric
-bilinear pairing, and the character formulas over a commutative ring.
+group, and further to the special orthogonal group. It records the matrix action, its
+faithfulness, preservation of the standard symmetric bilinear pairing, and the character formulas
+over a commutative ring.
 
 ## Main definitions
 
 * `TauCeti.stdOrthogonalRep` is the standard representation of `Matrix.orthogonalGroup`.
+* `TauCeti.stdSpecialOrthogonalRep` is its restriction to `Matrix.specialOrthogonalGroup`.
 * `TauCeti.stdOrthogonalFDRep` is its finite-dimensional bundled form.
 * `TauCeti.stdOrthogonalDualRep` is its contragredient.
 * `TauCeti.stdOrthogonalRepEquivDual` is the equivariant self-duality induced by the dot product.
@@ -127,6 +129,25 @@ theorem stdOrthogonalRep_injective : Function.Injective (stdOrthogonalRep k n) :
 /-- The standard representation of the orthogonal group, bundled as an object of `FDRep`. -/
 noncomputable abbrev stdOrthogonalFDRep : FDRep k (Matrix.orthogonalGroup (Fin n) k) :=
   FDRep.of (stdOrthogonalRep k n)
+
+/-- The standard representation of the special orthogonal group on column vectors: the restriction
+of the standard representation of the orthogonal group. -/
+def stdSpecialOrthogonalRep :
+    Representation k (Matrix.specialOrthogonalGroup (Fin n) k) (Fin n → k) :=
+  (stdOrthogonalRep k n).comp specialOrthogonalGroup.toOrthogonalGroup
+
+/-- The standard special orthogonal action is multiplication by the underlying matrix. -/
+@[simp]
+theorem stdSpecialOrthogonalRep_apply (g : Matrix.specialOrthogonalGroup (Fin n) k) :
+    stdSpecialOrthogonalRep k n g = Matrix.mulVecLin (g : Matrix (Fin n) (Fin n) k) := by
+  rw [stdSpecialOrthogonalRep, MonoidHom.comp_apply, stdOrthogonalRep_apply,
+    specialOrthogonalGroup.coe_toOrthogonalGroup]
+
+/-- The standard special orthogonal action preserves the coordinate dot product. -/
+theorem stdSpecialOrthogonalRep_dotProduct_stdSpecialOrthogonalRep
+    (g : Matrix.specialOrthogonalGroup (Fin n) k) (v w : Fin n → k) :
+    (stdSpecialOrthogonalRep k n g v) ⬝ᵥ (stdSpecialOrthogonalRep k n g w) = v ⬝ᵥ w :=
+  stdOrthogonalRep_dotProduct_stdOrthogonalRep k n (specialOrthogonalGroup.toOrthogonalGroup g) v w
 
 /-- The dual, or contragredient, of the standard representation of the orthogonal group. -/
 noncomputable def stdOrthogonalDualRep :

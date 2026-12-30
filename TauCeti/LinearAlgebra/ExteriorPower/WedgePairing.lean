@@ -32,7 +32,9 @@ On the exterior-power bases induced by a basis `b`, Mathlib's
 `exteriorPower.wedgePairing_basis_exteriorPower` evaluates the wedge pairing of `e_s` and `e_t`.
 For the basis-induced trivialisation `b.exteriorPowerFinrankEquiv`, the volume of `b.topVector` is
 `1`, so `e_s` and `e_t` pair to the shuffle sign of `s` when `s` and `t` are disjoint and zero
-otherwise (`exteriorPower.wedgePairing_exteriorPowerFinrankEquiv_apply`).
+otherwise (`exteriorPower.wedgePairing_exteriorPowerFinrankEquiv_apply`). For a basis indexed by
+`Fin n`, two pure exterior products pair to the determinant of the concatenation of their families
+(`Module.Basis.wedgePairing_exteriorPowerFinrankEquiv_ιMulti`).
 The top exterior product `Module.Basis.topVector` of a basis indexed by `Fin n` is the wedge of
 the basis vectors; changing the basis multiplies it by the determinant of the new basis in the old
 one (`Module.Basis.topVector_eq_det_smul_topVector`), and extending scalars sends it to the top
@@ -368,6 +370,24 @@ theorem wedgePairing_exteriorPowerFinrankEquiv_apply
   · rw [wedgePairing_basis_exteriorPower _ hkl b s t,
       b.exteriorPowerFinrankEquiv_apply_topVector, one_smul]
     split_ifs <;> simp
+
+/-- **The wedge pairing for a basis trivialisation on pure exterior products**: for a basis `b`
+indexed by `Fin n` and `vol = b.exteriorPowerFinrankEquiv`, the exterior products of `u` and `v`
+pair to the determinant of the concatenated family `u, v` against `b`. -/
+theorem _root_.Module.Basis.wedgePairing_exteriorPowerFinrankEquiv_ιMulti {n : ℕ}
+    (b : Module.Basis (Fin n) R M) (hkl : k + l = Module.finrank R M) (hn : k + l = n)
+    (u : Fin k → M) (v : Fin l → M) :
+    wedgePairing b.exteriorPowerFinrankEquiv hkl (ιMulti R k u) (ιMulti R l v) =
+      b.det (Fin.append u v ∘ Fin.cast hn.symm) := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · exact Subsingleton.elim _ _
+  subst hn
+  have h : (ιMulti R (k + l) (Fin.append u v) : ⋀[R]^(k + l) M) =
+      b.det (Fin.append u v) • ιMulti R (k + l) b := b.exteriorPower_ιMulti_eq_det_smul _
+  rw [wedgePairing_apply_eq_of_coe_mul_eq _ hkl _ _ (b.det (Fin.append u v) • b.topVector)]
+  · simp
+  · rw [← coe_wedge, wedge_ιMulti, h, Submodule.coe_smul, Submodule.coe_smul,
+      b.coe_topVector_eq_ιMulti hkl.symm, ιMulti_apply_coe]
 
 end exteriorPower
 

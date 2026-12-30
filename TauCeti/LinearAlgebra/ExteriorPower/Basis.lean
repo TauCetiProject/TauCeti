@@ -55,6 +55,8 @@ power.
 * `exteriorPower.ιMulti_sum_smul` and `AlternatingMap.map_sum_smul`: replacing a family of `n`
   vectors by its combinations with the rows of a square matrix `A` multiplies its exterior
   product, and the value of every alternating map on it, by `det A`.
+* `exteriorPower.map_ιMulti_eq_det_smul`: an endomorphism acting on a family of `n` vectors through
+  a square matrix `A` multiplies its exterior product by `det A`.
 * `AlternatingMap.map_col_eq_sum_det_submatrix`: expansion of an alternating `k`-form on the
   columns of a matrix in terms of `k × k` minors, via the standard exterior-power basis.
 
@@ -276,6 +278,15 @@ theorem ιMulti_sum_smul (A : Matrix (Fin n) (Fin n) R) (v : Fin n → M) :
     simp [L, Fintype.linearCombination_apply_single]
   rw [hrows, ← map_apply_ιMulti, (Pi.basisFun R (Fin n)).exteriorPower_ιMulti_eq_det_smul,
     Pi.basisFun_det_apply, Equiv.apply_symm_apply, map_smul, map_apply_ιMulti, ← hbasis]
+
+/-- If the matrix `A` describes an endomorphism `f` on a family `v` of `n` vectors, that is
+`f (v j) = ∑ i, A i j • v i`, then `f` multiplies the exterior product of `v` by `det A`. No
+independence of `v` is needed. -/
+theorem map_ιMulti_eq_det_smul {A : Matrix (Fin n) (Fin n) R} {f : M →ₗ[R] M} {v : Fin n → M}
+    (h : ∀ j, f (v j) = ∑ i, A i j • v i) :
+    map n f (ιMulti R n v) = A.det • ιMulti R n v := by
+  rw [map_apply_ιMulti, ← A.det_transpose, ← ιMulti_sum_smul]
+  exact congrArg _ (funext h)
 
 /-- For a finite linearly ordered basis `b` of `M`, the induced trivialisation of the
 degree-`Module.finrank R M` exterior power sending its exterior-power basis vector to `1`. -/
