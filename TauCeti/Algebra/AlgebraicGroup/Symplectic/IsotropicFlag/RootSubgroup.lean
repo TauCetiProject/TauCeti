@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.IsotropicFlag.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.DiagonalTorus.Base
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.RootSubgroup.Basic
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
+import TauCeti.Algebra.AlgebraicGroup.Symplectic.RootSubgroup.Surjective
 
 /-!
 # Positive root subgroups of the symplectic isotropic flag subgroup
@@ -115,26 +115,9 @@ theorem coordinateMap_comp_rootSubgroupCoordinateMap (root : GLSymplecticFin.Roo
 /-- Each positive-root coordinate restriction from the flag stabilizer is surjective. -/
 theorem rootSubgroupCoordinateMap_surjective (root : GLSymplecticFin.RootSubgroupIndex m)
     (hroot : (diagonalRootBase.{u} m).IsPos root) :
-    Function.Surjective (rootSubgroupCoordinateMap R m root hroot).hom := by
-  classical
-  let f := (rootSubgroupCoordinateMap R m root hroot).hom.toAlgHom
-  apply f.surjective_of_ι_one_mem_range
-  have hentry (a b : Fin m ⊕ Fin m)
-      (hab : (1 + root.tangentMatrix (SymmetricAlgebra.ι R R 1)) a b =
-        SymmetricAlgebra.ι R R 1) : SymmetricAlgebra.ι R R 1 ∈ f.range := by
-    refine (AlgHom.mem_range _).mpr ⟨Ideal.Quotient.mkₐ R (definingHopfIdeal R m).toIdeal
-      ((Symplectic.coordinateMap R m).hom
-        (GeneralLinear.coordinateHopfAlgebraAlgEquiv R (m + m)
-          (GeneralLinear.coordinateRingMap R (m + m)
-            (MvPolynomial.X (finSumFinEquiv a, finSumFinEquiv b))))), ?_⟩
-    exact (CommHopfAlgCat.liftQuotient_mk _ _ _ _).trans
-      ((Symplectic.rootSubgroupCoordinateMap_apply_X root a b).trans hab)
-  cases root with
-  | positiveLong i => apply hentry (.inl i) (.inr i); simp
-  | negativeLong i => exact (not_diagonalRootBase_isPos_negativeLong i hroot).elim
-  | difference i j hij => apply hentry (.inl i) (.inl j); simp [hij]
-  | positiveSum i j hij => apply hentry (.inl i) (.inr j); simp [hij.ne, hij.ne']
-  | negativeSum i j hij => exact (not_diagonalRootBase_isPos_negativeSum hij hroot).elim
+    Function.Surjective (rootSubgroupCoordinateMap R m root hroot).hom :=
+  CommHopfAlgCat.liftQuotient_surjective_of_surjective _ _ _
+    (Symplectic.rootSubgroupCoordinateMap_surjective R root)
 
 /-- A positive root subgroup as a morphism into the standard flag stabilizer. -/
 noncomputable def rootSubgroup (root : GLSymplecticFin.RootSubgroupIndex m)

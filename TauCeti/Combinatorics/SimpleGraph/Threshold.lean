@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.Combinatorics.SimpleGraph.Maps
+public import Mathlib.Combinatorics.SimpleGraph.Star
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Group.Abs
 import Mathlib.Data.Finset.Max
 import Mathlib.Order.Interval.Set.IsoIoo
+import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -84,6 +87,28 @@ theorem isThreshold_top : (⊤ : SimpleGraph V).IsThreshold :=
 @[simp]
 theorem isThreshold_bot : (⊥ : SimpleGraph V).IsThreshold :=
   ⟨fun _ ↦ 0, 0, fun x y _ ↦ by simp⟩
+
+/-- A star is a threshold graph. -/
+@[simp]
+theorem isThreshold_starGraph (r : V) : (starGraph r).IsThreshold := by
+  classical
+  refine ⟨fun x ↦ if x = r then 1 else 0, 1 / 2, fun x y hxy ↦ ?_⟩
+  rw [starGraph_adj]
+  dsimp only
+  split_ifs <;> grind
+
+/-- A path on at most three vertices is a threshold graph. On three vertices it is the star
+centred at the middle vertex `1`. -/
+theorem isThreshold_pathGraph {n : ℕ} (hn : n ≤ 3) : (pathGraph n).IsThreshold := by
+  interval_cases n
+  · rw [show pathGraph 0 = ⊥ by ext a; exact a.elim0]
+    exact isThreshold_bot
+  · rw [show pathGraph 1 = ⊥ by ext a b; revert a b; decide]
+    exact isThreshold_bot
+  · rw [pathGraph_two_eq_top]
+    exact isThreshold_top
+  · rw [show pathGraph 3 = starGraph 1 by ext a b; revert a b; decide]
+    exact isThreshold_starGraph 1
 
 /-- A graph that embeds in a threshold graph, as an induced subgraph, is a threshold graph. -/
 theorem IsThreshold.of_embedding {H : SimpleGraph W} (h : G.IsThreshold) (f : H ↪g G) :

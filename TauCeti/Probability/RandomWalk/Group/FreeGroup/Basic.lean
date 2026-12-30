@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.MonoidAlgebra.FreeGroup
 public import TauCeti.Probability.RandomWalk.Group.Basic
-import TauCeti.GroupTheory.FreeGroup.Reduce
+import TauCeti.GroupTheory.FreeGroup.StartsWith
 import TauCeti.Probability.RandomWalk.Group.OperatorNorm
 import TauCeti.Topology.Algebra.InfiniteSum.FreeGroup
 
@@ -39,10 +39,12 @@ A₁ W = 2√b W - (2√b - 2k r) - r^N A_(N+1) + r^(N+1) A_(N+2).
 Pairing this identity with `W` gives the Rayleigh quotient `⟨A₁ W, W⟩ = 2√b (‖W‖₂² - 1)`, and
 `‖W‖₂² = 1 + (N + 1) 2k/b` grows without bound, using `|S_(m+1)| = 2k bᵐ`
 (`FreeGroup.card_sphere_succ`); since Rayleigh quotients are at most the spectral radius, this
-gives `√b/k ≤ ρ`. Pairing the identity with the walk's laws `μ^{*j}`, which are nonnegative and
-supported in the ball of radius `j`, gives `⟨μ^{*(j+1)}, W⟩ ≤ (√b/k) ⟨μ^{*j}, W⟩` for `j ≤ N`, so
-taking `N = n` the return probabilities satisfy `p_n ≤ (√b/k)ⁿ`, and `ρ ≤ √b/k`. Hence
-`ρ = √(2k - 1)/k`, the value `2√(d - 1)/d` of the spectral radius of the `d`-regular tree.
+gives `√b/k ≤ ρ`. For the upper bound, `x ↦ t^(-|x|)` is superharmonic on the whole tree for every
+`t ≥ 1`, with eigenvalue `λ(t) = t + b/t` (`FreeGroup.sum_inv_pow_norm_mk_singleton_mul_le`), so by
+induction on `n` the walk's laws satisfy `μ^{*n}(x) ≤ (λ(t)/2k)ⁿ t^(-|x|)`. At `x = 1` and `t = √b`,
+where `λ(t) = 2√b`, this says that the return probabilities satisfy `p_n ≤ (√b/k)ⁿ`, and
+`ρ ≤ √b/k`. Hence `ρ = √(2k - 1)/k`, the value `2√(d - 1)/d` of the spectral radius of the
+`d`-regular tree.
 Pushing the walk forward along a homomorphism `φ` out of the free group can only increase its
 return probabilities, so the image walk has spectral radius at least `√(2k - 1)/k`.
 
@@ -54,8 +56,12 @@ return probabilities, so the image walk has spectral radius at least `√(2k - 1
 
 * `TauCeti.freeGroupStep_eq_smul_sphereSum_one`: `freeGroupStep α = d⁻¹ A₁`.
 * `TauCeti.coeff_freeGroupStep`: the step law is `1 / d` on the elements of word length one.
+* `TauCeti.coeff_freeGroupStep_pow_succ`: the law of the walk after `n + 1` steps at `g` is the
+  average of its law after `n` steps over the neighbours of `g`.
 * `TauCeti.isSymmetricStep_freeGroupStep`: for nonempty `α` it is a symmetric step measure.
 * `TauCeti.returnProb_freeGroupStep`: `p_n = (A₁ⁿ)(1) / dⁿ`.
+* `TauCeti.coeff_freeGroupStep_pow_le`: `μ^{*n}(g) ≤ (λ(t)/2k)ⁿ t^(-|g|)` for `t ≥ 1` and
+  `λ(t) = t + (2k - 1)/t`.
 * `TauCeti.returnProb_freeGroupStep_le`: `p_n ≤ (√(2k - 1)/k)ⁿ`.
 * `TauCeti.walkSpectralRadius_freeGroupStep`: the spectral radius of the simple random walk on the
   free group of rank `k` is `√(2k - 1)/k`.
@@ -109,6 +115,17 @@ theorem _root_.FreeGroup.coeff_freeGroupStep_nonneg (g : FreeGroup α) :
   classical
   rw [coeff_freeGroupStep]
   split_ifs <;> positivity
+
+omit [DecidableEq α] in
+/-- **One step of the simple random walk.** The law `μ^{*(n+1)}` at `g` is the average of the law
+`μ^{*n}` over the `2 |α|` neighbours `mk [x] * g` of `g` in the Cayley tree. -/
+theorem coeff_freeGroupStep_pow_succ (n : ℕ) (g : FreeGroup α) :
+    (freeGroupStep α ^ (n + 1)).coeff g =
+      (2 * Fintype.card α : ℝ)⁻¹ *
+        ∑ x : α × Bool, (freeGroupStep α ^ n).coeff (mk [x] * g) := by
+  classical
+  rw [pow_succ', freeGroupStep_eq_smul_sphereSum_one, smul_mul_assoc, coeff_smul_apply,
+    coeff_sphereSum_one_mul, smul_eq_mul]
 
 omit [DecidableEq α] in
 /-- **The simple random walk is symmetric.** For nonempty `α`, the coefficient function of
@@ -261,63 +278,6 @@ private theorem tsum_coeff_freeGroupStep_mul_radial_mul
   push_cast
   linear_combination r ^ 2 * h1
 
-omit [Nonempty α] in
-/-- The law of the simple random walk at time `j` is supported in the ball of radius `j`. -/
-private theorem coeff_freeGroupStep_pow_of_lt_norm {j : ℕ} {g : FreeGroup α} (hg : j < norm g) :
-    (freeGroupStep α ^ j).coeff g = 0 := by
-  induction j generalizing g with
-  | zero =>
-    have : g ≠ 1 := by rintro rfl; simp at hg
-    simp [one_def, Ne.symm this]
-  | succ j ih =>
-    rw [pow_succ', freeGroupStep_eq_smul_sphereSum_one, smul_mul_assoc, coeff_smul_apply,
-      coeff_sphereSum_one_mul, sum_eq_zero fun y _ ↦ ?_, smul_zero]
-    rw [← freeGroupStep_eq_smul_sphereSum_one]
-    refine ih ?_
-    rw [norm_mk_singleton_mul]
-    split_ifs <;> omega
-
-/-- One step of the walk multiplies the pairing of its law with the truncated radial function by
-at most `(2/r)/(2k)`, as long as the law stays inside the ball where the identity of
-`sphereSum_one_mul_radial` has no boundary corrections. -/
-private theorem tsum_coeff_freeGroupStep_pow_succ_mul_radial_le
-    (hr : (2 * Fintype.card α - 1 : ℝ) * r ^ 2 = 1) (hr0 : 0 < r) {j N : ℕ} (hj : j ≤ N) :
-    ∑' g, (freeGroupStep α ^ (j + 1)).coeff g * (radial r (N + 2)).coeff g ≤
-      (2 / r) / (2 * Fintype.card α) *
-        ∑' g, (freeGroupStep α ^ j).coeff g * (radial r (N + 2)).coeff g := by
-  set k : ℝ := (Fintype.card α : ℝ) with hk_def
-  have hk : 1 ≤ k := Nat.one_le_cast.2 Fintype.card_pos
-  -- the correction at `1` has a sign: `2/r - 2k r = (2k - 2) r ≥ 0`
-  have hc0 : 0 ≤ 2 / r - 2 * k * r := by
-    have : 2 / r = 2 * (2 * k - 1) * r := by
-      rw [div_eq_iff hr0.ne']
-      linear_combination -2 * hr
-    rw [this]
-    nlinarith
-  have hμ := isSymmetricStep_freeGroupStep (α := α)
-  rw [pow_succ', ← ringConvolution_coeff,
-    tsum_ringConvolution_mul_eq_tsum_mul_ringConvolution hμ.summable hμ.apply_inv
-      (freeGroupStep α ^ j).coeff.summable_sq (radial r (N + 2)).coeff.summable_sq,
-    ringConvolution_coeff, ← tsum_mul_left]
-  refine (summable_mul_of_summable_sq (Finsupp.summable_sq _) (Finsupp.summable_sq _)).tsum_le_tsum
-    (fun g ↦ ?_)
-    ((summable_mul_of_summable_sq (Finsupp.summable_sq _) (Finsupp.summable_sq _)).mul_left _)
-  rw [coeff_freeGroupStep_mul_radial hr, coeff_radial, ← hk_def]
-  by_cases hg : N + 1 ≤ norm g
-  · rw [coeff_freeGroupStep_pow_of_lt_norm (by omega)]
-    simp
-  · simp only [show norm g ≠ N + 1 by omega, show norm g ≠ N + 2 by omega, ↓reduceIte, mul_zero,
-      sub_zero, add_zero]
-    have hP : 0 ≤ (freeGroupStep α ^ j).coeff g := by
-      rw [← MonoidAlgebra.convPow_coeff]
-      exact convPow_nonneg hμ.nonneg j g
-    have h3 : 0 ≤ (freeGroupStep α ^ j).coeff g * (2 / r - 2 * k * r) *
-        (if norm g = 0 then 1 else 0) := by
-      have : (0 : ℝ) ≤ if norm g = 0 then 1 else 0 := by split_ifs <;> norm_num
-      positivity
-    have h4 := mul_nonneg (inv_nonneg.2 (by positivity : (0 : ℝ) ≤ 2 * k)) h3
-    linear_combination h4
-
 end Pairing
 
 omit [DecidableEq α] in
@@ -357,6 +317,39 @@ private theorem le_walkSpectralRadius_freeGroupStep [Nonempty α] :
   rw [div_lt_iff₀ hd] at hN
   nlinarith [key N]
 
+/-- **Radial bound for the law of the simple random walk.** For `t ≥ 1`, the law `μ^{*n}` of the
+simple random walk on the free group of rank `k` satisfies `μ^{*n}(g) ≤ (λ(t) / 2k)ⁿ t^(-|g|)` with
+`λ(t) = t + (2k - 1)/t`, the eigenvalue of the radial function `x ↦ t^(-|x|)`. -/
+theorem coeff_freeGroupStep_pow_le {t : ℝ} (ht : 1 ≤ t) (n : ℕ) (g : FreeGroup α) :
+    (freeGroupStep α ^ n).coeff g ≤
+      ((t + (2 * Fintype.card α - 1) / t) / (2 * Fintype.card α)) ^ n * t⁻¹ ^ norm g := by
+  have hE : 0 ≤ t + (2 * Fintype.card α - 1) / t := by
+    have : t⁻¹ ≤ t := (inv_le_one_of_one_le₀ ht).trans ht
+    have : (0 : ℝ) ≤ 2 * Fintype.card α / t := by positivity
+    rw [sub_div, one_div]
+    linarith
+  induction n generalizing g with
+  | zero =>
+    rw [pow_zero, pow_zero, one_mul, one_def, coeff_single]
+    by_cases hg : g = 1
+    · simp [hg]
+    · rw [Finsupp.single_eq_of_ne hg]
+      positivity
+  | succ n ih =>
+    rw [coeff_freeGroupStep_pow_succ]
+    calc _ ≤ (2 * Fintype.card α : ℝ)⁻¹ * ∑ x : α × Bool,
+          ((t + (2 * Fintype.card α - 1) / t) / (2 * Fintype.card α)) ^ n *
+            t⁻¹ ^ norm (mk [x] * g) := by
+          gcongr with x
+          exact ih _
+      _ ≤ (2 * Fintype.card α : ℝ)⁻¹ *
+          (((t + (2 * Fintype.card α - 1) / t) / (2 * Fintype.card α)) ^ n *
+            ((t + (2 * Fintype.card α - 1) / t) * t⁻¹ ^ norm g)) := by
+          rw [← mul_sum]
+          gcongr
+          exact sum_inv_pow_norm_mk_singleton_mul_le ht g
+      _ = _ := by ring
+
 omit [DecidableEq α] in
 /-- **Decay of the return probabilities on the free group.** The return probabilities of the
 simple random walk on the free group of rank `k` satisfy `p_n ≤ (√(2k - 1)/k)ⁿ`. -/
@@ -364,43 +357,17 @@ theorem returnProb_freeGroupStep_le (n : ℕ) :
     returnProb ⇑(freeGroupStep α).coeff n ≤
       (√(2 * Fintype.card α - 1) / Fintype.card α) ^ n := by
   classical
+  rw [returnProb_coeff]
   rcases isEmpty_or_nonempty α with hα | hα
   · have h : freeGroupStep α = 0 := by simp [freeGroupStep]
-    rw [h, returnProb_coeff]
+    rw [h]
     rcases n with _ | n <;> simp
-  set k : ℝ := (Fintype.card α : ℝ)
-  have hk : 1 ≤ k := Nat.one_le_cast.2 Fintype.card_pos
-  set t := √(2 * k - 1)
-  have ht : 0 < t := Real.sqrt_pos.2 (by linarith)
-  have hr : (2 * k - 1) * t⁻¹ ^ 2 = 1 := by
-    rw [← Real.sq_sqrt (by linarith : 0 ≤ 2 * k - 1), inv_pow, mul_inv_cancel₀ (by positivity)]
-  have hq : 2 / t⁻¹ / (2 * k) = t / k := by
-    field_simp
-  -- the pairing `L j = ⟨μ^{*j}, W⟩` with `W = radial t⁻¹ (n + 2)` is at most `(t / k)ʲ`
-  set W := radial (α := α) t⁻¹ (n + 2)
-  set L : ℕ → ℝ := fun j ↦ ∑' g, (freeGroupStep α ^ j).coeff g * W.coeff g
-  have hL (j : ℕ) (hj : j ≤ n) : L j ≤ (t / k) ^ j := by
-    induction j with
-    | zero =>
-      simp only [L, pow_zero]
-      rw [tsum_eq_single 1 fun g hg ↦ by simp [one_def, hg]]
-      simp [W, coeff_radial]
-    | succ j ih =>
-      calc L (j + 1) ≤ t / k * L j := by
-            rw [← hq]
-            exact tsum_coeff_freeGroupStep_pow_succ_mul_radial_le hr (inv_pos.2 ht) (by omega)
-        _ ≤ t / k * (t / k) ^ j := by gcongr; exact ih (by omega)
-        _ = (t / k) ^ (j + 1) := by ring
-  -- the return probability is one term of the pairing, all of whose terms are nonnegative
-  have hμ := isSymmetricStep_freeGroupStep (α := α)
-  rw [MonoidAlgebra.returnProb_coeff]
-  calc (freeGroupStep α ^ n).coeff 1 = (freeGroupStep α ^ n).coeff 1 * W.coeff 1 := by
-        simp [W, coeff_radial]
-    _ ≤ L n := (summable_mul_of_summable_sq (Finsupp.summable_sq _)
-        (Finsupp.summable_sq _)).le_tsum 1 fun g _ ↦ mul_nonneg
-        (by rw [← MonoidAlgebra.convPow_coeff]; exact convPow_nonneg hμ.nonneg n g)
-        (by rw [coeff_radial]; split_ifs <;> positivity)
-    _ ≤ (t / k) ^ n := hL n le_rfl
+  -- the radial bound at `g = 1` for `t = √(2k - 1)`, where `λ(t) = 2t`
+  have hk : (1 : ℝ) ≤ Fintype.card α := Nat.one_le_cast.2 Fintype.card_pos
+  have ht : 1 ≤ √(2 * Fintype.card α - 1 : ℝ) := Real.one_le_sqrt.2 (by linarith)
+  have h := coeff_freeGroupStep_pow_le ht n (1 : FreeGroup α)
+  rwa [Real.div_sqrt, ← two_mul, mul_div_mul_left _ _ two_ne_zero, FreeGroup.norm_one, pow_zero,
+    mul_one] at h
 
 omit [DecidableEq α] in
 /-- **Kesten's spectral radius of the free group** (Lyons–Peres, §6.3). The spectral

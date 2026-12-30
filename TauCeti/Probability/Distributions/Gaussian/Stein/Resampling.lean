@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Function.ConditionalExpectation.Prod
 import TauCeti.Probability.Distributions.Gaussian.Stein.ExchangeablePair
 import TauCeti.Probability.Independence.Prod
 import TauCeti.Probability.Moments.AbsThird
+import TauCeti.Probability.Moments.Covariance.Sum
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -183,12 +184,8 @@ theorem wassersteinEDist_map_sum_le_sqrt_sum_variance_sq_add (hindep : iIndepFun
   · -- `∑ Xᵢ²` has mean `1` and variance `∑ Var(Xᵢ²)`
     have hmean : ∫ ω, ∑ i, X i ω ^ 2 ∂P = 1 := by
       rw [integral_finsetSum _ fun i _ => (hsq i).integrable one_le_two, hvar]
-    have hV : variance (fun ω => ∑ i, X i ω ^ 2) P = ∑ i, variance (fun ω => X i ω ^ 2) P := by
-      rw [← IndepFun.variance_sum (fun i _ => hsq i) fun i _ j _ hij =>
-        (hindep.indepFun hij).comp (measurable_id.pow_const 2) (measurable_id.pow_const 2)]
-      congr 1
-      ext ω
-      simp
+    have hV : variance (fun ω => ∑ i, X i ω ^ 2) P = ∑ i, variance (fun ω => X i ω ^ 2) P :=
+      variance_sum_sq_of_pairwise_indepFun (fun i _ => hX i) fun _ _ _ _ hij => hindep.indepFun hij
     have h := integral_abs_sub_integral_le_sqrt_variance
       (memLp_finsetSum (p := 2) Finset.univ fun i _ => hsq i)
     rw [hmean, hV] at h
