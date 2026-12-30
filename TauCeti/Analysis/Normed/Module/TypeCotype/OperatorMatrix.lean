@@ -53,8 +53,8 @@ triangle into the lower one without changing any Schatten norm.
 
 public section
 
-open MeasureTheory MeasureTheory.Measure Matrix
-open scoped ENNReal Real Matrix.Norms.L2Operator
+open Filter MeasureTheory MeasureTheory.Measure Matrix
+open scoped ENNReal Real Topology Matrix.Norms.L2Operator
 
 namespace TauCeti.TypeCotype
 
@@ -232,5 +232,12 @@ theorem ofReal_log_sub_one_div_pi_le_maskConst_schattenClass_one_lower
     _ = _ := by rw [mul_one, mul_comm]
 
 end Operator
+
+/-- The logarithmic lower bound for triangular truncation on operator matrices tends to
+infinity with the matrix size. -/
+theorem tendsto_ofReal_log_sub_one_div_pi_atTop :
+    Tendsto (fun n : ℕ ↦ ENNReal.ofReal ((Real.log n - 1) / π)) atTop (𝓝 ∞) :=
+  ENNReal.tendsto_ofReal_atTop.comp <| (tendsto_atTop_add_const_right _ (-1)
+    (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)).atTop_div_const Real.pi_pos
 
 end TauCeti.TypeCotype

@@ -289,8 +289,8 @@ private theorem isConvexChart_coe_chamberMap_add {p : t} {A : Submodule ℝ (Gro
       ⟨a • w₁ + b • w₂, hDc hw₁ hw₂ ha hb hab, ?_⟩
     simp only [Submodule.coe_add, Submodule.coe_smul, h₁, h₂]
     linear_combination (norm := module) -hab • (p : GroupLieAlgebra I G)
-  · exact hPc.comp (((continuous_adjointContinuousLinearMap_apply (I := I)
-      (q : GroupLieAlgebra I G)).comp continuous_subtypeVal).sub continuous_const)
+  · exact hPc.comp (((q : GroupLieAlgebra I G).continuous_adjointContinuousLinearMap_apply.comp
+      continuous_subtypeVal).sub continuous_const)
   · exact (hPc.comp (((adjointContinuousLinearMap (I := I) (k : G)).continuous.comp
       continuous_subtypeVal).sub continuous_const)).continuousOn
   all_goals

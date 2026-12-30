@@ -15,6 +15,7 @@ import TauCeti.Algebra.Coalgebra.Comodule.Weight.PointsAction
 import TauCeti.GroupTheory.GroupAction.Period
 import TauCeti.LinearAlgebra.Basis.LinearMap
 import TauCeti.LinearAlgebra.Contraction.FractionRing
+import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.DegreeSum
 import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.WeightBasis
 
 /-!
@@ -130,13 +131,8 @@ private theorem sum_cocharacterOfBialgHom_le (h : IsWeaklyAdmissiblePair v (σ :
       ∑ i ∈ Finset.range p, (cocharacterOfPoint hsplit o b).toAdd (.ofMul (σ ^ i • χ)) := by
   have hχ := MulDistribMulAction.isPeriodicPt_toMulEquiv_iff.1
     (isPeriodicPt_minimalPeriod (MulDistribMulAction.toMulEquiv (CharacterGroup E L H) σ) χ)
-  have hinj := iterate_injOn_Iio_minimalPeriod
-    (f := MulDistribMulAction.toMulEquiv (CharacterGroup E L H) σ) (x := χ)
-  simp only [MulDistribMulAction.iterate_toMulEquiv_apply] at hinj
   generalize minimalPeriod (MulDistribMulAction.toMulEquiv (CharacterGroup E L H) σ) χ = p
-    at hχ hinj ⊢
-  obtain rfl | hp := eq_or_ne p 0
-  · simp
+    at hχ ⊢
   obtain ⟨N, hN, y, hy, hy0, hσy⟩ :=
     Comodule.exists_finite_subcomodule_mem_groupLikeWeightSpace_smul_eq hχ
   obtain ⟨D, hD, hΦ⟩ := exists_iterate_endOfPoint_semilinearMap_eq_smul (V := N) hsplit
@@ -146,16 +142,11 @@ private theorem sum_cocharacterOfBialgHom_le (h : IsWeaklyAdmissiblePair v (σ :
   have hmem (i : ℕ) :=
     Comodule.iterate_endOfPoint_semilinearMap_mem_groupLikeWeightSpace σ b.ofConv hy i
   simp only [← Comodule.coe_semilinearEndOfPoint] at hmem
-  have hli : LinearIndependent L fun i : Fin p ↦
-      (Comodule.semilinearEndOfPoint N (σ : L →ₐ[E] L) b)^[i] y :=
-    (Comodule.iSupIndep_groupLikeWeightSpace.comp (f := fun i : Fin p ↦ σ ^ (i : ℕ) • χ)
-      fun i j hij ↦ Fin.ext (hinj i.isLt j.isLt hij)).linearIndependent _ (fun i ↦ hmem i)
-      fun i hi ↦ hy0 <| (Comodule.semilinearEndOfPoint_injective (σ := (σ : L →ₐ[E] L))
-        σ.injective b).iterate i (hi.trans (iterate_map_zero _ _).symm)
+  obtain ⟨c, hc⟩ := (l.eventually_towerWeightFiltration_eq_bot L N).exists
   refine ((h.isWeaklyAdmissible hv N).sum_range_le_of_iterate_eq_smul
     (σ := ((σ : L →ₐ[E] L) : L →+* L)) hv
-    (l.towerWeightFiltration_antitone L N)
-    (l.eventually_towerWeightFiltration_eq_bot L N).exists hp hli hΦ
+    (l.towerWeightFiltration_antitone L N) (eq_bot_iff.2 ((iInf_le _ c).trans_eq hc)) hy0
+    D.ne_zero hΦ
     (w := fun i ↦ cocharacterOfBialgHom L l (.ofMul (σ ^ i • χ))) fun i _ ↦ ?_).trans_eq ?_
   · rw [BialgHom.one_tmul_mem_towerWeightFiltration]
     exact l.cocharacterWeightSpace_le_weightFiltration _ le_rfl

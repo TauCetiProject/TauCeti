@@ -28,6 +28,8 @@ form of `Γ` on the line `Re s = ½`.
 * `Real.gammaHalfPhase_eq_im_logGamma`: `φ₂(a) = Im log Γ(½ + ia)`, for the normalized
   logarithm `TauCeti.logGamma`.
 * `Real.Gamma_one_half_add_mul_I`: `Γ(½ + ia) = |Γ(½ + ia)| e^{iφ₂(a)}`.
+* `Real.Gamma_quarter_add_mul_I_div_two_mul_Gamma_three_quarters_add_mul_I_div_two`: the
+  duplication formula at `¼ + ia/2` in this polar form.
 * `Real.hasDerivAt_gammaHalfPhase`: `φ₂′(a) = Re ψ(½ + ia)`.
 * `Real.continuous_gammaHalfPhase`: `φ₂` is continuous.
 * `Real.gammaHalfPhase_zero`, `Real.gammaHalfPhase_neg`, `Real.deriv_gammaHalfPhase_zero`:
@@ -43,8 +45,10 @@ The oddness of `φ₂` uses `Complex.digamma_conj`
 
 The real-argument declarations live in the root `Real` namespace.
 
-The phase identity is adapted from the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>),
-file `DLMF/ParabolicCylinder/Weber/Solutions.lean`.
+The phase identity and the polar form of the duplication formula follow B. Braams,
+`lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>),
+`DLMF/ParabolicCylinder/Weber/Solutions.lean` (`parabolicCylinderGammaPhase_spec` and the
+duplication step in `value_sq_mul_sin`, respectively).
 -/
 
 public section
@@ -129,5 +133,17 @@ theorem Gamma_one_half_add_mul_I (a : ℝ) :
   rw [gammaHalfPhase_eq_im_logGamma, ← exp_logGamma (one_half_add_mul_I_mem_slitPlane a),
     norm_exp]
   conv_lhs => rw [← re_add_im (logGamma _), Complex.exp_add, ← ofReal_exp]
+
+/-- The duplication formula at `¼ + ia/2`, with the polar form of `Γ(½ + ia)`:
+`Γ(¼ + ia/2) Γ(¾ + ia/2) = |Γ(½ + ia)| e^{iφ₂(a)} 2^{½ − ia} √π`. -/
+theorem Gamma_quarter_add_mul_I_div_two_mul_Gamma_three_quarters_add_mul_I_div_two (a : ℝ) :
+    Complex.Gamma (1 / 4 + I * a / 2) * Complex.Gamma (3 / 4 + I * a / 2) =
+      ‖Complex.Gamma (1 / 2 + a * I)‖ * Complex.exp (gammaHalfPhase a * I) *
+        2 ^ (1 / 2 - I * a) * √π := by
+  have h := Complex.Gamma_mul_Gamma_add_half (1 / 4 + I * a / 2)
+  rw [show (1 / 4 + I * a / 2 + 1 / 2 : ℂ) = 3 / 4 + I * a / 2 by ring,
+    show (2 * (1 / 4 + I * a / 2) : ℂ) = 1 / 2 + a * I by ring,
+    show (1 - (1 / 2 + a * I) : ℂ) = 1 / 2 - I * a by ring] at h
+  rw [h, ← Gamma_one_half_add_mul_I]
 
 end Real

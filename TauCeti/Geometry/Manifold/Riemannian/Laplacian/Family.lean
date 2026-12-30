@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Hessian.Family
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian.ChainRule
-public import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Chart
+public import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Chart.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram.Family
 public import TauCeti.Geometry.Manifold.VectorField.Regularity
 import TauCeti.Analysis.Calculus.ContDiff.TimeReparametrization

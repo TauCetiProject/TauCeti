@@ -37,6 +37,9 @@ the imaginary part of `I ^ n * w` is given by `Complex.im_I_pow_two_mul_mul` (ev
 `(1 + I) / 2 * (1 + (-I) ^ n)` simplifies to `1` or `I` according to `n % 4`
 (`Complex.one_add_I_div_two_mul_one_add_neg_I_pow_of_odd`).
 
+Multiplication by `-I` rotates `a * I` to `a` (`Complex.neg_I_mul_mul_I`) and `y ± a * I` to
+`±a - I * y` (`Complex.neg_I_mul_add_mul_I`, `Complex.neg_I_mul_sub_mul_I`).
+
 For any `z : ℂ`, the set `{t : ℝ | 1 - (t : ℂ) * z = 0}` has at most one element
 (`Complex.subsingleton_one_sub_ofReal_mul_eq_zero`).
 
@@ -125,6 +128,20 @@ theorem one_add_I_div_two_mul_one_add_neg_I_pow_of_odd {n : ℕ} (hn : Odd n) :
   · simp [Complex.ext_iff, I_pow_three]
     ring
 
+/-- `-I * (a * I) = a`. -/
+theorem neg_I_mul_mul_I (a : ℂ) : -I * (a * I) = a := by
+  rw [neg_mul, mul_left_comm, I_mul_I, mul_neg_one, neg_neg]
+
+/-- `-I * (y + a * I) = a - I * y`. -/
+theorem neg_I_mul_add_mul_I (a y : ℂ) : -I * (y + a * I) = a - I * y := by
+  rw [mul_add, neg_I_mul_mul_I]
+  ring
+
+/-- `-I * (y - a * I) = -a - I * y`. -/
+theorem neg_I_mul_sub_mul_I (a y : ℂ) : -I * (y - a * I) = -a - I * y := by
+  rw [mul_sub, neg_I_mul_mul_I]
+  ring
+
 /-- For every `z : ℂ`, `{t : ℝ | 1 - (t : ℂ) * z = 0}` contains at most one real number. -/
 theorem subsingleton_one_sub_ofReal_mul_eq_zero (z : ℂ) :
     {t : ℝ | 1 - (t : ℂ) * z = 0}.Subsingleton := by
@@ -152,6 +169,13 @@ theorem im_comp_smul {α : Type*} (c : ℂ) (u : α → ℂ) :
 end Complex
 
 namespace TauCeti
+
+/-- A complex number times its conjugate cannot be negative one. -/
+theorem not_exists_complex_mul_conj_eq_neg_one : ¬ ∃ z : ℂ, z * star z = -1 := by
+  rintro ⟨z, hz⟩
+  rw [Complex.star_def, Complex.mul_conj, ← Complex.ofReal_one, ← Complex.ofReal_neg,
+    Complex.ofReal_inj] at hz
+  exact (not_lt_of_ge (Complex.normSq_nonneg z)) (hz.trans_lt neg_one_lt_zero)
 
 /-- A real number cast to `ℂ` is self-adjoint. This supplies the `Fact (IsSelfAdjoint _)`
 hypothesis of star structures with a parameter, such as the analytic adjoint on Temperley–Lieb

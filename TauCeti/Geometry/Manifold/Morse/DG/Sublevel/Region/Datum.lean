@@ -28,7 +28,9 @@ To compute the homology of `W` with coefficients in the pullback along `φ` of a
 Such a choice is a **DG Morse datum** of `W` (`TauCeti.DGMorseRegionDatum`). It has a DG Morse
 complex for every DG local system `𝓕` on `(Y, y₀)`
 (`TauCeti.DGMorseRegionDatum.complexFunctor`), functorial in `𝓕` and sending quasi-isomorphisms to
-quasi-isomorphisms.
+quasi-isomorphisms. The homotopy from `φ` to `θ` is part of the datum because the comparison of the
+complexes of two data depends on it: a homotopy from `φ` to itself moves the base point along loops,
+which act on the homology. The complex itself uses only `θ`.
 
 For coefficients in a ring whose only unit is `1`, such as `ZMod 2`, a DG Morse datum with a given
 Morse function exists as soon as `W` is open and saturated and its critical points are mapped into
@@ -130,8 +132,9 @@ theorem exists_morseFunction_eq [Subsingleton kˣ] {f : M → ℝ} (hf : IsMorse
   obtain ⟨c, hc, hdense⟩ := hf.exists_levels
   obtain ⟨θ, hθ, hθy⟩ := hf.exists_homotopic_forall_criticalPointsIn_eq hWo φ h
   have := hf.finite_criticalPoints.fintype
-  obtain ⟨S, hS⟩ := hMS.exists_representsFundamentalClasses hf hc hdense k
-  exact ⟨⟨f, hf, hW, X, hX, hMS, c, hc, hdense, θ, hθ.some, hθy, S, hS⟩, rfl⟩
+  obtain ⟨μ, hμ, S, hS⟩ := hMS.exists_isRepresenting_of_subsingleton_units hf hc hdense k
+  exact ⟨⟨f, hf, hW, X, hX, hMS, c, hc, hdense, θ, hθ.some, hθy, S,
+    (hX.representsFundamentalClasses_iff hc).2 ⟨μ, hμ, hS⟩⟩, rfl⟩
 
 variable (D : DGMorseRegionDatum E φ y₀ k) [DecidablePred (· ∈ W)]
 

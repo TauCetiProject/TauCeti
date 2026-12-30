@@ -32,6 +32,9 @@ admitting a flow of positive strength bounded by `(t ^ |x|)⁻¹` at every non-r
   positive-strength flow bounded by `(t ^ |x|)⁻¹`.
 * `TauCeti.LocallyFiniteTree.IsFlow.le_branchingNumber`: a positive-strength flow bounded by
   `(t ^ |x|)⁻¹` witnesses `t ≤ br T`.
+* `TauCeti.LocallyFiniteTree.iInf_isCutset_tsum_pos_of_lt_branchingNumber`,
+  `TauCeti.LocallyFiniteTree.iInf_isCutset_tsum_eq_zero_of_branchingNumber_lt`: the infimum of the
+  cutset sums is positive for `t < br T` and `0` for `br T < t`.
 * `TauCeti.LocallyFiniteTree.branchingNumber_eq_one_of_existsUnique_isRay`: a tree with exactly one
   ray has branching number `1`.
 * `TauCeti.LocallyFiniteTree.branchingNumber_eq_iSup_child`: the branching number is the largest
@@ -170,6 +173,13 @@ theorem iInf_isCutset_tsum_pos_of_lt_branchingNumber {t : ℝ≥0∞} (ht : t < 
   obtain ⟨s, hs, hts⟩ := lt_sSup_iff.1 ht
   refine (Set.mem_ofPred_eq.mp hs).trans_le (iInf₂_mono fun C _ ↦ tsum_le_tsum fun x ↦ ?_)
   gcongr
+
+/-- Above the branching number the cutset sums have infimum `0`. -/
+theorem iInf_isCutset_tsum_eq_zero_of_branchingNumber_lt {t : ℝ≥0∞} (ht : T.branchingNumber < t) :
+    ⨅ (C : Set (List ℕ)) (_ : T.IsCutset C), ∑' x : C, t⁻¹ ^ (x : List ℕ).length = 0 := by
+  by_contra h
+  rw [branchingNumber_def] at ht
+  exact ht.not_ge (le_sSup (pos_iff_ne_zero.2 h))
 
 /-! ### Trees with at most one ray -/
 

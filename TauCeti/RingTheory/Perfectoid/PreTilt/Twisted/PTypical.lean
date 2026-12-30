@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.PTypical
 
 import TauCeti.RingTheory.Perfectoid.Untilt
 import TauCeti.RingTheory.WittVector.AdicLift
+import TauCeti.RingTheory.WittVector.MapEquiv
 
 /-!
 # The ramified Fontaine map and Mathlib's `p`-typical Fontaine map
@@ -39,6 +40,8 @@ the Teichmüller lift of `w₀` modulo `p`. In particular `θ_Q` does not depend
 ## Main definitions
 
 * `TauCeti.TwistedPreTilt.preTiltEquiv`: the isomorphism `R^(♭,P) ≃+* PreTilt R p`.
+* `TauCeti.RamifiedWittVector.wittVectorPreTiltEquiv`: the isomorphism
+  `W_O(R^(♭,Q)) ≃+* W(PreTilt R p)`, for uniformizer `p` and residue field `𝔽_p`.
 
 ## Main results
 
@@ -47,7 +50,9 @@ the Teichmüller lift of `w₀` modulo `p`. In particular `θ_Q` does not depend
 * `TauCeti.TwistedPreTilt.untilt_preTiltEquiv_of_eq_X_pow`: for `P = X ^ (p ^ f)`, the untilt of
   the image of `x` is `x⁽⁰⁾`.
 * `TauCeti.RamifiedWittVector.fontaineTheta_eq_wittVector_fontaineTheta`: for uniformizer `p` and
-  residue field `𝔽_p`, `θ_Q` is Mathlib's `WittVector.fontaineTheta`.
+  residue field `𝔽_p`, `θ_Q` is Mathlib's `WittVector.fontaineTheta`. In terms of
+  `wittVectorPreTiltEquiv`, this is
+  `TauCeti.RamifiedWittVector.fontaineTheta_wittVectorPreTiltEquiv`.
 
 ## References
 
@@ -155,6 +160,28 @@ theorem fontaineTheta_eq_wittVector_fontaineTheta (hq : Nat.card (ResidueField O
       untilt_preTiltEquiv, ← Ideal.Quotient.eq, Perfection.mk_teichmuller₀, h₀] at h₁
     simpa [mk_fontaineTheta, coeff_ringEquivWittVector_symm] using h₁.symm
   simpa using RingHom.congr_fun h (ringEquivWittVector hq x)
+
+local notation "W" => RamifiedWittVector (p : O) T
+local notation "𝕎" => _root_.WittVector p (PreTilt R p)
+
+/-- For uniformizer `p` and residue field `𝔽_p`, the isomorphism `W_O(R^(♭,Q)) ≃ W(PreTilt R p)`
+along which `θ_Q` is Mathlib's Fontaine map. -/
+noncomputable def wittVectorPreTiltEquiv (hq : Nat.card (ResidueField O) = p) : W ≃+* 𝕎 :=
+  (ringEquivWittVector hq).trans (_root_.WittVector.mapEquiv preTiltEquiv)
+
+/-- `wittVectorPreTiltEquiv` acts on each Witt coordinate by `preTiltEquiv`. -/
+@[simp]
+theorem coeff_wittVectorPreTiltEquiv (hq : Nat.card (ResidueField O) = p) (x : W) (n : ℕ) :
+    (wittVectorPreTiltEquiv hq x).coeff n = preTiltEquiv (x.coeff n) := by
+  rw [wittVectorPreTiltEquiv, RingEquiv.trans_apply, _root_.WittVector.coeff_mapEquiv,
+    coeff_ringEquivWittVector]
+
+/-- `wittVectorPreTiltEquiv` intertwines `θ_Q` with Mathlib's Fontaine map. -/
+@[simp]
+theorem fontaineTheta_wittVectorPreTiltEquiv (hq : Nat.card (ResidueField O) = p) (x : W) :
+    _root_.WittVector.fontaineTheta R p (wittVectorPreTiltEquiv hq x) = fontaineTheta x := by
+  rw [wittVectorPreTiltEquiv, RingEquiv.trans_apply, _root_.WittVector.mapEquiv_apply,
+    fontaineTheta_eq_wittVector_fontaineTheta hq x, RingEquiv.toRingHom_eq_coe]
 
 end RamifiedWittVector
 

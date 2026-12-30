@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Assembly
-import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Correction.Step
-import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Refinement
+import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Correction.Stage
 
 /-!
 # Existence of outgoing completions
@@ -18,18 +18,19 @@ finitely many input walls are active at each order, so this is the existence hal
 consistent completion of an input of full affine hyperplanes;
 `DirectedDiagram.outgoingCompletion_unique` is the uniqueness half.
 
-The completion is built order by order. Stage `k` consists of the input together with
+The completion is built order by order. Stage `k` consists of the input together with finite
 correction batches `0, …, k - 1`, batch `b` having outgoing walls with pure birth logarithms of
-order `b + 1`, and it is consistent at order `k`. The central step
-`DirectedDiagram.exists_isLevelConsistent_succ_sum_of_hasPureBirthLog` supplies batch `k`, making
-stage `k + 1` consistent at order `k + 1`. Since batch `b` is invisible below order `b + 1`, the
-union of all batches (`DirectedDiagram.ofStages`) is order-finite, and its consistency at order `k`
-is that of stage `k` (`DirectedDiagram.outgoingCompletion_of_pureBirthStages`).
+order `b + 1`, and it is consistent at order `k`: it is a correction stage of index `k + 1`
+(`DirectedDiagram.IsCorrectionStage`). The central step
+`DirectedDiagram.IsCorrectionStage.exists_succ` supplies batch `k`, making stage `k + 1` consistent
+at order `k + 1`. Since batch `b` is invisible below order `b + 1`, the union of all batches
+(`DirectedDiagram.ofStages`) is order-finite, and its consistency at order `k` is that of stage `k`
+(`DirectedDiagram.outgoingCompletion_of_pureBirthStages`).
 
 ## Main results
 
 * `DirectedDiagram.exists_outgoingCompletion`: a directed diagram of full affine hyperplanes has
-  an outgoing completion, all of whose added walls have pure birth logarithms.
+  an outgoing completion with countably many added walls, all having pure birth logarithms.
 
 ## References
 
@@ -50,9 +51,7 @@ namespace TauCeti.DirectedDiagram
 
 noncomputable section
 
-universe u v w
-
-variable {Γ : Type u} {V : Type v} {Λ R L : Type*} {ι : Type w}
+variable {Γ Λ R V L ι : Type*}
   [AddCommGroup Γ] [DecidableEq Γ] [AddCommGroup Λ]
   [CommRing R] [Algebra ℚ R] [LieRing L] [LieAlgebra R L]
   [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
@@ -60,109 +59,76 @@ variable {Γ : Type u} {V : Type v} {Λ R L : Type*} {ι : Type w}
   {ρ : Γ →+ Λ} {ℒ : Γ → Submodule R L} {d : PositiveDegrees Γ}
   [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ]
   {i : Λ →+ V} {h : Toric.IsIntegralLattice i} {H : DirectedWallSpaces ρ ℒ}
-  [Module.Free ℤ Γ] (D : DirectedDiagram (d := d) h H ι)
+  [Module.Free ℤ Γ] {D : DirectedDiagram (d := d) h H ι}
+  (hfull : ∀ j, ∃ b, (D.wall j).support = {v | h.realCharacter (D.wall j).normal v = b})
 
-variable (d h H) in
-/-- A directed diagram with an explicit index type, used for the correction walls accumulated
-before a given order. -/
-private abbrev Corrections :=
-  Σ κ : Type (max u v), DirectedDiagram (d := d) h H κ
+variable (D) in
+/-- A correction stage of index `k + 1`, with an explicit index type for its added walls. -/
+private abbrev Stage (k : ℕ) :=
+  Σ κ : Type, {F : DirectedDiagram (d := d) h H (ι ⊕ κ) // D.IsCorrectionStage (k + 1) F}
 
-/-- A batch of outgoing walls with pure birth logarithms of order `k + 1` exists for every
-diagram of corrections `S`; when the input walls are full hyperplanes and `D.sum S` is a
-correction stage consistent at order `k`, adjoining the batch gives consistency at order
-`k + 1`. -/
-private theorem exists_batch (k : ℕ) {κ : Type (max u v)} (S : DirectedDiagram (d := d) h H κ) :
-    ∃ B : Corrections d h H,
-      (∀ j, (B.2.wall j).Outgoing) ∧ (∀ j, (B.2.wall j).HasPureBirthLog (k + 1)) ∧
-      ((∀ j, ∃ b, (D.wall j).support = {v | h.realCharacter (D.wall j).normal v = b}) →
-        (D.sum S).IsLevelConsistent k → (∀ j, ∃ b ≤ k, (S.wall j).HasPureBirthLog b) →
-          ((D.sum S).sum B.2).IsLevelConsistent (k + 1)) := by
-  by_cases hS : (∀ j, ∃ b, (D.wall j).support = {v | h.realCharacter (D.wall j).normal v = b}) ∧
-      (D.sum S).IsLevelConsistent k ∧ ∀ j, ∃ b ≤ k, (S.wall j).HasPureBirthLog b
-  · obtain ⟨hfull, hk, hpure⟩ := hS
-    obtain ⟨η, -, F, hout, hbirth, hF⟩ :=
-      (D.sum S).exists_isLevelConsistent_succ_sum_of_hasPureBirthLog hk (range Sum.inl)
-        (by
-          rintro _ ⟨j, rfl⟩
-          simpa only [sum_wall_inl] using hfull j)
-        (by
-          rintro (j | j) hj
-          · exact absurd ⟨j, rfl⟩ hj
-          · simpa only [sum_wall_inr] using hpure j)
-    exact ⟨⟨η, F⟩, hout, hbirth, fun _ _ _ => hF⟩
-  · exact ⟨⟨PEmpty, ofFinite PEmpty.elim⟩, nofun, nofun,
-      fun hfull hk hpure => absurd ⟨hfull, hk, hpure⟩ hS⟩
+/-- Stage `k` of the completion. It is consistent at order `k`, and stage `k + 1` adjoins the walls
+supplied by the central step. -/
+private def stage : ∀ k, D.Stage k
+  | 0 => ⟨Empty, D.sum (ofFinite Empty.elim), D.isCorrectionStage_one _⟩
+  | k + 1 =>
+    ⟨(stage k).1 ⊕ Fin ((stage k).2.property.exists_succ hfull).choose,
+      ((stage k).2.property.exists_succ hfull).choose_spec.choose,
+      ((stage k).2.property.exists_succ hfull).choose_spec.choose_spec.1⟩
 
-/-- The correction batch of order `k + 1` chosen for the corrections `S`. -/
-private def batch (k : ℕ) (S : Corrections d h H) : Corrections d h H :=
-  (D.exists_batch k S.2).choose
+/-- The number of walls of batch `b`. -/
+private abbrev batchSize (b : ℕ) : ℕ := ((stage hfull b).2.property.exists_succ hfull).choose
 
-/-- The corrections of the first `k` batches: stage `k` of the completion is `D.sum (stage k).2`.
--/
-private def stage : ℕ → Corrections d h H
-  | 0 => ⟨PEmpty, ofFinite PEmpty.elim⟩
-  | k + 1 => ⟨(stage k).1 ⊕ (D.batch k (stage k)).1, (stage k).2.sum (D.batch k (stage k)).2⟩
+/-- The walls of batch `b`: those which stage `b + 1` adds to stage `b`. -/
+private def batch (b : ℕ) : DirectedDiagram (d := d) h H (Fin (batchSize hfull b)) :=
+  ofFinite fun j => (stage hfull (b + 1)).2.val.wall (.inr (Sum.inr j))
 
-/-- The walls of batch `b`. -/
-private abbrev batchDiagram (b : ℕ) : DirectedDiagram (d := d) h H (D.batch b (D.stage b)).1 :=
-  (D.batch b (D.stage b)).2
+/-- The walls of batch `b`, read off from stage `b + 1`. -/
+private theorem batch_wall (b : ℕ) (j : Fin (batchSize hfull b)) :
+    (batch hfull b).wall j = (stage hfull (b + 1)).2.val.wall (.inr (Sum.inr j)) :=
+  ofFinite_wall _ j
 
 /-- Every wall of every batch is outgoing. -/
-private theorem batch_outgoing (b : ℕ) (j) : ((D.batchDiagram b).wall j).Outgoing :=
-  (D.exists_batch b (D.stage b).2).choose_spec.1 j
+private theorem batch_outgoing (b : ℕ) (j) : ((batch hfull b).wall j).Outgoing :=
+  (batch_wall hfull b j).symm ▸ (stage hfull (b + 1)).2.property.outgoing (Sum.inr j)
 
 /-- The walls of batch `b` have pure birth logarithms of order `b + 1`. -/
 private theorem batch_hasPureBirthLog (b : ℕ) (j) :
-    ((D.batchDiagram b).wall j).HasPureBirthLog (b + 1) :=
-  (D.exists_batch b (D.stage b).2).choose_spec.2.1 j
-
-/-- Each stage is a correction stage consistent at its own order: its corrections have pure birth
-logarithms of order at most `k`, and it is consistent at order `k`. -/
-private theorem stage_spec
-    (hfull : ∀ j, ∃ b, (D.wall j).support = {v | h.realCharacter (D.wall j).normal v = b}) :
-    ∀ k, (∀ j, ∃ b ≤ k, ((D.stage k).2.wall j).HasPureBirthLog b) ∧
-      (D.sum (D.stage k).2).IsLevelConsistent k
-  | 0 => ⟨nofun, isLevelConsistent_zero _⟩
-  | k + 1 => by
-    obtain ⟨hpure, hk⟩ := stage_spec hfull k
-    have hB := (D.exists_batch k (D.stage k).2).choose_spec
-    refine ⟨?_, ?_⟩
-    · rintro (j | j)
-      · obtain ⟨b, hb, hj⟩ := hpure j
-        exact ⟨b, hb.trans k.le_succ, (sum_wall_inl _ (D.batchDiagram k) j).symm ▸ hj⟩
-      · exact ⟨k + 1, le_rfl, (sum_wall_inr (D.stage k).2 _ j).symm ▸ hB.2.1 j⟩
-    -- The central step gives consistency of `(D.sum S).sum B`; reassociate it.
-    · exact (isLevelConsistent_sum_assoc _ _ _ _).mp (hB.2.2 hfull hk hpure)
+    ((batch hfull b).wall j).HasPureBirthLog (b + 1) :=
+  (batch_wall hfull b j).symm ▸
+    ((stage hfull b).2.property.exists_succ hfull).choose_spec.choose_spec.2.2 j
 
 /-- The position of each correction of stage `k` among all batches. -/
-private def stageIndex : ∀ k, (D.stage k).1 → Σ b, (D.batch b (D.stage b)).1
-  | 0 => PEmpty.elim
+private def stageIndex : ∀ k, (stage hfull k).1 → Σ b, Fin (batchSize hfull b)
+  | 0 => Empty.elim
   | k + 1 => Sum.elim (stageIndex k) fun j => ⟨k, j⟩
 
 /-- Each correction of stage `k` is a wall of its batch. -/
 private theorem stage_wall_eq :
-    ∀ k j, (D.stage k).2.wall j = (D.batchDiagram (D.stageIndex k j).1).wall (D.stageIndex k j).2
+    ∀ k j, (stage hfull k).2.val.wall (.inr j) =
+      (batch hfull (stageIndex hfull k j).1).wall (stageIndex hfull k j).2
   | 0, j => j.elim
-  | k + 1, .inl j => (sum_wall_inl _ _ j).trans (stage_wall_eq k j)
-  | _ + 1, .inr j => sum_wall_inr _ _ j
+  | k + 1, .inl j =>
+    (((stage hfull k).2.property.exists_succ hfull).choose_spec.choose_spec.2.1 j).trans
+      (stage_wall_eq k j)
+  | k + 1, .inr j => (batch_wall hfull k j).symm
 
 /-- The corrections of stage `k` come from the batches before `k`. -/
-private theorem stageIndex_fst_lt : ∀ k j, (D.stageIndex k j).1 < k
+private theorem stageIndex_fst_lt : ∀ k j, (stageIndex hfull k j).1 < k
   | 0, j => j.elim
   | k + 1, .inl j => (stageIndex_fst_lt k j).trans k.lt_succ_self
   | k + 1, .inr _ => k.lt_succ_self
 
 /-- Distinct corrections of a stage sit at distinct positions among the batches. -/
-private theorem stageIndex_injective : ∀ k, Function.Injective (D.stageIndex k)
+private theorem stageIndex_injective : ∀ k, Function.Injective (stageIndex hfull k)
   | 0 => fun j => j.elim
   | k + 1 =>
-    (stageIndex_injective k).sumElim (sigma_mk_injective (β := fun b => (D.batch b _).1))
-      fun j _ hjj' => (D.stageIndex_fst_lt k j).ne (congrArg Sigma.fst hjj')
+    (stageIndex_injective k).sumElim (sigma_mk_injective (β := fun b => Fin (batchSize hfull b)))
+      fun j _ hjj' => (stageIndex_fst_lt hfull k j).ne (congrArg Sigma.fst hjj')
 
 /-- Every wall of a batch before `k` is a correction of stage `k`. -/
 private theorem mem_range_stageIndex :
-    ∀ k (a : Σ b, (D.batch b (D.stage b)).1), a.1 < k → a ∈ range (D.stageIndex k)
+    ∀ k (a : Σ b, Fin (batchSize hfull b)), a.1 < k → a ∈ range (stageIndex hfull k)
   | 0, _, ha => absurd ha (Nat.not_lt_zero _)
   | k + 1, ⟨b, j⟩, ha => by
     rcases (Nat.lt_succ_iff.mp ha).lt_or_eq with hb | rfl
@@ -170,31 +136,32 @@ private theorem mem_range_stageIndex :
       exact ⟨.inl j', hj'⟩
     · exact ⟨.inr j, rfl⟩
 
+include hfull in
 /-- **Existence of outgoing completions.** A directed diagram whose walls are full affine
-hyperplanes extends to a consistent diagram by adjoining outgoing walls. Each added wall has a
-pure birth logarithm. -/
-theorem exists_outgoingCompletion
-    (hfull : ∀ j, ∃ b, (D.wall j).support = {v | h.realCharacter (D.wall j).normal v = b}) :
-    ∃ (κ : Type (max u v)) (F : DirectedDiagram (d := d) h H (ι ⊕ κ)),
+hyperplanes extends to a consistent diagram by adjoining countably many outgoing walls. Each added
+wall has a pure birth logarithm. -/
+theorem exists_outgoingCompletion :
+    ∃ (κ : Type) (_ : Countable κ) (F : DirectedDiagram (d := d) h H (ι ⊕ κ)),
       D.IsOutgoingCompletion F ∧ ∀ j, ∃ b, (F.wall (.inr j)).HasPureBirthLog b := by
-  have hcompletion := D.outgoingCompletion_of_pureBirthStages (C := D.batchDiagram)
-    (D.batch_hasPureBirthLog) (D.batch_outgoing)
-  refine ⟨_, _, hcompletion fun k => ?_, fun ⟨b, j⟩ =>
-    ⟨b + 1, (D.ofStages_wall_inr D.batchDiagram _ b j).symm ▸ D.batch_hasPureBirthLog b j⟩⟩
+  have hcompletion := D.outgoingCompletion_of_pureBirthStages (C := batch hfull)
+    (batch_hasPureBirthLog hfull) (batch_outgoing hfull)
+  refine ⟨_, inferInstance, _, hcompletion fun k => ?_, fun ⟨b, j⟩ =>
+    ⟨b + 1, (D.ofStages_wall_inr (batch hfull) _ b j).symm ▸ batch_hasPureBirthLog hfull b j⟩⟩
   -- Stage `k` sits inside the union as the indices of the batches before `k`.
-  let e : ι ⊕ (D.stage k).1 ↪ stageIndices (η := fun b => (D.batch b (D.stage b)).1) k :=
-    .codRestrict _ ((Function.Embedding.refl ι).sumMap ⟨_, D.stageIndex_injective k⟩) <| by
+  let e : ι ⊕ (stage hfull k).1 ↪ stageIndices (η := fun b => Fin (batchSize hfull b)) k :=
+    .codRestrict _ ((Function.Embedding.refl ι).sumMap ⟨_, stageIndex_injective hfull k⟩) <| by
       rintro (j | j)
-      exacts [inl_mem_stageIndices k j, (inr_mem_stageIndices k _).mpr (D.stageIndex_fst_lt k j)]
-  refine ((D.stage_spec hfull k).2.of_embedding e ?_ ?_)
+      exacts [inl_mem_stageIndices k j,
+        (inr_mem_stageIndices k _).mpr (stageIndex_fst_lt hfull k j)]
+  refine ((stage hfull k).2.property.consistent.of_embedding e ?_ ?_)
   · rintro (j | j)
     · exact (restrict_wall _ _ _).trans
-        ((D.ofStages_wall_inl _ _ j).trans (sum_wall_inl _ _ j).symm)
+        ((D.ofStages_wall_inl _ _ j).trans ((stage hfull k).2.property.wall_inl j).symm)
     · exact (restrict_wall _ _ _).trans ((D.ofStages_wall_inr _ _ _ _).trans
-        ((D.stage_wall_eq k j).symm.trans (sum_wall_inr _ _ j).symm))
+        (stage_wall_eq hfull k j).symm)
   · rintro ⟨j | a, hj⟩ -
     · exact ⟨.inl j, rfl⟩
-    · obtain ⟨j', rfl⟩ := D.mem_range_stageIndex k a ((inr_mem_stageIndices k a).mp hj)
+    · obtain ⟨j', rfl⟩ := mem_range_stageIndex hfull k a ((inr_mem_stageIndices k a).mp hj)
       exact ⟨.inr j', rfl⟩
 
 end

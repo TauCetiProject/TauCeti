@@ -24,6 +24,8 @@ carrying `o` to `o'`, `-1` when it is an isomorphism not carrying `o` to `o'` (t
   transported orientation.
 * `Orientation.linearMapSign_neg_left`, `Orientation.linearMapSign_neg_right`: reversing either
   orientation reverses the sign.
+* `Orientation.linearMapSign_eq_ite_mul_ite_mul`: changing either orientation multiplies the sign
+  by the sign comparing the two orientations.
 * `Orientation.linearMapSign_units_smul_right`: scaling the target orientation by a unit sign
   scales the sign.
 * `Orientation.linearMapSign_map_map`: the sign is unchanged when the map is conjugated by linear
@@ -202,6 +204,18 @@ theorem linearMapSign_neg_right (hι : Fintype.card ι = finrank R W) :
   · rw [linearMapSign_of_bijective h, linearMapSign_of_bijective h]
     exact ite_eq_neg_eq_neg_ite hι
   · rw [linearMapSign_of_not_bijective h, linearMapSign_of_not_bijective h, neg_zero]
+
+/-- **Changing both orientations.** The sign of a map for orientations `o₁` and `o₂` is its sign
+for `o` and `o'`, multiplied by the signs comparing `o₁` with `o` and `o₂` with `o'`, when the index
+type has the dimension of both spaces. -/
+theorem linearMapSign_eq_ite_mul_ite_mul (hW : Fintype.card ι = finrank R W)
+    (hV : Fintype.card ι = finrank R V) (o₁ o : Orientation R V ι) (o₂ o' : Orientation R W ι)
+    (L : V →ₗ[R] W) [Decidable (o₁ = o)] [Decidable (o₂ = o')] :
+    linearMapSign o₁ o₂ L =
+      (if o₁ = o then 1 else -1) * (if o₂ = o' then 1 else -1) * linearMapSign o o' L := by
+  rcases o₁.eq_or_eq_neg_of_card_eq_finrank o hV with rfl | rfl <;>
+    rcases o₂.eq_or_eq_neg_of_card_eq_finrank o' hW with rfl | rfl <;>
+    simp [linearMapSign_neg_left hW, linearMapSign_neg_right hW, (Module.Ray.ne_neg_self _).symm]
 
 /-- **Scaling the target orientation by a unit sign scales the sign**, when the index type has the
 dimension of the target. -/

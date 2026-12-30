@@ -34,6 +34,8 @@ into these automorphisms, such as `σ ↦ Spec σ` for a Galois group, this is a
 
 * `AlgebraicGeometry.Scheme.Hom.smallEtalePullbackOverIso p a ha`: the isomorphism
   `p⁻¹ ⋙ a⁻¹ ≅ p⁻¹` of inverse images on small étale sheaves, for `ha : a ≫ p = p`.
+* `AlgebraicGeometry.Scheme.Hom.smallEtalePullbackOverIso_comp`,
+  `AlgebraicGeometry.Scheme.Hom.smallEtalePullbackOverIso_id`: its cocycle identity and unit law.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleCoverAction p a ha F n`: the map
   `a^♮ : Hⁿ(Y, p⁻¹ F) →+ Hⁿ(Y, p⁻¹ F)`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtalePullbackOverIso_eq_sheafPullbackComp'`,
@@ -83,6 +85,36 @@ lemma smallEtalePullbackOverIso_eq_sheafPullbackComp' (a : Y ⟶ Y) (ha : a ≫ 
       Functor.sheafPullbackComp' (smallEtaleBaseChangeComp a p p ha.symm).symm A _ _ _ :=
   (rfl)
 
+/-- **The cocycle identity.** The identification `p⁻¹ ⋙ b⁻¹ ⋙ a⁻¹ ≅ p⁻¹` through `b` and then
+`a` is the one for `a ≫ b`, after the composition isomorphism `b⁻¹ ⋙ a⁻¹ ≅ (a ≫ b)⁻¹`. -/
+lemma smallEtalePullbackOverIso_comp (a b : Y ⟶ Y) (ha : a ≫ p = p) (hb : b ≫ p = p)
+    (A : Type*) [Category* A] [(p.smallEtalePushforward A).IsRightAdjoint]
+    [(a.smallEtalePushforward A).IsRightAdjoint] [(b.smallEtalePushforward A).IsRightAdjoint]
+    [((a ≫ b).smallEtalePushforward A).IsRightAdjoint] :
+    (Functor.associator _ _ _).symm ≪≫
+        Functor.isoWhiskerRight (p.smallEtalePullbackOverIso b hb A) (a.smallEtalePullback A) ≪≫
+          p.smallEtalePullbackOverIso a ha A =
+      Functor.isoWhiskerLeft (p.smallEtalePullback A) (a.smallEtalePullbackComp b A).symm ≪≫
+        p.smallEtalePullbackOverIso (a ≫ b) (by rw [Category.assoc, hb, ha]) A :=
+  (Functor.sheafPullbackComp'_assoc (smallEtaleBaseChangeComp b p p hb.symm).symm
+    (smallEtaleBaseChangeComp a b).symm (smallEtaleBaseChangeComp a p p ha.symm).symm
+    (smallEtaleBaseChangeComp (a ≫ b) p p (by rw [Category.assoc, hb, ha])).symm A
+    (smallEtaleTopology X) (smallEtaleTopology Y) (smallEtaleTopology Y) (smallEtaleTopology Y)
+    (smallEtaleBaseChangeComp_associativity a b p (a ≫ b) p p rfl hb.symm
+      (by rw [Category.assoc, hb, ha]) ha.symm)).symm
+
+/-- **The unit law.** For the identity of `Y`, the identification `p⁻¹ ⋙ (𝟙 Y)⁻¹ ≅ p⁻¹` is the
+identification `(𝟙 Y)⁻¹ ≅ 𝟭` of `smallEtalePullbackId`. -/
+lemma smallEtalePullbackOverIso_id (A : Type*) [Category* A]
+    [(p.smallEtalePushforward A).IsRightAdjoint] :
+    p.smallEtalePullbackOverIso (𝟙 Y) (Category.id_comp p) A =
+      Functor.isoWhiskerLeft (p.smallEtalePullback A) (smallEtalePullbackId Y A) ≪≫
+        Functor.rightUnitor _ :=
+  Functor.sheafPullbackComp'_eq_isoWhiskerLeft_sheafPullbackId'
+    (smallEtaleBaseChangeComp (𝟙 Y) p p (Category.id_comp p).symm).symm
+    (smallEtaleBaseChangeId Y) A (smallEtaleTopology X) (smallEtaleTopology Y)
+    (smallEtaleBaseChangeComp_id_comp p (Category.id_comp p).symm)
+
 variable [HasExt.{w} (Sheaf (smallEtaleTopology Y) AddCommGrpCat.{u})]
 
 /-- **Automorphisms of a cover act on étale cohomology.** For a morphism of schemes `p : Y ⟶ X`,
@@ -117,29 +149,16 @@ theorem smallEtaleCoverAction_comp (a b : Y ⟶ Y) (ha : a ≫ p = p) (hb : b �
     p.smallEtaleCoverAction (a ≫ b) (by rw [Category.assoc, hb, ha]) F n =
       (p.smallEtaleCoverAction a ha F n).comp (p.smallEtaleCoverAction b hb F n) := by
   ext x
-  have hc := Functor.sheafPullbackComp'_assoc (smallEtaleBaseChangeComp b p p hb.symm).symm
-    (smallEtaleBaseChangeComp a b).symm (smallEtaleBaseChangeComp a p p ha.symm).symm
-    (smallEtaleBaseChangeComp (a ≫ b) p p (by rw [Category.assoc, hb, ha])).symm
-    AddCommGrpCat.{u} (smallEtaleTopology X) (smallEtaleTopology Y) (smallEtaleTopology Y)
-    (smallEtaleTopology Y) (smallEtaleBaseChangeComp_associativity a b p (a ≫ b) p p rfl hb.symm
-      (by rw [Category.assoc, hb, ha]) ha.symm)
   rw [AddMonoidHom.comp_apply, smallEtaleCoverAction_eq_coverAction,
     smallEtaleCoverAction_eq_coverAction, smallEtaleCoverAction_eq_coverAction,
-    smallEtalePullbackOverIso_eq_sheafPullbackComp',
-    smallEtalePullbackOverIso_eq_sheafPullbackComp',
-    smallEtalePullbackOverIso_eq_sheafPullbackComp', ← Sheaf.H.coverAction_comp_apply, ← hc,
-    Sheaf.H.coverAction_congr]
+    ← Sheaf.H.coverAction_comp_apply, smallEtalePullbackOverIso_comp, Sheaf.H.coverAction_congr]
 
 /-- The identity of `Y` acts by the identity. -/
 @[simp]
 theorem smallEtaleCoverAction_id (n : ℕ) :
     p.smallEtaleCoverAction (𝟙 Y) (Category.id_comp p) F n = AddMonoidHom.id _ := by
-  have hc := Functor.sheafPullbackComp'_eq_isoWhiskerLeft_sheafPullbackId'
-    (smallEtaleBaseChangeComp (𝟙 Y) p p (Category.id_comp p).symm).symm
-    (smallEtaleBaseChangeId Y) AddCommGrpCat.{u} (smallEtaleTopology X) (smallEtaleTopology Y)
-    (smallEtaleBaseChangeComp_id_comp p (Category.id_comp p).symm)
-  rw [smallEtaleCoverAction_eq_coverAction, smallEtalePullbackOverIso_eq_sheafPullbackComp', hc,
-    Sheaf.H.coverAction_congr, Sheaf.H.coverAction_id]
+  rw [smallEtaleCoverAction_eq_coverAction, smallEtalePullbackOverIso_id, Sheaf.H.coverAction_congr,
+    Sheaf.H.coverAction_id]
 
 /-- `(a ≫ b)^♮ x = a^♮ (b^♮ x)`. -/
 theorem smallEtaleCoverAction_comp_apply (a b : Y ⟶ Y) (ha : a ≫ p = p) (hb : b ≫ p = p)

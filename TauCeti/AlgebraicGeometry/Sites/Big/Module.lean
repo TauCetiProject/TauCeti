@@ -281,6 +281,15 @@ lemma bigSectionsRestrictLE_id {X : Scheme.{u}} (h : X ⟶ S) (U U' : X.Opens)
     (homOfLE hU).op _).trans ?_
   exact congrArg _ (Hom.pullbackSections_id _ _ s)
 
+/-- Reading a section `x` of `(𝟙 S)^* F` as a section of `F` and pulling it back along
+`b : S' ⟶ S` is restricting `x` along `b`, as a morphism of `S`-schemes. -/
+lemma pullbackSectionsLE_pullbackId_hom_app (b : S' ⟶ S) (U : S.Opens) (U' : S'.Opens)
+    (hU : U' ≤ b ⁻¹ᵁ U) (x : Γ((pullback (𝟙 S)).obj F, U)) :
+    b.pullbackSectionsLE F U U' hU (((pullbackId S).hom.app F).app U x) =
+      bigSectionsRestrictLE F b (Category.comp_id b) U U' hU x := by
+  rw [bigSectionsRestrictLE_apply, pullbackComp_id_hom]
+  exact (Hom.pullbackSectionsLE_naturality b _ U U' hU ((pullbackId S).hom.app F) x).symm
+
 /-- The identification of the pullbacks of `F` along equal structure morphisms carries local
 restrictions to local restrictions. -/
 @[simp]

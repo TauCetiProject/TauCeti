@@ -19,11 +19,13 @@ A graded formal vertex algebra (`TauCeti.GradedFormalVertexAxioms`) is a formal 
 * modes shift weights: if `a ∈ V_p` and `b ∈ V_q`, then `a₍ₙ₎ b ∈ V_{p+q-n-1}` when
   `p + q - n - 1 ≥ 0`, and `a₍ₙ₎ b = 0` otherwise.
 
-These are the `ℤ₊`-graded vertex algebras whose weight-zero space is spanned by the vacuum
-(vertex algebras of CFT type), the setting in which the weight-one space `V_1` carries a Lie
-algebra structure given by the zero product `a₍₀₎ b` (`TauCeti.Algebra.Vertex.WeightOne`). The
-basic examples are the affine and Heisenberg vertex algebras, in which a creation mode `x₋ₙ`
-raises the weight by `n`; their gradings are not constructed in this file.
+Over a `ℚ`-algebra, these are the `ℤ₊`-graded vertex algebras whose weight-zero space is spanned by
+the vacuum (vertex algebras of CFT type), the setting in which the weight-one space `V_1` carries a
+Lie algebra structure given by the zero product `a₍₀₎ b` (`TauCeti.Algebra.Vertex.WeightOne`). The
+basic examples are the affine and Heisenberg vertex algebras, in which a creation mode `x₋ₙ` raises
+the weight by `n`; their gradings are not constructed in this file. As explained in
+`TauCeti.Algebra.Vertex.Axioms`, the axioms are meant for `ℚ`-algebras; over other rings the
+standard notion uses divided powers of `T`.
 
 ## Main definitions
 

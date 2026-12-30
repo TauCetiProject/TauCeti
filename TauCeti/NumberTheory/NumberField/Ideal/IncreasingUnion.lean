@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.Ideal.Over
 import TauCeti.RingTheory.Ideal.Contraction
-import TauCeti.RingTheory.Ideal.PrimesOver
+import TauCeti.RingTheory.Ideal.PrimesOver.Transport
 
 /-!
 # Primes in an increasing union of intermediate fields

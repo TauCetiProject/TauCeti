@@ -48,6 +48,7 @@ length one the `L¹` norm is at most the `Lᵖ` norm. These local `Lᵖ` norms t
 
 ## Main declarations
 
+* `TauCeti.SobolevPath`: the space `W^{1,p}(ℝ, F)` of Sobolev paths.
 * `TauCeti.WeakDerivStep.toZeroAtInfty`: the embedding `W^{1,p}(ℝ, F) →L[ℝ] C₀(ℝ, F)`.
 * `TauCeti.WeakDerivStep.prev_ae_eq_toZeroAtInfty`, `TauCeti.WeakDerivStep.toZeroAtInfty_eq_iff`:
   it sends a path to its unique continuous representative.
@@ -79,6 +80,20 @@ length one the `L¹` norm is at most the `Lᵖ` norm. These local `Lᵖ` norms t
 public section
 
 noncomputable section
+
+namespace TauCeti
+
+open _root_.MeasureTheory TopologicalSpace
+open scoped ENNReal
+
+/-- The space `W^{1,p}(ℝ, F)` of **Sobolev paths** in `F`: the graph of the weak derivative on
+`Lᵖ(ℝ, F)`. -/
+abbrev SobolevPath (p : ℝ≥0∞) [Fact (1 ≤ p)] (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [CompleteSpace F] :=
+  WeakDerivStep volume ⊤ p
+    (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))
+
+end TauCeti
 
 namespace TauCeti.WeakDerivStep
 

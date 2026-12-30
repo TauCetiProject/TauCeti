@@ -48,6 +48,9 @@ of elements in the open intervals `(t k, t (k + 1))` and of the multiplicities o
 `t k` (`Multiset.countP_Icc_eq_sum_countP_Ioo_add_sum_count`). This is how a count of roots on a
 closed interval is assembled from counts on the open intervals of a subdivision and the
 multiplicities at its points.
+
+A threshold for a function with values in a linear order splits a multiset into the elements
+above it and the others (`Multiset.exists_eq_add_forall_lt_and_forall_le`).
 -/
 
 public section
@@ -96,6 +99,25 @@ theorem countP_Icc_eq_sum_countP_Ioo_add_sum_count {α : Type*} [LinearOrder α]
     | cons a s ih =>
       simp only [countP_cons, count_cons, ih]
       grind
+
+/-- A threshold `t` splits a multiset `s` into elements with `t < f a` and elements with
+`f a ≤ t`. -/
+theorem exists_eq_add_forall_lt_and_forall_le {α β : Type*} [LinearOrder β] (s : Multiset α)
+    (f : α → β) (t : β) : ∃ A B, s = A + B ∧ (∀ a ∈ A, t < f a) ∧ ∀ b ∈ B, f b ≤ t :=
+  ⟨s.filter (t < f ·), s.filter (¬t < f ·), (filter_add_not _ s).symm,
+    fun _ ha ↦ (mem_filter.1 ha).2, fun _ hb ↦ not_lt.1 (mem_filter.1 hb).2⟩
+
+/-- The weak upper cut at `t` and its strict lower complement partition a multiset. -/
+theorem exists_eq_add_forall_le_and_forall_lt {α β : Type*} [LinearOrder β] (s : Multiset α)
+    (f : α → β) (t : β) : ∃ A B, s = A + B ∧ (∀ a ∈ A, t ≤ f a) ∧ ∀ b ∈ B, f b < t :=
+  ⟨s.filter (t ≤ f ·), s.filter (¬t ≤ f ·), (filter_add_not _ s).symm,
+    fun _ ha ↦ (mem_filter.1 ha).2, fun _ hb ↦ not_le.1 (mem_filter.1 hb).2⟩
+
+/-- Filtering `A + B` keeps exactly `A` when the predicate holds on `A` and fails on `B`. -/
+theorem filter_add_eq_left_of_forall {α : Type*} {A B : Multiset α}
+    (P : α → Prop) [DecidablePred P] (hA : ∀ a ∈ A, P a) (hB : ∀ b ∈ B, ¬ P b) :
+    (A + B).filter P = A := by
+  rw [filter_add, filter_eq_self.2 hA, filter_eq_nil.2 hB, add_zero]
 
 /-- A map that fixes a multiset and preserves a predicate on its members also fixes the
 filtered multiset. -/

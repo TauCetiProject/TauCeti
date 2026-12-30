@@ -697,7 +697,8 @@ private theorem exists_lowerOrder_eq_restrictL_and_norm_le_of_mem {x : Euclidean
   have hlam := ha.pos
   have hM : (Lam + δ * K) / lam * lam = Lam + δ * K := div_mul_cancel₀ _ hlam.ne'
   have hδK : 0 ≤ δ * K := by positivity
-  obtain ⟨U, hU, hUle⟩ := hint mu hδ hthick (ha.mono_set hthick) (hK.mono hthick) MemLp.zero
+  obtain ⟨U, hU, hUle⟩ := hint mu hδ hthick (ha.mono_set hthick)
+    (fun _ _ h => hK.mono (h.trans hthick)) MemLp.zero
     MemLp.zero (b := 0) (c := 0) (β := 0) (γ := 0) (ae_of_all _ fun _ => by simp)
     (ae_of_all _ fun _ => by simp) (by rw [hM]; linarith) (by rw [hM]; linarith [ha.upper_nonneg])
     (by rw [hM]; linarith [ha.upper_nonneg]) (by rw [hM]; linarith [ha.upper_nonneg]) hu
