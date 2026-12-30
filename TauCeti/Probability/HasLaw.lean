@@ -38,10 +38,11 @@ zero or a probability measure, has the Dirac law at that point.
 
 Connectedness of the source is a second obstruction, this time to continuous maps. A map that is
 continuous on a set `s` carrying `μ`, with every point of `s` in the support of `μ`, sends all of
-`s` into the support of its law. If `s` is moreover preconnected, the law cannot charge
-both of two disjoint closed sets that together carry it. So no transport map from a law with
-connected support onto a law split into two separated pieces is continuous on that support, which
-is the topological reason why optimal transport maps onto disconnected targets are discontinuous.
+`s` into the support of its law. If `s` is moreover preconnected and the open sets of the target are
+measurable, the law cannot charge both of two disjoint closed sets that together carry it. So if the
+source has connected support carrying all its mass and the open sets of the target are measurable,
+no transport map onto a law split into two separated pieces is continuous on that support, which is
+the topological reason why optimal transport maps onto disconnected targets are discontinuous.
 
 Adjoining a coordinate with an s-finite measure to a random variable gives the pair the product
 measure. Completing the source measure preserves every random variable's law, finite-dimensional
@@ -67,6 +68,8 @@ characterizations pass to other representations.
   law lies in a measurable box with probability the product of the masses of its sides;
 * `MeasurableEquiv.hasLaw_map_iff` — laws transport in both directions along a measurable
   equivalence;
+* `TauCeti.Probability.identDistrib_prodMk_iff_hasLaw_fin_two` — a pair `(X, Y)` has the joint law
+  of the two coordinates under a law on `Fin 2 → α` exactly when the vector `![X, Y]` has that law;
 * `ProbabilityTheory.HasLaw.ae` — almost-everywhere properties of a law transfer to any random
   variable with that law, without requiring the property to be measurable;
 * `ProbabilityTheory.HasLaw.integral_eq'` — the integral of a random
@@ -101,7 +104,7 @@ characterizations pass to other representations.
 * `ProbabilityTheory.IndepFun.hasLaw_apply_bind` — applying an indexed family to an independent
   selector and noise variable gives a measure bind;
 * `ProbabilityTheory.HasLaw.eval_bind` — evaluating a countable family at an independent selector
-  gives the bind of its component laws;
+  gives the bind of its component laws, when the points of the index space are measurable;
 * `AEMeasurable.exists_map_restrict_eq_smul_dirac_of_atom` — the image of a finite positive
   measurable atom under an a.e.-measurable map to a standard Borel space is a point mass;
 * `ProbabilityTheory.HasLaw.exists_measure_atom_le_measure_singleton` — a law receiving such an
@@ -118,8 +121,8 @@ characterizations pass to other representations.
 * `ProbabilityTheory.HasLaw.mapsTo_support_of_continuousOn` — a map continuous on a carrier of
   `μ` inside its support sends that carrier into the support of its law;
 * `ProbabilityTheory.HasLaw.measure_eq_zero_or_measure_eq_zero_of_continuousOn` — a map
-  continuous on a preconnected such carrier has a law that does not charge both of two disjoint
-  closed sets carrying it;
+  continuous on a preconnected such carrier, into a space whose open sets are measurable, has a law
+  that does not charge both of two disjoint closed sets carrying it;
 * `ProbabilityTheory.hasLaw_pi_iff_forall_finset_restrict` — finite-dimensional marginal
   characterization of path-space laws on finite measure spaces;
 * `ProbabilityTheory.HasLaw.of_ae_tendsto` and
@@ -198,6 +201,22 @@ theorem _root_.MeasurableEquiv.hasLaw_map_iff {Ω α β : Type*}
   · intro hX
     have h := (hasLaw_map e.measurable.aemeasurable).comp hX
     simpa only [Function.comp_def, e.apply_symm_apply] using h
+
+/-- A pair `(X, Y)` has the joint law of the two coordinates under a law `ρ` on `Fin 2 → α` exactly
+when the vector `![X, Y]` has law `ρ`. -/
+theorem identDistrib_prodMk_iff_hasLaw_fin_two {Ω α : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] {P : Measure Ω} {ρ : Measure (Fin 2 → α)} {X Y : Ω → α} :
+    IdentDistrib (fun ω ↦ (X ω, Y ω)) (fun z ↦ (z 0, z 1)) P ρ ↔
+      HasLaw (fun ω ↦ ![X ω, Y ω]) ρ P := by
+  let e : (Fin 2 → α) ≃ᵐ α × α := MeasurableEquiv.finTwoArrow
+  have he : ⇑e = fun z ↦ (z 0, z 1) := MeasurableEquiv.finTwoArrow_apply
+  have hsymm (ω : Ω) : e.symm (X ω, Y ω) = ![X ω, Y ω] :=
+    e.injective (by simp [he])
+  have hρ : HasLaw e (ρ.map e) ρ := hasLaw_map e.measurable.aemeasurable
+  rw [← he]
+  simp_rw [← hsymm]
+  rw [← e.hasLaw_map_iff]
+  exact ⟨fun h ↦ h.symm.hasLaw hρ, fun h ↦ h.identDistrib hρ⟩
 
 /-- A property holding almost everywhere under a law holds almost surely for any random
 variable with that law, without a measurability assumption on the property. -/
@@ -453,8 +472,8 @@ theorem _root_.ProbabilityTheory.IndepFun.hasLaw_apply_bind
   exact h
 
 /-- Evaluating a countable family of potential random variables at a selector gives the bind of
-their laws when the selector is independent of almost every component. Dependence between the
-potential variables themselves is allowed. -/
+their laws when the selector is independent of almost every component and the points of the index
+space are measurable. Dependence between the potential variables themselves is allowed. -/
 theorem _root_.ProbabilityTheory.HasLaw.eval_bind
     {Ω I B : Type*} [MeasurableSpace Ω] [Countable I] [MeasurableSpace I]
     [MeasurableSingletonClass I] [MeasurableSpace B] {P : Measure Ω} {Z : Ω → I}
@@ -534,8 +553,8 @@ value. The a.e. measurability is exactly what `ProbabilityTheory.HasLaw` already
 theorem hasLaw_dirac_source_iff {x : X} (hT : AEMeasurable T (Measure.dirac x)) :
     HasLaw T ν (Measure.dirac x) ↔ ν = Measure.dirac (T x) := by
   refine ⟨fun h ↦ ?_, fun h ↦ ⟨hT, ?_⟩⟩
-  · rw [← h.map_eq, Measure.map_dirac_of_aemeasurable hT]
-  · rw [Measure.map_dirac_of_aemeasurable hT, h]
+  · rw [← h.map_eq, Measure.map_dirac₀ hT]
+  · rw [Measure.map_dirac₀ hT, h]
 
 /-- **A Dirac source admits no non-Dirac law.** No map at all pushes a Dirac measure onto a
 measure that is not itself a Dirac measure: a map carries its own a.e. measurability along with
@@ -577,8 +596,9 @@ theorem _root_.ProbabilityTheory.HasLaw.mapsTo_support_of_continuousOn (h : HasL
 variable [OpensMeasurableSpace Y]
 
 /-- **A continuous map from a connected source cannot split its law.** Let `T` be continuous on
-a preconnected set `s` carrying `μ` and contained in the support of `μ`. If the law `ν` of `T` is
-carried by the union of two disjoint closed sets, then it does not charge one of them. -/
+a preconnected set `s` carrying `μ` and contained in the support of `μ`, into a space whose open
+sets are measurable. If the law `ν` of `T` is carried by the union of two disjoint closed sets, then
+it does not charge one of them. -/
 theorem _root_.ProbabilityTheory.HasLaw.measure_eq_zero_or_measure_eq_zero_of_continuousOn
     (h : HasLaw T ν μ) (hs : IsPreconnected s) (hμs : ∀ᵐ x ∂μ, x ∈ s) (hsμ : s ⊆ μ.support)
     (hT : ContinuousOn T s) {A B : Set Y} (hA : IsClosed A) (hB : IsClosed B)

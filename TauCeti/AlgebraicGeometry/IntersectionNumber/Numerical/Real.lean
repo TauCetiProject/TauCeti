@@ -184,12 +184,12 @@ theorem formalEulerIntersectionForm_single_add_single (a b : LineBundleClass X) 
   rw [formalEulerIntersectionForm_apply_add_self, h, h, h]
   ring
 
-/-- **Degrees on curves.** Let `i : C ⟶ Z` be a morphism from a scheme over `k` which is separated
-with Noetherian underlying space of dimension at most one, for instance a closed immersion of a
+/-- **Degrees on curves.** Let `i : C ⟶ Z` be a morphism from a quasi-compact quasi-separated
+scheme over `k` of dimension at most one, for instance a closed immersion of a
 proper curve. The form with one argument on `C`, at the restriction of a formal combination `ω` on
 `Z`, is the degree of `ω` along `i`. -/
 theorem formalEulerIntersectionForm_mapDomain_pullback_eq_formalIntersectionNumber [Unique ι]
-    {C Z : Scheme.{u}} [C.Over (Spec (.of k))] [C.IsSeparated] [TopologicalSpace.NoetherianSpace C]
+    {C Z : Scheme.{u}} [C.Over (Spec (.of k))] [CompactSpace C] [QuasiSeparatedSpace C]
     (hC : topologicalKrullDim C ≤ 1) (i : C ⟶ Z) (ω : ι → LineBundleClass Z →₀ ℝ) :
     formalEulerIntersectionForm k (fun j ↦ (ω j).mapDomain (pullback i)) =
       formalIntersectionNumber k i (ω default) := by

@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Quiver.GradedPair.Window
 public import TauCeti.RepresentationTheory.Quiver.GradedPair.BlockCoordinates
 public import TauCeti.RepresentationTheory.Quiver.GradedPair.Reconstruction
+public import TauCeti.RepresentationTheory.Quiver.GradedPair.Transpose
 public import TauCeti.RepresentationTheory.Quiver.TypeA.Classification
 public import TauCeti.RepresentationTheory.Quiver.Representation.KrullSchmidt
 
@@ -49,6 +50,8 @@ the standard pair of the multisegment of their degree intervals restricts to the
   many as the dimension of the degree-`a` grade.
 * `TauCeti.GradedPair.isomorphic_iff_pathRank_eq`: two pairs in the same direction are
   isomorphic if and only if they have the same path ranks.
+* `TauCeti.GradedPair.pairType_shift`, `TauCeti.GradedPair.pairType_transpose`: shifting a pair
+  translates its type, and transposing it keeps its type.
 * `TauCeti.GradedPair.count_pairType_up`, `TauCeti.GradedPair.count_pairType_down`: the
   multiplicities of the type as alternating sums of path ranks.
 * `TauCeti.GradedPair.isomorphic_of_range_linearEquiv`: two pairs in the same direction with
@@ -397,6 +400,13 @@ theorem Isomorphic.pairType_eq {P : GradedPair S d} {Q : GradedPair T d} (h : P.
     P.pairType = Q.pairType :=
   isomorphic_iff_pairType_eq.1 h
 
+/-- Conjugation by a graded equivalence keeps the interval type of every opposite operator. -/
+@[simp]
+theorem _root_.TauCeti.GradedPairEquiv.pairType_oppositePair_centralizerEquiv {P : GradedPair S d}
+    {Q : GradedPair T d} (e : GradedPairEquiv P Q) (L : P.centralizer) :
+    (Q.oppositePair (e.centralizerEquiv L)).pairType = (P.oppositePair L).pairType :=
+  (e.oppositePair L).isomorphic.pairType_eq.symm
+
 /-- The number of intervals of the type containing `a` is the dimension of the degree-`a`
 grade. -/
 @[simp]
@@ -424,6 +434,22 @@ ranks. -/
 theorem isomorphic_iff_pathRank_eq {P : GradedPair S d} {Q : GradedPair T d} :
     P.Isomorphic Q ↔ ∀ a k, P.pathRank a k = Q.pathRank a k :=
   isomorphic_iff_pairType_eq.trans pairType_eq_iff_pathRank_eq
+
+/-- Shifting a pair by `c` translates every interval of its type by `c`. -/
+@[simp]
+theorem pairType_shift (P : GradedPair S d) (c : ℤ) :
+    (P.shift c).pairType = P.pairType.shift c := by
+  refine eq_of_pathRank_standardPair_eq (d := d) fun a k ↦ ?_
+  rw [← (P.shift c).isomorphic_standardPair_pairType.pathRank_eq, pathRank_shift,
+    pathRank_eq_containCount, pathRank_standardPair, containCount_shift]
+  congr 1
+  ring
+
+/-- Transposition reverses the direction of a pair and keeps its interval type. -/
+@[simp]
+theorem pairType_transpose (P : GradedPair S d) : P.transpose.pairType = P.pairType := by
+  rw [← isomorphic_standardPair_iff, ← transpose_standardPair]
+  exact P.isomorphic_standardPair_pairType.transpose
 
 /-- The multiplicity of `[i, i + k]` in the interval type of a raising pair is
 `R(i, i + k) - R(i - 1, i + k) - R(i, i + k + 1) + R(i - 1, i + k + 1)`, where `R(i, j)` is the
