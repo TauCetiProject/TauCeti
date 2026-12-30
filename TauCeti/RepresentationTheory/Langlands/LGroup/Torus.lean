@@ -16,9 +16,9 @@ import Mathlib.Tactic.DSimpPercent
 
 Let `T` be a torus over a field `k`, and let the absolute Galois group `Γ` of `k` act on the dual
 group of `T` by `TauCeti.TorusCommHopfAlgCat.dualAction`. The `A`-points of the dual group are the
-homomorphisms `X_*(T) →+ Aˣ`, and the L-group is their semidirect product with `Γ`. This is
-`TauCeti.Langlands.LGroup.diagonalizableMulEquiv` for the cocharacter representation. This file
-describes two cases.
+homomorphisms `Multiplicative X_*(T) →* Aˣ`, and the L-group is their semidirect product with `Γ`.
+This is `TauCeti.Langlands.LGroup.diagonalizableMulEquiv` for the cocharacter representation. This
+file describes two cases.
 
 * For the torus `Res_{B/k} 𝔾ₘ` of a finite étale algebra `B` over `k`, the dual group is a product
   of copies of `𝔾ₘ`, one for every homomorphism from `B` to an algebraic closure of `k`, and `Γ`

@@ -20,10 +20,10 @@ Let a group `Γ` act on a commutative group `G` through `β : Γ →* MulAut G`,
 diagonalizable group `D(G)`. The points of `D(G)` in `A` are the homomorphisms `G →* Aˣ`, so the
 L-group of this action is `(G →* Aˣ) ⋊ Γ` for the dual action of `Γ`.
 
-If `G` is a lattice with a basis `v`, the points are families of units indexed by the basis. We
-describe the action in two cases. If `Γ` permutes the basis, it permutes the units. If `Γ` acts
-through a sign character `ε : Γ →* ℤˣ` and the lattice has rank one, then `γ` acts on `Aˣ` by
-`z ↦ z ^ ε(γ)`.
+If `G` is `Multiplicative Y` for a lattice `Y` with a basis `v`, the points are families of units
+indexed by the basis. We describe the action in two cases. If `Γ` permutes the basis, it permutes
+the units. If `Γ` acts through a sign character `ε : Γ →* ℤˣ` and the lattice has rank one, then `γ`
+acts on `Aˣ` by `z ↦ z ^ ε(γ)`.
 
 ## Main definitions
 

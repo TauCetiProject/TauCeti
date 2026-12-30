@@ -15,8 +15,9 @@ import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 Let `A` be a commutative `R`-algebra with a topology. The points of the diagonalizable group `D(G)`
 with values in `A` are the homomorphisms `G →* Aˣ` (`TauCeti.DiagonalizableGroup.pointsMulEquiv`).
 This file shows that the value of a point at an element of `G` depends continuously on the point,
-for the point topology and the units topology. If `G` is free abelian, these values describe the
-topology completely (`TauCeti.SplitTorus.pointsContinuousMulEquiv`).
+for the point topology and the units topology. If `G` is free abelian and `A` is a topological
+semiring, the values on a basis of `G` describe the topology completely
+(`TauCeti.SplitTorus.isHomeomorph_pointsMulEquiv_trans_charEquiv`).
 
 ## Main results
 
