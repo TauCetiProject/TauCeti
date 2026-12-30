@@ -41,10 +41,10 @@ translation on the two forms by a finite point and its first-summand image, at a
   `∫ Y(diag(g, g′) h) dg`.
 * `TauCeti.FramedHermitianSpace.continuous_sumPeriod`: the period of a bounded continuous function
   is continuous.
-* `TauCeti.FramedHermitianSpace.integral_prod_sumHom_mul_right_eq`: simultaneous translation of
-  the arguments of a jointly rational-invariant pairing preserves its period.
-* `TauCeti.FramedHermitianSpace.integral_prod_sumHom_mul_ofFinite_eq`: finite translation can be
-  applied to both arguments after the archimedean translate.
+* `TauCeti.FramedHermitianSpace.integral_cutoffMeasure_prodMk_sumHom_mul_right`: simultaneous
+  translation of the arguments of a jointly rational-invariant pairing preserves its period.
+* `TauCeti.FramedHermitianSpace.integral_cutoffMeasure_prodMk_sumHom_mul_ofFinite`: finite
+  translation can be applied to both arguments after the archimedean translate.
 * `TauCeti.FramedHermitianSpace.sumPeriod_eq_of_toCols₂_eq`: the period at `h` depends only on the
   right block of columns of `h⁻¹`.
 * `integral_mul_cutoffMeasure_rationalFrameStabilizer_eq_integral_mul_sumPeriod`, in the same
@@ -126,7 +126,7 @@ open adelicUnitaryGroup in
 /-- The diagonal period is preserved by translating both arguments if the pairing is measurable
 and invariant under the simultaneous left action of rational points along the integration slice.
 On the second argument the embedded point is inserted before the fixed translate `h`. -/
-theorem integral_prod_sumHom_mul_right_eq
+theorem integral_cutoffMeasure_prodMk_sumHom_mul_right
     {P : adelicUnitaryGroup E s × adelicUnitaryGroup E (Sum.elim s s') → F}
     (u : adelicUnitaryGroup E s) (v : adelicUnitaryGroup E s')
     (h : adelicUnitaryGroup E (Sum.elim s s'))
@@ -147,7 +147,7 @@ open adelicUnitaryGroup in
 /-- For a pairing measurable and jointly rational-invariant along the integration slice,
 translating the two inputs by a finite point and its first-summand image preserves the period
 at an archimedean translate, with the point `v` on the second summand held fixed. -/
-theorem integral_prod_sumHom_mul_ofFinite_eq
+theorem integral_cutoffMeasure_prodMk_sumHom_mul_ofFinite
     {P : adelicUnitaryGroup E s × adelicUnitaryGroup E (Sum.elim s s') → F}
     (u : finiteAdelicUnitaryGroup E ι) (v : adelicUnitaryGroup E s')
     (h : infiniteAdelicUnitaryGroup E (Sum.elim s s'))
@@ -163,7 +163,8 @@ theorem integral_prod_sumHom_mul_ofFinite_eq
       ofFinite E _ (finiteAdelicUnitaryGroup.sumHom E ι κ (u, 1)) := by
     simpa only [map_one] using sumHom_ofFinite (s := s) (s' := s') u 1
   simpa only [hu, mul_assoc, ofInfinite_mul_ofFinite] using
-    V.integral_prod_sumHom_mul_right_eq (ofFinite E s u) v (ofInfinite E _ h) hP hP_inv
+    V.integral_cutoffMeasure_prodMk_sumHom_mul_right (ofFinite E s u) v (ofInfinite E _ h) hP
+      hP_inv
 
 variable [MeasurableSpace (adelicUnitaryGroup E (Sum.elim s s'))]
   [BorelSpace (adelicUnitaryGroup E (Sum.elim s s'))]
@@ -175,7 +176,7 @@ theorem sumPeriod_sumHom_mk_one_mul (hY : Measurable Y)
     (u : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E (Sum.elim s s')) :
     V.sumPeriod μ Y (adelicUnitaryGroup.sumHom E s s' (u, 1) * h) = V.sumPeriod μ Y h := by
   simp only [sumPeriod_apply]
-  exact V.integral_prod_sumHom_mul_right_eq (P := fun q ↦ Y q.2) u 1 h
+  exact V.integral_cutoffMeasure_prodMk_sumHom_mul_right (P := fun q ↦ Y q.2) u 1 h
     (hY.comp (Continuous.measurable (by fun_prop))) (fun γ _ ↦ hY_inv γ γ.property _)
 
 /-- If `Y` is left invariant under the rational points of the first summand, its period at `h`
