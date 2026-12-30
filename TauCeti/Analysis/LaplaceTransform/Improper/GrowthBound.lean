@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.LaplaceTransform.Improper.Abscissa
-import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Integral.Exp.Complex
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 /-!
 # The abscissa of convergence as an exponential growth bound
@@ -33,7 +30,9 @@ Both inequalities come from integrations by parts. If `‖Φ(t) - c‖ ≤ C e^{
 `Re s > ω`. Conversely, convergence at a real `x > 0` bounds `Φ` by a multiple of `e^{xt}`, and
 convergence at a real `x < 0` gives the limit `c` of `Φ` together with a bound
 `‖Φ(t) - c‖ ≤ C e^{xt}`, by the representation of the Laplace integral through the primitive at
-`x`.
+`x`. The two convergence-side bounds are
+`MeasureTheory.LocallyIntegrableOn.hasImproperLaplace_of_norm_intervalIntegral_sub_le` and
+`TauCeti.HasImproperLaplace.exists_norm_intervalIntegral_sub_le_mul_exp`.
 
 ## Main definitions
 
@@ -41,11 +40,6 @@ convergence at a real `x < 0` gives the limit `c` of `Φ` together with a bound
 
 ## Main results
 
-* `MeasureTheory.LocallyIntegrableOn.hasImproperLaplace_of_norm_intervalIntegral_sub_le`: if
-  `‖Φ(t) - c‖ ≤ C e^{ωt}` on `[0, ∞)`, the improper Laplace integral of `f` converges for
-  `Re s > ω`.
-* `TauCeti.HasImproperLaplace.exists_norm_intervalIntegral_sub_le_mul_exp`: convergence at `s₀` with
-  `Re s₀ < 0` bounds `Φ(t) - ∫₀^∞ f` by a constant times `e^{Re(s₀) t}`.
 * `TauCeti.laplaceAbscissaOfConv_le_expGrowthBound_sub`: `σ_c(f) ≤ ω(Φ - c)` for every `c`.
 * `TauCeti.laplaceAbscissaOfConv_eq_expGrowthBound_sub`: `σ_c(f) = ω(Φ - c)` when `Φ(t) → c`.
 * `TauCeti.laplaceAbscissaOfConv_eq_expGrowthBound`: `σ_c(f) = ω(Φ)` when `Φ` has no limit.
@@ -126,57 +120,6 @@ end GrowthBound
 /-! ### The abscissa of convergence and the growth of the primitive -/
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E] {f : ℝ → E}
-  {s₀ : ℂ} {F : E}
-
-/-- **Convergence from the growth of the primitive.** Let `f` be locally integrable on `[0, ∞)`
-and `‖Φ(t) - c‖ ≤ C e^{ωt}` for `t ≥ 0`, where `Φ(t) = ∫₀^t f(u) du`. Then for `Re s > ω` the
-improper Laplace integral of `f` converges at `s`, to `c + s ∫₀^∞ e^{-st} (Φ(t) - c) dt`. -/
-theorem _root_.MeasureTheory.LocallyIntegrableOn.hasImproperLaplace_of_norm_intervalIntegral_sub_le
-    (hf : LocallyIntegrableOn f (Ici 0)) {c : E} {C ω : ℝ}
-    (hC : ∀ t : ℝ, 0 ≤ t → ‖(∫ u in (0 : ℝ)..t, f u) - c‖ ≤ C * Real.exp (ω * t)) {s : ℂ}
-    (hs : ω < s.re) :
-    HasImproperLaplace f s
-      (c + s • ∫ t : ℝ in Ioi 0, cexp (-s * t) • ((∫ u in (0 : ℝ)..t, f u) - c)) := by
-  set ψ : ℝ → E := fun t ↦ (∫ u in (0 : ℝ)..t, f u) - c
-  have hψc : ContinuousOn ψ (Ici 0) :=
-    (hf.continuousOn_primitive_of_ordConnected ordConnected_Ici 0).sub continuousOn_const
-  have hψ : HasLaplace ψ s _ := (integrable_cexp_neg_mul_smul_of_norm_le_mul_exp
-    ((hψc.mono Ioi_subset_Ici_self).aestronglyMeasurable measurableSet_Ioi)
-    ((ae_restrict_mem measurableSet_Ioi).mono fun t ht ↦ hC t (le_of_lt ht)) hs).hasLaplace
-  refine ⟨hf, ?_⟩
-  -- the boundary term `e^{-sT} ψ(T)` is at most `C e^{-(Re s - ω)T}`, so it tends to `0`
-  have hbdry : Tendsto (fun T : ℝ ↦ cexp (-s * T) • ψ T) atTop (𝓝 0) := by
-    have hlim : Tendsto (fun T : ℝ ↦ C * Real.exp (-(s.re - ω) * T)) atTop (𝓝 0) := by
-      simpa only [neg_mul] using Real.tendsto_const_mul_exp_neg_mul_atTop C (sub_pos.mpr hs)
-    refine squeeze_zero_norm' ?_ hlim
-    filter_upwards [eventually_ge_atTop 0] with T hT
-    exact norm_cexp_neg_mul_smul_le_mul_exp (hC T hT)
-  have hlim := (hbdry.add (hψ.hasImproperLaplace.tendsto.const_smul s)).const_add c
-  rw [zero_add] at hlim
-  refine hlim.congr' ?_
-  filter_upwards [eventually_ge_atTop 0] with T hT
-  -- integrate by parts against `ψ = Φ - c`, whose value at `0` is `-c`
-  rw [intervalIntegral_cexp_neg_mul_smul_of_eq_add_intervalIntegral (f := ψ) s hT
-    (hf.integrableOn_uIcc_of_Ici hT).intervalIntegrable fun t _ ↦ by
-      simp only [ψ, intervalIntegral.integral_same, zero_sub]
-      abel]
-  have hψ0 : ψ 0 = -c := by simp [ψ]
-  rw [hψ0, sub_neg_eq_add]
-  abel
-
-/-- If the improper Laplace integral of `f` converges at `s₀` with `Re s₀ < 0`, then the primitive
-`Φ(t) = ∫₀^t f(u) du` tends to `∫₀^∞ f = improperLaplace f 0`, and the difference is at most a
-constant times `e^{Re(s₀) t}` on `[0, ∞)`. -/
-theorem HasImproperLaplace.exists_norm_intervalIntegral_sub_le_mul_exp
-    (h : HasImproperLaplace f s₀ F) (hs₀ : s₀.re < 0) :
-    ∃ C : ℝ, ∀ t : ℝ, 0 ≤ t →
-      ‖(∫ u in (0 : ℝ)..t, f u) - improperLaplace f 0‖ ≤ C * Real.exp (s₀.re * t) := by
-  obtain ⟨C, hC⟩ := h.exists_norm_primitive_le
-  refine ⟨C * (1 + ‖s₀‖ / -s₀.re), fun t ht ↦ ?_⟩
-  have hle := h.norm_improperLaplace_sub_intervalIntegral_le hC (neg_pos.mpr hs₀) (s := 0)
-    (R := ‖s₀‖) (by simp) (by simp) ht
-  rw [norm_sub_rev]
-  simpa using hle
 
 /-- **The abscissa is at most a growth bound.** If `f` is locally integrable on `[0, ∞)` and
 `Φ(t) = ∫₀^t f(u) du`, then `σ_c(f) ≤ ω(Φ - c)` for every `c`. -/
@@ -213,7 +156,7 @@ theorem laplaceAbscissaOfConv_eq_expGrowthBound_sub (hf : LocallyIntegrableOn f 
     have hxz' : x < z := EReal.coe_lt_coe_iff.mp hxz
     obtain ⟨C, hC⟩ := hG.exists_norm_intervalIntegral_sub_le_mul_exp
       (by simpa using hxz'.trans_le hz0)
-    have hc0 : HasImproperLaplace f 0 c := by simpa [hasImproperLaplace_iff, hf] using hc
+    have hc0 : HasImproperLaplace f 0 c := hasImproperLaplace_zero_iff.mpr ⟨hf, hc⟩
     rw [hc0.improperLaplace_eq] at hC
     exact (expGrowthBound_le_of_norm_le (by simpa using hC)).trans
       (EReal.coe_le_coe_iff.mpr hxz'.le)
@@ -248,6 +191,6 @@ theorem laplaceAbscissaOfConv_eq_expGrowthBound
     obtain ⟨c, hc'⟩ := improperLaplaceConvergent_iff.mp
       (improperLaplaceConvergent_of_laplaceAbscissaOfConv_lt (s := 0)
         (by simpa using hz.trans_le (EReal.coe_le_coe_iff.mpr hz0)))
-    exact absurd ⟨c, by simpa using hc'.tendsto⟩ hc
+    exact absurd ⟨c, (hasImproperLaplace_zero_iff.mp hc').2⟩ hc
 
 end TauCeti
