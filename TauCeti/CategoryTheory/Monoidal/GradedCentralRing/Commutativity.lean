@@ -287,8 +287,8 @@ theorem of_mul_of_eq_sign_mul [DecidableEq M] {m n : M} (f : 𝟙_ C ⟶ φ.obj 
   rw [of_mul_of' φ rfl f g, of_mul_of' φ (add_comm n m) g f, scalarRingHom_mul_of,
     homMul_eq_braidingSign_comp φ rfl (add_comm n m)]
 
-/-- Every homogeneous left ideal of the graded central ring is two-sided. The braiding
-already lets us reverse a homogeneous product up to a scalar, without symmetry. -/
+/-- For a monoidal family of invertible objects in a braided category, every homogeneous
+left ideal of its graded central ring is two-sided. The braiding need not be symmetric. -/
 instance isTwoSided_toIdeal [DecidableEq M] (I : HomogeneousIdeal (grading φ)) :
     I.toIdeal.IsTwoSided := by
   refine I.isHomogeneous.isTwoSided_of_forall_homogeneous ?_
