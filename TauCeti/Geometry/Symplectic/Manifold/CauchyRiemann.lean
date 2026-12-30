@@ -52,7 +52,9 @@ convention of McDuff–Salamon; the operator `du + J ∘ du ∘ j` used by Wendl
   (`TauCeti.eventually_cauchyRiemannOperator_writtenInExtChartAt_eq_zero`); the target chart may
   be centred at any point whose chart contains the image
   (`TauCeti.IsPseudoholomorphicAt.cauchyRiemannOperator_extChartAt_comp_eq_zero_of_mem`), as for
-  a family of maps read in one fixed chart. Conversely, when the
+  a family of maps read in one fixed chart. On a Riemann surface this is the equation
+  `∂ₛv + J_y(v) ∂ₜv = 0` for the coordinate expression `v`
+  (`TauCeti.IsPseudoholomorphicAt.fderiv_extChartAt_comp_add_eq_zero_of_mem`). Conversely, when the
   target has no boundary, a coordinate solution `v : ℂ → E'` of `∂ₛv + J_y(v) ∂ₜv = 0` in the
   chart at `y` gives a pseudoholomorphic map `(extChartAt I' y).symm ∘ v`
   (`TauCeti.isPseudoholomorphicAt_extChartAt_symm_comp`). At a coordinate solution, the
@@ -314,6 +316,29 @@ theorem IsPseudoholomorphicAt.cauchyRiemannOperator_extChartAt_comp_eq_zero_of_m
   rw [mfderiv_comp z hu.mdifferentiableAt hsymm]
   exact (congrArg (mfderiv I I' u _) (j.mfderiv_extChartAt_symm_inChart_apply x hz v)).trans
     (hu.mfderiv_apply_commute _)
+
+open scoped TauCeti.ComplexManifold in
+/-- **The equation `∂ₛv + J_y(v) ∂ₜv = 0` in charts.** The coordinate expression `v` of a map `f`
+from a Riemann surface, in the chart at `c` and in the chart at any point `y` of the target, solves
+`∂ₛv + J_y(v) ∂ₜv = 0` at every chart point `z` whose point is one where `f` is pseudoholomorphic
+and lands in the chart at `y`. -/
+theorem IsPseudoholomorphicAt.fderiv_extChartAt_comp_add_eq_zero_of_mem {S : Type*}
+    [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S] {f : S → M'} {c : S} (y : M')
+    {z : ℂ} (hz : z ∈ (extChartAt 𝓘(ℝ, ℂ) c).target)
+    (hf : IsPseudoholomorphicAt (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f
+      ((extChartAt 𝓘(ℝ, ℂ) c).symm z))
+    (hw : f ((extChartAt 𝓘(ℝ, ℂ) c).symm z) ∈ (extChartAt I' y).source) :
+    fderiv ℝ (extChartAt I' y ∘ f ∘ (extChartAt 𝓘(ℝ, ℂ) c).symm) z 1 +
+      J.inChart y ((extChartAt I' y ∘ f ∘ (extChartAt 𝓘(ℝ, ℂ) c).symm) z)
+        (fderiv ℝ (extChartAt I' y ∘ f ∘ (extChartAt 𝓘(ℝ, ℂ) c).symm) z Complex.I) = 0 := by
+  have h := congrArg (fun T : ℂ →L[ℝ] E' ↦ T 1)
+    (hf.cauchyRiemannOperator_extChartAt_comp_eq_zero_of_mem y hz hw)
+  simp only [cauchyRiemannOperator_apply,
+    SmoothAlmostComplexStructure.inChart_ofComplexManifold hz, zero_apply,
+    _root_.smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, mul_one, sub_eq_zero] at h
+  have hm : (extChartAt I' y ∘ f ∘ (extChartAt 𝓘(ℝ, ℂ) c).symm) z ∈ (extChartAt I' y).target :=
+    (extChartAt I' y).map_source hw
+  rw [h, J.inChart_inChart y hm, add_neg_cancel]
 
 /-- Away from the chart centre, the coordinate expression of `u` in the charts at `x` and at `u x`
 solves the Cauchy–Riemann equation at every chart point `z` whose point `y` is one where `u` is
