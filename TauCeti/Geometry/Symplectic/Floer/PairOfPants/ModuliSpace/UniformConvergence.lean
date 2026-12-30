@@ -10,7 +10,6 @@ import Mathlib.Geometry.Manifold.WhitneyEmbedding
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.MovingEnds.TotalEnergy
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Closed
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
 import TauCeti.Topology.MetricSpace.Lebesgue
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 

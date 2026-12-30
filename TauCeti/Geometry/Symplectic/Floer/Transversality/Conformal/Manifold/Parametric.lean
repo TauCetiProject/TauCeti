@@ -211,8 +211,10 @@ private theorem memLp_floerFrameConformalJetCoeff_fiberChart
     (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap) hD).ae_eq ?_
   filter_upwards [ae_areaMeasure_mem hUm] with z hz
   rw [floerFrameConformalJetCoeff_def,
-    fderiv_inv_sqrt_smul_fiberChartZerothOrder_eq_inv_sqrt_smul_floerFrameCoeff _ _ _ _ _ htor
-      hρ.isWeight.isOpen hr hi hJ hXs hXt hF hΦ hz]
+    fderiv_const_smul_fiberChartZerothOrder_eq_smul_floerFrameCoeff _ _ _ _ _ htor
+      (hΦ.contMDiffAt ((hρ.isWeight.isOpen.prod isOpen_ball).mem_nhds ⟨hz, h0⟩))
+      (eventually_of_mem (isOpen_ball.mem_nhds h0) (hi z hz)) (hJ z hz) (hXs z hz) (hXt z hz)
+      (hF z hz)]
 
 omit htor hρ hr hJ hXs hXt hF in
 include hω in
@@ -382,8 +384,10 @@ theorem IsNondegenerate.exists_hamiltonianVariations_isNowhereDense_forall_exist
         ae_areaMeasure_mem hUm] with z h₁ hz
       rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, h₁,
         floerFrameConformalJetCoeff_apply, hstr z hz,
-        fderiv_inv_sqrt_smul_fiberChartZerothOrder_eq_inv_sqrt_smul_floerFrameCoeff _ _ _ _ _ htor
-          hρ.isWeight.isOpen hr hi hJ hXs hXt hF hΦ₂ hz, smul_apply]) hD hind hspan
+        fderiv_const_smul_fiberChartZerothOrder_eq_smul_floerFrameCoeff _ _ _ _ _ htor
+          (hΦ₂.contMDiffAt ((hρ.isWeight.isOpen.prod isOpen_ball).mem_nhds ⟨hz, h0⟩))
+          (eventually_of_mem (isOpen_ball.mem_nhds h0) (hi z hz)) (hJ z hz) (hXs z hz) (hXt z hz)
+          (hF z hz), smul_apply]) hD hind hspan
   refine ⟨n, δK, fun i ↦ ⟨(hδK i).1, (hδK i).2.1, (hδK i).2.2.1.trans inter_subset_left⟩, U', hU',
     N, hN, fun ξ c hξc ↦ ?_⟩
   obtain ⟨hξ, hreg⟩ := hreg ξ c hξc

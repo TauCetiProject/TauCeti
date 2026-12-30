@@ -35,8 +35,10 @@ properties.
   and the coefficients of the linearized operator along `u` are those of the linearization of the
   equation in the chart
   (`TauCeti.SmoothTwoForm.IsFloerPairOfPantsChart.floerFrameConformalJetCoeff_eq`). The coordinate
-  of a `C¹` map in the chart is `C¹`
+  of a `Cⁿ` map in the chart is `Cⁿ` for `1 ≤ n ≤ ∞`
   (`TauCeti.SmoothTwoForm.IsFloerPairOfPantsChart.contDiffOn_of_apply_eq`).
+* `TauCeti.Floer.mdifferentiableAt_mk_of_contDiffOn_thricePuncturedSphereReal`: if the structures
+  `J` are `C¹` over `S` in the charts of `M`, then every `J z` is a differentiable section.
 * `TauCeti.SmoothTwoForm.IsFloerPairOfPants.exists_isFloerPairOfPantsChart`: every Floer pair of
   pants with nondegenerate contractible orbits has such a chart, in which the linearized Floer
   operator `W^{1,p}_0(S, F) → Lᵖ(S, F)` is Fredholm for `2 ≤ p < ∞`, with index the index of `u`
@@ -64,6 +66,24 @@ open Bundle Complex CovariantDerivative Filter Function MeasureTheory Metric Mod
   AlgebraicTopology HomotopyGroup TauCeti.ConformalSobolev TauCeti.Floer TauCeti.Manifold
   TauCeti.SymplecticForm TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
 open scoped ENNReal Manifold Topology
+
+/-- **The structures of a `C¹` family over the pair of pants are differentiable.** If the family `J`
+of almost complex structures over `S` is `C¹` in the chart at `x`, then for every `z ∈ S` the
+structure `J z` is differentiable at `x` as a section of the bundle of endomorphisms of the tangent
+spaces. -/
+theorem TauCeti.Floer.mdifferentiableAt_mk_of_contDiffOn_thricePuncturedSphereReal
+    {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
+    [IsManifold I (⊤ : ℕ∞) M] {J : ℝ × ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)}
+    {x : M} (hJ : ContDiffOn ℝ 1 (almostComplexInChartAt I x J)
+      (thricePuncturedSphereReal ×ˢ (extChartAt I x).target))
+    {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) :
+    MDiffAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x
+        (J z x).toLinearMap.toContinuousLinearMap) x :=
+  ((contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt (n := 1) hJ
+    (isOpen_thricePuncturedSphereReal.mem_nhds hz)).comp x
+      (contMDiffAt_const.prodMk contMDiffAt_id)).mdifferentiableAt one_ne_zero
 
 namespace TauCeti.SmoothTwoForm
 
@@ -142,22 +162,24 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {J : ℝ × ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)} {u : ℝ × ℝ → M}
   {Φ : ℝ × ℝ → F → M} {r : ℝ}
 
-/-- The coordinate `ξ` of a `C¹` map `v = Φ(·, ξ)` in a chart along `u` is `C¹`. -/
+/-- The coordinate `ξ` of a `Cⁿ` map `v = Φ(·, ξ)` in a chart along `u` is `Cⁿ`, for
+`1 ≤ n ≤ ∞`. -/
 theorem IsFloerPairOfPantsChart.contDiffOn_of_apply_eq
-    (hΦ : IsFloerPairOfPantsChart σ K J u Φ r) {v : ℝ × ℝ → M}
-    (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v thricePuncturedSphereReal) {ξ : ℝ × ℝ → F}
+    (hΦ : IsFloerPairOfPantsChart σ K J u Φ r) {n : WithTop ℕ∞} (hn : 1 ≤ n)
+    (hn' : n ≤ ((⊤ : ℕ∞) : WithTop ℕ∞)) {v : ℝ × ℝ → M}
+    (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n v thricePuncturedSphereReal) {ξ : ℝ × ℝ → F}
     (hξ : ∀ z ∈ thricePuncturedSphereReal, ξ z ∈ ball 0 r ∧ Φ z (ξ z) = v z) :
-    ContDiffOn ℝ 1 ξ thricePuncturedSphereReal := by
+    ContDiffOn ℝ n ξ thricePuncturedSphereReal := by
   have : FiniteDimensional ℝ F := FiniteDimensional.complexToReal F
   have := FiniteDimensional.completeSpace ℝ F
-  have : IsManifold I 1 M := .of_le (n := ((⊤ : ℕ∞) : WithTop ℕ∞)) (by simp)
+  have : IsManifold I n M := .of_le (n := ((⊤ : ℕ∞) : WithTop ℕ∞)) hn'
   have hS := isOpen_thricePuncturedSphereReal
   intro z hz
-  have hΦ₁ := hΦ.contMDiffOn.of_le (m := 1) (by simp)
+  have hΦ₁ := hΦ.contMDiffOn.of_le hn'
   -- The model of `(ℝ × ℝ) × F` is the product of the models of the factors.
   rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod] at hΦ₁
   refine (contMDiffAt_of_eventually_apply_mk_eq hΦ₁ (hS.prod isOpen_ball)
-    BoundarylessManifold.isInteriorPoint le_rfl ?_ ?_ ?_
+    BoundarylessManifold.isInteriorPoint hn ?_ ?_ ?_
     (hv.contMDiffAt (hS.mem_nhds hz))).contDiffAt.contDiffWithinAt
   · simp only [uncurry_apply_pair]
     rw [← fiberChartFrame_def I Φ z (ξ z)]
@@ -212,19 +234,16 @@ theorem IsFloerPairOfPantsChart.floerFrameConformalJetCoeff_eq
         (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) Φ z y) 0) := by
   have : FiniteDimensional ℝ F := FiniteDimensional.complexToReal F
-  have hslice (z : ℝ × ℝ) (y : M) : ContMDiffAt I (𝓘(ℝ, ℝ × ℝ).prod I) (⊤ : ℕ∞)
-      (fun y : M ↦ (z, y)) y := contMDiffAt_const.prodMk contMDiffAt_id
+  have h0 : (0 : F) ∈ ball 0 r := mem_ball_self hΦ.pos
   rw [floerFrameConformalJetCoeff_def, hΦ.fiberChartStructure_zero hz,
-    fderiv_inv_sqrt_smul_fiberChartZerothOrder_eq_inv_sqrt_smul_floerFrameCoeff _ _ _ _ _ htor
-      isOpen_thricePuncturedSphereReal hΦ.pos hΦ.isInvertible
-      (fun z hz ↦ ((contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt (hJ _)
-        (isOpen_thricePuncturedSphereReal.mem_nhds hz)).comp _
-          (hslice z _)).mdifferentiableAt (by simp))
-      (fun z hz ↦ hσ.mdifferentiableAt_hamiltonianVectorField_perturbation
-        ((hK z hz _ 1).of_le (by simp)))
-      (fun z hz ↦ hσ.mdifferentiableAt_hamiltonianVectorField_perturbation
-        ((hK z hz _ Complex.I).of_le (by simp))) (hΦ.floerOperator_eq_zero hu)
-      (hΦ.contMDiffOn.of_le (by simp)) hz]
+    fderiv_const_smul_fiberChartZerothOrder_eq_smul_floerFrameCoeff _ _ _ _ _ htor
+      ((hΦ.contMDiffOn.contMDiffAt ((isOpen_thricePuncturedSphereReal.prod isOpen_ball).mem_nhds
+        ⟨hz, h0⟩)).of_le (by simp))
+      (eventually_of_mem (isOpen_ball.mem_nhds h0) (hΦ.isInvertible z hz))
+      (mdifferentiableAt_mk_of_contDiffOn_thricePuncturedSphereReal ((hJ _).of_le (by simp)) hz)
+      (hσ.mdifferentiableAt_hamiltonianVectorField_perturbation ((hK z hz _ 1).of_le (by simp)))
+      (hσ.mdifferentiableAt_hamiltonianVectorField_perturbation
+        ((hK z hz _ Complex.I).of_le (by simp))) (hΦ.floerOperator_eq_zero hu z hz)]
 
 end Basic
 

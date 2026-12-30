@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Calculus.ContDiff.UniformFamily
 public import TauCeti.Analysis.Sobolev.Conformal.Height
 import TauCeti.Analysis.Calculus.MeanValue
-import TauCeti.Analysis.Sobolev.Conformal.Cutoff
 import TauCeti.Data.ENNReal.Absorption
 
 /-!
@@ -266,7 +265,9 @@ theorem IsHeight.exists_pos_forall_eqOn_zero_of_isUniformlyC1On (hρ : IsWeight 
       (ξ z) (mem_ball_zero_iff.2 h₁) 0 (mem_ball_self (lt_min hδ hr))
   have key : firstOrderJetCoeff (A z 0) (fderiv ℝ (G z) 0) j =
       (A z 0 - A z (ξ z)) j.2.2 - (G z (ξ z) - G z 0 - fderiv ℝ (G z) 0 (ξ z)) := by
-    rw [firstOrderJetCoeff_apply, hj, hG0 z hz, sub_apply, sub_zero, ← sub_eq_zero, ← hsol z hz]
+    have hj₀ : j.2.1 = -(A z (ξ z) j.2.2 + G z (ξ z)) :=
+      eq_neg_of_add_eq_zero_left (by rw [← add_assoc]; exact hsol z hz)
+    rw [firstOrderJetCoeff_apply, hj, hG0 z hz, sub_apply, sub_zero, hj₀]
     abel
   rw [key]
   calc _ ≤ η / 2 * ‖j‖ + η / 2 * ‖j‖ := norm_sub_le_of_le

@@ -215,9 +215,8 @@ theorem
   have hσ' := hσ.isNondegenerate
   exact hσ'.exists_hamiltonianVariations_isNowhereDense_forall_exists_linearization_eq
     htor hasBoundedGeometry_cylindricalWeight hΦ.pos hΦ.isInvertible
-    (fun z hz ↦ ((contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt (hJ _)
-      (isOpen_thricePuncturedSphereReal.mem_nhds hz)).comp _ (hslice z _)).mdifferentiableAt
-        (by simp))
+    (fun z hz ↦ mdifferentiableAt_mk_of_contDiffOn_thricePuncturedSphereReal
+      ((hJ _).of_le (by simp)) hz)
     (fun z hz ↦ hσ'.mdifferentiableAt_hamiltonianVectorField_perturbation
       ((hK z hz _ 1).of_le (by simp)))
     (fun z hz ↦ hσ'.mdifferentiableAt_hamiltonianVectorField_perturbation

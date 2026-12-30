@@ -10,11 +10,8 @@ import Mathlib.Geometry.Manifold.Metrizable
 import Mathlib.Topology.Metrizable.ContinuousMap
 import TauCeti.Analysis.Fredholm.Basic
 import TauCeti.Analysis.Sobolev.Conformal.Vanishing
-import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.AlongMap
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Energy
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.UniformConvergence
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Height
 import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.Parametric
 
 /-!
@@ -151,7 +148,7 @@ theorem IsFloerPairOfPantsChart.exists_isOpen_forall_eqOn
   choose! ξ hξ using fun z hz ↦ hDr z hz (v z) (hvD z hz)
   have hξr (z) (hz : z ∈ thricePuncturedSphereReal) : ξ z ∈ ball 0 r ∧ Φ z (ξ z) = v z :=
     ⟨ball_subset_ball (min_le_right _ _) (hξ z hz).1, (hξ z hz).2⟩
-  have hξc := hΦ.contDiffOn_of_apply_eq hv.contMDiffOn_one hξr
+  have hξc := hΦ.contDiffOn_of_apply_eq le_rfl (by simp) hv.contMDiffOn_one hξr
   have hv' := hv.congr (u' := fun z ↦ Φ z (ξ z)) fun z hz ↦ (hξr z hz).2.symm
   have hξ0 := h hξc (fun z hz ↦ mem_ball_zero_iff.1 (ball_subset_ball (min_le_left _ _)
     (hξ z hz).1)) fun z hz ↦ (σ.floerOperator_fiberChart_eq_zero_iff_orthonormalJet _ _ _
