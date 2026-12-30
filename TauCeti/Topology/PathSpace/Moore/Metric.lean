@@ -192,7 +192,8 @@ theorem dist_constOfLength (x : X) (L L' : ℝ≥0) :
     dist (constOfLength x L) (constOfLength x L') = dist L L' := by
   simp [dist_eq]
 
-/-- Stopping the limit in the complete product gives a limit in the stopped-path space. -/
+/-- The stopped-path pseudometric on Moore paths is complete whenever the target
+pseudometric space is complete. -/
 instance [CompleteSpace X] : CompleteSpace (MoorePath X) := by
   refine CompleteSpace.of_comp_eq_id
     (fun p : WithLp 1 (ℝ≥0 × (ℝ≥0 →ᵇ X)) ↦ p.snd.toContinuousMap.toMoorePath p.fst)

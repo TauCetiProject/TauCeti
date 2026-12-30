@@ -74,12 +74,12 @@ theorem _root_.ContinuousMap.toMoorePath_const (x : X) (L : ℝ≥0) :
   ext (by simp) fun t ↦ by simp
 
 @[simp]
-theorem map_toMoorePath (g : C(X, Y)) (f : C(ℝ≥0, X)) (L : ℝ≥0) :
+theorem _root_.ContinuousMap.map_toMoorePath (g : C(X, Y)) (f : C(ℝ≥0, X)) (L : ℝ≥0) :
     (f.toMoorePath L).map g = (g.comp f).toMoorePath L :=
   ext (by simp) fun t ↦ by simp
 
 @[simp]
-theorem truncate_toMoorePath (f : C(ℝ≥0, X)) (L s : ℝ≥0) :
+theorem _root_.ContinuousMap.truncate_toMoorePath (f : C(ℝ≥0, X)) (L s : ℝ≥0) :
     (f.toMoorePath L).truncate s = f.toMoorePath (min s L) :=
   ext (by simp) fun t ↦ by simp [min_assoc]
 
