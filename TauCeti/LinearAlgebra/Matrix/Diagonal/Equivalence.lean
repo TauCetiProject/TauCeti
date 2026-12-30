@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Data.Matrix.Mul
-import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
+import Mathlib.Data.Stream.Defs
+import TauCeti.Algebra.Group.Units.UnitOrOne
 import TauCeti.Combinatorics.SimpleGraph.Cohomology.Holonomy
 import TauCeti.Data.Matrix.SupportGraph
 
@@ -104,14 +104,18 @@ private theorem exists_holonomy_supportCochain_eq [Nonempty κ] (A : Matrix ι �
     obtain i₀ | j₀ := v <;> obtain i₁ | j₁ := v'
     · exact (supportGraph_not_adj_inl_inl _ _ _ h).elim
     -- The walk starts in the row `i₀`, passes the column `j₁` and continues in the row `i 0`.
-    · let i' : ℕ → ι := fun | 0 => i₀ | k + 1 => i k
-      let j' : ℕ → κ := fun | 0 => j₁ | k + 1 => j k
-      refine ⟨n + 1, i', j', hr, ?_, rfl, ?_⟩
+    · obtain ⟨i', hi₀, hi'⟩ : ∃ i' : ℕ → ι, i' 0 = i₀ ∧ ∀ k, i' (k + 1) = i k :=
+        ⟨Stream'.cons i₀ i, rfl, fun _ ↦ rfl⟩
+      obtain ⟨j', hj₀, hj'⟩ : ∃ j' : ℕ → κ, j' 0 = j₁ ∧ ∀ k, j' (k + 1) = j k :=
+        ⟨Stream'.cons j₁ j, rfl, fun _ ↦ rfl⟩
+      refine ⟨n + 1, i', j', (hi' n).trans hr, ?_, hi₀, ?_⟩
       · rintro (_ | k) hk
-        · exact ⟨(supportGraph_adj_inl_inr _ _ _).mp h, h₀⟩
-        · exact hne k (Nat.lt_of_succ_lt_succ hk)
-      · rw [prod_range_succ']
-        simp [i', j', supportCochain, div_eq_mul_inv, mul_comm, mul_assoc]
+        · rw [hi₀, hj₀, hi']
+          exact ⟨(supportGraph_adj_inl_inr _ _ _).mp h, h₀⟩
+        · simp only [hi', hj']
+          exact hne k (Nat.lt_of_succ_lt_succ hk)
+      · rw [prod_range_succ', hi₀, hj₀, hi' 0]
+        simp [hi', hj', supportCochain, div_eq_mul_inv, mul_comm, mul_assoc]
     · obtain rfl : i 0 = i₁ := h₀
       exact ⟨n, i, j, hr, hne, (supportGraph_adj_inl_inr _ _ _).mp h.symm, by simp [supportCochain]⟩
     · exact (supportGraph_not_adj_inr_inr _ _ _ h).elim
@@ -174,7 +178,6 @@ theorem exists_units_mul_mul_inv_iff {K : Type*} [CommGroupWithZero K] {A B : Ma
           (∀ k < n, A (i k) (j k) ≠ 0 ∧ A (i (k + 1)) (j k) ≠ 0) →
             ∏ k ∈ range n, B (i k) (j k) * (B (i (k + 1)) (j k))⁻¹ =
               ∏ k ∈ range n, A (i k) (j k) * (A (i (k + 1)) (j k))⁻¹ := by
-  classical
   constructor
   · rintro ⟨g, h, hB⟩
     refine ⟨fun i j ↦ by simp [hB], fun n i j hi _ ↦ ?_⟩
@@ -183,10 +186,9 @@ theorem exists_units_mul_mul_inv_iff {K : Type*} [CommGroupWithZero K] {A B : Ma
       (fun j i ↦ by simp [hB, mul_assoc]) hi j
   · rintro ⟨h0, H⟩
     -- The quotients of the nonzero entries, as units.
-    let f (i : ι) (j : κ) : Kˣ := if h : B i j / A i j ≠ 0 then Units.mk0 _ h else 1
-    have hf {i : ι} {j : κ} (h : A i j ≠ 0) : (f i j : K) = B i j / A i j := by
-      have hBA : B i j / A i j ≠ 0 := div_ne_zero (mt (h0 i j).mp h) h
-      simp only [f, dite_eq_left hBA, Units.val_mk0]
+    let f (i : ι) (j : κ) : Kˣ := Units.unitOrOne (B i j / A i j)
+    have hf {i : ι} {j : κ} (h : A i j ≠ 0) : (f i j : K) = B i j / A i j :=
+      Units.val_unitOrOne_of_isUnit (div_ne_zero (mt (h0 i j).mp h) h).isUnit
     obtain ⟨g, h, hgh⟩ := (exists_forall_ne_zero_eq_div_iff A f).mpr fun n i j hi hne ↦ by
       have hA : ∏ k ∈ range n, A (i k) (j k) * (A (i (k + 1)) (j k))⁻¹ ≠ 0 :=
         prod_ne_zero_iff.mpr fun k hk ↦

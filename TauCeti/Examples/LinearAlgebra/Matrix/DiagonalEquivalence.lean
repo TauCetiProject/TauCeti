@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Field.Rat
 public import Mathlib.LinearAlgebra.Matrix.Notation
-import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.NormNum
 import TauCeti.LinearAlgebra.Matrix.Diagonal.Equivalence
 
 /-!
