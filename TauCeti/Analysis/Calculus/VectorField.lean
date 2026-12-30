@@ -29,9 +29,10 @@ back along `e.symm` pushes forward by `De`.
 * `OpenPartialHomeomorph.contDiffOn_vectorFieldPullback`: the pullback of a `C^n` field along a
   chart that is differentiable and `C^n` on its source, with `C^(n+1)` inverse, is `C^n` on the
   source.
-* `OpenPartialHomeomorph.hasDerivWithinAt_symm_vectorFieldPullback`,
-  `OpenPartialHomeomorph.hasDerivWithinAt_comp_of_vectorFieldPullback`: a chart carries curves with
-  velocity the pullback of `X` to curves with velocity `X`, and conversely.
+* `VectorField.hasDerivWithinAt_comp_of_pullback`: a map with invertible derivative carries curves
+  with velocity the pullback of `X` to curves with velocity `X`.
+* `OpenPartialHomeomorph.hasDerivWithinAt_symm_vectorFieldPullback`: the inverse of a chart carries
+  curves with velocity `X` to curves with velocity the pullback of `X`.
 * `VectorField.pullback_zero`, `VectorField.pullback_fun_zero`: the pullback of the zero vector
   field along any map is zero.
 -/
@@ -62,6 +63,16 @@ theorem pullback_eq_iff {f : E → F} {X : F → F} {x : E} (h : (fderiv 𝕜 f 
   obtain ⟨M, hM⟩ := h
   rw [pullback_eq_of_fderiv_eq hM, ← hM, ContinuousLinearEquiv.symm_apply_eq, eq_comm,
     ContinuousLinearEquiv.coe_coe]
+
+/-- **Curves with velocity the pullback push forward to curves with velocity `X`.** If a curve `γ`
+has velocity the pullback of `X` along `f` at `τ` within `s`, and the derivative of `f` at `γ τ` is
+invertible, then `t ↦ f (γ t)` has velocity `X (f (γ τ))` there. -/
+theorem hasDerivWithinAt_comp_of_pullback {f : E → F} {X : F → F} {γ : 𝕜 → E} {τ : 𝕜} {s : Set 𝕜}
+    (hγ : HasDerivWithinAt γ (pullback 𝕜 f X (γ τ)) s τ)
+    (h : (fderiv 𝕜 f (γ τ)).IsInvertible) :
+    HasDerivWithinAt (fun t ↦ f (γ t)) (X (f (γ τ))) s τ := by
+  rw [← fderiv_pullback (𝕜 := 𝕜) f X (γ τ) h]
+  exact (differentiableAt_of_isInvertible_fderiv h).hasFDerivAt.comp_hasDerivWithinAt τ hγ
 
 end VectorField
 
@@ -111,16 +122,5 @@ theorem hasDerivWithinAt_symm_vectorFieldPullback {X : F → F} {z : 𝕜 → F}
   rw [e.vectorFieldPullback_apply X (e.map_target hτ) he (by rwa [e.right_inv hτ]),
     e.right_inv hτ]
   exact hs.hasFDerivAt.comp_hasDerivWithinAt τ hz
-
-/-- **Curves with velocity the pullback push forward to curves with velocity `X`.** If a curve `γ`
-has velocity the pullback of `X` at `τ` within `s`, with `γ τ` in the source of `e`, then
-`t ↦ e (γ t)` has velocity `X (e (γ τ))` there. -/
-theorem hasDerivWithinAt_comp_of_vectorFieldPullback {X : F → F} {γ : 𝕜 → E} {τ : 𝕜}
-    {s : Set 𝕜} (hγ : HasDerivWithinAt γ (VectorField.pullback 𝕜 e X (γ τ)) s τ)
-    (hτ : γ τ ∈ e.source) (he : DifferentiableAt 𝕜 e (γ τ))
-    (hs : DifferentiableAt 𝕜 e.symm (e (γ τ))) :
-    HasDerivWithinAt (fun t ↦ e (γ t)) (X (e (γ τ))) s τ := by
-  rw [← VectorField.fderiv_pullback (𝕜 := 𝕜) e X (γ τ) (e.isInvertible_fderiv hτ he hs)]
-  exact he.hasFDerivAt.comp_hasDerivWithinAt τ hγ
 
 end OpenPartialHomeomorph

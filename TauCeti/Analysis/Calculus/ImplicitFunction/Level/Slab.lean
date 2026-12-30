@@ -12,9 +12,8 @@ public import TauCeti.Analysis.Calculus.VectorField
 public import TauCeti.Dynamics.Flow.TimeDependent
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Prod
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.Convex.Topology
 import TauCeti.Analysis.Calculus.FDeriv.Basic
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Normed.Operator.Splitting.Functional
 
 /-!
@@ -47,26 +46,25 @@ normalization.
   it is `Y = (1, B)`, with transverse coefficient `B = q ∘ Y ∘ Φ⁻¹`
   (`TauCeti.fderiv_levelCoord_apply_levelNormalizedField`), and `V = α(V) • (1, B)`
   (`TauCeti.fderiv_levelCoord_apply_eq_smul`).
-* **Transport back.** Conversely, a field of the form `(1, b')` in the coordinates of a chart
-  `Φ`, the suspension `TauCeti.timeDependentSuspension b'` of a time-dependent field
-  `b' : ℝ → G → G`, is carried back to the source by Mathlib's pullback
-  `Y' = VectorField.pullback ℝ Φ (timeDependentSuspension b')`, which is `DΦ⁻¹ (1, b' ∘ Φ)`
-  there (`OpenPartialHomeomorph.vectorFieldPullback_apply`). For level
-  coordinates it satisfies `α(Y') = 1`
-  (`OpenPartialHomeomorph.fderiv_apply_vectorFieldPullback_eq_neg_one`), it is `C^k` when `b'` is
-  `C^k` and `f` is `C^(k+1)` (`OpenPartialHomeomorph.contDiffOn_vectorFieldPullback`), and it
-  agrees with `Y` exactly where `b'` agrees with `B`
-  (`OpenPartialHomeomorph.vectorFieldPullback_eq_levelNormalizedField_iff`). The field
-  `V' = α(V) • Y'` then has `α(V') = α(V)`
-  (`OpenPartialHomeomorph.fderiv_apply_smul_vectorFieldPullback`) and agrees with `V` exactly
-  where `b'` agrees with `B` (`OpenPartialHomeomorph.smul_vectorFieldPullback_eq_iff`).
-* **Integral curves.** The integral curves of `Y'` in the chart, synchronized with the level,
+* **Transport back.** Conversely, a field of the form `(1, b')` in level coordinates `Φ`, the
+  suspension `TauCeti.timeDependentSuspension b'` of a time-dependent field `b' : ℝ → G → G`, is
+  carried back to the source by Mathlib's pullback
+  `Y' = VectorField.pullback ℝ Φ (timeDependentSuspension b')`, which is `DΦ⁻¹ (1, b' ∘ Φ)`.
+  At every point `x` where `(Df(x), q)` is invertible, it satisfies `α(Y') = 1`
+  (`TauCeti.fderiv_apply_pullback_levelCoord`), and it agrees with `Y` exactly where `b'` agrees
+  with `B` (`TauCeti.pullback_levelCoord_eq_levelNormalizedField_iff`). The field
+  `V' = α(V) • Y'` then has `α(V') = α(V)` (`TauCeti.fderiv_apply_smul_pullback_levelCoord`) and
+  agrees with `V` exactly where `b'` agrees with `B`
+  (`TauCeti.smul_pullback_levelCoord_eq_iff`). On the source of a chart `Φ` the field `Y'` is
+  `C^k` when `b'` is `C^k` and `f` is `C^(k+1)`
+  (`OpenPartialHomeomorph.contDiffOn_vectorFieldPullback`), and `(Df(x), q)` is invertible
+  (`OpenPartialHomeomorph.isInvertible_fderiv_prod_of_coe_eq_levelCoord`).
+* **Integral curves.** The integral curves of `Y'` in a chart `Φ`, synchronized with the level,
   are exactly the curves `τ ↦ Φ⁻¹ (τ, z τ)` for the solutions of the time-dependent equation
   `z' = b'(τ, z)`
   (`OpenPartialHomeomorph.isIntegralCurveOn_symm_vectorFieldPullback`,
-  `OpenPartialHomeomorph.levelCoord_eq_and_isIntegralCurveOn_of_vectorFieldPullback`): the level
-  is the time, and the transverse coordinate obeys the time-dependent equation of the coefficient
-  `b'`.
+  `TauCeti.levelCoord_eq_and_isIntegralCurveOn_of_pullback`): the level is the time, and the
+  transverse coordinate obeys the time-dependent equation of the coefficient `b'`.
 
 This is the coordinate step of the density of Morse–Smale fields by modifications in slabs of
 regular levels: there the transverse coefficient `B` of a `C^k` field is replaced, inside a
@@ -81,8 +79,8 @@ dual, as in `TauCeti.Geometry.Manifold.Riemannian.OneForm.PrescribedDual`.
 * `TauCeti.levelCoord`: the level coordinates `x ↦ (f x₀ - f x, q (x - x₀))`.
 * `ContDiffOn.exists_openPartialHomeomorph_levelCoord`: the inverse function theorem for them.
 * `TauCeti.levelNormalizedField`: the normalization `V / α(V)` of a field against `α = -df`.
-* `OpenPartialHomeomorph.fderiv_apply_vectorFieldPullback_eq_neg_one`: the pullback of a
-  suspension `(1, b')` along level coordinates is normalized.
+* `TauCeti.fderiv_apply_pullback_levelCoord`: the pullback of a suspension `(1, b')` along
+  level coordinates is normalized.
 * `ContDiffOn.exists_openPartialHomeomorph_levelCoord_vectorFieldPullback`: slab coordinates for a
   field transverse to the levels of `f`, with its `C^k` transverse coefficient and the `C^k`
   pullback of any `C^k` coefficient.
@@ -134,6 +132,19 @@ theorem hasFDerivAt_levelCoord {f' : E →L[ℝ] ℝ} (hf : HasFDerivAt f f' x) 
 theorem fderiv_levelCoord (hf : DifferentiableAt ℝ f x) :
     fderiv ℝ (levelCoord f q x₀) x = (-fderiv ℝ f x).prod q :=
   (hasFDerivAt_levelCoord hf.hasFDerivAt).fderiv
+
+/-- If `(Df(x), q)` is invertible then `f` is differentiable at `x`, since `Df(x)` is
+surjective. -/
+private theorem differentiableAt_of_isInvertible_fderiv_prod
+    (hq : ((fderiv ℝ f x).prod q).IsInvertible) : DifferentiableAt ℝ f x :=
+  differentiableAt_of_fderiv_surjective (Prod.fst_surjective.comp hq.surjective)
+
+/-- The derivative of the level coordinates is invertible at every point `x` where `(Df(x), q)`
+is. -/
+theorem isInvertible_fderiv_levelCoord (hq : ((fderiv ℝ f x).prod q).IsInvertible) :
+    (fderiv ℝ (levelCoord f q x₀) x).IsInvertible := by
+  rw [fderiv_levelCoord (differentiableAt_of_isInvertible_fderiv_prod hq)]
+  exact ContinuousLinearMap.isInvertible_neg_prod_iff.2 hq
 
 theorem contDiffOn_levelCoord (hf : ContDiffOn ℝ n f s) : ContDiffOn ℝ n (levelCoord f q x₀) s :=
   (contDiffOn_const.sub hf).prodMk (q.contDiff.comp (contDiff_id.sub contDiff_const)).contDiffOn
@@ -240,6 +251,104 @@ theorem fderiv_levelCoord_apply_eq_smul (h : fderiv ℝ f x (V x) ≠ 0) :
 
 end Normalization
 
+section Pullback
+
+variable {f : E → ℝ} {V : E → E} {q : E →L[ℝ] G} {x₀ x : E} {b : ℝ → G → G}
+
+/-- **The pulled-back field is normalized.** The pullback `Y'` along the level coordinates of the
+suspension `(1, b)` of any time-dependent field `b` satisfies `α(Y') = 1`, that is
+`Df(x) (Y' x) = -1`, where `(Df(x), q)` is invertible. -/
+theorem fderiv_apply_pullback_levelCoord (hq : ((fderiv ℝ f x).prod q).IsInvertible) :
+    fderiv ℝ f x (VectorField.pullback ℝ (levelCoord f q x₀) (timeDependentSuspension b) x) =
+      -1 := by
+  have h := congrArg Prod.fst (VectorField.fderiv_pullback (𝕜 := ℝ) (levelCoord f q x₀)
+    (timeDependentSuspension b) x (isInvertible_fderiv_levelCoord hq))
+  rw [fderiv_levelCoord (differentiableAt_of_isInvertible_fderiv_prod hq)] at h
+  simpa [levelCoord_apply] using congrArg Neg.neg h
+
+/-- The transverse coordinate `q` of the pullback along the level coordinates of the suspension
+`(1, b)` of a time-dependent field `b` is `b` at the level coordinates of `x`, where `(Df(x), q)`
+is invertible. -/
+theorem apply_pullback_levelCoord (hq : ((fderiv ℝ f x).prod q).IsInvertible) :
+    q (VectorField.pullback ℝ (levelCoord f q x₀) (timeDependentSuspension b) x) =
+      b (f x₀ - f x) (q (x - x₀)) := by
+  have h := congrArg Prod.snd (VectorField.fderiv_pullback (𝕜 := ℝ) (levelCoord f q x₀)
+    (timeDependentSuspension b) x (isInvertible_fderiv_levelCoord hq))
+  rw [fderiv_levelCoord (differentiableAt_of_isInvertible_fderiv_prod hq)] at h
+  simpa [levelCoord_apply] using h
+
+/-- **Recovery.** Where `(Df(x), q)` is invertible, the pullback along the level coordinates of the
+suspension `(1, b)` of a time-dependent field `b` agrees at `x` with the normalization `V / α(V)`
+exactly when `b` agrees, at the level coordinates of `x`, with the transverse coefficient
+`q (V / α(V))` of `V`. -/
+theorem pullback_levelCoord_eq_levelNormalizedField_iff
+    (hq : ((fderiv ℝ f x).prod q).IsInvertible) (h : fderiv ℝ f x (V x) ≠ 0) :
+    VectorField.pullback ℝ (levelCoord f q x₀) (timeDependentSuspension b) x =
+        levelNormalizedField f V x ↔
+      b (f x₀ - f x) (q (x - x₀)) = q (levelNormalizedField f V x) := by
+  rw [VectorField.pullback_eq_iff (isInvertible_fderiv_levelCoord hq),
+    fderiv_levelCoord_apply_levelNormalizedField h, levelCoord_apply,
+    timeDependentSuspension_apply, Prod.mk.injEq]
+  simp only [true_and]
+  exact eq_comm
+
+/-- **The modified field.** Put `V' = α(V) • Y'` for the pullback `Y'` along the level coordinates
+of the suspension `(1, b)` of a time-dependent field `b`. Where `(Df(x), q)` is invertible, `V'`
+agrees with `V` at `x` exactly when `b` agrees, at the level coordinates of `x`, with the
+transverse coefficient of `V`. There the modified field satisfies `α(V') = α(V)`
+(`TauCeti.fderiv_apply_smul_pullback_levelCoord`). -/
+theorem smul_pullback_levelCoord_eq_iff (hq : ((fderiv ℝ f x).prod q).IsInvertible)
+    (h : fderiv ℝ f x (V x) ≠ 0) :
+    (-fderiv ℝ f x (V x)) •
+        VectorField.pullback ℝ (levelCoord f q x₀) (timeDependentSuspension b) x = V x ↔
+      b (f x₀ - f x) (q (x - x₀)) = q (levelNormalizedField f V x) := by
+  rw [← pullback_levelCoord_eq_levelNormalizedField_iff hq h]
+  refine ⟨fun h' ↦ smul_right_injective E (neg_ne_zero.2 h)
+    (h'.trans (smul_levelNormalizedField h).symm), fun h' ↦ ?_⟩
+  rw [h', smul_levelNormalizedField h]
+
+/-- The modified field `V' = α(V) • Y'` of a time-dependent field `b` satisfies `α(V') = α(V)`
+where `(Df(x), q)` is invertible. -/
+theorem fderiv_apply_smul_pullback_levelCoord (hq : ((fderiv ℝ f x).prod q).IsInvertible) :
+    fderiv ℝ f x ((-fderiv ℝ f x (V x)) •
+        VectorField.pullback ℝ (levelCoord f q x₀) (timeDependentSuspension b) x) =
+      fderiv ℝ f x (V x) := by
+  rw [map_smul, fderiv_apply_pullback_levelCoord hq, smul_eq_mul, mul_neg_one, neg_neg]
+
+/-- **Integral curves are graphs over the level.** Let `γ` be an integral curve, on a preconnected
+set `s` of times, of the pullback along the level coordinates of the suspension `(1, b)` of a
+time-dependent field `b`, along which `(Df, q)` is invertible, and synchronized with the level at
+one time `τ₀ ∈ s`: `f x₀ - f (γ τ₀) = τ₀`. Then it is synchronized at all times, so that in level
+coordinates it is the graph `t ↦ (t, z t)` of its transverse coordinate `z t = q (γ t - x₀)`, and
+`z` is an integral curve on `s` of `b`. -/
+theorem levelCoord_eq_and_isIntegralCurveOn_of_pullback {γ : ℝ → E} {s : Set ℝ}
+    (hs : IsPreconnected s)
+    (hγ : IsIntegralCurveOn γ
+      (fun _ ↦ VectorField.pullback ℝ (levelCoord f q x₀) (timeDependentSuspension b)) s)
+    (hq : ∀ t ∈ s, ((fderiv ℝ f (γ t)).prod q).IsInvertible) {τ₀ : ℝ} (hτ₀ : τ₀ ∈ s)
+    (hlev : f x₀ - f (γ τ₀) = τ₀) :
+    (∀ t ∈ s, levelCoord f q x₀ (γ t) = (t, q (γ t - x₀))) ∧
+      IsIntegralCurveOn (fun t ↦ q (γ t - x₀)) b s := by
+  -- In level coordinates, the curve has velocity `(1, b)`.
+  have hD (t : ℝ) (ht : t ∈ s) : HasDerivWithinAt (fun t ↦ levelCoord f q x₀ (γ t))
+      ((1 : ℝ), b (f x₀ - f (γ t)) (q (γ t - x₀))) s t := by
+    simpa only [levelCoord_apply, timeDependentSuspension_apply] using
+      VectorField.hasDerivWithinAt_comp_of_pullback (hγ t ht)
+        (isInvertible_fderiv_levelCoord (hq t ht))
+  -- The level minus the time has derivative `0` on `s`, so it is constant, and it vanishes at `τ₀`.
+  have hlevel (t : ℝ) (ht : t ∈ s) : f x₀ - f (γ t) = t := by
+    have h := hs.eq_of_hasDerivWithinAt_zero (f := fun t ↦ f x₀ - f (γ t) - t)
+      (fun t ht ↦ by
+        have h₁ : HasDerivWithinAt (fun t ↦ f x₀ - f (γ t)) 1 s t := by
+          simpa [Function.comp_def] using hasFDerivAt_fst.comp_hasDerivWithinAt t (hD t ht)
+        simpa using h₁.fun_sub (hasDerivWithinAt_id t s)) hτ₀ ht
+    linarith
+  refine ⟨fun t ht ↦ Prod.ext (hlevel t ht) levelCoord_snd, fun t ht ↦ ?_⟩
+  have h := hasFDerivAt_snd.comp_hasDerivWithinAt t (hD t ht)
+  simpa [hlevel t ht, Function.comp_def] using h
+
+end Pullback
+
 end TauCeti
 
 namespace OpenPartialHomeomorph
@@ -251,79 +360,16 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddComm
   {f : E → ℝ} {V : E → E} {q : E →L[ℝ] G} {x₀ x : E} {n : WithTop ℕ∞} {U : Set E}
   (Φ : OpenPartialHomeomorph E (ℝ × G)) {b : ℝ → G → G}
 
-/-- A chart whose underlying map is the level coordinates of `f` is differentiable wherever `f`
-is. -/
-private theorem differentiableAt_of_coe_eq_levelCoord (hΦ : (Φ : E → ℝ × G) = levelCoord f q x₀)
-    (hf : DifferentiableAt ℝ f x) : DifferentiableAt ℝ Φ x :=
-  hΦ ▸ (hasFDerivAt_levelCoord hf.hasFDerivAt).differentiableAt
-
-/-- **The pulled-back field is normalized.** For level coordinates `Φ`, the pullback `Y'` along `Φ`
-of the suspension `(1, b)` of any time-dependent field `b` satisfies `α(Y') = 1`, that is
-`Df(x) (Y' x) = -1`. -/
-theorem fderiv_apply_vectorFieldPullback_eq_neg_one (hΦ : (Φ : E → ℝ × G) = levelCoord f q x₀)
+/-- On the source of a chart `Φ` whose underlying map is the level coordinates of `f`, the pair
+`(Df(x), q)` is invertible wherever `f` and `Φ⁻¹` are differentiable. This is the hypothesis of the
+pointwise facts about pullbacks along level coordinates, such as
+`TauCeti.fderiv_apply_pullback_levelCoord`. -/
+theorem isInvertible_fderiv_prod_of_coe_eq_levelCoord (hΦ : (Φ : E → ℝ × G) = levelCoord f q x₀)
     (hx : x ∈ Φ.source) (hf : DifferentiableAt ℝ f x) (hds : DifferentiableAt ℝ Φ.symm (Φ x)) :
-    fderiv ℝ f x (VectorField.pullback ℝ Φ (timeDependentSuspension b) x) = -1 := by
-  have h := congrArg Prod.fst (VectorField.fderiv_pullback (𝕜 := ℝ) Φ
-    (timeDependentSuspension b) x
-    (Φ.isInvertible_fderiv hx (differentiableAt_of_coe_eq_levelCoord Φ hΦ hf) hds))
-  rw [hΦ] at h ⊢
-  rw [fderiv_levelCoord hf] at h
-  simpa [levelCoord_apply] using congrArg Neg.neg h
-
-/-- For level coordinates `Φ`, the transverse coordinate `q` of the pullback along `Φ` of the
-suspension `(1, b)` of a time-dependent field `b` is `b` at `Φ x`. -/
-theorem apply_vectorFieldPullback_of_coe_eq_levelCoord
-    (hΦ : (Φ : E → ℝ × G) = levelCoord f q x₀) (hx : x ∈ Φ.source)
-    (hf : DifferentiableAt ℝ f x) (hds : DifferentiableAt ℝ Φ.symm (Φ x)) :
-    q (VectorField.pullback ℝ Φ (timeDependentSuspension b) x) = b (Φ x).1 (Φ x).2 := by
-  have h := congrArg Prod.snd (VectorField.fderiv_pullback (𝕜 := ℝ) Φ
-    (timeDependentSuspension b) x
-    (Φ.isInvertible_fderiv hx (differentiableAt_of_coe_eq_levelCoord Φ hΦ hf) hds))
-  rw [hΦ] at h ⊢
-  rw [fderiv_levelCoord hf] at h
-  simpa [levelCoord_apply] using h
-
-/-- **Recovery.** For level coordinates `Φ`, the pullback along `Φ` of the suspension `(1, b)` of a
-time-dependent field `b` agrees at `x` with the normalization `V / α(V)` exactly when `b` agrees
-at `Φ x` with the transverse coefficient `q (V / α(V))` of `V`. -/
-theorem vectorFieldPullback_eq_levelNormalizedField_iff
-    (hΦ : (Φ : E → ℝ × G) = levelCoord f q x₀) (hx : x ∈ Φ.source)
-    (hds : DifferentiableAt ℝ Φ.symm (Φ x)) (h : fderiv ℝ f x (V x) ≠ 0) :
-    VectorField.pullback ℝ Φ (timeDependentSuspension b) x = levelNormalizedField f V x ↔
-      b (Φ x).1 (Φ x).2 = q (levelNormalizedField f V x) := by
-  rw [VectorField.pullback_eq_iff (Φ.isInvertible_fderiv hx
-      (differentiableAt_of_coe_eq_levelCoord Φ hΦ
-        (differentiableAt_of_fderiv_ne_zero fun h0 ↦ h (by simp [h0]))) hds),
-    hΦ, fderiv_levelCoord_apply_levelNormalizedField h, levelCoord_apply,
-    timeDependentSuspension_apply, Prod.mk.injEq]
-  simp only [true_and]
-  exact eq_comm
-
-/-- **The modified field.** For level coordinates `Φ`, put `V' = α(V) • Y'` for the pullback `Y'`
-along `Φ` of the suspension `(1, b)` of a time-dependent field `b`. Then `V'` agrees with `V` at
-`x` exactly when `b` agrees at `Φ x` with the transverse coefficient of `V`. The modified field
-satisfies `α(V') = α(V)` at the points of the source where `Φ⁻¹` is differentiable
-(`OpenPartialHomeomorph.fderiv_apply_smul_vectorFieldPullback`). -/
-theorem smul_vectorFieldPullback_eq_iff (hΦ : (Φ : E → ℝ × G) = levelCoord f q x₀)
-    (hx : x ∈ Φ.source) (hds : DifferentiableAt ℝ Φ.symm (Φ x)) (h : fderiv ℝ f x (V x) ≠ 0) :
-    (-fderiv ℝ f x (V x)) • VectorField.pullback ℝ Φ (timeDependentSuspension b) x = V x ↔
-      b (Φ x).1 (Φ x).2 = q (levelNormalizedField f V x) := by
-  rw [← Φ.vectorFieldPullback_eq_levelNormalizedField_iff hΦ hx hds h]
-  refine ⟨fun h' ↦ smul_right_injective E (neg_ne_zero.2 h)
-    (h'.trans (smul_levelNormalizedField h).symm), fun h' ↦ ?_⟩
-  rw [h', smul_levelNormalizedField h]
-
-/-- For level coordinates `Φ`, the modified field `V' = α(V) • Y'` of a time-dependent field `b`
-satisfies `α(V') = α(V)`. -/
-theorem fderiv_apply_smul_vectorFieldPullback (hΦ : (Φ : E → ℝ × G) = levelCoord f q x₀)
-    (hx : x ∈ Φ.source) (hds : DifferentiableAt ℝ Φ.symm (Φ x)) :
-    fderiv ℝ f x
-        ((-fderiv ℝ f x (V x)) • VectorField.pullback ℝ Φ (timeDependentSuspension b) x) =
-      fderiv ℝ f x (V x) := by
-  by_cases hf : DifferentiableAt ℝ f x
-  · rw [map_smul, Φ.fderiv_apply_vectorFieldPullback_eq_neg_one hΦ hx hf hds, smul_eq_mul,
-      mul_neg_one, neg_neg]
-  · simp [fderiv_zero_of_not_differentiableAt hf]
+    ((fderiv ℝ f x).prod q).IsInvertible := by
+  have h := Φ.isInvertible_fderiv hx
+    (hΦ ▸ (hasFDerivAt_levelCoord hf.hasFDerivAt).differentiableAt) hds
+  rwa [hΦ, fderiv_levelCoord hf, ContinuousLinearMap.isInvertible_neg_prod_iff] at h
 
 /-- The transverse coefficient `y ↦ q (V / α(V)) (Φ⁻¹ y)` of a `C^n` field `V` in `C^n` level
 coordinates of a `C^(n+1)` function is `C^n` on the target, where `α(V)` does not vanish on the
@@ -338,11 +384,13 @@ theorem contDiffOn_levelNormalizedField_symm (hΦs : ContDiffOn ℝ n Φ.symm Φ
 /-- The pullback along level coordinates `Φ` of the suspension `(1, b)` of the transverse
 coefficient `b τ w = q (Y (Φ⁻¹ (τ, w)))` of the normalization `Y` is `Y` itself. -/
 theorem vectorFieldPullback_levelNormalizedField (hΦ : (Φ : E → ℝ × G) = levelCoord f q x₀)
-    (hx : x ∈ Φ.source) (hds : DifferentiableAt ℝ Φ.symm (Φ x)) (h : fderiv ℝ f x (V x) ≠ 0) :
+    (hx : x ∈ Φ.source) (hq : ((fderiv ℝ f x).prod q).IsInvertible)
+    (h : fderiv ℝ f x (V x) ≠ 0) :
     VectorField.pullback ℝ Φ
         (timeDependentSuspension fun τ w ↦ q (levelNormalizedField f V (Φ.symm (τ, w)))) x =
       levelNormalizedField f V x := by
-  rw [Φ.vectorFieldPullback_eq_levelNormalizedField_iff hΦ hx hds h, Prod.mk.eta, Φ.left_inv hx]
+  rw [hΦ, pullback_levelCoord_eq_levelNormalizedField_iff hq h, ← levelCoord_apply, ← hΦ,
+    Φ.left_inv hx]
 
 /-- **Solutions of the coefficient equation give integral curves.** If `z` is an integral curve on
 `s` of the time-dependent field `b` whose graph stays in the target of a chart `Φ`, which is
@@ -359,49 +407,6 @@ theorem isIntegralCurveOn_symm_vectorFieldPullback {z : ℝ → G} {s : Set ℝ}
     ((hd _ (Φ.map_target (hzs τ hτ))).differentiableAt
       (Φ.open_source.mem_nhds (Φ.map_target (hzs τ hτ))))
     ((hds _ (hzs τ hτ)).differentiableAt (Φ.open_target.mem_nhds (hzs τ hτ)))
-
-/-- **Integral curves are graphs over the level.** Let `γ` be an integral curve, on a preconnected
-set `s` of times, of the pullback along level coordinates `Φ` of the suspension `(1, b)` of a
-time-dependent field `b`, staying in the source of `Φ`, and synchronized with the level at one
-time `τ₀ ∈ s`: `f x₀ - f (γ τ₀) = τ₀`. Then it is synchronized at all times, so that in the
-coordinates of `Φ` it is the graph `t ↦ (t, z t)` of its transverse coordinate
-`z t = q (γ t - x₀)`, and `z` is an integral curve on `s` of `b`. -/
-theorem levelCoord_eq_and_isIntegralCurveOn_of_vectorFieldPullback
-    (hΦ : (Φ : E → ℝ × G) = levelCoord f q x₀) {γ : ℝ → E} {s : Set ℝ} (hs : IsPreconnected s)
-    (hγ : IsIntegralCurveOn γ (fun _ ↦ VectorField.pullback ℝ Φ (timeDependentSuspension b)) s)
-    (hγs : MapsTo γ s Φ.source) (hf : DifferentiableOn ℝ f Φ.source)
-    (hds : DifferentiableOn ℝ Φ.symm Φ.target) {τ₀ : ℝ} (hτ₀ : τ₀ ∈ s)
-    (hlev : f x₀ - f (γ τ₀) = τ₀) :
-    (∀ t ∈ s, Φ (γ t) = (t, q (γ t - x₀))) ∧
-      IsIntegralCurveOn (fun t ↦ q (γ t - x₀)) b s := by
-  -- In the coordinates of `Φ`, the curve has velocity `(1, b)`.
-  have hD (t : ℝ) (ht : t ∈ s) :
-      HasDerivWithinAt (fun t ↦ Φ (γ t)) ((1 : ℝ), b (Φ (γ t)).1 (Φ (γ t)).2) s t :=
-    timeDependentSuspension_apply b (Φ (γ t)).1 (Φ (γ t)).2 ▸
-      Φ.hasDerivWithinAt_comp_of_vectorFieldPullback (hγ t ht) (hγs ht)
-        (differentiableAt_of_coe_eq_levelCoord Φ hΦ
-          ((hf _ (hγs ht)).differentiableAt (Φ.open_source.mem_nhds (hγs ht))))
-        ((hds _ (Φ.map_source (hγs ht))).differentiableAt
-          (Φ.open_target.mem_nhds (Φ.map_source (hγs ht))))
-  -- The level minus the time has derivative `0` on the interval `s`, so it is constant, and it
-  -- vanishes at `τ₀`.
-  have hlevel (t : ℝ) (ht : t ∈ s) : (Φ (γ t)).1 = t := by
-    have h := (Real.convex_iff_isPreconnected.2 hs).norm_image_sub_le_of_norm_hasDerivWithin_le
-      (f := fun t ↦ (Φ (γ t)).1 - t) (f' := fun _ ↦ 0) (C := 0)
-      (fun t ht ↦ by
-        have h₁ : HasDerivWithinAt (fun t ↦ (Φ (γ t)).1) 1 s t :=
-          hasFDerivAt_fst.comp_hasDerivWithinAt (f := fun t ↦ Φ (γ t)) t (hD t ht)
-        simpa using h₁.fun_sub (hasDerivWithinAt_id t s))
-      (fun _ _ ↦ by simp) hτ₀ ht
-    have h₀ : (Φ (γ τ₀)).1 = τ₀ := by simp [hΦ, hlev]
-    rw [zero_mul, norm_le_zero_iff, sub_eq_zero, h₀, sub_self, sub_eq_zero] at h
-    exact h
-  have hgraph (t : ℝ) (ht : t ∈ s) : Φ (γ t) = (t, q (γ t - x₀)) :=
-    Prod.ext (hlevel t ht) (by simp [hΦ])
-  refine ⟨hgraph, fun t ht ↦ ?_⟩
-  have h := hasFDerivAt_snd.comp_hasDerivWithinAt (f := fun t ↦ Φ (γ t)) t (hD t ht)
-  simp only [hgraph t ht] at h
-  simpa [hΦ, Function.comp_def] using h
 
 /-- **Slab coordinates for a field transverse to the levels.** Let `f` be `C^(n+1)` and `V` be
 `C^n` on an open set `U ∋ x₀` on which `α(V) = -Df (V)` does not vanish (for a field decreasing
@@ -429,17 +434,17 @@ theorem _root_.ContDiffOn.exists_openPartialHomeomorph_levelCoord_vectorFieldPul
             fderiv ℝ f x (VectorField.pullback ℝ Φ (timeDependentSuspension b') x) = -1 := by
   obtain ⟨Φ, hΦ, hx₀Φ, hΦU, hΦc, hΦs⟩ :=
     hf.exists_openPartialHomeomorph_levelCoord hU hx₀ le_add_self hq
-  have hfd (x : E) (hx : x ∈ Φ.source) : DifferentiableAt ℝ f x :=
-    (hf.differentiableOn (by simp)).differentiableAt (hU.mem_nhds (hΦU hx))
-  have hsd (x : E) (hx : x ∈ Φ.source) : DifferentiableAt ℝ Φ.symm (Φ x) :=
-    (Φ.differentiableAt_and_differentiableAt_symm_of_contDiffOn hΦc hΦs (by simp) hx).2
+  have hqd (x : E) (hx : x ∈ Φ.source) : ((fderiv ℝ f x).prod q).IsInvertible :=
+    Φ.isInvertible_fderiv_prod_of_coe_eq_levelCoord hΦ hx
+      ((hf.differentiableOn (by simp)).differentiableAt (hU.mem_nhds (hΦU hx)))
+      (Φ.differentiableAt_and_differentiableAt_symm_of_contDiffOn hΦc hΦs (by simp) hx).2
   refine ⟨Φ, hΦ, hx₀Φ, hΦU, hΦc, hΦs,
     Φ.contDiffOn_levelNormalizedField_symm (hΦs.of_le le_self_add) (hf.mono hΦU) (hV.mono hΦU)
       fun x hx ↦ ha x (hΦU hx),
-    fun x hx ↦ Φ.vectorFieldPullback_levelNormalizedField hΦ hx (hsd x hx) (ha x (hΦU hx)),
+    fun x hx ↦ Φ.vectorFieldPullback_levelNormalizedField hΦ hx (hqd x hx) (ha x (hΦU hx)),
     fun b' hb' ↦ ⟨Φ.contDiffOn_vectorFieldPullback (hΦc.of_le le_self_add)
       (hΦc.differentiableOn (by simp)) hΦs ((contDiffOn_const.prodMk hb').congr
         fun p _ ↦ timeDependentSuspension_apply b' p.1 p.2),
-      fun x hx ↦ Φ.fderiv_apply_vectorFieldPullback_eq_neg_one hΦ hx (hfd x hx) (hsd x hx)⟩⟩
+      fun x hx ↦ hΦ ▸ fderiv_apply_pullback_levelCoord (hqd x hx)⟩⟩
 
 end OpenPartialHomeomorph

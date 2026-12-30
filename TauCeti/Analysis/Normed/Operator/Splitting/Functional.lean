@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Restrict
 import Mathlib.Topology.Algebra.Module.Equiv.Prod
@@ -51,10 +50,11 @@ theorem isInvertible_neg_prod_iff : ((-A).prod q).IsInvertible ↔ (A.prod q).Is
 end Neg
 
 /-- **A kernel coordinate for a nonzero functional.** A nonzero continuous linear functional `ℓ` on
-a normed space has a continuous projection `q` onto its kernel, fixing the kernel pointwise, for
-which `(ℓ, q) : E → 𝕜 × ker ℓ` is invertible. -/
-theorem exists_isInvertible_prod_ker_of_ne_zero {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {ℓ : E →L[𝕜] 𝕜} (hℓ : ℓ ≠ 0) :
+a topological vector space has a continuous projection `q` onto its kernel, fixing the kernel
+pointwise, for which `(ℓ, q) : E → 𝕜 × ker ℓ` is invertible. -/
+theorem exists_isInvertible_prod_ker_of_ne_zero {𝕜 E : Type*} [DivisionRing 𝕜]
+    [TopologicalSpace 𝕜] [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [Module 𝕜 E] [ContinuousSMul 𝕜 E] {ℓ : E →L[𝕜] 𝕜} (hℓ : ℓ ≠ 0) :
     ∃ q : E →L[𝕜] ℓ.ker, (∀ k : ℓ.ker, q k = k) ∧ (ℓ.prod q).IsInvertible := by
   obtain ⟨v, hv⟩ := exists_ne_zero hℓ
   -- The right inverse `t ↦ t • (ℓ v)⁻¹ • v` of `ℓ`, and the projection `w ↦ w - ℓ w • e` along
