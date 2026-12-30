@@ -13,7 +13,7 @@ import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Group.Convolution.Translation
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
-import TauCeti.Statistics.Bayes.Gaussian.Noise
+import TauCeti.Statistics.Bayes.Gaussian.Density
 import TauCeti.Statistics.Bayes.LinearGaussian.Posterior
 
 /-!

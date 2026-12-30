@@ -10,7 +10,6 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import Mathlib.Probability.Kernel.Invariance
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Convolution
-import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Analysis.Convex.Cocoercive
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Kernel.Basic

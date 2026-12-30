@@ -18,8 +18,6 @@ and potential
 `(2π)^{q/2} (det Γ)^{1/2}` times the noise density at `y - G u`. For a probability prior,
 `0 < Z(y) ≤ 1` and the posterior is a probability measure for every `y`.
 
-* `TauCeti.likelihood_gaussianPotential`: the Gaussian likelihood is a multiple of the Gaussian
-  density expression at the residual, a probability density for positive definite `Γ`.
 * `TauCeti.bayes_gaussianNoise`: **Bayes' theorem for Gaussian noise**.
 
 ## References
@@ -44,28 +42,6 @@ section GaussianNoise
 open Probability ProbabilityTheory
 
 variable {X κ : Type*} [Fintype κ] [DecidableEq κ]
-
-/-- For positive determinant, the Gaussian likelihood equals the Gaussian density expression
-at the residual times the normalizing constant `(2π)^{q/2} (det Γ)^{1/2}`. When `Γ` is positive
-definite, this expression is the density of `N(0, Γ)`. -/
-theorem likelihood_gaussianPotential {Γ : Matrix κ κ ℝ} (hΓ : 0 < Γ.det)
-    (G : X → EuclideanSpace ℝ κ) (y : EuclideanSpace ℝ κ) (u : X) :
-    likelihood (gaussianPotential Γ G) y u =
-      (ENNReal.ofReal ((2 * Real.pi) ^ (-(Fintype.card κ : ℝ) / 2) * Γ.det ^ (-(1 : ℝ) / 2)))⁻¹ *
-        multivariateGaussianPDF 0 Γ (y - G u) := by
-  have hK := multivariateGaussianPDFReal_pos hΓ 0 0
-  have hshift : multivariateGaussianPDFReal 0 Γ (y - G u) =
-      multivariateGaussianPDFReal (G u) Γ y := by
-    simp only [multivariateGaussianPDFReal_def, sub_zero]
-  have hzero : multivariateGaussianPDFReal 0 Γ 0 =
-      (2 * Real.pi) ^ (-(Fintype.card κ : ℝ) / 2) * Γ.det ^ (-(1 : ℝ) / 2) := by
-    simp [multivariateGaussianPDFReal_def]
-  simp only [multivariateGaussianPDF_def]
-  rw [← hzero, hshift,
-    multivariateGaussianPDFReal_eq_mul_exp_gaussianPotential Γ G,
-    ENNReal.ofReal_mul hK.le,
-    ENNReal.inv_mul_cancel_left (ENNReal.ofReal_pos.2 hK).ne' ENNReal.ofReal_ne_top,
-    likelihood_def]
 
 /-- **Bayes' theorem for Gaussian noise.** For a probability prior, an a.e. measurable observation
 map `G`, noise `N(0, Γ)` with `Γ` positive definite and the Gaussian potential, `0 < Z(y) ≤ 1` and
