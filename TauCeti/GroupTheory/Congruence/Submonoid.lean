@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Submonoid.Operations
 public import Mathlib.GroupTheory.Congruence.Hom
+import Mathlib.Algebra.Group.Ext
 
 /-!
 # The quotient of a commutative semigroup by a subsemigroup
@@ -15,7 +16,9 @@ For a nonempty subsemigroup `S` of a commutative semigroup `M`, the congruence `
 relates `x` and `y` if `x * a = y * b` for some `a` and `b` in `S`. All elements of `S` have the
 same class, which is a unit for the multiplication of the quotient, so that the quotient is a
 commutative monoid even if `M` has no unit. It is the smallest congruence for which multiplication
-by elements of `S` does not change the class (`Subsemigroup.quotientCon_le_iff`).
+by elements of `S` does not change the class (`Subsemigroup.quotientCon_le_iff`). A multiplicative
+map to a monoid that is trivial on `S` factors uniquely through the quotient
+(`Subsemigroup.quotientConLift`, `Subsemigroup.quotientCon_hom_ext`).
 
 For a submonoid `S` of a commutative monoid `M`, the congruence `S.quotientCon` relates `x` and `y`
 if `x * a = y * b` for some `a` and `b` in `S`. It is the smallest congruence relating every element
@@ -29,6 +32,8 @@ by `Con.lift` and `Submonoid.quotientCon_le_ker_iff`.
   subsemigroup of a commutative semigroup.
 * `Subsemigroup.quotientConCommMonoid`, `AddSubsemigroup.quotientAddConAddCommMonoid`: the monoid
   structure on its quotient.
+* `Subsemigroup.quotientConLift`, `AddSubsemigroup.quotientAddConLift`: the homomorphism on the
+  quotient induced by a multiplicative map that is trivial on the subsemigroup.
 * `Submonoid.quotientCon`, `AddSubmonoid.quotientAddCon`: the congruence defined by a submonoid.
 * `Submonoid.quotientConCommGroup`, `AddSubmonoid.quotientAddConAddCommGroup`: the group structure
   on its quotient when every element of `M` has a multiple in `S`.
@@ -90,6 +95,15 @@ theorem quotientCon_le_iff {c : Con M} : S.quotientCon ≤ c ↔ ∀ a ∈ S, �
   obtain ⟨a, ha, b, hb, hab⟩ := quotientCon_rel_iff.1 hxy
   exact c.trans (c.symm (h a ha x)) (hab ▸ h b hb y)
 
+/-- A multiplicative map is compatible with `S.quotientCon`, and so factors through its quotient, if
+and only if multiplication by elements of `S` does not change its values. -/
+@[to_additive quotientAddCon_le_ker_iff
+  /-- An additive map is compatible with `S.quotientAddCon`, and so factors through its quotient, if
+and only if adding elements of `S` does not change its values. -/]
+theorem quotientCon_le_ker_iff {N : Type*} [Mul N] {f : M →ₙ* N} :
+    S.quotientCon ≤ Con.ker f ↔ ∀ a ∈ S, ∀ x, f (x * a) = f x := by
+  simp only [quotientCon_le_iff, Con.ker_rel]
+
 variable (S)
 
 /-- The quotient of a commutative semigroup by a nonempty subsemigroup `S` is a commutative monoid,
@@ -145,6 +159,32 @@ theorem isUnit_coe_quotientCon_iff {x : M} :
     exact ⟨y, (Con.coe_mul x y).symm.trans
       (coe_quotientCon_eq_one_iff.2 ⟨_, hy, mul_mem hy hy⟩)⟩
 
+variable {N : Type*} [MulOneClass N]
+
+variable (S) in
+/-- The homomorphism on the quotient by `S` induced by a multiplicative map that is trivial on
+`S`. -/
+@[to_additive quotientAddConLift
+  /-- The homomorphism on the quotient by `S` induced by an additive map that vanishes on `S`. -/]
+noncomputable def quotientConLift (f : M →ₙ* N) (hf : ∀ a ∈ S, f a = 1) :
+    S.quotientCon.Quotient →* N where
+  toFun x := Con.liftOn x f fun _ _ h ↦ (Con.ker_rel f).1 <|
+    quotientCon_le_ker_iff.2 (fun a ha x ↦ by rw [map_mul, hf a ha, mul_one]) h
+  map_one' := hf _ (Classical.arbitrary S).property
+  map_mul' x y := Con.induction_on₂ x y fun x y ↦ map_mul f x y
+
+@[to_additive (attr := simp) quotientAddConLift_coe]
+theorem quotientConLift_coe (f : M →ₙ* N) (hf : ∀ a ∈ S, f a = 1) (x : M) :
+    S.quotientConLift f hf (x : S.quotientCon.Quotient) = f x :=
+  (rfl)
+
+/-- Homomorphisms on the quotient by `S` that agree on the classes of elements of `M` are equal. -/
+@[to_additive quotientAddCon_hom_ext
+  /-- Homomorphisms on the quotient by `S` that agree on the classes of elements of `M` are
+equal. -/]
+theorem quotientCon_hom_ext {f g : S.quotientCon.Quotient →* N} (h : ∀ x : M, f x = g x) : f = g :=
+  MonoidHom.ext fun x ↦ Con.induction_on x h
+
 end Subsemigroup
 
 namespace Submonoid
@@ -175,7 +215,8 @@ theorem quotientCon_rel_iff {x y : M} : S.quotientCon x y ↔ ∃ a ∈ S, ∃ b
 @[to_additive quotientAddCon_zero_of_mem
   /-- The elements of `S` are related to `0`. -/]
 theorem quotientCon_one_of_mem {x : M} (hx : x ∈ S) : S.quotientCon x 1 :=
-  quotientCon_rel_iff.2 ⟨1, one_mem S, x, hx, by rw [mul_one, one_mul]⟩
+  have : Nonempty S.toSubsemigroup := ⟨1, one_mem S⟩
+  Subsemigroup.quotientCon_of_mem (S := S.toSubsemigroup) hx (one_mem S)
 
 /-- `S.quotientCon` is the smallest congruence relating every element of `S` to `1`. -/
 @[to_additive quotientAddCon_le_iff
@@ -204,11 +245,12 @@ multiple in `S`. -/
 lies in `S` for some `y`. -/]
 theorem isUnit_coe_quotientCon_iff {x : M} :
     IsUnit (x : S.quotientCon.Quotient) ↔ ∃ y, x * y ∈ S := by
-  rw [isUnit_iff_exists_inv]
-  refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun ⟨y, hy⟩ ↦ ⟨y, S.quotientCon.eq.2 (quotientCon_one_of_mem hy)⟩⟩
-  obtain ⟨y, rfl⟩ := Con.mk'_surjective y
-  obtain ⟨a, -, b, hb, h⟩ := quotientCon_rel_iff.1 (S.quotientCon.eq.1 hy)
-  exact ⟨y * a, by rw [← mul_assoc, h, one_mul]; exact hb⟩
+  have : Nonempty S.toSubsemigroup := ⟨1, one_mem S⟩
+  -- By definition `S.quotientCon` is the congruence of `S.toSubsemigroup`, and both monoid
+  -- structures on its quotient have the multiplication of `Con.hasMul`; so they are equal.
+  have h : S.quotientCon.monoid = S.toSubsemigroup.quotientConCommMonoid.toMonoid := Monoid.ext rfl
+  rw [h]
+  exact Subsemigroup.isUnit_coe_quotientCon_iff (S := S.toSubsemigroup)
 
 /-- If every element of `M` has a multiple in `S`, the quotient by `S.quotientCon` is a group. -/
 @[to_additive quotientAddConAddCommGroup

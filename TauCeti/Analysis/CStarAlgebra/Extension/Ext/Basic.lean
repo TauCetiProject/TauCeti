@@ -118,8 +118,9 @@ private theorem mk_add_mk_add_mk {t : Fin 3 → 𝓜(ℂ, J)} (ht : IsCuntzFamil
   obtain ⟨s, hs⟩ := exists_isCuntzFamily_fin_two 𝓜(ℂ, J)
   rw [mk_add_mk hs, mk_add_mk hs, mk_eq_mk_iff]
   have h := hs.busbySum_cons hs.toIsOrthogonalIsometryFamily ![τ₀, τ₁, τ₂]
-  simp only [Matrix.cons_val_zero, Fin.tail_def] at h
-  exact h ▸ (hs.cons hs).busbyStronglyEquivalent_busbySum ht fun _ ↦ .refl _
+  simp only [Matrix.cons_val_zero, Fin.tail_def, Matrix.cons_val_succ] at h
+  rw [← h]
+  exact (hs.cons hs).busbyStronglyEquivalent_busbySum ht fun _ ↦ .refl _
 
 @[no_expose] instance : AddCommSemigroup (BusbyClass A J) where
   add_comm := add_comm_aux
@@ -352,16 +353,9 @@ def lift {M : Type*} [AddCommMonoid M] (F : (A →⋆ₙₐ[ℂ] CoronaAlgebra J
         induction y with | mk σ
         rw [BusbyClass.mk_add_mk hs]
         exact hadd s hs τ σ }
-  have hf : ∀ x ∈ BusbyClass.splitSubsemigroup A J, f x = 0 := by
+  (BusbyClass.splitSubsemigroup A J).quotientAddConLift f <| by
     rintro _ ⟨τ, hτ, rfl⟩
     exact hsplit τ hτ
-  have hle : (BusbyClass.splitSubsemigroup A J).quotientAddCon ≤ AddCon.ker f :=
-    AddSubsemigroup.quotientAddCon_le_iff.2 fun a ha x ↦ by simp [hf a ha]
-  { toFun x := AddCon.liftOn x f fun _ _ h ↦ (AddCon.ker_rel f).1 (hle h)
-    map_zero' := by
-      rw [← mk_zero]
-      exact hsplit 0 .zero
-    map_add' x y := AddCon.induction_on₂ x y fun x y ↦ map_add f x y }
 
 @[simp]
 theorem lift_mk {M : Type*} [AddCommMonoid M] (F : (A →⋆ₙₐ[ℂ] CoronaAlgebra J) → M)
@@ -370,13 +364,13 @@ theorem lift_mk {M : Type*} [AddCommMonoid M] (F : (A →⋆ₙₐ[ℂ] CoronaAl
       F (hs.busbySum ![τ, σ]) = F τ + F σ)
     (hsplit : ∀ τ, BusbySplit τ → F τ = 0) (τ : A →⋆ₙₐ[ℂ] CoronaAlgebra J) :
     lift F hF hadd hsplit (mk τ) = F τ :=
-  (rfl)
+  AddSubsemigroup.quotientAddConLift_coe _ _ (BusbyClass.mk τ)
 
 /-- Homomorphisms on the Ext monoid that agree on the classes of Busby invariants are equal. -/
 @[ext]
 theorem hom_ext {M : Type*} [AddZeroClass M] {f g : CStarExt A J →+ M}
     (h : ∀ τ, f (mk τ) = g (mk τ)) : f = g :=
-  AddMonoidHom.ext fun x ↦ by induction x with | mk τ => exact h τ
+  AddSubsemigroup.quotientAddCon_hom_ext <| BusbyClass.mk_surjective.forall.2 h
 
 /-! ### Functoriality in the quotient algebra -/
 
