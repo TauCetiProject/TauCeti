@@ -32,6 +32,9 @@ crystal lattices, for example in the tensor product rule for crystal bases.
   semiring, the image of an element of `𝔪` is a generic quantum parameter if it is nonzero.
 * `TauCeti.hasLeadingZPow_quantumInteger`, `TauCeti.hasLeadingZPow_quantumFactorial`,
   `TauCeti.hasLeadingZPow_quantumBinomial`: the leading terms above.
+* `TauCeti.sum_range_pow_two_mul_sub_one_mem`,
+  `TauCeti.prod_inv_sum_range_pow_two_mul_sub_one_mem`: for `p` in the image of `𝔪` in `K`, the sums
+  `1 + p² + ⋯ + p^(2s)` and the products of their inverses are congruent to `1` modulo this image.
 
 ## References
 
@@ -56,6 +59,31 @@ theorem isGenericQuantumParameter_map_of_mem_maximalIdeal {S : Type*} [Semiring 
   have : Nontrivial S := nontrivial_of_ne _ _ ht
   isGenericQuantumParameter_iff.mpr ⟨ht, fun n hn h =>
     f.map_ne_one_of_mem_maximalIdeal (Ideal.pow_mem_of_mem _ htm n hn) (by rw [map_pow, h])⟩
+
+/-- If `p` is the image of an element of `𝔪`, then `1 + p² + ⋯ + p^(2n)`, which is `p ^ n` times the
+quantum integer `[n + 1]_p` if `p ≠ p⁻¹`, is congruent to `1` modulo the image of `𝔪`. -/
+theorem sum_range_pow_two_mul_sub_one_mem {p : K}
+    (hp : p ∈ IsLocalization.coeSubmodule K (maximalIdeal O)) (n : ℕ) :
+    ∑ k ∈ Finset.range (n + 1), p ^ (2 * k) - 1 ∈
+      IsLocalization.coeSubmodule K (maximalIdeal O) := by
+  obtain ⟨t, ht, rfl⟩ := (IsLocalization.mem_coeSubmodule K _).1 hp
+  rw [IsLocalization.mem_coeSubmodule]
+  refine ⟨∑ k ∈ Finset.range n, t ^ (2 * (k + 1)), sum_mem fun k _ =>
+    Ideal.pow_mem_of_mem _ ht _ (by omega), ?_⟩
+  simp [Finset.sum_range_succ']
+
+/-- If `p` is the image of an element of `𝔪`, then the product of the inverses of
+`1 + p² + ⋯ + p^(2s)`, over `s < n`, is congruent to `1` modulo the image of `𝔪`. -/
+theorem prod_inv_sum_range_pow_two_mul_sub_one_mem {p : K}
+    (hp : p ∈ IsLocalization.coeSubmodule K (maximalIdeal O)) (n : ℕ) :
+    ∏ s ∈ Finset.range n, (∑ k ∈ Finset.range (s + 1), p ^ (2 * k))⁻¹ - 1 ∈
+      IsLocalization.coeSubmodule K (maximalIdeal O) := by
+  have h1 : algebraMap O K 1 ≠ 0 := by simp
+  have h (s : ℕ) : HasLeadingZPow (1 : O) 0 (∑ k ∈ Finset.range (s + 1), p ^ (2 * k))⁻¹ := by
+    simpa using ((hasLeadingZPow_zero_iff_sub_one_mem h1).2
+      (sum_range_pow_two_mul_sub_one_mem hp s)).inv
+  rw [← hasLeadingZPow_zero_iff_sub_one_mem h1]
+  simpa using HasLeadingZPow.prod h1 (Finset.range n) (d := fun _ => 0) fun s _ => h s
 
 section Quantum
 
