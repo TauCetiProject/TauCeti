@@ -9,23 +9,33 @@ public import Mathlib.Data.EReal.Inv
 public import Mathlib.Basic.ENNReal.Action
 
 /-!
-# The extended real numbers as a module over the nonnegative real numbers
+# The actions of the nonnegative real numbers on the extended real numbers
 
-Nonnegative real numbers act on `EReal` by multiplication, `c • x = c * x`. This is a module
-structure: a finite nonnegative factor distributes over every sum of extended real numbers,
-including `⊤ + ⊥ = ⊥`. It gives a meaning to `ConvexOn ℝ≥0` and `ConcaveOn ℝ≥0` for functions with
-values in `[-∞, ∞]`.
+The elements of `ℝ≥0∞` act on `EReal` by multiplication, `c • x = c * x`, and the elements of `ℝ≥0`
+act by restriction. The action of `ℝ≥0` is a module structure: a finite nonnegative factor
+distributes over every sum of extended real numbers, including `⊤ + ⊥ = ⊥`. These actions give a
+meaning to `ConvexOn` and `ConcaveOn`, with weights in `ℝ≥0` or in `ℝ≥0∞`, for functions with values
+in `[-∞, ∞]`.
 
-There is no such module structure over `ℝ`, since `(-1) * (⊤ + ⊥) = ⊤` and
-`(-1) * ⊤ + (-1) * ⊥ = ⊥`, nor over `ℝ≥0∞`, since `∞ * (1 + (-1)) = 0` and
-`∞ * 1 + ∞ * (-1) = ⊥`.
+The action of `ℝ≥0∞` is not a module structure, since `∞ * (1 + (-1)) = 0` and
+`∞ * 1 + ∞ * (-1) = ⊥`. The infinite factor distributes over the sums of nonnegative numbers
+(`EReal.left_distrib_of_nonneg`), and a finite one over all sums (`EReal.ennreal_smul_add`). There
+is no module structure over `ℝ` either, since `(-1) * (⊤ + ⊥) = ⊤` and
+`(-1) * ⊤ + (-1) * ⊥ = ⊥`.
+
+## Implementation notes
+
+Mathlib restricts every action of `ℝ≥0∞` to an action of `ℝ≥0`. The module structure over `ℝ≥0` is
+built on this restriction, so that `EReal` has only one action of `ℝ≥0` and `ENNReal.smul_def`
+applies to it.
 
 ## Provenance
 
-The action is the one of Statlib (https://github.com/stat-lib/statlib), commit
+The actions are those of Statlib (https://github.com/stat-lib/statlib), commit
 `8c95743db43600d829d675bf3f8675be65e1ef10`, Apache 2.0, Copyright (c) 2025 Gaëtan Serré:
-file `Statlib/ForMathlib/EReal.lean` by Gaëtan Serré, declarations `instance : SMul ℝ≥0 EReal` and
-`EReal.smul_nnreal_eq_mul`. The module structure and its compatibility with the order are new.
+file `Statlib/ForMathlib/EReal.lean` by Gaëtan Serré, declarations `instance : SMul ℝ≥0 EReal`,
+`instance : SMul ℝ≥0∞ EReal`, `EReal.smul_nnreal_eq_mul` and `EReal.smul_ennreal_eq_mul`. The laws
+of the actions and their compatibility with the order are new.
 -/
 
 public section
@@ -34,25 +44,62 @@ open scoped ENNReal NNReal
 
 namespace EReal
 
-/-- Nonnegative real numbers act on the extended real numbers by multiplication. -/
-noncomputable instance instSMulNNReal : SMul ℝ≥0 EReal where
-  smul c x := ((c : ℝ) : EReal) * x
+/-! ### The action of `ℝ≥0∞` -/
+
+/-- Extended nonnegative real numbers act on the extended real numbers by multiplication. -/
+noncomputable instance instSMulENNReal : SMul ℝ≥0∞ EReal where
+  smul c x := (c : EReal) * x
+
+/-- The action of an element of `ℝ≥0∞` on `EReal` is the multiplication by this element. -/
+theorem ennreal_smul_def (c : ℝ≥0∞) (x : EReal) : c • x = (c : EReal) * x := (rfl)
+
+/-- The multiplication of extended real numbers by elements of `ℝ≥0∞` is an action, and it preserves
+`0`. It is not a module structure, since `∞ • (1 + (-1)) = 0` and `∞ • 1 + ∞ • (-1) = ⊥`. -/
+noncomputable instance instMulActionWithZeroENNReal : MulActionWithZero ℝ≥0∞ EReal where
+  one_smul x := by simp [ennreal_smul_def]
+  mul_smul a b x := by simp only [ennreal_smul_def, coe_ennreal_mul, mul_assoc]
+  smul_zero c := by simp [ennreal_smul_def]
+  zero_smul x := by simp [ennreal_smul_def]
+
+/-- The action of `ℝ≥0∞` on `EReal` extends its action on itself. -/
+@[norm_cast]
+theorem coe_ennreal_smul (c x : ℝ≥0∞) : ((c • x : ℝ≥0∞) : EReal) = c • (x : EReal) := by
+  rw [ennreal_smul_def, smul_eq_mul, coe_ennreal_mul]
+
+/-- The action of `ℝ≥0∞` on `EReal` is additive in the scalar, also for infinite scalars. -/
+theorem ennreal_add_smul (a b : ℝ≥0∞) (x : EReal) : (a + b) • x = a • x + b • x := by
+  simpa only [ennreal_smul_def, coe_ennreal_add] using
+    right_distrib_of_nonneg (coe_ennreal_nonneg a) (coe_ennreal_nonneg b)
+
+/-- A finite element of `ℝ≥0∞` distributes over every sum in `EReal`. -/
+theorem ennreal_smul_add {c : ℝ≥0∞} (hc : c ≠ ∞) (x y : EReal) :
+    c • (x + y) = c • x + c • y := by
+  simpa only [ennreal_smul_def] using
+    left_distrib_of_nonneg_of_ne_top (coe_ennreal_nonneg c) (mt coe_ennreal_eq_top_iff.1 hc) x y
+
+/-- The action of `ℝ≥0∞` on `EReal` is monotone in the extended real number, and monotone in the
+scalar for a nonnegative extended real number. -/
+instance instIsOrderedModuleENNReal : IsOrderedModule ℝ≥0∞ EReal where
+  smul_le_smul_of_nonneg_left c _ _ _ h := by
+    simpa only [ennreal_smul_def] using mul_le_mul_of_nonneg_left h (coe_ennreal_nonneg c)
+  smul_le_smul_of_nonneg_right x hx _ _ h := by
+    simpa only [ennreal_smul_def] using
+      mul_le_mul_of_nonneg_right (coe_ennreal_le_coe_ennreal_iff.2 h) hx
+
+/-! ### The module structure over `ℝ≥0` -/
+
+/-- The extended real numbers are a module over the nonnegative real numbers. The action is the
+restriction of the action of `ℝ≥0∞`. -/
+noncomputable instance instModuleNNReal : Module ℝ≥0 EReal where
+  toMulAction := inferInstance
+  smul_zero c := smul_zero (c : ℝ≥0∞)
+  smul_add c := ennreal_smul_add ENNReal.coe_ne_top
+  add_smul a b x := by simp only [ENNReal.smul_def, ENNReal.coe_add, ennreal_add_smul]
+  zero_smul x := by rw [ENNReal.smul_def, ENNReal.coe_zero, zero_smul]
 
 /-- The action of a nonnegative real number on `EReal` is the multiplication by this number. -/
-theorem nnreal_smul_def (c : ℝ≥0) (x : EReal) : c • x = ((c : ℝ) : EReal) * x := (rfl)
-
-/-- The extended real numbers are a module over the nonnegative real numbers. -/
-noncomputable instance instModuleNNReal : Module ℝ≥0 EReal where
-  one_smul x := by simp [nnreal_smul_def]
-  mul_smul a b x := by simp only [nnreal_smul_def, NNReal.coe_mul, coe_mul, mul_assoc]
-  smul_zero c := by simp [nnreal_smul_def]
-  smul_add c x y := by
-    simpa only [nnreal_smul_def] using
-      left_distrib_of_nonneg_of_ne_top (EReal.coe_nonneg.2 c.coe_nonneg) (coe_ne_top _) x y
-  add_smul a b x := by
-    simpa only [nnreal_smul_def, NNReal.coe_add, coe_add] using
-      right_distrib_of_nonneg (EReal.coe_nonneg.2 a.coe_nonneg) (EReal.coe_nonneg.2 b.coe_nonneg)
-  zero_smul x := by simp [nnreal_smul_def]
+theorem nnreal_smul_def (c : ℝ≥0) (x : EReal) : c • x = ((c : ℝ) : EReal) * x := by
+  rw [ENNReal.smul_def, ennreal_smul_def, coe_nnreal_eq_coe_real]
 
 /-- The action of `ℝ≥0` on `EReal` extends its action on `ℝ`. -/
 @[simp, norm_cast]

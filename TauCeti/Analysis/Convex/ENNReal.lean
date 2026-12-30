@@ -12,7 +12,13 @@ import TauCeti.Topology.Instances.ENNReal.Dense
 import TauCeti.Topology.Instances.EReal.Affine
 
 /-!
-# Concave functions on `[0, ∞]`
+# Convexity and `[0, ∞]`
+
+Convexity with weights in `ℝ≥0∞` is convexity with weights in `ℝ≥0`, since two weights with sum `1`
+are finite. This is `ENNReal.convex_iff` for sets, and `ENNReal.convexOn_iff` and
+`ENNReal.concaveOn_iff` for functions, for example with values in `ℝ≥0∞` or in `EReal`. So a concave
+function with weights in `ℝ≥0`, such as the logarithm on `[0, ∞]`, can be used on a set of measures
+or of functions which is convex with weights in `ℝ≥0∞`.
 
 A continuous function `f : [0, ∞] → [-∞, ∞]` which is finite on `(0, ∞)` is concave, with weights
 in `ℝ≥0`, if and only if the real function which it defines on `(0, ∞)` is concave
@@ -25,6 +31,40 @@ public section
 
 open Filter Set
 open scoped ENNReal NNReal Topology
+
+namespace ENNReal
+
+/-- Two elements of `ℝ≥0∞` with sum `1` are the images of two elements of `ℝ≥0` with sum `1`. -/
+private theorem forall_add_eq_one_iff {p : ℝ≥0∞ → ℝ≥0∞ → Prop} :
+    (∀ ⦃a b : ℝ≥0∞⦄, 0 ≤ a → 0 ≤ b → a + b = 1 → p a b) ↔
+      ∀ ⦃a b : ℝ≥0⦄, 0 ≤ a → 0 ≤ b → a + b = 1 → p a b := by
+  refine ⟨fun h a b _ _ hab ↦ h zero_le zero_le (by exact_mod_cast hab), fun h a b _ _ hab ↦ ?_⟩
+  obtain ⟨ha, hb⟩ := add_ne_top.1 (hab ▸ one_ne_top)
+  lift a to ℝ≥0 using ha
+  lift b to ℝ≥0 using hb
+  exact h zero_le zero_le (by exact_mod_cast hab)
+
+variable {E β : Type*} [AddCommMonoid E] [MulAction ℝ≥0∞ E] {s : Set E}
+
+/-- A set is convex with weights in `ℝ≥0∞` if and only if it is convex with weights in `ℝ≥0`. -/
+protected theorem convex_iff : Convex ℝ≥0∞ s ↔ Convex ℝ≥0 s :=
+  forall₂_congr fun _ _ ↦ forall₂_congr fun _ _ ↦ forall_add_eq_one_iff
+
+variable [AddCommMonoid β] [PartialOrder β] [MulAction ℝ≥0∞ β] {f : E → β}
+
+/-- A function is convex with weights in `ℝ≥0∞` if and only if it is convex with weights in
+`ℝ≥0`. -/
+protected theorem convexOn_iff : ConvexOn ℝ≥0∞ s f ↔ ConvexOn ℝ≥0 s f :=
+  and_congr ENNReal.convex_iff <|
+    forall₂_congr fun _ _ ↦ forall₂_congr fun _ _ ↦ forall_add_eq_one_iff
+
+/-- A function is concave with weights in `ℝ≥0∞` if and only if it is concave with weights in
+`ℝ≥0`. -/
+protected theorem concaveOn_iff : ConcaveOn ℝ≥0∞ s f ↔ ConcaveOn ℝ≥0 s f :=
+  and_congr ENNReal.convex_iff <|
+    forall₂_congr fun _ _ ↦ forall₂_congr fun _ _ ↦ forall_add_eq_one_iff
+
+end ENNReal
 
 /-- For a function `f` on `[0, ∞]` with real values on `(0, ∞)` given by a function `g`, a concavity
 inequality for `f` between two points of `(0, ∞)` is the one for `g`. -/
