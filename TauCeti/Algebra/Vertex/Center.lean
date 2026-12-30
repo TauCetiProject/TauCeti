@@ -8,12 +8,16 @@ module
 public import TauCeti.Algebra.Vertex.Borcherds.Basic
 public import TauCeti.Algebra.Vertex.SkewSymmetry
 public import Mathlib.RingTheory.Derivation.Basic
+import TauCeti.RingTheory.Semisimple.CentralCharacter
 
 /-!
 # The center of a formal vertex algebra
 
 The center consists of states killed by all nonnegative products. Its multiplication is the
-negative-one product and translation is a derivation. The finite-sum proofs follow the
+negative-one product and translation is a derivation. The vertex algebra is a module over its
+center, a central state acting by its negative-one mode, and this action has values in the center
+of the algebra of the endomorphisms commuting with it
+(`TauCeti.FormalVertexAxioms.centerEndHom`). The finite-sum proofs follow the
 commutative vertex algebra arguments in Fedor K. Popov and Leonardo Rastelli's Lean_VOA,
 `VOA/Core/Commutativity.lean`, revision faedf8eb9e3fe275d3ac09e645aac694e496e965.
 The native statements retain the arbitrary commutative scalar ring and use unique divisibility
@@ -144,6 +148,78 @@ instance : Algebra R A.center :=
 theorem coe_algebraMap_center (r : R) :
     ((algebraMap R A.center r : A.center) : V) = r • A.vacuum := by
   simp only [Algebra.algebraMap_eq_smul_one, Submodule.coe_smul, coe_center_one]
+
+/-! ### The vertex algebra as a module over its center -/
+
+omit [HasUniqueDiv V] in
+/-- A central state `z` acts on the vertex algebra by its negative-one mode `z₍₋₁₎`. -/
+instance : SMul A.center V where
+  smul z v := ((A.field z)[[-1]]) v
+
+omit [HasUniqueDiv V] in
+/-- A central state acts on the vertex algebra by its negative-one mode. -/
+theorem center_smul_def (z : A.center) (v : V) : z • v = ((A.field z)[[-1]]) v :=
+  (rfl)
+
+/-- A formal vertex algebra is a module over its center, a central state `z` acting by its
+negative-one mode `z₍₋₁₎`. On the center itself this is multiplication. -/
+instance : Module A.center V where
+  one_smul v := by simp [center_smul_def]
+  mul_smul z w v := by
+    -- move the central states to the right, where the product is associative
+    rw [center_smul_def, center_smul_def, center_smul_def,
+      A.ncoeff_neg_one_field_apply_comm (z * w).property (v := v), coe_center_mul,
+      A.ncoeff_neg_one_field_apply_comm z.property (v := w),
+      ← A.ncoeff_neg_one_field_apply_assoc v w z.property,
+      ← A.ncoeff_neg_one_field_apply_comm z.property (v := ((A.field v)[[-1]]) w),
+      A.ncoeff_neg_one_field_apply_comm w.property (v := v)]
+  smul_zero z := by simp [center_smul_def]
+  smul_add z v w := by simp [center_smul_def]
+  add_smul z w v := by simp [center_smul_def]
+  zero_smul v := by simp [center_smul_def]
+
+omit [HasUniqueDiv V] in
+/-- On the vacuum a central state acts by creating itself. -/
+@[simp]
+theorem center_smul_vacuum (z : A.center) : z • A.vacuum = z := by
+  rw [center_smul_def, A.ncoeff_neg_one_field_apply_vacuum]
+
+/-- The action of the center on itself is its multiplication, so the inclusion of the center is a
+homomorphism of modules over it. -/
+@[simp]
+theorem center_smul_coe (z w : A.center) : z • (w : V) = (z * w : A.center) := by
+  rw [center_smul_def, coe_center_mul]
+
+/-- The action of the center is compatible with the scalars. -/
+instance : IsScalarTower R A.center V where
+  smul_assoc r z v := by simp [center_smul_def]
+
+/-- The action of the center, with values in the center of the algebra of the endomorphisms of the
+vertex algebra that commute with it. -/
+def centerEndHom : A.center →ₐ[R] Subalgebra.center R (Module.End A.center V) :=
+  (centerToCenterEnd R A.center V).comp (Subalgebra.centerEquivSelf R A.center).symm
+
+/-- The endomorphism attached to a central state is its action. -/
+@[simp]
+theorem coe_centerEndHom_apply (z : A.center) (v : V) :
+    (A.centerEndHom z : Module.End A.center V) v = z • v := by
+  rw [centerEndHom, AlgHom.comp_apply, coe_centerToCenterEnd_apply, centerToEnd_apply,
+    AlgEquiv.coe_toAlgHom, Subalgebra.coe_centerEquivSelf_symm_apply]
+
+/-- The action of a central state `z` and an endomorphism `φ` of the vertex algebra over its center
+differ by an endomorphism that kills the vacuum exactly when `φ|0⟩ = z`. -/
+theorem centerEndHom_sub_mem_torsionOf_vacuum_iff {z : A.center} {φ : Module.End A.center V} :
+    (A.centerEndHom z : Module.End A.center V) - φ ∈
+        Ideal.torsionOf (Module.End A.center V) V A.vacuum ↔ φ A.vacuum = z := by
+  rw [Ideal.mem_torsionOf_iff, Module.End.smul_def, LinearMap.sub_apply, coe_centerEndHom_apply,
+    center_smul_vacuum, sub_eq_zero, eq_comm]
+
+/-- The action of a central state kills the vacuum exactly when the state is zero. -/
+theorem centerEndHom_mem_torsionOf_vacuum_iff {z : A.center} :
+    (A.centerEndHom z : Module.End A.center V) ∈
+        Ideal.torsionOf (Module.End A.center V) V A.vacuum ↔ z = 0 := by
+  have h := A.centerEndHom_sub_mem_torsionOf_vacuum_iff (z := z) (φ := 0)
+  rwa [sub_zero, LinearMap.zero_apply, eq_comm, ZeroMemClass.coe_eq_zero] at h
 
 /-- The canonical derivation on the commutative center algebra is translation. -/
 def centerDerivation : Derivation R A.center A.center where

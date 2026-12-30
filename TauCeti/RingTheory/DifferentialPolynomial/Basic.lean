@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Derivation
+import TauCeti.RingTheory.MvPolynomial.Rescale
 
 /-!
 # Differential polynomials
@@ -38,6 +39,9 @@ also differentiate the base coordinates.
 * `TauCeti.DifferentialPolynomial.map_lift`: substitution is natural in the differential algebra.
 * `TauCeti.DifferentialPolynomial.lift_injective_of_forall_eq_X`: a criterion for injectivity of
   substitution.
+* `TauCeti.DifferentialPolynomial.lift_bijective_of_forall_eq_succ_nsmul_X`: if the factorials are
+  units, a polynomial algebra with a derivation for which the indeterminates are divided derivatives
+  is freely generated as a differential algebra.
 * `TauCeti.DifferentialPolynomial.lift_sq_sub_deriv_injective`: the Miura substitution
   `yⱼ ↦ yⱼ² - yⱼ'` is injective.
 -/
@@ -174,6 +178,33 @@ theorem lift_injective_of_forall_eq_X {σ : Type*}
   refine .of_comp (f := φ) ?_
   rw [← AlgHom.coe_comp, ← h]
   exact rename_injective e he
+
+/-- **Divided derivatives are free coordinates.** Suppose that the factorials are units in `k`, and
+let `δ` be a derivation of a polynomial algebra that maps `X (e (j, n))` to
+`(n + 1) • X (e (j, n + 1))`, for a bijection `e` of the indices, so that the indeterminate
+`X (e (j, n))` is the divided derivative `δⁿ (X (e (j, 0))) / n!`. Then the polynomial algebra is
+freely generated as a differential algebra by the indeterminates `X (e (j, 0))`: substitution of
+this family is bijective. -/
+theorem lift_bijective_of_forall_eq_succ_nsmul_X {σ : Type*}
+    (hk : ∀ n : ℕ, IsUnit (n.factorial : k))
+    {δ : Derivation k (MvPolynomial σ k) (MvPolynomial σ k)} (e : ι × ℕ ≃ σ)
+    (hδ : ∀ p, δ (X (e p)) = (p.2 + 1) • X (e (p.1, p.2 + 1))) :
+    Function.Bijective (lift δ fun j ↦ X (e (j, 0))) := by
+  have hδn (j : ι) (n : ℕ) : δ^[n] (X (e (j, 0))) = n.factorial • X (e (j, n)) := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [Function.iterate_succ_apply', ih, map_nsmul, hδ, smul_smul, Nat.factorial_succ,
+        mul_comm n.factorial]
+  -- substitution rescales `yⱼ⁽ⁿ⁾` by the unit `n!` and renames the indeterminates along `e`
+  have h : lift δ (fun j ↦ X (e (j, 0))) =
+      ((rescaleEquiv fun p : ι × ℕ ↦ (hk p.2).unit).trans (renameEquiv k e) : _ →ₐ[k] _) :=
+    algHom_ext fun ⟨j, n⟩ ↦ by
+      simp only [lift_X, hδn, AlgEquiv.coe_toAlgHom, AlgEquiv.trans_apply, rescaleEquiv_apply,
+        rescale_X, IsUnit.unit_spec, map_mul, renameEquiv_apply, rename_X, nsmul_eq_mul,
+        map_natCast]
+  rw [h, AlgEquiv.coe_toAlgHom]
+  exact AlgEquiv.bijective _
 
 /-- **The Miura substitution is injective.** The elements `yⱼ² - yⱼ'` and their derivatives are
 algebraically independent. -/
