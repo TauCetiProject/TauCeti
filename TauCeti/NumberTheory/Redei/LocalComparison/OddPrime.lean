@@ -128,8 +128,10 @@ private theorem exists_conj_of_dvd (h : IsRedeiAdmissible a b c) (hL : Module.fi
     have hα0 : α = 0 := self_eq_neg.mp hτα
     refine ha ⟨0, ?_⟩
     simpa [hα0] using hα.symm
-  obtain ⟨β', hβ', hβτ, -, hβN⟩ := hF.exists_conj hα hτα hβ
-  obtain ⟨γ', hγ', hγτ, hγτ', hγN⟩ := hF'.exists_conj hα hτα hγ
+  obtain ⟨β', hβ', hβτ, -, hβN⟩ :=
+    exists_conj_mul_eq_of_sq_eq (isConicFieldOf_iff.mp hF).2.1 hα hτα hβ
+  obtain ⟨γ', hγ', hγτ, hγτ', hγN⟩ :=
+    exists_conj_mul_eq_of_sq_eq (isConicFieldOf_iff.mp hF').2.1 hα hτα hγ
   have hx : (γ : L) * τ γ = algebraMap ℚ L (c * z' ^ 2) := by rw [hγτ', hγN]
   exact ⟨v, τ, β', γ', hPp, hτ, hβτ, hγτ, hβ', hγ', hβN, hγN, hN,
     v.inertiaDeg_eq_one_of_odd_padicValRat hL hN hx,
@@ -151,11 +153,11 @@ private theorem finprod_eq_one_iff_of_dvd (h : IsRedeiAdmissible a b c) (hp2 : p
   obtain ⟨v, τ, β', γ', hvp, hτ, hβτ, hγτ, -, -, hβN, hγN, hN, hf, hγodd⟩ :=
     h.exists_conj_of_dvd hL hα htop hβ hγ hF.isConicFieldOf hF' hpc
   have hbsq : IsSquare (algebraMap L (v.adicCompletion L) (algebraMap ℚ L b)) :=
-    isSquare_algebraMap_adicCompletion_of_conicSymbol_eq_one hp2 h.conicSymbol_eq_one₂₃
+    isSquare_algebraMap_adicCompletion_rat_of_conicSymbol_eq_one hp2 h.conicSymbol_eq_one₂₃
       (by simp [padicValInt.eq_zero_of_not_dvd hpb])
       ((Rat.odd_padicValRat_intCast_iff_dvd_of_squarefree h.squarefree₃).mpr hpc)
   have hev := hF.even_log_valuation_add_mul hp2 ha hpb hα htop v
-  rw [v.finprod_hilbertSymbol_eq_ite hL hτ hβτ hγτ,
+  rw [v.finprod_hilbertSymbol_rat_eq_ite hL hτ hβτ hγτ,
     hF.isConicFieldOf.splitDefect_eq_zero_iff_isSquare v hp2 hα htop ha hf hev (.inl hbsq), ← hβ,
     ← v.unitAtFinitePlace_apply, Units.isSquare_coe_iff]
   rw [← hβ] at hev
@@ -209,7 +211,7 @@ private theorem finprod_eq_one_iff_of_dvd_of_dvd (h : IsRedeiAdmissible a b c) (
     simpa using hodd h.squarefree₃ hpc one_ne_zero
   have hz := hF.z_ne_zero ha
   have hz' := hF'.z_ne_zero ha
-  rw [v.finprod_hilbertSymbol_eq_ite hL hτ hβτ hγτ, ite_eq_right hv]
+  rw [v.finprod_hilbertSymbol_rat_eq_ite hL hτ hβτ hγτ, ite_eq_right hv]
   refine hilbertSymbol_unitAtFinitePlace_mul_eq_one_iff (v.valuation_two_eq_one hp2)
     (h.hilbertSymbol_norm_eq_one v hz hz' hβN hγN)
     (by simpa only [Units.val_mul, hβN] using hodd h.squarefree₂ hpb hz)
