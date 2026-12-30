@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.PathLift
 import Mathlib.Algebra.Order.Group.Pointwise.Bounds
-import Mathlib.Topology.Algebra.Group.Order
+import TauCeti.Geometry.Manifold.ContMDiff.Curve
+import TauCeti.Topology.Algebra.Order.Group
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Maximal horizontal lifts and compact extension
@@ -46,6 +48,10 @@ and eventually leaves every compact subset of `P` there; if it stays in one comp
 Only continuity of the velocity of `γ` enters, so a `C¹` path whose velocity is not itself `C¹`
 is allowed.
 
+The definitions, the order of the results and their proofs mirror those for maximal solutions of
+ODEs in `TauCeti.Analysis.ODE.Maximal` (`TauCeti.odeMaximalInterval`,
+`TauCeti.odeMaximalSolution`), with horizontal lifts in place of solutions.
+
 ## Main definitions
 
 * `TauCeti.maximalHorizontalLiftInterval`: the maximal interval of horizontal lifts of `γ`
@@ -66,7 +72,8 @@ is allowed.
   `TauCeti.exists_lt_isHorizontalLiftOn_of_mapClusterPt` and their compact versions
   `TauCeti.exists_gt_isHorizontalLiftOn_of_frequently_mem`,
   `TauCeti.exists_lt_isHorizontalLiftOn_of_frequently_mem`: a horizontal lift accumulating at a
-  point, or returning to a compact set, near a finite endpoint of `T` extends past it.
+  point, or returning to a compact set, near a finite endpoint of its interval of definition
+  lying in `T` extends past it.
 * `TauCeti.eventually_notMem_nhdsLT_maximalHorizontalLift` and
   `TauCeti.eventually_notMem_nhdsGT_maximalHorizontalLift`: the escape lemma at a finite endpoint
   of the maximal interval lying in `T`.
@@ -81,6 +88,9 @@ is allowed.
 * G. Teschl, *Ordinary Differential Equations and Dynamical Systems*, Graduate Studies in
   Mathematics 140, American Mathematical Society (2012), §2.6, Theorem 2.13 and Corollary 2.15
   (maximal solutions and the escape from compact sets), whose argument is followed here.
+* [michaellee94, mathlib4#26413: _Existence of maximal solutions for ODEs meeting
+  Picard--Lindelöf conditions_](https://github.com/leanprover-community/mathlib4/pull/26413),
+  for the maximal-solution and maximal-domain API direction.
 -/
 
 public section
@@ -161,17 +171,23 @@ theorem self_mem_maximalHorizontalLiftInterval_of_nonempty
   obtain ⟨_, c, a, b, hT, hc, hx, h₀, -⟩ := h
   exact ⟨c, a, b, hT, hc, hx, h₀, h₀⟩
 
+/-- Reversing in time a horizontal lift which witnesses
+`-t ∈ maximalHorizontalLiftInterval f D γ T t₀ x₀` gives one which witnesses
+`t ∈ maximalHorizontalLiftInterval f D (fun u ↦ γ (-u)) (-T) (-t₀) x₀`. -/
+private theorem maximalHorizontalLiftInterval_neg_witness (hT : Ioo a b ⊆ T)
+    (hc : IsHorizontalLiftOn f D γ c (Ioo a b)) (hx : c t₀ = x₀) (h₀ : t₀ ∈ Ioo a b)
+    (ht : -t ∈ Ioo a b) :
+    Ioo (-b) (-a) ⊆ -T ∧
+      IsHorizontalLiftOn f D (fun u ↦ γ (-u)) (fun u ↦ c (-u)) (Ioo (-b) (-a)) ∧
+      c (-(-t₀)) = x₀ ∧ -t₀ ∈ Ioo (-b) (-a) ∧ t ∈ Ioo (-b) (-a) :=
+  ⟨by simpa only [neg_Ioo] using neg_subset_neg.2 hT, hc.comp_neg_Ioo, by rwa [neg_neg],
+    ⟨neg_lt_neg h₀.2, neg_lt_neg h₀.1⟩, ⟨by linarith [ht.2], by linarith [ht.1]⟩⟩
+
 private theorem neg_maximalHorizontalLiftInterval_subset :
     -maximalHorizontalLiftInterval f D γ T t₀ x₀ ⊆
-      maximalHorizontalLiftInterval f D (fun t ↦ γ (-t)) (-T) (-t₀) x₀ := by
-  intro t ht
-  obtain ⟨c, a, b, hT, hc, hx, h₀, ht⟩ := Set.mem_neg.1 ht
-  refine ⟨fun u ↦ c (-u), -b, -a, ?_, ?_, by simpa using hx, ⟨neg_lt_neg h₀.2, neg_lt_neg h₀.1⟩,
-    ⟨by linarith [ht.2], by linarith [ht.1]⟩⟩
-  · rw [← neg_Ioo]
-    exact neg_subset_neg.2 hT
-  · rw [← neg_Ioo]
-    exact hc.comp_neg
+      maximalHorizontalLiftInterval f D (fun t ↦ γ (-t)) (-T) (-t₀) x₀ := fun _ ht ↦
+  let ⟨c, a, b, hT, hc, hx, h₀, ht⟩ := Set.mem_neg.1 ht
+  ⟨fun u ↦ c (-u), -b, -a, maximalHorizontalLiftInterval_neg_witness hT hc hx h₀ ht⟩
 
 /-- **Time reversal of the maximal interval.** The maximal interval of the reversed path
 `t ↦ γ (-t)` on `-T` through `x₀` at time `-t₀` is the negation of that of `γ` on `T` through `x₀`
@@ -186,17 +202,10 @@ theorem neg_maximalHorizontalLiftInterval :
 /-- The maximal interval contains an open interval around `t₀` with the same right endpoint. -/
 theorem exists_Ioo_subset_maximalHorizontalLiftInterval_of_isLUB
     (hb : IsLUB (maximalHorizontalLiftInterval f D γ T t₀ x₀) b) :
-    ∃ a < t₀, t₀ < b ∧ Ioo a b ⊆ maximalHorizontalLiftInterval f D γ T t₀ x₀ := by
-  have h₀ := self_mem_maximalHorizontalLiftInterval_of_nonempty hb.nonempty
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp isOpen_maximalHorizontalLiftInterval t₀ h₀
-  rw [Real.ball_eq_Ioo] at hball
-  have hhalf : t₀ + ε / 2 ∈ maximalHorizontalLiftInterval f D γ T t₀ x₀ :=
-    hball ⟨by linarith, by linarith⟩
-  refine ⟨t₀ - ε / 2, by linarith, lt_of_lt_of_le (by linarith) (hb.1 hhalf), fun t ht ↦ ?_⟩
-  rcases le_or_gt t₀ t with h | h
-  · obtain ⟨s, hs, hts, -⟩ := hb.exists_between ht.2
-    exact ordConnected_maximalHorizontalLiftInterval.out h₀ hs ⟨h, hts.le⟩
-  · exact hball ⟨by linarith [ht.1], by linarith⟩
+    ∃ a < t₀, t₀ < b ∧ Ioo a b ⊆ maximalHorizontalLiftInterval f D γ T t₀ x₀ :=
+  isOpen_maximalHorizontalLiftInterval.exists_Ioo_subset_of_isLUB
+    ordConnected_maximalHorizontalLiftInterval
+    (self_mem_maximalHorizontalLiftInterval_of_nonempty hb.nonempty) hb
 
 /-! ### The maximal horizontal lift -/
 
@@ -238,12 +247,6 @@ theorem maximalHorizontalLift_self : maximalHorizontalLift f D γ T t₀ x₀ t�
     rw [heq, hx]
   · exact maximalHorizontalLift_of_notMem h
 
-/-- The reversed path `t ↦ γ (-t)` is `C¹` on `-T`. -/
-private theorem contMDiffOn_comp_neg [TopologicalSpace B] [ChartedSpace G B]
-    (hγ : ContMDiffOn 𝓘(ℝ, ℝ) J 1 γ T) :
-    ContMDiffOn 𝓘(ℝ, ℝ) J 1 (fun t ↦ γ (-t)) (-T) :=
-  hγ.comp contDiff_neg.contMDiff.contMDiffOn fun _ ht ↦ ht
-
 variable [TopologicalSpace B] [ChartedSpace G B] [IsManifold I 2 P] [IsManifold J 2 B]
   [T2Space P] [BoundarylessManifold I P] (hD : IsEhresmannConnection I J 1 f D)
   (hf : ContMDiff I J 2 f) (hγ : ContMDiffOn 𝓘(ℝ, ℝ) J 1 γ T)
@@ -281,8 +284,8 @@ theorem isHorizontalLiftOn_maximalHorizontalLift :
   exact heq.eventuallyEq_of_mem (Ioo_mem_nhds ht.1 ht.2)
 
 omit [T2Space P] in
-/-- **Local existence.** For a `C¹` Ehresmann connection on a `C²` map from a Hausdorff manifold
-without boundary modelled on a complete space, and a `C¹` path on an open set `T`, the maximal
+/-- **Local existence.** For a `C¹` Ehresmann connection on a `C²` map from a manifold without
+boundary modelled on a complete space, and a `C¹` path on an open set `T`, the maximal
 interval through `x₀` at time `t₀` contains `t₀` exactly when `t₀ ∈ T` and `x₀` lies over
 `γ t₀`. -/
 theorem self_mem_maximalHorizontalLiftInterval_iff [CompleteSpace E] (hT : IsOpen T) :
@@ -313,14 +316,9 @@ theorem maximalHorizontalLift_neg (t : ℝ) :
       maximalHorizontalLift f D (fun u ↦ γ (-u)) (-T) (-t₀) x₀ t := by
   by_cases h : -t ∈ maximalHorizontalLiftInterval f D γ T t₀ x₀
   · obtain ⟨c, a, b, hT, hc, hx, h₀, ht, heq⟩ := exists_maximalHorizontalLift_eq h
+    obtain ⟨hT', hc', hx', h₀', ht'⟩ := maximalHorizontalLiftInterval_neg_witness hT hc hx h₀ ht
     rw [heq]
-    refine (eqOn_maximalHorizontalLift hD hf (contMDiffOn_comp_neg hγ) (c := fun u ↦ c (-u))
-      (a := -b) (b := -a) ?_ ?_ ⟨neg_lt_neg h₀.2, neg_lt_neg h₀.1⟩ (by simpa using hx)
-      ⟨by linarith [ht.2], by linarith [ht.1]⟩).symm
-    · rw [← neg_Ioo]
-      exact neg_subset_neg.2 hT
-    · rw [← neg_Ioo]
-      exact hc.comp_neg
+    exact (eqOn_maximalHorizontalLift hD hf hγ.comp_neg hT' hc' h₀' hx' ht').symm
   · have h' : t ∉ maximalHorizontalLiftInterval f D (fun u ↦ γ (-u)) (-T) (-t₀) x₀ := by
       rwa [← neg_maximalHorizontalLiftInterval, Set.mem_neg]
     rw [maximalHorizontalLift_of_notMem h, maximalHorizontalLift_of_notMem h']
@@ -385,15 +383,8 @@ theorem exists_lt_isHorizontalLiftOn_of_mapClusterPt (hc : IsHorizontalLiftOn f 
     (hab : a < b) (ha : a ∈ T) {x : P} (hx : MapClusterPt x (𝓝[>] a) c) :
     ∃ a' < a, ∃ c' : ℝ → P, IsHorizontalLiftOn f D γ c' (Ioo a' b) ∧ EqOn c' c (Ioo a b) := by
   -- Reverse time and extend past the finite right endpoint `-a`.
-  have hcn : IsHorizontalLiftOn f D (fun t ↦ γ (-t)) (fun t ↦ c (-t)) (Ioo (-b) (-a)) := by
-    rw [← neg_Ioo]
-    exact hc.comp_neg
-  have hxn : MapClusterPt x (𝓝[<] (-a)) fun t ↦ c (-t) := by
-    refine MapClusterPt.of_comp (φ := Neg.neg) (p := 𝓝[>] a) ?_ ?_
-    · simpa using tendsto_neg_nhdsGT_neg (a := -a)
-    · simpa [Function.comp_def] using hx
   obtain ⟨b', hb', c', hc', heq⟩ := exists_gt_isHorizontalLiftOn_of_mapClusterPt hD hf
-    (contMDiffOn_comp_neg hγ) hT.neg hcn (neg_lt_neg hab) (by simpa using ha) hxn
+    hγ.comp_neg hT.neg hc.comp_neg_Ioo (neg_lt_neg hab) (by simpa using ha) hx.comp_neg_nhdsGT
   refine ⟨-b', by linarith, fun t ↦ c' (-t), ?_, fun t ht ↦ ?_⟩
   · simpa only [neg_neg, neg_Ioo] using hc'.comp_neg
   · simpa using heq (x := -t) ⟨by linarith [ht.2], by linarith [ht.1]⟩
@@ -464,11 +455,9 @@ theorem not_mapClusterPt_nhdsGT_maximalHorizontalLift
   -- Reverse time and apply the result at the finite right endpoint `-a`.
   intro hcl
   rw [← isLUB_neg', neg_maximalHorizontalLiftInterval] at ha
-  refine not_mapClusterPt_nhdsLT_maximalHorizontalLift hD hf (contMDiffOn_comp_neg hγ)
-    hT.neg ha (by simpa using haT) x ?_
-  refine MapClusterPt.of_comp (φ := Neg.neg) (p := 𝓝[>] a)
-    (by simpa using tendsto_neg_nhdsGT_neg (a := -a)) ?_
-  simpa [Function.comp_def, ← maximalHorizontalLift_neg hD hf hγ] using hcl
+  refine not_mapClusterPt_nhdsLT_maximalHorizontalLift hD hf hγ.comp_neg hT.neg ha
+    (by simpa using haT) x ?_
+  simpa only [maximalHorizontalLift_neg hD hf hγ] using hcl.comp_neg_nhdsGT
 
 /-- **The escape lemma at a finite left endpoint.** If the maximal interval has greatest lower
 bound `a ∈ T`, the maximal horizontal lift eventually leaves every compact subset of `P` as
@@ -517,8 +506,7 @@ theorem mem_maximalHorizontalLiftInterval_of_isCompact_of_mapsTo_Ioc
     a ∈ maximalHorizontalLiftInterval f D γ T t₀ x₀ := by
   -- Reverse time: on `[-t₀, -a)` the reversed maximal lift lies in `K`.
   rw [← Set.neg_mem_neg, neg_maximalHorizontalLiftInterval]
-  refine mem_maximalHorizontalLiftInterval_of_isCompact_of_mapsTo_Ico hD hf
-    (contMDiffOn_comp_neg hγ) hT.neg
+  refine mem_maximalHorizontalLiftInterval_of_isCompact_of_mapsTo_Ico hD hf hγ.comp_neg hT.neg
     (by rwa [← neg_maximalHorizontalLiftInterval, Set.neg_mem_neg]) (neg_le_neg ha)
     (fun t ht ↦ haT ⟨by linarith [ht.2], by linarith [ht.1]⟩) hK fun t ⟨ht, ht'⟩ ↦ ?_
   rw [← neg_maximalHorizontalLiftInterval, Set.mem_neg] at ht

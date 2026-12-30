@@ -52,6 +52,7 @@ smooth loop vanishes is exact, with primitive the integral along smooth curves f
   meet is `C^n`.
 * `ContinuousOn.curveConcatIcc`: concatenating two continuous families of curves gives a
   continuous family.
+* `ContMDiffOn.comp_neg`: reversing a `C^n` curve gives a `C^n` curve.
 * `ContMDiff.curveConcat_reverse`: the loop out along one `C^n` curve and back along another is
   `C^n`.
 * `ContMDiff.comp_smoothTransition`: reparametrizing a `C^n` curve by a smooth transition between
@@ -282,6 +283,13 @@ theorem _root_.ContMDiffOn.mdifferentiableOn_uIoo_of_le {n : WithTop ℕ∞} {γ
     MDifferentiableOn 𝓘(ℝ) I γ (uIoo a b) := by
   rw [uIoo_of_le hab]
   exact hγ.mdifferentiableOn hn
+
+open scoped Pointwise in
+/-- **Reversing a curve.** If `γ` is `C^n` on a set `s` of times, then the reversed curve
+`t ↦ γ (-t)` is `C^n` on `-s`. -/
+theorem _root_.ContMDiffOn.comp_neg {n : WithTop ℕ∞} {γ : ℝ → M} {s : Set ℝ}
+    (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I n γ s) : ContMDiffOn 𝓘(ℝ, ℝ) I n (fun t ↦ γ (-t)) (-s) :=
+  hγ.comp contDiff_neg.contMDiff.contMDiffOn fun _ ht ↦ ht
 
 /-- The concatenation of two `C^n` curves, the first resting at `y` from time `1` on and the
 second resting at `y` up to time `0`, is `C^n`. -/

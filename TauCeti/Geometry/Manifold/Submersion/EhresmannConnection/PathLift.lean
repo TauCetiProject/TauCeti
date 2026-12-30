@@ -93,10 +93,10 @@ are the ingredients from which maximal horizontal lifts are glued.
 * `TauCeti.IsHorizontalLiftOn.hasDerivAt_extChartAt_comp` and
   `TauCeti.IsEhresmannConnection.isHorizontalLiftOn_extChartAt_symm_comp`: horizontal lifts are
   the solutions of the lift equation in charts.
-* `TauCeti.IsHorizontalLiftOn.congr_of_eventuallyEq`, `TauCeti.IsHorizontalLiftOn.piecewise` and
-  `TauCeti.IsHorizontalLiftOn.comp_neg`: being a horizontal lift is a local property, horizontal
-  lifts agreeing on an overlap of open sets of times glue, and reversing a horizontal lift gives a
-  horizontal lift of the reversed path.
+* `TauCeti.IsHorizontalLiftOn.congr_of_eventuallyEq`, `TauCeti.IsHorizontalLiftOn.piecewise`,
+  `TauCeti.IsHorizontalLiftOn.comp_neg` and `TauCeti.IsHorizontalLiftOn.comp_neg_Ioo`: being a
+  horizontal lift is a local property, horizontal lifts agreeing on an overlap of open sets of
+  times glue, and reversing a horizontal lift gives a horizontal lift of the reversed path.
 * `TauCeti.IsEhresmannConnection.exists_forall_exists_isHorizontalLiftOn`: uniform local existence
   of horizontal lifts, through all points near a given one, on one common interval of times.
 * `TauCeti.IsEhresmannConnection.exists_isHorizontalLiftOn`: local existence of horizontal lifts.
@@ -236,6 +236,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {B : Type*} [TopologicalSpace B] [ChartedSpace G B]
   {f : P → B} {D : Π x : P, Submodule ℝ (TangentSpace I x)} {γ : ℝ → B} {c c₁ c₂ : ℝ → P}
   {s : Set ℝ} {t t₀ : ℝ}
+
+omit [TopologicalSpace B] in
+/-- **Reversing a horizontal lift on an open interval.** If `c` is a horizontal lift of `γ` on
+`Ioo a b`, then `t ↦ c (-t)` is a horizontal lift of `t ↦ γ (-t)` on `Ioo (-b) (-a)`. -/
+theorem IsHorizontalLiftOn.comp_neg_Ioo {a b : ℝ} (h : IsHorizontalLiftOn f D γ c (Ioo a b)) :
+    IsHorizontalLiftOn f D (fun t ↦ γ (-t)) (fun t ↦ c (-t)) (Ioo (-b) (-a)) := by
+  simpa only [neg_Ioo] using h.comp_neg
 
 namespace IsEhresmannConnection
 
