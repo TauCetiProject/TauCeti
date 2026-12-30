@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Sobolev
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Topology
-public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Balakrishnan
+public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.AsymptoticSum
+public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Deriv
+public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Resolvent
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 
@@ -54,8 +56,6 @@ positive operators. For an integer `δ` it is `± r ^ (-δ)`, and no branch ente
   frequency order, at a fixed parameter order.
 * `TauCeti.WeakParameterSymbol.coefficient_resolvent_pow_mem_weakParameterSymbols`: the power
   `(λ - p)^{-(i + j)}` of the resolvent symbol lies in `S^{-i d, -j}`.
-* `TauCeti.WeakParameterSymbol.hasParameterDecay_iff_coefficient_mem_weakParameterSymbols`: the
-  condition under which Balakrishnan integrals are symbols says that `a` lies in `S^{m - d, 1}`.
 
 ## References
 
@@ -178,9 +178,8 @@ theorem mem_weakParameterSymbols_intCast_iff {k : ℤ} :
     a ∈ weakParameterSymbols n R V W d m k ↔ ∃ b : WeakParameterSymbol n R V W d m,
       ∀ p r, a p r = r ^ (-k) • b.coefficient p r := by
   have h (r : ℂ) : (-r) ^ ((-k : ℝ) : ℂ) = (-1) ^ (-k) * r ^ (-k) := by
-    rw [← mul_zpow, neg_one_mul, ← Complex.cpow_intCast]
-    push_cast
-    rfl
+    rw [← mul_zpow, neg_one_mul, ← Complex.cpow_intCast, Int.cast_neg, Complex.ofReal_neg,
+      Complex.ofReal_intCast]
   have h1 : ((-1 : ℂ) ^ (-k)) * (-1) ^ (-k) = 1 := by
     rw [← mul_zpow]
     simp
@@ -200,8 +199,9 @@ theorem neg_cpow_smul_mem_weakParameterSymbols (h0 : (0 : ℂ) ∉ R)
     ⟨fun p r hr ↦ by rw [h p r hr, smul_zero], b, fun p r hr ↦ ?_⟩
   rw [hb p r hr, smul_smul,
     ← Complex.cpow_add _ _ (neg_ne_zero.2 (ne_of_mem_of_not_mem hr h0))]
+  congr 2
   push_cast
-  ring_nf
+  ring
 
 /-! ### Inclusions and composition -/
 
@@ -224,8 +224,9 @@ theorem comp_mem_weakParameterSymbols (h0 : (0 : ℂ) ∉ R)
   rw [hc', hc p r hr, WeakParameterSymbol.coefficient_comp, ContinuousLinearMap.smul_comp,
     ContinuousLinearMap.comp_smul, smul_smul,
     ← Complex.cpow_add _ _ (neg_ne_zero.2 (ne_of_mem_of_not_mem hr h0))]
+  congr 2
   push_cast
-  ring_nf
+  ring
 
 /-- If `λ` is bounded away from `0`, that is, if `R` is bounded, then `S^{m, δ}` is contained in
 `S^{m, δ + k}` for every natural number `k`. For a step `ε > 0` which is not
@@ -284,12 +285,12 @@ theorem indicator_deriv_mem_sup_weakParameterSymbols (hR : ∀ r ∈ R, -r ∈ C
     rw [indicator_of_mem (SetLike.mem_coe.2 hr), funext (hb p)]
     refine Eq.trans ?_ h1.deriv.symm
     simp only [Pi.add_apply, WeakParameterSymbol.coefficient_parameterDeriv _ _ hr,
-      WeakParameterSymbol.coefficient_smul, Pi.smul_apply, smul_smul]
-    push_cast
-    rw [add_comm]
+      WeakParameterSymbol.coefficient_smul, Pi.smul_apply, smul_smul, Pi.neg_apply, id_eq]
+    rw [add_comm (_ • b.coefficient p r),
+      show ((-(δ + 1) : ℝ) : ℂ) = ((-δ : ℝ) : ℂ) - 1 by push_cast; ring]
     congr 2
-    simp only [Pi.neg_apply, id_eq]
-    ring_nf
+    push_cast
+    ring
   · simp [hr, WeakParameterSymbol.coefficient_of_notMem]
 
 section
@@ -438,8 +439,9 @@ theorem pow_mem_weakParameterSymbols
   obtain ⟨c, hc⟩ := exists_forall_coefficient_eq_pow b hk
   refine ⟨c, fun p r ↦ ?_⟩
   simp only [hb, hc, smul_pow, ← Complex.cpow_nat_mul]
+  congr 2
   push_cast
-  ring_nf
+  ring
 
 namespace WeakParameterSymbol
 
@@ -471,18 +473,6 @@ theorem coefficient_resolvent_pow_mem_weakParameterSymbols {i j : ℕ} (hij : i 
   simp only [coefficient_inclusion, coefficient_comp, pow_add, hc, hb, mul_smul_comm,
     ContinuousLinearMap.mul_def]
   simp
-
-omit [CompleteSpace V] hp in
-/-- A weakly parameter-dependent symbol `a` has parameter decay, as needed for its Balakrishnan
-integrals to be symbols, if and only if it lies in `S^{m - d, 1}`. -/
-theorem hasParameterDecay_iff_coefficient_mem_weakParameterSymbols (h0 : (0 : ℂ) ∉ R)
-    {a : WeakParameterSymbol n R V W d m} :
-    a.HasParameterDecay ↔ a.coefficient ∈ weakParameterSymbols n R V W d (m - d) 1 := by
-  rw [hasParameterDecay_iff, ← Int.cast_one, mem_weakParameterSymbols_intCast_iff]
-  refine exists_congr fun b ↦ forall₂_congr fun q r ↦ ?_
-  by_cases hr : r ∈ R
-  · rw [zpow_neg_one, eq_inv_smul_iff₀ (ne_of_mem_of_not_mem hr h0), eq_comm]
-  · simp [coefficient_of_notMem _ q r hr]
 
 end WeakParameterSymbol
 
