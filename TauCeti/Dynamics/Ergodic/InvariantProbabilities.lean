@@ -8,6 +8,9 @@ module
 public import Mathlib.Dynamics.Ergodic.EmpiricalMeasure
 public import Mathlib.MeasureTheory.Measure.Prokhorov
 public import Mathlib.Analysis.Convex.Basic
+import Mathlib.MeasureTheory.Measure.DiracProba
+import Mathlib.Order.Interval.Set.Infinite
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 
 /-!
 # Invariant probability measures of a map
@@ -36,16 +39,20 @@ singleton.
 * `TauCeti.convex_setOf_measurePreserving` — the invariant probabilities form a convex subset of
   `Measure X` over `ℝ≥0∞`, the set whose extreme points are the ergodic measures by Mathlib's
   `Ergodic.iff_mem_extremePoints`.
+* `TauCeti.infinite_invariantProbabilities_of_nontrivial` — two distinct invariant probability
+  measures produce infinitely many invariant probability measures.
+* `TauCeti.infinite_invariantProbabilities_of_isFixedPt` — a measurable map with two distinct fixed
+  points has infinitely many invariant probability measures when measurable sets separate points.
 * `TauCeti.not_uniquelyErgodic_id_bool` — the identity of a two-point space is not uniquely
   ergodic.
 -/
 
 public section
 
-namespace TauCeti
-
 open MeasureTheory Set
 open scoped ENNReal
+
+namespace TauCeti
 
 variable {X : Type*} [MeasurableSpace X] {T : X → X}
 
@@ -119,6 +126,53 @@ theorem convex_setOf_measurePreserving :
   · rw [Measure.map_add _ _ hT, Measure.map_smul, Measure.map_smul, hμ.map_eq, hν.map_eq]
     all_goals exact hT.aemeasurable
   · simp [hab]
+
+/-- If a map has two distinct invariant probability measures, then it has infinitely many
+invariant probability measures. -/
+theorem infinite_invariantProbabilities_of_nontrivial
+    (h : (invariantProbabilities T).Nontrivial) : (invariantProbabilities T).Infinite := by
+  obtain ⟨μ, hμ, ν, hν, hne⟩ := h
+  obtain ⟨s, -, hsne⟩ : ∃ s, MeasurableSet s ∧ (μ : Measure X) s ≠ (ν : Measure X) s := by
+    by_contra hall
+    push Not at hall
+    exact hne (ProbabilityMeasure.toMeasure_injective (Measure.ext hall))
+  have hμν : (μ s : ℝ) ≠ (ν s : ℝ) := fun heq ↦ hsne <|
+    (ENNReal.toNNReal_eq_toNNReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).1
+      (NNReal.coe_injective heq)
+  have : Infinite (Icc (0 : ℝ≥0∞) 1) := Icc.infinite zero_lt_one
+  let f (t : Icc (0 : ℝ≥0∞) 1) : ProbabilityMeasure X :=
+    ProbabilityMeasure.convexComb (add_tsub_cancel_of_le t.property.2) μ ν
+  refine Set.infinite_of_injective_forall_mem (f := f) (fun t₁ t₂ ht ↦ ?_) fun t ↦ ?_
+  · have hval (u : Icc (0 : ℝ≥0∞) 1) :
+        (f u s : ℝ) = u.val.toReal * (μ s : ℝ) + (1 - u.val.toReal) * (ν s : ℝ) := by
+      simp only [f, ProbabilityMeasure.convexComb_apply, NNReal.coe_add, NNReal.coe_mul]
+      change u.val.toReal * (μ s : ℝ) + (1 - u.val).toReal * (ν s : ℝ) = _
+      rw [ENNReal.toReal_sub_of_le u.property.2 ENNReal.one_ne_top, ENNReal.toReal_one]
+    have heval : (f t₁ s : ℝ) = (f t₂ s : ℝ) := by rw [ht]
+    rw [hval t₁, hval t₂] at heval
+    have htoReal : t₁.val.toReal = t₂.val.toReal := by
+      have hmul : (t₁.val.toReal - t₂.val.toReal) * ((μ s : ℝ) - (ν s : ℝ)) = 0 := by linarith
+      rcases mul_eq_zero.1 hmul with h0 | h0
+      · linarith
+      · exact absurd (sub_eq_zero.1 h0) hμν
+    exact Subtype.ext ((ENNReal.toReal_eq_toReal_iff'
+      (ne_top_of_le_ne_top ENNReal.one_ne_top t₁.property.2)
+      (ne_top_of_le_ne_top ENNReal.one_ne_top t₂.property.2)).1 htoReal)
+  · rw [mem_invariantProbabilities, ProbabilityMeasure.toMeasure_convexComb]
+    exact ((mem_invariantProbabilities.1 hμ).smul_measure _).add_measure
+      ((mem_invariantProbabilities.1 hν).smul_measure _)
+
+/-- A measurable map with two distinct fixed points on a space whose measurable sets separate
+points has infinitely many invariant probability measures. -/
+theorem infinite_invariantProbabilities_of_isFixedPt [MeasurableSpace.SeparatesPoints X]
+    (hT : Measurable T) {x y : X} (hxy : x ≠ y) (hx : Function.IsFixedPt T x)
+    (hy : Function.IsFixedPt T y) : (invariantProbabilities T).Infinite :=
+  infinite_invariantProbabilities_of_nontrivial
+    ⟨diracProba x, mem_invariantProbabilities.2
+      ⟨hT, by simp [diracProba, Measure.map_dirac' hT, hx.eq]⟩,
+     diracProba y, mem_invariantProbabilities.2
+      ⟨hT, by simp [diracProba, Measure.map_dirac' hT, hy.eq]⟩,
+     injective_diracProba.ne hxy⟩
 
 section Topology
 

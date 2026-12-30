@@ -173,8 +173,8 @@ theorem isMeasureOfMaximalEntropy_iff_toReal
     (mem_invariantProbabilities.1 hν) hfinite),
     ← EReal.coe_toReal hfinite.ne hbot, EReal.coe_eq_coe_iff, EReal.toReal_coe]
 
-/-- At zero topological entropy, the measures of maximal entropy of a continuous map are precisely
-the invariant probabilities. -/
+/-- For a continuous map of a compact uniform space with zero topological entropy, a weakly
+regular probability measure is a measure of maximal entropy if and only if it is invariant. -/
 theorem isMeasureOfMaximalEntropy_iff_mem_invariantProbabilities_of_coverEntropy_eq_zero
     (hT : Continuous T) (h0 : coverEntropy T univ = 0) :
     IsMeasureOfMaximalEntropy T ν ↔ ν ∈ invariantProbabilities T := by
@@ -184,8 +184,9 @@ theorem isMeasureOfMaximalEntropy_iff_mem_invariantProbabilities_of_coverEntropy
   rw [h0] at hle ⊢
   exact le_antisymm hle (EReal.coe_ennreal_nonneg _)
 
-/-- At zero topological entropy, the equilibrium states of the zero potential of a continuous map
-are precisely the invariant probabilities. -/
+/-- For a continuous map of a compact uniform space with zero topological entropy, a weakly
+regular probability measure is an equilibrium state of the zero potential if and only if it is
+invariant. -/
 theorem isEquilibriumState_zero_iff_mem_invariantProbabilities_of_coverEntropy_eq_zero
     (hT : Continuous T) (h0 : coverEntropy T univ = 0) :
     IsEquilibriumState T 0 ν ↔ ν ∈ invariantProbabilities T :=
