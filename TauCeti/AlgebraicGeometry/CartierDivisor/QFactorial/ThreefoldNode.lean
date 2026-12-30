@@ -7,9 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.CartierDivisor.QFactorial.Basic
 public import TauCeti.RingTheory.Node.Threefold
-import Mathlib.RingTheory.MvPolynomial.Ideal
 import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.BaseAlgebra
-import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
@@ -18,13 +16,16 @@ import TauCeti.RingTheory.MvPolynomial.Ideal
 The threefold node `Z = V(xy - zw)` in affine four-space over a field is normal, but not
 ℚ-factorial: no positive multiple of the plane `V(x, z)`, or of the plane `V(x, w)`, is a Cartier
 divisor. Blowing up either plane gives a small resolution of `Z`, and the two resolutions are
-related by the Atiyah flop. The base may be any Noetherian domain, since the local ring at the
-vertex sees only its fraction field.
+related by the Atiyah flop.
 
-For the proof, both `x` and `z` vanish on the plane `V(x, z)`. Their restrictions to the plane
-`V(y, w)`, which meets `V(x, z)` in the vertex only, are its two coordinates, and these have no
-common factor. A local equation of a multiple of `V(x, z)` at the vertex would divide a power of
-each.
+This file proves that `Z` is not ℚ-factorial. That statement, unlike normality, holds over any
+Noetherian domain `k`: the proof takes place in the local ring at the generic point of the vertex
+section `x = y = z = w = 0`, which is a local ring of the node over the fraction field of `k`.
+
+Both `x` and `z` vanish on the plane `V(x, z)`. Their restrictions to the plane `V(y, w)`, which
+meets `V(x, z)` in the vertex section only, are its two coordinates, and these have no common
+factor. A local equation of a multiple of `V(x, z)` at the generic point of the vertex section would
+divide a power of each.
 
 ## Main definitions
 
@@ -82,7 +83,8 @@ theorem not_isQCartier_plane [IsDomain k] [IsNoetherianRing k] (hj : j = 2 ∨ j
   let R : CommRingCat := .of (NodeRing k)
   let B : CommRingCat := .of (MvPolynomial (Fin 2) k)
   let r' : R ⟶ B := CommRingCat.ofHom r.toRingHom
-  -- the origin of the plane on which we restrict; its image is the vertex of the node
+  -- the generic point of the zero section of the plane on which we restrict; its image is the
+  -- generic point of the vertex section of the node
   have ho := isPrime_idealOfVars (Fin 2) k
   let o : Spec B := ⟨idealOfVars (Fin 2) k, ho⟩
   have hX (l : Fin 2) : X l ∈ idealOfVars (Fin 2) k := Ideal.mem_span_range_self
@@ -103,34 +105,34 @@ theorem not_isQCartier_plane [IsDomain k] [IsNoetherianRing k] (hj : j = 2 ∨ j
   have hφ (s : R) : ((Spec.map r').stalkMap o).hom (StructureSheaf.toStalk R (Spec.map r' o) s) =
       algebraMap B ((Spec B).presheaf.stalk o) (r s) := by
     rw [StructureSheaf.algebraMap_stalk_Spec_apply]
-    have h' := congr($(StructureSheaf.stalkMap_toStalk_of_eq r' o rfl) s)
-    rw [TopCat.Presheaf.stalkCongr_hom, TopCat.Presheaf.stalkSpecializes_refl] at h'
     -- `(Spec R).presheaf` is the structure presheaf by definition, and `r'` is `r`
-    exact h'
+    exact stalkMap_toStalk_apply r' o s
   have : IsLocalization.AtPrime ((Spec B).presheaf.stalk o) (idealOfVars (Fin 2) k) :=
     StructureSheaf.isLocalization_atPrime_stalk_Spec B o
-  -- the vertex lies over the generic point of `Spec k`, so its local ring is normal
+  -- the image point lies over the generic point of `Spec k`, so its local ring is normal
   have := (Spec.map r' o).isPrime
   have := StructureSheaf.isLocalization_atPrime_stalk_Spec R (Spec.map r' o)
   have : IsIntegrallyClosed ((Spec R).presheaf.stalk (Spec.map r' o)) :=
     isIntegrallyClosed_of_isLocalization_atPrime k (Spec.map r' o).asIdeal (fun c hc ↦ by
       rw [ho', Ideal.mem_comap, RingHom.coe_coe, AlgHom.commutes, MvPolynomial.algebraMap_eq] at hc
       simpa using (C_mem_pow_idealOfVars_iff 1 c).mp (by simpa using hc)) _
+  have hx : Prime (((Spec.map r').stalkMap o).hom
+      (StructureSheaf.toStalk R (Spec.map r' o) (coord k 0))) := by
+    rw [hφ, hr₀]
+    exact prime_algebraMap_X _ 0
   refine SchemeWeilDivisor.not_isQCartier_ofPoint_of_prime_of_not_dvd h
     ((Spec.map r').stalkMap o).hom (hmem (coord_mem_planeIdeal_iff.mpr (.inl rfl)))
-    (hmem (coord_mem_planeIdeal_iff.mpr (.inr rfl))) ?_ ?_
-  · rw [hφ, hr₀]
-    exact prime_algebraMap_X _ 0
-  · rw [hφ, hφ, hr₀, hrj]
-    exact (algebraMap_X_dvd_algebraMap_X _).not.mpr zero_ne_one
+    (hmem (coord_mem_planeIdeal_iff.mpr (.inr rfl))) hx (IsRegular.of_ne_zero hx.ne_zero).left ?_
+  rw [hφ, hφ, hr₀, hrj]
+  exact (algebraMap_X_dvd_algebraMap_X _).not.mpr zero_ne_one
 
 end NodeRing
 
 namespace AlgebraicGeometry
 
 /-- **The threefold node is not ℚ-factorial**: the scheme `xy = zw` over a Noetherian domain, for
-instance over a field, has a Weil divisor no positive multiple of which is
-Cartier. The planes `V(x, z)` and `V(x, w)` are such divisors
+instance over a field, has a Weil divisor no positive multiple of which is Cartier. The planes
+`V(x, z)` and `V(x, w)` are such divisors
 (`TauCeti.NodeRing.not_isQCartier_plane`). -/
 theorem not_isQFactorial_node (k : Type u) [CommRing k] [IsDomain k] [IsNoetherianRing k] :
     ¬IsQFactorial (Spec (.of (NodeRing k))) :=

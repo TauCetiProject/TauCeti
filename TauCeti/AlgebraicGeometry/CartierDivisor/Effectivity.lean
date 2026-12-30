@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Monoid.Submonoid
 public import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.Basic
 public import TauCeti.AlgebraicGeometry.CartierDivisor.WeilComparison
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 
 /-!
 # Effectivity under the Weil–Cartier correspondence
@@ -21,6 +22,11 @@ gives `Scheme.CartierDivisor.isEffective_iff_toWeilDivisor`, and restricting
 `SchemeWeilDivisor.equivCartierDivisor` identifies the effective submonoids of Weil and Cartier
 divisors (`SchemeWeilDivisor.effectiveEquivCartierDivisor`), allowing effective divisors in linear
 systems and Abel maps to be viewed as effective Cartier divisors.
+
+If the Weil divisor of a Cartier divisor is a positive multiple `m P` of a prime divisor, then at
+every normal point of `P` its local equation is a nonunit dividing the `m`-th power of every germ
+vanishing on `P`
+(`Scheme.CartierDivisor.exists_not_isUnit_forall_dvd_pow_of_toWeilDivisor_eq_nsmul_ofPoint`).
 
 ## References
 
@@ -63,6 +69,46 @@ theorem isEffective_iff_toWeilDivisor_nonneg [IsNormalScheme X] (D : CartierDivi
       exists_algebraMap_stalk_eq_of_forall_ord_nonneg fun η hηx ↦ ?_⟩
     rw [← D.coeff_toWeilDivisor_eq_ord η (hηx.mem_open U.isOpen hxU) f hf]
     exact WeilDivisor.coeff_nonneg hD η
+
+/-- If the Weil divisor of a Cartier divisor `D` is a positive multiple `m P` of a prime divisor `P`
+through a point `x` with normal local ring, then there is a nonunit of `𝒪_{X,x}`, namely a local
+equation of `D`, that divides the `m`-th power of every germ vanishing on `P`. -/
+theorem exists_not_isUnit_forall_dvd_pow_of_toWeilDivisor_eq_nsmul_ofPoint (D : CartierDivisor X)
+    {P : CodimensionOnePoint X} {x : X} [IsIntegrallyClosed (X.presheaf.stalk x)] (h : (P : X) ⤳ x)
+    {m : ℕ} (hm : 0 < m) (hD : D.toWeilDivisor = m • WeilDivisor.ofPoint P) :
+    ∃ c : X.presheaf.stalk x, ¬IsUnit c ∧
+      ∀ s ∈ (IsLocalRing.maximalIdeal (X.presheaf.stalk P)).comap
+        (X.presheaf.stalkSpecializes h).hom, c ∣ s ^ m := by
+  obtain ⟨U, -, hxU, f, hU⟩ := D.exists_localEquation_le ⊤ (trivial : x ∈ (⊤ : X.Opens))
+  have : Nonempty U := ⟨⟨x, hxU⟩⟩
+  have hord (y : CodimensionOnePoint X) (hy : (y : X) ⤳ x) :
+      X.ord (f : X.functionField) y = m * WeilDivisor.coeff (WeilDivisor.ofPoint P) y := by
+    rw [← D.coeff_toWeilDivisor_eq_ord y (hy.mem_open U.isOpen hxU) f hU, hD]
+    simp
+  obtain ⟨c, hc⟩ := exists_algebraMap_stalk_eq_of_forall_ord_nonneg fun y hy ↦
+    (hord y hy).symm ▸ mul_nonneg m.cast_nonneg
+      (WeilDivisor.coeff_nonneg (WeilDivisor.ofPoint_nonneg P) y)
+  refine ⟨c, fun hcu ↦ ?_, fun s hs ↦ ?_⟩
+  · have hordP :=
+      Scheme.ord_algebraMap_eq_zero_of_isUnit (hcu.map (X.presheaf.stalkSpecializes h).hom)
+    rw [algebraMap_stalkSpecializes h, hc, hord P h, WeilDivisor.coeff_ofPoint_self] at hordP
+    omega
+  -- `s ^ m / c` has nonnegative order along every prime divisor through `x`
+  rcases eq_or_ne s 0 with rfl | hs₀
+  · simp [hm.ne']
+  have hs₀' : algebraMap (X.presheaf.stalk x) X.functionField s ≠ 0 := by simpa using hs₀
+  obtain ⟨d, hd⟩ := exists_algebraMap_stalk_eq_of_forall_ord_nonneg (x := x)
+    (f := algebraMap (X.presheaf.stalk x) X.functionField s ^ m / f) fun y hy ↦ by
+      rw [X.ord_div _ (pow_ne_zero m hs₀') f.ne_zero, X.ord_pow, hord y hy, ← mul_sub]
+      refine mul_nonneg m.cast_nonneg (sub_nonneg.mpr ?_)
+      have hsy := ord_algebraMap_stalk_nonneg y.property hy s
+      rcases eq_or_ne y P with rfl | hyP
+      · rw [WeilDivisor.coeff_ofPoint_self]
+        have := (ord_algebraMap_stalk_eq_zero_iff y.property hy hs₀).not.mpr (not_not.mpr hs)
+        omega
+      · rwa [WeilDivisor.coeff_ofPoint_of_ne hyP]
+  refine ⟨d, FaithfulSMul.algebraMap_injective (X.presheaf.stalk x) X.functionField ?_⟩
+  rw [map_mul, hd, hc, map_pow, mul_div_cancel₀ _ f.ne_zero]
 
 /-- On a Noetherian integral scheme of dimension at most one, regular in codimension one, a
 Cartier divisor is effective if and only if every coefficient of its associated Weil divisor is

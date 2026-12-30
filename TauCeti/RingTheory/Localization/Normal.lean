@@ -30,11 +30,9 @@ of a tensor product. No Noetherian hypothesis is made.
   prime is integrally closed.
 * `IsLocalization.forall_isDomain_and_isIntegrallyClosed`: a localization of a normal ring is
   normal (Stacks, Lemma 10.37.13 (037C)).
-* `IsLocalization.Away.exists_pow_mul_mem_range_of_isIntegral`: if inverting `x` gives an
-  integrally closed ring, integral elements of the total ring of fractions have a power of `x` as a
-  denominator.
-* `IsIntegrallyClosed.of_localizationAway_of_forall_dvd`: a domain is integrally closed if it is so
-  after inverting `x` and after inverting `y`, where `x ≠ 0` and `y` is a nonzerodivisor modulo `x`.
+* `IsIntegrallyClosed.of_localizationAway_of_forall_dvd`: a ring is integrally closed if it is so
+  after inverting `x` and after inverting `y`, where `x` is a nonzerodivisor and `y` is a
+  nonzerodivisor modulo `x`.
 * `RingEquiv.forall_isDomain_and_isIntegrallyClosed`: normality is invariant under ring
   isomorphisms.
 * `TauCeti.forall_isDomain_and_isIntegrallyClosed_of_isIntegrallyClosed`: an integrally closed
@@ -74,35 +72,20 @@ theorem IsLocalization.forall_isDomain_and_isIntegrallyClosed {R : Type*} [CommR
   obtain ⟨_, _⟩ := hR (q.under R)
   exact ⟨e.symm.toMulEquiv.isDomain _, IsIntegrallyClosed.of_equiv e⟩
 
-/-- **Integral fractions have denominators at `x`.** If inverting `x` in a commutative ring `R`
-gives an integrally closed ring, then every element of the total ring of fractions integral over
-`R` is carried into `R` by a power of `x`. -/
-theorem IsLocalization.Away.exists_pow_mul_mem_range_of_isIntegral {R K : Type*} (S : Type*)
-    [CommRing R] [CommRing S] [Algebra R S] [IsIntegrallyClosed S] [CommRing K] [Algebra R K]
-    [IsFractionRing R K] {x : R} [IsLocalization.Away x S] {f : K} (hf : IsIntegral R f) :
-    ∃ n : ℕ, algebraMap R K (x ^ n) * f ∈ (algebraMap R K).range := by
-  have : IsIntegrallyClosed (Localization (.powers x)) :=
-    .of_equiv (IsLocalization.algEquiv (.powers x) S (Localization (.powers x))).toRingEquiv
-  obtain ⟨r, t, rfl⟩ := IsLocalization.exists_mk'_eq (nonZeroDivisors R) f
-  obtain ⟨b, _, _, ⟨n, rfl⟩, ⟨m, rfl⟩, h⟩ :=
-    TauCeti.IsLocalization.exists_mul_eq_mul_of_isIntegral_mk' le_rfl r t hf (.powers x)
-  refine ⟨m + n, x ^ m * b, ?_⟩
-  rw [IsLocalization.mul_mk'_eq_mk'_of_mul, IsLocalization.eq_mk'_iff_mul_eq, ← map_mul, pow_add,
-    mul_assoc, mul_assoc]
-  exact congrArg _ h
-
-/-- **Normality from two localizations.** Let `x ≠ 0` and `y` be elements of a domain `R` such that
-`y` is a nonzerodivisor modulo `x`. If the localizations of `R` away from `x` and away from `y` are
-integrally closed, then so is `R`: it is their intersection in the fraction field. -/
+/-- **Normality from two localizations.** Let `x` and `y` be elements of a commutative ring `R` such
+that `x` is a nonzerodivisor and `y` is a nonzerodivisor modulo `x`. If the localizations of `R`
+away from `x` and away from `y` are integrally closed, then so is `R`; for each of the three rings
+this means integrally closed in its total ring of fractions.
+For `y = 0` the hypothesis on `y` says that `x` is a unit. -/
 theorem IsIntegrallyClosed.of_localizationAway_of_forall_dvd {R S T : Type*} [CommRing R]
-    [IsDomain R] [CommRing S] [Algebra R S] [CommRing T] [Algebra R T] {x y : R} (hx : x ≠ 0)
+    [CommRing S] [Algebra R S] [CommRing T] [Algebra R T] {x y : R} (hx : IsSMulRegular R x)
     (hxy : ∀ c, x ∣ y * c → x ∣ c) [IsLocalization.Away x S] [IsLocalization.Away y T]
     [IsIntegrallyClosed S] [IsIntegrallyClosed T] : IsIntegrallyClosed R := by
   refine (isIntegrallyClosed_iff (FractionRing R)).mpr fun {f} hf ↦ ?_
   obtain ⟨m, hm⟩ := IsLocalization.Away.exists_pow_mul_mem_range_of_isIntegral S (x := x) hf
   obtain ⟨n, hn⟩ := IsLocalization.Away.exists_pow_mul_mem_range_of_isIntegral T (x := y) hf
-  exact (RingTheory.Sequence.isWeaklyRegular_pair_of_dvd_mul_left
-    (IsSMulRegular.of_ne_zero hx) hxy).mem_range_algebraMap_of_pow_mul_mem hm hn
+  exact (RingTheory.Sequence.isWeaklyRegular_pair_of_dvd_mul_left hx
+    hxy).mem_range_algebraMap_of_pow_mul_mem hm hn
 
 /-- **Normality is invariant under ring isomorphisms.** If every localization of `R` at a prime is
 an integrally closed domain and `R ≃+* S`, then so is every localization of `S` at a prime: along

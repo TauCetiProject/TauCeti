@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.RingTheory.Node.Basic
 import Mathlib.RingTheory.Polynomial.IsIntegral
 import TauCeti.RingTheory.Localization.Normal
@@ -73,7 +72,8 @@ theorem isIntegrallyClosed [IsIntegrallyClosed R] (ha : a ≠ 0) :
   have := isIntegrallyClosed_localizationAway_coord a
   exact .of_localizationAway_of_forall_dvd (y := coord a 1) (S := Localization.Away (coord a 0))
     (T := Localization.Away (coord a 1))
-    (nonZeroDivisors.ne_zero (coord_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero ha) 0))
+    (isRegular_iff_mem_nonZeroDivisors.mpr
+      (coord_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero ha) 0)).left.isSMulRegular
     fun _ ↦ coord_dvd_of_dvd_coord_one_sub_mul (i := 0)
 
 end TauCeti.NodeAlgebra

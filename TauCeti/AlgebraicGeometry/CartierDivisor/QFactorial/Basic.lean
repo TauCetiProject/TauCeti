@@ -5,18 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Submonoid.NSMulSaturation
 public import TauCeti.AlgebraicGeometry.CartierDivisor.BaseChange
-public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
-import TauCeti.AlgebraicGeometry.Scheme.Regular
-import TauCeti.RingTheory.RegularLocalRing.UniqueFactorization
+import TauCeti.RingTheory.Regular.PrimePair
 
 /-!
 # ℚ-Cartier divisors and ℚ-factorial schemes
 
 On a Noetherian integral scheme `X`, a Weil divisor is *ℚ-Cartier* if some positive multiple of it
 is the Weil divisor of a Cartier divisor, and `X` is *ℚ-factorial* if every Weil divisor is
-ℚ-Cartier. ℚ-factoriality is the condition under which intersection numbers with arbitrary Weil
-divisors make sense, and it holds when the local rings of `X` are unique factorization domains.
+ℚ-Cartier. This holds when the local rings of `X` are unique factorization domains. On a normal
+ℚ-factorial variety over a field, every Weil divisor `D` has intersection numbers with the proper
+integral curves: a positive multiple `m D` comes from a Cartier divisor, which is unique by
+normality, and one divides its degree on the curve by `m`.
 
 A prime divisor `P` through a point `x` with normal local ring `𝒪_{X,x}` can be shown not to be
 ℚ-Cartier inside that ring: if `m P` had a local equation `c` there, then, by normality, `c` would
@@ -64,13 +65,13 @@ namespace SchemeWeilDivisor
 /-- A Weil divisor is *ℚ-Cartier* if a positive multiple of it is the Weil divisor of a Cartier
 divisor. -/
 def IsQCartier (D : SchemeWeilDivisor X) : Prop :=
-  ∃ m : ℕ, 0 < m ∧ m • D ∈ (Scheme.CartierDivisor.toWeilDivisorHom (X := X)).range
+  D ∈ (Scheme.CartierDivisor.toWeilDivisorHom (X := X)).range.toAddSubmonoid.nsmulSaturation
 
 /-- A Weil divisor is ℚ-Cartier if and only if a positive multiple of it comes from a Cartier
 divisor. -/
 lemma isQCartier_iff {D : SchemeWeilDivisor X} : IsQCartier D ↔
-    ∃ m : ℕ, 0 < m ∧ m • D ∈ (Scheme.CartierDivisor.toWeilDivisorHom (X := X)).range :=
-  .rfl
+    ∃ m : ℕ, 0 < m ∧ m • D ∈ (Scheme.CartierDivisor.toWeilDivisorHom (X := X)).range := by
+  simp only [IsQCartier, AddSubmonoid.mem_nsmulSaturation, AddSubgroup.mem_toAddSubmonoid]
 
 /-- A Weil divisor is ℚ-Cartier if and only if it is ℚ-Cartier as a Weil divisor with rational
 coefficients. -/
@@ -97,12 +98,35 @@ lemma mem_qCartierSubgroup_iff {D : SchemeWeilDivisor X} :
   rw [qCartierSubgroup, AddSubgroup.mem_comap, LinearMap.toAddMonoidHom_coe, mk_apply,
     Submodule.mem_toAddSubgroup, one_tmul_mem_qCartierSubmodule_iff]
 
+/-- The zero divisor is ℚ-Cartier. -/
+@[simp]
+lemma isQCartier_zero : IsQCartier (0 : SchemeWeilDivisor X) :=
+  mem_qCartierSubgroup_iff.mp (zero_mem _)
+
+/-- The sum of two ℚ-Cartier divisors is ℚ-Cartier. -/
+lemma IsQCartier.add {D E : SchemeWeilDivisor X} (hD : IsQCartier D) (hE : IsQCartier E) :
+    IsQCartier (D + E) :=
+  mem_qCartierSubgroup_iff.mp
+    (add_mem (mem_qCartierSubgroup_iff.mpr hD) (mem_qCartierSubgroup_iff.mpr hE))
+
+/-- The negative of a Weil divisor is ℚ-Cartier if and only if the divisor is. -/
+@[simp]
+lemma isQCartier_neg_iff {D : SchemeWeilDivisor X} : IsQCartier (-D) ↔ IsQCartier D := by
+  rw [← mem_qCartierSubgroup_iff, neg_mem_iff, mem_qCartierSubgroup_iff]
+
+/-- The difference of two ℚ-Cartier divisors is ℚ-Cartier. -/
+lemma IsQCartier.sub {D E : SchemeWeilDivisor X} (hD : IsQCartier D) (hE : IsQCartier E) :
+    IsQCartier (D - E) :=
+  sub_eq_add_neg D E ▸ hD.add (isQCartier_neg_iff.mpr hE)
+
 /-- The Weil divisor of a Cartier divisor is ℚ-Cartier. -/
+@[simp]
 lemma _root_.TauCeti.AlgebraicGeometry.Scheme.CartierDivisor.isQCartier_toWeilDivisor
     (D : Scheme.CartierDivisor X) : IsQCartier D.toWeilDivisor :=
-  ⟨1, one_pos, D, by simp⟩
+  isQCartier_iff.mpr ⟨1, one_pos, D, by simp⟩
 
 /-- Principal Weil divisors are ℚ-Cartier. -/
+@[simp]
 lemma isQCartier_principalDivisor (g : Additive X.functionFieldˣ) :
     IsQCartier ((WeilDivisor.OrderSystem.ofScheme X).principalDivisor g) := by
   rw [← Scheme.CartierDivisor.toWeilDivisor_principalCartierDivisor]
@@ -111,79 +135,40 @@ lemma isQCartier_principalDivisor (g : Additive X.functionFieldˣ) :
 /-- A positive multiple of a Weil divisor is ℚ-Cartier if and only if the divisor is. -/
 @[simp]
 lemma isQCartier_nsmul_iff {D : SchemeWeilDivisor X} {n : ℕ} (hn : 0 < n) :
-    IsQCartier (n • D) ↔ IsQCartier D := by
-  refine ⟨fun ⟨m, hm, hD⟩ ↦ ⟨m * n, Nat.mul_pos hm hn, by rwa [mul_nsmul']⟩, fun h ↦ ?_⟩
-  exact mem_qCartierSubgroup_iff.mp (nsmul_mem (mem_qCartierSubgroup_iff.mpr h) n)
-
-/-- If `m P` is a Cartier divisor, for a prime divisor `P` through a point `x` with normal local
-ring and `m > 0`, then its local equation at `x` is a nonunit of `𝒪_{X,x}` dividing the `m`-th power
-of every germ that vanishes on `P`. -/
-private theorem exists_not_isUnit_forall_dvd_pow {P : CodimensionOnePoint X} {x : X}
-    [IsIntegrallyClosed (X.presheaf.stalk x)] (h : (P : X) ⤳ x) {D : Scheme.CartierDivisor X}
-    {m : ℕ} (hm : 0 < m)
-    (hD : D.toWeilDivisor = m • WeilDivisor.ofPoint P) :
-    ∃ c : X.presheaf.stalk x, ¬IsUnit c ∧
-      ∀ s ∈ (IsLocalRing.maximalIdeal (X.presheaf.stalk P)).comap
-        (X.presheaf.stalkSpecializes h).hom, c ∣ s ^ m := by
-  obtain ⟨U, -, hxU, f, hU⟩ := D.exists_localEquation_le ⊤ (trivial : x ∈ (⊤ : X.Opens))
-  have : Nonempty U := ⟨⟨x, hxU⟩⟩
-  have hord (y : CodimensionOnePoint X) (hy : (y : X) ⤳ x) :
-      X.ord (f : X.functionField) y = m * WeilDivisor.coeff (WeilDivisor.ofPoint P) y := by
-    rw [← D.coeff_toWeilDivisor_eq_ord y (hy.mem_open U.isOpen hxU) f hU, hD]
-    simp
-  obtain ⟨c, hc⟩ := Scheme.exists_algebraMap_stalk_eq_of_forall_ord_nonneg fun y hy ↦
-    (hord y hy).symm ▸ mul_nonneg m.cast_nonneg
-      (WeilDivisor.coeff_nonneg (WeilDivisor.ofPoint_nonneg P) y)
-  have hc₀ : c ≠ 0 := by
-    rintro rfl
-    exact f.ne_zero (by rw [← hc, map_zero])
-  refine ⟨c, fun hcu ↦ ?_, fun s hs ↦ ?_⟩
-  · have hordP := (Scheme.ord_algebraMap_stalk_eq_zero_iff P.property h hc₀).mpr fun hcP ↦
-      Ideal.comap_ne_top _ (IsLocalRing.maximalIdeal.isMaximal _).ne_top
-        (Ideal.eq_top_of_isUnit_mem _ hcP hcu)
-    rw [hc, hord P h, WeilDivisor.coeff_ofPoint_self] at hordP
-    omega
-  -- `s ^ m / c` has nonnegative order along every prime divisor through `x`
-  rcases eq_or_ne s 0 with rfl | hs₀
-  · simp [hm.ne']
-  have hs₀' : algebraMap (X.presheaf.stalk x) X.functionField s ≠ 0 := by simpa using hs₀
-  obtain ⟨d, hd⟩ := Scheme.exists_algebraMap_stalk_eq_of_forall_ord_nonneg (x := x)
-    (f := algebraMap (X.presheaf.stalk x) X.functionField s ^ m / f) fun y hy ↦ by
-      rw [X.ord_div _ (pow_ne_zero m hs₀') f.ne_zero, X.ord_pow, hord y hy, ← mul_sub]
-      refine mul_nonneg m.cast_nonneg (sub_nonneg.mpr ?_)
-      have hsy := Scheme.ord_algebraMap_stalk_nonneg y.property hy s
-      rcases eq_or_ne y P with rfl | hyP
-      · rw [WeilDivisor.coeff_ofPoint_self]
-        have := (Scheme.ord_algebraMap_stalk_eq_zero_iff y.property hy hs₀).not.mpr
-          (not_not.mpr hs)
-        omega
-      · rwa [WeilDivisor.coeff_ofPoint_of_ne hyP]
-  refine ⟨d, FaithfulSMul.algebraMap_injective (X.presheaf.stalk x) X.functionField ?_⟩
-  rw [map_mul, hd, hc, map_pow, mul_div_cancel₀ _ f.ne_zero]
+    IsQCartier (n • D) ↔ IsQCartier D :=
+  -- `IsQCartier` is by definition membership in a saturation, which is a saturated submonoid
+  ⟨fun h ↦ (AddSubmonoid.nsmulSaturated_nsmulSaturation h).resolve_left hn.ne',
+    fun h ↦ nsmul_mem h n⟩
 
 /-- **A criterion for a prime divisor not to be ℚ-Cartier.** Let `P` be a prime divisor through a
 point `x` with integrally closed local ring, let `a, b ∈ 𝒪_{X,x}` vanish on `P`, and let
-`φ : 𝒪_{X,x} → B` be a local homomorphism to a domain, for example restriction to an integral
-subscheme through `x`. If `φ a` is a prime element not dividing `φ b`, then no positive multiple of
-`P` is Cartier. -/
+`φ : 𝒪_{X,x} → B` be a local homomorphism, for example restriction to a closed subscheme through
+`x`. If `φ a` is a prime element and a nonzerodivisor, and does not divide `φ b`, then no positive
+multiple of `P` is Cartier. -/
 theorem not_isQCartier_ofPoint_of_prime_of_not_dvd {P : CodimensionOnePoint X} {x : X}
     [IsIntegrallyClosed (X.presheaf.stalk x)] (h : (P : X) ⤳ x) {B : Type*} [CommRing B]
-    [IsDomain B] (φ : X.presheaf.stalk x →+* B) [IsLocalHom φ] {a b : X.presheaf.stalk x}
+    (φ : X.presheaf.stalk x →+* B) [IsLocalHom φ] {a b : X.presheaf.stalk x}
     (ha : a ∈ (IsLocalRing.maximalIdeal (X.presheaf.stalk P)).comap
       (X.presheaf.stalkSpecializes h).hom)
     (hb : b ∈ (IsLocalRing.maximalIdeal (X.presheaf.stalk P)).comap
       (X.presheaf.stalkSpecializes h).hom)
-    (hφa : Prime (φ a)) (hφb : ¬φ a ∣ φ b) : ¬IsQCartier (WeilDivisor.ofPoint P) := by
+    (hφa : Prime (φ a)) (hreg : IsLeftRegular (φ a)) (hφb : ¬φ a ∣ φ b) :
+    ¬IsQCartier (WeilDivisor.ofPoint P) := by
   -- a local equation `c` of `m P` at `x` divides `a ^ m` and `b ^ m`, so `φ c` is a unit
+  rw [isQCartier_iff]
   rintro ⟨m, hm, D, hD⟩
-  obtain ⟨c, hcu, hdvd⟩ := exists_not_isUnit_forall_dvd_pow h hm
+  obtain ⟨c, hcu, hdvd⟩ := D.exists_not_isUnit_forall_dvd_pow_of_toWeilDivisor_eq_nsmul_ofPoint h hm
     ((Scheme.CartierDivisor.toWeilDivisorHom_apply D).symm.trans hD)
-  obtain ⟨i, -, hi⟩ := (dvd_prime_pow hφa m).mp (map_pow φ a m ▸ map_dvd φ (hdvd a ha))
-  rcases eq_or_ne i 0 with rfl | hi₀
-  · exact hcu (isUnit_of_map_unit φ c
-      (associated_one_iff_isUnit.mp (by simpa only [pow_zero] using hi)))
-  · exact hφb (hφa.dvd_of_dvd_pow ((dvd_pow_self _ hi₀).trans
-      (hi.symm.dvd.trans (map_pow φ b m ▸ map_dvd φ (hdvd b hb)))))
+  have hca : ¬φ a ∣ φ c := fun hac ↦
+    hφb (hφa.dvd_of_dvd_pow (hac.trans (map_pow φ b m ▸ map_dvd φ (hdvd b hb))))
+  have hcreg : IsSMulRegular (B ⧸ Ideal.span {φ a}) (φ c) := by
+    refine (isSMulRegular_quotient_iff_mem_of_smul_mem _ _).mpr fun d hd ↦ ?_
+    rw [Ideal.mem_span_singleton] at hd ⊢
+    exact (hφa.dvd_or_dvd hd).resolve_left hca
+  refine hcu (isUnit_of_map_unit φ c (isUnit_of_dvd_one ?_))
+  refine dvd_of_dvd_pow_mul_of_isSMulRegular_quotient (k := m) hreg hcreg ?_
+  rw [mul_one, ← map_pow]
+  exact map_dvd φ (hdvd a ha)
 
 end SchemeWeilDivisor
 
@@ -215,7 +200,8 @@ theorem isQFactorial_iff_forall_ofPoint :
 ℚ-factorial: every Weil divisor on it is already Cartier. -/
 theorem IsQFactorial.of_uniqueFactorizationMonoid_stalk
     [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)] : IsQFactorial X := fun D ↦
-  ⟨1, one_pos, by simpa using Scheme.CartierDivisor.toWeilDivisorHom_surjective D⟩
+  SchemeWeilDivisor.isQCartier_iff.mpr
+    ⟨1, one_pos, by simpa using Scheme.CartierDivisor.toWeilDivisorHom_surjective D⟩
 
 /-- **A regular scheme is ℚ-factorial**, as its local rings are factorial by the theorem of
 Auslander and Buchsbaum. -/

@@ -73,7 +73,9 @@ its graph equations `Y i - f i`. These formulas need no monomial order.
   `X '' s` under coefficient reduction modulo `I` is `I.map C ⊔ Ideal.span (X '' s)`.
 * `MvPolynomial.isMaximal_idealOfVars`: over a field, the ideal of the variables is maximal.
 * `MvPolynomial.isPrime_idealOfVars_iff`: the ideal of the variables is prime if and only if the
-  base is a domain.
+  base is nontrivial and has no zero divisors.
+* `MvPolynomial.prime_X_of_noZeroDivisors`: the variables are prime over a nontrivial commutative
+  semiring without zero divisors.
 * `MvPolynomial.prime_algebraMap_X`, `MvPolynomial.algebraMap_X_dvd_algebraMap_X`: in the local ring
   at the ideal of the variables, each variable is prime and divides no other variable.
 * `MvPolynomial.exists_finset_span_le_span_X_image`: finitely many polynomials without constant
@@ -235,25 +237,35 @@ instance isMaximal_idealOfVars (σ K : Type*) [Field K] : (idealOfVars σ K).IsM
   exact RingHom.ker_isMaximal_of_surjective (constantCoeff : MvPolynomial σ K →+* K)
     (fun scalar ↦ ⟨C scalar, by simp⟩)
 
-/-- The ideal of the variables is prime if and only if the base ring is a domain. -/
-theorem isPrime_idealOfVars_iff {σ k : Type*} [CommRing k] :
-    (idealOfVars σ k).IsPrime ↔ IsDomain k := by
-  refine ⟨fun h ↦ ?_, fun _ ↦ isPrime_idealOfVars σ k⟩
-  rw [← ker_constantCoeff] at h
-  exact (RingHom.quotientKerEquivOfSurjective (f := constantCoeff (σ := σ) (R := k))
-    fun r ↦ ⟨C r, constantCoeff_C σ r⟩).symm.toMulEquiv.isDomain _
+/-- The ideal of the variables is prime if and only if the base semiring is nontrivial and has no
+zero divisors. For a base ring this says that it is a domain. -/
+theorem isPrime_idealOfVars_iff {σ k : Type*} [CommSemiring k] :
+    (idealOfVars σ k).IsPrime ↔ Nontrivial k ∧ NoZeroDivisors k := by
+  have hC (r : k) : C r ∈ idealOfVars σ k ↔ r = 0 := by
+    simpa using C_mem_pow_idealOfVars_iff (σ := σ) 1 r
+  refine ⟨fun h ↦ ⟨⟨1, 0, fun h₁ ↦ h.one_notMem ?_⟩, ⟨fun {a b} hab ↦ ?_⟩⟩,
+    fun ⟨_, _⟩ ↦ isPrime_idealOfVars σ k⟩
+  · simpa using (hC 1).mpr h₁
+  · have h := h.mem_or_mem (x := C a) (y := C b) (by rw [← C_mul, hC, hab])
+    rwa [hC, hC] at h
+
+/-- A variable is a prime element of the polynomials over a nontrivial commutative semiring without
+zero divisors. Mathlib's `MvPolynomial.prime_X` assumes that the base is cancellative. -/
+theorem prime_X_of_noZeroDivisors {σ k : Type*} [CommSemiring k] [Nontrivial k]
+    [NoZeroDivisors k] (i : σ) : Prime (X i : MvPolynomial σ k) :=
+  (Ideal.span_singleton_prime (X_ne_zero i)).mp (by simpa using span_X_image_isPrime (R := k) {i})
 
 section LocalRing
 
-variable {σ k : Type*} [CommRing k] (S : Type*) [CommRing S] [Algebra (MvPolynomial σ k) S]
+variable {σ k : Type*} [CommSemiring k] (S : Type*) [CommSemiring S] [Algebra (MvPolynomial σ k) S]
   [(idealOfVars σ k).IsPrime] [IsLocalization.AtPrime S (idealOfVars σ k)]
 
 /-- In the local ring of an affine space at the origin, a variable is a prime element. -/
 theorem prime_algebraMap_X (i : σ) : Prime (algebraMap (MvPolynomial σ k) S (X i)) := by
-  have : IsDomain k := isPrime_idealOfVars_iff.mp ‹_›
-  exact (IsLocalization.toLocalizationMap (idealOfVars σ k).primeCompl S).map_prime prime_X
-    ((map_ne_zero_iff _ (IsLocalization.injective S
-      (idealOfVars σ k).primeCompl_le_nonZeroDivisors)).mpr (X_ne_zero i))
+  obtain ⟨_, _⟩ := isPrime_idealOfVars_iff.mp ‹(idealOfVars σ k).IsPrime›
+  exact (IsLocalization.toLocalizationMap (idealOfVars σ k).primeCompl S).map_prime
+    (prime_X_of_noZeroDivisors i) ((IsLocalization.to_map_eq_zero_iff S
+      (idealOfVars σ k).primeCompl_le_nonZeroDivisors).not.mpr (X_ne_zero i))
     ((IsLocalization.AtPrime.isUnit_to_map_iff S (idealOfVars σ k) (X i)).not.mpr
       (not_not.mpr Ideal.mem_span_range_self))
 
@@ -261,11 +273,11 @@ theorem prime_algebraMap_X (i : σ) : Prime (algebraMap (MvPolynomial σ k) S (X
 @[simp]
 theorem algebraMap_X_dvd_algebraMap_X {i j : σ} :
     algebraMap (MvPolynomial σ k) S (X i) ∣ algebraMap (MvPolynomial σ k) S (X j) ↔ i = j := by
-  have : IsDomain k := isPrime_idealOfVars_iff.mp ‹_›
+  obtain ⟨_, _⟩ := isPrime_idealOfVars_iff.mp ‹(idealOfVars σ k).IsPrime›
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ dvd_rfl⟩
   obtain ⟨m, hm, h⟩ :=
     (IsLocalization.algebraMap_dvd_algebraMap_iff (idealOfVars σ k).primeCompl).mp h
-  exact X_dvd_X.mp ((prime_X.dvd_or_dvd h).resolve_left fun h ↦
+  exact X_dvd_X.mp (((prime_X_of_noZeroDivisors i).dvd_or_dvd h).resolve_left fun h ↦
     hm (Ideal.mem_of_dvd _ h Ideal.mem_span_range_self))
 
 end LocalRing

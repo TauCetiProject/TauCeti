@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Node.Basic
-public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
 import Mathlib.RingTheory.MvPolynomial.Ideal
-import Mathlib.RingTheory.MvPolynomial.Localization
+import TauCeti.RingTheory.Localization.Normal
 import TauCeti.RingTheory.MvPolynomial.IntegrallyClosed
 import TauCeti.RingTheory.Node.Normal
 
@@ -97,12 +96,17 @@ ring of the threefold node. -/
 def lift (x y z w : A) (h : x * y = z * w) : NodeRing k →ₐ[k] A :=
   Ideal.Quotient.liftₐ _ (aeval ![x, y, z, w]) (aeval_eq_zero_of_mem h)
 
+/-- `lift x y z w` sends the class of a polynomial to its value at `x, y, z, w`. -/
+@[simp]
+theorem lift_mk (x y z w : A) (h : x * y = z * w) (p : MvPolynomial (Fin 4) k) :
+    lift x y z w h (Ideal.Quotient.mk _ p) = aeval ![x, y, z, w] p :=
+  AlgHom.congr_fun (Ideal.Quotient.liftₐ_comp _ _ (aeval_eq_zero_of_mem h)) p
+
 /-- `lift x y z w` sends the four coordinates to `x, y, z, w`. -/
 @[simp]
 theorem lift_coord (x y z w : A) (h : x * y = z * w) (i : Fin 4) :
-    lift x y z w h (coord k i) = ![x, y, z, w] i :=
-  (AlgHom.congr_fun (Ideal.Quotient.liftₐ_comp _ _ (aeval_eq_zero_of_mem h)) (X i)).trans
-    (aeval_X _ i)
+    lift x y z w h (coord k i) = ![x, y, z, w] i := by
+  rw [← mk_X, lift_mk, aeval_X]
 
 /-- Maps of `k`-algebras out of the coordinate ring of the threefold node are determined by the four
 coordinates. -/
@@ -228,15 +232,12 @@ theorem isIntegrallyClosed_of_isLocalization_atPrime (Q : Ideal (NodeRing k)) [Q
   have : IsDomain k := ((RingHom.injective_iff_ker_eq_bot _).mpr <|
     (RingHom.ker_eq_bot_iff_eq_zero ((Ideal.Quotient.mk Q).comp (algebraMap k (NodeRing k)))).mpr
       fun c hc ↦ hQ c (Ideal.Quotient.eq_zero_iff_mem.mp hc)).isDomain _
-  have hle : constants k ≤ Q.primeCompl := fun _ hc h ↦
-    (disjoint_constants hQ).notMem_of_mem_left hc h
-  let := IsLocalization.localizationAlgebraOfSubmonoidLe (GenericNodeRing k) S _ _ hle
-  have := IsLocalization.localization_isScalarTower_of_submonoid_le (GenericNodeRing k) S _ _ hle
-  have := IsLocalization.isLocalization_of_submonoid_le (GenericNodeRing k) S _ _ hle
-  refine isIntegrallyClosed_of_isLocalization (R := GenericNodeRing k) S
-    (Q.primeCompl.map (algebraMap (NodeRing k) (GenericNodeRing k))) ?_
-  exact Submonoid.map_le_of_le_comap _ (Q.primeCompl_le_nonZeroDivisors.trans
-    (IsLocalization.nonZeroDivisors_le_comap (constants k) (GenericNodeRing k)))
+  -- the semiring structure is given so that `Localization.AtPrime P` is found to be a ring; the
+  -- default one is `Ideal.Quotient.commSemiring`
+  obtain ⟨P, _, -, ⟨e⟩⟩ := @IsLocalization.exists_ringEquiv_localization_atPrime _ _ (constants k)
+    (GenericNodeRing k) CommRing.toCommSemiring _ _ Q _ (disjoint_constants hQ)
+  let f := e.symm.trans (IsLocalization.algEquiv Q.primeCompl _ S).toRingEquiv
+  exact .of_equiv f
 
 end GenericFibre
 

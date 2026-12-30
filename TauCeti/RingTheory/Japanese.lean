@@ -30,7 +30,6 @@ import TauCeti.RingTheory.Localization.Away.FractionRing
 import TauCeti.RingTheory.Localization.Defs
 import TauCeti.RingTheory.Localization.FractionRing
 import TauCeti.RingTheory.Localization.Integral
-import TauCeti.RingTheory.Localization.Normal
 
 /-!
 # N-1 and Japanese domains
