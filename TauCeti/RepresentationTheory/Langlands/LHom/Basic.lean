@@ -159,6 +159,13 @@ theorem pointHom_inl (φ : LHom σ τ) (h : WithConv (A →ₐ[E] E)) :
 theorem pointHom_inr (φ : LHom σ τ) (w : W) : φ.pointHom (inr w) = ⟨φ.cocycle w, w⟩ := by
   rw [pointHom_apply, left_inr, right_inr, map_one, one_mul]
 
+/-- The crossed cocycle of the point homomorphism of `(f, a)` is `a`. -/
+@[simp]
+theorem crossedCocycle_pointHom (φ : LHom σ τ) :
+    LGroup.crossedCocycle (φ.pointHom : LGroup σ E →* LGroup τ E) φ.rightHom_comp_pointHom =
+      φ.cocycle :=
+  CrossedCocycle.ext fun w ↦ by simp
+
 /-- An L-homomorphism is determined by its homomorphism of affine groups and its point
 homomorphism. -/
 theorem ext_of_pointHom {φ ψ : LHom σ τ} (h : φ.hom = ψ.hom) (hp : φ.pointHom = ψ.pointHom) :

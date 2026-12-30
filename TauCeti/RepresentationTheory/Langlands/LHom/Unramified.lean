@@ -41,7 +41,6 @@ theorem isUnramifiedOn_pointHom_iff {E : Type u} [CommRing E] [TopologicalSpace 
     [IsTopologicalSemiring E] {A B : _root_.CommHopfAlgCat.{u} E} {W : Type*} [Group W]
     [TopologicalSpace W] {σ : W →* Aut A} {τ : W →* Aut B} (φ : LHom σ τ) {I : Subgroup W} :
     LGroup.IsUnramifiedOn (φ.pointHom : LGroup σ E →* LGroup τ E) I ↔ I ≤ φ.cocycle.ker := by
-  simp [LGroup.isUnramifiedOn_iff_left_eq_one φ.rightHom_comp_pointHom, IsMemLE.le_iff_mem_imp_mem,
-    CrossedCocycle.mem_ker]
+  rw [← LGroup.le_ker_crossedCocycle_iff φ.rightHom_comp_pointHom, crossedCocycle_pointHom]
 
 end TauCeti.Langlands.LHom
