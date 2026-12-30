@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.End
 public import Mathlib.Data.Fintype.Pi
+import TauCeti.Data.Finset.Card
 
 /-!
 # Flipping one bit of a Boolean configuration
@@ -120,15 +121,17 @@ theorem card_false_bitFlip_add_one_of_false [Fintype ι] (i : ι) {x : ι → Bo
 
 open Finset in
 /-- A Boolean function `g` of finitely many bits that does not depend on bit `i` differs from bit
-`i` on exactly half of the configurations. -/
+`i` on exactly half of the configurations.
+
+The counting argument follows B. Braams, `lean-CKSD`, `sum_flip_ne` in
+`CKSD/Learning/Generalization/Classification.lean`. -/
 theorem two_mul_card_filter_ne_apply [Fintype ι] {i : ι} {g : (ι → Bool) → Bool}
     (hg : ∀ x, g (bitFlip i x) = g x) :
     2 * #{x | g x ≠ x i} = Fintype.card (ι → Bool) := by
-  -- The flip of bit `i` exchanges disagreement and agreement.
-  have h : #{x | g x ≠ x i} = #{x | ¬ g x ≠ x i} :=
-    card_equiv (bitFlip i) fun x ↦ by simp [hg, Bool.eq_not]
-  rw [Nat.two_mul, ← card_univ, ← card_filter_add_card_filter_not (s := univ) fun x ↦ g x ≠ x i,
-    ← h]
+  have h := two_mul_card_filter_eq_true (fun x ↦ decide (g x ≠ x i)) (bitFlip i) fun x ↦ by
+    rw [hg, bitFlip_apply_self]
+    cases g x <;> cases x i <;> decide
+  simpa using h
 
 /-- **The one-bit flips connect the configurations.** For finitely many bits, if a relation `r`
 relates every configuration to each of its one-bit flips, then any two configurations are related
