@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Ball
 import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
@@ -67,9 +68,23 @@ private theorem tendsto_eLpNorm_ball_of_closedBall_subset
       Tendsto (fun j ↦ eLpNorm (D j) p (μ.restrict S)) atTop (𝓝 0)) {x : E} {r : ℝ}
     (hB : closedBall x r ⊆ Ω) :
     Tendsto (fun j ↦ eLpNorm (D j) p (μ.restrict (ball x r))) atTop (𝓝 0) :=
-  tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (hD0 _ (isCompact_closedBall x r) hB) (fun _ ↦ zero_le)
-    fun _ ↦ eLpNorm_mono_measure _ (Measure.restrict_mono_set μ ball_subset_closedBall)
+  tendsto_eLpNorm_zero_of_measure_le (Measure.restrict_mono_set μ ball_subset_closedBall)
+    (hD0 _ (isCompact_closedBall x r) hB)
+
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E]
+  [μ.IsAddHaarMeasure] [NormedSpace ℝ F] in
+/-- If `u j - m j → 0` on a set of finite nonzero measure and the constants `m j` tend to `c`, then
+`u j → c` on that set. -/
+private theorem tendsto_eLpNorm_sub_const_of_tendsto (hp : p ≠ 0) {s : Set E} (hs : μ s ≠ 0)
+    (hs' : μ s ≠ ∞) {m : ℕ → F}
+    (h : Tendsto (fun j ↦ eLpNorm (fun y ↦ u j y - m j) p (μ.restrict s)) atTop (𝓝 0))
+    (hm : Tendsto m atTop (𝓝 c)) :
+    Tendsto (fun j ↦ eLpNorm (fun y ↦ u j y - c) p (μ.restrict s)) atTop (𝓝 0) := by
+  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs'
+  have : NeZero (μ.restrict s) := ⟨Measure.restrict_eq_zero.not.2 hs⟩
+  have hsum := tendsto_eLpNorm_add_of_tendsto h
+    ((tendsto_eLpNorm_const_sub_iff (μ := μ.restrict s) hp).2 hm)
+  simpa only [Pi.add_def, sub_add_sub_cancel] using hsum
 
 /-- If the weak derivatives tend to zero and `u j → c` on a part of positive measure of a ball,
 then `u j → c` on the ball. -/
@@ -94,12 +109,8 @@ private theorem tendsto_eLpNorm_sub_const_ball (hp : 1 ≤ p)
           (μ.restrict T) := by simp [Pi.sub_def]
       _ ≤ _ := (eLpNorm_sub_le hp).trans <| by
           gcongr
-  have : IsFiniteMeasure (μ.restrict (ball x r)) :=
-    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  have : NeZero (μ.restrict (ball x r)) :=
-    ⟨Measure.restrict_eq_zero.not.2 fun h0 ↦ hT (measure_mono_null hTB h0)⟩
-  have hconst := (tendsto_eLpNorm_const_sub_iff (μ := μ.restrict (ball x r)) hp0).2 havg
-  simpa [Pi.add_def] using tendsto_eLpNorm_add_of_tendsto hosc hconst
+  exact tendsto_eLpNorm_sub_const_of_tendsto hp0 (fun h0 ↦ hT (measure_mono_null hTB h0))
+    measure_ball_lt_top.ne hosc havg
 
 /-- If the weak derivatives tend to zero, `Ω` is connected and `u j → c` on a ball in `Ω`, then
 `u j → c` on every compact subset of `Ω`. -/
@@ -114,13 +125,9 @@ private theorem tendsto_eLpNorm_sub_const_of_isCompact (hp : 1 ≤ p)
   -- The points near which `u j → c` form a set that is open and relatively closed in `Ω`.
   let A : Set E := {x | ∃ r > 0, Tendsto (fun j ↦ eLpNorm (fun y ↦ u j y - c) p
     (μ.restrict (ball x r))) atTop (𝓝 0)}
-  have hmono {s t : Set E} (hst : s ⊆ t)
-      (ht : Tendsto (fun j ↦ eLpNorm (fun y ↦ u j y - c) p (μ.restrict t)) atTop (𝓝 0)) :
-      Tendsto (fun j ↦ eLpNorm (fun y ↦ u j y - c) p (μ.restrict s)) atTop (𝓝 0) :=
-    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ht (fun _ ↦ zero_le)
-      fun _ ↦ eLpNorm_mono_measure _ (Measure.restrict_mono_set μ hst)
   have hA : IsOpen A := Metric.isOpen_iff.2 fun x ⟨r, hr, hx⟩ ↦ ⟨r, hr, fun y hy ↦
-    ⟨r - dist y x, sub_pos.2 hy, hmono (ball_subset_ball' (by linarith)) hx⟩⟩
+    ⟨r - dist y x, sub_pos.2 hy, tendsto_eLpNorm_zero_of_measure_le
+      (Measure.restrict_mono_set μ (ball_subset_ball' (by linarith))) hx⟩⟩
   have hΩA : (Ω : Set E) ⊆ A := by
     refine hΩ.subset_of_closure_inter_subset hA ⟨x₀, hB₀ (mem_ball_self hr₀), r₀, hr₀, h⟩ ?_
     rintro x ⟨hxA, hxΩ⟩
@@ -129,14 +136,15 @@ private theorem tendsto_eLpNorm_sub_const_of_isCompact (hp : 1 ≤ p)
     exact ⟨r, hr, tendsto_eLpNorm_sub_const_ball hp hD (ball_subset_closedBall.trans hB)
       (tendsto_eLpNorm_ball_of_closedBall_subset hD0 hB) inter_subset_left
       ((isOpen_ball.inter isOpen_ball).measure_ne_zero μ ⟨y, hyx, mem_ball_self hs⟩)
-      (hmono inter_subset_right hy)⟩
+      (tendsto_eLpNorm_zero_of_measure_le (Measure.restrict_mono_set μ inter_subset_right) hy)⟩
   -- Finitely many of these balls cover `S`.
   choose! r hr hrA using fun x (hx : x ∈ S) ↦ hΩA (hSΩ hx)
   obtain ⟨t, htS, ht⟩ := hS.elim_nhds_subcover (fun x ↦ ball x (r x))
     fun x hx ↦ ball_mem_nhds x (hr x hx)
-  refine hmono ht (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (by simpa using tendsto_finsetSum t fun x hx ↦ hrA x (htS x hx)) (fun _ ↦ zero_le)
-    fun j ↦ eLpNorm_restrict_biUnion_finset_le _ hp t _)
+  refine tendsto_eLpNorm_zero_of_measure_le (Measure.restrict_mono_set μ ht)
+    (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (by simpa using tendsto_finsetSum t fun x hx ↦ hrA x (htS x hx)) (fun _ ↦ zero_le)
+      fun j ↦ eLpNorm_restrict_biUnion_finset_le _ hp t _)
 
 /-- **Maps into a compact set whose weak derivatives tend to zero subconverge to a constant.** On a
 connected open set `Ω` let `u j` be maps with values in a compact set `K` almost everywhere, with
@@ -167,15 +175,10 @@ theorem exists_strictMono_tendsto_eLpNorm_sub_const (hp : 1 ≤ p) (hΩ : IsConn
   have hφψ := hφ.comp hψ
   have havg : Tendsto (fun j ↦ ⨍ z in ball x₀ r₀, u (φ (ψ j)) z ∂μ) atTop (𝓝 c) := by
     simpa using hψc.sub (hx.comp hψ.tendsto_atTop)
-  have : IsFiniteMeasure (μ.restrict (ball x₀ r₀)) :=
-    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  have : NeZero (μ.restrict (ball x₀ r₀)) :=
-    ⟨Measure.restrict_eq_zero.not.2 (measure_ball_pos μ x₀ hr₀).ne'⟩
-  have hconst := (tendsto_eLpNorm_const_sub_iff (μ := μ.restrict (ball x₀ r₀)) hp0).2 havg
   refine ⟨c, hc, φ ∘ ψ, hφψ, fun S hS hSΩ ↦ tendsto_eLpNorm_sub_const_of_isCompact hp
     hΩ.isPreconnected (fun j ↦ hD _) (fun S hS hSΩ ↦ (hD0 S hS hSΩ).comp hφψ.tendsto_atTop)
     hr₀ hB₀ ?_ hS hSΩ⟩
-  simpa [Pi.add_def] using
-    tendsto_eLpNorm_add_of_tendsto (hosc.comp hφψ.tendsto_atTop) hconst
+  exact tendsto_eLpNorm_sub_const_of_tendsto hp0 (measure_ball_pos μ x₀ hr₀).ne'
+    measure_ball_lt_top.ne (hosc.comp hφψ.tendsto_atTop) havg
 
 end TauCeti

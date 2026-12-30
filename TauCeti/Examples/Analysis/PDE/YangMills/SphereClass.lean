@@ -34,10 +34,10 @@ public section
 
 noncomputable section
 
-open MeasureTheory Metric Module Set TopologicalSpace TauCeti
+open ClosedSubgroup MeasureTheory Metric Module Set TopologicalSpace
 open scoped ENNReal Matrix.Norms.Frobenius Quaternion
 
-namespace ClosedSubgroup.Examples
+namespace TauCeti.Examples.SphereClass
 
 /-! ### Constant maps -/
 
@@ -310,4 +310,4 @@ theorem sphereClass_signMap_ne_mk_const {a b : ℝ} (ha : 0 ≤ a) (hab : a < b)
 
 end Sign
 
-end ClosedSubgroup.Examples
+end TauCeti.Examples.SphereClass
