@@ -71,6 +71,8 @@ computed only for an additive Haar measure.
 
 ## Main results
 
+* `TauCeti.SeibergWitten.isFiniteMeasure_defectMeasure`: on a compact space the defect measure of
+  continuous components is finite.
 * `TauCeti.SeibergWitten.toReal_defectMeasure_apply`: `E_r(B) = (r / 4) ∫_B |1 - |α|² - |β|²|` as
   real numbers, and `TauCeti.SeibergWitten.mul_setIntegral_abs_le_four_mul_toReal`: a bound
   `E_r(B) ≤ A` gives the `L¹` defect bound `r ∫_B |1 - |α|² - |β|²| ≤ 4 A`, with the converse
@@ -230,6 +232,17 @@ theorem defectMeasure_apply {G : Type*} [NormedAddCommGroup G] (μ : Measure E) 
     (r : ℝ) (α : E → G) (β : E → F) (s : Set E) :
     defectMeasure μ r α β s = ∫⁻ y in s, ENNReal.ofReal (r / 4 * |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2|) ∂μ :=
   withDensity_apply' _ s
+
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
+/-- On a compact space the defect measure of continuous components is finite. -/
+theorem isFiniteMeasure_defectMeasure [TopologicalSpace E] [CompactSpace E]
+    [OpensMeasurableSpace E] {G : Type*} [NormedAddCommGroup G] {μ : Measure E}
+    [IsFiniteMeasureOnCompacts μ] {r : ℝ} {α : E → G} {β : E → F} (hα : Continuous α)
+    (hβ : Continuous β) : IsFiniteMeasure (defectMeasure μ r α β) := by
+  have hc : Continuous fun y ↦ r / 4 * |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2| := by fun_prop
+  rw [defectMeasure_def]
+  exact isFiniteMeasure_withDensity_ofReal
+    (hc.integrable_of_hasCompactSupport (.of_compactSpace _)).2
 
 omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
 /-- For `r ≥ 0`, the real value of the defect measure of a set `B` is the Bochner integral
