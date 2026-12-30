@@ -55,6 +55,8 @@ of `1 / 2` is a square root of `1 + y` for `‖y‖ < 1`, in any Banach algebra 
   `(1 + u) ^ r` after `K` terms is `O(|u| ^ K)` as `u → 0`.
 * `TauCeti.isBigO_one_add_cpow_sub_sum` — the remainder of the complex binomial series of
   `(1 + z) ^ c` after `K` terms is `O(z ^ K)` as `z → 0`.
+* `TauCeti.isBigO_one_add_mul_cpow_sub_sum` — the scaled binomial remainder for `(1 + j w)^c`
+  is `O(w^K)` after `K` terms along any filter where `w → 0`.
 * `Complex.isBigO_cpow_mul_one_add_mul_cpow_sub_sum` — the remainder of
   `t^(a - 1) (1 + j t)^c` after `N` terms is `O(‖t‖^(Re a + N - 1))` as `t → 0` through nonzero
   complex values.
@@ -245,6 +247,18 @@ theorem isBigO_one_add_cpow_sub_sum (c : ℂ) (K : ℕ) :
   simp only [zero_add, FormalMultilinearSeries.partialSum, binomialSeries_apply, List.ofFn_const,
     List.prod_replicate, smul_eq_mul, mul_comm]
 
+/-- Along `w → 0`, subtracting the first `K` terms of the binomial series for `(1 + j w)^c`
+leaves a remainder of order `O(w^K)` for any complex scale `j`. -/
+theorem isBigO_one_add_mul_cpow_sub_sum {α : Type*} {l : Filter α} {w : α → ℂ}
+    (hw : Tendsto w l (𝓝 0)) (j c : ℂ) (K : ℕ) :
+    (fun i ↦ (1 + j * w i) ^ c -
+      ∑ k ∈ Finset.range K, Ring.choose c k * j ^ k * w i ^ k) =O[l] fun i ↦ w i ^ K := by
+  have hjw : Tendsto (fun i ↦ j * w i) l (𝓝 0) := by simpa using hw.const_mul j
+  have hscale : (fun i ↦ (j * w i) ^ K) =O[l] fun i ↦ w i ^ K :=
+    (Asymptotics.isBigO_const_mul_self (j ^ K) _ _).congr_left fun i ↦ (mul_pow _ _ _).symm
+  simpa only [Function.comp_def, mul_pow, mul_assoc] using
+    ((isBigO_one_add_cpow_sub_sum c K).comp_tendsto hjw).trans hscale
+
 /-- The first-order binomial approximation to `(1 + z) ^ n` has remainder `O(z ^ 2)` as
 `z → 0`. -/
 theorem isBigO_one_add_pow_sub_one_add_mul (n : ℕ) :
@@ -409,17 +423,13 @@ theorem isBigO_cpow_mul_one_add_mul_cpow_sub_sum (a c j : ℂ) (N : ℕ) :
   have ha : (fun t : ℂ ↦ t ^ (a - 1)) =O[𝓝[≠] 0] fun t ↦ ‖t‖ ^ (a.re - 1) := by
     simpa using isBigO_cpow_rpow (l := 𝓝[≠] 0) (f := fun t : ℂ ↦ t) (g := fun _ ↦ a - 1)
       isBoundedUnder_const
-  have hj : Tendsto (fun t : ℂ ↦ j * t) (𝓝[≠] 0) (𝓝 0) := by
-    simpa using ((tendsto_id'.2 nhdsWithin_le_nhds).const_mul j :
-      Tendsto (fun t : ℂ ↦ j * t) (𝓝[≠] 0) (𝓝 (j * 0)))
-  have hN : (fun t : ℂ ↦ (j * t) ^ N) =O[𝓝[≠] 0] fun t ↦ t ^ N :=
-    (Asymptotics.isBigO_const_mul_self (j ^ N) _ _).congr_left fun t ↦ (mul_pow j t N).symm
-  have h := ((TauCeti.isBigO_one_add_cpow_sub_sum c N).comp_tendsto hj).trans hN
+  have h := TauCeti.isBigO_one_add_mul_cpow_sub_sum (w := fun t : ℂ ↦ t)
+    (l := 𝓝[≠] 0) (tendsto_id'.2 nhdsWithin_le_nhds) j c N
   refine (ha.mul h.norm_right).congr' ?_ ?_ <;>
     filter_upwards [self_mem_nhdsWithin] with t (ht : t ≠ 0)
-  · simp only [Function.comp_apply, mul_sub, Finset.mul_sum]
+  · simp only [mul_sub, Finset.mul_sum]
     refine congrArg _ (Finset.sum_congr rfl fun k _ ↦ ?_)
-    rw [add_sub_right_comm, cpow_add _ _ ht, cpow_natCast, mul_pow]
+    rw [add_sub_right_comm, cpow_add _ _ ht, cpow_natCast]
     ring
   · rw [norm_pow, add_re, natCast_re, add_sub_right_comm,
       Real.rpow_add_natCast (norm_ne_zero_iff.2 ht)]

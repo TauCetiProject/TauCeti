@@ -293,13 +293,8 @@ theorem isBigO_one_add_mul_cpow_sub_eval_trunc {w : α → ℂ} (hw : Tendsto w 
     (fun i ↦ (1 + j * w i) ^ c -
       (PowerSeries.trunc K (PowerSeries.mk fun m ↦ Ring.choose c m * j ^ m)).eval (w i)) =O[l]
       fun i ↦ w i ^ K := by
-  have hjw : Tendsto (fun i ↦ j * w i) l (𝓝 0) := by simpa using hw.const_mul j
-  have hscale : (fun i ↦ (j * w i) ^ K) =O[l] fun i ↦ w i ^ K :=
-    ((isBigO_refl _ _).const_mul_left (j ^ K)).congr_left fun i ↦ (mul_pow _ _ _).symm
-  refine (((isBigO_one_add_cpow_sub_sum c K).comp_tendsto hjw).trans hscale).congr_left
-    fun i ↦ ?_
-  simp only [Function.comp_apply, PowerSeries.eval_trunc, PowerSeries.coeff_mk, sub_right_inj]
-  exact sum_congr rfl fun _ _ ↦ by ring
+  simpa only [PowerSeries.eval_trunc, PowerSeries.coeff_mk] using
+    isBigO_one_add_mul_cpow_sub_sum hw j c K
 
 /-- **Uniqueness of finite power expansions.** If the polynomial `∑_{k < m} hᵏ bₖ` is `O(hᵐ)` as
 `h → 0` along a nontrivial filter of nonzero scalars, such as `𝓝[≠] 0` or, over `ℝ`, `𝓝[>] 0`,
