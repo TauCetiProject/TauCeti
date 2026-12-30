@@ -26,8 +26,9 @@ This file describes the centres of places and sorts the zeros of a function by t
 * `TauCeti.Place.exists_algHom_isCenteredAt_ker`: a place of degree one that is finite on `B` is
   centred at the kernel of an algebra map `B →ₐ[k] k`, that is, at a rational point.
 * `TauCeti.Divisor.sum_finsum_isCenteredAt_add_finsum`: the zeros of `t ∈ B` in a function field
-  `F`, counted with order and degree, number `[F : k(t)]`; those centred at the members of a
-  finite family of ideals containing `t`, and the remaining ones, add up to this number.
+  `F` in which `t` is transcendental over `k`, counted with order and degree, number `[F : k(t)]`;
+  those centred at the members of a finite family of distinct ideals containing `t`, and the
+  remaining ones, add up to this number.
 
 ## References
 

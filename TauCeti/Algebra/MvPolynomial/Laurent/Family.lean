@@ -29,9 +29,12 @@ for every `ε`: zeros can only be lost under specialization. A zero is lost at `
 to infinity in the torus, or into a positive-dimensional component of the zero set of `h_ε`. If the
 zero set of `h_0` is finite, the second cannot happen at `ε = 0`, and the first is detected by the
 branches at infinity (`TauCeti.LaurentRing.branchWeight`). This gives the two results of the file:
-if no branch of the family over `0` escapes to infinity, then `h_0` has at least as many isolated
-zeros as every `h_ε`; if the family has a rational section `ψ` that escapes to infinity over `0`,
-then `h_0` has strictly fewer isolated zeros than some `h_ε`.
+if the zero set of `h_0` is finite and no branch of the family over `0` escapes to infinity, then
+`h_0` has at least as many isolated zeros as every `h_ε`; if the family has a rational section `ψ`
+that escapes to infinity over `0`, and at some `ε₁` the coordinates of `ψ` have nonzero values and
+the zero set of `h_{ε₁}` is finite, then `h_0` has strictly fewer isolated zeros than some `h_ε`.
+The condition at `ε₁` ensures that `ψ` passes through an isolated zero of `h_{ε₁}`; a section inside
+a positive-dimensional family of zeros can escape without any isolated zero being lost.
 
 The common zeros of `h` form a scheme over the affine line, to whose fibres the conservation of
 number of `TauCeti/FieldTheory/FunctionField/AffineModel/Family.lean` applies.
@@ -49,7 +52,9 @@ number of `TauCeti/FieldTheory/FunctionField/AffineModel/Family.lean` applies.
   is finite and every branch killing `h` over `0` has weight `0`, no `h_ε` has more isolated zeros
   than `h_0`.
 * `TauCeti.LaurentRing.exists_isolatedTorusRootCount_lt_of_ratFunc`: a rational section of the
-  family that escapes to infinity over `0` forces some `h_ε` to have more isolated zeros than `h_0`.
+  family that escapes to infinity over `0`, and whose coordinates have nonzero values at some `ε₁`
+  for which `h_{ε₁}` has finitely many zeros, forces some `h_ε` to have more isolated zeros than
+  `h_0`.
 
 ## References
 
