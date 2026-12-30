@@ -234,12 +234,14 @@ theorem split_comp_map (hf : ∀ ⦃i j⦄, f i = f j → i = j ∨ i = a ∧ j 
 /-- **Uniqueness of the split.** For a surjective `f`, the split is the only linear map which sends
 `map R p f y` to `splitElement R p a b * y`. -/
 theorem split_unique (hsurj : Function.Surjective f)
-    (hf : ∀ ⦃i j⦄, f i = f j → i = j ∨ i = a ∧ j = b ∨ i = b ∧ j = a)
     {g : SkewExteriorAlgebra R p S →ₗ[R] SkewExteriorAlgebra R p T}
     (hg : ∀ y, g (map R p f y) = splitElement R p a b * y) : g = split R p f a b := by
+  have : Nonempty T := ⟨a⟩
   ext x
   obtain ⟨y, rfl⟩ := map_surjective (R := R) (p := p) hsurj x
-  rw [hg, split_map hf]
+  -- `y` and its image under a choice of preimages have the same merge.
+  rw [split_apply_eq, map_map, ← hg, map_map,
+    show f ∘ Function.invFun f ∘ f = f from funext fun i ↦ Function.invFun_eq ⟨i, rfl⟩]
 
 /-- The split is a map of right modules over the merge: it is linear for right multiplication by
 merged elements. -/

@@ -281,23 +281,16 @@ theorem ker_map (f : S → T) :
         (hx.trans (map_zero _).symm)]
       exact TwoSidedIdeal.zero_mem _
     -- Every element differs from its image under a choice of preimages by an element of the
-    -- ideal, and that image only depends on the image under `map R p f`.
-    have key (y : SkewExteriorAlgebra R p S) : y - map R p (Function.invFun f ∘ f) y ∈
-        TwoSidedIdeal.span {x | ∃ i j, f i = f j ∧ gen R p i - gen R p j = x} := by
-      induction y using induction with
-      | algebraMap r => simp
-      | gen i =>
-        exact TwoSidedIdeal.subset_span
-          ⟨i, Function.invFun f (f i), (Function.invFun_eq ⟨i, rfl⟩).symm, by simp⟩
-      | mul x y hx hy =>
-        rw [show x * y - map R p (Function.invFun f ∘ f) (x * y) =
-          (x - map R p (Function.invFun f ∘ f) x) * y +
-            map R p (Function.invFun f ∘ f) x * (y - map R p (Function.invFun f ∘ f) y) by
-          rw [map_mul, sub_mul, mul_sub, sub_add_sub_cancel]]
-        exact add_mem (TwoSidedIdeal.mul_mem_right _ _ _ hx) (TwoSidedIdeal.mul_mem_left _ _ _ hy)
-      | add x y hx hy =>
-        rw [map_add, add_sub_add_comm]
-        exact add_mem hx hy
+    -- ideal, since both algebra maps into the quotient agree on the generators; and that image
+    -- only depends on the image under `map R p f`.
+    set I := TwoSidedIdeal.span {x | ∃ i j, f i = f j ∧ gen R p i - gen R p j = x}
+    have hI : (I.ringCon.mkₐ R).comp (map R p (Function.invFun f ∘ f)) = I.ringCon.mkₐ R :=
+      algHom_ext fun i ↦ by
+        rw [AlgHom.comp_apply, map_gen, RingCon.mkₐ_apply, RingCon.mkₐ_apply, RingCon.eq,
+          TwoSidedIdeal.rel_iff]
+        exact TwoSidedIdeal.subset_span ⟨_, i, Function.invFun_eq ⟨i, rfl⟩, rfl⟩
+    have key (y : SkewExteriorAlgebra R p S) : y - map R p (Function.invFun f ∘ f) y ∈ I :=
+      (TwoSidedIdeal.rel_iff _ _ _).1 <| (RingCon.eq _).1 (congr($hI y)).symm
     simpa [← map_map, hx] using key x
   · rintro _ ⟨i, j, h, rfl⟩
     simp [SetLike.mem_coe, TwoSidedIdeal.mem_ker, h]

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.KnotTheory.Khovanov.Odd.SkewExteriorAlgebra.Grading
 
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+
 /-!
 # Birth and death maps of the skew exterior algebra
 
@@ -143,21 +145,14 @@ private theorem gen_mul_ofPair (i : Option S) (w : SkewExteriorAlgebra R p S ×
 
 /-- Every element of `V(Option S)` is of the form `ofPair p w`. -/
 private theorem exists_ofPair (x : SkewExteriorAlgebra R p (Option S)) : ∃ w, ofPair p w = x := by
-  suffices h : ∀ w, ∃ w', ofPair p w' = x * ofPair p w by
-    simpa [ofPair_apply] using h (1, 0)
-  induction x using induction with
-  | algebraMap r => exact fun w ↦ ⟨r • w, by rw [map_smul, Algebra.smul_def]⟩
-  | gen i => exact fun w ↦ ⟨pairOp R p S i w, (gen_mul_ofPair i w).symm⟩
-  | mul x y hx hy =>
-    intro w
-    obtain ⟨w₁, hw₁⟩ := hy w
-    obtain ⟨w₂, hw₂⟩ := hx w₁
-    exact ⟨w₂, by rw [hw₂, hw₁, mul_assoc]⟩
-  | add x y hx hy =>
-    intro w
-    obtain ⟨w₁, hw₁⟩ := hx w
-    obtain ⟨w₂, hw₂⟩ := hy w
-    exact ⟨w₁ + w₂, by rw [map_add, hw₁, hw₂, add_mul]⟩
+  -- The range of `ofPair p` contains `1` and is stable under left multiplication by the
+  -- generators, hence by the whole algebra.
+  change x ∈ LinearMap.range (ofPair p)
+  rw [← mul_one x, ← smul_eq_mul]
+  refine Submodule.smul_mem_of_mem_adjoin _ ?_
+    (adjoin_range_gen (R := R) (p := p) ▸ Algebra.mem_top) ⟨(1, 0), by simp [ofPair_apply]⟩
+  rintro _ ⟨i, rfl⟩ _ ⟨w, rfl⟩
+  exact ⟨pairOp R p S i w, (gen_mul_ofPair i w).symm⟩
 
 /-- The action on pairs recovers the pair from `ofPair p w`. -/
 private theorem pairAction_ofPair (hp : p ^ 2 = 1) (w : SkewExteriorAlgebra R p S ×
@@ -234,11 +229,6 @@ theorem death_one (hp : p ^ 2 = 1) : death hp (1 : SkewExteriorAlgebra R p (Opti
 @[simp]
 theorem death_gen_some (hp : p ^ 2 = 1) (s : S) : death hp (gen R p (some s)) = 0 := by
   rw [← map_gen, death_map_some]
-
-/-- The death of `gen R p none * gen R p (some s)` is `gen R p s`. -/
-theorem death_gen_none_mul_gen_some (hp : p ^ 2 = 1) (s : S) :
-    death hp (gen R p none * gen R p (some s)) = gen R p s := by
-  rw [← map_gen, death_gen_none_mul_map_some]
 
 /-- The death is linear for right multiplication by the image of the birth. -/
 @[simp]
