@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.LyapunovForm.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChartDerivative
+import TauCeti.Analysis.InnerProductSpace.LyapunovForm.Hyperbolic
 import TauCeti.Analysis.ODE.ExponentialDichotomy
 import TauCeti.Analysis.ODE.ExponentialDichotomy.StableSubspace
 
@@ -14,7 +16,10 @@ import TauCeti.Analysis.ODE.ExponentialDichotomy.StableSubspace
 
 The gradient derivative is symmetric in the tangent metric, whereas the local graph theorem
 needs exponential estimates in the model norm. The roots of the characteristic polynomial
-give hyperbolicity and count the unstable dimension independently of the norm.
+give hyperbolicity and count the unstable dimension independently of the norm. If the model space
+is an inner product space, the chart derivative of the negative gradient has a Lyapunov form for
+that inner product
+(`TauCeti.IsManifoldNondegenerateCriticalPoint.hasLyapunovForm_neg_mgradient`).
 -/
 
 public section
@@ -107,5 +112,39 @@ theorem exists_stableProjection_exponential_bounds_neg_mgradient :
   have hsum := (P : E →ₗ[ℝ] E).finrank_range_add_finrank_ker
   rw [hker, hu'] at hsum
   exact Nat.eq_sub_of_add_eq hsum
+
+omit h hgrad in
+open ContinuousLinearMap in
+/-- At a nondegenerate critical point where the gradient is differentiable, the chart derivative of
+the negative gradient has a Lyapunov form for the inner product of the model space, which need not
+be the metric at the point: if `A` is this derivative, then `Hess f (A v, v) < 0` for `v ≠ 0`. -/
+theorem hasLyapunovForm_neg_mgradient
+    {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+    [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M] [IsManifold I 2 M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] {f : M → ℝ} {x : M}
+    (h : IsManifoldNondegenerateCriticalPoint I f x)
+    (hgrad : MDifferentiableAt I I.tangent
+      (fun y ↦ (mgradient I f y : TangentBundle I M)) x) :
+    (vectorFieldChartDerivative I (-mgradient I f) x).toContinuousLinearMap.HasLyapunovForm := by
+  obtain ⟨hf, hcrit, hinv⟩ := isManifoldNondegenerateCriticalPoint_iff_criticalHessian.mp h
+  let D : E →L[ℝ] E := (vectorFieldChartDerivative I (mgradient I f) x).toContinuousLinearMap
+  let B : E →L[ℝ] E →L[ℝ] ℝ := criticalHessian I f x
+  have hD : D.HasLyapunovForm := by
+    refine hasLyapunovForm_iff_forall_eq_zero_of_apply_eq_neg_smul_of_apply_eq_smul.2
+      fun ω v w hv hw ↦
+        eq_zero_of_apply_eq_neg_smul_of_apply_eq_smul_of_forall_pos (B := B)
+          (criticalHessian_apply_swap hf) (fun v hv ↦ ?_) hv hw
+    -- `Hess f (D v, v) = Hess f (v, D v) = g (D v, D v)`.
+    have hne : D v ≠ 0 := fun h0 ↦ hv (hinv.injective
+      (((vectorFieldChartDerivative_mgradient_apply_eq_zero_iff hgrad hf hcrit v).1 h0).trans
+        (map_zero _).symm))
+    exact (real_inner_self_pos (F := TangentSpace I x).2 hne).trans_eq
+      ((inner_vectorFieldChartDerivative_mgradient hgrad hf hcrit v (D v)).trans
+        (criticalHessian_apply_swap hf v (D v)))
+  have hneg : (vectorFieldChartDerivative I (-mgradient I f) x).toContinuousLinearMap = -D := by
+    rw [vectorFieldChartDerivative_neg, map_neg]
+  exact hneg ▸ hD.neg
 
 end TauCeti.IsManifoldNondegenerateCriticalPoint
