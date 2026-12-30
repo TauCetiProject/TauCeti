@@ -187,8 +187,15 @@ theorem mackeyDisjoint_iff_inv_notMem_intertwiningSet (A : FDRep k H) (s : G) :
     Representation.mem_intertwiningSet_iff_exists_intertwiningMap, not_exists_not,
     ← subsingleton_iff_forall_eq]
   -- The representations underlying the two restrictions of `A` are the compositions of `A.ρ` with
-  -- the inclusion of the Mackey subgroup and with `mackeyToH`, by definition.
-  exact ((FDRep.forget₂HomLinearEquiv _ _).symm.toEquiv.trans Rep.homEquiv).subsingleton_congr
+  -- the inclusion of the Mackey subgroup and with `mackeyToH`.
+  have h1 := (forget₂_ρ _).trans (((mackeySubgroup g⁻¹ H H).subgroupOf H).resFDRep_ρ A)
+  have h2 : ((forget₂ (FDRep k _) (Rep k _)).obj
+      ((Action.res (FGModuleCat k) (mackeyToH g⁻¹ H H)).obj A)).ρ =
+        Representation.mackeyRep A.ρ H g⁻¹ := (forget₂_ρ _).trans (by ext; rfl)
+  have e := (forget₂HomLinearEquiv (((mackeySubgroup g⁻¹ H H).subgroupOf H).resFDRep A)
+    ((Action.res (FGModuleCat k) (mackeyToH g⁻¹ H H)).obj A)).symm.toEquiv.trans Rep.homEquiv
+  rw [h1, h2] at e
+  exact e.subsingleton_congr
 
 /-- Mackey disjointness outside the subgroup is equivalent to disjointness at the
 chosen representatives of all nonidentity double cosets. -/
