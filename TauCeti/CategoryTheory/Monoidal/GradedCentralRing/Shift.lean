@@ -73,6 +73,7 @@ def unitShiftsμIso {m n k : A} (h : m + n = k) : (𝟙_ C)⟦m⟧ ⊗ (𝟙_ C)
     ((shiftFunctorAdd' C n m k ((add_comm n m).trans h)).app (𝟙_ C)).symm
 
 variable {A} in
+@[simp]
 lemma unitShiftsμIso_hom {m n k : A} (h : m + n = k) :
     (unitShiftsμIso C h).hom = (shiftTensorUnitTensorIso m ((𝟙_ C)⟦n⟧)).hom ≫
       (shiftFunctorAdd' C n m k ((add_comm n m).trans h)).inv.app (𝟙_ C) := (rfl)
@@ -166,11 +167,11 @@ instance unitShiftsMonoidal : (unitShifts C A).Monoidal :=
       μIso_hom_natural_left := by
         rintro ⟨a⟩ ⟨b⟩ f ⟨c⟩
         obtain rfl := Discrete.eq_of_hom f
-        simp [Discrete.functor_map_id]
+        simp [Discrete.functor_map_id, -unitShiftsμIso_hom]
       μIso_hom_natural_right := by
         rintro ⟨a⟩ ⟨b⟩ ⟨c⟩ f
         obtain rfl := Discrete.eq_of_hom f
-        simp [Discrete.functor_map_id]
+        simp [Discrete.functor_map_id, -unitShiftsμIso_hom]
       associativity := by
         rintro ⟨a⟩ ⟨b⟩ ⟨c⟩
         exact (congrArg ((unitShiftsμIso C rfl).hom ▷ (𝟙_ C)⟦c⟧ ≫ ·)
