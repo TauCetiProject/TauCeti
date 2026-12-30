@@ -84,10 +84,18 @@ def sphericalHarmonicSubrepresentation (l : ℕ) :
     exact Submodule.sum_smul_mem _ _ fun j _ ↦ Submodule.subset_span ⟨j, rfl⟩
 
 /-- The underlying subspace of `H_l` is the span of the functions `Y_l^m`. -/
+@[simp]
 theorem toSubmodule_sphericalHarmonicSubrepresentation (l : ℕ) :
     (sphericalHarmonicSubrepresentation l).toSubmodule =
       Submodule.span ℂ (Set.range fun (i : Fin (2 * l + 1)) (x : S²) ↦ sphericalHarmonic l i x) :=
   (rfl)
+
+/-- A function belongs to `H_l` exactly when it is a linear combination of the `Y_l^m`. -/
+theorem mem_sphericalHarmonicSubrepresentation_iff {l : ℕ} {f : S² → ℂ} :
+    f ∈ sphericalHarmonicSubrepresentation l ↔
+      ∃ v : Fin (2 * l + 1) → ℂ, ∑ i, v i • (fun x : S² ↦ sphericalHarmonic l i x) = f := by
+  rw [← Subrepresentation.mem_toSubmodule, toSubmodule_sphericalHarmonicSubrepresentation,
+    Submodule.mem_span_range_iff_exists_fun]
 
 /-- The functions `Y_l^m` lie in `H_l`. -/
 theorem sphericalHarmonic_mem_sphericalHarmonicSubrepresentation (l : ℕ) (i : Fin (2 * l + 1)) :
@@ -140,6 +148,7 @@ def unitaryModelEquivSphericalHarmonic (l : ℕ) :
     exact Module.Basis.constr_range ..
 
 /-- The values of the function on the sphere which corresponds to the vector `v`. -/
+@[simp↓]
 theorem unitaryModelEquivSphericalHarmonic_apply (l : ℕ) (v : EuclideanSpace ℂ (Fin (2 * l + 1)))
     (x : S²) :
     (unitaryModelEquivSphericalHarmonic l v : S² → ℂ) x = ∑ i, v i * sphericalHarmonic l i x := by
@@ -154,6 +163,7 @@ theorem isIrreducible_sphericalHarmonicSubrepresentation (l : ℕ) :
   .of_comp toSO3 (hρ := by rwa [Subrepresentation.toRepresentation_res] at this)
 
 /-- The space of spherical harmonics of degree `l` has dimension `2l + 1`. -/
+@[simp]
 theorem finrank_sphericalHarmonicSubrepresentation (l : ℕ) :
     Module.finrank ℂ (sphericalHarmonicSubrepresentation l).toSubmodule = 2 * l + 1 := by
   rw [← Subrepresentation.toSubmodule_res toSO3,
