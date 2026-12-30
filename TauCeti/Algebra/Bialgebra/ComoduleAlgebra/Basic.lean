@@ -61,8 +61,10 @@ on the ambient group by right translation, the analogous constructions are the c
   coactions intertwines the coactions.
 * `TauCeti.ComoduleAlgebra.coact_symm_apply`: the inverse of an isomorphism of algebras that
   intertwines the coactions intertwines the coactions.
-* `TauCeti.ComoduleAlgebra.eqLocus_coactAlgHom`: the coinvariants are the equalizer of the
-  projection and the action `Spec (A ⊗[R] H) ⇉ Spec A`.
+* `TauCeti.ComoduleAlgebra.eqLocus_coactAlgHom`: for a commutative ring `A`, the coinvariants are
+  the equalizer of the two algebra maps `A ⇉ A ⊗[R] H`, `a ↦ a ⊗ 1` and the coaction. For
+  commutative `H` these are the pullbacks along the projection and the action
+  `Spec (A ⊗[R] H) ⇉ Spec A`.
 
 ## References
 
@@ -435,8 +437,9 @@ section Ring
 variable {R : Type u} {H : Type v} {A : Type w} [CommSemiring R] [Semiring H] [Bialgebra R H]
   [CommRing A] [Algebra R A] [ComoduleAlgebra R H A]
 
-/-- The invariants `{a : a ⊗ 1 = coact a}` of the projection and the action
-`Spec (A ⊗[R] H) ⇉ Spec A` are the coinvariants. -/
+/-- The equalizer `{a : a ⊗ 1 = coact a}` of the two maps `A ⇉ A ⊗[R] H` is the set of
+coinvariants. For commutative `H` the two maps are the pullbacks along the projection and the action
+`Spec (A ⊗[R] H) ⇉ Spec A`. -/
 theorem eqLocus_coactAlgHom :
     ((algebraMap A (A ⊗[R] H)).eqLocus (coactAlgHom R H A).toRingHom : Set A) =
       coinvariants R H A := by
