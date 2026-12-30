@@ -19,11 +19,11 @@ manifold, a compact trap with finitely many critical points forces convergence t
 in that trap. In particular this applies to Morse functions, without compactness of the ambient
 manifold, and to proper bounded-below Morse functions without a separately supplied trap.
 
-For the distance bound, assume continuity on `[0, ∞)` and require the gradient equation only
-on `(T, ∞)` for some real `T`. If the curve has a cluster point `p` satisfying the local
+For the distance bound, assume continuity on `[a, ∞)` and require the gradient equation only on
+`(T, ∞)`, with no ordering imposed on `a` and `T`. If a cluster point `p` satisfies the local
 square-gradient inequality `λ * (f y - f p) ≤ ‖grad f y‖²` whenever `f p ≤ f y`, for
-some `λ > 0`, then its extended distance `Manifold.riemannianEDist I` to that point
-is bounded by `C * exp (-c * t)` for some `C, c > 0` and every `t ≥ 0`. This intrinsic distance
+some `λ > 0`, then the extended distance `Manifold.riemannianEDist I` from the curve to `p`
+is bounded by `C * exp (-c * t)` for some `C, c > 0` and every `t ≥ a`. This intrinsic distance
 induces the topology of the manifold (`PseudoEMetricSpace.ofRiemannianMetric`), so it is
 continuous along the curve.
 The eventual estimate `IsMIntegralCurveOn.eventually_riemannianEDist_neg_mgradient` uses
@@ -158,17 +158,19 @@ theorem IsMIntegralCurveOn.eventually_riemannianEDist_neg_mgradient
       heq (x := t - R) (sub_nonneg.mpr htR)
   rwa [← sub_eq_add_neg, hpoint, exp_neg_mul_sub, ← mul_assoc] at ht
 
+variable {a : ℝ}
+
 /-- If a cluster point of a negative-gradient solution on `(T, ∞)` satisfies a local square-gradient
 inequality where the energy is at least its value at that point, and the curve is continuous on
-`[0, ∞)`, the Riemannian extended distance to that point decays exponentially.
-The bound holds for every nonnegative time. The point may be a saddle or belong to a
-Morse–Bott critical submanifold. -/
+`[a, ∞)`, the Riemannian extended distance to that point decays exponentially.
+The bound holds for every `t ≥ a`, independently of the start `T` of the solution ray. The point
+may be a saddle or belong to a Morse–Bott critical submanifold. -/
 theorem IsMIntegralCurveOn.exists_riemannianEDist_le_mul_exp_of_mapClusterPt_neg_mgradient
-    (hγ : IsMIntegralCurveOn γ (-mgradient I f) (Ioi T)) (hγc : ContinuousOn γ (Ici 0))
+    (hγ : IsMIntegralCurveOn γ (-mgradient I f) (Ioi T)) (hγc : ContinuousOn γ (Ici a))
     (hf : ContMDiff I 𝓘(ℝ) 2 f)
     (hloj : ∃ lam > 0, ∀ᶠ y in 𝓝 p, f p ≤ f y → lam * (f y - f p) ≤ ‖mgradient I f y‖ ^ 2)
     (hp : MapClusterPt p atTop γ) :
-    ∃ C > 0, ∃ c > 0, ∀ t ≥ 0,
+    ∃ C > 0, ∃ c > 0, ∀ t ≥ a,
       Manifold.riemannianEDist I (γ t) p ≤ ENNReal.ofReal (C * Real.exp (-(c * t))) := by
   have : IsManifold I 1 M := IsManifold.of_le one_le_two
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
@@ -177,14 +179,14 @@ theorem IsMIntegralCurveOn.exists_riemannianEDist_le_mul_exp_of_mapClusterPt_neg
   -- The Riemannian distance is the distance of a pseudo-emetric structure whose topology is that
   -- of `M` by construction, so it is continuous.
   let : PseudoEMetricSpace M := .ofRiemannianMetric I M
-  -- The whole trajectory and its limit lie in one connected set. Distances to the limit are
-  -- finite even when the extended distance takes infinite values between components.
+  -- The image of the closed ray and its cluster point lie in a single connected set. Distances
+  -- to the cluster point are finite even when distances between components may be infinite.
   have hconn := (isPreconnected_Ici.image γ hγc).closure
-  have hpcl := mapClusterPt_atTop_iff_forall_mem_closure.mp hp 0
-  have hfin (t : ℝ) (ht : 0 ≤ t) : Manifold.riemannianEDist I (γ t) p ≠ ⊤ :=
+  have hpcl := mapClusterPt_atTop_iff_forall_mem_closure.mp hp a
+  have hfin (t : ℝ) (ht : a ≤ t) : Manifold.riemannianEDist I (γ t) p ≠ ⊤ :=
     (riemannianEDist_lt_top_of_isPreconnected I hconn
       (subset_closure (mem_image_of_mem γ ht)) hpcl).ne
-  have hcont : ContinuousOn (fun t ↦ (Manifold.riemannianEDist I (γ t) p).toReal) (Ici 0) := by
+  have hcont : ContinuousOn (fun t ↦ (Manifold.riemannianEDist I (γ t) p).toReal) (Ici a) := by
     simp_rw [← IsRiemannianManifold.out (I := I)]
     exact ENNReal.continuousOn_toReal.comp
       (continuous_edist.comp_continuousOn (hγc.prodMk continuousOn_const))
@@ -200,13 +202,13 @@ theorem IsMIntegralCurveOn.exists_riemannianEDist_le_mul_exp_of_mapClusterPt_neg
 
 namespace TauCeti
 
-/-- A curve continuous on `[0, ∞)` that solves the negative-gradient equation of a Morse
+/-- A curve continuous on `[a, ∞)` that solves the negative-gradient equation of a Morse
 function on `(T, ∞)` converges exponentially to any cluster point. The bound holds for every
-nonnegative time without a compact trap. -/
+`t ≥ a` without a compact trap or any relation between `a` and `T`. -/
 theorem IsMorse.exists_riemannianEDist_le_mul_exp_of_mapClusterPt_neg_mgradient
     (hf : IsMorse I f) (hγ : IsMIntegralCurveOn γ (-mgradient I f) (Ioi T))
-    (hγc : ContinuousOn γ (Ici 0)) (hp : MapClusterPt p atTop γ) :
-    ∃ C > 0, ∃ c > 0, ∀ t ≥ 0,
+    (hγc : ContinuousOn γ (Ici a)) (hp : MapClusterPt p atTop γ) :
+    ∃ C > 0, ∃ c > 0, ∀ t ≥ a,
       Manifold.riemannianEDist I (γ t) p ≤ ENNReal.ofReal (C * Real.exp (-(c * t))) := by
   have : IsManifold I 1 M := IsManifold.of_le one_le_two
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=

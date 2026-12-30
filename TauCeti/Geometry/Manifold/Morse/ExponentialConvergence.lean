@@ -133,8 +133,9 @@ For maximal trajectories take a `C²` function and a `C¹` metric on a finite-di
 Thus a stationary solution is allowed even for `θ = 0`, when `0 ^ θ = 1`. We state the
 square-gradient bound for `f y ≥ f p`, since it is automatic at equality.
 The two-sided square bound implies the one-sided bound by
-`TauCeti.exists_mul_sub_le_norm_mgradient_sq_of_abs`. The cluster-point estimates allow a
-boundary and do not require forward existence.
+`TauCeti.exists_mul_sub_le_norm_mgradient_sq_of_abs`, which works along any filter and at
+any reference energy. The cluster-point estimates allow a boundary and do not require
+forward existence.
 
 * `ContMDiff.exists_sub_le_mul_exp_maximalIntegralCurve_neg_mgradient`: for a maximal trajectory
   with a cluster point `p` satisfying the square-gradient inequality (exponent `1 / 2`),
@@ -211,10 +212,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {f : M → ℝ} {p : M}
 
 /-- A two-sided square-gradient inequality gives the one-sided inequality used for forward
-convergence. Only points whose energy is at least the limiting energy are relevant. -/
-theorem exists_mul_sub_le_norm_mgradient_sq_of_abs
-    (h : ∃ lam > 0, ∀ᶠ y in 𝓝 p, lam * |f y - f p| ≤ ‖mgradient I f y‖ ^ 2) :
-    ∃ lam > 0, ∀ᶠ y in 𝓝 p, f p ≤ f y → lam * (f y - f p) ≤ ‖mgradient I f y‖ ^ 2 := by
+convergence at points of energy at least `b`. The filter can, for example, restrict the
+inequality to a neighbourhood within the image of a submersion. -/
+theorem exists_mul_sub_le_norm_mgradient_sq_of_abs {l : Filter M} {b : ℝ}
+    (h : ∃ lam > 0, ∀ᶠ y in l, lam * |f y - b| ≤ ‖mgradient I f y‖ ^ 2) :
+    ∃ lam > 0, ∀ᶠ y in l, b ≤ f y → lam * (f y - b) ≤ ‖mgradient I f y‖ ^ 2 := by
   obtain ⟨lam, hlam, hU⟩ := h
   exact ⟨lam, hlam, hU.mono fun y hy hle ↦ by rwa [abs_of_nonneg (sub_nonneg.mpr hle)] at hy⟩
 
