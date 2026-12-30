@@ -37,7 +37,7 @@ strictly accretive one is what makes the products of principal minors
   `(compactPart ε g)⁻¹ * g` is strictly accretive.
 * `Matrix.IsStrictlyAccretive.eventually_nhds_inv_compactPart_mul`: this normalization is
   strictly accretive near any matrix where it is strictly accretive.
-* `Matrix.PosDef.det_compactPart_eq_prod`: for positive definite `z` preserving `J` over `ℝ` or `ℂ`,
+* `Matrix.IsHermitian.det_compactPart_eq_prod`: for Hermitian `z` preserving `J` over `ℝ` or `ℂ`,
   `(compactPart ε z).det = ∏ x, (λ x + (λ x)⁻¹) / 2` for the eigenvalues `λ` of `z`.
 * `Matrix.sq_le_norm_det_compactPart`: for `g` preserving `J` over `ℝ` or `ℂ`,
   `(‖g‖ / 2) ^ 2 ≤ ‖(compactPart ε g).det‖` in the `L²` operator norm.
@@ -99,26 +99,26 @@ theorem IsStrictlyAccretive.eventually_nhds_inv_compactPart_mul {ε : n → ℤ�
   exact ((ContinuousAt.matrix_inv hc.continuousAt hg.det_ne_zero_of_inv_mul).mul
     continuousAt_id).eventually hg.eventually_nhds
 
-/-- **The determinant of the compact part of a positive definite matrix.** For positive definite `z`
-preserving `J = diagonal (fun i ↦ (ε i : 𝕜))` (`zᴴ * J * z = J`), the determinant of
-`compactPart ε z` is the product of `(λ x + (λ x)⁻¹) / 2` over the eigenvalues `λ` of `z`. -/
-theorem PosDef.det_compactPart_eq_prod {𝕜 : Type*} [RCLike 𝕜] {ε : n → ℤˣ} {z : Matrix n n 𝕜}
-    (hz : z.PosDef)
+/-- **The determinant of the compact part of a Hermitian matrix.** For Hermitian `z` preserving
+`J = diagonal (fun i ↦ (ε i : 𝕜))` (`zᴴ * J * z = J`), the determinant of `compactPart ε z`
+is the product of `(λ x + (λ x)⁻¹) / 2` over the eigenvalues `λ` of `z`. -/
+theorem IsHermitian.det_compactPart_eq_prod {𝕜 : Type*} [RCLike 𝕜] {ε : n → ℤˣ} {z : Matrix n n 𝕜}
+    (hz : z.IsHermitian)
     (hz_form : zᴴ * diagonal (fun i ↦ (ε i : 𝕜)) * z = diagonal (fun i ↦ (ε i : 𝕜))) :
     (compactPart ε z).det =
-      ((∏ x, (hz.1.eigenvalues x + (hz.1.eigenvalues x)⁻¹) / 2 : ℝ) : 𝕜) := by
-  have hJ : diagonal (fun i ↦ (ε i : 𝕜)) * z * diagonal (fun i ↦ (ε i : 𝕜)) = z⁻¹ := by
-    have h := diagonal_mul_conjTranspose_mul_diagonal_mul_self ε hz_form
-    rw [hz.1.eq] at h
-    exact (inv_eq_left_inv h).symm
-  have hinv := hz.1.inv_sub_smul_one_eq_conjStarAlgAut_diagonal (spectrum.zero_notMem 𝕜 hz.isUnit)
+      ((∏ x, (hz.eigenvalues x + (hz.eigenvalues x)⁻¹) / 2 : ℝ) : 𝕜) := by
+  have hleft := diagonal_mul_conjTranspose_mul_diagonal_mul_self ε hz_form
+  rw [hz.eq] at hleft
+  have hinv := hz.inv_sub_smul_one_eq_conjStarAlgAut_diagonal
+    (spectrum.zero_notMem 𝕜 (IsUnit.of_mul_eq_one_right _ hleft))
   simp only [zero_smul, sub_zero] at hinv
-  have hcompact : compactPart ε z = Unitary.conjStarAlgAut 𝕜 _ hz.1.eigenvectorUnitary
-      (diagonal fun x ↦ (((hz.1.eigenvalues x + (hz.1.eigenvalues x)⁻¹) / 2 : ℝ) : 𝕜)) := by
-    calc compactPart ε z = (2 : 𝕜)⁻¹ • (z + z⁻¹) := by rw [compactPart_eq_inv_two_smul, hJ]
-      _ = (2 : 𝕜)⁻¹ • (Unitary.conjStarAlgAut 𝕜 _ hz.1.eigenvectorUnitary
-            (diagonal (RCLike.ofReal ∘ hz.1.eigenvalues)) + z⁻¹) :=
-          congrArg (fun M ↦ (2 : 𝕜)⁻¹ • (M + z⁻¹)) hz.1.spectral_theorem
+  have hcompact : compactPart ε z = Unitary.conjStarAlgAut 𝕜 _ hz.eigenvectorUnitary
+      (diagonal fun x ↦ (((hz.eigenvalues x + (hz.eigenvalues x)⁻¹) / 2 : ℝ) : 𝕜)) := by
+    calc compactPart ε z = (2 : 𝕜)⁻¹ • (z + z⁻¹) := by
+          rw [compactPart_eq_inv_two_smul, inv_eq_left_inv hleft]
+      _ = (2 : 𝕜)⁻¹ • (Unitary.conjStarAlgAut 𝕜 _ hz.eigenvectorUnitary
+            (diagonal (RCLike.ofReal ∘ hz.eigenvalues)) + z⁻¹) :=
+          congrArg (fun M ↦ (2 : 𝕜)⁻¹ • (M + z⁻¹)) hz.spectral_theorem
       _ = _ := by
           rw [hinv, ← map_add, ← map_smul, diagonal_add, ← diagonal_smul]
           congr 2
@@ -152,7 +152,7 @@ private theorem sq_le_norm_det_compactPart_of_posDef {𝕜 : Type*} [RCLike 𝕜
   have h_factor (x : n) : 1 ≤ (ev x + (ev x)⁻¹) / 2 := by
     linarith [two_mul_le_add_mul_sq (a := (1 : ℝ)) (b := 1) (hev x)]
   have hz_one : 1 ≤ ‖(z : Matrix n n 𝕜)‖ := one_le_norm_val_of_mem_unitaryGroupOf hJ_u hz_mem
-  rw [hz_pos.det_compactPart_eq_prod (mem_unitaryGroupOf_iff.1 hz_mem), RCLike.norm_ofReal,
+  rw [hz_pos.1.det_compactPart_eq_prod (mem_unitaryGroupOf_iff.1 hz_mem), RCLike.norm_ofReal,
     abs_of_nonneg (Finset.prod_nonneg fun x _ ↦ zero_le_one.trans (h_factor x))]
   rcases eq_or_ne i j with rfl | hne
   · have h1 : ‖(z : Matrix n n 𝕜)‖ = 1 := by
