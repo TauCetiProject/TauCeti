@@ -87,9 +87,6 @@ theorem coindEquivPi_coindAction (w : W) (b : α.coindSubgroup) :
     α.coindEquivPi s (α.coindAction w b) =
       WreathProduct.map α (H.monomialHom s w) • α.coindEquivPi s b := by
   ext t
-  rw [WreathProduct.product_smul, WreathProduct.map_left, WreathProduct.map_right,
-    monomialHom_right_inv, MulAut.smul_def, coindEquivPi_apply, coindEquivPi_apply,
-    coindAction_apply_coe, ← coindSubgroup_apply_mul]
-  simp [lWord_def]
+  simp [WreathProduct.product_smul, ← coindSubgroup_apply_mul, lWord_def]
 
 end MonoidHom

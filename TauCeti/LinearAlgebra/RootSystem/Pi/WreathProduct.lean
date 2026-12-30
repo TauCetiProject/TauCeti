@@ -83,8 +83,7 @@ private theorem weightEquiv_wreathPiAut (a : WreathProduct P.Aut κ) (x : κ →
     (wreathPiAut P a).weightEquiv x = a • x := by
   rw [wreathPiAut, weightEquiv_ofWeightEquiv]
   ext k
-  rw [LinearEquiv.trans_apply, LinearEquiv.piCongrRight_apply, LinearEquiv.funCongrLeft_apply,
-    LinearMap.funLeft_apply, WreathProduct.product_smul, ← weightHom_apply_eq_smul, weightHom_apply]
+  simp [WreathProduct.product_smul, ← weightHom_apply_eq_smul]
 
 variable (κ) in
 /-- **The action of the wreath product on a power of a root pairing.** The element `(a, σ)` of

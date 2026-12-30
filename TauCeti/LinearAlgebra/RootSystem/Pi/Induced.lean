@@ -31,7 +31,7 @@ The dual of the induced action is the induced action of the dual, by the same fo
 
 ## Main results
 
-* `RootPairing.inducedAction_smul`, `RootPairing.indexEquiv_inducedAction` and
+* `RootPairing.inducedAction_smul_apply`, `RootPairing.indexEquiv_inducedAction` and
   `RootPairing.autFlip_inducedAction_smul`: the action on weights, on roots and on coweights.
 * `RootPairing.Base.inducedAction_mem_basedAut_pi`: the induced action of an action that preserves
   a base preserves the base of copies.
@@ -72,7 +72,7 @@ theorem inducedAction_apply (g : G) :
 
 /-- The induced action on weights. -/
 @[simp]
-theorem inducedAction_smul (g : G) (x : G ⧸ U → M) (t : G ⧸ U) :
+theorem inducedAction_smul_apply (g : G) (x : G ⧸ U → M) (t : G ⧸ U) :
     (inducedAction μ s g • x) t = μ ((U.monomialHom s g).left t) • x (g⁻¹ • t) := by
   rw [inducedAction_apply, Equiv.wreathPi_smul, WreathProduct.product_smul, WreathProduct.map_left,
     WreathProduct.map_right, monomialHom_right_inv]
@@ -86,12 +86,12 @@ theorem indexEquiv_inducedAction (g : G) (i : Σ _ : G ⧸ U, ι) :
     WreathProduct.map_right, monomialHom_right]
 
 /-- **The dual of the induced action is the induced action of the dual.** On coweights it is given
-by the formula `RootPairing.inducedAction_smul` for the dual of `μ`. -/
+by the formula `RootPairing.inducedAction_smul_apply` for the dual of `μ`. -/
 @[simp↓]
 theorem autFlip_inducedAction_smul (g : G) (y : G ⧸ U → N) :
     Equiv.autFlip _ (inducedAction μ s g) • y = inducedAction (dualGaloisAction μ) s g • y := by
   ext t
-  rw [inducedAction_apply, Equiv.autFlip_wreathPi_smul, inducedAction_smul,
+  rw [inducedAction_apply, Equiv.autFlip_wreathPi_smul, inducedAction_smul_apply,
     WreathProduct.product_smul]
   simp only [WreathProduct.map_left, WreathProduct.map_right, monomialHom_right_inv,
     MulEquiv.coe_toMonoidHom, dualGaloisAction_apply]

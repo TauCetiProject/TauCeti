@@ -30,7 +30,7 @@ The L-group of the induced action has a description without choices. The group o
 `b (u * x) = ρ u • b x` for `u` in `U`, and `W` acts on it by right translation. In particular the
 L-group does not depend on the choice of representatives of the cosets.
 
-For a subgroup `U` of index two, `TauCeti.CommHopfAlgCat.indexTwoPointsEquiv` identifies the points
+For a subgroup `U` of index two, `CommHopfAlgCat.indexTwoPointsEquiv` identifies the points
 of `G ^ (W ⧸ U)` with the pairs of points of `G`, and the action of `W` is explicit. This is the
 shape of the L-group of `Res_{ℂ/ℝ} G'`.
 
@@ -204,9 +204,9 @@ theorem toMonoidHom_changeTransversal :
     rw [← U.monomialChangeTransversal_inv s' s, PermutationWreathProduct.inv_left,
       Subgroup.monomialChangeTransversal_right, one_smul]
   -- On points both sides restrict along the automorphism `ρ (r t⁻¹ * r' t)` of the factor `t`.
+  simp only [map_left, iteratedTensorProductPointsMulEquiv_mapDomain_wreathTensorPower.{u, w, u}]
   rw [MulEquiv.coe_toMonoidHom, iteratedTensorProductPointsMulEquiv_changeTransversal_left,
-    map_left, iteratedTensorProductPointsMulEquiv_mapDomain_wreathTensorPower, pointsAction_apply,
-    ← map_inv, h]
+    pointsAction_apply, ← map_inv, h]
   simp
 
 /-- The change of transversal is continuous. So is its inverse, by `changeTransversal_symm`. -/

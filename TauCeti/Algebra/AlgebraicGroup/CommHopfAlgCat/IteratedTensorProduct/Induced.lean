@@ -26,7 +26,7 @@ coset `t`, and on points it is
 
 * `CommHopfAlgCat.inducedAction ρ s`: the induced action on the coordinate ring, for a left
   transversal `s` of `U`.
-* `TauCeti.CommHopfAlgCat.indexTwoPointsEquiv`: the points of `G ^ (W ⧸ U)` as pairs of points of
+* `CommHopfAlgCat.indexTwoPointsEquiv`: the points of `G ^ (W ⧸ U)` as pairs of points of
   `G`, for a subgroup `U` of index two.
 
 ## Main results
@@ -40,8 +40,8 @@ coset `t`, and on points it is
   open.
 * `CommHopfAlgCat.wreathTensorPower_monomialChangeTransversal_mul_inducedAction`: the induced
   actions for two transversals are conjugate.
-* `TauCeti.CommHopfAlgCat.indexTwoPointsEquiv_pointsAction_of_mem` and
-  `TauCeti.CommHopfAlgCat.indexTwoPointsEquiv_pointsAction_of_notMem`: the action of `W` on pairs,
+* `CommHopfAlgCat.indexTwoPointsEquiv_pointsAction_of_mem` and
+  `CommHopfAlgCat.indexTwoPointsEquiv_pointsAction_of_notMem`: the action of `W` on pairs,
   for a subgroup `U` of index two.
 -/
 
@@ -130,13 +130,24 @@ theorem iteratedTensorProductPointsMulEquiv_pointsAction_inducedAction (w : W)
         (iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A) (fun _ : W ⧸ U ↦ H) p
           (w⁻¹ • t)) := by
   rw [inducedAction, pointsAction_comp, MonoidHom.comp_apply,
-    iteratedTensorProductPointsMulEquiv_pointsAction_wreathTensorPower, MonoidHom.comp_apply,
-    WreathProduct.map_left, WreathProduct.map_right, monomialHom_right_inv]
+    iteratedTensorProductPointsMulEquiv_pointsAction_wreathTensorPower]
+  simp only [MonoidHom.comp_apply, WreathProduct.map_left, WreathProduct.map_right,
+    monomialHom_right_inv]
   exact DFunLike.congr_fun (pointsAction_congr (by simp) A) _
+
+end TauCeti.CommHopfAlgCat
 
 /-! ### Subgroups of index two -/
 
-section IndexTwo
+namespace CommHopfAlgCat
+
+open TauCeti.CommHopfAlgCat
+
+universe u v w
+
+variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{max u w} R} {W : Type*} [Group W]
+  {U : Subgroup W} [Finite (W ⧸ U)] (ρ : U →* Aut H) {s : U.LeftTransversal}
+  {A : Type v} [CommRing A] [Algebra R A]
 
 variable (hU : U.index = 2) {c : W} (hc : c ∉ U)
 
@@ -185,7 +196,7 @@ theorem iteratedTensorProductPointsMulEquiv_indexTwoPointsEquiv_symm_mk
   rw [indexTwoPointsEquiv_apply] at h
   exact congrArg Prod.snd h
 
-variable {s} (h₁ : U.leftTransversalRep s ((1 : W) : W ⧸ U) = 1)
+variable (h₁ : U.leftTransversalRep s ((1 : W) : W ⧸ U) = 1)
   (h₂ : U.leftTransversalRep s (c : W ⧸ U) = c)
 
 include h₁ h₂
@@ -222,6 +233,4 @@ theorem indexTwoPointsEquiv_pointsAction_of_notMem {w : W} (hw : w ∉ U)
     iteratedTensorProductPointsMulEquiv_pointsAction_inducedAction.{u, v, w},
     Subgroup.monomialHom_left, lWord_def, h1, h2, h₁, h₂, inv_one, one_mul, mul_one]
 
-end IndexTwo
-
-end TauCeti.CommHopfAlgCat
+end CommHopfAlgCat
