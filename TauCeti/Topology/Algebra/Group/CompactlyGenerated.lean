@@ -8,8 +8,11 @@ module
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.Algebra.OpenSubgroup
+public import Mathlib.Topology.Baire.Lemmas
 public import Mathlib.Topology.Compactness.SigmaCompact
 import Mathlib.Algebra.Group.Subgroup.Finite
+import Mathlib.GroupTheory.FiniteAbelian.Basic
+import TauCeti.Topology.Algebra.Group.Baire
 import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
 import TauCeti.Topology.Algebra.Group.SigmaCompact
@@ -64,6 +67,14 @@ compactly generated subgroups form a directed family whose union is the whole gr
   under continuous surjections, quotients and finite products.
 * `TauCeti.IsCompactlyGeneratedGroup.of_quotient`: an extension of compactly generated groups,
   with locally compact total group, is compactly generated.
+* `TauCeti.IsCompactlyGeneratedGroup.of_ker`: a group with a homomorphism that has compactly
+  generated kernel and finitely generated image is compactly generated.
+* `TauCeti.IsCompactlyGeneratedGroup.of_isCompact_ker`: so is a group with a homomorphism to a
+  finitely generated commutative group that has compact kernel.
+* `TauCeti.IsCompactlyGeneratedGroup.exists_eq_top_of_directed`: if a compactly generated group is
+  the directed union of a family of subgroups, one of which is open, then one of them is the whole
+  group. By `TauCeti.IsCompactlyGeneratedGroup.exists_eq_top_of_directed_of_isClosed` this holds in
+  a Baire group for a countable directed family of closed subgroups.
 * `IsCompact.exists_openSubgroup_isCompactlyGeneratedGroup`: in a locally compact group every
   compact set lies in an open compactly generated subgroup.
 * `TauCeti.directed_openSubgroup_isCompactlyGeneratedGroup`,
@@ -263,6 +274,74 @@ theorem of_quotient [IsTopologicalGroup G] [WeaklyLocallyCompactSpace G] {N : Su
     exact Subgroup.closure_mono (hLM.trans (image_mono subset_union_right))
   rw [← Subgroup.comap_map_eq_self ((QuotientGroup.ker_mk' N).trans_le hle), hmap,
     Subgroup.comap_top]
+
+/-- If a homomorphism from a topological group has compactly generated kernel and finitely generated
+image, then the group is compactly generated. The homomorphism need not be continuous and the group
+need not be locally compact. -/
+@[to_additive /-- If a homomorphism from a topological additive group has compactly generated kernel
+and finitely generated image, then the additive group is compactly generated. The homomorphism need
+not be continuous and the additive group need not be locally compact. -/]
+theorem of_ker {Q : Type*} [Group Q] {f : G →* Q} (hf : IsCompactlyGeneratedGroup f.ker)
+    (hr : f.range.FG) : IsCompactlyGeneratedGroup G := by
+  obtain ⟨K, hK, hKf⟩ := (Subgroup.isCompactlyGeneratedGroup_iff _).1 hf
+  obtain ⟨S, hS, hSf⟩ := (Subgroup.fg_iff _).1 hr
+  -- Lift the finite generating set `S` of the image to a finite subset `T` of `G`.
+  have hSu : SurjOn f univ S := by
+    rw [SurjOn, image_univ, ← MonoidHom.coe_range, ← hS]
+    exact Subgroup.subset_closure
+  obtain ⟨T, -, hT⟩ := hSu.exists_bijOn_subset
+  refine ⟨K ∪ T, hK.union (hT.finite_iff_finite.2 hSf).isCompact, ?_⟩
+  have hle : f.ker ≤ Subgroup.closure (K ∪ T) := hKf ▸ Subgroup.closure_mono subset_union_left
+  have hmap : (Subgroup.closure (K ∪ T)).map f = f.range := by
+    refine le_antisymm (Subgroup.map_le_range _ _) ?_
+    rw [MonoidHom.map_closure, ← hS, ← hT.image_eq]
+    exact Subgroup.closure_mono (image_mono subset_union_right)
+  rw [← Subgroup.comap_map_eq_self hle, hmap, f.range_eq_map, Subgroup.comap_map_eq_self le_top]
+
+/-- A topological group with a homomorphism to a finitely generated commutative group that has
+compact kernel is compactly generated. For example a Weil group is compactly generated, by its
+degree to `ℤ`. -/
+@[to_additive /-- A topological additive group with a homomorphism to a finitely generated
+commutative group that has compact kernel is compactly generated. -/]
+theorem of_isCompact_ker {Q : Type*} [CommGroup Q] [Group.FG Q] {f : G →* Q}
+    (hf : IsCompact (f.ker : Set G)) : IsCompactlyGeneratedGroup G :=
+  have := isCompact_iff_compactSpace.1 hf
+  of_ker (f := f) isCompactlyGeneratedGroup_of_compactSpace inferInstance
+
+/-- If a compactly generated group is the union of a directed family of subgroups, one of which is
+open, then one of the subgroups is the whole group. -/
+@[to_additive /-- If a compactly generated additive group is the union of a directed family of
+subgroups, one of which is open, then one of the subgroups is the whole group. -/]
+theorem exists_eq_top_of_directed [SeparatelyContinuousMul G] (hG : IsCompactlyGeneratedGroup G)
+    {ι : Type*} {H : ι → Subgroup G} (ho : ∃ i, IsOpen (H i : Set G))
+    (hd : Directed (· ≤ ·) H) (hu : ⋃ i, (H i : Set G) = univ) : ∃ i, H i = ⊤ := by
+  obtain ⟨K, hK, hKG⟩ := hG
+  obtain ⟨i₀, hi₀⟩ := ho
+  -- The members of the family that contain `H i₀` are open, and they still cover the group.
+  let J := {i // H i₀ ≤ H i}
+  have : Nonempty J := ⟨⟨i₀, le_rfl⟩⟩
+  obtain ⟨⟨i, _⟩, hi⟩ := hK.elim_directed_cover (fun i : J ↦ (H i : Set G))
+    (fun i ↦ Subgroup.isOpen_mono i.property hi₀)
+    (fun x _ ↦ by
+      obtain ⟨j, hj⟩ := mem_iUnion.1 (hu ▸ mem_univ x)
+      obtain ⟨l, hl, hl'⟩ := hd i₀ j
+      exact mem_iUnion.2 ⟨⟨l, hl⟩, hl' hj⟩)
+    fun a b ↦ by
+      obtain ⟨l, hl, hl'⟩ := hd a b
+      exact ⟨⟨l, a.property.trans hl⟩, hl, hl'⟩
+  exact ⟨i, top_le_iff.1 <| hKG ▸ (Subgroup.closure_le _).2 hi⟩
+
+/-- If a compactly generated group that is a Baire space, for example a compactly generated locally
+compact group, is the union of a countable directed family of closed subgroups, then one of the
+subgroups is the whole group. -/
+@[to_additive /-- If a compactly generated additive group that is a Baire space, for example a
+compactly generated locally compact additive group, is the union of a countable directed family of
+closed subgroups, then one of the subgroups is the whole group. -/]
+theorem exists_eq_top_of_directed_of_isClosed [SeparatelyContinuousMul G] [BaireSpace G]
+    (hG : IsCompactlyGeneratedGroup G) {ι : Type*} [Countable ι] {H : ι → Subgroup G}
+    (hc : ∀ i, IsClosed (H i : Set G)) (hd : Directed (· ≤ ·) H)
+    (hu : ⋃ i, (H i : Set G) = univ) : ∃ i, H i = ⊤ :=
+  hG.exists_eq_top_of_directed (Subgroup.exists_isOpen_of_iUnion_eq_univ hc hu) hd hu
 
 end IsCompactlyGeneratedGroup
 

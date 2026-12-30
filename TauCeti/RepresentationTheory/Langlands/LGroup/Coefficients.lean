@@ -25,7 +25,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory SemidirectProduct TauCeti.CommHopfAlgCat
+open CategoryTheory SemidirectProduct TauCeti.CommHopfAlgCat Topology
 
 namespace TauCeti.Langlands.LGroup
 
@@ -68,6 +68,23 @@ theorem mapValue_comp (g : B →ₐ[k] C) (f : A →ₐ[k] B) :
     mapValue σ (g.comp f) = (mapValue σ g).comp (mapValue σ f) := by
   ext x <;> simp
 
+theorem mapValue_injective {f : A →ₐ[k] B} (hf : Function.Injective f) :
+    Function.Injective (mapValue σ f) := fun x y h ↦
+  SemidirectProduct.ext
+    (AlgHom.mapValue_injective hf (by simpa using congrArg SemidirectProduct.left h))
+    (by simpa using congrArg SemidirectProduct.right h)
+
+variable {σ} in
+/-- An element of the L-group comes from an element with coefficients in `A` exactly when its
+coordinate in the affine group comes from a point with values in `A`. -/
+theorem mem_range_mapValue_iff {f : A →ₐ[k] B} {x : LGroup σ B} :
+    x ∈ (mapValue σ f).range ↔ x.left ∈ (AlgHom.mapValue (H := H) f).range := by
+  refine ⟨?_, ?_⟩
+  · rintro ⟨y, rfl⟩
+    exact ⟨y.left, (mapValue_left σ f y).symm⟩
+  · rintro ⟨g, hg⟩
+    exact ⟨⟨g, x.right⟩, SemidirectProduct.ext (by simpa using hg) (by simp)⟩
+
 /-- Coefficient change commutes with every L-group homomorphism induced by
 an equivariant homomorphism of affine groups. -/
 theorem mapValue_map {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W']
@@ -103,5 +120,15 @@ coefficient homomorphism. -/
 theorem continuous_mapValue [TopologicalSpace W] [TopologicalSpace A] [TopologicalSpace B]
     {f : A →ₐ[k] B} (hf : Continuous f) : Continuous (mapValue σ f) :=
   SemidirectProduct.continuous_map (AlgHom.continuous_mapValue hf) continuous_id
+
+/-- Coefficient change along a topological embedding is a topological embedding of L-groups. -/
+theorem isEmbedding_mapValue [TopologicalSpace W] [TopologicalSpace A] [TopologicalSpace B]
+    {f : A →ₐ[k] B} (hf : IsEmbedding f) : IsEmbedding (mapValue σ f) := by
+  have h := ((AlgHom.isEmbedding_mapValue (H₁ := H) hf).prodMap (.id (X := W))).comp
+    (homeomorphProd (φ := pointsAction σ A)).isEmbedding
+  refine .of_comp (continuous_mapValue σ hf.continuous)
+    (homeomorphProd (φ := pointsAction σ B)).continuous ?_
+  convert h using 1
+  exact funext fun x ↦ by simp
 
 end TauCeti.Langlands.LGroup
