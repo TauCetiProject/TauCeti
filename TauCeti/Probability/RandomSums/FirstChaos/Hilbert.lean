@@ -10,11 +10,10 @@ public import TauCeti.Analysis.Normed.Module.RademacherSum.Kahane
 public import TauCeti.MeasureTheory.Function.L2Space.ElementaryTensor
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.FirstChaos.Equiv
-import TauCeti.Analysis.Normed.Module.GaussianSum.CentralLimit
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Probability.Independence.Integration
 import TauCeti.Probability.RandomSums.MomentBound.Complex
-import TauCeti.Probability.RandomSums.MomentBound.Rademacher
+import TauCeti.Probability.RandomSums.MomentBound.Real
 
 /-!
 # Square-summable coefficients in the first chaos
@@ -137,29 +136,19 @@ open TauCeti.Probability
 extraction identifies the first chaos with the square-summable families. Kahane's constants
 bound the operator norms in both directions. -/
 theorem firstChaos_equiv_lp_two_real [InnerProductSpace ℝ H]
-    {a : ι → Lp ℝ p μ} {ν : Measure ℝ} (hi : iIndepFun (fun i ↦ ⇑(a i)) μ)
-    (ha : ∀ i, HasLaw (a i) ν μ) (hν : ν = rademacherMeasure ∨ ν = gaussianReal 0 1)
-    (hp : p ≠ ∞) :
+    {a : ι → Lp ℝ p μ} {ν : Measure ℝ} [IsProbabilityMeasure ν]
+    (hi : iIndepFun (fun i ↦ ⇑(a i)) μ) (ha : ∀ i, HasLaw (a i) ν μ)
+    (hν : ν.IsUnitLaw ∨ ν.IsStandardGaussianLaw) (hp : p ≠ ∞) :
     ∃ T : firstChaos a H ≃L[ℝ] lp (fun _ : ι ↦ H) 2,
       ‖T.toContinuousLinearMap‖₊ ≤ kahaneConst p.toReal 2 ∧
       ‖T.symm.toContinuousLinearMap‖₊ ≤ kahaneConst 2 p.toReal ∧
       ∀ (F : firstChaos a H) (x : ι → H),
         HasSum (fun i ↦ chaosTerm a i (x i)) F ↔ x = ⇑(T F) := by
   have hp₀ := ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp
-  have hK {r s : ℝ} (hr : 0 < r) (hs : 0 < s) :
-      MomentBound ν H (.ofReal s) (.ofReal r) (kahaneConst r s) := by
-    rcases hν with rfl | rfl
-    · exact momentBound_rademacherMeasure hr hs
-    · refine momentBound_iff.2 fun n x ↦ ?_
-      simpa only [← Measure.lawNorm_gaussianReal, Measure.lawNorm_def] using
-        eLpNorm_gaussianSumCLM_le_kahaneConst_mul (q := s) hr x
-  obtain ⟨h0, h2⟩ : (∫ z, z ∂ν) = 0 ∧ (∫ z, ‖z‖ ^ 2 ∂ν) = 1 := by
-    rcases hν with rfl | rfl
-    · have h := Measure.isUnitLaw_rademacherMeasure
-      exact ⟨h.integral_id, h.integral_norm_sq⟩
-    · have h := Measure.isStandardGaussianLaw_gaussianReal
-      exact ⟨h.integral_id, h.integral_norm_sq⟩
-  exact hi.firstChaos_equiv_lp_two ha h0 h2
+  have hK {r s : ℝ} (hr : 0 < r) (hs : 0 < s) :=
+    momentBound_of_isUnitLaw_or_isStandardGaussianLaw_real (E := H) hν hr hs
+  exact hi.firstChaos_equiv_lp_two ha (hν.elim (·.integral_id) (·.integral_id))
+    (hν.elim (·.integral_norm_sq) (·.integral_norm_sq))
     (by simpa [hp] using hK hp₀ zero_lt_two) (by simpa [hp] using hK zero_lt_two hp₀)
 
 /-- For independent uniform phases or standard circular Gaussians and `1 ≤ p < ∞`,
