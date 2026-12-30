@@ -31,8 +31,8 @@ statement about this subspace, in which no distribution appears.
 * `TauCeti.map_mem_eigendistributionKer`: functoriality.
 * `TauCeti.congrLeftₗ_mem_eigendistributionKer`: a homeomorphism which intertwines the action with
   a twist of it preserving `χ` maps the subspace to itself.
-* `TauCeti.eigendistributionKer_eq_top_of_not_isSmoothCharacter`: the subspace is everything if the
-  kernel of `χ` is not open.
+* `TauCeti.eigendistributionKer_eq_top_of_not_isSmoothCharacter`: over a field, and for a continuous
+  action of a topological group, the subspace is everything if the kernel of `χ` is not open.
 
 ## References
 
@@ -107,8 +107,9 @@ theorem congrLeftₗ_mem_eigendistributionKer {τ : X ≃ₜ X} {θ : H → H}
     rw [inv_smul_eq_iff, τ.symm_apply_eq, hτ, τ.apply_symm_apply, smul_inv_smul]
   simp [this]
 
-/-- If the kernel of `χ` is not open, then the eigendistribution kernel is the space of all test
-functions, so that zero is the only `χ`-equivariant distribution on `X`. -/
+/-- Let `k` be a field, and let the action be continuous. If the kernel of `χ` is not open, then the
+eigendistribution kernel is the space of all test functions, so that zero is the only
+`χ`-equivariant distribution on `X`. -/
 theorem eigendistributionKer_eq_top_of_not_isSmoothCharacter {k H X : Type*} [Field k] [Group H]
     [TopologicalSpace H] [IsTopologicalGroup H] [TopologicalSpace X] [MulAction H X]
     [ContinuousSMul H X] {χ : H →* kˣ} (hχ : ¬ IsSmoothCharacter χ) :

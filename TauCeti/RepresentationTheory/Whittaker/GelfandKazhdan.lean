@@ -327,11 +327,10 @@ variable [TopologicalSpace F]
 private theorem antitransposeHomeomorph_smul (p : N × N) (g : GL (Fin (n + 1)) F) :
     GeneralLinearGroup.antitransposeHomeomorph F (n + 1) (p • g) =
       prodReversal p • GeneralLinearGroup.antitransposeHomeomorph F (n + 1) g := by
-  have h₁ := GeneralLinearGroup.antitransposeHomeomorph_coe_upperUnitriangularGroup p.1
-  have h₂ := GeneralLinearGroup.antitransposeHomeomorph_coe_upperUnitriangularGroup p.2⁻¹
-  rw [inv_inv, Subgroup.coe_inv] at h₂
-  simp only [prod_smul_def, GeneralLinearGroup.antitransposeHomeomorph_mul, h₁, h₂, prodReversal,
-    map_inv, Subgroup.coe_inv, mul_assoc]
+  simp only [prod_smul_def, prodReversal, GeneralLinearGroup.antitransposeHomeomorph_mul,
+    GeneralLinearGroup.antitransposeHomeomorph_inv,
+    GeneralLinearGroup.antitransposeHomeomorph_coe_upperUnitriangularGroup, map_inv,
+    Subgroup.coe_inv, inv_inv, mul_assoc]
 
 private theorem rankSum_antitransposeHomeomorph (g : GL (Fin (n + 1)) F) :
     rankSum (GeneralLinearGroup.antitransposeHomeomorph F (n + 1) g) = rankSum g :=

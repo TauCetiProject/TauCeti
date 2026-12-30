@@ -17,14 +17,15 @@ import TauCeti.RepresentationTheory.Smooth.EquivariantDistribution.Localization
 /-!
 # Invariance of equivariant distributions under an involution
 
-Let a group `H` act on a locally compact, totally disconnected Hausdorff space `X`, and let
-`χ : H →* kˣ` be a character with values in a field of characteristic zero. Let `τ` be an involution
-of `X` which intertwines the action with its twist by a self-map of `H` preserving `χ`. This file
-gives a criterion for every `χ`-equivariant distribution on `X` to be invariant under `τ`. It asks
-for two things.
+Let a nonarchimedean, σ-compact, locally compact group `H` act continuously on a locally compact,
+totally disconnected Hausdorff space `X`, and let `χ : H →* kˣ` be a character with values in a field
+of characteristic zero. Let `τ` be an involution of `X` which intertwines the action with its twist
+by a self-map of `H` preserving `χ`. This file shows that every `χ`-equivariant distribution on `X`
+is invariant under `τ` if two conditions hold.
 
-* The orbits are separated by a bounded lower semicontinuous integer function `r` together with a
-  map `q` to a zero-dimensional Hausdorff space which is continuous on each level set of `r`.
+* The orbits are separated by a bounded lower semicontinuous integer function `r`, invariant under
+  `H` and `τ`, together with an `H`-invariant map `q` to a zero-dimensional Hausdorff space which is
+  continuous on each level set of `r`.
 * Each orbit contains a fixed point of `τ`, or a point at which `χ` is nontrivial on a compact
   element of the stabilizer.
 
@@ -122,7 +123,7 @@ private theorem sub_congrLeftₗ_mem_of_stratum {τ : X ≃ₜ X} {θ : H → H}
 end Stratum
 
 variable {k H X : Type*} [Field k] [CharZero k] [Group H] [TopologicalSpace H]
-  [NonarchimedeanGroup H] [WeaklyLocallyCompactSpace H] [TotallyDisconnectedSpace H]
+  [NonarchimedeanGroup H] [WeaklyLocallyCompactSpace H]
   [SigmaCompactSpace H] [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X]
   [TotallyDisconnectedSpace X] [MulAction H X] [ContinuousSMul H X] {χ : H →* kˣ}
 
@@ -139,6 +140,7 @@ private theorem sub_congrLeftₗ_mem_of_forall_orbit {τ : X ≃ₜ X} {θ : H �
     f - compactlySupported.congrLeftₗ k k τ f ∈ eigendistributionKer X χ := by
   refine mem_eigendistributionKer_of_forall_fiber hq hqH fun y ↦ ?_
   let F : SubMulAction H X := ⟨q ⁻¹' {y}, fun h x hx ↦ (hqH h x).trans hx⟩
+  have hFm {x : X} : x ∈ F ↔ q x = y := Iff.rfl
   have hF : IsClosed (F : Set X) := isClosed_singleton.preimage hq
   let ρ := compactlySupportedRestrict (R := k) (M := k) F hF
   have hρ (f : compactlySupported k X k) (a : F) : (ρ f).val a = f.val a := by
@@ -151,20 +153,20 @@ private theorem sub_congrLeftₗ_mem_of_forall_orbit {τ : X ≃ₜ X} {θ : H �
         rw [IntertwiningMap.coe_charTwistLinearEquiv]
         exact compactlySupportedRestrict_surjective F hF)).ge H'
     rw [IntertwiningMap.toLinearMap_apply, IntertwiningMap.coe_charTwistLinearEquiv] at h'
-    refine ⟨d, hd, fun x (hx : x ∈ F) ↦ ?_⟩
-    have := congrArg (fun g ↦ g.val (⟨x, hx⟩ : F)) h'
+    refine ⟨d, hd, fun x hx ↦ ?_⟩
+    have := congrArg (fun g ↦ g.val (⟨x, hFm.2 hx⟩ : F)) h'
     exact (hρ _ _).symm.trans (this.symm.trans (hρ _ _))
   rcases (F : Set X).eq_empty_or_nonempty with he | ⟨x, hx⟩
   · convert zero_mem (eigendistributionKer F χ)
     exact compactlySupported.ext fun z ↦ (he.subset z.property).elim
   have : LocallyCompactSpace F := hF.isClosedEmbedding_subtypeVal.locallyCompactSpace
   have : IsPretransitive H F := ⟨fun a b ↦ by
-    obtain ⟨g, hg⟩ := horb a b (a.property.trans b.property.symm)
+    obtain ⟨g, hg⟩ := horb a b ((hFm.1 a.property).trans (hFm.1 b.property).symm)
     exact ⟨g, Subtype.ext hg⟩⟩
   rcases h x with ⟨z, ⟨g, rfl⟩, hz⟩ | ⟨L, hL, s, hs, hsx, hχs⟩
   · have hzF : g • x ∈ F := F.smul_mem g hx
     have hτF (a : X) (ha : a ∈ F) : τ a ∈ F := by
-      obtain ⟨b, rfl⟩ := horb _ a (hzF.trans ha.symm)
+      obtain ⟨b, rfl⟩ := horb _ a ((hFm.1 hzF).trans (hFm.1 ha).symm)
       exact (hτ b _).trans (congrArg _ hz) ▸ F.smul_mem (θ b) hzF
     let τF : F ≃ₜ F := τ.subtype fun a ↦ ⟨hτF a, fun ha ↦ hττ a ▸ hτF _ ha⟩
     have := sub_congrLeftₗ_mem_eigendistributionKer_of_isPretransitive (k := k) (τ := τF)
@@ -177,7 +179,8 @@ private theorem sub_congrLeftₗ_mem_of_forall_orbit {τ : X ≃ₜ X} {θ : H �
       (Subtype.ext hsx) hχs]
     trivial
 
-/-- **Equivariant distributions and involutions.** Let `χ` be a character of `H`, and let `τ` be an
+/-- **Equivariant distributions and involutions.** Let the nonarchimedean, σ-compact, locally
+compact group `H` act continuously on `X`, let `χ` be a character of `H`, and let `τ` be an
 involution of `X` with `τ (h • x) = θ h • τ x`, where `θ` preserves `χ`. Suppose that
 
 * `r : X → ℕ` is bounded, lower semicontinuous, and invariant under `H` and `τ`;
@@ -200,33 +203,36 @@ theorem sub_congrLeftₗ_mem_eigendistributionKer {τ : X ≃ₜ X} {θ : H → 
     (f : compactlySupported k X k) :
     f - compactlySupported.congrLeftₗ k k τ f ∈ eigendistributionKer X χ := by
   let V (m : ℕ) : SubMulAction H X := ⟨{x | m ≤ r x}, fun h x hx ↦ hx.trans_eq (hrH h x).symm⟩
+  have hVm {m : ℕ} {x : X} : x ∈ V m ↔ m ≤ r x := Iff.rfl
   have hV (m : ℕ) : IsOpen (V m : Set X) := by
     rcases m with _ | m
     · convert isOpen_univ
-      exact eq_univ_of_forall fun x ↦ Nat.zero_le _
-    · exact hr.isOpen_preimage m
+      exact eq_univ_of_forall fun x ↦ hVm.2 (Nat.zero_le _)
+    · convert hr.isOpen_preimage m
+      exact Set.ext fun x ↦ hVm.trans Nat.succ_le_iff
   -- descending induction on `m`, for the functions which vanish where `r < m`
   suffices H' : ∀ m ≤ B + 1, ∀ f : compactlySupported k X k, (∀ x ∉ V m, f.val x = 0) →
       f - compactlySupported.congrLeftₗ k k τ f ∈ eigendistributionKer X χ from
-    H' 0 (Nat.zero_le _) f fun x hx ↦ (hx (Nat.zero_le _)).elim
+    H' 0 (Nat.zero_le _) f fun x hx ↦ (hx (hVm.2 (Nat.zero_le _))).elim
   intro m hm
   induction hm using Nat.decreasingInduction with
   | self =>
     intro f hf
-    have : f = 0 := compactlySupported.ext fun x ↦ hf x fun hx ↦ (hrB x).not_gt hx
+    have : f = 0 := compactlySupported.ext fun x ↦ hf x fun hx ↦
+      (hrB x).not_gt (Nat.succ_le_iff.1 (hVm.1 hx))
     simp [this]
   | of_succ m _ ih =>
     intro f hf
     -- the stratum `r = m` is locally closed, and `τ` acts on it
     let Z : SubMulAction H X := V m ⊓ (V (m + 1))ᶜ
-    have hZ {x : X} : x ∈ Z ↔ r x = m :=
-      ⟨fun h ↦ (Nat.le_of_not_lt h.2).antisymm h.1, fun h ↦ ⟨h.ge, fun h' ↦
-        (Nat.lt_irrefl m) (h'.trans_eq h)⟩⟩
+    have hZ {x : X} : x ∈ Z ↔ r x = m := by
+      rw [SubMulAction.mem_inf, SubMulAction.mem_compl, hVm, hVm]
+      omega
     have : LocallyCompactSpace Z :=
       ((hV m).isLocallyClosed.inter (hV (m + 1)).isClosed_compl.isLocallyClosed).locallyCompactSpace
     let τZ : Z ≃ₜ Z := τ.subtype fun a ↦ by rw [hZ, hZ, hrτ]
     refine sub_congrLeftₗ_mem_of_stratum (τZ := τZ) hττ hτ hθ (hV (m + 1)) (hV m)
-      (fun x hx ↦ hx.trans_eq (hrτ x)) (fun _ ↦ rfl) ih (fun f ↦ ?_) hf
+      (fun x hx ↦ hVm.2 ((hVm.1 hx).trans_eq (hrτ x))) (fun _ ↦ rfl) ih (fun f ↦ ?_) hf
     refine sub_congrLeftₗ_mem_of_forall_orbit (k := k) (fun a ↦ Subtype.ext (hττ a))
       (fun h a ↦ Subtype.ext (hτ h a)) hθ (q := fun a : Z ↦ q a)
       ((hq m).comp_continuous continuous_subtypeVal fun a ↦ hZ.1 a.property)

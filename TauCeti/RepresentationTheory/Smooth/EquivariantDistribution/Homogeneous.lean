@@ -24,9 +24,9 @@ value at one test function.
 If the kernel of `χ` is not open, there are no nonzero equivariant distributions at all
 (`TauCeti.eigendistributionKer_eq_top_of_not_isSmoothCharacter`). So this statement and its two
 consequences recorded here need no hypothesis on `χ`. There are no nonzero equivariant
-distributions if `χ` is nontrivial on a compact element of the stabilizer of a point. And if an involution `τ` of `X`, compatible with
-a self-map of `H` which preserves `χ`, fixes a point, then every equivariant distribution is
-invariant under `τ`.
+distributions if `χ` is nontrivial on a compact element of the stabilizer of a point. And if an
+involution `τ` of `X`, compatible with a self-map of `H` which preserves `χ`, fixes a point, then
+every equivariant distribution is invariant under `τ`.
 
 ## Main results
 
@@ -275,8 +275,8 @@ private theorem mem_span_orbitIndicator_sup (hχ : IsSmoothCharacter χ) {K : Op
     (orbitIndicator_mem_span_sup hL hK (fun h hh ↦ (hLs hh).2) hKχ x _)
 
 /-- **Equivariant distributions on a homogeneous space.** Let `H` act transitively on `X`. Modulo
-the eigendistribution kernel, every test function on `X` is a multiple of one fixed test function `e`,
-so that a `χ`-equivariant distribution on `X` is determined by its value at `e`. -/
+the eigendistribution kernel, every test function on `X` is a multiple of one fixed test function
+`e`, so that a `χ`-equivariant distribution on `X` is determined by its value at `e`. -/
 theorem exists_span_singleton_sup_eigendistributionKer_eq_top :
     ∃ e : compactlySupported k X k, Submodule.span k {e} ⊔ eigendistributionKer X χ = ⊤ := by
   by_cases hχ : IsSmoothCharacter χ
@@ -294,16 +294,18 @@ theorem exists_span_singleton_sup_eigendistributionKer_eq_top :
 /-- Let `H` act transitively on `X`. If `χ s ≠ 1` for an element `s` of a compact open subgroup
 which fixes a point of `X`, then the eigendistribution kernel is the space of all test functions, so
 that zero is the only `χ`-equivariant distribution on `X`. -/
-theorem eigendistributionKer_eq_top_of_smul_eq_of_ne_one [TotallyDisconnectedSpace H]
-    {L : OpenSubgroup H} (hL : IsCompact (L : Set H)) {s : H} (hs : s ∈ L) {x : X} (hsx : s • x = x) (hχs : χ s ≠ 1) :
+theorem eigendistributionKer_eq_top_of_smul_eq_of_ne_one {L : OpenSubgroup H}
+    (hL : IsCompact (L : Set H)) {s : H} (hs : s ∈ L) {x : X} (hsx : s • x = x) (hχs : χ s ≠ 1) :
     eigendistributionKer X χ = ⊤ := by
   by_cases hχ : IsSmoothCharacter χ
   swap
   · exact eigendistributionKer_eq_top_of_not_isSmoothCharacter hχ
-  obtain ⟨K, hK, hKL, hn, hKχ⟩ := OpenSubgroup.exists_isCompact_le_normal_of_mem_nhds_one hL
-    ((isSmoothCharacter_iff.1 hχ).mem_nhds (one_mem _))
+  let K : OpenSubgroup H := L ⊓ ⟨χ.ker, isSmoothCharacter_iff.1 hχ⟩
+  have hmem {g : H} : g ∈ K ↔ g ∈ L ∧ χ g = 1 := OpenSubgroup.mem_inf
+  have hK : IsCompact (K : Set H) :=
+    hL.of_isClosed_subset K.isClosed fun g hg ↦ (hmem.1 hg).1
   have hconj {t : H} (ht : t ∈ L) {g : H} (hg : g ∈ K) : t * g * t⁻¹ ∈ K :=
-    hn.conj_mem ⟨g, hKL hg⟩ hg ⟨t, ht⟩
+    hmem.2 ⟨mul_mem (mul_mem ht (hmem.1 hg).1) (inv_mem ht), by simp [(hmem.1 hg).2]⟩
   have h₁ : compactlySupportedRep k H X k s (orbitIndicator k K hK x) = orbitIndicator k K hK x :=
     compactlySupportedRep_orbitIndicator s fun z ↦ by
       constructor
@@ -316,7 +318,7 @@ theorem eigendistributionKer_eq_top_of_smul_eq_of_ne_one [TotallyDisconnectedSpa
   have h₂ : orbitIndicator k K hK x ∈ eigendistributionKer X χ :=
     mem_coinvariantsKer_charTwist_inv_of_apply_eq h₁ hχs
   refine eq_top_iff.2 fun f _ ↦ ?_
-  have := mem_span_orbitIndicator_sup hχ hK (fun h hh ↦ hKχ hh) x f
+  have := mem_span_orbitIndicator_sup hχ hK (fun h hh ↦ (hmem.1 hh).2) x f
   rwa [sup_eq_right.2 ((Submodule.span_singleton_le_iff_mem _ _).2 h₂)] at this
 
 /-- Let `H` act transitively on `X`, and let `τ` be an involution of `X` with

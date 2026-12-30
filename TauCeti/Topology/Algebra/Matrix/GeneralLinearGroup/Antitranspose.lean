@@ -26,6 +26,7 @@ involution, and on the upper-unitriangular group it is the inverse followed by t
 ## Main results
 
 * `Matrix.GeneralLinearGroup.antitransposeHomeomorph_mul`: it reverses products.
+* `Matrix.GeneralLinearGroup.antitransposeHomeomorph_inv`: it commutes with inversion.
 * `Matrix.GeneralLinearGroup.antitransposeHomeomorph_coe_upperUnitriangularGroup`: its values on the
   upper-unitriangular group.
 -/
@@ -71,6 +72,18 @@ theorem antitransposeHomeomorph_mul (g h : GL (Fin m) R) :
     antitransposeHomeomorph R m (g * h) =
       antitransposeHomeomorph R m h * antitransposeHomeomorph R m g :=
   Units.ext (by simp [antitranspose_mul])
+
+/-- The antitranspose fixes the identity. -/
+@[simp]
+theorem antitransposeHomeomorph_one : antitransposeHomeomorph R m 1 = 1 :=
+  Units.ext (by simp)
+
+/-- The antitranspose commutes with inversion. -/
+@[simp]
+theorem antitransposeHomeomorph_inv (g : GL (Fin m) R) :
+    antitransposeHomeomorph R m g⁻¹ = (antitransposeHomeomorph R m g)⁻¹ :=
+  eq_inv_of_mul_eq_one_right <| by
+    rw [← antitransposeHomeomorph_mul, inv_mul_cancel, antitransposeHomeomorph_one]
 
 /-- On an upper-unitriangular matrix `u` the antitranspose is the reversal of `u⁻¹`. -/
 theorem antitransposeHomeomorph_coe_upperUnitriangularGroup
