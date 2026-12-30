@@ -7,9 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
+import Mathlib.Topology.JacobsonSpace
 import TauCeti.Algebra.Module.Submodule.Union
 import TauCeti.Topology.Compactness.Compact
-import TauCeti.Topology.DiscreteSubset
 
 /-!
 # Sections of line bundles on finite sets of points
@@ -33,7 +33,9 @@ most `dim_k Γ(X, L)` elements (`InvertibleSheaf.card_le_finrank_of_isBasis_nonv
 if `Γ(X, L)` is finite-dimensional, then `X` has finitely many points
 (`InvertibleSheaf.finite_of_isBasis_nonvanishingLocus`). In that case, and more generally if `X` is
 quasi-compact with finitely many closed points, one section of `L` vanishes nowhere
-(`InvertibleSheaf.exists_nonvanishingLocus_eq_top_of_isBasis_nonvanishingLocus`).
+(`InvertibleSheaf.exists_nonvanishingLocus_eq_top_of_isBasis_nonvanishingLocus`). Both statements
+use that for an isolated point `x` of a set `F`, some section vanishes at all points of `F` except
+`x` (`InvertibleSheaf.exists_forall_mem_nonvanishingLocus_iff_of_isBasis_nonvanishingLocus`).
 
 For an ample line bundle one needs in general the sections of all its powers to obtain a basis. On a
 perfect scheme over `𝔽_p` those of the line bundle itself suffice, as sections of a `p ^ n`-th power
@@ -75,6 +77,17 @@ variable (k : Type u) [Field k] [X.Over (Spec (.of k))]
 
 include h
 
+omit k [Field k] [X.Over (Spec (.of k))] in
+/-- Let `L` be a line bundle such that the nonvanishing loci of the global sections of `L` form a
+basis of the topology. If `x` is an isolated point of a set `F` of points, then `L` has a global
+section which vanishes at all points of `F` except `x`. -/
+theorem exists_forall_mem_nonvanishingLocus_iff_of_isBasis_nonvanishingLocus {F : Set X} {x : F}
+    (hx : IsOpen {x}) :
+    ∃ s : Γ(L.obj, ⊤), ∀ y : F, y.val ∈ L.obj.nonvanishingLocus s ↔ y = x := by
+  obtain ⟨_, ⟨_, ⟨s, rfl⟩, rfl⟩, hxs, hs⟩ := Opens.isBasis_iff_nbhd.mp
+    (h.of_isInducing Topology.IsInducing.subtypeVal) (U := ⟨{x}, hx⟩) (Set.mem_singleton x)
+  exact ⟨s, fun y ↦ ⟨fun hy ↦ hs hy, fun hy ↦ hy ▸ hxs⟩⟩
+
 /-- **A bound for the number of points by the number of sections.** Let `L` be a line bundle on a
 scheme `X` over a field `k`, such that the nonvanishing loci of the global sections of `L` form a
 basis of the topology. If `Γ(X, L)` is finite-dimensional, then a finite set of points of `X` has at
@@ -95,23 +108,20 @@ theorem card_le_finrank_of_isBasis_nonvanishingLocus [FiniteDimensional k Γ(L.o
   | H F ih =>
     obtain rfl | hF := F.eq_empty_or_nonempty
     · simpa using Submodule.finrank_le _
-    -- In this order `x ≤ y` means `y ⤳ x`, by definition.
-    let := specializationOrder X
-    obtain ⟨x, hx⟩ := F.exists_maximal hF
-    -- By maximality `x` has a neighbourhood `V` which contains no other point of `F`.
-    obtain ⟨V, hV, hVo, hxV⟩ := eventually_nhds_iff.mp
-      (F.finite_toSet.eventually_mem_imp_specializes x)
-    obtain ⟨_, ⟨s, rfl⟩, hxs, hs⟩ := Opens.isBasis_iff_nbhd.mp h (U := ⟨V, hVo⟩) hxV
+    -- Some point `x` of `F` has a neighbourhood which contains no other point of `F`.
+    have := hF.to_subtype
+    obtain ⟨⟨x, hxF⟩, hx⟩ := exists_open_singleton_of_finite (X := F)
+    obtain ⟨s, hs⟩ :=
+      L.exists_forall_mem_nonvanishingLocus_iff_of_isBasis_nonvanishingLocus h (F := F) hx
     have hlt : F.inf P < (F.erase x).inf P := by
       refine lt_of_le_of_ne (Finset.inf_mono (F.erase_subset x)) fun he ↦ ?_
-      have hsF : s ∈ (F.erase x).inf P := (Submodule.mem_finsetInf).mpr fun y hy ↦
-        (hP y s).mpr fun hys ↦
-          have ⟨hyx, hyF⟩ := Finset.mem_erase.mp hy
-          hyx (hx.eq_of_le hyF (hV y (hs hys) hyF)).symm
-      exact (hP x s).mp (Submodule.mem_finsetInf.mp (he ▸ hsF) x hx.prop) hxs
+      have hsF : s ∈ (F.erase x).inf P := Submodule.mem_finsetInf.mpr fun y hy ↦
+        (hP y s).mpr fun hys ↦ Finset.ne_of_mem_erase hy <|
+          congrArg Subtype.val ((hs ⟨y, Finset.mem_of_mem_erase hy⟩).mp hys)
+      exact (hP x s).mp (Submodule.mem_finsetInf.mp (he ▸ hsF) x hxF) ((hs ⟨x, hxF⟩).mpr rfl)
     have := Submodule.finrank_lt_finrank_of_lt hlt
-    have := ih _ (Finset.erase_ssubset hx.prop)
-    have := Finset.card_erase_add_one hx.prop
+    have := ih _ (Finset.erase_ssubset hxF)
+    have := Finset.card_erase_add_one hxF
     omega
 
 /-- **Finitely many sections see finitely many points.** Let `L` be a line bundle on a scheme `X`
@@ -126,22 +136,18 @@ the nonvanishing loci of the global sections of `L` form a basis of the topology
 global section which vanishes nowhere. -/
 theorem exists_nonvanishingLocus_eq_top_of_isBasis_nonvanishingLocus [CompactSpace X]
     [Finite {x : X // IsClosed {x}}] : ∃ s : Γ(L.obj, ⊤), L.obj.nonvanishingLocus s = ⊤ := by
-  classical
   have := Fintype.ofFinite {x : X // IsClosed {x}}
   -- For each closed point `y` choose a section which vanishes at all other closed points.
-  have hs (y : {y : X // IsClosed {y}}) : ∃ s : Γ(L.obj, ⊤), y.val ∈ L.obj.nonvanishingLocus s ∧
-      ∀ z : {y : X // IsClosed {y}}, z ≠ y → z.val ∉ L.obj.nonvanishingLocus s := by
-    have hc : IsClosed (⋃ z : {z : {y : X // IsClosed {y}} // z ≠ y}, {z.val.val} : Set X) :=
-      isClosed_iUnion_of_finite fun z ↦ z.val.property
-    obtain ⟨_, ⟨s, rfl⟩, hy, hs⟩ := Opens.isBasis_iff_nbhd.mp h (U := ⟨_, hc.isOpen_compl⟩)
-      (x := y.val) (by simp [Subtype.ext_iff, eq_comm])
-    exact ⟨s, hy, fun z hz hzs ↦ hs hzs (Set.mem_iUnion.mpr ⟨⟨z, hz⟩, rfl⟩)⟩
-  choose s hsy hsz using hs
+  have := (Set.toFinite {x : X | IsClosed {x}}).isDiscrete_of_subset_closedPoints subset_rfl
+  have := this.to_subtype
+  choose s hs using fun y : {x : X | IsClosed {x}} ↦
+    L.exists_forall_mem_nonvanishingLocus_iff_of_isBasis_nonvanishingLocus h (isOpen_discrete {y})
   refine ⟨∑ y, s y, top_le_iff.mp fun x _ ↦ ?_⟩
   -- It is enough that the sum does not vanish at closed points.
   exact isCompact_univ.subset_of_isClosed_of_forall_isClosed_singleton isClosed_univ
     (L.obj.nonvanishingLocus _).isOpen (fun y _ hy ↦ mem_nonvanishingLocus_sum
-      (Finset.mem_univ ⟨y, hy⟩) (hsy _) fun z _ hz ↦ hsz z ⟨y, hy⟩ hz.symm) (Set.mem_univ x)
+      (Finset.mem_univ ⟨y, hy⟩) ((hs _ _).mpr rfl) fun z _ hz hzy ↦ hz ((hs z _).mp hzy).symm)
+    (Set.mem_univ x)
 
 end Basis
 

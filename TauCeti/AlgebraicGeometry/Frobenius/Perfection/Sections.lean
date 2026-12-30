@@ -33,9 +33,10 @@ over `X` through `F^k` (`AlgebraicGeometry.Scheme.frobeniusTowerOver`).
 * `AlgebraicGeometry.Scheme.exists_bigSectionsRestrict_perfectionConeOver_eq` and
   `AlgebraicGeometry.Scheme.bigSectionsRestrict_perfectionConeOver_eq_iff`: its elementwise forms.
 * `AlgebraicGeometry.Scheme.Hom.surjective_pullbackSections_perfection_of_frequently`: for
-  a morphism `Z ⟶ X`, such as the inclusion of a closed subscheme, sections over the perfection of
-  `Z` extend to the perfection of `X`, if sections over `Z` of the Frobenius pullbacks `(F^m)^* K`
-  extend to `X` for arbitrarily large `m`.
+  a morphism `j : Z ⟶ X`, such as the inclusion of a closed subscheme, with `Z` quasi-compact and
+  quasi-separated, and a module `K` on `X` with `j^* K` quasi-coherent, sections over the perfection
+  of `Z` extend to the perfection of `X`, if sections over `Z` of the Frobenius pullbacks
+  `(F^m)^* K` extend to `X` for arbitrarily large `m`.
 
 ## References
 
@@ -94,12 +95,13 @@ theorem bigSectionsRestrict_perfectionConeOver_eq_iff {n k : ℕ}
 omit [CompactSpace X] in
 /-- **Extending sections over the perfection of a morphism.** Let `j : Z ⟶ X` be a morphism of
 schemes over `𝔽_p`, such as a closed immersion, with `Z` quasi-compact and quasi-separated, and let
-`K` be a quasi-coherent module on `X`. Suppose that for arbitrarily large `m` every section of
-`j^* (F^m)^* K` over `Z` is pulled back from a section of `(F^m)^* K` over `X`. Then every section
-of `(j^perf)^* (π n)^* K` over the perfection of `Z` is pulled back from a section of `(π n)^* K`
-over the perfection of `X`. -/
+`K` be a module on `X` such that `j^* K` is quasi-coherent. Suppose that for arbitrarily large `m`
+every section of `j^* (F^m)^* K` over `Z` is pulled back from a section of `(F^m)^* K` over `X`.
+Then every section of `(j^perf)^* (π n)^* K` over the perfection of `Z` is pulled back from a
+section of `(π n)^* K` over the perfection of `X`. -/
 theorem Hom.surjective_pullbackSections_perfection_of_frequently {Z : Scheme.{u}} [CompactSpace Z]
-    [QuasiSeparatedSpace Z] (j : Z ⟶ X) (K : X.Modules) [K.IsQuasicoherent] (n : ℕ)
+    [QuasiSeparatedSpace Z] (j : Z ⟶ X) (K : X.Modules)
+    [((Modules.pullback j).obj K).IsQuasicoherent] (n : ℕ)
     (hK : ∃ᶠ m in Filter.atTop, Function.Surjective
       (j.pullbackSections ((Modules.pullback (X.iterateFrobenius p hX m)).obj K) ⊤)) :
     Function.Surjective ((j.perfection p (natCast_eq_zero_of_hom j hX) hX).pullbackSections
