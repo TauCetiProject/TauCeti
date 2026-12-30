@@ -31,6 +31,8 @@ weight spaces of `M ⊗ N` and must agree with it termwise
 
 * `TauCeti.tmul_mem_maxGenEigenspace_add`: **generalized eigenvalues add on pure tensors**, the
   elementwise form of `LieModule.weight_vector_multiplication`.
+* `TauCeti.exists_pow_toEnd_tensorProduct_eq_zero`: if an element acts locally nilpotently on `M`
+  and on `N`, it acts locally nilpotently on `M ⊗ N`.
 * `TauCeti.tmul_mem_eigenspace_add` and `TauCeti.map₂_mk_eigenspace_le`: **eigenvalues add on
   pure tensors**, for the honest eigenspaces of a single element.
 * `TauCeti.eigenspace_tensorProduct_eq_iSup_map₂_of_iSup_eq_top`: over a field of characteristic
@@ -107,6 +109,22 @@ theorem tmul_mem_maxGenEigenspace_add {φ ψ : R} {x : L} {m : M} {n : N}
     (LieModuleHom.id : (M ⊗[R] N) →ₗ⁅R, L⁆ (M ⊗[R] N)) φ ψ x
     ⟨(⟨m, hm⟩ : _) ⊗ₜ[R] (⟨n, hn⟩ : _), ?_⟩
   simp [TensorProduct.mapIncl]
+
+/-- **Local nilpotence passes to tensor products.** If every vector of `M` and every vector of `N`
+is killed by some power of the action of `x`, then so is every vector of `M ⊗ N`. The powers may
+depend on the vector, and no finiteness is assumed. -/
+theorem exists_pow_toEnd_tensorProduct_eq_zero {x : L}
+    (hM : ∀ m : M, ∃ k : ℕ, (toEnd R L M x ^ k) m = 0)
+    (hN : ∀ n : N, ∃ k : ℕ, (toEnd R L N x ^ k) n = 0) (t : M ⊗[R] N) :
+    ∃ k : ℕ, (toEnd R L (M ⊗[R] N) x ^ k) t = 0 := by
+  have htop : (toEnd R L (M ⊗[R] N) x).maxGenEigenspace 0 = ⊤ := by
+    refine top_unique ?_
+    rw [← TensorProduct.span_tmul_eq_top, Submodule.span_le]
+    rintro _ ⟨m, n, rfl⟩
+    simpa using tmul_mem_maxGenEigenspace_add (φ := (0 : R)) (ψ := 0) (m := m) (n := n)
+      (by simpa using hM m) (by simpa using hN n)
+  have ht : t ∈ (toEnd R L (M ⊗[R] N) x).maxGenEigenspace 0 := htop ▸ Submodule.mem_top
+  simpa using ht
 
 /-- **Eigenvalues add on tensor products.** If `m` is an eigenvector of `x` at `μ` and `n` one
 at `ν`, then `m ⊗ₜ n` is an eigenvector of `x` at `μ + ν` on `M ⊗[R] N`. -/
