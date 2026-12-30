@@ -74,9 +74,6 @@ integrability hypotheses on `Ω`.
   `L u = f + div F` restrict to weak solutions of the same equation.
 * `TauCeti.PDE.setIntegral_sub_setIntegral_inner_le_energyFormH1_restrictL`: weak supersolutions
   of `L u ≥ f + div F` restrict to weak supersolutions of the same inequality.
-* `TestFunction.setIntegral_mul_monoCLM`, `TestFunction.setIntegral_inner_gradient_monoCLM`: for a
-  test function `φ` on `B ⊆ Ω`, regarded as one on `Ω`, the data integrals `∫_Ω k φ` and
-  `∫_Ω ⟨G, ∇φ⟩` equal those over `B`.
 * `TauCeti.PDE.energyFormH1_restrictL_ofTestFunctionₗ`: `a(u|_B, φ) = a(u, φ)` for a test function
   `φ` on `B ⊆ Ω`.
 * `TauCeti.PDE.energyFormH1_restrictL_eq_of_forall_testFunction`: if a continuous functional
@@ -666,27 +663,6 @@ section Transfer
 
 open InnerProductSpace
 open scoped ContDiff Distributions Gradient InnerProductSpace
-
-/-- A test function `φ` on `B ⊆ Ω`, regarded as a test function on `Ω`, vanishes off `B`, so
-integrating `k φ` over `Ω` is the same as integrating it over `B`. -/
-theorem _root_.TestFunction.setIntegral_mul_monoCLM {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [MeasurableSpace E] {μ : Measure E} {B Ω : Opens E}
-    (φ : 𝓓(B, ℝ)) (hB : B ≤ Ω) (k : E → ℝ) :
-    ∫ x in Ω, k x * (TestFunction.monoCLM ℝ φ : 𝓓(Ω, ℝ)) x ∂μ = ∫ x in B, k x * φ x ∂μ := by
-  have hint {U : Opens E} (χ : 𝓓(U, ℝ)) : ∫ x in U, k x * χ x ∂μ = ∫ x, k x * χ x ∂μ := by
-    simpa only [smul_eq_mul, mul_comm] using setIntegral_smul_eq_integral_smul (μ := μ) (w := k) χ
-  rw [hint, hint, TestFunction.coe_monoCLM_of_le le_rfl hB]
-
-/-- The gradient of a test function `φ` on `B ⊆ Ω`, regarded as a test function on `Ω`, vanishes
-off `B`, so pairing a field `G` with it over `Ω` is the same as over `B`. -/
-theorem _root_.TestFunction.setIntegral_inner_gradient_monoCLM {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [CompleteSpace E] [MeasurableSpace E] {μ : Measure E} {B Ω : Opens E}
-    (φ : 𝓓(B, ℝ)) (hB : B ≤ Ω) (G : E → E) :
-    ∫ x in Ω, ⟪G x, ∇ ((TestFunction.monoCLM ℝ φ : 𝓓(Ω, ℝ)) : E → ℝ) x⟫_ℝ ∂μ =
-      ∫ x in B, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂μ := by
-  rw [TestFunction.coe_monoCLM_of_le le_rfl hB,
-    φ.setIntegral_inner_gradient_eq_integral_inner_gradient G (φ.tsupport_subset.trans hB),
-    φ.setIntegral_inner_gradient_eq_integral_inner_gradient G φ.tsupport_subset]
 
 /-- Subtracting a constant `c` from a square-integrable field `G` on `B` does not change its
 pairing with gradients of test functions on `B`. -/
