@@ -8,8 +8,10 @@ module
 public import Mathlib.RingTheory.Bialgebra.Convolution
 public import Mathlib.RingTheory.Coalgebra.Equiv
 public import Mathlib.RingTheory.Coalgebra.GroupLike
+public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 import Mathlib.LinearAlgebra.LeftExact
+import TauCeti.RingTheory.TensorProduct.Injective
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -84,6 +86,9 @@ injective.
   points, for algebra maps `f` and `f'`, in terms of `(f ⊗ f') ∘ Δ`.
   `AlgHom.convMul_toConv_comp_apply` and `AlgHom.toConv_comp_convMul_apply` are the cases
   `g * (b ∘ f)` and `(a ∘ f) * g`, in terms of `(id ⊗ f) ∘ Δ` and `(f ⊗ id) ∘ Δ`.
+* `AlgHom.convMul_comp_apply_eq_zero_of_injective`: whether a function vanishes on the products of
+  the specializations of two independent points can be tested after an injective extension of the
+  values of the first point.
 * `AlgHom.convMul_comp_bialgHom_distrib'`: pre-composition with a morphism of bialgebras
   distributes over the convolution product of algebra maps, for a source that need not be
   commutative.
@@ -402,6 +407,26 @@ theorem _root_.AlgHom.toConv_comp_convMul_apply {D A : Type*} [Semiring D] [Alge
         (f.toLinearMap.rTensor H (Coalgebra.comul (R := R) c)) := by
   rw [AlgHom.rTensor_toLinearMap_apply, ← AlgHom.toConv_comp_convMul_toConv_comp_apply,
     AlgHom.comp_id]
+
+/-- **Vanishing on products of two independent points is detected after an injective extension.**
+Let `φ : B → B'` be an injective algebra map and `Λ` a flat algebra. If a function `x` on `H`
+vanishes at the convolution product of the points `φ ∘ c` and `d` over `B' ⊗ Λ`, then it vanishes at
+the product of every specialization of `c : H → B` and every specialization of `d : H → Λ`. -/
+theorem _root_.AlgHom.convMul_comp_apply_eq_zero_of_injective {R H B B' Λ C : Type*} [CommRing R]
+    [Semiring H] [_root_.Bialgebra R H] [CommRing B] [CommRing B'] [CommRing Λ] [CommRing C]
+    [Algebra R B] [Algebra R B'] [Algebra R Λ] [Algebra R C]
+    [Module.Flat R Λ] {φ : B →ₐ[R] B'} (hφ : Function.Injective φ) {c : H →ₐ[R] B}
+    {d : H →ₐ[R] Λ} {x : H}
+    (hx : (toConv ((Algebra.TensorProduct.includeLeft : B' →ₐ[R] B' ⊗[R] Λ).comp (φ.comp c)) *
+      toConv ((Algebra.TensorProduct.includeRight : Λ →ₐ[R] B' ⊗[R] Λ).comp d)) x = 0)
+    (f : B →ₐ[R] C) (g : Λ →ₐ[R] C) :
+    (toConv (f.comp c) * toConv (g.comp d)) x = 0 := by
+  have h : Algebra.TensorProduct.map c d (Coalgebra.comul (R := R) x) = 0 := by
+    refine (map_eq_zero_iff _ (Algebra.TensorProduct.map_id_injective (H := Λ) φ hφ)).mp ?_
+    rw [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, AlgHom.id_comp]
+    simpa only [AlgHom.toConv_comp_convMul_toConv_comp_apply,
+      Algebra.TensorProduct.lift_includeLeft_includeRight, AlgHom.id_apply] using hx
+  rw [AlgHom.toConv_comp_convMul_toConv_comp_apply, h, map_zero]
 
 /-- **Pre-composition with a morphism of bialgebras distributes over convolution**:
 `(f * g) ∘ h = (f ∘ h) * (g ∘ h)` for algebra maps `f g : H →ₐ[R] A` into a commutative algebra and
