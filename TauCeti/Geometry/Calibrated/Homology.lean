@@ -122,22 +122,6 @@ theorem immersionVolume_eq_iff_isCalibratedImmersion_of_singularHomologyMap_eq
     fun _ hη hdη ↦ integralTopForm_mpullback_eq_of_singularHomologyMap_intFundamentalClass_eq
       hE' hE'' o o' hf hf' hhom hη hdη
 
-/-- Homologous smooth maps have the same integrals of closed forms, for orientations in a degree
-`k` which is only propositionally a successor. -/
-private theorem integralTopForm_mpullback_eq_of_singularHomologyMap_reindex_eq {k : ℕ}
-    (hk : k = n + 1) (hE' : finrank ℝ E' = n + 1) (hE'' : finrank ℝ E'' = n + 1)
-    (o : Manifold.Orientation I' N (Fin k)) (o' : Manifold.Orientation I'' N' (Fin k))
-    {f : N → M} (hf : ContMDiff I' I ∞ f) {f' : N' → M} (hf' : ContMDiff I'' I ∞ f')
-    (hhom : ContinuousMap.singularHomologyMap ℤ (n + 1) ⟨f, hf.continuous⟩
-        (((o.reindex (finCongr hk)).toHomologicalOrientation hE').intFundamentalClass hE') =
-      ContinuousMap.singularHomologyMap ℤ (n + 1) ⟨f', hf'.continuous⟩
-        (((o'.reindex (finCongr hk)).toHomologicalOrientation hE'').intFundamentalClass hE''))
-    {η : RoughForm I M ℝ k} (hη : IsSmoothForm I ∞ η) (hdη : mextDeriv η = 0) :
-    integralTopForm o (mpullback I' I f η) = integralTopForm o' (mpullback I'' I f' η) := by
-  subst hk
-  exact integralTopForm_mpullback_eq_of_singularHomologyMap_intFundamentalClass_eq hE' hE'' o o'
-    hf hf' (by simpa using hhom) hη hdη
-
 end Homology
 
 /-- **Calibrated immersions minimize volume in their homotopy class.** An immersion `f : N → M` of a

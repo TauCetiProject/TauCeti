@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Manifold.SmoothSingular.FundamentalClass
 # Area of a two-dimensional homology class
 
 The signed area of a class `A : secondHomology X` for a closed two-form `ω` is normalized so
-that `u_*[S]` has area `∫_S u*ω` for a smooth map from a closed oriented connected surface.
+that `u_*[S]` has area `∫_S u*ω` for a smooth map from a closed oriented surface.
 This gives the area functional on the integral classes used to label spaces of curves, without
 requiring a surface representative as part of the data.
 
@@ -107,12 +107,12 @@ theorem areaHom_mpullback {F K : Type*} [NormedAddCommGroup F] [NormedSpace ℝ 
   exact (ModuleCat.comp_apply _ _ A).symm.trans
     ((congrArg (fun g ↦ g A) h.symm).trans (ModuleCat.comp_apply _ _ A))
 
-/-- The area of the class carried by a smooth map from a closed oriented connected surface
+/-- The area of the class carried by a smooth map from a closed oriented surface
 is the oriented integral of the pulled-back form. -/
 theorem areaHom_mapFundamentalClass {W K S : Type} [NormedAddCommGroup W] [NormedSpace ℝ W]
     [FiniteDimensional ℝ W] [TopologicalSpace K] {J : ModelWithCorners ℝ W K} [J.Boundaryless]
     [TopologicalSpace S] [ChartedSpace K S] [IsManifold J ∞ S] [T2Space S] [CompactSpace S]
-    [ConnectedSpace S] [ChartedSpace W S] (hW : finrank ℝ W = 1 + 1)
+    [ChartedSpace W S] (hW : finrank ℝ W = 1 + 1)
     (o : Manifold.Orientation J S (Fin 2)) {u : S → X} (hu : ContMDiff J I ∞ u)
     (σ : closedForms I X 2) :
     areaHom σ ((o.toHomologicalOrientation hW).mapFundamentalClass hW ⟨u, hu.continuous⟩) =

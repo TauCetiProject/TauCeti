@@ -45,7 +45,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 variable {ι : Type} [Fintype ι] {C : ι → Type} [∀ i, TopologicalSpace (C i)]
   [∀ i, T2Space (C i)] [∀ i, ChartedSpace ℂ (C i)] [∀ i, IsManifold 𝓘(ℂ) ∞ (C i)]
-  [∀ i, CompactSpace (C i)] [∀ i, ConnectedSpace (C i)]
+  [∀ i, CompactSpace (C i)]
 
 /-- The sum of the component energies is determined by the class on the normalization.
 No matching condition at the nodes is needed for this formula. -/

@@ -87,6 +87,8 @@ a product orientation is the cross product of the fundamental classes of the fac
   of the fundamental class under a smooth map `u : C → X` and the pullbacks `u^* β`.
 * `TauCeti.integralTopForm_mpullback_eq_of_singularHomologyMap_intFundamentalClass_eq`: smooth maps
   with the same image of the fundamental class have the same integrals of pulled-back closed forms.
+  `TauCeti.integralTopForm_mpullback_eq_of_singularHomologyMap_reindex_eq` is the version for
+  orientations in a degree which is only propositionally a successor.
 * `TauCeti.exists_closedFormHomologyPeriod_eq_mul_integralTopForm`,
   `TauCeti.exists_closedFormHomologyPeriod_singularHomologyMap_eq_mul_integralTopForm`: on an
   arbitrary integral fundamental class, and on its images, periods are integrals up to one sign for
@@ -394,7 +396,11 @@ theorem closedFormHomologyPeriod_intFundamentalClass_eq_integralTopForm
       ConnectedComponents.pairwise_disjoint_opens ConnectedComponents.iSup_opens,
     integralTopForm_eq_sum_restrict o ConnectedComponents.pairwise_disjoint_opens
       ConnectedComponents.iSup_opens hη]
-  refine (map_sum _ _ _).trans (Finset.sum_congr rfl fun K _ ↦ ?_)
+  rw [map_sum]
+  refine Finset.sum_congr rfl fun K _ ↦ ?_
+  -- The fundamental class of `K` lives in the homology of `singularHomologyFunctor`, which is by
+  -- definition the homology of the singular chains used in `closedFormHomologyPeriod_mpullback`.
+  -- Rewriting does not see through this definition, so the equalities are composed as terms.
   refine (closedFormHomologyPeriod_mpullback (contMDiff_subtypeVal (U := K.opens)) η _).symm.trans
     ((closedFormHomologyPeriod_intFundamentalClass_eq_integralTopForm_of_connectedSpace hW
       (o.restrict K.opens) _).trans ?_)
@@ -519,6 +525,29 @@ theorem integralTopForm_mpullback_eq_of_singularHomologyMap_intFundamentalClass_
   exact (closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass hW o hu β').symm.trans
     ((congrArg (closedFormHomologyPeriod β') h).trans
       (closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass hV o' hu' β'))
+
+omit [ConnectedSpace C] in
+/-- **Homologous maps have the same periods**, for orientations indexed by `Fin k` in a degree `k`
+which is only propositionally a successor, such as `k = 2 * finrank ℂ F`. This is
+`TauCeti.integralTopForm_mpullback_eq_of_singularHomologyMap_intFundamentalClass_eq` for the
+orientations reindexed along `k = n + 1`. -/
+theorem integralTopForm_mpullback_eq_of_singularHomologyMap_reindex_eq
+    [ChartedSpace W C] {V K C' : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [FiniteDimensional ℝ V] [TopologicalSpace K] {I' : ModelWithCorners ℝ V K} [I'.Boundaryless]
+    [TopologicalSpace C'] [ChartedSpace K C'] [IsManifold I' ∞ C'] [T2Space C'] [CompactSpace C']
+    [ChartedSpace V C'] {k : ℕ} (hk : k = n + 1) (hW : finrank ℝ W = n + 1)
+    (hV : finrank ℝ V = n + 1) (o : Manifold.Orientation I C (Fin k))
+    (o' : Manifold.Orientation I' C' (Fin k))
+    {u : C → X} (hu : ContMDiff I J ∞ u) {u' : C' → X} (hu' : ContMDiff I' J ∞ u')
+    (h : ContinuousMap.singularHomologyMap ℤ (n + 1) ⟨u, hu.continuous⟩
+        (((o.reindex (finCongr hk)).toHomologicalOrientation hW).intFundamentalClass hW) =
+      ContinuousMap.singularHomologyMap ℤ (n + 1) ⟨u', hu'.continuous⟩
+        (((o'.reindex (finCongr hk)).toHomologicalOrientation hV).intFundamentalClass hV))
+    {β : RoughForm J X ℝ k} (hβ : IsSmoothForm J ∞ β) (hdβ : mextDeriv β = 0) :
+    integralTopForm o (mpullback I J u β) = integralTopForm o' (mpullback I' J u' β) := by
+  subst hk
+  exact integralTopForm_mpullback_eq_of_singularHomologyMap_intFundamentalClass_eq hW hV o o'
+    hu hu' (by simpa using h) hβ hdβ
 
 end Sphere
 

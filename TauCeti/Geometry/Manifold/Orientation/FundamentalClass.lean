@@ -90,7 +90,8 @@ theorem intFundamentalClass_toHomologicalOrientation_eq_sum_restrict [CompactSpa
       (fun i ↦ (U i).isOpenEmbedding')
       (fun i k hik ↦ by simpa only [hr] using Opens.coe_disjoint.2 (hU hik))
       fun x ↦ (Opens.mem_iSup.1 (hM ▸ Opens.mem_top x)).imp fun i hi ↦ ⟨⟨x, hi⟩, rfl⟩]
-  exact (map_sum _ _ _).trans (Finset.sum_congr rfl fun i _ ↦
-    HomologicalOrientation.map_uliftIntIso_mapFundamentalClass _ hE _)
+  rw [map_sum]
+  exact Finset.sum_congr rfl fun i _ ↦
+    HomologicalOrientation.map_uliftIntIso_mapFundamentalClass _ hE _
 
 end TauCeti.Manifold.Orientation

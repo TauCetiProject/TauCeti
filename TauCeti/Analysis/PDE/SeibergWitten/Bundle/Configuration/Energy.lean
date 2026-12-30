@@ -13,7 +13,7 @@ import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Energy
 /-!
 # The energy bound for Seiberg–Witten configurations
 
-Let `s` be a `Spinᶜ` structure of rank four over a closed connected oriented Riemannian
+Let `s` be a `Spinᶜ` structure of rank four over a closed oriented Riemannian
 four-manifold `B`. The solutions `(A, ψ)` of the Seiberg–Witten equations with perturbation `η` have
 curvature bounded in `L²` by a constant that depends only on a bound for `|η⁺|`, and not on the
 solution. This is the bound of
@@ -68,7 +68,7 @@ namespace MonopoleConfiguration
 variable {EB HB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
   [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} [IB.Boundaryless]
   {B : Type} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B] [T2Space B]
-  [CompactSpace B] [ConnectedSpace B] [ChartedSpace EB B] [MeasurableSpace B] [BorelSpace B]
+  [CompactSpace B] [ChartedSpace EB B] [MeasurableSpace B] [BorelSpace B]
   [SecondCountableTopology B] [RiemannianBundle (fun x : B ↦ TangentSpace IB x)]
   [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)]
   [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]

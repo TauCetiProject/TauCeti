@@ -25,7 +25,7 @@ for every class `z ∈ H₄(M; ℤ)`,
 `⟨[c_χ(A) ∧ c_ψ(A)], z⟩ = 4π² ⟨c₁(P ×_χ ℂ) ⌣ c₁(P ×_ψ ℂ), z⟩`
 
 (`TauCeti.PrincipalBundle.IsConnectionForm.`
-`closedFormHomologyPeriod_wedge_curvaturePairing_groupLieAlgebraWeight`). For a closed connected
+`closedFormHomologyPeriod_wedge_curvaturePairing_groupLieAlgebraWeight`). For a closed
 oriented four-manifold `X` this is the Chern number formula
 
 `∫_X c_χ(A) ∧ c_ψ(A) = 4π² ⟨c₁(P ×_χ ℂ) ⌣ c₁(P ×_ψ ℂ), [X]⟩`
@@ -111,10 +111,10 @@ theorem closedFormHomologyPeriod_wedge_curvaturePairing_groupLieAlgebraWeight
   rw [closedFormHomologyPeriod_smul, AddMonoidHom.smul_apply, smul_eq_mul]
 
 /-- **Chern numbers of a closed oriented four-manifold are curvature integrals.** For a connection
-form `A` on a principal bundle over a closed connected four-manifold `M` oriented by `o`, and
+form `A` on a principal bundle over a closed four-manifold `M` oriented by `o`, and
 continuous characters `χ, ψ : G → U(1)`,
 `∫_M c_χ(A) ∧ c_ψ(A) = 4π² ⟨c₁(P ×_χ ℂ) ⌣ c₁(P ×_ψ ℂ), [M]⟩`. -/
-theorem integralTopForm_wedge_curvaturePairing_groupLieAlgebraWeight [ConnectedSpace M]
+theorem integralTopForm_wedge_curvaturePairing_groupLieAlgebraWeight
     [ChartedSpace E M] (hE : finrank ℝ E = 3 + 1) (o : Manifold.Orientation I M (Fin 4))
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
     (χ ψ : G →ₜ* Circle) :

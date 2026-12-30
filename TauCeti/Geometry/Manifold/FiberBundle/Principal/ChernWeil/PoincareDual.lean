@@ -14,7 +14,7 @@ import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.PoincareDual
 /-!
 # The curvature form integrates over the Poincaré dual of the first Chern class
 
-Let `P → X` be a smooth principal `G`-bundle over a closed connected oriented four-manifold, `A` a
+Let `P → X` be a smooth principal `G`-bundle over a closed oriented four-manifold, `A` a
 connection form on `P`, and `χ : G → U(1)` a continuous character with real weight `L_χ`. For every
 closed two-form `σ` on `X`, the central curvature form `c_χ(A) = ⟨L_χ, F_A⟩` satisfies
 
@@ -71,10 +71,10 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {M : Type} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
-  [CompactSpace M] [ConnectedSpace M] [ChartedSpace E M]
+  [CompactSpace M] [ChartedSpace E M]
 
 /-- **Chern–Weil against a closed two-form.** Let `P` be a smooth principal `G`-bundle over a closed
-connected four-manifold `X` oriented by `o`, `A` a connection form on `P`, and `χ : G → U(1)` a
+four-manifold `X` oriented by `o`, `A` a connection form on `P`, and `χ : G → U(1)` a
 continuous character. For every closed two-form `σ`, with arbitrary real periods,
 `∫_X c_χ(A) ∧ σ = -2π ∫_{PD(c₁(P ×_χ ℂ))} σ`. -/
 theorem integralTopForm_wedge_curvaturePairing_groupLieAlgebraWeight_eq_neg_mul_areaHom
@@ -111,7 +111,7 @@ theorem integralTopForm_wedge_curvaturePairing_groupLieAlgebraWeight_eq_neg_mul_
   exact h
 
 /-- **Chern–Weil for a circle connection against a closed two-form.** Let `P` be a principal circle
-bundle over a closed connected four-manifold `X` oriented by `o`, `A` a connection form on `P` with
+bundle over a closed four-manifold `X` oriented by `o`, `A` a connection form on `P` with
 curvature `F_A = i F`, and `l = c₁(P ×_{U(1)} ℂ)`. For every closed two-form `σ`, with arbitrary
 real periods, `∫_X F ∧ σ = -2π ∫_{PD(l)} σ`. -/
 theorem integralTopForm_wedge_circleCurvature_eq_neg_mul_areaHom
@@ -130,7 +130,7 @@ theorem integralTopForm_wedge_circleCurvature_eq_neg_mul_areaHom
     integralTopForm_wedge_curvaturePairing_groupLieAlgebraWeight_eq_neg_mul_areaHom hE o _ hA _ σ
 
 /-- **The area of a label by Chern–Weil.** Let `P` be a principal circle bundle over a closed
-connected four-manifold `X` oriented by `o`, `A` a connection form on `P` with curvature
+four-manifold `X` oriented by `o`, `A` a connection form on `P` with curvature
 `F_A = i F`, and `l = c₁(P ×_{U(1)} ℂ)`. For every closed two-form `σ`, the Poincaré pairing of the
 closed form `-F` with `σ` is `⟨[-F], [σ]⟩ = 2π ∫_{PD(l)} σ`. -/
 theorem poincarePairing_neg_circleCurvature_eq
