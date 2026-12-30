@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Inserter.Basic
 public import Mathlib.CategoryTheory.IsoCat
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 public import Mathlib.CategoryTheory.Monad.Algebra
+public import TauCeti.CategoryTheory.Endofunctor.Pointed
 public import TauCeti.CategoryTheory.FiberedCategory.Isofibration
 
 /-!
@@ -44,6 +45,8 @@ The examples are of two kinds.
   pullback, for arbitrary functors `F` and `G`.
 * `CategoryTheory.Endofunctor.Algebra.isIsofibration_forget`,
   `CategoryTheory.Endofunctor.Coalgebra.isIsofibration_forget`,
+  `CategoryTheory.PointedEndofunctor.Algebra.isIsofibration_forget`,
+  `CategoryTheory.CopointedEndofunctor.Coalgebra.isIsofibration_forget`,
   `CategoryTheory.Monad.isIsofibration_forget` and
   `CategoryTheory.Comonad.isIsofibration_forget`: the forgetful functors from algebras and
   coalgebras.
@@ -126,6 +129,24 @@ instance Endofunctor.Coalgebra.isIsofibration_forget (F : C ⥤ C) :
     (forget F).IsIsofibration where
   exists_iso_lift' {a R} (e : R ≅ a.V) :=
     ⟨⟨R, e.hom ≫ a.str ≫ F.map e.inv⟩, isoMk e (by simp [← F.map_comp]),
+      Functor.isHomLift_iff_map_eq.mpr rfl⟩
+
+/-- The forgetful functor from the algebras of a pointed endofunctor is an isofibration. -/
+instance PointedEndofunctor.Algebra.isIsofibration_forget (R : C ⥤ C) (η : 𝟭 C ⟶ R) :
+    (forget R η).IsIsofibration where
+  exists_iso_lift' {a B} (e : B ≅ a.obj) :=
+    ⟨{ obj := B
+       str := R.map e.hom ≫ a.str ≫ e.inv
+       unit := by simp [← η.naturality_assoc, a.unit_assoc] }, isoMk e,
+      Functor.isHomLift_iff_map_eq.mpr rfl⟩
+
+/-- The forgetful functor from the coalgebras of a copointed endofunctor is an isofibration. -/
+instance CopointedEndofunctor.Coalgebra.isIsofibration_forget (L : C ⥤ C) (ε : L ⟶ 𝟭 C) :
+    (forget L ε).IsIsofibration where
+  exists_iso_lift' {a B} (e : B ≅ a.obj) :=
+    ⟨{ obj := B
+       str := e.hom ≫ a.str ≫ L.map e.inv
+       counit := by simp [a.counit_assoc] }, isoMk e (by simp [← L.map_comp]),
       Functor.isHomLift_iff_map_eq.mpr rfl⟩
 
 /-- The forgetful functor from the Eilenberg–Moore algebras of a monad is an isofibration. -/
