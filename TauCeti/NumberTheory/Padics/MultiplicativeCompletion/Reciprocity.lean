@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.LocalExistence.ArtinMap
 public import TauCeti.NumberTheory.Padics.MultiplicativeCompletion.ProfiniteCompletion
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.GroupCohomologyIso.Basic
 public import Mathlib.RepresentationTheory.Rep.Iso
+import TauCeti.Algebra.Algebra.Units.Action
 
 /-!
 # Local reciprocity for the multiplicative p-adic completion
@@ -132,9 +133,7 @@ private theorem padicCompletionUnitsEquivAbelianizationProP_of_smul
   have hArtin := mk_eq_artinMap_smul (τ' := σ') ι ((absoluteGaloisGroupRestrictEquiv K).symm g) hσ
     ((absoluteGaloisGroupRestrictEquiv K).injective <| by simp [hσ', MulAut.conjNormal_apply])
   rw [ContinuousMulEquiv.apply_symm_apply] at hArtin
-  have hsmul : Units.map (ι.restrictNormalHom g).toRingEquiv.toMonoidHom x =
-      ι.restrictNormalHom g • x := Units.ext (by simp [AlgEquiv.smul_units_def])
-  rw [padicCompletionUnitsAut_of, hsmul,
+  rw [padicCompletionUnitsAut_of, AlgEquiv.unitsMap_toRingEquiv,
     padicCompletionUnitsEquivAbelianizationProP_of p K L ι _ σ' hArtin,
     padicCompletionUnitsEquivAbelianizationProP_of p K L ι x σ hσ, abelianizationProPMk_conj, hσ']
 

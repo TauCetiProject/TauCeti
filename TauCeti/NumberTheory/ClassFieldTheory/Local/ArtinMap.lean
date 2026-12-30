@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Formation.FieldArtinMap
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Reciprocity
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Restriction
 public import TauCeti.NumberTheory.ClassFieldTheory.LocalExistence.NormSubgroup
+import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.AlgebraicClosure
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.ConjugateSubgroups
 import TauCeti.GroupTheory.Abelianization.Basic
@@ -540,29 +541,24 @@ theorem mk_eq_artinMap_smul {K L : Type} [Field K] [Field L] [ValuativeRel L] [T
   -- `G_K` acts on the algebraic closure of `L` through its identification `ψ` with that of `K`.
   let ψ := algebraicClosureRingEquiv K L ι
   let a := Field.absoluteGaloisGroup.toAlgEquiv g
-  refine (artinMap_congr (ι.restrictNormalHom (absoluteGaloisGroupRestrictEquiv K g)).toRingEquiv
-    ((ψ.trans a.toRingEquiv).trans ψ.symm) (fun c ↦ ?_) x τ τ' (fun y ↦ ?_) hτ).trans
-      (congrArg _ (AlgEquiv.smul_units_def _ x).symm)
+  rw [← AlgEquiv.unitsMap_toRingEquiv]
+  refine artinMap_congr _ ((ψ.trans a.toRingEquiv).trans ψ.symm) (fun c ↦ ?_) x τ τ' (fun y ↦ ?_) hτ
   · apply ψ.injective
-    simp only [RingEquiv.trans_apply, RingEquiv.apply_symm_apply, ψ]
-    rw [algebraicClosureRingEquiv_algebraMap, algebraicClosureRingEquiv_algebraMap]
-    exact (coe_absoluteGaloisGroupRestrictEquiv_apply K _ (ι c)).symm.trans
-      (congrArg Subtype.val (ι.restrictNormalHom_commutes _ c).symm)
+    simp only [RingEquiv.trans_apply, RingEquiv.apply_symm_apply, AlgEquiv.coe_toRingEquiv, ψ, a]
+    rw [algebraicClosureRingEquiv_algebraMap, algebraicClosureRingEquiv_algebraMap,
+      ι.restrictNormalHom_commutes]
+    -- `rw` does not reach this goal: `g` lies in `Field.absoluteGaloisGroup K`, which is
+    -- `Gal(AlgebraicClosure K/K)` by definition only, and `toAlgEquiv g` is `g`.
+    exact (coe_absoluteGaloisGroupRestrictEquiv_apply K _ (ι c)).symm
   · have h (z) : Field.absoluteGaloisGroup.toAlgEquiv (absoluteGaloisGroupExtend K L ι τ') (a z) =
         a (Field.absoluteGaloisGroup.toAlgEquiv (absoluteGaloisGroupExtend K L ι τ) z) := by
       simpa only [map_mul, AlgEquiv.mul_apply] using DFunLike.congr_fun
         (congrArg Field.absoluteGaloisGroup.toAlgEquiv (eq_mul_inv_iff_mul_eq.1 hτ')) z
-    have hψ (ρ : Field.absoluteGaloisGroup L) (z : AlgebraicClosure L) :
-        ψ (Field.absoluteGaloisGroup.toAlgEquiv ρ z) =
-          Field.absoluteGaloisGroup.toAlgEquiv (absoluteGaloisGroupExtend K L ι ρ) (ψ z) :=
-      (absoluteGaloisGroupExtend_apply_algebraicClosureRingEquiv K L ι _ z).symm
     apply ψ.injective
-    calc
-      ψ (ψ.symm (a (ψ (Field.absoluteGaloisGroup.toAlgEquiv τ y))))
-      _ = a (Field.absoluteGaloisGroup.toAlgEquiv (absoluteGaloisGroupExtend K L ι τ) (ψ y)) := by
-          rw [ψ.apply_symm_apply, hψ]
-      _ = ψ (Field.absoluteGaloisGroup.toAlgEquiv τ' (ψ.symm (a (ψ y)))) := by
-          rw [hψ, ψ.apply_symm_apply, h]
+    simp only [Field.absoluteGaloisGroup.toRingEquiv_apply, RingEquiv.trans_apply,
+      AlgEquiv.coe_toRingEquiv, RingEquiv.apply_symm_apply]
+    rw [← absoluteGaloisGroupExtend_apply_algebraicClosureRingEquiv,
+      ← absoluteGaloisGroupExtend_apply_algebraicClosureRingEquiv, RingEquiv.apply_symm_apply, h]
 
 end Congr
 

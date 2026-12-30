@@ -300,8 +300,9 @@ theorem restrictNormalHom_weilRestrict {M : Type*} [Field M] [Algebra K M] [Norm
 /-- The Weil restriction is continuous. -/
 @[fun_prop]
 theorem continuous_weilRestrict : Continuous (weilRestrict K L ι) :=
-  ι.isQuotientMap_restrictNormalHom.continuous.comp
-    ((absoluteGaloisGroupRestrictEquiv K).continuous.comp (continuous_weilToAbsolute K))
+  (ι.isQuotientMap_restrictNormalHom.continuous.comp
+    ((absoluteGaloisGroupRestrictEquiv K).continuous.comp (continuous_weilToAbsolute K))).congr
+      fun w ↦ (weilRestrict_apply ι w).symm
 
 variable [FiniteDimensional K L] in
 /-- **The Weil restriction is surjective**, since `W_K` is dense in `G_K` and the fibres of
@@ -353,7 +354,10 @@ private theorem weilRestrict_eq_frobeniusAlgEquiv {φ : WeilGroup K}
     MulSemiringAction.toAlgEquiv_apply, frobeniusAlgEquiv_smul_residueField]
   refine (weilDegree_eq_ofAdd_one_iff.1 hφ).smul_residueField_eq_pow
     ((IsScalarTower.toAlgHom K (SeparableClosure K) (AlgebraicClosure K)).comp ι) (fun y ↦ ?_) x
-  rw [AlgHom.comp_apply, weilRestrict_commutes]
+  rw [AlgHom.comp_apply, AlgHom.comp_apply, IsScalarTower.coe_toAlgHom',
+    IntermediateField.algebraMap_apply, IntermediateField.algebraMap_apply, weilRestrict_commutes]
+  -- `rw` does not reach this goal: `weilToAbsolute K φ` lies in `Field.absoluteGaloisGroup K`,
+  -- which is `Gal(AlgebraicClosure K/K)` by definition only.
   exact coe_absoluteGaloisGroupRestrictEquiv_apply K _ _
 
 /-- **The Weil restriction of an unramified extension is given by the degree**: for `L/K`

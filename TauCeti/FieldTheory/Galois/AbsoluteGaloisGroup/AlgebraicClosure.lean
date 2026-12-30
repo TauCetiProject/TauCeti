@@ -85,9 +85,10 @@ theorem exists_absoluteGaloisGroupExtend_absoluteGaloisGroupExtend_eq_conj [Fini
       rw [RingEquiv.trans_apply, algebraicClosureRingEquiv_algebraMap,
         algebraicClosureRingEquiv_coe, hρ]
   refine ⟨γ⁻¹, inv_mem hγ, fun τ ↦ ?_⟩
-  have hτ := h τ (absoluteGaloisGroupExtend K L σ (absoluteGaloisGroupExtend L M j τ)) fun y ↦
-    ((absoluteGaloisGroupExtend_apply_algebraicClosureRingEquiv K L σ _ _).trans
-      (congrArg _ (absoluteGaloisGroupExtend_apply_algebraicClosureRingEquiv L M j τ y))).symm
+  have hτ := h τ (absoluteGaloisGroupExtend K L σ (absoluteGaloisGroupExtend L M j τ)) fun y ↦ by
+    rw [toRingEquiv_apply, toRingEquiv_apply, RingEquiv.trans_apply, RingEquiv.trans_apply,
+      absoluteGaloisGroupExtend_apply_algebraicClosureRingEquiv,
+      absoluteGaloisGroupExtend_apply_algebraicClosureRingEquiv]
   rw [hτ]
   group
 
