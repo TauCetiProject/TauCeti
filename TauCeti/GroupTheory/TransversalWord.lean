@@ -5,8 +5,8 @@ Authors: Claude
 -/
 module
 
-public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.Complement
+public import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 public import TauCeti.GroupTheory.Index.Basic
 public import TauCeti.GroupTheory.Index.Two
 import Mathlib.GroupTheory.IndexNormal
@@ -164,14 +164,6 @@ normal. -/
 theorem lWord_of_mem_of_normal {N : Subgroup G} [N.Normal] (hNU : N ≤ U) {γ : G} (hγ : γ ∈ N)
     (u : G ⧸ U) : lWord U t u γ = (t u)⁻¹ * γ * t u :=
   lWord_eq_conj_of_forall_conj_mem U t (fun s ↦ hNU (‹N.Normal›.conj_mem' γ hγ s)) u
-
-/-- A map `e : G ⧸ U → G' ⧸ U'` of coset spaces induced by `φ : G →* G'`, so that
-`e ⟦g⟧ = ⟦φ g⟧`, turns translation by `g` into translation by `φ g`. -/
-theorem apply_smul_of_apply_mk {G' : Type*} [Group G'] {U' : Subgroup G'} (φ : G →* G')
-    (e : G ⧸ U → G' ⧸ U') (he : ∀ g : G, e g = (φ g : G' ⧸ U')) (g : G) (u : G ⧸ U) :
-    e (g • u) = φ g • e u := by
-  induction u using QuotientGroup.induction_on with
-  | H x => simp [he, MulAction.Quotient.smul_mk]
 
 /-- **Naturality of the transversal word.** Let `φ : G →* G'`, let `e : G ⧸ U → G' ⧸ U'` be a
 map of coset spaces induced by `φ`, so that `e ⟦g⟧ = ⟦φ g⟧`, and let `t'` extend the image of

@@ -140,6 +140,17 @@ end QuotientAction
 
 namespace TauCeti
 
+/-- A map `e : G ⧸ U → G' ⧸ U'` of coset spaces induced by `φ : G →* G'`, so that
+`e ⟦g⟧ = ⟦φ g⟧`, turns translation by `g` into translation by `φ g`. -/
+@[to_additive /-- A map of additive coset spaces induced by `φ` intertwines translation
+by `g` with translation by `φ g`. -/]
+theorem apply_smul_of_apply_mk {G : Type*} [Group G] (U : Subgroup G)
+    {G' : Type*} [Group G'] {U' : Subgroup G'} (φ : G →* G')
+    (e : G ⧸ U → G' ⧸ U') (he : ∀ g : G, e g = (φ g : G' ⧸ U')) (g : G) (u : G ⧸ U) :
+    e (g • u) = φ g • e u := by
+  induction u using QuotientGroup.induction_on with
+  | H x => simp only [MulAction.Quotient.smul_coe, smul_eq_mul, he, map_mul]
+
 open Set MulAction
 
 variable {G X : Type*} [Group G] [MulAction G X] {H : Subgroup G} {f : G ⧸ H → X}

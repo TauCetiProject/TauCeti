@@ -36,12 +36,20 @@ structure AlmostConjugateOfFiniteIndex (H K : Subgroup G) : Prop where
   /-- Each element fixes the same number of cosets in both actions. -/
   natCard_fixedBy_eq (g : G) : Nat.card (fixedBy (G ⧸ H) g) = Nat.card (fixedBy (G ⧸ K) g)
 
-/-- Two finite-index subgroups are almost conjugate exactly when every group element
-fixes equally many left cosets of each. -/
-theorem almostConjugateOfFiniteIndex_iff_forall_natCard_fixedBy_eq [H.FiniteIndex] [K.FiniteIndex] :
+private theorem index_eq_of_natCard_fixedBy_one_eq
+    (h : Nat.card (fixedBy (G ⧸ H) (1 : G)) = Nat.card (fixedBy (G ⧸ K) (1 : G))) :
+    H.index = K.index := by
+  simpa only [index_eq_card, fixedBy_one_eq_univ, Nat.card_univ] using h
+
+/-- If `H` has finite index, almost conjugacy with `K` is equivalent to equality of
+`Nat.card` of the fixed cosets for each group element. At the identity this gives equality
+of indices, so `K` also has finite index. -/
+theorem almostConjugateOfFiniteIndex_iff_forall_natCard_fixedBy_eq [H.FiniteIndex] :
     H.AlmostConjugateOfFiniteIndex K ↔
-      ∀ g : G, Nat.card (fixedBy (G ⧸ H) g) = Nat.card (fixedBy (G ⧸ K) g) :=
-  ⟨fun h ↦ h.natCard_fixedBy_eq, fun h ↦ ⟨inferInstance, inferInstance, h⟩⟩
+      ∀ g : G, Nat.card (fixedBy (G ⧸ H) g) = Nat.card (fixedBy (G ⧸ K) g) := by
+  refine ⟨fun h ↦ h.natCard_fixedBy_eq, fun h ↦ ⟨inferInstance, ?_, h⟩⟩
+  rw [finiteIndex_iff, ← index_eq_of_natCard_fixedBy_one_eq (h 1)]
+  exact index_ne_zero
 
 namespace AlmostConjugateOfFiniteIndex
 
@@ -72,8 +80,8 @@ instance : Trans (AlmostConjugateOfFiniteIndex (G := G)) AlmostConjugateOfFinite
   trans := AlmostConjugateOfFiniteIndex.trans
 
 /-- The identity fixes every coset, so almost-conjugate subgroups have equal index. -/
-theorem index_eq (h : H.AlmostConjugateOfFiniteIndex K) : H.index = K.index := by
-  simpa only [index_eq_card, fixedBy_one_eq_univ, Nat.card_univ] using h.natCard_fixedBy_eq 1
+theorem index_eq (h : H.AlmostConjugateOfFiniteIndex K) : H.index = K.index :=
+  index_eq_of_natCard_fixedBy_one_eq (h.natCard_fixedBy_eq 1)
 
 end AlmostConjugateOfFiniteIndex
 
