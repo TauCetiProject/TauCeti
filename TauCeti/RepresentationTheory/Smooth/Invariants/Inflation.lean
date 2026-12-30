@@ -42,12 +42,16 @@ coinvariants `TauCeti.SmoothRep.quotientToCoinvariantsFunctor`.
 * `TauCeti.SmoothRep.kerInvariantsFunctor`: the functor `V ↦ V^{ker φ}` from smooth representations
   of `G` to smooth representations of `Q`.
 * `TauCeti.SmoothRep.resKerInvariantsAdjunction`: inflation is left adjoint to it.
+* `TauCeti.SmoothRep.kerInvariantsFunctorToRes`: for a homomorphism `G' → G` over `Q`, the inclusion
+  of the invariants of `V` into those of the restriction of `V` to `G'`.
 * `TauCeti.SmoothRep.kerAverage`: the projection onto the invariants of the kernel.
 * `TauCeti.SmoothRep.kerInvariantsResAdjunction`: the invariants are left adjoint to inflation.
 
 ## Main results
 
 * `TauCeti.SmoothRep.isIso_resKerInvariantsAdjunction_unit`: the unit is an isomorphism.
+* `TauCeti.SmoothRep.isIso_kerInvariantsFunctorToRes`: the inclusion `kerInvariantsFunctorToRes` is
+  an isomorphism if the kernel of `G' → Q` maps onto the kernel of `G → Q`.
 * `TauCeti.SmoothRep.preservesFiniteColimits_kerInvariantsFunctor`: exactness for a compact kernel
   of invertible pro-order.
 
@@ -64,7 +68,7 @@ open CategoryTheory CategoryTheory.Limits Representation
 
 namespace TauCeti.SmoothRep
 
-universe w u v v'
+universe w u v v' v''
 
 variable (A : Type u) [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
   {Q : Type v'} [Group Q] [TopologicalSpace Q] (φ : G →ₜ* Q) (hφ : IsOpenQuotientMap φ)
@@ -176,6 +180,67 @@ instance isIso_resKerInvariantsAdjunction_unit :
 instance preservesLimits_kerInvariantsFunctor :
     PreservesLimits (kerInvariantsFunctor.{w} A φ hφ) :=
   (resKerInvariantsAdjunction A φ hφ).rightAdjoint_preservesLimits
+
+/-! ### Changing the group -/
+
+section Res
+
+variable {G' : Type v''} [Group G'] [TopologicalSpace G'] {φ' : G' →ₜ* Q}
+  (hφ' : IsOpenQuotientMap φ') (i : G' →ₜ* G)
+
+/-- For a homomorphism `i : G' → G` over `Q`, the inclusion of the invariants `V^{ker φ}` of a
+smooth representation `V` of `G` into the invariants of the restriction of `V` to `G'` under the
+kernel of `G' → Q`, as a natural transformation of functors to smooth representations of `Q`. -/
+noncomputable def kerInvariantsFunctorToRes (h : φ.comp i = φ') :
+    kerInvariantsFunctor.{w} A φ hφ ⟶ resFunctor A i ⋙ kerInvariantsFunctor A φ' hφ' where
+  app V := ObjectProperty.homMk <| Rep.ofHom
+    ⟨(Submodule.subtype (invariants (V.obj.ρ.comp (φ : G →* Q).ker.subtype))).codRestrict
+        (invariants (((resFunctor A i).obj V).obj.ρ.comp (φ' : G' →* Q).ker.subtype))
+        fun v u ↦ v.property ⟨i u, (DFunLike.congr_fun h u.val).trans u.property⟩, fun q ↦ by
+      obtain ⟨g, rfl⟩ := hφ'.surjective q
+      refine LinearMap.ext fun v ↦ Subtype.ext ?_
+      -- Both sides are `V.ρ (i g) v`, as `φ' g = φ (i g)`.
+      refine Eq.trans ?_ (Rep.coe_kerInvariants_ρ_apply (φ' : G' →* Q) hφ'.surjective
+        ((resFunctor A i).obj V).obj g _).symm
+      exact congr(Subtype.val ((Rep.kerInvariants (φ : G →* Q) hφ.surjective V.obj).ρ
+        $(DFunLike.congr_fun h.symm g) v)).trans
+          (Rep.coe_kerInvariants_ρ_apply (φ : G →* Q) hφ.surjective V.obj (i g) v)⟩
+  naturality _ _ _ := rfl
+
+/-- The map `kerInvariantsFunctorToRes` does not change vectors. -/
+theorem coe_kerInvariantsFunctorToRes_app_hom_hom_apply (h : φ.comp i = φ') (V : SmoothRep.{w} A G)
+    (v : invariants (V.obj.ρ.comp (φ : G →* Q).ker.subtype)) :
+    Subtype.val (p := (· ∈ invariants
+        (((resFunctor A i).obj V).obj.ρ.comp (φ' : G' →* Q).ker.subtype)))
+      (((kerInvariantsFunctorToRes A φ hφ hφ' i h).app V).hom.hom v) = (v : V.obj) :=
+  (rfl)
+
+/-- The map `kerInvariantsFunctorToRes` is injective. -/
+theorem kerInvariantsFunctorToRes_app_hom_hom_injective (h : φ.comp i = φ')
+    (V : SmoothRep.{w} A G) :
+    Function.Injective ((kerInvariantsFunctorToRes A φ hφ hφ' i h).app V).hom.hom :=
+  fun v w hvw ↦ Subtype.ext <|
+    (coe_kerInvariantsFunctorToRes_app_hom_hom_apply A φ hφ hφ' i h V v).symm.trans <|
+      (congrArg _ hvw).trans (coe_kerInvariantsFunctorToRes_app_hom_hom_apply A φ hφ hφ' i h V w)
+
+instance mono_kerInvariantsFunctorToRes_app (h : φ.comp i = φ') (V : SmoothRep.{w} A G) :
+    Mono ((kerInvariantsFunctorToRes A φ hφ hφ' i h).app V) :=
+  (mono_iff_injective _).2 (kerInvariantsFunctorToRes_app_hom_hom_injective A φ hφ hφ' i h V)
+
+/-- If the kernel of `G' → Q` maps onto the kernel of `G → Q`, then the invariants of a smooth
+representation of `G` under the kernel of `G → Q` can be computed after restriction to `G'`. -/
+theorem isIso_kerInvariantsFunctorToRes (h : φ.comp i = φ')
+    (hker : (φ : G →* Q).ker ≤ (φ' : G' →* Q).ker.map (i : G' →* G)) :
+    IsIso (kerInvariantsFunctorToRes.{w} A φ hφ hφ' i h) := by
+  have (V : SmoothRep.{w} A G) : IsIso ((kerInvariantsFunctorToRes A φ hφ hφ' i h).app V) := by
+    refine (isIso_iff_of_reflects_iso _ (ι A Q)).1 <| (ConcreteCategory.isIso_iff_bijective _).2
+      ⟨kerInvariantsFunctorToRes_app_hom_hom_injective A φ hφ hφ' i h V, fun v ↦
+        ⟨⟨v.val, fun u ↦ ?_⟩, Subtype.ext rfl⟩⟩
+    obtain ⟨k, hk, hku⟩ := hker u.property
+    exact congr(V.obj.ρ $hku.symm v.val).trans (v.property ⟨k, hk⟩)
+  exact NatIso.isIso_of_isIso_app _
+
+end Res
 
 variable {A φ}
 

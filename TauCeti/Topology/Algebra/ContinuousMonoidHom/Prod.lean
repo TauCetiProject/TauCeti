@@ -29,6 +29,8 @@ without assuming commutativity.
 * `ContinuousMonoidHom.coprodEquiv`: the multiplicative equivalence
   `(A →ₜ* E) × (B →ₜ* E) ≃* (A × B →ₜ* E)` sending `(f, g)` to `f.coprod g`, with inverse
   `h ↦ (h.comp (inl A B), h.comp (inr A B))`.
+* `Subgroup.prodTopSnd`: the projection `K × J → J` on the subgroup `K × J` of `G × J`.
+* `Subgroup.kerProdTopSndEquiv`: the kernel of this projection is `K`.
 
 ## Main statements
 
@@ -42,6 +44,7 @@ without assuming commutativity.
 * `ContinuousMonoidHom.coprod_unique`: a continuous homomorphism `A × B →ₜ* E` is uniquely
   determined by its restrictions along `inl` and `inr`.
 * `ContinuousMonoidHom.comp_coprod`: postcomposition commutes with `coprod`.
+* `Subgroup.isOpenQuotientMap_prodTopSnd`: the projection `K × J → J` is an open quotient map.
 -/
 
 public section
@@ -210,3 +213,57 @@ theorem coprodEquiv_symm_apply (h : A × B →ₜ* E) :
 end Coprod
 
 end ContinuousMonoidHom
+
+namespace Subgroup
+
+variable {G : Type*} [Group G] [TopologicalSpace G] (K : Subgroup G)
+  (J : Type*) [Group J] [TopologicalSpace J]
+
+/-- The projection `K × J → J` on the subgroup `K × J` of `G × J`, for a subgroup `K` of `G`. -/
+@[to_additive /-- The projection `K × J → J` on the additive subgroup `K × J` of `G × J`, for an
+additive subgroup `K` of `G`. -/]
+abbrev prodTopSnd : K.prod (⊤ : Subgroup J) →ₜ* J :=
+  (ContinuousMonoidHom.snd G J).comp ⟨(K.prod ⊤).subtype, continuous_subtypeVal⟩
+
+/-- The projection `K × J → J` is an open quotient map, for every subgroup `K` of `G`. -/
+@[to_additive /-- The projection `K × J → J` is an open quotient map, for every additive subgroup
+`K` of `G`. -/]
+theorem isOpenQuotientMap_prodTopSnd : IsOpenQuotientMap (K.prodTopSnd J) where
+  surjective j := ⟨⟨(1, j), ⟨K.one_mem, trivial⟩⟩, rfl⟩
+  continuous := (K.prodTopSnd J).continuous
+  isOpenMap := by
+    rintro _ ⟨W, hW, rfl⟩
+    have h : K.prodTopSnd J '' (Subtype.val ⁻¹' W) = ⋃ k : K, (fun j ↦ ((k : G), j)) ⁻¹' W := by
+      ext j
+      simp only [Set.mem_image, Set.mem_preimage, Set.mem_iUnion]
+      exact ⟨fun ⟨x, hx, hj⟩ ↦ ⟨⟨x.val.1, x.property.1⟩, hj ▸ hx⟩,
+        fun ⟨k, hk⟩ ↦ ⟨⟨(k, j), ⟨k.property, trivial⟩⟩, hk, rfl⟩⟩
+    rw [h]
+    exact isOpen_iUnion fun k ↦ hW.preimage (by fun_prop)
+
+/-- The kernel of the projection `K × J → J` is `K`. -/
+@[to_additive /-- The kernel of the projection `K × J → J` is `K`. -/]
+def kerProdTopSndEquiv : (K.prodTopSnd J : K.prod (⊤ : Subgroup J) →* J).ker ≃ₜ* K where
+  toFun x := ⟨x.val.val.1, x.val.property.1⟩
+  invFun k := ⟨⟨(k, 1), ⟨k.property, trivial⟩⟩, rfl⟩
+  left_inv x := Subtype.ext (Subtype.ext (Prod.ext rfl x.property.symm))
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+  continuous_toFun := by fun_prop
+  continuous_invFun := by fun_prop
+
+/-- The isomorphism from the kernel of `K × J → J` to `K` is the first projection. -/
+@[to_additive /-- The isomorphism from the kernel of `K × J → J` to `K` is the first
+projection. -/]
+theorem coe_kerProdTopSndEquiv_apply (x : (K.prodTopSnd J : K.prod (⊤ : Subgroup J) →* J).ker) :
+    (K.kerProdTopSndEquiv J x : G) = x.val.val.1 :=
+  (rfl)
+
+/-- The isomorphism from `K` to the kernel of `K × J → J` sends `k` to `(k, 1)`. -/
+@[to_additive /-- The isomorphism from `K` to the kernel of `K × J → J` sends `k` to
+`(k, 0)`. -/]
+theorem coe_kerProdTopSndEquiv_symm_apply (k : K) :
+    (((K.kerProdTopSndEquiv J).symm k).val : G × J) = (↑k, 1) :=
+  (rfl)
+
+end Subgroup
