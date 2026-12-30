@@ -58,6 +58,8 @@ reversed vector.
 
 ## Main results
 
+* `TauCeti.Dwork.SymmetryGroup.mk_eq_mk_iff`: two tuples have the same class if and only if they
+  differ by a diagonal root of unity.
 * `TauCeti.Dwork.SymmetryGroup.natCard_eq`, `TauCeti.Dwork.SymmetryGroup.natCard_fiberSubgroup`:
   `#H = #μ_N^{N-1}` and `#H₀ = #μ_N^{N-2}`, that is `N^{N-1}` and `N^{N-2}` when `M` has enough
   `N`-th roots of unity.
@@ -93,6 +95,16 @@ abbrev SymmetryGroup : Type _ :=
   (Fin N → rootsOfUnity N M) ⧸ (Pi.constMonoidHom (Fin N) (rootsOfUnity N M)).range
 
 namespace SymmetryGroup
+
+variable {N M} in
+/-- Two tuples of roots of unity have the same class in the symmetry group exactly when they
+differ by a diagonal root of unity. -/
+theorem mk_eq_mk_iff {ξ η : Fin N → rootsOfUnity N M} :
+    (ξ : SymmetryGroup N M) = η ↔ ∃ ζ : rootsOfUnity N M, ∀ i, η i = ζ * ξ i := by
+  rw [QuotientGroup.eq]
+  simp only [MonoidHom.mem_range, Pi.constMonoidHom_apply, funext_iff, Function.const_apply,
+    Pi.mul_apply, eq_inv_mul_iff_mul_eq, mul_comm (ξ _)]
+  exact exists_congr fun _ ↦ forall_congr' fun _ ↦ eq_comm
 
 /-- The **product map** `H → μ_N`, `[ξ] ↦ ∏ ξᵢ`. It is well defined because the diagonal element
 of `ζ` has product `ζ ^ N = 1`. -/

@@ -9,11 +9,15 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.NumberTheory.Dwork.SymmetryGroup
 public import TauCeti.RingTheory.LocalRing.Hessian
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import TauCeti.Algebra.MvPolynomial.PDeriv
+import TauCeti.GroupTheory.Coset.Fiber
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Basic
 
 /-!
 # The equation of the Dwork pencil and the singular points of its fibres
@@ -102,30 +106,32 @@ section CommRing
 variable (N : ℕ) {R S : Type*} [CommRing R] [CommRing S]
 
 /-- The **equation of the Dwork pencil** at the parameter `t`: the homogeneous polynomial
-`X₁ᴺ + ⋯ + X_Nᴺ - N t X₁⋯X_N` of degree `N` in `N` variables. Its zero locus in `ℙ^{N-1}` is the
-fibre of the Dwork pencil at `t`. -/
+`X₁ᴺ + ⋯ + X_Nᴺ - N t X₁⋯X_N` of degree `N` in `N` variables, the power sum
+`MvPolynomial.psum` minus a multiple of the product of the variables. Its zero locus in
+`ℙ^{N-1}` is the fibre of the Dwork pencil at `t`. -/
 noncomputable def pencilPolynomial (t : R) : MvPolynomial (Fin N) R :=
-  ∑ i, X i ^ N - C ((N : R) * t) * ∏ i, X i
+  psum (Fin N) R N - C ((N : R) * t) * ∏ i, X i
 
 theorem pencilPolynomial_def (t : R) :
-    pencilPolynomial N t = ∑ i, X i ^ N - C ((N : R) * t) * ∏ i, X i :=
+    pencilPolynomial N t = psum (Fin N) R N - C ((N : R) * t) * ∏ i, X i :=
   (rfl)
 
-/-- The fibre at `t = 0` is the **Fermat hypersurface** `X₁ᴺ + ⋯ + X_Nᴺ = 0`. -/
+/-- The fibre at `t = 0` is the **Fermat hypersurface** `X₁ᴺ + ⋯ + X_Nᴺ = 0`, whose equation is
+the power sum `MvPolynomial.psum`. -/
 @[simp]
-theorem pencilPolynomial_zero : pencilPolynomial N (0 : R) = ∑ i, X i ^ N := by
+theorem pencilPolynomial_zero : pencilPolynomial N (0 : R) = psum (Fin N) R N := by
   simp [pencilPolynomial_def]
 
 /-- The equation is compatible with base change along any ring homomorphism. -/
 @[simp]
 theorem map_pencilPolynomial (f : R →+* S) (t : R) :
     map f (pencilPolynomial N t) = pencilPolynomial N (f t) := by
-  simp [pencilPolynomial_def]
+  simp [pencilPolynomial_def, psum]
 
 @[simp]
 theorem eval_pencilPolynomial (x : Fin N → R) (t : R) :
     eval x (pencilPolynomial N t) = ∑ i, x i ^ N - N * t * ∏ i, x i := by
-  simp [pencilPolynomial_def]
+  simp [pencilPolynomial_def, psum]
 
 @[simp]
 theorem aeval_pencilPolynomial [Algebra R S] (x : Fin N → S) (t : R) :
@@ -133,21 +139,25 @@ theorem aeval_pencilPolynomial [Algebra R S] (x : Fin N → S) (t : R) :
   rw [aeval_def, ← eval_map, map_pencilPolynomial, eval_pencilPolynomial]
 
 /-- The equation of the pencil is homogeneous of degree `N`. -/
-theorem isHomogeneous_pencilPolynomial (t : R) : (pencilPolynomial N t).IsHomogeneous N := by
-  refine (IsHomogeneous.sum _ _ _ fun i _ ↦ isHomogeneous_X_pow i N).sub ?_
-  simpa using ((IsHomogeneous.prod univ (fun i ↦ (X i : MvPolynomial (Fin N) R)) (fun _ ↦ 1)
-    fun i _ ↦ isHomogeneous_X R i).C_mul ((N : R) * t))
+theorem isHomogeneous_pencilPolynomial (t : R) : (pencilPolynomial N t).IsHomogeneous N :=
+  (isHomogeneous_psum R N).sub ((isHomogeneous_prod_fin_X fun i ↦ i).C_mul _)
 
 /-- The partial derivatives of the equation: `∂ᵢF = N Xᵢ^{N-1} - N t ∏_{j ≠ i} Xⱼ`. -/
 theorem pderiv_pencilPolynomial (i : Fin N) (t : R) :
     pderiv i (pencilPolynomial N t) =
       C (N : R) * X i ^ (N - 1) - C ((N : R) * t) * ∏ j ∈ univ.erase i, X j := by
-  simp [pencilPolynomial_def, pderiv_prod_X, pderiv_X, Pi.single_apply]
+  simp [pencilPolynomial_def, pderiv_psum, pderiv_prod_X]
 
 @[simp]
 theorem eval_pderiv_pencilPolynomial (x : Fin N → R) (i : Fin N) (t : R) :
     eval x (pderiv i (pencilPolynomial N t)) =
       N * x i ^ (N - 1) - N * t * ∏ j ∈ univ.erase i, x j := by
+  simp [pderiv_pencilPolynomial]
+
+@[simp]
+theorem aeval_pderiv_pencilPolynomial [Algebra R S] (x : Fin N → S) (i : Fin N) (t : R) :
+    aeval x (pderiv i (pencilPolynomial N t)) =
+      N * x i ^ (N - 1) - N * algebraMap R S t * ∏ j ∈ univ.erase i, x j := by
   simp [pderiv_pencilPolynomial]
 
 /-- The diagonal second partial derivatives: `∂ᵢ∂ᵢF = N (N - 1) Xᵢ^{N-2}`. -/
@@ -167,6 +177,7 @@ theorem eval_pderiv_pderiv_pencilPolynomial_self (x : Fin N → R) (i : Fin N) (
     eval x (pderiv i (pderiv i (pencilPolynomial N t))) = N * (N - 1 : ℕ) * x i ^ (N - 2) := by
   simp [pderiv_pderiv_pencilPolynomial_self]
 
+@[simp]
 theorem eval_pderiv_pderiv_pencilPolynomial_of_ne (x : Fin N → R) {i j : Fin N} (hij : i ≠ j)
     (t : R) :
     eval x (pderiv j (pderiv i (pencilPolynomial N t))) =
@@ -308,15 +319,6 @@ theorem forall_eval_pderiv_pencilPolynomial_eq_zero_iff_exists_rootsOfUnity (hN 
 
 namespace SymmetryGroup
 
-/-- Two tuples of roots of unity have the same class in the symmetry group exactly when they
-differ by a diagonal root of unity. -/
-private theorem mk_eq_mk_iff {ξ η : Fin N → rootsOfUnity N K} :
-    (ξ : SymmetryGroup N K) = η ↔ ∃ ζ : rootsOfUnity N K, ∀ i, η i = ζ * ξ i := by
-  rw [QuotientGroup.eq]
-  simp only [MonoidHom.mem_range, Pi.constMonoidHom_apply, funext_iff, Function.const_apply,
-    Pi.mul_apply, eq_inv_mul_iff_mul_eq, mul_comm (ξ _)]
-  exact exists_congr fun _ ↦ forall_congr' fun _ ↦ eq_comm
-
 variable (N K) in
 /-- The point `[ξ₁ : ⋯ : ξ_N]` of `ℙ^{N-1}` attached to the class `[ξ]` of `ξ ∈ μ_N^N` in the
 symmetry group `H = μ_N^N / μ_N` of the Dwork pencil: the image of `(1 : ⋯ : 1)` under `[ξ]`,
@@ -456,10 +458,12 @@ injective image of the coset of `H₀` of classes with product `t⁻¹`. -/
 theorem natCard_singularLocus [NeZero N] (hN : (N : K) ≠ 0) (ht : t ^ N = 1) :
     Nat.card (singularLocus N t) = Nat.card (fiberSubgroup N K) := by
   rw [singularLocus_eq_image hN, Nat.card_image_of_injective toProjectivization_injective]
-  -- the classes with product `t⁻¹` are the translates of `H₀` by one of them
+  -- the condition cuts out the fibre of `prodHom` over `t⁻¹`, a translate of its kernel `H₀`
   obtain ⟨h₀, hh₀⟩ := prodHom_surjective N K (rootsOfUnity.mkOfPowEq t ht)⁻¹
-  refine Nat.card_congr ((Equiv.mulLeft h₀⁻¹).subtypeEquiv fun h ↦ ?_)
-  simp [mem_fiberSubgroup_iff, hh₀, ← rootsOfUnity.coe_injective.eq_iff, mul_comm t]
+  rw [fiberSubgroup_eq_ker, ← (prodHom N K).card_fiber_eq_card_ker hh₀]
+  refine Nat.card_congr (Equiv.subtypeEquivRight fun h ↦ ?_)
+  rw [eq_inv_iff_mul_eq_one, ← rootsOfUnity.coe_injective.eq_iff]
+  simp
 
 /-- **Each singular fibre has `N^{N-2}` singular points**: for `tᴺ = 1`, when the field `K` has
 enough `N`-th roots of unity. -/
