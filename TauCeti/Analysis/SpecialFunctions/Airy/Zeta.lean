@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex.OfReal
 
 /-!
 # The Airy coordinate `ζ = (2/3) z^{3/2}`
@@ -25,6 +26,8 @@ inverse, used in the Bessel representations of DLMF §9.6.
 * `Real.tendsto_airyZeta_atTop`: `ζ → ∞` as `x → ∞`.
 * `Real.le_airyZeta_add_third`: `x ≤ ζ(x) + 1/3`.
 * `Real.ofReal_airyZeta`, `Real.airyZeta_rpow_two_thirds`: the complex cast and real inverse.
+* `TauCeti.two_thirds_mul_ofReal_mul_exp_mul_I_cpow_three_halves`: the complex coordinate at
+  `x e^{iθ}` is `ζ(x) e^{3iθ/2}`.
 * `TauCeti.two_thirds_mul_cpow_three_halves_sq_div_four`: square of the complex coordinate.
 * `Complex.norm_two_thirds_mul_cpow_three_halves`: `|ζ| = (2/3) |z|^{3/2}`.
 * `Complex.norm_inv_two_thirds_mul_cpow_three_halves_pow`: `|ζ^{-n}| = (3/2)^n |z|^{-3n/2}`.
@@ -112,6 +115,16 @@ theorem _root_.Real.ofReal_airyZeta {x : ℝ} (hx : 0 ≤ x) :
     (Real.airyZeta x : ℂ) = (2 / 3 : ℂ) * (x : ℂ) ^ (3 / 2 : ℂ) := by
   rw [Real.airyZeta_def, Complex.ofReal_mul, Complex.ofReal_cpow hx]
   norm_num
+
+/-- The principal Airy coordinate `(2/3) z^{3/2}` along a ray: at `z = x e^{iθ}` with `x ≥ 0` and
+`-π < θ ≤ π` it is `ζ(x) e^{3iθ/2}`. -/
+theorem two_thirds_mul_ofReal_mul_exp_mul_I_cpow_three_halves {x θ : ℝ} (hx : 0 ≤ x)
+    (hθ : θ ∈ Set.Ioc (-π) π) :
+    (2 / 3 : ℂ) * ((x : ℂ) * Complex.exp (θ * Complex.I)) ^ (3 / 2 : ℂ) =
+      Real.airyZeta x * Complex.exp (3 * θ / 2 * Complex.I) := by
+  rw [ofReal_mul_exp_mul_I_cpow hx hθ, Real.ofReal_airyZeta hx, ← mul_assoc]
+  congr 2
+  ring
 
 /-- The nonnegative inverse coordinate recovers the original Airy coordinate. -/
 theorem _root_.Real.airyZeta_rpow_two_thirds {ζ : ℝ} (hζ : 0 ≤ ζ) :

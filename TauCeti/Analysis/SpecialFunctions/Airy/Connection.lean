@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Basic
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Airy.Real
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 
 /-!
@@ -25,9 +26,10 @@ The connection formulas of DLMF 9.2.10–9.2.15 express `Bi`, and `Ai` and `Bi` 
   `TauCeti.airyAi_mul_exp_two_pi_mul_I_div_three`:
   `Ai(z ω^{∓1}) = ½ e^{∓πi/3} (Ai(z) ± i Bi(z))` (DLMF 9.2.11);
 * `TauCeti.mul_deriv_airyAi_mul_of_pow_three_eq_one`,
-  `TauCeti.deriv_airyAi_mul_exp_neg_two_pi_mul_I_div_three`,
-  `TauCeti.deriv_airyAi_mul_exp_two_pi_mul_I_div_three`,
-  `TauCeti.deriv_airyBi_eq_deriv_airyAi_rotations`: the derivatives of the formulas above, with
+  `TauCeti.mul_deriv_airyBi_mul_of_pow_three_eq_one`,
+  `Complex.deriv_airyAi_mul_exp_neg_two_pi_mul_I_div_three`,
+  `Complex.deriv_airyAi_mul_exp_two_pi_mul_I_div_three`,
+  `Complex.deriv_airyBi_eq_deriv_airyAi_rotations`: the derivatives of the formulas above, with
   `Ai′(z ω^{∓1}) = ½ e^{±πi/3} (Ai′(z) ± i Bi′(z))` and
   `Bi′(z) = e^{−5πi/6} Ai′(z ω^{−1}) + e^{5πi/6} Ai′(z ω)`;
 * `TauCeti.airyAi_add_rotations_eq_zero`, `TauCeti.airyBi_add_rotations_eq_zero`:
@@ -59,7 +61,7 @@ public section
 noncomputable section
 
 open Complex
-open scoped Real
+open scoped ComplexConjugate Real
 
 namespace TauCeti
 
@@ -137,9 +139,20 @@ theorem mul_deriv_airyAi_mul_of_pow_three_eq_one {ν : ℂ} (hν : ν ^ 3 = 1) (
   exact ((((differentiable_airyAi z).hasDerivAt.const_mul (1 + ν)).add
     (((differentiable_airyBi z).hasDerivAt.const_mul (1 - ν)).div_const _)).div_const 2).deriv
 
+/-- For a cube root of unity `ν`, `ν Bi′(νz) = ((1 + ν) Bi′(z) + √3 (1 − ν) Ai′(z))/2`, the
+derivative of `TauCeti.airyBi_mul_of_pow_three_eq_one`. -/
+theorem mul_deriv_airyBi_mul_of_pow_three_eq_one {ν : ℂ} (hν : ν ^ 3 = 1) (z : ℂ) :
+    ν * deriv airyBi (ν * z) =
+      ((1 + ν) * deriv airyBi z + √3 * (1 - ν) * deriv airyAi z) / 2 := by
+  have h := deriv_comp_mul_left ν airyBi z
+  rw [smul_eq_mul] at h
+  rw [← h, funext (airyBi_mul_of_pow_three_eq_one hν)]
+  exact ((((differentiable_airyBi z).hasDerivAt.const_mul (1 + ν)).add
+    ((differentiable_airyAi z).hasDerivAt.const_mul (√3 * (1 - ν)))).div_const 2).deriv
+
 /-- `Ai′(z e^{−2πi/3}) = ½ e^{πi/3} (Ai′(z) + i Bi′(z))`, the derivative of DLMF 9.2.11 with the
 upper signs. -/
-theorem deriv_airyAi_mul_exp_neg_two_pi_mul_I_div_three (z : ℂ) :
+theorem _root_.Complex.deriv_airyAi_mul_exp_neg_two_pi_mul_I_div_three (z : ℂ) :
     deriv airyAi (z * cexp (-(2 * π * I / 3))) =
       1 / 2 * cexp (π * I / 3) * (deriv airyAi z + I * deriv airyBi z) := by
   refine mul_left_cancel₀ (exp_ne_zero (-(2 * π * I / 3))) ?_
@@ -156,24 +169,18 @@ theorem deriv_airyAi_mul_exp_neg_two_pi_mul_I_div_three (z : ℂ) :
 
 /-- `Ai′(z e^{2πi/3}) = ½ e^{−πi/3} (Ai′(z) − i Bi′(z))`, the derivative of DLMF 9.2.11 with the
 lower signs. -/
-theorem deriv_airyAi_mul_exp_two_pi_mul_I_div_three (z : ℂ) :
+theorem _root_.Complex.deriv_airyAi_mul_exp_two_pi_mul_I_div_three (z : ℂ) :
     deriv airyAi (z * cexp (2 * π * I / 3)) =
       1 / 2 * cexp (-(π * I / 3)) * (deriv airyAi z - I * deriv airyBi z) := by
-  refine mul_left_cancel₀ (exp_ne_zero (2 * π * I / 3)) ?_
-  rw [mul_comm z, mul_deriv_airyAi_mul_of_pow_three_eq_one
-    exp_two_pi_mul_I_div_three_pow_three, exp_two_pi_mul_I_div_three,
-    exp_neg_pi_mul_I_div_three]
-  have h3 := sq_ofReal_sqrt_three
-  have hs : deriv airyBi z / √3 = √3 * deriv airyBi z / 3 := by
-    field_simp
-    rw [h3]
-  rw [mul_div_assoc, hs]
-  linear_combination (I ^ 2 / 8 * deriv airyAi z - (I / 12 + I ^ 3 / 8) * deriv airyBi z) * h3 +
-    (3 / 8 * deriv airyAi z + (√3 / 4 - 3 * I / 8) * deriv airyBi z) * I_sq
+  -- This is the complex conjugate of the formula with the upper signs at `conj z`.
+  have h := congrArg conj (deriv_airyAi_mul_exp_neg_two_pi_mul_I_div_three (conj z))
+  rw [← deriv_airyAi_conj] at h
+  simpa [← exp_conj, deriv_airyAi_conj, deriv_airyBi_conj, map_ofNat, sub_eq_add_neg,
+    neg_div] using h
 
 /-- `Bi′(z) = e^{−5πi/6} Ai′(z e^{−2πi/3}) + e^{5πi/6} Ai′(z e^{2πi/3})`, the derivative of
 DLMF 9.2.10. -/
-theorem deriv_airyBi_eq_deriv_airyAi_rotations (z : ℂ) :
+theorem _root_.Complex.deriv_airyBi_eq_deriv_airyAi_rotations (z : ℂ) :
     deriv airyBi z = cexp (-(5 * π * I / 6)) * deriv airyAi (z * cexp (-(2 * π * I / 3))) +
       cexp (5 * π * I / 6) * deriv airyAi (z * cexp (2 * π * I / 3)) := by
   have h₁ : cexp (-(5 * π * I / 6)) * cexp (π * I / 3) = -I := by

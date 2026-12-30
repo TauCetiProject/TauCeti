@@ -44,8 +44,8 @@ private theorem airyBi_zero_le_mul_deriv : Real.airyBi 0 ≤ 21 / 10 * deriv Rea
   -- `3^{-2/3} ≤ (7/10) 3^{-1/3}`, since `(10/7)³ ≤ 3`
   have h3 : (3 : ℝ) ^ (-2 / 3 : ℝ) ≤ 7 / 10 * 3 ^ (-1 / 3 : ℝ) := by
     have hc : ((3 : ℝ) ^ (-1 / 3 : ℝ)) ^ 3 = 1 / 3 := by
-      rw [← Real.rpow_mul_natCast (by norm_num)]
-      norm_num [Real.rpow_neg_one]
+      rw [show (-1 / 3 : ℝ) = -((3 : ℕ) : ℝ)⁻¹ by norm_num, Real.rpow_neg zero_le_three, inv_pow,
+        Real.rpow_inv_natCast_pow zero_le_three three_ne_zero, one_div]
     have hs : (3 : ℝ) ^ (-2 / 3 : ℝ) = (3 ^ (-1 / 3 : ℝ)) ^ 2 := by
       rw [← Real.rpow_mul_natCast (by norm_num)]
       norm_num

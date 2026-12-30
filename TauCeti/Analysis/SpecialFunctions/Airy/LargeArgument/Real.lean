@@ -11,13 +11,14 @@ import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.SpecialFunctions.Airy.Connection
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex.OfReal
+import TauCeti.Analysis.SpecialFunctions.Pow.FourthRoot
 
 /-!
 # The Airy functions at the two ends of the real axis
 
-This file gives the leading asymptotic forms on the real axis of the Airy functions that are not
-exponentially small there. Write `ζ = (2/3) x^{3/2}`. As `x → +∞`,
+This file gives the leading asymptotic forms of `Ai′`, `Bi` and `Bi′` at `+∞` and of the two modulus
+functions at `−∞`. Write `ζ = (2/3) x^{3/2}`. As `x → +∞`,
 
 `Ai′(x) ∼ −x^{1/4} e^{−ζ}/(2√π)`,  `Bi(x) ∼ e^{ζ}/(√π x^{1/4})`,  `Bi′(x) ∼ x^{1/4} e^{ζ}/√π`,
 
@@ -36,6 +37,7 @@ and the ray `θ = −π/3` gives `Ai − i Bi` on the negative axis, whose absol
   the leading forms at `+∞`.
 * `Real.isEquivalent_airyModulus_atBot`, `Real.isEquivalent_airyDerivModulus_atBot`: the leading
   forms of the modulus functions at `−∞`.
+* `Real.tendsto_pi_mul_sqrt_abs_mul_airyModulus_sq_atBot`: `π |x|^{1/2} M(x)² → 1` at `−∞`.
 
 ## References
 
@@ -68,23 +70,12 @@ private theorem tendsto_one_of_hasAsymptoticExpansion {δ : ℝ} {a : ℕ → �
     (3 / 2)).mono_left inf_le_left |>.congr fun z ↦ by
       simpa using (norm_inv_two_thirds_mul_cpow_three_halves_pow z 1).symm
 
-/-- The quarter power along the ray `arg z = θ`. -/
-private theorem ray_cpow_one_div_four {x θ : ℝ} (hx : 0 < x) (hθ : |θ| < π) :
+/-- The quarter power along the ray `arg z = θ`, with the real power of `x`. -/
+private theorem ray_cpow_one_div_four {x θ : ℝ} (hx : 0 ≤ x) (hθ : θ ∈ Set.Ioc (-π) π) :
     ((x : ℂ) * cexp (θ * I)) ^ (1 / 4 : ℂ) = (x ^ (1 / 4 : ℝ) : ℝ) * cexp (θ / 4 * I) := by
-  rw [ofReal_mul_cpow hx.le, exp_cpow (by simpa using (abs_lt.1 hθ).1)
-    (by simpa using (abs_lt.1 hθ).2.le), ofReal_cpow hx.le]
+  rw [ofReal_mul_exp_mul_I_cpow hx hθ, ofReal_cpow hx]
   push_cast
-  congr 2
-  ring
-
-/-- The coordinate `ζ` along the ray `arg z = θ`. -/
-private theorem ray_zeta {x θ : ℝ} (hx : 0 < x) (hθ : |θ| < π) :
-    (2 / 3 : ℂ) * ((x : ℂ) * cexp (θ * I)) ^ (3 / 2 : ℂ) =
-      Real.airyZeta x * cexp (3 * θ / 2 * I) := by
-  rw [ofReal_mul_cpow hx.le, exp_cpow (by simpa using (abs_lt.1 hθ).1)
-    (by simpa using (abs_lt.1 hθ).2.le), Real.ofReal_airyZeta hx.le, mul_assoc]
-  congr 3
-  ring
+  ring_nf
 
 /-- Leading behaviour of `Ai` along the ray `arg z = θ`, `|θ| < π`. -/
 private theorem tendsto_airyAi_ray {θ : ℝ} (hθ : |θ| < π) :
@@ -93,8 +84,10 @@ private theorem tendsto_airyAi_ray {θ : ℝ} (hθ : |θ| < π) :
   have h := (tendsto_one_of_hasAsymptoticExpansion (by simp)
     (hasAsymptoticExpansion_airyAi (sub_pos.2 hθ))).comp
       (tendsto_ofReal_mul_exp_mul_I_cobounded_sector (θ := θ) (by linarith))
+  have hθ' : θ ∈ Set.Ioc (-π) π := ⟨(abs_lt.1 hθ).1, (abs_lt.1 hθ).2.le⟩
   refine h.congr' ((eventually_gt_atTop 0).mono fun x hx ↦ ?_)
-  rw [Function.comp_apply, ray_cpow_one_div_four hx hθ, ray_zeta hx hθ]
+  rw [Function.comp_apply, ray_cpow_one_div_four hx.le hθ',
+    two_thirds_mul_ofReal_mul_exp_mul_I_cpow_three_halves hx.le hθ']
 
 /-- Leading behaviour of `Ai′` along the ray `arg z = θ`, `|θ| < π`. -/
 private theorem tendsto_deriv_airyAi_ray {θ : ℝ} (hθ : |θ| < π) :
@@ -104,8 +97,10 @@ private theorem tendsto_deriv_airyAi_ray {θ : ℝ} (hθ : |θ| < π) :
   have h := (tendsto_one_of_hasAsymptoticExpansion (by simp)
     (hasAsymptoticExpansion_deriv_airyAi (sub_pos.2 hθ))).comp
       (tendsto_ofReal_mul_exp_mul_I_cobounded_sector (θ := θ) (by linarith))
+  have hθ' : θ ∈ Set.Ioc (-π) π := ⟨(abs_lt.1 hθ).1, (abs_lt.1 hθ).2.le⟩
   refine h.congr' ((eventually_gt_atTop 0).mono fun x hx ↦ ?_)
-  rw [Function.comp_apply, ray_cpow_one_div_four hx hθ, ray_zeta hx hθ]
+  rw [Function.comp_apply, ray_cpow_one_div_four hx.le hθ',
+    two_thirds_mul_ofReal_mul_exp_mul_I_cpow_three_halves hx.le hθ']
 
 /-! ### The positive axis -/
 
@@ -188,10 +183,6 @@ theorem _root_.Real.isEquivalent_deriv_airyBi :
 
 /-! ### The modulus functions on the negative axis -/
 
-/-- The absolute value of `a − i b` for real `a`, `b`. -/
-private theorem norm_ofReal_sub_I_mul (a b : ℝ) : ‖(a : ℂ) - I * b‖ = √(a ^ 2 + b ^ 2) := by
-  rw [show (a : ℂ) - I * b = a + (-b : ℝ) * I by push_cast; ring, norm_add_mul_I, neg_sq]
-
 /-- The point `−x` rotated by `2π/3` lies on the ray `arg z = −π/3`. -/
 private theorem neg_mul_exp_eq_ray (x : ℝ) :
     ((-x : ℝ) : ℂ) * cexp (2 * π * I / 3) = x * cexp ((-(π / 3) : ℝ) * I) := by
@@ -227,12 +218,28 @@ theorem _root_.Real.isEquivalent_airyModulus_atBot :
   have hπ : 0 < √π := by positivity
   have hx4 : 0 < (-x) ^ (1 / 4 : ℝ) := by positivity
   have hexp : ‖cexp (π * I / 3)‖ = 1 := by simp [Complex.norm_exp]
+  have hM : ‖((Real.airyAi x : ℝ) : ℂ) - I * (Real.airyBi x : ℝ)‖ = Real.airyModulus x := by
+    simpa [sub_eq_add_neg, mul_comm, Real.airyModulus_def] using
+      norm_add_mul_I (Real.airyAi x) (-Real.airyBi x)
   rw [Function.comp_apply, ← neg_mul_exp_eq_ray, neg_neg,
     airyAi_mul_exp_two_pi_mul_I_div_three, ← Real.ofReal_real_airyAi, ← Real.ofReal_real_airyBi]
-  simp only [norm_mul, norm_ofReal_sub_I_mul, norm_cexp_airyZeta_ray, norm_cexp_ray_div_four,
-    ← Real.airyModulus_def, norm_real, Real.norm_of_nonneg hπ.le, Real.norm_of_nonneg hx4.le,
+  simp only [norm_mul, hM, norm_cexp_airyZeta_ray, norm_cexp_ray_div_four, norm_real,
+    Real.norm_of_nonneg hπ.le, Real.norm_of_nonneg hx4.le,
     hexp, Pi.div_apply, Real.rpow_neg hx'.le]
   norm_num
+  field_simp
+
+/-- `π |x|^{1/2} M(x)² → 1` as `x → −∞`, the square of the leading form of the modulus. -/
+theorem _root_.Real.tendsto_pi_mul_sqrt_abs_mul_airyModulus_sq_atBot :
+    Tendsto (fun x ↦ π * √|x| * Real.airyModulus x ^ 2) atBot (𝓝 1) := by
+  have h := ((isEquivalent_iff_tendsto_one ((eventually_lt_atBot 0).mono fun x hx ↦ by
+    have : 0 < -x := neg_pos.2 hx
+    positivity)).1 Real.isEquivalent_airyModulus_atBot).pow 2
+  rw [one_pow] at h
+  refine h.congr' ((eventually_lt_atBot 0).mono fun x hx ↦ ?_)
+  have hx' : 0 < -x := neg_pos.2 hx
+  simp only [Pi.div_apply, div_pow, mul_pow, inv_pow, Real.rpow_neg hx'.le,
+    Real.rpow_one_div_four_sq hx'.le, Real.sq_sqrt Real.pi_pos.le, abs_of_neg hx]
   field_simp
 
 /-- **Leading behaviour of the modulus of the derivatives at `−∞`** (DLMF 9.8.21 with one term):
@@ -247,11 +254,15 @@ theorem _root_.Real.isEquivalent_airyDerivModulus_atBot :
   have hπ : 0 < √π := by positivity
   have hx4 : 0 < (-x) ^ (1 / 4 : ℝ) := by positivity
   have hexp : ‖cexp (-(π * I / 3))‖ = 1 := by simp [Complex.norm_exp]
+  have hM : ‖((deriv Real.airyAi x : ℝ) : ℂ) - I * (deriv Real.airyBi x : ℝ)‖ =
+      Real.airyDerivModulus x := by
+    simpa [sub_eq_add_neg, mul_comm, Real.airyDerivModulus_def] using
+      norm_add_mul_I (deriv Real.airyAi x) (-deriv Real.airyBi x)
   rw [Function.comp_apply, ← neg_mul_exp_eq_ray, neg_neg,
     deriv_airyAi_mul_exp_two_pi_mul_I_div_three, ← Real.ofReal_deriv_real_airyAi,
     ← Real.ofReal_deriv_real_airyBi]
-  simp only [norm_neg, norm_div, norm_mul, norm_ofReal_sub_I_mul, norm_cexp_airyZeta_ray,
-    norm_cexp_ray_div_four, ← Real.airyDerivModulus_def, norm_real, Real.norm_of_nonneg hπ.le,
+  simp only [norm_neg, norm_div, norm_mul, hM, norm_cexp_airyZeta_ray,
+    norm_cexp_ray_div_four, norm_real, Real.norm_of_nonneg hπ.le,
     Real.norm_of_nonneg hx4.le, hexp, Pi.div_apply]
   norm_num
   field_simp

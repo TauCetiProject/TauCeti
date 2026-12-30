@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Envelope
-import TauCeti.Analysis.SpecialFunctions.Airy.Envelope.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Airy.LargeArgument.Real
 import TauCeti.Analysis.SpecialFunctions.Airy.ModulusPhase.Monotone
 import TauCeti.Analysis.SpecialFunctions.Airy.Product.Bound
 import TauCeti.Analysis.SpecialFunctions.Airy.Recessive
@@ -25,7 +25,7 @@ This file proves the bounds on which the error estimates rest: `λ` is finite, w
 
 `π |x|^{1/2} E M |Ai| ≤ 1`,  `π |x|^{1/2} E⁻¹ M |Bi| ≤ 1`
 
-on the real line. Olver's numerical value is `λ = 1.04…`; the bound `4/3` proved here is enough for
+on the real line. Olver's numerical value is `λ ≈ 1.04`; the bound `4/3` proved here is enough for
 the two weighted bounds, which need only `λ ≤ √2` on `[c, ∞)`.
 
 ## Main definitions
@@ -37,9 +37,10 @@ the two weighted bounds, which need only `λ ≤ √2` on `[c, ∞)`.
 * `Real.pi_mul_sqrt_abs_mul_airyEnvModulus_sq_lt`,
   `TauCeti.pi_mul_sqrt_abs_mul_airyEnvModulus_sq_lt_one`: `π |x|^{1/2} M² < 4/3` on `ℝ`, and
   `π |x|^{1/2} M² < 1` for `x ≤ 0`.
-* `Real.pi_mul_sqrt_abs_mul_airyEnvModulus_sq_le_airyEnvConstant`,
-  `TauCeti.one_le_airyEnvConstant`, `TauCeti.airyEnvConstant_le`: `λ` is an upper bound of the set
-  it is defined from, and `1 ≤ λ ≤ 4/3`.
+* `TauCeti.isLUB_airyEnvConstant`,
+  `Real.pi_mul_sqrt_abs_mul_airyEnvModulus_sq_le_airyEnvConstant`: `λ` is the least upper bound of
+  the values `π |x|^{1/2} M(x)²`, in particular an upper bound.
+* `TauCeti.one_le_airyEnvConstant`, `TauCeti.airyEnvConstant_le`: `1 ≤ λ ≤ 4/3`.
 * `Real.pi_mul_airyWeight_mul_airyEnvModulus_mul_abs_airyAi_le_one`,
   `Real.pi_mul_inv_airyWeight_mul_airyEnvModulus_mul_abs_airyBi_le_one`: the two weighted bounds
   above.
@@ -51,7 +52,7 @@ the two weighted bounds, which need only `λ ≤ √2` on `[c, ∞)`.
 
 public section
 
-open Asymptotics Filter Set Topology
+open Filter Set Topology
 open Real
 
 namespace TauCeti
@@ -100,31 +101,27 @@ theorem bddAbove_range_pi_mul_sqrt_abs_mul_airyEnvModulus_sq :
     BddAbove (range fun x : ℝ ↦ π * √|x| * airyEnvModulus x ^ 2) :=
   ⟨4 / 3, forall_mem_range.2 fun x ↦ (Real.pi_mul_sqrt_abs_mul_airyEnvModulus_sq_lt x).le⟩
 
+/-- `λ` is the least upper bound of the values `π |x|^{1/2} M(x)²`. -/
+theorem isLUB_airyEnvConstant :
+    IsLUB (range fun x : ℝ ↦ π * √|x| * airyEnvModulus x ^ 2) airyEnvConstant :=
+  isLUB_csSup (range_nonempty _) bddAbove_range_pi_mul_sqrt_abs_mul_airyEnvModulus_sq
+
 /-- `π |x|^{1/2} M(x)² ≤ λ` for every real `x`. -/
 theorem _root_.Real.pi_mul_sqrt_abs_mul_airyEnvModulus_sq_le_airyEnvConstant (x : ℝ) :
     π * √|x| * airyEnvModulus x ^ 2 ≤ airyEnvConstant :=
-  le_csSup bddAbove_range_pi_mul_sqrt_abs_mul_airyEnvModulus_sq (mem_range_self x)
+  isLUB_airyEnvConstant.1 (mem_range_self x)
 
 /-- `λ ≤ 4/3`. -/
 theorem airyEnvConstant_le : airyEnvConstant ≤ 4 / 3 :=
-  csSup_le (range_nonempty _) <| forall_mem_range.2 fun x ↦
+  isLUB_airyEnvConstant.2 <| forall_mem_range.2 fun x ↦
     (Real.pi_mul_sqrt_abs_mul_airyEnvModulus_sq_lt x).le
 
 /-- `1 ≤ λ`, since `π |x|^{1/2} M(x)² → 1` as `x → −∞`. -/
 theorem one_le_airyEnvConstant : 1 ≤ airyEnvConstant := by
-  have h := ((isEquivalent_iff_tendsto_one ((eventually_lt_atBot 0).mono fun x hx ↦ by
-    have : 0 < -x := neg_pos.2 hx
-    positivity)).1 isEquivalent_airyEnvModulus_atBot).pow 2
-  rw [one_pow] at h
-  refine le_of_tendsto h ((eventually_lt_atBot 0).mono fun x hx ↦ ?_)
-  refine (Real.pi_mul_sqrt_abs_mul_airyEnvModulus_sq_le_airyEnvConstant x).trans_eq' ?_
-  have hx' : 0 < -x := neg_pos.2 hx
-  have hq : ((-x) ^ (-(1 / 4 : ℝ))) ^ 2 = (√(-x))⁻¹ := by
-    rw [← Real.rpow_mul_natCast hx'.le, Real.sqrt_eq_rpow, ← Real.rpow_neg hx'.le]
-    norm_num
-  simp only [Pi.div_apply, div_pow, mul_pow, inv_pow, hq, Real.sq_sqrt Real.pi_pos.le,
-    abs_of_neg hx]
-  field_simp
+  refine le_of_tendsto Real.tendsto_pi_mul_sqrt_abs_mul_airyModulus_sq_atBot
+    ((eventually_le_atBot airyCrossing).mono fun x hx ↦ ?_)
+  rw [← airyEnvModulus_of_le hx]
+  exact Real.pi_mul_sqrt_abs_mul_airyEnvModulus_sq_le_airyEnvConstant x
 
 /-- The constant `λ` is positive. -/
 theorem airyEnvConstant_pos : 0 < airyEnvConstant := one_pos.trans_le one_le_airyEnvConstant

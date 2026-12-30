@@ -11,6 +11,7 @@ public import TauCeti.Analysis.SpecialFunctions.Airy.Zeta
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import TauCeti.Analysis.SpecialFunctions.Airy.LargeArgument.Real
 import TauCeti.Analysis.SpecialFunctions.Airy.ModulusPhase.Monotone
+import TauCeti.Analysis.SpecialFunctions.Pow.FourthRoot
 
 /-!
 # Asymptotics and monotonicity of Olver's weight and modulus functions
@@ -23,10 +24,7 @@ as `x → ±∞`.
 
 ## Main results
 
-* `TauCeti.isEquivalent_airyWeight_atTop`, `TauCeti.isEquivalent_airyEnvModulus_atTop`,
-  `TauCeti.isEquivalent_airyEnvModulus_atBot`, `TauCeti.isEquivalent_airyEnvDerivModulus_atTop`,
-  `TauCeti.isEquivalent_airyEnvDerivModulus_atBot`: the asymptotic forms of `E`, `M` and `N`,
-  collected in `TauCeti.airyEnv_isEquivalent`.
+* `TauCeti.airyEnv_isEquivalent`: the asymptotic forms of `E` at `+∞` and of `M` and `N` at `±∞`.
 * `TauCeti.airyEnv_strictMonoOn`: Olver's Lemma 5.1, the monotonicity of `(|x|^{1/4} M)⁻¹`,
   `N/|x|^{1/4}`, `M`, `M′` and `M N` on `(−∞, c]`.
 
@@ -45,11 +43,6 @@ namespace TauCeti
 
 /-! ### Asymptotic forms -/
 
-/-- `(x^{1/4})² = √x` for `x ≥ 0`. -/
-private theorem rpow_one_div_four_sq {x : ℝ} (hx : 0 ≤ x) : (x ^ (1 / 4 : ℝ)) ^ 2 = √x := by
-  rw [← Real.rpow_mul_natCast hx, Real.sqrt_eq_rpow]
-  norm_num
-
 /-- `E² ∼ 2 e^{2ζ}` as `x → ∞`. -/
 private theorem isEquivalent_airyWeight_sq :
     (fun x ↦ airyWeight x ^ 2) ~[atTop] fun x ↦ 2 * Real.exp (2 * Real.airyZeta x) := by
@@ -62,7 +55,7 @@ private theorem isEquivalent_airyWeight_sq :
     field_simp
 
 /-- As `x → ∞`, `E(x) ∼ √2 e^{ζ}` with `ζ = (2/3) x^{3/2}` (Olver, Chapter 11, (2.06)). -/
-theorem isEquivalent_airyWeight_atTop :
+private theorem isEquivalent_airyWeight_atTop :
     airyWeight ~[atTop] fun x ↦ √2 * Real.exp (Real.airyZeta x) := by
   refine ((isEquivalent_airyWeight_sq.rpow (r := 1 / 2) fun x ↦ by positivity).congr_left
     (.of_forall fun x ↦ ?_)).congr_right (.of_forall fun x ↦ ?_)
@@ -71,14 +64,14 @@ theorem isEquivalent_airyWeight_atTop :
       Real.sqrt_mul_self (Real.exp_pos _).le]
 
 /-- As `x → ∞`, `M(x) ∼ π^{−1/2} x^{−1/4}` (Olver, Chapter 11, (2.07)). -/
-theorem isEquivalent_airyEnvModulus_atTop :
+private theorem isEquivalent_airyEnvModulus_atTop :
     airyEnvModulus ~[atTop] fun x ↦ (√π)⁻¹ * x ^ (-(1 / 4 : ℝ)) := by
   have h : (fun x ↦ 2 * Real.airyAi x * Real.airyBi x) ~[atTop] fun x ↦ (π * √x)⁻¹ := by
     refine (((IsEquivalent.refl (u := fun _ ↦ (2 : ℝ))).mul Real.isEquivalent_airyAi).mul
       Real.isEquivalent_airyBi).congr_right ?_
     filter_upwards [eventually_gt_atTop 0] with x hx
     have : 0 < x ^ (1 / 4 : ℝ) := by positivity
-    simp only [Pi.mul_apply, Real.exp_neg, ← rpow_one_div_four_sq hx.le]
+    simp only [Pi.mul_apply, Real.exp_neg, ← Real.rpow_one_div_four_sq hx.le]
     field_simp
     rw [Real.sq_sqrt Real.pi_pos.le]
   refine ((h.rpow (r := 1 / 2) fun x ↦ by positivity).congr_left ?_).congr_right ?_
@@ -86,31 +79,31 @@ theorem isEquivalent_airyEnvModulus_atTop :
     rw [Pi.pow_apply, ← Real.sqrt_eq_rpow, airyEnvModulus_of_ge hx]
   · filter_upwards [eventually_gt_atTop 0] with x hx
     rw [Pi.pow_apply, ← Real.sqrt_eq_rpow, Real.sqrt_inv, Real.sqrt_mul Real.pi_pos.le, mul_inv,
-      Real.sqrt_eq_rpow √x, Real.sqrt_eq_rpow x, ← Real.rpow_mul hx.le, Real.rpow_neg hx.le]
-    norm_num
+      ← Real.rpow_one_div_four_sq hx.le, Real.sqrt_sq (by positivity), Real.rpow_neg hx.le]
 
 /-- As `x → −∞`, `M(x) ∼ π^{−1/2} |x|^{−1/4}` (Olver, Chapter 11, (2.07)). -/
-theorem isEquivalent_airyEnvModulus_atBot :
+private theorem isEquivalent_airyEnvModulus_atBot :
     airyEnvModulus ~[atBot] fun x ↦ (√π)⁻¹ * (-x) ^ (-(1 / 4 : ℝ)) :=
   Real.isEquivalent_airyModulus_atBot.congr_left <|
     (eventually_le_atBot airyCrossing).mono fun _ hx ↦ (airyEnvModulus_of_le hx).symm
 
 /-- As `x → ∞`, `N(x) ∼ π^{−1/2} x^{1/4}` (Olver, Chapter 11, (2.12)). -/
-theorem isEquivalent_airyEnvDerivModulus_atTop :
+private theorem isEquivalent_airyEnvDerivModulus_atTop :
     airyEnvDerivModulus ~[atTop] fun x ↦ (√π)⁻¹ * x ^ (1 / 4 : ℝ) := by
   -- Each of the two terms of `N²` is equivalent to `√x/(2π)`.
   have h1 : (fun x ↦ airyWeight x ^ 2 * deriv Real.airyAi x ^ 2) ~[atTop]
       fun x ↦ √x / (2 * π) := by
     refine (isEquivalent_airyWeight_sq.mul (Real.isEquivalent_deriv_airyAi.pow 2)).congr_right ?_
     filter_upwards [eventually_gt_atTop 0] with x hx
-    simp only [Pi.mul_apply, Pi.pow_apply, neg_sq, div_pow, mul_pow, rpow_one_div_four_sq hx.le,
-      Real.sq_sqrt Real.pi_pos.le, Real.exp_neg, two_mul (airyZeta x), Real.exp_add]
+    simp only [Pi.mul_apply, Pi.pow_apply, neg_sq, div_pow, mul_pow,
+      Real.rpow_one_div_four_sq hx.le, Real.sq_sqrt Real.pi_pos.le, Real.exp_neg,
+      two_mul (airyZeta x), Real.exp_add]
     field_simp
   have h2 : (fun x ↦ deriv Real.airyBi x ^ 2 / airyWeight x ^ 2) ~[atTop]
       fun x ↦ √x / (2 * π) := by
     refine ((Real.isEquivalent_deriv_airyBi.pow 2).div isEquivalent_airyWeight_sq).congr_right ?_
     filter_upwards [eventually_gt_atTop 0] with x hx
-    simp only [Pi.div_apply, Pi.pow_apply, div_pow, mul_pow, rpow_one_div_four_sq hx.le,
+    simp only [Pi.div_apply, Pi.pow_apply, div_pow, mul_pow, Real.rpow_one_div_four_sq hx.le,
       Real.sq_sqrt Real.pi_pos.le, two_mul (airyZeta x), Real.exp_add]
     field_simp
   have h := (h1.add_add_of_nonneg (fun x ↦ by positivity) (fun x ↦ by positivity) h2).rpow
@@ -120,11 +113,11 @@ theorem isEquivalent_airyEnvDerivModulus_atTop :
   · filter_upwards [eventually_gt_atTop 0] with x hx
     rw [Pi.pow_apply, ← Real.sqrt_eq_rpow, Pi.add_apply,
       show √x / (2 * π) + √x / (2 * π) = π⁻¹ * (x ^ (1 / 4 : ℝ)) ^ 2 by
-        rw [rpow_one_div_four_sq hx.le]; field_simp; norm_num,
+        rw [Real.rpow_one_div_four_sq hx.le]; field_simp; norm_num,
       Real.sqrt_mul (by positivity), Real.sqrt_inv, Real.sqrt_sq (by positivity)]
 
 /-- As `x → −∞`, `N(x) ∼ π^{−1/2} |x|^{1/4}` (Olver, Chapter 11, (2.12)). -/
-theorem isEquivalent_airyEnvDerivModulus_atBot :
+private theorem isEquivalent_airyEnvDerivModulus_atBot :
     airyEnvDerivModulus ~[atBot] fun x ↦ (√π)⁻¹ * (-x) ^ (1 / 4 : ℝ) :=
   Real.isEquivalent_airyDerivModulus_atBot.congr_left <|
     (eventually_le_atBot airyCrossing).mono fun _ hx ↦ (airyEnvDerivModulus_of_le hx).symm
