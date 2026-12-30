@@ -64,6 +64,8 @@ connection `∇'`. Since `∇'` depends on the solution, these have to be proved
 
 ## Main results
 
+* The derivatives of the projection field are bounded, with one bound for all the connections
+  `∇ + θ ⊗ J`: `TauCeti.SeibergWitten.exists_forall_norm_hom_le`.
 * The gradient bound, with constants independent of the solution:
 `TauCeti.SeibergWitten.exists_forall_innerCovariantDerivative_add_mul_le_of_diracOperator_eq_zero`.
 
@@ -103,23 +105,14 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
 /-! ### Bounds from compactness -/
 
 /-- On a compact manifold the derivatives of a smooth field `P` of endomorphisms that enter the
-gradient bound are bounded, with one constant for all the connections `∇ + θ ⊗ J`: since `P` and
-its derivatives commute with the parallel field `J`, their derivatives do not depend on `θ`. -/
-private theorem exists_forall_norm_hom_le
-    (hJs : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
-      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (J y)))
-    (hJp : ∀ x, cov.hom cov J x = 0)
+gradient bound are bounded. -/
+private theorem exists_forall_norm_hom_section_le
     (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (P x)))
-    (hPJ : ∀ x, (P x).comp (J x) = (J x).comp (P x)) :
-    ∃ p ≥ 0, ∀ θ : SmoothForm I M ℝ 1,
-      haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
-        (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
-      let cov' := cov.addOneForm (smulRightOneForm θ J)
-      (∀ x, ‖cov'.hom cov' P x‖ ≤ p) ∧
-      (∀ x u w, ‖(∇ᵀ).hom (cov'.hom cov') (cov'.hom cov' P) x u w‖ ≤ p * ‖u‖ * ‖w‖) ∧
-      (∀ x, ‖(cov'.hom cov').roughLaplacian (∇ᵀ) P x‖ ≤ p) ∧
-      ∀ x, ‖cov'.hom cov' ((cov'.hom cov').roughLaplacian (∇ᵀ) P) x‖ ≤ p := by
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (P x))) :
+    ∃ p ≥ 0, (∀ x, ‖cov.hom cov P x‖ ≤ p) ∧
+      (∀ x u w, ‖(∇ᵀ).hom (cov.hom cov) (cov.hom cov P) x u w‖ ≤ p * ‖u‖ * ‖w‖) ∧
+      (∀ x, ‖(cov.hom cov).roughLaplacian (∇ᵀ) P x‖ ≤ p) ∧
+      ∀ x, ‖cov.hom cov ((cov.hom cov).roughLaplacian (∇ᵀ) P) x‖ ≤ p := by
   have : IsContinuousRiemannianBundle F V :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
   have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
@@ -146,27 +139,52 @@ private theorem exists_forall_norm_hom_le
   obtain ⟨p₃, hp₃, h₃⟩ := hM.exists_forall_norm_section_le hD₃.continuous.continuousOn
   obtain ⟨p₄, hp₄, h₄⟩ := hM.exists_forall_norm_section_le hD₄.continuous.continuousOn
   simp only [Set.mem_univ, forall_const] at h₁ h₂ h₃ h₄
-  refine ⟨p₁ + p₂ + p₃ + p₄, by positivity, fun θ ↦ ?_⟩
+  refine ⟨p₁ + p₂ + p₃ + p₄, by positivity, fun x ↦ (h₁ x).trans (by linarith), fun x u w ↦ ?_,
+    fun x ↦ (h₃ x).trans (by linarith), fun x ↦ (h₄ x).trans (by linarith)⟩
+  refine (ContinuousLinearMap.le_opNorm _ w).trans (mul_le_mul_of_nonneg_right
+    (((ContinuousLinearMap.le_opNorm _ u).trans (mul_le_mul_of_nonneg_right (h₂ x)
+      (norm_nonneg u))).trans ?_) (norm_nonneg w))
+  gcongr
+  linarith
+
+/-- On a compact manifold the derivatives of a smooth field `P` of endomorphisms that enter the
+gradient bound are bounded, with one constant for all the connections `∇ + θ ⊗ J`: since `P` and
+its derivatives commute with the parallel field `J`, their derivatives do not depend on `θ`. -/
+theorem exists_forall_norm_hom_le
+    (hJs : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (J y)))
+    (hJp : ∀ x, cov.hom cov J x = 0)
+    (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (P x)))
+    (hPJ : ∀ x, (P x).comp (J x) = (J x).comp (P x)) :
+    ∃ p ≥ 0, ∀ θ : SmoothForm I M ℝ 1,
+      haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
+        (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
+      let cov' := cov.addOneForm (smulRightOneForm θ J)
+      (∀ x, ‖cov'.hom cov' P x‖ ≤ p) ∧
+      (∀ x u w, ‖(∇ᵀ).hom (cov'.hom cov') (cov'.hom cov' P) x u w‖ ≤ p * ‖u‖ * ‖w‖) ∧
+      (∀ x, ‖(cov'.hom cov').roughLaplacian (∇ᵀ) P x‖ ≤ p) ∧
+      ∀ x, ‖cov'.hom cov' ((cov'.hom cov').roughLaplacian (∇ᵀ) P) x‖ ≤ p := by
+  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
+  obtain ⟨p, hp, h₁, h₂, h₃, h₄⟩ := exists_forall_norm_hom_section_le (cov := cov) hP
+  have hD₃ := (cov.hom cov).contMDiff_roughLaplacian (∇ᵀ) P
+  refine ⟨p, hp, fun θ ↦ ?_⟩
   have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
     (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
   intro cov'
   have hΔ := roughLaplacian_hom_addOneForm_smulRightOneForm cov (∇ᵀ) θ hJs hJp hP hPJ
   refine ⟨fun x ↦ ?_, fun x u w ↦ ?_, fun x ↦ ?_, fun x ↦ ?_⟩
   · rw [hom_addOneForm_smulRightOneForm cov θ J (hP.mdifferentiable (by simp)) hPJ]
-    linarith [h₁ x]
+    exact h₁ x
   · rw [← secondCovariantDerivative_eq_hom_apply _ _ hP,
       secondCovariantDerivative_hom_addOneForm_smulRightOneForm cov (∇ᵀ) θ hJs hJp hP hPJ,
       secondCovariantDerivative_eq_hom_apply _ _ hP]
-    refine (ContinuousLinearMap.le_opNorm _ w).trans (mul_le_mul_of_nonneg_right
-      (((ContinuousLinearMap.le_opNorm _ u).trans (mul_le_mul_of_nonneg_right (h₂ x)
-        (norm_nonneg u))).trans ?_) (norm_nonneg w))
-    gcongr
-    linarith
+    exact h₂ x u w
   · rw [hΔ]
-    linarith [h₃ x]
+    exact h₃ x
   · rw [hΔ, hom_addOneForm_smulRightOneForm cov θ J (hD₃.mdifferentiable (by simp))
       (roughLaplacian_hom_comp_comm cov (∇ᵀ) hP hJs hJp hPJ)]
-    linarith [h₄ x]
+    exact h₄ x
 
 /-! ### First-order bounds at a solution -/
 

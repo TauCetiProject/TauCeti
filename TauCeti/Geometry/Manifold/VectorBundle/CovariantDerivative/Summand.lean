@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Projected
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ScalarOneForm
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
@@ -39,6 +40,8 @@ in `CovariantDerivative.curvatureTensor_summand`.
   `∇`, a `C^(n + 1)` map `ι` and a `C^n` map `ρ`.
 * `CovariantDerivative.IsMetricCompatible.summand`: it is metric when `∇` is metric and `ρ` is the
   adjoint of `ι`.
+* `CovariantDerivative.summand_addOneForm_smulRightOneForm`: the connection induced by
+  `∇ + θ ⊗ J` is the twist of the induced connection by `θ ⊗ (ρ J ι)`.
 * `CovariantDerivative.hom_summand_projected_eq_zero`: `ι` is parallel.
 
 ## References
@@ -130,6 +133,30 @@ section Real
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+
+/-- **The connection induced by a twisted connection.** The twist of `∇` by `θ ⊗ J` induces on the
+direct summand the twist of the induced connection by `θ ⊗ (ρ J ι)`. -/
+theorem summand_addOneForm_smulRightOneForm [IsManifold I 1 M]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+    [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+    [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
+    [∀ x, ContinuousSMul ℝ (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {W : M → Type*} [TopologicalSpace (TotalSpace G W)]
+    [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
+    [∀ x, TopologicalSpace (W x)] [∀ x, IsTopologicalAddGroup (W x)]
+    [∀ x, ContinuousSMul ℝ (W x)] [FiberBundle G W] [VectorBundle ℝ G W]
+    (cov : _root_.CovariantDerivative I G W) (θ : TauCeti.SmoothForm I M ℝ 1)
+    (J : Π x : M, W x →L[ℝ] W x) {ι : Π x : M, V x →L[ℝ] W x} {ρ : Π x : M, W x →L[ℝ] V x}
+    (hι : MDifferentiable I (I.prod 𝓘(ℝ, F →L[ℝ] G))
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun z ↦ V z →L[ℝ] W z) y (ι y)))
+    (hρι : ∀ x a, ρ x (ι x a) = a) :
+    (cov.addOneForm (smulRightOneForm θ J)).summand ι ρ hι hρι =
+      (cov.summand ι ρ hι hρι).addOneForm
+        (smulRightOneForm θ fun x ↦ (ρ x).comp ((J x).comp (ι x))) := by
+  ext σ x v
+  simp
 
 /-- **The induced connection is metric.** If `∇` is metric and `ρ` is the adjoint of `ι`, so that
 `ι` is a fibrewise isometric inclusion with orthogonal projection `ι ρ`, then the connection

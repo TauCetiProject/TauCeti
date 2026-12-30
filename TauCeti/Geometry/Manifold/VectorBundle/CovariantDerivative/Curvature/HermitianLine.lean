@@ -45,7 +45,9 @@ for the smooth one-form `θ(v) = -(1 / 2) tr (J ∘ (∇' - ∇)_v)`
 `CovariantDerivative.IsHermitianLine.isSmoothForm_lineDifferenceForm`). Near a point with a unit
 section `u`, `θ` is the difference of the phase forms of `u` for the two connections, so the
 curvature forms differ by an exact form, `f_∇' = f_∇ + dθ`
-(`CovariantDerivative.IsHermitianLine.lineCurvatureForm_eq_add_mextDeriv`).
+(`CovariantDerivative.IsHermitianLine.lineCurvatureForm_eq_add_mextDeriv`). For a given smooth
+one-form `θ` this is
+`CovariantDerivative.IsHermitianLine.lineCurvatureForm_addOneForm_smulRightOneForm`.
 
 **Change of unit section.** If `e` and `u` are sections of unit length and `u = z₀ e + z₁ J e`,
 their phase forms differ by the angle form of `(z₀, z₁)`: `θ_u = θ_e + z₀ dz₁ - z₁ dz₀`
@@ -459,6 +461,26 @@ theorem mextDeriv_lineCurvatureForm (hL : cov.IsHermitianLine J) :
   funext x
   obtain ⟨θ, hθ⟩ := hL.exists_eventuallyEq_mextDeriv x
   rw [mextDeriv_congr_of_eventuallyEq hθ, SmoothForm.mextDeriv_mextDeriv, Pi.zero_apply]
+
+/-- **The curvature form of a twisted unitary connection**: `f_(∇ + θ ⊗ J) = f_∇ + dθ`. -/
+theorem lineCurvatureForm_addOneForm_smulRightOneForm (hL : cov.IsHermitianLine J)
+    (θ : SmoothForm I M ℝ 1) :
+    haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
+      (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hL.contMDiff
+    (cov.addOneForm (smulRightOneForm θ J)).lineCurvatureForm J =
+      cov.lineCurvatureForm J + mextDeriv θ.val := by
+  have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
+    (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hL.contMDiff
+  have hL' : (cov.addOneForm (smulRightOneForm θ J)).IsHermitianLine J :=
+    (hL.isMetricCompatible.addOneForm_smulRightOneForm θ hL.inner_apply_left).isHermitianLine
+      hL.finrank_eq_two hL.contMDiff hL.inner_apply_left hL.apply_apply
+  ext x v
+  have hv : ![v 0, v 1] = v := FinVec.etaExpand_eq v
+  rw [← hv]
+  refine hL'.lineCurvatureForm_apply_eq fun w ↦ ?_
+  rw [curvatureTensor_addOneForm_smulRightOneForm_of_hom_eq_zero cov θ hL.contMDiff x
+    (hL.hom_eq_zero x), hL.curvatureTensor_eq_lineCurvatureForm_smul, ← add_smul]
+  rfl
 
 end IsHermitianLine
 
