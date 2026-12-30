@@ -13,7 +13,8 @@ public import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 Points of a reduced finite-type algebra valued in an algebraically closed extension detect
 not only its elements but also tensors with any vector space. This allows identities in a
-family of vectors to be checked at every geometric point of the parameter algebra.
+family of vectors to be checked at every geometric point of the parameter algebra. Over an
+algebraically closed field, pairs of points likewise detect tensors of two such algebras.
 -/
 
 public section
@@ -41,5 +42,25 @@ theorem tensor_eq_of_forall_map_algHom_eq
       fun p ↦ (hb p).trans (map_zero p).symm)
   intro p
   simpa only [LinearMap.rTensor_def, map_sub, sub_eq_zero] using h p
+
+/-- **Pairs of points separate a tensor product** of two reduced finite-type algebras over an
+algebraically closed field: two elements of `A ⊗ B` are equal when the points `p` of `A` and `q` of
+`B`, sending `a ⊗ b` to `p a * q b`, take the same value on both, for each such pair. -/
+theorem tensor_eq_of_forall_lift_algHom_eq
+    {k A B : Type*} [Field k] [IsAlgClosed k]
+    [CommRing A] [Algebra k A] [Algebra.FiniteType k A] [IsReduced A]
+    [CommRing B] [Algebra k B] [Algebra.FiniteType k B] [IsReduced B] {x y : A ⊗[k] B}
+    (h : ∀ (p : A →ₐ[k] k) (q : B →ₐ[k] k),
+      Algebra.TensorProduct.lift p q (fun _ _ ↦ .all ..) x =
+        Algebra.TensorProduct.lift p q (fun _ _ ↦ .all ..) y) : x = y := by
+  refine tensor_eq_of_forall_map_algHom_eq (K := k) fun p ↦ (TensorProduct.lid k B).injective ?_
+  refine eq_of_forall_algHom_apply_eq (k := k) (K := k) fun q ↦ ?_
+  have hlift (z : A ⊗[k] B) :
+      q (TensorProduct.lid k B (TensorProduct.map p.toLinearMap LinearMap.id z)) =
+        Algebra.TensorProduct.lift p q (fun _ _ ↦ .all ..) z := by
+    induction z with
+    | tmul a b => simp
+    | add z w hz hw => simp only [map_add, hz, hw]
+  rw [hlift, hlift, h p q]
 
 end TauCeti
