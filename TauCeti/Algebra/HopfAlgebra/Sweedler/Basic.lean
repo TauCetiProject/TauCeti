@@ -147,8 +147,7 @@ def lift {A : Type*} [Ring A] [Algebra K A] (g x : A) (hg : g * g = 1)
 
 @[simp] lemma lift_GX {A : Type*} [Ring A] [Algebra K A] (g x : A) (hg : g * g = 1)
     (hx : x * x = 0) (hxg : x * g = -(g * x)) : lift (K := K) g x hg hx hxg GX = g * x := by
-  rw [← generators_k, ← (generators (K := K)).i_mul_j, map_mul]
-  simp only [generators_i, generators_j, lift_G, lift_X]
+  rw [← G_mul_X, map_mul, lift_G, lift_X]
 
 /-- Evaluation of the universal map in Mathlib's quaternion coordinates. -/
 lemma lift_apply {A : Type*} [Ring A] [Algebra K A] (g x : A) (hg : g * g = 1)
@@ -165,28 +164,20 @@ open TensorProduct
 
 private lemma delta_G_square :
     (G ⊗ₜ[K] G : SweedlerH4 K ⊗[K] SweedlerH4 K) * (G ⊗ₜ[K] G) = 1 := by
-  rw [Algebra.TensorProduct.tmul_mul_tmul]
-  simp only [← generators_i, QuaternionAlgebra.Basis.i_mul_i, one_smul,
-    zero_smul, add_zero, Algebra.TensorProduct.one_def]
+  rw [Algebra.TensorProduct.tmul_mul_tmul, G_mul_G, Algebra.TensorProduct.one_def]
 
 private lemma delta_X_square :
     (X ⊗ₜ[K] 1 + G ⊗ₜ[K] X : SweedlerH4 K ⊗[K] SweedlerH4 K) *
       (X ⊗ₜ[K] 1 + G ⊗ₜ[K] X) = 0 := by
-  simp only [add_mul, mul_add, Algebra.TensorProduct.tmul_mul_tmul,
-            ← generators_i, ← generators_j, QuaternionAlgebra.Basis.i_mul_i,
-            QuaternionAlgebra.Basis.j_mul_j, QuaternionAlgebra.Basis.i_mul_j,
-            QuaternionAlgebra.Basis.j_mul_i, one_smul, zero_smul, add_zero, zero_sub,
-            one_mul, mul_one, tmul_zero, zero_tmul, neg_tmul]
+  simp only [add_mul, mul_add, Algebra.TensorProduct.tmul_mul_tmul, G_mul_G, G_mul_X,
+            X_mul_G, X_mul_X, one_mul, mul_one, tmul_zero, zero_tmul, neg_tmul]
   module
 
 private lemma delta_X_G :
     (X ⊗ₜ[K] 1 + G ⊗ₜ[K] X : SweedlerH4 K ⊗[K] SweedlerH4 K) * (G ⊗ₜ[K] G) =
       -((G ⊗ₜ[K] G) * (X ⊗ₜ[K] 1 + G ⊗ₜ[K] X)) := by
-  simp only [add_mul, mul_add, Algebra.TensorProduct.tmul_mul_tmul,
-            ← generators_i, ← generators_j, QuaternionAlgebra.Basis.i_mul_i,
-            QuaternionAlgebra.Basis.i_mul_j,
-            QuaternionAlgebra.Basis.j_mul_i, one_smul, zero_smul, add_zero, zero_sub,
-            one_mul, mul_one, neg_tmul, tmul_neg]
+  simp only [add_mul, mul_add, Algebra.TensorProduct.tmul_mul_tmul, G_mul_G, G_mul_X,
+            X_mul_G, one_mul, mul_one, neg_tmul, tmul_neg]
   module
 
 /-- The Sweedler bialgebra, constructed from algebra homomorphisms. -/
@@ -218,11 +209,9 @@ noncomputable instance instBialgebra : Bialgebra K (SweedlerH4 K) := by
 
 @[simp] lemma comul_GX : Coalgebra.comul (R := K) (GX : SweedlerH4 K) =
     GX ⊗ₜ[K] G + 1 ⊗ₜ[K] GX := by
-  rw [← generators_k, ← (generators (K := K)).i_mul_j]
-  simp only [generators_i, generators_j, Bialgebra.comul_mul, comul_G, comul_X]
-  simp only [mul_add, Algebra.TensorProduct.tmul_mul_tmul, ← generators_i,
-    ← generators_j, QuaternionAlgebra.Basis.i_mul_i, QuaternionAlgebra.Basis.i_mul_j,
-    one_smul, zero_smul, add_zero, mul_one, generators_k]
+  conv_lhs => rw [← G_mul_X]
+  rw [Bialgebra.comul_mul, comul_G, comul_X]
+  simp only [mul_add, Algebra.TensorProduct.tmul_mul_tmul, G_mul_G, G_mul_X, mul_one]
 
 @[simp] lemma counit_G : Coalgebra.counit (R := K) (G : SweedlerH4 K) = 1 := by
   exact lift_G _ _ (by simp) (by simp) (by simp)
@@ -231,8 +220,7 @@ noncomputable instance instBialgebra : Bialgebra K (SweedlerH4 K) := by
   exact lift_X _ _ (by simp) (by simp) (by simp)
 
 @[simp] lemma counit_GX : Coalgebra.counit (R := K) (GX : SweedlerH4 K) = 0 := by
-  rw [← generators_k, ← (generators (K := K)).i_mul_j]
-  simp only [generators_i, generators_j, Bialgebra.counit_mul, counit_G, counit_X, mul_zero]
+  rw [← G_mul_X, Bialgebra.counit_mul, counit_G, counit_X, mul_zero]
 
 /-- The comultiplication in quaternion coordinates. -/
 lemma comul_apply (p : SweedlerH4 K) : Coalgebra.comul (R := K) p =
@@ -286,8 +274,7 @@ noncomputable instance : HopfAlgebra K (SweedlerH4 K) := by
           comul_G, comul_X, comul_GX, Bialgebra.comul_one, counit_G, counit_X, counit_GX,
           Bialgebra.counit_one, map_add, map_smul, LinearMap.rTensor_tmul, LinearMap.mul'_apply,
           hS1, hSG, hSX, hSGX]
-        simp [hS1, Algebra.algebraMap_eq_smul_one, Algebra.TensorProduct.one_def,
-          ← generators_i, ← generators_j, ← generators_k]
+        simp [hS1, Algebra.algebraMap_eq_smul_one, Algebra.TensorProduct.one_def]
       mul_antipode_lTensor_comul := by
         apply LinearMap.ext
         intro p
@@ -296,8 +283,7 @@ noncomputable instance : HopfAlgebra K (SweedlerH4 K) := by
           comul_G, comul_X, comul_GX, Bialgebra.comul_one, counit_G, counit_X, counit_GX,
           Bialgebra.counit_one, map_add, map_smul, LinearMap.lTensor_tmul, LinearMap.mul'_apply,
           hS1, hSG, hSX, hSGX]
-        simp [hS1, Algebra.algebraMap_eq_smul_one, Algebra.TensorProduct.one_def,
-          ← generators_i, ← generators_j, ← generators_k] }
+        simp [hS1, Algebra.algebraMap_eq_smul_one, Algebra.TensorProduct.one_def] }
 
 /-- The antipode in Mathlib's quaternion coordinates. -/
 lemma antipode_apply (p : SweedlerH4 K) : HopfAlgebra.antipode K p =
