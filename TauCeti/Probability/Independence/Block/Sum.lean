@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Probability.Independence.ConvolutionPower
 import Mathlib.Order.SuccPred.IntervalSucc
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.ProductKernel
+import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Kernel.OfFunOfCountable
@@ -51,17 +53,16 @@ theorem iIndepFun.finsetSum_of_pairwise_disjoint {Ω ι κ α : Type*} [Measurab
     (hX : iIndepFun X P) (hm : ∀ i, AEMeasurable (X i) P) {B : κ → Finset ι}
     (hB : Pairwise (Function.onFun Disjoint B)) :
     iIndepFun (fun j ω ↦ ∑ i ∈ B j, X i ω) P := by
-  let Y (i : ι) := (hm i).mk (X i)
-  have hY : iIndepFun Y P := hX.congr fun i ↦ (hm i).ae_eq_mk
+  obtain ⟨Y, hYm, hXY, -, hY⟩ := hX.exists_measurable_ae_eq (s := Set.univ) (fun i _ ↦ hm i) 0
   have hYB : iIndepFun (fun j ω ↦ ∑ i ∈ B j, Y i ω) P := by
     rw [iIndepFun_iff_iIndep]
     refine iIndep_of_iIndep_of_le (hY.iIndep_blockSigma (B := fun j ↦ (B j : Set ι))
-      (fun _ i _ ↦ (hm i).measurable_mk) fun i j hij ↦ Finset.disjoint_coe.2 (hB hij))
+      (fun _ i _ ↦ hYm i) fun i j hij ↦ Finset.disjoint_coe.2 (hB hij))
       fun j ↦ Measurable.comap_le ?_
     exact Finset.measurable_sum _ fun i hi ↦ measurable_blockSigma_of_mem (Finset.mem_coe.2 hi)
   refine hYB.congr fun j ↦ ?_
   simpa only [← Finset.sum_apply] using
-    (eventuallyEq_sum (s := B j) fun i _ ↦ (hm i).ae_eq_mk.symm)
+    (eventuallyEq_sum (s := B j) fun i _ ↦ (hXY i trivial).symm)
 
 end ProbabilityTheory
 
@@ -123,13 +124,12 @@ private theorem prod_infinitePi_map_prodMk_sum_Ico {Q : Measure (E × (ℕ → �
       Measure.infinitePi fun j ↦ (ρ j).bind μ.convolutionPower := by
     rw [hKcoe, Measure.infinitePi_bind_infinitePi ρ fun _ ↦ κ, hκ]
   have hgap : Measurable fun p : E × (ℕ → ℕ) ↦ (p.1, fun j ↦ p.2 (j + 1) - p.2 j) := by fun_prop
-  rw [← hK, Measure.prod_comp_right, ← hQ]
-  ext A hA
-  rw [Measure.map_apply measurable_prodMk_sum_Ico hA,
-    Measure.prod_apply (measurable_prodMk_sum_Ico hA),
-    Measure.bind_apply hA (Kernel.aemeasurable _),
-    lintegral_map (Kernel.measurable_coe _ hA) hgap]
-  refine lintegral_congr_ae (hmono.mono fun p hp ↦ ?_)
+  rw [← hK, Measure.prod_comp_right, ← hQ,
+    Measure.bind_map hgap.aemeasurable (Kernel.aemeasurable _)]
+  refine (Measure.map_uncurry_prod_eq_bind_map Q _ (f := fun p (x : ℕ → α) ↦
+    (p.1, fun j ↦ ∑ i ∈ Finset.Ico (p.2 j) (p.2 (j + 1)), x i))
+    measurable_prodMk_sum_Ico.aemeasurable).trans
+    (Measure.bind_congr_right (hmono.mono fun p hp ↦ ?_))
   have hdisj : Pairwise (Function.onFun Disjoint fun j ↦ Finset.Ico (p.2 j) (p.2 (j + 1))) :=
     fun i j hij ↦ by
       simpa [← Finset.disjoint_coe] using hp.pairwise_disjoint_on_Ico_succ hij
@@ -139,8 +139,7 @@ private theorem prod_infinitePi_map_prodMk_sum_Ico {Q : Measure (E × (ℕ → �
       hKcoe, hκ]
   dsimp only
   rw [Kernel.parallelComp_apply, Kernel.id_apply, hKp, Measure.dirac_prod,
-    Measure.map_map measurable_prodMk_left (by fun_prop), Measure.map_apply (by fun_prop) hA]
-  simp only [Set.preimage_preimage, Set.preimage_comp]
+    Measure.map_map measurable_prodMk_left (by fun_prop), Function.comp_def]
 
 /-- **Sums over consecutive random blocks.** Let `X 0, X 1, …` be independent with common law `μ`,
 and let `S 0 ≤ S 1 ≤ …` be random indices and `U` a random element such that `(U, S)` is
