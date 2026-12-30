@@ -1,0 +1,249 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.KnotTheory.Khovanov.Odd.SkewExteriorAlgebra.Grading
+
+/-!
+# Birth and death maps of the skew exterior algebra
+
+Let `V(S)` be the skew exterior algebra on a type `S` of circles, and add one circle, the circle
+`none` of `Option S`. In unified Khovanov homology the *birth* of that circle is the algebra map
+`SkewExteriorAlgebra.map R p some : V(S) → V(Option S)` of the inclusion. This file constructs the
+*death* `V(Option S) → V(S)`, the left contraction at the new circle.
+
+For `p ^ 2 = 1`, every element of `V(Option S)` is uniquely of the form
+`map R p some y + gen R p none * map R p some z` with `y` and `z` in `V(S)`, and the death sends
+it to `z`. The decomposition comes from an action of `V(Option S)` on `V(S) × V(S)`, which models
+left multiplication on such pairs. The hypothesis `p ^ 2 = 1` is needed: the relations give
+`p ^ 2 • (gen s * gen none) = gen s * gen none`, which the decomposition would turn into
+`p ^ 2 • gen s = gen s` in `V(S)`.
+
+## Main definitions
+
+* `TauCeti.Khovanov.SkewExteriorAlgebra.optionEquivProd`: the decomposition
+  `V(Option S) ≃ V(S) × V(S)`.
+* `TauCeti.Khovanov.SkewExteriorAlgebra.death`: the death map, the second coordinate of the
+  decomposition.
+
+## Main results
+
+* `TauCeti.Khovanov.SkewExteriorAlgebra.death_map_some` and
+  `TauCeti.Khovanov.SkewExteriorAlgebra.death_gen_none_mul_map_some`: the death kills the image of
+  the birth and sends `gen none * map R p some z` to `z`; so death after birth is zero, and death
+  after birth and multiplication by the new generator is the identity.
+* `TauCeti.Khovanov.SkewExteriorAlgebra.death_map_some_mul_gen_none`: the right contraction differs
+  from the left one by `p` to the superdegree.
+* `TauCeti.Khovanov.SkewExteriorAlgebra.baseChangeEquiv_tmul_death`: the death commutes with
+  extension of scalars.
+
+## References
+
+* J. Migdail, S. Wehrli, *Functoriality of odd and generalized Khovanov homology in `ℝ³ × I`*,
+  §3.3.
+* K. Putyra, *A 2-category of chronological cobordisms and odd Khovanov homology*, Banach Center
+  Publ. 103 (2014).
+-/
+
+public section
+
+open scoped TensorProduct
+
+namespace TauCeti.Khovanov.SkewExteriorAlgebra
+
+variable {R : Type*} [CommSemiring R] {p : R} {S : Type*}
+
+/-! ### The action on pairs -/
+
+variable (R p S) in
+/-- Left multiplication by a generator of `V(Option S)` on the pairs `(y, z)`, which stand for
+`map R p some y + gen R p none * map R p some z`: the new generator sends `(y, z)` to `(0, y)`, and
+the generator of `s` sends it to `(gen s * y, p • gen s * z)`. -/
+private noncomputable def pairOp : Option S →
+    Module.End R (SkewExteriorAlgebra R p S × SkewExteriorAlgebra R p S)
+  | none => LinearMap.inr R _ _ ∘ₗ LinearMap.fst R _ _
+  | some s => (LinearMap.mulLeft R (gen R p s)).prodMap (p • LinearMap.mulLeft R (gen R p s))
+
+private theorem pairOp_none (y z : SkewExteriorAlgebra R p S) :
+    pairOp R p S none (y, z) = (0, y) := (rfl)
+
+private theorem pairOp_some (s : S) (y z : SkewExteriorAlgebra R p S) :
+    pairOp R p S (some s) (y, z) = (gen R p s * y, p • (gen R p s * z)) := (rfl)
+
+private theorem pairOp_mul_self (i : Option S) : pairOp R p S i * pairOp R p S i = 0 := by
+  refine LinearMap.ext fun ⟨y, z⟩ ↦ ?_
+  cases i <;> simp [pairOp_none, pairOp_some, ← mul_assoc]
+
+/-- For `p ^ 2 = 1` the operators satisfy the commutation relation of the generators. -/
+private theorem pairOp_mul_pairOp (hp : p ^ 2 = 1) (i j : Option S) :
+    pairOp R p S i * pairOp R p S j = p • (pairOp R p S j * pairOp R p S i) := by
+  refine LinearMap.ext fun ⟨y, z⟩ ↦ ?_
+  cases i with
+  | none =>
+    cases j with
+    | none => simp [pairOp_mul_self]
+    | some t => simp [pairOp_none, pairOp_some, smul_smul, ← sq, hp]
+  | some s =>
+    cases j with
+    | none => simp [pairOp_none, pairOp_some]
+    | some t =>
+      simp only [mul_apply_eq_comp, pairOp_some, LinearMap.smul_apply, Prod.smul_mk,
+        mul_smul_comm, ← mul_assoc, gen_mul_gen s t, smul_mul_assoc, smul_smul]
+
+/-- The action of `V(Option S)` on the pairs. -/
+private noncomputable def pairAction (hp : p ^ 2 = 1) :
+    SkewExteriorAlgebra R p (Option S) →ₐ[R]
+      Module.End R (SkewExteriorAlgebra R p S × SkewExteriorAlgebra R p S) :=
+  lift (pairOp R p S) pairOp_mul_self fun i j _ ↦ pairOp_mul_pairOp hp i j
+
+private theorem pairAction_gen (hp : p ^ 2 = 1) (i : Option S) :
+    pairAction hp (gen R p i) = pairOp R p S i :=
+  lift_gen _ _ _ i
+
+/-- The image of the birth acts on pairs with vanishing second coordinate by left
+multiplication. -/
+private theorem pairAction_map_some (hp : p ^ 2 = 1) (y u : SkewExteriorAlgebra R p S) :
+    pairAction hp (map R p some y) (u, 0) = (y * u, 0) := by
+  induction y using induction generalizing u with
+  | algebraMap r => simp [Algebra.smul_def]
+  | gen s => simp [pairAction_gen, pairOp_some]
+  | mul x y hx hy => rw [map_mul, map_mul, mul_apply_eq_comp, hy, hx, mul_assoc]
+  | add x y hx hy => simp [hx, hy, add_mul]
+
+/-! ### The decomposition -/
+
+variable (p) in
+/-- The element `map R p some y + gen R p none * map R p some z` of `V(Option S)`. -/
+private noncomputable def ofPair :
+    SkewExteriorAlgebra R p S × SkewExteriorAlgebra R p S →ₗ[R]
+      SkewExteriorAlgebra R p (Option S) :=
+  (map R p some).toLinearMap ∘ₗ LinearMap.fst R _ _ +
+    LinearMap.mulLeft R (gen R p none) ∘ₗ (map R p some).toLinearMap ∘ₗ LinearMap.snd R _ _
+
+private theorem ofPair_apply (y z : SkewExteriorAlgebra R p S) :
+    ofPair p (y, z) = map R p some y + gen R p none * map R p some z := (rfl)
+
+/-- Left multiplication by a generator preserves the elements of the form `ofPair p w`. -/
+private theorem gen_mul_ofPair (i : Option S) (w : SkewExteriorAlgebra R p S ×
+    SkewExteriorAlgebra R p S) : gen R p i * ofPair p w = ofPair p (pairOp R p S i w) := by
+  obtain ⟨y, z⟩ := w
+  cases i with
+  | none => simp [ofPair_apply, pairOp_none, mul_add, ← mul_assoc]
+  | some s =>
+    simp only [ofPair_apply, pairOp_some, mul_add, map_mul, map_smul, map_gen, ← mul_assoc,
+      gen_mul_gen (some s) none, smul_mul_assoc, mul_smul_comm]
+
+/-- Every element of `V(Option S)` is of the form `ofPair p w`. -/
+private theorem exists_ofPair (x : SkewExteriorAlgebra R p (Option S)) : ∃ w, ofPair p w = x := by
+  suffices h : ∀ w, ∃ w', ofPair p w' = x * ofPair p w by
+    simpa [ofPair_apply] using h (1, 0)
+  induction x using induction with
+  | algebraMap r => exact fun w ↦ ⟨r • w, by rw [map_smul, Algebra.smul_def]⟩
+  | gen i => exact fun w ↦ ⟨pairOp R p S i w, (gen_mul_ofPair i w).symm⟩
+  | mul x y hx hy =>
+    intro w
+    obtain ⟨w₁, hw₁⟩ := hy w
+    obtain ⟨w₂, hw₂⟩ := hx w₁
+    exact ⟨w₂, by rw [hw₂, hw₁, mul_assoc]⟩
+  | add x y hx hy =>
+    intro w
+    obtain ⟨w₁, hw₁⟩ := hx w
+    obtain ⟨w₂, hw₂⟩ := hy w
+    exact ⟨w₁ + w₂, by rw [map_add, hw₁, hw₂, add_mul]⟩
+
+/-- The action on pairs recovers the pair from `ofPair p w`. -/
+private theorem pairAction_ofPair (hp : p ^ 2 = 1) (w : SkewExteriorAlgebra R p S ×
+    SkewExteriorAlgebra R p S) : pairAction hp (ofPair p w) (1, 0) = w := by
+  obtain ⟨y, z⟩ := w
+  simp [ofPair_apply, pairAction_map_some, pairAction_gen, pairOp_none]
+
+/-- **The decomposition at a new circle.** For `p ^ 2 = 1`, every element of `V(Option S)` is
+uniquely `map R p some y + gen R p none * map R p some z` with `y` and `z` in `V(S)`. -/
+noncomputable def optionEquivProd (hp : p ^ 2 = 1) :
+    SkewExteriorAlgebra R p (Option S) ≃ₗ[R]
+      SkewExteriorAlgebra R p S × SkewExteriorAlgebra R p S :=
+  .symm <| .ofLinearMap (ofPair p) ((LinearMap.applyₗ (1, 0)).comp (pairAction hp).toLinearMap)
+    (by ext x; obtain ⟨w, rfl⟩ := exists_ofPair x; simp [pairAction_ofPair])
+    (by ext w <;> simp [pairAction_ofPair])
+
+@[simp]
+theorem optionEquivProd_symm_apply (hp : p ^ 2 = 1) (y z : SkewExteriorAlgebra R p S) :
+    (optionEquivProd hp).symm (y, z) = map R p some y + gen R p none * map R p some z := (rfl)
+
+/-- The decomposition of `map R p some y + gen R p none * map R p some z` is `(y, z)`. -/
+theorem optionEquivProd_map_some_add_gen_none_mul (hp : p ^ 2 = 1)
+    (y z : SkewExteriorAlgebra R p S) :
+    optionEquivProd hp (map R p some y + gen R p none * map R p some z) = (y, z) := by
+  rw [← optionEquivProd_symm_apply hp, LinearEquiv.apply_symm_apply]
+
+/-! ### The death map -/
+
+/-- The **death** of the circle `none` for `p ^ 2 = 1`: the left contraction
+`V(Option S) → V(S)`, sending `map R p some y + gen R p none * map R p some z` to `z`. -/
+noncomputable def death (hp : p ^ 2 = 1) :
+    SkewExteriorAlgebra R p (Option S) →ₗ[R] SkewExteriorAlgebra R p S :=
+  LinearMap.snd R _ _ ∘ₗ (optionEquivProd hp).toLinearMap
+
+/-- The death is the second coordinate of the decomposition. -/
+theorem death_apply (hp : p ^ 2 = 1) (x : SkewExteriorAlgebra R p (Option S)) :
+    death hp x = (optionEquivProd hp x).2 := (rfl)
+
+/-- The death of `map R p some y + gen R p none * map R p some z` is `z`. -/
+@[simp]
+theorem death_map_some_add_gen_none_mul (hp : p ^ 2 = 1) (y z : SkewExteriorAlgebra R p S) :
+    death hp (map R p some y + gen R p none * map R p some z) = z := by
+  rw [death_apply, optionEquivProd_map_some_add_gen_none_mul]
+
+/-- **Death after birth is zero.** -/
+@[simp]
+theorem death_map_some (hp : p ^ 2 = 1) (y : SkewExteriorAlgebra R p S) :
+    death hp (map R p some y) = 0 := by
+  simpa using death_map_some_add_gen_none_mul hp y 0
+
+/-- The death of `gen R p none * map R p some z` is `z`. -/
+@[simp]
+theorem death_gen_none_mul_map_some (hp : p ^ 2 = 1) (z : SkewExteriorAlgebra R p S) :
+    death hp (gen R p none * map R p some z) = z := by
+  simpa using death_map_some_add_gen_none_mul hp 0 z
+
+/-- The death of the generator of the dying circle is `1`. -/
+@[simp]
+theorem death_gen_none (hp : p ^ 2 = 1) : death hp (gen R p (none : Option S)) = 1 := by
+  simpa using death_gen_none_mul_map_some (R := R) (S := S) hp 1
+
+/-- **The right contraction.** For `z` of superdegree `k`, the death of
+`map R p some z * gen R p none` is `p ^ k.val • z`. -/
+theorem death_map_some_mul_gen_none (hp : p ^ 2 = 1) {k : ZMod 2} {z : SkewExteriorAlgebra R p S}
+    (hz : z ∈ superGrading R p S k) :
+    death hp (map R p some z * gen R p none) = p ^ k.val • z := by
+  have hz' : map R p some z ∈ superGrading R p (Option S) k := map_mem_wordSpan (fun _ ↦ rfl) hz
+  rw [mul_eq_pow_smul_mul_of_mem_superGrading hz'
+    (TauCeti.GradedAlgebra.mem_wordSpan_self (gen R p) _ none), mul_one, map_smul,
+    death_gen_none_mul_map_some]
+
+/-! ### Extension of scalars -/
+
+section BaseChange
+
+variable {R' : Type*} [CommSemiring R'] [Algebra R R'] {p' : R'}
+
+/-- **The death commutes with extension of scalars.** -/
+theorem baseChangeEquiv_tmul_death (hp : p ^ 2 = 1) (hp' : algebraMap R R' p = p') (r : R')
+    (x : SkewExteriorAlgebra R p (Option S)) :
+    baseChangeEquiv hp' (r ⊗ₜ[R] death hp x) =
+      death (p := p') (by rw [← hp', ← map_pow, hp, map_one])
+        (baseChangeEquiv hp' (r ⊗ₜ[R] x)) := by
+  obtain ⟨⟨y, z⟩, rfl⟩ := (optionEquivProd hp).symm.surjective x
+  have h : r ⊗ₜ[R] (gen R p none * map R p some z) =
+      (1 ⊗ₜ[R] gen R p none) * (r ⊗ₜ[R] map R p some z) := by
+    rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul]
+  rw [optionEquivProd_symm_apply, death_map_some_add_gen_none_mul, TensorProduct.tmul_add, map_add,
+    h, map_mul, baseChangeEquiv_tmul_gen, one_smul, baseChangeEquiv_tmul_map,
+    baseChangeEquiv_tmul_map, death_map_some_add_gen_none_mul]
+
+end BaseChange
+
+end TauCeti.Khovanov.SkewExteriorAlgebra
