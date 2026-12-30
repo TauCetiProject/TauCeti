@@ -33,6 +33,8 @@ lie in `Γ`.
   core.
 * `Subgroup.strictLevel_pos`, `Subgroup.instNeZeroStrictLevel`: a finite-index subgroup has
   positive strict level.
+* `Subgroup.exists_mem_mul_lowerLeft_ne_zero`: if the strict level is positive, every coset `Γ g`
+  contains a matrix with nonzero lower-left entry.
 * `Subgroup.strictLevel_dvd_iff_forall_cuspTranslationOrbitWidth_dvd`,
   `Subgroup.strictLevel_eq_lcm_cuspTranslationOrbitWidth`: the strict level is the least common
   multiple of the widths of the cusp translation orbits.
@@ -118,6 +120,21 @@ theorem strictLevel_pos [Γ.FiniteIndex] : 0 < Γ.strictLevel :=
 instance instNeZeroStrictLevel (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex] :
     NeZero Γ.strictLevel :=
   ⟨Γ.strictLevel_pos.ne'⟩
+
+/-- If `Γ` has positive strict level, for instance finite index, then every coset `Γ g` contains a
+matrix with nonzero lower-left entry. So every cusp is `Γ`-equivalent to a finite one. -/
+theorem exists_mem_mul_lowerLeft_ne_zero (Γ : Subgroup SL(2, ℤ)) [NeZero Γ.strictLevel]
+    (g : SL(2, ℤ)) : ∃ γ ∈ Γ, (γ * g) 1 0 ≠ 0 := by
+  by_cases hg : g 1 0 = 0
+  · refine ⟨_, Γ.conj_T_pow_strictLevel_mem ModularGroup.S, ?_⟩
+    have ha : g 0 0 ≠ 0 := fun h ↦ by
+      have := (g : Matrix (Fin 2) (Fin 2) ℤ).det_fin_two
+      simp [hg, h] at this
+    have hT : ((ModularGroup.T ^ Γ.strictLevel : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) =
+        !![1, (Γ.strictLevel : ℤ); 0, 1] := by
+      exact_mod_cast ModularGroup.coe_T_zpow Γ.strictLevel
+    simp [hT, ModularGroup.coe_S, Matrix.mul_apply, Fin.sum_univ_two, hg, ha, NeZero.ne]
+  · exact ⟨1, Γ.one_mem, by rwa [one_mul]⟩
 
 /-- For a normal subgroup, the strict level divides `m` exactly when `T ^ m ∈ Γ`. -/
 theorem strictLevel_dvd_iff_of_normal [Γ.Normal] {m : ℕ} :

@@ -83,20 +83,17 @@ theorem isLeftDescent_diagramAut_iff :
 subgroup of `J` onto the standard parabolic subgroup of `e '' J`.** -/
 theorem map_parabolic_diagramAut (J : Set B) :
     (cs.parabolic J).map (cs.diagramAut e he : W →* W) = cs.parabolic (e '' J) := by
-  refine le_antisymm (Subgroup.map_le_iff_le_comap.mpr (cs.parabolic_le_iff.mpr fun i hi ↦ ?_))
-    (cs.parabolic_le_iff.mpr ?_)
-  · rw [Subgroup.mem_comap, MonoidHom.coe_ofClass, diagramAut_simple]
-    exact cs.simple_mem_parabolic (Set.mem_image_of_mem e hi)
-  · rintro _ ⟨i, hi, rfl⟩
-    exact ⟨cs.simple i, cs.simple_mem_parabolic hi, cs.diagramAut_simple e he i⟩
+  rw [← cs.map_parabolic_parabolicHom fun i i' ↦ (he i i').symm]
+  congr 1
+  ext w
+  rw [MonoidHom.coe_ofClass, diagramAut_apply]
 
 /-- The image of `w` under the automorphism induced by a diagram automorphism `e` lies in the
 standard parabolic subgroup of `e '' J` exactly when `w` lies in that of `J`. -/
 @[simp]
 theorem diagramAut_mem_parabolic_image_iff :
     cs.diagramAut e he w ∈ cs.parabolic (e '' J) ↔ w ∈ cs.parabolic J := by
-  rw [← cs.map_parabolic_diagramAut e he]
-  exact Subgroup.mem_map_iff_mem (cs.diagramAut e he).injective
+  rw [diagramAut_apply, parabolicHom_mem_parabolic_image_iff]
 
 /-- The image of `w` under the automorphism induced by a diagram automorphism `e` is a minimal
 coset representative for `e '' J` exactly when `w` is one for `J`. -/

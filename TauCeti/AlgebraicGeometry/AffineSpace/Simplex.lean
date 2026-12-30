@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicTopology.SimplicialObject.Basic
 public import TauCeti.AlgebraicGeometry.AffineSpace.Cubical
 import TauCeti.Algebra.Order.BigOperators.Group.LocallyFinite
 import TauCeti.AlgebraicGeometry.AffineSpace.Basic
+import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.Data.Fin.SuccAbove
@@ -42,8 +43,14 @@ face of the simplex is a section of such a projection, and is the closed subsche
   vertices, a closed immersion if the map is injective;
 * `AlgebraicGeometry.AffineSpace.algebraicSimplex`: the cosimplicial scheme of simplices;
 * `AlgebraicGeometry.AffineSpace.ker_simplexMap_succAbove`: the ideal sheaf of a face;
+* `AlgebraicGeometry.AffineSpace.mixedSimplexCoord`: the barycentric coordinates on an affine space
+  over a simplex;
+* `AlgebraicGeometry.AffineSpace.ker_map_simplexMap_succAbove`: the ideal sheaf of the affine space
+  over a face, in the affine space over the simplex;
 * `AlgebraicGeometry.AffineSpace.isPullback_simplexMap_succAbove`: a face whose vertex has only one
-  preimage under a map of vertices pulls back to a face.
+  preimage under a map of vertices pulls back to a face. In particular two different faces intersect
+  in a common face of both
+  (`AlgebraicGeometry.AffineSpace.isPullback_simplexMap_succAbove_succAbove`).
 
 ## References
 
@@ -222,6 +229,15 @@ lemma simplexMap_comp (φ : Fin (l + 1) → Fin (m + 1)) (ψ : Fin (m + 1) → F
     map_sum, Function.comp_apply]
   simp only [Finset.sum_fiberwise_eq_sum_filter, Finset.mem_filter_univ]
 
+/-- For affine spaces over simplices, inverse images under the maps induced by maps of vertices
+compose. -/
+lemma preimage_map_simplexMap_comp (σ : Type u) (φ : Fin (l + 1) → Fin (m + 1))
+    (ψ : Fin (m + 1) → Fin (n + 1)) (Z : Set 𝔸(σ; 𝔸(ULift.{u} (Fin n); S))) :
+    map σ (simplexMap S (ψ ∘ φ)) ⁻¹' Z =
+      map σ (simplexMap S φ) ⁻¹' (map σ (simplexMap S ψ) ⁻¹' Z) := by
+  ext y
+  simp only [← simplexMap_comp, map_comp, Set.mem_preimage, Scheme.Hom.comp_apply]
+
 /-- The morphisms of simplices induced by maps of vertices commute with change of base. -/
 @[reassoc]
 lemma map_simplexMap (φ : Fin (m + 1) → Fin (n + 1)) (f : S ⟶ T) :
@@ -397,6 +413,54 @@ lemma mem_range_simplexMap_succAbove_iff {i : Fin (n + 2)}
   (simplexMap S i.succAbove).mem_range_iff_of_ker_eq_ofIdealTop_span_singleton
     (ker_simplexMap_succAbove i)
 
+/-- The pullback of the barycentric coordinate `t_i` to the affine space over the algebraic
+`n`-simplex with coordinates indexed by `σ`. For `σ` with `m` elements this is a function on the
+product of the `m`-cube and the `n`-simplex, compatible with the faces and the projections of the
+cube by `cubeFace_appTop_mixedSimplexCoord` and `cubeForget_appTop_mixedSimplexCoord`. -/
+def mixedSimplexCoord (σ : Type u) (S : Scheme.{u}) (n : ℕ) (i : Fin (n + 1)) :
+    Γ(𝔸(σ; 𝔸(ULift.{u} (Fin n); S)), ⊤) :=
+  (𝔸(σ; 𝔸(ULift.{u} (Fin n); S)) ↘ 𝔸(ULift.{u} (Fin n); S)).appTop (simplexCoord S n i)
+
+/-- The barycentric coordinates on an affine space over a simplex are pulled back from the
+simplex. -/
+lemma mixedSimplexCoord_def (σ : Type u) (i : Fin (n + 1)) : mixedSimplexCoord σ S n i =
+    (𝔸(σ; 𝔸(ULift.{u} (Fin n); S)) ↘ 𝔸(ULift.{u} (Fin n); S)).appTop (simplexCoord S n i) :=
+  (rfl)
+
+/-- The barycentric coordinates of the simplex restrict to those on every face of the cube. -/
+@[simp]
+lemma cubeFace_appTop_mixedSimplexCoord (l : Fin (m + 1)) (a : Γ(𝔸(ULift.{u} (Fin n); S), ⊤))
+    (i : Fin (n + 1)) :
+    (cubeFace _ l a).appTop (mixedSimplexCoord (ULift.{u} (Fin (m + 1))) S n i) =
+      mixedSimplexCoord (ULift.{u} (Fin m)) S n i :=
+  cubeFace_appTop_over_appTop l a _
+
+/-- The barycentric coordinates of the simplex pull back to themselves along the coordinate
+projections of the cube. -/
+@[simp]
+lemma cubeForget_appTop_mixedSimplexCoord (l : Fin (m + 1)) (i : Fin (n + 1)) :
+    (cubeForget _ l).appTop (mixedSimplexCoord (ULift.{u} (Fin m)) S n i) =
+      mixedSimplexCoord (ULift.{u} (Fin (m + 1))) S n i :=
+  cubeForget_appTop_over_appTop l _
+
+/-- For affine spaces over simplices, the coordinate `t_i` pulls back to `t_j` if the vertex `i` has
+the single preimage `j` under the map of vertices. -/
+lemma map_simplexMap_appTop_mixedSimplexCoord_of_iff (σ : Type u) {φ : Fin (m + 1) → Fin (n + 1)}
+    {i : Fin (n + 1)} {j : Fin (m + 1)} (h : ∀ l, φ l = i ↔ l = j) :
+    (map σ (simplexMap S φ)).appTop (mixedSimplexCoord σ S n i) = mixedSimplexCoord σ S m j := by
+  rw [mixedSimplexCoord_def, mixedSimplexCoord_def,
+    ← simplexMap_appTop_simplexCoord_of_iff (S := S) h, ← CommRingCat.comp_apply,
+    ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, ← Scheme.Hom.comp_appTop, map_over]
+
+/-- For affine spaces over the simplex, the face opposite to the vertex `i` is cut out by the
+pullback of the barycentric coordinate `t_i`. -/
+lemma ker_map_simplexMap_succAbove (ι : Type u) (i : Fin (n + 2)) :
+    (map ι (simplexMap S i.succAbove)).ker =
+      Scheme.IdealSheafData.ofIdealTop (Ideal.span {mixedSimplexCoord ι S (n + 1) i}) := by
+  rw [Scheme.IdealSheafData.ker_eq_comap_of_isPullback _ (isPullback_map _),
+    ker_simplexMap_succAbove, Scheme.IdealSheafData.comap_ofIdealTop, Ideal.map_span,
+    Set.image_singleton, mixedSimplexCoord_def]
+
 /-- **Inverse images of faces.** If the vertex `j` has only the preimage `i` under a map `φ` of
 vertices, then the face opposite to `i` is the inverse image of the face opposite to `j`, as a
 scheme pullback. -/
@@ -410,5 +474,15 @@ lemma isPullback_simplexMap_succAbove {φ : Fin (m + 2) → Fin (n + 2)} {i : Fi
     Ideal.map_span, Set.image_singleton]
   exact congrArg (fun t ↦ Scheme.IdealSheafData.ofIdealTop (Ideal.span {t}))
     (simplexMap_appTop_simplexCoord_of_iff h)
+
+/-- **Intersections of two faces.** For `i ≤ l`, the faces of the simplex opposite to the vertices
+`l + 1` and `i` intersect in the face of the first opposite to `i`, which is the face of the second
+opposite to `l`. -/
+lemma isPullback_simplexMap_succAbove_succAbove {i l : Fin (n + 2)} (h : i ≤ l) :
+    IsPullback (simplexMap S i.succAbove) (simplexMap S l.succAbove)
+      (simplexMap S l.succ.succAbove) (simplexMap S i.castSucc.succAbove) :=
+  isPullback_simplexMap_succAbove (by simp [← Fin.succAbove_succ_of_le _ _ h])
+    -- The underlying maps of the cofaces are `succAbove`.
+    congr(⇑($(SimplexCategory.δ_comp_δ h)).toOrderHom)
 
 end AlgebraicGeometry.AffineSpace
