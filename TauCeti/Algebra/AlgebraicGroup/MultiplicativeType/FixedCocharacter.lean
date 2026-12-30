@@ -16,7 +16,8 @@ import TauCeti.LinearAlgebra.Basis.Basic
 
 Let `L` be a domain over a commutative ring `k`, let `σ` be an automorphism of `L` over `k`, and let
 `T = Spec H` be an affine group over `k` which becomes diagonalizable over `L`, with character group
-`X` over `L`. Let `o : Lˣ → ℤ` be a `σ`-invariant homomorphism, for instance a normalized valuation.
+`X` over `L`; assume that `L ⊗[k] H` is torsion-free over `L`, which is automatic if `L` is a field.
+Let `o : Lˣ → ℤ` be a `σ`-invariant homomorphism, for instance a normalized valuation.
 The cocharacter `χ ↦ o (χ(t))` of a point `t` in `T(k)` is fixed by `σ`. This file studies the
 resulting homomorphism from `T(k)` to the group `Hom(X, ℤ)^σ` of fixed cocharacters.
 
@@ -50,8 +51,8 @@ of `y ↦ y / σ(y)`.
   whether a cocharacter is fixed on generators of `X`.
 * `Module.Basis.mem_fixedCocharacters_iff_of_isCycleOn`,
   `Module.Basis.fixedCocharactersMulEquivOfIsCycleOn`: if `σ` permutes a basis of `X` in one cycle,
-  the fixed cocharacters are those which are constant on the basis, and they form an infinite cyclic
-  group.
+  the fixed cocharacters are those which are constant on the basis, and if the basis is nonempty,
+  they form an infinite cyclic group.
 
 ## References
 
@@ -78,6 +79,12 @@ noncomputable def fixedCocharacters (σ : L ≃ₐ[k] L) :
     Subgroup (Multiplicative (CocharacterGroup k L H)) :=
   fixedSubgroup (cocharacterAut H σ).toMultiplicative.toMonoidHom
 
+/-- The group of cocharacters fixed by `σ` is the fixed subgroup of the automorphism
+`cocharacterAut H σ`. -/
+theorem fixedCocharacters_eq_fixedSubgroup (σ : L ≃ₐ[k] L) :
+    fixedCocharacters H σ = fixedSubgroup (cocharacterAut H σ).toMultiplicative.toMonoidHom := by
+  rw [fixedCocharacters]
+
 variable {H} {σ : L ≃ₐ[k] L}
 
 /-- A cocharacter is fixed by `σ` exactly when the additive automorphism `cocharacterAut H σ` fixes
@@ -85,7 +92,8 @@ it. -/
 @[simp]
 theorem mem_fixedCocharacters_iff {l : Multiplicative (CocharacterGroup k L H)} :
     l ∈ fixedCocharacters H σ ↔ cocharacterAut H σ l.toAdd = l.toAdd := by
-  rw [fixedCocharacters, mem_fixedSubgroup, ← Multiplicative.toAdd.injective.eq_iff]
+  rw [fixedCocharacters_eq_fixedSubgroup, mem_fixedSubgroup,
+    ← Multiplicative.toAdd.injective.eq_iff]
   simp
 
 /-- A cocharacter is fixed by `σ` exactly when it has the same pairing with `σ χ` as with `χ`, for
@@ -142,8 +150,9 @@ theorem _root_.Module.Basis.mem_fixedCocharacters_iff_of_isCycleOn
   exact hl.trans ⟨fun h i j ↦ (he.2 (Set.mem_univ i) (Set.mem_univ j)).apply_eq_of_apply_eq
     (f := fun i ↦ l.toAdd (b i)) h, fun h i ↦ h _ _⟩
 
-/-- If `σ` permutes a basis of the character group in one cycle, the group of fixed cocharacters is
-infinite cyclic: a fixed cocharacter is given by its value on any one member of the basis. -/
+/-- If `σ` permutes a nonempty basis of the character group in one cycle, the group of fixed
+cocharacters is infinite cyclic: a fixed cocharacter is given by its value on any one member `b i`
+of the basis. -/
 noncomputable def _root_.Module.Basis.fixedCocharactersMulEquivOfIsCycleOn (i : ι) :
     fixedCocharacters H σ ≃* Multiplicative ℤ where
   toFun l := .ofAdd ((l : Multiplicative (CocharacterGroup k L H)).toAdd (b i))

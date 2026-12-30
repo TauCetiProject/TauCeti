@@ -14,8 +14,9 @@ import TauCeti.Topology.Algebra.PointTopology.Group
 # Continuity and bounds for the values of characters over a splitting algebra
 
 Let `T = Spec H` be an affine group over `k` which becomes diagonalizable over `L`, and let `X` be
-the group of its characters over `L`. A point of `T` with values in an `L`-algebra `A` is a
-homomorphism `X →* Aˣ` (`TauCeti.MultiplicativeType.splitPointsMulEquiv`). This file shows that the
+the group of its characters over `L`. Assume that `L` has no zero divisors and that `L ⊗[k] H` is
+torsion-free over `L`. Then the points of `T` with values in an `L`-algebra `A` correspond to the
+homomorphisms `X →* Aˣ` (`TauCeti.MultiplicativeType.splitPointsMulEquiv`). This file shows that the
 value of a character at a point depends continuously on the point, and that bounds for the values of
 all characters give bounds for the values of every function on `T`.
 

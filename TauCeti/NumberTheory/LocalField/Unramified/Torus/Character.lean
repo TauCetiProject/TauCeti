@@ -93,6 +93,12 @@ noncomputable def torusValuation :
     WithConv (H →ₐ[E] E) →* fixedCocharacters H (frobenius E) :=
   fixedCocharacterOfPoint hsplit normalizedValuation_comp_frobenius
 
+/-- The valuation of rational points is the homomorphism `fixedCocharacterOfPoint` given by the
+normalized valuation of `Breve E`. -/
+theorem torusValuation_def :
+    torusValuation hsplit = fixedCocharacterOfPoint hsplit normalizedValuation_comp_frobenius := by
+  rw [torusValuation]
+
 /-- The pairing of the valuation of `t` with a character `χ` is the normalized valuation of
 `χ(t)`. -/
 @[simp]
@@ -101,7 +107,7 @@ theorem toAdd_torusValuation_apply_ofMul (t : WithConv (H →ₐ[E] E))
     (torusValuation hsplit t : Multiplicative (CocharacterGroup E (Breve E) H)).toAdd (.ofMul χ) =
       ((valuation (Breve E)).normalizedValuation (splitPointsMulEquiv (Breve E) hsplit
         (AlgHom.mapValue (Algebra.ofId E (Breve E)) t) χ)).toAdd := by
-  rw [torusValuation, coe_fixedCocharacterOfPoint, toAdd_cocharacterOfPoint_apply_ofMul]
+  rw [torusValuation_def, coe_fixedCocharacterOfPoint, toAdd_cocharacterOfPoint_apply_ofMul]
 
 /-- For a character `χ` defined over `E`, the pairing of the valuation of `t` with `χ` is the
 normalized valuation in `E` of the value `χ(t)`, that is, `characterValuation E H E t χ`. -/
@@ -122,7 +128,7 @@ theorem mem_ker_torusValuation_iff {t : WithConv (H →ₐ[E] E)} :
     t ∈ (torusValuation hsplit).ker ↔ ∀ χ : CharacterGroup E (Breve E) H,
       valuation (Breve E) (splitPointsMulEquiv (Breve E) hsplit
         (AlgHom.mapValue (Algebra.ofId E (Breve E)) t) χ : Breve E) = 1 := by
-  simp only [MonoidHom.mem_ker, torusValuation, fixedCocharacterOfPoint_eq_one_iff,
+  simp only [MonoidHom.mem_ker, torusValuation_def, fixedCocharacterOfPoint_eq_one_iff,
     Valuation.normalizedValuation_eq_one_iff]
 
 /-- For a uniformizer `π` of `E`, the valuation of the rational point `λ(π)` is `λ`. -/
@@ -130,7 +136,7 @@ theorem mem_ker_torusValuation_iff {t : WithConv (H →ₐ[E] E)} :
 theorem torusValuation_pointOfFixedCocharacter {π : Eˣ} (hπ : IsUniformizer E π)
     (l : fixedCocharacters H (frobenius E)) :
     torusValuation hsplit (pointOfFixedCocharacter hsplit (fixedPoints_frobenius E) π l) = l := by
-  rw [torusValuation, fixedCocharacterOfPoint_pointOfFixedCocharacter hsplit _ _
+  rw [torusValuation_def, fixedCocharacterOfPoint_pointOfFixedCocharacter hsplit _ _
     (normalizedValuation_algebraMap_of_isUniformizer hπ)]
 
 /-- Every Frobenius-fixed cocharacter is the valuation of a rational point. -/
@@ -151,7 +157,7 @@ theorem torusValuation_mapDomain {H' : Type*} [CommRing H'] [HopfAlgebra E H']
     (hsplit' : SplitsOver E (Breve E) H') (φ : H →ₐc[E] H') (t : WithConv (H' →ₐ[E] E)) :
     torusValuation hsplit (BialgHom.mapDomain φ t) =
       φ.fixedCocharactersMap (frobenius E) (torusValuation hsplit' t) := by
-  rw [torusValuation, torusValuation, fixedCocharacterOfPoint_mapDomain hsplit _ hsplit']
+  rw [torusValuation_def, torusValuation_def, fixedCocharacterOfPoint_mapDomain hsplit _ hsplit']
 
 /-! ### The kernel of the valuation -/
 
