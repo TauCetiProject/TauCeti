@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Group.ClosedSubgroup
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Conjugacy
+public import TauCeti.Topology.Algebra.Group.ClosedSubgroup.Membership
 import TauCeti.Analysis.Complex.Circle.Torsion
 
 /-!
@@ -61,19 +62,11 @@ theorem toSubgroup_detPowKer (a : ℕ) :
     (detPowKer n a).toSubgroup = ((powMonoidHom a).comp detCircle).ker :=
   (rfl)
 
-/-- Membership in the underlying subgroup of `detPowKer n a`, the form carried by the elements of
-the type `(detPowKer n a).toSubgroup`. -/
-@[simp]
-theorem mem_toSubgroup_detPowKer_iff {a : ℕ} {g : unitaryGroup n ℂ} :
-    g ∈ (detPowKer n a).toSubgroup ↔ (g : Matrix n n ℂ).det ^ a = 1 := by
-  rw [toSubgroup_detPowKer, MonoidHom.mem_ker, MonoidHom.comp_apply, powMonoidHom_apply,
-    ← coe_detCircle, ← Circle.coe_pow, Circle.coe_eq_one]
-
 @[simp]
 theorem mem_detPowKer_iff {a : ℕ} {g : unitaryGroup n ℂ} :
-    g ∈ detPowKer n a ↔ (g : Matrix n n ℂ).det ^ a = 1 :=
-  -- Membership in a closed subgroup is by definition membership in its underlying subgroup.
-  mem_toSubgroup_detPowKer_iff
+    g ∈ detPowKer n a ↔ (g : Matrix n n ℂ).det ^ a = 1 := by
+  rw [← ClosedSubgroup.mem_toSubgroup, toSubgroup_detPowKer, MonoidHom.mem_ker,
+    MonoidHom.comp_apply, powMonoidHom_apply, ← coe_detCircle, ← Circle.coe_pow, Circle.coe_eq_one]
 
 instance normal_toSubgroup_detPowKer (a : ℕ) : (detPowKer n a).toSubgroup.Normal := by
   rw [toSubgroup_detPowKer]
@@ -90,12 +83,12 @@ theorem toSubgroup_detPowKer_zero : (detPowKer n 0).toSubgroup = ⊤ := by
 theorem toSubgroup_detPowKer_one :
     (detPowKer n 1).toSubgroup = (detCircle : unitaryGroup n ℂ →* Circle).ker := by
   ext g
-  rw [mem_toSubgroup_detPowKer_iff, pow_one, mem_ker_detCircle_iff]
+  rw [ClosedSubgroup.mem_toSubgroup, mem_detPowKer_iff, pow_one, mem_ker_detCircle_iff]
 
 /-- The groups `detPowKer n a` contain `SU(n)`. -/
 theorem ker_detCircle_le_toSubgroup_detPowKer (a : ℕ) :
     (detCircle : unitaryGroup n ℂ →* Circle).ker ≤ (detPowKer n a).toSubgroup := fun g hg ↦ by
-  rw [mem_toSubgroup_detPowKer_iff, mem_ker_detCircle_iff.mp hg, one_pow]
+  rw [ClosedSubgroup.mem_toSubgroup, mem_detPowKer_iff, mem_ker_detCircle_iff.mp hg, one_pow]
 
 /-- If `a` divides `b`, then `detPowKer n a` is contained in `detPowKer n b`. -/
 theorem detPowKer_le_of_dvd {a b : ℕ} (h : a ∣ b) : detPowKer n a ≤ detPowKer n b := by
@@ -119,6 +112,7 @@ theorem detPowKer_le_detPowKer_iff [Nonempty n] {a b : ℕ} :
 
 /-- Two elements of `detPowKer n a` are conjugate in that group exactly when they are conjugate in
 `GL_n(ℂ)`. -/
+@[simp high] -- before `isConj_toUnits_iff`, which also applies to the left-hand side
 theorem isConj_toUnits_coe_iff {a : ℕ} {x y : (detPowKer n a).toSubgroup} :
     IsConj (Unitary.toUnits (x : unitaryGroup n ℂ)) (Unitary.toUnits (y : unitaryGroup n ℂ)) ↔
       IsConj x y :=
@@ -137,7 +131,8 @@ theorem existsUnique_conjClasses_detPowKer {a : ℕ} {M : GL n ℂ}
   obtain ⟨g, hg⟩ := exists_isConj_toUnits_iff.mpr ⟨hss, hroots⟩
   have hgdet : (g : Matrix n n ℂ).det = (M : Matrix n n ℂ).det :=
     isConj_iff_eq.mp ((detMonoidHom.comp (Units.coeHom _)).map_isConj hg)
-  let g' : (detPowKer n a).toSubgroup := ⟨g, mem_toSubgroup_detPowKer_iff.mpr (hgdet ▸ hdet)⟩
+  let g' : (detPowKer n a).toSubgroup :=
+    ⟨g, ClosedSubgroup.mem_toSubgroup.mpr (mem_detPowKer_iff.mpr (hgdet ▸ hdet))⟩
   have key (h : (detPowKer n a).toSubgroup) :
       ConjClasses.mk h = ConjClasses.mk g' ↔
         IsConj (Unitary.toUnits (h : unitaryGroup n ℂ)) M := by
@@ -162,6 +157,7 @@ variable {a : ℕ} {M N : GL n ℂ} (hss : Module.End.IsSemisimple (M : Matrix n
 
 /-- An element of `detPowKer n a` lies in the class of `M` exactly when it is conjugate to `M` in
 `GL_n(ℂ)`. -/
+@[simp]
 theorem mk_eq_detPowKerConjClass_iff {g : (detPowKer n a).toSubgroup} :
     ConjClasses.mk g = detPowKerConjClass hss hroots hdet ↔
       IsConj (Unitary.toUnits (g : unitaryGroup n ℂ)) M :=
@@ -176,6 +172,7 @@ theorem mk_eq_detPowKerConjClass_iff_charpoly_eq {g : (detPowKer n a).toSubgroup
 
 /-- The classes of two matrices in `detPowKer n a` agree exactly when the matrices have the same
 characteristic polynomial. -/
+@[simp]
 theorem detPowKerConjClass_eq_detPowKerConjClass_iff
     (hss' : Module.End.IsSemisimple (N : Matrix n n ℂ).toLin')
     (hroots' : ∀ μ ∈ (N : Matrix n n ℂ).charpoly.roots, ‖μ‖ = 1)

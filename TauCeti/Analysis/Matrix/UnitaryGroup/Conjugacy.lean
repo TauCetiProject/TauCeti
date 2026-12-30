@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.Analysis.Matrix.Normal
 import TauCeti.GroupTheory.GroupAction.ConjAct.NormalSubgroup
 import TauCeti.LinearAlgebra.Eigenspace.Diagonalizable
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Enumeration
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Normal
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Semisimple
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Projective
 import TauCeti.RingTheory.Polynomial.Roots
@@ -65,21 +65,28 @@ theorem isConj_coe_iff_of_ker_detCircle_le {H : Subgroup (unitaryGroup n ℂ)}
   Subgroup.isConj_coe_iff_of_sup_center_eq_top <|
     top_le_iff.mp (ker_detCircle_sup_center.ge.trans (sup_le_sup_right hH _))
 
+open scoped ComplexOrder in
+/-- A unitary matrix is semisimple. -/
+private theorem isSemisimple_toLin' (g : unitaryGroup n ℂ) :
+    Module.End.IsSemisimple (g : Matrix n n ℂ).toLin' :=
+  have : IsProperStar (Matrix n n ℂ) := ⟨conjTranspose_mul_self_eq_zero.mp⟩
+  isSemisimple_toLin'_of_isStarNormal _
+
 /-- A unitary matrix is conjugate in `GL_n(ℂ)` to a semisimple matrix exactly when the two have the
 same characteristic polynomial. -/
 theorem isConj_toUnits_iff_charpoly_eq {g : unitaryGroup n ℂ} {M : GL n ℂ}
     (hM : Module.End.IsSemisimple (M : Matrix n n ℂ).toLin') :
     IsConj (Unitary.toUnits g) M ↔
       (g : Matrix n n ℂ).charpoly = (M : Matrix n n ℂ).charpoly :=
-  GeneralLinearGroup.isConj_iff_charpoly_eq_of_isSemisimple _
-    (isSemisimple_toLin'_of_isStarNormal (g : Matrix n n ℂ)) hM
+  GeneralLinearGroup.isConj_iff_charpoly_eq_of_isSemisimple _ (isSemisimple_toLin' g) hM
 
 /-- Two unitary matrices are conjugate in `GL_n(ℂ)` exactly when they are conjugate in `U(n)`. -/
+@[simp 1100] -- before `isConj_iff`, which also applies to the left-hand side
 theorem isConj_toUnits_iff {x y : unitaryGroup n ℂ} :
     IsConj (Unitary.toUnits x) (Unitary.toUnits y) ↔ IsConj x y := by
   have hy : Module.End.IsSemisimple (Unitary.toUnits y : Matrix n n ℂ).toLin' := by
     rw [Unitary.val_toUnits_apply]
-    exact isSemisimple_toLin'_of_isStarNormal _
+    exact isSemisimple_toLin' y
   rw [isConj_toUnits_iff_charpoly_eq hy, Unitary.val_toUnits_apply, isConj_iff_charpoly_eq]
 
 /-- An invertible complex matrix is conjugate to a unitary matrix exactly when it is semisimple and

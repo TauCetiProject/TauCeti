@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.FieldDivision
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.RingTheory.Radical.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Algebra.Star.Aeval
@@ -23,6 +24,7 @@ the case `p = M.charpoly` of `IsStarNormal.aeval_radical_eq_zero`, by the Cayley
 
 * `Matrix.aeval_self_radical_charpoly`: a normal matrix is killed by the radical of its
   characteristic polynomial.
+* `Matrix.isSemisimple_toLin'_of_isStarNormal`: a normal matrix is semisimple.
 -/
 
 public section
@@ -31,13 +33,22 @@ open Polynomial
 
 namespace Matrix
 
-variable {K n : Type*} [Field K] [StarRing K] [DecidableEq K] [Fintype n] [DecidableEq n]
+variable {K n : Type*} [Field K] [StarRing K] [Fintype n] [DecidableEq n]
   [IsProperStar (Matrix n n K)]
 
 /-- If the conjugate transpose on `Matrix n n K` is proper, a normal matrix `M` is killed by the
 radical of its characteristic polynomial. -/
-theorem aeval_self_radical_charpoly (M : Matrix n n K) [IsStarNormal M] :
+theorem aeval_self_radical_charpoly [DecidableEq K] (M : Matrix n n K) [IsStarNormal M] :
     aeval M (UniqueFactorizationMonoid.radical M.charpoly) = 0 :=
   IsStarNormal.aeval_radical_eq_zero M.charpoly_monic.ne_zero (aeval_self_charpoly M)
+
+/-- If the conjugate transpose on `Matrix n n K` is proper, a normal matrix is semisimple. -/
+theorem isSemisimple_toLin'_of_isStarNormal (M : Matrix n n K) [IsStarNormal M] :
+    Module.End.IsSemisimple M.toLin' := by
+  classical
+  refine Module.End.isSemisimple_of_squarefree_aeval_eq_zero
+    (UniqueFactorizationMonoid.squarefree_radical (a := M.charpoly)) ?_
+  exact (aeval_algHom_apply toLinAlgEquiv' M _).trans <| by
+    rw [aeval_self_radical_charpoly, map_zero]
 
 end Matrix

@@ -78,14 +78,6 @@ theorem mem_ofHeckeCharacter_iff {g : U d} :
     g ∈ ofHeckeCharacter d ψ ↔ (g : Matrix (Fin d) (Fin d) ℂ).det ^ orderOf ψ = 1 :=
   UnitaryGroup.mem_detPowKer_iff
 
-/-- Membership in the underlying subgroup of the Sato–Tate group, the form carried by the elements
-of the type `(ofHeckeCharacter d ψ).toSubgroup`. -/
-@[simp]
-theorem mem_toSubgroup_ofHeckeCharacter_iff {g : U d} :
-    g ∈ (ofHeckeCharacter d ψ).toSubgroup ↔
-      (g : Matrix (Fin d) (Fin d) ℂ).det ^ orderOf ψ = 1 := by
-  rw [ofHeckeCharacter_def, UnitaryGroup.mem_toSubgroup_detPowKer_iff]
-
 /-- The Sato–Tate group of a Hecke character of infinite order is the whole unitary group. -/
 theorem toSubgroup_ofHeckeCharacter_of_not_isFiniteOrder (hψ : ¬ψ.IsFiniteOrder) :
     (ofHeckeCharacter d ψ).toSubgroup = ⊤ := by
@@ -110,10 +102,10 @@ instance normal_toSubgroup_ofHeckeCharacter : (ofHeckeCharacter d ψ).toSubgroup
 
 /-- Two elements of the Sato–Tate group of a Hecke character are conjugate in that group exactly
 when they are conjugate in `GL_d(ℂ)`. -/
+@[simp high] -- before `UnitaryGroup.isConj_toUnits_iff`, which also applies to the left-hand side
 theorem isConj_toUnits_coe_iff {g h : (ofHeckeCharacter d ψ).toSubgroup} :
     IsConj (Unitary.toUnits (g : U d)) (Unitary.toUnits (h : U d)) ↔ IsConj g h :=
-  UnitaryGroup.isConj_toUnits_iff.trans <|
-    UnitaryGroup.isConj_coe_iff_of_ker_detCircle_le ker_detCircle_le_toSubgroup_ofHeckeCharacter
+  UnitaryGroup.isConj_toUnits_coe_iff (n := Fin d) (a := orderOf ψ)
 
 /-! ### The conjugacy class of a normalized Frobenius matrix -/
 
@@ -147,6 +139,7 @@ variable (hss : Module.End.IsSemisimple (M : Matrix (Fin d) (Fin d) ℂ).toLin')
 
 /-- An element of the Sato–Tate group lies in the Frobenius class of `M` exactly when it is
 conjugate to `M` in `GL_d(ℂ)`. -/
+@[simp]
 theorem mk_eq_frobeniusClass_iff {g : (ofHeckeCharacter d ψ).toSubgroup} :
     ConjClasses.mk g = frobeniusClass hss hroots hdet ↔
       IsConj (Unitary.toUnits (g : U d)) M :=
@@ -162,6 +155,7 @@ theorem mk_eq_frobeniusClass_iff_charpoly_eq {g : (ofHeckeCharacter d ψ).toSubg
 
 /-- Two Frobenius classes for the same Hecke character agree exactly when the matrices have the same
 characteristic polynomial. -/
+@[simp]
 theorem frobeniusClass_eq_frobeniusClass_iff
     (hss' : Module.End.IsSemisimple (N : Matrix (Fin d) (Fin d) ℂ).toLin')
     (hroots' : ∀ μ ∈ (N : Matrix (Fin d) (Fin d) ℂ).charpoly.roots, ‖μ‖ = 1)
