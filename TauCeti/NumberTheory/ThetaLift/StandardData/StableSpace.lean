@@ -21,6 +21,7 @@ import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
+import TauCeti.RepresentationTheory.Smooth.CompactSupport.MatrixReading
 import TauCeti.RingTheory.Jacobson.Semilocal
 import TauCeti.Topology.Algebra.Module.Nakayama
 import TauCeti.Topology.Instances.Matrix.LocallyConstant
@@ -357,20 +358,6 @@ section CompactSupport
 variable [T2Space A] {a b n : Type*} [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
   [Fintype n] [DecidableEq n]
 
-omit [TopologicalSpace A] [IsTopologicalRing A] [T2Space A] in
-/-- Read along `σ : b ⊕ a ≃ n`, the action of `(g' ⊗ 1)⁻¹` on `n × b` vectors, for `g'` the
-inverse of the reindexed `g`, is left multiplication of `(b ⊕ a) × b` matrices by `g`. -/
-private theorem kroneckerHom_inv_smul (σ : b ⊕ a ≃ n) (g : GL (b ⊕ a) A)
-    (y : Matrix (b ⊕ a) b A) :
-    (kroneckerHom ((GeneralLinearGroup.reindex A σ g)⁻¹, (1 : GL b A)))⁻¹ •
-        (fun i : n × b ↦ y (σ.symm i.1) i.2) =
-      fun i : n × b ↦ (g.val * y) (σ.symm i.1) i.2 := by
-  rw [← map_inv, Prod.inv_mk, inv_inv, inv_one]
-  funext i
-  simp [Units.smul_def, Matrix.smul_eq_mulVec, mulVec, dotProduct, Fintype.sum_prod_type,
-    kroneckerMap_apply, Matrix.mul_apply, GeneralLinearGroup.reindex, ← σ.sum_comp,
-    Matrix.one_apply]
-
 /-- **Matched functions in a stable space of functions with compact support.** Let `O` be a compact
 subring of a Hausdorff commutative topological ring `A`, let `ϖ` be a unit of `A` whose powers tend
 to `0`, and let `σ : b ⊕ a ≃ n`. Let `N` be a space of locally constant functions with compact
@@ -392,29 +379,25 @@ theorem mem_of_areMatrixPartners_of_compactlySupported (hOc : IsCompact (O : Set
     (hsx' : Ψs.val (fun i ↦ x.map Subtype.val (σ.symm i.1) i.2) ≠ 0)
     {Φ : Matrix a (b ⊕ a) A → ℂ} {Ψ : LocallyConstant.compactlySupported ℂ (n × b → A) ℂ}
     (hm : O.AreMatrixPartners χ Φ fun y ↦ Ψ.val fun i ↦ y (σ.symm i.1) i.2) : Ψ ∈ N := by
-  let re (y : Matrix (b ⊕ a) b A) : n × b → A := fun i ↦ y (σ.symm i.1) i.2
-  have hre : Continuous re := by fun_prop
-  let R : LocallyConstant.compactlySupported ℂ (n × b → A) ℂ →ₗ[ℂ]
-      (Matrix (b ⊕ a) b A → ℂ) :=
-    { toFun Ψ y := Ψ.val (re y)
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
-  -- `R` is defined by this formula
-  have hR_apply (Ψ' : LocallyConstant.compactlySupported ℂ (n × b → A) ℂ)
-      (y : Matrix (b ⊕ a) b A) : R Ψ' y = Ψ'.val (re y) := rfl
-  have hR_inj : Function.Injective R := fun Ψ Ψ' h ↦ Subtype.ext <| LocallyConstant.ext fun v ↦ by
-    have h' := congrFun h (Matrix.of fun c l ↦ v (σ c, l))
-    simpa [hR_apply, re] using h'
-  have hR_lc (Ψ' : LocallyConstant.compactlySupported ℂ (n × b → A) ℂ) : IsLocallyConstant (R Ψ') :=
-    Ψ'.val.isLocallyConstant.comp_continuous hre
-  have hP (g : GL (b ⊕ a) A) (f : Matrix (b ⊕ a) b A → ℂ) (hf : f ∈ N.map R) :
-      (fun y ↦ f (g.val * y)) ∈ N.map R := by
+  have hP (g : GL (b ⊕ a) A) (f : Matrix (b ⊕ a) b A → ℂ)
+      (hf : f ∈ N.map (TauCeti.matrixReading ℂ ℂ σ (.refl b))) :
+      (fun y ↦ f (g.val * y)) ∈ N.map (TauCeti.matrixReading ℂ ℂ σ (.refl b)) := by
     obtain ⟨Ψ', hΨ', rfl⟩ := hf
-    refine ⟨_, hN (GeneralLinearGroup.reindex A σ g)⁻¹ Ψ' hΨ', funext fun y ↦ ?_⟩
-    rw [hR_apply, hR_apply, TauCeti.compactlySupportedRep_apply_coe, kroneckerHom_inv_smul]
-  obtain ⟨Ψ', hΨ', h⟩ := mem_of_areMatrixPartners_of_standardColDatum hOc hϖ hP hm (hR_lc Ψ) hj
-    (p := R Ψs) (Submodule.mem_map_of_mem hΨs) (hR_lc Ψs) hs hsx'
-  rwa [← hR_inj h]
+    refine ⟨_, hN (GeneralLinearGroup.reindex A σ g)⁻¹ Ψ' hΨ', ?_⟩
+    rw [TauCeti.matrixReading_compactlySupportedRep_left, map_inv, inv_inv, ← symm_reindex,
+      MulEquiv.symm_apply_apply]
+  have hr : (fun y ↦ Ψ.val fun i ↦ y (σ.symm i.1) i.2) = TauCeti.matrixReading ℂ ℂ σ (.refl b) Ψ :=
+    funext fun y ↦ by
+      simpa only [Equiv.refl_symm, Equiv.refl_apply] using
+        (TauCeti.matrixReading_apply σ (.refl b) Ψ y).symm
+  rw [hr] at hm
+  obtain ⟨Ψ', hΨ', h⟩ := mem_of_areMatrixPartners_of_standardColDatum hOc hϖ hP hm
+    (TauCeti.isLocallyConstant_matrixReading σ (.refl b) Ψ) hj
+    (p := TauCeti.matrixReading ℂ ℂ σ (.refl b) Ψs)
+    (Submodule.mem_map_of_mem hΨs) (TauCeti.isLocallyConstant_matrixReading σ (.refl b) Ψs)
+    (by simpa only [TauCeti.matrixReading_apply, Equiv.refl_symm, Equiv.refl_apply] using hs)
+    (by simpa only [TauCeti.matrixReading_apply, Equiv.refl_symm, Equiv.refl_apply] using hsx')
+  rwa [← TauCeti.matrixReading_injective σ (.refl b) h]
 
 end CompactSupport
 

@@ -52,6 +52,9 @@ whose theta integrals are the constant terms of theta integrals along an isotrop
   matrices `x` with `L xᵀ = 1` for some `L`, `D(v, Ψ)` is target-bounded.
 * `TauCeti.WeilData.localThetaIntegral_add_left`: for a finite measure, `v` of finite moments and
   `Ψ`, `Ψ'` supported on matrices `x` with `L xᵀ = 1` for some `L`, `I(v, Ψ)` is additive in `Ψ`.
+* `TauCeti.WeilData.exists_linearMap_eq_thetaIntegral_localDatum`: under these hypotheses, and for
+  any two characters of the pair, the theta integral of `D(v, Ψ)` is the value of a linear map of
+  `Ψ`.
 * `TauCeti.WeilData.integrable_pairTheta_localDatum`: integrability of the kernel on `G(t) × Y`.
 * `TauCeti.WeilData.localThetaIntegral_integral`: the theta integral of an integral of Fock vectors
   is the integral of the theta integrals.
@@ -68,7 +71,7 @@ The bound on the kernel and the theta integral of an integral of Fock vectors ar
 `New.Exchange.integrable_theta_cone` and `New.Exchange.integral_coneKernel` in
 `src/Lib/SiegelWeil/Tower/LargeSideConstantTerm.lean` of the same repository. There the family of
 Fock vectors is the integrand of a cone integral and `Ψ` is a standard row datum; here both are
-arbitrary. Target-boundedness and additivity are adapted from
+arbitrary. Target-boundedness, additivity and the linear map are adapted from
 `New.Exchange.exists_linear_thetaLarge` in
 `src/New/Determinant/Exchange/EquivariantDifference.lean` of the same repository, where the theta
 integral is extended to a linear map of the datum.
@@ -235,6 +238,31 @@ theorem localThetaIntegral_add_left {Ψ Ψ' : LocallyConstant.compactlySupported
     (W.isTargetBounded_localDatum a a h₄ h₇ hθ hc h hΨ hv).thetaIntegral_add μ
       (W.isTargetBounded_localDatum a a h₄ h₇ hθ hc h hΨ' hv),
     localThetaIntegral_def, localThetaIntegral_def]
+
+include hθ in
+/-- **Theta integrals of local data as a linear map of the function.** For a finite measure and a
+Fock vector `v` of finite moments, some linear map of `Ψ` agrees with the theta integral of the
+local datum `D(v, Ψ)`, for the kernel of the pair with characters `a` and `b`, on the functions `Ψ`
+supported on `m × n` matrices `x` with `L xᵀ = 1` for some `L`. -/
+theorem exists_linearMap_eq_thetaIntegral_localDatum
+    {v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s))}
+    (hv : Fock.HasFiniteMoments v) :
+    ∃ Λ : LocallyConstant.compactlySupported ℂ (m × n → F) ℂ →ₗ[ℂ] adelicUnitaryGroup E s → ℂ,
+      ∀ Ψ, (∀ x, Ψ.val x ≠ 0 → ∃ L : Matrix m n F, L * (of (Function.curry x))ᵀ = 1) →
+        Λ Ψ = (W.pairThetaKernel a b h₄ h₇ hθ).thetaIntegral μ
+          (W.localDatum (pairSigns t s) hc h Ψ v) := by
+  obtain ⟨Λ, hΛ⟩ := (W.pairThetaKernel a b h₄ h₇ hθ).exists_linearMap_eq_thetaIntegral μ
+  -- the local datum is linear in `Ψ`
+  let D : LocallyConstant.compactlySupported ℂ (m × n → F) ℂ →ₗ[ℂ]
+      W.spaceOfData (pairSigns t s) :=
+    { toFun Ψ := W.localDatum (pairSigns t s) hc h Ψ v
+      map_add' Ψ Ψ' := W.localDatum_add_left _ hc h Ψ Ψ' v
+      map_smul' c Ψ := W.localDatum_smul_left _ hc h Ψ c v }
+  have hD (Ψ) : D Ψ = W.localDatum (pairSigns t s) hc h Ψ v := by
+    simp only [D, LinearMap.coe_mk, AddHom.coe_mk]
+  refine ⟨Λ ∘ₗ D, fun Ψ hΨ ↦ ?_⟩
+  rw [LinearMap.comp_apply, hD]
+  exact hΛ _ (W.isTargetBounded_localDatum a b h₄ h₇ hθ hc h hΨ hv)
 
 end Add
 
