@@ -61,8 +61,9 @@ additional assumption, not implied by those of the a priori bound.
 * `TauCeti.SymplecticForm.floerMatrix_submatrix_periodicOrbitsInClosedBallEquiv`,
   `TauCeti.SymplecticForm.hamiltonianAction_lt_of_floerMatrix_ne_zero_of_closedBall_subset`: if
   moreover `ω(v, J₀ w) = ⟪v, w⟫` and the slope is a constant that is not an integer multiple of `π`,
-  the Floer matrix of every set containing the ball is that of the ball, and its nonzero entries
-  raise the action, also when the set is not compact.
+  the Floer matrix of every set containing the ball is that of the ball. If `H` is also one-periodic
+  in time and `J` is tamed by `ω` everywhere, its nonzero entries raise the action, also when the
+  set is not compact.
 * `TauCeti.SymplecticForm.nonempty_chartedSpace_connectingModuliSpace_univ`,
   `TauCeti.SymplecticForm.finite_connectingModuliSpace_univ_of_orbitConleyZehnderIndex_eq`: the
   moduli space of all connecting trajectories between two orbits in the ball, without a condition
@@ -364,10 +365,11 @@ theorem floerMatrix_submatrix_periodicOrbitsInClosedBallEquiv
   exact floerMatrix_submatrix_inclusion (a := fun _ ↦ a) hHR hJ hJx hJt hK
 
 /-- **The Floer differential raises the action.** Let `ω(v, J₀ w) = ⟪v, w⟫` for an almost complex
-structure `J₀`. For a Hamiltonian which is `a ‖x‖² + b(t)` outside the ball of radius `R`, with `a`
-not an integer multiple of `π`, and almost complex structures tamed by `ω` and of contact type
-outside the ball, a nonzero entry of the Floer matrix of a set `K` containing the ball raises the
-action. The set `K` need not be compact; it can be all of `V`. -/
+structure `J₀`. For a Hamiltonian which is one-periodic in time and equal to `a ‖x‖² + b(t)` outside
+the ball of radius `R`, with `a` not an integer multiple of `π`, and almost complex structures which
+are tamed by `ω` everywhere and of contact type outside the ball, a nonzero entry of the Floer
+matrix of a set `K` containing the ball raises the action. The set `K` need not be compact; it can
+be all of `V`. -/
 theorem hamiltonianAction_lt_of_floerMatrix_ne_zero_of_closedBall_subset (hHper : Periodic H 1)
     (hJ : ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
     (hJx : ∀ t x, R < ‖x‖ → ∀ v, ⟪x, J t x v⟫ = -ω x v) (hJt : ∀ t x, ω.Tames (J t x))

@@ -35,8 +35,9 @@ contained in the ball is an orbit of `a ‖x‖²`, whose flow at time one is th
 * `TauCeti.SymplecticForm.periodicOrbitsIn_eq_of_closedBall_subset`: under the same assumptions,
   the one-periodic orbits in a set containing the ball are those in the ball, so the two sets of
   orbits are in bijection (`TauCeti.SymplecticForm.periodicOrbitsInClosedBallEquiv`).
-* `TauCeti.SymplecticForm.finite_periodicOrbitsIn_of_eq_mul_norm_sq_add`: if moreover the orbits
-  are nondegenerate, there are finitely many of them, in any set.
+* `TauCeti.SymplecticForm.finite_periodicOrbitsIn_of_eq_mul_norm_sq_add`: if moreover the
+  suspended Hamiltonian vector field is globally Lipschitz and the orbits are nondegenerate, there
+  are finitely many of them, in any set.
 
 ## References
 
@@ -150,7 +151,8 @@ theorem coe_periodicOrbitsInClosedBallEquiv_symm (y : ω.periodicOrbitsIn H K) :
 omit hK in
 /-- **Finitely many orbits.** Let `ω(v, J₀ w) = ⟪v, w⟫` for an almost complex structure `J₀`. A
 Hamiltonian which is `a ‖x‖² + b(t)` outside a ball, with `a` not an integer multiple of `π`, whose
-one-periodic orbits are nondegenerate has finitely many one-periodic orbits, in any set `K`. -/
+suspended Hamiltonian vector field is globally Lipschitz and whose one-periodic orbits are
+nondegenerate has finitely many one-periodic orbits, in any set `K`. -/
 theorem finite_periodicOrbitsIn_of_eq_mul_norm_sq_add {L : ℝ≥0}
     (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
     (hnd : ∀ y : ℝ → V, Periodic y 1 →
