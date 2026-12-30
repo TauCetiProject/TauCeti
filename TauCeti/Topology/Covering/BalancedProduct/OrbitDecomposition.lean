@@ -26,7 +26,7 @@ replaced by one label `a` and its stabilizer `G_a`: the map `G_a\E → E ×_G A`
 an open embedding onto the classes with label in the orbit of `a`
 (`TauCeti.BalancedProduct.isOpenEmbedding_orbitRelQuotientStabilizerMap`), surjective for nonempty
 `E` exactly when `G` acts transitively on `A`
-(`TauCeti.BalancedProduct.surjective_orbitRelQuotientStabilizerMap_iff`), and a family
+(`TauCeti.MulAction.orbitRelQuotientStabilizerMap_surjective_iff`), and a family
 `a_i` with one label in each orbit gives a homeomorphism `⊔_i G_{a_i}\E ≃ E ×_G A`
 (`TauCeti.BalancedProduct.stabilizerHomeomorph`).
 -/
@@ -206,18 +206,6 @@ theorem range_orbitRelQuotientStabilizerMap (a : A) :
       obtain ⟨g, rfl⟩ := Quotient.exact h
       exact ⟨Quotient.mk'' (g⁻¹ • e),
         (TauCeti.MulAction.orbitRelQuotientStabilizerMap_mk _ _).trans (mk_smul_right g e a).symm⟩
-
-/-- For `E` nonempty and a fixed label `a`, every class of the balanced product `E ×_G A` has the
-form `[e, a]` exactly when `G` acts transitively on the labels. -/
-theorem surjective_orbitRelQuotientStabilizerMap_iff [Nonempty E] (a : A) :
-    Function.Surjective (TauCeti.MulAction.orbitRelQuotientStabilizerMap (G := G) (X := E) a) ↔
-      MulAction.IsPretransitive G A := by
-  refine ⟨fun h ↦ MulAction.isPretransitive_iff_base a |>.2 fun b ↦ ?_, fun _ ↦
-    TauCeti.MulAction.orbitRelQuotientStabilizerMap_surjective a⟩
-  obtain ⟨e⟩ := ‹Nonempty E›
-  have hb := (range_orbitRelQuotientStabilizerMap a).le (h (mk G e b))
-  rw [Set.mem_preimage, orbitProj_mk, Set.mem_singleton_iff] at hb
-  exact MulAction.orbitRel_apply.1 (Quotient.exact hb)
 
 section Stabilizer
 

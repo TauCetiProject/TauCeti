@@ -46,6 +46,9 @@ can have a locus with two points on which the `σ`-centralizer acts trivially.
 
 * `TauCeti.ADLV.mk_mem_affineDeligneLusztigPoints_one_iff`,
   `TauCeti.ADLV.affineDeligneLusztigPoints_one_one`: the locus for `w = 1`, and for `b = w = 1`.
+* `TauCeti.ADLV.mk_mem_affineDeligneLusztigSubMulAction_one_iff`,
+  `TauCeti.ADLV.exists_representative`: the points of the locus for `w = 1`, as a set with an action
+  of the `σ`-centralizer of `b`, in terms of representatives.
 * `TauCeti.ADLV.exists_twistedConjugate_eq_of_mem_affineDeligneLusztigPoints`: every point has a
   representative `g` with `g⁻¹ * b * σ g = w`, if `I w I` is a single `σ`-conjugacy class under
   `I`.
@@ -86,6 +89,23 @@ exactly when `g⁻¹ * b * σ g` lies in `I`. -/
 theorem mk_mem_affineDeligneLusztigPoints_one_iff (hσ : Set.MapsTo σ I I) {g : H} :
     (g : H ⧸ I) ∈ affineDeligneLusztigPoints σ I b 1 ↔ σ.twistedConjugate b g ∈ I := by
   rw [mk_mem_affineDeligneLusztigPoints_iff σ hσ, doubleCoset_one_self, SetLike.mem_coe]
+
+/-- For a `σ`-stable subgroup `I`, the coset `gI` lies in the locus without modification, as a set
+with an action of the `σ`-centralizer of `b`, exactly when `g⁻¹ * b * σ g ∈ I`. -/
+theorem mk_mem_affineDeligneLusztigSubMulAction_one_iff (hI : I ≤ I.comap σ) {g : H} :
+    (g : H ⧸ I) ∈ affineDeligneLusztigSubMulAction σ I b 1 ↔ g⁻¹ * b * σ g ∈ I := by
+  have hσ : Set.MapsTo σ I I := fun _ hx ↦ hI hx
+  rw [mem_affineDeligneLusztigSubMulAction_iff, mk_mem_affineDeligneLusztigPoints_one_iff hσ,
+    twistedConjugate_apply]
+
+/-- Every point of the locus without modification is a coset `gI` with `g⁻¹ * b * σ g` in `I`. The
+subgroup `I` need not be `σ`-stable. -/
+theorem exists_representative (p : affineDeligneLusztigSubMulAction σ I b 1) :
+    ∃ (g : H) (t : I), (p : H ⧸ I) = g ∧ (t : H) = g⁻¹ * b * σ g := by
+  obtain ⟨g, hg, hp⟩ := mem_affineDeligneLusztigPoints_iff.1
+    (mem_affineDeligneLusztigSubMulAction_iff σ I b 1 _ |>.1 p.property)
+  rw [doubleCoset_one_self, SetLike.mem_coe, twistedConjugate_apply] at hg
+  exact ⟨g, ⟨_, hg⟩, hp.symm, rfl⟩
 
 /-- The point locus for `b = w = 1` consists of the cosets fixed by `σ`. -/
 theorem affineDeligneLusztigPoints_one_one (hI : I ≤ I.comap σ) :

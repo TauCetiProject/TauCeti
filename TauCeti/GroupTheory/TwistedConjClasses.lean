@@ -59,7 +59,9 @@ along a surjective homomorphism.
   commutative, with the projection `MonoidHom.TwistedConjClasses.mkHom σ` and the induced
   homomorphisms `MonoidHom.TwistedConjClasses.mapHom κ hκ`.
 * `MonoidHom.TwistedConjClasses.mapFiberEquiv`: a homomorphism inducing a bijection on classes
-  identifies the fibres of two compatible maps on classes.
+  identifies the fibre of one map on classes over the class of `b` with the fibre of a compatible
+  map over the class of `ξ b`, if the comparison `ξ` of the targets reflects the class of `b` on the
+  image of the source.
 
 ## Main results
 

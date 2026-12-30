@@ -79,9 +79,14 @@ theorem mapsTo_swapEnd (hε : ε.comp φ = ε) :
 noncomputable def levelEnd (hε : ε.comp φ = ε) : diagLevel ε →* diagLevel ε :=
   ((swapEnd φ).domRestrict (diagLevel ε)).codRestrict _ fun g ↦ mapsTo_swapEnd hε g.property
 
+@[simp]
+theorem coe_levelEnd_apply (hε : ε.comp φ = ε) (g : diagLevel ε) :
+    (levelEnd hε g : T × T) = swapEnd φ g :=
+  (rfl)
+
 theorem subtype_comp_levelEnd (hε : ε.comp φ = ε) :
     (diagLevel ε).subtype.comp (levelEnd hε) = (swapEnd φ).comp (diagLevel ε).subtype :=
-  (rfl)
+  MonoidHom.ext (coe_levelEnd_apply hε)
 
 /-- Every fixed element lies in the level. -/
 theorem fixedSubgroup_swapEnd_le (hε : ε.comp φ = ε) :
@@ -142,9 +147,9 @@ theorem not_isPretransitive (hε : ε.comp φ = ε) (hs : Function.Surjective ε
   rw [Nat.card_eq_one_iff_unique.2 ⟨h, Nat.card_pos_iff.1 (h2 ▸ two_pos) |>.1⟩] at h2
   exact absurd h2 (by decide)
 
-/-- For both classes the level is the whole `σ`-centralizer of `1`. So each class contributes one
-point to the locus, and the coset space of the level of the trivial class is only one of the two
-points. -/
+/-- For every class the level is the whole `σ`-centralizer of `1`, so each class contributes one
+point to the locus. If `ε` is surjective, there are two classes (`natCard_levelClass`), and the
+coset space of the level of the trivial class is only one of the two points. -/
 theorem level_eq_top (hε : ε.comp φ = ε)
     (r : LevelRepresentatives (subtype_comp_levelEnd hε) 1)
     (β : LevelClass (subtype_comp_levelEnd hε) 1) : r.level β = ⊤ :=

@@ -5,19 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Subgroup.Restrict
 public import TauCeti.GroupTheory.FixedSubgroup
 public import TauCeti.GroupTheory.TwistedConjClasses
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Framing
 public import TauCeti.Topology.Covering.BalancedProduct.OrbitDecomposition
-import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.GroupTheory.Coset.Basic
-import TauCeti.GroupTheory.DoubleCoset.Identity
 import TauCeti.GroupTheory.FixedSubgroup.InnerTwist
 import TauCeti.GroupTheory.FixedSubgroup.Orbit.Fiber
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.GroupTheory.GroupAction.Orbit.Sigma
 import TauCeti.GroupTheory.GroupAction.Quotient.Hom
-import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Lang
 
 /-!
@@ -37,10 +35,10 @@ Write `H¹(τ, I)` and `H¹(σ, H)` for the sets of twisted conjugacy classes.
 * Let `t = g⁻¹ * b * σ g`. The stabilizer of `gI` in `J`, called the level at `gI`, is isomorphic,
   by conjugation with `g`, to the subgroup of `I` fixed by the inner twist `x ↦ t * σ x * t⁻¹`.
   Another choice of `g` and `t` for the same `β` conjugates the level by an element of `J`.
-* Suppose that `J` acts on a space `X` by homeomorphisms and that `H ⧸ I` is discrete. Then the
-  balanced product of `X` with the locus is the disjoint union, over the classes `β`, of the
-  quotients of `X` by the levels. For nonempty `X` one quotient is enough exactly when there is only
-  one class.
+* Suppose that `J` acts on a space `X` by homeomorphisms and that the locus is discrete, for
+  instance because `H ⧸ I` is. Then the balanced product of `X` with the locus is the disjoint
+  union, over the classes `β`, of the quotients of `X` by the levels. For nonempty `X` one quotient
+  is enough exactly when there is only one class.
 
 ## The arithmetic case
 
@@ -69,7 +67,8 @@ local Shimura varieties.
 * `TauCeti.ADLV.LevelRepresentatives`: a choice of `g` and `t` for each class, with
   the point `gI` (`point`), its stabilizer (`level`) and the decompositions of the locus
   (`sigmaQuotientLevelEquiv`) and of the balanced product (`balancedProductHomeomorph`).
-* `TauCeti.ADLV.orbitEquivComponentClass`: the orbits in terms of a component group of `I`.
+* `TauCeti.ADLV.orbitEquivComponentClass`: the orbits in terms of a component group of `I`, under
+  comparison hypotheses on the classes.
 
 ## Main results
 
@@ -108,26 +107,6 @@ abbrev LevelClass (hτ : I.subtype.comp τ = σ.comp I.subtype) (b : H) : Type _
 
 variable (hτ : I.subtype.comp τ = σ.comp I.subtype) {b g : H} {t : I}
 
-include hτ in
-private theorem le_comap_of_comp_eq : I ≤ I.comap σ := by
-  simpa only [Subgroup.range_subtype] using range_le_comap_range_of_comp_eq hτ.symm
-
-include hτ in
-/-- The coset `gI` lies in the locus without modification exactly when `g⁻¹ * b * σ g ∈ I`. -/
-theorem mk_mem_affineDeligneLusztigSubMulAction_one_iff :
-    (g : H ⧸ I) ∈ affineDeligneLusztigSubMulAction σ I b 1 ↔ g⁻¹ * b * σ g ∈ I := by
-  have hσ : Set.MapsTo σ I I := le_comap_of_comp_eq hτ
-  rw [mem_affineDeligneLusztigSubMulAction_iff, mk_mem_affineDeligneLusztigPoints_one_iff hσ,
-    twistedConjugate_apply]
-
-/-- Every point of the locus without modification is a coset `gI` with `g⁻¹ * b * σ g` in `I`. -/
-theorem exists_representative (p : affineDeligneLusztigSubMulAction σ I b 1) :
-    ∃ (g : H) (t : I), (p : H ⧸ I) = g ∧ (t : H) = g⁻¹ * b * σ g := by
-  obtain ⟨g, hg, hp⟩ := mem_affineDeligneLusztigPoints_iff.1
-    (mem_affineDeligneLusztigSubMulAction_iff σ I b 1 _ |>.1 p.property)
-  rw [doubleCoset_one_self, SetLike.mem_coe, twistedConjugate_apply] at hg
-  exact ⟨g, ⟨_, hg⟩, hp.symm, rfl⟩
-
 /-- The class of `t = g⁻¹ * b * σ g` lies over the class of `b`. -/
 theorem map_mk_eq_of_coe_eq (ht : (t : H) = g⁻¹ * b * σ g) :
     TwistedConjClasses.map I.subtype hτ (TwistedConjClasses.mk τ t) =
@@ -147,26 +126,18 @@ private def stabilizerEquivFixedSubgroup (σ : H →* H) (b : H) :
 
 /-- The map `gI ↦ σ(g)I`, equivariant along `σ`. -/
 private def levelMap : H ⧸ I →ₑ[σ] H ⧸ I :=
-  I.quotientMapₑ σ (le_comap_of_comp_eq hτ)
+  I.quotientMapₑ σ (Subgroup.le_comap_of_subtype_comp_eq hτ)
 
 private theorem levelMap_one : levelMap hτ ((1 : H) : H ⧸ I) = ((1 : H) : H ⧸ I) := by
   rw [levelMap, Subgroup.quotientMapₑ_mk, map_one]
-
-private theorem mk_eq_smul_one (g : H) : (g : H ⧸ I) = g • ((1 : H) : H ⧸ I) :=
-  (congrFun QuotientGroup.smul_mk_one_eq_mk g).symm
-
-private theorem range_subtype_eq_stabilizer :
-    I.subtype.range = stabilizer H ((1 : H) : H ⧸ I) := by
-  rw [I.range_subtype]
-  exact (stabilizer_quotient I).symm
 
 private theorem mem_affineDeligneLusztigSubMulAction_one_iff_mem_fixedPoints (q : H ⧸ I) :
     q ∈ affineDeligneLusztigSubMulAction σ I b 1 ↔
       q ∈ ((levelMap hτ).innerTwist b).fixedPoints := by
   induction q using QuotientGroup.induction_on with | H g =>
-  rw [mk_eq_smul_one, MulActionHom.smul_mem_fixedPoints_innerTwist_iff (levelMap_one hτ),
-    ← mk_eq_smul_one, ← range_subtype_eq_stabilizer, I.range_subtype,
-    mk_mem_affineDeligneLusztigSubMulAction_one_iff hτ]
+  rw [mk_mem_affineDeligneLusztigSubMulAction_one_iff (Subgroup.le_comap_of_subtype_comp_eq hτ),
+    ← congrFun QuotientGroup.smul_mk_one_eq_mk g,
+    MulActionHom.smul_mem_fixedPoints_innerTwist_iff (levelMap_one hτ), stabilizer_quotient]
 
 /-- The locus without modification is the set of cosets fixed by `gI ↦ bσ(g)I`. -/
 private def equivFixedPoints (b : H) :
@@ -192,7 +163,7 @@ noncomputable def orbitEquivLevelClass (b : H) :
     (equivFixedPoints_smul hτ)).trans
     (Equiv.subtypeUnivEquiv fun _ ↦ Subsingleton.elim _ _).symm).trans
   (MulActionHom.fixedPointsFiberEquiv (levelMap_one hτ) hτ I.subtype_injective
-    range_subtype_eq_stabilizer b)
+    (I.range_subtype.trans (stabilizer_quotient I).symm) b)
 
 /-- The bijection sends the orbit of `gI` to the class of `g⁻¹ * b * σ g`. -/
 theorem orbitEquivLevelClass_mk {p : affineDeligneLusztigSubMulAction σ I b 1}
@@ -203,8 +174,9 @@ theorem orbitEquivLevelClass_mk {p : affineDeligneLusztigSubMulAction σ I b 1}
     MulAction.orbitRelQuotientCongr_mk]
   -- The remaining equivalences keep the coset `p` and only change the subtype it is read in.
   exact Subtype.ext <| MulActionHom.coe_fixedPointsFiberEquiv_mk (levelMap_one hτ) hτ
-    I.subtype_injective range_subtype_eq_stabilizer (hp.trans (mk_eq_smul_one g))
-    ((I.subtype_apply t).trans ht) (Subsingleton.elim _ _)
+    I.subtype_injective (I.range_subtype.trans (stabilizer_quotient I).symm)
+    (hp.trans (congrFun QuotientGroup.smul_mk_one_eq_mk g).symm) ((I.subtype_apply t).trans ht)
+    (Subsingleton.elim _ _)
 
 /-- The inverse bijection sends the class of `g⁻¹ * b * σ g` to the orbit of `gI`. -/
 theorem orbitEquivLevelClass_symm_mk {p : affineDeligneLusztigSubMulAction σ I b 1}
@@ -233,10 +205,10 @@ theorem subsingleton_levelClass_of_surjOn
 of the point `gI'`. -/
 theorem map_orbitEquivLevelClass_mk {I' : Subgroup H} {τ' : I' →* I'}
     (hτ' : I'.subtype.comp τ' = σ.comp I'.subtype) (hI : I ≤ I')
-    (hττ' : (Subgroup.inclusion hI).comp τ = τ'.comp (Subgroup.inclusion hI))
     {p : affineDeligneLusztigSubMulAction σ I b 1} {p' : affineDeligneLusztigSubMulAction σ I' b 1}
     (h : Subgroup.quotientMapOfLE hI p = p') :
-    TwistedConjClasses.map (Subgroup.inclusion hI) hττ'
+    TwistedConjClasses.map (Subgroup.inclusion hI)
+        (Subgroup.inclusion_comp_eq_comp_inclusion hτ hτ' hI hI)
         (orbitEquivLevelClass hτ b (Quotient.mk'' p)).val =
       (orbitEquivLevelClass hτ' b (Quotient.mk'' p')).val := by
   obtain ⟨g, t, hp, ht⟩ := exists_representative p
@@ -246,14 +218,6 @@ theorem map_orbitEquivLevelClass_mk {I' : Subgroup H} {τ' : I' →* I'}
 
 /-! ### The levels -/
 
-/-- An element `j` of the `σ`-centralizer of `b` fixes the point `gI` exactly when
-`g⁻¹ * j * g ∈ I`. -/
-theorem mem_stabilizer_iff_of_coe_eq {w : H} {p : affineDeligneLusztigSubMulAction σ I b w}
-    (hp : (p : H ⧸ I) = g) {j : @stabilizer H H _ σ.twistedConjAction b} :
-    j ∈ stabilizer (@stabilizer H H _ σ.twistedConjAction b) p ↔ g⁻¹ * j * g ∈ I := by
-  rw [SubMulAction.stabilizer_of_subMul, hp, mem_stabilizer_iff, Subgroup.smul_def,
-    smul_quotientGroup_mk_eq_self_iff]
-
 /-- **The level at the point `gI`.** Let `t = g⁻¹ * b * σ g`. Conjugation by `g` identifies the
 elements of `I` fixed by the inner twist `x ↦ t * σ x * t⁻¹` with the stabilizer of `gI` in the
 `σ`-centralizer of `b`. -/
@@ -261,10 +225,10 @@ noncomputable def fixedSubgroupEquivStabilizerPoint {p : affineDeligneLusztigSub
     (hp : (p : H ⧸ I) = g) (ht : (t : H) = g⁻¹ * b * σ g) :
     fixedSubgroup ((MulAut.conj t : I →* I).comp τ) ≃*
       stabilizer (@stabilizer H H _ σ.twistedConjAction b) p :=
-  (MulActionHom.fixedSubgroupEquivStabilizer hτ I.subtype_injective range_subtype_eq_stabilizer
-    ((I.subtype_apply t).trans ht)).trans <| Subgroup.congrOfMapEq
-      (MulEquiv.subgroupCongr (stabilizer_twistedConjAction σ b)).symm <| by
-    rw [SubMulAction.stabilizer_of_subMul, hp, mk_eq_smul_one g]
+  (I.subtype.fixedSubgroupEquivStabilizer hτ I.subtype_injective
+    (I.range_subtype.trans (stabilizer_quotient I).symm) ((I.subtype_apply t).trans ht)).trans <|
+    Subgroup.congrOfMapEq (MulEquiv.subgroupCongr (stabilizer_twistedConjAction σ b)).symm <| by
+    rw [SubMulAction.stabilizer_of_subMul, hp, ← congrFun QuotientGroup.smul_mk_one_eq_mk g]
     -- The isomorphism of the two groups does not change the element of `H` that acts.
     exact (MulAction.stabilizer_eq_map_of_injOn (f := id) (MulEquiv.surjective _)
       (Set.injOn_id Set.univ) (fun _ ↦ Set.mem_univ _) fun _ ↦ rfl).symm
@@ -277,7 +241,7 @@ theorem coe_fixedSubgroupEquivStabilizerPoint_apply
     ((fixedSubgroupEquivStabilizerPoint hτ hp ht x : @stabilizer H H _ σ.twistedConjAction b) : H) =
       g * (x : I) * g⁻¹ := by
   rw [fixedSubgroupEquivStabilizerPoint, MulEquiv.trans_apply, Subgroup.coe_congrOfMapEq_apply,
-    MulEquiv.subgroupCongr_symm_apply, MulActionHom.coe_fixedSubgroupEquivStabilizer_apply,
+    MulEquiv.subgroupCongr_symm_apply, MonoidHom.coe_fixedSubgroupEquivStabilizer_apply,
     Subgroup.subtype_apply]
 
 /-- The inverse isomorphism conjugates by `g⁻¹`. -/
@@ -288,9 +252,9 @@ theorem coe_fixedSubgroupEquivStabilizerPoint_symm_apply
     (j : stabilizer (@stabilizer H H _ σ.twistedConjAction b) p) :
     (((fixedSubgroupEquivStabilizerPoint hτ hp ht).symm j : I) : H) =
       g⁻¹ * (j : @stabilizer H H _ σ.twistedConjAction b) * g := by
-  obtain ⟨x, rfl⟩ := (fixedSubgroupEquivStabilizerPoint hτ hp ht).surjective j
-  rw [MulEquiv.symm_apply_apply, coe_fixedSubgroupEquivStabilizerPoint_apply]
-  group
+  rw [fixedSubgroupEquivStabilizerPoint, MulEquiv.symm_trans_apply, ← I.subtype_apply,
+    MonoidHom.map_fixedSubgroupEquivStabilizer_symm_apply, Subgroup.coe_congrOfMapEq_symm_apply,
+    MulEquiv.symm_symm, MulEquiv.subgroupCongr_apply]
 
 /-! ### The decomposition over the classes -/
 
@@ -298,12 +262,14 @@ theorem coe_fixedSubgroupEquivStabilizerPoint_symm_apply
 `twist β : I` and of an element `frame β` of `H` with `twist β = (frame β)⁻¹ * b * σ (frame β)`. For
 `b = 1` the element `twist β` is a cocycle of class `β`, and `frame β` trivializes it over `H`. -/
 structure LevelRepresentatives (b : H) where
-  /-- The element of `H` that trivializes the representative of `β`. -/
+  /-- An element of `H` whose twisted conjugation takes `b` to the representative of `β`. -/
   frame : LevelClass hτ b → H
   /-- The representative of `β` in `I`. -/
   twist : LevelClass hτ b → I
   coe_twist (β : LevelClass hτ b) : (twist β : H) = (frame β)⁻¹ * b * σ (frame β)
   mk_twist (β : LevelClass hτ b) : TwistedConjClasses.mk τ (twist β) = β
+
+attribute [simp] LevelRepresentatives.coe_twist LevelRepresentatives.mk_twist
 
 instance : Nonempty (LevelRepresentatives hτ b) := by
   choose g t ht hβ using fun β : LevelClass hτ b ↦
@@ -316,8 +282,8 @@ variable {hτ} (r : LevelRepresentatives hτ b)
 
 /-- The point `gI` of the locus without modification, for `g` the chosen element `frame β`. -/
 def point (β : LevelClass hτ b) : affineDeligneLusztigSubMulAction σ I b 1 :=
-  ⟨(r.frame β : H ⧸ I), (mk_mem_affineDeligneLusztigSubMulAction_one_iff hτ).2 <|
-    r.coe_twist β ▸ (r.twist β).property⟩
+  ⟨(r.frame β : H ⧸ I), (mk_mem_affineDeligneLusztigSubMulAction_one_iff
+    (Subgroup.le_comap_of_subtype_comp_eq hτ)).2 <| r.coe_twist β ▸ (r.twist β).property⟩
 
 @[simp]
 theorem coe_point (β : LevelClass hτ b) : (r.point β : H ⧸ I) = r.frame β :=
@@ -415,13 +381,13 @@ section Topology
 
 variable {X : Type*} [TopologicalSpace X] [MulAction (@stabilizer H H _ σ.twistedConjAction b) X]
   [ContinuousConstSMul (@stabilizer H H _ σ.twistedConjAction b) X]
-  [TopologicalSpace H] [DiscreteTopology (H ⧸ I)]
+  [TopologicalSpace H] [DiscreteTopology (affineDeligneLusztigSubMulAction σ I b 1)]
 
 variable (X) {hτ} in
 /-- **The decomposition of a tower over the classes of the level.** Let the `σ`-centralizer `J` of
-`b` act on `X` by homeomorphisms, and let `H ⧸ I` be discrete. The balanced product of `X` with the
-locus without modification is the disjoint union, over the classes `β` of `H¹(τ, I)` over the class
-of `b`, of the quotients of `X` by the levels of `β`. -/
+`b` act on `X` by homeomorphisms, and let the locus without modification be discrete, for instance
+because `H ⧸ I` is. The balanced product of `X` with the locus is the disjoint union, over the
+classes `β` of `H¹(τ, I)` over the class of `b`, of the quotients of `X` by the levels of `β`. -/
 noncomputable def LevelRepresentatives.balancedProductHomeomorph
     (r : LevelRepresentatives hτ b) :
     (Σ β, orbitRel.Quotient (r.level β) X) ≃ₜ
@@ -456,7 +422,7 @@ theorem isHomeomorph_orbitRelQuotientStabilizerMap_iff [Nonempty X]
       (G := @stabilizer H H _ σ.twistedConjAction b) (X := X) p) ↔
       Subsingleton (LevelClass hτ b) := by
   rw [isHomeomorph_iff_isEmbedding_surjective, ← isPretransitive_iff_subsingleton_levelClass hτ,
-    BalancedProduct.surjective_orbitRelQuotientStabilizerMap_iff, and_iff_right]
+    MulAction.orbitRelQuotientStabilizerMap_surjective_iff, and_iff_right]
   exact (BalancedProduct.isOpenEmbedding_orbitRelQuotientStabilizerMap p).isEmbedding
 
 end Topology

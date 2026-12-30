@@ -12,6 +12,7 @@ public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 import Mathlib.GroupTheory.OrderOfElement
+import Mathlib.Tactic.Group
 
 /-!
 # The fixed points of an inner twist of an endomorphism
@@ -53,7 +54,9 @@ shift of `m` copies of a group `Q`, they are isomorphic to the centralizer of th
   cases of the representative `1` and of the identity endomorphism.
 * `MonoidHom.map_fixedSubgroupConjEquiv` shows that this transport commutes with intertwining
   homomorphisms.
-
+* `MonoidHom.conj_comp_comp_conj_comp_of_comp_eq`: an intertwining homomorphism `ψ` followed by
+  conjugation with `y` intertwines the inner twists by `t` and by `b`, for
+  `ψ t = y⁻¹ * b * F' y`.
 * `MonoidHom.mem_fixedSubgroup_conj_comp_iff`: `g` is fixed by the inner twist of `F` by `x`
   when `x * F g * x⁻¹ = g`; equivalently, by
   `MonoidHom.mem_fixedSubgroup_conj_comp_iff_mul_eq_mul`, when `x * F g = g * x`.
@@ -180,6 +183,17 @@ theorem conj_comp_conj_comp (F : G →* G) (b g : G) :
   ext x
   simp only [comp_apply, MonoidHom.coe_ofClass, MulAut.conj_apply]
   simp only [map_mul, map_inv, mul_inv_rev, inv_inv, mul_assoc, inv_mul_cancel_left]
+
+/-- Let `ψ` intertwine `F` with `F'`, and let `ψ t = y⁻¹ * b * F' y`. The homomorphism
+`x ↦ y * ψ x * y⁻¹` intertwines the inner twist of `F` by `t` with the inner twist of `F'` by
+`b`. -/
+theorem conj_comp_comp_conj_comp_of_comp_eq {G' : Type*} [Group G'] {F : G →* G} {F' : G' →* G'}
+    (ψ : G →* G') (hψ : ψ.comp F = F'.comp ψ) {t : G} {b y : G'} (ht : ψ t = y⁻¹ * b * F' y) :
+    ((MulAut.conj y : G' →* G').comp ψ).comp ((MulAut.conj t : G →* G).comp F) =
+      ((MulAut.conj b : G' →* G').comp F').comp ((MulAut.conj y : G' →* G').comp ψ) := by
+  have hb : y * ψ t * (F' y)⁻¹ = b := by rw [ht]; group
+  rw [comp_assoc, comp_conj_comp_of_comp_eq ψ hψ t, ← comp_assoc, conj_comp_conj_comp, hb,
+    comp_assoc]
 
 /-- Changing the representative `b` to `g * b * (F g)⁻¹` transports the fixed subgroup
 of the inner twist by conjugation with `g`. -/
