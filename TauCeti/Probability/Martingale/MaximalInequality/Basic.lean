@@ -79,19 +79,18 @@ this is how the running maximum of an exponential martingale is shown to be inte
   `E[sup_{t ≤ T} √f_t]`, for nonnegative and general real submartingales.
 * `MeasureTheory.Martingale.submartingale_norm`: the norm of a Banach-valued martingale is a
   submartingale, using Mathlib's conditional Jensen inequality `norm_condExp_le`.
-* `TauCeti.SubmartingaleOnCover.mul_measure_exists_le_le_le`: the weak maximal inequality for a
-  submartingale on a cover indexed by `ℕ` with integrable and almost everywhere nonnegative terminal
-  value, split along the first-crossing events `MeasureTheory.firstCrossingSet`. It is derived from
-  the bound for disjoint adapted events
-  `TauCeti.SubmartingaleOnCover.tsum_setLIntegral_ofReal_le`.
-* `MeasureTheory.Martingale.sum_setIntegral_firstCrossingSet_norm_le`: Jensen's inequality on the
-  first-crossing events of the norm of a martingale indexed by `ℕ`.
-* `MeasureTheory.Martingale.mul_measure_exists_le_norm_le_le`: the weak maximal inequality for
-  the norm of a martingale indexed by `ℕ` on a filtration with σ-finite levels.
-* `MeasureTheory.Martingale.mul_measure_le_runningMax_le`: the weak maximal inequality for the
-  running maximum `TauCeti.runningMax` of the norm of a martingale indexed by `ℤ`, over the whole
-  past, on a filtration with σ-finite levels, derived from the countable-time first-crossing
-  inequality `TauCeti.mul_measure_lt_iSup_le_setLIntegral`.
+* `TauCeti.SubmartingaleOnCover.mul_measure_exists_le_le_le`: the weak maximal inequality up to a
+  time `n` with countably many earlier times, for a submartingale on a cover whose level at time `n`
+  is integrable and almost everywhere nonnegative. It is the case of positive parts of
+  `TauCeti.mul_measure_le_iSup_le_lintegral`.
+* `TauCeti.MartingaleOnCover.sum_setIntegral_firstCrossingSet_norm_le`: Jensen's inequality on the
+  events `MeasureTheory.firstCrossingSet` that the norm of a martingale on a cover first reaches a
+  height at a given time.
+* `TauCeti.MartingaleOnCover.mul_measure_exists_le_norm_le_le`: the weak maximal inequality up to a
+  time `n` with countably many earlier times, for the norm of a martingale on a cover whose level at
+  time `n` is integrable.
+* `TauCeti.MartingaleOnCover.mul_measure_le_runningMax_le`: the same for the running maximum
+  `TauCeti.runningMax` of the norm of a martingale on a cover indexed by `ℤ`, over the whole past.
 * `MeasureTheory.Martingale.mul_measure_exists_le_norm_lt_le`: the weak maximal inequality for
   martingale norms.
 * `MeasureTheory.Martingale.mul_measure_exists_norm_lt_le_iSup`: the weak maximal inequality for
@@ -490,42 +489,86 @@ end ContinuousTime
 
 end MeasureTheory.Submartingale
 
-namespace MeasureTheory
+namespace TauCeti
 
-section FirstCrossing
+open MeasureTheory
 
-variable {Ω β : Type*} {mΩ : MeasurableSpace Ω}
+variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [LinearOrder ι]
+  {ℱ : Filtration ι mΩ}
 
-/-- **Doob's weak maximal inequality for a submartingale on a cover indexed by `ℕ`**: if `f_n` is
-integrable and `f_n ≥ 0` almost everywhere, then `ε μ(∃ j ≤ n, ε ≤ f_j) ≤ E[f_n]`. The earlier
-levels need not be integrable, and neither the measure nor the filtration needs to be σ-finite. -/
-theorem _root_.TauCeti.SubmartingaleOnCover.mul_measure_exists_le_le_le {μ : Measure Ω}
-    {ℱ : Filtration ℕ mΩ} {f : ℕ → Ω → ℝ} (hf : TauCeti.SubmartingaleOnCover f ℱ μ) (ε : ℝ≥0)
-    (n : ℕ) (hint : Integrable (f n) μ) (hnonneg : 0 ≤ᵐ[μ] f n) :
+/-- **Doob's weak maximal inequality for a submartingale on a cover**: if there are countably many
+times `j ≤ n`, `f_n` is integrable and `f_n ≥ 0` almost everywhere, then
+`ε μ(∃ j ≤ n, ε ≤ f_j) ≤ E[f_n]`. The earlier levels need not be integrable, and neither the measure
+nor the filtration needs to be σ-finite. -/
+theorem SubmartingaleOnCover.mul_measure_exists_le_le_le {f : ι → Ω → ℝ}
+    (hf : SubmartingaleOnCover f ℱ μ) (ε : ℝ≥0) (n : ι) [Countable (Iic n)]
+    (hint : Integrable (f n) μ) (hnonneg : 0 ≤ᵐ[μ] f n) :
     ε * μ {ω | ∃ j ≤ n, (ε : ℝ) ≤ f j ω} ≤ ENNReal.ofReal (∫ ω, f n ω ∂μ) := by
-  -- Split the event according to the first time at which `f` reaches `ε`.
-  have hC := hf.stronglyAdapted.adapted.measurableSet_firstCrossingSet (ε : ℝ)
-  calc (ε : ℝ≥0∞) * μ {ω | ∃ j ≤ n, (ε : ℝ) ≤ f j ω}
-      ≤ ∑' j : Finset.range (n + 1), (ε : ℝ≥0∞) * μ (firstCrossingSet f ε j) := by
-        rw [← biUnion_firstCrossingSet, ENNReal.tsum_mul_left]
-        gcongr
-        exact measure_biUnion_le μ (Finset.range (n + 1)).countable_toSet _
-    _ ≤ ∑' j : Finset.range (n + 1), ∫⁻ ω in firstCrossingSet f ε j, ENNReal.ofReal (f j ω) ∂μ := by
-        refine tsum_le_tsum fun j ↦ ?_
-        rw [← setLIntegral_const]
-        refine setLIntegral_mono' (ℱ.le j _ (hC j)) fun ω hω ↦ ?_
-        rw [← ENNReal.ofReal_coe_nnreal]
-        exact ENNReal.ofReal_le_ofReal (mem_firstCrossingSet.1 hω).1
-    _ ≤ ∫⁻ ω, ENNReal.ofReal (f n ω) ∂μ :=
-        hf.tsum_setLIntegral_ofReal_le (fun j : Finset.range (n + 1) ↦ j.val)
-          (fun j ↦ Nat.lt_succ_iff.1 (Finset.mem_range.1 j.property)) (fun j ↦ hC j) fun _ _ hij ↦
-            (pairwise_disjoint_firstCrossingSet f ε).aedisjoint (Subtype.coe_injective.ne hij)
-    _ = ENNReal.ofReal (∫ ω, f n ω ∂μ) :=
-        (ofReal_integral_eq_lintegral_ofReal hint hnonneg).symm
+  rw [ofReal_integral_eq_lintegral_ofReal hint hnonneg]
+  refine (mul_le_mul_right (measure_mono ?_) _).trans <|
+    mul_measure_le_iSup_le_lintegral (u := fun j ω ↦ ENNReal.ofReal (f j ω))
+      (fun j _ ↦ (hf.stronglyAdapted j).measurable.ennreal_ofReal)
+      (fun _ hj _ hs ↦ hf.setLIntegral_ofReal_le hj hs) ε
+  rintro ω ⟨j, hj, h⟩
+  exact le_iSup₂_of_le j hj (ENNReal.ofReal_coe_nnreal.symm.trans_le (ENNReal.ofReal_le_ofReal h))
 
-end FirstCrossing
+namespace MartingaleOnCover
 
-end MeasureTheory
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- **Jensen's inequality on the first-crossing events** of the norm of a martingale on a cover
+indexed by a countable linear order: if `M_n` is integrable, then
+`∑_{j ∈ s} E[‖M_j‖ 1_{C_j}] ≤ E[‖M_n‖]` for every finite set `s` of times `j ≤ n`, where `C_j` is
+the event that `‖M‖` first reaches `ε` at time `j`. Neither the measure nor the filtration needs to
+be σ-finite. -/
+theorem sum_setIntegral_firstCrossingSet_norm_le [Countable ι] {M : ι → Ω → E}
+    (hM : MartingaleOnCover M ℱ μ) (ε : ℝ) {n : ι} (hint : Integrable (M n) μ) (s : Finset ι)
+    (hs : ∀ j ∈ s, j ≤ n) :
+    ∑ j ∈ s, ∫ ω in firstCrossingSet (fun j ω ↦ ‖M j ω‖) ε j, ‖M j ω‖ ∂μ ≤ ∫ ω, ‖M n ω‖ ∂μ := by
+  have hC := hM.stronglyAdapted.norm.adapted.measurableSet_firstCrossingSet ε
+  calc ∑ j ∈ s, ∫ ω in firstCrossingSet (fun j ω ↦ ‖M j ω‖) ε j, ‖M j ω‖ ∂μ
+      ≤ ∑ j ∈ s, ∫ ω in firstCrossingSet (fun j ω ↦ ‖M j ω‖) ε j, ‖M n ω‖ ∂μ :=
+        Finset.sum_le_sum fun j hj ↦
+          hM.setIntegral_norm_le (hs j hj) (hC j) hint.integrableOn
+    _ = ∫ ω in ⋃ j ∈ s, firstCrossingSet (fun j ω ↦ ‖M j ω‖) ε j, ‖M n ω‖ ∂μ :=
+        (integral_biUnion_finset s (fun j _ ↦ ℱ.le j _ (hC j))
+          ((pairwise_disjoint_firstCrossingSet _ ε).set_pairwise _)
+          fun _ _ ↦ hint.norm.integrableOn).symm
+    _ ≤ ∫ ω, ‖M n ω‖ ∂μ :=
+        setIntegral_le_integral hint.norm (ae_of_all _ fun _ ↦ norm_nonneg _)
+
+/-- **Doob's weak maximal inequality for the norm of a martingale on a cover**: if there are
+countably many times `j ≤ n` and `M_n` is integrable, then `ε μ(∃ j ≤ n, ε ≤ ‖M_j‖) ≤ E[‖M_n‖]`.
+Neither the measure nor the filtration needs to be σ-finite. -/
+theorem mul_measure_exists_le_norm_le_le {M : ι → Ω → E} (hM : MartingaleOnCover M ℱ μ) (ε : ℝ≥0)
+    (n : ι) [Countable (Iic n)] (hint : Integrable (M n) μ) :
+    ε * μ {ω | ∃ j ≤ n, (ε : ℝ) ≤ ‖M j ω‖} ≤ ENNReal.ofReal (∫ ω, ‖M n ω‖ ∂μ) := by
+  rw [ofReal_integral_norm_eq_lintegral_eNorm hint]
+  refine (mul_le_mul_right (measure_mono ?_) _).trans <|
+    mul_measure_le_iSup_le_lintegral (u := fun j ω ↦ ‖M j ω‖ₑ)
+      (fun j _ ↦ (hM.stronglyAdapted j).eNorm)
+      (fun _ hj _ hs ↦ hM.setLIntegral_eNorm_le hj hs) ε
+  rintro ω ⟨j, hj, h⟩
+  have hε : (ε : ℝ≥0∞) ≤ ‖M j ω‖ₑ := coe_le_eNorm.2 (NNReal.coe_le_coe.1 h)
+  exact hε.trans (le_iSup₂ (f := fun j (_ : j ≤ n) ↦ ‖M j ω‖ₑ) j hj)
+
+/-- **Doob's weak maximal inequality for the running maximum** of the norm of a martingale on a
+cover indexed by `ℤ`: if `M_n` is integrable, then `ε μ(ε ≤ sup_{j ≤ n} ‖M_j‖) ≤ E[‖M_n‖]`. The
+supremum over the unbounded past need not be attained, and neither the measure nor the filtration
+needs to be σ-finite. -/
+theorem mul_measure_le_runningMax_le {ℱ : Filtration ℤ mΩ} {M : ℤ → Ω → E}
+    (hM : MartingaleOnCover M ℱ μ) (ε : ℝ≥0) (n : ℤ) (hint : Integrable (M n) μ) :
+    ε * μ {ω | (ε : ℝ≥0∞) ≤ runningMax M n ω} ≤ ENNReal.ofReal (∫ ω, ‖M n ω‖ ∂μ) := by
+  have hmax (ω : Ω) : runningMax M n ω = ⨆ j ≤ n, ‖M j ω‖ₑ :=
+    (runningMax_def M n ω).trans iSup_subtype
+  simp_rw [hmax, ofReal_integral_norm_eq_lintegral_eNorm hint]
+  exact mul_measure_le_iSup_le_lintegral (u := fun j ω ↦ ‖M j ω‖ₑ)
+    (fun j _ ↦ (hM.stronglyAdapted j).eNorm)
+    (fun _ hj _ hs ↦ hM.setLIntegral_eNorm_le hj hs) ε
+
+end MartingaleOnCover
+
+end TauCeti
 
 namespace MeasureTheory.Martingale
 
@@ -549,49 +592,6 @@ theorem ae_biSup_eNorm_lt_top [LinearOrder ι] [IsFiniteMeasure μ] {ℱ : Filtr
     ∀ᵐ ω ∂μ, (⨆ t ∈ S, ‖M t ω‖ₑ) < ∞ := by
   simp_rw [← ofReal_norm]
   exact hM.submartingale_norm.ae_biSup_ofReal_lt_top hS hST
-
-/-- **Jensen's inequality on the first-crossing events** of the norm of a martingale indexed by
-`ℕ`: `∑_{j ≤ n} E[‖M_j‖ 1_{C_j}] ≤ E[‖M_n‖]`, where `C_j` is the event that `‖M‖` first reaches `ε`
-at time `j`. The measure need not be finite. -/
-theorem sum_setIntegral_firstCrossingSet_norm_le {ℱ : Filtration ℕ mΩ}
-    [SigmaFiniteFiltration μ ℱ] {M : ℕ → Ω → E} (hM : Martingale M ℱ μ) (ε : ℝ) (n : ℕ) :
-    ∑ j ∈ Finset.range (n + 1), ∫ ω in firstCrossingSet (fun j ω ↦ ‖M j ω‖) ε j, ‖M j ω‖ ∂μ ≤
-      ∫ ω, ‖M n ω‖ ∂μ :=
-  hM.martingaleOnCover.norm.sum_setIntegral_le_integral (hM.integrable n).norm
-    (ae_of_all _ fun _ ↦ norm_nonneg _) _ (fun j ↦ j)
-    (fun _ hj ↦ Nat.lt_succ_iff.1 (Finset.mem_range.1 hj))
-    (fun j _ ↦ hM.stronglyAdapted.norm.adapted.measurableSet_firstCrossingSet ε j)
-    ((pairwise_disjoint_firstCrossingSet _ ε).aedisjoint.set_pairwise _)
-
-/-- **Doob's weak maximal inequality for the norm of a martingale indexed by `ℕ`** on a filtration
-with σ-finite levels: `ε μ(∃ j ≤ n, ε ≤ ‖M_j‖) ≤ E[‖M_n‖]`. The measure need not be finite. -/
-theorem mul_measure_exists_le_norm_le_le {ℱ : Filtration ℕ mΩ} [SigmaFiniteFiltration μ ℱ]
-    {M : ℕ → Ω → E} (hM : Martingale M ℱ μ) (ε : ℝ≥0) (n : ℕ) :
-    ε * μ {ω | ∃ j ≤ n, (ε : ℝ) ≤ ‖M j ω‖} ≤ ENNReal.ofReal (∫ ω, ‖M n ω‖ ∂μ) :=
-  hM.martingaleOnCover.norm.mul_measure_exists_le_le_le ε n (hM.integrable n).norm
-    (ae_of_all _ fun _ ↦ norm_nonneg _)
-
-/-- **Doob's weak maximal inequality for the running maximum** of the norm of a martingale indexed
-by `ℤ`, on a filtration with σ-finite levels: `ε μ(ε ≤ sup_{j ≤ n} ‖M_j‖) ≤ E[‖M_n‖]`. The supremum
-over the unbounded past need not be attained. The measure need not be finite. -/
-theorem mul_measure_le_runningMax_le {ℱ : Filtration ℤ mΩ} [SigmaFiniteFiltration μ ℱ]
-    {M : ℤ → Ω → E} (hM : Martingale M ℱ μ) (ε : ℝ≥0) (n : ℤ) :
-    ε * μ {ω | (ε : ℝ≥0∞) ≤ TauCeti.runningMax M n ω} ≤ ENNReal.ofReal (∫ ω, ‖M n ω‖ ∂μ) := by
-  -- Compare with the levels `t ε < ε` at which the supremum is exceeded at some time.
-  refine ENNReal.le_of_forall_lt_one_mul_le fun t ht ↦ ?_
-  rcases eq_or_ne ε 0 with rfl | hε
-  · simp
-  lift t to ℝ≥0 using ht.ne_top
-  have hc : t * ε < ε := mul_lt_of_lt_one_left (pos_iff_ne_zero.2 hε) (by exact_mod_cast ht)
-  rw [← mul_assoc, ← ENNReal.coe_mul]
-  refine (mul_le_mul_right (measure_mono fun ω hω ↦ ?_) _).trans
-    ((TauCeti.mul_measure_lt_iSup_le_setLIntegral (u := fun j ω ↦ ‖M j ω‖ₑ)
-      (fun j _ ↦ (hM.stronglyAdapted j).eNorm)
-      (fun j hj s hs ↦ hM.martingaleOnCover.setLIntegral_eNorm_le hj hs) _).trans
-    ((setLIntegral_le_lintegral _ _).trans_eq
-      (ofReal_integral_norm_eq_lintegral_eNorm (hM.integrable n)).symm))
-  rw [mem_ofPred_eq, iSup_subtype', ← TauCeti.runningMax_def]
-  exact (ENNReal.coe_lt_coe.2 hc).trans_le hω
 
 variable [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
   [IsFiniteMeasure μ] {ℱ : Filtration ι mΩ} {M : ι → Ω → E}

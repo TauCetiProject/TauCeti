@@ -57,7 +57,9 @@ extended norm has lower integral `∞` (`MeasureTheory.lintegral_enorm_add_sq_eq
 
 The same identification gives monotone convergence for the seminorm: the `Lᵖ` seminorm of the
 supremum of an increasing sequence of functions with values in `[0, ∞]` is the supremum of their
-seminorms (`MeasureTheory.eLpNorm_iSup_eq_iSup_eLpNorm`), also for `p = ∞`. The same holds for a
+seminorms (`MeasureTheory.eLpNorm_iSup_eq_iSup_eLpNorm`), also for `p = ∞`. At `p = ∞` no
+monotonicity is needed, and every countable family of almost everywhere measurable functions will do
+(`MeasureTheory.eLpNorm_top_iSup_eq_iSup_eLpNorm_top`). Monotone convergence also holds for a
 family indexed by a directed order, possibly uncountable, whose filter `atTop` is countably
 generated, through its running suprema `⨆ t ≤ T, f t` when these are almost everywhere measurable
 (`MeasureTheory.eLpNorm_iSup_eq_iSup_eLpNorm_biSup_le`). If the members of such a family are almost
@@ -200,6 +202,22 @@ theorem eLpNorm_le_of_rpow_le_rpow_mul {f k : α → ε} {p q : ℝ≥0∞} (hp0
   eLpNorm_le_of_lintegral_rpow_le hq0 hq hk <| (lintegral_mono hkf).trans <|
     lintegral_rpow_sub_mul_rpow_enorm_le _ hp0 hp ht0 ht hf le_rfl
 
+/-- The `L∞` seminorm of the pointwise supremum of a countable family of almost everywhere
+measurable functions with values in `[0, ∞]` is the supremum of their `L∞` seminorms. -/
+theorem eLpNorm_top_iSup_eq_iSup_eLpNorm_top {ι : Type*} [Countable ι] {f : ι → α → ℝ≥0∞}
+    (hf : ∀ i, AEMeasurable (f i) μ) :
+    eLpNorm (fun x ↦ ⨆ i, f i x) ∞ μ = ⨆ i, eLpNorm (f i) ∞ μ := by
+  -- Each `f i` is bounded almost everywhere by its essential supremum.
+  refine le_antisymm ?_ (iSup_le fun i ↦
+    eLpNorm_mono_eNorm (hf i).aestronglyMeasurable fun x ↦ ?_)
+  · rw [eLpNorm_exponent_top (AEMeasurable.iSup hf).aestronglyMeasurable, eLpNormEssSup]
+    refine essSup_le_of_ae_le _ ?_
+    filter_upwards [ae_all_iff.2 fun i ↦ ae_le_eLpNormEssSup (f := f i) (μ := μ)] with x hx
+    simp only [eNorm_eq_self] at hx ⊢
+    exact iSup_mono fun i ↦
+      (hx i).trans_eq (eLpNorm_exponent_top (hf i).aestronglyMeasurable).symm
+  · simpa only [eNorm_eq_self] using le_iSup (fun i ↦ f i x) i
+
 /-- **Monotone convergence for the `Lᵖ` seminorm.** The `Lᵖ` seminorm of the pointwise supremum
 of an almost everywhere increasing sequence of almost everywhere measurable functions with values
 in `[0, ∞]` is the supremum of their `Lᵖ` seminorms. -/
@@ -207,16 +225,7 @@ theorem eLpNorm_iSup_eq_iSup_eLpNorm {f : ℕ → α → ℝ≥0∞} (hf : ∀ n
     (hmono : ∀ᵐ x ∂μ, Monotone fun n ↦ f n x) {p : ℝ≥0∞} :
     eLpNorm (fun x ↦ ⨆ n, f n x) p μ = ⨆ n, eLpNorm (f n) p μ := by
   rcases eq_or_ne p ∞ with rfl | hp
-  · -- At `p = ∞` each `f n` is bounded almost everywhere by its essential supremum.
-    refine le_antisymm ?_ (iSup_le fun n ↦
-      eLpNorm_mono_eNorm (hf n).aestronglyMeasurable fun x ↦ ?_)
-    · rw [eLpNorm_exponent_top (AEMeasurable.iSup hf).aestronglyMeasurable, eLpNormEssSup]
-      refine essSup_le_of_ae_le _ ?_
-      filter_upwards [ae_all_iff.2 fun n ↦ ae_le_eLpNormEssSup (f := f n) (μ := μ)] with x hx
-      simp only [eNorm_eq_self] at hx ⊢
-      exact iSup_mono fun n ↦
-        (hx n).trans_eq (eLpNorm_exponent_top (hf n).aestronglyMeasurable).symm
-    · simpa only [eNorm_eq_self] using le_iSup (fun n ↦ f n x) n
+  · exact eLpNorm_top_iSup_eq_iSup_eLpNorm_top hf
   rcases eq_or_ne p 0 with rfl | hp0
   · simp only [eLpNorm_exponent_zero (AEMeasurable.iSup hf).aestronglyMeasurable,
       eLpNorm_exponent_zero (hf _).aestronglyMeasurable, iSup_const]

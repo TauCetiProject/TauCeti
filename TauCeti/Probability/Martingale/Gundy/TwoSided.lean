@@ -57,7 +57,7 @@ part is `f_{σ ∧ n}` with the crossing jump removed, of norm at most `min(a, �
 compensators of total norm at most `a`. The events `{σ ∧ n = j}` are disjoint and known at time
 `j`, so the norm of `f_{σ ∧ n}` integrates to at most `‖fₙ‖₁`; the same holds for the crossing
 events, which bounds `∑_{k < n} ‖Jₖ‖₁` by `2‖fₙ‖₁`. The weak maximal inequality over the whole
-past, `MeasureTheory.Martingale.mul_measure_le_runningMax_le`, dominates `‖u‖` by the running
+past, `TauCeti.MartingaleOnCover.mul_measure_le_runningMax_le`, dominates `‖u‖` by the running
 maximum and gives the bound on the bad part.
 
 ## Main result
@@ -823,8 +823,9 @@ private theorem mul_measure_runningMax_badPart_le (hf : Martingale f ℱ μ) {u 
         gcongr
         exact (measure_mono_ae hsub).trans (measure_union_le _ _)
     _ ≤ ∫⁻ ω, ‖f n ω‖ₑ ∂μ + 2 * ∫⁻ ω, ‖f n ω‖ₑ ∂μ :=
-        add_le_add ((hf.mul_measure_le_runningMax_le a n).trans_eq
-          (ofReal_integral_norm_eq_lintegral_eNorm (hf.integrable n)))
+        add_le_add
+          ((hf.martingaleOnCover.mul_measure_le_runningMax_le a n (hf.integrable n)).trans_eq
+            (ofReal_integral_norm_eq_lintegral_eNorm (hf.integrable n)))
           ((mul_meas_ge_le_lintegral₀ hA.aemeasurable _).trans (lintegral_compensator_le hf n))
     _ = 3 * ∫⁻ ω, ‖f n ω‖ₑ ∂μ := by ring
 

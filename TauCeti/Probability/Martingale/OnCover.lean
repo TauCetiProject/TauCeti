@@ -41,6 +41,9 @@ integrable levels, and it suffices that every level lie below an integrable one
 (`TauCeti.MartingaleOnCover.martingale_of_forall_exists_le_integrable`).
 Restricted by the indicator of an event measurable at every time on which the levels are
 integrable, a martingale on a cover becomes one of Mathlib's martingales.
+Over a set of an earlier level the lower integral of the norm does not decrease in time
+(`TauCeti.MartingaleOnCover.setLIntegral_eNorm_le`), and neither does its Bochner integral when the
+later level is integrable on the set (`TauCeti.MartingaleOnCover.setIntegral_norm_le`).
 For pairwise almost everywhere disjoint events, each known at its own time before `n`, the integrals
 of the norm at these times over the events add up to at most the integral of the norm at time `n`
 (`TauCeti.MartingaleOnCover.tsum_setLIntegral_eNorm_le`).
@@ -281,6 +284,16 @@ theorem setLIntegral_eNorm_le (hf : MartingaleOnCover f ℱ μ) {i j : ι} (hij 
     {s : Set Ω} (hs : MeasurableSet[ℱ i] s) :
     ∫⁻ ω in s, ‖f i ω‖ₑ ∂μ ≤ ∫⁻ ω in s, ‖f j ω‖ₑ ∂μ :=
   (hf.isRelativeCondExp hij).setLIntegral_eNorm_le hs ((hf.sigmaIntegrable hij).restrict _)
+
+/-- For `i ≤ j`, the Bochner integral of the norm over an `ℱ i`-measurable set on which `f j` is
+integrable does not decrease from time `i` to time `j`. -/
+theorem setIntegral_norm_le (hf : MartingaleOnCover f ℱ μ) {i j : ι} (hij : i ≤ j)
+    {s : Set Ω} (hs : MeasurableSet[ℱ i] s) (hj : IntegrableOn (f j) s μ) :
+    ∫ ω in s, ‖f i ω‖ ∂μ ≤ ∫ ω in s, ‖f j ω‖ ∂μ := by
+  rw [integral_norm_eq_lintegral_eNorm ((hf.stronglyAdapted i).mono (ℱ.le i)).aestronglyMeasurable,
+    integral_norm_eq_lintegral_eNorm hj.aestronglyMeasurable]
+  exact ENNReal.toReal_mono (hasFiniteIntegral_iff_eNorm.1 hj.hasFiniteIntegral).ne
+    (hf.setLIntegral_eNorm_le hij hs)
 
 /-- **Norm inequality on disjoint adapted events.** If `f` is a martingale on a cover, the events
 `C k` are pairwise almost everywhere disjoint and each `C k` is known at a time `τ k ≤ n`, then

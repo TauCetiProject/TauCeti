@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.OnCover
+import TauCeti.Analysis.Normed.Order.Lattice.Basic
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
@@ -276,9 +277,8 @@ theorem sum_setIntegral_le_integral {κ : Type*} (hu : SubmartingaleOnCover u �
         (Finset.tsum_subtype s fun k ↦ ∫⁻ ω in C k, ENNReal.ofReal (u (τ k) ω) ∂μ).symm
     _ ≤ ∫⁻ ω, ENNReal.ofReal (u n ω) ∂μ :=
         hu.tsum_setLIntegral_ofReal_le (C := fun k : s ↦ C k) (fun k : s ↦ τ k)
-          (fun k ↦ hτ k k.property) (fun k ↦ hC k k.property) fun i j hij ↦
-            hdisj (Finset.mem_coe.2 i.property) (Finset.mem_coe.2 j.property)
-              (Subtype.coe_injective.ne hij)
+          (fun k ↦ hτ k k.property) (fun k ↦ hC k k.property)
+          ((Finset.pairwise_subtype_iff_pairwise_finset' (AEDisjoint μ) C).2 hdisj)
 
 /-- **Norms of a submartingale in set integrals.** For `i ≤ j`, the nonnegative integral of the norm
 of a real submartingale on a cover over an `ℱ i`-measurable set does not decrease from time `i` to
@@ -340,8 +340,7 @@ theorem SubmartingaleOnCover.pos (hu : SubmartingaleOnCover u ℱ μ) :
     continuous_posPart.comp_stronglyMeasurable (hu.stronglyAdapted i)
   have hσ (i j : ι) (hij : i ≤ j) : SigmaIntegrable (ℱ i) (u⁺ j) μ :=
     (hu.sigmaIntegrable hij).norm.mono' ((hm j).mono (ℱ.le j)).aestronglyMeasurable <|
-      ae_of_all _ fun ω ↦ (Real.norm_of_nonneg (posPart_nonneg (u j ω))).trans_le <|
-        sup_le (le_abs_self _) (abs_nonneg _)
+      ae_of_all _ fun ω ↦ norm_posPart_le (u j ω)
   refine (hm.submartingaleOnCover_iff_setLIntegral_ofReal_le hσ
     fun i ↦ ae_of_all _ fun ω ↦ posPart_nonneg (u i ω)).2 fun i j hij s hs ↦ ?_
   simpa only [Pi.posPart_apply, ENNReal.ofReal_posPart] using hu.setLIntegral_ofReal_le hij hs

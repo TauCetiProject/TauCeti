@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.Probability.Martingale.MaximalInequality.MixedNorm.Basic
 import TauCeti.Probability.Martingale.MaximalInequality.MixedNorm.Dual
+import TauCeti.Probability.Process.Adapted
 
 /-!
 # Doob's inequality in mixed norms below the diagonal
@@ -340,8 +341,8 @@ theorem eLpNorm_tsum_biSup_condLExp_rpow_rpow_inv_le_of_le_exponent [Countable �
           simp only [ENNReal.iSup_rpow_of_pos (inv_pos.2 hq0), ENNReal.iSup_rpow_of_pos hp0, F]
       _ = ⨆ ts, F ts ω := (iSup_prod (f := fun ts ↦ F ts ω)).symm
   refine eLpNorm_le_eLpNorm_of_lintegral_rpow_le hc ENNReal.ofReal_ne_top
-    ((Measurable.tsum fun k ↦ (Measurable.biSup (Iic n) (to_countable _) fun j _ ↦
-      measurable_condLExp' _ _ _).pow_const q).pow_const _).aestronglyMeasurable ?_
+    (((measurable_tsum_biSup_rpow (fun k j _ ↦ measurable_condLExp (ℱ j) μ (g k)) q).mono
+      (ℱ.le n) le_rfl).pow_const _).aestronglyMeasurable ?_
   simp only [eNorm_eq_self, ENNReal.toReal_ofReal hp0.le]
   rw [lintegral_congr hsup, lintegral_iSup_directed (fun ts ↦ (hFm ts).aemeasurable)
     fun a b ↦ ⟨(a.1 ∪ b.1, a.2 ∪ b.2), hFmono ⟨Finset.subset_union_left,
@@ -377,9 +378,8 @@ theorem eLpNorm_tsum_biSup_rpow_rpow_inv_le_of_le_exponent [Countable κ] {n : �
     ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦
       (MeasureTheory.ae_le_condLExp_iff_forall_setLIntegral_le (ℱ.le j)
         (hu i j j.property)).2 (hsub i j j.property)
-  refine (eLpNorm_mono_eNorm_ae ((Measurable.tsum fun i ↦ (Measurable.biSup (Iic n)
-    (to_countable _) fun j hj ↦ (hu i j hj).mono (ℱ.le j) le_rfl).pow_const q).pow_const
-      _).aestronglyMeasurable (hle.mono fun ω hω ↦ ?_)).trans
+  refine (eLpNorm_mono_eNorm_ae (((measurable_tsum_biSup_rpow hu q).mono (ℱ.le n)
+    le_rfl).pow_const _).aestronglyMeasurable (hle.mono fun ω hω ↦ ?_)).trans
     (eLpNorm_tsum_biSup_condLExp_rpow_rpow_inv_le_of_le_exponent (ℱ := ℱ)
       (fun i ↦ ((hu i n le_rfl).mono (ℱ.le n) le_rfl).aemeasurable) n hp hpq)
   simp only [eNorm_eq_self]

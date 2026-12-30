@@ -74,23 +74,11 @@ namespace TauCeti
 variable {Ω ι κ : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω} [LinearOrder ι]
   {ℱ : Filtration ι m0} {n : ι}
 
-/-- The sum over a countable family of the `q`-th powers of the running maxima up to `n` is
-measurable. -/
-private theorem measurable_tsum_biSup_rpow [Countable (Iic n)] [Countable κ] {u : κ → ι → Ω → ℝ≥0∞}
-    (hu : ∀ i, ∀ j ≤ n, Measurable[ℱ j] (u i j)) (q : ℝ) :
-    Measurable fun ω ↦ ∑' i, (⨆ j ≤ n, u i j ω) ^ q :=
-  Measurable.tsum fun i ↦ ((measurable_biSup_le (hu i)).mono (ℱ.le n) le_rfl).pow_const q
-
 /-- The sum over a countable family of the `q`-th powers of the values at `n` is measurable. -/
 private theorem measurable_tsum_rpow [Countable κ] {u : κ → ι → Ω → ℝ≥0∞}
     (hu : ∀ i, ∀ j ≤ n, Measurable[ℱ j] (u i j)) (q : ℝ) :
     Measurable fun ω ↦ ∑' i, u i n ω ^ q :=
   Measurable.tsum fun i ↦ ((hu i n le_rfl).mono (ℱ.le n) le_rfl).pow_const q
-
-/-- The running supremum up to `n` of the conditional expectations of a function is measurable. -/
-private theorem measurable_biSup_condLExp [Countable (Iic n)] (W : Ω → ℝ≥0∞) :
-    Measurable fun ω ↦ ⨆ j ≤ n, μ⁻[W | ℱ j] ω :=
-  (measurable_biSup_le fun _ _ ↦ measurable_condLExp _ _ _).mono (ℱ.le n) le_rfl
 
 /-- **Weighted Doob inequality for families at the diagonal exponent.** For `1 < q`, the sum over
 a countable family of the `q`-th powers of the running maxima up to `n` integrates against the
@@ -142,14 +130,15 @@ private theorem lintegral_rpow_le_lintegral_tsum_mul_biSup_condLExp [Countable (
         gcongr
         exact hgF ω
     _ = ∫⁻ ω, ∑' i, (⨆ j ≤ n, u i j ω) ^ q ∂μ.withDensity W :=
-        (lintegral_withDensity_eq_lintegral_mul μ hW (measurable_tsum_biSup_rpow hu q)).symm
+        (lintegral_withDensity_eq_lintegral_mul μ hW
+          ((measurable_tsum_biSup_rpow hu q).mono (ℱ.le n) le_rfl)).symm
     _ ≤ ENNReal.ofReal (q / (q - 1)) ^ q *
           ∫⁻ ω, ∑' i, u i n ω ^ q ∂μ.withDensity fun ω ↦ ⨆ j ≤ n, μ⁻[W | ℱ j] ω :=
         lintegral_tsum_biSup_rpow_withDensity_le hu hsub (fun j _ ↦ measurable_condLExp _ _ _)
           (fun j _ s hs ↦ (setLIntegral_condLExp (ℱ.le j) μ W hs).ge) hq
     _ = _ := by
-        rw [lintegral_withDensity_eq_lintegral_mul μ (measurable_biSup_condLExp W)
-          (measurable_tsum_rpow hu q)]
+        rw [lintegral_withDensity_eq_lintegral_mul μ
+          ((measurable_biSup_condLExp μ W).mono (ℱ.le n) le_rfl) (measurable_tsum_rpow hu q)]
         simp only [Pi.mul_apply, mul_comm]
 
 /-- The core estimate for `p > q`: a measurable function `g ≤ ∑ᵢ (u i★) ^ q` with finite `Lʳ`
@@ -170,7 +159,7 @@ private theorem lintegral_rpow_le_of_le_tsum_biSup_rpow [Countable (Iic n)] [Cou
   set M : Ω → ℝ≥0∞ := fun ω ↦ ⨆ j ≤ n, μ⁻[fun ω ↦ g ω ^ (r - 1) | ℱ j] ω
   set I := ∫⁻ ω, g ω ^ r ∂μ
   have hG : Measurable G := measurable_tsum_rpow hu q
-  have hM : Measurable M := measurable_biSup_condLExp _
+  have hM : Measurable M := (measurable_biSup_condLExp μ _).mono (ℱ.le n) le_rfl
   -- Hölder's inequality at the exponents `r` and `r / (r - 1)`, then Doob for `M`.
   have hmain : I ≤ c * ENNReal.ofReal r * (∫⁻ ω, G ω ^ r ∂μ) ^ (1 / r) *
       I ^ ((r - 1) / r) := calc
@@ -210,7 +199,7 @@ private theorem eLpNorm_tsum_biSup_rpow_le [Countable (Iic n)] [Countable κ]
         eLpNorm (fun ω ↦ ∑' i, u i n ω ^ q) (ENNReal.ofReal r) μ := by
   set F : Ω → ℝ≥0∞ := fun ω ↦ ∑' i, (⨆ j ≤ n, u i j ω) ^ q
   set G : Ω → ℝ≥0∞ := fun ω ↦ ∑' i, u i n ω ^ q
-  have hF : Measurable F := measurable_tsum_biSup_rpow hu q
+  have hF : Measurable F := (measurable_tsum_biSup_rpow hu q).mono (ℱ.le n) le_rfl
   have hG : Measurable G := measurable_tsum_rpow hu q
   rcases hr.eq_or_lt with rfl | hr1
   · -- At `r = 1` the estimate is the weighted inequality for the unit weight.
@@ -278,7 +267,7 @@ theorem eLpNorm_tsum_biSup_rpow_rpow_inv_le [Countable (Iic n)] [Countable κ]
     rw [ENNReal.mul_rpow_of_nonneg _ _ hqi, ← ENNReal.rpow_mul, mul_inv_cancel₀ hq0.ne',
       ENNReal.rpow_one, ENNReal.ofReal_mul hq1,
       ENNReal.ofReal_rpow_of_nonneg (div_nonneg hp0.le hq0.le) hqi]
-  rw [hrw _ (measurable_tsum_biSup_rpow hu q).aemeasurable,
+  rw [hrw _ ((measurable_tsum_biSup_rpow hu q).mono (ℱ.le n) le_rfl).aemeasurable,
     hrw _ (measurable_tsum_rpow hu q).aemeasurable, hconst, ← ENNReal.mul_rpow_of_nonneg _ _ hqi]
   exact ENNReal.rpow_le_rpow (eLpNorm_tsum_biSup_rpow_le hu hsub hq
     ((one_le_div hq0).2 hqp)) hqi

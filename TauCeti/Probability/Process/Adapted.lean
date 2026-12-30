@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.ConditionalLExpectation
 public import Mathlib.Probability.Process.Adapted
 
 /-!
@@ -26,9 +27,15 @@ strongly adapted (`MeasureTheory.StronglyAdapted.sum_smul`). On a linear order, 
 (`MeasureTheory.StronglyAdapted.max_sub`).
 
 For a process with values in a second-countable conditionally complete linear order (such as
-`[0, ∞]`) and a time `n` with countably many times `j ≤ n`, the running supremum `⨆ j ≤ n, u j` is
-`ℱ n`-measurable as soon as each `u j` with `j ≤ n` is `ℱ j`-measurable
-(`TauCeti.measurable_biSup_le`); in particular it is for an adapted process.
+`[0, ∞]`) and a time `n` with countably many times `j ≤ n`, the nested supremum
+`⨆ j, ⨆ (_ : j ≤ n), u j`, written `⨆ j ≤ n, u j`, is `ℱ n`-measurable as soon as each `u j` with
+`j ≤ n` is `ℱ j`-measurable (`TauCeti.measurable_biSup_le`); in particular it is for an adapted
+process. In a complete linear order such as `[0, ∞]` it is the running supremum of the process. In
+an order that is only conditionally complete it need not be, because at a time `j` that is not
+`≤ n` the inner supremum is that of the empty set, which is `0` in `ℝ`. For processes with values in
+`[0, ∞]`, sums over a countable family of powers of the running suprema are `ℱ n`-measurable
+(`TauCeti.measurable_tsum_biSup_rpow`), and so is the running supremum of the conditional
+expectations of one function (`TauCeti.measurable_biSup_condLExp`).
 -/
 
 public section
@@ -91,16 +98,34 @@ end MeasureTheory
 namespace TauCeti
 
 open MeasureTheory
+open scoped ENNReal
 
 variable {Ω ι : Type*} {m : MeasurableSpace Ω} [Preorder ι] {ℱ : Filtration ι m}
 
-/-- The running supremum up to `n` of a process, with values in a second-countable conditionally
-complete linear order, that is measurable for `ℱ j` at each of the countably many times `j ≤ n` is
-`ℱ n`-measurable. -/
+/-- Let `u` be a process with values in a second-countable conditionally complete linear order that
+is measurable for `ℱ j` at each of the countably many times `j ≤ n`. Then the nested supremum
+`⨆ j, ⨆ (_ : j ≤ n), u j` is `ℱ n`-measurable. In a complete linear order such as `[0, ∞]` this is
+the running supremum of `u` up to `n`. -/
 theorem measurable_biSup_le {n : ι} [Countable (Set.Iic n)] {α : Type*}
     [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α]
     [SecondCountableTopology α] [MeasurableSpace α] [BorelSpace α] {u : ι → Ω → α}
     (hu : ∀ j ≤ n, Measurable[ℱ j] (u j)) : Measurable[ℱ n] fun ω ↦ ⨆ j ≤ n, u j ω :=
   Measurable.biSup (Set.Iic n) (Set.to_countable _) fun j hj ↦ (hu j hj).mono (ℱ.mono hj) le_rfl
+
+/-- Let `(u i)` be a countable family of processes with values in `[0, ∞]`, each measurable for
+`ℱ j` at each of the countably many times `j ≤ n`. The sum over `i` of the `q`-th powers of their
+running suprema up to `n` is `ℱ n`-measurable. -/
+theorem measurable_tsum_biSup_rpow {n : ι} [Countable (Set.Iic n)] {κ : Type*} [Countable κ]
+    {u : κ → ι → Ω → ℝ≥0∞} (hu : ∀ i, ∀ j ≤ n, Measurable[ℱ j] (u i j)) (q : ℝ) :
+    Measurable[ℱ n] fun ω ↦ ∑' i, (⨆ j ≤ n, u i j ω) ^ q :=
+  -- The measurable space is the level `ℱ n`, not the ambient instance, so it is passed explicitly.
+  @Measurable.tsum Ω ℝ≥0∞ κ (ℱ n) _ _ _ _ _ _ _ _ _ _ _ _
+    fun i ↦ (measurable_biSup_le (hu i)).pow_const q
+
+/-- The running supremum of the conditional expectations `μ⁻[w | ℱ j]` over the countably many times
+`j ≤ n` is `ℱ n`-measurable. -/
+theorem measurable_biSup_condLExp {n : ι} [Countable (Set.Iic n)] (μ : Measure Ω) (w : Ω → ℝ≥0∞) :
+    Measurable[ℱ n] fun ω ↦ ⨆ j ≤ n, μ⁻[w | ℱ j] ω :=
+  measurable_biSup_le fun _ _ ↦ measurable_condLExp _ _ _
 
 end TauCeti
