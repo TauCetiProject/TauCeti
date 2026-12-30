@@ -25,6 +25,8 @@ to the limit when the coefficient convergence is pointwise and the vector-valued
 only in `L¹`. Scalars converging almost everywhere with eventually bounded distance to their
 limit `χ₀` give `∫⁻ edist (χ n • u) (χ₀ • u) → 0` for a fixed `u` with `∫⁻ edist u 0 < ∞`,
 for any bounded scalar action on a pseudometric space, with no measurability assumed.
+Functions tending to `0` almost everywhere and dominated by a square integrable function have
+squared norms with integrals tending to `0`.
 Postcomposition with a Lipschitz map preserves `L¹` convergence as well.
 
 ## Main statements
@@ -53,6 +55,8 @@ Postcomposition with a Lipschitz map preserves `L¹` convergence as well.
 * `TauCeti.tendsto_lintegral_filter_limsup_of_dominated_convergence`: dominated convergence of
   `∫⁻ x, F j x ∂μ` to `∫⁻ x, limsup (fun j ↦ F j x) l ∂μ` under almost-everywhere convergence to
   some limit, without requiring a globally named limit function.
+* `TauCeti.tendsto_lintegral_eNorm_sq_of_dominated_convergence`: `∫⁻ ‖u k‖² → 0` if `u k → 0`
+  almost everywhere and the norms `‖u k‖` are dominated by `φ` with `∫⁻ ‖φ‖² < ∞`.
 -/
 
 public section
@@ -297,5 +301,21 @@ theorem tendsto_lintegral_filter_limsup_of_dominated_convergence {ι : Type*} {l
   · exact tendsto_bot
   · refine tendsto_lintegral_filter_of_dominated_convergence' bound hF_meas h_bound h_fin ?_
     exact h_lim.mono fun _ ⟨_, hc⟩ ↦ hc.limsup_eq ▸ hc
+
+/-- **Dominated convergence for squared norms.** Let `∫⁻ ‖φ‖² < ∞`. Suppose that, eventually in
+`k`, the function `‖u k‖²` is almost everywhere measurable and `‖u k‖ ≤ φ` almost everywhere, and
+that `u k → 0` almost everywhere. Then `∫⁻ ‖u k‖² → 0`. The function `φ` need not be measurable. -/
+theorem tendsto_lintegral_eNorm_sq_of_dominated_convergence {H κ : Type*}
+    [SeminormedAddCommGroup H] {l : Filter κ} [l.IsCountablyGenerated] {u : κ → α → H} {φ : α → ℝ}
+    (hφ : ∫⁻ x, ‖φ x‖ₑ ^ 2 ∂μ ≠ ∞) (hu : ∀ᶠ k in l, AEMeasurable (fun x ↦ ‖u k x‖ₑ ^ 2) μ)
+    (h_le : ∀ᶠ k in l, ∀ᵐ x ∂μ, ‖u k x‖ ≤ φ x) (h_lim : ∀ᵐ x ∂μ, Tendsto (u · x) l (𝓝 0)) :
+    Tendsto (fun k ↦ ∫⁻ x, ‖u k x‖ₑ ^ 2 ∂μ) l (𝓝 0) := by
+  have h_dct := tendsto_lintegral_filter_of_dominated_convergence' (μ := μ)
+    (F := fun k x ↦ ‖u k x‖ₑ ^ 2) (f := fun _ ↦ 0) (l := l) (fun x ↦ ‖φ x‖ₑ ^ 2) hu
+    (h_le.mono fun k hk ↦ hk.mono fun x hx ↦ ?_) hφ (h_lim.mono fun x hx ↦ ?_)
+  · simpa using h_dct
+  · gcongr
+    exact eNorm_le_iff_norm_le.2 (hx.trans (Real.le_norm_self _))
+  · simpa [Function.comp_def] using ((ENNReal.continuous_pow 2).tendsto _).comp hx.eNorm
 
 end TauCeti

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Derivation.Lie
 public import Mathlib.RingTheory.Kaehler.Basic
+import Mathlib.LinearAlgebra.Dual.Basis
 
 /-!
 # Derivations dual to a basis of Kähler differentials
@@ -94,12 +95,10 @@ theorem liftKaehlerDifferential_dualDerivation (b : Basis ι A Ω[A⁄R]) (i : �
 derivations whose coefficients are the values at the `b i` of the linear form induced by `D`. -/
 theorem sum_liftKaehlerDifferential_smul_dualDerivation [Fintype ι] (b : Basis ι A Ω[A⁄R])
     (D : Derivation R A A) : ∑ i, D.liftKaehlerDifferential (b i) • b.dualDerivation i = D := by
-  ext a
-  have h : D.liftKaehlerDifferential (∑ i, b.repr (KaehlerDifferential.D R A a) i • b i) = D a := by
-    rw [b.sum_repr, Derivation.liftKaehlerDifferential_comp_D]
-  simp only [map_sum, map_smul, smul_eq_mul] at h
-  simp only [sum_apply, smul_apply, smul_eq_mul, dualDerivation_apply]
-  exact (Finset.sum_congr rfl fun i _ ↦ mul_comm _ _).trans h
+  apply (KaehlerDifferential.linearMapEquivDerivation R A).symm.injective
+  simpa only [map_sum, map_smul, KaehlerDifferential.linearMapEquivDerivation_symm_apply,
+    liftKaehlerDifferential_dualDerivation] using
+    b.sum_dual_apply_smul_coord D.liftKaehlerDifferential
 
 variable {b : Basis ι A Ω[A⁄R]} {s : ι → A}
 

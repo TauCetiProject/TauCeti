@@ -236,36 +236,9 @@ theorem FinitelyRepresentable.exists_banachMazurDist_lt (h : FinitelyRepresentab
     ∃ G : Submodule 𝕜 F, Nonempty (S ≃L[𝕜] G) ∧ banachMazurDist 𝕜 S G < 1 + ε := by
   -- Embed `S` with distortion bounds `1 ± δ`, where `(1 + δ) / (1 - δ) < 1 + ε`, and
   -- compare `S` with the range of the embedding.
-  set δ := ε / (ε + 3)
-  have hδ : 0 < δ := by positivity
-  have hδε : δ * (ε + 3) = ε := div_mul_cancel₀ _ (by positivity)
-  have hδ1 : 0 < 1 - δ := by nlinarith
+  obtain ⟨δ, hδ, hδε⟩ := exists_pos_mul_lt hε (ε + 2)
   obtain ⟨T, hT⟩ := h.exists_continuousLinearMap S hδ
-  have hinj : Function.Injective T := by
-    refine (injective_iff_map_eq_zero T).2 fun x hx ↦ norm_eq_zero.1 ?_
-    have := (hT x).1
-    rw [hx, norm_zero] at this
-    nlinarith [norm_nonneg x]
-  -- The bounds make the linear equivalence onto the range continuous in both directions, with
-  -- no completeness assumption on `𝕜`.
-  let R := LinearMap.range (T : S →ₗ[𝕜] F)
-  let e₀ : S ≃ₗ[𝕜] R := LinearEquiv.ofInjective (T : S →ₗ[𝕜] F) hinj
-  have he (x : S) : ‖e₀ x‖ = ‖T x‖ := by simp [e₀, R, ← Submodule.norm_coe]
-  have hto (x : S) : ‖e₀ x‖ ≤ (1 + δ) * ‖x‖ := by simpa [he] using (hT x).2
-  have hinv (y : R) : ‖e₀.symm y‖ ≤ (1 - δ)⁻¹ * ‖y‖ := by
-    obtain ⟨x, rfl⟩ := e₀.surjective y
-    simpa [he, le_inv_mul_iff₀ hδ1] using (hT x).1
-  let e : S ≃L[𝕜] R := e₀.toContinuousLinearEquivOfBounds (1 + δ) (1 - δ)⁻¹ hto hinv
-  refine ⟨R, ⟨e⟩, (banachMazurDist_le e).trans_lt ?_⟩
-  have h₁ : ‖(e : S →L[𝕜] R)‖ ≤ 1 + δ :=
-    ContinuousLinearMap.opNorm_le_bound _ (by positivity) hto
-  have h₂ : ‖(e.symm : R →L[𝕜] S)‖ ≤ (1 - δ)⁻¹ :=
-    ContinuousLinearMap.opNorm_le_bound _ (by positivity) hinv
-  calc ‖(e : S →L[𝕜] R)‖ * ‖(e.symm : R →L[𝕜] S)‖ ≤ (1 + δ) * (1 - δ)⁻¹ := by
-        gcongr
-    _ < 1 + ε := by
-      rw [← div_eq_mul_inv, div_lt_iff₀ hδ1]
-      nlinarith
+  exact ⟨_, T.nonempty_equiv_range_and_banachMazurDist_lt hδ.le hε hδε hT⟩
 
 end NontriviallyNormedField
 

@@ -58,17 +58,6 @@ theorem mem_wordKer_iff_multiIndexPow [Fintype ι] {d : ℕ} {x : M} :
     · have := h (w + Pi.single i 1) (by simp [Finset.sum_add_distrib, hw])
       rwa [TauCeti.multiIndexPow_add_single, _root_.mul_apply_eq_comp] at this
 
-omit hf in
-/-- Writing `w i = p * (w i / p) + w i % p` bounds the degree of `w` by that of the quotients. -/
-private theorem sum_le_mul_sum_div_add [Fintype ι] {p : ℕ} (hp : p ≠ 0) (w : ι → ℕ) :
-    ∑ i, w i ≤ p * ∑ i, w i / p + Fintype.card ι * (p - 1) := by
-  rw [Finset.mul_sum, ← smul_eq_mul (Fintype.card ι), ← Finset.card_univ, ← Finset.sum_const,
-    ← Finset.sum_add_distrib]
-  refine Finset.sum_le_sum fun i _ ↦ ?_
-  have := Nat.div_add_mod (w i) p
-  have := Nat.mod_lt (w i) (Nat.pos_of_ne_zero hp)
-  omega
-
 /-- For a finite commuting family `f` and `p > 0`, a vector killed by the words of length `n` in
 the `f i ^ p` is killed by the words of length `p * n + card ι * (p - 1)` in `f`: a monomial of
 that degree contains `n` factors `f i ^ p`. -/
@@ -78,7 +67,7 @@ theorem wordKer_pow_le_wordKer [Fintype ι] {p : ℕ} (hp : p ≠ 0) (n : ℕ) :
   rw [mem_wordKer_iff_multiIndexPow hf]
   intro w hw
   have hn : n ≤ ∑ i, w i / p := by
-    have h := sum_le_mul_sum_div_add hp w
+    have h := Fintype.sum_le_mul_sum_div_add_card_mul hp w
     exact Nat.le_of_mul_le_mul_left (by omega) (Nat.pos_of_ne_zero hp)
   have hx' := (mem_wordKer_iff_multiIndexPow fun i j ↦ (hf i j).pow_pow p p).1
     (monotone_wordKer _ hn hx) (fun i ↦ w i / p) rfl
