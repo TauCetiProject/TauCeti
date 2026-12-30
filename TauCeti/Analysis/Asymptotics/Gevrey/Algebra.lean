@@ -43,6 +43,8 @@ estimate on discs of a fixed radius `δ` in the coordinate `ζ`, that is of radi
 * `TauCeti.IsGevreyAsymp.exp_neg_smul_deriv`: the derivative `exp(−ζ) f′(ζ)`, in a complete normed
   space over `ℂ`, with the series `(n + 1) aₙ₊₁`.
 * `TauCeti.isGevreyAsymp_mul_deriv`: both statements for complex functions.
+* `TauCeti.exists_pos_widen_subsector`, `TauCeti.exp_neg_smul_sub_sum_range`: two steps of the proof
+  for the derivative: a slightly larger proper subsector, and the derivative of the remainder.
 * `TauCeti.mul_sub_sum_range_smul_sum_range_mul`: the remainder of a Cauchy product in `x = exp ζ`.
 
 ## References
@@ -222,9 +224,10 @@ theorem IsGevreyAsymp.mul {s α β ρ : ℝ} {a b : ℕ → 𝔸} {f g : ℂ →
 
 end NormedAlgebra
 
-/-- A proper subsector stays proper when widened by some `δ > 0` in the coordinate `ζ`. -/
-private theorem exists_pos_widen {α β ρ α' β' ρ' : ℝ} (hα : α < α') (hβ : β' < β) (hρ' : 0 < ρ')
-    (hρ : ρ' < ρ) :
+/-- A proper subsector `α' ≤ im ζ ≤ β'`, `re ζ ≤ log ρ'` of `logSector α β ρ` stays proper when
+widened by some `δ > 0` in the coordinate `ζ`. -/
+theorem exists_pos_widen_subsector {α β ρ α' β' ρ' : ℝ} (hα : α < α') (hβ : β' < β)
+    (hρ' : 0 < ρ') (hρ : ρ' < ρ) :
     ∃ δ : ℝ, 0 < δ ∧ α < α' - δ ∧ β' + δ < β ∧ Real.log ρ' + δ < Real.log ρ := by
   have hlog : Real.log ρ' < Real.log ρ := Real.log_lt_log hρ' hρ
   set δ := min (min ((α' - α) / 2) ((β - β') / 2)) ((Real.log ρ - Real.log ρ') / 2)
@@ -239,8 +242,8 @@ section Deriv
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- The derivative of the remainder after `N + 1` terms, multiplied by `exp(−ζ)`, is the remainder
-of `exp(−ζ) f′` after `N` terms of the derived series. -/
-private theorem exp_neg_smul_sub_sum_range (a : ℕ → E) (D : E) (ζ : ℂ) (N : ℕ) :
+of `exp(−ζ) f′` after `N` terms of the derived series. Here `D` is the value of `f′` at `ζ`. -/
+theorem exp_neg_smul_sub_sum_range (a : ℕ → E) (D : E) (ζ : ℂ) (N : ℕ) :
     cexp (-ζ) • (D - ∑ n ∈ range (N + 1), (cexp (n * ζ) * (n * 1)) • a n) =
       cexp (-ζ) • D - ∑ m ∈ range N, cexp (m * ζ) • (((m : ℂ) + 1) • a (m + 1)) := by
   rw [sum_range_succ', smul_sub, smul_add, smul_sum]
@@ -268,7 +271,7 @@ theorem IsGevreyAsymp.exp_neg_smul_deriv [CompleteSpace E] {s α β ρ : ℝ} {a
   refine isGevreyAsymp_iff.2 ⟨(differentiable_exp.comp differentiable_neg).differentiableOn.smul
     (hf.differentiableOn.deriv isOpen_logSector), fun α' β' ρ' hα hβ hρ' hρ ↦ ?_⟩
   -- Discs of radius `δ` about points of the subsector lie in a larger proper subsector.
-  obtain ⟨δ, hδ, hδα, hδβ, hδρ⟩ := exists_pos_widen hα hβ hρ' hρ
+  obtain ⟨δ, hδ, hδα, hδβ, hδρ⟩ := exists_pos_widen_subsector hα hβ hρ' hρ
   have hlog : Real.log (ρ' * Real.exp δ) = Real.log ρ' + δ := by
     rw [Real.log_mul hρ'.ne' (Real.exp_pos δ).ne', Real.log_exp]
   obtain ⟨C, A, hC, hA, hCA⟩ := hf.exists_bound_nonneg (ρ' := ρ' * Real.exp δ) hδα hδβ
