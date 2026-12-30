@@ -79,6 +79,21 @@ public theorem preBlochInvSymbol_two_notMem_exteriorBlochGroup_rat :
   have hv : padicValRat 2 2 = 1 := by simpa using padicValRat.self (p := 2) one_lt_two
   norm_num [s, v, hu, hv] at h2
 
+/-- The inversion symbol at two has nonzero exterior boundary. Its second summand
+has diagonal boundary, so the first summand already has nonzero exterior boundary. -/
+public theorem preBlochSymbol_two_notMem_exteriorBlochGroup_rat :
+    preBlochSymbol (2 : ℚ) ∉ exteriorBlochGroup ℚ := by
+  intro h
+  apply preBlochInvSymbol_two_notMem_exteriorBlochGroup_rat
+  rw [preBlochInvSymbol_eq_preBlochSymbol_add_preBlochSymbol_inv]
+  refine add_mem h ?_
+  rw [mem_exteriorBlochGroup, preBloch.boundary_preBlochSymbol_mk0 (by norm_num)
+    (by norm_num)]
+  have heq : Units.mk0 (1 - (2 : ℚ)⁻¹) (by norm_num) = Units.mk0 (2 : ℚ)⁻¹ (by norm_num) := by
+    ext
+    norm_num
+  rw [heq, toExterior_mk_self]
+
 /-- Over `ℚ` the extended five-term element of the admissible pair `(2, 1)` is not a cycle of the
 boundary into the exterior square. So the relations of the extended pre-Bloch group are not
 contained in the kernel of that boundary, and the projective exterior Bloch group is the quotient of

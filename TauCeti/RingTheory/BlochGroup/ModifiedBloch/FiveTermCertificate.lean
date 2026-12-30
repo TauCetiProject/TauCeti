@@ -31,27 +31,6 @@ open FreeAddCommGroup
 
 variable {F : Type*} [Field F]
 
-/-- The comparison with the extended presentation on an arbitrary sum of unit symbols,
-including the generator at one. -/
-theorem extendedPreBloch.ofPreBloch_mk (z : FreeAddCommGroup Fˣ) :
-    extendedPreBloch.ofPreBloch F (preBloch.mk F z) =
-      extendedPreBloch.mk F (FreeAddCommGroup.map (fun u : Fˣ => (u.val : OnePoint F)) z) := by
-  have h : (extendedPreBloch.ofPreBloch F).comp (preBloch.mk F) =
-      (extendedPreBloch.mk F).comp (FreeAddCommGroup.map fun u : Fˣ => (u.val : OnePoint F)) := by
-    refine FreeAddCommGroup.lift_ext _ _ fun u => ?_
-    simp [extendedPreBloch.ofPreBloch_preBlochSymbol u.ne_zero]
-  exact congr($h z)
-
-/-- Inclusion of the unit symbols respects the antisymmetric boundary on free expressions. -/
-@[simp]
-theorem projAntisymBoundary_map_units (z : FreeAddCommGroup Fˣ) :
-    projAntisymBoundary F (FreeAddCommGroup.map (fun u : Fˣ => (u.val : OnePoint F)) z) =
-      preBloch.boundary F (preBloch.mk F z) := by
-  have h : (projAntisymBoundary F).comp (FreeAddCommGroup.map fun u : Fˣ =>
-      (u.val : OnePoint F)) = (preBloch.boundary F).comp (preBloch.mk F) := by
-    exact FreeAddCommGroup.lift_ext _ _ fun u => by simp
-  exact congr($h z)
-
 namespace FiveTermCertificate.Valid
 
 variable {c : FiveTermCertificate F} {z : FreeAddCommGroup Fˣ}

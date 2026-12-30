@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.FreeAbelianGroup.Finsupp
 public import Mathlib.Data.Finsupp.Basic
+public import Mathlib.LinearAlgebra.FreeModule.ModN
 public import TauCeti.RingTheory.BlochGroup.PreBloch
+import TauCeti.Algebra.Ring.Hom
 
 /-!
 # Finite certificates for the pre-Bloch relations
@@ -94,9 +96,11 @@ theorem map_comp (g : B →+* C) (hg : ∀ u : KilledUnit B, ¬IsUnit (1 - g u.v
       (map g hg).comp (map f hf) := by
   apply AddMonoidHom.ext
   intro c
+  -- Express the composite as a monoid homomorphism so that Units.map_comp applies.
+  have hcomp : (g.comp f : A →* C) = (g : B →* C).comp (f : A →* B) := by
+    simpa only [RingHom.toMonoidHom_eq_coe] using RingHom.toMonoidHom_comp g f
   simp only [map_apply, AddMonoidHom.comp_apply, ← Finsupp.mapDomain_comp,
-    Function.comp_def, RingHom.comp_apply]
-  rfl
+    Function.comp_def, RingHom.comp_apply, hcomp, Units.map_comp, MonoidHom.comp_apply]
 
 end Ring
 
@@ -136,15 +140,11 @@ theorem valid_iff : c.Valid z ↔ eval c = z := Iff.rfl
 /-- Only the coefficients occurring on at least one side need to be compared. -/
 theorem valid_iff_coeff [DecidableEq Aˣ] :
     c.Valid z ↔ ∀ u ∈ (eval c).support ∪ z.support, coeff u (eval c) = coeff u z := by
-  rw [valid_iff]
-  refine ⟨fun h => by simp [h], fun h => (equivFinsupp _).injective ?_⟩
-  ext u
-  -- The coordinates of the free-group equivalence are the coefficient homomorphisms.
-  suffices coeff u (eval c) = coeff u z from this
-  by_cases hu : u ∈ (eval c).support ∪ z.support
-  · exact h u hu
-  simp only [Finset.mem_union, not_or, notMem_support_iff] at hu
-  exact hu.1.trans hu.2.symm
+  rw [valid_iff, ← (equivFinsupp Aˣ).injective.eq_iff, ← DFunLike.coe_fn_eq,
+    Function.ext_iff_support_union, Finsupp.fun_support_eq, Finsupp.fun_support_eq,
+    ← Finset.coe_union]
+  simp only [Finset.mem_coe, equivFinsupp_apply, support, coeff, AddMonoidHom.comp_apply,
+    FunLike.evalAddMonoidHom_apply]
 
 theorem Valid.add (hc : c.Valid z) (hd : d.Valid w) : (c + d).Valid (z + w) := by
   rw [valid_iff, map_add, valid_iff.mp hc, valid_iff.mp hd]
@@ -204,6 +204,11 @@ theorem mk_eq_mk_iff :
 /-- A certificate proves vanishing of the class of its evaluation. -/
 theorem Valid.mk_eq_zero (hc : c.Valid z) : preBloch.mk A z = 0 :=
   preBloch.mk_eq_zero_iff.mpr (mem_preBlochRelations_iff.mpr ⟨c, hc⟩)
+
+/-- A certified relation vanishes modulo every natural number, including zero. -/
+theorem Valid.modN_mkQ_eq_zero (hc : c.Valid z) (n : ℕ) :
+    ModN.mkQ n (preBloch.mk A z) = 0 := by
+  rw [hc.mk_eq_zero, map_zero]
 
 /-! ### The coefficient of one over a field -/
 

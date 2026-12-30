@@ -291,6 +291,16 @@ theorem projAntisymBoundary_of_coe (x : F) :
     projAntisymBoundary F (of (x : OnePoint F)) = preBloch.boundary F (preBlochSymbol x) := by
   simp [projAntisymBoundary]
 
+/-- Inclusion of the unit symbols respects the antisymmetric boundary on free expressions. -/
+@[simp]
+theorem projAntisymBoundary_map_units (z : FreeAddCommGroup Fˣ) :
+    projAntisymBoundary F (FreeAddCommGroup.map (fun u : Fˣ => (u.val : OnePoint F)) z) =
+      preBloch.boundary F (preBloch.mk F z) := by
+  have h : (projAntisymBoundary F).comp (FreeAddCommGroup.map fun u : Fˣ =>
+      (u.val : OnePoint F)) = (preBloch.boundary F).comp (preBloch.mk F) := by
+    exact FreeAddCommGroup.lift_ext _ _ fun u => by simp
+  exact congr($h z)
+
 /-- The boundary into the antisymmetric tensor cokernel commutes with homomorphisms of fields. -/
 theorem projAntisymBoundary_map {K : Type*} [Field K] (f : F →+* K)
     (z : FreeAddCommGroup (OnePoint F)) :
@@ -586,6 +596,18 @@ noncomputable def ofPreBloch : preBloch F →+ extendedPreBloch F :=
 theorem ofPreBloch_preBlochSymbol {x : F} (hx : x ≠ 0) :
     ofPreBloch F (preBlochSymbol x) = mk F (of (x : OnePoint F)) :=
   preBloch.liftOfFiveTerm_preBlochSymbol_of_ne_zero _ _ mk_of_one hx
+
+/-- The comparison with the extended presentation on an arbitrary sum of unit symbols,
+including the generator at one. -/
+@[simp]
+theorem ofPreBloch_mk (z : FreeAddCommGroup Fˣ) :
+    ofPreBloch F (preBloch.mk F z) =
+      mk F (FreeAddCommGroup.map (fun u : Fˣ => (u.val : OnePoint F)) z) := by
+  have h : (ofPreBloch F).comp (preBloch.mk F) =
+      (mk F).comp (FreeAddCommGroup.map fun u : Fˣ => (u.val : OnePoint F)) := by
+    refine FreeAddCommGroup.lift_ext _ _ fun u => ?_
+    simp [ofPreBloch_preBlochSymbol u.ne_zero]
+  exact congr($h z)
 
 /-- The boundary of the extended pre-Bloch group restricts on the pre-Bloch group to the Bloch
 boundary followed by the comparison `antisymSquare ℤ (Additive Fˣ) → negUnitTensor F`. -/

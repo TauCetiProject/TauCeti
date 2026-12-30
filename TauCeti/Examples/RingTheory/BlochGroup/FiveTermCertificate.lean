@@ -8,7 +8,6 @@ module
 import Mathlib.Tactic.NormNum
 import TauCeti.Examples.RingTheory.BlochGroup.Exterior
 import TauCeti.RingTheory.BlochGroup.FiveTermCertificate
-public import TauCeti.RingTheory.BlochGroup.Exterior
 
 /-!
 # Checks for five-term certificates
@@ -20,7 +19,7 @@ a certificate on the unreduced presentation.
 
 namespace TauCeti.FiveTermCertificateChecks
 
-open FiveTermCertificate FreeAddCommGroup
+open ExteriorBlochGroupChecks FiveTermCertificate FreeAddCommGroup
 
 /-- The indicator of the pair `(2, 3)` certifies this exact free expression over the rationals. -/
 example :
@@ -30,31 +29,11 @@ example :
   rw [valid_iff, eval_single_pair, one_smul, preBlochFiveTerm_def]
   norm_num [Ring.inverse_eq_inv]
 
-/-- Integral certificates remain valid equalities after reduction, including at `n = 0`. -/
-example {A : Type*} [CommRing A] {z : FreeAddCommGroup Aˣ} {c : FiveTermCertificate A}
-    (h : c.Valid z) (n : ℕ) : ModN.mkQ n (preBloch.mk A z) = 0 := by
-  rw [h.mk_eq_zero, map_zero]
-
 /-- One is a free generator even though a certificate kills its class. -/
 example {F : Type*} [Field F] :
     Valid (A := F) (0, Finsupp.single ⟨1, by simp⟩ 1) (of 1) ∧
       (of (1 : Fˣ) : FreeAddCommGroup Fˣ) ≠ 0 := by
   simp [valid_iff, of_ne_zero]
-
-/-- The inversion symbol at two has nonzero exterior boundary. Its second summand
-has diagonal boundary, so the first summand already has nonzero exterior boundary. -/
-public theorem preBlochSymbol_two_notMem_exteriorBlochGroup_rat :
-    preBlochSymbol (2 : ℚ) ∉ exteriorBlochGroup ℚ := by
-  intro h
-  apply ExteriorBlochGroupChecks.preBlochInvSymbol_two_notMem_exteriorBlochGroup_rat
-  rw [preBlochInvSymbol_eq_preBlochSymbol_add_preBlochSymbol_inv]
-  refine add_mem h ?_
-  rw [mem_exteriorBlochGroup, preBloch.boundary_preBlochSymbol_mk0 (by norm_num)
-    (by norm_num)]
-  have heq : Units.mk0 (1 - (2 : ℚ)⁻¹) (by norm_num) = Units.mk0 (2 : ℚ)⁻¹ (by norm_num) := by
-    ext
-    norm_num
-  rw [heq, antisymSquare.toExterior_mk_self]
 
 /-- No certificate can evaluate to `[2]` over the rationals. -/
 example (c : FiveTermCertificate ℚ) : ¬c.Valid (preBlochRawSymbol 2) := by
