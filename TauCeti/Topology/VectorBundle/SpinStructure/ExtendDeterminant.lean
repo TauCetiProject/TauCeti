@@ -198,9 +198,10 @@ theorem determinantLineExtendSpinCEquiv_mk_inl {x : X} (p : s.P x)
         (AssociatedBundle.mk SpinCn
           (PrincipalBundle.Extend.inl (σ : G →* SpinCn) σ.continuous p) w) =
       AssociatedBundle.mk G p (SpinCStructure.LiftDeterminantModel.ofDeterminantModel σ w) := by
-  rw [determinantLineExtendSpinCEquiv, PrincipalBundle.Extend.inl_def,
-    PrincipalBundle.Extend.associatedEquivOfEquivariant_symm_mk, one_smul,
-    ContinuousLinearEquiv.symm_symm]
+  rw [determinantLineExtendSpinCEquiv, PrincipalBundle.Extend.inl_def]
+  exact (PrincipalBundle.Extend.associatedEquivOfEquivariant_symm_mk (σ : G →* SpinCn)
+    σ.continuous _ (SpinCStructure.LiftDeterminantModel.smul_def σ) p 1 w).trans
+    (by rw [one_smul, ContinuousLinearEquiv.symm_symm])
 
 /-- **The identification of determinant lines is continuous** on total spaces. -/
 theorem continuous_determinantLineExtendSpinCEquiv :
