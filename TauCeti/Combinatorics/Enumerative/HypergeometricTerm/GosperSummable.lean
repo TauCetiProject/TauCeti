@@ -29,6 +29,9 @@ This file gives the basic theory that the algorithm rests on:
 * `IsGosperSummable`, with the eventual form `isGosperSummable_iff_eventually`: the telescoping
   equation `z(k + 1) - z(k) = t(k)` may be required for large `k` only, so Gosper-summability
   depends only on the values of `t` at large `k` (`IsGosperSummable.congr_eventually`);
+* `isGosperSummable_iff_exists_isHypergeometricTerm_sum`: `t` is Gosper-summable if and only if
+  `n ↦ ∑_{k<n} t(k) + c` is a hypergeometric term for some constant `c`; and the shifts of a
+  Gosper-summable sequence are Gosper-summable (`IsGosperSummable.comp_add`);
 * `IsGosperSummable.isHypergeometricTerm`: a Gosper-summable sequence is a hypergeometric term,
   since forward differences of hypergeometric terms are hypergeometric;
 * `IsHypergeometricTerm.exists_eval_mul_eq_eval_mul`: a hypergeometric antidifference `z` of a
@@ -106,6 +109,26 @@ theorem IsGosperSummable.congr_eventually (ht : IsGosperSummable t)
     (hst : ∀ᶠ k : ℕ in atTop, s k = t k) : IsGosperSummable s := by
   obtain ⟨z, hz, rfl⟩ := ht
   exact isGosperSummable_iff_eventually.2 ⟨z, hz, hst.mono fun k hk ↦ by simp [hk, fwdDiff]⟩
+
+/-- The shifts `k ↦ t (k + N)` of a Gosper-summable sequence are Gosper-summable. -/
+theorem IsGosperSummable.comp_add (ht : IsGosperSummable t) (N : ℕ) :
+    IsGosperSummable fun k ↦ t (k + N) := by
+  obtain ⟨z, hz, rfl⟩ := ht
+  refine ⟨fun k ↦ z (k + N), by simpa using hz.comp_mul_add 1 N, funext fun k ↦ ?_⟩
+  simp only [fwdDiff, add_right_comm]
+
+/-- A sequence `t` is Gosper-summable if and only if its partial sums, up to an additive constant,
+are a hypergeometric term. The constant is needed: for `t(k) = k · k!` it is
+`∑_{k<n} t(k) + 1 = n!` that is a hypergeometric term. -/
+theorem isGosperSummable_iff_exists_isHypergeometricTerm_sum :
+    IsGosperSummable t ↔
+      ∃ c : K, IsHypergeometricTerm fun n ↦ ∑ k ∈ Finset.range n, t k + c := by
+  constructor
+  · rintro ⟨z, hz, rfl⟩
+    refine ⟨z 0, ?_⟩
+    simpa only [fwdDiff, Finset.sum_range_sub, sub_add_cancel] using hz
+  · rintro ⟨c, hc⟩
+    exact ⟨_, hc, funext fun k ↦ by simp [fwdDiff, Finset.sum_range_succ]⟩
 
 /-- An eventually zero sequence is Gosper-summable, with the antidifference `z = 0`. -/
 theorem isGosperSummable_of_eventually_eq_zero (ht : ∀ᶠ k : ℕ in atTop, t k = 0) :
