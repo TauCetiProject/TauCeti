@@ -25,18 +25,18 @@ open scoped ContDiff Manifold
 
 namespace Manifold.IsSubmersion
 
-variable {G : Type*} [Group G] {L : Type*} [Monoid L]
-  {EL HL : Type*} [NormedAddCommGroup EL] [NormedSpace ℝ EL] [TopologicalSpace HL]
-  {IL : ModelWithCorners ℝ EL HL} [TopologicalSpace L] [ChartedSpace HL L]
-  {EN HN : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN]
-  {IN : ModelWithCorners ℝ EN HN} [IN.Boundaryless]
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {G : Type*} [Group G] {L : Type*} [Monoid L]
+  {EL HL : Type*} [NormedAddCommGroup EL] [NormedSpace 𝕜 EL] [TopologicalSpace HL]
+  {IL : ModelWithCorners 𝕜 EL HL} [TopologicalSpace L] [ChartedSpace HL L]
+  {EN HN : Type*} [NormedAddCommGroup EN] [NormedSpace 𝕜 EN] [TopologicalSpace HN]
+  {IN : ModelWithCorners 𝕜 EN HN} [IN.Boundaryless]
   {N : Type*} [TopologicalSpace N] [ChartedSpace HN N] [MulAction G N]
-  {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [TopologicalSpace HM]
-  {IM : ModelWithCorners ℝ EM HM} [IM.Boundaryless]
+  {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace 𝕜 EM] [TopologicalSpace HM]
+  {IM : ModelWithCorners 𝕜 EM HM} [IM.Boundaryless]
   {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] [MulAction G M] [MulAction L M]
   [SMulCommClass L G M]
-  {EY HY : Type*} [NormedAddCommGroup EY] [NormedSpace ℝ EY] [TopologicalSpace HY]
-  {K : ModelWithCorners ℝ EY HY} {Y : Type*} [TopologicalSpace Y] [ChartedSpace HY Y]
+  {EY HY : Type*} [NormedAddCommGroup EY] [NormedSpace 𝕜 EY] [TopologicalSpace HY]
+  {K : ModelWithCorners 𝕜 EY HY} {Y : Type*} [TopologicalSpace Y] [ChartedSpace HY Y]
   {π : N × M → Y} {n m : ℕ∞ω}
 
 /-- **Actions on the second factor of a balanced product.** Let `π : N × M → Y` be a surjective

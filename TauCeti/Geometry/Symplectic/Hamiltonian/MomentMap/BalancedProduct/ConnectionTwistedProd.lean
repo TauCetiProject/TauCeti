@@ -6,17 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.GroupAction.DiagonalOrbits
+public import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 public import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
 public import TauCeti.Geometry.Manifold.GroupAction.Quotient.Form
 public import TauCeti.Geometry.Manifold.GroupAction.Quotient.Submersion
+import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Torus
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.MomentMap
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
 
 /-!
-# Twisted products on balanced products of Hamiltonian torus manifolds
+# Connection-twisted products on balanced products of Hamiltonian torus manifolds
 
 Let a torus `T` act on `(M, σ)` with moment map `μ`, and freely on `N` with orbit manifold
 `B = N / T`. The balanced product `Y = N ×_T M`, the quotient of `N × M` by the diagonal action,
@@ -24,54 +26,62 @@ fibres over `B` with fibre `M`, and `T` acts on it through the second factor. Th
 form `σ` and the moment map `μ` from the fibres to `Y`.
 
 Let `A` be a connection form on `N`, with values in the Lie algebra `𝔱` and normalized by
-`A(ξ_N) = -ξ`, and let `τ` be a two-form on `N`. The **twisted product** of these data is the
-two-form
+`A(ξ_N) = -ξ`, and let `τ` be a two-form on `N`. The **connection-twisted product** of these data
+is the two-form
 
-`pr₁^* τ + pr₂^* σ + ∑ᵢ pr₁^* Aᵢ ∧ pr₂^* dμᵢ`
+`pr₁^* τ + pr₂^* σ + ⟨pr₁^* A ∧ pr₂^* dμ⟩`
 
-on `N × M`, for the components `Aᵢ` and `μᵢ` of `A` and `μ` in a basis of `𝔱` and its dual basis
-(`TauCeti.SmoothTwoForm.twistedProd`). It is the product form `pr₁^* τ + pr₂^* σ` twisted by the
-connection. Completing the square gives, on tangent vectors `(u, v)` and `(u', v')`, the value
+on `N × M`, where `⟨· ∧ ·⟩` is the wedge product under the pairing of `𝔱` with its dual
+(`TauCeti.SmoothTwoForm.connectionTwistedProd`). In a basis of `𝔱` the last term is
+`∑ᵢ pr₁^* Aᵢ ∧ pr₂^* dμᵢ`, for the components `Aᵢ` of `A` and the components `μᵢ` of `μ` in the dual
+basis (`TauCeti.SmoothTwoForm.connectionTwistedProd_eq_prod_add_sum`). The form is the product form
+`pr₁^* τ + pr₂^* σ` twisted by the connection. Completing the square gives, on tangent vectors
+`(u, v)` and `(u', v')`, the value
 
 `τ(u, u') + σ(v + A(u)_M, v' + A(u')_M)`
 
-(`TauCeti.SmoothTwoForm.HamiltonianTorusData.eval₂_twistedProd_eq_add`). So if `σ` is nondegenerate
-and the kernel of `τ` at each point is the tangent space of the orbit of `T` in `N`, as for the
-pullback of a nondegenerate form on `B`, then the kernel of the twisted product at each point is
-the tangent space of the diagonal orbit. For invariant `τ` and `A` it is then the pullback of a
-unique nondegenerate two-form `η` on `Y`. The action of `T` on `(Y, η)` has the moment map
-`[n, x] ↦ μ x`.
+(`TauCeti.SmoothTwoForm.HamiltonianTorusData.eval₂_connectionTwistedProd_eq_add`). So if `σ` is
+nondegenerate and the kernel of `τ` at each point is the tangent space of the orbit of `T` in `N`,
+as for the pullback of a nondegenerate form on `B`, then the kernel of the connection-twisted
+product at each point is the tangent space of the diagonal orbit. For invariant `τ` and `A` it is
+then the pullback of a unique nondegenerate two-form `η` on `Y`. The action of `T` on `(Y, η)` has
+the moment map `[n, x] ↦ μ x`.
 
-The twisted product is not Sternberg's coupling form, and it is not closed in general, even for
-closed `τ` and `σ`: Sternberg's closed coupling form on `Y` differs from it by the curvature term
-`⟨μ, dA⟩`, which can destroy nondegeneracy unless `τ` is replaced by a large multiple.
-Nondegenerate two-forms with a moment map suffice for the Morse theory of the components of the
-moment map, which is the use made of `η` in
-`TauCeti.SmoothTwoForm.HamiltonianTorusData.bettiNumber_balancedProduct_eq_sum`.
+The connection-twisted product is not Sternberg's coupling form, and it is not closed in general,
+even for closed `τ` and `σ`: Sternberg's closed coupling form on `Y` differs from it by the
+curvature term `⟨μ, dA⟩`, which can destroy nondegeneracy unless `τ` is replaced by a large
+multiple. Nondegenerate two-forms with a moment map suffice for the Morse theory of the components
+of the moment map, which is the use made of `η` in
+`TauCeti.SmoothTwoForm.HamiltonianTorusData.bettiNumber_balancedProduct_eq_sum`. It is also not the
+twisted product `pr₁^* σ - pr₂^* τ` used for Lagrangian correspondences
+(`TauCeti.SmoothTwoForm.twistedProd`), which involves no connection.
 
 The balanced product enters through a surjective submersion `π : N × M → Y` whose fibres are the
 diagonal orbits.
 
 ## Main definitions
 
-* `TauCeti.SmoothTwoForm.twistedProd`: the twisted product on `N × M`.
+* `TauCeti.SmoothTwoForm.connectionTwistedProd`: the connection-twisted product on `N × M`.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.twistedProd_def`: the defining formula.
-* `TauCeti.SmoothTwoForm.eval₂_twistedProd`: the twisted product on tangent vectors.
-* `TauCeti.SmoothTwoForm.mpullback_prodMap_twistedProd`: naturality under product maps.
+* `TauCeti.SmoothTwoForm.connectionTwistedProd_def`: the defining formula.
+* `TauCeti.SmoothTwoForm.eval₂_connectionTwistedProd`: the values on tangent vectors.
+* `TauCeti.SmoothTwoForm.connectionTwistedProd_eq_prod_add_sum`: the formula in a basis of the Lie
+  algebra.
+* `TauCeti.SmoothTwoForm.mpullback_prodMap_connectionTwistedProd`: naturality under product maps.
 
 The following are in the namespace `TauCeti.SmoothTwoForm.HamiltonianTorusData`.
 
-* `eval₂_twistedProd_eq_add`: the values of the twisted product, with the square completed.
-* `isMomentMap_twistedProd`: the action of the torus on the second factor of `N × M` has the moment
-  map `(n, x) ↦ μ x`.
-* `ker_bilinFormAt_twistedProd`: its kernel at each point is the tangent space of the diagonal
-  orbit.
-* `existsUnique_mpullback_eq_twistedProd`: it descends to a nondegenerate form on `Y`.
-* `of_mpullback_eq_twistedProd`: the descended moment map is a moment map of the action of `T` on
-  `Y` for the descended form.
+* `eval₂_connectionTwistedProd_eq_add`: the values of the connection-twisted product, with the
+  square completed.
+* `isMomentMap_connectionTwistedProd`: the action of the torus on the second factor of `N × M` has
+  the moment map `(n, x) ↦ μ x`.
+* `ker_bilinFormAt_connectionTwistedProd`: its kernel at each point is the tangent space of the
+  diagonal orbit.
+* `existsUnique_mpullback_eq_connectionTwistedProd`: it descends to a nondegenerate form on `Y`.
+* `of_mpullback_eq_connectionTwistedProd`: the descended moment map is a moment map of the action of
+  `T` on `Y` for the descended form.
 
 ## References
 
@@ -103,69 +113,70 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {J : ModelWithCorners ℝ EM HM} {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
   [IsManifold J ∞ M] {μ : M → Module.Dual ℝ V}
 
-/-- The differential `dμ^ξ` of a component of `μ`, as a smooth one-form. -/
-private def componentDifferential (hμ : ∀ ξ, ContMDiff J 𝓘(ℝ) ∞ fun x ↦ μ x ξ) (ξ : V) :
-    SmoothForm J M ℝ 1 :=
-  mextDerivₗ J 0 (SmoothForm.ofFunction (show C^∞⟮J, M; ℝ⟯ from ⟨fun x ↦ μ x ξ, hμ ξ⟩))
+/-- The **connection-twisted product** `pr₁^* τ + pr₂^* σ + ⟨pr₁^* A ∧ pr₂^* dμ⟩` on `N × M` of
+two-forms `τ` on `N` and `σ` on `M`, a one-form `A` on `N` with values in `V` and a smooth map `μ`
+from `M` to the dual of `V`. The last term is the wedge product under the evaluation pairing
+`V × V* → ℝ`; in a basis of `V` it is `∑ᵢ pr₁^* Aᵢ ∧ pr₂^* dμᵢ`
+(`TauCeti.SmoothTwoForm.connectionTwistedProd_eq_prod_add_sum`), and
+`TauCeti.SmoothTwoForm.eval₂_connectionTwistedProd` gives the values. Unlike Sternberg's coupling
+form it has no curvature term `⟨μ, dA⟩`, so it need not be closed. It also differs from the twisted
+product `pr₁^* σ - pr₂^* τ` (`TauCeti.SmoothTwoForm.twistedProd`), which involves no
+connection. -/
+def connectionTwistedProd (τ : SmoothTwoForm IN N) (A : SmoothForm IN N V 1)
+    (σ : SmoothTwoForm J M) (μ : M → Module.Dual ℝ V)
+    (hμ : ∀ ξ, ContMDiff J 𝓘(ℝ) ∞ fun x ↦ μ x ξ) : SmoothTwoForm (IN.prod J) (N × M) :=
+  prod τ σ + SmoothForm.wedgeWith (k := 1) (l := 1) (ContinuousLinearMap.apply ℝ ℝ)
+    (SmoothForm.mpullback Prod.fst contMDiff_fst A)
+    (SmoothForm.mpullback (k := 1) Prod.snd contMDiff_snd (mextDerivₗ J 0 (SmoothForm.ofFunction
+      ⟨fun x ↦ LinearMap.toContinuousLinearMap (μ x),
+        fun _ ↦ contMDiffAt_clm_apply.2 fun ξ ↦ (hμ ξ).contMDiffAt⟩)))
 
-/-- The **twisted product** `pr₁^* τ + pr₂^* σ + ∑ᵢ pr₁^* Aᵢ ∧ pr₂^* dμᵢ` on `N × M` of two-forms
-`τ` on `N` and `σ` on `M`, a one-form `A` on `N` with values in `V` and a smooth map `μ` from `M` to
-the dual of `V`. The sum runs over the components of `A` and `μ` in a basis of `V` and its dual
-basis (`TauCeti.SmoothTwoForm.twistedProd_def`); `TauCeti.SmoothTwoForm.eval₂_twistedProd` gives
-the values without a basis. Unlike Sternberg's coupling form it has no curvature term `⟨μ, dA⟩`, so
-it need not be closed. -/
-def twistedProd (τ : SmoothTwoForm IN N) (A : SmoothForm IN N V 1) (σ : SmoothTwoForm J M)
-    (μ : M → Module.Dual ℝ V) (hμ : ∀ ξ, ContMDiff J 𝓘(ℝ) ∞ fun x ↦ μ x ξ) :
-    SmoothTwoForm (IN.prod J) (N × M) :=
-  prod τ σ + ∑ i, SmoothForm.wedge
-    (SmoothForm.mpullback Prod.fst contMDiff_fst
-      (SmoothForm.mapCoeff (LinearMap.toContinuousLinearMap ((finBasis ℝ V).coord i)) A))
-    (SmoothForm.mpullback Prod.snd contMDiff_snd (componentDifferential hμ (finBasis ℝ V i)))
-
-/-- The defining formula of the twisted product: `pr₁^* τ + pr₂^* σ + ∑ᵢ pr₁^* Aᵢ ∧ pr₂^* dμᵢ`,
-for the components `Aᵢ` and `μᵢ` of `A` and `μ` in the basis `finBasis ℝ V` and its dual basis. -/
-theorem twistedProd_def (τ : SmoothTwoForm IN N) (A : SmoothForm IN N V 1)
+/-- The defining formula of the connection-twisted product: `pr₁^* τ + pr₂^* σ` plus the wedge
+product of `pr₁^* A` and `pr₂^* dμ` under the evaluation pairing of `V` and its dual. -/
+theorem connectionTwistedProd_def (τ : SmoothTwoForm IN N) (A : SmoothForm IN N V 1)
     (σ : SmoothTwoForm J M) (μ : M → Module.Dual ℝ V)
     (hμ : ∀ ξ, ContMDiff J 𝓘(ℝ) ∞ fun x ↦ μ x ξ) :
-    twistedProd τ A σ μ hμ = prod τ σ + ∑ i, SmoothForm.wedge
-      (SmoothForm.mpullback Prod.fst contMDiff_fst
-        (SmoothForm.mapCoeff (LinearMap.toContinuousLinearMap ((finBasis ℝ V).coord i)) A))
-      (SmoothForm.mpullback Prod.snd contMDiff_snd
-        (mextDerivₗ J 0 (SmoothForm.ofFunction ⟨fun x ↦ μ x (finBasis ℝ V i), hμ _⟩))) :=
+    connectionTwistedProd τ A σ μ hμ =
+      prod τ σ + SmoothForm.wedgeWith (k := 1) (l := 1) (ContinuousLinearMap.apply ℝ ℝ)
+        (SmoothForm.mpullback Prod.fst contMDiff_fst A)
+        (SmoothForm.mpullback (k := 1) Prod.snd contMDiff_snd (mextDerivₗ J 0 (SmoothForm.ofFunction
+          ⟨fun x ↦ LinearMap.toContinuousLinearMap (μ x),
+            fun _ ↦ contMDiffAt_clm_apply.2 fun ξ ↦ (hμ ξ).contMDiffAt⟩))) :=
   (rfl)
 
-omit [FiniteDimensional ℝ V] in
-private theorem componentDifferential_val_apply (hμ : ∀ ξ, ContMDiff J 𝓘(ℝ) ∞ fun x ↦ μ x ξ)
-    (ξ : V) (x : M) (v : TangentSpace J x) :
-    (componentDifferential hμ ξ).val x ![v] = mvfderiv J (fun x ↦ μ x ξ) x v :=
-  (congrArg (fun φ : RoughForm J M ℝ 1 ↦ φ x ![v]) ((mextDerivₗ_apply (I := J) 0 _).trans
-    (congrArg mextDeriv (SmoothForm.coe_ofFunction _)))).trans
-      (mextDeriv_ofFunction_apply (I := J) (F := ℝ) (fun x ↦ μ x ξ) x v)
+/-- The pullback of the differential of a smooth function on `M` to `N × M`, on a tangent vector. -/
+private theorem mpullback_snd_mextDerivₗ_ofFunction_apply {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {f : M → F} (hf : ContMDiff J 𝓘(ℝ, F) ∞ f) (p : N × M)
+    (w : TangentSpace (IN.prod J) p) :
+    (SmoothForm.mpullback (k := 1) Prod.snd (contMDiff_snd (I := IN))
+      (mextDerivₗ J 0 (SmoothForm.ofFunction ⟨f, hf⟩))).val p ![w] =
+      mvfderiv J f p.2 (Manifold.tangentSpaceProdEquiv p w).2 := by
+  -- Name the smooth map `⟨f, hf⟩`, so that its type is `C^∞⟮J, M; 𝓘(ℝ, F), F⟯` and not a subtype.
+  let g : C^∞⟮J, M; 𝓘(ℝ, F), F⟯ := ⟨f, hf⟩
+  change (SmoothForm.mpullback (k := 1) Prod.snd contMDiff_snd
+    (mextDerivₗ J 0 (SmoothForm.ofFunction g))).val p ![w] = mvfderiv J g p.2 _
+  rw [SmoothForm.mpullback_snd_apply, mextDerivₗ_apply, SmoothForm.coe_ofFunction,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    ← mextDeriv_ofFunction_apply, Matrix.vec_single_eq_const, Matrix.vec_single_eq_const]
+
+omit [IsManifold J ∞ M] in
+/-- The components of the differential of `μ`, as a map to the space of continuous linear forms on
+`V`, are the differentials of the components `μ^ξ`. -/
+private theorem mvfderiv_toContinuousLinearMap_apply
+    (hμ : ∀ ξ, ContMDiff J 𝓘(ℝ) ∞ fun x ↦ μ x ξ) (x : M) (v : TangentSpace J x) (ξ : V) :
+    mvfderiv J (fun y ↦ LinearMap.toContinuousLinearMap (μ y)) x v ξ =
+      mvfderiv J (fun y ↦ μ y ξ) x v :=
+  (mvfderiv_clm_apply_const (mdifferentiableAt_clm_apply.2 fun ξ ↦
+    (hμ ξ).mdifferentiableAt (by simp)) ξ v).symm
 
 variable {τ : SmoothTwoForm IN N} {A : SmoothForm IN N V 1} {σ : SmoothTwoForm J M}
   {hμ : ∀ ξ, ContMDiff J 𝓘(ℝ) ∞ fun x ↦ μ x ξ}
 
-omit [IsManifold J ∞ M] in
-/-- The differential of `μ^ξ` at `x` is linear in `ξ`: it is the combination of the differentials
-of the components of `μ` along a basis. -/
-private theorem sum_coord_mul_mvfderiv (hμ : ∀ ξ, ContMDiff J 𝓘(ℝ) ∞ fun x ↦ μ x ξ) (x : M)
-    (ξ : V) (v : TangentSpace J x) :
-    ∑ i, (finBasis ℝ V).coord i ξ * mvfderiv J (fun y ↦ μ y (finBasis ℝ V i)) x v =
-      mvfderiv J (fun y ↦ μ y ξ) x v := by
-  have h (i) : MDifferentiableAt J 𝓘(ℝ) (fun y ↦ μ y (finBasis ℝ V i)) x :=
-    (hμ _).mdifferentiableAt (by simp)
-  have hsum : (fun y ↦ μ y ξ) = fun y ↦ ∑ i,
-      ((finBasis ℝ V).coord i ξ • fun y ↦ μ y (finBasis ℝ V i)) y := by
-    funext y
-    refine (congrArg (μ y) ((finBasis ℝ V).sum_repr ξ)).symm.trans ?_
-    simp only [map_sum, map_smul, Pi.smul_apply, Basis.coord_apply]
-  rw [hsum, mvfderiv_fun_sum fun i _ ↦ (h i).const_smul _, FunLike.coe_sum, Finset.sum_apply]
-  simp only [mvfderiv_const_smul_field, _root_.smul_apply, smul_eq_mul]
-
-/-- **Values of the twisted product.** On tangent vectors `(u, v)` and `(u', v')` at `(n, x)` the
-twisted product is `τ(u, u') + σ(v, v') + (dμ^{A(u)}(v') - dμ^{A(u')}(v))`. -/
-theorem eval₂_twistedProd (p : N × M) (w w' : TangentSpace (IN.prod J) p) :
-    (twistedProd τ A σ μ hμ).eval₂ p w w' =
+/-- **Values of the connection-twisted product.** On tangent vectors `(u, v)` and `(u', v')` at
+`(n, x)` the connection-twisted product is
+`τ(u, u') + σ(v, v') + (dμ^{A(u)}(v') - dμ^{A(u')}(v))`. -/
+theorem eval₂_connectionTwistedProd (p : N × M) (w w' : TangentSpace (IN.prod J) p) :
+    (connectionTwistedProd τ A σ μ hμ).eval₂ p w w' =
       τ.eval₂ p.1 (Manifold.tangentSpaceProdEquiv p w).1 (Manifold.tangentSpaceProdEquiv p w').1 +
         σ.eval₂ p.2 (Manifold.tangentSpaceProdEquiv p w).2
           (Manifold.tangentSpaceProdEquiv p w').2 +
@@ -173,61 +184,88 @@ theorem eval₂_twistedProd (p : N × M) (w w' : TangentSpace (IN.prod J) p) :
             (Manifold.tangentSpaceProdEquiv p w').2 -
           mvfderiv J (fun x ↦ μ x (A.val p.1 ![(Manifold.tangentSpaceProdEquiv p w').1])) p.2
             (Manifold.tangentSpaceProdEquiv p w).2) := by
-  have hA (i) (u : TangentSpace (IN.prod J) p) :
-      (SmoothForm.mpullback Prod.fst contMDiff_fst (SmoothForm.mapCoeff
-        (LinearMap.toContinuousLinearMap ((finBasis ℝ V).coord i)) A)).val p ![u] =
-      (finBasis ℝ V).coord i (A.val p.1 ![(Manifold.tangentSpaceProdEquiv p u).1]) := by
-    simp only [SmoothForm.mpullback_fst_apply, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
-      LinearMap.coe_toContinuousLinearMap', Matrix.vec_single_eq_const]
-  have hd (i) (u : TangentSpace (IN.prod J) p) :
-      (SmoothForm.mpullback Prod.snd contMDiff_snd
-        (componentDifferential hμ (finBasis ℝ V i))).val p ![u] =
-      mvfderiv J (fun x ↦ μ x (finBasis ℝ V i)) p.2 (Manifold.tangentSpaceProdEquiv p u).2 := by
-    simp only [SmoothForm.mpullback_snd_apply, Matrix.vec_single_eq_const]
-    rw [← Matrix.vec_single_eq_const, componentDifferential_val_apply]
-  rw [twistedProd, SmoothBundleForm.eval₂_add, eval₂_prod, SmoothBundleForm.eval₂_sum]
-  simp only [SmoothForm.eval₂_wedge_one_one, Finset.sum_sub_distrib, hA, hd,
-    sum_coord_mul_mvfderiv hμ]
+  have hA (u : TangentSpace (IN.prod J) p) :
+      (SmoothForm.mpullback Prod.fst contMDiff_fst A).val p ![u] =
+        A.val p.1 ![(Manifold.tangentSpaceProdEquiv p u).1] := by
+    simp only [SmoothForm.mpullback_fst_apply, Matrix.vec_single_eq_const]
+  have hd := mpullback_snd_mextDerivₗ_ofFunction_apply (IN := IN) (J := J) (F := V →L[ℝ] ℝ)
+    (f := fun x ↦ LinearMap.toContinuousLinearMap (μ x))
+    (fun _ ↦ contMDiffAt_clm_apply.2 fun ξ ↦ (hμ ξ).contMDiffAt) p
+  rw [connectionTwistedProd, SmoothBundleForm.eval₂_add, eval₂_prod]
+  refine congrArg _ ((SmoothBundleForm.eval₂_apply _ p w w').trans
+    ((SmoothForm.wedgeWith_apply_one_one _ _ _ p w w').trans ?_))
+  rw [hA, hA, hd, hd]
+  simp only [ContinuousLinearMap.apply_apply, mvfderiv_toContinuousLinearMap_apply hμ]
 
-/-- **Naturality of the twisted product.** For smooth maps `φ : N₀ → N` and `ψ : M₀ → M`, the
-pullback of the twisted product of `τ`, `A`, `σ` and `μ` along `φ × ψ` is the twisted product of
-`φ^* τ`, `φ^* A`, `ψ^* σ` and `μ ∘ ψ`. -/
-theorem mpullback_prodMap_twistedProd {EN₀ HN₀ : Type*} [NormedAddCommGroup EN₀]
+/-- **The connection-twisted product in a basis.** For every basis `b` of `V`, the
+connection-twisted product is `pr₁^* τ + pr₂^* σ + ∑ᵢ pr₁^* Aᵢ ∧ pr₂^* dμᵢ`, for the components
+`Aᵢ` of `A` in the basis `b` and the components `μᵢ = μ^{b i}` of `μ` in the dual basis. -/
+theorem connectionTwistedProd_eq_prod_add_sum {ι : Type*} [Fintype ι] (b : Basis ι ℝ V)
+    (τ : SmoothTwoForm IN N) (A : SmoothForm IN N V 1) (σ : SmoothTwoForm J M)
+    (μ : M → Module.Dual ℝ V) (hμ : ∀ ξ, ContMDiff J 𝓘(ℝ) ∞ fun x ↦ μ x ξ) :
+    connectionTwistedProd τ A σ μ hμ = prod τ σ + ∑ i, SmoothForm.wedge (k := 1) (l := 1)
+      (SmoothForm.mpullback Prod.fst contMDiff_fst
+        (SmoothForm.mapCoeff (LinearMap.toContinuousLinearMap (b.coord i)) A))
+      (SmoothForm.mpullback (k := 1) Prod.snd contMDiff_snd
+        (mextDerivₗ J 0 (SmoothForm.ofFunction ⟨fun x ↦ μ x (b i), hμ _⟩))) := by
+  refine SmoothBundleForm.ext_eval₂ fun p w w' ↦ ?_
+  -- The differential of `μ^ξ` is linear in `ξ`, so it is determined by those of the `μ^{b i}`.
+  have hsum (ξ : V) (v : TangentSpace J p.2) :
+      ∑ i, b.repr ξ i * mvfderiv J (fun x ↦ μ x (b i)) p.2 v =
+        mvfderiv J (fun x ↦ μ x ξ) p.2 v := by
+    simp only [← mvfderiv_toContinuousLinearMap_apply hμ, ← smul_eq_mul, ← map_smul, ← map_sum,
+      b.sum_repr]
+  have hA (i : ι) (u : TangentSpace (IN.prod J) p) :
+      (SmoothForm.mpullback Prod.fst contMDiff_fst (SmoothForm.mapCoeff
+        (LinearMap.toContinuousLinearMap (b.coord i)) A)).val p ![u] =
+      b.repr (A.val p.1 ![(Manifold.tangentSpaceProdEquiv p u).1]) i := by
+    simp only [SmoothForm.mpullback_fst_apply, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
+      LinearMap.coe_toContinuousLinearMap', Basis.coord_apply, Matrix.vec_single_eq_const]
+  have hd (i : ι) := mpullback_snd_mextDerivₗ_ofFunction_apply (IN := IN) (hμ (b i)) p
+  rw [eval₂_connectionTwistedProd, SmoothBundleForm.eval₂_add, eval₂_prod,
+    SmoothBundleForm.eval₂_sum]
+  simp only [SmoothForm.eval₂_wedge_one_one, hA, hd, Finset.sum_sub_distrib, hsum]
+
+/-- **Naturality of the connection-twisted product.** For smooth maps `φ : N₀ → N` and `ψ : M₀ → M`,
+the pullback of the connection-twisted product of `τ`, `A`, `σ` and `μ` along `φ × ψ` is the
+connection-twisted product of `φ^* τ`, `φ^* A`, `ψ^* σ` and `μ ∘ ψ`. -/
+theorem mpullback_prodMap_connectionTwistedProd {EN₀ HN₀ : Type*} [NormedAddCommGroup EN₀]
     [NormedSpace ℝ EN₀] [TopologicalSpace HN₀] {IN₀ : ModelWithCorners ℝ EN₀ HN₀} {N₀ : Type*}
     [TopologicalSpace N₀] [ChartedSpace HN₀ N₀] [IsManifold IN₀ ∞ N₀] {EM₀ HM₀ : Type*}
     [NormedAddCommGroup EM₀] [NormedSpace ℝ EM₀] [TopologicalSpace HM₀]
     {J₀ : ModelWithCorners ℝ EM₀ HM₀} {M₀ : Type*} [TopologicalSpace M₀] [ChartedSpace HM₀ M₀]
     [IsManifold J₀ ∞ M₀] {φ : N₀ → N} {ψ : M₀ → M} (hφ : ContMDiff IN₀ IN ∞ φ)
     (hψ : ContMDiff J₀ J ∞ ψ) :
-    SmoothForm.mpullback (Prod.map φ ψ) (hφ.prodMap hψ) (twistedProd τ A σ μ hμ) =
-      twistedProd (SmoothForm.mpullback φ hφ τ) (SmoothForm.mpullback φ hφ A)
+    SmoothForm.mpullback (Prod.map φ ψ) (hφ.prodMap hψ) (connectionTwistedProd τ A σ μ hμ) =
+      connectionTwistedProd (SmoothForm.mpullback φ hφ τ) (SmoothForm.mpullback φ hφ A)
         (SmoothForm.mpullback ψ hψ σ) (μ ∘ ψ) (fun ξ ↦ (hμ ξ).comp hψ) := by
   refine SmoothBundleForm.ext_eval₂ fun p w w' ↦ ?_
   have hc (u : TangentSpace (IN₀.prod J₀) p) : Manifold.tangentSpaceProdEquiv (Prod.map φ ψ p)
       (mfderiv (IN₀.prod J₀) (IN.prod J) (Prod.map φ ψ) p u) =
       (mfderiv IN₀ IN φ p.1 (Manifold.tangentSpaceProdEquiv p u).1,
         mfderiv J₀ J ψ p.2 (Manifold.tangentSpaceProdEquiv p u).2) := by
-    rw [Manifold.tangentSpaceProdEquiv_apply, Manifold.tangentSpaceProdEquiv_apply,
-      mfderiv_prodMap (hφ.mdifferentiableAt (by simp)) (hψ.mdifferentiableAt (by simp))]
-    -- `ContinuousLinearMap.prodMap` acts componentwise by definition.
-    rfl
+    have h := Manifold.mfderiv_prodMap_apply (p := p) (hφ.mdifferentiableAt (by simp))
+      (hψ.mdifferentiableAt (by simp)) (Manifold.tangentSpaceProdEquiv p u)
+    rw [ContinuousLinearEquiv.symm_apply_apply] at h
+    exact (congrArg _ h).trans (ContinuousLinearEquiv.apply_symm_apply _ _)
   have hdμ (ξ : V) (v : TangentSpace J₀ p.2) :
       mvfderiv J₀ (fun x ↦ (μ ∘ ψ) x ξ) p.2 v =
         mvfderiv J (fun x ↦ μ x ξ) (ψ p.2) (mfderiv J₀ J ψ p.2 v) :=
     mvfderiv_comp_apply p.2 ((hμ ξ).mdifferentiableAt (by simp)) (hψ.mdifferentiableAt (by simp)) v
-  rw [SmoothForm.eval₂_mpullback, eval₂_twistedProd, eval₂_twistedProd, hc, hc]
+  rw [SmoothForm.eval₂_mpullback, eval₂_connectionTwistedProd, eval₂_connectionTwistedProd, hc, hc]
   simp only [Prod.map_fst, Prod.map_snd, hdμ, SmoothForm.mpullback_apply_one φ hφ,
     SmoothForm.eval₂_mpullback φ hφ, SmoothForm.eval₂_mpullback ψ hψ]
 
-/-- Invariance of the twisted product under self-maps `φ × ψ` preserving the data, the special
-case of `TauCeti.SmoothTwoForm.mpullback_prodMap_twistedProd` used for the descent. -/
-private theorem mpullback_prodMap_twistedProd_of_eq {φ : N → N} {ψ : M → M}
+/-- Invariance of the connection-twisted product under self-maps `φ × ψ` preserving the data, the
+special case of `TauCeti.SmoothTwoForm.mpullback_prodMap_connectionTwistedProd` used for the
+descent. -/
+private theorem mpullback_prodMap_connectionTwistedProd_of_eq {φ : N → N} {ψ : M → M}
     (hφ : ContMDiff IN IN ∞ φ) (hψ : ContMDiff J J ∞ ψ) (hτ : SmoothForm.mpullback φ hφ τ = τ)
     (hA : SmoothForm.mpullback φ hφ A = A) (hσ : SmoothForm.mpullback ψ hψ σ = σ)
     (hμψ : ∀ x, μ (ψ x) = μ x) :
-    SmoothForm.mpullback (Prod.map φ ψ) (hφ.prodMap hψ) (twistedProd τ A σ μ hμ) =
-      twistedProd τ A σ μ hμ := by
-  rw [mpullback_prodMap_twistedProd hφ hψ, hτ, hA, hσ]
+    SmoothForm.mpullback (Prod.map φ ψ) (hφ.prodMap hψ) (connectionTwistedProd τ A σ μ hμ) =
+      connectionTwistedProd τ A σ μ hμ := by
+  rw [mpullback_prodMap_connectionTwistedProd hφ hψ, hτ, hA, hσ]
   congr 1
   exact funext hμψ
 
@@ -254,12 +292,12 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 namespace HamiltonianTorusData
 
 omit [FiniteDimensional ℝ EN] [MulAction G N] [ContMDiffSMul I IN ∞ G N] in
-/-- **Completing the square in the twisted product.** For Hamiltonian torus data, the twisted
-product on tangent vectors `(u, v)` and `(u', v')` at `(n, x)` is
+/-- **Completing the square in the connection-twisted product.** For Hamiltonian torus data, the
+connection-twisted product on tangent vectors `(u, v)` and `(u', v')` at `(n, x)` is
 `τ(u, u') + σ(v + A(u)_M, v' + A(u')_M)`. -/
-theorem eval₂_twistedProd_eq_add (h : σ.HamiltonianTorusData μ) (p : N × M)
+theorem eval₂_connectionTwistedProd_eq_add (h : σ.HamiltonianTorusData μ) (p : N × M)
     (w w' : TangentSpace (IN.prod J) p) :
-    (twistedProd τ A σ μ h.contMDiff).eval₂ p w w' =
+    (connectionTwistedProd τ A σ μ h.contMDiff).eval₂ p w w' =
       τ.eval₂ p.1 (Manifold.tangentSpaceProdEquiv p w).1 (Manifold.tangentSpaceProdEquiv p w').1 +
         σ.eval₂ p.2
           ((Manifold.tangentSpaceProdEquiv p w).2 + fundamentalVectorField (I := I) (G := G) J
@@ -279,7 +317,7 @@ theorem eval₂_twistedProd_eq_add (h : σ.HamiltonianTorusData μ) (p : N × M)
   -- The values `A.val p.1 ![_]` lie in `E`, which is `GroupLieAlgebra I G` by definition, so they
   -- are the Lie algebra elements `a` and `b` of `key`. The two sides differ in how this type is
   -- written, so the step goes through `congrArg` instead of `rw`.
-  refine (eval₂_twistedProd p w w').trans ?_
+  refine (eval₂_connectionTwistedProd p w w').trans ?_
   rw [add_assoc]
   exact congrArg _ (key _ _ _ _)
 
@@ -295,11 +333,11 @@ private theorem fundamentalVectorField_apply_val_zero (A : SmoothForm IN N E 1) 
     ((A.val n).map_coord_zero 0 rfl)).trans (congrFun fundamentalVectorField_zero x)
 
 omit [FiniteDimensional ℝ EN] [MulAction G N] [ContMDiffSMul I IN ∞ G N] in
-/-- **The moment map of the twisted product.** For Hamiltonian torus data `(σ, μ)`, the action of
-the torus on the second factor of `N × M`, whose infinitesimal action is `ξ ↦ (0, ξ_M)`, has the
-moment map `(n, x) ↦ μ x` for the twisted product of `τ`, `A` and `σ`. -/
-theorem isMomentMap_twistedProd [CompleteSpace EN] (h : σ.HamiltonianTorusData μ) :
-    (twistedProd τ A σ μ h.contMDiff).IsMomentMap
+/-- **The moment map of the connection-twisted product.** For Hamiltonian torus data `(σ, μ)`, the
+action of the torus on the second factor of `N × M`, whose infinitesimal action is `ξ ↦ (0, ξ_M)`,
+has the moment map `(n, x) ↦ μ x` for the connection-twisted product of `τ`, `A` and `σ`. -/
+theorem isMomentMap_connectionTwistedProd [CompleteSpace EN] (h : σ.HamiltonianTorusData μ) :
+    (connectionTwistedProd τ A σ μ h.contMDiff).IsMomentMap
       ((0 : InfinitesimalAction (GroupLieAlgebra I G) IN N).prod
         (InfinitesimalAction.fundamental I G J M)) (fun p ↦ μ p.2) where
   contMDiff ξ := (h.contMDiff ξ).comp contMDiff_snd
@@ -318,7 +356,7 @@ theorem isMomentMap_twistedProd [CompleteSpace EN] (h : σ.HamiltonianTorusData 
         (((0 : InfinitesimalAction (GroupLieAlgebra I G) IN N).prod
           (InfinitesimalAction.fundamental I G J M)) ξ p)).2 = fundamentalVectorField J ξ p.2 :=
       congrArg Prod.snd hξ
-    rw [h.eval₂_twistedProd_eq_add, hξ₁, hξ₂, SmoothBundleForm.eval₂_zero_left, zero_add,
+    rw [h.eval₂_connectionTwistedProd_eq_add, hξ₁, hξ₂, SmoothBundleForm.eval₂_zero_left, zero_add,
       fundamentalVectorField_apply_val_zero A p.1 p.2, add_zero, SmoothBundleForm.eval₂_add_right]
     -- `ξ_M` is `σ`-orthogonal to `A(u)_M`. The value `A(u)` lies in `E`, which is
     -- `GroupLieAlgebra I G` by definition; the two types are written differently, so the
@@ -328,16 +366,16 @@ theorem isMomentMap_twistedProd [CompleteSpace EN] (h : σ.HamiltonianTorusData 
       Manifold.tangentSpaceProdEquiv_apply]
     exact (mvfderiv_comp_snd_apply (fun x ↦ μ x ξ) p w).symm
 
-/-- **The kernel of the twisted product.** Let `σ` be nondegenerate, let the kernel of `τ` at each
-point be the tangent space of the orbit of `G` in `N`, and let `A(ξ_N) = -ξ`. Then the kernel of
-the twisted product at each point is the tangent space of the orbit of the diagonal action of `G`
-on `N × M`. -/
-theorem ker_bilinFormAt_twistedProd (h : σ.HamiltonianTorusData μ) (hσ : σ.IsNondegenerate)
-    (hτ : ∀ n, LinearMap.ker (τ.bilinFormAt n) =
+/-- **The kernel of the connection-twisted product.** Let `σ` be nondegenerate, let the kernel of
+`τ` at each point be the tangent space of the orbit of `G` in `N`, and let `A(ξ_N) = -ξ`. Then the
+kernel of the connection-twisted product at each point is the tangent space of the orbit of the
+diagonal action of `G` on `N × M`. -/
+theorem ker_bilinFormAt_connectionTwistedProd (h : σ.HamiltonianTorusData μ)
+    (hσ : σ.IsNondegenerate) (hτ : ∀ n, LinearMap.ker (τ.bilinFormAt n) =
       (InfinitesimalAction.fundamental I G IN N).orbitTangent n)
     (hA : ∀ n (ξ : GroupLieAlgebra I G), A.val n ![fundamentalVectorField IN ξ n] = -ξ)
     (p : N × M) :
-    LinearMap.ker ((twistedProd τ A σ μ h.contMDiff).bilinFormAt p) =
+    LinearMap.ker ((connectionTwistedProd τ A σ μ h.contMDiff).bilinFormAt p) =
       (InfinitesimalAction.fundamental I G (IN.prod J) (N × M)).orbitTangent p := by
   have hτ' (u : TangentSpace IN p.1) :
       (∀ u', τ.eval₂ p.1 u u' = 0) ↔
@@ -349,7 +387,7 @@ theorem ker_bilinFormAt_twistedProd (h : σ.HamiltonianTorusData μ) (hσ : σ.I
     (hσ.nondegenerate_bilinFormAt p.2).1 v fun v' ↦ (σ.bilinFormAt_apply p.2 v v').trans (hv v')
   ext w
   rw [SmoothForm.mem_ker_bilinFormAt_iff, InfinitesimalAction.mem_orbitTangent_iff]
-  simp only [← SmoothBundleForm.eval₂_apply, h.eval₂_twistedProd_eq_add,
+  simp only [← SmoothBundleForm.eval₂_apply, h.eval₂_connectionTwistedProd_eq_add,
     InfinitesimalAction.fundamental_apply, fundamentalVectorField_prod]
   constructor
   · intro hw
@@ -382,13 +420,13 @@ variable [IN.Boundaryless] [J.Boundaryless]
   [IsManifold K ∞ Y] {π : N × M → Y} {η : SmoothTwoForm K Y}
 
 omit [FiniteDimensional ℝ EY] in
-/-- **The twisted product descends to the balanced product.** Let `G` act freely and properly on
-`N`, and let `π : N × M → Y` be a surjective submersion whose fibres are the orbits of the diagonal
-action. Let `σ` be nondegenerate, let `τ` be invariant with kernel at each point the tangent space
-of the orbit, and let `A` be invariant with `A(ξ_N) = -ξ`. Then there is a unique two-form `η` on
-`Y` whose pullback is the twisted product, and it is nondegenerate. -/
-theorem existsUnique_mpullback_eq_twistedProd [ProperSMul G N] [IsCancelSMul G N] [T2Space M]
-    (h : σ.HamiltonianTorusData μ) (hσ : σ.IsNondegenerate)
+/-- **The connection-twisted product descends to the balanced product.** Let `G` act freely and
+properly on `N`, and let `π : N × M → Y` be a surjective submersion whose fibres are the orbits of
+the diagonal action. Let `σ` be nondegenerate, let `τ` be invariant with kernel at each point the
+tangent space of the orbit, and let `A` be invariant with `A(ξ_N) = -ξ`. Then there is a unique
+two-form `η` on `Y` whose pullback is the connection-twisted product, and it is nondegenerate. -/
+theorem existsUnique_mpullback_eq_connectionTwistedProd [ProperSMul G N] [IsCancelSMul G N]
+    [T2Space M] (h : σ.HamiltonianTorusData μ) (hσ : σ.IsNondegenerate)
     (hπ : IsSubmersion (IN.prod J) K ∞ π) (hsurj : Surjective π)
     (hfib : ∀ p q, π p = π q ↔ ∃ g : G, g • p = q)
     (hτ : ∀ n, LinearMap.ker (τ.bilinFormAt n) =
@@ -399,16 +437,17 @@ theorem existsUnique_mpullback_eq_twistedProd [ProperSMul G N] [IsCancelSMul G N
     (hAG : ∀ g : G, SmoothForm.mpullback (fun n : N ↦ g • n)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) A = A) :
     ∃! η : SmoothTwoForm K Y,
-      SmoothForm.mpullback π hπ.contMDiff η = twistedProd τ A σ μ h.contMDiff ∧
+      SmoothForm.mpullback π hπ.contMDiff η = connectionTwistedProd τ A σ μ h.contMDiff ∧
         η.IsNondegenerate := by
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := J) ∞
   have hker := ProperSMul.ker_mfderiv_eq_orbitTangent_of_isSubmersion I hπ hfib
-  have hkerc := h.ker_bilinFormAt_twistedProd hσ hτ hA
+  have hkerc := h.ker_bilinFormAt_connectionTwistedProd hσ hτ hA
   obtain ⟨η, hη, huniq⟩ := hπ.existsUnique_mpullback_eq (I := I) (G := G)
-    (α := twistedProd τ A σ μ h.contMDiff) hsurj
+    (α := connectionTwistedProd τ A σ μ h.contMDiff) hsurj
     (fun g p ↦ ((hfib p (g • p)).2 ⟨g, rfl⟩).symm) (fun p q ↦ (hfib p q).1)
     (fun p ↦ (hker p).le)
-    (fun g ↦ mpullback_prodMap_twistedProd_of_eq (ContMDiffSMul.contMDiff_const_smul (I := I) g)
+    (fun g ↦ mpullback_prodMap_connectionTwistedProd_of_eq
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) (hτG g) (hAG g) (h.mpullback_smul g)
       (h.apply_smul_eq g))
     (fun p v j hj ↦ apply_eq_zero_of_le_ker_bilinFormAt (hkerc p).ge v hj)
@@ -420,12 +459,13 @@ theorem existsUnique_mpullback_eq_twistedProd [ProperSMul G N] [IsCancelSMul G N
 omit [FiniteDimensional ℝ EN] [MulAction G N] [ContMDiffSMul I IN ∞ G N] in
 /-- **The moment map of a balanced product.** Let `π : N × M → Y` be a surjective submersion, let
 `G` act on `Y` by `g • π (n, x) = π (n, g • x)`, and let `η` be a two-form on `Y` whose pullback is
-the twisted product of `τ`, `A` and Hamiltonian torus data `(σ, μ)`. Then the action of `G` on
-`(Y, η)` has the moment map `π (n, x) ↦ μ x`. -/
-theorem of_mpullback_eq_twistedProd [CompleteSpace EN] [MulAction G Y] [ContMDiffSMul I K ∞ G Y]
-    (h : σ.HamiltonianTorusData μ) (hπ : IsSubmersion (IN.prod J) K ∞ π) (hsurj : Surjective π)
+the connection-twisted product of `τ`, `A` and Hamiltonian torus data `(σ, μ)`. Then the action of
+`G` on `(Y, η)` has the moment map `π (n, x) ↦ μ x`. -/
+theorem of_mpullback_eq_connectionTwistedProd [CompleteSpace EN] [MulAction G Y]
+    [ContMDiffSMul I K ∞ G Y] (h : σ.HamiltonianTorusData μ)
+    (hπ : IsSubmersion (IN.prod J) K ∞ π) (hsurj : Surjective π)
     (hπsmul : ∀ (g : G) n x, g • π (n, x) = π (n, g • x))
-    (hη : SmoothForm.mpullback π hπ.contMDiff η = twistedProd τ A σ μ h.contMDiff)
+    (hη : SmoothForm.mpullback π hπ.contMDiff η = connectionTwistedProd τ A σ μ h.contMDiff)
     {μY : Y → Module.Dual ℝ (GroupLieAlgebra I G)} (hμY : ∀ n x, μY (π (n, x)) = μ x) :
     η.HamiltonianTorusData μY := by
   refine hamiltonianTorusData_iff.2 ⟨fun g ↦ ?_, ?_, fun g y ↦ ?_⟩
@@ -435,15 +475,15 @@ theorem of_mpullback_eq_twistedProd [CompleteSpace EN] [MulAction G Y] [ContMDif
       (ContMDiffSMul.contMDiff_const_smul (I := I) g)
       (contMDiff_id.prodMap (ContMDiffSMul.contMDiff_const_smul (I := I) g)) hπ.contMDiff
       (funext fun p ↦ hπsmul g p.1 p.2), hη]
-    exact mpullback_prodMap_twistedProd_of_eq contMDiff_id _
+    exact mpullback_prodMap_connectionTwistedProd_of_eq contMDiff_id _
       (LinearMap.congr_fun SmoothForm.mpullback_id τ)
       (LinearMap.congr_fun SmoothForm.mpullback_id A)
       (h.mpullback_smul g) (h.apply_smul_eq g)
   · -- The moment map descends from `N × M` along `π`: the vector `(0, ξ_M)` lifts `ξ_Y`.
-    refine (h.isMomentMap_twistedProd (τ := τ) (A := A)).of_comp_eq contMDiff_id hπ
+    refine (h.isMomentMap_connectionTwistedProd (τ := τ) (A := A)).of_comp_eq contMDiff_id hπ
       (hη.trans (LinearMap.congr_fun SmoothForm.mpullback_id _).symm) hsurj
       (fun ξ p ↦ ⟨((0 : InfinitesimalAction (GroupLieAlgebra I G) IN N).prod
-        (InfinitesimalAction.fundamental I G J M)) ξ p, by rw [mfderiv_id]; rfl, ?_⟩)
+        (InfinitesimalAction.fundamental I G J M)) ξ p, DFunLike.congr_fun mfderiv_id _, ?_⟩)
       (funext fun p ↦ (hμY p.1 p.2).symm)
     rw [InfinitesimalAction.prod_apply, InfinitesimalAction.zero_apply,
       InfinitesimalAction.fundamental_apply, InfinitesimalAction.fundamental_apply,

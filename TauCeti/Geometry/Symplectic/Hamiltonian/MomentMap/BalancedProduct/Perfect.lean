@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.BalancedProduct.TwistedProd
+public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.BalancedProduct.ConnectionTwistedProd
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Perfect
 import TauCeti.Geometry.Manifold.GroupAction.BalancedProduct.Action
 import TauCeti.Geometry.Manifold.GroupAction.LocallyFree.Connection
 import TauCeti.Geometry.Manifold.Morse.Bott.BalancedProduct
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Perfect.Rational
-import TauCeti.Topology.Algebra.ProperAction.Basic
+import TauCeti.Topology.Algebra.ProperAction.Hausdorff
 
 /-!
 # Moment map components are perfect on balanced products
@@ -38,8 +38,8 @@ not made here.
 
 The function `[n, x] ↦ μ^ξ(x)` on `Y` is itself a component of a moment map: the action of `T` on
 `Y` through the second factor (`Manifold.IsSubmersion.exists_mulAction_snd`) preserves the
-nondegenerate two-form descended from a twisted product on `N × M`
-(`TauCeti.SmoothTwoForm.twistedProd`), and `[n, x] ↦ μ x` is a moment map
+nondegenerate two-form descended from a connection-twisted product on `N × M`
+(`TauCeti.SmoothTwoForm.connectionTwistedProd`), and `[n, x] ↦ μ x` is a moment map
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_isNondegenerate_hamiltonianTorusData`). The
 perfection theorem on `Y` therefore applies, and its critical submanifolds are the products
 `B × P a` (`TauCeti.IsMorseBottFamily.exists_balancedProduct`). Closedness of `σ` is not used, and
@@ -126,8 +126,8 @@ theorem exists_isNondegenerate_hamiltonianTorusData [MulAction G Y] [ContMDiffSM
     ((isNondegenerate_iff_forall_ker_bilinFormAt_mpullback hρ.contMDiff hρs
       (hρ.surjective_mfderiv (by simp))).1 hτ n).trans
       (ProperSMul.ker_mfderiv_eq_orbitTangent_of_isSubmersion I hρ hρfib n)
-  obtain ⟨η, ⟨hη, hηn⟩, -⟩ := h.existsUnique_mpullback_eq_twistedProd hσ hπ hπs hπfib hker hA
-    (fun g ↦ (SmoothForm.mpullback_mpullback_of_comp_eq
+  obtain ⟨η, ⟨hη, hηn⟩, -⟩ := h.existsUnique_mpullback_eq_connectionTwistedProd hσ hπ hπs hπfib
+    hker hA (fun g ↦ (SmoothForm.mpullback_mpullback_of_comp_eq
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) hρ.contMDiff contMDiff_id hρ.contMDiff
       (funext fun n ↦ ((hρfib n (g • n)).2 ⟨g, rfl⟩).symm) τ).trans
         (LinearMap.congr_fun SmoothForm.mpullback_id _))
@@ -137,7 +137,7 @@ theorem exists_isNondegenerate_hamiltonianTorusData [MulAction G Y] [ContMDiffSM
     (fun g ↦ (hAG g).trans ((congrArg (fun L : E →L[ℝ] E ↦ SmoothForm.mapCoeff L A)
       (Lie.adjointContinuousLinearMap_eq_id (I := I) g)).trans
         (LinearMap.congr_fun SmoothForm.mapCoeff_id A)))
-  exact ⟨η, hηn, h.of_mpullback_eq_twistedProd hπ hπs hπsmul hη hμY⟩
+  exact ⟨η, hηn, h.of_mpullback_eq_connectionTwistedProd hπ hπs hπsmul hη hμY⟩
 
 end Form
 
@@ -196,7 +196,7 @@ theorem bettiNumber_balancedProduct_eq_sum [T2Space G] [IsTopologicalGroup G]
   have : ProperSMul G N := properSMul_of_compactSpace G N
   have : CompactSpace Y := hπs.compactSpace hπ.contMDiff.continuous
   -- `Y` is the orbit space of the proper diagonal action on `N × M`.
-  have : T2Space Y := t2Space_of_isOpenQuotientMap_of_properSMul (G := G)
+  have : T2Space Y := IsOpenQuotientMap.t2Space_of_properSMul (G := G)
     ⟨hπs, hπ.contMDiff.continuous, hπ.isOpenMap⟩ hπfib
   have := hi.finiteDimensional_pieceModel
   -- The pieces consist of fixed points, since `ξ` generates `G`.

@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.GroupAction.Quotient.Submersion
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Algebra.GroupAction.DiagonalOrbits
-import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.Submersion.Basic
+import TauCeti.Geometry.Manifold.Submersion.Descent
 
 /-!
 # Submanifolds of fixed points in a balanced product
@@ -75,7 +75,8 @@ private theorem mfderiv_eq_zero_and_snd_eq_zero (hρ : IsSubmersion IN IB ∞ ρ
     (hfix : ∀ (g : G) s, g • i s = i s) (n : N) (s : S) (u : TangentSpace (IN.prod JS) (n, s))
     (hu : mfderiv (IN.prod IM) K π (Prod.map id i (n, s))
       (mfderiv (IN.prod JS) (IN.prod IM) (Prod.map (id : N → N) i) (n, s) u) = 0) :
-    mfderiv IN IB ρ n u.1 = 0 ∧ u.2 = 0 := by
+    mfderiv IN IB ρ n (Manifold.tangentSpaceProdEquiv (n, s) u).1 = 0 ∧
+      (Manifold.tangentSpaceProdEquiv (n, s) u).2 = 0 := by
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := IM) ∞
   have hu' : mfderiv (IN.prod JS) (IN.prod IM) (Prod.map (id : N → N) i) (n, s) u ∈
       (InfinitesimalAction.fundamental I G (IN.prod IM) (N × M)).orbitTangent
@@ -84,17 +85,15 @@ private theorem mfderiv_eq_zero_and_snd_eq_zero (hρ : IsSubmersion IN IB ∞ ρ
     exact hu
   obtain ⟨ξ, hξ⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ _).1 hu'
   rw [InfinitesimalAction.fundamental_apply, fundamentalVectorField_prod] at hξ
-  have hmap := mfderiv_prodMap (p := (n, s)) (mdifferentiableAt_id (I := IN))
-    (i.contMDiff.mdifferentiableAt (by simp))
-  -- The differential of `id × i` acts componentwise by definition.
-  have h₁ : fundamentalVectorField IN ξ n = u.1 := by
-    have := (congrArg Prod.fst hξ).trans (congrArg (fun L ↦ (L u).1) hmap)
-    rw [mfderiv_id, Manifold.prodVectorField_fst] at this
-    exact this
-  have h₂ : fundamentalVectorField IM ξ (i s) = mfderiv JS IM i s u.2 := by
-    have := (congrArg Prod.snd hξ).trans (congrArg (fun L ↦ (L u).2) hmap)
-    rw [Manifold.prodVectorField_snd] at this
-    exact this
+  have hmap := Manifold.mfderiv_prodMap_apply (p := (n, s)) (mdifferentiableAt_id (I := IN))
+    (i.contMDiff.mdifferentiableAt (by simp)) (Manifold.tangentSpaceProdEquiv (n, s) u)
+  rw [ContinuousLinearEquiv.symm_apply_apply, mfderiv_id] at hmap
+  have hcomp := (Manifold.tangentSpaceProdEquiv_prodVectorField _ _ _).symm.trans <|
+    (congrArg _ (hξ.trans hmap)).trans (ContinuousLinearEquiv.apply_symm_apply _ _)
+  have h₁ : fundamentalVectorField IN ξ n = (Manifold.tangentSpaceProdEquiv (n, s) u).1 :=
+    (congrArg Prod.fst hcomp).trans (ContinuousLinearMap.id_apply _)
+  have h₂ : fundamentalVectorField IM ξ (i s) =
+      mfderiv JS IM i s (Manifold.tangentSpaceProdEquiv (n, s) u).2 := congrArg Prod.snd hcomp
   constructor
   · rw [← h₁]
     exact mfderiv_fundamentalVectorField_eq_zero_of_smul_invariant
@@ -194,19 +193,23 @@ theorem exists_smoothEmbedding_prod_apply_eq (hρ : IsSubmersion IN IB ∞ ρ) (
       (i.isEmbedding.injective ((hfix g s).symm.trans (congrArg Prod.snd hg)))
   have hind : IsInducing φ :=
     isInducing_of_apply_eq hρ hρs hρfib hπ hπfib i hfix hsm.continuous hφ
-  refine ⟨.ofIsSmoothEmbedding φ ⟨hsm.isImmersion_of_injective_mfderiv (by simp) fun q ↦ ?_,
-    ⟨hind, hinj⟩⟩, fun n s ↦ ?_⟩
-  · obtain ⟨⟨n, s⟩, rfl⟩ := hρSs q
-    refine (injective_iff_map_eq_zero _).2 fun w hw ↦ ?_
-    obtain ⟨u, rfl⟩ := hρS.surjective_mfderiv (by simp) (n, s) w
-    -- `dφ (dρ u₁, u₂) = dπ (u₁, di u₂)`.
-    obtain ⟨h₁, h₂⟩ := mfderiv_eq_zero_and_snd_eq_zero (I := I) hρ hρfib hπ hπfib i hfix n s u <| by
-      rw [← mfderiv_comp_apply (n, s) (hπ.contMDiff.mdifferentiableAt (by simp))
-        (hidi.mdifferentiableAt (by simp)), ← hcomp, mfderiv_comp_apply (n, s)
-          (hsm.mdifferentiableAt (by simp)) (hρS.contMDiff.mdifferentiableAt (by simp))]
-      exact hw
-    rw [mfderiv_prodMap (hρ.contMDiff.mdifferentiableAt (by simp)) mdifferentiableAt_id, mfderiv_id]
-    exact Prod.ext h₁ h₂
-  · rw [SmoothEmbedding.ofIsSmoothEmbedding_apply, hφ]
+  have himm : IsImmersion (IB.prod JS) K ∞ φ := by
+    refine (hρS.isImmersion_iff_ker_mfderiv_comp hρSs (by simp)).2
+      ⟨hcomp ▸ hπ.contMDiff.comp hidi, fun ⟨n, s⟩ ↦ le_antisymm (fun u hu ↦ ?_) ?_⟩
+    · -- `d(φ ∘ (ρ × id)) u = dπ (u₁, di u₂)`.
+      rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hcomp, mfderiv_comp_apply (n, s)
+        (hπ.contMDiff.mdifferentiableAt (by simp)) (hidi.mdifferentiableAt (by simp))] at hu
+      obtain ⟨h₁, h₂⟩ := mfderiv_eq_zero_and_snd_eq_zero (I := I) hρ hρfib hπ hπfib i hfix n s u hu
+      have h := TauCeti.Manifold.mfderiv_prodMap_apply (p := (n, s))
+        (hρ.contMDiff.mdifferentiableAt (by simp)) (mdifferentiableAt_id (I := JS))
+        (TauCeti.Manifold.tangentSpaceProdEquiv (n, s) u)
+      rw [ContinuousLinearEquiv.symm_apply_apply, mfderiv_id] at h
+      rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, h]
+      exact (congrArg _ (Prod.ext h₁ h₂)).trans (map_zero _)
+    · rw [mfderiv_comp (n, s) (hsm.mdifferentiableAt (by simp))
+        (hρS.contMDiff.mdifferentiableAt (by simp)), ContinuousLinearMap.toLinearMap_comp]
+      exact LinearMap.ker_le_ker_comp _ _
+  refine ⟨.ofIsSmoothEmbedding φ ⟨himm, ⟨hind, hinj⟩⟩, fun n s ↦ ?_⟩
+  rw [SmoothEmbedding.ofIsSmoothEmbedding_apply, hφ]
 
 end Manifold.IsSubmersion
