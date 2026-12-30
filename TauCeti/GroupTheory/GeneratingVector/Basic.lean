@@ -52,6 +52,8 @@ The products, the commutator `⁅a, b⁆ = a * b * a⁻¹ * b⁻¹` and the orde
   `(0; ∅)` exactly when it is trivial.
 * `TauCeti.GenVector.m_dvd_natCard`, `TauCeti.GenVector.isEmpty_of_not_dvd`: every period
   divides the order of the group.
+* `TauCeti.GenVector.m_le_natCard`: the periods of a generating vector of a finite group are at
+  most its order.
 * `TauCeti.GenVector.prod_c_eq_one_of_commGroup`: in a commutative group, the branch entries of
   a generating vector have product one.
 * `TauCeti.GenVector.isEmpty_of_r_eq_one`,
@@ -145,6 +147,11 @@ theorem map_orderOf_ofFn_c (v : GenVector G σ) : (List.ofFn v.c).map orderOf = 
 infinite group, `Nat.card G = 0` and this is vacuous. -/
 theorem m_dvd_natCard (v : GenVector G σ) (j : Fin σ.r) : σ.m j ∣ Nat.card G :=
   v.orderOf_c j ▸ orderOf_dvd_natCard (v.c j)
+
+/-- Every period of the signature of a generating vector of a finite group is at most the order of
+the group, being the order of an element. -/
+theorem m_le_natCard [Finite G] (v : GenVector G σ) (j : Fin σ.r) : σ.m j ≤ Nat.card G :=
+  Nat.le_of_dvd Nat.card_pos (v.m_dvd_natCard j)
 
 /-- A group has no generating vector of signature `σ` if some period of `σ` does not divide its
 order. -/

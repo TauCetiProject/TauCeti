@@ -23,8 +23,9 @@ on the cylinder. For two loops `x₋` and `x₊` and a set `B`, this file introd
 equation, of period one in `t` and with values in `B`, whose loops converge uniformly to `x₋` as
 `s → -∞` and to `x₊` as `s → ∞`. For data `(J_t, 0, H_t)` that do not depend on `s` these are the
 connecting trajectories of `(H, J)`
-(`TauCeti.SymplecticForm.mem_connectingCylinderSet_comp_snd_iff`). Every such cylinder has bounded
-image (`TauCeti.SymplecticForm.isBounded_range_of_mem_connectingCylinderSet`). A loop `x` that is an
+(`TauCeti.SymplecticForm.mem_connectingCylinderSet_comp_snd_iff`). A Floer cylinder determines its
+two ends (`TauCeti.SymplecticForm.eq_and_eq_of_mem_connectingCylinderSet`) and has bounded image
+(`TauCeti.SymplecticForm.isBounded_range_of_mem_connectingCylinderSet`). A loop `x` that is an
 orbit of every `H_{(s, ·)}` gives the stationary cylinder `(s, t) ↦ x(t)` from `x` to `x` for the
 data `(J, 0, H_{(s, t)})` (`TauCeti.SymplecticForm.comp_snd_mem_connectingCylinderSet`).
 
@@ -44,6 +45,10 @@ The energy identity of continuation cylinders gives two estimates.
   compactness theorems for cylinders of bounded energy apply.
 
 The action `A` (`TauCeti.SymplecticForm.hamiltonianAction`) increases along Floer trajectories.
+
+The actions of the loops of a translate of such a cylinder, for the Hamiltonians `H₋` and `H₊` of
+the ends, tend to `A(x₋)` and `A(x₊)`
+(`TauCeti.SymplecticForm.tendsto_hamiltonianAction_comp_sub_of_mem_connectingCylinderSet`).
 
 ## References
 
@@ -87,6 +92,14 @@ theorem mem_connectingCylinderSet {J : ℝ × ℝ → V → AlmostComplexStructu
         TendstoUniformly (fun s t ↦ u (s, t)) xm atBot ∧
         TendstoUniformly (fun s t ↦ u (s, t)) xp atTop :=
   .rfl
+
+/-- **A Floer cylinder determines its ends.** If `u` is a Floer cylinder from `x₋` to `x₊` and from
+`x₋'` to `x₊'`, then `x₋ = x₋'` and `x₊ = x₊'`. -/
+theorem eq_and_eq_of_mem_connectingCylinderSet {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Ks Kt : ℝ × ℝ → V → ℝ} {xm' xp' : ℝ → V} (h : u ∈ ω.connectingCylinderSet J Ks Kt B xm xp)
+    (h' : u ∈ ω.connectingCylinderSet J Ks Kt B xm' xp') : xm = xm' ∧ xp = xp' :=
+  ⟨funext fun t ↦ tendsto_nhds_unique (h.2.1.tendsto_at t) (h'.2.1.tendsto_at t),
+    funext fun t ↦ tendsto_nhds_unique (h.2.2.tendsto_at t) (h'.2.2.tendsto_at t)⟩
 
 /-- **Floer cylinders between periodic loops are bounded.** A Floer cylinder whose loops converge
 uniformly to loops `x₋` and `x₊` at its ends has bounded image. -/
@@ -288,6 +301,24 @@ theorem exists_connectingCylinderSet_subset_floerCylinderSet :
     · rw [indicator_of_notMem h, fderiv_apply_stdComplexLineReal_eq_zero_of_notMem_Icc
         (fun s hs t ↦ hcyl.hamiltonianT_eq_of_le_neg (s, t) hs)
         (fun s hs t ↦ hcyl.hamiltonianT_eq_of_le (s, t) hs) x fun h' ↦ h ⟨h', hz.2⟩, neg_zero]
+
+/-- **The actions at the ends of a translated continuation cylinder.** The actions of the loops of
+the translate by `a` of a continuation cylinder from `x₋` to `x₊`, for the Hamiltonians `H₋` and
+`H₊` of the ends, tend to those of `x₋` and `x₊`. -/
+theorem tendsto_hamiltonianAction_comp_sub_of_mem_connectingCylinderSet
+    (hu : u ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp) (a : ℝ) :
+    Tendsto (fun s ↦ ω.hamiltonianAction Hm fun t ↦ u ((s, t) - (a, 0))) atBot
+        (𝓝 (ω.hamiltonianAction Hm xm)) ∧
+      Tendsto (fun s ↦ ω.hamiltonianAction Hp fun t ↦ u ((s, t) - (a, 0))) atTop
+        (𝓝 (ω.hamiltonianAction Hp xp)) := by
+  obtain ⟨⟨E, hu⟩, hm, hp⟩ := mem_connectingCylinderSet.1 hu
+  constructor
+  · simpa [comp_def, sub_eq_add_neg] using (tendsto_hamiltonianAction_of_mem_floerCylinderSet
+      hcyl contDiff_const hH hJ (fun _ _ ↦ rfl) hHper hB hJt (hcyl.contDiff_endData_neg hJ hH).2 hu
+      hxm hm).comp (tendsto_atBot_add_const_right atBot (-a) tendsto_id)
+  · simpa [comp_def, sub_eq_add_neg] using (tendsto_hamiltonianAction_of_mem_floerCylinderSet
+      hcyl contDiff_const hH hJ (fun _ _ ↦ rfl) hHper hB hJt (hcyl.contDiff_endData_pos hJ hH).2 hu
+      hxp hp).comp (tendsto_atTop_add_const_right atTop (-a) tendsto_id)
 
 end Homotopy
 

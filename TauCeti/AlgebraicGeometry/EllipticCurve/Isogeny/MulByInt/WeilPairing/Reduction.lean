@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.CharP.LocalRing
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Reduction.ResidueAction
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TorsionReduction
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Basic
 public import TauCeti.RingTheory.Henselian.IntegrallyClosed
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.Reduction
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.BaseChange
 import TauCeti.RingTheory.Valuation.Basic
 
 /-!
@@ -39,6 +41,8 @@ where `g` may fail to reduce to `g'`, and the residues of the values of `g` are 
 ## Main results
 
 * `WeierstrassCurve.residue_weilPairing`: **the Weil pairing commutes with good reduction**.
+* `WeierstrassCurve.coe_weilPairing_torsionSpecialization`: the same for reduction followed by an
+  embedding of the residue field, on a curve whose reduction is a base change.
 
 ## References
 
@@ -48,6 +52,7 @@ where `g` may fail to reduce to `g'`, and the residues of the values of `g` are 
 public section
 
 open TauCeti TauCeti.Isogeny AlgebraicGeometry IsLocalRing Filter
+open scoped WeierstrassCurve
 
 namespace WeierstrassCurve
 
@@ -146,5 +151,25 @@ theorem residue_weilPairing (N : ℕ) [NeZero N] (hN : (N : κ) ≠ 0)
       (W.coe_torsionReduction_apply v N) hR₀]
     simp [D, hs₀, map_sum]
   exact residue_weilPairing_of_reducesTo v W N hN S T hgT hgT' hred
+
+/-- **Specialization of torsion is compatible with the Weil pairings**: for a curve `W` whose
+reduction is the base change of a curve `C` over a ring `k`, and a `k`-embedding `ψ` of the residue
+field into a separably closed field `Ω`, the pairing of the specializations of `P` and `Q` is the
+image under `ψ` of the residue of `e_N(P, Q)`. -/
+theorem coe_weilPairing_torsionSpecialization {k Ω : Type*} [CommRing k] [Field Ω] [Algebra k κ]
+    [Algebra k Ω] [DecidableEq Ω] [IsSepClosed Ω] {C : WeierstrassCurve k} [(C⁄Ω).IsElliptic]
+    (hC : W_κ = C.baseChange κ) (ψ : κ →ₐ[k] Ω) (N : ℕ) [NeZero N] (hF : (N : F) ≠ 0)
+    (hΩ : (N : Ω) ≠ 0) (P Q : AddSubgroup.torsionBy W.toAffine.Point (N : ℤ)) :
+    ((weilPairing (C⁄Ω) N hΩ (W.torsionSpecialization v hC ψ N P)
+      (W.torsionSpecialization v hC ψ N Q)).toMul : Ωˣ) =
+    ψ (residue O ⟨((weilPairing W N hF P Q).toMul : Fˣ),
+      coe_weilPairing_mem_valuationSubring v W N hF P Q⟩) := by
+  have : (C.baseChange κ).IsElliptic := hC ▸ inferInstance
+  have hN : (N : κ) ≠ 0 := by rwa [← map_natCast ψ, _root_.map_ne_zero] at hΩ
+  -- the first two lemmas are on `Submodule.torsionBy ℤ`, which is read as `AddSubgroup.torsionBy`
+  -- as in the definition of `torsionSpecialization`
+  rw [residue_weilPairing v W N hN, ← weilPairing_torsionByCongr_cast hC N hN,
+    torsionSpecialization_apply, torsionSpecialization_apply,
+    C.coe_weilPairing_torsionBaseChange ψ N hN hΩ]
 
 end WeierstrassCurve

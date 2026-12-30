@@ -61,7 +61,9 @@ finite group `{±1}ʳ`.
 A nontrivial free abelian group has a circle-valued character of infinite order
 (`AddChar.exists_not_isOfFinOrder`): send a basis vector to a point of infinite order of the circle.
 For a lattice in a real vector space, such a character is the holonomy of a flat unitary line no
-positive power of which is trivial.
+positive power of which is trivial. Conversely, a circle-valued character of finite order takes
+values in the `n`-th roots of unity for some `n ≠ 0`, so its kernel has finite index
+(`AddChar.index_ker_ne_zero_of_isOfFinOrder`).
 
 ## Main results
 
@@ -76,6 +78,8 @@ positive power of which is trivial.
   `n`-torsion of the circle, and of a finite product of circles, is finite.
 * `AddChar.exists_not_isOfFinOrder`: a nontrivial free abelian group has a circle-valued character
   of infinite order.
+* `AddChar.index_ker_ne_zero_of_isOfFinOrder`: the kernel of a circle-valued character of finite
+  order has finite index.
 * `Circle.instFiniteMonoidHom`: a finite type with multiplication and one has finitely many
   circle-valued homomorphisms.
 * `Circle.infinite_setOf_pow_eq_one_pi`: for `n ≥ 2` the `n`-torsion of an infinite product of
@@ -222,3 +226,19 @@ theorem AddChar.exists_not_isOfFinOrder {A : Type*} [AddCommGroup A] [Module.Fre
   have hi : ψ (b i) = c := (congrArg (c ^ ·) (by simp)).trans (zpow_one c)
   refine isOfFinOrder_iff_pow_eq_one.2 ⟨n, hn, ?_⟩
   rw [← hi, ← pow_apply, hψ, one_apply]
+
+/-- **Kernels of characters of finite order.** The kernel of a circle-valued character of finite
+order of an additive group has finite index. -/
+theorem AddChar.index_ker_ne_zero_of_isOfFinOrder {A : Type*} [AddGroup A]
+    {ψ : AddChar A Circle} (hψ : IsOfFinOrder ψ) : ψ.toAddMonoidHom.ker.index ≠ 0 := by
+  obtain ⟨n, hn, hψn⟩ := isOfFinOrder_iff_pow_eq_one.1 hψ
+  -- The values of `ψ` are `n`-th roots of unity, of which there are finitely many.
+  have hr : (ψ.toAddMonoidHom.range : Set (Additive Circle)).Finite := by
+    refine ((Circle.finite_setOf_pow_eq_one hn.ne').preimage
+      Additive.toMul.injective.injOn).subset ?_
+    rintro _ ⟨γ, rfl⟩
+    rw [mem_preimage, mem_ofPred_eq, AddChar.toAddMonoidHom_apply, toMul_ofMul,
+      ← pow_apply, hψn, one_apply]
+  have : Finite ψ.toAddMonoidHom.range := hr.to_subtype
+  rw [AddSubgroup.index_ker]
+  exact Nat.card_pos.ne'

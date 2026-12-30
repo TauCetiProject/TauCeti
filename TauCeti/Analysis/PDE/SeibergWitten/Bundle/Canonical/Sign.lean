@@ -33,6 +33,13 @@ the Kähler form is closed.
   `exists_forall_detLineSign_gaugeFixedLinearizationCanonicalOrientation_canonicalSpinor_eq_one`:
   the sign at `(A, √r u₀)` is `1` for large `r`.
 
+## Smoothness assumptions
+
+The theorem assumes that the principal bundle of `s_j` and its frame map `hs` are smooth. Taubes's
+1994 paper does not make these assumptions, and the library does not yet prove them, although `j` is
+smooth here. The module docstring of `TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Dirac`
+explains why.
+
 ## References
 
 * C. H. Taubes, *The Seiberg–Witten invariants and symplectic forms*, Math. Res. Lett. 1 (1994),
