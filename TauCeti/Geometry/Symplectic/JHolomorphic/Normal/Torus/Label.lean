@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.Module.ZLattice.Rank
 public import TauCeti.Analysis.Complex.RiemannSurface.ComplexTorus.Dilation
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.LineFrame
-import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Uniformization
+import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Reparametrization
 
 /-!
 # The label of an embedded pseudoholomorphic torus
@@ -349,7 +349,7 @@ theorem exists_torusCoeff_eq_of_range_eq (T T' : NormallyFramedTorus J hW)
           (b + torusDilation T.lattice T'.lattice ha hΛ x) * conj (g x) / g x := by
   -- The reparametrization `φ` is affine, since it is holomorphic.
   obtain ⟨φ, hcomp, hφ⟩ := SmoothEmbedding.exists_diffeomorph_isPseudoholomorphic_of_range_eq
-    T.isPseudoholomorphic T'.isPseudoholomorphic h
+    (by simp) T.isPseudoholomorphic T'.isPseudoholomorphic h
   have hφh := isPseudoholomorphic_ofComplexManifold_iff.1 hφ
   obtain ⟨a, ha, hΛ, b, hb⟩ := exists_eq_add_torusDilation_of_injective hφh φ.injective
   -- The frame of `T`, pulled back along `φ`.

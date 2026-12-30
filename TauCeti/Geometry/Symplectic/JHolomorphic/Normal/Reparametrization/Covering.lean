@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Pullback.Operator
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Reparametrization.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Pullback.BundleEquiv
-import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
 
 /-!
 # The normal operator on coverings of a reparametrized curve

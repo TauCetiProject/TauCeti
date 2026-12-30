@@ -40,10 +40,12 @@ There are two cases, since only square-zero tori are counted with multiplicity a
   (`TauCeti.SmoothEmbedding.eq_singleton_zero_of_normalIncidenceSign_ne_zero`).
 
 For a configuration `l` whose weight `l.prod (TauCeti.embeddedCurveWeight ..)` is nonzero, every
-component has nonzero weight in its multiplicity, so the result applies to all of them. If all
-multiplicities are one and every component other than the square-zero tori contains the number of
-points given by its index, a small change of `J` makes the weight nonzero and the tori nondegenerate
-on their finite covers; see `TauCeti.exists_compatible_mem_nhds_isUnit_prod_embeddedCurveWeight`.
+component has nonzero weight in its multiplicity, so the result applies to all of them. Suppose that
+`J` is compatible with a two-form `σ`, that the marked points are distinct, that all multiplicities
+are one, and that every component `C` other than the square-zero tori contains exactly
+`([C] · [C] - κ · [C]) / 2` of the points, for the canonical class `κ`. Then a `C^∞`-small change of
+`J` among the structures compatible with `σ` makes the weight nonzero and the tori nondegenerate on
+their finite covers; see `TauCeti.exists_compatible_mem_nhds_isUnit_prod_embeddedCurveWeight`.
 
 ## Main results
 

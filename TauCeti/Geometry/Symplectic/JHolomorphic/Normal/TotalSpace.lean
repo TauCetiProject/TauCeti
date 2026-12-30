@@ -12,8 +12,6 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Degree
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Descent
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Adjoint
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Basic
 
 /-!
 # The normal model structure on the total space of a line bundle
@@ -80,8 +78,6 @@ Taubes's analysis of curves of multiplicity one; this is done in
 
 * `TauCeti.FiniteBundleAtlas.isNormalModelAtlas_totalSpaceChart`: the bundle charts, with the
   coefficients of `D`, are a normal model atlas.
-* `TauCeti.FiniteBundleAtlas.conjWirtingerDeriv_coord_add_add_eq_zero_iff`: the equation `D s = 0`
-  at a point, in a bundle chart.
 * `TauCeti.FiniteBundleAtlas.isPseudoholomorphicAt_section_iff`,
   `TauCeti.FiniteBundleAtlas.isPseudoholomorphic_section_iff`: holomorphic graphs are the solutions
   of `D`.
@@ -180,38 +176,6 @@ theorem isNormalModelAtlas_totalSpaceChart
     · filter_upwards [((A.isOpen_overlap i j).prod isOpen_univ).mem_nhds
         (mem_prod.2 ⟨hz, mem_univ p'.2⟩)] with p'' hp''
       exact hmul hp''.1
-
-/-- **The equation `D s = 0` in a bundle chart.** Let `D` be a real Cauchy–Riemann operator on a
-line bundle `V` with model fibre `ℂ` over a Riemann surface, whose zeroth-order term reads in chart
-`i` as `Zᵢ v = (ν i z * v + μ i z * conj v) dzbar`. Let `s` be a section of `V` differentiable at a
-point `x` of the domain of chart `i`, with reading `sᵢ = A.coord i s`. Then
-`∂bar sᵢ + ν i sᵢ + μ i conj sᵢ = 0` at the chart point of `x` exactly when `D s` vanishes at
-`x`. -/
-theorem conjWirtingerDeriv_coord_add_add_eq_zero_iff
-    (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D) {ν μ : Fin A.n → ℂ → ℂ}
-    (hZ : ∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder D i z v 1 = ν i z * v + μ i z * conj v)
-    {s : Π x, V x} {x : M}
-    (hs : MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (fun x ↦ TotalSpace.mk' ℂ x (s x)) x)
-    {i : Fin A.n} (hx : x ∈ A.dom i) :
-    conjWirtingerDeriv (A.coord i s) (A.chart i x) 1 + ν i (A.chart i x) *
-      A.coord i s (A.chart i x) + μ i (A.chart i x) * conj (A.coord i s (A.chart i x)) = 0 ↔
-      D s x = 0 := by
-  have hz : A.chart i x ∈ A.image i := A.mem_image.2 ⟨x, hx, rfl⟩
-  have hsym : (A.chart i).symm (A.chart i x) = x :=
-    (A.chart i).left_inv (A.dom_subset_chart_source i hx)
-  -- By the chart formula, the left side is the value at `1` of the reading of `D s`.
-  have hcf := A.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder hD hz
-    (by rwa [hsym])
-  have h1 : conjWirtingerDeriv (A.coord i s) (A.chart i x) 1 + ν i (A.chart i x) *
-      A.coord i s (A.chart i x) + μ i (A.chart i x) * conj (A.coord i s (A.chart i x)) =
-      A.tangentHom.coord i (D s) (A.chart i x) 1 := by
-    rw [hcf, add_apply, ← conjWirtingerDeriv_apply_eq_complexAntilinearPartL, hZ i _ hz,
-      add_assoc]
-  rw [h1]
-  -- `D s x` is a `(0,1)`-form, so it vanishes exactly when its reading vanishes at `1`.
-  exact A.coord_tangentHom_apply_one_eq_zero_iff i (hD.isZeroOneForm s x)
-    (A.mem_tangentHom_triv_baseSet_iff.2
-      ⟨A.dom_subset_chart_source i hx, A.dom_subset_baseSet i hx⟩)
 
 /-- **Holomorphic sections in a bundle chart are the solutions of the operator.** Under the
 hypotheses of `TauCeti.FiniteBundleAtlas.isNormalModelAtlas_totalSpaceChart`, let `s` be a

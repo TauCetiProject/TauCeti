@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Constructions
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Pullback.Operator
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Smooth
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Pullback
 
@@ -103,11 +104,13 @@ theorem IsRealCauchyRiemannOperator.cauchyRiemannOperatorPullback_comp_apply_of_
       Φ (ψ x) (cauchyRiemannOperatorPullback G j ψ D σ x v) := by
   let Ψ : ∀ z, ((ψ : M → N) *ᵖ W) z ≃L[ℂ] ((θ.comp ψ : M → N') *ᵖ V) z := fun z ↦ Φ (ψ z)
   have := FiniteDimensional.completeSpace ℝ G
+  have h0 : (∞ : ℕ∞ω) ≠ 0 := by simp
   -- The inverses of the isomorphisms `Φ y` are again a smooth family.
   have hΦs := hΦ.clm_bundle_equiv_symm (Φ := fun y ↦ (Φ y).restrictScalars' ℝ)
   have hT := (hD.pullback hψ).transport (Φ := Ψ)
     fun _ _ hτ ↦ by
-      have h := Bundle.Pullback.mdifferentiableAt_clm_bundle_apply_of_comp (by simp) hΦs hτ
+      have h := Bundle.Pullback.mdifferentiableAt_clm_bundle_apply_of_comp h0
+        (hΦs.mdifferentiableAt h0) hτ
       simp only [ContinuousLinearEquiv.restrictScalars'_symm, ContinuousLinearEquiv.coe_coe,
         ContinuousLinearEquiv.coe_restrictScalars'] at h
       -- The fibres of `(θ ∘ ψ)*V` at `z` and of `θ*V` at `ψ z` are both `V (θ (ψ z))`.
@@ -115,7 +118,7 @@ theorem IsRealCauchyRiemannOperator.cauchyRiemannOperatorPullback_comp_apply_of_
   have key := hT.eq_cauchyRiemannOperatorPullback (φ := θ.comp ψ) (D := D') (x := x)
     (fun s hs ↦ ?_)
     (by simpa only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars'] using
-      Bundle.Pullback.mdifferentiableAt_comp_clm_bundle_apply (by simp) hΦ hσ)
+      Bundle.Pullback.mdifferentiableAt_comp_clm_bundle_apply h0 (hΦ.mdifferentiableAt h0) hσ)
   · refine (DFunLike.congr_fun key v).symm.trans
       ((DFunLike.congr_fun (sectionTransport_apply Ψ _ x) v).trans ?_)
     refine congrArg (Φ (ψ x)) (congrArg
@@ -128,10 +131,8 @@ theorem IsRealCauchyRiemannOperator.cauchyRiemannOperatorPullback_comp_apply_of_
         ((hs.self_of_nhds.mdifferentiableAt (by simp)).comp (ψ x)
           (θ.contMDiff.mdifferentiableAt (by simp)))
     have hs₁ : MDifferentiableAt I' (I'.prod 𝓘(ℝ, G))
-        (fun z ↦ TotalSpace.mk' G z ((Φ z).symm (s (θ z)))) (ψ x) := by
-      simpa only [ContinuousLinearEquiv.restrictScalars'_symm, ContinuousLinearEquiv.coe_coe,
-        ContinuousLinearEquiv.coe_restrictScalars'] using
-        (hΦs.mdifferentiableAt (by simp)).clm_bundle_apply hsθ
+        (fun z ↦ TotalSpace.mk' G z ((Φ z).symm (s (θ z)))) (ψ x) :=
+      hΦ.mdifferentiableAt_clm_bundle_symm_apply h0 hsθ
     ext v
     have h := DFunLike.congr_fun (hD.cauchyRiemannOperatorPullback_sectionPullback
       (hψ.isPseudoholomorphicAt x) hs₁) v
@@ -144,6 +145,9 @@ theorem IsRealCauchyRiemannOperator.cauchyRiemannOperatorPullback_comp_apply_of_
     refine (congrArg (Φ (ψ x)) (h.trans (formPullback_apply _ x v))).trans ?_
     refine (hDD' s hs hs₁ _).trans ?_
     refine Eq.trans ?_ (formPullback_apply (f := θ.comp ψ) (D' s) x v).symm
+    -- The chain rule is stated for `θ ∘ ψ`, which is the coercion of `θ.comp ψ` by definition
+    -- (`ContMDiffMap.comp_apply`). Rewriting with that equality is not type correct, because the
+    -- fibre `V (θ.comp ψ x)` in which both sides lie depends on it.
     exact congrArg (D' s (θ (ψ x))) (mfderiv_comp_apply x
       (θ.contMDiff.mdifferentiableAt (by simp)) (ψ.contMDiff.mdifferentiableAt (by simp)) v).symm
 

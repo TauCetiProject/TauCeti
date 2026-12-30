@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Map
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Operator
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
-import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Map
 import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
 import TauCeti.Geometry.Symplectic.JHolomorphic.Naturality
@@ -49,9 +48,6 @@ along the reparametrization.
   coordinates is `TauCeti.normalCauchyRiemannLinearization_comp_right`).
 * Together these give the statement on the complex normal bundles
   (`TauCeti.SmoothEmbedding.normalMap_fiberEquiv_normalCauchyRiemannOperator_of_comp_right`).
-* Two pseudoholomorphic embeddings with the same image differ by a pseudoholomorphic diffeomorphism
-  `φ` (`TauCeti.SmoothEmbedding.exists_diffeomorph_isPseudoholomorphic_of_range_eq`), so the above
-  applies to them.
 * When `φ` is a diffeomorphism, every smooth normal section of `f` corresponds to a smooth normal
   section of `g` (`TauCeti.SmoothEmbedding.exists_contMDiff_normalMap_fiberEquiv_eq`).
 
@@ -65,8 +61,6 @@ No integrability of `j`, `j'` or `J` is assumed.
   naturality of the normal Cauchy–Riemann operator under reparametrization.
 * `TauCeti.SmoothEmbedding.exists_contMDiff_normalMap_fiberEquiv_eq`: smooth sections of the complex
   normal bundle pull back along a reparametrization by a diffeomorphism.
-* `TauCeti.SmoothEmbedding.exists_diffeomorph_isPseudoholomorphic_of_range_eq`: pseudoholomorphic
-  embeddings with the same image are reparametrizations of each other.
 
 ## References
 
@@ -382,23 +376,5 @@ theorem exists_contMDiff_normalMap_fiberEquiv_eq {f : SmoothEmbedding I I' ∞ M
   exact ⟨_, (g.normalComplexStructure hn J hdim hJg).contMDiff_section_fiberEquiv_symm G
       (g.contMDiff_normalComplexStructure (m := ∞) hn J (by simp) hdim hJg) hr', fun y ↦ by
         rw [ContinuousLinearEquiv.apply_symm_apply, hN, ContinuousLinearEquiv.apply_symm_apply]⟩
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ V] [I.Boundaryless] [I₀.Boundaryless]
-  [I'.Boundaryless] [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
-  [IsContMDiffRiemannianBundle I' 1 V (fun y : X ↦ TangentSpace I' y)] in
-/-- **Pseudoholomorphic embeddings with the same image differ by a pseudoholomorphic
-diffeomorphism** of their sources. -/
-theorem exists_diffeomorph_isPseudoholomorphic_of_range_eq {f : SmoothEmbedding I I' ∞ M X}
-    {g : SmoothEmbedding I₀ I' ∞ M' X} (hf : IsPseudoholomorphic j J f)
-    (hg : IsPseudoholomorphic j' J g) (h : range f = range g) :
-    ∃ φ : M' ≃ₘ⟮I₀, I⟯ M, f ∘ φ = g ∧ IsPseudoholomorphic j' j φ := by
-  obtain ⟨φ, hφ⟩ := g.isSmoothEmbedding_toFun.exists_diffeomorph_of_range_eq
-    f.isSmoothEmbedding_toFun h.symm
-  have hcomp : f ∘ φ = g := funext hφ
-  refine ⟨φ, hcomp, isPseudoholomorphic_iff.2 fun x ↦
-    IsPseudoholomorphicAt.of_comp (v := f) ?_ (hf.isPseudoholomorphicAt (φ x))
-      (f.isImmersion.mfderiv_injective (by simp) (φ x)) (φ.contMDiff.mdifferentiable (by simp) x)⟩
-  rw [hcomp]
-  exact hg.isPseudoholomorphicAt x
 
 end TauCeti.SmoothEmbedding
