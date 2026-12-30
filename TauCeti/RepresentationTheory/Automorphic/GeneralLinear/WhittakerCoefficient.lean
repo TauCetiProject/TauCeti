@@ -291,12 +291,12 @@ theorem lastColumnCoefficient_leftCornerGL_one_mul (hK : ∀ ξ : K, ψ (algebra
     lastColumnCoefficient ψ φ (leftCornerGL 1 y * g) =
       ψ (y (Fin.last n)) * lastColumnCoefficient ψ φ g := by
   rw [lastColumnCoefficient_def ψ φ g, ← AddSubgroup.quotientMean_comp_add_right _
-    (lastColumnIntegrand_periodic hK hφ g) y, ← smul_eq_mul (a := (ψ _ : ℂ)),
-    ← AddSubgroup.quotientMean_smul, lastColumnCoefficient_def]
+    (lastColumnIntegrand_periodic hK hφ g) y,
+    ← AddSubgroup.quotientMean_const_mul, lastColumnCoefficient_def]
   congr with x
   have hL : leftCornerGL (1 : GL (Fin (n + 1)) 𝔸[K]) x * (leftCornerGL 1 y * g) =
       leftCornerGL 1 (x + y) * g := by simp [← mul_assoc, add_comm x]
-  rw [hL, Pi.smul_apply, smul_eq_mul, Pi.add_apply, AddChar.map_add_eq_mul, Circle.coe_mul]
+  rw [hL, Pi.add_apply, AddChar.map_add_eq_mul, Circle.coe_mul]
   field_simp [Circle.coe_ne_zero]
 
 /-- The last column coefficient is homogeneous in `φ`. -/
@@ -305,9 +305,10 @@ theorem lastColumnCoefficient_smul (ψ : AddChar 𝔸[K] Circle) (c : ℂ)
     (φ : GL (Fin (n + 2)) 𝔸[K] → ℂ) :
     lastColumnCoefficient ψ (c • φ) = c • lastColumnCoefficient ψ φ := by
   ext g
-  rw [Pi.smul_apply, lastColumnCoefficient, lastColumnCoefficient, ← AddSubgroup.quotientMean_smul]
+  rw [Pi.smul_apply, smul_eq_mul, lastColumnCoefficient, lastColumnCoefficient,
+    ← AddSubgroup.quotientMean_const_mul]
   congr with x
-  simp only [Pi.smul_apply, smul_eq_mul, mul_left_comm]
+  rw [Pi.smul_apply, smul_eq_mul, mul_left_comm]
 
 /-- The last column coefficient of the zero function is zero. -/
 @[simp]
@@ -382,9 +383,7 @@ theorem whittakerCoefficient_leftCornerGL_zero_mul (hψ : Continuous ψ)
     (continuous_integrand hψ hc _), whittakerCoefficient]
   · simp only [hsplit, lastColumnCoefficient]
     congr with v
-    rw [← smul_eq_mul (a := (UpperUnitriangularGroup.adjacentChar ψ 1 v : ℂ)⁻¹),
-      ← AddSubgroup.quotientMean_smul]
-    simp only [Pi.smul_def, smul_eq_mul]
+    rw [AddSubgroup.quotientMean_const_mul]
   · intro v x y hy
     rw [hsplit, hsplit, addChar_add_apply_of_mem_principalVectorSubgroup hK _ _ hy,
       apply_leftCornerGL_add_mul hφ _ _ hy]

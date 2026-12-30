@@ -141,8 +141,7 @@ theorem hasVanishingConstantTerms_zero :
 /-- Scalar multiples of functions with vanishing constant terms have vanishing constant terms. -/
 theorem HasVanishingConstantTerms.smul (h : HasVanishingConstantTerms φ) (c : ℂ) :
     HasVanishingConstantTerms (c • φ) := fun k g ↦ by
-  rw [← smul_zero c, ← h k g, ← AddSubgroup.quotientMean_smul]
-  simp only [Pi.smul_def]
+  simp only [Pi.smul_apply, smul_eq_mul, AddSubgroup.quotientMean_const_mul, h k g, mul_zero]
 
 /-- The zero function is mirabolic invariant. -/
 @[simp]
@@ -468,7 +467,7 @@ private theorem lastColumnCoefficient_blockGL (hψ : Continuous ψ)
             ((Function.ExtendByZero.continuous_linearMap 𝔸[K] _).comp continuous_fst)))
     _ = _ := by
         congr with x
-        rw [← smul_eq_mul, columnMean, ← AddSubgroup.quotientMean_smul]
+        rw [columnMean, ← AddSubgroup.quotientMean_const_mul]
         congr with z
         simp [F, Function.extend_val_apply' hlast]
 
@@ -586,9 +585,7 @@ theorem hasVanishingConstantTerms_lastColumnCoefficient_leftCornerGL_zero_mul (h
     ((continuous_char_inv hψ ((continuous_apply _).comp continuous_snd)).mul
       (continuous_columnMean _ _ hc hφ))]
   refine Eq.trans (congrArg _ (funext fun x ↦ ?_)) (AddSubgroup.quotientMean_const _ 0)
-  rw [← smul_zero (A := ℂ) (ψ (x (Fin.last n)) : ℂ)⁻¹, ← quotientMean_columnMean hc hφ hcusp k
-    (leftCornerGL h 0 * g) x, ← AddSubgroup.quotientMean_smul]
-  simp only [Pi.smul_def, smul_eq_mul]
+  rw [AddSubgroup.quotientMean_const_mul, quotientMean_columnMean hc hφ hcusp k, mul_zero]
 
 /-- The functions `h ↦ c_φ ([[h, 0], [0, 1]] g)` on `GL (n + 1)`, for the last column coefficient
 `c_φ` of a mirabolic invariant function `φ` on `GL (n + 2)`, are mirabolic invariant. -/

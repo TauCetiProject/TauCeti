@@ -76,10 +76,10 @@ and so on).
   representatives against any Haar probability measure of `G ⧸ H`.
 * `Subgroup.quotientMean_eq_integral_lift`: for a function invariant under `H` it is the integral
   of the induced function; `Subgroup.quotientMean_comp_mk` is the case of a function `F ∘ mk`.
-* `Subgroup.quotientMean_smul`, `Subgroup.quotientMean_neg`, and, for functions integrable at the
-  coset representatives, `Subgroup.quotientMean_add` and `Subgroup.quotientMean_sub`: linearity;
-  `Subgroup.quotientMean_add_of_continuous` and `Subgroup.quotientMean_sub_of_continuous` for
-  continuous invariant functions.
+* `Subgroup.quotientMean_smul`, `Subgroup.quotientMean_const_mul`, `Subgroup.quotientMean_neg`,
+  and, for functions integrable at the coset representatives, `Subgroup.quotientMean_add` and
+  `Subgroup.quotientMean_sub`: linearity; `Subgroup.quotientMean_add_of_continuous` and
+  `Subgroup.quotientMean_sub_of_continuous` for continuous invariant functions.
 * `Subgroup.quotientMean_eq_setAverage`: the mean over `G ⧸ H` is the average over any fundamental
   domain for right multiplication by `H`.
 * `Subgroup.norm_quotientMean_le`: a mean of a function bounded in norm by `C` is bounded by `C`.
@@ -409,6 +409,16 @@ theorem quotientMean_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 
   let : MeasurableSpace (G ⧸ H) := borel _
   have : BorelSpace (G ⧸ H) := ⟨rfl⟩
   simp only [quotientMean_eq_integral_out H (haarMeasure ⊤), Pi.smul_apply, integral_smul]
+
+omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
+/-- A constant factor can be taken out of a mean over `G ⧸ H`: this is `quotientMean_smul` for
+scalar-valued functions. -/
+@[to_additive (dont_translate := 𝕜) quotientMean_const_mul /-- A constant factor can be taken out
+of a mean over `G ⧸ H`: this is `quotientMean_smul` for scalar-valued functions. -/]
+theorem quotientMean_const_mul {𝕜 : Type*} [NormedDivisionRing 𝕜] [NormedSpace ℝ 𝕜]
+    [SMulCommClass ℝ 𝕜 𝕜] (c : 𝕜) (F : G → 𝕜) :
+    H.quotientMean (fun x ↦ c * F x) = c * H.quotientMean F :=
+  H.quotientMean_smul c F
 
 omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
 /-- A mean over `G ⧸ H` of a function bounded in norm by `C` is bounded in norm by `C`. -/
