@@ -315,14 +315,15 @@ theorem eq_zGroupIntEmbedding (Γ : Type*) [CommGroup Γ] [LinearOrder Γ] [IsOr
         rw [← zGroupStructure_relMap_inl (Multiplicative.ofAdd 1) r, ← intZGroupStructure_def,
           ← zGroupStructure_relMap_inl ϖ r]
         exact e.map_rel' (.inl r) xs }
+  have he'_apply (x : Multiplicative ℤ) : e' x = e x := rfl
   have hpi : e' (Multiplicative.ofAdd 1) = ϖ := by
-    change e (Multiplicative.ofAdd 1) = ϖ
+    rw [he'_apply]
     simpa only [intZGroupStructure_def, zGroupStructure_constantMap_pi] using
       e.map_constants piConst
   have he' := eq_orderedGroupIntEmbedding Γ hϖ.1 e' hpi
   refine Embedding.ext fun x => ?_
-  exact (congrArg (fun f : Multiplicative ℤ ↪[orderedGroup] Γ => f x) he').trans
-    ((orderedGroupIntEmbedding_apply Γ hϖ.1 x).trans (zGroupIntEmbedding_apply Γ hϖ x).symm)
+  rw [← he'_apply x, he', orderedGroupIntEmbedding_apply]
+  exact (zGroupIntEmbedding_apply Γ hϖ x).symm
 
 end PrimeEmbeddings
 
@@ -599,11 +600,15 @@ private theorem realize_zGroupTermToOrderedGroup {Γ : Type u} [One Γ] [Inv Γ]
   let : orderedGroup.Structure Γ := orderedGroupStructure Γ
   let : (constantsOn Unit).Structure Γ := constantsOn.structure fun _ => ϖ
   let : zGroupLang.Structure Γ := zGroupStructure Γ ϖ
+  have hcon : (orderedGroup.con () : Γ) = ϖ := rfl
   have hcomp : Option.elim' c (Option.elim' ϖ v) ∘
       Sum.elim (fun _ : Unit => some none) (Option.map some) =
       Sum.elim (fun a : Unit => (orderedGroup.con a : Γ)) (Option.elim' c v) := by
     ext x
-    rcases x with ⟨⟩ | (_ | a) <;> rfl
+    rcases x with ⟨⟩ | (_ | a)
+    · simp only [Function.comp_apply, Sum.elim_inl, Option.elim'_some, Option.elim'_none, hcon]
+    · rfl
+    · rfl
   rw [zGroupTermToOrderedGroup, Term.realize_relabel, hcomp, Term.realize_constantsToVars]
   refine Term.realize_substFunc (fun {n} g y => ?_) (Option.elim' c v) t
   rw [Term.realize_function_term, Term.realize_function_term]
@@ -611,7 +616,10 @@ private theorem realize_zGroupTermToOrderedGroup {Γ : Type u} [One Γ] [Inv Γ]
   · exact (congrFun (zGroupStructure_funMap_inl ϖ f) y).trans
       (withConstants_funMap_sumInl (L := orderedGroup)).symm
   · cases n with
-    | zero => cases f; exact zGroupStructure_funMap_pi ϖ y
+    | zero =>
+      cases f
+      rw [withConstants_funMap_sumInr (L := orderedGroup), hcon]
+      exact zGroupStructure_funMap_pi ϖ y
     | succ _ => exact PEmpty.elim f
 
 /-- A term of `zGroupLang` in parameters `some a` and one distinguished variable `none` has, in

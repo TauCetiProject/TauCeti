@@ -13,7 +13,6 @@ public import Mathlib.Algebra.Order.Monoid.TypeTags
 import Mathlib.Algebra.Order.Group.Basic
 import Mathlib.Data.Int.Cast.Lemmas
 import Mathlib.Tactic.FinCases
-import TauCeti.ModelTheory.Algebra.Group.TermWord
 import TauCeti.ModelTheory.Semantics
 
 /-!
@@ -187,20 +186,14 @@ theorem eq_orderedGroupIntEmbedding (Γ : Type*) [CommGroup Γ] [PartialOrder Γ
     [IsOrderedMonoid Γ] {ϖ : Γ} (hϖ : 1 < ϖ)
     (e : Multiplicative ℤ ↪[orderedGroup] Γ) (he : e (Multiplicative.ofAdd 1) = ϖ) :
     e = orderedGroupIntEmbedding Γ hϖ := by
-  have := orderedGroupStructure_isExpansionOn (Γ := Multiplicative ℤ)
-  have := orderedGroupStructure_isExpansionOn (Γ := Γ)
+  let f : Multiplicative ℤ →* Γ :=
+    MonoidHom.mk' e fun x y => by
+      simpa only [orderedGroupStructure_funMap, Group.funMap_mul, Function.comp_apply,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons] using
+        e.map_fun (.inl Group.mulFunc) ![x, y]
+  have hf (x : Multiplicative ℤ) : f x = e x := congrFun (MonoidHom.mk'_apply _ _) x
   refine Embedding.ext fun x => ?_
-  let t : orderedGroup.Term Unit :=
-    LHom.sumInl.onTerm (Language.group.wordTerm (FreeGroup.of () ^ Multiplicative.toAdd x))
-  have h := HomClass.realize_term e (t := t) (v := fun _ : Unit => Multiplicative.ofAdd 1)
-  have hcomp : (⇑e ∘ fun _ : Unit => Multiplicative.ofAdd 1) = fun _ => ϖ := funext fun _ => he
-  rw [hcomp] at h
-  simp only [t, LHom.realize_onTerm, Language.group.realize_wordTerm, map_zpow,
-    FreeGroup.lift_apply_of] at h
-  have hx : (Multiplicative.ofAdd (1 : ℤ)) ^ Multiplicative.toAdd x = x := by
-    rw [← ofAdd_zsmul, zsmul_eq_mul, Int.cast_id, mul_one, ofAdd_toAdd]
-  rw [hx] at h
-  rw [orderedGroupIntEmbedding_apply, ← h]
+  rw [orderedGroupIntEmbedding_apply, ← hf x, MonoidHom.apply_mint Γ f x, hf, he]
 
 end IntEmbedding
 
