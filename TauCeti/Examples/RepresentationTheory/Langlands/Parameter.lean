@@ -7,12 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Semisimple
-public import TauCeti.Algebra.Group.Subgroup.Finite
+public import TauCeti.Algebra.Group.Subgroup.FiniteRange
 public import TauCeti.RepresentationTheory.Langlands.Parameter.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Coproducts
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Derived
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semisimple
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
 import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.BoundedParameter
 import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Reciprocity
@@ -69,7 +68,7 @@ example {W : Type*} [Group W] [TopologicalSpace W] [IsTopologicalGroup W] :
         (SpecialLinear.coordinateHopfAlgebra ℂ 2),
       (∀ x, φ x = ⟨x.2, x.1⟩) ∧ φ.algebraicHom = 𝟙 _ := by
   have : NeZero (Nat.card (1 : W →* Aut (SpecialLinear.coordinateHopfAlgebra ℂ 2)).range : ℂ) :=
-    ⟨by simp [MonoidHom.range_one]⟩
+    MonoidHom.neZero_natCard_range_of_eq_one rfl ℂ
   have := LGroup.isTopologicalGroup_one (H := SpecialLinear.coordinateHopfAlgebra ℂ 2) (W := W) ℂ
   refine ⟨.ofCommute ⟨inr, continuous_inr⟩ (fun _ ↦ right_inr _) (fun w ↦ ?_) (𝟙 _) fun w g ↦ ?_,
     fun x ↦ ?_, Parameter.algebraicHom_ofCommute ..⟩
@@ -88,12 +87,7 @@ theorem eq_zero_of_apply_eq_upperRightHom {W : Type*} [Group W] [TopologicalSpac
   have hs := φ.isSemisimple w
   rw [LGroup.isSemisimple_iff_of_map_right_eq_one (by simpa using hw),
     GeneralLinear.isSemisimplePoint_iff_isSemisimple_toLin', h] at hs
-  have hu : (toLin (upperRightHom t)).IsUnipotent :=
-    UpperUnitriangularGroup.isUnipotent_toLin
-      ⟨_, UpperUnitriangularGroup.upperRightHom_mem_upperUnitriangularGroup t⟩
-  have h1 : upperRightHom t = 1 := toLin.injective <| by
-    rw [((isSemisimple_toLin_iff _).mpr hs).eq_one_of_isUnipotent hu, map_one]
-  exact injective_upperRightHom (h1.trans (AddChar.map_zero_eq_one _).symm)
+  exact UpperUnitriangularGroup.isSemisimple_upperRightHom_iff.mp hs
 
 /-- The unramified homomorphism `w ↦ !![1, deg w; 0, 1]` is not the restriction to the Weil group of
 a Langlands parameter with values in `GL₂(ℂ)`. -/

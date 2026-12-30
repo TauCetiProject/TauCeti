@@ -321,7 +321,6 @@ variable {μ} in
 finite splitting field, has finite image. -/
 theorem finite_range_dualGaloisAction_of_eq_comp {H : Type*} [Group H] [Finite H] {f : Γ →* H}
     {ν : H →* P.Aut} (h : μ = ν.comp f) : Finite (dualGaloisAction μ).range :=
-  have : Finite ν.range := .of_surjective _ ν.rangeRestrict_surjective
   (finite_range_dualGaloisAction_iff μ).mpr (h ▸ MonoidHom.finite_range_comp f ν)
 
 end Group

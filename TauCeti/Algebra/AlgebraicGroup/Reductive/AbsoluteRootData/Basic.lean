@@ -498,8 +498,6 @@ theorem splittingAction_mem_basedAut (τ : Gal(D.splittingField/k)) :
 
 /-- The Galois action on the based root datum has finite image. -/
 instance finite_range_galoisAction : Finite D.galoisAction.range :=
-  have : Finite D.splittingAction.range :=
-    .of_surjective _ D.splittingAction.rangeRestrict_surjective
   D.galoisAction_factor ▸ MonoidHom.finite_range_comp _ _
 
 /-- The Galois action on the based root datum has open kernel. -/

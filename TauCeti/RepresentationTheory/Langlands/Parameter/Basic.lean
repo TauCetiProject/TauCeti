@@ -9,9 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Semisimple
+public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 import Mathlib.GroupTheory.NoncommCoprod
+import TauCeti.Algebra.AlgebraicGroup.Hopf.PointSeparation
 import TauCeti.GroupTheory.OrderOfElement.Cauchy
-import TauCeti.RingTheory.FiniteType.PointSeparation
 
 /-!
 # Langlands parameters with values in an L-group
@@ -47,8 +48,8 @@ These parameters differ from `TauCeti.LParameter`, the L-parameters of Fargues a
 are defined on the Weil group alone, for coefficients that carry no topology, and without a
 condition of semisimplicity. The parameters `TauCeti.Langlands.AdmissibleParameter` are the case
 `S = SL₂` with a condition of finiteness on a subgroup of `W`. For the inertia group of a
-nonarchimedean local field and `K = ℂ` this condition is automatic, and the two notions agree, by
-`TauCeti.Langlands.Parameter.inertiaAdmissibleParameterEquiv`.
+nonarchimedean local field and `K = ℂ` or `K = ℝ` this condition is automatic, and the two notions
+agree, by `TauCeti.Langlands.Parameter.inertiaAdmissibleParameterEquiv`.
 
 ## Main definitions
 
@@ -140,6 +141,7 @@ variable (φ : Parameter σ S)
 theorem right_apply (x : W × WithConv (S →ₐ[K] K)) : (φ x).right = x.1 := φ.right_apply' x
 
 /-- The values of a parameter on `W` are semisimple. -/
+@[simp]
 theorem isSemisimple (w : W) : LGroup.IsSemisimple (φ (w, 1)) := φ.isSemisimple' w
 
 /-! ### The restrictions to the two factors -/
@@ -172,26 +174,28 @@ theorem ext_of_algebraicHom {φ ψ : Parameter σ S} (h : ∀ w, φ (w, 1) = ψ 
 and of finite type, as `SL₂` is, then the restriction of a parameter to `S(K)` determines the
 homomorphism of affine groups that induces it. -/
 theorem eq_algebraicHom [IsAlgClosed K] [Algebra.FiniteType K S] [IsReduced S] {s : H ⟶ S}
-    (h : ∀ g, φ (1, g) = inl (BialgHom.mapDomain s.hom g)) : s = φ.algebraicHom := by
-  refine ConcreteCategory.hom_ext _ _ fun x ↦
-    eq_of_forall_algHom_apply_eq (k := K) (K := K) fun f ↦ ?_
-  have hf := inl_injective ((h (toConv f)).symm.trans (φ.apply_one_left (toConv f)))
-  simpa only [BialgHom.mapDomain_apply_apply, ofConv_toConv] using congr(($hf).ofConv x)
+    (h : ∀ g, φ (1, g) = inl (BialgHom.mapDomain s.hom g)) : s = φ.algebraicHom :=
+  _root_.CommHopfAlgCat.hom_ext <| BialgHom.ext_of_forall_mapDomain_eq K fun g ↦
+    inl_injective ((h g).symm.trans (φ.apply_one_left g))
 
 section OfCommute
 
-variable [ContinuousMul (LGroup σ K)]
+variable [ContinuousMul (WithConv (H →ₐ[K] K))]
 
 /-- The parameter `(w, g) ↦ r w * s g` given by a continuous homomorphism `r : W → G(K) ⋊ W` over
 `W` with semisimple values and a homomorphism `s : S → G` of affine groups whose values on
-`K`-points commute with those of `r`. -/
+`K`-points commute with those of `r`. The action of `W` on `G(K)` does not have to be continuous. -/
 def ofCommute (r : W →ₜ* LGroup σ K) (hr : ∀ w, (r w).right = w)
     (hs : ∀ w, LGroup.IsSemisimple (r w)) (s : H ⟶ S)
     (hc : ∀ w g, Commute (r w) (inl (BialgHom.mapDomain s.hom g))) : Parameter σ S where
   toMonoidHom := (r : W →* LGroup σ K).noncommCoprod
     ((inl : _ →* LGroup σ K).comp (BialgHom.mapDomain s.hom)) fun w g ↦ hc w g
-  continuous_toFun := (r.continuous.comp continuous_fst).mul
-    (continuous_inl.comp ((BialgHom.continuous_mapDomain _).comp continuous_snd))
+  continuous_toFun := by
+    -- In the order `s g * r w` the action of `W` does not occur in the `G(K)`-coordinate.
+    refine (((BialgHom.continuous_mapDomain s.hom).comp continuous_snd).mul
+      (continuous_left.comp (r.continuous.comp continuous_fst))).semidirectProduct_mk
+      continuous_fst |>.congr fun x ↦ ((hc x.1 x.2).eq.trans ?_).symm
+    exact SemidirectProduct.ext (by simp) (by simp [hr])
   right_apply' x := by simp [hr]
   isSemisimple' w := by simpa [-BialgHom.mapDomain_apply] using hs w
   exists_algebraic' := ⟨s, fun g ↦ by simp⟩
@@ -229,25 +233,25 @@ variable [SeparatelyContinuousMul (LGroup σ K)]
 /-- Conjugation of a parameter by a point of `G`. -/
 instance : SMul (WithConv (H →ₐ[K] K)) (Parameter σ S) where
   smul h φ :=
-    { toFun x := inl h * φ x * (inl h)⁻¹
-      map_one' := by simp
-      map_mul' x y := by simp [mul_assoc]
-      continuous_toFun :=
-        (continuous_mul_const _).comp ((continuous_const_mul _).comp (map_continuous φ))
+    { (ContinuousAut.conj (inl h : LGroup σ K)).toContinuousMonoidHom.comp
+        φ.toContinuousMonoidHom with
       right_apply' x := by simp
-      isSemisimple' w := (LGroup.isSemisimple_conj_iff _ _).mpr (φ.isSemisimple w)
+      isSemisimple' w :=
+        (congrArg LGroup.IsSemisimple (ContinuousAut.conj_apply (inl h) (φ (w, 1)))).mpr <|
+          (LGroup.isSemisimple_conj_iff _ _).mpr (φ.isSemisimple w)
       exists_algebraic' :=
         -- The action on homomorphisms `S → G` is stated for `HopfAlgebra.points`, which is `G(K)`
         -- by definition.
         let h' : HopfAlgebra.points (R := K) (H := H) (CommAlgCat.of K K) := h
-        ⟨h' • φ.algebraicHom, fun g ↦ by
+        ⟨h' • φ.algebraicHom, fun g ↦ (ContinuousAut.conj_apply (inl h) (φ (1, g))).trans <| by
           rw [apply_one_left, ← map_inv, ← map_mul, ← map_mul,
             _root_.CommHopfAlgCat.Hom.mapDomain_smul_apply_self]⟩ }
 
 /-- Conjugation of a parameter by `h` conjugates its values by `(h, 1)`. -/
 @[simp]
 theorem smul_apply (h : WithConv (H →ₐ[K] K)) (φ : Parameter σ S)
-    (x : W × WithConv (S →ₐ[K] K)) : (h • φ) x = inl h * φ x * (inl h)⁻¹ := (rfl)
+    (x : W × WithConv (S →ₐ[K] K)) : (h • φ) x = inl h * φ x * (inl h)⁻¹ :=
+  ContinuousAut.conj_apply (inl h) (φ x)
 
 /-- The action of `G(K)` on parameters by conjugation. -/
 instance : MulAction (WithConv (H →ₐ[K] K)) (Parameter σ S) where
@@ -277,6 +281,10 @@ def cocycle :
 theorem cocycle_apply (x : W × WithConv (S →ₐ[K] K)) : φ.cocycle x = (φ x).left :=
   CrossedCocycle.ofSemidirectHom_apply _ _ _
 
+/-- The crossed cocycle of a parameter is continuous. -/
+theorem continuous_cocycle : Continuous φ.cocycle :=
+  (continuous_left.comp (map_continuous φ)).congr fun x ↦ (φ.cocycle_apply x).symm
+
 /-- **Parameters as crossed cocycles.** The `G(K)`-coordinate identifies Langlands parameters with
 the continuous crossed cocycles `c : W × S(K) → G(K)` such that `(c w, w)` is semisimple for all `w`
 in `W` and the restriction of `c` to `S(K)` is given by a homomorphism `S → G`. -/
@@ -285,9 +293,7 @@ def cocycleEquiv : Parameter σ S ≃
       Continuous c ∧ (∀ w, LGroup.IsSemisimple
         (⟨c (w, 1), w⟩ : LGroup σ K)) ∧
       ∃ s : H ⟶ S, ∀ g, c (1, g) = BialgHom.mapDomain s.hom g} where
-  toFun φ := ⟨φ.cocycle,
-    (continuous_left.comp (map_continuous φ)).congr fun x ↦ (φ.cocycle_apply x).symm,
-    fun w ↦ by
+  toFun φ := ⟨φ.cocycle, φ.continuous_cocycle, fun w ↦ by
       convert φ.isSemisimple w
       exacts [φ.cocycle_apply _, (φ.right_apply (w, 1)).symm],
     φ.algebraicHom, fun g ↦ by rw [cocycle_apply, apply_one_left, left_inl]⟩
@@ -325,27 +331,25 @@ theorem cocycle_smul [SeparatelyContinuousMul (LGroup σ K)] (h : WithConv (H �
 
 section Map
 
-variable [PerfectField K] [NeZero (Nat.card σ.range : K)]
-  {H' : _root_.CommHopfAlgCat.{u} K} {σ' : W →* Aut H'} [Finite σ'.range]
+variable [PerfectField K] {H' : _root_.CommHopfAlgCat.{u} K} {σ' : W →* Aut H'} [Finite σ'.range]
   [NeZero (Nat.card σ'.range : K)] (f : H' ⟶ H)
   (hf : ∀ w, (σ' w).asIso.hom ≫ f = f ≫ (σ w).asIso.hom)
 
 /-- **Functoriality in the L-group.** Let `G → G'` be a `W`-equivariant homomorphism of affine
-groups over a perfect field `K`, such that `W` acts on `G` and on `G'` through finite groups of
-automorphisms of order nonzero in `K`. The composite of a parameter with the induced homomorphism
+groups over a perfect field `K`, such that the order of the finite group of automorphisms by which
+`W` acts on `G'` is nonzero in `K`. The composite of a parameter with the induced homomorphism
 `G(K) ⋊ W → G'(K) ⋊ W` is a parameter. The assumptions on `K` hold in characteristic zero. -/
 def map : Parameter σ' S where
-  toFun x := LGroup.map f (.id W) hf K (φ x)
-  map_one' := by rw [map_one, map_one]
-  map_mul' x y := by rw [map_mul, map_mul]
-  continuous_toFun := (LGroup.continuous_map f (.id W) hf K continuous_id).comp (map_continuous φ)
-  right_apply' x := by simp
+  toContinuousMonoidHom :=
+    (⟨LGroup.map f (.id W) hf K, LGroup.continuous_map f (.id W) hf K continuous_id⟩ :
+      LGroup σ K →ₜ* LGroup σ' K).comp φ.toContinuousMonoidHom
+  right_apply' x := (LGroup.map_right ..).trans (φ.right_apply x)
   isSemisimple' w := (φ.isSemisimple w).map (f := .id W) hf
-    (σ.range.natCast_orderOf_ne_zero ⟨_, rfl⟩ (NeZero.ne _))
     (σ'.range.natCast_orderOf_ne_zero ⟨_, rfl⟩ (NeZero.ne _))
-  exists_algebraic' := ⟨f ≫ φ.algebraicHom, fun g ↦ by
-    rw [apply_one_left, LGroup.map_inl, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
-      MonoidHom.comp_apply]⟩
+  exists_algebraic' := ⟨f ≫ φ.algebraicHom, fun g ↦
+    (congrArg (LGroup.map f (.id W) hf K) (φ.apply_one_left g)).trans <| by
+      rw [LGroup.map_inl, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
+        MonoidHom.comp_apply]⟩
 
 @[simp]
 theorem map_apply (x : W × WithConv (S →ₐ[K] K)) :
@@ -362,7 +366,7 @@ theorem algebraicHom_map [IsAlgClosed K] [Algebra.FiniteType K S] [IsReduced S] 
 
 /-- The identity of `G` induces the identity on parameters. -/
 @[simp]
-theorem map_id : φ.map (𝟙 H) (fun _ ↦ by simp) = φ :=
+theorem map_id [NeZero (Nat.card σ.range : K)] : φ.map (𝟙 H) (fun _ ↦ by simp) = φ :=
   ext fun x ↦ by rw [map_apply, LGroup.map_id, MonoidHom.id_apply]
 
 /-- The composite of `G → G'` and `G' → G''` induces the composite map on parameters. -/
@@ -372,7 +376,7 @@ theorem map_map {H'' : _root_.CommHopfAlgCat.{u} K} {σ'' : W →* Aut H''} [Fin
     (hf' : ∀ w, (σ'' w).asIso.hom ≫ f' = f' ≫ (σ' w).asIso.hom) :
     (φ.map f hf).map f' hf' =
       φ.map (f' ≫ f) (fun w ↦ by rw [reassoc_of% (hf' w), hf w, Category.assoc]) :=
-  ext fun x ↦ SemidirectProduct.ext (by simp [BialgHom.mapDomain_comp]) (by simp)
+  ext fun x ↦ DFunLike.congr_fun (LGroup.map_comp_map f (.id W) hf K f' (.id W) hf') (φ x)
 
 /-- Composition with a homomorphism of L-groups is compatible with conjugation. -/
 @[simp]
@@ -393,7 +397,7 @@ abbrev ParameterClass (σ : W →* Aut H) [Finite σ.range] [SeparatelyContinuou
 namespace ParameterClass
 
 variable {S : _root_.CommHopfAlgCat.{u} K} [PerfectField K]
-  {σ : W →* Aut H} [Finite σ.range] [NeZero (Nat.card σ.range : K)]
+  {σ : W →* Aut H} [Finite σ.range]
   [SeparatelyContinuousMul (LGroup σ K)]
   {H' : _root_.CommHopfAlgCat.{u} K} {σ' : W →* Aut H'} [Finite σ'.range]
   [SeparatelyContinuousMul (LGroup σ' K)] [NeZero (Nat.card σ'.range : K)] (f : H' ⟶ H)
@@ -412,7 +416,8 @@ theorem map_mk (φ : Parameter σ S) :
 
 /-- The identity of `G` induces the identity on classes of parameters. -/
 @[simp]
-theorem map_id (c : ParameterClass σ S) : map (𝟙 H) (fun _ ↦ by simp) c = c := by
+theorem map_id [NeZero (Nat.card σ.range : K)] (c : ParameterClass σ S) :
+    map (𝟙 H) (fun _ ↦ by simp) c = c := by
   induction c using Quotient.inductionOn with
   | h φ => rw [map_mk, Parameter.map_id]
 

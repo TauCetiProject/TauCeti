@@ -105,11 +105,9 @@ group, for example to the Galois group of a finite extension. -/
 instance isTopologicalGroup_comp {Q : Type*} [Group Q] [TopologicalSpace Q] [DiscreteTopology Q]
     [TopologicalSpace W] [IsTopologicalGroup W] (ρ : Q →* Aut H) (η : W →ₜ* Q) (K : Type w)
     [CommRing K] [Algebra k K] [TopologicalSpace K] [IsTopologicalSemiring K] :
-    IsTopologicalGroup (LGroup (ρ.comp (η : W →* Q)) K) := by
-  refine isTopologicalGroup (Subgroup.isOpen_mono (H₁ := (η : W →* Q).ker) (fun w hw ↦ ?_)
-    ((isOpen_discrete {1}).preimage η.continuous)) K
-  rw [MonoidHom.mem_ker] at hw ⊢
-  rw [MonoidHom.comp_apply, hw, map_one]
+    IsTopologicalGroup (LGroup (ρ.comp (η : W →* Q)) K) :=
+  isTopologicalGroup (MonoidHom.isOpen_ker_comp_left (f := (η : W →* Q))
+    ((isOpen_discrete {1}).preimage η.continuous) ρ) K
 
 /-- The L-group is a topological group if `W` acts trivially. -/
 instance isTopologicalGroup_one [TopologicalSpace W] [IsTopologicalGroup W] (K : Type w)

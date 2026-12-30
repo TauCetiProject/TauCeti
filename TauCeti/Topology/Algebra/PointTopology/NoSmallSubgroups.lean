@@ -29,9 +29,9 @@ open scoped Matrix.Norms.Operator
 
 namespace TauCeti.PointTopology
 
-universe u
+universe u v
 
-variable {k : Type u} [Field k] {H : Type u} [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
+variable {k : Type u} [Field k] {H : Type v} [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
   {R : Type*} [NormedCommRing R] [NormSMulClass ℤ R] [Algebra k R]
 
 /-- The points of an affine group of finite type with values in a normed ring such as `ℝ` or `ℂ`

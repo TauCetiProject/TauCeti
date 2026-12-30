@@ -10,6 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Topology
 public import TauCeti.RepresentationTheory.Langlands.Parameter.LanglandsGroup
 public import TauCeti.Topology.Algebra.ContinuousMulEquiv
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
+import TauCeti.Algebra.Group.Subgroup.FiniteRange
+import TauCeti.GroupTheory.CrossedCocycle.Continuous
 
 /-!
 # Langlands parameters with values in a torus
@@ -44,6 +46,8 @@ which is the dual group of `GL₁`, they are the continuous characters `W → K�
 
 * `TauCeti.Langlands.Parameter.coe_weilCocycleEquiv_smul`: conjugation of parameters is gauge of
   crossed cocycles. So the classes of parameters are the classes of continuous crossed cocycles.
+* `TauCeti.Langlands.Parameter.smul_eq_self`: the central points of `G` that are fixed by `W` act
+  trivially on parameters by conjugation.
 
 ## References
 
@@ -120,24 +124,32 @@ theorem coe_weilCocycleEquiv_smul [SeparatelyContinuousMul (LGroup σ K)]
 
 end Cocycle
 
+/-- **The central points of `G` that are fixed by `W` stabilize every parameter.** If `G` is
+commutative and `W` acts trivially on it, then this holds for all points. -/
+theorem smul_eq_self [SeparatelyContinuousMul (LGroup σ K)] {h : WithConv (H →ₐ[K] K)}
+    (hc : h ∈ Subgroup.center (WithConv (H →ₐ[K] K))) (hW : ∀ w, pointsAction σ K w h = h)
+    (φ : Parameter σ S) : h • φ = φ :=
+  ext fun x ↦ SemidirectProduct.ext
+    (by simp [hW, ← Subgroup.mem_center_iff.mp hc (φ x).left]) (by simp)
+
 section TrivialAction
 
-variable (hσ : σ = 1)
+variable (hσ : σ = 1) [Subsingleton (H ⟶ S)]
 
-include hσ in
+/-- The crossed cocycles for the action `pointsAction σ K` with `σ = 1` as homomorphisms. -/
+private def trivialCocycleEquiv :
+    CrossedCocycle (pointsAction σ K) ≃ (W →* WithConv (H →ₐ[K] K)) :=
+  (CrossedCocycle.mapEquiv (.refl _) fun w x ↦ by simp [hσ]).trans CrossedCocycle.equivMonoidHom
+
 omit [TopologicalSpace K] [TopologicalSpace W] [Finite σ.range] in
-private theorem neZero_card_range : NeZero (Nat.card σ.range : K) :=
-  ⟨by simp [hσ, MonoidHom.range_one]⟩
+private theorem trivialCocycleEquiv_apply (c : CrossedCocycle (pointsAction σ K)) (w : W) :
+    trivialCocycleEquiv hσ c w = c w := by
+  simp [trivialCocycleEquiv]
 
-include hσ in
-/-- If `G` is commutative and `W` acts trivially on it, then `G(K)` acts trivially on parameters by
-conjugation. -/
-theorem smul_eq_self [Coalgebra.IsCocomm K H] [SeparatelyContinuousMul (LGroup σ K)]
-    (h : WithConv (H →ₐ[K] K)) (φ : Parameter σ S) : h • φ = φ :=
-  ext fun x ↦ SemidirectProduct.ext
-    (by simp [hσ, mul_comm h]) (by simp)
-
-variable [Subsingleton (H ⟶ S)]
+omit [TopologicalSpace K] [TopologicalSpace W] [Finite σ.range] in
+private theorem trivialCocycleEquiv_symm_apply (f : W →* WithConv (H →ₐ[K] K)) (w : W) :
+    (trivialCocycleEquiv hσ).symm f w = f w := by
+  simp [trivialCocycleEquiv]
 
 /-- **Parameters with values in a torus with trivial action are homomorphisms.** Let `W` act
 trivially on an affine group `G` all of whose `K`-points are semisimple, for example on a torus, and
@@ -145,31 +157,29 @@ let every homomorphism `S → G` be trivial. The `G(K)`-coordinate on `W` identi
 parameters with the continuous homomorphisms `W → G(K)`. -/
 def continuousMonoidHomEquiv (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g) :
     Parameter σ S ≃ (W →ₜ* WithConv (H →ₐ[K] K)) :=
-  haveI := neZero_card_range (K := K) hσ
+  haveI := MonoidHom.neZero_natCard_range_of_eq_one hσ K
   (weilCocycleEquiv hs).trans
-    { toFun c :=
-        { toFun := c.val
-          map_one' := c.val.apply_one
-          map_mul' v w := by simp [c.val.apply_mul, hσ]
-          continuous_toFun := c.property }
-      invFun χ := ⟨.ofMonoidHom χ.toMonoidHom fun v w ↦ by simp [hσ],
-        χ.continuous.congr fun w ↦ (CrossedCocycle.ofMonoidHom_apply _ _ w).symm⟩
-      left_inv c := Subtype.ext <| CrossedCocycle.ext <| CrossedCocycle.ofMonoidHom_apply _ _
-      right_inv _ := ContinuousMonoidHom.ext <| CrossedCocycle.ofMonoidHom_apply _ _ }
+    { toFun c := ⟨trivialCocycleEquiv hσ c.val,
+        c.property.congr fun w ↦ (trivialCocycleEquiv_apply hσ c.val w).symm⟩
+      invFun χ := ⟨(trivialCocycleEquiv hσ).symm χ.toMonoidHom,
+        χ.continuous.congr fun w ↦ (trivialCocycleEquiv_symm_apply hσ _ w).symm⟩
+      left_inv c := Subtype.ext ((trivialCocycleEquiv hσ).symm_apply_apply c.val)
+      right_inv χ := ContinuousMonoidHom.ext fun w ↦
+        DFunLike.congr_fun ((trivialCocycleEquiv hσ).apply_symm_apply χ.toMonoidHom) w }
 
 @[simp]
 theorem continuousMonoidHomEquiv_apply (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g)
     (φ : Parameter σ S) (w : W) : continuousMonoidHomEquiv hσ hs φ w = (φ (w, 1)).left :=
-  haveI := neZero_card_range (K := K) hσ
-  coe_weilCocycleEquiv_apply hs φ w
+  haveI := MonoidHom.neZero_natCard_range_of_eq_one hσ K
+  (trivialCocycleEquiv_apply hσ _ w).trans (coe_weilCocycleEquiv_apply hs φ w)
 
 @[simp]
 theorem continuousMonoidHomEquiv_symm_apply (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g)
     (χ : W →ₜ* WithConv (H →ₐ[K] K)) (x : W × WithConv (S →ₐ[K] K)) :
     (continuousMonoidHomEquiv (σ := σ) hσ hs).symm χ x = ⟨χ x.1, x.1⟩ :=
-  haveI := neZero_card_range (K := K) hσ
+  haveI := MonoidHom.neZero_natCard_range_of_eq_one hσ K
   (weilCocycleEquiv_symm_apply hs _ x).trans <|
-    SemidirectProduct.ext (CrossedCocycle.ofMonoidHom_apply _ _ x.1) rfl
+    SemidirectProduct.ext (trivialCocycleEquiv_symm_apply hσ _ x.1) rfl
 
 end TrivialAction
 
@@ -187,7 +197,8 @@ def continuousMonoidHomEquiv [Coalgebra.IsCocomm K H]
     (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g) :
     ParameterClass σ S ≃ (W →ₜ* WithConv (H →ₐ[K] K)) where
   toFun := MulAction.orbitRelQuotientLift (Parameter.continuousMonoidHomEquiv hσ hs) fun h φ ↦
-    congrArg _ (φ.smul_eq_self hσ h)
+    congrArg _ <| Parameter.smul_eq_self (Subgroup.mem_center_iff.mpr fun g ↦ mul_comm g h)
+      (fun w ↦ by simp [hσ]) φ
   invFun χ := Quotient.mk _ ((Parameter.continuousMonoidHomEquiv hσ hs).symm χ)
   left_inv c := by
     induction c using Quotient.inductionOn with

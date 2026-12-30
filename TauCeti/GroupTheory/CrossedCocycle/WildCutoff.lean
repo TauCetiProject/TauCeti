@@ -73,15 +73,16 @@ homomorphisms from compact groups to `T₁` spaces is `MonoidHom.isOpen_ker_iff_
   `Q` and continuous `η`, the wild cutoff of a continuous cocycle is open in `P` exactly when the
   cocycle has finite image on `P`.
 * `TauCeti.CrossedCocycle.exists_openSubgroup_inf_le_wildCutoff_of_hasNoSmallSubgroups`: for
-  nonarchimedean `P` and a continuous cocycle with coefficients with no small subgroups, the cutoff
-  contains the intersection of an open subgroup of `P` with `P ⊓ ker η`.
+  nonarchimedean `P` and a cocycle that is continuous on `P ⊓ ker η`, with coefficients with no
+  small subgroups, the cutoff contains the intersection of an open subgroup of `P` with
+  `P ⊓ ker η`.
 * `TauCeti.CrossedCocycle.isOpen_wildCutoff_subgroupOf_of_hasNoSmallSubgroups`: for nonarchimedean
-  `P`, continuity of the cocycle, coefficients with no small subgroups and openness of the kernel
-  of the action quotient in `P` imply that the cutoff is open.
+  `P`, continuity of the cocycle on `P ⊓ ker η`, coefficients with no small subgroups and openness
+  of the kernel of the action quotient in `P` imply that the cutoff is open.
 * `TauCeti.CrossedCocycle.finite_image_of_hasNoSmallSubgroups`: for compact nonarchimedean `P`,
-  for example profinite `P`, a continuous cocycle with coefficients with no small subgroups has
-  finite image on `P` as soon as the kernel of the action has finite index in `P`, for example if it
-  is open in `P`.
+  for example profinite `P`, a cocycle with coefficients with no small subgroups that is continuous
+  on the kernel of the action in `P` has finite image on `P` as soon as this kernel has finite index
+  in `P`, for example if it is open in `P`.
 
 ## References
 
@@ -205,6 +206,12 @@ section Topology
 
 variable [TopologicalSpace Γ]
 
+/-- If `c` is continuous on `P ⊓ ker η`, then so is the homomorphism that it induces there. -/
+theorem continuous_restrictKer [TopologicalSpace H] (hc : ContinuousOn c (P ∩ η.ker)) :
+    Continuous (c.restrictKer P) :=
+  hc.comp_continuous (continuous_subtypeVal.comp continuous_subtypeVal) fun x ↦
+    ⟨x.val.property, Subgroup.mem_subgroupOf.mp x.property⟩
+
 /-- If the kernel of the action quotient is open in `P`, the wild cutoff is open in `P` exactly when
 the homomorphism that `c` induces on `P ⊓ ker η` has open kernel. -/
 theorem isOpen_wildCutoff_subgroupOf_iff_isOpen_ker (hη : IsOpen (η.ker.subgroupOf P : Set P)) :
@@ -256,16 +263,16 @@ theorem isOpen_wildCutoff_subgroupOf_iff [SeparatelyContinuousMul P] [Topologica
   ⟨finite_image_of_isOpen_wildCutoff_subgroupOf hP,
     fun hfin ↦ isOpen_wildCutoff_subgroupOf hc hfin hη⟩
 
-/-- On a nonarchimedean subgroup `P`, the wild cutoff of a continuous cocycle with values in a group
-with no small subgroups contains the intersection of an open subgroup of `P` with the kernel of the
-action quotient. -/
+/-- On a nonarchimedean subgroup `P`, the wild cutoff of a cocycle with values in a group with no
+small subgroups contains the intersection of an open subgroup of `P` with the kernel of the action
+quotient. The cocycle only has to be continuous on `P ⊓ ker η`. -/
 theorem exists_openSubgroup_inf_le_wildCutoff_of_hasNoSmallSubgroups [NonarchimedeanGroup P]
-    [TopologicalSpace H] (hc : ContinuousOn c P) (hH : HasNoSmallSubgroups H) :
+    [TopologicalSpace H] (hc : Continuous (c.restrictKer P)) (hH : HasNoSmallSubgroups H) :
     ∃ V : OpenSubgroup P,
       (V : Subgroup P) ⊓ η.ker.subgroupOf P ≤ (c.wildCutoff P).subgroupOf P := by
   -- On `K` the action is trivial, so `c` restricts to a continuous homomorphism.
   let K := η.ker.subgroupOf P
-  let f : K →ₜ* H := ⟨c.restrictKer P, hc.domRestrict.comp continuous_subtypeVal⟩
+  let f : K →ₜ* H := ⟨c.restrictKer P, hc⟩
   -- It kills every subgroup of `K` inside some neighbourhood `N` of `1`, and `N` contains the trace
   -- on `K` of an open subgroup `V` of `P`.
   obtain ⟨N, hN, hker⟩ := f.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups hH
@@ -275,22 +282,25 @@ theorem exists_openSubgroup_inf_le_wildCutoff_of_hasNoSmallSubgroups [Nonarchime
   rw [← map_ker_restrictKer, ← Subgroup.subgroupOf_map_subtype]
   exact Subgroup.map_mono (hker _ fun _ hx ↦ huN (hV hx))
 
-/-- On a nonarchimedean subgroup, a continuous cocycle with values in a group with no small
-subgroups has open wild cutoff if the kernel of the action quotient is open in the subgroup. -/
+/-- On a nonarchimedean subgroup `P`, a cocycle with values in a group with no small subgroups has
+open wild cutoff if the kernel of the action quotient is open in `P` and the cocycle is continuous
+on this kernel in `P`. -/
 theorem isOpen_wildCutoff_subgroupOf_of_hasNoSmallSubgroups [NonarchimedeanGroup P]
-    [TopologicalSpace H] (hc : ContinuousOn c P) (hη : IsOpen (η.ker.subgroupOf P : Set P))
+    [TopologicalSpace H] (hc : Continuous (c.restrictKer P))
+    (hη : IsOpen (η.ker.subgroupOf P : Set P))
     (hH : HasNoSmallSubgroups H) :
     IsOpen ((c.wildCutoff P).subgroupOf P : Set P) := by
   obtain ⟨V, hV⟩ := exists_openSubgroup_inf_le_wildCutoff_of_hasNoSmallSubgroups hc hH
   exact Subgroup.isOpen_mono hV (V.isOpen.inter hη)
 
-/-- A continuous cocycle on a compact nonarchimedean subgroup, for example a profinite subgroup, has
-finite image when its coefficients have no small subgroups and the kernel of the action has finite
-index there. The action does not have to be continuous. If the kernel of the action is open in the
-subgroup, then it has finite index by compactness. -/
+/-- A cocycle on a compact nonarchimedean subgroup, for example a profinite subgroup, has finite
+image when its coefficients have no small subgroups, the kernel of the action has finite index
+there, and the cocycle is continuous on this kernel. The action does not have to be continuous. If
+the kernel of the action is open in the subgroup, then it has finite index by compactness. -/
 theorem finite_image_of_hasNoSmallSubgroups {α : Γ →* MulAut H} {d : CrossedCocycle α}
     [NonarchimedeanGroup P] [TopologicalSpace H] (hP : IsCompact (P : Set Γ))
-    (hd : ContinuousOn d P) [(α.ker.subgroupOf P).FiniteIndex] (hH : HasNoSmallSubgroups H) :
+    (hd : ContinuousOn d (P ∩ α.ker)) [(α.ker.subgroupOf P).FiniteIndex]
+    (hH : HasNoSmallSubgroups H) :
     (d '' P).Finite := by
   -- The wild cutoff is defined for actions of the form `β.comp η`; take `β := MonoidHom.id _` and
   -- `η := α`. By structure eta `(MonoidHom.id _).comp α` is definitionally `α`, so `d` is a cocycle
@@ -298,7 +308,8 @@ theorem finite_image_of_hasNoSmallSubgroups {α : Γ →* MulAut H} {d : Crossed
   let d' : CrossedCocycle ((MonoidHom.id (MulAut H)).comp α) := d
   have := isCompact_iff_compactSpace.mp hP
   obtain ⟨V, hV⟩ :=
-    exists_openSubgroup_inf_le_wildCutoff_of_hasNoSmallSubgroups (c := d') (η := α) hd hH
+    exists_openSubgroup_inf_le_wildCutoff_of_hasNoSmallSubgroups (c := d') (η := α)
+      (continuous_restrictKer hd) hH
   have : (V : Subgroup P).FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
   -- So the kernel of the lift `γ ↦ (d γ, α γ)` has finite index in `P`, and its range is finite.
   have h := (MonoidHom.finite_range_of_le_ker _

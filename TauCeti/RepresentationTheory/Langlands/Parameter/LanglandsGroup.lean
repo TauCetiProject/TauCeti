@@ -65,7 +65,7 @@ def equivOfPoints : Parameter σ S ≃
       (∀ w, LGroup.IsSemisimple (f (w, 1))) ∧
       ∃ s : H ⟶ S, ∀ p, f (1, p) = inl (BialgHom.mapDomain s.hom (e.symm p))} where
   toFun φ := ⟨φ.toContinuousMonoidHom.comp ((ContinuousMonoidHom.id W).prodMap (.ofClass e.symm)),
-    fun _ ↦ φ.right_apply _, fun w ↦ by simpa using φ.isSemisimple w,
+    fun _ ↦ φ.right_apply _, fun w ↦ by simp,
     φ.algebraicHom, fun _ ↦ φ.apply_one_left _⟩
   invFun f :=
     { f.val.comp ((ContinuousMonoidHom.id W).prodMap (.ofClass e)) with
