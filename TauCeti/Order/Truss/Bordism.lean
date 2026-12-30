@@ -39,7 +39,7 @@ also shows that bordisms compose and have identities; the resulting category is 
 * `OneTruss.isBordism_le`: the face order of a nonempty 1-truss is a bordism, the identity
   bordism, and `OneTruss.IsBordism.le_comp`, `OneTruss.IsBordism.comp_le` say that it is a unit
   for relational composition.
-* `OneTruss.IsBordism.comp`: the relational composite of bordisms of finite 1-trusses is a
+* `OneTruss.IsBordism.comp`: the relational composite of bordisms through a finite 1-truss is a
   bordism, with `sing_(R' ∘ R) = sing_R' ∘ sing_R` (`OneTruss.IsBordism.singFun_comp`) and
   `reg^(R' ∘ R) = reg^R ∘ reg^R'` (`OneTruss.IsBordism.regFun_comp`).
 
@@ -407,12 +407,18 @@ end Equiv
 
 namespace IsBordism
 
-/-- A bordism from a finite 1-truss relates regular elements of the target only to regular
-elements. -/
-lemma mem_reg_of_rel [Finite T] (h : t.IsBordism s R) {a : T} {b : S} (hab : R a b)
+/-- A bordism to a finite 1-truss relates regular elements of the target only to regular elements.
+For a bordism from a finite 1-truss this is the contrapositive of
+`OneTruss.IsBordism.mem_sing_of_rel`. -/
+lemma mem_reg_of_rel [Finite S] (h : t.IsBordism s R) {a : T} {b : S} (hab : R a b)
     (hb : b ∈ s.reg) : a ∈ t.reg := by
   by_contra ha
-  exact s.ne_of_mem_sing_of_mem_reg (h.mem_sing_of_rel hab (notMem_reg_iff.1 ha)) hb rfl
+  rw [notMem_reg_iff] at ha
+  obtain ⟨a₀, ⟨ha₀, ha₀b⟩, -⟩ := h.existsUnique_reg b hb
+  obtain ⟨b₀, ⟨hb₀, -⟩, -⟩ := h.existsUnique_sing a ha
+  obtain ⟨b', hb'⟩ := s.exists_gt_of_mem_reg hb (s.ne_of_mem_sing_of_mem_reg hb₀ hb).symm
+  exact h.not_rectangle (t.ne_of_mem_sing_of_mem_reg ha ha₀) hb'.ne hab
+    (h.mono le_rfl hab hb'.le) ha₀b (h.mono le_rfl ha₀b hb'.le)
 
 /-- The **regular function** `reg^R : reg S → reg T` of a bordism `R` from `T` to `S`: it sends a
 regular element of `S` to the regular element of `T` that is related to it. -/
@@ -423,9 +429,9 @@ noncomputable def regFun (h : t.IsBordism s R) (b : s.reg) : t.reg :=
 lemma rel_regFun (h : t.IsBordism s R) (b : s.reg) : R (h.regFun b) b :=
   (h.existsUnique_reg b b.property).choose_spec.1.2
 
-/-- For a bordism from a finite 1-truss, only the value of the regular function at a regular
+/-- For a bordism to a finite 1-truss, only the value of the regular function at a regular
 element `b` is related to `b`. -/
-lemma rel_iff_eq_regFun [Finite T] (h : t.IsBordism s R) {a : T} {b : s.reg} :
+lemma rel_iff_eq_regFun [Finite S] (h : t.IsBordism s R) {a : T} {b : s.reg} :
     R a b ↔ a = h.regFun b :=
   ⟨fun hab => (h.existsUnique_reg b b.property).unique ⟨h.mem_reg_of_rel hab b.property, hab⟩
     ⟨(h.regFun b).property, h.rel_regFun b⟩, fun ha => ha ▸ h.rel_regFun b⟩
@@ -489,10 +495,10 @@ lemma comp_le (h : t.IsBordism s R) : Relation.Comp R (· ≤ ·) = R :=
   funext₂ fun _ b => propext
     ⟨fun ⟨_, hab, hb⟩ => h.mono le_rfl hab hb, fun hab => ⟨b, hab, le_rfl⟩⟩
 
-variable {U : Type w} [PartialOrder U] {u : OneTruss U} {R' : S → U → Prop} [Finite T] [Finite S]
+variable {U : Type w} [PartialOrder U] {u : OneTruss U} {R' : S → U → Prop} [Finite S]
 
 /-- **Composition of bordisms.** The relational composite of a bordism from `T` to `S` and a
-bordism from `S` to `U`, for finite `T` and `S`, is a bordism from `T` to `U`. -/
+bordism from `S` to `U`, for finite `S`, is a bordism from `T` to `U`. -/
 theorem comp (h : t.IsBordism s R) (h' : s.IsBordism u R') :
     t.IsBordism u (Relation.Comp R R') where
   nonempty := by
@@ -504,13 +510,19 @@ theorem comp (h : t.IsBordism s R) (h' : s.IsBordism u R') :
     refine ⟨h'.singFun (h.singFun ⟨a, ha⟩), ⟨(h'.singFun _).property, _,
       h.rel_singFun ⟨a, ha⟩, h'.rel_singFun _⟩, ?_⟩
     rintro c ⟨-, b, hab, hbc⟩
-    obtain rfl := (h.rel_iff_eq_singFun (a := ⟨a, ha⟩)).1 hab
+    have hb : b ∈ s.sing := notMem_reg_iff.1 fun hb =>
+      notMem_reg_iff.2 ha (h.mem_reg_of_rel hab hb)
+    obtain rfl := (h.existsUnique_sing a ha).unique ⟨hb, hab⟩
+      ⟨(h.singFun ⟨a, ha⟩).property, h.rel_singFun ⟨a, ha⟩⟩
     exact h'.rel_iff_eq_singFun.1 hbc
   existsUnique_reg c hc := by
     refine ⟨h.regFun (h'.regFun ⟨c, hc⟩), ⟨(h.regFun _).property, _,
       h.rel_regFun _, h'.rel_regFun ⟨c, hc⟩⟩, ?_⟩
     rintro a ⟨-, b, hab, hbc⟩
-    obtain rfl := (h'.rel_iff_eq_regFun (b := ⟨c, hc⟩)).1 hbc
+    have hb : b ∈ s.reg := notMem_sing_iff.1 fun hb =>
+      notMem_sing_iff.2 hc (h'.mem_sing_of_rel hbc hb)
+    obtain rfl := (h'.existsUnique_reg c hc).unique ⟨hb, hbc⟩
+      ⟨(h'.regFun ⟨c, hc⟩).property, h'.rel_regFun ⟨c, hc⟩⟩
     exact h.rel_iff_eq_regFun.1 hab
   bimono a a' c c' ha hc := by
     rintro ⟨⟨b, hab, hbc'⟩, ⟨b', ha'b', hb'c⟩⟩
@@ -533,15 +545,17 @@ theorem comp (h : t.IsBordism s R) (h' : s.IsBordism u R') :
 functions. -/
 lemma singFun_comp (h : t.IsBordism s R) (h' : s.IsBordism u R') :
     (h.comp h').singFun = h'.singFun ∘ h.singFun :=
-  funext fun a => Subtype.ext
-    ((h.comp h').rel_iff_eq_singFun.1 ⟨_, h.rel_singFun a, h'.rel_singFun _⟩).symm
+  funext fun a => Subtype.ext (((h.comp h').existsUnique_sing a a.property).unique
+    ⟨((h.comp h').singFun a).property, (h.comp h').rel_singFun a⟩
+    ⟨(h'.singFun _).property, _, h.rel_singFun a, h'.rel_singFun _⟩)
 
 /-- The regular function of a composite of bordisms is the composite of their regular functions,
 in the opposite order. -/
 lemma regFun_comp (h : t.IsBordism s R) (h' : s.IsBordism u R') :
     (h.comp h').regFun = h.regFun ∘ h'.regFun :=
-  funext fun c => Subtype.ext
-    ((h.comp h').rel_iff_eq_regFun.1 ⟨_, h.rel_regFun _, h'.rel_regFun c⟩).symm
+  funext fun c => Subtype.ext (((h.comp h').existsUnique_reg c c.property).unique
+    ⟨((h.comp h').regFun c).property, (h.comp h').rel_regFun c⟩
+    ⟨(h.regFun _).property, _, h.rel_regFun _, h'.rel_regFun c⟩)
 
 end IsBordism
 

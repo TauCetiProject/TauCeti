@@ -16,8 +16,9 @@ whose morphisms are the bordisms between them. Composition is relational composi
 (`OneTruss.IsBordism.comp`) and the identity of `𝕋(n, d)` is its face order
 (`OneTruss.isBordism_le`). Every finite nonempty 1-truss is isomorphic to exactly one coordinate
 1-truss by a unique isomorphism (`OneTruss.isoCoord`, `OneTruss.nonempty_iso_coord_iff`), which is
-how an arbitrary finite nonempty 1-truss is read as an object of `TBord`; taking the coordinate
-models as objects makes the category skeletal on the nose.
+how an arbitrary finite nonempty 1-truss is read as an object of `TBord`: the objects are unique
+representatives of the 1-trusses up to isomorphism of 1-trusses. That `TBord` is skeletal as a
+category also needs the characterization of invertible bordisms, which is not proved here.
 
 * `TBord.Hom.ext_singFun`: a morphism of `TBord` is determined by its singular function, and
   `TBord.singFun_id`, `TBord.singFun_comp` say that singular functions compose covariantly;
@@ -55,8 +56,9 @@ namespace TBord
 instance (X : TBord) : NeZero X.card :=
   ⟨X.card_ne_zero⟩
 
-/-- The carrier `Fin n` of the coordinate 1-truss `𝕋(n, d)` underlying an object of `TBord`, with
-its face order as `PartialOrder` instance. -/
+/-- The carrier of the coordinate 1-truss `𝕋(n, d)` underlying an object of `TBord`: a copy of
+`Fin n` whose `PartialOrder` instance is the face order. Use `OneTruss.Coord.toFin` to pass between
+the two types. -/
 abbrev Carrier (X : TBord) : Type :=
   Coord X.card X.dim
 
@@ -152,49 +154,51 @@ lemma trivialOpen_dim : trivialOpen.dim = 1 :=
   (rfl)
 
 /-- The element of the trivial closed 1-truss is singular. -/
-lemma mem_sing_trivialClosed (x : trivialClosed.Carrier) : x ∈ trivialClosed.truss.sing := by
-  have hx : (Coord.toFin x : ℕ) < 1 := trivialClosed_card ▸ (Coord.toFin x).isLt
-  have hd : (trivialClosed.dim : ℕ) = 0 := by simp
-  rw [mem_sing_iff, Fin.ext_iff, val_coord_dim]
-  simp only [Fin.val_zero]
-  omega
+@[simp]
+lemma mem_sing_trivialClosed (x : trivialClosed.Carrier) : x ∈ trivialClosed.truss.sing :=
+  mem_sing_iff.2 (coord_one_dim (d := 0) x)
 
 /-- The element of the trivial open 1-truss is regular. -/
-lemma mem_reg_trivialOpen (x : trivialOpen.Carrier) : x ∈ trivialOpen.truss.reg := by
-  have hx : (Coord.toFin x : ℕ) < 1 := trivialOpen_card ▸ (Coord.toFin x).isLt
-  have hd : (trivialOpen.dim : ℕ) = 1 := by simp
-  rw [mem_reg_iff, Fin.ext_iff, val_coord_dim]
-  simp only [Fin.val_one]
-  omega
+@[simp]
+lemma mem_reg_trivialOpen (x : trivialOpen.Carrier) : x ∈ trivialOpen.truss.reg :=
+  mem_reg_iff.2 (coord_one_dim (d := 1) x)
+
+/-- The trivial closed 1-truss has only one element. -/
+instance : Subsingleton trivialClosed.Carrier :=
+  inferInstanceAs (Subsingleton (Coord 1 0))
+
+/-- The trivial open 1-truss has only one element. -/
+instance : Subsingleton trivialOpen.Carrier :=
+  inferInstanceAs (Subsingleton (Coord 1 1))
+
+/-- The trivial closed 1-truss has no regular elements. -/
+instance : IsEmpty trivialClosed.truss.reg :=
+  ⟨fun a => notMem_sing_iff.2 a.property (mem_sing_trivialClosed a)⟩
+
+/-- The trivial open 1-truss has no singular elements. -/
+instance : IsEmpty trivialOpen.truss.sing :=
+  ⟨fun a => notMem_reg_iff.2 a.property (mem_reg_trivialOpen a)⟩
 
 /-- The point of the trivial closed 1-truss, as a singular element. -/
 private noncomputable def trivialClosedPt : trivialClosed.truss.sing :=
   ⟨(coord 1 0).endMin, mem_sing_trivialClosed _⟩
-
-private lemma subsingleton_trivialClosed : Subsingleton trivialClosed.Carrier :=
-  ⟨fun _ _ => Coord.toFin.injective (Subsingleton.elim (α := Fin 1) _ _)⟩
 
 /-- The constant map to the point of `𝕋(1, 0)` is a singular function. -/
 private lemma isSingFun_const (X : TBord) :
     X.truss.IsSingFun trivialClosed.truss fun _ => trivialClosedPt where
   mono _ _ _ := le_rfl
   isMin _ _ := (trivialClosed.truss.isMin_toFrame_iff).2 rfl
-  isMax _ _ := (trivialClosed.truss.isMax_toFrame_iff).2
-    (subsingleton_trivialClosed.elim _ _)
+  isMax _ _ := (trivialClosed.truss.isMax_toFrame_iff).2 (Subsingleton.elim _ _)
 
 /-- The trivial closed 1-truss `𝕋(1, 0)` is terminal in `TBord`: from every 1-truss there is a
 unique bordism to a point. -/
 noncomputable def isTerminalTrivialClosed : IsTerminal trivialClosed :=
   IsTerminal.ofUniqueHom (fun X => ⟨_, (isSingFun_const X).isBordism⟩) fun _ _ =>
-    Hom.ext_singFun <| funext fun _ => Subtype.ext (subsingleton_trivialClosed.elim _ _)
-
-private lemma isEmpty_sing_trivialOpen : IsEmpty trivialOpen.truss.sing :=
-  ⟨fun a => notMem_reg_iff.2 a.property (mem_reg_trivialOpen a)⟩
+    Hom.ext_singFun <| funext fun _ => Subtype.ext (Subsingleton.elim _ _)
 
 /-- The trivial open 1-truss `𝕋(1, 1)` is initial in `TBord`: from a single open interval there
 is a unique bordism to every 1-truss. -/
 noncomputable def isInitialTrivialOpen : IsInitial trivialOpen :=
-  haveI := isEmpty_sing_trivialOpen
   IsInitial.ofUniqueHom
     (fun Y => ⟨_, (⟨fun a => isEmptyElim a, fun a => isEmptyElim a, fun a => isEmptyElim a⟩ :
       trivialOpen.truss.IsSingFun Y.truss isEmptyElim).isBordism⟩)
