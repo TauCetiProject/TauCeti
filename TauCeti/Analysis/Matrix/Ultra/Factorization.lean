@@ -21,6 +21,11 @@ matrix over `S` near the identity is a product of an invertible matrix that come
 that comes from `R₂`. This is Cartan's lemma for a covering by two pieces, and it is the step that
 trivializes a glueing datum of free modules after a small change of basis.
 
+The file also has a version of the underlying approximation for two homomorphisms of matrix rings
+and a closed additive subgroup `J`, which removes from a matrix near the identity everything but a
+factor `1 + X` with `X ∈ J`. It is used to bring the matrix of a Frobenius into a form that extends
+to a larger domain.
+
 Matrices carry the elementwise sup norm (`Matrix.Norms.Elementwise`).
 
 ## Main results

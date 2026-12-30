@@ -28,11 +28,22 @@ period domain is a function `x` on the fundamental annulus with `φ x = ρ x`.
 This file proves the estimates for `ρ` and `φ` that are used to compute the cohomology of bundles
 which are glued from the fundamental annulus: the two maps determine the norm, every function on
 the boundary circle is a sum `φ a + ρ b` with control of `ρ a` and `φ b`, and the three circles
-theorem holds across the Frobenius. They follow from the corresponding results for general annuli in
-`TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map`,
+theorem holds across the Frobenius. These estimates follow from the corresponding results for
+general annuli in `TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map`,
 `TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Glue` and
-`TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective`. The algebra `A` need not be
-perfect.
+`TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective`, and for them the algebra `A` need
+not be perfect.
+
+There is also a second splitting of functions on the boundary circle, which is used to extend
+Frobenius matrices to the punctured disc. If the `q`-th power map of `A` is surjective, then for
+every integer `e`, a function of norm less than one on the boundary circle is `π w + ρ v - πᵉ φ v`
+up to an arbitrarily small error, where `w` is a bounded Witt vector. Let `G` be the matrix over the
+boundary circle of the Frobenius of a module over the fundamental annulus, and let `Δ` be a diagonal
+matrix of powers of `π` such that `G Δ` is close to the identity. A change of basis close to the
+identity changes the entries of `G Δ`, to first order, by such terms `ρ v - πᵉ φ v`. What remains
+are the terms `π w`, and these extend to the punctured disc. This splitting relies on the density of
+the finite sums of monomials `πⁱ [a]`
+(`TauCeti.RingTheory.WittVector.Ramified.IntervalRing.TeichmullerMonomial`).
 
 ## Main definitions
 
