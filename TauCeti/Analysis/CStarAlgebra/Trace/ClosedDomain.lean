@@ -141,31 +141,17 @@ elements of `J` lying in the domain `𝔪_τ` of `τ`. -/
 theorem _root_.TauCeti.mem_domain_comp_starAlgHom_iff {J : TwoSidedIdeal B} [IsClosed (J : Set B)]
     (hJ : finitePart τ ⊆ J) {x : J} :
     x ∈ domain (τ ∘ J.starAlgHom) ↔ (x : B) ∈ domain τ := by
-  constructor
-  · intro hx
-    rw [domain_def] at hx
-    induction hx using Submodule.span_induction with
-    | mem y hy =>
-      obtain ⟨hy₀, hyτ⟩ := mem_finitePart.1 hy
-      exact finitePart_subset_domain
-        (mem_finitePart.2 ⟨by simpa using map_nonneg J.starAlgHom hy₀, by simpa using hyτ⟩)
-    | zero => simp
-    | add y z _ _ hy hz => simpa using add_mem hy hz
-    | smul c y _ hy => simpa using (domain τ).smul_mem c hy
-  · intro hx
-    have hdom := domain_subset_of_finitePart_subset hJ
-    rw [domain_def] at hdom hx
-    -- Each element `y` of `𝔪_τ = span 𝔪_τ⁺` lies in `J`, and `⟨y, _⟩` lies in the domain of the
-    -- restriction.
-    refine Submodule.span_induction
-      (p := fun y hy ↦ (⟨y, hdom hy⟩ : J) ∈ domain (τ ∘ J.starAlgHom)) (fun y hy ↦ ?_) ?_
-      (fun y z _ _ hy hz ↦ ?_) (fun c y _ hy ↦ ?_) hx
-    · obtain ⟨hy₀, hyτ⟩ := mem_finitePart.1 hy
-      exact finitePart_subset_domain
-        (mem_finitePart.2 ⟨Subtype.coe_le_coe.1 (by simpa using hy₀), by simpa using hyτ⟩)
-    · exact zero_mem _
-    · exact add_mem hy hz
-    · exact Submodule.smul_mem _ c hy
+  refine ⟨fun hx ↦ by simpa using map_mem_domain J.starAlgHom hx, fun hx ↦ ?_⟩
+  -- The inclusion maps the finite part of the restriction onto `𝔪_τ⁺`, hence span onto span.
+  have himage : finitePart τ ⊆ (J.starAlgHom : J →ₗ[ℂ] B) '' finitePart (τ ∘ J.starAlgHom) := by
+    intro y hy
+    obtain ⟨hy₀, hyτ⟩ := mem_finitePart.1 hy
+    exact ⟨⟨y, hJ hy⟩, mem_finitePart.2 ⟨Subtype.coe_le_coe.1 (by simpa using hy₀),
+      by simpa using hyτ⟩, by simp⟩
+  rw [domain_def] at hx ⊢
+  exact (Submodule.apply_mem_span_image_iff_mem_span
+    (f := (J.starAlgHom : J →ₗ[ℂ] B)) J.starAlgHom_injective).1
+    (by simpa using Submodule.span_mono himage hx)
 
 /-- **Reduction to the closed domain**: the restriction of a trace to its closed domain `I_τ` is
 densely defined. -/
