@@ -309,7 +309,7 @@ theorem tfae_openSetCondition {E : Type*} [NormedAddCommGroup E] [NormedSpace �
     (hK : F.IsAttractor K) (hF : F.IsSimilarity) (hs : ∑ i, F.ratio i ^ s = 1) :
     List.TFAE [F.OpenSetCondition, F.StrongOpenSetCondition K, 0 < μH[s] K] := by
   tfae_have 2 → 1 := StrongOpenSetCondition.openSetCondition
-  tfae_have 1 → 3 := fun h ↦ hK.hausdorffMeasure_pos_of_openSetCondition hF h hs
+  tfae_have 1 → 3 := fun h ↦ hK.hausdorffMeasure_pos_of_openSetCondition hF h hs.ge
   tfae_have 3 → 2 := hK.strongOpenSetCondition_of_hausdorffMeasure_pos hs
   tfae_finish
 

@@ -411,7 +411,7 @@ theorem hasGoodReduction_or_hasMultiplicativeReduction_progressionFreyCurve (hs 
       (progressionFreyCurve n d i j h).HasMultiplicativeReduction
         (Localization.AtPrime v.asIdeal) := by
   rw [progressionFreyCurve_eq_baseChange]
-  exact hasGoodReduction_or_hasMultiplicativeReduction_baseChange_of_Δ_notMem_or_c₄_notMem _
+  exact (hasGoodReduction_or_hasMultiplicativeReduction_baseChange_iff_Δ_notMem_or_c₄_notMem _).2
     (freyCurve_Δ_notMem_or_c₄_notMem (isCoprime_tripleCoeffA_tripleCoeffC hs hg) hv)
 
 /-- **The Frey curve of a progression triple is minimal at every odd prime**, unless the three
