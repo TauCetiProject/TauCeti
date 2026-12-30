@@ -83,8 +83,10 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [CommRi
   {P : RootDatum ι X Y} {b : P.Base} {T : SplitMaximalTorus k H r} {B : HopfIdeal k H}
   (M : T.RootModel B b)
 
-/-- The restriction of characters of the maximal torus to the centre, as the projection of the
-character lattice onto its quotient by the root lattice. -/
+/-- The restriction of characters of the maximal torus to the intersection of the kernels of the
+roots, as the projection of the character lattice onto its quotient by the root lattice. Over a
+field, this intersection is the centre of a connected group whose centre lies in the torus: see
+`kerOfSurjective_centerCoordinateMap`. -/
 def centerCharacter : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →*
     Multiplicative (X ⧸ P.rootSpan ℤ) :=
   ((P.rootSpan ℤ).mkQ ∘ₗ M.characterEquiv.symm.toLinearMap).toAddMonoidHom.toMultiplicative
@@ -151,9 +153,9 @@ theorem mapDomain_centerCoordinateMap {A : Type*} [CommRing A] [Algebra k A]
     rw [ofAdd_toAdd] at hx
     rw [hx, BialgHom.mapDomain_apply, ← DiagonalizableGroup.pointsMap_apply,
       DiagonalizableGroup.pointsMulEquiv_pointsMap, MulEquiv.apply_symm_apply,
-      MonoidHom.comp_apply, ← ofAdd_toAdd x, centerCharacter_ofAdd]
-    -- Both sides are the value of `χ` at the class of the character `x`.
-    rfl
+      MonoidHom.comp_apply, ← ofAdd_toAdd x, centerCharacter_ofAdd, MonoidHom.comp_apply,
+      AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd, toAdd_ofAdd,
+      LinearMap.toAddMonoidHom_coe, Submodule.mkQ_apply]
   rw [h]
   ext f
   rw [M.torusPoints_apply, BialgHom.mapDomain_apply_apply]
@@ -272,13 +274,16 @@ in the torus by `coe_centerPointsMulEquiv_apply`, and the isomorphism is natural
 `mapValue_centerPointsMulEquiv`. -/
 def centerPointsMulEquiv (A : Type*) [CommRing A] [Algebra k A] :
     (Multiplicative (X ⧸ P.rootSpan ℤ) →* Aˣ) ≃* HopfAlgebra.center k H A :=
-  DiagonalizableGroup.pointsMulEquiv.symm.trans <|
+  have h : (BialgHom.mapDomain (A := A) M.centerCoordinateMap).range =
+      HopfAlgebra.center k H A := by
+    rw [centerCoordinateMap_def]
+    exact T.coordinateMap.hom.range_mapDomain_mapDomainBialgHom_comp_eq_center T.surjective
+      (T.definingIdeal_eq_kerOfSurjective.ge.trans hZ) M.centerCharacter_surjective
+      M.ker_centerCharacter A
+  (DiagonalizableGroup.pointsMulEquiv (R := k)).symm.trans <|
     (MonoidHom.ofInjective
       (BialgHom.mapDomain_injective_of_surjective _ M.centerCoordinateMap_surjective)).trans <|
-      MulEquiv.subgroupCongr <|
-        T.coordinateMap.hom.range_mapDomain_mapDomainBialgHom_comp_eq_center T.surjective
-          (T.definingIdeal_eq_kerOfSurjective.ge.trans hZ) M.centerCharacter_surjective
-          M.ker_centerCharacter A
+      MulEquiv.subgroupCongr h
 
 /-- The central point attached to `χ : X ⧸ ℤΦ → Aˣ` is the point of the torus given by `χ` on the
 classes of characters. -/
@@ -287,9 +292,8 @@ theorem coe_centerPointsMulEquiv_apply {A : Type*} [CommRing A] [Algebra k A]
     (χ : Multiplicative (X ⧸ P.rootSpan ℤ) →* Aˣ) :
     (M.centerPointsMulEquiv hZ A χ : WithConv (H →ₐ[k] A)) =
       M.torusPoints (χ.comp (P.rootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative) := by
-  rw [← M.mapDomain_centerCoordinateMap]
-  -- The equivalence is the corestriction of `BialgHom.mapDomain M.centerCoordinateMap`.
-  rfl
+  rw [← M.mapDomain_centerCoordinateMap, centerPointsMulEquiv, MulEquiv.trans_apply,
+    MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply, MonoidHom.ofInjective_apply]
 
 /-- The parametrization of the central points is natural in the `k`-algebra. -/
 theorem mapValue_centerPointsMulEquiv {A A' : Type*} [CommRing A] [Algebra k A] [CommRing A']
@@ -304,20 +308,20 @@ and the rational points are Zariski dense, then the centre of the abstract group
 of homomorphisms `X ⧸ ℤΦ → kˣ`. The density holds for reduced groups over an algebraically closed
 field, by `TauCeti.HopfIdeal.vanishingIdeal_top`. -/
 def centerMulEquiv (hk : HopfIdeal.vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥) :
-    Subgroup.center (WithConv (H →ₐ[k] k)) ≃* (Multiplicative (X ⧸ P.rootSpan ℤ) →* kˣ) :=
-  (MulEquiv.subgroupCongr <| Subgroup.ext fun _ ↦
-    (HopfAlgebra.isCentralPoint_iff_mem_center_of_vanishingIdeal_top_eq_bot hk).symm.trans
-      HopfAlgebra.mem_center.symm).trans (M.centerPointsMulEquiv hZ k).symm
+    (Multiplicative (X ⧸ P.rootSpan ℤ) →* kˣ) ≃* Subgroup.center (WithConv (H →ₐ[k] k)) :=
+  (M.centerPointsMulEquiv hZ k).trans <| MulEquiv.subgroupCongr <| Subgroup.ext fun _ ↦
+    HopfAlgebra.mem_center.trans
+      (HopfAlgebra.isCentralPoint_iff_mem_center_of_vanishingIdeal_top_eq_bot hk)
 
 /-- The central rational point attached to `χ : X ⧸ ℤΦ → kˣ` is the point of the torus given by `χ`
 on the classes of characters. -/
 @[simp]
-theorem coe_centerMulEquiv_symm_apply
+theorem coe_centerMulEquiv_apply
     (hk : HopfIdeal.vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥)
     (χ : Multiplicative (X ⧸ P.rootSpan ℤ) →* kˣ) :
-    ((M.centerMulEquiv hZ hk).symm χ : WithConv (H →ₐ[k] k)) =
+    (M.centerMulEquiv hZ hk χ : WithConv (H →ₐ[k] k)) =
       M.torusPoints (χ.comp (P.rootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative) := by
-  rw [centerMulEquiv, MulEquiv.symm_trans_apply, MulEquiv.symm_symm,
-    MulEquiv.subgroupCongr_symm_apply, coe_centerPointsMulEquiv_apply]
+  rw [centerMulEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
+    coe_centerPointsMulEquiv_apply]
 
 end TauCeti.SplitMaximalTorus.RootModel

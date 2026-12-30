@@ -35,8 +35,9 @@ the kernels of these weights. This file proves the following.
    weights take the value `1` at it. So if `D(X)` is closed in `G` and contains the centre of `G`,
    then `D(X ⧸ Q)` is the centre.
 
-These are the facts that make the order by the root lattice usable for the weights of a simple
-module: its weights are comparable only within one coset of `Q`. There is no root datum, no
+The first three facts make the order by the root lattice usable for the weights of a simple
+module: its weights are comparable only within one coset of `Q`. The fourth computes the
+scheme-theoretic centre of a split group from its root datum. There is no root datum, no
 reductivity and no smoothness hypothesis, `D(X)` need not be a torus, and `D(X ⧸ Q)` need not be
 reduced.
 
