@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.LinearAlgebra.BilinearForm.Basic
 public import TauCeti.LinearAlgebra.Multilinear.Span
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
+import TauCeti.LinearAlgebra.Charpoly.Comp
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Multilinear.Polynomial
 import Mathlib.LinearAlgebra.SpecialLinearGroup
@@ -56,7 +57,9 @@ Over a field in which `c` is not a square, a vector space carrying an endomorphi
 instance over `ℝ`, such a `J` is a complex structure.
 
 Finally, it records the Weinstein–Aronszajn identity `det (1 + X ∘ₗ Y) = det (1 + Y ∘ₗ X)` for
-linear maps `X` and `Y` between two free modules of finite rank, possibly of different ranks.
+linear maps `X` and `Y` between two free modules of finite rank, possibly of different ranks. With
+a scalar `a` in place of `1`, the two determinants differ by a power of `a`, whose exponent is the
+difference of the ranks.
 
 ## Main results
 
@@ -88,6 +91,8 @@ linear maps `X` and `Y` between two free modules of finite rank, possibly of dif
 * `LinearMap.det_one_add_comp_comm`, `LinearMap.det_one_sub_comp_comm`: the Weinstein–Aronszajn
   identity `det (1 ± X ∘ₗ Y) = det (1 ± Y ∘ₗ X)` for linear maps between free modules of finite
   rank.
+* `LinearMap.det_smul_one_add_comp_comm`: the same identity with a scalar,
+  `det (a • 1 + X ∘ₗ Y) = a ^ (n - m) * det (a • 1 + Y ∘ₗ X)` for ranks `m ≤ n`.
 * `LinearEquiv.det_eq_pow_of_forall_eq_smul`: an automorphism acting as multiplication by a unit
   `c` has determinant `c ^ finrank R V`.
 * `LinearEquiv.det_ker_eq_bot_of_finrank_le_one`: the determinant kernel is trivial in
@@ -461,6 +466,27 @@ theorem det_one_add_comp_comm {F F' : Type*} [AddCommGroup F] [Module R F] [Modu
   rw [← det_toMatrix b, ← det_toMatrix b', map_add, map_add, toMatrix_one, toMatrix_one,
     toMatrix_comp b b' b, toMatrix_comp b' b b']
   exact Matrix.det_one_add_mul_comm _ _
+
+/-- The **Weinstein–Aronszajn identity** with a scalar: for linear maps `X : F' →ₗ[R] F` and
+`Y : F →ₗ[R] F'` between free modules of finite ranks `m ≤ n`,
+`det (a • 1 + X ∘ₗ Y) = a ^ (n - m) * det (a • 1 + Y ∘ₗ X)`. No invertibility of `a` is needed. -/
+theorem det_smul_one_add_comp_comm {F F' : Type*} [AddCommGroup F] [Module R F] [Module.Free R F]
+    [AddCommGroup F'] [Module R F'] [Module.Free R F'] [Module.Finite R F']
+    (h : Module.finrank R F' ≤ Module.finrank R F) (a : R) (X : F' →ₗ[R] F) (Y : F →ₗ[R] F') :
+    LinearMap.det (a • 1 + X ∘ₗ Y) =
+      a ^ (Module.finrank R F - Module.finrank R F') * LinearMap.det (a • 1 + Y ∘ₗ X) := by
+  classical
+  nontriviality R
+  by_cases hF : Module.Finite R F
+  swap
+  · -- If `F` is not finite, then `F' = 0` and both determinants are `1` by convention.
+    rw [Module.finrank_of_not_finite hF, Nat.le_zero] at h
+    have : Subsingleton F' := (Module.finrank_eq_zero_iff_of_free R F').1 h
+    rw [Module.finrank_of_not_finite hF, Nat.zero_sub, pow_zero, one_mul,
+      det_eq_one_of_not_module_finite hF, det_eq_one_of_subsingleton]
+  -- `det (a • 1 + X ∘ₗ Y)` is the characteristic polynomial of `-X ∘ₗ Y` at `a`.
+  have h' := congr(Polynomial.eval a $(charpoly_comp_comm_of_le Y (-X) h))
+  simpa [eval_charpoly, Algebra.algebraMap_eq_smul_one, neg_comp, comp_neg] using h'
 
 /-- The Weinstein–Aronszajn identity with a minus sign: for linear maps `X : F' →ₗ[R] F` and
 `Y : F →ₗ[R] F'` between free modules of finite rank, `det (1 - X ∘ₗ Y) = det (1 - Y ∘ₗ X)`. This is

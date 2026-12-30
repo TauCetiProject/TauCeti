@@ -7,23 +7,17 @@ module
 
 public import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.Algebra.Module.Projective.Schanuel
-import TauCeti.LinearAlgebra.Charpoly.Comp
 
 /-!
-# Determinants of finite-rank perturbations of scalars
-
-The **Weinstein–Aronszajn identity** with a scalar: for linear maps `X : F' →ₗ[R] F` and
-`Y : F →ₗ[R] F'` between free modules of finite ranks `m ≤ n`,
-`det (a • 1 + X ∘ₗ Y) = a ^ (n - m) * det (a • 1 + Y ∘ₗ X)`
-(`LinearMap.det_smul_one_add_comp_comm`). It holds for every scalar `a`, including `a = 0`; for
-`a = 1` it is `LinearMap.det_one_add_comp_comm`. The proof evaluates the comparison of
-characteristic polynomials `LinearMap.charpoly_comp_comm_of_le` at `a`.
+# Determinants of rank-one perturbations of scalars
 
 A sum of `m` rank-one endomorphisms factors through `Rᵐ`, which gives the **matrix determinant
 lemma**: on a free module of finite rank `n ≥ m`,
 `det (a • 1 + ∑ i, (φ i).smulRight (u i)) = a ^ (n - m) * det (a • 1 + (φ i (u j))ᵢⱼ)`
 (`LinearMap.det_smul_one_add_sum_smulRight`), where the determinant on the right is that of an
-`m × m` matrix. For a single rank-one endomorphism it reads
+`m × m` matrix. This is the Weinstein–Aronszajn identity `LinearMap.det_smul_one_add_comp_comm`
+for the two factors, and it holds for every scalar `a`, including `a = 0`. For a single rank-one
+endomorphism it reads
 `det (a • 1 + φ.smulRight u) = a ^ (n - 1) * (a + φ u)`
 (`LinearMap.det_smul_one_add_smulRight`). For `a = 0` this says that a rank-one endomorphism has
 determinant `0` in rank at least two and `φ u` in rank one.
@@ -69,27 +63,6 @@ end Span
 section CommRing
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M]
-
-/-- The **Weinstein–Aronszajn identity** with a scalar: for linear maps `X : F' →ₗ[R] F` and
-`Y : F →ₗ[R] F'` between free modules of finite ranks `m ≤ n`,
-`det (a • 1 + X ∘ₗ Y) = a ^ (n - m) * det (a • 1 + Y ∘ₗ X)`. No invertibility of `a` is needed. -/
-theorem det_smul_one_add_comp_comm {F F' : Type*} [AddCommGroup F] [Module R F] [Module.Free R F]
-    [AddCommGroup F'] [Module R F'] [Module.Free R F'] [Module.Finite R F']
-    (h : Module.finrank R F' ≤ Module.finrank R F) (a : R) (X : F' →ₗ[R] F) (Y : F →ₗ[R] F') :
-    LinearMap.det (a • 1 + X ∘ₗ Y) =
-      a ^ (Module.finrank R F - Module.finrank R F') * LinearMap.det (a • 1 + Y ∘ₗ X) := by
-  classical
-  nontriviality R
-  by_cases hF : Module.Finite R F
-  swap
-  · -- If `F` is not finite, then `F' = 0` and both determinants are `1` by convention.
-    rw [Module.finrank_of_not_finite hF, Nat.le_zero] at h
-    have : Subsingleton F' := (Module.finrank_eq_zero_iff_of_free R F').1 h
-    rw [Module.finrank_of_not_finite hF, Nat.zero_sub, pow_zero, one_mul,
-      det_eq_one_of_not_module_finite hF, det_eq_one_of_subsingleton]
-  -- `det (a • 1 + X ∘ₗ Y)` is the characteristic polynomial of `-X ∘ₗ Y` at `a`.
-  have h' := congr(Polynomial.eval a $(charpoly_comp_comm_of_le Y (-X) h))
-  simpa [eval_charpoly, Algebra.algebraMap_eq_smul_one, neg_comp, comp_neg] using h'
 
 /-- The **matrix determinant lemma** for a scalar plus a sum of rank-one endomorphisms: on a free
 module of finite rank `n`, for families `φ` and `u` of `m ≤ n` linear forms and vectors,
