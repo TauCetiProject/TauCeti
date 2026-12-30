@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Corner
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
@@ -27,6 +28,8 @@ file describes them without reference to the blocks.
   are fixed.
 * `Matrix.reindexGL_sumCompl_upperBlockGL_mem_upperUnitriangularGroup`: if the first block is an
   initial segment, the matrix is upper unitriangular.
+* `Matrix.mem_unitriangularSubgroup_iff_exists_reindexGL_upperBlockGL`: these matrices form the
+  block upper unitriangular subgroup for the two blocks.
 * `Matrix.reindexGL_sumCompl_upperBlockGL_eq_leftCornerGL`: if the last coordinate lies in the
   second block, the matrix is a left corner matrix.
 * `Matrix.GeneralLinearGroup.map_reindexGL`, `Matrix.GeneralLinearGroup.map_upperBlockGL`: ring
@@ -112,11 +115,11 @@ variable {R S m k n : Type*} [CommRing R] [CommRing S] [Fintype m] [DecidableEq 
 
 /-- Applying a ring homomorphism to the entries of an invertible matrix commutes with relabelling
 its rows and columns along an equivalence `e`. This is `Matrix.GeneralLinearGroup.reindex_map` for
-`Equiv.reindexGL` instead of `Matrix.GeneralLinearGroup.reindex`; the body of `Equiv.reindexGL` is
-not exposed, so the two maps are not definitionally equal here. -/
+`Equiv.reindexGL` instead of `Matrix.GeneralLinearGroup.reindex`. -/
 @[simp]
 theorem GeneralLinearGroup.map_reindexGL (f : R →+* S) (e : m ≃ n) (u : GL m R) :
     map f (e.reindexGL R u) = e.reindexGL S (map f u) := by
+  -- the body of `Equiv.reindexGL` is not exposed, so `reindex_map` does not apply
   ext
   simp
 
@@ -126,6 +129,24 @@ theorem GeneralLinearGroup.map_reindexGL (f : R →+* S) (e : m ≃ n) (u : GL m
 theorem GeneralLinearGroup.map_upperBlockGL (f : R →+* S) (X : Matrix m k R) :
     map f (upperBlockGL X) = upperBlockGL (X.map f) := by
   ext (i | i) (j | j) <;> simp [Matrix.one_apply, apply_ite f]
+
+/-- The matrices `fromBlocks 1 X 0 1`, relabelled along `{i // p i} ⊕ {i // ¬ p i} ≃ n`, are the
+block upper unitriangular matrices for the two blocks, the one with `p i` first. -/
+theorem mem_unitriangularSubgroup_iff_exists_reindexGL_upperBlockGL (p : n → Prop) [DecidablePred p]
+    {g : GL n R} : g ∈ TauCeti.unitriangularSubgroup (fun i ↦ decide (¬ p i)) R ↔
+      ∃ X : Matrix {i // p i} {i // ¬ p i} R,
+        (Equiv.sumCompl p).reindexGL R (upperBlockGL X) = g := by
+  rw [TauCeti.mem_unitriangularSubgroup, blockUnitriangular_iff_forall_le]
+  refine ⟨fun h ↦ ⟨.of fun i j ↦ g i j, ?_⟩, ?_⟩
+  · ext i j
+    rw [coe_reindexGL_sumCompl_upperBlockGL_apply]
+    split_ifs with hij
+    · rfl
+    · exact (h i j (by by_cases hi : p i <;> by_cases hj : p j <;> simp_all)).symm
+  · rintro ⟨X, rfl⟩ i j hij
+    rw [coe_reindexGL_sumCompl_upperBlockGL_apply, dite_eq_right fun h ↦ absurd hij ?_]
+    rw [decide_eq_false (not_not.2 h.1), decide_eq_true h.2]
+    decide
 
 end Map
 

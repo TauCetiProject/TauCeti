@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Annihilator
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FundamentalDomain
+import TauCeti.Data.Matrix.Countable
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 import TauCeti.Topology.Instances.Matrix.Prod
 
@@ -23,6 +24,7 @@ and `K^ι`:
   domain for `M_{m×n}(K)`, whose measure for the product of the measures on `𝔸` is the
   `(#m #n)`-th power of that of `F × Ô`, so it is one for the self-dual normalization of `Ô`;
 * a compact set of adelic matrices contains only finitely many rational matrices;
+* the group `GLₘ(K)` is discrete in `GLₘ(𝔸)`;
 * for the trace pairing, `ψ (tr (a x)) = 1` for every rational `n × m` matrix `a` exactly when
   `x` is rational, and for every adelic `a` exactly when `x = 0`; so `a ↦ (x ↦ ψ (tr (a x)))` is
   injective on rational matrices.
@@ -86,6 +88,12 @@ theorem mem_principalMatrixSubgroup {M : Matrix m n 𝔸[K]} :
     M ∈ principalMatrixSubgroup K m n ↔ ∃ T : Matrix m n K, T.map (algebraMap K 𝔸[K]) = M :=
   (Iff.rfl)
 
+/-- For finite index types, there are countably many rational matrices. -/
+instance countable_principalMatrixSubgroup [Finite m] [Finite n] :
+    Countable (principalMatrixSubgroup K m n) :=
+  ((Set.countable_range fun T : Matrix m n K ↦ T.map (algebraMap K 𝔸[K])).mono
+    fun _ h ↦ (mem_principalMatrixSubgroup K).1 h).to_subtype
+
 /-- The matrices `(q, q)` with `q ∈ M_{ι × κ}(K)`, embedded in the adelic matrices given by their
 archimedean and finite components. -/
 def principalMatrixProdSubgroup (ι κ : Type*) :
@@ -101,6 +109,20 @@ theorem mem_principalMatrixProdSubgroup {ι κ : Type*}
     M ∈ principalMatrixProdSubgroup K ι κ ↔
       ∃ q : Matrix ι κ K, (q.map (algebraMap K _), q.map (algebraMap K _)) = M :=
   Iff.rfl
+
+/-- The group `GLₙ(K)` is discrete in `GLₙ(𝔸)`. -/
+instance discreteTopology_range_generalLinearGroupMap [Fintype m] [DecidableEq m] :
+    DiscreteTopology (GeneralLinearGroup.map (n := m) (algebraMap K 𝔸[K])).range := by
+  have hmem (γ : (GeneralLinearGroup.map (n := m) (algebraMap K 𝔸[K])).range) (i j : m) :
+      (γ : GL m 𝔸[K]) i j ∈ AdeleRing.principalSubgroup (𝓞 K) K := by
+    obtain ⟨_, γ, rfl⟩ := γ
+    exact ⟨γ i j, rfl⟩
+  refine .of_continuous_injective
+    (f := fun γ i j ↦ (⟨_, hmem γ i j⟩ : AdeleRing.principalSubgroup (𝓞 K) K)) ?_ fun γ δ h ↦ ?_
+  · exact continuous_pi fun i ↦ continuous_pi fun j ↦
+      ((Units.continuous_val.comp continuous_subtypeVal).matrix_elem i j).subtype_mk _
+  · exact Subtype.ext (GeneralLinearGroup.ext fun i j ↦
+      congrArg Subtype.val (congrFun (congrFun h i) j))
 
 /-! ### The fundamental domain -/
 

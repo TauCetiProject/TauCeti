@@ -188,31 +188,24 @@ theorem isFundamentalDomain_upperUnitriangularFundamentalDomain {m : Type*} [Fin
     (existsUnique_smul_mem_upperUnitriangularFundamentalDomain K)
 
 /-- The fundamental domain of `Uₙ(K)` in `Uₙ(𝔸)` is contained in a compact set. -/
-theorem exists_isCompact_upperUnitriangularFundamentalDomain_subset (n : ℕ) :
-    ∃ C, IsCompact C ∧ upperUnitriangularFundamentalDomain K (Fin n) ⊆ C := by
-  induction n with
-  | zero => exact ⟨Set.univ, Set.toFinite _ |>.isCompact, Set.subset_univ _⟩
-  | succ n ih =>
-    obtain ⟨C, hC, hsub⟩ := ih
-    refine ⟨_, (hC.prod (isCompact_univ_pi fun _ : Fin n ↦
-      isCompact_closure_adeleFundamentalDomain K)).image
-        UpperUnitriangularGroup.lastColumnHomeomorph.continuous, ?_⟩
-    rw [← Set.image_preimage_eq (upperUnitriangularFundamentalDomain K (Fin (n + 1)))
-      UpperUnitriangularGroup.lastColumnHomeomorph.surjective,
-      preimage_lastColumnHomeomorph_upperUnitriangularFundamentalDomain]
-    exact Set.image_mono (Set.prod_mono hsub (Set.pi_mono fun _ _ ↦ subset_closure))
+theorem exists_isCompact_upperUnitriangularFundamentalDomain_subset (m : Type*) [Fintype m]
+    [LinearOrder m] : ∃ C, IsCompact C ∧ upperUnitriangularFundamentalDomain K m ⊆ C :=
+  ⟨_, (isCompact_univ_pi fun _ ↦ isCompact_closure_adeleFundamentalDomain K).image
+      continuous_upperUnitriangularOfEntries,
+    fun u hu ↦ ⟨upperUnitriangularEntries u, fun p _ ↦ subset_closure (hu p),
+      upperUnitriangularOfEntries_upperUnitriangularEntries u⟩⟩
 
 /-- The fundamental domain of `Uₙ(K)` in `Uₙ(𝔸)` has finite measure. -/
-theorem measure_upperUnitriangularFundamentalDomain_ne_top {n : ℕ}
-    (μ : Measure (upperUnitriangularGroup (Fin n) 𝔸[K])) [IsFiniteMeasureOnCompacts μ] :
-    μ (upperUnitriangularFundamentalDomain K (Fin n)) ≠ ⊤ :=
-  let ⟨_, hC, hsub⟩ := exists_isCompact_upperUnitriangularFundamentalDomain_subset K n
+theorem measure_upperUnitriangularFundamentalDomain_ne_top {m : Type*} [Fintype m] [LinearOrder m]
+    (μ : Measure (upperUnitriangularGroup m 𝔸[K])) [IsFiniteMeasureOnCompacts μ] :
+    μ (upperUnitriangularFundamentalDomain K m) ≠ ⊤ :=
+  let ⟨_, hC, hsub⟩ := exists_isCompact_upperUnitriangularFundamentalDomain_subset K m
   measure_ne_top_of_subset hsub hC.measure_ne_top
 
 /-- **`Uₙ(𝔸)` is unimodular**: every Haar measure is also right invariant, since the lattice `Uₙ(K)`
 has finite covolume. -/
-instance isMulRightInvariant_upperUnitriangularGroup {n : ℕ}
-    (μ : Measure (upperUnitriangularGroup (Fin n) 𝔸[K])) [μ.IsHaarMeasure] :
+instance isMulRightInvariant_upperUnitriangularGroup {m : Type*} [Fintype m] [LinearOrder m]
+    (μ : Measure (upperUnitriangularGroup m 𝔸[K])) [μ.IsHaarMeasure] :
     μ.IsMulRightInvariant :=
   have : IsLocallyFiniteMeasure μ := isLocallyFiniteMeasure_of_isFiniteMeasureOnCompacts
   have : μ.Regular := .of_sigmaCompactSpace_of_isLocallyFiniteMeasure μ
@@ -226,14 +219,14 @@ variable {K}
 multiplication by `Uₙ(K)`, the average over any fundamental domain with respect to any Haar measure
 is the average over the matrices with entries above the diagonal in `F × Ô`. -/
 theorem _root_.MeasureTheory.IsFundamentalDomain.setAverage_eq_upperUnitriangularFundamentalDomain
-    {n : ℕ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (μ ν : Measure (upperUnitriangularGroup (Fin n) 𝔸[K])) [μ.IsHaarMeasure] [ν.IsHaarMeasure]
-    {s : Set (upperUnitriangularGroup (Fin n) 𝔸[K])}
-    (hs : IsFundamentalDomain (principalUpperUnitriangularSubgroup K (Fin n)) s μ)
-    {f : upperUnitriangularGroup (Fin n) 𝔸[K] → E}
-    (hf : ∀ (γ : upperUnitriangularGroup (Fin n) K) u,
+    {m : Type*} [Fintype m] [LinearOrder m] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (μ ν : Measure (upperUnitriangularGroup m 𝔸[K])) [μ.IsHaarMeasure] [ν.IsHaarMeasure]
+    {s : Set (upperUnitriangularGroup m 𝔸[K])}
+    (hs : IsFundamentalDomain (principalUpperUnitriangularSubgroup K m) s μ)
+    {f : upperUnitriangularGroup m 𝔸[K] → E}
+    (hf : ∀ (γ : upperUnitriangularGroup m K) u,
       f (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * u) = f u) :
-    ⨍ u in s, f u ∂μ = ⨍ u in upperUnitriangularFundamentalDomain K (Fin n), f u ∂ν := by
+    ⨍ u in s, f u ∂μ = ⨍ u in upperUnitriangularFundamentalDomain K m, f u ∂ν := by
   have h𝓕 := isFundamentalDomain_upperUnitriangularFundamentalDomain K μ
   rw [hs.setAverage_eq h𝓕 (by
     rintro ⟨v, hv⟩ u
@@ -291,7 +284,7 @@ theorem setAverage_upperUnitriangularFundamentalDomain_succ {n : ℕ} {E : Type*
   · congr with v
     exact (quotientMean_pi_principalSubgroup_eq_setAverage lam
       (hc.comp (Φ.continuous.comp (.prodMk_right v))) (hf v)).symm
-  · obtain ⟨C, hC, hsub⟩ := exists_isCompact_upperUnitriangularFundamentalDomain_subset K n
+  · obtain ⟨C, hC, hsub⟩ := exists_isCompact_upperUnitriangularFundamentalDomain_subset K (Fin n)
     exact ((hc.comp Φ.continuous).continuousOn.integrableOn_compact (hC.prod h𝓓c)).mono_set
       (Set.prod_mono hsub h𝓓sub)
 

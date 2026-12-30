@@ -43,10 +43,11 @@ expresses `W_φ` on `GLₙ₋₁` as a Whittaker coefficient of `c_φ`.
   translation.
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_upperUnitriangularGroupMap_mul`: `W_φ` is left
   invariant under `N(K)`.
-* `TauCeti.GlobalNumberFields.continuous_whittakerCoefficient`: `W_φ` is continuous.
+* `TauCeti.GlobalNumberFields.continuous_whittakerCoefficient`: `W_φ` is continuous when `ψ` and `φ`
+  are.
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_add`,
-  `TauCeti.GlobalNumberFields.whittakerCoefficient_smul`: `φ ↦ W_φ` is linear on continuous
-  functions.
+  `TauCeti.GlobalNumberFields.whittakerCoefficient_smul`: for continuous `ψ`, `φ ↦ W_φ` is linear on
+  continuous functions.
 * `TauCeti.GlobalNumberFields.lastColumnCoefficient_leftCornerGL_one_mul`:
   `c_φ([[1, y], [0, 1]] g) = ψ(yₙ₋₁) c_φ(g)`. Right translation, linearity and continuity are stated
   for `c_φ` as for `W_φ`.
@@ -187,10 +188,11 @@ private theorem continuous_integrand (hψ : Continuous ψ) (hφ : Continuous φ)
       (UpperUnitriangularGroup.adjacentChar ψ 1 u : ℂ)⁻¹ * φ (u * g) :=
   (continuous_uncurry_integrand hψ hφ).comp (.prodMk_right g)
 
-/-- The Whittaker coefficient of a continuous function is continuous. -/
+/-- For continuous `ψ`, the Whittaker coefficient of a continuous function is continuous. -/
 theorem continuous_whittakerCoefficient (hψ : Continuous ψ) (hφ : Continuous φ) :
     Continuous (whittakerCoefficient ψ φ) := by
-  obtain ⟨C, hC, hsub⟩ := exists_isCompact_upperUnitriangularFundamentalDomain_subset K (n + 1)
+  obtain ⟨C, hC, hsub⟩ :=
+    exists_isCompact_upperUnitriangularFundamentalDomain_subset K (Fin (n + 1))
   -- The fundamental domain `𝓕` lies in the compact set `C`, so the average is an integral over `C`
   -- for the restriction of the Haar measure to `𝓕`.
   have h := continuous_parametric_integral_of_continuous
@@ -215,18 +217,20 @@ theorem whittakerCoefficient_zero (ψ : AddChar 𝔸[K] Circle) :
     whittakerCoefficient ψ (0 : GL (Fin (n + 1)) 𝔸[K] → ℂ) = 0 := by
   simpa using whittakerCoefficient_smul ψ 0 (0 : GL (Fin (n + 1)) 𝔸[K] → ℂ)
 
-/-- The Whittaker coefficient of a sum of continuous functions. -/
+/-- For continuous `ψ`, the Whittaker coefficient is additive on continuous functions. -/
 theorem whittakerCoefficient_add (hψ : Continuous ψ) {φ₁ φ₂ : GL (Fin (n + 1)) 𝔸[K] → ℂ}
     (h₁ : Continuous φ₁) (h₂ : Continuous φ₂) :
     whittakerCoefficient ψ (φ₁ + φ₂) = whittakerCoefficient ψ φ₁ + whittakerCoefficient ψ φ₂ := by
-  obtain ⟨C, hC, hsub⟩ := exists_isCompact_upperUnitriangularFundamentalDomain_subset K (n + 1)
+  obtain ⟨C, hC, hsub⟩ :=
+    exists_isCompact_upperUnitriangularFundamentalDomain_subset K (Fin (n + 1))
   ext g
   have hint {φ : GL (Fin (n + 1)) 𝔸[K] → ℂ} (h : Continuous φ) :=
     ((continuous_integrand hψ h g).continuousOn.integrableOn_compact (μ := haar) hC).mono_set hsub
   simp only [whittakerCoefficient, Pi.add_apply, mul_add, setAverage_eq,
     integral_add (hint h₁) (hint h₂), smul_add]
 
-/-- The Whittaker coefficient of a difference of continuous functions. -/
+/-- For continuous `ψ`, the Whittaker coefficient of a difference of continuous functions is the
+difference of their Whittaker coefficients. -/
 theorem whittakerCoefficient_sub (hψ : Continuous ψ) {φ₁ φ₂ : GL (Fin (n + 1)) 𝔸[K] → ℂ}
     (h₁ : Continuous φ₁) (h₂ : Continuous φ₂) :
     whittakerCoefficient ψ (φ₁ - φ₂) = whittakerCoefficient ψ φ₁ - whittakerCoefficient ψ φ₂ := by
@@ -267,7 +271,7 @@ theorem lastColumnCoefficient_def (ψ : AddChar 𝔸[K] Circle) (φ : GL (Fin (n
 
 /-- A function on `GL (n + 1)` over the adeles invariant under `N(K)` is invariant under rational
 translations of the last column. -/
-theorem apply_leftCornerGL_one_mul {X : Type*} {φ : GL (Fin (n + 1)) 𝔸[K] → X}
+theorem apply_leftCornerGL_one_map_mul {X : Type*} {φ : GL (Fin (n + 1)) 𝔸[K] → X}
     (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 1)) K) g,
       φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g)
     (ξ : Fin n → K) (g : GL (Fin (n + 1)) 𝔸[K]) :
@@ -276,7 +280,7 @@ theorem apply_leftCornerGL_one_mul {X : Type*} {φ : GL (Fin (n + 1)) 𝔸[K] �
 
 /-- A function on `GL (n + 1)` over the adeles invariant under rational translations of the last
 column, evaluated at `[[a, x], [0, 1]] g`, is invariant under translation of `x` by `Kⁿ`. -/
-theorem apply_leftCornerGL_add_mul {X : Type*} {φ : GL (Fin (n + 1)) 𝔸[K] → X}
+theorem apply_leftCornerGL_add_mul_of_mem {X : Type*} {φ : GL (Fin (n + 1)) 𝔸[K] → X}
     (hφ : ∀ (ξ : Fin n → K) g, φ (leftCornerGL 1 (algebraMap K 𝔸[K] ∘ ξ) * g) = φ g)
     (a : GL (Fin n) 𝔸[K]) (x : Fin n → 𝔸[K]) {y : Fin n → 𝔸[K]}
     (hy : y ∈ AddSubgroup.pi Set.univ fun _ : Fin n ↦ AdeleRing.principalSubgroup (𝓞 K) K)
@@ -297,7 +301,7 @@ private theorem lastColumnIntegrand_periodic (hK : ∀ ξ : K, ψ (algebraMap K 
     (ψ ((x + y) (Fin.last n)) : ℂ)⁻¹ * φ (leftCornerGL 1 (x + y) * g) =
       (ψ (x (Fin.last n)) : ℂ)⁻¹ * φ (leftCornerGL 1 x * g) := by
   rw [addChar_add_apply_of_mem_pi_principalSubgroup hK _ _ hy,
-    apply_leftCornerGL_add_mul hφ _ _ hy]
+    apply_leftCornerGL_add_mul_of_mem hφ _ _ hy]
 
 private theorem continuous_uncurry_lastColumnIntegrand (hψ : Continuous ψ) (hc : Continuous φ) :
     Continuous fun p : GL (Fin (n + 2)) 𝔸[K] × (Fin (n + 1) → 𝔸[K]) ↦
@@ -357,8 +361,8 @@ theorem lastColumnCoefficient_zero (ψ : AddChar 𝔸[K] Circle) :
     lastColumnCoefficient ψ (0 : GL (Fin (n + 2)) 𝔸[K] → ℂ) = 0 := by
   simpa using lastColumnCoefficient_smul ψ 0 (0 : GL (Fin (n + 2)) 𝔸[K] → ℂ)
 
-/-- The last column coefficient of a sum of continuous functions invariant under rational
-translations of the last column. -/
+/-- For continuous `ψ` trivial on `K`, the last column coefficient is additive on continuous
+functions invariant under rational translations of the last column. -/
 theorem lastColumnCoefficient_add (hψ : Continuous ψ) (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
     (h₁ : Continuous φ₁) (h₂ : Continuous φ₂)
     (hφ₁ : ∀ (ξ : Fin (n + 1) → K) g, φ₁ (leftCornerGL 1 (algebraMap K 𝔸[K] ∘ ξ) * g) = φ₁ g)
@@ -373,8 +377,9 @@ theorem lastColumnCoefficient_add (hψ : Continuous ψ) (hK : ∀ ξ : K, ψ (al
       (continuous_lastColumnIntegrand hψ h₂ g)]
   simp only [Pi.add_def, mul_add]
 
-/-- The last column coefficient of a difference of continuous functions invariant under rational
-translations of the last column. -/
+/-- For continuous `ψ` trivial on `K`, the last column coefficient of a difference of continuous
+functions invariant under rational translations of the last column is the difference of their last
+column coefficients. -/
 theorem lastColumnCoefficient_sub (hψ : Continuous ψ) (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
     (h₁ : Continuous φ₁) (h₂ : Continuous φ₂)
     (hφ₁ : ∀ (ξ : Fin (n + 1) → K) g, φ₁ (leftCornerGL 1 (algebraMap K 𝔸[K] ∘ ξ) * g) = φ₁ g)
@@ -384,8 +389,8 @@ theorem lastColumnCoefficient_sub (hψ : Continuous ψ) (hK : ∀ ξ : K, ψ (al
   rw [sub_eq_add_neg, lastColumnCoefficient_add hψ hK h₁ h₂.neg hφ₁
     fun ξ g ↦ by rw [Pi.neg_apply, Pi.neg_apply, hφ₂], lastColumnCoefficient_neg, ← sub_eq_add_neg]
 
-/-- The last column coefficient of a continuous function invariant under rational translations of
-the last column is continuous. -/
+/-- For continuous `ψ` trivial on `K`, the last column coefficient of a continuous function
+invariant under rational translations of the last column is continuous. -/
 theorem continuous_lastColumnCoefficient (hψ : Continuous ψ)
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) (hc : Continuous φ)
     (hφ : ∀ (ξ : Fin (n + 1) → K) g, φ (leftCornerGL 1 (algebraMap K 𝔸[K] ∘ ξ) * g) = φ g) :
@@ -396,10 +401,11 @@ theorem continuous_lastColumnCoefficient (hψ : Continuous ψ)
 
 end LastColumn
 
-/-- **Whittaker coefficients by induction on the size.** Let `φ` be continuous and invariant under
-rational translations of the last column. For `h ∈ GL (n + 1)`, the Whittaker
-coefficient of `φ` at `[[h, 0], [0, 1]] g` is the Whittaker coefficient at `h` of the function
-`h ↦ c_φ([[h, 0], [0, 1]] g)`, where `c_φ` is the last column coefficient. -/
+/-- **Whittaker coefficients by induction on the size.** Let `ψ` be continuous and trivial on `K`,
+and let `φ` be continuous and invariant under rational translations of the last column. For
+`h ∈ GL (n + 1)`, the Whittaker coefficient of `φ` at `[[h, 0], [0, 1]] g` is the Whittaker
+coefficient at `h` of the function `h ↦ c_φ([[h, 0], [0, 1]] g)`, where `c_φ` is the last column
+coefficient. -/
 theorem whittakerCoefficient_leftCornerGL_zero_mul (hψ : Continuous ψ)
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) {φ : GL (Fin (n + 2)) 𝔸[K] → ℂ}
     (hc : Continuous φ)
@@ -426,6 +432,6 @@ theorem whittakerCoefficient_leftCornerGL_zero_mul (hψ : Continuous ψ)
     rw [AddSubgroup.quotientMean_const_mul]
   · intro v x y hy
     rw [hsplit, hsplit, addChar_add_apply_of_mem_pi_principalSubgroup hK _ _ hy,
-      apply_leftCornerGL_add_mul hφ _ _ hy]
+      apply_leftCornerGL_add_mul_of_mem hφ _ _ hy]
 
 end TauCeti.GlobalNumberFields

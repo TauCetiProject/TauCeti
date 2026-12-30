@@ -29,6 +29,9 @@ finite components.
 ## Main results
 
 * `TauCeti.GlobalNumberFields.continuous_vectorQuotientChar`: these characters are continuous.
+* `TauCeti.GlobalNumberFields.eq_zero_of_forall_vectorQuotientChar_eq_one`,
+  `TauCeti.GlobalNumberFields.vectorQuotientChar_injective`: they separate the points of
+  `𝔸^ι / K^ι`, and distinct vectors `ξ` give distinct characters.
 * `TauCeti.GlobalNumberFields.eq_zero_of_forall_quotientMean_addChar_dotProduct_smul_eq_zero`:
   Fourier uniqueness.
 
@@ -89,6 +92,38 @@ theorem continuous_vectorQuotientChar {ψ : AddChar 𝔸[K] Circle} (hψ : Conti
   simp only [Function.comp_def, vectorQuotientChar_mk]
   exact hψ.comp (continuous_const.dotProduct continuous_id)
 
+/-- **The characters `x ↦ ψ (ξ ⬝ᵥ x)` separate the points of `𝔸^ι / K^ι`**, for a nontrivial
+continuous character `ψ` of `𝔸` trivial on `K`. -/
+theorem eq_zero_of_forall_vectorQuotientChar_eq_one {ψ : AddChar 𝔸[K] Circle} (hψ : Continuous ψ)
+    (h1 : ψ ≠ 1) (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+    {q : (ι → 𝔸[K]) ⧸ AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K}
+    (hq : ∀ ξ, vectorQuotientChar ψ hK ξ q = 1) : q = 0 := by
+  classical
+  induction q using QuotientAddGroup.induction_on with | H x => ?_
+  have hx (i : ι) : x i ∈ Set.range (algebraMap K 𝔸[K]) := by
+    refine (forall_algebraMap_mul_eq_one_iff_of_forall_algebraMap_eq_one hψ h1 hK _).1 fun ξ ↦ ?_
+    have h := hq (Pi.single i ξ)
+    rwa [vectorQuotientChar_mk, Function.comp_def, funext (Pi.apply_single
+      (fun _ ↦ algebraMap K 𝔸[K]) (fun _ ↦ map_zero _) i ξ), single_dotProduct] at h
+  choose η hη using hx
+  exact (QuotientAddGroup.eq_zero_iff x).2 ((mem_pi_principalSubgroup_iff K).2 ⟨η, funext hη⟩)
+
+/-- For a nontrivial character `ψ` of `𝔸` trivial on `K`, distinct vectors `ξ` over `K` give
+distinct characters `x ↦ ψ (ξ ⬝ᵥ x)` of `𝔸^ι / K^ι`. -/
+theorem vectorQuotientChar_injective {ψ : AddChar 𝔸[K] Circle} (h1 : ψ ≠ 1)
+    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) :
+    Function.Injective (vectorQuotientChar (ι := ι) ψ hK) := by
+  classical
+  refine fun ξ η h ↦ funext fun i ↦ sub_eq_zero.1 <| by_contra fun hi ↦ h1 ?_
+  ext a
+  have ha : ψ ((algebraMap K 𝔸[K] ∘ ξ) ⬝ᵥ Pi.single i (algebraMap K 𝔸[K] (ξ i - η i)⁻¹ * a)) =
+      ψ ((algebraMap K 𝔸[K] ∘ η) ⬝ᵥ Pi.single i (algebraMap K 𝔸[K] (ξ i - η i)⁻¹ * a)) := by
+    rw [← vectorQuotientChar_mk ψ hK, h, vectorQuotientChar_mk]
+  rw [dotProduct_single, dotProduct_single,
+    ← div_eq_one, ← AddChar.map_sub_eq_div, ← sub_mul, Function.comp_apply, Function.comp_apply,
+    ← map_sub, ← mul_assoc, ← map_mul, mul_inv_cancel₀ hi, map_one, one_mul] at ha
+  simp [ha]
+
 /-- **Fourier uniqueness on `𝔸^ι / K^ι`.** Let `ψ` be a nontrivial continuous character of `𝔸`
 trivial on `K`. A continuous function `F` on `𝔸^ι` invariant under `K^ι`, all of whose Fourier
 coefficients `mean over x of ψ(ξ ⬝ᵥ x)⁻¹ F(x)`, for `ξ ∈ K^ι`, vanish, is zero. -/
@@ -101,21 +136,12 @@ theorem eq_zero_of_forall_quotientMean_addChar_dotProduct_smul_eq_zero {E : Type
     (hmean : ∀ ξ : ι → K,
       (AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K).quotientMean
         (fun x ↦ (ψ ((algebraMap K 𝔸[K] ∘ ξ) ⬝ᵥ x) : ℂ)⁻¹ • F x) = 0) : F = 0 := by
-  have hχ := vectorQuotientChar_mk (ι := ι) ψ hK
   refine (vectorQuotientChar ψ hK).eq_zero_of_forall_quotientMean_addChar_smul_eq_zero
-    (continuous_vectorQuotientChar hψ hK) (fun q hq ↦ ?_) hF hper fun ξ ↦ ?_
-  · classical
-    induction q using QuotientAddGroup.induction_on with | H x => ?_
-    have hx (i : ι) : x i ∈ Set.range (algebraMap K 𝔸[K]) := by
-      refine (forall_algebraMap_mul_eq_one_iff_of_forall_algebraMap_eq_one hψ h1 hK _).1 fun ξ ↦ ?_
-      have h := hq (Pi.single i ξ)
-      rwa [hχ, Function.comp_def, funext (Pi.apply_single (fun _ ↦ algebraMap K 𝔸[K])
-        (fun _ ↦ map_zero _) i ξ), single_dotProduct] at h
-    choose η hη using hx
-    exact (QuotientAddGroup.eq_zero_iff x).2 ((mem_pi_principalSubgroup_iff K).2 ⟨η, funext hη⟩)
-  · rw [← hmean (-ξ)]
-    congr with x
-    rw [hχ]
-    simp [dotProduct, AddChar.map_neg_eq_inv]
+    (continuous_vectorQuotientChar hψ hK)
+    (fun q hq ↦ eq_zero_of_forall_vectorQuotientChar_eq_one hψ h1 hK hq) hF hper fun ξ ↦ ?_
+  rw [← hmean (-ξ)]
+  congr with x
+  rw [vectorQuotientChar_mk]
+  simp [dotProduct, AddChar.map_neg_eq_inv]
 
 end TauCeti.GlobalNumberFields

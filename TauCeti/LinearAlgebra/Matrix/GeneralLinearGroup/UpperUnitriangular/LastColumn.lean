@@ -105,21 +105,36 @@ theorem lastColumnEquiv_symm_snd_apply (u : upperUnitriangularGroup (Fin (n + 1)
   obtain ⟨p, rfl⟩ := lastColumnEquiv.surjective u
   simp
 
-/-- The block `v` of the inverse of `L(v, y)` is the inverse of `v`. -/
-@[simp]
-theorem lastColumnEquiv_symm_inv_fst (u : upperUnitriangularGroup (Fin (n + 1)) R) :
-    (lastColumnEquiv.symm u⁻¹).1 = (lastColumnEquiv.symm u).1⁻¹ := by
-  obtain ⟨p, rfl⟩ := lastColumnEquiv.surjective u
-  ext
-  simp
-
 /-- The product of two upper-unitriangular matrices split along the last column:
 `L(v, x) L(w, y) = L(v w, v y + x)`. -/
+@[simp]
 theorem lastColumnEquiv_mul_lastColumnEquiv
     (p q : upperUnitriangularGroup (Fin n) R × (Fin n → R)) :
     lastColumnEquiv p * lastColumnEquiv q =
       lastColumnEquiv (p.1 * q.1, ((p.1 : GL (Fin n) R) : Matrix (Fin n) (Fin n) R) *ᵥ q.2 + p.2) :=
   Subtype.ext (by simp)
+
+/-- The identity matrix, split along the last column, is `L(1, 0)`. -/
+@[simp]
+theorem lastColumnEquiv_one :
+    lastColumnEquiv ((1, 0) : upperUnitriangularGroup (Fin n) R × (Fin n → R)) = 1 :=
+  Subtype.ext (by simp)
+
+/-- The inverse of an upper-unitriangular matrix split along the last column:
+`L(v, y)⁻¹ = L(v⁻¹, -v⁻¹ y)`. -/
+@[simp]
+theorem lastColumnEquiv_inv (p : upperUnitriangularGroup (Fin n) R × (Fin n → R)) :
+    (lastColumnEquiv p)⁻¹ =
+      lastColumnEquiv (p.1⁻¹, -((((p.1⁻¹ : upperUnitriangularGroup (Fin n) R) : GL (Fin n) R) :
+        Matrix (Fin n) (Fin n) R) *ᵥ p.2)) :=
+  Subtype.ext (by simp)
+
+/-- The block `v` of the inverse of `L(v, y)` is the inverse of `v`. -/
+@[simp]
+theorem lastColumnEquiv_symm_inv_fst (u : upperUnitriangularGroup (Fin (n + 1)) R) :
+    (lastColumnEquiv.symm u⁻¹).1 = (lastColumnEquiv.symm u).1⁻¹ := by
+  obtain ⟨p, rfl⟩ := lastColumnEquiv.surjective u
+  rw [lastColumnEquiv_inv, Equiv.symm_apply_apply, Equiv.symm_apply_apply]
 
 /-- Splitting off the last column is compatible with base change: applying a ring homomorphism `f`
 to the entries of `L(v, y)` gives `L(f v, f y)`. -/
