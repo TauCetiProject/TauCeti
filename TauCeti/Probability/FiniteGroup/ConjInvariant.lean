@@ -25,10 +25,14 @@ here.
 * The term of `χ` in the Plancherel sum is `|μ̂(χ)|²`
   (`MeasureTheory.Measure.plancherelSum_eq_sum_sq_norm`).
 
+By Fourier inversion (`MeasureTheory.Measure.card_mul_measureReal_singleton_eq_sum`) the first of
+these gives the exact law of the walk, `|G| μ^{*t}(g) = ∑_χ χ(1) r_χ^t χ(g⁻¹)`
+(`MeasureTheory.Measure.card_mul_measureReal_mconvolutionPower_singleton_eq_sum`).
+
 Together with Plancherel's identity and the upper bound lemma of Diaconis and Shahshahani
 (`MeasureTheory.Measure.card_mul_sum_sq_sub_inv_card_eq_plancherelSum`,
-`MeasureTheory.Measure.four_mul_sq_tvDist_div_two_le_re_plancherelSum`), they give, for a
-probability measure `μ` constant on conjugacy classes and every `t`,
+`MeasureTheory.Measure.four_mul_sq_tvDist_div_two_le_re_plancherelSum`), the two consequences
+above give, for a probability measure `μ` constant on conjugacy classes and every `t`,
 
 `|G| ∑_g (μ^{*t}(g) − 1/|G|)² = ∑_{χ ≠ 1} χ(1)² |r_χ|^(2t)`
 
@@ -100,6 +104,26 @@ theorem plancherelSum_eq_sum_sq_norm (ν : Measure G) (hν : ∀ g h, ν {h * g 
   rw [← Finset.sum_mul, hconj, mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq,
     Complex.ofReal_pow]
 
+/-- **Fourier inversion for a measure constant on conjugacy classes.** The mass of a point `g` of a
+finite group is recovered from the Fourier coefficients `ν̂(χ) = ∑_x ν(x) χ(x)` by
+`|G| ν(g) = ∑_χ ν̂(χ) χ(g⁻¹)`, the sum over all the irreducible characters. -/
+theorem card_mul_measureReal_singleton_eq_sum (ν : Measure G)
+    (hν : ∀ g h, ν {h * g * h⁻¹} = ν {g}) (g : G) :
+    (Fintype.card G : ℂ) * ν.real {g} =
+      ∑ i, (∑ x, (ν.real {x} : ℂ) * TauCeti.irreducibleCharacter ℂ i x) *
+        TauCeti.irreducibleCharacter ℂ i g⁻¹ := by
+  have hf : (fun x => (ν.real {x⁻¹} : ℂ)) ∈ TauCeti.ClassFunction ℂ G :=
+    TauCeti.ClassFunction.mem_iff.2 fun x h => by
+      simp only [conj_inv, measureReal_def, hν]
+  have h := TauCeti.ClassFunction.apply_eq_sum_characterPairing_mul_character
+    (TauCeti.irreducibleRepresentation (G := G) ℂ)
+    (TauCeti.pairwise_isEmpty_equiv_irreducibleRepresentation ℂ) (by simp) ⟨_, hf⟩ g⁻¹
+  simp only [inv_inv, TauCeti.ClassFunction.characterPairing_apply,
+    TauCeti.coe_ofCharacter_irreducibleRepresentation,
+    TauCeti.character_irreducibleRepresentation, Nat.card_eq_fintype_card, mul_assoc] at h
+  rw [h, ← Finset.mul_sum, mul_inv_cancel_left₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero)]
+  exact Finset.sum_congr rfl fun i _ => by simp_rw [mul_comm (TauCeti.irreducibleCharacter ℂ i _)]
+
 variable [MeasurableSingletonClass G]
 
 /-- **Convolution multiplies the Fourier coefficients of a measure constant on conjugacy classes.**
@@ -151,6 +175,19 @@ theorem sum_measureReal_mconvolutionPower_mul_irreducibleCharacter (μ : Measure
     rw [← mconvolutionPower_succ, ih] at h
     rw [← mul_div_cancel_right₀ (∑ g, _) hχ, h, pow_succ]
     field_simp
+
+/-- **The law of a random walk whose increments are constant on conjugacy classes.** For a finite
+measure `μ` on a finite group, constant on conjugacy classes, every `t` and every `g`,
+`|G| μ^{*t}(g) = ∑_χ χ(1) r_χ^t χ(g⁻¹)`, the sum over all the irreducible characters with
+`r_χ = ∑_x μ(x) χ(x) / χ(1)`. -/
+theorem card_mul_measureReal_mconvolutionPower_singleton_eq_sum (μ : Measure G)
+    [IsFiniteMeasure μ] (hμ : ∀ g h, μ {h * g * h⁻¹} = μ {g}) (t : ℕ) (g : G) :
+    (Fintype.card G : ℂ) * (μ.mconvolutionPower t).real {g} =
+      ∑ i, TauCeti.irreducibleCharacter ℂ i 1 *
+        ((∑ x, (μ.real {x} : ℂ) * TauCeti.irreducibleCharacter ℂ i x) /
+          TauCeti.irreducibleCharacter ℂ i 1) ^ t * TauCeti.irreducibleCharacter ℂ i g⁻¹ := by
+  rw [card_mul_measureReal_singleton_eq_sum _ (mconvolutionPower_apply_singleton_conj hμ t)]
+  simp_rw [sum_measureReal_mconvolutionPower_mul_irreducibleCharacter μ hμ]
 
 open scoped Classical in
 /-- **Plancherel's identity for the convolution powers of a measure constant on conjugacy
