@@ -48,7 +48,7 @@ namespace TauCeti.ClassFieldTheory
 open IsDedekindDomain _root_.NumberField ContCohomology GlobalNumberFields
 open scoped AdicCompletionExtension
 
-variable {K : Type} [Field K] [NumberField K] {L : Type} [Field L] [NumberField L] [Algebra K L]
+variable {K : Type} [Field K] [NumberField K] {L : Type*} [Field L] [NumberField L] [Algebra K L]
 
 /-! ### Ideles concentrated at one place -/
 
@@ -99,17 +99,9 @@ theorem ideleCoeffInfiniteComponent_ofAdicCompletion {u : InfinitePlace K}
     (τ : SeparableClosure K →ₐ[K] SeparableClosure u.Completion) :
     ideleCoeffInfiniteComponent τ (ideleCoeffOfAlgHom ι
       (.ofMul (IdeleGroup.ofAdicCompletion (𝓞 L) L w b))) = 0 := by
-  have : NumberField ι.fieldRange := .of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
-  have h2 := (adeleEquiv_fst L ι.fieldRange ι.equivFieldRange.toRingEquiv
-    (IdeleGroup.ofAdicCompletion (𝓞 L) L w b : AdeleRing (𝓞 L) L)).trans
-      ((congrArg _ (IdeleGroup.ofAdicCompletion_fst w b)).trans (map_one _))
-  rw [ideleCoeffOfAlgHom_eq ι ι.equivFieldRange ι.equivFieldRange_apply_coe]
   refine Additive.toMul.injective (Units.ext
-    ((toMul_ideleCoeffInfiniteComponent_ideleCoeffOfIntermediateField τ ι.fieldRange _).trans
-      ((congrArg (fun y ↦ Algebra.TensorProduct.lift (Algebra.ofId _ _)
-        (τ.comp (IsScalarTower.toAlgHom K ι.fieldRange (SeparableClosure K))) (fun _ _ ↦ .all _ _)
-          (infiniteAdeleSemilocalHom ι.fieldRange u y)) h2).trans ?_)))
-  simp only [map_one, toMul_zero, Units.val_one]
+    ((toMul_ideleCoeffInfiniteComponent_ideleCoeffOfAlgHom_eq_lift τ ι _).trans ?_))
+  rw [IdeleGroup.ofAdicCompletion_fst, map_one, map_one, toMul_zero, Units.val_one]
 
 end Concentrated
 

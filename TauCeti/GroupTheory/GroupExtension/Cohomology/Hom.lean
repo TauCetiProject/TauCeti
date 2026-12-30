@@ -25,13 +25,14 @@ through `q`. This file answers when there is a homomorphism of extensions
 ```
 
 and how many there are. It exists exactly when the image of the class of `S` in `H²(H, N)` under `f`
-is the pullback along `q` of the class of `T`. If `H¹(H, N) = 0`, then any two such homomorphisms
-are conjugate by an element of `N`.
+is the pullback along `q` of the class of `T`. If every `1`-cocycle of `H` with values in `N` is a
+coboundary, that is, if `H¹(H, N) = 0`, then any two such homomorphisms are conjugate by an element
+of `N`.
 
 ## Main results
 
 * `TauCeti.GroupExtension.exists_hom_over_iff_map_cohomologyClass_eq`: the criterion for existence.
-* `GroupExtension.InducesAction.exists_conj_of_comp_inl_eq`: uniqueness up to conjugation by the
+* `GroupExtension.InducesAction.exists_eq_conj_of_comp_inl_eq`: uniqueness up to conjugation by the
   kernel.
 
 ## References
@@ -81,13 +82,14 @@ theorem exists_hom_over_iff_map_cohomologyClass_eq (q : H →* G)
     · rw [← MonoidHom.comp_assoc, T.rightHom_comp_pullbackSnd, MonoidHom.comp_assoc, hr]
 
 /-- **Uniqueness of a homomorphism of extensions over `q : H →* G`, up to conjugation.** Let `H` act
-on the kernel `N` of `T` through `q` and assume `H¹(H, N) = 0`. Then two homomorphisms over `q` with
-the same restriction to the kernel are conjugate by an element of `N`. -/
-theorem _root_.GroupExtension.InducesAction.exists_conj_of_comp_inl_eq
-    {G : Type*} [Group G] [MulDistribMulAction G N] {T : GroupExtension N E' G}
-    {M : Type*} [Group M] {S : GroupExtension M E H} (hT : T.InducesAction) (q : H →* G)
-    (hq : ∀ (h : H) (n : N), h • n = q h • n)
-    [Subsingleton (groupCohomology (Rep.ofMulDistribMulAction H N) 1)] (φ φ' : E →* E')
+on the kernel `N` of `T` through `q`, and assume that every `1`-cocycle of `H` with values in `N` is
+a coboundary. Then two homomorphisms over `q` with the same restriction to the kernel are conjugate
+by an element of `N`. -/
+theorem _root_.GroupExtension.InducesAction.exists_eq_conj_of_comp_inl_eq
+    {G H M N : Type*} [Group G] [Group H] [Group M] [CommGroup N] [MulDistribMulAction G N]
+    [MulDistribMulAction H N] {S : GroupExtension M E H} {T : GroupExtension N E' G}
+    (hT : T.InducesAction) (q : H →* G) (hq : ∀ (h : H) (n : N), h • n = q h • n)
+    (hN : ∀ u : H → N, IsMulCocycle₁ u → IsMulCoboundary₁ u) (φ φ' : E →* E')
     (hφ : φ.comp S.inl = φ'.comp S.inl) (hr : T.rightHom.comp φ = q.comp S.rightHom)
     (hr' : T.rightHom.comp φ' = q.comp S.rightHom) :
     ∃ n : N, ∀ x, φ' x = T.inl n * φ x * (T.inl n)⁻¹ := by
@@ -99,9 +101,7 @@ theorem _root_.GroupExtension.InducesAction.exists_conj_of_comp_inl_eq
       (by simp only [← MonoidHom.comp_assoc, pullbackSnd_comp_pullbackLift, hφ]))
     (T.pullback_rightHom_comp_pullbackLift q _ φ hr)
     (T.pullback_rightHom_comp_pullbackLift q _ φ' hr')
-  obtain ⟨n, hn⟩ : IsMulCoboundary₁ u :=
-    isMulCoboundary₁_of_mem_coboundaries₁ _ <|
-      (H1π_eq_zero_iff (cocyclesOfIsMulCocycle₁ hu)).1 (Subsingleton.elim _ _)
+  obtain ⟨n, hn⟩ := hN u hu
   refine ⟨n⁻¹, fun x ↦ ?_⟩
   have hx : φ' x = T.inl (u (S.rightHom x)) * φ x := by
     simpa using congrArg (fun y : T.pullbackSubgroup q ↦ (y : H × E').2) (h x)
