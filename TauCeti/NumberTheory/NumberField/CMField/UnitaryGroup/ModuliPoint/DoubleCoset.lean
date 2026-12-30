@@ -167,11 +167,10 @@ theorem exists_isLevelIso_ofFrame [IsEmpty ι] (K : Subgroup (GL n 𝔸ᶠ[E]))
       a.reflection).PosDef) :
     ∃ (g : unitarySimilitudesOne E n) (J : Matrix n n ℂ) (hJ : J.IsNegReflection)
       (hβJ : (β.map (φ₀ : E →+* ℂ) * J).PosDef), IsLevelIso K z a (ofFrame hx hβ g hJ hβJ) := by
-  -- `φ₀(zᴴ β z) J_a = φ₀(z)ᴴ (φ₀(β) J) φ₀(z)` with `J = φ₀(z) J_a φ₀(z)⁻¹`
+  -- `φ₀(β) J` is positive definite for `J = φ₀(z) J_a φ₀(z)⁻¹`, since `φ₀(zᴴ β z) J_a` is
   have hβJ : (β.map (φ₀ : E →+* ℂ) * (z • a).reflection).PosDef := by
-    rw [star_eq_conjTranspose, map_conjTranspose_mul_mul_mul_eq (smul_reflection z a).symm] at haJ
-    exact (GeneralLinearGroup.map (φ₀ : E →+* ℂ) z).isUnit.posDef_star_left_conjugate_iff.1
-      (by simpa [star_eq_conjTranspose] using haJ)
+    rw [star_eq_conjTranspose] at haJ
+    exact (posDef_map_conjTranspose_mul_mul_mul_iff (smul_reflection z a).symm).1 haJ
   let g : unitarySimilitudesOne E n :=
     ⟨x⁻¹ * (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * a.frame),
       mem_unitarySimilitudesOne_iff.2 (hx.inv_mul_map_mul ha)⟩
@@ -238,28 +237,31 @@ abbrev FrameReflection (φ : E →+* ℂ) (β : Matrix n n E) :=
 abbrev LevelCosets (K : Subgroup (GL n 𝔸ᶠ[E])) :=
   unitarySimilitudesOne E n ⧸ K.subgroupOf (unitarySimilitudesOne E n)
 
-private def frameReflectionConj (φ : E →+* ℂ) (u : unitaryGroupOf β)
-    (J : FrameReflection φ β) : FrameReflection φ β :=
-  ⟨ConjAct.toConjAct (GeneralLinearGroup.map φ u.val) • J.val, by
+/-- An element of `U(β)` acts on `X_β` by conjugating the reflection at `φ`. -/
+@[instance_reducible]
+private def frameReflectionSMul (φ : E →+* ℂ) (β : Matrix n n E) :
+    SMul (unitaryGroupOf β) (FrameReflection φ β) where
+  smul u J := ⟨ConjAct.toConjAct (GeneralLinearGroup.map φ u.val) • J.val, by
     rw [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct]
     exact J.property.1.conj _, by
-    have h := map_conjTranspose_mul_mul_mul_eq (φ := φ) (y := u.val) (J := J.val) rfl β
-    simp only [← star_eq_conjTranspose, mem_unitaryGroupOf_iff.1 u.property] at h
-    apply (GeneralLinearGroup.map φ u.val).isUnit.posDef_star_left_conjugate_iff.1
-    rw [GeneralLinearGroup.val_map_apply, ← h]
+    refine (posDef_map_conjTranspose_mul_mul_mul_iff (y := u.val) (J := J.val) (B := β) rfl).1 ?_
+    rw [← star_eq_conjTranspose, mem_unitaryGroupOf_iff.1 u.property]
     exact J.property.2⟩
+
+private theorem frameReflectionSMul_val (φ : E →+* ℂ) (u : unitaryGroupOf β)
+    (J : FrameReflection φ β) :
+    letI := frameReflectionSMul φ β
+    (u • J).val = ConjAct.toConjAct (GeneralLinearGroup.map φ u.val) • J.val :=
+  (rfl)
 
 /-- The action of `U(β)` on `X_β` by conjugation of the reflection at `φ`. -/
 @[instance_reducible]
 private def frameReflectionMulAction (φ : E →+* ℂ) (β : Matrix n n E) :
     MulAction (unitaryGroupOf β) (FrameReflection φ β) where
-  smul := frameReflectionConj φ
-  one_smul J := Subtype.ext <|
-    show (frameReflectionConj φ 1 J).val = J.val by simp [frameReflectionConj]
-  mul_smul u v J := Subtype.ext <|
-    show (frameReflectionConj φ (u * v) J).val =
-        (frameReflectionConj φ u (frameReflectionConj φ v J)).val by
-      simp [frameReflectionConj, mul_smul]
+  toSMul := frameReflectionSMul φ β
+  one_smul J := Subtype.ext <| (frameReflectionSMul_val φ 1 J).trans <| by simp
+  mul_smul u v J := Subtype.ext <| (frameReflectionSMul_val φ (u * v) J).trans <| by
+    simp [frameReflectionSMul_val, mul_smul]
 
 /-- The action of `U(β)` on `X_β × GU¹/K`. It conjugates the reflection at `φ` and multiplies
 the coset on the left through the frame homomorphism associated to `hx`. -/
@@ -271,17 +273,20 @@ def frameMulAction (φ : E →+* ℂ) (K : Subgroup (GL n 𝔸ᶠ[E])) (hx : IsF
     MulAction.compHom _ hx.unitarySimilitudesOneHom
   Prod.mulAction
 
-/-- The first coordinate of the frame action is conjugation on the reflection. -/
+/-- The first coordinate of the frame action is conjugation on the reflection. Not `@[simp]`:
+`simp` first rewrites `(u • p).1` to `u • p.1` by `Prod.smul_fst`. -/
 theorem frameMulAction_smul_fst (φ : E →+* ℂ) (K : Subgroup (GL n 𝔸ᶠ[E]))
     (hx : IsFrameFor E β x) (u : unitaryGroupOf β) (p : FrameReflection φ β × LevelCosets K) :
-    (@SMul.smul _ _ (frameMulAction φ K hx).toSMul u p).1.val =
-      ConjAct.toConjAct (GeneralLinearGroup.map φ u.val) • p.1.val :=
+    letI := frameMulAction φ K hx
+    (u • p).1.val = ConjAct.toConjAct (GeneralLinearGroup.map φ u.val) • p.1.val :=
   (rfl)
 
-/-- The frame action multiplies the second coordinate on the left by the frame conjugate. -/
+/-- The frame action multiplies the second coordinate on the left by the frame conjugate. Not
+`@[simp]`: `simp` first rewrites `(u • p).2` to `u • p.2` by `Prod.smul_snd`. -/
 theorem frameMulAction_smul_snd (φ : E →+* ℂ) (K : Subgroup (GL n 𝔸ᶠ[E]))
     (hx : IsFrameFor E β x) (u : unitaryGroupOf β) (p : FrameReflection φ β × LevelCosets K) :
-    (@SMul.smul _ _ (frameMulAction φ K hx).toSMul u p).2 = hx.unitarySimilitudesOneHom u • p.2 :=
+    letI := frameMulAction φ K hx
+    (u • p).2 = hx.unitarySimilitudesOneHom u • p.2 :=
   (rfl)
 
 /-- The orbit setoid of the frame action on `X_β × GU¹/K`. -/
@@ -310,19 +315,14 @@ theorem frameOrbitRel_mk_iff (φ : E →+* ℂ) (K : Subgroup (GL n 𝔸ᶠ[E]))
     rw [MulAction.Quotient.smul_mk, eq_comm, QuotientGroup.eq]
     simp only [smul_eq_mul, Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv, mul_assoc]
   have smul_iff (u : unitaryGroupOf β) :
+      letI := frameMulAction φ K hx
       u • (J, (QuotientGroup.mk g : LevelCosets K)) = (J', QuotientGroup.mk g') ↔
         ConjAct.toConjAct (GeneralLinearGroup.map φ u.val) • J.val = J'.val ∧
         g'.val⁻¹ * (x⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) u.val * x) * g.val ∈ K := by
-    have fst_eq : (u • (J, (QuotientGroup.mk g : LevelCosets K))).1.val =
-        ConjAct.toConjAct (GeneralLinearGroup.map φ u.val) • J.val :=
-      frameMulAction_smul_fst φ K hx u (J, QuotientGroup.mk g)
-    have snd_eq : (u • (J, (QuotientGroup.mk g : LevelCosets K))).2 =
-        hx.unitarySimilitudesOneHom u • (QuotientGroup.mk g : LevelCosets K) :=
-      frameMulAction_smul_snd φ K hx u (J, QuotientGroup.mk g)
-    rw [Prod.ext_iff, Subtype.ext_iff, fst_eq, snd_eq, coset_eq,
+    rw [Prod.ext_iff, Subtype.ext_iff, frameMulAction_smul_fst, frameMulAction_smul_snd, coset_eq,
       IsFrameFor.coe_unitarySimilitudesOneHom]
-  simp only [smul_iff]
-  exact ⟨fun ⟨u, h⟩ ↦ ⟨u.val, u.property, h⟩, fun ⟨u, hu, h⟩ ↦ ⟨⟨u, hu⟩, h⟩⟩
+  exact ⟨fun ⟨u, h⟩ ↦ ⟨u.val, u.property, (smul_iff u).1 h⟩,
+    fun ⟨u, hu, h⟩ ↦ ⟨⟨u, hu⟩, (smul_iff ⟨u, hu⟩).2 h⟩⟩
 
 section DoubleQuotient
 
