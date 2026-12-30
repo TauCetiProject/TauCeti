@@ -23,6 +23,11 @@ set `B` are onto, so are those of the data in the positive end chart
 namespace `TauCeti.SymplecticForm`). On the input ends the two sets of data agree, and on the output
 end the trajectories are the point reflections of those of `(H_q, J_q)`.
 
+If `(H_q, J_q)` are the values far out on the ends of a perturbation `K` and of almost complex
+structures `J` on the pair of pants, they are as smooth as `K` and `J`, and `J_q` has period one and
+is compatible with `ω` if `J` is
+(`TauCeti.SymplecticForm.contDiff_and_periodic_and_compatible_endData`).
+
 The corresponding statements for nondegenerate orbits and Lipschitz bounds are in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit`.
 
@@ -34,7 +39,7 @@ The corresponding statements for nondegenerate orbits and Lipschitz bounds are i
 
 public section
 
-open Function TauCeti.Floer TauCeti.ThricePuncturedSphere
+open Function Set TauCeti.Floer TauCeti.ThricePuncturedSphere
 
 namespace TauCeti.SymplecticForm
 
@@ -62,5 +67,33 @@ theorem IsConnectingTrajectory.surjective_floerSobolevOperator_of_positiveEndHam
     exact hreg _ _ _ hv hns
   · simp only [positiveEndHamiltonian_of_endSign_eq_neg_one H h, h, neg_one_mul] at hv ⊢
     exact hv.surjective_floerSobolevOperator_of_neg_comp_neg hns hH hJq hreg
+
+/-- **The end data are as regular as the data on the pair of pants.** Beyond the height `T₀` of
+every end `q`, let the perturbation `K` be `H_q(t) dt`, for `H_q` of period one, and let the
+structures `J(z, x)`, read in the end chart `φ_q`, be `J_q(t, x)`. If `K` is `Cⁿ` and `J` is `Cᵐ`
+on `S × V`, and `J` is compatible with `ω`, then `H_q` is `Cⁿ` and `J_q` is `Cᵐ`, and `J_q` has
+period one and is compatible with `ω`. -/
+theorem contDiff_and_periodic_and_compatible_endData {K : ℂ → V → ℂ →L[ℝ] ℝ}
+    {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ} {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Je : Puncture → ℝ → V → AlmostComplexStructure V} {m n : WithTop ℕ∞}
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1)
+    (hJeq : ∀ q, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart q ζ) = Je q (q.endSign * ζ.2))
+    (hKs : ContDiffOn ℝ n (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hKt : ContDiffOn ℝ n (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJ : ContDiffOn ℝ m (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJc : ∀ z ∈ thricePuncturedSphereReal, ∀ x, ω.Compatible (J z x)) (q : Puncture) :
+    ContDiff ℝ n (uncurry (H q)) ∧
+      ContDiff ℝ m (fun p : ℝ × V ↦ (Je q p.1 p.2).toLinearMap.toContinuousLinearMap) ∧
+      Periodic (Je q) 1 ∧ ∀ t x, ω.Compatible (Je q t x) :=
+  ⟨contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH q) (hH q) hKs hKt,
+    contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq_endSign_mul hJ (hJeq q),
+    periodic_of_forall_positiveEndChart_eq_endSign_mul q (hJeq q), fun t x ↦
+      forall_apply_of_forall_positiveEndChart_eq_endSign_mul (B := univ) ω.Compatible
+        (fun z hz x _ ↦ hJc z hz x) (hJeq q) t x (mem_univ x)⟩
 
 end TauCeti.SymplecticForm

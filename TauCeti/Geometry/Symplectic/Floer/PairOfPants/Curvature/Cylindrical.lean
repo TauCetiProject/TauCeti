@@ -53,8 +53,9 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
   converges along maps which converge almost everywhere on `S`, for convergent parameters of a
   family of perturbations.
 
-The namespace `TauCeti.SymplecticForm` has the integrability and the bound for one perturbation for
-a symplectic vector space, which are the case of a constant form.
+The namespace `TauCeti.SymplecticForm` has the integrability and the uniform bounds for a symplectic
+vector space, which are the case of a constant form. There the family of perturbations is defined
+over an open subset of a vector space.
 
 ## References
 
@@ -365,6 +366,42 @@ theorem integrableOn_hamiltonianCurvature_of_eq_smul_endAngularForm (ω : Symple
     |>.integrableOn_hamiltonianCurvature_of_eq_smul_endAngularForm
       (fun z hz x v ↦ contMDiffAt_prod_modelWithCornersSelf_iff.2 (hK z hz x v).contMDiffAt) hKH hH
       (fun q ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHs q).contMDiff) hu
+
+/-- **The integrated curvature of a compact family is uniformly bounded.** Let `K_p` be
+perturbations, for `p` in an open set `O` of a normed space `P`, with values in the functions on a
+symplectic vector space `V`. Let them be `C¹` in `(p, z, x)` on `O × S × V`. Let `C ⊆ O` and `Q ⊆ V`
+be compact, and suppose that for `p ∈ C` the perturbation `K_p` is `H_{p,q}(t) dt` beyond one height
+`T₀` on every end `q`. The integral over `S` of the curvature of `K_p` along a map `u : S → V` with
+values in `Q` is bounded by a constant which depends neither on `p ∈ C` nor on `u`. -/
+theorem exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm_of_isCompact
+    {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] (ω : SymplecticForm V)
+    {K : P → ℂ → V → ℂ →L[ℝ] ℝ} {H : P → Puncture → ℝ → V → ℝ} {O C : Set P} (hO : IsOpen O)
+    (hK : ∀ v : ℂ, ContDiffOn ℝ 1
+      (fun q : (P × (ℝ × ℝ)) × V ↦ K q.1.1 (Complex.equivRealProdCLM.symm q.1.2) q.2 v)
+      ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ)) (hC : IsCompact C) (hCO : C ⊆ O)
+    (hKH : ∀ p ∈ C, ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K p w x = H p q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ p ∈ C, ∀ q, Periodic (H p q) 1)
+    (hHs : ∀ p ∈ C, ∀ q, ContDiff ℝ 1 (uncurry (H p q))) {Q : Set V} (hQ : IsCompact Q) :
+    ∃ A : ℝ, 0 ≤ A ∧ ∀ p ∈ C, ∀ u : ℝ × ℝ → V, MapsTo u thricePuncturedSphereReal Q →
+      |∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+        (fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)| ≤ A := by
+  -- The parameters are the points of the open submanifold `O` of `P`.
+  let N : TopologicalSpace.Opens P := ⟨O, hO⟩
+  have hCN : IsCompact ((↑) ⁻¹' C : Set N) :=
+    (Topology.IsInducing.subtypeVal.isCompact_preimage_iff fun p hp ↦ ⟨⟨p, hCO hp⟩, rfl⟩).2 hC
+  obtain ⟨A, hA, h⟩ := (isNondegenerate_constSmooth ω)
+    |>.exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm_of_isCompact
+      (I' := 𝓘(ℝ, P)) (K := fun p : N ↦ K p) (H := fun p : N ↦ H p)
+      (fun p z hz x v ↦ ((hK v).contDiffAt (((hO.prod isOpen_thricePuncturedSphereReal).prod
+        isOpen_univ).mem_nhds ⟨⟨p.property, hz⟩, mem_univ x⟩)).contMDiffAt.comp ((p, z), x)
+          (((contMDiff_subtypeVal.comp contMDiff_fst.fst).prodMk_space
+            contMDiff_fst.snd).prodMk_space contMDiff_snd).contMDiffAt)
+      hCN (fun p hp ↦ hKH p hp) (fun p hp ↦ hH p hp)
+      (fun p hp q ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHs p hp q).contMDiff) hQ
+  refine ⟨A, hA, fun p hp u hu ↦ ?_⟩
+  simpa only [hamiltonianCurvature_constSmooth] using h ⟨p, hCO hp⟩ hp u hu
 
 /-- **The integrated curvature is uniformly bounded over a compact set.** Let `K` be a `C¹`
 perturbation, with values in the functions on a symplectic vector space `V`, which is `H_q(t) dt`
