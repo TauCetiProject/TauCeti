@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.ValuativeCriterion
+import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
 # Unramified torsion of an abelian scheme
@@ -90,14 +91,7 @@ theorem eq_of_specOverMap_comp_zpow_eq_one {R : Type u} [CommRing R]
     A.toOver.specOverMap_comp_injective (FaithfulSMul.algebraMap_injective O M) <| by
       change _ ≫ z ^ n = _ ≫ 1 -- beta reduction
       rw [GrpObj.comp_zpow, hz, MonObj.comp_one]
-  -- the spectrum of `O` is connected, since every nonempty closed set contains the closed point
-  have : PreconnectedSpace (PrimeSpectrum O) := preconnectedSpace_iff_clopen.2 fun s hs ↦ by
-    by_cases h : IsLocalRing.closedPoint O ∈ s
-    · exact .inr (congrArg SetLike.coe
-        ((IsLocalRing.closedPoint_mem_iff (U := ⟨s, hs.isOpen⟩)).1 h))
-    · exact .inl (Set.compl_univ_iff.1 (congrArg SetLike.coe
-        ((IsLocalRing.closedPoint_mem_iff (U := ⟨sᶜ, hs.compl.isOpen⟩)).1 h)))
-  -- the underlying spaces are prime spectra, by definition
+  -- the underlying spaces are prime spectra, by definition; that of a local ring is connected
   have : PreconnectedSpace (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R O)))).left :=
     inferInstanceAs (PreconnectedSpace (PrimeSpectrum O))
   have : Nonempty (Over.mk (Spec.map (CommRingCat.ofHom
