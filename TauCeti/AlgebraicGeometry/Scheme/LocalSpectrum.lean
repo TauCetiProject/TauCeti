@@ -64,10 +64,9 @@ When `X` is irreducible, the spectrum `Spec 𝒪_{X,x}` of every stalk is irredu
 (`AlgebraicGeometry.Scheme.isDominant_fromSpecStalk`) and induces an isomorphism on generic
 stalks (`AlgebraicGeometry.Scheme.isIso_functionFieldMap_fromSpecStalk`).
 
-In a cartesian square `IsPullback g p q (S.fromSpecStalk s)`, points over the closed point of
-`Spec 𝒪_{S,s}` map to points over `s` (`CategoryTheory.IsPullback.apply_apply_eq_of_fromSpecStalk`),
-and when `s` is closed, such a point is closed exactly when its image is
-(`CategoryTheory.IsPullback.isClosed_singleton_apply_iff_of_fromSpecStalk`).
+In a cartesian square `IsPullback g p q ι` over a preimmersion `ι`, such as
+`Spec 𝒪_{S,s} ⟶ S`, a point `y` with `ι (p y)` closed is closed exactly when its image `g y` is
+(`CategoryTheory.IsPullback.isClosed_singleton_apply_iff`).
 -/
 
 public section
@@ -391,36 +390,31 @@ end AlgebraicGeometry.Scheme
 
 namespace CategoryTheory.IsPullback
 
-open AlgebraicGeometry IsLocalRing
+open AlgebraicGeometry
 
-variable {S Y Y' : Scheme.{u}} {s : S} {g : Y ⟶ Y'} {p : Y ⟶ Spec (S.presheaf.stalk s)}
-  {q : Y' ⟶ S}
+variable {S S' Y Y' : Scheme.{u}} {g : Y ⟶ Y'} {p : Y ⟶ S'} {q : Y' ⟶ S} {ι : S' ⟶ S}
 
-/-- In a cartesian square over `Spec 𝒪_{S,s} ⟶ S`, a point over the closed point of
-`Spec 𝒪_{S,s}` maps to a point over `s`. -/
-theorem apply_apply_eq_of_fromSpecStalk (h : IsPullback g p q (S.fromSpecStalk s)) {y : Y}
-    (hy : p y = closedPoint (S.presheaf.stalk s)) : q (g y) = s := by
-  rw [← Scheme.Hom.comp_apply, h.w, Scheme.Hom.comp_apply, hy, Scheme.fromSpecStalk_closedPoint]
-
-/-- In a cartesian square over `Spec 𝒪_{S,s} ⟶ S` with `s` closed, a point `y` over the closed
-point of `Spec 𝒪_{S,s}` is closed exactly when its image `g y` is. -/
-theorem isClosed_singleton_apply_iff_of_fromSpecStalk (hs : IsClosed ({s} : Set S))
-    (h : IsPullback g p q (S.fromSpecStalk s)) {y : Y}
-    (hy : p y = closedPoint (S.presheaf.stalk s)) :
+/-- In a cartesian square over a preimmersion `ι`, a point `y` whose image `ι (p y)` in the base
+is closed is closed exactly when its image `g y` is. For instance, `ι` may be `Spec 𝒪_{S,s} ⟶ S`
+for a closed point `s`, and `y` a point over the closed point of `Spec 𝒪_{S,s}`. -/
+theorem isClosed_singleton_apply_iff [IsPreimmersion ι] (h : IsPullback g p q ι) {y : Y}
+    (hs : IsClosed ({ι (p y)} : Set S)) :
     IsClosed ({g y} : Set Y') ↔ IsClosed ({y} : Set Y) := by
   have : IsPreimmersion g := MorphismProperty.of_isPullback h.flip inferInstance
   refine ⟨fun hgy ↦ ?_, fun hyc ↦ isClosed_of_closure_subset fun z hz ↦ ?_⟩
   · -- `g` is a preimmersion, being the base change of one, so it is injective.
     have := hgy.preimage g.continuous
     rwa [← Set.image_singleton, g.isEmbedding.injective.preimage_image] at this
-  -- A specialization `z` of `g y` lies over a specialization of the closed point `s`, so over `s`.
+  -- A specialization `z` of `g y` lies over a specialization of the closed point `ι (p y)`, so
+  -- over `ι (p y)` itself.
   have hgz : g y ⤳ z := specializes_iff_mem_closure.mpr hz
-  have hqz : q z = s := by
-    have : s ⤳ q z := h.apply_apply_eq_of_fromSpecStalk hy ▸ hgz.map q.continuous
+  have hqz : q z = ι (p y) := by
+    have : ι (p y) ⤳ q z := by
+      rw [← Scheme.Hom.comp_apply, ← h.w, Scheme.Hom.comp_apply]
+      exact hgz.map q.continuous
     simpa [hs.closure_eq] using specializes_iff_mem_closure.mp this
   -- So `z = g w`, and `y ⤳ w` since `g` is an embedding; as `y` is closed, `w = y`.
-  obtain ⟨w, rfl, -⟩ := Scheme.exists_preimage_of_isPullback h z (closedPoint _)
-    (hqz.trans Scheme.fromSpecStalk_closedPoint.symm)
+  obtain ⟨w, rfl, -⟩ := Scheme.exists_preimage_of_isPullback h z (p y) hqz
   have hyw : y ⤳ w := g.isEmbedding.isInducing.specializes_iff.mp hgz
   have : w ∈ closure ({y} : Set Y) := specializes_iff_mem_closure.mp hyw
   rw [hyc.closure_eq, Set.mem_singleton_iff] at this

@@ -30,10 +30,10 @@ The affine reduction adapts the product-flatness argument of the Tau Ceti contri
 Along a flat morphism that is surjective on stalks, such as the base change of
 `Spec 𝒪_{S,s} ⟶ S`, reduced closed subschemes pull back to reduced closed subschemes, so vanishing
 ideals pull back to vanishing ideals
-(`AlgebraicGeometry.Scheme.IdealSheafData.comap_vanishingIdeal_of_flat`). Along a flat
+(`Scheme.IdealSheafData.comap_vanishingIdeal_of_flat_of_surjectiveOnStalks`). Along a flat
 preimmersion, the reduced closure of a point pulls back to the reduced closure of each of its
 preimages
-(`AlgebraicGeometry.Scheme.IdealSheafData.comap_vanishingIdeal_closure_singleton_apply_of_flat`).
+(`Scheme.IdealSheafData.comap_vanishingIdeal_closure_singleton_apply_of_flat_of_isPreimmersion`).
 -/
 
 public section
@@ -90,7 +90,7 @@ theorem flat_colon_subschemeι_comp (D E : X.IdealSheafData) (f : X ⟶ S)
 For such a `g : Y ⟶ Y'`, the vanishing ideal of a closed subset `Z` of `Y'` pulls back along `g`
 to the vanishing ideal of `g ⁻¹' Z`. The closed subscheme it cuts out is the base change along `g`
 of the reduced closed subscheme on `Z`, so it is reduced. -/
-theorem comap_vanishingIdeal_of_flat {Y Y' : Scheme.{u}} (g : Y ⟶ Y') [Flat g]
+theorem comap_vanishingIdeal_of_flat_of_surjectiveOnStalks {Y Y' : Scheme.{u}} (g : Y ⟶ Y') [Flat g]
     [SurjectiveOnStalks g] (Z : Closeds Y') :
     (vanishingIdeal Z).comap g = vanishingIdeal ⟨g ⁻¹' Z, Z.isClosed'.preimage g.continuous⟩ := by
   set I := vanishingIdeal Z
@@ -108,11 +108,12 @@ theorem comap_vanishingIdeal_of_flat {Y Y' : Scheme.{u}} (g : Y ⟶ Y') [Flat g]
 
 /-- Along a flat preimmersion `g`, the vanishing ideal of the closure of `g y` pulls back to the
 vanishing ideal of the closure of `y`. -/
-theorem comap_vanishingIdeal_closure_singleton_apply_of_flat {Y Y' : Scheme.{u}} (g : Y ⟶ Y')
-    [Flat g] [IsPreimmersion g] (y : Y) :
+@[simp low]
+theorem comap_vanishingIdeal_closure_singleton_apply_of_flat_of_isPreimmersion {Y Y' : Scheme.{u}}
+    (g : Y ⟶ Y') [Flat g] [IsPreimmersion g] (y : Y) :
     (vanishingIdeal ⟨closure {g y}, isClosed_closure⟩).comap g =
       vanishingIdeal ⟨closure {y}, isClosed_closure⟩ := by
-  rw [comap_vanishingIdeal_of_flat]
+  rw [comap_vanishingIdeal_of_flat_of_surjectiveOnStalks]
   congr 1
   ext z
   simp only [Closeds.coe_mk, g.isEmbedding.isInducing.closure_eq_preimage_closure_image,
