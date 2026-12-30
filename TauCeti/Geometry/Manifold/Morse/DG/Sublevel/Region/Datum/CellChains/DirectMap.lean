@@ -1,0 +1,367 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.HomotopyLift
+public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains
+public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap
+public import TauCeti.Topology.PathSpace.Moore.OverMap
+import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Prism
+import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap.Fibration
+
+/-!
+# Functoriality of the DG Morse homology of regions over every commutative ring
+
+Let `W₀` and `W₁` be regions of closed manifolds with maps `φ₀ : W₀ → Y` and `φ₁ : W₁ → Y` to a
+based space, with DG Morse data `D₀` and `D₁` over a commutative ring `k`. A map `W₀ → W₁` over `Y`,
+up to a homotopy or, more flexibly, a family of Moore paths (`TauCeti.MooreOverMap`), should induce
+maps between the DG Morse homologies with coefficients in the DG local systems on `Y`. This file
+constructs these **direct maps** over every commutative ring, when `W₁` is a union of path
+components of a strict sublevel, and proves that they are functorial, depend only on the homotopy
+class of the map over `Y`, and are natural in the DG local system.
+
+## The construction
+
+Choose cell chains `Γ₀` of `D₀` and `Γ₁` of `D₁` (`TauCeti.DGMorseRegionDatum.CellChains`). They
+give maps out of the free left modules twisted by the Barraud–Cornea cocycles,
+
+`K_{D₀} → C_*(θ₀^* P_{y₀} Y)` and `K_{D₁} → C_*(θ₁^* P_{y₀} Y)`,
+
+where `θ₀` and `θ₁` are the evaluation maps of the data, and the second one is a quasi-isomorphism.
+A map `f` over `Y` from `θ₀` to `θ₁` pushes the first target forward to the second. A **direct
+cocycle** (`TauCeti.DGMorseRegionDatum.CellChains.IsDirectCocycle`) is a continuation cocycle
+`K_{D₀} → K_{D₁}` which covers this push-forward up to homotopy. Direct cocycles exist, and are
+unique up to a parametrized cocycle, because `K_{D₀}` is semi-free. The direct map in homology
+(`TauCeti.DGMorseRegionDatum.CellChains.directHomologyMap`) is the map which they all induce.
+
+No transversality is needed, and no orientation of spaces of continuation trajectories: a direct
+cocycle is characterised by its lifting property. When `1` is the only unit of `k`, the continuation
+cocycles given by chains on the spaces of continuation trajectories
+(`TauCeti.DGMorseRegionDatum.DirectMapDatum`) are direct cocycles
+(`TauCeti.DGMorseRegionDatum.DirectMapDatum.isDirectCocycle`). In general the direct map depends on
+the cell chains: over `ℤ`, changing the orientation of an unstable manifold changes signs in it.
+
+## Independence of the datum
+
+For two data of the same map `φ : W → Y`, with different Morse functions, pseudo-gradients,
+evaluation maps and chain systems, the direct maps of the identity are inverse isomorphisms. So the
+DG Morse homology does not depend on the datum, over every commutative ring
+(`TauCeti.DGMorseRegionDatum.nonempty_complexFunctor_comp_homologyFunctor_iso`), as long as the
+chain systems extend to the Latour cells.
+
+## Main definitions
+
+* `TauCeti.DGMorseRegionDatum.evalOverMap`: the map between the evaluation maps of two data induced
+  by a map over `Y`.
+* `TauCeti.DGMorseRegionDatum.CellChains.IsDirectCocycle`: direct cocycles.
+* `TauCeti.DGMorseRegionDatum.CellChains.directHomologyMap`: the direct map in homology.
+* `TauCeti.DGMorseRegionDatum.CellChains.directHomologyIso`: the isomorphism induced by a homotopy
+  equivalence over `Y`.
+
+## Main results
+
+In the namespace `TauCeti.DGMorseRegionDatum.CellChains`:
+
+* `exists_isDirectCocycle`, `IsDirectCocycle.nonempty_parametrizedCocycle`: existence and uniqueness
+  of direct cocycles.
+* `IsDirectCocycle.directHomologyMap_app`: every direct cocycle computes the direct map.
+* `directHomologyMap_eq_of_homotopic`: homotopy invariance.
+* `directHomologyMap_id`, `directHomologyMap_comp`: functoriality.
+
+In the namespace `TauCeti.DGMorseRegionDatum`:
+
+* `DirectMapDatum.isDirectCocycle`: when `1` is the only unit, the continuation cocycle of a direct
+  map datum is a direct cocycle.
+* `nonempty_complexFunctor_comp_homologyFunctor_iso`: independence of the datum.
+
+## References
+
+* J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
+  coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapters 6, 7
+  and 9.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Set
+open scoped ContDiff Manifold
+
+namespace TauCeti.DGMorseRegionDatum
+
+universe uM
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M]
+  [T2Space M] {W₀ : Set M}
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {M' : Type} [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℝ, E') ∞ M']
+  [CompactSpace M'] [T2Space M'] {W₁ : Set M'}
+  {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [FiniteDimensional ℝ E'']
+  {M'' : Type} [TopologicalSpace M''] [ChartedSpace E'' M''] [IsManifold 𝓘(ℝ, E'') ∞ M'']
+  [CompactSpace M''] [T2Space M''] {W₂ : Set M''}
+  {k : Type} [CommRing k] {Y : Type} [TopologicalSpace Y] {y₀ : Y}
+  {φ₀ : C(W₀, Y)} {φ₁ : C(W₁, Y)} {φ₂ : C(W₂, Y)}
+  {D₀ : DGMorseRegionDatum E φ₀ y₀ k} {D₁ : DGMorseRegionDatum E' φ₁ y₀ k}
+  {D₂ : DGMorseRegionDatum E'' φ₂ y₀ k}
+  [DecidablePred (· ∈ W₀)] [DecidablePred (· ∈ W₁)] [DecidablePred (· ∈ W₂)]
+
+variable (D₀ D₁) in
+/-- **The map between evaluation maps** induced by a map `j` over `Y` from `φ₀` to `φ₁`: it has the
+same underlying map `W₀ → W₁`, and follows the homotopy from `φ₀` to the evaluation map of `D₀`
+backwards, then the paths of `j`, then the homotopy from `φ₁` to the evaluation map of `D₁`. -/
+def evalOverMap (j : MooreOverMap φ₀ φ₁) : MooreOverMap D₀.eval D₁.eval :=
+  ((MooreOverMap.ofTrack D₁.evalHomotopy).comp j).comp (.ofTrackSymm D₀.evalHomotopy)
+
+omit [DecidablePred (· ∈ W₀)] [DecidablePred (· ∈ W₁)] in
+variable (D₀ D₁) in
+/-- The map between evaluation maps is a composite along the recorded homotopies. -/
+theorem evalOverMap_def (j : MooreOverMap φ₀ φ₁) :
+    evalOverMap D₀ D₁ j =
+      ((MooreOverMap.ofTrack D₁.evalHomotopy).comp j).comp (.ofTrackSymm D₀.evalHomotopy) :=
+  (rfl)
+
+omit [DecidablePred (· ∈ W₀)] [DecidablePred (· ∈ W₁)] [DecidablePred (· ∈ W₂)] in
+variable (D₀ D₁ D₂) in
+/-- Up to homotopy, the maps between evaluation maps compose: in the middle, the homotopy of `D₁` is
+followed forwards and backwards. -/
+theorem evalOverMap_comp_homotopic (j : MooreOverMap φ₀ φ₁) (j' : MooreOverMap φ₁ φ₂) :
+    ((evalOverMap D₁ D₂ j').comp (evalOverMap D₀ D₁ j)).Homotopic
+      (evalOverMap D₀ D₂ (j'.comp j)) := by
+  have h := (((MooreOverMap.homotopic_ofTrackSymm_comp_ofTrack D₁.evalHomotopy).comp_left
+    (j.comp (.ofTrackSymm D₀.evalHomotopy))).comp_right
+      ((MooreOverMap.ofTrack D₂.evalHomotopy).comp j'))
+  simpa only [evalOverMap, MooreOverMap.comp_assoc, MooreOverMap.id_comp] using h
+
+namespace CellChains
+
+/-- **A direct cocycle** for a map `f` over `Y` between the evaluation maps `θ₀` and `θ₁` of
+`D₀` and `D₁`, and cell chains `Γ₀` and `Γ₁`: a continuation cocycle `ν` between the
+Barraud–Cornea cocycles which is a homotopy lift, along the evaluated chains of `Γ₁`, of the
+push-forward along `f` of the evaluated chains of `Γ₀`. So `ν` covers
+`C_*(θ₀^* P_{y₀} Y) → C_*(θ₁^* P_{y₀} Y)` up to homotopy. -/
+def IsDirectCocycle (Γ₀ : D₀.CellChains) (Γ₁ : D₁.CellChains) (f : MooreOverMap D₀.eval D₁.eval)
+    (ν : ContinuationCocycle D₀.cocycle D₁.cocycle) : Prop :=
+  ν.toRowFinite.IsHomotopyLift (cubicalChainModuleGrading (MoorePathPullback D₁.eval y₀) Unit k)
+    (cubicalChainModuleDifferential (MoorePathPullback D₁.eval y₀) Unit k)
+    (cubicalChainModuleLinearMap k (f.pathMap y₀) ∘ Γ₀.evaluatedChain) Γ₁.evaluatedChain
+
+/-- The push-forward of chains along the map of pulled-back path fibrations, as a map of modules
+over the chains on the Moore loops at the base point. -/
+private def pushforward {D D' X : Type*} [TopologicalSpace D] [TopologicalSpace D']
+    [TopologicalSpace X] {θ₀ : C(D, X)} {θ₁ : C(D', X)} (b : X) (R : Type*) [CommRing R]
+    (f : MooreOverMap θ₀ θ₁) :
+    cubicalChainModule (MoorePathPullback θ₀ b) Unit R →ₗ[loopChainAlgebra X b R]
+      cubicalChainModule (MoorePathPullback θ₁ b) Unit R :=
+  { cubicalChainModuleLinearMap R (f.pathMap b) with
+    map_smul' := cubicalChainModuleLinearMap_smul (f.pathMap b) f.pathMap_smul }
+
+variable {Γ₀ : D₀.CellChains} {Γ₁ : D₁.CellChains} {Γ₂ : D₂.CellChains}
+  {f g : MooreOverMap D₀.eval D₁.eval} {ν ν' : ContinuationCocycle D₀.cocycle D₁.cocycle}
+
+variable (Γ₀ Γ₁ f) in
+/-- **Direct cocycles exist** for every map over `Y` into a sublevel region. -/
+theorem exists_isDirectCocycle (h₁ : D₁.IsSublevelRegion) : ∃ ν, Γ₀.IsDirectCocycle Γ₁ f ν := by
+  have hd (x) : Finsupp.linearCombination (loopChainAlgebra Y y₀ k)
+      (cubicalChainModuleLinearMap k (f.pathMap y₀) ∘ Γ₀.evaluatedChain)
+        (D₀.cocycle.toRowFinite.m x) =
+      cubicalChainModuleDifferential (MoorePathPullback D₁.eval y₀) Unit k
+        ((cubicalChainModuleLinearMap k (f.pathMap y₀) ∘ Γ₀.evaluatedChain) x) := by
+    rw [Function.comp_apply, cubicalChainModuleDifferential_linearMap,
+      ← Γ₀.linearCombination_evaluatedChain x]
+    exact (Finsupp.apply_linearCombination _ (pushforward y₀ k f) _ _).symm
+  obtain ⟨ν, hν⟩ := RowFiniteContinuationCocycle.exists_isHomotopyLift
+    D₀.cocycle.wellFounded_mem_support_toRowFinite
+    (cubicalChainModule_isDGLeftModule (MooreLoopSpace Y y₀) (MoorePathPullback D₁.eval y₀) Unit k)
+    (fun x ↦ cubicalChainModuleLinearMap_mem _ (Γ₀.evaluatedChain_mem x)) Γ₁.evaluatedChain_mem hd
+    (Γ₁.exists_differential_eq_and_linearCombination_add_eq h₁)
+  exact ⟨.ofRowFinite ν, by rwa [IsDirectCocycle, ContinuationCocycle.toRowFinite_ofRowFinite]⟩
+
+/-- **Direct cocycles are unique up to homotopy**: any two for the same map over `Y` and the same
+cell chains are related by a parametrized cocycle. -/
+theorem IsDirectCocycle.nonempty_parametrizedCocycle (h : Γ₀.IsDirectCocycle Γ₁ f ν)
+    (h' : Γ₀.IsDirectCocycle Γ₁ f ν') (h₁ : D₁.IsSublevelRegion) :
+    Nonempty (ParametrizedCocycle ν ν') := by
+  obtain ⟨η⟩ := RowFiniteContinuationCocycle.IsHomotopyLift.nonempty_rowFiniteParametrizedCocycle
+    h h' D₀.cocycle.wellFounded_mem_support_toRowFinite
+    (cubicalChainModule_isDGLeftModule (MooreLoopSpace Y y₀) (MoorePathPullback D₁.eval y₀) Unit k)
+    Γ₁.evaluatedChain_mem (Γ₁.exists_differential_eq_and_linearCombination_add_eq h₁)
+  exact ⟨.ofRowFinite η (by simp) (by simp) (by simp) (by simp)⟩
+
+/-- The identity cocycle is a direct cocycle for the identity. -/
+theorem isDirectCocycle_refl [DecidableEq (criticalPointsIn 𝓘(ℝ, E) D₀.morseFunction W₀)]
+    (Γ₀ : D₀.CellChains) :
+    Γ₀.IsDirectCocycle Γ₀ (.id D₀.eval)
+      (.refl (loopChain_isDGAlgebra Y y₀ k).map_one_eq_zero D₀.cocycle) := by
+  rw [IsDirectCocycle, MooreOverMap.pathMap_id, cubicalChainModuleLinearMap_id,
+    ContinuationCocycle.toRowFinite_refl (loopChain_isDGAlgebra Y y₀ k)]
+  exact RowFiniteContinuationCocycle.isHomotopyLift_refl
+
+/-- **Composites of direct cocycles** are direct cocycles for the composite over `Y`. -/
+theorem IsDirectCocycle.comp (h : Γ₀.IsDirectCocycle Γ₁ f ν) {f' : MooreOverMap D₁.eval D₂.eval}
+    {μ : ContinuationCocycle D₁.cocycle D₂.cocycle} (h' : Γ₁.IsDirectCocycle Γ₂ f' μ) :
+    Γ₀.IsDirectCocycle Γ₂ (f'.comp f) (ν.comp (loopChain_isDGAlgebra Y y₀ k) μ) := by
+  rw [IsDirectCocycle, MooreOverMap.pathMap_comp, ContinuationCocycle.toRowFinite_comp
+    (loopChain_isDGAlgebra Y y₀ k)]
+  have h₁ := RowFiniteContinuationCocycle.IsHomotopyLift.map h (pushforward y₀ k f')
+    (cubicalChainModuleLinearMap_mem (f'.pathMap y₀))
+    (fun y ↦ (cubicalChainModuleDifferential_linearMap (f'.pathMap y₀) y).symm)
+  have h₂ := h₁.comp (cubicalChainModule_isDGLeftModule (MooreLoopSpace Y y₀)
+    (MoorePathPullback D₂.eval y₀) Unit k) h'
+  convert h₂ using 1
+  ext1 x
+  exact (cubicalChainModuleLinearMap_linearMap _ _ _).symm
+
+/-- **Direct cocycles only depend on the homotopy class** of the map over `Y`: a direct cocycle for
+`f` is one for every map over `Y` homotopic to `f`. -/
+theorem IsDirectCocycle.of_homotopic (h : Γ₀.IsDirectCocycle Γ₁ f ν) (hfg : f.Homotopic g) :
+    Γ₀.IsDirectCocycle Γ₁ g ν := by
+  obtain ⟨H, hH⟩ := hfg.exists_homotopy_pathMap y₀
+  have h₀ := (RowFiniteContinuationCocycle.isHomotopyLift_refl_of_homotopy
+    (hA := loopChain_isDGAlgebra Y y₀ k) (T := cubicalChainModulePrismLast k H)
+    (cubicalChainModulePrismLast_smul H hH) (cubicalChainModulePrismLast_mem H)
+    (cubicalChainModuleDifferential_prismLast_add_prismLast_differential H) Γ₀.evaluatedChain_mem
+    Γ₀.linearCombination_evaluatedChain).comp (cubicalChainModule_isDGLeftModule
+      (MooreLoopSpace Y y₀) (MoorePathPullback D₁.eval y₀) Unit k) h
+  rwa [RowFiniteContinuationCocycle.refl_comp] at h₀
+
+/-! ### Direct maps in homology -/
+
+/-- Direct cocycles for homotopic maps over `Y` induce the same maps in homology. -/
+theorem IsDirectCocycle.homologyMap_eq (h : Γ₀.IsDirectCocycle Γ₁ f ν)
+    (h' : Γ₀.IsDirectCocycle Γ₁ g ν') (hfg : f.Homotopic g) (h₁ : D₁.IsSublevelRegion)
+    (𝓕 : DGLocalSystem.{uM} Y y₀ k) (n : ℤ) :
+    HomologicalComplex.homologyMap (ν.continuationHom 𝓕.isDGRightModule) n =
+      HomologicalComplex.homologyMap (ν'.continuationHom 𝓕.isDGRightModule) n := by
+  obtain ⟨η⟩ := (h.of_homotopic hfg).nonempty_parametrizedCocycle h' h₁
+  exact ((η.homotopy 𝓕.isDGRightModule).homologyMap_eq n).symm
+
+variable (Γ₀ Γ₁) in
+/-- **The direct map in DG Morse homology** of a map `j` over `Y` from `φ₀` to `φ₁`, over every
+commutative ring and for given cell chains: the map in homology induced by any direct cocycle for
+the map between evaluation maps induced by `j`. It is natural in the DG local system. -/
+def directHomologyMap (h₁ : D₁.IsSublevelRegion) (f : MooreOverMap φ₀ φ₁) (n : ℤ) :
+    D₀.complexFunctor.{uM} ⋙ HomologicalComplex.homologyFunctor _ _ n ⟶
+      D₁.complexFunctor.{uM} ⋙ HomologicalComplex.homologyFunctor _ _ n :=
+  Functor.whiskerRight
+    (cocycleHom (Γ₀.exists_isDirectCocycle Γ₁ (evalOverMap D₀ D₁ f) h₁).choose) _
+
+variable {j j' : MooreOverMap φ₀ φ₁}
+
+/-- Every direct cocycle computes the direct map in homology. -/
+theorem IsDirectCocycle.directHomologyMap_app (h : Γ₀.IsDirectCocycle Γ₁ (evalOverMap D₀ D₁ j) ν)
+    (h₁ : D₁.IsSublevelRegion) (n : ℤ) (𝓕 : DGLocalSystem.{uM} Y y₀ k) :
+    (Γ₀.directHomologyMap Γ₁ h₁ j n).app 𝓕 =
+      HomologicalComplex.homologyMap (ν.continuationHom 𝓕.isDGRightModule) n := by
+  rw [directHomologyMap, Functor.whiskerRight_app, HomologicalComplex.homologyFunctor_map,
+    cocycleHom_app]
+  exact (Γ₀.exists_isDirectCocycle Γ₁ (evalOverMap D₀ D₁ j) h₁).choose_spec.homologyMap_eq h
+    (.refl _) h₁ 𝓕 n
+
+/-- **Homotopy invariance**: homotopic maps over `Y` have the same direct map in homology. -/
+theorem directHomologyMap_eq_of_homotopic (h₁ : D₁.IsSublevelRegion) (hj : j.Homotopic j')
+    (n : ℤ) : Γ₀.directHomologyMap.{uM} Γ₁ h₁ j n = Γ₀.directHomologyMap Γ₁ h₁ j' n := by
+  ext 𝓕 : 2
+  obtain ⟨ν, hν⟩ := Γ₀.exists_isDirectCocycle Γ₁ (evalOverMap D₀ D₁ j) h₁
+  rw [hν.directHomologyMap_app h₁, (hν.of_homotopic
+    ((hj.comp_right (.ofTrack D₁.evalHomotopy)).comp_left _)).directHomologyMap_app h₁]
+
+/-- The direct map of the identity is the identity. -/
+@[simp]
+theorem directHomologyMap_id (Γ₀ : D₀.CellChains)
+    (h₀ : D₀.IsSublevelRegion) (n : ℤ) :
+    Γ₀.directHomologyMap.{uM} Γ₀ h₀ (.id φ₀) n = 𝟙 _ := by
+  classical
+  ext 𝓕 : 2
+  rw [((isDirectCocycle_refl Γ₀).of_homotopic (g := evalOverMap D₀ D₀ (.id φ₀)) (by
+    simpa [evalOverMap] using
+      (MooreOverMap.homotopic_ofTrack_comp_ofTrackSymm D₀.evalHomotopy).symm)).directHomologyMap_app
+        h₀, ContinuationCocycle.continuationHom_refl]
+  exact HomologicalComplex.homologyMap_id _ _
+
+/-- **Functoriality**: the direct map of a composite over `Y` is the composite of the direct
+maps. -/
+@[reassoc]
+theorem directHomologyMap_comp (h₁ : D₁.IsSublevelRegion) (h₂ : D₂.IsSublevelRegion)
+    (j : MooreOverMap φ₀ φ₁) (j' : MooreOverMap φ₁ φ₂) (n : ℤ) :
+    Γ₀.directHomologyMap.{uM} Γ₁ h₁ j n ≫ Γ₁.directHomologyMap Γ₂ h₂ j' n =
+      Γ₀.directHomologyMap Γ₂ h₂ (j'.comp j) n := by
+  ext 𝓕 : 2
+  obtain ⟨ν, hν⟩ := Γ₀.exists_isDirectCocycle Γ₁ (evalOverMap D₀ D₁ j) h₁
+  obtain ⟨μ, hμ⟩ := Γ₁.exists_isDirectCocycle Γ₂ (evalOverMap D₁ D₂ j') h₂
+  rw [NatTrans.comp_app, hν.directHomologyMap_app h₁, hμ.directHomologyMap_app h₂,
+    ((hν.comp hμ).of_homotopic (evalOverMap_comp_homotopic D₀ D₁ D₂ j j')).directHomologyMap_app h₂,
+    ContinuationCocycle.continuationHom_comp]
+  exact (HomologicalComplex.homologyMap_comp _ _ _).symm
+
+variable (Γ₀ Γ₁) in
+/-- **Homotopy equivalences over `Y` induce isomorphisms in DG Morse homology**, natural in the DG
+local system. -/
+def directHomologyIso (h₀ : D₀.IsSublevelRegion) (h₁ : D₁.IsSublevelRegion)
+    (j : MooreOverMap φ₀ φ₁) (i : MooreOverMap φ₁ φ₀) (hij : (i.comp j).Homotopic (.id φ₀))
+    (hji : (j.comp i).Homotopic (.id φ₁)) (n : ℤ) :
+    D₀.complexFunctor.{uM} ⋙ HomologicalComplex.homologyFunctor _ _ n ≅
+      D₁.complexFunctor.{uM} ⋙ HomologicalComplex.homologyFunctor _ _ n where
+  hom := Γ₀.directHomologyMap Γ₁ h₁ j n
+  inv := Γ₁.directHomologyMap Γ₀ h₀ i n
+  hom_inv_id := by
+    rw [directHomologyMap_comp, directHomologyMap_eq_of_homotopic h₀ hij, directHomologyMap_id]
+  inv_hom_id := by
+    rw [directHomologyMap_comp, directHomologyMap_eq_of_homotopic h₁ hji, directHomologyMap_id]
+
+@[simp]
+theorem directHomologyIso_hom (h₀ : D₀.IsSublevelRegion) (h₁ : D₁.IsSublevelRegion)
+    (j : MooreOverMap φ₀ φ₁) (i : MooreOverMap φ₁ φ₀) (hij : (i.comp j).Homotopic (.id φ₀))
+    (hji : (j.comp i).Homotopic (.id φ₁)) (n : ℤ) :
+    (Γ₀.directHomologyIso.{uM} Γ₁ h₀ h₁ j i hij hji n).hom = Γ₀.directHomologyMap Γ₁ h₁ j n :=
+  (rfl)
+
+@[simp]
+theorem directHomologyIso_inv (h₀ : D₀.IsSublevelRegion) (h₁ : D₁.IsSublevelRegion)
+    (j : MooreOverMap φ₀ φ₁) (i : MooreOverMap φ₁ φ₀) (hij : (i.comp j).Homotopic (.id φ₀))
+    (hji : (j.comp i).Homotopic (.id φ₁)) (n : ℤ) :
+    (Γ₀.directHomologyIso.{uM} Γ₁ h₀ h₁ j i hij hji n).inv = Γ₁.directHomologyMap Γ₀ h₀ i n :=
+  (rfl)
+
+end CellChains
+
+/-- **The cocycle of a direct map datum is a direct cocycle.** When `1` is the only unit of the
+coefficients, let `T` be a direct map datum, with a Morse–Smale map `ψ` and a homotopy `H` from the
+evaluation map of `D₀` to that of `D₁` composed with `ψ`. The continuation cocycle of `T`, given by
+the spaces of continuation trajectories along `ψ`, is a direct cocycle for `ψ` and the tracks of
+`H`, for all cell chains. -/
+theorem DirectMapDatum.isDirectCocycle [Subsingleton kˣ] {g : C(M, M')} {hg : MapsTo g W₀ W₁}
+    {Hj : φ₀.Homotopy (φ₁.comp (g.mapsToRestrict hg))} (T : D₀.DirectMapDatum D₁ Hj)
+    (Γ₀ : D₀.CellChains) (Γ₁ : D₁.CellChains) :
+    Γ₀.IsDirectCocycle Γ₁ (.ofHomotopy _ T.evalHomotopy) T.cocycle := by
+  rw [CellChains.IsDirectCocycle, MooreOverMap.pathMap_ofHomotopy, CellChains.evaluatedChain_def,
+    CellChains.evaluatedChain_def, cocycle_def]
+  exact RowFiniteContinuationCocycle.isHomotopyLift_iff.2 <|
+    D₀.isAdapted.exists_homotopy_mapTrack_evaluatedChain_regionCellEvaluation D₁.isAdapted
+    D₁.isMorse D₀.isSublevelSaturated D₁.isSublevelSaturated D₀.isMorseSmale D₁.isMorseSmale
+    D₀.isMorse D₀.level_ne D₁.level_ne D₀.subset_closure_range_level D₁.subset_closure_range_level
+    T.map T.mapsTo D₀.eval_eq D₁.eval_eq T.evalHomotopy T.continuation.chainSystem
+    Γ₀.cellChainSystem Γ₁.cellChainSystem Unit (T.augment_cellChainSystem_eq_sum Γ₀ Γ₁)
+
+/-- **The DG Morse homology of a region does not depend on the datum**, over every commutative ring:
+let `D` and `D'` be DG Morse data for the same map `φ₀ : W₀ → Y`, for whose Morse functions `W₀` is
+a union of path components of a strict sublevel, and whose chain systems extend to the Latour cells.
+Then their DG Morse homologies are isomorphic, naturally in the DG local system. The isomorphism is
+the direct map of the identity for a choice of cell chains
+(`TauCeti.DGMorseRegionDatum.CellChains.directHomologyIso`). -/
+theorem nonempty_complexFunctor_comp_homologyFunctor_iso {D D' : DGMorseRegionDatum E φ₀ y₀ k}
+    (h : D.IsSublevelRegion) (h' : D'.IsSublevelRegion)
+    (hD : D.isAdapted.ExtendsToLatourCells D.level_ne D.chainSystem)
+    (hD' : D'.isAdapted.ExtendsToLatourCells D'.level_ne D'.chainSystem) (n : ℤ) :
+    Nonempty (D.complexFunctor.{uM} ⋙ HomologicalComplex.homologyFunctor _ _ n ≅
+      D'.complexFunctor.{uM} ⋙ HomologicalComplex.homologyFunctor _ _ n) := by
+  obtain ⟨Γ⟩ := nonempty_cellChains_iff.2 hD
+  obtain ⟨Γ'⟩ := nonempty_cellChains_iff.2 hD'
+  exact ⟨Γ.directHomologyIso Γ' h h' (.id φ₀) (.id φ₀)
+    (by rw [MooreOverMap.id_comp]) (by rw [MooreOverMap.id_comp]) n⟩
+
+end TauCeti.DGMorseRegionDatum
