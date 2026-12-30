@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.Countable
 import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
 import TauCeti.Analysis.Complex.BranchLogRoot
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.OrbifoldTwist
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.RealExtension
@@ -273,8 +274,8 @@ private theorem fderiv_dotProduct_fderiv_halfSqRadii_eq_zero
 
 /-- **Normalization by the kernel torus.** Let `F` be a smooth map into `ℂ^ι` near a point `w₀` of
 the slice, which preserves the standard symplectic forms and has the moment values of the slice.
-Rotating it by smooth angles in the Lie algebra of the kernel torus moves it into the slice, and
-this gives a smooth map `G` near `w₀` which preserves the standard symplectic form. -/
+Rotating it by angles in the Lie algebra of the kernel torus moves it into the slice, and this gives
+a smooth map `G` near `w₀` which preserves the standard symplectic form. -/
 private theorem exists_slice_eq_weightRotation
     {F : EuclideanSpace ℝ A × EuclideanSpace ℝ A → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
     {w₀ : EuclideanSpace ℝ A × EuclideanSpace ℝ A} (hw₀ : halfSqRadii w₀ ∈ sliceRadii i u c b)
@@ -663,12 +664,9 @@ private theorem exists_contDiffAt_eq_apply_slice {A : Set ι} [Fintype A] {b : B
     filter_upwards [(O.isOpen.isOpenMap_subtypeVal _ (hW.preimage hs.continuous)).mem_nhds
       ⟨⟨w₀, hw₀⟩, hW₀, rfl⟩] with _ ⟨w, hw, h⟩
     exact h ▸ ⟨w.property, hw⟩
-  have hFsmooth (x : O) (hx : s x ∈ W) : ContDiffAt ℝ ∞ F x := by
-    have h : ContMDiffAt 𝓘(ℝ, EuclideanSpace ℝ A × EuclideanSpace ℝ A)
-        𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ∞ (F ∘ Subtype.val) x := by
-      rw [hFs]
-      exact (hcoe _).comp x ((hf.contMDiffAt (hW.mem_nhds hx)).comp x (hs x))
-    exact (contMDiffAt_subtype_iff.1 h).contDiffAt
+  have hFsmooth (x : O) (hx : s x ∈ W) : ContDiffAt ℝ ∞ F x :=
+    (ContMDiffAt.extend_subtypeVal
+      ((hcoe _).comp x ((hf.contMDiffAt (hW.mem_nhds hx)).comp x (hs x))) 0).contDiffAt
   refine ⟨F, hnear.mono fun w ⟨hw, hwW⟩ ↦ hFsmooth ⟨w, hw⟩ hwW, ?_, hnear.mono fun w ⟨hw, hwW⟩ ↦
     ⟨s ⟨w, hw⟩, hwW, rfl, (Function.extend_val_apply (g := Subtype.val ∘ f ∘ s) hw).symm⟩⟩
   filter_upwards [hnear] with w ⟨hw, hwW⟩ v v'

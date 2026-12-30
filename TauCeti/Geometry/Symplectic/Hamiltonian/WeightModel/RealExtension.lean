@@ -7,18 +7,19 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.RealExtension
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
+public import TauCeti.Geometry.Symplectic.Standard.RealExtension
 
 /-!
 # Real extensions of complex coordinates in the weight model
 
 Let `A` be a set of indices. For a function `r : ℂ^A → ℝ^ι`, the real extension of `w ∈ ℂ^A` by `r`
 is the point of `ℂ^ι` whose coordinates in `A` are those of `w` and whose coordinates outside `A`
-are the real numbers `r_j(w)` (`TauCeti.realExtension`). Since the new coordinates have no imaginary
-part, they do not contribute to the standard symplectic form `Σ_j dq_j ∧ dp_j`: for every
-differentiable `r`, the map `w ↦ realExtension r w` pulls the standard form of `ℂ^ι` back to that of
-`ℂ^A` (`TauCeti.stdSymplecticForm_fderiv_realExtension`). It also intertwines the rotations of `ℂ^A`
-with those of the coordinates of `ℂ^ι` in `A`, when `r` is invariant
-(`TauCeti.realExtension_weightRotation`).
+are the real numbers `r_j(w)` (`TauCeti.realExtension`). For every differentiable `r`, it pulls the
+standard symplectic form of `ℂ^ι` back to that of `ℂ^A`
+(`TauCeti.stdSymplecticForm_fderiv_realExtension`). This file computes its half squared radii, and
+shows that it intertwines the rotations of `ℂ^A` with those of the coordinates of `ℂ^ι` in `A`, when
+`r` is invariant (`TauCeti.realExtension_weightRotation`). It also reads the weight model moment map
+in the coordinates in `A`, when the weights outside `A` vanish (`TauCeti.weightMomentMap_comp_eq`).
 
 Some maps of this form are slices for the kernel torus on the level sets of Delzant's construction.
 Suppose that the normals of the facets in `A` form a basis. Then the coordinates in `A` of a point
@@ -35,11 +36,11 @@ the angles outside `A` of an element of its Lie algebra can be prescribed.
   extensions with prescribed half squared radii.
 * `TauCeti.halfSqRadii_coordRestrict`, `TauCeti.coordRestrict_weightRotation`: the half squared
   radii of the coordinates in `A`, and their rotations.
-* `TauCeti.stdSymplecticForm_coordRestrict`: the standard form of two vectors with no imaginary part
-  outside `A` is that of their coordinates in `A`.
-* `TauCeti.stdSymplecticForm_realExtension`, `TauCeti.stdSymplecticForm_fderiv_realExtension`:
-  real extensions are symplectic.
 * `TauCeti.realExtension_weightRotation`: real extensions by invariant functions are equivariant.
+* `TauCeti.weightMomentMap_comp_eq`: the weight model moment map composed with a linear map is that
+  of the composed weights in `s`, read in the coordinates in `s`, when the others vanish.
+* `TauCeti.range_weightMomentMap_of_forall_notMem_eq_zero`: dropping zero weights does not change
+  the moment image.
 
 ## References
 
@@ -51,7 +52,7 @@ public section
 
 noncomputable section
 
-open Real
+open Real Set
 
 namespace TauCeti
 
@@ -73,18 +74,6 @@ theorem coordRestrict_weightRotation (θ : ι → ℝ) (x : EuclideanSpace ℝ �
     coordRestrict A (weightRotation θ x) =
       weightRotation (fun j : A ↦ θ j) (coordRestrict A x) := by
   ext j <;> simp
-
-/-- The standard symplectic form of two vectors of `ℂ^ι` whose coordinates outside `A` are real is
-that of their coordinates in `A`. -/
-theorem stdSymplecticForm_coordRestrict {x y : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
-    (hx : ∀ j ∉ A, x.2 j = 0) (hy : ∀ j ∉ A, y.2 j = 0) :
-    stdSymplecticForm (coordRestrict A x) (coordRestrict A y) = stdSymplecticForm x y := by
-  have hsplit (f : ι → ℝ) (hf : ∀ j ∉ A, f j = 0) : ∑ j : A, f j = ∑ j, f j :=
-    Fintype.sum_of_injective _ Subtype.val_injective _ _ (by simpa using hf) fun _ ↦ rfl
-  simp only [stdSymplecticForm_apply, PiLp.inner_apply, RCLike.inner_apply, conj_trivial,
-    coordRestrict_apply_fst, coordRestrict_apply_snd]
-  rw [hsplit (fun j ↦ y.2 j * x.1 j) fun j hj ↦ by rw [hy j hj, zero_mul],
-    hsplit (fun j ↦ y.1 j * x.2 j) fun j hj ↦ by rw [hx j hj, mul_zero]]
 
 end Restrict
 
@@ -119,50 +108,49 @@ theorem halfSqRadii_realExtension_sqrt_add
   · rw [halfSqRadii_realExtension_of_notMem _ _ hj, Real.sq_sqrt (by linarith [hc j hj])]
     ring
 
-section Symplectic
-
-variable [Fintype ι] [Fintype A]
-
-/-- **Real extensions preserve the standard symplectic form** of `ℂ^A`; in particular the extension
-by zero does. -/
-theorem stdSymplecticForm_realExtension
-    (r r' : EuclideanSpace ℝ A × EuclideanSpace ℝ A → ι → ℝ)
-    (z w : EuclideanSpace ℝ A × EuclideanSpace ℝ A) :
-    stdSymplecticForm (realExtension r z) (realExtension r' w) = stdSymplecticForm z w := by
-  rw [← stdSymplecticForm_coordRestrict (fun _ ↦ realExtension_snd_of_notMem r z)
-    fun _ ↦ realExtension_snd_of_notMem r' w, coordRestrict_realExtension,
-    coordRestrict_realExtension]
-
-/-- **Real extensions are symplectic.** The differential of `w ↦ realExtension r w` pulls the
-standard symplectic form of `ℂ^ι` back to that of `ℂ^A`: the coordinates outside `A` are real, so
-they contribute nothing. -/
-theorem stdSymplecticForm_fderiv_realExtension (hd : DifferentiableAt ℝ (realExtension r) w)
-    (a b : EuclideanSpace ℝ A × EuclideanSpace ℝ A) :
-    stdSymplecticForm (fderiv ℝ (realExtension r) w a) (fderiv ℝ (realExtension r) w b) =
-      stdSymplecticForm a b := by
-  -- The coordinates in `A` of the derivative are the identity, and those outside `A` are real.
-  have h₁ (a) : coordRestrict A (fderiv ℝ (realExtension r) w a) = a := by
-    have h := (coordRestrict A).hasFDerivAt.comp w hd.hasFDerivAt
-    rw [show coordRestrict A ∘ realExtension r = id from
-      funext (coordRestrict_realExtension r)] at h
-    exact congrArg (· a) (h.unique (hasFDerivAt_id w))
-  have h₀ (a) (j : ι) (hj : j ∉ A) : (fderiv ℝ (realExtension r) w a).2 j = 0 := by
-    have h := ((PiLp.proj 2 (fun _ ↦ ℝ) j).comp (.snd ℝ (EuclideanSpace ℝ ι)
-      (EuclideanSpace ℝ ι))).hasFDerivAt.comp w hd.hasFDerivAt
-    exact congrArg (· a) ((h.congr_of_eventuallyEq (.of_forall fun w ↦
-      (realExtension_snd_of_notMem r w hj).symm)).unique (hasFDerivAt_const 0 w))
-  rw [← stdSymplecticForm_coordRestrict (h₀ a) (h₀ b), h₁, h₁]
-
 /-- **Real extensions by invariant functions are equivariant**: if the real coordinates outside `A`
 are the same for `w` and its rotation by the angles `θ`, then rotating `w` by `θ` rotates its real
 extension by `θ` in `A`, and by `0` outside `A`. -/
-theorem realExtension_weightRotation {θ : A → ℝ}
+theorem realExtension_weightRotation [Fintype ι] [Fintype A] {θ : A → ℝ}
     (hr : ∀ j ∉ A, r (weightRotation θ w) j = r w j) :
     realExtension r (weightRotation θ w) =
       weightRotation (Function.extend Subtype.val θ 0) (realExtension r w) := by
   ext j <;> by_cases hj : j ∈ A <;>
     simp [hj, hr, Function.extend_val_apply]
 
-end Symplectic
+/-! ### Coordinates on a set of planes -/
+
+section Coordinates
+
+variable [Fintype ι] {𝔱 : Type*} [NormedAddCommGroup 𝔱] [NormedSpace ℝ 𝔱] (s : Set ι) [Fintype s]
+
+/-- The weight model moment map only sees the coordinates of nonzero weight: if `r` is a continuous
+linear map with `βₖ ∘ r = 0` for `k ∉ s`, then `μ_β` composed with `r` is the weight model moment
+map of the weights `βₖ ∘ r`, `k ∈ s`, read in the coordinates `zₖ`, `k ∈ s`. -/
+theorem weightMomentMap_comp_eq {𝔥 : Type*} [NormedAddCommGroup 𝔥] [NormedSpace ℝ 𝔥]
+    {β : ι → StrongDual ℝ 𝔥} (r : 𝔱 →L[ℝ] 𝔥) (hs : ∀ k ∉ s, (β k).comp r = 0)
+    (v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    (weightMomentMap β v).comp r =
+      weightMomentMap (fun k : s ↦ (β k).comp r) (coordRestrict s v) := by
+  ext ξ
+  simp only [ContinuousLinearMap.comp_apply, weightMomentMap_apply, coordRestrict_apply_fst,
+    coordRestrict_apply_snd]
+  have h0 (k) (hk : k ∉ s) : β k (r ξ) = 0 := congr($(hs k hk) ξ)
+  rw [Fintype.sum_of_injective ((↑) : s → ι) Subtype.val_injective _
+    (fun k ↦ (β k) (r ξ) * (v.1 k ^ 2 + v.2 k ^ 2)) (fun k hk ↦ ?_) fun _ ↦ rfl]
+  simp [h0 k (by simpa using hk)]
+
+/-- **Dropping the zero weights.** If `βₖ = 0` for `k ∉ s`, the weight model of the weights `βₖ`,
+`k ∈ s`, has the same moment image as the weight model of all the `βₖ`. -/
+theorem range_weightMomentMap_of_forall_notMem_eq_zero {β : ι → StrongDual ℝ 𝔱}
+    (hs : ∀ k ∉ s, β k = 0) :
+    range (weightMomentMap fun k : s ↦ β k) = range (weightMomentMap β) := by
+  have h (v) : weightMomentMap β v = weightMomentMap (fun k : s ↦ β k) (coordRestrict s v) := by
+    simpa using weightMomentMap_comp_eq s (ContinuousLinearMap.id ℝ 𝔱) (by simpa using hs) v
+  ext ν
+  exact ⟨fun ⟨z, hz⟩ ↦ ⟨realExtension 0 z, by rw [h, coordRestrict_realExtension, hz]⟩,
+    fun ⟨v, hv⟩ ↦ ⟨coordRestrict s v, by rw [← h, hv]⟩⟩
+
+end Coordinates
 
 end TauCeti

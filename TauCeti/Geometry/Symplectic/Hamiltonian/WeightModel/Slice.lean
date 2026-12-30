@@ -110,9 +110,6 @@ the weight normal form at a fixed point.
 * `TauCeti.map_nhds_eq_nhdsWithin_vadd_add_range_weightMomentMap`,
   `TauCeti.map_nhds_eq_nhdsWithin_apply_vadd_add_range_weightMomentMap`: the germ of its image is
   the germ of the local cone, which at a point of the zero section has its vertex there.
-* `TauCeti.range_prod_coordRestrict_eq_top`: the derivative of slice coordinates
-  `(Q ∘ D, (zₖ)_{k ∈ s})` is onto when `Q` maps the annihilator of the image of `i` onto its
-  target, and `D` is onto that annihilator and does not see the coordinates in `s`.
 * `TauCeti.fderiv_apply_eq_zero_of_mem_coordSubmodule`: the derivative of a map whose germ is
   invariant under a half-turn of each coordinate in `s` vanishes on the vectors supported in `s`.
 * `TauCeti.fderiv_apply_eq_zero_of_comp_weightRotation_eventuallyEq`: the derivative at `0` of a map
@@ -128,8 +125,6 @@ the weight normal form at a fixed point.
   the annihilator of the image of `i` plus the cone of the `-βₖ ∘ r`; more generally, the
   annihilator of the image of `i` plus the cone of any weights `-αₖ ∈ 𝔱*` is the set of `ν` with
   `ν ∘ i` in the cone of the `-αₖ ∘ i` (`TauCeti.coe_ker_precomp_add_range_weightMomentMap_comp`).
-* `TauCeti.range_weightMomentMap_of_forall_notMem_eq_zero`: dropping zero weights does not change
-  the moment image.
 
 ## References
 
@@ -204,41 +199,6 @@ theorem isPreconnected_prod_inter_preimage_add_weightMomentMap {U : Set (StrongD
     exact ⟨x, ⟨⟨by rwa [hax], by rw [hax]; exact a.property⟩, hx⟩, hax, rfl⟩
   · rintro ⟨x, ⟨⟨hxU, hxA⟩, hx⟩, rfl, rfl⟩
     exact ⟨(⟨_, hxA⟩, x), ⟨⟨hxU, hx⟩, sub_add_cancel _ _⟩, rfl⟩
-
-/-! ### Coordinates on a set of planes -/
-
-section Coordinates
-
-variable (s : Set ι) [Fintype s]
-
-/-- The weight model moment map only sees the coordinates of nonzero weight: if `r` is a continuous
-linear map with `βₖ ∘ r = 0` for `k ∉ s`, then `μ_β` composed with `r` is the weight model moment
-map of the weights `βₖ ∘ r`, `k ∈ s`, read in the coordinates `zₖ`, `k ∈ s`. -/
-theorem weightMomentMap_comp_eq {𝔥 : Type*} [NormedAddCommGroup 𝔥] [NormedSpace ℝ 𝔥]
-    {β : ι → StrongDual ℝ 𝔥} (r : 𝔱 →L[ℝ] 𝔥) (hs : ∀ k ∉ s, (β k).comp r = 0)
-    (v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
-    (weightMomentMap β v).comp r =
-      weightMomentMap (fun k : s ↦ (β k).comp r) (coordRestrict s v) := by
-  ext ξ
-  simp only [ContinuousLinearMap.comp_apply, weightMomentMap_apply, coordRestrict_apply_fst,
-    coordRestrict_apply_snd]
-  have h0 (k) (hk : k ∉ s) : β k (r ξ) = 0 := congr($(hs k hk) ξ)
-  rw [Fintype.sum_of_injective ((↑) : s → ι) Subtype.val_injective _
-    (fun k ↦ (β k) (r ξ) * (v.1 k ^ 2 + v.2 k ^ 2)) (fun k hk ↦ ?_) fun _ ↦ rfl]
-  simp [h0 k (by simpa using hk)]
-
-/-- **Dropping the zero weights.** If `βₖ = 0` for `k ∉ s`, the weight model of the weights `βₖ`,
-`k ∈ s`, has the same moment image as the weight model of all the `βₖ`. -/
-theorem range_weightMomentMap_of_forall_notMem_eq_zero {β : ι → StrongDual ℝ 𝔱}
-    (hs : ∀ k ∉ s, β k = 0) :
-    range (weightMomentMap fun k : s ↦ β k) = range (weightMomentMap β) := by
-  have h (v) : weightMomentMap β v = weightMomentMap (fun k : s ↦ β k) (coordRestrict s v) := by
-    simpa using weightMomentMap_comp_eq s (ContinuousLinearMap.id ℝ 𝔱) (by simpa using hs) v
-  ext ν
-  exact ⟨fun ⟨z, hz⟩ ↦ ⟨realExtension 0 z, by rw [h, coordRestrict_realExtension, hz]⟩,
-    fun ⟨v, hv⟩ ↦ ⟨coordRestrict s v, by rw [← h, hv]⟩⟩
-
-end Coordinates
 
 /-! ### Coordinate subspaces -/
 
@@ -569,31 +529,6 @@ private theorem dualRestrict_apply (j : 𝔥 →L[ℝ] 𝔱) (ν : StrongDual �
   rfl
 
 omit [Fintype ι] [FiniteDimensional ℝ 𝔱] in
-/-- **The derivative of slice coordinates is onto.** Let `D` be onto the annihilator of the image
-of `i` and vanish on the vectors supported in `s`, and let `Q` map that annihilator onto `W`. Then
-`v ↦ (Q (D v), (zₖ)_{k ∈ s})` is onto. -/
-theorem range_prod_coordRestrict_eq_top {W : Type*} [AddCommGroup W] [Module ℝ W]
-    [TopologicalSpace W] {i : 𝔥 →L[ℝ] 𝔱} {Q : StrongDual ℝ 𝔱 →L[ℝ] W}
-    (hQ : ∀ w, ∃ ν : StrongDual ℝ 𝔱, ν.comp i = 0 ∧ Q ν = w) {s : Set ι}
-    {D : (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) →L[ℝ] StrongDual ℝ 𝔱}
-    (hrange : ∀ ν : StrongDual ℝ 𝔱, ν.comp i = 0 → ∃ v, D v = ν)
-    (hvan : ∀ w : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι,
-      (∀ k ∉ s, w.1 k = 0 ∧ w.2 k = 0) → D w = 0) :
-    ((Q.comp D).prod (coordRestrict s)).range = ⊤ := by
-  rw [LinearMap.range_eq_top]
-  rintro ⟨l, z⟩
-  obtain ⟨ν, hν, rfl⟩ := hQ l
-  obtain ⟨v, hv⟩ := hrange ν hν
-  have h0 (z) : D (realExtension 0 z) = 0 :=
-    hvan _ fun _ hk ↦ ⟨realExtension_fst_of_notMem 0 z hk, realExtension_snd_of_notMem 0 z hk⟩
-  -- Correct `v` on the coordinates in `s`, which `D` does not see.
-  refine ⟨v - realExtension 0 (coordRestrict s v) + realExtension 0 z, ?_⟩
-  rw [map_add, map_sub]
-  refine Prod.ext ?_ ?_
-  · simp [h0, hv]
-  · simp
-
-omit [Fintype ι] [FiniteDimensional ℝ 𝔱] in
 /-- The derivative of the slice coordinates `(a, z)` is onto `(ker r)* × ℂ^s`: the covector part
 `D` is onto the annihilator of the image of `i` and vanishes on the vectors supported in `s`. -/
 private theorem range_prod_eq_top {i : 𝔥 →L[ℝ] 𝔱} {r : 𝔱 →L[ℝ] 𝔥}
@@ -604,8 +539,11 @@ private theorem range_prod_eq_top {i : 𝔥 →L[ℝ] 𝔱} {r : 𝔱 →L[ℝ] 
       (∀ k ∉ s, w.1 k = 0 ∧ w.2 k = 0) → D w = 0) :
     (((dualRestrict r.ker.subtypeL).comp D).prod (coordRestrict s)).range = ⊤ := by
   set e := ContinuousLinearMap.kerPrecompEquivOfLeftInverse ℝ i r hr
-  refine range_prod_coordRestrict_eq_top (i := i) (fun l ↦ ⟨e.symm l,
-    LinearMap.mem_ker.1 (e.symm l).property, ?_⟩) hrange hvan
+  refine range_prod_coordRestrict_eq_top (fun l ↦ ?_) fun w hw ↦ by
+    rw [ContinuousLinearMap.comp_apply, hvan w hw, map_zero]
+  obtain ⟨v, hv⟩ := hrange (e.symm l) (LinearMap.mem_ker.1 (e.symm l).property)
+  refine ⟨v, ?_⟩
+  rw [ContinuousLinearMap.comp_apply, hv]
   ext m
   simp [dualRestrict_apply, e]
 

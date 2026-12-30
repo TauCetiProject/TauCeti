@@ -55,9 +55,10 @@ map `k : E* → E`. A smooth such gradient on an open set `W` can be cut off to 
 (`TauCeti.exists_contDiff_forall_hasFDerivAt_eqOn_of_isClosed`), by cutting off the potential `F`
 (`ContDiffOn.exists_contDiff_eventuallyEq_on_isClosed`). Translating the argument of such a
 gradient `k = ∇F` gives the gradient of the translate of `F`
-(`TauCeti.contDiffOn_and_hasFDerivAt_comp_sub`). For vectors `b_j ∈ E` and offsets `c_j`, a function
-`f` with partial derivatives `a_j` gives the function `y ↦ f ((y b_j - c_j)_j)` on `E*` with
-gradient `∑ⱼ aⱼ bⱼ` (`TauCeti.hasFDerivAt_comp_apply_sub`).
+(`TauCeti.contDiffOn_and_hasFDerivAt_comp_sub`). For vectors `b_j ∈ E` and offsets `c_j`, if `f` is
+Fréchet differentiable at the point `(y b_j - c_j)_j`, with partial derivatives `a_j` there, then
+the function `y ↦ f ((y b_j - c_j)_j)` on `E*` has gradient `∑ⱼ aⱼ bⱼ` at `y`
+(`TauCeti.hasFDerivAt_comp_apply_sub`).
 
 ## References
 
