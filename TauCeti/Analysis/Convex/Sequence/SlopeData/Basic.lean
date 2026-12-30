@@ -337,6 +337,14 @@ theorem heights_map (f : Γ →+o Γ') (n : ℕ) :
   simp only [heights, map_start, map_initialHeight, map_slope]
   split_ifs <;> simp [map_sum]
 
+/-- Truncation commutes with changing the value monoid. -/
+@[simp]
+theorem truncate_map (f : Γ →+o Γ') (n : ℕ) :
+    (d.map f).truncate n = (d.truncate n).map f := by
+  apply FiniteSlopeData.ext_of_slope (by simp) (by simp) (by simp)
+  intro i
+  simp
+
 end AddCommMonoid
 
 /-- Infinite slope data is determined by the heights it represents: the starting index, the

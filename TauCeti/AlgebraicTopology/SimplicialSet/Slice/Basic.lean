@@ -138,6 +138,17 @@ lemma objEquiv_map_coe {n m : SimplexCategoryᵒᵖ} (f : n ⟶ m) (σ : (slice 
         :=
   (rfl)
 
+/-- The faces of the slice act on a simplex `σ : Δ[n + 1] ⋆ K ⟶ C` by precomposition with the
+faces of `Δ[n + 1]`. -/
+-- `dsimp%` reduces `(op ⦋n⦌).unop` in the implicit types, as `simp` does before it uses the lemma.
+@[simp]
+lemma objEquiv_δ_coe {n : ℕ} (j : Fin (n + 2)) (σ : (slice p) _⦋n + 1⦌) :
+    dsimp% only (objEquiv ((slice p).δ j σ)).val =
+      join.map (stdSimplex.δ j) (𝟙 K) ≫ (objEquiv σ).val := by
+  rw [SimplicialObject.δ_def]
+  -- `stdSimplex.δ j` is `stdSimplex.map (SimplexCategory.δ j)` by definition.
+  exact objEquiv_map_coe _ σ
+
 variable (p) in
 /-- The projection `C_{/p} ⟶ C`, restricting a simplex `Δ[n] ⋆ K ⟶ C` of the slice to `Δ[n]`. -/
 def π : slice p ⟶ C where
@@ -538,6 +549,14 @@ lemma restrictionMap_fst (i : L ⟶ K) (p : X ⟶ S) (σ : K ⟶ X) :
 lemma restrictionMap_snd (i : L ⟶ K) (p : X ⟶ S) (σ : K ⟶ X) :
     restrictionMap i p σ ≫ Limits.pullback.snd _ _ = map (𝟙 K) p (by simp) :=
   Limits.pullback.lift_snd _ _ _
+
+/-- Restriction along an isomorphism of indexing simplicial sets is an isomorphism. -/
+instance isIso_restrictionMap_of_isIso_left (i : L ⟶ K) [IsIso i] (p : X ⟶ S) (σ : K ⟶ X) :
+    IsIso (restrictionMap i p σ) := by
+  have : IsIso (restrictionMap i p σ ≫ Limits.pullback.fst _ _) := by
+    rw [restrictionMap_fst]
+    infer_instance
+  exact IsIso.of_isIso_comp_right _ (Limits.pullback.fst _ _)
 
 /-- For an isomorphism `p`, the map `SSet.slice.restrictionMap i p σ` is an isomorphism. -/
 instance isIso_restrictionMap (i : L ⟶ K) (p : X ⟶ S) [IsIso p] (σ : K ⟶ X) :

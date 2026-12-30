@@ -22,10 +22,14 @@ condition checked at the points of `K^σ` gives an identity in `k[X_σ]`.
 
 * `MvPolynomial.zeroLocus_radical`: an ideal of `k[X_σ]` and its radical have the same zeros in
   `K^σ`.
+* `MvPolynomial.mem_zeroLocus_iff_le_ker_aeval`, `MvPolynomial.mem_zeroLocus_iff_le_ker_eval`: a
+  point is a zero of an ideal exactly when the ideal lies in the kernel of evaluation at it.
 * `MvPolynomial.zeroLocus_eq_empty_iff`: an ideal of `k[X_σ]` has no zero in `K^σ` exactly when it
   is the unit ideal.
 * `MvPolynomial.span_eq_top_iff_forall_exists_aeval_ne_zero`: a set of polynomials generates the
   unit ideal exactly when they have no common zero in `K^σ`.
+* `MvPolynomial.mem_of_forall_aeval_eq_zero_of_notMem`: a polynomial vanishing on the part of the
+  zero locus of a prime `q` where some `f ∉ q` does not vanish lies in `q`.
 * `Ideal.exists_mem_zeroLocus_of_isMaximal`: over an algebraically closed field,
   reduction to an integral residue field is evaluation at a point of the zero locus.
 * `Ideal.exists_mem_zeroLocus_comap_eq_vanishingIdeal`: over an algebraically closed field, a
@@ -142,6 +146,19 @@ theorem zeroLocus_radical {k K σ : Type*} [Field k] [Field K] [Algebra k K]
   (zeroLocus_anti_mono Ideal.le_radical).antisymm fun _ hx _ ⟨n, hn⟩ ↦
     IsNilpotent.eq_zero ⟨n, by rw [← map_pow]; exact hx _ hn⟩
 
+/-- A point lies in the zero locus of an ideal exactly when the ideal lies in the kernel of
+evaluation at the point. -/
+theorem mem_zeroLocus_iff_le_ker_aeval {k K σ : Type*} [Field k] [Field K] [Algebra k K]
+    {I : Ideal (MvPolynomial σ k)} {x : σ → K} :
+    x ∈ zeroLocus K I ↔ I ≤ RingHom.ker (aeval (R := k) x : MvPolynomial σ k →+* K) :=
+  ⟨fun hx p hp ↦ RingHom.mem_ker.mpr (hx p hp), fun h _ hp ↦ RingHom.mem_ker.mp (h hp)⟩
+
+/-- A point of `K^σ` lies in the zero locus of an ideal of `K[X_σ]` exactly when the ideal lies in
+the kernel of evaluation at the point. -/
+theorem mem_zeroLocus_iff_le_ker_eval {K σ : Type*} [Field K] {I : Ideal (MvPolynomial σ K)}
+    {x : σ → K} : x ∈ zeroLocus K I ↔ I ≤ RingHom.ker (eval x) := by
+  rw [mem_zeroLocus_iff_le_ker_aeval, coe_aeval_eq_eval]
+
 variable {k K σ : Type*} [Field k] [Field K] [Algebra k K] [IsAlgClosed K] [Finite σ]
 
 /-- **The weak Nullstellensatz**: for an algebraically closed extension `K` of `k`, an ideal of
@@ -158,5 +175,20 @@ theorem span_eq_top_iff_forall_exists_aeval_ne_zero {S : Set (MvPolynomial σ k)
     Ideal.span S = ⊤ ↔ ∀ x : σ → K, ∃ p ∈ S, aeval x p ≠ 0 := by
   rw [← zeroLocus_eq_empty_iff (K := K), zeroLocus_span, Set.eq_empty_iff_forall_notMem]
   simp
+
+/-- **Vanishing on the part of a zero locus off a hypersurface**: for an algebraically closed
+extension `K` of `k`, a prime `q` of `k[X_σ]` and `f ∉ q`, a polynomial vanishing at the points of
+the zero locus of `q` in `K^σ` where `f` does not vanish lies in `q`. Its product with `f` vanishes
+on the whole zero locus, so it lies in `q` by the Nullstellensatz. -/
+theorem mem_of_forall_aeval_eq_zero_of_notMem {q : Ideal (MvPolynomial σ k)} [q.IsPrime]
+    {f : MvPolynomial σ k} (hf : f ∉ q) {P : MvPolynomial σ k}
+    (h : ∀ x ∈ zeroLocus K q, aeval x f ≠ 0 → aeval x P = 0) : P ∈ q := by
+  have hmem : f * P ∈ vanishingIdeal k (zeroLocus K q) := fun x hx ↦ by
+    rw [map_mul]
+    by_cases hx0 : aeval x f = 0
+    · rw [hx0, zero_mul]
+    · rw [h x hx hx0, mul_zero]
+  rw [vanishingIdeal_zeroLocus_eq_radical, Ideal.IsPrime.radical inferInstance] at hmem
+  exact (Ideal.IsPrime.mem_or_mem inferInstance hmem).resolve_left hf
 
 end MvPolynomial

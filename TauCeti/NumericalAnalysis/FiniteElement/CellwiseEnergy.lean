@@ -9,11 +9,10 @@ public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 public import TauCeti.Analysis.Sobolev.W1p.Restriction
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
 import Mathlib.Algebra.Order.Chebyshev
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.NumericalAnalysis.FiniteElement.SobolevSeminorm
 
 /-!
 # Cellwise sums of energies on a simplicial mesh
@@ -62,15 +61,7 @@ theorem norm_sq_eq_sum_of_ae_eq [NeZero d] {F : Type*} [NormedAddCommGroup F]
     (g : ∀ i, Lp F 2 (volume.restrict ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin d)))))
     (hg : ∀ i, g i =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)] f) :
     ‖f‖ ^ 2 = ∑ i, ‖g i‖ ^ 2 := by
-  have hμ := M.restrict_domainOpens.trans M.restrict_domain
-  have hi := (Lp.memLp f).integrable_norm_pow two_ne_zero
-  rw [← Lp.integral_norm_sq_eq_norm_sq]
-  simp only [hμ] at hi ⊢
-  rw [integral_sum_measure hi, tsum_fintype]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
-    ← (M.cell i).coe_cellOpen, ← Lp.integral_norm_sq_eq_norm_sq]
-  exact integral_congr_ae ((hg i).symm.fun_comp fun y ↦ ‖y‖ ^ 2)
+  simpa using M.norm_rpow_eq_sum_of_ae_eq two_ne_zero ENNReal.ofNat_ne_top f g hg
 
 /-- On a mesh of positive dimension, the squared `L²` norm of the value of a function in
 `W^{1,2}` of the open mesh domain is the sum of those of its restrictions to the open cells. -/
@@ -159,17 +150,13 @@ theorem energyFormH1_zero_zero_eq_sum_setIntegral
       ← Affine.Simplex.coe_cellOpen]
     filter_upwards [ae_restrict_mem (M.cell i).cellOpen.isOpen.measurableSet] with x hx
     rw [hAD i x hx]
-  have hint : Integrable
+  have hint : IntegrableOn
       (fun x ↦ ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (A x) (W1p.gradient w x), W1p.gradient v x⟫)
-      (Measure.sum fun i ↦ volume.restrict (M.cell i).closedInterior) :=
-    M.restrict_domain ▸ M.integrableOn_domain_iff.2 fun i ↦
+      M.domain :=
+    M.integrableOn_domain_iff.2 fun i ↦
       (M.integrable_inner_toEuclideanCLM_gradient i (D i) w v).congr (hae i).symm
-  have hμ := congrArg (fun μ ↦ ∫ x,
-    ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (A x) (W1p.gradient w x), W1p.gradient v x⟫ ∂μ)
-    (M.restrict_domainOpens.trans M.restrict_domain)
-  rw [energyFormH1_zero_zero_eq_setIntegral_inner]
-  refine hμ.trans ?_
-  rw [integral_sum_measure hint, tsum_fintype]
+  rw [energyFormH1_zero_zero_eq_setIntegral_inner,
+    M.setIntegral_domainOpens_eq_sum (hint.mono_set M.domainOpens_subset_domain)]
   exact Finset.sum_congr rfl fun i _ ↦ integral_congr_ae (hae i)
 
 /-- The energy form of a cellwise constant coefficient field is subtractive in its left

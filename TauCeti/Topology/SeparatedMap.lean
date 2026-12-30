@@ -50,6 +50,15 @@ public section
 
 open Filter Topology
 
+/-- Two points in a fibre of a separated map agree if they have a common generalization. -/
+theorem IsSeparatedMap.eq_of_specializes {X Y : Type*} [TopologicalSpace X] {f : X → Y}
+    (sep : IsSeparatedMap f) {e x y : X} (hx : e ⤳ x) (hy : e ⤳ y) (h : f x = f y) :
+    x = y := by
+  let p : f.Pullback f := ⟨(x, y), h⟩
+  have hp : toPullbackDiag f e ⤳ p :=
+    (subtype_specializes_iff _ _).mpr (hx.prod hy)
+  exact hp.mem_closed (isSeparatedMap_iff_isClosed_diagonal.mp sep) rfl
+
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] [T2Space Y] {f : X → Y}
 
 /-- The source of a continuous separated map to a Hausdorff space is Hausdorff. -/

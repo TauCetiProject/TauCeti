@@ -42,7 +42,13 @@ Connes' operator.
 
 * `TauCeti.quasiIso_hochschildShuffle`: the shuffle map is a quasi-isomorphism.
 * `TauCeti.hochschildShuffle_naturality`: the shuffle map is natural in both algebras.
+* `TauCeti.hochschildSimplicialTensorIso_hom_tensorProductComm`,
+  `TauCeti.hochschildSimplicialTensorIso_hom_tensorProductAssoc`: the identification of the
+  simplicial module of a tensor product is compatible with the interchange and the associator of
+  tensor products of algebras.
 * `TauCeti.ιTensorObj_hochschildShuffle_f`: the shuffle map in bidegree `(p, q)`.
+* `TauCeti.hochschildShuffle_f_zero_left_tmul`: the shuffle product with a chain of degree zero on
+  the left.
 * `TauCeti.hochschildShuffle_f_zero_tmul`, `TauCeti.hochschildShuffle_f_one_one_tmul`: its values in
   bidegrees `(0, 0)` and `(1, 1)`.
 
@@ -138,6 +144,55 @@ theorem hochschildSimplicialTensorIso_hom_naturality {A' B' : Type u} [Ring A'] 
   simp only [Category.assoc, hochschildSimplicialIso_hom_naturality, Iso.inv_hom_id_assoc,
     Iso.inv_hom_id, Category.comp_id]
 
+/-- Interchanging the factors of a tensor product of algebras is the degreewise interchange of the
+factors of its Hochschild simplicial module. -/
+@[reassoc]
+theorem hochschildSimplicialTensorIso_hom_tensorProductComm :
+    (hochschildSimplicialTensorIso k A B).hom ≫
+        hochschildSimplicialMap (Algebra.TensorProduct.comm k A B).toAlgHom
+          (Algebra.TensorProduct.comm k A B).toAlgHom.toLinearMap
+          (map_mul (Algebra.TensorProduct.comm k A B))
+          (fun x y ↦ map_mul (Algebra.TensorProduct.comm k A B) y x) =
+      (β_ (hochschildSimplicial k A A) (hochschildSimplicial k B B)).hom ≫
+        (hochschildSimplicialTensorIso k B A).hom := by
+  refine NatTrans.ext (funext fun ⟨n⟩ ↦ ModuleCat.hom_ext ?_)
+  induction n using SimplexCategory.rec with | _ n
+  -- As in `hochschildSimplicialTensorIso_hom_app_tmul`, the maps are evaluated through `Eq.trans`,
+  -- since the terms of the simplicial modules are modules of chains only by definition.
+  refine hochschildChains_tensor_hom_ext (n := n) (n' := n) fun a₀ a b₀ b ↦ ?_
+  refine (congrArg _ (hochschildSimplicialTensorIso_hom_app_tmul a₀ a b₀ b)).trans ?_
+  refine Eq.trans ?_ (hochschildSimplicialTensorIso_hom_app_tmul b₀ b a₀ a).symm
+  -- the interchange `a ⊗ b ↦ b ⊗ a` computes on pure tensors
+  exact hochschildSimplicialMap_app_tmul_tprod _ _ _ _ _ _
+
+/-- Regrouping the factors of a threefold tensor product of algebras is the degreewise associator of
+the Hochschild simplicial modules. -/
+@[reassoc]
+theorem hochschildSimplicialTensorIso_hom_tensorProductAssoc {D : Type u} [Ring D] [Algebra k D] :
+    (hochschildSimplicialTensorIso k A B).hom ▷ hochschildSimplicial k D D ≫
+        (hochschildSimplicialTensorIso k (A ⊗[k] B) D).hom ≫
+          hochschildSimplicialMap (Algebra.TensorProduct.assoc k k k A B D).toAlgHom
+            (Algebra.TensorProduct.assoc k k k A B D).toAlgHom.toLinearMap
+            (map_mul (Algebra.TensorProduct.assoc k k k A B D))
+            (fun x y ↦ map_mul (Algebra.TensorProduct.assoc k k k A B D) y x) =
+      (α_ _ _ _).hom ≫ hochschildSimplicial k A A ◁ (hochschildSimplicialTensorIso k B D).hom ≫
+        (hochschildSimplicialTensorIso k A (B ⊗[k] D)).hom := by
+  refine NatTrans.ext (funext fun ⟨n⟩ ↦ ModuleCat.hom_ext ?_)
+  induction n using SimplexCategory.rec with | _ n
+  -- The maps are evaluated through `Eq.trans` for the same reason as in the previous proof.
+  refine TensorProduct.ext (hochschildChains_tensor_hom_ext (n := n) (n' := n) fun a₀ a b₀ b ↦
+    hochschildChains_hom_ext (n := n) fun d₀ d ↦ ?_)
+  refine (congrArg _ ((congrArg _ (congrArg
+    (fun x : hochschildChains k (A ⊗[k] B) (A ⊗[k] B) n ↦ x ⊗ₜ[k] (d₀ ⊗ₜ[k] tprod k d))
+    (hochschildSimplicialTensorIso_hom_app_tmul a₀ a b₀ b))).trans
+      (hochschildSimplicialTensorIso_hom_app_tmul _ _ d₀ d))).trans ?_
+  refine Eq.trans ?_ ((congrArg _ (congrArg
+    (fun x : hochschildChains k (B ⊗[k] D) (B ⊗[k] D) n ↦ (a₀ ⊗ₜ[k] tprod k a) ⊗ₜ[k] x)
+    (hochschildSimplicialTensorIso_hom_app_tmul b₀ b d₀ d))).trans
+      (hochschildSimplicialTensorIso_hom_app_tmul a₀ a _ _)).symm
+  -- the associator `(a ⊗ b) ⊗ d ↦ a ⊗ (b ⊗ d)` computes on pure tensors
+  exact hochschildSimplicialMap_app_tmul_tprod _ _ _ _ _ _
+
 /-! ### The shuffle map -/
 
 variable (k A B) in
@@ -232,19 +287,53 @@ theorem hochschildShuffle_naturality {A' B' : Type u} [Ring A'] [Algebra k A'] [
 
 /-! ### Low degrees -/
 
+/-- The shuffle product with a chain of degree zero on the left: it multiplies the coefficient and
+includes the other entries of a chain of `B` into `A ⊗[k] B`. -/
+theorem hochschildShuffle_f_zero_left_tmul (a₀ : A) (a : Fin 0 → A) {n : ℕ}
+    (y : hochschildChains k B B n) :
+    ((hochschildShuffle k A B).f n).hom
+        ((ιTensorObj (hochschildChainComplex k A A) (hochschildChainComplex k B B) 0 n n
+          (zero_add n)).hom ((a₀ ⊗ₜ[k] tprod k a) ⊗ₜ[k] y)) =
+      hochschildChainsMap (Algebra.TensorProduct.includeRight : B →ₐ[k] A ⊗[k] B)
+        (TensorProduct.mk k A B a₀) n y := by
+  have h : ιTensorObj (hochschildChainComplex k A A) (hochschildChainComplex k B B) 0 n n
+      (zero_add n) ≫ (hochschildShuffle k A B).f n =
+        (hochschildSimplicial k A A).map (SimplexCategory.const ⦋n⦌ ⦋0⦌ 0).op ▷ _ ≫
+          (hochschildSimplicialTensorIso k A B).hom.app (op ⦋n⦌) := by
+    rw [hochschildShuffle_def, HomologicalComplex.comp_f, alternatingFaceMapComplex_map_f]
+    -- `TauCeti.hochschildChainComplex` is an alternating face map complex by definition
+    exact SimplicialObject.ιTensorObj_shuffle_f_zero_left_assoc _ _ _ _
+  rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, h]
+  have hext {F : hochschildChains k A A 0 ⊗[k] hochschildChains k B B n →ₗ[k]
+      hochschildChains k (A ⊗[k] B) (A ⊗[k] B) n}
+      {G : hochschildChains k B B n →ₗ[k] hochschildChains k (A ⊗[k] B) (A ⊗[k] B) n}
+      (hF : ∀ b₀ b, F ((a₀ ⊗ₜ tprod k a) ⊗ₜ (b₀ ⊗ₜ tprod k b)) = G (b₀ ⊗ₜ tprod k b)) :
+      F ((a₀ ⊗ₜ tprod k a) ⊗ₜ y) = G y :=
+    LinearMap.congr_fun (f := F ∘ₗ TensorProduct.mk k _ _ (a₀ ⊗ₜ tprod k a))
+      (hochschildChains_hom_ext hF) y
+  refine hext fun b₀ b ↦ ?_
+  -- not rewrites, since the terms of the Hochschild simplicial modules are the modules
+  -- `TauCeti.hochschildChains` only by definition
+  refine (congrArg (fun x : hochschildChains k A A n ↦
+    ((hochschildSimplicialTensorIso k A B).hom.app (op ⦋n⦌)).hom (x ⊗ₜ[k] (b₀ ⊗ₜ[k] tprod k b)))
+      (hochschildSimplicial_map_op_tmul_tprod_of_zero _ a₀ a)).trans ?_
+  refine (hochschildSimplicialTensorIso_hom_app_tmul _ _ _ _).trans ?_
+  simp only [hochschildChainsMap_tmul_tprod, TensorProduct.mk_apply, Function.comp_def,
+    Algebra.TensorProduct.includeRight_apply]
+  -- the two sides differ only in the type of the chains, which on the left is the term of the
+  -- simplicial module
+  rfl
+
 /-- In bidegree `(0, 0)` the shuffle map sends `a₀ ⊗ b₀` to `a₀ ⊗ b₀`. -/
 theorem hochschildShuffle_f_zero_tmul (a₀ : A) (a : Fin 0 → A) (b₀ : B) (b : Fin 0 → B) :
     ((hochschildShuffle k A B).f 0).hom
         ((ιTensorObj (hochschildChainComplex k A A) (hochschildChainComplex k B B) 0 0 0 rfl).hom
           ((a₀ ⊗ₜ[k] tprod k a) ⊗ₜ[k] (b₀ ⊗ₜ[k] tprod k b))) =
       (a₀ ⊗ₜ[k] b₀) ⊗ₜ[k] tprod k fun i ↦ a i ⊗ₜ[k] b i := by
-  have h : ιTensorObj (hochschildChainComplex k A A) (hochschildChainComplex k B B) 0 0 0 rfl ≫
-      (hochschildShuffle k A B).f 0 = (hochschildSimplicialTensorIso k A B).hom.app (op ⦋0⦌) := by
-    rw [hochschildShuffle_def, HomologicalComplex.comp_f, alternatingFaceMapComplex_map_f]
-    -- `TauCeti.hochschildChainComplex` is an alternating face map complex by definition
-    exact SimplicialObject.ιTensorObj_shuffle_f_zero_assoc _ _ _
-  rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, h]
-  exact hochschildSimplicialTensorIso_hom_app_tmul a₀ a b₀ b
+  -- not a rewrite, since the terms of the complexes are the modules of chains only by definition
+  refine (hochschildShuffle_f_zero_left_tmul a₀ a (b₀ ⊗ₜ[k] tprod k b)).trans ?_
+  rw [hochschildChainsMap_tmul_tprod, TensorProduct.mk_apply,
+    Subsingleton.elim (_ ∘ b) fun i ↦ a i ⊗ₜ[k] b i]
 
 /-- In bidegree `(1, 1)` the shuffle map sends `(a₀ ⊗ a₁) ⊗ (b₀ ⊗ b₁)` to
 `(a₀ ⊗ b₀) ⊗ (a₁ ⊗ 1) ⊗ (1 ⊗ b₁) - (a₀ ⊗ b₀) ⊗ (1 ⊗ b₁) ⊗ (a₁ ⊗ 1)`. -/

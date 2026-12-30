@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Cellular.CharacteristicCube
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.SemifreeModel
-import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Brown's model of a CW complex pushed to the base
@@ -37,20 +36,18 @@ Brown's cocycle are the coefficients of the cellular boundary of the characteris
 the cellular reduction of Brown's twisting cocycle.
 
 **The cellular comparison.** Read in relative singular homology, the class of the characteristic
-cube of an `n`-cell `j` in `Hₙ(Bⁿ, Bⁿ⁻¹)` is `(-1) ^ ((n + 1) choose 2)` times the cellular basis
-vector of `j` (`TauCeti.singularCubicalHomologyIso_inv_eq_neg_one_pow_smul_cellularChainBasis`), and
+cube of an `n`-cell `j` in `Hₙ(Bⁿ, Bⁿ⁻¹)` is the cellular basis vector of `j`
+(`TauCeti.singularCubicalHomologyIso_inv_eq_cellularChainBasis`), and
 the cellular differential is the cubical connecting morphism read in singular homology. Taking
-cellular coordinates in the formula above, and using
-`(n + 2) choose 2 = (n + 1) + ((n + 1) choose 2)`, gives
+cellular coordinates in the formula above gives
 
-`ε(m_{x,y}) = (-1) ^ (n + 1) [x : y]`
+`ε(m_{x,y}) = [x : y]`
 
 for an `(n + 1)`-cell `x` and an `n`-cell `y`, where `[x : y]` is the cellular incidence
 coefficient `TauCeti.cellularIncidence` of `y` in the boundary of `x`
-(`TauCeti.brownModel_loopChainAugmentation_cocycle_m_eq_neg_one_pow_mul_cellularIncidence`). So
+(`TauCeti.brownModel_loopChainAugmentation_cocycle_m_eq_cellularIncidence`). So
 the twisted complex of Brown's cocycle with coefficients in the ground ring, with differential
-`x ↦ ∑_y ε(m_{x,y}) y`, is the cellular chain complex of `B` up to the signs
-`(-1) ^ ((n + 1) choose 2)` on the generators of dimension `n`.
+`x ↦ ∑_y ε(m_{x,y}) y`, is the cellular chain complex of `B`.
 
 ## Main results
 
@@ -63,9 +60,9 @@ the twisted complex of Brown's cocycle with coefficients in the ground ring, wit
 * Modulo the `(n - 2)`-skeleton, the boundary of the base chain of an `n`-cell is the combination
   of the characteristic cubes with the augmented row as coefficients
   (`brownModel_cubicalChainModuleDifferential_baseChain_sub_mem_cubicalChainModuleSupportedIn`).
-* `TauCeti.brownModel_loopChainAugmentation_cocycle_m_eq_neg_one_pow_mul_cellularIncidence`: the
+* `TauCeti.brownModel_loopChainAugmentation_cocycle_m_eq_cellularIncidence`: the
   augmented entries of Brown's cocycle of index difference one are the cellular incidence
-  coefficients, up to the sign `(-1) ^ (n + 1)`.
+  coefficients.
 
 ## References
 
@@ -334,14 +331,14 @@ private lemma homologyMap_cubicalHomologyδ_eq_sum (n : ℕ) (x : cell C (n + 1)
   simp_rw [map_smul, hy]
   abel
 
-/-- **The augmented Brown cocycle is the cellular incidence matrix, up to sign.** In Brown's model
+/-- **The augmented Brown cocycle is the cellular incidence matrix.** In Brown's model
 of a CW complex, the augmentation of the entry of Brown's twisting cocycle from an `(n + 1)`-cell
-`x` to an `n`-cell `y` is `(-1) ^ (n + 1)` times the cellular incidence coefficient of `y` in the
+`x` to an `n`-cell `y` is the cellular incidence coefficient of `y` in the
 boundary of `x`. -/
-theorem brownModel_loopChainAugmentation_cocycle_m_eq_neg_one_pow_mul_cellularIncidence (n : ℕ)
+theorem brownModel_loopChainAugmentation_cocycle_m_eq_cellularIncidence (n : ℕ)
     (x : cell C (n + 1)) (y : cell C n) :
     loopChainAugmentation B b R ((brownModel H R τ hC).cocycle.m ⟨n + 1, x⟩ ⟨n, y⟩) =
-      (-1) ^ (n + 1) * cellularIncidence C R n y x := by
+      cellularIncidence C R n y x := by
   set ε := fun y : cell C n ↦
     loopChainAugmentation B b R ((brownModel H R τ hC).cocycle.m ⟨n + 1, x⟩ ⟨n, y⟩)
   obtain ⟨μx, hμx⟩ :=
@@ -351,27 +348,19 @@ theorem brownModel_loopChainAugmentation_cocycle_m_eq_neg_one_pow_mul_cellularIn
   -- The cellular differential is the cubical connecting morphism, read in singular homology.
   have hd := cellularDifferential_singularCubicalHomologyIso_inv R n μx
   rw [homologyMap_cubicalHomologyδ_eq_sum (H := H) τ hC n x hμx μ hμ, map_sum,
-    singularCubicalHomologyIso_inv_eq_neg_one_pow_smul_cellularChainBasis R hμx] at hd
-  simp_rw [map_smul, singularCubicalHomologyIso_inv_eq_neg_one_pow_smul_cellularChainBasis R
+    singularCubicalHomologyIso_inv_eq_cellularChainBasis R hμx] at hd
+  simp_rw [map_smul, singularCubicalHomologyIso_inv_eq_cellularChainBasis R
     (hμ _)] at hd
   -- Read the coordinate of `y` in the cellular basis.
   have h := congrArg (fun z ↦ (cellularChainBasis C R n).repr z y) hd
   simp only [map_smul, map_sum, smul_apply, sum_apply,
     Module.Basis.repr_self, smul_eq_mul, ← cellularIncidence_def] at h
   -- Only the term of `y` contributes; off the row, the entry and its augmentation vanish.
-  have h' : (-1 : R) ^ (n + 1 + 1).choose 2 * cellularIncidence C R n y x =
-      ε y * (-1) ^ (n + 1).choose 2 := by
-    rw [h, Finset.sum_eq_single y (fun k _ hk ↦ by simp [hk]) fun hy ↦ ?_]
-    · simp [ε, mul_comm]
-    · have hm : (brownModel H R τ hC).cocycle.m ⟨n + 1, x⟩ ⟨n, y⟩ = 0 := by
-        simpa [rowCells] using hy
-      simp [hm]
-  -- `(n + 2) choose 2 = (n + 1) + (n + 1) choose 2`, and the sign `(-1) ^ ((n + 1) choose 2)` is
-  -- its own inverse.
-  rw [neg_one_pow_add_one_choose_two (n + 1)] at h'
-  linear_combination (-(-1 : R) ^ (n + 1).choose 2) * h' +
-    ((-1) ^ (n + 1) * cellularIncidence C R n y x - ε y) *
-      neg_one_pow_mul_neg_one_pow (α := R) ((n + 1).choose 2)
+  rw [h, Finset.sum_eq_single y (fun k _ hk ↦ by simp [hk]) fun hy ↦ ?_]
+  · simp
+  · have hm : (brownModel H R τ hC).cocycle.m ⟨n + 1, x⟩ ⟨n, y⟩ = 0 := by
+      simpa [rowCells] using hy
+    simp [hm]
 
 end CW
 

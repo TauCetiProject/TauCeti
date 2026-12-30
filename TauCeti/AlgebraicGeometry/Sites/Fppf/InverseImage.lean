@@ -24,6 +24,13 @@ comparison `π_X⁻¹ F ⟶ ε_* a_X⁻¹ F` (`AlgebraicGeometry.Scheme.piXPullb
 the unit of fppf sheafification at `π_X⁻¹ F`, is an isomorphism
 (`AlgebraicGeometry.Scheme.isIso_piXPullbackToAXPullback`).
 
+In terms of the two classes of sheaves through which Stacks, Lemma 59.100.5 compares étale and
+fppf cohomology, `A'_X`, the essential image of `π_X⁻¹`, and `A_X`, the essential image of
+`a_X⁻¹`: the sheaves in `A'_X` are fppf sheaves
+(`AlgebraicGeometry.Scheme.isSheaf_of_essImage_piXPullback`, Cohomology on Sites,
+Situation 21.30.1 (3)), and a big fppf sheaf lies in `A_X` exactly when its underlying big étale
+sheaf lies in `A'_X` (`AlgebraicGeometry.Scheme.essImage_aXPullback_iff`, Lemma 21.30.2 (1)).
+
 As `π_X⁻¹` is fully faithful, so is `a_X⁻¹`: the unit `F ⟶ a_{X,*} a_X⁻¹ F` of the adjunction
 `a_X⁻¹ ⊣ a_{X,*}` is an isomorphism (`AlgebraicGeometry.Scheme.isIso_aXAdjunction_unit`), that is,
 restricting `a_X⁻¹ F` back to the small étale site recovers `F` (Stacks, Lemma 59.100.2).
@@ -31,6 +38,8 @@ restricting `a_X⁻¹ F` back to the small étale site recovers `F` (Stacks, Lem
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.isIso_piXPullbackToAXPullback`: `π_X⁻¹ F ≅ ε_* a_X⁻¹ F`.
+* `AlgebraicGeometry.Scheme.isSheaf_of_essImage_piXPullback`: sheaves in `A'_X` are fppf sheaves.
+* `AlgebraicGeometry.Scheme.essImage_aXPullback_iff`: `G ∈ A_X ↔ ε_* G ∈ A'_X`.
 * `AlgebraicGeometry.Scheme.aXPullbackObjIso`: `a_X⁻¹ F (T) = Γ(T_ét, f⁻¹ F)`, natural in `F`
   (`AlgebraicGeometry.Scheme.aXPullbackObjIso_hom_naturality`) and compatible with restriction to
   étale `T`-schemes (`AlgebraicGeometry.Scheme.aXPullbackObjIso_inv_comp_map`).
@@ -40,8 +49,11 @@ restricting `a_X⁻¹ F` back to the small étale site recovers `F` (Stacks, Lem
 ## References
 
 * [Stacks Project, Lemma 59.39.2](https://stacks.math.columbia.edu/tag/09XN).
+* [Stacks Project, Lemma 59.100.5](https://stacks.math.columbia.edu/tag/0F0H).
 * [Stacks Project, Section 59.100](https://stacks.math.columbia.edu/tag/0DDK), *Comparing
   fppf and étale topologies*.
+* [Stacks Project, Section 21.30](https://stacks.math.columbia.edu/tag/0EZ1), *Comparing two
+  topologies*, Situation 21.30.1 and Lemma 21.30.2.
 -/
 
 public section
@@ -84,6 +96,33 @@ instance isIso_piXPullbackToAXPullback (F : Sheaf (smallEtaleTopology X) A) :
 instance isIso_piXPullbackToAXPullback_hom_app (F : Sheaf (smallEtaleTopology X) A)
     (T : (Over X)ᵒᵖ) : IsIso ((piXPullbackToAXPullback A F).hom.app T) :=
   inferInstanceAs (IsIso (((sheafToPresheaf _ A).map (piXPullbackToAXPullback A F)).app T))
+
+include FA CA in
+omit [(aXPushforward X A).IsRightAdjoint] [HasWeakSheafify (fppfTopology.over X) A] in
+/-- **Sheaves in `A'_X` are fppf sheaves** (Cohomology on Sites, Situation 21.30.1 (3), by Stacks,
+Lemma 59.100.1): a big étale sheaf isomorphic to `π_X⁻¹ F` is a sheaf for the big fppf topology. -/
+theorem isSheaf_of_essImage_piXPullback {G : Sheaf (etaleTopology.over X) A}
+    (hG : (piXPullback X A).essImage G) : Presheaf.IsSheaf (fppfTopology.over X) G.obj := by
+  obtain ⟨F, ⟨e⟩⟩ := hG
+  exact (Presheaf.isSheaf_of_iso_iff ((sheafToPresheaf _ A).mapIso e)).1
+    (F.isSheaf_piXPullback_of_le fppfTopology_le_fpqcTopology)
+
+include FA CA in
+/-- **The class `A_X` of sheaves `a_X⁻¹ F` through `ε_*`** (Cohomology on Sites, Lemma 21.30.2 (1)).
+A big fppf sheaf is isomorphic to `a_X⁻¹ F` for an étale sheaf `F` on `X` exactly when its
+underlying big étale sheaf is isomorphic to `π_X⁻¹ F'` for an étale sheaf `F'` on `X`. -/
+theorem essImage_aXPullback_iff (G : Sheaf (fppfTopology.over X) A) :
+    (aXPullback X A).essImage G ↔
+      (piXPullback X A).essImage ((epsilonFppfEtalePushforward X A).obj G) := by
+  -- `ε_* a_X⁻¹ F ≅ π_X⁻¹ F` (Stacks, Lemma 59.100.1); conversely a big fppf sheaf is the fppf
+  -- sheafification of its underlying étale sheaf, while `a_X⁻¹ = ε⁻¹ ∘ π_X⁻¹`.
+  constructor
+  · rintro ⟨F, ⟨e⟩⟩
+    exact ⟨F, ⟨asIso (piXPullbackToAXPullback A F) ≪≫
+      (epsilonFppfEtalePushforward X A).mapIso e⟩⟩
+  · rintro ⟨F, ⟨e⟩⟩
+    exact ⟨F, ⟨(aXPullbackIsoComp X A).app F ≪≫ (epsilonFppfEtalePullback X A).mapIso e ≪≫
+      asIso ((epsilonFppfEtaleAdjunction X A).counit.app G)⟩⟩
 
 /-- **Sections of `a_X⁻¹ F`** (Stacks, Lemma 59.100.1). For a sheaf `F` on the small étale site of
 `X` and an `X`-scheme `f : T ⟶ X`, the sections of the big fppf sheaf `a_X⁻¹ F` over `T` are the

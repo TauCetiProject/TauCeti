@@ -11,7 +11,9 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Action.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Capped
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Geometry.Manifold.ContMDiff.HalfCylinder
 import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.Geometry.Symplectic.Manifold.Energy
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
@@ -37,8 +39,11 @@ its two boundary loops `γ_a = u(a, ·)` and `γ_b = u(b, ·)`:
 
 `E(u) = ∫ u^* ω + ∫₀¹ H(t, γ_b(t)) dt - ∫₀¹ H(t, γ_a(t)) dt`
 
-(`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_cylindrical`). This file
-rewrites the right-hand side as a difference of actions of the two loops, in five settings.
+(`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_cylindrical`). For a Floer
+cylinder defined only on a band `(a, b) × ℝ`, with structures tamed by `ω`, the same identity
+holds for the lower Lebesgue integral of the energy density over `[s₁, s₂] × [0, 1]` inside the
+band (`TauCeti.SmoothTwoForm.IsNondegenerate.setLIntegral_Icc_prod_floerEnergyDensity_eq`). This
+file rewrites the right-hand side as a difference of actions of the two loops, in five settings.
 
 * For an arbitrary nondegenerate form, such as the symplectic form of a closed monotone
   manifold, and a `C¹` map `v` with `v (0, ·) = γ_b`, the energy is
@@ -497,6 +502,51 @@ theorem IsNondegenerate.integral_floerEnergyDensity_cylindrical (hω : ω.IsNond
         ∫ t in 0..1, H t (u (a, t)) := by
   rw [hω.integral_floerEnergyDensity_zero_left (Floer.contMDiff_uncurry_comp_snd hH) hu hab]
   simp [fderiv_cylindrical_apply_stdComplexLineReal]
+
+/-- **The energy identity for a Floer cylinder on a band.** For a `C¹` solution `u` of the Floer
+equation on a band `(a, b) × ℝ`, of period one in `t`, for structures tamed by `ω`, the energy over
+`[s₁, s₂] × [0, 1]`, for `a < s₁ ≤ s₂ < b`, is the area `∫ u^* ω` plus the Hamiltonian term of the
+loop at `s₂` minus that of the loop at `s₁`. -/
+theorem IsNondegenerate.setLIntegral_Icc_prod_floerEnergyDensity_eq (hω : ω.IsNondegenerate)
+    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
+    {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) {a b s₁ s₂ : ℝ}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u (Ioo a b ×ˢ univ))
+    (hper : ∀ s ∈ Ioo a b, Periodic (fun t ↦ u (s, t)) 1)
+    (hfl : ∀ z ∈ Ioo a b ×ˢ univ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J z.2 (u z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap)
+    (hs₁ : a < s₁) (hs₂ : s₂ < b) (hs : s₁ ≤ s₂) :
+    ∫⁻ z in Icc s₁ s₂ ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
+      ENNReal.ofReal (rectangleIntegral ω.val u (s₁, 0) (s₂, 1) +
+        ((∫ t in 0..1, H t (u (s₂, t))) - ∫ t in 0..1, H t (u (s₁, t)))) := by
+  -- Extend `u` to the whole cylinder from a slightly larger band.
+  obtain ⟨m, ham, hm⟩ := exists_between hs₁
+  obtain ⟨m', hm', hmb⟩ := exists_between hs₂
+  obtain ⟨u', hu', -, heq⟩ := exists_contMDiff_periodic_eq_of_contMDiffOn_Ioo_prod (n := 1) ham hmb
+    hu hper
+  have hdens : ∀ z ∈ Icc s₁ s₂ ×ˢ Icc (0 : ℝ) 1,
+      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z =
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u' z := fun z hz ↦
+    ω.floerEnergyDensity_congr_of_eventuallyEq _ _ (eventuallyEq_nhds_of_forall_mem_Ioo_fst
+      (fun w hw ↦ (heq w (Ioo_subset_Icc_self hw)).symm) ⟨hm.trans_le hz.1.1, hz.1.2.trans_lt hm'⟩)
+  have hnonneg : ∀ z ∈ Icc s₁ s₂ ×ˢ Icc (0 : ℝ) 1,
+      0 ≤ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u' z := fun z hz ↦ by
+    rw [← hdens z hz]
+    exact floerEnergyDensity_nonneg hω (hJt _ _)
+      (hfl z ⟨⟨hs₁.trans_le hz.1.1, hz.1.2.trans_lt hs₂⟩, mem_univ _⟩)
+  have hmeas : MeasurableSet (Icc s₁ s₂ ×ˢ Icc (0 : ℝ) 1) :=
+    measurableSet_Icc.prod measurableSet_Icc
+  have hloop {s : ℝ} (h : s ∈ Icc s₁ s₂) (t : ℝ) : u' (s, t) = u (s, t) :=
+    heq (s, t) ⟨hm.le.trans h.1, h.2.trans hm'.le⟩
+  rw [setLIntegral_congr_fun hmeas fun z hz ↦ congrArg ENNReal.ofReal (hdens z hz),
+    ← ofReal_integral_eq_lintegral_ofReal
+      ((hω.continuous_floerEnergyDensity_zero_left (Floer.contMDiff_uncurry_comp_snd hH)
+        hu').continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc))
+      (ae_restrict_of_forall_mem hmeas hnonneg),
+    hω.integral_floerEnergyDensity_cylindrical hH hu' hs,
+    rectangleIntegral_congr (v := u) fun z hz ↦ hloop (uIcc_of_le hs ▸ hz.1) z.2]
+  simp only [hloop (left_mem_Icc.2 hs), hloop (right_mem_Icc.2 hs), add_sub_assoc]
 
 /-- **The energy of a Floer cylinder for a perturbation without `ds` component, with caps.** Let
 `G_z`, `z = (s, t)`, be a `C¹` family of Hamiltonians on a finite-dimensional manifold with a

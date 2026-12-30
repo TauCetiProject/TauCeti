@@ -164,6 +164,13 @@ theorem l1Norm_sum_le {ι : Type*} (s : Finset ι) (f : ι → MvPolynomial σ R
     rw [sum_insert ha, sum_insert ha]
     exact (l1Norm_add_le _ _).trans (add_le_add le_rfl ih)
 
+/-- Identifying variables can only decrease the coefficient length. -/
+theorem l1Norm_rename_le (f : σ → τ) (p : MvPolynomial σ R) :
+    (rename f p).l1Norm ≤ p.l1Norm := by
+  conv_lhs => rw [p.as_sum, map_sum]
+  simpa only [rename_monomial, l1Norm_monomial, l1Norm_def p] using
+    l1Norm_sum_le p.support (fun m ↦ rename f (monomial m (p.coeff m)))
+
 /-- A linear form `∑ k ∈ s, c k X (f k)` has length at most `∑ k ∈ s, ‖c k‖`. -/
 theorem l1Norm_sum_C_mul_X_le {ι : Type*} (s : Finset ι) (c : ι → R) (f : ι → σ) :
     (∑ k ∈ s, C (c k) * X (f k) : MvPolynomial σ R).l1Norm ≤ ∑ k ∈ s, ‖c k‖ := by

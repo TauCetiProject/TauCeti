@@ -210,7 +210,7 @@ theorem dualEigenmatrix_hammingRel (i j : Fin (Fintype.card ι + 1)) :
       krawtchouk (Fintype.card α) (Fintype.card ι) j i := by
   have h := isAssocScheme_hammingRel (ι := ι) (α := α)
   obtain ⟨x, y, rfl⟩ := h.exists_rel_eq i
-  have he := isPrimitiveIdempotents_hammingIdempotent.apply_eq_dualEigenmatrix h j x y
+  have he := isPrimitiveIdempotents_hammingIdempotent.apply_eq_dualEigenmatrix j x y
   rw [hammingIdempotent_apply, Fintype.card_fun, Nat.cast_pow] at he
   rw [hammingRel_val]
   refine mul_left_cancel₀ ?_ he.symm

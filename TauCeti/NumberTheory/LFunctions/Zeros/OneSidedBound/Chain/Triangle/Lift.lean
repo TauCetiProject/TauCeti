@@ -47,17 +47,23 @@ directly, since searching for them through the generic instances exceeds the def
 * `TauCeti.OneSidedBound.AdmissibleData.triangleMeasure`,
   `TauCeti.OneSidedBound.AdmissibleData.triangleDatum`,
   `TauCeti.OneSidedBound.AdmissibleData.triangleKernel`: the measure, datum and kernel of a lift.
-* `TauCeti.OneSidedBound.AdmissibleData.triangleLift`: the lift of the triangle.
+* `TauCeti.OneSidedBound.AdmissibleData.triangleLift`,
+  `TauCeti.OneSidedBound.AdmissibleData.triangleDatumLift`: the lift of the triangle, for the point
+  datum and for an arbitrary finite datum modulo the triangle modulus.
 
 ## Main results
 
 * `TauCeti.OneSidedBound.AdmissibleData.triangleLift_of_isArrow`,
-  `TauCeti.OneSidedBound.AdmissibleData.triangleLift_of_not_isArrow`: for an arrow, the lift is
-  `IsArrow.formLift`, and otherwise it is `0`.
+  `TauCeti.OneSidedBound.AdmissibleData.triangleLift_of_not_isArrow`,
+  `TauCeti.OneSidedBound.AdmissibleData.triangleDatumLift_of_isArrow`,
+  `TauCeti.OneSidedBound.AdmissibleData.triangleDatumLift_of_not_isArrow`: for an arrow, the lift
+  is `IsArrow.formLift`, and otherwise it is `0`.
+* `TauCeti.OneSidedBound.AdmissibleData.triangleLift_eq_triangleDatumLift`: `triangleLift` is
+  `triangleDatumLift` at `ThetaLift.pointDatum`.
 
 ## Provenance
 
-Adapted from `New.Data.triangleLift` and `New.Data.triangleKernel` in
+Adapted from `New.Data.triangleLift`, `New.Data.triangleDatumLift` and `New.Data.triangleKernel` in
 `src/New/Determinant/Chain/TriangleLifts.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean).
@@ -67,8 +73,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory IsDedekindDomain NumberField Ideal TauCeti.GlobalNumberFields
-open TauCeti.GlobalNumberFields.HeckeCharacter
+open MeasureTheory IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField Ideal
+open TauCeti.GlobalNumberFields TauCeti.GlobalNumberFields.HeckeCharacter
 open scoped NNReal NumberField.AdeleRing Pointwise
 
 namespace TauCeti.OneSidedBound.AdmissibleData
@@ -166,11 +172,67 @@ abbrev triangleKernel {m : ℕ} (z : Bool) (i n : ℕ) (υ : U →ₜ* Circle)
   W.pairThetaKernel (D.gridAutChar υ ξ (!z) (n + i) (Fintype.card (D.GridIndex z 0 n)) (hχ _))
     (D.gridAutChar υ ξ (!z) (n + i) (Fintype.card (D.GridIndex z 0 (n + 1))) (hχ _)) h₄ h₇ hθ
 
+/-- **The lift of the triangle with an arbitrary finite datum `Ψ`** from the node `(i, n)` to
+`(i, n + 1)` of the triangle `z`, modulo the triangle ray modulus: the lift `arrowLift` by the
+kernel `triangleKernel` of the datum with finite part `Ψ` and the real part of `triangleDatum`, with
+the quotient measure `triangleMeasure` on the source. When `Ψ` is the point datum
+`ThetaLift.pointDatum`, this is `triangleLift` (`triangleLift_eq_triangleDatumLift`). -/
+def triangleDatumLift {m : ℕ} (z : Bool) (i n : ℕ) (υ : U →ₜ* Circle)
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
+    (hχ : ∀ r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → D.gridChar υ ξ (!z) (n + i) r x = 1)
+    {θ : W.spaceOfData (pairSigns (D.gridSign z i 0 (n + 1)) (D.gridSign z i 0 n)) →L[ℂ] ℂ}
+    (hθ : ReproducingModel.IsLatticeInvariant
+      ((D.gridSpace W i z 0 n).hom (D.gridSpace W i z 0 (n + 1))).rationalVectors θ)
+    (Ψ : (D.GridIndex z 0 (n + 1) × D.GridIndex z 0 n →
+      integralAdeles (𝓞 E) E ⧸ completedIdeal E (D.triangleRayModulus z ξ).finitePart) → ℂ) :
+    TriangleForm W T z i n →ₗ[ℂ] TriangleForm W T z i (n + 1) :=
+  (triangleKernel h₄ h₇ W z i n υ ξ hχ hθ).arrowLift (triangleMeasure W T z i n)
+    (T.μ z i n) (T.μ z i (n + 1)) (T.e z i n) (T.e z i (n + 1))
+    (W.modDatum (D.isConjFree_triangleRayModulus z ξ) Ψ
+      (Fock.polyVector _ (D.gridHarmonic i false (!z) (n + i) z 0 n 0 (n + 1))))
+
+/-- If the datum is an arrow, `triangleDatumLift` is `IsArrow.formLift`. -/
+@[simp]
+theorem triangleDatumLift_of_isArrow {m : ℕ} {z : Bool} {i n : ℕ} {υ : U →ₜ* Circle}
+    {ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m}
+    {hχ : ∀ r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → D.gridChar υ ξ (!z) (n + i) r x = 1}
+    {θ : W.spaceOfData (pairSigns (D.gridSign z i 0 (n + 1)) (D.gridSign z i 0 n)) →L[ℂ] ℂ}
+    {hθ : ReproducingModel.IsLatticeInvariant
+      ((D.gridSpace W i z 0 n).hom (D.gridSpace W i z 0 (n + 1))).rationalVectors θ}
+    {Ψ : (D.GridIndex z 0 (n + 1) × D.GridIndex z 0 n →
+      integralAdeles (𝓞 E) E ⧸ completedIdeal E (D.triangleRayModulus z ξ).finitePart) → ℂ}
+    (h_arr : (triangleKernel h₄ h₇ W z i n υ ξ hχ hθ).IsArrow (triangleMeasure W T z i n)
+      (T.μ z i n) (T.μ z i (n + 1)) (T.e z i n) (T.e z i (n + 1))
+      (W.modDatum (D.isConjFree_triangleRayModulus z ξ) Ψ
+        (Fock.polyVector _ (D.gridHarmonic i false (!z) (n + i) z 0 n 0 (n + 1))))) :
+    triangleDatumLift h₄ h₇ W T z i n υ ξ hχ hθ Ψ = h_arr.formLift :=
+  FramedHermitianSpace.ThetaKernel.arrowLift_of_isArrow h_arr
+
+/-- If the datum is not an arrow, `triangleDatumLift` is `0`. -/
+@[simp]
+theorem triangleDatumLift_of_not_isArrow {m : ℕ} {z : Bool} {i n : ℕ} {υ : U →ₜ* Circle}
+    {ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m}
+    {hχ : ∀ r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → D.gridChar υ ξ (!z) (n + i) r x = 1}
+    {θ : W.spaceOfData (pairSigns (D.gridSign z i 0 (n + 1)) (D.gridSign z i 0 n)) →L[ℂ] ℂ}
+    {hθ : ReproducingModel.IsLatticeInvariant
+      ((D.gridSpace W i z 0 n).hom (D.gridSpace W i z 0 (n + 1))).rationalVectors θ}
+    {Ψ : (D.GridIndex z 0 (n + 1) × D.GridIndex z 0 n →
+      integralAdeles (𝓞 E) E ⧸ completedIdeal E (D.triangleRayModulus z ξ).finitePart) → ℂ}
+    (h_arr : ¬(triangleKernel h₄ h₇ W z i n υ ξ hχ hθ).IsArrow (triangleMeasure W T z i n)
+      (T.μ z i n) (T.μ z i (n + 1)) (T.e z i n) (T.e z i (n + 1))
+      (W.modDatum (D.isConjFree_triangleRayModulus z ξ) Ψ
+        (Fock.polyVector _ (D.gridHarmonic i false (!z) (n + i) z 0 n 0 (n + 1))))) :
+    triangleDatumLift h₄ h₇ W T z i n υ ξ hχ hθ Ψ = 0 :=
+  FramedHermitianSpace.ThetaKernel.arrowLift_of_not_isArrow h_arr
+
 /-- **The lift of the triangle** from the node `(i, n)` to `(i, n + 1)` of the triangle `z`, for the
 twist `ξ`, the splitting character `υ` and a lattice invariant functional `θ` of the pair: the lift
-`arrowLift` by the kernel `triangleKernel` of the datum `triangleDatum`, with the quotient measure
-`triangleMeasure` on the source. It is `IsArrow.formLift` when the datum is an arrow for these
-types (`triangleLift_of_isArrow`), and `0` otherwise. -/
+`triangleDatumLift` at the point datum of `ThetaLift.GridIndex.castSucc`, that is, by the kernel
+`triangleKernel` of the datum `triangleDatum`. It is `IsArrow.formLift` when the datum is an arrow
+for these types (`triangleLift_of_isArrow`), and `0` otherwise. -/
 def triangleLift {m : ℕ} (z : Bool) (i n : ℕ) (υ : U →ₜ* Circle)
     (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
     (hχ : ∀ r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
@@ -179,8 +241,8 @@ def triangleLift {m : ℕ} (z : Bool) (i n : ℕ) (υ : U →ₜ* Circle)
     (hθ : ReproducingModel.IsLatticeInvariant
       ((D.gridSpace W i z 0 n).hom (D.gridSpace W i z 0 (n + 1))).rationalVectors θ) :
     TriangleForm W T z i n →ₗ[ℂ] TriangleForm W T z i (n + 1) :=
-  (triangleKernel h₄ h₇ W z i n υ ξ hχ hθ).arrowLift (triangleMeasure W T z i n)
-    (T.μ z i n) (T.μ z i (n + 1)) (T.e z i n) (T.e z i (n + 1)) (triangleDatum W z i n ξ)
+  triangleDatumLift h₄ h₇ W T z i n υ ξ hχ hθ
+    (ThetaLift.pointDatum _ (ThetaLift.GridIndex.castSucc z _ _ 0 n))
 
 /-- If the datum of the triangle is an arrow, the lift of the triangle is the lift of forms
 `IsArrow.formLift` by it. -/
@@ -195,7 +257,7 @@ theorem triangleLift_of_isArrow {m : ℕ} {z : Bool} {i n : ℕ} {υ : U →ₜ*
     (h_arr : (triangleKernel h₄ h₇ W z i n υ ξ hχ hθ).IsArrow (triangleMeasure W T z i n)
       (T.μ z i n) (T.μ z i (n + 1)) (T.e z i n) (T.e z i (n + 1)) (triangleDatum W z i n ξ)) :
     triangleLift h₄ h₇ W T z i n υ ξ hχ hθ = h_arr.formLift :=
-  FramedHermitianSpace.ThetaKernel.arrowLift_of_isArrow h_arr
+  triangleDatumLift_of_isArrow h₄ h₇ W T h_arr
 
 /-- If the datum of the triangle is not an arrow, the lift of the triangle is `0`. -/
 @[simp]
@@ -209,6 +271,19 @@ theorem triangleLift_of_not_isArrow {m : ℕ} {z : Bool} {i n : ℕ} {υ : U →
     (h_arr : ¬(triangleKernel h₄ h₇ W z i n υ ξ hχ hθ).IsArrow (triangleMeasure W T z i n)
       (T.μ z i n) (T.μ z i (n + 1)) (T.e z i n) (T.e z i (n + 1)) (triangleDatum W z i n ξ)) :
     triangleLift h₄ h₇ W T z i n υ ξ hχ hθ = 0 :=
-  FramedHermitianSpace.ThetaKernel.arrowLift_of_not_isArrow h_arr
+  triangleDatumLift_of_not_isArrow h₄ h₇ W T h_arr
+
+/-- `triangleLift` is `triangleDatumLift` at the point datum `ThetaLift.pointDatum`. -/
+theorem triangleLift_eq_triangleDatumLift {m : ℕ} (z : Bool) (i n : ℕ) (υ : U →ₜ* Circle)
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
+    (hχ : ∀ r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → D.gridChar υ ξ (!z) (n + i) r x = 1)
+    {θ : W.spaceOfData (pairSigns (D.gridSign z i 0 (n + 1)) (D.gridSign z i 0 n)) →L[ℂ] ℂ}
+    (hθ : ReproducingModel.IsLatticeInvariant
+      ((D.gridSpace W i z 0 n).hom (D.gridSpace W i z 0 (n + 1))).rationalVectors θ) :
+    triangleLift h₄ h₇ W T z i n υ ξ hχ hθ =
+      triangleDatumLift h₄ h₇ W T z i n υ ξ hχ hθ
+        (ThetaLift.pointDatum _ (ThetaLift.GridIndex.castSucc z _ _ 0 n)) :=
+  (rfl)
 
 end TauCeti.OneSidedBound.AdmissibleData

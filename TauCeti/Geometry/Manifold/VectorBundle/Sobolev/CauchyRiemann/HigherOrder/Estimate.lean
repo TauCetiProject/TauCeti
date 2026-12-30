@@ -118,25 +118,6 @@ private theorem coord_tangentHom_eq (i : Fin A.n) {s : Π x, V x}
     ((hs _).mdifferentiableAt (by simp))
 
 include hD hDs in
-/-- For a smooth section `s`, the reading of `D s` in chart `i` is `Cᵏ` on the image of the chart:
-it is `∂bar u + Zᵢ u` for the smooth reading `u` of `s`. -/
-private theorem contDiffOn_coord_tangentHom (k : ℕ) (i : Fin A.n) {s : Π x, V x}
-    (hs : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ (fun x ↦ TotalSpace.mk' F x (s x))) :
-    ContDiffOn ℝ k (A.tangentHom.coord i (D s)) (A.image i) := by
-  set O : Set ℂ := (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet
-  have hu : ContDiffOn ℝ (k + 1 : ℕ) (A.coord i s) O :=
-    A.contDiffOn_coord (hs.of_le ENat.LEInfty.out) i
-  have hf : ContDiffOn ℝ k (fun z ↦ complexAntilinearPartL (fderiv ℝ (A.coord i s) z) +
-      A.chartZeroOrder D i z (A.coord i s z)) O :=
-    (complexAntilinearPartL.contDiff.comp_contDiffOn
-      (hu.fderiv_of_isOpen ((A.chart i).isOpen_inter_preimage_symm (A.triv i).open_baseSet)
-        (by push_cast; exact le_rfl))).add
-      (((A.contDiffOn_chartZeroOrder_of_univ hD hDs i).of_le ENat.LEInfty.out).clm_apply
-        (hu.of_le (by exact_mod_cast Nat.le_succ k)))
-  exact (hf.mono (A.image_subset_target_inter_preimage_baseSet i)).congr fun _ hz ↦
-    coord_tangentHom_eq A hD i hs hz
-
-include hD hDs in
 /-- **The higher-order elliptic estimate in a chart.** Let `χ` be a smooth function whose support
 has closure in the domain of chart `i`. For `1 < p < ∞` and every `k` there is a constant `C` such
 that, for every smooth section `s`, the reading of `χ s` in chart `i` satisfies
@@ -205,13 +186,16 @@ private theorem exists_eLpNormWkp_coord_le (k : ℕ) (i : Fin A.n) :
   obtain ⟨c₂, hc₂⟩ :=
     A.tangentHom.sectionChartData.exists_eLpNormWkp_le_of_chartValueL_ae_eq (p := p) k
   obtain ⟨c₃, hc₃⟩ := A.sectionChartData.exists_eLpNormWkp_le_of_chartValueL_ae_eq (p := p) k
+  have : ∀ x, ContinuousSMul ℂ (V x) := VectorBundle.continuousSMul ℂ F V
   refine ⟨c₂ + c₃, fun s hs ↦ ?_⟩
   set w := SobolevSection.ofContMDiffSection A volume p (k + 1) s
   set Dw := hD.sobolevSuccL A hDs volume p k w
   set w₀ := A.sectionChartData.lowerOrderL volume p k w
   have h₂ := hc₂ (i := i) (w := ((Dw : SobolevSection A.tangentHom volume p k) :
       A.tangentHom.sectionChartData.SobolevData volume p k))
-    (by rw [sectionChartData_image_tangentHom]; exact contDiffOn_coord_tangentHom A hD hDs k i hs)
+    (by
+      rw [sectionChartData_image_tangentHom]
+      exact A.contDiffOn_coord_tangentHom hD hDs ENat.LEInfty.out i (hs.of_le ENat.LEInfty.out))
     ((ae_image_tangentHom_iff A volume i).2
       (chartValueL_sobolevSuccL_ofContMDiffSection_ae A hD hDs volume p k s i))
   rw [sectionChartData_image_tangentHom] at h₂

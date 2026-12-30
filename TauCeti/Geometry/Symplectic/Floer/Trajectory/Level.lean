@@ -227,8 +227,7 @@ theorem exists_apply_ne_apply_zero_of_tendstoLocallyUniformly
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J k z)
         (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (f k) z : ℝ × ℝ →ₗ[ℝ] V))
     (hL : ∀ k, LipschitzWith L (f k)) {a : ℝ}
-    (ha : a ∉ ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K})
+    (ha : a ∉ ω.hamiltonianAction H '' ω.periodicOrbitsIn H K)
     (hfa : Tendsto (fun k ↦ ω.hamiltonianAction H (fun t ↦ f k (0, t))) atTop (𝓝 a))
     {g : ℝ × ℝ → V} (hg : TendstoLocallyUniformly f g atTop) :
     ∃ s t, g (s, t) ≠ g (0, t) := by
@@ -244,7 +243,7 @@ theorem exists_apply_ne_apply_zero_of_tendstoLocallyUniformly
   have hxa : ω.hamiltonianAction H x = a := by
     have h := tendsto_nhds_unique (hfa.sub_const (ω.hamiltonianAction H x)) hlim
     linarith
-  exact ha ⟨x, ⟨hxper, hxd, hxK⟩, hxa⟩
+  exact ha ⟨x, mem_periodicOrbitsIn.2 ⟨hxper, hxd, hxK⟩, hxa⟩
 
 /-- **A limit of translates normalized at a regular action value is not stationary.** Under the
 hypotheses of `TauCeti.SymplecticForm.exists_apply_ne_apply_zero_of_tendstoLocallyUniformly`, let
@@ -262,8 +261,7 @@ theorem exists_apply_ne_apply_zero_of_tendstoLocallyUniformly_comp_add
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J k z)
         (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z : ℝ × ℝ →ₗ[ℝ] V))
     (hL : ∀ k, LipschitzWith L (u k)) {a : ℝ}
-    (ha : a ∉ ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K})
+    (ha : a ∉ ω.hamiltonianAction H '' ω.periodicOrbitsIn H K)
     {σ : ℕ → ℝ}
     (hσa : Tendsto (fun k ↦ ω.hamiltonianAction H (fun t ↦ u k (σ k, t))) atTop (𝓝 a))
     {g : ℝ × ℝ → V} (hg : TendstoLocallyUniformly (fun k z ↦ u k (z + (σ k, 0))) g atTop) :
@@ -296,8 +294,7 @@ locally uniformly to a map `g` which is not stationary: `g(s, t) ≠ g(0, t)` fo
 `t`. -/
 theorem exists_subseq_tendstoLocallyUniformly_comp_add_of_floer
     (hH : ContDiff ℝ 1 (uncurry H)) (hHper : Periodic H 1) (hK : IsCompact K)
-    (hfin : (ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K}).Finite)
+    (hfin : (ω.hamiltonianAction H '' ω.periodicOrbitsIn H K).Finite)
     {u : ℕ → ℝ × ℝ → V} (hu : ∀ k, ContDiff ℝ 2 (u k))
     (hper : ∀ k s, Periodic (fun t ↦ u k (s, t)) 1) (huK : ∀ k z, u k z ∈ K) (hc : 0 < c)
     (hJc : ∀ k, ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, ∀ v, c * ‖v‖ ^ 2 ≤ ω v (J k z v))
@@ -423,8 +420,7 @@ Since the action increases along `u`, this says that the loops of `u` with actio
 form an interval of `s`-values of length at most `T`, uniformly in `u`. -/
 theorem exists_forall_sub_le_of_floer (hH : ContDiff ℝ 1 (uncurry H)) (hHper : Periodic H 1)
     (hK : IsCompact K) (hc : 0 < c) {a b : ℝ}
-    (hreg : Disjoint (Icc a b) (ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K})) :
+    (hreg : Disjoint (Icc a b) (ω.hamiltonianAction H '' ω.periodicOrbitsIn H K)) :
     ∃ T : ℝ, ∀ (u : ℝ × ℝ → V) (J' : ℝ × ℝ → AlmostComplexStructure V), ContDiff ℝ 2 u →
       (∀ s, Periodic (fun t ↦ u (s, t)) 1) → (∀ z, u z ∈ K) →
       (∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, ∀ v, c * ‖v‖ ^ 2 ≤ ω v (J' z v)) →
@@ -476,8 +472,7 @@ interval `[a, b]` containing no action of a `1`-periodic orbit in `K`. If the tr
 `(s, t) ↦ u k (s + σ' k, t)` to `g'`, then `g'` is a translate of `g` in `s`. -/
 theorem exists_eq_comp_add_of_tendstoLocallyUniformly (hH : ContDiff ℝ 1 (uncurry H))
     (hHper : Periodic H 1) (hK : IsCompact K) {a b : ℝ}
-    (hreg : Disjoint (Icc a b) (ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K}))
+    (hreg : Disjoint (Icc a b) (ω.hamiltonianAction H '' ω.periodicOrbitsIn H K))
     {u : ℕ → ℝ × ℝ → V} (hu : ∀ k, ContDiff ℝ 2 (u k))
     (hper : ∀ k s, Periodic (fun t ↦ u k (s, t)) 1) (huK : ∀ k z, u k z ∈ K) (hc : 0 < c)
     (hJc : ∀ k, ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, ∀ v, c * ‖v‖ ^ 2 ≤ ω v (J k z v))

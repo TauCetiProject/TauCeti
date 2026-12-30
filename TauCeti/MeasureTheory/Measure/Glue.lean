@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Measure.Restrict
+public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.Topology.Compactness.Lindelof
+import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
+import Mathlib.MeasureTheory.Integral.IntegrableOn
 
 /-!
 # Gluing measures along a cover
@@ -23,6 +27,10 @@ locally, such as the Riemannian volume, which is given chart by chart.
   sets with a countable subcover glue to a unique measure.
 * `TauCeti.restrict_eq_restrict_of_forall_nhds`: on a hereditarily Lindelöf space, two measures that
   agree near each point of a set agree on the set.
+* `MeasurableSet.measure_eq_setLIntegral_of_forall_nhds`: on a hereditarily Lindelöf space whose
+  open sets are measurable, a measure that has a continuous density near each point of a measurable
+  set `s` has on `s` the density formed by the values at these points. The reference measure is
+  σ-finite and positive on nonempty open sets.
 * `TauCeti.measure_image_eq_of_locally_eq`: on a hereditarily Lindelöf space, if a map carries
   `μ` to `ν` on the measurable subsets of a neighbourhood of each point of a measurable set `s`,
   then it does so on `s`.
@@ -31,7 +39,7 @@ locally, such as the Riemannian volume, which is given chart by chart.
 public section
 
 open Function MeasureTheory MeasureTheory.Measure Set
-open scoped Topology
+open scoped ENNReal Topology
 
 namespace TauCeti
 
@@ -76,6 +84,43 @@ theorem restrict_eq_restrict_of_forall_nhds [TopologicalSpace α] [HereditarilyL
   obtain ⟨t, htc, hts, hst⟩ := (HereditarilyLindelofSpace.isLindelof s).elim_nhds_subcover u hu
   rw [← restrict_restrict_of_subset hst, ← restrict_restrict_of_subset (μ := ν) hst,
     (restrict_biUnion_congr htc).2 fun x hx ↦ huv x (hts x hx)]
+
+/-- **A density read off from local continuous densities.** On a hereditarily Lindelöf space whose
+open sets are measurable, let `μ` be a σ-finite measure that is positive on nonempty open sets, let
+`ν` be any measure, and let every point `x` of a measurable set `s` have an open neighbourhood on
+which `ν` has a continuous density `g` with respect to `μ`, with `g x = f x`. Then
+`ν s = ∫⁻ x in s, f x ∂μ`. The value `f x` is prescribed only at the point `x` itself, by a density
+that may change with `x`: two densities of the same measure agree `μ`-almost everywhere, because
+`μ` is σ-finite, and so continuous densities agree on overlaps, because `μ` is positive on nonempty
+open sets. -/
+theorem _root_.MeasurableSet.measure_eq_setLIntegral_of_forall_nhds [TopologicalSpace α]
+    [HereditarilyLindelofSpace α] [OpensMeasurableSpace α] {μ ν : Measure α} [SigmaFinite μ]
+    [μ.IsOpenPosMeasure] {s : Set α} (hs : MeasurableSet s) {f : α → ℝ≥0∞}
+    (h : ∀ x ∈ s, ∃ u, IsOpen u ∧ x ∈ u ∧ ∃ g : α → ℝ≥0∞, ContinuousOn g u ∧
+      ν.restrict u = (μ.withDensity g).restrict u ∧ g x = f x) :
+    ν s = ∫⁻ x in s, f x ∂μ := by
+  choose! u hu hxu g hg hνg hgf using h
+  have key {x y : α} (hx : x ∈ s) (hy : y ∈ s) (hyx : y ∈ u x) : g x y = f y := by
+    have hW : IsOpen (u x ∩ u y) := (hu x hx).inter (hu y hy)
+    have hgx := (hg x hx).mono (inter_subset_left (t := u y))
+    have hgy := (hg y hy).mono (inter_subset_right (s := u x))
+    have h : (μ.restrict (u x ∩ u y)).withDensity (g x) =
+        (μ.restrict (u x ∩ u y)).withDensity (g y) := by
+      rw [← restrict_withDensity hW.measurableSet, ← restrict_withDensity hW.measurableSet,
+        ← restrict_congr_mono inter_subset_left (hνg x hx),
+        ← restrict_congr_mono inter_subset_right (hνg y hy)]
+    rw [withDensity_eq_iff_of_sigmaFinite (hgx.aemeasurable hW.measurableSet)
+      (hgy.aemeasurable hW.measurableSet)] at h
+    exact (eqOn_open_of_ae_eq h hW hgx hgy ⟨hyx, hxu y hy⟩).trans (hgf y hy)
+  have hrestr : (ν.restrict s).restrict s = ((μ.withDensity f).restrict s).restrict s := by
+    refine restrict_eq_restrict_of_forall_nhds fun x hx ↦ ⟨u x, (hu x hx).mem_nhds (hxu x hx), ?_⟩
+    have hsu := (hu x hx).measurableSet.inter hs
+    rw [restrict_restrict (hu x hx).measurableSet, restrict_restrict (hu x hx).measurableSet,
+      restrict_congr_mono inter_subset_left (hνg x hx), restrict_withDensity hsu,
+      restrict_withDensity hsu]
+    exact withDensity_congr_ae ((ae_restrict_mem hsu).mono fun y hy ↦ key hx hy.2 hy.1)
+  rw [restrict_restrict_of_subset subset_rfl, restrict_restrict_of_subset subset_rfl] at hrestr
+  rw [← withDensity_apply _ hs, ← restrict_apply_self ν s, hrestr, restrict_apply_self]
 
 /-- **Image measures from local pieces.** Let `M` be a hereditarily Lindelöf space in which open
 sets are measurable, `s` a measurable subset of `M` and `Φ : M → Y` a map whose restriction to `s`

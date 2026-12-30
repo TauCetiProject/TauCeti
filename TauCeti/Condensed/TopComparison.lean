@@ -10,8 +10,10 @@ public import Mathlib.Condensed.TopComparison
 public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Topology.Category.TopCat.ULift
 public import Mathlib.Topology.ContinuousMap.Algebra
+public import TauCeti.Condensed.Discrete.Module
 
 import Mathlib.Algebra.Category.ModuleCat.Limits
+import TauCeti.Topology.LocallyConstant.Algebra
 
 /-!
 # Condensed sets and modules of continuous maps to a topological space
@@ -37,6 +39,9 @@ of light profinite sets.
 * `ContinuousMap.toCondensedSetMap`: the morphism of condensed sets of a continuous map `X → Y`.
 * `TauCeti.moduleSheafCompHausLike`: the sheaf of modules of continuous maps to a topological
   module, with sections `TauCeti.moduleSheafCompHausLikeSectionsEquiv`.
+* `TauCeti.moduleSheafCompHausLikeIsoLocallyConstant`: when the topological module is discrete,
+  this sheaf agrees with the locally constant module sheaf
+  `(CompHausLike.LocallyConstantModule.functor R hs).obj (ModuleCat.of R E)`.
 -/
 
 public section
@@ -141,6 +146,85 @@ theorem moduleSheafCompHausLikeForgetIso_hom_app_apply (S : CompHausLike.{u} P)
   (rfl)
 
 end ModuleSheaf
+
+section Discrete
+
+variable (P : TopCat.{u} → Prop) (R : Type (max u w)) [Ring R] (E : Type (max u w))
+  [AddCommGroup E] [Module R E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [ContinuousConstSMul R E] [DiscreteTopology E]
+  [CompHausLike.HasExplicitFiniteCoproducts.{0} P] [CompHausLike.HasExplicitPullbacks.{u} P]
+  (hs : ∀ ⦃X Y : CompHausLike P⦄ (f : X ⟶ Y), EffectiveEpi f → Function.Surjective f)
+
+/-- When `E` has the discrete topology, the sheaf of continuous maps to `E` on `CompHausLike P`
+agrees with the sheaf of locally constant maps to `E`. -/
+noncomputable def moduleSheafCompHausLikeIsoLocallyConstant :
+    have := CompHausLike.preregular hs
+    moduleSheafCompHausLike.{u, w} P R E hs ≅
+      (CompHausLike.LocallyConstantModule.functor.{w, u} R hs).obj (ModuleCat.of R E) :=
+  letI := CompHausLike.preregular hs
+  (fullyFaithfulSheafToPresheaf _ _).preimageIso <| NatIso.ofComponents
+    (fun S ↦ (moduleSheafCompHausLikeSectionsEquiv.{u, w} P R E hs S.unop ≪≫ₗ
+      (LocallyConstant.linearEquivContinuousMap R).symm ≪≫ₗ
+      (ModuleCat.compHausLikeLocallyConstantSectionsEquiv.{u, w} hs
+        (ModuleCat.of R E) S.unop).symm).toModuleIso)
+    fun {S T} f ↦ ModuleCat.hom_ext <| LinearMap.ext fun φ ↦
+      (ModuleCat.compHausLikeLocallyConstantSectionsEquiv.{u, w} hs
+        (ModuleCat.of R E) T.unop).injective <| LocallyConstant.ext fun x ↦ by
+        simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
+          ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+          LinearEquiv.apply_symm_apply,
+          LocallyConstant.linearEquivContinuousMap_symm_apply]
+        have h := ModuleCat.compHausLikeLocallyConstantSectionsEquiv_map_apply.{u, w} hs
+          (ModuleCat.of R E) f.unop
+          ((ModuleCat.compHausLikeLocallyConstantSectionsEquiv.{u, w} hs
+            (ModuleCat.of R E) S.unop).symm
+            ((LocallyConstant.linearEquivContinuousMap R).symm
+              (moduleSheafCompHausLikeSectionsEquiv.{u, w} P R E hs S.unop φ))) x
+        rw [LinearEquiv.apply_symm_apply,
+          LocallyConstant.linearEquivContinuousMap_symm_apply] at h
+        refine (moduleSheafCompHausLikeSectionsEquiv_map_apply.{u, w} P R E hs f.unop φ x).trans ?_
+        exact h.symm
+
+/-- On sections over `S`, `moduleSheafCompHausLikeIsoLocallyConstant` regards a continuous map to
+the discrete module `E` as a locally constant one. -/
+@[simp]
+theorem moduleSheafCompHausLikeIsoLocallyConstant_hom_hom_app_apply (S : CompHausLike.{u} P)
+    (φ : (moduleSheafCompHausLike.{u, w} P R E hs).obj.obj (op S)) (x : S) :
+    have := CompHausLike.preregular hs
+    ModuleCat.compHausLikeLocallyConstantSectionsEquiv.{u, w} hs (ModuleCat.of R E) S
+        ((moduleSheafCompHausLikeIsoLocallyConstant.{u, w} P R E hs).hom.hom.app (op S) φ) x =
+      moduleSheafCompHausLikeSectionsEquiv.{u, w} P R E hs S φ x := by
+  let := CompHausLike.preregular hs
+  -- Unfolds `moduleSheafCompHausLikeIsoLocallyConstant` (`preimageIso` of `NatIso.ofComponents`).
+  have h : (moduleSheafCompHausLikeIsoLocallyConstant.{u, w} P R E hs).hom.hom.app (op S) φ =
+      (ModuleCat.compHausLikeLocallyConstantSectionsEquiv.{u, w} hs (ModuleCat.of R E) S).symm
+        ((LocallyConstant.linearEquivContinuousMap R).symm
+          (moduleSheafCompHausLikeSectionsEquiv.{u, w} P R E hs S φ)) := rfl
+  rw [h, LinearEquiv.apply_symm_apply]
+  exact LocallyConstant.linearEquivContinuousMap_symm_apply R _ x
+
+/-- On sections over `S`, the inverse of `moduleSheafCompHausLikeIsoLocallyConstant` regards a
+locally constant map to `E` as a continuous one. -/
+@[simp]
+theorem moduleSheafCompHausLikeIsoLocallyConstant_inv_hom_app_apply (S : CompHausLike.{u} P)
+    (φ : have := CompHausLike.preregular hs
+      ((CompHausLike.LocallyConstantModule.functor.{w, u} R hs).obj (ModuleCat.of R E)).obj.obj
+        (op S))
+    (x : S) :
+    moduleSheafCompHausLikeSectionsEquiv.{u, w} P R E hs S
+        ((moduleSheafCompHausLikeIsoLocallyConstant.{u, w} P R E hs).inv.hom.app (op S) φ) x =
+      ModuleCat.compHausLikeLocallyConstantSectionsEquiv.{u, w} hs (ModuleCat.of R E) S φ x := by
+  let := CompHausLike.preregular hs
+  -- Unfolds `moduleSheafCompHausLikeIsoLocallyConstant` (`preimageIso` of `NatIso.ofComponents`).
+  have h : (moduleSheafCompHausLikeIsoLocallyConstant.{u, w} P R E hs).inv.hom.app (op S) φ =
+      (moduleSheafCompHausLikeSectionsEquiv.{u, w} P R E hs S).symm
+        (LocallyConstant.linearEquivContinuousMap R
+          (ModuleCat.compHausLikeLocallyConstantSectionsEquiv.{u, w} hs (ModuleCat.of R E) S φ)) :=
+    rfl
+  rw [h, LinearEquiv.apply_symm_apply]
+  exact LocallyConstant.linearEquivContinuousMap_apply R _ x
+
+end Discrete
 
 end TauCeti
 

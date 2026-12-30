@@ -30,7 +30,10 @@ subfamily by nonzero natural numbers keeps it linearly independent.
 The spans of two subfamilies of a linearly independent family meet in the span of the common
 subfamily, the analogue of `Finsupp.supported_inter`. For a basis these spans are its coordinate
 subspaces. One of the two spans can be taken over a semiring `A` that acts on the module through the
-semiring `R` of scalars, and then the intersection is a span over `A`.
+semiring `R` of scalars, and then the intersection is a span over `A`. For the spans over `R`,
+independence of the family is only needed on the union of the two index sets. In that situation a
+combination of the vectors indexed by the first set lies in the span of those indexed by the second
+exactly when its coefficients vanish off the second set.
 
 The spans of two complementary subfamilies of a linearly independent family `v` are complementary in
 the span of `v`. This also holds for the spans over `A`, and `A → R` need not be injective.
@@ -54,6 +57,11 @@ function on `M` that is equivariant for translation by the members of the family
   the `A`-span of the family with the `R`-span of the subfamily.
 * `LinearIndependent.span_image_inter`: the spans of two subfamilies of a linearly independent
   family meet in the span of the common subfamily.
+* `LinearIndepOn.span_image_inter`: the same when the family is linearly independent only on the
+  union of the two index sets.
+* `LinearIndepOn.sum_smul_mem_span_image_iff`: for a family linearly independent on `s ∪ t`, a
+  combination with coefficients vanishing off `s` lies in the span of the subfamily indexed by `t`
+  exactly when its coefficients also vanish off `t`.
 * `LinearIndependent.disjoint_span_image_of_isScalarTower`: the `A`-spans of two disjoint
   subfamilies of a family that is linearly independent over `R` meet in `0`.
 * `LinearIndependent.isCompl_submoduleOf_span_image`: the `A`-spans of two complementary subfamilies
@@ -162,7 +170,49 @@ theorem LinearIndependent.span_image_inter (hv : LinearIndependent R v) (s t : S
     span R (v '' (s ∩ t)) = span R (v '' s) ⊓ span R (v '' t) := by
   rw [← hv.span_image_inf_span_image, restrictScalars_self]
 
+/-- **Spans of parts of a subfamily meet in the span of the common part**: if `v` is linearly
+independent on `s ∪ t`, the span of the `v i` with `i ∈ s ∩ t` is the intersection of the spans of
+the `v i` with `i ∈ s` and of those with `i ∈ t`. -/
+theorem LinearIndepOn.span_image_inter {s t : Set ι} (hv : LinearIndepOn R v (s ∪ t)) :
+    span R (v '' (s ∩ t)) = span R (v '' s) ⊓ span R (v '' t) := by
+  -- Restrict to the subtype `s ∪ t`, where `v` is linearly independent.
+  have himage : ∀ u ⊆ s ∪ t, (fun x : ↥(s ∪ t) ↦ v x) '' (Subtype.val ⁻¹' u) = v '' u := by
+    intro u hu
+    rw [show (fun x : ↥(s ∪ t) ↦ v x) = v ∘ Subtype.val from rfl, Set.image_comp,
+      Subtype.image_preimage_coe, Set.inter_eq_right.2 hu]
+  have h := LinearIndependent.span_image_inter hv (Subtype.val ⁻¹' s) (Subtype.val ⁻¹' t)
+  rwa [← Set.preimage_inter, himage _ (Set.inter_subset_left.trans Set.subset_union_left),
+    himage _ Set.subset_union_left, himage _ Set.subset_union_right] at h
+
 end InterImage
+
+/-- **Membership of a combination in the span of a part.** Let `v` be a finite family that is
+linearly independent on `s ∪ t`, and let `c` be a coefficient function vanishing off `s`. Then
+`∑ i, c i • v i` lies in the span of the `v i` with `i ∈ t` exactly when `c` also vanishes off
+`t`. -/
+theorem LinearIndepOn.sum_smul_mem_span_image_iff {R M ι : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [Fintype ι] {v : ι → M} {s t : Set ι} (hv : LinearIndepOn R v (s ∪ t))
+    {c : ι → R} (hc : ∀ i ∉ s, c i = 0) :
+    ∑ i, c i • v i ∈ Submodule.span R (v '' t) ↔ ∀ i ∉ t, c i = 0 := by
+  constructor
+  · intro h
+    obtain ⟨l, hl, hlx⟩ := (Finsupp.mem_span_image_iff_linearCombination R).1 h
+    -- The coefficient functions `c` and `l` of the same vector are supported on `s ∪ t`, hence
+    -- agree.
+    have hcl := linearIndepOn_iffₛ.1 hv (Finsupp.equivFunOnFinite.symm c)
+      ((Finsupp.mem_supported' R _).2 fun i hi ↦ by
+        simpa using hc i fun h ↦ hi (Or.inl h))
+      l (Finsupp.supported_mono Set.subset_union_right hl)
+      (by rw [hlx, Finsupp.linearCombination_apply,
+        Finsupp.sum_fintype _ _ fun i ↦ zero_smul R (v i)]; simp)
+    intro i hi
+    rw [show c i = l i by simpa using DFunLike.congr_fun hcl i]
+    exact (Finsupp.mem_supported' R l).1 hl i hi
+  · intro h
+    refine Submodule.sum_mem _ fun i _ ↦ ?_
+    by_cases hi : i ∈ t
+    · exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_image_of_mem v hi))
+    · simp [h i hi]
 
 section ComplementaryImage
 

@@ -828,6 +828,16 @@ theorem eq_bot_iff_forall_card_eq_one : P = ⊥ ↔ ∀ B ∈ P.parts, #B = 1 :=
   · obtain ⟨i, rfl⟩ := card_eq_one.1 (h B hB)
     exact ⟨{i}, mem_bot_iff.2 ⟨i, P.le hB (mem_singleton_self i), rfl⟩, le_rfl⟩
 
+/-- A finite partition is not the one into singletons exactly when two points share a part. -/
+theorem ne_bot_iff_exists_mem_part_ne : P ≠ ⊥ ↔ ∃ i, ∃ j ∈ P.part i, i ≠ j := by
+  refine ⟨fun hP => ?_, ?_⟩
+  · contrapose! hP
+    refine le_bot_iff.1 (le_iff_forall_part_subset.2 fun a b hb => hP a b hb ▸ ?_)
+    exact mem_part _ (P.part_nonempty.1 ⟨b, hb⟩)
+  · rintro ⟨i, j, hj, hij⟩ rfl
+    rw [part_bot ((part_nonempty _).1 ⟨j, hj⟩), mem_singleton] at hj
+    exact hij hj.symm
+
 /-- A finite set with at most one element has a single partition. -/
 theorem subsingleton_of_card_le_one (hs : #s ≤ 1) : Subsingleton (Finpartition s) :=
   subsingleton_of_forall_eq ⊥ fun P => eq_bot_iff_forall_card_eq_one.2 fun _ hB =>

@@ -17,6 +17,7 @@ import Mathlib.Tactic.Abel
 import TauCeti.Data.Fin.StrictMono
 import TauCeti.Data.Matrix.Block
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.TensorAlgebra.MatrixPower
 
 /-!
 # Type `D` structures and the box tensor product
@@ -67,7 +68,8 @@ on matrices entrywise.
   same idempotents and coefficients (`TauCeti.TypeDStructure.restrict`) when no coefficient leads
   from a generator satisfying `p` to one that does not. This is how a box tensor product over the
   idempotents is cut out of the one over the ground ring. Between such generators its iterates are
-  those of the whole structure (`TauCeti.TypeDStructure.iteratedCoeff_restrict`).
+  those of the whole structure (`TauCeti.TypeDStructure.iteratedCoeff_restrict`), so a restriction
+  of a bounded structure is bounded (`TauCeti.TypeDStructure.IsBounded.restrict`).
 * **Relabelling.** The generators can be relabelled along an equivalence
   (`TauCeti.TypeDStructure.reindex`); relabelling matrices along the same equivalences preserves
   morphisms (`TauCeti.TypeDStructure.reindex_mem_morphisms_reindex_iff`), the identity morphism
@@ -1057,21 +1059,8 @@ in which products of coefficients are their tensor products. -/
 theorem toTensorAlgebra_iteratedCoeff (k : ℕ) (x z : X) :
     TensorPower.toTensorAlgebra (N.iteratedCoeff k x z) =
       (N.coeff.map (TensorAlgebra.ι R) ^ k) x z := by
-  induction k generalizing x with
-  | zero =>
-    rw [iteratedCoeff_zero, pow_zero, Matrix.one_apply]
-    split_ifs <;> simp [TensorAlgebra.tprod_apply]
-  | succ k ih =>
-    rw [TensorPower.toTensorAlgebra, lift_iteratedCoeff_succ, pow_succ', Matrix.mul_apply]
-    refine Finset.sum_congr rfl fun y _ => ?_
-    have h : (TensorAlgebra.tprod R A (k + 1)).curryLeft (N.coeff x y) =
-        (LinearMap.mulLeft R (TensorAlgebra.ι R (N.coeff x y))).compMultilinearMap
-          (TensorAlgebra.tprod R A k) := by
-      ext a
-      simp [TensorAlgebra.tprod_apply, List.ofFn_succ]
-    rw [h, ← ih, Matrix.map_apply, ← LinearMap.mulLeft_apply (R := R), ← LinearMap.comp_apply]
-    congr 1
-    exact PiTensorProduct.ext (by ext a; simp)
+  rw [iteratedCoeff_def, map_sum, Matrix.map_ι_pow_apply]
+  simp only [TensorPower.toTensorAlgebra_tprod]
 
 /-- **A type `D` structure is bounded exactly when its coefficient matrix is nilpotent over the
 tensor algebra** of `A`. -/
@@ -1175,6 +1164,13 @@ theorem iteratedCoeff_restrict {p : X → Prop} [DecidablePred p]
       Finset.sum_eq_zero (s := Finset.univ (α := {y // ¬p y})) fun y _ => by
         rw [hp x y x.property y.property, map_zero, map_zero, LinearMap.zero_apply], add_zero]
     exact Finset.sum_congr rfl fun y _ => ih _ y
+
+variable {N} in
+/-- The restriction of a bounded type `D` structure to generators closed under its structure map is
+bounded. -/
+theorem IsBounded.restrict (hN : N.IsBounded) {p : X → Prop} [DecidablePred p]
+    (hp : ∀ x y, p x → ¬p y → N.coeff x y = 0) : (N.restrict p hp).IsBounded :=
+  hN.imp fun _ hK k hk x z => by rw [iteratedCoeff_restrict, hK k hk]
 
 /-- Relabelling the generators along `e` relabels the iterates: `δᵏ` of `N.reindex e` from `x` to
 `z` is `δᵏ` of `N` from `e.symm x` to `e.symm z`. -/

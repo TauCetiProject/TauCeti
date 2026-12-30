@@ -10,9 +10,9 @@ public import Mathlib.Topology.Homotopy.Basic
 public import Mathlib.Topology.Separation.Regular
 public import Mathlib.Topology.VectorBundle.Constructions
 import Mathlib.Topology.UrysohnsLemma
+import TauCeti.LinearAlgebra.Ray
 import TauCeti.Topology.ContinuousOn.Prod
 import TauCeti.Topology.VectorBundle.Section.Basic
-import TauCeti.Topology.VectorBundle.Smul
 
 /-!
 # Homotopies of sections without zeros
@@ -259,18 +259,12 @@ theorem NonvanishingHomotopicOn.of_forall_not_sameRay_neg
     (h : ∀ x ∈ A, ¬ SameRay ℝ (V x) (-W x)) : NonvanishingHomotopicOn F A V W := by
   refine ⟨fun x t ↦ (1 - t : ℝ) • V x + (t : ℝ) • W x, ?_, fun x hx t ht ↦ h x hx ?_,
     fun x _ ↦ by simp, fun x _ ↦ by simp⟩
-  · refine continuousOn_prod_univ_iff.2 ?_
-    have hV' : Continuous fun q : A × I ↦ (⟨q.1, V q.1⟩ : TotalSpace F E) :=
-      (continuousOn_iff_continuous_domRestrict.1 hV).comp continuous_fst
-    have hW' : Continuous fun q : A × I ↦ (⟨q.1, W q.1⟩ : TotalSpace F E) :=
-      (continuousOn_iff_continuous_domRestrict.1 hW).comp continuous_fst
-    exact Continuous.add_totalSpace ℝ
-      (Continuous.smul_totalSpace (c := fun q : A × I ↦ (1 - q.2 : ℝ)) (by fun_prop) hV')
-      (Continuous.smul_totalSpace (c := fun q : A × I ↦ (q.2 : ℝ)) (by fun_prop) hW')
+  · exact continuousOn_prod_univ_iff.2 <| Continuous.one_sub_smul_add_smul_totalSpace F
+      ((continuousOn_iff_continuous_domRestrict.1 hV).comp continuous_fst)
+      ((continuousOn_iff_continuous_domRestrict.1 hW).comp continuous_fst)
+      (continuous_subtypeVal.comp continuous_snd)
   · -- A zero of the straight line exhibits `V x` and `-W x` on the same ray.
-    refine sameRay_neg_swap.1 ?_
-    simpa using sameRay_of_mem_segment (x := (0 : E x)) (y := V x) (z := W x)
-      (by rw [segment_eq_image]; exact ⟨t, t.property, ht⟩)
+    exact sameRay_neg_of_one_sub_smul_add_smul_eq_zero t.property ht
 
 /-- **Homotopy through sections without zeros is preserved by negation**: negate the homotopy. -/
 theorem NonvanishingHomotopicOn.neg (h : NonvanishingHomotopicOn F A V W) :

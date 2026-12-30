@@ -76,6 +76,8 @@ an irreducibility assumption on the group.
   scheme is the supremum of the Krull dimensions of the members of an open cover.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_range_of_isPreimmersion`: the image of a
   preimmersion has the Krull dimension of its source.
+* `AlgebraicGeometry.Scheme.IdealSheafData.topologicalKrullDim_subscheme`: the closed subscheme cut
+  out by an ideal sheaf has the Krull dimension of the support of the ideal sheaf.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_subscheme_vanishingIdeal_closure_le_one`: the
   reduced closure of a codimension-one point of a scheme of dimension at most two has dimension at
   most one.
@@ -160,14 +162,21 @@ theorem topologicalKrullDim_range_of_isPreimmersion {X Y : Scheme.{u}} (f : X �
     [IsPreimmersion f] : topologicalKrullDim (Set.range f) = topologicalKrullDim X :=
   f.isEmbedding.toHomeomorph.symm.isHomeomorph.topologicalKrullDim_eq
 
+/-- The closed subscheme cut out by an ideal sheaf has the Krull dimension of the support of the
+ideal sheaf. -/
+theorem _root_.AlgebraicGeometry.Scheme.IdealSheafData.topologicalKrullDim_subscheme
+    {X : Scheme.{u}} (I : X.IdealSheafData) :
+    topologicalKrullDim I.subscheme = topologicalKrullDim (I.support : Set X) := by
+  rw [← topologicalKrullDim_range_of_isPreimmersion I.subschemeι, I.range_subschemeι]
+
 /-- The reduced closure of a codimension-one point of a scheme of dimension at most two is a
 scheme of dimension at most one. -/
 theorem topologicalKrullDim_subscheme_vanishingIdeal_closure_le_one {X : Scheme.{u}}
     (hdim : topologicalKrullDim X ≤ 2) (η : CodimensionOnePoint X) :
     topologicalKrullDim (Scheme.IdealSheafData.vanishingIdeal
       (⟨closure {(η : X)}, isClosed_closure⟩ : TopologicalSpace.Closeds X)).subscheme ≤ 1 := by
-  rw [← topologicalKrullDim_range_of_isPreimmersion (Scheme.IdealSheafData.subschemeι _),
-    Scheme.IdealSheafData.range_subschemeι, Scheme.IdealSheafData.coe_support_vanishingIdeal]
+  rw [Scheme.IdealSheafData.topologicalKrullDim_subscheme,
+    Scheme.IdealSheafData.coe_support_vanishingIdeal]
   refine topologicalKrullDim_closure_singleton_le_of_not_isMax (d := 1) ?_ ?_
   · intro x
     exact WithBot.coe_le_coe.mp ((coheight_le_topologicalKrullDim x).trans hdim)
@@ -331,20 +340,17 @@ theorem topologicalKrullDim_preimage_pullback_fst_eq_of_field {k : Type u} [Fiel
   let φ := Spec.map (CommRingCat.ofHom (algebraMap k K))
   let π := pullback.fst G.hom φ
   let I := Scheme.IdealSheafData.vanishingIdeal Z
-  have hr : Set.range I.subschemeι = (Z : Set G.left) := by
-    rw [I.range_subschemeι, Scheme.IdealSheafData.coe_support_vanishingIdeal]
-  have hl : Set.range (I.comap π).subschemeι = π ⁻¹' (Z : Set G.left) := by
-    rw [Scheme.IdealSheafData.range_subschemeι, Scheme.IdealSheafData.support_comap]
-    exact congrArg (Set.preimage π) (Scheme.IdealSheafData.coe_support_vanishingIdeal Z)
+  have hI : (I.support : Set G.left) = Z := Scheme.IdealSheafData.coe_support_vanishingIdeal Z
+  have hπ : ((I.comap π).support : Set _) = π ⁻¹' (Z : Set G.left) := by
+    rw [Scheme.IdealSheafData.support_comap]
+    exact congrArg (Set.preimage π) hI
   calc
-    _ = topologicalKrullDim (Set.range (I.comap π).subschemeι) :=
-      congrArg (fun W : Set _ ↦ topologicalKrullDim W) hl.symm
-    _ = topologicalKrullDim (I.comap π).subscheme :=
-      topologicalKrullDim_range_of_isPreimmersion _
+    _ = topologicalKrullDim (I.comap π).subscheme := by
+      rw [Scheme.IdealSheafData.topologicalKrullDim_subscheme, hπ]
     _ = _ := (I.comapPullbackFstIso G.hom φ).hom.homeomorph.isHomeomorph.topologicalKrullDim_eq
     _ = _ := topologicalKrullDim_pullback_Spec_map_of_field (L := K) (I.subschemeι ≫ G.hom)
-    _ = _ := (topologicalKrullDim_range_of_isPreimmersion I.subschemeι).symm.trans
-      (congrArg (fun W : Set G.left ↦ topologicalKrullDim W) hr)
+    _ = _ := I.topologicalKrullDim_subscheme.trans
+      (congrArg (fun W : Set G.left ↦ topologicalKrullDim W) hI)
 
 /-- **Dimension under extension of the base field, for a cartesian square.** If `X'` is the base
 change of a scheme `X` locally of finite type over a field `K` along `Spec K' ⟶ Spec K`, then
