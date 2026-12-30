@@ -41,7 +41,7 @@ odd numbers in `{1, …, n - 1}`, this describes `β_n(S)` as a number of altern
 * `TauCeti.betaDescent_le_of_omegaSet_subset`, `TauCeti.betaDescent_lt_of_omegaSet_ssubset`: for
   `T ⊆ {1, …, n - 1}`, if `ω(S) ⊆ ω(T)` then `β_n(S) ≤ β_n(T)`, and if `ω(S) ⊂ ω(T)` then
   `β_n(S) < β_n(T)`.
-* `TauCeti.betaDescent_le_zigzag`, `TauCeti.betaDescent_eq_zigzag_iff`: `β_n(S) ≤ E_n`, with
+* `Nat.betaDescent_le_zigzag`, `TauCeti.betaDescent_eq_zigzag_iff`: `β_n(S) ≤ E_n`, with
   equality exactly when `S` is the set of the odd or the set of the even numbers in
   `{1, …, n - 1}`.
 
@@ -93,13 +93,6 @@ theorem betaDescent_eq_card_filter_descentSubset_eq_and_dPositions_subset
       σ.existsUnique_minMaxEquiv_and_descentSubset_eq hS ((mem_filter_univ σ).1 hσ).2
     grind [mem_bipartiteBelow, Equiv.Perm.MinMaxEquiv.symm]
 
-/-- The set `ω(S)` is largest when `S` consists of the odd numbers in `{1, …, n - 1}`. -/
-private theorem omegaSet_subset_omegaSet_filter_odd (n : ℕ) (S : Finset ℕ) :
-    n.omegaSet S ⊆ n.omegaSet {s ∈ Icc 1 (n - 1) | Odd s} := by
-  have hIcc : Icc 1 (n - 1) = Ioo 0 n := Icc_add_one_sub_one_eq_Ioo 0 n
-  rw [hIcc, (Nat.omegaSet_eq_Ioo_iff (filter_subset _ _)).2 (.inl rfl)]
-  exact n.omegaSet_subset_Ioo S
-
 /-- **Descent classes are counted by alternating permutations**: for `S ⊆ {1, …, n - 1}`, the number
 `β_n(S)` of permutations of `Fin n` with descent set `S`, with positions counted from `1`, is the
 number of alternating permutations `σ` such that the first places of the letters `d` in the cd-word
@@ -111,7 +104,7 @@ theorem betaDescent_eq_card_filter_isAlternating_and_dPositions_subset
       IsAlternating σ ∧ (ofFn σ).minMaxTree.cdWord.dPositions ⊆ n.omegaSet S} := by
   simp only [isAlternating_iff_descentSubset_eq]
   exact betaDescent_eq_card_filter_descentSubset_eq_and_dPositions_subset hS (filter_subset _ _)
-    (omegaSet_subset_omegaSet_filter_odd n S)
+    (n.omegaSet_subset_omegaSet_filter_odd S)
 
 /-- **The number `β_n(S)` grows with `ω(S)`**: if `ω(S) ⊆ ω(T)`, where `T ⊆ {1, …, n - 1}`, then
 `β_n(S) ≤ β_n(T)`. -/
@@ -133,8 +126,8 @@ private theorem exists_descentSubset_eq_and_dPositions_eq_singleton {i : ℕ}
   have hin := mem_Ioo.1 (n.omegaSet_subset_Ioo T hi)
   -- More permutations have the descent set `{1, …, i}`, where `ω` is `{i}`, than `∅`.
   have h : betaDescent n ∅ < betaDescent n (Icc 1 i) := by
-    rw [betaDescent_empty, betaDescent_Icc_one, Nat.one_lt_iff_ne_zero_and_ne_one, ne_eq, ne_eq,
-      Nat.choose_eq_zero_iff, Nat.choose_eq_one_iff]
+    rw [betaDescent_empty, Nat.betaDescent_Icc_one, Nat.one_lt_iff_ne_zero_and_ne_one, ne_eq,
+      ne_eq, Nat.choose_eq_zero_iff, Nat.choose_eq_one_iff]
     omega
   have hω : n.omegaSet (Icc 1 i) = {i} := by grind
   rw [betaDescent_eq_card_filter_descentSubset_eq_and_dPositions_subset (empty_subset _) hT
@@ -157,12 +150,22 @@ theorem betaDescent_lt_of_omegaSet_ssubset (hT : T ⊆ Icc 1 (n - 1))
     simp [hσ, hi, hiS]
   · simpa [betaDescent_eq_zero_iff.2 hS] using hT
 
+end TauCeti
+
+namespace Nat
+
 /-- **Descent classes have at most `E_n` elements**: for every `S`, at most as many permutations of
 `Fin n` have descent set `S` as are alternating. -/
 theorem betaDescent_le_zigzag (n : ℕ) (S : Finset ℕ) : betaDescent n S ≤ zigzag n := by
   rw [← betaDescent_filter_odd_eq_zigzag]
   exact betaDescent_le_of_omegaSet_subset (filter_subset _ _)
-    (omegaSet_subset_omegaSet_filter_odd n S)
+    (n.omegaSet_subset_omegaSet_filter_odd S)
+
+end Nat
+
+namespace TauCeti
+
+variable {n : ℕ} {S : Finset ℕ}
 
 /-- **The largest descent classes**: `β_n(S) = E_n` exactly when `S` is the set of the odd or the
 set of the even numbers in `{1, …, n - 1}`. These are the descent sets of the alternating and of the
@@ -173,7 +176,7 @@ theorem betaDescent_eq_zigzag_iff :
   refine ⟨fun h ↦ ?_, ?_⟩
   · have hS : S ⊆ Icc 1 (n - 1) := betaDescent_pos_iff.1 (h ▸ zigzag_pos n)
     rw [← betaDescent_filter_odd_eq_zigzag] at h
-    have hω := (omegaSet_subset_omegaSet_filter_odd n S).eq_of_not_ssubset fun hω ↦
+    have hω := (n.omegaSet_subset_omegaSet_filter_odd S).eq_of_not_ssubset fun hω ↦
       h.not_lt (betaDescent_lt_of_omegaSet_ssubset (filter_subset _ _) hω)
     have hIcc : Icc 1 (n - 1) = Ioo 0 n := Icc_add_one_sub_one_eq_Ioo 0 n
     rw [hIcc] at hS hω ⊢

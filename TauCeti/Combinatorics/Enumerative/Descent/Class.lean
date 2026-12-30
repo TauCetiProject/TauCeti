@@ -57,7 +57,7 @@ sums, times a Gaussian binomial coefficient, is a sum of two others, and this gi
   set `S` in `Fin a` and `T` in `Fin b`.
 * `TauCeti.betaDescent_add_insert_add_betaDescent`: for `S ⊆ {0, …, a - 1}`,
   `β_(a + b)(S ∪ {a}) + β_(a + b)(S) = C(a + b, a) β_a(S)`.
-* `TauCeti.betaDescent_Icc_one`: `β_n({1, …, i}) = C(n - 1, i)`.
+* `Nat.betaDescent_Icc_one`: `β_n({1, …, i}) = C(n - 1, i)`.
 * `TauCeti.alphaDescent_add_insert`: for `T ⊆ {0, …, a - 1}`,
   `α_(a + b)(T ∪ {a}) = C(a + b, a) α_a(T)`.
 * `TauCeti.neg_one_pow_card_mul_sum_descentSubset_eq_pow_card_inversions`: a recursion for the
@@ -335,6 +335,10 @@ theorem betaDescent_add_insert_add_betaDescent {a b : ℕ} {S : Finset ℕ} (hS 
     sum_descentSubset_eq_insert_add_sum_descentSubset_eq_pow_card_inversions (1 : ℕ) (b := b) hS
       (notMem_empty 0)
 
+end TauCeti
+
+namespace Nat
+
 /-- **Permutations that decrease and then increase**: the permutations of `Fin n` with descent set
 `{1, …, i}` number `C(n - 1, i)`. For `i = n - 1` this is `1`: only the reversal has every position
 as a descent. -/
@@ -353,6 +357,10 @@ theorem betaDescent_Icc_one (n i : ℕ) : betaDescent n (Icc 1 i) = (n - 1).choo
       simp only [Nat.add_right_comm i 1 b, Nat.add_sub_cancel, Nat.choose_self, mul_one,
         Nat.choose_succ_succ'] at h ⊢
       omega
+
+end Nat
+
+namespace TauCeti
 
 /-- **Descent classes split at a boundary**: for `T ⊆ {0, …, a - 1}`, the permutations of
 `Fin (a + b)` with descent set inside `T ∪ {a}` number `C(a + b, a) α_a(T)`. Such a permutation is
