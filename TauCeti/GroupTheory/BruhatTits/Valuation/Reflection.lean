@@ -224,8 +224,15 @@ private theorem conjAct_smul_filtration_le (hm : m ∈ φ.reflectionSet i k)
   have hfsj : 0 < f (P.root (P.reflectionPerm i j)) := by
     rw [hsj, hfi, hfj]
     norm_num
-  rw [← hsj, ← φ.iSup_filtration_inf_U_eq_filtration f (θ := fun c ↦ θ (P.root c))
-    (fun _ _ _ _ _ _ _ _ _ h ↦ by simp [h]) (fun _ _ _ h ↦ by simp [h]) hfsj]
+  -- As `θ` is linear, `U (2 c, θ (2 c))` lies in `U (c, θ c)`.
+  have hdouble (c : ι) : φ.filtration c (θ (P.root c)) ⊔
+      ⨆ (d) (_ : P.root d = (2 : ℝ) • P.root c), φ.filtration d (θ (P.root d)) =
+        φ.filtration c (θ (P.root c)) :=
+    sup_eq_left.mpr <| iSup₂_le fun d h ↦ by
+      rw [h, map_smul, smul_eq_mul, φ.filtration_two_mul_eq_inf h]
+      exact inf_le_left
+  rw [← hsj, ← hdouble (P.reflectionPerm i j), ← φ.iSup_filtration_inf_U_eq_sup f
+    (θ := fun c ↦ θ (P.root c)) (fun _ _ _ _ _ _ _ _ _ h ↦ by simp [h]) hfsj]
   refine le_inf ?_ ?_
   · rw [Subgroup.pointwise_smul_subset_iff]
     refine (le_iSup₂ (f := fun c (_ : 0 < f (P.root c)) ↦ φ.filtration c (θ (P.root c))) j

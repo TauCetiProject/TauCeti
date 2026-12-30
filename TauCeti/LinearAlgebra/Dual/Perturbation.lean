@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.Dual.Defs
-import Mathlib.Algebra.Module.Submodule.Union
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Order.Field.Pi
 import TauCeti.LinearAlgebra.Dual.Lemmas
@@ -39,23 +38,19 @@ theorem Module.Dual.exists_forall_ne_zero_and_forall_pos {ι K M : Type*} [Finit
     (hv : ∀ i, v i ≠ 0) :
     ∃ g : Dual K M, (∀ i, g (v i) ≠ 0) ∧ (∀ i, 0 < f (v i) → 0 < g (v i)) ∧
       ∀ i, f (v i) < 0 → g (v i) < 0 := by
-  obtain ⟨h, hh⟩ := exists_dual_forall_apply_ne_zero (K := K) v hv
-  obtain ⟨t, -, ht⟩ := TauCeti.exists_pos_forall_pos_add_mul
-    (Sum.elim (fun i ↦ f (v i)) fun i ↦ -f (v i)) (Sum.elim (fun i ↦ h (v i)) fun i ↦ -h (v i))
-  have hpos (i : ι) (hi : 0 < f (v i) ∨ f (v i) = 0 ∧ 0 < h (v i)) : 0 < (f + t • h) (v i) := by
-    simpa using ht (.inl i) hi
-  have hneg (i : ι) (hi : f (v i) < 0 ∨ f (v i) = 0 ∧ h (v i) < 0) : (f + t • h) (v i) < 0 := by
-    have := ht (.inr i) (by simpa using hi)
-    simp only [Sum.elim_inr] at this
-    simp only [LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
-    linarith
-  refine ⟨f + t • h, fun i ↦ ?_, fun i hi ↦ hpos i (.inl hi), fun i hi ↦ hneg i (.inl hi)⟩
-  rcases lt_trichotomy (f (v i)) 0 with hi | hi | hi
-  · exact (hneg i (.inl hi)).ne
-  · rcases (hh i).lt_or_gt with hi' | hi'
-    · exact (hneg i (.inr ⟨hi, hi'⟩)).ne
-    · exact (hpos i (.inr ⟨hi, hi'⟩)).ne'
-  · exact (hpos i (.inl hi)).ne'
+  classical
+  have := Fintype.ofFinite ι
+  -- Move `f` in the dual space off the hyperplanes of the forms vanishing at some `v i`.
+  obtain ⟨g, hg, hg'⟩ := TauCeti.exists_forall_pos_and_forall_notMem f
+    ({i | 0 < f (v i)}.toFinset.image (fun i ↦ Dual.eval K M (v i)) ∪
+      {i | f (v i) < 0}.toFinset.image fun i ↦ -Dual.eval K M (v i))
+    (by simp [or_imp, forall_and])
+    (univ.image fun i ↦ LinearMap.ker (Dual.eval K M (v i)))
+    (by simpa [LinearMap.ker_eq_top, LinearMap.ext_iff, forall_dual_apply_eq_zero_iff] using hv)
+  simp only [mem_union, mem_image, Set.mem_toFinset, Set.mem_ofPred_eq, or_imp, forall_and,
+    forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, LinearMap.neg_apply, Dual.eval_apply,
+    neg_pos] at hg
+  exact ⟨g, by simpa using hg', hg⟩
 
 namespace TauCeti
 

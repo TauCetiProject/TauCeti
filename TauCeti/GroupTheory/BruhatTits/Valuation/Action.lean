@@ -221,6 +221,7 @@ theorem smul_shift (n : D.weylNormalizer) (φ : Valuation D) (v : N) :
   smul_eq_iff.mpr fun i u ↦ by
     rw [shift_apply, shift_apply, smul_apply_conjEquiv]
     congr 2
+    rw [P.weylGroupToPerm_apply]
     exact (D.weylGroupHom n : P.Aut).root'_coweightEquiv i v
 
 /-- A valuation `φ` is compatible with a map `μ` from `T` to the coroot space if and only if each
