@@ -47,6 +47,10 @@ The variable-degree and constant-degree transfer formulas on chains and homology
   homology.
 * `IsQuotientCoveringMap.chainComplexMap_comp_singularTransfer`: for the quotient covering of a
   finite group `G`, `transfer ∘ p_* = ∑_{g ∈ G} g_*` on singular chains.
+* `IsQuotientCoveringMap.deckMap`: the deck transformation associated to a group element, with
+  its identity, multiplication, and projection-composition API.
+* `IsQuotientCoveringMap.homologyMap_comp_singularTransfer`: the deck-transformation formula on
+  singular homology.
 
 ## References
 
@@ -266,7 +270,57 @@ open IsCoveringMap
 
 variable {E B : TopCat.{w}} {p : E ⟶ B}
   {C : Type u} [Category.{v} C] [Preadditive C] [HasCoproducts.{w} C]
-  {G : Type*} [Group G] [Fintype G] [MulAction G E]
+  {G : Type*} [Group G] [MulAction G E]
+
+/-- The deck transformation of a quotient covering associated to a group element. -/
+@[expose]
+def deckMap (hG : IsQuotientCoveringMap p G) (g : G) : E ⟶ E :=
+  TopCat.ofHom ⟨(g • ·), hG.continuous_const_smul g⟩
+
+/-- Evaluation of a deck transformation is the underlying group action. -/
+@[simp]
+theorem deckMap_apply (hG : IsQuotientCoveringMap p G) (g : G) (x : E) :
+    hG.deckMap g x = g • x :=
+  rfl
+
+/-- Every deck transformation lies over the quotient projection. -/
+@[reassoc (attr := simp)]
+theorem deckMap_comp_projection (hG : IsQuotientCoveringMap p G) (g : G) :
+    hG.deckMap g ≫ p = p := by
+  ext x
+  exact hG.map_smul g
+
+/-- The identity group element gives the identity deck transformation. -/
+@[simp]
+theorem deckMap_one (hG : IsQuotientCoveringMap p G) : hG.deckMap 1 = 𝟙 E := by
+  ext x
+  simp
+
+/-- Multiplication in the acting group is composition of deck transformations, in the
+contravariant order dictated by categorical composition. -/
+theorem deckMap_mul (hG : IsQuotientCoveringMap p G) (g g' : G) :
+    hG.deckMap (g * g') = hG.deckMap g' ≫ hG.deckMap g := by
+  ext x
+  simp [mul_smul]
+
+variable [Fintype G]
+
+/-- Every deck transformation of a quotient by a group of order two is involutive. -/
+theorem involutive_deckMap (hG : IsQuotientCoveringMap p G)
+    (hcard : Fintype.card G = 2) (g : G) : Function.Involutive (hG.deckMap g) := by
+  by_cases hg : g = 1
+  · intro x
+    simp [hg]
+  have hnat : Nat.card G = 2 := Nat.card_eq_fintype_card.trans hcard
+  obtain ⟨u, _hu, huniq⟩ := (Nat.card_eq_two_iff' (1 : G)).1 hnat
+  have hginv : g⁻¹ = g := by
+    exact (huniq g⁻¹ (by simpa using hg)).trans (huniq g hg).symm
+  have hg2 : g * g = 1 := by
+    calc
+      g * g = g⁻¹ * g := congrArg (· * g) hginv.symm
+      _ = 1 := by simp
+  intro x
+  rw [deckMap_apply, deckMap_apply, ← mul_smul, hg2, one_smul]
 
 /-- **The deck-transformation formula** `transfer ∘ p_* = ∑_{g ∈ G} g_*` on singular chains, for
 the quotient covering map `p` of an action of a finite group `G`. -/
@@ -275,12 +329,12 @@ theorem chainComplexMap_comp_singularTransfer
     SSet.chainComplexMap (TopCat.toSSet.map p) R ≫
         hG.isCoveringMap.singularTransfer hG.finite_fiber R =
       ∑ g : G, SSet.chainComplexMap
-        (TopCat.toSSet.map (TopCat.ofHom ⟨(g • ·), hG.continuous_const_smul g⟩)) R := by
+        (TopCat.toSSet.map (hG.deckMap g)) R := by
   classical
   have := hG.isCancelSMul
   have hp := hG.isCoveringMap
   ext n τ
-  let act (g : G) : E ⟶ E := TopCat.ofHom ⟨(g • ·), hG.continuous_const_smul g⟩
+  let act (g : G) : E ⟶ E := hG.deckMap g
   have hsum : (∑ g : G, SSet.chainComplexMap (TopCat.toSSet.map (act g)) R).f n =
       ∑ g : G, (SSet.chainComplexMap (TopCat.toSSet.map (act g)) R).f n :=
     map_sum (HomologicalComplex.Hom.fAddMonoidHom n) _ _
@@ -322,5 +376,15 @@ theorem chainComplexMap_comp_singularTransfer
       ((hj _ (act_mem g)).symm.trans (act_apply g))
   · have hτ' := (Set.Finite.mem_toFinset _).mp hτ'
     exact hbij.injOn (act_mem _) hτ' ((act_apply _).trans (hj τ' hτ').symm)
+
+/-- The deck-transformation formula on singular homology. -/
+theorem homologyMap_comp_singularTransfer [CategoryWithHomology C]
+    (hG : IsQuotientCoveringMap p G) (R : C) (n : ℕ) :
+    SSet.homologyMap (TopCat.toSSet.map p) R n ≫
+        HomologicalComplex.homologyMap
+          (hG.isCoveringMap.singularTransfer hG.finite_fiber R) n =
+      ∑ g : G, SSet.homologyMap (TopCat.toSSet.map (hG.deckMap g)) R n := by
+  rw [← HomologicalComplex.homologyMap_comp, hG.chainComplexMap_comp_singularTransfer]
+  exact CategoryTheory.Functor.map_sum (HomologicalComplex.homologyFunctor C _ n) _ _
 
 end IsQuotientCoveringMap

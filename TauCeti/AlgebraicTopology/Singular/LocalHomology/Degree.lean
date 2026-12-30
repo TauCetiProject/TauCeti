@@ -98,6 +98,10 @@ classes along the parts.
   `(g ∘ f)_*[M] = deg f • g_*[N]` for every continuous `g : N → X`.
 * `TauCeti.HomologicalOrientation.map_fundamentalClassOver_eq_degree_smul`: the same over a
   commutative ring `k`, `f_*[M]_k = deg f • [N]_k` in `Hₙ(N; k)`.
+* `TauCeti.HomologicalOrientation.mapFundamentalClass_eq_smul_of_forall_localDegree`: a constant
+  local degree computes the image of the integral fundamental class without connectedness.
+* `TauCeti.HomologicalOrientation.map_fundamentalClassOver_eq_smul_of_forall_localDegree`: the
+  corresponding statement over every commutative coefficient ring.
 * `TauCeti.HomologicalOrientation.singularHomologyMap_eq_degree_smul`: a self-map of a compact
   connected oriented manifold acts on top homology by multiplication by its degree.
 * `TauCeti.HomologicalOrientation.bijective_singularHomologyMap_iff`: for compact connected `M`
@@ -618,6 +622,61 @@ theorem degree_neg_id_of_inner_eq_zero {V : Type} [NormedAddCommGroup V] [InnerP
   obtain ⟨H⟩ := ContinuousMap.homotopic_neg_of_inner_eq_zero (ContinuousMap.id _) v hv
   rw [← o.degree_eq_of_homotopy o _ hE H H.continuous.isProperMap, o.degree_id]
 
+/-- A constant local degree computes the image of the integral fundamental class, without a
+connectedness assumption on the target. -/
+theorem mapFundamentalClass_eq_smul_of_forall_localDegree
+    (hF : finrank ℝ F = n) [CompactSpace M] [CompactSpace N]
+    (f : C(M, N)) (d : ℤ) (hd : ∀ y, o.localDegree o' hE f y = d) :
+    o.mapFundamentalClass hE f = d • o'.fundamentalClass hF := by
+  rw [mapFundamentalClass_def, TauCeti.singularHomologyFunctor_obj_map_hom_apply]
+  have hz := o'.eq_fundamentalClass hF
+    (γ := (SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom f))
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) n).hom (o.fundamentalClass hE) -
+        d • o'.fundamentalClass hF + o'.fundamentalClass hF)
+    fun y => by
+      have hmap := o.singularHomologyToLocalHomology_mapFundamentalClass o' hE f y
+      rw [mapFundamentalClass_def,
+        TauCeti.singularHomologyFunctor_obj_map_hom_apply] at hmap
+      rw [map_add, map_sub, map_zsmul, hmap,
+        o'.singularHomologyToLocalHomology_fundamentalClass, hd y, sub_self, zero_add]
+  have hzero :
+      (SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom f))
+          (ModuleCat.of ℤ (ULift.{0} ℤ)) n).hom (o.fundamentalClass hE) -
+        d • o'.fundamentalClass hF = 0 :=
+    add_right_cancel (hz.trans (zero_add _).symm)
+  exact sub_eq_zero.mp hzero
+
+open MonoidalCategory in
+/-- Change coefficients in an equality describing the image of an integral fundamental class. -/
+theorem map_fundamentalClassOver_eq_smul_of_mapFundamentalClass
+    (hF : finrank ℝ F = n) [CompactSpace M] [CompactSpace N]
+    (k : Type) [CommRing k] (f : C(M, N)) (d : ℤ)
+    (h : o.mapFundamentalClass hE f = d • o'.fundamentalClass hF) :
+    (((AlgebraicTopology.singularHomologyFunctor (ModuleCat k) n).obj
+      (𝟙_ (ModuleCat k))).map (TopCat.ofHom f)).hom (o.fundamentalClassOver hE k) =
+      d • o'.fundamentalClassOver hF k := by
+  rw [mapFundamentalClass_def] at h
+  rw [fundamentalClassOver_def, fundamentalClassOver_def]
+  refine (ConcreteCategory.congr_hom ((TopCat.of M).restrictScalarsHomologyMap_naturality
+    (Int.castRingHom k) (ModuleCat.uliftUnitToRestrictScalars _) (TopCat.ofHom f) n)
+    (o.fundamentalClass hE)).symm.trans ?_
+  -- Restriction of scalars identifies the integral and coefficient-ring multiples.
+  exact (congrArg ((TopCat.of N).restrictScalarsHomologyMap (Int.castRingHom k)
+    (ModuleCat.uliftUnitToRestrictScalars _) n).hom h).trans (map_zsmul _ _ _)
+
+open MonoidalCategory in
+/-- A constant local degree computes the image of the fundamental class over every commutative
+coefficient ring, without a connectedness assumption on the target. -/
+theorem map_fundamentalClassOver_eq_smul_of_forall_localDegree
+    (hF : finrank ℝ F = n) [CompactSpace M] [CompactSpace N]
+    (k : Type) [CommRing k] (f : C(M, N)) (d : ℤ)
+    (hd : ∀ y, o.localDegree o' hE f y = d) :
+    (((AlgebraicTopology.singularHomologyFunctor (ModuleCat k) n).obj
+      (𝟙_ (ModuleCat k))).map (TopCat.ofHom f)).hom (o.fundamentalClassOver hE k) =
+      d • o'.fundamentalClassOver hF k :=
+  o.map_fundamentalClassOver_eq_smul_of_mapFundamentalClass o' hE hF k f d
+    (o.mapFundamentalClass_eq_smul_of_forall_localDegree o' hE hF f d hd)
+
 section CompactSpace
 
 variable (hF : finrank ℝ F = n) [CompactSpace M] [CompactSpace N] [PreconnectedSpace N]
@@ -625,17 +684,9 @@ variable (hF : finrank ℝ F = n) [CompactSpace M] [CompactSpace N] [Preconnecte
 /-- **The degree computes the image of the fundamental class**: for a map `f : M → N` between
 compact oriented `n`-manifolds with `N` preconnected, `f_*[M] = deg f • [N]` in `Hₙ(N; ℤ)`. -/
 theorem mapFundamentalClass_eq_degree_smul (f : C(M, N)) :
-    o.mapFundamentalClass hE f = o.degree o' hE f • o'.fundamentalClass hF := by
-  refine (singularHomologyπ_compl_univ_bijective N (ModuleCat.of ℤ (ULift.{0} ℤ)) n).1 ?_
-  have h := o.localHomologyMap_fundamentalClassOn_preimage o' hE hF f.continuous.isProperMap
-    isCompact_univ
-  rw [← o.localHomologyRestriction_fundamentalClassOn_of_subset hE isCompact_univ _
-    (subset_univ _), ← ModuleCat.comp_apply, localHomologyRestriction_comp_localHomologyMap] at h
-  -- Both sides are read in `Hₙ(N, N ∖ N; ℤ)`, where `[N]` maps to `[N]` along `N`.
-  exact (o.singularHomologyπ_mapFundamentalClass hE f).trans (h.trans
-    ((congrArg (o.degree o' hE f • ·)
-      (o'.singularHomologyπ_fundamentalClass hF isCompact_univ)).symm.trans
-      (map_zsmul _ _ _).symm))
+    o.mapFundamentalClass hE f = o.degree o' hE f • o'.fundamentalClass hF :=
+  o.mapFundamentalClass_eq_smul_of_forall_localDegree o' hE hF f _ fun y ↦
+    o.localDegree_eq_degree o' hE hF f.continuous.isProperMap y
 
 /-- **The degree of a composite with a further map**: for `f : M → N` between compact oriented
 `n`-manifolds with `N` preconnected and any continuous `g : N → X`,
@@ -667,17 +718,9 @@ open MonoidalCategory in
 theorem map_fundamentalClassOver_eq_degree_smul (k : Type) [CommRing k] (f : C(M, N)) :
     (((AlgebraicTopology.singularHomologyFunctor (ModuleCat k) n).obj (𝟙_ (ModuleCat k))).map
       (TopCat.ofHom f)).hom (o.fundamentalClassOver hE k) =
-      o.degree o' hE f • o'.fundamentalClassOver hF k := by
-  -- Change of coefficients `ℤ → k` is natural, so `f_*[M]_k` is the image of `f_*[M]`.
-  have hf := o.mapFundamentalClass_eq_degree_smul o' hE hF f
-  rw [mapFundamentalClass_def] at hf
-  rw [fundamentalClassOver_def, fundamentalClassOver_def]
-  refine (ConcreteCategory.congr_hom ((TopCat.of M).restrictScalarsHomologyMap_naturality
-    (Int.castRingHom k) (ModuleCat.uliftUnitToRestrictScalars _) (TopCat.ofHom f) n)
-    (o.fundamentalClass hE)).symm.trans ?_
-  -- `G Hₙ(N; k)` has the additive group of `Hₙ(N; k)`, so its `ℤ`-multiples are those there.
-  exact (congrArg ((TopCat.of N).restrictScalarsHomologyMap (Int.castRingHom k)
-    (ModuleCat.uliftUnitToRestrictScalars _) n).hom hf).trans (map_zsmul _ _ _)
+      o.degree o' hE f • o'.fundamentalClassOver hF k :=
+  o.map_fundamentalClassOver_eq_smul_of_mapFundamentalClass o' hE hF k f _
+    (o.mapFundamentalClass_eq_degree_smul o' hE hF f)
 
 end CompactSpace
 
