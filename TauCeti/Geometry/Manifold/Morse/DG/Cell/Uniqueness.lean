@@ -173,7 +173,7 @@ private theorem exists_units_smul_eq_of_compl_range_eq
     (fun x y y' _ _ hy ↦ by
       rw [Set.range_restrict_prod]
       exact hX.disjoint_range_morseLatourCellComp_image hc hdense hy)
-    (fun x y _ _ ↦ mapsTo_codRestrict_morseLatourCellComp hc x y _)
+    (fun x y _ _ ↦ hX.mapsTo_codRestrict_morseLatourCellComp hc x y _)
     hS hS' (fun x _ ↦ hν x) (fun x _ ↦ hν' x) hΓ hΓ'
   exact ⟨u, fun x ↦ hu x (Int.natCast_nonneg _),
     fun x y hyx ↦ hu' x y (Int.natCast_nonneg _) (Nat.cast_lt.2 hyx)⟩
