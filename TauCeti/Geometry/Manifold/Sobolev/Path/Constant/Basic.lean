@@ -54,53 +54,53 @@ variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 /-- The **product tube** around the constant path at `x`: the map `(s, v) ↦ (s, φ⁻¹ v)`, for the
 centred chart `φ` at `x`. -/
 def constPathTube : OpenPartialHomeomorph (ℝ × E) (ℝ × N) :=
-  (OpenPartialHomeomorph.refl ℝ).prod (centeredChartAt J x).toOpenPartialHomeomorph.symm
+  (OpenPartialHomeomorph.refl ℝ).prod (centeredChartAt J ∞ x).toOpenPartialHomeomorph.symm
 
 /-- The product tube at `x` is the identity in time and the inverse of the centred chart in
 space. -/
 theorem coe_constPathTube :
-    ⇑(constPathTube J x) = Prod.map id (centeredChartAt J x).symm := by
+    ⇑(constPathTube J x) = Prod.map id (centeredChartAt J ∞ x).symm := by
   ext z <;> simp [constPathTube]
 
 /-- The inverse of the product tube at `x` is the identity in time and the centred chart in
 space. -/
 @[simp]
 theorem coe_constPathTube_symm :
-    ⇑(constPathTube J x).symm = Prod.map id (centeredChartAt J x) := by
+    ⇑(constPathTube J x).symm = Prod.map id (centeredChartAt J ∞ x) := by
   ext z <;> simp [constPathTube]
 
 /-- The domain of the product tube at `x` is the product of `ℝ` with the image of the centred
 chart. -/
 @[simp]
 theorem mem_constPathTube_source {z : ℝ × E} :
-    z ∈ (constPathTube J x).source ↔ z.2 ∈ (centeredChartAt J x).target := by
+    z ∈ (constPathTube J x).source ↔ z.2 ∈ (centeredChartAt J ∞ x).target := by
   simp [constPathTube]
 
 /-- The image of the product tube at `x` is the product of `ℝ` with the domain of the centred
 chart. -/
 @[simp]
 theorem mem_constPathTube_target {z : ℝ × N} :
-    z ∈ (constPathTube J x).target ↔ z.2 ∈ (centeredChartAt J x).source := by
+    z ∈ (constPathTube J x).target ↔ z.2 ∈ (centeredChartAt J ∞ x).source := by
   simp [constPathTube]
 
 /-- The core of the product tube at `x` is the constant path at `x`. -/
 @[simp]
 theorem constPathTube_mk_zero (s : ℝ) : constPathTube J x (s, 0) = (s, x) := by
   rw [coe_constPathTube]
-  exact congrArg (Prod.mk s) (centeredChartAt_symm_zero J x)
+  exact congrArg (Prod.mk s) (centeredChartAt_symm_zero J ∞ x)
 
 /-- The product tube at `x` is a tube from `x` to `x`. -/
 theorem isPathTube_constPathTube : IsPathTube J x x (constPathTube J x) := by
   have hmem (s : ℝ) : (s, (0 : E)) ∈ (constPathTube J x).source :=
-    (mem_constPathTube_source J x).2 (zero_mem_centeredChartAt_target J x)
+    (mem_constPathTube_source J x).2 (zero_mem_centeredChartAt_target J ∞ x)
   refine ⟨fun _ ↦ by simp [coe_constPathTube], ?_, ?_, hmem, 0, 0, ⟨le_rfl, fun s v ↦ ?_,
     fun _ ↦ ?_, hmem 0, hmem 0⟩, congrArg Prod.snd (constPathTube_mk_zero J x 0),
     congrArg Prod.snd (constPathTube_mk_zero J x 0)⟩
   · rw [coe_constPathTube]
-    exact contMDiffOn_fst.prodMk ((centeredChartAt J x).symm.contMDiffOn.comp contMDiffOn_snd
+    exact contMDiffOn_fst.prodMk ((centeredChartAt J ∞ x).symm.contMDiffOn.comp contMDiffOn_snd
       fun _ hz ↦ (mem_constPathTube_source J x).1 hz)
   · rw [coe_constPathTube_symm]
-    exact contMDiffOn_fst.prodMk ((centeredChartAt J x).contMDiffOn.comp contMDiffOn_snd
+    exact contMDiffOn_fst.prodMk ((centeredChartAt J ∞ x).contMDiffOn.comp contMDiffOn_snd
       fun _ hz ↦ (mem_constPathTube_target J x).1 hz)
   · simp only [mem_constPathTube_source]
   · rw [coe_constPathTube]

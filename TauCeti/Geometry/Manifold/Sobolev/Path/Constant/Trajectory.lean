@@ -81,17 +81,17 @@ variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 /-- A vector field independent of time does not depend on the time in the product tube either. -/
 private theorem pathTubeField_constPathTube (V : (n : N) → TangentSpace J n) (s t : ℝ) {v : E}
-    (hv : v ∈ (centeredChartAt J x).target) :
+    (hv : v ∈ (centeredChartAt J ∞ x).target) :
     pathTubeField J (constPathTube J x) (fun _ ↦ V) (s, v) =
       pathTubeField J (constPathTube J x) (fun _ ↦ V) (t, v) := by
   have h := isPathTube_constPathTube J x
   have hmem (r : ℝ) : (r, v) ∈ (constPathTube J x).source := (mem_constPathTube_source J x).2 hv
-  have hsymm : MDifferentiableAt 𝓘(ℝ, E) J (centeredChartAt J x).symm v :=
-    (centeredChartAt J x).symm.mdifferentiableAt (by simp) hv
+  have hsymm : MDifferentiableAt 𝓘(ℝ, E) J (centeredChartAt J ∞ x).symm v :=
+    (centeredChartAt J ∞ x).symm.mdifferentiableAt (by simp) hv
   -- The derivative of the tube at `(r, v)` is `id × d(φ⁻¹)` at `v`, for every time `r`.
   have hd (r : ℝ) (w : E) :
       mfderiv (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (𝓘(ℝ, ℝ).prod J) (constPathTube J x) (r, v) (1, w) =
-        ((1 : ℝ), mfderiv 𝓘(ℝ, E) J (centeredChartAt J x).symm v w) := by
+        ((1 : ℝ), mfderiv 𝓘(ℝ, E) J (centeredChartAt J ∞ x).symm v w) := by
     rw [coe_constPathTube, mfderiv_prodMap mdifferentiableAt_id hsymm, mfderiv_id]
     -- The tangent spaces of the products are the products of the model spaces, on which
     -- `id.prodMap _` acts componentwise by definition. The rewriting lemma
@@ -133,8 +133,8 @@ private theorem bijective_fderiv_trajectorySection_constPathTube :
   have hB (s : ℝ) :
       fderiv ℝ (fun w ↦ pathTubeField J (constPathTube J x) (fun _ ↦ V) (s, w)) 0 = B :=
     Filter.EventuallyEq.fderiv_eq <| by
-      filter_upwards [(centeredChartAt J x).open_target.mem_nhds
-        (zero_mem_centeredChartAt_target J x)] with w hw
+      filter_upwards [(centeredChartAt J ∞ x).open_target.mem_nhds
+        (zero_mem_centeredChartAt_target J ∞ x)] with w hw
         using pathTubeField_constPathTube J x V s 0 hw
   -- The coefficient `B` is conjugate to the linearization of `V`, hence hyperbolic.
   obtain ⟨s, e, he⟩ := (h.eventually_atBot_exists_vectorFieldChartDerivative_apply_eq hX
