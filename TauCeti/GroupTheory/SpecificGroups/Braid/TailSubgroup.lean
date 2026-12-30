@@ -8,9 +8,9 @@ module
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import Mathlib.GroupTheory.Perm.Fin
+import TauCeti.Data.List.Intervals
 import TauCeti.GroupTheory.Perm.Coxeter
 import TauCeti.GroupTheory.Perm.Fin
-import Mathlib.Data.List.Intervals
 
 /-!
 # Braids on the upper strands and ascending products of elementary braids
@@ -168,13 +168,6 @@ theorem prodSigmaIco_succ {a b : ℕ} (hab : a ≤ b) (hb : b < n - 1) :
     prodSigmaIco a (b + 1) = prodSigmaIco a b * sigma ⟨b, hb⟩ := by
   rw [prodSigmaIco, dite_eq_left_of_eq_true (eq_true ⟨hab, hb⟩)]
 
-private theorem filter_finRange_map_val (n a m : ℕ) :
-    ((List.finRange (n - 1)).filter fun j ↦ a ≤ j.val ∧ j.val < m).map Fin.val =
-      List.Ico a (min (n - 1) m) := by
-  rw [← Nat.zero_max a, ← List.Ico.filter_le, ← List.Ico.filter_lt, List.Ico.zero_bot,
-    ← List.map_coe_finRange_eq_range, List.filter_filter, List.filter_map]
-  simp [Function.comp_def]
-
 /-- The ascending product `σ a ⋯ σ (b - 1)` as the product along the increasing list of the indices
 of the elementary braids lying in `[a, b)`. -/
 theorem prodSigmaIco_eq_prod_filter_finRange (a b : ℕ) :
@@ -185,7 +178,7 @@ theorem prodSigmaIco_eq_prod_filter_finRange (a b : ℕ) :
         ((List.finRange (n - 1)).filter fun j ↦ a ≤ j.val ∧ j.val < m) ++
           if h : a ≤ m ∧ m < n - 1 then [⟨m, h.2⟩] else [] := by
     apply List.map_injective_iff.mpr Fin.val_injective
-    rw [List.map_append, filter_finRange_map_val, filter_finRange_map_val]
+    rw [List.map_append, List.filter_finRange_map_val, List.filter_finRange_map_val]
     split_ifs with h
     · rw [min_eq_right h.2, min_eq_right h.2.le, List.Ico.succ_top h.1]
       rfl
@@ -273,7 +266,7 @@ theorem permHom_prodSigmaIco_zero {k : ℕ} (hk : k < n) :
   have hprefix : ((List.finRange (n - 1)).filter fun j ↦ 0 ≤ j.val ∧ j.val < k) =
       (List.finRange (n - 1)).take k := by
     apply List.map_injective_iff.mpr Fin.val_injective
-    rw [filter_finRange_map_val, List.Ico.zero_bot, List.map_take,
+    rw [List.filter_finRange_map_val, List.Ico.zero_bot, List.map_take,
       List.map_coe_finRange_eq_range,
       List.take_range, min_comm]
   rw [map_prodSigmaIco, hprefix]
