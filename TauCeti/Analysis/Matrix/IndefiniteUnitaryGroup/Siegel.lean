@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Complex.SiegelDomain
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Biholomorphism
+import Mathlib.Analysis.InnerProductSpace.ProdL2
+import Mathlib.Analysis.Normed.Module.Span
 
 /-!
 # Biholomorphisms of the Siegel domain as elements of `U(1, q)`
@@ -40,6 +42,7 @@ injective when the action is faithful.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.mk_eq_projectiveOfSiegelAction_iff`: the representatives
   of the image of an element, and
   `TauCeti.Matrix.indefiniteUnitaryGroup.projectiveOfSiegelAction_injective`: faithfulness.
+* `TauCeti.exists_siegelPole_eq`: every boundary point is the pole of a unitary splitting.
 -/
 
 public section
@@ -238,5 +241,27 @@ theorem coe_siegelPole : (siegelPole e : EuclideanSpace ℂ q) = e.symm (toLp 2 
 @[simp]
 theorem apply_siegelPole : e (siegelPole e : EuclideanSpace ℂ q) = toLp 2 (0, 1) := by
   rw [coe_siegelPole, e.apply_symm_apply]
+
+/-- **Every boundary point is the pole of a unitary splitting** of the coordinates of the ball,
+with horizontal space the orthogonal complement of its span. -/
+theorem exists_siegelPole_eq (b : sphere (0 : EuclideanSpace ℂ q) 1) :
+    ∃ e : EuclideanSpace ℂ q ≃ₗᵢ[ℂ] WithLp 2 ((ℂ ∙ (b : EuclideanSpace ℂ q))ᗮ × ℂ),
+      siegelPole e = b := by
+  let L := LinearIsometryEquiv.toSpanUnitSingleton (𝕜 := ℂ) (b : EuclideanSpace ℂ q)
+    (norm_eq_of_mem_sphere b)
+  refine ⟨(ℂ ∙ (b : EuclideanSpace ℂ q)).orthogonalDecomposition.trans
+    ((LinearIsometryEquiv.withLpProdComm 2 ℂ _ _).trans
+      (LinearIsometryEquiv.withLpProdCongr 2 (.refl ℂ _) L.symm)), ?_⟩
+  have hmem := Submodule.mem_span_singleton_self (R := ℂ) (b : EuclideanSpace ℂ q)
+  have h1 : (ℂ ∙ (b : EuclideanSpace ℂ q)).orthogonalProjectionOnto b = L 1 := by
+    refine (Submodule.orthogonalProjectionOnto_mem_subspace_eq_self ⟨_, hmem⟩).trans
+      (Subtype.ext ?_)
+    simp [L]
+  have h2 : (ℂ ∙ (b : EuclideanSpace ℂ q))ᗮ.orthogonalProjectionOnto b = 0 :=
+    Submodule.orthogonalProjectionOnto_orthogonal_apply_eq_zero hmem
+  refine Subtype.ext ((LinearIsometryEquiv.symm_apply_eq _).2 ?_)
+  rw [LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.trans_apply,
+    Submodule.orthogonalDecomposition_apply, h1, h2, LinearIsometryEquiv.withLpProdComm_apply]
+  simp
 
 end TauCeti

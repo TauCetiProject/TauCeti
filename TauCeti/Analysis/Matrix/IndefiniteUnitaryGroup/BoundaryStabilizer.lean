@@ -84,6 +84,16 @@ theorem mk_eq_toProjective_iff (g : indefiniteUnitaryGroup (Fin 1) q ℂ) (p : S
         p • siegelCayley (e w) :=
   mk_eq_projectiveOfSiegelAction_iff e _ _ g p
 
+/-- The Cayley transform intertwines the action of the parabolic group on the ball, through
+`TauCeti.SiegelParabolic.toProjective`, with its action on the Siegel domain. -/
+theorem siegelCayley_toProjective_smul (p : SiegelParabolic E)
+    (w : ball (0 : EuclideanSpace ℂ q) 1) :
+    siegelCayley (e (toProjective e p • w : ball (0 : EuclideanSpace ℂ q) 1)) =
+      p • siegelCayley (e w) := by
+  obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (toProjective e p)
+  rw [← hg, coe_mk_smul_ball]
+  exact (mk_eq_toProjective_iff e g p).1 hg w w.property
+
 /-- On the Heisenberg subgroup, the representation is `TauCeti.SiegelHeisenberg.toProjective`. -/
 @[simp]
 theorem toProjective_inl (n : SiegelHeisenberg E) :
