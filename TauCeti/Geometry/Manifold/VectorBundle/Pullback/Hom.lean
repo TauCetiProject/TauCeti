@@ -181,11 +181,13 @@ theorem contMDiff_comp_clm_bundle_apply {m : WithTop ℕ∞} (hm : m ≤ n)
     (hσ : ContMDiff I (I.prod 𝓘(𝕜, G)) m
       fun x ↦ TotalSpace.mk' G (E := (ψ : M → N) *ᵖ W) x (σ x)) :
     ContMDiff I (I.prod 𝓘(𝕜, F)) m
-      fun x ↦ TotalSpace.mk' F (E := (θ.comp ψ : M → N') *ᵖ V) x (Φ (ψ x) (σ x)) :=
-  (contMDiff_mk_iff (θ.comp ψ) ((θ.comp ψ).contMDiff.of_le hm)).2 <|
-    (contMDiff_lift θ (θ.contMDiff.of_le hm)).comp <|
-      (hΦ.comp (ψ.contMDiff.of_le hm)).clm_bundle_apply <|
-        (contMDiff_mk_iff ψ (ψ.contMDiff.of_le hm)).1 hσ
+      fun x ↦ TotalSpace.mk' F (E := (θ.comp ψ : M → N') *ᵖ V) x (Φ (ψ x) (σ x)) := by
+  -- The image is a section of `ψ*(θ*V)`, which is compared with `(θ ∘ ψ)*V`.
+  have h := (contMDiff_mk_iff (F := F) (E := (θ : N → N') *ᵖ V) ψ (ψ.contMDiff.of_le hm)).2 <|
+    (hΦ.comp (ψ.contMDiff.of_le hm)).clm_bundle_apply <|
+      (contMDiff_mk_iff ψ (ψ.contMDiff.of_le hm)).1 hσ
+  simpa only [Function.comp_def, compDiffeomorph_symm_apply] using
+    (compDiffeomorph (n := m) V θ ψ).symm.contMDiff.comp h
 
 /-- **A bundle map over a smooth map acts on differentiable sections of pullbacks.** Let
 `Φ y : W y → V (θ y)` be a family of linear maps covering a `C^n` map `θ`, and let `ψ` be a `C^n`
@@ -199,11 +201,13 @@ theorem mdifferentiableAt_comp_clm_bundle_apply (hn : n ≠ 0) {z : M}
       (fun x ↦ TotalSpace.mk' G (E := (ψ : M → N) *ᵖ W) x (σ x)) z) :
     MDifferentiableAt I (I.prod 𝓘(𝕜, F))
       (fun x ↦ TotalSpace.mk' F (E := (θ.comp ψ : M → N') *ᵖ V) x (Φ (ψ x) (σ x))) z := by
-  refine TauCeti.Manifold.mdifferentiableAt_pullback_of_mdifferentiableAt (I := I'') (θ.comp ψ) ?_
   have h₁ := (mdifferentiableAt_lift ψ (ψ.contMDiff.mdifferentiableAt hn)).comp z hσ
-  have h₂ := (hΦ.comp z (ψ.contMDiff.mdifferentiableAt hn)).clm_bundle_apply h₁
-  exact (mdifferentiableAt_lift (F := F) (E := V) (I := I'') θ
-    (p := ⟨ψ z, Φ (ψ z) (σ z)⟩) (θ.contMDiff.mdifferentiableAt hn)).comp z h₂
+  -- The image is a section of `ψ*(θ*V)`, which is compared with `(θ ∘ ψ)*V`.
+  have h₂ := TauCeti.Manifold.mdifferentiableAt_pullback_of_mdifferentiableAt (F₀ := F)
+    (B := (θ : N → N') *ᵖ V) (I := I') ψ
+    ((hΦ.comp z (ψ.contMDiff.mdifferentiableAt hn)).clm_bundle_apply h₁)
+  simpa only [Function.comp_def, compDiffeomorph_symm_apply] using
+    ((compDiffeomorph (n := 1) V θ ψ).symm.contMDiff.mdifferentiableAt one_ne_zero).comp z h₂
 
 end Forward
 
@@ -224,17 +228,13 @@ theorem mdifferentiableAt_clm_bundle_apply_of_comp
   refine TauCeti.Manifold.mdifferentiableAt_pullback_of_mdifferentiableAt (I := I') ψ ?_
   have h₁ : MDifferentiableAt I (I'.prod 𝓘(𝕜, F))
       (fun x ↦ TotalSpace.mk' F (E := (θ : N → N') *ᵖ V) (ψ x) (τ x)) z := by
-    have h := (mdifferentiableAt_lift (F := F) (E := V) (I := I'') (θ.comp ψ)
-      (p := ⟨z, τ z⟩) ((θ.comp ψ).contMDiff.mdifferentiableAt hn)).comp z hτ
-    -- The fibres of `(θ ∘ ψ)*V` at `x` and of `θ*V` at `ψ x` are both `V (θ (ψ x))` by definition,
-    -- so `τ x` gives the same point of the total space of `V` through either pullback.
-    have hlift (x : M) : Pullback.lift (θ.comp ψ) (TotalSpace.mk' F x (τ x)) =
-        Pullback.lift θ (TotalSpace.mk' F (E := (θ : N → N') *ᵖ V) (ψ x) (τ x)) := rfl
-    rw [mdifferentiableAt_totalSpace_iff] at h ⊢
-    refine ⟨ψ.contMDiff.mdifferentiableAt hn, ?_⟩
-    -- The trivialization of `θ*V` at `ψ z` is that of `V` at `θ (ψ z)`, read through the lift.
-    simpa only [trivializationAt, FiberBundle.pullback_trivializationAt',
-      Trivialization.pullback_apply, Function.comp_apply, hlift, Pullback.lift_proj] using h.2
+    -- Compare `(θ ∘ ψ)*V` with `ψ*(θ*V)`, then lift along `ψ`.
+    have h := ((compDiffeomorph (n := 1) V θ ψ).contMDiff.mdifferentiableAt one_ne_zero).comp z hτ
+    -- `Pullback.lift_mk` is instantiated at `τ x`, whose type `V ((θ.comp ψ) x)` is the fibre
+    -- `V (θ (ψ x))` of `θ*V` at `ψ x` only after unfolding `ContMDiffMap.comp`.
+    simpa only [Function.comp_def, compDiffeomorph_apply,
+      fun x ↦ Pullback.lift_mk (F := F) (E := (θ : N → N') *ᵖ V) ψ x (τ x)] using
+      (mdifferentiableAt_lift ψ (ψ.contMDiff.mdifferentiableAt hn)).comp z h
   exact (hΨ.comp z (ψ.contMDiff.mdifferentiableAt hn)).clm_bundle_apply h₁
 
 end CompApply
