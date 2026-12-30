@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Lp.lpSpace
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Logic.Function.Extend
 import TauCeti.Topology.Algebra.Monoid
 
@@ -147,26 +148,13 @@ variable (𝕜 : Type*) {ι : Type*} {E : ι → Type*} [NontriviallyNormedField
   [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace 𝕜 (E i)] {p : ℝ≥0∞}
 
 include 𝕜 in
-/-- Select an embedding `f : ℕ ↪ ι` into the nontrivial fibres and vectors `w n : E (f n)` with
-`r n ≤ ‖w n‖`. -/
-private theorem exists_embedding_norm_ge (hinf : {i | Nontrivial (E i)}.Infinite)
-    (r : ℕ → ℝ) : ∃ (f : ℕ ↪ ι) (w : ∀ n, E (f n)), ∀ n, r n ≤ ‖w n‖ := by
-  let f : ℕ ↪ ι := (Set.Infinite.natEmbedding _ hinf).trans (Function.Embedding.subtype _)
-  have hw (n : ℕ) : ∃ w : E (f n), r n ≤ ‖w‖ := by
-    have : Nontrivial (E (f n)) := (Set.Infinite.natEmbedding _ hinf n).property
-    obtain ⟨w, hlt⟩ := NormedSpace.exists_lt_norm 𝕜 (E (f n)) (r n)
-    exact ⟨w, hlt.le⟩
-  choose w hw using hw
-  exact ⟨f, w, hw⟩
-
-include 𝕜 in
 /-- For normed spaces over a common nontrivially normed field `𝕜` and any exponent `p : ℝ≥0∞`,
 when infinitely many fibres are nontrivial there is a sequence in `lp E p` converging
 coordinatewise to `0` whose terms all have `lp` norm at least `1`. -/
 theorem exists_tendsto_pi_zero_and_norm_ge_one (hinf : {i | Nontrivial (E i)}.Infinite) :
     ∃ u : ℕ → lp E p, Tendsto (fun n ↦ (u n : ∀ i, E i)) atTop (𝓝 0) ∧ ∀ n, 1 ≤ ‖u n‖ := by
   classical
-  obtain ⟨f, w, hw⟩ := exists_embedding_norm_ge 𝕜 hinf (fun _ ↦ 1)
+  obtain ⟨f, w, hw⟩ := NormedSpace.exists_embedding_lt_norm 𝕜 hinf (fun _ ↦ 1)
   let x : ∀ i, E i := f.injective.piExtend w 0
   refine ⟨fun n ↦ lp.single p (f n) (w n), ?_, fun n ↦ ?_⟩
   · have ht := (TauCeti.tendsto_single_cofinite x).comp
@@ -174,20 +162,12 @@ theorem exists_tendsto_pi_zero_and_norm_ge_one (hinf : {i | Nontrivial (E i)}.In
     refine ht.congr fun n ↦ ?_
     simp [x, lp.coeFn_single]
   · rcases eq_or_ne p 0 with rfl | hp
-    · rw [lp.norm_eq_card_dsupport]
-      have hne : w n ≠ 0 := norm_pos_iff.mp (lt_of_lt_of_le zero_lt_one (hw n))
-      have hs : (lp.memℓp (lp.single 0 (f n) (w n))).finite_dsupport.toFinset = {f n} := by
-        ext j
-        simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_singleton,
-          lp.coeFn_single]
-        by_cases hj : j = f n
-        · subst hj
-          simp [hne]
-        · simp [hj]
-      rw [hs]
-      simp
+    · rw [lp.norm_eq_card_dsupport, Nat.one_le_cast, Finset.one_le_card,
+        Set.Finite.toFinset_nonempty]
+      have hne : w n ≠ 0 := norm_pos_iff.mp (zero_lt_one.trans (hw n))
+      exact ⟨f n, by simpa [lp.single_apply_self] using hne⟩
     · rw [lp.norm_single (pos_iff_ne_zero.mpr hp)]
-      exact hw n
+      exact (hw n).le
 
 include 𝕜 in
 /-- For `1 ≤ p ≤ ∞` and normed spaces over a common nontrivially normed field `𝕜`, the coercion
@@ -222,12 +202,12 @@ theorem surjective_coe_iff :
     Function.Surjective ((↑) : lp E p → ∀ i, E i) ↔ {i | Nontrivial (E i)}.Finite := by
   refine ⟨fun hsurj ↦ ?_, surjective_coe_of_finite_nontrivial⟩
   by_contra hinf
-  obtain ⟨f, w, hw⟩ := exists_embedding_norm_ge 𝕜 hinf (fun n ↦ (n : ℝ))
+  obtain ⟨f, w, hw⟩ := NormedSpace.exists_embedding_lt_norm 𝕜 hinf (fun n ↦ (n : ℝ))
   obtain ⟨y, hy⟩ := hsurj (f.injective.piExtend w 0)
   obtain ⟨C, hC⟩ := memℓp_infty_iff.mp (y.memℓp.of_exponent_ge le_top)
   obtain ⟨n, hn⟩ := exists_nat_gt C
   have hle : (n : ℝ) ≤ C := calc
-    (n : ℝ) ≤ ‖w n‖ := hw n
+    (n : ℝ) ≤ ‖w n‖ := (hw n).le
     _ = ‖f.injective.piExtend w 0 (f n)‖ := by rw [f.injective.piExtend_apply]
     _ = ‖y (f n)‖ := by rw [congrFun hy (f n)]
     _ ≤ C := hC (Set.mem_range_self (f n))

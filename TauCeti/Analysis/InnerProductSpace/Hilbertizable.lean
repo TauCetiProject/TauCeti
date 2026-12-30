@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Analysis.LocallyConvex.Normable
 import Mathlib.Algebra.Group.Ext
-import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 import TauCeti.Topology.Algebra.Module.Equiv.Pi
+import TauCeti.Topology.Algebra.Module.Equiv.Submodule
 import TauCeti.Topology.Algebra.Module.Quotient
 
 /-!
@@ -48,8 +48,8 @@ many factors are nontrivial and every factor is Hilbertizable
 * `TauCeti.IsHilbertizable.submodule`, `TauCeti.IsHilbertizable.quotient`,
   `TauCeti.IsHilbertizable.of_leftInverse`: stability under closed subspaces, quotients, and
   retracts.
-* `TauCeti.isHilbertizable_pi_iff`, `TauCeti.isHilbertizable_pi_iff_finite_and_forall_nontrivial`,
-  `TauCeti.isHilbertizable_pi_iff_of_finiteDimensional`: characterizations for Tychonoff products.
+* `TauCeti.isHilbertizable_pi_iff`, `TauCeti.isHilbertizable_pi_iff_of_finiteDimensional`:
+  characterizations for Tychonoff products.
 * `TauCeti.isHilbertizable_fun_iff`, `TauCeti.not_isHilbertizable_fun_of_infinite`: the
   constant-fibre specialization.
 -/
@@ -186,17 +186,11 @@ theorem IsHilbertizable.completeSpace {E : Type u} [AddCommGroup E] [Module 𝕜
   obtain ⟨H, _, _, _, ⟨e⟩⟩ := h
   exact (e.isUniformEmbedding.isUniformInducing.completeSpace_congr e.surjective).mpr inferInstance
 
-private theorem completeSpace_map {H : Type v} [NormedAddCommGroup H]
-    [InnerProductSpace 𝕜 H] [CompleteSpace H] (e : E ≃L[𝕜] H)
-    (K : Submodule 𝕜 E) (hK : IsClosed (K : Set E)) :
-    CompleteSpace (K.map e.toLinearMap) :=
-  (Submodule.map_coe e.toLinearMap K ▸ e.toHomeomorph.isClosed_image.mpr hK).completeSpace_coe
-
 /-- A closed submodule of a Hilbertizable space is Hilbertizable. -/
 theorem IsHilbertizable.submodule (h : IsHilbertizable 𝕜 E) (K : Submodule 𝕜 E)
     (hK : IsClosed (K : Set E)) : IsHilbertizable 𝕜 K := by
   obtain ⟨H, _, _, _, ⟨e⟩⟩ := h
-  have : CompleteSpace (K.map e.toLinearMap) := completeSpace_map e K hK
+  have : CompleteSpace (K.map e.toLinearMap) := e.completeSpace_map hK
   exact (e.submoduleMap K).isHilbertizable
 
 /-- The quotient of a Hilbertizable space by a closed submodule is Hilbertizable. -/
@@ -204,7 +198,7 @@ theorem IsHilbertizable.quotient (h : IsHilbertizable 𝕜 E) (K : Submodule �
     (hK : IsClosed (K : Set E)) : IsHilbertizable 𝕜 (E ⧸ K) := by
   obtain ⟨H, _, _, _, ⟨e⟩⟩ := h
   let K' : Submodule 𝕜 H := K.map e.toLinearMap
-  have : CompleteSpace K' := completeSpace_map e K hK
+  have : CompleteSpace K' := e.completeSpace_map hK
   have : CompleteSpace ↥K'ᗮ := (Submodule.isClosed_orthogonal K').completeSpace_coe
   exact ((e.quotientEquiv K K' rfl).trans
     K'.quotientEquivOrthogonal.toContinuousLinearEquiv).isHilbertizable
@@ -275,15 +269,6 @@ theorem isHilbertizable_pi_of_finite_nontrivial (hfin : {i | Nontrivial (E i)}.F
 
 /-- **Hilbertizability of a Tychonoff product.** A Tychonoff product of topological vector spaces
 over `ℝ` or `ℂ` is Hilbertizable if and only if only finitely many factors are nontrivial and every
-nontrivial factor is Hilbertizable. -/
-theorem isHilbertizable_pi_iff_finite_and_forall_nontrivial :
-    IsHilbertizable 𝕜 (∀ i, E i) ↔
-      {i | Nontrivial (E i)}.Finite ∧ ∀ i, Nontrivial (E i) → IsHilbertizable 𝕜 (E i) :=
-  ⟨fun h ↦ ⟨h.finite_nontrivial_of_pi 𝕜, fun i _ ↦ h.of_pi 𝕜 i⟩,
-    fun ⟨hfin, hE⟩ ↦ isHilbertizable_pi_of_finite_nontrivial 𝕜 hfin hE⟩
-
-/-- **Hilbertizability of a Tychonoff product.** A Tychonoff product of topological vector spaces
-over `ℝ` or `ℂ` is Hilbertizable if and only if only finitely many factors are nontrivial and every
 factor is Hilbertizable. -/
 theorem isHilbertizable_pi_iff :
     IsHilbertizable 𝕜 (∀ i, E i) ↔
@@ -306,11 +291,8 @@ Hilbertizable. -/
 theorem isHilbertizable_fun_iff (ι E : Type*) [Nonempty ι] [AddCommGroup E] [Module 𝕜 E]
     [TopologicalSpace E] [Nontrivial E] :
     IsHilbertizable 𝕜 (ι → E) ↔ Finite ι ∧ IsHilbertizable 𝕜 E := by
-  rw [isHilbertizable_pi_iff_finite_and_forall_nontrivial 𝕜]
   have huniv : {(_ : ι) | Nontrivial E} = Set.univ := Set.eq_univ_of_forall fun _ ↦ inferInstance
-  rw [huniv, Set.finite_univ_iff]
-  exact ⟨fun ⟨hfin, hE⟩ ↦ ⟨hfin, hE (Classical.arbitrary ι) inferInstance⟩,
-    fun ⟨hfin, hE⟩ ↦ ⟨hfin, fun _ _ ↦ hE⟩⟩
+  rw [isHilbertizable_pi_iff 𝕜, huniv, Set.finite_univ_iff, forall_const]
 
 /-- A product of infinitely many copies of a nontrivial topological vector space over `ℝ` or `ℂ` is
 not Hilbertizable. -/

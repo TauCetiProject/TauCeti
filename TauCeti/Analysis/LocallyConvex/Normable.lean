@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import TauCeti.Topology.Algebra.Module.Equiv.Pi
+import TauCeti.Topology.Constructions.Pi
 
 /-!
 # Normability of topological vector spaces and Tychonoff products
@@ -124,38 +125,21 @@ theorem finite_nontrivial_of_isNormableSpace_pi (𝕜 : Type*) {ι : Type*} {E :
     [∀ i, TopologicalSpace (E i)] [∀ i, T0Space (E i)]
     [h : IsNormableSpace 𝕜 (∀ i, E i)] : {i | Nontrivial (E i)}.Finite := by
   classical
-  obtain ⟨p, hp⟩ := h.withSeminorms'
-  have : IsTopologicalAddGroup (∀ i, E i) := hp.isTopologicalAddGroup
-  have : T2Space (∀ i, E i) := inferInstance
-  have hball : p.ball 0 1 ∈ 𝓝 (0 : ∀ i, E i) := by
-    have hm := hp.hasBasis_zero_ball.mem_of_mem (i := (Finset.univ, (1 : ℝ))) zero_lt_one
-    simpa only [Finset.sup_const Finset.univ_nonempty] using hm
-  rw [nhds_pi, Filter.mem_pi'] at hball
-  obtain ⟨F, U, hU, hsub⟩ := hball
+  let : NormedAddCommGroup (∀ i, E i) := IsNormableSpace.toNormedAddCommGroup 𝕜 (∀ i, E i)
+  let : NormedSpace 𝕜 (∀ i, E i) := IsNormableSpace.toNormedSpace 𝕜 (∀ i, E i)
+  obtain ⟨F, hF⟩ := TauCeti.exists_finset_forall_mem_of_mem_nhds
+    (Metric.ball_mem_nhds (0 : ∀ i, E i) zero_lt_one)
   refine F.finite_toSet.subset fun j hj ↦ ?_
   by_contra hjF
-  obtain ⟨v, hv⟩ := @exists_ne (E j) hj 0
-  let x : ∀ i, E i := Pi.single j v
-  have hmem (c : 𝕜) : c • x ∈ p.ball 0 1 := hsub fun i hi ↦ by
+  let : Nontrivial (E j) := hj
+  let : NormedAddCommGroup (E j) := NormedAddCommGroup.induced (E j) (∀ i, E i)
+    (LinearMap.single 𝕜 E j) (Pi.single_injective j)
+  let : NormedSpace 𝕜 (E j) := NormedSpace.induced 𝕜 (E j) (∀ i, E i) (LinearMap.single 𝕜 E j)
+  obtain ⟨v, hv⟩ := NormedSpace.exists_lt_norm 𝕜 (E j) 1
+  have hmem : LinearMap.single 𝕜 E j v ∈ Metric.ball (0 : ∀ i, E i) 1 := hF _ fun i hi ↦ by
     have hij : i ≠ j := fun h ↦ hjF (h ▸ hi)
-    simpa [x, Pi.single_eq_of_ne hij] using mem_of_mem_nhds (hU i)
-  have hbound (c : 𝕜) : ‖c‖ * p x < 1 := by
-    have hlt := hmem c
-    rw [Seminorm.mem_ball_zero, map_smul_eq_mul] at hlt
-    exact hlt
-  have hpx : p x = 0 := by
-    by_contra hne
-    have hpos : 0 < p x := lt_of_le_of_ne (apply_nonneg p x) (Ne.symm hne)
-    obtain ⟨c, hc⟩ := NormedField.exists_lt_norm 𝕜 (p x)⁻¹
-    have hge : 1 ≤ ‖c‖ * p x := (inv_lt_iff_one_lt_mul₀ hpos).mp hc |>.le
-    exact (hbound c).not_ge hge
-  have hx0 : x = 0 := by
-    by_contra hne
-    obtain ⟨_, hne'⟩ := hp.separating_of_T1 x hne
-    exact hne' hpx
-  have : x j = 0 := congrFun hx0 j
-  simp only [x, Pi.single_eq_same] at this
-  exact hv this
+    simp [Pi.single_eq_of_ne hij]
+  exact hv.not_gt (show ‖LinearMap.single 𝕜 E j v‖ < 1 from mem_ball_zero_iff.mp hmem)
 
 /-- **Normability of a Tychonoff product.** A product of `T₀` topological vector spaces over a
 nontrivially normed field is normable if and only if only finitely many factors are nontrivial and
