@@ -48,9 +48,8 @@ flow pressure is the topological entropy of the time-`1` map.
   monotonicity in the potential and `P(ϕ, F + c) = P(ϕ, F) + c`.
 * `TauCeti.flowTopologicalPressure_add_coboundary`: on a compact space, adding a flow coboundary to
   the potential does not change the pressure.
-* `TauCeti.intervalIntegral_comp_timeChange`, `TauCeti.flowTimeOnePotential_timeChange`: orbit
-  integrals of `c • F` for the time change `t ↦ ϕ (c * t)` are orbit integrals of `F` for `ϕ` over
-  segments `c` times as long.
+* `TauCeti.flowTimeOnePotential_timeChange`: the time-`1` potential of `c • F` for the time change
+  `t ↦ ϕ (c * t)` is the orbit integral of `F` for `ϕ` over `[0, c]`.
 * `TauCeti.flowTopologicalPressure_id`: for the trivial flow, `F₁ = F` and the flow pressure is the
   pressure of the identity map.
 
@@ -137,19 +136,13 @@ theorem birkhoffSum_flowTimeOnePotential (n : ℕ) (x : X) :
     rw [birkhoffSum_succ_apply, ih, hit, Nat.cast_succ, intervalIntegral_comp_flow_add,
       flowTimeOnePotential_def]
 
-/-- The integral of `c • F` along the segment `[0,t]` of the time change by `c` is the integral of
-`F` along the segment `[0,c * t]` of the original flow. -/
-theorem intervalIntegral_comp_timeChange (c t : ℝ) (x : X) :
-    ∫ s in (0 : ℝ)..t, (c • F) (ϕ.timeChange c s x) = ∫ s in (0 : ℝ)..c * t, F (ϕ s x) := by
-  simp only [Flow.timeChange_apply, smul_apply, intervalIntegral.integral_smul,
-    smul_integral_comp_mul_left (fun s ↦ F (ϕ s x)), mul_zero]
-
 /-- The time-`1` potential of `c • F` for the time change by `c` is the integral of `F` along the
 flow segment of length `c`. -/
 @[simp]
 theorem flowTimeOnePotential_timeChange (c : ℝ) (x : X) :
     flowTimeOnePotential (ϕ.timeChange c) (c • F) x = ∫ s in (0 : ℝ)..c, F (ϕ s x) := by
-  rw [flowTimeOnePotential_def, intervalIntegral_comp_timeChange, mul_one]
+  simpa only [flowTimeOnePotential_def, smul_apply, mul_zero, mul_one] using
+    ϕ.intervalIntegral_comp_timeChange F c 0 1 x
 
 end Potential
 

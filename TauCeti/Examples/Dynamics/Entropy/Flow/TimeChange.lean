@@ -5,16 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.DiracProba
 public import TauCeti.Dynamics.Entropy.Pressure.Flow.Equilibrium.Coboundary
 public import TauCeti.Dynamics.Entropy.Pressure.Flow.Equilibrium.TimeChange
 public import TauCeti.Dynamics.Flow.Conjugacy
 public import TauCeti.Examples.Dynamics.Entropy.Flow.LowerGibbs
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import TauCeti.Analysis.SpecialFunctions.Pow.CubeRoot
 import TauCeti.Dynamics.Entropy.Pressure.Flow.TimeChange
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Basic
 import TauCeti.Dynamics.Flow.OrbitIntegral
-import TauCeti.MeasureTheory.Measure.AddCircle
+import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
 import TauCeti.Topology.Circle.AddCircle
 
 /-!
@@ -33,8 +35,9 @@ import TauCeti.Topology.Circle.AddCircle
   rescaling `c`.
 * **Differentiation along a flow.** On `UnitAddCircle`, `ψ(s) = sin(2πs)` has derivative
   `2π cos(2πs)` along the unit-speed flow, leaving pressure and equilibrium states unchanged. For
-  the continuous flow conjugate to real translation by `s ↦ s ^ (1 / 3)` (the inverse of `x ↦ x³`),
-  the smooth function `id : ℝ → ℝ` is not differentiable along the orbit of `0` at time `0`.
+  the continuous flow conjugate to real translation by the real cube-root homeomorphism
+  `TauCeti.cubeRoot` (the inverse of `x ↦ x³`), the smooth function `id : ℝ → ℝ` is not
+  differentiable along the orbit of `0` at time `0`.
 -/
 
 public section
@@ -89,15 +92,12 @@ theorem flowTopologicalPressure_timeChange_two_const_one :
       flowTopologicalPressure (ϕ.timeChange 2) ((2 : ℝ) • F) ≠
         flowTopologicalPressure (ϕ.timeChange 2) F := by
   intro ϕ F
-  have hvol : (volume : Measure UnitAddCircle).real univ = 1 := by
-    rw [AddCircle.volume_eq_smul_haarAddCircle]
-    simp [measureReal_def]
   have h2 : flowTopologicalPressure (ϕ.timeChange 2) ((2 : ℝ) • F) = ((2 : ℝ) : EReal) := by
     rw [flowTopologicalPressure_timeChange ϕ F two_pos, flowTopologicalPressure_translationFlow_one]
-    simp [F, hvol]
+    simp [F, probReal_univ]
   have h1 : flowTopologicalPressure (ϕ.timeChange 2) F = ((1 : ℝ) : EReal) := by
     rw [flowTopologicalPressure_timeChange_two, flowTopologicalPressure_translationFlow_one]
-    simp [F, hvol]
+    simp [F, probReal_univ]
     norm_cast
     norm_num
   refine ⟨h2, h1, ?_⟩
@@ -111,7 +111,8 @@ variable {p : ℝ} [Fact (0 < p)]
 omit [Fact (0 < p)] in
 /-- Along the unit-speed flow on `AddCircle p`, the orbit integral of a flow coboundary over one
 period `p` vanishes. -/
-theorem intervalIntegral_period_translationFlow_eq_zero_of_hasDerivAt {ψ G : C(AddCircle p, ℝ)}
+theorem intervalIntegral_period_translationFlow_eq_zero_of_hasDerivAt
+    {ψ : AddCircle p → ℝ} {G : C(AddCircle p, ℝ)}
     (hψ : ∀ x, HasDerivAt (fun t ↦ ψ (AddCircle.translationFlow p t x)) (G x) 0)
     (x : AddCircle p) :
     ∫ s in (0 : ℝ)..p, G (AddCircle.translationFlow p s x) = 0 :=
@@ -125,12 +126,9 @@ theorem integral_timeMeasure_eq_zero_of_hasDerivAt {ψ G : C(AddCircle p, ℝ)}
     (hψ : ∀ x, HasDerivAt (fun t ↦ ψ (AddCircle.translationFlow p t x)) (G x) 0) :
     ∫ y, G y ∂(timeMeasure p : Measure (AddCircle p)) = 0 := by
   have hp : 0 < p := Fact.out
-  have hinv : timeMeasure p ∈ flowInvariantProbabilities (AddCircle.translationFlow p) :=
-    mem_flowInvariantProbabilities.2 fun t ↦ by
-      rw [coe_timeMeasure]
-      exact AddCircle.measurePreserving_translationFlow _ t
   exact (AddCircle.translationFlow p).integral_eq_zero_of_sub_eq_intervalIntegral hp.ne'
-    ((AddCircle.translationFlow p).sub_eq_intervalIntegral_of_hasDerivAt G.continuous hψ p) hinv
+    ((AddCircle.translationFlow p).sub_eq_intervalIntegral_of_hasDerivAt G.continuous hψ p)
+    timeMeasure_mem_flowInvariantProbabilities
 
 end Circle
 
@@ -138,16 +136,12 @@ end Circle
 for the unit-speed flow. -/
 theorem isFlowEquilibriumState_timeMeasure_translationFlow_one (F : C(UnitAddCircle, ℝ)) :
     IsFlowEquilibriumState (AddCircle.translationFlow 1) F (timeMeasure 1) := by
-  have hinv : timeMeasure 1 ∈ flowInvariantProbabilities (AddCircle.translationFlow 1) :=
-    mem_flowInvariantProbabilities.2 fun t ↦ by
-      rw [coe_timeMeasure]
-      exact AddCircle.measurePreserving_translationFlow _ t
-  refine IsFlowEquilibriumState.of_mem_flowInvariantProbabilities hinv ?_
+  refine IsFlowEquilibriumState.of_mem_flowInvariantProbabilities
+    timeMeasure_mem_flowInvariantProbabilities ?_
   have hid : AddCircle.translationFlow 1 1 = id :=
     (AddCircle.translationFlow_eq_id_iff 1).2 (AddSubgroup.mem_zmultiples 1)
-  rw [hid, measureEntropy_id, EReal.coe_ennreal_zero, zero_add,
-    flowTopologicalPressure_translationFlow_one, coe_timeMeasure,
-    AddCircle.volume_eq_smul_haarAddCircle]
+  rw [hid, measureEntropy_id, flowTopologicalPressure_translationFlow_one, coe_timeMeasure,
+    ← UnitAddCircle.volume_eq_haarAddCircle]
   simp
 
 /-- The time measure on `UnitAddCircle` is an equilibrium state of `F_t` for every time-`t` map
@@ -168,13 +162,12 @@ equilibrium state of `F`. -/
 theorem isEquilibriumState_dirac_and_not_isFlowEquilibriumState_translationFlow_one
     (F : C(UnitAddCircle, ℝ)) (x : UnitAddCircle) :
     let ϕ := AddCircle.translationFlow 1
-    let δ : ProbabilityMeasure UnitAddCircle := ⟨Measure.dirac x, inferInstance⟩
-    IsEquilibriumState (ϕ 1) (flowTimeOnePotential ϕ F) δ ∧
-      δ ∉ flowInvariantProbabilities ϕ ∧
-      ¬ IsFlowEquilibriumState ϕ F δ := by
-  intro ϕ δ
+    IsEquilibriumState (ϕ 1) (flowTimeOnePotential ϕ F) (diracProba x) ∧
+      diracProba x ∉ flowInvariantProbabilities ϕ ∧
+      ¬ IsFlowEquilibriumState ϕ F (diracProba x) := by
+  intro ϕ
   have hid : ϕ 1 = id := (AddCircle.translationFlow_eq_id_iff 1).2 (AddSubgroup.mem_zmultiples 1)
-  have heq : IsEquilibriumState (ϕ 1) (flowTimeOnePotential ϕ F) δ := by
+  have heq : IsEquilibriumState (ϕ 1) (flowTimeOnePotential ϕ F) (diracProba x) := by
     refine IsEquilibriumState.of_mem_invariantProbabilities ?_ ?_
     · rw [mem_invariantProbabilities, hid]
       exact MeasurePreserving.id _
@@ -183,21 +176,19 @@ theorem isEquilibriumState_dirac_and_not_isFlowEquilibriumState_translationFlow_
       have htop : topologicalPressure id (flowTimeOnePotential ϕ F) =
           ((∫ y, F y : ℝ) : EReal) := by
         rw [← hid, ← flowTopologicalPressure_def, flowTopologicalPressure_translationFlow_one]
-      simp only [δ, ProbabilityMeasure.coe_mk, hid, measureEntropy_dirac,
+      simp only [diracProba_toMeasure, hid, measureEntropy_dirac,
         EReal.coe_ennreal_zero, zero_add, htop]
       rw [hpot, MeasureTheory.integral_const, probReal_univ, one_smul]
-  have hnotinv : δ ∉ flowInvariantProbabilities ϕ := by
+  have hnotinv : diracProba x ∉ flowInvariantProbabilities ϕ := by
     intro hinv
     have hmp := mem_flowInvariantProbabilities.1 hinv (1 / 2 : ℝ)
-    have hm := hmp.measure_preimage (measurableSet_singleton x).nullMeasurableSet
     have hne : ϕ (1 / 2 : ℝ) x ≠ x := by
       rw [AddCircle.translationFlow_apply]
       intro h
       exact AddCircle.coe_half_period_ne_zero one_ne_zero (add_eq_left.1 h)
-    have hpre : x ∉ ϕ (2⁻¹ : ℝ) ⁻¹' {x} := by
-      rw [Set.mem_preimage, Set.mem_singleton_iff]
-      simpa only [one_div] using hne
-    simp [δ, Measure.dirac_apply' x (measurableSet_singleton x), hpre] at hm
+    have hmap := hmp.map_eq
+    rw [diracProba_toMeasure, Measure.map_dirac, dirac_eq_dirac_iff] at hmap
+    exact hne hmap
   exact ⟨heq, hnotinv, fun h ↦ hnotinv h.mem_flowInvariantProbabilities⟩
 
 /-- On `UnitAddCircle`, the smooth function `ψ x = (AddCircle.toCircle x : ℂ).im` (equal to
@@ -232,9 +223,9 @@ theorem isFlowEquilibriumState_add_two_pi_cos_iff (F : C(UnitAddCircle, ℝ))
   exact isFlowEquilibriumState_add_of_hasDerivAt_iff F (u := ψ)
     hasDerivAt_im_toCircle_translationFlow_one
 
-/-- The homeomorphism `s ↦ s ^ (1 / 3)` of `ℝ` (inverse of `x ↦ x³`) exists, and for the
-continuous flow `g` obtained by conjugating real translation by any such homeomorphism `e`, the
-smooth coordinate function `id : ℝ → ℝ` is not differentiable along the orbit of `0` at time `0`. -/
+/-- For the real cube-root homeomorphism `TauCeti.cubeRoot` of `ℝ` (the inverse of `x ↦ x³`),
+conjugating real translation yields a continuous flow along which the smooth coordinate function
+`id : ℝ → ℝ` is not differentiable along the orbit of `0` at time `0`. -/
 theorem not_differentiableAt_orbit_conjFlow_cbrt :
     let τ : Flow ℝ ℝ :=
       { toFun := fun t x ↦ x + t
@@ -244,37 +235,18 @@ theorem not_differentiableAt_orbit_conjFlow_cbrt :
     ∃ e : ℝ ≃ₜ ℝ, (∀ x : ℝ, e.symm x = x ^ 3) ∧
       ¬ DifferentiableAt ℝ (fun t : ℝ ↦ id (e.conjFlow τ t 0)) 0 := by
   intro τ
-  let iso : ℝ ≃o ℝ :=
-    StrictMono.orderIsoOfSurjective (fun x : ℝ ↦ x ^ 3)
-      ((by decide : Odd 3).strictMono_pow) fun y ↦ by
-        by_cases hy : 0 ≤ y
-        · refine ⟨y ^ (1 / 3 : ℝ), ?_⟩
-          dsimp only
-          rw [← Real.rpow_natCast, ← Real.rpow_mul hy]
-          norm_num
-        · have hny : 0 ≤ -y := by linarith
-          refine ⟨-((-y) ^ (1 / 3 : ℝ)), ?_⟩
-          dsimp only
-          rw [show (-((-y) ^ (1 / 3 : ℝ))) ^ 3 = -(((-y) ^ (1 / 3 : ℝ)) ^ 3) by ring,
-            ← Real.rpow_natCast, ← Real.rpow_mul hny]
-          norm_num
-  have hiso (x : ℝ) : iso x = x ^ 3 :=
-    congrFun (StrictMono.coe_orderIsoOfSurjective _ _ _) x
-  have hiso0 : iso 0 = 0 := by rw [hiso]; norm_num
-  refine ⟨iso.toHomeomorph.symm, hiso, fun hd ↦ ?_⟩
-  let g : Flow ℝ ℝ := iso.toHomeomorph.symm.conjFlow τ
-  have h0 : g 0 0 = 0 := g.map_zero_apply 0
-  have hcube : (fun t : ℝ ↦ (g t 0) ^ 3) = id := by
+  let e : ℝ ≃ₜ ℝ :=
+    { toFun := cubeRoot
+      invFun := fun x ↦ x ^ 3
+      left_inv := pow_three_cubeRoot
+      right_inv := cubeRoot_pow_three
+      continuous_toFun := continuous_cubeRoot
+      continuous_invFun := continuous_pow 3 }
+  refine ⟨e, fun _ ↦ rfl, ?_⟩
+  have horbit : (fun t : ℝ ↦ id (e.conjFlow τ t 0)) = cubeRoot := by
     ext t
-    rw [← hiso, id_eq]
-    simp only [g, τ, Homeomorph.conjFlow_apply, Homeomorph.symm_symm,
-      OrderIso.coe_toHomeomorph, OrderIso.coe_toHomeomorph_symm,
-      iso.apply_symm_apply, hiso0, zero_add]
-  have hder : HasDerivAt (fun t : ℝ ↦ (g t 0) ^ 3) (3 * (g 0 0) ^ 2 * deriv (fun t ↦ g t 0) 0) 0 :=
-    (hd.hasDerivAt).pow 3
-  rw [hcube, h0] at hder
-  have hzero : HasDerivAt (id : ℝ → ℝ) 0 0 := by simpa using hder
-  have := hzero.unique (hasDerivAt_id (0 : ℝ))
-  norm_num at this
+    simp [e, τ, Homeomorph.conjFlow_apply]
+  rw [horbit]
+  exact not_differentiableAt_cubeRoot_zero
 
 end TauCeti.FlowTimeChangeExamples

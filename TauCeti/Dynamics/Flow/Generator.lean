@@ -177,12 +177,7 @@ theorem hasDerivAt_comp_orbit {F : Type*} [NormedAddCommGroup F] [NormedSpace �
   have h := TauCeti.Manifold.hasDerivAt_comp_curve (γ := fun t : ℝ ↦ ϕ t x) (t := 0)
     (by simpa only [ϕ.map_zero_apply] using hψ) (TauCeti.Manifold.hasMFDerivAt_curveVelocity hϕ)
   refine h.congr_deriv ?_
-  have hgen (y : M) (hy : y = x) :
-      mvfderiv I ψ y (TauCeti.Manifold.curveVelocity I (fun t : ℝ ↦ ϕ t x) 0) =
-        mvfderiv I ψ x (ϕ.generator I x) := by
-    subst hy
-    rfl
-  exact hgen (ϕ 0 x) (ϕ.map_zero_apply x)
+  rw [TauCeti.Manifold.curveVelocity_apply, mfderiv_orbit_apply_one, ϕ.map_zero_apply]
 
 /-- The directional derivative of a `C^n` function along the generator of a `C^n` flow is `C^m`
 whenever `m + 1 ≤ n`. -/

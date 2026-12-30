@@ -13,6 +13,7 @@ public import TauCeti.Dynamics.Flow.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.HasLaw
+import TauCeti.Dynamics.Flow.OrbitIntegral
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 
@@ -70,16 +71,18 @@ theorem convex_flowInvariantProbabilities (ϕ : Flow τ X) :
     (y := (ν : Measure X)) ⟨mem_flowInvariantProbabilities.1 hν t, inferInstance⟩ ha hb hab
   exact ⟨⟨_, (h 0).2⟩, mem_flowInvariantProbabilities.2 (fun t ↦ (h t).1), rfl⟩
 
+end Invariant
+
 /-- A nonzero constant rescaling of time does not change the flow-invariant probabilities. -/
 @[simp]
-theorem flowInvariantProbabilities_timeChange (ϕ : Flow ℝ X) {c : ℝ} (hc : c ≠ 0) :
+theorem flowInvariantProbabilities_timeChange {κ X : Type*} [TopologicalSpace κ]
+    [DivisionSemiring κ] [ContinuousMul κ] [TopologicalSpace X] [MeasurableSpace X]
+    (ϕ : Flow κ X) {c : κ} (hc : c ≠ 0) :
     flowInvariantProbabilities (ϕ.timeChange c) = flowInvariantProbabilities ϕ := by
   ext ν
   simp only [mem_flowInvariantProbabilities, timeChange_apply]
   refine ⟨fun h t ↦ ?_, fun h t ↦ h (c * t)⟩
   simpa [mul_inv_cancel_left₀ hc] using h (c⁻¹ * t)
-
-end Invariant
 
 section RealFlow
 
@@ -169,8 +172,7 @@ theorem integral_intervalIntegral_eq_mul_integral (F : C(X, ℝ)) {ν : Probabil
   rw [flowAverage_eq_self_of_mem _ hν'] at havg
   have hpot (x : X) :
       (∫ s in (0 : ℝ)..1, (t • F) (ϕ.timeChange t s x)) = ∫ s in (0 : ℝ)..t, F (ϕ s x) := by
-    simp only [smul_apply, Flow.timeChange_apply, intervalIntegral.integral_smul,
-      intervalIntegral.smul_integral_comp_mul_left (fun s ↦ F (ϕ s x)), mul_zero, mul_one]
+    simpa only [smul_apply, mul_zero, mul_one] using ϕ.intervalIntegral_comp_timeChange F t 0 1 x
   calc (∫ x, (∫ s in (0 : ℝ)..t, F (ϕ s x)) ∂(ν : Measure X))
       = ∫ x, (∫ s in (0 : ℝ)..1, (t • F) (ϕ.timeChange t s x)) ∂(ν : Measure X) := by
         simp_rw [hpot]
