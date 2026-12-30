@@ -30,7 +30,9 @@ continuity point of the density.
 * `TauCeti.Probability.ae_hasDerivAt_cdf_of_eq_withDensity` identifies its derivative almost
   everywhere;
 * `TauCeti.Probability.hasDerivAt_cdf_of_eq_withDensity` identifies its derivative where the
-  density is continuous.
+  density is continuous;
+* `TauCeti.Probability.hasDerivAt_cdf_of_eq_withDensity_of_nonneg` does the same at a point where
+  the density is continuous and nonnegative, for a density that may be negative elsewhere.
 -/
 
 public section
@@ -109,5 +111,18 @@ theorem hasDerivAt_cdf_of_eq_withDensity
   rw [cdf_eq_add_integral_of_eq_withDensity hμ hfm hnn 0]
   exact (intervalIntegral.integral_hasDerivAt_right hfi.intervalIntegrable
     hfi.aestronglyMeasurable.stronglyMeasurableAtFilter hft).const_add _
+
+/-- A law on `ℝ` with a density `f` that is continuous and nonnegative at `t` has a cdf
+with derivative `f t` at `t`. The density may take negative values elsewhere. Only its positive part
+enters `volume.withDensity`. -/
+theorem hasDerivAt_cdf_of_eq_withDensity_of_nonneg
+    (hμ : μ = volume.withDensity fun t ↦ ENNReal.ofReal (f t)) (hfm : AEMeasurable f) {t : ℝ}
+    (hft : ContinuousAt f t) (hnn : 0 ≤ f t) : HasDerivAt (cdf μ) (f t) t := by
+  have hμ' : μ = volume.withDensity fun s ↦ ENNReal.ofReal (max (f s) 0) := by
+    simp only [ENNReal.ofReal_max, ENNReal.ofReal_zero, zero_le, max_eq_left]
+    exact hμ
+  have h := hasDerivAt_cdf_of_eq_withDensity hμ' (hfm.max aemeasurable_const)
+    (ae_of_all _ fun _ ↦ le_max_right _ _) (hft.max continuousAt_const)
+  rwa [max_eq_left hnn] at h
 
 end TauCeti.Probability
