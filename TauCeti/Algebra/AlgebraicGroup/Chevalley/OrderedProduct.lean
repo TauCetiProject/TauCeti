@@ -79,8 +79,37 @@ noncomputable def rootProd (l : List (Fin t.numRoots)) (A : Type v) [CommRing A]
 /-- The ordered product along `l` multiplies the elements `x_γ(a γ)` for `γ` in `l`. -/
 theorem rootProd_def (l : List (Fin t.numRoots)) (A : Type v) [CommRing A]
     (a : Fin t.numRoots → A) :
-    D.rootProd l A a = (l.map fun γ => D.rootSubgroupPoints γ A (Multiplicative.ofAdd (a γ))).prod :=
+    D.rootProd l A a =
+      (l.map fun γ => D.rootSubgroupPoints γ A (Multiplicative.ofAdd (a γ))).prod :=
   (rfl)
+
+/-- The ordered product along the empty list is trivial. -/
+@[simp]
+theorem rootProd_nil (A : Type v) [CommRing A] (a : Fin t.numRoots → A) :
+    D.rootProd [] A a = 1 := by
+  rw [rootProd_def, List.map_nil, List.prod_nil]
+
+/-- The first root of the list gives the leftmost factor. -/
+@[simp]
+theorem rootProd_cons (γ : Fin t.numRoots) (l : List (Fin t.numRoots)) (A : Type v) [CommRing A]
+    (a : Fin t.numRoots → A) :
+    D.rootProd (γ :: l) A a =
+      D.rootSubgroupPoints γ A (Multiplicative.ofAdd (a γ)) * D.rootProd l A a := by
+  rw [rootProd_def, List.map_cons, List.prod_cons, rootProd_def]
+
+/-- The ordered product along a concatenation is the product of the ordered products. -/
+@[simp]
+theorem rootProd_append (l₁ l₂ : List (Fin t.numRoots)) (A : Type v) [CommRing A]
+    (a : Fin t.numRoots → A) :
+    D.rootProd (l₁ ++ l₂) A a = D.rootProd l₁ A a * D.rootProd l₂ A a := by
+  rw [rootProd_def, List.map_append, List.prod_append, rootProd_def, rootProd_def]
+
+/-- An ordered product lies in every subgroup containing the root subgroups along the list. -/
+theorem rootProd_mem {l : List (Fin t.numRoots)} {A : Type v} [CommRing A]
+    {H : Subgroup (D.points A)} (h : ∀ γ ∈ l, ∀ u, D.rootSubgroupPoints γ A u ∈ H)
+    (a : Fin t.numRoots → A) : D.rootProd l A a ∈ H := by
+  rw [rootProd_def]
+  exact H.list_prod_mem (List.forall_mem_map.mpr fun γ hγ => h γ hγ _)
 
 /-- An ordered product with zero parameters is trivial. -/
 @[simp]
@@ -107,13 +136,10 @@ theorem rootProd_single (l : List (Fin t.numRoots)) (hl : l.Nodup) (A : Type v)
     D.rootProd l A (Pi.single γ u) =
       if γ ∈ l then D.rootSubgroupPoints γ A (Multiplicative.ofAdd u) else 1 := by
   induction l with
-  | nil => simp [rootProd]
+  | nil => simp
   | cons δ l ih =>
     rw [List.nodup_cons] at hl
-    have hrest : D.rootProd l A (Pi.single γ u) =
-        if γ ∈ l then D.rootSubgroupPoints γ A (Multiplicative.ofAdd u) else 1 := ih hl.2
-    simp only [rootProd, List.map_cons, List.prod_cons] at hrest ⊢
-    rw [hrest]
+    rw [rootProd_cons, ih hl.2]
     by_cases hδ : δ = γ
     · subst hδ
       simp [hl.1]

@@ -156,16 +156,11 @@ theorem surjective_of_map_eq_rootProd_mul_diagonal_mul_rootProd
             Matrix (Fin D.dim) (Fin D.dim) (t.BigCellCoordinateRing κ))) :
     Function.Surjective φ := by
   obtain ⟨L, M, U, hL, hM, hM', hU, hdet, rfl⟩ := (Matrix.exists_blockLDU_iff _).mp hminor
-  rw [Matrix.map_mul, Matrix.map_mul, Units.val_mul, Units.val_mul,
-    Matrix.GeneralLinearGroup.coe_diagonal_apply] at hN
-  obtain ⟨hL', hM₂, hU'⟩ := Matrix.eq_of_blockLDU_eq
-    (D.blockUnitriangular_toDual_of_mem_negativePoints _ (D.rootProd_mem_negativePoints _ _))
-    (Matrix.blockTriangular_diagonal _) (Matrix.blockTriangular_diagonal _)
-    (D.blockUnitriangular_of_mem_positivePoints _ (D.rootProd_mem_positivePoints _ _))
-    (hL.map _) (hM.map _) (hM'.map _) (hU.map _)
-    ((Matrix.isUnit_iff_isUnit_det _).mp (by
-      rw [← Matrix.GeneralLinearGroup.coe_diagonal_apply]
-      exact Units.isUnit _)) hN.symm
+  rw [Matrix.map_mul, Matrix.map_mul] at hN
+  obtain ⟨hL', hM₂, hU'⟩ := D.eq_of_negativePoints_mul_diagonal_mul_positivePoints_eq
+    (D.rootProd_mem_negativePoints _ _) (D.rootProd_mem_positivePoints _ _) _
+    (hL.map _) (hM.map _) (hM'.map _) (hU.map _) hN.symm
+  rw [Matrix.GeneralLinearGroup.coe_diagonal_apply] at hM₂
   have hroot (γ : Fin t.numRoots) : t.bigCellRootCoordinate γ κ ∈ φ.range := by
     rcases mem_posRoots_or_mem_negRoots (t.rationalRootSystem ht) (t.rationalBase ht) γ with
       hγ | hγ

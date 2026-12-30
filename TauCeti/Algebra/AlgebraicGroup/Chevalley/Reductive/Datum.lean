@@ -363,7 +363,8 @@ theorem coordinateMatrix_def :
 theorem isUnit_det_coordinateMatrix : IsUnit E.coordinateMatrix.det :=
   GeneralLinear.isUnit_det_map_mk_genericMatrix _
 
-/-- Algebra maps out of the coordinate algebra of a toral extension agree if their matrices agree. -/
+/-- Algebra maps out of the coordinate algebra of a toral extension agree if their matrices
+agree. -/
 theorem coordinateHopfAlgebra_algHom_ext {S : Type*} [Semiring S] [Algebra ℤ S]
     {f g : E.coordinateHopfAlgebra →ₐ[ℤ] S}
     (h : E.coordinateMatrix.map f = E.coordinateMatrix.map g) : f = g :=
@@ -375,8 +376,8 @@ theorem map_counit_coordinateMatrix :
     E.coordinateMatrix.map (Bialgebra.counitAlgHom ℤ E.coordinateHopfAlgebra) = 1 :=
   GeneralLinear.map_counit_map_mk_genericMatrix _
 
-/-- Comultiplication on the universal matrix of a toral extension is matrix multiplication of its two
-copies in the tensor square. -/
+/-- Comultiplication on the universal matrix of a toral extension is matrix multiplication of its
+two copies in the tensor square. -/
 @[simp↓]
 theorem map_comul_coordinateMatrix :
     E.coordinateMatrix.map (Bialgebra.comulAlgHom ℤ E.coordinateHopfAlgebra) =
@@ -413,13 +414,13 @@ theorem definingIdeal_le :
     (SplitTorus.characterGroupMapOfLinearMap E.restrict)).hom.hom h).trans (map_zero _)
 
 /-- **The group of `D` is contained in the group of the extension.** -/
-theorem points_le (A : Type v) [CommRing A] : D.points A ≤ E.points A := by
+theorem le_points (A : Type v) [CommRing A] : D.points A ≤ E.points A := by
   rw [D.points_def, E.points_def]
   exact GeneralLinear.hopfIdealPointsSubgroup_le_of_le _ E.definingIdeal_le A
 
 /-- The inclusion of the points of `D` in the points of a toral extension. -/
 noncomputable def ofDatum (A : Type v) [CommRing A] : D.points A →* E.points A :=
-  Subgroup.inclusion (E.points_le A)
+  Subgroup.inclusion (E.le_points A)
 
 /-- The inclusion does not change matrices. -/
 @[simp]

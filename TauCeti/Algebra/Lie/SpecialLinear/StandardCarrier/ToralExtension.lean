@@ -48,6 +48,24 @@ private theorem single_eq_add_of_rep_rootGenerator_ne_zero {i : Fin r ⊕ Fin r}
   obtain rfl : k = rootTarget r i := by_contra fun hk => h.2 (Pi.single_eq_of_ne hk _)
   rcases i with i | i <;> simp
 
+/-- The matrix entries of the numbered root operators of the standard datum are those of the
+standard module. -/
+private theorem intCast_repr_kostantRootOperator (i : Fin (DynkinType.A r).rank ⊕
+      Fin (DynkinType.A r).rank) (j k : Fin (r + 1)) :
+    (((chevalleyDatum r ht).basis.repr (kostantRootOperator
+      ((DynkinType.A r).lieBasis ht).rootGenerator ((DynkinType.A r).lieBasis ht).h
+      (chevalleyDatum r ht).representation (chevalleyDatum r ht).lattice
+      (chevalleyDatum r ht).representation_mem_lattice i ((chevalleyDatum r ht).basis j)) k : ℤ) :
+        ℚ) =
+      rep r (_root_.UniversalEnvelopingAlgebra.ι ℚ (rootGenerator r i)) (Pi.single j 1) k := by
+  -- The carrier, lattice and basis of the datum are `Fin (r + 1) → ℚ`, `lattice r` and
+  -- `latticeBasis r` by definition.
+  refine (intCast_latticeBasis_repr r _ k).trans (congrFun (a := k) ?_)
+  refine (coe_kostantRootOperator_apply (V := (chevalleyDatum r ht).carrier) _ _
+    (chevalleyDatum r ht).representation _ _ _ _).trans ?_
+  rw [coe_chevalleyDatum_basis, chevalleyDatum_representation]
+  exact congrArg (fun T => T (Pi.single j 1)) (pinnedRepresentation_ι_rootGenerator r ht i)
+
 /-- **The diagonal torus of `GL_{r+1}`**, as a toral extension of the standard datum of type `A_r`:
 the weights are the standard basis `ε_0, …, ε_r` of `ℤ^{r+1}` and the simple roots are
 `ε_i - ε_{i+1}`. A character `μ` restricts to the character of the torus of `SL_{r+1}` with
@@ -55,12 +73,9 @@ fundamental-weight coordinates `μ_i - μ_{i+1}`. -/
 noncomputable def toralExtension : (chevalleyDatum r ht).ToralExtension (Fin (r + 1)) where
   weight := fun j : Fin (r + 1) => Pi.single j 1
   simpleRoot := fun i : Fin r => Pi.single i.castSucc 1 - Pi.single i.succ 1
-  weight_eq_add_of_repr_ne_zero i j k h := by
-    refine single_eq_add_of_rep_rootGenerator_ne_zero r fun h0 => h (Int.cast_injective (α := ℚ) ?_)
-    refine (intCast_latticeBasis_repr r _ k).trans ((congrFun
-      ((coe_kostantRootOperator_apply ..).trans (DFunLike.congr
-        (pinnedRepresentation_ι_rootGenerator r ht i) (coe_chevalleyDatum_basis r ht j))) k).trans
-      (h0.trans Int.cast_zero.symm))
+  weight_eq_add_of_repr_ne_zero i j k h :=
+    single_eq_add_of_rep_rootGenerator_ne_zero r fun h0 => h <| Int.cast_eq_zero.mp <|
+      (intCast_repr_kostantRootOperator r ht i j k).trans h0
   restrict := LinearMap.funLeft ℤ ℤ (Fin.castSucc : Fin r → _) -
     LinearMap.funLeft ℤ ℤ (Fin.succ : Fin r → _)
   restrict_weight := fun j : Fin (r + 1) => by
@@ -73,9 +88,10 @@ noncomputable def toralExtension : (chevalleyDatum r ht).ToralExtension (Fin (r 
     -- The index type `Fin (DynkinType.A r).rank` of the goal is `Fin r` by definition.
     exact funext h
   span_range_weight_eq_top := by
-    refine Eq.trans (congrArg _ (congrArg Set.range (funext fun j => ?_)))
-      (Pi.basisFun ℤ (Fin (r + 1))).span_eq
-    exact (Pi.basisFun_apply ..).symm
+    have h : (fun j : Fin (r + 1) => (Pi.single j 1 : Fin (r + 1) → ℤ)) =
+        Pi.basisFun ℤ (Fin (r + 1)) := funext fun j => (Pi.basisFun_apply ..).symm
+    -- The index type `Fin (chevalleyDatum r ht).dim` of the goal is `Fin (r + 1)` by definition.
+    exact h ▸ (Pi.basisFun ℤ (Fin (r + 1))).span_eq
 
 /-- The weight of the `j`-th standard basis vector is `ε_j`. -/
 @[simp]

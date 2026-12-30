@@ -291,7 +291,7 @@ theorem generalLinearToPoint_apply_eq_zero {A : Type v} [CommRing A] [Algebra �
 
 /-- **A presented point embeds the quotient coordinate algebra** when no function outside the
 defining ideal vanishes at it. -/
-theorem injective_ofConv_mulEquiv_symm (P : IntegralPointsPresentation n I A) (g : P.val)
+theorem ofConv_mulEquiv_symm_injective_of_ker_le (P : IntegralPointsPresentation n I A) (g : P.val)
     (hg : RingHom.ker ((pointsMulEquiv (R := ℤ) n).symm
       (g : Matrix.GeneralLinearGroup (Fin n) A)).ofConv.toRingHom ≤ I.toIdeal) :
     Function.Injective (P.mulEquiv.symm g).ofConv := by

@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Reductive.Dense
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Blocks
-import TauCeti.LinearAlgebra.Matrix.LDU
 
 /-!
 # The integral open cell of a toral extension
@@ -77,22 +76,18 @@ theorem bigCellMul_injective (A : Type v) [CommRing A] : Function.Injective (E.b
   rintro ⟨v, s, u⟩ ⟨v', s', u'⟩ h
   have h := congrArg (fun g : E.points A => ((g : Matrix.GeneralLinearGroup (Fin D.dim) A) :
     Matrix (Fin D.dim) (Fin D.dim) A)) h
-  simp only [bigCellMul_apply, Subgroup.coe_mul, coe_ofDatum, coe_torusPoints, Units.val_mul,
-    Matrix.GeneralLinearGroup.coe_diagonal_apply] at h
-  obtain ⟨hv, hs, hu⟩ := Matrix.eq_of_blockLDU_eq
-    (D.blockUnitriangular_toDual_of_mem_negativePoints _ v.property)
-    (Matrix.blockTriangular_diagonal _) (Matrix.blockTriangular_diagonal _)
-    (D.blockUnitriangular_of_mem_positivePoints _ u.property)
+  simp only [bigCellMul_apply, Subgroup.coe_mul, coe_ofDatum, coe_torusPoints] at h
+  obtain ⟨hv, hs, hu⟩ := D.eq_of_negativePoints_mul_diagonal_mul_positivePoints_eq
+    v.property u.property _
     (D.blockUnitriangular_toDual_of_mem_negativePoints _ v'.property)
     (Matrix.blockTriangular_diagonal _) (Matrix.blockTriangular_diagonal _)
     (D.blockUnitriangular_of_mem_positivePoints _ u'.property)
-    ((Matrix.isUnit_iff_isUnit_det _).mp (by
-      rw [← Matrix.GeneralLinearGroup.coe_diagonal_apply]
-      exact Units.isUnit _)) h
+    (h.trans (by rw [Units.val_mul, Units.val_mul,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply]))
   refine Prod.ext (Subtype.ext (Subtype.ext (Units.ext hv))) (Prod.ext
     (E.torusPoints_injective A (Subtype.ext (Units.ext ?_)))
     (Subtype.ext (Subtype.ext (Units.ext hu))))
-  simpa only [coe_torusPoints, Matrix.GeneralLinearGroup.coe_diagonal_apply] using hs
+  rw [coe_torusPoints, coe_torusPoints, hs, Matrix.GeneralLinearGroup.coe_diagonal_apply]
 
 /-- The leading weight-block minors of a point of the big cell are units. -/
 theorem isUnit_det_toBlock_of_mem_range_bigCellMul {A : Type v} [CommRing A] {g : E.points A}
@@ -100,15 +95,10 @@ theorem isUnit_det_toBlock_of_mem_range_bigCellMul {A : Type v} [CommRing A] {g 
     IsUnit (((g : Matrix.GeneralLinearGroup (Fin D.dim) A) :
       Matrix (Fin D.dim) (Fin D.dim) A).toBlock (fun j => β j ≤ β i) (fun j => β j ≤ β i)).det := by
   obtain ⟨⟨v, s, u⟩, rfl⟩ := hg
-  refine (Matrix.exists_blockLDU_iff _).mpr ⟨_, Matrix.diagonal fun j =>
-      (torusCharacter s (E.weight j) : A), _,
-    D.blockUnitriangular_toDual_of_mem_negativePoints _ v.property,
-    Matrix.blockTriangular_diagonal _, Matrix.blockTriangular_diagonal _,
-    D.blockUnitriangular_of_mem_positivePoints _ u.property, ?_, ?_⟩ i
-  · rw [← Matrix.isUnit_iff_isUnit_det, ← Matrix.GeneralLinearGroup.coe_diagonal_apply]
-    exact Units.isUnit _
-  · simp only [bigCellMul_apply, Subgroup.coe_mul, coe_ofDatum, coe_torusPoints, Units.val_mul,
-      Matrix.GeneralLinearGroup.coe_diagonal_apply]
+  rw [bigCellMul_apply, Subgroup.coe_mul, Subgroup.coe_mul, coe_ofDatum, coe_ofDatum,
+    coe_torusPoints]
+  exact D.isUnit_det_toBlock_negativePoints_mul_diagonal_mul_positivePoints v.property u.property
+    _ _
 
 /-! ### The open cell as a localization -/
 

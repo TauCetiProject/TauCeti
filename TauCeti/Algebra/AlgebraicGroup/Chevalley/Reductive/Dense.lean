@@ -99,9 +99,9 @@ theorem torusPoints_mul_ofDatum_rootProd (A : Type v) [CommRing A] (s : κ → A
       E.ofDatum A (D.rootProd l A fun γ => (torusCharacter s (E.root γ) : A) * a γ) *
         E.torusPoints A s := by
   induction l with
-  | nil => simp [rootProd_def]
+  | nil => simp
   | cons γ l ih =>
-    simp only [rootProd_def, List.map_cons, List.prod_cons, map_mul] at ih ⊢
+    simp only [rootProd_cons, map_mul]
     rw [← mul_assoc, torusPoints_mul_ofDatum_rootSubgroupPoints, mul_assoc, ih, mul_assoc]
 
 /-- **The generic point of the big cell**: the product of the negative root subgroup elements, the
@@ -242,10 +242,8 @@ private theorem map_genericBigCellPoint_mem_sup {A : Type v} [CommRing A]
     (E.pointsPresentation _).map (E.pointsPresentation A) f E.genericBigCellPoint ∈
       (D.elementarySubgroup A).map (E.ofDatum A) ⊔ (E.torusPoints A).range := by
   have hprod (l : List (Fin t.numRoots)) (a : Fin t.numRoots → A) :
-      D.rootProd l A a ∈ D.elementarySubgroup A := by
-    rw [D.rootProd_def]
-    exact (D.elementarySubgroup A).list_prod_mem (List.forall_mem_map.mpr fun γ _ =>
-      D.rootSubgroupPoints_mem_elementarySubgroup A γ _)
+      D.rootProd l A a ∈ D.elementarySubgroup A :=
+    D.rootProd_mem (fun γ _ => D.rootSubgroupPoints_mem_elementarySubgroup A γ) a
   rw [eq_bigCellCoordinateRingLift f, map_genericBigCellPoint]
   exact mul_mem (Subgroup.mul_mem_sup (Subgroup.mem_map_of_mem _ (hprod _ _)) ⟨_, rfl⟩)
     (Subgroup.mem_sup_left (Subgroup.mem_map_of_mem _ (hprod _ _)))
@@ -317,8 +315,8 @@ private theorem genericKer_le_ker_torus :
   intro x hx
   have h := E.eval_mul_torusPoints_eq_zero 1 s hx
   rw [kostantTorusMatrix_apply, ← coe_torusPoints] at hs
-  rw [OneMemClass.coe_one, one_mul, ← GeneralLinear.map_genericMatrix_eq_coe_iff.mp hs] at h
-  exact h
+  rw [OneMemClass.coe_one, one_mul, ← (GeneralLinear.map_genericMatrix_eq_coe_iff _).mp hs] at h
+  exact RingHom.mem_ker.mpr h
 
 /-- **The big cell is schematically dense in the group scheme of a toral extension.** -/
 theorem ker_genericBigCellPoint :
@@ -349,7 +347,7 @@ theorem map_coordinateMatrix_bigCellEval :
 
 /-- **The coordinate algebra of a toral extension embeds in that of its big cell.** -/
 theorem bigCellEval_injective : Function.Injective E.bigCellEval :=
-  (E.pointsPresentation _).injective_ofConv_mulEquiv_symm _ E.ker_genericBigCellPoint.le
+  (E.pointsPresentation _).ofConv_mulEquiv_symm_injective_of_ker_le _ E.ker_genericBigCellPoint.le
 
 /-- **The coordinate algebra of a toral extension is an integral domain.** -/
 instance isDomain_coordinateHopfAlgebra {κ : Type} [Finite κ] (E : D.ToralExtension κ) :

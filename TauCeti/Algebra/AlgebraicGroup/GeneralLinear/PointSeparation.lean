@@ -19,9 +19,8 @@ import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 Evaluating at the points of `GL n R` turns an element of the coordinate Hopf algebra `O(GLₙ)`
 over a commutative ring `R` into a function `GL n R → R`. This file compares the two descriptions
-of regular functions on `GLₙ`. The naturality of the values, the vanishing on products of points and
-the clearing of denominators hold over each commutative ring `R`, and the other results are over a
-field `k`.
+of regular functions on `GLₙ`. The vanishing on products of points and the clearing of denominators
+hold over each commutative ring `R`, and the other results are over a field `k`.
 
 * For a commutative `R`-algebra `A`, the value of an element of `A ⊗ O(GLₙ)` at the points of
   `GL n R` is a polynomial in the matrix entries with coefficients in `A`, up to a power of the
@@ -39,9 +38,6 @@ matrix coefficients of a representation, be checked on matrices.
 
 ## Main results
 
-* `TauCeti.GeneralLinear.generalLinearToPoint_map_apply`: values are natural in the value algebra.
-* `TauCeti.GeneralLinear.map_genericMatrix_eq_coe_iff`: an algebra map out of `O(GLₙ)` is evaluation
-  at the image of the generic matrix.
 * `TauCeti.GeneralLinear.generalLinearToPoint_map_mul_map_apply_eq_zero`: vanishing on a product of
   two independent points is detected after an injective extension.
 * `TauCeti.GeneralLinear.mem_rationalFunctions_iff_exists_generalLinearToPoint_apply_eq`: the
@@ -66,23 +62,6 @@ namespace GeneralLinear
 section Values
 
 variable {k : Type*} [CommRing k] {n : ℕ}
-
-/-- **The value at the image of a matrix is the image of the value.** -/
-theorem generalLinearToPoint_map_apply {A B : Type*} [CommRing A] [CommRing B] [Algebra k A]
-    [Algebra k B] (f : A →ₐ[k] B) (g : GL (Fin n) A) (x : coordinateHopfAlgebra k n) :
-    (generalLinearToPoint n (Matrix.GeneralLinearGroup.map (f : A →+* B) g)).ofConv x =
-      f ((generalLinearToPoint n g).ofConv x) := by
-  rw [← toConv_comp_generalLinearToPoint_ofConv, ofConv_toConv, AlgHom.comp_apply]
-
-/-- An algebra map out of `O(GLₙ)` sends the generic matrix to `g` exactly when it is evaluation
-at `g`. -/
-theorem map_genericMatrix_eq_coe_iff {A : Type*} [CommRing A] [Algebra k A]
-    {φ : coordinateHopfAlgebra k n →ₐ[k] A} {g : GL (Fin n) A} :
-    (genericMatrix k n).map φ = (g : Matrix (Fin n) (Fin n) A) ↔
-      φ = (generalLinearToPoint n g).ofConv := by
-  refine ⟨fun h => ?_, fun h => by rw [h, map_genericMatrix_generalLinearToPoint]⟩
-  rw [map_genericMatrix_eq_coe_pointToGeneralLinear, Units.val_inj] at h
-  rw [← h, generalLinearToPoint_pointToGeneralLinear, ofConv_toConv]
 
 /-- **Vanishing on a product of two independent points is detected after an injective extension.**
 Let `φ : O → O'` be injective and `Λ` flat. If a regular function on `GLₙ` vanishes at the product
@@ -109,12 +88,12 @@ theorem generalLinearToPoint_map_mul_map_apply_eq_zero {O O' Λ A : Type*} [Comm
         ((Algebra.TensorProduct.includeRight : Λ →ₐ[k] O ⊗[k] Λ) : Λ →+* O ⊗[k] Λ) h
   have hw : (generalLinearToPoint n w).ofConv x = 0 := by
     refine Module.Flat.rTensor_preserves_injective_linearMap (M := Λ) φ.toLinearMap hφ ?_
-    have h := generalLinearToPoint_map_apply (Algebra.TensorProduct.map φ (AlgHom.id k Λ)) w x
+    have h := generalLinearToPoint_map_apply n (Algebra.TensorProduct.map φ (AlgHom.id k Λ)) w x
     simp only [w, map_mul, ← MonoidHom.comp_apply, ← Matrix.GeneralLinearGroup.map_comp,
       ← AlgHom.comp_toRingHom, Algebra.TensorProduct.map_comp_includeLeft,
       Algebra.TensorProduct.map_comp_includeRight, AlgHom.comp_id] at h hx
     exact (h.symm.trans hx).trans (map_zero _).symm
-  have h := generalLinearToPoint_map_apply
+  have h := generalLinearToPoint_map_apply n
     (Algebra.TensorProduct.lift f g fun _ _ => Commute.all _ _) w x
   rw [hw, map_zero] at h
   simpa only [w, map_mul, ← MonoidHom.comp_apply, ← Matrix.GeneralLinearGroup.map_comp,
