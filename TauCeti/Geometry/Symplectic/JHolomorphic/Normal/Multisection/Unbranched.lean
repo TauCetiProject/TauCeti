@@ -46,7 +46,8 @@ assumption on the genus of `M`.
 
 * `TauCeti.FiniteBundleAtlas.IsNormalMultisection.count_zero_eq_of_evalFundamentalClass_nonpos`:
   the multiplicity of the zero section is constant.
-* `TauCeti.FiniteBundleAtlas.IsNormalMultisection.isCoveringMap_proj_and_injOn_of_evalFundamentalClass_nonpos`:
+*
+  `TauCeti.FiniteBundleAtlas.IsNormalMultisection.isCoveringMap_proj_and_injOn_of_evalFundamentalClass_nonpos`:
   the components are unbranched coverings of the base, with disjoint embedded images.
 * `TauCeti.FiniteBundleAtlas.IsNormalMultisection.eq_replicate_zero_of_evalFundamentalClass_nonpos`:
   confinement to the zero section when `D` is nondegenerate on the finite unbranched coverings.

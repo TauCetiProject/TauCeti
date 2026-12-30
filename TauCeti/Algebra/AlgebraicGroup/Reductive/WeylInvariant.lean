@@ -37,7 +37,8 @@ a reductive group such a subgroup is central. A central subgroup of `U(λ)` lies
 
 ## Main declarations
 
-* `TauCeti.reductiveCommHopfAlgProperty.leviDefiningHopfIdeal_eq_bot_of_le_unipotentDefiningHopfIdeal`:
+*
+  `TauCeti.reductiveCommHopfAlgProperty.leviDefiningHopfIdeal_eq_bot_of_le_unipotentDefiningHopfIdeal`:
   if `U(λ)` and `U(-λ)` lie in one solvable subgroup of a reductive group, then `Z(λ) = G`.
 * `TauCeti.reductiveCommHopfAlgProperty.isCentralPoint_cocharacter_of_forall_comp_eq`:
   **Weyl-invariant cocharacters of a maximal torus are central.**

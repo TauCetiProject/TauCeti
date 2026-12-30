@@ -34,7 +34,8 @@ be surjective
 
 ## Main statements
 
-* `TauCeti.ContCohomology.DiscreteShortExact.explicitDelta1_eq_explicitDualityPairing11_explicitDiscreteSplittingClass`:
+*
+  `TauCeti.ContCohomology.DiscreteShortExact.explicitDelta1_eq_explicitDualityPairing11_explicitDiscreteSplittingClass`:
   `δ¹ x = explicitDualityPairing11 [γ] x` when `C` is finite.
 * `TauCeti.ContCohomology.DiscreteShortExact.explicitDelta1_surjective_of_surjective_dualityMap1`:
   surjectivity of `δ¹` from surjectivity of `dualityMap1` when the splitting class is nonzero.

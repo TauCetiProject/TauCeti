@@ -57,7 +57,8 @@ local indices of `s` add up to the Euler number.
 
 * `TauCeti.VectorBundleOrientation.IsOrientationPreservingAtZero.intersectionIndex_eq`: the index of
   the intersection of an immersed manifold with its push-off at a zero of the section.
-* `TauCeti.HomologicalOrientation.intersectionPairing_self_eq_evalFundamentalClass_eulerClass_add_sum`:
+*
+  `TauCeti.HomologicalOrientation.intersectionPairing_self_eq_evalFundamentalClass_eulerClass_add_sum`:
   the self-intersection number of an immersed manifold of half the dimension.
 * `TauCeti.HomologicalOrientation.intersectionForm_self_eq_evalFundamentalClass_eulerClass_add_sum`:
   the case of surfaces in a four-manifold.
