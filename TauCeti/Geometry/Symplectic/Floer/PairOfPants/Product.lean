@@ -551,7 +551,7 @@ theorem finite_image_domRestrict_floerPairsOfPantsWithEnds
         (hJt w hw _ (huB hw)) (isComplexLinearMap_of_mem_floerPairsOfPants hE hw)), hen]
     exact ENNReal.ofReal_le_ofReal (by linarith [neg_le_of_abs_le (hC u huB)])
 
-omit hreg in
+omit hB hreg in
 include hregC in
 /-- The degree increases along the connecting trajectories at each end. -/
 private theorem floerDegree_add_one_le_of_card_ne_zero {r : Puncture}
@@ -561,7 +561,7 @@ private theorem floerDegree_add_one_le_of_card_ne_zero {r : Puncture}
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   have := (Nat.card_ne_zero.1 h).1
   exact floerDegree_add_one_le hω (hH r)
-    (periodic_of_forall_positiveEndChart_eq_endSign_mul r (hJeq r)) hB
+    (periodic_of_forall_positiveEndChart_eq_endSign_mul r (hJeq r))
     (fun t x ↦ forall_apply_of_forall_positiveEndChart_eq_endSign_mul (B := univ) ω.Compatible
       (fun z hz x _ ↦ hJc z hz x) (hJeq r) t x (mem_univ x)) (hL r) (hnd r) (hregC r)
     (contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH r) (hH r) (hKs.of_le (hle (n := 3)))
@@ -606,7 +606,7 @@ theorem floerMatrix_mul_pairOfPantsMatrix_add_apply
   have hn : Module.finrank ℝ F / 2 = Module.finrank ℂ F := by
     rw [finrank_real_of_complex, Nat.mul_div_cancel_left _ two_pos]
   have hM {r} {x y : ω.periodicOrbitsIn (H r) B} (hxy : x ≠ y) :=
-    floerDegree_add_one_le_of_card_ne_zero (hHs := hHs) hω hKH hH hB hJeq hL hnd hKs hKt hJ hJc
+    floerDegree_add_one_le_of_card_ne_zero (hHs := hHs) hω hKH hH hJeq hL hnd hKs hKt hJ hJc
       hregC hxy
   have hN {x y z} := floerDegree_add_finrank_le_of_pairOfPantsCount_ne_zero (hHs := hHs)
     (x := x) (y := y) (z := z) hω hKH hH hB hJeq hL hnd hKs hKt hJ hJc hreg

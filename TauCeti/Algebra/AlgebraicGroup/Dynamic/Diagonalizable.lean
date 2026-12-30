@@ -13,7 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Quotient
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Limit
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Smooth
