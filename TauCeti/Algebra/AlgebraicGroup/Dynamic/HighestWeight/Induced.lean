@@ -342,7 +342,7 @@ and connected over a field, let `D(M) → G` have all nontrivial adjoint weights
 root datum with base `b`, and let the cocharacter `ψ` be positive on the simple roots. Let `χ` be a
 character of the opposite Borel subgroup `P(-ψ)` with restriction `ν` to `D(M)`. Then all weights
 `y` of the representation induced from `χ` satisfy `⟨y, μ⟩ ≤ ⟨ν, μ⟩` for dominant coweights `μ`. -/
-theorem toLinearMap_le_of_weightSpace_oppositeParabolicInduced_ne_bot [Finite ι]
+theorem toLinearMap_le_of_weightSpace_oppositeParabolicInduced_ne_bot
     (hroot : ∀ α ∈ Derivation.nontrivialAdjointWeights π, ∃ i, α = .ofAdd (P.root i))
     (hψ : ∀ i ∈ b.support, 0 < pairing (.ofAdd (P.root i)) ψ)
     (hχ : Bialgebra.Quotient.liftBialgHom _ π (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ⁻¹)
@@ -350,15 +350,12 @@ theorem toLinearMap_le_of_weightSpace_oppositeParabolicInduced_ne_bot [Finite ι
     (hμ : μ ∈ dominantChamber P.flip b.flip)
     (hy : weightSpace (π.oppositeParabolicInduced ψ χ) π.toCoalgHom (.ofAdd y) ≠ ⊥) :
     P.toLinearMap y μ ≤ P.toLinearMap ν μ := by
-  have := b.isReduced
-  have := b.flip.isReduced
-  have := b.flip.flip.isReduced
   have := pairing_le_of_weightSpace_oppositeParabolicInduced_ne_bot
     (ψ' := P.coweightCocharacter μ) hχ (fun α hα h ↦ ?_) hy
   · simpa using this
   · obtain ⟨i, hi, rfl⟩ := exists_eq_ofAdd_root_mem_posRoots hroot hψ hα h
-    rw [← posRoots_flip] at hi
-    simpa using coroot'_nonneg_of_mem_posRoots P.flip b.flip hμ hi
+    simpa using toLinearMap_apply_nonneg_of_mem_posRootCone
+      ((mem_dominantChamber_flip_iff P b μ).mp hμ) (root_mem_posRootCone_of_mem_posRoots P b hi)
 
 /-- **The lowest weight of a dual Weyl module bounds its weights from below.** In the situation of
 `toLinearMap_le_of_weightSpace_oppositeParabolicInduced_ne_bot`, let moreover `D(M) → G` be a closed
