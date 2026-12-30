@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.RungeKutta.ElementaryDifferentials
+public import TauCeti.Combinatorics.ButcherTree.Ordering
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
 import Mathlib.Analysis.Calculus.ContDiff.CPolynomial
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.Taylor.Integral
 import TauCeti.Combinatorics.ButcherTree.Finite
-import TauCeti.Combinatorics.ButcherTree.Ordering
 
 /-!
 # B-series and the exact flow
@@ -43,10 +44,15 @@ family of children of one tree. Integration gives the next order.
 
 * `TauCeti.bSeries_zero`, `TauCeti.bSeries_succ`, `TauCeti.bSeries_zero_step`,
   `TauCeti.bSeries_congr`: the truncations, the step `0`, and the dependence on the coefficients.
-* `TauCeti.isBigO_sub_bSeries_exactCoeff`: the solution of `u' = f(u)` is its B-series up to
+* `TauCeti.bSeries_eq_sum_treesLE`: expansion over ordered trees.
+* `ContDiffAt.isBigO_sub_bSeries_exactCoeff`: the solution of `u' = f(u)` is its B-series up to
   `O(h^(N + 1))`, for `f` of class `C^N` at `u(0)`.
 
 ## References
+
+The exact-flow proof adapts the plan of B. Braams’s `exactSeries_isBigO` in
+[lean-NASC](https://github.com/bjbraams/lean-NASC/blob/main/NASC/InitialValueProblems/Order.lean),
+`NASC/InitialValueProblems/Order.lean`.
 
 * E. Hairer, S. P. Nørsett, G. Wanner, *Solving Ordinary Differential Equations I*, 2nd ed.,
   Springer, 1993, Theorem II.2.6, p. 148.
@@ -126,16 +132,11 @@ theorem exactCoeff_some (t : ButcherTree) : exactCoeff (some t) = 1 / t.density 
 
 /-! ### B-series over ordered trees -/
 
-/-- The ordered trees of order at most `n`. -/
-private noncomputable def treesLE (n : ℕ) : Finset OrderedTree :=
-  (OrderedTree.finite_setOf_order_le n).toFinset
-
-private theorem mem_treesLE {n : ℕ} {τ : OrderedTree} : τ ∈ treesLE n ↔ τ.order ≤ n := by
-  simp [treesLE]
+open OrderedTree (treesLE mem_treesLE)
 
 /-- A B-series as a sum over ordered trees: the `ν(t) = w(t)/σ(t)` orderings of `t` have the same
 elementary differential. -/
-private theorem bSeries_eq_sum_treesLE (a : Option ButcherTree → ℝ) {N : ℕ}
+theorem bSeries_eq_sum_treesLE (a : Option ButcherTree → ℝ) {N : ℕ}
     (hf : ContDiffAt ℝ (N - 1 : ℕ) f y) (h : ℝ) :
     bSeries a f N h y = a none • y + ∑ τ ∈ treesLE N,
       (h ^ τ.order * a (some (.mk τ)) / τ.orderedWeight) • τ.differential ℝ f y := by
@@ -231,7 +232,8 @@ private theorem sum_iteratedFDeriv_flowSum (n : ℕ) (h : ℝ) :
   simp only [flowSum]
   rw [ContinuousMultilinearMap.map_sum_finset, smul_sum]
   refine sum_congr rfl fun ch _ ↦ ?_
-  rw [ContinuousMultilinearMap.map_smul_univ, smul_smul, derivTerm, order_mul_treeCoeff_node,
+  rw [derivTerm, order_mul_treeCoeff_node]
+  simp only [ContinuousMultilinearMap.map_smul_univ, smul_smul,
     OrderedTree.differential_node, OrderedTree.order_node, Nat.add_sub_cancel_left,
     prod_mul_distrib, prod_pow_eq_pow_sum]
   congr 1
@@ -272,25 +274,6 @@ private theorem isBigO_sum_iteratedFDeriv_flowSum_sub (f : E → E) (y : E) (n :
   simp only [derivTerm, mul_smul]
   exact (isBigO_smul_const_self _ _ (norm_smul_le · _)).trans (isBigO_pow_pow_nhds_zero_of_le hle)
 
-/-- A curve that vanishes at `0` and has derivative `O(h^n)` is `O(h^(n + 1))`. -/
-private theorem isBigO_pow_succ_of_hasDerivAt {g g' : ℝ → E} {n : ℕ}
-    (hg : ∀ᶠ t in 𝓝 0, HasDerivAt g (g' t) t) (h0 : g 0 = 0)
-    (hg' : g' =O[𝓝 0] fun h ↦ h ^ n) : g =O[𝓝 0] fun h ↦ h ^ (n + 1) := by
-  obtain ⟨C, hC, hb⟩ := hg'.exists_nonneg
-  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.1 (hg.and hb.bound)
-  refine .of_bound C ?_
-  filter_upwards [Metric.ball_mem_nhds (0 : ℝ) hr] with h hh
-  have hs : ∀ t ∈ Metric.closedBall (0 : ℝ) ‖h‖, t ∈ Metric.ball (0 : ℝ) r := fun t ht ↦
-    mem_ball_zero_iff.2 ((mem_closedBall_zero_iff.1 ht).trans_lt (mem_ball_zero_iff.1 hh))
-  have hmv := (convex_closedBall (0 : ℝ) ‖h‖).norm_image_sub_le_of_norm_hasDerivWithin_le
-    (C := C * ‖h‖ ^ n) (fun t ht ↦ (hball t (hs t ht)).1.hasDerivWithinAt)
-    (fun t ht ↦ (hball t (hs t ht)).2.trans (by
-      rw [norm_pow]
-      gcongr
-      exact mem_closedBall_zero_iff.1 ht))
-    (Metric.mem_closedBall_self (norm_nonneg h)) (mem_closedBall_zero_iff.2 le_rfl)
-  rwa [h0, sub_zero, sub_zero, mul_assoc, ← pow_succ, ← norm_pow] at hmv
-
 /-- The solution of `u' = f(u)` over ordered trees. -/
 private theorem isBigO_sub_sub_flowSum {u : ℝ → E}
     (hu : ∀ᶠ t in 𝓝 0, HasDerivAt u (f (u t)) t) (n : ℕ) (hf : ContDiffAt ℝ n f (u 0)) :
@@ -304,8 +287,19 @@ private theorem isBigO_sub_sub_flowSum {u : ℝ → E}
     simpa [flowSum, h0] using hu1
   | succ n ih =>
     have ih := ih (hf.of_le (by exact_mod_cast n.le_succ))
-    refine isBigO_pow_succ_of_hasDerivAt (hu.mono fun t ht ↦
-      (ht.sub_const (u 0)).sub (hasDerivAt_flowSum (n + 1) t)) (by simp [flowSum_zero]) ?_
+    have hd := hu.mono fun t ht ↦
+      (ht.sub_const (u 0)).sub (hasDerivAt_flowSum (f := f) (y := u 0) (n + 1) t)
+    suffices h : fderiv ℝ (fun t ↦ u t - u 0 - flowSum f (u 0) (n + 1) t) =O[𝓝 0]
+        fun t ↦ ‖t - 0‖ ^ ((n + 1 : ℕ) : ℝ) by
+      apply IsBigO.of_norm_right
+      simpa only [Pi.sub_def, Nat.succ_eq_add_one, sub_zero, norm_pow, ← Nat.cast_succ,
+        Real.rpow_natCast] using
+        isBigO_norm_rpow_add_one_of_fderiv_of_apply_eq_zero (Nat.cast_nonneg (n + 1))
+          (hd.mono fun _ ht ↦ ht.differentiableAt) h (by simp [flowSum_zero])
+    simp only [sub_zero, Real.rpow_natCast, ← norm_pow, isBigO_norm_right]
+    rw [← isBigO_norm_left]
+    simp only [← norm_deriv_eq_norm_fderiv, isBigO_norm_left]
+    refine IsBigO.congr' ?_ (hd.mono fun _ ht ↦ ht.deriv.symm) EventuallyEq.rfl
     -- Taylor's formula for `f` along `u`
     let Q (v : E) : E := ∑ m ∈ range (n + 1), (m ! : ℝ)⁻¹ • iteratedFDeriv ℝ m f (u 0) fun _ ↦ v
     have h₁ : (fun h ↦ f (u h) - Q (u h - u 0)) =O[𝓝 0] fun h ↦ h ^ (n + 1) :=
@@ -328,7 +322,8 @@ private theorem isBigO_sub_sub_flowSum {u : ℝ → E}
 /-- **The exact flow is a B-series.** If `u' = f(u)` near `0` and `f` is of class `C^N` at `u(0)`,
 then `u(h) = B_N(e, u(0)) + O(h^(N + 1))` as `h → 0`, with the coefficients `e(∅) = 1` and
 `e(t) = 1/γ(t)`. -/
-theorem isBigO_sub_bSeries_exactCoeff {N : ℕ} {u : ℝ → E} (hf : ContDiffAt ℝ N f (u 0))
+theorem _root_.ContDiffAt.isBigO_sub_bSeries_exactCoeff {N : ℕ} {u : ℝ → E}
+    (hf : ContDiffAt ℝ N f (u 0))
     (hu : ∀ᶠ t in 𝓝 0, HasDerivAt u (f (u t)) t) :
     (fun h ↦ u h - bSeries exactCoeff f N h (u 0)) =O[𝓝 0] fun h ↦ h ^ (N + 1) := by
   refine (isBigO_sub_sub_flowSum hu N hf).congr_left fun h ↦ ?_
