@@ -108,11 +108,9 @@ private theorem conj_comp_comp_conj_comp (hκ : κ.comp τ = σ.comp κ) {y : G}
     (ht : κ t = y⁻¹ * b * σ y) :
     ((MulAut.conj y).toMonoidHom.comp κ).comp ((MulAut.conj t : A →* A).comp τ) =
       ((MulAut.conj b : G →* G).comp σ).comp ((MulAut.conj y).toMonoidHom.comp κ) := by
-  ext a
-  have hκσ : κ (τ a) = σ (κ a) := DFunLike.congr_fun hκ a
-  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MonoidHom.coe_ofClass,
-    MulAut.conj_apply, map_mul, map_inv, hκσ, ht]
-  group
+  rw [MulEquiv.toMonoidHom_eq_coe, MonoidHom.comp_assoc, comp_conj_comp_of_comp_eq κ hκ t,
+    ← MonoidHom.comp_assoc, conj_comp_conj_comp σ (κ t) y, ht, mul_assoc y⁻¹, mul_inv_cancel_left,
+    mul_inv_cancel_right, MonoidHom.comp_assoc]
 
 /-- **The twisted centralizer of `b` at the point `y • x₀`.** Suppose that `κ t = y⁻¹ * b * σ y`.
 Then `a ↦ y * κ a * y⁻¹` identifies the points of `A` fixed by the inner twist of `τ` by `t` with
@@ -125,9 +123,8 @@ noncomputable def fixedSubgroupEquivStabilizer (hκ : κ.comp τ = σ.comp κ)
   (MonoidHom.ofInjective (fixedSubgroupMap_injective _ (conj_comp_comp_conj_comp hκ ht)
     ((MulAut.conj y).injective.comp hinj))).trans <| MulEquiv.subgroupCongr <| by
       rw [range_fixedSubgroupMap_of_injective _ _ ((MulAut.conj y).injective.comp hinj),
-        MonoidHom.range_comp, hrange, ← stabilizer_smul_eq_stabilizer_map_conj]
-      ext j
-      rw [Subgroup.mem_subgroupOf, mem_stabilizer_iff, mem_stabilizer_iff, Subgroup.smul_def]
+        MonoidHom.range_comp, hrange, ← stabilizer_smul_eq_stabilizer_map_conj,
+        stabilizer_subgroupOf]
 
 /-- The isomorphism `fixedSubgroupEquivStabilizer` conjugates by `y`. -/
 @[simp]
@@ -177,8 +174,7 @@ private theorem exists_fiber_class (hx₀ : φ x₀ = x₀) (hκ : κ.comp τ = 
   induction q using Quotient.inductionOn with | h p =>
   rw [SubMulAction.orbitRelQuotientMap_mk] at hq
   obtain ⟨y, t, hy, ht⟩ := exists_fiber_rep hx₀ hrange p hq
-  exact ⟨⟨TwistedConjClasses.mk τ t, by
-    rw [TwistedConjClasses.map_mk, ht, TwistedConjClasses.mk_inv_mul_mul]⟩,
+  exact ⟨⟨TwistedConjClasses.mk τ t, (TwistedConjClasses.map_eq_mk_iff hκ).mpr ⟨y, t, ht, rfl⟩⟩,
     p, y, t, rfl, hy, ht, rfl⟩
 
 /-- **The fixed points in an orbit and the fibre of twisted conjugacy classes.** Let `x₀` be a
@@ -199,16 +195,13 @@ noncomputable def fixedPointsFiberEquiv (hx₀ : φ x₀ = x₀) (hκ : κ.comp 
       refine Subtype.ext (hq.trans (Eq.trans ?_ hq'.symm))
       exact (twistedConjClassesMk_eq_mk_iff_quotientMk_eq hκ hinj hrange hp hp' hs ht).mp
         (hc.symm.trans ((congrArg Subtype.val h).trans hc'))
-    · obtain ⟨t, rfl⟩ := TwistedConjClasses.mk_surjective τ c
-      rw [TwistedConjClasses.map_mk, TwistedConjClasses.mk_eq_mk_iff] at hc
-      obtain ⟨x, hx⟩ := hc
-      have ht : κ t = x⁻¹⁻¹ * b * σ x⁻¹ := by rw [inv_inv, map_inv, hx]
-      have hfix := (smul_mem_fixedPoints_innerTwist_iff (b := b) hx₀ x⁻¹).mpr
+    · obtain ⟨z, t, ht, rfl⟩ := (TwistedConjClasses.map_eq_mk_iff hκ).mp hc
+      have hfix := (smul_mem_fixedPoints_innerTwist_iff (b := b) hx₀ z).mpr
         (ht ▸ hrange ▸ ⟨t, rfl⟩)
       let q : {q : orbitRel.Quotient (fixedSubgroup ((MulAut.conj b).toMonoidHom.comp σ))
           (φ.innerTwist b).fixedPoints //
           SubMulAction.orbitRelQuotientMap _ q = Quotient.mk (orbitRel G X) x₀} :=
-        ⟨Quotient.mk _ ⟨x⁻¹ • x₀, hfix⟩, by
+        ⟨Quotient.mk _ ⟨z • x₀, hfix⟩, by
           rw [SubMulAction.orbitRelQuotientMap_mk]
           exact orbitRel.Quotient.quotient_smul_eq⟩
       obtain ⟨p, y, s, hq, hp, hs, hc⟩ := (exists_fiber_class hx₀ hκ hrange q).choose_spec

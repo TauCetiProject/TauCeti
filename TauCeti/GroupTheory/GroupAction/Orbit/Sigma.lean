@@ -106,9 +106,8 @@ theorem sigmaQuotientStabilizerEquiv_smul
     (z : Σ i, G ⧸ stabilizer G (x i)) :
     sigmaQuotientStabilizerEquiv G hx (g • z) = g • sigmaQuotientStabilizerEquiv G hx z := by
   obtain ⟨i, q⟩ := z
-  induction q using QuotientGroup.induction_on with
-  | H h => rw [Sigma.smul_mk, Quotient.smul_coe, sigmaQuotientStabilizerEquiv_mk,
-      sigmaQuotientStabilizerEquiv_mk, smul_eq_mul, mul_smul]
+  -- On the summand of `i` the bijection is by definition the map `ofQuotientStabilizer G (x i)`.
+  exact ofQuotientStabilizer_smul G (x i) g q
 
 end Family
 

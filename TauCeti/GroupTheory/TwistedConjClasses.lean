@@ -64,6 +64,8 @@ along a surjective homomorphism.
 ## Main results
 
 * `MonoidHom.TwistedConjClasses.mk_eq_mk_one_iff`: the class of `1` is the image of the Lang map.
+* `MonoidHom.TwistedConjClasses.map_eq_mk_iff`: the classes in a fibre of the map induced by a
+  homomorphism, in terms of representatives.
 * `MonoidHom.TwistedConjClasses.eq_lift`: a function on classes is determined by its values on
   representatives.
 * `MonoidHom.TwistedConjClasses.mk_eq_mk_iff_div_mem_range`: in a commutative group, two elements
@@ -182,6 +184,18 @@ theorem map_mk (κ : G →* G') (hκ : κ.comp σ = τ.comp κ) (g : G) :
     map κ hκ (mk σ g) = mk τ (κ g) := by
   simp only [← quotientMk_eq_mk, map, MulActionHom.orbitRelQuotientMap_mk,
     twistedConjActionHom_apply]
+
+/-- A twisted conjugacy class lies over the class of `b` under the map induced by `κ` exactly when
+it is the class of an element `t` with `κ t = g⁻¹ * b * τ g` for some `g`. -/
+theorem map_eq_mk_iff {κ : G →* G'} (hκ : κ.comp σ = τ.comp κ) {c : σ.TwistedConjClasses}
+    {b : G'} : map κ hκ c = mk τ b ↔ ∃ (g : G') (t : G), κ t = g⁻¹ * b * τ g ∧ mk σ t = c := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨t, rfl⟩ := mk_surjective σ c
+    rw [map_mk, mk_eq_mk_iff] at h
+    obtain ⟨x, hx⟩ := h
+    exact ⟨x⁻¹, t, by rw [inv_inv, map_inv, hx], rfl⟩
+  · rintro ⟨g, t, ht, rfl⟩
+    rw [map_mk, ht, mk_inv_mul_mul]
 
 /-- The identity homomorphism induces the identity on twisted conjugacy classes. -/
 @[simp]
