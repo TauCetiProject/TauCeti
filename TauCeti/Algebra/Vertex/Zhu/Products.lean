@@ -235,6 +235,27 @@ theorem L_neg_one_add_L_zero_apply_mem_zhuCircleSpan (u : V) :
   rw [← zhuCircle_vacuum_right]
   exact A.zhuCircle_mem_zhuCircleSpan u A.vacuum
 
+/-- For homogeneous states of weights p and q, their −2-mode product belongs to any
+submodule containing O(V) and every weight space below p + q + 1. -/
+theorem ncoeff_neg_two_field_apply_mem_of_grading_le {p q : ℤ} {a b : V}
+    (ha : a ∈ A.grading p) (hb : b ∈ A.grading q)
+    (P : Submodule K V) (hO : A.zhuCircleSpan ≤ P)
+    (hlower : ∀ d < p + q + 1, A.grading d ≤ P) :
+    ((A.field a)[[-2]]) b ∈ P := by
+  obtain ⟨N, hN⟩ := (A.field a).exists_forall_ncoeff_apply_eq_zero b
+  have hcircle := A.zhuCircle_apply_of_mem ha b
+  rw [VertexOperator.zhuResidue_eq_sum_range hN (M := N + 2 + 1) (by omega),
+    Finset.sum_range_succ'] at hcircle
+  have hrest : (∑ i ∈ Finset.range (N + 2), Ring.choose p (i + 1) •
+      ((A.field a)[[(((i + 1 : ℕ) : ℤ) - 2)]]) b) ∈ P := by
+    refine Submodule.sum_mem P fun i _ ↦ zsmul_mem ?_ _
+    have hm := (A.hasWeight_field ha).map_mem (((i + 1 : ℕ) : ℤ) - 2) hb
+    apply hlower _ ?_ hm
+    push_cast
+    omega
+  have hm := P.sub_mem (hO (A.zhuCircle_mem_zhuCircleSpan a b)) hrest
+  simpa [hcircle, Ring.choose_zero_right] using hm
+
 /-- **Divided powers of translation modulo `O(V)`.** For `x ∈ V_w`, the creation mode
 `x₍₋ₛ₋₁₎|0⟩ = T^{(s)} x` is congruent to `(-w choose s) x` modulo `O(V)`. -/
 theorem ncoeff_field_apply_vacuum_sub_mem_zhuCircleSpan {w : ℤ} {x : V} (hx : x ∈ A.grading w)
