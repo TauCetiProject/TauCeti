@@ -544,8 +544,7 @@ theorem pullbackComp_hom_app_comp_pullbackToQuasicoherentIso_inv_app (f : X ⟶ 
   apply ObjectProperty.hom_ext
   simp only [ObjectProperty.FullSubcategory.comp_hom, QuasicoherentSheaf.pullbackComp_hom_app_hom,
     pullbackToQuasicoherentIso_inv_app_hom, QuasicoherentSheaf.pullback_map_hom]
-  rw [show ((toQuasicoherent X).map ((pullbackComp f g).hom.app L)).hom =
-    (Scheme.Modules.pullbackComp f g).hom.app L.obj from pullbackComp_hom_app_hom f g L]
+  rw [toQuasicoherent_map_hom, pullbackComp_hom_app_hom]
   -- Both sides are `Scheme.Modules.pullbackComp f g` between transports along equalities of
   -- objects, stated partly in `X.Modules` and partly in the unfolded sheaf category; they are
   -- compared with the objects generalised.
