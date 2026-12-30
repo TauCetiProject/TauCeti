@@ -319,6 +319,46 @@ section Existence
 
 variable [IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y)]
 
+omit [Fact (finrank ℝ P = 2 * finrank ℂ ℂ)] in
+/-- The orthogonal representatives `r(ν)` of normal classes form a `C^∞` family of isometries from
+the normal bundle into `f^* TX`. If `J` is orthogonal along `f`, it carries `J_N` to `J`, and its
+images are transverse to `df`. -/
+private theorem exists_linearIsometry_normalRepresentative
+    (hJg : ∀ x (u v : TangentSpace I' (f x)), inner ℝ (J (f x) u) (J (f x) v) = inner ℝ u v) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    let N : S → Type _ := fun x ↦ f.isImmersion.NormalSpace x hn
+    letI : RiemannianBundle N := ⟨f.normalRiemannianMetric hn⟩
+    letI : ∀ x, NormedAddCommGroup (N x) := fun _ ↦ inferInstance
+    letI : ∀ x, InnerProductSpace ℝ (N x) := fun _ ↦ inferInstance
+    ∃ r : ∀ x, N x →ₗᵢ[ℝ] ((f : S → X) *ᵖ (TangentSpace I')) x,
+      (∀ x v, r x v = f.normalRepresentative x hn v) ∧
+      ContMDiff (I.prod 𝓘(ℝ, P)) (I.prod 𝓘(ℝ, V)) ∞ (fun v : TotalSpace P N ↦
+        (⟨v.proj, r v.proj v.snd⟩ : TotalSpace V ((f : S → X) *ᵖ (TangentSpace I')))) ∧
+      (∀ x v, r x (JN x v) = J.pullbackComplexStructure f x (r x v)) ∧
+      ∀ x u v, mfderiv I I' f x u = r x v → v = 0 := by
+  let N : S → Type _ := fun x ↦ f.isImmersion.NormalSpace x hn
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let : RiemannianBundle N := ⟨f.normalRiemannianMetric hn⟩
+  let : ∀ x, NormedAddCommGroup (N x) := fun _ ↦ inferInstance
+  let : ∀ x, InnerProductSpace ℝ (N x) := fun _ ↦ inferInstance
+  -- The fibre of the pullback `f^* TX` at `x` is `T_{f x} X` by definition. The isometries `r` and
+  -- the identities below are read through it.
+  obtain ⟨r, hr⟩ : ∃ r : ∀ x, N x →ₗᵢ[ℝ] ((f : S → X) *ᵖ (TangentSpace I')) x,
+      ∀ x v, r x v = f.normalRepresentative x hn v :=
+    ⟨fun x ↦ ⟨(f.normalRepresentative x hn).toLinearMap,
+      fun v ↦ (f.norm_eq_norm_normalRepresentative hn x v).symm⟩,
+      fun _ _ ↦ rfl⟩
+  refine ⟨r, hr, ?_, fun x v ↦ ?_, fun x u v h ↦ ?_⟩
+  · exact (Bundle.Pullback.contMDiff_iff f f.contMDiff).2 ⟨contMDiff_proj _,
+      (f.contMDiff_normalRepresentative (P := P) hn (m := ∞) (by simp) hdim).congr fun v ↦
+        congrArg (TotalSpace.mk' V (f v.proj)) (hr v.proj v.snd)⟩
+  · exact (hr x _).trans ((normalRepresentative_normalComplexStructure (hJg x) v).trans
+      ((J.pullbackComplexStructure_apply_apply f x _).symm.trans
+        (congrArg (J.pullbackComplexStructure f x) (hr x v).symm)))
+  · exact eq_zero_of_mfderiv_eq_normalRepresentative (h.trans (hr x v))
+
 /-- The tube of normal discs, with lengths measured by the norm of the complex normal bundle. -/
 private theorem exists_normalTube [I.Boundaryless] [I'.Boundaryless] [CompactSpace S] [T2Space X]
     (hJg : ∀ x (u v : TangentSpace I' (f x)), inner ℝ (J (f x) u) (J (f x) v) = inner ℝ u v) :
@@ -362,24 +402,10 @@ private theorem exists_normalTube [I.Boundaryless] [I'.Boundaryless] [CompactSpa
   have : ContMDiffVectorBundle 1 P N I := .of_le (n := ∞) (by simp)
   have : IsContMDiffRiemannianBundle I 1 P N := .of_le (n := ∞) (by simp)
   have hP : finrank ℝ P = 2 := by simpa using Fact.out (p := finrank ℝ P = 2 * finrank ℂ ℂ)
-  -- The fibre of the pullback `f^* TX` at `x` is `T_{f x} X` by definition. The isometries `r`, the
-  -- identities `hr`, `hrJ` and `ht`, and the identity maps `e x` below are read through it.
-  obtain ⟨r, hr⟩ : ∃ r : ∀ x, N x →ₗᵢ[ℝ] ((f : S → X) *ᵖ (TangentSpace I')) x,
-      ∀ x v, r x v = f.normalRepresentative x hn v :=
-    ⟨fun x ↦ ⟨(f.normalRepresentative x hn).toLinearMap,
-      fun v ↦ (f.norm_eq_norm_normalRepresentative hn x v).symm⟩,
-      fun _ _ ↦ rfl⟩
-  have hrs : ContMDiff (I.prod 𝓘(ℝ, P)) (I.prod 𝓘(ℝ, V)) ∞ (fun v : TotalSpace P N ↦
-      (⟨v.proj, r v.proj v.snd⟩ : TotalSpace V ((f : S → X) *ᵖ (TangentSpace I')))) :=
-    (Bundle.Pullback.contMDiff_iff f f.contMDiff).2 ⟨contMDiff_proj _,
-      (f.contMDiff_normalRepresentative (P := P) hn (m := ∞) (by simp) hdim).congr fun v ↦
-        congrArg (TotalSpace.mk' V (f v.proj)) (hr v.proj v.snd)⟩
-  have hrJ (x : S) (v : N x) : r x (JN x v) = J.pullbackComplexStructure f x (r x v) :=
-    (hr x _).trans ((normalRepresentative_normalComplexStructure (hJg x) v).trans
-      ((J.pullbackComplexStructure_apply_apply f x _).symm.trans
-        (congrArg (J.pullbackComplexStructure f x) (hr x v).symm)))
-  have ht (x : S) (u : TangentSpace I x) (v : N x) (h : mfderiv I I' f x u = r x v) : v = 0 :=
-    eq_zero_of_mfderiv_eq_normalRepresentative (h.trans (hr x v))
+  -- The fibre of the pullback `f^* TX` at `x` is `T_{f x} X` by definition; the identity maps `e x`
+  -- below are read through it.
+  obtain ⟨r, hr, hrs, hrJ, ht⟩ := exists_linearIsometry_normalRepresentative (hn := hn)
+    (hdim := hdim) (hJ := hJ) hJg
   obtain ⟨R, hR, Ψ, h0, hD, hinj, hloc, hhol⟩ :=
     exists_pos_isLocalDiffeomorphOn_of_intertwines (I := I) (I' := I')
       (W := (f : S → X) *ᵖ (TangentSpace I')) (N := N) J (f := f) (K := JN)
@@ -414,12 +440,12 @@ theorem exists_isNormalDiscTube [I.Boundaryless] [I'.Boundaryless] [CompactSpace
   let : ∀ x, InnerProductSpace ℝ (N x) := fun _ ↦ inferInstance
   obtain ⟨R, hR, Ψ, h0, hD, hinj, hloc, hhol⟩ := exists_normalTube (hn := hn) (hdim := hdim)
     (hJ := hJ) hJg
-  have hn (v : TotalSpace ℂ (JN).Fiber) :=
+  have hnorm (v : TotalSpace ℂ (JN).Fiber) :=
     norm_normalComplexStructure_fiber (hdim := hdim) (hJ := hJ) (hJg v.proj) v.snd
-  simp only [hn] at hinj hloc
+  simp only [hnorm] at hinj hloc
   -- After rewriting the norm, `hinj` and `hloc` are stated on the set `{v | ‖r(v)‖ < R}`, which is
   -- `normalDiscBundle R` by definition.
-  exact ⟨Ψ, R, hR, h0, hinj, hloc, hD, fun x s hs ↦ hhol x s ((hn ⟨x, s⟩).trans hs)⟩
+  exact ⟨Ψ, R, hR, h0, hinj, hloc, hD, fun x s hs ↦ hhol x s ((hnorm ⟨x, s⟩).trans hs)⟩
 
 end Existence
 
