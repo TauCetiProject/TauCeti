@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Tower.SmoothLim
 public import TauCeti.Algebra.Lie.Current.LevelDeformation.Basic
 public import TauCeti.Algebra.Lie.Current.Vacuum.Basic
+public import Mathlib.Topology.Algebra.InfiniteSum.Module
 
 /-!
 # The deformation of the vacuum module in the level
@@ -37,8 +37,9 @@ acts injectively on it, by the Poincaré--Birkhoff--Witt theorem for `U(ĝ) / J�
 `ℏ`. The specialization `V̂_ℏ → V_a` at `ℏ = 0`
 (`TauCeti.CurrentAlgebra.levelVacuumSpecialization`) sends `b |0⟩_ℏ` to `b |0⟩`. It is surjective,
 it intertwines the action of `A_ℏ` with that of `Û_a` through the specialization `A_ℏ → Û_a`, and
-over a field its kernel is `ℏ V̂_ℏ`. So the reduction of `V̂_ℏ` modulo `ℏ` is `V_a`. For `Φ = -κ₀`
-and `a` the critical value, this is the family of vacuum modules at the levels `κ_c + ℏ κ₀`.
+its kernel is `ℏ V̂_ℏ`, over any commutative ring. So the reduction of `V̂_ℏ` modulo `ℏ` is `V_a`.
+For `Φ = -κ₀` and `a` the critical value, this is the family of vacuum modules at the levels
+`κ_c + ℏ κ₀`.
 
 ## Main definitions
 
@@ -49,21 +50,24 @@ and `a` the critical value, this is the family of vacuum modules at the levels `
 
 ## Main results
 
-* `TauCeti.CurrentAlgebra.smul_levelVacuum_eq_zero_of_mem`: `J₀` kills the deformed vacuum.
+* `TauCeti.CurrentAlgebra.smul_levelVacuum_eq_zero_iff`: the annihilator of the deformed vacuum in
+  `U(ĝ)` is the intersection of the `J₀ + ℏʳ U(ĝ)`; in particular `J₀` kills it.
 * `TauCeti.CurrentAlgebra.summable_levelParameter_pow_smul`,
+  `TauCeti.CurrentAlgebra.tsum_levelParameter_pow_smul_eq_sum_add`,
   `TauCeti.CurrentAlgebra.eq_zero_of_forall_exists_levelParameter_pow_smul_eq`: the vacuum family is
   `ℏ`-adically complete and separated.
 * `TauCeti.CurrentAlgebra.toLevelDeformation_smul`, `TauCeti.CurrentAlgebra.levelParameter_smul`:
   the action of `A_ℏ` extends that of `U(ĝ)`, and its parameter acts as `ℏ`.
-* `TauCeti.CurrentAlgebra.exists_smul_levelVacuum_eq`: the deformed vacuum generates the vacuum
-  family over `A_ℏ`.
+* `TauCeti.CurrentAlgebra.exists_smul_levelVacuum_eq`,
+  `TauCeti.CurrentAlgebra.levelVacuumFamily_hom_ext`: the deformed vacuum generates the vacuum
+  family over `A_ℏ`, so `A_ℏ`-linear maps out of it are determined by their value there.
 * `TauCeti.CurrentAlgebra.isSMulRegular_levelParameter`: over a field, `ℏ` is not a zero divisor on
   the vacuum family.
 * `TauCeti.CurrentAlgebra.levelVacuumSpecialization_smul`: the specialization intertwines the
   actions of `A_ℏ` and `Û_a`.
 * `TauCeti.CurrentAlgebra.levelVacuumSpecialization_surjective`,
   `TauCeti.CurrentAlgebra.levelVacuumSpecialization_eq_zero_iff`: the specialization is surjective
-  and, over a field, has kernel `ℏ V̂_ℏ`.
+  and has kernel `ℏ V̂_ℏ`.
 
 ## References
 
@@ -109,9 +113,11 @@ abbrev levelVacuumTower : ModuleTower UE :=
 
 /-- **The vacuum family**: the `ℏ`-adic completion `V̂_ℏ = lim_r U(ĝ) / (J₀ + ℏʳ U(ĝ))` of the
 vacuum module `U(ĝ) / J₀` in which `K` acts freely, for `ℏ = ι K - a`. Here `K` acts by `a + ℏ`.
-The deformation `A_ℏ` of the completed enveloping algebra acts on it, and its reduction modulo `ℏ`
-is the vacuum module at the central value `a`
-(`TauCeti.CurrentAlgebra.levelVacuumSpecialization`). -/
+The deformation `A_ℏ` of the completed enveloping algebra acts on it. Over any commutative ring the
+specialization at `ℏ = 0` (`TauCeti.CurrentAlgebra.levelVacuumSpecialization`) maps it onto the
+vacuum module at the central value `a`, with kernel `ℏ V̂_ℏ`
+(`TauCeti.CurrentAlgebra.levelVacuumSpecialization_eq_zero_iff`), so its reduction modulo `ℏ` is
+that vacuum module. -/
 abbrev LevelVacuumFamily : Type _ :=
   (levelVacuumTower Φ hΦ hΦs a).lim
 
@@ -134,18 +140,30 @@ theorem limπ_toLevelVacuumFamily (r : ℕ) (b : UE) :
         r b := by
   rw [toLevelVacuumFamily, ← LinearMap.comp_apply, ModuleTower.limπ_comp_toLimQuotients]
 
+/-- The coordinate of index `r` of the deformed vacuum is the class of `1`. -/
+theorem limπ_levelVacuum (r : ℕ) :
+    (levelVacuumTower Φ hΦ hΦs a).limπ r (levelVacuum Φ hΦ hΦs a) =
+      ModuleTower.quotientsπ _ (ModuleTower.supPow_antitone (ℏ) (antitone_const : Antitone J₀))
+        r 1 := by
+  rw [levelVacuum, limπ_toLevelVacuumFamily]
+
 /-- The canonical map sends `b` to `b |0⟩_ℏ`. -/
+@[simp]
 theorem toLevelVacuumFamily_apply (b : UE) :
     toLevelVacuumFamily Φ hΦ hΦs a b = b • levelVacuum Φ hΦ hΦs a := by
   rw [levelVacuum, ← map_smul, smul_eq_mul, mul_one]
 
+/-- **The annihilator of the deformed vacuum** in `U(ĝ)` is the intersection of the left ideals
+`J₀ + ℏʳ U(ĝ)`. -/
+theorem smul_levelVacuum_eq_zero_iff {b : UE} :
+    b • levelVacuum Φ hΦ hΦs a = 0 ↔ ∀ r, b ∈ ModuleTower.supPow J₀ (ℏ) r := by
+  rw [← toLevelVacuumFamily_apply, ← LinearMap.mem_ker, toLevelVacuumFamily,
+    ModuleTower.ker_toLimQuotients, Submodule.mem_iInf]
+
 /-- **The left ideal `J₀` kills the deformed vacuum.** -/
 theorem smul_levelVacuum_eq_zero_of_mem {b : UE} (hb : b ∈ extensionOrderLeftIdeal Φ hΦ hΦs 0) :
-    b • levelVacuum Φ hΦ hΦs a = 0 := by
-  rw [← toLevelVacuumFamily_apply]
-  refine ModuleTower.lim_ext _ fun r ↦ ?_
-  rw [limπ_toLevelVacuumFamily, map_zero, ModuleTower.quotientsπ_eq_zero_iff]
-  exact ModuleTower.le_supPow r hb
+    b • levelVacuum Φ hΦ hΦs a = 0 :=
+  smul_levelVacuum_eq_zero_iff.2 fun r ↦ ModuleTower.le_supPow r hb
 
 /-- **The currents of nonnegative order kill the deformed vacuum.** -/
 -- A pre-simplification rule, since `UniversalEnvelopingAlgebra.ι_apply` unfolds `ι` in the
@@ -186,8 +204,13 @@ theorem smoothModules_levelVacuumTower_obj (r : ℕ) :
 /-- **The deformation `A_ℏ` acts on the vacuum family**, coordinatewise through its action
 `TauCeti.ModuleTower.limSmul` on the smooth modules `U(ĝ) / (J₀ + ℏʳ U(ĝ))`. -/
 instance : Module (LevelDeformation Φ hΦ hΦs a) (LevelVacuumFamily Φ hΦ hΦs a) :=
-  ModuleTower.limModuleLim _ (smoothModules_levelVacuumTower_obj Φ hΦ hΦs a)
-    (exists_forall_mul_mem_supPow_extensionOrderLeftIdeal Φ hΦ hΦs a)
+  ModuleTower.limModuleLim (exists_forall_mul_mem_supPow_extensionOrderLeftIdeal Φ hΦ hΦs a) _
+    (smoothModules_levelVacuumTower_obj Φ hΦ hΦs a)
+
+/-- **The action of `A_ℏ` on the vacuum family is jointly continuous.** -/
+instance : ContinuousSMul (LevelDeformation Φ hΦ hΦs a) (LevelVacuumFamily Φ hΦ hΦs a) where
+  continuous_smul :=
+    ModuleTower.continuous_limSmulLim _ (smoothModules_levelVacuumTower_obj Φ hΦ hΦs a)
 
 /-- The coordinates of the action of `A_ℏ`: `(x v)ᵣ = x • vᵣ`, for the action of `A_ℏ` on the smooth
 module `U(ĝ) / (J₀ + ℏʳ U(ĝ))`. -/
@@ -212,6 +235,17 @@ instance : IsScalarTower UE (LevelDeformation Φ hΦ hΦs a) (LevelVacuumFamily 
     rw [UniversalEnvelopingAlgebra.smul_eq_toLevelDeformation_mul, mul_smul,
       toLevelDeformation_smul]
 
+/-- The vacuum family is an `R`-module, through the structure map `R → U(ĝ)`. -/
+instance : Module R (LevelVacuumFamily Φ hΦ hΦs a) :=
+  Module.compHom _ (algebraMap R UE)
+
+instance : IsScalarTower R UE (LevelVacuumFamily Φ hΦ hΦs a) :=
+  .of_algebraMap_smul fun _ _ ↦ rfl
+
+instance : IsScalarTower R (LevelDeformation Φ hΦ hΦs a) (LevelVacuumFamily Φ hΦ hΦs a) :=
+  .of_algebraMap_smul fun r v ↦ by
+    rw [← (toLevelDeformation Φ hΦ hΦs a).commutes r, toLevelDeformation_smul, algebraMap_smul]
+
 /-- **The parameter of `A_ℏ` acts on the vacuum family as `ℏ = ι K - a`.** -/
 theorem levelParameter_smul (v : LevelVacuumFamily Φ hΦ hΦs a) :
     levelParameter Φ hΦ hΦs a • v = (ℏ) • v := by
@@ -229,48 +263,35 @@ theorem limπ_smul_levelVacuum {x : LevelDeformation Φ hΦ hΦs a} {r : ℕ} {b
     (levelVacuumTower Φ hΦ hΦs a).limπ r (x • levelVacuum Φ hΦ hΦs a) =
       ModuleTower.quotientsπ _ (ModuleTower.supPow_antitone (ℏ) (antitone_const : Antitone J₀))
         r b := by
-  rw [limπ_levelDeformation_smul, levelVacuum, limπ_toLevelVacuumFamily,
-    ModuleTower.limSmul_eq_smul _ x (fun y hy ↦ ?_) hb, ← map_smul, smul_eq_mul, mul_one]
-  rw [← map_smul, smul_eq_mul, mul_one, ModuleTower.quotientsπ_eq_zero_iff]
-  exact supPow_le_supPow_zero r hy
+  have h : (levelVacuumTower Φ hΦ hΦs a).limπ r (x • levelVacuum Φ hΦ hΦs a) =
+      ModuleTower.quotientsπ _ _ r (b * 1) :=
+    ModuleTower.limπ_limSmulLim_toLimQuotients (smoothModules_levelVacuumTower_obj Φ hΦ hΦs a)
+      (fun y hy ↦ by rw [mul_one]; exact supPow_le_supPow_zero r hy) hb
+  rw [h, mul_one]
 
 variable (Φ hΦ hΦs a) in
 /-- **The deformed vacuum generates the vacuum family over `A_ℏ`**: every vector is `x |0⟩_ℏ` for
 some `x ∈ A_ℏ`. -/
 theorem exists_smul_levelVacuum_eq (v : LevelVacuumFamily Φ hΦ hΦs a) :
-    ∃ x : LevelDeformation Φ hΦ hΦs a, x • levelVacuum Φ hΦ hΦs a = v := by
-  -- Representatives of the coordinates of `v` can be chosen compatible modulo the left ideals
-  -- `J_r + ℏʳ U(ĝ)` of `A_ℏ`, and not only modulo `J₀ + ℏʳ U(ĝ)`: a difference `j + u ℏʳ` with
-  -- `j ∈ J₀` is corrected by subtracting `j`, which does not change the class modulo `J₀`.
-  have hstep (r : ℕ) (b : {b : UE // ModuleTower.quotientsπ _ _ r b =
-      (levelVacuumTower Φ hΦ hΦs a).limπ r v}) :
-      ∃ b' : {b : UE // ModuleTower.quotientsπ _ _ (r + 1) b =
-        (levelVacuumTower Φ hΦ hΦs a).limπ (r + 1) v},
-        (b' : UE) - b ∈
-          ModuleTower.supPow (fun n : ℕ ↦ extensionOrderLeftIdeal Φ hΦ hΦs n) (ℏ) r := by
-    obtain ⟨d, hd⟩ := ModuleTower.quotientsπ_surjective _ _ (r + 1)
-      ((levelVacuumTower Φ hΦ hΦs a).limπ (r + 1) v)
-    have hdb : d - b ∈ ModuleTower.supPow J₀ (ℏ) r := by
-      rw [← ModuleTower.quotientsπ_eq_zero_iff _
-        (ModuleTower.supPow_antitone (ℏ) (antitone_const : Antitone J₀)), map_sub,
-        ModuleTower.quotientsπ_eq_limπ_of_le r.le_succ hd, b.property, sub_self]
-    obtain ⟨j, hj, u, hju⟩ := ModuleTower.mem_supPow_iff.1 hdb
-    refine ⟨⟨d - j, ?_⟩, ModuleTower.mem_supPow_iff.2 ⟨0, zero_mem _, u, ?_⟩⟩
-    · rw [map_sub, hd, (ModuleTower.quotientsπ_eq_zero_iff _ _).2 (ModuleTower.le_supPow _ hj),
-        sub_zero]
-    · rw [zero_add, sub_right_comm, ← hju, add_sub_cancel_left]
-  obtain ⟨b₀, hb₀⟩ := ModuleTower.quotientsπ_surjective _
-    (ModuleTower.supPow_antitone (ℏ) (antitone_const : Antitone J₀)) 0
-    ((levelVacuumTower Φ hΦ hΦs a).limπ 0 v)
-  choose next hnext using hstep
-  let b (r : ℕ) : {b : UE // ModuleTower.quotientsπ _ _ r b =
-      (levelVacuumTower Φ hΦ hΦs a).limπ r v} := Nat.rec ⟨b₀, hb₀⟩ next r
-  let x : LevelDeformation Φ hΦ hΦs a :=
-    ⟨fun r ↦ ModuleTower.quotientsπ _ _ r (b r).val, (ModuleTower.mem_lim _).2 fun r ↦ by
-      rw [ModuleTower.transition_quotientsπ, ModuleTower.quotientsπ_eq_quotientsπ_iff]
-      exact hnext r (b r)⟩
-  exact ⟨x, ModuleTower.lim_ext _ fun r ↦ by
-    rw [limπ_smul_levelVacuum (b := (b r).val) (ModuleTower.limπ_apply _ r x).symm, (b r).property]⟩
+    ∃ x : LevelDeformation Φ hΦ hΦs a, x • levelVacuum Φ hΦ hΦs a = v :=
+  ModuleTower.exists_limSmulLim_toLimQuotients_one_eq _ supPow_le_supPow_zero
+    (ModuleTower.supPow_const_le_sup _) v
+
+variable (Φ hΦ hΦs a) in
+/-- **The deformed vacuum spans the vacuum family over `A_ℏ`.** -/
+theorem span_levelVacuum_eq_top :
+    Submodule.span (LevelDeformation Φ hΦ hΦs a) {levelVacuum Φ hΦ hΦs a} = ⊤ :=
+  (Submodule.span_singleton_eq_top_iff _ _).2 (exists_smul_levelVacuum_eq Φ hΦ hΦs a)
+
+/-- `A_ℏ`-linear maps out of the vacuum family are determined by their value on the deformed
+vacuum. -/
+@[ext]
+theorem levelVacuumFamily_hom_ext {M : Type*} [AddCommGroup M]
+    [Module (LevelDeformation Φ hΦ hΦs a) M]
+    {f g : LevelVacuumFamily Φ hΦ hΦs a →ₗ[LevelDeformation Φ hΦ hΦs a] M}
+    (h : f (levelVacuum Φ hΦ hΦs a) = g (levelVacuum Φ hΦ hΦs a)) : f = g :=
+  LinearMap.ext_on_range (v := fun _ : Unit ↦ levelVacuum Φ hΦ hΦs a)
+    (by rw [Set.range_const, span_levelVacuum_eq_top]) fun _ ↦ h
 
 /-! ### Completeness in the parameter -/
 
@@ -283,12 +304,31 @@ theorem eq_zero_of_forall_exists_levelParameter_pow_smul_eq {v : LevelVacuumFami
     (commute_ι_sub_algebraMap_of_mem_center (centralElement_mem_center c) a)
     fun n ↦ (hv n).imp fun w hw ↦ (levelParameter_pow_smul n w).symm.trans hw
 
+/-- A multiple of `ℏⁱ` has vanishing coordinate of index `n` for `n ≤ i`. -/
+theorem limπ_levelParameter_pow_smul_eq_zero {n i : ℕ} (hni : n ≤ i)
+    (v : LevelVacuumFamily Φ hΦ hΦs a) :
+    (levelVacuumTower Φ hΦ hΦs a).limπ n (levelParameter Φ hΦ hΦs a ^ i • v) = 0 := by
+  rw [levelParameter_pow_smul]
+  exact ModuleTower.limπ_supPow_pow_smul_eq_zero antitone_const
+    (commute_ι_sub_algebraMap_of_mem_center (centralElement_mem_center c) a) hni v
+
 /-- **The vacuum family is `ℏ`-adically complete**: every power series in `ℏ` with coefficients in
 the vacuum family is summable. -/
 theorem summable_levelParameter_pow_smul (g : ℕ → LevelVacuumFamily Φ hΦ hΦs a) :
     Summable fun i ↦ levelParameter Φ hΦ hΦs a ^ i • g i := by
   simpa only [levelParameter_pow_smul] using ModuleTower.summable_supPow_pow_smul antitone_const
     (commute_ι_sub_algebraMap_of_mem_center (centralElement_mem_center c) a) g
+
+/-- The sum of a power series in `ℏ` with coefficients in the vacuum family is congruent to its
+`n`-th partial sum modulo `ℏⁿ`, for every `n`. By
+`TauCeti.CurrentAlgebra.eq_zero_of_forall_exists_levelParameter_pow_smul_eq` this determines it. -/
+theorem tsum_levelParameter_pow_smul_eq_sum_add (g : ℕ → LevelVacuumFamily Φ hΦ hΦs a) (n : ℕ) :
+    ∑' i, levelParameter Φ hΦ hΦs a ^ i • g i =
+      ∑ i ∈ Finset.range n, levelParameter Φ hΦ hΦs a ^ i • g i +
+        levelParameter Φ hΦ hΦs a ^ n • ∑' i, levelParameter Φ hΦ hΦs a ^ i • g (i + n) := by
+  rw [← (summable_levelParameter_pow_smul g).sum_add_tsum_nat_add n,
+    ← (summable_levelParameter_pow_smul fun i ↦ g (i + n)).tsum_const_smul]
+  simp only [← mul_smul, ← pow_add, add_comm n]
 
 /-! ### The specialization -/
 
@@ -298,14 +338,20 @@ private theorem supPow_one_le_comap_mk :
   rw [ModuleTower.supPow_def, pow_one, comap_mk_orderLeftIdeal]
 
 variable (Φ hΦ hΦs a) in
+/-- The map `U(ĝ) / (J₀ + ℏ U(ĝ)) → V_a` induced by the quotient map from `U(ĝ)` to the enveloping
+algebra at the central value `a`. -/
+private def levelVacuumSpecializationCoord :
+    (levelVacuumTower Φ hΦ hΦs a).obj (op 1) →ₛₗ[mk] VacuumModule Φ hΦ hΦs a :=
+  (ModuleTower.supPow J₀ (ℏ) 1).mapQ (orderLeftIdeal Φ hΦ hΦs a 0) (mk).toSemilinearMap
+      supPow_one_le_comap_mk ∘ₛₗ (ModuleTower.quotientsObjEquiv _ _ 1).toLinearMap
+
+variable (Φ hΦ hΦs a) in
 /-- **The specialization of the vacuum family at `ℏ = 0`**: the map `V̂_ℏ → V_a`, semilinear along
 the quotient map `U(ĝ) → U(ĝ) / (ι K - a)`, which sends `b |0⟩_ℏ` to `b |0⟩`. It reads off the
 coordinate of index `1`, in `U(ĝ) / (J₀ + ℏ U(ĝ)) = V_a`. -/
 def levelVacuumSpecialization :
     LevelVacuumFamily Φ hΦ hΦs a →ₛₗ[mk] VacuumModule Φ hΦ hΦs a :=
-  (ModuleTower.supPow J₀ (ℏ) 1).mapQ (orderLeftIdeal Φ hΦ hΦs a 0) (mk).toSemilinearMap
-      supPow_one_le_comap_mk ∘ₛₗ
-    ((ModuleTower.quotientsObjEquiv _ _ 1).toLinearMap ∘ₗ (levelVacuumTower Φ hΦ hΦs a).limπ 1)
+  levelVacuumSpecializationCoord Φ hΦ hΦs a ∘ₛₗ (levelVacuumTower Φ hΦ hΦs a).limπ 1
 
 /-- The specialization of a vector is the class of any representative of its coordinate of an
 index `r ≥ 1`. -/
@@ -314,8 +360,8 @@ theorem levelVacuumSpecialization_eq {v : LevelVacuumFamily Φ hΦ hΦs a} {r : 
     (hb : ModuleTower.quotientsπ _ (ModuleTower.supPow_antitone (ℏ) (antitone_const : Antitone J₀))
       r b = (levelVacuumTower Φ hΦ hΦs a).limπ r v) :
     levelVacuumSpecialization Φ hΦ hΦs a v = mk b • vacuum Φ hΦ hΦs a := by
-  rw [levelVacuumSpecialization, LinearMap.comp_apply, LinearMap.comp_apply,
-    ← ModuleTower.quotientsπ_eq_limπ_of_le hr hb, LinearEquiv.coe_toLinearMap,
+  rw [levelVacuumSpecialization, LinearMap.comp_apply, levelVacuumSpecializationCoord,
+    LinearMap.comp_apply, ← ModuleTower.quotientsπ_eq_limπ_of_le hr hb, LinearEquiv.coe_toLinearMap,
     ModuleTower.quotientsObjEquiv_quotientsπ, Submodule.mapQ_apply, RingHom.coe_toSemilinearMap,
     mk_eq_smul_vacuum]
 
@@ -355,29 +401,37 @@ theorem levelVacuumSpecialization_smul (x : LevelDeformation Φ hΦ hΦs a)
     levelVacuumSpecialization Φ hΦ hΦs a (x • v) =
       ModuleTower.limSmul (smoothModules_natCast_vacuumModule Φ hΦ hΦs a)
         (levelSpecialization Φ hΦ hΦs a x) (levelVacuumSpecialization Φ hΦ hΦs a v) := by
-  -- A cutoff `n` of the specialization of `v`, and a cutoff `m` of the coordinate of `v` of
-  -- index `1`, for the actions of `Û_a` and of `A_ℏ`.
-  obtain ⟨n, hn⟩ := smoothModules_iff.1 (smoothModules_natCast_vacuumModule Φ hΦ hΦs a)
-    (levelVacuumSpecialization Φ hΦ hΦs a v)
-  obtain ⟨m, hm⟩ := smoothModules_iff.1 (smoothModules_levelVacuumTower_obj Φ hΦ hΦs a 1)
+  -- The specialization factors through the coordinate of index `1` by a `U(ĝ)`-linear map `f` to
+  -- the restriction of scalars of `V_a`, and the action of `A_ℏ` commutes with `f`.
+  let f : (levelVacuumTower Φ hΦ hΦs a).obj (op 1) →ₗ[UE]
+      (ModuleCat.restrictScalars (mk)).obj (ModuleCat.of UK (VacuumModule Φ hΦ hΦs a)) :=
+    { toFun := levelVacuumSpecializationCoord Φ hΦ hΦs a
+      map_add' := map_add _
+      map_smul' := map_smulₛₗ (levelVacuumSpecializationCoord Φ hΦ hΦs a) }
+  have hM := smoothModules_natCast_vacuumModule Φ hΦ hΦs a
+  have hM' := smoothModules_restrictScalars (mk) (ModuleTower.exists_supPow_le_comap (h := ℏ)
+    (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a)
+    fun n ↦ (comap_mk_orderLeftIdeal Φ hΦ hΦs a n).ge) hM
+  have hf (w : LevelVacuumFamily Φ hΦ hΦs a) : levelVacuumSpecialization Φ hΦ hΦs a w =
+    f ((levelVacuumTower Φ hΦ hΦs a).limπ 1 w) := rfl
+  rw [hf, hf, limπ_levelDeformation_smul,
+    ModuleTower.map_limSmul (smoothModules_levelVacuumTower_obj Φ hΦ hΦs a 1) hM' f]
+  exact ModuleTower.limSmul_restrictScalars hM
+    (isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a).continuous
+    (levelSpecialization_toLimQuotients Φ hΦ hΦs a) hM' x _
+
+/-- **The kernel of the specialization is `ℏ V̂_ℏ`**, over any commutative ring. Hence the reduction
+of the vacuum family modulo `ℏ` is the vacuum module `V_a`. -/
+theorem levelVacuumSpecialization_eq_zero_iff {v : LevelVacuumFamily Φ hΦ hΦs a} :
+    levelVacuumSpecialization Φ hΦ hΦs a v = 0 ↔ ∃ w, levelParameter Φ hΦ hΦs a • w = v := by
+  obtain ⟨b, hb⟩ := ModuleTower.quotientsπ_surjective _ _ 1
     ((levelVacuumTower Φ hΦ hΦs a).limπ 1 v)
-  -- A representative `b` of the coordinate of `x` of an index above both cutoffs.
-  obtain ⟨b, hb⟩ := ModuleTower.quotientsπ_surjective _ _ (max m n + 1)
-    ((levelDeformationTower Φ hΦ hΦs a).limπ (max m n + 1) x)
-  obtain ⟨b', hb'⟩ := ModuleTower.quotientsπ_surjective _ _ 1
-    ((levelVacuumTower Φ hΦ hΦs a).limπ 1 v)
-  have hxv : (levelVacuumTower Φ hΦ hΦs a).limπ 1 (x • v) =
-      ModuleTower.quotientsπ _ _ 1 (b * b') := by
-    rw [limπ_levelDeformation_smul, ← hb', ModuleTower.limSmul_eq_smul _ x (n := max m n + 1)
-      (fun y hy ↦ ?_) hb, ← map_smul, smul_eq_mul]
-    rw [hb']
-    exact hm y (ModuleTower.supPow_antitone _ (extensionOrderLeftIdeal_natCast_antitone Φ hΦ hΦs)
-      (by omega) hy)
-  rw [levelVacuumSpecialization_eq le_rfl hxv.symm, levelVacuumSpecialization_eq le_rfl hb',
-    map_mul, mul_smul, ModuleTower.limSmul_eq_smul _ _ (n := n)
-      (fun y hy ↦ by rw [← levelVacuumSpecialization_eq le_rfl hb']; exact hn y hy)
-      (ModuleTower.quotientsπ_eq_limπ_of_le (k := max m n + 1) (by omega)
-        (limπ_levelSpecialization Φ hΦ hΦs a hb).symm), RingHom.coe_coe]
+  simp only [levelParameter_smul]
+  rw [← ModuleTower.limπ_one_supPow_const_eq_zero_iff
+      (commute_ι_sub_algebraMap_of_mem_center (centralElement_mem_center c) a), ← hb,
+    ModuleTower.quotientsπ_eq_zero_iff, levelVacuumSpecialization_eq le_rfl hb,
+    smul_vacuum_eq_zero_iff, ModuleTower.supPow_def, pow_one, ← comap_mk_orderLeftIdeal,
+    Submodule.mem_comap, RingHom.coe_toSemilinearMap]
 
 end Extension
 
@@ -417,28 +471,6 @@ theorem isInducing_levelParameter_smul :
   simpa only [levelParameter_smul] using ModuleTower.isInducing_smul_lim_supPow antitone_const
     (commute_ι_sub_algebraMap_of_mem_center (centralElement_mem_center _) a)
     (fun _ ↦ mem_extensionOrderLeftIdeal_zero_of_mul_mem Φ hΦ hΦs a)
-
-variable {Φ hΦ hΦs a} in
-/-- **The kernel of the specialization is `ℏ V̂_ℏ`**, over a field. Hence the reduction of the
-vacuum family modulo `ℏ` is the vacuum module `V_a`. -/
-theorem levelVacuumSpecialization_eq_zero_iff {v : LevelVacuumFamily Φ hΦ hΦs a} :
-    levelVacuumSpecialization Φ hΦ hΦs a v = 0 ↔ ∃ w, levelParameter Φ hΦ hΦs a • w = v := by
-  refine ⟨fun hv ↦ ?_, fun ⟨w, hw⟩ ↦ hw ▸ levelVacuumSpecialization_levelParameter_smul w⟩
-  simp only [levelParameter_smul]
-  -- The map to the completion of `V_a` along the constant family `I₀` kills `v`: each of its
-  -- coordinates is the specialization of `v`.
-  refine (ModuleTower.limQuotientsMap_supPow_eq_zero_iff antitone_const
-    (antitone_const : Antitone fun _ : ℕ ↦ orderLeftIdeal Φ hΦ hΦs a 0)
-    (fun _ ↦ comap_mk_orderLeftIdeal Φ hΦ hΦs a 0)
-    (commute_ι_sub_algebraMap_of_mem_center (centralElement_mem_center _) a)
-    (fun _ ↦ mem_extensionOrderLeftIdeal_zero_of_mul_mem Φ hΦ hΦs a)).1
-    (ModuleTower.lim_ext _ fun r ↦ ?_)
-  obtain ⟨b, hb⟩ := ModuleTower.quotientsπ_surjective _ _ (r + 1)
-    ((levelVacuumTower Φ hΦ hΦs a).limπ (r + 1) v)
-  rw [ModuleTower.limπ_limQuotientsMap _ _ _ _
-    (ModuleTower.supPow_succ_le_comap (fun _ ↦ (comap_mk_orderLeftIdeal Φ hΦ hΦs a 0).ge) r) hb,
-    map_zero, ModuleTower.quotientsπ_eq_zero_iff, ← smul_vacuum_eq_zero_iff,
-    RingHom.coe_toSemilinearMap, ← levelVacuumSpecialization_eq (by omega) hb, hv]
 
 end Field
 
