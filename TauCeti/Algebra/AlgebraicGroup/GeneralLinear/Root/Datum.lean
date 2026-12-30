@@ -41,6 +41,8 @@ X*(T) = ULift (Fin n) →₀ ℤ,    X_*(T) = ULift (Fin n) → ℤ.
   cocharacter on the difference of its `i`-th and `j`-th coordinates.
 * `TauCeti.GeneralLinear.mem_corootSpan_diagonalRootDatum_iff`: the coroot lattice consists of the
   cocharacters with coordinate sum `0`.
+* `TauCeti.GeneralLinear.mem_corootKer_diagonalRootDatum_iff`: the characters killed by every
+  coroot are the constant ones, the powers of the determinant.
 * `TauCeti.GeneralLinear.mem_corootKer_flip_diagonalRootDatum_iff`: the cocharacters killed by
   every root are the constant ones, the cocharacters of the centre.
 * `TauCeti.GeneralLinear.diagonalRootDatum_toLinearMap_apply_one`: the pairing of a character with
@@ -208,6 +210,16 @@ theorem diagonalRootDatum_root'_apply {n : ℕ} (p : DiagonalRootIndex.{u} n)
 theorem mem_corootSpan_diagonalRootDatum_iff {n : ℕ} {x : ULift.{u} (Fin n) → ℤ} :
     x ∈ (diagonalRootDatum n).corootSpan ℤ ↔ ∑ i, x i = 0 := by
   rw [diagonalRootDatum_eq_coordinateRootDatum, SplitTorus.mem_corootSpan_coordinateRootDatum_iff]
+
+/-- **The characters of `GL_n` killed by every coroot are the constant ones**, the powers of the
+determinant. -/
+theorem mem_corootKer_diagonalRootDatum_iff {n : ℕ} {x : ULift.{u} (Fin n) →₀ ℤ} :
+    x ∈ (diagonalRootDatum n : RootDatum _ (ULift.{u} (Fin n) →₀ ℤ) _).corootKer ↔
+      ∀ i j, x i = x j := by
+  simp only [RootPairing.mem_corootKer, diagonalRootDatum_coroot'_apply, sub_eq_zero]
+  refine ⟨fun h i j ↦ ?_, fun h p ↦ h _ _⟩
+  rcases eq_or_ne i j with rfl | hij
+  exacts [rfl, h ⟨(i, j), hij⟩]
 
 /-- **The cocharacters of `GL_n` killed by every root are the constant ones**, the cocharacters of
 the centre. -/
