@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.LocallyConstant.Basic
-import TauCeti.Topology.LocallyConstant.Fiber
+public import TauCeti.Topology.LocallyConstant.Fiber
 
 /-!
 # Injectivity and surjectivity of pullback on locally constant functions
@@ -25,6 +24,9 @@ every clopen subset of `Y` is the preimage of a clopen subset of `X`:
 * `LocallyConstant.comap_surjective_iff_forall_isClopen_preimage`: for compact `Y` and any
   nontrivial target type `α`, surjectivity of `LocallyConstant.comap φ` is equivalent to clopen
   lifting along `φ`.
+
+For nontrivial `α`, injective or surjective pullback on locally constant functions induces
+the same property on clopen subsets, without any compactness hypothesis.
 
 ## Provenance
 
@@ -87,6 +89,67 @@ theorem comap_surjective_of_forall_isClopen_preimage [CompactSpace Y] [Nonempty 
   exact hlift g.isLocallyConstant.range_finite.toFinset g
     fun y ↦ g.isLocallyConstant.range_finite.mem_toFinset.mpr ⟨y, rfl⟩
 
+end LocallyConstant
+
+open TopologicalSpace LocallyConstant
+
+namespace TopologicalSpace.Clopens
+
+variable {X Y α : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+
+/-- Injective pullback on locally constant functions with nontrivial target separates clopens. -/
+theorem comap_injective_of_locallyConstant_comap_injective [Nontrivial α] (φ : C(Y, X))
+    (h : Function.Injective (LocallyConstant.comap (Z := α) φ)) :
+    Function.Injective (Clopens.comap φ) := by
+  classical
+  intro U V huv
+  obtain ⟨a, b, hab⟩ := exists_pair_ne α
+  obtain ⟨f, hf, hfx⟩ := exists_fiberClopens_eq U hab
+  obtain ⟨g, hg, hgx⟩ := exists_fiberClopens_eq V hab
+  have eq : f = g := h (LocallyConstant.ext fun y ↦ by
+    rw [LocallyConstant.coe_comap_apply, LocallyConstant.coe_comap_apply, hfx, hgx]
+    have hy : φ y ∈ U ↔ φ y ∈ V := by
+      rw [← Clopens.mem_comap (g := φ), huv, Clopens.mem_comap]
+    simp only [hy])
+  exact hf.symm.trans ((congrArg (fun k : LocallyConstant X α ↦ k.fiberClopens a) eq).trans hg)
+
+/-- Surjective pullback on locally constant functions with nontrivial target lifts clopens. -/
+theorem comap_surjective_of_locallyConstant_comap_surjective [Nontrivial α] (φ : C(Y, X))
+    (h : Function.Surjective (LocallyConstant.comap (Z := α) φ)) :
+    Function.Surjective (Clopens.comap φ) := by
+  classical
+  intro U
+  obtain ⟨a, b, hab⟩ := exists_pair_ne α
+  obtain ⟨f, hf, _⟩ := exists_fiberClopens_eq U hab
+  obtain ⟨g, hg⟩ := h f
+  refine ⟨g.fiberClopens a, ?_⟩
+  rw [preimage_fiberClopens, hg, hf]
+
+/-- Bijective pullback on locally constant functions with nontrivial target gives a bijection
+on clopen subsets. -/
+theorem comap_bijective_of_locallyConstant_comap_bijective [Nontrivial α] (φ : C(Y, X))
+    (h : Function.Bijective (LocallyConstant.comap (Z := α) φ)) :
+    Function.Bijective (Clopens.comap φ) :=
+  ⟨comap_injective_of_locallyConstant_comap_injective φ h.1,
+    comap_surjective_of_locallyConstant_comap_surjective φ h.2⟩
+
+end TopologicalSpace.Clopens
+
+namespace LocallyConstant
+
+variable {X Y α : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+
+/-- Surjective pullback of locally constant functions with values in a nontrivial type lifts
+every clopen subset of the source to a clopen subset of the target. -/
+theorem forall_isClopen_preimage_of_comap_surjective [Nontrivial α] (φ : C(Y, X))
+    (h : Function.Surjective (comap (Z := α) φ)) :
+    ∀ U : Set Y, IsClopen U → ∃ V : Set X, IsClopen V ∧ φ ⁻¹' V = U := by
+  intro U hU
+  obtain ⟨V, e⟩ := Clopens.comap_surjective_of_locallyConstant_comap_surjective φ h ⟨U, hU⟩
+  refine ⟨V, V.isClopen, ?_⟩
+  simpa only [Clopens.coe_comap, Clopens.coe_mk] using
+    congrArg (fun W : Clopens Y ↦ (W : Set Y)) e
+
 /-- For a continuous map `φ : C(Y, X)` out of a compact space `Y` and any nontrivial target `α`,
 pullback along `φ` is surjective on `α`-valued locally constant functions if and only if every
 clopen subset of `Y` is the preimage under `φ` of a clopen subset of `X`. -/
@@ -94,18 +157,7 @@ theorem comap_surjective_iff_forall_isClopen_preimage [CompactSpace Y] [Nontrivi
     (φ : C(Y, X)) :
     Function.Surjective (comap φ : LocallyConstant X α → LocallyConstant Y α) ↔
       ∀ U : Set Y, IsClopen U → ∃ V : Set X, IsClopen V ∧ φ ⁻¹' V = U := by
-  classical
-  refine ⟨fun hsurj U hU ↦ ?_, comap_surjective_of_forall_isClopen_preimage φ⟩
-  obtain ⟨a, b, hab⟩ := exists_pair_ne α
-  let g : LocallyConstant Y α := (ofIsClopen hU).map fun i ↦ if i = 0 then a else b
-  obtain ⟨h, hh⟩ := hsurj g
-  refine ⟨h ⁻¹' {a}, h.isLocallyConstant.isClopen_fiber a, ?_⟩
-  ext y
-  have hy := DFunLike.congr_fun hh y
-  have h0 : ofIsClopen hU y = 0 ↔ y ∈ U := Set.ext_iff.mp (ofIsClopen_fiber_zero hU) y
-  by_cases hyU : y ∈ U
-  · simpa [coe_comap, g, h0.mpr hyU, hyU] using hy
-  · simp only [Set.mem_preimage, Set.mem_singleton_iff, hyU, iff_false]
-    exact fun hha ↦ hab (hha.symm.trans (by simpa [coe_comap, g, mt h0.mp hyU] using hy))
+  exact ⟨forall_isClopen_preimage_of_comap_surjective φ,
+    comap_surjective_of_forall_isClopen_preimage φ⟩
 
 end LocallyConstant

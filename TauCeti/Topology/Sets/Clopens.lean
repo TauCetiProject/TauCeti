@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Compactness.Compact
+public import Mathlib.Topology.Connected.Clopen
 public import Mathlib.Topology.Sets.Closeds
 
 /-!
@@ -14,7 +15,7 @@ public import Mathlib.Topology.Sets.Closeds
 This file describes membership in the complement of a clopen subset and in the open subset
 underlying a clopen subset, supplies the compact-space instance on a clopen subset of a compact
 space and defines the pullback `TopologicalSpace.Clopens.comap` of a clopen subset along a
-continuous map.
+continuous map. Bijective pullback preserves and reflects connectedness.
 -/
 
 public section
@@ -101,5 +102,35 @@ theorem comap_compl {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] (g :
     (U : Clopens X) :
     comap g Uᶜ = (comap g U)ᶜ :=
   Clopens.ext Set.preimage_compl
+
+/-- A continuous map inducing a bijection on clopens preserves and reflects connectedness. -/
+theorem connectedSpace_iff_of_comap_bijective {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] (φ : C(Y, X))
+    (h : Function.Bijective (comap φ)) : ConnectedSpace Y ↔ ConnectedSpace X := by
+  rw [connectedSpace_iff_clopen, connectedSpace_iff_clopen]
+  refine ⟨fun ⟨⟨y⟩, hy⟩ ↦ ⟨⟨φ y⟩, fun U hU ↦ ?_⟩, fun ⟨⟨x⟩, hx⟩ ↦ ?_⟩
+  · let W : Clopens X := ⟨U, hU⟩
+    rcases hy _ (comap φ W).isClopen with e | e
+    · have eq : W = ⊥ := h.1 (Clopens.ext (by rw [comap_bot, coe_bot]; exact e))
+      left
+      simpa only [W, coe_mk, coe_bot] using congrArg (fun V : Clopens X ↦ (V : Set X)) eq
+    · have eq : W = ⊤ := h.1 (Clopens.ext (by rw [comap_top, coe_top]; exact e))
+      right
+      simpa only [W, coe_mk, coe_top] using congrArg (fun V : Clopens X ↦ (V : Set X)) eq
+  · refine ⟨?_, fun U hU ↦ ?_⟩
+    · by_contra hn
+      have eq : (⊤ : Clopens X) = ⊥ := h.1 (Clopens.ext (Set.ext fun y ↦ (hn ⟨y⟩).elim))
+      have he := congrArg (fun V : Clopens X ↦ (V : Set X)) eq
+      rw [coe_top, coe_bot] at he
+      exact Set.notMem_empty x (he ▸ Set.mem_univ x)
+    · obtain ⟨V, e⟩ := h.2 ⟨U, hU⟩
+      have he : φ ⁻¹' (V : Set X) = U :=
+        (coe_comap φ V).symm.trans
+          ((congrArg (fun W : Clopens Y ↦ (W : Set Y)) e).trans (coe_mk U hU))
+      rcases hx _ V.isClopen with hv | hv
+      · rw [hv, Set.preimage_empty] at he
+        exact Or.inl he.symm
+      · rw [hv, Set.preimage_univ] at he
+        exact Or.inr he.symm
 
 end TopologicalSpace.Clopens
