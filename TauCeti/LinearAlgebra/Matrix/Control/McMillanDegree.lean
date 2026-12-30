@@ -64,7 +64,7 @@ theorem card_mem_realizationDims {n : Type*} [Fintype n] [DecidableEq n]
   refine mem_realizationDims_iff.mpr ⟨Matrix.reindexRingEquiv R e A,
     B.submatrix e.symm id, C.submatrix id e.symm, fun k => ?_⟩
   rw [← map_pow, Matrix.coe_reindexRingEquiv, Matrix.reindex_apply,
-    Matrix.submatrix_mul_equiv, Matrix.submatrix_mul_equiv]
+    Matrix.submatrix_mul_equiv, Matrix.submatrix_mul_equiv, Matrix.submatrix_id_id]
   exact h k
 
 open Matrix in
@@ -101,7 +101,7 @@ theorem exists_realization_finrank_reachableSubspace (A : Matrix n n K) (B : Mat
     simpa only [hP] using col_mem_range_mulVecLin P j
   have hB (j) : B.col j ∈ LinearMap.range P.mulVecLin := by
     obtain ⟨v, hv⟩ := col_mem_range_mulVecLin B j
-    rw [hP, ← hv]
+    rw [hP, ← hv, mulVecLin_apply]
     exact mulVec_mem_reachableSubspace v
   obtain ⟨U, hu⟩ := exists_mul_eq_of_range_le hA
   obtain ⟨V, hv⟩ := exists_mul_eq_of_range_le hB
