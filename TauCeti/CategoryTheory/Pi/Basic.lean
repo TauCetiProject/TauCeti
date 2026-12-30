@@ -48,17 +48,29 @@ instance Functor.essSurj_pi (G : ∀ i, A i ⥤ B i) [∀ i, (G i).EssSurj] :
   mem_essImage Y :=
     ⟨fun i ↦ (G i).objPreimage (Y i), ⟨Pi.isoMk fun i ↦ (G i).objObjPreimageIso (Y i)⟩⟩
 
-/-- Evaluation at the unique index is an equivalence with inverse the constant tuple functor. -/
+/-- Evaluation at the unique index of a family of categories is an equivalence.
+The inverse transports an object from the distinguished component to each component. -/
 @[simps, implicit_reducible]
-def Pi.uniqueEquivalence (I C : Type*) [Unique I] [Category* C] : (I → C) ≌ C where
-  functor := Pi.eval (fun _ : I => C) default
-  inverse := Functor.pi' (fun _ : I => 𝟭 C)
+def Pi.uniqueEquivalence [Unique I] (C : I → Type*) [∀ i, Category* (C i)] :
+    (∀ i, C i) ≌ C default where
+  functor := Pi.eval C default
+  inverse := Functor.pi' fun i => (Pi.eqToEquivalence C (Unique.eq_default i).symm).functor
   unitIso := NatIso.pi' fun i =>
     Functor.leftUnitor _ ≪≫
-      eqToIso (congrArg (Pi.eval (fun _ : I => C)) (Unique.eq_default i)) ≪≫
-      (Functor.isoWhiskerLeft (Pi.eval (fun _ : I => C) default)
-        (Functor.pi'CompEval (fun _ : I => 𝟭 C) i)).symm
+      (Pi.evalCompEqToEquivalenceFunctor C (Unique.eq_default i).symm).symm ≪≫
+      (Functor.isoWhiskerLeft (Pi.eval C default)
+        (Functor.pi'CompEval (fun j => (Pi.eqToEquivalence C (Unique.eq_default j).symm).functor)
+          i)).symm
   counitIso := Functor.pi'CompEval _ default
+  functor_unitIso_comp X := by
+    simp only [eval_obj, Functor.pi'_obj, Functor.pi'_eval, NatIso.pi'_hom, Iso.trans_hom,
+      Iso.symm_hom, evalCompEqToEquivalenceFunctor_inv, Functor.isoWhiskerLeft_inv, eval_map,
+      NatTrans.pi'_app, NatTrans.comp_app, Functor.comp_obj, Functor.id_obj,
+      Functor.leftUnitor_hom_app, eqToHom_app, Functor.whiskerLeft_app,
+      Functor.pi'CompEval_inv_app, Category.comp_id, Category.id_comp,
+      Functor.pi'CompEval_hom_app]
+    -- At the distinguished component the index equality is reflexive.
+    exact Category.id_comp (𝟙 (X default))
 
 /-- A functor to an indexed product of categories, given by its components, is faithful if and only
 if the components are jointly faithful. -/
