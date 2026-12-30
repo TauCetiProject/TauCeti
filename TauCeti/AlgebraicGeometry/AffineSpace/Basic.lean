@@ -47,6 +47,8 @@ sections as polynomial variables, also after evaluation along an algebra map.
   to the integral affine space given by a family of functions.
 * `AlgebraicGeometry.AffineSpace.homOfVector_map`: change of the base of affine space on morphisms
   given by a family of functions.
+* `AlgebraicGeometry.AffineSpace.pullbackLift_comp_homOfVector`: the morphism `S ×_Z E ⟶ 𝔸(n; S)`
+  induced by `E ⟶ 𝔸ⁿ_ℤ`, on points given by their two components.
 * `AlgebraicGeometry.AffineSpace.isPullback_homOfVector`: a base change of the morphism
   `X ⟶ 𝔸ⁿ_ℤ` given by functions on `X` is also a base change of the corresponding morphism
   `X ⟶ 𝔸(n; S)`.
@@ -154,6 +156,19 @@ lemma homOfVector_inj {X S : Scheme.{u}} {ι : Type u} {f g : X ⟶ S}
   · rintro ⟨rfl, rfl⟩
     rfl
 
+/-- The morphism `S ×_Z E ⟶ 𝔸(n; S)` induced by `e : E ⟶ 𝔸ⁿ_ℤ` sends the point with components
+`a` and `b` to the point over `a` with the coordinates of `b ≫ e`. -/
+@[reassoc]
+lemma pullbackLift_comp_homOfVector {T S E Z : Scheme.{u}} {n : Type u} {p : S ⟶ Z} {q : E ⟶ Z}
+    (a : T ⟶ S) (b : T ⟶ E) (h : a ≫ p = b ≫ q)
+    (e : E ⟶ Spec (.of (MvPolynomial n (ULift.{u} ℤ)))) :
+    pullback.lift a b h ≫
+        homOfVector (pullback.fst p q) (toSpecMvPolyIntEquiv n (pullback.snd p q ≫ e)) =
+      homOfVector a (toSpecMvPolyIntEquiv n (b ≫ e)) := by
+  rw [comp_homOfVector, homOfVector_inj]
+  refine ⟨pullback.lift_fst _ _ _, funext fun i ↦ ?_⟩
+  rw [Function.comp_apply, ← toSpecMvPolyIntEquiv_comp, pullback.lift_snd_assoc]
+
 /-- Let `Q` be the base change along `e : E ⟶ 𝔸ⁿ_ℤ` of the morphism `X ⟶ 𝔸ⁿ_ℤ` given by functions
 `v` on `X`. For `f : X ⟶ S`, the morphism `Q ⟶ S × E` is the base change of the morphism
 `X ⟶ 𝔸(n; S)` given by `f` and `v`, along the morphism `S × E ⟶ 𝔸(n; S)` induced by `e`. -/
@@ -166,10 +181,9 @@ theorem isPullback_homOfVector {X S E Q : Scheme.{u}} {n : Type u} {f : X ⟶ S}
       (homOfVector f v)
       (homOfVector (pullback.fst _ _) (toSpecMvPolyIntEquiv n (pullback.snd _ _ ≫ e))) := by
   refine .mk' ?_ (fun T φ φ' h₁ h₂ ↦ h.hom_ext h₁ ?_) fun T a c hac ↦ ?_
-  · rw [comp_homOfVector, comp_homOfVector, homOfVector_inj, pullback.lift_fst]
+  · rw [pullbackLift_comp_homOfVector, comp_homOfVector, homOfVector_inj]
     refine ⟨rfl, funext fun i ↦ ?_⟩
-    rw [Function.comp_apply, Function.comp_apply, ← toSpecMvPolyIntEquiv_comp,
-      pullback.lift_snd_assoc, ← h.w, toSpecMvPolyIntEquiv_comp, Equiv.apply_symm_apply]
+    rw [Function.comp_apply, ← h.w, toSpecMvPolyIntEquiv_comp, Equiv.apply_symm_apply]
   · simpa using h₂ =≫ pullback.snd _ _
   · have h₁ : a ≫ f = c ≫ pullback.fst _ _ := by simpa using hac =≫ 𝔸(n; S) ↘ S
     have h₂ : a ≫ (toSpecMvPolyIntEquiv n).symm v = (c ≫ pullback.snd _ _) ≫ e := by

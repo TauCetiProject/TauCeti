@@ -155,11 +155,8 @@ theorem exists_etale_pullback_fst_comp_of_etale_homOfVector {n : Type u} [Finite
       pullback.lift k (Spec.map (CommRingCat.ofHom χ)) (terminal.hom_ext _ _)
     have hm : m ≫ homOfVector (pullback.fst _ _) (toSpecMvPolyIntEquiv n (pullback.snd _ _ ≫ ε)) =
         homOfVector k (fun i ↦ (Scheme.ΓSpecIso (.of K)).inv (χ (e i))) := by
-      rw [comp_homOfVector, homOfVector_inj]
-      refine ⟨pullback.lift_fst _ _ _, funext fun i ↦ ?_⟩
-      rw [Function.comp_apply, ← toSpecMvPolyIntEquiv_comp, pullback.lift_snd_assoc,
-        specMap_comp_toSpecMvPolyIntEquiv_symm, Equiv.apply_symm_apply,
-        ConcreteCategory.hom_ofHom]
+      rw [pullbackLift_comp_homOfVector, specMap_comp_toSpecMvPolyIntEquiv_symm,
+        Equiv.apply_symm_apply, ConcreteCategory.hom_ofHom]
     obtain ⟨q, -, hq⟩ := Scheme.exists_preimage_of_isPullback hQ c (m y)
       (hc.trans congr($hm y).symm)
     refine ⟨q, ?_⟩
