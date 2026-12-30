@@ -9,10 +9,8 @@ public import TauCeti.Analysis.Distribution.TestFunction.ExtDeriv
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
 public import TauCeti.MeasureTheory.Integral.Bochner.Alternating
 import Mathlib.MeasureTheory.Measure.Haar.Unique
-import TauCeti.Analysis.Calculus.DifferentialForm.Const
 import TauCeti.Analysis.Calculus.DifferentialForm.Integral
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
-import TauCeti.Analysis.Calculus.DifferentialForm.Wedge
 import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
@@ -71,7 +69,7 @@ public section
 namespace Orientation
 
 open MeasureTheory TopologicalSpace TestFunction Module ContinuousAlternatingMap Filter
-open scoped Distributions Topology
+open scoped Distributions
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {Ω : Opens E} {j l : ℕ} {n : ℕ∞}
@@ -240,50 +238,19 @@ theorem formCurrent_comp_extDerivCLM {k : ℕ} (o : Orientation ℝ E (Fin (j + 
       (TauCeti.contDiffOn_extDeriv hω Ω.isOpen (r := 0) (by simp)).continuousOn.locallyIntegrableOn
         Ω.isOpen.measurableSet
     have hη : ContDiff ℝ 1 η := η.contDiff.of_le (by exact_mod_cast le_top)
-    -- Off `Ω` the test form `η`, and with it `ω ∧ η`, vanishes near every point.
-    have hη₀ (x : E) (hx : x ∉ Ω) : (η : E → E [⋀^Fin k]→L[ℝ] ℝ) =ᶠ[𝓝 x] 0 :=
-      notMem_tsupport_iff_eventuallyEq.1 fun h' ↦ hx (η.tsupport_subset h')
-    have hψ₀ (x : E) (hx : x ∉ Ω) : (fun y ↦ wedge (ω y) (η y)) =ᶠ[𝓝 x] 0 :=
-      (hη₀ x hx).mono fun y hy ↦ by simp [show η y = 0 from hy, wedge_def]
-    -- So `ω ∧ η` is a compactly supported `C¹` form on all of `E`.
-    have hψ : ContDiff ℝ 1 fun x ↦ wedge (ω x) (η x) := by
-      refine contDiff_iff_contDiffAt.2 fun x ↦ ?_
-      by_cases hx : x ∈ Ω
-      · simpa only [wedge_def] using contDiffAt_const.pairedWedge
-          (hω.contDiffAt (Ω.isOpen.mem_nhds hx)) hη.contDiffAt
-      · exact contDiffAt_const.congr_of_eventuallyEq (hψ₀ x hx)
-    obtain ⟨-, hzero⟩ := b.integral_extDeriv_eq_zero (n := j + k) hψ η.hasCompactSupport.wedge_left
-    -- By the Leibniz rule, `d (ω ∧ η) = dω ∧ η + (-1) ^ j ω ∧ dη`.
-    have hL (x : E) : extDeriv (fun y ↦ wedge (ω y) (η y)) x b =
-        wedge (extDeriv ω x) (η x) (b.reindex e) +
-          (-1 : ℝ) ^ j * wedge (ω x) (extDeriv η x) b := by
-      by_cases hx : x ∈ Ω
-      · have := TauCeti.extDeriv_pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
-          ((hω.contDiffAt (Ω.isOpen.mem_nhds hx)).differentiableAt one_ne_zero)
-          (hη.differentiable one_ne_zero x) b
-        have hb : ⇑(b.reindex e) = ⇑b ∘ Fin.cast (by omega) := by
-          ext i
-          simp [e]
-        simpa [wedge_def, hb] using this
-      · have hd₀ (m : ℕ) : extDeriv (0 : E → E [⋀^Fin m]→L[ℝ] ℝ) x = 0 :=
-          congrFun (extDeriv_const 0) x
-        rw [(hψ₀ x hx).extDeriv_eq, (hη₀ x hx).extDeriv_eq, hd₀, hd₀,
-          show η x = 0 from (hη₀ x hx).eq_of_nhds]
-        simp [wedge_def]
-    have hi : Integrable (fun x ↦ wedge (ω x) (extDeriv η x) b) b.addHaar := by
-      simpa using (extDerivCLM η).integrable_bilin (wedgeApplyCLM ⇑b) hloc
-    have hi' : Integrable (fun x ↦ wedge (extDeriv ω x) (η x) (b.reindex e)) b.addHaar := by
-      simpa using η.integrable_bilin (wedgeApplyCLM ⇑(b.reindex e)) hdloc
-    rw [integral_congr_ae (Eventually.of_forall hL), integral_add hi' (hi.const_mul _),
-      integral_const_mul] at hzero
+    have hparts := b.integral_extDeriv_wedge_eq_integral_wedge_extDeriv (k := j) (l := k) (by omega)
+      (fun x hx ↦ hω.contDiffAt (Ω.isOpen.mem_nhds (η.tsupport_subset hx))) hη η.hasCompactSupport
+    have hb : ⇑(b.reindex e) = ⇑b ∘ Fin.cast (by omega) := by
+      ext i
+      simp [e]
     rw [ContinuousLinearMap.comp_apply, _root_.smul_apply, smul_eq_mul,
       formCurrent_apply_eq_signBasis_mul o Ω b hloc,
       formCurrent_apply_eq_signBasis_mul _ Ω (b.reindex e) hdloc, signBasis_reindex,
       Module.Basis.addHaar_reindex]
-    simp only [extDerivCLM_apply]
+    simp only [extDerivCLM_apply, hb, hparts, Fin.cast_refl, Function.comp_id]
     have hsq : ((-1 : ℝ) ^ j) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; simp
-    linear_combination ((-1 : ℝ) ^ j * (o.signBasis b : ℝ)) * hzero -
-      (o.signBasis b : ℝ) * (∫ x, wedge (ω x) (extDeriv η x) b ∂b.addHaar) * hsq
+    linear_combination
+      -(o.signBasis b : ℝ) * (∫ x, wedge (ω x) (extDeriv η x) b ∂b.addHaar) * hsq
   · have h' : finrank ℝ E ≠ j + 1 + k := by omega
     simp [formCurrent_eq_zero_of_finrank_ne o Ω ω h, formCurrent_eq_zero_of_finrank_ne _ Ω _ h']
 

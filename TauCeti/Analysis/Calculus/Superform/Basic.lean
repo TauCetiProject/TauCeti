@@ -32,9 +32,10 @@ dimension, which is the case considered in the literature.
 
 The operators `d'` and `d''` are the exterior derivatives along the two projections `E × E → E`
 (`ContinuousLinearMap.extDerivAlong`). For superforms that are `C²` over `ℝ` or `ℂ`, or analytic
-over another field, `d' ∘ d' = 0` and `d'' ∘ d'' = 0` are cases of
-`ContinuousLinearMap.extDerivAlong_extDerivAlong_self`, and `d' ∘ d'' = -d'' ∘ d'` is a case of
-`ContinuousLinearMap.extDerivAlong_anticomm`.
+over another field, `d' ∘ d' = 0`, `d'' ∘ d'' = 0` and `d' ∘ d'' = -d'' ∘ d'`. At a point where a
+superform has this regularity, these are cases of
+`ContinuousLinearMap.extDerivAlong_extDerivAlong_self_apply` and
+`ContinuousLinearMap.extDerivAlong_anticomm_apply`.
 
 Wedge products are the pointwise ones, and are available for `𝕜 = ℝ`: the product
 `ContinuousAlternatingMap.pairedWedge` of superforms with values in `F₁` and `F₂` along a continuous
@@ -50,6 +51,8 @@ real-valued superforms. For differentiable superforms over `ℝ` the Leibniz rul
 
 ## Main results
 
+* `TauCeti.extDerivFst_extDerivFst`, `TauCeti.extDerivSnd_extDerivSnd`,
+  `TauCeti.extDerivFst_extDerivSnd`: `d'` and `d''` square to zero and anticommute.
 * `TauCeti.IsSuperformOn.extDerivFst`, `TauCeti.IsSuperformOn.extDerivSnd`: on open sets, `d'`
   has bidegree `(1, 0)` and `d''` has bidegree `(0, 1)`.
 * `TauCeti.IsSuperformOn.pairedWedge`: bidegrees add under wedge products of superforms over `ℝ`.
@@ -97,6 +100,23 @@ exterior derivative along the second projection `E × E → E`. -/
 abbrev extDerivSnd (α : E → (E × E) [⋀^Fin n]→L[𝕜] F) :
     E → (E × E) [⋀^Fin (n + 1)]→L[𝕜] F :=
   (ContinuousLinearMap.snd 𝕜 E E).extDerivAlong α
+
+/-- `d' ∘ d' = 0` on superforms that are `C²` over `ℝ` or `ℂ`, or analytic over another field. -/
+theorem extDerivFst_extDerivFst {r : WithTop ℕ∞} (hα : ContDiff 𝕜 r α)
+    (hr : minSmoothness 𝕜 2 ≤ r) : extDerivFst (extDerivFst α) = 0 :=
+  ContinuousLinearMap.extDerivAlong_extDerivAlong_self _ hα hr
+
+/-- `d'' ∘ d'' = 0` on superforms that are `C²` over `ℝ` or `ℂ`, or analytic over another field. -/
+theorem extDerivSnd_extDerivSnd {r : WithTop ℕ∞} (hα : ContDiff 𝕜 r α)
+    (hr : minSmoothness 𝕜 2 ≤ r) : extDerivSnd (extDerivSnd α) = 0 :=
+  ContinuousLinearMap.extDerivAlong_extDerivAlong_self _ hα hr
+
+/-- `d' ∘ d'' = -d'' ∘ d'` on superforms that are `C²` over `ℝ` or `ℂ`, or analytic over another
+field. -/
+theorem extDerivFst_extDerivSnd {r : WithTop ℕ∞} (hα : ContDiff 𝕜 r α)
+    (hr : minSmoothness 𝕜 2 ≤ r) :
+    extDerivFst (extDerivSnd α) = -extDerivSnd (extDerivFst α) :=
+  ContinuousLinearMap.extDerivAlong_anticomm _ _ hα hr
 
 /-- For a function `f`, the superform `d'd''f` is `∑ ∂ᵢ∂ⱼf d'xᵢ ∧ d''xⱼ`: on vectors `v` and `w` of
 `E × E` it is `D²f(v₁, w₂) - D²f(w₁, v₂)`. -/
