@@ -108,7 +108,8 @@ linear problem is the case `φ = id` and `d = π`, where completeness is not nee
   variables.
 * `TauCeti.IsSemilinearLubinTateInterpolant.map` and `TauCeti.IsLubinTateInterpolant.map`: change of
   coefficients along a ring homomorphism.
-* `TauCeti.IsLubinTateInterpolant.unique`: uniqueness of solutions.
+* `TauCeti.IsLubinTateInterpolant.eq_of_irreducible` and `TauCeti.IsLubinTateInterpolant.unique`:
+  uniqueness of solutions, over a torsion-free algebra and over `O`.
 * `TauCeti.IsLubinTateSeries.existsUnique_isSemilinearLubinTateInterpolant`: existence and
   uniqueness in semilinear interpolation over a complete discrete valuation ring.
 * `TauCeti.isSemilinearLubinTateInterpolant_unit_iff`: the one-variable semilinear problem in terms
@@ -590,6 +591,14 @@ theorem isSemilinearLubinTateInterpolant_unit_iff {φ : O →+* O} {f g : O⟦X�
   exact ⟨fun H ↦ ⟨H.constantCoeff_eq_zero, H.coeff_single (), H.subst_eq⟩,
     fun H ↦ ⟨H.1, fun _ ↦ H.2.1, H.2.2⟩⟩
 
+/-- In one variable, the interpolation problem is the equation `f(u) = u(g)` for a series `u` with
+zero constant term and linear coefficient `a`. -/
+theorem isLubinTateInterpolant_unit_iff {f g : O⟦X⟧} {a : O} {u : O⟦X⟧} :
+    IsLubinTateInterpolant f g (fun _ : Unit ↦ a) u ↔
+      constantCoeff u = 0 ∧ coeff 1 u = a ∧ f.subst u = u.subst g := by
+  rw [← isSemilinearLubinTateInterpolant_id_iff, isSemilinearLubinTateInterpolant_unit_iff, map_id,
+    id_eq]
+
 namespace IsSemilinearLubinTateInterpolant
 
 variable {φ : O →+* O}
@@ -690,6 +699,25 @@ theorem powerSeries_subst {f g h : O⟦X⟧} (hh : constantCoeff h = 0) {a : O} 
     IsLubinTateInterpolant f h (fun j ↦ a * b j) (u.subst x) := by
   simpa [PowerSeries.subst_def] using hu.subst hh (fun _ ↦ hx)
 
+/-- **Uniqueness of solutions.** Let `K` be a commutative torsion-free algebra over a domain `O`,
+and let `f` and `g` be series over `K` whose linear coefficient is the image of an irreducible
+element `π` of `O`, with `g(0) = 0`. Then two solutions of the interpolation problem for `f`, `g`
+and the same linear form agree. -/
+theorem eq_of_irreducible [IsDomain O] {K : Type*} [CommRing K] [Algebra O K]
+    [Module.IsTorsionFree O K] {π : O} (hπ : Irreducible π) {f g : K⟦X⟧}
+    (hf : coeff 1 f = algebraMap O K π) (hg₀ : constantCoeff g = 0)
+    (hg : coeff 1 g = algebraMap O K π) {a : σ → K} {H H' : MvPowerSeries σ K}
+    (hH : IsLubinTateInterpolant f g a H) (hH' : IsLubinTateInterpolant f g a H') : H = H' := by
+  refine eq_of_lubinTate_functional_equation (fun r hr ↦ ?_) hf hg₀ hg hH.constantCoeff_eq_zero
+    hH'.constantCoeff_eq_zero (fun i ↦ (hH.coeff_single i).trans (hH'.coeff_single i).symm)
+    (by simpa only [toMvPowerSeries_eq_subst] using hH.subst_eq)
+    (by simpa only [toMvPowerSeries_eq_subst] using hH'.subst_eq)
+  -- `π - πʳ` is a nonzero element of `O` for `r ≥ 2`, since `πʳ` is not irreducible
+  have hne : π - π ^ r ≠ 0 :=
+    sub_ne_zero.mpr fun h ↦ not_irreducible_pow (n := r) (by omega) (h ▸ hπ)
+  rw [← map_pow, ← map_sub]
+  exact ((isSMulRegular_algebraMap_iff K).mpr (.of_ne_zero hne)).isLeftRegular
+
 end IsLubinTateInterpolant
 
 variable [IsDomain O] [IsDiscreteValuationRing O] {π : O} {f g : O⟦X⟧}
@@ -736,22 +764,14 @@ theorem exists_lubinTate_interpolation (hπ : Irreducible π)
       linear_combination π * y * (hu k).mul_val_inv⟩) fun _ ↦ rfl
   rw [defect, MvPowerSeries.map_id, RingHom.id_apply, sub_eq_zero] at hH
   have hg₀ := hg.constantCoeff_eq_zero
-  -- `π - πʳ` is a nonzero element of `O` for `r ≥ 2`, since `πʳ` is not irreducible
-  have hne (r : ℕ) (hr : 2 ≤ r) : π - π ^ r ≠ 0 :=
-    sub_ne_zero.mpr fun h ↦ not_irreducible_pow (n := r) (by omega) (h ▸ hπ)
-  refine ⟨H, ⟨hH₀, hH₁, hH⟩, fun H₁ h₀ h₁ h ↦ ?_, fun H' h₀ h₁ h ↦ ?_⟩
-  · exact eq_of_lubinTate_functional_equation
-      (fun r hr ↦ IsLeftCancelMulZero.mul_left_cancel_of_ne_zero (hne r hr))
-      hf.coeff_one hg₀ hg.coeff_one h₀ hH₀ (fun i ↦ (h₁ i).trans (hH₁ i).symm) h hH
-  -- the image of `H` solves the equation over `K`
-  have hHK := IsLubinTateInterpolant.map (algebraMap O K) hg₀
+  have hHO : IsLubinTateInterpolant f g a H :=
     ⟨hH₀, hH₁, by simpa only [toMvPowerSeries_eq_subst] using hH⟩
-  refine eq_of_lubinTate_functional_equation (π := algebraMap O K π) (fun r hr ↦ ?_)
-    (by rw [coeff_map, hf.coeff_one]) (by simp [hg₀]) (by rw [coeff_map, hg.coeff_one]) h₀
-    hHK.constantCoeff_eq_zero (fun i ↦ (h₁ i).trans (hHK.coeff_single i).symm) h
-    (by simpa only [toMvPowerSeries_eq_subst] using hHK.subst_eq)
-  rw [← map_pow, ← map_sub]
-  exact ((isSMulRegular_algebraMap_iff K).mpr (.of_ne_zero (hne r hr))).isLeftRegular
+  refine ⟨H, ⟨hH₀, hH₁, hH⟩, fun H₁ h₀ h₁ h ↦ ?_, fun H' h₀ h₁ h ↦ ?_⟩
+  · exact IsLubinTateInterpolant.eq_of_irreducible hπ hf.coeff_one hg₀ hg.coeff_one
+      ⟨h₀, h₁, by simpa only [toMvPowerSeries_eq_subst] using h⟩ hHO
+  · exact IsLubinTateInterpolant.eq_of_irreducible hπ (by rw [coeff_map, hf.coeff_one])
+      (by simp [hg₀]) (by rw [coeff_map, hg.coeff_one])
+      ⟨h₀, h₁, by simpa only [toMvPowerSeries_eq_subst] using h⟩ (hHO.map (algebraMap O K) hg₀)
 
 /-- **Semilinear Lubin–Tate interpolation** (LT65, §2, Lemma 2). Let `O` be a complete discrete
 valuation ring, `φ` an endomorphism of `O` which lifts the `p ^ n`-power Frobenius of the residue
@@ -825,7 +845,7 @@ theorem IsLubinTateInterpolant.unique (hf : IsLubinTateSeries π (Nat.card (Resi
     (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) g) (hπ : Irreducible π) {a : σ → O}
     {H G : MvPowerSeries σ O} (hH : IsLubinTateInterpolant f g a H)
     (hG : IsLubinTateInterpolant f g a G) : H = G :=
-  (hf.existsUnique_isLubinTateInterpolant hg hπ a).unique hH hG
+  hH.eq_of_irreducible hπ hf.coeff_one hg.constantCoeff_eq_zero hg.coeff_one hG
 
 end Interpolant
 

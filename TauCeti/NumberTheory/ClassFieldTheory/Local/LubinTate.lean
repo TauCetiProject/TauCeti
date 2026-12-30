@@ -218,7 +218,7 @@ end ArtinMap
 
 /-- A unit of `𝒪[K]`, as an element of `Kˣ`, is `1` if the Lubin–Tate character is trivial on its
 Artin symbol. -/
-theorem eq_one_of_lubinTateCharacter_artinMap_eq_one (hπ : Irreducible π) {x : Kˣ}
+private theorem eq_one_of_lubinTateCharacter_artinMap_eq_one (hπ : Irreducible π) {x : Kˣ}
     (hx : normalizedValuation K x = 1) (h : lubinTateCharacter hπ (artinMap K x) = 1) : x = 1 := by
   let ϖ : Kˣ := Units.mk0 π fun h ↦ hπ.ne_zero (Subtype.ext h)
   rw [← MonoidHom.mem_ker, ker_normalizedValuation] at hx

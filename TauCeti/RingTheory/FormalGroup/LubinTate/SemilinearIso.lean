@@ -130,13 +130,6 @@ private theorem map_eq_subst_act_of_map_coeff_one_eq
       algebraMap O A c * PowerSeries.coeff 1 θ.toPowerSeries) :
     θ.toPowerSeries.map (ψ : A →+* A) = θ.toPowerSeries.subst
       (((hf.formalModule hπ).act c).toPowerSeries.map (algebraMap O A)) := by
-  -- `θ` solves the linear interpolation problem `g(H) = H([ϖ]_f)`, and hence so do both sides
-  have hsol {H : PowerSeries A} {b : A} (h₀ : PowerSeries.constantCoeff H = 0)
-      (h₁ : PowerSeries.coeff 1 H = b)
-      (h : H.subst (((hf.formalModule hπ).act ϖ).toPowerSeries.map (algebraMap O A)) =
-        (g.map (algebraMap O A)).subst H) :=
-    isSemilinearLubinTateInterpolant_id_iff.mp <|
-      isSemilinearLubinTateInterpolant_unit_iff.mpr ⟨h₀, h₁, by simpa using h.symm⟩
   let θc := θ.comp (((hf.formalModule hπ).map (Algebra.ofId O A)).actHom c)
   have hθc : θc.toPowerSeries = θ.toPowerSeries.subst
       (((hf.formalModule hπ).act c).toPowerSeries.map (algebraMap O A)) := by
@@ -148,24 +141,19 @@ private theorem map_eq_subst_act_of_map_coeff_one_eq
   have hP₀ := (((hf.formalModule hπ).map (Algebra.ofId O A)).act ϖ).zero_constantCoeff
   simp only [FormalModule.map_act, FormalGroupHom.map_toPowerSeries, Algebra.toRingHom_ofId,
     formalModule_act_uniformizer] at hϖθ hϖθc hP₀
-  have h₁ := (hsol θ.zero_constantCoeff rfl hϖθ).map (ψ : A →+* A) hP₀
+  -- `θ` solves the linear interpolation problem `g(H) = H([ϖ]_f)`, and hence so do both sides
+  have h₁ := (isLubinTateInterpolant_unit_iff.mpr
+    ⟨θ.zero_constantCoeff, rfl, hϖθ.symm⟩).map (ψ : A →+* A) hP₀
   simp only [PowerSeries.map_map_algebraMap, AlgHom.coe_toRingHom, hc,
     ← PowerSeries.map_eq_mvPowerSeries_map] at h₁
-  have h₂ := hsol θc.zero_constantCoeff
-    (by rw [FormalModule.Hom.comp_toFormalGroupHom, FormalGroupHom.coeff_one_comp,
-      FormalModule.actHom_toFormalGroupHom, FormalModule.coeff_one_act, mul_comm]) hϖθc
+  have hθc₁ : PowerSeries.coeff 1 θc.toPowerSeries =
+      algebraMap O A c * PowerSeries.coeff 1 θ.toPowerSeries := by
+    rw [FormalModule.Hom.comp_toFormalGroupHom, FormalGroupHom.coeff_one_comp,
+      FormalModule.actHom_toFormalGroupHom, FormalModule.coeff_one_act, mul_comm]
+  have h₂ := isLubinTateInterpolant_unit_iff.mpr ⟨θc.zero_constantCoeff, hθc₁, hϖθc.symm⟩
   rw [← hθc]
-  -- `ϖ - ϖ ^ r` is a nonzero element of `A` for `r ≥ 2`, since `ϖ ^ r` is not irreducible
-  exact eq_of_lubinTate_functional_equation (σ := Unit) (f := g.map (algebraMap O A))
-    (π := algebraMap O A ϖ)
-    (fun r hr ↦ IsLeftCancelMulZero.mul_left_cancel_of_ne_zero <| sub_ne_zero.mpr fun h ↦
-      not_irreducible_pow (n := r) (by omega) (h ▸ hA))
-    (by rw [PowerSeries.coeff_map, hg.coeff_one]) hP₀
-    (by rw [PowerSeries.coeff_map, FormalModule.coeff_one_act, Algebra.algebraMap_self_apply])
-    h₁.constantCoeff_eq_zero h₂.constantCoeff_eq_zero
-    (fun i ↦ (h₁.coeff_single i).trans (h₂.coeff_single i).symm)
-    (by simpa only [PowerSeries.toMvPowerSeries_eq_subst] using h₁.subst_eq)
-    (by simpa only [PowerSeries.toMvPowerSeries_eq_subst] using h₂.subst_eq)
+  exact h₁.eq_of_irreducible hA (by simp [hg.coeff_one]) hP₀
+    (by rw [PowerSeries.coeff_map, FormalModule.coeff_one_act]; simp) h₂
 
 /-- **Comparison of the Lubin–Tate modules of different uniformizers** (LT65, §2, Lemma 2). Let `π`
 and `ϖ = v π` be uniformizers of `O`, with `v` a unit, and let `f` and `g` be Lubin–Tate series for
