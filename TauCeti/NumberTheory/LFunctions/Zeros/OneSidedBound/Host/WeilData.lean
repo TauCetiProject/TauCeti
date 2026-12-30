@@ -16,6 +16,7 @@ public import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Ideal
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.UnitQuotient
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.LatticeTrace
+import TauCeti.NumberTheory.ModularForms.ThetaLift.WeilIdele.Integrality
 import TauCeti.NumberTheory.ModularForms.ThetaLift.WeilIdele.InverseDifferent
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Existence
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Restriction
@@ -50,6 +51,9 @@ every uniformiser of a finite place fixed by conjugation.
 * `TauCeti.OneSidedBound.Parameters.hostWeilData_j`: `j = -1/√-d`.
 * `TauCeti.OneSidedBound.Parameters.hostWeilData_α`: `α` is the finite Weil idele of `β` and
   `Φ_{q₁}′(ζ)`.
+* `TauCeti.OneSidedBound.Parameters.inv_hostWeilData_α_mul_algebraMap_mem_sIntegralAdeles_iff`
+  compares the integrality of a host vector and its finite Weil image above each rational prime
+  coprime to `q₁`.
 * `TauCeti.OneSidedBound.Parameters.apply_hostWeilData_j`: `τ(j) = i/√d` for `τ` in the CM type.
 * `TauCeti.OneSidedBound.Parameters.traceOne_hostWeilData`: `(1 - j⁻¹)/2 = (1 + √-d)/2`.
 
@@ -80,7 +84,9 @@ This follows `New.Parameters.instWeilDataE`,
 `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC). The
 inverse-different condition is checked here on ideals through
 `TauCeti.GlobalNumberFields.spanSingleton_mul_toFractionalIdeal_finiteWeilIdele_mul_star`, in place
-of the source's place-by-place valuations.
+of the source's place-by-place valuations. The integrality result follows
+`New.Parameters.isIntegralAbove_of_finiteImage_mem`
+in `grh/src/New/Derivatives/Vacuum/Divisibility.lean` of the same formalization.
 
 The frame lemmas are adapted from `New.Parameters.mul_sum_mul_conj_mem_lattice` in
 `src/New/Derivatives/Vacuum/TightFrames.lean` and from `New.Parameters.traceOne_eq_betaKInE` in
@@ -200,6 +206,22 @@ def hostWeilData : WeilData (P.hostCMType s) where
 @[simp] theorem hostWeilData_α : (P.hostWeilData s).α =
     finiteWeilIdele (P.hostField s) (P.hostTraceOne s) (P.hostCyclotomicDerivative_ne_zero s) :=
   (rfl)
+
+open IsDedekindDomain.FiniteAdeleRing in
+open scoped FiniteAdeleRing in
+/-- For `p` coprime to the cyclotomic order, a host vector is integral at every place whose
+prime ideal contains `p` exactly when its finite Weil image is integral there. -/
+theorem inv_hostWeilData_α_mul_algebraMap_mem_sIntegralAdeles_iff {p : ℕ}
+    (hp : p.Coprime (P.q₁ s)) {ι : Type*} (y : ι → P.hostField s) :
+    let S : Set (HeightOneSpectrum (𝓞 (P.hostField s))) := {w | (p : 𝓞 (P.hostField s)) ∉ w.asIdeal}
+    (∀ i, (↑((P.hostWeilData s).α⁻¹) : 𝔸ᶠ[𝓞 (P.hostField s), P.hostField s]) *
+      algebraMap _ _ (y i) ∈ sIntegralAdeles _ _ S) ↔ ∀ i, y i ∈ S.integer (P.hostField s) := by
+  dsimp only
+  rw [P.hostWeilData_α s]
+  have hpc : IsCoprime (p : 𝓞 (P.hostField s)) (P.hostCyclotomicDerivative s) :=
+    hp.cast.of_isCoprime_of_dvd_right (P.hostCyclotomicDerivative_dvd s)
+  exact forall_congr' fun i ↦ inv_finiteWeilIdele_mul_algebraMap_mem_sIntegralAdeles_iff
+    (β := P.hostTraceOne s) (P.hostCyclotomicDerivative_ne_zero s) hpc (y i)
 
 /-- The element `j` of the host Weil data is `-1/√-d`. -/
 theorem hostWeilData_j : (P.hostWeilData s).j = -(P.hostSqrt s : P.hostField s)⁻¹ := (rfl)
