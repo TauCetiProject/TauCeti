@@ -80,7 +80,7 @@ abbrev SplitsOver : Prop :=
 
 end Defs
 
-/-- An affine group of finite type over a commutative ring `k` splits over a `k`-algebra `L` which is
+/-- An affine group of finite type over a commutative ring `k` splits over a `k`-algebra `L` that is
 a field exactly when its base change to `L` is diagonalizable, in the sense that its group-like
 elements span. -/
 theorem splitsOver_iff_groupLikeSpannedProperty_baseChange.{u} {k L : Type u} [CommRing k]
