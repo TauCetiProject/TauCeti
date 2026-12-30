@@ -54,8 +54,11 @@ rule. No result of this file assumes the bound.
   given ends have bounded energy, and for regular data there are finitely many of them if the index
   is zero (`TauCeti.SymplecticForm.finite_image_domRestrict_floerPairsOfPantsWithEnds`).
 * **Product.** The entry of `TauCeti.SymplecticForm.pairOfPantsMatrix` at `(z, (x, y))` is the
-  number of these solutions modulo two if `deg x + deg y = deg z + n`, and zero otherwise.
-  `TauCeti.SymplecticForm.pairOfPantsProduct` is the bilinear map on chains with this matrix.
+  number of these solutions modulo two if `deg x + deg y = deg z + n`, and zero otherwise. The
+  solutions, their number and the matrix are defined for any charts `φ_r` in which the ends are
+  read. The other results listed here are for the positive end charts
+  (`TauCeti.Floer.positiveEndChart`), and `TauCeti.SymplecticForm.pairOfPantsProduct` is the
+  bilinear map on chains with the matrix for these charts.
 * **Action.** If the integrated curvature is at least `-C` along the solutions, the product of
   chains supported on orbits of action at most `α` and `β` is supported on orbits of action at most
   `α + β + C` (`TauCeti.SymplecticForm.pairOfPantsProduct_apply_eq_zero`).
@@ -192,12 +195,15 @@ variable (ω K J φ) in
 /-- **The matrix of the mod-two pair-of-pants product.** The entry at `(z, (x, y))` is the number
 modulo two of Floer pairs of pants in `B` with inputs `x` and `y` and output `z`, the ends being
 read in the charts `φ_r`, if `deg x + deg y = deg z + n`, for `2n` the dimension of `V`, and zero
-otherwise. The product itself reads the ends in the positive end charts `φ'_r`. Under the condition
-on the degrees the solutions have index zero.
+otherwise. Solutions which leave `B` are not counted.
 
-Solutions which leave `B` are not counted. For regular data, the matrix is meant as that of a chain
-map when `B` satisfies an a priori bound: every finite-energy solution, and every finite-energy
-Floer trajectory of the end data, whose ends are orbits in `B`, has all its values in `B`. -/
+The product itself reads the ends in the positive end charts `φ'_r`
+(`TauCeti.Floer.positiveEndChart`). For these charts, and `K` and `J` cylindrical on the ends as in
+the module docstring, the condition on the degrees says that the solutions have index zero. If
+moreover the data are regular, the matrix is meant as that of a chain map when `B` satisfies an a
+priori bound: every finite-energy solution, and every finite-energy Floer trajectory of the end
+data, whose ends are orbits in `B`, has all its values in `B`. For other charts neither is
+claimed. -/
 def pairOfPantsMatrix (hH : ∀ r, ContDiff ℝ 2 (uncurry (H r))) :
     Matrix (ω.periodicOrbitsIn (H inf) B)
       (ω.periodicOrbitsIn (H zero) B × ω.periodicOrbitsIn (H one) B) (ZMod 2) :=

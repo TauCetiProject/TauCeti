@@ -318,17 +318,13 @@ theorem setLIntegral_floerEnergyDensity_comp_const_sub (ω : SmoothTwoForm I M) 
     ∫⁻ z in (fun w ↦ e - w) ⁻¹' S,
         ENNReal.ofReal (ω.floerEnergyDensity Ks' Kt' (fun w ↦ u (e - w)) z) =
       ∫⁻ z in S, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) := by
-  have hd (z : ℝ × ℝ) : ω.floerEnergyDensity Ks' Kt' (fun w ↦ u (e - w)) z =
-      ω.floerEnergyDensity Ks Kt u (e - z) := by
-    rw [floerEnergyDensity_def, floerEnergyDensity_def,
-      ω.perturbedMFDeriv_comp_const_sub u e z hs ht]
-    simp only [neg_apply, SmoothBundleForm.eval₂_neg_left, SmoothBundleForm.eval₂_neg_right,
-      neg_neg]
-  simp only [hd]
-  have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := Measure.prod.instIsAddHaarMeasure _ _
-  exact (Measure.measurePreserving_sub_left volume e).setLIntegral_comp_preimage_emb
-    (Homeomorph.subLeft e).measurableEmbedding
-    (fun z ↦ ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z)) S
+  -- The point reflection is the reflection `w ↦ -w` followed by the translation by `e`.
+  have h := ω.lintegral_floerEnergyDensity_comp_neg (Ks := fun w ↦ Ks (w + e))
+    (Kt := fun w ↦ Kt (w + e)) (fun w ↦ u (w + e)) ((· + e) ⁻¹' S)
+    (fun w x ↦ (hs w x).trans (by rw [neg_add_eq_sub]))
+    fun w x ↦ (ht w x).trans (by rw [neg_add_eq_sub])
+  rw [ω.lintegral_floerEnergyDensity_comp_add_right Ks Kt u e S] at h
+  simpa only [preimage_preimage, neg_add_eq_sub] using h
 
 end TauCeti.SmoothTwoForm
 

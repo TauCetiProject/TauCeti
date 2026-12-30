@@ -198,8 +198,8 @@ private theorem tendsto_input_iff {G G' : Puncture → ℝ → V → ℝ} {q r :
       TendstoUniformly (fun s t ↦ (u ∘ φ) (s, t)) (fun t ↦ x' (r.endSign * t)) atTop := by
   subst hx'
   have hH : positiveEndHamiltonian G' q = positiveEndHamiltonian G r := by
-    funext t x
-    rw [positiveEndHamiltonian_apply, positiveEndHamiltonian_apply, hq, hr, hG]
+    rw [positiveEndHamiltonian_of_endSign_eq_one _ hq,
+      positiveEndHamiltonian_of_endSign_eq_one _ hr, hG]
   simp only [Function.comp_apply, hφ, hH, hq, hr]
 
 omit [FiniteDimensional ℝ V] in
@@ -234,16 +234,10 @@ private theorem tendsto_output_iff (hHp : Periodic (H inf) 1) (u : ℝ × ℝ �
     congr 1
     rw [endSign_inf]
     ring
-  have hHp' : Periodic (positiveEndHamiltonian (exchangeEndData H) inf) 1 := fun t ↦ by
-    funext x
-    simp only [positiveEndHamiltonian_apply, exchangeEndData_inf, endSign_inf]
-    rw [← hHp (-1 * (t + 1) + 1 / 2)]
-    ring_nf
-  have hxp : Periodic (fun t ↦ x (inf.endSign * t + 1 / 2)) 1 := fun t ↦ by
-    simp only [endSign_inf]
-    rw [← hx]
-    congr 1
-    ring
+  have hHp' : Periodic (positiveEndHamiltonian (exchangeEndData H) inf) 1 :=
+    periodic_positiveEndHamiltonian (by simpa using hHp.add_const (1 / 2))
+  have hxp : Periodic (fun t ↦ x (inf.endSign * t + 1 / 2)) 1 :=
+    periodic_comp_endSign_mul (hx.add_const (1 / 2))
   have hup (s : ℝ) : Periodic (fun t ↦ u (positiveEndChart inf (s, t))) 1 := fun t ↦ by
     simp only [positiveEndChart_add_one]
   simp only [Function.comp_apply, const_sub_recenteredEndChart_one_inf, hH, hxe]
