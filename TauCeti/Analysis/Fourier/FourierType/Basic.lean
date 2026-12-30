@@ -62,24 +62,24 @@ The basic examples are:
   constant `1`, where the Fourier integral is the identity
   (`TauCeti.fourierBound_of_finrank_eq_zero`).
 
-A Fourier bound for a nonzero `X` restricts to scalar functions `φ ⊗ x`, `‖x‖ = 1`, so it is a
-Fourier bound for the scalar field (`TauCeti.FourierBound.complex`). At `q = ∞` the converse holds:
-a Fourier bound for the scalar field is one for every complex Banach space
-(`TauCeti.FourierBound.of_complex_top`). By the failure of the
+A Fourier bound for a nonzero `X` restricts to scalar functions `φ ⊗ x`, `‖x‖ = 1`, so for `p < ∞`
+it is a Fourier bound for the scalar field (`TauCeti.FourierBound.complex`). At `q = ∞`, again for
+`p < ∞`, the converse holds: a Fourier bound for the scalar field is one for every complex Banach
+space (`TauCeti.FourierBound.of_complex_top`). By the failure of the
 Hausdorff–Young inequality for `p > 2`, a nonzero space can therefore have a Fourier bound at the
 conjugate exponents `(p, p')` only for `p ≤ 2` (`TauCeti.FourierBound.le_two`), which is why
 Fourier type is only considered for `1 ≤ p ≤ 2`. Hence a nonzero space with no Fourier bound at
 finite conjugate exponents has a Fourier bound at `(p, p')` exactly when `p = 1`
 (`TauCeti.exists_fourierBound_iff_eq_top_of_forall_not_fourierBound`).
 
-Fourier type is a property of the scalar Fourier operator `T : Lᵖ(V) → L^q(V)` acting on the
-fibre. A bounded operator on `Lᵖ(V; X)` which sends each elementary tensor `φ ⊗ x` to `T φ ⊗ x`
-agrees with the Fourier integral on all of `L¹ ∩ Lᵖ(V; X)`
+For `p < ∞`, Fourier type is a property of the scalar Fourier operator `T : Lᵖ(V) → L^q(V)` acting
+on the fibre. A bounded operator on `Lᵖ(V; X)` which sends each elementary tensor `φ ⊗ x` to
+`T φ ⊗ x` agrees with the Fourier integral on all of `L¹ ∩ Lᵖ(V; X)`
 (`TauCeti.apply_ae_eq_fourier_of_forall_toSpanSingleton_compLp`): approximate in `L¹` and in
 `Lᵖ` at once by simple functions. Hence `A` is a Fourier bound for `X` exactly when `T` has a
 tensor extension to `X` of norm at most `A` (`TauCeti.fourierBound_iff_hasTensorExtension`).
-Since tensor extensions pass to subspaces, so do Fourier bounds: a Fourier bound for `Y` is one for
-every complex Banach space that embeds into `Y` by a linear isometry
+Since tensor extensions pass to subspaces, so do Fourier bounds for `p < ∞`: a Fourier bound for `Y`
+is one for every complex Banach space that embeds into `Y` by a linear isometry
 (`TauCeti.FourierBound.of_linearIsometry`), and it gives one, with a larger constant, for every
 complex Banach space `X` with a bounded operator `X → Y` that is bounded below
 (`TauCeti.FourierBound.of_antilipschitz`).

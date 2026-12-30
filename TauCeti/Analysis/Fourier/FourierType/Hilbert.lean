@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Fourier.FourierType.Torus
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Kwapien
 public import TauCeti.Analysis.Normed.Operator.RBounded.Translation
-import TauCeti.Analysis.Fourier.FourierType.Norm
 import TauCeti.Probability.RandomSums.Bochner
 import TauCeti.Probability.RandomSums.Norm.Map
 import TauCeti.Probability.RandomSums.Norm.Symmetric

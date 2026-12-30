@@ -309,9 +309,11 @@ theorem Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top_of_span_closure
     W.isClosed_topologicalClosure
   rintro _ ⟨φ, x, rfl⟩
   -- For fixed `x` the map `φ ↦ (s ↦ φ(s) x)` is continuous, and it sends `D` into `W`.
-  exact ((ContinuousLinearMap.toSpanSingleton 𝕜 x).compLpL p μ).continuous.apply_mem_of_dense_span
-    (Submodule.dense_iff_topologicalClosure_eq_top.2 hD) W.isClosed_topologicalClosure
-    (fun ψ hψ ↦ W.le_topologicalClosure (Submodule.subset_span ⟨ψ, hψ, x, rfl⟩)) φ
+  simpa only [SetLike.mem_coe, ContinuousLinearMap.compLpL_apply] using
+    ((ContinuousLinearMap.toSpanSingleton 𝕜 x).compLpL p μ).continuous.apply_mem_of_dense_span
+      (Submodule.dense_iff_topologicalClosure_eq_top.2 hD) W.isClosed_topologicalClosure
+      (fun ψ hψ ↦ W.le_topologicalClosure (Submodule.subset_span
+        ⟨ψ, hψ, x, (ContinuousLinearMap.compLpL_apply _ ψ).symm⟩)) φ
 
 end MeasureTheory
 

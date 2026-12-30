@@ -85,6 +85,8 @@ Euclidean Fourier transform.
 * `TauCeti.exists_fourierBound_iff_exists_torusBound`,
   `TauCeti.exists_fourierBound_iff_exists_latticeBound`: for conjugate exponents `1 < p < ∞` and
   `q`, a Fourier bound on `ℝᵈ`, a torus bound and a lattice bound exist together.
+* `TauCeti.torusBound_two_two_iff_fourierBound`, `TauCeti.latticeBound_two_two_iff_fourierBound`:
+  at `p = q = 2` the factor `C_2` is one, so the three kinds of bounds hold with the same constants.
 
 The resulting comparison of the optimal constants, such as
 `F_d(X) ≤ F_{𝕋ᵈ}(X) ≤ C_q^(-d/q) F_d(X)` and `F_{ℤᵈ}(X) = F_{𝕋ᵈ}(X⋆)`, is in
@@ -641,6 +643,22 @@ theorem exists_fourierBound_iff_exists_latticeBound [Fact (1 ≤ p)] [Fact (1 �
     [p.HolderConjugate q] (hp : 1 < p) (hp_top : p ≠ ∞) :
     (∃ A, FourierBound X (EuclideanSpace ℝ d) p q A) ↔ ∃ A, LatticeBound X d p q A :=
   ⟨fun ⟨_, h⟩ ↦ ⟨_, h.latticeBound hp hp_top⟩, fun ⟨_, h⟩ ↦ ⟨_, h.fourierBound hp_top⟩⟩
+
+/-! ### The exponent two -/
+
+/-- At `p = q = 2` the torus bounds of a complex Banach space are its Fourier bounds on `ℝᵈ`, with
+the same constants. -/
+theorem torusBound_two_two_iff_fourierBound :
+    TorusBound X d 2 2 A ↔ FourierBound X (EuclideanSpace ℝ d) 2 2 A :=
+  ⟨fun h ↦ h.fourierBound ENNReal.ofNat_ne_top, fun h ↦ by
+    simpa using h.torusBound ENNReal.one_lt_two ENNReal.ofNat_ne_top⟩
+
+/-- At `p = q = 2` the lattice bounds of a complex Banach space are its Fourier bounds on `ℝᵈ`, with
+the same constants. -/
+theorem latticeBound_two_two_iff_fourierBound :
+    LatticeBound X d 2 2 A ↔ FourierBound X (EuclideanSpace ℝ d) 2 2 A :=
+  ⟨fun h ↦ h.fourierBound ENNReal.ofNat_ne_top, fun h ↦ by
+    simpa using h.latticeBound ENNReal.one_lt_two ENNReal.ofNat_ne_top⟩
 
 /-! ### Torus and lattice bounds of `ℓʳ` -/
 
