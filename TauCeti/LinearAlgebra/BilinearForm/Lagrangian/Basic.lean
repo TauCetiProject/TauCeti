@@ -55,8 +55,7 @@ theorem IsLagrangian.apply_eq_zero (h : B.IsLagrangian L) {x y : M} (hx : x ∈ 
 theorem IsLagrangian.comap_mk_baseChange (K : Type*) [CommSemiring K] [Algebra R K]
     [FaithfulSMul R K] (h : B.IsLagrangian L) :
     ((L.baseChange K).restrictScalars R).comap (TensorProduct.mk R K M 1) = L := by
-  rw [← h.orthogonal_eq, ← comap_mk_orthogonal_baseChange K B L]
-  exact (Submodule.baseChange_gc R M K).u_l_u_eq_u _
+  simpa only [h.orthogonal_eq] using comap_mk_baseChange_orthogonal K B L
 
 end Semiring
 
