@@ -30,7 +30,8 @@ relations `K_y = 1`, for `y ∈ Y`. Write `Eᵢ^(n)`, `Fᵢ^(n)`, `H_y = [K_y; 0
   with the entry `aᵢⱼ` of the Cartan matrix in place of `⟨αⱼ, y⟩`;
 * `Eᵢ`, `Fᵢ`, `Hᵢ` satisfy the Serre relations for the Cartan matrix of the datum, in particular
   `[Eᵢ, Fᵢ] = Hᵢ`;
-* `n! Eᵢ^(n) = Eᵢⁿ` and `Eᵢ^(m) Eᵢ^(n) = (m + n choose m) Eᵢ^(m + n)`, and the same for `Fᵢ`.
+* `n! Eᵢ^(n) = Eᵢⁿ` and `Eᵢ^(m) Eᵢ^(n) = (m + n choose m) Eᵢ^(m + n)`, and the same for `Fᵢ`;
+  these hold if only `v^dᵢ = 1` in `R`.
 
 For a datum of finite type with `X` and `Y` free of finite rank, these are the Chevalley--Serre
 relations of the split reductive Lie algebra with Cartan subalgebra `R ⊗ Y`.
@@ -45,6 +46,8 @@ relations of the split reductive Lie algebra with Cartan subalgebra `R ⊗ Y`.
   `[K_y; c choose m]`, for any `R`. Additivity of `H_y` is the case `m = 1` with shifts `0`.
 * `IntegralFormAtOne.mk_specializedToralBinomial_one`: `[K_y; c choose 1] = H_y + c`.
 * `IntegralFormAtOne.toralAtOneHom`: the map induced by the toral inclusion on the quotients.
+* `IntegralFormAtOne.factorial_smul_mk_specializedToralBinomial`:
+  `m! [K_y; c choose m] = x (x - 1) ⋯ (x - m + 1)` for `x = H_y + c`.
 * `IntegralFormAtOne.mk_specializedToralBinomialPow`: `[K_(d y); c choose m]` in `v^d`, for `d > 0`,
   and `[K_y; c choose m]` in `v` agree.
 * `IntegralFormAtOne.mk_specializedSimpleToralBinomial`: `[Kᵢ; 0 choose m]` in `vᵢ` and
@@ -267,6 +270,32 @@ theorem mk_specializedToralBinomial_one (hR : algebraMap ℤ[T;T⁻¹] R (T 1) =
   simpa only [map_add, hc, toralAtOneHom_binomial, ← toralH_def] using
     congrArg (toralAtOneHom D R) h
 
+/-- `m! [K_y; c choose m] = x (x - 1) ⋯ (x - m + 1)` for `x = H_y + c`, when `v = 1` in `R`. -/
+theorem factorial_smul_mk_specializedToralBinomial (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y)
+    (c : ℤ) (m : ℕ) : m.factorial • mk D R (specializedToralBinomial D R y c m) =
+      Polynomial.aeval (toralH D R y + c) (descPochhammer ℤ m) := by
+  induction m generalizing c with
+  | zero => simp
+  | succ m ih =>
+    have hq : algebraMap ℤ[T;T⁻¹] R (laurentQuantumInteger (m + 1)) = ((m + 1 : ℕ) : R) := by
+      rw [algebraMap_eq_laurentEval 1 (by simpa using hR), laurentEval_one_laurentQuantumInteger]
+      simp
+    have h : (m + 1) • mk D R (specializedToralBinomial D R y c (m + 1)) =
+        mk D R (specializedToralBinomial D R y (c - 1) m) * (toralH D R y + c) := by
+      simpa only [hq, Nat.cast_smul_eq_nsmul, map_nsmul, map_mul,
+        mk_specializedToralBinomial_one hR] using congrArg (mk D R)
+        (laurentQuantumInteger_smul_specializedToralBinomial_succ D R y c m)
+    calc (m + 1).factorial • mk D R (specializedToralBinomial D R y c (m + 1))
+      _ = m.factorial • (mk D R (specializedToralBinomial D R y (c - 1) m) *
+          (toralH D R y + c)) := by
+        rw [Nat.factorial_succ, Nat.mul_comm (m + 1), mul_smul, h]
+      _ = Polynomial.aeval (toralH D R y + (c - 1 : ℤ)) (descPochhammer ℤ m) *
+          (toralH D R y + c) := by
+        rw [← smul_mul_assoc, ih]
+      _ = Polynomial.aeval (toralH D R y + c) (descPochhammer ℤ (m + 1)) := by
+        rw [descPochhammer_succ_left, mul_comm (Polynomial.X : Polynomial ℤ)]
+        simp [Polynomial.aeval_comp, ← add_sub_assoc]
+
 /-- `[H_y, Eⱼ^(n)] = n ⟨αⱼ, y⟩ Eⱼ^(n)`, when `v = 1` in `R`. -/
 theorem lie_toralH_dividedE (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y) (j : ι) (n : ℕ) :
     ⁅toralH D R y, dividedE D R j n⁆ = (n * D.pairing (D.root j) y) • dividedE D R j n := by
@@ -319,34 +348,40 @@ theorem lie_dividedE_dividedF_of_ne {i j : ι} (hij : i ≠ j) (m n : ℕ) :
     ⁅dividedE D R i m, dividedF D R j n⁆ = 0 :=
   (commute_dividedE_dividedF_of_ne hij m n).lie_eq
 
-/-- `n! Eᵢ^(n) = Eᵢⁿ`, when `v = 1` in `R`. -/
-theorem factorial_smul_dividedE (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) (n : ℕ) :
+/-- `n! Eᵢ^(n) = Eᵢⁿ`, when `v^dᵢ = 1` in `R`, in particular when `v = 1`. -/
+theorem factorial_smul_dividedE (i : ι) (hR : algebraMap ℤ[T;T⁻¹] R (T (D.symmetrizer i)) = 1)
+    (n : ℕ) :
     n.factorial • dividedE D R i n = dividedE D R i 1 ^ n := by
   rw [dividedE_def, dividedE_def, ← map_pow,
-    specializedDividedE_one_pow_of_algebraMap_T_eq_one D R (algebraMap_T_eq_one hR _), map_smul,
+    specializedDividedE_one_pow_of_algebraMap_T_eq_one D R hR, map_smul,
     Nat.cast_smul_eq_nsmul]
 
-/-- `n! Fᵢ^(n) = Fᵢⁿ`, when `v = 1` in `R`. -/
-theorem factorial_smul_dividedF (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) (n : ℕ) :
+/-- `n! Fᵢ^(n) = Fᵢⁿ`, when `v^dᵢ = 1` in `R`, in particular when `v = 1`. -/
+theorem factorial_smul_dividedF (i : ι) (hR : algebraMap ℤ[T;T⁻¹] R (T (D.symmetrizer i)) = 1)
+    (n : ℕ) :
     n.factorial • dividedF D R i n = dividedF D R i 1 ^ n := by
   rw [dividedF_def, dividedF_def, ← map_pow,
-    specializedDividedF_one_pow_of_algebraMap_T_eq_one D R (algebraMap_T_eq_one hR _), map_smul,
+    specializedDividedF_one_pow_of_algebraMap_T_eq_one D R hR, map_smul,
     Nat.cast_smul_eq_nsmul]
 
-/-- `Eᵢ^(m) Eᵢ^(n) = (m + n choose m) Eᵢ^(m + n)`, when `v = 1` in `R`. -/
-theorem dividedE_mul_dividedE (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) (m n : ℕ) :
+/-- `Eᵢ^(m) Eᵢ^(n) = (m + n choose m) Eᵢ^(m + n)`, when `v^dᵢ = 1` in `R`, in particular when
+`v = 1`. -/
+theorem dividedE_mul_dividedE (i : ι) (hR : algebraMap ℤ[T;T⁻¹] R (T (D.symmetrizer i)) = 1)
+    (m n : ℕ) :
     dividedE D R i m * dividedE D R i n = (m + n).choose m • dividedE D R i (m + n) := by
   rw [dividedE_def, dividedE_def, dividedE_def, ← map_mul,
     specializedDividedE_mul_specializedDividedE, map_smul,
-    algebraMap_laurentQuantumBinomialAt_of_algebraMap_T_eq_one D (algebraMap_T_eq_one hR _),
+    algebraMap_laurentQuantumBinomialAt_of_algebraMap_T_eq_one D hR,
     Nat.cast_smul_eq_nsmul]
 
-/-- `Fᵢ^(m) Fᵢ^(n) = (m + n choose m) Fᵢ^(m + n)`, when `v = 1` in `R`. -/
-theorem dividedF_mul_dividedF (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) (m n : ℕ) :
+/-- `Fᵢ^(m) Fᵢ^(n) = (m + n choose m) Fᵢ^(m + n)`, when `v^dᵢ = 1` in `R`, in particular when
+`v = 1`. -/
+theorem dividedF_mul_dividedF (i : ι) (hR : algebraMap ℤ[T;T⁻¹] R (T (D.symmetrizer i)) = 1)
+    (m n : ℕ) :
     dividedF D R i m * dividedF D R i n = (m + n).choose m • dividedF D R i (m + n) := by
   rw [dividedF_def, dividedF_def, dividedF_def, ← map_mul,
     specializedDividedF_mul_specializedDividedF, map_smul,
-    algebraMap_laurentQuantumBinomialAt_of_algebraMap_T_eq_one D (algebraMap_T_eq_one hR _),
+    algebraMap_laurentQuantumBinomialAt_of_algebraMap_T_eq_one D hR,
     Nat.cast_smul_eq_nsmul]
 
 variable (D) in
@@ -369,14 +404,16 @@ theorem isSerreSystem (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) :
         · simp only [dividedE_eq]
           exact ad_pow_map_eq_zero hij quantumDividedPower_e_mem_integralForm
               (serreE_eq_zero D v hij (hs i j)) fun n => by
-                simpa only [dividedE_eq] using factorial_smul_dividedE hR i n
+                simpa only [dividedE_eq] using
+                  factorial_smul_dividedE i (algebraMap_T_eq_one hR _) n
       ad_pow_lie_F_F := fun i j => by
         rcases eq_or_ne i j with rfl | hij
         · rw [lie_self, map_zero]
         · simp only [dividedF_eq]
           exact ad_pow_map_eq_zero hij quantumDividedPower_f_mem_integralForm
               (serreF_eq_zero D v hij (hs i j)) fun n => by
-                simpa only [dividedF_eq] using factorial_smul_dividedF hR i n }
+                simpa only [dividedF_eq] using
+                  factorial_smul_dividedF i (algebraMap_T_eq_one hR _) n }
 
 end IntegralFormAtOne
 
