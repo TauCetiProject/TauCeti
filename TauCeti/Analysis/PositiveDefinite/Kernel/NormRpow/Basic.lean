@@ -8,9 +8,11 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.LinearAlgebra.Matrix.CondNegSemidef
+import Mathlib.Analysis.InnerProductSpace.Completion
 import TauCeti.Analysis.Bochner.Gaussian.Basic
 import TauCeti.Analysis.PositiveDefinite.Kernel.Schoenberg
 import TauCeti.Analysis.SpecialFunctions.Integrals.ExpPower
+import TauCeti.LinearAlgebra.Matrix.OfReal
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
@@ -36,6 +38,9 @@ index `α / 2` is positive semidefinite.
 
 * `Matrix.condNegSemidef_norm_sub_rpow`: `‖f a - f b‖ ^ α` is conditionally negative
   semidefinite for `0 ≤ α ≤ 2`.
+* `TauCeti.posSemidef_exp_neg_mul_norm_sub_rpow`: on a real inner product space, the powered
+  exponential kernel `exp (-c ‖s - t‖ ^ α)` is positive semidefinite for `c ≥ 0`, `0 ≤ α ≤ 2`.
+* `TauCeti.posSemidef_mul_exp_neg_mul_abs_sub`: the exponential covariance is positive semidefinite.
 
 ## References
 
@@ -128,3 +133,28 @@ theorem condNegSemidef_norm_sub_rpow {n E : Type*} [NormedAddCommGroup E]
   · exact sum_sum_mul_norm_sub_rpow_two_mul_nonpos _ hx
 
 end Matrix
+
+namespace TauCeti
+
+/-- On a real inner product space, whose norm may be a seminorm, the powered exponential kernel
+`exp (-c ‖s - t‖ ^ α)` is positive semidefinite for `c ≥ 0` and `0 ≤ α ≤ 2`. The case `α = 1` is the
+exponential covariance. -/
+theorem posSemidef_exp_neg_mul_norm_sub_rpow {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {c α : ℝ} (hc : 0 ≤ c) (hα₀ : 0 ≤ α) (hα₂ : α ≤ 2) :
+    (Matrix.of fun s t : E ↦ Real.exp (-(c * ‖s - t‖ ^ α))).PosSemidef := by
+  -- The norm of `s - t` is that of its class in the separation quotient.
+  have hN := Matrix.condNegSemidef_norm_sub_rpow (SeparationQuotient.mk (X := E)) hα₀ hα₂
+  have h := ((Matrix.condNegSemidef_map_ofReal_iff.2 hN).posSemidef_cexp_neg_mul hc).map_re
+  convert h using 1
+  ext s t
+  simp [← SeparationQuotient.mk_sub, ← Complex.ofReal_mul, ← Complex.ofReal_neg,
+    ← Complex.ofReal_exp]
+
+/-- The exponential covariance `σ² exp (-α |s - t|)` is positive semidefinite for `σ², α ≥ 0`. -/
+theorem posSemidef_mul_exp_neg_mul_abs_sub {σsq α : ℝ} (hσ : 0 ≤ σsq) (hα : 0 ≤ α) :
+    (Matrix.of fun s t : ℝ ↦ σsq * Real.exp (-α * |s - t|)).PosSemidef := by
+  convert (posSemidef_exp_neg_mul_norm_sub_rpow (E := ℝ) hα zero_le_one one_le_two).smul hσ using 1
+  ext s t
+  simp
+
+end TauCeti

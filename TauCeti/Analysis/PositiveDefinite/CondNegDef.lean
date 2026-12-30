@@ -10,10 +10,8 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.PositiveDefinite.AddGroup
 public import TauCeti.LinearAlgebra.Matrix.CondNegSemidef
-import Mathlib.Analysis.InnerProductSpace.Completion
 import TauCeti.Analysis.PositiveDefinite.Kernel.NormRpow.Basic
 import TauCeti.Analysis.PositiveDefinite.Kernel.Schoenberg
-import TauCeti.LinearAlgebra.Matrix.OfReal
 
 /-!
 # Conditionally negative definite functions on an additive group
@@ -46,8 +44,6 @@ translation-invariant kernel `(s, t) ↦ γ (s - t)` is conditionally negative s
   negative definite if and only if `exp (-t γ)` is positive definite for every `t > 0`.
 * `TauCeti.isCondNegDef_norm_rpow`: on a real inner product space, `‖h‖ ^ α` is conditionally
   negative definite for `0 ≤ α ≤ 2`; the range `0 < α ≤ 2` gives the power variograms.
-* `TauCeti.posSemidef_exp_neg_mul_norm_sub_rpow`: on a real inner product space, the powered
-  exponential kernel `exp (-c ‖s - t‖ ^ α)` is positive semidefinite for `c ≥ 0`, `0 ≤ α ≤ 2`.
 
 ## References
 
@@ -157,19 +153,5 @@ constant `1`. -/
 theorem isCondNegDef_norm_rpow {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {α : ℝ}
     (hα₀ : 0 ≤ α) (hα₂ : α ≤ 2) : IsCondNegDef fun h : E ↦ ‖h‖ ^ α :=
   .of_condNegSemidef (Matrix.condNegSemidef_norm_sub_rpow id hα₀ hα₂)
-
-/-- On a real inner product space, whose norm may be a seminorm, the powered exponential kernel
-`exp (-c ‖s - t‖ ^ α)` is positive semidefinite for `c ≥ 0` and `0 ≤ α ≤ 2`. The case `α = 1` is the
-exponential covariance. -/
-theorem posSemidef_exp_neg_mul_norm_sub_rpow {E : Type*} [SeminormedAddCommGroup E]
-    [InnerProductSpace ℝ E] {c α : ℝ} (hc : 0 ≤ c) (hα₀ : 0 ≤ α) (hα₂ : α ≤ 2) :
-    (Matrix.of fun s t : E ↦ Real.exp (-(c * ‖s - t‖ ^ α))).PosSemidef := by
-  -- The norm of `s - t` is that of its class in the separation quotient.
-  have hN := Matrix.condNegSemidef_norm_sub_rpow (SeparationQuotient.mk (X := E)) hα₀ hα₂
-  have h := ((Matrix.condNegSemidef_map_ofReal_iff.2 hN).posSemidef_cexp_neg_mul hc).map_re
-  convert h using 1
-  ext s t
-  simp [← SeparationQuotient.mk_sub, ← Complex.ofReal_mul, ← Complex.ofReal_neg,
-    ← Complex.ofReal_exp]
 
 end TauCeti

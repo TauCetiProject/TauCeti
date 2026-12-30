@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.Asymptotics.Lemmas
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
 
@@ -117,5 +118,33 @@ theorem exists_sq_bounds_of_isLittleO_of_contDiffOn {K : ℝ → ℝ} {C D : ℝ
       ring
     rw [heq, abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 * s), div_le_iff₀ (by positivity)]
     nlinarith [mul_nonneg hM0 (sq_nonneg s)]
+
+/-- If `f` is of class C² at each point of `[0, 1]`, then `t ↦ f |t|` has the expansion at `0`,
+with slope `-f' 0`, and
+the regularity on `(0, 1]` which the results on quadratic variations ask of a covariance. -/
+theorem isLittleO_contDiffOn_bounded_comp_abs {f : ℝ → ℝ}
+    (hf : ∀ t ∈ Icc (0 : ℝ) 1, ContDiffAt ℝ 2 f t) :
+    (fun t ↦ f |t| - (f 0 - -deriv f 0 * |t|)) =o[𝓝 0] (fun t ↦ t) ∧
+      ContDiffOn ℝ 2 (fun t ↦ f |t|) (Ioc 0 1) ∧
+      ∃ M, ∀ t ∈ Ioc (0 : ℝ) 1, |iteratedDerivWithin 2 (fun t ↦ f |t|) (Ioc 0 1) t| ≤ M := by
+  have heq : Set.EqOn (fun t ↦ f |t|) f (Ioc 0 1) := fun t ht ↦ congrArg f (abs_of_pos ht.1)
+  have h : ContDiffOn ℝ 2 f (Icc 0 1) := fun t ht ↦ (hf t ht).contDiffWithinAt
+  refine ⟨?_, (h.mono Set.Ioc_subset_Icc_self).congr heq, ?_⟩
+  · have h := ((hf 0 (by simp)).differentiableAt two_ne_zero).hasDerivAt.isLittleO
+    have habs : Tendsto (fun t : ℝ ↦ |t|) (𝓝 0) (𝓝 0) := by
+      simpa using (continuous_abs (G := ℝ)).tendsto 0
+    refine ((h.comp_tendsto habs).congr (fun t ↦ ?_) fun t ↦ ?_).of_abs_right
+    · simp only [Function.comp_apply, sub_zero, smul_eq_mul]
+      ring
+    · simp
+  · obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
+      (h.continuousOn_iteratedDerivWithin (m := 2) le_rfl (uniqueDiffOn_Icc zero_lt_one))
+    refine ⟨M, fun t ht ↦ ?_⟩
+    have ht' := Set.Ioc_subset_Icc_self ht
+    specialize hM t ht'
+    rw [iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Icc zero_lt_one) (hf t ht') ht'] at hM
+    rw [iteratedDerivWithin_congr heq ht,
+      iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Ioc 0 1) (hf t ht') ht]
+    exact hM
 
 end TauCeti

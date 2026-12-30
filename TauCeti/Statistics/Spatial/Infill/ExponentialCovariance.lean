@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.RandomField.GaussianField.Law
 public import TauCeti.Statistics.Spatial.Infill.Microergodic
-import TauCeti.Analysis.PositiveDefinite.CondNegDef
+import TauCeti.Analysis.PositiveDefinite.Kernel.NormRpow.Basic
 import TauCeti.Statistics.Spatial.Infill.SlopeOrthogonality
 
 /-!
@@ -15,19 +15,20 @@ import TauCeti.Statistics.Spatial.Infill.SlopeOrthogonality
 
 The exponential covariance `σ² exp (-α |t|)` on the line has variance `σ²` and one-sided derivative
 `-σ² α` at `0`. Two stationary Gaussian laws with exponential covariances and different products
-`σ² α` are mutually singular on every index set that contains an interval of positive length. So
-the product `σ² α` can be told from a single path on a bounded interval: it is microergodic, for
-the family with parameters mean, variance and decay rate.
+`σ² α` are mutually singular on every index set that contains an interval of positive length. A
+single path thus distinguishes any given pair with different products almost surely. This is
+microergodicity of `σ² α` for the family with parameters mean, variance and decay rate.
 
 ## Main results
 
-* `TauCeti.posSemidef_mul_exp_neg_mul_abs_sub`: the exponential covariance is positive semidefinite.
 * `TauCeti.gaussianFieldLaw_exponential_mutuallySingular`: the laws are mutually singular when
   `σ₀² α₀ ≠ σ₁² α₁`.
 * `TauCeti.isMicroergodic_exponentialCovariance`: `σ² α` is microergodic.
 
 ## References
 
+* B. Braams stated `gaussianFieldLaw_exponential` without proof in
+  `MSSS/Geostatistics/Equivalence.lean` of `lean-MSSS`. We prove its orthogonality part here.
 * M. L. Stein, *Interpolation of Spatial Data: Some Theory for Kriging*, Springer Series in
   Statistics, Springer, 1999, §4.2, p. 122, and §6.2, p. 163.
 * H. Zhang, Inconsistent estimation and asymptotically equal interpolations in model-based
@@ -40,13 +41,6 @@ open MeasureTheory Set
 open scoped NNReal
 
 namespace TauCeti
-
-/-- The exponential covariance `σ² exp (-α |s - t|)` is positive semidefinite for `σ², α ≥ 0`. -/
-theorem posSemidef_mul_exp_neg_mul_abs_sub {σsq α : ℝ} (hσ : 0 ≤ σsq) (hα : 0 ≤ α) :
-    (Matrix.of fun s t : ℝ ↦ σsq * Real.exp (-α * |s - t|)).PosSemidef := by
-  convert (posSemidef_exp_neg_mul_norm_sub_rpow (E := ℝ) hα zero_le_one one_le_two).smul hσ using 1
-  ext s t
-  simp
 
 /-- **Exponential covariances with different `σ² α` give orthogonal laws.** Let `S` be a set of real
 numbers that contains an interval of positive length. If `σ₀² α₀ ≠ σ₁² α₁`, the Gaussian laws on
