@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.IsGaloisGroup.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Norm.Defs
@@ -17,11 +17,12 @@ import Mathlib.FieldTheory.Normal.Closure
 import Mathlib.GroupTheory.Nilpotent
 import Mathlib.RingTheory.Localization.NormTrace
 import Mathlib.RingTheory.Norm.Transitivity
+import TauCeti.FieldTheory.Galois.Trace
 import TauCeti.FieldTheory.IsAlgClosed.Basic
-import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Invariant
 import TauCeti.RingTheory.DiscreteValuationRing.Norm
+import TauCeti.RingTheory.Henselian.Integral
 import TauCeti.RingTheory.Invariant.Finite
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.LocalRing.ResidueField.Instances
@@ -32,14 +33,14 @@ import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 import TauCeti.RingTheory.Trace.Quotient
 
 /-!
-# The norm over a complete discrete valuation ring with algebraically closed residue field
+# The norm over a henselian discrete valuation ring with algebraically closed residue field
 
-Let `A` be a complete discrete valuation ring with algebraically closed residue field, and let `B`
+Let `A` be a henselian discrete valuation ring with algebraically closed residue field, and let `B`
 be a discrete valuation ring with a finite Galois group `G` over `A`. Then `B` is finite and free
 over `A`, and the norm `B → A` is surjective: every element of `A` is a norm. Typical examples of
 `A` are the ring of Witt vectors of an algebraically closed field of characteristic `p`, and the
-valuation ring of the completion of the maximal unramified extension of a local field. No hypothesis
-is made on the residue characteristic.
+valuation rings of the maximal unramified extension of a local field and of its completion. No
+hypothesis is made on the residue characteristic.
 
 The extension is totally ramified, so the norm of a uniformizer `ϖ` of `B` is a uniformizer `π` of
 `A`, and it is enough to reach the units of `A`.
@@ -51,7 +52,9 @@ contains `ℓ`th roots. For `n ≥ 1` we look for `z ∈ 𝔪_B ^ n` such that
 
 with `α` or `β` a unit. The equation `α u + β u ^ ℓ = c` can then be solved in the residue field for
 every `c`, so that every element of `1 + 𝔪_A ^ n` is a norm from `1 + 𝔪_B ^ n` modulo
-`1 + 𝔪_A ^ (n + 1)`, and successive approximation finishes the proof. By the expansion
+`1 + 𝔪_A ^ (n + 1)`. Therefore every unit of `A` is a norm modulo every power of `𝔪_A`. The trace of
+`B` over `A` is not identically zero, so that such a unit is a norm by Newton's lemma
+(`TauCeti.Algebra.exists_norm_eq_of_forall_exists_norm_sub_mem`). By the expansion
 `N(1 + x) = 1 + Tr(x) + Tr(y) + N(x)` of `IsGaloisGroup.exists_norm_one_add_eq`, with `y` twice as
 deep as `x`, one may take `z = ϖ ^ n` if `Tr(𝔪_B ^ n) ⊆ 𝔪_A ^ (n + 1)`, and otherwise an element of
 `𝔪_B ^ m` whose trace is not in `𝔪_A ^ (n + 1)`, for the largest `m` for which there is one. Working
@@ -64,9 +67,9 @@ is a norm from `B` to the ring `B ^ S` of invariants, so `a ^ [G : S]` is a norm
 The indices of the Sylow subgroups have no common divisor.
 
 *Fields.* Let `K` be the fraction field of `A`. The integral closure of `A` in a finite extension of
-`K` is again a complete discrete valuation ring with algebraically closed residue field. So the norm
-of every finite separable extension `L/K` is surjective, and so is that of every finite separable
-extension of a finite extension of `K`.
+`K` is again a henselian discrete valuation ring with algebraically closed residue field. So the
+norm of every finite separable extension `L/K` is surjective, and so is that of every finite
+separable extension of a finite extension of `K`.
 
 ## Main results
 
@@ -204,31 +207,40 @@ private theorem norm_surjective_of_forall_isUnit
   obtain ⟨b, hb⟩ := H u u.isUnit
   exact ⟨b * ϖ ^ n, by rw [map_mul, map_pow, hb]⟩
 
-variable [IsAdicComplete (maximalIdeal A) A]
-
-/-- The norm is surjective if the Galois group has prime order. -/
-private theorem norm_surjective_of_prime_card (hG : (Nat.card G).Prime) :
-    Function.Surjective (Algebra.norm A : B → A) := by
-  refine norm_surjective_of_forall_isUnit fun a ha ↦
-    Algebra.exists_norm_eq_of_forall_exists_sub_mem ?_ fun n b hb ↦ ?_
-  · -- The case `n = 0` of the correction step.
-    obtain ⟨x, -, hx⟩ := exists_norm_one_add_sub_mem (A := A) (B := B) G hG (n := 0) (c := a - 1)
-      (by simp)
-    exact ⟨1 + x, by simpa using hx⟩
-  · -- Multiply `b` by a suitable `1 + x` to improve the approximation.
+/-- **Approximation by norms.** If the Galois group has prime order, then every unit of `A` is a
+norm modulo every power of the maximal ideal. -/
+private theorem exists_norm_sub_mem (hG : (Nat.card G).Prime) {a : A} (ha : IsUnit a) (n : ℕ) :
+    ∃ b : B, Algebra.norm A b - a ∈ maximalIdeal A ^ n := by
+  induction n with
+  | zero => exact ⟨1, by simp⟩
+  | succ n ih =>
+    -- Write `a = N(b) (1 + c)`, and multiply `b` by some `1 + x` whose norm is close to `1 + c`.
+    obtain ⟨b, hb⟩ := ih
+    rcases n.eq_zero_or_pos with rfl | hn
+    · obtain ⟨x, -, hx⟩ := exists_norm_one_add_sub_mem (A := A) (B := B) G hG (n := 0) (c := a - 1)
+        (by simp)
+      exact ⟨1 + x, by simpa using hx⟩
     obtain ⟨v, hv⟩ : IsUnit (Algebra.norm A b) := by
       rw [← residue_ne_zero_iff_isUnit] at ha ⊢
       rwa [sub_eq_zero.1 ((map_sub _ _ _).symm.trans
-        ((residue_eq_zero_iff _).2 (Ideal.pow_le_self n.succ_ne_zero hb)))]
-    obtain ⟨x, hx, h⟩ := exists_norm_one_add_sub_mem (A := A) (B := B) G hG (n := n + 1)
+        ((residue_eq_zero_iff _).2 (Ideal.pow_le_self hn.ne' hb)))]
+    obtain ⟨x, -, h⟩ := exists_norm_one_add_sub_mem (A := A) (B := B) G hG (n := n)
       (c := ↑v⁻¹ * (a - Algebra.norm A b))
       (Ideal.mul_mem_left _ _ (by rw [← neg_sub]; exact neg_mem hb))
-    refine ⟨b * (1 + x), ?_, ?_⟩
-    · convert Ideal.mul_mem_left _ (Algebra.norm A b) h using 1
-      rw [map_mul, ← hv]
-      linear_combination (a - v) * v.mul_inv
-    · convert Ideal.mul_mem_left _ b hx using 1
-      ring
+    refine ⟨b * (1 + x), ?_⟩
+    convert Ideal.mul_mem_left _ (Algebra.norm A b) h using 1
+    rw [map_mul, ← hv]
+    linear_combination (a - v) * v.mul_inv
+
+variable [HenselianLocalRing A]
+
+/-- The norm is surjective if the Galois group has prime order. -/
+private theorem norm_surjective_of_prime_card (hG : (Nat.card G).Prime) :
+    Function.Surjective (Algebra.norm A : B → A) :=
+  have : Finite G := Nat.finite_of_card_ne_zero hG.ne_zero
+  norm_surjective_of_forall_isUnit fun _ ha ↦
+    Algebra.exists_norm_eq_of_forall_exists_norm_sub_mem (IsGaloisGroup.trace_ne_zero G A B)
+      (exists_norm_sub_mem G hG ha)
 
 variable (A B) in
 omit [Module.Free A B] [IsGaloisGroup G A B] in
@@ -237,11 +249,11 @@ private theorem fixedPoints_subalgebra_aux [SMulCommClass G A B] [Finite G] (H :
     Module.Finite A (FixedPoints.subalgebra A B H) ∧
       Module.Finite (FixedPoints.subalgebra A B H) B ∧
       IsAlgClosed (ResidueField (FixedPoints.subalgebra A B H)) ∧
-      IsAdicComplete (maximalIdeal (FixedPoints.subalgebra A B H)) (FixedPoints.subalgebra A B H) :=
+      HenselianLocalRing (FixedPoints.subalgebra A B H) :=
   have : Module.Finite A (FixedPoints.subalgebra A B H) :=
     .of_injective (FixedPoints.subalgebra A B H).val.toLinearMap Subtype.val_injective
   ⟨this, .of_restrictScalars_finite A _ B, IsLocalRing.isAlgClosed_residueField_of_isIntegral A _,
-    .of_finite_of_isLocalRing A _⟩
+    TauCeti.HenselianLocalRing.of_isIntegral A _⟩
 
 /-- The norm is surjective if the Galois group is nilpotent. -/
 private theorem norm_surjective_of_isNilpotent [Finite G] [Group.IsNilpotent G] :
@@ -274,7 +286,7 @@ private theorem norm_surjective_of_isNilpotent [Finite G] [Group.IsNilpotent G] 
 
 omit [Module.Finite A B] [Module.Free A B] in
 include G in
-/-- **Surjectivity of the norm.** Let `A` be a complete discrete valuation ring with algebraically
+/-- **Surjectivity of the norm.** Let `A` be a henselian discrete valuation ring with algebraically
 closed residue field, and `B` a discrete valuation ring with a finite Galois group over `A`. Then
 every element of `A` is the norm of an element of `B`. -/
 theorem norm_surjective_of_isAlgClosed_residueField [Finite G] :
@@ -325,19 +337,17 @@ end TauCeti.IsDiscreteValuationRing
 namespace TauCeti
 
 variable (R K L : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-  [IsAdicComplete (maximalIdeal R) R] [IsAlgClosed (ResidueField R)] [Field K] [Algebra R K]
+  [HenselianLocalRing R] [IsAlgClosed (ResidueField R)] [Field K] [Algebra R K]
   [IsFractionRing R K] [Field L] [Algebra K L] [FiniteDimensional K L]
 
 /-- The hypotheses on `R` pass to its integral closure in a finite extension of `K`. -/
 private theorem integralClosure_aux [Algebra R L] [IsScalarTower R K L] :
     ∃ _ : IsDiscreteValuationRing (integralClosure R L),
-      Module.Finite R (integralClosure R L) ∧ IsFractionRing (integralClosure R L) L ∧
-      IsAlgClosed (ResidueField (integralClosure R L)) ∧
-      IsAdicComplete (maximalIdeal (integralClosure R L)) (integralClosure R L) :=
+      IsFractionRing (integralClosure R L) L ∧
+      IsAlgClosed (ResidueField (integralClosure R L)) :=
   have := integralClosure.isDiscreteValuationRing R K L
-  have := IsIntegralClosure.finite_of_isAdicComplete R K L (integralClosure R L)
-  ⟨‹_›, this, integralClosure.isFractionRing_of_finite_extension K L,
-    IsLocalRing.isAlgClosed_residueField_of_isIntegral R _, .of_finite_of_isLocalRing R _⟩
+  ⟨‹_›, integralClosure.isFractionRing_of_finite_extension K L,
+    IsLocalRing.isAlgClosed_residueField_of_isIntegral R _⟩
 
 include R in
 /-- The norm of a finite Galois extension is surjective. -/
@@ -345,8 +355,10 @@ private theorem norm_surjective_of_isGalois [IsGalois K L] :
     Function.Surjective (Algebra.norm K : L → K) := by
   let : Algebra R L := .compHom L (algebraMap R K)
   have : IsScalarTower R K L := .of_algebraMap_eq' rfl
-  obtain ⟨_, _, _, _, _⟩ := integralClosure_aux R K L
-  have := IsIntegralClosure.free_of_isAdicComplete R K L (integralClosure R L)
+  obtain ⟨_, _, _⟩ := integralClosure_aux R K L
+  have : Module.IsTorsionFree R L := .trans_faithfulSMul R K L
+  have := IsIntegralClosure.finite R K L (integralClosure R L)
+  have := IsIntegralClosure.module_free R K L (integralClosure R L)
   have : IsGaloisGroup Gal(L/K) R (integralClosure R L) := .of_isFractionRing _ R _ K L
   have hR := IsDiscreteValuationRing.norm_surjective_of_isAlgClosed_residueField
     (A := R) (B := integralClosure R L) Gal(L/K)
@@ -365,7 +377,7 @@ private theorem norm_surjective_of_isGalois [IsGalois K L] :
 
 include R in
 /-- **Every element is a norm from every finite separable extension**, for the fraction field `K` of
-a complete discrete valuation ring with algebraically closed residue field. -/
+a henselian discrete valuation ring with algebraically closed residue field. -/
 theorem norm_surjective_of_isAlgClosed_residueField [Algebra.IsSeparable K L] :
     Function.Surjective (Algebra.norm K : L → K) := by
   -- It is enough to treat the normal closure of `L`.
@@ -376,7 +388,7 @@ theorem norm_surjective_of_isAlgClosed_residueField [Algebra.IsSeparable K L] :
 
 include R K in
 /-- **Every element of a finite extension `L/K` is a norm from every finite separable extension
-`M/L`.** The field `L` is again the fraction field of a complete discrete valuation ring with
+`M/L`.** The field `L` is again the fraction field of a henselian discrete valuation ring with
 algebraically closed residue field, the integral closure of `R`. The extension `L/K` need not be
 separable. -/
 theorem norm_surjective_of_isAlgClosed_residueField_of_tower (M : Type*) [Field M]
@@ -384,7 +396,7 @@ theorem norm_surjective_of_isAlgClosed_residueField_of_tower (M : Type*) [Field 
     Function.Surjective (Algebra.norm L : M → L) := by
   let : Algebra R L := .compHom L (algebraMap R K)
   have : IsScalarTower R K L := .of_algebraMap_eq' rfl
-  obtain ⟨_, _, _, _, _⟩ := integralClosure_aux R K L
+  obtain ⟨_, _, _⟩ := integralClosure_aux R K L
   exact norm_surjective_of_isAlgClosed_residueField (integralClosure R L) L M
 
 end TauCeti

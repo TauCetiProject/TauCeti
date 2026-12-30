@@ -16,6 +16,7 @@ import TauCeti.FieldTheory.Galois.Cyclic
 import Mathlib.RingTheory.Localization.NormTrace
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
+import TauCeti.RingTheory.Trace.Localization
 
 /-!
 # Sums and products of Galois automorphisms: the trace and the norm
@@ -31,6 +32,7 @@ a tower `K ⊆ L ⊆ M`.
 * `IsGaloisGroup.algebraMap_trace_eq_sum`, `IsGaloisGroup.algebraMap_norm_eq_prod`: for a finite
   Galois group `G` of a free extension `B/A` of domains, the trace of `x` is the sum, and the norm
   of `x` is the product, of the `g • x` over `g : G`.
+* `IsGaloisGroup.trace_ne_zero`: the trace of such an extension is not identically zero.
 * `AlgEquiv.algebraMap_trace_eq_sum_pow_of_orderOf_eq_finrank`: the trace of an element in a finite
   cyclic Galois extension is the sum of the powers of a generator;
   `AlgEquiv.algebraMap_norm_eq_prod_pow_of_orderOf_eq_finrank` is the product formula for the norm.
@@ -65,7 +67,7 @@ variable (G A : Type*) {B : Type*} [Group G] [CommRing A] [CommRing B] [IsDomain
 attribute [local instance] FractionRing.liftAlgebra
 
 omit [Fintype G] in
-/-- The passage to fraction fields in the next two theorems: `B` is finite over `A`, the extension
+/-- The passage to fraction fields in the theorems below: `B` is finite over `A`, the extension
 of fraction fields is Galois, and `G` is its Galois group, compatibly with the action on `B`. -/
 private theorem fractionRing_aux [Finite G] [IsDomain A] :
     Module.Finite A B ∧ IsGalois (FractionRing A) (FractionRing B) ∧
@@ -102,6 +104,17 @@ theorem algebraMap_norm_eq_prod (x : B) :
     ← Algebra.norm_localization A (nonZeroDivisors A) (Sₘ := FractionRing B),
     Algebra.norm_eq_prod_automorphisms, map_prod]
   exact (Fintype.prod_equiv e _ _ fun g ↦ (he g x).symm).symm
+
+omit [Fintype G] in
+variable (B) in
+include G in
+/-- The trace of a free extension `B/A` of domains with a finite Galois group is not identically
+zero. This is `Algebra.trace_ne_zero_of_isSeparable_fractionRing` for an abstract Galois group: the
+extension of fraction fields is Galois, hence separable. -/
+theorem trace_ne_zero [Finite G] : Algebra.trace A B ≠ 0 := by
+  have := IsDomain.of_faithfulSMul A B
+  obtain ⟨_, _, -⟩ := fractionRing_aux G A (B := B)
+  exact Algebra.trace_ne_zero_of_isSeparable_fractionRing A B (FractionRing A) (FractionRing B)
 
 end IsGaloisGroup
 
