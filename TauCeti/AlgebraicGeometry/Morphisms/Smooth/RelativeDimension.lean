@@ -199,7 +199,8 @@ theorem topologicalKrullDim_eq_of_smoothOfRelativeDimension [Nonempty X]
 
 /-- On a smooth scheme over a field of dimension less than `m`, every point has an affine
 neighborhood whose structure map is standard smooth of some relative dimension `n < m`. -/
-theorem _root_.AlgebraicGeometry.Scheme.Hom.exists_affine_isStandardSmoothOfRelativeDimension_lt_of_smooth
+theorem
+  _root_.AlgebraicGeometry.Scheme.Hom.exists_affine_isStandardSmoothOfRelativeDimension_lt_of_smooth
     [Smooth f] {m : ℕ}
     (hdim : topologicalKrullDim X < m) (x : X) :
     ∃ (V : X.Opens) (_ : IsAffineOpen V), x ∈ V ∧ ∃ n : ℕ, n < m ∧
