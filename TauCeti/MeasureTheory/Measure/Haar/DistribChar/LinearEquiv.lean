@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence.Determinant
 public import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.Matrix

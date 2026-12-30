@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Quotient
 public import TauCeti.MeasureTheory.Measure.Haar.DistribChar.AbsDet
 public import TauCeti.RepresentationTheory.Whittaker.Function
 

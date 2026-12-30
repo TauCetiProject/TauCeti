@@ -31,7 +31,6 @@ matrices whose entries above the diagonal are supported on a prescribed set of p
 ## Main declarations
 
 * `TauCeti.upperUnitriangularGroup`: the subgroup `Uₙ(R)` of `GLₙ(R)`.
-* `TauCeti.UpperUnitriangularQuotient`: the quotient `Uₙ(R) \ GLₙ(R)`.
 * `TauCeti.UpperUnitriangularGroup.ext`: upper-unitriangular group elements are determined
   by their entries strictly above the diagonal.
 * `TauCeti.UpperUnitriangularGroup.mul_apply_of_lt`: the entries strictly above the diagonal of
@@ -39,8 +38,6 @@ matrices whose entries above the diagonal are supported on a prescribed set of p
 * `TauCeti.UpperUnitriangularGroup.mul_apply_of_covBy`: for a covering pair `i ⋖ j`, the
   `(i, j)` entry of a product is the sum of the entries of the factors;
   `TauCeti.UpperUnitriangularGroup.inv_apply_of_covBy` is the corresponding inverse entry.
-* `TauCeti.UpperUnitriangularGroup.row_coe_mul_of_isTop`: left multiplication by an element of
-  `Uₙ(R)` keeps the last row.
 * `TauCeti.UpperUnitriangularGroup.map`: base change along a ring homomorphism.
 * `OrderIso.reindexUpperUnitriangularGroup`: order-preserving reindexing as a group isomorphism.
 * `TauCeti.UpperUnitriangularGroup.isUnipotent_toLin`: the natural representation of every
@@ -135,12 +132,6 @@ def upperUnitriangularGroup : Subgroup (GL m R) where
   inv_mem' := by
     intro g hg
     exact hg.units_inv g
-
-/-- The quotient `Uₘ(R) \ GLₘ(R)`: the orbits of the upper-unitriangular matrices acting by left
-multiplication. `GLₘ(R)` acts on it by right translation, `U x ↦ U (x g)`, written
-`MulOpposite.op g • q`. -/
-abbrev UpperUnitriangularQuotient : Type _ :=
-  MulAction.orbitRel.Quotient (upperUnitriangularGroup m R) (GL m R)
 
 end Ring
 
@@ -277,13 +268,6 @@ theorem coe_mulVec_apply_of_isTop (g : upperUnitriangularGroup m R) (v : m → R
   · rw [apply_diag, Matrix.one_apply_eq]
   · rw [isUpperTriangular g ((hj k).lt_of_ne hk), Matrix.one_apply_ne hk.symm]
 
-/-- Left multiplication by an element of `Uₙ(R)` does not change the row at a greatest index. -/
-theorem row_coe_mul_of_isTop {n : Type*} (g : upperUnitriangularGroup m R) (X : Matrix m n R)
-    {j : m} (hj : IsTop j) : (((g : GL m R) : Matrix m m R) * X).row j = X.row j := by
-  funext k
-  rw [Matrix.row_apply, Matrix.row_apply, ← Matrix.col_apply (_ * X), Matrix.col_mul_eq_mulVec_col,
-    coe_mulVec_apply_of_isTop g _ hj, Matrix.col_apply]
-
 end Ring
 
 section CommRing
@@ -336,19 +320,6 @@ theorem isUnipotent_toLin (g : upperUnitriangularGroup m R) :
 end CommRing
 
 end UpperUnitriangularGroup
-
-/-- If `m` has at most one element, then `Uₘ(R)` is trivial, and the representative of a coset is
-its only element. -/
-@[simp]
-theorem UpperUnitriangularQuotient.out_mk_of_subsingleton {m R : Type*} [Fintype m]
-    [LinearOrder m] [Subsingleton m] [Ring R] (g : GL m R) :
-    (Quotient.mk _ g : UpperUnitriangularQuotient m R).out = g := by
-  obtain ⟨u, hu⟩ := MulAction.orbitRel_apply.1
-    (Quotient.mk_out (s := MulAction.orbitRel (upperUnitriangularGroup m R) (GL m R)) g)
-  have hu₁ : u = 1 :=
-    UpperUnitriangularGroup.ext fun i j hij ↦ absurd (Subsingleton.elim i j) hij.ne
-  rw [← hu, hu₁]
-  exact one_smul _ g
 
 /-! ### Coordinates on the upper-unitriangular group -/
 

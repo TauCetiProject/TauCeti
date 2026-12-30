@@ -9,8 +9,6 @@ module
 -- `Fin n → R`, hence the characters of `Uₙ₊₁(R)`; `RCLike` occurs in the statements of the
 -- finite-ring section.
 public import TauCeti.Analysis.Fourier.FiniteAbelian.PontryaginDuality
--- `stabilizeGL` occurs in the statements about the characters of `Uₘ₊₁(R)` inside `Uₙ₊₁(R)`.
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable
 -- `diagGLConj` occurs in the statements about conjugation by the diagonal torus, and with it
 -- `superdiagonalSubgroup` and `transvection`, which occur in the statements.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
@@ -79,8 +77,6 @@ yields a primitive additive character when `n ≥ 1`, and `U₁(F)` is trivial.
 * `TauCeti.UpperUnitriangularGroup.exists_comp_diagGLConj_eq_of_isRegularChar`: over a finite
   field with values in an `RCLike` field, the diagonal torus permutes the regular characters
   transitively.
-* `TauCeti.UpperUnitriangularGroup.adjacentChar_stabilizeGL`: the restriction of a character along
-  the embedding `u ↦ diag(u, 1)` of `Uₘ₊₁(R)` in `Uₙ₊₁(R)`.
 
 ## Implementation notes
 
@@ -141,24 +137,6 @@ theorem adjacentChar_transvection (ψ : AddChar R M) (a : Fin n → R) (i : Fin 
       hk.symm (Fin.castSucc_injective _ (congrArg Prod.fst h))
     rw [← toAdd_adjacentHom_apply, adjacentHom_transvection]
     simp [hne]
-
-/-- The character of `Uₙ₊₁(R)` with coefficients `a₀, …, aₙ₋₁` restricts to the character of
-`Uₘ₊₁(R)`, embedded by `u ↦ diag(u, 1)`, with coefficients `a₀, …, aₘ₋₁`. -/
-theorem adjacentChar_stabilizeGL {m : ℕ} (h : m + 1 ≤ n + 1) (ψ : AddChar R M) (a : Fin n → R)
-    (u : upperUnitriangularGroup (Fin (m + 1)) R) :
-    adjacentChar ψ a ⟨stabilizeGL R h u, stabilizeGL_mem_upperUnitriangularGroup h u.property⟩ =
-      adjacentChar ψ (a ∘ Fin.castLE (Nat.le_of_succ_le_succ h)) u := by
-  rw [adjacentChar_apply, adjacentChar_apply]
-  congr 1
-  rw [← Finset.sum_subset (Finset.subset_univ
-    (Finset.univ.map (Fin.castLEEmb (Nat.le_of_succ_le_succ h))))]
-  · rw [Finset.sum_map]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Fin.castLEEmb_apply, coe_stabilizeGL_apply, dite_eq_left (by simp)]
-    congr 2
-  · intro i _ hi
-    have hi' : ¬ (i : ℕ) < m := fun hlt ↦ hi (by simpa using ⟨⟨i, hlt⟩, rfl⟩)
-    simp [coe_stabilizeGL_apply, hi', one_apply_ne, i.castSucc_lt_succ.ne]
 
 end Ring
 
