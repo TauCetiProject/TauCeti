@@ -13,6 +13,7 @@ public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.GraphDirected.
 
 import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.Analysis.Matrix.Eigenvalues.Enumeration
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Comparison
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Irreducible
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.NeumannSeries
@@ -40,7 +41,10 @@ Perron root of the matrix of edge counts is not `0`. The exponent is always nonn
 The graph need not be strongly connected. If all vertices are joined by walks with at least one
 edge, then the matrices `G.weightMatrix β` are irreducible
 (`TauCeti.GraphIFS.isIrreducible_weightMatrix_iff`), and the Perron root has an eigenvector with
-positive entries (`TauCeti.GraphIFS.exists_pos_mulVec_eq_perronRoot_smul`).
+positive entries (`TauCeti.GraphIFS.exists_pos_mulVec_eq_perronRoot_smul`). At the other extreme,
+if the vertices are linearly ordered and no edge goes from a vertex to a smaller one, then the
+matrices are upper triangular and the Perron root is the largest diagonal entry
+(`TauCeti.GraphIFS.perronRoot_eq_iSup_of_src_le_tgt`).
 
 ## References
 
@@ -189,6 +193,19 @@ theorem perronRoot_eq_sum_of_subsingleton [Subsingleton V] (β : ℝ) :
   have h : G.outEdges v = univ := eq_univ_of_forall fun e ↦ by
     simp [Subsingleton.elim (G.src e) v]
   simp [weightMatrix_mulVec_apply, h]
+
+/-- If the vertices are linearly ordered and no edge goes from a vertex to a smaller one, then the
+Perron root is the largest of the sums `∑ e, G.ratio e ^ β` over the loops `e` at one vertex. -/
+theorem perronRoot_eq_iSup_of_src_le_tgt [LinearOrder V] (h : ∀ e, G.src e ≤ G.tgt e) (β : ℝ) :
+    G.perronRoot β = ⨆ v, G.weightMatrix β v v := by
+  have hA : ((G.weightMatrix β).map (↑) : Matrix V V ℂ).IsUpperTriangular := fun u v huv ↦ by
+    have : ({e | G.src e = u ∧ G.tgt e = v} : Finset ι) = ∅ :=
+      filter_eq_empty_iff.2 fun e _ ⟨hu, hv⟩ ↦ (hu ▸ hv ▸ h e).not_gt huv
+    simp [this]
+  rw [perronRoot, hA.isEigenvalueEnumeration_diag.spectralRadius_eq_iSup,
+    ENNReal.toReal_iSup fun _ ↦ eNorm_ne_top]
+  exact iSup_congr fun v ↦ by
+    simp [-weightMatrix_apply, abs_of_nonneg (G.weightMatrix_nonneg β v v)]
 
 /-! ### Dependence on the exponent -/
 
