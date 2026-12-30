@@ -74,6 +74,7 @@ the identity and `f ∘ S` is the inverse.
   points are the actions of its powers; `AlgEquiv.iterate_mapValue` is the form for automorphisms.
 * `AlgEquiv.mapValueMulEquiv`: an isomorphism of value algebras induces an isomorphism of
   convolution monoids.
+* `AlgEquiv.mapValueMulAut`: the action of the automorphism group of the value algebra on points.
 * `AlgHom.piValueMulEquiv`: points valued in a product of commutative algebras are families of
   points valued in the factors.
 * `AlgHom.ofConv_convPow_id_apply`: the convolution powers of the identity of a commutative
@@ -365,6 +366,24 @@ lemma _root_.AlgEquiv.mapValueMulEquiv_apply (e : A ≃ₐ[R] B) (f : WithConv (
 @[simp]
 lemma _root_.AlgEquiv.mapValueMulEquiv_symm_apply (e : A ≃ₐ[R] B) (f : WithConv (H →ₐ[R] B)) :
     e.mapValueMulEquiv.symm f = mapValue (e.symm : B →ₐ[R] A) f := (rfl)
+
+variable (R H A) in
+/-- The automorphism group of a commutative `R`-algebra `A` acts on the convolution monoid of
+`A`-valued points by automorphisms, through the values. -/
+noncomputable def _root_.AlgEquiv.mapValueMulAut :
+    (A ≃ₐ[R] A) →* MulAut (WithConv (H →ₐ[R] A)) where
+  toFun σ := σ.mapValueMulEquiv
+  map_one' := by
+    ext g : 1
+    exact ofConv_injective (AlgHom.ext fun a ↦ by simp)
+  map_mul' σ τ := by
+    ext g : 1
+    exact ofConv_injective (AlgHom.ext fun a ↦ by simp)
+
+@[simp]
+lemma _root_.AlgEquiv.mapValueMulAut_apply_apply (σ : A ≃ₐ[R] A) (g : WithConv (H →ₐ[R] A)) :
+    AlgEquiv.mapValueMulAut R H A σ g = mapValue (σ : A →ₐ[R] A) g :=
+  σ.mapValueMulEquiv_apply g
 
 /-- The `n`-th convolution power of the identity of a commutative bialgebra `K` is the coordinate
 map of `x ↦ x ^ n` on points. -/
