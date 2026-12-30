@@ -30,7 +30,8 @@ local Jacquet–Langlands correspondence.
 
 ## Main results
 
-* `TauCeti.QuaternionAlgebra.isOpenQuotientMap_units_map_normFormMonoidHom_of_isNonarchimedeanLocalField`:
+*
+  `TauCeti.QuaternionAlgebra.isOpenQuotientMap_units_map_normFormMonoidHom_of_isNonarchimedeanLocalField`:
   the reduced norm on units is an open quotient map.
 * `TauCeti.QuaternionAlgebra.unitsHomEquivOfIsNonarchimedeanLocalField`: composition with the
   reduced norm is a bijection on continuous homomorphisms to a commutative monoid.

@@ -12,7 +12,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.Clopen
 import TauCeti.AlgebraicGeometry.Cohomology.Genus.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.Curves.Node.DeltaInvariant
 import TauCeti.AlgebraicGeometry.Curves.Node.Genus
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Integral
 
 /-!
 # The arithmetic genus of a prestable curve and its dual graph
