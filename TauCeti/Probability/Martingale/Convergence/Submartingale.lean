@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Probability.Martingale.Convergence
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # Convergence of submartingales along decreasing times
@@ -93,11 +94,9 @@ private theorem summable_integral_norm_gain (hX : Submartingale X ℱ μ) (hw : 
     refine integral_congr_ae ?_
     filter_upwards [hX.gain_nonneg hw k] with ω hω using Real.norm_of_nonneg hω
   obtain ⟨c, hc⟩ := hbdd
-  refine summable_of_sum_range_le (c := ∫ ω, X (w 0) ω ∂μ - c)
-    (fun k ↦ integral_nonneg fun _ ↦ norm_nonneg _) fun n ↦ ?_
-  simp_rw [hint]
-  rw [Finset.sum_range_sub']
-  exact sub_le_sub_left (hc ⟨n, rfl⟩) _
+  exact (TauCeti.summable_and_tsum_le_sub_of_add_le (e := fun n ↦ ∫ ω, X (w n) ω ∂μ)
+    (fun k ↦ integral_nonneg fun _ ↦ norm_nonneg _)
+    (fun k ↦ le_sub_iff_add_le'.1 (hint k).le) fun n ↦ hc ⟨n, rfl⟩).1
 
 /-- The series of the gains has an integrable sum, almost everywhere and in `L¹`. -/
 private theorem exists_hasSum_gain (hX : Submartingale X ℱ μ) (hw : Antitone w)
