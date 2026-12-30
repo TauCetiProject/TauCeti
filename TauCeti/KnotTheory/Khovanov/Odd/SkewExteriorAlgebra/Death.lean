@@ -44,6 +44,10 @@ left multiplication on such pairs. The hypothesis `p ^ 2 = 1` is needed: the rel
   circles.
 * `TauCeti.Khovanov.SkewExteriorAlgebra.death_map_some_mul_gen_none`: the right contraction differs
   from the left one by `p` to the superdegree.
+* `TauCeti.Khovanov.SkewExteriorAlgebra.death_mem_lengthGrading`,
+  `TauCeti.Khovanov.SkewExteriorAlgebra.death_mem_superGrading` and
+  `TauCeti.Khovanov.SkewExteriorAlgebra.death_mem_quantumGrading_piece`: the death lowers the length
+  by one, changes the superdegree by one and raises the quantum degree by one.
 * `TauCeti.Khovanov.SkewExteriorAlgebra.baseChangeEquiv_tmul_death`: the death commutes with
   extension of scalars.
 
@@ -296,6 +300,88 @@ theorem death_map_optionMap {T : Type*} (hp : p ^ 2 = 1) (g : S → T)
   obtain ⟨⟨u, v⟩, rfl⟩ := (optionEquivProd hp).symm.surjective x
   simp only [optionEquivProd_symm_apply, map_add, map_mul, map_gen, Option.map_none,
     map_optionMap_map_some, death_map_some, death_gen_none_mul_map_some, zero_add]
+
+/-! ### Degrees -/
+
+section Degrees
+
+open TauCeti.GradedAlgebra (mem_wordSpan_self wordSpan wordSpan_induction
+  wordSpan_zero_eq_span_one)
+
+/-- A monomial of `V(Option S)` has homogeneous coordinates: it is `ofPair p (y, z)` with `y` of
+the degree of the monomial, and with `z` zero or of that degree with the degree of the generator
+of `none` removed. -/
+private theorem exists_ofPair_eq_prod {Γ : Type*} [AddCommMonoid Γ] (deg : Option S → Γ)
+    (l : List (Option S)) :
+    ∃ y z, ofPair p (y, z) = (l.map (gen R p)).prod ∧
+      y ∈ wordSpan R (gen R p) (fun s ↦ deg (some s)) (l.map deg).sum ∧
+      (z = 0 ∨ ∃ n, (l.map deg).sum = deg none + n ∧
+        z ∈ wordSpan R (gen R p) (fun s ↦ deg (some s)) n) := by
+  induction l with
+  | nil => exact ⟨1, 0, by simp [ofPair_apply], SetLike.one_mem_graded _, .inl rfl⟩
+  | cons i l ih =>
+    obtain ⟨y, z, h, hy, hz⟩ := ih
+    simp only [List.map_cons, List.prod_cons, List.sum_cons, ← h, gen_mul_ofPair]
+    cases i with
+    | none => exact ⟨0, y, by rw [pairOp_none], zero_mem _, .inr ⟨_, rfl, hy⟩⟩
+    | some s =>
+      have hs := mem_wordSpan_self (R := R) (gen R p) (fun s ↦ deg (some s)) s
+      refine ⟨_, _, by rw [pairOp_some], SetLike.mul_mem_graded hs hy, ?_⟩
+      obtain rfl | ⟨n, hn, hz⟩ := hz
+      · simp
+      · exact .inr ⟨_, by rw [hn, add_left_comm],
+          Submodule.smul_mem _ _ (SetLike.mul_mem_graded hs hz)⟩
+
+/-- For any degrees of the generators in a cancellative commutative monoid, the death lowers the
+degree by the degree of the generator of the dying circle. -/
+theorem death_mem_wordSpan {Γ : Type*} [AddCancelCommMonoid Γ] (hp : p ^ 2 = 1)
+    {deg : Option S → Γ} {n : Γ} {x : SkewExteriorAlgebra R p (Option S)}
+    (hx : x ∈ wordSpan R (gen R p) deg (deg none + n)) :
+    death hp x ∈ wordSpan R (gen R p) (fun s ↦ deg (some s)) n := by
+  induction hx using wordSpan_induction with
+  | word l hl =>
+    obtain ⟨y, z, h, -, hz⟩ := exists_ofPair_eq_prod (R := R) (p := p) deg l
+    rw [← h, ofPair_apply, death_map_some_add_gen_none_mul]
+    obtain rfl | ⟨m, hm, hz⟩ := hz
+    · exact zero_mem _
+    · rwa [add_left_cancel (hl.symm.trans hm)]
+  | zero => simp
+  | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
+  | smul r x _ hx => rw [map_smul]; exact Submodule.smul_mem _ r hx
+
+/-- The death lowers the length by one. In length zero it vanishes, by `death_algebraMap`. -/
+theorem death_mem_lengthGrading (hp : p ^ 2 = 1) {n : ℕ} {x : SkewExteriorAlgebra R p (Option S)}
+    (hx : x ∈ lengthGrading R p (Option S) (n + 1)) : death hp x ∈ lengthGrading R p S n := by
+  rw [add_comm] at hx
+  exact death_mem_wordSpan hp hx
+
+/-- The death changes the superdegree by one. -/
+theorem death_mem_superGrading (hp : p ^ 2 = 1) {k : ZMod 2}
+    {x : SkewExteriorAlgebra R p (Option S)} (hx : x ∈ superGrading R p (Option S) k) :
+    death hp x ∈ superGrading R p S (k + 1) := by
+  have hk : k = 1 + (k + 1) := by rw [add_left_comm, CharTwo.add_self_eq_zero, add_zero]
+  rw [hk] at hx
+  exact death_mem_wordSpan hp hx
+
+/-- The death raises the quantum degree by one. -/
+theorem death_mem_quantumGrading_piece [Fintype S] (hp : p ^ 2 = 1) {j : ℤ}
+    {x : SkewExteriorAlgebra R p (Option S)} (hx : x ∈ (quantumGrading R p (Option S)).piece j) :
+    death hp x ∈ (quantumGrading R p S).piece (j + 1) := by
+  rw [quantumGrading_piece] at hx
+  refine coarsenGrading_induction hx (fun b hb y hy ↦ ?_) (by simp) fun y z hy hz ↦ by
+    rw [map_add]; exact add_mem hy hz
+  cases b with
+  | zero =>
+    -- An element of length zero is a scalar, which the death kills.
+    obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.1
+      ((wordSpan_zero_eq_span_one R (by simp) (by simp)).le hy)
+    simp
+  | succ b =>
+    rw [← hb, show (Fintype.card (Option S) - 2 * (b + 1 : ℕ) + 1 : ℤ) = Fintype.card S - 2 * b by
+      rw [Fintype.card_option]; push_cast; ring, quantumGrading_piece_card_sub]
+    exact death_mem_lengthGrading hp hy
+
+end Degrees
 
 /-! ### Extension of scalars -/
 
