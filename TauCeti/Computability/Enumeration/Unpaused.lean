@@ -379,7 +379,7 @@ theorem exists_primrec_eval_entryAt_serializedStage :
   have hrec := TauCeti.recursiveIn₂_empty_iff.mp
     (recursiveIn_entryAt (A := fun c : Nat.Partrec.Code => serializedStage c.domStage)
       computable_serializedStage_domStage.computableIn)
-  exact ⟨Nat.Partrec.Code.specialize hrec, Nat.Partrec.Code.primrec_specialize hrec,
-    fun c n => by simpa using Nat.Partrec.Code.eval_specialize_nat hrec c n⟩
+  exact ⟨hrec.specialize, hrec.primrec_specialize,
+    fun c n => by simpa using hrec.eval_specialize_nat c n⟩
 
 end TauCeti.Enumeration

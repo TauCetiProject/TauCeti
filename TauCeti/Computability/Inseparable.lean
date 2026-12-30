@@ -9,6 +9,7 @@ public import Mathlib.Computability.PartrecCode
 public import Mathlib.Computability.RE
 import TauCeti.Computability.Enumeration.Domain
 import TauCeti.Computability.Partrec.Code
+import TauCeti.Computability.RE
 
 /-!
 # Computably inseparable sets
@@ -127,22 +128,13 @@ theorem disjoint_diagonalFiber {b b' : ℕ} (h : b ≠ b') :
 `b`. -/
 private theorem exists_computable_dom_eval_iff_mem_diagonalFiber :
     ∃ g : ℕ → Code, Computable g ∧ ∀ b e, ((g b).eval e).Dom ↔ e ∈ diagonalFiber b := by
-  -- on parameter `b` and input `e`, run `φ_e(e)` and halt with output `0` iff it returns `b`
-  let F : ℕ → ℕ →. ℕ := fun b e => ((Denumerable.ofNat Code e).eval e).bind
-    fun y => cond (y == b) (Part.some 0) Part.none
-  have hF : Partrec₂ F := by
-    refine Partrec.bind (Code.eval_part.comp
-      ((Primrec.ofNat Code).comp Primrec.snd).to_comp Computable.snd) ?_
-    exact Partrec.cond (Primrec.beq.comp Primrec.snd
-      (Primrec.fst.comp Primrec.fst)).to_comp
-      (Partrec.const' _) Partrec.none
-  refine ⟨Code.specialize hF, (Code.primrec_specialize hF).to_comp, fun b e => ?_⟩
-  rw [← Encodable.encode_nat e, Code.eval_specialize_nat, mem_diagonalFiber, Part.dom_iff_mem]
-  simp only [F, Part.mem_bind_iff]
-  constructor
-  · rintro ⟨_, y, hy, hb⟩
-    cases hyb : y == b <;> simp_all
-  · exact fun hb => ⟨0, b, hb, by simp⟩
+  have hre : REPred fun p : ℕ × ℕ =>
+      (p.2, p.1) ∈ (PFun.graph fun e : ℕ => (Denumerable.ofNat Code e).eval e) :=
+    (Code.partrec₂_eval_ofNat.comp Computable.id Computable.id).rePred_mem_graph.comp
+      (Computable.snd.pair Computable.fst)
+  refine ⟨hre.to₂.specialize, hre.to₂.primrec_specialize.to_comp, fun b e => ?_⟩
+  rw [← Encodable.encode_nat e, hre.to₂.eval_specialize]
+  simp [Part.assert, PFun.graph, mem_diagonalFiber]
 
 /-- A **c.e. index of the diagonal fiber** over `b`: a code whose domain is the set of indices `e`
 with `φ_e(e) = b`. It depends computably on `b`. -/

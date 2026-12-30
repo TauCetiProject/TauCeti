@@ -133,13 +133,13 @@ namespace Nat.Partrec.Code
 answers `0`, and if so it waits until `x` is enumerated into `W_{c₀}` or `W_{c₁}` and answers `1`
 or `0` accordingly. -/
 noncomputable def splitProgram (c₀ c₁ : Code) : TauCeti.Oracle.Single.Code :=
-  .comp (specialize TauCeti.partrec₂_splitSearch (c₀, c₁)).toSingleOracleCode
+  .comp (TauCeti.partrec₂_splitSearch.specialize (c₀, c₁)).toSingleOracleCode
     (.pair Code.id.toSingleOracleCode .oracle)
 
 /-- The splitting program is primitive recursive in the two codes. -/
 theorem primrec₂_splitProgram : Primrec₂ splitProgram :=
   TauCeti.Oracle.Single.Code.primrec₂_comp.comp
-    (primrec_toSingleOracleCode.comp (primrec_specialize TauCeti.partrec₂_splitSearch))
+    (primrec_toSingleOracleCode.comp TauCeti.partrec₂_splitSearch.primrec_specialize)
     (_root_.Primrec.const _)
 
 /-- **Uniform split reduction.** If the domains `W_{c₀}` and `W_{c₁}` of two codes are disjoint,
@@ -156,7 +156,7 @@ theorem eval_splitProgram {c₀ c₁ : Code}
   have henc (b : ℕ) : Nat.pair x b = encode (x, b) := by simp
   refine (Part.bind_some _ _).trans ?_
   rw [henc]
-  exact (eval_specialize_nat TauCeti.partrec₂_splitSearch (c₀, c₁) _).trans
+  exact (TauCeti.partrec₂_splitSearch.eval_specialize_nat (c₀, c₁) _).trans
     (TauCeti.splitSearch_indicator hd x)
 
 

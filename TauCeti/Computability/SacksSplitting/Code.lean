@@ -147,12 +147,12 @@ and `c₁`, `splitCode b c₀ c₁` searches for the least stage `s` at which it
 `halfStage c₀.domStage c₁.domStage b s`. Its domain is `splitHalf c₀.domStage c₁.domStage b` for
 every pair `(c₀, c₁)`. -/
 noncomputable def splitCode (b : Bool) (c₀ c₁ : Nat.Partrec.Code) : Nat.Partrec.Code :=
-  Nat.Partrec.Code.specialize partrec_splitCodeSearch.to₂ (b, c₀, c₁)
+  partrec_splitCodeSearch.to₂.specialize (b, c₀, c₁)
 
 /-- `splitCode` is primitive recursive uniformly in `(b, c₀, c₁)`. -/
 theorem primrec_splitCode :
     Primrec fun p : Bool × Nat.Partrec.Code × Nat.Partrec.Code => splitCode p.1 p.2.1 p.2.2 :=
-  Nat.Partrec.Code.primrec_specialize partrec_splitCodeSearch.to₂
+  partrec_splitCodeSearch.to₂.primrec_specialize
 
 /-- For each side `b`, `splitCode b` is a primitive recursive binary code operator. -/
 theorem primrec₂_splitCode (b : Bool) : Primrec₂ (splitCode b) :=
@@ -163,7 +163,7 @@ Sacks splitting of `c₀` against `c₁`. No hypothesis on `c₀` or `c₁` is n
 theorem dom_eval_splitCode {b : Bool} {c₀ c₁ : Nat.Partrec.Code} {x : ℕ} :
     ((splitCode b c₀ c₁).eval x).Dom ↔ x ∈ splitHalf c₀.domStage c₁.domStage b := by
   rw [show (splitCode b c₀ c₁).eval x = splitCodeSearch ((b, c₀, c₁), x) from
-    Nat.Partrec.Code.eval_specialize_nat partrec_splitCodeSearch.to₂ (b, c₀, c₁) x]
+    partrec_splitCodeSearch.to₂.eval_specialize_nat (b, c₀, c₁) x]
   simpa [splitCodeSearch] using
     Nat.rfind_dom (p := fun s => Part.some (decide (x ∈ halfStage c₀.domStage c₁.domStage b s)))
 

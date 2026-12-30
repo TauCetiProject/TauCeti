@@ -17,9 +17,8 @@ This file develops basic functorial and algebraic operations on descriptive tree
   image under `f : B → A` lies in `T`. It preserves well-foundedness, does not increase
   `Descriptive.Tree.rank` on well-founded trees, and preserves rank along surjective alphabet maps.
 * **Transport along an alphabet equivalence** (`Equiv.toOrderIsoTree e`): the order
-  isomorphism `tree A ≃o tree B` induced by `e : A ≃ B`, preserving bodies, well-foundedness,
-  and ranks. In particular, `Nat.pairEquiv.toOrderIsoTree` identifies trees on `ℕ × ℕ` with trees on
-  `ℕ`.
+  isomorphism `tree A ≃o tree B` induced by `e : A ≃ B`, preserving well-foundedness and ranks. In
+  particular, `Nat.pairEquiv.toOrderIsoTree` identifies trees on `ℕ × ℕ` with trees on `ℕ`.
 * **Synchronous product** (`Descriptive.Tree.prod S T`): the tree on `A × B` whose nodes are pairs
   of equal-length nodes from `S` and `T`, zipped together. It is well-founded exactly when at
   least one factor is.
@@ -106,13 +105,8 @@ theorem IsWellFounded.comap {T : tree A} (hT : IsWellFounded T) (f : B → A) :
 /-- Along a surjective alphabet map, `comap f T` is well-founded iff `T` is. -/
 theorem isWellFounded_comap_iff {f : B → A} (hf : Surjective f) {T : tree A} :
     IsWellFounded (comap f T) ↔ IsWellFounded T := by
-  refine ⟨fun h => ?_, fun h => h.comap f⟩
-  rw [isWellFounded_iff_body_eq_empty] at h ⊢
-  refine eq_empty_of_forall_notMem fun y hy => ?_
-  obtain ⟨x, rfl⟩ := hf.comp_left y
-  have hx : x ∈ body (comap f T) := mem_body_comap.2 hy
-  rw [h] at hx
-  exact hx
+  simp only [isWellFounded_iff_body_eq_empty, Set.eq_empty_iff_forall_notMem, mem_body_comap]
+  exact (hf.comp_left.forall (p := (· ∉ body T))).symm
 
 /-- Pulling back a well-founded tree does not increase its rank. -/
 theorem IsWellFounded.rank_comap_le {A B : Type u} {T : tree A} (hT : IsWellFounded T) (f : B → A) :
@@ -163,12 +157,12 @@ theorem _root_.Equiv.toOrderIsoTree_apply (e : A ≃ B) (T : tree A) :
 
 /-- Membership in `e.toOrderIsoTree T`. -/
 @[simp]
-theorem mem_toOrderIsoTree (e : A ≃ B) (T : tree A) (l : List B) :
+theorem _root_.Equiv.mem_toOrderIsoTree (e : A ≃ B) (T : tree A) (l : List B) :
     l ∈ e.toOrderIsoTree T ↔ l.map e.symm ∈ T :=
   Iff.rfl
 
 /-- A mapped list belongs to `e.toOrderIsoTree T` iff the original list belongs to `T`. -/
-theorem map_mem_toOrderIsoTree (e : A ≃ B) (T : tree A) (l : List A) :
+theorem _root_.Equiv.map_mem_toOrderIsoTree (e : A ≃ B) (T : tree A) (l : List A) :
     l.map e ∈ e.toOrderIsoTree T ↔ l ∈ T := by
   simp [List.map_map]
 
@@ -193,24 +187,19 @@ theorem _root_.Equiv.toOrderIsoTree_trans (e₁ : A ≃ B) (e₂ : B ≃ C) :
 
 /-- Taking a residual subtree commutes with `Equiv.toOrderIsoTree`. -/
 @[simp]
-theorem subAt_toOrderIsoTree (e : A ≃ B) (T : tree A) (x : List B) :
+theorem _root_.Equiv.subAt_toOrderIsoTree (e : A ≃ B) (T : tree A) (x : List B) :
     subAt (e.toOrderIsoTree T) x = e.toOrderIsoTree (subAt T (x.map e.symm)) :=
   subAt_comap e.symm T x
 
-/-- Membership in the body of `e.toOrderIsoTree T`. -/
-theorem mem_body_toOrderIsoTree (e : A ≃ B) (T : tree A) (y : ℕ → B) :
-    y ∈ body (e.toOrderIsoTree T) ↔ e.symm ∘ y ∈ body T :=
-  mem_body_comap
-
 /-- Transport along an alphabet equivalence preserves well-foundedness. -/
 @[simp]
-theorem isWellFounded_toOrderIsoTree_iff (e : A ≃ B) (T : tree A) :
+theorem _root_.Equiv.isWellFounded_toOrderIsoTree_iff (e : A ≃ B) (T : tree A) :
     IsWellFounded (e.toOrderIsoTree T) ↔ IsWellFounded T :=
   isWellFounded_comap_iff e.symm.surjective
 
 /-- Transport along an alphabet equivalence preserves tree rank. -/
 @[simp]
-theorem rank_toOrderIsoTree {A B : Type u} (e : A ≃ B) (T : tree A) :
+theorem _root_.Equiv.rank_toOrderIsoTree {A B : Type u} (e : A ≃ B) (T : tree A) :
     rank (e.toOrderIsoTree T) = rank T :=
   rank_comap_of_surjective e.symm.surjective T
 
@@ -380,14 +369,10 @@ theorem mem_body_sum {T : A → tree A} {x : ℕ → A} :
 /-- A sum of trees is well-founded if and only if every summand is well-founded. -/
 @[simp]
 theorem isWellFounded_sum_iff {T : A → tree A} :
-    IsWellFounded (sum T) ↔ ∀ a, IsWellFounded (T a) := by
-  rw [isWellFounded_iff_forall_isWellFounded_subAt]
-  simp only [subAt_sum_cons, subAt_nil]
-  refine ⟨fun h a => ?_, fun h a _ => h a⟩
-  by_cases ha : [] ∈ T a
-  · exact h a ha
-  · rw [tree_eq_bot.mpr ha]
-    exact isWellFounded_bot
+    IsWellFounded (sum T) ↔ ∀ a, IsWellFounded (T a) :=
+  ⟨fun h a => by simpa only [subAt_sum_cons, subAt_nil] using h.subAt [a],
+    fun h => isWellFounded_iff_forall_isWellFounded_subAt.2 fun a _ => by
+      simpa only [subAt_sum_cons, subAt_nil] using h a⟩
 
 /-- When every summand is well-founded, the rank of `sum T` is the successor of the supremum of
 the ranks of the summands. -/
