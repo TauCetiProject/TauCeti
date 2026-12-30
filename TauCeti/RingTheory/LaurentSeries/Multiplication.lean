@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.LaurentSeries
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import TauCeti.RingTheory.HahnSeries.Multiplication
 public import TauCeti.RingTheory.HahnSeries.Map
+public import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Multiplication of Laurent series
@@ -81,6 +82,81 @@ theorem hasSum_coeff_mul {R : Type*} [NonUnitalNonAssocSemiring R] [TopologicalS
   · rw [HahnSeries.coeff_eq_zero_of_lt_order (sub_lt_comm.1 hi), mul_zero]
 
 end LaurentSeries
+
+namespace TauCeti.VectorValuedModularForm
+
+open Matrix
+
+/-- The finite coefficient pairing selected by lower cutoffs `p` and `q`. -/
+noncomputable def finiteCoefficientPairing {R ι : Type*} [NonUnitalNonAssocSemiring R]
+    [Fintype ι] (p q : ℤ) (a b : ℤ → ι → R) : R :=
+  ∑ n ∈ Finset.Icc p (-q), a n ⬝ᵥ b (-n)
+
+/-- The defining finite-sum equation for `finiteCoefficientPairing`. -/
+theorem finiteCoefficientPairing_eq {R ι : Type*} [NonUnitalNonAssocSemiring R]
+    [Fintype ι] (p q : ℤ) (a b : ℤ → ι → R) :
+    finiteCoefficientPairing p q a b = ∑ n ∈ Finset.Icc p (-q), a n ⬝ᵥ b (-n) :=
+  by simp [finiteCoefficientPairing]
+
+/-- The finite coefficient pairing is additive in its first argument. -/
+theorem finiteCoefficientPairing_add_left {R ι : Type*} [NonUnitalNonAssocSemiring R]
+    [Fintype ι] (p q : ℤ) (a a' b : ℤ → ι → R) :
+    finiteCoefficientPairing p q (a + a') b =
+      finiteCoefficientPairing p q a b + finiteCoefficientPairing p q a' b := by
+  classical
+  simp only [finiteCoefficientPairing_eq, Pi.add_apply, add_dotProduct,
+    Finset.sum_add_distrib]
+
+/-- The finite coefficient pairing is additive in its second argument. -/
+theorem finiteCoefficientPairing_add_right {R ι : Type*} [NonUnitalNonAssocSemiring R]
+    [Fintype ι] (p q : ℤ) (a b b' : ℤ → ι → R) :
+    finiteCoefficientPairing p q a (b + b') =
+      finiteCoefficientPairing p q a b + finiteCoefficientPairing p q a b' := by
+  classical
+  simp only [finiteCoefficientPairing_eq, Pi.add_apply, dotProduct_add,
+    Finset.sum_add_distrib]
+
+/-- The finite coefficient pairing is homogeneous in its first argument. -/
+theorem finiteCoefficientPairing_smul_left {S R ι : Type*} [NonUnitalNonAssocSemiring R]
+    [DistribSMul S R] [IsScalarTower S R R] [Fintype ι]
+    (p q : ℤ) (r : S) (a b : ℤ → ι → R) :
+    finiteCoefficientPairing p q (r • a) b = r • finiteCoefficientPairing p q a b := by
+  classical
+  simp only [finiteCoefficientPairing_eq, Pi.smul_apply, smul_dotProduct, Finset.smul_sum]
+
+/-- The finite coefficient pairing is homogeneous in its second argument. -/
+theorem finiteCoefficientPairing_smul_right {S R ι : Type*} [NonUnitalNonAssocSemiring R]
+    [DistribSMul S R] [SMulCommClass S R R] [Fintype ι]
+    (p q : ℤ) (r : S) (a b : ℤ → ι → R) :
+    finiteCoefficientPairing p q a (r • b) = r • finiteCoefficientPairing p q a b := by
+  classical
+  simp only [finiteCoefficientPairing_eq, Pi.smul_apply, dotProduct_smul, Finset.smul_sum]
+
+/-- Vector Laurent coefficients give the finite contragredient constant pairing. -/
+theorem laurentSeries_coeff_zero_sum_mul_eq_finiteCoefficientPairing
+    {R ι : Type*} [NonUnitalNonAssocSemiring R] [Fintype ι] (p q : ℤ)
+    (A B : ι → LaurentSeries R) (a b : ℤ → ι → R)
+    (hA : ∀ i n, (A i).coeff n = a n i) (hB : ∀ i n, (B i).coeff n = b n i)
+    (ha : ∀ n < p, a n = 0) (hb : ∀ n < q, b n = 0) :
+    (∑ i, A i * B i).coeff 0 = finiteCoefficientPairing p q a b := by
+  classical
+  rw [finiteCoefficientPairing_eq]
+  calc
+    (∑ i, A i * B i).coeff 0 = ∑ i, (A i * B i).coeff 0 := by simp
+    _ = ∑ i, ∑ n ∈ Finset.Icc p (-q), (A i).coeff n * (B i).coeff (-n) := by
+      apply Finset.sum_congr rfl
+      intro i _
+      simpa only [zero_sub] using LaurentSeries.coeff_mul_eq_sum
+        (HahnSeries.le_orderTop_iff_forall.mpr fun n hn ↦ by
+          rw [hA]; exact congrFun (ha n (by exact_mod_cast hn)) i)
+        (HahnSeries.le_orderTop_iff_forall.mpr fun n hn ↦ by
+          rw [hB]; exact congrFun (hb n (by exact_mod_cast hn)) i) 0
+    _ = ∑ n ∈ Finset.Icc p (-q), ∑ i, (A i).coeff n * (B i).coeff (-n) := by
+      rw [Finset.sum_comm]
+    _ = ∑ n ∈ Finset.Icc p (-q), a n ⬝ᵥ b (-n) := by
+      simp only [hA, hB, dotProduct]
+
+end TauCeti.VectorValuedModularForm
 
 namespace TauCeti
 

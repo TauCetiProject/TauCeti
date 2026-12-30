@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.UpperHalfPlane.MoebiusAction
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
 import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.MapGL
 
 /-!
 # The Möbius-action conjugation at a positive determinant
@@ -142,11 +143,7 @@ theorem smul_eq_vadd_smul_of_apply_one_zero_eq_zero {g : GL (Fin 2) ℝ} (hg : g
 @[simp]
 theorem _root_.Matrix.SpecialLinearGroup.toGL_smul (g : SL(2, ℝ)) (τ : ℍ) :
     Matrix.SpecialLinearGroup.toGL g • τ = g • τ := by
-  -- the action is `MulAction.compHom` along `mapGL ℝ`, and `algebraMap ℝ ℝ` is the identity
-  have h : Matrix.SpecialLinearGroup.mapGL ℝ g = Matrix.SpecialLinearGroup.toGL g := by
-    ext i j
-    simp [Matrix.SpecialLinearGroup.mapGL_coe_matrix]
-  rw [MulAction.compHom_smul_def, h]
+  rw [MulAction.compHom_smul_def, Matrix.SpecialLinearGroup.mapGL_eq_toGL]
 
 /-- The `SL(2, R)`-action on `ℍ` is the `GL(2, ℝ)`-action of its image under
 `Matrix.SpecialLinearGroup.mapGL`. -/

@@ -503,6 +503,28 @@ theorem UpperHalfPlane.meromorphicAt_cuspFunction_zero_period :
     rw [cuspFunction_of_ne_zero (Set.mem_compl_singleton_iff.mp hq), Function.Periodic.invQParam,
       Complex.ofReal_zero, zero_div, zero_mul]
 
+
+/-- A finite sum of functions meromorphic at the cusp is meromorphic at the cusp. -/
+theorem UpperHalfPlane.meromorphicAt_cuspFunction_sum {ι : Type*} {s : Finset ι}
+    {F : ι → ℍ → ℂ}
+    (hF : ∀ i ∈ s, MeromorphicAt (cuspFunction h (F i)) 0) :
+    MeromorphicAt (cuspFunction h (∑ i ∈ s, F i)) 0 := by
+  classical
+  exact Finset.sum_induction _ (fun f ↦ MeromorphicAt (cuspFunction h f) 0)
+    (fun _ _ ↦ meromorphicAt_cuspFunction_add)
+    (meromorphicAt_cuspFunction_const 0) hF
+
+/-- A dot product of componentwise meromorphic cusp functions is meromorphic at the cusp. -/
+theorem UpperHalfPlane.meromorphicAt_cuspFunction_dotProduct
+    {ι : Type*} [Fintype ι] (width : ℝ) (F G : ℍ → ι → ℂ)
+    (hF : ∀ i, MeromorphicAt (cuspFunction width (fun z ↦ F z i)) 0)
+    (hG : ∀ i, MeromorphicAt (cuspFunction width (fun z ↦ G z i)) 0) :
+    MeromorphicAt (cuspFunction width (fun z ↦ F z ⬝ᵥ G z)) 0 := by
+  simpa only [Finset.sum_fn, Pi.mul_apply, _root_.dotProduct] using
+    (meromorphicAt_cuspFunction_sum (s := Finset.univ)
+      (fun i _ ↦ meromorphicAt_cuspFunction_mul (hF i) (hG i)))
+
+
 /-- The cusp function of a finite product is meromorphic at `0` when all the cusp functions of
 the factors are. -/
 theorem UpperHalfPlane.meromorphicAt_cuspFunction_prod {ι : Type*} {s : Finset ι}

@@ -47,6 +47,13 @@ namespace Matrix.SpecialLinearGroup
 
 variable {n R S : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S] [Algebra R S]
 
+/-- The native general-linear inclusion agrees with mapping a special-linear matrix over
+itself. -/
+theorem mapGL_eq_toGL (g : SpecialLinearGroup n R) :
+    mapGL R g = toGL g := by
+  ext i j
+  simp [mapGL_coe_matrix]
+
 /-- The base change of `g ∈ SL(n, R)` to `SL(n, S)` has the image of `g` in `GL(n, S)`. -/
 theorem mapGL_map_algebraMap (g : SpecialLinearGroup n R) :
     mapGL S (map (algebraMap R S) g) = mapGL S g := by
