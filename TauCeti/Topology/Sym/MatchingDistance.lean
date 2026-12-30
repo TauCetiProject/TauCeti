@@ -56,6 +56,65 @@ theorem qDist_def (s t : Sym α n) :
       dist (toLp 2 f) (toLp 2 g) = r} :=
   (rfl)
 
+/-- Fixing the first ordering, the matching cost is a minimum over the finite
+permutation group, even for asymmetric entry costs. -/
+theorem isLeast_qDist (f g : Fin n → α) :
+    IsLeast (Set.range fun σ : Equiv.Perm (Fin n) ↦ dist (toLp 2 f) (toLp 2 (g ∘ σ)))
+      (qDist (ofFn f) (ofFn g)) := by
+  let cost := fun σ : Equiv.Perm (Fin n) ↦ dist (toLp 2 f) (toLp 2 (g ∘ σ))
+  have hr := (Set.finite_range cost).isCompact.isLeast_sInf (Set.range_nonempty cost)
+  suffices qDist (ofFn f) (ofFn g) = sInf (Set.range cost) by rw [this]; exact hr
+  rw [qDist_def]
+  refine IsLeast.csInf_eq ⟨?_, ?_⟩
+  · obtain ⟨σ, hσ⟩ := hr.1
+    exact ⟨f, g ∘ σ, rfl, ofFn_comp_perm σ g, hσ⟩
+  · rintro _ ⟨u, v, hu, hv, rfl⟩
+    obtain ⟨σ, rfl⟩ := ofFn_eq_ofFn_iff.mp hu
+    obtain ⟨τ, rfl⟩ := ofFn_eq_ofFn_iff.mp hv.symm
+    apply hr.2
+    refine ⟨σ.trans τ, ?_⟩
+    simp only [cost, PiLp.dist_eq_sum (p := 2) (by norm_num), Function.comp_apply,
+      Equiv.trans_apply]
+    exact congrArg (fun x : ℝ ↦ x ^ (1 / (2 : ℝ≥0∞).toReal))
+      (Equiv.sum_comp σ (fun i ↦ dist (u i) (g (τ i)) ^ (2 : ℝ≥0∞).toReal))
+
+/-- Forgetting the order cannot increase the ℓ² distance. -/
+theorem qDist_ofFn_le (f g : Fin n → α) :
+    qDist (ofFn f) (ofFn g) ≤ dist (toLp 2 f) (toLp 2 g) :=
+  (isLeast_qDist f g).2 ⟨Equiv.refl _, rfl⟩
+
+/-- With the first ordering prescribed, the second tuple admits an optimal ordering. -/
+theorem exists_qDist_eq_dist (f : Fin n → α) (t : Sym α n) :
+    ∃ g : Fin n → α, ofFn g = t ∧ qDist (ofFn f) t = dist (toLp 2 f) (toLp 2 g) := by
+  obtain ⟨g, rfl⟩ := ofFn_surjective t
+  obtain ⟨σ, hσ⟩ := (isLeast_qDist f g).1
+  exact ⟨g ∘ σ, ofFn_comp_perm σ g, hσ.symm⟩
+
+/-- The quadratic matching cost is nonnegative even for signed entry costs. -/
+@[simp]
+theorem qDist_nonneg (s t : Sym α n) : 0 ≤ qDist s t := by
+  obtain ⟨f, rfl⟩ := ofFn_surjective s
+  obtain ⟨g, _, h⟩ := exists_qDist_eq_dist f t
+  rw [h, PiLp.dist_eq_sum (by norm_num)]
+  simp only [ENNReal.toReal_ofNat, Real.rpow_two]
+  exact Real.rpow_nonneg (Finset.sum_nonneg fun _ _ => sq_nonneg _) _
+
+/-- The squared matching distance is the minimum sum of squared distances
+over permutations of the second tuple, including in the presence of repeated points. -/
+theorem isLeast_qDist_sq (f g : Fin n → α) :
+    IsLeast (Set.range fun σ : Equiv.Perm (Fin n) ↦ ∑ i, dist (f i) (g (σ i)) ^ 2)
+      (qDist (ofFn f) (ofFn g) ^ 2) := by
+  have cost (σ : Equiv.Perm (Fin n)) :
+      dist (toLp 2 f) (toLp 2 (g ∘ σ)) ^ 2 = ∑ i, dist (f i) (g (σ i)) ^ 2 := by
+    simp only [PiLp.dist_sq_eq_sum_dist_sq, Function.comp_apply]
+  constructor
+  · obtain ⟨σ, hσ⟩ := (isLeast_qDist f g).1
+    exact ⟨σ, by rw [← hσ, cost]⟩
+  · rintro _ ⟨σ, rfl⟩
+    refine le_of_le_of_eq ?_ (cost σ)
+    rw [← ofFn_comp_perm σ g]
+    exact pow_le_pow_left₀ (qDist_nonneg _ _) (qDist_ofFn_le f (g ∘ σ)) 2
+
 end
 
 variable [PseudoMetricSpace α]
@@ -85,18 +144,6 @@ theorem qDist_ofFn (f g : Fin n → α) :
     rw [← mk_toLp_eq_mk_toLp_iff.mpr hu, ← mk_toLp_eq_mk_toLp_iff.mpr hv]
     exact orbitRel.Quotient.dist_mk_mk_le _ _
 
-/-- Forgetting the order cannot increase the ℓ² distance. -/
-theorem qDist_ofFn_le (f g : Fin n → α) :
-    qDist (ofFn f) (ofFn g) ≤ dist (toLp 2 f) (toLp 2 g) :=
-  (qDist_ofFn f g).trans_le (orbitRel.Quotient.dist_mk_mk_le _ _)
-
-/-- With the first ordering prescribed, the second tuple admits an optimal ordering. -/
-theorem exists_qDist_eq_dist (f : Fin n → α) (t : Sym α n) :
-    ∃ g : Fin n → α, ofFn g = t ∧ qDist (ofFn f) t = dist (toLp 2 f) (toLp 2 g) := by
-  obtain ⟨g, rfl⟩ := ofFn_surjective t
-  obtain ⟨σ, hσ⟩ := exists_dist_mk_toLp_eq f g
-  exact ⟨g ∘ σ, ofFn_comp_perm σ g, (qDist_ofFn f g).trans hσ⟩
-
 /-- Matching distance is symmetric. -/
 theorem qDist_comm (s t : Sym α n) : qDist s t = qDist t s := by
   obtain ⟨f, rfl⟩ := ofFn_surjective s
@@ -109,13 +156,6 @@ theorem qDist_triangle (s t u : Sym α n) : qDist s u ≤ qDist s t + qDist t u 
   obtain ⟨g, rfl⟩ := ofFn_surjective t
   obtain ⟨h, rfl⟩ := ofFn_surjective u
   simpa only [qDist_ofFn] using dist_triangle _ _ _
-
-/-- Matching distance is nonnegative. -/
-@[simp]
-theorem qDist_nonneg (s t : Sym α n) : 0 ≤ qDist s t := by
-  obtain ⟨f, rfl⟩ := ofFn_surjective s
-  obtain ⟨g, rfl⟩ := ofFn_surjective t
-  exact dist_nonneg.trans_eq (qDist_ofFn f g).symm
 
 /-- Every tuple has zero distance to itself. -/
 @[simp]
@@ -132,22 +172,6 @@ theorem qDist_eq_zero_iff {β : Type*} [MetricSpace β] {s t : Sym β n} :
   have : Finite (Equiv.Perm (Fin n))ᵈᵐᵃ := .of_equiv _ DomMulAct.mk
   rw [qDist_ofFn, orbitRel.Quotient.dist_mk_mk_eq_zero_iff (Set.finite_range _).isClosed,
     mk_toLp_eq_mk_toLp_iff]
-
-/-- The squared matching distance is the minimum sum of squared distances
-over permutations of the second tuple, including in the presence of repeated points. -/
-theorem isLeast_qDist_sq (f g : Fin n → α) :
-    IsLeast (Set.range fun σ : Equiv.Perm (Fin n) ↦ ∑ i, dist (f i) (g (σ i)) ^ 2)
-      (qDist (ofFn f) (ofFn g) ^ 2) := by
-  have cost (σ : Equiv.Perm (Fin n)) :
-      dist (toLp 2 f) (toLp 2 (g ∘ σ)) ^ 2 = ∑ i, dist (f i) (g (σ i)) ^ 2 := by
-    simp only [PiLp.dist_sq_eq_sum_dist_sq, Function.comp_apply]
-  constructor
-  · obtain ⟨σ, hσ⟩ := exists_dist_mk_toLp_eq f g
-    exact ⟨σ, by rw [qDist_ofFn, hσ, cost]⟩
-  · rintro _ ⟨σ, rfl⟩
-    refine le_of_le_of_eq ?_ (cost σ)
-    rw [← ofFn_comp_perm σ g]
-    exact pow_le_pow_left₀ (qDist_nonneg _ _) (qDist_ofFn_le f (g ∘ σ)) 2
 
 /-- In a seminormed group the squared matching distance is the minimum sum of squared
 displacements over permutations of the second tuple. -/
