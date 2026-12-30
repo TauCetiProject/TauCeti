@@ -5,12 +5,17 @@ Authors: Rémy Degenne, The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Process.Indistinguishable
+public import Mathlib.Probability.Process.Predictable
+public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Martingale.ExpectedStoppedValue
 import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.Probability.Martingale.DoobMeyer.Uniqueness
 import TauCeti.Probability.Martingale.SecondMoment
+import TauCeti.Probability.Process.Predictable.Basic
 
 /-!
 # Strongly orthogonal martingales
@@ -39,6 +44,10 @@ processes, which are evaluated at the minimum of two times.
 The filtration is only assumed to be σ-finite. If the time set is countable, every stopping time has
 countably many values.
 
+Only the result on predictable compensators needs a topology on the time set and right-continuous
+paths, namely those of the compensators, since it rests on the uniqueness of the Doob–Meyer
+decomposition.
+
 ## Main definitions
 
 * `TauCeti.IsStronglyOrthogonal M N ℱ P`: the process `⟪M, N⟫` is a martingale.
@@ -54,6 +63,9 @@ countably many values.
 * `MeasureTheory.Martingale.isStronglyOrthogonal_iff_martingale_norm_add_sq_sub_add`: if `‖M‖² - A`
   and `‖N‖² - B` are martingales, then `M` and `N` are strongly orthogonal if and only if
   `‖M + N‖² - (A + B)` is a martingale.
+* `TauCeti.IsStronglyOrthogonal.indist_add_of_martingale_norm_sq_sub`: for strongly orthogonal
+  square-integrable processes `M` and `N`, the predictable compensator of `‖M + N‖²` is the sum of
+  those of `‖M‖²` and `‖N‖²`.
 * `TauCeti.IsStronglyOrthogonal.setIntegral_inner_sub_sub_eq_zero`,
   `TauCeti.IsStronglyOrthogonal.setIntegral_norm_add_sub_add_sq`: the increments between `i` and `j`
   of strongly orthogonal martingales are orthogonal on every event known at time `i`, and their
@@ -85,7 +97,7 @@ stated for right-continuous square-integrable martingales and all bounded stoppi
 
 public section
 
-open MeasureTheory Set
+open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal RealInnerProductSpace
 
 namespace TauCeti
@@ -272,6 +284,34 @@ theorem IsStronglyOrthogonal.setIntegral_norm_add_sub_add_sq (h : IsStronglyOrth
 end Increments
 
 end Basic
+
+/-! ### Predictable compensators -/
+
+/-- **The predictable compensator of `‖M + N‖²` is the sum of those of `‖M‖²` and `‖N‖²`** if `M`
+and `N` are strongly orthogonal and square integrable at each time. Here `A`, `B` and `C` are
+predictable processes with nondecreasing right-continuous paths such that `‖M‖² - A`, `‖N‖² - B` and
+`‖M + N‖² - C` are martingales. If `C` and `A + B` have the same initial value almost surely, then
+they are indistinguishable. In terms of predictable quadratic variations, this is
+`⟨M + N⟩ = ⟨M⟩ + ⟨N⟩`. -/
+theorem IsStronglyOrthogonal.indist_add_of_martingale_norm_sq_sub [LinearOrder ι] [OrderBot ι]
+    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [CompactIccSpace ι]
+    {ℱ : Filtration ι m} [SigmaFiniteFiltration P ℱ] {M N : ι → Ω → E}
+    (h : IsStronglyOrthogonal M N ℱ P) (hM : ∀ t, MemLp (M t) 2 P) (hN : ∀ t, MemLp (N t) 2 P)
+    {A B C : ι → Ω → ℝ} (hA : Martingale (fun t ω ↦ ‖M t ω‖ ^ 2 - A t ω) ℱ P)
+    (hB : Martingale (fun t ω ↦ ‖N t ω‖ ^ 2 - B t ω) ℱ P)
+    (hC : Martingale (fun t ω ↦ ‖M t ω + N t ω‖ ^ 2 - C t ω) ℱ P)
+    (hA_pred : IsStronglyPredictable ℱ A) (hA_mono : ∀ ω, Monotone (A · ω))
+    (hA_rc : ∀ ω, IsRightContinuous (A · ω))
+    (hB_pred : IsStronglyPredictable ℱ B) (hB_mono : ∀ ω, Monotone (B · ω))
+    (hB_rc : ∀ ω, IsRightContinuous (B · ω))
+    (hC_pred : IsStronglyPredictable ℱ C) (hC_mono : ∀ ω, Monotone (C · ω))
+    (hC_rc : ∀ ω, IsRightContinuous (C · ω)) (h_bot : C ⊥ =ᵐ[P] A ⊥ + B ⊥) :
+    C ≡ᵐ[P] A + B :=
+  (doob_meyer_unique_of_integrable (S := fun t ω ↦ ‖M t ω + N t ω‖ ^ 2)
+    (fun t ↦ ((hM t).add (hN t)).norm.integrable_sq) (by ext; simp) (by ext; simp) hC
+    ((hA.isStronglyOrthogonal_iff_martingale_norm_add_sq_sub_add hB).1 h) hC_pred hC_mono hC_rc
+    (hA_pred.add hB_pred) (fun ω ↦ (hA_mono ω).add (hB_mono ω))
+    (fun ω t ↦ (hA_rc ω t).add (hB_rc ω t)) h_bot).1
 
 end TauCeti
 

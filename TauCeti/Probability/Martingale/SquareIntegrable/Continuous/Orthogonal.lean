@@ -10,8 +10,6 @@ public import TauCeti.Probability.Martingale.StronglyOrthogonal
 import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Probability.Martingale.Basic
-import TauCeti.Probability.Martingale.DoobMeyer.Uniqueness
-import TauCeti.Probability.Process.Predictable.Basic
 
 /-!
 # Strong orthogonality of the continuous and purely discontinuous parts
@@ -172,19 +170,24 @@ namespace IsSquareIntegrable
 
 variable [IsFiniteMeasure P] [𝓕.IsComplete P]
 
+/-- The two parts `Xᶜ` and `Xᵈ` of a square-integrable martingale `X` are strongly orthogonal. -/
+private theorem isStronglyOrthogonal_continuousPart_discontinuousPart
+    (hX : IsSquareIntegrable X 𝓕 P) :
+    IsStronglyOrthogonal (continuousPart X 𝓕 P) (TauCeti.discontinuousPart X 𝓕 P) 𝓕 P :=
+  isStronglyOrthogonal_of_isPurelyDiscontinuous (isSquareIntegrable_continuousPart X 𝓕 P)
+    (ae_hasNoJumps_continuousPart X 𝓕 P)
+    hX.isAESquareIntegrable.isPurelyDiscontinuous_discontinuousPart
+    hX.discontinuousPart.martingale.stronglyAdapted
+
 /-- For a square-integrable martingale `X`, the sum of a process `A` compensating `‖Xᶜ‖²` and of a
 process `B` compensating `‖Xᵈ‖²` compensates `‖X‖²`. -/
 theorem martingale_norm_sq_sub_add (hX : IsSquareIntegrable X 𝓕 P) {A B : ι → Ω → ℝ}
     (hA : Martingale (fun t ω ↦ ‖continuousPart X 𝓕 P t ω‖ ^ 2 - A t ω) 𝓕 P)
     (hB : Martingale (fun t ω ↦ ‖TauCeti.discontinuousPart X 𝓕 P t ω‖ ^ 2 - B t ω) 𝓕 P) :
     Martingale (fun t ω ↦ ‖X t ω‖ ^ 2 - (A t ω + B t ω)) 𝓕 P := by
-  -- `Xᶜ` and `Xᵈ` are strongly orthogonal, and `X = Xᶜ + Xᵈ`.
-  have h := isStronglyOrthogonal_of_isPurelyDiscontinuous (isSquareIntegrable_continuousPart X 𝓕 P)
-    (ae_hasNoJumps_continuousPart X 𝓕 P)
-    hX.isAESquareIntegrable.isPurelyDiscontinuous_discontinuousPart
-    hX.discontinuousPart.martingale.stronglyAdapted
   simpa only [discontinuousPart_def, Pi.sub_apply, add_sub_cancel] using
-    (hA.isStronglyOrthogonal_iff_martingale_norm_add_sq_sub_add hB).1 h
+    (hA.isStronglyOrthogonal_iff_martingale_norm_add_sq_sub_add hB).1
+      hX.isStronglyOrthogonal_continuousPart_discontinuousPart
 
 /-- **The predictable compensator of `‖X‖²` is the sum of those of `‖Xᶜ‖²` and `‖Xᵈ‖²`.** Let `X` be
 a square-integrable martingale, and let `A`, `B` and `C` be predictable processes with nondecreasing
@@ -203,10 +206,10 @@ theorem indist_add_of_martingale_norm_sq_sub [OrderBot ι] [CompactIccSpace ι]
     (hC_pred : IsStronglyPredictable 𝓕 C) (hC_mono : ∀ ω, Monotone (C · ω))
     (hC_rc : ∀ ω, IsRightContinuous (C · ω)) (h_bot : C ⊥ =ᵐ[P] A ⊥ + B ⊥) :
     C ≡ᵐ[P] A + B :=
-  (doob_meyer_unique_of_integrable (S := fun t ω ↦ ‖X t ω‖ ^ 2)
-    (fun t ↦ (hX.memLp_two t).norm.integrable_sq) (by ext; simp) (by ext; simp) hC
-    (hX.martingale_norm_sq_sub_add hA hB) hC_pred hC_mono hC_rc (hA_pred.add hB_pred)
-    (fun ω ↦ (hA_mono ω).add (hB_mono ω)) (fun ω t ↦ (hA_rc ω t).add (hB_rc ω t)) h_bot).1
+  hX.isStronglyOrthogonal_continuousPart_discontinuousPart.indist_add_of_martingale_norm_sq_sub
+    (isSquareIntegrable_continuousPart X 𝓕 P).memLp_two hX.discontinuousPart.memLp_two hA hB
+    (by simpa only [discontinuousPart_def, Pi.sub_apply, add_sub_cancel] using hC)
+    hA_pred hA_mono hA_rc hB_pred hB_mono hB_rc hC_pred hC_mono hC_rc h_bot
 
 end IsSquareIntegrable
 
