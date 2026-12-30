@@ -83,7 +83,8 @@ topology on `S`.
 * `TauCeti.CurrentAlgebra.connectionCoordinates_bijective`: connections are tuples of Laurent
   series, if `κ` identifies `L` with its dual.
 * `TauCeti.CurrentAlgebra.rTensor_genericConnection` and
-  `TauCeti.CurrentAlgebra.map_genericConnection`: connections are images of the generic one.
+  `TauCeti.CurrentAlgebra.map_genericConnection`: connections are images of the generic one, if `κ`
+  identifies `L` with its dual.
 * `TauCeti.CurrentAlgebra.evalConnection_bijective`: if `κ` identifies `L` with its dual, the
   connections over a commutative `k`-algebra `S` are the characters with values in `S` which are
   continuous for the discrete topology on `S`.
@@ -594,10 +595,10 @@ theorem evalConnection_rTensor (g : S →ₐ[k] T) (A : S⸨X⸩ ⊗[k] L) :
     (eval_map _ g)
 
 variable {b κ} in
-/-- A connection over `S` is the image of the generic connection over the stage `N` under a
-homomorphism `F` if its coordinates are the images of the generic tuple. For a connection whose
-coordinates have poles bounded by `N`, this holds for the evaluation homomorphism
-(`TauCeti.LaurentCoordinateAlgebra.map_stageEval_genericTuple`). -/
+/-- Suppose that `κ` identifies `L` with its dual. A connection over `S` is the image of the generic
+connection over the stage `N` under a homomorphism `F` if its coordinates are the images of the
+generic tuple. For a connection whose coordinates have poles bounded by `N`, this holds for the
+evaluation homomorphism (`TauCeti.LaurentCoordinateAlgebra.map_stageEval_genericTuple`). -/
 theorem rTensor_genericConnection (hκb : Function.Bijective κ) {N : ℕ} (F : Stage ι k N →ₐ[k] S)
     {A : S⸨X⸩ ⊗[k] L}
     (h : ∀ i, (genericTuple ι k N i).map F = connectionCoordinates b κ A i) :

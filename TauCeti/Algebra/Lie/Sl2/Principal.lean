@@ -125,8 +125,8 @@ vectors lies in `n⁺` and is principal, so `n⁺` contains a regular element
   `IsSl2Triple.finrank_range_ad_e_add_finrank_cartan`: the nilpositive element of a triple with
   neutral element `2ρ^∨` has a centralizer of dimension `dim H`, and `[L, e]` has dimension
   `dim L - dim H`.
-* `IsSl2Triple.exists_basis_ker_ad_e_of_finrank_cartan_eq_one`: if `dim H = 1`, then `e` is a basis
-  of `ker (ad e)`.
+* `IsSl2Triple.exists_basis_ker_ad_e_of_finrank_cartan_eq_one`: if `dim H = 1`, the nilpositive
+  element `e` of a triple with neutral element `2ρ^∨` is a basis of `ker (ad e)`.
 * `IsSl2Triple.isCentralizerRegular_e` and `IsSl2Triple.isCentralizerRegular_e_iff`: the
   nilpositive element of a triple with dominant neutral element `h` is regular exactly when
   `h = 2ρ^∨`.

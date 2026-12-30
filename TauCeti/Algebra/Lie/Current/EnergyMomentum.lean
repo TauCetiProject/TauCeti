@@ -13,19 +13,25 @@ import TauCeti.LinearAlgebra.BilinearForm.Basic
 /-!
 # The energy–momentum series of a formal connection
 
-Let `L` be a Lie algebra over a commutative ring `k` in which `2` is invertible, with an invariant
-symmetric form `κ` which identifies `L` with its dual, and let `ρ ∈ L`. The **energy–momentum
-series** of the connection `d + A dt`, for a current `A` in `L((t))`, is the Laurent series
+Let `L` be a Lie algebra over a commutative ring `k` in which `2` is invertible, with a bilinear
+form `κ`, and let `ρ ∈ L`. The **energy–momentum series** of the connection `d + A dt`, for a
+current `A` in `L((t))`, is the Laurent series
 
 `T(A) = (1/2) κ(A, A) + (κ(A, ρ))'`.
 
 It is the classical limit of the Sugawara field, with the improvement term given by `ρ`. This file
 computes the Hamiltonian vector fields of the functions of `T` for the affine Poisson bracket
 `TauCeti.CurrentAlgebra.affinePoisson` on the functions on connections. The definition of `T` does
-not use the Lie bracket, so the series and its functions are defined for modules.
+not use the Lie bracket, so the series and its functions are defined for modules. The series needs
+neither a basis of `L` nor a condition on `κ`.
 
-Substituting `T(A)` for the variable makes a function `u` of one Laurent series into a function
-`u ∘ T` on connections (`TauCeti.CurrentAlgebra.energyMomentumHom`). Let `a = ∇u(T(A))` be the
+The functions on connections are written in the coordinates of a chosen basis of `L`. So all results
+on functions of `T` assume that `L` has a basis, and also that `κ` identifies `L` with its dual. The
+second assumption does not imply the first over a general commutative ring. Substituting `T(A)` for
+the variable then makes a function `u` of one Laurent series into a function `u ∘ T` on connections
+(`TauCeti.CurrentAlgebra.energyMomentumHom`).
+
+For the brackets suppose in addition that `κ` is invariant and symmetric. Let `a = ∇u(T(A))` be the
 gradient of `u` at `T(A)`. The main result is that the derivation `{u ∘ T, ·}` is at `A` the
 derivative in the direction
 
@@ -48,16 +54,18 @@ direction above because `[A, A] = 0`.
 
 * `TauCeti.CurrentAlgebra.energyMomentum`: the series `T(A)`, for a connection over any commutative
   `k`-algebra.
-* `TauCeti.CurrentAlgebra.energyMomentumHom`: the homomorphism `u ↦ u ∘ T`.
+* `TauCeti.CurrentAlgebra.energyMomentumHom`: the homomorphism `u ↦ u ∘ T`, for a basis of `L` and
+  a form `κ` which identifies `L` with its dual.
 
 ## Main results
 
 * `TauCeti.CurrentAlgebra.energyMomentum_rTensor`: the series is natural in the coefficient algebra.
 * `TauCeti.CurrentAlgebra.evalConnection_energyMomentumHom`: the values of `u ∘ T`.
-* `TauCeti.CurrentAlgebra.evalFirstOrder_energyMomentumHom`: the chain rule for `u ∘ T`.
+* `TauCeti.CurrentAlgebra.evalFirstOrder_energyMomentumHom`: the chain rule for `u ∘ T`, if `κ` is
+  also symmetric.
 * `TauCeti.CurrentAlgebra.evalConnection_affinePoisson_energyMomentumHom_hamiltonian` and
   `TauCeti.CurrentAlgebra.evalFirstOrder_gradedLieDeriv_sub`: the Hamiltonian vector field of
-  `u ∘ T`.
+  `u ∘ T`, if `κ` is also invariant and symmetric.
 
 ## References
 
@@ -114,7 +122,7 @@ theorem energyMomentum_rTensor (g : S →ₐ[k] T) (A : S⸨X⸩ ⊗[k] L) :
 variable {κ}
 
 /-- **The first variation of the energy–momentum series**: `T(A + s B) = T(A) + s (κ(A, B) +
-(κ(B, ρ))')` for a constant `s` with `s² = 0`. -/
+(κ(B, ρ))')` for a symmetric form `κ` and a constant `s` with `s² = 0`. -/
 theorem energyMomentum_add_smul (hκs : κ.IsSymm) (A B : S⸨X⸩ ⊗[k] L) {s : S⸨X⸩} (hs : s ^ 2 = 0)
     (hs' : relativeLaurentSeriesDerivation k S s = 0) :
     energyMomentum κ ρ (A + s • B) = energyMomentum κ ρ A +
@@ -138,9 +146,9 @@ section Functions
 variable [AddCommGroup L] [Module k L] (c : Basis ι k L) {κ : LinearMap.BilinForm k L}
   (hκb : Function.Bijective κ) (ρ : L)
 
-/-- **Functions of the energy–momentum series.** The homomorphism `u ↦ u ∘ T` from the functions of
-one Laurent series to the functions on connections
-(`TauCeti.CurrentAlgebra.evalConnection_energyMomentumHom`). -/
+/-- **Functions of the energy–momentum series.** For a basis `c` of `L` and a form `κ` which
+identifies `L` with its dual, the homomorphism `u ↦ u ∘ T` from the functions of one Laurent series
+to the functions on connections (`TauCeti.CurrentAlgebra.evalConnection_energyMomentumHom`). -/
 def energyMomentumHom : LaurentCoordinateAlgebra Unit k →ₐ[k] LaurentCoordinateAlgebra ι k :=
   pullback (fun N _ ↦ energyMomentum κ ρ (genericConnection c hκb N))
     (fun _ ↦ exists_isPoleBound _) fun N _ ↦ by
@@ -163,8 +171,8 @@ theorem evalConnection_energyMomentumHom {S : Type*} [CommRing S] [Algebra k S]
   simp only [← energyMomentum_rTensor,
     rTensor_genericConnection hκb _ (map_stageEval_genericTuple hN)]
 
-/-- **The chain rule for `u ∘ T`**: its value at the first-order deformation `A + ε B` is the
-value of `u` at `T(A) + ε (κ(A, B) + (κ(B, ρ))')`. -/
+/-- **The chain rule for `u ∘ T`**: if `κ` is symmetric, the value of `u ∘ T` at the first-order
+deformation `A + ε B` is the value of `u` at `T(A) + ε (κ(A, B) + (κ(B, ρ))')`. -/
 @[simp]
 theorem evalFirstOrder_energyMomentumHom (hκs : κ.IsSymm) (A B : currentAlgebra k L)
     (u : LaurentCoordinateAlgebra Unit k) :
