@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.GroupTheory.Transfer
 public import TauCeti.GroupTheory.GroupExtension.FactorSetOfSection
 public import TauCeti.GroupTheory.GroupExtension.Restriction
+import TauCeti.GroupTheory.Abelianization.Basic
 import TauCeti.GroupTheory.Transfer.Basic
 
 /-!
@@ -41,6 +42,13 @@ group of `L`, and this homomorphism compares the abelianization with the idele c
 * `GroupExtension.transfer_restrict_ker_comp`: transitivity of the transfer.
 * `GroupExtension.InducesAction.transfer_restrict_conjNormal`: over a normal subgroup `H` of `G`,
   the transfer is equivariant for conjugation by `E`.
+* `GroupExtension.InducesAction.ker_transfer_eq_commutator`,
+  `GroupExtension.InducesAction.range_transfer_eq_fixedPoints`: if the induced map is injective, the
+  kernel of the transfer is the commutator subgroup; if it is surjective, the values of the transfer
+  are the fixed points of `G`.
+* `GroupExtension.InducesAction.exists_transfer_eq_prod_smul_iff`: if the induced map is injective,
+  the transfer of `e` is a norm from `M` exactly when the image of `e` in `G` is a product of
+  commutators.
 
 ## References
 
@@ -202,5 +210,38 @@ theorem InducesAction.coe_abelianizationTransfer_of [Finite G] (hS : S.InducesAc
     (hS.abelianizationTransfer (Group.Abelianization.of e) : M) = S.transfer e := by
   rw [abelianizationTransfer, Group.Abelianization.lift_apply_of]
   exact congrArg Subtype.val (MonoidHom.codRestrict_apply S.transfer (FixedPoints.subgroup G M) _ e)
+
+/-- If the transfer is injective on the abelianization, its kernel is the commutator subgroup. -/
+theorem InducesAction.ker_transfer_eq_commutator [Finite G] (hS : S.InducesAction)
+    (h : Function.Injective hS.abelianizationTransfer) : S.transfer.ker = commutator E := by
+  ext e
+  rw [MonoidHom.mem_ker, ← hS.coe_abelianizationTransfer_of, OneMemClass.coe_eq_one,
+    map_eq_one_iff _ h, Group.Abelianization.of_eq_one_iff]
+
+/-- If the transfer maps the abelianization onto the fixed points of `G` in the kernel, these are
+the values of the transfer. -/
+theorem InducesAction.range_transfer_eq_fixedPoints [Finite G] (hS : S.InducesAction)
+    (h : Function.Surjective hS.abelianizationTransfer) :
+    S.transfer.range = FixedPoints.subgroup G M := by
+  refine le_antisymm ?_ fun m hm ↦ ?_
+  · rintro _ ⟨e, rfl⟩ g
+    exact hS.smul_transfer g e
+  · obtain ⟨x, hx⟩ := h ⟨m, hm⟩
+    obtain ⟨e, rfl⟩ := Group.Abelianization.surjective_of E x
+    exact ⟨e, by rw [← hS.coe_abelianizationTransfer_of, hx]⟩
+
+/-- If the transfer is injective on the abelianization, the transfer of `e` is a norm from the
+kernel exactly when the image of `e` in the quotient lies in the commutator subgroup. -/
+theorem InducesAction.exists_transfer_eq_prod_smul_iff [Fintype G] (hS : S.InducesAction)
+    (h : Function.Injective hS.abelianizationTransfer) (e : E) :
+    (∃ m : M, S.transfer e = ∏ g : G, g • m) ↔ S.rightHom e ∈ commutator G := by
+  rw [← map_commutator_of_surjective S.rightHom_surjective, ← hS.ker_transfer_eq_commutator h]
+  constructor
+  · rintro ⟨m, hm⟩
+    refine ⟨(S.inl m)⁻¹ * e, ?_, by simp⟩
+    rw [SetLike.mem_coe, MonoidHom.mem_ker, map_mul, map_inv, hS.transfer_inl, hm, inv_mul_cancel]
+  · rintro ⟨k, hk, hke⟩
+    obtain ⟨m, hm⟩ := hS.exists_transfer_eq_prod_smul_mul hke.symm
+    exact ⟨m, by rw [hm, MonoidHom.mem_ker.1 hk, mul_one]⟩
 
 end GroupExtension
