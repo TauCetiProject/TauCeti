@@ -73,8 +73,8 @@ dimension `2 n`, `⋆` maps the forms of type `(p,q)` to forms of type `(n - q, 
   `TauCeti.SmoothForm.IsOfType.complexHodgeStar` and `TauCeti.SmoothForm.IsOfType.barHodgeStar` in
   real dimension `2 n`.
 * `TauCeti.SmoothAlmostComplexStructure.typeFormsBarHodgeStarEquiv_symm_apply`,
-  `TauCeti.SmoothAlmostComplexStructure.typeFormsBarHodgeStarEquiv_apply_apply`: the inverse of the
-  conjugate star on forms of a type, and its square `(-1) ^ (k l)`.
+  `TauCeti.SmoothAlmostComplexStructure.typeFormsBarHodgeStarEquiv_typeFormsBarHodgeStarEquiv`:
+  the inverse of the conjugate star on forms of a type, and its square `(-1) ^ (k l)`.
 * `ContMDiffSection.alternatingDerivation_complexHodgeStar`: the derivation induced by a
   skew-adjoint endomorphism field commutes with the complex-linear star.
 * `TauCeti.SmoothForm.typeProjection_complexHodgeStar`: the complex-linear star intertwines the
@@ -520,7 +520,8 @@ theorem typeFormsBarHodgeStarEquiv_symm_apply (o : Manifold.Orientation I M (Fin
 `(p', q')` and back multiplies a form by `(-1) ^ (k l)`, in degrees `k = p + q` and
 `l = p' + q'`. -/
 @[simp]
-theorem typeFormsBarHodgeStarEquiv_apply_apply (o : Manifold.Orientation I M (Fin (2 * n)))
+theorem typeFormsBarHodgeStarEquiv_typeFormsBarHodgeStarEquiv
+    (o : Manifold.Orientation I M (Fin (2 * n)))
     (hJ : ∀ x (u v : TangentSpace I x), ⟪J x u, v⟫ = -⟪u, J x v⟫) (hp : p + p' = n)
     (hq : q + q' = n) (β : J.typeForms (F := ℂ) p q) :
     J.typeFormsBarHodgeStarEquiv o hJ (by omega) (by omega)

@@ -100,8 +100,8 @@ In the namespace `TauCeti.SmoothAlmostComplexStructure`:
   `barStar (∂bar α) = (-1) ^ (k + 1) ∂bar* (barStar α)` and
   `barStar (∂bar* β) = (-1) ^ (k + 1) ∂bar (barStar β)`.
 * `delBarHarmonicTypeFormsBarHodgeStarEquiv_symm_apply`,
-  `delBarHarmonicTypeFormsBarHodgeStarEquiv_apply_apply`: the inverse of the conjugate star on
-  harmonic forms, and its square `(-1) ^ (k l)`.
+  `delBarHarmonicTypeFormsBarHodgeStarEquiv_delBarHarmonicTypeFormsBarHodgeStarEquiv`: the
+  inverse of the conjugate star on harmonic forms, and its square `(-1) ^ (k l)`.
 * `finrank_delBarHarmonicTypeForms_eq`,
   `finrank_ker_delBarType_zero_eq_finrank_delBarHarmonicTypeForms`: the harmonic forms of types
   `(p,q)` and `(n - p, n - q)` have the same dimension.
@@ -680,7 +680,7 @@ theorem delBarHarmonicTypeFormsBarHodgeStarEquiv_symm_apply
 type `(p', q' + 1)` and back multiplies a harmonic form by `(-1) ^ (k l)`, in degrees
 `k = p + q + 1` and `l = p' + q' + 1`. -/
 @[simp]
-theorem delBarHarmonicTypeFormsBarHodgeStarEquiv_apply_apply
+theorem delBarHarmonicTypeFormsBarHodgeStarEquiv_delBarHarmonicTypeFormsBarHodgeStarEquiv
     (o : Manifold.Orientation I M (Fin (2 * n)))
     (hJ : ∀ x (u v : TangentSpace I x), ⟪J x u, v⟫ = -⟪u, J x v⟫) (hp : p + p' = n)
     (hq : q + 1 + (q' + 1) = n) (hkl : p + q + 1 + l = 2 * n) (hkl' : p' + q' + 1 + l' = 2 * n)
@@ -691,7 +691,8 @@ theorem delBarHarmonicTypeFormsBarHodgeStarEquiv_apply_apply
   refine Subtype.ext ?_
   rw [delBarHarmonicTypeFormsBarHodgeStarEquiv, delBarHarmonicTypeFormsBarHodgeStarEquiv,
     coe_typeFormsBarHodgeStarEquivRestrict_apply, Submodule.coe_smul,
-    coe_typeFormsBarHodgeStarEquivRestrict_apply, typeFormsBarHodgeStarEquiv_apply_apply]
+    coe_typeFormsBarHodgeStarEquivRestrict_apply,
+    typeFormsBarHodgeStarEquiv_typeFormsBarHodgeStarEquiv]
 
 /-- **Serre symmetry of the harmonic forms of each type**: in real dimension `2 n`, for `J`
 skew-adjoint for the metric at every point, the harmonic forms of types `(p, q + 1)` and

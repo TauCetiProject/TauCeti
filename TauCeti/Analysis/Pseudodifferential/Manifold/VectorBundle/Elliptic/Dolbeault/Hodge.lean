@@ -70,7 +70,7 @@ In the namespace `TauCeti.SmoothAlmostComplexStructure`:
   `finiteDimensional_delBarHarmonicTypeForms`: finiteness of the harmonic spaces in every positive
   degree, the top one included, with no integrability of `J`.
 * `kerDelBarTypeQuotientRangeBarHodgeStarEquiv_symm_apply`,
-  `kerDelBarTypeQuotientRangeBarHodgeStarEquiv_apply_apply`,
+  `kerDelBarTypeQuotientRangeBarHodgeStarEquiv_kerDelBarTypeQuotientRangeBarHodgeStarEquiv`,
   `coe_kerDelBarTypeZeroBarHodgeStarQuotientRangeEquiv_symm_apply`: the inverse of the conjugate
   Hodge star on the cohomology of `∂bar`, and its square `(-1) ^ (k l)`.
 * `finrank_ker_delBarType_quotient_range_eq`,
@@ -611,8 +611,8 @@ theorem kerDelBarTypeQuotientRangeBarHodgeStarEquiv_symm_apply (hp : p + p' = d)
 `(p, q + 1)` to `(p', q' + 1)` and back multiplies a class by `(-1) ^ (k l)`, in degrees
 `k = p + q + 1` and `l = p' + q' + 1`. -/
 @[simp]
-theorem kerDelBarTypeQuotientRangeBarHodgeStarEquiv_apply_apply (hp : p + p' = d)
-    (hq : q + 1 + (q' + 1) = d)
+theorem kerDelBarTypeQuotientRangeBarHodgeStarEquiv_kerDelBarTypeQuotientRangeBarHodgeStarEquiv
+    (hp : p + p' = d) (hq : q + 1 + (q' + 1) = d)
     (x : LinearMap.ker (J.delBarType (F := ℂ) p (q + 1)) ⧸
       (LinearMap.range (J.delBarType (F := ℂ) p q)).comap
         (LinearMap.ker (J.delBarType (F := ℂ) p (q + 1))).subtype) :
@@ -620,7 +620,8 @@ theorem kerDelBarTypeQuotientRangeBarHodgeStarEquiv_apply_apply (hp : p + p' = d
         (J.kerDelBarTypeQuotientRangeBarHodgeStarEquiv o hJ hN hp hq x) =
       ((-1 : ℂ) ^ ((p + (q + 1)) * (p' + (q' + 1)))) • x := by
   simp only [kerDelBarTypeQuotientRangeBarHodgeStarEquiv, LinearEquiv.trans_apply,
-    LinearEquiv.apply_symm_apply, delBarHarmonicTypeFormsBarHodgeStarEquiv_apply_apply,
+    LinearEquiv.apply_symm_apply,
+    delBarHarmonicTypeFormsBarHodgeStarEquiv_delBarHarmonicTypeFormsBarHodgeStarEquiv,
     LinearEquiv.map_smul, LinearEquiv.symm_apply_apply]
 
 include o hJ hN in
