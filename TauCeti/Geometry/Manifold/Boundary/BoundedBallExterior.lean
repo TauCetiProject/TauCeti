@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Boundary.BallExterior
-public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.LocalDiffeomorph
 public import TauCeti.Analysis.Normed.Module.Ball
@@ -139,7 +138,8 @@ theorem imageClosedUnitBall_eq_range (hR : 1 < R)
     (e : SmoothEmbedding 𝓘(ℝ, 𝔼) (𝓡 n) k (ballOpens 𝔼 R) M) :
     imageClosedUnitBall e = range (e ∘ Set.inclusion
       ((closedBall_subset_ball hR).trans_eq (coe_ballOpens 𝔼 R).symm)) := by
-  rw [range_comp, range_inclusion]
+  rw [imageClosedUnitBall_def, range_comp, range_inclusion]
+  -- The remaining equality is the subtype preimage's set notation.
   rfl
 
 /-- The embedded closed unit ball is compact. -/
@@ -228,8 +228,7 @@ theorem boundedRadialBicollar_apply (hR : 0 < R)
   -- Keep the public `sphereBicollar` API visible until its evaluation lemma applies.
   change e (ballDiffeomorph hR
     (TauCeti.sphereBicollar (_root_.id : 𝔼 → 𝔼) (unitBallParameter R) q)) = _
-  rw [TauCeti.sphereBicollar_apply]
-  rfl
+  rw [TauCeti.sphereBicollar_apply, _root_.id_eq]
 
 private theorem norm_ballDiffeomorph_exp_unitBallParameter_smul_lt_one_iff
     {R : ℝ} (hR : 1 < R) (t : ℝ) (u : sphere (0 : 𝔼) 1) :

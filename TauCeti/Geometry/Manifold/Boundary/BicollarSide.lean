@@ -767,7 +767,7 @@ def sideBoundaryDiffeomorph [Nonempty N]
         -- The inverse radial construction has underlying point `f y`.
         change (invFunOn b univ (f y)).1 = y
         have hy := hb.isOpenEmbedding.injective.injOn.leftInvOn_invFunOn (mem_univ (y, 0))
-        rw [show f y = b (y, 0) by rw [hb.apply_zero], hy]
+        rw [← hb.apply_zero y, hy]
       contMDiff_toFun := contMDiff_invFunOn_sideBoundary hb hbd hC hCo
       contMDiff_invFun := TauCeti.contMDiff_iff_comp_subtypeVal_boundary.2
         (hb.contMDiff_codRestrict_zero hC hCo) }
@@ -781,6 +781,7 @@ theorem coe_sideBoundaryDiffeomorph_symm_apply [Nonempty N]
     letI := hb.sideChartedSpace (n := n) hC hCo
     ((hb.sideBoundaryDiffeomorph hbd hC hCo).symm y : M) = f y := by
   let := hb.sideChartedSpace (n := n) hC hCo
+  -- Both subtype coercions of the zero-slice inverse reduce to its underlying point `f y`.
   rfl
 
 /-- The radial inclusion of the forward image of a boundary point is that point. -/

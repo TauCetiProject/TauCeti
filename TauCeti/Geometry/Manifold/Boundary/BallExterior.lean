@@ -14,7 +14,6 @@ import TauCeti.Analysis.Normed.Module.Ball.Radial.Equiv
 import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Geometry.Manifold.Instances.Cylinder
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
-public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 
 /-!
 # The exterior of a coordinate ball is a manifold with boundary

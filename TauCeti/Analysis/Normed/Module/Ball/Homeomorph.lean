@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import Mathlib.Analysis.Convex.GaugeRescale
 public import Mathlib.Analysis.Normed.Module.Ball.Homeomorph
 public import Mathlib.Analysis.Normed.Module.Convex
@@ -197,39 +196,29 @@ theorem norm_univBall {r : ℝ} (hr : 0 < r) (x : E) :
 /-- Points below the radial parameter map into the unit ball. -/
 theorem norm_univBall_lt_one_iff {R : ℝ} (hR : 1 < R) (x : E) :
     ‖univBall (0 : E) R x‖ < 1 ↔ ‖x‖ < TauCeti.unitBallParameter R := by
-  have hR0 : 0 < R := zero_lt_one.trans hR
-  have hk : 0 < R ^ 2 - 1 := TauCeti.sq_sub_one_pos hR
-  have hs : 0 < √(1 + ‖x‖ ^ 2) := Real.sqrt_pos.mpr
-    (add_pos_of_pos_of_nonneg zero_lt_one (sq_nonneg ‖x‖))
-  have ha : 0 < TauCeti.unitBallParameter R := TauCeti.unitBallParameter_pos hR
-  rw [norm_univBall hR0, div_lt_one hs,
-    Real.lt_sqrt (mul_nonneg hR0.le (norm_nonneg x)),
-    ← sq_lt_sq₀ (norm_nonneg x) ha.le]
+  rw [norm_univBall (zero_lt_one.trans hR), div_lt_one (by positivity),
+    Real.lt_sqrt (mul_nonneg (zero_lt_one.trans hR).le (norm_nonneg x)),
+    ← sq_lt_sq₀ (norm_nonneg x) (TauCeti.unitBallParameter_pos hR).le]
   constructor
   · intro h
     by_contra hn
     have hle : (TauCeti.unitBallParameter R) ^ 2 ≤ ‖x‖ ^ 2 := le_of_not_gt hn
-    have hm := mul_le_mul_of_nonneg_right hle hk.le
+    have hm := mul_le_mul_of_nonneg_right hle (TauCeti.sq_sub_one_pos hR).le
     nlinarith only [h, hm, TauCeti.unitBallParameter_sq_mul hR]
   · intro h
-    have hm := mul_lt_mul_of_pos_right h hk
+    have hm := mul_lt_mul_of_pos_right h (TauCeti.sq_sub_one_pos hR)
     nlinarith only [h, hm, TauCeti.unitBallParameter_sq_mul hR]
 
 /-- Points on the radial-parameter sphere map to the unit sphere. -/
 theorem norm_univBall_eq_one_iff {R : ℝ} (hR : 1 < R) (x : E) :
     ‖univBall (0 : E) R x‖ = 1 ↔ ‖x‖ = TauCeti.unitBallParameter R := by
-  have hR0 : 0 < R := zero_lt_one.trans hR
-  have hk : 0 < R ^ 2 - 1 := TauCeti.sq_sub_one_pos hR
-  have hs : 0 < √(1 + ‖x‖ ^ 2) := Real.sqrt_pos.mpr
-    (add_pos_of_pos_of_nonneg zero_lt_one (sq_nonneg ‖x‖))
-  have ha : 0 < TauCeti.unitBallParameter R := TauCeti.unitBallParameter_pos hR
-  have hRs : 0 ≤ R * ‖x‖ := mul_nonneg hR0.le (norm_nonneg x)
-  rw [norm_univBall hR0, div_eq_one_iff_eq hs.ne',
+  have hRs : 0 ≤ R * ‖x‖ := mul_nonneg (zero_lt_one.trans hR).le (norm_nonneg x)
+  rw [norm_univBall (zero_lt_one.trans hR), div_eq_one_iff_eq (by positivity),
     ← sq_eq_sq₀ hRs (Real.sqrt_nonneg _), Real.sq_sqrt (by positivity),
-    ← sq_eq_sq₀ (norm_nonneg x) ha.le]
+    ← sq_eq_sq₀ (norm_nonneg x) (TauCeti.unitBallParameter_pos hR).le]
   constructor
   · intro h
-    apply mul_right_cancel₀ hk.ne'
+    apply mul_right_cancel₀ (TauCeti.sq_sub_one_pos hR).ne'
     nlinarith only [h, TauCeti.unitBallParameter_sq_mul hR]
   · intro h
     have hm := congrArg (fun z : ℝ => z * (R ^ 2 - 1)) h
