@@ -46,7 +46,7 @@ coordinates have. The global Weil group of a number field is a limit of this kin
   density of the range of a map into the limit, and of the map of limits induced by a morphism.
 * `TauCeti.GroupTower.exists_mul_map_inv_eq_of_isCompact`,
   `TauCeti.GroupTower.subsingleton_limOne_of_compactSpace`: `lim¹` is trivial for towers of compact
-  groups.
+  Hausdorff groups with continuous transition maps.
 * `TauCeti.GroupTower.isOpenQuotientMap_proj`, `TauCeti.GroupTower.isProperMap_proj`: the
   projections from the limit are open quotient maps, or proper, if the transition maps are.
 * `TauCeti.GroupTower.locallyCompactSpace_lim`: for topological groups, the limit is locally compact
@@ -100,11 +100,11 @@ theorem compactSpace_lim [∀ n, T2Space (G n)] [∀ n, CompactSpace (G n)]
     (hr : ∀ n, Continuous (r n)) : CompactSpace r.lim :=
   isCompact_iff_compactSpace.mp (r.isClosed_lim hr).isCompact
 
-/-- Let `Aₙ ≤ Gₙ` be compact subgroups that the transition maps preserve. Then every family `x` with
-`xₙ ∈ Aₙ` is of the form `xₙ = yₙ rₙ(yₙ₊₁)⁻¹` with `yₙ ∈ Aₙ`. For compact Hausdorff groups `Gₙ` this
-says that `lim¹` is trivial (`TauCeti.GroupTower.subsingleton_limOne_of_compactSpace`). The
-transition maps need not be surjective, in contrast to
-`TauCeti.GroupTower.exists_mul_map_inv_eq`. -/
+/-- Let the `Gₙ` be Hausdorff and the transition maps continuous, and let `Aₙ ≤ Gₙ` be compact
+subgroups that the transition maps preserve. Then every family `x` with `xₙ ∈ Aₙ` is of the form
+`xₙ = yₙ rₙ(yₙ₊₁)⁻¹` with `yₙ ∈ Aₙ`. For compact groups `Gₙ` this says that `lim¹` is trivial
+(`TauCeti.GroupTower.subsingleton_limOne_of_compactSpace`). The transition maps need not be
+surjective, in contrast to `TauCeti.GroupTower.exists_mul_map_inv_eq`. -/
 theorem exists_mul_map_inv_eq_of_isCompact [∀ n, SeparatelyContinuousMul (G n)]
     [∀ n, T2Space (G n)] (hr : ∀ n, Continuous (r n)) {A : ∀ n, Subgroup (G n)}
     (hA : ∀ n, IsCompact (A n : Set (G n))) (hrA : ∀ n, A (n + 1) ≤ (A n).comap (r n))
@@ -342,10 +342,11 @@ section Conj
 
 variable [∀ n, SeparatelyContinuousMul (G n)] [∀ n, T2Space (G n)] {A : ∀ n, Subgroup (G n)}
 
-/-- Let `Aₙ ≤ Gₙ` be compact subgroups that the transition maps preserve, and let `fₙ : M → Gₙ` be
-continuous homomorphisms that are compatible with the transition maps up to conjugation by elements
-of the `Aₙ`. Then a continuous homomorphism from `M` to the limit has the `fₙ` as its coordinates,
-up to conjugation by elements of the `Aₙ`. -/
+/-- Let the `Gₙ` be Hausdorff and the transition maps continuous, and let `Aₙ ≤ Gₙ` be compact
+subgroups that the transition maps preserve. Let `fₙ : M → Gₙ` be continuous homomorphisms that are
+compatible with the transition maps up to conjugation by elements of the `Aₙ`. Then there is a
+continuous homomorphism from `M` to the limit whose coordinates are the `fₙ`, up to conjugation by
+elements of the `Aₙ`. -/
 theorem exists_forall_proj_eq_conj (hr : ∀ n, Continuous (r n))
     (hA : ∀ n, IsCompact (A n : Set (G n))) (hrA : ∀ n, A (n + 1) ≤ (A n).comap (r n))
     {M : Type*} [Monoid M] [TopologicalSpace M] (f : ∀ n, M →ₜ* G n)
@@ -365,9 +366,10 @@ theorem exists_forall_proj_eq_conj (hr : ∀ n, Continuous (r n))
   exact (r.coe_limContinuousMulEquivConj_symm_apply hy (ψ x) n).trans <|
     congrArg (fun g ↦ (y n)⁻¹ * g * y n) (coe_lift_apply _ _ hlift x n)
 
-/-- Let `Aₙ ≤ Gₙ` be compact subgroups that the transition maps preserve. If the coordinates of two
-maps to the limit are conjugate by elements of the `Aₙ`, then the two maps are conjugate by an
-element of the limit whose coordinates lie in the `Aₙ`. -/
+/-- Let the `Gₙ` be Hausdorff and the transition maps continuous, and let `Aₙ ≤ Gₙ` be compact
+subgroups that the transition maps preserve. If the coordinates of two maps to the limit are
+conjugate by elements of the `Aₙ`, then the two maps are conjugate by an element of the limit whose
+coordinates lie in the `Aₙ`. -/
 theorem exists_eq_conj_of_forall_proj_eq_conj (hr : ∀ n, Continuous (r n))
     (hA : ∀ n, IsCompact (A n : Set (G n))) (hrA : ∀ n, A (n + 1) ≤ (A n).comap (r n))
     {X : Type*} {φ ψ : X → r.lim}

@@ -154,7 +154,7 @@ private def weilTowerHom : GroupTower.Hom (weilTower K)
     (IntermediateField.galoisGroupTower _ (monotone_weilField K)) where
   app n := (relativeGlobalWeilExtension K (weilField K n)).rightHom
   comm n w := by
-    rw [IntermediateField.galoisGroupTower_def]
+    rw [IntermediateField.galoisGroupTower_def, weilTower_apply]
     exact ((weilInclusion K n.le_succ).rightHom_relativeGlobalWeilTransition w).symm
 
 private theorem weilTowerHom_app (n : ℕ) :
@@ -223,10 +223,15 @@ private theorem kerConj_transitionOfLE {m n : ℕ} (h : m ≤ n) :
       (weilInclusion K h).relativeGlobalWeilTransition := by
   induction n, h using Nat.le_induction with
   | base =>
-    rw [GroupTower.transitionOfLE_refl]
+    have h : weilInclusion K (le_refl m) = AlgHom.id K _ := IntermediateField.inclusion_self
+    rw [GroupTower.transitionOfLE_refl, h]
     exact KerConj.symm (AlgHom.exists_relativeGlobalWeilTransition_id_eq_conj K _)
   | succ n h ih =>
-    rw [GroupTower.transitionOfLE_succ_right _ h]
+    have hcomp : (weilInclusion K n.le_succ).comp (weilInclusion K h) =
+        weilInclusion K (h.trans n.le_succ) :=
+      AlgHom.ext fun x ↦ IntermediateField.inclusion_inclusion (monotone_weilField K h)
+        (monotone_weilField K n.le_succ) x
+    rw [GroupTower.transitionOfLE_succ_right _ h, ← hcomp]
     -- `weilTower K n` is the transition map along `weilInclusion K n.le_succ` (`weilTower_apply`).
     exact (ih.comp (weilTower K n)).trans
       ((weilInclusion K h).exists_relativeGlobalWeilTransition_comp_eq_conj
@@ -261,10 +266,6 @@ private theorem weilProj_ext {w w' : GlobalWeilGroup K}
     (h : ∀ n, weilProj K n w = weilProj K n w') : w = w' :=
   (weilTower K).lim_ext h
 
-private theorem transitionOfLE_weilProj {m n : ℕ} (h : m ≤ n) (w : GlobalWeilGroup K) :
-    (weilTower K).transitionOfLE h (weilProj K n w) = weilProj K m w :=
-  (weilTower K).transitionOfLE_proj h w
-
 omit [IsGalois K L] in
 private theorem exists_algHom_weilField (ι : L →ₐ[K] SeparableClosure K) :
     ∃ (n : ℕ) (j : L →ₐ[K] weilField K n),
@@ -285,7 +286,12 @@ private theorem kerConj_weilProj {m n : ℕ} (j : L →ₐ[K] weilField K m) (k 
   have key {m N : ℕ} (hmN : m ≤ N) (j : L →ₐ[K] weilField K m) :
       KerConj (fun w : GlobalWeilGroup K ↦ j.relativeGlobalWeilTransition (weilProj K m w))
         fun w ↦ ((weilInclusion K hmN).comp j).relativeGlobalWeilTransition (weilProj K N w) := by
-    simp only [← transitionOfLE_weilProj hmN]
+    have h (w : GlobalWeilGroup K) :
+        (weilTower K).transitionOfLE hmN (weilProj K N w) = weilProj K m w :=
+      (congrArg _ ((weilProj_apply K N w).trans ((weilTower K).proj_apply N w))).trans <|
+        ((weilTower K).transitionOfLE_coe hmN w).trans
+          ((weilProj_apply K m w).trans ((weilTower K).proj_apply m w)).symm
+    simp only [← h]
     exact (((kerConj_transitionOfLE K hmN).map j).trans
       (j.exists_relativeGlobalWeilTransition_comp_eq_conj (weilInclusion K hmN))).comp
         (weilProj K N)

@@ -592,17 +592,15 @@ theorem isIso_δ_of_bijective_nsmul {X : ShortComplex (Rep k G)} (hX : X.ShortEx
     (ModuleCat.isZero_of_subsingleton _)
 
 /-- **The order of a class divides `[G : S]` times the order of its restriction to a subgroup `S`**,
-because corestriction carries the restriction of `u` to `[G : S] • u`. If `S` has infinite index,
+because `[G : S]` kills every class whose restriction to `S` vanishes. If `S` has infinite index,
 `S.index = 0` and the statement is trivial. -/
 theorem addOrderOf_dvd_index_mul_addOrderOf_map_subtype {A : Rep k G} {n : ℕ}
     (u : groupCohomology A n) (S : Subgroup G) :
     addOrderOf u ∣ S.index * addOrderOf (map S.subtype (𝟙 (res S.subtype A)) n u) := by
-  by_cases hS : S.FiniteIndex
-  · refine addOrderOf_dvd_of_nsmul_eq_zero ?_
-    rw [mul_nsmul, ← TauCeti.groupCohomology.map_subtype_id_comp_corestriction_apply S A n u,
-      ← map_nsmul, addOrderOf_nsmul_eq_zero, map_zero]
-  · rw [Subgroup.not_finiteIndex_iff.1 hS, zero_mul]
-    exact dvd_zero _
+  refine addOrderOf_dvd_of_nsmul_eq_zero ?_
+  rw [mul_nsmul']
+  exact TauCeti.groupCohomology.index_nsmul_eq_zero_of_map_eq_zero S <| by
+    rw [map_nsmul, addOrderOf_nsmul_eq_zero]
 
 /-- If the order of a class `u ∈ Hⁿ(G, A)` is divisible by `#G`, then the order of its restriction
 to a subgroup `S` of finite index is divisible by `#S`. For infinite `G` both divisors are zero. -/
