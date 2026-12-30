@@ -159,6 +159,16 @@ theorem genericPathRank_zero (P : GradedPair S d) (a : ℤ) :
   obtain ⟨L, hL⟩ := P.exists_pathRank_eq_genericPathRank
   rw [← hL, pathRank_zero]
 
+/-- If the centralizer is zero, every generic path rank of positive length vanishes. -/
+theorem genericPathRank_eq_zero_of_centralizer_eq_bot {P : GradedPair S d}
+    (h : P.centralizer = ⊥) (a : ℤ) {k : ℕ} (hk : k ≠ 0) :
+    P.genericPathRank a k = 0 := by
+  obtain ⟨L, hL⟩ := P.exists_pathRank_eq_genericPathRank
+  have hL0 : (L : Module.End ℂ S.Carrier) = 0 := by
+    simpa [h] using L.property
+  rw [← hL, pathRank_def, operator_oppositePair, hL0, zero_pow hk, Submodule.map_zero,
+    finrank_bot]
+
 /-- The full equality locus of the generic path ranks is polynomial Zariski open. -/
 theorem isOpen_setOf_pathRank_eq_genericPathRank (P : GradedPair S d) :
     IsOpen[modulePolynomialTopology ℂ P.centralizer]
