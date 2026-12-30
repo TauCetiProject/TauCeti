@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Contractible
 public import TauCeti.Topology.PathSpace.Moore.Track.Pullback
 
 /-!
-# Continuation maps between saturated regions are maps of homotopy pullbacks
+# Continuation maps between saturated regions and maps of homotopy pullbacks
 
 Let `f₀` and `f₁` be Morse functions on compact boundaryless manifolds `M` and `M'` with Morse–Smale
 adapted pseudo-gradients, `W₀` and `W₁` regions saturated for their sublevels, and `θ₀ : W₀ → Y` and
@@ -525,7 +525,7 @@ private theorem linearCombination_mapTrack_evaluatedChain (x : criticalPointsIn 
 
 include haug
 
-/-- **The continuation map between saturated regions is the map of homotopy pullbacks**, on the
+/-- **The continuation map between saturated regions and the map of homotopy pullbacks**, on the
 homology of the reindexed chain complexes: the continuation map followed by the fibration comparison
 of `W₁`, and the fibration comparison of `W₀` followed by the push-forward along the map
 `(w, (z, γ)) ↦ (φ w, (z, γ ⋆ H_w))` of homotopy pullbacks, induce the same map in homology. The
@@ -571,7 +571,7 @@ theorem homologyMap_continuationHom_comp_dgMorseRegionFibrationHom (i : ℤ) :
         (homologyMap_comp _ _ _).symm.trans <|
           congrArg (homologyMap · i) (Category.assoc _ _ _).symm
 
-/-- **The continuation map between saturated regions is the map of homotopy pullbacks**: under the
+/-- **The continuation map between saturated regions and the map of homotopy pullbacks**: under the
 fibration comparisons, the map which the continuation cocycle of `φ` and `H` induces from the DG
 Morse homology of `W₀` in degree `-n` to that of `W₁`, with coefficients in the DG local system of
 `p : Z → Y`, corresponds to the map `H_n(W₀ ×_Y Z') → H_n(W₁ ×_Y Z')` which appends the tracks of

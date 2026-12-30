@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.DirectMap.Fibra
 import TauCeti.Geometry.Manifold.Morse.DG.DirectMap.TotalSpace
 
 /-!
-# Direct maps between DG Morse data are maps of homotopy pullbacks
+# Direct maps between DG Morse data and maps of homotopy pullbacks
 
 Let `D₀` and `D₁` be DG Morse data (`TauCeti.DGMorseRegionDatum`) of regions `W₀` and `W₁`, for maps
 `φ₀ : W₀ → Y` and `φ₁ : W₁ → Y`, over a ring whose only unit is `1`. Let `g` be a map sending `W₀`
@@ -38,7 +38,8 @@ In the namespace `TauCeti.DGMorseRegionDatum.DirectMapDatum`:
 
 * `augment_latourChainSystem_eq_sum`: the condition on augmentations at the critical points of index
   `0`, for the chosen chains of the Latour cells.
-* `homologyMap_hom_app_fibrationHomologyMap`: the direct map is the map of homotopy pullbacks.
+* `homologyMap_hom_app_fibrationHomologyMap`: under the fibration comparisons, the direct map
+  corresponds to the map of homotopy pullbacks.
 
 ## References
 
@@ -107,7 +108,7 @@ variable {Y : Type} [TopologicalSpace Y] {φ₀ : C(W₀, Y)} {φ₁ : C(W₁, Y
   (T : D₀.DirectMapDatum D₁ Hj) [DecidablePred (· ∈ W₀)] [DecidablePred (· ∈ W₁)]
   {Z : Type} [TopologicalSpace Z] (p : C(Z, Y)) (n : ℕ)
 
-/-- **The direct map between DG Morse data is the map of homotopy pullbacks.** Under the fibration
+/-- **The direct map between DG Morse data and the map of homotopy pullbacks.** Under the fibration
 comparisons of `D₀` and `D₁`, the direct map of `T` on DG Morse homology in degree `-n`, with
 coefficients in the DG local system of a map `p : Z → Y`, corresponds to the map which the
 Morse–Smale map `ψ` of `T` and its homotopy `H` of evaluation maps induce on the `n`-th homology of
