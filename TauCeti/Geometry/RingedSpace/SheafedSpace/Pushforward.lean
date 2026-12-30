@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.Geometry.RingedSpace.SheafedSpace
+public import TauCeti.Geometry.RingedSpace.BasicOpen
 public import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
 
 import TauCeti.CategoryTheory.Thin
@@ -30,12 +31,17 @@ the maps that come with it:
 * `AlgebraicGeometry.SheafedSpace.pushforwardSheafEnd`: the endomorphism of `q_* 𝒪_X` given by `φ`.
 * `AlgebraicGeometry.SheafedSpace.pushforwardSheafRestrict`: the restriction of functions from
   `q⁻¹ U` to an open `V ⊆ q⁻¹ U`.
+* `AlgebraicGeometry.SheafedSpace.pushforwardRingedSpace`: the space `Z` with the sheaf of rings
+  `q_* 𝒪_X`, for ringed spaces. The basic open of `s` on it is the largest open `V` of `Z` such that
+  the function `s` is invertible on `q⁻¹ V`.
 
 ## Main results
 
 * `AlgebraicGeometry.SheafedSpace.sheafMap_comp_pushforwardSheafEnd`: functions pulled back
   from `Z` are invariant under `φ`; for ringed spaces,
   `AlgebraicGeometry.SheafedSpace.pushforwardSheafEnd_hom_app_sheafMap` says so on sections.
+* `AlgebraicGeometry.SheafedSpace.le_basicOpen_pushforwardRingedSpace_iff`: the characterization of
+  the basic opens of `q_* 𝒪_X` in terms of those of `X`.
 -/
 
 public section
@@ -116,6 +122,13 @@ theorem pushforwardSheafRestrict_apply {U : Opens Z} {V : Opens X}
 
 variable {q}
 
+@[simp]
+theorem pushforwardSheafRestrict_le_rfl {U : Opens Z} (s : (pushforwardSheaf q).obj.obj (op U)) :
+    pushforwardSheafRestrict q le_rfl s = s :=
+  -- this is the restriction map of `𝒪_X` along the identity of `q⁻¹ U`
+  (pushforwardSheafRestrict_apply q le_rfl s).trans
+    (ConcreteCategory.congr_hom (X.presheaf.map_id (op ((Opens.map q.hom.base).obj U))) s)
+
 /-- The functions pulled back from `Z` are `φ`-invariant. This is
 `sheafMap_comp_pushforwardSheafEnd` on sections. -/
 @[simp]
@@ -147,6 +160,38 @@ theorem map_pushforwardSheafRestrict {U U' : Opens Z} {V V' : Opens X}
     j.op ((Opens.map q.hom.base).map i).op (homOfLE hVU').op s
 
 end Ring
+
+section BasicOpen
+
+variable {X Z : RingedSpace.{v, v}} (q : X ⟶ Z) {U V : Opens Z}
+
+/-- The space `Z` with the sheaf of rings `q_* 𝒪_X`, for a morphism `q : X ⟶ Z` of ringed spaces. -/
+abbrev pushforwardRingedSpace : RingedSpace.{v, v} where
+  carrier := Z.carrier
+  presheaf := (pushforwardSheaf q).obj
+  IsSheaf := (pushforwardSheaf q).property
+
+/-- **The basic opens of `q_* 𝒪_X`**: an open `V ⊆ U` lies in the basic open of a section `s` of
+`q_* 𝒪_X` over `U` exactly when `q⁻¹ V` lies in the basic open of `s` as a function on `q⁻¹ U`. -/
+theorem le_basicOpen_pushforwardRingedSpace_iff (hVU : V ≤ U)
+    (s : (pushforwardSheaf q).obj.obj (op U)) :
+    V ≤ (pushforwardRingedSpace q).basicOpen s ↔
+      (Opens.map q.hom.base).obj V ≤ X.basicOpen (pushforwardSheafRestrict q le_rfl s) := by
+  rw [X.le_basicOpen_iff ((Opens.map q.hom.base).map (homOfLE hVU)).le,
+    map_pushforwardSheafRestrict le_rfl le_rfl (homOfLE hVU),
+    (pushforwardRingedSpace q).le_basicOpen_iff hVU s, pushforwardSheafRestrict_le_rfl]
+  -- the presheaf of `pushforwardRingedSpace q` is that of `pushforwardSheaf q` by definition
+  exact Iff.rfl
+
+/-- The function `s` on `q⁻¹ U` is invertible on the preimage of the basic open of `s` as a section
+of `q_* 𝒪_X`. -/
+theorem map_basicOpen_pushforwardRingedSpace_le (s : (pushforwardSheaf q).obj.obj (op U)) :
+    (Opens.map q.hom.base).obj ((pushforwardRingedSpace q).basicOpen s) ≤
+      X.basicOpen (pushforwardSheafRestrict q le_rfl s) :=
+  (le_basicOpen_pushforwardRingedSpace_iff q ((pushforwardRingedSpace q).basicOpen_le s) s).mp
+    le_rfl
+
+end BasicOpen
 
 end
 

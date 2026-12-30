@@ -34,7 +34,8 @@ In the classical description of Fargues and Fontaine, `𝒪_𝒴(𝒴)^{φ = p�
 homogeneous section ring. The bundles `𝒪(n)` are constructed in
 `TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Twist`, under the hypothesis that `𝒪_𝒴` is a
 sheaf. The identification of their global sections with the graded pieces of `P` is not formalized
-here: the pieces are defined as the eigenspaces.
+here: the pieces are defined as the eigenspaces. For the curve for ramified Witt vectors it is in
+`TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Ramified.SectionRing`.
 
 The eigenvalue `p` is a uniformizer of `ℚ_p`, so this is the curve for the local field `ℚ_p`. No
 structure of `ℚ_p`-algebra on `𝒪_𝒴(𝒴)` is used: the rings are considered over `ℤ`.
@@ -142,10 +143,9 @@ def sectionRingAwayToSections
   -- `𝒪_𝒴(q⁻¹U)` is an algebra over `𝒪_𝒴(𝒴)` by restriction; `RingHom.algebraMap_toAlgebra` rewrites
   -- its `algebraMap` to `restrictSections`
   letI := (restrictSections P hI (homOfLE le_top : U ⟶ ⊤).op).toAlgebra
-  ((fixedSectionsEquiv P hI (op U)).symm : _ →+* _).comp
-    (eigenspaceRingAwayLift (φ' := frobeniusSections P hI (op U))
-      (by simpa only [RingHom.algebraMap_toAlgebra] using frobeniusSections_restrictSections P hI _)
-      hf (by rwa [RingHom.algebraMap_toAlgebra])).toRingHom
+  eigenspaceRingAwayToFixed (fixedSectionsEquiv P hI (op U))
+    (by simpa only [RingHom.algebraMap_toAlgebra] using frobeniusSections_restrictSections P hI _)
+    hf (by rwa [RingHom.algebraMap_toAlgebra])
 
 /-- The value of `TauCeti.FarguesFontaine.sectionRingAwayToSections` at `b / fⁿ` is the only
 section `t` of `𝒪_𝒳` over `U` with `t fⁿ = b` on `q⁻¹U`. -/
@@ -160,9 +160,8 @@ theorem sectionRingAwayToSections_mk_eq_iff
         restrictSections P hI (homOfLE le_top : U ⟶ ⊤).op
           ((x : (PreimageSections P hI (op ⊤))[X]).coeff (n • d)) := by
   let := (restrictSections P hI (homOfLE le_top : U ⟶ ⊤).op).toAlgebra
-  simp only [sectionRingAwayToSections, RingHom.coe_comp, Function.comp_apply, RingHom.coe_coe,
-    AlgHom.toRingHom_eq_coe, RingEquiv.symm_apply_eq, eigenspaceRingAwayLift_mk_eq_iff,
-    coe_fixedSectionsEquiv_apply, RingHom.algebraMap_toAlgebra]
+  rw [sectionRingAwayToSections, eigenspaceRingAwayToFixed_mk_eq_iff, coe_fixedSectionsEquiv_apply,
+    RingHom.algebraMap_toAlgebra]
 
 /-- The image of the fraction `b / fⁿ` in `𝒪_𝒳(U)` is the function `b / fⁿ` on `q⁻¹U`: multiplied
 by `fⁿ` it is `b`. -/
@@ -190,12 +189,9 @@ theorem sectionRingAwayToSections_algebraMap_sectionRingGradeZeroEquiv
           (sectionRingGradeZeroEquiv P hI s)) =
       ((spaXPresheaf P hI).map (homOfLE le_top : U ⟶ ⊤).op).hom.val s := by
   let := (restrictSections P hI (homOfLE le_top : U ⟶ ⊤).op).toAlgebra
-  rw [sectionRingAwayToSections, RingHom.comp_apply, RingHom.coe_coe, RingEquiv.symm_apply_eq]
-  refine Subtype.ext ?_
-  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, coe_eigenspaceRingAwayLift_algebraMap,
-    coe_fixedSectionsEquiv_apply, spaXPresheafι_map, RingHom.algebraMap_toAlgebra]
-  exact congrArg _ (by rw [← spaXPresheafι_sectionRingGradeZeroEquiv_symm_apply,
-    RingEquiv.symm_apply_apply])
+  rw [sectionRingAwayToSections, eigenspaceRingAwayToFixed_algebraMap_eq_iff,
+    coe_fixedSectionsEquiv_apply, spaXPresheafι_map, RingHom.algebraMap_toAlgebra,
+    ← spaXPresheafι_sectionRingGradeZeroEquiv_symm_apply, RingEquiv.symm_apply_apply]
 
 /-- The homomorphisms `P_(f) → 𝒪_𝒳(U)` are compatible with restriction in `U`. -/
 theorem spaXPresheaf_map_sectionRingAwayToSections (h : V ≤ U)
@@ -224,10 +220,7 @@ theorem sectionRingAwayToSections_awayMap {e m : ℕ} {g x : sectionRing P hI}
     sectionRingAwayToSections hxm hux (awayMap (sectionRingGrade P hI) hg hx z) =
       sectionRingAwayToSections hf hu z := by
   let := (restrictSections P hI (homOfLE le_top : U ⟶ ⊤).op).toAlgebra
-  rw [sectionRingAwayToSections, sectionRingAwayToSections, RingHom.comp_apply, RingHom.comp_apply]
-  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
-  exact congrArg _ (Subtype.ext ((eigenspaceRingAwayLift_awayMap _ _ (AlgHom.id _ _)
-    hf hg hxm hx _ _ z).trans (AlgHom.id_apply _)))
+  exact eigenspaceRingAwayToFixed_awayMap _ _ hf hg hxm hx _ _ z
 
 end Chart
 
