@@ -145,8 +145,8 @@ theorem etale_of_isUnramifiedAt_height_eq_one_of_purityHolds (hA : ¬IsField A)
       IsDomain (Localization.AtPrime q) ∧ IsIntegrallyClosed (Localization.AtPrime q) := by
     obtain ⟨𝔮, _, hq𝔮⟩ := q.exists_le_maximal Ideal.IsPrime.ne_top'
     obtain ⟨_, _⟩ := hnormal 𝔮
-    obtain ⟨P, _, -, ⟨e⟩⟩ := IsLocalization.exists_algEquiv_localization_atPrime
-      𝔮.primeCompl (Localization.AtPrime 𝔮) (Localization.AtPrime q) q
+    obtain ⟨P, _, -, ⟨e⟩⟩ := 𝔮.primeCompl.exists_algEquiv_localization_atPrime
+      (Localization.AtPrime 𝔮) (Localization.AtPrime q) q
       (Set.disjoint_left.mpr fun _ hx hxq ↦ hx (hq𝔮 hxq))
     obtain ⟨_, _⟩ := forall_isDomain_and_isIntegrallyClosed_of_isIntegrallyClosed _ P
     exact ⟨e.toMulEquiv.isDomain _, .of_equiv e.symm.toRingEquiv⟩

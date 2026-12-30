@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.KrullDimension.Presentation
 import TauCeti.RingTheory.Extension.Presentation.Basic
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 import Mathlib.RingTheory.RegularLocalRing.Polynomial
-import Mathlib.RingTheory.Localization.LocalizationLocalization
+import TauCeti.RingTheory.Localization.LocalizationLocalization
 import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
@@ -85,13 +85,10 @@ theorem isCohenMacaulay_localization (hcard : Nat.card σ ≤ Nat.card ι)
   let B := Localization.AtPrime m
   let q := p.map (algebraMap A B)
   have : q.IsPrime := Ideal.isPrime_map_of_isLocalizationAtPrime m hpm
-  have hq : q.comap (algebraMap A B) = p :=
-    Ideal.under_map_of_isLocalizationAtPrime m hpm
+  have : q.LiesOver p := ⟨(Ideal.under_map_of_isLocalizationAtPrime m hpm).symm⟩
   have hB := P.isCohenMacaulay_localization_atMaximal hcard hdim m
-  have : IsLocalization.AtPrime (Localization.AtPrime q) p := by
-    have hloc : IsLocalization.AtPrime (Localization.AtPrime q)
-        (q.comap (algebraMap A B)) := inferInstance
-    simpa only [hq] using hloc
+  have : IsLocalization.AtPrime (Localization.AtPrime q) p :=
+    m.primeCompl.isLocalization_atPrime_of_liesOver (Localization.AtPrime q) p q
   exact (IsLocalization.AtPrime.isCohenMacaulay_self_iff p (Localization.AtPrime q)).1
     (hB.localization_atPrime q)
 

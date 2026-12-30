@@ -64,8 +64,8 @@ theorem RingHom.Smooth.forall_isDomain_and_isIntegrallyClosed (hf : f.Smooth)
   algebraize [f]
   -- Some `S_g` with `g ∉ q` is standard smooth, and `S_q` is a localization of it at a prime.
   obtain ⟨g, hgq, hg⟩ := Algebra.IsSmoothAt.exists_notMem_isStandardSmooth R q
-  obtain ⟨P, _, -, ⟨e⟩⟩ := IsLocalization.exists_algEquiv_localization_atPrime
-    (Submonoid.powers g) (Localization.Away g) (Localization.AtPrime q) q
+  obtain ⟨P, _, -, ⟨e⟩⟩ := (Submonoid.powers g).exists_algEquiv_localization_atPrime
+    (Localization.Away g) (Localization.AtPrime q) q
     ((Ideal.disjoint_powers_iff_notMem_of_isPrime g).mpr hgq)
   obtain ⟨_, _⟩ :=
     (RingHom.isStandardSmooth_algebraMap.mpr hg).forall_isDomain_and_isIntegrallyClosed hR P

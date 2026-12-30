@@ -111,7 +111,7 @@ private theorem geometricallyRegular_fiber_of_localization_maximal [IsNoetherian
   have hd : Disjoint (M : Set (L ⊗[R] B)) P := Set.disjoint_left.mpr <| by
     rintro _ ⟨b, hb, rfl⟩ hbP
     exact hb (hPq hbP)
-  obtain ⟨Q, hQ, _, ⟨e⟩⟩ := IsLocalization.exists_algEquiv_localization_atPrime M
+  obtain ⟨Q, hQ, _, ⟨e⟩⟩ := M.exists_algEquiv_localization_atPrime
     (L ⊗[R] Localization.AtPrime q) (Localization.AtPrime P) P hd
   have hloc : IsRegularLocalRing (Localization.AtPrime Q) := inferInstance
   exact hloc.of_ringEquiv e.symm.toRingEquiv

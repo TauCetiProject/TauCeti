@@ -17,6 +17,7 @@ public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Finite
 import TauCeti.AlgebraicGeometry.Morphisms.CodimensionOne.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Fiber
+import TauCeti.RingTheory.Localization.LocalizationLocalization
 
 /-!
 # The projection formula for finite dominant morphisms
@@ -152,11 +153,9 @@ private lemma finsum_residueDegree_mul_toNat_ord_eq_of_isAffineOpen (x : Y)
     exact IsLocalization.under_map_of_isPrime_disjoint _ B inferInstance
       (Ideal.disjoint_primeCompl_of_liesOver _ (hU.primeIdealOf ⟨x, hxU⟩).asIdeal)
   -- The stalk of `X` at `y` and the localization of `B` at `m` both localize `S` at `q`.
-  have : IsLocalization.AtPrime (Localization.AtPrime m.asIdeal) q := by
-    have := IsLocalization.isLocalization_atPrime_localization_atPrime
-      (Algebra.algebraMapSubmonoid Γ(X, g ⁻¹ᵁ U) M) m.asIdeal
-    rwa [IsLocalization.AtPrime, show q.primeCompl = (m.asIdeal.under _).primeCompl from
-      Submonoid.ext fun _ ↦ by simp only [Ideal.mem_primeCompl_iff, hm]]
+  have : m.asIdeal.LiesOver q := ⟨hm.symm⟩
+  have : IsLocalization.AtPrime (Localization.AtPrime m.asIdeal) q :=
+    (Algebra.algebraMapSubmonoid Γ(X, g ⁻¹ᵁ U) M).isLocalization_atPrime_of_liesOver _ q m.asIdeal
   let := X.presheaf.algebra_section_stalk ⟨y, hyV⟩
   have := hV.isLocalization_stalk ⟨y, hyV⟩
   have hgermy (s : Γ(X, g ⁻¹ᵁ U)) : algebraMap Γ(X, g ⁻¹ᵁ U) (X.presheaf.stalk y) s =

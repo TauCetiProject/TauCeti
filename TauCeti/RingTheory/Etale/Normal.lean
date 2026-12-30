@@ -134,7 +134,7 @@ private theorem isDomain_and_isIntegrallyClosed_localization_atPrime (q : Ideal 
     (Ideal.disjoint_map_primeCompl_iff_comap_le (f := algebraMap A S) (p := p) (I := q)).mpr
       le_rfl |>.symm
   obtain ⟨P, _, -, ⟨f⟩⟩ :=
-    IsLocalization.exists_algEquiv_localization_atPrime M C (Localization.AtPrime q) q hd
+    M.exists_algEquiv_localization_atPrime C (Localization.AtPrime q) q hd
   have := isDomain_localization_atPrime_of_isIntegrallyClosed Ap P
   have := isIntegrallyClosed_localization_atPrime_of_isIntegrallyClosed Ap P
   exact ⟨f.toMulEquiv.isDomain _,
@@ -191,8 +191,8 @@ private theorem isDomain_and_isIntegrallyClosed_localization_atPrime (q : Ideal 
     IsDomain (Localization.AtPrime q) ∧ IsIntegrallyClosed (Localization.AtPrime q) := by
   -- Some `S_f` with `f ∉ q` is étale over `A`, and `S_q` is a localization of it at a prime `P`.
   obtain ⟨f, hfq, _⟩ := _root_.Algebra.exists_etale_of_isEtaleAt (R := A) q
-  obtain ⟨P, _, hP, ⟨e⟩⟩ := IsLocalization.exists_algEquiv_localization_atPrime
-    (Submonoid.powers f) (Localization.Away f) (Localization.AtPrime q) q
+  obtain ⟨P, _, hP, ⟨e⟩⟩ := (Submonoid.powers f).exists_algEquiv_localization_atPrime
+    (Localization.Away f) (Localization.AtPrime q) q
     ((Ideal.disjoint_powers_iff_notMem_of_isPrime f).mpr hfq)
   subst hP
   -- The prime `(P.under S).under A` is `P.under A`, as `A → S_f` factors through `S`.
