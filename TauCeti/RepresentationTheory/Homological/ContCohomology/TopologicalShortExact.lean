@@ -172,7 +172,9 @@ def ofDiscreteQuotient {G : Type*} [Monoid G]
   proj := q
   isEmbedding_incl := by simpa [funext q.kerSubtype_apply] using IsEmbedding.subtypeVal
   continuous_proj := hq
-  exact b := by simp [AddMonoidHom.mem_ker]
+  exact := by
+    rw [funext q.kerSubtype_apply]
+    exact (q : B →+ C).toIntLinearMap.exact_subtype_ker_map
   exists_continuous_section :=
     ⟨Function.surjInv hqs, continuous_of_discreteTopology, Function.surjInv_eq hqs⟩
 

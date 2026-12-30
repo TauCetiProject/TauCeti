@@ -15,6 +15,7 @@ public import Mathlib.Topology.Compactness.SigmaCompact
 import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.Compactness.LocallyCompact
 import TauCeti.Topology.Algebra.Module.DualContinuity
+import TauCeti.Topology.Algebra.Ring.Subring
 
 /-!
 # Module topology in coordinates and presentations
@@ -271,35 +272,17 @@ theorem isOpen_smul_top {R M : Type*} [Ring R] [TopologicalSpace R] [IsTopologic
   exact Submodule.smul_mem_smul (hv i (Set.mem_univ i)) Submodule.mem_top
 
 open Filter Topology in
-/-- Let `S` be an open subring of a topological ring `R`, and let `L` be an `S`-submodule of an
-`R`-module `M` that spans `M` over `R`. Then for every `m : M` the scalars `a` close to `0` satisfy
-`a • m ∈ L`. No topology on `M` is involved. -/
-theorem _root_.Submodule.eventually_smul_mem_of_span_eq_top {R M : Type*} [Ring R]
-    [TopologicalSpace R] [SeparatelyContinuousMul R] [AddCommGroup M] [Module R M] {S : Subring R}
-    (hS : IsOpen (S : Set R)) {L : Submodule S M} (hL : Submodule.span R (L : Set M) = ⊤) (m : M) :
-    ∀ᶠ a in 𝓝 (0 : R), a • m ∈ L := by
-  have hm : m ∈ Submodule.span R (L : Set M) := hL ▸ Submodule.mem_top
-  induction hm using Submodule.span_induction with
-  | mem x hx => filter_upwards [hS.mem_nhds S.zero_mem] with a ha using L.smul_mem ⟨a, ha⟩ hx
-  | zero => simp
-  | add x y _ _ hx hy => filter_upwards [hx, hy] with a hx hy using smul_add a x y ▸ add_mem hx hy
-  | smul c x _ hx =>
-    have hc : Tendsto (· * c) (𝓝 (0 : R)) (𝓝 0) := by
-      simpa using (continuous_mul_const c).tendsto 0
-    filter_upwards [hc.eventually hx] with a ha using smul_smul a c x ▸ ha
-
-open Filter Topology in
-/-- **A spanning submodule over an open subring is open.** Let `S` be an open subring of a
-topological ring `R` and let `M` be an `R`-module carrying the module topology. An `S`-submodule of
-`M` that spans `M` over `R` is open. Neither the submodule nor `M` need be finitely generated.
-For the valuation ring of a field with a valuative topology this is
-`Submodule.isOpen_of_span_eq_top`. -/
+/-- **A spanning submodule over an open subring is open.** Let `S` be an open subring of a ring `R`
+with separately continuous multiplication and continuous addition, and let `M` be an `R`-module
+carrying the module topology. An `S`-submodule of `M` that spans `M` over `R` is open. Neither the
+submodule nor `M` need be finitely generated. For the valuation ring of a field with a valuative
+topology this is `Submodule.isOpen_of_span_eq_top`. -/
 theorem isOpen_of_span_eq_top {R M : Type*} [Ring R] [TopologicalSpace R]
-    [IsTopologicalRing R] [AddCommGroup M] [Module R M]
-    [TopologicalSpace M] [IsModuleTopology R M] {S : Subring R} (hS : IsOpen (S : Set R))
-    {L : Submodule S M} (hL : Submodule.span R (L : Set M) = ⊤) : IsOpen (L : Set M) := by
+    [IsSemitopologicalRing R] [AddCommGroup M] [Module R M]
+    [TopologicalSpace M] [IsModuleTopology R M] {S : Subring R} [Module S M] [IsScalarTower S R M]
+    (hS : IsOpen (S : Set R)) {L : Submodule S M} (hL : Submodule.span R (L : Set M) = ⊤) :
+    IsOpen (L : Set M) := by
   have hM := eq_moduleTopology R M
-  have hsmall := Submodule.eventually_smul_mem_of_span_eq_top hS hL
   -- Let `τ` be the coarsest topology on `M` for which every `m ↦ r • m`, `r : R`, is continuous
   -- into the discrete group `M ⧸ L`.
   let _ : TopologicalSpace (M ⧸ L.toAddSubgroup) := ⊥
@@ -308,37 +291,33 @@ theorem isOpen_of_span_eq_top {R M : Type*} [Ring R] [TopologicalSpace R]
     AddMonoidHom.pi fun r ↦ (QuotientAddGroup.mk' L.toAddSubgroup).comp
       (DistribSMul.toAddMonoidHom M r)
   let τ : TopologicalSpace M := .induced f inferInstance
-  have hf (r : R) : @Continuous M _ τ _ fun m ↦ f m r :=
-    (continuous_apply r).comp continuous_induced_dom
-  have hadd : @ContinuousAdd M τ _ := continuousAdd_induced f
+  have : @IsTopologicalAddGroup M τ _ := isTopologicalAddGroup_induced f
+  have hτ : @nhds M τ 0 = ⨅ r : R, 𝓟 {m | r • m ∈ L} := by
+    simp [τ, f, nhds_induced, nhds_pi, Filter.pi, comap_iInf, nhds_discrete,
+      ← principal_singleton, Set.preimage]
+  have hmem {a : R} (ha : a ∈ S) {m : M} (hm : m ∈ L) : a • m ∈ L := by
+    have h := L.smul_mem ⟨a, ha⟩ hm
+    rwa [← smul_one_smul R, Subring.smul_def, smul_eq_mul, mul_one] at h
+  have hmul (r : R) : Tendsto (r * ·) (𝓝 0) (𝓝 0) := by
+    simpa using (continuous_const_mul r).tendsto 0
+  have hid (r : R) : ∀ᶠ m in @nhds M τ 0, r • m ∈ L :=
+    hτ ▸ mem_iInf_of_mem r (mem_principal_self _)
   -- Scalar multiplication is continuous for `τ`, so the module topology is finer than `τ`.
   have hsmul : @ContinuousSMul R M _ _ τ := by
-    refine ⟨continuous_induced_rng.2 (continuous_pi fun r ↦ continuous_iff_continuousAt.2 ?_)⟩
-    rintro ⟨a₀, m₀⟩
-    have hδ : Tendsto (fun x : R × M ↦ r * (x.1 - a₀)) (𝓝 (a₀, m₀)) (𝓝 0) := by
-      simpa using ((continuous_fst.sub (continuous_const (y := a₀))).const_mul r).tendsto (a₀, m₀)
-    have hμ (c : R) : ∀ᶠ x : R × M in 𝓝 (a₀, m₀), c • (x.2 - m₀) ∈ L := by
-      have h := ((hf c).comp continuous_snd).tendsto (a₀, m₀)
-      rw [nhds_discrete (M ⧸ L.toAddSubgroup), tendsto_pure] at h
-      filter_upwards [h] with x hx
-      rw [smul_sub]
-      exact (QuotientAddGroup.eq_iff_sub_mem (N := L.toAddSubgroup)).1 hx
-    rw [ContinuousAt, nhds_discrete (M ⧸ L.toAddSubgroup), tendsto_pure]
-    filter_upwards [hδ.eventually (hsmall m₀), hδ.eventually (hS.mem_nhds S.zero_mem), hμ (r * a₀),
-      hμ 1] with x h₁ h₂ h₃ h₄
-    have h₅ : (r * (x.1 - a₀)) • (x.2 - m₀) ∈ L :=
-      L.smul_mem ⟨_, h₂⟩ (one_smul R (x.2 - m₀) ▸ h₄)
-    have h : r • x.1 • x.2 - r • a₀ • m₀ =
-        (r * (x.1 - a₀)) • m₀ + (r * (x.1 - a₀)) • (x.2 - m₀) + (r * a₀) • (x.2 - m₀) := by
-      simp only [mul_smul, sub_smul, smul_sub]
-      abel
-    exact (QuotientAddGroup.eq_iff_sub_mem (N := L.toAddSubgroup)).2
-      (h ▸ add_mem (add_mem h₁ h₅) h₃ : r • x.1 • x.2 - r • a₀ • m₀ ∈ L)
+    refine ⟨continuous_of_continuousAt_zero₂ (AddMonoidHom.smul : R →+ M →+ M) ?_
+      (fun a ↦ ?_) fun m ↦ ?_⟩
+    all_goals
+      simp only [ContinuousAt, nhds_prod_eq, map_zero, zero_apply]
+      refine (tendsto_iInf.2 fun r ↦ tendsto_principal.2 ?_).mono_right hτ.ge
+    · filter_upwards [((hmul r).eventually (hS.mem_nhds S.zero_mem)).prod_mk (hid 1)] with x hx
+      simpa [mul_smul] using hmem hx.1 hx.2
+    · simpa [mul_smul] using hid (r * a)
+    · have hm : m ∈ Submodule.span R (L : Set M) := hL ▸ Submodule.mem_top
+      simpa [mul_smul] using
+        (hmul r).eventually (Submodule.eventually_smul_mem_of_mem_span hS hm)
   have hle : moduleTopology R M ≤ τ := moduleTopology_le R M
-  have hLτ : IsOpen[τ] (L : Set M) := by
-    convert (isOpen_discrete {0}).preimage (hf 1)
-    ext m
-    simp [f]
+  have hLτ : IsOpen[τ] (L : Set M) :=
+    L.toAddSubgroup.isOpen_of_mem_nhds (g := 0) (by simpa [Filter.Eventually] using hid 1)
   exact hLτ.mono (hM.trans_le hle)
 
 /-- **A retract carries the module topology.** If a submodule `P` of a module with the module

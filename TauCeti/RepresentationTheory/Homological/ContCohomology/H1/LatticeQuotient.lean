@@ -12,14 +12,13 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Topologica
 public import TauCeti.Topology.Algebra.Group.Generation.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.NumberTheory.Padics.ProperSpace
-import TauCeti.Analysis.Normed.Module.UnitBallLattice
 import TauCeti.GroupTheory.Divisible.FiniteCotype
 import TauCeti.NumberTheory.Padics.DiscreteQuotient
+import TauCeti.NumberTheory.Padics.Module
 import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree.Module
 import TauCeti.RepresentationTheory.Homological.ContCohomology.PadicDivisible
 import TauCeti.RepresentationTheory.Homological.ContCohomology.TopologicallyFinitelyGenerated
 import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
-import TauCeti.Topology.Algebra.Module.Quotient
 
 /-!
 # `H¹` of the quotient of a `p`-adic representation by a lattice
@@ -62,6 +61,7 @@ first proved in that form.
 public section
 
 open TauCeti.AddCommGroup
+open scoped AddSubgroup
 
 namespace TauCeti.ContCohomology
 
@@ -85,11 +85,13 @@ theorem range_explicitCoeff1_eq_maxDivisible_of_isCompact_ker [Monoid G] [Contin
   have : IsScalarTower ℤ_[p] ℚ_[p] V := IsScalarTower.of_compHom ℤ_[p] ℚ_[p] V
   have : CompactSpace (q : V →+ W).ker := isCompact_iff_compactSpace.1 hker
   -- The kernel is closed, so it is a `ℤ_p`-submodule of `V`.
-  let T : Submodule ℤ_[p] V := { (q : V →+ W).ker with
-    smul_mem' := fun c _ hx ↦
-      (ClosedAddSubgroup.mk (q : V →+ W).ker hker.isClosed).padicInt_smul_mem p hx c }
-  let : Module ℤ_[p] (q : V →+ W).ker := inferInstanceAs (Module ℤ_[p] T)
-  have : ContinuousSMul ℤ_[p] (q : V →+ W).ker := inferInstanceAs (ContinuousSMul ℤ_[p] T)
+  let T : Submodule ℤ_[p] V :=
+    ((ClosedAddSubgroup.mk (q : V →+ W).ker hker.isClosed).toPadicIntSubmodule p).toSubmodule
+  have hT : T.toAddSubgroup = (q : V →+ W).ker :=
+    ClosedAddSubgroup.toAddSubgroup_toPadicIntSubmodule p _
+  obtain ⟨_, _⟩ : ∃ _ : Module ℤ_[p] (q : V →+ W).ker, ContinuousSMul ℤ_[p] (q : V →+ W).ker := by
+    rw [← hT]
+    exact ⟨inferInstanceAs (Module ℤ_[p] T), inferInstanceAs (ContinuousSMul ℤ_[p] T)⟩
   -- `H¹(G, V)` is a `ℚ_p`-vector space, so it is divisible.
   have : SMulCommClass G ℚ_[p] V := ⟨smul_comm_padic⟩
   have : IsDivisibleBy (H1 G V) ℕ := ⟨fun x n hn ↦ ⟨(n : ℚ_[p])⁻¹ • x, by
@@ -98,8 +100,8 @@ theorem range_explicitCoeff1_eq_maxDivisible_of_isCompact_ker [Monoid G] [Contin
     hqs).range_explicitCoeff1_proj_eq_maxDivisible p
 
 include p in
-/-- **Rational `H¹` has finite index in discrete `H¹`.** Let `G` be a topologically finitely
-generated group and let `q : V → W` be a continuous equivariant surjection of a Hausdorff
+/-- **The image of rational `H¹` has finite index in discrete `H¹`.** Let `G` be a topologically
+finitely generated group and let `q : V → W` be a continuous equivariant surjection of a Hausdorff
 topological `ℚ_p`-module `V` onto a discrete `G`-module `W`, with compact kernel. Then the cokernel
 of `H¹(G, V) → H¹(G, W)` is finite. -/
 theorem finite_quotient_range_explicitCoeff1_of_isCompact_ker [Group G] [IsTopologicalGroup G]
@@ -109,10 +111,10 @@ theorem finite_quotient_range_explicitCoeff1_of_isCompact_ker [Group G] [IsTopol
     (hker : IsCompact ((q : V →+ W).ker : Set V)) :
     Finite (H1 G W ⧸ (explicitCoeff1 G V q hq).range) := by
   rw [range_explicitCoeff1_eq_maxDivisible_of_isCompact_ker p q hq hqs hker]
-  let : Module ℤ_[p] V := Module.compHom V (algebraMap ℤ_[p] ℚ_[p])
-  have : IsScalarTower ℤ_[p] ℚ_[p] V := IsScalarTower.of_compHom ℤ_[p] ℚ_[p] V
-  have hW : IsAddPGroup p W := (q : V →+ W).isAddPGroup_of_continuous_of_surjective p hq hqs
-  have := (q : V →+ W).finite_torsionBy_of_isCompact_ker p hq hqs hker
+  have hW : IsAddPGroup p W := (q : V →+ W).isAddPGroup_of_continuous_of_surjective
+    (R := ℚ_[p]) (tendsto_pow_atTop_nhds_zero_of_norm_lt_one Padic.norm_p_lt_one) hq hqs
+  have : Finite W[p] := (q : V →+ W).finite_torsionBy_of_isCompact_ker (R := ℚ_[p])
+    (by simpa using NeZero.ne p) hq hqs hker
   have := hG.finite_torsionBy_H1 hW
   exact (hG.isAddPGroup_H1 hW).finite_quotient_maxDivisible
 
@@ -127,32 +129,7 @@ variable (p : ℕ) [Fact p.Prime] {Φ : Type*} [NormedField Φ] [NormedAlgebra �
   [Module Φ V] [ContinuousSMul Φ V] {L : Submodule O V} (hfg : L.FG)
   (hspan : Submodule.span Φ (L : Set V) = ⊤)
 
-include p hO hfg
-
-omit [T2Space V] in
-/-- The kernel of the projection modulo a finitely generated `O`-submodule is compact. -/
-private theorem isCompact_ker_of_coe_eq_mkQ {q : V →+ V ⧸ L} (hq : ⇑q = L.mkQ) :
-    IsCompact (q.ker : Set V) := by
-  have hker : (q.ker : Set V) = L := by
-    ext v
-    rw [SetLike.mem_coe, AddMonoidHom.mem_ker, hq]
-    exact Submodule.Quotient.mk_eq_zero L
-  have : ProperSpace Φ := FiniteDimensional.proper ℚ_[p] Φ
-  exact hker ▸ hfg.isCompact_of_forall_mem_iff_norm_le_one hO
-
-include hspan
-
-/-- The quotient of `V` by a full `O`-lattice is discrete. -/
-private theorem discreteTopology_quotient_of_span_eq_top : DiscreteTopology (V ⧸ L) := by
-  have : FiniteDimensional Φ V := by
-    obtain ⟨s, rfl⟩ := hfg
-    exact ⟨⟨s, by rw [← hspan, Submodule.span_span_of_tower]⟩⟩
-  have : ProperSpace Φ := FiniteDimensional.proper ℚ_[p] Φ
-  obtain ⟨x, hx⟩ := NormedField.exists_one_lt_norm ℚ_[p]
-  let : NontriviallyNormedField Φ :=
-    { ‹NormedField Φ› with non_trivial := ⟨algebraMap ℚ_[p] Φ x, by rwa [norm_algebraMap']⟩ }
-  exact Submodule.Quotient.discreteTopology_of_isOpen L
-    (Submodule.isOpen_of_span_eq_top_of_forall_mem_iff_norm_le_one hspan hO)
+include p hO hfg hspan
 
 /-- **Rational `H¹` and `H¹` modulo a lattice.** Let `Φ` be a finite extension of `ℚ_p` with ring of
 integers `O`, let `V` be a Hausdorff topological `Φ`-vector space with a continuous action of `G`,
@@ -164,15 +141,17 @@ theorem range_explicitCoeff1_mkQ_eq_maxDivisible [Monoid G] [ContinuousMul G]
     [ContinuousSMul G (V ⧸ L)] (hq : ∀ (g : G) (v : V), L.mkQ (g • v) = g • L.mkQ v) :
     (explicitCoeff1 G V { L.mkQ.toAddMonoidHom with map_smul' := hq } L.continuous_mkQ).range =
       maxDivisible (H1 G (V ⧸ L)) := by
-  have := discreteTopology_quotient_of_span_eq_top p hO hfg hspan
+  have : ProperSpace Φ := FiniteDimensional.proper ℚ_[p] Φ
+  have : FiniteDimensional Φ V := Module.finite_def.2 (hspan ▸ hfg.span (A := Φ))
+  have := Submodule.discreteTopology_quotient_of_span_eq_top_of_forall_mem_iff_norm_le_one hspan hO
   let : Module ℚ_[p] V := Module.compHom V (algebraMap ℚ_[p] Φ)
   have : ContinuousSMul ℚ_[p] V := MulAction.continuousSMul_compHom (continuous_algebraMap ℚ_[p] Φ)
   exact range_explicitCoeff1_eq_maxDivisible_of_isCompact_ker p _ _ L.mkQ_surjective
-    (isCompact_ker_of_coe_eq_mkQ p hO hfg rfl)
+    (hfg.isCompact_ker_mkQ_of_forall_mem_iff_norm_le_one hO)
 
-/-- **Rational `H¹` has finite index in `H¹` modulo a lattice.** Let `Φ` be a finite extension of
-`ℚ_p` with ring of integers `O`, let `V` be a Hausdorff topological `Φ`-vector space with a
-continuous action of a topologically finitely generated group `G`, and let `L` be a finitely
+/-- **The image of rational `H¹` has finite index in `H¹` modulo a lattice.** Let `Φ` be a finite
+extension of `ℚ_p` with ring of integers `O`, let `V` be a Hausdorff topological `Φ`-vector space
+with a continuous action of a topologically finitely generated group `G`, and let `L` be a finitely
 generated `O`-submodule spanning `V`, with a continuous action of `G` on `V / L` for which
 `V → V / L` is equivariant. Then the cokernel of `H¹(G, V) → H¹(G, V / L)` is finite. -/
 theorem finite_quotient_range_explicitCoeff1_mkQ [Group G] [IsTopologicalGroup G]
@@ -181,11 +160,13 @@ theorem finite_quotient_range_explicitCoeff1_mkQ [Group G] [IsTopologicalGroup G
     [ContinuousSMul G (V ⧸ L)] (hq : ∀ (g : G) (v : V), L.mkQ (g • v) = g • L.mkQ v) :
     Finite (H1 G (V ⧸ L) ⧸ (explicitCoeff1 G V
       { L.mkQ.toAddMonoidHom with map_smul' := hq } L.continuous_mkQ).range) := by
-  have := discreteTopology_quotient_of_span_eq_top p hO hfg hspan
+  have : ProperSpace Φ := FiniteDimensional.proper ℚ_[p] Φ
+  have : FiniteDimensional Φ V := Module.finite_def.2 (hspan ▸ hfg.span (A := Φ))
+  have := Submodule.discreteTopology_quotient_of_span_eq_top_of_forall_mem_iff_norm_le_one hspan hO
   let : Module ℚ_[p] V := Module.compHom V (algebraMap ℚ_[p] Φ)
   have : ContinuousSMul ℚ_[p] V := MulAction.continuousSMul_compHom (continuous_algebraMap ℚ_[p] Φ)
   exact finite_quotient_range_explicitCoeff1_of_isCompact_ker p hG _ _ L.mkQ_surjective
-    (isCompact_ker_of_coe_eq_mkQ p hO hfg rfl)
+    (hfg.isCompact_ker_mkQ_of_forall_mem_iff_norm_le_one hO)
 
 end Lattice
 

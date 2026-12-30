@@ -39,8 +39,9 @@ subgroup `D` with `D ⊆ p D` is zero.
 * `TauCeti.ContCohomology.H2_addSubgroup_eq_bot_of_le_map_nsmul`: a subgroup `D` of `H²(G, M)` with
   `D ≤ p D` is zero.
 * `TauCeti.ContCohomology.maxDivisible_H2_eq_bot`: the group `H²(G, M)` is reduced.
-* `TauCeti.ContCohomology.TopologicalShortExact.range_explicitCoeff1_proj_eq_maxDivisible`: for an
-  exact sequence `0 → A → B → C → 0` with `A` a compact `ℤ_p`-module and `H¹(G, B)` divisible, the
+* `TauCeti.ContCohomology.TopologicalShortExact.range_explicitCoeff1_proj_eq_maxDivisible`: for a
+  topological short exact sequence `0 → A → B → C → 0`, in which `A → B` is an embedding and `B → C`
+  has a continuous section, with `A` a compact Hausdorff `ℤ_p`-module and `H¹(G, B)` divisible, the
   image of `H¹(G, B)` is the maximal divisible subgroup of `H¹(G, C)`.
 
 ## References
@@ -113,10 +114,11 @@ variable (p : ℕ) [Fact p.Prime] {G : Type*} [Monoid G] [TopologicalSpace G] [C
   [DistribMulAction G C] [ContinuousSMul G C]
 
 include p in
-/-- **The image of divisible cohomology.** Let `0 → A → B → C → 0` be an exact sequence of
-topological `G`-modules with `A` a compact Hausdorff `ℤ_p`-module, such that `H¹(G, B)` is
-divisible. Then the image of `H¹(G, B) → H¹(G, C)` is the maximal divisible subgroup of
-`H¹(G, C)`. -/
+/-- **The image of divisible cohomology.** Let `0 → A → B → C → 0` be a topological short exact
+sequence of topological `G`-modules: it is exact, `A → B` is a topological embedding, and `B → C`
+has a continuous set-theoretic section. Suppose that `A` is a compact Hausdorff `ℤ_p`-module and
+that `H¹(G, B)` is divisible. Then the image of `H¹(G, B) → H¹(G, C)` is the maximal divisible
+subgroup of `H¹(G, C)`. -/
 theorem range_explicitCoeff1_proj_eq_maxDivisible
     (S : TopologicalShortExact G A B C) [IsDivisibleBy (H1 G B) ℕ] :
     (explicitCoeff1 G B S.proj S.continuous_proj).range = AddCommGroup.maxDivisible (H1 G C) := by

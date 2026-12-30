@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Module.ModuleTopology
 
 import TauCeti.Order.Filter.Pi
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.Topology.Algebra.Ring.Subring
 
 /-!
 # The natural topology of a finite module over a Huber ring
@@ -110,29 +111,9 @@ variable [SeparatelyContinuousMul A]
 private theorem exists_pow_smul_mem (P : PairOfDefinition A) (K : Submodule P.ringOfDefinition M)
     {m : M} (hm : m ∈ Submodule.span A (K : Set M)) :
     ∃ j : ℕ, ∀ t ∈ P.idealOfDefinition ^ j, t • m ∈ K := by
-  induction hm using Submodule.span_induction with
-  | mem x hx => exact ⟨0, fun t _ ↦ K.smul_mem t hx⟩
-  | zero => exact ⟨0, fun t _ ↦ by simp⟩
-  | add x y _ _ ihx ihy =>
-    obtain ⟨jx, hjx⟩ := ihx
-    obtain ⟨jy, hjy⟩ := ihy
-    refine ⟨max jx jy, fun t ht ↦ ?_⟩
-    rw [smul_add]
-    exact K.add_mem (hjx t (Ideal.pow_le_pow_right (le_max_left _ _) ht))
-      (hjy t (Ideal.pow_le_pow_right (le_max_right _ _) ht))
-  | smul c x _ ih =>
-    obtain ⟨j, hj⟩ := ih
-    obtain ⟨i, hi⟩ := P.exists_pow_idealOfDefinition_mul_mem P.isOpen_ringOfDefinition c
-    refine ⟨i + j, fun t ht ↦ ?_⟩
-    rw [pow_add] at ht
-    refine Submodule.mul_induction_on ht (fun a ha b hb ↦ ?_) fun a b ha hb ↦ ?_
-    · have h : (a * b) • c • x = (⟨c * a, hi a ha⟩ : P.ringOfDefinition) • b • x := by
-        simp only [Subring.smul_def, smul_smul, Subring.coe_mul]
-        ring_nf
-      rw [h]
-      exact K.smul_mem _ (hj b hb)
-    · rw [add_smul]
-      exact K.add_mem ha hb
+  obtain ⟨j, -, hj⟩ := P.hasBasis_nhds_zero.eventually_iff.mp
+    (Submodule.eventually_smul_mem_of_mem_span P.isOpen_ringOfDefinition hm)
+  exact ⟨j, fun t ht ↦ hj ((P.mem_idealImage j).2 ⟨t, ht, rfl⟩)⟩
 
 /-- **A ring of definition absorbs finitely generated submodules of the span.** If `L` is a
 finitely generated `A₀`-submodule lying in the `A`-span of an `A₀`-submodule `K`, then

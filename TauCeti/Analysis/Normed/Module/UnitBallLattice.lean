@@ -17,8 +17,8 @@ import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 Let `K` be a normed field in which the elements of norm at most `1` form a subring `O`, such as a
 finite extension of `ℚ_p` with its ring of integers. In a topological `K`-vector space `V`, a
-finitely generated `O`-submodule is compact if `K` is proper. If `K` is complete and nontrivially
-normed and `V` is Hausdorff and finite-dimensional, every `O`-submodule spanning `V` is open. So
+finitely generated `O`-submodule is compact if `K` is proper. If `K` is complete and `V` is
+Hausdorff and finite-dimensional, every `O`-submodule spanning `V` is open. So
 over a finite extension of `ℚ_p` a full `O`-lattice in `V` is a compact open subgroup.
 
 `TauCeti.NumberTheory.LocalField.Lattice` proves the same for a nonarchimedean local field whose
@@ -39,23 +39,31 @@ namespace Submodule
 
 variable {K V : Type*} [AddCommGroup V] [TopologicalSpace V]
 
-/-- **Finitely generated submodules are compact.** Let `K` be a proper normed field in which the
-elements of norm at most `1` form a subring `O`. A finitely generated `O`-submodule of a topological
-`K`-vector space is compact. -/
-theorem FG.isCompact_of_forall_mem_iff_norm_le_one [NormedField K] [ProperSpace K] [Module K V]
+/-- **Finitely generated submodules are compact.** Let `K` be a proper normed commutative ring
+in which the elements of norm at most `1` form a subring `O`. A finitely generated `O`-submodule of
+a topological `K`-module is compact. -/
+theorem FG.isCompact_of_forall_mem_iff_norm_le_one [NormedCommRing K] [ProperSpace K] [Module K V]
     [ContinuousSMul K V] [ContinuousAdd V] {O : Subring K} {L : Submodule O V} (hL : L.FG)
     (hO : ∀ x : K, x ∈ O ↔ ‖x‖ ≤ 1) : IsCompact (L : Set V) := by
   have hOb : (O : Set K) = Metric.closedBall 0 1 := by ext; simp [hO]
   have : CompactSpace O := isCompact_iff_compactSpace.1 (hOb ▸ isCompact_closedBall 0 1)
   exact isCompact_of_fg hL
 
-/-- **Spanning submodules are open.** Let `K` be a complete nontrivially normed field in which the
+/-- **Spanning submodules are open.** Let `K` be a complete normed field in which the
 elements of norm at most `1` form a subring `O`. An `O`-submodule of a finite-dimensional Hausdorff
 topological `K`-vector space `V` which spans `V` over `K` is open. -/
-theorem isOpen_of_span_eq_top_of_forall_mem_iff_norm_le_one [NontriviallyNormedField K]
+theorem isOpen_of_span_eq_top_of_forall_mem_iff_norm_le_one [NormedField K]
     [CompleteSpace K] [Module K V] [ContinuousSMul K V] [IsTopologicalAddGroup V] [T2Space V]
     [FiniteDimensional K V] {O : Subring K} {L : Submodule O V} (hL : span K (L : Set V) = ⊤)
     (hO : ∀ x : K, x ∈ O ↔ ‖x‖ ≤ 1) : IsOpen (L : Set V) := by
+  by_cases h : ∃ x : K, 1 < ‖x‖
+  case neg =>
+    -- If all norms are at most `1`, then `O = K`, so `L` is already a `K`-subspace.
+    have hOt (x : K) : x ∈ O := (hO x).2 (not_lt.1 fun hx ↦ h ⟨x, hx⟩)
+    let L' : Submodule K V := { L with smul_mem' := fun c _ hx ↦ L.smul_mem ⟨c, hOt c⟩ hx }
+    have hL' : L' = ⊤ := top_unique (hL ▸ span_le.2 subset_rfl)
+    exact (congrArg SetLike.coe hL' : (L : Set V) = Set.univ) ▸ isOpen_univ
+  let : NontriviallyNormedField K := { ‹NormedField K› with non_trivial := h }
   have hOb : (O : Set K) = Metric.closedBall 0 1 := by ext; simp [hO]
   have hOo : IsOpen (O : Set K) := O.toAddSubgroup.isOpen_of_mem_nhds
     (hOb ▸ Metric.closedBall_mem_nhds (0 : K) one_pos)
