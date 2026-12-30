@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.MeasuredSets
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 public import Mathlib.Topology.MetricSpace.Isometry
 public import Mathlib.Topology.UniformSpace.Separation
+public import TauCeti.MeasureTheory.Measure.MeasuredSets.Basic
 public import TauCeti.MeasureTheory.Measure.MeasuredSets.Completion
 public import TauCeti.Topology.Algebra.SeparationQuotient.Lattice
 import TauCeti.MeasureTheory.Measure.SeparableMeasure
@@ -167,8 +168,9 @@ theorem dist_def (s t : FiniteMeasuredSets μ) : dist s t = μ.real ((s : Set α
 everywhere. -/
 @[simp]
 theorem inseparable_iff {s t : FiniteMeasuredSets μ} :
-    Inseparable s t ↔ (s : Set α) =ᵐ[μ] t := by
-  rw [EMetric.inseparable_iff, edist_def, measure_symmDiff_eq_zero_iff]
+    Inseparable s t ↔ (s : Set α) =ᵐ[μ] t :=
+  -- The topology is that of the subtype of `MeasuredSets μ`, by construction of the instance.
+  (subtype_inseparable_iff s t).trans MeasuredSets.inseparable_iff_ae_eq
 
 /-- A measure `μ` is separable exactly when its measurable sets of finite measure, with the
 pseudo-distance `μ (s ∆ t)`, form a separable space. -/
@@ -222,30 +224,24 @@ instance : GeneralizedBooleanAlgebra (FiniteMeasuredSets μ) :=
 is at most the sum of the extended distances between `s` and `s'` and between `t` and `t'`. -/
 theorem edist_sup_sup_le (s t s' t' : FiniteMeasuredSets μ) :
     edist (s ⊔ t) (s' ⊔ t') ≤ edist s s' + edist t t' := by
-  simp only [edist_def, coe_sup]
-  exact (measure_mono union_symmDiff_union_subset).trans (measure_union_le _ _)
+  simpa only [edist_def, coe_sup, MeasuredSets.edist_def, MeasuredSets.coe_sup] using!
+    MeasuredSets.edist_sup_sup_le s.val t.val s'.val t'.val
 
 /-- Intersection is non-expansive in each variable: the extended distance between `s ∩ t` and
 `s' ∩ t'` is at most the sum of the extended distances between `s` and `s'` and between `t` and
 `t'`. -/
 theorem edist_inf_inf_le (s t s' t' : FiniteMeasuredSets μ) :
     edist (s ⊓ t) (s' ⊓ t') ≤ edist s s' + edist t t' := by
-  simp only [edist_def, coe_inf]
-  refine (measure_mono ?_).trans (measure_union_le _ _)
-  rw [← compl_symmDiff_compl, compl_inter, compl_inter, ← compl_symmDiff_compl (a := (s : Set α)),
-    ← compl_symmDiff_compl (a := (t : Set α))]
-  exact union_symmDiff_union_subset
+  simpa only [edist_def, coe_inf, MeasuredSets.edist_def, MeasuredSets.coe_inf] using!
+    MeasuredSets.edist_inf_inf_le s.val t.val s'.val t'.val
 
 /-- Difference is non-expansive in each variable: the extended distance between `s \ t` and
 `s' \ t'` is at most the sum of the extended distances between `s` and `s'` and between `t` and
 `t'`. -/
 theorem edist_sdiff_sdiff_le (s t s' t' : FiniteMeasuredSets μ) :
     edist (s \ t) (s' \ t') ≤ edist s s' + edist t t' := by
-  simp only [edist_def, coe_sdiff]
-  refine (measure_mono ?_).trans (measure_union_le _ _)
-  rw [← compl_symmDiff_compl, Set.compl_sdiff, Set.compl_sdiff,
-    ← compl_symmDiff_compl (a := (s : Set α)), union_comm ((s : Set α)ᶜ ∆ (s' : Set α)ᶜ)]
-  exact union_symmDiff_union_subset
+  simpa only [edist_def, coe_sdiff, MeasuredSets.edist_def, MeasuredSets.coe_sdiff] using!
+    MeasuredSets.edist_sdiff_sdiff_le s.val t.val s'.val t'.val
 
 /-- The measure of a set of finite measure is its extended distance to `⊥`. -/
 @[simp]

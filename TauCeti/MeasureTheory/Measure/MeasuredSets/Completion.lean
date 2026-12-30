@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.MeasuredSets
 public import Mathlib.MeasureTheory.Measure.NullMeasurable
+public import TauCeti.MeasureTheory.Measure.MeasuredSets.Basic
 public import TauCeti.Topology.EMetricSpace.SeparationQuotient
 
 /-!
@@ -59,9 +60,8 @@ agree almost everywhere. -/
 theorem MeasuredSets.inseparable_toCompletion_iff (s : MeasuredSets μ)
     (t : MeasuredSets μ.completion) :
     Inseparable s.toCompletion t ↔ (s : Set α) =ᵐ[μ] (t : Set (NullMeasurableSpace α μ)) := by
-  rw [EMetric.inseparable_iff, MeasuredSets.edist_def, MeasuredSets.coe_toCompletion,
-    Measure.coe_completion]
-  exact measure_symmDiff_eq_zero_iff
+  rw [MeasuredSets.inseparable_iff_ae_eq, MeasuredSets.coe_toCompletion, Measure.ae_completion]
+  rfl
 
 /-- The inclusion of measurable sets induces an isometry on their separation quotients. -/
 theorem MeasuredSets.isometry_map_toCompletion :

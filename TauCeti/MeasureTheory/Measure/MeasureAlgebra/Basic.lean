@@ -8,10 +8,11 @@ module
 public import Mathlib.MeasureTheory.Measure.MeasuredSets
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 public import Mathlib.Topology.Order.Lattice
-import TauCeti.MeasureTheory.Measure.MeasuredSets.Completion
+public import TauCeti.MeasureTheory.Measure.MeasuredSets.Basic
+public import TauCeti.Topology.Algebra.SeparationQuotient.Lattice
 import TauCeti.MeasureTheory.Function.Lp.Separable
+import TauCeti.MeasureTheory.Measure.MeasuredSets.Completion
 import TauCeti.MeasureTheory.Measure.SeparableMeasure
-import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
 # The measure algebra of a measure
@@ -25,9 +26,10 @@ We realize it as the separation quotient of Mathlib's pseudo-extended-metric spa
 `MeasureTheory.MeasuredSets μ`, so that its metric and topology are those of the quotient. This
 realization is not exposed: functions on the measure algebra are defined through the descent
 principles `TauCeti.MeasureAlgebra.lift` and `TauCeti.MeasureAlgebra.lift₂`, which turn a function
-of measurable sets respecting almost-everywhere equality into a function of classes. The Boolean
-operations of sets descend in this way. Union, intersection, complement and difference are
-Lipschitz for the metric, and the measure of a class is additive on disjoint classes.
+of measurable sets respecting almost-everywhere equality into a function of classes. Union and
+intersection descend as for any topological lattice (`SeparationQuotient.instLattice`), and
+complement descends by `TauCeti.MeasureAlgebra.lift`. Union, intersection, complement and difference
+are Lipschitz for the metric, and the measure of a class is additive on disjoint classes.
 
 For a finite measure the measure algebra is separable exactly when `μ` is separable in the sense
 of `MeasureTheory.IsSeparable`, and hence exactly when `Lᵖ(μ; E)` is separable, for any
@@ -72,18 +74,6 @@ noncomputable section
 open MeasureTheory Set TopologicalSpace Function Filter
 open scoped ENNReal symmDiff
 
-namespace MeasureTheory.MeasuredSets
-
-variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
-
-/-- Two measurable sets are inseparable in `MeasuredSets μ` exactly when they agree almost
-everywhere. -/
-theorem inseparable_iff_ae_eq {s t : MeasuredSets μ} :
-    Inseparable s t ↔ (s : Set α) =ᵐ[μ] t := by
-  rw [EMetric.inseparable_iff, edist_def, measure_symmDiff_eq_zero_iff]
-
-end MeasureTheory.MeasuredSets
-
 namespace TauCeti
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
@@ -106,6 +96,16 @@ def mk (s : Set α) (hs : MeasurableSet s) : MeasureAlgebra μ :=
   SeparationQuotient.mk (Subtype.mk s hs : MeasuredSets μ)
 
 variable {s t : Set α} {hs : MeasurableSet s} {ht : MeasurableSet t}
+
+/-- The realization of `mk` as a class of the separation quotient. -/
+private theorem mk_def :
+    (mk s hs : MeasureAlgebra μ) = SeparationQuotient.mk (X := MeasuredSets μ) ⟨s, hs⟩ := rfl
+
+/-- The class in the separation quotient of an element of `MeasuredSets μ` with underlying set `s`
+is `mk s`. -/
+private theorem mk_coe_eq {a : MeasuredSets μ} (h : (a : Set α) = s) :
+    (SeparationQuotient.mk a : MeasureAlgebra μ) = mk s hs :=
+  congrArg SeparationQuotient.mk (SetLike.coe_injective h)
 
 /-- Induction principle for the measure algebra: every element is the class of a measurable
 set. -/
@@ -157,7 +157,8 @@ def lift (f : ∀ s : Set α, MeasurableSet s → β)
 @[simp]
 theorem lift_mk (f : ∀ s : Set α, MeasurableSet s → β)
     (hf : ∀ (s t : Set α) hs ht, s =ᵐ[μ] t → f s hs = f t ht) (s : Set α) (hs : MeasurableSet s) :
-    lift f hf (mk s hs : MeasureAlgebra μ) = f s hs := (rfl)
+    lift f hf (mk s hs : MeasureAlgebra μ) = f s hs :=
+  SeparationQuotient.lift_mk _ _
 
 /-- A function on the measure algebra is determined by its values on classes: it is the lift of
 its restriction to measurable sets. -/
@@ -182,7 +183,8 @@ theorem lift₂_mk (f : ∀ s : Set α, MeasurableSet s → ∀ t : Set α, Meas
     (hf : ∀ (s t s' t' : Set α) hs ht hs' ht', s =ᵐ[μ] s' → t =ᵐ[μ] t' →
       f s hs t ht = f s' hs' t' ht')
     (s : Set α) (hs : MeasurableSet s) (t : Set α) (ht : MeasurableSet t) :
-    lift₂ f hf (mk s hs : MeasureAlgebra μ) (mk t ht) = f s hs t ht := (rfl)
+    lift₂ f hf (mk s hs : MeasureAlgebra μ) (mk t ht) = f s hs t ht :=
+  SeparationQuotient.lift₂_mk _ _ _
 
 /-- A function of two elements of the measure algebra is determined by its values on classes: it
 is the lift of its restriction to pairs of measurable sets. -/
@@ -198,39 +200,49 @@ end Lift
 
 /-! ### Boolean operations -/
 
-/-- The order of the measure algebra: almost-everywhere inclusion of representatives
-(`TauCeti.MeasureAlgebra.mk_le_mk`). -/
-instance : LE (MeasureAlgebra μ) where
-  le := lift₂ (fun s _ t _ ↦ s ≤ᵐ[μ] t) fun _ _ _ _ _ _ _ _ hs ht ↦
-    propext ⟨fun h ↦ h.congr hs ht, fun h ↦ h.congr hs.symm ht.symm⟩
+/-- The lattice of the measure algebra: union and intersection of representatives
+(`TauCeti.MeasureAlgebra.mk_sup` and `TauCeti.MeasureAlgebra.mk_inf`), ordered by almost-everywhere
+inclusion (`TauCeti.MeasureAlgebra.mk_le_mk`). -/
+instance instLattice : Lattice (MeasureAlgebra μ) :=
+  inferInstanceAs (Lattice (SeparationQuotient (MeasuredSets μ)))
 
-instance : Max (MeasureAlgebra μ) where
-  max := lift₂ (fun s hs t ht ↦ mk (s ∪ t) (hs.union ht)) fun _ _ _ _ _ _ _ _ hs ht ↦
-    mk_eq_mk.2 (ae_eq_set_union hs ht)
+instance instOrderBot : OrderBot (MeasureAlgebra μ) :=
+  inferInstanceAs (OrderBot (SeparationQuotient (MeasuredSets μ)))
 
-instance : Min (MeasureAlgebra μ) where
-  min := lift₂ (fun s hs t ht ↦ mk (s ∩ t) (hs.inter ht)) fun _ _ _ _ _ _ _ _ hs ht ↦
-    mk_eq_mk.2 (ae_eq_set_inter hs ht)
+/-- The lattice operations of the measure algebra are continuous. -/
+instance instTopologicalLattice : TopologicalLattice (MeasureAlgebra μ) :=
+  inferInstanceAs (TopologicalLattice (SeparationQuotient (MeasuredSets μ)))
 
 instance : Compl (MeasureAlgebra μ) where
   compl := lift (fun s hs ↦ mk sᶜ hs.compl) fun _ _ _ _ h ↦ mk_eq_mk.2 (ae_eq_set_compl_compl.2 h)
 
-instance : SDiff (MeasureAlgebra μ) where
-  sdiff := lift₂ (fun s hs t ht ↦ mk (s \ t) (hs.diff ht)) fun _ _ _ _ _ _ _ _ hs ht ↦
-    mk_eq_mk.2 (ae_eq_set_sdiff hs ht)
-
-instance : HImp (MeasureAlgebra μ) where
-  himp := lift₂ (fun s hs t ht ↦ mk (t ∪ sᶜ) (ht.union hs.compl)) fun _ _ _ _ _ _ _ _ hs ht ↦
-    mk_eq_mk.2 (ae_eq_set_union ht (ae_eq_set_compl_compl.2 hs))
-
 instance : Top (MeasureAlgebra μ) := ⟨mk univ .univ⟩
 
-instance : Bot (MeasureAlgebra μ) := ⟨mk ∅ .empty⟩
+@[simp]
+theorem mk_sup : (mk s hs ⊔ mk t ht : MeasureAlgebra μ) = mk (s ∪ t) (hs.union ht) :=
+  (SeparationQuotient.mk_sup (X := MeasuredSets μ) ⟨s, hs⟩ ⟨t, ht⟩).symm.trans
+    (mk_coe_eq (MeasuredSets.coe_sup _ _))
+
+@[simp]
+theorem mk_inf : (mk s hs ⊓ mk t ht : MeasureAlgebra μ) = mk (s ∩ t) (hs.inter ht) :=
+  (SeparationQuotient.mk_inf (X := MeasuredSets μ) ⟨s, hs⟩ ⟨t, ht⟩).symm.trans
+    (mk_coe_eq (MeasuredSets.coe_inf _ _))
+
+@[simp]
+theorem mk_compl : (mk s hs : MeasureAlgebra μ)ᶜ = mk sᶜ hs.compl :=
+  lift_mk _ _ s hs
+
+@[simp]
+theorem mk_empty : (mk ∅ .empty : MeasureAlgebra μ) = ⊥ :=
+  (mk_coe_eq MeasuredSets.coe_bot).symm.trans SeparationQuotient.mk_bot
+
+@[simp]
+theorem mk_univ : (mk univ .univ : MeasureAlgebra μ) = ⊤ := (rfl)
 
 /-- The order of the measure algebra is almost-everywhere inclusion of representatives. -/
 @[simp]
-theorem mk_le_mk : (mk s hs : MeasureAlgebra μ) ≤ mk t ht ↔ s ≤ᵐ[μ] t :=
-  Iff.of_eq (lift₂_mk _ _ s hs t ht)
+theorem mk_le_mk : (mk s hs : MeasureAlgebra μ) ≤ mk t ht ↔ s ≤ᵐ[μ] t := by
+  rw [← sup_eq_right, mk_sup, mk_eq_mk, union_ae_eq_right_iff_ae_subset]
 
 theorem mk_le_mk_iff_measure_sdiff : (mk s hs : MeasureAlgebra μ) ≤ mk t ht ↔ μ (s \ t) = 0 :=
   mk_le_mk.trans ae_subset
@@ -238,83 +250,15 @@ theorem mk_le_mk_iff_measure_sdiff : (mk s hs : MeasureAlgebra μ) ≤ mk t ht �
 theorem mk_le_mk_of_subset (h : s ⊆ t) : (mk s hs : MeasureAlgebra μ) ≤ mk t ht :=
   mk_le_mk.2 (EventuallySubset.of_subset h)
 
-@[simp]
-theorem mk_sup : (mk s hs ⊔ mk t ht : MeasureAlgebra μ) = mk (s ∪ t) (hs.union ht) :=
-  lift₂_mk _ _ s hs t ht
-
-@[simp]
-theorem mk_inf : (mk s hs ⊓ mk t ht : MeasureAlgebra μ) = mk (s ∩ t) (hs.inter ht) :=
-  lift₂_mk _ _ s hs t ht
-
-@[simp]
-theorem mk_compl : (mk s hs : MeasureAlgebra μ)ᶜ = mk sᶜ hs.compl :=
-  lift_mk _ _ s hs
-
-@[simp]
-theorem mk_sdiff : (mk s hs \ mk t ht : MeasureAlgebra μ) = mk (s \ t) (hs.diff ht) :=
-  lift₂_mk _ _ s hs t ht
-
-@[simp]
-theorem mk_himp : (mk s hs ⇨ mk t ht : MeasureAlgebra μ) = mk (t ∪ sᶜ) (ht.union hs.compl) :=
-  lift₂_mk _ _ s hs t ht
-
-@[simp]
-theorem mk_empty : (mk ∅ .empty : MeasureAlgebra μ) = ⊥ := (rfl)
-
-@[simp]
-theorem mk_univ : (mk univ .univ : MeasureAlgebra μ) = ⊤ := (rfl)
-
-/-- The partial order of the measure algebra: almost-everywhere inclusion of representatives. -/
-instance instPartialOrder : PartialOrder (MeasureAlgebra μ) where
-  le_refl a := by
-    induction a using ind with | h s hs => exact mk_le_mk_of_subset subset_rfl
-  le_trans a b c := by
-    induction a, b, c using ind₃ with | h s hs t ht u hu => ?_
-    simp only [mk_le_mk]
-    exact fun hst htu ↦ hst.trans htu
-  le_antisymm a b := by
-    induction a, b using ind₂ with | h s hs t ht => ?_
-    simp only [mk_le_mk, mk_eq_mk]
-    exact fun hst hts ↦ hst.antisymm hts
-
-/-- The distributive lattice of the measure algebra: union and intersection of representatives
-(`TauCeti.MeasureAlgebra.mk_sup` and `TauCeti.MeasureAlgebra.mk_inf`). -/
-instance instDistribLattice : DistribLattice (MeasureAlgebra μ) where
-  sup := (· ⊔ ·)
-  inf := (· ⊓ ·)
-  le_sup_left a b := by
-    induction a, b using ind₂ with | h s hs t ht => ?_
-    rw [mk_sup]
-    exact mk_le_mk_of_subset subset_union_left
-  le_sup_right a b := by
-    induction a, b using ind₂ with | h s hs t ht => ?_
-    rw [mk_sup]
-    exact mk_le_mk_of_subset subset_union_right
-  sup_le a b c := by
-    induction a, b, c using ind₃ with | h s hs t ht u hu => ?_
-    simp only [mk_sup, mk_le_mk]
-    exact fun hsu htu ↦ (hsu.union htu).trans (EventuallySubset.of_subset (union_self u).le)
-  inf_le_left a b := by
-    induction a, b using ind₂ with | h s hs t ht => ?_
-    rw [mk_inf]
-    exact mk_le_mk_of_subset inter_subset_left
-  inf_le_right a b := by
-    induction a, b using ind₂ with | h s hs t ht => ?_
-    rw [mk_inf]
-    exact mk_le_mk_of_subset inter_subset_right
-  le_inf a b c := by
-    induction a, b, c using ind₃ with | h s hs t ht u hu => ?_
-    simp only [mk_inf, mk_le_mk]
-    exact fun hst hsu ↦ (EventuallySubset.of_subset (inter_self s).ge).trans (hst.inter hsu)
+/-- The Boolean algebra of the measure algebra: complement, top and bottom are those of
+representatives (`TauCeti.MeasureAlgebra.mk_compl` and its companions). -/
+instance instBooleanAlgebra : BooleanAlgebra (MeasureAlgebra μ) where
+  __ := instLattice
+  __ := instOrderBot
   le_sup_inf a b c := by
     induction a, b, c using ind₃ with | h s hs t ht u hu => ?_
     simp only [mk_sup, mk_inf]
     exact mk_le_mk_of_subset (union_inter_distrib_left s t u).ge
-
-/-- The Boolean algebra of the measure algebra: complement, difference, top and bottom are those of
-representatives (`TauCeti.MeasureAlgebra.mk_compl` and its companions). -/
-instance instBooleanAlgebra : BooleanAlgebra (MeasureAlgebra μ) where
-  __ := instDistribLattice
   inf_compl_le_bot a := by
     induction a using ind with | h s hs => ?_
     rw [mk_compl, mk_inf, ← mk_empty]
@@ -327,17 +271,15 @@ instance instBooleanAlgebra : BooleanAlgebra (MeasureAlgebra μ) where
     induction a using ind with | h s hs => ?_
     rw [← mk_univ]
     exact mk_le_mk_of_subset (subset_univ s)
-  bot_le a := by
-    induction a using ind with | h s hs => ?_
-    rw [← mk_empty]
-    exact mk_le_mk_of_subset (empty_subset s)
-  sdiff_eq a b := by
-    induction a, b using ind₂ with | h s hs t ht => ?_
-    rw [mk_sdiff, mk_compl, mk_inf]
-    exact mk_congr (Set.sdiff_eq s t)
-  himp_eq a b := by
-    induction a, b using ind₂ with | h s hs t ht => ?_
-    rw [mk_himp, mk_compl, mk_sup]
+
+@[simp]
+theorem mk_sdiff : (mk s hs \ mk t ht : MeasureAlgebra μ) = mk (s \ t) (hs.diff ht) := by
+  rw [_root_.sdiff_eq, mk_compl, mk_inf]
+  exact mk_congr (Set.sdiff_eq s t).symm
+
+@[simp]
+theorem mk_himp : (mk s hs ⇨ mk t ht : MeasureAlgebra μ) = mk (t ∪ sᶜ) (ht.union hs.compl) := by
+  rw [himp_eq, mk_compl, mk_sup]
 
 @[simp]
 theorem mk_eq_bot : (mk s hs : MeasureAlgebra μ) = ⊥ ↔ μ s = 0 := by
@@ -365,7 +307,8 @@ def measure : MeasureAlgebra μ → ℝ≥0∞ :=
   lift (fun s _ ↦ μ s) fun _ _ _ _ h ↦ measure_congr h
 
 @[simp]
-theorem measure_mk : (mk s hs : MeasureAlgebra μ).measure = μ s := (rfl)
+theorem measure_mk : (mk s hs : MeasureAlgebra μ).measure = μ s :=
+  lift_mk _ _ s hs
 
 @[simp]
 theorem measure_bot : (⊥ : MeasureAlgebra μ).measure = 0 := by
@@ -383,6 +326,7 @@ theorem measure_eq_zero_iff {a : MeasureAlgebra μ} : a.measure = 0 ↔ a = ⊥ 
 @[gcongr]
 theorem measure_mono {a b : MeasureAlgebra μ} (h : a ≤ b) : a.measure ≤ b.measure := by
   induction a, b using ind₂
+  rw [measure_mk, measure_mk]
   exact measure_mono_ae (mk_le_mk.1 h)
 
 theorem measure_sup_add_measure_inf (a b : MeasureAlgebra μ) :
@@ -411,6 +355,8 @@ theorem edist_eq_measure_symmDiff (a b : MeasureAlgebra μ) : edist a b = (a ∆
 
 /-- For a finite measure, the measure algebra is a metric space. -/
 instance [IsFiniteMeasure μ] : MetricSpace (MeasureAlgebra μ) :=
+  -- Built from the extended metric above, so that the two extended distances agree by unfolding
+  -- instances. Transferring `SeparationQuotient.instMetricSpace` loses this outside this file.
   EMetricSpace.toMetricSpace fun a b ↦ by
     induction a, b using ind₂
     rw [edist_mk_mk]
@@ -438,23 +384,24 @@ theorem continuous_measure : Continuous (measure : MeasureAlgebra μ → ℝ≥0
 
 theorem edist_sup_sup_le (a b c d : MeasureAlgebra μ) :
     edist (a ⊔ b) (c ⊔ d) ≤ edist a c + edist b d := by
-  induction a, c using ind₂; induction b, d using ind₂
-  simp only [mk_sup, edist_mk_mk]
-  exact (MeasureTheory.measure_mono union_symmDiff_union_subset).trans (measure_union_le _ _)
+  induction a, c using ind₂ with | h s hs u hu => ?_
+  induction b, d using ind₂ with | h t ht v hv => ?_
+  simpa only [mk_sup, edist_mk_mk, MeasuredSets.edist_def, MeasuredSets.coe_sup] using!
+    MeasuredSets.edist_sup_sup_le (μ := μ) ⟨s, hs⟩ ⟨t, ht⟩ ⟨u, hu⟩ ⟨v, hv⟩
 
 theorem edist_inf_inf_le (a b c d : MeasureAlgebra μ) :
     edist (a ⊓ b) (c ⊓ d) ≤ edist a c + edist b d := by
-  rw [← edist_compl_compl, compl_inf, compl_inf, ← edist_compl_compl a, ← edist_compl_compl b]
-  exact edist_sup_sup_le _ _ _ _
+  induction a, c using ind₂ with | h s hs u hu => ?_
+  induction b, d using ind₂ with | h t ht v hv => ?_
+  simpa only [mk_inf, edist_mk_mk, MeasuredSets.edist_def, MeasuredSets.coe_inf] using!
+    MeasuredSets.edist_inf_inf_le (μ := μ) ⟨s, hs⟩ ⟨t, ht⟩ ⟨u, hu⟩ ⟨v, hv⟩
 
 theorem edist_sdiff_sdiff_le (a b c d : MeasureAlgebra μ) :
     edist (a \ b) (c \ d) ≤ edist a c + edist b d := by
-  rw [_root_.sdiff_eq, _root_.sdiff_eq, ← edist_compl_compl b]
-  exact edist_inf_inf_le _ _ _ _
-
-instance instTopologicalLattice : TopologicalLattice (MeasureAlgebra μ) where
-  continuous_sup := (LipschitzWith.uncurry_of_edist_le_add edist_sup_sup_le).continuous
-  continuous_inf := (LipschitzWith.uncurry_of_edist_le_add edist_inf_inf_le).continuous
+  induction a, c using ind₂ with | h s hs u hu => ?_
+  induction b, d using ind₂ with | h t ht v hv => ?_
+  simpa only [mk_sdiff, edist_mk_mk, MeasuredSets.edist_def, MeasuredSets.coe_sdiff] using!
+    MeasuredSets.edist_sdiff_sdiff_le (μ := μ) ⟨s, hs⟩ ⟨t, ht⟩ ⟨u, hu⟩ ⟨v, hv⟩
 
 /-! ### Separability -/
 
@@ -472,13 +419,13 @@ theorem isSeparable_of_separableSpace [h : SeparableSpace (MeasureAlgebra μ)] :
 instance [IsFiniteMeasure μ] [IsSeparable μ] : SeparableSpace (MeasureAlgebra μ) :=
   -- For finite `μ`, every class is the class of a set of finite measure, so the measure algebra
   -- is a continuous image of the separable space of measurable sets of finite measure, under the
-  -- quotient map `SeparationQuotient.mk` that defines `TauCeti.MeasureAlgebra.mk`.
+  -- quotient map `SeparationQuotient.mk`, whose values are classes by `mk_def`.
   have := isSeparable_iff_separableSpace_measuredSets_measure_ne_top.1 ‹IsSeparable μ›
   DenseRange.separableSpace
     (f := fun s : {s : MeasuredSets μ // μ s ≠ ∞} ↦
       (SeparationQuotient.mk s.val : MeasureAlgebra μ))
     (Function.Surjective.denseRange fun a ↦
-      ind (fun s hs ↦ ⟨⟨⟨s, hs⟩, measure_ne_top μ s⟩, rfl⟩) a)
+      ind (fun s hs ↦ ⟨⟨⟨s, hs⟩, measure_ne_top μ s⟩, mk_def.symm⟩) a)
     (SeparationQuotient.continuous_mk.comp continuous_subtypeVal)
 
 /-- A finite measure is separable exactly when its measure algebra is separable. -/
@@ -512,9 +459,13 @@ def completionIsometryEquiv : MeasureAlgebra μ ≃ᵢ MeasureAlgebra μ.complet
 completed measure. -/
 @[simp]
 theorem completionIsometryEquiv_mk (s : Set α) (hs : MeasurableSet s) :
-    completionIsometryEquiv μ (mk s hs) = mk (μ := μ.completion) s hs.nullMeasurableSet :=
-  (SeparationQuotient.map_mk MeasuredSets.isometry_toCompletion.uniformContinuous _).trans
-    (congrArg SeparationQuotient.mk (SetLike.coe_injective (MeasuredSets.coe_toCompletion _)))
+    completionIsometryEquiv μ (mk s hs) = mk (μ := μ.completion) s hs.nullMeasurableSet := by
+  -- By definition, `completionIsometryEquiv μ` is the map of separation quotients induced by
+  -- `MeasuredSets.toCompletion`.
+  change SeparationQuotient.map MeasuredSets.toCompletion (mk s hs) = _
+  rw [mk_def]
+  exact (SeparationQuotient.map_mk MeasuredSets.isometry_toCompletion.uniformContinuous
+    (⟨s, hs⟩ : MeasuredSets μ)).trans (mk_coe_eq (MeasuredSets.coe_toCompletion _))
 
 /-- The inverse completion equivalence sends the class of a null measurable set to the class of
 any measurable set agreeing with it almost everywhere. -/
