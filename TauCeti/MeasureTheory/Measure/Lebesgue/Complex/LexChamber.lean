@@ -8,9 +8,9 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Analysis.Complex.LexChamber
-import TauCeti.MeasureTheory.Constructions.Pi.Diagonal
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Permutation
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
+import TauCeti.Probability.Independence.InfinitePi
 
 /-!
 # Integration over the lexicographic chamber of complex tuples
@@ -57,7 +57,7 @@ theorem lintegral_eq_factorial_mul_setLIntegral_lexChamber {φ : (Fin n → ℂ)
     simpa only [MeasurableEquiv.coe_arrowCongr'_symm_refl] using
       volume_preserving_arrowCongr' σ.symm (.refl ℂ) (.id volume)
   have hinj : ∀ᵐ z : Fin n → ℂ, Function.Injective z := by
-    simpa only [volume_pi] using Measure.ae_injective_pi fun _ : Fin n ↦ (volume : Measure ℂ)
+    simpa only [volume_pi] using Probability.ae_injective_pi fun _ : Fin n ↦ (volume : Measure ℂ)
   have h := lintegral_eq_factorial_mul_setLIntegral_of_comp_perm hperm
     measurableSet_lexChamber.nullMeasurableSet
     (hinj.mono fun _ hz ↦ existsUnique_of_exists_of_unique hz.exists_comp_perm_mem_lexChamber

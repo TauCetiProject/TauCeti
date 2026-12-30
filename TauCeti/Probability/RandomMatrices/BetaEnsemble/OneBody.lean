@@ -13,11 +13,11 @@ import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
 import TauCeti.Data.Fin.StrictAnti
 import TauCeti.LinearAlgebra.Vandermonde
-import TauCeti.MeasureTheory.Constructions.Pi.Diagonal
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.OrderStatistic.Joint
+import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Topology.Order.FiniteFamily
 
 /-!
@@ -158,7 +158,7 @@ theorem ae_forall_mem_oneBodyBetaEnsemble {s : Set ℝ} (hs : ∀ t ∉ s, w t =
 Lebesgue measure. -/
 theorem ae_injective_oneBodyBetaEnsemble (β : ℝ) (w : ℝ → ℝ) (n : ℕ) :
     ∀ᵐ x ∂oneBodyBetaEnsemble β w n, Function.Injective x :=
-  (withDensity_absolutelyContinuous _ _).ae_le (Measure.ae_injective_pi fun _ : Fin n ↦ volume)
+  (withDensity_absolutelyContinuous _ _).ae_le (ae_injective_pi fun _ : Fin n ↦ volume)
 
 /-- The beta ensemble is invariant under permutations of the coordinates. -/
 theorem measurePreserving_comp_perm_oneBodyBetaEnsemble (β : ℝ) (w : ℝ → ℝ) (n : ℕ)

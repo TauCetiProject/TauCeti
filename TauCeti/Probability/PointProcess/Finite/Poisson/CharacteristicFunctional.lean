@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.MeasureTheory.Integral.Pi
-import TauCeti.MeasureTheory.Constructions.Pi.Diagonal
+import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.PointProcess.Finite.Poisson.Density
 
 /-!
@@ -92,7 +92,7 @@ private theorem integral_prod_poissonConfigLaw_of_measurable (hW : μ W ≠ ∞)
     rw [integral_map (measurable_toConfig n).aemeasurable
       (measurable_prod_config hm).aestronglyMeasurable]
     calc _ = ∫ x : Fin n → S, ∏ i, h (x i) ∂Measure.pi fun _ ↦ μ.restrict W := by
-          refine integral_congr_ae ((Measure.ae_injective_pi _).mono fun x hx ↦ ?_)
+          refine integral_congr_ae ((Probability.ae_injective_pi _).mono fun x hx ↦ ?_)
           classical
           dsimp only
           rw [toConfig_def, prod_image fun i _ j _ hij ↦ hx hij]

@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Determinantal.PointProcess
 public import TauCeti.Probability.PointProcess.Poisson.PointProcess
 import Mathlib.Analysis.Matrix.PosDef
-import TauCeti.MeasureTheory.Constructions.Pi.Diagonal
+import TauCeti.Probability.Independence.InfinitePi
 
 /-!
 # The Poisson process as a determinantal point process
@@ -72,7 +72,7 @@ theorem IsPoissonPointProcess.isDeterminantal [MeasurableEq S] [SigmaFinite μ]
   have hdet : ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ μ),
       ENNReal.ofReal (RCLike.re ((Matrix.of fun x y : S ↦ if x = y then (1 : 𝕜) else 0).submatrix
         x x).det) = 1 := by
-    filter_upwards [Measure.ae_injective_pi fun _ ↦ μ] with x hx
+    filter_upwards [ae_injective_pi fun _ ↦ μ] with x hx
     simp [hK, submatrix_one x hx]
   rw [h.lintegral_factorialCountMoment B c hB
       (fun i ↦ (h.measure_lt_top_of_isCompact_closure (hB (c i)) (hBc (c i))).ne) hd,

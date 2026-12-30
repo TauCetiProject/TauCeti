@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Congr
 import Mathlib.Analysis.Calculus.FDeriv.Linear
-import TauCeti.MeasureTheory.Constructions.Pi.Diagonal
+import TauCeti.Probability.Independence.InfinitePi
 
 /-!
 # The derivative of max pooling
@@ -122,7 +122,7 @@ theorem ae_hasFDerivAt_maxPool [Fintype ι] (σ : (ι → ℝ) → κ → ι)
     ∀ᵐ x, HasFDerivAt (maxPool S) (poolSelection S (σ x)) x := by
   -- The entries of almost every `x` are pairwise distinct, and then every maximizer is unique.
   have hinj : ∀ᵐ x : ι → ℝ, Function.Injective x := by
-    simpa [volume_pi] using Measure.ae_injective_pi fun _ : ι => (volume : Measure ℝ)
+    simpa [volume_pi] using Probability.ae_injective_pi fun _ : ι => (volume : Measure ℝ)
   filter_upwards [hinj] with x hx
   exact hasFDerivAt_maxPool S fun k hk => ⟨(hσ x k hk).1, fun i hi hi' =>
     ((hσ x k hk).2 i hi).lt_of_ne fun h => hi' (hx h)⟩

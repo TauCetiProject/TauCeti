@@ -8,10 +8,10 @@ module
 public import TauCeti.Data.Fin.Tuple.OrderStatistic
 public import TauCeti.MeasureTheory.MeasurableSpace.StrictMono
 public import TauCeti.Probability.Distributions.Uniform.Basic
+import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Data.Fin.StrictAnti
 import TauCeti.Data.Fin.Tuple.Sort
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.MeasureTheory.Constructions.Pi.Diagonal
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Permutation
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
@@ -28,7 +28,7 @@ The chamber decomposition uses Mathlib's `Tuple.sort` and measure-preserving
 coordinate permutations: a measure under which almost every tuple has distinct entries is the sum
 of its restrictions to the strictly increasing chambers
 (`TauCeti.Probability.eq_sum_restrict_setOf_strictMono_comp`). Ties form a null set by
-`MeasureTheory.Measure.ae_injective_pi`. If such a measure is moreover invariant under
+`TauCeti.Probability.ae_injective_infinitePi`. If such a measure is moreover invariant under
 permutations of the coordinates, a permutation-invariant set, statistic or nonnegative function has
 `n!` times its mass, law or integral on any one chamber
 (`TauCeti.Probability.measure_eq_factorial_mul_measure_inter_setOf_strictMono_comp`,
@@ -201,7 +201,7 @@ theorem lintegral_pi_eq_factorial_mul_setLIntegral_setOf_strictAnti
     rw [h]
     exact (hlt.union (hlt.preimage measurable_swap)).compl⟩
   rw [lintegral_eq_factorial_mul_setLIntegral_setOf_strictMono_comp hlt
-    (fun σ ↦ measurePreserving_pi_comp_equiv (fun _ ↦ μ) σ) (Measure.ae_injective_pi fun _ ↦ μ) hFσ
+    (fun σ ↦ measurePreserving_pi_comp_equiv (fun _ ↦ μ) σ) (ae_injective_pi fun _ ↦ μ) hFσ
     Fin.revPerm, setOf_strictMono_comp_revPerm]
 
 end Exchangeable
@@ -220,7 +220,7 @@ theorem map_orderStatistics_pi :
   let C : Equiv.Perm (Fin n) → Set (Fin n → α) := fun σ => {x | StrictMono (x ∘ σ)}
   have hS : Measurable S := measurable_orderStatistics
   have hpart : ρ = Measure.sum fun σ => ρ.restrict (C σ) :=
-    eq_sum_restrict_setOf_strictMono_comp (Measure.ae_injective_pi fun _ ↦ μ)
+    eq_sum_restrict_setOf_strictMono_comp (Probability.ae_injective_pi fun _ ↦ μ)
   -- Every chamber has the same sorted image, so summing contributes the factorial.
   calc
     ρ.map S = (Measure.sum fun σ => ρ.restrict (C σ)).map S := congrArg (Measure.map S) hpart

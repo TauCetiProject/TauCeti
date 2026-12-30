@@ -11,8 +11,8 @@ public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SpectralIntegratio
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Determinantal
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Normalization
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Density
-import TauCeti.MeasureTheory.Constructions.Pi.Diagonal
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.RandomMatrix.Eigenvalues
 
 /-!
@@ -328,7 +328,7 @@ theorem gaussianEnsemble_eigenvalue_density {β : ℕ} (hβ : β = 1 ∨ β = 2)
           ∏ i, ∏ j ∈ Finset.Ioi i, |x i - x j| ^ (β : ℝ))) (Fintype.card_fin n) hlaw).trans ?_
   -- The strictly decreasing chamber fills the decreasing one up to a null set of collisions.
   have hinj : ∀ᵐ x : Fin (Fintype.card (Fin n)) → ℝ, Function.Injective x := by
-    simpa only [volume_pi] using Measure.ae_injective_pi fun _ ↦ (volume : Measure ℝ)
+    simpa only [volume_pi] using ae_injective_pi fun _ ↦ (volume : Measure ℝ)
   refine withDensity_congr_ae ?_
   filter_upwards [hinj] with x hx
   have hiff : x ∈ {x : Fin (Fintype.card (Fin n)) → ℝ | StrictAnti x} ↔

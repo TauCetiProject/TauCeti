@@ -10,8 +10,8 @@ public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
 
 import Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.Data.ENNReal.Factorial
-import TauCeti.MeasureTheory.Constructions.Pi.Diagonal
 import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.Probability.Independence.InfinitePi
 
 /-!
 # Densities of finite point processes and the Georgii–Nguyen–Zessin formula
@@ -90,7 +90,7 @@ private theorem lintegral_pi_sum_erase {ν : Measure S} [SigmaFinite ν] [NullSi
   calc _ = ∫⁻ x : Fin (n + 1) → S, ∑ i, g (x i) (toConfig (i.removeNth x))
         ∂Measure.pi (fun _ ↦ ν) := by
         refine lintegral_congr_ae ?_
-        filter_upwards [Measure.ae_injective_pi fun _ : Fin (n + 1) ↦ ν] with x hx
+        filter_upwards [Probability.ae_injective_pi fun _ : Fin (n + 1) ↦ ν] with x hx
         nth_rw 1 [toConfig_def]
         rw [Finset.sum_image fun _ _ _ _ he ↦ hx he]
         exact Finset.sum_congr rfl fun i _ ↦ by

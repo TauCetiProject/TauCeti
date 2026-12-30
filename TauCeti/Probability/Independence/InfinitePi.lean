@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.InfinitePi
+import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import Mathlib.Probability.IdentDistribIndep
+import TauCeti.MeasureTheory.Measure.PiWithDensity
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.ProductMeasure.Prod
@@ -36,6 +39,8 @@ field at the words that have no prefix in the family
 
 When one of two factors has no atoms, the two corresponding coordinates of a product sample are
 moreover almost surely different, so a sample can be used to order the indices it is attached to.
+For a finite product of σ-finite measures with null singletons, almost every sample has pairwise
+distinct coordinates (`TauCeti.Probability.ae_injective_pi`).
 A product law pushed forward coordinatewise by measurable maps gives the product of the
 pushed-forward marginal laws, and independent random variables with a common law keep their joint
 law when they are reindexed along an injective map; in particular every shift
@@ -338,6 +343,27 @@ theorem ae_injective_infinitePi {ι β : Type*} [Countable ι] [MeasurableSpace 
   exact ae_injective_of_pairwise_indepFun
     (fun _ _ hij ↦ (iIndepFun_eval_infinitePi P).indepFun hij)
     fun i ↦ (measurable_pi_apply i).aemeasurable
+
+/-- A finite product sample of σ-finite measures with null singletons has pairwise distinct
+coordinates almost everywhere. Each factor is equivalent to a probability measure with null
+singletons, so this reduces to `TauCeti.Probability.ae_injective_infinitePi`. -/
+theorem ae_injective_pi {ι β : Type*} [Fintype ι] [MeasurableSpace β] [MeasurableEq β]
+    (P : ι → Measure β) [∀ i, SigmaFinite (P i)] [∀ i, NullSingletonClass (P i)] :
+    ∀ᵐ x ∂Measure.pi P, Function.Injective x := by
+  by_cases h0 : ∃ i, P i = 0
+  · obtain ⟨i, hi⟩ := h0
+    have : Measure.pi P = 0 := by
+      rw [← Measure.measure_univ_eq_zero, Measure.pi_univ]
+      exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])
+    simp [this]
+  simp only [not_exists] at h0
+  have (i : ι) : NeZero (P i) := ⟨h0 i⟩
+  have (i : ι) : NullSingletonClass (P i).toFinite :=
+    .of_absolutelyContinuous (toFinite_absolutelyContinuous (P i))
+  have h : ∀ᵐ x ∂Measure.pi fun i ↦ (P i).toFinite, Function.Injective x := by
+    simpa only [Measure.infinitePi_eq_pi] using ae_injective_infinitePi fun i ↦ (P i).toFinite
+  exact h.filter_mono
+    (Measure.AbsolutelyContinuous.pi fun i ↦ absolutelyContinuous_toFinite (P i)).ae_le
 
 section ProdInfinitePi
 

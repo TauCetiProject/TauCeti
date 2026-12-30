@@ -9,7 +9,7 @@ public import TauCeti.Probability.PointProcess.Finite.Strauss.Basic
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.Analysis.SpecificLimits.Normed
-import TauCeti.MeasureTheory.Constructions.Pi.Diagonal
+import TauCeti.Probability.Independence.InfinitePi
 
 /-!
 # Integrability of the Strauss function

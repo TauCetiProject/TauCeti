@@ -12,9 +12,9 @@ import Mathlib.Probability.ConditionalProbability
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.MeasureTheory.Constructions.Pi.Diagonal
 import TauCeti.MeasureTheory.Integral.TruncatedMoment
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Moments.Basic
 
 /-!
@@ -89,8 +89,7 @@ private theorem log_betaGasWeight_ae_eq {μ : Measure ℝ} [SigmaFinite μ] [Nul
     (fun x ↦ Real.log (betaGasWeight n β V x)) =ᵐ[Measure.pi fun _ : Fin n ↦ μ]
       fun x ↦ -(β * (n : ℝ) / 2) * ∑ i, V (x i) +
         β * ∑ i : Fin n, ∑ j ∈ Finset.Ioi i, Real.log |x i - x j| :=
-  (Measure.ae_injective_pi fun _ : Fin n ↦ μ).mono fun _ hx ↦
-    log_betaGasWeight_of_injective n β V hx
+  (ae_injective_pi fun _ : Fin n ↦ μ).mono fun _ hx ↦ log_betaGasWeight_of_injective n β V hx
 
 section ProductLaw
 
@@ -196,7 +195,7 @@ theorem pi_mul_ofReal_exp_le_pow_mul_setLIntegral_betaGasWeight {c : ℝ≥0∞}
     rw [ProbabilityTheory.cond, integral_smul_measure, ENNReal.toReal_inv, smul_eq_mul]
   -- The weight is positive, hence the exponential of its logarithm, almost everywhere.
   have hpos : ∀ᵐ x ∂P, Real.exp (Real.log (betaGasWeight n β V x)) = betaGasWeight n β V x :=
-    (Measure.ae_injective_pi fun _ : Fin n ↦ μ).mono fun x hx ↦
+    (ae_injective_pi fun _ : Fin n ↦ μ).mono fun x hx ↦
       Real.exp_log (betaGasWeight_pos n β V hx)
   have hlint : ∫⁻ x, ENNReal.ofReal (exp (Real.log (betaGasWeight n β V x))) ∂P[|A] =
       (P A)⁻¹ * ∫⁻ x in A, ENNReal.ofReal (betaGasWeight n β V x) ∂P := by
@@ -319,7 +318,7 @@ private theorem abs_setIntegral_log_betaGasWeight_le [NullSingletonClass μ] (hV
     rw [hHdef]
     exact (hsV.const_mul _).add (hsL.const_mul _)
   have hdom : ∀ᵐ x ∂P, |Real.log (betaGasWeight n β V x)| ≤ H x := by
-    filter_upwards [Measure.ae_injective_pi fun _ : Fin n ↦ μ] with x hx
+    filter_upwards [ae_injective_pi fun _ : Fin n ↦ μ] with x hx
     rw [log_betaGasWeight_of_injective n β V hx, hHdef]
     refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
     · rw [abs_mul]

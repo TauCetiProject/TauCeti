@@ -12,8 +12,8 @@ import Mathlib.Data.EReal.BigOperators
 import TauCeti.Data.EReal.BigOperators
 import TauCeti.Algebra.BigOperators.Finset.Erase
 import TauCeti.Algebra.BigOperators.Finset.Pairs
-import TauCeti.MeasureTheory.Constructions.Pi.Diagonal
 import TauCeti.MeasureTheory.Measure.PiWithDensity
+import TauCeti.Probability.Independence.InfinitePi
 
 /-!
 # The finite Coulomb and Riesz gas
@@ -353,7 +353,7 @@ theorem gasWeight_zero_eq_ofReal_betaGasWeight_ae (V : ℝ → ℝ) (β : ℝ) (
     (fun x ↦ gasWeight 0 V β N x) =ᵐ[volume]
       fun x ↦ ENNReal.ofReal (Probability.betaGasWeight (N + 1) β (fun t ↦ 2 * V t) x) := by
   rw [volume_pi]
-  filter_upwards [Measure.ae_injective_pi fun _ : Fin (N + 1) ↦ (volume : Measure ℝ)] with x hx
+  filter_upwards [Probability.ae_injective_pi fun _ : Fin (N + 1) ↦ (volume : Measure ℝ)] with x hx
   rw [gasWeight_of_injective 0 V β N hx]
   simp only [neg_zero, zero_div, Real.rpow_zero, mul_one,
     toReal_gasKernel_zero, Finset.sum_neg_distrib, Real.norm_eq_abs]
