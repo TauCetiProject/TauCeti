@@ -161,8 +161,8 @@ theorem hamiltonianAction_lt_of_floerDifferentialKernel_ne_zero
     {p₁ p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t)}
     (h : floerDifferentialKernel hσ hc hH J p₁ p₀ ≠ 0) :
     CappedOrbit.hamiltonianAction hσ ha hH p₀ < CappedOrbit.hamiltonianAction hσ ha hH p₁ := by
-  simpa using hamiltonianAction_lt_of_nonempty_rigidFloerTrajectorySpace ha hHper hJ hJper hJt
-    (nonempty_rigidFloerTrajectorySpace_of_floerDifferentialKernel_ne_zero h)
+  simpa using hamiltonianAction_lt_add_area_of_nonempty_rigidFloerTrajectorySpace ha hHper hJ
+    hJper hJt (nonempty_rigidFloerTrajectorySpace_of_floerDifferentialKernel_ne_zero h)
 
 section Recapping
 
@@ -348,11 +348,8 @@ theorem floerDifferential_mem_potentialFiltration {D : ℝ}
       (CappedOrbit.hamiltonianAction (c := c) hσ ha hH) D) :
     floerDifferential hσ ha hc hH hHper hJ hJper hJt hnd f ∈
       potentialFiltration (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha hH) D := by
-  refine mem_potentialFiltration.2 fun p₀ hp₀ ↦ ?_
-  by_contra h
-  obtain ⟨p₁, hp₁, hlt⟩ := exists_hamiltonianAction_lt_of_floerDifferential_apply_val_ne_zero hσ ha
-    hc hH hHper hJ hJper hJt hnd h
-  exact hp₁ (mem_potentialFiltration.1 hf p₁ (hp₀.trans hlt))
+  rw [floerDifferential, novikovKernelMap_apply, ← add_zero D]
+  exact kernelMap_mem_potentialFiltration _ _ hf
 
 /-- **The differential raises the cochain degree by one.** Let the capped orbits be graded by the
 cochain degree `n - μ`, where `2n` is the dimension of the manifold. The differential of a chain of
@@ -373,14 +370,9 @@ theorem floerDifferential_mem_gradeBy {i : ℤ}
 /-- The Floer differential is continuous for the topology given by the action filtration. -/
 theorem continuous_floerDifferential :
     Continuous (floerDifferential hσ ha hc hH hHper hJ hJper hJt hnd) := by
-  have hm (p₁ p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t))
-      (h : floerDifferentialKernel hσ hc hH J p₁ p₀ ≠ 0) :
-      CappedOrbit.hamiltonianAction hσ ha hH p₀ ≤
-        CappedOrbit.hamiltonianAction hσ ha hH p₁ + 0 :=
-    (add_zero (CappedOrbit.hamiltonianAction hσ ha hH p₁)).symm ▸
-      (hamiltonianAction_lt_of_floerDifferentialKernel_ne_zero ha hHper hJ hJper hJt h).le
-  exact (continuous_kernelMap hm _).congr fun f ↦
-    (floerDifferential_eq_kernelMap hσ ha hc hH hHper hJ hJper hJt hnd hm f).symm
+  rw [floerDifferential]
+  refine Continuous.congr ?_ fun f ↦ (novikovKernelMap_apply _ _ _ _ _ f).symm
+  exact continuous_kernelMap _ _
 
 end Differential
 

@@ -49,7 +49,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 In the namespace `TauCeti.SmoothTwoForm`:
 
 * `hamiltonianGrading_eq_of_nonempty_rigidFloerTrajectorySpace`: the grading of the left end.
-* `hamiltonianAction_lt_of_nonempty_rigidFloerTrajectorySpace`: the action of the left end.
+* `hamiltonianAction_lt_add_area_of_nonempty_rigidFloerTrajectorySpace`: the action of the left
+  end.
 * `rigidFloerTrajectorySpace_vadd_vadd` and `floerTrajectoryCount_vadd_vadd`: the recapping laws.
 * `finite_setOf_floerTrajectoryCount_ne_zero_and_area_lt`: finitely many classes with a nonzero
   count below every area level.
@@ -161,7 +162,7 @@ theorem hamiltonianGrading_eq_of_nonempty_rigidFloerTrajectorySpace
 
 /-- **The action of the left end of a Floer trajectory of index one.** If the class `A` contains a
 trajectory of index one, then `𝒜_H(x₀, κ₀) < 𝒜_H(x₁, κ₁) + σ(A)`. -/
-theorem hamiltonianAction_lt_of_nonempty_rigidFloerTrajectorySpace
+theorem hamiltonianAction_lt_add_area_of_nonempty_rigidFloerTrajectorySpace
     (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
     (hHper : Periodic H 1)
     (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
