@@ -17,10 +17,15 @@ public import TauCeti.RingTheory.Valuation.NormNormalization
 Let `E` be a CM number field, `G_E = Field.absoluteGaloisGroup E`, and `ℓ` a prime.
 
 An **auxiliary twist** `(S, Q, ψ, ram)` (`TauCeti.GaloisRep.IsAuxTwist`) consists of an auxiliary
-set `Q` for `S` (`TauCeti.GaloisRep.IsAuxiliarySet`), a Galois character `ψ : G_E →* PadicAlgCl ℓ`
-that comes from `U(1)` with modulus `Q` off `ℓ` (`TauCeti.GaloisRep.IsFromU1`), and a tame
-generator family `σ` at `Q` for which the normalized `ℓ`-adic valuations of `ψ (σ k) - 1` add up
-to at most `ram`.
+set `Q` for `S` (`TauCeti.GaloisRep.IsAuxiliarySet`) containing no place above `ℓ`, a Galois
+character `ψ : G_E →* PadicAlgCl ℓ` that comes from `U(1)` with modulus `Q` off `ℓ`
+(`TauCeti.GaloisRep.IsFromU1`), and a tame generator family `σ` at `Q` for which the normalized
+`ℓ`-adic valuations of `ψ (σ k) - 1` add up to at most `ram`.
+
+In a Selmer-group twisting argument, allowing ramification of `ψ` at auxiliary places `Q` relaxes
+the local conditions at `Q`, while the bound `ram` measures how far `ψ` is from being trivial
+modulo `ℓ` on tame inertia at `Q` and thus controls the `ℓ`-adic congruence loss introduced by the
+twist.
 
 ## Main definitions
 
@@ -30,6 +35,7 @@ to at most `ram`.
 
 * `TauCeti.GaloisRep.isAuxTwist_empty_one`: the trivial character with empty modulus is an
   auxiliary twist with bound `0`.
+* `TauCeti.GaloisRep.IsAuxTwist.natCast_notMem`: no place in `Q` lies above `ℓ`.
 * `TauCeti.GaloisRep.IsAuxTwist.mono_ram`, `TauCeti.GaloisRep.IsAuxTwist.anti_left`: monotonicity
   in the ramification bound and antitonicity in the avoided set.
 
@@ -51,9 +57,9 @@ namespace TauCeti.GaloisRep
 variable {E : Type} [Field E] [NumberField E] [IsCMField E]
 
 /-- An **auxiliary twist** `(S, Q, ψ, ram)` for a prime `ℓ`: `Q` is an auxiliary set for `S`
-(`TauCeti.GaloisRep.IsAuxiliarySet`), `ψ : G_E →* PadicAlgCl ℓ` comes from `U(1)` with modulus `Q`
-off `ℓ` (`TauCeti.GaloisRep.IsFromU1`), and some tame generator family `σ` at `Q` has total
-normalized `ℓ`-adic valuation of `ψ (σ k) - 1` at most `ram`. -/
+(`TauCeti.GaloisRep.IsAuxiliarySet`) containing no place above `ℓ`, `ψ : G_E →* PadicAlgCl ℓ`
+comes from `U(1)` with modulus `Q` off `ℓ` (`TauCeti.GaloisRep.IsFromU1`), and some tame generator
+family `σ` at `Q` off `ℓ` has total normalized `ℓ`-adic valuation of `ψ (σ k) - 1` at most `ram`. -/
 @[mk_iff]
 structure IsAuxTwist (ℓ : ℕ) [Fact ℓ.Prime] (S : Set (HeightOneSpectrum (𝓞 E)))
     (Q : Finset (HeightOneSpectrum (𝓞 E)))
@@ -72,6 +78,12 @@ namespace IsAuxTwist
 variable {ℓ : ℕ} [Fact ℓ.Prime] {S S' : Set (HeightOneSpectrum (𝓞 E))}
   {Q : Finset (HeightOneSpectrum (𝓞 E))}
   {ψ : Field.absoluteGaloisGroup E →* PadicAlgCl ℓ} {ram ram' : WithTop ℝ}
+
+/-- No place in the modulus `Q` of an auxiliary twist lies above `ℓ`. -/
+theorem natCast_notMem (h : IsAuxTwist ℓ S Q ψ ram) {v : HeightOneSpectrum (𝓞 E)} (hv : v ∈ Q) :
+    (ℓ : 𝓞 E) ∉ v.asIdeal :=
+  let ⟨_, hσ, _⟩ := h.exists_tameGeneratorFamily
+  hσ.natCast_notMem ⟨v, hv⟩
 
 /-- Increasing the ramification bound preserves `IsAuxTwist`. -/
 theorem mono_ram (h : IsAuxTwist ℓ S Q ψ ram) (hram : ram ≤ ram') :

@@ -59,7 +59,8 @@ in that at `c • A`. So conjugation by `c` maps `I_T` into `I_{T'}` and `D_T` i
 * `TauCeti.GaloisRep.map_inertiaSubgroup_subset_inertiaAbove`: the inertia group of a place of `Ω`
   above a place of `T` lies in `I_T`.
 * `TauCeti.GaloisRep.inertiaAbove_mono`, `TauCeti.GaloisRep.inertiaAbove_empty`,
-  `TauCeti.GaloisRep.inertiaAbove_union`: `I_T` is monotone in `T`, and a union over `T`.
+  `TauCeti.GaloisRep.inertiaAbove_union`, `TauCeti.GaloisRep.inv_mem_inertiaAbove`: `I_T` is
+  monotone in `T`, a union over `T`, and closed under inversion.
 * `TauCeti.GaloisRep.mem_decompositionAbove_iff`,
   `TauCeti.GaloisRep.decompositionSubgroup_subset_decompositionAbove`: membership in `D_T`, and
   the decomposition group of a place of `Ω` above a place of `T` lies in `D_T`.
@@ -132,6 +133,11 @@ theorem inertiaAbove_empty : inertiaAbove E Ω ∅ = ∅ := by
 /-- `I_{T ∪ T'} = I_T ∪ I_{T'}`. -/
 theorem inertiaAbove_union : inertiaAbove E Ω (T ∪ T') = inertiaAbove E Ω T ∪ inertiaAbove E Ω T' :=
   Set.biUnion_union T T' _
+
+/-- `I_T` is closed under inversion. -/
+theorem inv_mem_inertiaAbove (hσ : σ ∈ inertiaAbove E Ω T) : σ⁻¹ ∈ inertiaAbove E Ω T := by
+  obtain ⟨v, hv, A, hA, hσA⟩ := mem_inertiaAbove_iff.mp hσ
+  exact mem_inertiaAbove_iff.mpr ⟨v, hv, A, hA, inv_mem hσA⟩
 
 variable (E Ω) in
 /-- **The decomposition above a set of finite places.** For a set `T` of finite places of `E`, the
