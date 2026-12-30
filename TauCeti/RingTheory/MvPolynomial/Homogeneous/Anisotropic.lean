@@ -10,9 +10,11 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
+import Mathlib.Algebra.MvPolynomial.Variables
 import Mathlib.RingTheory.Localization.Integer
 import Mathlib.RingTheory.UniqueFactorizationDomain.Multiplicity
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Anisotropic forms of arbitrary degree
@@ -30,6 +32,8 @@ survives this process indefinitely.
 
 * `MvPolynomial.Anisotropic`: there is no nontrivial zero.
 * `AlgEquiv.anisotropic_map_algebraMap_iff`: anisotropy over isomorphic algebras agrees.
+* `MvPolynomial.IsHomogeneous.finite_of_anisotropic`: an anisotropic form of positive degree has
+  only finitely many variables.
 * `MvPolynomial.IsHomogeneous.anisotropic_map_algebraMap_iff`: a form is anisotropic exactly when it
   is anisotropic over the total ring of fractions.
 * `MvPolynomial.IsHomogeneous.anisotropic_of_forall_dvd`: over a domain with well-founded
@@ -95,6 +99,19 @@ theorem _root_.AlgEquiv.anisotropic_map_algebraMap_iff {A B : Type*} [CommSemiri
     exact congrArg (map · f) (RingHom.ext e.symm.commutes)
   exact ⟨fun h ↦ .of_map (φ := (e : A →+* B)) e.injective (by rwa [h₁]),
     fun h ↦ .of_map (φ := (e.symm : B →+* A)) e.symm.injective (by rwa [h₂])⟩
+
+/-- An anisotropic form of positive degree involves all of its variables, so there are only finitely
+many of them. -/
+theorem IsHomogeneous.finite_of_anisotropic [Nontrivial R] {f : MvPolynomial σ R} {n : ℕ}
+    (hf : f.IsHomogeneous n) (hn : n ≠ 0) (h : f.Anisotropic) : Finite σ := by
+  classical
+  refine Set.finite_univ_iff.mp (f.vars.finite_toSet.subset fun i _ ↦ ?_)
+  by_contra hi
+  -- the `i`-th basis vector is a zero of a form that does not involve the variable `i`
+  have h0 : eval (Pi.single i 1) f = 0 := by
+    rw [← aeval_eq_eval, aeval_eq_constantCoeff_of_vars fun j hj ↦
+      Pi.single_eq_of_ne (by rintro rfl; exact hi hj) _, hf.constantCoeff_eq_zero hn, map_zero]
+  simpa using congrFun (h.eq_zero h0) i
 
 end CommSemiring
 

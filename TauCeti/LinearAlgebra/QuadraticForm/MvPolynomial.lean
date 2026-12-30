@@ -35,6 +35,9 @@ Gram matrix.
 * `QuadraticMap.toMvPolynomialLinearMap`: `toMvPolynomial` bundled as an `R`-linear map.
 * `QuadraticMap.toMvPolynomial_weightedSumSquares`: on a diagonal form `weightedSumSquares R w`,
   the off-diagonal polar terms vanish and `toMvPolynomial` reduces to `∑ i, C (w i) * X i ^ 2`.
+* `QuadraticMap.toMvPolynomial_proj`: the coordinate product `x ↦ xᵢ xⱼ` has polynomial `Xᵢ Xⱼ`.
+* `QuadraticMap.range_toMvPolynomialLinearMap`: the polynomials of coordinate quadratic forms are
+  exactly the homogeneous polynomials of degree two.
 
 ## References
 
@@ -232,5 +235,53 @@ theorem toMvPolynomial_weightedSumSquares (w : ι → R) :
           Finset.sum_add_distrib]
       simp [offDiagMonomial, hpol]
   rw [hdiag, hoff, add_zero]
+
+/-- The quadratic form `x ↦ xᵢ xⱼ` has the coordinate polynomial `Xᵢ Xⱼ`. -/
+@[simp]
+theorem toMvPolynomial_proj (i j : ι) :
+    (proj i j : QuadraticForm R (ι → R)).toMvPolynomial = X i * X j := by
+  obtain rfl | hij := eq_or_ne i j
+  · have h : (proj i i : QuadraticForm R (ι → R)) = weightedSumSquares R (Pi.single i (1 : R)) := by
+      ext x
+      simp [weightedSumSquares_apply, Pi.single_apply]
+    rw [h, toMvPolynomial_weightedSumSquares, Finset.sum_eq_single i (by simp_all) (by simp)]
+    simp [pow_two]
+  · -- the diagonal terms vanish, and only the pair `{i, j}` contributes off the diagonal
+    rw [toMvPolynomial, Finset.sum_eq_zero, zero_add, Finset.sum_eq_single s(i, j)]
+    · simp [offDiagMonomial, polar, hij, hij.symm]
+    · intro kl _ hkl
+      induction kl using Sym2.ind with
+      | _ k l =>
+        have h : ¬(i = k ∧ j = l) ∧ ¬(i = l ∧ j = k) := by
+          rw [Ne, Sym2.eq_iff] at hkl
+          grind
+        have hpol : polar (proj i j : QuadraticForm R (ι → R)) (Pi.single k 1) (Pi.single l 1) =
+            0 := by
+          simp only [polar, proj_apply, Pi.add_apply, Pi.single_apply]
+          grind
+        simp [offDiagMonomial, hpol]
+    · simp [hij]
+    · intro k _
+      have : ¬(i = k ∧ j = k) := by grind
+      simp only [proj_apply, Pi.single_apply]
+      grind
+
+/-- **Quadratic forms are the homogeneous polynomials of degree two**: over any commutative ring,
+the coordinate polynomials of the quadratic forms on `ι → R` are exactly the homogeneous
+polynomials of degree two. -/
+theorem range_toMvPolynomialLinearMap :
+    (toMvPolynomialLinearMap R ι).range = homogeneousSubmodule ι R 2 := by
+  refine le_antisymm ?_ ?_
+  · rintro _ ⟨Q, rfl⟩
+    exact Q.toMvPolynomial_isHomogeneous
+  · rw [← homogeneousSubmodule_one_pow, pow_two, homogeneousSubmodule_one_eq_span_X,
+      Submodule.span_mul_span, Submodule.span_le]
+    rintro _ ⟨_, ⟨i, rfl⟩, _, ⟨j, rfl⟩, rfl⟩
+    exact ⟨proj i j, by simp⟩
+
+/-- Every homogeneous polynomial of degree two is the coordinate polynomial of a quadratic form. -/
+theorem _root_.MvPolynomial.IsHomogeneous.exists_toMvPolynomial_eq {f : MvPolynomial ι R}
+    (hf : f.IsHomogeneous 2) : ∃ Q : QuadraticForm R (ι → R), Q.toMvPolynomial = f := by
+  rwa [← mem_homogeneousSubmodule, ← range_toMvPolynomialLinearMap] at hf
 
 end QuadraticMap
