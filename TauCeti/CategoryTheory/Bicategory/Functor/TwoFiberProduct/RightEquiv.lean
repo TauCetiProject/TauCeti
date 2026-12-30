@@ -104,7 +104,7 @@ def mapRightAppIso (U : LocallyDiscrete Cᵒᵖ) :
         (x.iso.hom ≫ (E.app x.snd).hom) ≫
           (β.app U).toFunctor.map (𝟙 ((κ.app U).toFunctor.obj x.snd))
       have he : (E.app x.snd).hom = (e.hom.as.app U).toNatTrans.app x.snd :=
-        congrArg (fun m ↦ m.toNatTrans.app _) (Pseudofunctor.StrongTrans.isoApp_hom e U)
+        congrArg (fun m ↦ m.toNatTrans.app x.snd) (Pseudofunctor.StrongTrans.isoApp_hom e U)
       erw [Functor.map_id, Category.id_comp, Functor.map_id, Category.comp_id,
         mapRightSquareIso_hom_app, he]
       rfl)
