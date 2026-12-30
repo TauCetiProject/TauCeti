@@ -80,6 +80,12 @@ theorem extendScalarsFG_map_hom {X Y : (isFG.{v} B).FullSubcategory} (T : X ⟶ 
 instance : (extendScalarsFG.{v} f).Additive where
   map_add := ObjectProperty.hom_ext _ (extendScalars f).map_add
 
+instance : (extendScalarsFG.{v} f).Linear ℂ where
+  map_smul T c := ObjectProperty.hom_ext _ ((extendScalars f).map_smul c T.hom)
+
+instance : (extendScalarsFG.{v} f).PreservesDagger where
+  map_dagger T := ObjectProperty.hom_ext _ ((extendScalars f).map_dagger T.hom)
+
 end ExtendScalars
 
 variable {B C : Type u} [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B]

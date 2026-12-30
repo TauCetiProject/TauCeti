@@ -8,17 +8,18 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Self
 public import TauCeti.Analysis.CStarAlgebra.Module.Category.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Induced
+public import TauCeti.CategoryTheory.Dagger.Functor
 
 /-!
 # The interior tensor product and extension of scalars as functors on Hilbert C⋆-modules
 
 Let `F` be a Hilbert C⋆-module over `A` on which a C⋆-algebra `B` acts by adjointable operators,
-through `φ`. The interior tensor product `E ↦ E ⊗_B F` is an additive functor from right Hilbert
-`B`-modules to Hilbert `A`-modules.
+through `φ`. The interior tensor product `E ↦ E ⊗_B F` is a `ℂ`-linear functor from right Hilbert
+`B`-modules to Hilbert `A`-modules, and it preserves adjoints.
 
-In particular, a unital `⋆`-homomorphism `f : B → C` of unital C⋆-algebras induces an additive
-functor `E ↦ E ⊗_B C` from right Hilbert `B`-modules to right Hilbert `C`-modules, for the action of
-`B` on `C` by left multiplication through `f` (`StarAlgHom.leftAction`).
+In particular, a unital `⋆`-homomorphism `f : B → C` of unital C⋆-algebras induces such a functor
+`E ↦ E ⊗_B C` from right Hilbert `B`-modules to right Hilbert `C`-modules, for the action of `B` on
+`C` by left multiplication through `f` (`StarAlgHom.leftAction`).
 
 ## Main declarations
 
@@ -72,6 +73,12 @@ theorem interiorTensor_map_hom {X Y : HilbertModuleCat.{v} Bᵐᵒᵖ} (T : X �
 instance : (interiorTensor.{v} φ).Additive where
   map_add {_ _ S T} := hom_ext (InteriorTensorProduct.rTensor_add S.hom T.hom)
 
+instance : (interiorTensor.{v} φ).Linear ℂ where
+  map_smul T c := hom_ext (InteriorTensorProduct.rTensor_smul c T.hom)
+
+instance : (interiorTensor.{v} φ).PreservesDagger where
+  map_dagger T := hom_ext (InteriorTensorProduct.adjoint_rTensor T.hom).symm
+
 end InteriorTensor
 
 variable {B : Type u₁} {C : Type u₂} [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
@@ -96,6 +103,14 @@ theorem extendScalars_map_hom {X Y : HilbertModuleCat.{v} Bᵐᵒᵖ} (T : X ⟶
   (rfl)
 
 instance : (extendScalars.{v} f).Additive := by
+  unfold extendScalars
+  infer_instance
+
+instance : (extendScalars.{v} f).Linear ℂ := by
+  unfold extendScalars
+  infer_instance
+
+instance : (extendScalars.{v} f).PreservesDagger := by
   unfold extendScalars
   infer_instance
 
