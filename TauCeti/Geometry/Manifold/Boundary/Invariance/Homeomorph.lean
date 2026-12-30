@@ -19,6 +19,9 @@ import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Real
 corners carries the boundary onto the boundary when the source model is finite-dimensional. It
 applies to topological and piecewise linear (PL) manifolds with boundary using their charted-space
 structures and the homeomorphism.
+
+`ModelWithCorners.boundary_eq_boundary` specializes this to two models on the same topological
+space, using the identity homeomorphism.
 -/
 
 open Set Module
@@ -65,3 +68,17 @@ theorem image_boundary {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E H E' H' 
       ModelWithCorners.Boundaryless.boundary_eq_empty (I := I'), Set.image_empty]
 
 end Homeomorph
+
+namespace ModelWithCorners
+
+/-- Two models with corners for the same topological space give equal boundaries when the first
+model is finite-dimensional. -/
+theorem boundary_eq_boundary {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E H E' H' M : Type*}
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E] [TopologicalSpace H]
+    [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
+    [TopologicalSpace M] [ChartedSpace H M] [ChartedSpace H' M]
+    (I : ModelWithCorners 𝕜 E H) (I' : ModelWithCorners 𝕜 E' H') :
+    I.boundary M = I'.boundary M := by
+  simpa only [Homeomorph.refl_apply, Set.image_id] using (Homeomorph.refl M).image_boundary I I'
+
+end ModelWithCorners

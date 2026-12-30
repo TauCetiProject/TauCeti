@@ -51,7 +51,10 @@ homology; unlike Mathlib's `CategoryTheory.ShortComplex.descHomology` it produce
 into an arbitrary module rather than a morphism of `TopModuleCat R`, which is what a bilinear
 operation on homology, such as a cup product, needs in its first variable. Both have degreewise
 forms for a homological complex. `HomologicalComplex.homologyMap_homologyπ_cyclesMkOfEq` describes
-the induced map on homology on the class of an elementwise cocycle. After forgetting topologies,
+the induced map on homology on the class of an elementwise cocycle.
+`HomologicalComplex.iCycles_comp_eq_zero` sends a cycle to a morphism killed by postcomposition
+when the linear maps intertwine the differential with that postcomposition.
+After forgetting topologies,
 `HomologicalComplex.forget₂_cyclesMk_iCycles` identifies a cycle with the cycle built by Mathlib's
 `HomologicalComplex.cyclesMk` on the complex of modules, and
 `ShortComplex.forget₂_mapHomologyIso_hom_homologyπ` identifies the classes.
@@ -320,6 +323,14 @@ theorem homologyMap_homologyπ_cyclesMkOfEq {L : HomologicalComplex (TopModuleCa
 theorem d_iCycles_apply (j : ι) (z : K.cycles n) : (K.d n j).hom (K.iCycles n z) = 0 := by
   have h := ConcreteCategory.congr_hom (K.iCycles_d n j) z
   simpa only [ConcreteCategory.comp_apply, TopModuleCat.hom_zero_apply] using h
+
+/-- If two linear maps intertwine the differential from `n` to `j` with postcomposition by
+`f`, the image of a cycle of degree `n` is killed by `f`. -/
+theorem iCycles_comp_eq_zero {C : Type*} [Category C] [Preadditive C] [Linear R C]
+    {P X Y : C} (j : ι) (e : K.X n →ₗ[R] (P ⟶ X)) (e' : K.X j →ₗ[R] (P ⟶ Y))
+    (f : X ⟶ Y) (he : ∀ x, e x ≫ f = e' ((K.d n j).hom x)) (z : K.cycles n) :
+    e (K.iCycles n z) ≫ f = 0 := by
+  rw [he, d_iCycles_apply, map_zero]
 
 /-- The underlying element of the cycle `K.toCycles i n x` is the differential of `x`. -/
 @[simp]

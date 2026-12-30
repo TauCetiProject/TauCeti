@@ -575,7 +575,7 @@ private theorem abelianization_of_addColumn_eq_one {a l : ι} (ha : a ∈ Q \ P)
         addColumn hl.1 x hx hxl * addColumn ha.2 _ hlQ (hlQ a ha.1) := by
     refine Subtype.ext (Units.ext ?_)
     simp only [Subgroup.coe_mul, Units.val_mul, coe_addColumn]
-    simp [mul_add, add_mul, vecMulVec_mul_vecMulVec, hla, hx a ha.1]
+    simp [mul_add, add_mul, vecMulVec_mul_vecMulVec, hla, hx a ha.1, -vecMulVec_single_single]
     abel
   have := congrArg Group.Abelianization.of h
   rwa [map_mul, map_mul, map_mul, mul_comm (Group.Abelianization.of (addColumn hl.1 x hx hxl)),

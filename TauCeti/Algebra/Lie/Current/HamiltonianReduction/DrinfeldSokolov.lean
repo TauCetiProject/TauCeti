@@ -61,6 +61,8 @@ it vanishes on the level set, and then it lies in the ideal
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.extendSlice_restrictSlice_sub_mem_levelIdeal`: an invariant function
+  agrees on the level set with the invariant extension of its restriction to the slice.
 * `TauCeti.CurrentAlgebra.eval_drinfeldSokolovEquiv`: the value of a class at a connection in the
   level set is the value of the corresponding function at the Drinfeld–Sokolov coordinates.
 * `TauCeti.CurrentAlgebra.evalConnection_normalForm_of_mem_normalizer`: invariant functions have the
@@ -180,9 +182,7 @@ private theorem map_projSlice (F : S →ₐ[K] T) (a : S⸨X⸩ ⊗[K] 𝔤) :
   have h (P : 𝔤 →ₗ[K] 𝔤) (x : S⸨X⸩ ⊗[K] 𝔤) :
       ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id (P.baseChange S⸨X⸩ x) =
         P.baseChange T⸨X⸩ (ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id x) := by
-    have hid : ((LieHom.id : 𝔤 →ₗ⁅K⁆ 𝔤) : 𝔤 →ₗ[K] 𝔤) = LinearMap.id := by ext; simp
-    simpa only [ExtendScalars.map_apply, hid, LinearMap.rTensor_def] using
-      LinearMap.rTensor_baseChange (HahnSeries.mapAlgHom F) x P
+    simp only [ExtendScalars.map_lieHomId_eq_rTensor, LinearMap.rTensor_baseChange]
   simp [projSlice, h]
 
 end Projection
@@ -323,6 +323,17 @@ theorem restrictSlice_eq_zero_iff {g : LaurentCoordinateAlgebra ι K}
       ((mem_levelSet_iff_sub_mem_layer_zero b hκ hκb.injective).2
         (t.sliceConnection_sub_mem_layer_zero (fun j ↦ (p j).property) q)) h
 
+/-- The invariant extension of the restriction to the slice of a function in the normalizer agrees
+with the function modulo the ideal of the level set. -/
+theorem extendSlice_restrictSlice_sub_mem_levelIdeal {g : LaurentCoordinateAlgebra ι K}
+    (hg : g ∈ (affinePoisson c hκ hκs).normalizer
+      (levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f))) :
+    extendSlice c hκb t p (restrictSlice c κ f (fun j ↦ (p j : 𝔤)) g) - g ∈
+      levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f) := by
+  rw [← restrictSlice_eq_zero_iff c hκ hκs hκb t p
+      (sub_mem (extendSlice_mem_normalizer c hκ hκs hκb t p _) hg),
+    map_sub, restrictSlice_extendSlice, sub_self]
+
 /-- Restriction of invariant functions to the slice, as a homomorphism on the reduced algebra. -/
 private def reducedToSlice :
     DrinfeldSokolovAlgebra b c hκ hκs f →A[K] LaurentCoordinateAlgebra ν K :=
@@ -362,12 +373,9 @@ def drinfeldSokolovEquiv :
   invFun := sliceToReduced c hκ hκs hκb t p
   left_inv x := by
     obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective x
-    have hg := extendSlice_mem_normalizer c hκ hκs hκb t p
-      (restrictSlice c κ f (fun j ↦ (p j : 𝔤)) g)
     rw [reducedToSlice_mk, sliceToReduced_apply, Ideal.Quotient.eq,
-      PoissonBracket.mem_under_normalizer_iff, AddSubgroupClass.coe_sub,
-      ← restrictSlice_eq_zero_iff c hκ hκs hκb t p (sub_mem hg g.property), map_sub,
-      restrictSlice_extendSlice, sub_self]
+      PoissonBracket.mem_under_normalizer_iff, AddSubgroupClass.coe_sub]
+    exact extendSlice_restrictSlice_sub_mem_levelIdeal c hκ hκs hκb t p g.property
   right_inv u := by
     rw [sliceToReduced_apply, reducedToSlice_mk, restrictSlice_extendSlice]
   map_mul' := map_mul _

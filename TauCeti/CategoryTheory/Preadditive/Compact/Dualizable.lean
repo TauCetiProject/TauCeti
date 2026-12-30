@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Dualizable
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Endofunctor
 public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 
@@ -41,6 +42,8 @@ or a right dual.
 * `TauCeti.IsCompactForCoproducts.of_hasRightDual` and
   `TauCeti.IsCompactForCoproducts.of_hasLeftDual`: a dualizable object is compact if the unit is
   compact and the tensor product with the dual object preserves coproducts.
+* `TauCeti.isLeftDualizable_le_isCompactForCoproducts`: the same result for the class
+  `TauCeti.IsLeftDualizable` of all objects with a left dual.
 * `TauCeti.isCompactForCoproducts_unit_iff_forall_hasRightDual` and
   `TauCeti.isCompactForCoproducts_unit_iff_forall_hasLeftDual`: the hypothesis on the unit is
   necessary.
@@ -119,6 +122,17 @@ theorem isCompactForCoproducts_unit_iff_forall_hasLeftDual
       PreservesColimitsOfShape (Discrete J) (tensorLeft Y)] :
     IsCompactForCoproducts (𝟙_ C) ↔ ∀ (X : C) [HasLeftDual X], IsCompactForCoproducts X :=
   ⟨fun h X _ ↦ h.of_hasLeftDual X, fun h ↦ h (𝟙_ C)⟩
+
+/-- Let `Y ⊗ -` preserve coproducts for each `Y` with a right dual, for example because the category
+is closed. If the unit is compact, then the class of dualizable objects is contained in the class of
+compact objects. -/
+theorem isLeftDualizable_le_isCompactForCoproducts
+    [∀ (Y : C) [HasRightDual Y] (J : Type v),
+      PreservesColimitsOfShape (Discrete J) (tensorLeft Y)]
+    (h : IsCompactForCoproducts (𝟙_ C)) : IsLeftDualizable (C := C) ≤ IsCompactForCoproducts :=
+  fun X hX ↦ by
+    obtain ⟨_⟩ := isLeftDualizable_iff.1 hX
+    exact h.of_hasLeftDual X
 
 end TauCeti
 

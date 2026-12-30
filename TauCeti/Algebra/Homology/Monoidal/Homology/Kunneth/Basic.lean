@@ -537,8 +537,8 @@ theorem isIso_homologyKunneth_of_d_eq_zero_of_flat (n : I) : IsIso (homologyKunn
     have hnat : (K.homology p ◁ homologyMap L.cyclesComplexShortComplex.f q) ≫
         homologyCross K L.cyclesComplexShortComplex.X₂ p q n h =
           homologyCross K L.cyclesComplexShortComplex.X₁ p q n h ≫
-            homologyMap (tensorHom (𝟙 K) L.cyclesComplexShortComplex.f) n := by
-      simpa using homologyCross_naturality (𝟙 K) L.cyclesComplexShortComplex.f p q n h
+            homologyMap (tensorHom (𝟙 K) L.cyclesComplexShortComplex.f) n :=
+      homologyCross_naturality_right p q n h L.cyclesComplexShortComplex.f
     rw [← cancel_epi (K.homology p ◁ homologyMap L.cyclesComplexShortComplex.f q),
       ι_homologyKunneth_assoc, reassoc_of% hnat, hψ, ← ι_homologyKunneth_assoc]
     simp [T]
@@ -717,8 +717,8 @@ theorem isIso_homologyKunneth_of_d_eq_zero_of_flat_right (n : I) :
     have hnat : (homologyMap K.cyclesComplexShortComplex.f p ▷ L.homology q) ≫
         homologyCross K.cyclesComplexShortComplex.X₂ L p q n h =
           homologyCross K.cyclesComplexShortComplex.X₁ L p q n h ≫
-            homologyMap (tensorHom K.cyclesComplexShortComplex.f (𝟙 L)) n := by
-      simpa using homologyCross_naturality K.cyclesComplexShortComplex.f (𝟙 L) p q n h
+            homologyMap (tensorHom K.cyclesComplexShortComplex.f (𝟙 L)) n :=
+      homologyCross_naturality_left p q n h K.cyclesComplexShortComplex.f
     rw [← cancel_epi (homologyMap K.cyclesComplexShortComplex.f p ▷ L.homology q),
       ι_homologyKunneth_assoc, reassoc_of% hnat, hψ, ← ι_homologyKunneth_assoc]
     simp [T]

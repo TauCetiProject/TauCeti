@@ -6,13 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Notation
+public import TauCeti.Analysis.ODE.RungeKutta.ClassicalRK4
 public import TauCeti.Analysis.ODE.RungeKutta.LinearStability
+public import TauCeti.Examples.Analysis.ODE.RungeKutta.OrderConditions
 
 /-!
 # Checks for stability regions, A-stability and L-stability
 
 * `z = -2` lies in the stability region of the explicit Euler method and `z = -21/10` does not.
   Heun's method has `R (-2) = 1` and `R (-21/10) = 221/200`.
+* Kutta's third-order method has `R (-5/2) = -47/48` and `R (-13/5) = -431/375`, and the
+  classical Runge–Kutta method `R (-27/10) = 70307/80000` and `R (-14/5) = 639/625`. So the first
+  point of each pair lies in the stability region and the second does not; they bracket the left
+  ends, about `-2.51` and `-2.79`, of the real stability intervals.
 * `z = 1` is not in the stability region of the implicit Euler method, because `det (1 - A) = 0`,
   although the junk value `R 1 = 1` has norm `1`: without the determinant condition the region
   would contain it. The implicit Euler method has `R (-1) = 1/2` and `R (1/2) = 2`.
@@ -47,6 +53,35 @@ example : heun.stabilityFunction (-2) = 1 := by
 
 example : heun.stabilityFunction (-21 / 10) = 221 / 200 := by
   norm_num
+
+/-! ### Kutta's third-order method and the classical Runge–Kutta method -/
+
+open TauCeti.Examples.OrderConditions in
+/-- The stability function of Kutta's third-order method is the Taylor polynomial
+`1 + z + z ^ 2 / 2 + z ^ 3 / 6`. -/
+theorem stabilityFunction_kutta3 (z : ℂ) :
+    kutta3.stabilityFunction z = 1 + z + z ^ 2 / 2 + z ^ 3 / 6 := by
+  rw [stabilityFunction_eq_sum_of_orderConditions kutta3_isExplicit kutta3_c_eq_sum (by norm_num)
+    kutta3_orderConditions.1]
+  simp [Finset.sum_range_succ, Nat.factorial]
+
+open TauCeti.Examples.OrderConditions in
+example : kutta3.stabilityFunction (-5 / 2) = -47 / 48 ∧
+    kutta3.stabilityFunction (-13 / 5) = -431 / 375 := by
+  norm_num [stabilityFunction_kutta3]
+
+open TauCeti.Examples.OrderConditions in
+example : (-5 / 2 : ℂ) ∈ kutta3.stabilityRegion ∧ (-13 / 5 : ℂ) ∉ kutta3.stabilityRegion := by
+  simp only [mem_stabilityRegion_iff_of_isExplicit kutta3_isExplicit, stabilityFunction_kutta3]
+  norm_num [Complex.norm_real]
+
+example : rk4.stabilityFunction (-27 / 10) = 70307 / 80000 ∧
+    rk4.stabilityFunction (-14 / 5) = 639 / 625 := by
+  norm_num
+
+example : (-27 / 10 : ℂ) ∈ rk4.stabilityRegion ∧ (-14 / 5 : ℂ) ∉ rk4.stabilityRegion := by
+  simp only [mem_stabilityRegion_iff_of_isExplicit rk4_isExplicit, stabilityFunction_rk4]
+  norm_num [Complex.norm_real]
 
 /-! ### The implicit Euler method -/
 

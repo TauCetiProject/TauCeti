@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.Graph.Connected.EdgeCut
 public import Mathlib.Combinatorics.Graph.Simple
 public import TauCeti.Combinatorics.Graph.Connectivity.Walk.Basic
 public import TauCeti.Combinatorics.Graph.EdgeEnds
+public import TauCeti.Combinatorics.Graph.Incidence.Basic
 public import TauCeti.Data.Sym.Crosses
 
 import all Mathlib.Combinatorics.Graph.Connected.EdgeCut
@@ -22,7 +23,7 @@ vertex set is closed under reachability exactly when its edge cut is empty.  In 
 set of vertices reachable from a point has empty edge cut, and every vertex set separating two
 mutually reachable vertices has a nonempty edge cut.  Deleting edges removes them from every
 edge cut, and loops never cross a cut.  In a graph on two distinct vertices, the edge cut of
-either vertex consists of all edges.
+either vertex consists of all edges.  The edges leaving a single vertex are its non-loop edges.
 An actual edge crosses a cut exactly when its unordered pair of ends crosses the corresponding
 set of actual vertices.
 
@@ -69,6 +70,20 @@ theorem edgeCut_deleteEdges (G : Graph α β) (F : Set β) (S : Set α) :
 theorem IsLoopAt.notMem_edgeCut (h : G.IsLoopAt e x) : e ∉ G.edgeCut S := by
   rw [IsLink.mem_edgeCut_iff h]
   tauto
+
+/-- The number of edges leaving a single vertex is the number of non-loop edges at that vertex. -/
+theorem ncard_edgeCut_singleton (G : Graph α β) (x : α) :
+    (G.edgeCut {x}).ncard = G.nonloopIncidenceCount x := by
+  rw [nonloopIncidenceCount_def]
+  congr 1
+  ext e
+  simp only [mem_edgeCut_iff, mem_singleton_iff, mem_sdiff, mem_incidenceSet, mem_loopSet,
+    ← isNonloopAt_iff_inc_not_isLoopAt]
+  constructor
+  · rintro ⟨_, y, he, rfl, hy⟩
+    exact ⟨y, hy, he⟩
+  · rintro ⟨y, hy, he⟩
+    exact ⟨x, y, he, rfl, hy⟩
 
 /-- An actual edge crosses a vertex cut exactly when its unordered pair of ends crosses the
 corresponding cut of actual vertices. -/

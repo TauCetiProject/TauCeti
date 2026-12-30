@@ -9,11 +9,12 @@ public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.TriangleCoun
 public import TauCeti.Probability.Distributions.Gaussian.Stein.DependencyGraph
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Combinatorics.SetFamily.ConstantWeight
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
-import TauCeti.Data.Finset.Powerset
 import TauCeti.Data.Finset.Sym
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Clique
+import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
 # Normal approximation of the triangle count of `G(n, p)`
@@ -34,7 +35,7 @@ triangle count is asymptotically normal when `n ^ α p` tends to a positive cons
 
 The count is the sum over the three-element sets `α` of vertices of the indicator `Y_α` that `α` is
 a triangle. Each `Y_α` reads the three edge indicators of `α`, and the edge indicators of `G(V, p)`
-are independent, so the variable model `TauCeti.Probability.isDependencyGraph_of_measurable` gives
+are independent, so the variable model `TauCeti.Probability.isDependencyGraph_of_ae_eq_comp` gives
 the centred indicators `Y_α - q` a dependency graph: `α` is joined to the `β` sharing an edge with
 it. These are `α` itself and the `3 (n - 3)` sets sharing two vertices with it, so every
 neighbourhood has `3n - 8` elements. The centred indicators take the value `1 - q` with probability
@@ -77,28 +78,28 @@ private abbrev pairs [DecidableEq V] (s : Finset V) : Finset (Sym2 V) :=
 private noncomputable def centredTriangle (α : Triple V) (G : SimpleGraph V) : ℝ :=
   {H : SimpleGraph V | H.IsClique (α.val : Set V)}.indicator 1 G - (p : ℝ) ^ 3
 
-/-- The expectation of a function of a centred triangle indicator: it takes the value `1 - q`
-with probability `q = p³` and the value `-q` otherwise. -/
+/-- The expectation of a function of a centred triangle indicator: the indicator has the Bernoulli
+law with success probability `p³`. -/
 private theorem integral_comp_centredTriangle (α : Triple V) (g : ℝ → ℝ) :
     ∫ G, g (centredTriangle p α G) ∂G(V, p) =
-      (p : ℝ) ^ 3 * g (1 - (p : ℝ) ^ 3) + (1 - (p : ℝ) ^ 3) * g (-(p : ℝ) ^ 3) := by
+      ∫ x, g (x - ((p ^ 3 : I) : ℝ)) ∂bernoulliMeasure (1 : ℝ) 0 (p ^ 3) := by
   set A := {H : SimpleGraph V | H.IsClique (α.val : Set V)}
-  have hA : G(V, p).real A = (p : ℝ) ^ 3 := by
-    rw [binomialRandom_real_setOf_isClique, (mem_powersetCard.1 α.property).2]
-    rfl
-  -- the indicator of `A` has the Bernoulli law with parameter `P(A) = q`
+  have hA : (⟨G(V, p).real A, measureReal_nonneg, measureReal_le_one⟩ : I) = p ^ 3 := by
+    refine Subtype.ext ((binomialRandom_real_setOf_isClique p _).trans ?_)
+    rw [(mem_powersetCard.1 α.property).2, Set.Icc.coe_pow, Nat.choose_succ_self_right]
+  -- the indicator of `A` has the Bernoulli law with parameter `P(A) = p³`
   have hlaw := hasLaw_indicator_one_bernoulliMeasure (M := ℝ) (P := G(V, p))
     (MeasurableSet.of_discrete (s := A)).nullMeasurableSet
-  have h := hlaw.integral_comp (f := fun x ↦ g (x - (p : ℝ) ^ 3))
+  rw [hA] at hlaw
+  simp only [centredTriangle, Set.Icc.coe_pow]
+  exact hlaw.integral_comp (f := fun x ↦ g (x - (p : ℝ) ^ 3))
     (integrable_bernoulliMeasure _ _ _ _).aestronglyMeasurable
-  simp only [Function.comp_def, integral_bernoulliMeasure, hA, smul_eq_mul, zero_sub] at h
-  exact h
 
 /-- The triangle indicators are centred. -/
 private theorem integral_centredTriangle (α : Triple V) :
     ∫ G, centredTriangle p α G ∂G(V, p) = 0 := by
   have h := integral_comp_centredTriangle p α id
-  simp only [id_eq] at h
+  simp only [id_eq, integral_bernoulliMeasure, smul_eq_mul] at h
   rw [h]
   ring
 
@@ -109,25 +110,15 @@ private theorem isDependencyGraph_centredTriangle [DecidableEq V] :
       (fun α : Triple V ↦
         insert α (univ.filter fun β ↦ ¬ Disjoint (pairs α.val) (pairs β.val))) := by
   classical
-  refine isDependencyGraph_of_measurable (fun (e : Sym2 V) (G : SimpleGraph V) ↦ e ∈ G.edgeSet)
-    measurable_mem_edgeSet_apply (iIndepFun_mem_edgeSet_binomialRandom p)
-    (fun α : Triple V ↦ pairs α.val) _ fun α ↦ ?_
-  -- the σ-algebra of the edge indicators of `α` is pulled back along their restriction to `α`
-  have hσ := blockSigma_coe_eq_comap_finset_restrict
-    (fun (e : Sym2 V) (G : SimpleGraph V) ↦ e ∈ G.edgeSet) (pairs α.val)
-  rw [blockSigma_def] at hσ
-  simp only [Finset.mem_coe] at hσ
-  rw [hσ]
-  have heq : centredTriangle p α = (fun z : pairs α.val → Prop ↦
-      (if ∀ e, z e then (1 : ℝ) else 0) - (p : ℝ) ^ 3) ∘
-        fun G ↦ (pairs α.val).restrict fun e ↦ e ∈ G.edgeSet := by
-    funext G
-    simp only [centredTriangle, Function.comp_apply, Set.indicator_apply, Set.mem_ofPred_eq,
-      isClique_iff_filter_sym2_subset_edgeSet, Pi.one_apply, Finset.restrict]
-    congr 2
-    exact propext ⟨fun h e ↦ h e.property, fun h e he ↦ h ⟨e, he⟩⟩
-  rw [heq]
-  exact (measurable_of_finite _).comp (comap_measurable _)
+  refine isDependencyGraph_of_ae_eq_comp (Y := fun (e : Sym2 V) (G : SimpleGraph V) ↦ e ∈ G.edgeSet)
+    (fun e ↦ (measurable_mem_edgeSet_apply e).aemeasurable) (iIndepFun_mem_edgeSet_binomialRandom p)
+    (fun α : Triple V ↦ pairs α.val)
+    (f := fun _ z ↦ (if ∀ e, z e then (1 : ℝ) else 0) - (p : ℝ) ^ 3)
+    (fun _ ↦ measurable_of_finite _) fun α ↦ .of_forall fun G ↦ ?_
+  simp only [centredTriangle, Set.indicator_apply, Set.mem_ofPred_eq,
+    isClique_iff_filter_sym2_subset_edgeSet, Pi.one_apply]
+  congr 2
+  exact propext ⟨fun h e ↦ h e.property, fun h e he ↦ h ⟨e, he⟩⟩
 
 /-- Every three-element set shares an edge with at most `3n - 8` three-element sets, itself
 included: the other ones share two of its vertices and contain one of the `n - 3` others. -/
@@ -135,11 +126,9 @@ private theorem card_neighbourhood_le [DecidableEq V] (α : Triple V) :
     #(insert α (univ.filter fun β : Triple V ↦ ¬ Disjoint (pairs α.val) (pairs β.val))) ≤
       3 * Fintype.card V - 8 := by
   have hα := (mem_powersetCard.1 α.property).2
-  have hn : 3 ≤ Fintype.card V := hα ▸ card_le_univ α.val
-  set S := (univ : Finset V).powersetCard 3
   have hmaps : ∀ β ∈ insert α
       (univ.filter fun β : Triple V ↦ ¬ Disjoint (pairs α.val) (pairs β.val)),
-      β.val ∈ S.filter fun u ↦ 2 ≤ #(u ∩ α.val) := fun β hβ ↦ by
+      β.val ∈ ((univ : Finset V).powersetCard 3).filter fun u ↦ 2 ≤ #(u ∩ α.val) := fun β hβ ↦ by
     refine mem_filter.2 ⟨β.property, ?_⟩
     rcases mem_insert.1 hβ with rfl | hβ
     · rw [inter_self, hα]
@@ -147,20 +136,9 @@ private theorem card_neighbourhood_le [DecidableEq V] (α : Triple V) :
     · rw [inter_comm]
       exact not_le.1 (mt disjoint_filter_sym2_not_isDiag_iff.2 (mem_filter.1 hβ).2)
   refine (card_le_card_of_injOn Subtype.val hmaps Subtype.val_injective.injOn).trans ?_
-  -- a three-element set meets `α` in at least two points exactly when it meets it in two or three
-  have hsplit : (S.filter fun u ↦ 2 ≤ #(u ∩ α.val)) ⊆
-      (S.filter fun u ↦ #(u ∩ α.val) = 2) ∪ (S.filter fun u ↦ #(u ∩ α.val) = 3) := fun u hu ↦ by
-    obtain ⟨hu, h2⟩ := mem_filter.1 hu
-    have h3 : #(u ∩ α.val) ≤ 3 :=
-      (card_le_card inter_subset_left).trans (mem_powersetCard.1 hu).2.le
-    rw [mem_union, mem_filter, mem_filter]
-    exact (by omega : #(u ∩ α.val) = 2 ∨ #(u ∩ α.val) = 3).imp (⟨hu, ·⟩) (⟨hu, ·⟩)
-  refine (card_le_card hsplit).trans ((card_union_le _ _).trans ?_)
-  rw [card_filter_powersetCard_card_inter _ _ (by norm_num),
-    card_filter_powersetCard_card_inter _ _ le_rfl, univ_inter, hα, ← compl_eq_univ_sdiff,
-    card_compl, hα]
-  simp only [Nat.choose_self, Nat.sub_self, Nat.choose_zero_right]
-  norm_num
+  have hn := card_le_univ α.val
+  have hball := card_filter_powersetCard_sub_one_le_card_inter (subset_univ α.val) hα
+  rw [card_univ, Nat.add_one_sub_one] at hball
   omega
 
 /-- The sum of the centred triangle indicators is the centred triangle count. -/
@@ -214,14 +192,14 @@ theorem wassersteinEDist_triangleCount_le {s : ℝ} (hs : 0 < s)
     ring
   have hcard : (Fintype.card (Triple V) : ℝ) = (Fintype.card V).choose 3 := by
     rw [Fintype.card_coe, card_powersetCard, card_univ]
-  have h3 (α : Triple V) := integral_comp_centredTriangle p α fun x ↦ |x| ^ 3
-  have h4 (α : Triple V) := integral_comp_centredTriangle p α fun x ↦ x ^ 4
+  have h3 (α : Triple V) := (integral_comp_centredTriangle p α fun x ↦ |x| ^ 3).trans
+    (integral_abs_sub_pow_succ_bernoulliMeasure _ 2)
+  have h4 (α : Triple V) := (integral_comp_centredTriangle p α fun x ↦ x ^ 4).trans
+    (integral_sub_pow_succ_bernoulliMeasure _ 3)
   simp only [sum_centredTriangle, hD, h3, h4, sum_const, card_univ, nsmul_eq_mul, hcard] at key
   refine key.trans_eq ?_
   congr 1
-  have hq₀ : 0 ≤ (p : ℝ) ^ 3 := pow_nonneg (unitInterval.nonneg p) 3
-  have hq₁ : (p : ℝ) ^ 3 ≤ 1 := pow_le_one₀ (unitInterval.nonneg p) (unitInterval.le_one p)
-  rw [abs_of_nonneg (sub_nonneg.2 hq₁), abs_neg, abs_of_nonneg hq₀]
+  simp only [Set.Icc.coe_pow]
   ring_nf
 
 /-- The largest neighbourhood of the triangle indicators is small compared with their number:

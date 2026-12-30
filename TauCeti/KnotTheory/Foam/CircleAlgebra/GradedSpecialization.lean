@@ -7,7 +7,7 @@ module
 
 public import TauCeti.KnotTheory.Foam.CircleAlgebra.Grading
 public import TauCeti.KnotTheory.Foam.CircleAlgebra.Specialization
-public import TauCeti.Algebra.Category.GradedModuleCat.ExtendScalars
+public import TauCeti.Algebra.Category.GradedModuleCat.ExtendScalars.Basic
 
 /-!
 # Graded specialization of circle algebras

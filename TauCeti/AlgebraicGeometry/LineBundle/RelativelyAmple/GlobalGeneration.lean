@@ -76,12 +76,10 @@ theorem eventually_exists_generatingSections_pullback_tensor_tensorPow_of_isRela
     exact hL.isAmple_pullback (V i) (hV i)
   filter_upwards [K.eventually_exists_generatingSections_tensor_tensorPow_of_isAmple hK
     ((Scheme.Modules.pullback j).obj F)] with n hn
+  rw [InvertibleSheaf.pullback_obj_obj] at hn
   obtain ⟨σ, hσ⟩ := hn
-  let e : (Scheme.Modules.pullback j).obj (F ⊗ TauCeti.tensorPow L.obj n) ≅
-      (Scheme.Modules.pullback j).obj F ⊗ TauCeti.tensorPow K.obj n :=
-    (Functor.Monoidal.μIso (Scheme.Modules.pullback j) _ _).symm ≪≫
-      whiskerLeftIso _ ((Scheme.Modules.pullback j).mapTensorPowIso L.obj n)
-  exact ⟨_, _root_.SheafOfModules.GeneratingSections.isFiniteType_equivOfIso e.symm σ⟩
+  exact ⟨_, _root_.SheafOfModules.GeneratingSections.isFiniteType_equivOfIso
+    ((Scheme.Modules.pullback j).mapTensorTensorPowIso F L.obj n).symm σ⟩
 
 /-- **Direct images of high relatively ample twists detect zero morphisms.** Let `L` be relatively
 ample for `f : X ⟶ S` and `φ : F ⟶ G` a morphism of modules with `F` quasi-coherent, not necessarily

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Index
 import Mathlib.Geometry.Manifold.Metrizable
 import Mathlib.Topology.Compactness.CountablyCompact
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Data.Fin.Chain
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.TotalEnergy
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -233,16 +234,10 @@ theorem exists_subseq_tendsto_isFloerTrajectory_of_index_eq_one {u : ℕ → ℝ
   have key (κ : ∀ j, OrbitCapClass a c (γ j)) :
       ∃ i, (hw i).index hσ hc hH (κ i.castSucc) (κ i.succ) = 1 ∧
         ∀ j ≠ i, (hw j).index hσ hc hH (κ j.castSucc) (κ j.succ) = 0 := by
-    have hnn (i : Fin m) := (hind (hw i) (κ i.castSucc) (κ i.succ)).1
-    obtain ⟨i, -, hi⟩ : ∃ i ∈ Finset.univ,
-        (hw i).index hσ hc hH (κ i.castSucc) (κ i.succ) ≠ 0 :=
-      Finset.exists_ne_zero_of_sum_ne_zero ((hsum κ).trans_ne one_ne_zero)
-    have h := hsum κ
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i)] at h
-    have h₀ := Finset.sum_nonneg fun j (_ : j ∈ Finset.univ.erase i) ↦ hnn j
-    have := hnn i
-    exact ⟨i, by lia, fun j hj ↦ (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ hnn j).1 (by lia) j
-      (Finset.mem_erase.2 ⟨hj, Finset.mem_univ j⟩)⟩
+    obtain ⟨h, -⟩ | ⟨-, h⟩ := Fintype.eq_one_or_exists_eq_one_of_add_sum_eq_one le_rfl
+      (fun i ↦ (hind (hw i) (κ i.castSucc) (κ i.succ)).1) ((zero_add _).trans (hsum κ))
+    · exact absurd h zero_ne_one
+    · exact h
   -- The other steps of the chain do not change the orbit.
   obtain ⟨i, hi₁, hi⟩ := key fun _ ↦ Classical.arbitrary _
   obtain ⟨h₀, h₁⟩ := Fin.apply_castSucc_eq_apply_zero_and_apply_succ_eq_apply_last fun j hj ↦

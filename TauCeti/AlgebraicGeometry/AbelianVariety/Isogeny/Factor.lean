@@ -47,7 +47,9 @@ abelian variety `A` are exactly the zero-dimensional abelian varieties and the a
 with an isogeny to `A` (`TauCeti.AlgebraicGeometry.AbelianVariety.IsSimple.isIsogenyFactor_iff`).
 
 The converse implications are not proved here. Passing from an abelian subvariety back to an
-isogeny factor needs Poincaré's complete reducibility theorem, which provides the complement `C`;
+isogeny factor needs Poincaré's complete reducibility theorem, which provides the complement `C`
+(over an algebraically closed field this is
+`TauCeti.AlgebraicGeometry.AbelianVariety.isIsogenyFactor_of_isFinite`);
 passing from a rational retract to an abelian subvariety needs clearing the denominators of `f` and
 `r` and recognizing the resulting surjection onto the image of `B` as an isogeny.
 

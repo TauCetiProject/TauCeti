@@ -15,12 +15,17 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Parahoric.Conj
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
+import TauCeti.LinearAlgebra.Matrix.Permutation
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Integers
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Valuation characterization and normaliser of pro-`p` Iwahori subgroups
+
+The ordinary Iwahori contains a diagonal times permutation matrix exactly when the permutation
+is trivial and the diagonal entries are valuation-ring units
+(`TauCeti.diagGL_mul_permutationGL_mem_map_iwahori_iff`).
 
 Let `K` be a field with a valuation subring `A`, and let `I₁ ⊆ GL_m(K)` be the image of the
 pro-`p` Iwahori subgroup `TauCeti.iwahoriOne m A` of `GL_m(A)`. Call a diagonal matrix
@@ -93,6 +98,72 @@ public section
 namespace TauCeti
 
 open Matrix
+
+/-- A diagonal times permutation matrix lies in the Iwahori subgroup over a valuation ring
+exactly when its permutation is trivial and its diagonal entries are valuation-ring units. -/
+theorem diagGL_mul_permutationGL_mem_map_iwahori_iff
+    {K ι : Type*} [Field K] [Fintype ι] [LinearOrder ι] {A : ValuationSubring K}
+    {d : ι → Kˣ} {σ : Equiv.Perm ι} :
+    GeneralLinearGroup.diagonal d * permutationGL σ ∈
+        (iwahori ι A).map (GeneralLinearGroup.map (algebraMap A K)) ↔
+      σ = 1 ∧ ∀ i, d i ∈ A.unitGroup := by
+  constructor
+  · rintro ⟨g, hg, heq⟩
+    have hunit (i : ι) := isUnit_diag_of_mem_upperTriangularCongruenceSubgroup
+      (IsLocalRing.ringJacobson_eq_maximalIdeal A).ge hg i
+    have hentry (i : ι) :
+        ((g : Matrix ι ι A) i i : K) = if i = σ i then (d i : K) else 0 := by
+      simpa [GeneralLinearGroup.map_apply, GeneralLinearGroup.coe_diagonal_apply,
+        Matrix.diagonal_apply] using congrArg (fun M : GL ι K ↦ (M : Matrix ι ι K) i i) heq
+    have hσ (i : ι) : i = σ i := by
+      by_contra hi
+      exact (hunit i).ne_zero (Subtype.ext (by simpa [hi] using hentry i))
+    refine ⟨Equiv.ext fun i ↦ (hσ i).symm, fun i ↦ ?_⟩
+    have hd : (d i : K) = ((g : Matrix ι ι A) i i : K) := by
+      have hi := hentry i
+      rw [ite_eq_left (hσ i)] at hi
+      exact hi.symm
+    rw [A.mem_unitGroup_iff, hd, ← (hunit i).unit_spec]
+    exact A.valuation_unit (hunit i).unit
+  · rintro ⟨rfl, hd⟩
+    let e (i : ι) : Aˣ := A.unitGroupMulEquiv ⟨d i, hd i⟩
+    refine ⟨GeneralLinearGroup.diagonal e, diagGL_mem_upperTriangularCongruenceSubgroup e, ?_⟩
+    ext i j
+    by_cases hij : i = j <;> simp [hij, e]
+
+/-- If left and right Iwahori factors relate two diagonal-times-permutation matrices as
+`a m = m' b`, each pivot of `m` has valuation at most that of the pivot of `m'` in the same row.
+The inequality is strict when the pivot column of `m` precedes that of `m'`. -/
+theorem _root_.Valuation.monomial_pivot_le {K Γ : Type*} [Field K]
+    [LinearOrderedCommGroupWithZero Γ]
+    (w : Valuation K Γ) {ι : Type*} [Fintype ι] [LinearOrder ι]
+    {d e : ι → Kˣ} {σ τ : Equiv.Perm ι} {a b : GL ι w.valuationSubring}
+    (ha : a ∈ iwahori ι w.valuationSubring) (hb : b ∈ iwahori ι w.valuationSubring)
+    (h : GeneralLinearGroup.map (algebraMap w.valuationSubring K) a *
+        (GeneralLinearGroup.diagonal d * permutationGL σ) =
+      (GeneralLinearGroup.diagonal e * permutationGL τ) *
+        GeneralLinearGroup.map (algebraMap w.valuationSubring K) b) (i : ι) :
+    w (d i : K) ≤ w (e i : K) ∧
+      (σ.symm i < τ.symm i → w (d i : K) < w (e i : K)) := by
+  have hentry := congrArg (fun g : GL ι K ↦ g i (σ.symm i)) h
+  rw [← mul_assoc, coe_mul_permutationGL_apply, Equiv.apply_symm_apply, mul_assoc] at hentry
+  simp only [Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, mul_diagonal, diagonal_mul,
+    permutationGL_coe, ← permMatrixHom_apply, permMatrixHom_mul_apply,
+    GeneralLinearGroup.map_apply] at hentry
+  have hdiag : w ((a i i : w.valuationSubring) : K) = 1 :=
+    (Valuation.valuationSubring.integers w).one_of_isUnit
+      (isUnit_diag_of_mem_upperTriangularCongruenceSubgroup
+        (IsLocalRing.ringJacobson_eq_maximalIdeal w.valuationSubring).ge ha i)
+  have hval : w (d i : K) = w (e i : K) *
+      w ((b (τ.symm i) (σ.symm i) : w.valuationSubring) : K) := by
+    simpa [map_mul, hdiag, ValuationSubring.algebraMap_apply] using congrArg w hentry
+  refine ⟨?_, fun hlt ↦ ?_⟩
+  · rw [hval]
+    exact mul_le_of_le_one_right zero_le
+      ((w.mem_valuationSubring_iff _).mp (b (τ.symm i) (σ.symm i)).property)
+  · rw [hval]
+    exact mul_lt_of_lt_one_right (w.pos_iff.mpr (e i).ne_zero)
+      (w.mem_maximalIdeal_iff.mp (mem_upperTriangularCongruenceSubgroup_iff.mp hb hlt))
 
 variable {K : Type*} [Field K] (A : ValuationSubring K) {m : Type*} [Fintype m] [LinearOrder m]
 

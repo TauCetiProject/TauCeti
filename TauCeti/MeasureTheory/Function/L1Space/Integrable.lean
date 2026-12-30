@@ -85,8 +85,10 @@ many inner products `⟪w i, f x⟫` with `‖w i‖ ≤ 1` is at most the integ
 atom of infinite mass is not integrable
 (`MeasureTheory.not_integrable_of_measure_singleton_eq_top`). A multiplier bounded on
 a set containing the support of an integrable function keeps it integrable
-(`MeasureTheory.Integrable.smul_of_support_subset`), as does a factor `h ∘ u` with `u` continuous
-into a compact set on which `h` is continuous
+(`MeasureTheory.Integrable.smul_of_support_subset`); in particular all moments `‖v‖ ^ i ‖f v‖` of
+an integrable function with compact support are integrable
+(`MeasureTheory.Integrable.integrable_pow_mul_norm_of_hasCompactSupport`). So does a factor `h ∘ u`
+with `u` continuous into a compact set on which `h` is continuous
 (`MeasureTheory.Integrable.smul_comp_of_range_subset_isCompact`), and so does an operator-valued
 function bounded on a set outside which the integrable function vanishes
 (`MeasureTheory.Integrable.apply_of_norm_le`). Along an integrable function, the distance to a set
@@ -467,6 +469,18 @@ theorem Integrable.smul_of_support_subset {α 𝕜 E : Type*} [NormedRing 𝕜]
     Integrable (fun x ↦ g x • f x) μ :=
   (hf.norm.const_mul K).mono' (hg.smul hf.1)
     (ae_of_all _ (TauCeti.norm_smul_le_mul_norm_of_support_subset hsupp hK))
+
+/-- All moments `‖v‖ ^ i ‖f v‖` of an integrable function with compact support are integrable. -/
+theorem Integrable.integrable_pow_mul_norm_of_hasCompactSupport {V E : Type*}
+    [NormedAddCommGroup V] [MeasurableSpace V] [OpensMeasurableSpace V] [NormedAddCommGroup E]
+    {μ : Measure V} {f : V → E} (hf : Integrable f μ) (hfc : HasCompactSupport f) (i : ℕ) :
+    Integrable (fun v ↦ ‖v‖ ^ i * ‖f v‖) μ := by
+  obtain ⟨R, hR⟩ := hfc.isCompact.isBounded.subset_closedBall 0
+  refine hf.norm.smul_of_support_subset (g := fun v ↦ ‖v‖ ^ i) (s := tsupport f) (K := R ^ i)
+    (fun v hv ↦ subset_tsupport f (by simpa using hv)) (continuous_norm.pow i).aestronglyMeasurable
+    fun v hv ↦ ?_
+  rw [norm_pow, norm_norm]
+  exact pow_le_pow_left₀ (norm_nonneg v) (by simpa using hR hv) i
 
 /-- An integrable function times `h ∘ u`, where `u` is continuous with values in a compact set `s`
 and `h` is continuous on `s`, is integrable. -/

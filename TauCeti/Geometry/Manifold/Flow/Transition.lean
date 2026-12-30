@@ -260,7 +260,7 @@ transition at time `-T` back to the section through `p`, is the identity on the 
 theorem eventually_flowTransition_neg_flowTransition :
     ∀ᶠ z in 𝓝 p, g z = g p → flowTransition v g (-T) q (flowTransition v g' T p z) = z := by
   subst hq
-  have hneg := neg_mem_flowDomain_flowOf hv hT
+  have hneg := neg_mem_flowDomain_flowOf hT
   have hback := flowOf_neg_flowOf hv hT
   have hcomp := flowTransition_comp_eventuallyEq (g := g') hv hT rfl hneg hback hg hgv
   rw [add_neg_cancel] at hcomp
@@ -276,7 +276,7 @@ near `q`. -/
 theorem eventually_flowTransition_flowTransition_neg :
     ∀ᶠ w in 𝓝 q, g' w = g' q → flowTransition v g' T p (flowTransition v g (-T) q w) = w := by
   subst hq
-  have hneg := neg_mem_flowDomain_flowOf hv hT
+  have hneg := neg_mem_flowDomain_flowOf hT
   have hback := flowOf_neg_flowOf hv hT
   simpa only [neg_neg] using
     eventually_flowTransition_neg_flowTransition (g' := g) hv hneg hback hg' hg'v
@@ -345,7 +345,7 @@ theorem flowTransition_eventuallyEq_comp {g₀ : M → ℝ} :
     flowTransition v g' T₀ q =ᶠ[𝓝 q]
       flowTransition v g' T p ∘ flowTransition v g T₀ p ∘ flowTransition v g₀ (-T) q := by
   have hback : flowOf v (-T) q = p := hq ▸ flowOf_neg_flowOf hv hT
-  have hneg : (-T, q) ∈ flowDomain v := hq ▸ neg_mem_flowDomain_flowOf hv hT
+  have hneg : (-T, q) ∈ flowDomain v := hq ▸ neg_mem_flowDomain_flowOf hT
   have hk := (continuousAt_flowTransition (g := g₀) hv hneg).tendsto
   rw [flowTransition_self, hback] at hk
   obtain ⟨hsum, he⟩ := flowOf_add hv hP (t := T) (by rwa [hp])
@@ -572,7 +572,7 @@ theorem mfderiv_flowTransition_neg_apply_mfderiv_flowTransition
     (hgv : mvfderiv I g p (v p) ≠ 0) {w : TangentSpace I p}
     (hw : mvfderiv I g p w = 0) :
     mfderiv I I (flowTransition v g (-T) q) q (mfderiv I I (flowTransition v g' T p) p w) = w := by
-  have hneg : (-T, q) ∈ flowDomain v := hq ▸ neg_mem_flowDomain_flowOf hv hT
+  have hneg : (-T, q) ∈ flowDomain v := hq ▸ neg_mem_flowDomain_flowOf hT
   have hback : flowOf v (-T) q = p := hq ▸ flowOf_neg_flowOf hv hT
   have hcomp := DFunLike.congr_fun
     (mfderiv_flowTransition_comp (g := g') hv hT hq hneg hback hg hgv) w

@@ -51,24 +51,12 @@ theorem exists_isOpenImmersion_isFinite_flat_surjective_localizationAway_mvPolyn
   have : Nontrivial A := PrimeSpectrum.nontrivial y
   let := φ.hom.toAlgebra
   have : Algebra.FiniteType k A := hft
-  obtain ⟨n, g, -, r, hr, hfin, hfree, hloc0⟩ :=
-    Algebra.FiniteType.exists_injective_finite_free_localizedModule_powers k A
+  obtain ⟨n, g, -, r, hr, hB⟩ :=
+    Algebra.FiniteType.exists_injective_finite_free_localization_away k A
   let := g.toRingHom.toAlgebra
-  have : Module.Finite (MvPolynomial (Fin n) k) A := hfin
   let B := Localization (Algebra.algebraMapSubmonoid A (.powers r))
-  let l : A →ₗ[MvPolynomial (Fin n) k] B :=
-    (IsScalarTower.toAlgHom (MvPolynomial (Fin n) k) A B).toLinearMap
-  let e := (IsLocalizedModule.linearEquiv (.powers r)
-    (LocalizedModule.mkLinearMap (.powers r) A) l).extendScalarsOfIsLocalization
-      (.powers r) (Localization.Away r)
-  have : Module.Finite (Localization.Away r) B :=
-    Module.Finite.of_isLocalizedModule (.powers r) l
-  have : Module.Free (Localization.Away r) B := Module.Free.of_equiv' hfree e
-  have : Nontrivial B := (IsLocalization.toLocalizationMap _ B).nontrivial hloc0
-  have : IsLocalization.Away (algebraMap (MvPolynomial (Fin n) k) A r) B := by
-    simp only [IsLocalization.Away, ← Algebra.algebraMapSubmonoid_powers]
-    infer_instance
-  have := IsOpenImmersion.of_isLocalization (algebraMap (MvPolynomial (Fin n) k) A r) (S := B)
+  obtain ⟨_, _, _, _⟩ := hB
+  have := IsOpenImmersion.of_isLocalization (g r) (S := B)
   have hfaith : (algebraMap (Localization.Away r) B).FaithfullyFlat :=
     RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance
   obtain ⟨hflat, hsurj⟩ :=

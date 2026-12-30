@@ -47,6 +47,8 @@ the zero ring.
 * `TauCeti.Symplectic.pointsMulEquiv`: the group of algebra-valued points of the symplectic
   coordinate Hopf algebra is `TauCeti.GLSymplecticFin`, and
   `TauCeti.Symplectic.pointsMulEquivGLSymplectic` reads it in `Fin m ⊕ Fin m` coordinates.
+* `TauCeti.Symplectic.pointsMulEquiv_comp_coordinateMap`: the matrix of a point is that of its
+  restriction to the coordinate Hopf algebra of `GL (m + m)`.
 * `TauCeti.Symplectic.pointsMulEquiv_apply_entry`: each matrix entry of a point is
   evaluation of the corresponding coordinate in the quotient Hopf algebra.
 
@@ -254,6 +256,16 @@ theorem pointsMulEquiv_coe
   exact congrArg
     (fun g => (pointsSubgroupToGLSymplecticFin R m g : GLSymplecticFin m A).val)
     hcomponent.symm
+
+/-- Read through the symplectic coordinate morphism, the general-linear matrix of a point of
+`Sp₂ₘ` is its symplectic matrix. -/
+theorem pointsMulEquiv_comp_coordinateMap (ψ : coordinateHopfAlgebra R m →ₐ[R] A) :
+    GeneralLinear.pointsMulEquiv (m + m)
+        (toConv (ψ.comp ((coordinateMap R m).hom :
+          GeneralLinear.coordinateHopfAlgebra R (m + m) →ₐ[R] coordinateHopfAlgebra R m))) =
+      (pointsMulEquiv R m (A := A) (toConv ψ) : GL (Fin (m + m)) A) := by
+  rw [← pointsMulEquiv_coe, CommHopfAlgCat.quotientPointsHom_apply, coordinateMap_def,
+    ofConv_toConv]
 
 /-- The matrix entry of a symplectic point is its value on the corresponding
 general-linear coordinate pulled back along the symplectic inclusion. -/
