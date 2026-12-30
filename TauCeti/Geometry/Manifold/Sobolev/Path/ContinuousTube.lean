@@ -11,7 +11,6 @@ import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Step
 import TauCeti.Dynamics.Flow.Diffeomorph
 import TauCeti.Geometry.Manifold.Diffeomorph.Family
 import TauCeti.Geometry.Manifold.Flow.ChartContraction
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.RestrTarget
 
 /-!
@@ -223,22 +222,6 @@ end Existence
 
 /-! ### The tube -/
 
-/-- Every point `x` has a chart with values in `E` which sends `x` to the origin and has a convex
-target. -/
-private theorem exists_partialDiffeomorph_convex_target [J.Boundaryless] [IsManifold J ∞ N]
-    (x : N) : ∃ κ : PartialDiffeomorph J 𝓘(ℝ, E) N E ∞,
-      x ∈ κ.source ∧ κ x = 0 ∧ Convex ℝ κ.target := by
-  let φ := (chartAt H x).centeredPartialDiffeomorph (I := J) (n := ∞)
-    (IsManifold.chart_mem_maximalAtlas x) x
-  have hxφ : x ∈ φ.source := by simp [φ]
-  have hφx : φ x = 0 := (chartAt H x).centeredPartialDiffeomorph_self _ x
-  obtain ⟨ρ, hρ, hρφ⟩ := Metric.mem_nhds_iff.1 (φ.open_target.mem_nhds (hφx ▸ φ.map_source hxφ))
-  refine ⟨φ.restrTarget (ball 0 ρ) isOpen_ball, ?_, by rw [φ.coe_restrTarget, hφx], ?_⟩
-  · rw [φ.restrTarget_source]
-    exact ⟨hxφ, by simpa [hφx] using hρ⟩
-  · rw [φ.restrTarget_target, inter_eq_right.2 hρφ]
-    exact convex_ball 0 ρ
-
 /-- **Tubes exist around every continuous path with limits at `±∞`**: on a Hausdorff smooth manifold
 without boundary, modelled on a finite-dimensional space, the graph of a continuous path tending to
 `x` at `-∞` and to `y` at `+∞` lies in the image of a tube from `x` to `y`. -/
@@ -248,7 +231,7 @@ theorem exists_isPathTube_forall_mk_mem_target [FiniteDimensional ℝ E] [J.Boun
     ∃ Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N), IsPathTube J x y Θ ∧
       ∀ s, (s, β s) ∈ Θ.target := by
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  obtain ⟨κ, hxκ, hκx, hκ⟩ := exists_partialDiffeomorph_convex_target (J := J) x
+  obtain ⟨κ, hxκ, hκx, r, -, hκ⟩ := exists_partialDiffeomorph_target_eq_ball J ∞ x
   obtain ⟨a, b, hab, D, hD, hDa, hDb, hDβ, y', hy', hDy⟩ :=
     exists_family_forall_mem_image (J := J) hβ hbot htop κ.open_source hxκ
   -- The core of the tube, read in the moving chart, goes from the origin to `κ y'`.
@@ -261,7 +244,8 @@ theorem exists_isPathTube_forall_mk_mem_target [FiniteDimensional ℝ E] [J.Boun
     simp only [c]
     rw [smoothStep_of_right_le hab hs, one_smul]
   have hcκ (s : ℝ) : c s ∈ κ.target :=
-    hκ.smul_mem_of_zero_mem (hκx ▸ κ.map_source hxκ) (κ.map_source hy') (smoothStep_mem_Icc a b s)
+    (hκ ▸ convex_ball 0 r : Convex ℝ κ.target).smul_mem_of_zero_mem (hκx ▸ κ.map_source hxκ)
+      (κ.map_source hy') (smoothStep_mem_Icc a b s)
   -- Both the family and the core are unchanged when the time is truncated to `[a, b]`.
   have hclamp (s : ℝ) : D s = D (max a (min b s)) ∧ c s = c (max a (min b s)) := by
     rcases le_total s a with h | h
