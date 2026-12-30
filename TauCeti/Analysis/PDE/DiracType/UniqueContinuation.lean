@@ -22,8 +22,8 @@ type on a connected open subset `U` of a finite-dimensional real normed space
 the differential inequality `‖P u‖ ≤ L ‖u‖` with a locally bounded `L`, and which vanishes on a
 nonempty open set, vanishes on all of `U`
 (`TauCeti.IsCliffordFrameOn.eqOn_zero_of_isPreconnected_of_eventuallyEq_zero`). In particular this
-holds for the solutions of `P u + V u = 0` with a locally bounded potential `V`, which need not be
-continuous
+holds for the solutions of `P u + V u = 0` with a locally essentially bounded potential `V`, which
+need not be continuous
 (`TauCeti.IsCliffordFrameOn.eqOn_zero_of_frameDiffOperator_add_eq_zero_of_eventuallyEq_zero`).
 
 ## The proof
@@ -271,20 +271,38 @@ theorem IsCliffordFrameOn.eqOn_zero_of_isPreconnected_of_eventuallyEq_zero
     exact hxZ
 
 /-- **Weak unique continuation for `P u + V u = 0`**, with `P` of Dirac type and a potential `V`
-which is locally bounded and otherwise arbitrary. On a connected open set, a `C¹` solution which
-vanishes near one point vanishes everywhere. -/
+which is locally essentially bounded and otherwise arbitrary, for a measure `μ` which charges every
+nonempty open set. On a connected open set, a `C¹` solution almost everywhere which vanishes near
+one point vanishes everywhere. -/
 theorem IsCliffordFrameOn.eqOn_zero_of_frameDiffOperator_add_eq_zero_of_eventuallyEq_zero
+    [MeasurableSpace E] {μ : Measure E} [μ.IsOpenPosMeasure]
     (H : IsCliffordFrameOn c e U) (hU : IsOpen U) (hUc : IsPreconnected U)
     (hc : ∀ i, ContDiffOn ℝ 1 (c i) U) (he : ∀ i, ContDiffOn ℝ 1 (e i) U) {V : E → F →L[ℝ] F'}
-    (hV : ∀ x ∈ U, ∃ L : ℝ, ∀ᶠ y in 𝓝 x, ‖V y‖ ≤ L) {u : E → F} (hu : ContDiffOn ℝ 1 u U)
-    (hsol : ∀ x ∈ U, frameDiffOperator c e u x + V x (u x) = 0) {z : E} (hz : z ∈ U)
-    (huz : u =ᶠ[𝓝 z] 0) : EqOn u 0 U := by
+    (hV : ∀ x ∈ U, ∃ L : ℝ, ∃ t ∈ 𝓝 x, ∀ᵐ y ∂μ.restrict t, ‖V y‖ ≤ L) {u : E → F}
+    (hu : ContDiffOn ℝ 1 u U) (hsol : ∀ᵐ x ∂μ.restrict U, frameDiffOperator c e u x + V x (u x) = 0)
+    {z : E} (hz : z ∈ U) (huz : u =ᶠ[𝓝 z] 0) : EqOn u 0 U := by
   refine H.eqOn_zero_of_isPreconnected_of_eventuallyEq_zero hU hUc hc he hu (fun x hx ↦ ?_) hz huz
-  obtain ⟨L, hL⟩ := hV x hx
+  obtain ⟨L, t, ht, hL⟩ := hV x hx
   refine ⟨L, ?_⟩
-  filter_upwards [hL, hU.mem_nhds hx] with y hy hyU
-  rw [eq_neg_of_add_eq_zero_left (hsol y hyU), norm_neg]
-  exact (V y).le_of_opNorm_le hy (u y)
+  -- The bound `‖P u‖ ≤ L ‖u‖` holds almost everywhere near `x`, and both sides are continuous.
+  set W := interior t ∩ U
+  have hWU : W ⊆ U := inter_subset_right
+  have hPu : ContinuousOn (fun y ↦ ‖frameDiffOperator c e u y‖) W :=
+    (continuousOn_frameDiffOperator (fun i ↦ (hc i).continuousOn) (fun i ↦ (he i).continuousOn)
+      (hu.continuousOn_fderiv_of_isOpen hU le_rfl)).norm.mono hWU
+  have hae : (fun y ↦ min (L * ‖u y‖) ‖frameDiffOperator c e u y‖) =ᵐ[μ.restrict W]
+      fun y ↦ ‖frameDiffOperator c e u y‖ := by
+    filter_upwards [ae_restrict_of_ae_restrict_of_subset
+      (inter_subset_left.trans interior_subset) hL,
+      ae_restrict_of_ae_restrict_of_subset hWU hsol] with y hy hys
+    rw [min_eq_right_iff, eq_neg_of_add_eq_zero_left hys, norm_neg]
+    exact (V y).le_of_opNorm_le hy (u y)
+  have heq := Measure.eqOn_open_of_ae_eq hae (isOpen_interior.inter hU)
+    (continuous_min.comp_continuousOn
+      ((continuousOn_const.mul (hu.continuousOn.mono hWU).norm).prodMk hPu)) hPu
+  filter_upwards [(isOpen_interior.inter hU).mem_nhds ⟨mem_interior_iff_mem_nhds.2 ht, hx⟩]
+    with y hy
+  exact min_eq_right_iff.1 (heq hy)
 
 end Global
 
