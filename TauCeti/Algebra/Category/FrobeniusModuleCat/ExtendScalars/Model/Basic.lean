@@ -154,6 +154,12 @@ theorem mk_fst (N : (isFiniteProjective σ).FullSubcategory)
     (mk N e : ScalarExtensionModelOf f hf M).fst = Core.mk N :=
   (rfl)
 
+/-- A finite projective module has a model if and only if it is in the essential image of scalar
+extension. -/
+theorem nonempty_iff :
+    Nonempty (ScalarExtensionModelOf f hf M) ↔ (extendScalarsFiniteProjective f hf).essImage M :=
+  ⟨fun ⟨x⟩ ↦ ⟨x.fst.of, ⟨x.comparison⟩⟩, fun ⟨N, ⟨e⟩⟩ ↦ ⟨mk N e⟩⟩
+
 /-- Fixed-target models are determined by their source and comparison. -/
 @[ext]
 theorem ext {x y : ScalarExtensionModelOf f hf M}
