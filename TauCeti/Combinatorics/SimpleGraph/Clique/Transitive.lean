@@ -39,12 +39,10 @@ theorem IsEdgeTransitive.cliqueFree_iff {V : Type*} {G : SimpleGraph V} {a b : V
     _ (G.mem_edgeSet.mpr hab)
   let t := s.image e.toHom
   have ht : G.IsNClique (n + 2) t := e.toHom.isNClique_image hs
-  have heu : e u ∈ t := mem_image.mpr ⟨u, hu, rfl⟩
-  have hev : e v ∈ t := mem_image.mpr ⟨v, hv, rfl⟩
   have ⟨ha, hb⟩ : a ∈ t ∧ b ∈ t := by
-    rcases Sym2.eq_iff.mp (by simpa using he) with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · exact ⟨heu, hev⟩
-    · exact ⟨hev, heu⟩
+    unfold t
+    rw [← mk_mem_sym2_iff, sym2_image]
+    exact mem_image.mpr ⟨_, mk_mem_sym2_iff.mpr ⟨hu, hv⟩, he⟩
   refine h ?_ ((ht.erase_of_mem hb).erase_of_mem (mem_erase_of_ne_of_mem hab.ne ha))
   intro x hx
   obtain ⟨hxa, hx⟩ := mem_erase.mp hx

@@ -10,7 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import TauCeti.Combinatorics.SimpleGraph.Paley.Basic
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.IndepNum
-public import TauCeti.Combinatorics.SimpleGraph.Clique.Transitive
+import TauCeti.Combinatorics.SimpleGraph.Clique.Transitive
 import TauCeti.Combinatorics.SimpleGraph.Paley.Spectrum
 import TauCeti.Data.Nat.Cast.Field
 import TauCeti.FieldTheory.Finite.Card
