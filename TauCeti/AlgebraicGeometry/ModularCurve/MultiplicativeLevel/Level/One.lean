@@ -38,8 +38,8 @@ for them.
 
 The results on weak forms hold over commutative rings `K`, with a condition on `6`.
 
-* **Weak forms** (`TauCeti.isWeakArithmeticForm_one_iff_exists_Δ_pow_mul_eq`): they are the weighted
-  homogeneous polynomials in `c₄` and `c₆` divided by powers of `Δ`.
+* **Weak forms** (`TauCeti.isWeakArithmeticForm_one_iff_exists_Δ_pow_mul_eq`): if `6` is invertible
+  in `K`, they are the weighted homogeneous polynomials in `c₄` and `c₆` divided by powers of `Δ`.
 * **The `q`-expansion principle**
   (`TauCeti.MuMarkedWeierstrassCurve.eval_ofCurve_tateCurveLaurent_injective`,
   `TauCeti.weakArithmeticForms.mem_range_extendScalars_iff_coeff_tateCurveLaurent`): if `6`
@@ -120,14 +120,13 @@ private theorem IsWeakArithmeticForm.exists_Δ_pow_mul_apply_eq_aeval (h6 : IsUn
   -- it maps to the curve with invariants `6⁴c₄(X)` and `6⁶c₆(X)`, which is isomorphic to `X`
   have hD : MvPolynomial.aeval (R := K) ![X.curve.c₄, X.curve.c₆] D = 1728 * X.curve.Δ := by
     simp [D, X.curve.c_relation]
-  let φ : B →ₐ[K] A := IsLocalization.liftAlgHom (M := .powers D)
-    (f := MvPolynomial.aeval ![X.curve.c₄, X.curve.c₆]) <| by
-      rintro ⟨_, m, rfl⟩
-      rw [map_pow, hD, ← map_ofNat (algebraMap K A), ← hw]
-      exact ((w.isUnit.map _).mul X.curve.isUnit_Δ).pow m
+  have hDu : IsUnit (MvPolynomial.aeval (R := K) ![X.curve.c₄, X.curve.c₆] D) := by
+    rw [hD, ← map_ofNat (algebraMap K A), ← hw]
+    exact (w.isUnit.map _).mul X.curve.isUnit_Δ
+  let φ : B →ₐ[K] A := IsLocalization.Away.liftAlgHom D hDu
   have hφ (q : MvPolynomial (Fin 2) K) :
       φ (x q) = MvPolynomial.aeval ![X.curve.c₄, X.curve.c₆] q :=
-    (IsLocalization.liftAlgHom_apply _ _).trans (IsLocalization.lift_eq _ q)
+    (IsLocalization.Away.liftAlgHom_apply D hDu _).trans (IsLocalization.Away.lift_eq D hDu q)
   let C : VariableChange A :=
     ⟨v.map (algebraMap K A), 3 * X.curve.b₂, 3 * X.curve.a₁, 108 * X.curve.a₃⟩
   have hX : C • E.map (φ : B →+* A) = X := by
@@ -408,21 +407,17 @@ in which `6` is invertible. -/
 noncomputable def arithmeticFormsOneEquiv (h6 : (6 : K) ≠ 0) (k : ℤ) :
     MvPolynomial.weightedHomogeneousSubmodule K (![4, 6] : Fin 2 → ℤ) k ≃ₗ[K]
       arithmeticForms K 1 k :=
-  .ofBijective ((cInvariantForm K 1).toLinearMap.restrict fun _ hp ↦
-    mem_arithmeticForms.mpr (isArithmeticForm_cInvariantForm hp)) <| by
-    refine ⟨fun p q h ↦ Subtype.ext ?_, fun f ↦ ?_⟩
-    · exact cInvariantForm_one_injective (isUnit_iff_ne_zero.mpr h6).isRegular
-        (congrArg Subtype.val h)
-    · obtain ⟨p, hp, h⟩ := (isArithmeticForm_one_iff_exists_eq_cInvariantForm h6).mp
-        (mem_arithmeticForms.mp f.property)
-      exact ⟨⟨p, hp⟩, Subtype.ext h.symm⟩
+  (Submodule.equivMapOfInjective (cInvariantForm K 1).toLinearMap
+    (by simpa using cInvariantForm_one_injective (isUnit_iff_ne_zero.mpr h6).isRegular) _).trans
+      (.ofEq _ _ (arithmeticForms_one_eq_map h6 k).symm)
 
 @[simp]
 theorem coe_arithmeticFormsOneEquiv (h6 : (6 : K) ≠ 0)
     (p : MvPolynomial.weightedHomogeneousSubmodule K (![4, 6] : Fin 2 → ℤ) k) :
     (arithmeticFormsOneEquiv h6 k p : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A 1 → A) =
-      cInvariantForm K 1 p :=
-  (rfl)
+      cInvariantForm K 1 p := by
+  rw [arithmeticFormsOneEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    Submodule.coe_equivMapOfInjective_apply, AlgHom.toLinearMap_apply]
 
 /-! ### The monomial basis -/
 
@@ -531,25 +526,30 @@ theorem isArithmeticCuspForm_one_iff_exists_eq_Δ_mul
   · rintro ⟨g, hg, rfl⟩
     simpa using isArithmeticCuspForm_Δ.mul hg
 
+/-- The arithmetic cusp forms of level one and weight `k` are the image of the arithmetic modular
+forms of weight `k - 12` under multiplication by `Δ`, over every field. -/
+theorem arithmeticCuspForms_one_eq_map (k : ℤ) :
+    arithmeticCuspForms K 1 k =
+      (arithmeticForms K 1 (k - 12)).map (LinearMap.mulLeft K (fun _ X ↦ X.curve.Δ)) := by
+  ext f
+  rw [mem_arithmeticCuspForms, isArithmeticCuspForm_one_iff_exists_eq_Δ_mul]
+  simp [eq_comm]
+
 /-- **Multiplication by `Δ`** identifies the arithmetic modular forms of level one and weight
 `k - 12` with the arithmetic cusp forms of level one and weight `k`, over every field. -/
 noncomputable def arithmeticCuspFormsOneEquiv (k : ℤ) :
     arithmeticForms K 1 (k - 12) ≃ₗ[K] arithmeticCuspForms K 1 k :=
-  .ofBijective ((LinearMap.mulLeft K (fun _ X ↦ X.curve.Δ)).restrict fun g hg ↦
-    mem_arithmeticCuspForms.mpr <| isArithmeticCuspForm_one_iff_exists_eq_Δ_mul.mpr
-      ⟨g, mem_arithmeticForms.mp hg, rfl⟩) <| by
-    refine ⟨fun f g h ↦
-      Subtype.ext ((isUnit_fun_Δ K 1).mul_right_injective (congrArg Subtype.val h)), fun f ↦ ?_⟩
-    obtain ⟨g, hg, h⟩ := isArithmeticCuspForm_one_iff_exists_eq_Δ_mul.mp
-      (mem_arithmeticCuspForms.mp f.property)
-    exact ⟨⟨g, mem_arithmeticForms.mpr hg⟩, Subtype.ext h.symm⟩
+  (Submodule.equivMapOfInjective (LinearMap.mulLeft K (fun _ X ↦ X.curve.Δ))
+    (by simpa [Function.Injective] using (isUnit_fun_Δ K 1).mul_right_injective) _).trans
+      (.ofEq _ _ (arithmeticCuspForms_one_eq_map k).symm)
 
 @[simp]
 theorem coe_arithmeticCuspFormsOneEquiv (g : arithmeticForms K 1 (k - 12)) :
     (arithmeticCuspFormsOneEquiv k g :
       ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A 1 → A) =
-        (fun _ X ↦ X.curve.Δ) * g.val :=
-  (rfl)
+        (fun _ X ↦ X.curve.Δ) * g.val := by
+  rw [arithmeticCuspFormsOneEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    Submodule.coe_equivMapOfInjective_apply, LinearMap.mulLeft_apply]
 
 /-! ### The canonical Tate expansion -/
 

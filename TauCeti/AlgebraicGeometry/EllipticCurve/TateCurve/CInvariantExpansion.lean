@@ -26,13 +26,13 @@ the weights `4` and `6` of `c₄` and `c₆`.
   another one, of weight smaller by `12`
   (`TauCeti.constantCoeff_cInvariantExpansion_eq_zero_iff`).
 * **The expansion principle** (`TauCeti.mem_coeffsIn_of_coeff_cInvariantExpansion_mem`): let `A` be
-  an algebra over a ring `R`, and `S` an `R`-submodule of `A` in which division by `6` is possible,
-  for example any submodule if `6` is invertible in `R`. If the coefficients of the expansion of
-  such a polynomial lie in `S`, so do those of the polynomial.
+  an algebra over a ring `R`, and `S` an `R`-submodule of `A` which contains every `a ∈ A` with
+  `6a ∈ S`, for example any submodule if `6` is invertible in `R`. If the coefficients of the
+  expansion of such a polynomial lie in `S`, so do those of the polynomial.
 * For `S = 0` this says that such a polynomial is determined by its expansion, if `6` is not a zero
   divisor (`TauCeti.eq_zero_of_cInvariantExpansion_eq_zero`). For the image `S` of `R` it says that
-  a polynomial whose expansion has coefficients in `S` is itself defined over `R`, if division by
-  `6` is possible in `S`, for example if `6` is invertible in `R`
+  a polynomial whose expansion has coefficients in `S` is itself defined over `R`, if `S` contains
+  every `a ∈ A` with `6a ∈ S`, for example if `6` is invertible in `R`
   (`TauCeti.exists_map_eq_of_coeff_cInvariantExpansion_mem_range`).
 
 The condition on `6` cannot be dropped: `c₄³ - c₆²` has expansion `1728Δ(q)`, which vanishes in
@@ -66,15 +66,21 @@ noncomputable def cInvariantExpansion : MvPolynomial (Fin 2) A →ₐ[A] A⟦X�
   MvPolynomial.aeval
     ![map (Int.castRingHom A) tateCurve.c₄, map (Int.castRingHom A) tateCurve.c₆]
 
+/-- The Tate expansion of `p` is the value of `p` at the invariants of the Tate curve in `A⟦q⟧`. -/
+theorem cInvariantExpansion_apply (p : MvPolynomial (Fin 2) A) :
+    cInvariantExpansion A p = MvPolynomial.aeval
+      ![map (Int.castRingHom A) tateCurve.c₄, map (Int.castRingHom A) tateCurve.c₆] p :=
+  (rfl)
+
 @[simp]
 theorem cInvariantExpansion_X_zero :
     cInvariantExpansion A (.X 0) = map (Int.castRingHom A) tateCurve.c₄ := by
-  simp [cInvariantExpansion]
+  simp [cInvariantExpansion_apply]
 
 @[simp]
 theorem cInvariantExpansion_X_one :
     cInvariantExpansion A (.X 1) = map (Int.castRingHom A) tateCurve.c₆ := by
-  simp [cInvariantExpansion]
+  simp [cInvariantExpansion_apply]
 
 variable {A}
 
@@ -84,7 +90,7 @@ private theorem ringHom_cInvariantExpansion {B : Type*} [CommRing B] (φ : A⟦X
     (p : MvPolynomial (Fin 2) A) :
     φ (cInvariantExpansion A p) = p.eval₂ (φ.comp (algebraMap A A⟦X⟧))
       ![φ (map (Int.castRingHom A) tateCurve.c₄), φ (map (Int.castRingHom A) tateCurve.c₆)] := by
-  rw [cInvariantExpansion, MvPolynomial.map_aeval, MvPolynomial.coe_eval₂Hom]
+  rw [cInvariantExpansion_apply, MvPolynomial.map_aeval, MvPolynomial.coe_eval₂Hom]
   congr 1
   ext1 i
   fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, Matrix.cons_val_zero, Matrix.cons_val_one]
@@ -116,7 +122,7 @@ theorem cInvariantExpansion_map {B : Type*} [CommRing B] (φ : A →+* B)
     ext1 a
     simp
   rw [ringHom_cInvariantExpansion, h, map_map_intCastRingHom, map_map_intCastRingHom,
-    cInvariantExpansion, MvPolynomial.aeval_def, MvPolynomial.eval₂_map]
+    cInvariantExpansion_apply, MvPolynomial.aeval_def, MvPolynomial.eval₂_map]
 
 /-- The Tate expansion of `c₄³ - c₆²` is `1728Δ(q)`. -/
 theorem cInvariantExpansion_X_pow_three_sub_X_sq :
@@ -171,9 +177,9 @@ section Submodule
 
 variable {R : Type*} [CommRing R] [Algebra R A]
 
-/-- If the coefficients of the Tate expansion of `(c₄³ - c₆²) q` lie in a submodule in which
-division by `6` is possible, so do those of the expansion of `q`: the expansion of `c₄³ - c₆²` is
-`1728 q` times a unit of `ℤ⟦q⟧`. -/
+/-- Let `S` be a submodule which contains every `a` with `6a ∈ S`. If the coefficients of the Tate
+expansion of `(c₄³ - c₆²) q` lie in `S`, so do those of the expansion of `q`: the expansion of
+`c₄³ - c₆²` is `1728X` times a unit of `ℤ⟦X⟧`. -/
 private theorem coeff_cInvariantExpansion_mem_of_mul_mem {S : Submodule R A}
     (hS : ∀ a : A, (6 : R) • a ∈ S → a ∈ S)
     {q : MvPolynomial (Fin 2) A}
