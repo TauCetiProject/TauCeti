@@ -1,0 +1,302 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
+public import Mathlib.Topology.ContinuousMap.Algebra
+import Mathlib.Topology.Order.Compact
+
+/-!
+# Running minima and excursion intervals of real-valued paths on `ℝ≥0`
+
+For a path `k : ℝ≥0 → ℝ`, the running minimum `TauCeti.runMin k t = sInf (k '' Set.Iic t)` is
+antitone and continuous whenever `k` is continuous. When `k` is continuous and coincides with
+`runMin k` on `[T, ∞)`, the open set `{r ∈ (0, T) | runMin k r < k r}` decomposes into countably
+many pairwise disjoint open excursion intervals `TauCeti.IsExcursionInterval k a b`
+(`TauCeti.iUnion_isExcursionInterval`), carrying normalized continuous excursions
+`TauCeti.excursionAbove k a b`.
+
+## Main definitions and results
+
+* `TauCeti.runMin`, `TauCeti.runMin_def`, `TauCeti.runMin_zero`, `TauCeti.runMin_le`,
+  `TauCeti.runMin_le_self`, `TauCeti.le_runMin`, `TauCeti.eq_runMin_of_forall_le`,
+  `TauCeti.exists_eq_runMin`, `TauCeti.antitone_runMin`, `TauCeti.continuous_runMin`,
+  `TauCeti.measurableSet_runMin_lt`: the running minimum `inf_{[0, t]} k` and its basic properties.
+* `TauCeti.IsExcursionInterval`, `TauCeti.isExcursionInterval_iff`,
+  `TauCeti.IsExcursionInterval.runMin_eq`, `TauCeti.IsExcursionInterval.apply_right`,
+  `TauCeti.IsExcursionInterval.disjoint`, `TauCeti.IsExcursionInterval.right_le`,
+  `TauCeti.countable_isExcursionInterval`, `TauCeti.exists_isExcursionInterval_of_lt`,
+  `TauCeti.iUnion_isExcursionInterval`: excursion intervals `(a, b)` above `runMin k`.
+* `TauCeti.excursionAbove`, `TauCeti.excursionAbove_apply_of_continuous`,
+  `TauCeti.IsExcursionInterval.setOf_excursionAbove_pos_eq_Ioo`: shifted excursion paths.
+-/
+
+public section
+
+noncomputable section
+
+open Set Filter Topology
+open scoped NNReal
+
+namespace TauCeti
+
+/-! ### Running minimum -/
+
+/-- The running minimum `inf_{[0, t]} k` of a path `k : ℝ≥0 → ℝ`. -/
+def runMin (k : ℝ≥0 → ℝ) (t : ℝ≥0) : ℝ :=
+  sInf (k '' Iic t)
+
+/-- Defining equation for `runMin`. -/
+theorem runMin_def (k : ℝ≥0 → ℝ) (t : ℝ≥0) :
+    runMin k t = sInf (k '' Iic t) := by
+  rfl
+
+/-- `runMin k t ≤ k r` for every `r ≤ t` when `k` is continuous. -/
+theorem runMin_le {k : ℝ≥0 → ℝ} (hk : Continuous k) {r t : ℝ≥0} (hrt : r ≤ t) :
+    runMin k t ≤ k r :=
+  csInf_le ((Set.Icc_bot (a := t) ▸ isCompact_Icc).bddBelow_image hk.continuousOn) ⟨r, hrt, rfl⟩
+
+/-- `runMin k t ≤ k t` for a continuous path `k`. -/
+theorem runMin_le_self {k : ℝ≥0 → ℝ} (hk : Continuous k) (t : ℝ≥0) :
+    runMin k t ≤ k t :=
+  runMin_le hk le_rfl
+
+/-- Every lower bound on `k` on `[0, t]` is a lower bound on `runMin k t`. -/
+theorem le_runMin {k : ℝ≥0 → ℝ} {t : ℝ≥0} {c : ℝ} (hc : ∀ r ≤ t, c ≤ k r) :
+    c ≤ runMin k t :=
+  le_csInf ⟨k t, t, le_rfl, rfl⟩ (by rintro _ ⟨r, hr, rfl⟩; exact hc r hr)
+
+/-- If `k r` is a minimum of `k` on `[0, r]`, then `k r = runMin k r`. -/
+theorem eq_runMin_of_forall_le {k : ℝ≥0 → ℝ} {r : ℝ≥0}
+    (h : ∀ x ≤ r, k r ≤ k x) : k r = runMin k r := by
+  have hbdd : BddBelow (k '' Iic r) := ⟨k r, by rintro _ ⟨x, hx, rfl⟩; exact h x hx⟩
+  exact le_antisymm (le_runMin h) (csInf_le hbdd ⟨r, le_rfl, rfl⟩)
+
+/-- A continuous path attains its running minimum on `[0, t]`. -/
+theorem exists_eq_runMin {k : ℝ≥0 → ℝ} (hk : Continuous k) (t : ℝ≥0) :
+    ∃ r ≤ t, k r = runMin k t :=
+  let ⟨r, hr, h⟩ :=
+    (Set.Icc_bot (a := t) ▸ isCompact_Icc).exists_sInf_image_eq nonempty_Iic hk.continuousOn
+  ⟨r, hr, h.symm⟩
+
+/-- `runMin k 0 = k 0`. -/
+@[simp]
+theorem runMin_zero (k : ℝ≥0 → ℝ) : runMin k 0 = k 0 := by
+  rw [runMin_def, show Iic (0 : ℝ≥0) = {0} from Set.Iic_bot]
+  simp
+
+/-- The running minimum of a continuous path is antitone. -/
+theorem antitone_runMin {k : ℝ≥0 → ℝ} (hk : Continuous k) : Antitone (runMin k) :=
+  fun _ _ hst ↦ le_runMin fun _ hr ↦ runMin_le hk (hr.trans hst)
+
+/-- The running minimum of a continuous path is continuous. -/
+theorem continuous_runMin {k : ℝ≥0 → ℝ} (hk : Continuous k) : Continuous (runMin k) := by
+  have heq : runMin k = fun t ↦ sInf ((fun s : ℝ≥0 ↦ k (s * t)) '' Icc 0 1) := by
+    ext t
+    rw [runMin_def, ← Set.image_image (f := (· * t)) (g := k),
+      Set.image_mul_right_Icc zero_le_one (zero_le (a := t)),
+      zero_mul, one_mul, show Icc (0 : ℝ≥0) t = Iic t from Set.Icc_bot]
+  rw [heq]
+  exact isCompact_Icc.continuous_sInf (f := fun t s : ℝ≥0 ↦ k (s * t))
+    (hk.comp (continuous_snd.mul continuous_fst))
+
+/-- For a continuous path `k`, the set `{r : ℝ | runMin k r.toNNReal < k r.toNNReal}` is
+measurable. -/
+theorem measurableSet_runMin_lt {k : ℝ≥0 → ℝ} (hk : Continuous k) :
+    MeasurableSet {r : ℝ | runMin k r.toNNReal < k r.toNNReal} :=
+  (isOpen_lt ((continuous_runMin hk).comp continuous_real_toNNReal)
+    (hk.comp continuous_real_toNNReal)).measurableSet
+
+/-! ### Excursion intervals and excursions above the running minimum -/
+
+/-- `(a, b)` is an excursion interval of `k` above its running minimum. -/
+structure IsExcursionInterval (k : ℝ≥0 → ℝ) (a b : ℝ≥0) : Prop where
+  /-- The interval is nonempty (`a < b`). -/
+  lt : a < b
+  /-- `k` attains its running minimum at the left endpoint `a`. -/
+  left_eq : k a = runMin k a
+  /-- `k` attains its running minimum at the right endpoint `b`. -/
+  right_eq : k b = runMin k b
+  /-- `k` lies strictly above its running minimum on the open interval `(a, b)`. -/
+  runMin_lt : ∀ u : ℝ≥0, a < u → u < b → runMin k u < k u
+
+/-- Defining equivalence for `IsExcursionInterval`. -/
+theorem isExcursionInterval_iff (k : ℝ≥0 → ℝ) (a b : ℝ≥0) :
+    IsExcursionInterval k a b ↔
+      a < b ∧ k a = runMin k a ∧ k b = runMin k b ∧
+        ∀ u : ℝ≥0, a < u → u < b → runMin k u < k u :=
+  ⟨fun h ↦ ⟨h.lt, h.left_eq, h.right_eq, h.runMin_lt⟩,
+    fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
+
+/-- On an excursion interval `[a, b]` of a continuous path `k`, the running minimum is constant
+and equal to `k a`. -/
+theorem IsExcursionInterval.runMin_eq {k : ℝ≥0 → ℝ} (hk : Continuous k) {a b : ℝ≥0}
+    (h : IsExcursionInterval k a b) {u : ℝ≥0} (hau : a ≤ u) (hub : u ≤ b) :
+    runMin k u = k a := by
+  have hlt : ∀ v, a ≤ v → v < b → runMin k v = k a := by
+    intro v hav hvb
+    refine le_antisymm (h.left_eq ▸ antitone_runMin hk hav) ?_
+    by_contra hcontr
+    push Not at hcontr
+    obtain ⟨r, hrv, hkr⟩ := exists_eq_runMin hk v
+    have har : a < r := by
+      by_contra hra
+      have hle : runMin k a ≤ k r := runMin_le hk (not_lt.mp hra)
+      linarith [h.left_eq]
+    have hrb : r < b := lt_of_le_of_lt hrv hvb
+    have hstrict := h.runMin_lt r har hrb
+    linarith [antitone_runMin hk hrv, hkr]
+  rcases lt_or_eq_of_le hub with hlt' | rfl
+  · exact hlt u hau hlt'
+  · have : (𝓝[<] u).NeBot := nhdsLT_neBot_of_exists_lt ⟨a, h.lt⟩
+    have htend : Tendsto (runMin k) (𝓝[<] u) (𝓝 (runMin k u)) :=
+      (continuous_runMin hk).continuousAt.mono_left nhdsWithin_le_nhds
+    have hev : (fun v ↦ runMin k v) =ᶠ[𝓝[<] u] fun _ ↦ k a := by
+      filter_upwards [Ioo_mem_nhdsLT h.lt] with v hv
+      exact hlt v (le_of_lt hv.1) hv.2
+    exact tendsto_nhds_unique htend (tendsto_const_nhds.congr' hev.symm)
+
+/-- At the right endpoint of an excursion interval of a continuous path, `k b = k a`. -/
+theorem IsExcursionInterval.apply_right {k : ℝ≥0 → ℝ} (hk : Continuous k) {a b : ℝ≥0}
+    (h : IsExcursionInterval k a b) : k b = k a :=
+  h.right_eq.trans (h.runMin_eq hk (le_of_lt h.lt) le_rfl)
+
+/-- Two distinct excursion intervals of `k` have disjoint open interiors. -/
+theorem IsExcursionInterval.disjoint {k : ℝ≥0 → ℝ} {a b a' b' : ℝ≥0}
+    (h : IsExcursionInterval k a b) (h' : IsExcursionInterval k a' b')
+    (hne : (a, b) ≠ (a', b')) :
+    Disjoint (Ioo (a : ℝ) (b : ℝ)) (Ioo (a' : ℝ) (b' : ℝ)) := by
+  rw [Set.disjoint_left]
+  intro x hx hx'
+  have hab' : a < b' := by exact_mod_cast hx.1.trans hx'.2
+  have ha'b : a' < b := by exact_mod_cast hx'.1.trans hx.2
+  have ha : a = a' := by
+    rcases lt_trichotomy a a' with hlt | heq | hgt
+    · exact absurd h'.left_eq (ne_of_gt (h.runMin_lt a' hlt ha'b))
+    · exact heq
+    · exact absurd h.left_eq (ne_of_gt (h'.runMin_lt a hgt hab'))
+  have hb : b = b' := by
+    rcases lt_trichotomy b b' with hlt | heq | hgt
+    · exact absurd h.right_eq (ne_of_gt (h'.runMin_lt b (ha ▸ h.lt) hlt))
+    · exact heq
+    · exact absurd h'.right_eq (ne_of_gt (h.runMin_lt b' (ha ▸ h'.lt) hgt))
+  exact hne (Prod.ext ha hb)
+
+/-- The set of excursion intervals of any path `k : ℝ≥0 → ℝ` is countable. -/
+instance countable_isExcursionInterval (k : ℝ≥0 → ℝ) :
+    Countable {p : ℝ≥0 × ℝ≥0 // IsExcursionInterval k p.1 p.2} :=
+  Pairwise.countable_of_isOpen_disjoint
+    (fun i j hij ↦ i.property.disjoint j.property (hij ∘ Subtype.ext))
+    (fun _ ↦ isOpen_Ioo) (fun i ↦ nonempty_Ioo.2 (NNReal.coe_lt_coe.2 i.property.lt))
+
+/-- Every point where `runMin k u < k u` lies in an excursion interval `(a, b)` with `b ≤ T`,
+provided `k` is continuous and coincides with `runMin k` on `[T, ∞)`. -/
+theorem exists_isExcursionInterval_of_lt {k : ℝ≥0 → ℝ} (hk : Continuous k)
+    {T : ℝ≥0} (hT : ∀ u, T ≤ u → k u = runMin k u) {u : ℝ≥0} (hu : runMin k u < k u) :
+    ∃ a b : ℝ≥0, IsExcursionInterval k a b ∧ u ∈ Ioo a b ∧ b ≤ T := by
+  have hclosed : IsClosed {r : ℝ≥0 | k r = runMin k r} :=
+    isClosed_eq hk (continuous_runMin hk)
+  let S₁ : Set ℝ≥0 := {r | r ≤ u ∧ k r = runMin k r}
+  let S₂ : Set ℝ≥0 := {r | u ≤ r ∧ k r = runMin k r}
+  have hS₁_ne : S₁.Nonempty := ⟨0, bot_le, (runMin_zero k).symm⟩
+  have hS₁_bdd : BddAbove S₁ := ⟨u, fun _ hr ↦ hr.1⟩
+  have huT : u < T := by
+    by_contra h
+    exact absurd (hT u (not_lt.mp h)) (ne_of_gt hu)
+  have hS₂_ne : S₂.Nonempty := ⟨T, le_of_lt huT, hT T le_rfl⟩
+  have hS₂_bdd : BddBelow S₂ := ⟨u, fun _ hr ↦ hr.1⟩
+  let a : ℝ≥0 := sSup S₁
+  let b : ℝ≥0 := sInf S₂
+  have ha_mem : a ∈ S₁ := (isClosed_Iic.inter hclosed).csSup_mem hS₁_ne hS₁_bdd
+  have hb_mem : b ∈ S₂ := (isClosed_Ici.inter hclosed).csInf_mem hS₂_ne hS₂_bdd
+  have hau : a < u := lt_of_le_of_ne ha_mem.1 fun h ↦ absurd (h ▸ ha_mem.2) (ne_of_gt hu)
+  have hub : u < b := lt_of_le_of_ne hb_mem.1 fun h ↦ absurd (h.symm ▸ hb_mem.2) (ne_of_gt hu)
+  have hbT : b ≤ T := csInf_le hS₂_bdd ⟨le_of_lt huT, hT T le_rfl⟩
+  refine ⟨a, b, ⟨hau.trans hub, ha_mem.2, hb_mem.2, fun w haw hwb ↦ ?_⟩, ⟨hau, hub⟩, hbT⟩
+  refine lt_of_le_of_ne (runMin_le_self hk w) fun hEq ↦ ?_
+  rcases le_total w u with hwu | huw
+  · exact not_lt_of_ge (le_csSup hS₁_bdd ⟨hwu, hEq.symm⟩) haw
+  · exact not_lt_of_ge (csInf_le hS₂_bdd ⟨huw, hEq.symm⟩) hwb
+
+/-- Every excursion interval `(a, b)` of `k` satisfies `b ≤ T` when `k = runMin k` on `[T, ∞)`. -/
+theorem IsExcursionInterval.right_le {k : ℝ≥0 → ℝ} {T : ℝ≥0}
+    (hT : ∀ u, T ≤ u → k u = runMin k u) {a b : ℝ≥0} (h : IsExcursionInterval k a b) :
+    b ≤ T := by
+  by_contra hTb
+  have hlt : T < b := not_le.mp hTb
+  by_cases haT : a < T
+  · exact absurd (hT T le_rfl) (ne_of_gt (h.runMin_lt T haT hlt))
+  · obtain ⟨m, ham, hmb⟩ := exists_between h.lt
+    have hTm : T ≤ m := (not_lt.mp haT).trans (le_of_lt ham)
+    exact absurd (hT m hTm) (ne_of_gt (h.runMin_lt m ham hmb))
+
+/-- The open excursion intervals of a continuous path `k` with `k = runMin k` on `[T, ∞)` union
+to `{r ∈ (0, T) | runMin k r < k r}`. -/
+theorem iUnion_isExcursionInterval {k : ℝ≥0 → ℝ} (hk : Continuous k)
+    {T : ℝ≥0} (hT : ∀ u, T ≤ u → k u = runMin k u) :
+    (⋃ i : {p : ℝ≥0 × ℝ≥0 // IsExcursionInterval k p.1 p.2},
+        Ioo (i.val.1 : ℝ) (i.val.2 : ℝ)) =
+      {r : ℝ | r ∈ Ioo 0 (T : ℝ) ∧ runMin k r.toNNReal < k r.toNNReal} := by
+  ext r
+  simp only [mem_iUnion, mem_Ioo, mem_ofPred_eq]
+  constructor
+  · rintro ⟨⟨⟨a, b⟩, hi⟩, har, hrb⟩
+    have hr0 : 0 < r := lt_of_le_of_lt a.coe_nonneg har
+    have hrT : r < (T : ℝ) := lt_of_lt_of_le hrb (hi.right_le hT)
+    exact ⟨⟨hr0, hrT⟩, hi.runMin_lt _ (Real.lt_toNNReal_iff_coe_lt.mpr har)
+      ((Real.toNNReal_lt_iff_lt_coe hr0.le).mpr hrb)⟩
+  · rintro ⟨⟨hr0, _⟩, hlt⟩
+    obtain ⟨a, b, hi, ⟨har, hrb⟩, _⟩ := exists_isExcursionInterval_of_lt hk hT hlt
+    refine ⟨⟨⟨a, b⟩, hi⟩, ?_, ?_⟩
+    · exact (NNReal.coe_lt_coe.mpr har).trans_eq (Real.coe_toNNReal r (le_of_lt hr0))
+    · exact (Real.coe_toNNReal r (le_of_lt hr0)).symm.trans_lt (NNReal.coe_lt_coe.mpr hrb)
+
+open Classical in
+/-- The excursion `v ↦ k ((a + v) ∧ b) - k a` of `k` above its running minimum on `(a, b)`,
+as a continuous path; the junk value `0` when it is not continuous (never for a continuous `k`). -/
+def excursionAbove (k : ℝ≥0 → ℝ) (a b : ℝ≥0) : C(ℝ≥0, ℝ) :=
+  if hk : Continuous fun v : ℝ≥0 ↦ k (min (a + v) b) - k a then
+    ⟨fun v ↦ k (min (a + v) b) - k a, hk⟩
+  else 0
+
+/-- Defining equation for `excursionAbove` on a continuous path `k`. -/
+theorem excursionAbove_apply_of_continuous {k : ℝ≥0 → ℝ} (hk : Continuous k) (a b v : ℝ≥0) :
+    excursionAbove k a b v = k (min (a + v) b) - k a := by
+  have hcont : Continuous fun v : ℝ≥0 ↦ k (min (a + v) b) - k a :=
+    (hk.comp ((continuous_const.add continuous_id).min continuous_const)).sub continuous_const
+  simp [excursionAbove, hcont]
+
+/-- On an excursion interval `(a, b)` of a continuous path `k`, the excursion `excursionAbove k a b`
+is strictly positive on `ℝ≥0` (read via `Real.toNNReal`) precisely on `(0, b - a)`. -/
+theorem IsExcursionInterval.setOf_excursionAbove_pos_eq_Ioo {k : ℝ≥0 → ℝ} (hk : Continuous k)
+    {a b : ℝ≥0} (h : IsExcursionInterval k a b) :
+    {v : ℝ | 0 ≤ v ∧ 0 < excursionAbove k a b v.toNNReal} = Ioo (0 : ℝ) ((b : ℝ) - (a : ℝ)) := by
+  ext v
+  simp only [mem_ofPred_eq, mem_Ioo, excursionAbove_apply_of_continuous hk, sub_pos]
+  constructor
+  · rintro ⟨hv0, hgt⟩
+    have hv_pos : 0 < v := by
+      refine lt_of_le_of_ne hv0 ?_
+      rintro rfl
+      simp [min_eq_left (le_of_lt h.lt)] at hgt
+    have hv_lt : v < (b : ℝ) - (a : ℝ) := by
+      by_contra hge
+      have hmin : min (a + v.toNNReal) b = b := min_eq_right <| by
+        rw [← Real.toNNReal_coe (r := a), ← Real.toNNReal_add a.coe_nonneg hv0]
+        exact (Real.le_toNNReal_iff_coe_le (by positivity)).mpr (by linarith)
+      rw [hmin, h.apply_right hk] at hgt
+      exact lt_irrefl _ hgt
+    exact ⟨hv_pos, hv_lt⟩
+  · rintro ⟨hv0, hvlt⟩
+    refine ⟨le_of_lt hv0, ?_⟩
+    have hav : a < a + v.toNNReal := lt_add_of_pos_right a (Real.toNNReal_pos.mpr hv0)
+    have havb : a + v.toNNReal < b := by
+      rw [← Real.toNNReal_coe (r := a), ← Real.toNNReal_add a.coe_nonneg hv0.le]
+      exact (Real.toNNReal_lt_iff_lt_coe (by positivity)).mpr (by linarith)
+    rw [min_eq_left (le_of_lt havb), ← h.runMin_eq hk (le_of_lt hav) (le_of_lt havb)]
+    exact h.runMin_lt _ hav havb
+
+end TauCeti
