@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Associator.Basic
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Monoidal.Shift
-public import TauCeti.CategoryTheory.Monoidal.Braided.Shift
 
 /-!
 # Shifts and the associator of the derived tensor product
@@ -25,19 +24,13 @@ part of `TauCeti.derivedTensorShift₂Iso`, which on complexes is multiplication
 first degree `p`. Interchanging shifts by `m` and `n` gives the sign `(-1)^(m*n)`, in
 `TauCeti.derivedTensorCommShift₂Int`.
 
-For a shift of the first factor the statement is proved on K-flat complexes, where it is
-`CochainComplex.mapBifunctorShift₁Iso_hom_comp_associator`. The proofs take place in the monoidal
-category `DerivedCategory D`, whose tensor product is isomorphic to the derived tensor product by
-`TauCeti.derivedTensorIsoCurriedTensor`. Along this isomorphism the tensor product of
-`DerivedCategory D` commutes with the shifts in both variables
-(`DerivedCategory.curriedTensorCommShift₂Int`), compatibly with the braided monoidal structure
-(`DerivedCategory.isCompatibleWithShift`). The other two cases hold in every braided monoidal
-category with this structure.
+The proofs take place in the monoidal category `DerivedCategory D`, whose tensor product is
+isomorphic to the derived tensor product by `TauCeti.derivedTensorIsoCurriedTensor`. Its braided
+monoidal structure is compatible with the shifts (`DerivedCategory.isCompatibleWithShift`), which
+gives the statement for each of the three factors.
 
 ## Main results
 
-* `DerivedCategory.isCompatibleWithShift`: the associator and the braiding of the derived category
-  are compatible with the shifts.
 * `TauCeti.map_derivedTensorShift₁Iso_hom_app_app_comp_associator`: shifts of the first factor.
 * `TauCeti.map_derivedTensorShift₂Iso_hom_app_app_comp_associator`: shifts of the second
   factor.
@@ -71,84 +64,6 @@ namespace TauCeti
 open DerivedCategory
 
 local notation "θ" => derivedTensorIsoCurriedTensor D
-
-/-! ### Shifts in the monoidal category `DerivedCategory D` -/
-
-private lemma shift₁_comp_μ (K M : CochainComplex D ℤ) (n : ℤ) :
-    ((tensorRight (Q.obj M)).commShiftIso n).hom.app (Q.obj K) ≫ (LaxMonoidal.μ Q K M)⟦n⟧' =
-      (Q.commShiftIso n).inv.app K ▷ Q.obj M ≫ LaxMonoidal.μ Q (K⟦n⟧) M ≫
-        Q.map (CochainComplex.mapBifunctorShift₁Iso K M
-          (MonoidalCategory.curriedTensor D) n).hom ≫ (Q.commShiftIso n).hom.app (K ⊗ M) := by
-  have h := derivedTensorShift₁Iso_hom_app_app_comp_counit K M n
-  simp only [← derivedTensorIsoCurriedTensor_hom_app_app_comp_μ_Q, Functor.map_comp,
-    Category.assoc] at h
-  rw [← cancel_epi (((θ).hom.app ((Q.obj K)⟦n⟧)).app (Q.obj M)),
-    derivedTensorIsoCurriedTensor_comp_commShiftIso_tensorRight_assoc, h,
-    MonoidalCategory.map_app_eq_of_isoCurriedTensor θ]
-  simp only [Category.assoc, Iso.inv_hom_id_app_app_assoc, Functor.comp_obj]
-
-private lemma shift₁_associator_of_isKFlat (K M N : CochainComplex D ℤ) (n : ℤ)
-    [K.IsKFlat] [M.IsKFlat] :
-    ((tensorRight (Q.obj M)).commShiftIso n).hom.app (Q.obj K) ▷ Q.obj N ≫
-      ((tensorRight (Q.obj N)).commShiftIso n).hom.app (Q.obj K ⊗ Q.obj M) ≫
-        (α_ (Q.obj K) (Q.obj M) (Q.obj N)).hom⟦n⟧' =
-      (α_ ((Q.obj K)⟦n⟧) (Q.obj M) (Q.obj N)).hom ≫
-        ((tensorRight (Q.obj M ⊗ Q.obj N)).commShiftIso n).hom.app (Q.obj K) := by
-  have hα := congrArg (shiftFunctor (DerivedCategory D) n).map
-    (LaxMonoidal.associativity Q K M N)
-  have hS := congrArg Q.map (CochainComplex.mapBifunctorShift₁Iso_hom_comp_associator K M N n)
-  have h₁ := congrArg (· ▷ Q.obj N) (shift₁_comp_μ K M n)
-  have h₂ := MonoidalCategory.commShiftIso_tensorRight_hom_app_comp_shift_whiskerLeft (Q.obj K)
-    (LaxMonoidal.μ Q M N) n
-  have h₄ := (Q.commShiftIso n).hom.naturality (α_ K M N).hom
-  rw [← cancel_mono ((Q.obj K ◁ LaxMonoidal.μ Q M N ≫ LaxMonoidal.μ Q K (M ⊗ N))⟦n⟧')]
-  simp only [Functor.map_comp, Functor.comp_map, MonoidalCategory.comp_whiskerRight,
-    Category.assoc] at hα hS h₁ h₄ ⊢
-  -- Evaluate both sides on complexes, where the comparison of shifts is that of total complexes.
-  rw [← hα, MonoidalCategory.commShiftIso_tensorRight_hom_app_comp_shift_whiskerRight_assoc,
-    reassoc_of% h₁, reassoc_of% shift₁_comp_μ (K ⊗ M) N n, ← h₄,
-    reassoc_of% h₂, shift₁_comp_μ K (M ⊗ N) n, MonoidalCategory.whisker_exchange_assoc,
-    ← MonoidalCategory.associator_naturality_left_assoc]
-  simp only [Functor.comp_obj]
-  rw [← LaxMonoidal.associativity_assoc, ← reassoc_of% hS,
-    ← MonoidalCategory.comp_whiskerRight_assoc ((Q.commShiftIso n).hom.app (K ⊗ M)),
-    Iso.hom_inv_id_app, MonoidalCategory.id_whiskerRight, Category.id_comp]
-  -- `K⟦n⟧ ⊗ M` is by definition the total complex on which `mapBifunctorShift₁Iso` is defined.
-  exact congrArg (_ ≫ _ ≫ ·) (LaxMonoidal.μ_natural_left_assoc (F := Q) (X := K⟦n⟧ ⊗ M)
-    (Y := (K ⊗ M)⟦n⟧) (CochainComplex.mapBifunctorShift₁Iso K M
-      (MonoidalCategory.curriedTensor D) n).hom N _)
-
-private lemma shift₁_associator (X Y Z : DerivedCategory D) (n : ℤ) :
-    ((tensorRight Y).commShiftIso n).hom.app X ▷ Z ≫
-        ((tensorRight Z).commShiftIso n).hom.app (X ⊗ Y) ≫ (α_ X Y Z).hom⟦n⟧' =
-      (α_ (X⟦n⟧) Y Z).hom ≫ ((tensorRight (Y ⊗ Z)).commShiftIso n).hom.app X := by
-  obtain ⟨K, _, ⟨i⟩⟩ := exists_isKFlat_Q_obj_iso X
-  obtain ⟨M, _, ⟨j⟩⟩ := exists_isKFlat_Q_obj_iso Y
-  obtain ⟨N, _, ⟨k⟩⟩ := exists_isKFlat_Q_obj_iso Z
-  rw [← cancel_epi ((i.hom⟦n⟧' ⊗ₘ j.hom) ⊗ₘ k.hom), MonoidalCategory.associator_naturality_assoc,
-    ← MonoidalCategory.commShiftIso_tensorRight_hom_app_comp_shift_tensorHom i.hom
-      (j.hom ⊗ₘ k.hom) n,
-    MonoidalCategory.tensorHom_comp_whiskerRight_assoc,
-    ← MonoidalCategory.commShiftIso_tensorRight_hom_app_comp_shift_tensorHom i.hom j.hom n,
-    ← MonoidalCategory.whiskerRight_comp_tensorHom_assoc,
-    ← MonoidalCategory.commShiftIso_tensorRight_hom_app_comp_shift_tensorHom_assoc,
-    ← Functor.map_comp, MonoidalCategory.associator_naturality, Functor.map_comp]
-  simp only [Functor.flip_obj_obj, MonoidalCategory.curriedTensor_obj_obj]
-  rw [reassoc_of% shift₁_associator_of_isKFlat K M N n]
-
-/-- The braided monoidal structure of the derived category is compatible with the shifts. -/
-instance _root_.DerivedCategory.isCompatibleWithShift :
-    BraidedCategory.IsCompatibleWithShift (DerivedCategory D) ℤ where
-  commShiftIso_tensorRight_associator := shift₁_associator
-  commShiftIso_tensorLeft_braiding X Y n := by
-    rw [← cancel_epi (((θ).hom.app X).app (Y⟦n⟧)),
-      derivedTensorIsoCurriedTensor_comp_commShiftIso_tensorLeft_assoc, ← Functor.map_comp,
-      derivedTensorIsoCurriedTensor_braiding, Functor.map_comp,
-      derivedTensorShift₂Iso_hom_app_app_comp_braiding_assoc,
-      derivedTensorIsoCurriedTensor_braiding_assoc,
-      derivedTensorIsoCurriedTensor_comp_commShiftIso_tensorRight]
-
-/-! ### Shifts and the associator of the derived tensor product -/
 
 @[reassoc]
 private lemma associator_comp_hom (X Y Z : DerivedCategory D) :
@@ -218,7 +133,8 @@ theorem map_derivedTensorShift₁Iso_hom_app_app_comp_associator (X Y Z : Derive
   simp only [Category.assoc]
   rw [map_app_shift₁_associator_comp (A := ((derivedTensor D).obj (X⟦n⟧)).obj Y),
     ← derivedTensorIsoCurriedTensor_comp_commShiftIso_tensorRight,
-    MonoidalCategory.comp_whiskerRight, Category.assoc, shift₁_associator,
+    MonoidalCategory.comp_whiskerRight, Category.assoc,
+    MonoidalCategory.commShiftIso_tensorRight_associator,
     ← derivedTensorIsoCurriedTensor_comp_commShiftIso_tensorRight_assoc,
     MonoidalCategory.commShiftIso_tensorRight_hom_app_comp_shift_whiskerLeft,
     associator_comp_hom_assoc]

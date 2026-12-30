@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Associator.Shift
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Monoidal.Shift
 public import TauCeti.CategoryTheory.Triangulated.TensorTriangulated
 import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Triangulated
 
