@@ -44,9 +44,13 @@ its center is a commutative algebra for the product `u₍₋₁₎ v`.
 * `TauCeti.CurrentAlgebra.HasVacuumSymbol.unique`: uniqueness of symbols.
 * `TauCeti.CurrentAlgebra.hasVacuumSymbol_add_one_zero_iff`: the symbol in degree `n + 1` vanishes
   exactly when there is a symbol in degree `n`.
-* `TauCeti.CurrentAlgebra.HasVacuumSymbol.envelopingι_smul`: symbols and creation operators.
+* `TauCeti.CurrentAlgebra.HasVacuumSymbol.mk_smul`,
+  `TauCeti.CurrentAlgebra.HasVacuumSymbol.envelopingι_smul`: symbols multiply along the action of
+  `U(ĝ)`, in particular of creation operators.
 * `TauCeti.CurrentAlgebra.HasVacuumSymbol.translation`: symbols and translation.
-* `TauCeti.CurrentAlgebra.HasVacuumSymbol.centerToEnd`: symbols and the action of the center.
+* `TauCeti.CurrentAlgebra.HasVacuumSymbol.centerToEnd`,
+  `TauCeti.CurrentAlgebra.HasVacuumSymbol.aeval`: symbols and the action of the center, and symbols
+  of polynomials in central states.
 * `TauCeti.CurrentAlgebra.HasVacuumSymbol.mem_currentInvariants`: symbols of central states are
   invariant.
 * `TauCeti.CurrentAlgebra.lift_centerDerivation_injective`,
@@ -180,6 +184,20 @@ theorem smul (r : K) (h : HasVacuumSymbol Φ hΦ hΦs a n v G) :
   rw [map_smul]
   exact h.smul r
 
+/-- Symbols in a fixed degree are compatible with negation. -/
+theorem neg (h : HasVacuumSymbol Φ hΦ hΦs a n v G) :
+    HasVacuumSymbol Φ hΦ hΦs a n (-v) (-G) := by
+  rw [HasVacuumSymbol] at h ⊢
+  rw [map_neg]
+  exact h.neg
+
+/-- Symbols in a fixed degree subtract. -/
+theorem sub (h : HasVacuumSymbol Φ hΦ hΦs a n v G) (h' : HasVacuumSymbol Φ hΦ hΦs a n v' G') :
+    HasVacuumSymbol Φ hΦ hΦs a n (v - v') (G - G') := by
+  rw [HasVacuumSymbol] at h h' ⊢
+  rw [map_sub]
+  exact h.sub h'
+
 /-- In larger degrees the symbol is zero. -/
 theorem of_lt {k : ℕ} (h : HasVacuumSymbol Φ hΦ hΦs a k v G) (hk : k < n) :
     HasVacuumSymbol Φ hΦ hΦs a n v 0 := by
@@ -215,6 +233,16 @@ theorem sum {σ : Type*} (t : Finset σ) {v : σ → V} {G : σ → 𝒜}
   rw [map_sum]
   exact .sum t h
 
+/-- **Symbols multiply along the action of `U(ĝ)`.** An element `w` of filtration degree `k`
+multiplies symbols by its own symbol, read as a function on the arcs of `L*`. -/
+theorem mk_smul {k : ℕ} (w : pbwFiltration K E k) (h : HasVacuumSymbol Φ hΦ hΦs a n v G) :
+    HasVacuumSymbol Φ hΦ hΦs a (k + n) (CentralQuotient.mk (centralElement c) a w • v)
+      (orderExtensionArcEquiv Φ hΦ hΦs 0
+        (SymmetricAlgebra.map K (B 0).toSubmodule.mkQ (pbwSymbol K E k w)) * G) := by
+  rw [HasVacuumSymbol] at h ⊢
+  rw [map_mul, AlgEquiv.symm_apply_apply, ← vacuumAction_apply]
+  exact h.enveloping_apply w
+
 /-- **Creation operators act on symbols by multiplication.** For `m < 0` the mode `x tᵐ` multiplies
 the symbol by the jet coordinate `x⁽⁻¹⁻ᵐ⁾`. -/
 theorem envelopingι_smul (h : HasVacuumSymbol Φ hΦ hΦs a n v G) (x : L) {m : ℤ} (hm : m < 0) :
@@ -226,10 +254,9 @@ theorem envelopingι_smul (h : HasVacuumSymbol Φ hΦ hΦs a n v G) (x : L) {m :
         jetCoord K ⊤ (SymmetricAlgebra.ι K L x) (-1 - m).toNat := by
     rw [orderExtensionArcEquiv_ι_mkQ Φ hΦ hΦs (by simpa using hm)]
     simp
-  rw [HasVacuumSymbol] at h ⊢
-  rw [map_mul, ← hx, AlgEquiv.symm_apply_apply, envelopingι_apply, CentralQuotient.ι_apply,
-    ← vacuumAction_apply]
-  exact h.ι_apply _
+  rw [← hx, envelopingι_apply, CentralQuotient.ι_apply]
+  simpa only [pbwSymbol_ι, SymmetricAlgebra.map_apply_ι] using
+    h.mk_smul ⟨_, ι_mem_pbwFiltration_one K E _⟩
 
 /-- **Symbols of invariant states are invariant.** If the modes `x tᵏ` with `k ≥ 0` kill a state,
 then its symbols are functions on the arcs of `L*` invariant under the formal currents `L⟦u⟧`. -/
@@ -293,6 +320,19 @@ private theorem hasSymbol_centerToEnd_vacuum_iff {n : ℕ}
         ((vacuumFormalVertexAxioms Φ hΦ hΦs a).centerToEnd z (vacuum Φ hΦ hΦs a))
         ((orderExtensionArcEquiv Φ hΦ hΦs 0).symm G) ↔ HasVacuumSymbol Φ hΦ hΦs a n z G := by
   rw [HasVacuumSymbol, centerToEnd_vacuum]
+
+/-- **Symbols of polynomials in central states.** Let `z i` be central states with symbols `G i` in
+degree `d i`. For a polynomial `p` of weight at most `n`, the central state `p(z)` has as symbol in
+degree `n` the value at the `G i` of the component of `p` of weight `n`. -/
+theorem HasVacuumSymbol.aeval (hz : ∀ i, HasVacuumSymbol Φ hΦ hΦs a (d i) (z i) (G i))
+    (p : MvPolynomial σ K) (hp : ∀ α ∈ p.support, Finsupp.weight d α ≤ n) :
+    HasVacuumSymbol Φ hΦ hΦs a n
+      (MvPolynomial.aeval z p : (vacuumFormalVertexAxioms Φ hΦ hΦs a).center)
+      (MvPolynomial.aeval G (MvPolynomial.weightedHomogeneousComponent d n p)) := by
+  have h := LieSubalgebra.HasSymbol.aeval (ρ := vacuumAction Φ hΦ hΦs a)
+    commute_vacuumAction_centerToEnd (fun i ↦ hasSymbol_centerToEnd_vacuum_iff.2 (hz i)) p hp
+  rw [← hasSymbol_centerToEnd_vacuum_iff, ← AlgEquiv.coe_toAlgHom, MvPolynomial.comp_aeval_apply]
+  simpa only [AlgEquiv.coe_toAlgHom] using h
 
 /-- **Independence of central states.** Central states with algebraically independent symbols are
 algebraically independent in the center of the affine vertex algebra. -/

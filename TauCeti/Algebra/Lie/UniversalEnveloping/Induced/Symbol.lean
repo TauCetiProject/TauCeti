@@ -58,9 +58,9 @@ the action of the center of an affine vertex algebra on the vacuum module.
 * `LieAlgebra.LieCharacter.aeval_apply_eq_zero_iff_of_algebraicIndependent`: independence from
   symbols; `LieAlgebra.LieCharacter.aeval_mem_iff_eq_zero_of_algebraicIndependent` is the form for
   central elements modulo a left ideal.
-* `LieAlgebra.LieCharacter.map_mkQ_lieModuleDerivation_pbwSymbol_eq_zero_of_apply_comm`: invariance of
-  symbols; `LieAlgebra.LieCharacter.map_mkQ_lieModuleDerivation_pbwSymbol_eq_zero` is the form for
-  central elements.
+* `LieAlgebra.LieCharacter.map_mkQ_lieModuleDerivation_pbwSymbol_eq_zero_of_apply_comm`:
+  invariance of symbols; `LieAlgebra.LieCharacter.map_mkQ_lieModuleDerivation_pbwSymbol_eq_zero` is
+  the form for central elements.
 * `LieAlgebra.LieCharacter.exists_apply_eq_aeval_apply_of_forall_mem_adjoin`: generation from
   symbols; `LieAlgebra.LieCharacter.exists_sub_aeval_mem_of_forall_mem_adjoin` is the form for
   central elements modulo a left ideal.
@@ -140,6 +140,15 @@ theorem add (h : B.HasSymbol ρ m n v s) (h' : B.HasSymbol ρ m n v' s') :
 theorem smul (c : R) (h : B.HasSymbol ρ m n v s) : B.HasSymbol ρ m n (c • v) (c • s) := by
   obtain ⟨w, rfl, rfl⟩ := h
   exact ⟨c • w, by simp, by simp⟩
+
+/-- Symbols in a fixed degree are compatible with negation. -/
+theorem neg (h : B.HasSymbol ρ m n v s) : B.HasSymbol ρ m n (-v) (-s) := by
+  simpa using h.smul (-1)
+
+/-- Symbols in a fixed degree subtract. -/
+theorem sub (h : B.HasSymbol ρ m n v s) (h' : B.HasSymbol ρ m n v' s') :
+    B.HasSymbol ρ m n (v - v') (s - s') := by
+  simpa only [sub_eq_add_neg] using h.add h'.neg
 
 /-- Symbols in a fixed degree are compatible with finite sums. -/
 theorem sum {σ : Type*} (t : Finset σ) {v : σ → M} {s : σ → SymmetricAlgebra R (L ⧸ B.toSubmodule)}
@@ -281,7 +290,7 @@ private theorem exists_sub_aeval (hγ : ∀ u c, Commute (ρ u) (γ c))
     MvPolynomial.aeval_weightedHomogeneousComponent (homogeneousSubmodule R (L ⧸ B.toSubmodule))
       fun i ↦ (hz i).mem_homogeneousSubmodule, hp,
     DirectSum.decompose_of_mem_same _ h.mem_homogeneousSubmodule] at h'
-  exact ⟨_, by simpa [← sub_eq_add_neg] using h.add (h'.smul (-1))⟩
+  exact ⟨_, by simpa using h.sub h'⟩
 
 end Commutative
 
