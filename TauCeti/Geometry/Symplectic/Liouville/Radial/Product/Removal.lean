@@ -38,18 +38,14 @@ theorem normalize_mem_productStop_sdiff_left {x : E} {y : F}
     normalize (x, y) ∈ productStop s t \ productStop u t := by
   have hx₀ := ne_zero_of_mem_unit_sphere ⟨x, hx.1⟩
   have h : (x, y) ≠ (0 : E × F) := fun e ↦ hx₀ (congrArg Prod.fst e)
-  have hr := inv_pos.mpr (norm_pos_iff.mpr h)
-  have hfst : (normalize (x, y)).1 = ‖(x, y)‖⁻¹ • x := by
-    rw [NormedSpace.normalize, Prod.smul_fst]
-  have hsnd : (normalize (x, y)).2 = ‖(x, y)‖⁻¹ • y := by
-    rw [NormedSpace.normalize, Prod.smul_snd]
-  rw [mem_productStop_sdiff_left, hfst, hsnd]
-  refine ⟨norm_normalize h, ?_, ?_, ?_⟩
-  · exact smul_ne_zero hr.ne' hx₀
-  · rw [normalize_smul_of_pos hr,
-      normalize_eq_self_of_norm_eq_one (mem_sphere_zero_iff_norm.mp hx.1)]
-    exact hx.2
-  · exact (smul_mem_relativeSkeleton_iff hr y t).mpr hy
+  have mem (v : Set E) : normalize (x, y) ∈ productStop v t ↔ x ∈ v := by
+    have e := (mem_relativeSkeleton (x := (x, y)) (s := productStop v t)).symm
+    rw [or_iff_right h, relativeSkeleton_productStop, mem_prod,
+      mem_relativeSkeleton_iff_of_norm_eq_one (mem_sphere_zero_iff_norm.mp hx.1),
+      and_iff_left hy] at e
+    exact e
+  rw [mem_sdiff, mem s, mem u]
+  exact hx.2
 
 /-- The part lost when changing the first stop is a trivial family of second
 relative skeleta over the lost unit directions. No nesting of the stops is required. -/
