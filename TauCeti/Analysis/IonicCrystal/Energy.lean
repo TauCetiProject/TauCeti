@@ -46,7 +46,8 @@ additive commutative group `Λ`, which can be any lattice `L : Submodule ℤ E` 
   for a nonzero period, absolute convergence of the site energy at a site with nonzero charge
   excludes an atom of the representing measure at `0`.
 * `TauCeti.IsPeriodicCharge.summable_mul_exp`: for a nonzero period, the Gaussian energies on a
-  discrete lattice in a finite-dimensional space converge absolutely.
+  discrete lattice in a finite-dimensional space converge absolutely. For any bounded charge
+  distribution this is `TauCeti.summable_mul_exp_of_abs_le`.
 
 ## References
 
@@ -227,6 +228,17 @@ theorem RepresentsLaplaceOnIoi.measure_singleton_zero_eq_zero_of_summable [Nontr
   have h0 := (mul_eq_zero.mp ((summable_const_iff _).mp hs)).resolve_left (mul_self_ne_zero.mpr hy)
   exact (measureReal_eq_zero_iff measure_singleton_lt_top.ne).mp h0
 
+/-- On a discrete subgroup of a finite-dimensional space, the site energies of a bounded charge
+distribution converge absolutely for the Gaussian interactions `r ↦ exp (-(t * r))`, `t > 0`. -/
+theorem summable_mul_exp_of_abs_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] {L : Submodule ℤ E} [DiscreteTopology L] {ε : L → ℝ} {C : ℝ}
+    (hC : ∀ x, |ε x| ≤ C) {t : ℝ} (ht : 0 < t) (y : L) :
+    Summable fun x : {x : L // x ≠ y} ↦ ε x * ε y * Real.exp (-(t * ‖(x : L) - y‖ ^ 2)) := by
+  have hs := (ZLattice.summable_exp_neg_mul_norm_add_sq L ht (-(y : E))).mul_of_abs_le hC
+  refine ((hs.mul_right (ε y)).subtype _).congr fun x ↦ ?_
+  rw [Function.comp_apply, ← Submodule.norm_coe, Submodule.coe_sub, neg_add_eq_sub, neg_mul]
+  ring
+
 /-- On a discrete subgroup of a finite-dimensional space, the site energies of a charge
 distribution with a nonzero period converge absolutely for the Gaussian interactions
 `r ↦ exp (-(t * r))`, `t > 0`. -/
@@ -235,11 +247,7 @@ theorem IsPeriodicCharge.summable_mul_exp {E : Type*} [NormedAddCommGroup E] [No
     (hε : IsPeriodicCharge N ε) {t : ℝ} (ht : 0 < t) (y : L) :
     Summable fun x : {x : L // x ≠ y} ↦ ε x * ε y * Real.exp (-(t * ‖(x : L) - y‖ ^ 2)) := by
   obtain ⟨C, hC⟩ := (hε.finite_range.image abs).bddAbove
-  have hC (x : L) : |ε x| ≤ C := hC ⟨_, ⟨x, rfl⟩, rfl⟩
-  have hs := (ZLattice.summable_exp_neg_mul_norm_add_sq L ht (-(y : E))).mul_of_abs_le hC
-  refine ((hs.mul_right (ε y)).subtype _).congr fun x ↦ ?_
-  rw [Function.comp_apply, ← Submodule.norm_coe, Submodule.coe_sub, neg_add_eq_sub, neg_mul]
-  ring
+  exact summable_mul_exp_of_abs_le (fun x ↦ hC ⟨_, ⟨x, rfl⟩, rfl⟩) ht y
 
 end TauCeti
 
@@ -334,6 +342,7 @@ theorem inv_mul_sum_tsum_eq_ionicEnergy_add [NeZero N] (b : Basis ι ℤ Λ)
       b.ionicEnergy N p ε + p 0 := by
   have key (y : Λ) (hy : y ∈ b.periodCell N) :
       ∑' x, ε x * ε y * p (‖x - y‖ ^ 2) = siteEnergy p ε y + ε y ^ 2 * p 0 := by
+    -- The elements of `{y}ᶜ` are by definition the `x` with `x ≠ y`.
     have hs : Summable fun x ↦ ε x * ε y * p (‖x - y‖ ^ 2) :=
       ((Set.finite_singleton y).summable_compl_iff).mp (hp y hy)
     rw [hs.hasSum.siteEnergy_eq_sub, sub_add_cancel]

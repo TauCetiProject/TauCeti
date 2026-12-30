@@ -22,7 +22,8 @@ for an additive commutative group.
 ## Main definitions and statements
 
 * `TauCeti.IsPeriodicCharge`: `N`-periodicity. By `Module.Basis.isPeriodicCharge_iff` it suffices
-  to check it on the vectors of a basis.
+  to check it on the vectors of a basis, and by `TauCeti.isPeriodicCharge_iff_exists_comp_mkQ` the
+  `N`-periodic distributions are the functions on `L / N L`.
 * `Module.Basis.IsAdmissibleCharge`: periodic, neutral and normalised distributions.
 * `Module.Basis.IsAdmissibleCharge.of_basis`: admissibility does not depend on the basis; by
   `Module.Basis.isAdmissibleCharge_iff_of_bijOn` the period cell can be replaced by any set of
@@ -54,11 +55,16 @@ def IsPeriodicCharge (N : ℕ) (ε : G → ℝ) : Prop :=
 theorem isPeriodicCharge_iff : IsPeriodicCharge N ε ↔ ∀ z, Function.Periodic ε (N • z) :=
   Iff.rfl
 
+/-- The `N`-periodic charge distributions on `G` are the functions on `G / NG`. -/
+theorem isPeriodicCharge_iff_exists_comp_mkQ :
+    IsPeriodicCharge N ε ↔ ∃ f : ModN G N → ℝ, ε = f ∘ ModN.mkQ N :=
+  isPeriodicCharge_iff.trans ModN.forall_periodic_iff_exists_comp_mkQ
+
 /-- A charge distribution is `N`-periodic exactly when it is invariant under the translations by
 `N • b i` for the vectors `b i` of a basis. -/
 theorem _root_.Module.Basis.isPeriodicCharge_iff (b : Basis ι ℤ G) :
     IsPeriodicCharge N ε ↔ ∀ i, Function.Periodic ε (N • b i) := by
-  refine ⟨fun h i ↦ h (b i), fun h z ↦ ?_⟩
+  refine TauCeti.isPeriodicCharge_iff.trans ⟨fun h i ↦ h (b i), fun h z ↦ ?_⟩
   rw [← b.linearCombination_repr z, Finsupp.linearCombination_apply, Finsupp.sum, Finset.smul_sum]
   refine Finset.sum_induction _ (Function.Periodic ε) (fun _ _ ↦ .add_period)
     (fun x ↦ congrArg ε (add_zero x)) fun i _ ↦ ?_
@@ -69,35 +75,34 @@ namespace IsPeriodicCharge
 
 /-- An `N`-periodic charge distribution has the period `N • z`, for every `z`. -/
 protected theorem periodic (h : IsPeriodicCharge N ε) (z : G) : Function.Periodic ε (N • z) :=
-  h z
+  isPeriodicCharge_iff.mp h z
 
 /-- An `N`-periodic charge distribution is `k * N`-periodic. -/
-theorem mul_period (h : IsPeriodicCharge N ε) (k : ℕ) : IsPeriodicCharge (k * N) ε := fun z ↦ by
-  rw [mul_comm, mul_smul]
-  exact h (k • z)
+theorem mul_period (h : IsPeriodicCharge N ε) (k : ℕ) : IsPeriodicCharge (k * N) ε :=
+  isPeriodicCharge_iff.mpr fun z ↦ by
+    rw [mul_comm, mul_smul]
+    exact h.periodic (k • z)
 
 /-- The opposite of an `N`-periodic charge distribution is `N`-periodic. -/
-protected theorem neg (h : IsPeriodicCharge N ε) : IsPeriodicCharge N (-ε) := fun z x ↦
-  congrArg Neg.neg (h z x)
+protected theorem neg (h : IsPeriodicCharge N ε) : IsPeriodicCharge N (-ε) :=
+  isPeriodicCharge_iff.mpr fun z x ↦ congrArg Neg.neg (h.periodic z x)
 
 /-- A translate of an `N`-periodic charge distribution is `N`-periodic. -/
 theorem comp_add_right (h : IsPeriodicCharge N ε) (z : G) :
-    IsPeriodicCharge N fun x ↦ ε (x + z) := fun w ↦ (h w).add_const z
+    IsPeriodicCharge N fun x ↦ ε (x + z) :=
+  isPeriodicCharge_iff.mpr fun w ↦ (h.periodic w).add_const z
 
 /-- The square of an `N`-periodic charge distribution is `N`-periodic. -/
-theorem sq (h : IsPeriodicCharge N ε) : IsPeriodicCharge N fun x ↦ ε x ^ 2 := fun z ↦
-  (h z).comp (· ^ 2)
+theorem sq (h : IsPeriodicCharge N ε) : IsPeriodicCharge N fun x ↦ ε x ^ 2 :=
+  isPeriodicCharge_iff.mpr fun z ↦ (h.periodic z).comp (· ^ 2)
 
 end IsPeriodicCharge
 
 /-- If `G / NG` is finite, for instance if `G` is finitely generated and `N ≠ 0`, an `N`-periodic
 charge distribution on `G` takes finitely many values. -/
 theorem IsPeriodicCharge.finite_range [Finite (ModN G N)] (h : IsPeriodicCharge N ε) :
-    (Set.range ε).Finite := by
-  have hs := Function.surjInv_eq (ModN.mkQ_surjective (G := G) N)
-  refine (Set.finite_range fun q ↦ ε (Function.surjInv (ModN.mkQ_surjective N) q)).subset ?_
-  rintro _ ⟨x, rfl⟩
-  exact ⟨ModN.mkQ N x, ModN.apply_eq_of_mkQ_eq h (hs _)⟩
+    (Set.range ε).Finite :=
+  ModN.finite_range_of_periodic h.periodic
 
 end TauCeti
 
@@ -126,10 +131,10 @@ theorem isAdmissibleCharge_iff_of_bijOn (b : Basis ι ℤ G) {s : Finset G}
     b.IsAdmissibleCharge N ε ↔ IsPeriodicCharge N ε ∧ ∑ x ∈ s, ε x = 0 ∧
       ∑ x ∈ s, ε x ^ 2 = (N : ℝ) ^ Fintype.card ι := by
   refine ⟨fun h ↦ ⟨h.isPeriodicCharge, ?_, ?_⟩, fun h ↦ ⟨h.1, ?_, ?_⟩⟩
-  · rw [← b.sum_periodCell_eq_sum_of_bijOn h.isPeriodicCharge hs, h.sum_eq_zero]
-  · rw [← b.sum_periodCell_eq_sum_of_bijOn h.isPeriodicCharge.sq hs, h.sum_sq_eq]
-  · rw [b.sum_periodCell_eq_sum_of_bijOn h.1 hs, h.2.1]
-  · rw [b.sum_periodCell_eq_sum_of_bijOn h.1.sq hs, h.2.2]
+  · rw [← b.sum_periodCell_eq_sum_of_bijOn h.isPeriodicCharge.periodic hs, h.sum_eq_zero]
+  · rw [← b.sum_periodCell_eq_sum_of_bijOn h.isPeriodicCharge.sq.periodic hs, h.sum_sq_eq]
+  · rw [b.sum_periodCell_eq_sum_of_bijOn h.1.periodic hs, h.2.1]
+  · rw [b.sum_periodCell_eq_sum_of_bijOn h.1.sq.periodic hs, h.2.2]
 
 /-- No charge distribution is admissible with period `1`: it would be a constant which is `0` and
 has square `1`. -/
@@ -146,9 +151,9 @@ namespace IsAdmissibleCharge
 private theorem comp_add_right_of_basis (h : b.IsAdmissibleCharge N ε) (b' : Basis ι' ℤ G) (z : G) :
     b'.IsAdmissibleCharge N fun x ↦ ε (x + z) where
   isPeriodicCharge := h.isPeriodicCharge.comp_add_right z
-  sum_eq_zero := by rw [b'.sum_periodCell_comp_add b h.isPeriodicCharge, h.sum_eq_zero]
+  sum_eq_zero := by rw [b'.sum_periodCell_comp_add b h.isPeriodicCharge.periodic, h.sum_eq_zero]
   sum_sq_eq := by
-    rw [b'.sum_periodCell_comp_add b h.isPeriodicCharge.sq, h.sum_sq_eq,
+    rw [b'.sum_periodCell_comp_add b h.isPeriodicCharge.sq.periodic, h.sum_sq_eq,
       Fintype.card_congr (b.indexEquiv b')]
 
 /-- Admissibility does not depend on the basis. -/
@@ -170,9 +175,10 @@ protected theorem neg (h : b.IsAdmissibleCharge N ε) : b.IsAdmissibleCharge N (
 /-- An admissible charge distribution with period `N` is admissible with period `k * N`. -/
 theorem mul_period (h : b.IsAdmissibleCharge N ε) (k : ℕ) : b.IsAdmissibleCharge (k * N) ε where
   isPeriodicCharge := h.isPeriodicCharge.mul_period k
-  sum_eq_zero := by rw [b.sum_periodCell_mul k h.isPeriodicCharge, h.sum_eq_zero, smul_zero]
+  sum_eq_zero := by
+    rw [b.sum_periodCell_mul k h.isPeriodicCharge.periodic, h.sum_eq_zero, smul_zero]
   sum_sq_eq := by
-    rw [b.sum_periodCell_mul k h.isPeriodicCharge.sq, h.sum_sq_eq, nsmul_eq_mul]
+    rw [b.sum_periodCell_mul k h.isPeriodicCharge.sq.periodic, h.sum_sq_eq, nsmul_eq_mul]
     push_cast
     rw [mul_pow]
 

@@ -36,6 +36,9 @@ equivalence.
 * `ModN.mkQ_eq_zero_iff`: the class of `x` vanishes exactly when `x` is divisible by `n`, and
   `ModN.mkQ_eq_mkQ_iff`: two classes agree exactly when their representatives differ by a multiple
   of `n`.
+* `ModN.forall_periodic_iff_exists_comp_mkQ`: the functions on `G` with all the periods `n • z` are
+  the functions on `G / nG`; by `ModN.finite_range_of_periodic` they take finitely many values if
+  `G / nG` is finite.
 * `ModN.sum_eq_sum_of_bijOn_mkQ`: a function with all the periods `n • z` has the same sum over
   any two finite sets of representatives of the same classes.
 -/
@@ -249,6 +252,20 @@ theorem apply_eq_of_mkQ_eq {α : Type*} {f : G → α} (hf : ∀ z, Function.Per
     {x y : G} (h : mkQ n x = mkQ n y) : f x = f y := by
   obtain ⟨z, rfl⟩ := mkQ_eq_mkQ_iff.mp h
   exact hf z y
+
+/-- A function on `G` has all the periods `n • z` exactly when it factors through `G / nG`. -/
+theorem forall_periodic_iff_exists_comp_mkQ {α : Type*} {f : G → α} :
+    (∀ z, Function.Periodic f (n • z)) ↔ ∃ g : ModN G n → α, f = g ∘ mkQ n := by
+  have : Nonempty α := ⟨f 0⟩
+  rw [← Function.factorsThrough_iff]
+  exact ⟨fun hf _ _ ↦ apply_eq_of_mkQ_eq hf, fun hf z x ↦ hf (mkQ_eq_mkQ_iff.mpr ⟨z, rfl⟩)⟩
+
+/-- If `G / nG` is finite, for instance if `G` is finitely generated and `n ≠ 0`, a function with
+all the periods `n • z` takes finitely many values. -/
+theorem finite_range_of_periodic {α : Type*} [Finite (ModN G n)] {f : G → α}
+    (hf : ∀ z, Function.Periodic f (n • z)) : (Set.range f).Finite := by
+  obtain ⟨g, rfl⟩ := forall_periodic_iff_exists_comp_mkQ.mp hf
+  exact (Set.finite_range g).subset (Set.range_comp_subset_range _ _)
 
 /-- A function with all the periods `n • z` has the same sum over any two finite sets of
 representatives of the same classes in `G / nG`. -/
