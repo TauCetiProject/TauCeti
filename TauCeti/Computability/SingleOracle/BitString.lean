@@ -63,6 +63,8 @@ This file develops the three components of that finite-extension machinery:
   which `c` halts at `x`.
 * `TauCeti.Oracle.Single.Code.findConvergentExt`: partial recursive search returning a convergent
   extension `δ` together with its `Halt` record.
+* `TauCeti.evenBits`, `TauCeti.matchesBits`: even-index projection of complete pairs from a bit
+  string, and Boolean matching of a bit string against a list of answer values.
 * `TauCeti.bitLimit`: the limit set `{x | ∃ s, (σs s)[x]? = some true}` of a chain of bit strings.
 * `TauCeti.bitChainOracle`: the partial oracle `fun x => Nat.rfindOpt fun s => bitAnswers (σs s) x`
   formed by taking the first stage defining coordinate `x`.
@@ -95,6 +97,13 @@ This file develops the three components of that finite-extension machinery:
   `TauCeti.Oracle.Single.Code.rePred_hasConvergentExt`,
   `TauCeti.Oracle.Single.Code.rePred_exists_isSome_evaln_bitAnswers`: effectivity of
   convergent-extension search and of halting against a fixed string.
+* `TauCeti.Oracle.Single.Code.evaln_prefixJoinAnswers_of_prefix`,
+  `TauCeti.Oracle.Single.Code.evaln_setAnswers_join_of_evaln_prefixJoinAnswers`,
+  `TauCeti.Oracle.Single.Code.evaln_prefixJoinAnswers_of_evaln_setAnswers_join`: bounded-run
+  persistence and transfer between `prefixJoinAnswers` and `setAnswers (A.join X)`.
+* `TauCeti.length_evenBits`, `TauCeti.getElem_evenBits`, `TauCeti.evenBits_prefix_of_prefix`,
+  `TauCeti.primrec_evenBits`, `TauCeti.matchesBits_eq_true_iff`, `TauCeti.primrec₂_matchesBits`,
+  `TauCeti.matchesBits_map_indicator_iff`: laws for `evenBits` and `matchesBits`.
 * `TauCeti.dom_bitChainOracle_iff`, `TauCeti.dom_bitChainOracle_eq_univ_iff`,
   `TauCeti.bitChainOracle_eq_oracle_bitLimit`, `TauCeti.forall_extendsBits_iff_eq_bitLimit`,
   `TauCeti.recursiveIn_bitChainOracle`, `TauCeti.turingReducible_bitLimit_of_computableIn`:
@@ -497,6 +506,53 @@ theorem evaln_setAnswers_of_evaln_bitAnswers {A : Set ℕ} {σ : List Bool} (hA 
     (setAnswers_eq_bitAnswers_of_extendsBits hA
       ((Set.mem_Iio.1 hz).trans_le (evaln_bitAnswers_use_le_length h))).symm
 
+/-- **Persistence along binary extensions for parity joins.** A successful bounded run against
+`prefixJoinAnswers X σ` succeeds with the same output and use against `prefixJoinAnswers X τ`
+whenever `σ <+: τ`. -/
+theorem evaln_prefixJoinAnswers_of_prefix {X : Set ℕ} {σ τ : List Bool} (hστ : σ <+: τ)
+    {k : ℕ} {c : Code} {n : ℕ} {d : Halt}
+    (h : evaln (prefixJoinAnswers X σ) k c n = some d) :
+    evaln (prefixJoinAnswers X τ) k c n = some d := by
+  refine evaln_eq_some_of_forall_eq_some h fun z _ y hy => ?_
+  rw [prefixJoinAnswers_def] at hy ⊢
+  by_cases heven : z % 2 = 0
+  · rw [ite_eq_left heven] at hy ⊢
+    obtain ⟨b, hb, rfl⟩ := bitAnswers_eq_some_iff.1 hy
+    exact (bitAnswers_of_prefix hστ (List.getElem?_eq_some_iff.1 hb).1).trans hy
+  · rw [ite_eq_right heven] at hy ⊢
+    exact hy
+
+/-- A successful bounded run against `prefixJoinAnswers X σ` succeeds with the same output and use
+against `setAnswers (A.join X)` for every set `A` extending `σ`. -/
+theorem evaln_setAnswers_join_of_evaln_prefixJoinAnswers {A X : Set ℕ} {σ : List Bool}
+    (hA : A.ExtendsBits σ) {k : ℕ} {c : Code} {n : ℕ} {d : Halt}
+    (h : evaln (prefixJoinAnswers X σ) k c n = some d) :
+    evaln (setAnswers (A.join X)) k c n = some d := by
+  refine evaln_eq_some_of_forall_eq_some h fun z _ y hy => ?_
+  by_cases heven : z % 2 = 0
+  · rw [prefixJoinAnswers_def, ite_eq_left heven] at hy
+    obtain ⟨b, hb, rfl⟩ := bitAnswers_eq_some_iff.1 hy
+    have hzlt : z < 2 * σ.length := by
+      have := (List.getElem?_eq_some_iff.1 hb).1
+      omega
+    rw [setAnswers_join_eq_prefixJoinAnswers_of_extendsBits hA hzlt, prefixJoinAnswers_def,
+      ite_eq_left heven]
+    exact hy
+  · rw [prefixJoinAnswers_def, ite_eq_right heven] at hy
+    rw [setAnswers_apply]
+    rw [setAnswers_apply] at hy
+    have hodd : z % 2 = 1 := by omega
+    by_cases hX : z / 2 ∈ X <;> simpa [Set.mem_join, hodd, hX] using hy
+
+/-- A successful bounded run against `setAnswers (A.join X)` with use at most `2 * σ.length`
+succeeds with the same output and use against `prefixJoinAnswers X σ` whenever `A` extends `σ`. -/
+theorem evaln_prefixJoinAnswers_of_evaln_setAnswers_join {A X : Set ℕ} {σ : List Bool}
+    (hA : A.ExtendsBits σ) {k : ℕ} {c : Code} {n : ℕ} {d : Halt}
+    (h : evaln (setAnswers (A.join X)) k c n = some d) (huse : d.use ≤ 2 * σ.length) :
+    evaln (prefixJoinAnswers X σ) k c n = some d :=
+  evaln_eq_some_of_eqOn h fun _ hz =>
+    setAnswers_join_eq_prefixJoinAnswers_of_extendsBits hA ((Set.mem_Iio.1 hz).trans_le huse)
+
 /-- **Soundness on all set extensions.** If `evaln (bitAnswers σ) k c n = some d`, then `d.output`
 belongs to `eval A.oracle c n` for every set `A` extending `σ`. -/
 theorem mem_eval_oracle_of_evaln_bitAnswers {A : Set ℕ} {σ : List Bool} (hA : A.ExtendsBits σ)
@@ -710,6 +766,81 @@ theorem mem_eval_oracle_of_mem_findConvergentExt {c : Code} {x : ℕ} {β : List
   exact mem_eval_oracle_of_evaln_bitAnswers hY hk
 
 end TauCeti.Oracle.Single.Code
+
+/-! ### Even-index projection and answer matching -/
+
+namespace TauCeti
+
+/-- Extract the even-indexed entries of complete pairs `(2 * i, 2 * i + 1)` from a binary string
+`w`, retaining indices `i < w.length / 2` and dropping any trailing unpaired even bit when
+`w.length` is odd. -/
+def evenBits (w : List Bool) : List Bool :=
+  (List.range (w.length / 2)).map fun i => w.getD (2 * i) false
+
+/-- The length of `evenBits w` is `w.length / 2`. -/
+@[simp]
+theorem length_evenBits (w : List Bool) : (evenBits w).length = w.length / 2 := by
+  simp [evenBits]
+
+/-- Indexing into `evenBits w` reads the bit at index `2 * i` in `w`. -/
+@[simp]
+theorem getElem_evenBits {w : List Bool} {i : ℕ} (hi : i < (evenBits w).length) :
+    (evenBits w)[i] = w[2 * i]'(by rw [length_evenBits] at hi; omega) := by
+  have h2i : 2 * i < w.length := by rw [length_evenBits] at hi; omega
+  simp [evenBits, List.getD_eq_getElem?_getD, h2i]
+
+/-- `evenBits` preserves prefixes. -/
+theorem evenBits_prefix_of_prefix {u v : List Bool} (huv : u <+: v) :
+    evenBits u <+: evenBits v := by
+  refine List.prefix_iff_getElem?.2 fun i hi => ?_
+  have hi' : i < u.length / 2 := by simpa [length_evenBits] using hi
+  have hiv : i < v.length / 2 := hi'.trans_le (Nat.div_le_div_right huv.length_le)
+  have h2i : 2 * i < u.length := by omega
+  rw [List.getElem?_eq_getElem (by simpa [length_evenBits] using hiv),
+    getElem_evenBits (by simpa [length_evenBits] using hiv),
+    getElem_evenBits hi]
+  have heq := List.prefix_iff_getElem?.1 huv (2 * i) h2i
+  rw [List.getElem?_eq_getElem (h2i.trans_le huv.length_le), Option.some.injEq] at heq
+  exact congrArg some heq
+
+/-- `evenBits` is primitive recursive. -/
+theorem primrec_evenBits : Primrec evenBits :=
+  Primrec.list_map
+    (Primrec.list_range.comp (Primrec.nat_div.comp Primrec.list_length (Primrec.const 2)))
+    (((Primrec.list_getD false).comp Primrec.fst
+      (Primrec.nat_mul.comp (Primrec.const 2) Primrec.snd)).to₂)
+
+/-- Boolean test checking whether the list `τ` of natural-number oracle answers matches the bits
+of `w` at every index `z < w.length` (defaulting missing entries to `0` and `false`). -/
+def matchesBits (w : List Bool) (τ : List ℕ) : Bool :=
+  (List.range w.length).all fun z => τ.getD z 0 == (w.getD z false).toNat
+
+/-- Characterization of `matchesBits w τ = true`. -/
+theorem matchesBits_eq_true_iff {w : List Bool} {τ : List ℕ} :
+    matchesBits w τ = true ↔ ∀ z < w.length, τ.getD z 0 = (w.getD z false).toNat := by
+  simp [matchesBits, List.all_eq_true, beq_iff_eq]
+
+/-- `matchesBits` is primitive recursive. -/
+theorem primrec₂_matchesBits : Primrec₂ matchesBits :=
+  Primrec.list_all
+    (Primrec.list_range.comp (Primrec.list_length.comp Primrec.fst))
+    ((Primrec.beq.comp
+      ((Primrec.list_getD 0).comp (Primrec.snd.comp Primrec.fst) Primrec.snd)
+      (Primrec.bool_toNat.comp
+        ((Primrec.list_getD false).comp (Primrec.fst.comp Primrec.fst) Primrec.snd))).to₂)
+
+/-- `matchesBits w ((List.range m).map (X.indicator 1)) = true` holds iff `X` extends `w`,
+whenever `w.length ≤ m`. -/
+theorem matchesBits_map_indicator_iff (X : Set ℕ) (w : List Bool) {m : ℕ} (hm : w.length ≤ m) :
+    matchesBits w ((List.range m).map (X.indicator 1)) = true ↔ X.ExtendsBits w := by
+  rw [matchesBits_eq_true_iff, Set.extendsBits_iff_getElem]
+  refine forall₂_congr fun z hz => ?_
+  have hzm : z < m := hz.trans_le hm
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hzm,
+    Option.map_some, Option.getD_some, List.getElem?_eq_getElem hz]
+  by_cases hmem : z ∈ X <;> cases hb : w[z] <;> simp [hmem]
+
+end TauCeti
 
 /-! ### Coherent growing chains of binary strings -/
 

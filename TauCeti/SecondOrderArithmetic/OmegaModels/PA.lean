@@ -9,6 +9,7 @@ public import TauCeti.Computability.SingleOracle.Code
 public import TauCeti.SecondOrderArithmetic.OmegaModels.DNC
 public import TauCeti.SecondOrderArithmetic.OmegaModels.ScottSet
 import Mathlib.Computability.Primrec.List
+import Mathlib.Data.Stream.Init
 import TauCeti.Computability.Hierarchy.Closure
 import TauCeti.Computability.Hierarchy.One
 import TauCeti.Computability.Primrec.Basic
@@ -389,37 +390,6 @@ theorem isPAOver_iff_forall_exists_selector_of_isPi_one (P X : Set ℕ) :
 
 /-! ### Density of PA degrees -/
 
-private def evenBits (w : List Bool) : List Bool :=
-  (List.range (w.length / 2)).map fun i => w.getD (2 * i) false
-
-private theorem length_evenBits (w : List Bool) : (evenBits w).length = w.length / 2 := by
-  simp [evenBits]
-
-private theorem evenBits_prefix_of_prefix {u v : List Bool} (huv : u <+: v) :
-    evenBits u <+: evenBits v := by
-  refine List.prefix_iff_getElem?.2 fun i hi => ?_
-  have hi' : i < u.length / 2 := by simpa [length_evenBits] using hi
-  have hiv : i < v.length / 2 := hi'.trans_le (Nat.div_le_div_right huv.length_le)
-  have h2i : 2 * i < u.length := by omega
-  simp only [evenBits, List.getElem?_map, List.getElem?_range hiv, List.getElem_map,
-    List.getElem_range, Option.map_some, Option.some.injEq, List.getD_eq_getElem?_getD]
-  rw [List.prefix_iff_getElem?.1 huv (2 * i) h2i, List.getElem?_eq_getElem h2i]
-
-private theorem evenBits_initialSegment_two_mul (h : ℕ → Bool) (m : ℕ) :
-    evenBits (Descriptive.Tree.initialSegment h (2 * m)) =
-      Descriptive.Tree.initialSegment (fun i => h (2 * i)) m := by
-  apply List.ext_getElem
-  · simp [length_evenBits]
-  · intro i _ hi₂
-    have hi : i < m := by simpa using hi₂
-    simp [evenBits, Descriptive.Tree.initialSegment_def, List.getD_eq_getElem?_getD, hi]
-
-private theorem primrec_evenBits : Primrec evenBits :=
-  Primrec.list_map
-    (Primrec.list_range.comp (Primrec.nat_div.comp Primrec.list_length (Primrec.const 2)))
-    (((Primrec.list_getD false).comp Primrec.fst
-      (Primrec.nat_mul.comp (Primrec.const 2) Primrec.snd)).to₂)
-
 /-- Binary tree whose infinite paths interleave a `DNC₂(A)` sequence `f` at even positions with a
 `DNC₂(pathSet f ⊕ A)` sequence `g` at odd positions. -/
 private def dncPairTree (A : Set ℕ) : Set (List Bool) :=
@@ -442,49 +412,33 @@ private theorem isTree_dncPairTree (A : Set ℕ) : IsTree (dncPairTree A) := by
   · obtain ⟨d, hd, hout⟩ := Option.map_eq_some_iff.1 hsome
     have hpre : evenBits w <+: evenBits (w ++ [b]) :=
       evenBits_prefix_of_prefix (List.prefix_append w [b])
-    have heq := Code.evaln_eq_some_of_eqOn hd fun z hz =>
-      (Code.prefixJoinAnswers_of_prefix hpre
-        (lt_of_lt_of_le (Set.mem_Iio.1 hz) ((Code.evaln_use_le hd).trans (by omega)))).symm
-    have hmono := Code.evaln_mono hpre.length_le heq
+    have hmono := Code.evaln_mono hpre.length_le (Code.evaln_prefixJoinAnswers_of_prefix hpre hd)
     refine h₂ e (by simp; omega) (by simp; omega) ?_
     rw [hmono, Option.map_some, hout]
     simp [List.getD_eq_getElem?_getD, List.getElem?_append_left h2e]
 
 private theorem isPath_interleave_dncPairTree {A : Set ℕ} {f g : ℕ → Bool}
     (hf : IsDNC2 A f) (hg : IsDNC2 ((pathSet f).join A) g) :
-    IsPath (fun n => if n % 2 = 0 then f (n / 2) else g (n / 2)) (dncPairTree A) := by
-  let h : ℕ → Bool := fun n => if n % 2 = 0 then f (n / 2) else g (n / 2)
+    IsPath (Stream'.interleave (f : Stream' Bool) (g : Stream' Bool)).get (dncPairTree A) := by
+  let h : ℕ → Bool := (Stream'.interleave (f : Stream' Bool) (g : Stream' Bool)).get
+  have heven (i : ℕ) : h (2 * i) = f i := Stream'.get_interleave_left i f g
+  have hodd (i : ℕ) : h (2 * i + 1) = g i := Stream'.get_interleave_right i f g
+  change IsPath h (dncPairTree A)
   refine isPath_iff.2 fun m => ⟨fun e _ h2e hsome => ?_, fun e _ h2e hsome => ?_⟩
-  · obtain ⟨d, hd, hout⟩ := Option.map_eq_some_iff.1 hsome
-    have hval : (Descriptive.Tree.initialSegment h m).getD (2 * e) false = f e := by
-      have h2em : 2 * e < m := by simpa using h2e
-      simp [h, Descriptive.Tree.initialSegment_def, List.getD_eq_getElem?_getD, h2em]
-    have hmem : (f e).toNat ∈ Code.eval A.oracle (Code.ofNatCode e) e :=
-      (Code.mem_eval_iff_exists_evaln (σ := Code.setAnswers A) (fun z y => by
-        simp [Code.setAnswers_apply, Set.oracle_apply, eq_comm])).2
-        ⟨_, d, hd, by rwa [hval] at hout⟩
-    exact isDNC2_iff.1 hf (Code.ofNatCode e) (by
-      rw [Code.encodeCode_ofNatCode]; exact Part.eq_some_iff.2 hmem)
+  · have hval : (Descriptive.Tree.initialSegment h m).getD (2 * e) false = f e := by
+      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h2e, Option.getD_some,
+        Descriptive.Tree.getElem_initialSegment, heven]
+    exact isDNC2_iff_forall_evaln_ne.1 hf _ e (hval ▸ hsome)
   · obtain ⟨d, hd, hout⟩ := Option.map_eq_some_iff.1 hsome
     have hval : (Descriptive.Tree.initialSegment h m).getD (2 * e + 1) false = g e := by
-      have h2em : 2 * e + 1 < m := by simpa using h2e
-      simp [h, Descriptive.Tree.initialSegment_def, List.getD_eq_getElem?_getD, h2em,
-        Nat.mul_add_div]
+      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h2e, Option.getD_some,
+        Descriptive.Tree.getElem_initialSegment, hodd]
     have hExt : (pathSet f).ExtendsBits (evenBits (Descriptive.Tree.initialSegment h m)) := by
       refine Set.extendsBits_iff_getElem.2 fun i hi => ?_
-      have h2im : 2 * i < m := by
-        rw [length_evenBits, Descriptive.Tree.length_initialSegment] at hi; omega
-      simp [evenBits, h, Descriptive.Tree.initialSegment_def, List.getD_eq_getElem?_getD, h2im]
-    have hmem : (g e).toNat ∈ Code.eval ((pathSet f).join A).oracle (Code.ofNatCode e) e :=
-      (Code.mem_eval_iff_exists_evaln (σ := Code.setAnswers ((pathSet f).join A)) (fun z y => by
-        simp [Code.setAnswers_apply, Set.oracle_apply, eq_comm])).2 ⟨_, d,
-        Code.evaln_eq_some_of_eqOn hd fun z hz =>
-          (Code.setAnswers_join_eq_prefixJoinAnswers_of_extendsBits hExt
-            (lt_of_lt_of_le (Set.mem_Iio.1 hz)
-              ((Code.evaln_use_le hd).trans (by dsimp only [h] at *; omega)))).symm,
-        by rwa [hval] at hout⟩
-    exact isDNC2_iff.1 hg (Code.ofNatCode e) (by
-      rw [Code.encodeCode_ofNatCode]; exact Part.eq_some_iff.2 hmem)
+      rw [getElem_evenBits hi, Descriptive.Tree.getElem_initialSegment, heven, mem_pathSet_iff]
+    refine isDNC2_iff_forall_evaln_ne.1 hg
+      (evenBits (Descriptive.Tree.initialSegment h m)).length e ?_
+    rw [Code.evaln_setAnswers_join_of_evaln_prefixJoinAnswers hExt hd, Option.map_some, hout, hval]
 
 private theorem isInfiniteBinaryTree_dncPairTree (A : Set ℕ) :
     IsInfiniteBinaryTree (dncPairTree A) := by
@@ -545,42 +499,31 @@ private theorem isDNC2_of_isPath_dncPairTree {A : Set ℕ} {h : ℕ → Bool}
     IsDNC2 A (fun i => h (2 * i)) ∧
       IsDNC2 ((pathSet fun i => h (2 * i)).join A) (fun i => h (2 * i + 1)) := by
   let f : ℕ → Bool := fun i => h (2 * i)
-  have hσ (X : Set ℕ) : ∀ z y, Code.setAnswers X z = some y ↔ y ∈ X.oracle z := fun _ _ => by
-    simp [Code.setAnswers_apply, Set.oracle_apply, eq_comm]
   constructor
-  · refine isDNC2_iff.2 fun c hc => ?_
-    obtain ⟨k, d, hd, hout⟩ :=
-      (Code.mem_eval_iff_exists_evaln (hσ A)).1 (Part.eq_some_iff.1 hc)
-    let e := c.encodeCode
+  · refine isDNC2_iff_forall_evaln_ne.2 fun k e hsome => ?_
+    obtain ⟨d, hd, hout⟩ := Option.map_eq_some_iff.1 hsome
     let m := max k (2 * e + 1)
-    have hmono : Code.evaln (Code.setAnswers A) m (Code.ofNatCode e) e = some d := by
-      rw [Code.ofNatCode_encodeCode]; exact Code.evaln_mono (le_max_left _ _) hd
+    have hmono : Code.evaln (Code.setAnswers A) m (Code.ofNatCode e) e = some d :=
+      Code.evaln_mono (le_max_left _ _) hd
     refine (isPath_iff.1 hh m).1 e (by simp [m]; omega) (by simp [m]) ?_
     rw [Descriptive.Tree.length_initialSegment, hmono, Option.map_some, hout]
     simp [Descriptive.Tree.initialSegment_def, List.getD_eq_getElem?_getD,
-      show 2 * c.encodeCode < m by omega, e]
-  · refine isDNC2_iff.2 fun c hc => ?_
-    obtain ⟨k, d, hd, hout⟩ :=
-      (Code.mem_eval_iff_exists_evaln (hσ ((pathSet f).join A))).1 (Part.eq_some_iff.1 hc)
-    let e := c.encodeCode
+      show 2 * e < m by omega]
+  · refine isDNC2_iff_forall_evaln_ne.2 fun k e hsome => ?_
+    obtain ⟨d, hd, hout⟩ := Option.map_eq_some_iff.1 hsome
     let r := max k (e + 1)
     have hExt : (pathSet f).ExtendsBits (Descriptive.Tree.initialSegment f r) :=
       Set.extendsBits_iff_getElem.2 fun i _ => by simp [Descriptive.Tree.initialSegment_def]
     have hmono : Code.evaln (Code.setAnswers ((pathSet f).join A)) r (Code.ofNatCode e) e =
-        some d := by
-      rw [Code.ofNatCode_encodeCode]; exact Code.evaln_mono (le_max_left _ _) hd
-    have heq : Code.evaln (Code.prefixJoinAnswers A (Descriptive.Tree.initialSegment f r)) r
-        (Code.ofNatCode e) e = some d :=
-      Code.evaln_eq_some_of_eqOn hmono fun z hz =>
-        Code.setAnswers_join_eq_prefixJoinAnswers_of_extendsBits hExt
-          (by rw [Descriptive.Tree.length_initialSegment]
-              exact lt_of_lt_of_le (Set.mem_Iio.1 hz)
-                ((Code.evaln_use_le hmono).trans (by omega)))
+        some d := Code.evaln_mono (le_max_left _ _) hd
+    have heq := Code.evaln_prefixJoinAnswers_of_evaln_setAnswers_join hExt hmono
+      (by rw [Descriptive.Tree.length_initialSegment]
+          exact (Code.evaln_use_le hmono).trans (by omega))
     refine (isPath_iff.1 hh (2 * r)).2 e (by simp [r]; omega) (by simp [r]; omega) ?_
     rw [evenBits_initialSegment_two_mul, Descriptive.Tree.length_initialSegment, heq,
       Option.map_some, hout]
     simp [Descriptive.Tree.initialSegment_def, List.getD_eq_getElem?_getD,
-      show 2 * e + 1 < 2 * r by omega, e]
+      show 2 * e + 1 < 2 * r by omega]
 
 /-- **Density of PA degrees** (Simpson, §VIII.2; Dzhafarov–Mummert, Proposition 4.5.5): if `D` has
 PA degree over `A`, then there exists an intermediate set `B` such that `B` has PA degree over `A`

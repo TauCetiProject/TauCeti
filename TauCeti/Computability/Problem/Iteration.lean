@@ -11,25 +11,30 @@ public import TauCeti.Computability.Problem.Reducibility
 # Adaptive multi-application computable reducibility
 
 An adaptive reduction from a problem `P` to `m` applications of a problem `Q` starts with a
-`P`-instance `X`, computes a first `Q`-instance `X₁` from `X`, receives an arbitrary solution `Y₁`
-to `X₁`, computes a second `Q`-instance `X₂` from `X ⊕ Y₁`, and continues for `m` queries before
-computing a `P`-solution to `X` from the accumulated oracle `X ⊕ Y₁ ⊕ ⋯ ⊕ Yₘ`.
+`P`-instance `X`, computes a first `Q`-instance `X₁` from `X`, and, whenever `X₁` receives a
+valid `Q`-solution `Y₁`, computes a second `Q`-instance `X₂` from `X ⊕ Y₁`, continuing for `m`
+queries so that if every queried `Q`-instance receives a valid solution `Yᵢ`, the accumulated
+oracle `X ⊕ Y₁ ⊕ ⋯ ⊕ Yₘ` computes a `P`-solution to `X`. If some queried `Q`-instance has no
+solution (when `Q` is not total), the continuation after that query holds vacuously.
 
 This file defines the recursive target predicate `ComputesInApps Q m A T`, asserting that `m`
-adaptive queries to `Q` starting from oracle `A` suffice to compute some member of `T`, and the
-resulting relation `ComputableReducibleIter m P Q` (`∀ X ∈ P.instances, ComputesInApps Q m X
-(P.solutions X)`). It establishes monotonicity in the oracle, target set, and right-hand problem;
-sequential composition (`ComputesInApps.bind` and `ComputableReducibleIter.trans` with `m * n`
-queries); padding when `Q` has a computable instance; exact identifications at `m = 0`
+adaptive queries to `Q` starting from oracle `A` suffice to compute some member of `T` whenever
+every query receives a valid `Q`-solution, and the resulting relation
+`ComputableReducibleIter m P Q` (`∀ X ∈ P.instances, ComputesInApps Q m X (P.solutions X)`). It
+establishes monotonicity in the oracle, target set, and right-hand problem; sequential composition
+(`ComputesInApps.bind`), query substitution (`ComputesInApps.of_computableReducibleIter`), and
+composition (`ComputableReducibleIter.trans` with `m * n` queries); padding upward for positive
+query counts (and from `0` when `Q` has a computable instance); exact identifications at `m = 0`
 (`AdmitsComputableSolutions`, equivalently `P ≤_c Problem.id`) and `m = 1` (`P ≤_c Q`); and the
 implication to `ω`-model reducibility `P ≤_ω Q`.
 
 ## Main definitions
 
 * `TauCeti.ReverseMathematics.ComputesInApps`: `m` adaptive calls to `Q` from oracle `A` compute
-  some set in `T`.
+  some set in `T`, conditional on every queried `Q`-instance receiving a valid solution.
 * `TauCeti.ReverseMathematics.ComputableReducibleIter`: `P` is computably reducible to `m`
-  adaptive applications of `Q`.
+  adaptive applications of `Q`, conditional on every queried `Q`-instance receiving a valid
+  solution.
 
 ## Main results
 
@@ -37,8 +42,13 @@ implication to `ω`-model reducibility `P ≤_ω Q`.
   `TauCeti.ReverseMathematics.ComputesInApps.mono_target`,
   `TauCeti.ReverseMathematics.ComputesInApps.mono_problem`: monotonicity laws.
 * `TauCeti.ReverseMathematics.ComputesInApps.bind`: sequential composition of adaptive queries.
+* `TauCeti.ReverseMathematics.ComputesInApps.of_computableReducibleIter`: replacing each query to
+  `Q` by an `n`-call adaptive reduction to `R`.
 * `TauCeti.ReverseMathematics.ComputableReducibleIter.trans`: composing an `m`-call reduction with
   an `n`-call reduction yields an `m * n`-call reduction.
+* `TauCeti.ReverseMathematics.ComputableReducibleIter.of_le`,
+  `TauCeti.ReverseMathematics.ComputableReducibleIter.of_le_of_exists_instance`: upward padding of
+  query counts.
 * `TauCeti.ReverseMathematics.computableReducibleIter_zero_iff`,
   `TauCeti.ReverseMathematics.computableReducibleIter_one_iff`: characterizations for `0` and `1`
   applications.
@@ -60,7 +70,8 @@ namespace TauCeti.ReverseMathematics
 /-! ### Adaptive multi-application computability -/
 
 /-- `ComputesInApps Q m A T` holds when `m` adaptive queries to the problem `Q`, starting from the
-oracle `A`, suffice to compute some set in `T`. -/
+oracle `A`, compute some set in `T` whenever every queried `Q`-instance receives a valid solution.
+If a queried `Q`-instance has no solution, the continuation holds vacuously. -/
 def ComputesInApps (Q : Problem) : ℕ → Set ℕ → Set (Set ℕ) → Prop
   | 0, A, T => ∃ Y ∈ T, TuringReducible Y.oracle A.oracle
   | m + 1, A, T =>
@@ -104,24 +115,9 @@ theorem ComputesInApps.mono_target {Q : Problem} {m : ℕ} {A : Set ℕ} {S T : 
     obtain ⟨X', hX', hX'A, hcont⟩ := h
     exact ⟨X', hX', hX'A, fun Y' hY' => ih (hcont Y' hY')⟩
 
-/-- Replacing `Q` by a computably stronger problem preserves `ComputesInApps`. -/
-theorem ComputesInApps.mono_problem {Q R : Problem} {m : ℕ} {A : Set ℕ} {T : Set (Set ℕ)}
-    (hQR : Q ≤_c R) (h : ComputesInApps Q m A T) : ComputesInApps R m A T := by
-  induction m generalizing A with
-  | zero => exact h
-  | succ m ih =>
-    obtain ⟨X', hX', hX'A, hcont⟩ := h
-    obtain ⟨X'', hX'', hX''A, hback⟩ := hQR.exists_instance_of_turingReducible hX' hX'A
-    refine ⟨X'', hX'', hX''A, fun Y'' hY'' => ?_⟩
-    obtain ⟨Y', hY', hred⟩ := hback Y'' hY''
-    refine (ih (hcont Y' hY')).of_turingReducible ?_
-    have hswap : TuringReducible (Y''.join A).oracle (A.join Y'').oracle :=
-      Set.join_turingReducible Set.turingReducible_join_right Set.turingReducible_join_left
-    exact Set.join_turingReducible Set.turingReducible_join_left
-      (Set.turingReducible_join_left.trans (hred.trans hswap))
-
-/-- Sequential composition of adaptive queries: computing a member of `S` in `m` calls and then
-continuing from `A ⊕ Y` to compute a member of `T` in `n` calls takes `m + n` calls. -/
+/-- Sequential composition of adaptive queries: if `m` calls compute a member of `S` (conditional
+on valid answers) and from `A ⊕ Y` for every `Y ∈ S`, `n` calls compute a member of `T`
+(conditional on valid answers), then `m + n` calls suffice for `T`. -/
 theorem ComputesInApps.bind {Q : Problem} {m n : ℕ} {A : Set ℕ} {S T : Set (Set ℕ)}
     (hm : ComputesInApps Q m A S) (hn : ∀ Y ∈ S, ComputesInApps Q n (A.join Y) T) :
     ComputesInApps Q (m + n) A T := by
@@ -145,6 +141,26 @@ theorem ComputesInApps.succ_of_exists_instance {Q : Problem} {m : ℕ} {A X₀ :
     (hX₀A : TuringReducible X₀.oracle A.oracle) : ComputesInApps Q (m + 1) A T :=
   ⟨X₀, hX₀, hX₀A, fun _ _ => h.of_turingReducible Set.turingReducible_join_left⟩
 
+/-- A positive query count can be padded from `m` to `m + 1` by repeating the first query and
+ignoring its answer, without assuming any computable instance of `Q`. -/
+theorem ComputesInApps.succ_of_pos {Q : Problem} {m : ℕ} {A : Set ℕ} {T : Set (Set ℕ)}
+    (h : ComputesInApps Q m A T) (hm : 0 < m) : ComputesInApps Q (m + 1) A T := by
+  cases m with
+  | zero => exact (Nat.lt_irrefl 0 hm).elim
+  | succ m =>
+    have h' := h
+    obtain ⟨X', hX', hX'A, -⟩ := h'
+    exact h.succ_of_exists_instance hX' hX'A
+
+/-- Positive query counts can be weakened upward without assuming a computable instance of `Q`. -/
+theorem ComputesInApps.of_le {Q : Problem} {m n : ℕ} {A : Set ℕ} {T : Set (Set ℕ)}
+    (h : ComputesInApps Q m A T) (hm : 0 < m) (hmn : m ≤ n) : ComputesInApps Q n A T := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hmn
+  clear hmn
+  induction k with
+  | zero => simpa using h
+  | succ k ih => exact ih.succ_of_pos (Nat.lt_of_lt_of_le hm (Nat.le_add_right m k))
+
 /-- A Turing ideal modelling `Q` and containing `A` contains a member of `T` whenever
 `ComputesInApps Q m A T`. -/
 theorem ComputesInApps.exists_mem_of_modelsProblem {Q : Problem} {m : ℕ} {A : Set ℕ}
@@ -162,8 +178,10 @@ theorem ComputesInApps.exists_mem_of_modelsProblem {Q : Problem} {m : ℕ} {A : 
 
 /-! ### `m`-application adaptive computable reducibility -/
 
-/-- `P` is **computably reducible to `m` adaptive applications of `Q`** when every `P`-instance
-`X` computes a `P`-solution to `X` using `m` adaptive queries to `Q`. -/
+/-- `P` is **computably reducible to `m` adaptive applications of `Q`** when for every
+`P`-instance `X`, `m` adaptive queries to `Q` starting from `X` compute a `P`-solution to `X`
+whenever every queried `Q`-instance receives a valid solution. If a queried `Q`-instance has no
+solution, the continuation holds vacuously. -/
 def ComputableReducibleIter (m : ℕ) (P Q : Problem) : Prop :=
   ∀ X ∈ P.instances, ComputesInApps Q m X (P.solutions X)
 
@@ -192,45 +210,54 @@ theorem computableReducibleIter_one_iff {P Q : Problem} :
   exact forall₂_congr fun _ _ => exists_congr fun _ => and_congr_right fun _ =>
     and_congr_right fun _ => forall₂_congr fun _ _ => computesInApps_zero
 
-/-- Pre-composing an `m`-application reduction with a computable reduction preserves the query
-bound. -/
-theorem ComputableReducibleIter.of_computableReducible_left {m : ℕ} {P Q R : Problem}
-    (hPQ : P ≤_c Q) (hQR : ComputableReducibleIter m Q R) :
-    ComputableReducibleIter m P R := by
-  intro X hX
-  obtain ⟨X', hX', hX'X, hback⟩ := computableReducible_iff.1 hPQ X hX
-  have hQ : ComputesInApps R m X (Q.solutions X') :=
-    (hQR X' hX').of_turingReducible hX'X
-  have h := hQ.bind (n := 0) fun Y' hY' => computesInApps_zero.2 (hback Y' hY')
-  simpa using h
+/-- Replacing each query of an `m`-call computation over `Q` by an `n`-call adaptive reduction
+from `Q` to `R` yields an `m * n`-call computation over `R`. -/
+theorem ComputesInApps.of_computableReducibleIter {Q R : Problem} {m n : ℕ} {A : Set ℕ}
+    {T : Set (Set ℕ)} (hQR : ComputableReducibleIter n Q R)
+    (h : ComputesInApps Q m A T) : ComputesInApps R (m * n) A T := by
+  induction m generalizing A with
+  | zero => simpa using h
+  | succ m ih =>
+    obtain ⟨X', hX', hX'A, hcont⟩ := h
+    have hQ : ComputesInApps R n A (Q.solutions X') :=
+      (hQR X' hX').of_turingReducible hX'A
+    have hbind := hQ.bind fun Y' hY' => ih (hcont Y' hY')
+    rwa [Nat.succ_mul, Nat.add_comm]
 
-/-- Post-composing an `m`-application reduction with a computable reduction preserves the query
-bound. -/
-theorem ComputableReducibleIter.of_computableReducible_right {m : ℕ} {P Q R : Problem}
-    (hPQ : ComputableReducibleIter m P Q) (hQR : Q ≤_c R) :
-    ComputableReducibleIter m P R :=
-  fun X hX => (hPQ X hX).mono_problem hQR
+/-- Replacing `Q` by a computably stronger problem preserves `ComputesInApps`. -/
+theorem ComputesInApps.mono_problem {Q R : Problem} {m : ℕ} {A : Set ℕ} {T : Set (Set ℕ)}
+    (hQR : Q ≤_c R) (h : ComputesInApps Q m A T) : ComputesInApps R m A T := by
+  simpa [Nat.mul_one] using h.of_computableReducibleIter (computableReducibleIter_one_iff.2 hQR)
 
 /-- Replacing each query of an `m`-call reduction to `Q` by an `n`-call reduction to `R` yields
 an `m * n`-call reduction to `R`. -/
 theorem ComputableReducibleIter.trans {m n : ℕ} {P Q R : Problem}
     (hPQ : ComputableReducibleIter m P Q) (hQR : ComputableReducibleIter n Q R) :
-    ComputableReducibleIter (m * n) P R := by
-  have hstep : ∀ (k : ℕ) (A : Set ℕ) (T : Set (Set ℕ)),
-      ComputesInApps Q k A T → ComputesInApps R (k * n) A T := by
-    intro k
-    induction k with
-    | zero => intro A T h; simpa using h
-    | succ k ih =>
-      intro A T ⟨X', hX', hX'A, hcont⟩
-      have hQ : ComputesInApps R n A (Q.solutions X') :=
-        (hQR X' hX').of_turingReducible hX'A
-      have hbind := hQ.bind fun Y' hY' => ih (A.join Y') T (hcont Y' hY')
-      rwa [Nat.succ_mul, Nat.add_comm]
-  exact fun X hX => hstep m X (P.solutions X) (hPQ X hX)
+    ComputableReducibleIter (m * n) P R :=
+  fun X hX => (hPQ X hX).of_computableReducibleIter hQR
 
-/-- If `Q` has a computable instance, query counts may be weakened upward. -/
+/-- Pre-composing an `m`-application reduction with a computable reduction preserves the query
+bound. -/
+theorem ComputableReducibleIter.of_computableReducible_left {m : ℕ} {P Q R : Problem}
+    (hPQ : P ≤_c Q) (hQR : ComputableReducibleIter m Q R) :
+    ComputableReducibleIter m P R := by
+  simpa [Nat.one_mul] using (computableReducibleIter_one_iff.2 hPQ).trans hQR
+
+/-- Post-composing an `m`-application reduction with a computable reduction preserves the query
+bound. -/
+theorem ComputableReducibleIter.of_computableReducible_right {m : ℕ} {P Q R : Problem}
+    (hPQ : ComputableReducibleIter m P Q) (hQR : Q ≤_c R) :
+    ComputableReducibleIter m P R := by
+  simpa [Nat.mul_one] using hPQ.trans (computableReducibleIter_one_iff.2 hQR)
+
+/-- Positive query counts may be weakened upward without assuming any computable instance of `Q`. -/
 theorem ComputableReducibleIter.of_le {m n : ℕ} {P Q : Problem}
+    (h : ComputableReducibleIter m P Q) (hm : 0 < m) (hmn : m ≤ n) :
+    ComputableReducibleIter n P Q :=
+  fun X hX => (h X hX).of_le hm hmn
+
+/-- If `Q` has a computable instance, any query count (including `m = 0`) may be weakened upward. -/
+theorem ComputableReducibleIter.of_le_of_exists_instance {m n : ℕ} {P Q : Problem}
     (h : ComputableReducibleIter m P Q) (hmn : m ≤ n) {X₀ : Set ℕ}
     (hX₀ : X₀ ∈ Q.instances) (hX₀c : ComputablePred (· ∈ X₀)) :
     ComputableReducibleIter n P Q := by
