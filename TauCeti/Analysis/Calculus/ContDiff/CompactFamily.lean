@@ -10,6 +10,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Calculus.FDeriv.Const
 import TauCeti.Topology.Compactness.Normed
 
 /-!
@@ -51,21 +52,17 @@ theorem ContDiff.exists_forall_norm_le_and_lipschitzWith_fderiv_of_isCompact {f 
     (h0 : ∀ z ∈ A, ∀ y ∉ S, f z y = 0) :
     ∃ C : ℝ≥0, ∀ z ∈ A, (∀ y, ‖f z y‖ ≤ C) ∧ (∀ y, ‖fderiv 𝕜 (f z) y‖ ≤ C) ∧
       LipschitzWith C (fderiv 𝕜 (f z)) := by
-  have hf₁ : ContDiff 𝕜 1 (uncurry fun z ↦ fderiv 𝕜 (f z)) := contDiff_iff_contDiffAt.2 fun _ ↦
-    hf.contDiffAt.fderiv_slice (F := uncurry f) (by norm_num)
+  have hf₁ : ContDiff 𝕜 1 (uncurry fun z ↦ fderiv 𝕜 (f z)) := hf.uncurry_fderiv (by norm_num)
   have hf₂ : ContDiff 𝕜 0 (uncurry fun z ↦ fderiv 𝕜 (fderiv 𝕜 (f z))) :=
-    contDiff_iff_contDiffAt.2 fun _ ↦
-      hf₁.contDiffAt.fderiv_slice (F := uncurry fun z ↦ fderiv 𝕜 (f z)) (by norm_num)
+    hf₁.uncurry_fderiv (by norm_num)
   -- The derivatives vanish off `S`, as `S` is closed.
   have h1 (z : P) (hz : z ∈ A) (y : E) (hy : y ∉ S) : fderiv 𝕜 (f z) y = 0 :=
-    fderiv_of_notMem_tsupport 𝕜 fun h ↦
-      hy (closure_minimal (support_subset_iff'.2 (h0 z hz)) hS.isClosed h)
+    TauCeti.fderiv_eq_zero_of_eqOn_const 𝕜 hS.isClosed.isOpen_compl (h0 z hz) hy
   obtain ⟨C₀, hC₀⟩ := hf.continuous.continuousOn.exists_forall_norm_le_of_isCompact hA hS h0
   obtain ⟨C₁, hC₁⟩ := hf₁.continuous.continuousOn.exists_forall_norm_le_of_isCompact hA hS h1
   obtain ⟨C₂, hC₂⟩ := ContinuousOn.exists_forall_norm_le_of_isCompact
     (g := fun z ↦ fderiv 𝕜 (fderiv 𝕜 (f z))) hf₂.continuous.continuousOn hA hS fun z hz y hy ↦
-      fderiv_of_notMem_tsupport 𝕜 fun h ↦
-        hy (closure_minimal (support_subset_iff'.2 (h1 z hz)) hS.isClosed h)
+      TauCeti.fderiv_eq_zero_of_eqOn_const 𝕜 hS.isClosed.isOpen_compl (h1 z hz) hy
   refine ⟨C₀ ⊔ (C₁ ⊔ C₂), fun z hz ↦ ⟨fun y ↦ (hC₀ z hz y).trans (mod_cast le_sup_left),
     fun y ↦ (hC₁ z hz y).trans (mod_cast le_sup_left.trans le_sup_right), ?_⟩⟩
   exact (lipschitzWith_of_nnNorm_fderiv_le (𝕜 := 𝕜) (C := C₂)
