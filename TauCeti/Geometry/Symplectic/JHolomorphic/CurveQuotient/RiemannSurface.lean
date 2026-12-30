@@ -495,7 +495,7 @@ theorem mdifferentiable_comp_mk_iff {Y : Type*} [TopologicalSpace Y] [ChartedSpa
   let := chartedSpace hu hJu hne
   have := isManifold hu hJu hne 1
   have := t2Space (hJu.contMDiff_two hu) hJu hne
-  have h := (finiteHolomorphicMap hu hJu hne).mdifferentiable_comp_iff (g := f)
+  have h := (finiteHolomorphicMap hu hJu hne).mdifferentiable_comp_iff (I' := 𝓘(ℂ)) (g := f)
   rwa [coe_finiteHolomorphicMap] at h
 
 /-- **The curve `v : S / Γ → N` with `u = v ∘ π` is pseudoholomorphic at `π z` when `e_z = 1`**,
