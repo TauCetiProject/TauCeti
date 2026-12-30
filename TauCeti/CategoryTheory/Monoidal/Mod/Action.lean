@@ -21,14 +21,21 @@ right modules out of the free right module `M ⊗ A`, the action of the underlyi
 the regular right module (`CategoryTheory.Mod.rightModSmulHom`). For the regular module itself
 this is the multiplication `A ⊗ A ⟶ A` (`CategoryTheory.Mod.rightModMulHom`).
 
+Every right `A`-module is presented by free right modules: `M` is the coequalizer, in right
+`A`-modules, of the two morphisms `(M ⊗ A) ⊗ A ⇉ M ⊗ A` given by the action on `M` and the
+multiplication of `A` (`CategoryTheory.Mod.isColimitRightModSmulHomCofork`). No colimit
+assumptions are needed, since the underlying coequalizer is split by the unit of `A`. A functor
+that preserves this coequalizer and commutes with the action of `C` on free modules is thus
+recovered from its value on the regular module.
+
 ## References
 
-* [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15], §7.8.
+* [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15], §§7.8 and 7.11.
 -/
 
 public section
 
-open CategoryTheory MonoidalCategory MonoidalLeftAction MonoidalOpposite MonObj
+open CategoryTheory MonoidalCategory MonoidalLeftAction MonoidalOpposite MonObj Limits
 
 namespace CategoryTheory.Mod
 
@@ -347,6 +354,58 @@ theorem rightModSmulHom_actionObj (X : C) (M : Mod Cᴹᵒᵖ (mop A)) :
   simp only [Mod.comp_hom', unmop_comp, rightModLeftAction_actionAssocIso_hom_hom,
     rightModLeftAction_actionHomRight_hom, rightModSmulHom_hom_unmop]
   exact rightModLeftAction_actionObj_smul X M
+
+/-! ### The presentation of a right module by free right modules -/
+
+/-- A right `A`-module `M` is the coequalizer, in right `A`-modules, of the two morphisms of free
+right modules `(M ⊗ A) ⊗ A ⇉ M ⊗ A` given by the action of `A` on `M` and by the multiplication of
+`A`, through the action `rightModSmulHom M : M ⊗ A ⟶ M`. This is the canonical presentation of a
+module by free modules. -/
+def isColimitRightModSmulHomCofork (M : Mod Cᴹᵒᵖ (mop A)) :
+    IsColimit (Cofork.ofπ (rightModSmulHom M)
+      ((actionHomLeft_smul_rightModSmulHom M).trans (Category.assoc _ _ _).symm)) :=
+  Cofork.IsColimit.mk' _ fun s ↦ by
+    -- Work in `C` with the action `a : M ⊗ A ⟶ M` and the underlying morphism `p` of `s.π`.
+    let a : unmop M.X ⊗ A ⟶ unmop M.X := γ[mop A, M.X].unmop
+    let p : unmop M.X ⊗ A ⟶ unmop s.pt.X := s.π.hom.unmop
+    have hp : a ▷ A ≫ p = (α_ _ A A).hom ≫ unmop M.X ◁ μ[A] ≫ p := by
+      have h := congrArg (fun f ↦ f.hom.unmop) s.condition
+      simp only [Mod.comp_hom', unmop_comp, rightModLeftAction_actionHomLeft_hom,
+        rightModLeftAction_actionAssocIso_hom_hom, rightModLeftAction_actionHomRight_hom,
+        rightModMulHom_hom_unmop, Category.assoc] at h
+      exact h
+    have hs : (α_ _ A A).hom ≫ unmop M.X ◁ μ[A] ≫ p = p ▷ A ≫ γ[mop A, s.pt.X].unmop :=
+      rightModLeftAction_smul_comp_hom_unmop s.π
+    have ha : unmop M.X ◁ η[A] ≫ a = (ρ_ _).hom := by
+      have h := congrArg Quiver.Hom.unmop (ModObj.one_smul (M := mop A) M.X)
+      rw [unmop_comp] at h
+      exact h
+    -- The descent is `p` restricted along the unit `M ⟶ M ⊗ A`, a section of `a`.
+    have hl : a ≫ (ρ_ (unmop M.X)).inv ≫ unmop M.X ◁ η[A] ≫ p = p := by
+      rw [rightUnitor_inv_naturality_assoc, ← whisker_exchange_assoc, hp,
+        associator_naturality_right_assoc, ← whiskerLeft_comp_assoc, MonObj.mul_one]
+      simp
+    have hd : a ≫ (ρ_ (unmop M.X)).inv ≫ unmop M.X ◁ η[A] ≫ p =
+        ((ρ_ (unmop M.X)).inv ≫ unmop M.X ◁ η[A] ≫ p) ▷ A ≫ γ[mop A, s.pt.X].unmop := by
+      rw [hl, ← Category.assoc ((ρ_ _).inv), comp_whiskerRight_assoc, ← hs, comp_whiskerRight,
+        Category.assoc, associator_naturality_middle_assoc, ← whiskerLeft_comp_assoc,
+        MonObj.one_mul]
+      simp
+    refine ⟨Hom.mk' ((ρ_ (unmop M.X)).inv ≫ unmop M.X ◁ η[A] ≫ p).mop
+      (Quiver.Hom.unmop_inj hd), ?_, fun {m} hm ↦ ?_⟩
+    · ext
+      apply Quiver.Hom.unmop_inj
+      simp only [Cofork.π_ofπ, Mod.comp_hom', Mod.Hom.mk'_hom, unmop_comp, Quiver.Hom.unmop_mop,
+        rightModSmulHom_hom_unmop]
+      exact hl
+    · ext
+      apply Quiver.Hom.unmop_inj
+      have h : a ≫ m.hom.unmop = p := by
+        have h := congrArg (fun f ↦ f.hom.unmop) hm
+        simp only [Cofork.π_ofπ, Mod.comp_hom', unmop_comp, rightModSmulHom_hom_unmop] at h
+        exact h
+      simp only [Mod.Hom.mk'_hom, Quiver.Hom.unmop_mop]
+      rw [← h, reassoc_of% ha, Iso.inv_hom_id_assoc]
 
 end SmulHom
 
