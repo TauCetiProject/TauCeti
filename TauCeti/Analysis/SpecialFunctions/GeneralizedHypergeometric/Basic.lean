@@ -60,6 +60,7 @@ numbers of upper and lower parameters fixed. Constructing principal continuation
   lower, respectively upper, parameter.
 * `Complex.not_isPrincipalContinuation_regularizedHGFun_singleton_one_zero`: Mathlib's series
   `regularizedHGFun {1} 0` is not a principal continuation.
+* `Complex.isPreconnected_slitPlane_inter_hgDomain`: the domain cut along `(-∞, 0]` is preconnected.
 * `Complex.eqOn_hgDomain_of_eqOn_ball`: two functions holomorphic on `Complex.hgDomain a b` that
   agree on the unit disk agree on the domain.
 
@@ -322,6 +323,16 @@ theorem isOpen_hgDomain (a b : Multiset ℂ) : IsOpen (hgDomain a b) := by
 /-- The open unit disk lies in the domain of `𝐅(𝐚; 𝐛; ·)`. -/
 theorem ball_subset_hgDomain (a b : Multiset ℂ) : Metric.ball 0 1 ⊆ hgDomain a b :=
   fun _ hz _ => one_sub_mem_slitPlane_of_norm_lt_one (mem_ball_zero_iff.1 hz)
+
+/-- The slit domain, that is the domain of `𝐅(𝐚; 𝐛; ·)` without the ray `(-∞, 0]`, is
+preconnected. -/
+theorem isPreconnected_slitPlane_inter_hgDomain (a b : Multiset ℂ) :
+    IsPreconnected (slitPlane ∩ hgDomain a b) := by
+  by_cases h : a.card = b.card + 1
+  · rw [hgDomain_of_card_eq h]
+    exact isPreconnected_slitPlane_inter_setOf_one_sub_mem_slitPlane
+  · rw [hgDomain_of_card_ne h, inter_univ]
+    exact (starConvex_one_slitPlane.isPathConnected one_mem_slitPlane).isConnected.isPreconnected
 
 /-- Two functions holomorphic on the domain of `𝐅(𝐚; 𝐛; ·)` that agree on the unit disk agree on
 the domain: the domain is connected. -/

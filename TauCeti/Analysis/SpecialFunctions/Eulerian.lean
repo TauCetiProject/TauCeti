@@ -5,10 +5,8 @@ Authors: Tau Ceti
 -/
 module
 
+public import TauCeti.Analysis.Calculus.EulerDeriv.ThetaShift.Basic
 public import TauCeti.RingTheory.Polynomial.Eulerian
-public import Mathlib.Analysis.Analytic.Basic
-public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
@@ -33,6 +31,7 @@ jointly analytic on `{p : ℂ × ℂ | p.1 ≠ 1}`.
 
 * `TauCeti.shiftedEulerOp`, `TauCeti.shiftedEulerOp_apply`: the shifted Euler differential
   operator `f ↦ (w ↦ w * deriv f w + c * f w)`.
+* `TauCeti.shiftedEulerOp_eq_thetaShift`: it is the operator `Complex.thetaShift c`.
 * `Filter.EventuallyEq.iterate_shiftedEulerOp`: its iterates only depend on germs.
 * `TauCeti.tendsto_one_sub_pow_mul_iterate_shiftedEulerOp_inv_one_sub_nhdsNE_one`:
   punctured pole limit `(1 - z) ^ (m + 1) * F_m(z) → m!` as `z → 1` (`z ≠ 1`).
@@ -67,6 +66,13 @@ noncomputable def shiftedEulerOp (c : ℂ) (f : ℂ → ℂ) (w : ℂ) : ℂ :=
 @[simp]
 theorem shiftedEulerOp_apply (c : ℂ) (f : ℂ → ℂ) (w : ℂ) :
     shiftedEulerOp c f w = w * deriv f w + c * f w := by rfl
+
+/-- The shifted Euler operator `shiftedEulerOp c` is the operator `ϑ + c`,
+`ϑ = z d/dz`. -/
+theorem shiftedEulerOp_eq_thetaShift (c : ℂ) :
+    shiftedEulerOp c = Complex.thetaShift c := by
+  funext g z
+  rw [shiftedEulerOp_apply, Complex.thetaShift_apply]
 
 /-- Iterates of `shiftedEulerOp c` depend only on the germ of their argument: if `f` and `g` agree
 near `z`, so do `(shiftedEulerOp c)^[k] f` and `(shiftedEulerOp c)^[k] g`. -/
