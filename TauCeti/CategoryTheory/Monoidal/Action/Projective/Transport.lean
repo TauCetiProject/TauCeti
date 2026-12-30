@@ -36,7 +36,7 @@ augmentation in characteristic two. Thus the second action is not exact.
 
 The underlying identity equivalence cannot have an invertible lineator between these actions:
 at the regular actor and the tensor unit it would identify the regular representation with a
-trivial representation. Likewise the strong monoidal endofunctor used in the second action is
+trivial representation. Likewise the strong monoidal endofunctor used in the second action
 does not preserve projective objects. This documented argument illustrates why neither a plain
 equivalence of module carriers nor a merely strong monoidal change of actors suffices. It is a specialization
 of the restriction construction in EGNO Example 7.4.7 and the obstruction requested in
