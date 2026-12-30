@@ -89,11 +89,11 @@ because the exterior derivative of a cutoff equal to one vanishes near the suppo
   points of `Ω`).
 * `Distribution.dsupport_ofFun_subset_tsupport`: the distribution of a function is supported in
   the closed support of the function, and `Distribution.ae_eq_zero_of_notMem_dsupport_ofFun`: for
-  finite-dimensional `E`, a locally integrable function vanishes almost everywhere on the part of
-  `Ω` outside the support of its distribution.
-* `Distribution.subset_dsupport_ofFun_const`: for finite-dimensional `E` and a measure that is
-  positive on nonempty open sets and finite on compact sets, the support of the distribution of a
-  nonzero constant function contains `Ω`.
+  finite-dimensional `E` and complete `F`, a locally integrable function vanishes almost everywhere
+  on the part of `Ω` outside the support of its distribution.
+* `Distribution.subset_dsupport_ofFun_const`: for finite-dimensional `E`, complete `F` and a
+  measure that is positive on nonempty open sets and finite on compact sets, the support of the
+  distribution of a nonzero constant function contains `Ω`.
 
 ## References
 
@@ -813,8 +813,8 @@ end OpensMeasurableSpace
 
 variable [FiniteDimensional ℝ E] [BorelSpace E] [CompleteSpace F] {μ : Measure E}
 
-/-- A function locally integrable on `Ω` vanishes almost everywhere on the part of `Ω` outside
-the support of its distribution. -/
+/-- For finite-dimensional `E` and complete `F`, a function locally integrable on `Ω` vanishes
+almost everywhere on the part of `Ω` outside the support of its distribution. -/
 theorem ae_eq_zero_of_notMem_dsupport_ofFun {f : E → F} (hf : LocallyIntegrableOn f Ω μ) :
     ∀ᵐ x ∂μ, x ∈ Ω → x ∉ dsupport (ofFun Ω f μ n) → f x = 0 := by
   have hU : IsOpen ((Ω : Set E) ∩ (dsupport (ofFun Ω f μ n))ᶜ) :=
@@ -833,8 +833,9 @@ theorem ae_eq_zero_of_notMem_dsupport_ofFun {f : E → F} (hf : LocallyIntegrabl
 
 variable [IsOpenPosMeasure μ] [IsFiniteMeasureOnCompacts μ]
 
-/-- A nonzero constant function is a distribution supported everywhere on `Ω`: near every point
-of `Ω` some nonnegative bump has nonzero pairing with it. -/
+/-- For finite-dimensional `E`, complete `F` and a measure that is positive on nonempty open sets
+and finite on compact sets, the support of the distribution of a nonzero constant function contains
+`Ω`: near every point of `Ω` some nonnegative bump has nonzero pairing with it. -/
 theorem subset_dsupport_ofFun_const {c : F} (hc : c ≠ 0) :
     (Ω : Set E) ⊆ dsupport (ofFun Ω (fun _ ↦ c) μ n) := by
   intro x hx

@@ -209,9 +209,9 @@ theorem norm_fourierMultiplierCLM_toLp_le {g : E → ℂ} (hg : MemLp g ∞ volu
   (norm_fourierMultiplierCLM_le _).trans (Lp.norm_le_of_ae_bound_top ((norm_nonneg _).trans hξ)
     (by filter_upwards [hg.coeFn_toLp, h] with ξ hξ hξ'; rwa [hξ]))
 
-/-- A symbol almost everywhere equal to a function bounded by `C` away from the origin gives a
-multiplier of operator norm at most `C`. For a symbol satisfying Mihlin's condition, `C` can be
-taken to be the Mihlin constant. -/
+/-- On a nonzero `E`, a symbol almost everywhere equal to a function bounded by `C` away from the
+origin gives a multiplier of operator norm at most `C`. For a symbol satisfying Mihlin's condition,
+`C` can be taken to be the Mihlin constant. -/
 theorem norm_fourierMultiplierCLM_le_of_norm_le [Nontrivial E] {g : E → ℂ} {C : ℝ}
     (hC : ∀ ξ ≠ 0, ‖g ξ‖ ≤ C) {m : Lp ℂ ∞ (volume : Measure E)} (hm : m =ᵐ[volume] g) :
     ‖fourierMultiplierCLM F m‖ ≤ C := by
@@ -831,8 +831,9 @@ theorem tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq [Countable ι]
   filter_upwards [hSC] with ξ h
   gcongr
 
-/-- **Concentration at a point of continuity.** If the sum `S` of the squared moduli of the
-symbols is continuous at `ξ₀`, then for every `ε > 0` some nonzero `f ∈ L²` has
+/-- **Concentration at a point of continuity.** For a countable family and nonzero `F`, if the sum
+`S` of the squared moduli of the symbols is continuous at `ξ₀`, then for every `ε > 0` some nonzero
+`f ∈ L²` has
 `|∑ᵢ ‖T_{m i} f‖₂² - S ξ₀ ‖f‖₂²| ≤ ε ‖f‖₂²`: its Fourier transform is the indicator of a ball
 around `ξ₀` on which `S` stays within `ε` of `S ξ₀`. -/
 theorem exists_ne_zero_abs_tsum_norm_fourierMultiplierCLM_sq_sub_le [Countable ι]
@@ -869,9 +870,9 @@ theorem exists_ne_zero_abs_tsum_norm_fourierMultiplierCLM_sq_sub_le [Countable �
   · have h0 : (g : E → F) ξ = 0 := hξ.trans (Set.indicator_of_notMem hB _)
     simp [h0]
 
-/-- **The lower constant is at most `S` at its points of continuity.** If
-`c ‖f‖₂² ≤ ∑ᵢ ‖T_{m i} f‖₂²` for every `f ∈ L²`, then `c ≤ S ξ₀` at every point `ξ₀` where the sum
-`S` of the squared moduli of the symbols is continuous. -/
+/-- **The lower constant is at most `S` at its points of continuity.** For a countable family and
+nonzero `F`, if `c ‖f‖₂² ≤ ∑ᵢ ‖T_{m i} f‖₂²` for every `f ∈ L²`, then `c ≤ S ξ₀` at every point
+`ξ₀` where the sum `S` of the squared moduli of the symbols is continuous. -/
 theorem le_of_forall_mul_norm_sq_le_tsum_norm_fourierMultiplierCLM_sq [Countable ι]
     [Nontrivial F] (hm : ∀ i, m i =ᵐ[volume] ψ i)
     (hS : ∀ᵐ ξ ∂(volume : Measure E), HasSum (fun i ↦ ‖ψ i ξ‖ ^ 2) (S ξ))
@@ -887,9 +888,9 @@ theorem le_of_forall_mul_norm_sq_le_tsum_norm_fourierMultiplierCLM_sq [Countable
   rw [add_mul]
   linarith [hc f, (abs_le.1 hfε).2]
 
-/-- **The upper constant is at least `S` at its points of continuity.** If
-`∑ᵢ ‖T_{m i} f‖₂² ≤ C' ‖f‖₂²` for every `f ∈ L²`, then `S ξ₀ ≤ C'` at every point `ξ₀` where the
-sum `S` of the squared moduli of the symbols is continuous. -/
+/-- **The upper constant is at least `S` at its points of continuity.** For a countable family and
+nonzero `F`, if `∑ᵢ ‖T_{m i} f‖₂² ≤ C' ‖f‖₂²` for every `f ∈ L²`, then `S ξ₀ ≤ C'` at every point
+`ξ₀` where the sum `S` of the squared moduli of the symbols is continuous. -/
 theorem le_of_forall_tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq [Countable ι]
     [Nontrivial F] (hm : ∀ i, m i =ᵐ[volume] ψ i)
     (hS : ∀ᵐ ξ ∂(volume : Measure E), HasSum (fun i ↦ ‖ψ i ξ‖ ^ 2) (S ξ))
