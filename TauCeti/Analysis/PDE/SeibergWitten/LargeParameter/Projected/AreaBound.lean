@@ -158,18 +158,13 @@ theorem eq_zero_and_norm_eq_one_of_integral_innerCovariantDerivative_add_nonpos
     (h₂ : ∫ x, cov.innerCovariantDerivative β β x ∂riemannianVolume I M +
       r / 8 * ∫ x, ‖β x‖ ^ 2 ∂riemannianVolume I M ≤ 0) (x : M) :
     β x = 0 ∧ ‖α x‖ = 1 ∧ covL α x = 0 := by
-  obtain ⟨e₁, -, e₃, e₄⟩ := norm_eq_zero_and_norm_eq_one_of_integral_norm_sq_add_nonpos
-    (α := α) (β := β) (Dα := fun x ↦ √(covL.innerCovariantDerivative α α x))
-    (Dβ := fun x ↦ √(cov.innerCovariantDerivative β β x)) (μ := riemannianVolume I M) hr
-    (by simpa only [real_inner_self_eq_norm_sq] using (ContMDiff.inner_bundle hα hα).continuous)
-    (by simpa only [real_inner_self_eq_norm_sq] using (ContMDiff.inner_bundle hβ hβ).continuous)
-    (by simpa only [norm_sqrt_innerCovariantDerivative_self_sq] using
-      (contMDiff_innerCovariantDerivative covL hα hα).continuous)
-    (by simpa only [norm_sqrt_innerCovariantDerivative_self_sq] using
-      (contMDiff_innerCovariantDerivative cov hβ hβ).continuous)
-    (by simpa only [norm_sqrt_innerCovariantDerivative_self_sq] using h₁)
-    (by simpa only [norm_sqrt_innerCovariantDerivative_self_sq] using h₂) x
-  rw [norm_eq_zero, Real.sqrt_eq_zero (covL.innerCovariantDerivative_self_nonneg α x)] at e₁
-  exact ⟨norm_eq_zero.1 e₃, e₄, (covL.innerCovariantDerivative_self_eq_zero_iff α x).1 e₁⟩
+  obtain ⟨e₁, e₂, -, e₄⟩ :=
+    cov_eq_zero_and_norm_eq_one_of_integral_innerCovariantDerivative_add_nonpos (β := β)
+      (Dβ := fun x ↦ √(cov.innerCovariantDerivative β β x)) hr hα
+      (by simpa only [real_inner_self_eq_norm_sq] using (ContMDiff.inner_bundle hβ hβ).continuous)
+      (by simpa only [norm_sqrt_innerCovariantDerivative_self_sq] using
+        (contMDiff_innerCovariantDerivative cov hβ hβ).continuous) h₁
+      (by simpa only [norm_sqrt_innerCovariantDerivative_self_sq] using h₂) x
+  exact ⟨norm_eq_zero.1 e₄, e₂, e₁⟩
 
 end TauCeti.SeibergWitten

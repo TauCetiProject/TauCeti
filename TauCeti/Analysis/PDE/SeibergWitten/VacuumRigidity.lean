@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.AreaBound
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.Parallel
 public import TauCeti.Topology.VectorBundle.Orientation.EulerClass
+import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Measure
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 
 /-!
@@ -174,9 +175,10 @@ theorem norm_eq_zero_and_norm_eq_one_and_poincarePairing_eq_zero_of_poincarePair
   have hvac := norm_eq_zero_and_norm_eq_one_of_integral_norm_sq_add_nonpos (by linarith) hα
     hβ.continuous hDα hDβ h₁ h₂
   refine ⟨hvac, ?_⟩
-  rw [← mul_integral_eq_poincarePairing o (f := fun x ↦ 1 - ‖α x‖ ^ 2 + ‖β x‖ ^ 2) hω hω' hF hFω,
-    integral_congr_ae (g := fun _ ↦ (0 : ℝ))
-    (.of_forall fun x ↦ by simp [(hvac x).2.2.1, (hvac x).2.2.2]), integral_zero, mul_zero]
+  have hωF (x : M) : alternatingFormInner (TangentSpace I x) 2 (ω.val x) (F.val x) = 0 := by
+    simpa [(hvac x).2.2.1, (hvac x).2.2.2] using hFω x
+  simp only [← SmoothForm.integral_inner_eq_poincarePairing o hF hω hω',
+    alternatingFormInner_comm (F.val _), hωF, integral_zero]
 
 /-- **At large parameter, a label of nonpositive area carries only the flat trivial vacuum.** Let
 `(V, J, ∇)` be a Hermitian line over a compact boundaryless Riemannian four-manifold `M` with
@@ -305,16 +307,8 @@ theorem cov_eq_zero_and_norm_eq_one_of_poincarePairing_kahlerTwoForm_nonpos
   obtain ⟨h₁, h₂, -⟩ := integral_innerCovariantDerivative_add_le_of_poincarePairing_kahlerTwoForm_le
     o hjo hL hr8 hcr hK hrK hα hβ hDβ hαK hW hdirac hω hFf hFω hpair
   rw [mul_zero] at h₁ h₂
-  have hvac := norm_eq_zero_and_norm_eq_one_of_integral_norm_sq_add_nonpos (α := α)
-    (Dα := fun x ↦ √(cov.innerCovariantDerivative α α x)) (by linarith)
-    (by simpa only [real_inner_self_eq_norm_sq] using (ContMDiff.inner_bundle hα hα).continuous)
-    hβ.continuous (by simpa only [cov.norm_sqrt_innerCovariantDerivative_self_sq] using
-      (cov.contMDiff_innerCovariantDerivative hα hα).continuous) hDβ
-    (by simpa only [cov.norm_sqrt_innerCovariantDerivative_self_sq] using h₁) h₂
-  intro x
-  obtain ⟨h₁, h₂, h₃, h₄⟩ := hvac x
-  rw [norm_eq_zero, Real.sqrt_eq_zero (cov.innerCovariantDerivative_self_nonneg α x)] at h₁
-  exact ⟨(cov.innerCovariantDerivative_self_eq_zero_iff α x).1 h₁, h₄, h₂, h₃⟩
+  exact cov_eq_zero_and_norm_eq_one_of_integral_innerCovariantDerivative_add_nonpos (by linarith) hα
+    hβ.continuous hDβ h₁ h₂
 
 /-- **Taubes's vacuum trivializes a Hermitian line over an almost Kähler four-manifold.** Under the
 hypotheses of

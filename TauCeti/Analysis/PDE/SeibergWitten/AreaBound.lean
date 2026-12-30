@@ -9,8 +9,8 @@ public import TauCeti.Analysis.PDE.SeibergWitten.L2Bounds
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Energy
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.KahlerIdentity
-import TauCeti.Geometry.Manifold.Riemannian.FormMetric
-import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
+import TauCeti.Analysis.PDE.SeibergWitten.ChernIdentity
+import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Measure
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 
@@ -42,7 +42,7 @@ the Hilbert–Schmidt sense.
   `⟨ω, F⟩ / 2 = (r / 8) (1 - s + t)` (the case `η = 0` of
   `TauCeti.SeibergWitten.inner_div_two_eq_of_add_hodgeStar_eq`). Integrated, `∫ ⟨ω, F⟩ vol` is
   the Poincaré pairing `⟨[F], [ω]⟩`
-  (`TauCeti.SmoothForm.integralTopForm_inner_smul_riemannianVolumeForm_eq_poincarePairing`), so
+  (`TauCeti.SmoothForm.integral_inner_eq_poincarePairing`), so
   `(r / 4) ∫ (1 - s + t) = A`.
 * **The Kähler identity** for a section of a Hermitian line on an almost Kähler manifold,
   `∫ |∇_a α|² = 2 ∫ |∂bar_a α|² + ∫ ⟨ω, F⟩ |α|²`. It follows from `|∇_a α|² = |∂_a α|² +
@@ -65,27 +65,31 @@ inequality gives `P + (r / 8) Q ≤ (4 c² / r) T`, and the Dirac bound `∫ |�
 Pointwise `(1 - s + t) s = (1 - s + t) - (1 - s)² + t (s - 1)`, so with `s - 1 ≤ K / r` the Kähler
 identity gives `T + (r / 4) S ≤ 4 c² (P + Q) + (K / 4) Q + A`. Every term but `A` on the right is
 quadratic in `β`, and the `β` bound makes their sum at most `T / 2` once `2 c² (16 c² + K) ≤ r`. The
-point is that no term linear in `β`, and no constant other than `A`, survives. The `L¹` bound
-follows from `|1 - s - t| ≤ (1 - s + t) + 2 K / r`.
+point is that no term linear in `β`, and no constant other than `A`, survives. The `L¹` bound is
+the case `η = 0` of `TauCeti.SeibergWitten.mul_integral_abs_one_sub_sub_le`.
 
 ## Main results
 
 * `TauCeti.SeibergWitten.integral_norm_sq_add_le_of_integral_one_sub_add_le`: on a finite measure
-  space, the inputs above give the three bounds, for any `A ≥ (r / 4) ∫ (1 - s + t)`.
+  space, the inputs above give the two energy bounds, for any `A ≥ (r / 4) ∫ (1 - s + t)`.
 * `TauCeti.SeibergWitten.norm_eq_zero_and_norm_eq_one_of_integral_norm_sq_add_nonpos`: if the two
   energies are at most zero, then `|∇_a α| = 0`, `|∇β| = 0`, `|β| = 0` and `|α| = 1` everywhere.
-* `TauCeti.SeibergWitten.mul_integral_eq_poincarePairing`: `(r / 4) ∫ (1 - s + t) = ⟨[F], [ω]⟩` on
-  a closed oriented Riemannian four-manifold.
 * `TauCeti.SeibergWitten.integral_norm_sq_add_le_of_poincarePairing_le`: the three bounds on a
   closed oriented Riemannian four-manifold, for any `A ≥ ⟨[F], [ω]⟩`.
 * `TauCeti.SeibergWitten.`
   `integral_innerCovariantDerivative_add_le_of_poincarePairing_kahlerTwoForm_le`: the three bounds
   for a smooth section `α` of a Hermitian line `(V, J, ∇)` with real curvature `F = i F_∇` over a
   closed almost Kähler four-manifold.
+* `TauCeti.SeibergWitten.`
+  `cov_eq_zero_and_norm_eq_one_of_integral_innerCovariantDerivative_add_nonpos`: if the two energies
+  are at most zero and `α` is a smooth section of a Riemannian bundle, then `α` is parallel of unit
+  length.
 
-The Dirac bound and the Weitzenböck inequality enter as hypotheses. They are derived from the
-equations in `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.Label` and, for the
-solutions on the twists `s_ω ⊗ E`, in
+The Dirac bound and the Weitzenböck inequality enter as hypotheses. The Weitzenböck inequality is
+derived from the projected equation in
+`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.Label`, where the Dirac bound is still
+a hypothesis. For the twists `s_ω ⊗ E`, the Dirac bound is proved in
+`TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Twist`, and all the hypotheses are verified in
 `TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Twist.AreaBound`. Only the pointwise norms of
 `β` and `∇β` enter, so these are sections of arbitrary families of seminormed groups.
 
@@ -155,25 +159,6 @@ private theorem integral_one_sub_add_mul_le (hα : Integrable (fun x ↦ ‖α x
       (sq_nonneg ‖β x‖)]
   rwa [integral_add' hR h1, integral_add hS' hβ', integral_neg, integral_const_mul] at h
 
-/-- The `L¹` bound on the defect: if `s ≤ 1 + K / r` almost everywhere, then
-`r ∫ |1 - s - t| ≤ r ∫ (1 - s + t) + 2 K μ(X)` for `s = |α|²` and `t = |β|²`. -/
-private theorem mul_integral_abs_one_sub_sub_le [IsFiniteMeasure μ] (hr : 0 < r) (hK : 0 ≤ K)
-    (hα : Integrable (fun x ↦ ‖α x‖ ^ 2) μ) (hβ : Integrable (fun x ↦ ‖β x‖ ^ 2) μ)
-    (hαK : ∀ᵐ x ∂μ, ‖α x‖ ^ 2 ≤ 1 + K / r) :
-    r * ∫ x, |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2| ∂μ ≤
-      r * ∫ x, (1 - ‖α x‖ ^ 2 + ‖β x‖ ^ 2) ∂μ + 2 * K * μ.real Set.univ := by
-  have h1 : Integrable (fun x ↦ 1 - ‖α x‖ ^ 2) μ := (integrable_const 1).sub hα
-  have h2 : Integrable (fun x ↦ 1 - ‖α x‖ ^ 2 + ‖β x‖ ^ 2) μ := h1.add hβ
-  have h : ∫ x, |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2| ∂μ ≤
-      ∫ x, ((1 - ‖α x‖ ^ 2 + ‖β x‖ ^ 2) + 2 * (K / r)) ∂μ := by
-    refine integral_mono_ae (h1.sub hβ).abs (h2.add (integrable_const _)) ?_
-    filter_upwards [hαK] with x hx
-    have : 0 ≤ K / r := by positivity
-    exact abs_le.2 ⟨by linarith, by linarith [sq_nonneg ‖β x‖]⟩
-  rw [integral_add h2 (integrable_const _), integral_const, smul_eq_mul] at h
-  calc _ ≤ r * (∫ x, (1 - ‖α x‖ ^ 2 + ‖β x‖ ^ 2) ∂μ + μ.real Set.univ * (2 * (K / r))) := by gcongr
-    _ = _ := by field_simp
-
 /-- **The energy of a large-parameter solution, on a measure space.** Let `μ` be a finite
 measure, and let `α`, `β`, `Dα`, `Dβ`, `Dbar` be sections of families of seminormed groups,
 standing for the components `α`, `β` of a normalized spinor and for `∇_a α`, `∇β`, `∂bar_a α`, with
@@ -190,8 +175,7 @@ zero, standing for `Δ|β|²`. Suppose that `8 ≤ r`, `16 c ≤ r`, `0 ≤ K` a
 Then
 
 * `∫ |∇_a α|² + (r / 2) ∫ (1 - |α|²)² ≤ 2 A`;
-* `∫ |∇β|² + (r / 8) ∫ |β|² ≤ (8 c² / r) A`;
-* `r ∫ |1 - |α|² - |β|²| ≤ 4 A + 2 K μ(X)`.
+* `∫ |∇β|² + (r / 8) ∫ |β|² ≤ (8 c² / r) A`.
 
 With `⟨ω, F⟩ = (r / 4) (1 - |α|² + |β|²)`, the last two hypotheses are the Kähler identity and the
 bound `⟨[F], [ω]⟩ ≤ A` on the Poincaré pairing. -/
@@ -208,13 +192,11 @@ theorem integral_norm_sq_add_le_of_integral_one_sub_add_le [IsFiniteMeasure μ]
       r / 4 * ∫ x, (1 - ‖α x‖ ^ 2 + ‖β x‖ ^ 2) * ‖α x‖ ^ 2 ∂μ)
     (hchern : r / 4 * ∫ x, (1 - ‖α x‖ ^ 2 + ‖β x‖ ^ 2) ∂μ ≤ 𝒜) :
     ∫ x, ‖Dα x‖ ^ 2 ∂μ + r / 2 * ∫ x, (1 - ‖α x‖ ^ 2) ^ 2 ∂μ ≤ 2 * 𝒜 ∧
-      ∫ x, ‖Dβ x‖ ^ 2 ∂μ + r / 8 * ∫ x, ‖β x‖ ^ 2 ∂μ ≤ 8 * c ^ 2 / r * 𝒜 ∧
-      r * ∫ x, |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2| ∂μ ≤ 4 * 𝒜 + 2 * K * μ.real Set.univ := by
+      ∫ x, ‖Dβ x‖ ^ 2 ∂μ + r / 8 * ∫ x, ‖β x‖ ^ 2 ∂μ ≤ 8 * c ^ 2 / r * 𝒜 := by
   have hr : 0 < r := by linarith
   have hB := integral_norm_sq_add_mul_integral_norm_sq_le_mul_integral_norm_sq hr hcr hg hg0 hDα hW
   have hZ := integral_norm_sq_le_two_mul_sq_mul_add hDβ hβ hdirac
   have hA := integral_one_sub_add_mul_le hα hβ hαK
-  have hL := mul_integral_abs_one_sub_sub_le hr hK hα hβ hαK
   set T := ∫ x, ‖Dα x‖ ^ 2 ∂μ
   set P := ∫ x, ‖Dβ x‖ ^ 2 ∂μ
   set Q := ∫ x, ‖β x‖ ^ 2 ∂μ
@@ -242,7 +224,7 @@ theorem integral_norm_sq_add_le_of_integral_one_sub_add_le [IsFiniteMeasure μ]
       _ ≤ 1 / 2 * T + 𝒜 := by gcongr
   have hTS : T + r / 2 * S ≤ 2 * 𝒜 := by linarith
   have hT𝒜 : T ≤ 2 * 𝒜 := le_trans (le_add_of_nonneg_right (by positivity)) hTS
-  refine ⟨hTS, hB.trans ?_, by linarith⟩
+  refine ⟨hTS, hB.trans ?_⟩
   calc 4 * c ^ 2 / r * T ≤ 4 * c ^ 2 / r * (2 * 𝒜) := by gcongr
     _ = 8 * c ^ 2 / r * 𝒜 := by ring
 
@@ -294,33 +276,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
-/-- `C^(⊤ + 1)` charts, needed by `TauCeti.IsSmoothForm.contMDiff_alternatingFormInner` for the
-continuity of the pointwise inner product of two smooth forms. -/
-local instance areaBound_isManifold_top_add_one :
-    IsManifold I (((⊤ : ℕ∞) : WithTop ℕ∞) + 1) M := by
-  simpa using (inferInstance : IsManifold I (⊤ : ℕ∞) M)
-
-/-- **The integrated curvature equation.** Let `M` be a compact boundaryless Riemannian
-four-manifold with orientation `o`, `ω` a closed self-dual two-form and `F` a closed two-form. If
-`⟨ω, F⟩ / 2 = (r / 8) f` at every point, then `(r / 4) ∫ f = ⟨[F], [ω]⟩`. In Taubes's equations `F`
-is the real curvature `i F_a` and `f = 1 - |α|² + |β|²`. -/
-theorem mul_integral_eq_poincarePairing (o : Manifold.Orientation I M (Fin (2 + 2)))
-    {ω F : SmoothForm I M ℝ 2} {f : M → ℝ}
-    (hω : ω ∈ compactlySupportedClosedForms I M 2) (hω' : ω ∈ SmoothForm.selfDualForms o)
-    (hF : F ∈ closedForms I M 2)
-    (hFω : ∀ x, alternatingFormInner (TangentSpace I x) 2 (ω.val x) (F.val x) / 2 =
-      r / 8 * f x) :
-    r / 4 * ∫ x, f x ∂riemannianVolume I M =
-      poincarePairing I M o (deRhamCohomology.mk I 2 ⟨F, hF⟩)
-        (compactlySupportedDeRhamCohomology.mk I 2 ⟨ω, hω⟩) := by
-  have hωF : Continuous fun x ↦ alternatingFormInner (TangentSpace I x) 2 (ω.val x) (F.val x) :=
-    (ω.isSmoothForm.contMDiff_alternatingFormInner F.isSmoothForm).continuous
-  rw [← SmoothForm.integralTopForm_inner_smul_riemannianVolumeForm_eq_poincarePairing o hF hω hω']
-  simp only [alternatingFormInner_comm (F.val _)]
-  rw [integralTopForm_smul_riemannianVolumeForm o hωF (HasCompactSupport.of_compactSpace _),
-    ← integral_const_mul]
-  exact integral_congr_ae (.of_forall fun x ↦ by linarith [hFω x])
-
 /-- **The energy of a large-parameter solution is bounded by the area of its label.** Let `M` be a
 compact boundaryless Riemannian four-manifold with orientation `o`, `ω` a closed self-dual two-form
 and `F` a closed two-form, standing for the symplectic form and for the real curvature `i F_a` of a
@@ -371,16 +326,23 @@ theorem integral_norm_sq_add_le_of_poincarePairing_le
   have hpt (x : M) : alternatingFormInner (TangentSpace I x) 2 (ω.val x) (F.val x) =
       r / 4 * (1 - ‖α x‖ ^ 2 + ‖β x‖ ^ 2) := by
     linarith [hFω x]
+  -- The `L¹` bound is Taubes's defect bound without forcing.
+  have hL := mul_integral_abs_one_sub_sub_le o (η := 0) (by linarith) hK hα hβ.continuous hαK hω hω'
+    hF (by simpa using hFω)
+  simp only [ZeroMemClass.coe_zero, Pi.zero_apply, map_zero, integral_zero, mul_zero,
+    add_zero] at hL
+  -- `(r / 4) ∫ (1 - |α|² + |β|²) = ∫ ⟨ω, F⟩` is the Poincaré pairing.
+  have hchern := SmoothForm.integral_inner_eq_poincarePairing o hF hω hω'
+  simp only [alternatingFormInner_comm (F.val _), hpt, integral_const_mul] at hchern
   simp only [hpt, mul_assoc] at hkahler
   rw [integral_const_mul] at hkahler
-  rw [riemannianTotalVolume_def]
+  refine and_assoc.1 ⟨?_, hL.trans (by linarith)⟩
   exact integral_norm_sq_add_le_of_integral_one_sub_add_le hr8 hcr hK hrK
     (continuous_laplaceBeltrami hβ).integrable_of_compactSpace
     (integral_laplaceBeltrami_eq_zero hβ (HasCompactSupport.of_compactSpace _))
     hα.integrable_of_compactSpace hβ.continuous.integrable_of_compactSpace
     hDα.integrable_of_compactSpace hDβ.integrable_of_compactSpace (.of_forall hαK)
-    (.of_forall hW) (.of_forall hdirac) hkahler
-    ((mul_integral_eq_poincarePairing o hω hω' hF hFω).trans_le hpair)
+    (.of_forall hW) (.of_forall hdirac) hkahler (hchern.trans_le hpair)
 
 /-- **The energy of a large-parameter solution on a Hermitian line over an almost Kähler
 four-manifold.** Let `M` be a compact boundaryless Riemannian four-manifold with orientation `o` and
@@ -471,6 +433,39 @@ theorem integral_innerCovariantDerivative_add_le_of_poincarePairing_kahlerTwoFor
       (fun x ↦ by simpa only [Real.norm_of_nonneg (Real.sqrt_nonneg _)] using hW x)
       (fun x ↦ by simpa only [Real.norm_of_nonneg (Real.sqrt_nonneg _)] using hdirac x)
       hω hω' _ hFω hkahler' hpair
+
+omit [I.Boundaryless] [T2Space M] in
+/-- **Zero energy is the vacuum, for a smooth section.** Let `α` be a smooth section of a Riemannian
+bundle with connection `∇` over a compact Riemannian manifold, and let `β`, `Dβ` be sections of
+families of seminormed groups with `|β|²` and `|Dβ|²` continuous. If `0 < r` and the energies
+`∫ |∇α|² + (r / 2) ∫ (1 - |α|²)²`, with the Hilbert–Schmidt norm of `∇α`, and
+`∫ |Dβ|² + (r / 8) ∫ |β|²` are at most zero, for a finite measure positive on nonempty open sets,
+then `α` is parallel of unit length, and `Dβ` and `β` vanish in norm. This is
+`TauCeti.SeibergWitten.norm_eq_zero_and_norm_eq_one_of_integral_norm_sq_add_nonpos` for
+`Dα = ∇α`. -/
+theorem cov_eq_zero_and_norm_eq_one_of_integral_innerCovariantDerivative_add_nonpos
+    {μ : Measure M} [IsFiniteMeasure μ] [μ.IsOpenPosMeasure]
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {V : M → Type*} [TopologicalSpace (TotalSpace G V)]
+    [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
+    [FiberBundle G V] [VectorBundle ℝ G V] [IsContMDiffRiemannianBundle I (⊤ : ℕ∞) G V]
+    {cov : CovariantDerivative I G V}
+    [CovariantDerivative.ContMDiffCovariantDerivative cov (⊤ : ℕ∞)]
+    {α : Π x : M, V x} {β : (x : M) → B x} {Dβ : (x : M) → F₂ x} (hr : 0 < r)
+    (hα : CMDiff (⊤ : ℕ∞) (T% α)) (hβ : Continuous fun x ↦ ‖β x‖ ^ 2)
+    (hDβ : Continuous fun x ↦ ‖Dβ x‖ ^ 2)
+    (h₁ : ∫ x, cov.innerCovariantDerivative α α x ∂μ +
+      r / 2 * ∫ x, (1 - ‖α x‖ ^ 2) ^ 2 ∂μ ≤ 0)
+    (h₂ : ∫ x, ‖Dβ x‖ ^ 2 ∂μ + r / 8 * ∫ x, ‖β x‖ ^ 2 ∂μ ≤ 0) (x : M) :
+    cov α x = 0 ∧ ‖α x‖ = 1 ∧ ‖Dβ x‖ = 0 ∧ ‖β x‖ = 0 := by
+  obtain ⟨e₁, e₂, e₃, e₄⟩ := norm_eq_zero_and_norm_eq_one_of_integral_norm_sq_add_nonpos (α := α)
+    (Dα := fun x ↦ √(cov.innerCovariantDerivative α α x)) hr
+    (by simpa only [real_inner_self_eq_norm_sq] using (ContMDiff.inner_bundle hα hα).continuous)
+    hβ (by simpa only [cov.norm_sqrt_innerCovariantDerivative_self_sq] using
+      (cov.contMDiff_innerCovariantDerivative hα hα).continuous) hDβ
+    (by simpa only [cov.norm_sqrt_innerCovariantDerivative_self_sq] using h₁) h₂ x
+  rw [norm_eq_zero, Real.sqrt_eq_zero (cov.innerCovariantDerivative_self_nonneg α x)] at e₁
+  exact ⟨(cov.innerCovariantDerivative_self_eq_zero_iff α x).1 e₁, e₄, e₂, e₃⟩
 
 end Manifold
 

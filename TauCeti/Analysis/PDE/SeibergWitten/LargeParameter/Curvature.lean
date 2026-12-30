@@ -236,14 +236,14 @@ private theorem sq_add_mul_le_sq_max_add {s b r K : ℝ} (hs : 0 ≤ s) (hb : 0 
     nlinarith
 
 /-- **The spinor defect is controlled by the `ω`-component.** If `0 ≤ t`, `0 ≤ C` and
-`s + t ≤ 1 + C / r` with `r > 0`, then `r |1 - s - t| ≤ r (1 - s + t) + 2 C`. With `s = |α|²` and
+`s ≤ 1 + C / r` with `r > 0`, then `r |1 - s - t| ≤ r (1 - s + t) + 2 C`. With `s = |α|²` and
 `t = |β|²`, the right side is the `ω`-component of the large-parameter curvature equation up to
 the constant `2 C`. -/
 theorem mul_abs_one_sub_sub_le {s t r C : ℝ} (hr : 0 < r) (hC : 0 ≤ C) (ht : 0 ≤ t)
-    (hst : s + t ≤ 1 + C / r) :
+    (hs : s ≤ 1 + C / r) :
     r * |1 - s - t| ≤ r * (1 - s + t) + 2 * C := by
-  have h : r * (s + t) ≤ r + C := by
-    calc r * (s + t) ≤ r * (1 + C / r) := mul_le_mul_of_nonneg_left hst hr.le
+  have h : r * s ≤ r + C := by
+    calc r * s ≤ r * (1 + C / r) := mul_le_mul_of_nonneg_left hs hr.le
       _ = r + C := by field_simp
   rcases abs_cases (1 - s - t) with ⟨h₁, _⟩ | ⟨h₁, _⟩ <;> rw [h₁] <;> nlinarith
 
@@ -254,7 +254,8 @@ the defect density by the `ω`-component of the curvature. -/
 theorem div_mul_abs_one_sub_sub_le_add_of_abs_sub_le {k s t r C P : ℝ} (hr : 0 < r) (hC : 0 ≤ C)
     (ht : 0 ≤ t) (hst : s + t ≤ 1 + C / r) (hk : |k / 2 - r / 8 * (1 - s + t)| ≤ P) :
     r / 4 * |1 - s - t| ≤ k + C / 2 + 2 * P := by
-  linarith [mul_abs_one_sub_sub_le hr hC ht hst, (abs_le.1 hk).1]
+  linarith [mul_abs_one_sub_sub_le hr hC ht ((le_add_of_nonneg_right ht).trans hst),
+    (abs_le.1 hk).1]
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (finrank ℝ V = 4)]
   {Q : QuadraticForm ℝ V} {o : Orientation ℝ V (Fin 4)}
