@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
 public import TauCeti.Algebra.Module.Lattice
-import TauCeti.Algebra.Algebra.Operations
 import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
@@ -33,9 +32,8 @@ maximal unramified extension `Fⁿʳ` of `F = W(k)[1/p]` with its Frobenius, `c 
 filtration on `M` itself; the de Rham lattice `Λ` replaces the Hodge filtration, which over a
 discretely valued `K` would be recovered as `Λ = Fil⁰ (B_dR ⊗ M_K)`. Gluing `M` with `Λ` produces
 a vector bundle on the Fargues–Fontaine curve, and the nonnegativity of its slopes is the
-acyclicity condition of Colmez–Nizioł. Here `A` and `B` are arbitrary rings, so the
-construction can be specialized to Mathlib's `BDeRhamPlus` and `BDeRham` once `BDeRham` is given
-an `L`-algebra structure.
+acyclicity condition of Colmez–Nizioł. Here `A` and `B` are arbitrary rings; the specialization
+to Mathlib's `BDeRhamPlus` and `BDeRham` over `ℂ_p` is `TauCeti.DeRhamPhiNModule`.
 
 The lattice recovers its ambient module after scalar extension: the map
 `B ⊗[A] Λ → B ⊗[L] M` is an isomorphism (`Submodule.rationalizationEquiv`), natural in

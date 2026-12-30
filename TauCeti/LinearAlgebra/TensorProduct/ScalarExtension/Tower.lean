@@ -28,13 +28,14 @@ Its extension to `B = B_dR` is the period comparison along which the de Rham lat
 
 ## Main definitions
 
-* `LinearEquiv.extendScalarsOfTower B ε`: the `B`-linear equivalence `B ⊗[K] D ≃ B ⊗[L] M`.
+* `LinearEquiv.baseChangeOfTower B ε`: the `B`-linear equivalence `B ⊗[K] D ≃ B ⊗[L] M`.
 
 ## Main results
 
-* `LinearEquiv.extendScalarsOfTower_rTensor`: on the image of `Ω ⊗[K] D`, it is `ε`.
-* `LinearEquiv.extendScalarsOfTower_tmul`: its value on a pure tensor `b ⊗ d`.
-* `LinearEquiv.baseChange_extendScalarsOfTower_apply`: naturality in `D` and `M`.
+* `LinearEquiv.baseChangeOfTower_rTensor`: on the image of `Ω ⊗[K] D`, it is `ε`.
+* `LinearEquiv.baseChangeOfTower_tmul`: its value on a pure tensor `b ⊗ d`.
+* `LinearEquiv.baseChangeOfTower_symm`: its inverse is the extension of `ε.symm`.
+* `LinearEquiv.baseChange_baseChangeOfTower_apply`: naturality in `D` and `M`.
 -/
 
 public section
@@ -51,7 +52,7 @@ variable {K L Ω : Type*} (B : Type*) [CommSemiring K] [CommSemiring L] [CommSem
 /-- Extend an `Ω`-linear equivalence `Ω ⊗[K] D ≃ Ω ⊗[L] M` to the `B`-linear equivalence
 `B ⊗[K] D ≃ B ⊗[L] M`, for an `Ω`-algebra `B`: extend scalars along `Ω → B` and cancel `Ω` on both
 sides. -/
-noncomputable def extendScalarsOfTower (ε : Ω ⊗[K] D ≃ₗ[Ω] Ω ⊗[L] M) :
+noncomputable def baseChangeOfTower (ε : Ω ⊗[K] D ≃ₗ[Ω] Ω ⊗[L] M) :
     B ⊗[K] D ≃ₗ[B] B ⊗[L] M :=
   (AlgebraTensorModule.cancelBaseChange K Ω B B D).symm ≪≫ₗ ε.baseChange Ω B _ _ ≪≫ₗ
     AlgebraTensorModule.cancelBaseChange L Ω B B M
@@ -60,8 +61,9 @@ variable {B}
 
 /-- On the image of `Ω ⊗[K] D` in `B ⊗[K] D`, the extension of `ε` is `ε` followed by the map
 `Ω ⊗[L] M → B ⊗[L] M`. -/
-theorem extendScalarsOfTower_rTensor (ε : Ω ⊗[K] D ≃ₗ[Ω] Ω ⊗[L] M) (z : Ω ⊗[K] D) :
-    ε.extendScalarsOfTower B ((IsScalarTower.toAlgHom K Ω B).toLinearMap.rTensor D z) =
+@[simp]
+theorem baseChangeOfTower_rTensor (ε : Ω ⊗[K] D ≃ₗ[Ω] Ω ⊗[L] M) (z : Ω ⊗[K] D) :
+    ε.baseChangeOfTower B ((IsScalarTower.toAlgHom K Ω B).toLinearMap.rTensor D z) =
       (IsScalarTower.toAlgHom L Ω B).toLinearMap.rTensor M (ε z) := by
   -- Both sides are `K`-linear in `z`; on `ω ⊗ d`, move `ω` across `B ⊗[Ω] (Ω ⊗[L] M)`.
   have hcancel (y : Ω ⊗[L] M) : AlgebraTensorModule.cancelBaseChange L Ω B B M (1 ⊗ₜ y) =
@@ -74,28 +76,36 @@ theorem extendScalarsOfTower_rTensor (ε : Ω ⊗[K] D ≃ₗ[Ω] Ω ⊗[L] M) (
   | tmul ω d =>
     have h : ε (ω ⊗ₜ[K] d) = ω • ε (1 ⊗ₜ[K] d) := by
       rw [← map_smul, smul_tmul', smul_eq_mul, mul_one]
-    rw [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, IsScalarTower.coe_toAlgHom',
-      extendScalarsOfTower, trans_apply, trans_apply,
-      AlgebraTensorModule.cancelBaseChange_symm_tmul, baseChange_tmul,
-      Algebra.algebraMap_eq_smul_one, smul_tmul, ← h, hcancel]
+    simp only [baseChangeOfTower, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply,
+      IsScalarTower.coe_toAlgHom', trans_apply, AlgebraTensorModule.cancelBaseChange_symm_tmul,
+      baseChange_tmul]
+    rw [Algebra.algebraMap_eq_smul_one, smul_tmul, ← h, hcancel]
 
 /-- The extension of `ε` on a pure tensor `b ⊗ d`: the image of `ε (1 ⊗ d)` in `B ⊗[L] M`, scaled
 by `b`. -/
-theorem extendScalarsOfTower_tmul (ε : Ω ⊗[K] D ≃ₗ[Ω] Ω ⊗[L] M) (b : B) (d : D) :
-    ε.extendScalarsOfTower B (b ⊗ₜ d) =
+@[simp]
+theorem baseChangeOfTower_tmul (ε : Ω ⊗[K] D ≃ₗ[Ω] Ω ⊗[L] M) (b : B) (d : D) :
+    ε.baseChangeOfTower B (b ⊗ₜ d) =
       b • (IsScalarTower.toAlgHom L Ω B).toLinearMap.rTensor M (ε (1 ⊗ₜ d)) := by
-  rw [← extendScalarsOfTower_rTensor, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one,
+  rw [← baseChangeOfTower_rTensor, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one,
     ← map_smul, smul_tmul', smul_eq_mul, mul_one]
+
+/-- The inverse of the extension of `ε` is the extension of `ε.symm`. -/
+@[simp]
+theorem baseChangeOfTower_symm (ε : Ω ⊗[K] D ≃ₗ[Ω] Ω ⊗[L] M) :
+    (ε.baseChangeOfTower B).symm = ε.symm.baseChangeOfTower B := by
+  rw [baseChangeOfTower, baseChangeOfTower, trans_symm, trans_symm, symm_symm, baseChange_symm,
+    trans_assoc]
 
 variable {D' M' : Type*} [AddCommMonoid D'] [Module K D'] [AddCommMonoid M'] [Module L M']
 
 /-- **Naturality.** If the scalar extensions of `f : D → D'` and `g : M → M'` to `Ω` commute with
 `ε` and `ε'`, then their scalar extensions to `B` commute with the extensions of `ε` and `ε'`. -/
-theorem baseChange_extendScalarsOfTower_apply {ε : Ω ⊗[K] D ≃ₗ[Ω] Ω ⊗[L] M}
+theorem baseChange_baseChangeOfTower_apply {ε : Ω ⊗[K] D ≃ₗ[Ω] Ω ⊗[L] M}
     {ε' : Ω ⊗[K] D' ≃ₗ[Ω] Ω ⊗[L] M'} {f : D →ₗ[K] D'} {g : M →ₗ[L] M'}
     (h : ∀ z, g.baseChange Ω (ε z) = ε' (f.baseChange Ω z)) (y : B ⊗[K] D) :
-    g.baseChange B (ε.extendScalarsOfTower B y) =
-      ε'.extendScalarsOfTower B (f.baseChange B y) := by
+    g.baseChange B (ε.baseChangeOfTower B y) =
+      ε'.baseChangeOfTower B (f.baseChange B y) := by
   have hg (w : Ω ⊗[L] M) : g.baseChange B ((IsScalarTower.toAlgHom L Ω B).toLinearMap.rTensor M w) =
       (IsScalarTower.toAlgHom L Ω B).toLinearMap.rTensor M' (g.baseChange Ω w) := by
     induction w with
@@ -104,7 +114,6 @@ theorem baseChange_extendScalarsOfTower_apply {ε : Ω ⊗[K] D ≃ₗ[Ω] Ω �
   induction y with
   | add y y' hy hy' => rw [map_add, map_add, hy, hy', map_add, map_add]
   | tmul b d =>
-    rw [extendScalarsOfTower_tmul, LinearMap.map_smul, hg, h, LinearMap.baseChange_tmul,
-      LinearMap.baseChange_tmul, extendScalarsOfTower_tmul]
+    simp only [baseChangeOfTower_tmul, LinearMap.map_smul, hg, h, LinearMap.baseChange_tmul]
 
 end LinearEquiv

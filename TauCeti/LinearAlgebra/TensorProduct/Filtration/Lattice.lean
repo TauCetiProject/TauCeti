@@ -126,9 +126,8 @@ theorem filtrationLattice_eq_of_associated {ϖ' : A} (h : Associated ϖ ϖ') :
   refine filtrationLattice_le_iff.mpr fun i x hx ↦ ?_
   -- `(a u)⁻ⁱ = u⁻ⁱ a⁻ⁱ`, where `u⁻ⁱ` is the image of a unit of `A`.
   have hu : algebraMap A B ↑u ^ (-i) = algebraMap A B ↑(u ^ (-i)) := by
-    have := Units.val_zpow_eq_zpow_val (Units.map (algebraMap A B : A →* B) u) (-i)
-    rw [← map_zpow] at this
-    exact this.symm
+    rw [← MonoidHom.coe_ofClass, ← Units.coe_map, ← Units.coe_map, map_zpow,
+      Units.val_zpow_eq_zpow_val]
   rw [map_mul, mul_zpow, mul_comm, hu, ← Algebra.smul_def, ← smul_tmul']
   exact smul_mem _ _ (zpow_neg_tmul_mem_filtrationLattice hx)
 

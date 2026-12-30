@@ -34,7 +34,7 @@ Filtered modules over `K` give such objects. Let `D` be a `K`-vector space with 
 separated decreasing filtration `F`, for example `D = M_K` for a `(φ, N, G_K)`-module `M`, and let
 `ε : PadicAlgCl p ⊗[K] D ≃ PadicAlgCl p ⊗[ℚ_p^{ur}] M` be a descent isomorphism, such as the one
 given by semilinear Galois descent for a discrete action of `G_K`. Extending `ε` to `B_dR`
-(`LinearEquiv.extendScalarsOfTower`) and transporting the de Rham lattice
+(`LinearEquiv.baseChangeOfTower`) and transporting the de Rham lattice
 `Fil⁰ (B_dR ⊗[K] D) = ∑ᵢ t⁻ⁱ B_dR⁺ ⊗ F i` gives the object
 `TauCeti.DeRhamPhiNModule.ofFilteredDescent`. The lattice does not depend on the uniformizer `t`
 of `B_dR⁺` (`TauCeti.filtrationLattice_eq_of_associated`), for instance on the choice of the
@@ -106,7 +106,7 @@ image of the de Rham lattice `Fil⁰ (B_dR ⊗[K] D)` under the extension of `ε
 is built from a chosen uniformizer of `B_dR⁺`, but it does not depend on that choice
 (`TauCeti.DeRhamPhiNModule.lattice_ofFilteredDescent`). -/
 noncomputable abbrev ofFilteredDescent : DeRhamPhiNModule.{u} p :=
-  PhiNLatticeModule.ofFiltration N hN (ε.extendScalarsOfTower (BDeRham 𝓞_ℂ_[p] p))
+  PhiNLatticeModule.ofFiltration N hN (ε.baseChangeOfTower (BDeRham 𝓞_ℂ_[p] p))
     (IsDiscreteValuationRing.exists_irreducible (BDeRhamPlus 𝓞_ℂ_[p] p)).choose_spec.ne_zero
     hF hex hsep
 
@@ -116,7 +116,7 @@ noncomputable abbrev ofFilteredDescent : DeRhamPhiNModule.{u} p :=
 theorem lattice_ofFilteredDescent {t : BDeRhamPlus 𝓞_ℂ_[p] p} (ht : Irreducible t) :
     (ofFilteredDescent N hN ε hF hex hsep).lattice =
       (filtrationLattice (BDeRham 𝓞_ℂ_[p] p) t F).map
-        ((ε.extendScalarsOfTower (BDeRham 𝓞_ℂ_[p] p)).restrictScalars
+        ((ε.baseChangeOfTower (BDeRham 𝓞_ℂ_[p] p)).restrictScalars
           (BDeRhamPlus 𝓞_ℂ_[p] p)).toLinearMap := by
   rw [PhiNLatticeModule.lattice_ofFiltration, filtrationLattice_eq_of_associated
     (IsDiscreteValuationRing.associated_of_irreducible _ ht
@@ -126,7 +126,7 @@ theorem lattice_ofFilteredDescent {t : BDeRhamPlus 𝓞_ℂ_[p] p} (ht : Irreduc
 `t⁻ⁱ ⊗ x` lies in the lattice of `ofFilteredDescent` exactly when `x ∈ F i`. -/
 theorem zpow_neg_tmul_mem_lattice_ofFilteredDescent_iff {t : BDeRhamPlus 𝓞_ℂ_[p] p}
     (ht : Irreducible t) {i : ℤ} {x : D} :
-    ε.extendScalarsOfTower (BDeRham 𝓞_ℂ_[p] p)
+    ε.baseChangeOfTower (BDeRham 𝓞_ℂ_[p] p)
         ((algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) (BDeRham 𝓞_ℂ_[p] p) t ^ (-i)) ⊗ₜ[K] x) ∈
         (ofFilteredDescent N hN ε hF hex hsep).lattice ↔
       x ∈ F i := by
@@ -150,7 +150,7 @@ noncomputable def ofFilteredDescentHom (f : M ⟶ M') (g : D →ₗ[K] D')
     (hg : ∀ i, F i ≤ (G i).comap g) :
     ofFilteredDescent N hN ε hF hex hsep ⟶ ofFilteredDescent N' hN' ε' hG hex' hsep' :=
   PhiNLatticeModule.ofFiltrationHom N hN _ _ hF hex hsep N' hN' _ hG hex' hsep' f g hn
-    (LinearEquiv.baseChange_extendScalarsOfTower_apply he) hg
+    (LinearEquiv.baseChange_baseChangeOfTower_apply he) hg
 
 @[simp]
 theorem hom_ofFilteredDescentHom (f : M ⟶ M') (g : D →ₗ[K] D')
@@ -172,7 +172,7 @@ theorem isIso_ofFilteredDescent_iff
     IsIso f ↔ Function.Bijective g ∧ ∀ i, F i = (G i).comap g :=
   PhiNLatticeModule.isIso_ofFiltration_iff
     (IsDiscreteValuationRing.exists_irreducible (BDeRhamPlus 𝓞_ℂ_[p] p)).choose_spec.not_isUnit
-    f g (LinearEquiv.baseChange_extendScalarsOfTower_apply he)
+    f g (LinearEquiv.baseChange_baseChangeOfTower_apply he)
 
 end DeRhamPhiNModule
 
