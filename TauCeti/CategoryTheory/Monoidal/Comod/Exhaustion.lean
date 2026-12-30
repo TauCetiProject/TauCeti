@@ -188,6 +188,8 @@ theorem map_comp_glueCoact {X Y : M} (f : X ⟶ Y) :
   -- The two sides now differ by the constant functor in the target of `c.ι`.
   rfl
 
+-- The body is exposed because `glue_map_hom`, `glue_obj_coact` and `glueObjIso_hom_hom` can only be
+-- stated when the underlying object of `(E.glue c).obj X` unfolds to `G.obj X`.
 /-- The functor from `M` to comodules over the point of a cocone `c` on `K`, for instance over the
 colimit, with underlying functor `G`: an object `X` lies in some `E.P j`, hence `G.obj X` is a
 comodule over `K j`, and by corestriction over `c.pt`. -/

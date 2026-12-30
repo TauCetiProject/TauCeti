@@ -29,7 +29,7 @@ constructs a functor from `M` to right `H`-comodules in `D` with underlying func
 an equivalence onto the right `H`-comodules whose underlying object comes from `A`, when
 
 * the family `P j` is indexed by a nonempty directed preorder `J`, and `H` is the colimit;
-* `ι` is strong monoidal and fully faithful, and the objects `ι.obj X` are finitely presentable in `D`;
+* `ι` is strong monoidal and fully faithful, with values `ι.obj X` finitely presentable in `D`;
 * `F` satisfies the monadicity hypotheses, on coequalizers of `F`-split pairs, on each `P j`;
 * the lineators of `F` at the objects `m j` are invertible, which is automatic when `A` is rigid;
 * the tensor product of `D` preserves colimits of shape `J` in each variable.
@@ -303,6 +303,8 @@ theorem comodExhaustion_coact {j : J} {X : M} (hX : E.comodExhaustion.P j X) :
 variable {D : Type u₃} [Category.{v₃} D] [MonoidalCategory D] (ι : A ⥤ D)
   [ι.OplaxMonoidal] [IsDirectedOrder J] (c : Cocone (E.endDual ⋙ ι.opMop.mapComon))
 
+-- The body is exposed because `toComod_map_hom` and `toComod_obj_coact` can only be stated when the
+-- underlying object of `(E.toComod ι c).obj X` unfolds to `mop (ι.obj (F.obj X))`.
 /-- The functor from `M` to right comodules in `D` over the point of a cocone `c` on the system of
 comonoids `ι.obj (E.dual j)`, for instance over its colimit. Its underlying functor is `F ⋙ ι`. -/
 @[expose]
