@@ -10,6 +10,10 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight.Tor
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Exact
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Kernel
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Diagonalizable
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Map
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
+import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
+import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
 # Quotients by finite diagonalizable subgroups of a torus
@@ -80,19 +84,10 @@ theorem mem_coinvariants_latticeKernel_iff {h : H} :
 /-- Every character `p y` of `D(X)` extends to a function on `G` invariant under `D(X ⧸ p(Y))`. -/
 theorem exists_mem_coinvariants_latticeKernel_map_eq_single (y : Y) :
     ∃ h ∈ (π.latticeKernel hπ p).coinvariants, π h = MonoidAlgebra.single (p y) 1 := by
-  let := Comodule.Corestrict (M := H) π.toCoalgHom
-  -- Restriction to `D(X)` maps the functions on `G` of weight `p y` onto those on `D(X)`.
-  have hmem : MonoidAlgebra.single (p y) (1 : R) ∈
-      Comodule.weightSpace R X (MonoidAlgebra R X) (p y) := by
-    simp [Comodule.mem_weightSpace]
-  rw [π.toCoalgHom.toComoduleHom.weightSpace_eq_map_of_surjective fun z ↦
-    (hπ z).imp fun h hh ↦ (π.toCoalgHom.toComoduleHom_apply h).trans hh] at hmem
-  obtain ⟨h, hh, hπh⟩ := hmem
-  refine ⟨h, (π.mem_coinvariants_latticeKernel_iff hπ p).mpr ?_,
-    (π.toCoalgHom.toComoduleHom_apply h).symm.trans hπh⟩
+  obtain ⟨h, hh, hπh⟩ := exists_mem_weightSpace_regular_map_eq_single π.toCoalgHom hπ (p y)
+  refine ⟨h, (π.mem_coinvariants_latticeKernel_iff hπ p).mpr ?_, hπh⟩
   -- The character `p y` is trivial on `D(X ⧸ p(Y))`.
   have hy : QuotientGroup.mk' p.range (p y) = 1 := (QuotientGroup.eq_one_iff _).mpr ⟨y, rfl⟩
-  rw [SetLike.mem_coe, ← weightSpace_eq_comoduleWeightSpace] at hh
   rw [latticeKernelMap_def, ← hy]
   exact weightSpace_le_weightSpace_mapDomainBialgHom_comp H π.toCoalgHom _ (p y) hh
 
@@ -119,42 +114,43 @@ theorem isCentral_latticeKernel (hx : ∀ i, (x i).HasConjugationWeight π (α i
 theorem mem_range_of_isNormal_latticeKernel [Nontrivial R] {x : H →ₐc[R] SymmetricAlgebra R R}
     {α : X} (hx : x.HasConjugationWeight π α) (hs : Function.Surjective x)
     (h : (π.latticeKernel hπ p).IsNormal) : α ∈ p.range := by
-  let A := CommAlgCat.of R (MonoidAlgebra R (X ⧸ p.range))
-  let N := CommHopfAlgCat.quotientPointsSubgroup H (π.latticeKernel hπ p) A
-  have hN : N.Normal := CommHopfAlgCat.quotientPointsSubgroup_normal H _ h A
-  -- Let `z` be the universal point of `D(X ⧸ p(Y))`, and `a` the value of `α` at `z`.
-  let z : HopfAlgebra.points (R := R) (H := H) A :=
-    π.mapDomain (.toConv (MonoidAlgebra.mapDomainBialgHom R (QuotientGroup.mk' p.range)).toAlgHom)
-  let a : MonoidAlgebra R (X ⧸ p.range) := MonoidAlgebra.single (α : X ⧸ p.range) 1
-  let y : Multiplicative A →* HopfAlgebra.points (R := R) (H := H) A :=
-    x.mapDomain.comp AdditiveGroup.gaPointsMulEquiv.symm.toMonoidHom
-  have hz : z ∈ N := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff H _ A z).mpr fun g hg ↦ by
-    simpa [z, mapDomain_apply] using hg
-  have hzy : z * y (.ofAdd 1) = y (.ofAdd a) * z := by
-    have := hx.mapDomain_mul_mapDomain
-      (.toConv (MonoidAlgebra.mapDomainBialgHom R (QuotientGroup.mk' p.range)).toAlgHom) (1 : A)
-    rwa [mul_one, WithConv.ofConv_toConv, show
-      (MonoidAlgebra.mapDomainBialgHom R (QuotientGroup.mk' p.range)).toAlgHom
-        (MonoidAlgebra.single α 1) = a by simp [a]] at this
-  -- The commutator `z x(1) z⁻¹ x(1)⁻¹ = x(a - 1)` lies in the normal subgroup `D(X ⧸ p(Y))`.
-  have hy : y (.ofAdd (a - 1)) ∈ N := by
-    rw [ofAdd_sub, map_div, div_eq_mul_inv, eq_mul_inv_of_mul_eq hzy.symm, mul_assoc, mul_assoc,
-      ← mul_assoc (y _)]
-    exact N.mul_mem hz (hN.conj_mem _ (N.inv_mem hz) _)
-  -- As `x` meets this subgroup trivially, the parameter `a - 1` vanishes.
-  have hone : (AdditiveGroup.gaPointsMulEquiv (R := R)).symm (.ofAdd (a - 1)) = 1 := by
-    refine CommHopfAlgCat.eq_one_of_mem_quotientPointsSubgroup_augmentation
-      (.of R (SymmetricAlgebra R R)) A ?_
-    rw [← HopfIdeal.map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top hs
-      (π.groupLikeSetSpan_quotient_latticeKernel_eq_top hπ p)]
-    refine (CommHopfAlgCat.mem_quotientPointsSubgroup_map_iff (_root_.CommHopfAlgCat.ofHom x) _ A
-      _).mpr ?_
-    rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
-    rwa [MonoidHom.comp_apply, mapDomain_apply] at hy
-  have ha : a - 1 = 0 :=
-    ofAdd_eq_one.mp ((MulEquiv.map_eq_one_iff AdditiveGroup.gaPointsMulEquiv.symm).mp hone)
-  exact (QuotientGroup.eq_one_iff _).mp (MonoidAlgebra.of_injective (R := R)
-    (by simpa [a, MonoidAlgebra.one_def] using sub_eq_zero.mp ha))
+  -- It suffices that `x` centralizes `D(X ⧸ p(Y))`, which we check on points over `B`.
+  refine (QuotientGroup.eq_one_iff α).mp <| (hx.centralizerHopfIdeal_comp_le_ker_iff hs
+    (QuotientGroup.mk' p.range)).mp <|
+      (centralizerHopfIdeal_le_ker_iff _ (.toConv x.toAlgHom)).mpr fun B _ _ φ t ↦ ?_
+  let A := CommAlgCat.of R B
+  let Z := CommHopfAlgCat.quotientPointsSubgroup H (π.latticeKernel hπ p) A
+  let U := (x.mapDomain (A := A)).range
+  have hZ : Z = ((π.latticeKernelMap p).mapDomain (A := A)).range :=
+    (congrArg (CommHopfAlgCat.quotientPointsSubgroup H · A) (π.latticeKernel_def hπ p)).trans
+      (HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range _ _ A)
+  have : Z.Normal := CommHopfAlgCat.quotientPointsSubgroup_normal H _ h A
+  -- `Z` normalizes `U`, because `D(X)` acts on `x` through `α`.
+  have hZU : Z ≤ Subgroup.normalizer (U : Set (HopfAlgebra.points (R := R) (H := H) A)) := by
+    rw [hZ, Subgroup.le_normalizer_iff]
+    rintro _ ⟨z, rfl⟩ _ ⟨a, rfl⟩
+    obtain ⟨a, rfl⟩ := AdditiveGroup.gaPointsMulEquiv.symm.surjective a
+    rw [latticeKernelMap_def, mapDomain_comp, MonoidHom.comp_apply, ← ofAdd_toAdd a,
+      hx.mapDomain_mul_mapDomain, mul_inv_cancel_right]
+    exact ⟨_, rfl⟩
+  -- `U` meets `Z` trivially, because the functions on `D(X ⧸ p(Y))` are spanned by characters.
+  have hinf : Z ⊓ U = ⊥ := by
+    refine eq_bot_iff.mpr ?_
+    rintro _ ⟨hz, a, rfl⟩
+    have ha := (CommHopfAlgCat.mem_quotientPointsSubgroup_map_iff (_root_.CommHopfAlgCat.ofHom x)
+      _ A a).mpr hz
+    rw [_root_.CommHopfAlgCat.hom_ofHom,
+      HopfIdeal.map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top hs
+        (π.groupLikeSetSpan_quotient_latticeKernel_eq_top hπ p)] at ha
+    rw [CommHopfAlgCat.eq_one_of_mem_quotientPointsSubgroup_augmentation _ A ha, map_one]
+    exact one_mem _
+  have ht : ((MonoidAlgebra.mapDomainBialgHom R (QuotientGroup.mk' p.range)).comp π).mapDomain t ∈
+      Z := by
+    rw [hZ, latticeKernelMap_def]
+    exact ⟨t, rfl⟩
+  rw [mapValue_toConv_toAlgHom]
+  exact Subgroup.mem_centralizer_iff.mp (le_centralizer_of_le_normalizer_of_inf_eq_bot hZU
+    Subgroup.le_normalizer_of_normal hinf ht) _ ⟨_, rfl⟩
 
 end Central
 
@@ -168,9 +164,10 @@ theorem isShortExact_coinvariantsι_latticeKernelMap (hI : (π.latticeKernel hπ
   faithfullyFlat := CommHopfAlgCat.faithfullyFlat_coinvariantsι_of_finite hI
   surjective := π.latticeKernelMap_surjective hπ p
   ker_eq := by
-    rw [CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_of_finite]
     ext h
-    exact (π.mem_latticeKernel hπ p).symm
+    rw [mem_ker_toAlgHom_toRingHom, _root_.CommHopfAlgCat.hom_ofHom,
+      CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_of_finite, HopfIdeal.mem_toIdeal,
+      mem_latticeKernel]
 
 include hp in
 /-- The homomorphism `D(X) → G → G ⧸ D(X ⧸ p(Y))` factors uniquely through `D(X) → D(Y)`. -/
@@ -209,8 +206,8 @@ theorem quotientTorusMap_comp_mapDomainBialgHom (hI : (π.latticeKernel hπ p).I
       CommHopfAlgCat.coinvariantsι hI ≫ _root_.CommHopfAlgCat.ofHom π :=
   (π.existsUnique_comp_mapDomainBialgHom_eq hπ p hp hI).choose_spec.1
 
-/-- `quotientTorusMap` is the only homomorphism `D(Y) → G ⧸ D(X ⧸ p(Y))` through which
-`D(X) → G → G ⧸ D(X ⧸ p(Y))` factors. -/
+/-- `quotientTorusMap` is the only homomorphism `D(Y) → G ⧸ D(X ⧸ p(Y))` whose composite with the
+homomorphism `D(X) → D(Y)` induced by `p` is `D(X) → G → G ⧸ D(X ⧸ p(Y))`. -/
 theorem eq_quotientTorusMap (hI : (π.latticeKernel hπ p).IsNormal)
     {ρ : CommHopfAlgCat.coinvariants hI ⟶ _root_.CommHopfAlgCat.of R (MonoidAlgebra R Y)}
     (hρ : ρ ≫ _root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R p) =
@@ -224,8 +221,9 @@ restriction to `D(X)` of its pullback to `G`. -/
 theorem mapDomainBialgHom_quotientTorusMap_apply (hI : (π.latticeKernel hπ p).IsNormal)
     (h : CommHopfAlgCat.coinvariants hI) :
     MonoidAlgebra.mapDomainBialgHom R p ((π.quotientTorusMap hπ p hp hI).hom h) =
-      π ((CommHopfAlgCat.coinvariantsι hI).hom h) :=
-  congrArg (fun f ↦ f.hom h) (π.quotientTorusMap_comp_mapDomainBialgHom hπ p hp hI)
+      π ((CommHopfAlgCat.coinvariantsι hI).hom h) := by
+  simpa only [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom, comp_apply] using
+    congrArg (fun f ↦ f.hom h) (π.quotientTorusMap_comp_mapDomainBialgHom hπ p hp hI)
 
 /-- **`D(Y) → G ⧸ D(X ⧸ p(Y))` is a closed immersion.** -/
 theorem quotientTorusMap_surjective (hI : (π.latticeKernel hπ p).IsNormal) :
@@ -264,10 +262,12 @@ theorem hasConjugationWeight_quotientTorusMap (hI : (π.latticeKernel hπ p).IsN
       (π.quotientTorusMap hπ p hp hI).hom β := by
   let := (CommHopfAlgCat.coinvariants hI).hopfAlgebra
   have hτ : (MonoidAlgebra.mapDomainBialgHom R p).comp (π.quotientTorusMap hπ p hp hI).hom =
-      π.comp (CommHopfAlgCat.coinvariantsι hI).hom :=
-    congrArg (·.hom) (π.quotientTorusMap_comp_mapDomainBialgHom hπ p hp hI)
+      π.comp (CommHopfAlgCat.coinvariantsι hI).hom := by
+    simpa only [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom] using
+      congrArg (·.hom) (π.quotientTorusMap_comp_mapDomainBialgHom hπ p hp hI)
   refine (hasConjugationWeight_mapDomainBialgHom_comp_iff hp).mp ?_
   rw [hτ]
+  rw [_root_.CommHopfAlgCat.hom_comp]
   exact h.comp (CommHopfAlgCat.coinvariantsι hI).hom
 
 end RootGroups

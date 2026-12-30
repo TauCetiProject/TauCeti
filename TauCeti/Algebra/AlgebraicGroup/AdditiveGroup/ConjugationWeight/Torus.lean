@@ -55,9 +55,7 @@ theorem hasConjugationWeight_mapDomainBialgHom_comp_iff {R H X Y : Type*} [CommS
     {ρ : H →ₐc[R] MonoidAlgebra R Y} {p : Y →* X} (hp : Function.Injective p) {β : Y} :
     x.HasConjugationWeight ((MonoidAlgebra.mapDomainBialgHom R p).comp ρ) (p β) ↔
       x.HasConjugationWeight ρ β := by
-  refine ⟨fun h ↦ ?_, fun h ↦ hasConjugationWeight_iff_forall.mpr fun A _ _ t a ↦ by
-    simpa [mapDomain_comp] using h.mapDomain_mul_mapDomain
-      ((MonoidAlgebra.mapDomainBialgHom R p).mapDomain t) a⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ h.mapDomainBialgHom_comp p⟩
   -- Compare the universal points after the injection `R[Y] ⊗ R[s] → R[X] ⊗ R[s]`.
   let j : MonoidAlgebra R Y ⊗[R] SymmetricAlgebra R R →ₐ[R]
       MonoidAlgebra R X ⊗[R] SymmetricAlgebra R R :=
@@ -83,8 +81,9 @@ variable {R H X : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommMonoid
 
 /-- **Triviality of the character implies centralization.** Let the diagonalizable monoid scheme
 `D(X)` normalize `x : 𝔾ₐ → G` through `α`, and let `q : X →* Y` satisfy `q α = 1`. Then `x` factors
-through the centralizer of `D(Y) → D(X) → G`. For instance, a root group centralizes the subgroups
-of a split torus on which its root is trivial. -/
+through the centralizer of `D(Y) → D(X) → G`. For instance, if `D(X)` is a split torus
+and `D(Y)` is the diagonalizable subgroup given by a quotient `Y` of its character group, a root
+group centralizes `D(Y)` when its root is trivial in `Y`. -/
 theorem HasConjugationWeight.centralizerHopfIdeal_comp_le_ker (h : x.HasConjugationWeight π α)
     {Y : Type*} [CommMonoid Y] {q : X →* Y} (hq : q α = 1) :
     (centralizerHopfIdeal ((MonoidAlgebra.mapDomainBialgHom R q).comp π)).toIdeal ≤
@@ -97,8 +96,9 @@ theorem HasConjugationWeight.centralizerHopfIdeal_comp_le_ker (h : x.HasConjugat
 /-- **Centralization is triviality of the character.** Let the base ring be nonzero, let the
 diagonalizable monoid scheme `D(X)` normalize the closed immersion `x : 𝔾ₐ → G` through `α`, and let
 `q : X →* Y`. Then `x` factors through the centralizer of `D(Y) → D(X) → G` exactly when `q α = 1`,
-that is, when the pullback of `α` to `D(Y)` is trivial. For instance, this decides which subgroups
-of a split torus a root group centralizes. -/
+that is, when the pullback of `α` to `D(Y)` is trivial. For instance, this decides which of the
+diagonalizable subgroups of a split torus `D(X)` given by quotients `Y` of `X` a root group
+centralizes. -/
 theorem HasConjugationWeight.centralizerHopfIdeal_comp_le_ker_iff [Nontrivial R]
     (h : x.HasConjugationWeight π α) (hx : Function.Surjective x)
     {Y : Type*} [CommMonoid Y] (q : X →* Y) :

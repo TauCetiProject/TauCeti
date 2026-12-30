@@ -28,6 +28,9 @@ the regular representation are then finite in number, and with `x` all powers of
 
 ## Main results
 
+* `TauCeti.DiagonalizableGroup.exists_mem_weightSpace_regular_map_eq_single`: every index `x` lifts
+  to a vector of weight `x` in the regular comodule when the coalgebra morphism to `R[X]` is
+  surjective.
 * `TauCeti.DiagonalizableGroup.weightSpace_regular_ne_bot`: every index occurs as a weight of the
   regular comodule when the coalgebra morphism to `R[X]` is surjective.
 * `TauCeti.DiagonalizableGroup.eq_of_forall_weightSpace_self_eq`: a coalgebra morphism to `R[X]` is
@@ -47,25 +50,36 @@ namespace TauCeti.DiagonalizableGroup
 variable {R C X : Type*} [CommSemiring R] [Nontrivial R] [AddCommMonoid C] [Module R C]
   [Coalgebra R C]
 
+omit [Nontrivial R] in
+/-- **Every index lifts to a weight vector of the regular comodule.** If the coalgebra morphism
+`π : C → R[X]` is surjective, every `x` is the image under `π` of a vector of weight `x` in the
+regular comodule of `C`. For a closed diagonalizable subgroup `D(X)` of an affine group `G`, every
+character `x` of `D(X)` extends to a function on `G` of weight `x`. -/
+theorem exists_mem_weightSpace_regular_map_eq_single (π : C →ₗc[R] MonoidAlgebra R X)
+    (hπ : Function.Surjective π) (x : X) :
+    ∃ c ∈ weightSpace C π x, π c = MonoidAlgebra.single x 1 := by
+  let _ : Comodule R (MonoidAlgebra R X) C := Comodule.Corestrict (M := C) π
+  -- `π` maps the weight space of `x` onto the weight space of `x` in the regular comodule of
+  -- `R[X]`, which contains the monomial of `x`.
+  have hx : MonoidAlgebra.single x (1 : R) ∈
+      Comodule.weightSpace R X (MonoidAlgebra R X) x := by
+    simp [Comodule.mem_weightSpace]
+  rw [π.toComoduleHom.weightSpace_eq_map_of_surjective
+    (fun y ↦ (hπ y).imp fun c hc ↦ (π.toComoduleHom_apply c).trans hc) x] at hx
+  obtain ⟨c, hc, hπc⟩ := hx
+  rw [SetLike.mem_coe, ← weightSpace_eq_comoduleWeightSpace] at hc
+  exact ⟨c, hc, (π.toComoduleHom_apply c).symm.trans hπc⟩
+
 /-- **Every index is a weight of the regular comodule.** If the coalgebra morphism `π : C → R[X]`
 is surjective, the regular comodule of `C` has a nonzero vector of weight `x` for every `x`. For a
 closed diagonalizable subgroup `D(X)` of an affine group `G`, every character of `D(X)` occurs as a
 weight of the functions on `G`. -/
 theorem weightSpace_regular_ne_bot (π : C →ₗc[R] MonoidAlgebra R X)
     (hπ : Function.Surjective π) (x : X) : weightSpace C π x ≠ ⊥ := by
-  let _ : Comodule R (MonoidAlgebra R X) C := Comodule.Corestrict (M := C) π
-  -- `π` maps the weight space of `x` onto the weight space of `x` in the regular comodule of
-  -- `R[X]`, which contains the monomial of `x`.
-  have h := π.toComoduleHom.weightSpace_eq_map_of_surjective
-    (fun y ↦ (hπ y).imp fun c hc ↦ (π.toComoduleHom_apply c).trans hc) x
-  intro hbot
-  rw [weightSpace_eq_comoduleWeightSpace] at hbot
-  rw [hbot, Submodule.map_bot] at h
-  have hx : MonoidAlgebra.single x (1 : R) ∈
-      Comodule.weightSpace R X (MonoidAlgebra R X) x := by
-    simp [Comodule.mem_weightSpace]
-  rw [h, Submodule.mem_bot, MonoidAlgebra.single_eq_zero] at hx
-  exact one_ne_zero hx
+  obtain ⟨c, hc, hπc⟩ := exists_mem_weightSpace_regular_map_eq_single π hπ x
+  refine (Submodule.ne_bot_iff _).mpr ⟨c, hc, ?_⟩
+  rintro rfl
+  exact one_ne_zero (MonoidAlgebra.single_eq_zero.mp (hπc.symm.trans (map_zero π)))
 
 omit [Nontrivial R] in
 /-- **A coalgebra morphism to `R[X]` is determined by the weights of the regular comodule.** For an

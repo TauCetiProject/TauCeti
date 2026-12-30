@@ -120,7 +120,18 @@ theorem hopfIdeal_eq_bot_of_forall_le_ker_rootSubgroupCoordinateMap
     (hneg : ∀ i, J.toIdeal ≤ RingHom.ker (D.rootSubgroupCoordinateMap
       ((t.simplyConnectedRootDatum ht).reflectionPerm
         (t.simpleIndex ht i) (t.simpleIndex ht i))).hom.toAlgHom.toRingHom) : J = ⊥ := by
-  -- The inverse image of `J` in the functions on `GLₙ` is killed by the simple root subgroups.
+  -- If `J` is killed by a root subgroup, then so is its inverse image in the functions on `GLₙ`.
+  have hker (γ : Fin t.numRoots)
+      (hγ : J.toIdeal ≤ RingHom.ker (D.rootSubgroupCoordinateMap γ).hom.toAlgHom.toRingHom) :
+      (J.comapOfSurjective (CommHopfAlgCat.mkQuotient _ _).hom
+        (CommHopfAlgCat.mkQuotient_surjective _ _)).toIdeal ≤ RingHom.ker
+          (CommHopfAlgCat.mkQuotient _ _ ≫ D.rootSubgroupCoordinateMap γ).hom.toAlgHom.toRingHom := by
+    intro y hy
+    have hy' := hγ (HopfIdeal.mem_toIdeal.mpr
+      (HopfIdeal.mem_comapOfSurjective.mp (HopfIdeal.mem_toIdeal.mp hy)))
+    rw [BialgHom.mem_ker_toAlgHom_toRingHom] at hy' ⊢
+    rwa [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
+  -- The simple root subgroups kill `J`, and they generate `G_D` inside `GLₙ`.
   have h : J.comapOfSurjective (CommHopfAlgCat.mkQuotient _ _).hom
       (CommHopfAlgCat.mkQuotient_surjective _ _) ≤ _ :=
     (le_kostantGeneratedDefiningIdeal_iff (t.lieBasis ht).rootGenerator (t.lieBasis ht).h
@@ -128,11 +139,11 @@ theorem hopfIdeal_eq_bot_of_forall_le_ker_rootSubgroupCoordinateMap
       D.isNilpotent_representation_rootGenerator D.basis _).mpr ?_
   · rw [← D.toralDefiningIdeal_eq_generated] at h
     exact CommHopfAlgCat.eq_bot_of_comapOfSurjective_le J h
-  · rintro (i | i) y hy
+  · rintro (i | i)
     · rw [← D.mkQuotient_comp_rootSubgroupCoordinateMap_simpleIndex]
-      exact hpos i (HopfIdeal.mem_comapOfSurjective.mp hy)
+      exact hker _ (hpos i)
     · rw [← D.mkQuotient_comp_rootSubgroupCoordinateMap_reflectionPerm_simpleIndex]
-      exact hneg i (HopfIdeal.mem_comapOfSurjective.mp hy)
+      exact hker _ (hneg i)
 
 end
 

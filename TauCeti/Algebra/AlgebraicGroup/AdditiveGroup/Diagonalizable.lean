@@ -91,8 +91,10 @@ theorem map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top {H : Type*} [Com
     (hI : Subcoalgebra.groupLikeSetSpan (R := R) (C := H ⧸ I.toIdeal) Set.univ = ⊤) :
     I.map x = augmentation R (SymmetricAlgebra R R) := by
   let g := (Bialgebra.Quotient.mkBialgHom (R := R) (I.map x).toIdeal).comp x
-  have hg : I.toIdeal ≤ RingHom.ker g.toAlgHom.toRingHom := fun y hy ↦
-    Ideal.Quotient.eq_zero_iff_mem.mpr (mem_map_of_mem x hy)
+  have hg : I.toIdeal ≤ RingHom.ker g.toAlgHom.toRingHom := fun y hy ↦ by
+    rw [BialgHom.mem_ker_toAlgHom_toRingHom, BialgHom.comp_apply,
+      Bialgebra.Quotient.mkBialgHom_apply, Ideal.Quotient.eq_zero_iff_mem]
+    exact mem_map_of_mem x hy
   let f := Bialgebra.Quotient.liftBialgHom I.toIdeal g hg
   have hf : Function.Surjective f := by
     refine .of_comp (g := Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal) ?_

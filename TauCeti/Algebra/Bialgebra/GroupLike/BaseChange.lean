@@ -40,7 +40,8 @@ characters. No finite-generation, smoothness, or characteristic hypothesis is ne
   spanning, torsion-free, and connected-spectrum hypotheses.
 * `TauCeti.groupLikeBaseChangeEquiv`: the resulting multiplicative equivalence.
 * `Bialgebra.IsPrimitiveElem.one_tmul_eq_zero_of_groupLikeSetSpan_eq_top`: a primitive element of a
-  bialgebra spanned by its group-like elements vanishes after extension of scalars to a field.
+  bialgebra spanned by its group-like elements vanishes after extension of scalars to a field, or
+  to a domain over which the extended bialgebra is torsion-free.
 
 ## References
 
@@ -110,11 +111,13 @@ theorem span_groupLike_eq_top_of_surjective {R K A : Type*} [CommRing R] [CommRi
   simpa only [Submodule.baseChange_top] using hp
 
 /-- A primitive element of a bialgebra spanned by its group-like elements vanishes after extension
-of scalars to any field. -/
+of scalars to a domain over which the extended bialgebra is torsion-free, for instance to any
+field. -/
 theorem _root_.Bialgebra.IsPrimitiveElem.one_tmul_eq_zero_of_groupLikeSetSpan_eq_top {a : A}
     (ha : Bialgebra.IsPrimitiveElem R a)
     (h : Subcoalgebra.groupLikeSetSpan (R := R) (C := A) Set.univ = ⊤)
-    (F : Type*) [Field F] [Algebra R F] : (1 : F) ⊗ₜ[R] a = 0 := by
+    (F : Type*) [CommRing F] [IsDomain F] [Algebra R F] [Module.IsTorsionFree F (F ⊗[R] A)] :
+    (1 : F) ⊗ₜ[R] a = 0 := by
   have hF : Subcoalgebra.groupLikeSetSpan (R := F) (C := F ⊗[R] A) Set.univ = ⊤ := by
     rw [Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top] at h ⊢
     rw [eq_top_iff, ← span_one_tmul_eq_top (A := F) h]

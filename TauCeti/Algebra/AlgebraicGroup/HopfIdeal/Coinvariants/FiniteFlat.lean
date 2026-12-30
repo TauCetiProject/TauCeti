@@ -79,7 +79,30 @@ universe u v w
 namespace HopfIdeal
 
 variable {R : Type u} [CommRing R] {H : Type v} [CommRing H] [HopfAlgebra R H]
-  (I : HopfIdeal R H) [Module.Finite R (H ⧸ I.toIdeal)] [Module.Projective R (H ⧸ I.toIdeal)]
+  (I : HopfIdeal R H)
+
+section Flat
+
+variable [Module.Flat R H] [Module.FaithfullyFlat I.coinvariants H]
+
+/-- If `G` is flat over the base and faithfully flat over `G ⧸ N`, for instance because `N` is
+finite locally free, then `G ⧸ N` is flat over the base. -/
+instance flat_coinvariants : Module.Flat R I.coinvariants :=
+  .of_faithfullyFlat_of_flat R I.coinvariants H
+
+/-- If `G` is flat over the base and faithfully flat over `G ⧸ N`, then the invariant functions are
+a pure submodule of the functions on `G`. If `N` is normal, then this and `flat_coinvariants` make
+them a Hopf subalgebra (`TauCeti.HopfIdeal.IsNormal.isHopfSubalgebra_coinvariants`). -/
+instance flat_quotient_coinvariants :
+    Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants) := by
+  rw [← Submodule.isPure_subtype_iff_flat]
+  have h : (algebraMap I.coinvariants H).IsPure :=
+    (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance).isPure
+  exact (RingHom.isPure_algebraMap_iff.mp h).restrictScalars
+
+end Flat
+
+variable [Module.Finite R (H ⧸ I.toIdeal)] [Module.Projective R (H ⧸ I.toIdeal)]
 
 /-- **`G` is faithfully flat over `G ⧸ N`** when `N` is finite locally free: `H` is a faithfully
 flat module over the functions invariant under `N`. -/
@@ -130,27 +153,6 @@ of finite presentation over the base. -/
 instance finitePresentation_coinvariants [Algebra.FinitePresentation R H] :
     Algebra.FinitePresentation R I.coinvariants :=
   .of_finite_projective_of_faithfullyFlat (B := H)
-
-section Flat
-
-variable [Module.Flat R H]
-
-/-- If `G` is flat over the base and `N` is finite locally free, then `G ⧸ N` is flat over the
-base. -/
-instance flat_coinvariants : Module.Flat R I.coinvariants :=
-  .of_faithfullyFlat_of_flat R I.coinvariants H
-
-/-- The invariant functions are a pure submodule of the functions on `G`. If `N` is normal, then
-this and `flat_coinvariants` make them a Hopf subalgebra
-(`TauCeti.HopfIdeal.IsNormal.isHopfSubalgebra_coinvariants`). -/
-instance flat_quotient_coinvariants :
-    Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants) := by
-  rw [← Submodule.isPure_subtype_iff_flat]
-  have h : (algebraMap I.coinvariants H).IsPure :=
-    (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance).isPure
-  exact (RingHom.isPure_algebraMap_iff.mp h).restrictScalars
-
-end Flat
 
 end HopfIdeal
 
