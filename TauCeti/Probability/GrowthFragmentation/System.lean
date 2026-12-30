@@ -40,6 +40,11 @@ of daughters that are never born, whose initial size `0` makes them start a fres
 
 * `TauCeti.GrowthFragmentation.existsUnique_system`: for every Markov kernel `P` of cell laws,
   there is exactly one Markov kernel `S` of system laws satisfying the branching recursion.
+* `TauCeti.GrowthFragmentation.map_eval_nil_graftLaw`,
+  `TauCeti.GrowthFragmentation.map_subtrees_graftLaw`: the laws of the root path and of the subtrees
+  under `graftLaw S w`.
+* `TauCeti.GrowthFragmentation.isSystem_iff`: the branching recursion as the identity of measures
+  `S x = (P x).bind (graftLaw S)`.
 * `TauCeti.GrowthFragmentation.IsSystem.map_eval_nil`: under `S x` the root path has law `P x`.
 
 ## Implementation notes
@@ -149,50 +154,34 @@ instance (S : Kernel ℝ≥0 (Address → Cadlag ℝ)) [IsMarkovKernel S] (w : C
   unfold graftLaw
   infer_instance
 
-/-- The product of the system laws of the daughters depends measurably on the root path. Where some
-`S (daughter w j)` is not a probability measure, the product is `0`. -/
-private theorem measurable_infinitePi_daughter (S : Kernel ℝ≥0 (Address → Cadlag ℝ)) :
-    Measurable fun w ↦ Measure.infinitePi fun j ↦ S (daughter w j) := by
-  have hd (j : ℕ) : Measurable fun w ↦ S (daughter w j) :=
-    S.measurable.comp ((measurable_pi_apply j).comp measurable_daughter)
-  have hs : MeasurableSet {w | ∀ j, IsProbabilityMeasure (S (daughter w j))} := by
-    simp_rw [isProbabilityMeasure_iff, ofPred_forall]
-    exact .iInter fun j ↦
-      (Measure.measurable_coe .univ).comp (hd j) (measurableSet_singleton 1)
-  refine measurable_of_restrict_of_restrict_compl hs ?_ ?_
-  · exact TauCeti.MeasureTheory.measurable_infinitePi.comp
-      (f := fun (w : {w | ∀ j, IsProbabilityMeasure (S (daughter w j))}) j ↦
-        (⟨S (daughter w.val j), w.property j⟩ : ProbabilityMeasure _)) <|
-      Measurable.of_eval fun j ↦ ((hd j).comp measurable_subtypeVal).subtype_mk
-  · convert measurable_const (a := (0 : Measure (ℕ → Address → Cadlag ℝ))) using 1
-    exact funext fun w ↦
-      TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure w.property
+/-- The root value of the grafted field is the root path. -/
+@[simp]
+theorem map_eval_nil_graftLaw (S : Kernel ℝ≥0 (Address → Cadlag ℝ)) [IsMarkovKernel S]
+    (w : Cadlag ℝ) :
+    (graftLaw S w).map (fun X : Address → Cadlag ℝ ↦ X []) = Measure.dirac w := by
+  have hw : Measurable (graft w) := measurable_graft.comp measurable_prodMk_left
+  rw [graftLaw_def, Measure.map_map (measurable_pi_apply _) hw]
+  simp [Function.comp_def]
 
-/-- The kernel sending a root path to the law of the independent subtrees below it. -/
-private noncomputable def subtreesKernel (S : Kernel ℝ≥0 (Address → Cadlag ℝ)) :
-    Kernel (Cadlag ℝ) (ℕ → Address → Cadlag ℝ) where
-  toFun w := Measure.infinitePi fun j ↦ S (daughter w j)
-  measurable' := measurable_infinitePi_daughter S
+/-- The subtrees of the grafted field below the letters are independent, with laws
+`S (daughter w j)`. -/
+@[simp]
+theorem map_subtrees_graftLaw (S : Kernel ℝ≥0 (Address → Cadlag ℝ)) (w : Cadlag ℝ) :
+    (graftLaw S w).map (fun X j u ↦ X (j :: u)) =
+      Measure.infinitePi fun j ↦ S (daughter w j) := by
+  have hw : Measurable (graft w) := measurable_graft.comp measurable_prodMk_left
+  rw [graftLaw_def, Measure.map_map (by fun_prop) hw]
+  simp [Function.comp_def]
 
-private theorem subtreesKernel_apply (S : Kernel ℝ≥0 (Address → Cadlag ℝ)) (w : Cadlag ℝ) :
-    subtreesKernel S w = Measure.infinitePi fun j ↦ S (daughter w j) := rfl
-
-private theorem isFiniteKernel_subtreesKernel (S : Kernel ℝ≥0 (Address → Cadlag ℝ)) :
-    IsFiniteKernel (subtreesKernel S) := by
-  refine ⟨1, ENNReal.one_lt_top, fun w ↦ ?_⟩
-  rw [subtreesKernel_apply]
-  by_cases h : ∀ j, IsProbabilityMeasure (S (daughter w j))
-  · exact prob_le_one
-  · simp [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure h]
-
-/-- The probability that the grafted field lies in a given measurable set is a measurable function
-of the root path. -/
-theorem measurable_graftLaw_apply (S : Kernel ℝ≥0 (Address → Cadlag ℝ))
-    {B : Set (Address → Cadlag ℝ)} (hB : MeasurableSet B) :
-    Measurable fun w ↦ graftLaw S w B := by
-  have := isFiniteKernel_subtreesKernel S
-  have h := Kernel.measurable_kernel_prodMk_left (κ := subtreesKernel S) (measurable_graft hB)
-  simpa only [graftLaw_apply S _ hB, subtreesKernel_apply, preimage_preimage] using h
+/-- The law of the grafted field depends measurably on the root path. -/
+@[fun_prop]
+theorem measurable_graftLaw (S : Kernel ℝ≥0 (Address → Cadlag ℝ)) : Measurable (graftLaw S) := by
+  refine Measure.measurable_of_measurable_coe _ fun B hB ↦ ?_
+  have h := Kernel.measurable_kernel_prodMk_left
+    (κ := Kernel.infinitePi fun j ↦ S.comap (fun w ↦ daughter w j)
+      ((measurable_pi_apply j).comp measurable_daughter)) (measurable_graft hB)
+  simpa only [graftLaw_apply S _ hB, Kernel.infinitePi_apply, Kernel.comap_apply,
+    preimage_preimage] using h
 
 /-! ### The branching recursion -/
 
@@ -207,16 +196,21 @@ structure IsSystem (P : Kernel ℝ≥0 (Cadlag ℝ)) (S : Kernel ℝ≥0 (Addres
 
 variable {P : Kernel ℝ≥0 (Cadlag ℝ)} {S S' : Kernel ℝ≥0 (Address → Cadlag ℝ)}
 
+/-- The branching recursion as an identity of measures: `S x` is the mixture of the laws
+`graftLaw S w` over the root path `w` of law `P x`. -/
+theorem isSystem_iff : IsSystem P S ↔ ∀ x, S x = (P x).bind (graftLaw S) := by
+  refine ⟨fun h x ↦ ?_, fun h ↦ ⟨fun x B hB ↦ ?_⟩⟩
+  · ext B hB
+    rw [h.apply_eq x B hB, Measure.bind_apply hB (measurable_graftLaw S).aemeasurable]
+  · rw [h x, Measure.bind_apply hB (measurable_graftLaw S).aemeasurable]
+
 /-- Under a system law, the root path has the law of a single cell. -/
 theorem IsSystem.map_eval_nil [IsMarkovKernel S] (hS : IsSystem P S) (x : ℝ≥0) :
     (S x).map (fun X : Address → Cadlag ℝ ↦ X []) = P x := by
-  ext A hA
-  have hX : Measurable fun X : Address → Cadlag ℝ ↦ X [] := measurable_pi_apply _
-  have hA' : MeasurableSet ((fun X : Address → Cadlag ℝ ↦ X []) ⁻¹' A) := hX hA
-  rw [Measure.map_apply hX hA, hS.apply_eq x _ hA', ← lintegral_indicator_one hA]
-  refine lintegral_congr fun w ↦ ?_
-  rw [graftLaw_apply S w hA']
-  by_cases hw : w ∈ A <;> simp [preimage, hw]
+  rw [isSystem_iff.1 hS x, Measure.map_bind (measurable_graftLaw S).aemeasurable
+    (measurable_pi_apply _).aemeasurable]
+  simp_rw [map_eval_nil_graftLaw]
+  exact Measure.bind_dirac
 
 /-- Two system laws give the same probability to every box of paths over addresses of length less
 than `n`. -/
@@ -359,7 +353,6 @@ private theorem isSystem_fieldKernel {f : ℝ≥0 → unitInterval → Cadlag �
       Measurable.of_eval fun v ↦ measurable_pi_apply (j :: v))
   have hcomp : field f x = Ψ ∘ fun U ↦ (U [], fun j v ↦ U (j :: v)) :=
     funext fun U ↦ field_eq_graft f x U
-  have := isMarkovKernel_fieldKernel hf
   rw [fieldKernel_apply hf, Measure.map_apply hFx hB, hcomp,
     preimage_comp, ← Measure.map_apply hsplit (hΨ hB),
     TauCeti.MeasureTheory.Measure.infinitePi_map_eval_prod_sigma_of_injective
@@ -369,7 +362,9 @@ private theorem isSystem_fieldKernel {f : ℝ≥0 → unitInterval → Cadlag �
     Measure.prod_apply (hΨ hB)]
   -- The section of `Ψ ⁻¹' B` at the root variable `a` is the set of the previous lemma.
   refine (lintegral_congr fun a ↦ infinitePi_preimage_field hf (f x a) hB).trans ?_
-  rw [← lintegral_map (measurable_graftLaw_apply _ hB) hfx, hfP]
+  have hG : Measurable fun w ↦ graftLaw (fieldKernel f) w B :=
+    (Measure.measurable_coe hB).comp (measurable_graftLaw _)
+  rw [← lintegral_map hG hfx, hfP]
 
 /-- For every Markov kernel of cell laws there is a Markov kernel of system laws satisfying the
 branching recursion. -/
