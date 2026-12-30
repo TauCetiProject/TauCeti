@@ -66,14 +66,14 @@ form in which the disc is read in a chart of an almost complex manifold.
 
 ## Main results
 
-* `TauCeti.IsNearLinearDiscFamily`: a family of maps `u_ξ` through `0`, indexed by first jets
+* `TauCeti.IsNearLinearDiscFamily`: a family of maps `u_ξ` through `0`, indexed by vectors
   `‖ξ‖ ≤ 1`, that are close to the complex lines `w ↦ w ξ` in `C¹`, together with their
   dependence on `ξ`.
-* `TauCeti.norm_sub_add_mul_norm_sub_le_mul_norm_sub`: the pencil of discs through `0` with first
-  jets `(ξ₀ + s η) / 2` is antilipschitz in `(s, z)` on `ρ ≤ |z| < ε`.
-* `TauCeti.IsNearLinearDiscFamily.exists_ne_zero_forall_norm_le_of_mem`: in a family of discs close
-  to the complex lines, one with nonzero first jet `‖ξ‖ < 1` meets `Z` in countably many points and
-  misses it on an annulus.
+* `TauCeti.norm_sub_add_mul_norm_sub_le_mul_norm_sub`: the pencil of the maps `u_ξ` of such a
+  family with parameters `ξ = (ξ₀ + s η) / 2` is antilipschitz in `(s, z)` on `ρ ≤ |z| < ε`.
+* `TauCeti.IsNearLinearDiscFamily.exists_ne_zero_forall_norm_le_of_mem`: in such a family, some
+  `u_ξ` with nonzero parameter `‖ξ‖ < 1` meets `Z` in countably many points and misses it on an
+  annulus.
 * `TauCeti.exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem`: a nonconstant
   `J`-holomorphic disc through `0` whose preimage of a set `Z` of finite two-dimensional Hausdorff
   measure near `0` is countable and lies in a closed disc of radius less than `1`.
@@ -98,7 +98,7 @@ namespace TauCeti
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
 
-/-- The first jets `(ξ₀ + s η) / 2` of the pencil have norm less than `1` for unit `ξ₀, η` and
+/-- The parameters `(ξ₀ + s η) / 2` of the pencil have norm less than `1` for unit `ξ₀, η` and
 `|s| < 1/2`. -/
 private theorem norm_two_inv_smul_add_smul_lt {ξ₀ η : F} (h₀ : ‖ξ₀‖ = 1) (hη : ‖η‖ = 1) {s : ℂ}
     (hs : ‖s‖ < 2⁻¹) : ‖(2⁻¹ : ℂ) • (ξ₀ + s • η)‖ < 1 := by
@@ -106,13 +106,14 @@ private theorem norm_two_inv_smul_add_smul_lt {ξ₀ η : F} (h₀ : ‖ξ₀‖
   have := (norm_add_le ξ₀ (s • η)).trans_eq (by rw [norm_smul, h₀, hη, mul_one])
   linarith
 
-/-- A family of maps `u_ξ : ℂ → F`, indexed by first jets `‖ξ‖ ≤ 1`, that are close to the complex
+/-- A family of maps `u_ξ : ℂ → F`, indexed by vectors `‖ξ‖ ≤ 1`, that are close to the complex
 lines `w ↦ w ξ` on the disc of radius `ε`: each `u_ξ` is differentiable there and passes through
-`0`, its derivative is within `κ` of the derivative of `w ↦ w ξ`, and its dependence on the first
-jet is close to that of the complex lines, in that `Du_ξ - Du_{ξ'}` is within `‖ξ - ξ'‖ / 8` of
-the derivative of `w ↦ w (ξ - ξ')`. The `J`-holomorphic discs of
+`0`, its derivative is within `κ` of the derivative of `w ↦ w ξ`, and its dependence on `ξ` is
+close to that of the complex lines, in that `Du_ξ - Du_{ξ'}` is within `‖ξ - ξ'‖ / 8` of the
+derivative of `w ↦ w (ξ - ξ')`. The parameter `ξ` need not be the first jet of `u_ξ` at `0`, which
+is only within `κ` of it. The `J`-holomorphic discs of
 `TauCeti.exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_and_apply_smul_eq`
-form such a family. -/
+form such a family, and have first jet `ξ`. -/
 structure IsNearLinearDiscFamily (u : F → ℂ → F) (ε κ : ℝ) : Prop where
   /-- Each `u_ξ` is differentiable on the disc of radius `ε`. -/
   differentiableOn : ∀ ξ : F, ‖ξ‖ ≤ 1 → DifferentiableOn ℝ (u ξ) (ball 0 ε)
@@ -183,7 +184,7 @@ variable {u : F → ℂ → F} {ε κ : ℝ}
 /-- **The pencil of discs through `0` is antilipschitz away from `0`.** Let `ξ₀, η` be orthonormal
 and let `u_ξ`, for `‖ξ‖ ≤ 1`, be a family of maps through `0` on the disc of radius `ε` close to the
 complex lines (`TauCeti.IsNearLinearDiscFamily`): differentiable, with derivatives within
-`κ ≤ 1 / 16` of those of the complex lines `w ↦ w ξ`, and with first-jet dependence within
+`κ ≤ 1 / 16` of those of the complex lines `w ↦ w ξ`, and with dependence on `ξ` within
 `‖ξ - ξ'‖ / 8` of that of the complex lines. Then the pencil `(s, z) ↦ u_{ξ(s)}(z)` with
 `ξ(s) = (ξ₀ + s η) / 2` satisfies, for `|s|, |s'| < 1/2`, `z, z'` in the disc of radius `ε` and
 `ρ ≤ |z|`,
@@ -202,7 +203,7 @@ theorem norm_sub_add_mul_norm_sub_le_mul_norm_sub {ξ₀ η : F} (h₀ : ‖ξ�
   have hξξ : ξ - ξ' = (2⁻¹ * (s - s')) • η := by simp only [ξ, ξ', mul_smul]; module
   have hnξ : ‖ξ - ξ'‖ = 2⁻¹ * ‖s - s'‖ := by
     rw [hξξ, norm_smul, norm_mul, norm_inv, Complex.norm_ofNat, hη, mul_one]
-  -- The error terms: the first-jet dependence at `z` and the closeness of `u_{ξ'}` to its line.
+  -- The error terms: the dependence on `ξ` at `z` and the closeness of `u_{ξ'}` to its line.
   have hA := hu.norm_sub_sub_smul_sub_le (hnorm s hs) (hnorm s' hs') hz
   have hB := hu.norm_sub_smul_sub_sub_smul_le (hnorm s' hs') hz hz'
   -- The main term is the difference of the complex lines, in coordinates along `ξ₀` and `η`.
@@ -276,7 +277,7 @@ private theorem hausdorffMeasure_setOf_pencil_mem_ne_top [MeasurableSpace F] [Bo
 least `2`, let `u_ξ`, for `‖ξ‖ ≤ 1`, be a family of maps through `0` on the disc of radius `ε₀`
 close to the complex lines within `1 / 16` (`TauCeti.IsNearLinearDiscFamily`), and let `Z` have
 finite two-dimensional Hausdorff measure in the ball of radius `r`. Then there are `ε ≤ ε₀` with
-`2 ε ≤ r`, a nonzero first jet `‖ξ‖ < 1` and radii `0 ≤ ρ₁ < ρ₂ < ε` such that `u_ξ` meets `Z` at
+`2 ε ≤ r`, a nonzero parameter `‖ξ‖ < 1` and radii `0 ≤ ρ₁ < ρ₂ < ε` such that `u_ξ` meets `Z` at
 countably many points of the disc of radius `ε`, and every `z` with `‖z‖ < ρ₂` and `u_ξ(z) ∈ Z` has
 `‖z‖ ≤ ρ₁`. -/
 theorem IsNearLinearDiscFamily.exists_ne_zero_forall_norm_le_of_mem [FiniteDimensional ℂ F]
@@ -285,7 +286,7 @@ theorem IsNearLinearDiscFamily.exists_ne_zero_forall_norm_le_of_mem [FiniteDimen
     (hZ : μH[2] (Z ∩ ball 0 r) ≠ ∞) :
     ∃ ε ≤ ε₀, 2 * ε ≤ r ∧ ∃ ξ : F, ‖ξ‖ < 1 ∧ ξ ≠ 0 ∧ (ball 0 ε ∩ u ξ ⁻¹' Z).Countable ∧
       ∃ ρ₁ ρ₂ : ℝ, 0 ≤ ρ₁ ∧ ρ₁ < ρ₂ ∧ ρ₂ < ε ∧ ∀ z : ℂ, ‖z‖ < ρ₂ → u ξ z ∈ Z → ‖z‖ ≤ ρ₁ := by
-  -- An orthonormal pair `ξ₀, η` spanning the first jets of the pencil.
+  -- An orthonormal pair `ξ₀, η` spanning the parameters of the pencil.
   set b := stdOrthonormalBasis ℂ F
   have h₀ : ‖b ⟨0, by omega⟩‖ = 1 := b.orthonormal.1 _
   have hη : ‖b ⟨1, by omega⟩‖ = 1 := b.orthonormal.1 _
@@ -316,7 +317,7 @@ theorem IsNearLinearDiscFamily.exists_ne_zero_forall_norm_le_of_mem [FiniteDimen
   refine ⟨ε, min_le_left _ _, hεr, (2⁻¹ : ℂ) • (ξ₀ + s • η),
     norm_two_inv_smul_add_smul_lt h₀ hη hs, fun h0 ↦ ?_, ?_, ε / 2, min c (3 * ε / 4), by linarith,
     lt_min hc (by linarith), (min_le_right _ _).trans_lt (by linarith), fun z hz hzZ ↦ ?_⟩
-  · -- The first jet is nonzero, since its coordinate along `ξ₀` is `1 / 2`.
+  · -- The parameter is nonzero, since its coordinate along `ξ₀` is `1 / 2`.
     have := norm_add_norm_le_two_mul_norm_smul_add_smul h₀ hη h 1 s
     rw [one_smul, show ξ₀ + s • η = (2 : ℂ) • ((2⁻¹ : ℂ) • (ξ₀ + s • η)) by simp [smul_smul],
       h0, smul_zero, norm_zero, norm_one] at this
