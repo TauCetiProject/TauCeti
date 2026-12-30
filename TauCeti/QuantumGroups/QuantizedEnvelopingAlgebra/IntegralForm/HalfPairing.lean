@@ -107,7 +107,7 @@ theorem lusztigHalfPairing_mem_of_mem_integralFormPositive {S : Subring K} (hv :
     (hx : φ x ∈ integralFormPositive D K) (hy : φ y ∈ integralFormPositive D K) :
     D.lusztigHalfPairing v x y ∈ S := by
   have hA : ∀ a : ℤ[T;T⁻¹], algebraMap ℤ[T;T⁻¹] K a ∈ S :=
-    map_mem_of_map_T_mem _ (by simpa using hv) (by simpa using hv')
+    RingHom.map_mem_of_map_T_mem _ (by simpa using hv) (by simpa using hv')
   have h := Subalgebra.comap_map_eq_self_of_injective
     (f := (positiveHalf D v).restrictScalars ℤ[T;T⁻¹])
     (positiveHalf_injective (D := D) (laurentParameter_ne_zero K)) (halfDividedForm D K)

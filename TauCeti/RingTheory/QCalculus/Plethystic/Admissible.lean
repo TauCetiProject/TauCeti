@@ -238,7 +238,7 @@ theorem coeff_plethysticLog_mem_range_eval₂ {q : Rˣ}
       ← zpow_natCast, zpow_comm, zpow_natCast, Units.val_pow_eq_pow_val]
   · obtain ⟨p, hp⟩ := h n
     rw [← hp]
-    refine LaurentPolynomial.map_mem_of_map_T_mem _ ?_ ?_ p <;> rw [LaurentPolynomial.eval₂_T]
+    refine RingHom.map_mem_of_map_T_mem _ ?_ ?_ p <;> rw [LaurentPolynomial.eval₂_T]
     exacts [Subring.subset_closure ⟨1, rfl⟩, Subring.subset_closure ⟨-1, rfl⟩]
 
 /-- A series with constant coefficient `1` and coefficients in `ℤ[q, q⁻¹]` is admissible. The

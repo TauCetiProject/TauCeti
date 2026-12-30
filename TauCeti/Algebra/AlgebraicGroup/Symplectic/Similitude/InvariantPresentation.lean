@@ -114,7 +114,7 @@ theorem multiplierHom_mem_invariantSubring (a : ℤ[T;T⁻¹]) :
   have h (n : ℤ) : multiplierHom g (T n) ∈ invariantSubring g := by
     rw [multiplierHom_T, monomial_mem_invariantSubring_iff]
     exact fun w ↦ by rw [map_zsmul, weylWeight_multiplierWeight]
-  exact LaurentPolynomial.map_mem_of_map_T_mem _ (h 1) (h (-1)) a
+  exact RingHom.map_mem_of_map_T_mem _ (h 1) (h (-1)) a
 
 /-! ### Polynomials in the pair sums -/
 
