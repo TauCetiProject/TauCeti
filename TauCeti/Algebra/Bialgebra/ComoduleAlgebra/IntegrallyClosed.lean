@@ -60,8 +60,7 @@ theorem mem_coinvariants_of_mul_mem {a b : A} (hb : b ∈ coinvariants R H A)
   rw [mem_coinvariants_iff_mem_fixedSubcomodule] at hab ⊢
   refine ((mulRightHom b hb).mem_fixedSubcomodule_iff_of_injective (fun x y h ↦ ?_) a).1
     (by rwa [mulRightHom_apply])
-  exact sub_eq_zero.1 <| (mul_right_mem_nonZeroDivisors_eq_zero_iff hb0).1
-    (by simpa [sub_mul, sub_eq_zero] using h)
+  exact (mul_cancel_right_mem_nonZeroDivisors hb0).1 (by simpa only [mulRightHom_apply] using h)
 
 end Ring
 
