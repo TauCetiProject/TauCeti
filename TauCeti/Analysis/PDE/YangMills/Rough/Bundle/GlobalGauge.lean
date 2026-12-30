@@ -125,8 +125,8 @@ private theorem contDiffOn_coordMap (hχ : ContDiffOn ℝ 2 χ χ.source) (hχ' 
 private theorem det_fderiv_coordMap_ne_zero [FiniteDimensional ℝ E] (ht : χ.target = univ)
     (hχ : ContDiffOn ℝ 2 χ χ.source) (hχ' : ContDiff ℝ 2 χ.symm) (hφ : ∀ i t, deriv (φ i) t ≠ 0)
     {x : E} (hx : x ∈ χ.source) : (fderiv ℝ (coordMap χ φ) x).det ≠ 0 := by
-  have hφd : DifferentiableAt ℝ (Pi.map φ) (χ x) := differentiableAt_pi.2 fun i =>
-    (differentiableAt_of_deriv_ne_zero (hφ i (χ x i))).comp (χ x) (differentiableAt_apply i _)
+  have hφd : DifferentiableAt ℝ (Pi.map φ) (χ x) := (TauCeti.hasFDerivAt_piMap fun i =>
+    (differentiableAt_of_deriv_ne_zero (hφ i (χ x i))).hasFDerivAt).differentiableAt
   have hχd : DifferentiableAt ℝ χ x :=
     (hχ.differentiableOn two_ne_zero).differentiableAt (χ.open_source.mem_nhds hx)
   have hfd := ((hχ'.differentiable two_ne_zero _).hasFDerivAt.comp x

@@ -42,6 +42,8 @@ gauge over `V ∪ W₂` (`ClosedSubgroup.RoughBundle.IsGaugeOn.exists_sup`).
   transformation.
 * `ClosedSubgroup.RoughBundle.IsGaugeOn.exists_sup`: patching two gauges.
 * `ClosedSubgroup.RoughBundle.exists_isGaugeOn_iSup_of_mapsTo`: patching along an exhaustion.
+* `ClosedSubgroup.RoughBundle.isGaugeOn_iff_isIntertwiner_trivial`: a gauge over `X` is an
+  isomorphism with the trivial bundle.
 * `ClosedSubgroup.RoughBundle.isEquivalent_trivial_iff_exists_isGaugeOn`,
   `ClosedSubgroup.RoughBundle.isEquivalent_restrict_trivial_iff`: gauges and triviality.
 
@@ -135,6 +137,7 @@ theorem isGaugeOn_iSup_iff {κ : Type*} (V : κ → Opens E) :
   · exact TauCeti.ae_mem_iSup_iff.2 fun k => (h k).ae_mul_transition i j
 
 /-- Every bundle has a gauge over the empty set. -/
+@[simp]
 theorem isGaugeOn_bot (P : RoughBundle.{w₁} G X μ) (T : P.ι → E → Matrix n n 𝕜) :
     P.IsGaugeOn ⊥ T := by
   rw [← iSup_of_empty (fun k : Empty => (k.elim : Opens E)), isGaugeOn_iSup_iff]
@@ -264,14 +267,21 @@ theorem exists_isGaugeOn_iSup_of_mapsTo (hd : 3 ≤ finrank ℝ E) {V W : ℕ �
 
 /-! ### Triviality -/
 
+/-- **Gauges over `X` are the isomorphisms with the trivial bundle.** The maps `T i` are a gauge of
+`P` over `X` exactly when they intertwine the cocycle of `P` with the trivial one. -/
+theorem isGaugeOn_iff_isIntertwiner_trivial :
+    P.IsGaugeOn X T ↔ P.IsIntertwiner (trivial.{w₂} G X μ) fun i _ => T i := by
+  rw [isIntertwiner_trivial_iff]
+  exact ⟨fun h => ⟨fun i => (h.memWkpLoc i).mono (le_inf le_rfl (P.cover_le i)), fun i j =>
+    (h.ae_mul_transition i j).mono fun _ hx hi => hx (P.cover_le i hi) hi⟩,
+    fun h => ⟨fun i => (h.1 i).mono inf_le_left, fun i j => (h.2 i j).mono fun _ hx _ => hx⟩⟩
+
 /-- **A rough bundle is trivial exactly when it has a gauge over `X`**, in dimension `d ≥ 3`. -/
 theorem isEquivalent_trivial_iff_exists_isGaugeOn (hd : 3 ≤ finrank ℝ E) :
     P.IsEquivalent (trivial.{w₂} G X μ) ↔ ∃ T, P.IsGaugeOn X T := by
   rw [isEquivalent_trivial_iff hd]
-  refine exists_congr fun T => ⟨fun h => ⟨fun i => (h.1 i).mono inf_le_left, fun i j =>
-    (h.2 i j).mono fun _ hx _ => hx⟩, fun h => ⟨fun i => (h.memWkpLoc i).mono
-      (le_inf le_rfl (P.cover_le i)), fun i j => (h.ae_mul_transition i j).mono
-        fun _ hx hi => hx (P.cover_le i hi) hi⟩⟩
+  exact exists_congr fun _ =>
+    isIntertwiner_trivial_iff.symm.trans isGaugeOn_iff_isIntertwiner_trivial.{w₁, w₂}.symm
 
 /-- **The restriction of a rough bundle to `W ⊆ X` is trivial exactly when the bundle has a gauge
 over `W`**, in dimension `d ≥ 3`. -/

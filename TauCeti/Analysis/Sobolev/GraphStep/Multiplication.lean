@@ -35,8 +35,8 @@ composition `ι.compLpL p (mu.restrict Ω)` with a continuous linear map `ι : D
 `ψ Du + Dψ ⊗ T u`.
 
 At every order `k`, multiplication by functions of class `Cᵏ` on a neighbourhood of the compact
-closure of `Ω` preserves `W^{k,p}(Ω; X)` (`TauCeti.MemWkp`). This is stated for finite sums
-`∑ᵢ ψᵢ uᵢ` (`TauCeti.memWkp_sum_contDiffOn_smul`), as the induction on `k` needs.
+closure of `Ω` preserves `W^{k,p}(Ω; X)` (`TauCeti.MemWkp.contDiffOn_smul`). This is proved for
+finite sums `∑ᵢ ψᵢ uᵢ` (`TauCeti.memWkp_sum_contDiffOn_smul`), as the induction on `k` needs.
 
 ## Main declarations
 
@@ -57,6 +57,7 @@ closure of `Ω` preserves `W^{k,p}(Ω; X)` (`TauCeti.MemWkp`). This is stated fo
   open `U ⊆ ℝ` in the form of the derivative hypothesis of `smulLeftCLM`.
 * `TauCeti.memWkp_sum_contDiffOn_smul`: finite sums `∑ᵢ ψᵢ uᵢ` with `ψᵢ` of class `Cᵏ` and
   `uᵢ ∈ W^{k,p}`.
+* `TauCeti.MemWkp.contDiffOn_smul`: `ψ u ∈ W^{k,p}` for `ψ` of class `Cᵏ` and `u ∈ W^{k,p}`.
 
 ## References
 
@@ -405,5 +406,13 @@ theorem memWkp_sum_contDiffOn_smul [CompleteSpace X] {ι : Type*} [Fintype ι] {
     simpa only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Finset.sum_add_distrib] using
       ih hψ' hu' (memLp_finsetSum _ fun j _ =>
         ((hψ' j).memWkp (p := ∞) hU hΩ hΩU).memLp.smul (hu' j).memLp)
+
+/-- **Multiplication by smooth functions in `W^{k,p}`.** Let `Ω` have compact closure in the open
+set `U`. If `ψ` is `Cᵏ` on `U` and `u ∈ W^{k,p}(Ω; X)`, then `ψ • u ∈ W^{k,p}(Ω; X)`. -/
+theorem MemWkp.contDiffOn_smul {ψ : E → ℝ} {u : E → X} {U : Set E} (hu : MemWkp k p Ω u μ)
+    (hψ : ContDiffOn ℝ k ψ U) (hU : IsOpen U) (hΩ : IsCompact (closure (Ω : Set E)))
+    (hΩU : closure (Ω : Set E) ⊆ U) : MemWkp k p Ω (fun x => ψ x • u x) μ := by
+  have := hu.completeSpace
+  simpa using memWkp_sum_contDiffOn_smul (ι := Unit) (fun _ => hψ) hU hΩ hΩU fun _ => hu
 
 end TauCeti
