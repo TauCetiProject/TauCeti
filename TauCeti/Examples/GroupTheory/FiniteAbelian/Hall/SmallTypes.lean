@@ -9,7 +9,6 @@ public import TauCeti.GroupTheory.FiniteAbelian.Hall.Algebra
 import Mathlib.Data.ZMod.QuotientGroup
 import TauCeti.Combinatorics.Enumerative.Partition.DivisorSum
 import TauCeti.Combinatorics.Enumerative.Partition.Small
-import TauCeti.Combinatorics.Young.Partitions
 import TauCeti.GroupTheory.FiniteAbelian.Hall.Column
 import TauCeti.GroupTheory.FiniteAbelian.TypeCount
 

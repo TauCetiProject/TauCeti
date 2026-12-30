@@ -14,8 +14,6 @@ import Mathlib.Algebra.Module.ZMod
 import Mathlib.FieldTheory.Finiteness
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Group.PowMonoidHom
-import TauCeti.Combinatorics.Young.Diagram
-import TauCeti.Combinatorics.Young.Partitions
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.LinearAlgebra.Submodule.Flag.InfCard
 

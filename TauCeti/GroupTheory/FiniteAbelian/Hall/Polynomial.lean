@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import TauCeti.GroupTheory.FiniteAbelian.Hall.Column
 import TauCeti.Algebra.Polynomial.Eval.Prime
 import TauCeti.GroupTheory.FiniteAbelian.Hall.Algebra
