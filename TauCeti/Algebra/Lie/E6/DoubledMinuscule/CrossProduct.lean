@@ -335,7 +335,7 @@ private theorem rootIntMatrix_mul_crossProductMatrix (k : Fin 6 ⊕ Fin 6) (c : 
   ext a b
   rw [Matrix.add_apply,
     Matrix.mul_apply_of_apply_eq_ite_weight_left (rootIntMatrix_apply_eq_ite k)
-      (fun _ => (rootReflection_involutive k).eq_iff),
+      (fun _ _ => (rootReflection_involutive k).eq_iff),
     Matrix.sum_smul_of_apply_eq_ite_weight (rootIntMatrix_apply_eq_ite k),
     Matrix.mul_apply_of_apply_eq_ite_weight_right (rootIntMatrix_apply_eq_ite k),
     apply_ite (fun M : Matrix _ _ _ => M a b), Matrix.smul_apply, smul_eq_mul, Matrix.zero_apply]

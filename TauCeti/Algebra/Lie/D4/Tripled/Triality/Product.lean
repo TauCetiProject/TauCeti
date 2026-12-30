@@ -292,7 +292,7 @@ private theorem edge_derivation (hσ : Function.Involutive σ)
     X * trialityProductMatrix c =
       ∑ d, X d c • trialityProductMatrix d + trialityProductMatrix c * X := by
   ext a b
-  rw [Matrix.add_apply, Matrix.mul_apply_of_apply_eq_ite_left hX (fun _ => hσ.eq_iff),
+  rw [Matrix.add_apply, Matrix.mul_apply_of_apply_eq_ite_left hX (fun _ _ => hσ.eq_iff),
     Matrix.sum_smul_of_apply_eq_ite hX, Matrix.mul_apply_of_apply_eq_ite_right hX,
     apply_ite (fun M : Matrix _ _ _ => M a b), Matrix.zero_apply, h, add_comm]
 
