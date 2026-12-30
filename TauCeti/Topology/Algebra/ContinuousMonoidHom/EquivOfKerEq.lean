@@ -20,7 +20,8 @@ common kernel. This is the topological counterpart of `LinearMap.equivOfSurjecti
 ## Main definitions
 
 * `ContinuousMulEquiv.ofSurjectiveOfKerEq` and `ContinuousAddEquiv.ofSurjectiveOfKerEq`: the
-  isomorphism `H ≃ₜ* H'`, with the evaluation lemma `ofSurjectiveOfKerEq_apply`.
+  isomorphism `H ≃ₜ* H'`, with the evaluation lemmas `ofSurjectiveOfKerEq_apply` and
+  `ofSurjectiveOfKerEq_symm_apply`.
 -/
 
 public section
@@ -49,5 +50,13 @@ theorem ofSurjectiveOfKerEq_apply (hf : IsStrictMap f) (hs : Function.Surjective
     ofSurjectiveOfKerEq f f' hf hs hf' hs' hk (f x) = f' x := by
   rw [ofSurjectiveOfKerEq, trans_apply, trans_apply, quotientKerEquivOfSurjective_symm_apply,
     Subgroup.quotientContinuousMulEquivOfEq_mk, quotientKerEquivOfSurjective_apply_mk]
+
+/-- The inverse of the isomorphism `ofSurjectiveOfKerEq` sends `f' x` to `f x`. -/
+@[to_additive (attr := simp) /-- The inverse of the isomorphism `ofSurjectiveOfKerEq` sends `f' x`
+to `f x`. -/]
+theorem ofSurjectiveOfKerEq_symm_apply (hf : IsStrictMap f) (hs : Function.Surjective f)
+    (hf' : IsStrictMap f') (hs' : Function.Surjective f') (hk : f.ker = f'.ker) (x : G) :
+    (ofSurjectiveOfKerEq f f' hf hs hf' hs' hk).symm (f' x) = f x :=
+  (symm_apply_eq _).2 (ofSurjectiveOfKerEq_apply f f' hf hs hf' hs' hk x).symm
 
 end ContinuousMulEquiv

@@ -20,8 +20,14 @@ Then `V` is finite-dimensional, and at least `dim V` of the forms are nonzero. I
 them are nonzero, then the nonzero ones are exactly the coordinates of a basis of `V`. Further facts
 about bases and linear forms are in `TauCeti.LinearAlgebra.Dual.Basis`.
 
+## Main definitions
+
+* `TauCeti.nonzeroEval`: the isomorphism `V ≃ K^{k | βₖ ≠ 0}` given by the values of the nonzero
+  forms.
+
 ## Main statements
 
+* `TauCeti.injective_pi_nonzero`: the nonzero forms already separate the points of `V`.
 * `TauCeti.exists_basis_repr_eq_of_separating`: the basis whose coordinates are the nonzero forms.
 -/
 
@@ -31,35 +37,48 @@ open Function Module Set
 
 namespace TauCeti
 
+variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V] {β : ι → Dual K V}
+
+/-- A family of linear forms which separates points is already separated by its nonzero members. -/
+theorem injective_pi_nonzero (hsep : ∀ v, (∀ k, β k v = 0) → v = 0) :
+    Injective (LinearMap.pi fun k : {k // β k ≠ 0} ↦ β k) := by
+  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ hsep v fun k ↦ ?_
+  by_cases hk : β k = 0
+  · rw [hk, LinearMap.zero_apply]
+  · exact congrFun hv ⟨k, hk⟩
+
+/-- The values `v ↦ (β k v)ₖ` of the nonzero members of a finite family of linear forms which
+separates points and has at most `dim V` nonzero members form a linear isomorphism
+`V ≃ K^{k | β k ≠ 0}`. -/
+noncomputable def nonzeroEval [Finite ι] (hsep : ∀ v, (∀ k, β k v = 0) → v = 0)
+    (hcard : Nat.card {k // β k ≠ 0} ≤ finrank K V) : V ≃ₗ[K] ({k // β k ≠ 0} → K) :=
+  LinearEquiv.ofInjectiveOfFinrankEq _ (injective_pi_nonzero hsep) <|
+    le_antisymm (LinearMap.finrank_le_finrank_of_injective (injective_pi_nonzero hsep)) <| by
+      have := Fintype.ofFinite {k // β k ≠ 0}
+      rwa [finrank_fintype_fun_eq_card, ← Nat.card_eq_fintype_card]
+
+/-- The coordinates of `nonzeroEval` are the values of the nonzero forms. -/
+@[simp]
+theorem nonzeroEval_apply [Finite ι] (hsep : ∀ v, (∀ k, β k v = 0) → v = 0)
+    (hcard : Nat.card {k // β k ≠ 0} ≤ finrank K V) (v : V) (k : {k // β k ≠ 0}) :
+    nonzeroEval hsep hcard v k = β k v := by
+  rw [nonzeroEval, ← LinearEquiv.coe_toLinearMap, LinearEquiv.coe_ofInjectiveOfFinrankEq,
+    LinearMap.pi_apply]
+
 /-- If at most `dim V` linear forms `βₖ` on `V` are nonzero and together they separate the points
 of `V`, then the nonzero ones are the coordinates of a basis of `V`. -/
-theorem exists_basis_repr_eq_of_separating {K V ι : Type*} [Field K] [AddCommGroup V]
-    [Module K V] [Finite ι] {β : ι → Dual K V}
+theorem exists_basis_repr_eq_of_separating [Finite ι]
     (hcard : {k | β k ≠ 0}.ncard ≤ finrank K V) (hsep : ∀ ξ, (∀ k, β k ξ = 0) → ξ = 0) :
     ∃ (κ : Fin (finrank K V) → ι) (b : Basis (Fin (finrank K V)) K V),
       Injective κ ∧ (∀ k ∉ range κ, β k = 0) ∧ ∀ ξ i, b.repr ξ i = β (κ i) ξ := by
-  let W := {k // β k ≠ 0}
-  let φ : V →ₗ[K] W → K := LinearMap.pi fun k ↦ β k
-  have hφ : Injective φ := (injective_iff_map_eq_zero φ).2 fun ξ hξ ↦ hsep ξ fun k ↦ by
-    by_cases hk : β k = 0
-    · simp [hk]
-    · simpa [φ] using congrFun hξ ⟨k, hk⟩
-  have hWf : finrank K (W → K) = Nat.card W := by
-    have := Fintype.ofFinite W
-    rw [finrank_fintype_fun_eq_card, Nat.card_eq_fintype_card]
-  have hW : Nat.card W = finrank K V := by
-    refine le_antisymm hcard ?_
-    exact (LinearMap.finrank_le_finrank_of_injective hφ).trans_eq hWf
-  let ε : Fin (finrank K V) ≃ W := (finCongr hW.symm).trans (Finite.equivFin W).symm
-  let ψ : V ≃ₗ[K] Fin (finrank K V) → K :=
-    (LinearEquiv.ofInjectiveOfFinrankEq φ hφ (hW.symm.trans hWf.symm)).trans
-      (LinearEquiv.funCongrLeft K K ε)
-  refine ⟨fun i ↦ ε i, .ofEquivFun ψ, Subtype.val_injective.comp ε.injective, fun k hk ↦ ?_,
+  rw [← Nat.card_coe_set_eq, coe_ofPred] at hcard
+  let b := Basis.ofEquivFun (nonzeroEval hsep hcard)
+  let ε : Fin (finrank K V) ≃ {k // β k ≠ 0} :=
+    (finCongr (finrank_eq_nat_card_basis b)).trans (Finite.equivFin _).symm
+  refine ⟨fun i ↦ ε i, b.reindex ε.symm, Subtype.val_injective.comp ε.injective, fun k hk ↦ ?_,
     fun ξ i ↦ ?_⟩
   · by_contra hk0
     exact hk ⟨ε.symm ⟨k, hk0⟩, congrArg Subtype.val (ε.apply_symm_apply _)⟩
-  · rw [Basis.ofEquivFun_repr_apply, LinearEquiv.trans_apply, LinearEquiv.funCongrLeft_apply,
-      LinearMap.funLeft_apply, ← LinearEquiv.coe_toLinearMap,
-      LinearEquiv.coe_ofInjectiveOfFinrankEq, LinearMap.pi_apply]
+  · rw [Basis.repr_reindex_apply, Equiv.symm_symm, Basis.ofEquivFun_repr_apply, nonzeroEval_apply]
 
 end TauCeti

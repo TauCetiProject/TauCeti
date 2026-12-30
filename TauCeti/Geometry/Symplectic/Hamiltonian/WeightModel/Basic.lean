@@ -734,12 +734,12 @@ theorem exists_nonneg_forall_apply_eq_sum_of_add_range_weightMomentMap_eq {κ : 
 
 open scoped Pointwise in
 /-- **Weights with the same cone, lattice and count agree.** Let `α` and `α'` be families of
-weights on a finite-dimensional `𝔱`, indexed by finite types of the same cardinality, which
-separate the points of a subspace `S` and each have at most `dim S` members not vanishing on `S`.
-If the annihilator of `S` plus the image of the weight model is the same for `α` and `α'`, and a
-point of `S` has all values `α i ξ` in `2πℤ` exactly when it has all values `α' j ξ` in `2πℤ`, then
-`α` and `α'` agree on `S` after reindexing. -/
-theorem exists_equiv_forall_apply_eq_of_add_range_weightMomentMap_eq [FiniteDimensional ℝ 𝔱]
+weights on `𝔱`, indexed by finite types of the same cardinality, which separate the points of a
+subspace `S` and each have at most `dim S` members not vanishing on `S`. If the annihilator of `S`
+plus the image of the weight model is the same for `α` and `α'`, and a point of `S` has all values
+`α i ξ` in `2πℤ` exactly when it has all values `α' j ξ` in `2πℤ`, then `α` and `α'` agree on `S`
+after reindexing. -/
+theorem exists_equiv_forall_apply_eq_of_add_range_weightMomentMap_eq
     {κ : Type*} [Fintype κ] {S : Submodule ℝ 𝔱} {α : ι → StrongDual ℝ 𝔱}
     {α' : κ → StrongDual ℝ 𝔱} (hcard : Fintype.card ι = Fintype.card κ)
     (hsep : ∀ ξ ∈ S, (∀ i, α i ξ = 0) → ξ = 0) (hsep' : ∀ ξ ∈ S, (∀ j, α' j ξ = 0) → ξ = 0)
