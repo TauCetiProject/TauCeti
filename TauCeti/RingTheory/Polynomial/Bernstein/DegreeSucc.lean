@@ -104,7 +104,7 @@ private theorem averbach_dividedDifference (f : K → K) {n k j : ℕ} (hn : k +
   have hn1 : (n + 1 : K) ≠ 0 := Nat.cast_add_one_ne_zero n
   have hk0 : (k + 1 : K) ≠ 0 := Nat.cast_add_one_ne_zero k
   have hj0 : (j + 1 : K) ≠ 0 := Nat.cast_add_one_ne_zero j
-  have hnj : (n : K) = k + j + 1 := by rw [← hn]; push_cast; rfl
+  have hnj : (n : K) = k + j + 1 := by exact_mod_cast hn.symm
   have d1 : (k + 1) / n - (k + 1) / (n + 1) = (k + 1) / ((n : K) * (n + 1)) := by
     field_simp; ring
   have d2 : (k + 1) / (n + 1) - k / n = (j + 1) / ((n : K) * (n + 1)) := by
@@ -116,7 +116,7 @@ private theorem averbach_dividedDifference (f : K → K) {n k j : ℕ} (hn : k +
   ring
 
 /-- The `k`-th summand of Averbach's formula in the Bernstein bases of degrees `n` and `n + 1`. -/
-private theorem averbach_summand (f : K → K) {n : ℕ} (hn : 1 ≤ n) (k : ℕ) :
+private theorem averbach_summand (f : K → K) {n k : ℕ} (hk : k < n) :
     C (1 / ((n : K) * (n + 1))) * X * (1 - X) *
         (C ((slope f ((k + 1) / (n + 1)) ((k + 1) / n) - slope f (k / n) ((k + 1) / (n + 1))) /
           ((k + 1) / n - k / n)) * bernsteinPolynomial K (n - 1) k) =
@@ -124,16 +124,7 @@ private theorem averbach_summand (f : K → K) {n : ℕ} (hn : 1 ≤ n) (k : ℕ
         X * (C (f (k / n)) * bernsteinPolynomial K n k) -
         C (f ((k + 1) / (n + 1))) * bernsteinPolynomial K (n + 1) (k + 1) := by
   rw [bernsteinPolynomial.succ_succ]
-  rcases le_or_gt n k with hk | hk
-  · -- For `k > n` all terms vanish, and for `k = n` the two values of `f` are both `f 1`.
-    rw [bernsteinPolynomial.eq_zero_of_lt K (by omega : n - 1 < k),
-      bernsteinPolynomial.eq_zero_of_lt K (Nat.lt_succ_of_le hk)]
-    rcases hk.eq_or_lt with rfl | hk
-    · rw [div_self (Nat.cast_add_one_ne_zero n),
-        div_self (Nat.cast_ne_zero.2 (Nat.one_le_iff_ne_zero.1 hn))]
-      ring
-    · rw [bernsteinPolynomial.eq_zero_of_lt K hk]
-      ring
+  have hn : 1 ≤ n := Nat.zero_lt_of_lt hk
   obtain ⟨j, hj⟩ : ∃ j, k + j + 1 = n := ⟨n - 1 - k, by omega⟩
   have hk0 : (k + 1 : K) ≠ 0 := Nat.cast_add_one_ne_zero k
   have hj0 : (j + 1 : K) ≠ 0 := Nat.cast_add_one_ne_zero j
@@ -165,7 +156,7 @@ theorem bernsteinPoly_sub_bernsteinPoly_succ {n : ℕ} (hn : 1 ≤ n) (f : K →
         ∑ k ∈ range n,
           C ((slope f ((k + 1) / (n + 1)) ((k + 1) / n) - slope f (k / n) ((k + 1) / (n + 1))) /
               ((k + 1) / n - k / n)) * bernsteinPolynomial K (n - 1) k := by
-  rw [mul_sum, sum_congr rfl fun k _ ↦ averbach_summand f hn k]
+  rw [mul_sum, sum_congr rfl fun k hk ↦ averbach_summand f (mem_range.1 hk)]
   simp only [sum_sub_distrib, sum_add_distrib, ← mul_sum]
   -- Each of the three sums is a Bernstein polynomial without its terms at `0` or `1`.
   have hn0 : (n : K) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
