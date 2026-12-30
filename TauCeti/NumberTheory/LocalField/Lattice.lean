@@ -49,8 +49,9 @@ topological commutative ring.
 * `Submodule.isOpen_of_span_eq_top`, `Submodule.isOpen_preimage_val_span`: every `𝒪[E]`-submodule of
   `V` is open in its `E`-span, also when `V` is infinite-dimensional. In particular the
   `𝒪[E]`-span of an `E`-basis is open (`Module.Basis.isOpen_span_range`).
-* `Submodule.IsFullLattice.isOpen`, `Submodule.IsFullLattice.isClosed`,
-  `Submodule.IsFullLattice.isCompact`: a lattice is open, closed and compact.
+* `Submodule.isClosed_of_isValuativeTopology`: every `𝒪[E]`-submodule of `V` is closed.
+* `Submodule.IsFullLattice.isOpen`, `Submodule.IsFullLattice.isCompact`: a lattice is open and
+  compact.
 * `Submodule.exists_isFullLattice_superset_of_isCompact`,
   `Submodule.exists_isFullLattice_subset_of_mem_nhds`: every compact subset of `V` lies in a
   lattice, and every neighbourhood of `0` contains one.
@@ -137,16 +138,22 @@ theorem isOpen_preimage_val_span (M : Submodule 𝒪[E] V) :
   isOpen_of_span_eq_top (M := M.comap ((span E (M : Set V)).subtype.restrictScalars 𝒪[E]))
     span_span_coe_preimage
 
+/-- **A submodule is closed.** Every `𝒪[E]`-submodule `M` of `V` is closed: it is an open subgroup
+of its `E`-span, which is closed in `V`. Neither `M` nor `V` need be finitely generated. -/
+theorem isClosed_of_isValuativeTopology (M : Submodule 𝒪[E] V) : IsClosed (M : Set V) := by
+  have : IsTopologicalAddGroup V := IsModuleTopology.isTopologicalAddGroup E V
+  let W := span E (M : Set V)
+  have hM : IsClosed ((↑) '' (M.toAddSubgroup.comap W.toAddSubgroup.subtype : Set W) : Set V) :=
+    W.isClosed_of_isModuleTopology.isClosedEmbedding_subtypeVal.isClosedMap _
+      (AddSubgroup.isClosed_of_isOpen (G := W.toAddSubgroup) _ M.isOpen_preimage_val_span)
+  convert hM
+  exact Set.ext fun x ↦ ⟨fun hx ↦ ⟨⟨x, subset_span hx⟩, hx, rfl⟩, fun ⟨_, hy, h⟩ ↦ h ▸ hy⟩
+
 variable (L : Submodule 𝒪[E] V) [IsFullLattice E L]
 
 /-- **A lattice is open.** -/
 theorem IsFullLattice.isOpen : IsOpen (L : Set V) :=
   isOpen_of_span_eq_top (IsFullLattice.span_eq_top (A := E) (M := L))
-
-/-- **A lattice is closed**, being an open subgroup. -/
-theorem IsFullLattice.isClosed : IsClosed (L : Set V) := by
-  have : IsTopologicalAddGroup V := IsModuleTopology.isTopologicalAddGroup E V
-  exact AddSubgroup.isClosed_of_isOpen L.toAddSubgroup (IsFullLattice.isOpen L)
 
 omit L [IsFullLattice E L] in
 /-- **Every compact set lies in a lattice.** -/
@@ -370,7 +377,7 @@ theorem IsFullLattice.isCompact_setOf_mapsTo : IsCompact {f : Module.End E V | M
       ext f
       simp [MapsTo]
     rw [h]
-    exact isClosed_biInter fun x _ => (IsFullLattice.isClosed L).preimage
+    exact isClosed_biInter fun x _ => L.isClosed_of_isValuativeTopology.preimage
       (IsModuleTopology.continuous_of_linearMap (LinearMap.applyₗ x : Module.End E V →ₗ[E] V))
   refine ((isCompact_univ_pi fun _ => IsFullLattice.isCompact L).image
     (IsModuleTopology.continuous_of_linearMap (b.constr E).toLinearMap)).of_isClosed_subset
