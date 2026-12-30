@@ -465,7 +465,11 @@ end TauCeti
 /-! ### Translated points
 
 Let `f : H →ₐ[R] B` be a point of the affine monoid `G = Spec H`, that is, a morphism `X → G` for
-`X = Spec B`. The translated morphism is `X × G → G`, `(x, g) ↦ f(x) * g`. -/
+`X = Spec B`. The translated morphism is `X × G → G`, `(x, g) ↦ f(x) * g`.
+
+The geometric language of this section, including that of its docstrings, assumes that `R`, `H`
+and `B` are commutative rings; the algebraic statements hold in the generality of their
+hypotheses. -/
 
 namespace AlgHom
 
