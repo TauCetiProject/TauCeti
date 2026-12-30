@@ -187,8 +187,8 @@ with `lu (ξ (zu - (R, 0))) = 0`, `‖ξ‖ ≤ C' e^{-κ R}` and `‖ξ‖ ≤ 
 translated data `D(s - R, t)` almost everywhere. -/
 theorem exists_eventually_exists_pointConstraint_eq_zero_ae_floer_preglue_add_comp_sub
     (ω : SymplecticForm V) (hq : 2 < q) (hqt : q ≠ ∞)
-    (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) (hJp : Periodic J 1)
-    (hHp : Periodic H 1) (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hJp : Periodic J 1) (hHp : Periodic H 1)
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
     (hxp : Periodic x 1) (hu : ContDiff ℝ 3 u) (hv : ContDiff ℝ 1 v)
     (huper : ∀ s t, u (s, t + 1) = u (s, t)) (hvper : ∀ s t, v (s, t + 1) = v (s, t))
     {B C κ : ℝ} (hκ : 0 < κ)
@@ -232,6 +232,10 @@ theorem exists_eventually_exists_pointConstraint_eq_zero_ae_floer_preglue_add_co
   have : Nontrivial V := ⟨_, 0, fun h ↦ hlu ((congrArg lu h).trans (map_zero lu))⟩
   have : Nontrivial (Lp V q stripMeasure) := nontrivial_Lp_stripMeasure hqt
   have hu1 : ContDiff ℝ 1 u := hu.of_le (by norm_num)
+  -- The cylindrical data are the data `D` at a large negative `s`, so they are as regular as `D`.
+  obtain ⟨hJ', hH', -, -, -⟩ := cylindrical_data_of_eventually_eq hdv
+  have hJ := hJ' hJv
+  have hH := hH' hKtv
   obtain ⟨hux, hdux, hvx, hdvx⟩ := ω.tendstoUniformly_atTop_and_atBot_of_exp_bounds hHp hxp huper
     hvper hκ hue hdue hve hdve
   -- The linearized operators with the condition are uniformly invertible.

@@ -355,7 +355,6 @@ private theorem exists_truncated_floerData (hK₀ : IsCompact K₀) :
       ContDiff ℝ 3 (uncurry H') ∧
       (∀ᶠ y in 𝓝ˢ K₀, ∀ z, J' z =ᶠ[𝓝 y] (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) ∧
         H' z =ᶠ[𝓝 y] H z) ∧
-      (ContDiff ℝ 1 (uncurry fun t ↦ J' (-S, t)) ∧ ContDiff ℝ 2 (uncurry fun t ↦ H' (-S, t))) ∧
       (Periodic (fun t ↦ J' (-S, t)) 1 ∧ Periodic (fun t ↦ H' (-S, t)) 1) ∧
       (∀ᶠ s in atBot, ∀ t, J' (s, t) = J' (-S, t) ∧ H' (s, t) = H' (-S, t)) ∧
       (∀ y ∈ K₀, ∀ t, J' (-S, t) =ᶠ[𝓝 y] (fun y ↦ (Jm t y).toLinearMap.toContinuousLinearMap) ∧
@@ -369,9 +368,7 @@ private theorem exists_truncated_floerData (hK₀ : IsCompact K₀) :
       (hJ.of_le (by simp)) hJper hK₀
   have hJS (t : ℝ) := hcyl.almostComplex_eq_of_le_neg (-S, t) le_rfl
   have hHS (t : ℝ) := hcyl.hamiltonianT_eq_of_le_neg (-S, t) le_rfl
-  have hslice {n : ℕ∞} : ContDiff ℝ n fun p : ℝ × V ↦ (((-S, p.1) : ℝ × ℝ), p.2) := by fun_prop
-  refine ⟨J', H', hJ', hH', hev, ⟨(hJ'.of_le one_le_two).comp hslice,
-    (hH'.of_le (by norm_num)).comp hslice⟩, ⟨fun t ↦ (hdep _ _ (hJper _ t) (hHper _ t)).1,
+  refine ⟨J', H', hJ', hH', hev, ⟨fun t ↦ (hdep _ _ (hJper _ t) (hHper _ t)).1,
     fun t ↦ (hdep _ _ (hJper _ t) (hHper _ t)).2⟩, ?_, fun y hy t ↦ ?_, hA⟩
   · filter_upwards [eventually_le_atBot (-S)] with s hs t
     exact hdep _ _ (by rw [hcyl.almostComplex_eq_of_le_neg (s, t) hs, hJS])
@@ -428,8 +425,7 @@ private theorem exists_floerData_eventually_exists_pointConstraint_eq_zero_ae_fl
     hcyl hH hHper hJ hJper hLm hLp hx₀ hnd₀ hx hnd hx₁ hnd₁ hK₀ hJt hu hv
   obtain ⟨B, hBu, hBv⟩ := exists_forall_norm_fderiv_le_of_mem hcyl hH hHper hJ hK₀ hJt hu hv
   -- Truncate the data outside a neighbourhood of `K₀`.
-  obtain ⟨J', H', hJ', hH', hev, ⟨hJ1, hH1⟩, ⟨hJp, hHp⟩, hend, hdu, A, hJC, hJ'K, hJ'L,
-    hG'K, hG'L⟩ :=
+  obtain ⟨J', H', hJ', hH', hev, ⟨hJp, hHp⟩, hend, hdu, A, hJC, hJ'K, hJ'L, hG'K, hG'L⟩ :=
     exists_truncated_floerData (ω := ω) hcyl hH hHper hJ hJper hK₀
   have hdu' (z : ℝ × ℝ) := hdu _ (hu.mem z) z.2
   have hdv (z : ℝ × ℝ) := hev.self_of_nhdsSet _ (hvK z) z
@@ -443,7 +439,7 @@ private theorem exists_floerData_eventually_exists_pointConstraint_eq_zero_ae_fl
   obtain ⟨C', r, hr, hξ⟩ :=
     ω.exists_eventually_exists_pointConstraint_eq_zero_ae_floer_preglue_add_comp_sub hq hqt
       (J := fun t ↦ J' (-S, t)) (H := fun t ↦ H' (-S, t)) (Jv := J') (Ksv := fun _ _ ↦ 0)
-      (Ktv := H') hJ1 hH1 hJp hHp (fun t ↦ hxX t ▸ hx t) hu.right_periodic (hu.contDiff_nat 3)
+      (Ktv := H') hJp hHp (fun t ↦ hxX t ▸ hx t) hu.right_periodic (hu.contDiff_nat 3)
       (contDiff_of_mem_floerCylinderSet hvE) hu.periodic (periodic_of_mem_floerCylinderSet hvE)
       hκ (fun z ↦ (ContinuousLinearMap.unit_le_opNorm _ (0, 1) (by simp)).trans (hBu z))
       (fun z ↦ (ContinuousLinearMap.unit_le_opNorm _ (0, 1) (by simp)).trans (hBv z))
