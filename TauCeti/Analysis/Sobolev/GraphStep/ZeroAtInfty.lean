@@ -65,6 +65,8 @@ length one the `L¹` norm is at most the `Lᵖ` norm. These local `Lᵖ` norms t
   calculus `∫ r in s..t, u' r = u t - u s`, and `∫ r, u' r = 0` when `u'` is integrable.
 * `TauCeti.WeakDerivStep.forall_hasDerivAt_toZeroAtInfty_iff`: the continuous representative has
   a continuous derivative `g` exactly when the weak derivative is `g` almost everywhere.
+* `TauCeti.WeakDerivStep.exists_coe_toZeroAtInfty_eq`: a differentiable function in `Lᵖ` with
+  derivative in `Lᵖ` is the continuous representative of a path.
 * `TauCeti.WeakDerivStep.eq_zero_of_weakFDeriv_eq_zero`: a path in `W^{1,p}(ℝ, F)` (`p < ∞`) with
   zero weak derivative vanishes.
 * `TauCeti.HasWeakLineDerivOn.integral_eq_zero_of_integrable`: for integrable `f, f' : ℝ → F` with
@@ -364,6 +366,26 @@ theorem forall_hasDerivAt_toZeroAtInfty_iff (hp : p ≠ ∞)
           integral_weakFDeriv_apply_one_eq_sub, add_sub_cancel]
     rw [heq]
     exact ((hg.integral_hasStrictDerivAt 0 t).hasDerivAt).const_add _
+
+/-- **Classical paths in `W^{1,p}(ℝ, F)`.** An everywhere differentiable function `f : ℝ → F` which
+is in `Lᵖ` together with its derivative, `p < ∞`, is the continuous representative of a path in
+`W^{1,p}(ℝ, F)`. -/
+theorem exists_coe_toZeroAtInfty_eq (hp : p ≠ ∞) {f f' : ℝ → F}
+    (hd : ∀ t, HasDerivAt f (f' t) t) (hf : MemLp f p volume) (hf' : MemLp f' p volume) :
+    ∃ u : SobolevPath p F, ⇑(toZeroAtInfty hp u) = f := by
+  have h : HasWeakLineDerivOn volume ⊤ f f' 1 := hasWeakLineDerivOn_of_hasLineDerivAt
+    ((hf.locallyIntegrable Fact.out).locallyIntegrableOn _)
+    ((hf'.locallyIntegrable Fact.out).locallyIntegrableOn _)
+    fun t _ ↦ by simpa using (hd t).hasFDerivAt.hasLineDerivAt 1
+  have hfr := hf.restrict ((⊤ : Opens ℝ) : Set ℝ)
+  have hf'r := hf'.restrict ((⊤ : Opens ℝ) : Set ℝ)
+  refine ⟨mkLine (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))
+    (hfr.toLp f) (hf'r.toLp f')
+    (by simpa using (h.congr_ae hfr.coeFn_toLp.symm).congr_ae_deriv hf'r.coeFn_toLp.symm),
+    coe_toZeroAtInfty_eq_of_ae_eq hp
+      (continuous_iff_continuousAt.2 fun t ↦ (hd t).continuousAt) ?_⟩
+  rw [prev_mkLine]
+  exact hfr.coeFn_toLp.filter_mono (ae_mono (Measure.restrict_coe_opens_top _).ge)
 
 /-- When the weak derivative of a path in `W^{1,p}(ℝ, F)` (`p < ∞`) is integrable on `ℝ`, its
 whole-line integral vanishes. -/
