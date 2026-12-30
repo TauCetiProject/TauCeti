@@ -8,11 +8,14 @@ module
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import TauCeti.Analysis.SpecialFunctions.Lame.Polynomial
 import Mathlib.Algebra.Polynomial.Expand
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.Algebra.Polynomial.OfFn
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
+import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Polynomial
 import TauCeti.RingTheory.Polynomial.Jacobi.Derivative
 
 /-!
@@ -39,8 +42,8 @@ variable `x = sn`, so that `(A(sn))'' − n(n + 1) k² sn² A(sn) = (L A)(sn)` a
 * Expanding `Pₙ = ∑ pⱼ yʲ`, the integral is `Q(sn α)` with `Q = ∑ pⱼ kʲ μⱼ Xʲ`. Legendre's
   equation gives `(j + 2)(j + 1) p_{j+2} = (j(j + 1) − n(n + 1)) pⱼ`, and with the moment
   recurrence this gives `L Q = −h Q`: the integral solves Lamé's equation with the same `h`.
-* Both `E` and the integral have the parity of `s`, so their Wronskian at `0` vanishes, and by
-  uniqueness for Hill's equation the integral is a multiple `c E`.
+* At `K`, both derivatives vanish since `cn K = 0`. Thus the Wronskian vanishes, and
+  uniqueness for Hill's equation makes the integral a multiple `c E`.
 * `c ≠ 0`: the coefficient `pⱼ` is nonzero for every `j ≤ n` with `n − j` even, and
   `∫ E² = ∑ⱼ rⱼ μⱼ > 0` with `rⱼ` the coefficients of `R`, so some `pⱼ kʲ μⱼ ≠ 0` and `Q ≠ 0`.
 
@@ -96,16 +99,7 @@ private lemma hasDerivAt_eval_jacobiSn_deriv (hk : k ^ 2 < 1) (n : ℕ) (A : ℝ
     (Real.hasDerivAt_jacobiCn_mul_jacobiDn hk x) using 1
   simp only [lameSnOperator, eval_sub, eval_add, eval_mul, eval_C, eval_pow, eval_X]
   linear_combination (-(eval (jacobiSn k x) (derivative (derivative A)))) *
-    (jacobiDn k x ^ 2 * Real.jacobiSn_sq_add_jacobiCn_sq k x +
-      (1 - jacobiSn k x ^ 2) * Real.jacobiDn_sq_add_sq_mul_jacobiSn_sq hk.le x)
-
-/-- A polynomial `A` with `A(sn z) = 0` for `z ∈ (0, K)` is zero. -/
-private lemma eq_zero_of_eval_jacobiSn (hk : k ^ 2 < 1) {A : ℝ[X]}
-    (hA : ∀ x ∈ Ioo 0 (legendreK k), A.eval (jacobiSn k x) = 0) : A = 0 :=
-  eq_zero_of_infinite_isRoot A (infinite_of_injOn_mapsTo
-    ((Real.strictMonoOn_jacobiSn hk).injOn.mono
-      (Ioo_subset_Icc_self.trans (Icc_subset_Icc_left (by linarith [Real.legendreK_pos hk]))))
-    hA (Ioo_infinite (Real.legendreK_pos hk)))
+    Real.jacobiCn_mul_jacobiDn_sq hk.le x
 
 /-- The function `A(sn z)` is continuous. -/
 private lemma continuous_eval_jacobiSn (k : ℝ) (A : ℝ[X]) :
@@ -182,7 +176,7 @@ private lemma lameSnOperator_eq_of_isHillSolution (hk : k ^ 2 < 1) {A : ℝ[X]}
   have hd : deriv (fun x ↦ A.eval (jacobiSn k x)) =
       fun x ↦ (derivative A).eval (jacobiSn k x) * (jacobiCn k x * jacobiDn k x) :=
     funext fun x ↦ (hasDerivAt_eval_jacobiSn hk A x).deriv
-  refine eq_neg_of_add_eq_zero_left (eq_zero_of_eval_jacobiSn hk fun x _ ↦ ?_)
+  refine eq_neg_of_add_eq_zero_left (eq_zero_of_eval_jacobiSn (k := k) fun x ↦ ?_)
   have hx := heq x
   rw [hd, (hasDerivAt_eval_jacobiSn_deriv hk n A x).deriv, lamePotential_def] at hx
   simp only [eval_add, eval_mul, eval_C]
@@ -201,25 +195,6 @@ private lemma isHillSolution_of_lameSnOperator_eq (hk : k ^ 2 < 1) {A : ℝ[X]}
       push_cast
       ring)
 
-/-- The value of `A(sn)` at `0` is the constant coefficient of `A`. -/
-private lemma eval_jacobiSn_zero (k : ℝ) (A : ℝ[X]) : A.eval (jacobiSn k 0) = A.coeff 0 := by
-  rw [Real.jacobiSn_zero, coeff_zero_eq_eval_zero]
-
-/-- The derivative of `A(sn)` at `0` is the linear coefficient of `A`, for every modulus. -/
-private lemma deriv_eval_jacobiSn_zero (k : ℝ) (A : ℝ[X]) :
-    deriv (fun z ↦ ((A.eval (jacobiSn k z) : ℝ) : ℂ)) 0 = A.coeff 1 := by
-  have hsn : HasDerivAt (jacobiSn k) 1 0 := by
-    rcases lt_or_ge (k ^ 2) 1 with hk | hk
-    · simpa using Real.hasDerivAt_jacobiSn hk 0
-    · have : jacobiSn k = _root_.Real.sin := by
-        ext u
-        rw [Real.jacobiSn_def, Real.jacobiAm_of_one_le_sq hk, id_eq]
-      simpa [this] using _root_.Real.hasDerivAt_sin 0
-  have h : HasDerivAt (fun z ↦ A.eval (jacobiSn k z)) ((derivative A).eval (jacobiSn k 0) * 1) 0 :=
-    (A.hasDerivAt _).comp 0 hsn
-  rw [h.ofReal_comp.deriv, Real.jacobiSn_zero, ← coeff_zero_eq_eval_zero, coeff_derivative]
-  simp
-
 /-! ### The moments and the integral -/
 
 /-- The moment `∫_{−2K}^{2K} sn^j(θ) R(sn θ) dθ`. -/
@@ -232,27 +207,12 @@ private lemma intervalIntegrable_pow_mul_eval (k : ℝ) (R : ℝ[X]) (j : ℕ) (
       MeasureTheory.volume a b :=
   (((Real.continuous_jacobiSn k).pow j).mul (continuous_eval_jacobiSn k R)).intervalIntegrable _ _
 
-/-- The moments of `sn^s P(sn²)` whose index has the parity opposite to `s` vanish, since the
-integrand is odd. -/
-private lemma lameMoment_lameSnPoly_eq_zero_of_odd (k : ℝ) {s : Bool} (P : ℝ[X]) {j : ℕ}
-    (hj : Odd (s.toNat + j)) : lameMoment k (lameSnPoly s P) j = 0 := by
-  have hodd (θ : ℝ) : jacobiSn k (-θ) ^ j * (lameSnPoly s P).eval (jacobiSn k (-θ)) =
-      -(jacobiSn k θ ^ j * (lameSnPoly s P).eval (jacobiSn k θ)) := by
-    simp only [lameSnPoly, eval_mul, eval_pow, eval_X, expand_eval, Real.jacobiSn_neg, neg_sq]
-    have h := hj.neg_pow (jacobiSn k θ)
-    rw [pow_add, pow_add] at h
-    linear_combination P.eval (jacobiSn k θ ^ 2) * h
-  have h := intervalIntegral.integral_comp_neg (a := -2 * legendreK k) (b := 2 * legendreK k)
-    fun θ ↦ jacobiSn k θ ^ j * (lameSnPoly s P).eval (jacobiSn k θ)
-  simp_rw [hodd, intervalIntegral.integral_neg, neg_mul, neg_neg] at h
-  rw [lameMoment, neg_mul]
-  linarith
-
-/-- `∫ A(sn) R(sn)` is the combination `∑ᵢ aᵢ μᵢ` of the moments. -/
-private lemma integral_eval_mul_eq_sum (k : ℝ) (A R : ℝ[X]) {N : ℕ} (hN : A.natDegree < N) :
-    ∫ θ in (-2 * legendreK k)..(2 * legendreK k), A.eval (jacobiSn k θ) * R.eval (jacobiSn k θ) =
-      ∑ i ∈ Finset.range N, A.coeff i * lameMoment k R i := by
-  simp_rw [eval_eq_sum_range' hN, Finset.sum_mul, mul_assoc]
+/-- Expanding `A(c sn)` expresses its integral against `R(sn)` in terms of the moments. -/
+private lemma integral_eval_mul_eq_sum (k c : ℝ) (A R : ℝ[X]) {N : ℕ} (hN : A.natDegree < N) :
+    ∫ θ in (-2 * legendreK k)..(2 * legendreK k),
+        A.eval (c * jacobiSn k θ) * R.eval (jacobiSn k θ) =
+      ∑ i ∈ Finset.range N, A.coeff i * c ^ i * lameMoment k R i := by
+  simp_rw [eval_eq_sum_range' hN, Finset.sum_mul, mul_pow, ← mul_assoc, mul_assoc (_ * _)]
   rw [intervalIntegral.integral_finsetSum fun i _ ↦
     (intervalIntegrable_pow_mul_eval k R i _ _).const_mul _]
   simp_rw [intervalIntegral.integral_const_mul, lameMoment]
@@ -262,22 +222,19 @@ private lemma eval_lameSnOperator_X_pow (n : ℕ) (k : ℝ) (j : ℕ) (y : ℝ) 
     (lameSnOperator n k (X ^ j)).eval y =
       j * (j - 1) * y ^ (j - 2) - (1 + k ^ 2) * j ^ 2 * y ^ j +
         k ^ 2 * (j * (j + 1) - n * (n + 1)) * y ^ (j + 2) := by
+  have hd : derivative (derivative (X ^ j : ℝ[X])) =
+      C ((j : ℝ) * (j - 1)) * X ^ (j - 2) := by
+    simpa only [Function.iterate_succ_apply, Function.iterate_zero_apply,
+      Nat.cast_descFactorial_two] using
+      iterate_derivative_X_pow_eq_C_mul (R := ℝ) j 2
+  simp only [lameSnOperator, hd]
+  simp only [derivative_X_pow, eval_sub, eval_add, eval_mul, eval_C,
+    eval_pow, eval_X]
   match j with
-  | 0 =>
-    simp only [lameSnOperator, pow_zero, derivative_one, derivative_zero, mul_zero,
-      sub_zero, add_zero, mul_one, eval_sub, eval_mul, eval_C, eval_pow, eval_X, eval_zero]
-    push_cast
-    ring
-  | 1 =>
-    simp only [lameSnOperator, pow_one, derivative_X, derivative_one, mul_zero, mul_one,
-      eval_sub, eval_add, eval_mul, eval_C, eval_pow, eval_X, eval_zero]
-    push_cast
-    ring
+  | 0 | 1 => push_cast; ring
   | j + 2 =>
-    simp only [lameSnOperator, derivative_X_pow_succ, Nat.cast_add, Nat.cast_one, map_add,
-      map_natCast, map_one, derivative_mul, derivative_natCast, derivative_one,
-      add_zero, zero_mul, zero_add, map_pow, map_mul, eval_sub, eval_add, eval_mul, eval_natCast,
-      eval_one, eval_pow, eval_X, eval_C, Nat.cast_ofNat, add_tsub_cancel_right]
+    rw [Nat.add_sub_cancel, show j + 2 - 1 = j + 1 by omega]
+    push_cast
     ring
 
 /-- The **moment recurrence**: since `L` is symmetric and `L R = −h R`,
@@ -310,17 +267,16 @@ private lemma lameMoment_rec (hk : k ^ 2 < 1) {R : ℝ[X]} (hR : lameSnOperator 
 /-- The polynomial `∑ⱼ pⱼ kʲ μⱼ Xʲ`, with `pⱼ` the coefficients of `Pₙ` and `μⱼ` the moments, whose
 value at `sn α` is `∫ Pₙ(k sn α sn θ) R(sn θ) dθ`. -/
 private def lameKernelPoly (n : ℕ) (k : ℝ) (R : ℝ[X]) : ℝ[X] :=
-  ∑ j ∈ Finset.range (n + 1), monomial j ((jacobi (0 : ℝ) 0 n).coeff j * k ^ j * lameMoment k R j)
+  ofFn (n + 1) fun j ↦ (jacobi (0 : ℝ) 0 n).coeff j * k ^ (j : ℕ) * lameMoment k R j
 
 /-- The coefficients of `lameKernelPoly`. -/
 private lemma coeff_lameKernelPoly (n : ℕ) (k : ℝ) (R : ℝ[X]) (i : ℕ) :
     (lameKernelPoly n k R).coeff i = (jacobi (0 : ℝ) 0 n).coeff i * k ^ i * lameMoment k R i := by
-  rw [lameKernelPoly, finsetSum_coeff]
-  simp only [coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq, Finset.mem_range]
-  split_ifs with hi
-  · rfl
-  · rw [coeff_eq_zero_of_natDegree_lt ((natDegree_jacobi_le _ _ _).trans_lt (by omega)),
-      zero_mul, zero_mul]
+  unfold lameKernelPoly
+  rcases lt_or_ge i (n + 1) with hi | hi
+  · exact ofFn_coeff_eq_val_of_lt _ hi
+  · rw [ofFn_coeff_eq_zero_of_ge _ hi,
+      coeff_eq_zero_of_natDegree_lt ((natDegree_jacobi_le _ _ _).trans_lt hi), zero_mul, zero_mul]
 
 /-- The integral `∫_{−2K}^{2K} Pₙ(k sn α sn θ) R(sn θ) dθ` is the value of `lameKernelPoly` at
 `sn α`. -/
@@ -329,16 +285,10 @@ private lemma integral_aeval_shiftedLegendre_mul (n : ℕ) (k : ℝ) (R : ℝ[X]
         aeval ((1 - k * jacobiSn k α * jacobiSn k θ) / 2) (shiftedLegendre n) *
           R.eval (jacobiSn k θ) =
       (lameKernelPoly n k R).eval (jacobiSn k α) := by
-  simp_rw [aeval_one_sub_div_two_shiftedLegendre,
-    eval_eq_sum_range' (Nat.lt_succ_of_le (natDegree_jacobi_le _ _ n)), Finset.sum_mul]
-  have := Real.continuous_jacobiSn k
-  have := continuous_eval_jacobiSn k R
-  rw [intervalIntegral.integral_finsetSum fun i _ ↦ Continuous.intervalIntegrable (by fun_prop) _ _,
-    lameKernelPoly, eval_finsetSum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [eval_monomial, lameMoment, mul_right_comm, ← intervalIntegral.integral_const_mul]
-  congr 1 with θ
-  ring
+  simp_rw [aeval_one_sub_div_two_shiftedLegendre]
+  rw [integral_eval_mul_eq_sum _ _ _ _ (Nat.lt_succ_of_le (natDegree_jacobi_le _ _ n)),
+    lameKernelPoly, eval_ofFn, ← Fin.sum_univ_eq_sum_range]
+  exact Finset.sum_congr rfl fun i _ ↦ by ring
 
 /-- The integral solves Lamé's equation: `L Q = −h Q` for `Q = lameKernelPoly n k R`, from the
 recurrences of the Legendre coefficients and of the moments. -/
@@ -377,21 +327,15 @@ private lemma lameSnOperator_lameKernelPoly (hk : k ^ 2 < 1) {R : ℝ[X]}
 
 /-- `Q ≠ 0`: the moment `∫ E²` is positive and is a combination of moments `μⱼ` whose Legendre
 coefficients `pⱼ` do not vanish. -/
-private lemma lameKernelPoly_ne_zero {n : ℕ} {s : Bool} {P : ℝ[X]} (hk0 : k ≠ 0) (hk : k ^ 2 < 1)
-    (hn : 2 * P.natDegree + s.toNat = n) (hR0 : lameSnPoly s P ≠ 0) :
+private lemma lameKernelPoly_ne_zero {n : ℕ} {s : Bool} {P : ℝ[X]} (hk0 : k ≠ 0)
+    (hn : 2 * P.natDegree + s.toNat = n)
+    (hpos : 0 < ∫ θ in (-2 * legendreK k)..(2 * legendreK k),
+      (lameSnPoly s P).eval (jacobiSn k θ) * (lameSnPoly s P).eval (jacobiSn k θ)) :
     lameKernelPoly n k (lameSnPoly s P) ≠ 0 := by
   set R := lameSnPoly s P
-  obtain ⟨x, hx, hRx⟩ : ∃ x ∈ Ioo 0 (legendreK k), R.eval (jacobiSn k x) ≠ 0 := by
-    by_contra! H
-    exact hR0 (eq_zero_of_eval_jacobiSn hk H)
-  have hK := Real.legendreK_pos hk
-  have hpos : 0 < ∫ θ in (-2 * legendreK k)..(2 * legendreK k),
-      R.eval (jacobiSn k θ) * R.eval (jacobiSn k θ) :=
-    intervalIntegral.integral_pos (by linarith)
-      ((continuous_eval_jacobiSn k R).mul (continuous_eval_jacobiSn k R)).continuousOn
-      (fun _ _ ↦ mul_self_nonneg _)
-      ⟨x, ⟨by linarith [hx.1], by linarith [hx.2]⟩, mul_self_pos.2 hRx⟩
-  rw [integral_eval_mul_eq_sum k R R (Nat.lt_succ_self _)] at hpos
+  have heq := integral_eval_mul_eq_sum k 1 R R (Nat.lt_succ_self _)
+  simp only [one_mul, one_pow, mul_one] at heq
+  rw [heq] at hpos
   obtain ⟨j, -, hj⟩ := Finset.exists_ne_zero_of_sum_ne_zero hpos.ne'
   obtain ⟨hjn, hev⟩ := le_and_even_of_coeff_lameSnPoly_ne_zero (left_ne_zero_of_mul hj)
   rw [hn] at hjn hev
@@ -400,26 +344,6 @@ private lemma lameKernelPoly_ne_zero {n : ℕ} {s : Bool} {P : ℝ[X]} (hk0 : k 
   rw [hQ, coeff_zero] at hc
   exact mul_ne_zero (mul_ne_zero (coeff_jacobi_zero_zero_ne_zero hjn hev)
     (pow_ne_zero _ hk0)) (right_ne_zero_of_mul hj) hc.symm
-
-/-- The polynomials `X^s P(X²)` and `lameKernelPoly` have the parity of `s`, so the Wronskian
-`R(0) Q'(0) − R'(0) Q(0)` of their values at `sn` vanishes at `0`. -/
-private lemma coeff_lameSnPoly_mul_coeff_lameKernelPoly_sub (n : ℕ) (k : ℝ) (s : Bool) (P : ℝ[X]) :
-    (lameSnPoly s P).coeff 0 * (lameKernelPoly n k (lameSnPoly s P)).coeff 1 -
-      (lameSnPoly s P).coeff 1 * (lameKernelPoly n k (lameSnPoly s P)).coeff 0 = 0 := by
-  have hR (j : ℕ) (hj : Odd (s.toNat + j)) : (lameSnPoly s P).coeff j = 0 := by
-    by_contra hne
-    obtain ⟨hjn, hev⟩ := le_and_even_of_coeff_lameSnPoly_ne_zero hne
-    rw [Nat.even_iff] at hev
-    rw [Nat.odd_iff] at hj
-    omega
-  have hQ (j : ℕ) (hj : Odd (s.toNat + j)) :
-      (lameKernelPoly n k (lameSnPoly s P)).coeff j = 0 := by
-    rw [coeff_lameKernelPoly, lameMoment_lameSnPoly_eq_zero_of_odd k P hj, mul_zero]
-  cases s
-  · rw [hR 1 (by decide), hQ 1 (by decide)]
-    ring
-  · rw [hR 0 (by decide), hQ 0 (by decide)]
-    ring
 
 end Helpers
 
@@ -447,25 +371,29 @@ theorem lame_integral_equation {k : ℝ} (hk0 : k ≠ 0) (hk : k ^ 2 < 1) {n : �
     simpa only [lameTypeFactor_mul_eval_eq] using hP.isHillSolution
   have hMR := lameSnOperator_eq_of_isHillSolution hk hEsol
   have hF := isHillSolution_of_lameSnOperator_eq hk (lameSnOperator_lameKernelPoly hk hMR)
-  have hR0 : R ≠ 0 := mul_ne_zero (pow_ne_zero _ X_ne_zero)
-    ((expand_eq_zero two_pos).not.2 hP.ne_zero)
-  have hQ0 : Q ≠ 0 := lameKernelPoly_ne_zero hk0 hk hn hR0
-  have hEne : (fun z ↦ ((R.eval (jacobiSn k z) : ℝ) : ℂ)) ≠ 0 := fun h0 ↦
-    hR0 (eq_zero_of_eval_jacobiSn hk fun x _ ↦ by
-      simpa using congrFun h0 x)
-  -- the Wronskian at `0` vanishes, since `E` and the integral have the same parity
+  have hEne : (fun z ↦ ((R.eval (jacobiSn k z) : ℝ) : ℂ)) ≠ 0 := by
+    simpa only [lameTypeFactor_mul_eval_eq] using
+      ofReal_lameTypeFactor_mul_eval_ne_zero hk (s := s) (c := false) (d := false) hP.ne_zero
+  have hQ0 : Q ≠ 0 := by
+    apply lameKernelPoly_ne_zero hk0 hn
+    have hab : -2 * legendreK k < 2 * legendreK k := by linarith [Real.legendreK_pos hk]
+    simpa only [Complex.norm_real, _root_.Real.norm_eq_abs, abs_mul_abs_self, pow_two] using
+      hEsol.integral_norm_sq_pos (continuous_lamePotential n k) hEne hab
+  -- Both derivatives vanish at the quarter period.
   have hW : ((R.eval (jacobiSn k 0) : ℝ) : ℂ) *
       deriv (fun z ↦ ((Q.eval (jacobiSn k z) : ℝ) : ℂ)) 0 -
         deriv (fun z ↦ ((R.eval (jacobiSn k z) : ℝ) : ℂ)) 0 * ((Q.eval (jacobiSn k 0) : ℝ) : ℂ) =
           0 := by
-    rw [deriv_eval_jacobiSn_zero, deriv_eval_jacobiSn_zero, eval_jacobiSn_zero,
-      eval_jacobiSn_zero]
-    exact_mod_cast coeff_lameSnPoly_mul_coeff_lameKernelPoly_sub n k s P
+    rw [hEsol.wronskian_eq hF 0 (legendreK k)]
+    simp only [(hasDerivAt_eval_jacobiSn hk (lameKernelPoly n k R) (legendreK k)).ofReal_comp.deriv,
+      (hasDerivAt_eval_jacobiSn hk R (legendreK k)).ofReal_comp.deriv,
+      Real.jacobiCn_legendreK hk,
+      zero_mul, mul_zero, Complex.ofReal_zero, sub_zero]
   obtain ⟨c, hc⟩ := hEsol.exists_eq_smul_of_wronskian_eq_zero (continuous_lamePotential n k) hF
     hEne hW
   have hFα (α : ℝ) : Q.eval (jacobiSn k α) = c.re * R.eval (jacobiSn k α) := by
     simpa using congrArg Complex.re (congrFun hc α)
-  refine ⟨c.re, fun h0 ↦ hQ0 (eq_zero_of_eval_jacobiSn hk fun x _ ↦ by rw [hFα, h0, zero_mul]),
+  refine ⟨c.re, fun h0 ↦ hQ0 (eq_zero_of_eval_jacobiSn (k := k) fun x ↦ by rw [hFα, h0, zero_mul]),
     fun α ↦ ?_⟩
   simp_rw [hE]
   rw [integral_aeval_shiftedLegendre_mul, hFα]

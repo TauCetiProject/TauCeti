@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import Mathlib.RingTheory.Polynomial.Wronskian
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
 public import TauCeti.RingTheory.Polynomial.Jacobi.Gegenbauer
-import TauCeti.Algebra.Polynomial.Derivative
+import Mathlib.Algebra.Polynomial.Roots
 import TauCeti.Algebra.DualNumber.Polynomial
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Rodrigues
@@ -35,11 +35,6 @@ identity descends to `ℚ` and from there maps to every `ℚ`-algebra (`Polynomi
 * `Polynomial.shiftedLegendre_map_eq_jacobi_comp`: `P*ₙ = Pₙ^{(0,0)}(1 - 2X)`.
 * `Polynomial.aeval_one_sub_div_two_shiftedLegendre`: `P*ₙ((1 - y)/2) = Pₙ^{(0,0)}(y)`,
   at a point `y` of a field of characteristic zero.
-* `Polynomial.coeff_jacobi_zero_zero_add_two`: the recurrence
-  `(i + 2)(i + 1) p_{i+2} = (i(i + 1) − n(n + 1)) pᵢ` for the coefficients of `Pₙ^{(0,0)}`, from
-  Legendre's equation.
-* `Polynomial.coeff_jacobi_zero_zero_ne_zero`: the coefficient of `Xʲ`, `j ≤ n`, in `Pₙ^{(0,0)}`
-  is nonzero when `n − j` is even.
 * `Polynomial.shiftedLegendre_succ_succ`: Bonnet's recurrence for the shifted Legendre
   polynomials, `(n + 2) P*ₙ₊₂ = (2n + 3) (1 - 2X) P*ₙ₊₁ - (n + 1) P*ₙ`, from the three-term
   recurrence of the Jacobi polynomials.
@@ -129,31 +124,6 @@ theorem aeval_one_sub_div_two_shiftedLegendre {K : Type*} [Field K] [CharZero K]
   congr 1
   simp only [eval_mul, eval_C, eval_sub, eval_one, eval_X, map_div₀, map_one, map_ofNat]
   ring
-
-/-- The recurrence `(i + 2)(i + 1) p_{i+2} = (i(i + 1) − n(n + 1)) pᵢ` for the coefficients of
-the Legendre polynomial `Pₙ = Pₙ^{(0,0)}`, from Legendre's equation. -/
-theorem coeff_jacobi_zero_zero_add_two {R : Type*} [CommRing R] [Algebra ℚ R] (n i : ℕ) :
-    ((i : R) + 2) * (i + 1) * (jacobi (0 : R) 0 n).coeff (i + 2) =
-      ((i : R) * (i + 1) - n * (n + 1)) * (jacobi (0 : R) 0 n).coeff i := by
-  have h := congrArg (·.coeff i) (one_sub_X_sq_mul_derivative_derivative_jacobi (0 : R) 0 n)
-  simp only [sub_self, map_zero, zero_add, add_zero, zero_sub, neg_mul, sub_mul, one_mul,
-    coeff_add, coeff_sub, coeff_neg, coeff_zero, coeff_C_mul, mul_assoc,
-    coeff_X_sq_mul_derivative_derivative, coeff_X_mul_derivative, coeff_derivative_derivative,
-    Nat.cast_descFactorial_two] at h
-  linear_combination h
-
-/-- The coefficient of `Xʲ`, `j ≤ n`, in the Legendre polynomial `Pₙ = Pₙ^{(0,0)}` is nonzero when
-`n − j` is even, over every nontrivial commutative `ℚ`-algebra. -/
-theorem coeff_jacobi_zero_zero_ne_zero {R : Type*} [CommRing R] [Algebra ℚ R] [Nontrivial R]
-    {n j : ℕ} (hj : j ≤ n) (h : Even (n - j)) : (jacobi (0 : R) 0 n).coeff j ≠ 0 := by
-  obtain ⟨k, hk⟩ := h
-  have hjk : j = n - 2 * k := by omega
-  have hasc : (ascPochhammer R (n - k)).smeval (algebraMap ℚ R (1 / 2)) ≠ 0 := by
-    rw [← eval_eq_smeval, ascPochhammer_eval₂ (algebraMap ℚ R), eval₂_at_apply]
-    exact (_root_.map_ne_zero _).2 (ascPochhammer_pos _ _ (by norm_num)).ne'
-  -- the coefficient of `Cₙ^{(1/2)}` is `(-1)ᵏ 2ⁿ⁻²ᵏ (1/2)ₙ₋ₖ / (k! (n − 2k)!)`
-  rw [← gegenbauer_half_eq_jacobi, hjk, coeff_gegenbauer _ (by omega)]
-  exact (isUnit_one.neg.pow k).mul_right_eq_zero.not.2 (smul_ne_zero (by positivity) hasc)
 
 /-- **Bonnet's recurrence** for the shifted Legendre polynomials
 (DLMF 18.9.1, 18.9.2 at `α = β = 0`, in the variable `(1 - x)/2`):

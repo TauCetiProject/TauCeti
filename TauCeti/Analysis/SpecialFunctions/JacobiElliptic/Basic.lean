@@ -307,6 +307,15 @@ theorem hasDerivAt_jacobiSn {k : ℝ} (hk : k ^ 2 < 1) (u : ℝ) :
   rw [show jacobiSn k = fun v ↦ sin (jacobiAm k v) from funext (jacobiSn_def k), jacobiCn_def]
   exact (hasDerivAt_jacobiAm hk u).sin
 
+/-- The derivative of `sn` at zero is one for every modulus. -/
+theorem hasDerivAt_jacobiSn_zero (k : ℝ) : HasDerivAt (jacobiSn k) 1 0 := by
+  rcases lt_or_ge (k ^ 2) 1 with hk | hk
+  · simpa using hasDerivAt_jacobiSn hk 0
+  · have h : jacobiSn k = sin := by
+      ext u
+      rw [jacobiSn_def, jacobiAm_of_one_le_sq hk, id_eq]
+    simpa [h] using hasDerivAt_sin 0
+
 /-- `cn′ = -sn · dn` (DLMF §22.13(i)). -/
 theorem hasDerivAt_jacobiCn {k : ℝ} (hk : k ^ 2 < 1) (u : ℝ) :
     HasDerivAt (jacobiCn k) (-jacobiSn k u * jacobiDn k u) u := by
