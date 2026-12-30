@@ -17,6 +17,7 @@ import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder.CompactExhaustion
 import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
+import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 
@@ -44,6 +45,9 @@ No hypothesis of smoothness or connectedness is needed, and `F` may have positiv
   `MonoidHom.apply_eq_one_of_mem_unipotentRadicalPoints`: a homomorphism that is trivial on every
   compact subgroup is trivial on the rational points of each unipotent closed subgroup of finite
   type, and in particular of each unipotent radical.
+* `MonoidHom.apply_eq_one_of_coe_mem_quotientPointsSubgroup` and
+  `MonoidHom.apply_eq_one_of_coe_mem_unipotentRadicalPoints`: the same for a homomorphism that is
+  defined on the rational points of a closed subgroup only.
 
 ## References
 
@@ -169,6 +173,43 @@ theorem _root_.MonoidHom.apply_eq_one_of_mem_unipotentRadicalPoints {M : Type*} 
       ∀ g ∈ K, χ g = 1) (I : HopfIdeal F G) {g : WithConv (G →ₐ[F] F)}
     (hg : g ∈ I.unipotentRadicalPoints) : χ g = 1 :=
   χ.apply_eq_one_of_mem_quotientPointsSubgroup hχ
+    ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp
+      I.smoothUnipotent_unipotentRadical).2 hg
+
+/-- A homomorphism on the rational points of a closed subgroup `P` of an affine group over a
+nonarchimedean local field that is trivial on every compact subgroup of `P(F)`, such as a modulus
+character, is trivial on the rational points of `P` that lie in some unipotent closed subgroup of
+finite type. That subgroup need not be contained in `P`. -/
+theorem _root_.MonoidHom.apply_eq_one_of_coe_mem_quotientPointsSubgroup {M : Type*} [Monoid M]
+    {H : _root_.CommHopfAlgCat.{v} F} {P : HopfIdeal F H}
+    (χ : CommHopfAlgCat.quotientPointsSubgroup H P (CommAlgCat.of F F) →* M)
+    (hχ : ∀ K : Subgroup (CommHopfAlgCat.quotientPointsSubgroup H P (CommAlgCat.of F F)),
+      IsCompact (SetLike.coe K) → ∀ g ∈ K, χ g = 1) {I : HopfIdeal F H}
+    [Algebra.FiniteType F (CommHopfAlgCat.quotient H I)]
+    (hI : unipotentCommHopfAlgProperty F (CommHopfAlgCat.quotient H I))
+    {g : CommHopfAlgCat.quotientPointsSubgroup H P (CommAlgCat.of F F)}
+    (hg : g.val ∈ CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of F F)) : χ g = 1 := by
+  obtain ⟨K, hmono, hK, h⟩ :=
+    HopfIdeal.exists_monotone_compactSpace_hasUnitProOrder_quotientPointsSubgroup_eq_iSup hI
+      (A := PUnit.{1}) (p := ringChar 𝓀[F]) (isUnit_of_subsingleton _)
+  rw [hK, Subgroup.mem_iSup_of_directed hmono.directed_le] at hg
+  obtain ⟨i, hi⟩ := hg
+  exact hχ ((K i).subgroupOf _)
+    ((PointTopology.isClosed_quotientPointsSubgroup F H P).isClosedEmbedding_subtypeVal
+      |>.isCompact_preimage (isCompact_iff_compactSpace.mpr (h i).1)) g hi
+
+/-- A homomorphism on the rational points of a closed subgroup `P` of an affine group over a
+nonarchimedean local field that is trivial on every compact subgroup of `P(F)`, such as a modulus
+character, is trivial on the rational points of `P` that lie in the unipotent radical of some closed
+subgroup. -/
+theorem _root_.MonoidHom.apply_eq_one_of_coe_mem_unipotentRadicalPoints {M : Type*} [Monoid M]
+    {G : FiniteTypeCommHopfAlgCat.{u, u} F} {P : HopfIdeal F G}
+    (χ : CommHopfAlgCat.quotientPointsSubgroup G.obj P (CommAlgCat.of F F) →* M)
+    (hχ : ∀ K : Subgroup (CommHopfAlgCat.quotientPointsSubgroup G.obj P (CommAlgCat.of F F)),
+      IsCompact (SetLike.coe K) → ∀ g ∈ K, χ g = 1) (I : HopfIdeal F G)
+    {g : CommHopfAlgCat.quotientPointsSubgroup G.obj P (CommAlgCat.of F F)}
+    (hg : g.val ∈ I.unipotentRadicalPoints) : χ g = 1 :=
+  χ.apply_eq_one_of_coe_mem_quotientPointsSubgroup hχ
     ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp
       I.smoothUnipotent_unipotentRadical).2 hg
 

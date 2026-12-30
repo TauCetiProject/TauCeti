@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tensor
+public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
 public import Mathlib.RingTheory.Etale.Descent
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
 
 /-!
 # Smooth affine group homomorphisms detected on their kernels
@@ -24,6 +26,10 @@ homomorphism with the projection from the source times the kernel. Smoothness of
 projection descends along the faithfully flat coordinate map, using Mathlib's
 `Algebra.Smooth.of_smooth_tensorProduct_of_faithfullyFlat`.
 
+So smoothness is closed under faithfully flat extensions, and the inverse image of a smooth closed
+subgroup under a faithfully flat homomorphism with smooth kernel is smooth
+(`TauCeti.smoothCommHopfAlgProperty.quotient_map`).
+
 ## References
 
 * W. C. Waterhouse, *Introduction to Affine Group Schemes*, §14.
@@ -35,11 +41,11 @@ public section
 open CategoryTheory
 open scoped TensorProduct
 
+universe u v
+
 namespace CommHopfAlgCat
 
 open TauCeti.CommHopfAlgCat
-
-universe u v
 
 variable {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{v} R}
 
@@ -83,3 +89,19 @@ theorem algebraSmooth_of_algebraSmooth_quotient_kernelHopfIdeal (f : H ⟶ K)
   exact Algebra.Smooth.comp R H K
 
 end CommHopfAlgCat
+
+/-- The inverse image of a smooth closed subgroup under a faithfully flat homomorphism `p` with
+smooth kernel is smooth. The subgroup is cut out by `J`, and its inverse image by `J.map p`. -/
+theorem TauCeti.smoothCommHopfAlgProperty.quotient_map {R : Type u} [CommRing R]
+    {H K : _root_.CommHopfAlgCat.{v} R} {J : HopfIdeal R H} (p : H ⟶ K)
+    (hp : p.hom.toAlgHom.toRingHom.FaithfullyFlat)
+    (hJ : smoothCommHopfAlgProperty R (CommHopfAlgCat.quotient H J))
+    (hker : smoothCommHopfAlgProperty R
+      (CommHopfAlgCat.quotient K (CommHopfAlgCat.kernelHopfIdeal p))) :
+    smoothCommHopfAlgProperty R (CommHopfAlgCat.quotient K (J.map p.hom)) := by
+  have h := CommHopfAlgCat.isShortExact_quotientMap p hp J
+  let _ := (smoothCommHopfAlgProperty_iff _).mp hJ
+  exact (smoothCommHopfAlgProperty_iff _).mpr
+    (CommHopfAlgCat.algebraSmooth_of_algebraSmooth_quotient_kernelHopfIdeal _ h.faithfullyFlat
+      ((smoothCommHopfAlgProperty_iff _).mp
+        ((smoothCommHopfAlgProperty R).prop_of_iso h.kernelIso.symm hker)))

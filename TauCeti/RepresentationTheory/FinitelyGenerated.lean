@@ -73,6 +73,9 @@ for any subgroups `U_i` fixing `v_i`.
 * `Representation.exists_surjective_of_finite_asModule`: a finitely generated representation
   whose vectors are fixed by subgroups satisfying `P` is a quotient of `⊕_{i < n} A[G ⧸ U_i]`
   with each `U_i` satisfying `P`.
+
+The subrepresentations of a finitely generated representation form a coatomic lattice (an instance),
+so over a commutative ring a nonzero finitely generated representation has an irreducible quotient.
 -/
 
 public section
@@ -352,6 +355,12 @@ theorem IntertwiningMap.surjective_and_finite_asModule_ker_of_apply_eq_lof {ι :
     exact (DirectSum.lmap_surjective _).2 hp
   exact ⟨.of_comp (g := directSumToModule f) hsurj,
     finite_asModule_ker_of_comp_of_surjective hf (hPF ▸ finite_asModule_ker_directSumMap hpk)⟩
+
+/-- A finitely generated representation has a maximal proper subrepresentation above every proper
+subrepresentation. In particular, if it is nonzero and the coefficients are a commutative ring, it
+has an irreducible quotient. -/
+instance [Module.Finite A[G] ρ.asModule] : IsCoatomic (Subrepresentation ρ) :=
+  Subrepresentation.subrepresentationSubmoduleOrderIso.isCoatomic_iff.mpr inferInstance
 
 end Representation
 

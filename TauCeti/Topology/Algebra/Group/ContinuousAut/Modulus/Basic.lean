@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.Index.Ratio
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 import Mathlib.Algebra.Order.Field.Rat
 import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # The modulus of an automorphism of a locally profinite group
@@ -47,6 +48,8 @@ coefficients in any ring in which the indices are invertible.
 * `Subgroup.conjModulus_apply_eq_one_of_mem`: `mod_N` is trivial on the elements of `N` that lie in
   a compact open subgroup of `N`.
 * `Subgroup.isOpen_ker_conjModulus`: the kernel of `mod_N` is open.
+* `Subgroup.conjModulus_apply_eq_one_of_isCompact`: `mod_N` is trivial on every compact subgroup of
+  the normalizer.
 
 ## References
 
@@ -225,5 +228,14 @@ theorem isOpen_ker_conjModulus : IsOpen (N.conjModulus.ker : Set (normalizer (N 
       (le_antisymm (map_le_iff_le_comap.2 hm) fun u hu ↦ ?_))
   refine ⟨_, hm' u hu, Subtype.ext ?_⟩
   simp [mul_assoc]
+
+/-- **The conjugation modulus is trivial on every compact subgroup** of the normalizer: its image
+there is a finite group of positive rational numbers. -/
+theorem conjModulus_apply_eq_one_of_isCompact {K : Subgroup (normalizer (N : Set G))}
+    (hK : IsCompact (K : Set (normalizer (N : Set G)))) {m : normalizer (N : Set G)} (hm : m ∈ K) :
+    N.conjModulus m = 1 := by
+  obtain ⟨n, hn, -, h⟩ := exists_pow_mem_of_relIndex_ne_zero
+    (relIndex_ne_zero_of_isOpen_of_isCompact N.isOpen_ker_conjModulus hK) hm
+  exact (pow_eq_one_iff_of_nonneg zero_le hn.ne').mp ((map_pow N.conjModulus m n).symm.trans h.1)
 
 end Subgroup

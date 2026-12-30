@@ -19,8 +19,9 @@ representations of Mathlib's `isSimpleModule_iff_isCoatom`.
 
 ## Main results
 
-* `Subrepresentation.isIrreducible_quotient_iff_isCoatom`: `σ.quotient` is irreducible exactly when
-  `σ` is a coatom.
+* `Subrepresentation.isSimpleOrder_quotient_iff_isCoatom`: over a commutative ring, `σ.quotient` has
+  exactly two subrepresentations if and only if `σ` is a coatom. Over a field, the left side is
+  `Representation.IsIrreducible σ.quotient` by definition.
 -/
 
 public section
@@ -29,13 +30,13 @@ namespace Subrepresentation
 
 open Representation
 
-variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
-  {ρ : Representation k G V}
+variable {k G V : Type*} [Monoid G] [AddCommGroup V]
 
-/-- **The quotient by a subrepresentation is irreducible exactly when the subrepresentation is
-maximal**, that is, a coatom of the lattice of subrepresentations. -/
-theorem isIrreducible_quotient_iff_isCoatom {σ : Subrepresentation ρ} :
-    σ.quotient.IsIrreducible ↔ IsCoatom σ := by
+/-- **The quotient by a subrepresentation is simple exactly when the subrepresentation is maximal**,
+that is, a coatom of the lattice of subrepresentations. The coefficients are a commutative ring.
+Over a field, the left side is `Representation.IsIrreducible σ.quotient` by definition. -/
+theorem isSimpleOrder_quotient_iff_isCoatom [CommRing k] [Module k V] {ρ : Representation k G V}
+    {σ : Subrepresentation ρ} : IsSimpleOrder (Subrepresentation σ.quotient) ↔ IsCoatom σ := by
   -- `ρ.asModule` is the type `V` with another module structure, and `f` has the values of `σ.mkQ`.
   let f := IntertwiningMap.equivLinearMapAsModule _ _ σ.mkQ
   have hmk (v : V) : σ.mkQ v = 0 ↔ v ∈ σ := by
@@ -48,7 +49,7 @@ theorem isIrreducible_quotient_iff_isCoatom {σ : Subrepresentation ρ} :
     -- `ρ.asModuleEquiv` is the identity of `V`, and the zero of `σ.quotient.asModule` is the zero
     -- of the quotient.
     exact (hmk (ρ.asModuleEquiv v)).trans mem_asSubmodule_iff.symm
-  rw [irreducible_iff_isSimpleModule_asModule,
+  rw [subrepresentationSubmoduleOrderIso.isSimpleOrder_iff, ← isSimpleModule_iff,
     ← (f.quotKerEquivOfSurjective hf).isSimpleModule_iff, isSimpleModule_iff_isCoatom, hker]
   exact subrepresentationSubmoduleOrderIso.isCoatom_iff σ
 

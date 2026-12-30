@@ -212,9 +212,9 @@ theorem isCoatom_iff_eq_kerSubrepresentation (hB : IsInvariantForm ρ B)
 `a · v = B(v, e) e` for all `v` and `e` generates the representation. -/
 theorem isIrreducible_quotient_kerSubrepresentation_iff (hB : IsInvariantForm ρ B)
     (ha : ∀ v, ρ.asAlgebraHom a v = B v e • e) (he : cyclicSubrepresentation ρ e = ⊤) :
-    hB.kerSubrepresentation.quotient.IsIrreducible ↔ B ≠ 0 := by
-  rw [Subrepresentation.isIrreducible_quotient_iff_isCoatom]
-  exact ⟨fun h ↦ mt hB.kerSubrepresentation_eq_top_iff.mpr h.ne_top,
+    hB.kerSubrepresentation.quotient.IsIrreducible ↔ B ≠ 0 :=
+  Subrepresentation.isSimpleOrder_quotient_iff_isCoatom.trans
+    ⟨fun h ↦ mt hB.kerSubrepresentation_eq_top_iff.mpr h.ne_top,
     fun h ↦ (hB.isCoatom_iff_eq_kerSubrepresentation ha he h).mpr rfl⟩
 
 /-- **Scalar equivariant endomorphisms from an invariant form.** If `a · v = B(v, e) e` for all `v`,

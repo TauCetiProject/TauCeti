@@ -6,6 +6,10 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Smooth
+import TauCeti.Algebra.AlgebraicGroup.Solvable.FaithfullyFlat
 
 /-!
 # Borel subgroups inside closed subgroups
@@ -14,6 +18,9 @@ A Borel subgroup of an affine group that is contained in a closed subgroup is al
 Borel subgroup of that closed subgroup. More generally, a closed subgroup containing
 every smooth connected solvable subgroup has exactly the same Borel subgroups as the
 ambient group. This allows maximality arguments to pass to smaller ambient groups.
+
+The image of a smooth connected solvable subgroup under a homomorphism is again smooth, connected
+and solvable (`TauCeti.HopfIdeal.IsBorelCandidate.comap`).
 
 Coordinate morphisms of closed immersions are surjective. The candidate comparison uses
 `CommHopfAlgCat.Hom.quotientIsoOfSurjective`, and the maximality comparison uses the
@@ -47,6 +54,23 @@ theorem isBorelCandidate_comapOfSurjective_iff (f : H ⟶ K)
   exact (smoothCommHopfAlgProperty k ⊓
     (geometricallyConnectedCommHopfAlgProperty k ⊓
       geometricallySolvablePointsCommHopfAlgProperty k)).prop_iff_of_iso e
+
+/-- **Images of smooth connected solvable subgroups.** Let `p` be the coordinate map of a
+homomorphism `G → Q`. If `I` cuts out a smooth, geometrically connected and geometrically solvable
+subgroup of `G`, then so does `I.comap p`, which cuts out its scheme-theoretic image in `Q`. -/
+theorem IsBorelCandidate.comap {Q G : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k G}
+    (hI : IsBorelCandidate k G I) (p : Q.obj ⟶ G.obj) : IsBorelCandidate k Q (I.comap p.hom) := by
+  let g : Q.obj ⟶ CommHopfAlgCat.quotient G.obj I := p ≫ CommHopfAlgCat.mkQuotient G.obj I
+  have hker : HopfIdeal.ker g.hom = I.comap p.hom := CommHopfAlgCat.ker_comp_mkQuotient p I
+  let _ : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient G I) :=
+    (smoothCommHopfAlgProperty_iff _).mp hI.smooth
+  have hsmooth := smoothCommHopfAlgProperty.image g hI.smooth
+  have hconnected := geometricallyConnectedCommHopfAlgProperty.image g hI.geometricallyConnected
+  have hsolvable := geometricallySolvablePointsCommHopfAlgProperty.image_of_faithfullyFlat g
+    hI.geometricallySolvable ((CommHopfAlgCat.imageι g).faithfullyFlat_of_injective
+      (CommHopfAlgCat.imageι_injective g))
+  rw [CommHopfAlgCat.image, hker] at hsmooth hconnected hsolvable
+  exact .mk hsmooth hconnected hsolvable
 
 /-- Restricting the ambient group of a Borel subgroup to a closed subgroup containing it
 preserves the Borel property. -/

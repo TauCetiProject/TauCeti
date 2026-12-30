@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Semisimple
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
+import TauCeti.Algebra.AlgebraicGroup.Borel.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.Connected.Finite
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Image
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Smooth
-import TauCeti.Algebra.AlgebraicGroup.Solvable.Reduced
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
@@ -70,21 +68,10 @@ reverse: injectivity of `f : D ⟶ H` expresses dominance of `Spec H ⟶ Spec D`
 theorem comap_of_injective (hI : IsSolvableRadicalCandidate H I)
     (f : D.obj ⟶ H.obj) (hf : Function.Injective f.hom) :
     IsSolvableRadicalCandidate D (I.comap f.hom) := by
-  let Q := FiniteTypeCommHopfAlgCat.quotient H I
-  let g : D.obj ⟶ Q.obj := f ≫ CommHopfAlgCat.mkQuotient H.obj I
-  have hker : HopfIdeal.ker g.hom = I.comap f.hom :=
-    CommHopfAlgCat.ker_comp_mkQuotient f I
-  have hsmooth : smoothCommHopfAlgProperty k (CommHopfAlgCat.image g) :=
-    smoothCommHopfAlgProperty.image g ((smoothCommHopfAlgProperty_iff _).mpr hI.smooth)
-  have hsolvable : geometricallySolvablePointsCommHopfAlgProperty k
-      (CommHopfAlgCat.image g) :=
-    geometricallySolvablePointsCommHopfAlgProperty.of_injective_of_smooth
-      (CommHopfAlgCat.imageι g) (CommHopfAlgCat.imageι_injective g)
-      hI.smooth hI.geometricallySolvable
-  have hconnected := geometricallyConnectedCommHopfAlgProperty.image g hI.geometricallyConnected
-  rw [CommHopfAlgCat.image, hker] at hsmooth hsolvable hconnected
-  exact .mk (hI.isNormal.comap_of_injective f.hom hf) hconnected
-    ((smoothCommHopfAlgProperty_iff _).mp hsmooth) hsolvable
+  have h := (IsBorelCandidate.mk ((smoothCommHopfAlgProperty_iff _).mpr hI.smooth)
+    hI.geometricallyConnected hI.geometricallySolvable).comap f
+  exact .mk (hI.isNormal.comap_of_injective f.hom hf) h.geometricallyConnected
+    ((smoothCommHopfAlgProperty_iff _).mp h.smooth) h.geometricallySolvable
 
 end HopfIdeal.IsSolvableRadicalCandidate
 

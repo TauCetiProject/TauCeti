@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.PointTopology.Group
+import TauCeti.Topology.Algebra.PointTopology.Separation
+import Mathlib.Topology.Algebra.Group.OpenMapping
+import Mathlib.Topology.Baire.LocallyCompactRegular
 
 /-!
 # Closed subgroups cut out by Hopf ideals in the point topology
@@ -25,12 +29,18 @@ zero sets of the continuous evaluations at the elements of `I`.
   coordinate algebra agrees with the subspace topology on its image.
 * `TauCeti.PointTopology.quotientPointsSubgroupContinuousMulEquiv` is a multiplicative
   homeomorphism from the points of the quotient onto the subgroup vanishing on the ideal.
+* `TauCeti.PointTopology.quotientPointsMap` is the continuous homomorphism on points induced by a
+  homomorphism from the closed subgroup to another affine group;
+  `TauCeti.PointTopology.ker_quotientPointsMap` computes its kernel, and
+  `TauCeti.PointTopology.isQuotientMap_quotientPointsMap` says that it is a quotient map if it is
+  surjective, for groups of finite type and a second countable locally compact Hausdorff topological
+  ring `A`.
 * `TauCeti.PointTopology.isClosed_quotientPointsSubgroup` gives closedness over a T1 space.
 -/
 
 public section
 
-open WithConv TauCeti.CommHopfAlgCat
+open CategoryTheory WithConv TauCeti.CommHopfAlgCat
 
 universe u
 
@@ -111,6 +121,83 @@ theorem quotientPointsSubgroupContinuousMulEquiv_symm_apply_mk
 
 end
 
+/-! ### Points of homomorphisms from a closed subgroup -/
+
+section Map
+
+variable {H K : _root_.CommHopfAlgCat.{u} R} {I : HopfIdeal R H}
+
+/-- Let `I` cut out a closed subgroup `P` of an affine group `G`, and let `p` be the coordinate map
+of a homomorphism `P → M`. This is the continuous homomorphism `P(A) → M(A)` that it induces, with
+`P(A)` realised as a subgroup of `G(A)`. For a parabolic subgroup `P`, the main case is the
+projection onto its Levi quotient. -/
+noncomputable def quotientPointsMap (p : K ⟶ CommHopfAlgCat.quotient H I) :
+    quotientPointsSubgroup H I (CommAlgCat.of R A) →ₜ* WithConv (K →ₐ[R] A) :=
+  ContinuousMonoidHom.comp ⟨BialgHom.mapDomain p.hom, BialgHom.continuous_mapDomain p.hom⟩
+    (quotientPointsSubgroupContinuousMulEquiv A H I).symm.toContinuousMonoidHom
+
+variable {A}
+
+/-- The map on points is composition with `p`, after a point of `P(A)` in `G(A)` is regarded as a
+point of the coordinate algebra of `P`. -/
+theorem quotientPointsMap_apply (p : K ⟶ CommHopfAlgCat.quotient H I)
+    (g : quotientPointsSubgroup H I (CommAlgCat.of R A)) :
+    quotientPointsMap A p g =
+      BialgHom.mapDomain p.hom ((quotientPointsSubgroupContinuousMulEquiv A H I).symm g) := by
+  rfl
+
+-- Index by the map itself, as for the evaluation rules of the equivalence above.
+/-- To evaluate the image of a point `g` at a function `a` on `M`, evaluate `g`, as a point of the
+coordinate algebra of `P`, at the pullback of `a`. -/
+@[simp]
+theorem quotientPointsMap_apply_apply (p : K ⟶ CommHopfAlgCat.quotient H I)
+    (g : quotientPointsSubgroup H I (CommAlgCat.of R A)) (a : K) :
+    (DFunLike.coe (F := no_index _) (α := no_index _) (quotientPointsMap A p) g).ofConv a =
+      ((quotientPointsSubgroupContinuousMulEquiv A H I).symm g).ofConv (p.hom a) := by
+  rw [quotientPointsMap_apply, BialgHom.mapDomain_apply]
+  -- Both sides evaluate the composite of `p` and the point at `a`.
+  exact AlgHom.comp_apply _ _ a
+
+/-- To evaluate the image of a point `g` at a function `a` on `M`, evaluate `g` at any function on
+`G` that restricts on `P` to the pullback of `a`. -/
+theorem quotientPointsMap_apply_apply_of_eq (p : K ⟶ CommHopfAlgCat.quotient H I)
+    (g : quotientPointsSubgroup H I (CommAlgCat.of R A)) {a : K} {h : H}
+    (hah : p.hom a = (CommHopfAlgCat.mkQuotient H I).hom h) :
+    (quotientPointsMap A p g).ofConv a = g.val.ofConv h := by
+  rw [quotientPointsMap_apply_apply, hah]
+  exact quotientPointsSubgroupContinuousMulEquiv_symm_apply_mk A H I g h
+
+/-- The kernel of `P(A) → M(A)` consists of the points of the kernel of `P → M`. -/
+theorem ker_quotientPointsMap (p : K ⟶ CommHopfAlgCat.quotient H I) :
+    (quotientPointsMap A p :
+      quotientPointsSubgroup H I (CommAlgCat.of R A) →* WithConv (K →ₐ[R] A)).ker =
+      (quotientPointsSubgroup H
+        ((kernelHopfIdeal p).comapOfSurjective (CommHopfAlgCat.mkQuotient H I).hom
+          (CommHopfAlgCat.mkQuotient_surjective H I)) (CommAlgCat.of R A)).subgroupOf _ := by
+  ext g
+  obtain ⟨x, rfl⟩ := (quotientPointsSubgroupContinuousMulEquiv A H I).surjective g
+  have h : quotientPointsMap A p (quotientPointsSubgroupContinuousMulEquiv A H I x) =
+      toConv (x.ofConv.comp (p.hom : K →ₐ[R] _)) := by
+    rw [quotientPointsMap_apply, ContinuousMulEquiv.symm_apply_apply, BialgHom.mapDomain_apply]
+  rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf,
+    coe_quotientPointsSubgroupContinuousMulEquiv_apply, coe_quotientPointsHom]
+  exact (h ▸ mapPointsFunctor_app_eq_one_iff p (CommAlgCat.of R A) x).trans
+    (BialgHom.mapDomain_mem_quotientPointsSubgroup_comapOfSurjective_iff
+      (CommHopfAlgCat.mkQuotient H I).hom (CommHopfAlgCat.mkQuotient_surjective H I)
+      (kernelHopfIdeal p) (CommAlgCat.of R A) x).symm
+
+/-- If `P → M` has a section `M → P`, with coordinate map `q`, then `P(A) → M(A)` is surjective.
+This applies to the projection of a parabolic subgroup onto a Levi factor. -/
+theorem quotientPointsMap_surjective_of_comp_eq_id (p : K ⟶ CommHopfAlgCat.quotient H I)
+    {q : CommHopfAlgCat.quotient H I ⟶ K} (hpq : p ≫ q = 𝟙 K) :
+    Function.Surjective (quotientPointsMap A p) := fun y ↦
+  ⟨quotientPointsSubgroupContinuousMulEquiv A H I (BialgHom.mapDomain q.hom y), by
+    rw [quotientPointsMap_apply, ContinuousMulEquiv.symm_apply_apply, ← MonoidHom.comp_apply,
+      ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp, hpq]
+    exact congr($(BialgHom.mapDomain_id) y)⟩
+
+end Map
+
 variable [T1Space A]
 
 /-- Over a T1 topological algebra `A`, the `A`-points of the closed subgroup scheme cut out by a
@@ -123,5 +210,31 @@ theorem isClosed_quotientPointsSubgroup (H : _root_.CommHopfAlgCat.{u} R) (I : H
   ext x
   simp only [SetLike.mem_coe, Set.mem_iInter, Set.mem_preimage, Set.mem_singleton_iff]
   exact mem_quotientPointsSubgroup_iff H I (CommAlgCat.of R A) x
+
+/-- The points of a closed subgroup form a locally compact group if those of the ambient group
+do. -/
+instance instLocallyCompactSpaceQuotientPointsSubgroup {H : _root_.CommHopfAlgCat.{u} R}
+    (I : HopfIdeal R H) [LocallyCompactSpace (WithConv (H →ₐ[R] A))] :
+    LocallyCompactSpace (quotientPointsSubgroup H I (CommAlgCat.of R A)) :=
+  (isClosed_quotientPointsSubgroup A H I).isClosedEmbedding_subtypeVal.locallyCompactSpace
+
+variable {A}
+
+omit [T1Space A] in
+/-- **Surjective homomorphisms on points are quotient maps**, for points of affine groups `P` and
+`M` of finite type in a second countable locally compact Hausdorff topological ring, by the open
+mapping theorem for `σ`-compact groups. -/
+theorem isQuotientMap_quotientPointsMap [IsTopologicalRing A] [T2Space A] [LocallyCompactSpace A]
+    [SecondCountableTopology A] {H K : _root_.CommHopfAlgCat.{u} R} {I : HopfIdeal R H}
+    [Algebra.FiniteType R (CommHopfAlgCat.quotient H I)] [Algebra.FiniteType R K]
+    (p : K ⟶ CommHopfAlgCat.quotient H I) (hp : Function.Surjective (quotientPointsMap A p)) :
+    Topology.IsQuotientMap (quotientPointsMap A p) := by
+  have h : ⇑(quotientPointsMap A p) = BialgHom.mapDomain (A := A) p.hom ∘
+      (quotientPointsSubgroupContinuousMulEquiv A H I).symm := funext (quotientPointsMap_apply p)
+  have hc := map_continuous (quotientPointsMap A p)
+  rw [h] at hp hc ⊢
+  exact ((MonoidHom.isOpenMap_of_sigmaCompact _ hp.of_comp
+    (BialgHom.continuous_mapDomain p.hom)).comp
+      (quotientPointsSubgroupContinuousMulEquiv A H I).symm.isOpenMap).isQuotientMap hc hp
 
 end TauCeti.PointTopology
