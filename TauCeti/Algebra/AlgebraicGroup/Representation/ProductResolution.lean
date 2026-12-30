@@ -139,9 +139,7 @@ instance : (sumsOfExternalTensors 𝒰).IsClosedUnderIsomorphisms :=
 instance : (sumsOfExternalTensors 𝒰).IsClosedUnderFiniteProducts :=
   ObjectProperty.isClosedUnderFiniteProducts_of_prop_biproduct _ fun J _ X hX ↦ by
     classical
-    have := Fintype.ofFinite ι
-    have hl := Finset.nodup_toList (Finset.univ : Finset ι)
-    have hl' (i : ι) : i ∈ (Finset.univ : Finset ι).toList := by simp
+    obtain ⟨l, hl, hl'⟩ := Finite.exists_univ_list ι
     choose κ _ M hM e using fun j ↦ (hl.sumsOfExternalTensors_iff hl').mp (hX j)
     exact (hl.sumsOfExternalTensors_iff hl').mpr ⟨Σ j, κ j, inferInstance,
       fun k ↦ M k.1 k.2, fun k ↦ hM k.1 k.2,
