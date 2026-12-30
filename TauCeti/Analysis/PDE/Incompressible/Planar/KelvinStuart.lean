@@ -82,11 +82,10 @@ theorem kelvinStuart_velocity {ε : ℝ} (hε : ε ^ 2 < 1) (x y : ℝ) :
     have h : |ε * cos x| < 1 := by
       rw [abs_mul]
       exact (mul_le_of_le_one_right (abs_nonneg _) (abs_cos_le_one x)).trans_lt
-        (by nlinarith [sq_abs ε])
+        ((sq_lt_one_iff_abs_lt_one ε).mp hε)
     linarith [neg_le_abs (ε * cos x), one_le_cosh y]
   have hn := div_ne_zero hd.ne' hs
-  change deriv (fun t => log ((cosh t + ε * cos x) / √(1 - ε ^ 2))) y = _ ∧
-    -deriv (fun t => log ((cosh y + ε * cos t) / √(1 - ε ^ 2))) x = _
+  simp only [kelvinStuart_def, Matrix.cons_val_zero, Matrix.cons_val_one]
   constructor
   · rw [((((hasDerivAt_cosh y).add_const (ε * cos x)).div_const √(1 - ε ^ 2)).log hn).deriv]
     field_simp
@@ -94,16 +93,18 @@ theorem kelvinStuart_velocity {ε : ℝ} (hε : ε ^ 2 < 1) (x y : ℝ) :
         √(1 - ε ^ 2)).log hn).deriv]
     field_simp
 
+end TauCeti
+
+namespace Real
+
 /-- A uniform bound on the squared speed of the Kelvin–Stuart flow. -/
 theorem kelvinStuart_speed_sq_le (ε x y : ℝ) :
     (1 - ε ^ 2) * ((deriv (fun t => kelvinStuart ε !₂[x, t]) y) ^ 2 +
       (-deriv (fun t => kelvinStuart ε !₂[t, y]) x) ^ 2) ≤ 1 := by
   by_cases hε : ε ^ 2 < 1
-  · obtain ⟨hu, hv⟩ := kelvinStuart_velocity hε x y
+  · obtain ⟨hu, hv⟩ := TauCeti.kelvinStuart_velocity hε x y
     rw [hu, hv, div_pow, div_pow, ← add_div, ← mul_div_assoc]
-    by_cases hd : cosh y + ε * cos x = 0
-    · simp [hd]
-    rw [div_le_iff₀ (sq_pos_of_ne_zero hd), one_mul]
+    refine div_le_one_of_le₀ ?_ (sq_nonneg _)
     have h := add_nonneg (sq_nonneg (ε * cosh y + cos x))
       (sq_nonneg ((1 - ε ^ 2) * sin x))
     linear_combination h - (1 - ε ^ 2) * cosh_sq_sub_sinh_sq y +
@@ -111,4 +112,4 @@ theorem kelvinStuart_speed_sq_le (ε x y : ℝ) :
   · exact (mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr (le_of_not_gt hε))
       (by positivity)).trans zero_le_one
 
-end TauCeti
+end Real
