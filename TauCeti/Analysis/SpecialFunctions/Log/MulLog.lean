@@ -47,7 +47,9 @@ second differences are `O(|h|)`, although it is not Lipschitz near `0`.
 * `Real.mul_sq_log_sub_log_le_sub_mul_log_sub_log`: for `m ≤ p, q` with `0 < p, q`,
   `m * (log p - log q) ^ 2 ≤ (p - q) * (log p - log q)`, the strong monotonicity of the
   exponential on `[log m, ∞)`.
-* `Real.abs_mul_log_le_one_add_sq`: `|x * log x| ≤ 1 + x ^ 2` for every real `x`.
+* `Real.abs_mul_log_le_one_add_rpow_div`: `|x * log x| ≤ 1 + |x| ^ r / (r - 1)` for every real `x`
+  and `r > 1`, with the case `r = 2`, `|x * log x| ≤ 1 + x ^ 2`, in
+  `Real.abs_mul_log_le_one_add_sq`.
 * `Real.abs_mul_log_max_le`: for `0 ≤ x` and `ε ≤ 1`, `|x * log (max x ε)| ≤ |x * log x|`.
 * `Real.abs_add_mul_log_add_add_sub_mul_log_sub_sub_two_mul_mul_log_le`: Zygmund's condition
   `|(x + h) log (x + h) + (x - h) log (x - h) - 2 x log x| ≤ 30 |h|`.
@@ -297,23 +299,36 @@ theorem abs_log_sub_log_le {a b : ℝ} (ha : 1 ≤ a) (hb : 1 ≤ b) :
     |log a - log b| ≤ |a - b| := by
   simpa using mul_abs_log_sub_log_le ha hb
 
+/-- The function `x ↦ x * log x` grows more slowly than every power `|x| ^ r` with `r > 1`:
+`|x * log x| ≤ 1 + |x| ^ r / (r - 1)` for every real `x`. -/
+theorem abs_mul_log_le_one_add_rpow_div (x : ℝ) {r : ℝ} (hr : 1 < r) :
+    |x * log x| ≤ 1 + |x| ^ r / (r - 1) := by
+  have hr' : 0 < r - 1 := sub_pos.2 hr
+  -- Below `1` in absolute value the function is bounded by `1`; above, `0 ≤ log |x|` is at most
+  -- `|x| ^ (r - 1) / (r - 1)`.
+  rw [abs_mul, ← log_abs]
+  rcases le_or_gt |x| 1 with hx | hx
+  · refine le_add_of_le_of_nonneg ?_ (by positivity)
+    rcases (abs_nonneg x).eq_or_lt with h0 | h0
+    · rw [← h0, zero_mul]
+      exact zero_le_one
+    · have := abs_log_mul_self_lt |x| h0 hx
+      rw [mul_comm, abs_mul, abs_abs] at this
+      exact this.le
+  · have h0 : 0 < |x| := one_pos.trans hx
+    rw [abs_of_nonneg (log_nonneg hx.le)]
+    calc |x| * log |x| ≤ |x| * (|x| ^ (r - 1) / (r - 1)) :=
+          mul_le_mul_of_nonneg_left (log_le_rpow_div h0.le hr') h0.le
+      _ = |x| ^ r / (r - 1) := by
+        rw [rpow_sub_one h0.ne']
+        field_simp
+      _ ≤ 1 + |x| ^ r / (r - 1) := le_add_of_nonneg_left zero_le_one
+
 /-- The function `x ↦ x * log x` is at most quadratic in size: `|x * log x| ≤ 1 + x ^ 2` for every
 real `x`. -/
 theorem abs_mul_log_le_one_add_sq (x : ℝ) : |x * log x| ≤ 1 + x ^ 2 := by
-  -- Below `1` in absolute value the function is bounded by `1`; above, `0 ≤ log |x| ≤ |x|`.
-  rw [abs_mul, ← log_abs]
-  rcases le_or_gt |x| 1 with hx | hx
-  · rcases (abs_nonneg x).eq_or_lt with h0 | h0
-    · rw [← h0]
-      simp only [zero_mul]
-      positivity
-    · have := abs_log_mul_self_lt |x| h0 hx
-      rw [mul_comm, abs_mul, abs_abs] at this
-      nlinarith [sq_nonneg x]
-  · have hlog : 0 ≤ log |x| := log_nonneg hx.le
-    have hle : log |x| ≤ |x| := (log_le_sub_one_of_pos (by positivity)).trans (by linarith)
-    rw [abs_of_nonneg hlog, ← sq_abs x, sq]
-    nlinarith [abs_nonneg x]
+  have h := abs_mul_log_le_one_add_rpow_div x one_lt_two
+  rwa [rpow_two, sq_abs, show (2 : ℝ) - 1 = 1 by norm_num, div_one] at h
 
 /-- For `0 ≤ x` and `ε ≤ 1`, raising `x` to at least `ε` inside the logarithm does not increase
 `|x log x|`: below `ε`, `|log ε| ≤ |log x|`. -/

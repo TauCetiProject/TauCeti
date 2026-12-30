@@ -10,12 +10,14 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Integral.CircleAverage
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.HolomorphicFunctions.DiscAlgebra
 import TauCeti.Analysis.Complex.MeanValue
 import TauCeti.Analysis.Polynomial.Fourier
 import TauCeti.MeasureTheory.Integral.Circle.Haar
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.Entropy.Resolvent
+import TauCeti.MeasureTheory.Measure.AtomMixture
 
 /-!
 # Entropy contraction under dilations of the unit disc
@@ -127,31 +129,6 @@ theorem _root_.DiffContOnCl.circleAverage_norm_sq_comp_mul_le {ψ : ℂ → ℂ}
     exact circleAverage_congr_sphere fun z hz ↦ by
       simp only [DiscAlgebra.extend_of _ _ _ (hmem1 hz)]
 
-/-- For `w` and `a` in the right half-plane, `ω = (w - a) / (w + conj a)` lies in the unit disc and
-`‖1 - ω‖ ^ 2 * re w = re a * (1 - ‖ω‖ ^ 2)`. -/
-private theorem norm_sub_div_add_conj {w a : ℂ} (hw : 0 < w.re) (ha : 0 < a.re) :
-    ‖(w - a) / (w + conj a)‖ < 1 ∧
-      ‖1 - (w - a) / (w + conj a)‖ ^ 2 * w.re = a.re * (1 - ‖(w - a) / (w + conj a)‖ ^ 2) := by
-  have hne : w + conj a ≠ 0 := fun h ↦ by
-    have := congrArg Complex.re h
-    simp only [Complex.add_re, Complex.conj_re, Complex.zero_re] at this
-    linarith
-  have hdiff : ‖w + conj a‖ ^ 2 - ‖w - a‖ ^ 2 = 4 * w.re * a.re := by
-    simp only [Complex.sq_norm, Complex.normSq_apply, Complex.add_re, Complex.add_im,
-      Complex.conj_re, Complex.conj_im, Complex.sub_re, Complex.sub_im]
-    ring
-  have hone : 1 - (w - a) / (w + conj a) = (2 * a.re : ℝ) / (w + conj a) := by
-    rw [eq_div_iff hne, sub_mul, one_mul, div_mul_cancel₀ _ hne, ← Complex.add_conj]
-    ring
-  constructor
-  · rw [norm_div, div_lt_one (norm_pos_iff.2 hne)]
-    refine lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) ?_
-    nlinarith [mul_pos hw ha]
-  · rw [hone, norm_div, norm_div, Complex.norm_real, norm_eq_abs, div_pow, div_pow, sq_abs,
-      show ‖w - a‖ ^ 2 = ‖w + conj a‖ ^ 2 - 4 * w.re * a.re by linarith]
-    field_simp
-    ring
-
 /-- For `g` with positive real part on the closed disc, `ω = (g - g 0) / (g + conj (g 0))` is
 holomorphic with values in the open disc, and the functions `ω ^ k * (1 - ω)` are a decomposition of
 `re (g 0) / re g` into squares: the first `K` terms have the sum
@@ -162,16 +139,14 @@ private theorem exists_sum_norm_sq_eq_mul_inv_re {g : ℂ → ℂ} (hg : DiffCon
       ∀ K : ℕ, ∀ z ∈ closedBall (0 : ℂ) 1, ∑ k ∈ Finset.range K, ‖ω z ^ k * (1 - ω z)‖ ^ 2 =
         (g 0).re * (g z).re⁻¹ * (1 - (‖ω z‖ ^ 2) ^ K) := by
   have ha := hpos 0 (mem_closedBall_self zero_le_one)
+  have hne (z : ℂ) (hz : z ∈ closedBall (0 : ℂ) 1) : g z + conj (g 0) ≠ 0 :=
+    add_conj_ne_zero_of_re_nonneg (hpos z hz).le ha
   refine ⟨fun z ↦ (g z - g 0) / (g z + conj (g 0)), ?_,
-    fun z hz ↦ (norm_sub_div_add_conj (hpos z hz) ha).1, fun K z hz ↦ ?_⟩
-  · have hne (z : ℂ) (hz : z ∈ closure (ball (0 : ℂ) 1)) : g z + conj (g 0) ≠ 0 := fun h ↦ by
-      rw [closure_ball _ one_ne_zero] at hz
-      have := congrArg Complex.re h
-      simp only [Complex.add_re, Complex.conj_re, Complex.zero_re] at this
-      linarith [hpos z hz]
-    simpa only [div_eq_mul_inv, smul_eq_mul, Pi.inv_apply] using
-      (hg.sub_const (g 0)).smul ((hg.add_const (conj (g 0))).inv hne)
-  · have h := (norm_sub_div_add_conj (hpos z hz) ha).2
+    fun z hz ↦ norm_sub_div_add_conj_lt_one (hpos z hz) ha, fun K z hz ↦ ?_⟩
+  · simpa only [div_eq_mul_inv, smul_eq_mul, Pi.inv_apply] using
+      (hg.sub_const (g 0)).smul ((hg.add_const (conj (g 0))).inv
+        fun z hz ↦ hne z (closure_ball_subset_closedBall hz))
+  · have h := sq_norm_one_sub_sub_div_add_conj_mul_re (hne z hz)
     set w := (g z - g 0) / (g z + conj (g 0))
     have hgeom : ∑ k ∈ Finset.range K, ‖w ^ k * (1 - w)‖ ^ 2 =
         ‖1 - w‖ ^ 2 * ∑ k ∈ Finset.range K, (‖w‖ ^ 2) ^ k := by
@@ -295,17 +270,13 @@ private theorem exists_measure_integral_eq_add_circleAverage {u : ℂ → ℝ}
       ∀ φ : ℝ → ℝ, ContinuousOn φ (Ici 0) → Integrable φ ν ∧
         ∫ x, φ x ∂ν = (1 - w) * φ a + w * circleAverage (fun z ↦ φ (u z)) 0 1 := by
   obtain ⟨ν, _, hν0, hν⟩ := exists_measure_integral_eq_circleAverage hu hpos
-  have hw1' : 0 ≤ 1 - w := sub_nonneg.2 hw1
-  refine ⟨ENNReal.ofReal (1 - w) • Measure.dirac a + ENNReal.ofReal w • ν, ⟨?_⟩,
-    ae_add_measure_iff.2 ⟨Measure.ae_smul_measure (by simpa using ha) _,
-      Measure.ae_smul_measure hν0 _⟩, fun φ hφ ↦ ?_⟩
-  · simp [← ENNReal.ofReal_add hw1' hw0]
-  have h₁ : Integrable φ (ENNReal.ofReal (1 - w) • Measure.dirac a) :=
-    (integrable_dirac (by simp)).smul_measure ENNReal.ofReal_ne_top
-  have h₂ := (hν φ hφ).1.smul_measure (c := ENNReal.ofReal w) ENNReal.ofReal_ne_top
-  refine ⟨h₁.add_measure h₂, ?_⟩
-  rw [integral_add_measure h₁ h₂, integral_smul_measure, integral_smul_measure, integral_dirac,
-    (hν φ hφ).2, ENNReal.toReal_ofReal hw1', ENNReal.toReal_ofReal hw0, smul_eq_mul, smul_eq_mul]
+  refine ⟨ν.atomMixture a ⟨1 - w, sub_nonneg.2 hw1, sub_le_self 1 hw0⟩, inferInstance, ?_,
+    fun φ hφ ↦ ⟨Integrable.atomMixture (hν φ hφ).1 a _, ?_⟩⟩
+  · rw [Measure.atomMixture_def]
+    exact ae_add_measure_iff.2 ⟨Measure.ae_smul_measure (by simpa using ha) _,
+      Measure.ae_smul_measure hν0 _⟩
+  · rw [Measure.integral_atomMixture _ _ _ _ (hν φ hφ).1, (hν φ hφ).2]
+    simp only [sub_sub_cancel, smul_eq_mul]
 
 /-- **Entropy contraction under a dilation.** Let `g` be holomorphic on the open unit disc and
 continuous on its closure, with nonnegative real part on the closed disc. For `‖c‖ ≤ 1` the mean of
