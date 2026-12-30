@@ -815,7 +815,7 @@ theorem ascPochhammer_eval_neg_natCast [Ring R] (n k : ℕ) :
 
 /-- At two negated natural numbers the signs cancel, so the product of the rising
 factorials of length `k` equals the product of the corresponding falling factorials. -/
-theorem ascPochhammer_eval_neg_natCast_mul_eval_neg_natCast [Ring R] (a b k : ℕ) :
+theorem _root_.Nat.ascPochhammer_eval_neg_natCast_mul_eval_neg_natCast [Ring R] (a b k : ℕ) :
     (ascPochhammer R k).eval (-(a : R)) * (ascPochhammer R k).eval (-(b : R)) =
       ((a.descFactorial k * b.descFactorial k : ℕ) : R) := by
   simp only [ascPochhammer_eval_neg_eq_descPochhammer, descPochhammer_eval_eq_descFactorial]

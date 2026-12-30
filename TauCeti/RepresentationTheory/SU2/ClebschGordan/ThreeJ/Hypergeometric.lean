@@ -76,7 +76,7 @@ open Finset
 
 /-- The summand of the cleared reflected Racah series: at `k ≤ α = j₁ - m₁`, with `s = α - k`,
 `(-1)^k C(α, k) (-γ)ₖ (-A₂)ₖ (A₁ - α + 1 + k)ₛ (β - α + 1 + k)ₛ` is `(-1)^α α! γ! A₂! β! A₁!` times
-the summand of Racah's formula at `s`, `β = j₂ + m₂`, `γ = j₃ + m₃`,
+Racah's summand at `s`, explicitly extended by zero for `s > A₁`. Here `β = j₂ + m₂`, `γ = j₃ + m₃`,
 `A₁ = j₁ + j₂ - j₃` and `A₂ = j₁ - j₂ + j₃`. -/
 private theorem neg_one_pow_mul_choose_mul_ascPochhammer {d₁ d₂ d₃ i₁ i₂ i₃ k : ℕ}
     (h : IsTriad d₁ d₂ d₃) (h₁ : i₁ ≤ d₁) (h₂ : i₂ ≤ d₂) (hm : 2 * (i₁ + i₂ + i₃) = d₁ + d₂ + d₃)
@@ -100,7 +100,7 @@ private theorem neg_one_pow_mul_choose_mul_ascPochhammer {d₁ d₂ d₃ i₁ i�
     congr 1
     ring
   rw [mul_assoc _ ((ascPochhammer ℝ k).eval (-(i₃ : ℝ))),
-    ascPochhammer_eval_neg_natCast_mul_eval_neg_natCast,
+    Nat.ascPochhammer_eval_neg_natCast_mul_eval_neg_natCast,
     hdesc, hdesc]
   by_cases hc : k ≤ (d₁ + d₃ - d₂) / 2 ∧ k ≤ i₃ ∧ d₁ - i₁ - k ≤ i₂ ∧
       d₁ - i₁ - k ≤ (d₁ + d₂ - d₃) / 2
@@ -109,12 +109,10 @@ private theorem neg_one_pow_mul_choose_mul_ascPochhammer {d₁ d₂ d₃ i₁ i�
       (c := i₂ - (d₁ - i₁ - k)) (e := (d₁ + d₃ - d₂) / 2 - k) (f := i₃ - k) rfl (by omega) rfl
       (by omega) (by omega) (by omega)]
     -- Each falling factorial is a ratio of factorials.
-    have hsign : (-1 : ℝ) ^ (d₁ - i₁) = (-1) ^ k * (-1) ^ (d₁ - i₁ - k) := by
-      rw [← pow_add, Nat.add_sub_cancel' hk]
     push_cast
     rw [Nat.cast_descFactorial_eq_div hk₃, Nat.cast_descFactorial_eq_div hk₂,
       Nat.cast_descFactorial_eq_div hs₂, Nat.cast_descFactorial_eq_div hs₁,
-      Nat.cast_choose ℝ hk, hsign]
+      Nat.cast_choose ℝ hk, ← pow_mul_pow_sub (-1 : ℝ) hk]
     conv_rhs =>
       rw [← mul_div_assoc, mul_right_comm _ _ ((-1 : ℝ) ^ (d₁ - i₁ - k)),
         mul_assoc ((-1 : ℝ) ^ k) ((-1 : ℝ) ^ (d₁ - i₁ - k)), neg_one_pow_mul_neg_one_pow, mul_one]
@@ -128,7 +126,8 @@ private theorem neg_one_pow_mul_choose_mul_ascPochhammer {d₁ d₂ d₃ i₁ i�
       · rw [mul_zero]
 
 /-- Racah's sum for the 3-j symbol may be cut off at `α = j₁ - m₁` instead of `A₁ = j₁ + j₂ - j₃`,
-and reflected by `s = α - k`: the summands beyond either bound vanish. -/
+and reflected by `s = α - k`. We extend the summand by zero for `s > A₁`, while
+`clebschGordanTerm` already vanishes for `s > α`. -/
 private theorem sum_range_clebschGordanTerm_eq_sum_reflect (d₁ d₂ d₃ i₁ i₂ : ℕ) :
     ∑ s ∈ range ((d₁ + d₂ - d₃) / 2 + 1), clebschGordanTerm d₁ d₂ d₃ i₁ i₂ s =
       ∑ k ∈ range (d₁ - i₁ + 1), if d₁ - i₁ - k ≤ (d₁ + d₂ - d₃) / 2 then
@@ -195,7 +194,7 @@ private theorem mul_sum_clebschGordanTerm_eq {d₁ d₂ d₃ i₁ i₂ i₃ : �
   rw [p₁, p₂, p₃] at hS
   simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one] at hF
   -- The product of the lower Pochhammer symbols is the product of falling factorials.
-  rw [← ascPochhammer_eval_neg_natCast_mul_eval_neg_natCast,
+  rw [← Nat.ascPochhammer_eval_neg_natCast_mul_eval_neg_natCast,
     sum_range_clebschGordanTerm_eq_sum_reflect,
     mul_sum, mul_comm (_ * _) (List.terminatingSum _ _ _), hF]
   refine Eq.trans (sum_congr rfl fun k hk ↦ ?_) (hS.trans (sum_congr rfl fun _ _ ↦ by ring))
@@ -306,7 +305,7 @@ theorem threeJ_spin_one_zero {d i : ℕ} (h : i ≤ d) :
   · obtain rfl : i = 0 := by omega
     rw [threeJ_eq_zero_of_notMem_support fun h' ↦ by have := isTriad_iff.1 h'.1; omega]
     simp
-  obtain ⟨e, rfl⟩ : ∃ e, d = e + 1 := ⟨d - 1, by omega⟩
+  obtain ⟨e, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hd.ne'
   obtain ⟨c, hc⟩ : ∃ c, e + 1 - i = c := ⟨_, rfl⟩
   rw [hc, threeJ_spin_one_eq_terminatingSum (by omega) h (by omega),
     show e + 1 - c = i by omega]
@@ -340,7 +339,7 @@ theorem threeJ_spin_one_one (d i : ℕ) :
   rcases le_or_gt d i with hi | hi
   · rw [threeJ_eq_zero_of_notMem_support fun h' ↦ by omega, Nat.sub_eq_zero_of_le hi]
     simp
-  obtain ⟨e, rfl⟩ : ∃ e, d = e + 1 := ⟨d - 1, by omega⟩
+  obtain ⟨e, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_zero_of_lt hi)
   obtain ⟨c, hc⟩ : ∃ c, e + 1 - i - 1 = c := ⟨_, rfl⟩
   rw [hc, threeJ_spin_one_eq_terminatingSum le_rfl hi.le (by omega),
     show e + 1 - c = i + 1 by omega, show e + 1 - i = c + 1 by omega, Nat.sub_self,
