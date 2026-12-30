@@ -68,6 +68,8 @@ theorem mem_ofAddSubgroups_piece_iff {d : ℤ} {x : M} :
 theorem coe_decompose_ofAddSubgroups (x : M) (d : ℤ) :
     (DirectSum.decompose (ofAddSubgroups 𝒜 ℳ).grading.piece x d : ofAddSubgroups 𝒜 ℳ) =
       (DirectSum.decompose ℳ x d : M) :=
+  -- The module underlying `ofAddSubgroups 𝒜 ℳ` is `M` by definition, so the identity of `M` is a
+  -- degree-preserving map into it.
   DirectSum.map_decompose_restrict (M := M) (N := ofAddSubgroups 𝒜 ℳ) ℳ
     (ofAddSubgroups 𝒜 ℳ).grading.piece (AddMonoidHom.id M : ofAddSubgroups 𝒜 ℳ →+ M)
     (fun _ _ h ↦ h) d x

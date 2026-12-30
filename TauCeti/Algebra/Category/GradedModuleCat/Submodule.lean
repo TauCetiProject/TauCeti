@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Limits.IsLimit
 public import TauCeti.Algebra.Category.GradedModuleCat.Basic
 public import TauCeti.Algebra.Module.GradedModule.Quotient
 import TauCeti.LinearAlgebra.Submodule.DirectedUnion
+import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
 # Homogeneous submodules of graded modules, and their directed unions
@@ -102,8 +103,9 @@ variable {ι : Type*} [Preorder ι] {U : ι → Submodule A M} (hU : Monotone U)
   (hU' : ∀ i, SetLike.IsHomogeneous M.grading.piece (U i))
 
 /-- The diagram of graded modules given by an increasing family of homogeneous submodules, with the
-inclusions as transition maps. -/
-@[expose]
+inclusions as transition maps. Its objects compute during type inference, agreeing with
+`submoduleObj` in morphism types. -/
+@[expose, implicit_reducible]
 def submoduleFunctor : ι ⥤ GradedModuleCat.{v} 𝒜 where
   obj i := M.submoduleObj (U i) (hU' i)
   map {i j} f := submoduleLift (hU' j) (M.submoduleι (U i) (hU' i)) (by simpa using hU f.le)
@@ -122,8 +124,8 @@ theorem hom_submoduleFunctor_map {i j : ι} (f : i ⟶ j) :
   (rfl)
 
 /-- The inclusions of an increasing family of homogeneous submodules of `M`, as a cocone with
-point `M`. -/
-@[expose, simps]
+point `M`. Its point computes during type inference, agreeing with `M` in morphism types. -/
+@[expose, implicit_reducible, simps]
 def submoduleCocone : Cocone (M.submoduleFunctor hU hU') where
   pt := M
   ι := { app i := M.submoduleι (U i) (hU' i) }
@@ -138,30 +140,24 @@ instance {i j : ι} (f : i ⟶ j) : Mono ((M.submoduleFunctor hU hU').map f) :=
 private def leg (s : Cocone (M.submoduleFunctor hU hU')) (i : ι) : U i →ₗ[A] s.pt :=
   (s.ι.app i).hom
 
-private theorem leg_inclusion_of_le (s : Cocone (M.submoduleFunctor hU hU')) {i j : ι}
-    (hij : i ≤ j) (x : U i) : M.leg hU hU' s j (Submodule.inclusion (hU hij) x) =
-      M.leg hU hU' s i x :=
-  LinearMap.congr_fun (congrArg Hom.hom (s.w (homOfLE hij))) x
-
-private theorem leg_eq_comp_inclusion [IsDirectedOrder ι] (s : Cocone (M.submoduleFunctor hU hU'))
-    (i j : ι) (hij : U i ≤ U j) :
-    M.leg hU hU' s i = M.leg hU hU' s j ∘ₗ Submodule.inclusion hij := by
-  ext x
-  obtain ⟨l, hil, hjl⟩ := exists_ge_ge i j
-  rw [← leg_inclusion_of_le M hU hU' s hil, LinearMap.comp_apply,
-    ← leg_inclusion_of_le M hU hU' s hjl, Submodule.inclusion_apply, Submodule.inclusion_apply,
-    Submodule.inclusion_apply]
+private theorem leg_comp_inclusion (s : Cocone (M.submoduleFunctor hU hU')) (i j : ι)
+    (hij : i ≤ j) : M.leg hU hU' s j ∘ₗ Submodule.inclusion (hU hij) = M.leg hU hU' s i := by
+  simpa only [leg, hom_comp, hom_submoduleFunctor_map] using congrArg Hom.hom (s.w (homOfLE hij))
 
 /-- The linear map on `M` glued from the legs of a cocone over `submoduleFunctor`. -/
 private def glue [IsDirectedOrder ι] (h : ⨆ i, U i = ⊤) (s : Cocone (M.submoduleFunctor hU hU')) :
     M →ₗ[A] s.pt :=
-  Submodule.iSupLift U hU.directed_le (M.leg hU hU' s) (M.leg_eq_comp_inclusion hU hU' s) ⊤ h.ge ∘ₗ
+  Submodule.iSupLift U hU.directed_le (M.leg hU hU' s)
+    (Submodule.eq_comp_inclusion_of_forall_le hU (M.leg_comp_inclusion hU hU' s)) ⊤ h.ge ∘ₗ
     (Submodule.topEquiv (R := A) (M := M)).symm.toLinearMap
 
-private theorem glue_apply [IsDirectedOrder ι] (h : ⨆ i, U i = ⊤)
-    (s : Cocone (M.submoduleFunctor hU hU')) (i : ι) (x : U i) :
-    M.glue hU hU' h s x = M.leg hU hU' s i x :=
-  Submodule.iSupLift_mk x _
+private theorem glue_comp_subtype [IsDirectedOrder ι] (h : ⨆ i, U i = ⊤)
+    (s : Cocone (M.submoduleFunctor hU hU')) (i : ι) :
+    M.glue hU hU' h s ∘ₗ (U i).subtype = M.leg hU hU' s i := by
+  ext x
+  have hx : (Submodule.topEquiv (R := A)).symm (x : M) = Submodule.inclusion le_top x :=
+    Subtype.ext (by simp)
+  simp [glue, hx]
 
 private theorem isHomogeneous_glue [IsDirectedOrder ι] (h : ⨆ i, U i = ⊤)
     (s : Cocone (M.submoduleFunctor hU hU')) :
@@ -172,7 +168,9 @@ private theorem isHomogeneous_glue [IsDirectedOrder ι] (h : ⨆ i, U i = ⊤)
     · obtain rfl : x = 0 := by simpa using hx'
       simp
     obtain ⟨i, hi⟩ := (Submodule.mem_iSup_of_directed U hU.directed_le).1 hx'
-    rw [M.glue_apply hU hU' h s i ⟨x, hi⟩, add_zero]
+    have hg := LinearMap.congr_fun (M.glue_comp_subtype hU hU' h s i) ⟨x, hi⟩
+    rw [LinearMap.comp_apply, Submodule.subtype_apply] at hg
+    rw [hg, leg, add_zero]
     exact map_mem (s.ι.app i) ((M.grading.mem_submodule_piece (U i) (hU' i)).2 hx)
 
 /-- A graded module is the colimit of a directed family of homogeneous submodules which exhausts
@@ -180,12 +178,14 @@ it. -/
 def submoduleCoconeIsColimit [IsDirectedOrder ι] (h : ⨆ i, U i = ⊤) :
     IsColimit (M.submoduleCocone hU hU') where
   desc s := ofHom (M.glue hU hU' h s) (M.isHomogeneous_glue hU hU' h s)
-  fac s i := hom_ext (LinearMap.ext (M.glue_apply hU hU' h s i))
-  uniq s m hm := by
-    refine hom_ext <| (LinearMap.eqLocus_eq_top (f := m.hom)).1 <| top_unique <|
-      h.ge.trans <| iSup_le fun i x hx ↦ ?_
-    exact (LinearMap.congr_fun (congrArg Hom.hom (hm i)) ⟨x, hx⟩).trans
-      (M.glue_apply hU hU' h s i ⟨x, hx⟩).symm
+  fac s i := hom_ext <| by
+    simpa only [hom_comp, submoduleCocone_ι_app, hom_submoduleι, leg] using
+      M.glue_comp_subtype hU hU' h s i
+  uniq s m hm := hom_ext <| Submodule.hom_ext_of_iSup_eq_top h fun i x hx ↦ by
+    have hi : m.hom ∘ₗ (U i).subtype = M.glue hU hU' h s ∘ₗ (U i).subtype := by
+      rw [glue_comp_subtype]
+      simpa only [hom_comp, submoduleCocone_ι_app, hom_submoduleι, leg] using congrArg Hom.hom (hm i)
+    simpa only [LinearMap.comp_apply, Submodule.subtype_apply] using LinearMap.congr_fun hi ⟨x, hx⟩
 
 end Diagram
 
