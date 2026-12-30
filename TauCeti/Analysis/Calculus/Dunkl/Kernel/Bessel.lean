@@ -12,7 +12,9 @@ public import TauCeti.Analysis.Calculus.Dunkl.Kernel.Basic
 
 Averaging the Dunkl kernel over one permutation orbit gives the kernel for symmetric
 Laplace transforms. The normalized average preserves the sharp exponential estimate
-and is separately invariant in both arguments.
+and is separately invariant in both arguments. For nonnegative real part of the multiplicity,
+`analyticOnNhd_dunklBessel` gives joint analyticity and `differentiable_dunklBessel` gives
+complex differentiability in the second argument.
 
 For the normalization and Laplace estimate see M. Rösler, *Riesz distributions and the
 Laplace transform in the Dunkl setting of type A*, §2 and Lemma 3.1.
@@ -35,6 +37,21 @@ noncomputable def dunklBessel (k : ℂ) (z x : ι → ℂ) : ℂ :=
 theorem dunklBessel_def (k : ℂ) (z x : ι → ℂ) :
     dunklBessel k z x = 𝔼 σ : Perm ι, dunklKernel k z (x ∘ σ) := by
   rw [dunklBessel]
+
+/-- The Bessel kernel is entire jointly in the spectral and spatial variables. -/
+theorem analyticOnNhd_dunklBessel (hk : 0 ≤ k.re) :
+    AnalyticOnNhd ℂ (fun p : (ι → ℂ) × (ι → ℂ) ↦ dunklBessel k p.1 p.2) Set.univ := by
+  intro p _
+  simp_rw [dunklBessel_def, Fintype.expect_eq_sum_div_card]
+  refine AnalyticAt.div_const (Finset.univ.analyticAt_fun_sum fun σ _ ↦ ?_)
+  have hσ : AnalyticAt ℂ (fun q : (ι → ℂ) × (ι → ℂ) ↦ q.2 ∘ σ) p :=
+    analyticAt_pi_iff.2 fun i ↦ (analyticAt_pi_iff.1 analyticAt_snd) (σ i)
+  exact (analyticOnNhd_dunklKernel hk (p.1, p.2 ∘ σ) (Set.mem_univ _)).comp₂ analyticAt_fst hσ
+
+/-- The Bessel kernel is complex differentiable in its second argument. -/
+theorem differentiable_dunklBessel (hk : 0 ≤ k.re) (z : ι → ℂ) :
+    Differentiable ℂ (dunklBessel k z) := fun x ↦
+  (analyticOnNhd_dunklBessel hk (z, x) (Set.mem_univ _)).along_snd.differentiableAt
 
 @[simp↓]
 theorem dunklBessel_zero_right (k : ℂ) (z : ι → ℂ) : dunklBessel k z 0 = 1 := by
