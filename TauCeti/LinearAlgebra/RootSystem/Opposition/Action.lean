@@ -29,8 +29,6 @@ The dual of this action is the action of the same kind on the dual based root pa
 
 ## Main results
 
-* `RootPairing.autFlip_oppositionAut`: the opposition automorphism of the dual is the dual of the
-  opposition automorphism.
 * `RootPairing.Base.dualGaloisAction_oppositionAction`: the dual of the action of a sign.
 
 ## References
@@ -46,26 +44,8 @@ namespace RootPairing
 open TauCeti
 
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
-  [Module R N]
-
-/-- The dual of the automorphism `-1` of a root pairing is the automorphism `-1` of the dual. -/
-@[simp]
-theorem Equiv.autFlip_neg (P : RootPairing ι R M N) :
-    Equiv.autFlip P (Equiv.neg P) = Equiv.neg P.flip :=
-  Equiv.weightHom_injective P.flip <| LinearEquiv.ext fun y ↦ by simp
-
-variable {P : RootPairing ι R M N}
+  [Module R N] {P : RootPairing ι R M N}
   [CharZero R] [Finite ι] [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
-
-/-- **The opposition automorphism of the dual root pairing** is the dual of the opposition
-automorphism. -/
-@[simp]
-theorem autFlip_oppositionAut (b : P.Base) [P.flip.IsReduced] :
-    Equiv.autFlip P (oppositionAut P b) = oppositionAut P.flip b.flip := by
-  refine (eq_oppositionAut_iff_neg_mul_mem_weylGroup P.flip b.flip
-    (Base.autFlip_mem_basedAut_flip_iff.mpr (oppositionAut_mem_basedAut P b))).mpr ?_
-  rw [← Equiv.autFlip_neg, ← map_mul, neg_mul_oppositionAut, Equiv.autFlip_mem_weylGroup_iff]
-  exact (longestElement P b).property
 
 namespace Base
 
