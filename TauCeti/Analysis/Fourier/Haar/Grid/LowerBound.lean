@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.Haar.Grid.Shift
-import TauCeti.Analysis.Normed.Module.UMD.Randomized.Subfamily
 import TauCeti.Data.Fin.ValComp
+import TauCeti.Data.Int.Bounds
 import TauCeti.MeasureTheory.Constructions.UnitInterval.Affine
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Measure.Lebesgue.AffineLine
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
 # Lower randomization bound for Haar shifts on the line
@@ -23,6 +24,8 @@ generator must have a common Haar depth, but its coefficients need no size bound
 The single-cell identity from `TauCeti.Analysis.Fourier.Haar.Grid.Shift` identifies the
 outputs with selected martingale differences on the unit interval. Taking the sign norm
 first lets us combine the resulting comparisons on all cells with the same constant.
+The reduction from distinct integer scales to depths below a common top scale follows
+`TauCeti.Analysis.Fourier.Haar.Grid.PhaseBound`.
 
 ## References
 
@@ -96,8 +99,7 @@ theorem eLpNorm_sum_haarShiftGeneration_le_mul_rademacherELpNorm
   intro G
   have hm (i) : AEStronglyMeasurable (G i) volume := by
     have hg : AEStronglyMeasurable (fun y ↦ f i (L / 2 ^ ℓ i * y)) volume :=
-      (hf i).aestronglyMeasurable.comp_quasiMeasurePreserving
-        (Measure.quasiMeasurePreserving_smul volume (by positivity : L / 2 ^ ℓ i ≠ 0))
+      (hf i).aestronglyMeasurable.comp_smul (by positivity : L / 2 ^ ℓ i ≠ 0)
     have hmap : Measurable (fun x : ℝ ↦ (a / (L / 2 ^ ℓ i), x / (L / 2 ^ ℓ i))) := by
       fun_prop
     have hG := stronglyMeasurable_haarShiftGeneration (measurable_of_eq_sum_haarStep hk) hg
@@ -114,13 +116,7 @@ theorem eLpNorm_sum_randomHaarShiftGeneration_le_mul_rademacherELpNorm
     {r : ℝ} (hr : 0 < r) (ω : ℤ → Fin 2) {j : ι → ℤ} (hj : Function.Injective j) :
     eLpNorm (fun x ↦ ∑ i, randomHaarShiftGeneration k (f i) r (j i) ω x) p volume ≤
       A * rademacherELpNorm (fun i ↦ randomHaarShiftGeneration k (f i) r (j i) ω) p volume := by
-  obtain ⟨T, hT⟩ := (Set.finite_range j).bddAbove
-  let ℓ (i : ι) := (T - j i).toNat
-  have he (i) : j i = T - ℓ i := by
-    have := hT (Set.mem_range_self i)
-    unfold ℓ
-    omega
-  have hℓ : Function.Injective ℓ := fun i l h ↦ hj (by rw [he i, he l, h])
+  obtain ⟨T, ℓ, hℓ, he⟩ := hj.exists_injective_eq_sub_natCast
   have heq (i) : randomHaarShiftGeneration k (f i) r (j i) ω =
       fun x ↦ haarShiftGeneration k (fun y ↦ f i ((2 : ℝ) ^ T * r / 2 ^ ℓ i * y))
         (r * randomDyadicOffset ω T / ((2 : ℝ) ^ T * r / 2 ^ ℓ i))
