@@ -16,8 +16,9 @@ import TauCeti.RepresentationTheory.Langlands.Parameter.LanglandsGroup
 An admissible parameter `TauCeti.Langlands.AdmissibleParameter σ I` is a homomorphism from
 `W × SL₂(K)` to the L-group that satisfies the conditions of a Langlands parameter
 `TauCeti.Langlands.Parameter σ S` with `S = SL₂`, and in addition takes finitely many
-`G(K)`-coordinates on the subgroup `I` of `W`. For the Weil group `W` of a nonarchimedean local
-field, its inertia group `I` and a normed field `K` such as `ℂ` or `ℝ`, the additional condition
+`G(K)`-coordinates on the subgroup `I` of `W`. Let `W` be the Weil group of a nonarchimedean local
+field and `I` its inertia group, let `G` be of finite type, and let `K` be a normed field whose norm
+is homogeneous under integer multiplication, for example `ℂ` or `ℝ`. Then the additional condition
 holds for every Langlands parameter, by `TauCeti.Langlands.Parameter.finite_range_inertia`. So the
 two notions agree.
 
@@ -25,11 +26,11 @@ two notions agree.
 
 * `TauCeti.Langlands.Parameter.admissibleParameterEquiv`: admissible parameters as the Langlands
   parameters with auxiliary group `SL₂` that satisfy the finiteness condition on `I`.
-* `TauCeti.Langlands.Parameter.inertiaAdmissibleParameterEquiv`: for a nonarchimedean local field
-  and a normed field `K` such as `ℂ` or `ℝ`, every Langlands parameter with auxiliary group `SL₂` is
-  admissible.
+* `TauCeti.Langlands.Parameter.inertiaAdmissibleParameterEquiv`: for a nonarchimedean local field,
+  `G` of finite type and a normed field `K` whose norm is homogeneous under integer multiplication,
+  every Langlands parameter with auxiliary group `SL₂` is admissible.
 * `TauCeti.Langlands.ParameterClass.inertiaAdmissibleParameterEquiv`: the induced equivalence of the
-  classes up to conjugation by `G(K)`.
+  classes up to conjugation by `G(K)`, under the same assumptions.
 
 ## Main results
 
@@ -116,10 +117,11 @@ variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchi
   {H : _root_.CommHopfAlgCat.{u} K} [Algebra.FiniteType K H]
   {σ : WeilGroup F →* Aut H} [Finite σ.range]
 
-/-- **Langlands parameters of a nonarchimedean local field are admissible** if the coefficients are
-a normed field such as `ℂ` or `ℝ`. The finiteness condition on inertia in the definition of an
-admissible parameter is automatic, so the admissible parameters relative to the inertia group are
-all Langlands parameters with auxiliary group `SL₂`. -/
+/-- **Langlands parameters of a nonarchimedean local field are admissible** if `G` is of finite type
+and `K` is a normed field whose norm is homogeneous under integer multiplication, for example `ℂ` or
+`ℝ`. The finiteness condition on inertia in the definition of an admissible parameter is automatic,
+so the admissible parameters relative to the inertia group are all Langlands parameters with
+auxiliary group `SL₂`. -/
 def inertiaAdmissibleParameterEquiv :
     Parameter σ (SpecialLinear.coordinateHopfAlgebra K 2) ≃
       AdmissibleParameter σ (inertiaToWeil F).range :=
@@ -176,10 +178,10 @@ variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchi
   {σ : WeilGroup F →* Aut H} [Finite σ.range] [SeparatelyContinuousMul (LGroup σ K)]
 
 /-- **Classes of Langlands parameters are classes of admissible parameters.** For a nonarchimedean
-local field and coefficients in a normed field such as `ℂ` or `ℝ`, the classes of Langlands
-parameters with auxiliary group `SL₂` up to conjugation by `G(K)` are the classes of admissible
-parameters relative to the inertia group up to conjugation by the kernel of the projection of the
-L-group to the Weil group. -/
+local field, `G` of finite type and a normed field `K` whose norm is homogeneous under integer
+multiplication, for example `ℂ` or `ℝ`, the classes of Langlands parameters with auxiliary group
+`SL₂` up to conjugation by `G(K)` are the classes of admissible parameters relative to the inertia
+group up to conjugation by the kernel of the projection of the L-group to the Weil group. -/
 def inertiaAdmissibleParameterEquiv :
     ParameterClass σ (SpecialLinear.coordinateHopfAlgebra K 2) ≃
       AdmissibleParameterClass σ (inertiaToWeil F).range :=

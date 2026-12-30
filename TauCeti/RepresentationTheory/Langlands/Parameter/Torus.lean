@@ -11,7 +11,6 @@ public import TauCeti.RepresentationTheory.Langlands.Parameter.LanglandsGroup
 public import TauCeti.Topology.Algebra.ContinuousMulEquiv
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 import TauCeti.Algebra.Group.Subgroup.FiniteRange
-import TauCeti.GroupTheory.CrossedCocycle.Continuous
 
 /-!
 # Langlands parameters with values in a torus
@@ -46,8 +45,6 @@ which is the dual group of `GL₁`, they are the continuous characters `W → K�
 
 * `TauCeti.Langlands.Parameter.coe_weilCocycleEquiv_smul`: conjugation of parameters is gauge of
   crossed cocycles. So the classes of parameters are the classes of continuous crossed cocycles.
-* `TauCeti.Langlands.Parameter.smul_eq_self`: the central points of `G` that are fixed by `W` act
-  trivially on parameters by conjugation.
 
 ## References
 
@@ -123,14 +120,6 @@ theorem coe_weilCocycleEquiv_smul [SeparatelyContinuousMul (LGroup σ K)]
   CrossedCocycle.ext fun w ↦ by simp [mul_assoc]
 
 end Cocycle
-
-/-- **The central points of `G` that are fixed by `W` stabilize every parameter.** If `G` is
-commutative and `W` acts trivially on it, then this holds for all points. -/
-theorem smul_eq_self [SeparatelyContinuousMul (LGroup σ K)] {h : WithConv (H →ₐ[K] K)}
-    (hc : h ∈ Subgroup.center (WithConv (H →ₐ[K] K))) (hW : ∀ w, pointsAction σ K w h = h)
-    (φ : Parameter σ S) : h • φ = φ :=
-  ext fun x ↦ SemidirectProduct.ext
-    (by simp [hW, ← Subgroup.mem_center_iff.mp hc (φ x).left]) (by simp)
 
 section TrivialAction
 

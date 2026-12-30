@@ -47,9 +47,10 @@ imposed.
 These parameters differ from `TauCeti.LParameter`, the L-parameters of Fargues and Scholze. Those
 are defined on the Weil group alone, for coefficients that carry no topology, and without a
 condition of semisimplicity. The parameters `TauCeti.Langlands.AdmissibleParameter` are the case
-`S = SL₂` with a condition of finiteness on a subgroup of `W`. For the inertia group of a
-nonarchimedean local field and `K = ℂ` or `K = ℝ` this condition is automatic, and the two notions
-agree, by `TauCeti.Langlands.Parameter.inertiaAdmissibleParameterEquiv`.
+`S = SL₂` with a condition of finiteness on a subgroup of `W`. If `G` is of finite type, then for
+the inertia group of a nonarchimedean local field and `K = ℂ` or `K = ℝ` this condition is
+automatic, and the two notions agree, by
+`TauCeti.Langlands.Parameter.inertiaAdmissibleParameterEquiv`.
 
 ## Main definitions
 
@@ -68,6 +69,8 @@ agree, by `TauCeti.Langlands.Parameter.inertiaAdmissibleParameterEquiv`.
 * `TauCeti.Langlands.Parameter.commute`: the restrictions to `W` and to `S(K)` commute.
 * `TauCeti.Langlands.Parameter.eq_algebraicHom`: if `K` is algebraically closed and `S` is reduced
   and of finite type, then the homomorphism `S → G` is unique.
+* `TauCeti.Langlands.Parameter.smul_eq_self`: the central points of `G` that are fixed by `W` act
+  trivially on parameters by conjugation.
 * `TauCeti.Langlands.Parameter.cocycle_smul`: conjugation is gauge of crossed cocycles.
 
 ## References
@@ -257,6 +260,14 @@ theorem smul_apply (h : WithConv (H →ₐ[K] K)) (φ : Parameter σ S)
 instance : MulAction (WithConv (H →ₐ[K] K)) (Parameter σ S) where
   one_smul φ := ext fun x ↦ by simp
   mul_smul g h φ := ext fun x ↦ by simp [mul_assoc]
+
+/-- **The central points of `G` that are fixed by `W` stabilize every parameter.** If `G` is
+commutative and `W` acts trivially on it, then this holds for all points. -/
+theorem smul_eq_self {h : WithConv (H →ₐ[K] K)}
+    (hc : h ∈ Subgroup.center (WithConv (H →ₐ[K] K))) (hW : ∀ w, pointsAction σ K w h = h)
+    (φ : Parameter σ S) : h • φ = φ :=
+  ext fun x ↦ SemidirectProduct.ext
+    (by simp [hW, ← Subgroup.mem_center_iff.mp hc (φ x).left]) (by simp)
 
 /-- The homomorphism `S → G` of a conjugate of a parameter is the conjugate homomorphism. -/
 @[simp]
