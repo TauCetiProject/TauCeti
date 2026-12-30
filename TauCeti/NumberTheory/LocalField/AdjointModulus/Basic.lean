@@ -51,7 +51,8 @@ field, and `G` has no nontrivial characters over `k`, then the adjoint modulus i
   trivial on compact subgroups.
 * `TauCeti.LocalIntegration.adjointModulus_eq_one_of_isCocomm`,
   `TauCeti.LocalIntegration.adjointModulus_eq_one_of_subsingleton_groupLike`: it is trivial for a
-  commutative group and for a group without characters.
+  commutative group, and for a group whose cotangent space at the identity is free and which has no
+  nontrivial characters over `k`.
 
 ## References
 
@@ -154,7 +155,8 @@ theorem adjointModulus_eq_one_of_not_finite
   simp
 
 variable (k H E) in
-/-- The adjoint modulus of a group without nontrivial characters over `k` is trivial. -/
+/-- The adjoint modulus is trivial for a group whose cotangent space at the identity is free, as it
+is when `k` is a field, and which has no nontrivial characters over `k`. -/
 theorem adjointModulus_eq_one_of_subsingleton_groupLike [Subsingleton (GroupLike k H)] :
     adjointModulus k H E = 1 := by
   by_cases h : Module.Finite k (Bialgebra.CotangentSpace k H)

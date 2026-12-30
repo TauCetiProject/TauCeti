@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Basic
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Topology
 
 /-!
 # The point topology on the upper triangular subgroup of `GLₙ`
@@ -41,21 +42,20 @@ universe u
 variable {k : Type u} [CommRing k] (n : ℕ) {R : Type*} [CommRing R] [Algebra k R]
   [TopologicalSpace R] [IsTopologicalRing R]
 
-/-- Reading a point of the upper triangular subgroup as an upper triangular matrix is an embedding,
-because the points of a closed subgroup carry the subspace topology. -/
+/-- Reading a point of the upper triangular subgroup as an upper triangular matrix is an embedding:
+`pointsMulEquiv` has the same matrices as values as `hopfIdealPointsSubgroupMulEquiv`, which is a
+homeomorphism. -/
 private theorem isEmbedding_pointsMulEquiv :
     IsEmbedding (pointsMulEquiv k n (A := R)) := by
   have h : Subtype.val ∘ pointsMulEquiv k n (A := R) =
-      GeneralLinear.pointsContinuousMulEquiv n ∘
-        BialgHom.mapDomain (Bialgebra.Quotient.mkBialgHom (definingHopfIdeal k n).toIdeal) := by
+      Subtype.val ∘
+        hopfIdealPointsSubgroupMulEquiv n (definingHopfIdeal k n) (CommAlgCat.of k R) := by
     funext x
-    rw [Function.comp_apply, Function.comp_apply, GeneralLinear.pointsContinuousMulEquiv_apply,
-      GeneralLinear.pointsMulEquiv_apply, ← pointsMulEquiv_coe,
-      CommHopfAlgCat.quotientPointsHom_apply, BialgHom.mapDomain_apply,
-      CommHopfAlgCat.hom_mkQuotient]
+    rw [Function.comp_apply, Function.comp_apply, coe_hopfIdealPointsSubgroupMulEquiv_apply,
+      GeneralLinear.pointsMulEquiv_apply, pointsMulEquiv_coe]
   rw [← IsEmbedding.subtypeVal.of_comp_iff, h]
-  exact (GeneralLinear.pointsContinuousMulEquiv n).toHomeomorph.isEmbedding.comp
-    (BialgHom.isEmbedding_mapDomain_of_surjective _ Ideal.Quotient.mk_surjective)
+  exact IsEmbedding.subtypeVal.comp
+    (isHomeomorph_hopfIdealPointsSubgroupMulEquiv n (definingHopfIdeal k n)).isEmbedding
 
 /-- The identification `pointsMulEquiv` of the points of the upper triangular subgroup of `GLₙ` with
 the invertible upper triangular matrices, as an isomorphism of topological groups. -/

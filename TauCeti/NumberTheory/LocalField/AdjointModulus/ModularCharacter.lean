@@ -46,12 +46,13 @@ scaling, `G(E) = Eˣ` is commutative, but `|det Ad(t)|_E = |t|_E`.
 ## Main results
 
 * `TauCeti.LocalIntegration.modularCharacter_eq_adjointModulus`: the modular character of `G(E)`.
-* `TauCeti.LocalIntegration.map_mul_right_eq_adjointModulus_smul`: right translation of a left Haar
+* `TauCeti.LocalIntegration.map_right_mul_eq_adjointModulus_smul`: right translation of a left Haar
   measure.
 * `TauCeti.LocalIntegration.isMulRightInvariant_iff_adjointModulus_eq_one`: `G(E)` is unimodular
   exactly when the adjoint modulus is trivial.
 * `TauCeti.LocalIntegration.isMulRightInvariant_of_subsingleton_groupLike`: `G(E)` is unimodular if
-  `G` has no nontrivial characters.
+  the cotangent space of `G` at the identity is free, as it is when `k` is a field, and `G` has no
+  nontrivial characters over `k`.
 
 ## References
 
@@ -71,32 +72,6 @@ universe u
 
 namespace TauCeti.LocalIntegration
 
-open MonObj in
-/-- The points of the affine group scheme `Spec H`, as algebra homomorphisms and as morphisms of
-schemes, are isomorphic topological groups, by the functor `Spec`. -/
-private theorem exists_continuousMulEquiv_points (K H : Type u) [CommRing K] [TopologicalSpace K]
-    [CommRing H] [Bialgebra K H] :
-    ∃ e : WithConv (H →ₐ[K] K) ≃ₜ*
-        SchemePointTopology.Points (R := K) ((Spec (.of H)).asOver (Spec (.of K))).hom,
-      ∀ x, (e x).val = Spec.map (CommRingCat.ofHom (x.ofConv : H →+* K)) := by
-  -- `Spec` is multiplicative by Mathlib and a homeomorphism by `affineHomeomorph`.
-  let e₀ : WithConv (H →ₐ[K] K) ≃*
-      SchemePointTopology.Points (R := K) ((Spec (.of H)).asOver (Spec (.of K))).hom :=
-    Spec.mapMulEquiv.trans
-      (SchemePointTopology.overHomMulEquiv K ((Spec (.of H)).asOver (Spec (.of K))))
-  have he₀ (x : WithConv (H →ₐ[K] K)) :
-      (e₀ x).val = Spec.map (CommRingCat.ofHom (x.ofConv : H →+* K)) :=
-    (congrArg Subtype.val (congrFun (SchemePointTopology.coe_overHomMulEquiv _) _)).trans
-      (SchemePointTopology.overHomEquiv_apply_val (Spec.mapMulEquiv x))
-  let h := PointTopology.isHomeomorph_ofConv.homeomorph.trans
-    (SchemePointTopology.affineHomeomorph (k := K) (R := K) H)
-  have hh (x : WithConv (H →ₐ[K] K)) : h x = e₀ x := Subtype.ext <| by
-    rw [he₀]
-    exact (congrArg Subtype.val (SchemePointTopology.affineHomeomorph_apply H x.ofConv)).trans
-      (Spec.homEquivAlgHom_symm_apply_val x.ofConv)
-  refine ⟨{ h with map_mul' := fun x y ↦ ?_ }, fun x ↦ (congrArg Subtype.val (hh x)).trans (he₀ x)⟩
-  exact (hh _).trans ((map_mul e₀ x y).trans (congrArg₂ (· * ·) (hh x).symm (hh y).symm))
-
 /-- `modularCharacter_eq_adjointModulus` for a group over a normed local field. -/
 private theorem modularCharacter_eq_adjointModulus_of_normed {K H : Type u} [CommRing H]
     [NontriviallyNormedField K] [ValuativeRel K] [IsNonarchimedeanLocalField K]
@@ -107,7 +82,7 @@ private theorem modularCharacter_eq_adjointModulus_of_normed {K H : Type u} [Com
   -- The structure morphism of `G` is `Spec.algebraMap K H` by definition.
   have hs : Smooth G.hom := smooth_Spec_algebraMap_iff.2 ‹Algebra.Smooth K H›
   obtain ⟨n, hn, -⟩ := GroupScheme.exists_smoothOfRelativeDimension G
-  obtain ⟨e, he⟩ := exists_continuousMulEquiv_points K H
+  let e := SchemePointTopology.affineContinuousMulEquiv (k := K) (R := K) H
   -- By definition `hopfSpec` sends `H` to `G` (`TauCeti.hopfSpec_obj_eq_asOver`), so the
   -- endomorphism `f` of `G` given by conjugation by `g` typechecks.
   let f : G ⟶ G := ((hopfSpec (.of K)).map (CommHopfAlgCat.ofHom φ).op).hom.hom
@@ -124,15 +99,8 @@ private theorem modularCharacter_eq_adjointModulus_of_normed {K H : Type u} [Com
   obtain ⟨x, rfl⟩ := e.surjective y
   have hx : e g * e x * (e g)⁻¹ = e (BialgHom.mapDomain φ x) := by
     rw [HopfAlgebra.mapDomain_pointConjugationBialgEquiv_self, map_mul, map_mul, map_inv]
-  have hφ : ((BialgHom.mapDomain φ x).ofConv : H →+* K) = (x.ofConv : H →+* K).comp φ := by
-    ext
-    simp
-  refine (ContinuousAut.conj_apply (e g) (e x)).trans (hx.trans (Subtype.ext ?_))
-  rw [SchemePointTopology.mapMonoidHom_apply, SchemePointTopology.map_val, he, he, hf, hφ,
-    CommRingCat.ofHom_comp]
-  -- A term, not `rw`: the composite passes through the scheme underlying `G`, which is `Spec H` by
-  -- definition only.
-  exact Spec.map_comp _ _
+  rw [ContinuousAut.conj_apply, hx, SchemePointTopology.mapMonoidHom_apply,
+    SchemePointTopology.map_affineContinuousMulEquiv φ f hf]
 
 /-- `modularCharacter_eq_adjointModulus` for a group over the local field itself. -/
 private theorem modularCharacter_eq_adjointModulus_self {E H : Type u} [Field E] [ValuativeRel E]
@@ -155,9 +123,8 @@ variable {k : Type*} {H E : Type u} [CommRing k] [CommRing H] [HopfAlgebra k H]
 /-- **The modular character of a smooth affine group over a local field** is the normalized absolute
 value of the determinant of the adjoint action: `Δ(g) = |det Ad(g)|_E`. The group may be defined
 over any ring `k` with a homomorphism to `E`, and only its base change to `E` has to be smooth. The
-group of points is then locally compact; this is an instance when `H` is of finite type over `k`. -/
-theorem modularCharacter_eq_adjointModulus [LocallyCompactSpace (WithConv (H →ₐ[k] E))]
-    (g : WithConv (H →ₐ[k] E)) :
+group of points is then locally compact, because this base change is of finite type. -/
+theorem modularCharacter_eq_adjointModulus (g : WithConv (H →ₐ[k] E)) :
     Measure.modularCharacter g = adjointModulus k H E g := by
   rw [← adjointModulus_baseChangePointsMulEquiv, ← modularCharacter_eq_adjointModulus_self,
     ← PointTopology.baseChangePointsContinuousMulEquiv_apply,
@@ -165,24 +132,13 @@ theorem modularCharacter_eq_adjointModulus [LocallyCompactSpace (WithConv (H →
 
 section Measure
 
-variable (k H E) in
-omit [Algebra.Smooth E (E ⊗[k] H)] in
-/-- The points of a group whose base change to the local field is of finite type are a locally
-compact and `σ`-compact space. -/
-private theorem locallyCompactSpace_and_sigmaCompactSpace [Algebra.FiniteType E (E ⊗[k] H)] :
-    LocallyCompactSpace (WithConv (H →ₐ[k] E)) ∧ SigmaCompactSpace (WithConv (H →ₐ[k] E)) := by
-  have he := (PointTopology.baseChangePointsContinuousMulEquiv
-    (k := k) (K := E) (A := H) (R := E)).toHomeomorph.isClosedEmbedding
-  exact ⟨he.locallyCompactSpace, he.sigmaCompactSpace⟩
-
 variable [MeasurableSpace (WithConv (H →ₐ[k] E))] [BorelSpace (WithConv (H →ₐ[k] E))]
   (μ : Measure (WithConv (H →ₐ[k] E))) [μ.IsHaarMeasure]
 
 /-- **Right translation of a left Haar measure** on the points of a smooth affine group over a local
 field: the image of `μ` under `x ↦ x * g` is `|det Ad(g)|_E • μ`. -/
-theorem map_mul_right_eq_adjointModulus_smul (g : WithConv (H →ₐ[k] E)) :
+theorem map_right_mul_eq_adjointModulus_smul (g : WithConv (H →ₐ[k] E)) :
     μ.map (· * g) = adjointModulus k H E g • μ := by
-  obtain ⟨_, _⟩ := locallyCompactSpace_and_sigmaCompactSpace k H E
   rw [Measure.map_right_mul_eq_modularCharacter_smul_of_sigmaCompactSpace,
     modularCharacter_eq_adjointModulus]
 
@@ -190,13 +146,13 @@ theorem map_mul_right_eq_adjointModulus_smul (g : WithConv (H →ₐ[k] E)) :
 is right invariant if and only if the adjoint modulus is trivial. -/
 theorem isMulRightInvariant_iff_adjointModulus_eq_one :
     μ.IsMulRightInvariant ↔ adjointModulus k H E = 1 := by
-  obtain ⟨_, _⟩ := locallyCompactSpace_and_sigmaCompactSpace k H E
   rw [← Measure.modularCharacter_eq_one_iff_isMulRightInvariant μ, MonoidHom.ext_iff,
     MonoidHom.ext_iff]
   exact forall_congr' fun g ↦ by rw [← modularCharacter_eq_adjointModulus]
 
-/-- **A smooth affine group without nontrivial characters is unimodular** at every local field: left
-Haar measures on its points are right invariant. -/
+/-- **Unimodularity of a group without characters.** If the cotangent space of a smooth affine group
+at the identity is free, as it is when `k` is a field, and the group has no nontrivial characters
+over `k`, then left Haar measures on its points over a local field are right invariant. -/
 theorem isMulRightInvariant_of_subsingleton_groupLike
     [Module.Free k (Bialgebra.CotangentSpace k H)] [Subsingleton (GroupLike k H)] :
     μ.IsMulRightInvariant :=

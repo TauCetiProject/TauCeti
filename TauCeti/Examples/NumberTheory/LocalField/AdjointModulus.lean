@@ -34,6 +34,8 @@ the modular character it computes, over a nonarchimedean local field `E` with re
 * `TauCeti.LocalAdjointModulus.isMulRightInvariant_specialLinear`: `SL_n(E)` is unimodular.
 * `TauCeti.LocalAdjointModulus.modularCharacter_diagonal_zpow`: the modular character of the upper
   triangular subgroup of `GL₂(E)` at `diag(ϖ ^ a, ϖ ^ b)`.
+* `TauCeti.LocalAdjointModulus.modularCharacter_diagonal_uniformizer`: its values at `diag(ϖ, 1)`
+  and `diag(ϖ², 1)`.
 * `TauCeti.LocalAdjointModulus.modularCharacter_padic_three`,
   `TauCeti.LocalAdjointModulus.modularCharacter_laurentSeries_three`: the values over `ℚ₃` and
   `𝔽₃((X))`.
@@ -92,8 +94,24 @@ theorem modularCharacter_diagonal_zpow {ϖ : Eˣ} (hϖ : IsUniformizer E ϖ) (a 
   rw [modularCharacter_upperTriangularGroup_eq_prod_zpow, UpperTriangularGroup.diag_diagonalHom,
     Fin.prod_univ_two]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, h]
-  norm_num
-  rw [zpow_sub₀ hq, div_eq_inv_mul]
+  rw [← zpow_mul, ← zpow_mul, ← zpow_add₀ hq]
+  congr 1
+  simp only [Fin.val_zero, Fin.val_one]
+  push_cast
+  ring
+
+/-- The modular character of the upper triangular subgroup of `GL₂(E)` takes the value `q⁻¹` at
+`diag(ϖ, 1)` and `q⁻²` at `diag(ϖ², 1)`. -/
+theorem modularCharacter_diagonal_uniformizer {ϖ : Eˣ} (hϖ : IsUniformizer E ϖ) :
+    Measure.modularCharacter (UpperTriangularGroup.diagonalHom ![ϖ, 1] :
+        upperTriangularGroup (Fin 2) E) = (Nat.card 𝓀[E] : ℝ≥0)⁻¹ ∧
+      Measure.modularCharacter (UpperTriangularGroup.diagonalHom ![ϖ ^ 2, 1] :
+        upperTriangularGroup (Fin 2) E) = ((Nat.card 𝓀[E] : ℝ≥0) ^ 2)⁻¹ := by
+  have h₁ := modularCharacter_diagonal_zpow hϖ 1 0
+  have h₂ := modularCharacter_diagonal_zpow hϖ 2 0
+  rw [zpow_zero, zpow_one, zero_sub, zpow_neg_one] at h₁
+  rw [zpow_zero, zpow_ofNat, zero_sub, zpow_neg, zpow_ofNat] at h₂
+  exact ⟨h₁, h₂⟩
 
 /-- Over `ℚ₃` the upper triangular subgroup of `GL₂` has modular character `1/3` at `diag(3, 1)` and
 `1/9` at `diag(9, 1)`. -/
@@ -102,9 +120,9 @@ theorem modularCharacter_padic_three :
         upperTriangularGroup (Fin 2) ℚ_[3]) = 1 / 3 ∧
       Measure.modularCharacter (UpperTriangularGroup.diagonalHom ![padicPrimeUnit 3 ^ 2, 1] :
         upperTriangularGroup (Fin 2) ℚ_[3]) = 1 / 9 := by
-  have h (a : ℤ) := modularCharacter_diagonal_zpow (isUniformizer_padicPrimeUnit 3) a 0
-  simp only [Padic.natCard_residueField, zpow_zero] at h
-  exact ⟨by simpa using h 1, by simpa [zpow_neg] using (h 2).trans (by norm_num)⟩
+  obtain ⟨h₁, h₂⟩ := modularCharacter_diagonal_uniformizer (isUniformizer_padicPrimeUnit 3)
+  rw [h₁, h₂, Padic.natCard_residueField]
+  norm_num
 
 /-- Over `𝔽₃((X))` the upper triangular subgroup of `GL₂` has modular character `1/3` at
 `diag(X, 1)` and `1/9` at `diag(X², 1)`. -/
@@ -113,9 +131,9 @@ theorem modularCharacter_laurentSeries_three :
         upperTriangularGroup (Fin 2) (ZMod 3)⸨X⸩) = 1 / 3 ∧
       Measure.modularCharacter (UpperTriangularGroup.diagonalHom ![LaurentSeries.unitX ^ 2, 1] :
         upperTriangularGroup (Fin 2) (ZMod 3)⸨X⸩) = 1 / 9 := by
-  have h (a : ℤ) := modularCharacter_diagonal_zpow
-    (LaurentSeries.isUniformizer_unitX (K := ZMod 3)) a 0
-  simp only [LaurentSeries.natCard_residueField, Nat.card_zmod, zpow_zero] at h
-  exact ⟨by simpa using h 1, by simpa [zpow_neg] using (h 2).trans (by norm_num)⟩
+  obtain ⟨h₁, h₂⟩ := modularCharacter_diagonal_uniformizer
+    (LaurentSeries.isUniformizer_unitX (K := ZMod 3))
+  rw [h₁, h₂, LaurentSeries.natCard_residueField, Nat.card_zmod]
+  norm_num
 
 end TauCeti.LocalAdjointModulus
