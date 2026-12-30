@@ -166,15 +166,6 @@ theorem dominantNewtonVector_eq_of_twistedReduces {f g : P.extendedAffineWeylGro
   obtain ⟨x, -, rfl⟩ := h.exists_mem_closure
   exact dominantNewtonVector_mul_mul_inv f (P.mem_periodicPts_conjExtendedAffineWeylGroup δ x)
 
-/-- The result of a reduction of a straight element is straight. -/
-private lemma isStraight_of_twistedReduces (hδ : δ ∈ b.basedAut)
-    (hx : (P.conjExtendedAffineWeylGroup δ).toMonoidHom.IsStraight b.extendedAffineLength x)
-    (h : (P.conjExtendedAffineWeylGroup δ).toMonoidHom.TwistedReduces b.extendedAffineLength
-      b.extendedAffineSimple x v) :
-    (P.conjExtendedAffineWeylGroup δ).toMonoidHom.IsStraight b.extendedAffineLength v :=
-  hx.of_twistedReduces b.extendedAffineLength_mul_le
-    (fun f ↦ (b.extendedAffineLength_conjExtendedAffineWeylGroup hδ f).le) h
-
 /-! ### The greatest Newton point below an element -/
 
 /-- **The greatest Newton point below an element of the extended affine Weyl group.** Let `σ` be the

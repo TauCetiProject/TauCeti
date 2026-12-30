@@ -39,8 +39,9 @@ One can also arrange that no wall of the alcove through `p` separates `h p` from
 theorem, in `TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.StraightFiniteParabolic`, starts
 from such a pair of `g` and `p`.
 
-When `f` is `σ`-straight, all steps preserve the length and `g` is `σ`-straight
-(`RootPairing.Base.exists_isStraight_linear_apply_sub_eq`).
+Every reduction of a `σ`-straight element is `σ`-straight
+(`RootPairing.Base.isStraight_of_twistedReduces`). So when `f` is `σ`-straight, all steps preserve
+the length and `g` is `σ`-straight (`RootPairing.Base.exists_isStraight_linear_apply_sub_eq`).
 
 The reduction is compatible with the Bruhat order. Let `v ≤ w`, and let `s` be an affine simple
 reflection for which `s w σ(s)⁻¹` is not longer than `w`. Then `v` reduces to an element below
@@ -357,6 +358,17 @@ theorem exists_twistedReduces_affineSimpleRoot_apply_nonneg (hδ : δ ∈ b.base
     ((mem_fundamentalAlcove_iff_forall_affineSimpleRoot_pos b).mp hz k))
   linarith
 
+variable {b} in
+/-- **A reduction of a straight element of the extended affine Weyl group is straight**, for the
+conjugation by a based automorphism `δ`. -/
+theorem isStraight_of_twistedReduces (hδ : δ ∈ b.basedAut) {f g : P.extendedAffineWeylGroup}
+    (hf : (P.conjExtendedAffineWeylGroup δ).toMonoidHom.IsStraight b.extendedAffineLength f)
+    (hfg : (P.conjExtendedAffineWeylGroup δ).toMonoidHom.TwistedReduces b.extendedAffineLength
+      b.extendedAffineSimple f g) :
+    (P.conjExtendedAffineWeylGroup δ).toMonoidHom.IsStraight b.extendedAffineLength g :=
+  hf.of_twistedReduces b.extendedAffineLength_mul_le
+    (fun f ↦ (b.extendedAffineLength_conjExtendedAffineWeylGroup hδ f).le) hfg
+
 /-- **A `σ`-straight element reduces, by `σ`-conjugations with affine simple reflections that
 preserve the length, to a `σ`-straight element `g` such that the linear part of `h = g ∘ δ` fixes
 the displacement `h p - p` of a point `p` of the closed fundamental alcove.** Here `δ` is a based
@@ -369,11 +381,9 @@ theorem exists_isStraight_linear_apply_sub_eq (hδ : δ ∈ b.basedAut) {f : P.e
       ∃ p ∈ closedFundamentalAlcove P b, (g.val * P.coweightAffineHom δ).linear
         ((g.val * P.coweightAffineHom δ) p - p) = (g.val * P.coweightAffineHom δ) p - p := by
   obtain ⟨g, hfg, hg⟩ := b.exists_twistedReduces_linear_apply_sub_eq hδ f
-  have hσ f : b.extendedAffineLength ((P.conjExtendedAffineWeylGroup δ).toMonoidHom f) ≤
-      b.extendedAffineLength f := by
-    rw [MulEquiv.coe_toMonoidHom, b.extendedAffineLength_conjExtendedAffineWeylGroup hδ]
-  exact ⟨g, hfg, hf.length_eq_of_twistedReduces b.extendedAffineLength_mul_le hσ hfg,
-    hf.of_twistedReduces b.extendedAffineLength_mul_le hσ hfg, hg⟩
+  exact ⟨g, hfg, hf.length_eq_of_twistedReduces b.extendedAffineLength_mul_le
+    (fun f ↦ (b.extendedAffineLength_conjExtendedAffineWeylGroup hδ f).le) hfg,
+    isStraight_of_twistedReduces hδ hf hfg, hg⟩
 
 end Base
 
