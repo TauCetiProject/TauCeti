@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.HomotopyClass
 import TauCeti.Analysis.Normed.Module.Ball.Exterior
+import TauCeti.Analysis.Normed.Module.Ball.Opens
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.ChangeOfVariables
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Critical
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.VanishingGradient
@@ -59,24 +60,10 @@ variable {n 𝕜 E : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] [NormedAdd
   {G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)} {μ : Measure E} [μ.IsAddHaarMeasure] {a : ℝ}
   {Ω : Opens E} {O : E → Matrix n n 𝕜}
 
-/-- The unit shell `{1 < ‖x‖ < 2}` as an open set. -/
-private def unitShell (E : Type*) [NormedAddCommGroup E] : Opens E :=
-  ⟨(fun x : E ↦ ‖x‖) ⁻¹' Ioo 1 2, isOpen_preimage_norm_Ioo⟩
-
-omit [MeasurableSpace E] [BorelSpace E] in
-private theorem isConnected_unitShell (hd : 1 < finrank ℝ E) :
-    IsConnected (unitShell E : Set E) := by
-  have hrank : 1 < Module.rank ℝ E := by
-    rw [← finrank_eq_rank]
-    exact_mod_cast hd
-  simpa [unitShell] using (((convex_Ioo (1 : ℝ) 2).isPathConnected
-    (nonempty_Ioo.2 one_lt_two)).preimage_norm_sub hrank (0 : E)
-      fun _ h ↦ zero_lt_one.trans h.1).isConnected
-
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-private theorem mapsTo_smul_unitShell {t : ℝ} (ht : 0 < t) (hat : a ≤ t) :
-    MapsTo (t • ·) (unitShell E : Set E) ((fun x : E ↦ ‖x‖) ⁻¹' Ioi a) := fun x hx ↦ by
-  have hx1 : 1 < ‖x‖ := (mem_preimage.1 hx).1
+private theorem mapsTo_smul_normShell {t : ℝ} (ht : 0 < t) (hat : a ≤ t) :
+    MapsTo (t • ·) (normShell E 1 2 : Set E) ((fun x : E ↦ ‖x‖) ⁻¹' Ioi a) := fun x hx ↦ by
+  have hx1 : 1 < ‖x‖ := (mem_normShell.1 hx).1
   rw [mem_preimage, mem_Ioi, norm_smul, Real.norm_of_nonneg ht.le]
   nlinarith
 
@@ -86,15 +73,15 @@ most that of the derivative of `O` on `{‖x‖ > a}` outside the ball of radius
 private theorem exists_hasWeakFDerivOn_comp_smul_eLpNorm_le (hd : finrank ℝ E ≠ 0)
     (hΩ : (fun x : E ↦ ‖x‖) ⁻¹' Ioi a ⊆ Ω) {D} (hD : TauCeti.HasWeakFDerivOn μ Ω O D) {t : ℝ}
     (ht : 0 < t) (hat : a ≤ t) :
-    ∃ D', TauCeti.HasWeakFDerivOn μ (unitShell E) (fun x ↦ O (t • x)) D' ∧
-      eLpNorm D' (finrank ℝ E) (μ.restrict (unitShell E)) ≤ eLpNorm D (finrank ℝ E)
+    ∃ D', TauCeti.HasWeakFDerivOn μ (normShell E 1 2) (fun x ↦ O (t • x)) D' ∧
+      eLpNorm D' (finrank ℝ E) (μ.restrict (normShell E 1 2)) ≤ eLpNorm D (finrank ℝ E)
         ((μ.restrict ((fun x : E ↦ ‖x‖) ⁻¹' Ioi a)).restrict (ball 0 t)ᶜ) := by
   refine ⟨fun x ↦ t • D (t • x),
-    hD.comp_smul ht.ne' ((mapsTo_smul_unitShell ht hat).mono_right hΩ), ?_⟩
+    hD.comp_smul ht.ne' ((mapsTo_smul_normShell ht hat).mono_right hΩ), ?_⟩
   -- The `Lᵈ` norm of the derivative is invariant under dilations.
-  have hpre : (unitShell E : Set E) = (t • ·) ⁻¹' ((fun x : E ↦ ‖x‖) ⁻¹' Ioo t (t * 2)) := by
+  have hpre : (normShell E 1 2 : Set E) = (t • ·) ⁻¹' ((fun x : E ↦ ‖x‖) ⁻¹' Ioo t (t * 2)) := by
     ext x
-    simp [unitShell, norm_smul, abs_of_pos ht, ht]
+    simp [norm_smul, abs_of_pos ht, ht]
   rw [hpre, Measure.eLpNorm_smul_comp_smul_restrict_preimage μ D ht.ne' (by simp [hd]),
     Measure.restrict_restrict measurableSet_ball.compl]
   refine eLpNorm_mono_measure _ (Measure.restrict_mono_set μ fun x hx ↦ ⟨?_, ?_⟩)
@@ -109,6 +96,9 @@ private theorem MemWkpLoc.exists_sphereClass_comp_smul_eq_mk_const (hd : 1 < fin
     ∃ g : G, ∃ t : ℝ, 0 < t ∧ a ≤ t ∧ G.sphereClass 1 2 (fun x ↦ O (t • x)) μ =
       HomotopyClassGroup.mk _ G (ContinuousMap.const _ g) := by
   have hd1 : (1 : ℝ≥0∞) ≤ finrank ℝ E := by exact_mod_cast hd.le
+  have hrank : 1 < Module.rank ℝ E := by
+    rw [← finrank_eq_rank]
+    exact_mod_cast hd
   let t : ℕ → ℝ := fun j ↦ a + (j + 1)
   have ht (j : ℕ) : 0 < t j := by positivity
   have hat (j : ℕ) : a ≤ t j := le_add_of_nonneg_right (by positivity)
@@ -116,24 +106,28 @@ private theorem MemWkpLoc.exists_sphereClass_comp_smul_eq_mk_const (hd : 1 < fin
     tendsto_atTop_add_const_left _ _ (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
   choose D' hD' hD'le using fun j ↦
     exists_hasWeakFDerivOn_comp_smul_eLpNorm_le (by omega) hΩ hD (ht j) (hat j)
-  have hD'0 : Tendsto (fun j ↦ eLpNorm (D' j) (finrank ℝ E) (μ.restrict (unitShell E))) atTop
+  have hD'0 : Tendsto (fun j ↦ eLpNorm (D' j) (finrank ℝ E) (μ.restrict (normShell E 1 2))) atTop
       (𝓝 0) :=
     tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       ((tendsto_eLpNorm_restrict_compl_ball (ENNReal.natCast_ne_top _) hDd 0).comp htlim)
       (fun _ ↦ zero_le) hD'le
-  have hO' (j : ℕ) : G.MemWkpLoc 1 (finrank ℝ E) (unitShell E) (fun x ↦ O (t j • x)) μ :=
-    h.comp_smul (ht j).ne' ((mapsTo_smul_unitShell (ht j) (hat j)).mono_right hΩ)
+  have hO' (j : ℕ) : G.MemWkpLoc 1 (finrank ℝ E) (normShell E 1 2) (fun x ↦ O (t j • x)) μ :=
+    h.comp_smul (ht j).ne' ((mapsTo_smul_normShell (ht j) (hat j)).mono_right hΩ)
   obtain ⟨_, ⟨g, hg, rfl⟩, φ, hφ, hlim⟩ := exists_strictMono_tendsto_eLpNorm_sub_const hd1
-    (isConnected_unitShell hd) G.isCompact_image_coe_matrix (fun j ↦ (hO' j).ae_mem) hD'
+    (isPathConnected_normShell hrank two_pos one_lt_two).isConnected G.isCompact_image_coe_matrix
+    (fun j ↦ (hO' j).ae_mem) hD'
     fun S _ hS ↦ tendsto_eLpNorm_zero_of_measure_le (Measure.restrict_mono_set μ hS) hD'0
   -- The class is constant near the constant map `g`.
-  obtain ⟨ε, hε, hεO⟩ := (memWkpLoc_const (G := G) (k := 1) (p := finrank ℝ E) (Ω := unitShell E)
-    (μ := μ) ⟨g, hg⟩).exists_pos_forall_sphereClass_eq (a := 1) (b := 2) (a' := 5 / 4) (b' := 7 / 4)
-    zero_le_one (by norm_num) (by norm_num) (by norm_num) Subset.rfl 0
-  have hsub : (fun x : E ↦ ‖x‖) ⁻¹' Ioo (5 / 4) (7 / 4) ⊆ unitShell E :=
-    preimage_mono (Ioo_subset_Ioo (by norm_num) (by norm_num))
-  have hcl : closure ((fun x : E ↦ ‖x‖) ⁻¹' Ioo (5 / 4) (7 / 4)) ⊆ unitShell E :=
-    closure_preimage_norm_Ioo_subset.trans
+  obtain ⟨ε, hε, hεO⟩ := (memWkpLoc_const (G := G) (k := 1) (p := finrank ℝ E)
+    (Ω := normShell E 1 2) (μ := μ) ⟨g, hg⟩).exists_pos_forall_sphereClass_eq
+    (a := 1) (b := 2) (a' := 5 / 4) (b' := 7 / 4)
+    zero_le_one (by norm_num) (by norm_num) (by norm_num) (coe_normShell E 1 2).superset 0
+  have hsub : (fun x : E ↦ ‖x‖) ⁻¹' Ioo (5 / 4) (7 / 4) ⊆ normShell E 1 2 := by
+    rw [coe_normShell]
+    exact preimage_mono (Ioo_subset_Ioo (by norm_num) (by norm_num))
+  have hcl : closure ((fun x : E ↦ ‖x‖) ⁻¹' Ioo (5 / 4) (7 / 4)) ⊆ normShell E 1 2 := by
+    rw [coe_normShell]
+    exact closure_preimage_norm_Ioo_subset.trans
       (preimage_mono (Icc_subset_Ioo (by norm_num) (by norm_num)))
   obtain ⟨j, hj₀, hj₁⟩ := (((hlim _ isCompact_closure_preimage_norm_Ioo hcl).eventually_lt_const
     hε).and ((hD'0.comp hφ.tendsto_atTop).eventually_lt_const hε)).exists

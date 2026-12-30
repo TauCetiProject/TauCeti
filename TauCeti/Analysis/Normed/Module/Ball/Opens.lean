@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.Topology.Sets.Opens
 import Mathlib.Analysis.Normed.Module.RCLike.Real
+import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
 # Open domains defined by the norm
@@ -17,13 +18,14 @@ import Mathlib.Analysis.Normed.Module.RCLike.Real
 The open unit ball `Metric.ball 0 1` of a normed space `F`, bundled as an element of
 `TopologicalSpace.Opens F` (`TauCeti.unitBallOpens`), so that it can serve as the domain of
 function spaces indexed by open sets. For a real normed space it is convex, and its closure is the
-closed unit ball. The exterior of a closed ball about the origin and the punctured space are
-also bundled as open subsets.
+closed unit ball. The exterior of a closed ball about the origin, the open shell between two
+spheres about the origin and the punctured space are also bundled as open subsets.
 
 ## Main declarations
 
 * `TauCeti.unitBallOpens`, `TauCeti.ballOpens`: the open unit ball and open balls of any radius.
 * `TauCeti.normExterior`: the complement of a closed ball about the origin.
+* `TauCeti.normShell`: the open shell `{a < ‖x‖ < b}`.
 * `TauCeti.puncturedSpace`: the complement of the origin.
 * `TauCeti.sphereWithoutPoles`: the unit sphere with an antipodal pair removed.
 * `TauCeti.isBounded_unitBallOpens`, `TauCeti.unitBallOpens_subset_closedBall`,
@@ -120,6 +122,22 @@ variable {F} in
 theorem normExterior_le_puncturedSpace {R : ℝ} (hR : 0 ≤ R) :
     normExterior F R ≤ puncturedSpace F :=
   fun _ hx ↦ mem_puncturedSpace.mpr (norm_pos_iff.mp (norm_pos_of_mem_normExterior hR hx))
+
+/-- The open shell `{a < ‖x‖ < b}` about the origin. -/
+def normShell (a b : ℝ) : Opens F :=
+  ⟨(fun x : F ↦ ‖x‖) ⁻¹' Ioo a b, isOpen_preimage_norm_Ioo⟩
+
+/-- The underlying set of the open shell is the preimage of `Ioo a b` under the norm. -/
+@[simp]
+theorem coe_normShell (a b : ℝ) :
+    (normShell F a b : Set F) = (fun x : F ↦ ‖x‖) ⁻¹' Ioo a b := by
+  rw [normShell, Opens.coe_mk]
+
+variable {F} in
+/-- A point lies in the open shell exactly when its norm lies strictly between the radii. -/
+@[simp]
+theorem mem_normShell {a b : ℝ} {x : F} : x ∈ normShell F a b ↔ a < ‖x‖ ∧ ‖x‖ < b := by
+  rw [← SetLike.mem_coe, coe_normShell, mem_preimage, mem_Ioo]
 
 /-- The open unit ball of a normed space, as an open subset. -/
 def unitBallOpens : Opens F :=

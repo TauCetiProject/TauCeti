@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Basic
 public import TauCeti.Topology.Algebra.Group.Basic
 public import TauCeti.Topology.Homotopy.HomotopyClassGroup.Basic
+import TauCeti.Analysis.Normed.Module.Ball.Opens
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Approximation
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Critical
@@ -503,10 +504,6 @@ theorem exists_hasSphereClass_of_tendsto_eLpNorm {p : ℝ≥0} (hp : (finrank �
     exact hψc j (hj.trans (hOc'.unique hOc₀ hab))
   exact hev.mono fun j hj ↦ hj ▸ hc j
 
-/-- The shell `{a < ‖x‖ < b}` as an open set. -/
-private def shell (E : Type*) [NormedAddCommGroup E] (a b : ℝ) : Opens E :=
-  ⟨(fun x : E ↦ ‖x‖) ⁻¹' Ioo a b, isOpen_preimage_norm_Ioo⟩
-
 /-- On a compactly contained annulus, a critical gauge transformation has a class, shared by `C¹`
 maps with values in `G` that are arbitrarily close to it in `W^{1,p}`, where `d - 1 < p ≤ d`. -/
 private theorem MemWkpLoc.exists_hasSphereClass_and_approx {p : ℝ≥0}
@@ -514,24 +511,26 @@ private theorem MemWkpLoc.exists_hasSphereClass_and_approx {p : ℝ≥0}
     (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ) (ha : 0 ≤ a)
     (hΩ : (fun x : E ↦ ‖x‖) ⁻¹' Icc a b ⊆ Ω) {D} (hD : TauCeti.HasWeakFDerivOn μ Ω O D) :
     ∃ c, G.HasSphereClass a b O c μ ∧ ∀ ε > 0, ∃ (V : E → Matrix n n 𝕜) (DV : E → _),
-      ContDiffOn ℝ 1 V (shell E a b) ∧ TauCeti.HasWeakFDerivOn μ (shell E a b) V DV ∧
-      (∀ x ∈ shell E a b, V x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) ∧
-      eLpNorm (V - O) p (μ.restrict (shell E a b)) < ε ∧
-      eLpNorm (fun x ↦ DV x - D x) p (μ.restrict (shell E a b)) < ε ∧
+      ContDiffOn ℝ 1 V (normShell E a b) ∧ TauCeti.HasWeakFDerivOn μ (normShell E a b) V DV ∧
+      (∀ x ∈ normShell E a b, V x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) ∧
+      eLpNorm (V - O) p (μ.restrict (normShell E a b)) < ε ∧
+      eLpNorm (fun x ↦ DV x - D x) p (μ.restrict (normShell E a b)) < ε ∧
       G.HasSphereClass a b V c μ := by
+  have hcpt : IsCompact (closure (normShell E a b : Set E)) := by
+    simpa only [coe_normShell] using isCompact_closure_preimage_norm_Ioo
   obtain ⟨V, DV, hV, hDV, hVG, hVO, hVD⟩ := h.exists_seq_contDiffOn_tendsto le_rfl
-    (ENNReal.natCast_ne_top _) hD (U := shell E a b) isCompact_closure_preimage_norm_Ioo
-    (closure_preimage_norm_Ioo_subset.trans hΩ)
-  have hV1 : ∀ j, ContDiffOn ℝ 1 (V j) (shell E a b) := fun j ↦ (hV j).of_le (by simp)
-  have : IsFiniteMeasure (μ.restrict (shell E a b)) := isFiniteMeasure_restrict.2
-    (measure_ne_top_of_subset subset_closure isCompact_closure_preimage_norm_Ioo.measure_ne_top)
+    (ENNReal.natCast_ne_top _) hD (U := normShell E a b) hcpt
+    (by simpa only [coe_normShell] using closure_preimage_norm_Ioo_subset.trans hΩ)
+  have hV1 : ∀ j, ContDiffOn ℝ 1 (V j) (normShell E a b) := fun j ↦ (hV j).of_le (by simp)
+  have : IsFiniteMeasure (μ.restrict (normShell E a b)) := isFiniteMeasure_restrict.2
+    (measure_ne_top_of_subset subset_closure hcpt.measure_ne_top)
   rw [← ENNReal.coe_natCast] at hVO hVD
   -- On the shell, which has finite measure, the `Lᵖ` norms are bounded by the `Lᵈ` norms.
   obtain ⟨C₀, hC₀⟩ := MeasureTheory.exists_eLpNorm_le_mul_eLpNorm_of_le
-    (μ := μ.restrict (shell E a b)) (E := Matrix n n 𝕜) (ENNReal.coe_le_coe.2 hpd)
+    (μ := μ.restrict (normShell E a b)) (E := Matrix n n 𝕜) (ENNReal.coe_le_coe.2 hpd)
   -- The matrices carry the topology of the norm, as in the comment at the head of this section.
   obtain ⟨C₁, hC₁⟩ := MeasureTheory.exists_eLpNorm_le_mul_eLpNorm_of_le
-    (μ := μ.restrict (shell E a b))
+    (μ := μ.restrict (normShell E a b))
     (E := @ContinuousLinearMap ℝ ℝ _ _ (RingHom.id ℝ) E _ _ (Matrix n n 𝕜)
       PseudoMetricSpace.toUniformSpace.toTopologicalSpace _ _ _) (ENNReal.coe_le_coe.2 hpd)
   have hzero {C : ℝ≥0} {s t : ℕ → ℝ≥0∞} (hs : Tendsto s atTop (𝓝 0)) (hts : ∀ j, t j ≤ C * s j) :
@@ -542,7 +541,8 @@ private theorem MemWkpLoc.exists_hasSphereClass_and_approx {p : ℝ≥0}
   replace hVO := hzero hVO fun j ↦ hC₀ _
   replace hVD := hzero hVD fun j ↦ hC₁ _
   obtain ⟨c, hOc, hVc⟩ :=
-    exists_hasSphereClass_of_tendsto_eLpNorm hp ha Subset.rfl hV1 hDV hVG hVO hVD
+    exists_hasSphereClass_of_tendsto_eLpNorm hp ha (coe_normShell E a b).superset hV1 hDV hVG
+      hVO hVD
   refine ⟨c, hOc, fun ε hε ↦ ?_⟩
   obtain ⟨j, h₁, h₂, h₃⟩ := ((hVO.eventually_lt_const hε).and
     ((hVD.eventually_lt_const hε).and hVc)).exists
@@ -597,6 +597,7 @@ private theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_lt {p : ℝ≥0}
   -- Otherwise there are `O' k → O` with other classes; replace them by nearby `C¹` maps `V k`.
   have hεk : ∀ k : ℕ, (0 : ℝ≥0∞) < ((k : ℝ≥0∞) + 1)⁻¹ := fun k ↦ by simp
   choose O' D' hO' hD' hOO' hDD' hclass using fun k : ℕ ↦ hne _ (hεk k)
+  simp only [← coe_normShell] at hOO' hDD'
   choose c hc happ using fun k ↦
     (hO' k).exists_hasSphereClass_and_approx hp hpd ha' hΩ' (hD' k)
   choose V DV hV hDV hVG hVO hVD hVc using fun k ↦ happ k _ (hεk k)
@@ -605,7 +606,7 @@ private theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_lt {p : ℝ≥0}
     have h := (ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1))
     simpa using ENNReal.Tendsto.const_mul (h.add h) (Or.inr (ENNReal.LpAddConst_lt_top p).ne)
   obtain ⟨c₀, hOc₀, hev⟩ := exists_hasSphereClass_of_tendsto_eLpNorm (μ := μ) (O := O) (D := D)
-    hp ha' Subset.rfl hV hDV hVG
+    hp ha' (coe_normShell E a' b').superset hV hDV hVG
     (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le) fun k ↦
       (eLpNorm_sub_le_LpAddConst_mul_add _ _ _ _).trans
         (by gcongr; exacts [(hVO k).le, (hOO' k).le]))
@@ -716,17 +717,20 @@ private theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two_le (hd : 2 ≤
     ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank one_le_two hd hO
   obtain ⟨ε, hε, hεO⟩ := (hle h).exists_pos_forall_sphereClass_eq ha
     (haa'.trans haa''.le) hab''' (hbb''.le.trans hbb') hΩ D
-  have hsub : (shell E a' b' : Set E) ⊆ Ω :=
-    (preimage_mono (Ioo_subset_Ioo haa' hbb')).trans hΩ
-  have hcl : closure (shell E a'' b'' : Set E) ⊆ shell E a' b' :=
-    closure_preimage_norm_Ioo_subset.trans (preimage_mono (Icc_subset_Ioo haa'' hbb''))
+  have hsub : (normShell E a' b' : Set E) ⊆ Ω :=
+    (coe_normShell E a' b').subset.trans ((preimage_mono (Ioo_subset_Ioo haa' hbb')).trans hΩ)
+  have hcpt : IsCompact (closure (normShell E a'' b'' : Set E)) := by
+    simpa only [coe_normShell] using isCompact_closure_preimage_norm_Ioo
+  have hcl : closure (normShell E a'' b'' : Set E) ⊆ normShell E a' b' := by
+    simpa only [coe_normShell] using
+      closure_preimage_norm_Ioo_subset.trans (preimage_mono (Icc_subset_Ioo haa'' hbb''))
   obtain ⟨C₀, hC₀⟩ := TauCeti.exists_eLpNorm_finrank_le_mul_eLpNorm_add_eLpNorm (μ := μ)
-    (F := Matrix n n 𝕜) hd isCompact_closure_preimage_norm_Ioo hcl
+    (F := Matrix n n 𝕜) hd hcpt hcl
   -- The matrices carry the topology of the norm, as in the comment at the head of this section.
   obtain ⟨C₁, hC₁⟩ := TauCeti.exists_eLpNorm_finrank_le_mul_eLpNorm_add_eLpNorm (μ := μ)
     (F := @ContinuousLinearMap ℝ ℝ _ _ (RingHom.id ℝ) E _ _ (Matrix n n 𝕜)
-      PseudoMetricSpace.toUniformSpace.toTopologicalSpace _ _ _) hd
-    isCompact_closure_preimage_norm_Ioo hcl
+      PseudoMetricSpace.toUniformSpace.toTopologicalSpace _ _ _) hd hcpt hcl
+  simp only [coe_normShell] at hC₀ hC₁
   obtain ⟨δ, hδ, hδε⟩ := ENNReal.exists_nnreal_pos_mul_lt
     (ENNReal.coe_ne_top (r := (C₀ + C₁) * 2)) hε.ne'
   have hbound {C : ℝ≥0} (hC : C ≤ C₀ + C₁) {s t : ℝ≥0∞} (hs : s < δ) (ht : t < δ) :
