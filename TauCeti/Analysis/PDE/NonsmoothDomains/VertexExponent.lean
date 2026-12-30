@@ -24,7 +24,11 @@ Kondratiev's theory:
 
 * `TauCeti.PDE.vertexExponent_mul_add`: `λ⁺(μ)` solves `λ (λ + d - 2) = μ`;
 * `TauCeti.PDE.vertexExponent_strictMonoOn`: `λ⁺` is strictly increasing on `[0, ∞)`;
-* `TauCeti.PDE.one_le_vertexExponent_iff`: for convex cones, `λ⁺(μ) ≥ 1` if and only if
+* `TauCeti.PDE.vertexExponent_nonneg`, `TauCeti.PDE.vertexExponent_pos`: `λ⁺(μ) ≥ 0` for
+  `μ ≥ 0` and `λ⁺(μ) > 0` for `μ > 0`;
+* `TauCeti.PDE.eq_vertexExponent_of_mul_add`: a root `λ ≥ -(d - 2) / 2` of
+  `λ (λ + d - 2) = μ` is `λ⁺(μ)`;
+* `TauCeti.PDE.one_le_vertexExponent_iff`: for `μ ≥ 0`, `λ⁺(μ) ≥ 1` if and only if
   `μ ≥ d - 1`;
 * `TauCeti.PDE.half_lt_vertexExponent_three_iff`: in dimension `3`, `λ⁺(μ) > 1 / 2` if and only
   if `μ > 3 / 4`.
@@ -63,6 +67,40 @@ theorem vertexExponent_def (d : ℕ) (μ : ℝ) :
   rw [vertexExponent]
   linear_combination Real.sq_sqrt hrad
 
+/-- The vertex exponent is nonnegative for `μ ≥ 0`. -/
+@[simp] theorem vertexExponent_nonneg (d : ℕ) {μ : ℝ} (hμ : 0 ≤ μ) :
+    0 ≤ vertexExponent d μ := by
+  have hrad : 0 ≤ (((d : ℝ) - 2) / 2) ^ 2 + μ := add_nonneg (sq_nonneg _) hμ
+  have hsqrt : |((d : ℝ) - 2) / 2| ≤ Real.sqrt ((((d : ℝ) - 2) / 2) ^ 2 + μ) :=
+    (Real.le_sqrt (abs_nonneg _) hrad).2 (by rw [sq_abs]; linarith)
+  have hneg : -((d : ℝ) - 2) / 2 = -(((d : ℝ) - 2) / 2) := by ring
+  rw [vertexExponent, hneg, add_comm, ← sub_eq_add_neg]
+  exact sub_nonneg.mpr (le_trans (le_abs_self _) hsqrt)
+
+/-- The vertex exponent is strictly positive for `μ > 0`. -/
+@[simp] theorem vertexExponent_pos (d : ℕ) {μ : ℝ} (hμ : 0 < μ) :
+    0 < vertexExponent d μ := by
+  have hsqrt : |((d : ℝ) - 2) / 2| < Real.sqrt ((((d : ℝ) - 2) / 2) ^ 2 + μ) :=
+    (Real.lt_sqrt (abs_nonneg _)).2 (by rw [sq_abs]; linarith)
+  have hneg : -((d : ℝ) - 2) / 2 = -(((d : ℝ) - 2) / 2) := by ring
+  rw [vertexExponent, hneg, add_comm, ← sub_eq_add_neg]
+  exact sub_pos.mpr (lt_of_le_of_lt (le_abs_self _) hsqrt)
+
+/-- A root `λ ≥ -(d - 2) / 2` of `λ (λ + d - 2) = μ` is the vertex exponent `λ⁺(μ)`. -/
+theorem eq_vertexExponent_of_mul_add (d : ℕ) {μ l : ℝ}
+    (hl : -((d : ℝ) - 2) / 2 ≤ l) (hroot : l * (l + (d : ℝ) - 2) = μ) :
+    l = vertexExponent d μ := by
+  let c : ℝ := ((d : ℝ) - 2) / 2
+  have hl' : -c ≤ l := by dsimp [c]; linarith
+  have hy : 0 ≤ l + c := by linarith
+  have hrad : c ^ 2 + μ = (l + c) ^ 2 := by
+    have hμeq : μ = l * (l + (d : ℝ) - 2) := hroot.symm
+    rw [hμeq]
+    dsimp [c]
+    ring
+  rw [vertexExponent_def, show ((d : ℝ) - 2) / 2 = c from rfl, hrad, Real.sqrt_sq hy]
+  ring
+
 /-- The vertex exponent `λ⁺` is strictly increasing in `μ` on `[0, ∞)`. -/
 theorem vertexExponent_strictMonoOn (d : ℕ) : StrictMonoOn (vertexExponent d) (Ici 0) := by
   intro μ₁ hμ₁ μ₂ _hμ₂ hlt
@@ -70,7 +108,7 @@ theorem vertexExponent_strictMonoOn (d : ℕ) : StrictMonoOn (vertexExponent d) 
   rw [vertexExponent, vertexExponent]
   exact add_lt_add_right (Real.sqrt_lt_sqrt hrad₁ (add_lt_add_right hlt _)) _
 
-/-- In convex cones, the vertex exponent is at least `1` if and only if `μ ≥ d - 1`. -/
+/-- For `μ ≥ 0`, the vertex exponent is at least `1` if and only if `d - 1 ≤ μ`. -/
 @[simp] theorem one_le_vertexExponent_iff (d : ℕ) {μ : ℝ} (hμ : 0 ≤ μ) :
     1 ≤ vertexExponent d μ ↔ (d : ℝ) - 1 ≤ μ := by
   have hrad : 0 ≤ (((d : ℝ) - 2) / 2) ^ 2 + μ := add_nonneg (sq_nonneg _) hμ
