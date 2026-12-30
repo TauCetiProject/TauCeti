@@ -1180,7 +1180,7 @@ theorem CellChainSystem.exists_isRepresenting_of_faces (hS : S.IsRepresenting A 
     Set.range_subset_iff.2 fun p ↦ ⟨p, (ContinuousMap.coe_codRestrict_apply _ _ _ _).symm⟩
   -- The face chains: the cross products of the representatives, carried to `B x`.
   let c (y : T) : NormalizedCubicalChain (B x) k (ind x - 1).toNat :=
-    map k (g y) _ (cast k (hpq y) (crossProduct _ _ k _ _ (a y) (b y)))
+    NormalizedCubicalChain.map k (g y) _ (cast k (hpq y) (crossProduct _ _ k _ _ (a y) (b y)))
   -- The cell sum is the sum of the face chains, pushed forward from the boundary.
   have hsum := cellChainSum_eq_sum_face hσ (fun y ↦ hκB x y.val y.prop.1 y.prop.2) a ha b hb hpq
   rw [hsum]
