@@ -59,6 +59,9 @@ for the Fisher information, hold with no differentiability or positivity hypothe
   `Ψ'(v, ϑ, x) = ∇ρ(v, x) / √(ρ(v, x) ρ(ϑ, x))`, so `Ψ'(ϑ, ϑ, x)` is the score for an intensity
   continuous in the parameter at `ϑ`.
 * `TauCeti.poissonFisherInformation_apply_eq_integral_gradient`: `I(ϑ) = ∫_W ∇ρ ∇ρᵀ / ρ dμ`.
+* `TauCeti.poissonFisherInformation_smul_measure`, `TauCeti.poissonFisherInformation_const_mul`:
+  scaling the reference measure or the intensity by `c` scales the information by `c`, as for
+  repeated observation on a fixed window.
 * `TauCeti.posSemidef_poissonFisherInformation`: the Fisher information is positive
   semidefinite when its entries are integrable.
 
@@ -293,6 +296,30 @@ theorem isSymm_poissonFisherInformation (μ : Measure S) (W : Set S)
     (poissonFisherInformation μ W ρ ϑ).IsSymm := by
   refine Matrix.IsSymm.ext fun i j ↦ ?_
   simp only [poissonFisherInformation_apply, mul_comm (psiDot ρ ϑ ϑ _ i)]
+
+/-- Scaling the reference measure by `c` scales the Fisher information by `c`. For `c = n` this is
+the information of `n` independent copies of the experiment. -/
+theorem poissonFisherInformation_smul_measure (c : ℝ≥0∞) (μ : Measure S) (W : Set S)
+    (ρ : EuclideanSpace ℝ ι → S → ℝ≥0) (ϑ : EuclideanSpace ℝ ι) :
+    poissonFisherInformation (c • μ) W ρ ϑ = c.toReal • poissonFisherInformation μ W ρ ϑ := by
+  ext i j
+  simp only [Matrix.smul_apply, poissonFisherInformation_apply, Measure.restrict_smul,
+    integral_smul_measure]
+
+/-- Scaling the intensity by `c` scales the Fisher information by `c`. For `c = n` this is the
+information of the superposition of `n` independent copies of the experiment. -/
+theorem poissonFisherInformation_const_mul (c : ℝ≥0) (μ : Measure S) (W : Set S)
+    (ρ : EuclideanSpace ℝ ι → S → ℝ≥0) (ϑ : EuclideanSpace ℝ ι) :
+    poissonFisherInformation μ W (fun θ x ↦ c * ρ θ x) ϑ =
+      (c : ℝ) • poissonFisherInformation μ W ρ ϑ := by
+  ext i j
+  simp only [Matrix.smul_apply, poissonFisherInformation_apply_eq_integral_gradient, smul_eq_mul,
+    ← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  simp only [NNReal.coe_mul, gradient_const_mul, conj_trivial, PiLp.smul_apply, smul_eq_mul]
+  rcases eq_or_ne (c : ℝ) 0 with hc | hc
+  · simp [hc]
+  · field_simp
 
 /-- **The Fisher information is positive semidefinite**, as soon as its entries are genuine
 integrals: it is the integral over `W` of the positive semidefinite matrices
