@@ -78,9 +78,7 @@ theorem isSemisimple_pointHom [PerfectField E] [Finite σ.range] [Finite τ.rang
   have hdecomp : x ^ n = inl (x ^ n).left * inr (x.right ^ n) := by
     rw [← pow_right, ← mk_eq_inl_mul_inr]
   have hcomm : Commute (inl (x ^ n).left : LGroup σ E) (inr (x.right ^ n)) :=
-    (commute_inr_inl (by
-      rw [← pow_right, MonoidHom.mem_ker.mp (ker_le_ker_pointsAction σ E hσn),
-        MulAut.one_apply])).symm
+    LGroup.commute_inl_inr_of_mem_ker (MonoidHom.mem_ker.mpr (by rwa [pow_right] at hσn)) _
   rw [← LGroup.isSemisimple_pow_iff hn0, ← map_pow, hdecomp, map_mul]
   refine .mul_of_commute ?_ ?_ (hcomm.map φ.pointHom)
   · rw [pointHom_inl, LGroup.isSemisimple_inl_iff]
