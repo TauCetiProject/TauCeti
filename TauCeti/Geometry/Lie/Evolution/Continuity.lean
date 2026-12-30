@@ -57,6 +57,8 @@ global existence. Outside the domain the flow fixes its starting point.
 * `TauCeti.exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField_of_integral_lt`:
   an integrable majorant of the coefficient norm with small integral keeps any solution near
   its starting point throughout the interval.
+* `TauCeti.rightEvolution_congr`: the right evolution from `s` to `t` only depends on the values of
+  its coefficient between `s` and `t`.
 * `TauCeti.exists_pos_forall_rightEvolution_mem`: smallness in `L¹` keeps the evolution near `1`.
 * `TauCeti.exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField`: solutions with a
   small coefficient stay near their starting point.
@@ -290,6 +292,19 @@ theorem _root_.Filter.Eventually.tendsto_rightEvolution {ι : Type*} {l : Filter
     simpa [dist_eq_norm, norm_sub_rev] using hiδ u hu
   have h0 : f (u, 0) = 0 := map_zero (Lie.adjointContinuousLinearMap (I := I) (e u)⁻¹)
   simpa only [h0, dist_zero_right] using (hεf u hu _ hv).le
+
+/-- **The right evolution only depends on its coefficient between the two times.** If two curves in
+the Lie algebra are `C¹` at every point of the segment between `s` and `t` and agree on this
+segment, then their right evolutions from `s` to `t` are equal. -/
+theorem rightEvolution_congr {a b : ℝ → E} {s t : ℝ} (ha : ∀ u ∈ uIcc s t, ContDiffAt ℝ 1 a u)
+    (hb : ∀ u ∈ uIcc s t, ContDiffAt ℝ 1 b u) (h : EqOn a b (uIcc s t)) :
+    rightEvolution I G a s t = rightEvolution I G b s t := by
+  have : T2Space G := I.t2Space_of_contMDiffMul 2
+  -- The constant family `a` converges uniformly to `b` on the segment.
+  have hlim := (Filter.Eventually.of_forall fun _ : Unit ↦ ha).tendsto_rightEvolution
+    (I := I) (G := G) (l := ⊤) hb (Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦
+      .of_forall fun _ u hu ↦ by rwa [h hu, dist_self])
+  exact tendsto_nhds_unique tendsto_const_nhds hlim
 
 /-- **Continuity of the right evolution in a parameter.** Assume that each Lie algebra
 curve `a x` is `C¹` near the segment between `s` and `t`. Joint continuity in the parameter and
