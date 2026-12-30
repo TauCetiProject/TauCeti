@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.ConditionalProbability
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
+import TauCeti.MeasureTheory.Measure.Restrict.Singleton
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Independence.Basic
 
@@ -52,6 +53,9 @@ that preserve the event, and the masses of points.
   the mass of `s` when the point is in `s`, and `0` otherwise.
 * `ProbabilityTheory.cond_pi_univ_pi`: a finite product measure conditioned on a box is the product
   of the conditioned factors.
+* `ProbabilityTheory.cond_pi_preimage_eval_singleton`: conditioning a finite product of probability
+  measures on a value `a` of positive mass of one coordinate has the effect of overwriting that
+  coordinate by `a`.
 
 ## Implementation notes
 
@@ -339,5 +343,29 @@ theorem cond_pi_univ_pi {ι : Type*} [Fintype ι] {α : ι → Type*}
   rw [cond_apply (.univ_pi hs), ← pi_inter_distrib, Measure.pi_pi, Measure.pi_pi,
     ENNReal.prod_inv_distrib fun _ _ _ _ _ ↦ .inr (measure_ne_top _ _), ← Finset.prod_mul_distrib]
   exact Finset.prod_congr rfl fun i _ ↦ (cond_apply (hs i) _ _).symm
+
+/-- Conditioning a finite product of probability measures on the event that the `i`-th coordinate
+is a point `a` of positive mass overwrites the `i`-th coordinate by `a` and keeps the law of the
+others. -/
+theorem cond_pi_preimage_eval_singleton {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (μ i)]
+    {i : ι} {a : α i} (hm : MeasurableSet {a}) (ha : μ i {a} ≠ 0) :
+    (Measure.pi μ)[|Function.eval i ⁻¹' {a}] =
+      (Measure.pi μ).map fun x ↦ Function.update x i a := by
+  have hdirac : (μ i)[|{a}] = Measure.dirac a := by
+    rw [cond, Measure.inv_smul_restrict_singleton _ ha (measure_ne_top _ _)]
+  have hbox (j : ι) : MeasurableSet (Function.update (fun j ↦ (univ : Set (α j))) i {a} j) := by
+    rcases eq_or_ne j i with rfl | hj
+    · simpa using hm
+    · simp [hj]
+  have hfactor : (fun j ↦ (μ j)[|Function.update (fun j ↦ (univ : Set (α j))) i {a} j]) =
+      Function.update μ i (Measure.dirac a) := by
+    funext j
+    rcases eq_or_ne j i with rfl | hj
+    · simp [hdirac]
+    · simp [hj]
+  rw [← univ_pi_update_univ, cond_pi_univ_pi μ hbox, hfactor,
+    ← (TauCeti.measurePreserving_update_prod_pi_update μ i (Measure.dirac a)).map_eq,
+    Measure.prod_dirac, Measure.map_map measurable_update' (by fun_prop), Function.comp_def]
 
 end ProbabilityTheory

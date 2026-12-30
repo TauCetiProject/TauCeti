@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Solution
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
 public import TauCeti.Topology.VectorBundle.SpinStructure.Twist.Basic
-import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordProjection
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Clifford.Projection
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.WallCoordinate
 import TauCeti.Analysis.PDE.SeibergWitten.WallCoordinate
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing

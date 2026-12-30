@@ -101,8 +101,7 @@ theorem commute_dualNumberPoint_iff_lie_eq_zero
     Commute (AlgHom.mapValue (inlAlgHom R B[ε] B[ε]) x.dualNumberPoint)
         (AlgHom.mapValue (inlAlgHom R B B).dualNumberMap y.dualNumberPoint) ↔ ⁅x, y⁆ = 0 := by
   rw [← commutatorElement_eq_one_iff_commute, commutatorElement_dualNumberPoint,
-    ← map_one (AlgHom.mapValue (epsMulEpsAlgHom R B)), ← dualNumberPoint_zero,
-    (AlgHom.mapValue_injective (epsMulEpsAlgHom_injective R B)).eq_iff,
-    dualNumberPoint_injective.eq_iff]
+    map_eq_one_iff _ (AlgHom.mapValue_injective (epsMulEpsAlgHom_injective R B)),
+    dualNumberPoint_eq_one_iff]
 
 end Derivation

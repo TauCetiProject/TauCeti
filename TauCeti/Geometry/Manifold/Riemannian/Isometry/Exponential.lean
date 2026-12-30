@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Geodesic
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 /-!
 # Maximal geodesics and the exponential map under Riemannian isometries
@@ -51,6 +53,8 @@ Riemannian Manifolds*, 2nd ed., Chapter 5 (naturality of the exponential map), a
   intertwines the maximal geodesics and the exponential maps.
 * `IsLocalRiemannianIsometry.riemannianLog_apply_riemannianExp`: `log_{f p} (f (exp_p v)) = df_p v`
   whenever `v` is in the domain of `exp_p` and `df_p v` lies in a normal domain at `f p`.
+* `IsLocalRiemannianIsometry.isNormalDomain_preimage_mfderiv`: if `U` is a normal domain at `f p`
+  and `exp_p` is defined on `df_p⁻¹(U)`, then `df_p⁻¹(U)` is a normal domain at `p`.
 * `RiemannianIsometry.image_riemannianExp_image_ball`: an isometry carries `exp_p '' ball 0 r` onto
   `exp_{Φ p} '' ball 0 r`.
 * `RiemannianIsometry.riemannianLog_apply`: if `dΦ_p` maps a normal domain `U` at `p` into a normal
@@ -74,6 +78,10 @@ Riemannian Manifolds*, 2nd ed., Chapter 5 (naturality of the exponential map), a
 * M. P. do Carmo, *Riemannian Geometry*, Birkhäuser, 1992, Ch. 7, §3, Lemma 3.3.
 * J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176 (2018), Chapter 5
   (naturality of geodesics and of the exponential map) and Chapter 6 (Riemannian coverings).
+* [LeanEval submissions](https://github.com/frenzymath/lean-eval-submissions) and
+  [Poincaré conjecture formalization](https://github.com/frenzymath/PoincareConjecture), for the
+  lifting of normal balls along local isometries, from which the lifting of normal domains
+  (`IsLocalRiemannianIsometry.isNormalDomain_preimage_mfderiv`) is adapted.
 -/
 
 public section
@@ -188,6 +196,41 @@ theorem riemannianLog_apply_riemannianExp [T2Space N]
     (hfv : mfderiv I J f p v ∈ V) :
     riemannianLog J N (f p) V (f (riemannianExp I M p v)) = mfderiv I J f p v := by
   rw [← hf.riemannianExp_mfderiv_of_mem hv, hV.riemannianLog_riemannianExp hfv]
+
+/-- **Normal domains lift along local isometries.** Let `U` be a normal domain at `f p`. If the
+exponential map at `p` is defined on the preimage of `U` under `df_p`, then this preimage is a
+normal domain at `p`. No injectivity of `f` is needed. -/
+theorem isNormalDomain_preimage_mfderiv [I.Boundaryless] [T2Space M] [T2Space N]
+    (hf : IsLocalRiemannianIsometry I J f) {U : Set (TangentSpace J (f p))}
+    (hU : IsNormalDomain J N (f p) U) (hdom : mfderiv I J f p ⁻¹' U ⊆ expDomain I M p) :
+    IsNormalDomain I M p (mfderiv I J f p ⁻¹' U) := by
+  have hcomm (v : TangentSpace I p) (hv : v ∈ mfderiv I J f p ⁻¹' U) :
+      riemannianExp J N (f p) (mfderiv I J f p v) = f (riemannianExp I M p v) :=
+    hf.riemannianExp_mfderiv_of_mem (hdom hv)
+  have hopen : IsOpen (mfderiv I J f p ⁻¹' U) := hU.isOpen.preimage (mfderiv I J f p).continuous
+  refine ⟨hopen, by rw [mem_preimage, map_zero]; exact hU.zero_mem, ?_, hdom,
+    fun u hu v hv huv ↦ ?_, ?_⟩
+  · have := hU.starConvex
+    rw [← map_zero (mfderiv I J f p)] at this
+    exact this.linear_preimage (mfderiv I J f p).toLinearMap
+  · refine hf.mfderiv_injective p (hU.injOn hu hv ?_)
+    rw [hcomm u hu, hcomm v hv, huv]
+  · -- Near `v`, the map `f ∘ exp_p` is `exp_{f p} ∘ df_p`, a composite of local diffeomorphisms;
+    -- cancel the local diffeomorphism `f`.
+    rintro ⟨v, hv⟩
+    obtain ⟨e, he⟩ := hf.exists_linearIsometryEquiv_eq_mfderiv p
+    have he' : ⇑e = mfderiv I J f p := funext he
+    have hed : IsLocalDiffeomorphAt 𝓘(ℝ, TangentSpace I p) 𝓘(ℝ, TangentSpace J (f p)) ∞
+        (mfderiv I J f p) v := by
+      simpa only [ContinuousLinearEquiv.coe_toDiffeomorph,
+        LinearIsometryEquiv.coe_toContinuousLinearEquiv, he'] using
+        e.toContinuousLinearEquiv.toDiffeomorph.isLocalDiffeomorph v
+    have hcomp := IsLocalDiffeomorphAt.comp (hf := hed) (hg := hU.isLocalDiffeomorphOn ⟨_, hv⟩)
+    refine (hcomp.congr_of_eventuallyEq ?_).of_comp_left
+      (hf.isLocalDiffeomorph (n := ∞) (by simp) le_rfl (riemannianExp I M p v))
+      (continuousAt_riemannianExp (hdom hv))
+    filter_upwards [hopen.mem_nhds hv] with u hu
+    exact (hcomm u hu).symm
 
 end IsLocalRiemannianIsometry
 

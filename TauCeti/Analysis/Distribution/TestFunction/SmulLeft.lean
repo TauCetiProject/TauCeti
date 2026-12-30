@@ -577,31 +577,41 @@ open scoped ContDiff Distributions
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
-/-- A smooth bounded multiplier sends a test vector field to the specified open region,
-with pointwise value `χ x • φ x`, a controlled norm and the divergence product rule. -/
+/-- A multiplier smooth and bounded on `W` sends a test vector field on `W` to the specified open
+region, with pointwise value `χ x • φ x`, a controlled norm and the divergence product rule. -/
 theorem exists_divergenceCLM_smul_eq {W U : Opens E} (φ : 𝓓(W, E))
-    (hφ : ∀ x, ‖φ x‖ ≤ 1) {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ)
-    {c : ℝ} (hχc : ∀ x, |χ x| ≤ c) (hU : tsupport χ ∩ W ⊆ U) :
+    (hφ : ∀ x, ‖φ x‖ ≤ 1) {χ : E → ℝ} (hχ : ContDiffOn ℝ ∞ χ W)
+    {c : ℝ} (hχc : ∀ x ∈ W, |χ x| ≤ c) (hU : tsupport χ ∩ W ⊆ U) :
     ∃ (ψ : 𝓓(U, E)) (η : 𝓓(U, ℝ)), (∀ x, ψ x = χ x • φ x) ∧
-      (∀ x, ‖ψ x‖ ≤ c) ∧
+      (∀ x, ‖ψ x‖ ≤ max c 0) ∧
       (∀ x, η x = fderiv ℝ χ x (φ x)) ∧
       ∀ x, divergenceCLM ψ x = χ x * divergenceCLM φ x + η x := by
   obtain ⟨ψ, hψ⟩ := TestFunction.exists_coe_eq_clm_apply_of_tsupport_inter_subset
-    (A := fun x ↦ χ x • ContinuousLinearMap.id ℝ E) (hχ.smul contDiff_const).contDiffOn
+    (A := fun x ↦ χ x • ContinuousLinearMap.id ℝ E) (hχ.smul contDiffOn_const)
     ((inter_subset_inter_left _ (tsupport_smul_subset_left χ fun _ ↦ ContinuousLinearMap.id ℝ E)
       ).trans hU) φ
   obtain ⟨η, hη⟩ := TestFunction.exists_coe_eq_clm_apply_of_tsupport_inter_subset
-    (hχ.fderiv_right le_rfl).contDiffOn
+    (hχ.fderiv_of_isOpen W.isOpen le_rfl)
     ((inter_subset_inter_left _ (tsupport_fderiv_subset ℝ)).trans hU) φ
   have hψ' : (ψ : E → E) = fun x ↦ χ x • φ x := by
     funext x
     simp [hψ]
-  refine ⟨ψ, η, fun x ↦ congrFun hψ' x, ?_, fun x ↦ congrFun hη x, fun x ↦ ?_⟩
-  · intro x
-    rw [hψ', norm_smul, Real.norm_eq_abs]
-    exact (mul_le_of_le_one_right (abs_nonneg _) (hφ x)).trans (hχc x)
-  · rw [divergenceCLM_apply, divergenceCLM_apply, hψ', hη,
-      TauCeti.trace_fderiv_smul (hχ.differentiable (by simp) x)
-        (φ.contDiff.differentiable (by simp) x)]
+  refine ⟨ψ, η, fun x ↦ congrFun hψ' x, fun x ↦ ?_, fun x ↦ congrFun hη x, fun x ↦ ?_⟩
+  · by_cases hx : x ∈ W
+    · rw [hψ', norm_smul, Real.norm_eq_abs]
+      exact ((mul_le_of_le_one_right (abs_nonneg _) (hφ x)).trans (hχc x hx)).trans
+        (le_max_left _ _)
+    · simp [hψ', image_eq_zero_of_notMem_tsupport fun h ↦ hx (φ.tsupport_subset h)]
+  · by_cases hx : x ∈ W
+    · rw [divergenceCLM_apply, divergenceCLM_apply, hψ', hη,
+        TauCeti.trace_fderiv_smul
+          ((hχ.contDiffAt (W.isOpen.mem_nhds hx)).differentiableAt (by simp))
+          (φ.contDiff.differentiable (by simp) x)]
+    · have hφ0 : (φ : E → E) =ᶠ[nhds x] 0 :=
+        notMem_tsupport_iff_eventuallyEq.mp fun h ↦ hx (φ.tsupport_subset h)
+      have hψ0 : (ψ : E → E) =ᶠ[nhds x] 0 := by
+        filter_upwards [hφ0] with y hy
+        simp [hψ', hy]
+      simp [divergenceCLM_apply, hη, hφ0.fderiv_eq, hψ0.fderiv_eq, hφ0.eq_of_nhds]
 
 end TestFunction

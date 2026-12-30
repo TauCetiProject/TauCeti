@@ -92,7 +92,7 @@ private theorem root_tower_step [Fact ¬IsUnit (p : A₀)] [IsAdicComplete (span
 then an element `x ∈ A₀[1/π]` is power-bounded if and only if `wₙ * x ∈ A₀` for every `n` along the
 compatible `p`-power root tower `wₙ = ((φ⁻¹)^[n] ϖ).untilt` of `ϖ.untilt`. -/
 theorem isPowerBounded_iff_forall_untilt_mul_mem_range
-    [IsLocalization.Away π A] [TopologicalSpace A] [IsTopologicalRing A]
+    [IsLocalization.Away π A] [TopologicalSpace A]
     [Fact ¬IsUnit (p : A₀)] [IsAdicComplete (span {(p : A₀)}) A₀]
     (h : (𝓝 (0 : A)).HasBasis (fun _ : ℕ ↦ True) fun n ↦ (awayNhd π A n : Set A))
     (hπ : π ∈ A₀⁰) (hroot : ∀ a : A₀, π ^ p ∣ a ^ p → π ∣ a)
@@ -100,40 +100,15 @@ theorem isPowerBounded_iff_forall_untilt_mul_mem_range
     IsPowerBounded x ↔
       ∀ n : ℕ, algebraMap A₀ A (((frobeniusEquiv (PreTilt A₀ p) p).symm^[n]) ϖ).untilt * x ∈
         (algebraMap A₀ A).range := by
-  set ψ := (frobeniusEquiv (PreTilt A₀ p) p).symm
-  set w : ℕ → A₀ := fun n ↦ ((ψ^[n]) ϖ).untilt
-  have hw_pow (n : ℕ) : w n ^ p ^ n = ϖ.untilt :=
-    PreTilt.untilt_iterate_frobeniusEquiv_symm_pow ϖ n
-  constructor
-  · intro hx n
-    have hass_n : Associated π (w n ^ p ^ n) := by rwa [hw_pow n]
-    have : IsLocalization.Away (w n) A :=
-      IsLocalization.Away.of_dvd_pow_of_dvd_pow (m := 1)
-        (by simpa using (dvd_pow_self _ (pow_ne_zero n hp.out.ne_zero)).trans hass_n.symm.dvd)
-        hass_n.dvd
-    have hbasis_n := hasBasis_awayNhd_of_pow_associated h (pow_ne_zero n hp.out.ne_zero) hass_n
-    have hstep := root_tower_step hπ hroot hass n
-    exact algebraMap_mul_mem_range_of_isPowerBounded hbasis_n hp.out.one_lt
-      hstep.1 hstep.2 hx
-  · intro hx
-    obtain ⟨u, hu⟩ := hass
-    have hwu : IsUnit (algebraMap A₀ A ϖ.untilt) := by
-      rw [← hu, map_mul]
-      exact (IsLocalization.Away.algebraMap_isUnit π).mul (u.isUnit.map _)
-    refine isPowerBounded_iff.mpr ?_
-    refine ((isBounded_singleton (↑hwu.unit⁻¹ : A)).mul
-      (isBounded_range_algebraMap_of_hasBasis h)).subset ?_
-    rintro _ ⟨m, rfl⟩
-    obtain ⟨b, hb⟩ := hx m
-    have hle : m ≤ p ^ m := (Nat.lt_pow_self hp.out.one_lt).le
-    have hmem : algebraMap A₀ A ϖ.untilt * x ^ m ∈ (algebraMap A₀ A).range := by
-      refine ⟨w m ^ (p ^ m - m) * b ^ m, ?_⟩
-      rw [map_mul, map_pow, map_pow, hb, mul_pow, ← mul_assoc, ← map_pow (algebraMap A₀ A) (w m) m,
-        ← map_pow (algebraMap A₀ A) (w m) (p ^ m - m), ← map_mul, ← pow_add,
-        Nat.sub_add_cancel hle, hw_pow m]
-    refine Set.mem_mul.mpr ⟨↑hwu.unit⁻¹, Set.mem_singleton _, algebraMap A₀ A ϖ.untilt * x ^ m,
-      hmem, ?_⟩
-    exact hwu.unit.inv_mul_cancel_left (x ^ m)
+  set t : ℕ → A₀ := fun n ↦ (((frobeniusEquiv (PreTilt A₀ p) p).symm^[n]) ϖ).untilt
+  have ht (n : ℕ) : t (n + 1) ^ p = t n :=
+    PreTilt.untilt_iterate_frobeniusEquiv_symm_succ_pow ϖ n
+  have hass0 : Associated π (t 0) := by simpa [t] using hass
+  have : IsLocalization.Away (t 0) A := IsLocalization.Away.of_associated hass0
+  have hbasis := hasBasis_awayNhd_of_pow_associated h one_ne_zero ((pow_one (t 0)).symm ▸ hass0)
+  exact isPowerBounded_iff_forall_mul_mem_range hbasis hp.out.one_lt ht
+    (root_tower_step hπ hroot hass 0).1 fun z hz n ↦
+      ((root_tower_step hπ hroot hass 1).2 z ((ht 0).symm ▸ hz)).mul_left (t n)
 
 /-- **Perfectoid Tate rings from integral perfectoid rings** (Bhatt–Morrow–Scholze, *Integral
 `p`-adic Hodge theory*, Lemma 3.21): if `A₀` is `π`-adically complete for a nonzerodivisor `π` with
