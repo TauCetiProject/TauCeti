@@ -74,8 +74,9 @@ noncomputable def normOneUnits : Subgroup Aˣ :=
 
 variable {K A}
 
+-- Low priority, so that `simp` first tries the lemmas that place particular units in the subgroup.
 /-- A unit lies in `normOneUnits K A` exactly when its algebra norm has idele norm `1`. -/
-@[simp]
+@[simp low]
 theorem mem_normOneUnits_iff {g : Aˣ} :
     g ∈ normOneUnits K A ↔ ideleNorm (Algebra.normUnits 𝔸[K] g) = 1 := by
   rw [normOneUnits, MonoidHom.mem_ker, MonoidHom.comp_apply]
