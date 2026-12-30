@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.QuaternionBasis
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
+public import TauCeti.Algebra.Quaternion.NormForm
 import Mathlib.FieldTheory.Finite.Basic
 
 /-!
@@ -24,6 +25,8 @@ characteristic, in particular in every finite field.
 
 ## Main definitions
 
+* `QuaternionAlgebra.normEqToMatrix`: the general representation of `ℍ[R,a,b]` attached to
+  `a = x² - b y²`. Its entry, determinant and adjugate formulas specialize as follows.
 * `Quaternion.sqAddSqToMatrix`: the representation `ℍ[R] →ₐ[R] M₂(R)` attached to a solution of
   `x² + y² + 1 = 0`.
 
@@ -46,51 +49,80 @@ public section
 
 open scoped Quaternion
 
+namespace QuaternionAlgebra
+
+variable {R : Type*} [CommRing R] {a b x y : R}
+
+/-- Images of the quaternion generators from a solution of the norm equation. -/
+private def normEqMatrixBasis (h : a = x ^ 2 - b * y ^ 2) :
+    Basis (Matrix (Fin 2) (Fin 2) R) a 0 b where
+  i := !![x, -y; b * y, -x]
+  j := !![0, 1; b, 0]
+  k := !![-(b * y), x; -(b * x), b * y]
+  i_mul_i := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [h] <;> ring
+  j_mul_j := by simp [Matrix.one_fin_two]
+  i_mul_j := by simp [mul_comm]
+  j_mul_i := by simp
+
+/-- The matrix representation of `ℍ[R,a,b]` attached to a solution of `a = x² - b y²`. -/
+def normEqToMatrix (h : a = x ^ 2 - b * y ^ 2) : ℍ[R,a,b] →ₐ[R] Matrix (Fin 2) (Fin 2) R :=
+  (normEqMatrixBasis h).liftHom
+
+/-- Entries of the representation attached to the norm equation. -/
+theorem normEqToMatrix_apply (h : a = x ^ 2 - b * y ^ 2) (q : ℍ[R,a,b]) :
+    normEqToMatrix h q =
+      !![q.re + q.imI * x - q.imK * (b * y), -(q.imI * y) + q.imJ + q.imK * x;
+        q.imI * (b * y) + q.imJ * b - q.imK * (b * x), q.re - q.imI * x + q.imK * (b * y)] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [normEqToMatrix, normEqMatrixBasis, Basis.lift, Algebra.algebraMap_eq_smul_one,
+      sub_eq_add_neg]
+
+/-- The determinant of the representation is the quaternion norm form. -/
+@[simp]
+theorem det_normEqToMatrix (h : a = x ^ 2 - b * y ^ 2) (q : ℍ[R,a,b]) :
+    (normEqToMatrix h q).det = normForm a 0 b q := by
+  rw [normEqToMatrix_apply, Matrix.det_fin_two_of, normForm_apply_coordinates]
+  linear_combination (q.imI ^ 2 - b * q.imK ^ 2) * h
+
+/-- Quaternion conjugation acts by the adjugate in the representation. -/
+@[simp]
+theorem normEqToMatrix_star (h : a = x ^ 2 - b * y ^ 2) (q : ℍ[R,a,b]) :
+    normEqToMatrix h (star q) = (normEqToMatrix h q).adjugate := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [normEqToMatrix_apply] <;> ring
+
+end QuaternionAlgebra
+
 namespace Quaternion
 
 variable {R : Type*} [CommRing R] {x y : R}
 
-/-- The images of `i`, `j` and `k` under the representation attached to `x² + y² + 1 = 0`. -/
-private def sqAddSqBasis (h : x ^ 2 + y ^ 2 + 1 = 0) :
-    QuaternionAlgebra.Basis (Matrix (Fin 2) (Fin 2) R) (-1 : R) 0 (-1) where
-  i := !![x, -y; -y, -x]
-  j := !![0, 1; -1, 0]
-  k := !![y, x; x, -y]
-  i_mul_i := by
-    have h' : x * x + y * y = -1 := by linear_combination h
-    simp [Matrix.one_fin_two, h', add_comm (y * y), mul_comm]
-  j_mul_j := by simp [Matrix.one_fin_two]
-  i_mul_j := by simp
-  j_mul_i := by simp
-
 /-- For `x² + y² + 1 = 0` in a commutative ring `R`, the `R`-algebra homomorphism
 `ℍ[R] →ₐ[R] M₂(R)` with `i ↦ !![x, -y; -y, -x]` and `j ↦ !![0, 1; -1, 0]`. -/
 def sqAddSqToMatrix (h : x ^ 2 + y ^ 2 + 1 = 0) : ℍ[R] →ₐ[R] Matrix (Fin 2) (Fin 2) R :=
-  (sqAddSqBasis h).liftHom
+  QuaternionAlgebra.normEqToMatrix (x := x) (y := y) (by linear_combination -h)
 
 /-- The entries of the representation attached to `x² + y² + 1 = 0`. -/
 theorem sqAddSqToMatrix_apply (h : x ^ 2 + y ^ 2 + 1 = 0) (a : ℍ[R]) :
     sqAddSqToMatrix h a =
       !![a.re + a.imI * x + a.imK * y, -(a.imI * y) + a.imJ + a.imK * x;
         -(a.imI * y) - a.imJ + a.imK * x, a.re - a.imI * x - a.imK * y] := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [sqAddSqToMatrix, sqAddSqBasis, QuaternionAlgebra.Basis.lift,
-      Algebra.algebraMap_eq_smul_one, sub_eq_add_neg]
+  simp [sqAddSqToMatrix, QuaternionAlgebra.normEqToMatrix_apply, sub_eq_add_neg]
 
 /-- The representation attached to `x² + y² + 1 = 0` takes the norm to the determinant. -/
 @[simp]
 theorem det_sqAddSqToMatrix (h : x ^ 2 + y ^ 2 + 1 = 0) (a : ℍ[R]) :
     (sqAddSqToMatrix h a).det = normSq a := by
-  rw [sqAddSqToMatrix_apply, Matrix.det_fin_two_of, normSq_def']
-  linear_combination -(a.imI ^ 2 + a.imK ^ 2) * h
+  rw [sqAddSqToMatrix, QuaternionAlgebra.det_normEqToMatrix, normSq_eq_normForm]
 
 /-- The representation attached to `x² + y² + 1 = 0` takes conjugation to the adjugate. -/
 @[simp]
 theorem sqAddSqToMatrix_star (h : x ^ 2 + y ^ 2 + 1 = 0) (a : ℍ[R]) :
     sqAddSqToMatrix h (star a) = (sqAddSqToMatrix h a).adjugate := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [sqAddSqToMatrix_apply] <;> ring
+  rw [sqAddSqToMatrix, QuaternionAlgebra.normEqToMatrix_star]
 
 end Quaternion
 

@@ -172,6 +172,13 @@ theorem quaternionSplittingPGL_of_det_eq_zero
     (h : (quaternionSplitting x y α).det = 0) : quaternionSplittingPGL x y α = 1 :=
   dite_eq_right (not_not.2 h)
 
+/-- The splitting of `1` represents the identity class. -/
+@[simp]
+theorem quaternionSplittingPGL_one (x y : K) : quaternionSplittingPGL x y 1 = 1 := by
+  have h : (quaternionSplitting x y 1).det ≠ 0 := by simp
+  have hGL : GeneralLinearGroup.mkOfDetNeZero _ h = 1 := Units.ext (by simp)
+  rw [quaternionSplittingPGL_of_det_ne_zero h, hGL, map_one]
+
 /-- Opposite quaternions have the same class. -/
 @[simp]
 theorem quaternionSplittingPGL_neg (x y : K) (α : ℍ[ℤ]) :
