@@ -75,6 +75,10 @@ formula `V u * y = V (u * F y)` for the Verschiebung `V u = (0, u₀, u₁, …)
 * `TauCeti.RamifiedWittVector.gaussNorm_algebraMap_self_mul`,
   `TauCeti.RamifiedWittVector.gaussNorm_frobenius`: for power-multiplicative `f` these are the
   equalities `|π x|_ρ = c |x|_ρ` and `|F x|_ρ = |x|_{q ρ}`.
+* `TauCeti.RamifiedWittVector.gaussTerm_sub_sum_verschiebung_pow_teichmuller`: the terms of the
+  remainder `x - ∑_{i < n} V ^ i [x_i]`, for exponents `ρ ≠ 0`.
+* `TauCeti.RamifiedWittVector.hasGaussNorm_and_gaussNorm_le_one_of_one_sub_mul_eq_one`: a bound for
+  the inverse of `1 - z`.
 * `TauCeti.RamifiedWittVector.gaussNorm_eq_zero_iff`: if `f` is a norm, so is `|·|_ρ`.
 
 ## References
@@ -479,6 +483,11 @@ theorem hasGaussNorm_one (hρ : 0 < ρ) : HasGaussNorm f c ρ (1 : W A) := by
 theorem gaussNorm_one (hρ : 0 < ρ) (h1 : f 1 = 1) : gaussNorm f c ρ (1 : W A) = 1 := by
   simpa [h1] using gaussNorm_teichmuller (f := f) (π := π) (c := c) hρ 1
 
+/-- The Gauss norm of `1` is at most `1`, for a seminorm `f` with `f 1 ≤ 1`. -/
+theorem gaussNorm_one_le (hρ : 0 < ρ) (h1 : f 1 ≤ 1) : gaussNorm f c ρ (1 : W A) ≤ 1 := by
+  rw [← map_one teichmuller, gaussNorm_teichmuller hρ]
+  exact Real.rpow_le_one (apply_nonneg f 1) h1 hρ.le
+
 /-- **The coordinates of the defect of additivity of Teichmüller representatives**: the `n`-th
 coordinate of `[a + b] - [a] - [b]` is at most `f(b) max(f(a), f(b)) ^ (qⁿ - 1)`. So this defect is
 small if `b` is, even when `a` is not. -/
@@ -636,6 +645,21 @@ theorem gaussNorm_algebraMap_self_mul (hpow : IsPowMul f) (hπ : algebraMap O A 
   rw [← verschiebung_frobenius hπ, gaussNorm_verschiebung hc hρ, gaussNorm_frobenius hpow hπ,
     mul_div_cancel₀ _ hq]
 
+omit [RingSeminormClass F A ℝ] in
+/-- **The terms of a truncation remainder**: for an exponent `ρ ≠ 0`, the terms of
+`x - ∑_{i < n} V ^ i [x_i]` are those of `x` for the indices `k ≥ n` and vanish for `k < n`. -/
+theorem gaussTerm_sub_sum_verschiebung_pow_teichmuller [ZeroHomClass F A ℝ] (hρ : ρ ≠ 0) (x : W A)
+    (n k : ℕ) :
+    gaussTerm f c ρ
+      (x - ∑ i ∈ Finset.range n, (verschiebung ^ i) (teichmuller (x.coeff i))) k =
+        if k < n then 0 else gaussTerm f c ρ x k := by
+  rw [sub_eq_iff_eq_add'.2 (sum_verschiebung_pow_teichmuller_add x n).symm, gaussTerm_def]
+  split_ifs with hk
+  · have hq : (q : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
+    rw [verschiebung_pow_coeff_of_lt hk, map_zero, Real.zero_rpow (by positivity), zero_mul]
+  · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' (not_lt.1 hk)
+    rw [verschiebung_pow_coeff_add, coeff_mk, add_comm n, gaussTerm_def]
+
 /-! ### Submultiplicativity -/
 
 /-- **Submultiplicativity for terms**, by induction on the index `n` for all exponents at once:
@@ -727,6 +751,29 @@ theorem gaussSeminorm_apply (x : gaussSubalgebra (π := π) hf hO hπ hc hc1 hρ
 theorem isNonarchimedean_gaussSeminorm :
     IsNonarchimedean (gaussSeminorm (π := π) hf hO hπ hc hc1 hρ) :=
   fun x y ↦ gaussNorm_add_le_max hf hO hc hc1 hρ x.property y.property
+
+include hf hO hπ hc hc1 hρ in
+/-- **The inverse `y` of `1 - z`** has a finite Gauss norm, which is at most `1`, if this holds for
+`z` and `z₀ = 0`. Completeness of `A` is not assumed. -/
+theorem hasGaussNorm_and_gaussNorm_le_one_of_one_sub_mul_eq_one {z : W A}
+    (hz : HasGaussNorm f c ρ z) (hz1 : gaussNorm f c ρ z ≤ 1) (hz0 : z.coeff 0 = 0)
+    (h : (1 - z) * y = 1) : HasGaussNorm f c ρ y ∧ gaussNorm f c ρ y ≤ 1 := by
+  let Z : gaussSubalgebra (π := π) hf hO hπ hc hc1 hρ := ⟨z, hz⟩
+  have h1 : gaussSeminorm (π := π) hf hO hπ hc hc1 hρ 1 ≤ 1 := by
+    simpa using gaussNorm_one_le (π := π) (c := c) hρ (by simpa using hO 1)
+  have hZ : gaussSeminorm hf hO hπ hc hc1 hρ Z ≤ 1 := by simpa [Z] using hz1
+  -- The `n`-th coordinate of `y` is that of the partial sum of `∑ zⁱ` with `n + 1` terms.
+  have hle (n : ℕ) : gaussTerm f c ρ y n ≤ 1 := by
+    obtain ⟨i, -, hi⟩ := (isNonarchimedean_gaussSeminorm hf hO hπ hc hc1 hρ
+      ).finset_image_add_of_nonempty (Z ^ ·) (Finset.nonempty_range_add_one (n := n))
+    have hS := ((mem_gaussSubalgebra ..).1
+      (∑ i ∈ Finset.range (n + 1), Z ^ i).property).gaussTerm_le n
+    rw [← gaussSeminorm_apply hf hO hπ hc hc1 hρ] at hS
+    rw [gaussTerm_def, coeff_eq_coeff_geom_sum hπ hz0 h n.lt_succ_self, ← gaussTerm_def]
+    refine le_trans ?_ (hS.trans <| hi.trans <|
+      (map_pow_le_pow' h1 Z i).trans (pow_le_one₀ (apply_nonneg _ Z) hZ))
+    simp [Z]
+  exact ⟨.of_forall_le hle, gaussNorm_le hle⟩
 
 end Ring
 
