@@ -27,6 +27,10 @@ operator `f ↦ ∫₀^∞ K(x, ·) f(x) dx` on `L^p(0, ∞)`:
 
 * `TauCeti.kernelConstant_eq_lintegral_one_left`: the constant is also
   `∫₀^∞ K(1, y) y^(-1/q) dy` for the conjugate exponent `q`;
+* `TauCeti.schurKernel`, `TauCeti.schurKernel_mul_mul`, `TauCeti.lintegral_schurKernel_row`,
+  `TauCeti.lintegral_schurKernel_col`, `TauCeti.lintegral_rpow_lintegral_kernel_eq_multHaar`: the
+  degree-`0` Schur kernel against `dt / t`, its constant row and column integrals, and the
+  operator substitution;
 * `TauCeti.lintegral_kernel_mul_rpow_neg_inv_eq`: the weighted column integral
   `∫₀^∞ K(x, y) y^(-1/q) dy` is `x^(-1/q) kernelConstant K p` for every `x > 0`;
 * `TauCeti.lintegral_rpow_lintegral_kernel_le`: for `p ≥ 1`,
@@ -171,15 +175,23 @@ theorem kernelConstant_transpose
 
 /-- The kernel `(y, x) ↦ y^(1/p) x^(1 - 1/p) K(x, y)` of Schur's test against `dt / t`: it is
 homogeneous of degree `0` when `K` is homogeneous of degree `-1`. -/
-private noncomputable def schurKernel (K : ℝ → ℝ → ℝ≥0∞) (p y x : ℝ) : ℝ≥0∞ :=
+noncomputable def schurKernel (K : ℝ → ℝ → ℝ≥0∞) (p y x : ℝ) : ℝ≥0∞ :=
   ENNReal.ofReal (y ^ p⁻¹) * ENNReal.ofReal (x ^ (1 - p⁻¹)) * K x y
 
-private theorem measurable_uncurry_schurKernel (hKm : Measurable (Function.uncurry K)) (p : ℝ) :
+/-- The defining formula of `TauCeti.schurKernel`. -/
+theorem schurKernel_def (K : ℝ → ℝ → ℝ≥0∞) (p y x : ℝ) :
+    schurKernel K p y x = ENNReal.ofReal (y ^ p⁻¹) * ENNReal.ofReal (x ^ (1 - p⁻¹)) * K x y :=
+  (rfl)
+
+/-- Joint measurability of `TauCeti.schurKernel` from joint measurability of `K`. -/
+theorem measurable_uncurry_schurKernel (hKm : Measurable (Function.uncurry K)) (p : ℝ) :
     Measurable (Function.uncurry (schurKernel K p)) :=
   ((measurable_fst.pow_const _).ennreal_ofReal.mul (measurable_snd.pow_const _).ennreal_ofReal).mul
     (hKm.comp measurable_swap)
 
-private theorem schurKernel_mul_mul
+/-- `TauCeti.schurKernel` is homogeneous of degree `0` on `(0, ∞)²` when `K` is homogeneous of
+degree `-1`. -/
+theorem schurKernel_mul_mul
     (hK : ∀ c x y : ℝ, 0 < c → 0 < x → 0 < y → K (c * x) (c * y) = (ENNReal.ofReal c)⁻¹ * K x y)
     (p : ℝ) {c x y : ℝ} (hc : 0 < c) (hx : 0 < x) (hy : 0 < y) :
     schurKernel K p (c * y) (c * x) = schurKernel K p y x := by
@@ -194,8 +206,9 @@ private theorem schurKernel_mul_mul
         (ENNReal.ofReal (y ^ p⁻¹) * ENNReal.ofReal (x ^ (1 - p⁻¹)) * K x y) := by ring
     _ = _ := by rw [hc', one_mul]
 
-/-- The row integrals of `schurKernel K p` against `dt / t` all equal `kernelConstant K p`. -/
-private theorem lintegral_schurKernel_row
+/-- The row integrals of `TauCeti.schurKernel K p` against `dt / t` all equal
+`TauCeti.kernelConstant K p`. -/
+theorem lintegral_schurKernel_row
     (hK : ∀ c x y : ℝ, 0 < c → 0 < x → 0 < y → K (c * x) (c * y) = (ENNReal.ofReal c)⁻¹ * K x y)
     (p : ℝ) {y : ℝ} (hy : 0 < y) :
     ∫⁻ x, schurKernel K p y x ∂multHaar = kernelConstant K p := by
@@ -207,8 +220,9 @@ private theorem lintegral_schurKernel_row
   dsimp only
   rw [h, schurKernel, Real.one_rpow, ENNReal.ofReal_one, one_mul, mul_comm]
 
-/-- The column integrals of `schurKernel K p` against `dt / t` all equal `kernelConstant K p`. -/
-private theorem lintegral_schurKernel_col
+/-- The column integrals of `TauCeti.schurKernel K p` against `dt / t` all equal
+`TauCeti.kernelConstant K p`. -/
+theorem lintegral_schurKernel_col
     (hK : ∀ c x y : ℝ, 0 < c → 0 < x → 0 < y → K (c * x) (c * y) = (ENNReal.ofReal c)⁻¹ * K x y)
     (p : ℝ) {x : ℝ} (hx : 0 < x) :
     ∫⁻ y, schurKernel K p y x ∂multHaar = kernelConstant K p := by
@@ -261,16 +275,26 @@ private theorem lintegral_lintegral_kernel_eq_multHaar {p q : ℝ} (hpq : p.Hold
   ring
 
 /-- After the substitution `φ(x) = x^(1/p) f(x)`, the operator of `K` is the operator with kernel
-`schurKernel K p` against `dt / t`:
+`TauCeti.schurKernel K p` against `dt / t`, for every real `p`:
 `∫₀^∞ (∫₀^∞ K(x, y) f(x) dx)^p dy = ∫ (∫ schurKernel K p y x φ(x) dx / x)^p dy / y`. -/
-private theorem lintegral_rpow_lintegral_kernel_eq_multHaar {p : ℝ} (hp0 : 0 < p)
-    (f : ℝ → ℝ≥0∞) :
+theorem lintegral_rpow_lintegral_kernel_eq_multHaar (p : ℝ) (f : ℝ → ℝ≥0∞) :
     ∫⁻ y in Ioi 0, (∫⁻ x in Ioi 0, K x y * f x) ^ p =
       ∫⁻ y, (∫⁻ x, schurKernel K p y x * (ENNReal.ofReal (x ^ p⁻¹) * f x) ∂multHaar) ^ p
         ∂multHaar := by
-  rw [setLIntegral_Ioi_rpow_eq_lintegral_multHaar hp0]
-  refine lintegral_congr fun y ↦ ?_
-  rw [setLIntegral_Ioi_eq_lintegral_multHaar, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  rcases eq_or_ne p 0 with rfl | hp0
+  · simp [Real.volume_Ioi]
+  rw [setLIntegral_Ioi_eq_lintegral_multHaar]
+  refine lintegral_congr_ae (ae_pos_multHaar.mono fun y hy ↦ ?_)
+  have hy' : ENNReal.ofReal (y ^ p⁻¹) ≠ 0 :=
+    (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos hy _)).ne'
+  dsimp only
+  rw [show ENNReal.ofReal y * (∫⁻ x in Ioi 0, K x y * f x) ^ p =
+      (ENNReal.ofReal (y ^ p⁻¹) * ∫⁻ x in Ioi 0, K x y * f x) ^ p by
+    rw [mul_comm (ENNReal.ofReal (y ^ p⁻¹)),
+      ENNReal.mul_rpow_of_ne_zero_of_ne_top _ hy' ENNReal.ofReal_ne_top,
+      ENNReal.ofReal_rpow_of_pos (Real.rpow_pos_of_pos hy _),
+      Real.rpow_inv_rpow hy.le hp0, mul_comm],
+    setLIntegral_Ioi_eq_lintegral_multHaar, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   congr 1
   refine lintegral_congr_ae (ae_pos_multHaar.mono fun x hx ↦ ?_)
   dsimp only
@@ -286,7 +310,7 @@ theorem lintegral_rpow_lintegral_kernel_le (hKm : Measurable (Function.uncurry K
     ∫⁻ y in Ioi 0, (∫⁻ x in Ioi 0, K x y * f x) ^ p ≤
       kernelConstant K p ^ p * ∫⁻ x in Ioi 0, f x ^ p := by
   have hp0 : 0 < p := zero_lt_one.trans_le hp
-  rw [lintegral_rpow_lintegral_kernel_eq_multHaar hp0,
+  rw [lintegral_rpow_lintegral_kernel_eq_multHaar,
     setLIntegral_Ioi_rpow_eq_lintegral_multHaar hp0]
   refine (lintegral_rpow_lintegral_mul_le (measurable_uncurry_schurKernel hKm p).aemeasurable
     ((aestronglyMeasurable_volume_Ioi_iff_multHaar_rpow_mul _).1
@@ -494,7 +518,7 @@ theorem lintegral_rpow_lintegral_kernel_lt (hKm : Measurable (Function.uncurry K
       hf.aestronglyMeasurable).aemeasurable
   have hpow := lintegral_congr_ae (hφ.ae_eq_mk.mono fun x hx ↦ congrArg (· ^ p) hx)
   rw [setLIntegral_Ioi_rpow_eq_lintegral_multHaar hp0, hpow] at hf0 hf1
-  rw [lintegral_rpow_lintegral_kernel_eq_multHaar hp0,
+  rw [lintegral_rpow_lintegral_kernel_eq_multHaar,
     setLIntegral_Ioi_rpow_eq_lintegral_multHaar hp0, hpow]
   refine lt_of_eq_of_lt (lintegral_congr fun y ↦ ?_)
     (lintegral_rpow_lintegral_schurKernel_lt hKm hK hp hk0 hk hφ.measurable_mk hf0 hf1)

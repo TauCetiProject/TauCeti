@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Constructions.Pi
 public import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 -- `TauCeti.Analysis.SpecialFunctions.Pow.Integral` is imported privately: it supplies the
 -- substitution `TauCeti.setLIntegral_comp_mul_left_mul_rpow`, used only inside the proof of
 -- `TauCeti.lintegral_ofReal_add_rpow_neg_mul_rpow`.
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
 # Beta integrals as lower integrals
@@ -43,6 +46,7 @@ of the heat semigroup in the composition formula for Riesz kernels.
 * `TauCeti.lintegral_Ioo_sub_rpow_mul_sub_rpow`: Euler's beta integral on an interval, as a lower
   integral.
 * `TauCeti.lintegral_rpow_mul_rpow_mul_add`: the beta convolution of two powers.
+* `TauCeti.lintegral_pi_one_add_sum_rpow`: the multivariate Dirichlet–Beta integral on `(0, ∞)^ι`.
 -/
 
 public section
@@ -164,5 +168,71 @@ theorem lintegral_rpow_mul_rpow_mul_add {a b : ℝ} (ha : 0 < a) (hb : 0 < b) {g
           (ENNReal.ofReal (w ^ (a + b - 1)) * g w) :=
         setLIntegral_congr_fun measurableSet_Ioi hright
     _ = _ := lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+
+private theorem lintegral_pi_fin_one_add_sum_rpow : ∀ {n : ℕ} {α : Fin n → ℝ} {s : ℝ},
+    (∀ i, 0 < α i) → ∑ i, α i < s →
+    ∫⁻ u in Set.univ.pi (fun _ : Fin n ↦ Ioi (0 : ℝ)),
+        ENNReal.ofReal ((1 + ∑ i, u i) ^ (-s)) * ∏ i : Fin n, ENNReal.ofReal (u i ^ (α i - 1)) =
+      ENNReal.ofReal ((∏ i, Real.Gamma (α i)) * Real.Gamma (s - ∑ i, α i) / Real.Gamma s)
+  | 0, _, s, _, hs => by
+    simp [div_self (Real.Gamma_pos_of_pos (by simpa using hs)).ne', volume_pi,
+      Measure.restrict_pi_pi_of_measurableSet _ (fun _ ↦ measurableSet_Ioi)]
+  | n + 1, α, s, hα, hs => by
+    have hfin : Measurable (fun u : Fin (n + 1) → ℝ ↦ ENNReal.ofReal ((1 + ∑ i, u i) ^ (-s)) *
+        ∏ i : Fin (n + 1), ENNReal.ofReal (u i ^ (α i - 1))) :=
+      (((measurable_const.add (Finset.measurable_sum _ fun i _ ↦
+        measurable_pi_apply i)).pow_const _).ennreal_ofReal).mul
+          (Finset.measurable_prod _ fun i _ ↦ ((measurable_pi_apply i).pow_const _).ennreal_ofReal)
+    have hsum' : ∑ j : Fin n, α j.succ < s - α 0 := by rw [Fin.sum_univ_succ] at hs; linarith
+    have has : α 0 < s := by
+      linarith [Finset.sum_nonneg (s := Finset.univ) fun (j : Fin n) _ ↦ (hα j.succ).le]
+    rw [volume_pi, Measure.restrict_pi_pi_of_measurableSet _ (fun _ ↦ measurableSet_Ioi),
+      lintegral_pi_fin_succ_eq_lintegral_lintegral_finCons _ hfin.aemeasurable,
+      ← Measure.restrict_pi_pi_of_measurableSet _ (fun _ ↦ measurableSet_Ioi), ← volume_pi,
+      setLIntegral_congr_fun (.univ_pi fun _ ↦ measurableSet_Ioi)
+        (g := fun u ↦ ENNReal.ofReal (beta (α 0) (s - α 0)) *
+          (ENNReal.ofReal ((1 + ∑ j, u j) ^ (-(s - α 0))) *
+            ∏ j : Fin n, ENNReal.ofReal (u j ^ (α j.succ - 1)))) fun u hu ↦ by
+          have hA : 0 < 1 + ∑ j : Fin n, u j := by
+            linarith [Finset.sum_nonneg (s := Finset.univ)
+              fun (j : Fin n) _ ↦ (hu j (mem_univ j)).le]
+          simp_rw [Fin.sum_univ_succ, Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ,
+            show ∀ t : ℝ, 1 + (t + ∑ j : Fin n, u j) = (1 + ∑ j : Fin n, u j) + t by intro; ring,
+            ← mul_assoc]
+          rw [lintegral_mul_const' _ _ (ENNReal.prod_ne_top fun _ _ ↦ ENNReal.ofReal_ne_top),
+            lintegral_ofReal_add_rpow_neg_mul_rpow (hα 0) has hA,
+            ENNReal.ofReal_mul (beta_pos (hα 0) (sub_pos.2 has)).le, ← neg_sub s (α 0),
+            mul_assoc],
+      lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+      lintegral_pi_fin_one_add_sum_rpow (fun j ↦ hα j.succ) hsum',
+      ← ENNReal.ofReal_mul (beta_pos (hα 0) (sub_pos.2 has)).le]
+    congr 1; rw [beta, add_sub_cancel, Fin.prod_univ_succ, Fin.sum_univ_succ, sub_sub]
+    have hG := (Real.Gamma_pos_of_pos (sub_pos.2 has)).ne'; field_simp
+
+/-- **Multivariate Dirichlet–Beta integral on `(0, ∞)^ι`**, as a lower integral: for a finite index
+type `ι`, exponents `α i > 0`, and `∑ i, α i < s`,
+
+`∫_{(0, ∞)^ι} (1 + ∑ u_i)^(-s) ∏ u_i^(α_i - 1) du = (∏ Γ(α_i)) Γ(s - ∑ α_i) / Γ(s)`. -/
+theorem lintegral_pi_one_add_sum_rpow {ι : Type*} [Fintype ι] {α : ι → ℝ} {s : ℝ}
+    (hα : ∀ i, 0 < α i) (hs : ∑ i, α i < s) :
+    ∫⁻ u in Set.univ.pi (fun _ : ι ↦ Ioi (0 : ℝ)),
+        ENNReal.ofReal ((1 + ∑ i, u i) ^ (-s)) * ∏ i : ι, ENNReal.ofReal (u i ^ (α i - 1)) =
+      ENNReal.ofReal ((∏ i, Real.Gamma (α i)) * Real.Gamma (s - ∑ i, α i) / Real.Gamma s) := by
+  let e := Fintype.equivFin ι
+  rw [volume_pi, Measure.restrict_pi_pi_of_measurableSet _ (fun _ ↦ measurableSet_Ioi),
+    ← lintegral_pi_comp_equiv (fun _ : Fin (Fintype.card ι) ↦ volume.restrict (Ioi (0 : ℝ))) e,
+    ← Measure.restrict_pi_pi_of_measurableSet _ (fun _ ↦ measurableSet_Ioi), ← volume_pi]
+  have hsum : ∑ j : Fin (Fintype.card ι), α (e.symm j) = ∑ i : ι, α i :=
+    e.symm.sum_comp α
+  have hprod : ∏ j : Fin (Fintype.card ι), Real.Gamma (α (e.symm j)) = ∏ i : ι, Real.Gamma (α i) :=
+    e.symm.prod_comp (fun i ↦ Real.Gamma (α i))
+  rw [← hsum, ← hprod, ← lintegral_pi_fin_one_add_sum_rpow (fun j ↦ hα (e.symm j)) (hsum.symm ▸ hs)]
+  refine lintegral_congr fun x ↦ ?_
+  have h1 : ∑ i : ι, x (e i) = ∑ j : Fin (Fintype.card ι), x j := e.sum_comp x
+  have h2 : ∏ i : ι, ENNReal.ofReal (x (e i) ^ (α i - 1)) =
+      ∏ j : Fin (Fintype.card ι), ENNReal.ofReal (x j ^ (α (e.symm j) - 1)) := by
+    simpa [Equiv.apply_symm_apply] using
+      (e.symm.prod_comp fun i ↦ ENNReal.ofReal (x (e i) ^ (α i - 1))).symm
+  rw [h1, h2]
 
 end TauCeti

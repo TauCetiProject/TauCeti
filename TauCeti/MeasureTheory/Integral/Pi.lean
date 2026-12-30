@@ -50,6 +50,8 @@ summing these bounds controls the difference of the product integrals.
 * `TauCeti.lintegral_fintype_prod_eq_prod₀`: the same for almost everywhere measurable factors.
 * `TauCeti.lintegral_pi_comp_equiv`: relabelling the coordinates along a bijection of the index
   types preserves lower integrals.
+* `TauCeti.lintegral_pi_unique`: for a product measure indexed by a `Unique` type, integrating a
+  function of the single coordinate reduces to the one-dimensional lower integral.
 * `MeasureTheory.Measure.lintegral_pi_ofFn_rotate`: for a product of `n` copies of a measure,
   rotating the word of the coordinates preserves lower integrals.
 * `MeasureTheory.Measure.setLIntegral_univ_pi_comp_eval`: the integral over a box of a function of
@@ -76,6 +78,8 @@ summing these bounds controls the difference of the product integrals.
 * `TauCeti.integrable_pi_succ`: the integrability counterpart of `TauCeti.integral_pi_succ`.
 * `TauCeti.integral_pi_fin_succ_eq_integral_integral_finCons`: the iterated form
   of `TauCeti.integral_pi_succ`, with `Fin.cons` in place of the equivalence.
+* `TauCeti.lintegral_pi_fin_succ_eq_lintegral_lintegral_finCons`: the lower-integral Tonelli
+  counterpart of `TauCeti.integral_pi_fin_succ_eq_integral_integral_finCons`.
 * `TauCeti.integral_integral_update_pi`: the one-coordinate Fubini identity.
 * `TauCeti.integrable_comp_update_prod`, `TauCeti.ae_integrable_comp_update`,
   `TauCeti.ae_forall_integrable_comp_update_eval`, `TauCeti.integrable_integral_update`,
@@ -508,6 +512,15 @@ theorem lintegral_pi_prod_reindex {ι κ : Type*} [Fintype ι] [Fintype κ]
   (lintegral_pi_comp_equiv μ e fun y ↦ ∏ j, f (e j) (y j)).symm.trans <|
     lintegral_congr fun x ↦ e.prod_comp fun i ↦ f i (x i)
 
+/-- For a product measure indexed by a `Unique` type, integrating a function of the single
+coordinate reduces to the one-dimensional lower integral under `μ default`. Neither `μ` nor `g`
+needs extra hypotheses. -/
+theorem lintegral_pi_unique {ι : Type*} [Fintype ι] [Unique ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) (g : α default → ℝ≥0∞) :
+    ∫⁻ u, g (u default) ∂Measure.pi μ = ∫⁻ t, g t ∂μ default :=
+  (measurePreserving_piUnique μ).lintegral_comp_emb
+    (MeasurableEquiv.piUnique α).measurableEmbedding g
+
 /-- The product formula for a `Fin n`-indexed product measure, by induction on `n`. -/
 private theorem lintegral_fin_nat_prod_eq_prod {n : ℕ} {α : Fin n → Type*}
     {mα : ∀ i, MeasurableSpace (α i)} {μ : ∀ i, Measure (α i)} [∀ i, SigmaFinite (μ i)]
@@ -671,6 +684,22 @@ theorem integral_pi_fin_succ_eq_integral_integral_finCons {n : ℕ}
   rw [integral_pi_succ μ, integral_prod_symm _ (integrable_pi_succ μ hf)]
   exact integral_congr_ae (.of_forall fun w ↦ integral_congr_ae (.of_forall fun a ↦
     congrArg f (MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons a w)))
+
+/-- **Tonelli by peeling off the zeroth coordinate.** Integrating an a.e. measurable function over
+a finite product of σ-finite measures on `Fin (n + 1)` splits into the lower integral over the
+zeroth coordinate inside the lower integral over the remaining ones, with `Fin.cons` assembling
+the coordinates. -/
+theorem lintegral_pi_fin_succ_eq_lintegral_lintegral_finCons {n : ℕ}
+    {α : Fin (n + 1) → Type*} [∀ i, MeasurableSpace (α i)]
+    (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] {f : (∀ i, α i) → ℝ≥0∞}
+    (hf : AEMeasurable f (Measure.pi μ)) :
+    ∫⁻ x, f x ∂Measure.pi μ =
+      ∫⁻ w, ∫⁻ a, f (Fin.cons a w) ∂μ 0 ∂Measure.pi fun i : Fin n ↦ μ i.succ := by
+  have hmp := Measure.measurePreserving_finCons_succ μ
+  have hemb := TauCeti.MeasureTheory.measurableEmbedding_finCons (α := α)
+  rw [← hmp.lintegral_comp_emb hemb]
+  exact lintegral_prod_symm (fun p : α 0 × (∀ i : Fin n, α i.succ) ↦ f (Fin.cons p.fst p.snd))
+    (hf.comp_quasiMeasurePreserving hmp.quasiMeasurePreserving)
 
 /-- **Fubini with the zeroth coordinate outside.** The iterated form of `integral_pi_succ` with the
 integral over the remaining coordinates inside: the partial integral `a ↦ ∫ w, f (Fin.cons a w)` of

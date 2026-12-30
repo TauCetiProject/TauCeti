@@ -22,6 +22,7 @@ import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Support
 
 /-!
@@ -64,6 +65,8 @@ expected products without any independence assumption.
 ## Main declarations
 
 * `TauCeti.lintegral_mul_le_of_inv_add_inv_eq`: the three-exponent Hölder inequality.
+* `TauCeti.lintegral_rpow_mul_rpow_le_lintegral_mul`: reversed Hölder inequality in `ℝ≥0∞` for
+  `0 < p < 1` and `p⁻¹ + q⁻¹ = 1`, with no measurability hypothesis on `f`.
 * `TauCeti.lintegral_mul_le_rpow_mul_eLpNorm`: uniform `1 < p ≤ ∞` Hölder bound
   `∫⁻ k g ≤ (∫⁻ k ^ (1 - 1/p)⁻¹) ^ (1 - 1/p) * ‖g‖_p`.
 * `TauCeti.lintegral_rpow_sub_one_mul_le`: Hölder's inequality
@@ -200,6 +203,49 @@ theorem lintegral_mul_le_of_inv_add_inv_eq {k g : β → ℝ≥0∞} (hk : AEMea
           ENNReal.rpow_add_of_nonneg _ _ (mul_nonneg hr0.le ha) (mul_nonneg hr0.le hb),
           ENNReal.rpow_add_of_nonneg _ _ (mul_nonneg hp0.le ha) (mul_nonneg hp0.le hc)]
         ring
+
+/-- **Reversed Hölder inequality in `ℝ≥0∞`.** For `0 < p < 1`, conjugate negative exponent `q`
+satisfying `p⁻¹ + q⁻¹ = 1`, and an a.e. measurable `g : β → ℝ≥0∞`,
+`(∫⁻ f ^ p) ^ p⁻¹ * (∫⁻ g ^ q) ^ q⁻¹ ≤ ∫⁻ f * g`, with no measurability hypothesis on `f` and no
+finiteness or positivity hypotheses. -/
+theorem lintegral_rpow_mul_rpow_le_lintegral_mul {f g : β → ℝ≥0∞} (hg : AEMeasurable g ν)
+    {p q : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (hpq : p⁻¹ + q⁻¹ = 1) :
+    (∫⁻ a, f a ^ p ∂ν) ^ p⁻¹ * (∫⁻ a, g a ^ q ∂ν) ^ q⁻¹ ≤ ∫⁻ a, f a * g a ∂ν := by
+  obtain ⟨f', hf'm, hf'le, hf'eq⟩ := exists_measurable_le_lintegral_rpow_eq (μ := ν) f hp0.le
+  rw [hf'eq]
+  refine le_trans ?_ (lintegral_mono fun a ↦ mul_le_mul_left (hf'le a) (g a))
+  have hf : AEMeasurable f' ν := hf'm.aemeasurable
+  have hqinv : q⁻¹ < 0 := by linarith [one_lt_inv_iff₀.2 ⟨hp0, hp1⟩]
+  have hq : q < 0 := inv_lt_zero.1 hqinv
+  by_cases hgtop : ∫⁻ a, g a ^ q ∂ν = ⊤
+  · simp [hgtop, ENNReal.top_rpow_of_neg hqinv]
+  by_cases hf0 : ∫⁻ a, f' a ^ p ∂ν = 0
+  · simp [hf0, ENNReal.zero_rpow_of_pos (inv_pos.2 hp0)]
+  by_cases hfgtop : ∫⁻ a, f' a * g a ∂ν = ⊤
+  · exact hfgtop ▸ le_top
+  have hfgfin : ∀ᵐ a ∂ν, f' a * g a < ⊤ := ae_lt_top' (hf.mul hg) hfgtop
+  have hg0 : ∫⁻ a, g a ^ q ∂ν ≠ 0 := fun h0 ↦ hf0 <| (lintegral_eq_zero_iff' (hf.pow_const p)).2 <|
+    ((lintegral_eq_zero_iff' (hg.pow_const q)).1 h0 |>.and hfgfin).mono fun a ⟨hga, hfin⟩ ↦ by
+      have ht : g a = ⊤ := by simpa [ENNReal.rpow_eq_zero_iff, hq.not_gt, hq] using hga
+      have hfa : f' a = 0 := by by_contra hne; exact hfin.ne (by rw [ht, ENNReal.mul_top hne])
+      simp [hfa, ENNReal.zero_rpow_of_pos hp0]
+  have hae : (fun a ↦ f' a ^ p) =ᵐ[ν] fun a ↦ (f' a * g a) ^ p * (g a ^ q) ^ (1 - p) := by
+    filter_upwards [ae_lt_top' (hg.pow_const q) hgtop, hfgfin] with a hga hfin
+    rcases eq_or_ne (f' a) 0 with hfa | hfa
+    · simp [hfa, ENNReal.zero_rpow_of_pos hp0]
+    · exact ENNReal.rpow_eq_mul_rpow_mul_rpow_of_inv_add_inv hp0.ne' hp1.ne hpq (f' a)
+        (fun h0 ↦ by simp [h0, ENNReal.zero_rpow_of_neg hq] at hga)
+        (fun ht ↦ hfin.ne (by rw [ht, ENNReal.mul_top hfa]))
+  have hpow := ENNReal.rpow_le_rpow ((lintegral_congr_ae hae).trans_le <| by
+    simpa only [Pi.mul_apply] using ENNReal.lintegral_mul_norm_pow_le
+      (hf.mul hg) (hg.pow_const q) hp0.le (sub_nonneg.2 hp1.le) (add_sub_cancel p 1))
+    (inv_nonneg.2 hp0.le)
+  rw [ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hp0.le), ← ENNReal.rpow_mul,
+    ← ENNReal.rpow_mul, mul_inv_cancel₀ hp0.ne', ENNReal.rpow_one] at hpow
+  refine (mul_le_mul_left hpow _).trans_eq ?_
+  rw [mul_assoc, ← ENNReal.rpow_add _ _ hg0 hgtop,
+    show (1 - p) * p⁻¹ + q⁻¹ = 0 by field_simp [hp0.ne'] at hpq ⊢; linarith,
+    ENNReal.rpow_zero, mul_one]
 
 /-- **Hölder's inequality against an `eLpNorm` factor.** For `1 < p ≤ ∞` (with `1/∞` read as `0`),
 `∫⁻ y, k y * g y ∂ν ≤ (∫⁻ y, k y ^ (1 - 1/p)⁻¹ ∂ν) ^ (1 - 1/p) * ‖g‖_p`. -/

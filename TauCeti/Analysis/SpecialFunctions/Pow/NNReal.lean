@@ -261,6 +261,9 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.rpow_le_two_rpow_abs_mul_two_rpow_mul`,
   `ENNReal.two_rpow_mul_le_two_rpow_abs_mul_rpow`: on the dyadic block `2^k ≤ y ≤ 2^{k+1}`,
   `y^t` and `2^{tk}` are each at most `2^{|t|}` times the other, for every real `t`.
+* `ENNReal.rpow_sum_of_nonneg`: `x ^ ∑ i ∈ s, f i = ∏ i ∈ s, x ^ f i` for nonnegative exponents.
+* `ENNReal.rpow_eq_mul_rpow_mul_rpow_of_inv_add_inv`: `a ^ p = (a * b) ^ p * (b ^ q) ^ (1 - p)`
+  when `p ≠ 0`, `p ≠ 1`, `p⁻¹ + q⁻¹ = 1`, and `b ≠ 0, ∞`.
 * `NNReal.rpow_neg_mem_Icc_iff`: an interval of negative powers is equivalent to an interval
   for the reciprocal parameter `α / r`.
 * `Real.eNorm_abs_rpow_of_ne_zero`: `‖|y| ^ s‖ₑ = ‖y‖ₑ ^ s` for `y ≠ 0` and any real `s`.
@@ -1138,6 +1141,33 @@ theorem two_rpow_mul_le_two_rpow_abs_mul_rpow {y : ℝ≥0∞} {k : ℕ} (h₁ :
         ← rpow_add _ _ two_ne_zero ofNat_ne_top, neg_add_cancel, rpow_zero, one_mul]
     rw [h]
     exact mul_le_mul' le_rfl (rpow_le_rpow_of_nonpos h₂ ht)
+
+/-- For nonnegative real exponents on a finite set, a power of their sum is the product of the
+powers in `ℝ≥0∞`, with no hypothesis on the base (including `0` and `∞`). -/
+theorem rpow_sum_of_nonneg {ι : Type*} (x : ℝ≥0∞) {s : Finset ι} {f : ι → ℝ}
+    (hf : ∀ i ∈ s, 0 ≤ f i) : x ^ (∑ i ∈ s, f i) = ∏ i ∈ s, x ^ f i := by
+  induction s using Finset.cons_induction with
+  | empty => simp
+  | cons i s hi ihs =>
+    rw [Finset.forall_mem_cons] at hf
+    obtain ⟨hi', hs'⟩ := hf
+    rw [Finset.sum_cons, Finset.prod_cons, ← ihs hs',
+      rpow_add_of_nonneg _ _ hi' (Finset.sum_nonneg hs')]
+
+/-- For conjugate exponents satisfying `p⁻¹ + q⁻¹ = 1` with `p ≠ 0, 1` and a finite nonzero `b`,
+`a ^ p = (a * b) ^ p * (b ^ q) ^ (1 - p)` in `ℝ≥0∞`. -/
+theorem rpow_eq_mul_rpow_mul_rpow_of_inv_add_inv {p q : ℝ} (hp0 : p ≠ 0) (hp1 : p ≠ 1)
+    (hpq : p⁻¹ + q⁻¹ = 1) (a : ℝ≥0∞) {b : ℝ≥0∞} (hb0 : b ≠ 0) (hbtop : b ≠ ∞) :
+    a ^ p = (a * b) ^ p * (b ^ q) ^ (1 - p) := by
+  have hq : q ≠ 0 := by
+    intro hq0
+    rw [hq0, _root_.inv_zero, add_zero, inv_eq_one] at hpq
+    exact hp1 hpq
+  have hqp : q * (1 - p) = -p := by
+    field_simp [hp0, hq] at hpq
+    linarith
+  rw [mul_rpow_of_ne_zero_of_ne_top a hb0 hbtop, ← rpow_mul, hqp, mul_assoc,
+    ← rpow_add _ _ hb0 hbtop, add_neg_cancel, rpow_zero, mul_one]
 
 end ENNReal
 
