@@ -10,6 +10,7 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.Orientation.Pullback
 public import TauCeti.Geometry.Manifold.RegularValue
 public import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
+public import TauCeti.LinearAlgebra.Orientation.LinearMapSign
 
 /-!
 # The orientation sign of a map at a point
@@ -35,6 +36,8 @@ a composite of differentiable maps is the product of the signs.
   `TauCeti.Manifold.Orientation.orientationSign_eq_neg_one_iff`,
   `TauCeti.Manifold.Orientation.orientationSign_eq_zero_iff`: the sign is `1`, `-1` or `0` exactly
   where `f` preserves orientations, reverses them, or has singular derivative.
+* `TauCeti.Manifold.Orientation.orientationSign_eq_linearMapSign`: the orientation sign is the sign
+  of the derivative as a linear map between oriented tangent spaces.
 * `TauCeti.Manifold.Orientation.orientationSign_comp`: the orientation sign of a composite of
   differentiable maps is the product of the orientation signs.
 * `TauCeti.Manifold.Orientation.orientationSign_self_eq`: the sign of a self-map of a
@@ -112,6 +115,31 @@ theorem orientationSign_of_not_isInvertible (h : ¬(mfderiv I J f x).IsInvertibl
   have hp : ¬IsOrientationPreservingAt o o' f x := fun hp ↦ h hp.isInvertible_mfderiv
   have hr : ¬IsOrientationReversingAt o o' f x := fun hr ↦ h hr.isInvertible_mfderiv
   simp [orientationSign, hp, hr]
+
+/-- The orientation sign of `f` at `x` is the sign of the linear map `d_x f` for the tangent
+orientations at `x` and `f x`. -/
+theorem orientationSign_eq_linearMapSign :
+    orientationSign o o' f x =
+      _root_.Orientation.linearMapSign (o.orientationAt x) (o'.orientationAt (f x))
+        (mfderiv I J f x).toLinearMap := by
+  by_cases h : (mfderiv I J f x).IsInvertible
+  · obtain ⟨e, he⟩ := h
+    have hL : ∀ v, e.toLinearEquiv v = (mfderiv I J f x).toLinearMap v := DFunLike.congr_fun he
+    rcases isOrientationPreservingAt_or_isOrientationReversingAt o o' f x e he with hp | hr
+    · rw [orientationSign_of_isOrientationPreservingAt hp,
+        _root_.Orientation.linearMapSign_eq_of_map_eq (u := 1) e.toLinearEquiv hL
+          (by simpa using (isOrientationPreservingAt_iff_of_coe_eq _ _ _ _ e he).1 hp),
+        Units.val_one]
+    · -- For the opposite orientation of `N` the derivative preserves orientations.
+      have hneg : _root_.Orientation.linearMapSign (o.orientationAt x) (-o'.orientationAt (f x))
+          (mfderiv I J f x).toLinearMap = 1 :=
+        _root_.Orientation.linearMapSign_eq_of_map_eq (u := 1) e.toLinearEquiv hL
+          (by simpa using (isOrientationReversingAt_iff_of_coe_eq _ _ _ _ e he).1 hr)
+      have h := (_root_.Orientation.linearMapSign_neg_right o'.card_eq).symm.trans hneg
+      rw [orientationSign_of_isOrientationReversingAt hr]
+      exact (neg_eq_iff_eq_neg.1 h).symm
+  · rw [orientationSign_of_not_isInvertible h, _root_.Orientation.linearMapSign_of_not_bijective]
+    exact fun hb ↦ h ⟨(LinearEquiv.ofBijective _ hb).toContinuousLinearEquiv, rfl⟩
 
 /-- Where the manifold derivative is invertible, the orientation sign is `1` or `-1`. -/
 theorem orientationSign_eq_one_or_eq_neg_one (h : (mfderiv I J f x).IsInvertible) :

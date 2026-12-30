@@ -18,8 +18,9 @@ import TauCeti.Topology.VectorBundle.Pullback
 # Regularity and wave front set of the restriction to an open subset
 
 Let `V → M` be a smooth real vector bundle over a smooth manifold modelled on a
-finite-dimensional real inner product space, let `U ⊆ M` be open, and let `T` be a real continuous
-linear functional on the bundle tests of `V`, for instance a distributional section of a bundle.
+finite-dimensional real inner product space, let `U ⊆ M` be open, and let `T` be a continuous
+real-linear functional on the bundle tests of `V`, with values in a field `𝕜` between `ℝ` and `ℂ`,
+for instance a real or complex distributional section of a bundle.
 Its restriction `T|_U` (`TauCeti.BundleTest.restrictDualCLM`) is the functional on the bundle tests
 of `V|_U` that pairs a test with `T` after extending it by zero. This file shows that local
 regularity, microlocal smoothness, the wave front set and the singular support of `T|_U` are read
@@ -163,11 +164,12 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fin
   {c : OpenPartialHomeomorph M E}
   (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source) (hct : c.source ⊆ t.baseSet)
   {U : Opens M} (hU : Nonempty U)
+  {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
 
 /-- **Components of a restriction.** The components of the restriction `T|_U` in the restricted
 chart `c|_U` and the pulled back frame are the restrictions of the components of `T` in `c` and
 `t` to the target of `c|_U`. -/
-theorem chartComponent_subtypeRestr_restrictDualCLM (T : BundleTest I F V →L_c[ℝ] ℝ) (v : F) :
+theorem chartComponent_subtypeRestr_restrictDualCLM (T : BundleTest I F V →L_c[ℝ] 𝕜) (v : F) :
     (t.pullback (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M))).chartComponent
         (c.subtypeRestr hU) (c.contMDiffOn_subtypeRestr hU hc)
         (t.subtypeRestr_source_subset_pullback_baseSet hU hct)
@@ -203,12 +205,13 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fin
   [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V]
   [ContMDiffVectorBundle ∞ F V I] [IsManifold I ∞ M] {U : Opens M}
+  {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
 
 /-- **Local regularity of a restriction.** On a manifold without boundary, for an invariant notion
 of local regularity `P`, the restriction `T|_U` of `T` to an open subset `U` satisfies `P` near a
 point `x` of `U` exactly when `T` satisfies `P` near `x`. -/
 theorem isLocallyAt_restrictDualCLM_iff {P : (Ω : Opens E) → 𝓓'(Ω, ℂ) → E → Prop}
-    (hP : IsInvariantLocalRegularity P) (T : BundleTest I F V →L_c[ℝ] ℝ) (x : U) :
+    (hP : IsInvariantLocalRegularity P) (T : BundleTest I F V →L_c[ℝ] 𝕜) (x : U) :
     IsLocallyAt P (restrictDualCLM (I := I) (F := F) (V := V) T) x ↔ IsLocallyAt P T (x : M) := by
   obtain ⟨c, hc, hcs, hct, hx⟩ := exists_chart_source_subset_baseSet F I V (n := ∞) (x : M)
   have hU : Nonempty U := ⟨x⟩
@@ -225,7 +228,7 @@ notion of microlocal regularity `P`, the restriction `T|_U` of `T` to an open su
 `P` at a covector `ξ` at `x ∈ U` exactly when `T` satisfies `P` at `ξ`, read as a covector of `M`
 at `x`. -/
 theorem isMicrolocallyAt_restrictDualCLM_iff {P : (Ω : Opens E) → 𝓓'(Ω, ℂ) → E → E → Prop}
-    (hP : IsInvariantMicrolocalRegularity P) (T : BundleTest I F V →L_c[ℝ] ℝ) (x : U)
+    (hP : IsInvariantMicrolocalRegularity P) (T : BundleTest I F V →L_c[ℝ] 𝕜) (x : U)
     (ξ : TangentSpace I x →L[ℝ] ℝ) :
     IsMicrolocallyAt P (restrictDualCLM (I := I) (F := F) (V := V) T) x ξ ↔
       IsMicrolocallyAt P T (x : M)
@@ -253,7 +256,7 @@ on a manifold without boundary, for an invariant notion of microlocal regularity
 `U` lies in the singular set of `T|_U` for `P` exactly when its image under the inclusion
 `T*U → T*M` lies in the singular set of `T` for `P`. -/
 theorem microlocalSingularSet_restrictDualCLM {P : (Ω : Opens E) → 𝓓'(Ω, ℂ) → E → E → Prop}
-    (hP : IsInvariantMicrolocalRegularity P) (T : BundleTest I F V →L_c[ℝ] ℝ) :
+    (hP : IsInvariantMicrolocalRegularity P) (T : BundleTest I F V →L_c[ℝ] 𝕜) :
     dsimp% only [ContinuousMap.coe_mk] (
     microlocalSingularSet I P (restrictDualCLM (I := I) (F := F) (V := V) T) =
       CotangentBundle.openInclusion U ⁻¹' microlocalSingularSet I P T) := by
@@ -264,18 +267,13 @@ theorem microlocalSingularSet_restrictDualCLM {P : (Ω : Opens E) → 𝓓'(Ω, 
   ext p
   rw [mem_preimage, mem_microlocalSingularSet_iff, mem_microlocalSingularSet_iff,
     isMicrolocallyAt_restrictDualCLM_iff hP]
-  refine and_congr (not_congr ⟨fun h ↦ ?_, fun h ↦ ?_⟩) (by rw [CotangentBundle.openInclusion_def])
-  · ext v
-    exact (CotangentBundle.openInclusion_snd_apply U p v).trans (by rw [h]; rfl)
-  · ext v
-    have hv := (CotangentBundle.openInclusion_snd_apply U p _).symm.trans
-      (DFunLike.congr_fun h (Manifold.tangentSpaceOpenEquiv (I := I) p.proj v))
-    rwa [ContinuousLinearEquiv.symm_apply_apply] at hv
+  exact and_congr (not_congr (CotangentBundle.openInclusion_snd_eq_zero_iff U).symm)
+    (by rw [CotangentBundle.openInclusion_def])
 
 /-- **Microlocal smoothness of a restriction.** On a manifold without boundary, the restriction
 `T|_U` of `T` to an open subset `U` is microlocally smooth at a covector `ξ` at `x ∈ U` exactly when
 `T` is microlocally smooth at the same covector viewed on `M`. -/
-theorem isMicrolocallySmoothAt_restrictDualCLM_iff (T : BundleTest I F V →L_c[ℝ] ℝ) (x : U)
+theorem isMicrolocallySmoothAt_restrictDualCLM_iff (T : BundleTest I F V →L_c[ℝ] 𝕜) (x : U)
     (ξ : TangentSpace I x →L[ℝ] ℝ) :
     IsMicrolocallySmoothAt (restrictDualCLM (I := I) (F := F) (V := V) T) x ξ ↔
       IsMicrolocallySmoothAt T (x : M)
@@ -288,7 +286,7 @@ theorem isMicrolocallySmoothAt_restrictDualCLM_iff (T : BundleTest I F V →L_c[
 subset: on a manifold without boundary, a covector of `U` lies in `WF(T|_U)` exactly when its image
 under the inclusion `T*U → T*M` lies in `WF(T)`. -/
 @[simp]
-theorem waveFrontSet_restrictDualCLM (T : BundleTest I F V →L_c[ℝ] ℝ) :
+theorem waveFrontSet_restrictDualCLM (T : BundleTest I F V →L_c[ℝ] 𝕜) :
     dsimp% only [ContinuousMap.coe_mk] (
     waveFrontSet I (restrictDualCLM (I := I) (F := F) (V := V) T) =
       CotangentBundle.openInclusion U ⁻¹' waveFrontSet I T) := by
@@ -307,7 +305,7 @@ variable [MeasurableSpace E] [BorelSpace E]
 `T|_U` of `T` to an open subset `U` is smooth near `x ∈ U` exactly when `T` is, so
 `singsupp (T|_U) = singsupp T ∩ U`. -/
 @[simp]
-theorem singularSupport_restrictDualCLM (T : BundleTest I F V →L_c[ℝ] ℝ) :
+theorem singularSupport_restrictDualCLM (T : BundleTest I F V →L_c[ℝ] 𝕜) :
     dsimp% only [ContinuousMap.coe_mk] (
     singularSupport I (restrictDualCLM (I := I) (F := F) (V := V) (U := U) T) =
       Subtype.val ⁻¹' singularSupport I T) := by
@@ -330,7 +328,7 @@ theorem singularSupport_restrictDualCLM (T : BundleTest I F V →L_c[ℝ] ℝ) :
 
 /-- On a manifold without boundary, the restriction `T|_U` of `T` to an open subset `U` is `H^s`
 near `x ∈ U` exactly when `T` is. -/
-theorem isLocallySobolevAt_restrictDualCLM_iff {s : ℝ} (T : BundleTest I F V →L_c[ℝ] ℝ)
+theorem isLocallySobolevAt_restrictDualCLM_iff {s : ℝ} (T : BundleTest I F V →L_c[ℝ] 𝕜)
     (x : U) :
     IsLocallySobolevAt s (restrictDualCLM (I := I) (F := F) (V := V) T) x ↔
       IsLocallySobolevAt s T (x : M) := by
@@ -340,7 +338,7 @@ theorem isLocallySobolevAt_restrictDualCLM_iff {s : ℝ} (T : BundleTest I F V �
 /-- On a manifold without boundary, the `H^s` singular support of the restriction `T|_U` of `T` to
 an open subset `U` is the part of the `H^s` singular support of `T` in `U`. -/
 @[simp]
-theorem sobolevSingularSupport_restrictDualCLM (s : ℝ) (T : BundleTest I F V →L_c[ℝ] ℝ) :
+theorem sobolevSingularSupport_restrictDualCLM (s : ℝ) (T : BundleTest I F V →L_c[ℝ] 𝕜) :
     dsimp% only [ContinuousMap.coe_mk] (
     sobolevSingularSupport I s (restrictDualCLM (I := I) (F := F) (V := V) (U := U) T) =
       Subtype.val ⁻¹' sobolevSingularSupport I s T) := by
@@ -354,7 +352,7 @@ theorem sobolevSingularSupport_restrictDualCLM (s : ℝ) (T : BundleTest I F V �
 /-- **Microlocal Sobolev regularity of a restriction.** On a manifold without boundary, the
 restriction `T|_U` of `T` to an open subset `U` is microlocally `H^s` at a covector `ξ` at `x ∈ U`
 exactly when `T` is microlocally `H^s` at the same covector viewed on `M`. -/
-theorem isMicrolocallySobolevAt_restrictDualCLM_iff {s : ℝ} (T : BundleTest I F V →L_c[ℝ] ℝ)
+theorem isMicrolocallySobolevAt_restrictDualCLM_iff {s : ℝ} (T : BundleTest I F V →L_c[ℝ] 𝕜)
     (x : U) (ξ : TangentSpace I x →L[ℝ] ℝ) :
     IsMicrolocallySobolevAt s (restrictDualCLM (I := I) (F := F) (V := V) T) x ξ ↔
       IsMicrolocallySobolevAt s T (x : M)
@@ -367,7 +365,7 @@ theorem isMicrolocallySobolevAt_restrictDualCLM_iff {s : ℝ} (T : BundleTest I 
 open subset: on a manifold without boundary, a covector of `U` lies in `WF_s(T|_U)` exactly when
 its image under the inclusion `T*U → T*M` lies in `WF_s(T)`. -/
 @[simp]
-theorem sobolevWaveFrontSet_restrictDualCLM (s : ℝ) (T : BundleTest I F V →L_c[ℝ] ℝ) :
+theorem sobolevWaveFrontSet_restrictDualCLM (s : ℝ) (T : BundleTest I F V →L_c[ℝ] 𝕜) :
     dsimp% only [ContinuousMap.coe_mk] (
     sobolevWaveFrontSet I s (restrictDualCLM (I := I) (F := F) (V := V) T) =
       CotangentBundle.openInclusion U ⁻¹' sobolevWaveFrontSet I s T) := by
@@ -381,7 +379,7 @@ theorem sobolevWaveFrontSet_restrictDualCLM (s : ℝ) (T : BundleTest I F V →L
 /-- On a manifold without boundary, for `1 < p < ∞`, the restriction `T|_U` of `T` to an open
 subset `U` is `H^{s,p}` near `x ∈ U` exactly when `T` is. -/
 theorem isLocallyMemSobolevAt_restrictDualCLM_iff {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p)
-    (hp_top : p ≠ (∞ : ℝ≥0∞)) (T : BundleTest I F V →L_c[ℝ] ℝ) (x : U) :
+    (hp_top : p ≠ (∞ : ℝ≥0∞)) (T : BundleTest I F V →L_c[ℝ] 𝕜) (x : U) :
     IsLocallyMemSobolevAt s p (restrictDualCLM (I := I) (F := F) (V := V) T) x ↔
       IsLocallyMemSobolevAt s p T (x : M) := by
   rw [isLocallyMemSobolevAt_def, isLocallyMemSobolevAt_def]

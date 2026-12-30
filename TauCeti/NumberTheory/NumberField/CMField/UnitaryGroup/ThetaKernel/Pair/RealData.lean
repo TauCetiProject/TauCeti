@@ -194,15 +194,10 @@ theorem thetaOnRealData_boxProd_eq_mul {b₁ b₂ : Type*} [Fintype b₁] [Decid
           (pairSigns_comp_sumProdDistrib hs s)) φ v) =
       c₀ * W.thetaOnRealData h₄ h₇ θ₁ α γ₁ f x₁ (g, u) φ *
         W.thetaOnRealData h₄ h₇ θ₂ α γ₂ F x₂ (g, l) v := by
-  -- The translation `(x₁; x₂)` has the parts `x₁` and `x₂` along the splitting of the coordinates.
-  have hx : (adelicSplitEquiv E ((Equiv.sumProdDistrib b₁ b₂ n).symm.trans
-      (e.prodCongr (.refl n)))).symm (adelicUncurry E b n
-        ((fromRows x₁.1 x₂.1).submatrix e.symm id, (fromRows x₁.2 x₂.2).submatrix e.symm id)) =
-        (adelicUncurry E b₁ n x₁, adelicUncurry E b₂ n x₂) := by
-    ext ⟨i, j⟩ <;> simp [adelicUncurry_apply, vec]
   rw [thetaOnRealData_apply, thetaOnRealData_apply, thetaOnRealData_apply,
     ← boxProd_realIntegrated, W.pairWeilRep_boxProd_of_target_blocks h₄ h₇ hs _ _ _ _ hh,
-    dataHeisenbergRep_boxProd, hx, hθ]
+    ← adelicSplitEquiv_sumProdDistrib_adelicUncurry, dataHeisenbergRep_boxProd,
+    ContinuousAddEquiv.symm_apply_apply, hθ]
 
 /-- The product formula `thetaOnRealData_boxProd_eq_mul` at the translation `(x; 0)`: the second
 factor is the theta kernel `θ₂(ω_{α,γ₂}(g, l)(v ⊗ F))` of the maps into `U₂`. -/

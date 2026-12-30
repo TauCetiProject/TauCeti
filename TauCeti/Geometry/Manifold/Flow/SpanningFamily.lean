@@ -31,6 +31,8 @@ file shows that the family is a submersion near the times zero.
   `TauCeti.Geometry.Manifold.VectorField.Chart.Spanning`). The fields are complete
   (`TauCeti.isCompleteVectorField_of_isCompact_of_eq_zero_off`), and their ordered flows are the
   identity outside the compact set (`TauCeti.orderedFlowOf_eq_self_of_forall_eq_zero`).
+* **Smoothness.** For a `C^n` map `f` from a normed space and `C^n` fields vanishing outside one
+  compact set, the family is `C^n` (`TauCeti.contMDiff_orderedFlowOf_comp`).
 * **The family of a map.** At `(0, z)` the derivative of the family in the times is
   `τ ↦ ∑ i, τ i • V i (f z)` (`TauCeti.mfderiv_orderedFlowOf_zero_apply`). So for complete `C¹`
   fields whose values at `f z` span, the derivative of the family at `(0, z)` is onto, whatever
@@ -64,6 +66,8 @@ reconstruction of pseudoholomorphic curves from Seiberg–Witten solutions.
 
 ## Main results
 
+* `TauCeti.contMDiff_orderedFlowOf_comp`: a `C^n` map from a normed space moved by the flows of
+  compactly supported `C^n` fields is a `C^n` family of maps.
 * `TauCeti.surjective_mfderiv_orderedFlowOf_comp`: the flow family of a map has an onto derivative
   at the times zero over the points where the fields span.
 * `TauCeti.eventually_isSubmersionAt_orderedFlowOf_comp`: the flow family of a smooth map is a
@@ -102,6 +106,24 @@ variable [T2Space M] [BoundarylessManifold I M] [IsManifold I 1 M] {k : ℕ}
   {V : Fin k → (x : M) → TangentSpace I x}
   {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+
+/-- **Maps moved by flows form a smooth family.** Let `f : X → M` be a `C^n` map, `1 ≤ n`, from a
+normed space to a Hausdorff boundaryless manifold. Moving `f` along finitely many `C^n` vector
+fields `V`, all vanishing outside one compact set, gives a `C^n` family of maps
+`(t, x) ↦ orderedFlowOf V t (f x)`, with the normed space `ℝᵏ × X` as its source. -/
+theorem contMDiff_orderedFlowOf_comp [CompleteSpace E] {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M] {f : X → M}
+    (hf : ContMDiff 𝓘(ℝ, X) I n f) {C : Set M} (hC : IsCompact C)
+    (hV : ∀ i, ContMDiff I I.tangent n fun y ↦ (⟨y, V i y⟩ : TangentBundle I M))
+    (hVC : ∀ i, ∀ y ∉ C, V i y = 0) :
+    ContMDiff 𝓘(ℝ, (Fin k → ℝ) × X) I n
+      fun p : (Fin k → ℝ) × X ↦ orderedFlowOf V p.1 (f p.2) := by
+  have hc (i : Fin k) : IsCompleteVectorField (V i) :=
+    isCompleteVectorField_of_isCompact_of_eq_zero_off
+      ((hV i).of_le (by exact_mod_cast hn)) hC (hVC i)
+  rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod]
+  exact (contMDiff_orderedFlowOf_uncurry hn hV hc).comp
+    (contMDiff_fst.prodMk (hf.comp contMDiff_snd))
 
 /-- **The flow family of a map has an onto derivative at time zero.** For complete `C¹` fields
 whose values at `f z` span its tangent space, the derivative of the family

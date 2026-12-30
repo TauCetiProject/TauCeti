@@ -184,7 +184,7 @@ theorem TreeConditions.orderConditions (hc : ∀ i, T.c i = ∑ j, T.A i j)
   · rw [hB 3 (by omega)]
     norm_num
   · have := treeConditions_iff.1 hT (.node {.node 0, .tall 1}) (h.trans' <| by simp)
-    simpa [ButcherTree.tall_succ, ← hc, hA, mul_assoc] using this
+    simpa [ButcherTree.tall_succ, ButcherTree.unary_def, ← hc, hA, mul_assoc] using this
   · have := treeConditions_iff.1 hT (.node {.bushy 2}) (h.trans' <| by simp)
     simpa [mulVec, dotProduct, ← hc] using this
   · have := hT.dotProduct_pow_mulVec_one (k := 3) (by omega)

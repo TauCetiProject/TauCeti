@@ -138,11 +138,8 @@ theorem exists_reducedEulerFamily_normalizedAction
     fun Z hZ s hs ↦ let h := (hphase Z hZ).2.1 s hs
       ⟨hΓβ Z s, hVchart _ h.1, hVsub h.1, h.2⟩, fun Z _ s _ ↦ hact Z s, hadm, ?_⟩
   intro Z hZ s hs hpos S hS
-  have heq : Real.sqrt (s ^ 2) = s := Real.sqrt_sq hpos.le
-  have hc : IsReducedActionPath I g T (Real.sqrt (s ^ 2)) x (Γ Z s) (Γ Z) := by
-    simpa only [heq] using hadm Z hZ s hs hpos.le
-  refine (hc.reducedDistance_le (pow_pos hpos _) hS).trans_eq ?_
-  rw [heq, hact, mul_div_cancel_left₀ _ (mul_ne_zero two_ne_zero hpos.ne')]
+  refine ((hadm Z hZ s hs hpos.le).reducedDistance_sq_le hpos hS).trans_eq ?_
+  rw [hact, mul_div_cancel_left₀ _ (mul_ne_zero two_ne_zero hpos.ne')]
 
 /-- On a small closed ball of initial parameters, the smooth local Euler family and its
 normalized action have a common signed square-time interval. The normalized action is

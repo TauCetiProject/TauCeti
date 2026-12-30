@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.LinearAlgebra.Matrix.Hankel.Truncated
 
 /-!
@@ -24,8 +23,8 @@ second as the degree grows.
   `3` is a Hilbert matrix, positive definite of rank `3`. The three-point Gauss–Legendre measure
   with nodes `1/2 - √15/10`, `1/2`, `1/2 + √15/10` and weights `5/18`, `4/9`, `5/18` represents the
   same moments, up to degree `5`, but has sixth moment `57/400 ≠ 1/7`. So infinitely many measures
-  represent these moments up to degree `4`, among them one with exactly `rank = 3` atoms, as
-  `TauCeti.RepresentsUpTo.exists_atomic` predicts.
+  represent these moments through degree `5`. For degree `4`,
+  `TauCeti.RepresentsUpTo.exists_atomic` predicts a solution with exactly `rank = 3` atoms.
 * The moments `6, 9, 33, 75, 261, …` of `δ₋₂ + 2 δ₁ + 3 δ₃`: the sections of sizes `1, 2, 3` are
   positive definite, and from size `4` on every section is singular, of rank `3` like its leading
   section.
@@ -52,31 +51,19 @@ and `(δ₋₁ + δ₁) / 2` is the only measure representing `m` up to degree `
 example :
     let m : ℕ → ℝ := fun j => if Even j then 1 else 0
     (hankelMatrix m 3).rank = 2 ∧ (hankelMatrix m 2).rank = 2 ∧
-      ∀ μ : Measure ℝ, RepresentsUpTo μ m 4 ↔
-        μ = (2⁻¹ : ℝ≥0∞) • (Measure.dirac (-1) + Measure.dirac 1) := by
+      ∀ μ : Measure ℝ, RepresentsUpTo μ m 4 ↔ μ = Probability.rademacherMeasure := by
   intro m
-  have hm : m = fun k => ∑ x ∈ ({-1, 1} : Finset ℝ), 2⁻¹ * x ^ k := by
-    ext k
-    rw [Finset.sum_pair (by norm_num)]
-    rcases Nat.even_or_odd k with hk | hk
-    · simp only [m, hk, ite_true, hk.neg_one_pow, one_pow]
-      norm_num
-    · simp [m, Nat.not_even_iff_odd.mpr hk, hk.neg_one_pow]
-  have hw : ∀ x ∈ ({-1, 1} : Finset ℝ), (0 : ℝ) < 2⁻¹ := fun _ _ => by norm_num
-  have hcard : ({-1, 1} : Finset ℝ).card = 2 := Finset.card_pair (by norm_num)
-  have hrep : RepresentsUpTo ((2⁻¹ : ℝ≥0∞) • (Measure.dirac (-1) + Measure.dirac 1)) m 4 := by
-    have h := represents_sum_smul_dirac ({-1, 1} : Finset ℝ) fun x hx => (hw x hx).le
-    rw [Finset.sum_pair (by norm_num), ← smul_add, ENNReal.ofReal_inv_of_pos two_pos,
-      ENNReal.ofReal_ofNat, ← hm] at h
-    exact h.representsUpTo 4
+  have hrep := represents_rademacherMeasure.representsUpTo (2 * 2)
+  have hc : ({-1, 1} : Set ℝ).encard = 2 := by
+    rw [Set.encard_pair (by norm_num)]
   refine ⟨?_, ?_, fun μ => ⟨fun h => ?_, fun h => h ▸ hrep⟩⟩
-  · rw [hm, rank_hankelMatrix_sum_mul_pow hw, hcard]
-    omega
-  · rw [hm, rank_hankelMatrix_sum_mul_pow hw, hcard]
-    omega
+  · apply Nat.cast_injective (R := ℕ∞)
+    norm_num [m, hrep.rank_hankelMatrix_eq_min, hc]
+  · apply Nat.cast_injective (R := ℕ∞)
+    norm_num [m, (represents_rademacherMeasure.representsUpTo (2 * 1)).rank_hankelMatrix_eq_min, hc]
   · refine eq_of_representsUpTo_of_not_posDef (k := 2) (fun hpd => ?_) h hrep
-    rw [hm, posDef_hankelMatrix_sum_mul_pow_iff hw, hcard] at hpd
-    omega
+    have hle := hrep.posDef_hankelMatrix_iff_le_encard.mp hpd
+    norm_num [hc] at hle
 
 /-! ### A positive definite section: Lebesgue measure on `[0, 1]` up to degree `4` -/
 
@@ -101,14 +88,14 @@ example :
 and weights `5/18`, `4/9`, `5/18`, represents the moments `1 / (k + 1)` of Lebesgue measure on
 `[0, 1]` up to degree `5`, but its sixth moment is `57/400`, not `1/7`. So the mixtures
 `(1 - c) λ + c G` of `G` and Lebesgue measure `λ` on `[0, 1]`, for `c ∈ [0, 1]`, are infinitely
-many distinct measures representing these moments up to degree `4`, although the section of size
-`3` is positive definite. -/
+many distinct measures representing these moments through every degree `d ≤ 5`, although the
+section of size `3` is positive definite. -/
 example :
     let m : ℕ → ℝ := fun k => 1 / ((k : ℝ) + 1)
     let G : Measure ℝ := ∑ x ∈ ({1 / 2 - √15 / 10, 1 / 2, 1 / 2 + √15 / 10} : Finset ℝ),
       ENNReal.ofReal (if x = 1 / 2 then 4 / 9 else 5 / 18) • Measure.dirac x
     RepresentsUpTo G m 5 ∧ ∫ x, x ^ 6 ∂G = 57 / 400 ∧
-      {μ : Measure ℝ | RepresentsUpTo μ m 4}.Infinite := by
+      ∀ d ≤ 5, {μ : Measure ℝ | RepresentsUpTo μ m d}.Infinite := by
   intro m G
   set s : Finset ℝ := {1 / 2 - √15 / 10, 1 / 2, 1 / 2 + √15 / 10}
   set w : ℝ → ℝ := fun x => if x = 1 / 2 then 4 / 9 else 5 / 18
@@ -141,11 +128,7 @@ example :
   refine ⟨representsUpTo_iff.mpr fun k hk => ⟨hG.integrable_pow k, by rw [hG.integral_pow, hle hk]⟩,
     (hG.integral_pow 6).trans hsix, ?_⟩
   -- the mixtures `(1 - c) λ + c G` represent `m` up to degree `5` and have distinct sixth moments
-  have hL : Represents (volume.restrict (Set.Icc 0 1)) m := represents_iff.mpr fun k =>
-    ⟨(continuous_pow k).integrableOn_Icc, by
-      rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one,
-        integral_pow]
-      norm_num [m]⟩
+  have hL : Represents (volume.restrict (Set.Icc 0 1)) m := represents_volume_restrict_Icc_zero_one
   let f : ℝ → Measure ℝ := fun c =>
     ENNReal.ofReal (1 - c) • volume.restrict (Set.Icc 0 1) + ENNReal.ofReal c • G
   have hmix {c : ℝ} (hc : c ∈ Set.Icc (0 : ℝ) 1) :
@@ -153,6 +136,7 @@ example :
     convert (hL.smul ENNReal.ofReal_ne_top).add (hG.smul ENNReal.ofReal_ne_top) using 1
     ext k
     simp [ENNReal.toReal_ofReal (sub_nonneg.mpr hc.2), ENNReal.toReal_ofReal hc.1]
+  intro d hd
   refine Set.infinite_of_injOn_mapsTo (fun c hc c' hc' hcc' => ?_)
     (fun c hc => representsUpTo_iff.mpr fun k hk => ⟨(hmix hc).integrable_pow k, by
       rw [(hmix hc).integral_pow, hle (by omega)]; ring⟩) (Set.Icc_infinite zero_lt_one)

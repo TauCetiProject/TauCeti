@@ -43,6 +43,8 @@ disjoint one by the Steinberg relation
 
 * `TauCeti.finsum_log_ordFrac_tameSymbol_eq_zero`: the reciprocity law, for any surjective
   valuations `v q : K → ℤᵐ⁰` centred at the primes `q` of height one.
+* `TauCeti.finsum_ord_sub_ord_eq_zero_of_tameUnit_eq_div`: the same with the tame units written as
+  fractions of elements of `A`, without residue fields.
 * `TauCeti.finite_support_log_ordFrac_tameSymbol`: the sum in the reciprocity law is finite.
 * `TauCeti.finsum_log_ordFrac_tameSymbol_fractionRing_eq_zero`: the reciprocity law for the
   valuations of the discrete valuation rings `A_q` on `FractionRing A`.
@@ -257,6 +259,32 @@ theorem finsum_log_ordFrac_tameSymbol_eq_zero (hsurj : ∀ q, Function.Surjectiv
         hz hd fun q hq ↦ (hde q hq).1, hz he fun q hq ↦ (hde q hq).2, neg_zero, add_zero]
     rw [div_eq_mul_inv, hc.map_mul_left, hc.map_inv_left,
       key ha fun q hq ↦ (hab q hq).1, key hb fun q hq ↦ (hab q hq).2, neg_zero, add_zero]
+
+include hv in
+/-- **Tame reciprocity through fractions.** If the tame unit of `x` and `y` at each prime `q` of
+height one is the fraction `a q / b q` of elements of `A` outside `q`, then the integers
+`ord_{A/q}(a q) - ord_{A/q}(b q)` add up to zero. This is
+`TauCeti.finsum_log_ordFrac_tameSymbol_eq_zero` without residue fields: that difference is the order
+of vanishing in `A ⧸ q` of the tame symbol. -/
+theorem finsum_ord_sub_ord_eq_zero_of_tameUnit_eq_div (hsurj : ∀ q, Function.Surjective (v q))
+    (x y : Kˣ) {a b : {q : PrimeSpectrum A // q.asIdeal.height = 1} → A}
+    (ha : ∀ q, a q ∉ q.val.asIdeal) (hb : ∀ q, b q ∉ q.val.asIdeal)
+    (h : ∀ q, ((v q).tameUnit x y : K) = algebraMap A K (a q) / algebraMap A K (b q)) :
+    ∑ᶠ q, (((Ring.ord (A ⧸ q.val.asIdeal) (Ideal.Quotient.mk q.val.asIdeal (a q))).toNat : ℤ) -
+      (Ring.ord (A ⧸ q.val.asIdeal) (Ideal.Quotient.mk q.val.asIdeal (b q))).toNat) = 0 := by
+  rw [← finsum_log_ordFrac_tameSymbol_eq_zero hv hsurj x y]
+  refine finsum_congr fun q ↦ ?_
+  have h0 {c : A} (hc : c ∉ q.val.asIdeal) : c ≠ 0 := fun h0 ↦ hc (h0 ▸ zero_mem _)
+  have hmem {c : A} (hc : c ∉ q.val.asIdeal) :
+      fracUnit K (h0 hc) ∈ (v q).valuationSubring.unitGroup :=
+    ((v q).mem_unitGroup_iff_ord_eq_zero _).2 <| by
+      rw [coe_fracUnit, (hv q).ord_algebraMap_eq_zero hc]
+  have hunit : (v q).tameUnit x y =
+      ((⟨_, hmem (ha q)⟩ / ⟨_, hmem (hb q)⟩ : (v q).valuationSubring.unitGroup) : Kˣ) :=
+    eq_fracUnit_div (h0 (ha q)) (h0 (hb q)) (h q)
+  rw [← residueOrd_ofMul, (v q).tameSymbol_eq_of_tameUnit_eq _ hunit, map_div, ofMul_div, map_sub,
+    residueOrd_unitGroupToResidueFieldUnits hv q (ha q) _ (coe_fracUnit (h0 (ha q))),
+    residueOrd_unitGroupToResidueFieldUnits hv q (hb q) _ (coe_fracUnit (h0 (hb q)))]
 
 end Reciprocity
 

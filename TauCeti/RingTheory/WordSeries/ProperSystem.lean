@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.WordSeries.Basic
+public import TauCeti.RingTheory.WordSeries.Supported
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import Mathlib.LinearAlgebra.FreeAlgebra
 import TauCeti.Algebra.FreeAlgebra
 import TauCeti.LinearAlgebra.FreeAlgebra
-import TauCeti.RingTheory.WordSeries.Filtration
 
 /-!
 # Proper algebraic systems
@@ -25,7 +24,8 @@ Every proper system has exactly one solution. When series without constant terms
 the unknowns of `pₖ`, the coefficient at a word `w` only depends on the coefficients of these series
 at words shorter than `w`, so the solution is the limit of the successive approximations that start
 at `0`. The coefficients lie in an arbitrary commutative semiring, such as `ℕ`, and there may be
-infinitely many letters and unknowns.
+infinitely many letters and unknowns. Extending the scalars of the equations along `R → S` applies
+the scalar map to the coefficients of the solution.
 
 The constant term of a polynomial and its terms `c zⱼ` are together the value of an algebra
 homomorphism, the affine part, with values in the trivial square-zero extension of `R` by the free
@@ -46,6 +46,10 @@ properness of an explicit system can be checked on the letters and unknowns.
 * `TauCeti.WordSeries.coeff_substSystem_congr`: the dependence of the coefficients of a
   substitution on those of the substituted series.
 * `TauCeti.WordSeries.existsUnique_isSolution`: a proper system has exactly one solution.
+* `TauCeti.WordSeries.IsSolution.mem_supported`: the solution of a proper system only involves the
+  letters that occur in the equations.
+* `TauCeti.WordSeries.IsProperSystem.baseChange`, `TauCeti.WordSeries.IsSolution.baseChange`:
+  proper systems and their solutions under an extension of scalars.
 
 ## References
 
@@ -229,6 +233,18 @@ theorem coeff_substSystem_congr {p : FreeAlgebra R (ι ⊕ κ)}
       (fun a _ => constantCoeff_sumElim_X hr' a) (fun a _ => Sum.rec (by simp) h a)
       (by simp only [List.length_cons]; omega)
 
+/-- If the letters of a polynomial lie in `s` and series in the letters `s` are substituted for the
+unknowns, the result is a series in the letters `s`. -/
+theorem substSystem_mem_supported {s : Set ι} {r : κ → WordSeries ι R}
+    (hr : ∀ j, r j ∈ supported R s) {p : FreeAlgebra R (ι ⊕ κ)}
+    (hp : ∀ u, (basisFreeMonoid R (ι ⊕ κ)).repr p u ≠ 0 → ∀ i, .inl i ∈ u.toList → i ∈ s) :
+    substSystem r p ∈ supported R s := by
+  rw [substSystem_def]
+  refine p.lift_mem fun u hu => ?_
+  rintro (i | j) ha
+  · exact X_mem_supported_of_mem (hp u hu i ha)
+  · exact hr j
+
 /-- A solution of the algebraic system `zₖ = pₖ(x, z)` is a family of series without constant terms
 that satisfies the equations. -/
 @[mk_iff]
@@ -240,19 +256,84 @@ structure IsSolution (p : κ → FreeAlgebra R (ι ⊕ κ)) (r : κ → WordSeri
 
 variable {p : κ → FreeAlgebra R (ι ⊕ κ)}
 
+section BaseChange
+
+variable {S : Type*} [CommSemiring S] [Algebra R S]
+
+/-- Applying the scalar map to the coefficients of a substitution is the substitution, in the
+polynomial with extended scalars, of the series with extended scalars. -/
+@[simp] theorem map_substSystem (r : κ → WordSeries ι R) (q : FreeAlgebra R (ι ⊕ κ)) :
+    map (algebraMap R S) (substSystem r q) =
+      substSystem (fun k => map (algebraMap R S) (r k))
+        (FreeAlgebra.lift R (FreeAlgebra.ι S) q) := by
+  induction q using FreeAlgebra.induction with
+  | grade0 a =>
+    simp only [AlgHom.commutes, IsScalarTower.algebraMap_apply R S (FreeAlgebra S (ι ⊕ κ)),
+      algebraMap_eq_C, map_C]
+  | grade1 a => cases a <;> simp
+  | mul q q' hq hq' => simp only [map_mul, hq, hq']
+  | add q q' hq hq' => simp only [map_add, hq, hq']
+
+variable (S) in
+/-- Extending the scalars of the right sides of a proper system gives a proper system. -/
+theorem IsProperSystem.baseChange (hp : IsProperSystem p) :
+    IsProperSystem fun k => FreeAlgebra.lift R (FreeAlgebra.ι S) (p k) where
+  repr_one k := by simp [hp.repr_one]
+  repr_of_inr k j := by simp [hp.repr_of_inr]
+
+variable (S) in
+/-- Applying the scalar map to the coefficients of a solution of a system gives a solution of the
+system with extended scalars. -/
+theorem IsSolution.baseChange {r : κ → WordSeries ι R} (hr : IsSolution p r) :
+    IsSolution (fun k => FreeAlgebra.lift R (FreeAlgebra.ι S) (p k))
+      fun k => map (algebraMap R S) (r k) where
+  constantCoeff_eq_zero k := by simp [hr.constantCoeff_eq_zero]
+  eq_substSystem k := by rw [← map_substSystem, ← hr.eq_substSystem]
+
+end BaseChange
+
+/-- The successive approximations to the solution of a proper system, starting at `0`, have no
+constant terms. -/
+private theorem IsProperSystem.constantCoeff_iterate (hp : IsProperSystem p) (n : ℕ) (k : κ) :
+    constantCoeff ((fun (r : κ → WordSeries ι R) k => substSystem r (p k))^[n] 0 k) = 0 := by
+  induction n generalizing k with
+  | zero => simp
+  | succ n ih => rw [Function.iterate_succ_apply', constantCoeff_substSystem ih, hp.repr_one]
+
+/-- A solution of a proper system agrees with the `n`-th successive approximation at the words of
+length less than `n`. -/
+private theorem IsSolution.coeff_eq_coeff_iterate {r : κ → WordSeries ι R} (hr : IsSolution p r)
+    (hp : IsProperSystem p) {n : ℕ} (k : κ) {w : FreeMonoid ι} (hw : w.toList.length < n) :
+    coeff w (r k) =
+      coeff w ((fun (r : κ → WordSeries ι R) k => substSystem r (p k))^[n] 0 k) := by
+  induction n generalizing k w with
+  | zero => simp at hw
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', hr.eq_substSystem]
+    exact coeff_substSystem_congr (hp.repr_of_inr k) hr.constantCoeff_eq_zero
+      (hp.constantCoeff_iterate n) (fun j _ => ih j) (Nat.lt_succ_iff.mp hw)
+
 /-- A proper system has at most one solution. -/
 theorem IsSolution.unique {r r' : κ → WordSeries ι R} (hr : IsSolution p r)
     (hp : IsProperSystem p) (hr' : IsSolution p r') : r = r' := by
-  have key (n : ℕ) : ∀ k w, w.toList.length < n → coeff w (r k) = coeff w (r' k) := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      intro k w hw
-      rw [hr.eq_substSystem, hr'.eq_substSystem]
-      exact coeff_substSystem_congr (hp.repr_of_inr k) hr.constantCoeff_eq_zero
-        hr'.constantCoeff_eq_zero ih (Nat.lt_succ_iff.mp hw)
   ext k w
-  exact key _ k w (Nat.lt_succ_self _)
+  rw [hr.coeff_eq_coeff_iterate hp k (Nat.lt_succ_self _),
+    hr'.coeff_eq_coeff_iterate hp k (Nat.lt_succ_self _)]
+
+/-- If the letters of the right sides of a proper system lie in `s`, then the components of its
+solution are series in the letters `s`. -/
+theorem IsSolution.mem_supported {s : Set ι} {r : κ → WordSeries ι R} (hr : IsSolution p r)
+    (hp : IsProperSystem p)
+    (h : ∀ k u, (basisFreeMonoid R (ι ⊕ κ)).repr (p k) u ≠ 0 → ∀ i, .inl i ∈ u.toList → i ∈ s)
+    (k : κ) : r k ∈ supported R s := by
+  have key (n : ℕ) (k : κ) :
+      (fun (r : κ → WordSeries ι R) k => substSystem r (p k))^[n] 0 k ∈ supported R s := by
+    induction n generalizing k with
+    | zero => exact zero_mem _
+    | succ n ih => exact Function.iterate_succ_apply' _ n _ ▸ substSystem_mem_supported ih (h k)
+  refine WordSeries.mem_supported.2 fun w hw => ?_
+  rw [hr.coeff_eq_coeff_iterate hp k (Nat.lt_succ_self _)] at hw
+  exact WordSeries.mem_supported.1 (key _ k) w hw
 
 /-- **Existence and uniqueness of solutions**: every proper algebraic system has exactly one
 solution. -/
@@ -261,10 +342,7 @@ theorem existsUnique_isSolution (hp : IsProperSystem p) : ∃! r, IsSolution p r
   let A (n : ℕ) : κ → WordSeries ι R := (fun r k => substSystem r (p k))^[n] 0
   have hA (n : ℕ) : A (n + 1) = fun k => substSystem (A n) (p k) :=
     Function.iterate_succ_apply' ..
-  have hA₀ (n : ℕ) : ∀ k, constantCoeff (A n k) = 0 := by
-    induction n with
-    | zero => simp [A]
-    | succ n ih => simp [hA, constantCoeff_substSystem ih, hp.repr_one]
+  have hA₀ (n : ℕ) : ∀ k, constantCoeff (A n k) = 0 := hp.constantCoeff_iterate n
   -- The approximations from the `n`-th on agree at the words of length less than `n`.
   have hstab (n : ℕ) : ∀ m, n ≤ m → ∀ k w, w.toList.length < n →
       coeff w (A m k) = coeff w (A n k) := by

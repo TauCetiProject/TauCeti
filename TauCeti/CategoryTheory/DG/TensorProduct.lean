@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.Monoidal.Braiding
 public import TauCeti.CategoryTheory.DG.Basic
-public import TauCeti.CategoryTheory.Enriched.TensorProduct
+public import TauCeti.CategoryTheory.Enriched.TensorProduct.Basic
 
 import Mathlib.LinearAlgebra.Quotient.Defs
 

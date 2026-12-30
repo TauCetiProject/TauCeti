@@ -24,6 +24,12 @@ the disjoint union of the complements.
 * `SimpleGraph.join_adj_inl_inl`, `SimpleGraph.join_adj_inr_inr`, `SimpleGraph.join_adj_inl_inr`,
   `SimpleGraph.join_adj_inr_inl`: adjacency in the join.
 * `SimpleGraph.compl_join`: `(join G H)ᶜ = Gᶜ ⊕g Hᶜ`.
+* `SimpleGraph.isIndepSet_join_image_inl`, `SimpleGraph.isIndepSet_join_image_inr`: a set of
+  vertices of one side is independent in the join exactly when it is independent in that graph.
+* `SimpleGraph.IsIndepSet.toLeft_of_join`, `SimpleGraph.IsIndepSet.toRight_of_join`: the two sides
+  of an independent set of the join are independent.
+* `SimpleGraph.compl_completeBipartiteGraph`: the complement of `completeBipartiteGraph V W` is
+  the disjoint union of the complete graphs on `V` and `W`.
 
 ## References
 
@@ -81,5 +87,42 @@ variable (G H)
 /-- The complement of the join is the disjoint union of the complements. -/
 theorem compl_join : (join G H)ᶜ = Gᶜ ⊕g Hᶜ := by
   ext (v | w) (v' | w') <;> simp [compl_adj]
+
+variable (V W) in
+/-- The complement of the complete bipartite graph is the disjoint union of the complete graphs
+on its two sides. -/
+theorem compl_completeBipartiteGraph :
+    (completeBipartiteGraph V W)ᶜ = (⊤ : SimpleGraph V) ⊕g (⊤ : SimpleGraph W) := by
+  simpa [join_def] using compl_join (⊥ : SimpleGraph V) (⊥ : SimpleGraph W)
+
+/-! ### Independent sets -/
+
+variable {G H}
+
+/-- A set of vertices of `G` is independent in the join exactly when it is independent in `G`. -/
+@[simp]
+theorem isIndepSet_join_image_inl {s : Set V} :
+    (join G H).IsIndepSet (Sum.inl '' s) ↔ G.IsIndepSet s :=
+  Sum.inl_injective.injOn.pairwise_image.trans
+    ⟨fun h ↦ h.mono' fun _ _ ↦ mt join_adj_inl_inl.2,
+      fun h ↦ h.mono' fun _ _ ↦ mt join_adj_inl_inl.1⟩
+
+/-- A set of vertices of `H` is independent in the join exactly when it is independent in `H`. -/
+@[simp]
+theorem isIndepSet_join_image_inr {t : Set W} :
+    (join G H).IsIndepSet (Sum.inr '' t) ↔ H.IsIndepSet t :=
+  Sum.inr_injective.injOn.pairwise_image.trans
+    ⟨fun h ↦ h.mono' fun _ _ ↦ mt join_adj_inr_inr.2,
+      fun h ↦ h.mono' fun _ _ ↦ mt join_adj_inr_inr.1⟩
+
+/-- The vertices of `G` in an independent set of the join form an independent set of `G`. -/
+theorem IsIndepSet.toLeft_of_join {s : Finset (V ⊕ W)}
+    (hs : (join G H).IsIndepSet (s : Set (V ⊕ W))) : G.IsIndepSet (s.toLeft : Set V) :=
+  isIndepSet_join_image_inl.1 <| hs.mono <| Set.image_subset_iff.2 fun _ ↦ Finset.mem_toLeft.1
+
+/-- The vertices of `H` in an independent set of the join form an independent set of `H`. -/
+theorem IsIndepSet.toRight_of_join {s : Finset (V ⊕ W)}
+    (hs : (join G H).IsIndepSet (s : Set (V ⊕ W))) : H.IsIndepSet (s.toRight : Set W) :=
+  isIndepSet_join_image_inr.1 <| hs.mono <| Set.image_subset_iff.2 fun _ ↦ Finset.mem_toRight.1
 
 end SimpleGraph

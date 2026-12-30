@@ -47,6 +47,8 @@ measure `x ↦ c x`, which is not normalized and may be infinite.
 ## Main results
 
 * `TauCeti.ElectricalNetwork.walk_apply_singleton`: `P(x, y) = c x y / c x` when `c x > 0`.
+* `TauCeti.ElectricalNetwork.map_walk_equiv`: a bijection of the vertices that preserves the
+  conductances carries the walk of one network to that of the other.
 * `TauCeti.ElectricalNetwork.integral_walk`: the mean of a potential after one step from a vertex of
   positive weight, and `TauCeti.ElectricalNetwork.sub_integral_walk_eq_iff`: there the eigenvalue
   equations of the walk and of the network agree.
@@ -162,6 +164,26 @@ theorem walkPMF_of_weight_eq_zero {x : V} (hx : N.weight x = 0)
   N.walkPMF_of_tsum_eq_zero <| by
     rw [tsum_ofReal_cond_eq_ofReal_weight hfin, hx, ENNReal.ofReal_zero]
 
+/-- **Isomorphic networks have the same walk.** If a bijection `e` of the vertices preserves the
+conductances at `x`, the walk moves from `e x` to `e y` with the probability with which it moves
+from `x` to `y`. -/
+theorem walkPMF_equiv_apply {W : Type*} {N' : ElectricalNetwork W}
+    (e : V ≃ W) {x : V} (h : ∀ y, N'.cond (e x) (e y) = N.cond x y) (y : V) :
+    N'.walkPMF (e x) (e y) = N.walkPMF x y := by
+  classical
+  have hsum : ∑' z, ENNReal.ofReal (N'.cond (e x) z) = ∑' z, ENNReal.ofReal (N.cond x z) := by
+    simp only [← e.tsum_eq fun z => ENNReal.ofReal (N'.cond (e x) z), h]
+  by_cases h0 : ∑' z, ENNReal.ofReal (N.cond x z) = 0
+  · rw [N.walkPMF_of_tsum_eq_zero h0, N'.walkPMF_of_tsum_eq_zero (hsum.trans h0),
+      PMF.pure_apply, PMF.pure_apply]
+    exact if_congr e.apply_eq_iff_eq rfl rfl
+  by_cases htop : ∑' z, ENNReal.ofReal (N.cond x z) = ∞
+  · rw [N.walkPMF_of_tsum_eq_top htop, N'.walkPMF_of_tsum_eq_top (hsum.trans htop),
+      PMF.pure_apply, PMF.pure_apply]
+    exact if_congr e.apply_eq_iff_eq rfl rfl
+  rw [N.walkPMF_apply_of_tsum_ne_zero_of_ne_top h0 htop,
+    N'.walkPMF_apply_of_tsum_ne_zero_of_ne_top (hsum.trans_ne h0) (hsum.trans_ne htop), hsum, h]
+
 variable [MeasurableSpace V] [DiscreteMeasurableSpace V]
 
 /-- The random walk of a network on a discrete measurable vertex type, the Markov kernel whose row
@@ -180,6 +202,18 @@ instance : IsMarkovKernel N.walk :=
 @[simp]
 theorem walk_apply_singleton_eq_walkPMF (x y : V) : N.walk x {y} = N.walkPMF x y :=
   Kernel.ofPMF_apply_singleton N.walkPMF x y
+
+/-- **Isomorphic networks have the same walk**, for the kernels: a bijection `e` of the vertices
+that preserves the conductances at `x` carries the step of the walk from `x` to that from `e x`. -/
+theorem map_walk_equiv {W : Type*} [MeasurableSpace W] [DiscreteMeasurableSpace W]
+    {N' : ElectricalNetwork W} (e : V ≃ W) {x : V}
+    (h : ∀ y, N'.cond (e x) (e y) = N.cond x y) : (N.walk x).map e = N'.walk (e x) := by
+  rw [walk_apply, walk_apply, PMF.toMeasure_map e _ .of_discrete]
+  congr 1
+  ext w
+  obtain ⟨y, rfl⟩ := e.surjective w
+  rw [N.walkPMF_equiv_apply e h, PMF.map_apply,
+    tsum_eq_single y fun z hz => ite_eq_right (e.injective.ne hz.symm), ite_eq_left rfl]
 
 /-- The walk steps from a vertex `x` of positive weight to `y` with probability `c x y / c x`. -/
 theorem walk_apply_singleton {x : V} (hx : 0 < N.weight x) (y : V) :

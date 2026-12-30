@@ -24,6 +24,7 @@ not weakly sequentially closed, and the norm is not weakly continuous.
 ## Main results
 
 * `Orthonormal.tendsto_inner_cofinite`: `⟪v i, x⟫ → 0` along the cofinite filter.
+* `Orthonormal.tendsto_inner_left_atTop`: `⟪x, eₙ⟫ → 0` for an orthonormal sequence.
 * `Orthonormal.tendsto_toWeakSpace_cofinite`, `Orthonormal.tendsto_toWeakSpace_atTop`: an
   orthonormal family tends weakly to `0`.
 -/
@@ -47,6 +48,12 @@ theorem tendsto_inner_cofinite (hv : Orthonormal 𝕜 v) (x : E) :
   have h2 : Tendsto (fun r : ℝ ↦ √r) (𝓝 0) (𝓝 0) := by
     simpa using Real.continuous_sqrt.tendsto 0
   exact (h2.comp h).congr fun i ↦ by simp [Real.sqrt_sq (norm_nonneg _)]
+
+/-- For an orthonormal sequence `eₙ` and a vector `x`, the inner products `⟪x, eₙ⟫` tend to
+zero. -/
+theorem tendsto_inner_left_atTop {e : ℕ → E} (he : Orthonormal 𝕜 e) (x : E) :
+    Tendsto (fun n ↦ ⟪x, e n⟫_𝕜) atTop (𝓝 0) := by
+  simpa [Nat.cofinite_eq_atTop] using (he.tendsto_inner_cofinite x).conj
 
 /-- **An orthonormal family tends weakly to zero.** An orthonormal family in a seminormed inner
 product space satisfies `v i ⇀ 0` along the cofinite filter. -/

@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Support
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial.Topology
+import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
 
 /-!
 # Pushforward of distribution densities along smooth maps
@@ -104,7 +105,7 @@ pullbacks of tests into pullback bundles.
   Springer, 1990, §6.3 (distributions and densities on manifolds) and §8.2 (the pushforward of a
   distribution along a map proper on its support, before Theorem 8.2.13).
 * C. Brouder, N. V. Dang, F. Hélein, *Continuity of the fundamental operations on distributions
-  having a specified wave front set*, Studia Math. 232 (2016), arXiv:1409.7662v2, §3
+  having a specified wave front set*, Studia Math. 232 (2016), arXiv:1409.7662v2, §6.1, Theorem 6.3
   (pushforward along maps proper on the support).
 -/
 
@@ -819,6 +820,15 @@ theorem cutoffPushforwardCLM_apply (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompact
     (s : BundleTest J G (Trivial Y G)) :
     cutoffPushforwardCLM χ hχ f T s = T (cutoffCompCLM χ hχ f s) :=
   (rfl)
+
+/-- The pushforward with a cutoff commutes with every scalar multiplication on the values, for
+instance by complex numbers for complex-valued functionals. -/
+@[simp]
+theorem cutoffPushforwardCLM_smul {R : Type*} [Monoid R] [DistribMulAction R W]
+    [SMulCommClass ℝ R W] [ContinuousConstSMul R W] (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ)
+    (f : C^∞⟮I, X; J, Y⟯) (c : R) (T : BundleTest I G (Trivial X G) →L_c[ℝ] W) :
+    cutoffPushforwardCLM χ hχ f (c • T) = c • cutoffPushforwardCLM χ hχ f T :=
+  ContinuousLinearMap.precompCompactConvergenceCLM_smul _ c T
 
 /-- **Independence of the cutoff.** If `T` vanishes on the tests supported in a set `O`, then
 cutoffs `χ` and `χ'` that agree off a closed subset of `O` give the same pushforward of `T`. In

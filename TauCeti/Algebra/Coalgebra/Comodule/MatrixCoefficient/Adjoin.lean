@@ -33,6 +33,8 @@ see `TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Dual`.
   coefficients when the coalgebra is also an `R`-algebra.
 * `TauCeti.Comodule.matrixCoefficientSet_subset_of_surjective`: a surjective comodule
   morphism makes target coefficients source coefficients.
+* `TauCeti.Comodule.matrixCoefficientSet_subset_of_injective`: over a field, an injective comodule
+  morphism makes source coefficients target coefficients.
 * `TauCeti.Comodule.matrixCoefficientSubmodule_eq_of_inverse_hom` and
   `TauCeti.Comodule.matrixCoefficientSubalgebra_eq_of_inverse_hom`: coefficient objects are
   invariant under inverse comodule morphisms.
@@ -205,6 +207,33 @@ theorem matrixCoefficientSubmodule_eq_of_inverse_hom (f : Hom R C M N) (g : Hom 
 
 end SubmoduleFunctorial
 
+section SubmoduleInjective
+
+variable {k : Type u} [Field k] [AddCommMonoid C] [Module k C] [Coalgebra k C]
+variable [AddCommGroup M] [Module k M] [Comodule k C M]
+variable [AddCommGroup N] [Module k N] [Comodule k C N]
+
+/-- If `f : M → N` is an injective morphism of comodules over a field, every matrix coefficient of
+`M` is a matrix coefficient of `N`: every functional on `M` extends to `N`. -/
+theorem matrixCoefficientSet_subset_of_injective (f : Hom k C M N) (hf : Function.Injective f) :
+    matrixCoefficientSet (R := k) (C := C) (M := M) ⊆
+      matrixCoefficientSet (R := k) (C := C) (M := N) := by
+  intro c hc
+  rcases (mem_matrixCoefficientSet_iff (R := k) (C := C) (M := M) c).mp hc with ⟨φ, m, rfl⟩
+  obtain ⟨ψ, rfl⟩ := LinearMap.dualMap_surjective_of_injective (f := f.toLinearMap)
+    (by rwa [f.coe_toLinearMap]) φ
+  rw [LinearMap.dualMap_apply', ← matrixCoefficient_map]
+  exact matrixCoefficient_mem_set ψ (f m)
+
+/-- An injective morphism of comodules over a field makes the coefficient submodule of the source
+contained in the coefficient submodule of the target. -/
+theorem matrixCoefficientSubmodule_le_of_injective (f : Hom k C M N) (hf : Function.Injective f) :
+    matrixCoefficientSubmodule (R := k) (C := C) (M := M) ≤
+      matrixCoefficientSubmodule (R := k) (C := C) (M := N) :=
+  Submodule.span_mono (matrixCoefficientSet_subset_of_injective f hf)
+
+end SubmoduleInjective
+
 section Algebra
 
 variable [CommSemiring R]
@@ -288,6 +317,22 @@ theorem matrixCoefficientSubalgebra_eq_of_inverse_hom (f : Hom R C M N) (g : Hom
     matrixCoefficientSet_eq_of_inverse_hom f g hfg hgf]
 
 end AlgebraFunctorial
+
+section AlgebraInjective
+
+variable {k : Type u} [Field k] [Semiring C] [Algebra k C] [Coalgebra k C]
+variable [AddCommGroup M] [Module k M] [Comodule k C M]
+variable [AddCommGroup N] [Module k N] [Comodule k C N]
+
+/-- An injective morphism of comodules over a field makes the coefficient algebra of the source
+contained in the coefficient algebra of the target. -/
+theorem matrixCoefficientSubalgebra_le_of_injective (f : Hom k C M N)
+    (hf : Function.Injective f) :
+    matrixCoefficientSubalgebra (R := k) (C := C) (M := M) ≤
+      matrixCoefficientSubalgebra (R := k) (C := C) (M := N) :=
+  Algebra.adjoin_mono (matrixCoefficientSet_subset_of_injective f hf)
+
+end AlgebraInjective
 
 end Comodule
 

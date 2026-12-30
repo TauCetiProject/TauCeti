@@ -7,10 +7,13 @@ module
 
 public import Mathlib.Algebra.Order.Group.End
 public import TauCeti.Combinatorics.Graph.Serre.Aut
+public import TauCeti.Combinatorics.Graph.Serre.Convex.Basic
+public import TauCeti.Combinatorics.Graph.Serre.Cycle.Forest
 public import TauCeti.Combinatorics.Graph.Serre.CyclicallyReduced
 public import TauCeti.Combinatorics.Graph.Serre.Tree
 public import TauCeti.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.SimpleGraph.Backtracking
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.ArrowWalk
 import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Data.List.Chain
 
@@ -51,9 +54,14 @@ each dart, which is acyclic by the height criterion for simple graphs.
   `G.toSerreGraph` is (pre)connected exactly when `G` is.
 * `SimpleGraph.isAcyclic_toSerreGraph_iff`, `SimpleGraph.isTree_toSerreGraph_iff`:
   `G.toSerreGraph` is acyclic, respectively a tree, exactly when `G` is.
+* `SimpleGraph.IsAcyclic.isConvex_toSerreGraph`: in a forest, a set of vertices that induces a
+  preconnected subgraph is convex in the Serre graph.
+* `SimpleGraph.IsTree.isConvex_toSerreGraph_iff`: in a tree, these are all the convex sets.
 * `SimpleGraph.toSerreGraphAut`: graph automorphisms of `G` as automorphisms of its Serre graph.
 * `TauCeti.SerreGraph.isAcyclic_of_forall_src_eq_le_eq`: the height criterion for acyclicity of a
   Serre graph.
+* `TauCeti.SerreGraph.isTree_iff_isTree_supportGraph_univ`: a Serre graph is a tree exactly when it
+  has no loop and no parallel darts and its simple support is a tree.
 
 ## References
 
@@ -296,6 +304,35 @@ theorem isTree_toSerreGraph_iff : G.toSerreGraph.IsTree ↔ G.IsTree := by
   rw [SerreGraph.isTree_iff, connected_toSerreGraph_iff, isAcyclic_toSerreGraph_iff,
     SimpleGraph.isTree_iff]
 
+variable {G} in
+/-- In a forest, a set of vertices that induces a preconnected subgraph is convex in the Serre
+graph of the forest: it contains the vertices of every path between two of its members. -/
+theorem IsAcyclic.isConvex_toSerreGraph (hG : G.IsAcyclic) {S : Set V}
+    (hS : (G.induce S).Preconnected) : G.toSerreGraph.IsConvex S := by
+  classical
+  refine isConvex_iff.2 fun a ha b hb p hp e he ↦ ?_
+  -- A walk from `a` to `b` inside `S` shortens to a path, which is the walk of `p`.
+  obtain ⟨q, hq⟩ := reachable_induce_iff.1 (hS ⟨a, ha⟩ ⟨b, hb⟩)
+  have hpath : (G.serrePathToWalk p).IsPath := by
+    rwa [← hG.isReduced_toSerrePath_iff, toSerrePath_serrePathToWalk]
+  have heq : G.serrePathToWalk p = q.bypass :=
+    congrArg Subtype.val ((hG.subsingleton_path a b).elim ⟨_, hpath⟩ ⟨_, q.bypass_isPath⟩)
+  rw [← darts_serrePathToWalk, heq] at he
+  exact hq _ (q.support_bypass_subset_support (Walk.dart_fst_mem_support_of_mem_darts _ he))
+
+variable {G} in
+/-- In a tree, the convex sets of the Serre graph are the sets of vertices that induce a
+preconnected subgraph. -/
+theorem IsTree.isConvex_toSerreGraph_iff (hG : G.IsTree) {S : Set V} :
+    G.toSerreGraph.IsConvex S ↔ (G.induce S).Preconnected := by
+  refine ⟨fun hS a b ↦ ?_, hG.isAcyclic.isConvex_toSerreGraph⟩
+  obtain ⟨p, hp, -⟩ := hG.existsUnique_path a b
+  refine reachable_induce_iff.2 ⟨p, fun v hv ↦ ?_⟩
+  rw [← p.map_fst_darts_append, List.mem_append, List.mem_map, List.mem_singleton] at hv
+  obtain ⟨d, hd, rfl⟩ | rfl := hv
+  · exact hS.src_mem a.property b.property hp.isTrail.isReduced_toSerrePath (by simpa using hd)
+  · exact b.property
+
 /-- The automorphisms of a simple graph act on its Serre graph, through the vertices and the
 darts. -/
 def toSerreGraphAut : (G ≃g G) →* G.toSerreGraph.Aut where
@@ -351,5 +388,35 @@ theorem isAcyclic_of_forall_src_eq_le_eq (Γ : SerreGraph) {α : Type*} [LinearO
   · obtain ⟨e, rfl, rfl⟩ := hadj.mp hab
     obtain ⟨e', he', rfl⟩ := hadj.mp hac
     exact congrArg Γ.tgt (h e e' he'.symm hb (by rwa [he']))
+
+/-- **Trees among Serre graphs and among simple graphs.** A Serre graph is a tree exactly when it
+has no loop, a dart is determined by its two ends, and the simple support of its darts is a tree. -/
+theorem isTree_iff_isTree_supportGraph_univ (Γ : SerreGraph) :
+    Γ.IsTree ↔ (∀ e, Γ.src e ≠ Γ.tgt e) ∧
+      (∀ e f, Γ.src e = Γ.src f → Γ.tgt e = Γ.tgt f → e = f) ∧
+      (Γ.supportGraph Set.univ).IsTree := by
+  -- Without loops and parallel darts, the graph is the Serre graph of its simple support.
+  have key (h₁ : ∀ e, Γ.src e ≠ Γ.tgt e)
+      (h₂ : ∀ e f, Γ.src e = Γ.src f → Γ.tgt e = Γ.tgt f → e = f) :
+      Γ.IsTree ↔ (Γ.supportGraph Set.univ).IsTree := by
+    let G := Γ.supportGraph Set.univ
+    let f (e : Γ.E) : G.Dart :=
+      ⟨(Γ.src e, Γ.tgt e), supportGraph_adj_src_tgt (Set.mem_univ e) (h₁ e)⟩
+    have hf : Function.Bijective f := by
+      refine ⟨fun e e' h => h₂ e e' (congrArg (·.fst) h) (congrArg (·.snd) h), fun d => ?_⟩
+      obtain ⟨-, ⟨e, -, h, h'⟩ | ⟨e, -, h, h'⟩⟩ := (Γ.supportGraph_adj _ _ _).1 d.adj
+      · exact ⟨e, SimpleGraph.Dart.ext _ _ (Prod.ext h h')⟩
+      · exact ⟨Γ.rev e, SimpleGraph.Dart.ext _ _
+          (Prod.ext (by simpa [f] using h') (by simpa [f] using h))⟩
+    let φ : Γ.Iso G.toSerreGraph :=
+      { equivV := Equiv.refl _
+        equivE := Equiv.ofBijective f hf
+        map_src := fun _ => rfl
+        map_rev := fun e => SimpleGraph.Dart.ext _ _ (Prod.ext (by simp [f]) (by simp [f])) }
+    exact φ.isTree_iff.trans G.isTree_toSerreGraph_iff
+  refine ⟨fun h => ?_, fun ⟨h₁, h₂, h⟩ => (key h₁ h₂).2 h⟩
+  have h₁ := h.isAcyclic.src_ne_tgt
+  have h₂ := fun e f => h.isAcyclic.eq_of_src_eq_of_tgt_eq (e := e) (f := f)
+  exact ⟨h₁, h₂, (key h₁ h₂).1 h⟩
 
 end TauCeti.SerreGraph

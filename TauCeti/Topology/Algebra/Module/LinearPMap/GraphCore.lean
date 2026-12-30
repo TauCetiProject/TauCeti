@@ -13,7 +13,8 @@ import Mathlib.Topology.Sequences
 
 Mathlib's `LinearPMap.HasCore` is the canonical abstraction for graph cores:
 `A.HasCore S` means that restricting `A` to `S` and taking its closure
-recovers `A`. No second graph-core predicate is needed.
+recovers `A`. For `A ≤ B`, the domain of `A` is a core of `B` exactly when
+`A.closure = B` (`LinearPMap.hasCore_domain_iff_closure_eq`).
 
 A closed graph contains the limit of a domain-valued net whenever the vectors
 and their images both converge along a nontrivial filter. On first-countable spaces
@@ -198,5 +199,18 @@ theorem hasCore_zero_of_dense [T2Space F] {S : Submodule R E} (hS : Dense (S : S
     (0 : E →ₗ.[R] F).HasCore S := by
   convert hasCore_toPMap_top_of_dense (0 : E →L[R] F) hS
   exact ext rfl fun x _ _ ↦ by simp [LinearMap.toPMap_apply]
+
+/-- The domain of a restriction is a core exactly when its closure recovers the extension. -/
+theorem hasCore_domain_iff_closure_eq {A B : E →ₗ.[R] F} (hAB : A ≤ B) :
+    B.HasCore A.domain ↔ A.closure = B := by
+  constructor
+  · intro h
+    have hr : A = B.domRestrict A.domain := by
+      refine dExt (by rw [domRestrict_domain, inf_eq_left.mpr hAB.1]) ?_
+      intro x y hxy
+      exact (hAB.2 (y := ⟨x, hAB.1 x.property⟩) rfl).trans (domRestrict_apply hxy.symm).symm
+    exact (congrArg LinearPMap.closure hr).trans h.closure_eq
+  · intro h
+    exact h ▸ A.closureHasCore
 
 end LinearPMap

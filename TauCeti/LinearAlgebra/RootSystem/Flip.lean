@@ -60,6 +60,8 @@ construction of the Langlands dual group with its Galois action.
   the case of the Weyl group.
 * `RootPairing.Equiv.fixedSubmodule_weightMap_autFlip`: `autFlip P f` fixes exactly the coweights
   fixed by the coweight-space map of `f`.
+* `RootPairing.Equiv.coweightEquiv_symm_mem_fixedSubmodule_of_commute`: an automorphism commuting
+  with `σ` preserves the coweights fixed by `σ`.
 * `RootPairing.Equiv.autFlip_reflection` and `RootPairing.Equiv.autFlip_mem_weylGroup_iff`:
   `autFlip` sends reflections to reflections of the flipped pairing and identifies the Weyl groups
   of `P` and `P.flip`.
@@ -365,6 +367,16 @@ theorem fixedSubmodule_weightMap_autFlip (f : P.Aut) :
   ext y
   rw [LinearMap.mem_fixedSubmodule_iff, LinearMap.mem_fixedSubmodule_iff, ← weightEquiv_apply,
     weightEquiv_autFlip, LinearEquiv.symm_apply_eq, coweightEquiv_apply, eq_comm]
+
+/-- **An automorphism `g` commuting with `σ` preserves the coweights fixed by `σ`.** It acts on
+coweights by the inverse of `g.coweightEquiv`. -/
+theorem coweightEquiv_symm_mem_fixedSubmodule_of_commute {g σ : P.Aut} (hg : Commute g σ) {y : N}
+    (hy : y ∈ LinearMap.fixedSubmodule σ.coweightMap) :
+    g.coweightEquiv.symm y ∈ LinearMap.fixedSubmodule σ.coweightMap := by
+  have h := weightEquiv_comp_weightMap_of_commute (hg.map (autFlip P))
+  rw [← fixedSubmodule_weightMap_autFlip, LinearMap.mem_fixedSubmodule_iff] at hy ⊢
+  rw [← weightEquiv_autFlip]
+  simpa [hy] using (LinearMap.congr_fun h y).symm
 
 /-- `autFlip` sends the reflection in the root `αᵢ` to the reflection of the flipped pairing in
 its root `αᵢ^∨`. -/

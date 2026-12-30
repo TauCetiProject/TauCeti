@@ -8,10 +8,13 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Tower
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
-public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilinear
+public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilinear.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.Basic
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Tower
+import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 
 /-!
 # Weakly admissible pairs of a point and a cocharacter
@@ -34,12 +37,16 @@ weakly admissible locus in the flag variety of `l`.
 
 This file proves the formal properties of the condition. It does not change if `l` is conjugated by
 a point of its parabolic subgroup `P(l)`. So it depends only on the point that `l` defines in its
-flag variety. It is preserved by homomorphisms of groups. Two further properties are proved under
-the assumption that `σ` preserves `v`. The condition does not change if `b` is replaced by
-`g b σ(g)⁻¹` and `l` by its conjugate by `g`, for `g ∈ G(L)`. If `(b, l)` is weakly admissible, then
-`⟨χ, l⟩ = v(χ(b))` for each character `χ` of `G` over `E`, where `v` is written additively. This is
-the equality of the images of `b` and `l` that remains visible on characters over `E`, and so it is
-only a rational form of the equality of Kottwitz invariants.
+flag variety. It is preserved by homomorphisms of groups.
+
+The other properties are proved under the assumption that `σ` preserves `v`. The condition does not
+change if `b` is replaced by `g b σ(g)⁻¹` and `l` by its conjugate by `g`, for `g ∈ G(L)`. If
+`(b, l)` is weakly admissible, then `⟨χ, l⟩ = v(χ(b))` for each character `χ` of `G` over `E`, where
+`v` is written additively. This is the equality of the images of `b` and `l` that remains visible on
+characters over `E`, and so it is only a rational form of the equality of Kottwitz invariants. The
+Newton number of a representation is the valuation of its determinant character at `b`. So if these
+equalities hold for all characters over `E`, the Hodge number of every representation is its Newton
+number.
 
 ## Main definitions
 
@@ -47,13 +54,21 @@ only a rational form of the equality of Kottwitz invariants.
 
 ## Main results
 
+* `TauCeti.Comodule.newtonNumber_semilinearEndOfPoint`: the Newton number of the isocrystal of `b`
+  and a representation is the valuation of its determinant character at `b`.
 * `TauCeti.IsWeaklyAdmissiblePair.isWeaklyAdmissible`: the condition for every finite-dimensional
   representation, if `σ` preserves `v`. The definition uses only the representations on `E ^ n`.
 * `TauCeti.IsWeaklyAdmissiblePair.conj`, `TauCeti.isWeaklyAdmissiblePair_conj_iff`,
   `TauCeti.isWeaklyAdmissiblePair_conjCocharacter_iff_of_mem_parabolic`: invariance under
   conjugation.
 * `TauCeti.IsWeaklyAdmissiblePair.mapDomain`: functoriality in the group.
-* `TauCeti.IsWeaklyAdmissiblePair.eq_neg_log_of_groupLike`: the necessary condition on characters.
+* `TauCeti.IsWeaklyAdmissiblePair.eq_neg_log_of_groupLike`,
+  `TauCeti.IsWeaklyAdmissiblePair.apply_one_tmul_eq_T`: the necessary condition on characters, for
+  a given pairing `n` of `l` with `χ`, and as a formula for the value of `l` at `χ`.
+* `TauCeti.apply_one_tmul_eq_T_of_pow`: the condition for a character follows from the one for a
+  nonzero power.
+* `TauCeti.hodgeNumber_towerWeightFiltration_eq_newtonNumber`: under this condition the Hodge number
+  of every representation is its Newton number.
 
 ## References
 
@@ -71,6 +86,22 @@ open scoped TensorProduct WithZero
 attribute [local instance] Comodule.baseChange
 
 namespace TauCeti
+
+/-- **The Newton number is the valuation of the determinant.** Let `σ` preserve the valuation `v`
+and let `V` be a comodule with a finite basis `e`. The Newton number of the `σ`-semilinear map
+`b ∘ (σ ⊗ id)` of `L ⊗[E] V` is the additive valuation of the value at `b` of the determinant of the
+coefficient matrix of `V`. -/
+theorem Comodule.newtonNumber_semilinearEndOfPoint {E L H V ι : Type*} [CommRing E] [Field L]
+    [Algebra E L] [CommRing H] [Bialgebra E H] {v : Valuation L ℤᵐ⁰} {σ : L →ₐ[E] L}
+    (hv : ∀ x, v (σ x) = v x) [AddCommGroup V] [Module E V] [Module.Finite E V] [Comodule E H V]
+    [Fintype ι] [DecidableEq ι] (e : Basis ι E V) (b : WithConv (H →ₐ[E] L)) :
+    (semilinearEndOfPoint V σ b).newtonNumber v =
+      -WithZero.log (v (b.ofConv (coefficientMatrix (C := H) e).det)) := by
+  rw [LinearMap.newtonNumber_eq_neg_log (σ := (σ : L →+* L)) hv _ (e.baseChange L), AlgHom.map_det,
+    AlgHom.mapMatrix_apply, ← toMatrix_endOfPoint]
+  congr! 4
+  ext i j
+  simp [LinearMap.toMatrix_apply, Basis.toMatrix_apply]
 
 variable {E L K H : Type*} [Field E] [Field L] [Algebra E L] [Field K]
   [Algebra E K] [Algebra L K] [IsScalarTower E L K]
@@ -140,11 +171,9 @@ theorem eq_neg_log_of_groupLike (hv : ∀ x, v (σ x) = v x) (h : IsWeaklyAdmiss
     n = -WithZero.log (v (b.ofConv χ.val)) := by
   let _ : Comodule E H E := Comodule.groupLike χ
   let e : Basis Unit L (L ⊗[E] E) := (Basis.singleton Unit E).baseChange L
-  have he (j) : e j = 1 ⊗ₜ 1 := by simp [e]
-  have hFil : HasFiltrationType (l.towerWeightFiltration L E) fun _ : Unit ↦ n := by
-    rw [funext (l.towerWeightFiltration_eq_span e (w := fun _ ↦ n) fun j ↦ ?_)]
-    · exact (e.baseChange K).hasFiltrationType_span _
-    · rw [he, LinearMap.rTensor_tmul, l.mem_cocharacterWeightSpace, Comodule.baseChange_coact,
+  have hFil := l.hasFiltrationType_towerWeightFiltration (L := L) (w := fun _ ↦ n)
+    ((Basis.singleton Unit E).baseChange K) fun j ↦ by
+      rw [Basis.baseChange_apply, l.mem_cocharacterWeightSpace, Comodule.baseChange_coact,
         Comodule.baseChangeCoact_tmul, Comodule.groupLike_coact_apply]
       simp [hn]
   have hWA := (h.isWeaklyAdmissible hv E).hodgeNumber_eq
@@ -153,9 +182,47 @@ theorem eq_neg_log_of_groupLike (hv : ∀ x, v (σ x) = v x) (h : IsWeaklyAdmiss
     simp [Basis.toMatrix_apply, e, Comodule.endOfPoint_groupLike]
   simpa [Matrix.det_unique, hdet] using hWA
 
+/-- **The rational Kottwitz equality as a formula for `l (1 ⊗ χ)`.** Let `σ` preserve the valuation
+`v` and let `(b, l)` be weakly admissible. Then `l` maps every character `χ` over `E` to `T n`,
+where `n` is the additive valuation of `χ(b)`. -/
+theorem apply_one_tmul_eq_T (hv : ∀ x, v (σ x) = v x) (h : IsWeaklyAdmissiblePair v σ b l)
+    (χ : GroupLike E H) :
+    l (1 ⊗ₜ χ.val) = LaurentPolynomial.T (-WithZero.log (v (b.ofConv χ.val))) := by
+  obtain ⟨n, hn⟩ := l.exists_apply_groupLike_eq_T (groupLikeBaseChange χ)
+  rw [val_groupLikeBaseChange] at hn
+  rw [hn, ← h.eq_neg_log_of_groupLike hv χ hn]
+
 end IsWeaklyAdmissiblePair
 
+omit [Algebra L K] [IsScalarTower E L K] in
+/-- If the equality `⟨χ, l⟩ = v(χ(b))` holds for a nonzero power of a character, it holds for the
+character. -/
+theorem apply_one_tmul_eq_T_of_pow {χ : GroupLike E H} {n : ℕ} (hn : n ≠ 0)
+    (h : l (1 ⊗ₜ (χ ^ n).val) = .T (-WithZero.log (v (b.ofConv (χ ^ n).val)))) :
+    l (1 ⊗ₜ χ.val) = .T (-WithZero.log (v (b.ofConv χ.val))) := by
+  obtain ⟨m, hm⟩ := l.exists_apply_groupLike_eq_T (groupLikeBaseChange χ)
+  rw [val_groupLikeBaseChange] at hm
+  have hpow : (1 : K) ⊗ₜ[E] (χ ^ n).val = (1 ⊗ₜ χ.val) ^ n := by simp
+  rw [hpow, map_pow, hm, LaurentPolynomial.T_pow, GroupLike.val_pow, map_pow, map_pow,
+    WithZero.log_pow, nsmul_eq_mul, ← mul_neg] at h
+  have := AddMonoidAlgebra.single_left_injective one_ne_zero h
+  rw [hm, mul_left_cancel₀ (Nat.cast_ne_zero.2 hn) this]
+
 end Bialgebra
+
+/-- **The Hodge number is the Newton number under the rational Kottwitz equality.** Let `σ` preserve
+the valuation `v`. If `⟨χ, l⟩ = v(χ(b))` for the characters `χ` over `E`, the Hodge number of every
+representation is its Newton number, because both are read off from the determinant character. -/
+theorem hodgeNumber_towerWeightFiltration_eq_newtonNumber [CommRing H] [Bialgebra E H]
+    {v : Valuation L ℤᵐ⁰} {σ : L →ₐ[E] L} (hv : ∀ x, v (σ x) = v x) {b : WithConv (H →ₐ[E] L)}
+    {l : K ⊗[E] H →ₐc[K] LaurentPolynomial K}
+    (h : ∀ χ : GroupLike E H, l (1 ⊗ₜ χ.val) = .T (-WithZero.log (v (b.ofConv χ.val))))
+    (V : Type*) [AddCommGroup V] [Module E V] [FiniteDimensional E V] [Comodule E H V] :
+    hodgeNumber (l.towerWeightFiltration L V) =
+      (Comodule.semilinearEndOfPoint V σ b).newtonNumber v := by
+  rw [Comodule.newtonNumber_semilinearEndOfPoint hv (finBasis E V)]
+  exact l.hodgeNumber_towerWeightFiltration (finBasis E V)
+    (h ⟨_, Comodule.isGroupLikeElem_det_coefficientMatrix (finBasis E V)⟩)
 
 section HopfAlgebra
 

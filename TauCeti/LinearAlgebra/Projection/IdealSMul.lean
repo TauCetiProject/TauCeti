@@ -27,7 +27,7 @@ public section
 
 namespace LinearMap.IsProj
 
-variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {N : Submodule R M}
+variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] {N : Submodule R M}
   {f : M →ₗ[R] M}
 
 /-- The image `N` of a linear projection meets `I • M` in `I • N`, for every ideal `I`. -/

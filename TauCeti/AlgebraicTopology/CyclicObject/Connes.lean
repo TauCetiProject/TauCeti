@@ -96,6 +96,19 @@ lemma toCyclicObject_comp_forget :
     toCyclicObject C ⋙ CyclicObject.forget C = toSimplicial C :=
   rfl
 
+/-- The faces of the operator presentation are the action of those of the simplex category. -/
+lemma toCyclicObject_obj_toSimplicial_δ (X : ConnesCyclicObject C) {n : ℕ} (i : Fin (n + 2)) :
+    ((toCyclicObject C).obj X).toSimplicial.δ i =
+      X.map (fromSimplex.map (SimplexCategory.δ i)).op :=
+  SimplicialObject.δ_def _ i
+
+/-- The degeneracies of the operator presentation are the action of those of the simplex category.
+-/
+lemma toCyclicObject_obj_toSimplicial_σ (X : ConnesCyclicObject C) {n : ℕ} (i : Fin (n + 1)) :
+    ((toCyclicObject C).obj X).toSimplicial.σ i =
+      X.map (fromSimplex.map (SimplexCategory.σ i)).op :=
+  SimplicialObject.σ_def _ i
+
 /-- Passing to the operator presentation commutes with postcomposition. -/
 lemma toCyclicObject_comp_whiskering {D : Type u'} [Category.{v'} D] (F : C ⥤ D) :
     toCyclicObject C ⋙ (CyclicObject.whiskering C D).obj F =
@@ -328,5 +341,11 @@ instance : (CyclicObject.toConnesCyclicObject C).IsEquivalence :=
   (cyclicObjectEquivalence C).isEquivalence_inverse
 
 end ConnesCyclicObject
+
+/-- Colimits of cyclic objects are computed on the underlying simplicial objects. -/
+instance {J : Type*} [Category* J] [Limits.HasColimitsOfShape J C] :
+    Limits.PreservesColimitsOfShape J (CyclicObject.forget C) :=
+  Limits.preservesColimitsOfShape_of_natIso
+    (CyclicObject.toConnesCyclicObjectCompToSimplicialIso C)
 
 end TauCeti

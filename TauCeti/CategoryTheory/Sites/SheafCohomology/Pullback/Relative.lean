@@ -296,3 +296,42 @@ lemma coe_relativeExtZeroEquiv_pullback_sheafPullback (x : G.relativeH' i 0) :
   exact h
 
 end CategoryTheory.Sheaf.relativeH'
+
+namespace CategoryTheory.Functor
+
+open TauCeti.CategoryTheory
+
+variable {C : Type u₁} [Category.{v} C] {J : GrothendieckTopology C}
+  {D : Type u₂} [Category.{v} D] {K : GrothendieckTopology D}
+  [HasSheafify J AddCommGrpCat.{v}] [HasSheafify K AddCommGrpCat.{v}]
+
+/-- On sections vanishing along a morphism, the comparison of relative free sheaves followed
+by inverse image of a sheaf morphism is the adjunction unit followed by restriction. -/
+lemma coe_relativeHomEquiv_relativeFreeYonedaSheafToPullback_comp_map
+    (u : C ⥤ D) [u.IsContinuous J K]
+    [(u.sheafPushforwardContinuous AddCommGrpCat.{v} J K).IsRightAdjoint]
+    (G : Sheaf J AddCommGrpCat.{v})
+    {U V : C} (i : U ⟶ V) {U' V' : D} (i' : U' ⟶ V')
+    (a : U' ⟶ u.obj U) (b : V' ⟶ u.obj V) (w : i' ≫ b = a ≫ u.map i)
+    (g : relativeFreeYonedaSheaf J i ⟶ G) :
+    ((freeYonedaSheafSections K).relativeHomEquiv i' _
+        (relativeFreeYonedaSheafToPullback (u.sheafPullback AddCommGrpCat.{v} J K)
+          (u.freeYonedaSheafToSheafPullback J K) i i' a b w ≫
+            (u.sheafPullback AddCommGrpCat.{v} J K).map g) :
+        ((u.sheafPullback AddCommGrpCat.{v} J K).obj G).obj.obj (op V')) =
+      ((u.sheafPullback AddCommGrpCat.{v} J K).obj G).obj.map b.op
+        (((u.sheafAdjunctionContinuous AddCommGrpCat.{v} J K).unit.app G).hom.app (op V)
+          ((freeYonedaSheafSections J).relativeHomEquiv i G g : G.obj.obj (op V))) := by
+  rw [FreeSheafSections.coe_relativeHomEquiv_apply,
+    FreeSheafSections.coe_relativeHomEquiv_apply,
+    cokernel_π_relativeFreeYonedaSheafToPullback_assoc, ← Functor.map_comp,
+    freeYonedaSheafSections_equiv, freeYonedaSheafSections_equiv,
+    freeYonedaSheafSectionsEquiv_naturality_left,
+    freeYonedaSheafSectionsEquiv_naturality_right]
+  -- The unit is valued in `u_* u^* G` over `V`, whereas the restricted section is in
+  -- `u^* G` over `u(V)`; `erw` unfolds evaluation of the continuous pushforward.
+  erw [Functor.freeYonedaSheafSectionsEquiv_freeYonedaSheafToSheafPullback_app,
+    Functor.sheafAdjunctionContinuous_unit_app_hom_app_freeYonedaSheafSectionsEquiv J K u
+      (cokernel.π _ ≫ g)]
+
+end CategoryTheory.Functor

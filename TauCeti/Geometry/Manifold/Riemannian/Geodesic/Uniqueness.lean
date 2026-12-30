@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Reparametrization
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Smoothness
+import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Maximal
 
 /-!
@@ -18,6 +20,9 @@ by hand. Only a C² metric on a C³ manifold is required for uniqueness, and the
 have boundary.
 When both curves are differentiable at the initial parameter, equality of their actual
 velocity lifts also suffices, including at the left endpoint of a closed interval.
+Two geodesics with the same initial data on parameter sets with preconnected overlap, for
+instance on intervals `[0, T]` and `[0, T']`, have the same position and velocity at every common
+time, the velocities being one-sided at the endpoints.
 
 ## References
 
@@ -95,6 +100,43 @@ theorem IsGeodesicCurveOn.eqOn_Icc_of_curveVelocityLift_left_eq
   · exact hγ.eqOn_of_curveVelocityLift_eq hδ isPreconnected_Icc (left_mem_Icc.mpr hab)
       hγdiff hδdiff heq
   · simp only [Icc_eq_empty hab, eqOn_empty]
+
+/-- Geodesics with the same initial data on parameter sets `s` and `u` have the same position and
+velocity at every common parameter, each velocity taken within its own parameter set, provided
+the overlap `s ∩ u` is preconnected. -/
+theorem IsGeodesicCurveOnFrom.curveVelocityLiftWithin_eqOn_inter {u : Set ℝ} {p : M}
+    {v : TangentSpace I p} (hγ : IsGeodesicCurveOnFrom I γ s p v)
+    (hδ : IsGeodesicCurveOnFrom I δ u p v) (hpre : IsPreconnected (s ∩ u)) :
+    EqOn (curveVelocityLiftWithin I γ s) (curveVelocityLiftWithin I δ u) (s ∩ u) := by
+  intro t ht
+  have h0 : (0 : ℝ) ∈ s ∩ u := ⟨hγ.zero_mem, hδ.zero_mem⟩
+  rcases eq_or_ne t 0 with rfl | ht0
+  · rw [curveVelocityLiftWithin_apply, curveVelocityLiftWithin_apply, hγ.initial_eq,
+      hδ.initial_eq]
+  -- The overlap is an interval containing `0 ≠ t`, so it has unique derivatives.
+  have huniq : UniqueDiffOn ℝ (s ∩ u) := hpre.uniqueDiffOn h0 ht ht0.symm
+  have hγm := hγ.mono huniq inter_subset_left h0
+  have hδm := hδ.mono huniq inter_subset_right h0
+  have key := hγm.isGeodesicCurveOn.curveVelocityLiftWithin_eqOn hδm.isGeodesicCurveOn hpre h0
+    (by rw [curveVelocityLiftWithin_apply, curveVelocityLiftWithin_apply, hγm.initial_eq,
+      hδm.initial_eq]) ht
+  rwa [curveVelocityLiftWithin_apply, curveVelocityLiftWithin_apply,
+    curveVelocityWithin_subset inter_subset_left (huniq t ht)
+      (hγ.isGeodesicCurveOn.mdifferentiableOn t ht.1),
+    curveVelocityWithin_subset inter_subset_right (huniq t ht)
+      (hδ.isGeodesicCurveOn.mdifferentiableOn t ht.2),
+    ← curveVelocityLiftWithin_apply, ← curveVelocityLiftWithin_apply] at key
+
+/-- Geodesics with the same initial data on `[0, T]` and on `[0, T']` have the same position and
+velocity at every common time `t`, each velocity taken within its own interval, so one-sided at
+`t = T` or `t = T'`. -/
+theorem IsGeodesicCurveOnFrom.curveVelocityLiftWithin_Icc_eq {p : M} {v : TangentSpace I p}
+    {T T' t : ℝ} (hγ : IsGeodesicCurveOnFrom I γ (Icc 0 T) p v)
+    (hδ : IsGeodesicCurveOnFrom I δ (Icc 0 T') p v) (ht : t ∈ Icc 0 T) (ht' : t ≤ T') :
+    curveVelocityLiftWithin I γ (Icc 0 T) t = curveVelocityLiftWithin I δ (Icc 0 T') t := by
+  have hinter : Icc (0 : ℝ) T ∩ Icc 0 T' = Icc 0 (min T T') := by
+    rw [Icc_inter_Icc, max_self]
+  exact hγ.curveVelocityLiftWithin_eqOn_inter hδ (hinter ▸ isPreconnected_Icc) ⟨ht, ht.1, ht'⟩
 
 end FiniteRegularity
 

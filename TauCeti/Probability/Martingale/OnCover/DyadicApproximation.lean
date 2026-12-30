@@ -18,10 +18,12 @@ martingale on a cover with terminal value in `Lᵖ`, `1 ≤ p < ∞`, can be app
 many times by a martingale on dyadic levels for a normalized restriction of the measure. The
 supporting set is measurable at time zero and has positive finite measure. The approximation
 errors are measured in the original `Lᵖ(μ)`, after extending the new process by zero off this
-set. A zero initial value is preserved.
+set. A zero initial value is preserved, and the dyadic levels increase strictly, even up to null
+sets.
 
 This combines localization and simple approximation with approximation on divisible probability
-spaces. It supplies dyadic martingales to which finite binary sampling applies. The approximating
+spaces. It supplies dyadic martingales to which finite binary sampling applies, at strictly
+increasing generations since the levels are strictly increasing. The approximating
 filtration may differ from the original filtration: atomless levels are obtained by adjoining
 independent information before the dyadic approximation.
 
@@ -46,8 +48,9 @@ variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
 σ-finite initial filtration level, a martingale on a cover with terminal value in `Lᵖ`,
 `1 ≤ p < ∞`, is approximated up to any finite horizon by a martingale on dyadic levels for the
 normalized restriction to an initial event of positive finite measure. Each approximating level
-takes finitely many values. Errors are measured in the original measure after extension by zero,
-and a zero initial value is preserved for the normalized restriction. -/
+takes finitely many values, and up to the horizon the dyadic levels increase strictly, even up to
+null sets. Errors are measured in the original measure after extension by zero, and a zero initial
+value is preserved for the normalized restriction. -/
 theorem exists_dyadic_martingale_restrict_eLpNorm_sub_lt
     (hf : MartingaleOnCover f ℱ μ) [SigmaFinite (μ.trim (ℱ.le 0))] [NoAtoms μ] (hμ : μ ≠ 0)
     {n : ℕ} {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ∞) (hn : MemLp (f n) p μ)
@@ -56,6 +59,7 @@ theorem exists_dyadic_martingale_restrict_eLpNorm_sub_lt
       0 < μ s ∧ μ s < ∞ ∧ Martingale g G ((μ s)⁻¹ • μ.restrict s) ∧
       (∀ j ≤ n, DyadicLevel ((μ s)⁻¹ • μ.restrict s) (G j) ∧ (range (g j)).Finite ∧
         eLpNorm (f j - s.indicator (g j)) p μ < ε) ∧
+      (∀ j < n, ¬ G (j + 1) ≤ eventuallyMeasurableSpace (G j) (ae ((μ s)⁻¹ • μ.restrict s))) ∧
       (f 0 =ᵐ[μ] 0 → g 0 =ᵐ[(μ s)⁻¹ • μ.restrict s] 0) := by
   have hL (j : ℕ) (hj : j ≤ n) : MemLp (f j) p μ := by
     have : SigmaFinite (μ.trim (ℱ.le j)) :=
@@ -72,13 +76,13 @@ theorem exists_dyadic_martingale_restrict_eLpNorm_sub_lt
   let a := (μ s) ^ (1 / p).toReal
   have hatop : a ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg hfin.ne
   have hδ : 0 < ε / 2 / a := ENNReal.div_pos (ENNReal.half_pos hε).ne' hatop
-  obtain ⟨G, g, hg, hG, hg0⟩ := hu.exists_dyadic_martingale_eLpNorm_sub_lt
+  obtain ⟨G, g, hg, hG, hstrict, hg0⟩ := hu.exists_dyadic_martingale_eLpNorm_sub_lt
     (fun j _ A hA t ht ↦ by
       have := hat j
       exact NoAtoms.exists_measurable_subset_measure_eq_trim (F.le j) hA ht)
     (fun j _ ↦ (hur j).1) hp' hδ
   refine ⟨s, G, g, hs, hpos, hfin, hg, fun j hj ↦ ⟨(hG j hj).2.1, (hG j hj).2.2.1, ?_⟩,
-    fun h ↦ hg0 (by rw [hu0 h])⟩
+    hstrict, fun h ↦ hg0 (by rw [hu0 h])⟩
   have heq : u j - s.indicator (g j) = s.indicator (u j - g j) := by
     ext ω
     by_cases hω : ω ∈ s <;> simp [hω, (hur j).2]

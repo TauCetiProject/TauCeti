@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.Relative
 public import TauCeti.Topology.Sheaves.Flasque.Basic
 public import TauCeti.Topology.Sheaves.Stalks.Support
 import Mathlib.Algebra.Category.Grp.FilteredColimits
+import TauCeti.LinearAlgebra.Exact
 
 /-!
 # Sheaf cohomology with closed supports
@@ -37,7 +38,9 @@ supports
 
 `⋯ ⟶ H_Zⁿ(W, F) ⟶ H_Sⁿ(W, F) ⟶ H_Sⁿ(W ∖ Z, F) ⟶ H_Zⁿ⁺¹(W, F) ⟶ ⋯`,
 
-whose first map enlarges the support and whose second map is restriction to `W ∖ Z`.
+whose first map enlarges the support and whose second map is restriction to `W ∖ Z`. When
+`H_Zⁿ(W, F)` and `H_Zⁿ⁺¹(W, F)` vanish, restriction is an isomorphism
+`H_Sⁿ(W, F) ≃+ H_Sⁿ(W ∖ Z, F)`.
 
 For opens `W' ≤ W`, the inclusion of pairs `(W', W' ∖ S) ⟶ (W, W ∖ S)` induces restriction maps
 `H_Sⁿ(W, F) ⟶ H_Sⁿ(W', F)`, which make `W ↦ H_Sⁿ(W, F)` a presheaf; sheafifying it gives the local
@@ -84,14 +87,21 @@ over `W'` supported in `S` glues with zero on `W ∖ S` to a unique section over
   relative free sheaves `ℤ_{W, W ∖ S}`;
 * `CategoryTheory.Sheaf.supportedHExcisionEquiv`: excision `H_Sⁿ(W, F) ≃+ H_Sⁿ(W', F)` when
   `S ∩ W ⊆ W'`;
+* `CategoryTheory.Sheaf.supportedHRestrictEquiv`: the restriction isomorphism when the
+  adjacent cohomology groups supported in `Z` vanish.
 * `CategoryTheory.Sheaf.supportedHMap` and `CategoryTheory.Sheaf.supportedHδ`: for `Z ≤ S`, the map
   `H_Zⁿ(W, F) ⟶ H_Sⁿ(W, F)` and the connecting map `H_Sⁿ(W ∖ Z, F) ⟶ H_Zⁿ⁺¹(W, F)` of the long
   exact sequence of supports, whose exactness is
   `CategoryTheory.Sheaf.exact_supportedHMap_supportedHRestrict`,
   `CategoryTheory.Sheaf.exact_supportedHRestrict_supportedHδ` and
   `CategoryTheory.Sheaf.exact_supportedHδ_supportedHMap`.
+* `CategoryTheory.Sheaf.subsingleton_supportedH_of_finite_filtration`: vanishing on the layers
+  and at the endpoint implies vanishing for each stage of a finite closed filtration.
 
 ## References
+
+* S. Bloch and A. Ogus, *Gersten’s conjecture and the homology of schemes*, Lemma (2.1.2).
+* [Finite filtration vanishing](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/Support/FiniteFiltrationVanishing.lean).
 
 * A. Grothendieck, *Local cohomology*, Lecture Notes in Mathematics 41, §1.
 * R. Hartshorne, *Algebraic Geometry*, Exercises III.2.3–2.4.
@@ -468,6 +478,57 @@ theorem exact_supportedHδ_supportedHMap (hZS : Z ≤ S) (W : Opens X) {n₀ n�
     (supportedHTripleEquiv F hZS W n₁) rfl (map_triple_eq_supportedHMap F hZS W n₁)
     (RelativeExt.exact_tripleδ_map (freeYonedaSheafFunctor _) F (S.complInclusion (W ⊓ Z.compl))
       (Z.complInclusion W) h)
+
+/-- Removing a closed subset `Z ≤ S` does not change cohomology supported in `S` when
+cohomology supported in `Z` vanishes in degrees `n` and `n+1`. -/
+theorem supportedHRestrict_bijective (hZS : Z ≤ S) (W : Opens X) (n : ℕ)
+    [Subsingleton (F.supportedH Z W n)] [Subsingleton (F.supportedH Z W (1 + n))] :
+    Function.Bijective (F.supportedHRestrict S (inf_le_left : W ⊓ Z.compl ≤ W) n) := by
+  constructor
+  · refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
+    obtain ⟨z, hz⟩ := (F.exact_supportedHMap_supportedHRestrict hZS W n x).1 hx
+    rw [Subsingleton.elim z 0, map_zero] at hz
+    exact hz.symm
+  · intro x
+    exact (F.exact_supportedHRestrict_supportedHδ hZS W rfl x).1 (Subsingleton.elim _ _)
+
+/-- The canonical restriction isomorphism after removing a closed subset with vanishing
+cohomology in the two adjacent degrees. -/
+noncomputable def supportedHRestrictEquiv (hZS : Z ≤ S) (W : Opens X) (n : ℕ)
+    [Subsingleton (F.supportedH Z W n)] [Subsingleton (F.supportedH Z W (1 + n))] :
+    F.supportedH S W n ≃+ F.supportedH S (W ⊓ Z.compl) n :=
+  AddEquiv.ofBijective _ (F.supportedHRestrict_bijective hZS W n)
+
+@[simp]
+lemma supportedHRestrictEquiv_apply (hZS : Z ≤ S) (W : Opens X) (n : ℕ)
+    [Subsingleton (F.supportedH Z W n)] [Subsingleton (F.supportedH Z W (1 + n))]
+    (x : F.supportedH S W n) :
+    F.supportedHRestrictEquiv hZS W n x = F.supportedHRestrict S inf_le_left n x :=
+  (rfl)
+
+/-- Vanishing for the smaller support and on its complement implies vanishing for the larger
+support. -/
+theorem subsingleton_supportedH_of_le (hZS : Z ≤ S) (W : Opens X) (n : ℕ)
+    [Subsingleton (F.supportedH Z W n)]
+    [Subsingleton (F.supportedH S (W ⊓ Z.compl) n)] :
+    Subsingleton (F.supportedH S W n) :=
+  TauCeti.subsingleton_of_exact (F.exact_supportedHMap_supportedHRestrict hZS W n)
+
+/-- Let S 0 ≥ ⋯ ≥ S N be a finite decreasing filtration by closed subsets. If the supported
+cohomology in degree n vanishes at the endpoint and on every successive open layer, it vanishes
+with each support S k on W for k ≤ N. Compare Bloch–Ogus, Lemma (2.1.2). -/
+theorem subsingleton_supportedH_of_finite_filtration
+    (S : ℕ → Closeds X) (N : ℕ) (hS : ∀ k < N, S (k + 1) ≤ S k)
+    (W : Opens X) (n : ℕ) (hN : Subsingleton (F.supportedH (S N) W n))
+    (hlayer : ∀ k < N, Subsingleton (F.supportedH (S k) (W ⊓ (S (k + 1)).compl) n))
+    (k : ℕ) (hk : k ≤ N) : Subsingleton (F.supportedH (S k) W n) := by
+  induction hk using Nat.decreasingInduction with
+  | self => exact hN
+  | of_succ k hk ih =>
+      have : Subsingleton (F.supportedH (S (k + 1)) W n) := ih
+      have : Subsingleton (F.supportedH (S k) (W ⊓ (S (k + 1)).compl) n) := hlayer k hk
+      exact F.subsingleton_supportedH_of_le (hS k hk) W n
+
 
 end supportSequence
 

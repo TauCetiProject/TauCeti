@@ -10,8 +10,11 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 public import TauCeti.Analysis.Complex.SingularityAnalysis.DeltaDomain
+public import Mathlib.RingTheory.Polynomial.Pochhammer
 
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.Complex.CauchyIntegral
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Complex.HolomorphicFunctions.NormalFamilies
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
@@ -55,6 +58,8 @@ Those statements were adapted from the lean-DLMF project
 * `TauCeti.deriv_isBigO_of_isBigO`, `TauCeti.deriv_isLittleO_of_isLittleO`: singular
   differentiation with `O` and with `o`.
 * `TauCeti.iteratedDeriv_isBigO_of_isBigO`: the `r`-th derivative.
+* `TauCeti.iteratedDeriv_sub_sum_isBigO_of_sub_sum_isBigO`: termwise differentiation of a finite
+  singular expansion with a power remainder.
 
 ## References
 
@@ -210,5 +215,52 @@ theorem iteratedDeriv_isBigO_of_isBigO [CompleteSpace E] (hφφ' : φ < φ') (hR
     convert h using 3
     push_cast
     ring
+
+/-- **Termwise singular differentiation** (Flajolet–Sedgewick, Theorem VI.8).
+Differentiate a finite expansion in complex powers of `1 - z` on any narrower Δ-domain
+of positive angle. Each derivative lowers the remainder exponent by one. The coefficients
+may lie in a complex Banach space, and the exponents need not be distinct or ordered. -/
+theorem iteratedDeriv_sub_sum_isBigO_of_sub_sum_isBigO [CompleteSpace E]
+    {ι : Type*} {s : Finset ι} {a : ι → ℂ} {c : ι → E} {f : ℂ → E}
+    (hφφ' : φ < φ') (hφ' : 0 < φ') (hR : 1 < R)
+    (hf : DifferentiableOn ℂ f (deltaDomain φ R))
+    (hO : (fun z : ℂ ↦ f z - ∑ i ∈ s, (1 - z) ^ a i • c i)
+      =O[𝓝[deltaDomain φ R] 1] fun z ↦ ‖1 - z‖ ^ A) (r : ℕ) :
+    (fun z : ℂ ↦ iteratedDeriv r f z - ∑ i ∈ s,
+      ((-1 : ℂ) ^ r * (descPochhammer ℂ r).eval (a i) * (1 - z) ^ (a i - r)) • c i)
+      =O[𝓝[deltaDomain φ' R] 1] fun z ↦ ‖1 - z‖ ^ (A - r) := by
+  -- Remove the branch cut even when the initial angle is negative.
+  have hsub := deltaDomain_subset_deltaDomain (le_max_left φ 0) (le_refl R)
+  have hopen := isOpen_deltaDomain (max φ 0) R
+  let M (n : ℕ) (z : ℂ) := ∑ i ∈ s,
+    ((-1 : ℂ) ^ n * (descPochhammer ℂ n).eval (a i) * (1 - z) ^ (a i - n)) • c i
+  have hzero : (fun z : ℂ ↦ f z - ∑ i ∈ s, (1 - z) ^ a i • c i) = f - M 0 := by
+    funext z
+    simp [M]
+  have hd (n : ℕ) {z : ℂ} (hz : z ∈ deltaDomain (max φ 0) R) :
+      HasDerivAt (M n) (M (n + 1) z) z := by
+    have hs := one_sub_mem_slitPlane_of_mem_deltaDomain (le_max_right φ 0) hz
+    unfold M
+    refine HasDerivAt.fun_sum fun i _ ↦ ?_
+    have hp := ((hasDerivAt_id' z).const_sub 1).cpow_const (c := a i - n) hs
+    refine ((hp.const_mul ((-1 : ℂ) ^ n * (descPochhammer ℂ n).eval (a i))).smul_const
+      (c i)).congr_deriv ?_
+    rw [descPochhammer_succ_eval, pow_succ, Nat.cast_succ, sub_add_eq_sub_sub]
+    congr 1
+    ring
+  have hsum : DifferentiableOn ℂ (M 0) (deltaDomain (max φ 0) R) :=
+    fun _ hz ↦ (hd 0 hz).differentiableAt.differentiableWithinAt
+  have hmodel := iteratedDeriv_eqOn_of_derivative_tower (F := M) (n := r) hopen
+    (fun k _ _ hz ↦ hd k hz)
+  have hangle := max_lt hφφ' hφ'
+  rw [hzero] at hO
+  have hb := iteratedDeriv_isBigO_of_isBigO hangle hR ((hf.mono hsub).sub hsum)
+    (hO.mono (nhdsWithin_mono _ hsub)) r
+  refine hb.congr' ?_ EventuallyEq.rfl
+  filter_upwards [self_mem_nhdsWithin] with z hz
+  have hz' := deltaDomain_subset_deltaDomain hangle.le (le_refl R) hz
+  have hmem := hopen.mem_nhds hz'
+  rw [iteratedDeriv_sub (((hf.mono hsub).contDiffOn hopen).contDiffAt hmem)
+    ((hsum.contDiffOn hopen).contDiffAt hmem), hmodel hz']
 
 end TauCeti
