@@ -56,7 +56,7 @@ def tupleCharacter {n : ℕ} (δ : Fin n → Γ) :
 
 /-- The tuple character evaluates any cocycle invariant through the canonical map. -/
 @[simp low]
-theorem tupleCharacter_cocycleInvariants {n : ℕ} (δ : Fin n → Γ)
+theorem tupleCharacter_cocycleInvariantsEquiv {n : ℕ} (δ : Fin n → Γ)
     (F : cocycleInvariants 𝐏[k, H] φ hφ (η.comp (FreeGroup.lift δ))) :
     letI := (tupleAction φ hφ (η.comp (FreeGroup.lift δ))).toComoduleAlgebra
     tupleCharacter φ hφ χ δ
@@ -71,14 +71,15 @@ theorem tupleCharacter_cocycleInvariants {n : ℕ} (δ : Fin n → Γ)
 
 /-- The character on the quotient sends an invariant to its value under `χ` at `δ`. -/
 @[simp]
-theorem tupleCharacter_apply {n : ℕ} (δ : Fin n → Γ) (f : invariants 𝐏[k, H] φ hφ n) :
+theorem tupleCharacter_cocycleInvariantsEquiv_toCocycleInvariants {n : ℕ} (δ : Fin n → Γ)
+    (f : invariants 𝐏[k, H] φ hφ n) :
     letI := (tupleAction φ hφ (η.comp (FreeGroup.lift δ))).toComoduleAlgebra
     tupleCharacter φ hφ χ δ
       (cocycleInvariantsEquiv 𝐏[k, H] φ hφ (𝟙 _) (fun _ ↦ Function.surjective_id) _
         (cocycleCorepresentableBy φ hφ (η.comp (FreeGroup.lift δ)))
         (toCocycleInvariants 𝐏[k, H] φ hφ (η.comp (FreeGroup.lift δ)) f)) =
       χ (ι 𝐏[k, H] φ hφ η δ f) := by
-  rw [tupleCharacter_cocycleInvariants]
+  rw [tupleCharacter_cocycleInvariantsEquiv]
   apply congrArg χ
   rw [ιCocycle_toCocycleInvariants, FreeGroup.lift_comp_of]
 
@@ -114,11 +115,13 @@ theorem tupleEval_comp_val_eq_iff {S : CommAlgCat.{u} k}
     exact (congrArg (fun l : FreeGroup (Fin n) →* _ ↦ l ∘ FreeGroup.of) ht).trans
       (FreeGroup.lift_comp_of _)
   refine ⟨fun h f ↦ (hx f).symm.trans
-      ((AlgHom.congr_fun h _).trans (tupleCharacter_apply φ hφ χ δ f)),
+      ((AlgHom.congr_fun h _).trans
+        (tupleCharacter_cocycleInvariantsEquiv_toCocycleInvariants φ hφ χ δ f)),
     fun h ↦ AlgHom.ext fun a ↦ ?_⟩
   obtain ⟨F, rfl⟩ := e.surjective a
   obtain ⟨f, rfl⟩ := toCocycleInvariants_surjective 𝐏[k, H] φ hφ θ F
-  exact (hx f).trans ((h f).trans (tupleCharacter_apply φ hφ χ δ f).symm)
+  exact (hx f).trans ((h f).trans
+    (tupleCharacter_cocycleInvariantsEquiv_toCocycleInvariants φ hφ χ δ f).symm)
 
 /-- Substituting words in a tuple commutes with the tuple character. -/
 theorem tupleCharacter_comp_coinvariantsRestrictHom {n m : ℕ} (δ : Fin n → Γ) (ε : Fin m → Γ)
@@ -155,7 +158,7 @@ theorem tupleCharacter_comp_coinvariantsRestrictHom {n m : ℕ} (δ : Fin n → 
   change tupleCharacter φ hφ χ ε (ρ (e F)) = tupleCharacter φ hφ χ δ (e F)
   rw [hm]
   -- The local equivalences e and e′ abbreviate the two cocycleInvariantsEquiv maps.
-  erw [tupleCharacter_cocycleInvariants, tupleCharacter_cocycleInvariants]
+  erw [tupleCharacter_cocycleInvariantsEquiv, tupleCharacter_cocycleInvariantsEquiv]
   exact congrArg χ (ιCocycle_cocycleInvariantsMap 𝐏[k, H] φ hφ η f hl F)
 
 /-- The tuple character respects restriction along a map of coordinates. -/

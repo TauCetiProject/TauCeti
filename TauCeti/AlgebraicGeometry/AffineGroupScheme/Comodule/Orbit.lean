@@ -187,7 +187,8 @@ theorem hasClosedOrbit_iff {q : A →ₐ[R] R} :
 theorem _root_.WithConv.hasClosedOrbit_pointAct_iff {q : A →ₐ[R] R} (g : WithConv (H →ₐ[R] R)) :
     HasClosedOrbit H (q.pointAct g) ↔ HasClosedOrbit H q := by
   rw [hasClosedOrbit_iff, hasClosedOrbit_iff, ← g.toGroupSection_inv_smul_toSection]
-  -- Use the group scheme structure on the affine spectrum of the bialgebra.
+  -- By definition, `hopfSpec` has underlying scheme `Spec H`. Both sides use its
+  -- group inverse and the action given by `specModObj`.
   exact iff_of_eq (congrArg IsClosed (SchemeAction.orbit_smul 𝐆[R, H] g.toGroupSection⁻¹
     q.toSection))
 

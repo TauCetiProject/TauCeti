@@ -114,7 +114,10 @@ theorem tupleAction_act_tupleEval [Fintype ι] (θ : FreeGroup ι →* Q)
   have e₂ := congrArg CommAlgCat.Hom.hom ((congrArg
     ((cocycleCorepresentableBy φ hφ θ).homEquiv (Y := S)).symm h').trans
       (cocycleCorepresentableBy_homEquiv_symm_ofFreeGroup φ hφ θ S _))
-  exact (congrArg (fun p ↦ (tupleAction φ hφ θ).act p g) e₁).symm.trans (h.trans e₂)
+  rw [NatTrans.id_app, GrpCat.hom_id, MonoidHom.id_apply] at h
+  rw [CommAlgCat.hom_ofHom] at e₁ e₂
+  rw [tupleAction, ← e₁, ← e₂]
+  exact h
 
 /-- Reindexing tuple coordinates is restriction of free cocycles along the induced map. -/
 theorem fiberwiseMul_eq_comapHom [Finite ι] [Fintype κ] (g : κ → ι) {θ : FreeGroup κ →* Q}

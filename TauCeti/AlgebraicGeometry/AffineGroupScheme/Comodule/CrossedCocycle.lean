@@ -140,6 +140,8 @@ theorem toUnit_comp_smul {c : CrossedCocycle ((φ (.of k k)).comp θ)}
   let p := ((e.homEquiv (Y := .of k k)).symm c).hom
   have hx' : x = p.toSection :=
     (cancel_epi (toUnit 𝐗[k, k])).1 (hx.trans p.toUnit_comp_toSection.symm)
+  -- The underlying scheme of `hopfSpec` is `Spec H` over `Spec k` by definition.
+  -- Its sections have the same group law and `specModObj` action used in `hact` below.
   have hg' : g = (toConv u).toGroupSection :=
     (cancel_epi (toUnit 𝐗[k, k])).1 (hg.trans (toConv u).toUnit_comp_toGroupSection.symm)
   have hν : ((ν.app (.of k k)).hom (toConv u)⁻¹)⁻¹ = (ν.app (.of k k)).hom (toConv u) :=
@@ -150,7 +152,6 @@ theorem toUnit_comp_smul {c : CrossedCocycle ((φ (.of k k)).comp θ)}
     rw [ComoduleAlgebra.NaturalAction.pointAct_toComoduleAlgebra]
     exact (gaugeAction_act_homEquiv_symm N φ hφ ν θ e c (toConv u)⁻¹).trans
       (congrArg (fun n : N.obj (.of k k) ↦ ((e.homEquiv (Y := .of k k)).symm (n • c)).hom) hν)
-  -- Identify the bialgebra section with the section of the underlying scheme of hopfSpec.
   have hact : g • x = (p.pointAct (toConv u)⁻¹).toSection := by
     rw [hx', hg']
     exact (toConv u).toGroupSection_smul_toSection p
@@ -409,7 +410,8 @@ theorem hasClosedGaugeOrbit_smul_iff (u : WithConv (H →ₐ[k] k))
     obtain ⟨A, e, x, hx, h⟩ := h
     let := (gaugeAction _ φ hφ ν θ e).toComoduleAlgebra
     refine (hasClosedGaugeOrbit_iff N φ hφ ν e (toUnit_comp_smul N φ hφ ν e hx hg)).2 ?_
-    -- Specify the acting group because the section targets its underlying affine scheme.
+    -- The group scheme `hopfSpec` has underlying scheme `Spec H` by definition.
+    -- Its group law and `specModObj` action are the ones used for `u.toGroupSection`.
     exact (congrArg IsClosed (SchemeAction.orbit_smul 𝐆[k, H] u.toGroupSection x)).mpr h
   refine ⟨fun h ↦ ?_, key u⟩
   have hu : (ν.app (.of k k)).hom u⁻¹ • (ν.app (.of k k)).hom u • c = c :=
@@ -468,7 +470,9 @@ theorem HasClosedGaugeOrbit.of_forall_smul_eq {Δ : Type w} [Monoid Δ] {Δ' : T
   refine SchemeAction.isClosed_orbit_of_forall_smul_eq 𝐆[k, H] m x' ?_ fun g hg ↦ ?_
   · rw [hm]
     exact (hasClosedGaugeOrbit_iff N φ hφ ν e hx).1 h
-  · obtain ⟨u, rfl⟩ := (WithConv.toGroupSection_bijective (R := k) (H := H)).2 g
+  · -- The underlying scheme of `hopfSpec` is `Spec H` by definition. Thus `g` is a
+    -- section of this spectrum with the same group law and `specModObj` action.
+    obtain ⟨u, rfl⟩ := (WithConv.toGroupSection_bijective (R := k) (H := H)).2 g
     have hu := u.toUnit_comp_toGroupSection
     rw [hm, smul_eq_iff_smul_eq N φ hφ ν e hx hx hu] at hg
     exact (smul_eq_iff_smul_eq N φ hφ ν e' hx' hx' hu).2 (hstab _ hg)

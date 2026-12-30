@@ -109,6 +109,8 @@ theorem HasClosedOrbit.exists_pointAct_eq (hH : Bialgebra.IsGeometricallyReducti
       ((AlgHom.projection_toSection_left_apply_eq_iff q r a).2 h)
   obtain ⟨y, hy⟩ := (SchemeAction.left_apply_mem_orbit_iff 𝐆[k, H] _ _ a).1
     (hO ▸ SchemeAction.left_apply_mem_orbit 𝐆[k, H] r.toSection a)
+  -- By definition, the underlying scheme of `hopfSpec` is `Spec H` over `Spec k`.
+  -- Thus `y` is a section of this spectrum with the same group law and `specModObj` action.
   obtain ⟨g, rfl⟩ := WithConv.toGroupSection_bijective (R := k) (H := H).2 y
   exact ⟨g⁻¹, AlgHom.toSection_bijective.1 ((g.toGroupSection_smul_toSection q).symm.trans hy)⟩
 
@@ -164,6 +166,8 @@ theorem exists_forall_existsUnique_hasClosedOrbit_comp_eq
       ∃ g : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐆[k, H],
         g • (q j).toSection = r.toSection := by
     obtain ⟨g, rfl⟩ := (hq j).exists_pointAct_eq hH hr ((hqψ j).trans hrψ.symm)
+    -- The underlying scheme of `hopfSpec` is `Spec H` by definition, so its sections
+    -- use the same group inverse and the same `specModObj` action as the translation formula.
     exact ⟨g.toGroupSection⁻¹, g.toGroupSection_inv_smul_toSection (q j)⟩
   refine ⟨?_, fun r hr hrψ hrf g hg ↦ ?_⟩
   · obtain ⟨r, rfl⟩ := AlgHom.toSection_bijective.2 w
@@ -176,6 +180,8 @@ theorem exists_forall_existsUnique_hasClosedOrbit_comp_eq
     · exact AlgHom.toSection_bijective.1 (huniq _
         ⟨(AlgHom.toSection_comp r' f).symm.trans (by rw [hrf']), htrans r' hr' hrψ'⟩)
   · obtain ⟨g', hg'⟩ := htrans r hr hrψ
+    -- By definition, `hopfSpec` has underlying scheme `Spec H`. The group inverse and
+    -- `specModObj` action in `hstab` agree with those in both translation formulas below.
     have h := hstab g' (by rw [hg', ← AlgHom.toSection_comp, hrf]) g.toGroupSection⁻¹
       ((g.toGroupSection_inv_smul_toSection (q i)).trans (congrArg AlgHom.toSection hg))
     rw [hg'] at h
