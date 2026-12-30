@@ -159,17 +159,6 @@ theorem
       (sheafificationAdjunction J A) (sheafificationAdjunction J B))
   exact preservesColimitsOfShape_of_presheafToSheaf_comp _
 
-variable {J} in
-/-- If `F` preserves sheafification and finite colimits, then the induced functor on sheaves
-preserves finite colimits. -/
-theorem
-    _root_.CategoryTheory.Functor.preservesFiniteColimits_sheafCompose_of_preservesSheafification
-    {A B : Type*}
-    [Category* A] [Category* B] [HasWeakSheafify J A] [HasWeakSheafify J B] (F : A ⥤ B)
-    [J.PreservesSheafification F] [J.HasSheafCompose F] [HasFiniteColimits A]
-    [PreservesFiniteColimits F] : PreservesFiniteColimits (sheafCompose J F) :=
-  ⟨fun K _ _ ↦ F.preservesColimitsOfShape_sheafCompose_of_preservesSheafification K⟩
-
 section ColimitComparison
 
 variable {J} {I : Type*} [Category* I] {A : Type*} [Category* A] {FA : A → A → Type*}

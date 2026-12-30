@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 public import TauCeti.Algebra.Homology.Ext.Map.Precomp
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module.Basic
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Relative
 
 /-!

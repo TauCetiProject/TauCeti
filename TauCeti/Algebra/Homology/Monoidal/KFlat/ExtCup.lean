@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Homology.Ext.Map.Precomp
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.CupProduct
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.Single
+import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Associator.CupProduct
+import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Associator.Single
 
 /-!
 # Cup products on the cohomology of objects of an abelian monoidal category
@@ -20,7 +22,7 @@ The cup product `CategoryTheory.ShiftedHom.derivedCup` has values in the cohomol
 tensor product. This file composes it with the morphism `A[0] ⊗ᴸ B[0] ⟶ (A ⊗ B)[0]`
 (`TauCeti.derivedTensorSingle`) to define
 `Hⁱ(A) × Hʲ(B) → Hⁿ(A ⊗ B)` for `i + j = n`, on Mathlib's groups `Ext`, and proves that it is
-bilinear, graded commutative, natural in `A` and `B`, compatible with exact monoidal functors, and
+bilinear, associative, graded commutative, natural in `A` and `B`, compatible with exact monoidal functors, and
 given in degree `0` by the tensor product of morphisms.
 
 ## Main declarations
@@ -31,6 +33,7 @@ given in degree `0` by the tensor product of morphisms.
 * `CategoryTheory.Abelian.Ext.cup_hom`: its description in any derived category of `C`.
 * `CategoryTheory.Abelian.Ext.cupLinearMap`: the cup product as a bilinear map.
 * `CategoryTheory.Abelian.Ext.cup_naturality`: naturality in both coefficients.
+* `CategoryTheory.Abelian.Ext.cup_assoc`: associativity.
 * `CategoryTheory.Abelian.Ext.cup_comm`: graded commutativity.
 * `CategoryTheory.Abelian.Ext.mk₀_cup`, `CategoryTheory.Abelian.Ext.cup_mk₀`,
   `CategoryTheory.Abelian.Ext.mk₀_cup_mk₀`: cup products with classes of degree `0`.
@@ -66,7 +69,7 @@ variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPre
   [(CochainComplex.KFlat.localizerMorphism C).IsLeftDerivabilityStructure]
   [HasDerivedCategory.{w₁} C]
 
-variable {A A' B B' : C} {i j n : ℤ}
+variable {A A' B B' D : C} {i j k ij jk n : ℤ}
 
 /-- The unit of `C`, placed in degree `0`. -/
 local notation "𝟙ᴰ" => Functor.obj (singleFunctor C 0) (𝟙_ C)
@@ -94,6 +97,24 @@ theorem cup_naturality (x : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj A) i)
       x.cup y h ≫ ((singleFunctor C 0).map (f ⊗ₘ g))⟦n⟧' := by
   rw [cup_eq, cup_eq, derivedCup_naturality, Category.assoc, Category.assoc, ← Functor.map_comp,
     ← Functor.map_comp, Category.assoc, derivedTensorSingle_naturality]
+
+/-- **Associativity.** The associator `(A ⊗ B) ⊗ D ≅ A ⊗ (B ⊗ D)` sends `(x ∪ y) ∪ z` to
+`x ∪ (y ∪ z)`. -/
+theorem cup_assoc (x : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj A) i)
+    (y : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj B) j)
+    (z : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj D) k)
+    (hij : i + j = ij) (hjk : j + k = jk) (h : ij + k = n) :
+    (x.cup y hij).cup z h ≫ ((singleFunctor C 0).map (α_ A B D).hom)⟦n⟧' =
+      x.cup (y.cup z hjk) (by lia) := by
+  have h' : i + jk = n := by lia
+  have h₁ := derivedCup_naturality (x.derivedCup y hij) z (derivedTensorSingle A B)
+    (𝟙 ((singleFunctor C 0).obj D)) h
+  have h₂ := derivedCup_naturality x (y.derivedCup z hjk) (𝟙 ((singleFunctor C 0).obj A))
+    (derivedTensorSingle B D) h'
+  simp only [Functor.map_id, Category.comp_id, Category.id_comp, NatTrans.id_app] at h₁ h₂
+  simp only [cup_eq, h₁, h₂, Category.assoc, ← Functor.map_comp]
+  rw [derivedTensorSingle_associator, Functor.map_comp, ← Category.assoc,
+    derivedCup_assoc x y z hij hjk h]
 
 /-- **Graded commutativity.** The braiding `A ⊗ B ≅ B ⊗ A` sends `x ∪ y` to
 `(-1)^(i*j) • (y ∪ x)`. -/
@@ -404,6 +425,17 @@ theorem cup_naturality (x : Ext.{w} (𝟙_ C) A i) (y : Ext.{w} (𝟙_ C) B j) (
   let := HasDerivedCategory.standard C
   ext
   simp only [cup_hom, comp_hom, mk₀_hom, ShiftedHom.comp_mk₀, ShiftedHom.cup_naturality]
+
+/-- **Associativity of the cup product.** The associator `(A ⊗ B) ⊗ D ≅ A ⊗ (B ⊗ D)` sends
+`(x ∪ y) ∪ z` to `x ∪ (y ∪ z)`. -/
+theorem cup_assoc {D : C} {k ij jk : ℕ} (x : Ext.{w} (𝟙_ C) A i) (y : Ext.{w} (𝟙_ C) B j)
+    (z : Ext.{w} (𝟙_ C) D k) (hij : i + j = ij) (hjk : j + k = jk) (h : ij + k = n) :
+    ((x.cup y hij).cup z h).comp (mk₀ (α_ A B D).hom) (add_zero n) =
+      x.cup (y.cup z hjk) (by lia) := by
+  let := HasDerivedCategory.standard C
+  ext
+  simp only [cup_hom, comp_hom, mk₀_hom, ShiftedHom.comp_mk₀]
+  exact ShiftedHom.cup_assoc _ _ _ _ _ _
 
 /-- **Graded commutativity of the cup product.** For `x ∈ Hⁱ(A)` and `y ∈ Hʲ(B)`, the braiding
 `A ⊗ B ≅ B ⊗ A` sends `x ∪ y` to `(-1)^(i*j) • (y ∪ x)`. -/

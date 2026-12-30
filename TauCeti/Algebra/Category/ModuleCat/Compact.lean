@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 
 import Mathlib.Algebra.Category.ModuleCat.Colimits
-import TauCeti.Algebra.Category.ModuleCat.Forget.Corepresentable
+import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
 
 /-!
 # Compactness of the regular module

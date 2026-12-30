@@ -30,7 +30,8 @@ For cochain complexes `A[0]` and `B[0]` which are both concentrated in degree `0
 `A[0] ⊗ B[0] ≅ (A ⊗ B)[0]` is `CategoryTheory.Functor.mapBifunctorSingleIso` for the tensor product
 of `C`. This file proves that it is compatible with the unitors
 (`HomologicalComplex.mapBifunctorSingleIso_hom_comp_leftUnitor`,
-`HomologicalComplex.mapBifunctorSingleIso_hom_comp_rightUnitor`) and with monoidal functors
+`HomologicalComplex.mapBifunctorSingleIso_hom_comp_rightUnitor`), with the associators
+(`HomologicalComplex.mapBifunctorSingleIso_hom_comp_associator`) and with monoidal functors
 (`CategoryTheory.Functor.tensorHom_comp_mapCochainTensorIso_hom_comp_mapBifunctorSingleIso`).
 -/
 
@@ -137,6 +138,27 @@ lemma tensorSingleIso_hom_naturality_right {M' : C} [HasTensor K ((single C c 0)
 
 end Naturality
 
+/-- In degree `i + j`, the inverse of `A[i] ⊗ B[j] ≅ (A ⊗ B)[i + j]` is the inclusion of the only
+nonzero summand, up to the identifications of the terms. -/
+lemma mapBifunctorSingleIso_inv_f_eq_tensorHom (A B : C) (i j : ℤ) :
+    ((curriedTensor C).mapBifunctorSingleIso A B i j).inv.f (i + j) =
+      (singleObjXSelf (.up ℤ) (i + j) (A ⊗ B)).hom ≫
+        ((singleObjXSelf (.up ℤ) i A).inv ⊗ₘ (singleObjXSelf (.up ℤ) j B).inv) ≫
+        ιTensorObj ((single C (.up ℤ) i).obj A) ((single C (.up ℤ) j).obj B) i j (i + j) rfl := by
+  rw [tensorHom_def', Category.assoc]
+  exact (curriedTensor C).mapBifunctorSingleIso_inv_f A B i j
+
+/-- On the only nonzero summand, `A[i] ⊗ B[j] ≅ (A ⊗ B)[i + j]` is the tensor product of the
+identifications of the terms. -/
+@[reassoc]
+lemma ιTensorObj_mapBifunctorSingleIso_hom_f (A B : C) (i j : ℤ) :
+    ιTensorObj ((single C (.up ℤ) i).obj A) ((single C (.up ℤ) j).obj B) i j (i + j) rfl ≫
+        ((curriedTensor C).mapBifunctorSingleIso A B i j).hom.f (i + j) =
+      ((singleObjXSelf (.up ℤ) i A).hom ⊗ₘ (singleObjXSelf (.up ℤ) j B).hom) ≫
+        (singleObjXSelf (.up ℤ) (i + j) (A ⊗ B)).inv := by
+  rw [tensorHom_def, Category.assoc]
+  exact (curriedTensor C).ι_mapBifunctorSingleIso_hom_f A B i j
+
 section SingleSingle
 
 variable {C : Type*} [Category* C] [Preadditive C] [MonoidalCategory C] [MonoidalPreadditive C]
@@ -177,6 +199,53 @@ lemma mapBifunctorSingleIso_hom_comp_rightUnitor (A : C) :
   rw [whiskerLeft_inv_hom_assoc, rightUnitor_naturality]
   exact (single_map_f_self (.up ℤ) 0 (ρ_ A).hom).symm
 
+/-- The comparison `A[0] ⊗ B[0] ≅ (A ⊗ B)[0]` is compatible with the associators. -/
+@[reassoc]
+lemma mapBifunctorSingleIso_hom_comp_associator
+    [∀ X₁, PreservesColimit (Functor.empty.{0} C) ((curriedTensor C).obj X₁)]
+    [∀ X₁ X₂ X₃ X₄ : GradedObject ℤ C, GradedObject.HasTensor₄ObjExt X₁ X₂ X₃ X₄] (A B D : C) :
+    (((curriedTensor C).mapBifunctorSingleIso A B 0 0).hom ▷ (single C (.up ℤ) 0).obj D) ≫
+        ((curriedTensor C).mapBifunctorSingleIso (A ⊗ B) D 0 0).hom ≫
+        (single C (.up ℤ) 0).map (α_ A B D).hom =
+      (α_ ((single C (.up ℤ) 0).obj A) ((single C (.up ℤ) 0).obj B)
+          ((single C (.up ℤ) 0).obj D)).hom ≫
+        ((single C (.up ℤ) 0).obj A ◁ ((curriedTensor C).mapBifunctorSingleIso B D 0 0).hom) ≫
+        ((curriedTensor C).mapBifunctorSingleIso A (B ⊗ D) 0 0).hom := by
+  let K (M : C) := (single C (.up ℤ) 0).obj M
+  let e (M : C) := singleObjXSelf (.up ℤ) 0 M
+  let s (M N : C) : K M ⊗ K N ≅ K (M ⊗ N) := (curriedTensor C).mapBifunctorSingleIso M N 0 0
+  have hinv (M N : C) : (s M N).inv.f 0 =
+      (e (M ⊗ N)).hom ≫ ((e M).inv ⊗ₘ (e N).inv) ≫ ιTensorObj (K M) (K N) 0 0 0 rfl :=
+    mapBifunctorSingleIso_inv_f_eq_tensorHom M N 0 0
+  have hι (M N : C) : ιTensorObj (K M) (K N) 0 0 0 rfl ≫ (s M N).hom.f 0 =
+      ((e M).hom ⊗ₘ (e N).hom) ≫ (e (M ⊗ N)).inv :=
+    ιTensorObj_mapBifunctorSingleIso_hom_f M N 0 0
+  have hα := ι_ι_associator_hom (K A) (K B) (K D) 0 0 0 0 0 0 rfl rfl rfl rfl
+  have h₁ : (s (A ⊗ B) D).inv.f 0 ≫ ((s A B).inv ▷ K D).f 0 =
+      (e ((A ⊗ B) ⊗ D)).hom ≫ (((e A).inv ⊗ₘ (e B).inv) ⊗ₘ (e D).inv) ≫
+        (ιTensorObj (K A) (K B) 0 0 0 rfl ▷ (K D).X 0) ≫
+          ιTensorObj (K A ⊗ K B) (K D) 0 0 0 rfl := by
+    rw [hinv, Category.assoc, Category.assoc, ι_whiskerRight, hinv]
+    simp only [← tensorHom_id, tensorHom_comp_tensorHom_assoc, Iso.inv_hom_id_assoc]
+  have h₂ : (K A).X 0 ◁ ιTensorObj (K B) (K D) 0 0 0 rfl ≫
+      ιTensorObj (K A) (K B ⊗ K D) 0 0 0 rfl ≫ (K A ◁ (s B D).hom).f 0 ≫
+        (s A (B ⊗ D)).hom.f 0 =
+      ((e A).hom ⊗ₘ ((e B).hom ⊗ₘ (e D).hom)) ≫ (e (A ⊗ B ⊗ D)).inv := by
+    rw [ι_whiskerLeft_assoc, hι, ← whiskerLeft_comp_assoc, hι]
+    simp only [← id_tensorHom, tensorHom_comp_tensorHom_assoc, Category.assoc, Iso.inv_hom_id,
+      Category.comp_id, Category.id_comp]
+  have h : (single C (.up ℤ) 0).map (α_ A B D).hom =
+      (s (A ⊗ B) D).inv ≫ ((s A B).inv ▷ K D) ≫ (α_ (K A) (K B) (K D)).hom ≫
+        (K A ◁ (s B D).hom) ≫ (s A (B ⊗ D)).hom := by
+    apply from_single_hom_ext
+    simp only [comp_f]
+    rw [reassoc_of% h₁, reassoc_of% hα, h₂, associator_naturality_assoc,
+      tensorHom_comp_tensorHom_assoc, tensorHom_comp_tensorHom]
+    simp [single_map_f_self, e]
+  exact (Category.assoc _ _ _).symm.trans
+    ((Iso.eq_inv_comp (whiskerRightIso (s A B) (K D) ≪≫ s (A ⊗ B) D)).1
+      (h.trans (Category.assoc _ _ _).symm))
+
 end SingleSingle
 
 end HomologicalComplex
@@ -210,27 +279,14 @@ lemma tensorHom_comp_mapCochainTensorIso_hom_comp_mapBifunctorSingleIso (A B : C
       ((curriedTensor D).mapBifunctorSingleIso (F.obj A) (F.obj B) i j).hom ≫
         (single D (.up ℤ) (i + j)).map (LaxMonoidal.μ F A B) ≫
         (singleMapHomologicalComplex F (.up ℤ) (i + j)).inv.app (A ⊗ B) := by
-  -- The components of the two comparisons in degree `i + j`, in terms of the tensor product.
-  have hι : ιTensorObj ((single C (.up ℤ) i).obj A) ((single C (.up ℤ) j).obj B) i j (i + j)
-        rfl ≫ ((curriedTensor C).mapBifunctorSingleIso A B i j).hom.f (i + j) =
-      ((singleObjXSelf (.up ℤ) i A).hom ⊗ₘ (singleObjXSelf (.up ℤ) j B).hom) ≫
-        (singleObjXSelf (.up ℤ) (i + j) (A ⊗ B)).inv := by
-    rw [tensorHom_def, Category.assoc]
-    exact (curriedTensor C).ι_mapBifunctorSingleIso_hom_f A B i j
-  have hinv : ((curriedTensor D).mapBifunctorSingleIso (F.obj A) (F.obj B) i j).inv.f (i + j) =
-      (singleObjXSelf (.up ℤ) (i + j) (F.obj A ⊗ F.obj B)).hom ≫
-        ((singleObjXSelf (.up ℤ) i (F.obj A)).inv ⊗ₘ (singleObjXSelf (.up ℤ) j (F.obj B)).inv) ≫
-        ιTensorObj _ _ i j (i + j) rfl := by
-    rw [tensorHom_def', Category.assoc]
-    exact (curriedTensor D).mapBifunctorSingleIso_inv_f (F.obj A) (F.obj B) i j
   rw [← Iso.inv_comp_eq]
   apply from_single_hom_ext
   dsimp only [Functor.comp_obj, curriedTensor_obj_obj]
-  simp only [comp_f, hinv, Category.assoc, ι_tensorHom_f_assoc,
+  simp only [comp_f, mapBifunctorSingleIso_inv_f_eq_tensorHom, Category.assoc, ι_tensorHom_f_assoc,
     mapHomologicalComplex_map_f, mapCochainTensorIso_hom_f, ι_mapCochainTensorXIso_hom_assoc,
     singleMapHomologicalComplex_inv_app_self, single_map_f_self, Iso.inv_hom_id_assoc,
     tensorHom_comp_tensorHom_assoc]
-  rw [← F.map_comp, hι, F.map_comp,
+  rw [← F.map_comp, ιTensorObj_mapBifunctorSingleIso_hom_f, F.map_comp,
     LaxMonoidal.μ_natural_assoc, ← F.map_comp_assoc, tensorHom_comp_tensorHom,
     Iso.inv_hom_id, Iso.inv_hom_id, id_tensorHom_id, F.map_id, Category.id_comp]
 
