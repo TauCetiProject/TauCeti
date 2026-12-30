@@ -356,6 +356,15 @@ theorem isLeviCivitaConnection_iff_isMetricCompatible_and_isTorsionFree :
   ⟨fun h ↦ ⟨h.isMetricCompatible, h.isTorsionFree⟩,
     fun h ↦ ⟨h.1, (cov.isTorsionFree_iff_torsion_eq_zero).mp h.2⟩⟩
 
+/-- Two nondegenerate metrics with the same values, possibly of different regularity classes, have
+the same Levi-Civita connections. -/
+theorem isLeviCivitaConnection_iff_of_forall_apply_eq {l : ℕ∞ω}
+    {g' : ContMDiffNondegenerateMetric (I := I) (M := M) l}
+    (h : ∀ x (v w : TangentSpace I x), g x v w = g' x v w) :
+    g.IsLeviCivitaConnection cov ↔ g'.IsLeviCivitaConnection cov := by
+  simp only [isLeviCivitaConnection_iff_isMetricCompatible_and_isTorsionFree,
+    isMetricCompatible_def, h]
+
 /-- The covariant derivative of a nondegenerate metric along one of its Levi-Civita connections
 vanishes. -/
 theorem IsLeviCivitaConnection.derivBilinearTensor_eq_zero
