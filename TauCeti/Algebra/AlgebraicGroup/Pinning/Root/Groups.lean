@@ -108,7 +108,10 @@ theorem pinning_torus : (D.pinning hG hB hBT).torus = T :=
 theorem pinning_borel : (D.pinning hG hB hBT).borel = B :=
   (rfl)
 
-/-- The trivialization of the root space of a simple root `α_i` is the differential of `x_i`. -/
+/-- The trivialization of the root space of a simple root `α_i` is the differential of `x_i`. The
+attribute is `simp↓` so that `simp` applies it before it rewrites the torus of the pinning in the
+type of the left side. -/
+@[simp↓]
 theorem coe_pinning_rootSpaceEquiv_apply (i : ι)
     (hi : (D.pinning hG hB hBT).torus.IsSimpleRoot (D.pinning hG hB hBT).borel (P.root i))
     (c : R) :
@@ -125,6 +128,7 @@ theorem coe_pinning_rootSpaceEquiv_apply (i : ι)
 
 /-- **The root vectors of the pinning given by a system of root groups**: at a simple root `α_i` the
 root vector is the image of the unit tangent vector of `𝔾ₐ` under the differential of `x_i`. -/
+@[simp↓]
 theorem pinning_rootVector (i : ι)
     (hi : (D.pinning hG hB hBT).torus.IsSimpleRoot (D.pinning hG hB hBT).borel (P.root i)) :
     (D.pinning hG hB hBT).rootVector ⟨P.root i, hi⟩ = D.rootSpaceEquiv i 1 := by

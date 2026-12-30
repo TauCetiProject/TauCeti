@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Cocharacter
 
 /-!

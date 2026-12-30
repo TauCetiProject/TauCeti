@@ -34,7 +34,7 @@ so a pinning of a Chevalley group over `ℤ` gives a pinning over every field, o
 What is used instead is that the spectrum of `R` is connected and that the root spaces and the Lie
 algebra of the Borel subgroup are direct summands of the Lie algebra, which is finite projective.
 Over such an `R` a root space vanishes if it vanishes after base change to one nonzero ring
-(`Derivation.nontrivialAdjointWeights_baseChange_of_preconnectedSpace`), and it lies in the Lie
+(`BialgHom.nontrivialAdjointWeights_baseChange_of_preconnectedSpace`), and it lies in the Lie
 algebra of the Borel subgroup if this holds after base change to one nonzero ring
 (`TauCeti.HopfIdeal.adjointWeightSpace_le_comap_lieSubalgebra_of_baseChange_le`).
 
@@ -149,8 +149,6 @@ namespace SplitMaximalTorus
 variable (S : Type u) [CommRing S] [Algebra R S] [FaithfulSMul R S]
   [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
-  [Module.Finite S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
-  [Module.Projective S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
 
 open _root_.TauCeti.CommHopfAlgCat in
 /-- **Positive roots are invariant under base change along an injective map** `R → S`: a
@@ -197,13 +195,13 @@ namespace SplitMaximalTorus
 variable (S : Type u) [CommRing S] [Algebra R S] [Nontrivial S]
   [PreconnectedSpace (PrimeSpectrum R)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
-  [Module.Projective S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
 
 open _root_.TauCeti.CommHopfAlgCat in
 /-- **Over a base with connected spectrum, positive roots are invariant under base change to every
 nonzero ring**, for a closed subgroup `B` which contains the torus and has projective cotangent
 space, for instance a smooth one. The map `R → S` need not be injective: it can be the passage from
 `ℤ` to `𝔽_p`. -/
+@[simp]
 theorem isPositiveRoot_baseChange_iff_of_preconnectedSpace (T : SplitMaximalTorus R H r)
     {B : HopfIdeal R H} [Module.Projective R (Bialgebra.CotangentSpace R (H ⧸ B.toIdeal))]
     (hBT : B ≤ T.definingIdeal) (α : ULift.{u} (Fin r) →₀ ℤ) :
@@ -227,6 +225,7 @@ theorem isPositiveRoot_baseChange_iff_of_preconnectedSpace (T : SplitMaximalToru
 /-- **Over a base with connected spectrum, simple roots are invariant under base change to every
 nonzero ring**, for a closed subgroup which contains the torus and has projective cotangent
 space. -/
+@[simp]
 theorem isSimpleRoot_baseChange_iff_of_preconnectedSpace (T : SplitMaximalTorus R H r)
     {B : HopfIdeal R H} [Module.Projective R (Bialgebra.CotangentSpace R (H ⧸ B.toIdeal))]
     (hBT : B ≤ T.definingIdeal) (α : ULift.{u} (Fin r) →₀ ℤ) :
@@ -288,7 +287,9 @@ theorem baseChange_borel (P : Pinning R H r) :
     (P.baseChange S).borel = CommHopfAlgCat.baseChangeHopfIdeal (K := S) P.borel :=
   (rfl)
 
-/-- The simple roots of a base-changed pinning are those of the original pinning. -/
+/-- The simple roots of a base-changed pinning are those of the original pinning. The attribute is
+`simp↓` so that `simp` applies it before it rewrites the torus and the Borel subgroup. -/
+@[simp↓]
 theorem isSimpleRoot_baseChange_iff (P : Pinning R H r) (α : ULift.{u} (Fin r) →₀ ℤ) :
     (P.baseChange S).torus.IsSimpleRoot (P.baseChange S).borel α ↔
       P.torus.IsSimpleRoot P.borel α := by

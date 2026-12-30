@@ -53,7 +53,7 @@ For a chosen split maximal torus `T` (`TauCeti.SplitMaximalTorus`) and its base 
 * `Derivation.finrank_adjointWeightSpace_baseChange`: a free weight space keeps its rank.
 * `Derivation.nontrivialAdjointWeights_baseChange`: along an injective map `R → S`, the nontrivial
   adjoint weights are unchanged.
-* `Derivation.nontrivialAdjointWeights_baseChange_of_preconnectedSpace`: over a base with connected
+* `BialgHom.nontrivialAdjointWeights_baseChange_of_preconnectedSpace`: over a base with connected
   spectrum, the nontrivial adjoint weights are unchanged by base change to any nonzero ring.
 * `Derivation.apply_mem_nontrivialAdjointWeights_iff_of_baseChange`: the invariance along an
   injective map when the characters are relabelled along an isomorphism `M ≃* N`.
@@ -85,8 +85,6 @@ variable {R S : Type u} {H : Type v} [CommRing R] [CommRing S] [Algebra R S] [Co
   [HopfAlgebra R H]
   [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
-  [Module.Finite S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
-  [Module.Projective S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
 variable {M : Type*} [CommGroup M]
 
 /-- **Weight spaces of the Lie algebra of a base change.** For a homomorphism `D(M) → G_S` that
@@ -179,7 +177,7 @@ variable [PreconnectedSpace (PrimeSpectrum R)] [Nontrivial S]
 
 /-- Over a base `R` with connected spectrum, an adjoint weight space vanishes after base change to
 one nonzero ring exactly when it vanishes. The map `R → S` need not be injective. -/
-theorem adjointWeightSpace_baseChange_eq_bot_iff_of_preconnectedSpace
+theorem _root_.BialgHom.adjointWeightSpace_baseChange_eq_bot_iff_of_preconnectedSpace
     (π : H →ₐc[R] MonoidAlgebra R M) (πS : S ⊗[R] H →ₐc[S] MonoidAlgebra S M)
     (hπ : ∀ h, πS (1 ⊗ₜ h) = MonoidAlgebra.mapAlgHom M (Algebra.ofId R S) (π h)) (α : M) :
     adjointWeightSpace πS α = ⊥ ↔ adjointWeightSpace π α = ⊥ := by
@@ -191,13 +189,13 @@ theorem adjointWeightSpace_baseChange_eq_bot_iff_of_preconnectedSpace
 /-- **Over a base with connected spectrum, the nontrivial adjoint weights are invariant under base
 change to every nonzero ring**, for instance along `ℤ → 𝔽_p`. Connectedness cannot be dropped: over
 `k × k` a weight space can be supported on one of the two factors. -/
-theorem nontrivialAdjointWeights_baseChange_of_preconnectedSpace (π : H →ₐc[R] MonoidAlgebra R M)
-    (πS : S ⊗[R] H →ₐc[S] MonoidAlgebra S M)
+theorem _root_.BialgHom.nontrivialAdjointWeights_baseChange_of_preconnectedSpace
+    (π : H →ₐc[R] MonoidAlgebra R M) (πS : S ⊗[R] H →ₐc[S] MonoidAlgebra S M)
     (hπ : ∀ h, πS (1 ⊗ₜ h) = MonoidAlgebra.mapAlgHom M (Algebra.ofId R S) (π h)) :
     nontrivialAdjointWeights πS = nontrivialAdjointWeights π := by
   ext α
   simp only [mem_nontrivialAdjointWeights, ne_eq,
-    adjointWeightSpace_baseChange_eq_bot_iff_of_preconnectedSpace π πS hπ α]
+    π.adjointWeightSpace_baseChange_eq_bot_iff_of_preconnectedSpace πS hπ α]
 
 end PreconnectedSpace
 
@@ -268,8 +266,6 @@ variable (S : Type u) [CommRing S] [Algebra R S]
 
 variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
-  [Module.Finite S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
-  [Module.Projective S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
 
 /-- **The root spaces of a chosen split maximal torus commute with base change**: each weight space
 of the base-changed torus on the Lie algebra of the base-changed group is the image of the base
@@ -307,7 +303,7 @@ theorem nontrivialAdjointWeights_baseChange_of_preconnectedSpace
     [PreconnectedSpace (PrimeSpectrum R)] [Nontrivial S] (T : SplitMaximalTorus R H r) :
     Derivation.nontrivialAdjointWeights (T.baseChange S).coordinateMap.hom =
       Derivation.nontrivialAdjointWeights T.coordinateMap.hom :=
-  Derivation.nontrivialAdjointWeights_baseChange_of_preconnectedSpace _ _
+  BialgHom.nontrivialAdjointWeights_baseChange_of_preconnectedSpace _ _
     (baseChange_coordinateMap_hom_one_tmul S T)
 
 /-- **The dimension of a free root space of a chosen split maximal torus is unchanged by base

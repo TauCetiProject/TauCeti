@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
 public import TauCeti.Algebra.Bialgebra.Quotient
@@ -32,6 +33,8 @@ the ambient group.
 * `TauCeti.HopfIdeal.quotientLieHom`: the coefficient-linear differential of the closed-subgroup
   inclusion.
 * `TauCeti.HopfIdeal.lieSubalgebra`: its image in the ambient Lie algebra.
+* `TauCeti.HopfIdeal.comap_cotangentLinearEquiv_lieSubalgebra`: under cotangent duality it is the
+  image of the differential `Derivation.dualCotangentMap` of the inclusion.
 * `TauCeti.HopfIdeal.mem_lieSubalgebra_iff`,
   `TauCeti.HopfIdeal.mem_lieSubalgebra_iff_of_toIdeal_eq_span`: membership means vanishing on the
   Hopf ideal, or just on a chosen set of ideal generators.
@@ -167,6 +170,22 @@ noncomputable def lieSubalgebra (I : HopfIdeal R H) :
 /-- The Lie subalgebra cut out by a Hopf ideal is the range of its quotient differential. -/
 theorem lieSubalgebra_eq_range (I : HopfIdeal R H) :
     I.lieSubalgebra (B := B) = (I.quotientLieHom (B := B)).range := (rfl)
+
+/-- Under cotangent duality, the Lie algebra of a closed subgroup is the image of the differential
+of its inclusion. -/
+theorem comap_cotangentLinearEquiv_lieSubalgebra (I : HopfIdeal R H) :
+    (I.lieSubalgebra (B := R)).toSubmodule.comap
+        (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).toLinearMap =
+      LinearMap.range
+        (Derivation.dualCotangentMap (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)) := by
+  ext x
+  rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LieSubalgebra.mem_toSubmodule,
+    I.lieSubalgebra_eq_range, LieHom.mem_range, LinearMap.mem_range,
+    ← (Derivation.cotangentLinearEquiv (R := R) (B := R)).toEquiv.exists_congr_right]
+  refine exists_congr fun y ↦ ?_
+  rw [← (Derivation.cotangentLinearEquiv (R := R) (B := R)).injective.eq_iff,
+    Derivation.cotangentLinearEquiv_dualCotangentMap, ← I.quotientLieHom_apply,
+    LinearEquiv.coe_toEquiv]
 
 /-- The `R`-linear identification between the two copies of the coefficient ring used by the
 ambient Hopf algebra and its quotient. -/

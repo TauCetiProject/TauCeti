@@ -15,9 +15,9 @@ public import Mathlib.RingTheory.Ideal.Prime
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 
 import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.Algebra.Module.Projective.Complement
-import TauCeti.LinearAlgebra.Projection
+import TauCeti.LinearAlgebra.Projection.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 
@@ -127,12 +127,9 @@ flat**: its rank is constant, so none of its fibres vanishes. -/
 theorem Module.FaithfullyFlat.of_preconnectedSpace [Module.FinitePresentation R M]
     [Module.Flat R M] [Nontrivial M] : Module.FaithfullyFlat R M where
   submodule_ne_top m _ h := by
-    have : Subsingleton ((R ⧸ m) ⊗[R] M) :=
-      (TensorProduct.quotTensorEquivQuotSMul M m).toEquiv.subsingleton_congr.mpr
-        (Submodule.Quotient.subsingleton_iff.mpr h)
     have : Subsingleton (m.Fiber M) :=
-      (TensorProduct.AlgebraTensorModule.cancelBaseChange R (R ⧸ m) (R ⧸ m) m.ResidueField
-        M).symm.toEquiv.subsingleton
+      TauCeti.subsingleton_tensorProduct_of_isTorsionBySet_left (fun x a ↦ by
+        rw [Algebra.smul_def, Ideal.algebraMap_residueField_eq_zero.mpr a.property, zero_mul]) h
     exact not_subsingleton M (m.subsingleton_of_subsingleton_fiber this)
 
 /-- Over a ring with connected spectrum, the tensor product of a finitely presented flat module
@@ -158,19 +155,12 @@ theorem eq_zero_of_baseChange_eq_zero {e : M →ₗ[R] M} (he : IsIdempotentElem
     (h : e.baseChange S = 0) : e = 0 := by
   have := LinearMap.IsIdempotentElem.projective_range he
   have := Module.finitePresentation_of_projective R (range e)
+  have hproj : IsProj (⊥ : Submodule S (S ⊗[R] M)) (e.baseChange S) := by
+    rw [h]
+    exact ⟨fun _ ↦ zero_mem _, fun _ hx ↦ ((Submodule.mem_bot S).mp hx).symm⟩
   rw [← range_eq_bot, ← Submodule.subsingleton_iff_eq_bot,
     ← Module.subsingleton_tensorProduct_iff_of_preconnectedSpace (R := R) S]
-  -- `e` factors through its range as a retraction, so the identity of `S ⊗ range e` factors
-  -- through the base change of `e`.
-  have hretract : e.rangeRestrict ∘ₗ (range e).subtype = LinearMap.id :=
-    LinearMap.ext fun x ↦ Subtype.ext ((LinearMap.IsIdempotentElem.mem_range_iff he).1 x.property)
-  have hrestrict : e.rangeRestrict ∘ₗ e = e.rangeRestrict :=
-    LinearMap.ext fun x ↦ Subtype.ext (LinearMap.congr_fun he x)
-  have hzero : e.rangeRestrict.baseChange S = 0 := by
-    rw [← hrestrict, baseChange_comp, h, comp_zero]
-  have hid : (LinearMap.id : S ⊗[R] range e →ₗ[S] S ⊗[R] range e) = 0 := by
-    rw [← baseChange_id, ← hretract, baseChange_comp, hzero, zero_comp]
-  exact subsingleton_of_forall_eq 0 (LinearMap.congr_fun hid)
+  exact ((LinearMap.IsIdempotentElem.isProj_range e he).baseChangeEquiv hproj).toEquiv.subsingleton
 
 /-- **Containment of direct summands can be tested after base change to one nonzero ring.** Let `M`
 be a finite projective module over a ring with connected spectrum, `N` a direct summand of `M`, and
@@ -187,20 +177,17 @@ theorem range_le_of_baseChange_le {N : Submodule R M} (hN : IsComplemented N) {p
   -- idempotent, and its base change vanishes by assumption.
   let q := N'.projection N hN'.symm
   have hq : ker q = N := N'.ker_projection hN'.symm
-  have hidem : IsIdempotentElem (q ∘ₗ p) := LinearMap.ext fun x ↦ by
-    have hx : q (p (p x - q (p x))) = 0 :=
-      mem_ker.mp (hq.ge (hpN (Submodule.sub_projection_mem hN'.symm (p x))))
-    have hpp : p (p x) = p x := LinearMap.congr_fun hp x
-    rw [map_sub, map_sub, hpp, sub_eq_zero] at hx
-    exact hx.symm
-  have hker : N.baseChange S ≤ ker (q.baseChange S) := by
-    rw [Submodule.baseChange_eq_span, Submodule.span_le]
-    rintro _ ⟨y, hy, rfl⟩
-    have : q y = 0 := mem_ker.mp (hq.ge hy)
-    simp [this]
+  have hqp : q ∘ₗ p ∘ₗ q = q ∘ₗ p :=
+    (ker_mem_invtSubmodule_iff (Submodule.isIdempotentElem_projection hN'.symm)).mp
+      (hq.symm ▸ hpN)
+  have hidem : IsIdempotentElem (q ∘ₗ p) := by
+    rw [IsIdempotentElem, Module.End.mul_eq_comp, ← comp_assoc, comp_assoc q p q, hqp, comp_assoc,
+      ← Module.End.mul_eq_comp p p, hp.eq]
   have hzero : (q ∘ₗ p).baseChange S = 0 := by
-    refine TensorProduct.AlgebraTensorModule.ext fun s x ↦ ?_
-    simpa using hker (h (Submodule.tmul_mem_baseChange_of_mem s (mem_range_self p x)))
+    rw [baseChange_comp, ← range_le_ker_iff, range_baseChange]
+    refine h.trans ?_
+    rw [le_ker_iff_map, ← Submodule.baseChange_map, le_ker_iff_map.mp hq.ge,
+      Submodule.baseChange_bot]
   rw [← hq, range_le_ker_iff]
   exact eq_zero_of_baseChange_eq_zero hidem hzero
 

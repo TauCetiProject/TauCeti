@@ -93,13 +93,6 @@ theorem baseChange_rootHom (i : ι) :
       (coordinateHopfAlgebraBaseChangeIso R S).hom :=
   (rfl)
 
-/-- On `1 ⊗ h` the root group of the base change is the root group of `G` at `h`, with coefficients
-extended to `S`. -/
-theorem baseChange_rootHom_hom_one_tmul (i : ι) (h : H) :
-    ((D.baseChange S).rootHom i).hom (1 ⊗ₜ h) =
-      gaScalarTensorBialgEquiv (k := R) (K := S) (1 ⊗ₜ (D.rootHom i).hom h) := by
-  simp
-
 /-- **The root groups of the base change on points.** For an `S`-algebra `A`, the root group of
 `G_S` sends `a : A` to the point `x_i(a)` of `G`, under the identification of the `A`-points of `G`
 and of `G_S`. -/
@@ -112,9 +105,10 @@ theorem baseChange_rootPoints {A : Type*} [CommRing A] [Algebra R A] [Algebra S 
   exact BialgHom.mapDomain_gaPointsMulEquiv_symm_baseChange (D.rootHom i).hom a
 
 /-- **The root vectors of the base change.** The trivialization of the root space of `α_i` for `G_S`
-sends `c` to the scalar extension `c ⊗ X_i` of the root vector `X_i` of `G`. -/
-theorem coe_baseChange_rootSpaceEquiv_apply
-    [Module.Projective S (Bialgebra.CotangentSpace S (S ⊗[R] H))] (i : ι) (c : S) :
+sends `c` to the scalar extension `c ⊗ X_i` of the root vector `X_i` of `G`. The attribute is
+`simp↓` so that `simp` applies it before it rewrites the type of the left side. -/
+@[simp↓]
+theorem coe_baseChange_rootSpaceEquiv_apply (i : ι) (c : S) :
     ((D.baseChange S).rootSpaceEquiv i c :
         Module.Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H))) =
       Derivation.cotangentDualBaseChangeEquiv R S H
@@ -122,7 +116,7 @@ theorem coe_baseChange_rootSpaceEquiv_apply
   refine Bialgebra.dual_ext_cotangentMap_one_tmul fun h ↦ ?_
   rw [Derivation.cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap,
     rootSpaceEquiv_apply_cotangentMap, rootSpaceEquiv_apply_cotangentMap,
-    baseChange_rootHom_hom_one_tmul, coeff_gaScalarTensorBialgEquiv_tmul, one_mul, smul_eq_mul,
-    smul_eq_mul, mul_one, mul_comm]
+    baseChange_rootHom]
+  simp [mul_comm]
 
 end TauCeti.SplitMaximalTorus.RootGroups

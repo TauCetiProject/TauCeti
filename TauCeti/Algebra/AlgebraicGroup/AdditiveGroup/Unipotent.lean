@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
 import TauCeti.Algebra.Bialgebra.Primitive
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # The additive group is unipotent
@@ -151,18 +152,13 @@ theorem coeff_gaScalarTensorBialgEquiv_tmul {K : Type*} [CommSemiring K] [Algebr
     (c : K) (a : SymmetricAlgebra R R) :
     coeff K n (gaScalarTensorBialgEquiv (k := R) (K := K) (c ⊗ₜ a)) =
       c * algebraMap R K (coeff R n a) := by
-  -- Both sides are `R`-linear in `a`, so it suffices to compare them on the monomials.
-  let f : SymmetricAlgebra R R →ₗ[R] K := (coeff K n).restrictScalars R ∘ₗ
-    (gaScalarTensorBialgEquiv (k := R) (K := K)).toLinearEquiv.toLinearMap.restrictScalars R ∘ₗ
-      TensorProduct.mk R K (SymmetricAlgebra R R) c
-  suffices f = c • (Algebra.linearMap R K ∘ₗ coeff R n) from LinearMap.congr_fun this a
-  refine (monomialBasis R).ext fun m ↦ ?_
-  have hm : gaScalarTensorBialgEquiv (k := R) (K := K) (c ⊗ₜ (ι R R 1 ^ m)) =
-      c • ι K K 1 ^ m := by
-    have h : c ⊗ₜ[R] (ι R R 1 ^ m) = c • (1 ⊗ₜ ι R R 1) ^ m := by
-      rw [Algebra.TensorProduct.tmul_pow, one_pow, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-    rw [h, map_smul, map_pow, gaScalarTensorBialgEquiv_tmul_ι, map_one, one_smul]
-  simp [f, hm]
+  have h := Module.Basis.repr_map_eq_of_map_basis ((monomialBasis R).baseChange K) (monomialBasis K)
+    (gaScalarTensorBialgEquiv (k := R) (K := K)) (fun m ↦ ?_) (c ⊗ₜ a)
+  · rw [coeff_eq_coord, coeff_eq_coord, Basis.coord_apply, Basis.coord_apply, h,
+      Basis.baseChange_repr_tmul, Algebra.smul_def, mul_comm]
+  · rw [Basis.baseChange_apply, monomialBasis_apply R, ← one_pow m,
+      ← Algebra.TensorProduct.tmul_pow, map_pow, gaScalarTensorBialgEquiv_tmul_ι, map_one, one_smul,
+      monomialBasis_apply]
 
 /-- **The coefficient functionals are a divided-power system.** Pairing the `i`-th and `j`-th
 coefficients across the comultiplication returns `(i + j choose i)` times the `(i + j)`-th

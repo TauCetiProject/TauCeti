@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.TorusEmbedding
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.TorusEmbedding
 public import TauCeti.Algebra.Group.Action.End
 public import TauCeti.LinearAlgebra.RootSystem.DualAction.Based
 public import TauCeti.RepresentationTheory.ToMultiplicative
