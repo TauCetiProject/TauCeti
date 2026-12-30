@@ -38,8 +38,9 @@ they can be pulled back along measurable maps and, for the randomized ones, alon
 * `TauCeti.isEVar_iff_le_one_of_dirac_mem`: if these measures include the Dirac masses, the
   e-variables are the measurable functions `X ≤ 1`.
 * `TauCeti.convex_isEVar`, `TauCeti.isEVar_liminf`: convexity and closure under lower limits.
-* `TauCeti.isEVar_image_map_iff`, `TauCeti.isRandEVar_image_comp_iff`: e-variables for the images
-  of the null by a measurable map, or by a Markov kernel, in terms of e-variables for the null.
+* `TauCeti.isEVar_image_map_iff`, `TauCeti.isEVar_image_comp_iff`,
+  `TauCeti.isRandEVar_image_comp_iff`: e-variables for the images of the null by a measurable map,
+  or by a kernel, in terms of e-variables for the null.
 
 ## References
 
@@ -216,6 +217,17 @@ e-variable for the null. -/
 theorem IsEVar.comp {Y : 𝓨 → ℝ≥0∞} {φ : 𝓧 → 𝓨} (hY : IsEVar Y (Measure.map φ '' S))
     (hφ : Measurable φ) : IsEVar (Y ∘ φ) S :=
   (isEVar_image_map_iff hY.measurable hφ).1 hY
+
+/-- A measurable function `Y` is an e-variable for the images of the null by a kernel `κ` if and
+only if its conditional mean `ω ↦ ∫⁻ y, Y y ∂κ ω` is an e-variable for the null. -/
+theorem isEVar_image_comp_iff {Y : 𝓨 → ℝ≥0∞} {κ : Kernel 𝓧 𝓨} (hY : Measurable Y) :
+    IsEVar Y ((fun μ ↦ κ ∘ₘ μ) '' S) ↔ IsEVar (fun ω ↦ ∫⁻ y, Y y ∂κ ω) S := by
+  have h (μ : Measure 𝓧) : ∫⁻ y, Y y ∂(κ ∘ₘ μ) = ∫⁻ ω, ∫⁻ y, Y y ∂κ ω ∂μ :=
+    Measure.lintegral_bind (by fun_prop) (by fun_prop)
+  refine ⟨fun hYS ↦ ⟨hY.lintegral_kernel, fun μ hμ ↦ ?_⟩, fun hYS ↦ ⟨hY, ?_⟩⟩
+  · exact h μ ▸ hYS.lintegral_le_one (mem_image_of_mem _ hμ)
+  · rintro _ ⟨μ, hμ, rfl⟩
+    exact (h μ).trans_le (hYS.lintegral_le_one hμ)
 
 /-- A Markov kernel `ξ` is a randomized e-variable for the images of the null by a Markov kernel `κ`
 if and only if `ξ ∘ₖ κ` is a randomized e-variable for the null. -/
