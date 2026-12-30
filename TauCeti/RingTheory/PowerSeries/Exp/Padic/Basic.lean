@@ -64,13 +64,11 @@ The norm on the coefficient field restricts to the usual norm on `ℚ_[p]`. -/
 theorem norm_coeff_rescale_exp_mul_pow_le (x : K) {c : ℝ} (hc : 0 ≤ c) (n : ℕ) :
     ‖coeff n (rescale x (exp K))‖ * c ^ n ≤
       ((p : ℝ) ^ ((p - 1 : ℝ)⁻¹) * ‖x‖ * c) ^ n := by
-  have hfac := inv_anti₀
-    (Real.rpow_pos_of_pos (by exact_mod_cast hp.out.pos : (0 : ℝ) < p) _)
-    (Padic.rpow_neg_div_le_norm_factorial (p := p) n)
+  have hfac := Padic.inv_norm_factorial_le_rpow_div (p := p) n
   have hbound : ‖(n.factorial : K)‖⁻¹ ≤ ((p : ℝ) ^ ((p - 1 : ℝ)⁻¹)) ^ n := by
     rw [TauCeti.norm_natCast_eq_norm_padic (p := p)]
-    simpa only [Real.rpow_neg (by positivity : (0 : ℝ) ≤ p), inv_inv, div_eq_mul_inv,
-      ← Real.rpow_natCast, ← Real.rpow_mul (by positivity : (0 : ℝ) ≤ p), mul_comm] using hfac
+    simpa only [div_eq_mul_inv, ← Real.rpow_natCast,
+      ← Real.rpow_mul (by positivity : (0 : ℝ) ≤ p), mul_comm] using hfac
   simp only [coeff_rescale, coeff_exp, one_div, map_inv₀, map_natCast, norm_mul,
     norm_pow, norm_inv, mul_pow]
   nlinarith [mul_le_mul_of_nonneg_left hbound (mul_nonneg (pow_nonneg (norm_nonneg x) n)
