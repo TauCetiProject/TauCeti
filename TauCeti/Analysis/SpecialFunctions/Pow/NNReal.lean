@@ -213,6 +213,7 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
   `ofReal x = ofReal (x ^ a) * ofReal (x ^ (1 - a))` for `0 < x`.
 * `ENNReal.div_ofReal_rpow_of_pos`: `(a / ofReal x) ^ p = a ^ p * ofReal (x ^ (-p))` for `0 < x`
   and any real `p`.
+* `ENNReal.ofReal_inv_rpow`: `ofReal (x⁻¹ ^ q) = (ofReal x)⁻¹ ^ q` for `0 < x` and any real `q`.
 * `ENNReal.ofReal_rpow_le`: `ofReal (x ^ p) ≤ ofReal x ^ p` for `0 ≤ x` and any real `p`.
 * `ENNReal.natCast_rpow_eq_ofReal`: `(n : ℝ≥0∞) ^ q = ofReal ((n : ℝ) ^ q)` for a natural `n ≠ 0`.
 * `ENNReal.min_le_rpow_one_sub_mul_rpow`: `min x y ≤ x ^ (1 - p) * y ^ p` for `p ∈ [0, 1]`.
@@ -716,6 +717,12 @@ theorem div_ofReal_rpow_of_pos {p x : ℝ} (hx : 0 < x) (a : ℝ≥0∞) :
   rw [div_eq_mul_inv, mul_rpow_eq_ite, ite_eq_right_iff.2 (by simp [hx]), inv_rpow, ← rpow_neg,
     ofReal_rpow_of_pos hx]
 
+/-- For a positive real `x` and any real exponent `q`,
+`ENNReal.ofReal (x⁻¹ ^ q) = (ENNReal.ofReal x)⁻¹ ^ q`. -/
+theorem ofReal_inv_rpow {x : ℝ} (hx : 0 < x) (q : ℝ) :
+    ENNReal.ofReal (x⁻¹ ^ q) = (ENNReal.ofReal x)⁻¹ ^ q := by
+  rw [← ofReal_rpow_of_pos (inv_pos.2 hx), ofReal_inv_of_pos hx]
+
 /-- For any nonnegative real base `x` and any real exponent `p`,
 `ENNReal.ofReal (x ^ p) ≤ ENNReal.ofReal x ^ p`. Equality holds except when `x = 0` and `p < 0`,
 where the left-hand side is `0` and the right-hand side is `∞`. -/
@@ -934,16 +941,8 @@ theorem eventually_inv_rpow_lt_mul {c : ℝ≥0∞} (hc : c ≠ 0) {d d' : ℝ} 
   have htop : (ε : ℝ≥0∞)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (coe_ne_zero.2 (ne_of_gt hε))
   have hpow0 : (ε : ℝ≥0∞)⁻¹ ^ d ≠ 0 := (rpow_pos (pos_iff_ne_zero.2 h0) htop).ne'
   have hpowtop : (ε : ℝ≥0∞)⁻¹ ^ d ≠ ∞ := rpow_ne_top_of_ne_zero h0 htop
-  have h1 : 1 < c * (ε : ℝ≥0∞)⁻¹ ^ (d' - d) := by
-    rcases eq_or_ne c ∞ with rfl | hctop
-    · rw [top_mul (rpow_pos (pos_iff_ne_zero.2 h0) htop).ne']
-      exact one_lt_top
-    · simpa [ENNReal.mul_inv_cancel hc hctop] using ENNReal.mul_lt_mul_right hc hctop hcε
-  calc (ε : ℝ≥0∞)⁻¹ ^ d = 1 * (ε : ℝ≥0∞)⁻¹ ^ d := (one_mul _).symm
-    _ < c * (ε : ℝ≥0∞)⁻¹ ^ (d' - d) * (ε : ℝ≥0∞)⁻¹ ^ d :=
-        ENNReal.mul_lt_mul_left hpow0 hpowtop h1
-    _ = c * (ε : ℝ≥0∞)⁻¹ ^ d' := by
-        rw [mul_assoc, ← rpow_add _ _ h0 htop, sub_add_cancel]
+  rw [ENNReal.inv_lt_iff_inv_lt, ← rpow_neg, neg_sub, rpow_sub _ _ h0 htop] at hcε
+  exact (ENNReal.div_lt_iff (.inr hpow0) (.inr hpowtop)).mp hcε
 
 /-- A quantity bounded below by `a * n ^ c` at every positive natural `n`, for some `a ≠ 0` and
 `c > 0`, is infinite. -/

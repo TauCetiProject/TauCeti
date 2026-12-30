@@ -166,7 +166,7 @@ theorem isBigO_rpow_sub_add_one_rpow_atTop (α : ℝ) :
     ← mul_assoc]
   exact abs_rpow_sub_add_one_rpow_le α hx
 
-/-- **Strict lower bound on the forward difference of a negative real power.** For `p > 0`,
+/-- **Strict lower bound on the decrement of a negative real power.** For `p > 0`,
 `x > 0`, and `h > 0`, `p * h * (x + h) ^ (-(p + 1)) < x ^ (-p) - (x + h) ^ (-p)`. -/
 theorem mul_mul_add_rpow_neg_lt_rpow_neg_sub {p x h : ℝ} (hp : 0 < p) (hx : 0 < x)
     (hh : 0 < h) :
