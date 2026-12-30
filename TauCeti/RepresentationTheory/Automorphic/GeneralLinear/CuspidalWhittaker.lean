@@ -40,8 +40,9 @@ For `ξ ≠ 0` there is `γ ∈ GLₙ₋₁(K)` with last row `ξ`, and the coef
 `GLₙ₋₁(𝔸)` satisfy the same hypotheses as `φ`, and their Whittaker coefficients are values of `W_φ`.
 If `W_φ = 0` then `c_φ = 0` by induction, all the Fourier coefficients vanish, and `φ = 0`.
 The hypothesis on the constant terms, `TauCeti.GlobalNumberFields.HasVanishingConstantTerms`, is
-stated with means over matrices, because the induction computes with them. Only the invariance under the mirabolic subgroup passes to
-`GLₙ₋₁`, not the invariance under `GLₙ(K)`, which is why it is the hypothesis here.
+stated with means over matrices, because the induction computes with them. Only the invariance under
+the mirabolic subgroup passes to `GLₙ₋₁`, not the invariance under `GLₙ(K)`, which is why it is the
+hypothesis here.
 
 ## Main definitions
 
