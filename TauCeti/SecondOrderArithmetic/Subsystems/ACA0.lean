@@ -6,42 +6,38 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SecondOrderArithmetic.Coding.Sequence.Total
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.SecondOrderArithmetic.Subsystems.Induction
-import TauCeti.ModelTheory.Semantics
 
 /-!
 # Internal normal forms for `ACA₀`
 
-Over any second-order model `M` satisfying `basicAxioms`, `Σ⁰₀` induction, and `Σ⁰₀` comprehension
+Over any second-order model `M` satisfying `basicAxioms`, `setInd`, and `Σ⁰₀` comprehension
 (in particular, over every model of `RCA₀`), this file proves that the following are pairwise
 equivalent [S, III.1.3; DM, Thms. 5.6.2, 5.7.2]:
 
 1. `M ⊨ ACA0` (arithmetical comprehension);
 2. `M ⊨ sigma0kCA 1` (and more generally `M ⊨ sigma0kCA k` for every `k ≥ 1`, requiring only
-   `basicAxioms` and `Σ⁰₀` induction);
+   `basicAxioms` and `setInd`);
 3. every coded total function `f : CodedSet M` (`f.IsNatSeq`) has a coded range in `M`;
 4. every injective coded total function `f : CodedSet M` has a coded range in `M`.
 
-The key syntactic tool is quantifier contraction via the quadratic pairing `L2.pair`
-(`exists_isPi0_exN_iff_of_isSigma0_succ` and `exists_isSigma00_exN_iff_of_isSigma0_one`), which
-contracts any `Σ⁰_{k+1}` formula to `∃ⁿ χ` with `χ` in `Π⁰ₖ` over every model of `basicAxioms` and
-`Σ⁰₀` induction, derived directly from `BoundedFormula.contractExN` and
-`BoundedFormula.contractPair` in `Subsystems.Induction`.
+The proofs directly reuse the quantifier-contraction and truncation combinators
+`BoundedFormula.contractExN`, `BoundedFormula.contractPair`, and `BoundedFormula.boundExN`,
+together with `exists_compl_codedSet` (`Subsystems.Basic`), `L2.exists_codedSet_pair_rel`,
+`L2.exists_fst_proj_of_models_sigma0kCA_one`, and `L2.exists_snd_proj_of_models_sigma0kCA_one`
+(`Coding.Pairing`), and the doubling/parity lemmas (`Subsystems.Arithmetic`).
 
 ## Main results
 
-* `TauCeti.SecondOrderArithmetic.exists_isPi0_exN_iff_of_isSigma0_succ` and
-  `TauCeti.SecondOrderArithmetic.exists_isSigma00_exN_iff_of_isSigma0_one`: contraction of
-  `Σ⁰_{k+1}` (respectively `Σ⁰₁`) formulas to a single existential quantifier over a `Π⁰ₖ`
-  (respectively `Σ⁰₀`) matrix.
-* `TauCeti.SecondOrderArithmetic.models_arithCA_iff_sigma0kCA`,
+* `TauCeti.SecondOrderArithmetic.models_arithCA_of_models_sigma0kCA_one`,
+  `TauCeti.SecondOrderArithmetic.models_arithCA_iff_sigma0kCA`,
   `TauCeti.SecondOrderArithmetic.models_ACA0_iff_sigma0kCA`, and
   `TauCeti.SecondOrderArithmetic.models_ACA0_iff_sigma01CA`: equivalence of `ACA₀`, `arithCA`, and
-  `sigma0kCA k` for `k ≥ 1`.
-* `TauCeti.SecondOrderArithmetic.exists_range_of_models_sigma0kCA_one` and
-  `TauCeti.SecondOrderArithmetic.models_sigma0kCA_one_of_injective_range`: `Σ⁰₁` comprehension
-  yields the range of every coded set under pairing, and ranges of injective coded total functions
-  yield `Σ⁰₁` comprehension.
+  `sigma0kCA k` for `k ≥ 1` over `basicAxioms` and `setInd`.
+* `TauCeti.SecondOrderArithmetic.models_sigma0kCA_one_of_injective_range`: ranges of injective
+  coded total functions yield `Σ⁰₁` comprehension over `basicAxioms`, `setInd`, and `Σ⁰₀`
+  comprehension.
 * `TauCeti.SecondOrderArithmetic.models_ACA0_iff_forall_exists_range` and
   `TauCeti.SecondOrderArithmetic.models_ACA0_iff_range`: equivalence of `ACA₀` with the existence
   of ranges of all (respectively all injective) coded total functions.
@@ -56,7 +52,7 @@ contracts any `Σ⁰_{k+1}` formula to `∃ⁿ χ` with `χ` in `Π⁰ₖ` over 
 
 public section
 
-universe u' v' w
+universe w
 
 namespace TauCeti.SecondOrderArithmetic
 
@@ -64,64 +60,11 @@ open TauCeti.SecondOrder
 open FirstOrder.Language (Term)
 open scoped FirstOrder TauCeti.SecondOrder
 
-/-! ### Quantifier contraction via quadratic pairing -/
-
-section Contraction
-
-variable {α : Type u'} {β : Type v'}
-
-/-- Every `Σ⁰_{k+1}` formula is equivalent, over every model of `basicAxioms` and `Σ⁰₀`
-induction, to a single existential quantifier `∃ⁿ χ` over a `Π⁰ₖ` matrix `χ` [S, II.1.2]. -/
-theorem exists_isPi0_exN_iff_of_isSigma0_succ {k n s : ℕ}
-    {φ : BoundedFormula L2 α β n s} (hφ : φ.IsSigma0 (k + 1)) :
-    ∃ χ : BoundedFormula L2 α β (n + 1) s, χ.IsPi0 k ∧
-      ∀ {N : Type w} [L2.Structure N] {M : SecondOrder.Model N},
-        M ⊨ basicAxioms → M ⊨ sigma0kInd 0 →
-        ∀ (v : α → N) (xs : Fin n → N) (V : β → CodedSet M) (Xs : Fin s → CodedSet M),
-          φ.Realize M v xs V Xs ↔ (∃ⁿ χ).Realize M v xs V Xs :=
-  ⟨BoundedFormula.contractExN k φ, hφ.contractExN,
-    fun hB hI _ _ _ _ => (BoundedFormula.realize_exN_contractExN hB hI k φ).symm⟩
-
-/-- Every `Σ⁰₁` formula is equivalent, over every model of `basicAxioms` and `Σ⁰₀` induction,
-to a single existential quantifier `∃ⁿ χ` over a `Σ⁰₀` matrix `χ`. -/
-theorem exists_isSigma00_exN_iff_of_isSigma0_one {n s : ℕ}
-    {φ : BoundedFormula L2 α β n s} (hφ : φ.IsSigma0 1) :
-    ∃ χ : BoundedFormula L2 α β (n + 1) s, χ.IsSigma00 ∧
-      ∀ {N : Type w} [L2.Structure N] {M : SecondOrder.Model N},
-        M ⊨ basicAxioms → M ⊨ sigma0kInd 0 →
-        ∀ (v : α → N) (xs : Fin n → N) (V : β → CodedSet M) (Xs : Fin s → CodedSet M),
-          φ.Realize M v xs V Xs ↔ (∃ⁿ χ).Realize M v xs V Xs := by
-  obtain ⟨χ, hχ, hiff⟩ := exists_isPi0_exN_iff_of_isSigma0_succ hφ
-  exact ⟨χ, BoundedFormula.isArithLevel_zero_iff.mp hχ, hiff⟩
-
-end Contraction
-
 /-! ### `ACA₀` and `Σ⁰₁` comprehension -/
 
 section Sigma01CA
 
 variable {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
-
-/-- Complementing a coded set is available under `Σ⁰₀` comprehension. -/
-private theorem exists_compl_of_models_sigma0kCA_zero (hCA0 : M ⊨ sigma0kCA 0) (Z : CodedSet M) :
-    ∃ X : CodedSet M, ∀ x : N, x ∈ X ↔ x ∉ Z := by
-  let φ : BareFormula L2 1 1 := ∼(BoundedFormula.bdMem (&(Fin.last 0)) 0)
-  have hφ : φ.IsSigma0 0 := .of_isSigma00 (by simp [φ])
-  obtain ⟨X, hX⟩ := (M.satisfies_caInstance φ).mp (models_sigma0kCA_iff.mp hCA0 0 1 φ hφ)
-    Fin.elim0 ![Z]
-  exact ⟨X, fun x => by
-    simpa [φ, Fin.snoc_castSucc, Fin.snoc_last, Fin.snoc_zero, Fin.snoc] using hX x⟩
-
-/-- First-coordinate projection `{x | ∃ y, L2.pair x y ∈ Y}` exists under `Σ⁰₁` comprehension. -/
-private theorem exists_fst_proj_of_models_sigma0kCA_one (hCA1 : M ⊨ sigma0kCA 1) (Y : CodedSet M) :
-    ∃ X : CodedSet M, ∀ x : N, x ∈ X ↔ ∃ y : N, L2.pair x y ∈ Y := by
-  let φ : BareFormula L2 1 1 :=
-    ∃ⁿ (BoundedFormula.bdMem (L2.pairTerm (&(Fin.last 0).castSucc) (&(Fin.last 1))) 0)
-  have hφ : φ.IsSigma0 1 := .exN (.of_isSigma00 (by simp))
-  obtain ⟨X, hX⟩ := (M.satisfies_caInstance φ).mp (models_sigma0kCA_iff.mp hCA1 0 1 φ hφ)
-    Fin.elim0 ![Y]
-  exact ⟨X, fun x => by
-    simpa [φ, Fin.snoc_castSucc, Fin.snoc_last, Fin.snoc_zero, Fin.snoc] using hX x⟩
 
 /-- Inductive step: `Π⁰ₖ` comprehension plus `Σ⁰₁` comprehension implies `Σ⁰_{k+1}`
 comprehension over `basicAxioms` and `Σ⁰₀` induction. -/
@@ -130,15 +73,18 @@ private theorem satisfies_caInstance_sigma_succ (hB : M ⊨ basicAxioms) (hI : M
     (ihPi : ∀ (n s : ℕ) (ψ : BareFormula L2 (n + 1) s), ψ.IsPi0 k → M ⊨ caInstance ψ) :
     ∀ (n s : ℕ) (φ : BareFormula L2 (n + 1) s), φ.IsSigma0 (k + 1) → M ⊨ caInstance φ := by
   intro n s φ hφ
-  obtain ⟨χ, hχ, hiff⟩ := exists_isPi0_exN_iff_of_isSigma0_succ hφ
+  let χ : BareFormula L2 (n + 2) s := BoundedFormula.contractExN k φ
+  have hχ : χ.IsPi0 k := hφ.contractExN
   refine (M.satisfies_caInstance φ).mpr fun ρ σ => ?_
   have hdec := (M.satisfies_caInstance (BoundedFormula.contractPair k χ)).mp
     (ihPi n s (BoundedFormula.contractPair k χ) hχ.contractPair) ρ σ
   obtain ⟨Y, hY⟩ := hdec
-  obtain ⟨X, hX⟩ := exists_fst_proj_of_models_sigma0kCA_one hCA1 Y
+  obtain ⟨X, hX⟩ := L2.exists_fst_proj_of_models_sigma0kCA_one hCA1 Y
   refine ⟨X, fun x => ?_⟩
   rw [hX x]
-  have hx := (hiff hB hI Empty.elim (Fin.snoc ρ x) Empty.elim σ).trans BoundedFormula.realize_exN
+  have hx := (BoundedFormula.realize_exN_contractExN hB hI k φ
+    (v := Empty.elim) (xs := Fin.snoc ρ x) (V := Empty.elim) (Xs := σ)).symm.trans
+    BoundedFormula.realize_exN
   refine Iff.trans ?_ hx.symm
   refine exists_congr fun y => ?_
   rw [hY (L2.pair x y), BareFormula.Realize, BoundedFormula.realize_contractPair hB hI]
@@ -167,40 +113,42 @@ private theorem satisfies_caInstance_of_isArithLevel (hB : M ⊨ basicAxioms) (h
         (satisfies_caInstance_of_isArithLevel hB hI hCA1 k false) n s φ.pushNot hnot)
     refine (M.satisfies_caInstance φ).mpr fun ρ σ => ?_
     obtain ⟨Z, hZ⟩ := hZall ρ σ
-    obtain ⟨X, hX⟩ := exists_compl_of_models_sigma0kCA_zero hCA0 Z
+    obtain ⟨X, hX⟩ := exists_compl_codedSet hCA0 Z
     exact ⟨X, fun x => by
       rw [hX x, hZ x]
       simpa only [BareFormula.Realize, BoundedFormula.realize_pushNot] using not_not⟩
 
-/-- Over `basicAxioms` and `Σ⁰₀` induction, `Σ⁰₁` comprehension implies full arithmetical
+/-- Over `basicAxioms` and `setInd`, `Σ⁰₁` comprehension implies full arithmetical
 comprehension [S, III.1.3; DM, Thm. 5.6.2]. -/
-theorem models_arithCA_of_models_sigma0kCA_one (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    (hCA1 : M ⊨ sigma0kCA 1) : M ⊨ arithCA :=
-  models_arithCA_iff.mpr fun n s φ hφ => (M.satisfies_caInstance φ).mpr fun ρ σ => by
+theorem models_arithCA_of_models_sigma0kCA_one (hB : M ⊨ basicAxioms) (hInd : M ⊨ setInd)
+    (hCA1 : M ⊨ sigma0kCA 1) : M ⊨ arithCA := by
+  have hI : M ⊨ sigma0kInd 0 :=
+    models_sigma0kInd_of_models_sigma0kCA hInd (hCA1.mono (sigma0kCA_mono zero_le_one))
+  exact models_arithCA_iff.mpr fun n s φ hφ => (M.satisfies_caInstance φ).mpr fun ρ σ => by
     obtain ⟨X, hX⟩ := (M.satisfies_caInstance φ.toPrenex).mp
       (satisfies_caInstance_of_isArithLevel hB hI hCA1 φ.prenexLevel true n s φ.toPrenex
         hφ.isSigma0_toPrenex) ρ σ
     exact ⟨X, fun x => (hX x).trans (BoundedFormula.realize_toPrenex φ)⟩
 
-/-- Over `basicAxioms` and `Σ⁰₀` induction, arithmetical comprehension is equivalent to
+/-- Over `basicAxioms` and `setInd`, arithmetical comprehension is equivalent to
 `sigma0kCA k` for every `k ≥ 1` [S, III.1.3]. -/
-theorem models_arithCA_iff_sigma0kCA (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+theorem models_arithCA_iff_sigma0kCA (hB : M ⊨ basicAxioms) (hInd : M ⊨ setInd)
     {k : ℕ} (hk : 1 ≤ k) : M ⊨ arithCA ↔ M ⊨ sigma0kCA k :=
   ⟨fun h => h.mono (sigma0kCA_subset_arithCA k),
-    fun h => models_arithCA_of_models_sigma0kCA_one hB hI (h.mono (sigma0kCA_mono hk))⟩
+    fun h => models_arithCA_of_models_sigma0kCA_one hB hInd (h.mono (sigma0kCA_mono hk))⟩
 
-/-- Over `basicAxioms` and `Σ⁰₀` induction, `ACA₀` is equivalent to `sigma0kCA k` for every
+/-- Over `basicAxioms` and `setInd`, `ACA₀` is equivalent to `sigma0kCA k` for every
 `k ≥ 1` [S, III.1.3]. -/
-theorem models_ACA0_iff_sigma0kCA (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+theorem models_ACA0_iff_sigma0kCA (hB : M ⊨ basicAxioms) (hInd : M ⊨ setInd)
     {k : ℕ} (hk : 1 ≤ k) : M ⊨ ACA0 ↔ M ⊨ sigma0kCA k := by
-  rw [models_ACA0_iff, models_arithCA_iff_sigma0kCA hB hI hk]
-  exact ⟨fun h => h.2.2, fun h => ⟨hB, models_setInd_of_models_sigma0kInd hI, h⟩⟩
+  rw [models_ACA0_iff, models_arithCA_iff_sigma0kCA hB hInd hk]
+  exact ⟨fun h => h.2.2, fun h => ⟨hB, hInd, h⟩⟩
 
-/-- Over `basicAxioms` and `Σ⁰₀` induction (in particular, over `RCA₀`), `ACA₀` is equivalent to
+/-- Over `basicAxioms` and `setInd` (in particular, over `RCA₀`), `ACA₀` is equivalent to
 `Σ⁰₁` comprehension [S, III.1.3; DM, Thm. 5.6.2]. -/
-theorem models_ACA0_iff_sigma01CA (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) :
+theorem models_ACA0_iff_sigma01CA (hB : M ⊨ basicAxioms) (hInd : M ⊨ setInd) :
     M ⊨ ACA0 ↔ M ⊨ sigma0kCA 1 :=
-  models_ACA0_iff_sigma0kCA hB hI le_rfl
+  models_ACA0_iff_sigma0kCA hB hInd le_rfl
 
 end Sigma01CA
 
@@ -210,110 +158,58 @@ section Range
 
 variable {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
 
-/-- In any model of `Σ⁰₁` comprehension, every coded set `f` has a coded second-coordinate range
-`{n | ∃ m, L2.pair m n ∈ f}`. -/
-theorem exists_range_of_models_sigma0kCA_one (hCA1 : M ⊨ sigma0kCA 1) (f : CodedSet M) :
-    ∃ X : CodedSet M, ∀ n : N, n ∈ X ↔ ∃ m : N, L2.pair m n ∈ f := by
-  let φ : BareFormula L2 1 1 :=
-    ∃ⁿ (BoundedFormula.bdMem (L2.pairTerm (&(Fin.last 1)) (&(Fin.last 0).castSucc)) 0)
-  have hφ : φ.IsSigma0 1 := .exN (.of_isSigma00 (by simp))
-  obtain ⟨X, hX⟩ := (M.satisfies_caInstance φ).mp (models_sigma0kCA_iff.mp hCA1 0 1 φ hφ)
-    Fin.elim0 ![f]
-  exact ⟨X, fun n => by
-    simpa [φ, Fin.snoc_castSucc, Fin.snoc_last, Fin.snoc_zero, Fin.snoc] using hX n⟩
-
-section Parity
-
-variable (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-include hB hI
-
-private theorem add_self_eq_two_mul (x : N) :
-    L2.add x x = L2.mul (L2.add L2.one L2.one) x := by
-  rw [L2.add_mul hB hI, L2.one_mul hB hI]
-
-private theorem add_self_inj {x y : N} (h : L2.add x x = L2.add y y) : x = y := by
-  rw [add_self_eq_two_mul hB hI x, add_self_eq_two_mul hB hI y] at h
-  exact L2.mul_left_cancel₀ hB hI (L2.add_one_ne_zero hB L2.one) h
-
-private theorem add_self_ne_add_self_add_one (x u : N) :
-    L2.add x x ≠ L2.add (L2.add u u) L2.one := by
-  intro h
-  have htwo : L2.lt (L2.one : N) (L2.add L2.one L2.one) := L2.lt_add_one hB L2.one
-  have hzero : L2.lt L2.zero (L2.add L2.one L2.one) :=
-    L2.lt_trans hB hI (L2.zero_lt_one hB hI) htwo
-  have hdiv : L2.add (L2.mul (L2.add L2.one L2.one) x) L2.zero =
-      L2.add (L2.mul (L2.add L2.one L2.one) u) L2.one := by
-    rw [L2.add_zero hB, ← add_self_eq_two_mul hB hI x, ← add_self_eq_two_mul hB hI u, h]
-  have ⟨_, hrem⟩ := L2.eq_and_eq_of_mul_add_eq_mul_add hB hI hzero htwo hdiv
-  exact L2.one_ne_zero hB hrem.symm
-
-private theorem add_self_add_one_inj {u v : N}
-    (h : L2.add (L2.add u u) L2.one = L2.add (L2.add v v) L2.one) : u = v :=
-  add_self_inj hB hI (L2.add_one_injective hB h)
-
-end Parity
-
-/-- `Σ⁰₀` formula on context `(ρ, x, u)` stating that `u = L2.pair x y` where `y` is the least
-witness to `χ(ρ, x, y)`. -/
+/-- Formula on context `(ρ, u, x)` stating that `u = L2.pair x y` where `y` is the least
+witness to `χ(ρ, x, y)`. Preserves `Σ⁰₀` (`isSigma00_leastWitnessFormula`). -/
 private def leastWitnessFormula {n s : ℕ} (χ : BareFormula L2 (n + 2) s) :
     BareFormula L2 (n + 2) s :=
-  let χy : BareFormula L2 (n + 3) s :=
-    χ.substBoundN (Fin.snoc (Fin.snoc (fun i : Fin n => &(i.castSucc.castSucc.castSucc))
-      (&(Fin.last n).castSucc.castSucc)) (&(Fin.last (n + 2))))
-  let χy' : BareFormula L2 (n + 4) s :=
-    χ.substBoundN (Fin.snoc (Fin.snoc (fun i : Fin n => &(i.castSucc.castSucc.castSucc.castSucc))
-      (&(Fin.last n).castSucc.castSucc.castSucc)) (&(Fin.last (n + 3))))
-  L2.exLtN (&(Fin.last (n + 1)) + 1)
-    (((&(Fin.last (n + 1)).castSucc : L2.Term (Empty ⊕ Fin (n + 3))) ='
-        L2.pairTerm (&(Fin.last n).castSucc.castSucc) (&(Fin.last (n + 2)))) ⊓
+  let χy : BareFormula L2 (n + 3) s := χ.insertN (Fin.last n).castSucc.castSucc
+  let χy' : BareFormula L2 (n + 4) s := χy.insertN (Fin.last (n + 2)).castSucc
+  L2.exLtN (&(Fin.last n).castSucc + 1)
+    (((&(Fin.last n).castSucc.castSucc : L2.Term (Empty ⊕ Fin (n + 3))) ='
+        L2.pairTerm (&(Fin.last (n + 1)).castSucc) (&(Fin.last (n + 2)))) ⊓
       χy ⊓
       L2.allLtN (&(Fin.last (n + 2))) (∼χy'))
 
 private theorem isSigma00_leastWitnessFormula {n s : ℕ} {χ : BareFormula L2 (n + 2) s}
     (hχ : χ.IsSigma00) : (leastWitnessFormula χ).IsSigma00 := by
-  simp [leastWitnessFormula, hχ.substBoundN]
+  simp [leastWitnessFormula, hχ.insertN, hχ.insertN.insertN]
 
 private theorem realize_leastWitnessFormula (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    {n s : ℕ} (χ : BareFormula L2 (n + 2) s) (ρ : Fin n → N) (x u : N) (σ : Fin s → CodedSet M) :
-    (leastWitnessFormula χ).Realize M (Fin.snoc (Fin.snoc ρ x) u) σ ↔
+    {n s : ℕ} (χ : BareFormula L2 (n + 2) s) (ρ : Fin n → N) (u x : N) (σ : Fin s → CodedSet M) :
+    (leastWitnessFormula χ).Realize M (Fin.snoc (Fin.snoc ρ u) x) σ ↔
       ∃ y : N, u = L2.pair x y ∧ χ.Realize M (Fin.snoc (Fin.snoc ρ x) y) σ ∧
         ∀ y' : N, L2.lt y' y → ¬ χ.Realize M (Fin.snoc (Fin.snoc ρ x) y') σ := by
   simp only [leastWitnessFormula, BareFormula.Realize, L2.realize_exLtN,
     BoundedFormula.realize_inf, BoundedFormula.realize_equal, L2.realize_pairTerm,
-    L2.realize_allLtN, BoundedFormula.realize_not, BoundedFormula.realize_substBoundN_snoc_snoc,
+    L2.realize_allLtN, BoundedFormula.realize_not, BoundedFormula.realize_insertN,
+    Fin.removeNth_castSucc_snoc, Fin.removeNth_last, Fin.init_snoc,
     L2.realize_add, L2.realize_one, Term.realize_var,
     Function.comp_apply, Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc, and_assoc]
   exact ⟨fun ⟨y, _, heq, hy, hmin⟩ => ⟨y, heq, hy, hmin⟩,
     fun ⟨y, heq, hy, hmin⟩ =>
       ⟨y, (L2.lt_add_one_iff hB).mpr (heq ▸ L2.right_le_pair hB hI x y), heq, hy, hmin⟩⟩
 
-/-- `Σ⁰₀` formula on context `(ρ, p)` defining the graph of the injective function `f` sending
-`u = L2.pair x y` (with `y` least for `χ(ρ, x, y)`) to `x + x`, and every other `u` to
-`(u + u) + 1` [S, III.1.3]. -/
+/-- Formula on context `(ρ, u, v)` defining the graph relation `injGraphRel χ` of the injective
+function sending `u = L2.pair x y` (with `y` least for `χ(ρ, x, y)`) to `x + x`, and every other
+`u` to `(u + u) + 1` [S, III.1.3]. Preserves `Σ⁰₀` (`isSigma00_injGraphFormula`). -/
 private def injGraphFormula {n s : ℕ} (χ : BareFormula L2 (n + 2) s) :
-    BareFormula L2 (n + 1) s :=
-  let lw : BareFormula L2 (n + 4) s :=
-    (leastWitnessFormula χ).substBoundN
-      (Fin.snoc (Fin.snoc (fun i : Fin n => &(i.castSucc.castSucc.castSucc.castSucc))
-        (&(Fin.last (n + 3)))) (&(Fin.last (n + 1)).castSucc.castSucc))
-  let hit : BareFormula L2 (n + 3) s :=
-    L2.exLtN ((&(Fin.last (n + 1)).castSucc : L2.Term (Empty ⊕ Fin (n + 3))) + 1)
-      (lw ⊓ ((&(Fin.last (n + 2)).castSucc : L2.Term (Empty ⊕ Fin (n + 4))) ='
-        ((&(Fin.last (n + 3)) : L2.Term (Empty ⊕ Fin (n + 4))) + &(Fin.last (n + 3)))))
-  let miss : BareFormula L2 (n + 3) s :=
-    L2.allLtN ((&(Fin.last (n + 1)).castSucc : L2.Term (Empty ⊕ Fin (n + 3))) + 1) (∼lw) ⊓
-      ((&(Fin.last (n + 2)) : L2.Term (Empty ⊕ Fin (n + 3))) ='
-        (((&(Fin.last (n + 1)).castSucc : L2.Term (Empty ⊕ Fin (n + 3))) +
-          &(Fin.last (n + 1)).castSucc) + 1))
-  L2.exLtN (&(Fin.last n) + 1)
-    (L2.exLtN (&(Fin.last n).castSucc + 1)
-      (((&(Fin.last n).castSucc.castSucc : L2.Term (Empty ⊕ Fin (n + 3))) ='
-          L2.pairTerm (&(Fin.last (n + 1)).castSucc) (&(Fin.last (n + 2)))) ⊓
-        (hit ⊔ miss)))
+    BareFormula L2 (n + 2) s :=
+  let lw : BareFormula L2 (n + 3) s :=
+    (leastWitnessFormula χ).insertN (Fin.last (n + 1)).castSucc
+  let hit : BareFormula L2 (n + 2) s :=
+    L2.exLtN ((&(Fin.last n).castSucc : L2.Term (Empty ⊕ Fin (n + 2))) + 1)
+      (lw ⊓ ((&(Fin.last (n + 1)).castSucc : L2.Term (Empty ⊕ Fin (n + 3))) ='
+        ((&(Fin.last (n + 2)) : L2.Term (Empty ⊕ Fin (n + 3))) + &(Fin.last (n + 2)))))
+  let miss : BareFormula L2 (n + 2) s :=
+    L2.allLtN ((&(Fin.last n).castSucc : L2.Term (Empty ⊕ Fin (n + 2))) + 1) (∼lw) ⊓
+      ((&(Fin.last (n + 1)) : L2.Term (Empty ⊕ Fin (n + 2))) ='
+        (((&(Fin.last n).castSucc : L2.Term (Empty ⊕ Fin (n + 2))) +
+          &(Fin.last n).castSucc) + 1))
+  hit ⊔ miss
 
 private theorem isSigma00_injGraphFormula {n s : ℕ} {χ : BareFormula L2 (n + 2) s}
     (hχ : χ.IsSigma00) : (injGraphFormula χ).IsSigma00 := by
-  simp [injGraphFormula, (isSigma00_leastWitnessFormula hχ).substBoundN]
+  simp [injGraphFormula, (isSigma00_leastWitnessFormula hχ).insertN]
 
 /-- Semantic relation realized by `injGraphFormula χ`. -/
 private def injGraphRel {n s : ℕ} (χ : BareFormula L2 (n + 2) s)
@@ -323,30 +219,25 @@ private def injGraphRel {n s : ℕ} (χ : BareFormula L2 (n + 2) s)
   (∃ x : N, LW x ∧ v = L2.add x x) ∨ ((∀ x : N, ¬ LW x) ∧ v = L2.add (L2.add u u) L2.one)
 
 private theorem realize_injGraphFormula (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    {n s : ℕ} (χ : BareFormula L2 (n + 2) s) (ρ : Fin n → N) (p : N) (σ : Fin s → CodedSet M) :
-    (injGraphFormula χ).Realize M (Fin.snoc ρ p) σ ↔
-      ∃ u v : N, p = L2.pair u v ∧ injGraphRel χ ρ σ u v := by
+    {n s : ℕ} (χ : BareFormula L2 (n + 2) s) (ρ : Fin n → N) (u v : N) (σ : Fin s → CodedSet M) :
+    (injGraphFormula χ).Realize M (Fin.snoc (Fin.snoc ρ u) v) σ ↔ injGraphRel χ ρ σ u v := by
   simp only [injGraphFormula, injGraphRel, BareFormula.Realize, L2.realize_exLtN,
     L2.realize_allLtN, BoundedFormula.realize_inf, BoundedFormula.realize_sup,
-    BoundedFormula.realize_not, BoundedFormula.realize_equal, L2.realize_pairTerm,
-    BoundedFormula.realize_substBoundN_snoc_snoc,
-    realize_leastWitnessFormula hB hI, L2.realize_add, L2.realize_one, Term.realize_var,
-    Function.comp_apply, Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc]
+    BoundedFormula.realize_not, BoundedFormula.realize_equal,
+    BoundedFormula.realize_insertN, Fin.removeNth_castSucc_snoc, Fin.removeNth_last,
+    Fin.init_snoc, realize_leastWitnessFormula hB hI, L2.realize_add, L2.realize_one,
+    Term.realize_var, Function.comp_apply, Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc]
   constructor
-  · rintro ⟨u, -, v, -, heq, ⟨x, -, hx, hv⟩ | ⟨hn, hv⟩⟩
-    · exact ⟨u, v, heq, .inl ⟨x, hx, hv⟩⟩
-    · refine ⟨u, v, heq, .inr ⟨fun x hx => ?_, hv⟩⟩
+  · rintro (⟨x, -, hx, hv⟩ | ⟨hn, hv⟩)
+    · exact .inl ⟨x, hx, hv⟩
+    · refine .inr ⟨fun x hx => ?_, hv⟩
       rcases hx with ⟨y, hy, hy', hmin⟩
       exact hn x ((L2.lt_add_one_iff hB).mpr (hy ▸ L2.left_le_pair hB hI x y)) ⟨y, hy, hy', hmin⟩
-  · rintro ⟨u, v, heq, ⟨x, hx, hv⟩ | ⟨hn, hv⟩⟩
+  · rintro (⟨x, hx, hv⟩ | ⟨hn, hv⟩)
     · rcases hx with ⟨y, hy, hy', hmin⟩
-      exact ⟨u, (L2.lt_add_one_iff hB).mpr (heq ▸ L2.left_le_pair hB hI u v),
-        v, (L2.lt_add_one_iff hB).mpr (heq ▸ L2.right_le_pair hB hI u v),
-        heq, .inl ⟨x, (L2.lt_add_one_iff hB).mpr (hy ▸ L2.left_le_pair hB hI x y),
-          ⟨y, hy, hy', hmin⟩, hv⟩⟩
-    · exact ⟨u, (L2.lt_add_one_iff hB).mpr (heq ▸ L2.left_le_pair hB hI u v),
-        v, (L2.lt_add_one_iff hB).mpr (heq ▸ L2.right_le_pair hB hI u v),
-        heq, .inr ⟨fun x _ => hn x, hv⟩⟩
+      exact .inl ⟨x, (L2.lt_add_one_iff hB).mpr (hy ▸ L2.left_le_pair hB hI x y),
+        ⟨y, hy, hy', hmin⟩, hv⟩
+    · exact .inr ⟨fun x _ => hn x, hv⟩
 
 private theorem isNatSeq_of_injGraph (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     {n s : ℕ} (χ : BareFormula L2 (n + 2) s) (ρ : Fin n → N) (σ : Fin s → CodedSet M)
@@ -373,15 +264,15 @@ private theorem injective_of_injGraph (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma
   intro u₁ u₂ v h₁ h₂
   rcases (hG u₁ v).mp h₁ with ⟨x₁, ⟨y₁, rfl, hy₁, hmin₁⟩, rfl⟩ | ⟨_, rfl⟩
   · rcases (hG u₂ _).mp h₂ with ⟨x₂, ⟨y₂, rfl, hy₂, hmin₂⟩, heq⟩ | ⟨_, heq⟩
-    · obtain rfl := add_self_inj hB hI heq
+    · obtain rfl := (L2.add_self_inj hB hI).mp heq
       rcases L2.lt_trichotomy hB hI y₁ y₂ with hlt | rfl | hgt
       · exact absurd hy₁ (hmin₂ y₁ hlt)
       · rfl
       · exact absurd hy₂ (hmin₁ y₂ hgt)
-    · exact absurd heq (add_self_ne_add_self_add_one hB hI x₁ u₂)
+    · exact absurd heq (L2.add_self_ne_add_self_add_one hB hI x₁ u₂)
   · rcases (hG u₂ _).mp h₂ with ⟨x₂, _, heq⟩ | ⟨_, heq⟩
-    · exact absurd heq.symm (add_self_ne_add_self_add_one hB hI x₂ u₁)
-    · exact add_self_add_one_inj hB hI heq
+    · exact absurd heq.symm (L2.add_self_ne_add_self_add_one hB hI x₂ u₁)
+    · exact (L2.add_self_add_one_inj hB hI).mp heq
 
 private theorem exists_add_self_mem_injGraph_iff (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     {n s : ℕ} (χ : BareFormula L2 (n + 2) s) (hχ : χ.IsSigma00)
@@ -392,32 +283,33 @@ private theorem exists_add_self_mem_injGraph_iff (hB : M ⊨ basicAxioms) (hI : 
   constructor
   · rintro ⟨u, hu⟩
     rcases (hG u _).mp hu with ⟨x', ⟨y, _, hy, _⟩, heq⟩ | ⟨_, heq⟩
-    · exact ⟨y, add_self_inj hB hI heq ▸ hy⟩
-    · exact absurd heq (add_self_ne_add_self_add_one hB hI x u)
+    · exact ⟨y, (L2.add_self_inj hB hI).mp heq ▸ hy⟩
+    · exact absurd heq (L2.add_self_ne_add_self_add_one hB hI x u)
   · intro hex
     obtain ⟨y, hy, hmin⟩ := exists_least_of_models_sigma0kInd hB hI χ (.of_isSigma00 hχ)
       (Fin.snoc ρ x) σ (fun _ => Iff.rfl) hex
     exact ⟨L2.pair x y, (hG _ _).mpr (.inl ⟨x, ⟨y, rfl, hy, hmin⟩, rfl⟩)⟩
 
-/-- Over `basicAxioms`, `Σ⁰₀` induction, and `Σ⁰₀` comprehension, if every injective coded total
+/-- Over `basicAxioms`, `setInd`, and `Σ⁰₀` comprehension, if every injective coded total
 function has a coded range, then `Σ⁰₁` comprehension holds [S, III.1.3]. -/
-theorem models_sigma0kCA_one_of_injective_range (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+theorem models_sigma0kCA_one_of_injective_range (hB : M ⊨ basicAxioms) (hInd : M ⊨ setInd)
     (hCA0 : M ⊨ sigma0kCA 0)
     (hrange : ∀ f : CodedSet M, f.IsNatSeq →
       (∀ i j k : N, L2.pair i k ∈ f → L2.pair j k ∈ f → i = j) →
       ∃ X : CodedSet M, ∀ n : N, n ∈ X ↔ ∃ m : N, L2.pair m n ∈ f) :
     M ⊨ sigma0kCA 1 := by
+  have hI : M ⊨ sigma0kInd 0 := models_sigma0kInd_of_models_sigma0kCA hInd hCA0
   refine models_sigma0kCA_iff.mpr fun n s φ hφ => ?_
-  obtain ⟨χ, hχ, hiff⟩ := exists_isSigma00_exN_iff_of_isSigma0_one hφ
+  let χ : BareFormula L2 (n + 2) s := φ.boundExN
+  have hχ : χ.IsSigma00 := hφ.isSigma00_boundExN
   refine (M.satisfies_caInstance φ).mpr fun ρ σ => ?_
-  have hGform := (M.satisfies_caInstance (injGraphFormula χ)).mp
-    (models_sigma0kCA_iff.mp hCA0 n s (injGraphFormula χ) (.sigma00 (isSigma00_injGraphFormula hχ)))
-  obtain ⟨G, hG⟩ := hGform ρ σ
-  have hGpair : ∀ p ∈ G, ∃ u v : N, p = L2.pair u v := fun p hp => by
-    obtain ⟨u, v, heq, _⟩ := (realize_injGraphFormula hB hI χ ρ p σ).mp ((hG p).mp hp)
-    exact ⟨u, v, heq⟩
+  obtain ⟨G, hG⟩ := L2.exists_codedSet_pair_rel hB hI hCA0
+    (injGraphFormula χ) (isSigma00_injGraphFormula hχ) ρ σ
+    (fun u v => realize_injGraphFormula hB hI χ ρ u v σ)
+  have hGpair : ∀ p ∈ G, ∃ u v : N, p = L2.pair u v := fun p hp =>
+    let ⟨u, v, heq, _⟩ := (hG p).mp hp; ⟨u, v, heq⟩
   have hGrel : ∀ u v : N, L2.pair u v ∈ G ↔ injGraphRel χ ρ σ u v := fun u v => by
-    rw [hG, realize_injGraphFormula hB hI]
+    rw [hG]
     exact ⟨fun ⟨u', v', heq, hr⟩ => by
       obtain ⟨rfl, rfl⟩ := (L2.pair_inj hB hI).mp heq; exact hr,
       fun hr => ⟨u, v, rfl, hr⟩⟩
@@ -429,35 +321,35 @@ theorem models_sigma0kCA_one_of_injective_range (hB : M ⊨ basicAxioms) (hI : M
     (models_sigma0kCA_iff.mp hCA0 0 1 doubleMem (.of_isSigma00 (by simp [doubleMem])))
     Fin.elim0 ![R]
   refine ⟨X, fun x => ?_⟩
-  have hx := (hiff hB hI Empty.elim (Fin.snoc ρ x) Empty.elim σ).trans BoundedFormula.realize_exN
   rw [show x ∈ X ↔ L2.add x x ∈ R by simpa [doubleMem, Fin.snoc_zero] using hX x,
     hR (L2.add x x), exists_add_self_mem_injGraph_iff hB hI χ hχ ρ σ G hGrel x]
-  exact hx.symm
+  exact (BoundedFormula.realize_iff_exists_boundExN hB hI (φ := φ)
+    (v := Empty.elim) (xs := Fin.snoc ρ x) (V := Empty.elim) (Xs := σ)).symm
 
-/-- Over `basicAxioms`, `Σ⁰₀` induction, and `Σ⁰₀` comprehension (in particular, over `RCA₀`),
+/-- Over `basicAxioms`, `setInd`, and `Σ⁰₀` comprehension (in particular, over `RCA₀`),
 `ACA₀` holds if and only if every coded total function `f : N → N` has a coded range
 [S, III.1.3; DM, Thm. 5.7.2]. -/
-theorem models_ACA0_iff_forall_exists_range (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+theorem models_ACA0_iff_forall_exists_range (hB : M ⊨ basicAxioms) (hInd : M ⊨ setInd)
     (hCA0 : M ⊨ sigma0kCA 0) :
     M ⊨ ACA0 ↔
       ∀ f : CodedSet M, f.IsNatSeq →
         ∃ X : CodedSet M, ∀ n : N, n ∈ X ↔ ∃ m : N, L2.pair m n ∈ f := by
-  rw [models_ACA0_iff_sigma01CA hB hI]
-  exact ⟨fun hCA1 f _ => exists_range_of_models_sigma0kCA_one hCA1 f,
-    fun hrange => models_sigma0kCA_one_of_injective_range hB hI hCA0 fun f hf _ => hrange f hf⟩
+  rw [models_ACA0_iff_sigma01CA hB hInd]
+  exact ⟨fun hCA1 f _ => L2.exists_snd_proj_of_models_sigma0kCA_one hCA1 f,
+    fun hrange => models_sigma0kCA_one_of_injective_range hB hInd hCA0 fun f hf _ => hrange f hf⟩
 
-/-- Over `basicAxioms`, `Σ⁰₀` induction, and `Σ⁰₀` comprehension (in particular, over `RCA₀`),
+/-- Over `basicAxioms`, `setInd`, and `Σ⁰₀` comprehension (in particular, over `RCA₀`),
 `ACA₀` holds if and only if every injective coded total function `f : N → N` has a coded range
 [S, III.1.3; DM, Thm. 5.7.2]. -/
-theorem models_ACA0_iff_range (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+theorem models_ACA0_iff_range (hB : M ⊨ basicAxioms) (hInd : M ⊨ setInd)
     (hCA0 : M ⊨ sigma0kCA 0) :
     M ⊨ ACA0 ↔
       ∀ f : CodedSet M, f.IsNatSeq →
         (∀ i j k : N, L2.pair i k ∈ f → L2.pair j k ∈ f → i = j) →
         ∃ X : CodedSet M, ∀ n : N, n ∈ X ↔ ∃ m : N, L2.pair m n ∈ f := by
-  rw [models_ACA0_iff_sigma01CA hB hI]
-  exact ⟨fun hCA1 f _ _ => exists_range_of_models_sigma0kCA_one hCA1 f,
-    models_sigma0kCA_one_of_injective_range hB hI hCA0⟩
+  rw [models_ACA0_iff_sigma01CA hB hInd]
+  exact ⟨fun hCA1 f _ _ => L2.exists_snd_proj_of_models_sigma0kCA_one hCA1 f,
+    models_sigma0kCA_one_of_injective_range hB hInd hCA0⟩
 
 end Range
 

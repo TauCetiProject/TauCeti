@@ -49,6 +49,8 @@ ordered-semiring and canonical-addition API (`L2.isStrictOrderedRing`,
 * `L2.exists_eq_mul_add`, `L2.eq_and_eq_of_mul_add_eq_mul_add`, and
   `L2.existsUnique_eq_mul_add`: existence (with quotient bound `q ≤ a`) and uniqueness of
   quotient and remainder.
+* `L2.add_self_eq_two_mul`, `L2.add_self_inj`, `L2.add_self_ne_add_self_add_one`, and
+  `L2.add_self_add_one_inj`: doubling and parity injectivity/disjointness.
 * `L2.commSemiring`, `L2.linearOrder`, `L2.isStrictOrderedRing`, and `L2.canonicallyOrderedAdd`:
   local Mathlib ordered-semiring and canonical-addition structures on `N`.
 * `TauCeti.SecondOrderArithmetic.exists_least_of_induction`: predicate-level minimization
@@ -571,6 +573,35 @@ theorem existsUnique_eq_mul_add {b : N} (hb : b ≠ zero) (a : N) :
   refine ⟨(q, r), ⟨hr, ha⟩, fun ⟨q', r'⟩ ⟨hr', ha'⟩ => ?_⟩
   obtain ⟨rfl, rfl⟩ := eq_and_eq_of_mul_add_eq_mul_add hB hI hr' hr (ha'.symm.trans ha)
   rfl
+
+/-- `x + x = (1 + 1) · x`. -/
+theorem add_self_eq_two_mul (x : N) :
+    add x x = mul (add one one) x := by
+  rw [add_mul hB hI, one_mul hB hI]
+
+/-- Doubling is injective: `x + x = y + y ↔ x = y`. -/
+theorem add_self_inj {x y : N} : add x x = add y y ↔ x = y := by
+  refine ⟨fun h => ?_, fun h => h ▸ rfl⟩
+  rw [add_self_eq_two_mul hB hI x, add_self_eq_two_mul hB hI y] at h
+  exact mul_left_cancel₀ hB hI (add_one_ne_zero hB one) h
+
+/-- An even number cannot equal an odd number: `x + x ≠ (u + u) + 1`. -/
+theorem add_self_ne_add_self_add_one (x u : N) :
+    add x x ≠ add (add u u) one := by
+  intro h
+  have htwo : lt (one : N) (add one one) := lt_add_one hB one
+  have hzero : lt zero (add one one) :=
+    lt_trans hB hI (zero_lt_one hB hI) htwo
+  have hdiv : add (mul (add one one) x) zero =
+      add (mul (add one one) u) one := by
+    rw [add_zero hB, ← add_self_eq_two_mul hB hI x, ← add_self_eq_two_mul hB hI u, h]
+  have ⟨_, hrem⟩ := eq_and_eq_of_mul_add_eq_mul_add hB hI hzero htwo hdiv
+  exact one_ne_zero hB hrem.symm
+
+/-- `u ↦ (u + u) + 1` is injective: `(u + u) + 1 = (v + v) + 1 ↔ u = v`. -/
+theorem add_self_add_one_inj {u v : N} :
+    add (add u u) one = add (add v v) one ↔ u = v :=
+  ⟨fun h => (add_self_inj hB hI).mp (add_one_injective hB h), fun h => h ▸ rfl⟩
 
 end Division
 

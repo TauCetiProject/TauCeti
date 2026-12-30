@@ -41,6 +41,9 @@ the possible coordinates of a bounded pair code are bounded (`Σ⁰₀`) operati
   `TauCeti.SecondOrderArithmetic.L2.exists_codedSet_pair_pair_rel`: coded-set existence for
   `Σ⁰₀`-definable binary and ternary relations encoded via `L2.pair` in models of `basicAxioms`,
   `Σ⁰₀` induction, and `Σ⁰₀` comprehension.
+* `TauCeti.SecondOrderArithmetic.L2.exists_fst_proj_of_models_sigma0kCA_one` and
+  `TauCeti.SecondOrderArithmetic.L2.exists_snd_proj_of_models_sigma0kCA_one`: coded first- and
+  second-coordinate projections of arbitrary coded sets under `Σ⁰₁` comprehension.
 * `TauCeti.SecondOrderArithmetic.L2.exists_apply_pair`: every binary function factors through
   `L2.pair`.
 
@@ -336,5 +339,36 @@ theorem exists_codedSet_pair_pair_rel {n s : ℕ} (φ : BareFormula L2 (n + 3) s
     exact ⟨pair z₁ z₂, z₃, hp, z₁, z₂, rfl, hrel⟩
 
 end PairCodedSets
+
+section PairProjections
+
+variable {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
+
+/-- In any model of `Σ⁰₁` comprehension, every coded set `Y` has a coded first-coordinate
+projection `{x | ∃ y, pair x y ∈ Y}`. -/
+theorem exists_fst_proj_of_models_sigma0kCA_one (hCA1 : M ⊨ sigma0kCA 1) (Y : CodedSet M) :
+    ∃ X : CodedSet M, ∀ x : N, x ∈ X ↔ ∃ y : N, pair x y ∈ Y := by
+  let φ : BareFormula L2 1 1 :=
+    ∃ⁿ (BoundedFormula.bdMem (pairTerm (&(Fin.last 0).castSucc) (&(Fin.last 1))) 0)
+  have hφ : φ.IsSigma0 1 := .exN (.of_isSigma00 (by simp))
+  obtain ⟨X, hX⟩ := (M.satisfies_caInstance φ).mp (models_sigma0kCA_iff.mp hCA1 0 1 φ hφ)
+    Fin.elim0 ![Y]
+  exact ⟨X, fun x => by
+    simpa [φ, Fin.snoc_castSucc, Fin.snoc_last, Fin.snoc_zero, Fin.snoc] using hX x⟩
+
+/-- In any model of `Σ⁰₁` comprehension, every coded set `Y` has a coded second-coordinate
+projection (in particular, the coded range of a coded relation or function)
+`{y | ∃ x, pair x y ∈ Y}`. -/
+theorem exists_snd_proj_of_models_sigma0kCA_one (hCA1 : M ⊨ sigma0kCA 1) (Y : CodedSet M) :
+    ∃ X : CodedSet M, ∀ y : N, y ∈ X ↔ ∃ x : N, pair x y ∈ Y := by
+  let φ : BareFormula L2 1 1 :=
+    ∃ⁿ (BoundedFormula.bdMem (pairTerm (&(Fin.last 1)) (&(Fin.last 0).castSucc)) 0)
+  have hφ : φ.IsSigma0 1 := .exN (.of_isSigma00 (by simp))
+  obtain ⟨X, hX⟩ := (M.satisfies_caInstance φ).mp (models_sigma0kCA_iff.mp hCA1 0 1 φ hφ)
+    Fin.elim0 ![Y]
+  exact ⟨X, fun y => by
+    simpa [φ, Fin.snoc_castSucc, Fin.snoc_last, Fin.snoc_zero, Fin.snoc] using hX y⟩
+
+end PairProjections
 
 end TauCeti.SecondOrderArithmetic.L2
