@@ -77,12 +77,12 @@ theorem ext {C D : GradedLatticeChain O K V} (hc : C.chain = D.chain)
 
 variable (C : GradedLatticeChain O K V)
 
-attribute [simp] grade_smul
+attribute [simp] grade_smul grade_eq_zero
 
 /-- Homotheties preserve and reflect membership in the chain. -/
 @[simp]
 theorem smul_mem_iff (t : Kˣ) {L : fullLattices O K V} : t • L ∈ C.chain ↔ L ∈ C.chain :=
-  ⟨fun h => by simpa only [inv_smul_smul] using C.smul_mem t⁻¹ h, C.smul_mem t⟩
+  (⟨C.chain, C.smul_mem⟩ : SubMulAction Kˣ (fullLattices O K V)).smul_mem_iff' t (x := L)
 
 /-- On the chain, the grade reverses the order of inclusion. -/
 @[simp]
