@@ -22,7 +22,9 @@ of skew-adjoint complex structures and `∇` a metric connection for which `J` i
 (`CovariantDerivative.IsHermitianLine`). Then `V` is a complex line bundle with a Hermitian metric,
 multiplication by `i` given by `J`, and `∇` is a unitary connection on it.
 In rank two, every metric connection preserves a smooth skew-adjoint complex structure
-(`CovariantDerivative.IsMetricCompatible.isHermitianLine`).
+(`CovariantDerivative.IsMetricCompatible.isHermitianLine`). In particular, every twist
+`∇ + θ ⊗ J` of a unitary connection by a smooth real one-form `θ` is again unitary
+(`CovariantDerivative.IsHermitianLine.addOneForm_smulRightOneForm`).
 
 **The curvature form.** The curvature `R(u, v)` is a multiple of `J`: `R(u, v) = f(u, v) J` for
 the real two-form `f(u, v) = -(1 / 2) tr (J ∘ R(u, v))` (`CovariantDerivative.lineCurvatureForm`,
@@ -289,6 +291,13 @@ theorem IsMetricCompatible.isHermitianLine (hcov : cov.IsMetricCompatible)
       hcov.apply_comm_of_norm_eq_one hF hJ hskew hsq hJe hJe₁, sub_self, smul_zero, add_zero,
       zero_apply]
 
+/-- **A twisted unitary connection is unitary.** If `∇` is a unitary connection on the Hermitian
+line `(V, J)`, then so is `∇ + θ ⊗ J` for every smooth real one-form `θ`. -/
+theorem IsHermitianLine.addOneForm_smulRightOneForm (hL : cov.IsHermitianLine J)
+    (θ : SmoothForm I M ℝ 1) : (cov.addOneForm (smulRightOneForm θ J)).IsHermitianLine J :=
+  (hL.isMetricCompatible.addOneForm_smulRightOneForm θ hL.inner_apply_left).isHermitianLine
+    hL.finrank_eq_two hL.contMDiff hL.inner_apply_left hL.apply_apply
+
 end Unitarity
 
 /-! ### The curvature of a Hermitian line -/
@@ -471,13 +480,10 @@ theorem lineCurvatureForm_addOneForm_smulRightOneForm (hL : cov.IsHermitianLine 
       cov.lineCurvatureForm J + mextDeriv θ.val := by
   have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
     (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hL.contMDiff
-  have hL' : (cov.addOneForm (smulRightOneForm θ J)).IsHermitianLine J :=
-    (hL.isMetricCompatible.addOneForm_smulRightOneForm θ hL.inner_apply_left).isHermitianLine
-      hL.finrank_eq_two hL.contMDiff hL.inner_apply_left hL.apply_apply
   ext x v
   have hv : ![v 0, v 1] = v := FinVec.etaExpand_eq v
   rw [← hv]
-  refine hL'.lineCurvatureForm_apply_eq fun w ↦ ?_
+  refine (hL.addOneForm_smulRightOneForm θ).lineCurvatureForm_apply_eq fun w ↦ ?_
   rw [curvatureTensor_addOneForm_smulRightOneForm_of_hom_eq_zero cov θ hL.contMDiff x
     (hL.hom_eq_zero x), hL.curvatureTensor_eq_lineCurvatureForm_smul, Pi.add_apply, add_apply,
     add_smul]
