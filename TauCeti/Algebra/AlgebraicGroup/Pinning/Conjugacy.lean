@@ -84,7 +84,7 @@ theorem exists_comapOfIso_innerConjugationIso_eq_reindex (P Q : Pinning k H r) :
       Q.torus.isMaximalTorus_definingIdeal
       (ha.ge.trans (HopfIdeal.conjugate_mono a P.borel_le_torus)) Q.borel_le_torus
   have hborel : (P.comapOfIso (H.innerConjugationIso (b * a))).borel = Q.borel := by
-    rw [borel_comapOfIso_innerConjugationIso, HopfIdeal.conjugate_mul, ha,
+    rw [comapOfIso_innerConjugationIso_borel, HopfIdeal.conjugate_mul, ha,
       HopfIdeal.conjugate_eq_self_of_mem_quotientPointsSubgroup _ hb]
   obtain ⟨φ, hφ⟩ := SplitMaximalTorus.definingIdeal_eq_iff_exists_reindex_eq.mp
     (show Q.torus.definingIdeal =
@@ -111,7 +111,7 @@ private theorem eq_refl_of_comapOfIso_innerConjugationIso_eq_reindex_of_isAlgClo
     ((HopfIdeal.isBorelOver_iff_isBorelOverAlgClosed ..).mp P.isBorel) P.borel_le_torus
     (by rw [← SplitMaximalTorus.definingIdeal_comapOfIso_innerConjugationIso, ← comapOfIso_torus, h,
       reindex_torus, SplitMaximalTorus.definingIdeal_reindex])
-    (by rw [← borel_comapOfIso_innerConjugationIso, h, reindex_borel])
+    (by rw [← comapOfIso_innerConjugationIso_borel, h, reindex_borel])
   obtain ⟨t, rfl⟩ : ∃ t, BialgHom.mapDomain P.torus.coordinateMap.hom t = g := by
     rwa [SplitMaximalTorus.definingIdeal_eq_kerOfSurjective,
       HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range] at hg
@@ -135,15 +135,11 @@ theorem comapOfIso_innerConjugationIso_eq_reindex_iff {R : Type u} [CommRing R] 
   let K := AlgebraicClosure (FractionRing R)
   have : FaithfulSMul R K := FaithfulSMul.trans R (FractionRing R) K
   have : CharZero K := charZero_of_injective_algebraMap (FaithfulSMul.algebraMap_injective R K)
-  have hK : (CommHopfAlgCat.baseChangeFunctor (K := K)).mapIso (H.innerConjugationIso g) =
-      (CommHopfAlgCat.baseChange (K := K) H).innerConjugationIso (AlgHom.pointsBaseChange K g) := by
-    ext1
-    rw [Functor.mapIso_hom, CommHopfAlgCat.baseChangeFunctor_map,
-      CommHopfAlgCat.baseChangeMap_innerConjugationIso_hom]
   obtain rfl : φ = AddEquiv.refl _ := by
     refine (P.baseChange K).eq_refl_of_comapOfIso_innerConjugationIso_eq_reindex_of_isAlgClosed
       (g := AlgHom.pointsBaseChange K g) ?_
-    rw [← hK, ← baseChange_comapOfIso, h, baseChange_reindex]
+    rw [← CommHopfAlgCat.mapIso_baseChangeFunctor_innerConjugationIso, ← baseChange_comapOfIso, h,
+      baseChange_reindex]
   rw [reindex_refl, comapOfIso_eq_self_iff] at h
   exact ⟨h, rfl⟩
 

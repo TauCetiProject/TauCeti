@@ -348,6 +348,7 @@ variable (T : SplitMaximalTorus R H r)
 
 /-- Transport along the inner automorphism of a rational point `g` of the group conjugates the
 closed subgroup of the torus by `g`. -/
+@[simp↓]
 theorem definingIdeal_comapOfIso_innerConjugationIso (g : WithConv (H →ₐ[R] R)) :
     (T.comapOfIso (H.innerConjugationIso g)).definingIdeal = T.definingIdeal.conjugate g := by
   simp only [definingIdeal_comapOfIso, CommHopfAlgCat.innerConjugationIso_hom_hom,
@@ -367,6 +368,8 @@ theorem comapOfIso_innerConjugationIso :
 
 /-- Conjugation by a rational point of the torus fixes every closed subgroup containing the torus.
 Inclusions of defining ideals reverse inclusions of subgroups. -/
+-- Match the point before `simp` rewrites `BialgHom.mapDomain` to a composite of algebra maps.
+@[simp↓]
 theorem conjugate_mapDomain_coordinateMap_eq_self_of_le_definingIdeal
     {I : HopfIdeal R H} (hI : I ≤ T.definingIdeal) :
     I.conjugate (BialgHom.mapDomain T.coordinateMap.hom t) = I := by

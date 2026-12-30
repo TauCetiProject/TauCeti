@@ -60,8 +60,10 @@ and `θ#`, then `δ ∘ θ` has coordinate map `δ# ≪≫ θ#`.
 
 ## Main declarations
 
-* `TauCeti.Pinning.comapOfIso_innerConjugationIso_borel`: conjugation by a point of the torus fixes
-  the Borel subgroup. That it fixes the torus is
+* `TauCeti.Pinning.comapOfIso_innerConjugationIso_borel`: conjugation by a rational point of the
+  group conjugates the Borel subgroup.
+* `TauCeti.Pinning.comapOfIso_innerConjugationIso_mapDomain_borel`: conjugation by a point of the
+  torus fixes the Borel subgroup. That it fixes the torus is
   `TauCeti.SplitMaximalTorus.comapOfIso_innerConjugationIso`.
 * `TauCeti.Pinning.comapOfIso_innerConjugationIso`: conjugation by `t` is rescaling by `χ ↦ χ(t)`.
 * `TauCeti.Pinning.comapOfIso_innerConjugationIso_eq_self_iff`: conjugation by `t` fixes the pinning
@@ -95,17 +97,20 @@ variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteTyp
 
 /-- Transport of a pinning along the inner automorphism of a rational point `g` of the group
 conjugates its Borel subgroup by `g`. -/
-theorem borel_comapOfIso_innerConjugationIso (g : WithConv (H →ₐ[R] R)) :
+@[simp↓]
+theorem comapOfIso_innerConjugationIso_borel (g : WithConv (H →ₐ[R] R)) :
     (P.comapOfIso (H.innerConjugationIso g)).borel = P.borel.conjugate g := by
   simp only [comapOfIso_borel, CommHopfAlgCat.innerConjugationIso_hom_hom,
     ← HopfIdeal.conjugate_eq_comapOfSurjective]
 
 /-- Conjugation by a point of the torus of a pinning fixes its Borel subgroup, which contains the
 torus. -/
-theorem comapOfIso_innerConjugationIso_borel :
+-- The priority puts this lemma before `comapOfIso_innerConjugationIso_borel`, which also applies.
+@[simp↓ high]
+theorem comapOfIso_innerConjugationIso_mapDomain_borel :
     (P.comapOfIso (H.innerConjugationIso (BialgHom.mapDomain P.torus.coordinateMap.hom t))).borel =
       P.borel := by
-  rw [borel_comapOfIso_innerConjugationIso]
+  rw [comapOfIso_innerConjugationIso_borel]
   exact P.torus.conjugate_mapDomain_coordinateMap_eq_self_of_le_definingIdeal t
     P.borel_le_torus
 
@@ -118,7 +123,7 @@ theorem comapOfIso_innerConjugationIso :
       P.rescale fun χ ↦ DiagonalizableGroup.charOfPoint t.ofConv (Multiplicative.ofAdd χ) := by
   refine ext_rootVector ?_ ?_ fun α _ _ ↦ ?_
   · rw [comapOfIso_torus, rescale_torus, SplitMaximalTorus.comapOfIso_innerConjugationIso]
-  · rw [comapOfIso_innerConjugationIso_borel, rescale_borel]
+  · rw [comapOfIso_innerConjugationIso_mapDomain_borel, rescale_borel]
   · rw [comapOfIso_rootVector, rescale_rootVector, CommHopfAlgCat.innerConjugationIso_hom_hom,
       Derivation.dualCotangentMap_pointConjugationBialgEquiv,
       Derivation.basePointsRepresentation_mapDomain_of_mem_adjointWeightSpace _ _

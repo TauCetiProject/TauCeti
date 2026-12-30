@@ -359,11 +359,18 @@ finite-type diagonalizable groups is induced by an isomorphism of character grou
 theorem coordinateRingIso_surjective [ConnectedSpace (PrimeSpectrum R)] {G G' : FGCommGrpCat.{v}} :
     Function.Surjective (coordinateRingIso R (G := G) (G' := G')) := fun e ↦ by
   have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
-  let f := (coordinateRingFunctor R).preimageIso (X := G) (Y := G') (ObjectProperty.isoMk _ e)
-  refine ⟨((ObjectProperty.ι _).mapIso f).commGroupIsoToMulEquiv, Iso.ext ?_⟩
-  rw [coordinateRingIso_hom]
-  exact congrArg (·.hom) ((coordinateRingFunctor R).map_preimage (X := G) (Y := G')
-    (ObjectProperty.homMk e.hom))
+  let e' : coordinateRing R G ≅ coordinateRing R G' := ObjectProperty.isoMk _ e
+  let f : G ≅ G' := (coordinateRingFunctor R).preimageIso e'
+  let φ : G ≃* G' := ((ObjectProperty.ι _).mapIso f).commGroupIsoToMulEquiv
+  have hφ : ObjectProperty.homMk (CommGrpCat.ofHom (φ : G →* G')) = f.hom := by
+    ext g
+    simp [φ, Iso.commGroupIsoToMulEquiv]
+  refine ⟨φ, Iso.ext ?_⟩
+  have hf : coordinateMap R f.hom = e'.hom := by
+    rw [← coordinateRingFunctor_map]
+    exact (congrArg (coordinateRingFunctor R).map (Functor.preimageIso_hom ..)).trans
+      (Functor.map_preimage ..)
+  rw [coordinateRingIso_hom, hφ, hf, ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom]
 
 end DiagonalizableGroup
 

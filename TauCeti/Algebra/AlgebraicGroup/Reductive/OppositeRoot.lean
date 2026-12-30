@@ -73,7 +73,7 @@ theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero
       ⁅x, y⁆ ≠ 0 := by
   have := hH.hasCentralRadical_dual_cotangentSpace
   let κ := killingForm k (Dual k (Bialgebra.CotangentSpace k H))
-  -- The tangent vector `t i` of `T` acts on the weight space of `χ` by the `i`-th exponent of `χ`.
+  -- The vector `t i` of `Lie G` acts on the weight space of `χ` by the `i`-th exponent of `χ`.
   choose t ht' using fun i : ULift.{u} (Fin r) ↦
     T.exists_forall_lie_eq_apply_smul
       ((Int.castAddHom k).comp (FunLike.evalAddMonoidHom (ULift.{u} (Fin r) →₀ ℤ) i))

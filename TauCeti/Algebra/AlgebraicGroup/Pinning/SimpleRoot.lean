@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Basic
-import Mathlib.LinearAlgebra.QuadraticForm.Dual
 import TauCeti.Algebra.AlgebraicGroup.Pinning.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Pinning.PositiveRoot
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 import TauCeti.Algebra.Lie.Sl2.Spectrum
+import TauCeti.LinearAlgebra.BilinearForm.SymmetrizedGram
+import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 import TauCeti.LinearAlgebra.Trace.Submodule
 
 /-!
@@ -51,62 +52,6 @@ namespace TauCeti.SplitMaximalTorus
 
 universe u
 
-/-- A family `e` is linearly independent over `ℤ` if it has Cartan integers `N j i`, additive in
-`e i`, which are nonpositive for `i ≠ j` and symmetrized by a weighted sum of squares, together with
-a vector `t` that is positive on the family. -/
-private theorem linearIndependent_of_two_mul_sum_eq {ι S X : Type*} [Fintype S] [AddCommGroup X]
-    {e : ι → X} {m : S → ℕ} {n : ι → S → ℤ} {N : ι → ι → ℤ} {t : S → ℤ} (hm : ∀ s, 0 < m s)
-    (hpos : ∀ i, 0 < ∑ s, m s * (n i s * n i s))
-    (hN : ∀ i j, 2 * ∑ s, m s * (n i s * n j s) = N j i * ∑ s, m s * (n i s * n i s))
-    (hN₀ : Pairwise fun i j ↦ N j i ≤ 0) (ht : ∀ i, 0 < ∑ s, m s * (n i s * t s))
-    (hadd : ∀ (I : Finset ι) (a : ι → ℤ), ∑ i ∈ I, a i • e i = 0 →
-      ∀ j, ∑ i ∈ I, a i * N j i = 0) : LinearIndependent ℤ e := by
-  let v (i : ι) (s : S) : ℚ := n i s
-  let b : LinearMap.BilinForm ℚ (S → ℚ) :=
-    ∑ s, (m s : ℚ) • LinearMap.BilinForm.linMulLin (LinearMap.proj s) (LinearMap.proj s)
-  have hb (x y : S → ℚ) : b x y = ∑ s, m s * (x s * y s) := by
-    simp [b, LinearMap.sum_apply]
-  have hbv (i j : ι) : b (v i) (v j) = ((∑ s, m s * (n i s * n j s) : ℤ) : ℚ) := by
-    simp [hb, v]
-  have hb₀ : b.toQuadraticMap.PosDef := fun x hx ↦ by
-    obtain ⟨s, hs⟩ := Function.ne_iff.mp hx
-    rw [LinearMap.BilinMap.toQuadraticMap_apply, hb]
-    exact Finset.sum_pos' (fun s _ ↦ mul_nonneg (Nat.cast_nonneg _) (mul_self_nonneg _))
-      ⟨s, Finset.mem_univ s, mul_pos (Nat.cast_pos.mpr (hm s)) (mul_self_pos.mpr hs)⟩
-  have hv : LinearIndependent ℚ v := by
-    refine LinearMap.BilinForm.linearIndependent_of_pairwise_le_zero b hb₀
-      (LinearMap.flip b fun s ↦ (t s : ℚ)) v (fun i ↦ ?_) fun i j hij ↦ ?_
-    · rw [LinearMap.flip_apply, hb]
-      simp only [v]
-      exact_mod_cast ht i
-    · have := mul_nonpos_of_nonpos_of_nonneg (hN₀ hij) (hpos i).le
-      dsimp only
-      rw [hbv, Int.cast_nonpos]
-      linarith [hN i j]
-  refine linearIndependent_iff'.mpr fun I a ha i hi ↦ ?_
-  let q (i : ι) : ℚ := b (v i) (v i)
-  have hq (i : ι) : 0 < q i := by
-    simp only [q, hbv]
-    exact_mod_cast hpos i
-  -- The combination `u` of the `v i` is orthogonal to every `v j`, hence to itself.
-  have hu (j : ι) : b (∑ i ∈ I, (a i / q i) • v i) (v j) = 0 := by
-    have h2 (i : ι) : 2 * (a i / q i * b (v i) (v j)) = (a i * N j i : ℤ) := by
-      have h : 2 * b (v i) (v j) = N j i * q i := by
-        simp only [q, hbv]
-        exact_mod_cast hN i j
-      rw [mul_left_comm, h, mul_comm (N j i : ℚ), ← mul_assoc, div_mul_cancel₀ _ (hq i).ne',
-        Int.cast_mul]
-    rw [map_sum, LinearMap.sum_apply]
-    refine (mul_eq_zero_iff_left two_ne_zero).mp ?_
-    simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, Finset.mul_sum, h2]
-    exact_mod_cast hadd I a ha j
-  have hu₀ : ∑ i ∈ I, (a i / q i) • v i = 0 := by
-    refine hb₀.anisotropic _ ?_
-    rw [LinearMap.BilinMap.toQuadraticMap_apply, map_sum]
-    exact Finset.sum_eq_zero fun j _ ↦ by rw [map_smul, hu, smul_zero]
-  have := linearIndependent_iff'.mp hv I _ hu₀ i hi
-  exact_mod_cast (div_eq_zero_iff.mp this).resolve_right (hq i).ne'
-
 variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ}
 
 /-- The nontrivial weights of `T` on the Lie algebra. -/
@@ -116,6 +61,26 @@ private noncomputable abbrev weights (T : SplitMaximalTorus k H r) :=
 /-- The dimension of a weight space of `T` on the Lie algebra. -/
 private noncomputable abbrev mult (T : SplitMaximalTorus k H r) (s : T.weights) : ℕ :=
   finrank k (Derivation.adjointWeightSpace T.coordinateMap.hom s.val)
+
+/-- Twice the sum of squares on the functions on the nontrivial weights of `T`, weighted by the
+dimensions of the weight spaces. -/
+private noncomputable def weightForm (T : SplitMaximalTorus k H r) :
+    LinearMap.BilinForm ℤ (T.weights → ℤ) :=
+  ∑ s, (2 * T.mult s : ℤ) • LinearMap.BilinForm.linMulLin (LinearMap.proj s) (LinearMap.proj s)
+
+private theorem weightForm_apply (T : SplitMaximalTorus k H r) (x y : T.weights → ℤ) :
+    T.weightForm x y = 2 * ∑ s, T.mult s * (x s * y s) := by
+  simp [weightForm, LinearMap.sum_apply, Finset.mul_sum, mul_assoc]
+
+private theorem posDef_weightForm (T : SplitMaximalTorus k H r) :
+    T.weightForm.toQuadraticMap.PosDef := by
+  have : T.weightForm.toQuadraticMap =
+      QuadraticMap.weightedSumSquares ℤ fun s ↦ (2 * T.mult s : ℤ) := by
+    ext x
+    simp [weightForm_apply, Finset.mul_sum, mul_assoc]
+  rw [this, QuadraticMap.posDef_weightedSumSquares_iff]
+  exact fun s ↦ mul_pos two_pos (Nat.cast_pos.mpr (Submodule.one_le_finrank_iff.mpr
+    (Derivation.mem_nontrivialAdjointWeights.mp ((Set.Finite.mem_toFinset _).mp s.property)).2))
 
 /-- The trace form of the Lie algebra at two elements which act on the weight spaces of `T` by
 integers. -/
@@ -130,9 +95,12 @@ private theorem traceForm_eq_sum (T : SplitMaximalTorus k H r)
     LieModule.traceForm k (Dual k (Bialgebra.CotangentSpace k H))
         (Dual k (Bialgebra.CotangentSpace k H)) h h' =
       ((∑ s, T.mult s * (n s * n' s) : ℤ) : k) := by
-  classical
-  rw [LieModule.traceForm_apply_apply, LinearMap.trace_eq_sum_finrank_mul_of_isInternal
-    (by convert Derivation.isInternal_adjointWeightSpace T.coordinateMap.hom)
+  have hW : DirectSum.IsInternal fun χ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) ↦
+      Derivation.adjointWeightSpace T.coordinateMap.hom χ := by
+    -- `convert` replaces the classical `DecidableEq` instance of the lemma by the one found here.
+    convert Derivation.isInternal_adjointWeightSpace T.coordinateMap.hom
+  rw [LieModule.traceForm_apply_apply, LinearMap.trace_eq_sum_finrank_mul_of_isInternal hW
+    (WellFoundedGT.finite_ne_bot_of_iSupIndep hW.submodule_iSupIndep)
     (a := fun χ ↦ c (Multiplicative.toAdd χ) * c' (Multiplicative.toAdd χ)) (fun χ x hx ↦ ?_)
     (s := T.weights) fun χ hχ hχ₀ ↦ ?_]
   · push_cast
@@ -235,48 +203,58 @@ private theorem IsSimpleRoot.exists_c_eq_neg_natCast
     (μ := -d.c α) ⟨hz₀, by rw [neg_lie, d.lie_eq α z hz, neg_smul], hyz⟩
   exact ⟨n, by rw [← hn, neg_neg]⟩
 
+/-- The rows of the matrix of the integers `α(h_β)`, for simple roots `α` and `β`, are linearly
+independent: the weighted sum of squares `T.weightForm` symmetrizes this matrix. -/
+private theorem linearIndependent_rootTriple_c
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    {T : SplitMaximalTorus k H r} {B : HopfIdeal k H} (hB : B.IsBorelOver k H)
+    (hBT : B ≤ T.definingIdeal) (d : ∀ α : {α // T.IsSimpleRoot B α}, T.RootTriple α.val)
+    {N : {α // T.IsSimpleRoot B α} → {α // T.IsSimpleRoot B α} → ℤ}
+    (hN : ∀ α β, (d β).c α.val = N α β) : LinearIndependent ℤ N := by
+  obtain ⟨t, ht⟩ := T.exists_isPositiveRoot_iff_pos
+    (reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mpr hH) hB hBT
+  have hroot (α : {α // T.IsSimpleRoot B α}) :=
+    ((T.isPositiveRoot_iff B α.val).mp α.property.isPositiveRoot).1
+  have hpos (α) : 0 < T.weightForm (d α).n (d α).n := T.posDef_weightForm _ fun h ↦ by
+    have := (d α).c_self.symm.trans
+      ((d α).c_eq ⟨Multiplicative.ofAdd α.val, (Set.Finite.mem_toFinset _).mpr (hroot α)⟩)
+    simp [h] at this
+  simp only [weightForm_apply, Nat.ofNat_pos, mul_pos_iff_of_pos_left] at hpos
+  refine T.weightForm.linearIndependent_of_apply_eq_mul T.posDef_weightForm
+    (T.weightForm.flip fun s ↦ t (Multiplicative.toAdd s.val)) (v := fun α ↦ (d α).n) (fun α ↦ ?_)
+    hpos (fun α β ↦ ?_) fun α β hαβ ↦ ?_
+  · obtain ⟨h', hh'⟩ := T.exists_forall_lie_eq_apply_smul ((Int.castAddHom k).comp t)
+    rw [LinearMap.BilinForm.flip_apply, weightForm_apply,
+      (d α).two_mul_sum_eq hh' (fun _ ↦ rfl) (N := t α.val) rfl]
+    exact mul_pos (((ht _ (hroot α)).2).mp α.property.isPositiveRoot) (hpos α)
+  · rw [weightForm_apply, (d α).two_mul_sum_eq (d β).lie_eq (d β).c_eq (hN α β), mul_comm]
+  · obtain ⟨m, hm⟩ := α.property.exists_c_eq_neg_natCast hH hB hBT β.property
+      (fun h ↦ hαβ (Subtype.ext h)) (d β)
+    have : N α β = -m := by
+      apply Int.cast_injective (α := k)
+      rw [← hN, hm, Int.cast_neg, Int.cast_natCast]
+    simp [this]
+
 private theorem linearIndepOn_isSimpleRoot_of_field
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     (T : SplitMaximalTorus k H r) {B : HopfIdeal k H} (hB : B.IsBorelOver k H)
     (hBT : B ≤ T.definingIdeal) : LinearIndepOn ℤ id {α | T.IsSimpleRoot B α} := by
-  obtain ⟨t, ht⟩ := T.exists_isPositiveRoot_iff_pos
-    (reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mpr hH) hB hBT
   let d (α : {α // T.IsSimpleRoot B α}) : T.RootTriple α.val :=
     (α.property.isPositiveRoot.nonempty_rootTriple hH).some
-  have hroot (α : {α // T.IsSimpleRoot B α}) :=
-    ((T.isPositiveRoot_iff B α.val).mp α.property.isPositiveRoot).1
-  let s (α : {α // T.IsSimpleRoot B α}) : T.weights :=
-    ⟨Multiplicative.ofAdd α.val, (Set.Finite.mem_toFinset _).mpr (hroot α)⟩
-  have hs (α β) : (d β).c α.val = (d β).n (s α) := (d β).c_eq (s α)
-  have hm (s : T.weights) : 0 < T.mult s :=
-    Submodule.one_le_finrank_iff.mpr
-      (Derivation.mem_nontrivialAdjointWeights.mp ((Set.Finite.mem_toFinset _).mp s.property)).2
-  have hpos (α) : 0 < ∑ s, (T.mult s : ℤ) * ((d α).n s * (d α).n s) := by
-    have hn : (d α).n (s α) = 2 := by
-      apply Int.cast_injective (α := k)
-      rw [← hs, (d α).c_self, Int.cast_ofNat]
-    exact Finset.sum_pos' (fun s _ ↦ mul_nonneg (Nat.cast_nonneg _) (mul_self_nonneg _))
-      ⟨s α, Finset.mem_univ _, mul_pos (Nat.cast_pos.mpr (hm _)) (by rw [hn]; decide)⟩
-  refine linearIndependent_of_two_mul_sum_eq (N := fun β α ↦ (d β).n (s α))
-    (t := fun s ↦ t (Multiplicative.toAdd s.val)) hm hpos
-    (fun α β ↦ (d α).two_mul_sum_eq (d β).lie_eq (d β).c_eq (hs α β))
-    (fun α β hαβ ↦ ?_) (fun α ↦ ?_) fun I a ha β ↦ ?_
-  · obtain ⟨m, hm⟩ := α.property.exists_c_eq_neg_natCast hH hB hBT β.property
-      (fun h ↦ hαβ (Subtype.ext h)) (d β)
-    have : (d β).n (s α) = -m := by
-      apply Int.cast_injective (α := k)
-      rw [← hs, hm, Int.cast_neg, Int.cast_natCast]
-    exact this.le.trans (by simp)
-  · obtain ⟨h', hh'⟩ := T.exists_forall_lie_eq_apply_smul ((Int.castAddHom k).comp t)
-    have h2 := (d α).two_mul_sum_eq hh' (fun _ ↦ rfl) (N := t α.val) rfl
-    have := mul_pos (((ht _ (hroot α)).2).mp α.property.isPositiveRoot) (hpos α)
-    omega
-  · have := congrArg (d β).c ha
-    rw [map_sum, map_zero] at this
-    apply Int.cast_injective (α := k)
-    rw [Int.cast_sum, Int.cast_zero, ← this]
-    refine Finset.sum_congr rfl fun α _ ↦ ?_
-    rw [map_zsmul, id, hs, zsmul_eq_mul, Int.cast_mul]
+  have hd (α β : {α // T.IsSimpleRoot B α}) : ∃ N : ℤ, (d β).c α.val = N :=
+    ⟨_, (d β).c_eq ⟨Multiplicative.ofAdd α.val, (Set.Finite.mem_toFinset _).mpr
+      ((T.isPositiveRoot_iff B α.val).mp α.property.isPositiveRoot).1⟩⟩
+  choose N hN using hd
+  refine linearIndependent_iff'.mpr fun I a ha ↦
+    linearIndependent_iff'.mp (linearIndependent_rootTriple_c hH hB hBT d hN) I a <|
+      funext fun β ↦ ?_
+  -- Apply the additive function `χ ↦ χ(h_β)` to the relation `ha`.
+  have := congrArg (d β).c ha
+  rw [map_sum, map_zero] at this
+  apply Int.cast_injective (α := k)
+  rw [Pi.zero_apply, Int.cast_zero, ← this, Finset.sum_apply, Int.cast_sum]
+  refine Finset.sum_congr rfl fun α _ ↦ ?_
+  rw [Pi.smul_apply, smul_eq_mul, Int.cast_mul, map_zsmul, id, hN, zsmul_eq_mul]
 
 /-- **The simple roots are linearly independent.** Let `G` be a reductive group over a domain of
 characteristic zero, with a split maximal torus `T` and a Borel subgroup `B` containing `T`. The

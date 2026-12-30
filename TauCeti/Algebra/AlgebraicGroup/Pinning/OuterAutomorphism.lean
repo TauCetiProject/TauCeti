@@ -27,7 +27,7 @@ automorphisms act transitively on them, and an inner automorphism that preserves
 
 Automorphisms are taken on the coordinate Hopf algebra `H`, as in `TauCeti.Pinning.pinnedAut`. The
 inner automorphisms are the range of `CommHopfAlgCat.innerAut`. Over a field that is not
-algebraically closed the statement fails for this group: conjugation by `diag(2, 1)` is an
+algebraically closed the statement can fail for this group: conjugation by `diag(2, 1)` is an
 automorphism of `SL₂` over `ℚ` which is not the product of conjugation by a point of `SL₂(ℚ)` and a
 pinned automorphism.
 
@@ -95,6 +95,8 @@ noncomputable def outerAutEquivPinnedAut : Aut H ⧸ H.innerAut.range ≃* P.pin
 @[simp]
 theorem outerAutEquivPinnedAut_symm_apply (σ : P.pinnedAut) :
     P.outerAutEquivPinnedAut.symm σ = QuotientGroup.mk (σ : Aut H) :=
+  -- `Subgroup.IsComplement'.QuotientMulEquiv` is defined as the inverse of the map that sends an
+  -- element of the complement to its class; Mathlib has no lemma that states this.
   (rfl)
 
 /-- The pinned automorphism of the class of a pinned automorphism is that automorphism. -/
