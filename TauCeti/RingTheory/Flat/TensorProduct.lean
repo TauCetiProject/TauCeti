@@ -19,6 +19,7 @@ import TauCeti.Algebra.Module.LinearMap.EndQuotient
 import TauCeti.Algebra.Module.LinearMap.Pullback
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RingTheory.Flat.NonZeroDivisors
@@ -400,11 +401,8 @@ theorem mem_baseChange_comap_map_of_smul_top_le
     obtain ⟨d, hd⟩ := hg x
     exact ⟨⟨(x, d), hd.symm⟩, rfl⟩
   obtain ⟨e, rfl⟩ := p₁.baseChange_surjective A hp₁ y
-  let _ : Module R M' := Module.compHom M' (algebraMap R A)
-  have : IsScalarTower R A M' := .of_compHom R A M'
   have hcomp : φ' ∘ₗ p₂.baseChange A = g' ∘ₗ p₁.baseChange A :=
-    TensorProduct.AlgebraTensorModule.curry_injective <| LinearMap.ext_ring <| LinearMap.ext
-      fun e ↦ by simp [hg', hφ', hE]
+    LinearMap.ext_one_tmul fun e ↦ by simp [hg', hφ', hE]
   have he : φ' (p₂.baseChange A e) = g' (p₁.baseChange A e) := congr($hcomp e)
   have h := hy _ he
   rw [← mem_comap, ← baseChange_comap_of_smul_top_le I p₂ hW] at h

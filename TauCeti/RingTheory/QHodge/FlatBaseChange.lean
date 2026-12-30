@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 public import TauCeti.RingTheory.FilteredAlgebra.AdicClosure
 public import TauCeti.RingTheory.QHodge.NaiveFiltration
 import TauCeti.Algebra.Module.Submodule.Pointwise
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Quotient
 import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.FilteredAlgebra.Localization
@@ -167,11 +168,8 @@ variable {ϖ : A} {h : Q} {π : Q →ₐ[A] D} {c : Q →ₐ[A] K⟦X⟧} {π' :
 include B
 
 /-- The projections commute with the base change maps. -/
-theorem proj_comp : π'.comp ι = δ.comp (Algebra.TensorProduct.map (AlgHom.id A' A') π) := by
-  let _ := Algebra.compHom D' (algebraMap A A')
-  have : IsScalarTower A A' D' := .of_algebraMap_eq' rfl
-  exact AlgHom.toLinearMap_injective <| TensorProduct.AlgebraTensorModule.curry_injective <|
-    LinearMap.ext_ring <| LinearMap.ext fun x ↦ by simp [B.proj_apply]
+theorem proj_comp : π'.comp ι = δ.comp (Algebra.TensorProduct.map (AlgHom.id A' A') π) :=
+  AlgHom.toLinearMap_injective <| LinearMap.ext_one_tmul fun x ↦ by simp [B.proj_apply]
 
 /-- Every element of `Q'` comes from `A' ⊗[A] Q` up to multiples of `ϖ ^ L` and `h ^ n`. -/
 theorem exists_eq_apply_add (L n : ℕ) (x : Q') : ∃ (y : A' ⊗[A] Q) (z₁ z₂ : Q'),
