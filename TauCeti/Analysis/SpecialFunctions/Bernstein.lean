@@ -41,8 +41,12 @@ passes Lipschitz estimates for polynomials to Lipschitz functions.
 * `LipschitzWith.norm_bernsteinApproximation_sub_le`: `‖Bₙ f - f‖ ≤ K / (2√n)` for a
   `K`-Lipschitz `f`.
 * `bernsteinPolynomial.eval_sum_smul_le_eval_sum_smul`: the Bernstein operators are monotone.
+* `bernsteinPolynomial.norm_sum_eval_smul_le`: on `[0, 1]` a Bernstein sum is bounded by the bound
+  on its coefficients.
 * `bernsteinPolynomial.abs_eval_derivative_sum_smul_le`: on `[0, 1]` the derivative of a Bernstein
   sum of degree `n` is at most `n` times its largest coefficient difference.
+* `bernsteinPolynomial.exists_abs_eval_iterate_derivative_le`: at an interior point `x`, the `k`-th
+  derivative of `bₙ,ν` is at most a constant times `(√n + |ν - n x|)ᵏ bₙ,ν(x)`.
 * `TauCeti.eval_bernsteinPoly_eq_bernsteinApproximation`: on `[0, 1]` the Bernstein polynomial
   `TauCeti.bernsteinPoly n f` is Mathlib's Bernstein approximation of `f`.
 * `LipschitzOnWith.abs_eval_sum_smul_bernsteinPolynomial_sub_le`,
@@ -61,6 +65,8 @@ passes Lipschitz estimates for polynomials to Lipschitz functions.
   Mathematica (Cluj) 10 (1935), 49–54.
 * G. G. Lorentz, *Bernstein Polynomials*, University of Toronto Press, 1953, Chapter 1
   (derivatives of Bernstein polynomials and approximation of Lipschitz functions).
+* R. A. DeVore and G. G. Lorentz, *Constructive Approximation*, Grundlehren 303, Springer, 1993,
+  Chapter 10, §2, (2.5), p. 306 (derivatives of the Bernstein basis).
 -/
 
 public section
@@ -183,6 +189,16 @@ theorem TauCeti.eval_bernsteinPoly_eq_bernsteinApproximation (n : ℕ) {f : ℝ 
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [← h, bernstein_apply_eq_eval, mul_comm, bernstein.z]
 
+/-- At a point of `[0, 1]` the values of the Bernstein basis are the weights of an average: if
+`‖c ν‖ ≤ M` for all `ν ≤ n`, then `‖∑_{ν ≤ n} bₙ,ν(x) • c ν‖ ≤ M`. -/
+theorem bernsteinPolynomial.norm_sum_eval_smul_le {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {n : ℕ} {c : ℕ → E} {M : ℝ} (hc : ∀ ν ≤ n, ‖c ν‖ ≤ M) {x : ℝ}
+    (hx : x ∈ Set.Icc (0 : ℝ) 1) :
+    ‖∑ ν ∈ Finset.range (n + 1), (bernsteinPolynomial ℝ n ν).eval x • c ν‖ ≤ M :=
+  mem_closedBall_zero_iff.1 <| (convex_closedBall 0 M).sum_mem
+    (fun ν _ ↦ bernsteinPolynomial.eval_nonneg n ν hx.1 hx.2) (bernsteinPolynomial.sum_eval ℝ n x)
+    fun ν hν ↦ mem_closedBall_zero_iff.2 (hc ν (Finset.mem_range_succ_iff.1 hν))
+
 /-- On `[0, 1]` the derivative of a Bernstein sum `∑_{ν ≤ n} c ν • bₙ,ν` of degree `n` is at most
 `n L` in absolute value when consecutive coefficients differ by at most `L`. -/
 theorem bernsteinPolynomial.abs_eval_derivative_sum_smul_le {n : ℕ} {c : ℕ → ℝ} {L : ℝ}
@@ -191,20 +207,11 @@ theorem bernsteinPolynomial.abs_eval_derivative_sum_smul_le {n : ℕ} {c : ℕ �
         (∑ ν ∈ Finset.range (n + 1), c ν • bernsteinPolynomial ℝ n ν)).eval x| ≤ n * L := by
   rcases n with _ | n
   · simp [bernsteinPolynomial]
-  have hb (ν : ℕ) : 0 ≤ (bernsteinPolynomial ℝ n ν).eval x :=
-    bernsteinPolynomial.eval_nonneg n ν hx.1 hx.2
-  have hsum : ∑ ν ∈ Finset.range (n + 1), (bernsteinPolynomial ℝ n ν).eval x = 1 := by
-    simpa [Polynomial.eval_finsetSum] using
-      congr_arg (Polynomial.eval x) (bernsteinPolynomial.sum ℝ n)
   rw [bernsteinPolynomial.derivative_sum_smul, Polynomial.eval_smul, Polynomial.eval_finsetSum,
     nsmul_eq_mul, abs_mul, Nat.abs_cast, Nat.cast_add_one]
   gcongr
-  calc |∑ ν ∈ Finset.range (n + 1), ((c (ν + 1) - c ν) • bernsteinPolynomial ℝ n ν).eval x|
-      ≤ ∑ ν ∈ Finset.range (n + 1), L * (bernsteinPolynomial ℝ n ν).eval x := by
-        refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun ν hν ↦ ?_)
-        rw [Polynomial.eval_smul, smul_eq_mul, abs_mul, abs_of_nonneg (hb ν)]
-        exact mul_le_mul_of_nonneg_right (hc ν (by simpa using hν)) (hb ν)
-    _ = L := by rw [← Finset.mul_sum, hsum, mul_one]
+  simpa [mul_comm] using bernsteinPolynomial.norm_sum_eval_smul_le
+    (c := fun ν ↦ c (ν + 1) - c ν) (fun ν hν ↦ hc ν (Nat.lt_succ_of_le hν)) hx
 
 /-- The Bernstein polynomial `∑_{ν ≤ n} f (ν / n) • bₙ,ν` of a function `f` that is `K`-Lipschitz on
 `[0, 1]` is within `K / (2√n)` of `f` on `[0, 1]`, for `n ≥ 1`. -/
@@ -317,3 +324,91 @@ theorem LipschitzOnWith.exists_polynomial_tendstoUniformlyOn_and_abs_derivative_
     with n hn hn0 s hs
   rw [dist_comm, Real.dist_eq]
   exact (happrox n hn0 s hs).trans_lt hn
+
+/-! ### Growth of the higher derivatives of the Bernstein basis -/
+
+section Growth
+
+open Polynomial
+
+/-- The coefficients of the three-term recurrence of the derivatives of `bₙ,ν` are `O(W)` and
+`O(W²)`, for the weight `W = √n + |ν - n x|`. -/
+private theorem bernsteinPolynomial.abs_recurrence_coeff_le {x : ℝ}
+    (hx : x ∈ Set.Icc (0 : ℝ) 1) {n : ℕ} (hn : n ≠ 0) (ν k : ℕ) :
+    |ν - n * x - (k + 1) * (1 - 2 * x)| ≤ (k + 2) * (√n + |ν - n * x|) ∧
+      |(k + 1) * ((n : ℝ) - k)| ≤ (k + 1) ^ 2 * (√n + |ν - n * x|) ^ 2 := by
+  set W := √n + |ν - n * x|
+  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn
+  have hsqrt : √n ≤ W := le_add_of_nonneg_right (abs_nonneg _)
+  have hW1 : 1 ≤ W := (Real.one_le_sqrt.2 hn1).trans hsqrt
+  constructor
+  · have h1 : |(k + 1) * (1 - 2 * x)| ≤ k + 1 := by
+      rw [abs_mul, abs_of_nonneg (by positivity)]
+      exact mul_le_of_le_one_right (by positivity)
+        (abs_le.2 ⟨by linarith [hx.2], by linarith [hx.1]⟩)
+    have h2 : |ν - n * x| ≤ W := le_add_of_nonneg_left (Real.sqrt_nonneg _)
+    nlinarith [abs_sub (ν - n * x) ((k + 1) * (1 - 2 * x))]
+  · have hnW : (n : ℝ) ≤ W ^ 2 := by
+      rw [← Real.sq_sqrt n.cast_nonneg]
+      exact pow_le_pow_left₀ (Real.sqrt_nonneg _) hsqrt 2
+    have h1 : |(n : ℝ) - k| ≤ (k + 1) * n := abs_le.2 ⟨by nlinarith, by nlinarith⟩
+    rw [abs_mul, abs_of_nonneg (by positivity), sq (k + 1 : ℝ), mul_assoc]
+    gcongr
+    exact h1.trans (by gcongr)
+
+/-- **The growth of the derivatives of the Bernstein basis** at an interior point:
+`|bₙ,ν⁽ᵏ⁾(x)| ≤ C (√n + |ν - n x|)ᵏ bₙ,ν(x)`, with `C` independent of `n` and `ν`. The bounds of
+`TauCeti.exists_sum_sqrt_add_abs_pow_mul_eval_bernsteinPolynomial_le` on the moments of the weight
+`√n + |ν - n x|` make it summable over `ν`. -/
+theorem bernsteinPolynomial.exists_abs_eval_iterate_derivative_le {x : ℝ}
+    (hx : x ∈ Set.Ioo (0 : ℝ) 1) (k : ℕ) : ∃ C, 0 ≤ C ∧ ∀ n ν : ℕ,
+      |(derivative^[k] (bernsteinPolynomial ℝ n ν)).eval x| ≤
+        C * (√n + |ν - n * x|) ^ k * (bernsteinPolynomial ℝ n ν).eval x := by
+  have hp : 0 < x * (1 - x) := mul_pos hx.1 (sub_pos.2 hx.2)
+  have hb (n ν : ℕ) : 0 ≤ (bernsteinPolynomial ℝ n ν).eval x :=
+    bernsteinPolynomial.eval_nonneg n ν hx.1.le hx.2.le
+  induction k using Nat.twoStepInduction with
+  | zero => exact ⟨1, zero_le_one, fun n ν ↦ by simp [abs_of_nonneg (hb n ν)]⟩
+  | one =>
+    refine ⟨(x * (1 - x))⁻¹, by positivity, fun n ν ↦ ?_⟩
+    have h := congrArg (eval x) (bernsteinPolynomial.X_mul_one_sub_X_mul_derivative ℝ n ν)
+    simp only [eval_mul, eval_sub, eval_X, eval_one, eval_C] at h
+    rw [Function.iterate_one, mul_assoc, ← div_eq_inv_mul, le_div_iff₀' hp]
+    calc x * (1 - x) * |(derivative (bernsteinPolynomial ℝ n ν)).eval x|
+        = |ν - n * x| * (bernsteinPolynomial ℝ n ν).eval x := by
+          rw [← abs_of_nonneg (hb n ν), ← abs_mul, ← h, abs_mul, abs_of_pos hp]
+      _ ≤ (√n + |ν - n * x|) ^ 1 * (bernsteinPolynomial ℝ n ν).eval x := by
+          rw [pow_one]
+          exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (Real.sqrt_nonneg _)) (hb n ν)
+  | more k ih₀ ih₁ =>
+    obtain ⟨C₀, hC₀, h₀⟩ := ih₀
+    obtain ⟨C₁, hC₁, h₁⟩ := ih₁
+    refine ⟨(x * (1 - x))⁻¹ * ((k + 2) * C₁ + (k + 1) ^ 2 * C₀), by positivity, fun n ν ↦ ?_⟩
+    rcases eq_or_ne n 0 with rfl | hn
+    · -- `b₀,ν` is constant
+      have hb₀ : derivative (bernsteinPolynomial ℝ 0 ν) = 0 := by
+        cases ν <;> simp [bernsteinPolynomial]
+      rw [Function.iterate_succ_apply, hb₀, iterate_derivative_zero, eval_zero, abs_zero]
+      exact mul_nonneg (by positivity) (hb 0 ν)
+    have hrec := congrArg (eval x)
+      (bernsteinPolynomial.X_mul_one_sub_X_mul_iterate_derivative_add_two ℝ n ν k)
+    simp only [eval_mul, eval_sub, eval_add, eval_X, eval_one, eval_natCast, eval_ofNat] at hrec
+    set W := √n + |ν - n * x|
+    set b := (bernsteinPolynomial ℝ n ν).eval x
+    set d₀ := (derivative^[k] (bernsteinPolynomial ℝ n ν)).eval x
+    set d₁ := (derivative^[k + 1] (bernsteinPolynomial ℝ n ν)).eval x
+    obtain ⟨hc₁, hc₀⟩ :=
+      bernsteinPolynomial.abs_recurrence_coeff_le (Set.Ioo_subset_Icc_self hx) hn ν k
+    rw [mul_assoc, mul_assoc, ← div_eq_inv_mul, le_div_iff₀' hp]
+    calc x * (1 - x) * |(derivative^[k + 2] (bernsteinPolynomial ℝ n ν)).eval x|
+        = |(ν - n * x - (k + 1) * (1 - 2 * x)) * d₁ - (k + 1) * (n - k) * d₀| := by
+          rw [← hrec, abs_mul, abs_of_pos hp]
+      _ ≤ |ν - n * x - (k + 1) * (1 - 2 * x)| * |d₁| + |(k + 1) * ((n : ℝ) - k)| * |d₀| := by
+          rw [← abs_mul, ← abs_mul]
+          exact abs_sub _ _
+      _ ≤ (k + 2) * W * (C₁ * W ^ (k + 1) * b) + (k + 1) ^ 2 * W ^ 2 * (C₀ * W ^ k * b) :=
+          add_le_add (mul_le_mul hc₁ (h₁ n ν) (abs_nonneg _) (by positivity))
+            (mul_le_mul hc₀ (h₀ n ν) (abs_nonneg _) (by positivity))
+      _ = ((k + 2) * C₁ + (k + 1) ^ 2 * C₀) * (W ^ (k + 2) * b) := by ring
+
+end Growth

@@ -43,6 +43,8 @@ made here.
 * `TauCeti.BinRel.continuous_eval`, `TauCeti.BinRel.continuous_iff`: evaluation at a pair is
   continuous, and a map into `TauCeti.BinRel M` is continuous exactly when its values at all pairs
   are.
+* `TauCeti.BinRel.isOpen_setOf_forall_apply_eq`: prescribing finitely many values is an open
+  condition.
 * `TauCeti.BinRel.homeomorphConfiguration_smul`: the homeomorphism intertwines the logic action
   with the relabelling action on configurations.
 * `TauCeti.BinRel.instContinuousSMulPerm`: on a discrete `M`, the action of `Equiv.Perm M` is
@@ -91,6 +93,13 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → BinRel M} :
     Continuous f ↔ ∀ x y, Continuous fun a => f a x y :=
   ⟨fun hf x y => (continuous_eval x y).comp hf,
     fun h => continuous_pi fun x => continuous_pi fun y => h x y⟩
+
+/-- Prescribing the values of a binary relation at finitely many pairs is an open condition. -/
+theorem isOpen_setOf_forall_apply_eq {α : Type*} (F : Finset α) (f : α → M) (c : α → α → Bool) :
+    IsOpen {r : BinRel M | ∀ a ∈ F, ∀ b ∈ F, r (f a) (f b) = c a b} := by
+  simp only [Set.ofPred_forall]
+  exact isOpen_biInter_finset fun a _ => isOpen_biInter_finset fun b _ =>
+    (isOpen_discrete {c a b}).preimage (continuous_eval (f a) (f b))
 
 /-- Two binary relations are equal when they agree on every pair. -/
 @[ext]

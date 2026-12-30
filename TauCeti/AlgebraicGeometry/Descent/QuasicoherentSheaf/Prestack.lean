@@ -39,6 +39,9 @@ the `m_Z`; uniqueness follows from the uniqueness of the glued sections.
   quasi-coherent `N` over an fpqc covering sieve comes from a unique morphism `M ⟶ N`.
 * `TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor_isPrestack_fpqcTopology`:
   `qcohPseudofunctor` is a prestack for `Scheme.fpqcTopology`.
+* `TauCeti.AlgebraicGeometry.Descent.existsUnique_iso_pullback_map_hom_eq_of_mem_fpqcTopology`: two
+  quasi-coherent modules with the same descent datum along an fpqc covering family are isomorphic by
+  a unique isomorphism compatible with the identifications of their descent data with it.
 
 ## References
 
@@ -271,5 +274,28 @@ instance qcohPseudofunctor_isPrestack_fpqcTopology :
     refine ⟨e (ObjectProperty.homMk φ), (key _).2 hφ, fun y hy ↦ ?_⟩
     obtain ⟨ψ, rfl⟩ := e.surjective y
     exact congrArg e (ObjectProperty.hom_ext _ (huniq ψ.hom ((key ψ).1 hy)))
+
+/-- **Uniqueness of the descended module.** Let the family `d` generate a covering sieve of the fpqc
+topology on `T`. Two quasi-coherent modules `E` and `F` on `T` whose canonical descent data along
+`d` are identified with the same descent datum `A` are isomorphic by a unique isomorphism whose
+pullbacks along the members of `d` are the ones given by these identifications. -/
+theorem existsUnique_iso_pullback_map_hom_eq_of_mem_fpqcTopology {T : Scheme.{u}} {ι : Type v}
+    {U : ι → Scheme.{u}} (d : ∀ i, U i ⟶ T) (hd : Sieve.ofArrows U d ∈ Scheme.fpqcTopology T)
+    {A : qcohPseudofunctor.DescentData d} {E F : QuasicoherentSheaf T}
+    (e : (qcohPseudofunctor.toDescentData d).obj E ≅ A)
+    (e' : (qcohPseudofunctor.toDescentData d).obj F ≅ A) :
+    ∃! b : E ≅ F, ∀ i, (Scheme.Modules.pullback (d i)).map b.hom.hom =
+      (e.hom.hom i).hom ≫ (e'.inv.hom i).hom := by
+  -- The lemmas on underlying modules are applied as terms: the values of `qcohPseudofunctor` are
+  -- the categories `QuasicoherentSheaf` only after unfolding, so `rw` cannot find their left sides.
+  have he (i : ι) : ((e ≪≫ e'.symm).hom.hom i).hom = (e.hom.hom i).hom ≫ (e'.inv.hom i).hom := by
+    rw [Iso.trans_hom, Iso.symm_hom, Pseudofunctor.DescentData.comp_hom]
+    exact ObjectProperty.FullSubcategory.comp_hom _ (e.hom.hom i) (e'.inv.hom i)
+  refine (existsUnique_congr fun b ↦ forall_congr' fun i ↦ ?_).mp
+    ((qcohPseudofunctor.fullyFaithfulToDescentData d hd).existsUnique_iso_map_hom_eq
+      (e ≪≫ e'.symm))
+  have hb := qcohPseudofunctor_map_toFunctor_map_hom (d i).op.toLoc b.hom
+  exact ⟨fun h ↦ hb.symm.trans ((congrArg InducedCategory.Hom.hom h).trans (he i)),
+    fun h ↦ ObjectProperty.hom_ext _ (hb.trans (h.trans (he i).symm))⟩
 
 end TauCeti.AlgebraicGeometry.Descent

@@ -15,6 +15,7 @@ import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Normed.Module.Connected
+import TauCeti.Basic.Complex.PartialFractions
 import TauCeti.LinearAlgebra.Complex.Finrank
 
 /-!
@@ -41,7 +42,8 @@ The maps `z ↦ −4z/(1 − z)²` on the unit disc and `z ↦ −27z/(4(1 − z
 `‖z‖ < 1/2` take values in the principal cut plane `{w | 1 - w ∈ slitPlane}`.
 
 Translating a point of the slit plane by a nonnegative real number keeps it in the slit plane,
-and translating a point of `slitPlane ∪ {0}` by a positive one lands in the slit plane. A positive
+and translating a point of `slitPlane ∪ {0}` by a positive one lands in the slit plane.
+Moving a point of the slit plane vertically away from the real axis also keeps it there. A positive
 real number divided by a point of the slit plane lies in the slit plane, so `c + t / w` does too
 for `c > 0` and `t ≥ 0`.
 The module also records a locally uniform lower bound for the distance from a point of the slit
@@ -94,6 +96,12 @@ star-convex about every negative real, hence connected.
 * `Complex.closedBall_one_subset_slitPlane_iff`
 * `Complex.conj_mem_slitPlane`, `Complex.inv_mem_slitPlane_iff`,
   `Complex.mem_slitPlane_iff_add_ofReal_ne_zero`
+* `Complex.ofReal_add_mul_I_mem_slitPlane_iff`, `Complex.ofReal_sub_mul_I_mem_slitPlane_iff`,
+  `Complex.neg_I_mul_ofReal_add_mul_I_mem_slitPlane_iff`,
+  `Complex.neg_I_mul_ofReal_sub_mul_I_mem_slitPlane_iff`: when `t ± ia` and `−i (t ± ia)` lie in
+  the slit plane, for real `t`
+* `Complex.sq_add_sq_ne_zero_of_mem_slitPlane`: `a² + t² ≠ 0` when some multiples `c (t ± ia)` lie
+  in the slit plane
 * `Complex.one_sub_mem_slitPlane_of_neg_mem_slitPlane`,
   `Complex.one_sub_inv_mem_slitPlane_of_neg_mem_slitPlane`: for `-z` in the slit plane, so are
   `1 - z` and `1 - z⁻¹`
@@ -154,6 +162,7 @@ star-convex about every negative real, hence connected.
 * `TauCeti.ofReal_add_mem_slitPlane`, `TauCeti.add_ofReal_mem_slitPlane`,
   `TauCeti.forall_natCast_add_mem_slitPlane_iff`,
   `TauCeti.ofReal_add_mem_slitPlane_of_mem_union`, `TauCeti.ofReal_add_ofReal_div_mem_slitPlane`
+* `TauCeti.add_ofReal_mul_I_mem_slitPlane`: `z + s I` for `z ∈ slitPlane` and `0 ≤ s Im z`
 * `TauCeti.ofReal_mem_slitPlane_union_zero`, `TauCeti.mem_slitPlane_union_zero_iff`
 * `TauCeti.mem_slitPlane_of_re_nonneg_of_ne_zero`
 * `TauCeti.ne_neg_natCast_of_mem_slitPlane`, `TauCeti.natCast_add_ne_zero_of_mem_slitPlane`
@@ -403,6 +412,15 @@ theorem add_ofReal_mem_slitPlane {z : ℂ} (hz : z ∈ slitPlane) {t : ℝ} (ht 
     z + (t : ℂ) ∈ slitPlane := by
   simpa only [add_comm] using ofReal_add_mem_slitPlane hz ht
 
+/-- Moving a point of the slit plane vertically away from the real axis, by `s * I` with
+`0 ≤ s * z.im`, keeps it in the slit plane. For real `z` the shift may go either way. -/
+theorem add_ofReal_mul_I_mem_slitPlane {z : ℂ} (hz : z ∈ slitPlane) {s : ℝ}
+    (hs : 0 ≤ s * z.im) : z + (s : ℂ) * I ∈ slitPlane := by
+  refine (mem_slitPlane_iff.mp hz).imp (fun h ↦ by simpa using h) fun h h0 ↦ ?_
+  have h1 : z.im + s = 0 := by simpa using h0
+  rw [eq_neg_of_add_eq_zero_right h1] at hs
+  linarith [mul_self_pos.2 h]
+
 /-- Every nonnegative-integer shift `n + z` lies in the slit plane if and only if `z` itself lies
 in the slit plane. -/
 theorem forall_natCast_add_mem_slitPlane_iff {z : ℂ} :
@@ -580,6 +598,36 @@ theorem inv_mem_slitPlane_iff {z : ℂ} : z⁻¹ ∈ slitPlane ↔ z ∈ slitPla
   · simp
   · have hn : 0 < normSq z := normSq_pos.mpr hz
     simp only [hz, or_false, div_pos_iff_of_pos_right hn]
+
+/-- For real `t`, the point `t + ia` lies in the slit plane iff `Im a < t` or `Re a ≠ 0`. -/
+theorem ofReal_add_mul_I_mem_slitPlane_iff {a : ℂ} {t : ℝ} :
+    t + a * I ∈ slitPlane ↔ a.im < t ∨ a.re ≠ 0 := by
+  simp [mem_slitPlane_iff]
+
+/-- For real `t`, the point `t − ia` lies in the slit plane iff `−Im a < t` or `Re a ≠ 0`. -/
+theorem ofReal_sub_mul_I_mem_slitPlane_iff {a : ℂ} {t : ℝ} :
+    t - a * I ∈ slitPlane ↔ -a.im < t ∨ a.re ≠ 0 := by
+  simp [mem_slitPlane_iff, neg_lt_iff_pos_add]
+
+/-- For real `t`, the point `−i (t + ia) = a − it` lies in the slit plane iff `0 < Re a` or
+`Im a ≠ t`. -/
+theorem neg_I_mul_ofReal_add_mul_I_mem_slitPlane_iff {a : ℂ} {t : ℝ} :
+    -I * (t + a * I) ∈ slitPlane ↔ 0 < a.re ∨ a.im ≠ t := by
+  simp [mem_slitPlane_iff, add_neg_eq_zero]
+
+/-- For real `t`, the point `−i (t − ia) = −a − it` lies in the slit plane iff `Re a < 0` or
+`−Im a ≠ t`. -/
+theorem neg_I_mul_ofReal_sub_mul_I_mem_slitPlane_iff {a : ℂ} {t : ℝ} :
+    -I * (t - a * I) ∈ slitPlane ↔ a.re < 0 ∨ -a.im ≠ t := by
+  simp [mem_slitPlane_iff, add_neg_eq_zero]
+
+/-- `a² + t² = (t + ia)(t − ia)` does not vanish when `c (t + ia)` and `c (t − ia)` lie in the slit
+plane. -/
+theorem sq_add_sq_ne_zero_of_mem_slitPlane {a c t : ℂ} (h₁ : c * (t + a * I) ∈ slitPlane)
+    (h₂ : c * (t - a * I) ∈ slitPlane) : a ^ 2 + t ^ 2 ≠ 0 := by
+  rw [sq_add_sq_eq_mul]
+  exact mul_ne_zero (right_ne_zero_of_mul (slitPlane_ne_zero h₁))
+    (right_ne_zero_of_mul (slitPlane_ne_zero h₂))
 
 /-- `1 - z` lies in the slit plane when `-z` does. -/
 theorem one_sub_mem_slitPlane_of_neg_mem_slitPlane {z : ℂ} (hz : -z ∈ slitPlane) :

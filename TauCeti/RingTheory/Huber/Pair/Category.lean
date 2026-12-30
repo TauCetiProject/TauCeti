@@ -22,7 +22,6 @@ spectrum is a contravariant functor out of the full subcategory of sheafy Huber 
 * `TauCeti.HuberPairCat`: the bundled category, with object constructor `HuberPairCat.of`.
 * `TauCeti.HuberPairCat.Hom.hom` and `TauCeti.HuberPairCat.ofHom`: conversions between
   categorical morphisms and morphisms of Huber pairs.
-* `TauCeti.HuberPairCat.toPowerBounded`: the morphism from a pair to its power-bounded pair.
 * `TauCeti.HuberPairCat.hom_id`, `TauCeti.HuberPairCat.hom_comp`: identity and composition of
   the underlying morphisms of Huber pairs.
 * `TauCeti.HuberPairCat.hom_ext`: equality of morphisms from their underlying ring
@@ -35,6 +34,7 @@ spectrum is a contravariant functor out of the full subcategory of sheafy Huber 
   and composition (`TauCeti.HuberPairCat.plusEquiv_refl`, `TauCeti.HuberPairCat.plusEquiv_trans`).
 * `TauCeti.HuberPairCat.toTopCommRingCat`: the functor forgetting the ring of integral
   elements.
+* `TauCeti.HuberPairCat.isTate`: the Huber pairs whose underlying ring is a Tate ring.
 * `TauCeti.HuberPairCat.isCompleteSeparated`: the Huber pairs whose ring is complete and
   Hausdorff, in the sense of `TauCeti.TopCommRingCat.IsCompleteSeparated`.
 * `TauCeti.HuberPairCat.uniformSpace`, `TauCeti.HuberPairCat.isUniformAddGroup`: the group
@@ -107,19 +107,6 @@ abbrev ofHom {A B : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing
     [IsHuberRing A] [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
     {S : Pair A} {T : Pair B} (f : Pair.Hom S T) : of S ⟶ of T :=
   ConcreteCategory.ofHom (C := HuberPairCat) f
-
-/-- The identity on the underlying ring gives a map from `(A, A⁺)` to `(A, A°)`.
-For a covariant functor `Y`, this induces restriction from `Y(A, A⁺)` to `Y(A, A°)`. -/
-def toPowerBounded (S : HuberPairCat.{u}) : S ⟶ of (Pair.powerBounded S) :=
-  ofHom (Pair.Hom.ofLE (by
-    rw [Pair.powerBounded_plus]
-    exact S.pair.isRingOfIntegralElements.le_powerBoundedSubring))
-
-/-- The map to the power-bounded pair induces the identity on the underlying ring. -/
-@[simp]
-theorem toRingHom_toPowerBounded (S : HuberPairCat.{u}) :
-    S.toPowerBounded.hom.toRingHom = RingHom.id S :=
-  Pair.Hom.toRingHom_ofLE _
 
 /-- The underlying morphism of the identity is the identity morphism of Huber pairs. -/
 @[simp]
@@ -218,6 +205,10 @@ theorem plusEquiv_trans (e : X ≅ Y) (f : Y ≅ Z) :
 def toTopCommRingCat : HuberPairCat.{u} ⥤ TopCommRingCat.{u} where
   obj X := TopCommRingCat.of X
   map f := ⟨f.hom.toRingHom, f.hom.continuous_toRingHom⟩
+
+/-- The Huber pairs whose underlying ring is a Tate ring. -/
+-- Keep this transparent so that the subcategory witness supplies the Tate ring instance.
+abbrev isTate : ObjectProperty HuberPairCat.{u} := fun X ↦ IsTateRing X
 
 /-- The Huber pairs whose ring is complete and Hausdorff for the group uniformity of its
 topology. -/

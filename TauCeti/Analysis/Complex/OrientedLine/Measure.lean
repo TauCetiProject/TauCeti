@@ -8,15 +8,17 @@ module
 public import TauCeti.Analysis.Complex.OrientedLine.Basic
 public import TauCeti.MeasureTheory.Group.Circle
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
-# The measure `dθ ⊗ dc` on oriented lines
+# Oriented lines and measure
 
 An oriented line of the plane is a pair `(e, c) ∈ Circle × ℝ` (`TauCeti.orientedLineSet`), and the
 space of oriented lines carries the measure `dθ ⊗ dc`, the product of the arclength measure
 `TauCeti.circleArcLength` with Lebesgue measure. This file proves:
 
+* `TauCeti.volume_orientedLineSet`: a line is a null set of the plane;
 * `TauCeti.measurePreserving_orientedLineReversal`: reversing the orientation of lines,
   `(e, c) ↦ (−e, −c)`, preserves `dθ ⊗ dc` on the lines meeting an open set.
 
@@ -31,6 +33,14 @@ public section
 open Set MeasureTheory
 
 namespace TauCeti
+
+/-- A line in the plane is Lebesgue-null. -/
+@[simp]
+theorem volume_orientedLineSet (p : Circle × ℝ) : volume (orientedLineSet p) = 0 := by
+  have hne : Complex.I * (p.1 : ℂ) ≠ 0 := mul_ne_zero Complex.I_ne_zero p.1.coe_ne_zero
+  convert Measure.addHaar_setOf_inner_eq volume hne p.2 using 2
+  ext z
+  simp [mem_orientedLineSet, Complex.inner, add_comm, mul_comm]
 
 /-- **Reversing lines preserves `dθ ⊗ dc`.** For an open set `U ⊆ ℂ`, the reversal
 `(e, c) ↦ (−e, −c)` of the oriented lines meeting `U` (`TauCeti.orientedLineReversal`) preserves

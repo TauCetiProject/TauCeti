@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Function
+public import TauCeti.Probability.StochasticOrder.Convex
 public import TauCeti.Probability.StochasticOrder.Dispersive
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -37,6 +38,10 @@ The Lorenz curve of a law with mean `0`, or without a mean, is `0`, since the in
   `(-∞, 0]` and constant on `[1, ∞)`.
 * `TauCeti.lorenzCurve_le_self` and `TauCeti.lorenzCurve_dirac`: the Lorenz curve lies below the
   diagonal, which is the Lorenz curve of a point mass.
+* `TauCeti.lorenzOrderLE_iff_convexOrderLE_of_integral_eq` and
+  `TauCeti.lorenzOrderLE_iff_convexOrderLE`: the Lorenz order is the convex order between laws with
+  the same positive mean, and for laws with positive means the convex order of the laws scaled to
+  mean one.
 * `TauCeti.StarOrderLE.lorenzOrderLE_of_integral_pos` and `TauCeti.StarOrderLE.lorenzOrderLE`: the
   star order implies the Lorenz order. The inequality `Q_ν(s) Q_μ(t) ≤ Q_ν(t) Q_μ(s)`, for
   `s ≤ u ≤ t`, is integrated over `s ∈ (0, u)` and `t ∈ (u, 1)`.
@@ -52,8 +57,8 @@ The Lorenz curve of a law with mean `0`, or without a mean, is `0`, since the in
 
 * A. W. Marshall, I. Olkin and B. C. Arnold, *Inequalities: Theory of Majorization and Its
   Applications*, 2nd ed., Springer, 2011, § 17.C, pp. 713–723.
-* M. Shaked and J. G. Shanthikumar, *Stochastic Orders*, Springer, 2007, (3.A.43), p. 119, and
-  Theorem 4.B.4, p. 215.
+* M. Shaked and J. G. Shanthikumar, *Stochastic Orders*, Springer, 2007, (3.A.43) and
+  Theorem 3.A.10, p. 119, and Theorem 4.B.4, p. 215.
 -/
 
 public section
@@ -259,6 +264,32 @@ theorem lorenzOrderLE_map_const_mul_right [IsProbabilityMeasure ν] {c : ℝ} (h
     LorenzOrderLE μ (ν.map (c * ·)) ↔ LorenzOrderLE μ ν := by
   simp_rw [lorenzOrderLE_iff, lorenzCurve_map_const_mul hc]
   rw [integral_map (by fun_prop) (by fun_prop), integral_const_mul, mul_pos_iff_of_pos_left hc]
+
+/-! ### The Lorenz order and the convex order -/
+
+/-- **Between laws with the same positive mean, the Lorenz order is the convex order.** Their
+Lorenz curves are the lower quantile integrals divided by the common mean. -/
+theorem lorenzOrderLE_iff_convexOrderLE_of_integral_eq [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (h : ∫ x, x ∂μ = ∫ x, x ∂ν) (hν : 0 < ∫ x, x ∂ν) :
+    LorenzOrderLE μ ν ↔ ConvexOrderLE μ ν := by
+  simp only [lorenzOrderLE_def, convexOrderLE_iff_quantile, lorenzCurve_def, h, hν, true_and,
+    mul_le_mul_iff_right₀ (inv_pos.2 hν), integral_Ioc_eq_integral_Ioo]
+
+/-- **For laws with positive means, the Lorenz order is the convex order of the laws scaled to mean
+one** (Marshall–Olkin–Arnold, 17.C.8–17.C.10, p. 719; Shaked–Shanthikumar, Theorem 3.A.10,
+p. 119). -/
+theorem lorenzOrderLE_iff_convexOrderLE [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (hμ : 0 < ∫ x, x ∂μ) (hν : 0 < ∫ x, x ∂ν) :
+    LorenzOrderLE μ ν ↔
+      ConvexOrderLE (μ.map (· / ∫ y, y ∂μ)) (ν.map (· / ∫ y, y ∂ν)) := by
+  have hone {ρ : Measure ℝ} (hρ : 0 < ∫ x, x ∂ρ) :
+      ∫ x, x ∂(ρ.map ((∫ y, y ∂ρ)⁻¹ * ·)) = 1 := by
+    rw [integral_map (by fun_prop) (by fun_prop), integral_const_mul, inv_mul_cancel₀ hρ.ne']
+  simp only [div_eq_inv_mul]
+  rw [← lorenzOrderLE_iff_convexOrderLE_of_integral_eq ((hone hμ).trans (hone hν).symm)
+      ((hone hν).symm ▸ one_pos),
+    lorenzOrderLE_map_const_mul_left (inv_pos.2 hμ),
+    lorenzOrderLE_map_const_mul_right (inv_pos.2 hν)]
 
 /-! ### The star order implies the Lorenz order -/
 

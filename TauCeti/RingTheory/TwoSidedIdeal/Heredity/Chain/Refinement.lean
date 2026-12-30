@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.TwoSidedIdeal.Heredity.Chain.Basic
-public import TauCeti.RingTheory.TwoSidedIdeal.Idempotent
+public import TauCeti.RingTheory.TwoSidedIdeal.LeftPerfect
 
 /-!
 # Refining chains of idempotent ideals to heredity chains
@@ -16,6 +16,8 @@ Theorem 1, characterize hereditary semiprimary rings by the existence of a hered
 refinement of every chain of idempotent ideals. We reduce this refinement property
 to a test on covers among idempotent two-sided ideals. The test only needs both
 chain conditions on this poset, which hold in particular for left perfect rings.
+In that case one can test primitive idempotents in the quotients by
+idempotent ideals.
 -/
 
 public section
@@ -65,5 +67,32 @@ theorem forall_exists_hereditySeries_iff_forall_covBy (A : Type*) [Ring A]
       exact Idempotents.val_top
     · rintro I ⟨k, rfl⟩
       exact ⟨i k, congrArg Subtype.val (congrFun hi k)⟩
+
+open TauCeti
+
+/-- Every finite strict chain of idempotent ideals of a left perfect ring
+extends to a full heredity chain if and only if, in every quotient by an
+idempotent ideal, each primitive idempotent generates a left heredity ideal. -/
+theorem forall_exists_hereditySeries_iff_isLeftHeredity_span_of_isPrimitiveIdempotent
+    (A : Type*) [Ring A] [IsLeftPerfectRing A] :
+    (∀ s : LTSeries (Idempotents A), ∃ t : HereditySeries A,
+      t.head = ⊥ ∧ t.last = ⊤ ∧ ∀ I : Idempotents A, I ∈ s → I.val ∈ t) ↔
+    ∀ (I : Idempotents A) (e : A ⧸ I.val),
+      IsPrimitiveIdempotent e → (span {e}).IsLeftHeredity := by
+  rw [forall_exists_hereditySeries_iff_forall_covBy]
+  constructor
+  · intro step I e he
+    let K : Idempotents (A ⧸ I.val) := ⟨span {e}, he.isIdempotentElem.asIdeal_span_mul_self⟩
+    have hK : IsAtom K :=
+      Idempotents.isAtom_iff_exists_isPrimitiveIdempotent_span_eq.mpr ⟨e, he, rfl⟩
+    have h := Set.Ici.isAtom_iff.mp ((I.quotientOrderIso.isAtom_iff K).mpr hK)
+    have hs := (step _ _ h).isLeftHeredity_map_mk
+    rw [← Idempotents.quotientOrderIso_symm_apply I (I.quotientOrderIso K),
+      OrderIso.symm_apply_apply] at hs
+    exact hs
+  · intro primitive I J h
+    obtain ⟨e, he, heq⟩ :=
+      (Idempotents.covBy_iff_exists_isPrimitiveIdempotent_span_eq h.lt.le).mp h
+    exact isHeredityStep_iff.mpr ⟨h.lt, heq ▸ primitive I e he⟩
 
 end TwoSidedIdeal

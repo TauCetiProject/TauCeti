@@ -66,8 +66,8 @@ theorem card_mul_sum_treeWalkCount_le_sum_adjEigenvalues_add_pow {d : ℕ}
       ∑ i, (G.adjEigenvalues i + d) ^ k := by
   have htr (j : ℕ) : (Fintype.card V : ℝ) * treeWalkCount d j 0 ≤ ∑ i, G.adjEigenvalues i ^ j := by
     rw [G.adjEigenvalues_def, (G.isHermitian_adjMatrix ℝ).sum_eigenvalues₀_pow_eq_re_trace_pow,
-      RCLike.re_to_real, Matrix.trace, ← nsmul_eq_mul, ← card_univ, ← sum_const]
-    exact sum_le_sum fun v _ ↦ G.treeWalkCount_le_adjMatrix_pow_apply hd v j
+      RCLike.re_to_real]
+    exact G.card_mul_treeWalkCount_le_trace_adjMatrix_pow hd j
   calc (Fintype.card V : ℝ) * ∑ j ∈ range (k + 1), (d : ℝ) ^ (k - j) * k.choose j *
           treeWalkCount d j 0
       = ∑ j ∈ range (k + 1), (d : ℝ) ^ (k - j) * k.choose j *

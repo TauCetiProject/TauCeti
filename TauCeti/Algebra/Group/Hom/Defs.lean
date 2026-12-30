@@ -34,6 +34,8 @@ unique `φ`-fixed element.
 * `TauCeti.map_pow_eq_nsmul_of_map_mul_eq_add`: if `u (g * h) = u g + u h` then
   `u (g ^ n) = n • u g`.
 * `TauCeti.map_pow_succ`: for `f` in a `MulHomClass`, `f (a ^ (n + 1)) = f a ^ (n + 1)`.
+* `MulHomClass.map_one_iff_one_mem_range` says that a multiplicative map preserves `1` exactly
+  when `1` belongs to its range. The additive analogue is `AddHomClass.map_zero_iff_zero_mem_range`.
 * `MonoidHom.map_inv_mul_eq_self_of_map_eq_mul` and
   `MonoidHom.map_eq_mul_iff_existsUnique_fixed`: transition-element invariance and unique-factor
   characterization for solutions of `φ y = a * y`.
@@ -110,3 +112,13 @@ theorem MonoidHom.map_eq_mul_iff_existsUnique_fixed {G : Type*} [Group G] (φ : 
       fun p hp ↦ mul_left_cancel (hp.2.symm.trans hmul)⟩
   · rintro ⟨p, ⟨hp, rfl⟩, _⟩
     rw [map_mul, hy, hp, mul_assoc]
+
+/-- A multiplicative map of unital magmas preserves the unit precisely when it hits it.
+In particular, every surjective multiplicative map is unital. -/
+@[to_additive /-- An additive map between additive magmas with zero preserves zero precisely
+when zero belongs to its range. In particular, every surjective additive map preserves zero. -/]
+theorem MulHomClass.map_one_iff_one_mem_range {F A B : Type*} [MulOneClass A] [MulOneClass B]
+    [FunLike F A B] [MulHomClass F A B] (f : F) : f 1 = 1 ↔ 1 ∈ Set.range f := by
+  refine ⟨fun h ↦ ⟨1, h⟩, ?_⟩
+  rintro ⟨x, hx⟩
+  simpa only [one_mul, hx, mul_one] using (map_mul f 1 x).symm

@@ -43,7 +43,9 @@ for Taubes's own equations. As `F_A = F_{A₀} + 2 F_a`, the equation `F_A⁺ = 
 `⟪ω, -F_a⟫ / 2 = (r / 8) (1 - |α|² + |β|²) - ⟪ω, ζ⟫ / 4`.
 
 For the trivial line these are the equations used in
-`TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Uniqueness`, where `α` is a function.
+`TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Uniqueness`, where `α` is a function. For a
+label of nonpositive area they are solved at large `r` in
+`TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Twist.Rigidity`.
 
 ## Main results
 
