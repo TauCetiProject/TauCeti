@@ -41,17 +41,6 @@ namespace TauCeti.LocallyAnalytic
 variable {p : ℕ} [hp : Fact p.Prime] {E : Type*} [NormedAddCommGroup E]
   [Module ℤ_[p] E] [IsUltrametricDist E] [CompleteSpace E]
 
-variable [IsBoundedSMul ℤ_[p] E] (S : Type*) [Semiring S] [Module S E] [ContinuousConstSMul S E]
-  [SMulCommClass ℤ_[p] S E] in
-/-- Mahler terms tend uniformly to zero when their coefficients tend to zero, independently
-of their degrees. -/
-theorem tendsto_eval_mahlerTerm {ι : Type*} {l : Filter ι} {a : ι → E}
-    (ha : Tendsto a l (𝓝 0)) (k : ι → ℕ) :
-    Tendsto (fun i ↦ eval S (mahlerTerm p S (a i) (k i))) l (𝓝 0) := by
-  rw [tendsto_zero_iff_norm_tendsto_zero]
-  simpa only [eval_mahlerTerm, PadicInt.norm_mahlerTerm] using
-    tendsto_zero_iff_norm_tendsto_zero.mp ha
-
 variable (S : Type*) [SeminormedRing S] [Module S E] [IsBoundedSMul S E] [SMulCommClass ℤ_[p] S E]
 
 section
