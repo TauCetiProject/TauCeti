@@ -1075,7 +1075,6 @@ theorem comap_inl_conj_inl_smul (g : N) (P : Subgroup (N ⋊[φ] Q)) :
 open scoped Pointwise in
 /-- Conjugation by an element of the normal factor does not change the image of a subgroup in the
 acting group. -/
-@[simp]
 theorem map_rightHom_conj_inl_smul (g : N) (P : Subgroup (N ⋊[φ] Q)) :
     (MulAut.conj (inl g : N ⋊[φ] Q) • P).map rightHom = P.map rightHom := by
   have h := P.map_map_conj rightHom (inl g : N ⋊[φ] Q)

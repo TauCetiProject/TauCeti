@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Curves.BaseChange
 public import TauCeti.AlgebraicGeometry.Curves.Normalization
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.AntiEquivalence
 public import TauCeti.RingTheory.TensorProduct.QuadraticTwist
+import TauCeti.Algebra.Algebra.Hom.CodRestrictOfInjective
 import TauCeti.AlgebraicGeometry.Curves.Genus.Birational
 import TauCeti.AlgebraicGeometry.Geometrically.FunctionField
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Geometrically.Reduced
@@ -31,6 +32,11 @@ field `k(X)` (`AlgEquiv.quadraticTwist`), and `φ` from the identification of th
 over `M`. No effectivity of descent data for schemes is needed. Everything else is Galois descent of
 morphisms along `φ` (`TauCeti.AlgebraicGeometry.Curves.BaseChange`).
 
+A morphism `q : X ⟶ Z` invariant under `w` induces a morphism `X^δ ⟶ Z`, which is `q ∘ φ` over `M`.
+If `q` is a quotient of `X` by `w`, in the sense that the functions pulled back along `q` are the
+functions fixed by `w`, then the induced morphism is a quotient of `X^δ` by the involution induced
+by `w`: twisting by `w` does not change the quotient by `w`.
+
 ## Main definitions
 
 * `RegularProperCurveCat.quadraticTwist`: the twist `X^δ`.
@@ -41,6 +47,8 @@ morphisms along `φ` (`TauCeti.AlgebraicGeometry.Curves.BaseChange`).
 * `RegularProperCurveCat.quadraticTwistMap`: a morphism intertwining two involutions induces a
   morphism of twists.
 * `RegularProperCurveCat.quadraticTwistInvolution`: the involution of `X^δ` induced by `w`.
+* `RegularProperCurveCat.quadraticTwistInvariantMap`: a morphism `X ⟶ Z` invariant under `w`
+  induces a morphism `X^δ ⟶ Z`.
 * `RegularProperCurveCat.quadraticTwistPoint`: the rational point of `X^δ` corresponding to an
   equivariant rational point of `X_M`.
 
@@ -63,6 +71,11 @@ morphisms along `φ` (`TauCeti.AlgebraicGeometry.Curves.BaseChange`).
   points.
 * `RegularProperCurveCat.mem_stalkSubring_quadraticTwist_iff`: the local rings at corresponding
   rational points of `X` and `X^δ`.
+* `RegularProperCurveCat.baseChangeMap_quadraticTwistInvariantMap`: over `M`, the morphism induced
+  by an invariant morphism `q` is `q ∘ φ`.
+* `RegularProperCurveCat.existsUnique_quadraticTwistInvariantMap_comp_eq_iff`: twisting by `w` does
+  not change the quotient by `w`. If `q : X ⟶ Z` is a quotient of `X` by `w`, the induced morphism
+  `X^δ ⟶ Z` is a quotient of `X^δ` by the involution induced by `w`.
 
 ## References
 
@@ -100,6 +113,13 @@ theorem involutionAlgEquiv_mul_self (w : X ⟶ X) (hw : w ≫ w = 𝟙 X) :
   AlgEquiv.ext fun a ↦ by
     simpa using DFunLike.congr_fun
       (congrArg (fun f : X ⟶ X ↦ f.hom.functionFieldAlgHom k) hw) a
+
+/-- A morphism invariant under an involution `w` pulls rational functions back to functions fixed
+by `w`. -/
+theorem involutionAlgEquiv_functionFieldMap_of_comp_eq {w : X ⟶ X} (hw : w ≫ w = 𝟙 X)
+    {q : X ⟶ Y} (hq : w ≫ q = q) (a : Y.toScheme.functionField) :
+    involutionAlgEquiv w hw (q.hom.functionFieldMap a) = q.hom.functionFieldMap a := by
+  simpa [Scheme.Hom.functionFieldMap_comp] using congr($(hq).hom.functionFieldMap a)
 
 /-- The pullback of rational functions along a morphism intertwining two involutions intertwines
 the automorphisms of the function fields given by these involutions. -/
@@ -638,5 +658,138 @@ theorem mem_stalkSubring_quadraticTwist_iff {x : Spec (.of k) ⟶ X.toScheme}
     simpa using this.symm
   rw [← hy, ← hy', ← Scheme.Hom.functionFieldMap_mem_stalkSubring_iff (X.baseChangeFst M) y,
     ← Scheme.Hom.functionFieldMap_mem_stalkSubring_iff (_ ≫ _) y, hfun]
+
+/-! ### Morphisms invariant under the involution -/
+
+section Invariant
+
+variable {w} (q : X ⟶ Z) (hq : w ≫ q = q)
+
+omit [GeometricallyIntegral (Z.toScheme ↘ Spec (.of k))] [IsGalois k M] [PerfectField k] in
+include hq in
+/-- **A morphism invariant under the involution descends to the twist.** A morphism `q : X ⟶ Z`
+with `w ≫ q = q` induces the morphism `X^δ ⟶ Z` pulling a function `a` back to the element
+`q^* a ⊗ 1` of the quadratic twist of `k(X)`. Over `M` it is `q ∘ φ`
+(`baseChangeMap_quadraticTwistInvariantMap`). -/
+noncomputable def quadraticTwistInvariantMap : quadraticTwist w hw δ ⟶ Z :=
+  homOfAlgHom <| ((quadraticTwistFunctionFieldEquiv w hw δ).symm : _ →ₐ[k] _).comp <|
+    ((Algebra.TensorProduct.includeLeft :
+      X.toScheme.functionField →ₐ[k] X.toScheme.functionField ⊗[k] M).comp
+      (q.hom.functionFieldAlgHom k)).codRestrict
+        ((involutionAlgEquiv w hw).quadraticTwist (involutionAlgEquiv_mul_self w hw) δ) fun a ↦ by
+          rw [AlgHom.comp_apply, Algebra.TensorProduct.includeLeft_apply,
+            Scheme.Hom.functionFieldAlgHom_apply]
+          exact (involutionAlgEquiv w hw).tmul_one_mem_quadraticTwist
+            (involutionAlgEquiv_mul_self w hw) δ
+            (involutionAlgEquiv_functionFieldMap_of_comp_eq hw hq a)
+
+omit [GeometricallyIntegral (Z.toScheme ↘ Spec (.of k))] [IsGalois k M] [PerfectField k] in
+/-- The morphism `X^δ ⟶ Z` induced by an invariant morphism `q` pulls a function `a` back to the
+element `q^* a ⊗ 1` of the quadratic twist of `k(X)`. -/
+@[simp]
+theorem quadraticTwistFunctionFieldEquiv_functionFieldMap_quadraticTwistInvariantMap
+    (a : Z.toScheme.functionField) :
+    (quadraticTwistFunctionFieldEquiv w hw δ
+        ((quadraticTwistInvariantMap hw δ q hq).hom.functionFieldMap a) :
+          X.toScheme.functionField ⊗[k] M) = q.hom.functionFieldMap a ⊗ₜ 1 := by
+  rw [← Scheme.Hom.functionFieldAlgHom_apply k, quadraticTwistInvariantMap,
+    functionFieldAlgHom_homOfAlgHom]
+  simp [Scheme.Hom.functionFieldAlgHom_apply]
+
+/-- **Over `M`, the morphism induced by `q` is `q ∘ φ`.** -/
+@[simp, reassoc]
+theorem baseChangeMap_quadraticTwistInvariantMap :
+    baseChangeMap M (quadraticTwistInvariantMap hw δ q hq) =
+      (quadraticTwistBaseChangeIso w hw δ).hom ≫ baseChangeMap M q := by
+  refine hom_ext (baseChange_hom_ext_of_functionFieldMap (by simp) fun z ↦ ?_)
+  simp only [comp_hom, Scheme.Hom.functionFieldMap_comp, ConcreteCategory.comp_apply,
+    functionFieldMap_baseChangeMap, functionFieldMap_quadraticTwistBaseChangeIso_hom]
+  refine congrArg _ ((AlgEquiv.eq_symm_apply _).2 ((AlgEquiv.eq_symm_apply _).2 ?_))
+  induction z with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a c =>
+    simp [Algebra.TensorProduct.congr_apply, Scheme.Hom.functionFieldAlgHom_apply]
+
+omit [GeometricallyIntegral (Z.toScheme ↘ Spec (.of k))] in
+/-- **The morphism induced by `q` is invariant under the involution of the twist.** -/
+@[reassoc (attr := simp)]
+theorem quadraticTwistInvolution_comp_quadraticTwistInvariantMap :
+    quadraticTwistInvolution w hw δ ≫ quadraticTwistInvariantMap hw δ q hq =
+      quadraticTwistInvariantMap hw δ q hq :=
+  functionFieldAlgHom_injective <| AlgHom.ext fun a ↦
+    (quadraticTwistFunctionFieldEquiv w hw δ).injective <| Subtype.ext <| by
+      simp [Scheme.Hom.functionFieldAlgHom_apply, Algebra.TensorProduct.congr_apply,
+        involutionAlgEquiv_functionFieldMap_of_comp_eq hw hq]
+
+/-- **The morphism induced by `q` on rational points.** If the rational points `x'` of `X^δ` and
+`x` of `X` correspond under `φ`, the induced morphism sends `x'` to `q(x)`. -/
+theorem comp_quadraticTwistInvariantMap_eq_comp {x : Spec (.of k) ⟶ X.toScheme}
+    {hx : x ≫ (X.toScheme ↘ Spec (.of k)) = 𝟙 _}
+    {x' : Spec (.of k) ⟶ (quadraticTwist w hw δ).toScheme}
+    {hx' : x' ≫ ((quadraticTwist w hw δ).toScheme ↘ Spec (.of k)) = 𝟙 _}
+    (h : baseChangePoint x' hx' ≫ (quadraticTwistBaseChangeIso w hw δ).hom.hom =
+      baseChangePoint x hx) :
+    x' ≫ (quadraticTwistInvariantMap hw δ q hq).hom = x ≫ q.hom := by
+  refine baseChangePoint_injective M (hx := by rw [Category.assoc, comp_over, hx'])
+    (hy := by rw [Category.assoc, comp_over, hx]) ?_
+  rw [← baseChangePoint_baseChangeMap _ hx', baseChangeMap_quadraticTwistInvariantMap, comp_hom,
+    reassoc_of% h, baseChangePoint_baseChangeMap]
+
+section Quotient
+
+variable (hrange : ∀ a, a ∈ (q.hom.functionFieldAlgHom k).range ↔ w.hom.functionFieldMap a = a)
+include hrange
+
+omit [GeometricallyIntegral (Z.toScheme ↘ Spec (.of k))] in
+/-- **The functions pulled back from a quotient by the involution.** If the functions pulled
+back along `q` are exactly those fixed by `w`, then the functions pulled back along the induced
+morphism `X^δ ⟶ Z` are exactly those fixed by the involution of `X^δ`. -/
+theorem mem_range_functionFieldAlgHom_quadraticTwistInvariantMap_iff
+    (z : (quadraticTwist w hw δ).toScheme.functionField) :
+    z ∈ ((quadraticTwistInvariantMap hw δ q hq).hom.functionFieldAlgHom k).range ↔
+      (quadraticTwistInvolution w hw δ).hom.functionFieldMap z = z := by
+  rw [← (quadraticTwistFunctionFieldEquiv w hw δ).injective.eq_iff,
+    quadraticTwistFunctionFieldEquiv_functionFieldMap_quadraticTwistInvolution,
+    AlgEquiv.quadraticTwistInvolution_eq_self_iff, AlgHom.mem_range]
+  constructor
+  · rintro ⟨b, rfl⟩
+    refine ⟨q.hom.functionFieldMap b, involutionAlgEquiv_functionFieldMap_of_comp_eq hw hq b, ?_⟩
+    rw [Scheme.Hom.functionFieldAlgHom_apply,
+      quadraticTwistFunctionFieldEquiv_functionFieldMap_quadraticTwistInvariantMap]
+  · rintro ⟨a, ha, hz⟩
+    obtain ⟨b, rfl⟩ :=
+      (AlgHom.mem_range _).1 ((hrange a).2 (by rwa [involutionAlgEquiv_apply] at ha))
+    refine ⟨b, (quadraticTwistFunctionFieldEquiv w hw δ).injective (Subtype.ext ?_)⟩
+    rw [Scheme.Hom.functionFieldAlgHom_apply,
+      quadraticTwistFunctionFieldEquiv_functionFieldMap_quadraticTwistInvariantMap, ← hz,
+      Scheme.Hom.functionFieldAlgHom_apply]
+
+omit [GeometricallyIntegral (Z.toScheme ↘ Spec (.of k))] in
+/-- **The quotient of the twist by its involution is the quotient of `X` by `w`.** If the
+functions pulled back along `q` are exactly those fixed by `w`, a dominant morphism from `X^δ`
+factors through the induced morphism `X^δ ⟶ Z`, necessarily uniquely, exactly when it is invariant
+under the involution of `X^δ`. -/
+theorem existsUnique_quadraticTwistInvariantMap_comp_eq_iff {Y' : RegularProperCurveCat k}
+    (g : quadraticTwist w hw δ ⟶ Y') :
+    (∃! h : Z ⟶ Y', quadraticTwistInvariantMap hw δ q hq ≫ h = g) ↔
+      quadraticTwistInvolution w hw δ ≫ g = g := by
+  refine ⟨fun ⟨h, hh, _⟩ ↦ by
+    rw [← hh, quadraticTwistInvolution_comp_quadraticTwistInvariantMap_assoc], fun hg ↦ ?_⟩
+  let i := (quadraticTwistInvariantMap hw δ q hq).hom.functionFieldAlgHom k
+  have hgi (b : Y'.toScheme.functionField) : g.hom.functionFieldAlgHom k b ∈ i.range := by
+    rw [mem_range_functionFieldAlgHom_quadraticTwistInvariantMap_iff hw δ q hq hrange,
+      Scheme.Hom.functionFieldAlgHom_apply]
+    simpa [Scheme.Hom.functionFieldMap_comp] using congr($(hg).hom.functionFieldMap b)
+  have hfac : quadraticTwistInvariantMap hw δ q hq ≫
+      homOfAlgHom ((g.hom.functionFieldAlgHom k).codRestrictOfInjective i i.injective hgi) = g :=
+    functionFieldAlgHom_injective <| by
+      simp only [comp_hom, Scheme.Hom.functionFieldAlgHom_comp, functionFieldAlgHom_homOfAlgHom]
+      exact AlgHom.codRestrictOfInjective_comp _ i i.injective hgi
+  exact ⟨_, hfac, fun h hh ↦
+    (cancel_epi (quadraticTwistInvariantMap hw δ q hq)).1 (hh.trans hfac.symm)⟩
+
+end Quotient
+
+end Invariant
 
 end TauCeti.AlgebraicGeometry.RegularProperCurveCat
