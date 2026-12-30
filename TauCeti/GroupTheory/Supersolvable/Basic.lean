@@ -221,7 +221,6 @@ instance (priority := 100) isSolvable [IsSupersolvable G] : Group.IsSolvable G :
     have : Group.IsSolvable ((N i).subgroupOf (N (i + 1))) :=
       (subgroupOfEquivOfLe (hmono i.le_succ)).isSolvable_congr.mpr ih
     have := hcyc i
-    have := IsCyclic.commGroup (α := N (i + 1) ⧸ (N i).subgroupOf (N (i + 1)))
     exact Group.isSolvable_of_subgroup_quotient ((N i).subgroupOf (N (i + 1)))
 
 /-- Finite nilpotent groups, in particular finite `p`-groups, are supersolvable. -/

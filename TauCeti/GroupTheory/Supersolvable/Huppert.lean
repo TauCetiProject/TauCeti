@@ -10,6 +10,7 @@ import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.GroupTheory.Coset.Card
 import TauCeti.GroupTheory.CoprimeAction.FixedPoints
 import TauCeti.GroupTheory.Frattini
+import TauCeti.GroupTheory.Index.Coatom
 import TauCeti.GroupTheory.NormalSubgroup.FinitePower
 import TauCeti.GroupTheory.NormalSubgroup.PrimeOrder
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Normal
@@ -75,13 +76,9 @@ theorem IsSupersolvable.index_prime_of_isCoatom [IsSupersolvable G] {M : Subgrou
   -- Divide by `A`: the image of `B` is cyclic and not contained in that of `M`.
   let π := QuotientGroup.mk' A
   have hπ : Function.Surjective π := QuotientGroup.mk'_surjective _
-  have hcomap : (M.map π).comap π = M := by
-    rw [comap_map_eq, QuotientGroup.ker_mk', sup_eq_left.mpr hle]
-  have hMπ : IsCoatom (M.map π) := by
-    refine ⟨fun h ↦ hM.1 (by rw [← hcomap, h, comap_top]), fun L hL ↦ comap_injective hπ ?_⟩
-    have hlt := (comap_lt_comap_of_surjective hπ).mpr hL
-    rw [hcomap] at hlt
-    rw [hM.2 _ hlt, comap_top]
+  have hker : π.ker ≤ M := (QuotientGroup.ker_mk' A).trans_le hle
+  have hcomap : (M.map π).comap π = M := comap_map_eq_self hker
+  have hMπ : IsCoatom (M.map π) := isCoatom_map_of_ker_le hπ hker hM
   have := hB.map π hπ
   have := isCyclic_map_mk'_of_eq_sup_zpowers hc
   have := index_prime_of_isCoatom_of_not_le_of_isCyclic hMπ (C := B.map π) fun h ↦
