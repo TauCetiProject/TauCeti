@@ -42,6 +42,9 @@ the integral of the paired sum.
 
 * `MeasureTheory.tendsto_integral_zero_of_dominated_convergence`: dominated convergence to zero,
   which needs no measurability of the family.
+* `ContinuousLinearMap.tendsto_integral_comp₂_of_norm_le`: dominated convergence for the integrals
+  `∫ B (f i x) (g i x)` of a continuous bilinear map `B`, with separate bounds on the norms of the
+  two families whose product is integrable.
 * `TauCeti.tendsto_integral_mul_of_dominated_away`: dominated convergence for a family multiplied
   by a fixed weight, with domination and convergence away from a null point.
 * `TauCeti.tendsto_integral_one_sub_smul`: subtracting `[0, 1]`-valued cutoffs vanishing off
@@ -161,6 +164,27 @@ theorem _root_.MeasureTheory.tendsto_integral_zero_of_dominated_convergence {ι 
   · by_cases h : AEStronglyMeasurable (f i) μ
     · simpa only [g, ite_eq_left h] using h
     · simpa only [g, ite_eq_right h] using aestronglyMeasurable_zero
+
+/-- **Dominated convergence for a continuous bilinear map.** Let `l` be a countably generated filter
+and let `f i`, `g i` be, eventually along `l`, a.e. strongly measurable with `‖f i x‖ ≤ F x` and
+`‖g i x‖ ≤ G x` for a.e. `x`, where `F * G` is integrable. If `f i → f₀` and `g i → g₀` almost
+everywhere, then `∫ B (f i x) (g i x) → ∫ B (f₀ x) (g₀ x)`. -/
+theorem _root_.ContinuousLinearMap.tendsto_integral_comp₂_of_norm_le {𝕜 ι V W E : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W]
+    [NormedSpace 𝕜 W] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
+    (B : V →L[𝕜] W →L[𝕜] E) {l : Filter ι} [l.IsCountablyGenerated] {f : ι → α → V} {g : ι → α → W}
+    {f₀ : α → V} {g₀ : α → W} {F G : α → ℝ} (hf : ∀ᶠ i in l, AEStronglyMeasurable (f i) μ)
+    (hg : ∀ᶠ i in l, AEStronglyMeasurable (g i) μ) (hF : ∀ᶠ i in l, ∀ᵐ x ∂μ, ‖f i x‖ ≤ F x)
+    (hG : ∀ᶠ i in l, ∀ᵐ x ∂μ, ‖g i x‖ ≤ G x) (hFG : Integrable (fun x ↦ F x * G x) μ)
+    (hf₀ : ∀ᵐ x ∂μ, Tendsto (f · x) l (𝓝 (f₀ x))) (hg₀ : ∀ᵐ x ∂μ, Tendsto (g · x) l (𝓝 (g₀ x))) :
+    Tendsto (fun i ↦ ∫ x, B (f i x) (g i x) ∂μ) l (𝓝 (∫ x, B (f₀ x) (g₀ x) ∂μ)) := by
+  refine tendsto_integral_filter_of_dominated_convergence (fun x ↦ ‖B‖ * (F x * G x))
+    ((hf.and hg).mono fun i hi ↦ B.aestronglyMeasurable_comp₂ hi.1 hi.2) ?_ (hFG.const_mul _) ?_
+  · filter_upwards [hF, hG] with i hi hi'
+    filter_upwards [hi, hi'] with x hx hx'
+    exact (B.le_of_opNorm₂_le_of_le le_rfl hx hx').trans_eq (mul_assoc _ _ _)
+  · filter_upwards [hf₀, hg₀] with x hx hx'
+    exact (B.continuous₂.tendsto (f₀ x, g₀ x)).comp (hx.prodMk_nhds hx')
 
 /-- The almost everywhere sum of a countable family of almost everywhere strongly measurable
 functions is almost everywhere strongly measurable. -/
