@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Lattice.LengthIndex
+public import TauCeti.Algebra.Module.Lattice.ZPowLattice
 public import TauCeti.RingTheory.LaurentSeries.Basic
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 import TauCeti.Algebra.Module.Submodule.Pointwise
@@ -20,7 +21,7 @@ two of them are commensurable over `k`, and `idx(L, Xⁿ L) = n · dim V` for th
 over `k`.
 
 A basis `b` of `V` and integers `aᵢ` give the lattice `⨁ᵢ Xᵃⁱ k⟦X⟧ bᵢ`, described by a bound on
-the order of each coordinate.
+the order of each coordinate. It is the case `π = X` of `Module.Basis.zpowLattice`.
 
 ## Main definitions
 
@@ -47,40 +48,34 @@ variable {k V ι : Type*} [Field k] [AddCommGroup V] [Module k⸨X⸩ V] [Module
 namespace Module.Basis
 
 /-- The `k⟦X⟧`-submodule `⨁ᵢ Xᵃⁱ k⟦X⟧ bᵢ` attached to a basis `b` of a vector space over `k⸨X⸩` and
-a family of integers `a`. It is a lattice when the basis is finite. -/
+a family of integers `a`, the case `π = X` of `Module.Basis.zpowLattice`. It is a lattice when the
+basis is finite. -/
 noncomputable def laurentLattice (b : Basis ι k⸨X⸩ V) (a : ι → ℤ) : Submodule k⟦X⟧ V :=
-  Submodule.span k⟦X⟧ (Set.range (b.unitsSMul fun i ↦ unitX ^ a i))
+  b.zpowLattice k⟦X⟧ unitX a
 
 /-- A vector lies in `⨁ᵢ Xᵃⁱ k⟦X⟧ bᵢ` exactly when its `i`-th coordinate has order at least `aᵢ`,
 for every `i`. -/
 @[simp]
 theorem mem_laurentLattice {b : Basis ι k⸨X⸩ V} {a : ι → ℤ} {v : V} :
     v ∈ b.laurentLattice a ↔ ∀ i, b.repr v i ∈ lattice k k (a i) := by
-  rw [laurentLattice, mem_span_iff_repr_mem]
+  rw [laurentLattice, mem_zpowLattice]
   refine forall_congr' fun i ↦ ?_
-  rw [mem_lattice_iff_exists, repr_unitsSMul]
+  rw [mem_lattice_iff_exists]
   simp only [Set.mem_range, LaurentSeries.coe_algebraMap]
   refine exists_congr fun p ↦ ?_
-  rw [eq_comm, inv_smul_eq_iff, Units.smul_def, val_unitX_zpow, smul_eq_mul, eq_comm]
+  rw [eq_inv_mul_iff_mul_eq₀ (zpow_ne_zero _ unitX.ne_zero), ← Units.val_zpow_eq_zpow_val,
+    val_unitX_zpow]
 
 /-- For a finite basis `b`, the submodule `⨁ᵢ Xᵃⁱ k⟦X⟧ bᵢ` is a lattice. -/
 instance isFullLattice_laurentLattice [Finite ι] (b : Basis ι k⸨X⸩ V) (a : ι → ℤ) :
     (b.laurentLattice a).IsFullLattice k⸨X⸩ :=
-  inferInstanceAs ((Submodule.span k⟦X⟧ _).IsFullLattice k⸨X⸩)
+  inferInstanceAs ((b.zpowLattice k⟦X⟧ unitX a).IsFullLattice k⸨X⸩)
 
 /-- Multiplication by `Xⁿ` shifts the bounds of the lattice `⨁ᵢ Xᵃⁱ k⟦X⟧ bᵢ` by `n`. -/
 theorem unitX_zpow_smul_laurentLattice (b : Basis ι k⸨X⸩ V) (a : ι → ℤ) (n : ℤ) :
     (unitX ^ n : k⸨X⸩ˣ) • b.laurentLattice a = b.laurentLattice fun i ↦ n + a i := by
-  ext v
-  have hv : v ∈ (unitX ^ n : k⸨X⸩ˣ) • b.laurentLattice a ↔
-      ((unitX ^ n : k⸨X⸩ˣ)⁻¹ : k⸨X⸩ˣ) • v ∈ b.laurentLattice a :=
-    Submodule.mem_pointwise_smul_iff_inv_smul_mem
-  rw [hv, mem_laurentLattice, mem_laurentLattice]
-  refine forall_congr' fun i ↦ ?_
-  rw [← zpow_neg, Units.smul_def, val_unitX_zpow, map_smul, smul_apply, smul_eq_mul,
-    mem_lattice_iff, mem_lattice_iff]
-  simp only [HahnSeries.coeff_single_mul, one_mul, sub_neg_eq_add]
-  exact ⟨fun h m hm ↦ by simpa using h (m - n) (by lia), fun h m hm ↦ h (m + n) (by lia)⟩
+  rw [laurentLattice, laurentLattice, zpow_smul_zpowLattice]
+  exact congrArg _ (funext fun i ↦ add_comm _ _)
 
 end Module.Basis
 
@@ -89,16 +84,8 @@ namespace Submodule
 /-- Every lattice is `⨁ᵢ k⟦X⟧ bᵢ` for some basis `b`. -/
 theorem IsFullLattice.exists_laurentLattice_zero_eq (L : Submodule k⟦X⟧ V)
     [L.IsFullLattice k⸨X⸩] :
-    ∃ b : Basis (Fin (finrank k⸨X⸩ V)) k⸨X⸩ V, b.laurentLattice 0 = L := by
-  have := IsLattice.free k⸨X⸩ L
-  have := IsLattice.finite k⸨X⸩ L
-  let b := finBasisOfFinrankEq k⟦X⟧ L (IsFullLattice.finrank_eq k⸨X⸩ L)
-  refine ⟨b.extendOfIsFullLattice k⸨X⸩,
-    .trans ?_ (Basis.span_range_extendOfIsFullLattice (K := k⸨X⸩) b)⟩
-  rw [Basis.laurentLattice]
-  congr 2
-  ext i
-  simp [Basis.unitsSMul_apply]
+    ∃ b : Basis (Fin (finrank k⸨X⸩ V)) k⸨X⸩ V, b.laurentLattice 0 = L :=
+  IsFullLattice.exists_zpowLattice_zero_eq (K := k⸨X⸩) L unitX
 
 variable [Module k V] [IsScalarTower k k⟦X⟧ V]
 

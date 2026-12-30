@@ -5,20 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.HeckeStacks.ADLV.Dimension.Basic
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Dimension.Basic
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Iterated.Basic
 import TauCeti.RingTheory.AffineGrassmannian.Lattice.TopChain
+import TauCeti.RingTheory.WittVector.FractionRing
 
 /-!
-# The endpoint strata of an iterated spherical locus, and the top one
+# The top endpoint stratum of an iterated spherical locus
 
 Let `σ = φ ^ r` be a power of the Witt vector Frobenius, `b ∈ GL_n(W(k)[1/p])`, and
 `μ₀, …, μ_{d-1} : Fin n → ℤ` bounds ordered the same way, for example all dominant. The first
 lattice of an iterated chain `Λ₀, …, Λ_d` with `Λ_d = bσ(Λ₀)` lies in `X_{≤ Σ μ_i}(b)`, and the
-iterated spherical locus is stratified by the exact relative position `ν` of `Λ₀` and `bσ(Λ₀)`. The
-stratum of the endpoint `ν` consists of the chains whose first lattice lies in `X_ν(b)`
-(`TauCeti.ADLV.wittIteratedSphericalLocusStratum`). This file defines these strata and studies the
-stratum of the top endpoint `ν = Σ μ_i`.
+iterated spherical locus is stratified by the exact relative position `ν` of `Λ₀` and `bσ(Λ₀)`
+(`TauCeti.ADLV.wittIteratedSphericalLocusStratum`). This file studies the stratum of the top
+endpoint `ν = Σ μ_i`.
 
 Over a perfect field `K`, the ring `W(K)` is a discrete valuation ring, and a chain of lattices
 whose end points attain the sum of the bounds of its steps is determined by its end points
@@ -27,14 +27,8 @@ whose end points attain the sum of the bounds of its steps is determined by its 
 perfect field point of `X_λ(b)` is a single point. Hence the map from the top stratum to `X_λ(b)`
 is bijective on perfect field points, and the two have the same dimension. For a smaller endpoint
 `ν` the fibres can be larger, but every lattice of `X_{≤λ}(b)` over a perfect field is still the
-first lattice of an iterated chain. So the stratum of `ν` is nonempty exactly when `X_ν(b)` is, and
-there is the lower bound `dim X_λ(b) ≤ dim X_{≤λ}(b) ≤ dim` of the iterated locus.
-
-## Main definitions
-
-* `TauCeti.ADLV.wittIteratedSphericalLocusStratum`: the stratum of an endpoint `ν` of the iterated
-  locus.
-* `TauCeti.ADLV.wittIteratedSphericalLocusStratumToSpherical`: its map `(Λ_i) ↦ Λ₀` to `X_ν(b)`.
+first lattice of an iterated chain. So there is the lower bound `dim X_λ(b) ≤ dim X_{≤λ}(b) ≤ dim`
+of the iterated locus.
 
 ## Main results
 
@@ -42,8 +36,6 @@ there is the lower bound `dim X_λ(b) ≤ dim X_{≤λ}(b) ≤ dim` of the itera
   lattice of `X_λ(b)`, for `λ = Σ μ_i`, is the first lattice of exactly one iterated chain.
 * `TauCeti.ADLV.bijective_wittIteratedSphericalLocusStratumToSpherical_app_field`: the map from the
   top stratum to `X_λ(b)` is bijective on perfect field points.
-* `TauCeti.ADLV.nonempty_wittIteratedSphericalLocusStratum_field_iff`: for `ν` majorized by
-  `Σ μ_i`, the stratum of `ν` has a point over a perfect field exactly when `X_ν(b)` has one.
 * `TauCeti.ADLV.dimension_wittIteratedSphericalLocusStratum_sum`: the top stratum has the dimension
   of `X_λ(b)`.
 * `TauCeti.ADLV.dimension_wittBoundedSphericalLocus_le_dimension_wittIteratedSphericalLocus`: the
@@ -71,57 +63,8 @@ local notation "𝕎" => WittVector p
 
 section CommRing
 
-variable [CommRing k] {S : (CommAlgCat.isPerfectFpAlgebra.{w} (R := k) p).FullSubcategory}
-  {b : GL (Fin n) (Localization.Away (p : WittVector p k))} {μ : Fin d → Fin n → ℤ}
-  {ν : Fin n → ℤ}
-
-variable (r b μ ν) in
-/-- The *stratum of the endpoint `ν`* of the iterated spherical locus: the iterated chains
-`Λ₀, …, Λ_d` whose first lattice lies in `X_ν(b)`, that is, `Λ₀` and `Λ_d = bσ(Λ₀)` are in relative
-position exactly `ν` at every perfect field point. -/
-noncomputable def wittIteratedSphericalLocusStratum :
-    Subfunctor (FunctorToTypes.pi fun _ : Fin (d + 1) ↦
-      perfectAlgebraWittLatticeFunctor.{u, w} p n k) :=
-  wittIteratedSphericalLocus r b μ ⊓
-    (wittSphericalLocus r b ν).preimage (FunctorToTypes.pi.π _ 0)
-
-/-- Unfolds `TauCeti.ADLV.wittIteratedSphericalLocusStratum`. -/
-@[simp↓]
-theorem mem_wittIteratedSphericalLocusStratum
-    {Λ : (FunctorToTypes.pi fun _ : Fin (d + 1) ↦ perfectAlgebraWittLatticeFunctor p n k).obj S} :
-    Λ ∈ (wittIteratedSphericalLocusStratum r b μ ν).obj S ↔
-      Λ ∈ (wittIteratedSphericalLocus r b μ).obj S ∧ Λ 0 ∈ (wittSphericalLocus r b ν).obj S :=
-  Iff.rfl
-
-/-- Each endpoint stratum is contained in the iterated spherical locus. -/
-theorem wittIteratedSphericalLocusStratum_le :
-    wittIteratedSphericalLocusStratum.{w} r b μ ν ≤ wittIteratedSphericalLocus r b μ :=
-  inf_le_left
-
-variable (r b μ ν) in
-/-- The map from the stratum of the endpoint `ν` to `X_ν(b)`, which sends a chain `Λ₀, …, Λ_d` to
-`Λ₀`. -/
-noncomputable def wittIteratedSphericalLocusStratumToSpherical :
-    (wittIteratedSphericalLocusStratum.{w, u} r b μ ν).toFunctor ⟶
-      (wittSphericalLocus r b ν).toFunctor :=
-  Subfunctor.lift ((wittIteratedSphericalLocusStratum r b μ ν).ι ≫ FunctorToTypes.pi.π _ 0) <| by
-    rintro S _ ⟨Λ, rfl⟩
-    exact (mem_wittIteratedSphericalLocusStratum.mp Λ.property).2
-
-/-- The map from an endpoint stratum to `X_ν(b)` followed by the inclusion into the affine
-Grassmannian is the projection to the first lattice. -/
-@[reassoc (attr := simp)]
-theorem wittIteratedSphericalLocusStratumToSpherical_comp_ι :
-    wittIteratedSphericalLocusStratumToSpherical.{w} r b μ ν ≫ Subfunctor.ι _ =
-      (wittIteratedSphericalLocusStratum r b μ ν).ι ≫ FunctorToTypes.pi.π _ 0 :=
-  Subfunctor.lift_ι _ _
-
-/-- The map from an endpoint stratum to `X_ν(b)` sends a chain to its first lattice. -/
-@[simp↓]
-theorem coe_wittIteratedSphericalLocusStratumToSpherical_app
-    (Λ : (wittIteratedSphericalLocusStratum r b μ ν).toFunctor.obj S) :
-    ((wittIteratedSphericalLocusStratumToSpherical r b μ ν).app S Λ).val = Λ.val 0 :=
-  (rfl)
+variable [CommRing k] {b : GL (Fin n) (Localization.Away (p : WittVector p k))}
+  {μ : Fin d → Fin n → ℤ}
 
 section Field
 
@@ -163,28 +106,14 @@ theorem bijective_wittIteratedSphericalLocusStratumToSpherical_app_field
     (hμ : Pairwise fun i j ↦ Monovary (μ i) (μ j)) :
     Function.Bijective ((wittIteratedSphericalLocusStratumToSpherical r b μ (∑ i, μ i)).app
       ⟨CommAlgCat.of k K, hK⟩) := by
-  refine ⟨fun Γ Γ' h ↦ Subtype.ext ?_, fun Λ ↦ ?_⟩
-  · have h₀ : Γ.val 0 = Γ'.val 0 := by
-      rw [← coe_wittIteratedSphericalLocusStratumToSpherical_app, h,
-        coe_wittIteratedSphericalLocusStratumToSpherical_app]
-    have hΓ := mem_wittIteratedSphericalLocusStratum.mp Γ.property
-    exact (existsUnique_mem_wittIteratedSphericalLocus_field hΓ.2 hμ).unique ⟨hΓ.1, rfl⟩
-      ⟨(mem_wittIteratedSphericalLocusStratum.mp Γ'.property).1, h₀.symm⟩
-  · obtain ⟨Γ, hΓ, h₀⟩ := exists_mem_wittIteratedSphericalLocus_field
-      (wittSphericalLocus_le_wittBoundedSphericalLocus _ Λ.property)
-    exact ⟨⟨Γ, mem_wittIteratedSphericalLocusStratum.mpr ⟨hΓ, h₀ ▸ Λ.property⟩⟩, Subtype.ext h₀⟩
-
-/-- **An endpoint stratum is nonempty when its affine Deligne–Lusztig variety is.** For `ν`
-majorized by `Σ μ_i`, the stratum of the endpoint `ν` has a point over a perfect field exactly when
-`X_ν(b)` has one. This includes the top endpoint `ν = Σ μ_i`. The entries of the `μ_i` need not be
-ordered the same way. -/
-theorem nonempty_wittIteratedSphericalLocusStratum_field_iff (hν : Majorizes ν (∑ i, μ i)) :
-    ((wittIteratedSphericalLocusStratum r b μ ν).obj ⟨CommAlgCat.of k K, hK⟩).Nonempty ↔
-      ((wittSphericalLocus r b ν).obj ⟨CommAlgCat.of k K, hK⟩).Nonempty := by
-  refine ⟨fun ⟨_, hΓ⟩ ↦ ⟨_, (mem_wittIteratedSphericalLocusStratum.mp hΓ).2⟩, fun ⟨Λ, hΛ⟩ ↦ ?_⟩
-  obtain ⟨Γ, hΓ, rfl⟩ := exists_mem_wittIteratedSphericalLocus_field
-    (wittBoundedSphericalLocus_mono hν _ (wittSphericalLocus_le_wittBoundedSphericalLocus _ hΛ))
-  exact ⟨Γ, mem_wittIteratedSphericalLocusStratum.mpr ⟨hΓ, hΛ⟩⟩
+  refine ⟨fun Γ Γ' h ↦ Subtype.ext ?_,
+    surjective_wittIteratedSphericalLocusStratumToSpherical_app_field (.refl _)⟩
+  have h₀ : Γ.val 0 = Γ'.val 0 := by
+    rw [← coe_wittIteratedSphericalLocusStratumToSpherical_app, h,
+      coe_wittIteratedSphericalLocusStratumToSpherical_app]
+  have hΓ := mem_wittIteratedSphericalLocusStratum.mp Γ.property
+  exact (existsUnique_mem_wittIteratedSphericalLocus_field hΓ.2 hμ).unique ⟨hΓ.1, rfl⟩
+    ⟨(mem_wittIteratedSphericalLocusStratum.mp Γ'.property).1, h₀.symm⟩
 
 end Field
 
@@ -214,11 +143,10 @@ The entries of the `μ_i` need not be ordered the same way. -/
 theorem dimension_wittBoundedSphericalLocus_le_dimension_wittIteratedSphericalLocus :
     dimension (wittBoundedSphericalLocus.{w, u} r b (∑ i, μ i)).toFunctor ≤
       dimension (wittIteratedSphericalLocus.{w, u} r b μ).toFunctor := by
-  refine dimension_toFunctor_le_of_subset_range
-    (isFieldwiseEmbedding_wittBoundedSphericalLocus_ι b _)
-    ((wittIteratedSphericalLocus r b μ).ι ≫ FunctorToTypes.pi.π _ 0) fun K hK Λ hΛ ↦ ?_
+  refine (isFieldwiseEmbedding_wittBoundedSphericalLocus_ι b _).dimension_le_of_range_subset
+    ((wittIteratedSphericalLocus r b μ).ι ≫ FunctorToTypes.pi.π _ 0) fun K hK _ ⟨Λ, hΛ⟩ ↦ ?_
   obtain ⟨K, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hK
-  obtain ⟨Γ, hΓ, h₀⟩ := exists_mem_wittIteratedSphericalLocus_field hΛ
-  exact ⟨⟨Γ, hΓ⟩, h₀⟩
+  obtain ⟨Γ, hΓ, h₀⟩ := exists_mem_wittIteratedSphericalLocus_field Λ.property
+  exact ⟨⟨Γ, hΓ⟩, h₀.trans hΛ⟩
 
 end TauCeti.ADLV
