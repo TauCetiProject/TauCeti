@@ -9,7 +9,6 @@ public import TauCeti.Probability.Independence.ConvolutionPower
 import Mathlib.Order.SuccPred.IntervalSucc
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.ProductKernel
-import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Kernel.OfFunOfCountable
@@ -20,9 +19,9 @@ import TauCeti.Probability.ProductMeasure
 
 Sums of independent random variables, with values in a commutative additive monoid, over pairwise
 disjoint finite blocks of indices are independent
-(`ProbabilityTheory.iIndepFun.finsetSum_of_pairwise_disjoint`). If the variables have a common law
-`μ`, the sum over a block of `n` indices has law `μ.convolutionPower n`
-(`MeasureTheory.Measure.infinitePi_map_finset_sum_of_pairwise_disjoint`).
+(`ProbabilityTheory.iIndepFun.finsetSum_of_pairwise_disjoint`). This file computes their laws: if
+the variables have a common law `μ`, the sum over a block of `n` indices has law
+`μ.convolutionPower n` (`MeasureTheory.Measure.infinitePi_map_finset_sum_of_pairwise_disjoint`).
 
 The main result of this file, `ProbabilityTheory.iIndepFun.hasLaw_prodMk_sum_Ico`, lets the blocks
 be random. Let `X 0, X 1, …` be independent with common law `μ`. The blocks are the consecutive
@@ -43,28 +42,6 @@ between the observations `j` and `j + 1` of the coarser sequence.
 public section
 
 open MeasureTheory ProbabilityTheory TauCeti.Probability
-
-namespace ProbabilityTheory
-
-/-- Sums of an independent family over pairwise disjoint finite sets `B j` of indices are
-independent. There may be infinitely many blocks. -/
-theorem iIndepFun.finsetSum_of_pairwise_disjoint {Ω ι κ α : Type*} [MeasurableSpace Ω]
-    [MeasurableSpace α] [AddCommMonoid α] [MeasurableAdd₂ α] {P : Measure Ω} {X : ι → Ω → α}
-    (hX : iIndepFun X P) (hm : ∀ i, AEMeasurable (X i) P) {B : κ → Finset ι}
-    (hB : Pairwise (Function.onFun Disjoint B)) :
-    iIndepFun (fun j ω ↦ ∑ i ∈ B j, X i ω) P := by
-  obtain ⟨Y, hYm, hXY, -, hY⟩ := hX.exists_measurable_ae_eq (s := Set.univ) (fun i _ ↦ hm i) 0
-  have hYB : iIndepFun (fun j ω ↦ ∑ i ∈ B j, Y i ω) P := by
-    rw [iIndepFun_iff_iIndep]
-    refine iIndep_of_iIndep_of_le (hY.iIndep_blockSigma (B := fun j ↦ (B j : Set ι))
-      (fun _ i _ ↦ hYm i) fun i j hij ↦ Finset.disjoint_coe.2 (hB hij))
-      fun j ↦ Measurable.comap_le ?_
-    exact Finset.measurable_sum _ fun i hi ↦ measurable_blockSigma_of_mem (Finset.mem_coe.2 hi)
-  refine hYB.congr fun j ↦ ?_
-  simpa only [← Finset.sum_apply] using
-    (eventuallyEq_sum (s := B j) fun i _ ↦ (hXY i trivial).symm)
-
-end ProbabilityTheory
 
 namespace MeasureTheory.Measure
 

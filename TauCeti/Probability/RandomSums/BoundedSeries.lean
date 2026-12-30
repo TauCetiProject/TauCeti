@@ -15,7 +15,7 @@ import Mathlib.Probability.ProductMeasure
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.BoundedInProbability
 import TauCeti.Probability.IdentDistrib.Basic
-import TauCeti.Probability.Independence.Block.Sum
+import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.Sign
 import TauCeti.Probability.IndependentSeries.LevyEquivalence
 

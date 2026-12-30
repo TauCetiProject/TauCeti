@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Independence.Process.HasIndepIncrements.Basic
-import TauCeti.Probability.Independence.Block.Sum
+import TauCeti.Probability.Independence.DisjointBlocks
 
 /-!
 # Independent increments of partial sums
