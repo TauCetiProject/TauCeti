@@ -40,14 +40,9 @@ supported in chart `i` reading almost everywhere as `χᵢ c⁻¹ ∑ⱼ Re gⱼ
 functions `gⱼ`, the predual basis `eⱼ` of the model fibre and the factor `c` between the Haar
 measure of the fixed basis of `E` and `volume`, pairs `φ` as `∑ⱼ Re gⱼ(φᵢⱼ)`
 (`TauCeti.FiniteBundleAtlas.ofSection_apply_eq_sum_re_testLocalization`). The section
-`x ↦ ρ.sqrtNormalized i x • A.chartSection i G x` built from the partition of unity `ρ` reads as
-`χᵢ • G` on the image of chart `i`
-(`TauCeti.FiniteBundleAtlas.coord_sqrtNormalized_smul_chartSection`), so it is such a section when
-`G` is `c⁻¹ ∑ⱼ Re gⱼ eⱼ`. Summing these sections over the charts reconstructs a
-distributional section `T` from its localizations: if they are the distributions of `Lᵖ`
-functions agreeing almost everywhere with functions of class `Cⁿ` on the chart images, then `T` is
-the distributional section of a `Cⁿ` section
-(`TauCeti.FiniteBundleAtlas.exists_contMDiff_ofSection_eq_of_localization_eq`).
+`x ↦ ρᵢ(x)^{1/2} • A.chartSection i G x` built from the partition of unity `ρ` reads as `χᵢ • G` on
+the image of chart `i` (`TauCeti.FiniteBundleAtlas.coord_sqrtNormalized_smul_chartSection`), so it
+is such a section when `G` is `c⁻¹ ∑ⱼ Re gⱼ eⱼ`.
 -/
 
 public section
@@ -169,8 +164,8 @@ theorem testLocalization_eq_zero_of_notMem_image (i : Fin A.n)
 
 omit [MeasurableSpace E] [BorelSpace E] [T2Space M] [SigmaCompactSpace M]
   [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
-/-- On the image of chart `i`, the section `x ↦ ρ.sqrtNormalized i x • A.chartSection i G x`,
-supported in chart `i`, reads as `χᵢ • G`, for the chart cutoff `χᵢ` of
+/-- On the image of chart `i`, the section `x ↦ ρᵢ(x)^{1/2} • A.chartSection i G x`, supported in
+chart `i`, reads as `χᵢ • G`, for the chart cutoff `χᵢ` of
 `A.dualDensitySquareChartPartition ρ hρ`. -/
 theorem coord_sqrtNormalized_smul_chartSection {i : Fin A.n} (G : E → F) {y : E}
     (hy : y ∈ A.image i) :
@@ -236,77 +231,6 @@ theorem ofSection_apply_eq_sum_re_testLocalization {p : ℝ≥0∞} [Fact (1 ≤
   simp only [Complex.ofReal_re, Complex.re_ofReal_mul,
     dualDensitySquareChartPartition_chartData_trivialization]
   field_simp
-
-/-- **Reconstruction in one chart.** Let `c` be the factor between the Haar measure of the fixed
-basis of `E` and `volume`. For `Lᵖ` functions `gⱼ` agreeing almost everywhere on the image of
-chart `i` with functions `Gⱼ`, the section supported in chart `i` that reads as
-`χᵢ • c⁻¹ • ∑ⱼ Re Gⱼ • eⱼ`, for the chart cutoff `χᵢ` of `A.dualDensitySquareChartPartition ρ hρ`,
-pairs a test `ψ` as the sum over `j` of the real parts of the regular distributions of `gⱼ` at the
-localizations `ψᵢⱼ`. -/
-private theorem ofSection_sqrtNormalized_smul_chartSection_apply {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (i : Fin A.n) {g : Fin (finrank ℝ (F →L[ℝ] ℝ)) → Lp ℂ p (volume : Measure E)}
-    {G : Fin (finrank ℝ (F →L[ℝ] ℝ)) → E → ℂ}
-    (hgG : ∀ j, g j =ᵐ[volume.restrict (A.image i)] G j)
-    (hs : Continuous fun x ↦ TotalSpace.mk' F x (ρ.sqrtNormalized i x •
-      A.chartSection i ((finBasis ℝ (F →L[ℝ] ℝ)).sumReSmulPredualVector
-        (Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E) : ℝ)⁻¹ G) x))
-    (ψ : DualDensityTest 𝓘(ℝ, E) M F V) :
-    BundleDistribution.ofSection 𝓘(ℝ, E) F (fun x ↦ ρ.sqrtNormalized i x •
-      A.chartSection i ((finBasis ℝ (F →L[ℝ] ℝ)).sumReSmulPredualVector
-        (Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E) : ℝ)⁻¹ G) x) ψ =
-      ∑ j, ((g j : 𝓢'(E, ℂ)) ((𝒫).testLocalization i j ψ)).re := by
-  refine A.ofSection_apply_eq_sum_re_testLocalization ρ hρ (hs.locallyIntegrableSection _)
-    (fun x hx ↦ by rw [chartSection_eq_zero fun h ↦ absurd h hx, smul_zero]) ?_ ψ
-  filter_upwards [ae_all_iff.2 hgG, ae_restrict_mem (A.image i).isOpen.measurableSet]
-    with y hy hyi
-  rw [A.coord_sqrtNormalized_smul_chartSection ρ hρ _ hyi]
-  simp only [Basis.sumReSmulPredualVector_apply, hy]
-
-/-- **Sections from regular localizations.** Let `T` be a distributional section of `V` whose
-localizations, for the square chart partition built from the finite bundle atlas `A` and a
-subordinate partition of unity, are the tempered distributions of `Lᵖ` functions `gᵢⱼ` which agree
-almost everywhere on the image of chart `i` with functions `Gᵢⱼ` of class `Cⁿ` there. Then `T` is
-the distributional section of a `Cⁿ` section. -/
-theorem exists_contMDiff_ofSection_eq_of_localization_eq {n : ℕ∞} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    {T : BundleDistribution 𝓘(ℝ, E) M F V}
-    {g : Fin A.n → Fin (finrank ℝ (F →L[ℝ] ℝ)) → Lp ℂ p (volume : Measure E)}
-    {G : Fin A.n → Fin (finrank ℝ (F →L[ℝ] ℝ)) → E → ℂ}
-    (hg : ∀ i j, (𝒫).localization i j T = (g i j : 𝓢'(E, ℂ)))
-    (hgG : ∀ i j, g i j =ᵐ[volume.restrict (A.image i)] G i j)
-    (hGn : ∀ i j, ContDiffOn ℝ n (G i j) (A.image i)) :
-    ∃ s : ∀ x, V x, ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) n
-      (fun x ↦ TotalSpace.mk' F x (s x)) ∧ BundleDistribution.ofSection 𝓘(ℝ, E) F s = T := by
-  -- The section `∑ᵢ uᵢ`, where `uᵢ` reads as `χᵢ • c⁻¹ • ∑ⱼ Re Gᵢⱼ • eⱼ` in chart `i`, for
-  -- the chart cutoff `χᵢ`.
-  set c := Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E)
-  let u (i : Fin A.n) : ∀ x, V x := fun x ↦ ρ.sqrtNormalized i x •
-    A.chartSection i
-      ((finBasis ℝ (F →L[ℝ] ℝ)).sumReSmulPredualVector (c : ℝ)⁻¹ (G i)) x
-  have := IsManifold.of_le (I := 𝓘(ℝ, E)) (M := M) (m := n) (n := ∞) (by exact_mod_cast le_top)
-  have := ContMDiffVectorBundle.of_le (F := F) (E := V) (IB := 𝓘(ℝ, E)) (m := n) (n := ∞)
-    (by exact_mod_cast le_top)
-  have hG (i : Fin A.n) : ContDiffOn ℝ n
-      ((finBasis ℝ (F →L[ℝ] ℝ)).sumReSmulPredualVector (c : ℝ)⁻¹ (G i))
-      (A.image i) := by
-    rw [funext (Basis.sumReSmulPredualVector_apply _ _ _)]
-    exact contDiffOn_const.smul (.sum fun j _ ↦
-      (Complex.reCLM.contDiff.comp_contDiffOn (hGn i j)).smul contDiffOn_const)
-  have hu (i : Fin A.n) : ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) n
-      fun x ↦ TotalSpace.mk' F x (u i x) :=
-    A.contMDiff_smul_chartSection ((ρ.sqrtNormalized i).contMDiff.of_le (by exact_mod_cast le_top))
-      (A.image i).isOpen
-      ((hρ.tsupport_sqrtNormalized_subset i).trans (A.dom_subset_dom_inter_preimage_image i))
-      (hG i)
-  refine ⟨fun x ↦ ∑ i, u i x, .sum_section fun i _ ↦ hu i, ?_⟩
-  -- It reconstructs `T` from its localizations.
-  ext ψ
-  rw [BundleDistribution.ofSection_sum _ fun i _ ↦ (hu i).continuous.locallyIntegrableSection _,
-    ← (𝒫).reconstruction_localization T,
-    SquareChartPartition.reconstruction_apply, Fintype.sum_prod_type]
-  simp only [FunLike.coe_sum, Finset.sum_apply]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [ofSection_sqrtNormalized_smul_chartSection_apply ρ hρ i (hgG i) (hu i).continuous]
-  simp_rw [hg i]
 
 end Reconstruction
 

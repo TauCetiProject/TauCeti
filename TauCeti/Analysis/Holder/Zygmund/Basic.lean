@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.ContDiff
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Embedding
+public import TauCeti.Analysis.Holder.Iterated
+public import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import TauCeti.Analysis.Calculus.IteratedFDeriv.FDerivApply
 import TauCeti.Analysis.Convolution.Holder
+import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.LineDeriv
 import TauCeti.Analysis.Holder.Jet.Bounds
@@ -316,6 +319,31 @@ theorem exists_toLpTop_eq_and_norm_le_and_holderWith (hα0 : 0 < α) (hα1 : α 
   rwa [iteratedFDeriv_zero_eq_comp, Function.comp_apply, Function.comp_apply,
     LinearIsometryEquiv.edist_map] at h
 
+/-- A bounded continuous function representing `u` is the value at `u` of any map `R` choosing a
+representative of every element. -/
+private theorem repr_eq {s : ℝ} {R : BesovSpace F φ s ∞ ∞ → E →ᵇ F}
+    (hR : ∀ u, (toLpTop volume ℂ (R u) : 𝓢'(E, F)) = u.toDistr) {u : BesovSpace F φ s ∞ ∞}
+    {f : E →ᵇ F} (hf : (toLpTop volume ℂ f : 𝓢'(E, F)) = u.toDistr) :
+    R u = f :=
+  toTemperedDistribution_toLpTop_injective (μ := volume) <| by
+    dsimp only
+    rw [hR, hf]
+
+/-- A map choosing a bounded continuous representative of every element is additive. -/
+private theorem repr_add {s : ℝ} {R : BesovSpace F φ s ∞ ∞ → E →ᵇ F}
+    (hR : ∀ u, (toLpTop volume ℂ (R u) : 𝓢'(E, F)) = u.toDistr) (u v : BesovSpace F φ s ∞ ∞) :
+    R (u + v) = R u + R v :=
+  repr_eq φ hR <| by rw [map_add, Lp.toTemperedDistribution_add, hR, hR, toDistr_add]
+
+/-- A map choosing a bounded continuous representative of every element is homogeneous. -/
+private theorem repr_smul {s : ℝ} {R : BesovSpace F φ s ∞ ∞ → E →ᵇ F}
+    (hR : ∀ u, (toLpTop volume ℂ (R u) : 𝓢'(E, F)) = u.toDistr) (c : ℝ)
+    (u : BesovSpace F φ s ∞ ∞) :
+    R (c • u) = c • R u :=
+  repr_eq φ hR <| by
+    rw [← Complex.coe_smul c (R u), map_smul, Lp.toTemperedDistribution_smul, hR,
+      ← Complex.coe_smul c u, toDistr_smul]
+
 /-- The constant of `exists_toLpTop_eq_and_norm_le_and_holderWith`. -/
 private def holderConst (hα0 : 0 < α) (hα1 : α < 1) : ℝ≥0 :=
   (exists_toLpTop_eq_and_norm_le_and_holderWith (F := F) φ hα0 hα1).choose
@@ -344,12 +372,12 @@ def toHolderSpace (hα0 : 0 < α) (hα1 : α < 1) :
           HolderSpace.toBoundedContinuousFunction_ofBoundedContinuousFunction,
           HolderSpace.toBoundedContinuousFunction_ofBoundedContinuousFunction,
           HolderSpace.toBoundedContinuousFunction_ofBoundedContinuousFunction]
-        exact map_add_of_forall_toLpTop_eq (fun u ↦ (holderRepr_spec φ hα0 hα1 u).1) u v
+        exact repr_add φ (fun u ↦ (holderRepr_spec φ hα0 hα1 u).1) u v
       map_smul' c u := HolderSpace.toBoundedContinuousFunction_injective <| by
         rw [RingHom.id_apply, HolderSpace.toBoundedContinuousFunction_smul,
           HolderSpace.toBoundedContinuousFunction_ofBoundedContinuousFunction,
           HolderSpace.toBoundedContinuousFunction_ofBoundedContinuousFunction]
-        exact map_smul_of_forall_toLpTop_eq (fun u ↦ (holderRepr_spec φ hα0 hα1 u).1) (c : ℂ) u }
+        exact repr_smul φ (fun u ↦ (holderRepr_spec φ hα0 hα1 u).1) c u }
     (2 * holderConst (F := F) φ hα0 hα1) fun u ↦ by
       obtain ⟨-, hnorm, hH⟩ := holderRepr_spec φ hα0 hα1 u
       rw [LinearMap.coe_mk, AddHom.coe_mk]
@@ -391,7 +419,7 @@ theorem toHolderSpace_eq_iff (hα0 : 0 < α) (hα1 : α < 1) {u : BesovSpace F �
   refine ⟨fun h ↦ h ▸ toLpTop_toHolderSpace φ hα0 hα1 u, fun h ↦ ?_⟩
   refine HolderSpace.toBoundedContinuousFunction_injective ?_
   rw [toBoundedContinuousFunction_toHolderSpace]
-  exact apply_eq_of_forall_toLpTop_eq (fun u ↦ (holderRepr_spec φ hα0 hα1 u).1) h
+  exact repr_eq φ (fun u ↦ (holderRepr_spec φ hα0 hα1 u).1) h
 
 /-- Any bounded continuous function whose tempered distribution equals `u` has the same underlying
 function as `toHolderSpace F φ hα0 hα1 u`. -/
@@ -399,7 +427,7 @@ theorem coe_toHolderSpace_eq_of_toDistr_eq (hα0 : 0 < α) (hα1 : α < 1)
     {u : BesovSpace F φ α ∞ ∞} {f : E →ᵇ F} (hf : (toLpTop volume ℂ f : 𝓢'(E, F)) = u.toDistr) :
     ⇑(toHolderSpace F φ hα0 hα1 u) = ⇑f := by
   rw [← HolderSpace.coe_toBoundedContinuousFunction, toBoundedContinuousFunction_toHolderSpace,
-    apply_eq_of_forall_toLpTop_eq (fun v ↦ (holderRepr_spec φ hα0 hα1 v).1) hf]
+    repr_eq φ (fun v ↦ (holderRepr_spec φ hα0 hα1 v).1) hf]
 
 /-- The constant of `exists_toLpTop_eq_and_contDiff_and_norm_iteratedFDeriv_le_and_holderWith`. -/
 private def ckConst (k : ℕ) (hα0 : 0 < α) (hα1 : α < 1) : ℝ≥0 :=
@@ -445,11 +473,10 @@ def toCkHolderSpace (k : ℕ) (hα0 : 0 < α) (hα1 : α < 1) :
     { toFun := ckHolderRepr φ k hα0 hα1
       map_add' u v := CkHolderSpace.ext fun x ↦ by
         simp only [CkHolderSpace.coe_add, Pi.add_apply, coe_ckHolderRepr,
-          map_add_of_forall_toLpTop_eq (fun u ↦ (ckRepr_spec φ k hα0 hα1 u).1), FunLike.coe_add]
+          repr_add φ (fun u ↦ (ckRepr_spec φ k hα0 hα1 u).1), FunLike.coe_add]
       map_smul' c u := CkHolderSpace.ext fun x ↦ by
         simp only [RingHom.id_apply, CkHolderSpace.coe_smul, Pi.smul_apply, coe_ckHolderRepr,
-          ← Complex.coe_smul c u, ← Complex.coe_smul c (ckRepr φ k hα0 hα1 u x),
-          map_smul_of_forall_toLpTop_eq (fun u ↦ (ckRepr_spec φ k hα0 hα1 u).1), FunLike.coe_smul] }
+          repr_smul φ (fun u ↦ (ckRepr_spec φ k hα0 hα1 u).1), FunLike.coe_smul] }
     ((k + 2) * ckConst (F := F) φ k hα0 hα1) fun u ↦ by
       obtain ⟨-, -, hbd, hH⟩ := ckRepr_spec φ k hα0 hα1 u
       rw [LinearMap.coe_mk, AddHom.coe_mk]
@@ -488,8 +515,7 @@ theorem toCkHolderSpace_eq_iff (k : ℕ) (hα0 : 0 < α) (hα1 : α < 1)
     toCkHolderSpace F φ k hα0 hα1 u = f ↔
       (toLpTop volume ℂ f.toBoundedContinuousFunction : 𝓢'(E, F)) = u.toDistr := by
   refine ⟨fun h ↦ h ▸ toLpTop_toCkHolderSpace φ k hα0 hα1 u, fun h ↦ CkHolderSpace.ext fun x ↦ ?_⟩
-  rw [toCkHolderSpace_apply, coe_ckHolderRepr,
-    apply_eq_of_forall_toLpTop_eq (fun u ↦ (ckRepr_spec φ k hα0 hα1 u).1) h,
+  rw [toCkHolderSpace_apply, coe_ckHolderRepr, repr_eq φ (fun u ↦ (ckRepr_spec φ k hα0 hα1 u).1) h,
     CkHolderSpace.coe_toBoundedContinuousFunction]
 
 /-- Any bounded continuous function whose tempered distribution equals `u` has the same underlying
@@ -500,7 +526,7 @@ theorem coe_toCkHolderSpace_eq_of_toDistr_eq {k : ℕ} (hα0 : 0 < α) (hα1 : �
     ⇑(toCkHolderSpace F φ k hα0 hα1 u) = ⇑f := by
   rw [← CkHolderSpace.coe_toBoundedContinuousFunction,
     toBoundedContinuousFunction_toCkHolderSpace,
-    apply_eq_of_forall_toLpTop_eq (fun v ↦ (ckRepr_spec φ k hα0 hα1 v).1) hf]
+    repr_eq φ (fun v ↦ (ckRepr_spec φ k hα0 hα1 v).1) hf]
 
 /-- The order-zero `CkHolderSpace` representative of `u ∈ 𝒞^α` (viewed in `𝒞^{0+α}`) has the same
 underlying function as `toHolderSpace F φ hα0 hα1 u`. -/
