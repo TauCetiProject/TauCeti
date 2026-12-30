@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Embedding
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.Lp.Operator.Orbit
 
 /-!
 # Integrals of pullbacks of forms are bounded in Sobolev norm
@@ -77,46 +77,27 @@ theorem exists_integral_norm_mpullback_apply_le {s : ℝ} (hs : finrank ℝ E < 
       IsSmoothForm 𝓘(ℝ, E) 0 (P.continuousSection hs w : RoughForm 𝓘(ℝ, E) M ℝ k) :=
     (isSmoothForm_def 0 _).2 (contMDiff_zero_iff.2
       ((P.continuous_totalSpace_continuousSection hs).comp (Continuous.prodMk_right w)))
-  -- Integration of the pullback of the continuous representative, as a map to `L¹`.
-  let L : P.sobolevSpace s →ₗ[ℝ] Lp ℝ 1 μ :=
-    { toFun w := (hint _ (hsmooth w)).toL1
-      map_add' w w' := by
-        rw [← Integrable.toL1_add, Integrable.toL1_eq_toL1_iff]
-        refine .of_forall fun c ↦ ?_
-        simp only [map_add]
-        rfl
-      map_smul' a w := by
-        rw [RingHom.id_apply, ← Integrable.toL1_smul, Integrable.toL1_eq_toL1_iff]
-        refine .of_forall fun c ↦ ?_
-        simp only [map_smul]
-        rfl }
-  have hL (w : P.sobolevSpace s) : L w =ᵐ[μ] fun c ↦
-      mpullback 𝓘(ℝ, W) 𝓘(ℝ, E) u (P.continuousSection hs w) c b :=
-    Integrable.coeFn_toL1 (hint _ (hsmooth w))
-  -- Its graph is closed: a limit in `L¹` is an almost everywhere limit of a subsequence, and
-  -- convergence in `H^s` implies pointwise convergence.
-  have hcont : Continuous L := L.continuous_of_seq_closed_graph fun w w₀ y hw hy ↦ by
-    obtain ⟨ns, hns, hae⟩ := (tendstoInMeasure_of_tendsto_Lp hy).exists_seq_tendsto_ae
-    refine Lp.ext ?_
-    filter_upwards [hae, ae_all_iff.2 fun i ↦ hL (w (ns i)), hL w₀] with c hc hci hc₀
-    rw [hc₀]
-    refine tendsto_nhds_unique hc ?_
-    simp only [Function.comp_apply, hci]
-    have hval (w : P.sobolevSpace s) :
-        mpullback 𝓘(ℝ, W) 𝓘(ℝ, E) u (P.continuousSection hs w) c b =
-          (P.continuousSection hs w (u c) : E [⋀^Fin k]→L[ℝ] ℝ)
-            fun i ↦ mfderiv 𝓘(ℝ, W) 𝓘(ℝ, E) u c (b i) := mpullback_apply _ _ c b
-    simp only [hval]
-    exact ((P.continuous_continuousSection_apply_apply hs (u c) _).tendsto w₀).comp
-      (hw.comp hns.tendsto_atTop)
-  let T : P.sobolevSpace s →L[ℝ] Lp ℝ 1 μ := ⟨L, hcont⟩
-  refine ⟨‖T‖, T.opNorm_nonneg, fun θ ↦ le_trans (le_of_eq ?_) (T.le_opNorm _)⟩
+  -- The value of the pullback of the continuous representative at `c`, on the vectors `b`.
+  let A (c : W) : P.sobolevSpace s →L[ℝ] ℝ :=
+    { toFun w := (P.continuousSection hs w (u c) : E [⋀^Fin k]→L[ℝ] ℝ)
+        fun i ↦ mfderiv 𝓘(ℝ, W) 𝓘(ℝ, E) u c (b i)
+      map_add' w w' := by rw [map_add]; rfl
+      map_smul' a w := by rw [map_smul]; rfl
+      cont := P.continuous_continuousSection_apply_apply hs (u c) _ }
+  have hA (w : P.sobolevSpace s) (c : W) :
+      A c w = mpullback 𝓘(ℝ, W) 𝓘(ℝ, E) u (P.continuousSection hs w) c b :=
+    (mpullback_apply _ _ c b).symm
+  have hint' (w : P.sobolevSpace s) : MemLp (fun c ↦ A c w) 1 μ := by
+    simp only [memLp_one_iff_integrable, hA]
+    exact hint _ (hsmooth w)
+  refine ⟨‖orbitLpCLM A hint'‖, (orbitLpCLM A hint').opNorm_nonneg, fun θ ↦
+    le_trans (le_of_eq ?_) ((orbitLpCLM A hint').le_opNorm _)⟩
   rw [L1.norm_eq_integral_norm]
   refine integral_congr_ae ?_
-  filter_upwards [hL (P.ofContMDiffSection s (SmoothBundleForm.toContMDiffSection θ))] with c hc
-  refine congrArg norm (Eq.trans ?_ hc.symm)
-  rw [P.continuousSection_ofContMDiffSection hs]
-  exact congrArg (fun A : RoughForm 𝓘(ℝ, E) M ℝ k ↦ mpullback 𝓘(ℝ, W) 𝓘(ℝ, E) u A c b)
+  filter_upwards [coeFn_orbitLpCLM A hint'
+    (P.ofContMDiffSection s (SmoothBundleForm.toContMDiffSection θ))] with c hc
+  rw [hc, hA, P.continuousSection_ofContMDiffSection hs]
+  exact congrArg (fun B : RoughForm 𝓘(ℝ, E) M ℝ k ↦ ‖mpullback 𝓘(ℝ, W) 𝓘(ℝ, E) u B c b‖)
     (funext fun x ↦ (SmoothBundleForm.toContMDiffSection_apply θ x).symm)
 
 end TauCeti.SquareChartPartition

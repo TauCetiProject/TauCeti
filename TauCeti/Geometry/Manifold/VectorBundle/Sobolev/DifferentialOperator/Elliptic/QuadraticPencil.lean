@@ -16,8 +16,10 @@ endomorphisms of `V`. The operators of the pencil
 
 `D_t = D + t Q₁ + t² Q₂`, `t ∈ ℝ`,
 
-are all elliptic, and each satisfies an elliptic estimate. This file makes the dependence of the
-constant on `t` explicit: for every `N` there is one constant `C` with
+have the principal symbol of `D` when `m > 0`, so they are then all elliptic, and each satisfies an
+elliptic estimate. (For `m = 0` the perturbation can destroy ellipticity, but the estimate below
+still holds.) This file makes the dependence of the constant on `t` explicit: for every `N` there is
+one constant `C` with
 
 `‖u‖_{H^{N m}} ≤ C (1 + t²)^N ∑_{i ≤ N} ‖D_tⁱ u‖_{H⁰}`
 

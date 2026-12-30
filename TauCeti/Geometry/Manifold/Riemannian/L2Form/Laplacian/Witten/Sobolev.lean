@@ -44,57 +44,6 @@ open scoped Manifold ContDiff
 
 namespace TauCeti
 
-section Section
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  {m k l : ℕ} (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯)
-  (hkl : k + l = m)
-
-/-- The iterates of the Witten Laplacian of sections are those of the Witten Laplacian of forms. -/
-theorem wittenLaplacianSection_pow_toContMDiffSection (t : ℝ) (i : ℕ) (θ : SmoothForm I M ℝ k) :
-    (wittenLaplacianSection o f t hkl ^ i) (SmoothBundleForm.toContMDiffSection θ) =
-      SmoothBundleForm.toContMDiffSection ((wittenLaplacian o f t hkl ^ i) θ) := by
-  induction i with
-  | zero => simp
-  | succ i ih =>
-    rw [pow_succ', pow_succ', mul_apply_eq_comp, mul_apply_eq_comp, ih]
-    ext x : 1
-    simp
-
-/-- The Witten Laplacian of sections is a quadratic pencil: its coefficients of `t` and `t²` are
-differential operators of order `0`. -/
-private theorem exists_wittenLaplacianSection_eq_add_smul_add_smul [T2Space M] :
-    ∃ Q₁ Q₂, Q₁ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯
-          Cₛ^∞⟮I; E [⋀^Fin k]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x⟯
-          Cₛ^∞⟮I; E [⋀^Fin k]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x⟯
-          0 ∧
-      Q₂ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯
-          Cₛ^∞⟮I; E [⋀^Fin k]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x⟯
-          Cₛ^∞⟮I; E [⋀^Fin k]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x⟯
-          0 ∧
-      ∀ t, wittenLaplacianSection o f t hkl =
-        hodgeLaplacianSection o hkl + t • Q₁ + t ^ 2 • Q₂ := by
-  -- The coefficients are read off from the values at `t = 1` and `t = -1`.
-  have h (t : ℝ) :=
-    wittenLaplacianSection_sub_hodgeLaplacianSection_mem_differentialOperators_zero o f t hkl
-  refine ⟨(1 / 2 : ℝ) • ((wittenLaplacianSection o f 1 hkl - hodgeLaplacianSection o hkl) -
-      (wittenLaplacianSection o f (-1) hkl - hodgeLaplacianSection o hkl)),
-    (1 / 2 : ℝ) • ((wittenLaplacianSection o f 1 hkl - hodgeLaplacianSection o hkl) +
-      (wittenLaplacianSection o f (-1) hkl - hodgeLaplacianSection o hkl)),
-    Submodule.smul_mem _ _ (sub_mem (h 1) (h (-1))),
-    Submodule.smul_mem _ _ (add_mem (h 1) (h (-1))), fun t ↦ ?_⟩
-  ext s x : 2
-  simp only [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.smul_apply,
-    ContMDiffSection.coe_add, ContMDiffSection.coe_sub, ContMDiffSection.coe_smul, Pi.add_apply,
-    Pi.sub_apply, Pi.smul_apply, wittenLaplacianSection_apply_eq_wittenHessianEnd]
-  module
-
-end Section
-
 namespace SquareChartPartition
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]

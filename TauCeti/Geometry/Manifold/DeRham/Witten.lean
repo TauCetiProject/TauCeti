@@ -58,6 +58,9 @@ state of the harmonic oscillator obtained from the Witten Laplacian at a nondege
 * `TauCeti.mextDeriv_exp_mul_smul`: `d (e^{t f} φ) = e^{t f} (dφ + t df ∧ φ)` for rough forms.
 * `TauCeti.wittenExtDerivₗ_apply`: `d_t φ = dφ + t df ∧ φ`.
 * `TauCeti.wittenExtDerivₗ_eq_add_smul`: `d_t = d + t ε_f` as linear maps.
+* `TauCeti.expSMulEquiv_expSMulEquiv_of_forall_add_eq`: multiplications by exponentials compose.
+* `ContMDiffMap.wittenExtDerivₗ_expSMulEquiv_neg`: conjugation by `e^{-t g}` turns `d_t` for `f`
+  into `d_t` for `f - g`.
 * `TauCeti.wittenExtDerivₗ_comp_wittenExtDerivₗ`, `TauCeti.wittenExtDerivₗ_wittenExtDerivₗ`:
   `d_t ∘ d_t = 0`.
 * `TauCeti.wittenComplexIso`: multiplication by `e^{t f}` identifies the Witten complex with the
@@ -167,6 +170,14 @@ theorem expSMulEquiv_symm (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) :
 theorem expSMulEquiv_zero (f : C^∞⟮I, M; ℝ⟯) : expSMulEquiv k f 0 = LinearEquiv.refl ℝ _ :=
   LinearEquiv.ext fun φ ↦ Subtype.ext <| by simp
 
+/-- Multiplications by `e^{s f}` and `e^{t g}` compose to multiplication by `e^{r h}`, if
+`s f + t g = r h`. -/
+theorem expSMulEquiv_expSMulEquiv_of_forall_add_eq {f g h : C^∞⟮I, M; ℝ⟯} {s t r : ℝ}
+    (hfg : ∀ x, s * f x + t * g x = r * h x) (φ : SmoothForm I M ℝ k) :
+    expSMulEquiv k f s (expSMulEquiv k g t φ) = expSMulEquiv k h r φ :=
+  Subtype.ext <| funext fun x ↦ by
+    simp only [coe_expSMulEquiv, smul_smul, ← Real.exp_add, hfg]
+
 end Gauge
 
 variable [IsManifold I 2 M]
@@ -188,6 +199,19 @@ theorem expSMulEquiv_wittenExtDerivₗ (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (φ 
     expSMulEquiv (k + 1) f t (wittenExtDerivₗ f t k φ) =
       mextDerivₗ I k (expSMulEquiv k f t φ) := by
   rw [wittenExtDerivₗ_def, ← expSMulEquiv_symm, LinearEquiv.apply_symm_apply]
+
+/-- Conjugation by `e^{-t g}` turns the Witten differential of `f` into that of `f - g`:
+`d_{f,t} (e^{-t g} φ) = e^{-t g} d_{f-g,t} φ`. -/
+theorem _root_.ContMDiffMap.wittenExtDerivₗ_expSMulEquiv_neg (f g : C^∞⟮I, M; ℝ⟯) (t : ℝ)
+    (φ : SmoothForm I M ℝ k) :
+    wittenExtDerivₗ f t k (expSMulEquiv k g (-t) φ) =
+      expSMulEquiv (k + 1) g (-t) (wittenExtDerivₗ (f - g) t k φ) := by
+  have h (x : M) : t * f x + -t * g x = t * (f - g) x := by
+    rw [ContMDiffMap.coe_sub, Pi.sub_apply]
+    ring
+  refine (expSMulEquiv (k + 1) f t).injective ?_
+  rw [expSMulEquiv_wittenExtDerivₗ, expSMulEquiv_expSMulEquiv_of_forall_add_eq h,
+    expSMulEquiv_expSMulEquiv_of_forall_add_eq h, expSMulEquiv_wittenExtDerivₗ]
 
 /-- **Witten-exact forms are the `e^{-t f}`-multiples of exact forms**: a `(k + 1)`-form `α` is
 `d_t g` for some `k`-form `g` exactly when `e^{t f} α` is exact. -/

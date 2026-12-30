@@ -12,8 +12,10 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Tensoriality
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.DeRham.DegreeZero
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Green
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Naturality
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Divergence.Basic
+import TauCeti.LinearAlgebra.End.Basic
 
 /-!
 # The Witten codifferential and the Witten Laplacian
@@ -115,6 +117,12 @@ treated here.
   commutes with `d_t` and with `d_t^*`.
 * `TauCeti.wittenLaplacian_eq_add_smul_add_smul`, `TauCeti.wittenLaplacian_apply`: Witten's
   expansion `Δ_t = Δ + t K_f + t² |df|²`.
+* `ContMDiffMap.wittenCodifferential_expSMulEquiv_neg`,
+  `ContMDiffMap.wittenLaplacian_expSMulEquiv_neg`: conjugation by `e^{-t g}` turns `d_t^*` for `f`
+  into `d_t^*` for `f + g`, and `Δ_t` into the Laplacian of `d_t` for `f - g` and `d_t^*` for
+  `f + g`.
+* `ContMDiffMap.exists_wittenLaplacian_pow_expSMulEquiv_neg_eq`: the iterates of the conjugate of
+  `Δ_t` are those of a quadratic pencil in `t`.
 * `TauCeti.wittenHessianTerm_funSMulₗ`: the Hessian term is linear over smooth functions.
 * `TauCeti.wittenHessianTerm_ofFunction`, `TauCeti.wittenHessianTerm_apply_top`: on functions the
   Hessian term is multiplication by `Δf`, and on top-degree forms by `-Δf`.
@@ -205,6 +213,19 @@ theorem expSMulEquiv_neg_wittenCodifferential (o : Manifold.Orientation I M (Fin
     expSMulEquiv k f (-t) (wittenCodifferential o f t hkl β) =
       SmoothForm.codifferential o hkl (expSMulEquiv (k + 1) f (-t) β) := by
   rw [wittenCodifferential_def, ← expSMulEquiv_symm, LinearEquiv.symm_apply_apply]
+
+/-- Conjugation by `e^{-t g}` turns the Witten codifferential of `f` into that of `f + g`:
+`d_{f,t}^* (e^{-t g} β) = e^{-t g} d_{f+g,t}^* β`. -/
+theorem _root_.ContMDiffMap.wittenCodifferential_expSMulEquiv_neg (f g : C^∞⟮I, M; ℝ⟯) (t : ℝ)
+    (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m) (β : SmoothForm I M ℝ (k + 1)) :
+    wittenCodifferential o f t hkl (expSMulEquiv (k + 1) g (-t) β) =
+      expSMulEquiv k g (-t) (wittenCodifferential o (f + g) t hkl β) := by
+  have h (x : M) : -t * f x + -t * g x = -t * (f + g) x := by
+    rw [ContMDiffMap.coe_add, Pi.add_apply]
+    ring
+  refine (expSMulEquiv k f (-t)).injective ?_
+  rw [expSMulEquiv_neg_wittenCodifferential, expSMulEquiv_expSMulEquiv_of_forall_add_eq h,
+    expSMulEquiv_expSMulEquiv_of_forall_add_eq h, expSMulEquiv_neg_wittenCodifferential]
 
 /-- At `t = 0` the Witten codifferential is the codifferential. -/
 @[simp]
@@ -355,6 +376,18 @@ theorem wittenLaplacian_wittenCodifferential (o : Manifold.Orientation I M (Fin 
       wittenCodifferential o f t hkl (wittenLaplacian o f t hkl β) :=
   SmoothForm.laplacian_δ
     (fun hkl hkl' β ↦ wittenCodifferential_wittenCodifferential o f t hkl hkl' β) hkl hkl' β
+
+/-- **Conjugation of the Witten Laplacian by `e^{-t g}`**: the result is the Laplacian of the Witten
+differential of `f - g` and the Witten codifferential of `f + g`. -/
+theorem _root_.ContMDiffMap.wittenLaplacian_expSMulEquiv_neg (f g : C^∞⟮I, M; ℝ⟯) (t : ℝ)
+    (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) (α : SmoothForm I M ℝ k) :
+    wittenLaplacian o f t hkl (expSMulEquiv k g (-t) α) =
+      expSMulEquiv k g (-t) (SmoothForm.laplacian (wittenExtDerivₗ (f - g) t)
+        (fun hkl ↦ wittenCodifferential o (f + g) t hkl) hkl α) :=
+  (SmoothForm.map_laplacian_of_intertwining
+    (fun k ↦ (expSMulEquiv (I := I) (M := M) k g (-t)).toLinearMap.toAddMonoidHom)
+    (fun _ α ↦ (f.wittenExtDerivₗ_expSMulEquiv_neg g t α).symm)
+    (fun hkl β ↦ (f.wittenCodifferential_expSMulEquiv_neg g t o hkl β).symm) hkl α).symm
 
 /-- **At `t = 0` the Witten Laplacian is the Hodge Laplacian.** -/
 @[simp]
@@ -562,6 +595,30 @@ theorem wittenLaplacian_eq_add_smul_add_smul (o : Manifold.Orientation I M (Fin 
     funext (wittenExtDerivₗ_eq_add_smul f t)
   simp only [wittenLaplacian_def, hD, wittenCodifferential_eq_add_smul_gradInteriorₗ,
     SmoothForm.laplacian_add_smul, wittenHessianTerm_def, SmoothForm.hodgeLaplacian_def]
+
+/-- The iterated Witten Laplacians of `e^{-t g} α` are `e^{-t g}` times the iterates, applied to
+`α`, of a quadratic pencil `P₀ + t P₁ + t² P₂` of operators which depend neither on `t` nor on
+`α`. -/
+theorem _root_.ContMDiffMap.exists_wittenLaplacian_pow_expSMulEquiv_neg_eq (f g : C^∞⟮I, M; ℝ⟯)
+    (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) :
+    ∃ P₀ P₁ P₂ : Module.End ℝ (SmoothForm I M ℝ k), ∀ (t : ℝ) (i : ℕ) (α : SmoothForm I M ℝ k),
+      (wittenLaplacian o f t hkl ^ i) (expSMulEquiv k g (-t) α) =
+        expSMulEquiv k g (-t) (((P₀ + t • P₁ + t ^ 2 • P₂) ^ i) α) := by
+  refine ⟨SmoothForm.hodgeLaplacian o hkl,
+    SmoothForm.laplacian (mextDerivₗ I) (fun {k _} _ ↦ SmoothForm.gradInteriorₗ (f + g) k) hkl +
+      SmoothForm.laplacian (SmoothForm.extDerivWedgeₗ (f - g))
+        (fun hkl ↦ SmoothForm.codifferential o hkl) hkl,
+    SmoothForm.laplacian (SmoothForm.extDerivWedgeₗ (f - g))
+      (fun {k _} _ ↦ SmoothForm.gradInteriorₗ (f + g) k) hkl, fun t i α ↦ ?_⟩
+  have hD : wittenExtDerivₗ (I := I) (f - g) t =
+      fun k ↦ mextDerivₗ I k + t • SmoothForm.extDerivWedgeₗ (f - g) k :=
+    funext (wittenExtDerivₗ_eq_add_smul (f - g) t)
+  refine Module.End.pow_apply_of_comp_eq (f := (expSMulEquiv k g (-t)).toLinearMap)
+    (LinearMap.ext fun α ↦ ?_) i α
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    f.wittenLaplacian_expSMulEquiv_neg g t o]
+  simp only [hD, wittenCodifferential_eq_add_smul_gradInteriorₗ, SmoothForm.laplacian_add_smul,
+    SmoothForm.hodgeLaplacian_def]
 
 /-- **Witten's formula `Δ_t α = Δ α + t K_f α + t² |df|² α`**, pointwise, for the Hodge Laplacian
 `Δ`, the zeroth-order Hessian term `K_f` (`TauCeti.wittenHessianTerm`) and the norm of the

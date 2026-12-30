@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.Witten.Eigenbasis
-import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Norm
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 
 /-!
 # Projecting a smooth form to the low-lying eigenforms of the Witten Laplacian
@@ -19,8 +20,9 @@ eigenvalue greater than `ε`, and `Δ_t` commutes with the projection, so
 `ε ‖ψ - α‖ ≤ ‖Δ_t ψ‖` and `‖Δ_tⁱ (ψ - α)‖ ≤ ‖Δ_tⁱ ψ‖`
 
 in `L²`, for every `i` (`TauCeti.exists_mem_pointSpectralSubspace_wittenLaplacian_norm_sub_le`). So
-a form which `Δ_t` nearly annihilates is close to a low-lying one, together with its iterated Witten
-Laplacians.
+a form `ψ` with `Δ_t ψ` small is close to a low-lying one in `L²`. The `i`-th iterated Witten
+Laplacians of the two forms are close as soon as `Δ_tⁱ ψ` is small too, which does not follow from
+the smallness of `Δ_t ψ`.
 
 ## Main results
 
@@ -59,25 +61,25 @@ open compactlySupportedForms
 local notation "cl(" θ ")" =>
   toL2Form 𝓘(ℝ, CoordinateSpace n) M k (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k θ)
 
-/-- The coefficients of `Δ_tⁱ θ` on an eigenform `α` with eigenvalue `μ` are `μⁱ` times those of
-`θ`. -/
+/-- The coefficients of `Δ_tⁱ θ` on an `L²` eigenform `v` with eigenvalue `μ` are `μⁱ` times those
+of `θ`. -/
 private theorem inner_toL2Form_wittenLaplacian_pow (hkl : k + l = m)
-    {α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k} {μ : ℝ}
-    (hα : wittenLaplacian o f t hkl α = μ • α) (i : ℕ)
-    (θ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k) :
-    ⟪cl(α), cl((wittenLaplacian o f t hkl ^ i) θ)⟫_ℝ = μ ^ i * ⟪cl(α), cl(θ)⟫_ℝ := by
+    {v : (L2Form.wittenLaplacian o f t hkl).domain} {μ : ℝ}
+    (hv : L2Form.wittenLaplacian o f t hkl v = μ • (v : L2Form 𝓘(ℝ, CoordinateSpace n) M k))
+    (i : ℕ) (θ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k) :
+    ⟪(v : L2Form 𝓘(ℝ, CoordinateSpace n) M k), cl((wittenLaplacian o f t hkl ^ i) θ)⟫_ℝ =
+      μ ^ i * ⟪(v : L2Form 𝓘(ℝ, CoordinateSpace n) M k), cl(θ)⟫_ℝ := by
   have hstep (θ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k) :
-      ⟪cl(α), cl(wittenLaplacian o f t hkl θ)⟫_ℝ = μ * ⟪cl(α), cl(θ)⟫_ℝ := by
-    have hd (β : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k) :=
-      L2Form.toL2Form_mem_domain_wittenLaplacian o f t hkl
-        (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k β)
-    have hw (β : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k) :
-        L2Form.wittenLaplacian o f t hkl ⟨_, hd β⟩ = cl(wittenLaplacian o f t hkl β) :=
-      (L2Form.wittenLaplacian_toL2Form o f t hkl _ (hd β)).trans
-        (congrArg _ (Subtype.ext (by simp)))
-    have h := (L2Form.isSelfAdjoint_wittenLaplacian o f t hkl).isFormalAdjoint ⟨_, hd α⟩ ⟨_, hd θ⟩
-    rw [hw, hw, hα] at h
-    simpa [real_inner_smul_left] using h.symm
+      ⟪(v : L2Form 𝓘(ℝ, CoordinateSpace n) M k), cl(wittenLaplacian o f t hkl θ)⟫_ℝ =
+        μ * ⟪(v : L2Form 𝓘(ℝ, CoordinateSpace n) M k), cl(θ)⟫_ℝ := by
+    have h := (L2Form.isSelfAdjoint_wittenLaplacian o f t hkl).isFormalAdjoint
+      |>.inner_apply_eq_mul_inner hv ⟨_, L2Form.toL2Form_mem_domain_wittenLaplacian o f t hkl
+        (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k θ)⟩
+    have hθ : compactlySupportedForms.wittenLaplacian o f t hkl
+        (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k θ) =
+          ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k (wittenLaplacian o f t hkl θ) :=
+      Subtype.ext (by simp)
+    rwa [L2Form.wittenLaplacian_toL2Form, hθ] at h
   induction i with
   | zero => simp
   | succ i ih => rw [pow_succ', mul_apply_eq_comp, hstep, ih, pow_succ', mul_assoc]
@@ -98,7 +100,7 @@ theorem exists_mem_pointSpectralSubspace_wittenLaplacian_norm_sub_le (hkl : k + 
         ‖toL2Form 𝓘(ℝ, CoordinateSpace n) M k
           (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k ((wittenLaplacian o f t hkl ^ i) ψ))‖ := by
   classical
-  obtain ⟨s, b, lam, -, -, hlam, hfin, hsm⟩ :=
+  obtain ⟨s, b, lam, -, hb, hlam, hfin, hsm⟩ :=
     L2Form.exists_hilbertBasis_wittenLaplacian_eq_smul o f t hkl
   choose a hab ha using hsm
   -- The projection `α`, the sum of the components with eigenvalue at most `ε`.
@@ -114,9 +116,9 @@ theorem exists_mem_pointSpectralSubspace_wittenLaplacian_norm_sub_le (hkl : k + 
     rw [show cl(ψ - α) = cl(ψ) - cl(α) from toL2Form_ofCompactSpace_sub ψ α, inner_sub_right, h]
     split_ifs <;> simp
   have hpow (j : s) (i : ℕ) (θ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k) :
-      ⟪b j, cl((wittenLaplacian o f t hkl ^ i) θ)⟫_ℝ = lam j ^ i * ⟪b j, cl(θ)⟫_ℝ := by
-    rw [← hab j]
-    exact inner_toL2Form_wittenLaplacian_pow o f t hkl (ha j) i θ
+      ⟪b j, cl((wittenLaplacian o f t hkl ^ i) θ)⟫_ℝ = lam j ^ i * ⟪b j, cl(θ)⟫_ℝ :=
+    let ⟨_, hbj⟩ := hb j
+    inner_toL2Form_wittenLaplacian_pow o f t hkl hbj i θ
   refine ⟨α, Submodule.sum_mem _ fun i hi ↦ Submodule.smul_mem _ _
     (Module.End.eigenspace_le_pointSpectralSubspace (by simpa [S] using hi)
       (Module.End.mem_eigenspace_iff.2 (ha i))), ?_, fun i ↦ ?_⟩

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Coordinates
+import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 
 /-!
@@ -131,6 +132,29 @@ theorem exists_alternatingFormCoeffs_eq_single {k : ℕ} {s : Finset ι} (hs : s
   rw [alternatingFormCoeffs_alternatingFormEquiv]
   funext s'
   simp only [Basis.equivFun_self, Pi.single_apply, eq_comm]
+
+/-- The form with coordinates `Pi.single s 1`, the wedge of the dual coframe over `s`, does not
+vanish on `k` vectors no nontrivial combination of which has vanishing coordinates in `s`. -/
+theorem apply_ne_zero_of_alternatingFormCoeffs_eq_single {k : ℕ} {s : Finset ι} (hs : s.card = k)
+    {η : V [⋀^Fin k]→L[ℝ] ℝ} (hη : b.alternatingFormCoeffs k η = Pi.single s 1) {v : Fin k → V}
+    (hv : ∀ c : Fin k → ℝ, (∀ i ∈ s, ⟪b i, ∑ j, c j • v j⟫ = 0) → c = 0) : η v ≠ 0 := by
+  let S : Set.powersetCard ι k := ⟨s, hs⟩
+  let u : Fin k → V := b ∘ Set.powersetCard.ofFinEmbEquiv.symm S
+  -- The form is the determinant of the coordinates in `s`.
+  have hη' : η = alternatingFormEquiv V k (ιMulti ℝ k u) := by
+    have hu : (ιMulti ℝ k u : ExteriorAlgebra ℝ V) = b.toBasis.ExteriorAlgebra S := by
+      rw [ExteriorAlgebra.basis_eq_coe_basis, basis_apply, ιMulti_family,
+        OrthonormalBasis.coe_toBasis]
+    refine b.alternatingFormCoeffs_injective k ?_
+    rw [hη, alternatingFormCoeffs_alternatingFormEquiv, hu]
+    funext s'
+    simp only [Basis.equivFun_self, Pi.single_apply, eq_comm, S]
+  rw [hη', alternatingFormEquiv_ιMulti_apply, ne_eq, ← Matrix.exists_vecMul_eq_zero_iff]
+  rintro ⟨c, hc, h0⟩
+  refine hc (hv c fun i hi ↦ ?_)
+  obtain ⟨j, hj⟩ : i ∈ Set.range (Set.powersetCard.ofFinEmbEquiv.symm S) := by
+    rwa [Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem]
+  simpa [Matrix.vecMul, dotProduct, inner_sum, inner_smul_right, u, ← hj] using congrFun h0 j
 
 /-- **Exterior multiplication in coordinates**: the coordinates of `eⁱ ∧ α` are the coordinate
 creation operator `εᵢ` applied to the coordinates of `α`. -/

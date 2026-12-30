@@ -54,9 +54,6 @@ degree. In particular the integral of a `d_t`-closed form is a Morse cocycle.
 
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegral_single`: its value at a critical
   point of index `k`.
-* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.compl_iUnion_unstableSet_mem_nhds`: a critical
-  point of index `k` has a neighbourhood which meets no other unstable manifold of a critical point
-  of index `k`.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegral_surjective`: it is onto the Morse
   cochains of degree `k`.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegral_wittenExtDerivₗ`: the cochain
@@ -128,23 +125,6 @@ theorem IsMorseSmale.wittenIntegral_single (h : hX.IsMorseSmale) (t : ℝ)
     h.wittenIntegral 𝔬 hf t θ (Finsupp.single p n) =
       n * hX.unstableIntegral (𝔬.orientation p) p.property (expSMulEquiv k f t θ).val := by
   simp [wittenIntegral, Finsupp.llift_apply, zsmul_eq_mul]
-
-/-- **Unstable manifolds of the same dimension are locally separated.** Under the Morse–Smale
-condition, a critical point `p` of index `k` has a neighbourhood which meets no unstable manifold of
-another critical point of index `k`. -/
-theorem IsMorseSmale.compl_iUnion_unstableSet_mem_nhds (h : hX.IsMorseSmale)
-    (hf : IsMorse 𝓘(ℝ, E) f)
-    (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = k}) :
-    (⋃ p' ∈ {p' : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = k} | p' ≠ p},
-      hX.flow.unstableSet p'.val.val)ᶜ ∈ 𝓝 p.val.val := by
-  obtain ⟨O, hO, hOlt⟩ := h.exists_mem_nhds_forall_manifoldMorseIndex_lt hf p.val.property
-  refine Filter.mem_of_superset hO fun y hy ↦ ?_
-  simp only [mem_compl_iff, mem_iUnion, not_exists]
-  intro p' hp' hmem
-  -- a point of `W^u(p')` near `p` would give `ind p < ind p'`, although both are `k`
-  refine (hOlt p'.val.val p'.val.property (fun he ↦ hp' (Subtype.ext (Subtype.ext he))) y hy
-    hmem).ne ?_
-  rw [p.property, p'.property]
 
 /-- **The Witten integration map is onto the Morse cochains, in every degree.** For every Morse
 function on a compact manifold, every Morse–Smale adapted pseudo-gradient, all orientation data and

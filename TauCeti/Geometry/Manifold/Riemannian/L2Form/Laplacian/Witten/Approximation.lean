@@ -15,14 +15,15 @@ import TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.Witten.ExponentialD
 Let `Δ_t` be the Witten Laplacian of a smooth function `f` on the `k`-forms of a compact oriented
 Riemannian manifold. Suppose that `ψ_t = e^{-t g} β`, for a smooth function `g` and a smooth form
 `β` independent of `t`, satisfies `Δ_t ψ_t = 0` where `g < c`, for every `t ≥ 0`. Then for every
-`ε > 0` the forms `ψ_t` are exponentially close, in every Sobolev norm `H^{2N}`, to forms `α_t` in
-the span of the eigenforms of `Δ_t` with eigenvalue at most `ε`: the distance is
-`O((1 + t²)^{2N + 1} e^{-c t})`
+`ε > 0` and every `N` there are forms `α_t` in the span of the eigenforms of `Δ_t` with eigenvalue
+at most `ε` whose distance to `ψ_t` in the Sobolev norm `H^{2N}` is `O((1 + t²)^{2N + 1} e^{-c t})`
 (`TauCeti.SquareChartPartition.exists_mem_pointSpectralSubspace_norm_ofContMDiffSection_sub_le`).
+When `c > 0`, the forms `ψ_t` are therefore exponentially close to low-lying ones as `t → ∞`.
 
 The forms `α_t` are the spectral projections of `ψ_t`. By the spectral theorem the iterated Witten
-Laplacians of `ψ_t - α_t` are no larger in `L²` than those of `ψ_t`, which are exponentially small,
-and the Sobolev norm is controlled by them with a constant polynomial in `t`.
+Laplacians of `ψ_t - α_t` are no larger in `L²` than those of `ψ_t`, which are bounded by
+`e^{-c t}` up to polynomial factors, and the Sobolev norm is controlled by them with a constant
+polynomial in `t`.
 
 ## Main results
 
@@ -80,7 +81,7 @@ theorem exists_mem_pointSpectralSubspace_norm_ofContMDiffSection_sub_le {κ : Ty
   choose D hD hDt using fun i ↦
     exists_norm_toL2Form_wittenLaplacian_pow_expSMulEquiv_neg_le o f g hkl h i
   -- Constants bounding the `L²` norms of the iterated Witten Laplacians of the difference.
-  let D' : ℕ → ℝ := fun i ↦ i.casesOn (ε⁻¹ * D 0) D
+  let D' : ℕ → ℝ := fun i ↦ i.rec (ε⁻¹ * D 0) fun j _ ↦ D j
   have hD' : ∀ i, 0 ≤ D' i
     | 0 => mul_nonneg (inv_pos.2 hε).le (hD 0)
     | i + 1 => hD i
@@ -101,7 +102,7 @@ theorem exists_mem_pointSpectralSubspace_norm_ofContMDiffSection_sub_le {κ : Ty
       rw [zero_add, pow_one, pow_one] at h0
       replace h0 := hαε.trans h0
       rw [pow_zero, one_apply_eq_self]
-      change _ ≤ ε⁻¹ * D 0 * _
+      simp only [D', Nat.rec_zero]
       rw [mul_assoc, ← div_eq_inv_mul, le_div_iff₀' hε]
       refine h0.trans ?_
       rw [mul_assoc]
@@ -109,7 +110,7 @@ theorem exists_mem_pointSpectralSubspace_norm_ofContMDiffSection_sub_le {κ : Ty
       gcongr
       exact le_self_pow₀ h1 (by omega)
     · refine (hαi (i + 1)).trans ((hDt i t ht).trans ?_)
-      change _ ≤ D i * _
+      simp only [D']
       rw [mul_assoc]
       have := hD i
       have hi' : i + 1 ≤ N + 1 := (Finset.mem_range.1 hi).le
