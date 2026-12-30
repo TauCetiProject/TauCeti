@@ -27,7 +27,9 @@ every family `(G_t)_{t ∈ T}` of polynomials of total degree at most `T₀` who
 polynomials vanishing on `W`. In the language of the proof: no auxiliary polynomial
 `∑_t G_t(z) Y^t` on `W × 𝔾ₘ` that is nonzero there vanishes to the prescribed order at the
 points of the grid. The zero estimate itself, the torus and additive-group multiplicity
-argument of W00 §9.2.3, is not proved here.
+argument of W00 §9.2.3, is proved in
+`TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.ZeroEstimate`, and the resulting
+rank is `TauCeti.rank_waldschmidtInterpolationMatrix_eq_of_isWaldschmidtResidual`.
 
 ## Main results
 

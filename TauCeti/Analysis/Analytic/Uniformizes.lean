@@ -7,8 +7,13 @@ module
 
 public import Mathlib.Analysis.Analytic.IsolatedZeros
 public import Mathlib.Analysis.Analytic.Uniqueness
+public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.Analysis.Analytic.TaylorSeries
+import Mathlib.Analysis.Analytic.Polynomial
 import TauCeti.Analysis.Analytic.Inverse
+import TauCeti.Analysis.Analytic.Polynomial.Basic
+import TauCeti.FieldTheory.RatFunc.NumDenom
+import TauCeti.RingTheory.LaurentSeries.RatFunc
 
 /-!
 # Analytic uniformization of formal power series
@@ -41,8 +46,10 @@ of series with integral coefficients uniformized along a common map `φ` with `|
   of `f` in `𝕜⟦X⟧`, and `f` itself when `K → 𝕜` is injective.
 * `TauCeti.Uniformizes.add`, `TauCeti.Uniformizes.mul`, `TauCeti.Uniformizes.neg`,
   `TauCeti.uniformizes_C`,
-  `TauCeti.uniformizes_X`, `TauCeti.uniformizes_coe_polynomial`: uniformizations along a fixed `φ`
-  respect the ring operations.
+  `TauCeti.uniformizes_X`, `TauCeti.uniformizes_coe_polynomial`, `TauCeti.Uniformizes.aeval`:
+  uniformizations along a fixed `φ` respect the ring operations.
+* `TauCeti.uniformizes_ratFunc_eval`: the expansion at `0` of a rational function `p` without a pole
+  at `0` is uniformized along `φ` by `p ∘ φ`.
 * `TauCeti.Uniformizes.comp`, `TauCeti.Uniformizes.comp_mul_left`: reparametrization of the
   source, for instance replacing `φ z` and `g z` by `φ (r * z)` and `g (r * z)`.
 * `TauCeti.Uniformizes.taylorSeries_eq`: the Taylor series of `g` at `0` is the formal
@@ -63,6 +70,7 @@ of series with integral coefficients uniformized along a common map `φ` with `|
 public section
 
 open Filter Function Topology
+open scoped LaurentSeries
 
 namespace TauCeti
 
@@ -85,6 +93,12 @@ def Uniformizes (φ : 𝕜 → 𝕜) (f : PowerSeries K) (g : 𝕜 → 𝕜) : P
 theorem uniformizes_iff : Uniformizes φ f g ↔ ∃ F : 𝕜 → 𝕜, AnalyticAt 𝕜 F 0 ∧
     taylorSeries F 0 = f.map (algebraMap K 𝕜) ∧ g =ᶠ[𝓝 0] F ∘ φ :=
   Iff.rfl
+
+/-- Uniformization only concerns the image of the series in `𝕜⟦X⟧`. -/
+@[simp]
+theorem uniformizes_map_algebraMap_iff :
+    Uniformizes φ (f.map (algebraMap K 𝕜)) g ↔ Uniformizes φ f g := by
+  simp [uniformizes_iff]
 
 /-- **Uniformization with Taylor coefficients `F⁽ⁿ⁾(0) / n!`.** In characteristic zero, the
 Taylor coefficients of the realization `F` are its iterated derivatives at `0` divided by `n!`. -/
@@ -213,15 +227,23 @@ theorem Uniformizes.pow (h : Uniformizes φ f g) (n : ℕ) : Uniformizes φ (f ^
   | zero => simp
   | succ n ih => simpa only [pow_succ] using ih.mul h
 
+/-- If `f` is uniformized along `φ` by `g`, then a polynomial expression in `f` is uniformized along
+`φ` by the same expression in `g`. -/
+theorem Uniformizes.aeval {R : Type*} [CommSemiring R] [Algebra R K] [Algebra R 𝕜]
+    [IsScalarTower R K 𝕜] (h : Uniformizes φ f g) (P : Polynomial R) :
+    Uniformizes φ (Polynomial.aeval f P) (fun z ↦ Polynomial.aeval (g z) P) := by
+  induction P using Polynomial.induction_on' with
+  | add P Q hP hQ => simpa [Pi.add_def] using hP.add hQ
+  | monomial n c =>
+    simpa [Polynomial.aeval_monomial, PowerSeries.algebraMap_apply, Pi.mul_def, Pi.pow_def,
+      ← IsScalarTower.algebraMap_apply R K 𝕜] using
+      (uniformizes_C φ (algebraMap R K c)).mul (h.pow n)
+
 /-- A polynomial is uniformized along `φ` by its evaluation at `φ`. -/
 theorem uniformizes_coe_polynomial (φ : 𝕜 → 𝕜) (P : Polynomial K) :
     Uniformizes φ (P : PowerSeries K) (fun z ↦ Polynomial.aeval (φ z) P) := by
-  induction P using Polynomial.induction_on' with
-  | add P Q hP hQ => simpa [Polynomial.coe_add, Pi.add_def] using hP.add hQ
-  | monomial n c =>
-    simpa [← Polynomial.C_mul_X_pow_eq_monomial, Polynomial.coe_C, Polynomial.coe_X,
-      Algebra.smul_def, Pi.mul_def, Pi.pow_def] using
-      (uniformizes_C φ c).mul ((uniformizes_X (K := K) φ).pow n)
+  simpa [Polynomial.aeval_def, PowerSeries.algebraMap_eq, Polynomial.eval₂_C_X_eq_coe] using
+    (uniformizes_X (K := K) φ).aeval P
 
 /-- **Reparametrization.** Precomposing `φ` and `g` with a map `ψ` such that `ψ z → 0` as `z → 0`
 preserves uniformization. -/
@@ -266,6 +288,31 @@ theorem Uniformizes.taylorSeries_eq (h : Uniformizes φ f g) (hφ : AnalyticAt �
   simp [Algebra.smul_def]
 
 end CommRing
+
+section Field
+
+variable [Field K] [Algebra K 𝕜] {f : PowerSeries K}
+
+/-- If the Laurent expansion at `0` of a rational function `p` is a power series `f`, then `f` is
+uniformized along `φ` by `p ∘ φ`. -/
+theorem uniformizes_ratFunc_eval (φ : 𝕜 → 𝕜) {p : RatFunc K} (h : (f : K⸨X⸩) = p) :
+    Uniformizes φ f fun z ↦ p.eval (algebraMap K 𝕜) (φ z) := by
+  have hd : Polynomial.aeval (0 : 𝕜) p.denom ≠ 0 := by
+    rw [← Polynomial.coeff_zero_eq_aeval_zero']
+    simpa using TauCeti.RatFunc.coeff_zero_denom_ne_zero_of_coe_eq h
+  have ha : AnalyticAt 𝕜 (fun z ↦ p.eval (algebraMap K 𝕜) z) 0 := analyticAt_id.ratFunc_eval hd
+  have hda : AnalyticAt 𝕜 (fun z ↦ Polynomial.aeval z p.denom) (0 : 𝕜) :=
+    AnalyticAt.aeval_polynomial analyticAt_id _
+  refine ⟨_, ha, mul_left_cancel₀ (a := (p.denom : PowerSeries K).map (algebraMap K 𝕜))
+    (fun h0 ↦ hd ?_) ?_, EventuallyEq.rfl⟩
+  · simpa [← taylorSeries_aeval_zero] using congrArg PowerSeries.constantCoeff h0
+  · rw [← map_mul, RatFunc.coe_eq_coe_iff_denom_mul_eq_num.1 h,
+      ← taylorSeries_aeval_zero, ← taylorSeries_aeval_zero, ← taylorSeries_mul hda ha]
+    refine taylorSeries_congr ?_
+    filter_upwards [hda.continuousAt.eventually_ne hd] with z hz
+    rw [Pi.mul_apply, RatFunc.eval_algebraMap_eq_div, mul_div_cancel₀ _ hz]
+
+end Field
 
 section InverseChart
 

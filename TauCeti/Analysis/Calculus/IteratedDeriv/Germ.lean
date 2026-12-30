@@ -14,11 +14,25 @@ import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 
 For germs on a nontrivially normed field, `Filter.Germ.iteratedDerivJet` is the unscaled `n`-jet
 `(f(a), f'(a), …, f⁽ⁿ⁻¹⁾(a))` of a germ at `a`, computed on any representative `f`.
+
+The derivatives of a function on a normed space along the lines through a point `x` depend only on
+its germ at `x` (`Filter.EventuallyEq.iteratedDeriv_comp_add_smul_eq`).
 -/
 
 public section
 
 open Filter Topology
+
+/-- Functions that agree near `x` have the same iterated derivatives at `x` along every line
+through `x`. -/
+theorem Filter.EventuallyEq.iteratedDeriv_comp_add_smul_eq {𝕜 E F : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {f g : E → F} {x : E} (h : f =ᶠ[𝓝 x] g) (v : E) (n : ℕ) :
+    iteratedDeriv n (fun t : 𝕜 ↦ f (x + t • v)) 0 =
+      iteratedDeriv n (fun t : 𝕜 ↦ g (x + t • v)) 0 := by
+  have hline : Tendsto (fun t : 𝕜 ↦ x + t • v) (𝓝 0) (𝓝 x) :=
+    (by fun_prop : Continuous fun t : 𝕜 ↦ x + t • v).tendsto' 0 x (by simp)
+  exact Filter.EventuallyEq.iteratedDeriv_eq n (hline.eventually h)
 
 namespace Filter.Germ
 

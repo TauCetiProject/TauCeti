@@ -17,6 +17,7 @@ public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 public import TauCeti.CategoryTheory.Preadditive.Yoneda
 
+import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
 /-!
@@ -403,21 +404,11 @@ instance : (isFinitelyPresentedFunctor C).IsStableUnderRetracts where
     rw [Preadditive.sub_comp, Category.id_comp, sub_eq_zero, Category.assoc] at ht
     exact ht.symm
 
-instance : (isFinitelyPresentedFunctor C).IsClosedUnderBinaryCoproducts where
-  colimitsOfShape_le := by
-    rintro X ⟨p⟩
-    refine (isFinitelyPresentedFunctor C).prop_of_iso ?_
-      ((p.prop_diag_obj (.mk .left)).biprod (p.prop_diag_obj (.mk .right)))
-    exact IsColimit.coconePointUniqueUpToIso (BinaryBiproduct.isColimit _ _)
-      ((IsColimit.precomposeHomEquiv (diagramIsoPair p.diag).symm _).invFun p.isColimit)
+instance : (isFinitelyPresentedFunctor C).IsClosedUnderBinaryCoproducts :=
+  ObjectProperty.isClosedUnderBinaryCoproducts_of_prop_biprod _ fun _ _ hF hG ↦ hF.biprod hG
 
-instance : (isFinitelyPresentedFunctor C).IsClosedUnderBinaryProducts where
-  limitsOfShape_le := by
-    rintro X ⟨p⟩
-    refine (isFinitelyPresentedFunctor C).prop_of_iso ?_
-      ((p.prop_diag_obj (.mk .left)).biprod (p.prop_diag_obj (.mk .right)))
-    exact IsLimit.conePointUniqueUpToIso (BinaryBiproduct.isLimit _ _)
-      ((IsLimit.postcomposeHomEquiv (diagramIsoPair p.diag) _).invFun p.isLimit)
+instance : (isFinitelyPresentedFunctor C).IsClosedUnderBinaryProducts :=
+  ObjectProperty.isClosedUnderBinaryProducts_of_prop_biprod _ fun _ _ hF hG ↦ hF.biprod hG
 
 instance : (isFinitelyPresentedFunctor C).IsClosedUnderFiniteCoproducts := .mk'
 

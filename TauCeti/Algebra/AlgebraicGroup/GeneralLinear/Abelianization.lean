@@ -36,7 +36,7 @@ invariant functions along a coordinate map with a retraction.
 
 public section
 
-open CategoryTheory WithConv
+open CategoryTheory
 
 namespace TauCeti.GeneralLinear
 
@@ -50,40 +50,23 @@ commutative value algebra. Its value on a quotient class is given by the existin
 theorem isIso_kernelPointwiseQuotientNatTrans_determinant (hn : 0 < n) :
     IsIso (CommHopfAlgCat.kernelPointwiseQuotientNatTrans.{u, u, v}
       (determinantCoordinateMap R n)) := by
-  have hsurj (A : CommAlgCat.{v} R) : Function.Surjective
-      ((CommHopfAlgCat.Hom.mapPointsFunctor (determinantCoordinateMap R n)).app A) := by
-    intro y
-    obtain ⟨g, hg⟩ := determinantPoints_surjective (R := R) hn y
-    refine ⟨g, ?_⟩
-    apply WithConv.ext
-    apply AlgHom.ext
-    intro x
-    rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply]
-    exact (determinantPoints_apply_apply R n g x).symm.trans
-      (congrArg (fun p ↦ p.ofConv x) hg)
-  have (A : CommAlgCat.{v} R) : IsIso
-      ((CommHopfAlgCat.kernelPointwiseQuotientNatTrans
-        (determinantCoordinateMap R n)).app A) := by
-    rw [CommHopfAlgCat.kernelPointwiseQuotientNatTrans_app]
-    have := CommHopfAlgCat.kernelPointwiseQuotientMap_isIso _ A (hsurj A)
-    infer_instance
-  exact NatIso.isIso_of_isIso_app _
+  refine CommHopfAlgCat.Hom.isIso_kernelPointwiseQuotientNatTrans _ fun A y ↦ ?_
+  obtain ⟨g, hg⟩ := determinantPoints_surjective (R := R) hn y
+  refine ⟨g, ?_⟩
+  apply WithConv.ext
+  apply AlgHom.ext
+  intro x
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply]
+  exact (determinantPoints_apply_apply R n g x).symm.trans
+    (congrArg (fun p ↦ p.ofConv x) hg)
 
 /-- The determinant represents the fppf quotient of `GLₙ` by `SLₙ` in positive rank.
 The comparison is compatible with the quotient projection by
 `CommHopfAlgCat.fppfQuotientProjection_comp_kernelFppfQuotientHom`. -/
 theorem isIso_kernelFppfQuotientHom_determinant (hn : 0 < n) :
-    IsIso (CommHopfAlgCat.kernelFppfQuotientHom (determinantCoordinateMap R n)) := by
-  apply CommHopfAlgCat.isIso_kernelFppfQuotientHom_of_exists_lift
-  intro A y
-  obtain ⟨g, hg⟩ := determinantPoints_surjective (R := R) hn (toConv y)
-  refine ⟨A, 𝟙 A, g.ofConv, ?_, ?_, ?_⟩
-  · exact RingHom.FaithfullyFlat.of_bijective Function.bijective_id
-  · exact RingHom.FinitePresentation.id A
-  · apply AlgHom.ext
-    intro x
-    exact (determinantPoints_apply_apply R n g x).symm.trans
-      (congrArg (fun p ↦ p.ofConv x) hg)
+    IsIso (CommHopfAlgCat.kernelFppfQuotientHom (determinantCoordinateMap R n)) :=
+  CommHopfAlgCat.Hom.isIso_kernelFppfQuotientHom_of_isIso_pointwise _
+    (isIso_kernelPointwiseQuotientNatTrans_determinant hn)
 
 /-- Over any commutative base ring, a regular function on `GLₙ` is invariant under `SLₙ`
 exactly when it is pulled back from the multiplicative group by the determinant. -/

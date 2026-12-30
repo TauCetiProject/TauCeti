@@ -22,7 +22,8 @@ by a finitely generated cone, this identifies supports of Hahn series with sets 
 finitely many translated cones.
 
 Once a set is known to be well-founded, it is used through its chain condition: a nonincreasing
-sequence of its elements is eventually constant.
+sequence of its elements is eventually constant. Likewise an antitone family in a partial order with
+the ascending chain condition is constant below some index, for any preorder of indices.
 
 ## Main results
 
@@ -35,6 +36,8 @@ sequence of its elements is eventually constant.
   a set is partially well-ordered exactly when finitely many `Ici a` cover it.
 * `Set.IsWF.antitone_chain_condition`: a nonincreasing sequence in a well-founded set is
   eventually constant.
+* `Antitone.exists_forall_le_eq`: an antitone family in a partial order with `WellFoundedGT` is
+  constant below some index.
 * `Set.isPWO_range_natCast`: the natural numbers form a partially well-ordered set in an ordered
   additive monoid with one.
 -/
@@ -110,3 +113,11 @@ theorem isPWO_range_natCast (α : Type*) [AddMonoidWithOne α] [PartialOrder α]
     (isPWO_of_wellQuasiOrderedLE (univ : Set ℕ)).image_of_monotone (Nat.mono_cast (α := α))
 
 end Set
+
+/-- An antitone family with values in a partial order satisfying the ascending chain condition is
+constant below some index. For families indexed by `ℕ` going up, Mathlib has
+`WellFoundedGT.monotone_chain_condition`. -/
+theorem Antitone.exists_forall_le_eq {ι α : Type*} [Preorder ι] [Nonempty ι] [PartialOrder α]
+    [WellFoundedGT α] {f : ι → α} (hf : Antitone f) : ∃ a, ∀ i ≤ a, f i = f a := by
+  obtain ⟨_, ⟨a, rfl⟩, ha⟩ := wellFounded_gt.has_min (Set.range f) (Set.range_nonempty f)
+  exact ⟨a, fun i hi ↦ ((hf hi).eq_of_not_lt (ha _ ⟨i, rfl⟩)).symm⟩
