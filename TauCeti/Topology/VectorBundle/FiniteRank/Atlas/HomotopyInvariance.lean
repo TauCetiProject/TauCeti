@@ -78,6 +78,12 @@ theorem isIso_pullbackMap_iff (g : A ⟶ D) :
   -- `pullback` is exposed for this), so the two sides agree after unfolding it.
   exact Iff.rfl
 
+/-- If `g + h` is an isomorphism, so is the sum of the pullbacks of `g` and `h`. -/
+instance isIso_pullbackMap_add_pullbackMap (g h : A ⟶ D) [IsIso (g + h)] :
+    IsIso (pullbackMap f g + pullbackMap f h) := by
+  rw [← pullbackMap_add]
+  exact (isIso_pullbackMap_iff f _).2 fun x' ↦ (isIso_iff_bijective _).1 inferInstance (f x')
+
 /-- The isomorphism `A.pullback f ≅ D.pullback f` given by a bundle morphism `g : A ⟶ D` that is
 bijective on every fibre over the image of `f`. -/
 noncomputable def pullbackIsoOfBijective (g : A ⟶ D)

@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Preadditive.IsIso
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Laurent.Basic
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.SpectralProjector.Splitting
-import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.LinearLoop
 import TauCeti.LinearAlgebra.Eigenspace.Aeval
@@ -43,7 +44,8 @@ The usual reduction replaces `z a + b` by `z (a + t b) + (t a + b)`, with `t < 1
 leading coefficient is invertible on a compact base for `t` close to `1`, and it differs from
 `z a + b` by a Möbius transformation of the circle and a nonvanishing factor. One then takes the
 Riesz projector of `-(a + t b)⁻¹ (t a + b)` for the unit disc. We prove that this projector is that
-of `S` for the half-plane, for every admissible `t`. In particular it does not depend on `t`.
+of `S` for the half-plane, for every real `t` with `|t| < 1` and `a + t b` invertible. In particular
+it is the same for all such `t`.
 
 ## Main definitions
 
@@ -57,11 +59,12 @@ of `S` for the half-plane, for every admissible `t`. In particular it does not d
 * `TauCeti.FiniteRankAtlas.isIso_linearPencilHom_iff_spectrumAvoids_pencilOperator`: if `a + b` is
   an isomorphism, the pencil is invertible exactly when its operator has no eigenvalue with real
   part `1 / 2`.
+* `TauCeti.FiniteRankAtlas.smul_add_moebius`: the circle Möbius identity
+  `z (a + t b) + (t a + b) = (1 + t z) (m a + b)` with `m = (z + t) / (1 + t z)`.
 * `TauCeti.FiniteRankAtlas.isIso_linearPencilHom_moebius`: the pencil `z (a + t b) + (t a + b)` is
   invertible if `z a + b` is, for real `t` with `|t| ≠ 1`.
-* `TauCeti.FiniteRankAtlas.isOpen_setOf_isIso_add_smul`,
-  `TauCeti.FiniteRankAtlas.eventually_isIso_add_smul`: over a compact base, `a + t b` is invertible
-  for an open set of `t`, and so for `t` close to `1` if `a + b` is invertible.
+* `TauCeti.FiniteRankAtlas.eventually_isIso_add_smul`: over a compact base, `a + t b` is invertible
+  for `t` close to `1` if `a + b` is invertible.
 * `TauCeti.FiniteRankAtlas.spectralProjector_pencilOperator_eq_ball`,
   `TauCeti.FiniteRankAtlas.spectralProjector_neg_comp_inv_moebius_ball`: the comparison with the
   Riesz projectors for the unit disc.
@@ -193,21 +196,6 @@ instance isIso_linearPencilHom_pullbackMap {Y : Type w} [TopologicalSpace Y] (h 
   rw [fiberMap_pullbackMap, fiberMap_pullbackMap]
   -- The fibres over `y` are those of `E` and `F` over `h y` by unfolding `pullback`.
   exact isIso_linearPencilHom_iff.1 ‹_› (h y) z
-
-/-- If `a + b` is an isomorphism, so is the sum of the pullbacks of `a` and `b`. -/
-instance isIso_pullbackMap_add_pullbackMap {Y : Type w} [TopologicalSpace Y] (h : C(Y, X))
-    (a b : E ⟶ F) [IsIso (a + b)] : IsIso (pullbackMap h a + pullbackMap h b) := by
-  rw [← pullbackMap_add]
-  -- The fibres over `y` are those of `E` and `F` over `h y` by unfolding `pullback`.
-  exact (isIso_pullbackMap_iff _ _).2 fun y ↦ (isIso_iff_bijective (a + b)).1 inferInstance (h y)
-
-/-- If `a + b` and `a' + b'` are isomorphisms, so is the sum of `a ⊞ a'` and `b ⊞ b'`. -/
-instance isIso_biprodMap_add_biprodMap (a b : E ⟶ F) (a' b' : E' ⟶ F') [IsIso (a + b)]
-    [IsIso (a' + b')] : IsIso (biprod.map a a' + biprod.map b b') := by
-  have h : biprod.map a a' + biprod.map b b' = biprod.map (a + b) (a' + b') := by
-    apply biprod.hom_ext <;> simp
-  rw [h]
-  exact (biprod.mapIso (asIso _) (asIso _)).isIso_hom
 
 /-- The direct sum of two invertible pencils is invertible. -/
 instance isIso_linearPencilHom_biprodMap (a b : E ⟶ F) (a' b' : E' ⟶ F')
@@ -373,26 +361,15 @@ theorem spectralProjector_pencilOperator_eq_ball [IsIso (linearPencilHom a b)] [
     rw [hT, maxGenEigenspace, maxGenEigenspace, genEigenspace_one_sub, sub_sub_cancel,
       g.genEigenspace_inv]
 
-/-- The circle Möbius identity: `z (a + t b) + (t a + b) = (1 + t z) (m a + b)` with
-`m = (z + t) / (1 + t z)`, which lies on the circle for real `t`. -/
-private theorem exists_smul_add_moebius {t : ℝ} (ht : |t| ≠ 1) (z : Circle) :
-    ∃ (c : ℂˣ) (m : Circle), ∀ a b : E ⟶ F,
-      algebraMap ℂ C(X, ℂ) z • (a + algebraMap ℂ C(X, ℂ) t • b) +
-        (algebraMap ℂ C(X, ℂ) t • a + b) =
-      algebraMap ℂ C(X, ℂ) c • (algebraMap ℂ C(X, ℂ) m • a + b) := by
-  have hc : 1 + (t : ℂ) * z ≠ 0 := by
-    intro h
-    have := congrArg norm (eq_neg_of_add_eq_zero_right h)
-    exact ht (by simpa using this)
-  have hm : ‖((z : ℂ) + t) / (1 + t * z)‖ = 1 := by
-    rw [norm_div, div_eq_one_iff_eq (norm_ne_zero_iff.2 hc)]
-    have h := (Complex.norm_one_sub_conj_mul_comm z (-t)).trans
-      (Complex.norm_one_sub_conj_mul z.norm_coe)
-    simpa [norm_sub_rev (-(t : ℂ))] using h.symm
-  refine ⟨Units.mk0 _ hc, ⟨_, mem_sphere_zero_iff_norm.2 hm⟩, fun a b ↦ ?_⟩
-  have h1 := congrArg (algebraMap ℂ C(X, ℂ)) (mul_div_cancel₀ ((z : ℂ) + t) hc)
-  simp only [map_mul, map_add, map_one] at h1
-  simp only [Units.val_mk0, map_add, map_mul, map_one]
+/-- **The circle Möbius identity**: `z (a + t b) + (t a + b) = (1 + t z) (m a + b)` with
+`m = (z + t) / (1 + t z)`. If `z` lies on the circle and `t` is real with `|t| ≠ 1`, then `m` lies
+on the circle, by `TauCeti.pseudoHyperbolicExpr_eq_one_of_norm_eq_one_of_ne`. -/
+theorem smul_add_moebius {t z : ℂ} (h : 1 + t * z ≠ 0) :
+    algebraMap ℂ C(X, ℂ) z • (a + algebraMap ℂ C(X, ℂ) t • b) + (algebraMap ℂ C(X, ℂ) t • a + b) =
+      algebraMap ℂ C(X, ℂ) (1 + t * z) •
+        (algebraMap ℂ C(X, ℂ) ((z + t) / (1 + t * z)) • a + b) := by
+  have h1 := congrArg (algebraMap ℂ C(X, ℂ)) (mul_div_cancel₀ (z + t) h)
+  simp only [map_mul, map_add, map_one] at h1 ⊢
   linear_combination (norm := module) -h1 • a
 
 /-- For real `t` with `|t| ≠ 1`, the pencil `z (a + t b) + (t a + b)` is invertible if `z a + b`
@@ -401,13 +378,18 @@ nonvanishing factor. For `t ≠ 0` its leading coefficient can be invertible alt
 theorem isIso_linearPencilHom_moebius [IsIso (linearPencilHom a b)] {t : ℝ} (ht : |t| ≠ 1) :
     IsIso (linearPencilHom (a + algebraMap ℂ C(X, ℂ) t • b) (algebraMap ℂ C(X, ℂ) t • a + b)) := by
   refine isIso_linearPencilHom_iff_forall_isIso.2 fun z ↦ ?_
-  obtain ⟨c, m, h⟩ := exists_smul_add_moebius (E := E) (F := F) ht z
-  have := isIso_linearPencilHom_iff_forall_isIso.1 ‹_› m
-  rw [h, isIso_iff_bijective]
+  have hz : (z : ℂ) ≠ -t := fun h ↦ ht (by simpa using (congrArg norm h).symm)
+  have hc : 1 + (t : ℂ) * z ≠ 0 := fun h ↦
+    ht (by simpa using (congrArg norm (eq_neg_of_add_eq_zero_right h)))
+  have hm : ‖((z : ℂ) + t) / (1 + t * z)‖ = 1 := by
+    simpa [pseudoHyperbolicExpr_def] using
+      pseudoHyperbolicExpr_eq_one_of_norm_eq_one_of_ne z.norm_coe hz
+  have := isIso_linearPencilHom_iff_forall_isIso.1 ‹IsIso (linearPencilHom a b)›
+    ⟨_, mem_sphere_zero_iff_norm.2 hm⟩
+  rw [smul_add_moebius a b hc, isIso_iff_bijective]
   intro x
-  rw [fiberMap_smul, algebraMap_apply, Algebra.algebraMap_self_apply, ← Units.smul_def,
-    LinearMap.coe_smul]
-  exact (MulAction.bijective c).comp ((isIso_iff_bijective _).1 this x)
+  rw [fiberMap_smul, algebraMap_apply, Algebra.algebraMap_self_apply, LinearMap.coe_smul]
+  exact (MulAction.bijective₀ hc).comp ((isIso_iff_bijective _).1 this x)
 
 /-- The operator `S` of `z a + b` and the operator `Sₜ` of `z (a + t b) + (t a + b)` satisfy
 `(1 + t) Sₜ = (1 - t) S + t`. -/
@@ -456,20 +438,6 @@ theorem spectralProjector_pencilOperator_moebius [IsIso (linearPencilHom a b)] {
     rw [hS, mul_add, ← mul_assoc]
     exact genEigenspace_le_genEigenspace_smul_add_smul_one _ _ _ _ _
 
-/-- Over a compact base, `a + t b` is an isomorphism for an open set of scalars `t`. -/
-theorem isOpen_setOf_isIso_add_smul [CompactSpace X] :
-    IsOpen {t : ℂ | IsIso (a + algebraMap ℂ C(X, ℂ) t • b)} := by
-  -- The maps `a + t b` are the slices of a bundle map over `X × ℂ`.
-  let ψ : E.pullback (ContinuousMap.fst : C(X × ℂ, X)) ⟶ F.pullback ContinuousMap.fst :=
-    pullbackMap .fst a + (.snd : C(X × ℂ, ℂ)) • pullbackMap .fst b
-  have h (t : ℂ) : sliceHom t ψ = a + algebraMap ℂ C(X, ℂ) t • b := by
-    have ht : (.snd : C(X × ℂ, ℂ)).comp ((ContinuousMap.id X).prodMk (.const X t)) =
-        algebraMap ℂ C(X, ℂ) t := by
-      ext x
-      simp
-    rw [map_add, sliceHom_smul, sliceHom_pullbackMap, sliceHom_pullbackMap, ht]
-  simpa only [h] using isOpen_setOf_isIso_sliceHom ψ
-
 /-- Over a compact base, the leading coefficient `a + t b` of `z (a + t b) + (t a + b)` is an
 isomorphism for all real `t` close enough to `1`, uniformly on the base. -/
 theorem eventually_isIso_add_smul [CompactSpace X] [IsIso (a + b)] :
@@ -477,9 +445,9 @@ theorem eventually_isIso_add_smul [CompactSpace X] [IsIso (a + b)] :
   Complex.continuous_ofReal.continuousAt.eventually <|
     (isOpen_setOf_isIso_add_smul a b).mem_nhds (by simpa)
 
-/-- After a Möbius reparametrization with invertible leading coefficient `a + t b`, the spectral
-projector for the half-plane `re w > 1 / 2` of the operator of `z a + b` is the Riesz projector of
-`-(a + t b)⁻¹ (t a + b)` for the open unit disc. In particular the latter does not depend on
+/-- For real `t` with `|t| < 1` and `a + t b` invertible, the spectral projector for the half-plane
+`re w > 1 / 2` of the operator of an invertible pencil `z a + b` is the Riesz projector of
+`-(a + t b)⁻¹ (t a + b)` for the open unit disc. In particular the latter is the same for all such
 `t`. -/
 theorem spectralProjector_neg_comp_inv_moebius_ball [IsIso (linearPencilHom a b)] {t : ℝ}
     (ht : |t| < 1) [IsIso (a + algebraMap ℂ C(X, ℂ) t • b)] :

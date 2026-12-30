@@ -56,7 +56,8 @@ variable-rank form of `TauCeti.FiniteRankBundleCore.constIso`.
   between pullbacks, in charts of the original bundles, vary continuously.
 * `FiniteRankAtlas.isOpen_setOf_bijective_fiberMap`: the points where a morphism is bijective on the
   fibre form an open set. Hence, over a compact base, a family of morphisms is invertible for an
-  open set of parameters (`FiniteRankAtlas.isOpen_setOf_isIso_sliceHom`).
+  open set of parameters (`FiniteRankAtlas.isOpen_setOf_isIso_sliceHom`), for instance `f + t g`
+  for an open set of scalars `t` (`FiniteRankAtlas.isOpen_setOf_isIso_add_smul`).
 
 ## References
 
@@ -445,6 +446,20 @@ theorem isOpen_setOf_isIso_sliceHom [CompactSpace X] {T : Type*} [TopologicalSpa
   -- `pullback`, so the lemma on bijective fibre maps is applied by unification.
   exact isOpen_forall_prodMk_mem continuous_id
     ((isOpen_setOf_bijective_fiberMap ψ).preimage continuous_swap)
+
+/-- Over a compact base, `f + t g` is an isomorphism for an open set of scalars `t`. -/
+theorem isOpen_setOf_isIso_add_smul [CompactSpace X] (f g : A ⟶ D) :
+    IsOpen {t : 𝕜 | IsIso (f + algebraMap 𝕜 C(X, 𝕜) t • g)} := by
+  -- The maps `f + t g` are the slices of a bundle map over `X × 𝕜`.
+  let ψ : A.pullback (ContinuousMap.fst : C(X × 𝕜, X)) ⟶ D.pullback ContinuousMap.fst :=
+    pullbackMap .fst f + (.snd : C(X × 𝕜, 𝕜)) • pullbackMap .fst g
+  have h (t : 𝕜) : sliceHom t ψ = f + algebraMap 𝕜 C(X, 𝕜) t • g := by
+    have ht : (.snd : C(X × 𝕜, 𝕜)).comp ((ContinuousMap.id X).prodMk (.const X t)) =
+        algebraMap 𝕜 C(X, 𝕜) t := by
+      ext x
+      simp
+    rw [map_add, sliceHom_smul, sliceHom_pullbackMap, sliceHom_pullbackMap, ht]
+  simpa only [h] using isOpen_setOf_isIso_sliceHom ψ
 
 /-- The isomorphism of atlases with the continuous linear fibre isomorphisms `e x`, when these form
 a continuous map of total spaces. Continuity of the inverse is automatic. This is the variable-rank

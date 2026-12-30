@@ -26,8 +26,9 @@ The *companion pencil* of `p` is the endomorphism of the pullback of `E^(d + 1)`
 | p_d   …        p₁  p₀|
 ```
 (`TauCeti.FiniteRankAtlas.companionPencilHom`). It is the linear pencil `z (-N) + B`
-(`TauCeti.FiniteRankAtlas.linearPencilHom`) with coefficients `B` and `N` over `X`, for the matrix
-`TauCeti.companionPencil` over the ring `End E`.
+(`TauCeti.FiniteRankAtlas.linearPencilHom`) with coefficients `-N` and `B` over `X`. Here `N` has
+ones on the superdiagonal, and `B` has ones on the diagonal and last row `(p_d, …, p₀)`. The matrix
+is `TauCeti.companionPencil` over the ring `End E`.
 
 ## Main results
 
