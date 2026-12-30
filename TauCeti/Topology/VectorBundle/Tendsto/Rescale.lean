@@ -7,14 +7,17 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.VectorBundle.Basic
+import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # Limits of rescaled vectors in a real vector bundle
 
 Let `x i → x₀` be converging points of the base of a real vector bundle `E` and `ξ i ∈ E (x i)`.
-This file contains the two facts about positive rescalings of the `ξ i` which are used to show that
-a set of vectors invariant under positive scalars is closed in the complement of the zero section.
+This file contains two facts about positive rescalings of the `ξ i`. They are used to show that the
+pullback along a map `f` of a cone of covectors, closed in the complement of the zero section, is
+again closed there when no covector of the cone is conormal to `f`
+(`ContMDiffMap.isOpen_diff_covectorPullback`).
 
 * `Bundle.exists_tendsto_mk_smul`: if the model fibre is finite-dimensional (or just proper), then
   nonzero vectors `ξ i` can be rescaled by positive factors so as to converge, along an
@@ -54,8 +57,7 @@ theorem exists_tendsto_mk_smul [ProperSpace F] {𝒰 : Ultrafilter ι} (hx : Ten
     exact hi (by simpa [u, h] using (e.symmL_continuousLinearMapAt (R := ℝ) hib (ξ i)).symm)
   have hmem : ∀ᶠ i in 𝒰, ‖u i‖⁻¹ • u i ∈ Metric.sphere (0 : F) 1 :=
     hu.mono fun i hi ↦ by simp [norm_smul, hi]
-  obtain ⟨w, hw, hlim⟩ := (isCompact_sphere (0 : F) 1).ultrafilter_le_nhds
-    (𝒰.map fun i ↦ ‖u i‖⁻¹ • u i) (le_principal_iff.2 hmem)
+  obtain ⟨w, hw, hlim⟩ := (isCompact_sphere (0 : F) 1).exists_tendsto_of_eventually_mem hmem
   have hcoord : e.continuousLinearMapAt ℝ x₀ (e.symmL ℝ x₀ w) = w :=
     e.continuousLinearMapAt_symmL h₀ w
   refine ⟨fun i ↦ ‖u i‖⁻¹, e.symmL ℝ x₀ w, hu.mono fun i hi ↦ by positivity, fun h ↦ ?_,

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Pullback
 public import TauCeti.Topology.VectorBundle.ZeroSection
-import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Tendsto
 import TauCeti.Topology.VectorBundle.Tendsto.Rescale
 
 /-!
@@ -22,7 +21,10 @@ covectors of `Y`, closed in the complement of the zero section. If no covector o
 (`ContMDiffMap.covectorPullback`) is again closed in the complement of the zero section
 (`ContMDiffMap.isOpen_diff_covectorPullback`). Together with
 `ContMDiffMap.smul_mem_covectorPullback` and `ContMDiffMap.ne_zero_of_mem_covectorPullback`, this
-shows that `f^* Γ` satisfies the conditions imposed on `Γ`, so that it can be pulled back again.
+shows that `f^* Γ` is again a cone of nonzero covectors, closed in the complement of the zero
+section. It can be pulled back again along a map `g : W → X` if in addition none of its covectors is
+conormal to `g`; this holds when no covector of `Γ` is conormal to `f ∘ g`
+(`ContMDiffMap.comp_mfderiv_ne_zero_of_comp`).
 
 This is the manifold version of `TauCeti.isOpen_diff_covectorPullback_of_leftInverse`, and holds
 without a left inverse of `f`. Closedness is stated as openness of the set of nonzero covectors
@@ -82,30 +84,28 @@ theorem isOpen_diff_covectorPullback (hn : n ≠ 0)
   -- Otherwise there are covectors `η p ∈ Γ` at `f x` with `p = (x, η p ∘ D f(x)) → (x₀, ξ₀)`.
   by_contra hmem
   have hΓ𝒰 : ∀ᶠ p in 𝒰, p ∈ f.covectorPullback Γ := by
-    filter_upwards [Ultrafilter.compl_mem_iff_notMem.2 hmem,
-      h𝒰 ((isOpen_zeroSectionCompl ℝ _ _).mem_nhds hξ₀)] with p hp hp0
-    exact not_not.1 fun h ↦ hp ⟨hp0, h⟩
+    rw [𝒰.sdiff_mem_iff, not_and_not_right] at hmem
+    exact hmem (h𝒰 ((isOpen_zeroSectionCompl ℝ _ _).mem_nhds hξ₀))
   simp only [mem_covectorPullback] at hΓ𝒰
-  choose! η hη hηp using fun (p : CotangentBundle I X) (h : ∃ η : TangentSpace J (f p.proj) →L[ℝ] ℝ,
-    TotalSpace.mk (f p.proj) η ∈ Γ ∧ η ∘L mfderiv I J f p.proj = p.snd) ↦ h
+  obtain ⟨η, hη⟩ := Filter.skolem.1 hΓ𝒰
   have hx : Tendsto (fun p : CotangentBundle I X ↦ p.proj) 𝒰 (𝓝 x₀) :=
     ((FiberBundle.continuous_proj _ _).tendsto _).mono_left h𝒰
   -- Rescale the `η p` to converge to a nonzero covector `η₀` at `f x₀`.
   obtain ⟨c, η₀, hc, hη₀, hlim⟩ := exists_tendsto_mk_smul (F := E' →L[ℝ] ℝ)
     (E := fun y : Y ↦ TangentSpace J y →L[ℝ] ℝ) (ξ := η) ((hf.continuous.tendsto x₀).comp hx)
-    (hΓ𝒰.mono fun p hp h0 ↦ hN _ (hη p hp) p.proj rfl (by simp [h0]))
+    (hη.mono fun p hp h0 ↦ hN _ hp.1 p.proj rfl (by simp [h0]))
   -- It lies in `Γ`, so it is not conormal to `f`.
   have hη₀Γ : TotalSpace.mk (f x₀) η₀ ∈ Γ := by
     by_contra h
     have hnhds := hlim (hΓ.mem_nhds ⟨mem_zeroSectionCompl.2 hη₀, h⟩)
-    obtain ⟨p, hp, hcp, -, hpΓ⟩ := (hΓ𝒰.and (hc.and hnhds)).exists
-    exact hpΓ (hcone _ (hη p hp) _ hcp)
+    obtain ⟨p, hp, hcp, -, hpΓ⟩ := (hη.and (hc.and hnhds)).exists
+    exact hpΓ (hcone _ hp.1 _ hcp)
   -- The covectors `p` and their positive multiples `c p • p` both converge to nonzero covectors.
   have hlim' := TauCeti.CotangentBundle.tendsto_mk_comp_mfderiv hf.contMDiffAt hx hlim
   obtain ⟨t, ht, -, h⟩ := exists_pos_tendsto_and_eq_smul (F := E →L[ℝ] ℝ)
     (E := fun x : X ↦ TangentSpace I x →L[ℝ] ℝ) (x := TotalSpace.proj) (ξ := TotalSpace.snd)
     (tendsto_id.mono_left h𝒰)
-    (hlim'.congr' (hΓ𝒰.mono fun p hp ↦ by rw [ContinuousLinearMap.smul_comp, hηp p hp]))
+    (hlim'.congr' (hη.mono fun p hp ↦ by rw [ContinuousLinearMap.smul_comp, hp.2]))
     (hc.mono fun _ ↦ le_of_lt) hξ₀' (hN _ hη₀Γ x₀ rfl)
   refine hp₀ (mem_covectorPullback.2 ⟨t⁻¹ • η₀, hcone _ hη₀Γ _ (inv_pos.2 ht), ?_⟩)
   rw [ContinuousLinearMap.smul_comp, h, inv_smul_smul₀ ht.ne']

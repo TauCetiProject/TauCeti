@@ -21,7 +21,8 @@ fixed closed cone `Γ` of nonzero covectors, for the normal topologies
 `TauCeti.BundleTest.DensityWaveFrontSpace.pushforwardCLM`). This file proves that they compose:
 
 * `TauCeti.BundleTest.DensityWaveFrontSpace.inclusionCLM_comp_pushforwardCLM_comp`:
-  `g_* ∘ f_* = (g ∘ f)_*` on `{u ∈ 𝓓'_Γ(X) | supp u ⊆ C}`, when `f` and `g ∘ f` are proper on `C`;
+  `g_* ∘ f_* = (g ∘ f)_*` on `{u ∈ 𝓓'_Γ(X) | supp u ⊆ C}`, when `g ∘ f` is proper on `C` and every
+  covector of `Γ` lies over `C`;
 * `TauCeti.BundleDistribution.ScalarWaveFrontSpace.inclusionCLM_comp_pullbackCLM_comp`:
   `f^* ∘ g^* = (g ∘ f)^*` on `𝓓'_Γ(Z)`, when no covector of `Γ` is conormal to `g` or to `g ∘ f`.
 
@@ -77,45 +78,28 @@ variable {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgeb
   (hcone : ∀ p ∈ Γ, ∀ t : ℝ, 0 < t → TotalSpace.mk p.proj (t • p.snd) ∈ Γ)
   (hΓ0 : ∀ p ∈ Γ, p.snd ≠ 0)
 
-/-- **The pushforward, with the support of its values.** The pushforward
-`TauCeti.BundleTest.DensityWaveFrontSpace.pushforwardCLM` along a map `f` proper on `C`, as a
-continuous linear map from the members of `𝓓'_Γ(X)` supported in `C` to the members of
-`𝓓'_{f_* (Γ, C)}(Y)` supported in `f(C)`. In this form it can be followed by the pushforward along a
-map proper on `f(C)`. -/
-def pushforwardSupportedInCLM (f : C^∞⟮I, X; J, Y⟯)
-    (hC : ∀ K : Set Y, IsCompact K → IsCompact (C ∩ f ⁻¹' K)) (hΓC : ∀ p ∈ Γ, p.proj ∈ C) :
-    supportedIn (densityChartReadings I 𝕜) Γ C →L[𝕜]
-      supportedIn (densityChartReadings J 𝕜) (f.covectorPushforward C Γ) (f '' C) :=
-  (pushforwardCLM hΓ hcone hΓ0 f hC hΓC).codRestrict _ fun u ↦ mem_supportedIn.2 <| by
-    rw [toFunctional_pushforwardCLM]
-    exact (dsupport_pushforward_subset _).trans (image_mono (mem_supportedIn.1 u.property))
-
-/-- The underlying element of `𝓓'_{f_* (Γ, C)}(Y)` is the pushforward
-`TauCeti.BundleTest.DensityWaveFrontSpace.pushforwardCLM`. -/
-@[simp]
-theorem coe_pushforwardSupportedInCLM (f : C^∞⟮I, X; J, Y⟯)
-    (hC : ∀ K : Set Y, IsCompact K → IsCompact (C ∩ f ⁻¹' K)) (hΓC : ∀ p ∈ Γ, p.proj ∈ C)
-    (u : supportedIn (densityChartReadings I 𝕜) Γ C) :
-    (pushforwardSupportedInCLM hΓ hcone hΓ0 f hC hΓC u : DensityWaveFrontSpace 𝕜 _) =
-      pushforwardCLM hΓ hcone hΓ0 f hC hΓC u :=
-  (rfl)
-
 /-- **Functoriality of the pushforward in the normal topologies.** Let `f : X → Y` and `g : Y → Z`,
-and let `f` and `g ∘ f` be proper on `C`, so that `g` is proper on `f(C)`. Then
-`g_* ∘ f_* = (g ∘ f)_*` as continuous linear maps from the members of `𝓓'_Γ(X)` supported in `C` to
-`𝓓'_{(g ∘ f)_* (Γ, C)}(Z)`. The left side is defined because the cone `f_* (Γ, C)` is closed in the
-complement of the zero section (`ContMDiffMap.isOpen_diff_covectorPushforward`); it takes values in
+let `g ∘ f` be proper on `C`, so that `f` is proper on `C` and `g` is proper on `f(C)`, and let
+every covector of `Γ` lie over `C`. Then `g_* ∘ f_* = (g ∘ f)_*` as continuous linear maps from the
+members of `𝓓'_Γ(X)` supported in `C` to `𝓓'_{(g ∘ f)_* (Γ, C)}(Z)`. The left side is defined
+because the cone `f_* (Γ, C)` is closed in the complement of the zero section
+(`ContMDiffMap.isOpen_diff_covectorPushforward`); it takes values in
 `𝓓'_{g_* (f_* (Γ, C), f(C))}(Z)`, which is the same space by
 `ContMDiffMap.covectorPushforward_comp`. -/
 theorem inclusionCLM_comp_pushforwardCLM_comp (g : C^∞⟮J, Y; K, Z⟯)
-    (f : C^∞⟮I, X; J, Y⟯) (hC : ∀ L : Set Y, IsCompact L → IsCompact (C ∩ f ⁻¹' L))
-    (hgfC : ∀ L : Set Z, IsCompact L → IsCompact (C ∩ g.comp f ⁻¹' L))
+    (f : C^∞⟮I, X; J, Y⟯) (hgfC : ∀ L : Set Z, IsCompact L → IsCompact (C ∩ g.comp f ⁻¹' L))
     (hΓC : ∀ p ∈ Γ, p.proj ∈ C)
+    (hC : ∀ L : Set Y, IsCompact L → IsCompact (C ∩ f ⁻¹' L) := fun L hL ↦ by
+      -- `C ∩ f⁻¹(L)` is the closed part over `L` of the compact set `C ∩ (g ∘ f)⁻¹(g(L))`.
+      have h := (hgfC _ (hL.image g.contMDiff.continuous)).inter_right
+        (hL.isClosed.preimage f.contMDiff.continuous)
+      have hL' : f ⁻¹' L ⊆ g.comp f ⁻¹' (g '' L) := fun _ hx ↦ mem_image_of_mem g hx
+      rwa [inter_assoc, inter_eq_right.2 hL'] at h)
     (hfC : ∀ L : Set Z, IsCompact L → IsCompact (f '' C ∩ g ⁻¹' L) := fun L hL ↦ by
       rw [← image_inter_preimage]
       exact (hgfC L hL).image f.contMDiff.continuous) :
-    inclusionCLM (g.covectorPushforward_comp f C Γ).ge ∘L
-      pushforwardCLM (𝕜 := 𝕜) (ContMDiffMap.isOpen_diff_covectorPushforward hΓ hC)
+    inclusionCLM (ContMDiffMap.covectorPushforward_comp (by simp) g f C Γ).ge ∘L
+      pushforwardCLM (𝕜 := 𝕜) (ContMDiffMap.isOpen_diff_covectorPushforward (by simp) hΓ hC)
         (fun _ hp _ ht ↦ ContMDiffMap.smul_mem_covectorPushforward hcone hp ht)
         (fun _ hp ↦ ContMDiffMap.ne_zero_of_mem_covectorPushforward hΓ0 hp) g hfC
         (fun _ hp ↦ ContMDiffMap.proj_mem_image_of_mem_covectorPushforward hp) ∘L

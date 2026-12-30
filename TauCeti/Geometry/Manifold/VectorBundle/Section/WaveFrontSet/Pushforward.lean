@@ -133,14 +133,15 @@ variable {E H X E' H' Y : Type*}
   [TopologicalSpace X] [ChartedSpace H X]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
   [TopologicalSpace Y] [ChartedSpace H' Y]
-  {f : C^∞⟮I, X; J, Y⟯} {K : Set X} {Γ : Set (TauCeti.CotangentBundle I X)}
+  {n : ℕ∞ω} {f : C^n⟮I, X; J, Y⟯} {K : Set X} {Γ : Set (TauCeti.CotangentBundle I X)}
 
 variable (f K Γ) in
 /-- The **pushforward `f_* (Γ, K)` of a set `Γ` of covectors of `X` over a set `K`** along `f`: the
 covectors `η` at points `f x`, `x ∈ K`, whose pullback `η ∘ D f(x)` lies in `Γ`, together with the
-nonzero covectors `η` at such points with `η ∘ D f(x) = 0`. By Hörmander's bound it contains the
-wave front set of the pushforward `f_* (χ T)` whenever `supp χ ⊆ K` and the wave front set of `T`
-lies in `Γ` (`TauCeti.BundleTest.waveFrontSet_cutoffPushforwardCLM_subset_covectorPushforward`).
+nonzero covectors `η` at such points with `η ∘ D f(x) = 0`. For smooth `f`, by Hörmander's bound, it
+contains the wave front set of the pushforward `f_* (χ T)` whenever `supp χ ⊆ K` and the wave front
+set of `T` lies in `Γ`
+(`TauCeti.BundleTest.waveFrontSet_cutoffPushforwardCLM_subset_covectorPushforward`).
 This is the manifold version of `TauCeti.covectorPushforward`. -/
 def covectorPushforward : Set (TauCeti.CotangentBundle J Y) :=
   {p | ∃ x ∈ K, f x = p.proj ∧ (TotalSpace.mk x (p.snd ∘L mfderiv I J f x) ∈ Γ ∨
@@ -182,18 +183,18 @@ theorem proj_mem_image_of_mem_covectorPushforward {p : TauCeti.CotangentBundle J
   let ⟨x, hx, hxp, _⟩ := mem_covectorPushforward.1 hp
   ⟨x, hx, hxp⟩
 
-/-- **Pushing covectors forward is functorial**: `(g ∘ f)_* (Γ, K) = g_* (f_* (Γ, K), f(K))`, since
-`ζ ∘ D (g ∘ f)(x) = (ζ ∘ D g(f x)) ∘ D f(x)`. -/
+/-- **Pushing covectors forward is functorial** for `C^n` maps, `n ≠ 0`:
+`(g ∘ f)_* (Γ, K) = g_* (f_* (Γ, K), f(K))`, since `ζ ∘ D (g ∘ f)(x) = (ζ ∘ D g(f x)) ∘ D f(x)`. -/
 theorem covectorPushforward_comp {E'' H'' Z : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
     [TopologicalSpace H''] {L : ModelWithCorners ℝ E'' H''} [TopologicalSpace Z]
-    [ChartedSpace H'' Z] (g : C^∞⟮J, Y; L, Z⟯) (f : C^∞⟮I, X; J, Y⟯) (K : Set X)
+    [ChartedSpace H'' Z] (hn : n ≠ 0) (g : C^n⟮J, Y; L, Z⟯) (f : C^n⟮I, X; J, Y⟯) (K : Set X)
     (Γ : Set (TauCeti.CotangentBundle I X)) :
     (g.comp f).covectorPushforward K Γ =
       g.covectorPushforward (f '' K) (f.covectorPushforward K Γ) := by
   -- The base point `z` of `ζ` is kept general, so that the chain rule rewrites the conditions.
   have hcomp (x : X) {z : Z} (ζ : TangentSpace L z →L[ℝ] ℝ) :
       ζ ∘L mfderiv I L (g.comp f) x = (ζ ∘L mfderiv J L g (f x)) ∘L mfderiv I J f x := by
-    rw [ContMDiffMap.mfderiv_comp (by simp) g f x]
+    rw [ContMDiffMap.mfderiv_comp hn g f x]
     exact (ContinuousLinearMap.comp_assoc _ _ _).symm
   ext ⟨z, ζ⟩
   simp only [mem_covectorPushforward, hcomp]
@@ -214,7 +215,7 @@ theorem covectorPushforward_comp {E'' H'' Z : Type*} [NormedAddCommGroup E''] [N
 /-- The covectors of an open subset `U` whose image in `T*X` lies in `Γ`, pushed forward along the
 inclusion of `U`, lie in `Γ`. -/
 theorem covectorPushforward_subtypeVal_subset (U : Opens X) (C : Set U) :
-    covectorPushforward (subtypeVal U : C^∞⟮I, U; I, X⟯) C
+    covectorPushforward (subtypeVal U : C^n⟮I, U; I, X⟯) C
       (TauCeti.CotangentBundle.openInclusion U ⁻¹' Γ) ⊆ Γ := by
   rintro ⟨y, η⟩ hp
   obtain ⟨x, -, rfl, h⟩ := mem_covectorPushforward.1 hp
