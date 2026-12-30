@@ -136,8 +136,7 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.isClosed_singleton_of_residueDegree_
   have hr : Set.range j = {⟨x, hxU⟩} := by
     refine Set.eq_singleton_iff_nonempty_unique_mem.mpr ⟨Set.range_nonempty _, ?_⟩
     rintro _ ⟨s, rfl⟩
-    refine Subtype.ext ?_
-    change U.ι (j s) = x
+    refine Subtype.ext ((U.ι_apply (j s)).symm.trans ?_)
     rw [← Scheme.Hom.comp_apply, hj, X.fromSpecResidueField_apply]
   have hc : IsClosed {(⟨x, hxU⟩ : U)} := hr ▸ j.isClosedMap.isClosed_range
   have hs : (⟨x, hxU⟩ : U) ⤳ ⟨z, hzU⟩ :=
