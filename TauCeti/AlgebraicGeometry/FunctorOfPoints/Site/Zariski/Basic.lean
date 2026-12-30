@@ -39,8 +39,8 @@ principal localizations `A → A[1/fᵢ]` whose denominators generate the unit i
 * `TauCeti.CommAlgCat.isSheaf_zariskiTopology_iff`: the Zariski sheaf condition is the equalizer
   condition `F(A) → ∏ F(A[1/fᵢ]) ⇉ ∏ F(A[1/(fᵢ fⱼ)])` for every generating family, including the
   empty one.
-* `TauCeti.CommAlgCat.mem_zariskiTopology_of_fst_of_snd`: `R × R` is covered by its two
-  factors.
+* `TauCeti.CommAlgCat.mem_zariskiTopology_of_bijective_pi`: a finite product of algebras is
+  covered by its factors.
 -/
 
 public section
@@ -328,33 +328,41 @@ theorem isSheaf_zariskiTopology_iff (P : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type
     rw [isSheafFor_principalLocalizationPresieve_iff]
     exact H _ n f hf
 
-/-! ### Checks -/
+/-! ### Finite product decompositions -/
 
-/-- `R × R` is Zariski-covered by its two factors: a sieve containing both projections
-`R × R ⟶ R` is a covering sieve, using the localizations at `(1, 0)` and `(0, 1)`. -/
-theorem mem_zariskiTopology_of_fst_of_snd {S : Sieve (op (of R (R × R)))}
-    (h₁ : S (ofHom (AlgHom.fst R R R)).op) (h₂ : S (ofHom (AlgHom.snd R R R)).op) :
-    S ∈ zariskiTopology R (op (of R (R × R))) := by
-  -- Localizing at an idempotent `e` factors through a projection `p` when `e` kills its kernel.
-  have key (e : R × R) (p : of R (R × R) ⟶ of R R) (hp : ∀ x, e * x = e * algebraMap R _ (p x))
-      (hS : S p.op) : S (principalLocalizationMap (of R (R × R)) e).op := by
-    have hfac : principalLocalizationMap (of R (R × R)) e =
-        p ≫ ofHom (Algebra.ofId R (Localization.Away e)) := by
-      ext x
-      -- Normalize the bundled composite, then pass both sides to `algebraMap (R × R) _`.
-      simp only [CommAlgCat.hom_comp, ConcreteCategory.hom_ofHom, AlgHom.coe_comp,
-        Function.comp_apply, Algebra.ofId_apply]
-      rw [principalLocalizationMap_apply,
-        IsScalarTower.algebraMap_apply R (R × R) (Localization.Away e)]
-      exact (IsLocalization.eq_iff_exists (Submonoid.powers e) _).2 ⟨⟨e, 1, pow_one e⟩, hp x⟩
-    rw [hfac, op_comp]
-    exact S.downward_closed hS _
-  have hsum : ((1, 0) : R × R) + (0, 1) = 1 := by simp [Prod.ext_iff]
-  refine mem_zariskiTopology_of_away_mem ![(1, 0), (0, 1)] ?_
-    (Fin.forall_fin_two.2 ⟨key _ _ (fun x ↦ ?_) h₁, key _ _ (fun x ↦ ?_) h₂⟩)
-  · rw [Ideal.eq_top_iff_one, ← hsum]
-    exact add_mem (Ideal.subset_span ⟨0, rfl⟩) (Ideal.subset_span ⟨1, rfl⟩)
-  · simp [Prod.ext_iff]
-  · simp [Prod.ext_iff]
+/-- If finitely many maps `πᵢ : A ⟶ Bᵢ` exhibit `A` as the product of the algebras `Bᵢ`, then a
+sieve containing all of them is a Zariski covering sieve: `πᵢ` is the localization of `A` at the
+idempotent whose only nonzero coordinate is the `i`-th one. -/
+theorem mem_zariskiTopology_of_bijective_pi {ι : Type*} [_root_.Finite ι] {A : CommAlgCat.{u} R}
+    {B : ι → CommAlgCat.{u} R} (π : ∀ i, A ⟶ B i)
+    (hπ : Function.Bijective (RingHom.pi fun i ↦ (π i).hom.toRingHom)) {S : Sieve (op A)}
+    (hS : ∀ i, S (π i).op) : S ∈ zariskiTopology R (op A) := by
+  classical
+  have := Fintype.ofFinite ι
+  choose e he using fun i ↦ hπ.surjective (Pi.single i 1)
+  have hsum : ∑ i, e i = 1 := hπ.injective <| by
+    simp only [map_sum, he, map_one]
+    exact Finset.univ_sum_single (1 : ∀ i, B i)
+  refine mem_zariskiTopology_iff_forall_isMaximal.2 fun m hm ↦ ?_
+  obtain ⟨i, hi⟩ : ∃ i, e i ∉ m := by
+    by_contra! h
+    exact (Ideal.ne_top_iff_one m).1 hm.ne_top (hsum ▸ sum_mem fun i _ ↦ h i)
+  refine ⟨e i, hi, ?_⟩
+  algebraize [(π i).hom.toRingHom]
+  have : IsScalarTower R A (B i) := .of_algebraMap_eq fun r ↦ ((π i).hom.commutes r).symm
+  have : IsLocalization.Away (e i) (B i) := by
+    refine IsLocalization.away_of_isIdempotentElem_of_mul ?_ (fun x y ↦ ?_)
+      ((Function.surjective_eval i).comp hπ.surjective)
+    · exact hπ.injective (by rw [map_mul, he, ← Pi.single_mul, one_mul])
+    · rw [← hπ.injective.eq_iff, map_mul, map_mul, he, ← Pi.single_mul_left, ← Pi.single_mul_left,
+        one_mul, one_mul, (Pi.single_injective i).eq_iff]
+      rfl
+  let g := IsLocalization.algEquiv (.powers (e i)) (B i) (Localization.Away (e i))
+  have hg : principalLocalizationMap A (e i) =
+      π i ≫ ofHom (g.restrictScalars R : B i →ₐ[R] Localization.Away (e i)) :=
+    CommAlgCat.hom_ext <| AlgHom.ext fun x ↦
+      (principalLocalizationMap_apply A (e i) x).trans (g.commutes x).symm
+  rw [hg, op_comp]
+  exact S.downward_closed (hS i) _
 
 end TauCeti.CommAlgCat
