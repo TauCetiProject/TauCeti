@@ -138,25 +138,6 @@ private theorem exists_contDiffAt_zeroOneCauchyRiemannExpChart (huU : ∀ x, u x
   obtain ⟨σ, hσ, hσ0, h₁, h₂⟩ := h
   exact ⟨σ, hσ, hσ0, h₁.mono fun ξ hξ h ↦ (hξ h).1, h₂⟩
 
-/-- Near `0`, the zeros of the `(0,1)`-part of the Cauchy–Riemann section are the smooth
-pseudoholomorphic curves. -/
-private theorem eventually_zeroOneCauchyRiemannExpChart_eq_zero_iff_isPseudoholomorphic
-    (huU : ∀ x, u x ∈ U) :
-    ∀ᶠ ξ in 𝓝 (0 : SobolevSection A volume p 1),
-      zeroOneCauchyRiemannExpChart u J A B cov hp hU hr ξ = 0 ↔
-        ContMDiff 𝓘(ℝ, ℂ) I' ∞ (expChart (A := A) (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff
-          (.of_finrank_lt hp) hU hr ξ) ∧
-        IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J
-          (expChart (A := A) (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff
-            (.of_finrank_lt hp) hU hr ξ) := by
-  filter_upwards [(isOpen_expChart_source (A := A) (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff
-      (.of_finrank_lt hp) hU hr).mem_nhds (zero_mem_expChart_source
-        (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff (.of_finrank_lt hp) hU hr huU),
-    eventually_zeroOneCauchyRiemannExpChart_eq_zero_iff (A := A) (B := B) u J cov hp hU hr huU]
-    with ξ hξ h
-  exact h.trans (cauchyRiemannExpChart_eq_zero_iff_contMDiff_and_isPseudoholomorphic
-    (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff J cov hp hU hr hξ)
-
 end Auxiliary
 
 variable (hp : (finrank ℝ ℂ : ℝ≥0∞) < p) (hpq : p ≤ q) (hq_top : q ≠ ⊤) {U : Set N} {r : ℝ}
@@ -211,10 +192,12 @@ theorem exists_contDiffAt_ofExponentLEL_eq_of_isPseudoholomorphic :
   obtain ⟨σ, hσ, hσ0, h₁, h₂⟩ := exists_contDiffAt_zeroOneCauchyRiemannExpChart (A := A) B cov hp
     hU hr huU hJ hpq hq_top
   refine ⟨σ, hσ, hσ0, ?_, ?_⟩
-  · filter_upwards [h₁, eventually_zeroOneCauchyRiemannExpChart_eq_zero_iff_isPseudoholomorphic B
-      cov hp hU hr huU] with ξ h hξ hs hJξ using h (hξ.2 ⟨hs, hJξ⟩)
-  · filter_upwards [h₂, eventually_zeroOneCauchyRiemannExpChart_eq_zero_iff_isPseudoholomorphic B
-      cov (hp.trans_le hpq) hU hr huU] with ξ h hξ hs hJξ using h (hξ.2 ⟨hs, hJξ⟩)
+  · filter_upwards [h₁,
+      eventually_zeroOneCauchyRiemannExpChart_eq_zero_iff_contMDiff_and_isPseudoholomorphic
+        (B := B) u J cov hp hU hr huU] with ξ h hξ hs hJξ using h (hξ.2 ⟨hs, hJξ⟩)
+  · filter_upwards [h₂,
+      eventually_zeroOneCauchyRiemannExpChart_eq_zero_iff_contMDiff_and_isPseudoholomorphic
+        (B := B) u J cov (hp.trans_le hpq) hU hr huU] with ξ h hξ hs hJξ using h (hξ.2 ⟨hs, hJξ⟩)
 
 /-- If `ξ` takes values in the pseudoholomorphic curves and converges to `0` in `W^{1,p}`, then it
 is eventually the composite with `σ` of its image in `W^{1,p}`. -/
