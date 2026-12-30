@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.CompressibleEuler.Solution
+public import TauCeti.Analysis.PDE.CompressibleEuler.Residual
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Symmetrizer
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -456,45 +456,19 @@ theorem quasilinearSystem_symbol {U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
   have hu : stateEquiv n U ∈ e.stateDomain n := by simpa using hU
   simp [quasilinearSystem, QuasilinearSystem.ofSymmetrizer_symbol (hu := hu)]
 
-/-- A linear map on spacetime is determined on spatial vectors by the basis vectors. -/
-private theorem map_zero_mk_eq_sum {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (A : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] F) (w : EuclideanSpace ℝ (Fin n)) :
-    A (0, w) = ∑ i, w i • A (0, EuclideanSpace.single i 1) := by
-  simpa [map_sum] using (congrArg (A.comp (ContinuousLinearMap.inr ℝ ℝ _))
-    ((EuclideanSpace.basisFun (Fin n) ℝ).sum_repr w)).symm
-
-/-- The vector `ρ⁻¹ Σᵢ (∂ᵢP) eᵢ`, with `∂ᵢP` the variations of the pressure along the spatial
-derivatives of a field, represents `ρ⁻¹` times the spatial derivative of the pressure. -/
-private theorem inner_sum_pressureVariation_smul {D : Set (ℝ × EuclideanSpace ℝ (Fin n))}
-    {U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
-    {q : ℝ × EuclideanSpace ℝ (Fin n)} (hq : UniqueDiffWithinAt ℝ D q)
-    (hU : DifferentiableWithinAt ℝ U D q) (hmem : ((U q).1, (U q).2.2) ∈ e.domain)
-    (w : EuclideanSpace ℝ (Fin n)) :
-    ⟪∑ i, (e.pressureVariation (U q)
-        (fderivWithin ℝ U D q (0, EuclideanSpace.single i 1)) / (U q).1) •
-          EuclideanSpace.single i (1 : ℝ), w⟫ =
-      ((U q).1)⁻¹ * fderivWithin ℝ (fun r ↦ e.pressure ((U r).1, (U r).2.2)) D q (0, w) := by
-  rw [map_zero_mk_eq_sum, sum_inner, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [fderivWithin_pressure_apply hq hU hmem, real_inner_smul_left,
-    EuclideanSpace.inner_single_left, map_one, one_mul, smul_eq_mul]
-  ring
-
 /-- The left side of the normal form `∂ₜU + Σᵢ Mⁱ(U) ∂ᵢU`, for the derivative `A` of a field with
-value `U`: its components are `Bρ + ρ div v`, `Bv + ρ⁻¹ ∇P` and `Bs`. -/
+value `U`, is the residual of the system in material form. -/
 private theorem normalForm_eq (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
     (A : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
     (stateEquiv n (A (1, 0))).ofLp + ∑ i, e.materialCoefficient i U *ᵥ
         (stateEquiv n (A (0, EuclideanSpace.single i 1))).ofLp =
-      (stateEquiv n ((A (1, U.2.1)).1 + U.1 * ∑ i, (A (0, EuclideanSpace.single i 1)).2.1 i,
-        (A (1, U.2.1)).2.1 + ∑ i, (e.pressureVariation U (A (0, EuclideanSpace.single i 1)) / U.1) •
-          EuclideanSpace.single i 1, (A (1, U.2.1)).2.2)).ofLp := by
+      (stateEquiv n (e.residual U A)).ofLp := by
   have hA : A (1, U.2.1) = A (1, 0) + ∑ i, U.2.1 i • A (0, EuclideanSpace.single i 1) := by
-    rw [← map_zero_mk_eq_sum, ← map_add]
+    rw [← apply_zero_mk_eq_sum, ← map_add]
     simp
   simp only [materialCoefficient_mulVec, ← WithLp.ofLp_sum, ← WithLp.ofLp_add, ← map_sum, ← map_add]
   congr 2
-  rw [hA]
+  rw [residual_apply, hA]
   refine Prod.ext ?_ (Prod.ext ?_ ?_)
   · simp only [Prod.fst_add, Prod.fst_sum, Prod.smul_fst, smul_eq_mul, Finset.sum_add_distrib,
       Finset.mul_sum, add_assoc]
@@ -520,16 +494,9 @@ private theorem normalForm_eq_zero_iff {D : Set (ℝ × EuclideanSpace ℝ (Fin 
   have hT (y : ℝ × EuclideanSpace ℝ (Fin n)) : fderivWithin ℝ (fun q ↦ stateEquiv n (U q)) D q y =
       stateEquiv n (fderivWithin ℝ U D q y) :=
     congr($((stateEquiv n).comp_fderivWithin (f := U) hq) y)
-  have hP := inner_sum_pressureVariation_smul hq hd hmem
   simp only [hT, normalForm_eq]
-  rw [WithLp.ofLp_eq_zero, ← map_zero (stateEquiv n),
-    (stateEquiv n).injective.eq_iff, Prod.ext_iff, Prod.ext_iff]
-  simp only [Prod.fst_zero, Prod.snd_zero]
-  refine and_congr ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩ (and_congr_left fun _ ↦ ?_)
-  rw [← sub_neg_eq_add, sub_eq_zero]
-  refine ⟨fun h w ↦ by rw [h, inner_neg_left, hP w, neg_mul],
-    fun h ↦ ext_inner_right ℝ fun w ↦ ?_⟩
-  rw [h w, inner_neg_left, hP w, neg_mul]
+  rw [WithLp.ofLp_eq_zero, map_eq_zero_iff _ (stateEquiv n).injective,
+    residual_fderivWithin_eq_zero_iff hq hd hmem]
 
 /-- The classical solutions of the symmetric hyperbolic Euler system are the `C¹` fields of
 admissible states solving the normal form `∂ₜU + Σᵢ Mⁱ(U) ∂ᵢU = 0`, derivatives taken within
