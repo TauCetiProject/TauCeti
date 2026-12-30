@@ -19,8 +19,9 @@ Let `a` be a family of scalar coordinates in `Lᵖ(μ)` with biorthogonal tests 
 `t` of indices, the truncation `f ↦ ∑ i ∈ t, a i ⊗ ∫ conj (b i) f` is a continuous linear map from
 `Lᵖ(μ; E)` into the closed span `firstChaos a E` of the coefficient sums,
 `TauCeti.BiorthogonalAt.truncation`. As an operator on `Lᵖ(μ; E)` it is the finite biorthogonal
-projection of the coordinates in `t` (`TauCeti.BiorthogonalAt.subtypeL_comp_truncation`). It keeps
-the terms `a i ⊗ x` with `i ∈ t` and deletes the others.
+projection of the coordinates in `t` (`TauCeti.BiorthogonalAt.subtypeL_comp_truncation`), and it has
+the same norm (`TauCeti.BiorthogonalAt.norm_truncation`). It keeps the terms `a i ⊗ x` with `i ∈ t`
+and deletes the others.
 
 If arbitrarily large truncations are bounded by one constant on the closed span, then they
 approximate each of its elements (`TauCeti.BiorthogonalAt.eventually_dist_truncation_lt`). The
@@ -74,6 +75,14 @@ theorem subtypeL_comp_truncation :
   ext1 f
   rw [comp_apply, Submodule.subtypeL_apply, truncation, coe_codRestrict_apply]
 
+/-- The truncation to `t` has the norm of the finite biorthogonal projection of the coordinates in
+`t`. -/
+theorem norm_truncation :
+    ‖h.truncation E t‖ = ‖(finiteBiorthogonalProjection (fun i : t ↦ h.coord i)
+      (fun i : t ↦ (h.memLp_right i).toLp (b i)) : Lp E p μ →L[𝕜] Lp E p μ)‖ := by
+  rw [← h.subtypeL_comp_truncation t]
+  exact ((firstChaos h.coord E).subtypeₗᵢ.norm_toContinuousLinearMap_comp).symm
+
 /-- The truncation is the sum of the terms `a i ⊗ ∫ conj (b i) f` for `i ∈ t`. -/
 theorem truncation_apply (f : Lp E p μ) :
     h.truncation E t f = ∑ i ∈ t, chaosTerm h.coord i (∫ ω, conj (b i ω) • f ω ∂μ) := by
@@ -84,6 +93,13 @@ theorem truncation_apply (f : Lp E p μ) :
   rw [coe_chaosTerm]
   congr 2
   exact integral_congr_ae ((h.memLp_right i).coeFn_toLp.mono fun ω hω ↦ by simp only [hω])
+
+/-- The truncation as an element of `Lᵖ(μ; E)`. -/
+theorem coe_truncation_apply (f : Lp E p μ) :
+    (h.truncation E t f : Lp E p μ) =
+      ∑ i ∈ t, (toSpanSingleton 𝕜 (∫ ω, conj (b i ω) • f ω ∂μ)).compLp (h.coord i) := by
+  rw [truncation_apply, Submodule.coe_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ coe_chaosTerm h.coord i _
 
 /-- A truncation keeps the terms with index in `t` and deletes the others. -/
 @[simp]

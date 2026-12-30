@@ -8,9 +8,11 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import TauCeti.Basic.Real.ConjExponents
+import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Integral.Basic
+import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 /-!
@@ -22,8 +24,9 @@ duality. The identities transfer to the `Lᵖ` classes of the coordinates and te
 (`TauCeti.BiorthogonalAt.integral_toLp_mul_conj`), the form used by finite biorthogonal
 projections.
 The classes of the coordinates are `TauCeti.BiorthogonalAt.coord`; they agree with the coordinates
-almost everywhere (`TauCeti.BiorthogonalAt.coeFn_coord`). For `x` in a Banach space, the test `bᵢ`
-recovers the coefficient of `aⱼ ⊗ x`
+almost everywhere (`TauCeti.BiorthogonalAt.coeFn_coord`). Tests common to two exponents are also
+tests at the exponents between them (`TauCeti.BiorthogonalAt.of_inv_eq`). For `x` in a Banach
+space, the test `bᵢ` recovers the coefficient of `aⱼ ⊗ x`
 (`TauCeti.BiorthogonalAt.integral_conj_smul_toSpanSingleton_compLp`).
 For one test `g` and finitely many functions `φᵢ` with `g φᵢ` integrable and `∫ g φᵢ = δᵢⱼ`, the
 integral of `g ∑ᵢ cᵢ φᵢ` is `cⱼ` (`TauCeti.integral_mul_sum_mul_of_biorthogonal`).
@@ -122,6 +125,19 @@ theorem BiorthogonalAt.coord_ae_eq_coord {a b b' : ι → Ω → 𝕜} {p q : �
     (h : BiorthogonalAt a b p μ) (h' : BiorthogonalAt a b' q μ) (i : ι) :
     h.coord i =ᵐ[μ] h'.coord i :=
   (h.coeFn_coord i).trans (h'.coeFn_coord i).symm
+
+/-- Coordinates with common biorthogonal tests at two exponents `p₀, p₁ ≥ 1` have the same tests at
+the interpolated exponent `1 / p = (1 - θ) / p₀ + θ / p₁`, `0 ≤ θ ≤ 1`. -/
+theorem BiorthogonalAt.of_inv_eq {a b : ι → Ω → 𝕜} {p₀ p₁ p : ℝ≥0∞} {θ : ℝ} {μ : Measure Ω}
+    (h₀ : BiorthogonalAt a b p₀ μ) (h₁ : BiorthogonalAt a b p₁ μ) (hp₀ : 1 ≤ p₀) (hp₁ : 1 ≤ p₁)
+    (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) :
+    BiorthogonalAt a b p μ where
+  memLp_left i := (h₀.memLp_left i).of_inv_eq (h₁.memLp_left i) hθ hp
+  memLp_right i := (h₀.memLp_right i).of_inv_eq (h₁.memLp_right i) hθ
+    (inv_conjExponent_eq_of_inv_eq hp₀ hp₁ hθ hp)
+  integral_mul_conj_self := h₀.integral_mul_conj_self
+  integral_mul_conj_of_ne := h₀.integral_mul_conj_of_ne
 
 /-- **Coefficient recovery.** If, for every `i` of finitely many, `g * φ i` is integrable with
 integral `1` for `i = j` and `0` otherwise, then `g * ∑ i, c i * φ i` has integral `c j`. -/
