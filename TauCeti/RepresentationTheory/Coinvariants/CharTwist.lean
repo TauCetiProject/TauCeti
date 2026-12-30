@@ -26,6 +26,8 @@ which `G` acts through `χ`.
 * `Representation.coinvariantsKer_charTwist_inv_le_iff_mapQ_eq_smul` and
   `Representation.isLeast_coinvariantsKer_charTwist_inv`: its universal property, in terms of the
   action of `G` on the quotients of `V`.
+* `Representation.IntertwiningMap.map_coinvariantsKer_charTwist_inv_of_surjective`: a surjective
+  intertwining map carries the coinvariant kernel of the twist onto that of the twisted target.
 -/
 
 public section
@@ -81,5 +83,31 @@ theorem isLeast_coinvariantsKer_charTwist_inv :
   ⟨⟨fun g _ hv ↦ apply_mem_of_charTwist_apply_mem (apply_mem_coinvariantsKer _) g hv,
     (coinvariantsKer_charTwist_inv_le_iff_mapQ_eq_smul _).1 le_rfl⟩,
     fun _ ⟨hB, h⟩ ↦ (coinvariantsKer_charTwist_inv_le_iff_mapQ_eq_smul hB).2 h⟩
+
+namespace IntertwiningMap
+
+variable {W : Type*} [AddCommGroup W] [Module k W] {σ : Representation k G W}
+
+/-- An intertwining map `ρ → σ` carries the coinvariant kernel of the twist of `ρ` by `χ⁻¹` into
+that of the twist of `σ`. -/
+theorem map_coinvariantsKer_charTwist_inv_le (f : IntertwiningMap ρ σ) :
+    (Coinvariants.ker (charTwist χ⁻¹ ρ)).map f.toLinearMap ≤
+      Coinvariants.ker (charTwist χ⁻¹ σ) := by
+  rw [Submodule.map_le_iff_le_comap, coinvariantsKer_charTwist_inv_le_iff]
+  intro g v
+  simpa [f.isIntertwining] using apply_sub_smul_mem_coinvariantsKer_charTwist_inv g (f v)
+
+/-- A surjective intertwining map `ρ → σ` carries the coinvariant kernel of the twist of `ρ` by
+`χ⁻¹` onto that of the twist of `σ`. -/
+theorem map_coinvariantsKer_charTwist_inv_of_surjective (f : IntertwiningMap ρ σ)
+    (hf : Function.Surjective f) :
+    (Coinvariants.ker (charTwist χ⁻¹ ρ)).map f.toLinearMap =
+      Coinvariants.ker (charTwist χ⁻¹ σ) := by
+  refine le_antisymm f.map_coinvariantsKer_charTwist_inv_le
+    (coinvariantsKer_charTwist_inv_le_iff.2 fun g w ↦ ?_)
+  obtain ⟨v, rfl⟩ := hf w
+  exact ⟨_, apply_sub_smul_mem_coinvariantsKer_charTwist_inv g v, by simp [f.isIntertwining]⟩
+
+end IntertwiningMap
 
 end Representation

@@ -15,8 +15,8 @@ Square matrices `p` and `q` over a commutative semiring with the strong rank con
 `p q = q` and `q p = p` have the same rank (`Matrix.rank_eq_of_mul_eq_of_mul_eq`). For
 idempotents these equations say that `p` and `q` have the same image.
 
-Over a field, the rank of the coordinate projector `diagonal (s.indicator 1)` is the number of
-indices in `s` (`Matrix.rank_diagonal_indicator_one`), and every `k` with `0 < k < card ι` is the
+The rank of the coordinate projector `diagonal (s.indicator 1)` is the number of indices in `s`
+(`Matrix.rank_diagonal_indicator_one`). Over a field, every `k` with `0 < k < card ι` is the
 rank of the coordinate projector of a non-empty proper set of indices
 (`Matrix.exists_rank_diagonal_indicator_eq`).
 
@@ -49,13 +49,30 @@ theorem rank_eq_of_mul_eq_of_mul_eq {n R : Type*} [Fintype n] [CommSemiring R]
 
 /-- The rank of the coordinate projector `diagonal (s.indicator 1)` is the number of indices
 in `s`. -/
-theorem rank_diagonal_indicator_one {K ι : Type*} [Field K] [Finite ι] [DecidableEq ι]
-    (s : Set ι) [Fintype s] :
+theorem rank_diagonal_indicator_one {K ι : Type*} [CommSemiring K]
+    [StrongRankCondition K] [Finite ι] [DecidableEq ι] (s : Set ι) [Fintype s] :
     (diagonal (s.indicator 1) : Matrix ι ι K).rank = Fintype.card s := by
   classical
   have := Fintype.ofFinite ι
-  rw [rank_diagonal]
-  exact Fintype.card_congr (Equiv.subtypeEquivRight fun i ↦ by simp)
+  -- the projector is `P * Pᵀ`, where the columns of `P` are the basis vectors with index in `s`
+  let P : Matrix ι s K := of fun i j ↦ if i = j then 1 else 0
+  have h₁ : (diagonal (s.indicator 1) : Matrix ι ι K) = P * Pᵀ := by
+    ext i j
+    by_cases hi : i ∈ s
+    · rw [Matrix.mul_apply, Finset.sum_eq_single ⟨i, hi⟩ (fun a _ ha ↦ ?_) (by simp)]
+      · simp [P, diagonal_apply, hi, eq_comm]
+      · simp [P, show i ≠ a from fun h ↦ ha (Subtype.ext h.symm)]
+    · have (a : s) : i ≠ a := fun h ↦ hi (h ▸ a.property)
+      simp [P, Matrix.mul_apply, diagonal_apply, hi, this]
+  have h₂ : Pᵀ * P = 1 := by
+    ext i j
+    rw [Matrix.mul_apply, Matrix.one_apply, Finset.sum_eq_single (i : ι)] <;>
+      simp +contextual [P, Subtype.ext_iff]
+  refine le_antisymm (h₁ ▸ (rank_mul_le_left _ _).trans (rank_le_card_width P)) ?_
+  calc Fintype.card s = (Pᵀ * (P * Pᵀ) * P).rank := by
+        rw [← Matrix.mul_assoc, h₂, Matrix.one_mul, h₂, rank_one]
+    _ ≤ (P * Pᵀ).rank := (rank_mul_le_left _ _).trans (rank_mul_le_right _ _)
+    _ = _ := by rw [h₁]
 
 /-- For `0 < k < card ι` there is a non-empty proper set `s` of indices whose coordinate projector
 `diagonal (s.indicator 1)` has rank `k`. -/
