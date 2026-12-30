@@ -199,13 +199,6 @@ private theorem canAdvance_eq_of_eqOn {l₁ l₂ : List ℕ} {e s k : ℕ}
     canAdvance l₁ e s k = canAdvance l₂ e s k :=
   canAdvance_congr fun _ _ => evalBit_eq_of_eqOn h
 
-private theorem canAdvance_zero (l : List ℕ) (e k : ℕ) : canAdvance l e 0 k = false := by
-  simp only [canAdvance, evalBit, Code.evalBit_zero, Option.isSome_none, Bool.false_and,
-    List.all_eq_false, List.mem_range, Nat.lt_succ_iff]
-  exact ⟨0, Nat.zero_le k, fun h => by
-    have := List.all_eq_true.1 h 0 (List.mem_range.2 (Nat.zero_lt_succ k))
-    exact Bool.false_ne_true this⟩
-
 private theorem canAdvance_eq_true_iff {l : List ℕ} {e s k : ℕ} :
     canAdvance l e s k = true ↔
       (∀ i ≤ k, ∀ j ≤ k, (evalBit l e s i j).isSome = true) ∧
@@ -348,9 +341,8 @@ theorem leBool_eq_of_eqOn {l₁ l₂ : List ℕ} {e a b : ℕ}
 /-- On the diagonal, `leBool` coincides with `memBool`. -/
 @[simp]
 theorem leBool_self (l : List ℕ) (e a : ℕ) : leBool l e a a = memBool l e a := by
-  simp only [leBool, memBool, max_self, Bool.and_self]
-  cases canAdvance l e a (frontier l e a) <;>
-    cases (evalBit l e a (frontier l e a) (frontier l e a) == some true) <;> rfl
+  simp only [leBool, max_self, Bool.and_self]
+  simp only [memBool, Bool.and_assoc, Bool.and_self]
 
 /-! ### The indexed linear order `L_e^Y` -/
 
@@ -427,7 +419,7 @@ theorem mem_domain_of_lt_right (h : lt Y e a b) : b ∈ domain Y e :=
 /-- Stage `0` never enters `domain Y e`. -/
 @[simp]
 theorem zero_notMem_domain : 0 ∉ domain Y e := by
-  simp [domain, memBool, canAdvance_zero]
+  simp [domain, memBool, evalBit]
 
 private theorem canAdvance_of_mem_domain {k s : ℕ} (hsk : s ≤ k) (hs : s ∈ domain Y e) :
     let l := (List.range k).map (Y.indicator (1 : ℕ → ℕ))
