@@ -164,18 +164,16 @@ theorem distribMulActionComplex_smul (g : G) (w : ℂ) :
 -- types name; they provide no action.
 instance smulCommClass_distribMulActionComplex :
     letI := χ.distribMulActionComplex; SMulCommClass G ℂ ℂ :=
-  letI := χ.distribMulActionComplex
-  ⟨fun g c w ↦ mul_left_comm (χ g : ℂ) c w⟩
+  SMul.comp.smulCommClass (Circle.coeHom.comp (χ : G →* Circle))
 
 instance smulCommClass_real_distribMulActionComplex :
     letI := χ.distribMulActionComplex; SMulCommClass G ℝ ℂ :=
-  letI := χ.distribMulActionComplex
-  ⟨fun g c w ↦ mul_smul_comm c (χ g : ℂ) w⟩
+  SMul.comp.smulCommClass (Circle.coeHom.comp (χ : G →* Circle))
 
 instance continuousSMul_distribMulActionComplex :
     letI := χ.distribMulActionComplex; ContinuousSMul G ℂ :=
-  letI := χ.distribMulActionComplex
-  ⟨(continuous_subtypeVal.comp ((map_continuous χ).comp continuous_fst)).mul continuous_snd⟩
+  MulAction.continuousSMul_compHom (f := Circle.coeHom.comp (χ : G →* Circle))
+    (continuous_subtypeVal.comp (map_continuous χ))
 
 /-- `G` acts on `ℂ` through `χ` by isometries. -/
 instance isIsometricSMul_distribMulActionComplex :

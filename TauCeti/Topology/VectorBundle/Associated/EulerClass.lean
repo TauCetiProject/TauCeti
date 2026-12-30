@@ -11,6 +11,7 @@ public import TauCeti.Topology.VectorBundle.Associated.Circle.Character
 public import TauCeti.Topology.VectorBundle.Associated.LinearMap
 public import TauCeti.Topology.VectorBundle.Associated.Prod
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.Whitney
+import TauCeti.Topology.FiberBundle.Associated.Section
 import TauCeti.Topology.VectorBundle.Orientation.Complex.FiberwiseEquiv
 
 /-!
@@ -55,9 +56,11 @@ associated with the diagonal representation `ℂ_{χ₀} × ⋯ × ℂ_{χ_r}` o
 `e(P ×_G (ℂ_{χ₀} × ⋯ × ℂ_{χ_r})) = c₁(P ×_{χ₀} ℂ) ⌣ ⋯ ⌣ c₁(P ×_{χ_r} ℂ)`,
 
 the iterated cup product `TopCat.degreeTwoCupMultilinear` of the first Chern classes of its lines
-(`TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_line`). In particular it vanishes as
-soon as one of the characters is trivial
-(`TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_line_eq_zero`). When `G` is a torus
+(`TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_line`). It vanishes when `G` acts
+trivially on one of the lines, whatever the other factors are
+(`TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_line_eq_zero`), because a nonzero
+fixed vector gives a nowhere vanishing section
+(`TauCeti.complexEulerClass_associatedBundle_eq_zero_of_mem_fixedPoints`). When `G` is a torus
 and `P` a finite stage `ETₙ → BTₙ` of its universal bundle, `P ×_G V` is the Borel construction of
 the representation `V` over a point, and this is the equivariant Euler class of `V` as the product
 of its weights; see `TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.EulerClass`.
@@ -70,6 +73,8 @@ of its weights; see `TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.EulerCla
   bundles with the same Euler class.
 * `TauCeti.complexEulerClass_associatedBundle_prod`: the Euler class of the bundle associated with
   a direct sum of representations is the cup product of the Euler classes of the summands.
+* `TauCeti.complexEulerClass_associatedBundle_eq_zero_of_mem_fixedPoints`: the Euler class vanishes
+  when the representation has a nonzero fixed vector.
 * `TauCeti.PrincipalBundle.complexEulerClass_characterLineBundle`: the Euler class of
   the line of a character is the first Chern class of that line.
 * `TauCeti.PrincipalBundle.lineFirstChernClass_eq_characterFirstChernClass`: a line on which the
@@ -78,8 +83,8 @@ of its weights; see `TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.EulerCla
   weight line of a character multiplies the Euler class by the first Chern class of its line.
 * `TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_line`: the Euler class
   of a sum of weight lines is the iterated cup product of the first Chern classes of the lines.
-* `TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_line_eq_zero`: it
-  vanishes when one of the characters is trivial.
+* `TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_line_eq_zero`: a
+  product of representations with a trivial line as a factor has Euler class zero.
 
 ## References
 
@@ -184,6 +189,23 @@ theorem complexEulerClass_associatedBundle_prod (hV₁ : finrank ℂ V₁ = r₁
 
 end Prod
 
+/-- **A nonzero fixed vector kills the Euler class.** If a complex representation `V` of `G` has a
+nonzero vector `v` fixed by `G`, then `b ↦ [p, v]` is a nowhere vanishing section of `P ×_G V`, so
+the Euler class of `P ×_G V` is zero. -/
+theorem complexEulerClass_associatedBundle_eq_zero_of_mem_fixedPoints {V : Type}
+    [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V] [NormedSpace ℝ V]
+    [IsScalarTower ℝ ℂ V] [DistribMulAction G V] [SMulCommClass G ℂ V] [ContinuousSMul G V] {r : ℕ}
+    {v : V} (hv : v ∈ MulAction.fixedPoints G V) (hv₀ : v ≠ 0) (hV : finrank ℂ V = r + 1) :
+    complexEulerClass V (AssociatedBundle G P V) hV = 0 := by
+  refine complexEulerClass_eq_zero_of_forall_ne_zero V (AssociatedBundle G P V) hV
+    (s := AssociatedBundle.fixedPointSection ⟨v, hv⟩) ?_ fun b ↦ ?_
+  · refine continuous_iff_continuousAt.2 fun x ↦ (FiberBundle.continuousAt_totalSpace V _).2
+      ⟨continuousAt_id, (continuousAt_const (y := v)).congr ?_⟩
+    exact (AssociatedBundle.eventually_trivializationAt_fixedPointSection_snd ⟨v, hv⟩ x).mono
+      fun _ h ↦ h.symm
+  · obtain ⟨p⟩ := nonempty_fiber_of_nonempty G P b
+    rwa [AssociatedBundle.fixedPointSection_apply _ p, Ne, AssociatedBundle.mk_eq_zero_iff]
+
 namespace PrincipalBundle
 
 /-- **The Euler class of the line of a character is its first Chern class**: for a continuous
@@ -268,20 +290,22 @@ theorem complexEulerClass_associatedBundle_pi_line :
     exact congrArg _ (complexEulerClass_associatedBundle_pi_line (fun j ↦ χ j.succ)
       (fun j ↦ hL j.succ) (fun j ↦ hsmul j.succ) hr)
 
-/-- **A trivial weight line kills the Euler class.** If `G` acts trivially on one of the lines
-`L₀, …, L_r`, on which it acts through characters, then the bundle associated with
-`L₀ × ⋯ × L_r` has Euler class zero. -/
-theorem complexEulerClass_associatedBundle_pi_line_eq_zero {r : ℕ} {L : Fin (r + 1) → Type}
+/-- **A trivial line kills the Euler class.** If `G` acts trivially on a complex line `L j`, then
+the bundle associated with a finite product of representations that has `L j` as a factor has Euler
+class zero. -/
+theorem complexEulerClass_associatedBundle_pi_line_eq_zero {κ : Type} [Fintype κ] {L : κ → Type}
     [∀ j, NormedAddCommGroup (L j)] [∀ j, NormedSpace ℂ (L j)] [∀ j, FiniteDimensional ℂ (L j)]
     [∀ j, NormedSpace ℝ (L j)] [∀ j, IsScalarTower ℝ ℂ (L j)] [∀ j, DistribMulAction G (L j)]
-    [∀ j, SMulCommClass G ℂ (L j)] [∀ j, ContinuousSMul G (L j)]
-    (χ : Fin (r + 1) → G →ₜ* Circle) (hL : ∀ j, finrank ℂ (L j) = 1)
-    (hsmul : ∀ j (g : G) (v : L j), g • v = χ j g • v) {j : Fin (r + 1)} (hj : χ j = 1)
-    (h : finrank ℂ ((j : Fin (r + 1)) → L j) = r + 1) :
-    complexEulerClass ((j : Fin (r + 1)) → L j)
-      (AssociatedBundle G P ((j : Fin (r + 1)) → L j)) h = 0 := by
-  rw [complexEulerClass_associatedBundle_pi_line P χ hL hsmul]
-  exact MultilinearMap.map_coord_zero _ j (by rw [hj, characterFirstChernClass_one])
+    [∀ j, SMulCommClass G ℂ (L j)] [∀ j, ContinuousSMul G (L j)] {j : κ}
+    (hL : finrank ℂ (L j) = 1) (hj : ∀ (g : G) (v : L j), g • v = v)
+    (h : finrank ℂ ((j : κ) → L j) = r + 1) :
+    complexEulerClass ((j : κ) → L j) (AssociatedBundle G P ((j : κ) → L j)) h = 0 := by
+  classical
+  have := Module.nontrivial_of_finrank_eq_succ hL
+  obtain ⟨w, hw⟩ := exists_ne (0 : L j)
+  refine complexEulerClass_associatedBundle_eq_zero_of_mem_fixedPoints P
+    (v := Pi.single j w) (fun g ↦ ?_) (by simpa using hw) h
+  rw [← Pi.single_smul, hj]
 
 end PrincipalBundle
 

@@ -82,15 +82,12 @@ theorem complexEulerClass_associatedBundle_eq_degreeTwoCupMultilinear_of_basis
   -- acts through `χⱼ`.
   let act (j : Fin (r + 1)) : DistribMulAction G ℂ := (χ j).distribMulActionComplex
   let _ : DistribMulAction G (Fin (r + 1) → ℂ) := @Pi.distribMulAction _ (fun _ ↦ ℂ) G _ _ act
-  have hact (g : G) (v : Fin (r + 1) → ℂ) (j : Fin (r + 1)) : (g • v) j = χ j g * v j :=
-    (χ j).distribMulActionComplex_smul g (v j)
   have : SMulCommClass G ℂ (Fin (r + 1) → ℂ) :=
-    ⟨fun g c v ↦ funext fun j ↦ by simp only [hact, Pi.smul_apply, smul_eq_mul, mul_left_comm]⟩
-  have : ContinuousSMul G (Fin (r + 1) → ℂ) := ⟨by
-    refine continuous_pi fun j ↦ ?_
-    simp only [hact]
-    exact (continuous_subtypeVal.comp ((map_continuous (χ j)).comp continuous_fst)).mul
-      ((continuous_apply j).comp continuous_snd)⟩
+    @Pi.smulCommClass _ _ _ (fun _ ↦ ℂ) (fun j ↦ (act j).toSMul) _
+      fun j ↦ (χ j).smulCommClass_distribMulActionComplex
+  have : ContinuousSMul G (Fin (r + 1) → ℂ) :=
+    @instContinuousSMulForall _ _ _ (fun _ ↦ ℂ) _ (fun j ↦ (act j).toSMul)
+      fun j ↦ (χ j).continuousSMul_distribMulActionComplex
   let L : V ≃L[ℂ] (Fin (r + 1) → ℂ) := b.equivFun.toContinuousLinearEquiv
   have hL (g : G) (v : V) : L (g • v) = g • L v := by
     funext j

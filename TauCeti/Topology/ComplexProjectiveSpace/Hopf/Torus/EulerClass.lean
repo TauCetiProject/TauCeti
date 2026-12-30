@@ -77,8 +77,8 @@ the pullback of the Euler class on the next one
   `(∑ᵢ aᵢ uᵢ) ⌣ (∑ᵢ bᵢ uᵢ)`.
 * `TauCeti.ComplexProjectiveSpace.complexEulerClass_torusModel_pi_line`: the diagonal
   representation with weights `a⁰, …, aʳ` has Euler class `∏ⱼ (∑ᵢ aʲᵢ uᵢ)`.
-* `TauCeti.ComplexProjectiveSpace.complexEulerClass_torusModel_pi_line_eq_zero`: it
-  vanishes when one of the weights is zero.
+* `TauCeti.ComplexProjectiveSpace.complexEulerClass_torusModel_pi_line_eq_zero`: a
+  product of representations with a line of weight zero as a factor has Euler class zero.
 * `TauCeti.ComplexProjectiveSpace.complexEulerClass_torusModel_eq_degreeTwoCupMultilinear_of_basis`:
   a representation with a weight basis of weights `a⁰, …, aʳ` has Euler class `∏ⱼ (∑ᵢ aʲᵢ uᵢ)`.
 * `TauCeti.ComplexProjectiveSpace.exists_complexEulerClass_torusModel_eq_degreeTwoCupMultilinear`:
@@ -272,23 +272,21 @@ theorem complexEulerClass_torusModel_pi_line [Fintype ι] {r : ℕ} {L : Fin (r 
   rw [PrincipalBundle.complexEulerClass_associatedBundle_pi_line _ _ hL hsmul]
   simp only [characterFirstChernClass_torusModel_prod_zpow]
 
-/-- **A zero weight kills the equivariant Euler class.** On the finite torus model, let the torus
-act on complex lines `L₀, …, L_r` with weights `a⁰, …, aʳ`. If one of the weights is zero, so that
-the torus acts trivially on that line, the Euler class of `L₀ × ⋯ × L_r` vanishes. -/
-theorem complexEulerClass_torusModel_pi_line_eq_zero [Fintype ι] {r : ℕ} {L : Fin (r + 1) → Type}
+/-- **A zero weight kills the equivariant Euler class.** On the finite torus model, let `L j` be a
+complex line of weight zero, that is, on which the torus acts trivially. A finite product of
+representations that has `L j` as a factor has Euler class zero. -/
+theorem complexEulerClass_torusModel_pi_line_eq_zero [Finite ι] {κ : Type} [Fintype κ]
+    {L : κ → Type} {r : ℕ}
     [∀ j, NormedAddCommGroup (L j)] [∀ j, NormedSpace ℂ (L j)] [∀ j, FiniteDimensional ℂ (L j)]
     [∀ j, NormedSpace ℝ (L j)] [∀ j, IsScalarTower ℝ ℂ (L j)]
     [∀ j, DistribMulAction (ι → sphere (0 : ℂ) 1) (L j)]
     [∀ j, SMulCommClass (ι → sphere (0 : ℂ) 1) ℂ (L j)]
-    [∀ j, ContinuousSMul (ι → sphere (0 : ℂ) 1) (L j)] (a : Fin (r + 1) → ι → ℤ)
-    (hL : ∀ j, finrank ℂ (L j) = 1)
-    (hsmul : ∀ j (t : ι → sphere (0 : ℂ) 1) (v : L j),
-      t • v = (∏ i, torusCoordinate i ^ a j i) t • v)
-    {j : Fin (r + 1)} (hj : a j = 0) (h : finrank ℂ ((j : Fin (r + 1)) → L j) = r + 1) :
-    complexEulerClass ((j : Fin (r + 1)) → L j)
+    [∀ j, ContinuousSMul (ι → sphere (0 : ℂ) 1) (L j)] {j : κ} (hL : finrank ℂ (L j) = 1)
+    (hj : ∀ (t : ι → sphere (0 : ℂ) 1) (v : L j), t • v = v)
+    (h : finrank ℂ ((j : κ) → L j) = r + 1) :
+    complexEulerClass ((j : κ) → L j)
         (AssociatedBundle (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n))
-          ((j : Fin (r + 1)) → L j)) h = 0 :=
-  PrincipalBundle.complexEulerClass_associatedBundle_pi_line_eq_zero _ _ hL hsmul (j := j)
-    (by simp [hj]) h
+          ((j : κ) → L j)) h = 0 :=
+  PrincipalBundle.complexEulerClass_associatedBundle_pi_line_eq_zero _ hL hj h
 
 end TauCeti.ComplexProjectiveSpace
