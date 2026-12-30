@@ -334,15 +334,10 @@ theorem pullbackDetIsoDeterminant_naturality (f : X ⟶ Y) {E F : FiniteLocallyF
   -- The underlying module of `pullbackFixedRank f E hE` is by definition the module pullback of
   -- `E`, as is that of `(pullback f).obj E`, so all transports are identities.
   have hφ : (pullback f).map φ ≫ eqToHom (pullbackFixedRank_obj f F hF).symm =
-      eqToHom (pullbackFixedRank_obj f E hE).symm ≫
-        ObjectProperty.homMk (X := (pullbackFixedRank f E hE).obj)
-          (Y := (pullbackFixedRank f F hF).obj) ((Scheme.Modules.pullback f).map φ.hom) := by
+      eqToHom (pullbackFixedRank_obj f E hE).symm ≫ (pullbackFixedRankMap f φ hE hF).hom := by
     ext1
-    rfl
-  -- What remains differs only by unfolding `pullbackFixedRankMap` and by
-  -- `(ObjectProperty.homMk g).hom = g`.
-  rw [hφ]
-  rfl
+    exact (pullbackFixedRankMap_hom_hom f φ hE hF).symm
+  simp only [hφ]
 
 /-- `pullbackDetIsoDeterminant_naturality` for an isomorphism `e : E ≅ F`, as an equality of
 isomorphisms: the identifications `f^* (det E) ≅ ⋀ʳ (f^* E)` and `f^* (det F) ≅ ⋀ʳ (f^* F)` carry

@@ -271,15 +271,25 @@ private theorem restrictDetShortExactIso_naturality (h₁ : (ShortComplex.mk f�
       (pullbackDetIsoDeterminant U.ι F₁ hF₁).inv ≫
         (InvertibleSheaf.pullback U.ι).map (detCongr eF).hom := by
     rw [Iso.comp_inv_eq, Category.assoc, sF, Iso.inv_hom_id_assoc]
+  -- On modules, the restricted isomorphisms are the pullbacks of the given ones.
+  have hpull {A B : FiniteLocallyFreeSheaf X} (e : A ≅ B) {r : ℕ}
+      (hA : ∀ x : U.toScheme, A.rank (U.ι x) = r) (hB : ∀ x : U.toScheme, B.rank (U.ι x) = r) :
+      (pullbackFixedRankIso U.ι e hA hB).hom.hom.hom =
+        (Scheme.Modules.pullback U.ι).map e.hom.hom := by
+    rw [pullbackFixedRankIso_hom, pullbackFixedRankMap_hom_hom]
   have s₂ := determinantShortExactIso_naturality (h₁.map_of_exact (Scheme.Modules.pullback U.ι))
     (h₂.map_of_exact (Scheme.Modules.pullback U.ι))
     (pullbackFixedRankIso U.ι eE (fun x ↦ ha₁ _ x.property) (fun x ↦ ha₂ _ x.property))
     (pullbackFixedRankIso U.ι eF hF₁ hF₂)
     (pullbackFixedRankIso U.ι eG (fun x ↦ hb₁ _ x.property) (fun x ↦ hb₂ _ x.property))
-    (((Scheme.Modules.pullback U.ι).map_comp _ _).symm.trans
-      ((congrArg _ h₁₂).trans ((Scheme.Modules.pullback U.ι).map_comp _ _)))
-    (((Scheme.Modules.pullback U.ι).map_comp _ _).symm.trans
-      ((congrArg _ h₂₃).trans ((Scheme.Modules.pullback U.ι).map_comp _ _)))
+    ((congrArg (· ≫ _) (hpull eE _ _)).trans <|
+      ((Scheme.Modules.pullback U.ι).map_comp _ _).symm.trans <| (congrArg _ h₁₂).trans <|
+        ((Scheme.Modules.pullback U.ι).map_comp _ _).trans
+          (congrArg (_ ≫ ·) (hpull eF _ _).symm))
+    ((congrArg (· ≫ _) (hpull eF _ _)).trans <|
+      ((Scheme.Modules.pullback U.ι).map_comp _ _).symm.trans <| (congrArg _ h₂₃).trans <|
+        ((Scheme.Modules.pullback U.ι).map_comp _ _).trans
+          (congrArg (_ ≫ ·) (hpull eG _ _).symm))
   -- Transports through the two tensor factors commute with each other and compose.
   rw [restrictDetShortExactIso_hom, restrictDetShortExactIso_hom, Functor.map_comp,
     Category.assoc, InvertibleSheaf.pullbackTensorProductIso_hom_naturality_right_assoc,
