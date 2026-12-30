@@ -15,7 +15,6 @@ import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Symmetric
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.EntriesAndInv
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection.Conjugation
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
 # Gelfand's trick and the support of Hecke functions for `GL_n` over a valuation subring
@@ -178,10 +177,13 @@ private theorem inv_apply_mul_apply_mem_of_apply_ne_zero_of_ne {A F : Type*} [Co
     rw [TauCeti.transvectionUnit_add, ← TauCeti.transvectionUnit_inv]
     simp [mul_assoc]
   rw [hprod] at hmem
-  have hentry := (O.mem_range_map_algebraMap_iff.1 hmem).1 a b
-  rw [TauCeti.coe_inv_mul_transvectionUnit_mul_apply, mul_right_comm] at hentry
+  obtain ⟨B, hB⟩ := hmem
+  have hentry := GeneralLinearGroup.map_apply (algebraMap O F) a b B
+  rw [hB, TauCeti.coe_inv_mul_transvectionUnit_mul_apply, mul_right_comm,
+    O.algebraMap_apply] at hentry
   have hone : (1 : Matrix n n F) a b ∈ O := one_mem (O.toSubring.matrix (n := n)) a b
-  replace hentry := (O.valuation_le_one_iff _).2 ((add_mem_cancel_left hone).1 hentry)
+  replace hentry := (O.valuation_le_one_iff _).2
+    ((add_mem_cancel_left hone).1 (hentry ▸ (B a b).property))
   rwa [map_mul, (O.valuation_eq_one_iff _).1 hd, mul_one, O.valuation_le_one_iff] at hentry
 
 /-- **The support of a Hecke function over an infinite residue field.** Let `f` be a Hecke function
