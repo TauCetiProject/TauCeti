@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
-public import Mathlib.Analysis.Complex.LocallyUniformLimit
-public import Mathlib.Analysis.Normed.Group.Tannery
-public import Mathlib.Analysis.PSeries
-public import TauCeti.Dynamics.AbelEquation
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Dynamics.Holomorphic.Local.Flower
-public import TauCeti.Dynamics.Holomorphic.Local.TangentToIdentity
+import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
+import Mathlib.Analysis.Complex.LocallyUniformLimit
+import Mathlib.Analysis.Normed.Group.Tannery
+import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Complex.HalfPlane.Deriv
 import TauCeti.Analysis.ODE.Gronwall.Discrete
+import TauCeti.Dynamics.AbelEquation
 import TauCeti.Order.Iterate
 
 /-!
@@ -339,16 +339,14 @@ private lemma exists_pos_forall_petalCoord (hn : n ≠ 0) (ha : a ≠ 0) (hg : A
     (hga : (fun z => g z - (z + a * z ^ (n + 1))) =o[𝓝 0] fun z => z ^ (n + 1)) :
     ∃ ρ > 0, ∃ C > 0, ∀ z : ℂ, z ≠ 0 → ‖z‖ < ρ → DifferentiableAt ℂ g z ∧ g z ≠ 0 ∧
       ‖petalCoord n a (g z) - petalCoord n a z - 1‖ ≤ C * ‖z‖ := by
-  obtain ⟨C, hC0, hCE⟩ := (isBigO_inv_sub_inv_sub_one_of_isBigO_sub_add_mul_pow
+  obtain ⟨C, hC0, hCE⟩ := (isBigO_petalCoord_sub_petalCoord_sub_one_of_isBigO_sub_add_mul_pow
     (Nat.cast_ne_zero.2 hn) ha (hg.isBigO_sub_add_mul_pow_of_isLittleO hga)).exists_pos
   have hloc : ∀ᶠ z in 𝓝[≠] 0, DifferentiableAt ℂ g z ∧ g z ≠ 0 ∧
       ‖petalCoord n a (g z) - petalCoord n a z - 1‖ ≤ C * ‖z‖ := by
     filter_upwards [nhdsWithin_le_nhds hg.eventually_analyticAt,
       (tendsto_div_self_of_isLittleO_sub_add_mul_pow hn hga).eventually_ne one_ne_zero,
       hCE.bound] with z hza hqz hzE
-    exact ⟨hza.differentiableAt, fun h => hqz (by simp [h]), by
-      rw [petalCoord_def, petalCoord_def]
-      exact hzE⟩
+    exact ⟨hza.differentiableAt, fun h => hqz (by simp [h]), hzE⟩
   obtain ⟨ρ, hρ, hρloc⟩ := Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1 hloc)
   exact ⟨ρ, hρ, C, hC0, fun z hz hzρ => hρloc (by rwa [dist_zero_right]) hz⟩
 

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import TauCeti.Dynamics.Holomorphic.Local.Petal
+public import TauCeti.Dynamics.Holomorphic.Local.TangentToIdentity
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.Analysis.Normed.Module.Convex
@@ -18,7 +19,6 @@ import TauCeti.Analysis.Complex.RootsOfUnity.TwistedRoot
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
-import TauCeti.Dynamics.Holomorphic.Local.TangentToIdentity
 
 /-!
 # The Leau–Fatou flower
@@ -38,9 +38,9 @@ has both.
 ## Main definitions
 
 * `TauCeti.flowerPetal n c R`: an explicit petal of order `n` around the vector `c`.
-* `TauCeti.petalCoord n a`: the coordinate `w = -1 / (n a z ^ n)` in which a germ
-  `z + a z ^ (n + 1) + ⋯` is close to the translation by `1`.
-* `TauCeti.petalInv n c`: its inverse on the petals around `c`.
+* `TauCeti.petalInv n c`: the inverse, on the petals around `c`, of the coordinate
+  `TauCeti.petalCoord n a`, `w = -1 / (n a z ^ n)`, in which a germ `z + a z ^ (n + 1) + ⋯` is close
+  to the translation by `1`.
 
 ## Main results
 
@@ -263,25 +263,6 @@ section Coordinate
 
 variable {a w z : ℂ}
 
-/-- The coordinate `w = -1 / (n a z ^ n)` near `0`, in which a germ `z + a z ^ (n + 1) + ⋯` is close
-to the translation by `1`. If `n a c ^ n = -1`, it is `(c / z) ^ n`, the coordinate `1 / t` of the
-definition of `flowerPetal n c R`. -/
-def petalCoord (n : ℕ) (a z : ℂ) : ℂ := (-(n * a * z ^ n))⁻¹
-
-/-- The defining formula of `TauCeti.petalCoord`. -/
-theorem petalCoord_def (n : ℕ) (a z : ℂ) : petalCoord n a z = (-(n * a * z ^ n))⁻¹ := by
-  rw [petalCoord]
-
-/-- The coordinate `TauCeti.petalCoord` takes the value `0` at `0`. -/
-@[simp]
-theorem petalCoord_zero (n : ℕ) (a : ℂ) : petalCoord n a 0 = 0 := by
-  rcases eq_or_ne n 0 with rfl | hn <;> simp [petalCoord, *]
-
-/-- The coordinate `TauCeti.petalCoord n a` vanishes only at `0`, unless `n = 0` or `a = 0`. -/
-@[simp]
-theorem petalCoord_eq_zero_iff : petalCoord n a z = 0 ↔ n = 0 ∨ a = 0 ∨ z = 0 := by
-  rcases eq_or_ne n 0 with rfl | hn <;> simp [petalCoord, or_comm, *]
-
 /-- The inverse `w ↦ c w ^ (-1 / n)` of `TauCeti.petalCoord` on the petals around `c`, for
 `n a c ^ n = -1`. -/
 def petalInv (n : ℕ) (c w : ℂ) : ℂ := c * w⁻¹ ^ (n⁻¹ : ℂ)
@@ -305,7 +286,7 @@ theorem petalInv_eq_zero_iff (hn : n ≠ 0) : petalInv n c w = 0 ↔ c = 0 ∨ w
 theorem petalCoord_petalInv (hc : n * a * c ^ n = -1) (w : ℂ) :
     petalCoord n a (petalInv n c w) = w := by
   have hn : n ≠ 0 := by rintro rfl; simp at hc
-  rw [petalCoord, petalInv, mul_pow, cpow_nat_inv_pow _ hn,
+  rw [petalCoord_def, petalInv, mul_pow, cpow_nat_inv_pow _ hn,
     show -(n * a * (c ^ n * w⁻¹)) = w⁻¹ by linear_combination (-w⁻¹) * hc, inv_inv]
 
 /-- On the petals around `c`, `TauCeti.petalInv` is a left inverse of the coordinate
@@ -352,16 +333,6 @@ theorem bijOn_petalCoord_flowerPetal (hc : n * a * c ^ n = -1) (R : ℝ) :
 theorem norm_petalInv (c w : ℂ) : ‖petalInv n c w‖ = ‖c‖ * ‖w‖ ^ (-(n : ℝ)⁻¹) := by
   rw [petalInv, norm_mul, show (n⁻¹ : ℂ) = ((n : ℝ)⁻¹ : ℝ) by push_cast; rfl, norm_cpow_real,
     norm_inv, Real.inv_rpow (norm_nonneg _), Real.rpow_neg (norm_nonneg _)]
-
-/-- The coordinate `TauCeti.petalCoord` is holomorphic away from `0`. -/
-theorem differentiableAt_petalCoord (n : ℕ) (a : ℂ) (hz : z ≠ 0) :
-    DifferentiableAt ℂ (petalCoord n a) z := by
-  rcases eq_or_ne ((n : ℂ) * a) 0 with hna | hna
-  · have h : petalCoord n a = fun _ => 0 := funext fun z => by
-      rw [petalCoord, hna, zero_mul, neg_zero, inv_zero]
-    rw [h]
-    exact differentiableAt_const _
-  exact (by fun_prop : DifferentiableAt ℂ (fun z => -(n * a * z ^ n)) z).inv (by simp [hna, hz])
 
 /-- The inverse `TauCeti.petalInv` of the coordinate is holomorphic on the slit plane. -/
 theorem differentiableAt_petalInv (n : ℕ) (c : ℂ) (hw : w ∈ slitPlane) :
@@ -540,18 +511,18 @@ section Germ
 
 variable {g : ℂ → ℂ} {a : ℂ} {N : Set ℂ}
 
-/-- The dynamical estimate: near `0`, the germ increases `Re w + |Im w|`, `w = -1 / (n a z ^ n)`, by
-at least `1 / 2`. -/
+/-- The dynamical estimate: near `0`, the germ increases `Re w + |Im w|`, where `w` is the
+coordinate `TauCeti.petalCoord n a z`, by at least `1 / 2`. -/
 private lemma eventually_add_half_le (hn : n ≠ 0) (ha : a ≠ 0)
     (hga : (fun z => g z - (z + a * z ^ (n + 1))) =o[𝓝 0] fun z => z ^ (n + 1)) :
-    ∀ᶠ z in 𝓝[≠] 0, ((-(n * a * z ^ n))⁻¹).re + |((-(n * a * z ^ n))⁻¹).im| + 1 / 2 ≤
-      ((-(n * a * g z ^ n))⁻¹).re + |((-(n * a * g z ^ n))⁻¹).im| := by
-  filter_upwards [(tendsto_inv_sub_inv_of_isLittleO_sub_add_mul_pow
+    ∀ᶠ z in 𝓝[≠] 0, (petalCoord n a z).re + |(petalCoord n a z).im| + 1 / 2 ≤
+      (petalCoord n a (g z)).re + |(petalCoord n a (g z)).im| := by
+  filter_upwards [(tendsto_petalCoord_sub_petalCoord_of_isLittleO_sub_add_mul_pow
     (Nat.cast_ne_zero.2 hn) ha hga).eventually
     (Metric.ball_mem_nhds 1 (by norm_num : (0 : ℝ) < 1 / 4))] with z hz
   rw [dist_eq_norm] at hz
-  set w := (-(n * a * z ^ n))⁻¹
-  set w' := (-(n * a * g z ^ n))⁻¹
+  set w := petalCoord n a z
+  set w' := petalCoord n a (g z)
   have hre := (abs_le.1 ((abs_re_le_norm (w' - w - 1)).trans hz.le)).1
   have him := (abs_im_le_norm (w' - w - 1)).trans hz.le
   simp only [sub_re, sub_im, one_re, one_im, sub_zero] at hre him
@@ -613,7 +584,7 @@ private lemma eventually_mem_closedPetal_add_half
     rw [mul_cpow ⟨by linarith, by linarith⟩, pow_cpow_nat_inv (abs_lt.1 hz1).1 (abs_lt.1 hz1).2.le]
   have hgz : g z = c * (t * q ^ n) ^ (n⁻¹ : ℂ) := by
     rw [hroot, ← mul_assoc, ← hzdef, hqdef, mul_div_cancel₀ _ hz0]
-  rw [hgz, hT, hT] at hz4
+  rw [hgz, petalCoord_def, petalCoord_def, hT, hT] at hz4
   refine ⟨t * q ^ n, ?_, hgz.symm⟩
   exact (le_inv_re_add_abs_im_iff (mul_ne_zero ht0 (pow_ne_zero n hz3))).1
     (((add_le_add_iff_right _).2 ((le_inv_re_add_abs_im_iff ht0).2 ht)).trans hz4)
@@ -680,7 +651,7 @@ theorem exists_eventually_iterate_mem_flowerPetal (hc : n * a * c ^ n = -1)
     tendsto_nhdsWithin_iff.2 ⟨hz, .of_forall hz0⟩
   obtain ⟨K, hK⟩ := eventually_atTop.1 ((hz'.eventually (eventually_add_half_le hn ha hga)).and
     (hz.eventually (eventually_mem_closedPetal_add_half hga)))
-  set w : ℕ → ℂ := fun k => (-(n * a * (g^[k] z) ^ n))⁻¹
+  set w : ℕ → ℂ := fun k => petalCoord n a (g^[k] z)
   -- The quantity `Re w + |Im w|` grows linearly along the orbit, so the orbit enters a petal.
   have hgrow (m : ℕ) : (w K).re + |(w K).im| + m / 2 ≤ (w (K + m)).re + |(w (K + m)).im| := by
     induction m with
@@ -695,6 +666,7 @@ theorem exists_eventually_iterate_mem_flowerPetal (hc : n * a * c ^ n = -1)
   obtain ⟨m, hm⟩ := exists_nat_gt (2 * (R' + 1 - ((w K).re + |(w K).im|)))
   set M := K + m
   have hM : R' + 1 < (w M).re + |(w M).im| := by linarith [hgrow m]
+  simp only [w, petalCoord_def] at hM
   have ht0 : -(n * a * (g^[M] z) ^ n) ≠ 0 := by simp [hna, hz0 M, neg_eq_zero]
   obtain ⟨d, hd, hMd⟩ := exists_mem_flowerPetal_of_pow_eq (c := c) (z := g^[M] z) (R := R' + 1) hn
     (by linear_combination (g^[M] z) ^ n * hc) ((lt_inv_re_add_abs_im_iff ht0).1 hM)
