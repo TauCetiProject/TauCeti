@@ -17,8 +17,8 @@ import Mathlib.Tactic.LinearCombination
 # Basic facts about the Hamilton quaternions
 
 This file collects elementary facts about the Hamilton quaternions `ℍ[R]`, and more generally the
-quaternion algebras `ℍ[R,c₁,c₂,c₃]`, over a commutative ring `R` that depend on nothing beyond
-Mathlib's `Mathlib.Algebra.Quaternion`.
+quaternion algebras `ℍ[R,c₁,c₂,c₃]`, over a commutative ring `R`, including the rank of their
+self-adjoint part.
 
 ## Main results
 
