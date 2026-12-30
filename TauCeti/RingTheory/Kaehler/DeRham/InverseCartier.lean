@@ -60,6 +60,8 @@ isomorphism.
 * `TauCeti.KaehlerDeRham.inverseCartier_mem_cohomologyGrading`: `C⁻¹` maps `n`-forms to classes
   of degree `n`.
 * `TauCeti.KaehlerDeRham.inverseCartier_units_inv_smul_ι_D`: `C⁻¹ (u⁻¹ du) = [u⁻¹ du]`.
+* `TauCeti.KaehlerDeRham.logarithmicForms_mul_mem`: the wedge product of a logarithmic `m`-form
+  and a logarithmic `n`-form is a logarithmic `(m + n)`-form.
 * `TauCeti.KaehlerDeRham.mem_logarithmicForms_zero_iff`: `ν(0)` consists of the functions `a`
   with `a ^ p = a`.
 * `TauCeti.KaehlerDeRham.units_inv_smul_ι_D_mem_logarithmicForms`: `u⁻¹ du` is a logarithmic
@@ -396,6 +398,17 @@ theorem mem_logarithmicForms_zero_iff {ω : ExteriorAlgebra S Ω[S⁄R]} :
       ha ▸ algebraMap_pow_mem_cycles (CharP.cast_eq_zero S p) a, ?_⟩
     rw [inverseCartier_algebraMap]
     exact congrArg _ (Subtype.ext (congrArg (algebraMap S _) ha.symm))
+
+/-- The product of a logarithmic `m`-form and a logarithmic `n`-form is a logarithmic
+`(m + n)`-form. -/
+theorem logarithmicForms_mul_mem {m n : ℕ} {ω₁ ω₂ : ExteriorAlgebra S Ω[S⁄R]}
+    (h₁ : ω₁ ∈ logarithmicForms p R S m) (h₂ : ω₂ ∈ logarithmicForms p R S n) :
+    ω₁ * ω₂ ∈ logarithmicForms p R S (m + n) := by
+  rcases h₁ with ⟨hd₁, hc₁, he₁⟩
+  rcases h₂ with ⟨hd₂, hc₂, he₂⟩
+  refine ⟨SetLike.mul_mem_graded hd₁ hd₂, mul_mem hc₁ hc₂, ?_⟩
+  rw [map_mul, ← he₁, ← he₂, ← map_mul]
+  exact congrArg _ (Subtype.ext (Subalgebra.coe_mul _ ⟨ω₁, hc₁⟩ ⟨ω₂, hc₂⟩).symm)
 
 /-- The logarithmic differential `u⁻¹ du` of a unit `u` is a logarithmic `1`-form. -/
 theorem units_inv_smul_ι_D_mem_logarithmicForms (u : Sˣ) :
