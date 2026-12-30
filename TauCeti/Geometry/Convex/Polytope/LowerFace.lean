@@ -49,8 +49,9 @@ affinely independent.
   lower faces of the points of `A` in a face of the simplex are the lower faces of the points of `A`
   in the simplex that lie in the face.
 * `Set.isLowerFace_sum_mul_sq`: if no point of `A` lies strictly between the hyperplanes
-  `f a = l a` and `f a = u a`, the points of `A` in all the slabs `l a ≤ f a ≤ u a` form a lower
-  face for the heights `∑ a, w a * f a ^ 2` with positive weights `w a`.
+  `f a = l a` and `f a = u a`, and the points of `A` in all the slabs `l a ≤ f a ≤ u a` form a
+  finite set `s`, then `s` is a lower face for the heights `∑ a, w a * f a ^ 2` with positive
+  weights `w a`.
 * `Set.IsLowerFace.image`: lower faces are preserved by maps with an affine left inverse.
 * `Set.Finite.exists_isLowerFace_mem_convexHull`: the convex hulls of the lower faces of a finite
   set cover its convex hull, for any heights.
@@ -165,9 +166,10 @@ theorem IsGenericHeight.affineIndependent (h : A.IsGenericHeight ω) (hs : A.IsL
 end Ring
 
 /-- **Slabs cut out lower faces.** Let `f a` be finitely many affine functions such that no point of
-`A` lies strictly between the hyperplanes `f a = l a` and `f a = u a`, where `l a ≤ u a`. Then the
-points of `A` in all the slabs `l a ≤ f a ≤ u a` form a lower face of `A` for the heights
-`∑ a, w a * f a ^ 2` with positive weights `w a`, which do not depend on `l` and `u`. -/
+`A` lies strictly between the hyperplanes `f a = l a` and `f a = u a`, where `l a ≤ u a`. If the
+points of `A` in all the slabs `l a ≤ f a ≤ u a` form a finite set `s`, then `s` is a lower face of
+`A` for the heights `∑ a, w a * f a ^ 2` with positive weights `w a`, which do not depend on `l` and
+`u`. -/
 theorem isLowerFace_sum_mul_sq {𝕜 E ι : Type*} [CommRing 𝕜] [LinearOrder 𝕜]
     [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [Fintype ι] {A : Set E} {s : Finset E}
     {f : ι → E →ᵃ[𝕜] 𝕜} {w l u : ι → 𝕜} (hw : ∀ a, 0 < w a) (hlu : ∀ a, l a ≤ u a) (hsA : ↑s ⊆ A)

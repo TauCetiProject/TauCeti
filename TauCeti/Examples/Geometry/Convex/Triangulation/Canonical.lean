@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Convex.Triangulation.Canonical
 import TauCeti.Combinatorics.TopologicalCombinatorics.Enumeration
+import TauCeti.LinearAlgebra.AffineSpace.Span
 import TauCeti.LinearAlgebra.Basis.IntSpan
 
 /-!
@@ -100,7 +101,8 @@ theorem latticeIndex_eq_two_of_mem_facets {s : Finset (Fin 2 → ℝ)}
     (span ℤ (Set.range (Pi.basisFun ℝ (Fin 2)))).latticeIndex s = 2 := by
   rw [AffineIndependent.facets_canonicalTriangulation] at hs
   obtain ⟨c, -, rfl⟩ := hs
-  rw [latticeIndex_canonicalCell triangle_mem, latticeIndex_triangle]
+  rw [latticeIndex_canonicalCell (vectorSpan_range_le_iff_forall_succ_vsub_castSucc_mem.2 fun _ ↦
+    sub_mem (triangle_mem _) (triangle_mem _)), latticeIndex_triangle]
 
 /-- The canonical triangulation of the second dilate of the triangle has four facets. -/
 theorem ncard_facets_eq_four :

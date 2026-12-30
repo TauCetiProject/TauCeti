@@ -20,14 +20,19 @@ import TauCeti.LinearAlgebra.AffineSpace.Span
 
 Let `v 0, …, v k` be affinely independent points of a vector space over a linearly ordered field.
 The map `x ↦ ∑ i, x i • v i` carries the scaled standard simplex `{x | 0 ≤ x, ∑ i, x i = N}` onto
-the dilate `N • conv {v 0, …, v k}`, and the Kuhn triangulation of the former to a triangulation of
-the latter. This is the canonical triangulation of the dilate. It depends on the order of the
-points `v i`.
+the dilate `N • conv {v 0, …, v k}`. For `N > 0` it carries the Kuhn triangulation of the former to
+a triangulation of the latter. This is the canonical triangulation of the dilate. It depends on the
+order of the points `v i`. At scale `N = 0` and in dimension `k > 0` the complex is empty, while the
+dilate is a point.
 
-The canonical triangulation is regular. If the points `v i` lie in a lattice `L`, it is a lattice
-triangulation, and each of its `N ^ k` maximal simplices has the edge lattice, the direction lattice
-and the index of the simplex `{v 0, …, v k}`. So the positive dilates of a simplex of index `1` have
-regular triangulations into simplices of index `1`.
+The canonical triangulation is regular and has `N ^ k` maximal simplices. If `N > 0` and the points
+`v i` lie in a lattice `L`, it is a lattice triangulation.
+
+Each maximal simplex has the edge lattice of the simplex `{v 0, …, v k}` if the differences of the
+points `v i` lie in `L`. In a real vector space, where the direction lattice and the index are
+defined, it also has the direction lattice and, under the same condition, the index of that simplex.
+So the positive dilates of a lattice simplex of index `1` in a real vector space have regular
+triangulations into simplices of index `1`.
 
 ## Main definitions
 
@@ -39,18 +44,21 @@ regular triangulations into simplices of index `1`.
 ## Main statements
 
 * `AffineIndependent.card_canonicalCell`, `AffineIndependent.injOn_canonicalCell`: the canonical
-  cells of affinely independent points have `k + 1` points, and different cells of the grid have
-  different canonical cells.
+  cells of affinely independent points have `k + 1` points, and in characteristic zero different
+  cells of the grid have different canonical cells.
 * `AffineIndependent.space_canonicalTriangulation`: for `N > 0` the canonical triangulation covers
   the dilate `N • conv {v 0, …, v k}`.
 * `AffineIndependent.isRegular_canonicalTriangulation`: the canonical triangulation is regular.
 * `AffineIndependent.ncard_facets_canonicalTriangulation`: it has `N ^ k` facets.
-* `AffineIndependent.isLatticeTriangulation_canonicalTriangulation`: if the points `v i` lie in
-  `L`, the canonical triangulation is a lattice triangulation.
-* `Submodule.edgeLattice_canonicalCell`, `Submodule.latticeIndex_canonicalCell`: a canonical cell
-  has the edge lattice and the index of the simplex.
-* `AffineIndependent.latticeIndex_dvd_of_mem_faces_canonicalTriangulation`: the index of every face
-  divides the index of the simplex.
+* `AffineIndependent.isLatticeTriangulation_canonicalTriangulation`: if `N > 0` and the points `v i`
+  lie in `L`, the canonical triangulation is a lattice triangulation.
+* `Submodule.edgeLattice_canonicalCell`: if the differences of the points `v i` lie in `L`, a
+  canonical cell has the edge lattice of the simplex.
+* `Submodule.directionLattice_canonicalCell`, `Submodule.latticeIndex_canonicalCell`: in a real
+  vector space a canonical cell has the direction lattice of the simplex and, if the differences of
+  the points `v i` lie in `L`, its index.
+* `AffineIndependent.latticeIndex_dvd_of_mem_faces_canonicalTriangulation`: for a lattice simplex in
+  a real vector space, the index of every face divides the index of the simplex.
 
 ## References
 
@@ -145,8 +153,8 @@ theorem card_canonicalCell [Nontrivial 𝕜] (hv : AffineIndependent 𝕜 v)
     exact (affineIndependent_intCast_comp_kuhnVertex (𝕜 := 𝕜) c.1 c.2).injective hcast
   rw [← Set.ncard_coe_finset, coe_canonicalCell, Set.ncard_range_of_injective hinj, Nat.card_fin]
 
-/-- Different cells of the grid have different canonical cells, for affinely independent points
-`v 0, …, v k`. -/
+/-- Over a ring of characteristic zero, different cells of the grid have different canonical cells,
+for affinely independent points `v 0, …, v k`. -/
 theorem injOn_canonicalCell [CharZero 𝕜] (hv : AffineIndependent 𝕜 v) (N : ℕ) :
     Set.InjOn (canonicalCell v) (kuhnCells k N : Set _) := by
   classical
@@ -222,8 +230,8 @@ theorem ncard_facets_canonicalTriangulation (hv : AffineIndependent 𝕜 v) :
   rw [Set.mem_smul_set_iff_inv_smul_mem₀ hN'.ne', Convexity.StdSimplex.range_toFun_comp_weights]
   simp [← mul_sum, inv_mul_eq_one₀ hN'.ne', hN', eq_comm (a := ∑ i, x i)]
 
-/-- The vertices of the canonical triangulation are the combinations of the points `v i` with
-nonnegative integer coefficients of sum `N`. -/
+/-- For `N > 0` the vertices of the canonical triangulation are the combinations of the points `v i`
+with nonnegative integer coefficients of sum `N`. -/
 @[simp] theorem vertices_canonicalTriangulation (hv : AffineIndependent 𝕜 v) (hN : 0 < N) :
     (hv.canonicalTriangulation N).vertices =
       (fun x : Fin (k + 1) → ℤ ↦ ∑ i, x i • v i) '' (simplexGrid k N : Set (Fin (k + 1) → ℤ)) := by
@@ -240,7 +248,8 @@ theorem isRegular_canonicalTriangulation (hv : AffineIndependent 𝕜 v) (N : �
   exact convex_hyperplane (f := fun x : Fin (k + 1) → 𝕜 ↦ ∑ i, x i)
     ⟨fun x y ↦ by simp [sum_add_distrib], fun a x ↦ by simp [mul_sum]⟩ _
 
-/-- The canonical triangulation of a dilate of a lattice simplex is a lattice triangulation. -/
+/-- For `N > 0` the canonical triangulation of the `N`-th dilate of a lattice simplex is a lattice
+triangulation. -/
 theorem isLatticeTriangulation_canonicalTriangulation (hv : AffineIndependent 𝕜 v) (hN : 0 < N)
     {L : Submodule ℤ E} (hvL : ∀ i, v i ∈ L) :
     L.IsLatticeTriangulation (hv.canonicalTriangulation N)
@@ -262,14 +271,13 @@ variable {E : Type*} [AddCommGroup E] [DecidableEq E] {L : Submodule ℤ E} {v :
 
 namespace Submodule
 
-/-- A canonical cell of lattice points has the edge lattice of the simplex. -/
-theorem edgeLattice_canonicalCell (hvL : ∀ i, v i ∈ L)
+/-- If the differences of the points `v i` lie in `L`, a canonical cell has the edge lattice of the
+simplex. The points themselves need not lie in `L`. -/
+theorem edgeLattice_canonicalCell (hvL : vectorSpan ℤ (Set.range v) ≤ L)
     (c : (Fin (k + 1) → ℤ) × Equiv.Perm (Fin k)) :
     L.edgeLattice (canonicalCell v c) = L.edgeLattice (univ.image v) := by
   rw [canonicalCell_eq_image_rev]
-  exact ((aEquivalent_kuhnVertex v c.1 c.2).edgeLattice_eq
-    (vectorSpan_range_le_iff_forall_succ_vsub_castSucc_mem.2 fun _ ↦
-      L.sub_mem (hvL _) (hvL _))).symm
+  exact ((aEquivalent_kuhnVertex v c.1 c.2).edgeLattice_eq hvL).symm
 
 variable [Module ℝ E]
 
@@ -279,14 +287,13 @@ variable (L v) in
     L.directionLattice (canonicalCell v c) = L.directionLattice (univ.image v) := by
   rw [canonicalCell_eq_image_rev, (aEquivalent_kuhnVertex v c.1 c.2).directionLattice_eq L]
 
-/-- A canonical cell of lattice points has the index of the simplex. -/
-theorem latticeIndex_canonicalCell (hvL : ∀ i, v i ∈ L)
+/-- If the differences of the points `v i` lie in `L`, a canonical cell has the index of the
+simplex. The points themselves need not lie in `L`. -/
+theorem latticeIndex_canonicalCell (hvL : vectorSpan ℤ (Set.range v) ≤ L)
     (c : (Fin (k + 1) → ℤ) × Equiv.Perm (Fin k)) :
     L.latticeIndex (canonicalCell v c) = L.latticeIndex (univ.image v) := by
   rw [canonicalCell_eq_image_rev]
-  exact ((aEquivalent_kuhnVertex v c.1 c.2).latticeIndex_eq
-    (vectorSpan_range_le_iff_forall_succ_vsub_castSucc_mem.2 fun _ ↦
-      L.sub_mem (hvL _) (hvL _))).symm
+  exact ((aEquivalent_kuhnVertex v c.1 c.2).latticeIndex_eq hvL).symm
 
 end Submodule
 
@@ -302,7 +309,9 @@ theorem AffineIndependent.latticeIndex_dvd_of_mem_faces_canonicalTriangulation
   obtain ⟨⟨x, hx⟩, c, hc, hsc⟩ := hv.mem_faces_canonicalTriangulation.1 hs
   have hcell : canonicalCell v c ∈ (hv.canonicalTriangulation N).faces :=
     hv.mem_faces_canonicalTriangulation.2 ⟨⟨x, hsc hx⟩, c, hc, subset_rfl⟩
-  rw [← Submodule.latticeIndex_canonicalCell hvL c]
+  have hspan : vectorSpan ℤ (Set.range v) ≤ L :=
+    vectorSpan_range_le_iff_forall_succ_vsub_castSucc_mem.2 fun _ ↦ L.sub_mem (hvL _) (hvL _)
+  rw [← Submodule.latticeIndex_canonicalCell hspan c]
   exact L.latticeIndex_dvd_of_subset _ (canonicalCell_subset hvL)
     ((hv.canonicalTriangulation N).indep hcell) hsc
 
