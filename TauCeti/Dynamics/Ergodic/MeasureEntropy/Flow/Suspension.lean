@@ -14,7 +14,6 @@ import TauCeti.Dynamics.Ergodic.MeasureEntropy.CircleExtension
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Factor
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Flow.Basic
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.InducedMap
-import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # Abramov's formula for suspension flows
@@ -76,16 +75,15 @@ private structure IsVisit (T : X ≃ᵐ X) (r : X → ℝ) (x : X) (s : ℝ) (m 
   lt_one : s + k - birkhoffSum T r m x < 1
   lt_roof : s + k - birkhoffSum T r m x < r (T^[m] x)
 
-private theorem monotone_birkhoffSum (h : IsSuspensionRoof T r) (x : X) :
-    Monotone fun m ↦ birkhoffSum T r m x :=
-  monotone_nat_of_le_succ fun m ↦ by
-    rw [birkhoffSum_succ_apply]
-    exact le_add_of_nonneg_right (h.pos _).le
+/-- Natural powers of the underlying permutation are the iterates of the map. -/
+private theorem toEquiv_zpow_natCast_apply (T : X ≃ᵐ X) (m : ℕ) (x : X) :
+    (T.toEquiv ^ (m : ℤ)) x = T^[m] x := by
+  rw [zpow_natCast, ← Equiv.Perm.iterate_eq_pow, MeasurableEquiv.coe_toEquiv]
 
 /-- Two visits are ordered in the same way by the number of steps of `T` and by the time. -/
 private theorem IsVisit.lt_of_lt (h : IsSuspensionRoof T r) {x : X} {s : ℝ} {m k m' k' : ℕ}
     (hv : IsVisit T r x s m k) (hv' : IsVisit T r x s m' k') (hm : m < m') : k < k' := by
-  have h₁ := monotone_birkhoffSum h x (Nat.succ_le_of_lt hm)
+  have h₁ := monotone_birkhoffSum (T := T) (fun y ↦ (h.pos y).le) x (Nat.succ_le_of_lt hm)
   have h₂ := hv.lt_roof
   have h₃ := hv'.nonneg
   simp only [Nat.succ_eq_add_one, birkhoffSum_succ_apply] at h₁
@@ -115,19 +113,16 @@ private theorem exists_toProd_proj_eq {x : X} {u : ℝ} (hu : 0 ≤ u) :
     exact absurd (hu.trans_lt hcr.2) this.not_gt
   obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le h0
   refine ⟨m, ?_⟩
-  rw [toProd_proj, hm, birkhoffSumInt_natCast_apply, zpow_natCast, ← Equiv.Perm.iterate_eq_pow]
-  rfl
+  rw [toProd_proj, hm, birkhoffSumInt_natCast_apply, toEquiv_zpow_natCast_apply,
+    MeasurableEquiv.coe_toEquiv]
 
 /-- The visits along the flow. -/
 private theorem toProd_proj_of_isVisit {x : X} {s : ℝ} {m k : ℕ} (hv : IsVisit T r x s m k) :
     (proj h (x, s + k)).toProd = (T^[m] x, s + k - birkhoffSum T r m x) := by
-  have hz : (T.toEquiv ^ (m : ℤ)) x = T^[m] x := by
-    rw [zpow_natCast, ← Equiv.Perm.iterate_eq_pow]
-    rfl
   rw [proj_eq_mk (n := m) (by
-    rw [birkhoffSumInt_natCast_apply, hz]
-    exact ⟨hv.nonneg, hv.lt_roof⟩), toProd_mk, birkhoffSumInt_natCast_apply, hz]
-  rfl
+    rw [birkhoffSumInt_natCast_apply, toEquiv_zpow_natCast_apply]
+    exact ⟨hv.nonneg, hv.lt_roof⟩), toProd_mk, birkhoffSumInt_natCast_apply,
+    toEquiv_zpow_natCast_apply, MeasurableEquiv.coe_toEquiv]
 
 /-- The points of the suspension space at height less than `1`. -/
 private def lowSection (h : IsSuspensionRoof T r) : Set (SuspensionSpace h) :=
@@ -172,7 +167,7 @@ private theorem exists_pos_iterate_mem_lowSection (q : SuspensionSpace h) :
     rintro rfl
     simp only [birkhoffSum_zero, Pi.zero_apply, iterate_zero, id_eq, sub_zero] at hlt
     linarith
-  have h₃ := monotone_birkhoffSum h q.toProd.1 hm0
+  have h₃ := monotone_birkhoffSum (T := T) (fun y ↦ (h.pos y).le) q.toProd.1 hm0
   simp only [birkhoffSum_one] at h₃
   rw [iterate_one_vadd, lowSection, mem_ofPred_eq, hm]
   dsimp only
@@ -188,19 +183,13 @@ private def circleExt (T : X ≃ᵐ X) (r : X → ℝ) (p : X × UnitAddCircle) 
 private def circleSection (r : X → ℝ) : Set (X × UnitAddCircle) :=
   {p | (AddCircle.equivIco 1 0 p.2 : ℝ) < r p.1}
 
-private theorem equivIco_coe {s : ℝ} (hs : s ∈ Ico (0 : ℝ) 1) :
-    (AddCircle.equivIco 1 0 (s : UnitAddCircle) : ℝ) = s := by
-  rw [AddCircle.coe_equivIco_mk_apply, div_one, mul_one, Int.fract_eq_self.2 hs]
-
 private theorem iterate_circleExt (m : ℕ) (x : X) (s : ℝ) :
     (circleExt T r)^[m] (x, (s : UnitAddCircle)) =
       (T^[m] x, ((s - birkhoffSum T r m x : ℝ) : UnitAddCircle)) := by
   have hsum : birkhoffSum T (fun x ↦ ((-r x : ℝ) : UnitAddCircle)) m x =
       ((-birkhoffSum T r m x : ℝ) : UnitAddCircle) := by
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      rw [birkhoffSum_succ_apply, ih, birkhoffSum_succ_apply, neg_add, AddCircle.coe_add]
+    rw [← birkhoffSum_neg_apply]
+    exact (map_birkhoffSum (QuotientAddGroup.mk' (AddSubgroup.zmultiples (1 : ℝ))) T (-r) m x).symm
   refine (iterate_skewProduct T (fun x ↦ ((-r x : ℝ) : UnitAddCircle)) m _).trans ?_
   rw [hsum, ← AddCircle.coe_add, neg_add_eq_sub]
 
@@ -230,7 +219,7 @@ private theorem iterate_circleExt_mem_iff (h : IsSuspensionRoof T r) {x : X} {s 
       ring
     exact ⟨k, hfr ▸ Int.fract_nonneg _, hfr ▸ Int.fract_lt_one _, hfr ▸ hm⟩
   · rw [iterate_circleExt_add_natCast m k, circleSection, mem_ofPred_eq,
-      equivIco_coe ⟨hv.nonneg, hv.lt_one⟩]
+      AddCircle.equivIco_coe_of_mem ⟨hv.nonneg, by simpa using hv.lt_one⟩]
     exact hv.lt_roof
 
 /-- Every orbit of the circle extension meets the section. -/
@@ -261,11 +250,13 @@ private noncomputable def ofCircle (h : IsSuspensionRoof T r) (p : X × UnitAddC
 
 private theorem ofCircle_toCircle {q : SuspensionSpace h} (hq : q ∈ lowSection h) :
     ofCircle h (toCircle q) = q := by
-  rw [ofCircle, toCircle, equivIco_coe ⟨q.snd_nonneg, hq⟩, Prod.mk.eta, proj_toProd]
+  rw [ofCircle, toCircle, AddCircle.equivIco_coe_of_mem
+    ⟨q.snd_nonneg, by simpa [lowSection] using hq⟩, Prod.mk.eta, proj_toProd]
 
 private theorem toCircle_mem {q : SuspensionSpace h} (hq : q ∈ lowSection h) :
     toCircle q ∈ circleSection r := by
-  rw [toCircle, circleSection, mem_ofPred_eq, equivIco_coe ⟨q.snd_nonneg, hq⟩]
+  rw [toCircle, circleSection, mem_ofPred_eq, AddCircle.equivIco_coe_of_mem
+    ⟨q.snd_nonneg, by simpa [lowSection] using hq⟩]
   exact q.snd_lt
 
 private theorem toProd_ofCircle {p : X × UnitAddCircle} (hp : p ∈ circleSection r) :
@@ -352,7 +343,8 @@ private theorem measurePreserving_toCircle [SFinite μ] (h : IsSuspensionRoof T 
     ext ⟨x, s⟩
     by_cases hs : s ∈ Ico (0 : ℝ) 1
     · simp only [circleSection, mem_inter_iff, mem_preimage, mem_ofPred_eq, Prod.map_apply, id_eq,
-        equivIco_coe hs, mem_prod, mem_univ, hs, and_true, hs.1, hs.2, true_and]
+        AddCircle.equivIco_coe_of_mem (p := (1 : ℝ)) (a := 0) (by simpa using hs), mem_prod,
+        mem_univ, hs, and_true, hs.1, hs.2, true_and]
     · simp only [mem_inter_iff, mem_prod, mem_univ, hs, and_false, false_iff, mem_ofPred_eq]
       exact fun hs' ↦ hs ⟨hs'.2.1, hs'.1⟩
   rw [hprod, Measure.restrict_restrict (hJm.measurable hB), hset] at hJ
@@ -360,8 +352,7 @@ private theorem measurePreserving_toCircle [SFinite μ] (h : IsSuspensionRoof T 
       ((μ.prod volume).restrict ({p : X × ℝ | p.2 < 1} ∩ {p | 0 ≤ p.2 ∧ p.2 < r p.1})) := by
     refine ⟨measurable_toProd, ?_⟩
     rw [← Measure.restrict_restrict h1, ← map_toProd_suspensionMeasure (h := h),
-      Measure.restrict_map measurable_toProd h1]
-    rfl
+      Measure.restrict_map measurable_toProd h1, lowSection, preimage_ofPred_eq]
   exact hJ.comp htoProd
 
 /-! ### Abramov's formula -/

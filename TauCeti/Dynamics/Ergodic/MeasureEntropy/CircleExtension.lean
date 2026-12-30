@@ -242,7 +242,86 @@ private theorem iteratedPartitionLabel_circleExtension (a : X → ι) (N L : ℕ
   rw [iteratedPartitionLabel_apply, iterate_skewProduct, circlePos_add, arcIndex_fract,
     iteratedPartitionLabel_apply]
 
+/-- The finite label of the base recording the itinerary of `a` and the approximations from above,
+by multiples of `1 / (M + 1)`, of the first `L` translations along the orbit. -/
+private noncomputable def approxLabel (T : X → X) (f : X → AddCircle p) (a : X → ι) (L M : ℕ)
+    (x : X) : (Fin L → ι) × (Fin L → Fin (M + 2)) :=
+  (iteratedPartitionLabel T a L x, fun i ↦ roundUp M (circlePos (birkhoffSum T f i x)))
+
+/-- The itinerary of the label `(a x, arc of z)` computed from the approximate translations. -/
+private noncomputable def approxItinerary (T : X → X) (f : X → AddCircle p) (a : X → ι)
+    (N L M : ℕ) (q : X × AddCircle p) (i : Fin L) : ι × ZMod N :=
+  ((approxLabel T f a L M q.1).1 i,
+    arcIndex N (circlePos q.2 + (((approxLabel T f a L M q.1).2 i : ℕ) : ℝ) / ((M : ℝ) + 1)))
+
+/-- At each point the approximate itinerary is eventually the true one. -/
+private theorem eventually_iteratedPartitionLabel_eq_approxItinerary (a : X → ι) (N L : ℕ)
+    (q : X × AddCircle p) :
+    ∀ᶠ M in atTop, iteratedPartitionLabel (fun q : X × AddCircle p ↦ (T q.1, f q.1 + q.2))
+      (fun q ↦ (a q.1, arcIndex N (circlePos q.2))) L q = approxItinerary T f a N L M q := by
+  have hi (i : Fin L) := (tendsto_nhdsWithin_iff.2
+    ⟨((tendsto_roundUp (Ico_subset_Icc_self (circlePos_mem _))).mono_right
+      nhdsWithin_le_nhds).const_add (circlePos q.2),
+      ((tendsto_roundUp (Ico_subset_Icc_self (circlePos_mem _))).eventually
+        self_mem_nhdsWithin).mono fun _ hM ↦ add_le_add_right hM _⟩).eventually
+    (eventually_arcIndex_eq N (circlePos q.2 + circlePos (birkhoffSum T f i q.1)))
+  filter_upwards [eventually_all.2 hi] with M hM
+  rw [iteratedPartitionLabel_circleExtension]
+  funext i
+  rw [approxItinerary, approxLabel, hM i]
+
 variable [MeasurableSpace X] {ρ : Measure (X × AddCircle p)}
+
+private theorem measurable_approxLabel [MeasurableSpace ι] {a : X → ι} (hT : Measurable T)
+    (hf : Measurable f) (ha : Measurable a) (L M : ℕ) : Measurable (approxLabel T f a L M) :=
+  (measurable_iteratedPartitionLabel hT ha L).prodMk (.of_eval fun _ ↦
+    (measurable_roundUp M).comp (measurable_circlePos.comp
+      (Finset.measurable_sum _ fun j _ ↦ hf.comp (hT.iterate j))))
+
+private theorem measurable_approxItinerary [MeasurableSpace ι] {a : X → ι} (hT : Measurable T)
+    (hf : Measurable f) (ha : Measurable a) (N L M : ℕ) :
+    Measurable (approxItinerary T f a N L M) := by
+  have hc := (measurable_approxLabel hT hf ha L M).comp
+    (measurable_fst : Measurable (Prod.fst : X × AddCircle p → X))
+  exact .of_eval fun i ↦ ((measurable_pi_apply i).comp hc.fst).prodMk <|
+    (measurable_arcIndex N).comp <| (measurable_circlePos.comp measurable_snd).add <|
+      (measurable_of_countable fun j : Fin (M + 2) ↦ ((j : ℕ) : ℝ) / ((M : ℝ) + 1)).comp <|
+        (measurable_pi_apply i).comp hc.snd
+
+/-- The true and the approximate itineraries differ on a set whose measure tends to zero. -/
+private theorem tendsto_measureReal_iteratedPartitionLabel_ne_approxItinerary [IsFiniteMeasure ρ]
+    (hT : Measurable T) (hf : Measurable f) [Finite ι] [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] {a : X → ι} (ha : Measurable a) (N L : ℕ) [NeZero N] :
+    Tendsto (fun M ↦ ρ.real {q | iteratedPartitionLabel
+      (fun q : X × AddCircle p ↦ (T q.1, f q.1 + q.2))
+      (fun q ↦ (a q.1, arcIndex N (circlePos q.2))) L q ≠ approxItinerary T f a N L M q})
+      atTop (𝓝 0) := by
+  have hG : Measurable fun q : X × AddCircle p ↦ (T q.1, f q.1 + q.2) := by fun_prop
+  have hξ : Measurable fun q : X × AddCircle p ↦ (a q.1, arcIndex N (circlePos q.2)) :=
+    (ha.comp measurable_fst).prodMk
+      ((measurable_arcIndex N).comp (measurable_circlePos.comp measurable_snd))
+  have h := tendsto_measure_of_tendsto_indicator_of_isFiniteMeasure atTop ρ (A := ∅)
+    (fun M ↦ (measurableSet_eq_fun (measurable_iteratedPartitionLabel hG hξ L)
+      (measurable_approxItinerary hT hf ha N L M)).compl)
+    (fun q ↦ (eventually_iteratedPartitionLabel_eq_approxItinerary (T := T) (f := f) a N L q).mono
+      fun M hM ↦ by simp [hM])
+  rw [measure_empty] at h
+  exact (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h
+
+/-- For a given label of the base, the approximate itinerary takes few values. -/
+private theorem conditionalPartitionEntropy_approxItinerary_le [IsProbabilityMeasure ρ]
+    (hT : Measurable T) (hf : Measurable f) [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] {a : X → ι} (ha : Measurable a) (N L M : ℕ) :
+    conditionalPartitionEntropy ρ (approxItinerary T f a N L M)
+      (approxLabel T f a L M ∘ Prod.fst) ≤ ENNReal.ofReal (Real.log (L * N + 1 : ℕ)) := by
+  classical
+  refine conditionalPartitionEntropy_le_ofReal_log_card (by simp)
+    (measurable_approxItinerary hT hf ha N L M)
+    ((measurable_approxLabel hT hf ha L M).comp measurable_fst) _ fun j ↦ ?_
+  obtain ⟨s, hs, hmem⟩ := exists_finset_arcIndex N fun i ↦ ((j.2 i : ℕ) : ℝ) / ((M : ℝ) + 1)
+  refine ⟨s.image fun w i ↦ (j.1 i, w i), Finset.card_image_le.trans hs, ?_⟩
+  rintro q rfl
+  exact Finset.mem_image.2 ⟨_, hmem _ (circlePos_mem q.2), rfl⟩
 
 /-- The main estimate: for a finite label `a` of the base and the partition of the circle into `N`
 arcs, `L` times the entropy rate is at most `L * h(T) + log (L * N + 1)`. -/
@@ -257,71 +336,25 @@ private theorem mul_partitionEntropyRate_circleExtension_le [IsProbabilityMeasur
   classical
   set G : X × AddCircle p → X × AddCircle p := fun q ↦ (T q.1, f q.1 + q.2)
   set ξ : X × AddCircle p → ι × ZMod N := fun q ↦ (a q.1, arcIndex N (circlePos q.2))
-  have hpos : Measurable fun q : X × AddCircle p ↦ circlePos q.2 :=
-    measurable_circlePos.comp measurable_snd
-  have harc := measurable_arcIndex N
-  have hξ : Measurable ξ := (ha.comp measurable_fst).prodMk (harc.comp hpos)
-  -- The translations along the orbit, and the finite label `c M` recording the itinerary of `a` and
-  -- the approximations of the translations from above by multiples of `1 / (M + 1)`.
-  let τ : X → Fin L → ℝ := fun x i ↦ circlePos (birkhoffSum T f i x)
-  have hτ (i : Fin L) : Measurable fun x ↦ τ x i :=
-    measurable_circlePos.comp (Finset.measurable_sum _ fun j _ ↦ hf.comp (hT.iterate j))
-  let c : ∀ M : ℕ, X → (Fin L → ι) × (Fin L → Fin (M + 2)) := fun M x ↦
-    (iteratedPartitionLabel T a L x, fun i ↦ roundUp M (τ x i))
-  have hc (M : ℕ) : Measurable (c M) := (measurable_iteratedPartitionLabel hT ha L).prodMk
-    (.of_eval fun i ↦ (measurable_roundUp M).comp (hτ i))
-  -- The itinerary of `ξ`, and the one computed from the approximate translations.
-  have hξL : iteratedPartitionLabel G ξ L = fun q i ↦
-      ((iteratedPartitionLabel T a L q.1 i), arcIndex N (circlePos q.2 + τ q.1 i)) :=
-    funext fun q ↦ iteratedPartitionLabel_circleExtension a N L q
-  let η : ℕ → X × AddCircle p → Fin L → ι × ZMod N := fun M q i ↦
-    (iteratedPartitionLabel T a L q.1 i,
-      arcIndex N (circlePos q.2 + ((roundUp M (τ q.1 i) : ℕ) : ℝ) / ((M : ℝ) + 1)))
-  have hη (M : ℕ) : Measurable (η M) := .of_eval fun i ↦
-    (((measurable_pi_apply i).comp (measurable_iteratedPartitionLabel hT ha L)).comp
-      measurable_fst).prodMk (harc.comp (hpos.add
-        ((measurable_of_countable fun j : Fin (M + 2) ↦ ((j : ℕ) : ℝ) / ((M : ℝ) + 1)).comp
-          ((measurable_roundUp M).comp ((hτ i).comp measurable_fst)))))
-  have hξLm := measurable_iteratedPartitionLabel hG.measurable hξ L
-  -- The two itineraries differ on a set of small measure.
-  have hev (q : X × AddCircle p) : ∀ᶠ M in atTop, iteratedPartitionLabel G ξ L q = η M q := by
-    have hi (i : Fin L) := (tendsto_nhdsWithin_iff.2
-      ⟨((tendsto_roundUp (Ico_subset_Icc_self (circlePos_mem _))).mono_right
-        nhdsWithin_le_nhds).const_add (circlePos q.2),
-        ((tendsto_roundUp (Ico_subset_Icc_self (circlePos_mem _))).eventually
-          self_mem_nhdsWithin).mono fun M hM ↦ add_le_add_right hM _⟩).eventually
-      (eventually_arcIndex_eq N (circlePos q.2 + τ q.1 i))
-    filter_upwards [eventually_all.2 hi] with M hM
-    rw [hξL]
-    exact funext fun i ↦ Prod.ext rfl (hM i).symm
-  have hlim : Tendsto (fun M ↦ ρ.real {q | iteratedPartitionLabel G ξ L q ≠ η M q}) atTop
-      (𝓝 0) := by
-    have h := tendsto_measure_of_tendsto_indicator_of_isFiniteMeasure atTop ρ
-      (As := fun M ↦ {q | iteratedPartitionLabel G ξ L q ≠ η M q}) (A := ∅)
-      (fun M ↦ (measurableSet_eq_fun hξLm (hη M)).compl)
-      (fun q ↦ (hev q).mono fun M hM ↦ by simp [hM])
-    simpa [measureReal_def, comp_def] using (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
-      (by simpa using h)
-  -- For a given label of `x`, the approximate itinerary takes few values.
-  have hcard (M : ℕ) : conditionalPartitionEntropy ρ (η M) (c M ∘ Prod.fst) ≤
-      ENNReal.ofReal (Real.log (L * N + 1 : ℕ)) := by
-    refine conditionalPartitionEntropy_le_ofReal_log_card (by simp) (hη M)
-      ((hc M).comp measurable_fst) _ fun j ↦ ?_
-    obtain ⟨s, hs, hmem⟩ := exists_finset_arcIndex N fun i ↦ ((j.2 i : ℕ) : ℝ) / ((M : ℝ) + 1)
-    refine ⟨s.image fun w i ↦ (j.1 i, w i), Finset.card_image_le.trans hs, ?_⟩
-    rintro q rfl
-    exact Finset.mem_image.2 ⟨_, hmem _ (circlePos_mem q.2), rfl⟩
+  have hξ : Measurable ξ := (ha.comp measurable_fst).prodMk
+    ((measurable_arcIndex N).comp (measurable_circlePos.comp measurable_snd))
+  have hξL := measurable_iteratedPartitionLabel hG.measurable hξ L
+  have hη := measurable_approxItinerary hT hf ha N L
+  have hc := measurable_approxLabel hT hf ha L
   have hfst : IsFactorMap Prod.fst G T ρ (ρ.map Prod.fst) :=
     .of_semiconj (measurable_fst.measurePreserving ρ) fun _ ↦ rfl
   have hbound (M : ℕ) : L * partitionEntropyRate ρ G ξ ≤ L * measureEntropy (ρ.map Prod.fst) T +
-      (countablePartitionEntropy ρ (mismatchLabel (iteratedPartitionLabel G ξ L) (η M)) +
+      (countablePartitionEntropy ρ
+          (mismatchLabel (iteratedPartitionLabel G ξ L) (approxItinerary T f a N L M)) +
         ENNReal.ofReal (Real.log (L * N + 1 : ℕ))) :=
     (hfst.mul_partitionEntropyRate_le hG hT hξ (hc M) L).trans <| add_le_add le_rfl <|
-      (conditionalPartitionEntropy_le_countablePartitionEntropy_mismatchLabel_add hξLm (hη M)
-        ((hc M).comp measurable_fst)).trans (add_le_add le_rfl (hcard M))
+      (conditionalPartitionEntropy_le_countablePartitionEntropy_mismatchLabel_add hξL (hη M)
+        ((hc M).comp measurable_fst)).trans
+          (add_le_add le_rfl (conditionalPartitionEntropy_approxItinerary_le hT hf ha N L M))
   have := (tendsto_const_nhds (x := (L : ℝ≥0∞) * measureEntropy (ρ.map Prod.fst) T)).add
-    ((tendsto_countablePartitionEntropy_mismatchLabel hξLm hη hlim).add_const
-      (ENNReal.ofReal (Real.log (L * N + 1 : ℕ))))
+    ((tendsto_countablePartitionEntropy_mismatchLabel hξL hη
+      (tendsto_measureReal_iteratedPartitionLabel_ne_approxItinerary (ρ := ρ)
+        hT hf ha N L)).add_const (ENNReal.ofReal (Real.log (L * N + 1 : ℕ))))
   rw [zero_add] at this
   exact ge_of_tendsto' this hbound
 
