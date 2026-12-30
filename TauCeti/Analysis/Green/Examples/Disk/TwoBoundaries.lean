@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Green.Examples.Disk.Basic
 public import TauCeti.Analysis.Green.Comparison.Boundary.Components
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+import TauCeti.Geometry.Manifold.Orientation.Sum
 
 /-!
 # Two genuine components in the manifold boundary comparison
@@ -32,46 +33,10 @@ local notation "E₁" => EuclideanSpace ℝ (Fin 1)
 
 local instance : IsManifold (𝓡 1) ω B := isManifold_boundary (n := 1) D
 
-private def foldBoundary : B ⊕ B → B := Sum.elim id id
-
-private theorem foldBoundary_mem_chart_source {a : B ⊕ B} {x : B ⊕ B}
-    (hx : x ∈ (chartAt E₁ a).source) :
-    foldBoundary x ∈ (chartAt E₁ (foldBoundary a)).source := by
-  cases a <;> cases x <;>
-    simp_all [foldBoundary, ChartedSpace.sum_chartAt_inl, ChartedSpace.sum_chartAt_inr,
-      OpenPartialHomeomorph.liftOpenEmbedding_source]
-
-private def doubleBoundaryLift (l : Manifold.OrientationLift (𝓡 1) B (Fin 1)) :
-    Manifold.OrientationLift (𝓡 1) (B ⊕ B) (Fin 1) where
-  modelOrientation := l.modelOrientation
-  card_eq := l.card_eq
-  sign a x := l.sign (foldBoundary a) ⟨foldBoundary x.val, foldBoundary_mem_chart_source x.property⟩
-  locallyConstant_sign a := (l.locallyConstant_sign (foldBoundary a)).comp_continuous
-    ((continuous_id.sumElim continuous_id).comp continuous_subtypeVal |>.subtype_mk _)
-  compatible a b x ha hb := by
-    cases a <;> cases b <;> cases x
-    all_goals
-      simp only [ChartedSpace.sum_chartAt_inl, ChartedSpace.sum_chartAt_inr,
-        OpenPartialHomeomorph.liftOpenEmbedding_source] at ha hb
-      simp only [mem_image, Sum.inl.injEq, Sum.inr.injEq, Sum.inl_ne_inr, Sum.inr_ne_inl,
-        exists_eq_right, and_false, exists_false] at ha hb
-    all_goals
-      convert l.compatible _ _ _ ha hb using 1
-      simp [foldBoundary, extChartAt, Function.comp_def, ChartedSpace.sum_chartAt_inl,
-        ChartedSpace.sum_chartAt_inr, Sum.inl_injective.extend_apply,
-        Sum.inr_injective.extend_apply]
-
-private def diskOrientationLift : Manifold.OrientationLift (𝓡∂ 2) D (Fin 2) :=
-  (Manifold.Orientation.closedBall (n := 2) Complex.basisOneI.orientation).exists_lift.choose
-
-private theorem diskOrientationLift_mk :
-    Manifold.Orientation.mk diskOrientationLift =
-      Manifold.Orientation.closedBall (n := 2) Complex.basisOneI.orientation :=
-  (Manifold.Orientation.closedBall (n := 2) Complex.basisOneI.orientation).exists_lift.choose_spec
-
 /-- The disjoint union of two disk boundaries, each with its actual outward-first orientation. -/
 def twoDiskBoundaryOrientation : Manifold.Orientation (𝓡 1) (B ⊕ B) (Fin 1) :=
-  Manifold.Orientation.mk (doubleBoundaryLift diskOrientationLift.boundary)
+  (boundaryOrientation (Manifold.Orientation.closedBall (n := 2) Complex.basisOneI.orientation)).sum
+    (boundaryOrientation (Manifold.Orientation.closedBall (n := 2) Complex.basisOneI.orientation))
 
 private def componentInclusion (i : Bool) : B → B ⊕ B :=
   if i then Sum.inr else Sum.inl
@@ -100,17 +65,6 @@ private theorem continuous_componentInclusion (i : Bool) : Continuous (component
   · exact continuous_inl
   · exact continuous_inr
 
-private theorem doubleBoundaryLift_orientationAt (l : Manifold.OrientationLift (𝓡 1) B (Fin 1))
-    (i : Bool) (x : B) :
-    (doubleBoundaryLift l).orientationAt (componentInclusion i x) =
-      -- Both summands use this same tangent model; only their base points differ.
-      (show Orientation ℝ E₁ (Fin 1) from l.orientationAt x) := by
-  rw [Manifold.OrientationLift.orientationAt_eq,
-    Manifold.OrientationLift.chartOrientation_eq_ite,
-    Manifold.OrientationLift.orientationAt_eq,
-    Manifold.OrientationLift.chartOrientation_eq_ite]
-  cases i <;> rfl
-
 /-- At either summand, the chosen orientation is the disk's actual induced boundary
 orientation. The disjoint-union charts identify the corresponding tangent model spaces. -/
 theorem orientationAt_twoDiskBoundaryOrientation (x : B ⊕ B) :
@@ -119,14 +73,77 @@ theorem orientationAt_twoDiskBoundaryOrientation (x : B ⊕ B) :
       (show Orientation ℝ E₁ (Fin 1) from
         (boundaryOrientation (Manifold.Orientation.closedBall (n := 2)
           Complex.basisOneI.orientation)).orientationAt (Sum.elim id id x)) := by
-  -- Unfold the chosen orientation lift before applying its summand orientation identity.
-  change (Manifold.Orientation.mk
-    (doubleBoundaryLift diskOrientationLift.boundary)).orientationAt x = _
-  rw [← diskOrientationLift_mk, boundaryOrientation_mk,
-    Manifold.Orientation.orientationAt_mk, Manifold.Orientation.orientationAt_mk]
   cases x with
-  | inl x => exact doubleBoundaryLift_orientationAt diskOrientationLift.boundary false x
-  | inr x => exact doubleBoundaryLift_orientationAt diskOrientationLift.boundary true x
+  | inl x => exact Manifold.Orientation.orientationAt_sum_inl _ _ x
+  | inr x => exact Manifold.Orientation.orientationAt_sum_inr _ _ x
+
+/-- The loop once around the boundary of the disk indexed by `i`. -/
+private def componentLoop (i : Bool) :=
+  unitDiskBoundaryLoop.map (continuous_componentInclusion i)
+
+private theorem extend_componentLoop (i : Bool) (t : ℝ) :
+    (componentLoop i).extend t = componentInclusion i (unitDiskBoundaryLoop.extend t) := rfl
+
+/-- The two loops cover the two boundary circles, except for one point on each. -/
+private theorem iUnion_componentLoop_image :
+    (⋃ i, (componentLoop i).extend '' Ioo (0 : ℝ) 1) = (range fun i ↦ componentInclusion i
+      (sphereDiffeomorphBoundaryClosedBall (n := 1) (Circle.exp (-Real.pi))))ᶜ := by
+  have hi (i : Bool) : (componentLoop i).extend '' Ioo (0 : ℝ) 1 =
+      componentInclusion i '' {(sphereDiffeomorphBoundaryClosedBall (n := 1)
+        (Circle.exp (-Real.pi)))}ᶜ := by
+    -- Expose composition of the mapped path extension before transporting its image.
+    change (componentInclusion i ∘ unitDiskBoundaryLoop.extend) '' Ioo (0 : ℝ) 1 = _
+    rw [image_comp, unitDiskBoundaryLoop_image]
+  simp only [hi]
+  ext x
+  cases x
+  all_goals
+    rename_i x
+    have h : (∃ y : B, y ≠ sphereDiffeomorphBoundaryClosedBall (n := 1)
+        (Circle.exp (-Real.pi)) ∧ y = x) ↔
+        x ≠ sphereDiffeomorphBoundaryClosedBall (n := 1) (Circle.exp (-Real.pi)) := by
+      simp only [exists_eq_right]
+    simp only [Subtype.exists] at h
+    simpa [componentInclusion] using h
+
+/-- The two loops run in the positive direction, for the orientation of the two boundaries. -/
+private theorem exists_componentLoop_positive_tangentEquiv (i : Bool) (z : E₁) :
+    ∃ e : E₁ ≃L[ℝ] TangentSpace (𝓡 1) ((componentLoop i).extend (z 0)),
+      ∀ _ : z 0 ∈ Ioo (0 : ℝ) 1,
+      HasMFDerivAt (𝓡 1) (𝓡 1) (fun w : E₁ ↦ (componentLoop i).extend (w 0)) z
+        (e.toContinuousLinearMap.comp (NormedSpace.fromTangentSpace z).toContinuousLinearMap) ∧
+      Orientation.map (Fin 1) e.toLinearEquiv
+        (EuclideanSpace.basisFun (Fin 1) ℝ).toBasis.orientation =
+        twoDiskBoundaryOrientation.orientationAt ((componentLoop i).extend (z 0)) := by
+  by_cases hz : z 0 ∈ Ioo (0 : ℝ) 1
+  · obtain ⟨e, hd, ho⟩ := exists_unitDiskBoundaryLoop_positive_tangentEquiv
+      (Manifold.Orientation.closedBall (n := 2) Complex.basisOneI.orientation)
+      (Manifold.Orientation.map_orientationAt_closedBall (n := 2)
+        Complex.basisOneI.orientation) z hz
+    let ecomp := e.trans (componentTangentEquiv i (unitDiskBoundaryLoop.extend (z 0)))
+    refine ⟨ecomp, fun _ ↦ ?_⟩
+    constructor
+    · have hinc : HasMFDerivAt (𝓡 1) (𝓡 1) (componentInclusion i)
+          (unitDiskBoundaryLoop.extend (z 0))
+          (componentTangentEquiv i
+            (unitDiskBoundaryLoop.extend (z 0))).toContinuousLinearMap := by
+        rw [componentTangentEquiv_eq_mfderiv]
+        cases i
+        · exact (hasMFDerivAt_inl (I := 𝓡 1)).mdifferentiableAt.hasMFDerivAt
+        · exact (hasMFDerivAt_inr (I := 𝓡 1)).mdifferentiableAt.hasMFDerivAt
+      -- Normalize the mapped path base point before comparing the composed tangent maps.
+      have hcomposition := hinc.comp z hd
+      convert! hcomposition using 1
+    · rw [extend_componentLoop, orientationAt_twoDiskBoundaryOrientation]
+      -- The inclusion tangent equivalence is the identity on the shared Euclidean model.
+      have hecomp : ecomp.toLinearEquiv = e.toLinearEquiv := by
+        apply LinearEquiv.ext
+        intro v
+        exact componentTangentEquiv_apply i _ (e v)
+      rw [hecomp]
+      cases i <;> exact ho
+  · exact ⟨(tangentSpaceCastModel (𝓡 1) ((componentLoop i).extend (z 0))).symm,
+      fun h ↦ (hz h).elim⟩
 
 /-- The canonical integral over two actual disk-boundary components is the sum of their
 counterclockwise curve integrals. Their planar maps agree, so the sum is twice either integral. -/
@@ -140,104 +157,38 @@ theorem integralTopForm_twoDiskBoundaries (P Q : ℂ → ℝ) (hP : Continuous P
         2 * curveIntegral (oneForm P Q)
           (unitDiskBoundaryLoop.map (continuous_subtypeVal.comp continuous_subtypeVal)) := by
   classical
-  let l := diskOrientationLift.boundary
   let f : B ⊕ B → ℂ := Sum.elim (fun x : B ↦ x.val.val) (fun x : B ↦ x.val.val)
-  let q := fun i ↦ unitDiskBoundaryLoop.map (continuous_componentInclusion i)
-  let p := fun i ↦ componentInclusion i
-    (sphereDiffeomorphBoundaryClosedBall (n := 1) (Circle.exp (-Real.pi)))
   have hf : ContMDiff (𝓡 1) 𝓘(ℝ, ℂ) 1 f := by
     have h := (contMDiff_subtypeVal_closedBall (n := 2) (k := 1)).comp
       (isSmoothEmbedding_subtypeVal_boundary (n := 1) (k := 1) D).contMDiff
     exact h.sumElim h
-  have hqext (i : Bool) (t : ℝ) : (q i).extend t =
-      componentInclusion i (unitDiskBoundaryLoop.extend t) := rfl
-  have himage : (⋃ i, (q i).extend '' Ioo (0 : ℝ) 1) = (range p)ᶜ := by
-    have hi (i : Bool) : (q i).extend '' Ioo (0 : ℝ) 1 =
-        componentInclusion i '' {(sphereDiffeomorphBoundaryClosedBall (n := 1)
-          (Circle.exp (-Real.pi)))}ᶜ := by
-      -- Expose composition of the mapped path extension before transporting its image.
-      change (componentInclusion i ∘ unitDiskBoundaryLoop.extend) '' Ioo (0 : ℝ) 1 = _
-      rw [image_comp, unitDiskBoundaryLoop_image]
-    simp only [hi]
-    ext x
-    cases x
-    all_goals
-      rename_i x
-      have h : (∃ y : B, y ≠ sphereDiffeomorphBoundaryClosedBall (n := 1)
-          (Circle.exp (-Real.pi)) ∧ y = x) ↔
-          x ≠ sphereDiffeomorphBoundaryClosedBall (n := 1) (Circle.exp (-Real.pi)) := by
-        simp only [exists_eq_right]
-      simp only [Subtype.exists] at h
-      simpa [componentInclusion, p] using h
   have hdisj : Pairwise (fun i j : Bool ↦ Disjoint
-      ((q i).extend '' Ioo (0 : ℝ) 1) ((q j).extend '' Ioo (0 : ℝ) 1)) := by
+      ((componentLoop i).extend '' Ioo (0 : ℝ) 1) ((componentLoop j).extend '' Ioo (0 : ℝ) 1)) := by
     intro i j hij
     cases i <;> cases j <;> try contradiction
     all_goals
       rw [Set.disjoint_left]
       rintro x ⟨s, _, rfl⟩ ⟨t, _, he⟩
       contradiction
-  have hinj (i : Bool) : InjOn (q i).extend (Ioo (0 : ℝ) 1) := by
+  have hinj (i : Bool) : InjOn (componentLoop i).extend (Ioo (0 : ℝ) 1) := by
     intro s hs t ht he
     apply unitDiskBoundaryLoop_injOn hs ht
     cases i
     · exact Sum.inl_injective he
     · exact Sum.inr_injective he
-  have he (i : Bool) (z : E₁) : ∃ e : E₁ ≃L[ℝ] TangentSpace (𝓡 1) ((q i).extend (z 0)),
-      ∀ _ : z 0 ∈ Ioo (0 : ℝ) 1,
-      HasMFDerivAt (𝓡 1) (𝓡 1) (fun w : E₁ ↦ (q i).extend (w 0)) z
-        (e.toContinuousLinearMap.comp (NormedSpace.fromTangentSpace z).toContinuousLinearMap) ∧
-      Orientation.map (Fin 1) e.toLinearEquiv
-        (EuclideanSpace.basisFun (Fin 1) ℝ).toBasis.orientation =
-        (doubleBoundaryLift l).orientationAt ((q i).extend (z 0)) := by
-    by_cases hz : z 0 ∈ Ioo (0 : ℝ) 1
-    · obtain ⟨e, hd, ho⟩ := exists_unitDiskBoundaryLoop_positive_tangentEquiv
-        (Manifold.Orientation.closedBall (n := 2) Complex.basisOneI.orientation)
-        (Manifold.Orientation.map_orientationAt_closedBall (n := 2)
-          Complex.basisOneI.orientation) z hz
-      let ecomp := e.trans (componentTangentEquiv i (unitDiskBoundaryLoop.extend (z 0)))
-      refine ⟨ecomp, fun _ ↦ ?_⟩
-      constructor
-      · have hinc : HasMFDerivAt (𝓡 1) (𝓡 1) (componentInclusion i)
-            (unitDiskBoundaryLoop.extend (z 0))
-            (componentTangentEquiv i
-              (unitDiskBoundaryLoop.extend (z 0))).toContinuousLinearMap := by
-          rw [componentTangentEquiv_eq_mfderiv]
-          cases i
-          · exact (hasMFDerivAt_inl (I := 𝓡 1)).mdifferentiableAt.hasMFDerivAt
-          · exact (hasMFDerivAt_inr (I := 𝓡 1)).mdifferentiableAt.hasMFDerivAt
-        -- Normalize the mapped path base point before comparing the composed tangent maps.
-        have hcomposition := hinc.comp z hd
-        convert! hcomposition using 1
-      · rw [hqext, doubleBoundaryLift_orientationAt]
-        -- The inclusion tangent equivalence is the identity on the shared Euclidean model.
-        have hecomp : ecomp.toLinearEquiv = e.toLinearEquiv := by
-          apply LinearEquiv.ext
-          intro v
-          exact componentTangentEquiv_apply i _ (e v)
-        rw [hecomp]
-        rw [← diskOrientationLift_mk, boundaryOrientation_mk,
-          Manifold.Orientation.orientationAt_mk] at ho
-        exact ho
-    · exact ⟨(tangentSpaceCastModel (𝓡 1) ((q i).extend (z 0))).symm,
-        fun h ↦ (hz h).elim⟩
-  choose e he using he
+  choose e he using exists_componentLoop_positive_tangentEquiv
   have hr := integralTopForm_mpullback_eq_sum_curveIntegral
-    (Manifold.Orientation.mk (doubleBoundaryLift l)) p p q
+    twoDiskBoundaryOrientation _ _ componentLoop
     f hf P Q univ isOpen_univ (subset_univ _) hP.continuousOn hQ.continuousOn
-    (range p) (finite_range p) himage hdisj hinj e
-    (fun i z hz ↦ (he i z hz).1) (fun i z hz ↦ by
-      simpa only [Manifold.Orientation.orientationAt_mk] using (he i z hz).2)
-  have hmap (i : Bool) : curveIntegral (oneForm P Q) ((q i).map hf.continuous) =
+    _ (finite_range _) iUnion_componentLoop_image hdisj hinj e
+    (fun i z hz ↦ (he i z hz).1) (fun i z hz ↦ (he i z hz).2)
+  have hmap (i : Bool) : curveIntegral (oneForm P Q) ((componentLoop i).map hf.continuous) =
       curveIntegral (oneForm P Q)
         (unitDiskBoundaryLoop.map (continuous_subtypeVal.comp continuous_subtypeVal)) := by
     cases i <;> rfl
   refine ⟨hr.1, ?_, ?_⟩
   · convert! hr.2.1 false using 1
-  · -- Unfold the chosen lift and folding map to match the finite-component integral theorem.
-    change integralTopForm (Manifold.Orientation.mk (doubleBoundaryLift l))
-      (mpullback (𝓡 1) 𝓘(ℝ, ℂ) f (manifoldOneForm P Q)) = _
-    rw [hr.2.2, Fintype.sum_bool, hmap, hmap, two_mul]
+  · rw [hr.2.2, Fintype.sum_bool, hmap, hmap, two_mul]
 
 /-- Each genuine boundary component contributes `π`, so the two-component canonical integral
 of the area form is nonzero and equals `2π`. -/
