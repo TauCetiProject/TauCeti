@@ -33,8 +33,8 @@ independent of `T^[n] ⁻¹' B`, so exact maps are strongly mixing
 
 ## Main statements
 
-* `TauCeti.IsExact.measure_eq_zero_or_one`: for a probability measure, the tail events of an
-  exact map have measure `0` or `1`.
+* `TauCeti.IsExact.measure_eq_zero_or_one`: for a probability measure (or `μ = 0`), the tail
+  events of an exact map have measure `0` or `1`.
 * `TauCeti.IsExact.ergodic`: exact maps are ergodic.
 * `TauCeti.IsExact.isMixingOfOrder_one`: exact maps of a probability space are strongly mixing.
 
@@ -61,17 +61,15 @@ structure IsExact (T : X → X) (μ : Measure X) : Prop extends MeasurePreservin
   tail_trivial : ∀ ⦃s : Set X⦄, MeasurableSet[⨅ n : ℕ, MeasurableSpace.comap (T^[n]) mX] s →
     μ s = 0 ∨ μ sᶜ = 0
 
-/-- The tail σ-algebra of a measurable map is a sub-σ-algebra. -/
-private theorem iInf_comap_iterate_le (hT : Measurable T) :
-    (⨅ n : ℕ, MeasurableSpace.comap (T^[n]) mX) ≤ mX :=
-  (iInf_le _ 0).trans (hT.comap_iterate_le le_rfl 0)
-
 namespace IsExact
 
-/-- For a probability measure, every tail event of an exact map has measure `0` or `1`. -/
-theorem measure_eq_zero_or_one [IsProbabilityMeasure μ] (h : IsExact T μ) {s : Set X}
+/-- For a probability measure (or `μ = 0`), every tail event of an exact map has measure `0` or
+`1`. -/
+theorem measure_eq_zero_or_one [IsZeroOrProbabilityMeasure μ] (h : IsExact T μ) {s : Set X}
     (hs : MeasurableSet[⨅ n : ℕ, MeasurableSpace.comap (T^[n]) mX] s) : μ s = 0 ∨ μ s = 1 := by
-  rw [← prob_compl_eq_zero_iff (iInf_comap_iterate_le h.measurable _ hs)]
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · exact Or.inl rfl
+  rw [← prob_compl_eq_zero_iff (MeasurableSpace.iInf_comap_iterate_le T _ hs)]
   exact h.tail_trivial hs
 
 /-- **Exact maps are ergodic.** A strictly invariant measurable set is the preimage of itself

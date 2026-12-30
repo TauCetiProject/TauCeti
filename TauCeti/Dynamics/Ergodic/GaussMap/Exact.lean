@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Dynamics.Ergodic.Exact
 public import TauCeti.Dynamics.Ergodic.GaussMap.Distortion
-import TauCeti.Analysis.SpecificLimits.Fibonacci
 
 /-!
 # Exactness, mixing and ergodicity of the Gauss map
@@ -38,8 +37,6 @@ every cylinder, so it is conull.
 
 ## Main statements
 
-* `TauCeti.exists_mem_gaussCylinder_subset`: every neighbourhood of an irrational point of
-  `(0, 1)` contains a cylinder containing the point.
 * `TauCeti.volume_restrict_compl_eq_zero_of_forall_gaussCylinder`: a Borel set of uniformly
   positive relative Lebesgue measure in every cylinder is Lebesgue-conull in `(0, 1)`.
 * `TauCeti.isExact_gaussMap`: the Gauss map is exact for the Gauss measure.
@@ -61,20 +58,6 @@ open scoped ENNReal Topology
 namespace TauCeti
 
 /-! ### Density along cylinders -/
-
-/-- **Cylinders shrink to points.** Every neighbourhood of an irrational point `x` of `(0, 1)`
-contains a cylinder that contains `x`. -/
-theorem exists_mem_gaussCylinder_subset {x : ℝ} (hx : x ∈ gaussCylinder []) {V : Set ℝ}
-    (hV : V ∈ 𝓝 x) : ∃ w, x ∈ gaussCylinder w ∧ gaussCylinder w ⊆ V := by
-  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 hV
-  obtain ⟨n, hn⟩ := (Nat.tendsto_inv_fib_add_one_sq_atTop_nhds_zero.eventually
-    (gt_mem_nhds hr)).exists
-  have hxn := mem_gaussCylinder_map_range_gaussDigit hx n
-  refine ⟨_, hxn, fun y hy => hball ?_⟩
-  have hxy := abs_sub_le_of_mem_gaussCylinder hy hxn
-  rw [List.length_map, List.length_range] at hxy
-  rw [Metric.mem_ball, Real.dist_eq]
-  exact hxy.trans_lt hn
 
 /-- If a Borel set `E` satisfies `c m (C_w) ≤ m (E ∩ C_w)` for every word `w`, where `m` is
 Lebesgue measure on `(0, 1)`, then the same holds for every union of cylinders of words of one
