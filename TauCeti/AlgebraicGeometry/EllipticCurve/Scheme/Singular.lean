@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FunctionField
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.Basic
 import TauCeti.AlgebraicGeometry.Curves.Genus.Birational
+import TauCeti.AlgebraicGeometry.Geometrically.FunctionField
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.FunctionField
 import TauCeti.AlgebraicGeometry.Normalization.Finite
 import TauCeti.AlgebraicGeometry.Normalization.Modification
@@ -104,12 +105,6 @@ theorem projModelFunctionFieldEquiv_ratFuncEquivProjModelFunctionFieldOfIsSingul
   rw [← projModelFunctionFieldBaseAlgEquiv_apply, ratFuncEquivProjModelFunctionFieldOfIsSingular,
     AlgEquiv.trans_apply, AlgEquiv.apply_symm_apply]
 
-/-- At a rational singular point, `k` is integrally closed in the function field of
-`W.projModel`, as it is in `k(X)`. -/
-theorem isIntegrallyClosedIn_functionField_projModel_of_isSingular
-    (hs : W.toAffine.IsSingular x₀ y₀) : IsIntegrallyClosedIn k W.projModel.functionField :=
-  (W.ratFuncEquivProjModelFunctionFieldOfIsSingular hs).isIntegrallyClosedIn.mp inferInstance
-
 /-- **A singular projective Weierstrass cubic has normalization genus zero**: if `W` has a singular
 point over `k`, the normalization of `W.projModel` has `dim_k H¹(E^ν, 𝒪) = 0`, the genus of
 `k(X)`. -/
@@ -117,7 +112,7 @@ theorem normalizationGenus_projModel_of_isSingular (hs : W.toAffine.IsSingular x
     W.projModel.normalizationGenus k = 0 := by
   let e := W.ratFuncEquivProjModelFunctionFieldOfIsSingular hs
   rw [Scheme.normalizationGenus_eq_genus_functionField
-      (W.isIntegrallyClosedIn_functionField_projModel_of_isSingular hs),
+      (isIntegrallyClosedIn_functionField_of_geometricallyIntegral (k := k) (X := W.projModel)),
     ← TauCeti.genus_ratFunc k]
   exact TauCeti.genus_eq_of_ringEquiv (RingEquiv.refl k) e.toRingEquiv e.commutes
 
