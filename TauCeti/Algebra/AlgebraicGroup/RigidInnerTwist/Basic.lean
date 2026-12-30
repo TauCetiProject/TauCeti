@@ -39,6 +39,8 @@ and `f` are given by coordinate maps in the opposite direction.
   coordinate Hopf algebra `H`. They form a groupoid.
 * `TauCeti.RigidInnerTwist.map`: pullback along a compatible homomorphism over the Galois group
   and enlargement of the subgroup.
+* `TauCeti.RigidInnerTwist.Hom.map`, `TauCeti.RigidInnerTwist.mapFunctor`:
+  pullback on the groupoids of rigid inner twists.
 * `TauCeti.RigidInnerTwist.homOfPoint`: the isomorphism of a point `g` with
   `z₂(w) = g z₁(w) w(g)⁻¹`.
 * `TauCeti.RigidInnerTwist.ofIsCocomm`: the rigid inner twist `(G, id, z)` of a commutative group.
@@ -250,6 +252,62 @@ theorem inv_iso (a : P ⟶ Q) : Hom.iso (inv a) = (Hom.iso a).symm := by
   apply Iso.ext
   rw [Iso.symm_hom, ← Iso.comp_hom_eq_id, ← Iso.trans_hom, ← comp_iso, IsIso.hom_inv_id, id_iso,
     Iso.refl_hom]
+
+section MapFunctor
+
+variable {W' : Type*} [Group W'] [TopologicalSpace W']
+  [MulDistribMulAction W' (GaloisPoints k H L)] {π' : W' →* (L ≃ₐ[k] L)}
+  {Z' : Subgroup (GaloisPoints k H L)}
+  (φ : W' →ₜ* W) (hφ : ∀ w, π' w = π (φ w))
+  (hact : ∀ (w : W') (g : GaloisPoints k H L), w • g = φ w • g) (hZ : Z ≤ Z')
+
+/-- Pullback sends an isomorphism to the same pair of an isomorphism over the base field
+and a point. -/
+noncomputable def Hom.map (a : Hom P Q) :
+    RigidInnerTwist.map φ hφ hact hZ P ⟶ RigidInnerTwist.map φ hφ hact hZ Q where
+  iso := Hom.iso (P := P) (Q := Q) a
+  point := a.point
+  baseChangeMap_comp := Hom.baseChangeMap_comp (P := P) (Q := Q) a
+  cocycle_eq w := by
+    simpa [hact w a.point] using a.cocycle_eq (φ w)
+
+/-- Pullback preserves the point of an isomorphism. -/
+@[simp]
+theorem Hom.map_point (a : Hom P Q) :
+    Hom.point (a.map φ hφ hact hZ) = a.point :=
+  (rfl)
+
+/-- Pullback preserves the isomorphism over the base field. -/
+@[simp]
+theorem Hom.map_iso (a : Hom P Q) :
+    Hom.iso (a.map φ hφ hact hZ) = a.iso :=
+  (rfl)
+
+/-- Pullback preserves the identity. -/
+@[simp]
+theorem Hom.map_id (P : RigidInnerTwist H π Z) :
+    Hom.map φ hφ hact hZ (𝟙 P) = 𝟙 (RigidInnerTwist.map φ hφ hact hZ P) := by
+  apply hom_ext
+  simp only [Hom.map_point, id_point]
+
+/-- Pullback preserves composition. -/
+@[simp]
+theorem Hom.map_comp (a : P ⟶ Q) (b : Q ⟶ R) :
+    Hom.map φ hφ hact hZ (a ≫ b) = Hom.map φ hφ hact hZ a ≫ Hom.map φ hφ hact hZ b := by
+  apply hom_ext
+  simp only [Hom.map_point, comp_point]
+
+/-- Pullback along a compatible homomorphism over the Galois group and enlargement of the
+subgroup define a functor. -/
+-- Keep the object transparent for the dependent type of the isomorphism over k.
+@[simps obj]
+noncomputable abbrev mapFunctor : RigidInnerTwist H π Z ⥤ RigidInnerTwist H π' Z' where
+  obj := map φ hφ hact hZ
+  map {X Y} a := Hom.map (P := X) (Q := Y) φ hφ hact hZ a
+  map_id := Hom.map_id φ hφ hact hZ
+  map_comp {X Y T} a b := Hom.map_comp (P := X) (Q := Y) (R := T) φ hφ hact hZ a b
+
+end MapFunctor
 
 section Galois
 

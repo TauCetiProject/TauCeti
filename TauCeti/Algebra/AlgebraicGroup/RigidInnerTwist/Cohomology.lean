@@ -66,6 +66,15 @@ theorem coe_cohomologyClass (P : RigidInnerTwist H π Z) :
     (P.cohomologyClass : NonabelianH1 W (GaloisPoints k H L)) = .mk P.cocycle :=
   (rfl)
 
+/-- The underlying class of the rigid inner twist `(G, id, z)` of a commutative group is
+the class of `z`. -/
+@[simp]
+theorem coe_cohomologyClass_ofIsCocomm [Coalgebra.IsCocomm k H] (π : W →* (L ≃ₐ[k] L))
+    (Z : Subgroup (GaloisPoints k H L)) (z : NonabelianH1.Cocycle W (GaloisPoints k H L))
+    (hz : ∀ n ∈ π.ker, z n ∈ Z) :
+    ((ofIsCocomm π Z z hz).cohomologyClass : NonabelianH1 W (GaloisPoints k H L)) = .mk z := by
+  rw [coe_cohomologyClass, ofIsCocomm_cocycle]
+
 /-- Pulling a rigid inner twist back along a compatible homomorphism over the Galois group
 and enlarging the subgroup induces the usual map on the underlying cohomology class. -/
 -- Rewrite explicitly here. Since ofPure is transparent, coe_cohomologyClass_ofPure
@@ -125,6 +134,6 @@ theorem isoClassToH1_bijective [Coalgebra.IsCocomm k H] :
   refine ⟨isoClassToH1_injective hπ hact, fun ⟨x, hx⟩ ↦ ?_⟩
   obtain ⟨z, hz, rfl⟩ := NonabelianH1.mem_centralRestriction_iff.1 hx
   exact ⟨Quotient.mk _ (ofIsCocomm π Z z hz), Subtype.ext <| by
-    rw [isoClassToH1_mk, coe_cohomologyClass, ofIsCocomm_cocycle]⟩
+    rw [isoClassToH1_mk, coe_cohomologyClass_ofIsCocomm]⟩
 
 end TauCeti.RigidInnerTwist

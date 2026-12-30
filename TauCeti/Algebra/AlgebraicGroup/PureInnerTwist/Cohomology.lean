@@ -81,7 +81,7 @@ theorem cohomologyClass_ofIsCocomm [Coalgebra.IsCocomm k H]
   rw [cohomologyClass_def, ofIsCocomm_cocycle]
 
 /-- Isomorphic pure inner twists have the same cohomology class. -/
-theorem Hom.cohomologyClass_eq (a : RigidInnerTwist.Hom P Q) :
+theorem cohomologyClass_eq_of_hom (a : RigidInnerTwist.Hom P Q) :
     P.cohomologyClass = Q.cohomologyClass :=
   congrArg Subtype.val (RigidInnerTwist.Hom.cohomologyClass_eq a)
 
