@@ -28,8 +28,8 @@ the signs of the steps before `j`.
 
 * `TauCeti.AlgebraicGeometry.ModificationChain.isElementaryOfSign`: chains of elementary
   modifications of given signs;
-* `TauCeti.AlgebraicGeometry.ModificationChain.isElementaryOfSign.pullback_baseChangeMap`: stability
-  under base change along the graphs of points of a separated scheme;
+* `TauCeti.AlgebraicGeometry.ModificationChain.isElementaryOfSign.pullback`: stability under base
+  change;
 * `TauCeti.AlgebraicGeometry.ModificationChain.isElementaryOfSign.fiberDegree_bundle`: the degrees
   of the bundles.
 
@@ -82,21 +82,21 @@ theorem isElementaryOfSign.restrict {C : ModificationChain n U}
     (isElementaryOfSign_iff.mp hC i).restrictOpenHom (h (c i))
       (restrict_obj_modification_hom h C (c i))
 
-/-- **Base change.** Let `X` be separated over `B`. The pullback along `φ × id_X`, for `φ : T' ⟶ T`,
-of a chain of elementary modifications along the graphs of `x_i : T ⟶ X` is one along the graphs of
-`φ ≫ x_i`, with the same signs. -/
-theorem isElementaryOfSign.pullback_baseChangeMap {B X : Scheme.{u}} {f : X ⟶ B} [IsSeparated f]
-    {T T' : Over B} (φ : T' ⟶ T) {x : I → (T ⟶ Over.mk f)} {x' : I → (T' ⟶ Over.mk f)}
-    (hx : ∀ i, φ ≫ x i = x' i) {U : Fin m → (Limits.pullback T.hom f).Opens}
-    {V : Fin m → (Limits.pullback T'.hom f).Opens} {C : ModificationChain n U}
-    (hC : isElementaryOfSign n U c (fun i ↦ graphSection (x i)) μ C)
-    (h : ∀ j, V j ≤ baseChangeMap f φ ⁻¹ᵁ U j) :
-    isElementaryOfSign n V c (fun i ↦ graphSection (x' i)) μ
-      ((ModificationChain.pullback (baseChangeMap f φ) h).obj C) :=
+/-- **Base change.** Let `γ_i : S ⟶ Z` be affine morphisms and `π : Z ⟶ B` a morphism such that `S`
+is flat over `B` along each `γ_i ≫ π`, for instance sections of a separated `π`. Let `g : Z' ⟶ Z` be
+the base change of a morphism `b : B' ⟶ B`, and `γ'_i : S' ⟶ Z'` that of `γ_i`. The pullback along
+`g` of a chain of elementary modifications along the `γ_i` is one along the `γ'_i`, with the same
+signs. -/
+protected theorem isElementaryOfSign.pullback {S' Z' B B' : Scheme.{u}} [∀ i, IsAffineHom (γ i)]
+    {π : Z ⟶ B} [∀ i, Flat (γ i ≫ π)] {π' : Z' ⟶ B'} {b : B' ⟶ B} {g : Z' ⟶ Z}
+    {γ' : I → (S' ⟶ Z')} {φ : I → (S' ⟶ S)} (H : IsPullback g π' π b)
+    (Hγ : ∀ i, IsPullback (φ i) (γ' i) (γ i) g) {W : Fin m → Z'.Opens} {C : ModificationChain n U}
+    (hC : isElementaryOfSign n U c γ μ C) (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) :
+    isElementaryOfSign n W c γ' μ ((ModificationChain.pullback g h).obj C) :=
   -- The bundles of the pulled back chain are the pullbacks of those of `C` by definition
   -- (`pullback_obj_bundle`).
   isElementaryOfSign_iff.mpr fun i ↦
-    (isElementaryOfSign_iff.mp hC i).pullbackOpenHom rfl (hx i) (h (c i))
+    (isElementaryOfSign_iff.mp hC i).pullbackOpenHom H (Hγ i) (h (c i))
       (pullback_obj_modification_hom _ h C (c i))
 
 /-- **Degrees in a chain of elementary modifications.** Let `γ_i` be sections of a proper morphism

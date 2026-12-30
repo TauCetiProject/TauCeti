@@ -27,7 +27,7 @@ the change of the degree (on the fibres), see `IsElementaryOfSign.fiberDegree_eq
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.isElementaryOfSign_neg_symm_iff`: passing to the
   inverse changes the sign;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.IsElementaryOfSign.pullbackOpenHom`: stability
-  under base change along the graph of a point of a separated scheme.
+  under base change.
 
 ## References
 
@@ -99,23 +99,24 @@ theorem IsElementaryOfSign.restrictOpenHom (he : IsElementaryOfSign γ μ e) (h 
     rwa [← IsIso.Iso.inv_hom e, restrictOpenHom_inv, ← IsIso.inv_eq_inv.mpr w,
       IsIso.Iso.inv_hom] at this
 
-/-- **Base change of elementary modifications of either sign.** Let `X` be separated over `B`. The
-pullback of an elementary modification of sign `μ` along the graph of `x : T ⟶ X` by
-`g = φ × id_X`, for `φ : T' ⟶ T`, is one of sign `μ` along the graph of `φ ≫ x`. -/
-theorem IsElementaryOfSign.pullbackOpenHom {B X : Scheme.{u}} {f : X ⟶ B} [IsSeparated f]
-    {T T' : Over B} {φ : T' ⟶ T} {g : Limits.pullback T'.hom f ⟶ Limits.pullback T.hom f}
-    (hg : g = baseChangeMap f φ) {x : T ⟶ Over.mk f} {x' : T' ⟶ Over.mk f} (hx : φ ≫ x = x')
-    {E F : FiniteLocallyFreeSheaf (Limits.pullback T.hom f)}
-    {U : (Limits.pullback T.hom f).Opens} {V : (Limits.pullback T'.hom f).Opens}
-    {e : (pullback U.ι).obj E ≅ (pullback U.ι).obj F}
-    (he : IsElementaryOfSign (graphSection x) μ e) (hV : V ≤ g ⁻¹ᵁ U)
+/-- **Base change of elementary modifications of either sign.** Let `γ : Y ⟶ Z` be an affine
+morphism and `π : Z ⟶ S` a morphism such that `Y` is flat over `S`, for instance a section of a
+separated `π`. Let `g : Z' ⟶ Z` be the base change of a morphism `b : S' ⟶ S`, and `γ' : Y' ⟶ Z'`
+that of `γ`. The pullback along `g` of an elementary modification of sign `μ` along `γ` is one of
+sign `μ` along `γ'`. -/
+theorem IsElementaryOfSign.pullbackOpenHom {S S' Y Y' Z Z' : Scheme.{u}} {γ : Y ⟶ Z}
+    [IsAffineHom γ] {π : Z ⟶ S} [Flat (γ ≫ π)] {π' : Z' ⟶ S'} {b : S' ⟶ S} {g : Z' ⟶ Z}
+    {γ' : Y' ⟶ Z'} {h : Y' ⟶ Y} (H : IsPullback g π' π b) (Hγ : IsPullback h γ' γ g)
+    {E F : FiniteLocallyFreeSheaf Z} {U : Z.Opens} {V : Z'.Opens}
+    {e : (pullback U.ι).obj E ≅ (pullback U.ι).obj F} (he : IsElementaryOfSign γ μ e)
+    (hV : V ≤ g ⁻¹ᵁ U)
     {e' : (pullback V.ι).obj ((pullback g).obj E) ≅ (pullback V.ι).obj ((pullback g).obj F)}
-    (w : e'.hom = g.pullbackOpenHom hV e.hom) : IsElementaryOfSign (graphSection x') μ e' := by
+    (w : e'.hom = g.pullbackOpenHom hV e.hom) : IsElementaryOfSign γ' μ e' := by
   obtain rfl | rfl := Int.units_eq_one_or μ
   · rw [isElementaryOfSign_one_iff] at he ⊢
-    exact w ▸ he.pullbackOpenHom hg hx hV
+    exact w ▸ he.pullbackOpenHom H Hγ hV
   · rw [isElementaryOfSign_neg_one_iff] at he ⊢
-    have := he.pullbackOpenHom hg hx hV
+    have := he.pullbackOpenHom H Hγ hV
     rwa [← IsIso.Iso.inv_hom e, Scheme.Hom.pullbackOpenHom_inv, ← IsIso.inv_eq_inv.mpr w,
       IsIso.Iso.inv_hom] at this
 

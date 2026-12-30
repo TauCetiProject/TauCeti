@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.BaseChange
 public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.Sign
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Graph
 
 /-!
 # Signs of the legs of a global shtuka and the degree balance
@@ -108,8 +109,13 @@ theorem isElementaryOfSign.baseChange [IsSeparated f] {E : GlobalShtuka ha c n x
     (hx : ∀ i, φ ≫ x i = x' i)
     (h : ∀ j, legsCompl c x' j ≤ baseChangeMap f φ ⁻¹ᵁ legsCompl c x j) :
     isElementaryOfSign ha c n x' μ ((GlobalShtuka.baseChange φ h).obj E) := by
+  obtain rfl : (fun i ↦ φ ≫ x i) = x' := funext hx
+  have (i : I) : Flat (graphSection (x i) ≫ pullback.fst S.hom f) := by
+    rw [graphSection_fst]
+    infer_instance
   rw [isElementaryOfSign_iff_chain, baseChange_obj_chain]
-  exact (isElementaryOfSign_iff_chain.mp hE).pullback_baseChangeMap φ hx h
+  exact (isElementaryOfSign_iff_chain.mp hE).pullback (isPullback_baseChangeMap f φ)
+    (fun i ↦ (isPullback_graphSection φ (x i)).flip) h
 
 variable [IsProper f]
 
