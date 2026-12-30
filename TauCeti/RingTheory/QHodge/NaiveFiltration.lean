@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.RingTheory.FilteredAlgebra.AdicClosure
 public import TauCeti.RingTheory.FilteredAlgebra.Adjoin
 public import TauCeti.RingTheory.FilteredAlgebra.PowerSeriesRing
+public import TauCeti.RingTheory.PowerSeries.BoundedDenominators
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.RingTheory.FilteredAlgebra.Localization
 import TauCeti.RingTheory.Ideal.Colon
@@ -44,10 +45,11 @@ contained in it with this property. This gives a criterion: if a saturated `F` i
 elements that lift to the naive filtration, in the same degrees, then these lifts together with `h`
 in degree one generate the naive filtration.
 
-The map `c` has *coefficientwise bounded denominators* if, for some `r ∈ D` and each `k`, one power
-of `r` carries the coefficients of `X ^ k` in all series `c x` into the image of `D`. If `r` lifts
-to an element of `Q` that `c` sends to a constant, then every power series over `D` is approximated,
-up to a bounded power of `r`, by the image of an element of `Q`.
+Suppose that `c` has coefficientwise bounded denominators for some `r ∈ D`
+(`PowerSeries.HasCoeffwiseBoundedDenominators`): for each `k`, one power of `r` carries the
+coefficients of `X ^ k` in all series `c x` into the image of `D`. If `r` lifts to an element
+of `Q` that `c` sends to a constant, then every power series over `D` is approximated, up to a
+bounded power of `r`, by the image of an element of `Q`.
 
 ## Main definitions
 
@@ -55,7 +57,6 @@ up to a bounded power of `r`, by the image of an element of `Q`.
 * `TauCeti.QHodge.IsRationalComparison`: the comparison data.
 * `TauCeti.QHodge.IsRationalComparison.naiveReduction`: the map from the reduction of the naive
   filtration modulo `h` to `F`.
-* `TauCeti.QHodge.HasCoeffwiseBoundedDenominators`: coefficientwise bounded denominators.
 
 ## Main results
 
@@ -386,38 +387,8 @@ end IsRationalComparison
 
 section CoeffwiseBoundedDenominators
 
-variable {Q D K : Type*} [CommRing D] [CommRing K] [Algebra D K]
-
-/-- A map `c : Q → K⟦X⟧` to the power series over a `D`-algebra `K` has denominators
-*coefficientwise bounded* by `r : D` if for every `k` a single power of `r` carries the coefficients
-of `X ^ k` in all the series `c x` into the image of `D`. The power may depend on `k`, whereas
-`HahnSeries.HasBoundedDenominators` asks for one denominator for all coefficients of one series. -/
-def HasCoeffwiseBoundedDenominators (r : D) (c : Q → K⟦X⟧) : Prop :=
-  ∀ k, ∃ N : ℕ, ∀ x, algebraMap D K r ^ N * coeff k (c x) ∈ (algebraMap D K).range
-
-theorem hasCoeffwiseBoundedDenominators_iff {r : D} {c : Q → K⟦X⟧} :
-    HasCoeffwiseBoundedDenominators r c ↔
-      ∀ k, ∃ N : ℕ, ∀ x, algebraMap D K r ^ N * coeff k (c x) ∈ (algebraMap D K).range :=
-  (Iff.rfl)
-
-/-- The coefficients of `X ^ k` for `k < n` have a common bound, and every larger exponent is again
-a bound. -/
-theorem HasCoeffwiseBoundedDenominators.exists_forall_lt {r : D} {c : Q → K⟦X⟧}
-    (hc : HasCoeffwiseBoundedDenominators r c) (n : ℕ) : ∃ N₀ : ℕ, ∀ N, N₀ ≤ N → ∀ k < n, ∀ x,
-      algebraMap D K r ^ N * coeff k (c x) ∈ (algebraMap D K).range := by
-  choose N hN using hc
-  refine ⟨(Finset.range n).sup N, fun M hM k hk x ↦ ?_⟩
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le
-    ((Finset.le_sup (f := N) (Finset.mem_range.2 hk)).trans hM)
-  rw [add_comm, pow_add, mul_assoc, ← map_pow]
-  exact mul_mem ⟨_, rfl⟩ (hN k x)
-
-/-- The trivial deformation `D⟦X⟧` has no denominators. -/
-theorem hasCoeffwiseBoundedDenominators_map (r : D) :
-    HasCoeffwiseBoundedDenominators r (PowerSeries.map (algebraMap D K)) :=
-  fun _ ↦ ⟨0, fun _ ↦ by simp⟩
-
-variable [CommRing Q] {h r : Q} {π : Q →+* D} {c : Q →+* K⟦X⟧} {F : AlgFiltration D}
+variable {Q D K : Type*} [CommRing Q] [CommRing D] [CommRing K] [Algebra D K]
+  {h r : Q} {π : Q →+* D} {c : Q →+* K⟦X⟧} {F : AlgFiltration D}
 
 /-- For homomorphisms of `A`-algebras `π` and `c`, the image `r` in `Q` of an element of `A`
 satisfies the condition `c r = π r` of the results below. -/
@@ -513,7 +484,7 @@ theorem adicClosure_naiveFiltration (hr : c r = C (algebraMap D K (π r)))
     (AlgFiltration.ideal_le_adicClosure_ideal n))
   rw [mem_naiveFiltration_ideal_iff_forall_lt]
   intro k hk
-  obtain ⟨N, hN⟩ := hc k
+  obtain ⟨N, hN⟩ := hasCoeffwiseBoundedDenominators_iff.1 hc k
   obtain ⟨d, hd⟩ := hN x
   rw [← Ideal.unit_mul_mem_iff_mem _ (hK.pow N), ← hd,
     AlgFiltration.algebraMap_mem_map_ideal_iff hF, ← hFr, AlgFiltration.mem_adicClosure_ideal]
