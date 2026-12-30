@@ -18,13 +18,14 @@ import TauCeti.Topology.Compactness.Injectivity
 /-!
 # Transverse double points of an immersion on a compact set
 
-Let `f : M → N` be a map into a Hausdorff manifold, `C¹` and immersive at the points of a compact
-set `K`. If at every double point of `f` in `K`, a pair `x ≠ y` of points of `K` with `f x = f y`,
-the map `(v, w) ↦ df(x) v + df(y) w` is injective, then `f` has finitely many double points in `K`
-(`TauCeti.finite_doublePoints_of_injective_coprod_mfderiv`). When `N` has twice the dimension of
+Let `f : M → N` be a map of real or complex manifolds, with `N` Hausdorff, which is `C¹` and
+immersive at the points of a compact set `K`. If at every double point of `f` in `K`, a pair `x ≠ y`
+of points of `K` with `f x = f y`, the map `(v, w) ↦ df(x) v + df(y) w` is injective, then `f` has
+finitely many double points in `K`
+(`IsCompact.finite_doublePoints_of_injective_coprod_mfderiv`). When `N` has twice the dimension of
 `M`, the condition says that the two tangent spaces `df(T_x M)` and `df(T_y M)` together span the
 tangent space of `N`, that is, that the double point is transverse
-(`TauCeti.finite_doublePoints_of_range_mfderiv_sup_eq_top`). For a compact manifold take
+(`IsCompact.finite_doublePoints_of_range_mfderiv_sup_eq_top`). For a compact manifold take
 `K = univ`.
 
 The double points of an immersion in a compact set form a compact set, because an immersion is
@@ -36,10 +37,10 @@ The statement for maps between normed spaces is
 
 ## Main results
 
-* `TauCeti.finite_doublePoints_of_injective_coprod_mfderiv`: an immersion on a compact set whose
+* `IsCompact.finite_doublePoints_of_injective_coprod_mfderiv`: an immersion on a compact set whose
   double points have independent tangent spaces has finitely many double points there.
-* `TauCeti.finite_doublePoints_of_range_mfderiv_sup_eq_top`: the case of transverse double points in
-  a manifold of twice the dimension.
+* `IsCompact.finite_doublePoints_of_range_mfderiv_sup_eq_top`: the case of transverse double points
+  in a manifold of twice the dimension.
 
 ## References
 
@@ -54,19 +55,21 @@ open scoped Manifold ContDiff
 
 namespace TauCeti
 
-variable {E F H H' M N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'} [TopologicalSpace M] [ChartedSpace H M]
+variable {𝕜 E F H H' M N : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E] [NormedAddCommGroup F]
+  [NormedSpace 𝕜 F] [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [TopologicalSpace H']
+  {J : ModelWithCorners 𝕜 F H'} [TopologicalSpace M] [ChartedSpace H M]
   [TopologicalSpace N] [T2Space N] [ChartedSpace H' N] {f : M → N} {K : Set M}
 
-/-- **Double points with independent tangent spaces are finite in number.** Let `f` be a map into a
-Hausdorff manifold, `C¹` and immersive at the points of a compact set `K`. If at every double point
-`(x, y)` of `f` in `K` the map `(v, w) ↦ df(x) v + df(y) w` is injective, there are finitely many
-ordered pairs of distinct points of `K` with the same image. -/
-theorem finite_doublePoints_of_injective_coprod_mfderiv (hK : IsCompact K)
+/-- **Double points with independent tangent spaces are finite in number.** Let `f` be a map
+of real or complex manifolds, with Hausdorff target, which is `C¹` and immersive at the points of a
+compact set `K`. If at every double point `(x, y)` of `f` in `K` the map
+`(v, w) ↦ df(x) v + df(y) w` is injective, there are finitely many ordered pairs of distinct points
+of `K` with the same image. -/
+theorem _root_.IsCompact.finite_doublePoints_of_injective_coprod_mfderiv (hK : IsCompact K)
     (hf : ∀ x ∈ K, ContMDiffAt I J 1 f x) (himm : ∀ x ∈ K, Injective (mfderiv I J f x))
     (h : ∀ q ∈ K.offDiag, f q.1 = f q.2 →
-      Injective ((mfderiv I J f q.1 : E →L[ℝ] F).coprod (mfderiv I J f q.2 : E →L[ℝ] F))) :
+      Injective ((mfderiv I J f q.1 : E →L[𝕜] F).coprod (mfderiv I J f q.2 : E →L[𝕜] F))) :
     {q ∈ K.offDiag | f q.1 = f q.2}.Finite := by
   set D := {q ∈ K.offDiag | f q.1 = f q.2}
   have hD : IsCompact D := by
@@ -82,22 +85,22 @@ theorem finite_doublePoints_of_injective_coprod_mfderiv (hK : IsCompact K)
     obtain ⟨x, y⟩ := q
     obtain ⟨⟨hx, hy, hxy⟩, hfxy⟩ : (x ∈ K ∧ y ∈ K ∧ x ≠ y) ∧ f x = f y := hq
     let φ := extChartAt J (f x)
-    let A : E →L[ℝ] F := mfderiv I J f x
-    let B : E →L[ℝ] F := mfderiv I J f y
-    have hφ : HasMFDerivAt J 𝓘(ℝ, F) φ (f x) (ContinuousLinearMap.id ℝ F) :=
+    let A : E →L[𝕜] F := mfderiv I J f x
+    let B : E →L[𝕜] F := mfderiv I J f y
+    have hφ : HasMFDerivAt J 𝓘(𝕜, F) φ (f x) (ContinuousLinearMap.id 𝕜 F) :=
       hasMFDerivAt_extChartAt_self (f x)
-    have hA : HasMFDerivAt I 𝓘(ℝ, F) (φ ∘ f) x A :=
+    have hA : HasMFDerivAt I 𝓘(𝕜, F) (φ ∘ f) x A :=
       hφ.comp x ((hf x hx).mdifferentiableAt one_ne_zero).hasMFDerivAt
     rw [hfxy] at hφ
-    have hB : HasMFDerivAt I 𝓘(ℝ, F) (φ ∘ f) y B :=
+    have hB : HasMFDerivAt I 𝓘(𝕜, F) (φ ∘ f) y B :=
       hφ.comp y ((hf y hy).mdifferentiableAt one_ne_zero).hasMFDerivAt
-    have hAB : A.coprod (-B) = A ∘L .fst ℝ E E - B ∘L .snd ℝ E E := by ext <;> simp
-    have hd : HasMFDerivAt (I.prod I) 𝓘(ℝ, F) ((φ ∘ f) ∘ Prod.fst - (φ ∘ f) ∘ Prod.snd) (x, y)
+    have hAB : A.coprod (-B) = A ∘L .fst 𝕜 E E - B ∘L .snd 𝕜 E E := by ext <;> simp
+    have hd : HasMFDerivAt (I.prod I) 𝓘(𝕜, F) ((φ ∘ f) ∘ Prod.fst - (φ ∘ f) ∘ Prod.snd) (x, y)
         (A.coprod (-B)) := by
       rw [hAB]
       exact (HasMFDerivAt.comp (x, y) hA (hasMFDerivAt_fst (x, y))).sub
         (HasMFDerivAt.comp (x, y) hB (hasMFDerivAt_snd (x, y)))
-    have hinj : Injective (mfderiv (I.prod I) 𝓘(ℝ, F)
+    have hinj : Injective (mfderiv (I.prod I) 𝓘(𝕜, F)
         ((φ ∘ f) ∘ Prod.fst - (φ ∘ f) ∘ Prod.snd) (x, y)) := by
       rw [hd.mfderiv]
       exact (ContinuousLinearMap.injective_coprod_neg_iff A B).2 (h (x, y) ⟨hx, hy, hxy⟩ hfxy)
@@ -108,21 +111,22 @@ theorem finite_doublePoints_of_injective_coprod_mfderiv (hK : IsCompact K)
       mem_of_superset (hiso q hq) fun p hp ↦ Or.inl fun hpD ↦ hp hpD.2)
   simpa using this
 
-/-- **Transverse double points are finite in number.** Let `f` be a map from an `n`-manifold into a
-Hausdorff `2n`-manifold, `C¹` and immersive at the points of a compact set `K`. If at every double
-point of `f` in `K` the ranges of the two derivatives together span the tangent space of `N`, there
-are finitely many ordered pairs of distinct points of `K` with the same image. -/
-theorem finite_doublePoints_of_range_mfderiv_sup_eq_top (hdim : finrank ℝ F = 2 * finrank ℝ E)
-    (hK : IsCompact K) (hf : ∀ x ∈ K, ContMDiffAt I J 1 f x)
+/-- **Transverse double points are finite in number.** Let `f` be a map from a real or
+complex `n`-manifold into a Hausdorff `2n`-manifold, `C¹` and immersive at the points of a compact
+set `K`. If at every double point of `f` in `K` the ranges of the two derivatives together span the
+tangent space of `N`, there are finitely many ordered pairs of distinct points of `K` with the same
+image. -/
+theorem _root_.IsCompact.finite_doublePoints_of_range_mfderiv_sup_eq_top (hK : IsCompact K)
+    (hdim : finrank 𝕜 F = 2 * finrank 𝕜 E) (hf : ∀ x ∈ K, ContMDiffAt I J 1 f x)
     (himm : ∀ x ∈ K, Injective (mfderiv I J f x))
     (h : ∀ q ∈ K.offDiag, f q.1 = f q.2 →
-      ((mfderiv I J f q.1).range : Submodule ℝ F) ⊔ (mfderiv I J f q.2).range = ⊤) :
+      ((mfderiv I J f q.1).range : Submodule 𝕜 F) ⊔ (mfderiv I J f q.2).range = ⊤) :
     {q ∈ K.offDiag | f q.1 = f q.2}.Finite := by
-  refine finite_doublePoints_of_injective_coprod_mfderiv hK hf himm fun q hq hfq ↦ ?_
-  let A : E →L[ℝ] F := mfderiv I J f q.1
-  let B : E →L[ℝ] F := mfderiv I J f q.2
+  refine hK.finite_doublePoints_of_injective_coprod_mfderiv hf himm fun q hq hfq ↦ ?_
+  let A : E →L[𝕜] F := mfderiv I J f q.1
+  let B : E →L[𝕜] F := mfderiv I J f q.2
   have hs := (ContinuousLinearMap.surjective_coprod_neg_iff A B).2 (h q hq hfq)
-  have : FiniteDimensional ℝ F := .of_surjective (A.coprod (-B)).toLinearMap hs
+  have : FiniteDimensional 𝕜 F := .of_surjective (A.coprod (-B)).toLinearMap hs
   refine (ContinuousLinearMap.injective_coprod_neg_iff A B).1 ?_
   exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     (f := (A.coprod (-B)).toLinearMap) (by rw [finrank_prod, hdim, two_mul])).2 hs

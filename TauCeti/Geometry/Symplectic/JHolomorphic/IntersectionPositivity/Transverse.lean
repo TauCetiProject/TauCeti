@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 public import TauCeti.Geometry.Symplectic.Manifold.Orientation
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.Smooth
+import TauCeti.Analysis.Calculus.FDeriv.Prod.Difference
 import TauCeti.Geometry.Manifold.Complex.CoordinateDisc
 import TauCeti.Geometry.Manifold.ContMDiffMap.ExtChartAt
 import TauCeti.Geometry.Manifold.Degree.Homological
@@ -103,10 +104,8 @@ private theorem localIndex_sub_eq_one (hE : finrank ℝ E = 4) (K : AlmostComple
   obtain ⟨A', hA', hAK⟩ := hA
   obtain ⟨B', hB', hBK⟩ := hB
   rw [hA'.fderiv, hB'.fderiv] at h
-  have hD : HasFDerivAt D (A'.coprod (-B')) ((0 : ℂ), (0 : ℂ)) := by
-    refine ((hA'.comp ((0 : ℂ), (0 : ℂ)) hasFDerivAt_fst).sub
-      (hB'.comp ((0 : ℂ), (0 : ℂ)) hasFDerivAt_snd)).congr_fderiv ?_
-    ext <;> simp
+  have hD : HasFDerivAt D (A'.coprod (-B')) ((0 : ℂ), (0 : ℂ)) :=
+    HasFDerivAt.comp_fst_sub_comp_snd (q := ((0 : ℂ), (0 : ℂ))) hA' hB'
   have hD₁ : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, E) (fun z ↦ D (z, 0)) 0 = A' := by
     rw [mfderiv_eq_fderiv]
     exact (hA'.sub_const (B 0)).fderiv
@@ -172,60 +171,36 @@ private theorem range_fderiv_comp_disc {S : Type*} [TopologicalSpace S] [Charted
   rw [h.fderiv]
   exact LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.2 hs)
 
-/-- **The intersection index in the preferred chart.** Let `f` and `g` agree at `p`, and let
-`Φ : X → E` be a continuous map which near `f p` is the preferred chart there. The intersection
-index of `f` and `g` at `p` is the local index of `Φ ∘ f - Φ ∘ g`, where `X` has the complex
-orientation and `E` that of the constant structure `J (f p)`. -/
-private theorem intersectionIndex_eq_localIndex_comp_sub (hE : finrank ℝ E = 4) {P F : Type}
-    [TopologicalSpace P] [T2Space P] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [FiniteDimensional ℝ F] [ChartedSpace F P] (o : HomologicalOrientation P F 4) {f g : C(P, X)}
-    {p : P} (hfg : f p = g p) {Φ : C(X, E)} (hΦ : Φ =ᶠ[𝓝 (f p)] extChartAt I (f p))
-    (hJΦ : IsPseudoholomorphicAt J
-      (AlmostComplexStructure.constSmooth (V := E) (J.almostComplexStructureAt (f p))) Φ (f p))
-    (hdΦ : HasMFDerivAt I 𝓘(ℝ, E) Φ (f p) (ContinuousLinearMap.id ℝ E)) :
-    o.intersectionIndex ((J.orientation hE).toHomologicalOrientation hE) f g p =
-      o.localIndex (((AlmostComplexStructure.constSmooth (V := E)
-        (J.almostComplexStructureAt (f p))).orientation hE).toHomologicalOrientation hE)
-          (Φ.comp f - Φ.comp g) p := by
-  let oX := (J.orientation hE).toHomologicalOrientation hE
-  let oE := ((AlmostComplexStructure.constSmooth (V := E)
-    (J.almostComplexStructureAt (f p))).orientation hE).toHomologicalOrientation hE
-  -- The chart preserves the complex orientations at its centre.
-  have hinj : Function.Injective (mfderiv I 𝓘(ℝ, E) Φ (f p)) := by
-    rw [hdΦ.mfderiv]
+omit [T2Space X] [ChartedSpace E X] [I.Boundaryless] in
+/-- A map `Φ : X → E` which near `x` is the preferred chart there has the identity as its derivative
+at `x`, and is pseudoholomorphic at `x` for the constant structure `J x` on `E`. -/
+private theorem hasMFDerivAt_and_isPseudoholomorphicAt_of_eventuallyEq_extChartAt {Φ : X → E}
+    {x : X} (hΦ : Φ =ᶠ[𝓝 x] extChartAt I x) :
+    HasMFDerivAt I 𝓘(ℝ, E) Φ x (ContinuousLinearMap.id ℝ E) ∧
+      IsPseudoholomorphicAt J
+        (AlmostComplexStructure.constSmooth (V := E) (J.almostComplexStructureAt x)) Φ x := by
+  have hd : HasMFDerivAt I 𝓘(ℝ, E) Φ x (ContinuousLinearMap.id ℝ E) :=
+    (hasMFDerivAt_extChartAt_self x).congr_of_eventuallyEq hΦ
+  refine ⟨hd, isPseudoholomorphicAt_of_hasMFDerivAt hd fun w ↦ ?_⟩
+  -- Both sides are `J x w`, read in `E`.
+  exact (J.almostComplexStructureAt_apply x w).symm.trans
+    (AlmostComplexStructure.constSmooth_apply (V := E) _ (Φ x) w).symm
+
+/-- A continuous map `Φ : X → E` which near `x` is the preferred chart there has local index `1` at
+`x`, where `X` has the complex orientation and `E` that of the constant structure `J x`. -/
+private theorem localIndex_eq_one_of_eventuallyEq_extChartAt (hE : finrank ℝ E = 4) {Φ : C(X, E)}
+    {x : X} (hΦ : Φ =ᶠ[𝓝 x] extChartAt I x) :
+    ((J.orientation hE).toHomologicalOrientation hE).localIndex
+      (((AlmostComplexStructure.constSmooth (V := E)
+        (J.almostComplexStructureAt x)).orientation hE).toHomologicalOrientation hE) Φ x = 1 := by
+  obtain ⟨hd, hJΦ⟩ := hasMFDerivAt_and_isPseudoholomorphicAt_of_eventuallyEq_extChartAt (J := J) hΦ
+  have hinj : Function.Injective (mfderiv I 𝓘(ℝ, E) Φ x) := by
+    rw [hd.mfderiv]
     exact Function.injective_id
   have ho := J.isOrientationPreservingAt_orientation hE hE hJΦ.mfderiv_apply_commute hinj
-  have hΦ₁ : oX.localIndex oE Φ (f p) = 1 :=
-    (Manifold.Orientation.localIndex_toHomologicalOrientation hE hE _ _ Φ
-      ho.isInvertible_mfderiv).trans
-        (Manifold.Orientation.orientationSign_of_isOrientationPreservingAt ho)
-  -- An open set `S` on which `Φ` is the chart `φ`.
-  let φ : OpenPartialHomeomorph X E := (chartAt H (f p)).transHomeomorph I.toHomeomorph
-  have hφ : ⇑φ = extChartAt I (f p) := by ext; simp [φ]
-  obtain ⟨T, hT, hTo, hpT⟩ := _root_.eventually_nhds_iff.1 hΦ
-  let S : Opens X := ⟨T ∩ φ.source, hTo.inter φ.open_source⟩
-  have hpS : f p ∈ S := ⟨hpT, by simp [φ]⟩
-  let φS : C(S, E) := Φ.comp ⟨Subtype.val, continuous_subtypeVal⟩
-  have hφS : (oX.comap S.isOpenEmbedding').localIndex oE φS ⟨f p, hpS⟩ = 1 := by
-    have h := oX.localIndex_comap oE hE S.isOpenEmbedding' .id (f := φS) (g := Φ)
-      (x := ⟨f p, hpS⟩) (.of_forall fun _ ↦ rfl)
-    rw [HomologicalOrientation.comap_id] at h
-    exact h.trans hΦ₁
-  have ev : ∀ᶠ q : (⊤ : Opens P) in 𝓝 ⟨p, mem_univ p⟩,
-      (Φ.comp f - Φ.comp g) q = φ (f q) - φ (g q) := by
-    refine (continuous_subtypeVal.tendsto (⟨p, mem_univ p⟩ : (⊤ : Opens P))).eventually
-      (p := fun q ↦ (Φ.comp f - Φ.comp g) q = φ (f q) - φ (g q)) ?_
-    have hΦφ : ∀ᶠ y in 𝓝 (f p), Φ y = φ y := hΦ.mono fun y hy ↦ hy.trans (congrFun hφ y).symm
-    filter_upwards [f.continuous.continuousAt.eventually hΦφ,
-      g.continuous.continuousAt.eventually (p := fun y ↦ Φ y = φ y) (hfg ▸ hΦφ)] with q h₁ h₂
-    simp [h₁, h₂]
-  rw [o.intersectionIndex_eq_localIndex_sub oX f g hE oE (φ := φ) (S := S) inter_subset_right
-    (φS := φS) (fun x ↦ (hT x x.property.1).trans (congrFun hφ x).symm) hpS hφS hfg (W := ⊤)
-    (mem_univ p) (δ := (Φ.comp f - Φ.comp g).comp ⟨Subtype.val, continuous_subtypeVal⟩) ev]
-  have h := o.localIndex_comap oE hE (⊤ : Opens P).isOpenEmbedding' .id
-    (f := (Φ.comp f - Φ.comp g).comp ⟨Subtype.val, continuous_subtypeVal⟩)
-    (g := Φ.comp f - Φ.comp g) (x := ⟨p, mem_univ _⟩) (.of_forall fun _ ↦ rfl)
-  rwa [HomologicalOrientation.comap_id] at h
+  exact (Manifold.Orientation.localIndex_toHomologicalOrientation hE hE _ _ Φ
+    ho.isInvertible_mfderiv).trans
+      (Manifold.Orientation.orientationSign_of_isOrientationPreservingAt ho)
 
 /-- **A transverse intersection of pseudoholomorphic curves has index one.** Let `X` be a
 four-manifold with an almost complex structure `J`, and let `f` and `g` be continuous maps from
@@ -251,12 +226,8 @@ theorem intersectionIndex_eq_one_of_range_mfderiv_sup_eq_top (hE : finrank ℝ E
   -- The preferred chart of `X` at `f a`, cut off away from that point.
   obtain ⟨F, hΦ⟩ := exists_contMDiffMap_eventuallyEq_extChartAt (I := I) (f (ψ₁ 0))
   let Φ : C(X, E) := ⟨F, F.contMDiff.continuous⟩
-  have hdΦ : HasMFDerivAt I 𝓘(ℝ, E) Φ (f (ψ₁ 0)) (ContinuousLinearMap.id ℝ E) :=
-    (hasMFDerivAt_extChartAt_self _).congr_of_eventuallyEq hΦ
-  have hJΦ : IsPseudoholomorphicAt J K.constSmooth Φ (f (ψ₁ 0)) :=
-    isPseudoholomorphicAt_of_hasMFDerivAt hdΦ fun w ↦
-      -- Both sides are `J x w`, read in `E`.
-      (J.almostComplexStructureAt_apply _ w).symm.trans (K.constSmooth_apply (Φ _) w).symm
+  obtain ⟨hdΦ, hJΦ⟩ :=
+    hasMFDerivAt_and_isPseudoholomorphicAt_of_eventuallyEq_extChartAt (J := J) (Φ := Φ) hΦ
   have hdΦ₂ : HasMFDerivAt I 𝓘(ℝ, E) Φ (g (ψ₂ 0)) (ContinuousLinearMap.id ℝ E) := hab ▸ hdΦ
   have hJΦ₂ : IsPseudoholomorphicAt J K.constSmooth Φ (g (ψ₂ 0)) := hab ▸ hJΦ
   -- The two curves, read in the discs and in the chart of `X`.
@@ -277,9 +248,12 @@ theorem intersectionIndex_eq_one_of_range_mfderiv_sup_eq_top (hE : finrank ℝ E
   rw [HomologicalOrientation.comap_id, HomologicalOrientation.comap_prodMap_prod hψ₁ hψ₂,
     comap_complexHomologicalOrientation_of_isPseudoholomorphicAt hψ₁ hJψ₁ hi₁,
     comap_complexHomologicalOrientation_of_isPseudoholomorphicAt hψ₂ hJψ₂ hi₂] at hdisc
-  exact hdisc.symm.trans ((intersectionIndex_eq_localIndex_comp_sub hE _
-    (f := (f.comp ψ₁).comp .fst) (g := (g.comp ψ₂).comp .snd) (p := (0, 0)) (Φ := Φ) hab hΦ hJΦ
-      hdΦ).trans (localIndex_sub_eq_one hE K hA hB hspan))
+  let φ : OpenPartialHomeomorph X E := (chartAt H (f (ψ₁ 0))).transHomeomorph I.toHomeomorph
+  have hφ : ⇑φ = extChartAt I (f (ψ₁ 0)) := by ext; simp [φ]
+  exact hdisc.symm.trans ((HomologicalOrientation.intersectionIndex_eq_localIndex_comp_sub _ _
+    (f := (f.comp ψ₁).comp .fst) (g := (g.comp ψ₂).comp .snd) (p := (0, 0)) hE _ (φ := φ)
+      (Φ := Φ) (by simp [φ]) (hφ ▸ hΦ) (localIndex_eq_one_of_eventuallyEq_extChartAt hE hΦ)
+        hab).trans (localIndex_sub_eq_one hE K hA hB hspan))
 
 end Index
 

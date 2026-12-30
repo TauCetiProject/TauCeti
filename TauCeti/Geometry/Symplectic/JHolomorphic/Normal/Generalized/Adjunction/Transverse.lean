@@ -18,8 +18,8 @@ and let `u : S → N` be an immersed `J`-holomorphic curve from a closed connect
 the class `A = u_*[S]`. Suppose that the double points of `u` are transverse: whenever `u x = u y`
 with `x ≠ y`, the tangent planes `du(T_x S)` and `du(T_y S)` together span the tangent space of `N`.
 There are then finitely many double points, by
-`TauCeti.finite_doublePoints_of_range_mfderiv_sup_eq_top` (in `MFDeriv/DoublePoints.lean`), and this
-file proves that
+`IsCompact.finite_doublePoints_of_range_mfderiv_sup_eq_top` (in `MFDeriv/DoublePoints.lean`), and
+this file proves that
 
 `c₁(u) = χ(S) + A · A - 2 δ`,
 
@@ -33,7 +33,7 @@ where `δ` is the number of double points, the unordered pairs `{x, y}` with `x 
 (`TauCeti.curveChernNumber_eq_eulerChar_add_intersectionForm_sub_sum`) every ordered double point
 contributes the intersection index of the two branches of `u`, which is `1` when they are transverse
 (`TauCeti.intersectionIndex_eq_one_of_range_mfderiv_sup_eq_top`). There are finitely many of them
-by `TauCeti.finite_doublePoints_of_range_mfderiv_sup_eq_top`, and twice as many as unordered ones
+by `IsCompact.finite_doublePoints_of_range_mfderiv_sup_eq_top`, and twice as many as unordered ones
 (`Sym2.two_mul_ncard_setOf_not_isDiag_and_isDiag_map`).
 
 ## Main results
@@ -69,6 +69,19 @@ variable {S : Type} [TopologicalSpace S] [T2Space S] [ChartedSpace ℂ S] [IsMan
   [TopologicalSpace N] [T2Space N] [ChartedSpace E N] [IsManifold I ∞ N]
   {J : SmoothAlmostComplexStructure I N}
 
+omit [T2Space S] [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless]
+  [IsManifold I ∞ N] in
+/-- An immersion of a closed surface in a four-manifold with transverse double points has finitely
+many of them. -/
+private theorem finite_doublePoints_of_surface {u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯} (hE : finrank ℝ E = 4)
+    (himm : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I u x))
+    (ht : ∀ x y, x ≠ y → u x = u y →
+      ((mfderiv 𝓘(ℝ, ℂ) I u x).range : Submodule ℝ E) ⊔ (mfderiv 𝓘(ℝ, ℂ) I u y).range = ⊤) :
+    {q : S × S | q.1 ≠ q.2 ∧ u q.1 = u q.2}.Finite := by
+  simpa using isCompact_univ.finite_doublePoints_of_range_mfderiv_sup_eq_top (by simp [hE])
+    (fun x _ ↦ (u.contMDiff.of_le (by simp)).contMDiffAt) (fun x _ ↦ himm x)
+    fun q hq ↦ ht q.1 q.2 hq.2.2
+
 section Adjunction
 
 variable [PreconnectedSpace S] [Nonempty S] [CompactSpace N] [ConnectedSpace N]
@@ -95,10 +108,7 @@ theorem curveChernNumber_eq_eulerChar_add_intersectionForm_sub_two_mul_ncard
       2 * {z : Sym2 S | ¬z.IsDiag ∧ (z.map u).IsDiag}.ncard := by
   let _ : ChartedSpace (ℂ × ℂ) (S × S) := prodChartedSpace ℂ S ℂ S
   intro oS oN f
-  have hD : {q : S × S | q.1 ≠ q.2 ∧ u q.1 = u q.2}.Finite := by
-    simpa using finite_doublePoints_of_range_mfderiv_sup_eq_top (by simp [hE]) isCompact_univ
-      (fun x _ ↦ (u.contMDiff.of_le (by simp)).contMDiffAt) (fun x _ ↦ himm x)
-      fun q hq ↦ ht q.1 q.2 hq.2.2
+  have hD := finite_doublePoints_of_surface hE himm ht
   -- Every ordered double point has index `1`, so their indices add up to their number.
   have hsum : ∑ q ∈ hD.toFinset, (oS.prod Complex.finrank_real_complex oS).intersectionIndex oN
       (f.comp .fst) (f.comp .snd) q = {q : S × S | q.1 ≠ q.2 ∧ u q.1 = u q.2}.ncard := by
@@ -148,11 +158,8 @@ theorem curveChernNumber_eq_eulerChar_add_intersectionForm_iff_injective_of_rang
       oN.intersectionForm hE rfl (oS.mapFundamentalClass Complex.finrank_real_complex f)
         (oS.mapFundamentalClass Complex.finrank_real_complex f) ↔ Function.Injective u := by
   intro oS oN f
-  have hfin : {z : Sym2 S | ¬z.IsDiag ∧ (z.map u).IsDiag}.Finite := by
-    refine (Sym2.finite_setOf_not_isDiag_and_isDiag_map_iff u).2 ?_
-    simpa using finite_doublePoints_of_range_mfderiv_sup_eq_top (by simp [hE]) isCompact_univ
-      (fun x _ ↦ (u.contMDiff.of_le (by simp)).contMDiffAt) (fun x _ ↦ himm x)
-      fun q hq ↦ ht q.1 q.2 hq.2.2
+  have hfin := (Sym2.finite_setOf_not_isDiag_and_isDiag_map_iff u).2
+    (finite_doublePoints_of_surface hE himm ht)
   rw [curveChernNumber_eq_eulerChar_add_intersectionForm_sub_two_mul_ncard hJu G' hE himm ht,
     sub_eq_self, mul_eq_zero_iff_left two_ne_zero, Nat.cast_eq_zero, ncard_eq_zero hfin]
   refine ⟨fun h x y hxy ↦ by_contra fun hne ↦ ?_, fun h ↦ ?_⟩
