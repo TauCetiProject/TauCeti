@@ -65,7 +65,7 @@ variable [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology G]
 
 /-- The derivative of `R(Φ) φ` along an element of the complexified Lie algebra. -/
 theorem derivedAction_smoothing (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
-    (φ : K.moderateGrowthSubmodule (μ.prod m)) :
+    (φ : K.moderateGrowthSubmodule ℂ ℂ (μ.prod m)) :
     adelicSmoothFunctions.derivedAction I G Gf X (smoothing hK Φ φ) =
       smoothing hK (leftDerivedAction I Gf _ X Φ) φ := by
   induction X using TensorProduct.inductionOn with
@@ -79,7 +79,7 @@ theorem derivedAction_smoothing (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
 algebra of the complexified Lie algebra, `u · R(Φ) φ = R(u · Φ) φ`, where `u` acts on `R(Φ) φ` by
 right differentiation and on `Φ` by the derivative of left translation. -/
 theorem representation_smoothing (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
-    (φ : K.moderateGrowthSubmodule (μ.prod m)) :
+    (φ : K.moderateGrowthSubmodule ℂ ℂ (μ.prod m)) :
     representation ℂ _ (adelicSmoothFunctions I G Gf) u (smoothing hK Φ φ) =
       smoothing hK (UniversalEnvelopingAlgebra.lift ℂ (leftDerivedAction I Gf _) u Φ) φ := by
   -- `X` acts on adelic Schwartz functions by `leftDerivedAction X`.
@@ -105,7 +105,7 @@ the enveloping algebra there is a constant `C`, depending on `Φ` but not on `φ
 `u`. -/
 theorem exists_forall_norm_representation_smoothing_le (N : ℝ)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (φ : K.moderateGrowthSubmodule (μ.prod m)) (A : ℝ),
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (φ : K.moderateGrowthSubmodule ℂ ℂ (μ.prod m)) (A : ℝ),
       (∀ p, ‖φ.val p‖ ≤ A * K p ^ N) → ∀ x,
         ‖(representation ℂ _ (adelicSmoothFunctions I G Gf) u (smoothing hK Φ φ)).val x‖ ≤
           C * A * K x ^ N := by
@@ -113,7 +113,7 @@ theorem exists_forall_norm_representation_smoothing_le (N : ℝ)
 
 /-- **Uniform moderate growth.** If `φ = O(K ^ N)`, then `u · R(Φ) φ = O(K ^ N)` for every `u` in
 the enveloping algebra, with the exponent `N` of `φ`. -/
-theorem isBigO_representation_smoothing (φ : K.moderateGrowthSubmodule (μ.prod m)) {N : ℝ}
+theorem isBigO_representation_smoothing (φ : K.moderateGrowthSubmodule ℂ ℂ (μ.prod m)) {N : ℝ}
     (hφ : φ.val =O[⊤] fun p ↦ K p ^ N)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
     (representation ℂ _ (adelicSmoothFunctions I G Gf) u (smoothing hK Φ φ)).val =O[⊤]

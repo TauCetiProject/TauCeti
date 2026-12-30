@@ -26,8 +26,8 @@ The file also defines the space of measurable functions of moderate growth with 
 ## Main definitions
 
 * `TauCeti.GroupHeight.HasIntegrableInvPow H μ`: some negative power of `H` is `μ`-integrable.
-* `TauCeti.GroupHeight.moderateGrowthSubmodule H μ`: the space of almost everywhere strongly
-  measurable functions of moderate growth.
+* `TauCeti.GroupHeight.moderateGrowthSubmodule 𝕜 E H μ`: the space of almost everywhere strongly
+  measurable functions `G → E` of moderate growth.
 
 ## Main results
 
@@ -82,31 +82,40 @@ theorem hasIntegrableInvPow_one_iff :
 
 /-! ### Measurable functions of moderate growth -/
 
-variable (H μ) in
-/-- The space of almost everywhere strongly measurable functions of moderate growth relative to the
-height `H`. The growth bound holds at every point. -/
-def moderateGrowthSubmodule : Submodule ℂ (G → ℂ) where
+section ModerateGrowth
+
+/-- The space of almost everywhere strongly measurable functions `G → E` of moderate growth
+relative to the height `H`, as a submodule of all functions. The growth bound holds at every
+point. -/
+def moderateGrowthSubmodule (𝕜 E : Type*) [SeminormedRing 𝕜] [SeminormedAddCommGroup E]
+    [Module 𝕜 E] [IsBoundedSMul 𝕜 E] (H : GroupHeight G) (μ : Measure G) :
+    Submodule 𝕜 (G → E) where
   carrier := {φ | AEStronglyMeasurable φ μ ∧ HasModerateGrowth H φ}
   zero_mem' := ⟨aestronglyMeasurable_zero, .const 0⟩
   add_mem' h h' := ⟨h.1.add h'.1, h.2.add h'.2 H.one_le⟩
   smul_mem' c _ h := ⟨h.1.const_smul c, h.2.const_smul c⟩
 
+variable {𝕜 E : Type*} [SeminormedRing 𝕜] [SeminormedAddCommGroup E] [Module 𝕜 E]
+  [IsBoundedSMul 𝕜 E]
+
 @[simp]
-theorem mem_moderateGrowthSubmodule {φ : G → ℂ} :
-    φ ∈ H.moderateGrowthSubmodule μ ↔ AEStronglyMeasurable φ μ ∧ HasModerateGrowth H φ :=
+theorem mem_moderateGrowthSubmodule {φ : G → E} :
+    φ ∈ H.moderateGrowthSubmodule 𝕜 E μ ↔ AEStronglyMeasurable φ μ ∧ HasModerateGrowth H φ :=
   Iff.rfl
 
 variable (H μ) in
-theorem const_mem_moderateGrowthSubmodule (c : ℂ) :
-    (fun _ ↦ c) ∈ H.moderateGrowthSubmodule μ :=
+theorem const_mem_moderateGrowthSubmodule (c : E) :
+    (fun _ ↦ c) ∈ H.moderateGrowthSubmodule 𝕜 E μ :=
   mem_moderateGrowthSubmodule.2 ⟨aestronglyMeasurable_const, .const c⟩
 
 /-- **Change of the height.** If `H'` is polynomially dominated by `H`, then a measurable function
 of moderate growth relative to `H'` is one relative to `H`. -/
 theorem moderateGrowthSubmodule_le_of_hasModerateGrowth (h : HasModerateGrowth ⇑H ⇑H') :
-    H'.moderateGrowthSubmodule μ ≤ H.moderateGrowthSubmodule μ := fun _ hφ ↦
+    H'.moderateGrowthSubmodule 𝕜 E μ ≤ H.moderateGrowthSubmodule 𝕜 E μ := fun _ hφ ↦
   have ⟨hm, hg⟩ := mem_moderateGrowthSubmodule.1 hφ
   mem_moderateGrowthSubmodule.2 ⟨hm, hg.comp (φ := id) h H.nonneg⟩
+
+end ModerateGrowth
 
 /-! ### Integrability of the negative powers -/
 

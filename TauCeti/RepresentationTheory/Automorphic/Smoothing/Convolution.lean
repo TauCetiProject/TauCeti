@@ -58,7 +58,7 @@ include hK in
 /-- The integrand of `R(Φ) (R(Φ') φ)`, after the substitution `q ↦ p⁻¹ * q`, is integrable on the
 square of `G × Gf`. -/
 private theorem integrable_mul_inv_mul_mul (Φ Φ' : AdelicSchwartzFunction I K.restrictFst Gf)
-    {φ : G × Gf → ℂ} (hφ : φ ∈ K.moderateGrowthSubmodule (μ.prod m)) (x : G × Gf) :
+    {φ : G × Gf → ℂ} (hφ : φ ∈ K.moderateGrowthSubmodule ℂ ℂ (μ.prod m)) (x : G × Gf) :
     Integrable (fun z : (G × Gf) × (G × Gf) ↦ Φ z.1 * (Φ' (z.1⁻¹ * z.2) * φ (x * z.2)))
       ((μ.prod m).prod (μ.prod m)) := by
   have := hK.sigmaFinite
@@ -89,7 +89,7 @@ private theorem integrable_mul_inv_mul_mul (Φ Φ' : AdelicSchwartzFunction I K.
       _ = _ := by ring
 
 variable (Φ Φ' : AdelicSchwartzFunction I K.restrictFst Gf)
-  (φ : K.moderateGrowthSubmodule (μ.prod m))
+  (φ : K.moderateGrowthSubmodule ℂ ℂ (μ.prod m))
 
 /-- **Composition of smoothing operators.** If the adelic Schwartz function `Ψ` is the convolution
 of `Φ` and `Φ'`, then `R(Φ) (R(Φ') φ) = R(Ψ) φ`. -/
