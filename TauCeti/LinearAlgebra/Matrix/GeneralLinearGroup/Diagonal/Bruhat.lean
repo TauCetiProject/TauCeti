@@ -13,7 +13,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Tr
 import TauCeti.Data.Fin.Basic
 import TauCeti.GroupTheory.Coxeter.Length
 import TauCeti.GroupTheory.Perm.Coxeter
-import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
 import TauCeti.LinearAlgebra.Matrix.Triangular
 -- `diagGL_mem_normalizer`: the diagonal torus normalizes the upper-unitriangular subgroup.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
@@ -306,14 +305,8 @@ private theorem exists_mul_transvectionUnit {ι : Type*} [Fintype ι] [LinearOrd
     (hab : a < b) {x : GL ι R} (hx : x ∈ upperTriangularGroup ι R) :
     ∃ y ∈ upperTriangularGroup ι R, (y : Matrix ι ι R) a b = 0 ∧
       ∃ c : R, x = y * transvectionUnit hab.ne c := by
-  let t := UpperTriangularGroup.diag ⟨x, hx⟩ a
-  have ht : (t : R) = (x : Matrix ι ι R) a a := UpperTriangularGroup.diag_apply_val _ _
-  let c : R := ↑t⁻¹ * (x : Matrix ι ι R) a b
-  refine ⟨x * transvectionUnit hab.ne (-c), (upperTriangularGroup ι R).mul_mem hx
-    (transvectionUnit_mem_upperTriangularGroup hab _), ?_, c, ?_⟩
-  · rw [Units.val_mul, coe_transvectionUnit_eq_one_add_single]
-    exact Matrix.mul_one_add_single_neg_inv_mul_apply_eq_zero (x : Matrix ι ι R) ht.symm
-  · rw [mul_assoc, ← transvectionUnit_add, neg_add_cancel, transvectionUnit_zero, mul_one]
+  rw [← upperTriangularCongruenceSubgroup_bot] at hx ⊢
+  exact exists_eq_mul_transvectionUnit_of_mem_upperTriangularCongruenceSubgroup bot_le hab.ne hx
 
 /-- The rank-one Bruhat factorization: for a unit `c`, the lower transvection `x_{ba}(c)` lies in
 `B s x_{ab}(c⁻¹)`, where `s` is the transposition of `a` and `b`. -/
