@@ -253,14 +253,9 @@ theorem commute_T_Y {i : Fin (n + 1)} {j : Fin n} (h : (j : ℕ) + 1 < i ∨ (i 
 private theorem semiconjBy_braidHom_mul_braidHom (i : Fin n) :
     SemiconjBy (d.braidHom (prodSigmaIco i n) * d.braidHom (prodSigmaIco i (n - 1)))
       (d.T ⟨n - 1, Nat.sub_lt i.pos Nat.one_pos⟩) (d.T i) := by
-  have hn : 1 ≤ n := i.pos
-  have h₁ := prodSigmaIco_mul_prodSigmaIco (n := n + 1) (a := i) (b := n) (c := i) (d := n - 1)
-    le_rfl (by omega) (by omega)
-  have h₂ := prodSigmaIco_succ (n := n + 1) (a := i) (b := n - 1) (by omega) (by omega)
-  rw [Nat.sub_add_cancel hn] at h₁ h₂
-  have key : SemiconjBy (prodSigmaIco i n * prodSigmaIco i (n - 1))
-      (sigma (n := n + 1) ⟨n - 1, Nat.sub_lt i.pos Nat.one_pos⟩) (sigma (n := n + 1) i) := by
-    rw [SemiconjBy, mul_assoc, ← h₂, h₁, ← mul_assoc, sigma_mul_prodSigmaIco i.isLt (by omega)]
+  have key := semiconjBy_prodSigmaIco_mul_prodSigmaIco (n := n + 1) (i := i)
+    (j := ⟨n - 1, Nat.sub_lt i.pos Nat.one_pos⟩) (by simp [Fin.le_def]; omega)
+  simp only [Nat.sub_add_cancel i.pos] at key
   simpa only [map_mul, braidHom_sigma] using key.map d.braidHom
 
 /-- `R * T i = T 0 * R` for `R = ((T 1)⁻¹ ⋯ (T i)⁻¹) * ((T 0)⁻¹ ⋯ (T (i - 1))⁻¹)`. -/

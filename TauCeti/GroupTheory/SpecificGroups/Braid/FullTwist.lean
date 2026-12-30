@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.Braid.TailSubgroup
+import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.GroupTheory.Perm.OrbitCount.FinRotate
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.GroupTheory.SpecificGroups.Braid.Squares
 import TauCeti.GroupTheory.Subgroup.Centralizer
 import Mathlib.Data.List.OfFn
@@ -107,21 +109,11 @@ theorem normalClosure_fullTwist_sphereRelator (n : ℕ) :
 private theorem sq_mul_sigma_last (i j : Fin (n - 1)) (hi : i.val = 0)
     (hj : j.val + 1 = n - 1) :
     prodSigmaIco 0 (n - 1) ^ 2 * sigma j = sigma i * prodSigmaIco 0 (n - 1) ^ 2 := by
-  let δ := prodSigmaIco (n := n) 0 (n - 1)
-  have last : δ = prodSigmaIco 0 j.val * sigma j := by
-    exact (congrArg (prodSigmaIco (n := n) 0) hj.symm).trans
-      (prodSigmaIco_succ (Nat.zero_le _) j.isLt)
-  have first : sigma i * prodSigmaIco 1 (n - 1) = δ := by
-    simpa only [hi] using sigma_mul_prodSigmaIco i.isLt le_rfl
-  have shift : δ * prodSigmaIco 0 j.val = prodSigmaIco 1 (n - 1) * δ := by
-    simpa only [hj] using prodSigmaIco_mul_prodSigmaIco (Nat.zero_le 0) j.isLt le_rfl
-  have split : δ ^ 2 = prodSigmaIco 1 (n - 1) * δ * sigma j := by
-    rw [sq, ← shift, mul_assoc, ← last]
-  calc
-    δ ^ 2 * sigma j = δ * δ * sigma j := by rw [sq]
-    _ = sigma i * (prodSigmaIco 1 (n - 1) * δ * sigma j) := by
-      rw [← mul_assoc, ← mul_assoc, first]
-    _ = sigma i * δ ^ 2 := by rw [← split]
+  have wrap := semiconjBy_prodSigmaIco_mul_prodSigmaIco (i := i) (j := j)
+    (by simp [Fin.le_def, hi])
+  have cycle := wrap.mul_left (Commute.refl (sigma j))
+  rw [mul_assoc, ← prodSigmaIco_succ (by omega : i.val ≤ j.val) j.isLt, hi, hj, ← sq] at cycle
+  exact cycle.eq
 
 /-- The full twist is central on any number of strands. -/
 theorem fullTwist_mem_center (n : ℕ) : fullTwist n ∈ Subgroup.center (BraidGroup n) := by
@@ -150,17 +142,15 @@ theorem fullTwist_mem_center (n : ℕ) : fullTwist n ∈ Subgroup.center (BraidG
 @[simp]
 theorem permHom_fullTwist (n : ℕ) : permHom n (fullTwist n) = 1 := by
   rw [fullTwist_def, map_pow, permHom_prodSigmaIco_zero_sub_one]
-  by_cases hn : n = 0
-  · rw [hn, pow_zero]
-  · exact orderOf_dvd_iff_pow_eq_one.mp (orderOf_finRotate hn).dvd
+  exact Fin.finRotate_pow_self n
 
 /-- The return pass through the generators undoes the outgoing permutation. -/
 @[simp]
 theorem permHom_sphereRelator (n : ℕ) : permHom n (sphereRelator n) = 1 := by
-  have inv (i : Fin (n - 1)) : (transposition i)⁻¹ = transposition i :=
-    inv_eq_of_mul_eq_one_right (transposition_mul_self i)
   rw [sphereRelator_def, map_mul, map_prodSigmaIco, map_list_prod]
-  simp [List.map_reverse, List.prod_reverse_noncomm, Function.comp_def, inv]
+  simpa [Function.comp_def] using List.prod_map_reverse_mul_prod_map
+    (l := (List.finRange (n - 1)).reverse) (f := transposition) (g := transposition)
+    (fun i _ ↦ transposition_mul_self i)
 
 /-- Strand permutation factors through the two extra relations of the sphere presentation. -/
 theorem normalClosure_fullTwist_sphereRelator_le_pureSubgroup (n : ℕ) :
@@ -185,7 +175,7 @@ theorem orderOf_mk_prodSigmaIco_zero (hn : n ≠ 0) :
     simpa only [QuotientGroup.mk'_apply, QuotientGroup.lift_mk,
       permHom_prodSigmaIco_zero_sub_one, orderOf_finRotate hn] using h
 
-/-- On three strands the sphere relations generate the entire pure subgroup.
+/-- The sphere relations normally generate the pure subgroup in `BraidGroup 3`.
 Thus `quotientPureSubgroupEquiv` identifies this presentation with the symmetric group. -/
 theorem normalClosure_fullTwist_sphereRelator_three :
     Subgroup.normalClosure {fullTwist 3, sphereRelator 3} = pureSubgroup 3 := by
