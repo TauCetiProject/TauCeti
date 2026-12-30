@@ -132,13 +132,14 @@ theorem _root_.MeasureTheory.Filtration.isSquareIntegrable_const (ℱ : Filtrati
   (martingale_const ℱ μ c).isSquareIntegrable_of_eLpNorm_le (fun _ ↦ .const)
     (memLp_const c).eLpNorm_ne_top fun _ ↦ le_rfl
 
-/-- For a finite measure, a process constant in time, equal to a random variable in `L²` which is
-strongly measurable for the initial σ-algebra `ℱ ⊥`, is a square-integrable martingale. -/
+/-- For a measure which is σ-finite on the filtration, a process constant in time, equal to an
+integrable random variable in `L²` which is strongly measurable for the initial σ-algebra `ℱ ⊥`, is
+a square-integrable martingale. For a finite measure, integrability follows from `ξ ∈ L²`. -/
 theorem _root_.MeasureTheory.StronglyMeasurable.isSquareIntegrable_const_fun [OrderBot ι]
-    [IsFiniteMeasure μ] {ξ : Ω → E} (hξ : StronglyMeasurable[ℱ ⊥] ξ) (hξ2 : MemLp ξ 2 μ) :
-    IsSquareIntegrable (fun _ : ι ↦ ξ) ℱ μ :=
-  (martingale_const_fun ℱ μ hξ (hξ2.integrable one_le_two)).isSquareIntegrable_of_eLpNorm_le
-    (fun _ ↦ .const) hξ2.eLpNorm_ne_top fun _ ↦ le_rfl
+    [SigmaFiniteFiltration μ ℱ] {ξ : Ω → E} (hξ : StronglyMeasurable[ℱ ⊥] ξ)
+    (hξ1 : Integrable ξ μ) (hξ2 : MemLp ξ 2 μ) : IsSquareIntegrable (fun _ : ι ↦ ξ) ℱ μ :=
+  (martingale_const_fun ℱ μ hξ hξ1).isSquareIntegrable_of_eLpNorm_le (fun _ ↦ .const)
+    hξ2.eLpNorm_ne_top fun _ ↦ le_rfl
 
 /-- A strongly adapted càdlàg version of the martingale `t ↦ E[ξ | ℱ_t]` closed by `ξ ∈ L²` is
 square integrable. -/
