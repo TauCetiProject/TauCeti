@@ -27,6 +27,8 @@ coordinates of `ξ` with a fixed smooth map `Θ`, the exponential reading
 `ξ`, such composites are uniformly close to `Θ (z₀, 0)` on a small ball, and by the chain rule
 their weak derivatives are uniformly bounded in `L^p`
 (`SobolevSection.exists_eventually_dist_comp_coord_le_and_exists_hasWeakFDerivOn_eLpNorm_le`).
+The exponential reading is smooth at the coordinates of every section in the domain of the
+exponential chart (`TauCeti.SobolevSection.contMDiffAt_expReading_coord`).
 
 ## Main results
 
@@ -35,6 +37,7 @@ their weak derivatives are uniformly bounded in `L^p`
 * `SobolevSection.exists_eventually_dist_comp_coord_le_and_exists_hasWeakFDerivOn_eLpNorm_le`:
   uniform bounds for the composites of a `C¹` map with the graphs of the coordinates of small
   sections of class `W^{1,p}`.
+* `TauCeti.SobolevSection.contMDiffAt_expReading_coord`: smoothness of the exponential reading.
 
 ## References
 
@@ -159,30 +162,34 @@ theorem expReading_apply (i : Fin A.n) (z : E) (w : E') :
         (A.totalSpaceChart i (z, w)).snd := by
   rw [expReading, Manifold.riemannianExpGraphTube_apply]
 
+/-- The exponential reading in the bundle chart `i` is smooth at the coordinates of every vector in
+the domain of the exponential map along `u`. -/
+theorem contMDiffAt_expReading_of_mem_source [IsManifold 𝓘(ℝ, E) ∞ M] {i : Fin A.n} {q : E × E'}
+    (hq : q.1 ∈ (A.chart i).target) (hqb : (A.chart i).symm q.1 ∈ (A.triv i).baseSet)
+    (hsrc : A.totalSpaceChart i q ∈ (Manifold.riemannianExpGraphTube hu hU hr).source) :
+    ContMDiffAt 𝓘(ℝ, E × E') I' ∞ (expReading hu hU hr i) q := by
+  have : ContMDiffVectorBundle ∞ E' ((u : M → N) *ᵖ (TangentSpace I' : N → Type _)) 𝓘(ℝ, E) :=
+    Bundle.Pullback.contMDiffVectorBundle hu
+  have h := (Manifold.riemannianExpGraphTube hu hU hr).contMDiffOn.contMDiffAt
+    ((Manifold.riemannianExpGraphTube hu hU hr).open_source.mem_nhds hsrc)
+  exact contMDiffAt_snd.comp q (h.comp q (A.contMDiffAt_totalSpaceChart (n := ∞) hq hqb))
+
 /-- The exponential reading in the bundle chart `i` is smooth at the zero vector over every point of
 the domain of the chart. -/
 theorem contMDiffAt_expReading [IsManifold 𝓘(ℝ, E) ∞ M] (huU : ∀ x, u x ∈ U) {i : Fin A.n} {x : M}
     (hx : x ∈ A.dom i) :
     ContMDiffAt 𝓘(ℝ, E × E') I' ∞ (expReading hu hU hr i) (A.chart i x, 0) := by
-  have : ContMDiffVectorBundle ∞ E' ((u : M → N) *ᵖ (TangentSpace I' : N → Type _)) 𝓘(ℝ, E) :=
-    Bundle.Pullback.contMDiffVectorBundle hu
   have hxs := A.dom_subset_chart_source i hx
-  have hxb := A.dom_subset_baseSet i hx
   have hb : (A.chart i).symm (A.chart i x) ∈ (A.triv i).baseSet := by
-    rwa [(A.chart i).left_inv hxs]
+    rw [(A.chart i).left_inv hxs]
+    exact A.dom_subset_baseSet i hx
+  refine contMDiffAt_expReading_of_mem_source hu hU hr ((A.chart i).map_source hxs) hb ?_
   have hzero : A.totalSpaceChart i (A.chart i x, 0) =
       TotalSpace.mk' E' (E := (u : M → N) *ᵖ (TangentSpace I' : N → Type _)) x 0 := by
     rw [A.totalSpaceChart_def, (A.triv i).mk_symm_zero ℝ hb, (A.chart i).left_inv hxs]
     rfl
-  have hsrc : A.totalSpaceChart i (A.chart i x, (0 : E')) ∈
-      (Manifold.riemannianExpGraphTube hu hU hr).source := by
-    rw [hzero, Manifold.mem_riemannianExpGraphTube_source]
-    exact ⟨huU x, by simpa using Metric.pos_of_mem_ball (hr (u x) (huU x)).zero_mem⟩
-  have h := (((Manifold.riemannianExpGraphTube hu hU hr).contMDiffOn).contMDiffAt
-    ((Manifold.riemannianExpGraphTube hu hU hr).open_source.mem_nhds hsrc)).comp
-      (A.chart i x, (0 : E'))
-        (A.contMDiffAt_totalSpaceChart (n := ∞) ((A.chart i).map_source hxs) hb)
-  exact contMDiffAt_snd.comp (A.chart i x, (0 : E')) h
+  rw [hzero, Manifold.mem_riemannianExpGraphTube_source]
+  exact ⟨huU x, by simpa using Metric.pos_of_mem_ball (hr (u x) (huU x)).zero_mem⟩
 
 /-- The exponential reading in the bundle chart `i` sends the zero vector over the point with
 coordinate `z` to the value of `u` at that point. -/
@@ -227,6 +234,18 @@ theorem expReading_coord [IsManifold 𝓘(ℝ, E) 1 M]
       expChart hu h hU hr ξ ((A.chart i).symm z) := by
   have hb := A.dom_subset_baseSet i (A.symm_mem_dom hz)
   rw [expReading_apply, A.totalSpaceChart_coord (toSection ξ) hb, expChart_apply]
+
+/-- The exponential reading in the bundle chart `i` is smooth at the coordinates of the values of an
+element of the source of the exponential chart. -/
+theorem contMDiffAt_expReading_coord [IsManifold 𝓘(ℝ, E) ∞ M]
+    (h : HasContinuousRepresentatives A volume p 1) (i : Fin A.n)
+    {ξ : SobolevSection A volume p 1} (hξ : ξ ∈ (expChart hu h hU hr).source) {z : E}
+    (hz : z ∈ (A.chart i).target) (hzb : (A.chart i).symm z ∈ (A.triv i).baseSet) :
+    ContMDiffAt 𝓘(ℝ, E × E') I' ∞ (expReading hu hU hr i) (z, A.coord i (toSection ξ) z) := by
+  refine contMDiffAt_expReading_of_mem_source hu hU hr hz hzb ?_
+  rw [A.totalSpaceChart_coord (toSection ξ) hzb, Manifold.mem_riemannianExpGraphTube_source]
+  rw [expChart_source] at hξ
+  exact hξ _
 
 /-- **Uniform convergence in the exponential chart.** The maps `exp_u ξ` converge to `u` as `ξ → 0`
 in `W^{1,p}`, for `p` above the dimension of `M`, locally uniformly: `exp_u ξ (y)` is close to `u x`

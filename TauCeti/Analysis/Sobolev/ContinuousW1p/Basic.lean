@@ -38,6 +38,7 @@ here.
 * `TauCeti.ContinuousW1p`: the space `W^{1,p}(Ω, F) ∩ C⁰(closure Ω, F)`.
 * `TauCeti.ContinuousW1p.mk`: the element given by a continuous function and a weak derivative.
 * `TauCeti.ContinuousW1p.mapsToSet`: the elements with values in a set.
+* `TauCeti.ContinuousW1p.restrictL`: the restriction to a smaller open set.
 * `TauCeti.ContinuousW1p.postcompL`: postcomposition with a continuous linear map.
 
 ## Main results
@@ -147,6 +148,90 @@ theorem weakFDeriv_postcompL (L : F →L[ℝ] G) (u : ContinuousW1p μ Ω p F) :
       (ContinuousLinearMap.compL ℝ E F G L).compLpL p (μ.restrict (Ω : Set E))
         (weakFDeriv _ u) := by
   simp [postcompL]
+
+/-! ### Restriction to a smaller open set -/
+
+/-- The restriction to `L^p` of a smaller open set. -/
+private def restrictLpL {O : Opens E} (hO : O ≤ Ω) {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] : Lp G p (μ.restrict (Ω : Set E)) →L[ℝ] Lp G p (μ.restrict (O : Set E)) :=
+  Lp.LpToLpOfMeasureLeSMul (c := 1) (by simp)
+    (by simpa only [one_smul] using Measure.restrict_mono_set μ hO)
+
+omit [NormedSpace ℝ E] [OpensMeasurableSpace E] [IsFiniteMeasureOnCompacts μ]
+  [CompactSpace (closure (Ω : Set E))] in
+private theorem coeFn_restrictLpL {O : Opens E} (hO : O ≤ Ω) {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] (f : Lp G p (μ.restrict (Ω : Set E))) :
+    restrictLpL hO f =ᵐ[μ.restrict (O : Set E)] f :=
+  Lp.coeFn_LpToLpOfMeasureLeSMul _ _ _
+
+private theorem hasWeakFDerivOn_restrict {O : Opens E} (hO : O ≤ Ω)
+    (u : ContinuousW1p μ Ω p F) :
+    HasWeakFDerivOn μ O
+      (ContinuousMap.compCLM ℝ F (ContinuousMap.inclusion (closure_mono hO)) (prev _ u)).extendZero
+      (restrictLpL hO (weakFDeriv _ u)) := by
+  refine (((hasWeakFDerivOn u).mono hO).congr_ae ?_).congr_ae_deriv
+    (coeFn_restrictLpL hO _).symm
+  filter_upwards [ae_restrict_mem O.isOpen.measurableSet] with x hx
+  rw [ContinuousMap.extendZero_of_mem _ (subset_closure hx),
+    ContinuousMap.extendZero_of_mem _ (subset_closure (hO hx))]
+  rfl
+
+/-- The restriction of an element to a smaller open set. -/
+private def restrict {O : Opens E} [CompactSpace (closure (O : Set E))] (hO : O ≤ Ω)
+    (u : ContinuousW1p μ Ω p F) : ContinuousW1p μ O p F :=
+  mk _ _ (hasWeakFDerivOn_restrict hO u)
+
+private theorem prev_restrict {O : Opens E} [CompactSpace (closure (O : Set E))] (hO : O ≤ Ω)
+    (u : ContinuousW1p μ Ω p F) : prev _ (restrict hO u) =
+      ContinuousMap.compCLM ℝ F (ContinuousMap.inclusion (closure_mono hO)) (prev _ u) :=
+  prev_mk _ _ (hasWeakFDerivOn_restrict hO u)
+
+private theorem weakFDeriv_restrict {O : Opens E} [CompactSpace (closure (O : Set E))]
+    (hO : O ≤ Ω) (u : ContinuousW1p μ Ω p F) :
+    weakFDeriv _ (restrict hO u) = restrictLpL hO (weakFDeriv _ u) :=
+  weakFDeriv_mk _ _ (hasWeakFDerivOn_restrict hO u)
+
+private theorem continuous_restrict {O : Opens E} [CompactSpace (closure (O : Set E))]
+    (hO : O ≤ Ω) : Continuous (restrict (μ := μ) (p := p) (F := F) hO) := by
+  refine continuous_iff_continuousAt.2 fun u ↦ tendsto_iff_prev_weakFDeriv.2 ⟨?_, ?_⟩
+  · simp only [prev_restrict]
+    simp only [← prevL_apply]
+    exact ((ContinuousMap.compCLM ℝ F (ContinuousMap.inclusion (closure_mono hO))).continuous.comp
+      (prevL _).continuous).tendsto u
+  · simp only [weakFDeriv_restrict]
+    simp only [← weakFDerivL_apply]
+    exact ((restrictLpL hO).continuous.comp (weakFDerivL _).continuous).tendsto u
+
+/-- **Restriction to a smaller open set**, as a continuous linear map between the spaces
+`W^{1,p} ∩ C⁰`. -/
+def restrictL {O : Opens E} [CompactSpace (closure (O : Set E))] (hO : O ≤ Ω) :
+    ContinuousW1p μ Ω p F →L[ℝ] ContinuousW1p μ O p F where
+  toFun := restrict hO
+  map_add' u v := ext_prev_weakFDeriv (by simp only [prev_restrict, prev_add, map_add]) <| by
+    rw [weakFDeriv_restrict]
+    simp only [← weakFDerivL_apply, map_add]
+    simp only [weakFDerivL_apply, weakFDeriv_restrict]
+  map_smul' c u := ext_prev_weakFDeriv
+    (by simp only [prev_restrict, prev_smul, map_smul, RingHom.id_apply]) <| by
+      rw [weakFDeriv_restrict]
+      simp only [← weakFDerivL_apply, map_smul, RingHom.id_apply]
+      simp only [weakFDerivL_apply, weakFDeriv_restrict]
+  cont := continuous_restrict hO
+
+/-- The restriction to a smaller open set has the same values. -/
+@[simp]
+theorem prev_restrictL_apply {O : Opens E} [CompactSpace (closure (O : Set E))] (hO : O ≤ Ω)
+    (u : ContinuousW1p μ Ω p F) (x : closure (O : Set E)) :
+    prev _ (restrictL hO u) x = prev _ u (inclusion (closure_mono hO) x) :=
+  DFunLike.congr_fun (prev_restrict hO u) x
+
+/-- The weak derivative of the restriction to a smaller open set is the restriction of the weak
+derivative. -/
+theorem coeFn_weakFDeriv_restrictL {O : Opens E} [CompactSpace (closure (O : Set E))] (hO : O ≤ Ω)
+    (u : ContinuousW1p μ Ω p F) :
+    weakFDeriv _ (restrictL hO u) =ᵐ[μ.restrict (O : Set E)] weakFDeriv _ u := by
+  rw [show weakFDeriv _ (restrictL hO u) = _ from weakFDeriv_restrict hO u]
+  exact coeFn_restrictLpL hO _
 
 /-! ### Scalar projections -/
 

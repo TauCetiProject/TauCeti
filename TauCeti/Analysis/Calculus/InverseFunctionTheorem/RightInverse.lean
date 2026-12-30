@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
+public import Mathlib.Analysis.RCLike.Basic
+import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 import Mathlib.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 
@@ -21,6 +24,11 @@ right inverse near `f a` which tends to `a`
 over `y` tends to `0` as `y` tends to `f a`, and the right inverse chooses a point of each fibre
 which almost attains this distance. Only `F` needs to be complete, unlike in the implicit function
 theorem `HasStrictFDerivAt.implicitFunction`, which also needs `E` to be complete.
+
+If `f` is moreover of class `C^n`, `n ≠ 0`, over the real or complex numbers, then the right inverse
+can be chosen of class `C^n`, with value `a` at `f a`
+(`ContDiffAt.exists_contDiffAt_eventually_apply_eq`): restrict `f` to the range of a right inverse
+of the derivative and apply the inverse function theorem.
 -/
 
 public section
@@ -61,3 +69,32 @@ theorem HasStrictFDerivAt.exists_tendsto_eventually_apply_eq [CompleteSpace F] {
   refine ⟨g, tendsto_iff_dist_tendsto_zero.2 ?_, hg.mono fun _ hy ↦ hy.1⟩
   refine squeeze_zero' (.of_forall fun _ ↦ dist_nonneg) (hg.mono fun _ hy ↦ hy.2) ?_
   simpa using hd.add (tendsto_iff_dist_tendsto_zero.1 (tendsto_id (x := 𝓝 (f a))))
+
+/-- **A `C^n` map with a split derivative has a `C^n` local right inverse.** If `f` is `C^n` at `a`,
+`n ≠ 0`, its derivative at `a` has a continuous linear right inverse and `F` is complete, then there
+is a map `g`, of class `C^n` at `f a`, with `g (f a) = a` and `f (g y) = y` for all `y` near `f a`.
+The source `E` need not be complete. -/
+theorem ContDiffAt.exists_contDiffAt_eventually_apply_eq {𝕜 E F : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [CompleteSpace F] {f : E → F} {a : E} {n : WithTop ℕ∞} (hf : ContDiffAt 𝕜 n f a) (hn : n ≠ 0)
+    (h : (fderiv 𝕜 f a).HasRightInverse) :
+    ∃ g : F → E, g (f a) = a ∧ ContDiffAt 𝕜 n g (f a) ∧ ∀ᶠ y in 𝓝 (f a), f (g y) = y := by
+  obtain ⟨R, hR⟩ := h
+  -- Restrict `f` to the affine subspace `a + range R`.
+  have hA : ContDiff 𝕜 n fun y ↦ a + R y := contDiff_const.add R.contDiff
+  have hf' : ContDiffAt 𝕜 n f (a + R 0) := by simpa using hf
+  have hφ : ContDiffAt 𝕜 n (fun y ↦ f (a + R y)) 0 := hf'.comp 0 hA.contDiffAt
+  have hd : HasFDerivAt (fun y ↦ f (a + R y))
+      ((ContinuousLinearEquiv.refl 𝕜 F : F ≃L[𝕜] F) : F →L[𝕜] F) 0 := by
+    have h₁ : HasFDerivAt f (fderiv 𝕜 f a) (a + R 0) := by
+      simpa using (hf.differentiableAt hn).hasFDerivAt
+    refine (h₁.comp 0 (R.hasFDerivAt.const_add a)).congr_fderiv ?_
+    ext y
+    exact hR y
+  have h0 : f (a + R 0) = f a := by simp
+  have hinv := hφ.localInverse_apply_image hd hn
+  have hsmooth := hφ.to_localInverse hd hn
+  have hright := (hφ.hasStrictFDerivAt hd hn).eventually_right_inverse
+  simp only [h0] at hinv hsmooth hright
+  exact ⟨fun y ↦ a + R (hφ.localInverse hd hn y), by simp [hinv],
+    contDiffAt_const.add (R.contDiff.contDiffAt.comp _ hsmooth), hright⟩
