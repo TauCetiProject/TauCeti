@@ -316,13 +316,28 @@ theorem ShortExact.isSplitMono_f_iff_isSplitEpi_g {C : Type u} [Category.{v} C] 
     exact (Splitting.ofExactOfSection S hS.exact
       (section_ S.g) (IsSplitEpi.id S.g) hS.mono_f).isSplitMono_f
 
+end CategoryTheory.ShortComplex
+
+namespace TauCeti
+
+open CategoryTheory CategoryTheory.Limits
+
 variable {C : Type u} [Category.{v} C] [Abelian C]
 
 /-- In an abelian category with split epimorphisms, every monomorphism splits. -/
 theorem splitMonoCategoryOfSplitEpiCategory [SplitEpiCategory C] : SplitMonoCategory C where
   isSplitMono_of_mono f _ :=
-    (ShortExact.isSplitMono_f_iff_isSplitEpi_g (TauCeti.cokernelSequence_shortExact f)).2
+    (CategoryTheory.ShortComplex.ShortExact.isSplitMono_f_iff_isSplitEpi_g
+      (cokernelSequence_shortExact f)).2
       (CategoryTheory.isSplitEpi_of_epi (cokernel.π f))
+
+end TauCeti
+
+namespace CategoryTheory.ShortComplex
+
+open Limits
+
+variable {C : Type u} [Category.{v} C] [Abelian C]
 
 /-- In an exact sequence whose final map is an epimorphism, the final map induces an isomorphism
 from the cokernel of the initial map. -/
