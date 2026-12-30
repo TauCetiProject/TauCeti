@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.HasLaw
-public import Mathlib.Probability.Independence.Basic
 import TauCeti.MeasureTheory.Measure.Prod.AESection
 
 /-!
@@ -17,13 +16,13 @@ theorem a measurable relation `p (X ω) (Y ω)` holds almost surely exactly when
 value `x` of `X`, the relation `p x (Y ω)` holds almost surely
 (`ProbabilityTheory.IndepFun.ae_prodMk_iff`).
 
-For a family of independent pairs `(X t, Y t)`, indexed by a measure space, in which the law `ρ` of
-`X t` does not depend on `t`, the exceptional sets of times may depend on the value of `X`: if for
-`ρ`-almost every `x` the relation `p x (Y t ω)` holds almost surely for almost every `t`, then for
-almost every `t` the relation `p (X t ω) (Y t ω)` holds almost surely
-(`ProbabilityTheory.ae_ae_of_forall_indepFun`). With `p` the relation `≠`, this shows that a process
-which avoids every fixed value at almost every time also avoids an independent random variable at
-almost every time.
+Let `(X t, Y t)` be a family of independent pairs, indexed by a space with an s-finite measure, in
+which `Y` is jointly measurable in `t` and `ω` and the law `ρ` of `X t` does not depend on `t`. Then
+the exceptional sets of times may depend on the value of `X`: if for `ρ`-almost every `x` the
+relation `p x (Y t ω)` holds almost surely for almost every `t`, then for almost every `t` the
+relation `p (X t ω) (Y t ω)` holds almost surely (`ProbabilityTheory.ae_ae_of_forall_indepFun`).
+With `p` the relation `≠`, this shows that a jointly measurable process which avoids every fixed
+value at almost every time also avoids an independent random variable at almost every time.
 -/
 
 public section
@@ -47,10 +46,10 @@ theorem IndepFun.ae_prodMk_iff {X : Ω → α} {Y : Ω → β} (h : IndepFun X Y
   exact Filter.eventually_congr (.of_forall fun x ↦
     ae_map_iff (p := p x) hY (measurable_prodMk_left hp))
 
-/-- Let `Y t` be a jointly measurable process and, for every `t`, let `X t` be independent of `Y t`
-with a law `ρ` which does not depend on `t`. If for `ρ`-almost every `x` a measurable relation holds
-almost surely between `x` and `Y t`, for almost every `t`, then it holds almost surely between `X t`
-and `Y t`, for almost every `t`. -/
+/-- Let `Y` be a jointly measurable process, indexed by a space with an s-finite measure, and for
+every `t` let `X t` be independent of `Y t`, with a law `ρ` which does not depend on `t`. If for
+`ρ`-almost every `x` a measurable relation holds almost surely between `x` and `Y t`, for almost
+every `t`, then it holds almost surely between `X t` and `Y t`, for almost every `t`. -/
 theorem ae_ae_of_forall_indepFun {T : Type*} [MeasurableSpace T] {ν : Measure T} [SFinite ν]
     {ρ : Measure α} {X : T → Ω → α} {Y : T → Ω → β} (hXY : ∀ t, IndepFun (X t) (Y t) P)
     (hX : ∀ t, HasLaw (X t) ρ P) (hY : Measurable (Function.uncurry Y))

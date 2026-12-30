@@ -7,18 +7,20 @@ module
 
 public import TauCeti.Probability.LevyProcesses.UniqueSupremum
 public import TauCeti.Probability.Process.Poisson.Filtered
-import TauCeti.Probability.BrownianMotion.LevyTriplet
-import TauCeti.Probability.LevyProcesses.Poisson.Basic
 
 /-!
 # Examples: Lévy processes which reach their supremum at a single time
 
-* Brownian motion spends no time at zero, so it reaches its supremum at a single time.
-* A Poisson process of rate `α` compensated at rate `1`, `t ↦ N t - t`, spends no time at zero: it
-  can only be at `0` at integer times. This holds although its Lévy measure is finite and it has no
-  Gaussian part. The Poisson process itself is at `0` at time `t` with probability `exp (-α t)`.
+* Brownian motion spends no time at zero, so for Lebesgue-almost every horizon `t`, almost surely,
+  it reaches its supremum over `[0, t]` at a single time.
+* A Poisson process `N` of rate `α` with unit negative drift, `t ↦ N t - t`, which is the
+  compensated Poisson process only when `α = 1`, spends no time at zero: at each fixed time which is
+  not an integer it is almost surely nonzero. This holds although its Lévy measure is finite and it
+  has no Gaussian part. The Poisson process itself is at `0` at time `t` with probability
+  `exp (-α t)`.
 * The zero process shows that `TauCeti.DiffuseTime` cannot be dropped from
-  `TauCeti.IsLevyProcessInLaw.ae_ae_apply_eq_runningSup_iff`: it reaches its supremum at every time.
+  `TauCeti.IsLevyProcessInLaw.ae_ae_apply_eq_runningSup_or_leftLim_eq_runningSup_iff`: it reaches
+  its supremum at every time.
 -/
 
 public section
@@ -30,27 +32,33 @@ namespace TauCeti.Examples.LevyUniqueSupremum
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
-/-- Brownian motion spends no time at zero, by its Gaussian part. -/
-theorem diffuseTime_of_isBrownianReal {B : ℝ≥0 → Ω → ℝ} (hB : IsBrownianReal B P)
-    (hm : ∀ t, Measurable (B t)) : DiffuseTime B P :=
-  (IsLevyProcess.of_isBrownianReal hB hm).diffuseTime_of_triplet
-    (T := LevyTriplet.gaussian 0 (.mk (1 ^ 2) (sq_nonneg 1)))
-    (by simpa using hB.hasLevyTriplet_map_const_add_const_mul 0 1) (.inl (by simp))
+/-- A pre-Brownian motion spends no time at zero, since its laws at positive times are nondegenerate
+Gaussian laws. -/
+theorem diffuseTime_of_isPreBrownianReal {B : ℝ≥0 → Ω → ℝ} (hB : IsPreBrownianReal B P) :
+    DiffuseTime B P := by
+  refine diffuseTime_iff_ae_ne.2 ?_
+  filter_upwards [Measure.ae_ne nnvolume 0] with t ht
+  have := nullSingletonClass_gaussianReal (μ := 0) ht
+  refine ae_of_ae_map (p := (· ≠ 0)) (hB.aemeasurable t) ?_
+  rw [(hB.hasLaw_eval t).map_eq]
+  exact Measure.ae_ne _ 0
 
--- A Brownian path reaches its supremum over `[0, t]` only at its supremum time.
+-- For almost every horizon `t`, almost surely, a Brownian path reaches its supremum over `[0, t]`
+-- only at its supremum time.
 example {B : Ω → Cadlag ℝ} (hB : IsBrownianReal (fun t ω ↦ B ω t) P) (hm : Measurable B) :
     ∀ᵐ t ∂nnvolume, ∀ᵐ ω ∂P, ∀ s ≤ t,
       (B ω s = (B ω).runningSup t ∨ leftLim (B ω) s = (B ω).runningSup t) ↔
         s = (B ω).supTime t :=
-  have hBt := Cadlag.measurable_iff_eval.1 hm
-  (IsLevyProcess.of_isBrownianReal hB hBt).ae_ae_apply_eq_runningSup_iff
-    (diffuseTime_of_isBrownianReal hB hBt)
+  (IsLevyProcess.of_isBrownianReal hB
+    (Cadlag.measurable_iff_eval.1 hm)).ae_ae_apply_eq_runningSup_or_leftLim_eq_runningSup_iff
+      (diffuseTime_of_isPreBrownianReal hB.toIsPreBrownianReal)
 
 section Poisson
 
 variable {ℱ : Filtration ℝ≥0 mΩ} {α : ℝ≥0} {N : ℝ≥0 → Ω → ℝ}
 
--- The compensated Poisson process `N t - t` can only be at `0` at integer times.
+-- The Poisson process with unit negative drift `N t - t` spends no time at zero: at each fixed time
+-- which is not an integer it is almost surely nonzero.
 example (hN : IsFilteredPoissonProcess ℱ α N P) : DiffuseTime (fun t ω ↦ N t ω - t) P := by
   refine diffuseTime_iff_ae_ne.2 ?_
   filter_upwards [(Set.countable_range ((↑) : ℕ → ℝ≥0)).ae_notMem nnvolume] with t ht
@@ -62,12 +70,9 @@ example (hN : IsFilteredPoissonProcess ℱ α N P) : ¬DiffuseTime N P := by
   intro h
   have : (ae nnvolume).NeBot := ae_neBot.2 fun h ↦ by simpa [h] using nnvolume_univ
   obtain ⟨t, ht⟩ := (diffuseTime_iff_measure_eq_zero.1 h).exists
-  have h0 : P.map (N t) {0} = 0 := by
-    rwa [Measure.map_apply (hN.measurable t) (measurableSet_singleton 0)]
-  have hpre : (Nat.cast : ℕ → ℝ) ⁻¹' {0} = {0} := by ext n; simp
-  rw [(hN.hasLaw_eval t).map_eq, Measure.map_apply (by fun_prop) (measurableSet_singleton 0),
-    hpre] at h0
-  simp [poissonMeasure_singleton, (Real.exp_pos _).not_ge] at h0
+  have h0 := hN.measureReal_eval_eq_zero t
+  rw [measureReal_def, ht] at h0
+  exact (Real.exp_pos _).ne h0
 
 end Poisson
 

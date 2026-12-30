@@ -70,7 +70,7 @@ theorem dipPath_apply (t : ℝ≥0) :
 theorem dipPath_neg {t : ℝ≥0} (ht : 0 < t) : dipPath t < 0 := by
   rw [dipPath_apply]
   split_ifs with h
-  · exact neg_neg_of_pos (mul_pos ht (sub_pos.2 (by exact_mod_cast h)))
+  · exact neg_neg_of_pos (mul_pos (NNReal.coe_pos.2 ht) (sub_pos.2 (by exact_mod_cast h)))
   · norm_num
 
 /-- The running supremum of `dipPath` is `0`. -/

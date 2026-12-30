@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.NNReal
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
 public import TauCeti.Probability.LevyProcesses.Basic
+public import TauCeti.Probability.Process.Occupation.DiffuseTime
 import TauCeti.MeasureTheory.Measure.Prod.AESection
 import TauCeti.Probability.InfinitelyDivisible.Atoms
 import TauCeti.Probability.LevyProcesses.CadlagLaw
@@ -16,12 +16,10 @@ import TauCeti.Probability.LevyProcesses.Triplet
 /-!
 # Lévy processes which spend no time at zero
 
-A real process `X` *spends no time at zero*, `TauCeti.DiffuseTime X P`, if `P (X t = 0) = 0` for
-Lebesgue-almost every time `t`. For a jointly measurable process this says that almost every path
-has a Lebesgue-null zero set (`TauCeti.diffuseTime_iff_ae_ae_ne`).
-
-This is the hypothesis under which a Lévy process reaches its supremum at a single time. It holds
-for a nonzero deterministic drift (`TauCeti.diffuseTime_drift`), and for every Lévy process with a
+A real process `X` spends no time at zero, `TauCeti.DiffuseTime X P`, if `P (X t = 0) = 0` for
+Lebesgue-almost every time `t`. Under this hypothesis, for Lebesgue-almost every horizon `t`, a Lévy
+process almost surely reaches its supremum over `[0, t]` at a single time. The hypothesis holds for
+a nonzero deterministic drift (`TauCeti.diffuseTime_drift`), and for every Lévy process with a
 Gaussian part or an infinite Lévy measure (`TauCeti.IsLevyProcessInLaw.diffuseTime_of_triplet`). It
 fails for the zero process and for the compound Poisson processes, which stay at `0` until their
 first jump.
@@ -29,10 +27,11 @@ first jump.
 For a Lévy process the level `0` can be replaced by any other: if `X` spends no time at zero, then
 for every `a`, `P (X t = a) = 0` for almost every `t`
 (`TauCeti.IsLevyProcessInLaw.ae_ae_ne_of_diffuseTime`). The exceptional set of times depends on `a`:
-the sum of the drift `t` and of a compound Poisson process has an atom at `t` at every time `t`.
-The proof looks at pairs of times. Since `X s - X r` has the law of `X (s - r)`, for almost every
-pair `(r, s)` the values `X r` and `X s` are almost surely different, so they are not both `a`. So
-the set of times at which a path is at `a` has a Lebesgue-null square, and is itself null.
+the sum of the drift `t` and of a compound Poisson process has an atom at `t` at every time `t`. The
+proof looks at pairs of times. For `r ≤ s` the increment `X s - X r` has the law of `X (s - r)`, so
+for almost every pair `(r, s)` with `r ≤ s`, and by symmetry for almost every pair, the values `X r`
+and `X s` are almost surely different, and they are not both `a`. So the set of times at which a
+path is at `a` has a Lebesgue-null square, and is itself null.
 
 ## References
 
@@ -48,38 +47,6 @@ namespace TauCeti
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ℝ≥0 → Ω → ℝ}
 
-/-- A real process **spends no time at zero** if, for Lebesgue-almost every time `t`, its value at
-time `t` is almost surely nonzero. -/
-def DiffuseTime (X : ℝ≥0 → Ω → ℝ) (P : Measure Ω) : Prop :=
-  ∀ᵐ t ∂nnvolume, P {ω | X t ω = 0} = 0
-
-/-- The defining property of a process which spends no time at zero. -/
-theorem diffuseTime_iff_measure_eq_zero :
-    DiffuseTime X P ↔ ∀ᵐ t ∂nnvolume, P {ω | X t ω = 0} = 0 := .rfl
-
-/-- A process spends no time at zero exactly when at almost every time its value is almost surely
-nonzero. -/
-theorem diffuseTime_iff_ae_ne : DiffuseTime X P ↔ ∀ᵐ t ∂nnvolume, ∀ᵐ ω ∂P, X t ω ≠ 0 := by
-  simp only [diffuseTime_iff_measure_eq_zero, ae_iff, ne_eq, not_not]
-
-/-- A jointly measurable process spends no time at zero exactly when almost every path is nonzero
-at Lebesgue-almost every time. -/
-theorem diffuseTime_iff_ae_ae_ne [SFinite P] (hX : Measurable (uncurry X)) :
-    DiffuseTime X P ↔ ∀ᵐ ω ∂P, ∀ᵐ t ∂nnvolume, X t ω ≠ 0 :=
-  diffuseTime_iff_ae_ne.trans <|
-    Measure.ae_ae_comm (p := fun t ω ↦ X t ω ≠ 0) (hX (measurableSet_singleton 0).compl)
-
-/-- A process spends no time at zero exactly when the negated process does not. -/
-@[simp] theorem diffuseTime_neg_iff :
-    DiffuseTime (fun t ω ↦ -X t ω) P ↔ DiffuseTime X P := by
-  simp only [diffuseTime_iff_ae_ne, ne_eq, neg_eq_zero]
-
-/-- A nonzero deterministic drift spends no time at zero. -/
-theorem diffuseTime_drift {b : ℝ} (hb : b ≠ 0) : DiffuseTime (fun t (_ : Ω) ↦ b * t) P := by
-  refine diffuseTime_iff_ae_ne.2 ?_
-  filter_upwards [Measure.ae_ne nnvolume 0] with t ht
-  exact ae_of_all _ fun _ ↦ mul_ne_zero hb (NNReal.coe_ne_zero.2 ht)
-
 namespace IsLevyProcessInLaw
 
 /-- A Lévy process with a Gaussian part or an infinite Lévy measure spends no time at zero: its laws
@@ -92,8 +59,8 @@ theorem diffuseTime_of_triplet (hX : IsLevyProcessInLaw X P) {T : LevyTriplet}
   have h0 := (hX.hasLevyTriplet_map hT t).forall_measure_singleton_eq_zero_iff.2 (h.imp
     (fun h ↦ by simpa using mul_pos (pos_of_ne_zero ht) h)
     fun h ↦ by
-      rw [LevyTriplet.smul_levyMeasure, _root_.smul_apply, h, ENNReal.smul_def, smul_eq_mul,
-        ENNReal.mul_top (ENNReal.coe_ne_zero.2 ht)]) 0
+      simp only [LevyTriplet.smul_levyMeasure, _root_.smul_apply, h, ENNReal.smul_top t,
+        ite_eq_right ht]) 0
   rwa [Measure.map_apply (hX.measurable t) (measurableSet_singleton 0)] at h0
 
 /-- **A Lévy process which spends no time at zero spends no time at any level**: for every `a`, at
