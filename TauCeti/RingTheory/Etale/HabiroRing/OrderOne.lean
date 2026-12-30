@@ -9,11 +9,11 @@ public import TauCeti.RingTheory.Etale.HabiroRing
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.Algebra.Hom
-import TauCeti.RingTheory.AdicCompletion.AdjoinRoot
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.AdjoinRoot.RegularSequence
 import TauCeti.RingTheory.Etale.HabiroRing.Approximation
 import TauCeti.RingTheory.Etale.HabiroRing.Component
+import TauCeti.RingTheory.Polynomial.Cyclotomic.AdicCompletion
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 import TauCeti.RingTheory.PowerSeries.Adic.CompletionMap
 import TauCeti.RingTheory.PowerSeries.Basic

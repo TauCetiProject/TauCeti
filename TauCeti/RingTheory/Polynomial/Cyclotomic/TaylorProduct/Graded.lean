@@ -169,8 +169,8 @@ theorem finrank_graded [Nontrivial R] (N : ℕ) :
         N := by
   rcases eq_or_ne N 0 with rfl | hN
   · -- `P_{R,1}` is the whole product, so the graded piece at `0` is zero.
-    have h : weightIdeal R 1 = ⊤ := PowerSeries.weightIdeal_one
-    rw [zero_add, h, Submodule.comap_top]
+    unfold weightIdeal
+    rw [zero_add, PowerSeries.weightIdeal_one, Submodule.comap_top]
     exact Module.finrank_zero_of_subsingleton
   have : NeZero N := ⟨hN⟩
   rw [(gradedEquiv R N).finrank_eq, Module.finrank_pi_fintype]

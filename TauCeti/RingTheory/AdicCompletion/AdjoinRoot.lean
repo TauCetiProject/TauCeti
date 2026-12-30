@@ -7,22 +7,16 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import Mathlib.RingTheory.AdjoinRoot
-public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
-public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.RingTheory.Regular.RegularSequence
 
-import TauCeti.Algebra.Regular.Basic
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Coprime
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.AdjoinRoot.Basic
-import TauCeti.RingTheory.AdjoinRoot.RegularSequence
 import TauCeti.RingTheory.Coprime.Lemmas
 import TauCeti.RingTheory.Jacobson.Basic
-import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
-import TauCeti.RingTheory.PowerSeries.Dvd
 
 /-!
 # Adic completeness and completion of `A[X] / (f)`
@@ -32,10 +26,8 @@ finite and free over `A`, hence complete for the extension of `I`.
 
 For any polynomial `f` over a commutative ring `R`, divisibility by a nonzero integer in
 `AdjoinRoot f` can be tested after passing to the `p`-adic completions of `R`, for all primes `p`.
-For torsion-free `R` and a cyclotomic polynomial `f = Φ_m`, with root `ζ_m`, the same holds for the
-divisibility of power series in `q - ζ_m` over `AdjoinRoot f` by `q - 1`, if for `m = 1` the series
-vanishes at `q = 1`. Conversely, elements over all these completions can be approximated modulo a
-nonzero integer by one element of `AdjoinRoot f`.
+Conversely, elements over all these completions can be approximated modulo a nonzero integer by one
+element of `AdjoinRoot f`.
 
 The affine blowup `A[X] / (p X - ξ)` is in general not finite over `A`. For a commutative ring `A`
 and elements `p, ξ : A`, consider `S = AdjoinRoot (C p * X - C ξ)` and its `(p)`-adic completion
@@ -48,9 +40,6 @@ period ring `A_max`.
   `AdjoinRoot f` is complete for the extension of `I`.
 * `AdjoinRoot.natCast_dvd_iff_forall_prime`: divisibility by a nonzero integer in `AdjoinRoot f` is
   detected over the `p`-adic completions of the base.
-* `AdjoinRoot.X_add_C_root_cyclotomic_sub_one_dvd_of_forall_adicCompletion`: for `m ≠ 1`, and
-  for `m = 1` if the series vanishes at `q = 1`, the divisibility of a power series in `q - ζ_m` by
-  `q - 1` can be tested over the `p`-adic completions of the base.
 * `AdjoinRoot.exists_forall_natCast_dvd_sub_map`: elements over quotients of all the
   `p`-adic completions of the base are approximated modulo a nonzero integer by one element of
   `AdjoinRoot f`.
@@ -122,52 +111,6 @@ theorem AdjoinRoot.natCast_dvd_iff_forall_prime {R : Type*} [CommRing R] {f : R[
       ((TauCeti.natCast_pow_multiplicity_dvd p n).trans (h P))
   rw [AdjoinRoot.ker_map_map_of_surjective Ideal.Quotient.mk_surjective] at ha
   simpa [P, k, Ideal.span_singleton_pow, Ideal.map_span, Ideal.mem_span_singleton] using ha
-
-private theorem X_add_C_root_cyclotomic_sub_one {R : Type*} [CommRing R] (m : ℕ) :
-    (PowerSeries.X + PowerSeries.C (AdjoinRoot.root (cyclotomic m R)) - 1 : PowerSeries _) =
-      PowerSeries.X - PowerSeries.C (1 - AdjoinRoot.root (cyclotomic m R)) := by
-  rw [map_sub, map_one]
-  ring
-
-/-- **Divisibility by `q - 1` is local.** Let `R` be torsion-free as a `ℤ`-module. A power series
-over `R[X]/(Φ_m)` in the variable `q - ζ_m`, which vanishes at `q = 1` if `m = 1`, is divisible by
-`q - 1` as soon as its image over the `p`-adic completion of `R` is, for every prime `p`. -/
-theorem AdjoinRoot.X_add_C_root_cyclotomic_sub_one_dvd_of_forall_adicCompletion
-    {R : Type*} [CommRing R] [Module.IsTorsionFree ℤ R] {m : ℕ}
-    {f : PowerSeries (AdjoinRoot (cyclotomic m R))}
-    (h1 : m = 1 → PowerSeries.constantCoeff f = 0)
-    (h : ∀ p : Nat.Primes, PowerSeries.X + PowerSeries.C (AdjoinRoot.root _) - 1 ∣
-      PowerSeries.map (AdjoinRoot.map (algebraMap R (AdicCompletion (.span {((p : ℕ) : R)}) R)) _ _
-        (map_cyclotomic m _).symm.dvd) f) :
-    PowerSeries.X + PowerSeries.C (AdjoinRoot.root (cyclotomic m R)) - 1 ∣ f := by
-  obtain rfl | hm0 := eq_or_ne m 0
-  · have := subsingleton_adjoinRoot_cyclotomic_zero R
-    exact ⟨0, Subsingleton.elim _ _⟩
-  obtain rfl | hm := eq_or_ne m 1
-  · rw [root_adjoinRoot_cyclotomic_one, map_one, add_sub_cancel_right]
-    exact PowerSeries.X_dvd_iff.2 (h1 rfl)
-  -- For `m ≠ 1`, the element `1 - ζ_m` divides the integer `m`, and divisibility by a nonzero
-  -- integer is local.
-  let j (p : Nat.Primes) := AdjoinRoot.map
-    (algebraMap R (AdicCompletion (.span {((p : ℕ) : R)}) R)) _ _ (map_cyclotomic m _).symm.dvd
-  have hj (p : Nat.Primes) : j p (1 - AdjoinRoot.root _) = 1 - AdjoinRoot.root _ := by simp [j]
-  rw [X_add_C_root_cyclotomic_sub_one]
-  refine PowerSeries.X_sub_C_dvd_of_forall_X_sub_C_dvd_map j (fun p ↦ ?_) (fun b hb ↦ ?_) fun p ↦ ?_
-  · have := AdicCompletion.isTorsionFree_int_span_natCast (M := R) (p : ℕ) (R := R)
-    rw [hj]
-    exact ((cyclotomic.monic _ _).isRegular_natCast_adjoinRoot hm0).left.of_dvd
-      (one_sub_root_adjoinRoot_cyclotomic_dvd _ hm)
-  · -- If `m = (1 - ζ_m) d`, then `1 - ζ_m` divides `b` exactly when `m` divides `d b`.
-    obtain ⟨d, hd⟩ := one_sub_root_adjoinRoot_cyclotomic_dvd R hm
-    have hd' : IsLeftRegular d := ((cyclotomic.monic m R).isRegular_natCast_adjoinRoot
-      hm0).left.of_dvd (Dvd.intro_left _ hd.symm)
-    obtain ⟨c, hc⟩ := (AdjoinRoot.natCast_dvd_iff_forall_prime (a := d * b)
-        (fun _ ↦ (map_cyclotomic m _).symm) hm0).2 fun p ↦ by
-      rw [← map_natCast (j p), hd, map_mul, mul_comm, map_mul]
-      exact mul_dvd_mul_left _ (hb p)
-    exact ⟨c, hd' (by dsimp only; rw [hc, hd]; ring)⟩
-  · rw [hj, ← X_add_C_root_cyclotomic_sub_one]
-    exact h p
 
 /-- **Simultaneous approximation modulo an integer.** Let `f` be a polynomial over `R`. For every
 prime `p` let `σ p : R̂_p → B p` be a surjective ring homomorphism from the `p`-adic completion of

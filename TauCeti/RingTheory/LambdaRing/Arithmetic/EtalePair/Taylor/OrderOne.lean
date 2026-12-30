@@ -9,9 +9,9 @@ public import TauCeti.Algebra.Algebra.Hom
 public import TauCeti.RingTheory.Etale.HabiroRing.OrderOne
 public import TauCeti.RingTheory.LambdaRing.Arithmetic.EtalePair.Taylor.Comparison
 import TauCeti.Data.Nat.Factorization.Cofactor
-import TauCeti.RingTheory.AdicCompletion.AdjoinRoot
 import TauCeti.RingTheory.AdjoinRoot.RegularSequence
 import TauCeti.RingTheory.LambdaRing.Arithmetic.EtalePair.Taylor.Local
+import TauCeti.RingTheory.Polynomial.Cyclotomic.AdicCompletion
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 import TauCeti.RingTheory.PowerSeries.Adic.CompletionMap
 import TauCeti.RingTheory.PowerSeries.Dvd

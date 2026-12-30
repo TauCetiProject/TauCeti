@@ -226,9 +226,7 @@ theorem gradedIota_surjective {N : ℕ} (hN : IsUnit (N.factorial : R)) :
   · -- `P_{R,0}` and `P_{R,1}` are the whole product, so the target is zero.
     have : Subsingleton ((weightIdeal R 0).Subquotient (weightIdeal R (0 + 1))) :=
       Submodule.Subquotient.subsingleton_iff.2 <| by
-        have h : weightIdeal R 1 = ⊤ := PowerSeries.weightIdeal_one
-        rw [zero_add, h]
-        exact le_top
+        simp only [zero_add, PowerSeries.weightIdeal_one, le_top]
     exact Function.surjective_to_subsingleton _
   have : NeZero N := ⟨hN0⟩
   -- `D_{m,N/m}` divides `N! ^ (2 (N / m))`, so it is a unit of `R` and of `A_m(R)`.
