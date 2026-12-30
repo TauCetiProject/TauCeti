@@ -6,17 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.BaseChange
-public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Basic
+public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Sections
 
 /-!
 # Base change of exterior powers of relative differentials
 
 For any cartesian square of schemes `X' ⟶ X` over `Y' ⟶ Y`, the pullback of the `q`-th exterior
 power `⋀^q Ω_{X/Y}` is canonically isomorphic to `⋀^q Ω_{X'/Y'}`:
-`g'^* (⋀^q Ω_{X/Y}) ≅ ⋀^q Ω_{X'/Y'}`. No flatness or finiteness assumption is needed, and the base
-schemes `Y`, `Y'` are arbitrary (not required to be affine). In particular, for the Frobenius twist
-square `X^{(p)} = X ×_S S` along `F_{abs, S} : S ⟶ S`, this gives the canonical isomorphism
-`σ_{X/S}^* (⋀^q Ω_{X/S}) ≅ ⋀^q Ω_{X^{(p)}/S}` ([Kat72, (2.0.1)]).
+`g'^* (⋀^q Ω_{X/Y}) ≅ ⋀^q Ω_{X'/Y'}` ([Kat72, (1.0.3.6)]). No flatness or finiteness assumption is
+needed, and the base schemes `Y`, `Y'` are arbitrary (not required to be affine). In particular,
+for the Frobenius twist square `X^{(p)} = X ×_S S` along `F_{abs, S} : S ⟶ S` ([Kat72, (2.0.1)]),
+this gives the canonical isomorphism `σ_{X/S}^* (⋀^q Ω_{X/S}) ≅ ⋀^q Ω_{X^{(p)}/S}`.
 
 ## Main definitions
 
@@ -29,6 +29,15 @@ square `X^{(p)} = X ×_S S` along `F_{abs, S} : S ⟶ S`, this gives the canonic
   forward map.
 * `CategoryTheory.IsPullback.exteriorPowerRelativeDifferentialsBaseChangeIso_inv_comp`: inverse
   characterization via `relativeDifferentialsBaseChangeIso`.
+* `exteriorPowerRelativeDifferentialsBaseChangeIso_hom_app_pullbackSectionsLE`,
+  `exteriorPowerRelativeDifferentialsBaseChangeIso_inv_app_mk_d_appLE`:
+  section-level evaluation of the forward and inverse maps on wedges of differentials.
+
+## References
+
+* [Kat72] N. M. Katz, *Algebraic solutions of differential equations (`p`-curvature and the Hodge
+  filtration)*, Invent. Math. **18** (1972), 1--118, (1.0.3.6) for base change of `Ω^q` and
+  (2.0.1) for the Frobenius twist square.
 -/
 
 public section
@@ -71,6 +80,84 @@ lemma exteriorPowerRelativeDifferentialsBaseChangeIso_inv_comp (H : IsPullback g
       (Modules.exteriorPower q).map H.relativeDifferentialsBaseChangeIso.inv := by
   simp [exteriorPowerRelativeDifferentialsBaseChangeIso,
     ← Modules.pullbackExteriorPowerIso_hom]
+
+/-- Over an open `V ≤ g'⁻¹ U`, the forward map of `exteriorPowerRelativeDifferentialsBaseChangeIso`
+sends the pullback of a wedge `d a₁ ∧ ⋯ ∧ d a_q` to `d (g'^♯ a₁) ∧ ⋯ ∧ d (g'^♯ a_q)`. -/
+@[simp↓]
+theorem exteriorPowerRelativeDifferentialsBaseChangeIso_hom_app_pullbackSectionsLE
+    (H : IsPullback g' f' f g) (q : ℕ) (U : X.Opens) (V : X'.Opens) (hV : V ≤ g' ⁻¹ᵁ U)
+    (a : Fin q → Γ(X, U)) :
+    (H.exteriorPowerRelativeDifferentialsBaseChangeIso q).hom.app V
+        (g'.pullbackSectionsLE _ U V hV
+          (f.relativeDifferentials.exteriorPowerSections U q
+            (ModuleCat.exteriorPower.mk fun k ↦
+              f.universalDerivation.d (X := .op U) (a k)))) =
+      f'.relativeDifferentials.exteriorPowerSections V q
+        (ModuleCat.exteriorPower.mk fun k ↦
+          f'.universalDerivation.d (X := .op V) (g'.appLE U V hV (a k))) := by
+  rw [exteriorPowerRelativeDifferentialsBaseChangeIso_hom, Modules.Hom.comp_app,
+    ConcreteCategory.comp_apply]
+  refine (congrArg _
+    (Modules.pullbackExteriorPowerComparison_app_pullbackSectionsLE_mk
+      f.relativeDifferentials g' U V hV _)).trans ?_
+  refine (Modules.exteriorPower_map_app_exteriorPowerSections_mk _ _ _ _).trans ?_
+  congr 2
+  ext k
+  exact H.toCommSq.relativeDifferentialsPullbackHom_app_pullbackSectionsLE_d U V hV (a k)
+
+/-- Over `g'⁻¹ U`, the forward map of `exteriorPowerRelativeDifferentialsBaseChangeIso` sends the
+pullback of `d a₁ ∧ ⋯ ∧ d a_q` to `d (g'^♯ a₁) ∧ ⋯ ∧ d (g'^♯ a_q)`. -/
+@[simp↓]
+theorem exteriorPowerRelativeDifferentialsBaseChangeIso_hom_app_pullbackSections
+    (H : IsPullback g' f' f g) (q : ℕ) (U : X.Opens) (a : Fin q → Γ(X, U)) :
+    (H.exteriorPowerRelativeDifferentialsBaseChangeIso q).hom.app (g' ⁻¹ᵁ U)
+        (g'.pullbackSections _ U
+          (f.relativeDifferentials.exteriorPowerSections U q
+            (ModuleCat.exteriorPower.mk fun k ↦
+              f.universalDerivation.d (X := .op U) (a k)))) =
+      f'.relativeDifferentials.exteriorPowerSections (g' ⁻¹ᵁ U) q
+        (ModuleCat.exteriorPower.mk fun k ↦
+          f'.universalDerivation.d (X := .op (g' ⁻¹ᵁ U)) (g'.app U (a k))) := by
+  simpa only [Scheme.Hom.appLE_eq_app] using
+    (congrArg _ (g'.pullbackSectionsLE_self
+      ((Modules.exteriorPower q).obj f.relativeDifferentials) U _).symm).trans
+      (H.exteriorPowerRelativeDifferentialsBaseChangeIso_hom_app_pullbackSectionsLE
+        q U (g' ⁻¹ᵁ U) le_rfl a)
+
+/-- Over an open `V ≤ g'⁻¹ U`, the inverse of `exteriorPowerRelativeDifferentialsBaseChangeIso`
+sends `d (g'^♯ a₁) ∧ ⋯ ∧ d (g'^♯ a_q)` back to the pullback of `d a₁ ∧ ⋯ ∧ d a_q`. -/
+@[simp↓]
+theorem exteriorPowerRelativeDifferentialsBaseChangeIso_inv_app_mk_d_appLE
+    (H : IsPullback g' f' f g) (q : ℕ) (U : X.Opens) (V : X'.Opens) (hV : V ≤ g' ⁻¹ᵁ U)
+    (a : Fin q → Γ(X, U)) :
+    (H.exteriorPowerRelativeDifferentialsBaseChangeIso q).inv.app V
+        (f'.relativeDifferentials.exteriorPowerSections V q
+          (ModuleCat.exteriorPower.mk fun k ↦
+            f'.universalDerivation.d (X := .op V) (g'.appLE U V hV (a k)))) =
+      g'.pullbackSectionsLE _ U V hV
+        (f.relativeDifferentials.exteriorPowerSections U q
+          (ModuleCat.exteriorPower.mk fun k ↦
+            f.universalDerivation.d (X := .op U) (a k))) := by
+  rw [← H.exteriorPowerRelativeDifferentialsBaseChangeIso_hom_app_pullbackSectionsLE
+    q U V hV a, Iso.modules_hom_inv_id_app_apply]
+
+/-- Over `g'⁻¹ U`, the inverse of `exteriorPowerRelativeDifferentialsBaseChangeIso` sends
+`d (g'^♯ a₁) ∧ ⋯ ∧ d (g'^♯ a_q)` back to the pullback of `d a₁ ∧ ⋯ ∧ d a_q`. -/
+@[simp↓]
+theorem exteriorPowerRelativeDifferentialsBaseChangeIso_inv_app_mk_d
+    (H : IsPullback g' f' f g) (q : ℕ) (U : X.Opens) (a : Fin q → Γ(X, U)) :
+    (H.exteriorPowerRelativeDifferentialsBaseChangeIso q).inv.app (g' ⁻¹ᵁ U)
+        (f'.relativeDifferentials.exteriorPowerSections (g' ⁻¹ᵁ U) q
+          (ModuleCat.exteriorPower.mk fun k ↦
+            f'.universalDerivation.d (X := .op (g' ⁻¹ᵁ U)) (g'.app U (a k)))) =
+      g'.pullbackSections _ U
+        (f.relativeDifferentials.exteriorPowerSections U q
+          (ModuleCat.exteriorPower.mk fun k ↦
+            f.universalDerivation.d (X := .op U) (a k))) := by
+  simpa only [Scheme.Hom.appLE_eq_app] using
+    (H.exteriorPowerRelativeDifferentialsBaseChangeIso_inv_app_mk_d_appLE
+      q U (g' ⁻¹ᵁ U) le_rfl a).trans
+      (g'.pullbackSectionsLE_self ((Modules.exteriorPower q).obj f.relativeDifferentials) U _)
 
 end
 
