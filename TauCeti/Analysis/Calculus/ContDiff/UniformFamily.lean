@@ -235,17 +235,6 @@ theorem of_isCompact {X : Type*} [PseudoMetricSpace X] [FiniteDimensional ℝ V]
         (by simpa [Prod.dist_eq, hδ] using hyy')
     · simpa [h0' z hz y (hB hy), h0' z hz y' (hB hy')] using hε
 
-/-- The fibre derivative of a jointly `C¹` family multiplied by a continuous weight in the base is
-jointly continuous. -/
-private theorem continuousOn_fderiv_smul_of_contDiffOn {X : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] {U : Set X} {H : X → V → Y} {w : X → ℝ} (hU : IsOpen U) (hs : IsOpen s)
-    (hw : ContinuousOn w U) (hH : ContDiffOn ℝ 1 (uncurry H) (U ×ˢ s)) :
-    ContinuousOn (uncurry fun z ↦ fderiv ℝ fun y ↦ w z • H z y) (U ×ˢ s) :=
-  ((hw.comp continuousOn_fst fun _ hq ↦ (mem_prod.1 hq).1).smul
-    (hH.continuousOn_fderiv_slice_right (hU.prod hs))).congr fun _ hq ↦
-      fderiv_fun_const_smul ((hH.contDiffAt ((hU.prod hs).mem_nhds hq)).differentiableAt
-        one_ne_zero).hasFDerivAt_slice_snd.differentiableAt _
-
 /-- **A weighted `C¹` family with compact support in the base is uniformly `C¹` on smaller balls.**
 If `H` is jointly `C¹` on `U × B(0, r)`, vanishes off a compact subset `K` of the open set `U`, and
 the weight `w` is continuous on `U`, then `(z, y) ↦ w z • H z y` is uniformly `C¹` on `B(0, r')` for
@@ -261,7 +250,8 @@ theorem smul_of_contDiffOn {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X
     (fun z hz y hy ↦ ((hH.contDiffAt ((hU.prod isOpen_ball).mem_nhds
       (x := (z, y)) ⟨hz, hy⟩)).differentiableAt
         one_ne_zero).hasFDerivAt_slice_snd.differentiableAt.const_smul (w z))
-    (continuousOn_fderiv_smul_of_contDiffOn hU isOpen_ball hw hH)
+    (hH.continuousOn_fderiv_const_smul_slice_right (hU.prod isOpen_ball)
+      (hw.comp continuousOn_fst fun _ hq ↦ (mem_prod.1 hq).1))
     fun z hz y hy ↦ by rw [h0 z hz y hy, smul_zero]
 
 /-- **A `C²` family with bounded derivatives is uniformly `C¹`.** Let `s` be a convex set, and let
@@ -302,7 +292,8 @@ theorem smul_of_norm_iteratedFDeriv_le {X : Type*} [NormedAddCommGroup X] [Norme
     IsUniformlyC1On U s fun z y ↦ w z • H z y :=
   of_norm_iteratedFDeriv_le hsc
     ((hw.comp continuousOn_fst fun _ hq ↦ (mem_prod.1 hq).1).smul hH.continuousOn)
-    (continuousOn_fderiv_smul_of_contDiffOn hU hs hw hH) hd h₁ h₂
+    (hH.continuousOn_fderiv_const_smul_slice_right (hU.prod hs)
+      (hw.comp continuousOn_fst fun _ hq ↦ (mem_prod.1 hq).1)) hd h₁ h₂
 
 /-- **Extension by a cutoff in the fibre.** If `H` is uniformly `C¹` on `s` and `κ` is a compactly
 supported `C¹` map with values in `s`, then `(z, y) ↦ H z (κ y)` is uniformly `C¹` on the whole
