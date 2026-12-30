@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Perfect.Completed.Perfection
 public import TauCeti.RingTheory.RingHom.FaithfullyFlat
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.AdicCompletion.Flat.Quotient
+import TauCeti.RingTheory.AdicCompletion.Perfect
 import TauCeti.RingTheory.Perfect.Colimit
 import TauCeti.RingTheory.Perfect.IsPRadical.QuotientFlat
 
@@ -64,7 +65,7 @@ theorem exists_perfectRing_isAdicComplete_faithfullyFlat_quotientMap {R : Type*}
   have := q.domain_nontrivial
   have := charP_of_ringHom_of_prime f p
   refine ⟨D, inferInstance, q.comp j, charP_of_ringHom_of_prime (q.comp f) p, ?_, ?_, hD⟩
-  · exact AdicCompletion.perfectRing_span_singleton p (f t)
+  · exact AdicCompletion.perfectRing (Submodule.fg_span_singleton _) p
   · exact AdicCompletion.isAdicComplete_span_algebraMap (f t)
 
 end TauCeti

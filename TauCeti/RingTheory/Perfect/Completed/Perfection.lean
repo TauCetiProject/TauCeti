@@ -7,8 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Perfect
 public import TauCeti.RingTheory.AdicCompletion.Algebra
-import TauCeti.Algebra.CharP.Lemmas
-import TauCeti.RingTheory.AdicCompletion.Principal
+import TauCeti.RingTheory.AdicCompletion.Perfect
 import TauCeti.RingTheory.Perfect.Colimit
 
 /-!
@@ -19,9 +18,9 @@ colimit perfection of `B` at `t` gives the initial perfect `B`-algebra complete 
 of `t` (`TauCeti.exists_completed_perfection`). This includes the case where the completion
 is the zero ring.
 
-To see that completion preserves perfection, extend inverse Frobenius by continuity.
-An element and its `p`-th root give the same adic topology, so this extension takes values in
-the original completion.
+The completion of a perfect ring at a finitely generated ideal is perfect
+(`AdicCompletion.perfectRing`), so the universal properties of the colimit perfection and of the
+completion combine.
 
 ## References
 
@@ -31,40 +30,6 @@ the original completion.
 public section
 
 open Ideal
-
-namespace AdicCompletion
-
-/-- The completion of a perfect ring at a principal ideal is perfect. -/
-theorem perfectRing_span_singleton {R : Type*} [CommRing R] (p : ℕ) [ExpChar R p]
-    [PerfectRing R p] (t : R) : PerfectRing (AdicCompletion (span {t}) R) p := by
-  obtain _ | ⟨hp⟩ := ‹ExpChar R p›
-  · infer_instance
-  let D := AdicCompletion (span {t}) R
-  let f := algebraMap R D
-  rcases subsingleton_or_nontrivial D with _ | _
-  · exact ⟨Function.bijective_of_subsingleton _⟩
-  have : Fact p.Prime := ⟨hp⟩
-  have := TauCeti.charP_of_ringHom_of_prime f p
-  have hc : IsAdicComplete (span {f t}) D := isAdicComplete_span_algebraMap t
-  let g := f.comp (frobeniusEquiv R p).symm.toRingHom
-  have hg (x : R) : g x ^ p = f x := by
-    simp only [g, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
-    rw [← map_pow, frobeniusEquiv_symm_pow_p]
-  have : IsAdicComplete (span {g t}) D :=
-    .span_singleton_of_pow_mem (mem_span_singleton.mpr (hg t).symm.dvd)
-  let e := liftOfComplete g (show (span {t}).map g ≤ span {g t} by simp [map_span])
-  have he (x : R) : e (f x) ^ p = f x := by
-    rw [liftOfComplete_algebraMap, hg]
-  have hid : (frobenius D p).comp e = RingHom.id D := by
-    have h : ((frobenius D p).comp e).comp f = (RingHom.id D).comp f := RingHom.ext he
-    refine ringHom_ext (J := span {f t}) (Submodule.fg_span_singleton t) ?_ ?_ h
-    · rw [← map_le_iff_le_comap, map_map, h]
-      simp [map_span, f, D]
-    · simp [map_span, f, D]
-  have H (x : D) : e x ^ p = x := RingHom.congr_fun hid x
-  exact ⟨Function.bijective_iff_has_inverse.mpr ⟨e, fun x ↦ (map_pow e x p).trans (H x), H⟩⟩
-
-end AdicCompletion
 
 namespace TauCeti
 
@@ -90,7 +55,7 @@ theorem exists_completed_perfection (p : ℕ) [hp : Fact p.Prime] {B : Type u} [
       exact ⟨Function.bijective_of_subsingleton _⟩
     have : CharP P p := (CharP.charP_iff_prime_eq_zero hp.out).mpr
       ColimitPerfection.natCast_eq_zero
-    exact AdicCompletion.perfectRing_span_singleton p (j t)
+    exact AdicCompletion.perfectRing (Submodule.fg_span_singleton _) p
   · simpa only [RingHom.comp_apply] using
       AdicCompletion.isAdicComplete_span_algebraMap (j t)
   · intro T _ _ f hf

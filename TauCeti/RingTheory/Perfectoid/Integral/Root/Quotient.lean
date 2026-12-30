@@ -23,7 +23,7 @@ finiteness assumption on the family or torsion-freeness assumption on `A`.
 The map from the quotient by the initial terms `r i 0` to `Q` is a perfectoidization
 (`TauCeti.Perfectoid.isPerfectoidization_completedRootQuotientMap`). The unique factorisation
 through `Q` holds for any commutative ring `A`
-(`TauCeti.bijective_comp_completedRootQuotient`).
+(`TauCeti.bijective_comp_completedRootQuotientMap`).
 
 To see that `Q` is perfectoid, apply the construction with the image of the tilted map
 to `A → Q`. It gives a perfectoid quotient through which this map factors and in which the
@@ -82,6 +82,6 @@ theorem isPerfectoidization_completedRootQuotientMap :
   isIntegralPerfectoid := isIntegralPerfectoid_completedRootQuotient p r hr
   bijective T _ _ := by
     have := IsIntegralPerfectoid.isReduced p (A := T)
-    exact bijective_comp_completedRootQuotient p r hr T
+    exact bijective_comp_completedRootQuotientMap p r hr T
 
 end TauCeti.Perfectoid

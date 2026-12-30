@@ -61,7 +61,7 @@ theorem completedRootQuotientMap_surjective [IsPrecomplete (span {(p : A)}) A] :
 /-- **Factorisation through the completed quotient by compatible roots.** Every map
 from the quotient by the initial terms to a reduced, `p`-adically complete ring factors
 uniquely through the completed quotient by all the roots. -/
-theorem bijective_comp_completedRootQuotient (hr : ∀ i n, r i (n + 1) ^ p = r i n)
+theorem bijective_comp_completedRootQuotientMap (hr : ∀ i n, r i (n + 1) ^ p = r i n)
     (T : Type*) [CommRing T] [IsReduced T] [IsAdicComplete (span {(p : T)}) T] :
     Function.Bijective fun g : Q →+* T ↦ g.comp (completedRootQuotientMap p r) := by
   have hJI : J ≤ (I₀).radical := by
