@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.NormalDilationMap
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import TauCeti.Analysis.Calculus.FDeriv.Normal.FirstJet
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
+import TauCeti.Topology.Instances.Real.SupremumRatio
+import TauCeti.Topology.VectorBundle.Radius
 
 /-!
 # Changing the tube around a curve
@@ -29,9 +33,10 @@ compact sets, to the **normal linearization** of `g` along the zero section,
 identity, so the dilated coordinate changes converge to the identity. This is how statements
 proved in one fixed tube (the foliation by pseudoholomorphic normal disks) transfer to any other
 tube with the same first jet: in both the dilated coordinates agree up to an error that vanishes
-as `a → 0`, while undilated the two normal coordinates of a point differ by `O(|ξ|²)`. In
-particular the largest normal distance from `C` of a set of points shrinking to `C`, such as the
-zero set of a Seiberg–Witten section, is asymptotically the same in both tubes.
+as `a → 0`, while undilated the two normal coordinates of a point differ by `O(|ξ|²)` for `C²` tubes
+and by `o(|ξ|)` for `C¹` tubes. In particular the largest normal distance from `C` of a set of
+points shrinking to `C`, such as the zero set of a Seiberg–Witten section, is asymptotically the
+same in both tubes.
 
 The normal dilations and their convergence to the normal linearization are in
 `TauCeti.Analysis.Calculus.IteratedFDeriv.NormalDilationMap`; this file specializes them to
@@ -47,9 +52,10 @@ changes of tube.
 * `IsCompact.exists_pos_forall_norm_sub_le_mul_norm_sq`: a change of tube that is `C²` and first-jet
   identical over a compact set of base points satisfies `‖g(z, ξ) - (z, ξ)‖ ≤ C ‖ξ‖²` there.
 * `IsCompact.exists_pos_forall_abs_norm_snd_sub_norm_le_mul`,
-  `IsCompact.tendsto_sSup_norm_snd_div_sSup_norm_snd`: the normal distances `‖ξ‖` and `‖g₂(z, ξ)‖`
-  of a point in the two tubes have ratio tending to one, uniformly; hence the largest normal
-  distances of sets shrinking to the zero section have ratio tending to one.
+  `IsCompact.tendsto_sSup_norm_snd_div_sSup_norm_snd`: for a `C¹` change of tube, the normal
+  distances `‖ξ‖` and `‖g₂(z, ξ)‖` of a point in the two tubes have ratio tending to one, uniformly;
+  hence the largest normal distances of sets shrinking to the zero section have ratio tending to
+  one.
 
 ## References
 
@@ -141,64 +147,42 @@ theorem IsCompact.exists_pos_forall_norm_sub_le_mul_norm_sq {K : Set E} (hK : Is
     simpa only [zero_add, sub_zero, norm_zero] using hC z hz ξ 0 hξ (by simpa using hr.le)
   rwa [hd, hsub, max_eq_left (norm_nonneg ξ), mul_assoc, ← sq] at hT
 
-/-- **Normal distances in first-jet identical tubes are asymptotic.** Under the hypotheses of
-`IsCompact.exists_pos_forall_norm_sub_le_mul_norm_sq`, for every `ε > 0` there is `δ > 0` such that
-for `z ∈ K` and `‖ξ‖ < δ` the normal coordinate of `g(z, ξ)` has norm within `ε ‖ξ‖` of `‖ξ‖`. -/
+/-- **Normal distances in first-jet identical tubes are asymptotic.** Let `K` be a compact set of
+base points such that `g` is `C¹` at `(z, 0)` with `g(z, 0) = (z, 0)` and `dg(z, 0) (0, ξ) = (0, ξ)`
+for `z ∈ K`. Then for every `ε > 0` there is `δ > 0` such that for `z ∈ K` and `‖ξ‖ < δ` the normal
+coordinate of `g(z, ξ)` has norm within `ε ‖ξ‖` of `‖ξ‖`. -/
 theorem IsCompact.exists_pos_forall_abs_norm_snd_sub_norm_le_mul {K : Set E} (hK : IsCompact K)
-    (hg : ∀ z ∈ K, ContDiffAt ℝ 2 g (z, 0)) (hg₀ : ∀ z ∈ K, g (z, 0) = (z, 0))
+    (hg : ∀ z ∈ K, ContDiffAt ℝ 1 g (z, 0)) (hg₀ : ∀ z ∈ K, g (z, 0) = (z, 0))
     (hg₁ : ∀ z ∈ K, ∀ ξ, fderiv ℝ g (z, 0) (0, ξ) = (0, ξ)) {ε : ℝ} (hε : 0 < ε) :
     ∃ δ > 0, ∀ z ∈ K, ∀ ξ : N, ‖ξ‖ < δ → |‖(g (z, ξ)).2‖ - ‖ξ‖| ≤ ε * ‖ξ‖ := by
-  obtain ⟨r, hr, C, hC⟩ := hK.exists_pos_forall_norm_sub_le_mul_norm_sq hg hg₀ hg₁
-  refine ⟨min r (ε / (|C| + 1)), by positivity, fun z hz ξ hξ ↦ ?_⟩
-  have hξε : (|C| + 1) * ‖ξ‖ ≤ ε :=
-    ((lt_div_iff₀' (by positivity)).1 (hξ.trans_le (min_le_right _ _))).le
-  calc |‖(g (z, ξ)).2‖ - ‖ξ‖| ≤ ‖(g (z, ξ) - (z, ξ)).2‖ := abs_norm_sub_norm_le _ _
-    _ ≤ ‖g (z, ξ) - (z, ξ)‖ := norm_snd_le _
-    _ ≤ C * ‖ξ‖ ^ 2 := hC z hz ξ (hξ.le.trans (min_le_left _ _))
-    _ ≤ ((|C| + 1) * ‖ξ‖) * ‖ξ‖ := by
-        rw [sq, ← mul_assoc]
-        gcongr
-        linarith [le_abs_self C]
-    _ ≤ ε * ‖ξ‖ := by gcongr
+  suffices h : ∀ x ∈ K, ∃ r > 0, ∀ᶠ z in 𝓝 x, ∀ ξ : N, ‖ξ‖ ≤ r → z ∈ K →
+      |‖(g (z, ξ)).2‖ - ‖ξ‖| ≤ ε * ‖ξ‖ by
+    obtain ⟨δ, hδ, h⟩ := hK.exists_pos_forall_norm_le_of_eventually h
+    exact ⟨δ, hδ, fun z hz ξ hξ ↦ h z hz ξ hξ.le hz⟩
+  intro x hx
+  -- Near `(x, 0)`, over `K`, the change of tube differs from the identity by at most `ε ‖ξ‖`.
+  have ho := ((hg x hx).hasStrictFDerivAt_fderiv one_ne_zero).isLittleO_sub_snd
+    (hasStrictFDerivAt_id _) (fun ξ ↦ by simpa using hg₁ x hx ξ)
+    (l := 𝓝 (x, 0) ⊓ 𝓟 {p | p.1 ∈ K}) inf_le_left
+    (eventually_inf_principal.2 (.of_forall fun p hp ↦ by simpa using hg₀ p.1 hp))
+  obtain ⟨U, hU, W, hW, hUW⟩ := mem_nhds_prod_iff.1 (eventually_inf_principal.1 (ho.def hε))
+  obtain ⟨r, hr, hrW⟩ := Metric.nhds_basis_closedBall.mem_iff.1 hW
+  refine ⟨r, hr, mem_of_superset hU fun z hz ξ hξ hzK ↦ ?_⟩
+  exact ((abs_norm_sub_norm_le _ _).trans (norm_snd_le (g (z, ξ) - (z, ξ)))).trans
+    (hUW (mk_mem_prod hz (hrW (by simpa using hξ))) hzK)
 
 /-- **The largest normal distances in first-jet identical tubes have ratio tending to one.** Under
-the hypotheses of `IsCompact.exists_pos_forall_norm_sub_le_mul_norm_sq`, let `S i` be sets of points
-over `K` whose largest normal distance `a i = sup_{(z, ξ) ∈ S i} ‖ξ‖` is eventually positive and
-tends to zero. Then the largest normal distance of `g (S i)` divided by `a i` tends to one. -/
+the hypotheses of `IsCompact.exists_pos_forall_abs_norm_snd_sub_norm_le_mul`, let `S i` be sets of
+points over `K` whose largest normal distance `a i = sup_{(z, ξ) ∈ S i} ‖ξ‖` is eventually positive
+and tends to zero. Then the largest normal distance of `g (S i)` divided by `a i` tends to one. -/
 theorem IsCompact.tendsto_sSup_norm_snd_div_sSup_norm_snd {K : Set E} (hK : IsCompact K)
-    (hg : ∀ z ∈ K, ContDiffAt ℝ 2 g (z, 0)) (hg₀ : ∀ z ∈ K, g (z, 0) = (z, 0))
+    (hg : ∀ z ∈ K, ContDiffAt ℝ 1 g (z, 0)) (hg₀ : ∀ z ∈ K, g (z, 0) = (z, 0))
     (hg₁ : ∀ z ∈ K, ∀ ξ, fderiv ℝ g (z, 0) (0, ξ) = (0, ξ)) {ι : Type*} {l : Filter ι}
     {S : ι → Set (E × N)} (hSK : ∀ i, ∀ p ∈ S i, p.1 ∈ K)
     (hS : Tendsto (fun i ↦ sSup ((fun p ↦ ‖p.2‖) '' S i)) l (𝓝 0))
     (hpos : ∀ᶠ i in l, 0 < sSup ((fun p ↦ ‖p.2‖) '' S i)) :
     Tendsto (fun i ↦ sSup ((fun p ↦ ‖(g p).2‖) '' S i) / sSup ((fun p ↦ ‖p.2‖) '' S i)) l
       (𝓝 1) := by
-  rw [Metric.tendsto_nhds]
-  intro ε hε
-  obtain ⟨δ, hδ, hgδ⟩ :=
-    hK.exists_pos_forall_abs_norm_snd_sub_norm_le_mul hg hg₀ hg₁ (half_pos hε)
-  filter_upwards [hpos, hS.eventually (gt_mem_nhds hδ)] with i hi hiδ
-  set a := sSup ((fun p ↦ ‖p.2‖) '' S i)
-  set b := sSup ((fun p ↦ ‖(g p).2‖) '' S i)
-  -- A positive supremum of reals is that of a nonempty set bounded above.
-  have hbdd : BddAbove ((fun p ↦ ‖p.2‖) '' S i) := by
-    by_contra h
-    exact hi.ne' (Real.sSup_of_not_bddAbove h)
-  have hne : (S i).Nonempty := by
-    by_contra h
-    rw [not_nonempty_iff_eq_empty] at h
-    exact hi.ne' (by simp [a, h])
-  have hle : ∀ p ∈ S i, ‖p.2‖ ≤ a := fun p hp ↦ le_csSup hbdd (mem_image_of_mem _ hp)
-  have hpt : ∀ p ∈ S i, |‖(g p).2‖ - ‖p.2‖| ≤ ε / 2 * a := fun p hp ↦
-    (hgδ p.1 (hSK i p hp) p.2 ((hle p hp).trans_lt hiδ)).trans
-      (mul_le_mul_of_nonneg_left (hle p hp) (by positivity))
-  -- Each normal distance in one tube is within `ε a / 2` of that in the other.
-  have hup : ∀ p ∈ S i, ‖(g p).2‖ ≤ a + ε / 2 * a := fun p hp ↦ by
-    linarith [(abs_le.1 (hpt p hp)).2, hle p hp]
-  have hbdd' : BddAbove ((fun p ↦ ‖(g p).2‖) '' S i) := ⟨_, forall_mem_image.2 hup⟩
-  have hb : b ≤ a + ε / 2 * a := csSup_le (hne.image _) (forall_mem_image.2 hup)
-  have ha : a ≤ b + ε / 2 * a := csSup_le (hne.image _) fun _ ⟨p, hp, hap⟩ ↦ by
-    rw [← hap]
-    linarith [(abs_le.1 (hpt p hp)).1, le_csSup hbdd' (mem_image_of_mem _ hp)]
-  rw [Real.dist_eq, div_sub_one hi.ne', abs_div, abs_of_pos hi, div_lt_iff₀ hi, abs_lt]
-  constructor <;> nlinarith
+  refine tendsto_sSup_image_div_sSup_image (fun ε hε ↦ ?_) hS hpos
+  obtain ⟨δ, hδ, h⟩ := hK.exists_pos_forall_abs_norm_snd_sub_norm_le_mul hg hg₀ hg₁ hε
+  exact ⟨δ, hδ, fun i p hp ↦ h p.1 (hSK i p hp) p.2⟩
