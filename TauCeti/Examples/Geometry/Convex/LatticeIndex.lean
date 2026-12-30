@@ -40,9 +40,8 @@ general theorem cannot be dropped.
 * Reeve's tetrahedron, with vertices `(0, 0, 0)`, `(1, 0, 0)`, `(0, 1, 0)`, `(1, 1, 2)`, has index
   `2` and its edge from `(0, 0, 0)` to `(1, 1, 2)` has index `1`. So the index of a face can be a
   proper divisor (`TauCeti.Examples.LatticeIndex.latticeIndex_tetrahedron`,
-  `TauCeti.Examples.LatticeIndex.latticeIndex_tetrahedron_edge`). The parity argument for the index
-  of the tetrahedron comes from
-  `TauCeti.Examples.LatticePolygon.exists_latticeIndex_ne_one_of_reeve`.
+  `TauCeti.Examples.LatticeIndex.latticeIndex_tetrahedron_edge`). The index of the tetrahedron is
+  used in `TauCeti.Examples.LatticePolygon.exists_latticeIndex_ne_one_of_reeve`.
 * Any three corners of the square `[0, 2]²` span a triangle of index `4`
   (`TauCeti.Examples.LatticeIndex.latticeIndex_eq_four_of_subset_corners`).
 
@@ -128,7 +127,7 @@ theorem closure_preimage_zero_half :
         (({![0], ![1 / 2]} : Finset (Fin 1 → ℝ)) : Set (Fin 1 → ℝ)))) = ⊥ := by
   refine AddSubgroup.closure_eq_bot_iff.2 fun z hz ↦ ?_
   obtain ⟨p, hp, q, hq, h⟩ := hz
-  have hz0 : p 0 - q 0 = z 0 := congrFun h 0
+  have hz0 : p 0 - q 0 = z 0 := by simpa using congrFun h 0
   have hlt : |(z 0 : ℝ) - (0 : ℤ)| < 1 := by
     rw [← hz0]
     simp only [Finset.coe_pair, Set.mem_insert_iff, Set.mem_singleton_iff] at hp hq
@@ -235,8 +234,7 @@ theorem exists_subset_not_latticeIndex_dvd : ∃ s t : Finset (Fin 1 → ℝ), t
     norm_num
 
 /-- **Reeve's tetrahedron** with vertices `(0, 0, 0)`, `(1, 0, 0)`, `(0, 1, 0)`, `(1, 1, 2)` has
-index `2`. As in `TauCeti.Examples.LatticePolygon.exists_latticeIndex_ne_one_of_reeve`, the proof
-uses the parity of the third coordinate. -/
+index `2`. The proof uses the parity of the third coordinate. -/
 theorem latticeIndex_tetrahedron :
     (span ℤ (Set.range (Pi.basisFun ℝ (Fin 3)))).latticeIndex
       {![0, 0, 0], ![1, 0, 0], ![0, 1, 0], ![1, 1, 2]} = 2 := by

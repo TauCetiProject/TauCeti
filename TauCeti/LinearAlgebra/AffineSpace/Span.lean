@@ -113,9 +113,11 @@ namespace Function.Injective
 theorem closure_preimage_image_vsub_image {N F : Type*} [AddCommGroup N] [AddGroup F] {f : N →+ F}
     (hf : Function.Injective f) (t : Set N) :
     AddSubgroup.closure (f ⁻¹' (f '' t -ᵥ f '' t)) = (vectorSpan ℤ t).toAddSubgroup := by
-  rw [vectorSpan_def, Submodule.span_int_eq_addSubgroupClosure]
-  change AddSubgroup.closure (f ⁻¹' (f '' t - f '' t)) = AddSubgroup.closure (t - t)
-  rw [← Set.image_sub, Set.preimage_image_eq _ hf]
+  have h : f ⁻¹' (f '' t -ᵥ f '' t) = t -ᵥ t := by
+    ext z
+    simp only [Set.mem_preimage, Set.mem_vsub, Set.exists_mem_image, vsub_eq_sub, ← map_sub,
+      hf.eq_iff]
+  rw [h, vectorSpan_def, Submodule.span_int_eq_addSubgroupClosure]
 
 end Function.Injective
 
