@@ -14,7 +14,6 @@ import TauCeti.Examples.RepresentationTheory.Symmetric.Specht.ConjugateTable
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.MarkovChain.Examples.RandomTransposition.Eigenvalue
 import TauCeti.Probability.MarkovChain.Examples.RandomTransposition.LowerBound
-import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
 import TauCeti.RepresentationTheory.Symmetric.ClassSize
 import TauCeti.RepresentationTheory.Symmetric.Specht.Extremes
 import TauCeti.RepresentationTheory.Symmetric.Specht.SignTranspose
@@ -55,19 +54,14 @@ private theorem sum_perm_eq_sum_partition (n : ℕ) (F : ℕ → ℤˣ → ℝ) 
     ∑ σ : Perm (Fin n), F (Fintype.card {x // σ x = x}) (Perm.sign σ) =
       ∑ ν : n.Partition, ((n.factorial / zPart ν : ℕ) : ℝ) *
         F (ν.parts.count 1) ((-1) ^ (n + ν.parts.card)) := by
-  classical
-  let g (ν : n.Partition) := F (ν.parts.count 1) ((-1) ^ (n + ν.parts.card))
-  have h := ClassFunction.sum_eq_sum_conjClasses
-    (ClassFunction.ofConjClasses fun C ↦ g ((partitionEquivConjClasses n).symm C))
-  rw [← (partitionEquivConjClasses n).sum_comp] at h
-  simp only [ClassFunction.ofConjClasses_apply, ClassFunction.toConjClasses_ofConjClasses,
-    Equiv.symm_apply_apply, card_carrier_partitionEquivConjClasses, g,
-    parts_partitionEquivConjClasses_symm_mk] at h
+  have h := sum_partitionEquivConjClasses_symm_mk (n := n) fun ν ↦
+    F (ν.parts.count 1) ((-1) ^ (n + ν.parts.card))
+  simp only [parts_partitionEquivConjClasses_symm_mk, nsmul_eq_mul] at h
   rw [← h]
   refine sum_congr rfl fun σ _ ↦ ?_
   have hfix : Fintype.card {x // σ x = x} = σ.partition.parts.count 1 := by
     rw [Perm.count_one_parts_partition, ← Perm.sum_cycleType, ← Perm.card_fixedPoints]
-    rfl
+    exact Fintype.card_congr (Equiv.subtypeEquivRight fun _ ↦ Function.mem_fixedPoints_iff.symm)
   rw [hfix, Perm.sign_of_parts_partition]
   simp only [Fintype.card_fin]
 
@@ -87,6 +81,18 @@ theorem tvToStationary_randomTransposition_two {t : ℕ} (ht : t ≠ 0) :
 
 /-! ### Three cards -/
 
+/-- The partitions of `3` other than `(3)`, listed. -/
+private theorem sum_ne_indiscrete_three_eq {M : Type*} [AddCommMonoid M]
+    (F : Nat.Partition 3 → M) :
+    ∑ μ : Nat.Partition 3 with μ ≠ Nat.Partition.indiscrete 3, F μ =
+      F (singletonSecondRow 1) + F (ones 3) := by
+  rw [filter_ne', Nat.Partition.univ_three, erase_insert, sum_pair]
+  all_goals
+    simp only [mem_insert, mem_singleton, ne_eq, Nat.Partition.ext_iff,
+      Nat.Partition.indiscrete_parts three_ne_zero, TauCeti.Nat.Partition.singletonSecondRow_parts,
+      TauCeti.Nat.Partition.ones_parts]
+    decide
+
 /-- The deviation of the law on `S₃` from the uniform law, in terms of the number of fixed points
 and the sign. -/
 private theorem sum_ne_indiscrete_three (t : ℕ) (σ : Perm (Fin 3)) :
@@ -94,16 +100,7 @@ private theorem sum_ne_indiscrete_three (t : ℕ) (σ : Perm (Fin 3)) :
         (spechtChar μ 1 : ℝ) * randomTranspositionEigenvalue μ ^ t * spechtChar μ σ =
       2 * (1 / 3) ^ t * (Fintype.card {x // σ x = x} - 1) +
         (-1 / 3) ^ t * ((Perm.sign σ : ℤ) : ℝ) := by
-  have h1 : Nat.Partition.indiscrete 3 ∉ ({singletonSecondRow 1, ones 3} : Finset _) := by
-    simp only [mem_insert, mem_singleton, Nat.Partition.ext_iff,
-      Nat.Partition.indiscrete_parts three_ne_zero, TauCeti.Nat.Partition.singletonSecondRow_parts,
-      TauCeti.Nat.Partition.ones_parts]
-    decide
-  have h2 : singletonSecondRow 1 ≠ ones 3 := by
-    simp only [ne_eq, Nat.Partition.ext_iff, TauCeti.Nat.Partition.singletonSecondRow_parts,
-      TauCeti.Nat.Partition.ones_parts]
-    decide
-  rw [filter_ne', Nat.Partition.univ_three, erase_insert h1, sum_pair h2]
+  rw [sum_ne_indiscrete_three_eq]
   simp only [spechtChar_singletonSecondRow, spechtChar_ones, randomTranspositionEigenvalue_ones,
     randomTranspositionEigenvalue_singletonSecondRow, Nat.card_eq_fintype_card]
   norm_num
@@ -113,16 +110,29 @@ one, three and two elements. -/
 private theorem sum_perm_three (F : ℕ → ℤˣ → ℝ) :
     ∑ σ : Perm (Fin 3), F (Fintype.card {x // σ x = x}) (Perm.sign σ) =
       F 3 1 + 3 * F 1 (-1) + 2 * F 0 1 := by
-  rw [sum_perm_eq_sum_partition, Nat.Partition.univ_three, sum_insert, sum_pair]
-  · simp only [zPart_def, partMultiplicity_eq_count, Nat.Partition.indiscrete_parts three_ne_zero,
-      TauCeti.Nat.Partition.singletonSecondRow_parts, TauCeti.Nat.Partition.ones_parts]
-    norm_num [pow_succ]
-    ring
-  all_goals
-    simp only [mem_insert, mem_singleton, ne_eq, Nat.Partition.ext_iff,
-      Nat.Partition.indiscrete_parts three_ne_zero, TauCeti.Nat.Partition.singletonSecondRow_parts,
-      TauCeti.Nat.Partition.ones_parts]
-    decide
+  rw [sum_perm_eq_sum_partition,
+    ← sum_filter_add_sum_filter_not univ (· ≠ Nat.Partition.indiscrete 3),
+    sum_ne_indiscrete_three_eq]
+  simp only [not_not, sum_filter, sum_ite_eq', mem_univ, ite_true, zPart_def,
+    partMultiplicity_eq_count, Nat.Partition.indiscrete_parts three_ne_zero,
+    TauCeti.Nat.Partition.singletonSecondRow_parts, TauCeti.Nat.Partition.ones_parts]
+  norm_num [pow_succ]
+  ring
+
+/-- The distance on `S₃` as a sum over the identity, the three transpositions and the two
+three-cycles. -/
+private theorem tvToStationary_three_eq_abs (t : ℕ) :
+    (randomTransposition 3).multiplicativeWalk.tvToStationary (Measure.uniformOfFinset univ) t =
+      (|4 * (1 / 3 : ℝ) ^ t + (-1 / 3) ^ t| + 3 * |-(-1 / 3 : ℝ) ^ t| +
+        2 * |-2 * (1 / 3 : ℝ) ^ t + (-1 / 3) ^ t|) / 12 := by
+  rw [tvToStationary_randomTransposition_eq]
+  simp_rw [sum_ne_indiscrete_three]
+  rw [sum_perm_three fun a s ↦
+    |2 * (1 / 3 : ℝ) ^ t * (a - 1) + (-1 / 3) ^ t * ((s : ℤ) : ℝ)|]
+  congr 1
+  · push_cast
+    ring_nf
+  · norm_num [Nat.factorial]
 
 /-- **The exact distance to stationarity on `S₃`.** At time `t` it is `(5/6) / 3 ^ t` for `t` even
 and `1 / 3 ^ t` for `t` odd. -/
@@ -130,20 +140,19 @@ theorem tvToStationary_randomTransposition_three (t : ℕ) :
     (randomTransposition 3).multiplicativeWalk.tvToStationary (Measure.uniformOfFinset univ) t =
       if Even t then 5 / 6 * (1 / 3) ^ t else (1 / 3) ^ t := by
   have hx : (0 : ℝ) < (1 / 3) ^ t := by positivity
-  rw [tvToStationary_randomTransposition_eq]
-  simp_rw [sum_ne_indiscrete_three]
-  rw [sum_perm_three fun a s ↦
-    |2 * (1 / 3 : ℝ) ^ t * (a - 1) + (-1 / 3) ^ t * ((s : ℤ) : ℝ)|]
-  rcases Nat.even_or_odd t with ht | ht
-  · rw [ite_eq_left ht, neg_div, ht.neg_pow]
-    generalize (1 / 3 : ℝ) ^ t = x at hx
-    norm_num [Nat.factorial]
-    rw [abs_of_pos (by linarith), abs_of_pos hx, abs_of_neg (by linarith)]
+  -- The signs are the same for both parities, since `|(-1 / 3) ^ t| = (1 / 3) ^ t`.
+  have hy : |(-1 / 3 : ℝ) ^ t| = (1 / 3) ^ t := by rw [abs_pow]; norm_num [abs_div]
+  have hle := abs_le.1 hy.le
+  have hid : |4 * (1 / 3 : ℝ) ^ t + (-1 / 3) ^ t| = 4 * (1 / 3) ^ t + (-1 / 3) ^ t :=
+    abs_of_pos (by linarith)
+  have hswap : |-(-1 / 3 : ℝ) ^ t| = (1 / 3) ^ t := by rw [abs_neg, hy]
+  have hthree : |-2 * (1 / 3 : ℝ) ^ t + (-1 / 3) ^ t| = -(-2 * (1 / 3) ^ t + (-1 / 3) ^ t) :=
+    abs_of_neg (by linarith)
+  rw [tvToStationary_three_eq_abs, hid, hswap, hthree]
+  split_ifs with ht
+  · rw [neg_div, ht.neg_pow]
     ring
-  · rw [ite_eq_right (Nat.not_even_iff_odd.2 ht), neg_div, ht.neg_pow]
-    generalize (1 / 3 : ℝ) ^ t = x at hx
-    norm_num [Nat.factorial]
-    rw [abs_of_pos (by linarith), abs_of_pos hx, abs_of_neg (by linarith)]
+  · rw [neg_div, (Nat.not_even_iff_odd.1 ht).neg_pow]
     ring
 
 /-- On `S₃` the distances at the times `0, …, 4` are `5/6, 1/3, 5/54, 1/27, 5/486`. -/
@@ -246,6 +255,25 @@ private theorem sum_perm_four (F : ℕ → ℤˣ → ℝ) :
   norm_num [pow_succ, Multiset.filter_singleton]
   ring
 
+/-- The distance on `S₄` at a positive time as a sum over the identity, the six transpositions, the
+three double transpositions, the eight three-cycles and the six four-cycles. -/
+private theorem tvToStationary_four_eq_abs {t : ℕ} (ht : t ≠ 0) :
+    (randomTransposition 4).multiplicativeWalk.tvToStationary (Measure.uniformOfFinset univ) t =
+      (|9 * (1 / 2 : ℝ) ^ t + 4 * (1 / 4) ^ t + (-1 / 2) ^ t| +
+        6 * |3 * (1 / 2 : ℝ) ^ t - (-1 / 2) ^ t| +
+        3 * |-3 * (1 / 2 : ℝ) ^ t + 4 * (1 / 4) ^ t + (-1 / 2) ^ t| +
+        8 * |-2 * (1 / 4 : ℝ) ^ t + (-1 / 2) ^ t| +
+        6 * |-3 * (1 / 2 : ℝ) ^ t - (-1 / 2) ^ t|) / 48 := by
+  rw [tvToStationary_randomTransposition_eq]
+  simp_rw [sum_ne_indiscrete_four ht]
+  rw [sum_perm_four fun a s ↦ |3 * (1 / 2 : ℝ) ^ t * (a - 1) + (1 / 4) ^ t *
+      ((if a = 4 then 24 else 0) - 1 - ((s : ℤ) : ℝ) - 3 * (a - 1) * (1 + ((s : ℤ) : ℝ))) +
+        (-1 / 2) ^ t * ((s : ℤ) : ℝ)|]
+  congr 1
+  · norm_num only [Nat.cast_ofNat, Units.val_one, Units.val_neg, ite_true, ite_false]
+    ring_nf
+  · norm_num [Nat.factorial]
+
 /-- **The exact distance to stationarity on `S₄`.** At a positive time `t` it is
 `(5 / 2 ^ t - 2 / 4 ^ t) / 4` for `t` even and `(8 / 2 ^ t + 1 / 4 ^ t) / 6` for `t` odd. -/
 theorem tvToStationary_randomTransposition_four {t : ℕ} (ht : t ≠ 0) :
@@ -256,28 +284,31 @@ theorem tvToStationary_randomTransposition_four {t : ℕ} (ht : t ≠ 0) :
   have hx : (0 : ℝ) < (1 / 2) ^ t := by positivity
   have hx1 : (1 / 2 : ℝ) ^ t ≤ 1 / 2 := pow_le_of_le_one (by norm_num) (by norm_num) ht
   have h4 : (1 / 4 : ℝ) ^ t = ((1 / 2) ^ t) ^ 2 := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
-  rw [tvToStationary_randomTransposition_eq]
-  simp_rw [sum_ne_indiscrete_four ht]
-  rw [sum_perm_four fun a s ↦ |3 * (1 / 2 : ℝ) ^ t * (a - 1) + (1 / 4) ^ t *
-      ((if a = 4 then 24 else 0) - 1 - ((s : ℤ) : ℝ) - 3 * (a - 1) * (1 + ((s : ℤ) : ℝ))) +
-        (-1 / 2) ^ t * ((s : ℤ) : ℝ)|, h4]
+  rw [tvToStationary_four_eq_abs ht, h4]
   rcases Nat.even_or_odd t with hte | hte
-  · rw [ite_eq_left hte]
-    have hx2 : (1 / 2 : ℝ) ^ t ≤ 1 / 4 := by
+  · have hx2 : (1 / 2 : ℝ) ^ t ≤ 1 / 4 := by
       obtain ⟨k, rfl⟩ := hte
       refine (pow_le_pow_of_le_one (by norm_num) (by norm_num) (show 2 ≤ k + k by omega)).trans ?_
       norm_num
-    rw [neg_div, hte.neg_pow]
+    rw [ite_eq_left hte, neg_div, hte.neg_pow]
     generalize (1 / 2 : ℝ) ^ t = x at *
-    norm_num [Nat.factorial]
-    rw [abs_of_nonneg (by nlinarith), abs_of_nonneg (by nlinarith), abs_of_nonpos (by nlinarith),
-      abs_of_nonneg (by nlinarith), abs_of_nonpos (by nlinarith)]
+    have hid : |9 * x + 4 * x ^ 2 + x| = 9 * x + 4 * x ^ 2 + x := abs_of_nonneg (by nlinarith)
+    have hswap : |3 * x - x| = 3 * x - x := abs_of_nonneg (by linarith)
+    have hdouble : |-3 * x + 4 * x ^ 2 + x| = -(-3 * x + 4 * x ^ 2 + x) :=
+      abs_of_nonpos (by nlinarith)
+    have hthree : |-2 * x ^ 2 + x| = -2 * x ^ 2 + x := abs_of_nonneg (by nlinarith)
+    have hfour : |-3 * x - x| = -(-3 * x - x) := abs_of_nonpos (by linarith)
+    rw [hid, hswap, hdouble, hthree, hfour]
     ring
   · rw [ite_eq_right (Nat.not_even_iff_odd.2 hte), neg_div, hte.neg_pow]
     generalize (1 / 2 : ℝ) ^ t = x at *
-    norm_num [Nat.factorial]
-    rw [abs_of_nonneg (by nlinarith), abs_of_nonneg (by nlinarith), abs_of_nonpos (by nlinarith),
-      abs_of_nonpos (by nlinarith), abs_of_nonpos (by nlinarith)]
+    have hid : |9 * x + 4 * x ^ 2 + -x| = 9 * x + 4 * x ^ 2 + -x := abs_of_nonneg (by nlinarith)
+    have hswap : |3 * x - -x| = 3 * x - -x := abs_of_nonneg (by linarith)
+    have hdouble : |-3 * x + 4 * x ^ 2 + -x| = -(-3 * x + 4 * x ^ 2 + -x) :=
+      abs_of_nonpos (by nlinarith)
+    have hthree : |-2 * x ^ 2 + -x| = -(-2 * x ^ 2 + -x) := abs_of_nonpos (by nlinarith)
+    have hfour : |-3 * x - -x| = -(-3 * x - -x) := abs_of_nonpos (by linarith)
+    rw [hid, hswap, hdouble, hthree, hfour]
     ring
 
 /-- On `S₄` the distances at the times `1, 2, 3, 4` are `17/24, 9/32, 65/384, 39/512`. -/
