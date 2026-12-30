@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
+public import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Bundle
 public import TauCeti.Geometry.Manifold.Riemannian.Orientation.AlmostComplex
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm
+import TauCeti.Analysis.InnerProductSpace.HodgeStar.TwoDim
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeTwo
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trace
 
@@ -18,6 +21,11 @@ vector bundle. The Hodge star of a `V`-valued one-form `α` is `★ α = -α ∘
 orthonormal basis `(e₁, e₂)` of a tangent plane, where `J e₁ = e₂`,
 `(★ α) e₁ = -α e₂` and `(★ α) e₂ = α e₁`, so for `V` trivial `★ e¹ = e²` and `★ e² = -e¹`.
 
+For `V` of finite rank this is the Hodge star `TauCeti.SmoothBundleForm.hodgeStar` of smooth
+`V`-valued forms in degree one, read through `TauCeti.SmoothBundleForm.degreeOneEquiv`
+(`TauCeti.Manifold.Orientation.oneFormHodgeStar_degreeOneEquiv`). The direct definition needs no
+finiteness of the rank of `V`.
+
 ## Main definitions
 
 * `TauCeti.Manifold.Orientation.oneFormHodgeStar`: the Hodge star as an operator on smooth sections
@@ -26,6 +34,8 @@ orthonormal basis `(e₁, e₂)` of a tangent plane, where `J e₁ = e₂`,
 ## Main results
 
 * `TauCeti.Manifold.Orientation.oneFormHodgeStar_oneFormHodgeStar`: `★ ★ α = -α`.
+* `TauCeti.Manifold.Orientation.oneFormHodgeStar_degreeOneEquiv`: for `V` of finite rank, `★` is the
+  Hodge star of smooth `V`-valued forms in degree one.
 * `TauCeti.Manifold.Orientation.exists_eq_riemannianVolumeForm_smul`: every smooth `V`-valued
   two-form is `ξ vol` for a smooth section `ξ` of `V`, using the expression `vol (u, v) = ⟪J u, v⟫`
   of the area form (`TauCeti.Manifold.Orientation.riemannianVolumeForm_eq_inner`).
@@ -88,6 +98,23 @@ theorem oneFormHodgeStar_oneFormHodgeStar (o : Manifold.Orientation I M (Fin 2))
     SmoothAlmostComplexStructure.apply_apply]
   simp
 
+/-- **The Hodge star on one-forms is the Hodge star of bundle-valued forms**: for `V` of finite
+rank, `★` is `TauCeti.SmoothBundleForm.hodgeStar` in degree one, read through
+`TauCeti.SmoothBundleForm.degreeOneEquiv`. -/
+theorem oneFormHodgeStar_degreeOneEquiv [FiniteDimensional ℝ F]
+    (o : Manifold.Orientation I M (Fin 2)) (φ : SmoothBundleForm I F V 1) :
+    o.oneFormHodgeStar (SmoothBundleForm.degreeOneEquiv φ) =
+      SmoothBundleForm.degreeOneEquiv (SmoothBundleForm.hodgeStar o rfl φ) := by
+  ext x v
+  let := o.fact_finrank_tangentSpace x
+  rw [oneFormHodgeStar_apply_apply, rightAngleAlmostComplexStructure_apply,
+    SmoothBundleForm.degreeOneEquiv_apply_apply,
+    SmoothBundleForm.degreeOneEquiv_apply_apply, SmoothBundleForm.coe_hodgeStar,
+    RoughBundleForm.hodgeStar_apply,
+    Orientation.valuedFormHodgeStar_apply_eq_neg_apply_rightAngleRotation]
+  -- `J ∘ (fun _ ↦ v)` is `fun _ ↦ J v`.
+  rfl
+
 section VolumeForm
 
 attribute [local instance] IsContMDiffRiemannianBundle.tangentOneOfInfty
@@ -95,7 +122,9 @@ attribute [local instance] IsContMDiffRiemannianBundle.tangentOneOfInfty
 variable [ContMDiffVectorBundle ∞ F V I] (o : Manifold.Orientation I M (Fin 2))
 
 /-- **A smooth `V`-valued two-form on an oriented surface is `ξ vol`** for a smooth section `ξ` of
-`V`, its coefficient against the area form. -/
+`V`, its coefficient against the area form. The coefficient is read off with the metric trace of
+`(u, v) ↦ ζ (J u, v)`, so `V` may have infinite rank; for `V` of finite rank it is the Hodge star
+`TauCeti.SmoothBundleForm.hodgeStar` of `ζ`. -/
 theorem exists_eq_riemannianVolumeForm_smul
     (ζ : Cₛ^∞⟮I; E [⋀^Fin 2]→L[ℝ] F, fun x : M ↦ TangentSpace I x [⋀^Fin 2]→L[ℝ] V x⟯) :
     ∃ ξ : Cₛ^∞⟮I; F, V⟯, ∀ x (u v : TangentSpace I x),
