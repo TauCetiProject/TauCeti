@@ -36,7 +36,9 @@ subgroup is represented by a group scheme `N`, this is an exact sequence
 
 ## Main declarations
 
-* `CategoryTheory.Grp.toBigPushforward`: the homomorphism `G ⟶ i_* P`.
+* `CategoryTheory.Grp.toBigPushforward`: the homomorphism `G ⟶ i_* P`. It is natural in `G`
+  (`CategoryTheory.Grp.uliftYonedaGrp_map_comp_toBigPushforward`) and in `P`
+  (`CategoryTheory.Grp.toBigPushforward_comp`).
 * `CategoryTheory.Grp.isLocallySurjective_toBigPushforward`: its local surjectivity for the étale
   topology.
 * `CategoryTheory.Grp.isGroupExtension_toBigPushforward`: the exact sequence
@@ -80,6 +82,29 @@ theorem toBigPushforward_def (q : (Over.pullback i).mapGrp.obj G ⟶ P) :
       (J.over S).uliftYonedaGrpMap.{w} (J.over Z) (Over.pullback i) G ≫
         (i.bigPushforward J GrpCat.{max u w}).map ((J.over Z).uliftYonedaGrp.map q) :=
   (rfl)
+
+variable {G} in
+/-- The homomorphism `toBigPushforward` is natural in the group scheme over `S`: precomposing
+`H.toBigPushforward J i q` with a homomorphism `φ : G ⟶ H` replaces `q` by its composite with the
+base change of `φ` along `i`. -/
+@[reassoc (attr := simp)]
+theorem uliftYonedaGrp_map_comp_toBigPushforward {H : Grp (Over S)} (φ : G ⟶ H)
+    (q : (Over.pullback i).mapGrp.obj H ⟶ P) :
+    (J.over S).uliftYonedaGrp.{max w u}.map φ ≫ toBigPushforward.{w} H J i q =
+      toBigPushforward.{w} G J i ((Over.pullback i).mapGrp.map φ ≫ q) := by
+  rw [toBigPushforward_def, toBigPushforward_def, uliftYonedaGrpMap_naturality_assoc,
+    Functor.map_comp, Functor.map_comp]
+
+/-- The homomorphism `toBigPushforward` is natural in the group scheme over `Z`: for a composite
+`q ≫ r` it is the one for `q` followed by the direct image of the homomorphism of sheaves given by
+`r`. -/
+@[reassoc]
+theorem toBigPushforward_comp {Q : Grp (Over Z)} (q : (Over.pullback i).mapGrp.obj G ⟶ P)
+    (r : P ⟶ Q) :
+    toBigPushforward.{w} G J i (q ≫ r) = toBigPushforward.{w} G J i q ≫
+      (i.bigPushforward J GrpCat.{max u w}).map ((J.over Z).uliftYonedaGrp.map r) := by
+  rw [toBigPushforward_def, toBigPushforward_def, Functor.map_comp, Functor.map_comp,
+    Category.assoc]
 
 /-- On points, `G.toBigPushforward J i q` is base change along `i` followed by `q`. -/
 @[simp]
