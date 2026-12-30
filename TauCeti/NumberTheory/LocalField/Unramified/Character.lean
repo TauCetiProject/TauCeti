@@ -161,6 +161,8 @@ theorem exists_eq_unramifiedCharacter_iff {δ : Kˣ →ₜ* G} :
 
 variable (K) in
 /-- The compact elements of `Kˣ` are the units `U(K,0) = 𝒪[K]ˣ` of the valuation ring. -/
+-- Not in `Units.Decomposition`: importing `CompactElements` there would add its Mathlib imports,
+-- and their `simp` lemmas, to every module that uses the decomposition of `Kˣ`.
 theorem compactElements_units_eq_unitFiltration_zero : compactElements Kˣ = unitFiltration K 0 :=
   le_antisymm (((normalizedValuation K).compactElements_le_ker
     (continuous_normalizedValuation K)).trans_eq (ker_normalizedValuation K))

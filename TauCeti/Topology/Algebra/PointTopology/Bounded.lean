@@ -24,9 +24,10 @@ of a point have compact closure, into estimates on the values of coordinate func
 
 ## Main declarations
 
-* `IsClosed.isCompact_of_forall_apply_mem`, `IsClosed.isCompact_withConv_of_forall_apply_mem`: over
-  a T1 topological ring, a closed set of points is compact if the evaluation at each member of a
-  generating family maps it into a compact set.
+* `IsClosed.isCompact_algHom_of_forall_apply_mem`,
+  `IsClosed.isCompact_withConv_of_forall_apply_mem`: over a T1 topological ring, a closed set of
+  points is compact if the evaluation at each member of a generating family maps it into a compact
+  set.
 * `TauCeti.PointTopology.isCompact_closure_iff_forall_isBounded`: a set of points is relatively
   compact exactly when every evaluation is bounded on it.
 * `TauCeti.PointTopology.isCompact_closure_withConv_iff_forall_isBounded`: the same criterion on
@@ -55,8 +56,8 @@ include ha hK
 /-- Let the family `a` generate the `k`-algebra `A`. A closed set `S` of `R`-points of `A` is
 compact if the values on `S` of every `a i` lie in a compact set `K i`. The family can be
 infinite. -/
-theorem _root_.IsClosed.isCompact_of_forall_apply_mem {S : Set (A →ₐ[k] R)} (hS : IsClosed S)
-    (h : ∀ x ∈ S, ∀ i, x (a i) ∈ K i) : IsCompact S :=
+theorem _root_.IsClosed.isCompact_algHom_of_forall_apply_mem {S : Set (A →ₐ[k] R)}
+    (hS : IsClosed S) (h : ∀ x ∈ S, ∀ i, x (a i) ∈ K i) : IsCompact S :=
   -- Evaluation embeds the points as a closed subset of `ι → R`.
   ((isClosedEmbedding_eval_generators ha).isCompact_preimage
     (isCompact_univ_pi hK)).of_isClosed_subset hS fun x hx i _ ↦ h x hx i
@@ -67,8 +68,9 @@ type `WithConv (A →ₐ[k] R)` is compact if the values on `S` of every `a i` l
 theorem _root_.IsClosed.isCompact_withConv_of_forall_apply_mem {S : Set (WithConv (A →ₐ[k] R))}
     (hS : IsClosed S) (h : ∀ x ∈ S, ∀ i, x.ofConv (a i) ∈ K i) : IsCompact S := by
   have he := (isHomeomorph_ofConv (k := k) (A := A) (R := R)).isClosedEmbedding
-  exact he.isCompact_iff.mpr ((he.isClosed_iff_image_isClosed.mp hS).isCompact_of_forall_apply_mem
-    ha hK (Set.forall_mem_image.mpr h))
+  exact he.isCompact_iff.mpr <|
+    (he.isClosed_iff_image_isClosed.mp hS).isCompact_algHom_of_forall_apply_mem ha hK
+      (Set.forall_mem_image.mpr h)
 
 end Compact
 
@@ -84,7 +86,7 @@ theorem isCompact_closure_iff_forall_isBounded {S : Set (A →ₐ[k] R)} :
   · intro hS a
     exact (hS.image (continuous_eval a)).isBounded.subset (Set.image_mono subset_closure)
   · intro hS
-    refine isClosed_closure.isCompact_of_forall_apply_mem (a := id) (by simp)
+    refine isClosed_closure.isCompact_algHom_of_forall_apply_mem (a := id) (by simp)
       (fun a ↦ (hS a).isCompact_closure) fun x hx a ↦ ?_
     exact map_mem_closure (f := fun y : A →ₐ[k] R ↦ y a) (continuous_eval a) hx
       fun y hy ↦ ⟨y, hy, rfl⟩
