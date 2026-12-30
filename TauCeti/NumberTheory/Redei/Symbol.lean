@@ -11,6 +11,7 @@ public import TauCeti.Data.Rat.SquarefreePart
 public import TauCeti.NumberTheory.HilbertSymbol.Conic
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.OfSquarefree
 import Mathlib.Tactic.NormNum.Prime
+import TauCeti.Data.ZMod.Two
 import TauCeti.RingTheory.RamificationInertia.Bijective
 
 /-!
@@ -262,7 +263,7 @@ theorem splitDefect_congr (e : F ≃ₐ[ℚ] F') {p : ℕ} (hp : p.Prime) :
     rw [splitDefect_eq_zero_iff_inertiaDeg_eq_one P,
       splitDefect_eq_zero_iff_inertiaDeg_eq_one (P.map (e' : 𝓞 F →+* 𝓞 F')),
       Ideal.inertiaDeg_map_algEquiv]
-  exact Fin.fin_two_eq_of_eq_zero_iff key
+  exact ZMod.eq_iff_eq_zero_iff.mpr key
 
 omit [NumberField F] [NumberField F'] [IsGalois ℚ F] in
 /-- The archimedean defect is an isomorphism invariant. -/
@@ -270,7 +271,7 @@ theorem archDefect_congr (e : F ≃+* F') (c : ℤ) :
     archDefect F c = archDefect F' c := by
   have key : archDefect F c = 0 ↔ archDefect F' c = 0 := by
     rw [archDefect_eq_zero_iff, archDefect_eq_zero_iff, isTotallyReal_iff_ofRingEquiv e]
-  exact Fin.fin_two_eq_of_eq_zero_iff key
+  exact ZMod.eq_iff_eq_zero_iff.mpr key
 
 /-- **The Rédei value is an isomorphism invariant** of Galois number fields. -/
 theorem redeiValue_congr (e : F ≃ₐ[ℚ] F') (c : ℤ) : redeiValue F c = redeiValue F' c := by

@@ -9,14 +9,15 @@ public import Mathlib.NumberTheory.LegendreSymbol.Basic
 public import TauCeti.NumberTheory.Redei.Cyclotomic
 public import TauCeti.NumberTheory.Redei.MinimalRamification
 public import TauCeti.NumberTheory.Redei.Symbol
-import Mathlib.Algebra.BigOperators.ModEq
 import Mathlib.NumberTheory.LSeries.PrimesInAP
-import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
+import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum.Prime
 import TauCeti.Data.ZMod.IntUnitsPower
 import TauCeti.Data.ZMod.PrincipalUnits
+import TauCeti.Data.ZMod.Two
+import TauCeti.FieldTheory.Finite.EulerCriterion
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.CyclotomicLevel
 import TauCeti.NumberTheory.HilbertSymbol.RationalConic
 import TauCeti.NumberTheory.NumberField.Frobenius
@@ -46,8 +47,14 @@ quartic symbol of `c ≡ ℓ²`.
 
 ## Main results
 
-* `TauCeti.coe_neg_one_uzpow_quarticSymbol`: if `c ≡ ℓ²` for an odd prime `ℓ ∤ a`, the sign of
-  `(c / a)₄` is the Legendre symbol `(a / ℓ)`.
+* `TauCeti.quarticSymbol_mul_right`: `(c / ab)₄ = (c / a)₄ + (c / b)₄` for coprime `a` and `b`.
+* `TauCeti.quarticSymbol_prime_eq_zero_iff`, `TauCeti.quarticSymbol_two_eq_zero_iff`: the values at
+  an odd prime and at `2`.
+* `TauCeti.quarticSymbol_prime_eq_zero_iff_exists_pow_four_eq`: for a prime `p ≡ 1 mod 4` not
+  dividing `c`, `(c / p)₄` is `0` exactly when `c` is a fourth power modulo `p`.
+* `TauCeti.coe_neg_one_uzpow_quarticSymbol`: for squarefree `a > 0` with odd prime factors `1`
+  modulo `4`, if `c ≡ ℓ²` modulo `a`, and modulo `16` when `a` is even, for an odd prime `ℓ ∤ a`,
+  then the sign of `(c / a)₄` is the Legendre symbol `(a / ℓ)`.
 * `TauCeti.redeiValue_self`: for `(a, a, c)` admissible and `F` minimally ramified for `(a, a)`, the
   Rédei value of `F` at `c` is `(c / a)₄`.
 
@@ -66,9 +73,11 @@ namespace TauCeti
 
 /-- The *rational quartic symbol* `(c / a)₄` read additively in `𝔽₂`: the number, modulo `2`, of odd
 primes `p ∣ a` at which `c ^ ((p - 1) / 4) ≠ 1` modulo `p`, plus `1` when `a` is even and
-`c ≢ 1 mod 16`. It is meaningful when `c` is a square modulo every odd prime `p ∣ a`, these primes
-are `1` modulo `4`, and `c ≡ 1 mod 8` if `a` is even: then the local term at `p` is `0` exactly when
-`c` is a fourth power modulo `p`. For other `a` and `c` it is a junk value. -/
+`c ≢ 1 mod 16`. It is meaningful when `c` is a nonzero square modulo every odd prime `p ∣ a`, these
+primes are `1` modulo `4`, and `c ≡ 1 mod 8` if `a` is even: then the local term at `p` is `0`
+exactly when `c` is a fourth power modulo `p`
+(`TauCeti.quarticSymbol_prime_eq_zero_iff_exists_pow_four_eq`). For other `a` and `c` it is a junk
+value. -/
 def quarticSymbol (c a : ℤ) : ZMod 2 :=
   (∑ p ∈ a.natAbs.primeFactors with p ≠ 2,
       if (c : ZMod p) ^ ((p - 1) / 4) = 1 then 0 else 1) +
@@ -80,6 +89,53 @@ theorem quarticSymbol_def (c a : ℤ) :
       if (c : ZMod p) ^ ((p - 1) / 4) = 1 then 0 else 1) +
         if 2 ∣ a ∧ c % 16 ≠ 1 then 1 else 0 :=
   (rfl)
+
+/-! ### Values of the quartic symbol -/
+
+/-- The quartic symbol `(c / 1)₄` is `0`. -/
+@[simp] theorem quarticSymbol_one_right (c : ℤ) : quarticSymbol c 1 = 0 := by
+  simp [quarticSymbol_def]
+
+/-- **The quartic symbol is additive in the lower entry**: `(c / ab)₄ = (c / a)₄ + (c / b)₄` for
+coprime `a` and `b`. -/
+theorem quarticSymbol_mul_right (c : ℤ) {a b : ℤ} (hab : IsCoprime a b) :
+    quarticSymbol c (a * b) = quarticSymbol c a + quarticSymbol c b := by
+  have hcop : a.natAbs.Coprime b.natAbs := Int.isCoprime_iff_nat_coprime.mp hab
+  have h2 : ¬(2 ∣ a ∧ 2 ∣ b) := fun h ↦ Int.prime_two.not_isUnit (hab.isUnit_of_dvd' h.1 h.2)
+  have h2' : 2 ∣ a * b ↔ 2 ∣ a ∨ 2 ∣ b := Int.prime_two.dvd_mul
+  rw [quarticSymbol_def, quarticSymbol_def, quarticSymbol_def, Int.natAbs_mul,
+    hcop.primeFactors_mul, Finset.filter_union,
+    Finset.sum_union (Finset.disjoint_filter_filter hcop.disjoint_primeFactors),
+    add_add_add_comm]
+  congr 1
+  simp only [h2']
+  by_cases ha : 2 ∣ a
+  · simp only [ha, not_and.mp h2 ha, true_or, true_and, false_and, ite_false, add_zero]
+  · simp only [ha, false_or, false_and, ite_false, zero_add]
+
+/-- The quartic symbol at an odd prime `p` is `0` exactly when `c ^ ((p - 1) / 4) = 1` modulo
+`p`. -/
+theorem quarticSymbol_prime_eq_zero_iff (c : ℤ) {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) :
+    quarticSymbol c p = 0 ↔ (c : ZMod p) ^ ((p - 1) / 4) = 1 := by
+  have h2 : ¬(2 : ℤ) ∣ p := by
+    exact_mod_cast (Nat.prime_dvd_prime_iff_eq Nat.prime_two hp).not.mpr hp2.symm
+  simp [quarticSymbol_def, hp.primeFactors, Finset.filter_singleton, hp2, h2]
+
+/-- For a prime `p ≡ 1 mod 4` that does not divide `c`, the quartic symbol `(c / p)₄` is `0` exactly
+when `c` is a fourth power modulo `p`. -/
+theorem quarticSymbol_prime_eq_zero_iff_exists_pow_four_eq {c : ℤ} {p : ℕ} (hp : p.Prime)
+    (hp4 : p % 4 = 1) (hc : (c : ZMod p) ≠ 0) :
+    quarticSymbol c p = 0 ↔ ∃ x : ZMod p, x ^ 4 = c := by
+  have : Fact p.Prime := ⟨hp⟩
+  have h4 : 4 ∣ Nat.card (ZMod p) - 1 := by rw [Nat.card_zmod]; omega
+  rw [quarticSymbol_prime_eq_zero_iff c hp (by omega),
+    FiniteField.exists_pow_eq_iff_pow_card_sub_one_div_eq_one h4 hc, Nat.card_zmod]
+
+/-- The quartic symbol at `2` is `0` exactly when `c ≡ 1 mod 16`. -/
+@[simp] theorem quarticSymbol_two_eq_zero_iff {c : ℤ} : quarticSymbol c 2 = 0 ↔ c % 16 = 1 := by
+  simp [quarticSymbol_def, Nat.prime_two.primeFactors, Finset.filter_singleton]
+
+/-! ### The quartic symbol of a square -/
 
 /-- The local term of the quartic symbol at an odd prime: if `c ≡ ℓ² mod p`, it is the exponent of
 the sign `(p / ℓ)`. -/
@@ -160,50 +216,39 @@ theorem coe_neg_one_uzpow_quarticSymbol {a c : ℤ} (ha : Squarefree a) (ha0 : 0
 
 /-- An abelian number field whose ramified primes divide `a ≠ 0` embeds in a cyclotomic field whose
 level is divisible by `a ^ 4` and has the same prime factors as `a`. -/
-private theorem exists_algHom_cyclotomicField {a : ℤ} (ha0 : a ≠ 0) (F : Type) [Field F]
+private theorem exists_algHom_cyclotomicField {a : ℤ} (ha0 : a ≠ 0) (F : Type*) [Field F]
     [NumberField F] [IsAbelianGalois ℚ F] (hF : ∀ p ∈ ramifiedPrimes F, (p : ℤ) ∣ a) :
     ∃ M : ℕ, M ≠ 0 ∧ a ^ 4 ∣ M ∧ (∀ p : ℕ, p.Prime → p ∣ M → (p : ℤ) ∣ a) ∧
       Nonempty (F →ₐ[ℚ] CyclotomicField M ℚ) := by
-  have hn := NeZero.ne (Ideal.absNorm (abelianConductor ℚ F).finitePart)
+  -- The Kronecker–Weber theorem is stated in `Type`, so replace `F` by a copy in `ℚ^alg`.
+  let E := (IsAlgClosed.lift : F →ₐ[ℚ] AlgebraicClosure ℚ).fieldRange
+  let e : F ≃ₐ[ℚ] E := AlgEquiv.ofInjectiveField _
+  have : FiniteDimensional ℚ E := .equiv e.toLinearEquiv
+  have : NumberField E := { }
+  have : IsAbelianGalois ℚ E := .of_algHom e.symm.toAlgHom
+  rw [e.ramifiedPrimes_eq] at hF
+  have hn := NeZero.ne (Ideal.absNorm (abelianConductor ℚ E).finitePart)
   have hM := mul_ne_zero hn (pow_ne_zero 4 (Int.natAbs_ne_zero.mpr ha0))
   have : NeZero _ := ⟨hM⟩
   refine ⟨_, hM, ?_, fun p hp hpM ↦ ?_,
-    (nonempty_algHom_cyclotomicField_iff F _).mpr (dvd_mul_right _ _)⟩
+    ((nonempty_algHom_cyclotomicField_iff E _).mpr (dvd_mul_right _ _)).map (·.comp e.toAlgHom)⟩
   · rw [Int.dvd_natCast, Int.natAbs_pow]
     exact dvd_mul_left _ _
   · rcases hp.dvd_mul.mp hpM with h | h
-    · exact hF p ((prime_dvd_absNorm_abelianConductor_finitePart_iff F hp).mp h)
+    · exact hF p ((prime_dvd_absNorm_abelianConductor_finitePart_iff E hp).mp h)
     · exact Int.natCast_dvd.mpr (hp.dvd_of_dvd_pow h)
 
 /-! ### Congruence conditions for admissible triples `(a, a, c)` -/
 
-/-- If the fundamental discriminants of `a` and `c` are coprime, a prime factor of `c` does not
-divide `a`, and if it is `2` then `a ≡ 1 mod 4`. -/
-private theorem not_dvd_and_emod_four_of_isCoprime {a c : ℤ}
-    (h : IsCoprime (Multiquadratic.fundamentalDiscriminant a)
-      (Multiquadratic.fundamentalDiscriminant c)) {p : ℕ} (hp : p.Prime) (hpc : (p : ℤ) ∣ c) :
-    ¬(p : ℤ) ∣ a ∧ (p = 2 → a % 4 = 1) := by
-  have hdvd (d : ℤ) : d ∣ Multiquadratic.fundamentalDiscriminant d := by
-    rw [Multiquadratic.fundamentalDiscriminant_def]
-    split_ifs
-    exacts [dvd_rfl, dvd_mul_left _ _]
-  have key (hpa : (p : ℤ) ∣ Multiquadratic.fundamentalDiscriminant a) : False :=
-    (Nat.prime_iff_prime_int.mp hp).not_isUnit (h.isUnit_of_dvd' hpa (hpc.trans (hdvd c)))
-  refine ⟨fun hpa ↦ key (hpa.trans (hdvd a)), ?_⟩
-  rintro rfl
-  exact (Multiquadratic.two_not_dvd_fundamentalDiscriminant_iff_mod_four_eq_one a).mp key
+/-- The square of a prime does not divide a squarefree integer. -/
+private theorem not_sq_dvd_of_squarefree {m : ℤ} (hm : Squarefree m) {p : ℕ} (hp : p.Prime) :
+    ¬(p : ℤ) ^ 2 ∣ m := fun h ↦
+  (Nat.prime_iff_prime_int.mp hp).not_isUnit (hm _ (by rwa [← sq]))
 
-/-- A positive integer whose odd prime factors are all `1` modulo `4` is even or `1`
-modulo `4`. -/
-private theorem two_dvd_or_emod_four_eq_one {a : ℤ} (ha0 : 0 < a)
-    (h : ∀ p : ℕ, p.Prime → p ≠ 2 → (p : ℤ) ∣ a → p % 4 = 1) : 2 ∣ a ∨ a % 4 = 1 := by
-  lift a to ℕ using ha0.le
-  refine or_iff_not_imp_left.mpr fun h2 ↦ ?_
-  have hprod : a.primeFactorsList.prod ≡ 1 [MOD 4] := Nat.ModEq.listProd_one fun p hp ↦ by
-    have hpa := Int.natCast_dvd_natCast.mpr (Nat.dvd_of_mem_primeFactorsList hp)
-    exact h p (Nat.prime_of_mem_primeFactorsList hp) (by rintro rfl; exact h2 hpa) hpa
-  rw [Nat.prod_primeFactorsList (by omega)] at hprod
-  exact_mod_cast hprod
+/-- An even squarefree integer is `2` modulo `4`. -/
+private theorem emod_four_eq_two {m : ℤ} (hm : Squarefree m) (h2 : 2 ∣ m) : m % 4 = 2 := by
+  have := TauCeti.Int.not_four_dvd_of_squarefree hm
+  omega
 
 namespace IsRedeiAdmissible
 
@@ -226,18 +271,22 @@ private theorem exists_unit_sq_eq (h : IsRedeiAdmissible a a c) {N : ℕ} (hN0 :
     (hN : ∀ p : ℕ, p.Prime → p ∣ N → (p : ℤ) ∣ a) :
     ∃ t : (ZMod N)ˣ, (c : ZMod N) = (t : ZMod N) ^ 2 := by
   have hpc {p : ℕ} (hp : p.Prime) (hpN : p ∣ N) :=
-    not_dvd_and_emod_four_of_isCoprime h.isCoprime.symm hp (hN p hp hpN)
+    Multiquadratic.not_dvd_of_isCoprime_fundamentalDiscriminant h.isCoprime.symm
+      (Nat.prime_iff_prime_int.mp hp).not_isUnit (hN p hp hpN)
   have hcu : IsUnit (c : ZMod N) := by
     rw [ZMod.isUnit_intCast_iff_isCoprime, Int.isCoprime_iff_nat_coprime, Int.natAbs_natCast]
-    exact Nat.coprime_of_dvd fun p hp hpN hpc' ↦ (hpc hp hpN).1 (Int.natCast_dvd.mpr hpc')
+    exact Nat.coprime_of_dvd fun p hp hpN hpc' ↦ hpc hp hpN (Int.natCast_dvd.mpr hpc')
   obtain ⟨t, ht⟩ : IsSquare (c : ZMod N) := by
     refine ZMod.isSquare_intCast_of_forall_prime hN0 (fun p hp hp2 hpN ↦ ?_) fun h2 ↦ ?_
     · have : Fact p.Prime := ⟨hp⟩
-      have hc0 : (c : ZMod p) ≠ 0 := (ZMod.intCast_zmod_eq_zero_iff_dvd c p).not.mpr (hpc hp hpN).1
+      have hc0 : (c : ZMod p) ≠ 0 := (ZMod.intCast_zmod_eq_zero_iff_dvd c p).not.mpr (hpc hp hpN)
       exact ⟨hc0, (legendreSym.eq_one_iff p hc0).mp (legendreSym_eq_one_of_conicSymbol_eq_one hp2
-        h.squarefree₁ (hN p hp hpN) (hpc hp hpN).1 h.conicSymbol_eq_one₁₃)⟩
-    · exact emod_eight_eq_one_of_conicSymbol_eq_one h.squarefree₁ (hN 2 Nat.prime_two h2)
-        ((hpc Nat.prime_two h2).2 rfl) h.conicSymbol_eq_one₁₃
+        (hN p hp hpN) (not_sq_dvd_of_squarefree h.squarefree₁ hp) (hpc hp hpN)
+        h.conicSymbol_eq_one₁₃)⟩
+    · have h2a := hN 2 Nat.prime_two h2
+      exact emod_eight_eq_one_of_conicSymbol_eq_one (emod_four_eq_two h.squarefree₁ h2a)
+        (Multiquadratic.emod_four_eq_one_of_isCoprime_fundamentalDiscriminant h.isCoprime.symm h2a)
+        h.conicSymbol_eq_one₁₃
   obtain ⟨u, rfl⟩ := isUnit_of_mul_isUnit_left (ht ▸ hcu)
   exact ⟨u, by rw [ht, sq]⟩
 
@@ -270,7 +319,7 @@ private theorem cyclotomicArtin_two_sq_eq_one_iff (h : IsConicFieldOf (a : ℚ) 
   obtain ⟨-, -, s, -, -, hs, -⟩ := isConicFieldOf_iff.mp h
   obtain ⟨⟨P, hP, hPp⟩⟩ := (Ideal.span {((2 : ℕ) : ℤ)}).nonempty_primesOver (S := 𝓞 E)
   rw [h.sq_eq_one_iff_apply_eq_self ha ha ⟨_, rfl⟩ hs]
-  have : P.LiesOver (Ideal.span {(2 : ℤ)}) := hPp
+  have : P.LiesOver (Ideal.span {(2 : ℤ)}) := by rwa [Nat.cast_ofNat] at hPp
   exact isArithFrobAt_apply_sqrt_eq_self_iff_mod_eight (by simpa using hs) ha4 P
     (E.isArithFrobAt_cyclotomicArtin h2 P)
 
@@ -282,7 +331,9 @@ private theorem redeiValue_eq_quarticSymbol {c : ℤ} (h : IsRedeiAdmissible a a
   have ha : ¬IsSquare (a : ℚ) := h.squarefree₁.isSquare_intCast_rat_iff_eq_one.not.mpr h.ne_one₁
   have := hE.isCyclic_algEquiv_of_isSquare_mul ha ha ⟨_, rfl⟩
   have h1 (p : ℕ) (hp : p.Prime) (hp2 : p ≠ 2) (hpa : (p : ℤ) ∣ a) : p % 4 = 1 :=
-    emod_four_eq_one_of_conicSymbol_self_eq_one h.squarefree₁ h.conicSymbol_eq_one₁₂ hp hp2 hpa
+    have : Fact p.Prime := ⟨hp⟩
+    mod_four_eq_one_of_odd_padicValRat_of_conicSymbol_self_eq_one h.conicSymbol_eq_one₁₂ hp hp2
+      ((Rat.odd_padicValRat_intCast_iff_dvd_of_squarefree h.squarefree₁).mpr hpa)
   -- `c` is the square of a unit modulo `N`, hence of an odd prime `ℓ ∤ a`.
   obtain ⟨t, ht⟩ := h.exists_unit_sq_eq (NeZero.ne N) hN
   obtain ⟨ℓ, hℓgt, hℓp, hℓt⟩ := Nat.forall_exists_prime_gt_and_eq_mod t.isUnit
@@ -310,14 +361,18 @@ private theorem redeiValue_eq_quarticSymbol {c : ℤ} (h : IsRedeiAdmissible a a
     -- At the primes `p ∣ c`, the Frobenius fixes `√a`.
     intro p hpN hp hpc
     have : Fact p.Prime := ⟨hp⟩
-    obtain ⟨hpa, h4⟩ := not_dvd_and_emod_four_of_isCoprime h.isCoprime hp hpc
+    have hpa := Multiquadratic.not_dvd_of_isCoprime_fundamentalDiscriminant h.isCoprime
+      (Nat.prime_iff_prime_int.mp hp).not_isUnit hpc
     have hca := (conicSymbol_comm _ _).trans h.conicSymbol_eq_one₁₃
     rcases eq_or_ne p 2 with rfl | hp2
-    · exact (cyclotomicArtin_two_sq_eq_one_iff hE ha hpN (h4 rfl)).mpr
-        (emod_eight_eq_one_of_conicSymbol_eq_one h.squarefree₃ hpc (h4 rfl) hca)
+    · have h4 :=
+        Multiquadratic.emod_four_eq_one_of_isCoprime_fundamentalDiscriminant h.isCoprime hpc
+      exact (cyclotomicArtin_two_sq_eq_one_iff hE ha hpN h4).mpr
+        (emod_eight_eq_one_of_conicSymbol_eq_one (emod_four_eq_two h.squarefree₃ hpc) h4 hca)
     · exact (cyclotomicArtin_sq_eq_one_iff hE ha hpN hp2 hpa).mpr
-        (legendreSym_eq_one_of_conicSymbol_eq_one hp2 h.squarefree₃ hpc hpa hca)
-  exact Fin.fin_two_eq_of_eq_zero_iff key
+        (legendreSym_eq_one_of_conicSymbol_eq_one hp2 hpc
+          (not_sq_dvd_of_squarefree h.squarefree₃ hp) hpa hca)
+  exact ZMod.eq_iff_eq_zero_iff.mpr key
 
 end Frobenius
 
@@ -326,7 +381,7 @@ end Frobenius
 /-- **The Rédei symbol `[a, a, c]` is the rational quartic symbol `(c / a)₄`.** For an admissible
 triple `(a, a, c)` and every field `F` minimally ramified for `(a, a)`, the Rédei value of `F` at
 `c` is `TauCeti.quarticSymbol c a`. In particular it does not depend on the choice of `F`. -/
-theorem redeiValue_self {a c : ℤ} (h : IsRedeiAdmissible a a c) (F : Type) [Field F]
+theorem redeiValue_self {a c : ℤ} (h : IsRedeiAdmissible a a c) (F : Type*) [Field F]
     [NumberField F] (hF : IsMinRamified a a F) : redeiValue F c = quarticSymbol c a := by
   obtain ⟨x, y, z, hF'⟩ := isMinRamified_iff.mp hF
   have hconic := hF'.isConicFieldOf
@@ -334,11 +389,8 @@ theorem redeiValue_self {a c : ℤ} (h : IsRedeiAdmissible a a c) (F : Type) [Fi
   have := hconic.isGalois
   have := hconic.isCyclic_algEquiv_of_isSquare_mul ha ha ⟨_, rfl⟩
   have : IsAbelianGalois ℚ F := { }
-  have ha0 := h.pos
-  have h4 := two_dvd_or_emod_four_eq_one ha0 fun p hp hp2 hpa ↦
-    emod_four_eq_one_of_conicSymbol_self_eq_one h.squarefree₁ h.conicSymbol_eq_one₁₂ hp hp2 hpa
-  obtain ⟨M, hM, haM, hMa, ⟨φ⟩⟩ := exists_algHom_cyclotomicField ha0.ne' F
-    fun p hp ↦ hF.dvd_of_mem_ramifiedPrimes ha0.ne' h4 hp
+  obtain ⟨M, hM, haM, hMa, ⟨φ⟩⟩ := exists_algHom_cyclotomicField h.pos.ne' F
+    fun _ hp ↦ hF.dvd_of_mem_ramifiedPrimes hp
   have : NeZero M := ⟨hM⟩
   have : IsCyclotomicExtension {M} ℚ (CyclotomicField M ℚ) :=
     CyclotomicField.isCyclotomicExtension M ℚ
@@ -352,19 +404,18 @@ section Examples
 
 /-- `2 ^ 4 = -1` modulo `17`, so `2` is not a fourth power modulo `17`. -/
 example : quarticSymbol 2 17 = 1 := by
-  have h : ¬(2 : ZMod 17) ^ 4 = 1 := by decide
-  have hf : Nat.primeFactors 17 = {17} := Nat.Prime.primeFactors (by norm_num)
-  simp [quarticSymbol_def, hf, Finset.filter_singleton, h]
+  have h : ¬((2 : ℤ) : ZMod 17) ^ ((17 - 1) / 4) = 1 := by decide
+  exact ZMod.ne_zero_iff_eq_one.mp
+    ((quarticSymbol_prime_eq_zero_iff 2 (p := 17) (by norm_num) (by decide)).not.mpr h)
 
 /-- `2 ^ 18 = 1` modulo `73`, so `2` is a fourth power modulo `73`. -/
 example : quarticSymbol 2 73 = 0 := by
-  have h : (2 : ZMod 73) ^ 18 = 1 := by decide
-  have hf : Nat.primeFactors 73 = {73} := Nat.Prime.primeFactors (by norm_num)
-  simp [quarticSymbol_def, hf, Finset.filter_singleton, h]
+  have h : ((2 : ℤ) : ZMod 73) ^ ((73 - 1) / 4) = 1 := by decide
+  exact (quarticSymbol_prime_eq_zero_iff 2 (p := 73) (by norm_num) (by decide)).mpr h
 
 /-- The symbol at `a = 2` tests whether `c ≡ 1 mod 16`. -/
 example : quarticSymbol 17 2 = 0 ∧ quarticSymbol 41 2 = 1 := by
-  simp [quarticSymbol_def, Nat.prime_two.primeFactors, Finset.filter_singleton]
+  simp [← ZMod.ne_zero_iff_eq_one]
 
 /-- The triple `(2, 2, c)` is admissible for a prime `c ≡ 1 mod 4` for which the conic
 `2 x² + c y² = 1` has a rational point: `2 x² + 2 y² = 1` has the point `(1/2, 1/2)`. -/
@@ -402,10 +453,10 @@ example (F : Type) [Field F] [NumberField F] (h : IsConicFieldOf (2 : ℚ) 2 2 1
     (Int.prime_iff_natAbs_prime.mpr (by norm_num)) (by decide) ⟨2 / 7, 1 / 7, by norm_num⟩
   have h1 := redeiValue_self h17 F hF
   have h2 := redeiValue_self h41 F hF
-  rw [show (17 : ℤ) = ((17 : ℕ) : ℤ) from rfl, redeiValue_natCast_of_prime (by norm_num)] at h1
-  rw [show (41 : ℤ) = ((41 : ℕ) : ℤ) from rfl, redeiValue_natCast_of_prime (by norm_num)] at h2
+  rw [show (17 : ℤ) = ((17 : ℕ) : ℤ) by norm_num, redeiValue_natCast_of_prime (by norm_num)] at h1
+  rw [show (41 : ℤ) = ((41 : ℕ) : ℤ) by norm_num, redeiValue_natCast_of_prime (by norm_num)] at h2
   rw [h1, h2]
-  simp [quarticSymbol_def, Nat.prime_two.primeFactors, Finset.filter_singleton]
+  simp [← ZMod.ne_zero_iff_eq_one]
 
 end Examples
 

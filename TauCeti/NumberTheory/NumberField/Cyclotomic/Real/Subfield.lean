@@ -210,8 +210,11 @@ theorem natCast_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf_cyclotomicArtin {n 
 `-1` is trivial exactly when the subfield is totally real. -/
 theorem _root_.IntermediateField.cyclotomicArtin_neg_one_eq_one_iff (E : IntermediateField ℚ L) :
     E.cyclotomicArtin N (-1) = 1 ↔ IsTotallyReal E := by
-  change _ ↔ IsTotallyReal E.toSubfield
-  rw [isTotallyReal_iff_le_maximalRealSubfield, AlgEquiv.ext_iff]
+  -- Mathlib states the criterion for a `Subfield`; `E` and `E.toSubfield` have the same carrier and
+  -- the same field structure.
+  have hE : IsTotallyReal E ↔ E.toSubfield ≤ maximalRealSubfield L :=
+    isTotallyReal_iff_le_maximalRealSubfield (E := E.toSubfield)
+  rw [hE, AlgEquiv.ext_iff]
   refine ⟨fun h x hx ↦ ?_, fun h x ↦ Subtype.ext ?_⟩
   · rw [← galEquivZMod_symm_neg_one_apply_eq_self_iff N]
     simpa using congrArg Subtype.val (h ⟨x, hx⟩)

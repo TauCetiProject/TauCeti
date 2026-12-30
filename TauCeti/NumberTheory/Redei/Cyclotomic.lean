@@ -8,8 +8,9 @@ module
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Subfield
 public import TauCeti.NumberTheory.Redei.Symbol
 import Mathlib.Data.Nat.Factorization.Induction
-import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import TauCeti.Algebra.CharP.Two
+import TauCeti.Data.ZMod.Two
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.PrimeTorsion
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Real.Subfield
 
 /-!
@@ -40,28 +41,6 @@ public section
 open NumberField
 
 namespace TauCeti
-
-/-- A cyclic group has at most one element of order two, so the product of two elements of square
-one is trivial exactly when both or neither are trivial. -/
-private theorem mul_eq_one_iff_of_sq_eq_one {G : Type*} [Group G] [Finite G] [IsCyclic G] {g h : G}
-    (hg : g ^ 2 = 1) (hh : h ^ 2 = 1) : g * h = 1 ↔ (g = 1 ↔ h = 1) := by
-  classical
-  have := Fintype.ofFinite G
-  refine ⟨fun hgh ↦ by rw [eq_inv_of_mul_eq_one_left hgh, inv_eq_one], fun hiff ↦ ?_⟩
-  by_cases hg1 : g = 1
-  · rw [hg1, hiff.mp hg1, one_mul]
-  have hh1 := hiff.not.mp hg1
-  suffices g = h by rw [this, ← sq, hh]
-  by_contra hne
-  have hcard := IsCyclic.card_pow_eq_one_le (α := G) two_pos
-  have hsub : ({1, g, h} : Finset G) ⊆ Finset.univ.filter fun a ↦ a ^ 2 = 1 := by
-    intro a ha
-    simp only [Finset.mem_insert, Finset.mem_singleton] at ha
-    rcases ha with rfl | rfl | rfl <;> simp [hg, hh]
-  have h3 : ({1, g, h} : Finset G).card = 3 := Finset.card_eq_three.mpr
-    ⟨1, g, h, Ne.symm hg1, Ne.symm hh1, hne, rfl⟩
-  have := Finset.card_le_card hsub
-  omega
 
 variable {N : ℕ} [NeZero N] {L : Type*} [Field L] [NumberField L]
   [IsCyclotomicExtension {N} ℚ L] (E : IntermediateField ℚ L)
@@ -100,10 +79,10 @@ private theorem redeiValue_natCast_eq_zero_iff [IsCyclic (E ≃ₐ[ℚ] E)] {n :
     obtain ⟨hv2, hv0⟩ := ihm hsm v hv fun p hp hpp hpm ↦ h p hp hpp (hpm.mul_right n)
     obtain ⟨hw2, hw0⟩ := ihn hsn w hw fun p hp hpp hpn ↦ h p hp hpp (hpn.mul_left m)
     refine ⟨by rw [← map_pow, mul_pow, map_mul, map_pow, map_pow, hv2, hw2, one_mul], ?_⟩
-    rw [map_mul, mul_eq_one_iff_of_sq_eq_one hv2 hw2, Nat.cast_mul,
+    rw [map_mul, IsCyclic.mul_eq_one_iff_of_sq_eq_one hv2 hw2, Nat.cast_mul,
       redeiValue_mul (Nat.isCoprime_iff_coprime.mpr hmn) (by omega) (by omega),
       add_eq_zero_iff_eq_of_charTwo (ZMod 2), ← hv0, ← hw0]
-    exact Fin.eq_iff_eq_zero_iff _ _
+    exact ZMod.eq_iff_eq_zero_iff
 
 /-- **The Rédei value as an Artin symbol.** Let `E` be a subfield of a cyclotomic field of level `N`
 that is cyclic over `ℚ`, and let `c` be a squarefree integer prime to `N` such that the Frobenius
@@ -125,8 +104,8 @@ theorem redeiValue_eq_zero_iff_cyclotomicArtin_eq_one [IsCyclic (E ≃ₐ[ℚ] E
     have hneg : E.cyclotomicArtin N (-1) ^ 2 = 1 := by rw [← map_pow]; simp
     have key : (redeiValue E c.natAbs = 0 ↔ redeiValue E (-1) = 0) ↔ E.cyclotomicArtin N u = 1 := by
       rw [h0, redeiValue_neg_one_eq_zero_iff, ← E.cyclotomicArtin_neg_one_eq_one_iff (N := N),
-        ← mul_eq_one_iff_of_sq_eq_one h2 hneg, ← map_mul, neg_mul_neg, mul_one]
+        ← IsCyclic.mul_eq_one_iff_of_sq_eq_one h2 hneg, ← map_mul, neg_mul_neg, mul_one]
     rw [redeiValue_neg (by exact_mod_cast hn.ne_zero), add_eq_zero_iff_eq_of_charTwo (ZMod 2)]
-    exact (Fin.eq_iff_eq_zero_iff _ _).trans key
+    exact ZMod.eq_iff_eq_zero_iff.trans key
 
 end TauCeti
