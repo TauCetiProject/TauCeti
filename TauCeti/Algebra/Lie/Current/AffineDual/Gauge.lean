@@ -102,7 +102,8 @@ theorem pointGauge_eq_iff_forall_affineFunctional
   have key := affineFunctional_lift_loopMaurerCartanAction hκ hκs g (A, 1)
   simp only [one_smul] at key
   refine ⟨fun h v ↦ h ▸ key v, fun h ↦ ?_⟩
-  refine congrArg Prod.fst (affineFunctional_injective hκ hκs hκi (a₁ := (_, 1))
+  refine congrArg Prod.fst (affineFunctional_injective hκ hκs
+    (injective_baseChange_of_injective hκi) (a₁ := (_, 1))
     (a₂ := (A', 1)) (ContinuousLinearMap.ext fun w ↦ ?_))
   obtain ⟨v, rfl⟩ : ∃ v, (loopMaurerCartanAction R H (-κ)).lift hκ.neg hκs.neg g v = w :=
     ⟨_, LieEquiv.apply_symm_apply _ w⟩

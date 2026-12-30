@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Current.AffineDual.Points
+public import TauCeti.Algebra.Lie.Current.AffineDual.Basic
 public import TauCeti.Algebra.Lie.Current.AffinePoisson
 
 /-!
@@ -38,8 +38,7 @@ none of the three hypotheses above.
 
 The value of `H_v` at a connection over any commutative `k`-algebra `S` is the value at `v` of the
 `S`-valued functional of the connection
-(`TauCeti.CurrentAlgebra.evalConnection_affineHamiltonian`), which is defined in
-`TauCeti.Algebra.Lie.Current.AffineDual.Points`.
+(`TauCeti.CurrentAlgebra.evalConnection_affineHamiltonian`).
 
 ## Main definitions
 
@@ -188,8 +187,8 @@ end Lift
 `v` of the functional of the connection. -/
 @[simp]
 theorem evalConnection_affineHamiltonian {S : Type*} [CommRing S] [Algebra k S]
-    [TopologicalSpace S] (A : S⸨X⸩ ⊗[k] L) (v : ĝ) :
-    evalConnection b κ A (affineHamiltonian b hκ hκs v) = connectionFunctional hκ hκs A v := by
-  simp [affineHamiltonian_apply, connectionFunctional_apply]
+    [TopologicalSpace S] [ContinuousAdd S] [ContinuousConstSMul S S] (A : S⸨X⸩ ⊗[k] L) (v : ĝ) :
+    evalConnection b κ A (affineHamiltonian b hκ hκs v) = affineFunctional hκ hκs (A, 1) v := by
+  simp [affineHamiltonian_apply, affineFunctional_apply, Algebra.algebraMap_eq_smul_one]
 
 end TauCeti.CurrentAlgebra
