@@ -75,6 +75,8 @@ noncomputable def pullbackParameterSchemePointsIso :
 /-- The point of the base change of the parameter scheme given by a crossed cocycle `c` lies over
 the point of the parameter scheme given by `c`, regarded as a crossed cocycle with values in
 `Spec H`. -/
+-- `simp↓`: otherwise `CategoryTheory.Functor.comp_obj` first rewrites a type on the left.
+@[simp↓]
 theorem algebraPointsFunctorBaseChangeIso_hom_app_pullbackParameterSchemePointsIso_hom_app
     {A : CommAlgCat.{u} R}
     (c : (locallyConstantCocycles (baseChangeAction R ρ)).toFunctor.obj A) :

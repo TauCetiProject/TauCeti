@@ -93,6 +93,7 @@ noncomputable def algebraPointsFunctorBaseChangeIso (Y : Over (Spec (CommRingCat
 
 /-- `algebraPointsFunctorBaseChangeIso` composes a point of the base change of `Y` with the
 projection to `Y`. -/
+@[simp]
 theorem algebraPointsFunctorBaseChangeIso_hom_app_left {Y : Over (Spec (CommRingCat.of R))}
     {A : CommAlgCat.{u} k} (y : (algSpec (.of k)).obj (op A) ⟶
         ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).obj Y)) :
@@ -109,6 +110,8 @@ theorem algebraPointsFunctorBaseChangeIso_hom_app_left {Y : Over (Spec (CommRing
   exact Category.id_comp _
 
 /-- `algebraPointsFunctorBaseChangeIso` is natural in the scheme. -/
+-- `simp↓`: otherwise `CategoryTheory.Functor.comp_obj` first rewrites a type on the left.
+@[simp↓]
 theorem algebraPointsFunctorBaseChangeIso_hom_app_comp {Y Z : Over (Spec (CommRingCat.of R))}
     (f : Y ⟶ Z) {A : CommAlgCat.{u} k} (y : (algSpec (.of k)).obj (op A) ⟶
         ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).obj Y)) :
