@@ -51,7 +51,7 @@ and induction on the number of operators. For `2 ≤ p < ∞`, reversing one sig
 `TauCeti.UnitarilyInvariantSeminorm.exists_schatten_directional_estimate`. The cotype bounds
 follow by duality, since the trace pairing embeds `S_p` isometrically into the dual of `S_q` for
 the conjugate exponent `q`
-(`TauCeti.TypeCotype.cot_schattenClass_le_tau_schattenClass`).
+(`MeasureTheory.MemLp.cot_schattenClass_map_star_le_tau_schattenClass`).
 
 ## References
 
@@ -175,23 +175,26 @@ theorem tau_two_schattenClass_le (hu : IsUnitLaw u) (hp : 2 ≤ p) (hp' : p ≠ 
 
 /-- **Cotype of a Schatten class from type of the conjugate class.** For conjugate exponents
 `p, q`, the cotype constants of `S_p(H, G)` are at most the type constants of `S_q(G, H)` for the
-conjugate sequence and moment exponents. The coefficient law is any centered and
-conjugation-invariant probability law of second absolute moment one with finite moments of the two
-orders, for instance a normalized Gaussian law when both orders are finite. -/
-theorem cot_schattenClass_le_tau_schattenClass [Fact (1 ≤ q)] [p.HolderConjugate q]
-    {r' s' : ℝ≥0∞} [r.HolderConjugate r'] [s.HolderConjugate s'] (hconj : u.map star = u)
-    (hs : MemLp id s u) (hs' : MemLp id s' u) (hmean : ∫ z, z ∂u = 0)
+conjugate sequence and moment exponents. The coefficient law on the type side is any centered
+probability law of second absolute moment one with finite moments of the two orders, for instance a
+normalized Gaussian law when both orders are finite. The cotype side has the conjugate law, which is
+the same law if it is invariant under conjugation. -/
+theorem _root_.MeasureTheory.MemLp.cot_schattenClass_map_star_le_tau_schattenClass
+    [Fact (1 ≤ q)] [p.HolderConjugate q] {r' s' : ℝ≥0∞} [r.HolderConjugate r']
+    [s.HolderConjugate s'] (hs : MemLp id s u) (hs' : MemLp id s' u) (hmean : ∫ z, z ∂u = 0)
     (hsecond : ∫ z, ‖z‖ ^ 2 ∂u = 1) :
-    cot (SchattenClass 𝕜 p H G) u r' s' ≤ tau (SchattenClass 𝕜 q G H) u r s :=
-  (SchattenClass.tracePairing p q).cot_le.trans (cot_dual_le_tau hconj hs hs' hmean hsecond)
+    cot (SchattenClass 𝕜 p H G) (u.map star) r' s' ≤ tau (SchattenClass 𝕜 q G H) u r s :=
+  (SchattenClass.tracePairing p q).cot_le.trans (hs.cot_dual_map_star_le_tau hs' hmean hsecond)
 
-/-- The case of a unit probability law in `cot_schattenClass_le_tau_schattenClass`. All conjugate
-moment exponents are allowed, including one and infinity. -/
+/-- The case of a unit probability law in
+`MeasureTheory.MemLp.cot_schattenClass_map_star_le_tau_schattenClass`, with the same law on both
+sides. All conjugate moment exponents are allowed, including one and infinity. -/
 theorem cot_schattenClass_le_tau_schattenClass_of_isUnitLaw (hu : IsUnitLaw u) [Fact (1 ≤ q)]
     [p.HolderConjugate q] {r' s' : ℝ≥0∞} [r.HolderConjugate r'] [s.HolderConjugate s'] :
-    cot (SchattenClass 𝕜 p H G) u r' s' ≤ tau (SchattenClass 𝕜 q G H) u r s :=
-  cot_schattenClass_le_tau_schattenClass hu.map_star_eq (hu.memLp_id s) (hu.memLp_id s')
-    hu.integral_id hu.integral_norm_sq
+    cot (SchattenClass 𝕜 p H G) u r' s' ≤ tau (SchattenClass 𝕜 q G H) u r s := by
+  simpa only [hu.map_star_eq] using
+    (hu.memLp_id s).cot_schattenClass_map_star_le_tau_schattenClass (H := H) (G := G) (p := p)
+      (q := q) (r := r) (r' := r') (hu.memLp_id s') hu.integral_id hu.integral_norm_sq
 
 /-- **Cotype of the Schatten classes for `2 ≤ p ≤ ∞`**: `S_p` has cotype `p` with constant `1`. -/
 theorem cot_schattenClass_le_one (hu : IsUnitLaw u) (hp : 2 ≤ p) :
