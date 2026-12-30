@@ -23,6 +23,7 @@ import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Catalan
 import TauCeti.RingTheory.PowerSeries.Exp.Transcendental
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
+import TauCeti.RingTheory.PowerSeries.LinearRecurrence
 
 /-!
 # Rational power series
@@ -63,6 +64,10 @@ combination of polynomials and of the series `∑ (m + n).choose m cⁿ Xⁿ = (
 * `PowerSeries.exists_eq_X_pow_mul_and_mul_eq`: over any semiring, a denominator `Q ≠ 0` of a
   rational series is `Xᵏ Q₀` for a denominator `Q₀` with nonzero constant coefficient.
 * `PowerSeries.isRational_iff_exists_ne_zero`: over a field, any nonzero denominator is allowed.
+* `PowerSeries.isRational_mk_of_sum_coeff_mul_eq_zero`: over a field, if the sequence `(aₙ)`
+  satisfies the recurrence read off from a nonzero polynomial, then `∑ aₙ Xⁿ` is rational.
+  `PowerSeries.isRational_mk_natCast_of_sum_coeff_mul_eq_zero`: the case of the restriction to `ℕ`
+  of a function on `ℤ`.
 * `PowerSeries.IsRational.map`, `PowerSeries.IsRational.rescale`: rationality is preserved by ring
   homomorphisms of the coefficients and by rescaling the variable.
 * `PowerSeries.IsRational.hadamard`: the Hadamard product of two rational series is rational.
@@ -82,6 +87,11 @@ combination of polynomials and of the series `∑ (m + n).choose m cⁿ Xⁿ = (
 * J. Berstel and C. Reutenauer, *Noncommutative Rational Series with Applications*, Cambridge
   University Press, 2011, Chapter 1, pp. 3–28 (description of such series, in noncommuting
   variables, by finitely generated stable submodules).
+* AxiomMath/EnumerativeCombinatorics (Colin Defant, Apache 2.0), commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`: the statement of
+  `PowerSeries.isRational_mk_natCast_of_sum_coeff_mul_eq_zero` is adapted from
+  `exists_isExpansion_mk_and_isExpansion_negSeries_neg_ratFuncInvX` in
+  `EnumerativeCombinatorics/RationalSeries/Reciprocity.lean`.
 
 Stanley proves the closure under Hadamard products over `ℂ`, writing the coefficients as sums of
 polynomials times exponentials, which needs the roots of the denominator. The proof here uses
@@ -408,6 +418,24 @@ theorem isRational_iff_exists_ne_zero :
   refine ⟨fun ⟨P, Q, hQ, h⟩ ↦ ⟨P, Q, fun h0 ↦ by simp [h0] at hQ, h⟩, fun ⟨P, Q, hQ, h⟩ ↦ ?_⟩
   obtain ⟨-, Q₀, P₀, -, hQ₀, h₀⟩ := exists_eq_X_pow_mul_and_mul_eq hQ h
   exact ⟨P₀, Q₀, hQ₀.isUnit, h₀⟩
+
+/-- If a sequence `a` in a field satisfies the recurrence `∑_{i ≤ d} Qᵢ a(n + d - i) = 0` for all
+`n`, for a polynomial `Q ≠ 0` of degree at most `d`, then `∑ a(n) Xⁿ` is rational. The coefficients
+`Q₀` and `Q_d` may be zero. -/
+theorem isRational_mk_of_sum_coeff_mul_eq_zero {Q : K[X]} {d : ℕ} (hQ : Q.natDegree ≤ d)
+    (hQ0 : Q ≠ 0) {a : ℕ → K}
+    (ha : ∀ n, ∑ i ∈ Finset.range (d + 1), Q.coeff i * a (n + d - i) = 0) : IsRational (mk a) := by
+  obtain ⟨P, -, hP⟩ := (exists_coe_mul_mk_eq_iff hQ a).2 ha
+  exact isRational_iff_exists_ne_zero.2 ⟨P, Q, hQ0, by rw [mul_comm, hP]⟩
+
+/-- If `f : ℤ → K` satisfies the recurrence `∑_{i ≤ d} Qᵢ f(n + d - i) = 0` at every natural number
+`n`, for a polynomial `Q ≠ 0` of degree at most `d`, then `∑_{n ≥ 0} f(n) Xⁿ` is a rational series.
+This is `PowerSeries.isRational_mk_of_sum_coeff_mul_eq_zero` for the restriction of `f` to `ℕ`. -/
+theorem isRational_mk_natCast_of_sum_coeff_mul_eq_zero {Q : K[X]} {d : ℕ} (hQ : Q.natDegree ≤ d)
+    (hQ0 : Q ≠ 0) {f : ℤ → K}
+    (hf : ∀ n : ℕ, ∑ i ∈ Finset.range (d + 1), Q.coeff i * f (n + d - i) = 0) :
+    IsRational (mk fun n : ℕ ↦ f n) :=
+  isRational_mk_of_sum_coeff_mul_eq_zero hQ hQ0 (TauCeti.sum_coeff_mul_natCast_eq_zero hf)
 
 /-- The inverse of a rational series over a field is rational. This includes the value `f⁻¹ = 0`
 for a series `f` with constant coefficient `0`. -/

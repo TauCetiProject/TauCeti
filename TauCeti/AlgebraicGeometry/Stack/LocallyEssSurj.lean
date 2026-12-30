@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleLocal
 public import TauCeti.AlgebraicGeometry.Stack.PointSet
+public import TauCeti.AlgebraicGeometry.Stack.PointSet.Topology
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Property
 public import TauCeti.CategoryTheory.Sites.Descent.LocallyEssSurj
 public import TauCeti.CategoryTheory.Sites.Descent.Yoneda
@@ -34,6 +35,8 @@ in the fpqc topology, for instance the fppf topology, is surjective on points.
 
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.isLocallyEssSurj_of_flat_of_surjective`: such a
   morphism is fppf-locally essentially surjective.
+* `TauCeti.AlgebraicGeometry.SmoothAtlas.isLocallyEssSurj`: a smooth atlas is fppf-locally
+  essentially surjective.
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.pointSetMap_surjective_of_isLocallyEssSurj`: a
   morphism which is locally essentially surjective for a topology contained in the fpqc topology is
   surjective on points.
@@ -213,3 +216,23 @@ theorem pointSetMap_surjective_of_isLocallyEssSurj {J : GrothendieckTopology Sch
   exact ⟨L, inferInstance, RingHom.id _, k, ⟨(x'.map g).restrictIdIso ≪≫ a⟩⟩
 
 end TauCeti.AlgebraicGeometry.SchPseudofunctor
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
+
+universe u
+
+/-- **Smooth atlases are locally essentially surjective**: every object of a stack `X` with a smooth
+atlas `U ⟶ X` comes from a morphism to `U` locally for the fppf topology. -/
+theorem SmoothAtlas.isLocallyEssSurj
+    {X : SchPseudofunctor.{u}} {U : Scheme.{u}}
+    {a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ X} (ha : SmoothAtlas a) :
+    a.IsLocallyEssSurj Scheme.fppfTopology :=
+  SchPseudofunctor.isLocallyEssSurj_of_flat_of_surjective a
+    (ha.smooth.of_le (Spaces.EtaleLocal.mono fun _ _ g (_ : Smooth g) ↦
+      ⟨inferInstance, inferInstance⟩))
+    ((SchPseudofunctor.pointSetMap_surjective_iff ha.surjective.isRepresentableBySpaces).2
+      ha.surjective)
+
+end TauCeti.AlgebraicGeometry

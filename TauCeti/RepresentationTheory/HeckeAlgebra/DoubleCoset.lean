@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 import TauCeti.Data.List.ProdOfFn
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Double coset indicators and powers in the Hecke function algebra
@@ -39,6 +40,8 @@ characteristic-zero semiring `A`, its support is therefore the union of the left
 
 * `Subgroup.isHeckeFunction_indicator_doubleCoset`: the indicator of `K g K` is a Hecke function
   whenever `K ∩ g K g⁻¹` has finite index in `K`.
+* `Subgroup.IsHeckeFunction.isFiniteRelIndex_of_ne_zero` shows that if a Hecke function is
+  nonzero at `g`, then `K ∩ g K g⁻¹` has finite index in `K`.
 * `Subgroup.HeckeFunctionAlgebra.support_indicatorDoubleCoset_subset`,
   `Subgroup.HeckeFunctionAlgebra.support_indicatorDoubleCoset`: the support of `1_{K g K}` is
   contained in `K g K`, and equals `K g K` when `A` is nontrivial.
@@ -75,6 +78,21 @@ theorem isHeckeFunction_indicator_doubleCoset (K : Subgroup G) {A : Type*} [Comm
   refine isHeckeFunction_iff.mpr
     ⟨hcoset.finite_support_indicator (1 : G → A), fun x k hk ↦
       ⟨indicator_doubleCoset_mul_left g x hk, indicator_doubleCoset_mul_right g x hk⟩⟩
+
+/-- At a nonzero value of a Hecke function, the double coset contains finitely many left cosets. -/
+theorem IsHeckeFunction.isFiniteRelIndex_of_ne_zero {f : G → A}
+    (hf : K.IsHeckeFunction f) {g : G} (hg : f g ≠ 0) :
+    (ConjAct.toConjAct g • K).IsFiniteRelIndex K := by
+  have hfin : (QuotientGroup.mk '' doubleCoset g K K : Set (G ⧸ K)).Finite := by
+    refine hf.finite_support.subset ?_
+    rintro _ ⟨x, hx, rfl⟩
+    obtain ⟨a, ha, b, hb, rfl⟩ := mem_doubleCoset.mp hx
+    rw [Set.mem_ofPred_eq, QuotientGroup.apply_out_mk (f := f) (fun y _ hk ↦ hf.mul_right y hk),
+      hf.mul_right _ hb, hf.mul_left _ ha]
+    exact hg
+  have hs := isCosetSystem_out_mul K K g
+  have := hs.finite_iff.mpr hfin
+  exact hs.isFiniteRelIndex
 
 namespace HeckeFunctionAlgebra
 

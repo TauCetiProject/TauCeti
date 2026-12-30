@@ -25,6 +25,9 @@ increments (`ProbabilityTheory.HasIndepIncrements.identDistrib`).
 * `TauCeti.IsLevyProcessInLaw.identDistrib_eval_sub`: the increments `X t - X s` and
   `X' t - X' s` have the same law.
 * `TauCeti.IsLevyProcessInLaw.map_path_eq`: the path laws of `X` and `X'` agree.
+* `TauCeti.IsLevyProcessInLaw.eq_map_path_iff`: the path law of `X` is the only measure on
+  `ℝ≥0 → ℝ` under which the coordinate process is a Lévy process in law with the law of `X 1` at
+  time `1`.
 
 ## References
 
@@ -65,5 +68,20 @@ theorem map_path_eq (hX : IsLevyProcessInLaw X P) (hX' : IsLevyProcessInLaw X' P
   (hX.hasIndepIncrements.identDistrib hX'.hasIndepIncrements hX.measurable hX'.measurable
     (by simpa using hX.ae_eval_zero) (by simpa using hX'.ae_eval_zero)
     fun s t _ ↦ hX.identDistrib_eval_sub hX' h1 s t).map_eq
+
+/-- The path law of a Lévy process in law `X` is the only measure on `ℝ≥0 → ℝ` under which the
+coordinate process is a Lévy process in law with the law of `X 1` at time `1`. The statement and its
+proof are modelled on `TauCeti.IsLevyProcess.eq_map_cadlag_iff`, the corresponding characterization
+on the Skorokhod space. -/
+theorem eq_map_path_iff (hX : IsLevyProcessInLaw X P) {Q : Measure (ℝ≥0 → ℝ)} :
+    Q = P.map (fun ω ↦ (X · ω)) ↔
+      IsLevyProcessInLaw (fun t x ↦ x t) Q ∧ Q.map (fun x ↦ x 1) = P.map (X 1) := by
+  have hXm : Measurable fun ω ↦ (X · ω) := .of_eval hX.measurable
+  refine ⟨?_, fun ⟨hQ, hQ1⟩ ↦ ?_⟩
+  · rintro rfl
+    exact ⟨hX.of_identDistrib measurable_pi_apply
+      ⟨hXm.aemeasurable, aemeasurable_id', Measure.map_id'.symm⟩,
+      Measure.map_map (measurable_pi_apply 1) hXm⟩
+  · simpa only [Measure.map_id'] using hQ.map_path_eq hX hQ1
 
 end TauCeti.IsLevyProcessInLaw

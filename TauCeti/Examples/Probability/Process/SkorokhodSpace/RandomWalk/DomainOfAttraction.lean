@@ -10,6 +10,8 @@ import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.Tight.Basic
 import TauCeti.Probability.Distributions.Cauchy.Basic
 import TauCeti.Probability.Independence.IdenticallyDistributed
+import TauCeti.Probability.LevyProcesses.Cauchy
+import TauCeti.Probability.LevyProcesses.FirstPassage
 import TauCeti.Probability.Process.SkorokhodSpace.Tight
 
 /-!
@@ -21,6 +23,8 @@ The step paths of random walks converge in distribution to Lévy processes, by
 * the statement for a walk on its canonical space, with the hypothesis on the product spaces `ℝⁿ`;
 * the walk with standard Cauchy steps, whose paths converge to the Cauchy process with no
   centering;
+* the convergence in distribution of the first-passage times of this walk to those of the Cauchy
+  process, above every real level, including `0`;
 * a walk for which `0` is an exceptional level: the paths `t ↦ ⌊n t⌋ / (n (n + 1))` converge to the
   zero path, but they pass `0` at time `1 / n`, while the zero path never does;
 * the need to center the path at time `t` by `⌊n t⌋ b n / n`: if `a n = √n` and `b n = n m` with
@@ -60,21 +64,31 @@ example {ν : Measure ℝ} [IsProbabilityMeasure ν] {a b : ℕ → ℝ}
 /-- **Cauchy steps.** The path `t ↦ S ⌊n t⌋ / n` of the random walk `S` with independent standard
 Cauchy steps converges in distribution to the Cauchy process `Y`. Here `S n / n` is standard Cauchy
 for every `n ≠ 0`. -/
-example (hY : IsLevyProcessInLaw (fun t ω ↦ Y ω t) P')
+theorem tendstoInDistribution_stepPath_cauchyMeasure
+    (hY : IsLevyProcessInLaw (fun t ω ↦ Y ω t) P')
     (hY1 : P'.map (fun ω ↦ Y ω 1) = cauchyMeasure 0 1) :
     TendstoInDistribution (fun (n : ℕ) (ω : ℕ → ℝ) ↦ stepPath n fun j ↦ (∑ i ∈ range j, ω i) / n)
       atTop Y (fun _ ↦ Measure.infinitePi fun _ ↦ cauchyMeasure 0 1) P' := by
   have hiid := (cauchyMeasure 0 1).isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
   have h : TendstoInDistribution (fun n (ω : ℕ → ℝ) ↦ (∑ i ∈ range n, ω i - 0) / n) atTop id
       (fun _ ↦ Measure.infinitePi fun _ ↦ cauchyMeasure 0 1) (cauchyMeasure 0 1) := by
-    refine (tendstoInDistribution_const aemeasurable_id).congr_map (fun n ↦ by fun_prop)
-      aemeasurable_id ?_ rfl
-    filter_upwards [eventually_ne_atTop 0] with n hn
-    have := NeZero.mk hn
-    have havg := (hiid.iIndepFun.precomp Fin.val_injective).hasLaw_average_cauchyMeasure
-      fun i : Fin n ↦ hiid.hasLaw i
-    simpa [Finset.sum_range, div_eq_inv_mul] using havg.map_eq.symm
+    simpa using hiid.iIndepFun.tendstoInDistribution_of_hasLaw_cauchyMeasure hiid.hasLaw
   simpa using hiid.iIndepFun.tendstoInDistribution_stepPath_levy (hiid.identDistrib · 0) h hY hY1
+
+/-- **First-passage times of the Cauchy walk.** The first `j` with `S j / n > u`, divided by `n`,
+is a time in `[0, ∞]`, equal to `∞` if there is no such `j`. It converges in distribution to the
+first-passage time of the Cauchy process above `u`, for every real level `u`. For `u ≤ 0` the limit
+is almost surely `0`. -/
+example (hY : IsLevyProcessInLaw (fun t ω ↦ Y ω t) P')
+    (hY1 : P'.map (fun ω ↦ Y ω 1) = cauchyMeasure 0 1) (u : ℝ) :
+    TendstoInDistribution (fun (n : ℕ) (ω : ℕ → ℝ) ↦
+        ⨅ (j : ℕ) (_ : u < (∑ i ∈ range j, ω i) / n), (j / n : ℝ≥0∞))
+      atTop (fun ω ↦ (Y ω).firstPassage u) (fun _ ↦ Measure.infinitePi fun _ ↦ cauchyMeasure 0 1)
+      P' := by
+  simpa only [firstPassage_stepPath, ENNReal.coe_natCast] using
+    hY.tendstoInDistribution_firstPassage
+      (hY.ae_firstPassage_zero_eq_zero_of_map_eq_cauchyMeasure one_ne_zero hY1)
+      (tendstoInDistribution_stepPath_cauchyMeasure hY hY1) u
 
 /-! ### An exceptional level for the first-passage times -/
 
