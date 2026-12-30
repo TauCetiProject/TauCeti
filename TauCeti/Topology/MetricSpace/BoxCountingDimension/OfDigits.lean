@@ -9,10 +9,12 @@ public import Mathlib.Analysis.Real.OfDigits
 public import TauCeti.Topology.MetricSpace.BoxCountingDimension
 
 import Mathlib.Order.Interval.Set.Nat
+import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.Analysis.Real.OfDigits
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SpecificLimits.ENNReal
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.Data.ENNReal.NatCastDiv
 import TauCeti.Data.Fin.Extend
 import TauCeti.Data.Finset.Update
 import TauCeti.Topology.Instances.ENNReal
@@ -204,7 +206,7 @@ theorem upperBoxDim_ofDigits_support {b : ℕ} (hb : 1 < b) (S : Set ℕ) :
     have hbound : ∀ᶠ n in atTop, ρ n ≤ (d : ℝ≥0∞) + (d : ℝ≥0∞) * (2 : ℕ) / n := by
       filter_upwards [hev] with n hn
       exact ncard_inter_Iio_div_le_of_coveringNumber_le hb S
-        ((NNReal.mul_inv_pow_add_lt_inv_pow_iff hbpos n 2).2 hb2) le_rfl hn
+        ((mul_inv_pow_add_lt_inv_pow_iff hbpos n 2).2 hb2) le_rfl hn
     have hlim : Tendsto (fun n : ℕ ↦ (d : ℝ≥0∞) + (d : ℝ≥0∞) * (2 : ℕ) / n) atTop (𝓝 d) := by
       have hfin : (d : ℝ≥0∞) * (2 : ℕ) ≠ ∞ :=
         ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.natCast_ne_top 2)
@@ -236,7 +238,7 @@ private theorem exists_ge_ncard_inter_Iio_div_lt_of_le {b : ℕ} (hb : 1 < b) (S
   have hkj : k = j + 2 := by omega
   have h2ε : 2 * ε < (b : ℝ≥0)⁻¹ ^ j := by
     calc 2 * ε ≤ 2 * (b : ℝ≥0)⁻¹ ^ (j + 2) := by rw [← hkj]; gcongr
-      _ < (b : ℝ≥0)⁻¹ ^ j := (NNReal.mul_inv_pow_add_lt_inv_pow_iff hbpos0 j 2).2 hb2
+      _ < (b : ℝ≥0)⁻¹ ^ j := (mul_inv_pow_add_lt_inv_pow_iff hbpos0 j 2).2 hb2
   have hεlo : (b : ℝ≥0)⁻¹ ^ (j + 3) ≤ ε := by
     rw [show j + 3 = k + 1 by omega]
     exact hk1'.le
@@ -287,13 +289,11 @@ theorem limsup_ncard_inter_Iio_div_iUnion_Ico_factorial :
       atTop = 1 := by
   set S : Set ℕ := ⋃ k : ℕ, Ico (2 * k).factorial (2 * k + 1).factorial
   set ρ : ℕ → ℝ≥0∞ := fun n ↦ ((S ∩ Iio n).ncard : ℝ≥0∞) / n
-  have hle : limsup ρ atTop ≤ 1 := by
-    refine limsup_le_of_le (by isBoundedDefault) ?_
-    filter_upwards [eventually_ge_atTop 1] with n hn
-    have hcard : (S ∩ Iio n).ncard ≤ n :=
-      (ncard_le_ncard inter_subset_right (finite_Iio n)).trans_eq (ncard_Iio_nat n)
-    calc ρ n ≤ (n : ℝ≥0∞) / n := ENNReal.div_le_div_right (by exact_mod_cast hcard) _
-      _ = 1 := ENNReal.div_self (Nat.cast_ne_zero.2 (by omega)) (ENNReal.natCast_ne_top n)
+  have hle : limsup ρ atTop ≤ 1 :=
+    limsup_le_of_le (by isBoundedDefault) <| Eventually.of_forall fun n ↦ by
+      dsimp only [ρ]
+      rw [← not_lt, ENNReal.one_lt_natCast_div_natCast_iff, not_lt]
+      exact (ncard_inter_le_ncard_right S (Iio n) (finite_Iio n)).trans_eq (ncard_Iio_nat n)
   let v : ℕ → ℕ := fun k ↦ (2 * k + 1).factorial
   have hv : Tendsto v atTop atTop :=
     factorial_tendsto_atTop.comp (tendsto_atTop_mono (fun k : ℕ ↦ show k ≤ 2 * k + 1 by omega)
