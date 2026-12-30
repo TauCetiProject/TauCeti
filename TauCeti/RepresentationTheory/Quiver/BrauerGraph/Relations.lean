@@ -70,10 +70,9 @@ theorem Relation.mem {x : pathAlgebra k G.Node} (h : G.Relation k x) :
 /-- Test containment of the relation ideal on the three families of generators. -/
 theorem relationIdeal_le_iff {I : Ideal (pathAlgebra k G.Node)} [I.IsTwoSided] :
     G.relationIdeal k ≤ I ↔ ∀ ⦃x⦄, G.Relation k x → x ∈ I := by
-  conv_lhs =>
-    rw [relationIdeal, ← Ideal.asIdeal_toTwoSided I, TwoSidedIdeal.asIdeal_le_asIdeal,
-      TwoSidedIdeal.span_le, Ideal.coe_toTwoSided]
-  simp [Set.subset_def]
+  lift I to TwoSidedIdeal (pathAlgebra k G.Node) using (inferInstance : I.IsTwoSided)
+  rw [relationIdeal_eq_span, TwoSidedIdeal.asIdeal_le_asIdeal]
+  exact TwoSidedIdeal.span_le
 
 /-- The single loop of an exceptional component squares to zero modulo the relations. -/
 theorem ofArrow_sq_mem_relationIdeal_of_exceptional (k : Type*) [Ring k] {d : D} (h : G.Active d)
