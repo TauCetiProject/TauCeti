@@ -41,6 +41,7 @@ restriction, and conjugation transport properties.
   intertwined with `σ` by `f`.
 * `AlgHom.restrictNormalHom_toAlgHom`: for the algebra map of a scalar tower this is
   `AlgEquiv.restrictNormalHom`.
+* `AlgHom.restrictNormalHom_id`: restriction along the identity is the identity.
 * `IntermediateField.restrictNormalHom_val`: for the inclusion of an intermediate field this is
   `AlgEquiv.restrictNormalHom`.
 * `IntermediateField.fixingSubgroup_lift`: an automorphism fixes an intermediate field of a normal
@@ -181,6 +182,12 @@ theorem AlgHom.restrictNormalHom_toAlgHom [Algebra M K] [IsScalarTower F M K]
     (IsScalarTower.toAlgHom F M K).restrictNormalHom = AlgEquiv.restrictNormalHom M :=
   MonoidHom.ext fun σ ↦ (IsScalarTower.toAlgHom F M K).restrictNormalHom_eq_iff.2
     fun y ↦ (AlgEquiv.restrictNormal_commutes σ M y).symm
+
+/-- Restriction along the identity is the identity. -/
+@[simp]
+theorem AlgHom.restrictNormalHom_id [Normal F M] :
+    (AlgHom.id F M).restrictNormalHom = MonoidHom.id Gal(M/F) :=
+  MonoidHom.ext fun _ ↦ (AlgHom.id F M).restrictNormalHom_eq_iff.2 fun _ ↦ by simp
 
 /-- For a normal `K/F`, every automorphism of `M/F` is the restriction of one of `K/F`. -/
 theorem AlgHom.restrictNormalHom_surjective (f : M →ₐ[F] K) [Normal F M] [Normal F K] :
