@@ -21,9 +21,7 @@ coefficient ring than the matrix entries, as in applications to integral lattice
 `ofGradeBlocks` assembles a matrix from blocks at a fixed grade gap. The file also gives
 formulas for a block of a product with a block triangular matrix when the other factor
 vanishes below a grade gap. In these formulas the triangular factor contributes only a
-diagonal block. In `B * M * C` with block triangular `B` and `C`, each entry depends on `M` only
-through rows with larger or equal block labels and columns with smaller or equal block labels
-(`Matrix.BlockTriangular.mul_mul_apply_congr`).
+diagonal block.
 
 Taking degree components is multiplicative on matrices whose entries vanish below the degrees
 taken (`Matrix.degreeComponent_mul`). It commutes with the conjugate transpose, which negates
@@ -160,25 +158,6 @@ theorem ofGradeBlocks_toBlock [Zero A] (row : κ → ℤ) (col : ι → ℤ) (d 
   rw [Matrix.toBlock_apply, ofGradeBlocks_apply_of_eq row col d X h]
   subst a
   rfl
-
-/-- If `B` and `C` are block triangular, the entry `(i, j)` of `B * M * C` depends only on `M`
-in rows whose block labels are at least that of `i` and columns whose block labels are at most
-that of `j`. If `M` and `N` agree on these entries, the product entries agree. -/
-theorem BlockTriangular.mul_mul_apply_congr {α β : Type*} [LinearOrder α] [LinearOrder β]
-    [Fintype κ] [Fintype ι] [NonUnitalNonAssocSemiring A] {row : κ → α} {col : ι → β}
-    {B : Matrix κ κ A} {C : Matrix ι ι A} (hB : B.BlockTriangular row)
-    (hC : C.BlockTriangular col) {M N : Matrix κ ι A} {i : κ} {j : ι}
-    (hMN : ∀ k l, row i ≤ row k → col l ≤ col j → M k l = N k l) :
-    (B * M * C) i j = (B * N * C) i j := by
-  simp only [Matrix.mul_apply]
-  refine Finset.sum_congr rfl fun l _ ↦ ?_
-  rcases le_or_gt (col l) (col j) with hl | hl
-  · congr 1
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rcases le_or_gt (row i) (row k) with hk | hk
-    · rw [hMN k l hk hl]
-    · rw [hB hk, zero_mul, zero_mul]
-  · rw [hC hl, mul_zero, mul_zero]
 
 section Mul
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Bessel.StringMap
-import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
+import TauCeti.LinearAlgebra.Matrix.Triangular.TwoSided
 
 /-!
 # Maps that agree with the string map, and twists by the Bessel groups
