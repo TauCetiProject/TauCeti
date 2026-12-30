@@ -67,12 +67,14 @@ theorem proj_apply (v : HeightOneSpectrum (𝓞 K)) (a : 𝔸[K]) : proj K v a =
 theorem infiniteProj_apply (w : InfinitePlace K) (a : 𝔸[K]) : infiniteProj K w a = a.1 w := (rfl)
 
 /-- The projection of the adele ring onto the completion at a finite place is surjective. -/
-theorem proj_surjective (v : HeightOneSpectrum (𝓞 K)) : Function.Surjective (proj K v) := fun x ↦
-  ⟨(0, FiniteAdeleRing.single K v x), by rw [proj_apply, FiniteAdeleRing.single_apply_self]⟩
+theorem proj_surjective (v : HeightOneSpectrum (𝓞 K)) : Function.Surjective (proj K v) :=
+  -- The adele ring is by definition the product of the infinite and the finite adele rings.
+  (FiniteAdeleRing.proj_surjective v).comp Prod.snd_surjective
 
 /-- The projection of the adele ring onto the completion at an infinite place is surjective. -/
-theorem infiniteProj_surjective (w : InfinitePlace K) : Function.Surjective (infiniteProj K w) := by
-  classical
-  exact fun x ↦ ⟨(Pi.single w x, 0), (infiniteProj_apply w _).trans (Pi.single_eq_same w x)⟩
+theorem infiniteProj_surjective (w : InfinitePlace K) : Function.Surjective (infiniteProj K w) :=
+  -- The adele ring is by definition the product of the infinite and the finite adele rings, and the
+  -- infinite adele ring is the product of the completions.
+  (Function.surjective_eval w).comp Prod.fst_surjective
 
 end NumberField.AdeleRing

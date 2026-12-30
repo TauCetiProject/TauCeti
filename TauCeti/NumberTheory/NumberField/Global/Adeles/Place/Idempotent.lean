@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Place
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Place.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Constructions
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place.HasSum
@@ -47,6 +47,8 @@ variable (K : Type*) [Field K] [NumberField K]
 place and `0` at every other place. -/
 def placeIdempotent : InfinitePlace K ⊕ HeightOneSpectrum (𝓞 K) → 𝔸[K] :=
   letI := Classical.decEq (InfinitePlace K)
+  -- An adele is by definition a pair of an infinite and a finite adele, and an infinite adele is a
+  -- family of elements of the completions.
   Sum.elim (fun w ↦ (Pi.single w 1, 0)) fun v ↦ (0, FiniteAdeleRing.single K v 1)
 
 variable {K}
@@ -99,25 +101,21 @@ theorem placeIdempotent_inl_mul_eq_zero_iff {w : InfinitePlace K} {a : 𝔸[K]} 
     placeIdempotent K (.inl w) * a = 0 ↔ infiniteProj K w a = 0 := by
   refine ⟨fun h ↦ by simpa using congrArg (infiniteProj K w) h,
     fun h ↦ ext (fun w' ↦ ?_) fun v ↦ ?_⟩
-  · rw [fst_mul, InfiniteAdeleRing.mul_apply, placeIdempotent_fst_apply, ite_mul, one_mul, zero_mul,
-      ← infiniteProj_apply w' 0, map_zero]
-    split_ifs with hw
-    · rwa [← Sum.inl_injective hw, ← infiniteProj_apply]
-    · rfl
-  · rw [snd_mul, FiniteAdeleRing.mul_apply, placeIdempotent_snd_apply, ite_eq_right Sum.inl_ne_inr,
-      zero_mul, ← proj_apply v 0, map_zero]
+  · by_cases hw : w = w'
+    · subst hw
+      simpa using h
+    · simp [hw]
+  · simp
 
 /-- The idempotent at the finite place `v` kills exactly the adeles vanishing at `v`. -/
 theorem placeIdempotent_inr_mul_eq_zero_iff {v : HeightOneSpectrum (𝓞 K)} {a : 𝔸[K]} :
     placeIdempotent K (.inr v) * a = 0 ↔ proj K v a = 0 := by
   refine ⟨fun h ↦ by simpa using congrArg (proj K v) h, fun h ↦ ext (fun w ↦ ?_) fun v' ↦ ?_⟩
-  · rw [fst_mul, InfiniteAdeleRing.mul_apply, placeIdempotent_fst_apply,
-      ite_eq_right Sum.inr_ne_inl, zero_mul, ← infiniteProj_apply w 0, map_zero]
-  · rw [snd_mul, FiniteAdeleRing.mul_apply, placeIdempotent_snd_apply, ite_mul, one_mul, zero_mul,
-      ← proj_apply v' 0, map_zero]
-    split_ifs with hv
-    · rwa [← Sum.inr_injective hv, ← proj_apply]
-    · rfl
+  · simp
+  · by_cases hv : v = v'
+    · subst hv
+      simpa using h
+    · simp [hv]
 
 variable (K)
 

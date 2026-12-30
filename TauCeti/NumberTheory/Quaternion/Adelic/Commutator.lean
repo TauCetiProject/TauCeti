@@ -13,7 +13,7 @@ import Mathlib.GroupTheory.Abelianization.Defs
 import Mathlib.Topology.Algebra.Group.ClosedSubgroup
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.Quaternion.Commutator
-import TauCeti.NumberTheory.NumberField.Global.Adeles.PlaceIdempotent
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Place.Idempotent
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.Topology.Algebra.Algebra.Idempotent.Cut
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -54,14 +54,16 @@ private theorem unitsMap_cut_mem_commutator {L : Type*} [Field L] [Algebra F L] 
   let a' : Lˣ := Units.map (algebraMap F L : F →* L) a
   let b' : Lˣ := Units.map (algebraMap F L : F →* L) b
   let f := map (algebraMap F 𝔸[F] a) 0 (algebraMap F 𝔸[F] b) (g : 𝔸[F] →+* L)
-    (a' := (a' : L)) (b' := 0) (c' := (b' : L)) (g.commutes a) (map_zero g) (g.commutes b)
+    (a' := (a' : L)) (b' := 0) (c' := (b' : L)) ((g.commutes a).trans (Units.coe_map ..).symm)
+    (map_zero g) ((g.commutes b).trans (Units.coe_map ..).symm)
   refine he.unitsMap_cut_mem_commutator f ((map_surjective_iff ..).mpr hg) (fun y hy ↦ ?_) ?_
   · simp only [QuaternionAlgebra.ext_iff, re_zero, imI_zero, imJ_zero, imK_zero, re_smul, imI_smul,
       imJ_smul, imK_smul, smul_eq_mul] at hy ⊢
     exact ⟨hker _ ((re_map ..).symm.trans hy.1), hker _ ((imI_map ..).symm.trans hy.2.1),
       hker _ ((imJ_map ..).symm.trans hy.2.2.1), hker _ ((imK_map ..).symm.trans hy.2.2.2)⟩
   · rw [← ker_units_map_normFormMonoidHom a' b', mem_ker_units_map_normFormMonoidHom_iff]
-    exact (normForm_map ..).trans ((congrArg g hx).trans (map_one g))
+    exact (congrArg _ (Units.coe_map (f : _ →* ℍ[L,(a' : L),(b' : L)]) x)).trans <|
+      (normForm_map ..).trans ((congrArg g hx).trans (map_one g))
 
 variable (a b : Fˣ)
   [TopologicalSpace ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]]

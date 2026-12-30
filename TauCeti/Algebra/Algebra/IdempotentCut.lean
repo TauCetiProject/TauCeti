@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Ring.Idempotent
 public import Mathlib.GroupTheory.Commutator.Basic
 public import TauCeti.Algebra.Ring.Hom
-import Mathlib.Tactic.Abel
+import Mathlib.GroupTheory.Congruence.Basic
 import Mathlib.Tactic.Module
 
 /-!
@@ -93,15 +93,19 @@ theorem unitsMap_cut_mem_commutator {B : Type*} [Ring B] (he : IsIdempotentElem 
       rw [← smul_sub]
       exact hker _ (by rw [map_sub, h, sub_self])
   -- Since the cut only depends on the image under `f`, it factors through a homomorphism `B →* A`.
-  let g : B →* A :=
-    { toFun := fun b ↦ he.cut (Function.surjInv hf b)
-      map_one' := (hcut (by simp [Function.surjInv_eq])).trans (map_one he.cut)
-      map_mul' := fun b c ↦ (hcut (by simp [Function.surjInv_eq])).trans (map_mul he.cut _ _) }
-  have hg : Units.map g (Units.map (f : A →* B) x) = Units.map he.cut x :=
-    Units.ext (hcut (Function.surjInv_eq hf _))
+  have hle : Con.ker (f : A →* B) ≤ Con.ker he.cut := fun _ _ h ↦ hcut h
+  let q := Con.quotientKerEquivOfSurjective (f : A →* B) hf
+  let g : B →* A := ((Con.ker (f : A →* B)).lift he.cut hle).comp q.symm.toMonoidHom
+  have hg : Units.map g (Units.map (f : A →* B) x) = Units.map he.cut x := Units.ext <| by
+    -- By definition `q` is the homomorphism `Con.kerLift` induced by `f`.
+    have hq : q.symm (f x) = ((x : A) : (Con.ker (f : A →* B)).Quotient) :=
+      q.symm_apply_eq.mpr (Con.kerLift_mk (x : A)).symm
+    rw [Units.coe_map, Units.coe_map, Units.coe_map, MonoidHom.coe_ofClass, MonoidHom.comp_apply,
+      MulEquiv.coe_toMonoidHom, hq, Con.lift_coe]
   rw [← hg]
   have := Subgroup.mem_map_of_mem (Units.map g) hx
   rw [map_commutator_eq] at this
+  rw [commutator_def]
   exact Subgroup.commutator_mono le_top le_top this
 
 /-- A ring homomorphism `f : A →+* B` that is semilinear over `φ : R →+* S` carries the cut along

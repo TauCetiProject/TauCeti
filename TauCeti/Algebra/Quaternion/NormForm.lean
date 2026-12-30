@@ -20,6 +20,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 -- `Mathlib.LinearAlgebra.QuadraticForm.Radical` is imported publicly for
 -- `QuadraticMap.Nondegenerate`.
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Complex
 import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
@@ -212,16 +213,15 @@ theorem _root_.TauCeti.QuaternionAlgebra.mem_ker_units_map_normFormMonoidHom_iff
     {x : ℍ[R,c₁,c₂,c₃]ˣ} :
     x ∈ (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom c₁ c₂ c₃)).ker ↔
       _root_.QuaternionAlgebra.normForm c₁ c₂ c₃ (x : ℍ[R,c₁,c₂,c₃]) = 1 := by
-  rw [MonoidHom.mem_ker, Units.ext_iff, Units.coe_map, Units.val_one,
-    _root_.QuaternionAlgebra.normFormMonoidHom_apply]
+  rw [Units.mem_ker_map, _root_.QuaternionAlgebra.normFormMonoidHom_apply]
 
 variable {c₁ c₂ c₃} in
 /-- **Hilbert's Theorem 90** for a quaternion `x` of norm one: there is a nonzero `y` with
-`star y * x = y`. For `x = 1` take `y = 1`, for `x = -1 ≠ 1` take `y = i - star i`, and `y = 1 + x`
-otherwise. -/
+`star y * x = y`. -/
 theorem _root_.TauCeti.QuaternionAlgebra.exists_star_mul_eq [Nontrivial R] {x : ℍ[R,c₁,c₂,c₃]}
     (hx : _root_.QuaternionAlgebra.normForm c₁ c₂ c₃ x = 1) :
     ∃ y, y ≠ 0 ∧ star y * x = y := by
+  -- Take `y = 1` for `x = 1`, `y = i - star i` for `x = -1 ≠ 1`, and `y = 1 + x` otherwise.
   rcases eq_or_ne x 1 with rfl | hx1
   · exact ⟨1, one_ne_zero, by simp⟩
   by_cases h : 1 + x = 0

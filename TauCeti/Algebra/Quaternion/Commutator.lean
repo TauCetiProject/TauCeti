@@ -16,16 +16,18 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Commutator
 /-!
 # Quaternions of reduced norm one are products of commutators
 
-Let `D` be a quaternion algebra over a field `K`. The reduced norm `Dˣ → Kˣ` is a homomorphism to a
-commutative group, so it kills commutators. This file proves the converse: a unit of reduced norm
-one is a product of commutators. Hence every homomorphism from `Dˣ` to a commutative group is
-determined by, and factors through, the reduced norm; in particular every one-dimensional
-representation of `Dˣ` is `χ ∘ Nrd` for a character `χ` of the group of reduced norms.
+Let `K` be a field in which `2` is invertible, let `a, b ∈ Kˣ` and let `D = ℍ[K,a,b]`. The reduced
+norm `Dˣ → Kˣ` is a homomorphism to a commutative group, so it kills commutators. This file proves
+the converse: a unit of reduced norm one is a product of commutators. Hence every homomorphism from
+`Dˣ` to a commutative group is determined by, and factors through, the reduced norm; in particular
+every one-dimensional representation of `Dˣ` is `χ ∘ Nrd` for a character `χ` of the group of
+reduced norms.
 
-If `D` is a division algebra, a unit `x` of reduced norm one is a single commutator. By Hilbert's
-Theorem 90 for the quadratic algebra `K[x]` it is `(star y)⁻¹ * y` for some `y`, and `star y` is
-conjugate to `y`. If `D` is split, the statement is that `SL₂(K)` is the commutator subgroup of
-`GL₂(K)`, which holds for every field with more than two elements.
+If `D` is a division algebra, a unit `x` of reduced norm one is a single commutator, and this needs
+no condition on the characteristic. By Hilbert's Theorem 90 for the quadratic algebra `K[x]` it is
+`(star y)⁻¹ * y` for some `y`, and `star y` is conjugate to `y`. If `D` is split, the statement is
+that `SL₂(K)` is the commutator subgroup of `GL₂(K)`, which holds for every field with more than two
+elements.
 
 ## Main results
 
@@ -68,13 +70,18 @@ theorem mem_commutatorSet_of_normForm_eq_one (hD : ∀ x : ℍ[K,c₁,c₂,c₃]
   · exact one_mem_commutatorSet _
   have : Nontrivial K := not_subsingleton_iff_nontrivial.mp fun _ ↦ hx1 (Subsingleton.elim _ _)
   obtain ⟨y, hy, hyx⟩ := exists_star_mul_eq hx
+  -- The `j`-square `c₃` is a unit, since `j` is.
+  have hc₃ : IsLeftRegular c₃ := by
+    have hj : IsUnit (⟨0, 0, 1, 0⟩ : ℍ[K,c₁,c₂,c₃]) := hD _ fun h ↦ by simpa using congrArg imJ h
+    rw [isUnit_iff_normForm_isUnit, normForm_apply_coordinates] at hj
+    exact (IsUnit.neg_iff c₃).mp (by simpa using hj) |>.isRegular.left
   -- `star y` is not central, since otherwise it would be `y` and `x` would be `1`.
-  have hc : star y ∉ Subring.center ℍ[K,c₁,c₂,c₃] := fun hc ↦ hx1 <| Units.ext <| by
-    rw [← star_eq_self_of_mem_center hc, star_star] at hyx
+  have hc : star y ∉ Subalgebra.center K ℍ[K,c₁,c₂,c₃] := fun hc ↦ hx1 <| Units.ext <| by
+    rw [← star_eq_self_of_mem_center hc₃ hc, star_star] at hyx
     exact mul_left_cancel₀ hy (hyx.trans (mul_one y).symm)
   obtain ⟨z, hz⟩ : ∃ z, star y * z - z * star y ≠ 0 := by
     by_contra! h
-    exact hc (Subring.mem_center_iff.mpr fun z ↦ (sub_eq_zero.mp (h z)).symm)
+    exact hc (Subalgebra.mem_center_iff.mpr fun z ↦ (sub_eq_zero.mp (h z)).symm)
   lift y to ℍ[K,c₁,c₂,c₃]ˣ using hD y hy
   -- The commutator `w` of `star y` with `z` conjugates `y` to `star y`.
   obtain ⟨w, hw⟩ := hD _ hz
@@ -105,7 +112,8 @@ theorem ker_units_map_normFormMonoidHom :
       Units.mapEquiv e.toMulEquiv
     have hx2 : E x ∈ commutator (Matrix.GeneralLinearGroup (Fin 2) K) := by
       rw [Matrix.GeneralLinearGroup.commutator_eq_ker_det (neg_ne_zero.mpr one_ne_zero) h2,
-        MonoidHom.mem_ker, Units.ext_iff]
+        MonoidHom.mem_ker, Units.ext_iff, Matrix.GeneralLinearGroup.val_det_apply, Units.val_one,
+        Units.coe_mapEquiv]
       exact (det_apply_eq_normForm_of_algEquiv_matrix e x).trans hx1
     rwa [← map_commutator_of_surjective (f := E.toMonoidHom) E.surjective, Subgroup.mem_map_equiv,
       E.symm_apply_apply] at hx2

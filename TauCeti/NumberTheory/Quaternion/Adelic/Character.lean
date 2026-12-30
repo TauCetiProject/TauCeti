@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.NumberField.HeckeLFunction
 public import TauCeti.Algebra.Quaternion.Map
 public import TauCeti.Algebra.Quaternion.NormForm
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Basic
 public import TauCeti.Topology.Algebra.Quaternion.ModuleTopology
 import Mathlib.Topology.Algebra.Group.OpenMapping
 import Mathlib.Topology.Algebra.Group.Units
@@ -142,11 +142,11 @@ theorem normIdeleClass_algebraMap (z : 𝔸[F]ˣ) :
   rw [Units.coe_map, normFormMonoidHom_apply, Units.val_pow_eq_pow_val]
   simp [normForm_apply_coordinates, algebraMap_eq]
 
-/-- Every idele class is the class of a reduced norm: multiply an idele by an element of `Fˣ` to
-make it positive at the real places. -/
+/-- Every idele class is the class of a reduced norm. -/
 theorem normIdeleClass_surjective : Function.Surjective (normIdeleClass a b) := by
   intro c
   obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective c
+  -- Multiplying the idele `u` by a suitable `t ∈ Fˣ` makes it positive at the real places.
   obtain ⟨t, ht⟩ := GlobalNumberFields.exists_unitEmbedding_mul_mem_ideleCongrOneSubgroup
     (GlobalNumberFields.narrowModulus F) u
   obtain ⟨x, hx⟩ := (mem_range_units_map_normFormMonoidHom_adeleRing_iff (a := a) (b := b)).mpr
@@ -162,7 +162,6 @@ theorem normIdeleClass_surjective : Function.Surjective (normIdeleClass a b) := 
 theorem isOpenQuotientMap_normIdeleClass : IsOpenQuotientMap (normIdeleClass a b) := by
   have := IsModuleTopology.isTopologicalRing 𝔸[F]
     ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]
-  have := sigmaCompactSpace_units (algebraMap F 𝔸[F] a) 0 (algebraMap F 𝔸[F] b)
   exact ⟨normIdeleClass_surjective a b, (normIdeleClass a b).continuous,
     (normIdeleClass a b).toMonoidHom.isOpenMap_of_sigmaCompact (normIdeleClass_surjective a b)
       (normIdeleClass a b).continuous⟩
@@ -180,8 +179,9 @@ theorem exists_eq_adelicUnitEmbedding_mul_of_normIdeleClass_eq_one
   have hpos := mem_range_units_map_normFormMonoidHom_adeleRing_iff.mp ⟨x, hc.symm⟩
   obtain ⟨γ, hγ⟩ := (mem_range_units_map_normFormMonoidHom_iff_forall_pos_of_isRamifiedAtReal
     (a := a) (b := b) (c := c)).mpr fun w hw ↦ by
-      rw [← Completion.extensionEmbeddingOfIsReal_algebraMap w.property]
-      exact hpos w hw
+      have h := hpos w hw
+      rwa [IdeleGroup.val_unitEmbedding_apply, ← AdeleRing.infiniteProj_apply, AlgHomClass.commutes,
+        Completion.extensionEmbeddingOfIsReal_algebraMap] at h
   refine ⟨γ, (adelicUnitEmbedding a b γ)⁻¹ * x, ?_, (mul_inv_cancel_left _ _).symm⟩
   rw [← mem_ker_units_map_normFormMonoidHom_iff, MonoidHom.mem_ker, map_mul, map_inv,
     units_map_normFormMonoidHom_adelicUnitEmbedding, hγ, hc, inv_mul_cancel]
@@ -199,8 +199,8 @@ theorem normIdeleClass_eq_one_iff {x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebr
   · rintro ⟨γ, y, hy, rfl⟩
     have hy' : normIdeleClass a b y = 1 := by
       rw [normIdeleClass_apply, MonoidHom.mem_ker.mp hy, QuotientGroup.mk_one]
-    exact (normIdeleClass a b).toMonoidHom.ker.mul_mem
-      (normIdeleClass_adelicUnitEmbedding a b γ) hy'
+    rw [map_mul, normIdeleClass_adelicUnitEmbedding, hy']
+    exact one_mul (1 : IdeleClassGroup (𝓞 F) F)
 
 variable {M : Type*} [CommMonoid M] [TopologicalSpace M] [T1Space M]
 
@@ -211,6 +211,7 @@ theorem ker_normIdeleClass_le_ker_iff
     {π : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ →ₜ* M} :
     (normIdeleClass a b).toMonoidHom.ker ≤ π.toMonoidHom.ker ↔
       ∀ γ, π (adelicUnitEmbedding a b γ) = 1 := by
+  -- Membership in the kernel of `π.toMonoidHom` is by definition the equation `π x = 1`.
   refine ⟨fun h γ ↦ h (normIdeleClass_adelicUnitEmbedding a b γ), fun h x hx ↦ ?_⟩
   obtain ⟨γ, y, hy, rfl⟩ := exists_eq_adelicUnitEmbedding_mul_of_normIdeleClass_eq_one a b hx
   refine (map_mul π _ _).trans ?_
@@ -234,14 +235,26 @@ theorem coe_ideleClassHomEquiv_apply (χ : IdeleClassGroup (𝓞 F) F →ₜ* M)
       χ.comp (normIdeleClass a b) :=
   ContinuousMonoidHom.homEquivOfIsQuotientMap_apply_coe ..
 
+/-- The homomorphism on the idele class group attached to `π` by the inverse of `ideleClassHomEquiv`
+takes the value `π x` at the idele class of the reduced norm of `x`. -/
+@[simp]
+theorem ideleClassHomEquiv_symm_apply_normIdeleClass
+    (π : {π : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ →ₜ* M //
+      ∀ γ, π (adelicUnitEmbedding a b γ) = 1})
+    (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ) :
+    (ideleClassHomEquiv a b).symm π (normIdeleClass a b x) = π.val x := by
+  have h := coe_ideleClassHomEquiv_apply a b ((ideleClassHomEquiv a b).symm π)
+  rw [Equiv.apply_symm_apply] at h
+  exact (DFunLike.congr_fun h x).symm
+
 variable {a b}
 
 /-- **The characters `χ ∘ Nrd`.** A continuous complex character of `ℍ[𝔸_F,a,b]ˣ` that is trivial on
 `ℍ[F,a,b]ˣ` is `χ ∘ Nrd` for a unique Hecke character `χ` of `F`. -/
 theorem existsUnique_heckeCharacter_comp_normIdeleClass
-    (π : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ →ₜ* ℂ)
+    (π : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ →ₜ* ℂˣ)
     (hπ : ∀ γ, π (adelicUnitEmbedding a b γ) = 1) :
-    ∃! χ : HeckeCharacter (𝓞 F) F, χ.comp (normIdeleClass a b) = π := by
+    ∃! χ : GlobalNumberFields.HeckeCharacter F, χ.comp (normIdeleClass a b) = π := by
   simpa [Subtype.ext_iff] using (ideleClassHomEquiv a b).bijective.existsUnique ⟨π, hπ⟩
 
 end TauCeti.QuaternionAlgebra

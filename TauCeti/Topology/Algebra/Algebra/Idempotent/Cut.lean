@@ -62,13 +62,15 @@ theorem mem_of_forall_unitsMap_cut_mem (he : OrthogonalIdempotents e) (h1 : HasS
   have : IsTopologicalAddGroup A := {}
   have hlim (y : A) :
       Tendsto (fun S : Finset ι ↦ (he.isIdempotentElem_sum (s := S)).cut y) atTop (𝓝 y) := by
-    have h : Tendsto (fun S : Finset ι ↦ ∑ i ∈ S, e i) atTop (𝓝 1) := h1
+    have h : Tendsto (fun S : Finset ι ↦ ∑ i ∈ S, e i) atTop (𝓝 1) := by
+      rwa [HasSum, SummationFilter.unconditional_filter] at h1
     have := (h.smul_const y).add ((tendsto_const_nhds (x := (1 : A))).sub (h.smul_const (1 : A)))
     simpa [sub_smul] using this
   have hxt : Tendsto (fun S : Finset ι ↦ Units.map (he.isIdempotentElem_sum (s := S)).cut x)
-      atTop (𝓝 x) :=
-    Units.isInducing_embedProduct.tendsto_nhds_iff.mpr <|
-      (hlim x).prodMk_nhds ((MulOpposite.continuous_op.tendsto _).comp (hlim ↑x⁻¹))
+      atTop (𝓝 x) := by
+    refine Units.isInducing_embedProduct.tendsto_nhds_iff.mpr ?_
+    simp only [Function.comp_def, Units.embedProduct_apply, Units.coe_map, Units.coe_map_inv]
+    exact (hlim x).prodMk_nhds ((MulOpposite.continuous_op.tendsto _).comp (hlim ↑x⁻¹))
   exact hH.mem_of_tendsto hxt (.of_forall hS)
 
 end OrthogonalIdempotents

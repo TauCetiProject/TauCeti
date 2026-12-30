@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Place
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Place.Basic
 public import TauCeti.NumberTheory.Quaternion.Ramification.Basic
-import TauCeti.Algebra.Quaternion.Definite
 import TauCeti.Algebra.Quaternion.Map
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 import TauCeti.NumberTheory.Quaternion.NormImage
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 import TauCeti.RingTheory.DedekindDomain.SelmerGroup
@@ -44,33 +42,7 @@ open _root_.QuaternionAlgebra
 
 namespace TauCeti.QuaternionAlgebra
 
-variable {F : Type*} [Field F]
-
-/-- At an infinite place, a unit that is positive if the place is real and ramified is a reduced
-norm. -/
-private theorem exists_normForm_eq_atInfinitePlace {a b : Fˣ} {w : InfinitePlace F}
-    (u : w.Completionˣ) (hu : ∀ hw : w.IsReal, IsRamifiedAtReal a b ⟨w, hw⟩ →
-      0 < Completion.extensionEmbeddingOfIsReal hw (u : w.Completion)) :
-    ∃ q, normForm (algebraMap F w.Completion (a : F)) 0 (algebraMap F w.Completion (b : F)) q =
-      u := by
-  refine (mem_range_units_map_normFormMonoidHom_iff _ _ _).mp ?_
-  rcases w.isReal_or_isComplex with hw | hw
-  · have he (c : F) : Completion.ringEquivRealOfIsReal hw (algebraMap F w.Completion c) =
-        embedding_of_isReal hw c :=
-      (Completion.ringEquivRealOfIsReal_apply ..).trans
-        (Completion.extensionEmbeddingOfIsReal_algebraMap hw c)
-    rw [← comap_range_units_map_normFormMonoidHom _ _ _ (Completion.ringEquivRealOfIsReal hw)
-      (he _) (map_zero _) (he _), Subgroup.mem_comap]
-    by_cases hr : IsRamifiedAtReal a b ⟨w, hw⟩
-    · rw [range_units_map_normFormMonoidHom_atRealPlace_eq_posSubgroup hr, Units.mem_posSubgroup]
-      exact hu hw hr
-    · rw [range_units_map_normFormMonoidHom_atRealPlace_eq_top hr]
-      exact Subgroup.mem_top _
-  · rw [← comap_range_units_map_normFormMonoidHom _ _ _ (Completion.ringEquivComplexOfIsComplex hw)
-      rfl (map_zero _) rfl, range_units_map_normFormMonoidHom_eq_top_of_isAlgClosed]
-    exact Subgroup.mem_top _
-
-variable [NumberField F]
+variable {F : Type*} [Field F] [NumberField F]
 
 /-- At a finite place every unit is a reduced norm, and of an integral quaternion if `2`, `a` and
 the unit itself have valuation `1`. -/
@@ -114,8 +86,8 @@ theorem range_units_map_normFormMonoidHom_finiteAdeleRing_eq_top (a b : Fˣ) :
   let u' (v : HeightOneSpectrum (𝓞 F)) : (v.adicCompletion F)ˣ :=
     Units.map (FiniteAdeleRing.proj F v : FiniteAdeleRing (𝓞 F) F →* v.adicCompletion F) u
   have hu' (v : HeightOneSpectrum (𝓞 F)) :
-      (u' v : v.adicCompletion F) = (u : FiniteAdeleRing (𝓞 F) F) v :=
-    FiniteAdeleRing.proj_apply v _
+      (u' v : v.adicCompletion F) = (u : FiniteAdeleRing (𝓞 F) F) v := by
+    rw [Units.coe_map, MonoidHom.coe_ofClass, FiniteAdeleRing.proj_apply]
   choose q hq hint using fun v ↦ exists_normForm_eq_atFinitePlace a b v (u' v)
   have hev (c : Fˣ) : ∀ᶠ v : HeightOneSpectrum (𝓞 F) in cofinite,
       Valued.v (algebraMap F (v.adicCompletion F) (c : F)) = 1 := by
@@ -126,17 +98,16 @@ theorem range_units_map_normFormMonoidHom_finiteAdeleRing_eq_top (a b : Fˣ) :
   have H := ((hev (Units.mk0 2 two_ne_zero)).and ((hev a).and
     (FiniteAdeleRing.eventually_valued_coe_units_apply_eq_one u))).mono
       fun v h ↦ hint v h.1 h.2.1 ((congrArg Valued.v (hu' v)).trans h.2.2)
+  -- A finite adele is by definition a family of local elements, almost all of them integral.
   refine ⟨⟨⟨fun v ↦ (q v).re, H.mono fun _ h ↦ h.1⟩, ⟨fun v ↦ (q v).imI, H.mono fun _ h ↦ h.2.1⟩,
     ⟨fun v ↦ (q v).imJ, H.mono fun _ h ↦ h.2.2.1⟩,
     ⟨fun v ↦ (q v).imK, H.mono fun _ h ↦ h.2.2.2⟩⟩, FiniteAdeleRing.ext _ fun v ↦ ?_⟩
   rw [← hu', ← hq v, ← FiniteAdeleRing.proj_apply]
-  let f : FiniteAdeleRing (𝓞 F) F →+* v.adicCompletion F := FiniteAdeleRing.proj F v
-  have hf (c : F) : f (algebraMap F _ c) = algebraMap F _ c :=
-    AlgHomClass.commutes (FiniteAdeleRing.proj F v) c
-  have hfa (t : FiniteAdeleRing (𝓞 F) F) : f t = t v := FiniteAdeleRing.proj_apply v t
-  refine (normForm_map _ _ _ f (hf a) (map_zero _) (hf b) _).symm.trans (congrArg _ ?_)
-  exact QuaternionAlgebra.ext ((re_map ..).trans (hfa _)) ((imI_map ..).trans (hfa _))
-    ((imJ_map ..).trans (hfa _)) ((imK_map ..).trans (hfa _))
+  let f := FiniteAdeleRing.proj F v
+  have hf (t : FiniteAdeleRing (𝓞 F) F) : f t = t v := FiniteAdeleRing.proj_apply v t
+  exact (normForm_eq_of_map_coordinates (f : FiniteAdeleRing (𝓞 F) F →+* v.adicCompletion F)
+    (AlgHomClass.commutes f _) (map_zero f) (AlgHomClass.commutes f _)
+    (hf _) (hf _) (hf _) (hf _)).symm
 
 /-- **The adelic norm theorem for quaternion algebras.** An idele `u` of a number field `F` is the
 reduced norm of a unit of `ℍ[𝔸_F,a,b]` if and only if it is positive at every real place at which
@@ -146,39 +117,41 @@ theorem mem_range_units_map_normFormMonoidHom_adeleRing_iff {a b : Fˣ} {u : �
         (algebraMap F 𝔸[F] (b : F)))).range ↔
       ∀ w : {w : InfinitePlace F // w.IsReal}, IsRamifiedAtReal a b w →
         0 < Completion.extensionEmbeddingOfIsReal w.property ((u : 𝔸[F]).1 w) := by
-  let f (w : InfinitePlace F) : 𝔸[F] →+* w.Completion := AdeleRing.infiniteProj F w
-  have hf (w : InfinitePlace F) (c : F) : f w (algebraMap F 𝔸[F] c) = algebraMap F w.Completion c :=
-    AlgHomClass.commutes (AdeleRing.infiniteProj F w) c
-  have hfa (w : InfinitePlace F) (t : 𝔸[F]) : f w t = t.1 w := AdeleRing.infiniteProj_apply w t
+  let f (w : InfinitePlace F) : 𝔸[F] →ₐ[F] w.Completion := (AdeleRing.infiniteProj F w).toAlgHom
+  have hf (w : InfinitePlace F) (t : 𝔸[F]) : f w t = t.1 w := AdeleRing.infiniteProj_apply w t
   refine ⟨?_, fun h ↦ (mem_range_units_map_normFormMonoidHom_iff _ _ _).mpr ?_⟩
-  · rintro ⟨x, rfl⟩ w hw
-    -- Read the unit `x` at the place `w`, where the norm form is positive definite.
-    let y := Units.map (map _ _ _ (f w) (hf w a) (map_zero _) (hf w b)).toMonoidHom x
-    obtain ⟨ha, hb⟩ := isRamifiedAtReal_iff.mp hw
-    have := map_normForm_pos_of_neg (Completion.extensionEmbeddingOfIsReal w.property)
-      (by rwa [Completion.extensionEmbeddingOfIsReal_algebraMap])
-      (by rwa [Completion.extensionEmbeddingOfIsReal_algebraMap]) y.ne_zero
-    rw [← hfa, Units.coe_map, normFormMonoidHom_apply]
-    exact normForm_map _ _ _ (f w) (hf w a) (map_zero _) (hf w b) _ ▸ this
-  · choose q hq using fun w : InfinitePlace F ↦ exists_normForm_eq_atInfinitePlace
-      (Units.map (f w : 𝔸[F] →* w.Completion) u) fun hw hr ↦ by
-        rw [Units.coe_map, MonoidHom.coe_ofClass, hfa]
-        exact h ⟨w, hw⟩ hr
-    let s' : 𝔸[F] →A[F] FiniteAdeleRing (𝓞 F) F := ContinuousAlgHom.snd F (InfiniteAdeleRing F) _
-    let s : 𝔸[F] →+* FiniteAdeleRing (𝓞 F) F := s'
-    have hsF (c : F) : s (algebraMap F 𝔸[F] c) = algebraMap F _ c := AlgHomClass.commutes s' c
-    have hs (t : 𝔸[F]) : s t = t.2 :=
-      congrFun (ContinuousAlgHom.coe_snd' (R := F)) t
+  · rintro ⟨x, hx⟩ w hw
+    -- The component at `w` of the norm of `x` is the norm of the image of `x` over `F_w`.
+    have h := mem_range_units_map_normFormMonoidHom_atInfinitePlace_iff
+      (u := Units.map (f w : 𝔸[F] →* (w : InfinitePlace F).Completion) u).mp
+      ⟨Units.map (map _ _ _ (f w : 𝔸[F] →+* (w : InfinitePlace F).Completion)
+        ((f w).commutes a) (map_zero _) ((f w).commutes b) : _ →* _) x, Units.ext <| by
+          simp only [← hx, Units.coe_map, MonoidHom.coe_ofClass, normFormMonoidHom_apply]
+          exact normForm_map ..⟩ w.property hw
+    rwa [Units.coe_map, MonoidHom.coe_ofClass, hf] at h
+  · choose q hq using fun w : InfinitePlace F ↦
+      (mem_range_units_map_normFormMonoidHom_iff _ _ _).mp <|
+        mem_range_units_map_normFormMonoidHom_atInfinitePlace_iff (a := a) (b := b)
+          (u := Units.map (f w : 𝔸[F] →* w.Completion) u).mpr fun hw hr ↦ by
+            rw [Units.coe_map, MonoidHom.coe_ofClass, hf]
+            exact h ⟨w, hw⟩ hr
+    simp only [Units.coe_map, MonoidHom.coe_ofClass] at hq
+    let s : 𝔸[F] →ₐ[F] FiniteAdeleRing (𝓞 F) F :=
+      (ContinuousAlgHom.snd F (InfiniteAdeleRing F) (FiniteAdeleRing (𝓞 F) F)).toAlgHom
+    have hs (t : 𝔸[F]) : s t = t.2 := congrFun (ContinuousAlgHom.coe_snd' (R := F)) t
     obtain ⟨r, hr⟩ := (mem_range_units_map_normFormMonoidHom_iff _ _ _).mp
       (range_units_map_normFormMonoidHom_finiteAdeleRing_eq_top a b ▸ Subgroup.mem_top
         (Units.map (s : 𝔸[F] →* FiniteAdeleRing (𝓞 F) F) u))
+    rw [Units.coe_map, MonoidHom.coe_ofClass] at hr
+    -- An adele is by definition a pair of an infinite adele, which is a family of elements of the
+    -- completions, and a finite adele.
     refine ⟨⟨(fun w ↦ (q w).re, r.re), (fun w ↦ (q w).imI, r.imI), (fun w ↦ (q w).imJ, r.imJ),
       (fun w ↦ (q w).imK, r.imK)⟩, AdeleRing.ext (fun w ↦ ?_) (DFunLike.congr_fun ?_)⟩
-    · rw [← hfa, ← hfa]
-      exact (normForm_map _ _ _ (f w) (hf w a) (map_zero _) (hf w b) _).symm.trans <|
-        (congrArg _ (by ext1 <;> simp [hfa])).trans (hq w)
+    · rw [← hf, ← hf]
+      exact (normForm_eq_of_map_coordinates (f w : 𝔸[F] →+* w.Completion) ((f w).commutes a)
+        (map_zero _) ((f w).commutes b) (hf w _) (hf w _) (hf w _) (hf w _)).symm.trans (hq w)
     · rw [← hs, ← hs]
-      exact (normForm_map _ _ _ s (hsF a) (map_zero _) (hsF b) _).symm.trans <|
-        (congrArg _ (by ext1 <;> simp [hs])).trans hr
+      exact (normForm_eq_of_map_coordinates (s : 𝔸[F] →+* FiniteAdeleRing (𝓞 F) F) (s.commutes a)
+        (map_zero _) (s.commutes b) (hs _) (hs _) (hs _) (hs _)).symm.trans hr
 
 end TauCeti.QuaternionAlgebra
