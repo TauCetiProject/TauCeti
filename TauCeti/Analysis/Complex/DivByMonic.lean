@@ -228,7 +228,8 @@ private theorem iterate_partialDeriv_listRem (hf : Differentiable ℂ f) (l : Li
     have hzero : (partialDeriv i)^[l.length + 1] (listRem i (partialDslope i f ζ) l) = 0 := by
       rw [iterate_succ_apply', ih hg, partialDeriv_zero_fun]
     rw [List.length_cons, hsplit,
-      iterate_partialDeriv_add (differentiable_comp_update_const i ζ hf.differentiableOn) (by fun_prop),
+      iterate_partialDeriv_add (differentiable_comp_update_const i ζ hf.differentiableOn)
+        (by fun_prop),
       hconst, iterate_partialDeriv_sub_smul_self hh, ih hg, hzero]
     ext z
     simp

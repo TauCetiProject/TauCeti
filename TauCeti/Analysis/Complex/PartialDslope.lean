@@ -281,7 +281,8 @@ theorem iterate_partialDeriv_partialDslope_eq_zero (hf : Differentiable ℂ f) {
   rw [Pi.zero_apply, ← hline]
   simp only [partialDslope_update]
   refine congrFun
-    (Differentiable.iteratedDeriv_dslope_eq_zero (differentiable_comp_update z i hf.differentiableOn)
+    (Differentiable.iteratedDeriv_dslope_eq_zero
+      (differentiable_comp_update z i hf.differentiableOn)
       ?_ ζ) (z i)
   rw [iteratedDeriv_comp_update hf, he]
   funext _
