@@ -44,7 +44,7 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
 variable [IsDomain R] [TauCeti.IsPruferDomain R]
 
-variable {K : Type*} [CommRing K] [Algebra R K] [FaithfulSMul R K]
+variable {K : Type*} [CommSemiring K] [Algebra R K] [FaithfulSMul R K]
   (p : Submonoid R) [IsLocalization p K]
 
 include p in
@@ -61,7 +61,7 @@ variable [Module.Finite R M]
 
 /-- A form on a finite module over a Prüfer domain admits a Lagrangian exactly
 when its extension to an injective localization does, including in characteristic two. -/
-theorem exists_isLagrangian_baseChange_iff (K : Type*) [CommRing K] [Algebra R K]
+theorem exists_isLagrangian_baseChange_iff (K : Type*) [CommSemiring K] [Algebra R K]
     [FaithfulSMul R K] (p : Submonoid R) [IsLocalization p K] (B : LinearMap.BilinForm R M) :
     (∃ V, (B.baseChange K).IsLagrangian V) ↔ ∃ L, B.IsLagrangian L := by
   constructor
