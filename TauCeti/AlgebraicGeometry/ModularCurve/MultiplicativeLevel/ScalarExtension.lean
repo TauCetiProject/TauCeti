@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Representable
+public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Diamond
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Universal.Basic
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.WeakArithmeticForm
 import Mathlib.RingTheory.Flat.IsBaseChange
@@ -46,6 +47,8 @@ The last four assume that `N` is invertible in `K`.
 * `TauCeti.MuMarkedWeierstrassCurve.IsUniversal.mem_range_eval_iff`: forms as functions on the
   universal marked curve.
 * `TauCeti.weakArithmeticForms.extendScalars`: extension of scalars, as a semilinear map.
+* `TauCeti.weakArithmeticForms.weakArithmeticDiamond_extendScalars`: the diamond operators commute
+  with extension of scalars.
 * `TauCeti.weakArithmeticForms.baseChangeEquiv`: the isomorphism `K' ⊗ M(N, K) ≃ M(N, K')`, if `K'`
   is flat over `K`.
 * `TauCeti.weakArithmeticForms.extendScalars_injective`: `M(N, K) → M(N, K')` is injective if
@@ -256,6 +259,14 @@ theorem extendScalars_extendScalars (K'' : Type u) [CommRing K''] [Algebra K K''
   Subtype.ext <| by
     rw [coe_extendScalars, coe_extendScalars, coe_extendScalars,
       (mem_weakArithmeticForms.mp f.property).extendScalarsRule_extendScalarsRule K' K'']
+
+/-- The diamond operators commute with extension of scalars. -/
+@[simp]
+theorem weakArithmeticDiamond_extendScalars (d : (ZMod N)ˣ) (f : weakArithmeticForms K N k) :
+    weakArithmeticDiamond K' N k d (extendScalars K' k f) =
+      extendScalars K' k (weakArithmeticDiamond K N k d f) := by
+  ext A X
+  simp
 
 /-- If `N` is invertible in `K`, extension of scalars of weak arithmetic modular forms along an
 injective map `K → K'` is injective. -/

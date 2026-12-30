@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TrivialBaseChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Kernel
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Degree
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Separability
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Torsion
@@ -42,6 +44,10 @@ particular an isogeny of degree `n` with cyclic kernel exists over `K` exactly w
   degree, the kernel on points of its base change is the image of the kernel on points.
 * `TauCeti.Isogeny.isAddCyclic_ker_map_iff`: the kernel of the base change of such an isogeny is
   cyclic exactly when the kernel of the isogeny is.
+* `WeierstrassCurve.Affine.Point.torsionBy_le_range_mapAlongHom`: if a curve over `F` has `n²`
+  points over `F` of order dividing `n`, its points over `K` of order dividing `n` come from `F`.
+* `WeierstrassCurve.Affine.Point.le_range_mapAlongBaseChangeSelfHom_of_natCard_torsionBy`: hence
+  the subgroups of order `n` consist of points over `F`.
 * `TauCeti.Isogeny.ker_pointMapHom_le_range_mapAlongHom`,
   `TauCeti.Isogeny.card_ker_eq_degree_of_natCard_torsionBy`: if a curve over `F` has `n²` points
   over `F` of order dividing `n`, the kernel of an isogeny of degree `n` over `K` out of it consists
@@ -62,6 +68,37 @@ particular an isogeny of degree `n` with cyclic kernel exists over `K` exactly w
 public section
 
 open WeierstrassCurve WeierstrassCurve.Affine
+
+/-- **If `W` has `n²` points over `F` of order dividing `n`, then all points over `K` of order
+dividing `n` come from `F`.** Over a separably closed field `WeierstrassCurve.natCard_torsionBy`
+gives the hypothesis for `n` invertible. -/
+theorem WeierstrassCurve.Affine.Point.torsionBy_le_range_mapAlongHom {F K : Type*} [Field F]
+    [Field K] [DecidableEq F] [DecidableEq K] (f : F →+* K) (W : WeierstrassCurve F) [W.IsElliptic]
+    {n : ℤ} (hn : n ≠ 0)
+    (hW : Nat.card (AddSubgroup.torsionBy W.toAffine.Point n) = n.natAbs ^ 2) :
+    AddSubgroup.torsionBy (W.map f).toAffine.Point n ≤
+      (mapAlongHom (W := W) f f.injective).range := by
+  intro P hP
+  obtain ⟨Q, hQ⟩ := (W.torsionMapAlong_bijective_of_natCard f
+    (W.intCast_ne_zero_of_natCard_torsionBy_eq hn hW) hW).2 ⟨P, hP⟩
+  exact ⟨Q, by simpa using congrArg Subtype.val hQ⟩
+
+/-- **If `W` has `n²` points over `F` of order dividing `n`, then every subgroup of order `n` of the
+points over `K` consists of points over `F`**, for the points of the trivial base changes. -/
+theorem WeierstrassCurve.Affine.Point.le_range_mapAlongBaseChangeSelfHom_of_natCard_torsionBy
+    {F K : Type*} [Field F] [Field K] [DecidableEq F] [DecidableEq K] (f : F →+* K)
+    (W : WeierstrassCurve F) [W.IsElliptic] {Ψ : AddSubgroup ((W.map f)⁄K).toAffine.Point}
+    [Finite Ψ]
+    (hW : Nat.card (AddSubgroup.torsionBy W.toAffine.Point (Nat.card Ψ : ℤ)) = Nat.card Ψ ^ 2) :
+    Ψ ≤ (mapAlongBaseChangeSelfHom f W).range := by
+  intro P hP
+  obtain ⟨P, rfl⟩ := (equivBaseChangeSelf (W.map f).toAffine).surjective P
+  have h := AddSubgroup.le_torsionBy_natCard hP
+  rw [AddSubgroup.torsionBy.nsmul_iff, ← map_nsmul, AddEquiv.map_eq_zero_iff,
+    ← AddSubgroup.torsionBy.nsmul_iff] at h
+  rw [range_mapAlongBaseChangeSelfHom]
+  exact AddSubgroup.mem_map_of_mem _
+    (torsionBy_le_range_mapAlongHom f W (mod_cast Nat.card_pos.ne') (by simpa using hW) h)
 
 namespace TauCeti.Isogeny
 
@@ -101,12 +138,9 @@ field `WeierstrassCurve.natCard_torsionBy` gives the hypothesis for `n` invertib
 theorem ker_pointMapHom_le_range_mapAlongHom (f : F →+* K) {V : Affine K} [V.IsElliptic]
     (ψ : Isogeny (W₁.map f) V)
     (hW₁ : Nat.card (AddSubgroup.torsionBy W₁.Point (ψ.degree : ℤ)) = ψ.degree ^ 2) :
-    (Hom.ofIsogeny ψ).pointMapHom.ker ≤ (Point.mapAlongHom (W := W₁) f f.injective).range := by
-  intro P hP
-  obtain ⟨Q, hQ⟩ := (WeierstrassCurve.torsionMapAlong_bijective_of_natCard W₁ f (N := ψ.degree)
-    (WeierstrassCurve.intCast_ne_zero_of_natCard_torsionBy_eq W₁ (mod_cast ψ.degree_ne_zero) hW₁)
-    hW₁).2 (ψ.kerToTorsion ⟨P, hP⟩)
-  exact ⟨Q, by simpa using congrArg Subtype.val hQ⟩
+    (Hom.ofIsogeny ψ).pointMapHom.ker ≤ (Point.mapAlongHom (W := W₁) f f.injective).range :=
+  fun _ hP ↦ Point.torsionBy_le_range_mapAlongHom f W₁ (mod_cast ψ.degree_ne_zero) hW₁
+    (AddSubgroup.torsionBy.nsmul_iff.mpr (ψ.nsmul_eq_zero_of_mem_ker_pointMapHom hP))
 
 omit [W₂.IsElliptic] in
 /-- If a curve over `F` has `n²` points over `F` of order dividing `n`, then an isogeny over `K` of
