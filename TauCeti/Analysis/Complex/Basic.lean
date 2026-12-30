@@ -115,9 +115,7 @@ The canonical embedding of an `RCLike` field into `ℂ` is bundled as
 `TauCeti.toComplexStarAlgHom`, so real star-algebra constructions can be transported to `ℂ`.
 
 Dividing by a natural number does not increase the norm, so `‖(a z + b) / M‖ ≤ ‖a‖ C + ‖b‖`
-whenever `‖z‖ ≤ C` (`Complex.norm_mul_add_div_natCast_le`). If `s + β` vanishes for no natural
-number `s ≥ 1`, then `‖s + β‖ ≥ c s` for some `c > 0` and all `s ≥ 1`
-(`Complex.exists_pos_mul_le_norm_natCast_add`).
+whenever `‖z‖ ≤ C` (`Complex.norm_mul_add_div_natCast_le`).
 
 The imaginary parts of a point in a ball of radius `r` around `z` have absolute value greater
 than `|z.im| - r` (`Complex.abs_im_sub_lt_abs_im_of_mem_ball`).
@@ -908,32 +906,6 @@ theorem isClosed_range_natCast : IsClosed (Set.range ((↑) : ℕ → ℂ)) := b
 theorem neg_ofReal_add_mul_I (x y : ℝ) :
     -((x : ℂ) + (y : ℂ) * I) = ((-x : ℝ) : ℂ) + ((-y : ℝ) : ℂ) * I := by
   rw [ofReal_neg, ofReal_neg, neg_add, neg_mul]
-
-/-- If `s + β` never vanishes for natural numbers `s ≥ 1`, then `‖s + β‖` is bounded below by a
-positive multiple of `s` for all `s ≥ 1`. -/
-theorem exists_pos_mul_le_norm_natCast_add {β : ℂ} (hβ : ∀ s : ℕ, 1 ≤ s → (s : ℂ) + β ≠ 0) :
-    ∃ c > 0, ∀ s : ℕ, 1 ≤ s → c * s ≤ ‖(s : ℂ) + β‖ := by
-  -- beyond `N` the bound `c = 1/2` holds; below it, take the least ratio `‖s + β‖ / s`
-  set N := ⌈2 * ‖β‖⌉₊ + 1
-  obtain ⟨s₀, hs₀, hmin⟩ := (Finset.Icc 1 N).exists_min_image (fun s : ℕ ↦ ‖(s : ℂ) + β‖ / s)
-    ⟨1, Finset.mem_Icc.2 ⟨le_rfl, by omega⟩⟩
-  have hs₀1 : (0 : ℝ) < s₀ := by exact_mod_cast (Finset.mem_Icc.1 hs₀).1
-  have hpos : 0 < ‖(s₀ : ℂ) + β‖ / s₀ :=
-    div_pos (norm_pos_iff.2 (hβ s₀ (Finset.mem_Icc.1 hs₀).1)) hs₀1
-  refine ⟨min (1 / 2) (‖(s₀ : ℂ) + β‖ / s₀), lt_min (by norm_num) hpos, fun s hs ↦ ?_⟩
-  have hs' : (0 : ℝ) < s := by exact_mod_cast hs
-  by_cases hsN : s ≤ N
-  · calc min (1 / 2) (‖(s₀ : ℂ) + β‖ / s₀) * s ≤ (‖(s : ℂ) + β‖ / s) * s := by
-          gcongr
-          exact (min_le_right _ _).trans (hmin s (Finset.mem_Icc.2 ⟨hs, hsN⟩))
-      _ = ‖(s : ℂ) + β‖ := div_mul_cancel₀ _ hs'.ne'
-  · have hceil : 2 * ‖β‖ ≤ s := (Nat.le_ceil _).trans (by exact_mod_cast (by omega : _ ≤ s))
-    have htri : (s : ℝ) ≤ ‖(s : ℂ) + β‖ + ‖β‖ := by
-      simpa using norm_sub_le ((s : ℂ) + β) β
-    calc min (1 / 2) (‖(s₀ : ℂ) + β‖ / s₀) * s ≤ 1 / 2 * s := by
-          gcongr
-          exact min_le_left _ _
-      _ ≤ ‖(s : ℂ) + β‖ := by linarith
 
 /-- The real coordinates `equivRealProdCLM` do not increase distances, so they map the disc of
 radius `r` about `equivRealProdCLM.symm z₀` into the square `B_r(z₀)` of `ℝ × ℝ`. -/
