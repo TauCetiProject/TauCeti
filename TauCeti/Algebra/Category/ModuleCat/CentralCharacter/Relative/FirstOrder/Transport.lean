@@ -66,24 +66,6 @@ universe w' w v u v₀ u₀ v₁ u₁ u₂
 
 namespace TauCeti
 
-section Flat
-
-variable {k : Type w} [CommRing k] {Λ : Type v} [Ring Λ] [Algebra k Λ] [TopologicalSpace Λ]
-  {R : Type*} [CommRing R] [Algebra k R] {χ χ' : Subalgebra.center k Λ →ₐ[k] R}
-
-/-- An `R`-linear equivalence between strict character fibers over `R` preserves flatness to first
-order. -/
-theorem IsFlatToFirstOrder.obj_of_isEquivalence {e : R} {he : e * e = 0}
-    (F : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory ⥤
-      (relativeDiscreteCentralCharacterModules.{u} χ').FullSubcategory)
-    [F.IsEquivalence] [F.Linear R]
-    {M : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory}
-    (hM : IsFlatToFirstOrder he M.obj) : IsFlatToFirstOrder he (F.obj M).obj :=
-  (((isFlatToFirstOrder_map_iff he (relativeDiscreteCentralCharacterModules.{u} χ).ι).1 hM).map
-    F).map (relativeDiscreteCentralCharacterModules.{u} χ').ι
-
-end Flat
-
 /-- Pasting of two composites conjugated by isomorphisms. -/
 private theorem comp_eq_comp_comp_of_iso {C : Type*} [Category* C] {X X' Y Y' Z Z' W W' : C}
     {c : X ⟶ Y} {c' : X' ⟶ Y'} {b : X ⟶ X'} {b' : Y ⟶ Y'} (hc : c ≫ b' = b ≫ c') (β : Z ≅ Z')
@@ -125,7 +107,8 @@ theorem isFlatToFirstOrder_transport_obj_obj [hL : L.IsLinear fun R ↦ F.obj R]
     (L.lift R).transport g
   have : E.IsEquivalence := (L.lift R).isEquivalence_transport g
   have : E.Linear (F.obj R) := (hL.isLinear_lift R).linear_transport g
-  hM.obj_of_isEquivalence E
+  (((isFlatToFirstOrder_map_iff he (relativeDiscreteCentralCharacterModules.{u} (χ R p)).ι).1
+    hM).map E).map (relativeDiscreteCentralCharacterModules.{u} (χ R p')).ι
 
 variable (h : (Γ.map f).toFunctor.obj p = q) (h' : (Γ.map f).toFunctor.obj p' = q) (g : p ⟶ p')
   (hg : (Γ.map f).toFunctor.map g ≫ eqToHom h' = eqToHom h)

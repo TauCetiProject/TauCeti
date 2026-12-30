@@ -150,31 +150,33 @@ vanishes. -/
 theorem mem_range_mapExtAddHom_iff_centralVariation_eq_zero
     [HasExt.{w'} (discreteCentralCharacterModules.{v} χ).FullSubcategory]
     {M N : (discreteCentralCharacterModules.{v} χ).FullSubcategory}
-    (hM : centralCharacterModules χ M.obj) (hN : centralCharacterModules χ N.obj)
     {x : Ext.{w}
       ((ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules χ)).obj M)
       ((ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules χ)).obj N) 1} :
     x ∈ ((ObjectProperty.ιOfLE
         (discreteCentralCharacterModules_le_discreteModules χ)).mapExtAddHom M N 1).range ↔
-      ∀ z, centralVariation hM hN z x = 0 := by
+      ∀ z, centralVariation
+        (discreteCentralCharacterModules_le_centralCharacterModules χ _ M.property)
+        (discreteCentralCharacterModules_le_centralCharacterModules χ _ N.property) z x = 0 := by
   let F := ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules.{v} χ)
   constructor
   · rintro ⟨y, rfl⟩
     obtain ⟨E, f, g, hfg, hS, rfl⟩ := y.exists_extClass_eq
     rw [Functor.mapExtAddHom_apply, Ext.mapExactFunctor_extClass]
-    exact (forall_centralVariation_extClass_eq_zero_iff (hS.map_of_exact F) hM hN).2
-      ((discreteCentralCharacterModules_iff χ _).1 E.property).2
+    exact (forall_centralVariation_extClass_eq_zero_iff (hS.map_of_exact F) _ _).2
+      (discreteCentralCharacterModules_le_centralCharacterModules χ _ E.property)
   · intro h
     obtain ⟨E, f, g, hfg, hS, rfl⟩ := x.exists_extClass_eq
-    have hE := (forall_centralVariation_extClass_eq_zero_iff hS hM hN).1 h
+    have hE := (forall_centralVariation_extClass_eq_zero_iff hS _ _).1 h
     let E' : (discreteCentralCharacterModules.{v} χ).FullSubcategory :=
       ⟨E.obj, (discreteCentralCharacterModules_iff χ _).2 ⟨E.property, hE⟩⟩
     let S : ShortComplex (discreteCentralCharacterModules.{v} χ).FullSubcategory :=
       .mk (X₁ := N) (X₂ := E') (X₃ := M) (ObjectProperty.homMk f.hom) (ObjectProperty.homMk g.hom)
         (InducedCategory.hom_ext (congrArg (·.hom) hfg))
     have hS' : S.ShortExact := ShortExact.reflects_shortExact_of_faithful F hS
-    refine ⟨hS'.extClass, ?_⟩
-    rw [Functor.mapExtAddHom_apply, Ext.mapExactFunctor_extClass]
+    -- `F` keeps the underlying modules and maps, so `S.map F` is the given complex by definition.
+    have hF : (hS'.map_of_exact F).extClass = hS.extClass := rfl
+    exact ⟨hS'.extClass, by rw [Functor.mapExtAddHom_apply, Ext.mapExactFunctor_extClass, hF]⟩
 
 /-- Two extension classes of discrete modules with central character `χ` differ by the class of an
 extension with central character `χ` exactly when they have the same variation of the central
@@ -182,14 +184,18 @@ character. -/
 theorem sub_mem_range_mapExtAddHom_iff_centralVariation_eq
     [HasExt.{w'} (discreteCentralCharacterModules.{v} χ).FullSubcategory]
     {M N : (discreteCentralCharacterModules.{v} χ).FullSubcategory}
-    (hM : centralCharacterModules χ M.obj) (hN : centralCharacterModules χ N.obj)
     {x y : Ext.{w}
       ((ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules χ)).obj M)
       ((ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules χ)).obj N) 1} :
     x - y ∈ ((ObjectProperty.ιOfLE
         (discreteCentralCharacterModules_le_discreteModules χ)).mapExtAddHom M N 1).range ↔
-      ∀ z, centralVariation hM hN z x = centralVariation hM hN z y := by
-  simp only [mem_range_mapExtAddHom_iff_centralVariation_eq_zero hM hN, map_sub, sub_eq_zero]
+      ∀ z, centralVariation
+          (discreteCentralCharacterModules_le_centralCharacterModules χ _ M.property)
+          (discreteCentralCharacterModules_le_centralCharacterModules χ _ N.property) z x =
+        centralVariation
+          (discreteCentralCharacterModules_le_centralCharacterModules χ _ M.property)
+          (discreteCentralCharacterModules_le_centralCharacterModules χ _ N.property) z y := by
+  simp only [mem_range_mapExtAddHom_iff_centralVariation_eq_zero, map_sub, sub_eq_zero]
 
 end Variation
 

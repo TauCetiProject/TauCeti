@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Ext
 public import TauCeti.Algebra.Category.ModuleCat.FirstOrderFamily.DerivationClass
+public import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.Algebra.Category.ModuleCat.FullSubcategory
 import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.BaseChange
 
@@ -60,20 +61,6 @@ open scoped TensorProduct ModuleCat.Algebra
 
 namespace CommAlgCat
 
-/-- If a class `x` in `Ext¹(X, X)` corresponds to `y` along `ρ : X ≅ X'` and to `c` along
-`θ : X ≅ M`, then `y` corresponds to `c` along `ρ⁻¹ ≫ θ`. -/
-private theorem comp_mk₀_iso_inv_hom {C : Type*} [Category* C] [Abelian C] [HasExt.{w} C]
-    {X X' M : C} {x : Ext.{w} X X 1} {y : Ext.{w} X' X' 1} {c : Ext.{w} M M 1} (ρ : X ≅ X')
-    (θ : X ≅ M) (hρ : x.comp (Ext.mk₀ ρ.hom) (add_zero 1) = (Ext.mk₀ ρ.hom).comp y (zero_add 1))
-    (hθ : x.comp (Ext.mk₀ θ.hom) (add_zero 1) = (Ext.mk₀ θ.hom).comp c (zero_add 1)) :
-    y.comp (Ext.mk₀ (ρ.symm ≪≫ θ).hom) (add_zero 1) =
-      (Ext.mk₀ (ρ.symm ≪≫ θ).hom).comp c (zero_add 1) := by
-  have hy : y = (Ext.mk₀ ρ.inv).comp (x.comp (Ext.mk₀ ρ.hom) (add_zero 1)) (zero_add 1) := by
-    rw [hρ, ← Ext.comp_assoc_of_second_deg_zero, Ext.mk₀_comp_mk₀, ρ.inv_hom_id, Ext.mk₀_id_comp]
-  rw [Iso.trans_hom, Iso.symm_hom, ← Ext.mk₀_comp_mk₀, Ext.comp_assoc_of_second_deg_zero, ← hθ, hy,
-    Ext.comp_assoc_of_third_deg_zero, Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀,
-    Ext.mk₀_comp_mk₀, ρ.hom_inv_id_assoc]
-
 /-- If `Λ` has center acting on the family `Y` through `χ'`, and `f ∘ χ'` is a character `χ` with
 values in `k`, then the center acts on the reduction of `Y` along `f` through `χ`. -/
 theorem centralCharacterModules_discreteReduction {k : Type w} [CommRing k] {Λ : Type v} [Ring Λ]
@@ -114,14 +101,19 @@ theorem centralVariation_extClass_hom_hom_apply (hY : IsFlatToFirstOrder h.mul_s
   have hz' : ((1 : R) ⊗ₜ[k] (z : Λ)) • y = algebraMap k R (χ z) • y + e • d • y := by
     rw [(relativeCentralCharacterModules_iff _ _).1 hχ' z y, hz, add_smul, mul_smul]
   -- both sides are sent to `e • d • y` by the injective map `1 ⊗ y ↦ e • y`
-  refine (ModuleCat.mono_iff_injective _).1 ((h.shortExact_shortComplex_iff Y.obj).2 hY).mono_f ?_
-  refine Eq.trans (b := e • d • y) ?_ ?_
-  · refine add_left_cancel (a := algebraMap k R (χ z) • y) (Eq.trans ?_ hz')
-    refine Eq.trans ?_ (hy'.symm.trans (forgetCoefficients_smul_def Λ Y.obj (z : Λ) y))
-    exact congrArg (· + (h.shortComplex Λ Y.obj).f.hom _)
-      (forgetCoefficients_algebraMap_smul Λ Y.obj (χ z) y).symm
-  · rw [← h.shortComplex_f_hom_tmul Y.obj, ← moduleCatBaseChangeTmul_smul,
+  let F : (moduleCatBaseChange Λ f).obj Y.obj → Y.obj := (h.shortComplex Λ Y.obj).f.hom
+  let v : (moduleCatBaseChange Λ f).obj Y.obj := (centralVariation hχ hχ z
+    (h.shortExact_discreteShortComplex hY).extClass).hom.hom (moduleCatBaseChangeTmul Λ f 1 y)
+  have hΛ : ((1 : R) ⊗ₜ[k] (z : Λ)) • y = algebraMap k R (χ z) • y + F v := by
+    rw [← forgetCoefficients_smul_def, ← forgetCoefficients_algebraMap_smul]
+    -- `F` is the first map of `discreteShortComplex` as well, by definition
+    exact hy'
+  have hv : F v = e • d • y := add_left_cancel (hΛ.symm.trans hz')
+  have hd : F (f.hom d • moduleCatBaseChangeTmul Λ f 1 y) = e • d • y := by
+    rw [← h.shortComplex_f_hom_tmul Y.obj, ← moduleCatBaseChangeTmul_smul,
       ← algebraMap_smul (S ⊗[k] Λ) (f.hom d), algebraMap_smul_moduleCatBaseChangeTmul]
+  exact (ModuleCat.mono_iff_injective _).1 ((h.shortExact_shortComplex_iff Y.obj).2 hY).mono_f
+    (hv.trans hd.symm)
 
 end Variation
 
@@ -138,7 +130,7 @@ order, together with an isomorphism `θ` of its reduction with `M`, is a first-o
 `M`. Its class in `Ext¹(M, M)` is the extension class of `Y`, transported along `θ`. -/
 noncomputable def deformationClass (hY : IsFlatToFirstOrder h.mul_self Y.obj)
     (θ : (discreteReduction Λ f).obj Y ≅ M) : Ext.{w'} M M 1 :=
-  (Ext.mk₀ θ.inv).comp ((h.extClass hY).comp (Ext.mk₀ θ.hom) (add_zero 1)) (zero_add 1)
+  extAddEquivOfIso θ θ 1 (h.extClass hY)
 
 /-- The class of a deformation is characterized by its compatibility with the class of the family
 along the isomorphism `θ`. -/
@@ -148,11 +140,16 @@ theorem deformationClass_eq_iff (hY : IsFlatToFirstOrder h.mul_self Y.obj)
       (h.extClass hY).comp (Ext.mk₀ θ.hom) (add_zero 1) = (Ext.mk₀ θ.hom).comp x (zero_add 1) := by
   constructor
   · rintro rfl
-    rw [deformationClass, ← Ext.comp_assoc_of_second_deg_zero, Ext.mk₀_comp_mk₀, θ.hom_inv_id,
-      Ext.mk₀_id_comp]
+    simp [deformationClass]
   · intro hx
-    rw [deformationClass, hx, ← Ext.comp_assoc_of_second_deg_zero, Ext.mk₀_comp_mk₀, θ.inv_hom_id,
-      Ext.mk₀_id_comp]
+    simp [deformationClass, hx]
+
+/-- Changing the marking `θ` of a deformation by an isomorphism `i` transports its class
+along `i`. -/
+theorem deformationClass_trans (hY : IsFlatToFirstOrder h.mul_self Y.obj)
+    (θ : (discreteReduction Λ f).obj Y ≅ M) (i : M ≅ N) :
+    h.deformationClass hY (θ ≪≫ i) = extAddEquivOfIso i i 1 (h.deformationClass hY θ) := by
+  simp [deformationClass]
 
 /-- A family is a deformation of its own reduction, with the same class. -/
 @[simp]
@@ -169,11 +166,17 @@ theorem deformationClass_naturality (hY : IsFlatToFirstOrder h.mul_self Y.obj)
     (h.deformationClass hY θ).comp (Ext.mk₀ α) (add_zero 1) =
       (Ext.mk₀ α).comp (h.deformationClass hZ η) (zero_add 1) := by
   have hη := (h.deformationClass_eq_iff hZ η).1 rfl
-  rw [deformationClass, Ext.comp_assoc_of_third_deg_zero, Ext.comp_assoc_of_third_deg_zero,
-    Ext.mk₀_comp_mk₀, ← hφ, ← Ext.mk₀_comp_mk₀, ← Ext.comp_assoc_of_second_deg_zero,
-    h.extClass_naturality hY hZ φ, Ext.comp_assoc_of_third_deg_zero, hη,
-    ← Ext.comp_assoc_of_second_deg_zero, ← Ext.comp_assoc_of_second_deg_zero, Ext.mk₀_comp_mk₀,
-    Ext.mk₀_comp_mk₀, Category.assoc, hφ, θ.inv_hom_id_assoc]
+  -- the squares of `φ` and `η`, pasted
+  have hφη : (h.extClass hY).comp (Ext.mk₀ (θ.hom ≫ α)) (add_zero 1) =
+      (Ext.mk₀ (θ.hom ≫ α)).comp (h.deformationClass hZ η) (zero_add 1) := by
+    rw [← hφ, ← Ext.mk₀_comp_mk₀_assoc, ← hη, ← Ext.comp_assoc_of_third_deg_zero,
+      ← h.extClass_naturality hY hZ φ]
+    simp
+  calc (h.deformationClass hY θ).comp (Ext.mk₀ α) (add_zero 1)
+      = (Ext.mk₀ θ.inv).comp ((h.extClass hY).comp (Ext.mk₀ (θ.hom ≫ α)) (add_zero 1))
+          (zero_add 1) := by simp [deformationClass]
+    _ = (Ext.mk₀ α).comp (h.deformationClass hZ η) (zero_add 1) := by
+      rw [hφη, Ext.mk₀_comp_mk₀_assoc, θ.inv_hom_id_assoc]
 
 /-- Two deformations of `M` have the same class if there is a morphism of families between them
 which induces the identity of `M`. -/
@@ -200,14 +203,19 @@ theorem centralVariation_deformationClass_hom_hom_apply
   have hθ := centralVariation_naturality hY₀ hY₀ hM hM z ((h.deformationClass_eq_iff hY θ).1 rfl)
   obtain ⟨n, rfl⟩ : ∃ n : (moduleCatBaseChange Λ f).obj Y.obj, θ.hom.hom.hom n = m :=
     ((discreteModules Λ).ι.mapIso θ).toLinearEquiv.surjective m
-  have hn := (fullSubcategory_comp_hom_hom_apply θ.hom _ n).symm.trans
-    ((congrArg (fun g ↦ g.hom.hom n) hθ).trans (fullSubcategory_comp_hom_hom_apply
-      (centralVariation hY₀ hY₀ z (h.extClass hY)) θ.hom n))
-  refine hn.trans ((congrArg θ.hom.hom.hom ?_).trans
-    (map_smul θ.hom.hom.hom _ (show ((discreteReduction Λ f).obj Y).obj from n)))
-  exact (h.centralVariation_extClass_hom_hom_apply hY hχ' hY₀ hz n).trans (by
-    rw [AlgHom.commutes]
-    exact (forgetCoefficients_algebraMap_smul Λ _ t n).symm)
+  -- `n`, as an element of the underlying `Λ`-module, which has the same elements by definition
+  let n₀ : ((discreteReduction Λ f).obj Y).obj := n
+  have hn : (centralVariation hY₀ hY₀ z (h.extClass hY)).hom.hom n₀ = algebraMap k Λ t • n₀ := by
+    have hn' := h.centralVariation_extClass_hom_hom_apply hY hχ' hY₀ hz n
+    rw [AlgHom.commutes] at hn'
+    exact hn'.trans (forgetCoefficients_algebraMap_smul Λ _ t n).symm
+  calc (centralVariation hM hM z (h.deformationClass hY θ)).hom.hom (θ.hom.hom.hom n₀)
+      = (θ.hom ≫ centralVariation hM hM z (h.deformationClass hY θ)).hom.hom n₀ :=
+        (fullSubcategory_comp_hom_hom_apply θ.hom _ n₀).symm
+    _ = (centralVariation hY₀ hY₀ z (h.extClass hY) ≫ θ.hom).hom.hom n₀ := by rw [hθ]
+    _ = θ.hom.hom.hom ((centralVariation hY₀ hY₀ z (h.extClass hY)).hom.hom n₀) :=
+        fullSubcategory_comp_hom_hom_apply _ θ.hom n₀
+    _ = algebraMap k Λ t • θ.hom.hom.hom n₀ := by rw [hn, map_smul]
 
 end Deformation
 
@@ -237,8 +245,8 @@ theorem deformationClass_sub_extClass_mem_range_mapExtAddHom
     h.deformationClass hY θ - DerivationExtension.extClass.{v, u} hD _ ∈
       ((ObjectProperty.ιOfLE
         (discreteCentralCharacterModules_le_discreteModules χ)).mapExtAddHom M M 1).range := by
-  have hM := ((discreteCentralCharacterModules_iff χ _).1 M.property).2
-  rw [sub_mem_range_mapExtAddHom_iff_centralVariation_eq hM hM]
+  have hM := discreteCentralCharacterModules_le_centralCharacterModules χ _ M.property
+  rw [sub_mem_range_mapExtAddHom_iff_centralVariation_eq]
   refine fun z ↦ InducedCategory.hom_ext (ModuleCat.hom_ext (LinearMap.ext fun m ↦ ?_))
   exact (h.centralVariation_deformationClass_hom_hom_apply hY θ hχ' hM
     ((DFunLike.congr_fun hχ z).symm.trans (Derivation.firstOrderCharacter_apply ..)) m).trans
@@ -262,12 +270,20 @@ theorem deformationClass_eq_add_extClass
     isFlatToFirstOrder_firstOrderRestriction_iff.2 hY
   let ρ : (discreteReduction Λ f).obj Y ≅ (discreteReduction Λ f).obj Y' :=
     (discreteReductionRestrictionIso h.mul_self h.map_eq_zero hD).app Y
-  rw [← h.deformationClass_eq_of_hom (θ := ρ.symm ≪≫ θ) hY' hZ i ?_, deformationClass_eq_iff]
-  · refine comp_mk₀_iso_inv_hom ρ θ (h.extClass_firstOrderRestriction hD hY) ?_
-    rw [Ext.add_comp, Ext.comp_add, (h.deformationClass_eq_iff hY θ).1 rfl,
-      DerivationExtension.extClass_naturality]
-  · rw [Iso.trans_hom, Iso.symm_hom, ← hi]
-    exact (ρ.inv_hom_id_assoc _).symm
+  -- marked by `ρ⁻¹`, the restriction of `Y` is a deformation of the reduction of `Y`
+  have hc : h.deformationClass hY' ρ.symm = h.extClass hY +
+      DerivationExtension.extClass.{v, u} hD ((discreteReduction Λ f).obj Y) := by
+    have hρ := congrArg (fun x ↦ x.comp (Ext.mk₀ ρ.inv) (add_zero 1))
+      (h.extClass_firstOrderRestriction hD hY)
+    simpa [deformationClass, ρ] using hρ.symm
+  have hE : extAddEquivOfIso θ θ 1
+      (DerivationExtension.extClass.{v, u} hD ((discreteReduction Λ f).obj Y)) =
+        DerivationExtension.extClass.{v, u} hD M := by
+    rw [extAddEquivOfIso_apply, DerivationExtension.extClass_naturality, Ext.mk₀_comp_mk₀_assoc,
+      θ.inv_hom_id, Ext.mk₀_id_comp]
+  have hi' : (discreteReduction Λ f).map i ≫ η.hom = (ρ.symm ≪≫ θ).hom := (ρ.eq_inv_comp).2 hi
+  rw [← h.deformationClass_eq_of_hom hY' hZ i hi', deformationClass_trans, hc, map_add, hE,
+    deformationClass]
 
 end Derivation
 

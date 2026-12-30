@@ -52,9 +52,10 @@ which holds for `SLₙ` over a field of characteristic zero
 * `TauCeti.CurrentAlgebra.ArtinianLift.exists_linear_equivalence`,
   `TauCeti.CurrentAlgebra.JetLift.exists_linear_equivalence`: a lift gives `R`-linear equivalences
   between the character fibers at isomorphic parameters.
-* `TauCeti.CurrentAlgebra.ArtinianLift.transportExtClass_sub_extClass_mem_range_mapExtAddHom`: the
-  self-extensions which a lift gives over a first-order thickening are those given by derivations of
-  `Û`, up to extensions with the same central character.
+* `TauCeti.CurrentAlgebra.ArtinianLift.transportExtClass_sub_extClass_mem_range_mapExtAddHom`: if
+  the character at the target of an arrow is `χ₀ + e (χ₀ ∘ D)`, for a continuous derivation `D` of
+  `Û`, the class of a first-order deformation transported along that arrow by a lift differs from
+  that of the self-extension given by `D` by the class of an extension with central character `χ₀`.
 
 ## References
 
