@@ -241,7 +241,7 @@ theorem finrank_weightSpace_apply_of_mem_weylGroup {w : MulAut X} (hw : w ∈ we
     Module.finrank R (DiagonalizableGroup.weightSpace V π.toCoalgHom (w x)) =
       Module.finrank R (DiagonalizableGroup.weightSpace V π.toCoalgHom x) := by
   obtain ⟨g, hg⟩ := (mem_weylGroup_iff π hπ).mp hw
-  exact (DiagonalizableGroup.weightSpaceEquivOfNormalizes π g w hg x).finrank_eq.symm
+  exact (DiagonalizableGroup.weightSpaceEquivOfConj π g w hg x).finrank_eq.symm
 
 /-- **The Weyl group permutes the weights of a basis** of weight vectors of a representation of `G`,
 with multiplicity: if the basis vectors have the weights `wt j`, then the family `w (wt j)` is a
