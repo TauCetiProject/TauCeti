@@ -116,6 +116,7 @@ theorem powerBoundedFunctor_map_app :
   apply hom_ext
   erw [ObjectProperty.FullSubcategory.id_hom, hom_id, Pair.Hom.toRingHom_id]
   let _ : IsTateRing X.obj := X.property
+  simp only [powerBoundedFunctor, toPowerBoundedNatTrans]
   exact (Pair.Hom.toRingHom_powerBoundedHom X.obj.pair.toPowerBounded.toRingHom
     X.obj.pair.toPowerBounded.continuous_toRingHom).trans
       (Pair.Hom.toRingHom_toPowerBounded X.obj.pair)
