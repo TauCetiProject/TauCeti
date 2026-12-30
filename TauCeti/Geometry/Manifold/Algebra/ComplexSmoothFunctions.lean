@@ -53,12 +53,11 @@ open scoped Manifold ContDiff
 
 namespace TauCeti
 
-/-- Complex multiplication and addition are smooth over the real numbers. -/
-instance realComplexContMDiffRing {n : ℕ∞ω} : ContMDiffRing 𝓘(ℝ, ℂ) n ℂ where
-  toContMDiffAdd := instContMDiffAddSelf
-  contMDiff_mul := by
-    rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod]
-    exact contDiff_mul.contMDiff
+/-- Complex multiplication and addition are smooth over the real numbers. This is
+`TauCeti.realNormedAlgebraContMDiffRing` stated with the canonical instances of `ℂ`, which the
+algebra structures below are built on. -/
+instance realComplexContMDiffRing {n : ℕ∞ω} : ContMDiffRing 𝓘(ℝ, ℂ) n ℂ :=
+  realNormedAlgebraContMDiffRing
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}

@@ -52,45 +52,12 @@ attribute [local instance] InnerProductSpace.complexToReal
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-
-/-! ### Trivialized families at the output -/
-
-section Loop
-
-variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
-  {σ : SmoothTwoForm I M}
-  {x : M} {γ : Path x x} {ρ : ∀ t, F ≃L[ℝ] TangentSpace I (γ t)}
-  {Φ : ∀ t, TangentSpace I (γ 0) ≃L[ℝ] TangentSpace I (γ t)} {S : ℝ → F →L[ℝ] F}
-
-omit [FiniteDimensional ℂ F] [FiniteDimensional ℝ E] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] in
-/-- If a periodic frame, read backwards along the loop, carries the propagator of `S` to the
-reversal of a family `Φ` which starts at the identity and whose end `Φ(1)` fixes no nonzero vector,
-the return map of `S` does not have the eigenvalue `1`. -/
-private theorem not_hasEigenvalue_dysonSeriesLeft_of_output (hρp : ∀ v, (ρ 0 v : E) = ρ 1 v)
-    (hS : ∀ (t : 𝕀) v w, ρ 1 v = Φ 1 w →
-      ρ (unitInterval.symm t) (dysonSeriesLeft S t v) = Φ (unitInterval.symm t) w)
-    (hΦ₀ : ∀ v, Φ 0 v = v) (hΦ₁ : ∀ v, Φ 1 v = v → v = 0) :
-    ¬ Module.End.HasEigenvalue ((dysonSeriesLeft S 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1 := by
-  intro h
-  obtain ⟨v, hv⟩ := h.exists_hasEigenvector
-  have hv₁ : dysonSeriesLeft S ((1 : 𝕀) : ℝ) v = v := by simpa using hv.apply_eq_smul
-  let w := (Φ 1).symm (ρ 1 v)
-  have hw : ρ 1 v = Φ 1 w := ((Φ 1).apply_symm_apply _).symm
-  have h₁ := hS 1 v w hw
-  rw [hv₁, unitInterval.symm_one, hΦ₀] at h₁
-  refine hv.2 ((ρ 0).map_eq_zero_iff.1 (h₁.trans (hΦ₁ w ?_)))
-  exact (hw.symm.trans (hρp v).symm).trans h₁
-
-end Loop
 
 /-! ### The Fredholm property -/
 
 section Fredholm
-
-omit [FiniteDimensional ℝ E]
 
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
@@ -112,7 +79,7 @@ theorem IsPairOfPantsFrame.not_hasEigenvalue_dysonSeriesLeft
         Φ .inf (unitInterval.symm t) w) (q : Puncture) :
     ¬ Module.End.HasEigenvalue ((dysonSeriesLeft (S q) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1 := by
   rcases eq_or_ne q .inf with rfl | hq
-  · exact not_hasEigenvalue_dysonSeriesLeft_of_output (hχ.apply_zero_eq_apply_one _)
+  · exact not_hasEigenvalue_dysonSeriesLeft_of_forall_apply_symm_eq (hχ.apply_zero_eq_apply_one _)
       hSo (hΦ₀ _) (hΦ₁ _)
   · exact not_hasEigenvalue_dysonSeriesLeft_of_forall_apply_eq (hχ.apply_zero_eq_apply_one _)
       (hSi q hq) (hΦ₁ _)

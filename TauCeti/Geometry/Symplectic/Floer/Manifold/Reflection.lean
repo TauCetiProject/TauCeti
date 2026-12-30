@@ -72,6 +72,15 @@ The reflected data are stated through the pointwise hypotheses `K∨_s w x = -K_
 * `TauCeti.SmoothTwoForm.lintegral_floerEnergyDensity_comp_neg`,
   `TauCeti.SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_neg_univ_prod_Icc`: the reflection
   preserves the energy.
+* `TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_neg_iff`,
+  `TauCeti.SymplecticForm.setLIntegral_floerEnergyDensity_comp_neg_univ_prod_Icc`: the statements on
+  solutions and on the energy for maps into a symplectic vector space.
+* `TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_const_sub_iff`,
+  `TauCeti.SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_const_sub`: the point reflection
+  `w ↦ e - w`, which is the reflection followed by a translation, also exchanges the solutions of
+  the Floer equation and preserves their energy; for `e = (1, 0)` it is the exchange `w ↦ 1 - w` of
+  the two inputs of the pair of pants. `TauCeti.SymplecticForm` has the same two statements for maps
+  into a symplectic vector space.
 * `TauCeti.Floer.contMDiff_and_periodic_and_contDiffOn_almostComplexInChartAt_neg`: the
   reflected Hamiltonian and end structures keep the regularity and the period of the end data.
 * `TauCeti.SmoothTwoForm.integrableOn_floerEnergyDensity_comp_neg_univ_prod_Ico_iff`,
@@ -262,7 +271,121 @@ theorem setIntegral_floerEnergyDensity_comp_neg_univ_prod_Ico (ω : SmoothTwoFor
   conv_lhs => rw [← hpre]
   exact (hg.setIntegral_preimage_emb hemb _ _).trans (setIntegral_congr_set hae)
 
+/-! ### Point reflections with an arbitrary centre -/
+
+/-- **A point reflection negates the perturbed derivative.** For the map `w ↦ u (e - w)` and data
+`K'_s w = -K_s (e - w)`, `K'_t w = -K_t (e - w)`, the perturbed derivative at `z` is minus the
+perturbed derivative of `u` for `K` at `e - z`. No differentiability is needed. -/
+theorem perturbedMFDeriv_comp_const_sub (ω : SmoothTwoForm I M) (u : ℝ × ℝ → M) (e z : ℝ × ℝ)
+    (hs : ∀ w x, Ks' w x = -Ks (e - w) x) (ht : ∀ w x, Kt' w x = -Kt (e - w) x) :
+    ω.perturbedMFDeriv Ks' Kt' (fun w ↦ u (e - w)) z = -ω.perturbedMFDeriv Ks Kt u (e - z) := by
+  -- The point reflection is the reflection `w ↦ -w` followed by the translation by `e`.
+  have h := ω.perturbedMFDeriv_comp_neg (Ks := fun w ↦ Ks (w + e)) (Kt := fun w ↦ Kt (w + e))
+    (fun w ↦ u (w + e)) z (fun w x ↦ (hs w x).trans (by rw [neg_add_eq_sub]))
+    fun w x ↦ (ht w x).trans (by rw [neg_add_eq_sub])
+  rw [perturbedMFDeriv_comp_add_right] at h
+  -- The point reflection occurs in the tangent spaces, so it is replaced as a whole map.
+  suffices H : ∀ σ : ℝ × ℝ → ℝ × ℝ, (∀ w, σ w = -w + e) →
+      ω.perturbedMFDeriv Ks' Kt' (fun w ↦ u (σ w)) z = -ω.perturbedMFDeriv Ks Kt u (σ z) from
+    H (e - ·) fun w ↦ (neg_add_eq_sub w e).symm
+  intro σ hσ
+  obtain rfl : σ = fun w ↦ -w + e := funext hσ
+  exact h
+
+/-- **A point reflection exchanges the solutions of the Floer equation.** Let `σ(w) = e - w` be the
+point reflection at `e / 2`, and let `K'_s w = -K_s (e - w)` and `K'_t w = -K_t (e - w)`, so that
+`K'` is the pullback of `K` along `σ`. Then `u ∘ σ` solves the Floer equation for `K'` at `z`, for
+an almost complex structure `J` on `T_{u(σ(z))} M`, exactly when `u` solves the Floer equation for
+`K` at `σ(z)`, for the same structure. For `e = (1, 0)` this is the exchange `w ↦ 1 - w` of the two
+inputs of the pair of pants, in the real coordinates `ℝ × ℝ ≃ ℂ`; the data are then provided by
+`TauCeti.Floer.component_eq_neg_comp_one_sub`. No differentiability is needed. -/
+theorem isComplexLinearMap_perturbedMFDeriv_comp_const_sub_iff (ω : SmoothTwoForm I M)
+    (u : ℝ × ℝ → M) (e z : ℝ × ℝ) (J : AlmostComplexStructure (TangentSpace I (u (e - z))))
+    (hs : ∀ w x, Ks' w x = -Ks (e - w) x) (ht : ∀ w x, Kt' w x = -Kt (e - w) x) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+        (ω.perturbedMFDeriv Ks' Kt' (fun w ↦ u (e - w)) z).toLinearMap ↔
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+        (ω.perturbedMFDeriv Ks Kt u (e - z)).toLinearMap := by
+  rw [ω.perturbedMFDeriv_comp_const_sub u e z hs ht, ContinuousLinearMap.toLinearMap_neg,
+    isComplexLinearMap_neg_iff]
+
+/-- **A point reflection preserves the energy.** The energy of the map `w ↦ u (e - w)` for the data
+`K'_s w = -K_s (e - w)` and `K'_t w = -K_t (e - w)`, over the preimage of a set `S` under
+`w ↦ e - w`, is the energy of `u` for `K` over `S`. -/
+theorem setLIntegral_floerEnergyDensity_comp_const_sub (ω : SmoothTwoForm I M) (u : ℝ × ℝ → M)
+    (e : ℝ × ℝ) (S : Set (ℝ × ℝ)) (hs : ∀ w x, Ks' w x = -Ks (e - w) x)
+    (ht : ∀ w x, Kt' w x = -Kt (e - w) x) :
+    ∫⁻ z in (fun w ↦ e - w) ⁻¹' S,
+        ENNReal.ofReal (ω.floerEnergyDensity Ks' Kt' (fun w ↦ u (e - w)) z) =
+      ∫⁻ z in S, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) := by
+  -- The point reflection is the reflection `w ↦ -w` followed by the translation by `e`.
+  have h := ω.lintegral_floerEnergyDensity_comp_neg (Ks := fun w ↦ Ks (w + e))
+    (Kt := fun w ↦ Kt (w + e)) (fun w ↦ u (w + e)) ((· + e) ⁻¹' S)
+    (fun w x ↦ (hs w x).trans (by rw [neg_add_eq_sub]))
+    fun w x ↦ (ht w x).trans (by rw [neg_add_eq_sub])
+  rw [ω.lintegral_floerEnergyDensity_comp_add_right Ks Kt u e S] at h
+  simpa only [preimage_preimage, neg_add_eq_sub] using h
+
 end TauCeti.SmoothTwoForm
+
+namespace TauCeti.SymplecticForm
+
+/-! ### Symplectic vector spaces -/
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  {Ks Kt Ks' Kt' : ℝ × ℝ → V → ℝ}
+
+/-- **The reflection exchanges the solutions of the Floer equation in a symplectic vector space.**
+This is `TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_neg_iff` for a constant
+form. -/
+theorem isComplexLinearMap_perturbedFDeriv_comp_neg_iff (ω : SymplecticForm V) (u : ℝ × ℝ → V)
+    (z : ℝ × ℝ) (J : AlmostComplexStructure V)
+    (hs : ∀ w x, Ks' w x = -Ks (-w) x) (ht : ∀ w x, Kt' w x = -Kt (-w) x) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+        (ω.perturbedFDeriv Ks' Kt' (fun w ↦ u (-w)) z : ℝ × ℝ →ₗ[ℝ] V) ↔
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+        (ω.perturbedFDeriv Ks Kt u (-z) : ℝ × ℝ →ₗ[ℝ] V) := by
+  simp only [← toLinearMap_perturbedMFDeriv_constSmooth]
+  exact ω.constSmooth.isComplexLinearMap_perturbedMFDeriv_comp_neg_iff u z J hs ht
+
+/-- **The point reflection `w ↦ e - w` preserves the Floer equation in a symplectic vector space.**
+This is `TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_const_sub_iff` for a
+constant form. -/
+theorem isComplexLinearMap_perturbedFDeriv_comp_const_sub_iff (ω : SymplecticForm V)
+    (u : ℝ × ℝ → V) (e z : ℝ × ℝ) (J : AlmostComplexStructure V)
+    (hs : ∀ w x, Ks' w x = -Ks (e - w) x) (ht : ∀ w x, Kt' w x = -Kt (e - w) x) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+        (ω.perturbedFDeriv Ks' Kt' (fun w ↦ u (e - w)) z : ℝ × ℝ →ₗ[ℝ] V) ↔
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+        (ω.perturbedFDeriv Ks Kt u (e - z) : ℝ × ℝ →ₗ[ℝ] V) := by
+  simp only [← toLinearMap_perturbedMFDeriv_constSmooth]
+  exact ω.constSmooth.isComplexLinearMap_perturbedMFDeriv_comp_const_sub_iff u e z J hs ht
+
+/-- **The point reflection `w ↦ e - w` preserves the energy in a symplectic vector space.** This is
+`TauCeti.SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_const_sub` for a constant form. -/
+theorem setLIntegral_floerEnergyDensity_comp_const_sub (ω : SymplecticForm V) (u : ℝ × ℝ → V)
+    (e : ℝ × ℝ) (S : Set (ℝ × ℝ)) (hs : ∀ w x, Ks' w x = -Ks (e - w) x)
+    (ht : ∀ w x, Kt' w x = -Kt (e - w) x) :
+    ∫⁻ z in (fun w ↦ e - w) ⁻¹' S,
+        ENNReal.ofReal (ω.floerEnergyDensity Ks' Kt' (fun w ↦ u (e - w)) z) =
+      ∫⁻ z in S, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) := by
+  simpa only [floerEnergyDensity_constSmooth] using
+    ω.constSmooth.setLIntegral_floerEnergyDensity_comp_const_sub u e S hs ht
+
+/-- **The reflected cylinder has the same energy, in a symplectic vector space.** This is
+`TauCeti.SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_neg_univ_prod_Icc` for a constant
+form. -/
+theorem setLIntegral_floerEnergyDensity_comp_neg_univ_prod_Icc (ω : SymplecticForm V)
+    (u : ℝ × ℝ → V) (hs : ∀ w x, Ks' w x = -Ks (-w) x) (ht : ∀ w x, Kt' w x = -Kt (-w) x)
+    (hu : ∀ s t, u (s, t + 1) = u (s, t)) (hKs : ∀ s t, Ks (s, t + 1) = Ks (s, t))
+    (hKt : ∀ s t, Kt (s, t + 1) = Kt (s, t)) :
+    ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity Ks' Kt' (fun w ↦ u (-w)) z) =
+      ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) := by
+  simpa only [floerEnergyDensity_constSmooth] using
+    ω.constSmooth.setLIntegral_floerEnergyDensity_comp_neg_univ_prod_Icc u hs ht hu hKs hKt
+
+end TauCeti.SymplecticForm
 
 namespace TauCeti.Floer
 

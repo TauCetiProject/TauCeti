@@ -97,6 +97,8 @@ injective.
   normalization rules, `WithConv.mulTensor_convMul` and `WithConv.mulTensor_one_one`; its
   products with the convolution unit on opposite sides commute
   (`WithConv.commute_mulTensor_one_mulTensor_one`).
+* `Units.mulTensorUnits`: the exterior product of convolution units, with multiplication
+  and inversion on each factor (`Units.mulTensorUnits_mul` and `Units.mulTensorUnits_inv`).
 * `WithConv.mulTensorAlgHom`: the exterior product as an algebra map from the tensor product
   of convolution algebras.
 * `WithConv.ofConv_mul'_map_apply`: multiplying the legs of a tensor of convolution functionals
@@ -124,6 +126,20 @@ injective.
 public section
 
 open TensorProduct WithConv
+
+open scoped Coalgebra in
+/-- Convolution associativity in a finite representation of the coproduct. -/
+theorem Coalgebra.Repr.sum_mul_assoc {R K A : Type*} [CommSemiring R] [AddCommMonoid K]
+    [Module R K] [Coalgebra R K] [NonUnitalSemiring A] [Module R A] [SMulCommClass R A A]
+    [IsScalarTower R A A] {k : K} {ι : Type*} (r : Coalgebra.Repr R k ι) (p q z : K →ₗ[R] A) :
+    (∑ i ∈ r.index, (∑ j ∈ (ℛ R (r.left i)).index,
+      p ((ℛ R (r.left i)).left j) * q ((ℛ R (r.left i)).right j)) * z (r.right i)) =
+    ∑ i ∈ r.index, p (r.left i) * ∑ j ∈ (ℛ R (r.right i)).index,
+      q ((ℛ R (r.right i)).left j) * z ((ℛ R (r.right i)).right j) := by
+  have h := congrArg (fun f : WithConv (K →ₗ[R] A) => f k)
+    (mul_assoc (toConv p) (toConv q) (toConv z))
+  simp only [Coalgebra.Repr.convMul_apply r, Coalgebra.Repr.convMul_apply (ℛ R _)] at h
+  exact h
 
 namespace LinearMap
 
@@ -685,6 +701,49 @@ theorem mulTensor_one_one :
   apply TensorProduct.ext
   ext m n
   simp [mul_comm]
+
+/-- The exterior product of invertible functionals, with the two inverses taken legwise. -/
+noncomputable def _root_.Units.mulTensorUnits
+    (u : (WithConv (M →ₗ[R] C))ˣ) (v : (WithConv (N →ₗ[R] C))ˣ) :
+    (WithConv (M ⊗[R] N →ₗ[R] C))ˣ where
+  val := mulTensor u v
+  inv := mulTensor ↑u⁻¹ ↑v⁻¹
+  val_inv := by rw [mulTensor_convMul, Units.mul_inv, Units.mul_inv, mulTensor_one_one]
+  inv_val := by rw [mulTensor_convMul, Units.inv_mul, Units.inv_mul, mulTensor_one_one]
+
+open Units (mulTensorUnits)
+
+/-- The exterior product of the convolution units is the convolution unit. -/
+@[simp]
+theorem _root_.Units.mulTensorUnits_one_one :
+    mulTensorUnits (1 : (WithConv (M →ₗ[R] C))ˣ) (1 : (WithConv (N →ₗ[R] C))ˣ) = 1 :=
+  Units.ext mulTensor_one_one
+
+@[simp]
+theorem _root_.Units.coe_mulTensorUnits
+    (u : (WithConv (M →ₗ[R] C))ˣ) (v : (WithConv (N →ₗ[R] C))ˣ) :
+    (mulTensorUnits u v : WithConv (M ⊗[R] N →ₗ[R] C)) = mulTensor ↑u ↑v :=
+  (rfl)
+
+@[simp]
+theorem _root_.Units.coe_inv_mulTensorUnits
+    (u : (WithConv (M →ₗ[R] C))ˣ) (v : (WithConv (N →ₗ[R] C))ˣ) :
+    (↑(mulTensorUnits u v)⁻¹ : WithConv (M ⊗[R] N →ₗ[R] C)) = mulTensor ↑u⁻¹ ↑v⁻¹ :=
+  (rfl)
+
+/-- The exterior product of units preserves multiplication in both factors together. -/
+theorem _root_.Units.mulTensorUnits_mul
+    (u u' : (WithConv (M →ₗ[R] C))ˣ) (v v' : (WithConv (N →ₗ[R] C))ˣ) :
+    mulTensorUnits (u * u') (v * v') = mulTensorUnits u v * mulTensorUnits u' v' := by
+  apply Units.ext
+  simp
+
+/-- Invert the two factors to invert their exterior product. -/
+theorem _root_.Units.mulTensorUnits_inv
+    (u : (WithConv (M →ₗ[R] C))ˣ) (v : (WithConv (N →ₗ[R] C))ˣ) :
+    mulTensorUnits u⁻¹ v⁻¹ = (mulTensorUnits u v)⁻¹ := by
+  apply Units.ext
+  simp
 
 /-- The exterior products of two linear maps with the convolution unit, on opposite sides,
 commute. -/

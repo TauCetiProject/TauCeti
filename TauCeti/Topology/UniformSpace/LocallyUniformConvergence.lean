@@ -75,7 +75,9 @@ locally uniform convergence on the union to the pointwise limit
 (`TauCeti.tendstoLocallyUniformlyOn_iUnion_limUnder`).
 In a pseudometric space, locally uniform convergence on the traces on `s` of the balls of integer
 radii about a point is locally uniform convergence on `s`
-(`TauCeti.tendstoLocallyUniformlyOn_of_forall_ball_inter`).
+(`TauCeti.tendstoLocallyUniformlyOn_of_forall_ball_inter`). Maps between pseudometric spaces
+converge locally uniformly if, on every closed ball about a fixed point, they are eventually within
+every `ε > 0` of the limit (`TauCeti.tendstoLocallyUniformly_of_forall_eventually_dist_le`).
 
 On an open set on which the limit is continuous, locally uniform convergence is the same as
 continuous convergence at every point of the set
@@ -84,11 +86,12 @@ uniform additive group it is joint convergence of the differences to zero, for a
 (`IsOpen.tendstoLocallyUniformlyOn_iff_forall_tendsto_sub`). In a topological additive
 group it therefore survives translations of the domain that converge, to the translated limit on the
 translated set (`TendstoLocallyUniformlyOn.comp_sub_of_tendsto`, and
-`TendstoLocallyUniformly.comp_add_of_tendsto` on the whole group), and more generally
-reparametrizations `gᵢ` converging jointly in the point to `g` carry it to `Fᵢ ∘ gᵢ → f ∘ g`
-(`TendstoLocallyUniformlyOn.comp_of_tendsto`). Rescaling at centres `cᵢ → z₀` by scales
-`εᵢ → 0`, the maps `w ↦ Fᵢ (cᵢ + εᵢ • w)` converge to the constant `f z₀`, uniformly on bounded
-sets, when `Fᵢ → f` locally uniformly near `z₀` and `f` is continuous at `z₀`
+`TendstoLocallyUniformly.comp_add_of_tendsto` on the whole group), so translations differing by
+a vanishing amount give the same limit (`TendstoLocallyUniformly.comp_add_of_tendsto_sub`), and
+more generally reparametrizations `gᵢ` converging jointly in the point to `g` carry it to
+`Fᵢ ∘ gᵢ → f ∘ g` (`TendstoLocallyUniformlyOn.comp_of_tendsto`). Rescaling at centres `cᵢ → z₀`
+by scales `εᵢ → 0`, the maps `w ↦ Fᵢ (cᵢ + εᵢ • w)` converge to the constant `f z₀`, uniformly
+on bounded sets, when `Fᵢ → f` locally uniformly near `z₀` and `f` is continuous at `z₀`
 (`TendstoLocallyUniformlyOn.tendstoUniformlyOn_comp_add_smul`,
 `TendstoLocallyUniformlyOn.tendstoLocallyUniformly_comp_add_smul`). Convergence of
 `Fᵢ ∘ g` on an open set `s`, for an open map `g` injective on `s`, is convergence of `Fᵢ` on
@@ -231,6 +234,16 @@ theorem TendstoLocallyUniformly.comp_add_of_tendsto {ι α β : Type*} [AddGroup
   refine tendstoLocallyUniformlyOn_univ.1 ?_
   simpa only [sub_neg_eq_add, image_univ_of_surjective (add_right_surjective (-o₀))] using
     (tendstoLocallyUniformlyOn_univ.2 h).comp_sub_of_tendsto isOpen_univ hf.continuousOn ho.neg
+
+/-- **Translations differing by a vanishing amount give the same locally uniform limit.** If
+`y ↦ Fᵢ (y + oᵢ)` converges locally uniformly to a continuous `f` on a topological additive group
+and `o'ᵢ - oᵢ → 0`, then `y ↦ Fᵢ (y + o'ᵢ)` converges to `f` locally uniformly as well. -/
+theorem TendstoLocallyUniformly.comp_add_of_tendsto_sub {ι α β : Type*} [AddGroup α]
+    [TopologicalSpace α] [IsTopologicalAddGroup α] [UniformSpace β] {F : ι → α → β} {f : α → β}
+    {l : Filter ι} {o o' : ι → α} (h : TendstoLocallyUniformly (fun i y ↦ F i (y + o i)) f l)
+    (hf : Continuous f) (ho : Tendsto (fun i ↦ o' i - o i) l (𝓝 0)) :
+    TendstoLocallyUniformly (fun i y ↦ F i (y + o' i)) f l := by
+  simpa only [add_assoc, sub_add_cancel, add_zero] using h.comp_add_of_tendsto hf ho
 
 /-- Points `c i + ε i • w` with `c i → z₀`, `ε i → 0` and `w` in a bounded set `B` converge to
 `z₀`, uniformly in `w ∈ B`. -/
@@ -635,6 +648,20 @@ theorem tendstoLocallyUniformlyOn_of_forall_ball_inter {X γ : Type*} [PseudoMet
   obtain ⟨t, ht, htev⟩ := h m U hU x ⟨mem_ball.2 hm, hx⟩
   exact ⟨t, nhdsWithin_inter_of_mem (mem_nhdsWithin_of_mem_nhds
     (isOpen_ball.mem_nhds (mem_ball.2 hm))) ▸ ht, htev⟩
+
+/-- **Locally uniform convergence from error bounds on balls.** Maps `F i` from a pseudometric space
+converge to `f` locally uniformly if, for every `R > 0` and `ε > 0`, eventually `F i` is within `ε`
+of `f` on the closed ball of radius `R` about a fixed point `a`. -/
+theorem tendstoLocallyUniformly_of_forall_eventually_dist_le {X : Type*} [PseudoMetricSpace X]
+    {F : ι → X → β} {f : X → β} (a : X)
+    (h : ∀ R > 0, ∀ ε > 0, ∀ᶠ i in l, ∀ x ∈ closedBall a R, dist (F i x) (f x) ≤ ε) :
+    TendstoLocallyUniformly F f l := by
+  refine tendstoLocallyUniformlyOn_univ.1 (tendstoLocallyUniformlyOn_of_forall_ball_inter (a := a)
+    fun m ↦ (Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_).tendstoLocallyUniformlyOn)
+  filter_upwards [h (m + 1) (by positivity) (ε / 2) (half_pos hε)] with i hi x hx
+  rw [dist_comm]
+  exact (hi x (closedBall_subset_closedBall (by linarith) (ball_subset_closedBall hx.1))).trans_lt
+    (half_lt_self hε)
 
 /-- **Gluing locally uniform limits over open windows.** If `F i` converges locally uniformly on
 `Uⱼ \ Zⱼ` for every open window `Uⱼ`, then it converges locally uniformly on `(⋃ⱼ Uⱼ) \ Z` for

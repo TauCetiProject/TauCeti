@@ -28,7 +28,8 @@ quotient-points isomorphism from `HopfIdeal.Points`.
 
 The main constructions are `BialgHom.unipotentDefiningHopfIdeal` and
 `BialgHom.unipotentPointsIso`. Their coefficient and evaluation lemmas characterize both
-the defining equations and the representing isomorphism.
+the defining equations and the representing isomorphism. A point lies in the dynamic unipotent
+subgroup exactly when it kills the coefficient ideal (`BialgHom.mem_unipotent_iff_toIdeal_le_ker`).
 
 Conjugation grades the functions on the group by weights. For this grading, multiplication by a
 point of the dynamic unipotent subgroup is triangular
@@ -72,12 +73,8 @@ private noncomputable def unipotentCoefficientIdeal
 private theorem unipotentCoefficientIdeal_le_ker_iff
     (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] A)) :
     unipotentCoefficientIdeal l ≤ RingHom.ker (g.ofConv : H →+* A) ↔ g ∈ unipotent A l := by
-  have hP : (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker (g.ofConv : H →+* A) ↔
-      g ∈ parabolic A l := by
-    rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal l,
-      CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-    simp only [IsMemLE.le_iff_mem_imp_mem, HopfIdeal.mem_toIdeal, RingHom.mem_ker, RingHom.coe_coe]
-  rw [unipotentCoefficientIdeal, sup_le_iff, hP, Ideal.span_le, mem_unipotent_iff]
+  rw [unipotentCoefficientIdeal, sup_le_iff, ← AlgHom.toRingHom_eq_coe,
+    ← mem_parabolic_iff_toIdeal_le_ker, Ideal.span_le, mem_unipotent_iff]
   constructor
   · rintro ⟨hg, hcoeff⟩
     refine ⟨hg, (limit_eq_one_iff_coeff_conjugationAlgHom l ⟨g, hg⟩).mpr ?_⟩
@@ -152,11 +149,8 @@ theorem quotientPointsSubgroup_unipotentDefiningHopfIdeal
     CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H)
       (unipotentDefiningHopfIdeal l) (CommAlgCat.of R A) = unipotent A l := by
   ext g
-  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-  have hker : (∀ x ∈ unipotentDefiningHopfIdeal l, g.ofConv x = 0) ↔
-      (unipotentDefiningHopfIdeal l).toIdeal ≤ RingHom.ker (g.ofConv : H →+* A) := by
-    simp only [IsMemLE.le_iff_mem_imp_mem, HopfIdeal.mem_toIdeal, RingHom.mem_ker, RingHom.coe_coe]
-  rw [hker, unipotentDefiningHopfIdeal_toIdeal]
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker,
+    AlgHom.toRingHom_eq_coe, unipotentDefiningHopfIdeal_toIdeal]
   exact unipotentCoefficientIdeal_le_ker_iff l g
 
 /-- A point of the ambient group that factors through the coordinate ring of the dynamic unipotent
@@ -184,6 +178,15 @@ theorem _root_.TauCeti.Cocharacter.mapValue_mem_unipotent_iff {B : Type*} [CommR
   rw [← quotientPointsSubgroup_unipotentDefiningHopfIdeal,
     ← quotientPointsSubgroup_unipotentDefiningHopfIdeal]
   exact CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup_iff (.of R H) _ hφ g
+
+/-- The extension over the origin of the conjugation family of a point of the dynamic unipotent
+subgroup has the counit as its constant coefficient. -/
+theorem _root_.TauCeti.Cocharacter.coeff_zero_extend_of_mem_unipotent
+    {l : H →ₐc[R] LaurentPolynomial R} {g : WithConv (H →ₐ[R] A)} (hg : g ∈ unipotent A l) (h : H) :
+    ((extend A l ⟨g, unipotent_le_parabolic hg⟩).ofConv h).coeff 0 =
+      algebraMap R A (Coalgebra.counit h) := by
+  rw [coeff_extend, Int.natCast_zero, conjugationCoeff_apply]
+  exact ofConv_coeff_zero_conjugationAlgHom_of_mem_unipotent hg h
 
 /-- **Multiplication by a unipotent point is triangular for the weights of conjugation.** Let
 `cₙ(h)` be the `n`-th coefficient of universal conjugation. For `g ∈ P(l)(A)` and `u ∈ U(l)(A)`, the
@@ -228,6 +231,15 @@ theorem _root_.TauCeti.Cocharacter.ofConv_mul_coeff_conjugationAlgHom_sub_mem {S
         exact hI _ _ (Finset.mem_antidiagonal.mp hp) h0 a b
   have hz := key (Coalgebra.comul h)
   rwa [← AlgHom.convMul_apply, ← AlgHom.convMul_apply, mul_one, hFW, hF] at hz
+
+/-- A point lies in the dynamic unipotent subgroup if and only if its kernel contains the defining
+ideal. -/
+theorem mem_unipotent_iff_toIdeal_le_ker (l : H →ₐc[R] LaurentPolynomial R)
+    (g : WithConv (H →ₐ[R] A)) :
+    g ∈ unipotent A l ↔
+      l.unipotentDefiningHopfIdeal.toIdeal ≤ RingHom.ker g.ofConv.toRingHom := by
+  rw [← quotientPointsSubgroup_unipotentDefiningHopfIdeal l]
+  exact CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker _ _ _ _
 
 /-- For a commutative affine group, the defining Hopf ideal of the dynamic unipotent subgroup of any
 cocharacter is the augmentation ideal: that subgroup is trivial. -/
