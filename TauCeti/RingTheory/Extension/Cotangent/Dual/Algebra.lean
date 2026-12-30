@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Extension.Basic
 public import TauCeti.RingTheory.Extension.Cotangent.Dual.Basic
 public import TauCeti.RingTheory.Extension.Cotangent.Projective
 public import TauCeti.RingTheory.Extension.Smooth
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Dual.Transpose
 
 /-!
@@ -76,7 +77,7 @@ abbrev H1DualCotangentComplex : Type _ :=
 /-- If `S` is formally smooth over `R`, then `H¹(L^∨) = 0`. -/
 instance [FormallySmooth R S] : Subsingleton (H1DualCotangentComplex R S) :=
   have ⟨_, hl⟩ := (Generators.self R S).toExtension.formallySmooth_iff_split_injection.mp ‹_›
-  LinearMap.subsingleton_quotient_range_dualMap hl
+  LinearMap.subsingleton_quotient_range_dualMap_of_comp_eq_id hl
 
 end TauCeti.Algebra
 
@@ -134,9 +135,8 @@ private theorem toHom_self_bijective [h : HasFiniteProjectiveConormal R S] :
       coeffH1Cotangent.toHom T N P ∘ coeffH1Cotangent.map T N P.defaultHom := by
     refine funext fun x ↦ LinearMap.ext fun φ ↦ ?_
     rw [Function.comp_apply, Function.comp_apply, coeffH1Cotangent.toHom_map,
-      LinearMap.comp_apply, ← P.equivH1DualCotangentComplex_apply]
-    -- The value of `congrLeft` at a map is by definition its composite with `e`.
-    rfl
+      LinearMap.comp_apply, ← P.equivH1DualCotangentComplex_apply,
+      LinearEquiv.congrLeft_apply_apply, LinearEquiv.symm_symm]
   rw [← (LinearEquiv.congrLeft N S e.symm).bijective.of_comp_iff', h]
   exact (coeffH1Cotangent.toHom_bijective T N P).comp
     (coeffH1Cotangent.map_bijective_of_formallySmooth T N P.defaultHom)

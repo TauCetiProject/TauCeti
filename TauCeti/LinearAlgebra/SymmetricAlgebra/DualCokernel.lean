@@ -95,7 +95,7 @@ theorem subsingleton_symmetricAlgebra_dualCokernel_points {B N P : Type*} (T : T
     [CommRing B] [AddCommGroup N] [Module B N] [AddCommGroup P] [Module B P] [CommRing T]
     [Algebra B T] {d : N →ₗ[B] P} {r : P →ₗ[B] N} (hr : r ∘ₗ d = LinearMap.id) :
     Subsingleton (SymmetricAlgebra B (Dual B N ⧸ LinearMap.range d.dualMap) →ₐ[B] T) :=
-  have := LinearMap.subsingleton_quotient_range_dualMap hr
+  have := LinearMap.subsingleton_quotient_range_dualMap_of_comp_eq_id hr
   SymmetricAlgebra.lift.symm.subsingleton
 
 end TauCeti

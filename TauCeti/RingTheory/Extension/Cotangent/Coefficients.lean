@@ -431,13 +431,9 @@ theorem equivOfFormallySmooth_map {S₀ : Type*} [CommRing S₀] [Algebra R S₀
     {P : Extension.{w''} R S₀} (f : P.Hom P₁) (g : P.Hom P₂) (x : P.coeffH1Cotangent T N) :
     equivOfFormallySmooth T N P₁ P₂ (coeffH1Cotangent.map T N f x) =
       coeffH1Cotangent.map T N g x := by
-  refine (LinearEquiv.symm_apply_eq _).mpr ?_
-  -- The other two factors of `equivOfFormallySmooth` are by definition the maps induced by
-  -- homomorphisms of presentations.
-  change coeffH1Cotangent.map T N (P₁.homInfinitesimal P₂)
-    (coeffH1Cotangent.map T N P₁.toInfinitesimal (coeffH1Cotangent.map T N f x)) =
-      coeffH1Cotangent.map T N P₂.toInfinitesimal (coeffH1Cotangent.map T N g x)
-  rw [← map_comp_apply, ← map_comp_apply, ← map_comp_apply, map_eq]
+  rw [equivOfFormallySmooth, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    LinearEquiv.symm_apply_eq, LinearEquiv.ofBijective_apply, LinearEquiv.ofBijective_apply,
+    LinearEquiv.coe_ofLinearMap, ← map_comp_apply, ← map_comp_apply, ← map_comp_apply, map_eq]
 
 /-- The isomorphism `equivOfFormallySmooth` is induced by any homomorphism of presentations. -/
 theorem equivOfFormallySmooth_apply (f : P₁.Hom P₂) (x : P₁.coeffH1Cotangent T N) :

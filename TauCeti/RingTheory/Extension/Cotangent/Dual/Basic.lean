@@ -120,10 +120,8 @@ theorem map_toInfinitesimal_bijective (P : Extension.{w} R S) :
   have hd : e₁.dualMap.toLinearMap ∘ₗ P.infinitesimal.cotangentComplex.dualMap =
       P.cotangentComplex.dualMap ∘ₗ e₂.dualMap.toLinearMap := by
     have h := dualMap_map_comp_dualMap_cotangentComplex P.toInfinitesimal
-    rw [LinearMap.restrictScalars_self] at h
-    -- By definition, the linear maps underlying `e₁.dualMap` and `e₂.dualMap` are the transposes of
-    -- the maps induced by `P.toInfinitesimal`.
-    exact h
+    refine LinearMap.ext fun φ ↦ LinearMap.ext fun x ↦ ?_
+    simpa [e₁, e₂] using congr($h φ x)
   let e := LinearMap.cokerEquivOfComp e₂.dualMap e₁.dualMap hd
   have he : H1DualCotangentComplex.map P.toInfinitesimal = e.toLinearMap := by
     refine Submodule.linearMap_qext _ (LinearMap.ext fun φ ↦ ?_)
@@ -157,12 +155,8 @@ theorem map_equivOfFormallySmooth {Q : Extension.{w''} R S} (f : Q.Hom P) (g : Q
       H1DualCotangentComplex.map f x := by
   obtain ⟨y, rfl⟩ := (map_toInfinitesimal_bijective P).surjective x
   rw [equivOfFormallySmooth, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    LinearEquiv.ofBijective_symm_apply_apply]
-  -- The other two factors of `equivOfFormallySmooth` are by definition the maps induced by
-  -- homomorphisms of presentations.
-  change H1DualCotangentComplex.map g (H1DualCotangentComplex.map P'.toInfinitesimal
-    (H1DualCotangentComplex.map (P'.homInfinitesimal P) y)) = _
-  rw [← map_comp_apply, ← map_comp_apply, ← map_comp_apply, map_eq]
+    LinearEquiv.ofBijective_symm_apply_apply, LinearEquiv.ofBijective_apply,
+    LinearEquiv.coe_ofLinearMap, ← map_comp_apply, ← map_comp_apply, ← map_comp_apply, map_eq]
 
 /-- The isomorphism `equivOfFormallySmooth` is induced by any homomorphism of presentations. -/
 theorem equivOfFormallySmooth_apply (f : P'.Hom P) (x : P.H1DualCotangentComplex) :

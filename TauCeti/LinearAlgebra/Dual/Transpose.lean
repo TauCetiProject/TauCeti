@@ -23,7 +23,7 @@ transpose of `f : M → N` is the transpose of a section of `f`
 
 For arbitrary modules, transposition commutes with scalar multiplication
 (`LinearMap.dualMap_smul`), and the transpose of a map with a left inverse is surjective, so that
-its cokernel is trivial (`LinearMap.subsingleton_quotient_range_dualMap`).
+its cokernel is trivial (`LinearMap.subsingleton_quotient_range_dualMap_of_comp_eq_id`).
 -/
 
 public section
@@ -86,8 +86,8 @@ theorem exists_dualMap_eq_of_comp_dualMap_eq_id [IsReflexive R M]
   exact LinearMap.congr_fun (LinearMap.congr_fun hp g) n
 
 /-- If a linear map `d` has a left inverse, then the cokernel of its transpose is trivial. -/
-theorem subsingleton_quotient_range_dualMap {R M N : Type*} [CommRing R] [AddCommMonoid M]
-    [Module R M] [AddCommMonoid N] [Module R N] {d : M →ₗ[R] N} {r : N →ₗ[R] M}
+theorem subsingleton_quotient_range_dualMap_of_comp_eq_id {R M N : Type*} [CommRing R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] {d : M →ₗ[R] N} {r : N →ₗ[R] M}
     (hr : r ∘ₗ d = id) : Subsingleton (Dual R M ⧸ range d.dualMap) :=
   Submodule.Quotient.subsingleton_iff.mpr <| range_eq_top.mpr <|
     surjective_of_comp_eq_id r.dualMap d.dualMap <| by
