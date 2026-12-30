@@ -72,10 +72,10 @@ theorem lastFace_split (z : BalancedTensorProduct k S₀ ((T (n + 1)).generators
   induction z using BalancedTensorProduct.induction_on with
   | ht w b =>
     rw [rTensor_tmul, inclusion_lastFace_tmul, strandAction_tmul, inclusion_lastLetter]
-    rfl
+    exact (Submodule.coe_smul (p := ((T n).cover G).hom.ker) (op b.val) w.val).symm
   | ha x y hx hy =>
     simp only [map_add, hx, hy]
-    rfl
+    exact (Submodule.coe_add (p := ((T n).cover G).hom.ker) _ _).symm
 
 /-- The image of `Wₙ₊₂` in `Wₙ₊₁ ⊗ A₁` is the kernel of multiplying the last two
 letters after splitting the last letter off `Wₙ₊₁`. -/
@@ -86,6 +86,6 @@ theorem range_lastLetter_eq_ker_lastFace_comp_rTensor_lastLetter :
   ext z
   rw [LinearMap.mem_ker, LinearMap.restrictScalars_apply, LinearMap.mem_ker,
     LinearMap.comp_apply, ← map_eq_zero_iff _ (inclusion_injective G W 2), lastFace_split]
-  exact Subtype.val_injective.eq_iff.symm
+  exact (Submodule.coe_eq_zero (p := ((T n).cover G).hom.ker)).symm
 
 end TauCeti.InternalGrading.RightInduced
