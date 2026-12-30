@@ -103,9 +103,10 @@ theorem bijOn_add_mul_sub_Ioo {K : Type*} [Field K] [LinearOrder K] [IsStrictOrd
 
 /-- For `c < 1`, the fractional linear map `v ↦ v / (1 - c + c v)` maps `(0, 1)` bijectively onto
 itself. -/
-theorem bijOn_div_one_sub_add_mul_Ioo {K : Type*} [DivisionRing K] [LinearOrder K]
-    [IsStrictOrderedRing K] {c : K} (hc : c < 1) :
+theorem bijOn_div_one_sub_add_mul_Ioo {K : Type*} [DivisionRing K] [PartialOrder K]
+    [IsStrictOrderedRing K] [PosMulReflectLT K] {c : K} (hc : c < 1) :
     BijOn (fun v : K ↦ v / (1 - c + c * v)) (Ioo 0 1) (Ioo 0 1) := by
+  have := MulPosReflectLE.of_posMulReflectLT_of_mulPosMono K
   have hc' : 0 < 1 - c := sub_pos.2 hc
   have hD {v : K} (hv : v ∈ Ioo (0 : K) 1) : v < 1 - c + c * v := by
     rw [← sub_pos, show 1 - c + c * v - v = (1 - c) * (1 - v) by noncomm_ring]
