@@ -284,28 +284,6 @@ private theorem definingIdeal_comap_ambientGraphCoordinateIso_hom_le :
       graphRootPerm_graphRootPerm]
   · exact ambientGraphCoordinateIso_hom_comp_weightTorusCoordinateMap r
 
-private theorem definingIdeal_comap_ambientGraphCoordinateIso_inv_le :
-    (definingIdeal r).comapOfSurjective (GeneralLinear.typeAGraphCoordinateIso ℤ r).inv.hom
-        (ConcreteCategory.bijective_of_isIso (GeneralLinear.typeAGraphCoordinateIso ℤ r).inv).2 ≤
-      definingIdeal r := by
-  let c := GeneralLinear.typeAGraphCoordinateIso ℤ r
-  refine kostantToralDefiningIdeal_comapOfSurjective_le_of_comp_eq
-      (rootGenerator r) (cartanGenerator r) (rep r) (lattice r).toAddSubgroup
-      (rep_kostantForm_mem_lattice r)
-      (isNilpotent_rep_rootGenerator r) (latticeBasis r) (weight r)
-      c.inv _ (graphRootPerm r) (SplitTorus.relabelCoordinateMap ℤ Fin.revPerm)
-      (SplitTorus.relabelCoordinateMap_injective ℤ Fin.revPerm) (fun k => ?_) ?_
-  · rw [← ambientGraphCoordinateIso_hom_comp_rootSubgroupCoordinateMap r k,
-      Iso.inv_hom_id_assoc]
-  · rw [← cancel_epi c.hom]
-    simp only [← Category.assoc, c.hom_inv_id, Category.id_comp]
-    rw [ambientGraphCoordinateIso_hom_comp_weightTorusCoordinateMap, Category.assoc,
-      SplitTorus.relabelCoordinateMap_comp]
-    have hrev : (Fin.revPerm : Equiv.Perm (Fin r)) * Fin.revPerm = 1 := by
-      ext i
-      simp
-    rw [hrev, SplitTorus.relabelCoordinateMap_one, Category.comp_id]
-
 private theorem definingIdeal_comap_ambientGraphCoordinateIso :
     (definingIdeal r).comapOfSurjective (GeneralLinear.typeAGraphCoordinateIso ℤ r).hom.hom
         (ConcreteCategory.bijective_of_isIso (GeneralLinear.typeAGraphCoordinateIso ℤ r).hom).2 =
@@ -313,7 +291,8 @@ private theorem definingIdeal_comap_ambientGraphCoordinateIso :
   exact HopfIdeal.comapOfSurjective_eq_of_hom_le_of_inv_le
     (GeneralLinear.typeAGraphCoordinateIso ℤ r) (definingIdeal r)
     (definingIdeal_comap_ambientGraphCoordinateIso_hom_le r)
-    (definingIdeal_comap_ambientGraphCoordinateIso_inv_le r)
+    (by simpa only [GeneralLinear.typeAGraphCoordinateIso_inv] using
+      definingIdeal_comap_ambientGraphCoordinateIso_hom_le r)
 
 /-- The graph automorphism induced on the standard carrier's quotient coordinate algebra. -/
 private noncomputable def graphCoordinateIso :
