@@ -170,7 +170,7 @@ noncomputable def wittDemazureResolutionIsoGrassmannianPoints :
 
 /-- The morphism `Spec S ⟶ G(d, kⁿ)` attached to a chain over `S` is the one classifying the point
 `TauCeti.AffineGrassmannian.wittDemazureResolutionIsoGrassmannian` attached to this chain. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem wittDemazureResolutionIsoGrassmannianPoints_hom_app_left {S : PerfectFpAlgCat.{u} p k}
     (y : (perfectAlgebraWittDemazureResolution p n ν k).obj S) :
     Over.Hom.left ((wittDemazureResolutionIsoGrassmannianPoints p n k hν hd).hom.app S y) ≫
@@ -191,7 +191,6 @@ theorem wittDemazureResolutionIsoGrassmannianPoints_hom_app_left {S : PerfectFpA
 /-- The chain attached to a morphism `x : Spec S ⟶ G(d, kⁿ)` corresponds, under
 `TauCeti.AffineGrassmannian.wittDemazureResolutionIsoGrassmannian`, to the point which `x`
 classifies. -/
-@[simp]
 theorem toSchemeHom_hom_app_wittDemazureResolutionIsoGrassmannianPoints_inv_app
     {S : PerfectFpAlgCat.{u} p k} (x : ((perfectPointsFunctor p k).obj (Over.mk
       (Scheme.Modules.grassmannianToBase

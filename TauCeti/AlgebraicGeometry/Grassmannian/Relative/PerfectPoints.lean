@@ -263,7 +263,7 @@ theorem perfectPointsFunctorGrassmannianOverIso_hom :
   (rfl)
 
 /-- The isomorphism `perfectPointsFunctorGrassmannianOverIso` lies over `f`. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem perfectPointsFunctorGrassmannianOverIso_hom_comp_toBase :
     (perfectPointsFunctorGrassmannianOverIso p f d i).hom ≫
         (perfectPointsFunctor p R).map (grassmannianOverToBase X E d) =
@@ -272,7 +272,7 @@ theorem perfectPointsFunctorGrassmannianOverIso_hom_comp_toBase :
   rw [perfectPointsFunctorGrassmannianOverIso_hom, ← Functor.map_comp, ← Functor.map_comp]
   exact congrArg _ (Over.OverMorphism.ext (by simp))
 
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem perfectPointsFunctorGrassmannianOverIso_inv_comp_toBase :
     (perfectPointsFunctorGrassmannianOverIso p f d i).inv ≫
         (perfectPointsFunctor p R).map (grassmannianOverToBase T E' d) ≫
