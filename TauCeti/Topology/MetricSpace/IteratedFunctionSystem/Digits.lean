@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Real.OfDigits
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.CodingMap
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Basic
 
+import TauCeti.Analysis.Real.OfDigits
+
 /-!
 # The iterated function system of base `b` expansions
 
@@ -60,8 +62,8 @@ theorem digitIFS_ratio (hb : 1 < b) (d : Fin b) : (digitIFS hb).ratio d = (b : �
 theorem isCodingMap_ofDigits (hb : 1 < b) : (digitIFS hb).IsCodingMap Real.ofDigits where
   continuous := Real.continuous_ofDigits
   apply_eq d := by
-    rw [Real.ofDigits_eq_sum_add_ofDigits d 1]
-    simp [Real.ofDigitsTerm]
+    rw [Real.ofDigits_eq_add_tail d]
+    simp [digitIFS]
     ring
 
 /-- The maps `x ↦ (x + d) / b` are similarities of ratio `b⁻¹`. -/
