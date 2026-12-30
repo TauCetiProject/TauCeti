@@ -17,6 +17,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 import TauCeti.Algebra.Group.Units.UnitOrOne
+import TauCeti.Topology.VectorBundle.PointwiseContinuity
 
 /-!
 # The general linear frame bundle of a vector bundle
@@ -66,6 +67,8 @@ the units of a complete normed algebra, used in the smooth theory of this bundle
 
 ## Main results
 
+* `TauCeti.FrameBundle.continuous_iff`: the topology is that of pointwise convergence of frames.
+* `TauCeti.FrameBundle.smul_left_inj`: the action of `GL n 𝕜` on frames is free.
 * `Bundle.Trivialization.smul_frameAt`: over the base set of a trivialization, a frame is the local
   frame acted on by its matrix.
 * `Bundle.Trivialization.frameBundle_smul`: the trivializations are equivariant.
@@ -175,6 +178,26 @@ theorem continuous_frameEquiv_apply (w : Fin n → 𝕜) :
     (Trivial.continuous_section_iff.2 continuous_const).comp continuous_proj
   simpa only [frameEquiv_apply] using hframe.clm_bundle_apply hconst
 
+/-- **The frame bundle has the topology of pointwise convergence.** A map into the frame bundle is
+continuous exactly when its frames, applied to each coordinate vector, give continuous maps into the
+total space of `E`. -/
+theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → FrameBundle 𝕜 n F E} :
+    Continuous f ↔
+      ∀ w : Fin n → 𝕜, Continuous fun x ↦ TotalSpace.mk' F (f x).proj ((f x).frameEquiv w) := by
+  refine ⟨fun hf w ↦ (continuous_frameEquiv_apply w).comp hf, fun hf ↦ ?_⟩
+  have hproj : Continuous fun x ↦ (f x).proj := (FiberBundle.continuous_proj F E).comp (hf 0)
+  refine Topology.IsInducing.subtypeVal.continuous_iff.2 <| continuous_iff_continuousAt.2 fun x₀ ↦
+    (continuousAt_hom_bundle (RingHom.id 𝕜) _).2 ⟨hproj.continuousAt, ?_⟩
+  let e := trivializationAt F E (f x₀).proj
+  -- In coordinates, the maps `𝕜ⁿ → F` are continuous because they are pointwise continuous.
+  refine ((continuousOn_continuousLinearMapAt_comp_of_forall
+    (φ := fun x ↦ ((f x).frameEquiv : (Fin n → 𝕜) →L[𝕜] E (f x).proj)) hf e).continuousAt
+      (hproj.continuousAt.preimage_mem_nhds
+        (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt F E _)))).congr
+    (.of_forall fun x ↦ ?_)
+  ext w
+  simp [ContinuousLinearMap.inCoordinates, e]
+
 @[simp]
 theorem mk_frameEquiv (v : FrameBundle 𝕜 n F E) : mk v.proj v.frameEquiv = v :=
   Subtype.ext <| TotalSpace.ext rfl <| heq_of_eq v.coe_frameEquiv
@@ -251,6 +274,17 @@ theorem smul_mk (g : (GL (Fin n) 𝕜)ᵐᵒᵖ) (x : B) (f : (Fin n → 𝕜) �
 theorem frameEquiv_smul (g : (GL (Fin n) 𝕜)ᵐᵒᵖ) (v : FrameBundle 𝕜 n F E) :
     (g • v).frameEquiv = (toContinuousLinearEquiv g.unop).trans v.frameEquiv :=
   ContinuousLinearEquiv.ext <| funext fun w ↦ by simp
+
+/-- The general linear group acts freely on frames. -/
+@[simp]
+theorem smul_left_inj {g g' : (GL (Fin n) 𝕜)ᵐᵒᵖ} {v : FrameBundle 𝕜 n F E} :
+    g • v = g' • v ↔ g = g' := by
+  refine ⟨fun h ↦ unop_injective <| Units.ext <| Matrix.ext_of_mulVec_single fun i ↦ ?_,
+    congrArg (· • v)⟩
+  rw [smul_def, smul_def, mk_inj] at h
+  exact v.frameEquiv.injective (by
+    simpa only [ContinuousLinearEquiv.trans_apply, toContinuousLinearEquiv_apply] using
+      DFunLike.congr_fun h (Pi.single i 1))
 
 end FrameBundle
 
