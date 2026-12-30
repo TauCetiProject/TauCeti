@@ -466,7 +466,7 @@ theorem floerMatrix_mul_pairOfPantsFamilyMatrix_add_apply
   rw [pairOfPantsFamilyMatrix_eq_productCountMatrix]
   refine floerMatrix_mul_productCountMatrix_add_apply
     (fun _ _ _ ↦ floerDegree_add_one_le_of_card_connectingModuliSpace_ne_zero hω (hKH p (hCO hp))
-      hH hB (hJeq p (hCO hp)) hL hnd (hKs.comp_prodMap_prodMk_right hs)
+      hH (hJeq p (hCO hp)) hL hnd (hKs.comp_prodMap_prodMk_right hs)
       (hKt.comp_prodMap_prodMk_right hs) (hJ.comp_prodMap_prodMk_right hs) (hJc p (hCO hp)) hregC)
     (fun x y z hne ↦ ?_) (by omega)
   have := floerDegree_add_finrank_le_of_pairOfPantsFamilyCount_ne_zero (hHs := hHs) hω hKH hH hB

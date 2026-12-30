@@ -137,7 +137,7 @@ theorem forall_pairOfPantsProduct_eq_add_iff :
     ← productCountMatrix_add]
   -- The end data are the same for all parameters, and as regular as the data at the parameter `0`.
   refine floerMatrix_mul_productCountMatrix_add_eq_iff (by simp)
-    (fun _ _ _ ↦ floerDegree_add_one_le_of_card_connectingModuliSpace_ne_zero hω (hKH 0 h0) hH hB
+    (fun _ _ _ ↦ floerDegree_add_one_le_of_card_connectingModuliSpace_ne_zero hω (hKH 0 h0) hH
       (hJeq 0 h0) hL hnd (hKs.comp_prodMap_prodMk_right hs) (hKt.comp_prodMap_prodMk_right hs)
       (hJ.comp_prodMap_prodMk_right hs) (hJc 0 h0) hregC)
     fun x y z hne ↦ ?_
