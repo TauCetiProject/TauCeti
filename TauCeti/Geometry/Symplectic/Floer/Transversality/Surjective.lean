@@ -191,11 +191,6 @@ theorem hamiltonianVariations_mono {p : ℝ≥0∞} {W W' : Set ((ℝ × ℝ) ×
 
 end VariationTerm
 
-/-- Integrals over the strip are integrals over the open strip `ℝ × (0, 1)`. -/
-private theorem integral_stripMeasure (f : ℝ × ℝ → ℝ) :
-    ∫ z, f z ∂stripMeasure = ∫ z in univ ×ˢ Ioo (0 : ℝ) 1, f z := by
-  rw [stripMeasure_eq_restrict_univ_prod_Ioo]
-
 section Surjective
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
@@ -222,24 +217,12 @@ private theorem integral_floerOperator_add_sub_eq_zero (hU : IsOpen U)
   have h0 := hη _ (mem_hamiltonianVariations.2
     ⟨δK, h₁, h₂, h₃.trans inter_subset_left, hmem.coeFn_toLp⟩)
   -- Off `U`, hence off the open strip, the variation does not change the Floer operator.
-  rwa [integral_congr_ae (hmem.coeFn_toLp.mono fun z hz ↦ by rw [hz]), integral_stripMeasure,
+  rwa [integral_congr_ae (hmem.coeFn_toLp.mono fun z hz ↦ by rw [hz]),
+    stripMeasure_eq_restrict_univ_prod_Ioo,
     setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ by
       beta_reduce
       rw [ω.floerOperator_add_sub_eq_zero J Ks Kt δK u fun y ↦ image_eq_zero_of_notMem_tsupport
         (f := uncurry δK) (x := (z, y)) fun hy ↦ hz (hUΩ (h₃ hy).2.1), map_zero]] at h0
-
-/-- **Annihilating the linearized operator.** A covector field `η` on the strip annihilating a
-representative `g` of `D_u ξ`, `∫ η g = 0`, for a map `ξ` supported in the open strip
-`ℝ × (0, 1)`, annihilates `D_u ξ` integrated over the plane. -/
-theorem integral_floerLinearization_eq_zero_of_ae_eq {η : ℝ × ℝ → V →L[ℝ] ℝ}
-    {ξ g : ℝ × ℝ → V} (hξΩ : tsupport ξ ⊆ univ ×ˢ Ioo (0 : ℝ) 1)
-    (hg : g =ᵐ[stripMeasure] ω.floerLinearization J Ks Kt u ξ)
-    (hη : ∫ z, η z (g z) ∂stripMeasure = 0) :
-    ∫ z, η z (ω.floerLinearization J Ks Kt u ξ z) = 0 := by
-  -- Off the open strip, which carries the strip measure, `D_u ξ` vanishes.
-  rwa [integral_congr_ae (hg.mono fun z hz ↦ by rw [hz]), integral_stripMeasure,
-    setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ by
-      rw [ω.floerLinearization_of_notMem_tsupport J Ks Kt u fun h ↦ hz (hξΩ h), map_zero]] at hη
 
 /-- **The universal linearized Floer operator is onto.** Let `V` be a finite-dimensional uniformly
 convex real normed space, such as an inner product space, with a symplectic form `ω`, and let the

@@ -10,11 +10,12 @@ public import TauCeti.Geometry.Symplectic.Floer.Transversality.Cayley.Section
 import Mathlib.Analysis.InnerProductSpace.Convex
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import TauCeti.Analysis.Fredholm.LevelSet.GlobalParametric
-import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath.Deriv
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.ExponentIndependence
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.InfinitesimalTranslation
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Isolation
 import TauCeti.Geometry.Symplectic.Floer.Transversality.Cayley.Surjective
+import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
 /-!
 # Generic compatible structures make Floer trajectories regular
@@ -67,28 +68,13 @@ private theorem exists_reference (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
       MemLp (fun z ↦ fderiv ℝ w z (1, 0)) p stripMeasure ∧
       MemLp (fun z ↦ fderiv ℝ w z (0, 1) - ω.hamiltonianVectorField (H z.2) (w z)) p
         stripMeasure := by
-  have hx {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) :
-      ContDiff ℝ (1 + 1 : ℕ∞) x := by
-    exact_mod_cast ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1)
-      (hH.of_le (WithTop.coe_le_coe.2 le_top)) hx
-  have hw := contDiff_loopInterpolation (hx hx₀) (hx hx₁)
-  -- The map is determined by its values on the unit square, so it is bounded.
-  obtain ⟨C, hC⟩ := (isCompact_Icc.prod isCompact_Icc).exists_bound_of_continuousOn
-    (s := Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) hw.continuous.continuousOn
-  have hbd (z : ℝ × ℝ) : ‖loopInterpolation x₀ x₁ z‖ ≤ C := by
-    obtain ⟨s, t⟩ := z
-    have ht : Int.fract t ∈ Icc (0 : ℝ) 1 := ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩
-    have hper := Periodic.apply_fract (periodic_loopInterpolation hx₀p hx₁p s) t
-    beta_reduce at hper
-    rw [← hper]
-    rcases le_total s 0 with hs | hs
-    · rw [loopInterpolation_of_nonpos _ _ hs, ← loopInterpolation_of_nonpos x₀ x₁ le_rfl]
-      exact hC _ ⟨by simp, ht⟩
-    rcases le_total s 1 with hs' | hs'
-    · exact hC _ ⟨⟨hs, hs'⟩, ht⟩
-    · rw [loopInterpolation_of_one_le _ _ hs', ← loopInterpolation_of_one_le x₀ x₁ le_rfl]
-      exact hC _ ⟨by simp, ht⟩
-  have hw1 : ContDiff ℝ 1 (loopInterpolation x₀ x₁) := hw.of_le (WithTop.coe_le_coe.2 le_self_add)
+  have hw : ContDiff ℝ 2 (loopInterpolation x₀ x₁) :=
+    (contDiff_loopInterpolation_of_hasDerivAt (n := 1) (ω.contDiff_hamiltonianVectorField_uncurry
+      (hH.of_le (WithTop.coe_le_coe.2 le_top))) hx₀ hx₁).of_le (by norm_num)
+  obtain ⟨C, hbd⟩ := exists_forall_norm_le_of_periodic_of_tendstoUniformlyOn hw.continuous
+    (periodic_loopInterpolation hx₀p hx₁p) (tendstoUniformlyOn_loopInterpolation_atBot x₀ x₁ _)
+    (tendstoUniformlyOn_loopInterpolation_atTop x₀ x₁ _)
+  have hw1 : ContDiff ℝ 1 (loopInterpolation x₀ x₁) := hw.of_le one_le_two
   have hdw (e : ℝ × ℝ) : Continuous fun z ↦ fderiv ℝ (loopInterpolation x₀ x₁) z e :=
     (hw1.continuous_fderiv one_ne_zero).clm_apply continuous_const
   have hX : Continuous fun z : ℝ × ℝ ↦
@@ -99,14 +85,9 @@ private theorem exists_reference (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
       fderiv ℝ (loopInterpolation x₀ x₁) z (1, 0) = 0 ∧
         fderiv ℝ (loopInterpolation x₀ x₁) z (0, 1) -
           ω.hamiltonianVectorField (H z.2) (loopInterpolation x₀ x₁ z) = 0 := by
-    rcases lt_abs.1 hz with h | h
-    · rw [fderiv_loopInterpolation_of_one_lt_fst x₀ (hx₁ z.2) h,
-        loopInterpolation_of_one_le x₀ x₁ h.le z.2]
-      simp
-    · have h' : z.1 < 0 := by linarith
-      rw [fderiv_loopInterpolation_of_fst_neg x₁ (hx₀ z.2) h',
-        loopInterpolation_of_nonpos x₀ x₁ h'.le z.2]
-      simp
+    rw [fderiv_loopInterpolation_of_notMem_Icc (X := fun t ↦ ω.hamiltonianVectorField (H t))
+      (hx₀ z.2) (hx₁ z.2) fun h ↦ hz.not_ge (abs_le.2 ⟨by linarith [h.1], h.2⟩)]
+    simp
   exact ⟨.ofNormedAddCommGroup _ hw.continuous C hbd, rfl, hw,
     memLp_stripMeasure_of_continuous (hdw _) (fun z hz ↦ (hend z hz).1) p,
     memLp_stripMeasure_of_continuous ((hdw _).sub hX) (fun z hz ↦ (hend z hz).2) p⟩
@@ -175,8 +156,9 @@ theorem mem_residual_setOf_forall_surjective_floerSobolevOperator
   obtain ⟨x, hx⟩ := hu.exists_eq_loopInterpolation_add_continuousValue h23 h3t hH3 hHper hJ'2
     (hJ'per b hbV) (fun t y ↦ (hJ'c b hbV t y).tames) hL hx₀ hnd₀ hx₁ hnd₁
   rw [← hw] at hx
-  have hM := hu.memLp_floerJetCoeff hH3 hHper hJ'2 (hJ'per b hbV)
-    (fun t y ↦ (hJ'c b hbV t y).tames) hL hx₀ hnd₀ hx₁ hnd₁
+  obtain ⟨r, hr⟩ := hu.exists_closedBall
+  have hM := hr.memLp_floerJetCoeff (hH3.of_le (by norm_num)) hHper hJ'2 (hJ'per b hbV)
+    (isCompact_closedBall 0 r) fun t y _ ↦ (hJ'c b hbV t y).tames
   have hD := hu.isFredholm_floerSobolevOperator hω hH3 hHper hJ'2 (hJ'per b hbV) (hJ'c b hbV) hL hx₀
     hnd₀ hx₁ hnd₁ h23.le h3t
   obtain ⟨M, hMi, -, hinl⟩ := exists_isInvertible_fderiv_cayleyFloerSection_comp_inl_eq hJ hH hK₀

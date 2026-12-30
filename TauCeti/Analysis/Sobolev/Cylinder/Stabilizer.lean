@@ -163,10 +163,8 @@ theorem exists_periodic_of_mem_smoothSectionLp {T : ℝ} {η : Lp W 2 stripMeasu
       (∀ s t, T < |s| → ξ (s, t) = 0) ∧ η =ᵐ[stripMeasure] ξ := by
   obtain ⟨ξ, hξ, hξs, hηξ⟩ := hη
   have hξ0 {z : ℝ × ℝ} (hz : z ∉ tsupport ξ) : ξ z = 0 := image_eq_zero_of_notMem_tsupport hz
-  have hK : HasCompactSupport ξ := (isCompact_Icc.prod isCompact_Icc).of_isClosed_subset
-    (isClosed_tsupport ξ) (hξs.trans (prod_mono subset_rfl Ioo_subset_Icc_self))
   refine ⟨fun z ↦ ξ (z.1, Int.fract z.2),
-    contDiff_comp_fract_snd hξ hK (hξs.trans (prod_mono (subset_univ _) subset_rfl)),
+    contDiff_comp_fract_snd hξ (hξs.trans (prod_mono (subset_univ _) subset_rfl)),
     fun s t ↦ by simp [Int.fract_add_one],
     fun s t hs ↦ hξ0 fun h ↦ (abs_le.2 (hξs h).1).not_gt hs, ?_⟩
   filter_upwards [hηξ, ae_mem_openStrip] with z hz hz'

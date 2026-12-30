@@ -11,10 +11,11 @@ public import Mathlib.Analysis.Convex.Uniform.Space
 import TauCeti.Analysis.Calculus.ContDiff.LinearIsometry
 import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
 import TauCeti.Geometry.Symplectic.Floer.Linearization.Unperturbed
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.OpenStrip
 import TauCeti.Geometry.Symplectic.Floer.Transversality.Cayley.Cokernel
 import TauCeti.Geometry.Symplectic.Floer.Transversality.RegularPoint
-import TauCeti.Geometry.Symplectic.Floer.Transversality.Surjective
 import TauCeti.MeasureTheory.Function.Lp.Dual.SupSpan
+import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 
 /-!
 # The universal Floer section over perturbations of the complex structure is a submersion
@@ -57,8 +58,7 @@ open scoped ENNReal BoundedContinuousFunction Distributions
 
 namespace TauCeti.SymplecticForm
 
-open ContinuousLinearMap (antilinearAverage antilinearAverage_add antilinearAverage_def
-  antilinearAverage_smul norm_antilinearAverage_le)
+open ContinuousLinearMap (antilinearAverage antilinearAverage_def norm_antilinearAverage_le)
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {J J' : ℝ → V → AlmostComplexStructure V} {H : ℝ → V → ℝ}
@@ -103,10 +103,10 @@ private theorem integral_antilinearAverage_eq_zero {E : Type*} [NormedAddCommGro
     { toFun := fun f ↦ ∫ z, θ z (antilinearAverage (A z) (ι (f (g z))) (w z)) ∂μ
       map_add' := fun f f' ↦ by
         rw [← integral_add (hI f) (hI f')]
-        simp [antilinearAverage_add, -ContinuousLinearMap.antilinearAverage_apply]
+        simp
       map_smul' := fun r f ↦ by
         rw [RingHom.id_apply, ← integral_smul]
-        simp [antilinearAverage_smul, -ContinuousLinearMap.antilinearAverage_apply] }
+        simp }
     ((1 + N ^ 2) * ∫ z, ‖θ z‖ * ‖w z‖ ∂μ) fun f ↦ by
       refine (norm_integral_le_of_norm_le (hint.const_mul _) (hbd f)).trans_eq ?_
       rw [integral_const_mul]
@@ -139,11 +139,8 @@ private theorem isOpen_nonempty_regularPoints
       (Floer.regularPoints u xm xp ∩ (fun z ↦ (z.2, u z)) ⁻¹' O).Nonempty := by
   have hO' : IsOpen ((fun z : ℝ × ℝ ↦ (z.2, u z)) ⁻¹' O) :=
     hO.preimage (continuous_snd.prodMk hu.continuous)
-  have hreg := Floer.isOpen_univ_prod_inter_regularPoints (xm := xm) (xp := xp) isOpen_univ
-    (hu.of_le one_le_two).contDiffOn hxm.continuousOn hxp.continuousOn hm.tendstoUniformlyOn
-    hp.tendstoUniformlyOn
-  rw [univ_prod_univ, univ_inter] at hreg
-  refine ⟨hreg.inter hO', (Floer.dense_regularPoints
+  refine ⟨(Floer.isOpen_regularPoints (hu.of_le one_le_two) hxm hxp hm hp).inter hO',
+    (Floer.dense_regularPoints
     (J := fun t y ↦ (J' t y).toLinearMap.toContinuousLinearMap) hJ'
     (fun z ↦ by ext v; simp) hH hu hF
     (by simpa [stdComplexLineReal_eq] using hne) hxm hxp
@@ -220,7 +217,7 @@ private theorem memLp_fderiv_one_zero [Fact (1 ≤ p)] (h2p : 2 < p) (hpt : p �
     (memLp_fderiv_add_continuousValue_sub h2p hpt hw hu (1, 0))).ae_eq
       (.of_forall fun z ↦ by simp)
 
-/-- The Cayley defect `∂_s u - J (∂_t u - X_H(u))` of a solution is `Lᵖ` when `∂_s u` is. -/
+/-- The Cayley defect of a solution is `Lᵖ` when `∂_s u` is. -/
 private theorem memLp_cayleyDefect
     (hJ : Continuous fun q : ℝ × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
     (hJ' : Continuous fun q : ℝ × V ↦ (J' q.1 q.2).toLinearMap.toContinuousLinearMap)
@@ -228,13 +225,13 @@ private theorem memLp_cayleyDefect
     (hF : ∀ z, ω.floerOperator (fun z y ↦ (J' z.2 y).toLinearMap.toContinuousLinearMap)
       (fun _ _ ↦ 0) (fun z ↦ H z.2) u z = 0) {r : ℝ} (hr : ∀ z, ‖u z‖ ≤ r)
     (hus : MemLp (fun z ↦ fderiv ℝ u z (1, 0)) p stripMeasure) :
-    MemLp (fun z ↦ fderiv ℝ u z (1, 0) - J z.2 (u z) (fderiv ℝ u z (0, 1) -
-      ω.hamiltonianVectorField (H z.2) (u z))) p stripMeasure := by
+    MemLp (ω.cayleyDefect J H u) p stripMeasure := by
   obtain ⟨N, hN⟩ := exists_ae_norm_comp_graph_le hJ hr
   obtain ⟨N', hN'⟩ := exists_ae_norm_comp_graph_le hJ' hr
   refine hus.of_le_mul (c := 1 + N * N')
     (continuous_cayleyDefect hJ hH hu).aestronglyMeasurable ?_
   filter_upwards [hN, hN'] with z h₁ h₂
+  rw [cayleyDefect_def]
   set τ := fderiv ℝ u z (0, 1) - ω.hamiltonianVectorField (H z.2) (u z)
   -- By the Floer equation `∂_t u - X_H(u) = J' ∂_s u`.
   have hτ : τ = J' z.2 (u z) (fderiv ℝ u z (1, 0)) := by
@@ -320,8 +317,7 @@ private theorem ae_eq_zero_of_integral_stripMeasure {θ : ℝ × ℝ → V →L[
           (fun _ _ ↦ 0) (fun z ↦ H z.2) u ξ z)) ∂stripMeasure = 0)
     (h₂ : ∀ Y : 𝓓_{K}(ℝ × V, ω.skewEndomorphisms),
       ∫ z, θ z (antilinearAverage (J z.2 (u z)).toLinearMap.toContinuousLinearMap
-        (Y (z.2, u z) : V →L[ℝ] V) (fderiv ℝ u z (1, 0) - J z.2 (u z) (fderiv ℝ u z (0, 1) -
-          ω.hamiltonianVectorField (H z.2) (u z)))) ∂stripMeasure = 0) :
+        (Y (z.2, u z) : V →L[ℝ] V) (ω.cayleyDefect J H u z)) ∂stripMeasure = 0) :
     θ =ᵐ[stripMeasure] 0 := by
   set B : ℝ × ℝ → V →L[ℝ] V := fun z ↦ 1 + cayleyCoordinate J b (z.2, u z)
   have hBc := continuous_one_add_cayleyCoordinate hJ b

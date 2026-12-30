@@ -168,8 +168,6 @@ theorem exists_pos_forall_exists_compatible_one_add_mul_eq {n : WithTop ℕ∞}
   have hCs : ContDiff ℝ n fun p : ℝ × V ↦ C (Int.fract p.1, p.2) :=
     (contDiff_comp_fract_snd (h := C ∘ Prod.swap)
       ((hJ.antilinearAverage hB).comp (contDiff_snd.prodMk contDiff_fst))
-      (HasCompactSupport.comp_homeomorph (hK.of_isClosed_subset (isClosed_tsupport C) hCK)
-        (Homeomorph.prodComm V ℝ))
       ((tsupport_comp_subset_preimage C continuous_swap).trans fun _ hz ↦
         ⟨mem_univ _, (hK₀ (hCK hz)).1⟩)).comp (contDiff_snd.prodMk contDiff_fst)
   refine ⟨fun t y ↦ ((hJc t y).compatibleCayleyEquiv.symm ⟨_, hC' t y⟩).val, ?_, fun t ↦ ?_,

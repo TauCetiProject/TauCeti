@@ -228,12 +228,9 @@ theorem exists_eq_loopInterpolation_add_continuousValue {p : ℝ≥0∞} [Fact (
   obtain ⟨r, hr⟩ := h.exists_closedBall
   obtain ⟨κ, hκ, B, R, hdu⟩ := hr.exists_pos_norm_sub_add_norm_fderiv_sub_le_exp hH hHper hJ hJper
     (isCompact_closedBall 0 r) (fun t x _ ↦ hJt t x) hL hx₀ hnd₀ hx₁ hnd₁
-  have hx {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) :
-      ContDiff ℝ (1 + 1 : ℕ∞) x := by
-    exact_mod_cast ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1)
-      (hH.of_le (by norm_num)) hx
   have hw2 : ContDiff ℝ 2 (loopInterpolation x₀ x₁) :=
-    (contDiff_loopInterpolation (hx hx₀) (hx hx₁)).of_le (by norm_num)
+    (contDiff_loopInterpolation_of_hasDerivAt (n := 1) (ω.contDiff_hamiltonianVectorField_uncurry
+      (hH.of_le (by norm_num))) hx₀ hx₁).of_le (by norm_num)
   -- The interpolation `w` is stationary for `|s| ≥ 2`.
   set w := loopInterpolation x₀ x₁ with hw
   have hdw (s : ℝ) : ∀ t ∈ Icc (0 : ℝ) 1,
@@ -241,12 +238,12 @@ theorem exists_eq_loopInterpolation_add_continuousValue {p : ℝ≥0∞} [Fact (
         (ω.hamiltonianVectorField (H t) (x₀ t))‖ ≤ 0 * Real.exp (-(κ * |s|))) ∧
       (2 ≤ s → ‖w (s, t) - x₁ t‖ + ‖fderiv ℝ w (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
         (ω.hamiltonianVectorField (H t) (x₁ t))‖ ≤ 0 * Real.exp (-(κ * |s|))) := fun t _ ↦ by
+    have hfd (hs : s ∉ Icc (0 : ℝ) 1) := fderiv_loopInterpolation_of_notMem_Icc
+      (X := fun t ↦ ω.hamiltonianVectorField (H t)) (z := (s, t)) (hx₀ t) (hx₁ t) hs
     refine ⟨fun hs ↦ ?_, fun hs ↦ ?_⟩
-    · rw [hw, fderiv_loopInterpolation_of_fst_neg x₁ (z := (s, t)) (hx₀ t)
-        (show s < 0 by linarith), loopInterpolation_of_nonpos _ _ (by linarith)]
+    · rw [hw, hfd fun h ↦ by linarith [h.1], loopInterpolation_of_nonpos _ _ (by linarith)]
       simp
-    · rw [hw, fderiv_loopInterpolation_of_one_lt_fst x₀ (z := (s, t)) (hx₁ t)
-        (show 1 < s by linarith), loopInterpolation_of_one_le _ _ (by linarith)]
+    · rw [hw, hfd fun h ↦ by linarith [h.2], loopInterpolation_of_one_le _ _ (by linarith)]
       simp
   obtain ⟨B', hB'⟩ := StripSobolev.exists_forall_norm_jet_sub_le_exp (hw2.of_le one_le_two)
     (h.contDiff_nat 1) hdw hdu

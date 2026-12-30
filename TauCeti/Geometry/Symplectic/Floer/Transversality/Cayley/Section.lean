@@ -9,8 +9,8 @@ public import TauCeti.Analysis.Distribution.TestFunction.SynthesisCarrier
 public import TauCeti.Analysis.Sobolev.Cylinder.W1p
 public import TauCeti.Geometry.Symplectic.Cayley.Perturbation
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
+public import TauCeti.Geometry.Symplectic.Floer.Transversality.Cayley.Defect
 public import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
-public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import TauCeti.Analysis.Calculus.FDeriv.BoundedContinuousFunction.Parameter
 import TauCeti.Analysis.Calculus.Hadamard.Basic
 import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
@@ -70,6 +70,7 @@ noncomputable section
 
 open MeasureTheory Set Function Filter Topology TopologicalSpace TauCeti.CylinderSobolev
 open TauCeti.StripSobolev (stripMeasure)
+open BoundedContinuousFunction (operatorMulLpL coeFn_operatorMulLpL)
 open scoped ENNReal BoundedContinuousFunction
 
 namespace TauCeti.SymplecticForm
@@ -182,18 +183,6 @@ private theorem compLeft_graphMap_ae {G : Type*} [NormedAddCommGroup G]
     fun t ↦ mem_closedBall_zero_iff.2 ((graphMap w ξ).norm_coe_le_norm t), graphMap_apply,
     min_eq_left hz.2.2.le, max_eq_right hz.2.1.le]
 
-variable (p) in
-/-- Multiplication of `Lᵖ` on the strip by bounded continuous fields of endomorphisms. -/
-private def mulL : (ℝ × ℝ →ᵇ V →L[ℝ] V) →L[ℝ] Lp V p stripMeasure →L[ℝ] Lp V p stripMeasure :=
-  (Lp.operatorMultiplication p).comp (BoundedContinuousFunction.toLpTop stripMeasure ℝ)
-
-private theorem mulL_ae (A : ℝ × ℝ →ᵇ V →L[ℝ] V) (f : Lp V p stripMeasure) :
-    mulL p A f =ᵐ[stripMeasure] fun z ↦ A z (f z) := by
-  filter_upwards [Lp.operatorMultiplication_ae
-    (BoundedContinuousFunction.toLpTop stripMeasure ℝ A) f,
-    BoundedContinuousFunction.coeFn_toLpTop stripMeasure (𝕜 := ℝ) A] with z h₁ h₂
-  rw [mulL, ContinuousLinearMap.comp_apply, h₁, h₂]
-
 private theorem contDiff_hamiltonianVectorField_top (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) :
     ContDiff ℝ (⊤ : ℕ∞) fun q : ℝ × V ↦ ω.hamiltonianVectorField (H q.1) q.2 :=
   ω.contDiff_hamiltonianVectorField_uncurry (by simpa using hH)
@@ -221,9 +210,9 @@ sends `(ξ, b)` to `(1 + C) ∂_s u + (1 - C) J (∂_t u - X_{H_t}(u))`, where `
 Cayley coordinate of `b` along the graph `(t, u)`; see `cayleyFloerSection_ae`. -/
 def cayleyFloerSection (J : ℝ → V → AlmostComplexStructure V) (H : ℝ → V → ℝ) (w : ℝ × ℝ →ᵇ V)
     (S T : Lp V p stripMeasure) (r : W1p V p × ω.CayleyCarrier K) : Lp V p stripMeasure :=
-  mulL p (sCoeff J r.2 w (continuousValue p r.1)) (S + derivSL p r.1) +
-    mulL p (tCoeff J r.2 w (continuousValue p r.1)) (T + derivTL p r.1 -
-      mulL p (ω.xCoeff H w (continuousValue p r.1)) (valueL p r.1))
+  operatorMulLpL stripMeasure p (sCoeff J r.2 w (continuousValue p r.1)) (S + derivSL p r.1) +
+    operatorMulLpL stripMeasure p (tCoeff J r.2 w (continuousValue p r.1)) (T + derivTL p r.1 -
+      operatorMulLpL stripMeasure p (ω.xCoeff H w (continuousValue p r.1)) (valueL p r.1))
 
 section Smooth
 
@@ -262,11 +251,13 @@ private theorem contDiff_xCoeff (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) :
 private theorem contDiff_sectionAux (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
     (S T : Lp V p stripMeasure) (ds dt v : X →L[ℝ] Lp V p stripMeasure) :
     ContDiff ℝ (⊤ : ℕ∞) fun r : X × ω.CayleyCarrier K ↦
-      mulL p (sCoeff J r.2 w (e r.1)) (S + ds r.1) + mulL p (tCoeff J r.2 w (e r.1))
-        (T + dt r.1 - mulL p (ω.xCoeff H w (e r.1)) (v r.1)) := by
-  have h₁ := (mulL (V := V) p).contDiff.comp (contDiff_sCoeff (ω := ω) (K := K) hJ w e)
-  have h₂ := (mulL (V := V) p).contDiff.comp (contDiff_tCoeff (ω := ω) (K := K) hJ w e)
-  have h₃ := (mulL (V := V) p).contDiff.comp (contDiff_xCoeff (ω := ω) (K := K) w e hH)
+      operatorMulLpL stripMeasure p (sCoeff J r.2 w (e r.1)) (S + ds r.1) +
+        operatorMulLpL stripMeasure p (tCoeff J r.2 w (e r.1)) (T + dt r.1 -
+          operatorMulLpL stripMeasure p (ω.xCoeff H w (e r.1)) (v r.1)) := by
+  have hM := (operatorMulLpL (𝕜 := ℝ) (E := V) (E' := V) stripMeasure p).contDiff (n := (⊤ : ℕ∞))
+  have h₁ := hM.comp (contDiff_sCoeff (ω := ω) (K := K) hJ w e)
+  have h₂ := hM.comp (contDiff_tCoeff (ω := ω) (K := K) hJ w e)
+  have h₃ := hM.comp (contDiff_xCoeff (ω := ω) (K := K) w e hH)
   have h (l : X →L[ℝ] Lp V p stripMeasure) :
       ContDiff ℝ (⊤ : ℕ∞) fun r : X × ω.CayleyCarrier K ↦ l r.1 := l.contDiff.comp contDiff_fst
   exact (h₁.clm_apply (contDiff_const.add (h ds))).add
@@ -336,11 +327,13 @@ theorem cayleyFloerSection_ae
   set ξ := continuousValue p x
   rw [cayleyFloerSection]
   refine (Lp.coeFn_add _ _).trans ?_
-  filter_upwards [mulL_ae (sCoeff J b w ξ) (S + derivSL p x),
-    mulL_ae (tCoeff J b w ξ) (T + derivTL p x - mulL p (ω.xCoeff H w ξ) (valueL p x)),
-    mulL_ae (ω.xCoeff H w ξ) (valueL p x), sCoeff_ae hJ b w ξ, tCoeff_ae hJ b w ξ,
-    xCoeff_ae (ω := ω) hH w ξ, Lp.coeFn_add S (derivSL p x), Lp.coeFn_add T (derivTL p x),
-    Lp.coeFn_sub (T + derivTL p x) (mulL p (ω.xCoeff H w ξ) (valueL p x)),
+  filter_upwards [coeFn_operatorMulLpL stripMeasure p (sCoeff J b w ξ) (S + derivSL p x),
+    coeFn_operatorMulLpL stripMeasure p (tCoeff J b w ξ)
+      (T + derivTL p x - operatorMulLpL stripMeasure p (ω.xCoeff H w ξ) (valueL p x)),
+    coeFn_operatorMulLpL stripMeasure p (ω.xCoeff H w ξ) (valueL p x),
+    sCoeff_ae hJ b w ξ, tCoeff_ae hJ b w ξ, xCoeff_ae (ω := ω) hH w ξ,
+    Lp.coeFn_add S (derivSL p x), Lp.coeFn_add T (derivTL p x),
+    Lp.coeFn_sub (T + derivTL p x) (operatorMulLpL stripMeasure p (ω.xCoeff H w ξ) (valueL p x)),
     hS, hT, coeFn_derivSL x, coeFn_derivTL x, valueL_ae_eq_continuousValue hp hpt x]
     with z h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈ h₉ hS hT hs ht hv
   rw [Pi.add_apply, h₁, h₂, h₄, h₅, h₇, h₉, Pi.add_apply, Pi.sub_apply, h₈, Pi.add_apply, h₃,
@@ -428,17 +421,15 @@ private theorem cayleyFloerSection_add_smul_ae (η : W1p V p) (c : ω.CayleyCarr
     add_sub_cancel]
 
 /-- **The derivative of the universal section in the perturbation.** At `(ξ, b)`, with `u = w + ξ`
-of class `C¹`, the derivative in the direction `c` is the Cayley coordinate of `c` applied to
-`∂_s u - J (∂_t u - X_{H_t}(u))`. -/
+of class `C¹`, the derivative in the direction `c` is the Cayley coordinate of `c` applied to the
+Cayley defect `∂_s u - J (∂_t u - X_{H_t}(u))`. -/
 theorem fderiv_cayleyFloerSection_inr_ae (c : ω.CayleyCarrier K) :
     fderiv ℝ (cayleyFloerSection J H w S T) (x, b) (0, c) =ᵐ[stripMeasure] fun z ↦
-      cayleyCoordinate J c (z.2, u z) (fderiv ℝ u z (1, 0) -
-        J z.2 (u z) (fderiv ℝ u z (0, 1) - ω.hamiltonianVectorField (H z.2) (u z))) := by
+      cayleyCoordinate J c (z.2, u z) (ω.cayleyDefect J H u z) := by
   have hd := ((contDiff_cayleyFloerSection (K := K) hJ hH w S T).differentiable (by simp)
     (x, b)).hasFDerivAt.hasLineDerivAt (0, c)
   -- The coordinate `C` is affine in the perturbation, so the section is affine along the line.
-  let f' (_ : ℝ) (z : ℝ × ℝ) : V := cayleyCoordinate J c (z.2, u z) (fderiv ℝ u z (1, 0) -
-    J z.2 (u z) (fderiv ℝ u z (0, 1) - ω.hamiltonianVectorField (H z.2) (u z)))
+  let f' (_ : ℝ) (z : ℝ × ℝ) : V := cayleyCoordinate J c (z.2, u z) (ω.cayleyDefect J H u z)
   refine ae_eq_of_hasDerivAt_Lp (f' := f') (f := fun r z ↦
     (1 + cayleyCoordinate J b (z.2, u z)) (fderiv ℝ u z (1, 0)) +
       (1 - cayleyCoordinate J b (z.2, u z)) (J z.2 (u z)
@@ -449,7 +440,8 @@ theorem fderiv_cayleyFloerSection_inr_ae (c : ω.CayleyCarrier K) :
     rw [h₁, Submodule.coe_zero, h₂]
     simp only [map_zero, FunLike.coe_zero, Pi.zero_apply, Prod.snd_zero,
       Prod.fst_zero, smul_zero, add_zero, cayleyCoordinate_add, cayleyCoordinate_smul,
-      add_apply, sub_apply, smul_apply, one_apply_eq_self, f', map_sub, smul_sub]
+      add_apply, sub_apply, smul_apply, one_apply_eq_self, f', cayleyDefect_def, map_sub,
+      smul_sub]
     abel
   · simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (f' 0 z)).const_add
       ((1 + cayleyCoordinate J b (z.2, u z)) (fderiv ℝ u z (1, 0)) +
@@ -489,8 +481,9 @@ theorem cayleyFloerSection_eq_zero_of_floerOperator_eq_zero :
 include hJ' hM
 
 /-- **The derivative of the universal section in `W^{1,p}` at a solution** is the linearized
-operator, up to the invertible factor `1 + C`, when the coefficients of the linearized operator are
-essentially bounded on the cylinder. -/
+operator, up to the factor `1 + C`, when the coefficients of the linearized operator are essentially
+bounded on the cylinder. Where `1 + C` is invertible, the two operators differ by an invertible one
+(`TauCeti.SymplecticForm.exists_isInvertible_fderiv_cayleyFloerSection_comp_inl_eq`). -/
 theorem fderiv_cayleyFloerSection_inl_ae (η : W1p V p) :
     fderiv ℝ (cayleyFloerSection J H w S T) (x, b) (η, 0) =ᵐ[stripMeasure] fun z ↦
       (1 + cayleyCoordinate J b (z.2, u z)) (ω.floerSobolevOperator p

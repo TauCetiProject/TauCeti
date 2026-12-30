@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Cayley.Perturbation
+public import TauCeti.Geometry.Symplectic.Floer.Transversality.Cayley.Defect
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.WeakCokernel
-import TauCeti.Geometry.Symplectic.Floer.Linearization.Unperturbed
 
 /-!
 # Localized Cayley variations detect the cokernel of the linearized Floer operator
@@ -15,17 +15,15 @@ import TauCeti.Geometry.Symplectic.Floer.Linearization.Unperturbed
 Let `u` solve the Floer equation `∂_s u + J'(∂_t u - X_H(u)) = 0`, and write `J'` in Cayley
 coordinates at a reference structure `J`. A change `C` of the coordinate changes the equation, up to
 an invertible factor, by `C (∂_s u - J (∂_t u - X_H(u)))`. The vector
-`∂_s u - J (∂_t u - X_H(u))`, the *Cayley defect*, does not vanish where `∂_s u ≠ 0`. This file
-proves that a covector field in the weak cokernel of the linearized operator `D_u` that also
-annihilates these variations, for `C` localized near the regular points of `u`, vanishes almost
-everywhere: it vanishes at the regular points, where a localized variation would detect it, and then
-everywhere by unique continuation for the adjoint of `D_u`.
+`∂_s u - J (∂_t u - X_H(u))` is the Cayley defect (`TauCeti.SymplecticForm.cayleyDefect`), which
+does not vanish where `∂_s u ≠ 0`. This file proves that a covector field in the weak cokernel of
+the linearized operator `D_u` that also annihilates these variations, for `C` localized near the
+regular points of `u`, vanishes almost everywhere: it vanishes at the regular points, where a
+localized variation would detect it, and then everywhere by unique continuation for the adjoint of
+`D_u`.
 
 ## Main results
 
-* `TauCeti.SymplecticForm.fderiv_sub_apply_ne_zero_of_floerOperator_eq_zero`: the Cayley defect does
-  not vanish where `∂_s u` does not.
-* `TauCeti.SymplecticForm.continuous_cayleyDefect`: the Cayley defect of a `C¹` map is continuous.
 * `ae_eq_zero_of_integral_floerLinearization_of_integral_antilinearAverage`, in the namespace
   `TauCeti.SymplecticForm`: the weak cokernel of the universal operator is zero.
 
@@ -50,42 +48,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {ω : SymplecticForm V} {J J' : ℝ → V → AlmostComplexStructure V} {H : ℝ → V → ℝ}
   {u : ℝ × ℝ → V} {z : ℝ × ℝ}
 
-/-- **The Cayley defect does not vanish where `∂_s u` does not.** If `u` solves the Floer equation
-of `J'` at `z` and `ω` tames both `J` and `J'`, then `∂_s u - J (∂_t u - X_H(u))` vanishes only
-where `∂_s u` does: it is `-(J + J') (∂_t u - X_H(u))`. -/
-theorem fderiv_sub_apply_ne_zero_of_floerOperator_eq_zero (hJ : ω.Tames (J z.2 (u z)))
-    (hJ' : ω.Tames (J' z.2 (u z)))
-    (hF : ω.floerOperator (fun z y ↦ (J' z.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun z ↦ H z.2) u z = 0) (hz : fderiv ℝ u z (1, 0) ≠ 0) :
-    fderiv ℝ u z (1, 0) - J z.2 (u z) (fderiv ℝ u z (0, 1) -
-      ω.hamiltonianVectorField (H z.2) (u z)) ≠ 0 := by
-  set τ := fderiv ℝ u z (0, 1) - ω.hamiltonianVectorField (H z.2) (u z)
-  have hF' : fderiv ℝ u z (1, 0) + J' z.2 (u z) τ = 0 := by
-    simpa only [floerOperator_zero_left, LinearMap.coe_toContinuousLinearMap'] using hF
-  have hs := eq_neg_of_add_eq_zero_left hF'
-  intro h
-  have hτ : τ ≠ 0 := fun h0 ↦ hz (by rw [hs, h0, map_zero, neg_zero])
-  have h' : J' z.2 (u z) τ = -J z.2 (u z) τ := by
-    rw [hs, sub_eq_zero] at h
-    rw [← h, neg_neg]
-  have h₁ := hJ τ hτ
-  have h₂ := hJ' τ hτ
-  beta_reduce at h₁ h₂
-  rw [h', map_neg] at h₂
-  linarith
-
-/-- The Cayley defect `∂_s u - J (∂_t u - X_H(u))` of a `C¹` map is continuous. -/
-theorem continuous_cayleyDefect
-    (hJ : Continuous fun q : ℝ × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
-    (hH : ContDiff ℝ 1 (uncurry H)) (hu : ContDiff ℝ 1 u) :
-    Continuous fun z : ℝ × ℝ ↦ fderiv ℝ u z (1, 0) - J z.2 (u z) (fderiv ℝ u z (0, 1) -
-      ω.hamiltonianVectorField (H z.2) (u z)) := by
-  have hg : Continuous fun z : ℝ × ℝ ↦ (z.2, u z) := continuous_snd.prodMk hu.continuous
-  have hdu (e : ℝ × ℝ) : Continuous fun z ↦ fderiv ℝ u z e :=
-    (hu.continuous_fderiv one_ne_zero).clm_apply continuous_const
-  exact (hdu _).sub ((hJ.comp hg).clm_apply
-    ((hdu _).sub ((ω.continuous_uncurry_hamiltonianVectorField hH).comp hg)))
-
 /-- The localized variations at a regular point `z₀`: if `η' ∘ A` annihilates the first-order
 changes of the Floer operator under all perturbations supported in the neighbourhood `W` of
 `(t₀, u z₀)`, then `η' z₀ = 0`. -/
@@ -103,8 +65,7 @@ private theorem eq_zero_of_mem_regularPoints
     (hY : ∀ Y : ℝ × V → V →L[ℝ] V, ContDiff ℝ (⊤ : ℕ∞) Y → HasCompactSupport Y → tsupport Y ⊆ W →
       (∀ p, Y p ∈ ω.skewEndomorphisms) →
         ∫ z, η' z (A z (antilinearAverage (J z.2 (u z)).toLinearMap.toContinuousLinearMap
-          (Y (z.2, u z)) (fderiv ℝ u z (1, 0) - J z.2 (u z) (fderiv ℝ u z (0, 1) -
-            ω.hamiltonianVectorField (H z.2) (u z))))) = 0) :
+          (Y (z.2, u z)) (ω.cayleyDefect J H u z))) = 0) :
     η' z₀ = 0 := by
   obtain ⟨hd, hzm, hzp, hzs⟩ := Floer.mem_regularPoints.1 hz₀
   have h := eq_zero_of_forall_mem_compatibleTangentSpace_integral_eq_zero
@@ -117,7 +78,7 @@ private theorem eq_zero_of_mem_regularPoints
     (hη'.mono fun z hz ↦ hz.clm_comp hA.continuousAt)
     (comap_nhds_le_nhds_of_forall_slice_eq_imp_eq (fun _ ↦ hu.continuous.continuousAt)
       (hm z₀.2) (hp z₀.2) hzm hzp hzs)
-    (fderiv_sub_apply_ne_zero_of_floerOperator_eq_zero (hJc _ _).tames (hJ't _ _) (hF z₀)
+    (cayleyDefect_ne_zero_of_floerOperator_eq_zero (hJc _ _).tames (hJ't _ _) (hF z₀)
       (by simpa [stdComplexLineReal_eq] using hd)) hW fun Y hY₁ hY₂ hY₃ hY₄ ↦ by
         refine (integral_congr_ae (.of_forall fun z ↦ ?_)).trans (hY Y hY₁ hY₂ hY₃ fun p ↦
           mem_skewEndomorphisms.2 (mem_compatibleTangentSpace.1 (hY₄ p)).2)
@@ -162,8 +123,7 @@ theorem ae_eq_zero_of_integral_floerLinearization_of_integral_antilinearAverage
     (hY : ∀ Y : ℝ × V → V →L[ℝ] V, ContDiff ℝ (⊤ : ℕ∞) Y → HasCompactSupport Y → tsupport Y ⊆ W →
       (∀ p, Y p ∈ ω.skewEndomorphisms) →
         ∫ z, η z (A z (antilinearAverage (J z.2 (u z)).toLinearMap.toContinuousLinearMap
-          (Y (z.2, u z)) (fderiv ℝ u z (1, 0) - J z.2 (u z) (fderiv ℝ u z (0, 1) -
-            ω.hamiltonianVectorField (H z.2) (u z))))) = 0) :
+          (Y (z.2, u z)) (ω.cayleyDefect J H u z))) = 0) :
     η =ᵐ[volume.restrict Ω] 0 := by
   have hg : ContDiff ℝ 3 fun p : (ℝ × ℝ) × V ↦ (p.1.2, p.2) :=
     (contDiff_snd.comp contDiff_fst).prodMk contDiff_snd

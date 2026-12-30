@@ -19,11 +19,10 @@ import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 Let `F` be a finite-dimensional complex inner product space with symplectic form
 `ω = Im ⟪·, ·⟫`, let `H` be a one-periodic Hamiltonian and `J` a one-periodic family of compatible
 almost complex structures, and let `u` be a connecting trajectory between nondegenerate orbits
-`x₀` and `x₁`. This file specializes the independence of the linearized Floer operator `D_u` from
-the Sobolev exponent (`TauCeti.Geometry.Symplectic.Floer.Sobolev.ExponentIndependence`) to `u`:
+`x₀` and `x₁`. This file proves that the linearized Floer operator `D_u` is Fredholm, and
+specializes its independence from the Sobolev exponent
+(`TauCeti.Geometry.Symplectic.Floer.Sobolev.ExponentIndependence`) to `u`:
 
-* `TauCeti.SymplecticForm.IsConnectingTrajectory.memLp_floerJetCoeff`: the coefficients of `D_u` are
-  essentially bounded on the cylinder;
 * `TauCeti.SymplecticForm.IsConnectingTrajectory.isFredholm_floerSobolevOperator`: `D_u` is Fredholm
   on `W^{1,p}`, for `2 ≤ p < ∞`;
 * `TauCeti.SymplecticForm.IsConnectingTrajectory.surjective_floerSobolevOperator_iff`: `D_u` is
@@ -66,31 +65,6 @@ namespace TauCeti.SymplecticForm.IsConnectingTrajectory
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
   {ω : SymplecticForm F} {H : ℝ → F → ℝ} {J : ℝ → F → AlmostComplexStructure F}
   {K : Set F} {L : ℝ≥0} {x₀ x₁ : ℝ → F} {u : ℝ × ℝ → F}
-
-/-- **The linearized operator of a connecting trajectory has bounded coefficients.** Let the
-Hamiltonian `H` be one-periodic and jointly `C³` with globally Lipschitz suspended vector field, let
-`J` be a one-periodic, jointly `C²` family of structures tamed by `ω`, and let `x₀`, `x₁` be
-nondegenerate one-periodic orbits. Then the coefficients of the linearized operator of a connecting
-trajectory from `x₀` to `x₁` are essentially bounded on the cylinder. -/
-theorem memLp_floerJetCoeff {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-    [FiniteDimensional ℝ V] {ω : SymplecticForm V} {H : ℝ → V → ℝ}
-    {J : ℝ → V → AlmostComplexStructure V} {K : Set V} {x₀ x₁ : ℝ → V} {u : ℝ × ℝ → V}
-    (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
-    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
-    (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hJt : ∀ t x, ω.Tames (J t x))
-    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
-    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
-    (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0))
-    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
-    (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₁ 0)) :
-    MemLp (ω.floerJetCoeff (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-      (fun w ↦ H w.2) u) ∞ StripSobolev.stripMeasure := by
-  obtain ⟨r, hb⟩ := h.exists_closedBall
-  obtain ⟨hδ₀, hδ₁⟩ := hb.tendstoUniformlyOn_sliceDefect hH hHper hJ hJper
-    (isCompact_closedBall 0 r) (fun t x _ ↦ hJt t x) hL hx₀ hnd₀ hx₁ hnd₁
-  exact ω.memLp_floerJetCoeff (hH.of_le (by norm_num)) (hJ.of_le one_le_two) (h.contDiff_nat 1)
-    h.tendstoUniformly_atBot.tendstoUniformlyOn h.tendstoUniformly_atTop.tendstoUniformlyOn hδ₀ hδ₁
 
 /-- **The linearized operator of a connecting trajectory is Fredholm.** Let `ω = Im ⟪·, ·⟫`, let the
 Hamiltonian `H` be one-periodic and jointly `C³` with globally Lipschitz suspended vector field, let

@@ -36,7 +36,7 @@ integer translates sum to one.
 Periodizing by `fract` instead (`TauCeti.apply_fract_snd_eventuallyEq`) needs a map that is already
 periodic near the seam; summing translates produces periodic maps from arbitrary ones supported in
 a band, for instance from mollifications of sections of the strip. The two agree for a map with
-compact support in `X × (0, 1)`, so `(x, t) ↦ h (x, fract t)` is then `C^n` when `h` is
+closed support in `X × (0, 1)`, so `(x, t) ↦ h (x, fract t)` is then `C^n` when `h` is
 (`TauCeti.contDiff_comp_fract_snd`).
 
 A function `g : ℝ → W` vanishing off `(-r, r)` with `r < 1 / 2` is periodized without sums as
@@ -130,25 +130,34 @@ theorem contDiff_periodizeSnd {E W : Type*} [NormedAddCommGroup E] [NormedSpace 
   exact (ContDiff.sum fun k _ ↦
     hc.comp (contDiff_fst.prodMk (contDiff_snd.add contDiff_const))).contDiffAt
 
-/-- **Periodization by the fractional part.** A `C^n` map `h` with compact support in `E × (0, 1)`,
-read through the fractional part of its second variable, is `C^n`. -/
+/-- **Periodization by the fractional part.** A `C^n` map `h` whose closed support lies in
+`E × (0, 1)`, read through the fractional part of its second variable, is `C^n`. -/
 theorem contDiff_comp_fract_snd {E W : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup W] [NormedSpace ℝ W] {n : WithTop ℕ∞} {h : E × ℝ → W}
-    (hc : ContDiff ℝ n h) (hcs : HasCompactSupport h) (hh : tsupport h ⊆ univ ×ˢ Ioo (0 : ℝ) 1) :
+    (hc : ContDiff ℝ n h) (hh : tsupport h ⊆ univ ×ˢ Ioo (0 : ℝ) 1) :
     ContDiff ℝ n fun z : E × ℝ ↦ h (z.1, Int.fract z.2) := by
-  -- `h` vanishes within `δ` of the two boundary hyperplanes `t = 0` and `t = 1`, for some `δ > 0`,
-  -- so it is periodic in `t` near `0`.
-  obtain ⟨δ, hδ, hδS⟩ := hcs.isCompact.exists_cthickening_subset_open
-    (isOpen_univ.prod isOpen_Ioo) hh
-  have hper (x : E) {t : ℝ} (ht₀ : -δ < t) (ht : t < 0) : h (x, t + 1) = h (x, t) := by
-    have h₁ : (x, t + 1) ∉ tsupport h := fun hx ↦ lt_irrefl (1 : ℝ)
-      (hδS (Metric.mem_cthickening_of_dist_le (x, 1) (x, t + 1) δ _ hx (by
-        simpa [Prod.dist_eq, Real.dist_eq, abs_of_neg ht] using ⟨hδ.le, by linarith⟩))).2.2
-    have h₂ : (x, t) ∉ tsupport h := fun hx ↦ (hh hx).2.1.not_gt ht
-    rw [image_eq_zero_of_notMem_tsupport h₁, image_eq_zero_of_notMem_tsupport h₂]
-  exact contDiff_iff_contDiffAt.2 fun z ↦
-    (hc.comp (contDiff_fst.prodMk (contDiff_snd.sub contDiff_const))).contDiffAt
-      |>.congr_of_eventuallyEq (apply_fract_snd_eventuallyEq hδ hper z)
+  -- After an integer translation, the second coordinate of the point lies in `[0, 1)`.
+  suffices H : ∀ z : E × ℝ, z.2 ∈ Ico (0 : ℝ) 1 →
+      ContDiffAt ℝ n (fun w : E × ℝ ↦ h (w.1, Int.fract w.2)) z from
+    contDiff_iff_contDiffAt.2 fun z ↦ by
+      simpa [Function.comp_def] using (H (z.1, z.2 - ⌊z.2⌋)
+        ⟨Int.fract_nonneg z.2, Int.fract_lt_one z.2⟩).comp z
+          (contDiff_fst.prodMk (contDiff_snd.sub contDiff_const)).contDiffAt
+  rintro ⟨x, t⟩ ⟨ht₀, ht₁⟩
+  rcases ht₀.eq_or_lt with rfl | ht₀
+  · -- Near `(x, 0)` the fractional part is close to `0` or to `1`, where `h` vanishes.
+    have hev {s : ℝ} (hs : s ∉ Ioo (0 : ℝ) 1) : ∀ᶠ w in 𝓝 (x, s), h w = 0 :=
+      (notMem_tsupport_iff_eventuallyEq.1 fun hx ↦ hs (hh hx).2)
+    have hshift : Tendsto (fun w : E × ℝ ↦ (w.1, w.2 + 1)) (𝓝 (x, 0)) (𝓝 (x, 1)) :=
+      (by fun_prop : Continuous fun w : E × ℝ ↦ (w.1, w.2 + 1)).tendsto' _ _ (by simp)
+    refine (contDiffAt_const (c := (0 : W))).congr_of_eventuallyEq ?_
+    filter_upwards [hev (s := 0) (by simp), hshift.eventually (hev (s := 1) (by simp)),
+      (isOpen_Ioo.preimage continuous_snd).mem_nhds
+        (show ((x, 0) : E × ℝ).2 ∈ Ioo (-1 : ℝ) 1 by simp)] with w h₀ h₁ hw
+    rcases le_or_gt 0 w.2 with hw₀ | hw₀
+    · rwa [Int.fract_eq_self.2 ⟨hw₀, hw.2⟩]
+    · rwa [← Int.fract_add_one, Int.fract_eq_self.2 ⟨by linarith [hw.1], by linarith⟩]
+  · exact hc.contDiffAt.congr_of_eventuallyEq (apply_fract_snd_eventuallyEq_self ⟨ht₀, ht₁⟩)
 
 /-- **Periodic extension.** A `C^n` map `h` with period one in the second variable over a set `s`
 of first coordinates agrees on `s × ℝ` with a `C^n` map of period one in the second variable

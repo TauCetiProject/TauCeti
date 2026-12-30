@@ -232,7 +232,7 @@ theorem comp_fract_mem_testSection (hξ : ContDiff ℝ 2 ξ) (hξc : HasCompactS
     (hξS : tsupport ξ ⊆ univ ×ˢ Ioo (0 : ℝ) 1) :
     (fun z : ℝ × ℝ ↦ ξ (z.1, Int.fract z.2)) ∈ testSection V := by
   obtain ⟨R, -, hR⟩ := hξc.exists_pos_le_norm
-  refine ⟨contDiff_comp_fract_snd hξ hξc hξS, fun s t ↦ by simp only [Int.fract_add_one], R,
+  refine ⟨contDiff_comp_fract_snd hξ hξS, fun s t ↦ by simp only [Int.fract_add_one], R,
     fun s t hs ↦ hR _ ?_⟩
   rw [Prod.norm_def, Real.norm_eq_abs]
   exact hs.trans (le_max_left _ _)

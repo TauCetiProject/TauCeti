@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Prod
 public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 public import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 import Mathlib.Analysis.Calculus.Deriv.Basic
+import TauCeti.Analysis.ODE.Regularity
 
 /-!
 # The derivative of the interpolating cylinder
@@ -26,6 +27,10 @@ is `v + ψ(s) (v' - v)`, the interpolation of the two velocities.
 * `TauCeti.hasFDerivAt_loopInterpolation`: the derivative of the cylinder.
 * `TauCeti.fderiv_loopInterpolation_of_fst_neg`, `TauCeti.fderiv_loopInterpolation_of_one_lt_fst`:
   the derivative at the two ends, where the cylinder is one of the loops.
+* `TauCeti.contDiff_loopInterpolation_of_hasDerivAt`,
+  `TauCeti.fderiv_loopInterpolation_of_notMem_Icc`: between two solutions of `x' = X(t, x)` with `X`
+  of class `C^n`, the cylinder is `C^(n + 1)`, and for `s ∉ [0, 1]` it satisfies `∂_s w = 0` and
+  `∂_t w = X(t, w)`.
 -/
 
 public section
@@ -83,5 +88,25 @@ theorem fderiv_loopInterpolation_of_one_lt_fst (x : ℝ → E) {x' : ℝ → E} 
   rw [(eventuallyEq_loopInterpolation_of_one_lt_fst x x' hz).fderiv_eq]
   refine (hx'.hasFDerivAt.comp z hasFDerivAt_snd).fderiv.trans ?_
   ext <;> simp
+
+/-- The interpolating cylinder between two solutions of `x' = X(t, x)`, with `X` jointly `C^n`, is
+`C^(n + 1)`. -/
+theorem contDiff_loopInterpolation_of_hasDerivAt {n : ℕ∞} {X : ℝ → E → E} {x x' : ℝ → E}
+    (hX : ContDiff ℝ n (Function.uncurry X)) (hx : ∀ t, HasDerivAt x (X t (x t)) t)
+    (hx' : ∀ t, HasDerivAt x' (X t (x' t)) t) : ContDiff ℝ (n + 1) (loopInterpolation x x') :=
+  mod_cast contDiff_loopInterpolation (n := n + 1) (mod_cast contDiff_succ_of_hasDerivAt hX hx)
+    (mod_cast contDiff_succ_of_hasDerivAt hX hx')
+
+/-- At a point `z = (s, t)` with `s ∉ [0, 1]`, the interpolating cylinder `w` between two solutions
+of `x' = X(t, x)` has the partial derivatives `∂_s w = 0` and `∂_t w = X(t, w)`. -/
+theorem fderiv_loopInterpolation_of_notMem_Icc {X : ℝ → E → E} {x x' : ℝ → E} {z : ℝ × ℝ}
+    (hx : HasDerivAt x (X z.2 (x z.2)) z.2) (hx' : HasDerivAt x' (X z.2 (x' z.2)) z.2)
+    (hz : z.1 ∉ Set.Icc (0 : ℝ) 1) :
+    fderiv ℝ (loopInterpolation x x') z =
+      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (X z.2 (loopInterpolation x x' z)) := by
+  rcases lt_or_ge z.1 0 with h | h
+  · rw [fderiv_loopInterpolation_of_fst_neg x' hx h, loopInterpolation_of_nonpos x x' h.le z.2]
+  · have h' : 1 < z.1 := not_le.1 fun h₁ ↦ hz ⟨h, h₁⟩
+    rw [fderiv_loopInterpolation_of_one_lt_fst x hx' h', loopInterpolation_of_one_le x x' h'.le z.2]
 
 end TauCeti

@@ -37,7 +37,8 @@ on a discrete group, consists of all bounded functions.
 
 Composing `toLpTop` with Hölder's product `L∞ × Lᵖ → Lᵖ` makes multiplication of `Lᵖ` by bounded
 continuous scalar functions a bounded bilinear map, again for every measure
-(`BoundedContinuousFunction.mulLpL`).
+(`BoundedContinuousFunction.mulLpL`), and so is the pointwise application of bounded continuous
+operator-valued functions (`BoundedContinuousFunction.operatorMulLpL`).
 
 ## Main definitions
 
@@ -47,6 +48,8 @@ continuous scalar functions a bounded bilinear map, again for every measure
   measure charging every point, `toLpTop` as a linear isometry equivalence.
 * `BoundedContinuousFunction.mulLpL μ p`: multiplication `(F, f) ↦ F • f` of `Lᵖ(μ, E)` by bounded
   continuous scalar functions, as a continuous bilinear map.
+* `BoundedContinuousFunction.operatorMulLpL μ p`: pointwise application `(F, f) ↦ (x ↦ F x (f x))`
+  of bounded continuous operator-valued functions to `Lᵖ(μ, E)`, as a continuous bilinear map.
 
 ## Main results
 
@@ -61,6 +64,8 @@ continuous scalar functions a bounded bilinear map, again for every measure
   class of a bounded function.
 * `BoundedContinuousFunction.toLpTop_one`: the constant function one goes to the constant one.
 * `BoundedContinuousFunction.coeFn_mulLpL`: `mulLpL μ p F f` is almost everywhere `F • f`.
+* `BoundedContinuousFunction.coeFn_operatorMulLpL`: `operatorMulLpL μ p F f` is almost everywhere
+  `x ↦ F x (f x)`.
 * `BoundedContinuousFunction.lintegral_indicator_smul_rpow_le`: the bound
   `∫ ‖S.indicator (ψ • u)‖ₑ ^ q ≤ ‖ψ‖₊ ^ q ∫_S ‖u‖ₑ ^ q` on the mass of a cut-off product.
 * `ContinuousMap.norm_toLp_top`: on a compact finite-measure space whose measure is positive on
@@ -215,6 +220,30 @@ theorem coeFn_mulLpL (F : α →ᵇ 𝕜) (f : Lp E p μ) :
     coeFn_toLpTop μ (𝕜 := 𝕜) F] with x h₁ h₂
   rw [mulLpL, ContinuousLinearMap.comp_apply, ContinuousLinearMap.holderL_apply_apply, h₁, h₂,
     ContinuousLinearMap.lsmul_apply]
+
+section Operator
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  [SecondCountableTopologyEither α (E →L[𝕜] E')]
+
+omit [SecondCountableTopologyEither α 𝕜] in
+/-- Pointwise application of bounded continuous operator-valued functions to `Lᵖ(μ, E)`, as a
+continuous bilinear map: Hölder's product `L∞ × Lᵖ → Lᵖ` applied to the class of the multiplier in
+`L∞`. It is linear and continuous in the multiplier and allows `p = ∞`. For a single multiplier
+that need not be strongly measurable, and `p < ∞`, see `BoundedContinuousFunction.mulLp`. -/
+def operatorMulLpL : (α →ᵇ (E →L[𝕜] E')) →L[𝕜] Lp E p μ →L[𝕜] Lp E' p μ :=
+  ((ContinuousLinearMap.id 𝕜 (E →L[𝕜] E')).holderL μ ∞ p p).comp (toLpTop μ 𝕜)
+
+omit [SecondCountableTopologyEither α 𝕜] in
+/-- `operatorMulLpL μ p F f` is almost everywhere the pointwise application `x ↦ F x (f x)`. -/
+theorem coeFn_operatorMulLpL (F : α →ᵇ (E →L[𝕜] E')) (f : Lp E p μ) :
+    operatorMulLpL μ p F f =ᵐ[μ] fun x ↦ F x (f x) := by
+  filter_upwards [(ContinuousLinearMap.id 𝕜 (E →L[𝕜] E')).coeFn_holder (r := p)
+    (toLpTop μ 𝕜 F) f, coeFn_toLpTop μ (𝕜 := 𝕜) F] with x h₁ h₂
+  rw [operatorMulLpL, ContinuousLinearMap.comp_apply, ContinuousLinearMap.holderL_apply_apply, h₁,
+    h₂, ContinuousLinearMap.id_apply]
+
+end Operator
 
 end BoundedContinuousFunction
 

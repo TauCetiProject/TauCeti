@@ -48,7 +48,6 @@ theorem antilinearAverage_def (A B : V →L[ℝ] V) :
     antilinearAverage A B = (2⁻¹ : ℝ) • (B + A * B * A) := (rfl)
 
 /-- The average at a vector. -/
-@[simp]
 theorem antilinearAverage_apply (A B : V →L[ℝ] V) (v : V) :
     antilinearAverage A B v = (2⁻¹ : ℝ) • (B v + A (B (A v))) := (rfl)
 
@@ -57,7 +56,7 @@ theorem toLinearMap_antilinearAverage (A B : V →L[ℝ] V) :
     (antilinearAverage A B).toLinearMap =
       TauCeti.complexAntilinearPart A.toLinearMap A.toLinearMap B.toLinearMap := by
   ext v
-  simp
+  simp [antilinearAverage_apply]
 
 /-- When `A² = -1`, the average anticommutes with `A`. -/
 theorem antilinearAverage_mul_of_mul_self_eq_neg_one {A : V →L[ℝ] V} (hA : A * A = -1)
@@ -67,7 +66,7 @@ theorem antilinearAverage_mul_of_mul_self_eq_neg_one {A : V →L[ℝ] V} (hA : A
   ext v
   have h := (TauCeti.isComplexAntilinear_complexAntilinearPart hA' hA' B.toLinearMap).apply v
   rw [← toLinearMap_antilinearAverage] at h
-  exact h
+  simpa only [mul_apply_eq_comp, neg_apply, coe_coe] using h
 
 /-- The average of zero is zero. -/
 @[simp]
@@ -75,12 +74,14 @@ theorem antilinearAverage_zero (A : V →L[ℝ] V) : antilinearAverage A 0 = 0 :
   coe_injective <| by simp [toLinearMap_antilinearAverage]
 
 /-- The average is additive in the averaged endomorphism. -/
+@[simp]
 theorem antilinearAverage_add (A B B' : V →L[ℝ] V) :
     antilinearAverage A (B + B') = antilinearAverage A B + antilinearAverage A B' :=
   coe_injective <| by
     simp only [toLinearMap_antilinearAverage, toLinearMap_add, map_add]
 
 /-- The average is homogeneous in the averaged endomorphism. -/
+@[simp]
 theorem antilinearAverage_smul (A : V →L[ℝ] V) (c : ℝ) (B : V →L[ℝ] V) :
     antilinearAverage A (c • B) = c • antilinearAverage A B :=
   coe_injective <| by
@@ -91,7 +92,7 @@ theorem norm_antilinearAverage_le (A B : V →L[ℝ] V) :
     ‖antilinearAverage A B‖ ≤ (1 + ‖A‖ ^ 2) * ‖B‖ := by
   have h : ‖A * B * A‖ ≤ ‖A‖ ^ 2 * ‖B‖ :=
     (norm_mul_le _ _).trans <| (mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg A)).trans
-      (by ring_nf; rfl)
+      (le_of_eq (by ring))
   rw [antilinearAverage_def, norm_smul, norm_inv, Real.norm_ofNat]
   nlinarith [norm_add_le B (A * B * A), norm_nonneg (B + A * B * A)]
 

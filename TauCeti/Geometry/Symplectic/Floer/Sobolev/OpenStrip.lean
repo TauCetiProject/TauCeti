@@ -17,7 +17,7 @@ realization `TauCeti.SymplecticForm.floerSobolevOperator` of the linearized Floe
 this extension to `D_u ξ`
 (`TauCeti.SymplecticForm.exists_floerSobolevOperator_ae_eq_floerLinearization`). So a covector field
 that annihilates the range of the realization is a weak solution of the adjoint equation on the open
-strip.
+strip (`TauCeti.SymplecticForm.integral_floerLinearization_eq_zero_of_ae_eq`).
 -/
 
 public section
@@ -50,5 +50,18 @@ theorem exists_floerSobolevOperator_ae_eq_floerLinearization
     with z hz hzΩ
   rw [hz, ω.floerLinearization_congr_of_eventuallyEq J Ks Kt u
     (apply_fract_snd_eventuallyEq_self hzΩ.2)]
+
+/-- **Annihilating the linearized operator.** A covector field `η` on the strip annihilating a
+representative `g` of `D_u ξ`, `∫ η g = 0`, for a map `ξ` supported in the open strip
+`ℝ × (0, 1)`, annihilates `D_u ξ` integrated over the plane. -/
+theorem integral_floerLinearization_eq_zero_of_ae_eq {η : ℝ × ℝ → V →L[ℝ] ℝ}
+    {ξ g : ℝ × ℝ → V} (hξΩ : tsupport ξ ⊆ univ ×ˢ Ioo (0 : ℝ) 1)
+    (hg : g =ᵐ[stripMeasure] ω.floerLinearization J Ks Kt u ξ)
+    (hη : ∫ z, η z (g z) ∂stripMeasure = 0) :
+    ∫ z, η z (ω.floerLinearization J Ks Kt u ξ z) = 0 := by
+  -- Off the open strip, which carries the strip measure, `D_u ξ` vanishes.
+  rwa [integral_congr_ae (hg.mono fun z hz ↦ by rw [hz]), stripMeasure_eq_restrict_univ_prod_Ioo,
+    setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ by
+      rw [ω.floerLinearization_of_notMem_tsupport J Ks Kt u fun h ↦ hz (hξΩ h), map_zero]] at hη
 
 end TauCeti.SymplecticForm
