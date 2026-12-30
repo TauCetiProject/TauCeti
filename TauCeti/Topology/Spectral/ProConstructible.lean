@@ -83,7 +83,7 @@ Recall that Mathlib orders topologies by *reverse* inclusion of their open sets,
   a spectral map from a quasi-sober, quasi-separated prespectral space to a T₀ prespectral
   space carries pro-constructible subsets to pro-constructible subsets. In particular,
   its range is pro-constructible.
-* `TauCeti.isProConstructible_range_prodMk_of_isCompact_inter_preimage` — for two continuous
+* `Continuous.isProConstructible_range_prodMk_of_isCompact_inter_preimage` — for two continuous
   maps between the same spaces as in the range theorem, assume that each pulls compact opens
   back to retrocompact sets. Their joint range is pro-constructible if the preimage of every
   compact open square is compact.
@@ -457,18 +457,13 @@ theorem _root_.IsSpectralMap.isProConstructible_range [PrespectralSpace Y] [T0Sp
 /-- Let two continuous maps from a quasi-sober, quasi-separated prespectral space to a T₀
 prespectral space pull compact opens back to retrocompact sets. If the common preimage of
 each compact open under the two maps is compact, the range of the pair is pro-constructible. -/
-theorem isProConstructible_range_prodMk_of_isCompact_inter_preimage
+theorem _root_.Continuous.isProConstructible_range_prodMk_of_isCompact_inter_preimage
     [PrespectralSpace Y] [T0Space Y] {p q : X → Y} (hp : Continuous p) (hq : Continuous q)
     (hp' : ∀ ⦃U⦄, IsOpen U → IsCompact U → IsRetrocompact (p ⁻¹' U))
     (hq' : ∀ ⦃V⦄, IsOpen V → IsCompact V → IsRetrocompact (q ⁻¹' V))
     (h : ∀ ⦃W⦄, IsOpen W → IsCompact W → IsCompact (p ⁻¹' W ∩ q ⁻¹' W)) :
-    IsProConstructible (range fun x ↦ (p x, q x)) := by
-  have hB := PrespectralSpace.isTopologicalBasis (X := Y)
-  have : PrespectralSpace (Y × Y) := by
-    refine .of_isTopologicalBasis (hB.prod hB) ?_
-    rintro _ ⟨U, ⟨-, hUc⟩, V, ⟨-, hVc⟩, rfl⟩
-    exact hUc.prod hVc
-  exact (isSpectralMap_prodMk_of_isCompact_inter_preimage hp hq hp' hq' h).isProConstructible_range
+    IsProConstructible (range fun x ↦ (p x, q x)) :=
+  (hp.isSpectralMap_prodMk_of_isCompact_inter_preimage hq hp' hq' h).isProConstructible_range
 
 /-- For a spectral map from a quasi-sober, quasi-separated prespectral space to a
 prespectral space, the closure of the image of a pro-constructible set consists of

@@ -41,7 +41,7 @@ but no criterion that tests spectrality on a basis; this supplies the missing en
   embeddings restricts to a spectral map between their ranges.
 * `TauCeti.isSpectralMap_eval`: a coordinate projection is spectral when every other factor
   is quasi-compact.
-* `TauCeti.isSpectralMap_prodMk_of_isCompact_inter_preimage`: two continuous maps into a
+* `Continuous.isSpectralMap_prodMk_of_isCompact_inter_preimage`: two continuous maps into a
   prespectral space that pull compact opens back to retrocompact sets form a spectral pair
   if compact open squares have compact preimages.
 * `TauCeti.isSpectralMap_prodMk_right`, `TauCeti.isSpectralMap_prodMk_left`: pairing with a fixed
@@ -170,7 +170,7 @@ theorem isSpectralMap_eval {ι : Type*} {Z : ι → Type*} [∀ i, TopologicalSp
 /-- Let two continuous maps into a prespectral space pull compact opens back to retrocompact
 sets. If the common preimage of each compact open under the two maps is compact, their pair
 is spectral. -/
-theorem isSpectralMap_prodMk_of_isCompact_inter_preimage
+theorem _root_.Continuous.isSpectralMap_prodMk_of_isCompact_inter_preimage
     [PrespectralSpace Y] {p q : X → Y} (hp : Continuous p) (hq : Continuous q)
     (hp' : ∀ ⦃U⦄, IsOpen U → IsCompact U → IsRetrocompact (p ⁻¹' U))
     (hq' : ∀ ⦃V⦄, IsOpen V → IsCompact V → IsRetrocompact (q ⁻¹' V))
