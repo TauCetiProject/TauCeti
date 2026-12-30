@@ -37,8 +37,8 @@ A holomorphic map on a preconnected open set whose norm is at most `C`, and less
 point, has norm less than `C` everywhere: it maps the set into `ball 0 C`.
 
 Applied to `exp (-g)`, this gives the strict minimum principle for the real part of a holomorphic
-function `g` on a bounded preconnected open set: if `re ∘ g` is nonnegative on the frontier and
-positive at one point of the set, it is positive on the set.
+function `g` on a bounded preconnected open set, continuous on its closure. If `re ∘ g` is
+nonnegative on the frontier and positive at one point of the set, it is positive on the set.
 
 The file then gives the maximum modulus principle on a closed disc with the bound read as the
 supremum of `‖f‖` over the boundary circle, and the boundedness of `‖f‖` on a sphere that makes
@@ -199,6 +199,52 @@ theorem Complex.re_pos_of_forall_mem_frontier_re_nonneg {E : Type*} [NormedAddCo
   · have := Complex.norm_le_re_of_forall_mem_frontier_norm_le_re (f := fun _ : E => (0 : ℂ)) hUb
       diffContOnCl_const hg (by simpa using hfr) (subset_closure hw)
     simpa [hnorm] using this
+
+open Complex in
+open scoped ComplexConjugate in
+/-- Let `f` be an entire function that is even and commutes with conjugation, with `0 < Re f(0)`.
+If `0 ≤ Re f` on the upper and the right side of the rectangle `[0, a] × [0, b]`, then `0 < Re f`
+on the open rectangle `|Re z| < a`, `|Im z| < b`. -/
+theorem Complex.re_pos_of_even_of_conj {f : ℂ → ℂ} (hf : Differentiable ℂ f)
+    (heven : ∀ z, f (-z) = f z) (hconj : ∀ z, f (conj z) = conj (f z)) {a b : ℝ}
+    (h0 : 0 < (f 0).re) (htop : ∀ x ∈ Icc 0 a, 0 ≤ (f (x + b * I)).re)
+    (hright : ∀ y ∈ Ico 0 b, 0 ≤ (f (a + y * I)).re) {z : ℂ} (hre : |z.re| < a)
+    (him : |z.im| < b) : 0 < (f z).re := by
+  have ha : 0 < a := (abs_nonneg _).trans_lt hre
+  have hb : 0 < b := (abs_nonneg _).trans_lt him
+  -- the symmetries reduce the real part of `f` to the first quadrant
+  have hsymm (w : ℂ) : (f w).re = (f (|w.re| + |w.im| * I)).re := by
+    have hc (x y : ℝ) : (f (x + (-y : ℝ) * I)).re = (f (x + y * I)).re := by
+      rw [← conj_re (f (x + y * I)), ← hconj]
+      simp
+    have hn (x y : ℝ) : (f ((-x : ℝ) + y * I)).re = (f (x + y * I)).re := by
+      rw [← hc x, ← heven (x + _)]
+      simp [add_comm]
+    conv_lhs => rw [← re_add_im w]
+    rcases abs_choice w.re with h | h <;> rcases abs_choice w.im with h' | h' <;>
+      simp only [h, h', hc, hn]
+  have hconn : IsPreconnected (Ioo (-a) a ×ℂ Ioo (-b) b) :=
+    (((convex_Ioo (-a) a).linear_preimage reLm).inter
+      ((convex_Ioo (-b) b).linear_preimage imLm)).isPreconnected
+  refine re_pos_of_forall_mem_frontier_re_nonneg
+    ((Metric.isBounded_Ioo _ _).reProdIm (Metric.isBounded_Ioo _ _))
+    (isOpen_Ioo.reProdIm isOpen_Ioo) hconn hf.diffContOnCl
+    (fun w hw ↦ ?_) (c := 0) (by simp [mem_reProdIm, ha, hb]) h0
+    (mem_reProdIm.2 ⟨abs_lt.1 hre, abs_lt.1 him⟩)
+  rw [frontier_reProdIm, closure_Ioo (by linarith), closure_Ioo (by linarith),
+    frontier_Ioo (by linarith), frontier_Ioo (by linarith), mem_union, mem_reProdIm,
+    mem_reProdIm] at hw
+  have habs {c x : ℝ} (hc : 0 < c) (hx : x ∈ ({-c, c} : Set ℝ)) : |x| = c := by
+    rcases hx with rfl | rfl <;> simp [hc.le]
+  rw [hsymm]
+  rcases hw with ⟨hw₁, hw₂⟩ | ⟨hw₁, hw₂⟩
+  · rw [habs hb hw₂]
+    exact htop _ ⟨abs_nonneg _, abs_le.2 hw₁⟩
+  · rw [habs ha hw₁]
+    rcases (abs_le.2 hw₂).eq_or_lt with h | h
+    · rw [h]
+      exact htop a ⟨ha.le, le_rfl⟩
+    · exact hright _ ⟨abs_nonneg _, h⟩
 
 /-- The norm of a function that is continuous on a sphere of a proper space is bounded there:
 the family `w ↦ ‖f w‖` indexed by the sphere is bounded above. This is the hypothesis of

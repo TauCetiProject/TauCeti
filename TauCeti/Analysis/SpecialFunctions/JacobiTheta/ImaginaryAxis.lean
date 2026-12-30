@@ -10,6 +10,7 @@ import Mathlib.NumberTheory.LSeries.HurwitzZetaEven
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Inversion
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Landen
+import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Mellin
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.OneVariable
 
@@ -88,17 +89,11 @@ namespace TauCeti
     ((jacobiThetaFour 0 (I * t)).re : ℂ) = jacobiThetaFour 0 (I * t) :=
   conj_eq_iff_re.1 (Real.conj_jacobiThetaFour_zero_I_mul t)
 
-/-- `0 < θ₂(0|it)` for `t > 0`: every term of `θ₂(0|it) = 2 ∑_{n≥0} e^{-π(n+½)²t}` is positive. -/
+/-- `0 < θ₂(0|it)` for `t > 0`: every term of `θ₂(0|it) = ∑_{n ∈ ℤ} e^{-π(n+½)²t}` is positive. -/
 theorem jacobiThetaTwo_zero_I_mul_re_pos {t : ℝ} (ht : 0 < t) :
     0 < (jacobiThetaTwo 0 (I * t)).re := by
-  have h : HasSum (fun n : ℕ ↦ 2 * Real.exp (-(π * t * ((n : ℝ) + 1 / 2) ^ 2)))
-      (jacobiThetaTwo 0 (I * t)).re := by
-    refine (hasSum_re (hasSum_jacobiThetaTwo 0 (τ := I * t) (by simpa))).congr_fun fun n ↦ ?_
-    rw [mul_zero, Complex.cos_zero, mul_one, ← ofReal_re (2 * Real.exp _)]
-    congr 1
-    push_cast
-    congr 2
-    linear_combination (-(π * t * ((n : ℂ) + 1 / 2) ^ 2)) * I_sq
+  rw [jacobiThetaTwo_zero_I_mul_ofReal, ofReal_re]
+  have h := HurwitzZeta.hasSum_int_evenKernel (1 / 2) ht
   exact h.tsum_eq ▸ h.summable.tsum_pos (fun n ↦ by positivity) 0 (by positivity)
 
 /-- `1 ≤ θ₃(0|it)` for `t > 0`: every term of `θ₃(0|it) = 1 + 2 ∑_{n≥1} e^{-πn²t}` is

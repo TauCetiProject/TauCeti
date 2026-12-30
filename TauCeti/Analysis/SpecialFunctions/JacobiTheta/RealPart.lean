@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
+import TauCeti.Algebra.Order.Field.HalfInteger
 import TauCeti.Analysis.Complex.AbsMax
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.ImaginaryAxis
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Positivity of the real part of theta functions with imaginary parameter
@@ -45,17 +47,6 @@ open scoped Real ComplexConjugate
 namespace TauCeti
 
 /-! ### Values on the axes -/
-
-/-- A continuous real function that is positive at `0` and has no zero on `[0, c)` is nonnegative
-on `[0, c]`. -/
-private theorem nonneg_of_forall_Ico_ne_zero {f : ℝ → ℝ} {c : ℝ} (hf : Continuous f)
-    (h0 : 0 < f 0) (hne : ∀ x ∈ Ico 0 c, f x ≠ 0) {x : ℝ} (hx : x ∈ Icc 0 c) : 0 ≤ f x := by
-  by_contra! hneg
-  obtain ⟨y, hy, hfy⟩ := intermediate_value_Icc' hx.1 hf.continuousOn ⟨hneg.le, h0.le⟩
-  have hyx : y ≠ x := by
-    rintro rfl
-    exact hneg.ne hfy
-  exact hne y ⟨hy.1, (lt_of_le_of_ne hy.2 hyx).trans_le hx.2⟩ hfy
 
 /-- `θ₂(conj z|it) = conj θ₂(z|it)`. -/
 private theorem jacobiThetaTwo_conj_I_mul (z : ℂ) (t : ℝ) :
@@ -97,15 +88,15 @@ private theorem jacobiThetaFour_ofReal_mul_I_I_mul_re_pos {t y : ℝ} (hy : |y| 
     obtain ⟨m, n, hmn⟩ := (jacobiThetaFour_eq_zero_iff hτ).1
       (Complex.ext h (jacobiThetaFour_ofReal_mul_I_I_mul_im x t))
     have hx' : x = (n + 1 / 2) * t * π := by simpa using congrArg Complex.im hmn
-    have htπ : 0 < t * π := mul_pos ht Real.pi_pos
-    have hn : (-1 : ℤ) < n := by exact_mod_cast (by nlinarith [hx.1] : (-1 : ℝ) < n)
-    have hn' : (0 : ℝ) ≤ n := by exact_mod_cast (by lia : 0 ≤ n)
-    nlinarith [hx.2]
+    have hn := mul_le_mul_of_nonneg_right (Int.half_le_abs_cast_add_half (K := ℝ) n)
+      (mul_pos ht Real.pi_pos).le
+    have hlt := hx.2
+    rw [← abs_of_nonneg hx.1, hx', mul_assoc, abs_mul, abs_of_pos (mul_pos ht Real.pi_pos)] at hlt
+    linarith
   have hmem : |y| ∈ Ico 0 (π * t / 2) := ⟨abs_nonneg _, hy⟩
   have h : 0 < (jacobiThetaFour (|y| * I) (I * t)).re :=
-    lt_of_le_of_ne (nonneg_of_forall_Ico_ne_zero hc
-      (by simpa using jacobiThetaFour_zero_I_mul_re_pos ht) hne (Ico_subset_Icc_self hmem))
-      (hne _ hmem).symm
+    isPreconnected_Ico.lt_of_ne hc.continuousOn hne
+      ⟨0, ⟨le_rfl, by positivity⟩, by simpa using jacobiThetaFour_zero_I_mul_re_pos ht⟩ hmem
   rcases abs_choice y with h' | h' <;> rw [h'] at h
   · exact h
   · simpa using h
@@ -118,14 +109,16 @@ private theorem jacobiThetaTwo_ofReal_I_mul_re_nonneg (t : ℝ) {x : ℝ}
   have hτ : 0 < (I * t : ℂ).im := by simpa
   have hc : Continuous fun x : ℝ ↦ (jacobiThetaTwo x (I * t)).re :=
     continuous_re.comp ((differentiable_jacobiThetaTwo hτ).continuous.comp continuous_ofReal)
-  refine nonneg_of_forall_Ico_ne_zero hc (by simpa using jacobiThetaTwo_zero_I_mul_re_pos ht)
+  refine hc.continuousOn.le_of_forall_Ico_ne
+    (by simpa using (jacobiThetaTwo_zero_I_mul_re_pos ht).le)
     (fun y hy h ↦ ?_) hx
   obtain ⟨m, n, hmn⟩ := (jacobiThetaTwo_eq_zero_iff hτ).1
     (Complex.ext h (jacobiThetaTwo_ofReal_I_mul_im y t))
   have hy' : y = (m + 1 / 2) * π := by simpa using congrArg Complex.re hmn
-  have hm : (-1 : ℤ) < m := by exact_mod_cast (by nlinarith [hy.1, Real.pi_pos] : (-1 : ℝ) < m)
-  have hm' : (0 : ℝ) ≤ m := by exact_mod_cast (by lia : 0 ≤ m)
-  nlinarith [hy.2, Real.pi_pos]
+  have hm := mul_le_mul_of_nonneg_right (Int.half_le_abs_cast_add_half (K := ℝ) m) Real.pi_pos.le
+  have hlt := hy.2
+  rw [← abs_of_nonneg hy.1, hy', abs_mul, abs_of_pos Real.pi_pos] at hlt
+  linarith
 
 /-! ### The minimum principle on the rectangle -/
 
@@ -138,49 +131,17 @@ private theorem thetaMultiplier_inv_mul_re (x t : ℝ) {w : ℂ} (hw : w.im = 0)
   rw [thetaMultiplier_def, ← exp_neg, h, mul_re, hw, mul_zero, sub_zero, exp_re]
   simp
 
-/-- Let `f` be an entire function that is even and commutes with conjugation, with `0 < Re f(0)`.
-If `0 ≤ Re f` on the upper and the right side of the rectangle `[0, a] × [0, b]`, then `0 < Re f`
-on the open rectangle `|Re z| < a`, `|Im z| < b`. -/
-private theorem re_pos_of_even_of_conj {f : ℂ → ℂ} (hf : Differentiable ℂ f)
-    (heven : ∀ z, f (-z) = f z) (hconj : ∀ z, f (conj z) = conj (f z)) {a b : ℝ}
-    (h0 : 0 < (f 0).re) (htop : ∀ x ∈ Icc 0 a, 0 ≤ (f (x + b * I)).re)
-    (hright : ∀ y ∈ Ico 0 b, 0 ≤ (f (a + y * I)).re) {z : ℂ} (hre : |z.re| < a)
-    (him : |z.im| < b) : 0 < (f z).re := by
-  have ha : 0 < a := (abs_nonneg _).trans_lt hre
-  have hb : 0 < b := (abs_nonneg _).trans_lt him
-  -- the symmetries reduce the real part of `f` to the first quadrant
-  have hsymm (w : ℂ) : (f w).re = (f (|w.re| + |w.im| * I)).re := by
-    have hc (x y : ℝ) : (f (x + (-y : ℝ) * I)).re = (f (x + y * I)).re := by
-      rw [← conj_re (f (x + y * I)), ← hconj]
-      simp
-    have hn (x y : ℝ) : (f ((-x : ℝ) + y * I)).re = (f (x + y * I)).re := by
-      rw [← hc x, ← heven (x + _)]
-      simp [add_comm]
-    conv_lhs => rw [← re_add_im w]
-    rcases abs_choice w.re with h | h <;> rcases abs_choice w.im with h' | h' <;>
-      simp only [h, h', hc, hn]
-  have hconn : IsPreconnected (Ioo (-a) a ×ℂ Ioo (-b) b) :=
-    (((convex_Ioo (-a) a).linear_preimage reLm).inter
-      ((convex_Ioo (-b) b).linear_preimage imLm)).isPreconnected
-  refine re_pos_of_forall_mem_frontier_re_nonneg
-    ((Metric.isBounded_Ioo _ _).reProdIm (Metric.isBounded_Ioo _ _))
-    (isOpen_Ioo.reProdIm isOpen_Ioo) hconn hf.diffContOnCl
-    (fun w hw ↦ ?_) (c := 0) (by simp [mem_reProdIm, ha, hb]) h0
-    (mem_reProdIm.2 ⟨abs_lt.1 hre, abs_lt.1 him⟩)
-  rw [frontier_reProdIm, closure_Ioo (by linarith), closure_Ioo (by linarith),
-    frontier_Ioo (by linarith), frontier_Ioo (by linarith), mem_union, mem_reProdIm,
-    mem_reProdIm] at hw
-  have habs {c x : ℝ} (hc : 0 < c) (hx : x ∈ ({-c, c} : Set ℝ)) : |x| = c := by
-    rcases hx with rfl | rfl <;> simp [hc.le]
-  rw [hsymm]
-  rcases hw with ⟨hw₁, hw₂⟩ | ⟨hw₁, hw₂⟩
-  · rw [habs hb hw₂]
-    exact htop _ ⟨abs_nonneg _, abs_le.2 hw₁⟩
-  · rw [habs ha hw₁]
-    rcases (abs_le.2 hw₂).eq_or_lt with h | h
-    · rw [h]
-      exact htop a ⟨ha.le, le_rfl⟩
-    · exact hright _ ⟨abs_nonneg _, h⟩
+/-- A half-period translation of a nonnegative real value has nonnegative real part
+on the upper edge of the first quadrant of the period rectangle. -/
+private theorem theta_upperEdge_re_nonneg {f : ℂ → ℂ} {x t : ℝ} {w : ℂ}
+    (hx : x ∈ Icc 0 (π / 2)) (h : f (x + π * (I * t) / 2) = (thetaMultiplier x (I * t))⁻¹ * w)
+    (him : w.im = 0) (hre : 0 ≤ w.re) : 0 ≤ (f (x + (π * t / 2 : ℝ) * I)).re := by
+  have hb : ((π * t / 2 : ℝ) : ℂ) * I = π * (I * t) / 2 := by
+    push_cast
+    ring
+  rw [hb, h, thetaMultiplier_inv_mul_re x t him]
+  have := Real.cos_nonneg_of_mem_Icc ⟨by linarith [hx.1, Real.pi_pos], hx.2⟩
+  positivity
 
 /-! ### The three theta functions -/
 
@@ -214,14 +175,9 @@ theorem jacobiThetaThree_I_mul_re_pos {t : ℝ} {z : ℂ} (hz : |z.im| < π * t 
     (jacobiThetaThree_conj_I_mul · t)
     (one_pos.trans_le (one_le_jacobiThetaThree_zero_I_mul_re ht)) (fun x hx ↦ ?_)
     (fun y hy ↦ ?_) h hz
-  · have hb : ((π * t / 2 : ℝ) : ℂ) * I = π * (I * t) / 2 := by
-      push_cast
-      ring
-    rw [hb, jacobiThetaThree_add_pi_mul_div_two,
-      thetaMultiplier_inv_mul_re x t (jacobiThetaTwo_ofReal_I_mul_im x t)]
-    have := Real.cos_nonneg_of_mem_Icc ⟨by linarith [hx.1, Real.pi_pos], hx.2⟩
-    have := jacobiThetaTwo_ofReal_I_mul_re_nonneg t hx
-    positivity
+  · exact theta_upperEdge_re_nonneg (f := (jacobiThetaThree · (I * t))) hx
+      (jacobiThetaThree_add_pi_mul_div_two x (I * t)) (jacobiThetaTwo_ofReal_I_mul_im x t)
+      (jacobiThetaTwo_ofReal_I_mul_re_nonneg t hx)
   · rw [ofReal_div, ofReal_ofNat, add_comm, jacobiThetaThree_add_pi_div_two]
     refine (jacobiThetaFour_ofReal_mul_I_I_mul_re_pos ?_).le
     rw [abs_of_nonneg hy.1]
@@ -242,14 +198,9 @@ theorem jacobiThetaTwo_I_mul_re_pos {t : ℝ} {z : ℂ} (hre : |z.re| < π / 2)
     (differentiable_jacobiThetaTwo (by simpa)) (jacobiThetaTwo_neg · _)
     (jacobiThetaTwo_conj_I_mul · t) (jacobiThetaTwo_zero_I_mul_re_pos ht) (fun x hx ↦ ?_)
     (fun y _ ↦ ?_) hre him
-  · have hb : ((π * t / 2 : ℝ) : ℂ) * I = π * (I * t) / 2 := by
-      push_cast
-      ring
-    rw [hb, jacobiThetaTwo_add_pi_mul_div_two,
-      thetaMultiplier_inv_mul_re x t (jacobiThetaThree_ofReal_I_mul_im x t)]
-    have := Real.cos_nonneg_of_mem_Icc ⟨by linarith [hx.1, Real.pi_pos], hx.2⟩
-    have := (jacobiThetaThree_I_mul_re_pos (t := t) (z := x) (by simpa using by positivity)).le
-    positivity
+  · exact theta_upperEdge_re_nonneg (f := (jacobiThetaTwo · (I * t))) hx
+      (jacobiThetaTwo_add_pi_mul_div_two x (I * t)) (jacobiThetaThree_ofReal_I_mul_im x t)
+      (jacobiThetaThree_I_mul_re_pos (t := t) (z := x) (by simpa using by positivity)).le
   · -- on the line `Re w = π/2` the value is `-θ₁(iy|it)`, which is purely imaginary
     have h1 : (jacobiThetaOne (y * I) (I * t)).re = 0 := by
       have h := congrArg Complex.re (jacobiThetaOne_conj (y * I) (I * t))
@@ -259,14 +210,6 @@ theorem jacobiThetaTwo_I_mul_re_pos {t : ℝ} {z : ℂ} (hre : |z.re| < π / 2)
     rw [ofReal_div, ofReal_ofNat, add_comm, jacobiThetaTwo_add_pi_div_two, neg_re, h1, neg_zero]
 
 /-! ### Quotients by the theta constants -/
-
-/-- If `Re w > 0` and `v ≠ 0` is real, then `w² / v²` lies in the slit plane. -/
-private theorem sq_div_sq_mem_slitPlane {w v : ℂ} (hw : 0 < w.re) (hv : v ≠ 0)
-    (hv' : (v.re : ℂ) = v) : w ^ 2 / v ^ 2 ∈ slitPlane := by
-  rw [← hv'] at hv ⊢
-  rw [← ofReal_pow, pow_two w]
-  exact div_ofReal_mem_slitPlane (mul_mem_slitPlane_of_re_pos hw hw)
-    (sq_pos_of_ne_zero (ofReal_ne_zero.1 hv))
 
 /-- `θ₂²(z|it)/θ₂²(0|it)` lies in the slit plane for `|Re z| < π/2` and `|Im z| < πt/2`. -/
 theorem jacobiThetaTwo_I_mul_sq_div_sq_mem_slitPlane {t : ℝ} {z : ℂ} (hre : |z.re| < π / 2)

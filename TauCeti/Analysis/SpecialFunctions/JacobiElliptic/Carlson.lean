@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Neville
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Carlson.Connection
 import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Carlson.JointAnalytic
+import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.CombinedQuotient
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Derivative
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.RealPart
@@ -17,7 +18,7 @@ import TauCeti.Analysis.SpecialFunctions.JacobiTheta.RealPart
 /-!
 # Carlson's symmetric integral at quotients of theta functions
 
-The identity (DLMF 20.9.3)
+Throughout this discussion assume `0 < τ.im`. The identity (DLMF 20.9.3)
 
   `R_F(θ₂²(z|τ)/θ₂²(0|τ), θ₃²(z|τ)/θ₃²(0|τ), θ₄²(z|τ)/θ₄²(0|τ)) = z θ₁′(0|τ)/θ₁(z|τ)`
 
@@ -40,7 +41,7 @@ neighbourhood of `0` to the preconnected set.
 
 * `TauCeti.nevilleTheta_s_mul_carlsonRF_of_isPreconnected`: the identity for Neville's functions.
 * `TauCeti.carlsonRF_jacobiTheta_of_isPreconnected`: the identity on a preconnected set.
-* `TauCeti.eventually_carlsonRF_jacobiTheta`: the identity near `0`, for every `τ`.
+* `TauCeti.eventually_carlsonRF_jacobiTheta`: the identity near `0`, for every `τ` with `0 < τ.im`.
 * `TauCeti.carlsonRF_jacobiTheta`: the identity on the open period rectangle, for `τ = it`.
 
 ## References
@@ -100,9 +101,6 @@ private theorem hasDerivAt_nevilleTheta_s_mul_carlsonRF {τ u : ℂ}
     pow_two w ▸ mul_mem_slitPlane_of_re_pos hw hw
   have hhalf {w : ℂ} (hw : 0 < w.re) : (w ^ 2) ^ (1 / 2 : ℂ) = w := by
     rw [one_div, sq_cpow_two_inv hw]
-  have hne {w : ℂ} (hw : 0 < w.re) : w ≠ 0 := by
-    rintro rfl
-    exact hw.false
   have hD (p : JacobiLetter) := (differentiable_nevilleTheta p τ u).hasDerivAt
   -- the connection formula of `R_F` and `R_D`, with `θ_n²` and with `θ_c²` in the middle
   have k₁ := sub_mul_carlsonRD_add_sub_mul_carlsonRD (hsq hc) (Or.inl (hsq hn)) (hsq hd)
@@ -112,7 +110,8 @@ private theorem hasDerivAt_nevilleTheta_s_mul_carlsonRF {τ u : ℂ}
     carlsonRD_comm (nevilleTheta .n τ u ^ 2) (nevilleTheta .c τ u ^ 2)] at k₂
   simp only [cpow_neg, hhalf hc, hhalf hd, hhalf hn] at k₁ k₂
   obtain ⟨q₁, q₂, -⟩ := nevilleTheta_sq_add_sq τ u
-  have key := carlson_derivative_eq_one (hne hc) (hne hd) (hne hn) q₁ q₂
+  have key := carlson_derivative_eq_one (ne_zero_of_re_pos hc) (ne_zero_of_re_pos hd)
+    (ne_zero_of_re_pos hn) q₁ q₂
     (deriv_nevilleTheta_s_mul_nevilleTheta_n_sub τ u)
     (deriv_nevilleTheta_c_mul_nevilleTheta_n_sub τ u)
     (deriv_nevilleTheta_d_mul_nevilleTheta_n_sub τ u) k₁ k₂
@@ -177,16 +176,17 @@ theorem carlsonRF_jacobiTheta_of_isPreconnected {τ : ℂ} {S : Set ℂ} (hS : I
   have hθ := pow_ne_zero 2 (jacobiThetaThree_zero_ne_zero hτ)
   have hθ1 := deriv_jacobiThetaOne_zero_ne_zero hτ
   -- pass to the argument `u = z θ₃²(0|τ)` of Neville's functions
-  have hdiv (w : ℂ) : jacobiThetaThree 0 τ ^ 2 * w / jacobiThetaThree 0 τ ^ 2 = w :=
-    mul_div_cancel_left₀ w hθ
   have h := nevilleTheta_s_mul_carlsonRF_of_isPreconnected (τ := τ)
     (S := (jacobiThetaThree 0 τ ^ 2 * ·) '' S)
     (hS.image _ (continuous_const_mul _).continuousOn) ⟨0, h0, mul_zero _⟩
-    (by simpa only [forall_mem_image, nevilleTheta_c, hdiv, div_pow] using h2)
-    (by simpa only [forall_mem_image, nevilleTheta_d, hdiv, div_pow] using h3)
-    (by simpa only [forall_mem_image, nevilleTheta_n, hdiv, div_pow] using h4)
+    (by simpa [nevilleTheta_jacobiThetaThree_zero_sq_mul, div_pow] using h2)
+    (by simpa [nevilleTheta_jacobiThetaThree_zero_sq_mul, div_pow] using h3)
+    (by simpa [nevilleTheta_jacobiThetaThree_zero_sq_mul, div_pow] using h4)
     (mem_image_of_mem _ hz)
-  simp only [nevilleTheta_s, nevilleTheta_c, nevilleTheta_d, nevilleTheta_n, hdiv, div_pow] at h
+  simp only [nevilleTheta_jacobiThetaThree_zero_sq_mul, ↓reduceIte, reduceCtorEq, one_mul,
+    JacobiLetter.theta_s, JacobiLetter.theta_c, JacobiLetter.theta_d, JacobiLetter.theta_n,
+    JacobiLetter.thetaConst_s, JacobiLetter.thetaConst_c, JacobiLetter.thetaConst_d,
+    JacobiLetter.thetaConst_n, div_pow, ← mul_div_assoc] at h
   have h1 : jacobiThetaOne z τ ≠ 0 := by
     intro h1
     rw [h1, mul_zero, zero_div, zero_mul] at h

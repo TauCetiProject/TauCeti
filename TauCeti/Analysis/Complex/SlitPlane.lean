@@ -379,6 +379,14 @@ theorem div_ofReal_mem_slitPlane {z : ℂ} (hz : z ∈ slitPlane) {c : ℝ} (hc 
   rw [div_eq_mul_inv, ← ofReal_inv, mul_comm]
   exact ofReal_mul_mem_slitPlane (inv_pos.mpr hc) hz
 
+/-- If `Re w > 0` and `v ≠ 0` is real, then `w² / v²` lies in the slit plane. -/
+theorem sq_div_sq_mem_slitPlane {w v : ℂ} (hw : 0 < w.re) (hv : v ≠ 0)
+    (hv' : (v.re : ℂ) = v) : w ^ 2 / v ^ 2 ∈ slitPlane := by
+  rw [← hv'] at hv ⊢
+  rw [← ofReal_pow, pow_two w]
+  exact div_ofReal_mem_slitPlane (mul_mem_slitPlane_of_re_pos hw hw)
+    (sq_pos_of_ne_zero (ofReal_ne_zero.1 hv))
+
 /-- Dividing a positive real number by a point of the slit plane lands in the slit plane. -/
 theorem ofReal_div_mem_slitPlane {t : ℝ} (ht : 0 < t) {w : ℂ} (hw : w ∈ slitPlane) :
     (t : ℂ) / w ∈ slitPlane := by
