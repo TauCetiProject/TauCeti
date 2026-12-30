@@ -27,6 +27,8 @@ characteristic zero, it has `deg φ` elements.
 * `AbelianVariety.IsIsogeny.finite_kerCoeff`: `A(Lˢ)[φ]` is finite.
 * `AbelianVariety.finite_kerCoeff_of_comp_eq_mulBy`: `A(Lˢ)[φ]` is finite for every `φ` that divides
   some `[n]` with `n ≠ 0`.
+* `AbelianVariety.IsIsogeny.kerCoeffBaseChange_bijective`: for `φ` étale, `A(Lˢ)[φ] → A(Mˢ)[φ]` is
+  bijective for every extension `M` of `L`.
 
 ## References
 
@@ -84,5 +86,17 @@ theorem finite_kerCoeff_of_comp_eq_mulBy {ψ : B ⟶ A} {n : ℤ} (hn : n ≠ 0)
   have h' := congrArg Subtype.val hPQ
   rwa [coe_kerCoeffMap, coe_kerCoeffMap, pointCoeffMap_id, DistribMulActionHom.id_apply,
     DistribMulActionHom.id_apply] at h'
+
+variable {L} in
+/-- **The kernel of an étale isogeny on points does not grow under extension of separably closed
+fields**: `A(Lˢ)[φ] → A(Mˢ)[φ]` is bijective, since it is injective and both groups have `deg φ`
+elements. -/
+theorem IsIsogeny.kerCoeffBaseChange_bijective (hφ : IsIsogeny φ) [Etale (Hom.toSchemeHom φ)]
+    {M : Type u} [Field M] [Algebra K M] [Algebra L M] [IsScalarTower K L M]
+    (τ : SeparableClosure L →ₐ[L] SeparableClosure M) :
+    Function.Bijective (kerCoeffBaseChange φ τ) := by
+  have := hφ.finite_kerCoeff M
+  exact (Nat.bijective_iff_injective_and_card _).2 ⟨kerCoeffBaseChange_injective τ, by
+    rw [hφ.natCard_kerCoeff_eq_deg L, hφ.natCard_kerCoeff_eq_deg M]⟩
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

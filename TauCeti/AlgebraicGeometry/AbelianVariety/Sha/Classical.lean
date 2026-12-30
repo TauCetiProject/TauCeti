@@ -27,8 +27,10 @@ For a number field `K` and the family of its completions `K_v` at all places, fi
 this is the classical Tate–Shafarevich group `A.classicalSha`: the classes that become trivial in
 `H¹(K_v, A(K_vˢ))` for every `v`. The group `A.sha` is defined with the coefficients `A(Kˢ)` at
 every place. The map `H¹(K_v, A(Kˢ)) → H¹(K_v, A(K_vˢ))` shows that `A.sha` is contained in
-`A.classicalSha`; this inclusion is `AbelianVariety.shaToClassicalSha`. It is an equality, because
-that map is an isomorphism (Milne, Remark 3.10), but this is not proved here.
+`A.classicalSha`; this inclusion is `AbelianVariety.shaToClassicalSha`. It is an equality
+(`AbelianVariety.shaEquivClassicalSha`, in
+`TauCeti/AlgebraicGeometry/AbelianVariety/Sha/Comparison.lean`), because that map is injective on
+the classes that come from `H¹(K, A)` (Milne, Remark 3.10).
 
 ## Main definitions
 
