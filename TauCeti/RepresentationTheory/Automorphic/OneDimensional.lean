@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.Automorphic.CharacterTwist
 public import TauCeti.RepresentationTheory.Automorphic.FiniteDimensional
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Character
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.Algebra.Lie.BaseChange.MaxTrivSubmodule
+import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Geometry.Lie.Subgroup.Commutative
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.RepresentationTheory.Rep.ChangeOfGroup

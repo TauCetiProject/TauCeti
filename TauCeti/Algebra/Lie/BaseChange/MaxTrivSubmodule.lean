@@ -31,8 +31,6 @@ of characteristic zero is descended from the algebraically closed case in exactl
 
 ## Main results
 
-* `LieModule.IsTrivial.baseChange`: extension of scalars preserves trivial Lie modules, and in
-  particular abelian Lie algebras.
 * `LieModule.baseChange_maxTrivSubmodule_le`: the extension of an invariant vector is invariant.
 * `LieModule.maxTrivSubmodule_baseChange`: over a flat coefficient algebra, and for a finitely
   generated Lie algebra, the invariants of the extension are the extension of the invariants.
@@ -43,20 +41,6 @@ public section
 open TensorProduct
 
 namespace LieModule
-
-/-- Extending scalars preserves trivial Lie modules. For the adjoint module, this says that the
-extension of scalars of an abelian Lie algebra is abelian. -/
-instance IsTrivial.baseChange {R A L M : Type*} [CommRing R] [CommRing A] [Algebra R A]
-    [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M] [LieRingModule L M]
-    [LieModule R L M] [IsTrivial L M] : IsTrivial (A ⊗[R] L) (A ⊗[R] M) where
-  trivial x m := by
-    induction x with
-    | tmul a x =>
-      induction m with
-      | tmul b m =>
-        rw [LieAlgebra.ExtendScalars.bracket_tmul, trivial_lie_zero, TensorProduct.tmul_zero]
-      | add m n hm hn => rw [lie_add, hm, hn, add_zero]
-    | add x y hx hy => rw [add_lie (M := A ⊗[R] M), hx, hy, add_zero]
 
 variable (R A L M : Type*) [CommRing R] [CommRing A] [Algebra R A]
   [LieRing L] [LieAlgebra R L]

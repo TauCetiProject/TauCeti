@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.LieHom
 public import Mathlib.LinearAlgebra.Complex.Module
-import TauCeti.RepresentationTheory.BaseChange.Invariants
 
 /-!
 # The adjoint action on the complexified Lie algebra
