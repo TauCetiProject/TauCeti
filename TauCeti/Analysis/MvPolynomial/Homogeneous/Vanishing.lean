@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
-import Mathlib.Algebra.MvPolynomial.Funext
+import TauCeti.Analysis.MvPolynomial.InnerProductSpace
 import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 
 /-!
@@ -15,15 +15,15 @@ import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 
 ## Main definitions
 
-* `TauCeti.NoHomogeneousVanishingOn u Ω`: no nonzero homogeneous polynomial in the coordinates of
+* `u.NoHomogeneousVanishingOn Ω`: no nonzero homogeneous polynomial in the coordinates of
   `u` vanishes on `Ω`.
 
 ## Main results
 
-* `TauCeti.noHomogeneousVanishingOn_iff`: the defining property.
+* `OrthonormalBasis.noHomogeneousVanishingOn_iff`: the defining property.
 * `OrthonormalBasis.noHomogeneousVanishingOn_basis_indep`: independence of the basis.
-* `TauCeti.noHomogeneousVanishingOn_iff_eval_eq_zero`: the equivalent condition testing all
-  polynomials on the union of the lines through the directions.
+* `OrthonormalBasis.noHomogeneousVanishingOn_iff_forall_eq_zero_of_eval_univ_smul`:
+  the equivalent condition testing all polynomials on the union of the lines through the directions.
 
 The line and union criteria follow Allan Pinkus, *Ridge Functions* (2015), pp. 37 and 64.
 -/
@@ -33,7 +33,7 @@ public section
 open MvPolynomial
 open scoped RealInnerProductSpace
 
-namespace TauCeti
+namespace OrthonormalBasis
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
@@ -95,7 +95,7 @@ theorem noHomogeneousVanishingOn_univ_smul :
     hq.eval_smul t (fun i => ⟪u i, a⟫)
 
 /-- On the union of the lines through the directions, one can test arbitrary polynomials. -/
-theorem noHomogeneousVanishingOn_iff_eval_eq_zero :
+theorem noHomogeneousVanishingOn_iff_forall_eq_zero_of_eval_univ_smul :
     NoHomogeneousVanishingOn u Ω ↔ ∀ q : MvPolynomial ι ℝ,
       (∀ a ∈ (Set.univ : Set ℝ) • Ω, eval (fun i => ⟪u i, a⟫) q = 0) → q = 0 := by
   refine ⟨fun h q hz => ?_, fun h => noHomogeneousVanishingOn_univ_smul.mp
@@ -114,23 +114,19 @@ theorem noHomogeneousVanishingOn_iff_eval_eq_zero :
       hz (t • a) ⟨t, Set.mem_univ _, a, ha, rfl⟩
   rw [← coeff_aeval_C_mul_X, he, Polynomial.coeff_zero]
 
-/-- Expressing the new coordinates as linear forms preserves the vanishing condition. -/
+/-- Transfer the vanishing condition through the span of powers of inner products. -/
 theorem NoHomogeneousVanishingOn.basis_change (h : NoHomogeneousVanishingOn u Ω)
     (v : OrthonormalBasis κ ℝ E) : NoHomogeneousVanishingOn v Ω := by
-  rw [noHomogeneousVanishingOn_iff_eval_eq_zero] at h ⊢
-  intro q hz
-  let L (j : κ) : MvPolynomial ι ℝ := ∑ i, ⟪v j, u i⟫ • X i
-  have he (a : E) : eval (fun i => ⟪u i, a⟫) (aeval L q) = eval (fun j => ⟪v j, a⟫) q := by
-    rw [← aeval_eq_eval, comp_aeval_apply]
-    simp [L, u.sum_inner_mul_inner]
-  have hq := h (aeval L q) fun a ha => (he a).trans (hz a ha)
-  refine MvPolynomial.funext fun y => ?_
-  have hy : (fun j => ⟪v j, ∑ i, y i • v i⟫) = y :=
-    funext (v.orthonormal.inner_right_fintype y)
-  simpa only [hy, hq, map_zero] using (he (∑ i, y i • v i)).symm
+  intro m q hq hz
+  refine hq.eq_zero_of_forall_eval_eq_zero fun y => ?_
+  let a := ∑ i, y i • v i
+  have ha := (u.pow_inner_mem_span_pow_inner_iff Ω a m).mpr fun p hp hpz => by
+    rw [h m p hp hpz, map_zero]
+  have hy : (fun j => ⟪v j, a⟫) = y := funext (v.orthonormal.inner_right_fintype y)
+  simpa only [hy] using (v.pow_inner_mem_span_pow_inner_iff Ω a m).mp ha q hq hz
 
 /-- The vanishing condition is independent of the orthonormal basis. -/
-theorem _root_.OrthonormalBasis.noHomogeneousVanishingOn_basis_indep
+theorem noHomogeneousVanishingOn_basis_indep
     (u : OrthonormalBasis ι ℝ E)
     (v : OrthonormalBasis κ ℝ E) :
     NoHomogeneousVanishingOn u Ω ↔ NoHomogeneousVanishingOn v Ω :=
@@ -138,4 +134,4 @@ theorem _root_.OrthonormalBasis.noHomogeneousVanishingOn_basis_indep
 
 end Vanishing
 
-end TauCeti
+end OrthonormalBasis

@@ -10,9 +10,11 @@ public import TauCeti.Topology.ContinuousMap.CompactConvergence.Dense
 public import Mathlib.Analysis.Distribution.TestFunction
 public import TauCeti.Analysis.MvPolynomial.Homogeneous.Vanishing
 import Mathlib.Algebra.MvPolynomial.Funext
-import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
-import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import Mathlib.Analysis.Distribution.Distribution
+import Mathlib.MeasureTheory.Measure.Haar.Basic
+import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Distribution.TestFunction.IntegrationByParts
 import TauCeti.MeasureTheory.Integral.ClosureOnCompacts
 import TauCeti.RingTheory.MvPolynomial.Polarization
@@ -22,7 +24,7 @@ import TauCeti.Topology.ContinuousMap.CompactConvergence.Polynomial
 # Ridge functions with prescribed directions: necessity of the vanishing condition
 
 Let `E` be a finite-dimensional real inner product space with an orthonormal basis `u`, and let
-`Ω ⊆ E` be a set of directions. `TauCeti.NoHomogeneousVanishingOn u Ω` says that every homogeneous
+`Ω ⊆ E` be a set of directions. `u.NoHomogeneousVanishingOn Ω` says that every homogeneous
 polynomial in the coordinates `⟪u i, x⟫` that vanishes at every point of `Ω` is zero. The theorem
 of Vostrecov and Kreines says that the ridge functions `x ↦ h ⟪a, x⟫` with `a ∈ Ω` and `h`
 continuous are dense on compact sets exactly under this condition. This file proves that the
@@ -47,7 +49,7 @@ inner product space, after restriction to the finite-dimensional span of the `b 
   `Q = ∑ k, c k * ⟪b k, ·⟫ ^ m` vanishes on `Ω` and is nonzero somewhere, then `ridgeSpan Ω` is
   not dense on compact sets.
 * `OrthonormalBasis.noHomogeneousVanishingOn_of_denseOnCompacts_ridgeSpan`: if `ridgeSpan Ω` is
-  dense on compact sets, then `NoHomogeneousVanishingOn u Ω` (necessity in the theorem of
+  dense on compact sets, then `u.NoHomogeneousVanishingOn Ω` (necessity in the theorem of
   Vostrecov and Kreines).
 
 ## References
@@ -121,27 +123,25 @@ private theorem sum_mul_inner_pow_eq_zero_of_mem_closureOnCompacts_ridgeSpan_of_
   borelize E
   set μ : Measure E := Measure.addHaar
   -- a smooth bump `φ`, and `ψ = ∑ k, c k • ∂_{b k}^m φ`
-  let f : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
-  let φ : 𝓓((⊤ : TopologicalSpace.Opens E), ℝ) := ⟨f, f.contDiff, f.hasCompactSupport, by simp⟩
+  obtain ⟨φ, -, -, hφ⟩ := TestFunction.exists_nonneg_integral_eq_one (Ω := ⊤) (n := ⊤)
+    (μ := μ) isOpen_univ Set.univ_nonempty (Set.subset_univ _)
   let ψ : 𝓓((⊤ : TopologicalSpace.Opens E), ℝ) := ∑ k, c k • (∂_{b k})^[m] φ
-  have hint {h : E → ℝ} (hh : Continuous h) (G : 𝓓((⊤ : TopologicalSpace.Opens E), ℝ)) :
-      Integrable (fun x => h x * G x) μ :=
-    (hh.mul G.continuous).integrable_of_hasCompactSupport G.hasCompactSupport.mul_left
   -- `∫ h(⟪a, x⟫) ψ(x) dμ = (-1)^m Q(a) ∫ h⁽ᵐ⁾(⟪a, x⟫) φ(x) dμ`
   have key {h : ℝ → ℝ} (hh : ContDiff ℝ m h) (a : E) : ∫ x, h ⟪a, x⟫ * ψ x ∂μ =
       (-1) ^ m * (∑ k, c k * ⟪b k, a⟫ ^ m) * ∫ x, iteratedDeriv m h ⟪a, x⟫ * φ x ∂μ := by
-    have hψ (x : E) : ψ x = ∑ k, c k * ((∂_{b k})^[m] φ) x := by simp [ψ]
-    simp_rw [hψ, Finset.mul_sum, mul_left_comm _ (c _)]
-    rw [integral_finsetSum _ fun k _ =>
-      (hint (h := fun x => h ⟪a, x⟫) (hh.continuous.comp (by fun_prop)) _).const_mul (c k)]
-    simp_rw [integral_const_mul, ← innerSL_apply_apply ℝ a,
-      mul_comm (h _), ← smul_eq_mul, hh.integral_iterate_lineDerivOp_smul_comp_clm (innerSL ℝ a),
+    have hi : LocallyIntegrableOn (fun x => h ⟪a, x⟫) (⊤ : TopologicalSpace.Opens E) μ :=
+      (hh.continuous.comp (continuous_const.inner continuous_id)).locallyIntegrable
+        |>.locallyIntegrableOn _
+    simp_rw [mul_comm (h _), ← smul_eq_mul, ← Distribution.ofFun_apply hi]
+    unfold ψ
+    rw [map_sum]
+    simp_rw [map_smul, Distribution.ofFun_apply hi, ← innerSL_apply_apply ℝ a,
+      hh.integral_iterate_lineDerivOp_smul_comp_clm (innerSL ℝ a),
       smul_eq_mul, mul_comm (φ _), innerSL_apply_apply]
-    rw [Finset.sum_mul]
+    rw [Finset.mul_sum, Finset.sum_mul]
     refine Finset.sum_congr rfl fun k _ => ?_
     rw [real_inner_comm, neg_pow]
     ring
-  have hφ : 0 < ∫ x, φ x ∂μ := f.integral_pos
   have hzero := Integrable.integral_smul_eq_zero_of_mem_closureOnCompacts_ridgeSpan (μ := μ)
     (ψ.continuous.integrable_of_hasCompactSupport ψ.hasCompactSupport) ψ.hasCompactSupport
     (fun a ha s => by
@@ -152,7 +152,7 @@ private theorem sum_mul_inner_pow_eq_zero_of_mem_closureOnCompacts_ridgeSpan_of_
   simp only [smul_eq_mul] at hzero
   have hpow := key (h := (· ^ m)) (by fun_prop) w
   rw [hpow] at hzero
-  simpa [Nat.descFactorial_self, integral_const_mul, hφ.ne', Nat.factorial_ne_zero] using hzero
+  simpa [Nat.descFactorial_self, integral_const_mul, hφ, Nat.factorial_ne_zero] using hzero
 
 /-- If a form `Q x = ∑ k, c k * ⟪b k, x⟫ ^ m` vanishes on `Ω`, it also vanishes at any `w`
 whose associated power lies in the compact-convergence closure of `ridgeSpan Ω`. -/
@@ -200,8 +200,8 @@ type. If the ridge functions with directions in `Ω` are dense on compact sets, 
 homogeneous polynomial in the coordinates `⟪u i, x⟫` vanishes on `Ω`. -/
 theorem _root_.OrthonormalBasis.noHomogeneousVanishingOn_of_denseOnCompacts_ridgeSpan
     {ι : Type*} [Fintype ι] (u : OrthonormalBasis ι ℝ E) {Ω : Set E}
-    (h : DenseOnCompacts (ridgeSpan Ω : Set (E → ℝ))) : NoHomogeneousVanishingOn u Ω := by
-  rw [noHomogeneousVanishingOn_iff]
+    (h : DenseOnCompacts (ridgeSpan Ω : Set (E → ℝ))) : u.NoHomogeneousVanishingOn Ω := by
+  rw [OrthonormalBasis.noHomogeneousVanishingOn_iff]
   intro m q hq hΩ
   by_contra hq0
   -- by polarization, `q` is a combination of `m`-th powers of linear forms
