@@ -31,12 +31,14 @@ For the groupoid `R = U ×_𝒳 U` of a smooth atlas `U ⟶ 𝒳` of an algebrai
 `(t, s)` says that the diagonal of `𝒳` is unramified, and the slices `W ⟶ U` are what one needs to
 replace the smooth atlas by an étale one.
 
-The étale coordinates of `R` over `U` can be chosen among the functions on `V`, since the
-differentials of these generate `Ω[R⁄U]`. So near the given point `R` is étale over affine space
-`𝔸ⁿ_U`, by a morphism whose coordinates come from `x : V ⟶ 𝔸ⁿ_ℤ`. An étale `ℤ`-scheme `E` with a
-morphism `E ⟶ 𝔸ⁿ_ℤ` through a suitable point then gives the slice `W = V ×_{𝔸ⁿ} E`: the open part
-of `R ×_V W` lying over the coordinate neighbourhood is étale over `U × E`, so over `U`. Since `E`
-is étale over `ℤ`, no assumption on the residue fields of `U` is needed.
+The construction is local. Choose affine opens `U₀ ⊆ U` and `V₀ ⊆ V` around the images of the given
+point, and an affine open `R₀ ⊆ R` around the point that maps into both. The differentials of the
+functions on `V₀` generate `Ω[R₀⁄U₀]`, so étale coordinates of `R₀` over `U₀` near the point can be
+chosen among these functions. So a neighbourhood of the point in `R₀` is étale over affine space
+`𝔸ⁿ_U`, by a morphism whose coordinates come from `x : V₀ ⟶ 𝔸ⁿ_ℤ`. An étale `ℤ`-scheme `E` with a
+morphism `E ⟶ 𝔸ⁿ_ℤ` through a suitable point then gives the slice `W = V₀ ×_{𝔸ⁿ} E ⟶ V₀ ⟶ V`: the
+open part of `R ×_V W` lying over the coordinate neighbourhood is étale over `U × E`, so over `U`.
+Since `E` is étale over `ℤ`, no assumption on the residue fields of `U` is needed.
 
 ## Main results
 
@@ -189,7 +191,7 @@ private theorem exists_etale_slice_of_charts {R U V : Scheme.{u}} {A B C : Type 
       rw [PrimeSpectrum.localization_away_comap_range T f]
       exact (PrimeSpectrum.mem_basicOpen f q).2 hf
     exact ⟨q', (Spec.map_apply (CommRingCat.ofHom (algebraMap B T)) q').trans hq'⟩
-  -- The functions `yᵢ` on `V` are étale coordinates of `Spec T` over `U`.
+  -- The functions `yᵢ` on `Spec C` are étale coordinates of `Spec T` over `U`.
   let v : ULift.{u} (Fin n) → Γ(Spec (.of T), ⊤) := fun i ↦
     (Scheme.ΓSpecIso (.of T)).inv (CommRingCat.ofHom (algebraMap C T) (y i.down))
   have hv : Etale (homOfVector (ι' ≫ t) v) := by

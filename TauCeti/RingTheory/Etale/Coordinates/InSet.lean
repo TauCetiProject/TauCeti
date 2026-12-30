@@ -21,8 +21,8 @@ enough to choose the `xᵢ` so that their differentials form a basis of the fibr
 
 If `B` is unramified over `A ⊗[R] C`, the hypothesis holds for the image `s` of `C`, by
 `TauCeti.KaehlerDifferential.span_range_D_algebraMap_one_tmul_eq_top_of_formallyUnramified`. So for
-a morphism `(t, s) : R ⟶ U × V` which is unramified and whose first component is smooth, the
-coordinates of `R` over `U` may be taken to be functions on `V`.
+a morphism `(t, s) : R ⟶ U × V` of schemes which is unramified and whose first component is smooth,
+the coordinates of `R` over `U` near a point may be taken to be functions on an affine open of `V`.
 
 ## Main results
 

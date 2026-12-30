@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.RingTheory.Etale.Basic
 import Mathlib.RingTheory.Etale.StandardEtale
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.MvPolynomial.Funext
 
 /-!
@@ -60,12 +61,7 @@ theorem exists_etale_eval_ne_zero (R : Type u) [CommRing R] {K : Type v} [Field 
     ∃ (E : Type u) (_ : CommRing E) (_ : Algebra R E) (_ : Algebra.Etale R E) (e : σ → E)
       (χ : E →ₐ[R] K), eval (χ ∘ e) P ≠ 0 := by
   -- `n` is invertible in `K` and larger than the degree of `P`.
-  obtain ⟨n, hnK, hn⟩ : ∃ n : ℕ, (n : K) ≠ 0 ∧ P.totalDegree < n := by
-    by_cases h : ((P.totalDegree + 1 : ℕ) : K) = 0
-    · refine ⟨P.totalDegree + 2, fun h' ↦ one_ne_zero (α := K) ?_, by lia⟩
-      push_cast at h h'
-      linear_combination h' - h
-    · exact ⟨_, h, by lia⟩
+  obtain ⟨n, -, hn, hnK⟩ := TauCeti.exists_prime_lt_natCast_ne_zero K P.totalDegree
   have : NeZero (n : K) := ⟨hnK⟩
   have hn0 : n ≠ 0 := by lia
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K n
