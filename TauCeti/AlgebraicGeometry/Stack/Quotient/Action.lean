@@ -171,9 +171,14 @@ theorem presheaf_sigmaOver_actionGroupoid_s {Q : MorphismProperty Scheme.{u}}
     rw [e.sigmaPresheafMap_comp_sigmaPresheafIsoYoneda_hom]
     exact (Q.presheaf.cancel_left_of_respectsIso _ _).2 (MorphismProperty.relative_map (h _))
   -- Taking total presheaves is an equivalence with the presheaves over `S`, so it preserves the
-  -- fibre product.
-  exact (MorphismProperty.relative_isStableUnderBaseChange _).of_isPullback
-    ((hsq.map (Over.sigmaOverFunctor S)).map (Over.forget _))
+  -- fibre product. By definition, `Over.sigmaOverFunctor S` followed by `Over.forget` sends a
+  -- morphism `p` to `Over.sigmaPresheafMap p`.
+  have hsq' : IsPullback
+      (Over.sigmaPresheafMap (FunctorToTypes.prod.fst (F := 𝒢) (G := 𝒳.sheaf.obj)))
+      (Over.sigmaPresheafMap 𝒳.actionGroupoid.s) (Over.sigmaPresheafMap (t.from 𝒢))
+      (Over.sigmaPresheafMap (t.from _)) :=
+    (hsq.map (Over.sigmaOverFunctor S)).map (Over.forget _)
+  exact (MorphismProperty.relative_isStableUnderBaseChange _).of_isPullback hsq'
     ((Q.presheaf.cancel_right_of_respectsIso _ _).1 hG')
 
 namespace StackInGroupoids.sheafActionQuotient
