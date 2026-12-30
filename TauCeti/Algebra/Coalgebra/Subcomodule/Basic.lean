@@ -144,6 +144,11 @@ theorem mem_carrier {N : Subcomodule R C M} {m : M} : m ∈ N.carrier ↔ m ∈ 
 theorem mem_toSubmodule {N : Subcomodule R C M} {m : M} : m ∈ N.toSubmodule ↔ m ∈ N :=
   Iff.rfl
 
+/-- A subcomodule and its underlying submodule have the same elements. -/
+@[simp]
+theorem coe_toSubmodule (N : Subcomodule R C M) : (N.toSubmodule : Set M) = N :=
+  rfl
+
 theorem toSubmodule_carrier (N : Subcomodule R C M) : N.toSubmodule = N.carrier :=
   rfl
 
