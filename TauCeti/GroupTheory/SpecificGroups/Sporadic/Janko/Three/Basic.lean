@@ -72,8 +72,7 @@ the natural number having the rows as its digits in base `2 ^ 352`, so that the 
 `i` is its field `i` of width `16`, the bits `16 * i` to `16 * i + 15`. The kernel reads such a
 field by binary arithmetic in one step, whereas a lookup in a list or an array costs one reduction
 for every position passed. The field is the number `Nat.bitField 16 t i` of
-`TauCeti.Data.Nat.Bit.Field`; it is read here as `t >>> (16 * i) % 2 ^ 16`, because on a table of
-this size the kernel shifts about three times faster than it divides by `2 ^ (16 * i)`.
+`TauCeti.Data.Nat.Bit.Field`, written out here as `t >>> (16 * i) % 2 ^ 16`.
 
 The kernel decides a statement quantified over `Fin n` by a recursion of depth `n`, and exceeds
 its stack at `n = 6156`. Every statement about all the points is therefore checked in the form
@@ -722,7 +721,9 @@ evaluates. -/
 /-- The number of the image of a point under `a` is read by `aImage`. -/
 theorem a_apply_val (x : Fin 6156) : (a x : ℕ) = aImage x := by
   rw [aImage, Nat.force_eq, Nat.readField_eq_bitField]
-  simp only [a, Function.Involutive.coe_toPerm, Fin.val_ofNat, Nat.bitField,
+  -- `coe_toPerm` applies only once the shift is rewritten: the proof of involutivity that `a`
+  -- contains is about `Fin (81 * 76)`, not `Fin 6156`
+  simp only [a, Function.Involutive.coe_toPerm, Fin.val_ofNat, Nat.bitField_eq_div_mod,
     Nat.shiftRight_eq_div_pow]
   -- the two sides differ only in that `aImage` calls `Nat.mod`, the function behind `%` on `ℕ`
   with_reducible_and_instances rfl
@@ -730,7 +731,7 @@ theorem a_apply_val (x : Fin 6156) : (a x : ℕ) = aImage x := by
 /-- The number of the image of a point under `b` is read by `bImage`. -/
 theorem b_apply_val (x : Fin 6156) : (b x : ℕ) = bImage x := by
   rw [bImage, Nat.force_eq, Nat.readField_eq_bitField]
-  simp only [b, Equiv.coe_fn_mk, Fin.val_ofNat, Nat.bitField, Nat.shiftRight_eq_div_pow]
+  simp only [b, Equiv.coe_fn_mk, Fin.val_ofNat, Nat.bitField]
   -- the two sides differ only in that `bImage` calls `Nat.mod`, the function behind `%` on `ℕ`
   with_reducible_and_instances rfl
 
