@@ -21,8 +21,9 @@ exchanging the negative coordinates between the two copies turns this relation i
 isotropic subspace for the double of the corresponding positive form.
 
 The reduced relation, its invariance under automorphisms acting trivially on `Aᗮ/A` and its
-isotropy hold over any commutative ring; the dimension count, the equality of the relation with its
-own orthogonal and the isometry need a field.
+isotropy hold over any commutative ring. Isotropy is the exact case of a congruence between the
+links of two automorphisms (`LinearMap.doubled_mem_of_mem_isometryLink`). The dimension count, the
+equality of the relation with its own orthogonal and the isometry need a field.
 
 This construction and coordinate exchange are used for Bessel links in lsernau/grh-lean,
 revision `72fead1`, `grh/src/New/Spanning/Unfolding/Link.lean` (`New.Filling.linkIsometry`).
@@ -90,15 +91,27 @@ theorem isometryLink_trans_eq (B : V →ₛₗ[σ] V →ₗ[K] K) (r : A.orthogo
     let y' : A.orthogonalBilin B := ⟨b y, (hb y).2 y.property⟩
     exact ⟨x', y', by rw [hx, hxy], Prod.ext (hra x' x hx) (hrb y y' rfl).symm⟩
 
+/-- **Congruence of links.** Let `r` carry `B` to the form `C`. If the values of `B` before and
+after applying `e` to the first argument and `e'` to the second always differ by an element of `S`,
+then the double of `C` pairs the link of `e` with the link of `e'` into `S`. For example, `S` can be
+an ideal of `K`, or a lattice in `K`. -/
+theorem doubled_mem_of_mem_isometryLink (B : V →ₛₗ[σ] V →ₗ[K] K)
+    (r : A.orthogonalBilin B →ₗ[K] X) {e e' : V ≃ₗ[K] V} {C : X →ₛₗ[σ] X →ₗ[K] K}
+    (hr : ∀ x y : A.orthogonalBilin B, C (r x) (r y) = B x y) {S : Set K}
+    (h : ∀ x y, B x y - B (e x) (e' y) ∈ S) {z w : X × X}
+    (hz : z ∈ B.isometryLink A r e) (hw : w ∈ B.isometryLink A r e') :
+    C.doubled z w ∈ S := by
+  obtain ⟨x, y, hxy, rfl⟩ := (B.mem_isometryLink_iff A r e).1 hz
+  obtain ⟨u, v, huv, rfl⟩ := (B.mem_isometryLink_iff A r e').1 hw
+  simpa only [doubled_apply, hr x u, hr y v, ← hxy, ← huv] using h x u
+
 /-- A form-preserving reduction takes the graph of an isometry to an isotropic relation. -/
 theorem isometryLink_le_orthogonalBilin_doubled (B : V →ₛₗ[σ] V →ₗ[K] K)
     (r : A.orthogonalBilin B →ₗ[K] X) (g : B.isometryGroup) {C : X →ₛₗ[σ] X →ₗ[K] K}
     (hr : ∀ x y : A.orthogonalBilin B, C (r x) (r y) = B x y) :
-    B.isometryLink A r g.val ≤ (B.isometryLink A r g.val).orthogonalBilin C.doubled := by
-  intro z hz w hw
-  obtain ⟨x, y, hxy, rfl⟩ := (B.mem_isometryLink_iff A r g.val).1 hz
-  obtain ⟨u, v, huv, rfl⟩ := (B.mem_isometryLink_iff A r g.val).1 hw
-  simp only [doubled_apply, hr u x, hr v y, ← hxy, ← huv, B.isometryGroup_map_app, sub_self]
+    B.isometryLink A r g.val ≤ (B.isometryLink A r g.val).orthogonalBilin C.doubled :=
+  fun _ hz _ hw ↦ B.doubled_mem_of_mem_isometryLink r hr (S := {0})
+    (fun x y ↦ sub_eq_zero.2 (B.isometryGroup_map_app g x y).symm) hw hz
 
 end CommRing
 

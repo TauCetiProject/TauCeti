@@ -87,12 +87,12 @@ section Stable
 variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
   {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
 
-/-- **Links are stable under the unipotent Bessel group.** For `u`, `u'` in `U`, the link of
-`u⁻¹ γ u'` is the link of `γ`. -/
-theorem splitLink_inv_mul_mul_of_mem_besselU {γ u u' : unitaryGroupOf (splitGram ϱ T)}
-    (hu : u ∈ besselU ϱ T) (hu' : u' ∈ besselU ϱ T) :
-    splitLink T ((u⁻¹ * γ * u' : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) =
-      splitLink T (γ : GL (BesselIndex ϱ κ) R) := by
+/-- **Links are stable under the unipotent Bessel group.** For `u`, `u'` in `U` and any invertible
+`γ`, the link of `u⁻¹ γ u'` is the link of `γ`. -/
+theorem splitLink_inv_mul_mul_of_mem_besselU {γ : GL (BesselIndex ϱ κ) R}
+    {u u' : unitaryGroupOf (splitGram ϱ T)} (hu : u ∈ besselU ϱ T) (hu' : u' ∈ besselU ϱ T) :
+    splitLink T ((u : GL (BesselIndex ϱ κ) R)⁻¹ * γ * (u' : GL (BesselIndex ϱ κ) R)) =
+      splitLink T γ := by
   -- an element of `U` keeps the last two blocks of a vector orthogonal to `A`
   have hfix {v : unitaryGroupOf (splitGram ϱ T)} (hv : v ∈ besselU ϱ T)
       {t : BesselIndex ϱ κ → R} (ht : ∀ a, t (.inr (.inr a)) = 0) (i : (κ ⊕ Unit) ⊕ Fin ϱ) :
@@ -128,9 +128,9 @@ theorem splitLink_inv_mul_mul_of_mem_besselU {γ u u' : unitaryGroupOf (splitGra
     exact (hfix hv (mem_orthogonalBilin_splitIsotropicFrameSpan_iff.1 x.property) (.inl m)).symm
   -- `(u⁻¹ γ u')⁻¹ = u'⁻¹ γ⁻¹ u` acts as `u`, then `γ⁻¹`, then `u'⁻¹`
   have hinv : matrixLinearEquiv
-      ((u⁻¹ * γ * u' : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R)⁻¹ =
+      ((u : GL (BesselIndex ϱ κ) R)⁻¹ * γ * (u' : GL (BesselIndex ϱ κ) R))⁻¹ =
         (matrixLinearEquiv (u : GL (BesselIndex ϱ κ) R)).trans
-          ((matrixLinearEquiv (γ : GL (BesselIndex ϱ κ) R)⁻¹).trans
+          ((matrixLinearEquiv γ⁻¹).trans
             (matrixLinearEquiv ((u'⁻¹ : unitaryGroupOf (splitGram ϱ T)) :
               GL (BesselIndex ϱ κ) R))) := by
     ext t
@@ -372,28 +372,29 @@ theorem toLinearMapₛₗ₂'_comp_inl_sub_mem_of_mem_splitLink {g g' : GL ι R}
     {p q : μ ⊕ μ → R} (hp : p ∈ splitLink T g) (hq : q ∈ splitLink T g') :
     toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) T (p ∘ Sum.inl) (q ∘ Sum.inl) -
       toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) T (p ∘ Sum.inr) (q ∘ Sum.inr) ∈ I := by
-  rw [mem_splitLink_iff_mem_isometryLink, LinearMap.mem_isometryLink_iff] at hp hq
-  obtain ⟨x, y, hxy, hp⟩ := hp
-  obtain ⟨x', y', hxy', hq⟩ := hq
-  simp only [Prod.mk.injEq] at hp hq
-  rw [← hp.1, ← hq.1, ← hp.2, ← hq.2,
-    ← toLinearMapₛₗ₂'_splitGram_eq_splitClass T x x',
-    ← toLinearMapₛₗ₂'_splitGram_eq_splitClass T y y']
-  simp only [toLinearMapₛₗ₂'_apply', starRingEnd_comp_eq_star]
-  have forward (A : GL ι R) {v w : ι → R} (h : matrixLinearEquiv A⁻¹ v = w) :
-      (A : Mat) *ᵥ w = v := by
-    simp only [matrixLinearEquiv, MulEquiv.trans_apply, matrixGeneralLinearEquiv_apply] at h
-    rw [← h, GeneralLinearGroup.mulVec_inv_mulVec]
-  rw [← forward g hxy, ← forward g' hxy']
+  rw [mem_splitLink_iff_mem_isometryLink] at hp hq
+  have h := LinearMap.doubled_mem_of_mem_isometryLink _ (splitClass T)
+    (C := toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) T)
+    (fun x y ↦ (toLinearMapₛₗ₂'_splitGram_eq_splitClass T x y).symm) (S := I) (fun a b ↦ ?_) hp hq
+  · rwa [LinearMap.doubled_apply] at h
+  -- write `a = g v` and `b = g' w`, and replace `g'` by `g` in the second argument
+  have forward (A : GL ι R) (c : ι → R) :
+      ∃ v, matrixLinearEquiv A⁻¹ c = v ∧ (A : Mat) *ᵥ v = c := by
+    refine ⟨_, rfl, ?_⟩
+    simp only [matrixLinearEquiv, MulEquiv.trans_apply, matrixGeneralLinearEquiv_apply,
+      GeneralLinearGroup.mulVec_inv_mulVec]
+  obtain ⟨v, hv, rfl⟩ := forward g a
+  obtain ⟨w, hw, rfl⟩ := forward g' b
+  simp only [hv, hw, toLinearMapₛₗ₂'_apply', starRingEnd_comp_eq_star, SetLike.mem_coe]
   have hchange :
-      star ((g : Mat) *ᵥ y) ⬝ᵥ splitGram ϱ T *ᵥ ((g' : Mat) *ᵥ y') -
-        star ((g : Mat) *ᵥ y) ⬝ᵥ splitGram ϱ T *ᵥ ((g : Mat) *ᵥ y') ∈ I := by
+      star ((g : Mat) *ᵥ v) ⬝ᵥ splitGram ϱ T *ᵥ ((g' : Mat) *ᵥ w) -
+        star ((g : Mat) *ᵥ v) ⬝ᵥ splitGram ϱ T *ᵥ ((g : Mat) *ᵥ w) ∈ I := by
     rw [← dotProduct_sub, ← mulVec_sub, ← sub_mulVec]
     simp only [dotProduct, mulVec]
     exact I.sum_mem fun i _ ↦ I.mul_mem_left _ <|
       I.sum_mem fun j _ ↦ I.mul_mem_left _ <|
         I.sum_mem fun k _ ↦ I.mul_mem_right _ (hI j k)
-  simpa only [sub_add_sub_cancel] using I.add_mem hchange (hg y y')
+  simpa only [sub_add_sub_cancel] using I.add_mem hchange (hg v w)
 
 /-- The signed pairing of `p` in the link of `g` with `q` in the link of a matrix `g'` congruent
 to `g` modulo `I` belongs to `I` when `g` is an isometry of the split form. -/
