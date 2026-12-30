@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
+import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Ample
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.FinitePresentation
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Lifting
@@ -151,10 +152,8 @@ available. -/
 private theorem isAffineOpen_inf {U V : X.Opens} (hU : IsAffineOpen U) (hV : IsAffineOpen V) :
     IsAffineOpen (U ⊓ V) := by
   -- `I` is the ideal of functions vanishing outside `V`, and `1` is a section of `I` over `V`.
-  let I := IdealSheafData.vanishingIdeal ⟨(V : Set X)ᶜ, V.isOpen.isClosed_compl⟩
-  have hI : I.support.compl = V := by
-    ext x
-    simp [I]
+  let I := IdealSheafData.vanishingIdeal V.compl
+  have hI : I.support.compl = V := IdealSheafData.support_compl_vanishingIdeal_compl V
   obtain ⟨t, ht⟩ : ∃ t : Γ(I.sheaf, V), I.sheafι.app V t = (1 : Γ(X, V)) :=
     ⟨_, I.sheafι_app_sectionMk 1 ((I.one_mem_sections_iff_le_support_compl V).2 hI.ge)⟩
   -- A morphism from a finite locally free sheaf to `I` reaches this section.
