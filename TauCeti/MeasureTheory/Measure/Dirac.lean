@@ -139,6 +139,11 @@ public section
 open MeasureTheory
 open scoped ENNReal NNReal Topology
 
+/-- The weighted point mass `M δ_a` has finite moments. -/
+theorem TauCeti.integrable_pow_smul_dirac (M : ℝ≥0) (a : ℝ) (k : ℕ) :
+    Integrable (fun x : ℝ ↦ x ^ k) ((M : ℝ≥0∞) • Measure.dirac a) :=
+  (integrable_dirac eNorm_lt_top).smul_measure ENNReal.coe_ne_top
+
 /-- A strongly measurable function is integrable against an arbitrarily indexed sum of finite
 Dirac masses when its weighted norms are summable. -/
 theorem MeasureTheory.StronglyMeasurable.integrable_sum_dirac {ι X E : Type*}

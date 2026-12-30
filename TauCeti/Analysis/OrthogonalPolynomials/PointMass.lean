@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OrthogonalPolynomials.KernelPolynomial
+import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
 # Orthogonal polynomials of a measure with an added point mass: Uvarov's formula
@@ -26,10 +27,6 @@ degree `0` is `1` for both measures (`monic_zero`).
 
 ## Main results
 
-* `pairing_add_measure`, `pairing_smul_dirac`: the pairing of a sum of two measures, and of a
-  weighted point mass.
-* `IsOrthogonalityMeasure.add`: the sum of an orthogonality measure and a measure with finite
-  moments is an orthogonality measure.
 * `monic_add_smul_dirac`: Uvarov's formula, for a measure with finite moments whose support has more
   than `n` points.
 * `normSq_monic_add_smul_dirac`: the squared norms, under the same hypotheses.
@@ -49,39 +46,7 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.OrthogonalPolynomials
 
-variable {μ ν : Measure ℝ} {p q : ℝ[X]} {n : ℕ}
-
-/-! ### Sums of measures and point masses -/
-
-/-- The pairing of `μ + ν` is the sum of the pairings of `μ` and of `ν`, at two polynomials whose
-product is integrable for both measures. -/
-theorem pairing_add_measure (hμ : Integrable (fun x ↦ p.eval x * q.eval x) μ)
-    (hν : Integrable (fun x ↦ p.eval x * q.eval x) ν) :
-    pairing (μ + ν) p q = pairing μ p q + pairing ν p q := by
-  simp only [pairing_def, integral_add_measure hμ hν]
-
-/-- The pairing of the weighted point mass `c δ_a` is `c p(a) q(a)`; for `c = ∞` it is the junk
-value `0`. -/
-@[simp]
-theorem pairing_smul_dirac (c : ℝ≥0∞) (a : ℝ) (p q : ℝ[X]) :
-    pairing (c • Measure.dirac a) p q = c.toReal * (p.eval a * q.eval a) := by
-  rw [pairing_def, integral_smul_measure, integral_dirac, smul_eq_mul]
-
-/-- The sum of an orthogonality measure and a measure with finite moments is an orthogonality
-measure. -/
-theorem IsOrthogonalityMeasure.add (hμ : IsOrthogonalityMeasure μ)
-    (hν : ∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) ν) : IsOrthogonalityMeasure (μ + ν) where
-  integrable_pow k := (hμ.integrable_pow k).add_measure (hν k)
-  support_infinite := by
-    rw [Measure.support_add]
-    exact hμ.support_infinite.mono Set.subset_union_left
-
-/-- The weighted point mass `M δ_a` has finite moments. -/
-private theorem integrable_pow_smul_dirac (M : ℝ≥0) (a : ℝ) (k : ℕ) :
-    Integrable (fun x : ℝ ↦ x ^ k) ((M : ℝ≥0∞) • Measure.dirac a) :=
-  (integrable_dirac eNorm_lt_top).smul_measure ENNReal.coe_ne_top
-
-/-! ### Uvarov's formula -/
+variable {μ : Measure ℝ} {n : ℕ}
 
 /-- The denominator `1 + M K_n(a, a)` of Uvarov's formula is positive. -/
 private theorem one_add_mul_cdKernel_self_pos (a : ℝ) (M : ℝ≥0) (μ : Measure ℝ) (n : ℕ) :
@@ -134,10 +99,12 @@ theorem monic_add_smul_dirac (hn : (n : ℕ∞) < μ.support.encard) :
     exact_mod_cast (Order.add_one_le_of_lt hn).trans (Set.encard_le_encard Set.subset_union_left)
   · rw [natDegree_sub_eq_left_of_natDegree_lt hdeg, natDegree_monic]
   · have hqn : q.natDegree ≤ n := Nat.le_of_lt_succ hq
-    rw [pairing_add_smul_dirac hint, eval_monic_sub_kernelPolynomial, pairing_sub_left hint,
-      pairing_monic_eq_zero hint hq, pairing_C_mul_left, pairing_comm μ _ q,
-      pairing_kernelPolynomial_of_natDegree_le_of_lt_encard hint (isOrthogonal_monic hint) hqn
-        ((Nat.cast_le.2 hqn).trans_lt hn)]
+    have hK : pairing μ (kernelPolynomial μ (monic μ) a n) q = q.eval a :=
+      (pairing_comm μ _ q).trans
+        (pairing_kernelPolynomial_of_natDegree_le_of_lt_encard hint (isOrthogonal_monic hint)
+          hqn ((Nat.cast_le.2 hqn).trans_lt hn) a)
+    simp only [pairing_add_smul_dirac hint, eval_monic_sub_kernelPolynomial,
+      pairing_sub_left hint, pairing_monic_eq_zero hint hq, pairing_C_mul_left, hK]
     ring
 
 /-- **The squared norms in Uvarov's formula.** Let `μ` be a measure with finite moments whose
@@ -148,17 +115,12 @@ theorem normSq_monic_add_smul_dirac (hn : (n : ℕ∞) < μ.support.encard) :
     normSq (μ + (M : ℝ≥0∞) • Measure.dirac a) (monic (μ + (M : ℝ≥0∞) • Measure.dirac a)) (n + 1) =
       normSq μ (monic μ) (n + 1) +
         M * (monic μ (n + 1)).eval a ^ 2 / (1 + M * cdKernel μ (monic μ) n a a) := by
-  have hdeg := natDegree_kernelPolynomial_monic_lt a μ n
+  let ν := μ + (M : ℝ≥0∞) • Measure.dirac a
   have hintν (k : ℕ) := (hint k).add_measure (integrable_pow_smul_dirac M a k)
-  have hU := monic_add_smul_dirac hint a M hn
-  -- the kernel polynomial has degree at most `n`, so it is orthogonal to `monic ν (n + 1)` for `ν`
-  -- and to `monic μ (n + 1)` for `μ`
-  rw [normSq_def]
-  nth_rewrite 2 [hU]
-  rw [pairing_sub_right hintν, pairing_C_mul_right, pairing_monic_eq_zero hintν hdeg, mul_zero,
-    sub_zero, hU, pairing_add_smul_dirac hint, eval_monic_sub_kernelPolynomial,
-    pairing_sub_left hint, pairing_C_mul_left, pairing_comm μ (kernelPolynomial μ _ a n),
-    pairing_monic_eq_zero hint hdeg, ← normSq_def]
+  have hμ : pairing μ (monic ν (n + 1)) (monic μ (n + 1)) = normSq μ (monic μ) (n + 1) :=
+    (pairing_comm μ _ _).trans (pairing_monic_eq_normSq hint ν (n + 1))
+  rw [← pairing_monic_eq_normSq hintν μ, pairing_add_smul_dirac hint, hμ,
+    monic_add_smul_dirac hint a M hn, eval_monic_sub_kernelPolynomial]
   ring
 
 end PointMass

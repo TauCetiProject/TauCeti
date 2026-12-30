@@ -114,6 +114,20 @@ noncomputable def orthonormal (μ : Measure ℝ) (n : ℕ) : ℝ[X] :=
 theorem normSq_def (μ : Measure ℝ) (p : ℕ → ℝ[X]) (n : ℕ) :
     normSq μ p n = pairing μ (p n) (p n) := (rfl)
 
+/-- Pairing the monic orthogonal polynomial of degree `n` with the corresponding polynomial
+for any other measure gives its squared norm, since their leading terms cancel. -/
+theorem pairing_monic_eq_normSq (hint : ∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) μ)
+    (ν : Measure ℝ) (n : ℕ) :
+    pairing μ (monic μ n) (monic ν n) = normSq μ (monic μ) n := by
+  by_cases hn : n = 0
+  · simp [hn, normSq_def]
+  have hdeg : (monic ν n - monic μ n).natDegree < n :=
+    IsMonicOfDegree.natDegree_sub_lt hn ⟨natDegree_monic ν n, monic_monic ν n⟩
+      ⟨natDegree_monic μ n, monic_monic μ n⟩
+  have h := pairing_monic_eq_zero hint hdeg
+  rw [pairing_sub_right hint, sub_eq_zero] at h
+  exact h
+
 /-- `h'_n` is the integral of `x p_n(x)²`. -/
 theorem normSqX_def (μ : Measure ℝ) (p : ℕ → ℝ[X]) (n : ℕ) :
     normSqX μ p n = ∫ x, x * (p n).eval x ^ 2 ∂μ := (rfl)
