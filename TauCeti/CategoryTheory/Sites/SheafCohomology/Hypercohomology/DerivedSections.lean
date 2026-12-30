@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 public import Mathlib.CategoryTheory.Preadditive.Yoneda.Limits
 public import Mathlib.CategoryTheory.Triangulated.Yoneda
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Yoneda
-public import TauCeti.CategoryTheory.Triangulated.Yoneda
+public import TauCeti.CategoryTheory.Shift.Limits
 import TauCeti.CategoryTheory.Preadditive.Yoneda
 
 /-!
