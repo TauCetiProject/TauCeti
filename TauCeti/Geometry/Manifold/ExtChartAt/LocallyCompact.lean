@@ -22,7 +22,9 @@ extended chart targets, the model space is locally compact
 (`ModelWithCorners.locallyCompactSpace_of_extChartAt_interior_cover`).
 
 Conversely, a locally compact Lindelöf manifold is covered by countably many compact subsets of
-chart sources (`ModelWithCorners.exists_countable_cover_isCompact_subset_extChartAt_source`).
+chart sources (`ModelWithCorners.exists_countable_cover_isCompact_subset_extChartAt_source`), and
+any compact subset of a locally compact regular manifold is covered by finitely many precompact
+open subsets of chart sources (`IsCompact.exists_precompact_extChartAt_cover`).
 
 No smoothness, Hausdorffness, or boundarylessness assumption is needed.
 
@@ -37,6 +39,9 @@ No smoothness, Hausdorffness, or boundarylessness assumption is needed.
 * `ModelWithCorners.exists_countable_cover_isCompact_subset_extChartAt_source`: a locally
   compact Lindelöf manifold is covered by countably many compact sets, each inside the source of a
   preferred chart.
+* `IsCompact.exists_precompact_extChartAt_cover`: a compact subset of a locally compact regular
+  manifold is covered by finitely many open neighbourhoods whose compact closures lie in extended
+  chart sources.
 -/
 
 public section
@@ -95,3 +100,25 @@ theorem exists_countable_cover_isCompact_subset_extChartAt_source
     simpa only [mem_iUnion, exists_prop] using hsU.ge (mem_univ y)⟩
 
 end ModelWithCorners
+
+/-- A compact subset of a locally compact regular manifold is covered by finitely many open sets
+whose compact closures lie in the sources of the preferred extended charts centred at their base
+points. -/
+theorem IsCompact.exists_precompact_extChartAt_cover
+    {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {H : Type*} [TopologicalSpace H]
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+    [LocallyCompactSpace M] [RegularSpace M]
+    {Λ : Set M} (hΛ : IsCompact Λ) (I : ModelWithCorners 𝕜 E H) :
+    ∃ (t : Finset M) (U : M → Set M),
+      (∀ c, IsOpen (U c)) ∧ (∀ c, c ∈ U c) ∧
+      (∀ c, IsCompact (closure (U c))) ∧
+      (∀ c, closure (U c) ⊆ (extChartAt I c).source) ∧
+      Λ ⊆ ⋃ c ∈ t, U c := by
+  choose U hUopen hUmem hUsub hUcomp using fun x : M ↦
+    exists_open_between_and_isCompact_closure isCompact_singleton (isOpen_extChartAt_source x)
+      (singleton_subset_iff.2 (mem_extChartAt_source (I := I) x))
+  obtain ⟨t, ht⟩ := hΛ.elim_finite_subcover U hUopen fun x _ ↦
+    mem_iUnion.2 ⟨x, singleton_subset_iff.1 (hUmem x)⟩
+  exact ⟨t, U, hUopen, fun x ↦ singleton_subset_iff.1 (hUmem x), hUcomp, hUsub, ht⟩

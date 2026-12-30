@@ -71,6 +71,9 @@ corresponding constructions in Mathlib's `Geometry/Manifold/Riemannian/Basic.lea
   the induced extended Riemannian distance, including boundary and corner points.
 * `TauCeti.Manifold.locallyLipschitzOn_extChartAt_symm`: the inverse of an extended chart is locally
   Lipschitz on the chart target, including at boundary and corner points.
+* `TauCeti.Manifold.exists_open_biLipschitz_extChartAt_riemannianEDist` and
+  `TauCeti.Manifold.exists_open_biLipschitz_extChartAt_dist`: local bi-Lipschitz comparisons
+  between an extended chart and the Riemannian extended distance or a metric truncating it at `1`.
 * `TauCeti.Manifold.exists_eventually_dist_extChartAt_le_mul_dist` and
   `TauCeti.Manifold.exists_eventually_dist_le_mul_dist_extChartAt`: for the ambient distance of a
   Riemannian manifold, the extended chart at `x` is bi-Lipschitz at its centre, comparing the
@@ -601,6 +604,100 @@ theorem exists_open_lipschitzOnWith_extChartAt_tangentSpace_and_leftInvOn
   refine lipschitzOnWith_iff_restrict.2 (ha.to_rightInvOn' ?_ hgc.rightInvOn_image)
   rintro _ ⟨y, hy, rfl⟩
   rwa [hgc hy]
+
+/-- Local bi-Lipschitz comparison between `extChartAt I p` and `Manifold.riemannianEDist I`. -/
+theorem exists_open_biLipschitz_extChartAt_riemannianEDist
+    {M : Type*} [TopologicalSpace M] [RegularSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+    [RiemannianBundle (TangentSpace I : M → Type _)]
+    [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)]
+    {p q : M} (hq : q ∈ (extChartAt I p).source) :
+    ∃ W : Set M, IsOpen W ∧ q ∈ W ∧ W ⊆ (extChartAt I p).source ∧
+      ∃ C : ℝ, 1 ≤ C ∧ ∀ y ∈ W, ∀ z ∈ W,
+        ENNReal.ofReal (C⁻¹ * ‖extChartAt I p y - extChartAt I p z‖) ≤
+          Manifold.riemannianEDist I y z ∧
+        Manifold.riemannianEDist I y z ≤
+          ENNReal.ofReal (C * ‖extChartAt I p y - extChartAt I p z‖) := by
+  let _ : PseudoEMetricSpace M := .ofRiemannianMetric I M
+  obtain ⟨K₁, U₁, hU₁, hL₁⟩ := locallyLipschitzOn_extChartAt (I := I) p hq
+  obtain ⟨K₂, V₂, hV₂, hL₂⟩ := locallyLipschitzOn_extChartAt_symm (I := I) p
+    ((extChartAt I p).map_source hq)
+  have hU₁' : U₁ ∈ 𝓝 q := by
+    rwa [nhdsWithin_eq_nhds.2 (extChartAt_source_mem_nhds' hq)] at hU₁
+  have hV₂' : extChartAt I p ⁻¹' V₂ ∈ 𝓝 q :=
+    (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
+      (continuousAt_extChartAt' (I := I) (extChartAt_source I p ▸ hq)).tendsto
+      (Filter.mem_of_superset (extChartAt_source_mem_nhds' hq)
+        fun y hy ↦ (extChartAt I p).map_source hy)) hV₂
+  obtain ⟨W, hWsub, hWopen, hqW⟩ :=
+    _root_.mem_nhds_iff.1 (inter_mem (inter_mem hU₁' hV₂') (extChartAt_source_mem_nhds' hq))
+  let C : ℝ := max 1 (max (K₁ : ℝ) (K₂ : ℝ))
+  have hC1 : 1 ≤ C := le_max_left _ _
+  have hCpos : 0 < C := by linarith
+  refine ⟨W, hWopen, hqW, hWsub.trans inter_subset_right, C, hC1, fun y hy z hz ↦ ?_⟩
+  have hfwd := hL₁ (hWsub hy).1.1 (hWsub hz).1.1
+  have hrev := hL₂ (hWsub hy).1.2 (hWsub hz).1.2
+  rw [(extChartAt I p).left_inv (hWsub hy).2, (extChartAt I p).left_inv (hWsub hz).2] at hrev
+  rw [eDist_eq_eNorm_sub, eNorm_eq_nnNorm] at hfwd hrev
+  have hK₁C' : (K₁ : ℝ≥0∞) ≤ ENNReal.ofReal C := by
+    rw [ENNReal.ofReal_eq_coe_nnreal hCpos.le]
+    exact_mod_cast ((le_max_left (K₁ : ℝ) (K₂ : ℝ)).trans (le_max_right 1 _))
+  have hK₂C' : (K₂ : ℝ≥0∞) ≤ ENNReal.ofReal C := by
+    rw [ENNReal.ofReal_eq_coe_nnreal hCpos.le]
+    exact_mod_cast ((le_max_right (K₁ : ℝ) (K₂ : ℝ)).trans (le_max_right 1 _))
+  refine ⟨?_, ?_⟩
+  · have hne : Manifold.riemannianEDist I y z ≠ ⊤ :=
+      (hrev.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top ENNReal.coe_lt_top)).ne
+    have hle : ENNReal.ofReal ‖extChartAt I p y - extChartAt I p z‖ ≤
+        ENNReal.ofReal C * Manifold.riemannianEDist I y z := by
+      rw [ENNReal.ofReal_eq_coe_nnreal (norm_nonneg _)]
+      exact hfwd.trans (mul_le_mul' hK₁C' le_rfl)
+    have hreal : C⁻¹ * ‖extChartAt I p y - extChartAt I p z‖ ≤
+        (Manifold.riemannianEDist I y z).toReal := by
+      rw [inv_mul_le_iff₀ hCpos]
+      simpa only [ENNReal.toReal_ofReal (norm_nonneg _), ENNReal.toReal_mul,
+        ENNReal.toReal_ofReal hCpos.le] using
+        ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hne) hle
+    exact (ENNReal.ofReal_le_ofReal hreal).trans ENNReal.ofReal_toReal_le
+  · rw [ENNReal.ofReal_mul hCpos.le, ENNReal.ofReal_eq_coe_nnreal (norm_nonneg _)]
+    exact hrev.trans (mul_le_mul' hK₂C' le_rfl)
+
+/-- Local bi-Lipschitz comparison between `extChartAt I p` and a pseudometric truncating
+`Manifold.riemannianEDist I` at `1`. -/
+theorem exists_open_biLipschitz_extChartAt_dist
+    {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+    [RiemannianBundle (TangentSpace I : M → Type _)]
+    [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)]
+    (hd : ∀ x y : M, edist x y = min 1 (Manifold.riemannianEDist I x y))
+    {p q : M} (hq : q ∈ (extChartAt I p).source) :
+    ∃ W : Set M, IsOpen W ∧ q ∈ W ∧ W ⊆ (extChartAt I p).source ∧
+      ∃ C : ℝ, 1 ≤ C ∧ ∀ y ∈ W, ∀ z ∈ W,
+        C⁻¹ * ‖extChartAt I p y - extChartAt I p z‖ ≤ dist y z ∧
+        dist y z ≤ C * ‖extChartAt I p y - extChartAt I p z‖ := by
+  obtain ⟨W₀, hW₀open, hqW₀, hW₀sub, C, hC1, hbi⟩ :=
+    exists_open_biLipschitz_extChartAt_riemannianEDist (I := I) hq
+  refine ⟨W₀ ∩ Metric.ball q (1 / 2), hW₀open.inter Metric.isOpen_ball,
+    ⟨hqW₀, Metric.mem_ball_self (by norm_num)⟩, inter_subset_left.trans hW₀sub,
+    C, hC1, fun y hy z hz ↦ ?_⟩
+  have hdist_lt : dist y z < 1 := by
+    calc dist y z ≤ dist y q + dist z q := dist_triangle_right y z q
+      _ < 1 / 2 + 1 / 2 := add_lt_add (Metric.mem_ball.1 hy.2) (Metric.mem_ball.1 hz.2)
+      _ = 1 := by norm_num
+  have hlt1 : Manifold.riemannianEDist I y z < 1 := by
+    have hed : edist y z < 1 := by
+      simpa only [ENNReal.ofReal_one] using edist_lt_ofReal.2 hdist_lt
+    rw [hd y z, min_lt_iff] at hed
+    exact hed.resolve_left (lt_irrefl 1)
+  have hdeq : dist y z = (Manifold.riemannianEDist I y z).toReal := by
+    rw [dist_edist, hd, min_eq_right hlt1.le]
+  obtain ⟨hlo, hup⟩ := hbi y hy.1 z hz.1
+  rw [hdeq]
+  have hlo_nn : 0 ≤ C⁻¹ * ‖extChartAt I p y - extChartAt I p z‖ := by positivity
+  have hup_nn : 0 ≤ C * ‖extChartAt I p y - extChartAt I p z‖ := by positivity
+  refine ⟨?_, ?_⟩
+  · simpa only [ENNReal.toReal_ofReal hlo_nn] using
+      ENNReal.toReal_mono (hup.trans_lt ENNReal.ofReal_lt_top).ne hlo
+  · simpa only [ENNReal.toReal_ofReal hup_nn] using
+      ENNReal.toReal_mono ENNReal.ofReal_ne_top hup
 
 end LocalComparison
 

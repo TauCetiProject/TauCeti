@@ -67,6 +67,8 @@ of the product; the factor `1 + γ` in `μ'` compares the two norms on the unsta
 * `TauCeti.HadamardPerron.IsHadamardPerronFamily.eqOn`: uniqueness of the family.
 * `TauCeti.HadamardPerron.IsHadamardPerronFamily.fderiv_zero_eq_zero`: if the derivative of every
   `f n` at zero is the split linear map, then the graphs are tangent to `E` at zero.
+* `TauCeti.HadamardPerron.exists_isHadamardPerronFamily_of_rateConditions`: the theorem for complete
+  subspaces, surjective linear parts `A n`, and fixed `RateConditions` with strict cone gap.
 * `TauCeti.HadamardPerron.exists_isHadamardPerronFamily_of_surjective`: the theorem for complete
   subspaces and surjective linear parts `A n`.
 * `TauCeti.HadamardPerron.exists_isHadamardPerronFamily`: the theorem in finite dimension, where the
@@ -474,6 +476,23 @@ theorem IsHadamardPerronFamily.fderiv_zero_eq_zero [CompleteSpace E] [CompleteSp
 
 end Transport
 
+/-- **The Hadamard–Perron theorem at fixed rate conditions**, for complete subspaces. Given
+`RateConditions μ lam γ δ` with the strict cone gap `δ * (1 + γ) ^ 2 < γ * (μ - lam)` and
+surjective unstable parts `A n`, there is a family of graphs of maps `φ n : E → F` satisfying
+`IsHadamardPerronFamily`, and any other such family agrees with `φ n` on `ball 0 r`. -/
+theorem exists_isHadamardPerronFamily_of_rateConditions {E F : Submodule ℝ V} [CompleteSpace E]
+    [CompleteSpace F] (hEF : Eᗮ = F) {μ lam : ℝ} {γ δ : ℝ≥0}
+    (h : RateConditions μ lam γ δ) (hsmall : δ * (1 + γ) ^ 2 < γ * (μ - lam))
+    {A : ℤ → E →L[ℝ] E} {B : ℤ → F →L[ℝ] F} {r : ℝ} {f : ℤ → V → V}
+    (hf : ∀ n, IsC1PerturbedSplit E F (A n) (B n) μ lam δ r (f n)) (hA : ∀ n, Surjective (A n)) :
+    ∃ φ, IsHadamardPerronFamily E F r γ (stableRate lam γ δ) (unstableRate μ γ δ) f φ ∧
+      ∀ ψ, IsHadamardPerronFamily E F r γ (stableRate lam γ δ) (unstableRate μ γ δ) f ψ →
+        ∀ n, EqOn (ψ n) (φ n) (ball 0 r) := by
+  obtain ⟨φ, hφ⟩ := exists_isInvariantFamily (fun n ↦ (hf n).isPerturbedSplit hEF) hA h
+  have hφ' := isHadamardPerronFamily_of_isGraphMap hEF hf h hsmall hφ.isGraphMap
+    fun n ↦ (image_inter_iff hEF n).1 (hφ.image_inter n)
+  exact ⟨φ, hφ', fun ψ hψ ↦ hψ.eqOn hEF hφ' hf h.slope_le_one h.cone_gap h.weighted_gap⟩
+
 /-- **The Hadamard–Perron theorem**, for complete subspaces. Let `V` be the orthogonal sum of `E`
 and `F`, and let `max 1 λ < μ`. For every small enough slope `γ > 0` there is `δ₀ > 0` such that for
 `δ < δ₀` the rates `λ' = λ + (1 + γ⁻¹) δ` and `μ' = (μ - (1 + γ) δ) / (1 + γ)` satisfy
@@ -500,10 +519,7 @@ theorem exists_isHadamardPerronFamily_of_surjective {E F : Submodule ℝ V} [Com
     obtain ⟨δ', hδδ', hδ'⟩ := exists_between hδ
     exact (mul_lt_mul_of_pos_right (NNReal.coe_lt_coe.2 hδδ') (by positivity)).trans_le
       (hrates δ' hδ').cone_gap
-  obtain ⟨φ, hφ⟩ := exists_isInvariantFamily (fun n ↦ (hf n).isPerturbedSplit hEF) hA h
-  have hφ' := isHadamardPerronFamily_of_isGraphMap hEF hf h hsmall hφ.isGraphMap
-    fun n ↦ (image_inter_iff hEF n).1 (hφ.image_inter n)
-  exact ⟨φ, hφ', fun ψ hψ ↦ hψ.eqOn hEF hφ' hf h.slope_le_one h.cone_gap h.weighted_gap⟩
+  exact exists_isHadamardPerronFamily_of_rateConditions hEF h hsmall hf hA
 
 /-- **The Hadamard–Perron theorem.** Let the finite-dimensional space `V` be the orthogonal sum of
 `E` and `F`, and let `max 1 λ < μ`. For every small enough slope `γ > 0` there is `δ₀ > 0` such that

@@ -13,13 +13,19 @@ public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 Mathlib's `LinearIsometryEquiv` API has no simp lemma for the inverse of the identity, although the
 corresponding lemmas exist for linear and continuous linear equivalences, and no lemma saying that
 forgetting a linear isometric equivalence to a continuous linear equivalence and then to a linear
-equivalence gives its underlying linear equivalence. This file supplies both.
+equivalence gives its underlying linear equivalence. This file supplies both, together with the
+restriction of a linear isometric equivalence to invariant submodules
+(`LinearIsometryEquiv.restrictSubmoduleIsometry`).
 
 ## Main results
 
 * `LinearIsometryEquiv.refl_symm`: the inverse of the identity is the identity.
 * `LinearIsometryEquiv.toContinuousLinearEquiv_toLinearEquiv`: the linear equivalence underlying
   `e` as a continuous linear equivalence is `e.toLinearEquiv`.
+* `LinearIsometryEquiv.restrictSubmoduleIsometry`: restriction of a linear isometric equivalence
+  to invariant submodules, with coercion lemmas
+  `LinearIsometryEquiv.coe_restrictSubmoduleIsometry_apply` and
+  `LinearIsometryEquiv.coe_restrictSubmoduleIsometry_symm_apply`.
 -/
 
 public section
@@ -52,5 +58,42 @@ theorem toContinuousLinearEquiv_toLinearEquiv (e : E ≃ₛₗᵢ[σ₁₂] E₂
   rfl
 
 end Forget
+
+section RestrictSubmodule
+
+variable {R V₁ V₂ : Type*} [Ring R]
+  [SeminormedAddCommGroup V₁] [Module R V₁]
+  [SeminormedAddCommGroup V₂] [Module R V₂]
+  {S₁ : Submodule R V₁} {S₂ : Submodule R V₂}
+
+/-- Restrict a linear isometric equivalence to invariant submodules. -/
+def restrictSubmoduleIsometry (U : V₁ ≃ₗᵢ[R] V₂)
+    (h1 : ∀ v : S₁, U (v : V₁) ∈ S₂) (h2 : ∀ v : S₂, U.symm (v : V₂) ∈ S₁) :
+    S₁ ≃ₗᵢ[R] S₂ :=
+  (U.submoduleMap S₁).trans <| LinearIsometryEquiv.ofEq _ _ <| Submodule.ext fun y ↦ by
+    rw [Submodule.mem_map_equiv]
+    exact ⟨fun hy ↦ by simpa only [U.apply_symm_apply] using h1 ⟨U.symm y, hy⟩,
+      fun hy ↦ h2 ⟨y, hy⟩⟩
+
+/-- Applying `LinearIsometryEquiv.restrictSubmoduleIsometry` agrees with `U` on underlying
+vectors. -/
+@[simp]
+theorem coe_restrictSubmoduleIsometry_apply (U : V₁ ≃ₗᵢ[R] V₂)
+    (h1 : ∀ v : S₁, U (v : V₁) ∈ S₂) (h2 : ∀ v : S₂, U.symm (v : V₂) ∈ S₁) (v : S₁) :
+    ((U.restrictSubmoduleIsometry h1 h2 v : S₂) : V₂) = U (v : V₁) := by
+  simp [restrictSubmoduleIsometry]
+
+/-- Applying the inverse of `LinearIsometryEquiv.restrictSubmoduleIsometry` agrees with `U.symm`
+on underlying vectors. -/
+@[simp]
+theorem coe_restrictSubmoduleIsometry_symm_apply (U : V₁ ≃ₗᵢ[R] V₂)
+    (h1 : ∀ v : S₁, U (v : V₁) ∈ S₂) (h2 : ∀ v : S₂, U.symm (v : V₂) ∈ S₁) (v : S₂) :
+    (((U.restrictSubmoduleIsometry h1 h2).symm v : S₁) : V₁) = U.symm (v : V₂) :=
+  U.injective <| by
+    rw [U.apply_symm_apply]
+    exact (U.coe_restrictSubmoduleIsometry_apply h1 h2 _).symm.trans
+      (congrArg Subtype.val ((U.restrictSubmoduleIsometry h1 h2).apply_symm_apply v))
+
+end RestrictSubmodule
 
 end LinearIsometryEquiv
