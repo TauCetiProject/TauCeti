@@ -78,9 +78,11 @@ applies: if every prime `q ⊇ J` with `Y ∉ q` has `dim K[z, Y] ⧸ q ≤ e` (
 of degree at most `e` with `e! g_e ≤ 𝓗(G; T₀, 2T₁) = (n + 2) T₀^(n+1) (2T₁)`
 (`TauCeti.factorial_mul_coeff_multiWeightHilbertPolynomial_le_of_waldschmidtTranslateSup_le`).
 
-The lower bound for such an ideal `L` (Wüstholz's bound of `Degree.lean` for `J` in place of
-`Iᵣ`), which completes the degree comparison of Philippon's Lemma 5.1, and the final full-rank
-assertion, are not proved here.
+The lower bound for the saturation of `J` (Wüstholz's bound of `Degree.lean` for `J` in place of
+`Iᵣ`), which completes the degree comparison of Philippon's Lemma 5.1, is proved in
+`TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.ZeroEstimate`, using the
+prolongations of `J` along the invariant derivation
+(`Ideal.prolongation_waldschmidtTranslateSup`).
 
 ## Main definitions
 
@@ -92,6 +94,8 @@ assertion, are not proved here.
 Over a commutative ring, or a field:
 
 * `Ideal.waldschmidtTranslateSup_le_iff`: the universal property of `(τ_v I : v ∈ V)`.
+* `Ideal.prolongation_waldschmidtTranslateSup`: prolonging `(τ_v I : v ∈ V)` along the invariant
+  derivation is translating the prolongation of `I`.
 * `Ideal.waldschmidtTranslateSup_bot`, `Ideal.waldschmidtTranslateSup_empty`: the translates of the
   zero ideal, and the translates by no points, generate the zero ideal.
 * `Ideal.waldschmidtTranslateSup_le_ker_eval_iff`,
@@ -156,6 +160,14 @@ noncomputable def _root_.Ideal.waldschmidtTranslateSup
     (I : Ideal (MvPolynomial (Option (Fin (n + 1))) R)) (V : Set (Option (Fin (n + 1)) → R)) :
     Ideal (MvPolynomial (Option (Fin (n + 1))) R) :=
   ⨆ v ∈ V, I.map (waldschmidtGroupTranslate (fun j ↦ v (some j)) (v none))
+
+/-- The ideal of translates `(τ_v I : v ∈ V)` is the supremum of the translates `τ_v I`,
+`v ∈ V`. -/
+theorem _root_.Ideal.waldschmidtTranslateSup_def
+    (I : Ideal (MvPolynomial (Option (Fin (n + 1))) R)) (V : Set (Option (Fin (n + 1)) → R)) :
+    I.waldschmidtTranslateSup V =
+      ⨆ v ∈ V, I.map (waldschmidtGroupTranslate (fun j ↦ v (some j)) (v none)) :=
+  (rfl)
 
 /-- **The universal property of the ideal of translates.** The ideal `(τ_v I : v ∈ V)` lies in `L`
 exactly when every translate `τ_v I`, `v ∈ V`, does. -/
@@ -249,6 +261,21 @@ theorem exists_le_multiWeightFiltration_waldschmidtTranslateSup_eq_span
       exact Ideal.map_waldschmidtGroupTranslate_le_waldschmidtTranslateSup _ hv
         (Ideal.mem_map_of_mem _ (hI ▸ Ideal.subset_span hQ))
     exact Ideal.span_le.mpr fun _ hx ↦ h hx
+
+/-- **Prolongations of the ideal of translates.** The invariant direction `D = ∂/∂z₀ + Y ∂/∂Y`
+commutes with translations, so the `N`-th prolongation of `(τ_v I : v ∈ V)` along `D` is the ideal
+of translates of the `N`-th prolongation of `I`. -/
+theorem _root_.Ideal.prolongation_waldschmidtTranslateSup
+    (I : Ideal (MvPolynomial (Option (Fin (n + 1))) R)) (V : Set (Option (Fin (n + 1)) → R))
+    (N : ℕ) :
+    waldschmidtDerivation.prolongation (I.waldschmidtTranslateSup V) N =
+      (waldschmidtDerivation.prolongation I N).waldschmidtTranslateSup V := by
+  simp only [Ideal.waldschmidtTranslateSup_def, Derivation.prolongation_iSup]
+  refine iSup_congr fun v ↦ iSup_congr fun _ ↦ ?_
+  exact waldschmidtDerivation.prolongation_map waldschmidtDerivation
+    (waldschmidtGroupTranslate (fun j ↦ v (some j)) (v none) :
+      MvPolynomial (Option (Fin (n + 1))) R →+* MvPolynomial (Option (Fin (n + 1))) R)
+    (fun F ↦ (waldschmidtDerivation_waldschmidtGroupTranslate _ _ F).symm) I N
 
 end Translates
 

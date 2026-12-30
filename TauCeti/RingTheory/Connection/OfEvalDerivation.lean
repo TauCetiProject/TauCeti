@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.LinearAlgebra.Quotient.Lift
 public import TauCeti.RingTheory.Connection.Evaluation
 public import TauCeti.RingTheory.Kaehler.TensorDerivationEquiv
 
@@ -20,6 +21,9 @@ Consequently, any `A`-linear family of directional operators
 `cov : Derivation R A A →ₗ[A] Module.End R M` obeying the Leibniz rule
 `cov D (a • m) = a • cov D m + D a • m` packages uniquely as a Kähler-valued connection
 `TauCeti.ModuleConnection.ofEvalDerivation cov hleib` whose `evalDerivation` is `cov`.
+
+For a surjective family of lifts, `LinearMap.existsUnique_connection_iff_ker_le`
+descends the operators to a connection exactly when vertical lifts act by zero.
 
 ## Main definitions
 
@@ -106,5 +110,36 @@ theorem ofEvalDerivation_evalDerivation
   ext D
   rw [tensorKaehlerEquivDerivationHom_apply, tensorComponent_ofEvalDerivation,
     tensorKaehlerEquivDerivationHom_apply_connection]
+
+/-- Directional operators given on lifts of base derivations descend to a unique connection
+exactly when vertical lifts act trivially. This permits testing independence of the lifts
+on cohomology before constructing the connection. -/
+theorem _root_.LinearMap.existsUnique_connection_iff_ker_le
+    [Module.Finite A Ω[A⁄R]] [Module.Projective A Ω[A⁄R]]
+    {L : Type*} [AddCommMonoid L] [Module A L]
+    (π : L →ₗ[A] Derivation R A A) (hs : Function.Surjective π)
+    (ρ : L →ₗ[A] Module.End R M)
+    (hleib : ∀ P a m, ρ P (a • m) = a • ρ P m + π P a • m) :
+    (∃! c : ModuleConnection (KaehlerDifferential.D R A) M,
+      c.evalDerivation.comp π = ρ) ↔ LinearMap.ker π ≤ LinearMap.ker ρ := by
+  constructor
+  · rintro ⟨c, rfl, -⟩
+    exact LinearMap.ker_le_ker_comp π c.evalDerivation
+  · intro h
+    let _ : AddCommGroup L := Module.addCommMonoidToAddCommGroup A
+    let _ : AddCommGroup M := Module.addCommMonoidToAddCommGroup A
+    obtain ⟨cov, hcov, hu⟩ := (LinearMap.existsUnique_comp_eq_iff_ker_le ρ π hs).2 h
+    have hl : ∀ (D : Derivation R A A) (a : A) (m : M),
+        cov D (a • m) = a • cov D m + D a • m := by
+      intro D a m
+      obtain ⟨P, rfl⟩ := hs D
+      have he : cov (π P) = ρ P := LinearMap.congr_fun hcov P
+      rw [he, hleib]
+    refine ⟨ofEvalDerivation cov hl, ?_, ?_⟩
+    · simpa only [evalDerivation_ofEvalDerivation] using hcov
+    · intro c hc
+      have eq := hu c.evalDerivation hc
+      subst cov
+      exact (ofEvalDerivation_evalDerivation c).symm
 
 end TauCeti.ModuleConnection

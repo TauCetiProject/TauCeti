@@ -11,6 +11,7 @@ public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+import TauCeti.FieldTheory.Normal.Closure
 
 /-!
 # Splitting fields over number fields are number fields
@@ -23,7 +24,8 @@ directly.
 
 Splitting the product of the minimal polynomial of a primitive element and a cyclotomic
 polynomial embeds every number field in a finite Galois extension of `ℚ` containing a primitive
-root of unity of any given order.
+root of unity of any given order. Any two number fields embed in a common one that is Galois over
+`ℚ`.
 
 ## Main results
 
@@ -31,6 +33,8 @@ root of unity of any given order.
   field is a number field.
 * `NumberField.exists_isGalois_algHom_isPrimitiveRoot`: a number field embeds in a finite Galois
   extension of `ℚ` containing a primitive `ℓ`-th root of unity.
+* `NumberField.exists_isGalois_nonempty_algHom`: two number fields embed in a common number field
+  that is Galois over `ℚ`.
 -/
 
 public section
@@ -46,6 +50,8 @@ instance instNumberField (f : K[X]) : NumberField f.SplittingField :=
 end Polynomial.SplittingField
 
 namespace NumberField
+
+universe u
 
 open Polynomial
 
@@ -73,5 +79,19 @@ theorem exists_isGalois_algHom_isPrimitiveRoot (L : Type*) [Field L] [NumberFiel
     exact (degree_cyclotomic_pos _ ℚ (NeZero.pos _)).ne')
   rw [map_cyclotomic, ← IsRoot.def, isRoot_cyclotomic_iff] at hζ
   exact ⟨g.SplittingField, inferInstance, inferInstance, inferInstance, i, ζ, hζ⟩
+
+/-- **A common Galois number field.** Two number fields `F` and `F'` embed in a number field, in the
+universe of `F`, that is Galois over `ℚ`. -/
+theorem exists_isGalois_nonempty_algHom (F : Type u) [Field F] [NumberField F] (F' : Type*)
+    [Field F'] [NumberField F'] :
+    ∃ (Ω : Type u) (_ : Field Ω) (_ : NumberField Ω) (_ : IsGalois ℚ Ω),
+      Nonempty (F →ₐ[ℚ] Ω) ∧ Nonempty (F' →ₐ[ℚ] Ω) := by
+  obtain ⟨Ω, _, hΩ, _, _, _, hG, _, ⟨j⟩⟩ := TauCeti.exists_isGalois_tower ℚ F F'
+  have : NumberField Ω := .of_module_finite ℚ Ω
+  -- The structure of a `ℚ`-algebra on `Ω` is unique.
+  have h : (DivisionRing.toRatAlgebra : Algebra ℚ Ω) = hΩ := Subsingleton.elim _ _
+  refine ⟨Ω, _, this, ?_⟩
+  rw [h]
+  exact ⟨hG, ⟨IsScalarTower.toAlgHom ℚ F Ω⟩, ⟨j⟩⟩
 
 end NumberField

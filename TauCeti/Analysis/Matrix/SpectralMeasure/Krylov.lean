@@ -31,6 +31,8 @@ the Lanczos process and of conjugate gradients is read off the spectral measure.
 
 ## Main results
 
+* `Matrix.IsHermitian.integral_vectorSpectralMeasure_aeval_mulVec`: the scalar spectral measure of
+  `A` at `p(A) b` integrates `f` to `∫ |p|² f dμ`.
 * `Matrix.IsHermitian.aeval_mulVec_eq_zero_iff`: `p(A) b = 0` if and only if `p` vanishes on
   the support of `μ`.
 * `Matrix.IsHermitian.ncard_support_vectorSpectralMeasure_le_natDegree`: a nonzero `p` with
@@ -76,6 +78,16 @@ theorem eigenvectorBasis_repr_aeval_mulVec {R : Type*} [CommSemiring R] [Algebra
   exact hA.eigenvectorBasis.repr_apply_of_eigenbasis _
     (fun j ↦ Module.End.aeval_apply_of_mem_apply_eq_smul (hA.toEuclideanLin_eigenvectorBasis j))
     _ i
+
+/-- Integrals against the scalar spectral measure of `A` at `p(A) b` are integrals against the one
+at `b`, with the weight `|p|²`. -/
+theorem integral_vectorSpectralMeasure_aeval_mulVec {R : Type*} [CommSemiring R] [Algebra R 𝕜]
+    (hA : A.IsHermitian) (b : ι → 𝕜) (p : R[X]) {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] (f : ℝ → E) :
+    ∫ t, f t ∂hA.vectorSpectralMeasure (aeval A p *ᵥ b) =
+      ∫ t, ‖aeval (t : 𝕜) p‖ ^ 2 • f t ∂hA.vectorSpectralMeasure b := by
+  simp only [hA.integral_vectorSpectralMeasure, hA.eigenvectorBasis_repr_aeval_mulVec, norm_mul,
+    mul_pow, smul_smul, mul_comm]
 
 /-- For a Hermitian matrix `A`, a polynomial `p` annihilates `b`, that is `p(A) b = 0`, if and
 only if `p` vanishes on the support of the scalar spectral measure of `A` at `b`, the set of

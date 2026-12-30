@@ -162,7 +162,8 @@ def holderSections : Submodule ℝ (∀ i : Fin A.n, CkHolderSpaceOn k α (A.ima
       rw [Pi.add_apply, CkHolderSpaceOn.coe_add, Pi.add_apply, hs, ht,
           A.coord_add i s t y.property]⟩
   zero_mem' := ⟨0, fun i y ↦ by
-    rw [Pi.zero_apply, CkHolderSpaceOn.coe_zero, Pi.zero_apply, A.coord_zero i y.property]⟩
+    rw [Pi.zero_apply, CkHolderSpaceOn.coe_zero, Pi.zero_apply,
+      A.coord_eq_zero (s := 0) y.property rfl]⟩
   smul_mem' := by
     rintro c w ⟨s, hs⟩
     exact ⟨c • s, fun i y ↦ by

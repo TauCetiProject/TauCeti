@@ -63,8 +63,9 @@ linking number, which is `-1` for the orientation of the Hopf link given by the 
 ## References
 
 * C. Manolescu and P. Ozsváth, *Heegaard Floer homology and integer surgeries on links*,
-  [arXiv:1011.1317](https://arxiv.org/abs/1011.1317), §4 (the complexes `A⁻(H, s)`, also for `s`
-  with infinite coordinates, and their inclusion maps).
+  [arXiv:1011.1317](https://arxiv.org/abs/1011.1317), §3.2 (the generalized Floer complexes
+  `A⁻(H, s)`, also for `s` with infinite coordinates), §3.6 (their description by free modules for
+  a link-minimal diagram) and §3.8 (their inclusion maps).
 -/
 
 public section

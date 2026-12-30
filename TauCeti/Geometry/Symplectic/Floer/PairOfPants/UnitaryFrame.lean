@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Frame
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Truncation
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Frame
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentBundle
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.UnitaryFrame.Matching
-import TauCeti.Topology.VectorBundle.Pullback.Hom
 import TauCeti.Topology.VectorBundle.Complex.ThricePuncturedSphere
 
 /-!
@@ -113,18 +113,15 @@ private theorem exists_continuous_complex_frame_eq_on_discs [Fact (finrank ℝ E
   obtain ⟨g, rfl⟩ : ∃ g : C(ThricePuncturedSphere, M), ⇑g = f :=
     ⟨⟨f, (FiberBundle.continuous_proj (E →L[ℝ] E)
       (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)).comp hK⟩, ContinuousMap.coe_mk _ _⟩
-  let Kc : Bundle.ContinuousComplexStructure E
-      ((g : ThricePuncturedSphere → M) *ᵖ (TangentSpace I)) :=
-    { toFun w := (K w).toLinearMap.toContinuousLinearMap
-      comp_self w := ContinuousLinearMap.ext fun v ↦ (K w).apply_apply v
-      continuous := (Bundle.Pullback.continuous_hom_section_iff g _).2 hK }
+  set Kc := pullbackContinuousComplexStructure g K hK
   -- A global frame, and the frames `ψ_q` read in `(f^* TM, K)` over the discs.
   obtain ⟨φ₀, hφ₀⟩ := ThricePuncturedSphere.exists_continuous_frame (F := F) (E := Kc.Fiber)
     continuous_id
   have hψc (q : Puncture) (hq : q ≠ .inf) :=
     Kc.exists_continuousOn_fiber_frame F (g := fun w ↦ w)
       ((inducing_pullbackTotalSpaceEmbedding E _ _).continuousOn_iff.2
-        (continuous_fst.continuousOn.prodMk (hψ q hq))) fun w hw v ↦ hψK q hq w hw v
+        (continuous_fst.continuousOn.prodMk (hψ q hq))) fun w hw v ↦
+          (hψK q hq w hw v).trans (pullbackContinuousComplexStructure_apply g K hK w _).symm
   obtain ⟨ψ₀, hψ₀, hψ₀ψ⟩ := hψc .zero (by simp)
   obtain ⟨ψ₁, hψ₁, hψ₁ψ⟩ := hψc .one (by simp)
   simp only [Puncture.endCenter_zero, Puncture.endCenter_one, sub_zero] at hψ₀ hψ₀ψ hψ₁ hψ₁ψ
@@ -132,21 +129,8 @@ private theorem exists_continuous_complex_frame_eq_on_discs [Fact (finrank ℝ E
     ThricePuncturedSphere.exists_continuous_frame_eq_of_ends_up_to_loop continuous_id hε₀ hε
       (R := 2) (by linarith) hψ₀ hψ₁ hφ₀.continuousOn
   -- Read back as real frames of `TM` along `f`.
-  let χ (w : ThricePuncturedSphere) : F ≃L[ℝ] TangentSpace I (g w) :=
-    ((φ w).restrictScalars' ℝ).trans (Kc.fiberEquiv w)
-  have hχ (w : ThricePuncturedSphere) (v : F) : χ w v = Kc.fiberEquiv w (φ w v) := by
-    refine (ContinuousLinearEquiv.trans_apply _ _ _).trans ?_
-    exact congrArg (Kc.fiberEquiv w)
-      (congrFun (ContinuousLinearEquiv.coe_restrictScalars' ℝ (φ w)) v)
-  refine ⟨χ, ((Pullback.continuous_lift E (TangentSpace I) (g : ThricePuncturedSphere → M)).comp
-    (Kc.continuous_totalSpaceMk_fiberEquiv F (g := Prod.fst) hφ)).congr fun p ↦ by
-      rw [Function.comp_apply, hχ]
-      exact Pullback.lift_mk _ _ _,
-    fun w v ↦ by
-      rw [hχ, hχ, map_smul, Kc.fiberEquiv_I_smul]
-      -- `Kc w` is `K w` as a continuous linear map, by the definition of `Kc`.
-      rfl,
-    fun q hq w hw ↦ ?_⟩
+  obtain ⟨χ, hχc, hχK, hχ⟩ := exists_continuous_frame_of_pullbackContinuousComplexStructure hφ
+  refine ⟨χ, hχc, hχK, fun q hq w hw ↦ ?_⟩
   ext v
   refine (hχ w v).trans ?_
   cases q with

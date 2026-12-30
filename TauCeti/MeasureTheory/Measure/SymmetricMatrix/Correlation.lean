@@ -336,7 +336,7 @@ theorem preimage_correlationMatrix_setOf_posDef :
 
 variable (p) in
 theorem isOpen_posDefCorrelationRegion : IsOpen (posDefCorrelationRegion p) :=
-  (isOpen_posDefMatrix p).preimage (correlationMatrix p).continuous
+  Matrix.isOpen_setOfPred_posDef_selfAdjoint_submodule.preimage (correlationMatrix p).continuous
 
 variable (p) in
 theorem measurableSet_posDefCorrelationRegion : MeasurableSet (posDefCorrelationRegion p) :=

@@ -283,6 +283,14 @@ theorem gaussHypergeometric_eq_ordinaryHypergeometric (a b : ℂ) {c z : ℂ}
   rw [gaussHypergeometric_def, regularizedGaussHypergeometric_eq_regularizedGaussHGFun a b c hz,
     Gamma_mul_regularizedGaussHGFun hc]
 
+/-- For admissible lower parameters the principal branch agrees with the Gauss series
+in a neighbourhood of each point of the open unit disk. -/
+theorem gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one (a b : ℂ) {c z : ℂ}
+    (hc : ∀ k : ℕ, c ≠ -k) (hz : ‖z‖ < 1) :
+    gaussHypergeometric a b c =ᶠ[𝓝 z] ₂F₁ a b c :=
+  (continuous_norm.continuousAt.eventually (gt_mem_nhds hz)).mono fun _ hw =>
+    gaussHypergeometric_eq_ordinaryHypergeometric a b hc hw
+
 /-- `F(a, b; c; 0) = 1` when `c ∉ {0, -1, -2, …}`. -/
 @[simp] theorem gaussHypergeometric_zero (a b : ℂ) {c : ℂ} (hc : ∀ k : ℕ, c ≠ -k) :
     gaussHypergeometric a b c 0 = 1 := by

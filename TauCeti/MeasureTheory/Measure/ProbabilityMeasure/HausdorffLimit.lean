@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Portmanteau
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Weak limits of probability measures carried by converging sets
@@ -82,8 +83,6 @@ theorem measure_closure_eq_one_of_tendsto_hausdorffEDist {Ω ι : Type*} [Pseudo
   apply measure_closure_eq_one_of_eventually_subset_cthickening hμ _ hμK
   intro ε hε
   filter_upwards [hK.eventually (gt_mem_nhds (ENNReal.ofReal_pos.mpr hε))] with i hiK
-  intro x hx
-  rw [mem_cthickening_iff]
-  exact (infEDist_le_hausdorffEDist_of_mem hx).trans hiK.le
+  exact TauCeti.subset_cthickening_of_hausdorffEDist_le hiK.le
 
 end MeasureTheory.ProbabilityMeasure
