@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Projectivization
 public import TauCeti.Topology.Grassmannian.Graph
 
 import TauCeti.Data.Fin.Basic
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.Logic.Function.Update
 
@@ -93,13 +94,10 @@ theorem _root_.Equiv.reindex_pluckerMap_orderedGraph [TopologicalSpace 𝕜]
       fun i ↦ (graphFrame A).val i ∘ e.symm := by
     funext i j
     simp only [Function.comp_apply, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply]
-  simp only [orderedGraph_eq_frameSpan, pluckerMap_frameSpan, Projectivization.reindex_mk,
-    finiteFullRankFrame.coe_map, LinearEquiv.coe_toLinearMap, hframe]
-  have hLI := (finiteFullRankFrame.map (LinearEquiv.funCongrLeft 𝕜 𝕜 e.symm).toLinearMap
-    (LinearEquiv.injective _) (graphFrame A)).property
-  rw [finiteFullRankFrame.coe_map, LinearEquiv.coe_toLinearMap, hframe] at hLI
-  exact ⟨fun h ↦ (plucker_ne_zero_iff _).2 hLI (d.symm.surjective.injective_comp_right h),
-    trivial⟩
+  rw [orderedGraph_eq_frameSpan, pluckerMap_frameSpan, Projectivization.reindex_mk]
+  generalize_proofs _ _ hv
+  simp only [finiteFullRankFrame.coe_map, LinearEquiv.coe_toLinearMap, hframe] at hv ⊢
+  exact ⟨hv, trivial⟩
 
 private def pivotEmbedding (e : Fin (r + q) ≃ Fin N) : Fin r ↪ Fin N :=
   (Fin.castAddEmb q).trans e.toEmbedding
@@ -127,9 +125,8 @@ private theorem det_submatrix_graphFrame_replacement (e : Fin (r + q) ≃ Fin N)
       Function.update (pivotEmbedding e) i (e (Fin.natAdd r j)) :=
     Function.comp_update e (Fin.castAdd q) i (Fin.natAdd r j)
   rw [hcols, ← Matrix.updateCol_submatrix_eq_submatrix_update, submatrix_graphFrame_pivot,
-    ← Matrix.cramer_apply, Matrix.cramer_one]
-  simp only [one_apply_eq_self, Matrix.of_apply, Function.comp_apply, Equiv.symm_apply_apply,
-    id_eq, graphFrame_natAdd]
+    Matrix.det_one_updateCol]
+  simp only [Matrix.of_apply, Function.comp_apply, Equiv.symm_apply_apply, id_eq, graphFrame_natAdd]
 
 /-- In an ordered graph chart, the pivot Plücker coordinate is nonzero, and each graph
 entry is a signed ratio of a single-column replacement coordinate to the pivot coordinate.
