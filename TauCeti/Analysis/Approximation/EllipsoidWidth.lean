@@ -46,7 +46,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
 /-- **Kolmogorov widths of ellipsoids.** If the semi-axes `aᵢ > 0` are nonincreasing, the
 Kolmogorov width at the number of indices strictly below `i` is the semi-axis `a i`. -/
-theorem kolmogorovWidth_ellipsoid {ι : Type*} [LinearOrder ι] [OrderBot ι]
+theorem kolmogorovWidth_ellipsoid {ι : Type*} [LinearOrder ι]
     [LocallyFiniteOrderBot ι] (b : HilbertBasis ι ℝ V) {a : ι → ℝ} (ha : ∀ i, 0 < a i)
     (hanti : Antitone a) (i : ι) :
     TauCeti.kolmogorovWidth (b.ellipsoid a) (Iio i).ncard = a i := by
@@ -61,8 +61,10 @@ theorem kolmogorovWidth_ellipsoid {ι : Type*} [LinearOrder ι] [OrderBot ι]
       rw [abs_of_pos (ha j)]
       exact ⟨ha j, hanti (not_lt.1 hj)⟩
   · -- The sphere of radius `a i` in the span through index `i` lies in the ellipsoid.
+    obtain ⟨C, hC⟩ := ((finite_Iic i).image a).bddAbove
     have hK := b.isBounded_ellipsoid (fun j ↦ (ha j).ne')
-      ⟨a ⊥, forall_mem_range.2 fun j ↦ (abs_of_pos (ha j)).trans_le (hanti bot_le)⟩
+      ⟨C, forall_mem_range.2 fun j ↦ (abs_of_pos (ha j)).trans_le
+        ((hanti (min_le_left j i)).trans (hC ⟨min j i, min_le_right j i, rfl⟩))⟩
     refine hK.le_kolmogorovWidth_of_forall_norm_eq (U := Submodule.span ℝ (b '' Iic i))
       ?_ fun x hxU hx ↦ ?_
     · apply Module.lt_rank_of_lt_finrank
