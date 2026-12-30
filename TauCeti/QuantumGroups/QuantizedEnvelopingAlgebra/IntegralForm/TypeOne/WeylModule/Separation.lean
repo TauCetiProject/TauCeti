@@ -7,7 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.NegativeBaseChange
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.WeylModule.Basic
-import TauCeti.Algebra.Module.GradedModule.BaseChange
+import TauCeti.Algebra.DirectSum.Projection
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Dominant
 import TauCeti.LinearAlgebra.Quotient.Lift
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Grading

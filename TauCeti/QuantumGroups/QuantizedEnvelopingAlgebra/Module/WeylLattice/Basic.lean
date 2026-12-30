@@ -289,9 +289,8 @@ theorem mem_weylLattice_iff_negative {w : IrreducibleIntegrable D v lam} :
 variable (D K lam) in
 /-- The `A`-linear map `U_A^- → V_A(λ)`, `x ↦ x v_λ`. -/
 noncomputable def negativeOrbit : integralFormNegative D K →ₗ[ℤ[T;T⁻¹]] weylLattice D K lam :=
-  ((LinearMap.toSpanSingleton (integralForm D K) (weylLattice D K lam)
-    (weylLatticeHighestVector D K lam)).restrictScalars ℤ[T;T⁻¹]).comp
-      (Subalgebra.inclusion (integralFormNegative_le_integralForm D K)).toLinearMap
+  (Subalgebra.inclusion (integralFormNegative_le_integralForm D K)).toLinearMap.smulRight
+    (weylLatticeHighestVector D K lam)
 
 @[simp]
 theorem negativeOrbit_apply (x : integralFormNegative D K) :
