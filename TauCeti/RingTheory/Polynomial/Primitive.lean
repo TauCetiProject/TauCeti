@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Reverse
+public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.Polynomial.Content
+import Mathlib.Algebra.Group.Int.Units
+import Mathlib.Data.Int.Basic
 import Mathlib.RingTheory.Polynomial.GaussLemma
 
 /-!
@@ -22,6 +25,10 @@ polynomials after inversion of a root.
 A polynomial with a unit leading coefficient is primitive
 (`Polynomial.isPrimitive_of_isUnit_leadingCoeff`), and a primitive polynomial that is not a unit
 has positive degree (`Polynomial.IsPrimitive.natDegree_pos_of_not_isUnit`).
+
+An integer polynomial with no fixed prime divisor is primitive
+(`Polynomial.isPrimitive_of_forall_exists_not_dvd_eval`): it is enough that every prime fails to
+divide some value.
 
 A polynomial with two relatively prime coefficients is primitive
 (`Polynomial.isPrimitive_of_isRelPrime_coeff`). A primitive polynomial whose leading coefficient
@@ -112,6 +119,16 @@ theorem isPrimitive_of_isRelPrime_coeff {R : Type*} [CommSemiring R] {p : R[X]} 
 theorem isPrimitive_of_isUnit_leadingCoeff {R : Type*} [CommSemiring R] {p : R[X]}
     (h : IsUnit p.leadingCoeff) : p.IsPrimitive := fun r hr ↦
   isUnit_of_dvd_unit ((C_dvd_iff_dvd_coeff r p).1 hr p.natDegree) h
+
+/-- An integer polynomial with no fixed prime divisor is primitive: a constant `r` dividing it
+divides every value, so a prime factor of a nonunit `r` would be a fixed prime divisor. -/
+theorem isPrimitive_of_forall_exists_not_dvd_eval {f : ℤ[X]}
+    (h : ∀ p : ℕ, p.Prime → ∃ n : ℤ, ¬(p : ℤ) ∣ f.eval n) : f.IsPrimitive := by
+  refine isPrimitive_iff_isUnit_of_C_dvd.2 fun r hr ↦ ?_
+  by_contra hu
+  obtain ⟨p, hp, hpr⟩ := Nat.exists_prime_and_dvd fun h ↦ hu (Int.isUnit_iff_natAbs_eq.2 h)
+  obtain ⟨n, hn⟩ := h p hp
+  exact hn ((Int.natCast_dvd.2 hpr).trans (by simpa only [eval_C] using eval_dvd (x := n) hr))
 
 /-- A primitive polynomial that is not a unit has positive degree: a primitive constant is a
 unit. -/

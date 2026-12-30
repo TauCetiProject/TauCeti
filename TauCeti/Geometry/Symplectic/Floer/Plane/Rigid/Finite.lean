@@ -402,16 +402,15 @@ theorem finite_floerPlanes_perturbation_negative (hH : Periodic H 1)
   have hrev {y : ℝ → V} := ω.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse
     (H := H) (x := y)
   refine finite_floerPlanes_perturbation_positive (T₀ := T₀) (Je := fun t ↦ Je (-t)) hH'
-    hHs.uncurry_neg_comp_neg hB (fun ζ hζ ↦ ?_) hL'
+    hHs.uncurry_neg_comp_neg hB
+    (fun _ hζ ↦ apply_realChart_positive_cylindricalEndLift_eq_of_negative hJeq hζ) hL'
     (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL'
       (hHs.of_le (hle (n := 2))) hH hnd) hJ hJc hsurj hindex fun y hyper hy hyB hA ↦ ?_
-  · -- The end lift of the negative plane is that of the positive plane after `ζ ↦ -ζ`.
-    exact apply_realChart_positive_cylindricalEndLift_eq_of_negative hJeq hζ
-  · -- Reversing time negates the action.
-    have h := ω.hamiltonianAction_comp_neg hH hyper.comp_neg
-    simp only [neg_neg] at h
-    rw [h] at hA
-    exact hgap (fun t ↦ y (-t)) hyper.comp_neg (hrev hy) (fun t ↦ hyB (-t))
-      ⟨by linarith [hA.2], by linarith [hA.1]⟩
+  -- Reversing time negates the action.
+  have h := ω.hamiltonianAction_comp_neg hH hyper.comp_neg
+  simp only [neg_neg] at h
+  rw [h] at hA
+  exact hgap (fun t ↦ y (-t)) hyper.comp_neg (hrev hy) (fun t ↦ hyB (-t))
+    ⟨by linarith [hA.2], by linarith [hA.1]⟩
 
 end TauCeti.SymplecticForm

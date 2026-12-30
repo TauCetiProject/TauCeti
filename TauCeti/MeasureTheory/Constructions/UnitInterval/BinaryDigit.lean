@@ -120,7 +120,8 @@ theorem volume_bitPrefix_binaryDigit_preimage_singleton (j : ℕ) (e : Fin j →
 sign cube. -/
 theorem map_bitPrefix_binaryDigit (j : ℕ) :
     volume.map (bitPrefix binaryDigit j) = uniformOn Set.univ :=
-  map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton measurable_binaryDigit
+  map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton
+    (fun i ↦ (measurable_binaryDigit i).aemeasurable)
     (volume_bitPrefix_binaryDigit_preimage_singleton j)
 
 /-- A function of the first `j` binary digits of a point of the unit interval lies in every

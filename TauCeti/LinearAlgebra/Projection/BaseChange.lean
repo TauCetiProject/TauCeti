@@ -46,6 +46,9 @@ Conversely, a projection of `B ⊗[A] M` onto the scalar extension of `p` descen
   `Submodule.baseChange_projectionOnto_baseChange_subtype_eq_zero`: the base change of the
   projection onto `p` along `q` is the identity on `p_A` and zero on `q_A` (simp lemmas, the base
   changes of Mathlib's `projectionOnto_apply_left` and `projectionOnto_apply_right`).
+* `Submodule.baseChange_projectionOnto_eq_zero_iff`: the kernel of the base change of the projection
+  onto `p` along `q` is `q.baseChange A` (the base change of Mathlib's
+  `projectionOnto_apply_eq_zero_iff`).
 * `Submodule.baseChange_subtype_projectionOnto_add_eq_self`: every point of `M_A` is the sum of its
   projections to `p_A` and `q_A`.
 * `Module.Basis.prod_map_prodEquivOfIsCompl_baseChange_equivFun_symm_sumElim`: points of `M_A`
@@ -147,6 +150,16 @@ theorem baseChange_subtype_projectionOnto_add_eq_self (h : IsCompl p q) (x : A �
   rw [LinearMap.baseChange_add, LinearMap.baseChange_comp, LinearMap.baseChange_comp,
     LinearMap.baseChange_id] at this
   exact LinearMap.congr_fun this x
+
+/-- The base change of the projection onto `p` along `q` vanishes exactly on `q.baseChange A`. -/
+@[simp]
+theorem baseChange_projectionOnto_eq_zero_iff (h : IsCompl p q) {x : A ⊗[R] M} :
+    (p.projectionOnto q h).baseChange A x = 0 ↔ x ∈ q.baseChange A := by
+  rw [baseChange, LinearMap.mem_range]
+  refine ⟨fun hx ↦ ⟨(q.projectionOnto p h.symm).baseChange A x, ?_⟩, ?_⟩
+  · simpa only [hx, map_zero, zero_add] using baseChange_subtype_projectionOnto_add_eq_self h x
+  · rintro ⟨z, rfl⟩
+    exact baseChange_projectionOnto_baseChange_subtype_eq_zero h z
 
 end Submodule
 
