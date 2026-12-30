@@ -44,10 +44,14 @@ section Coalgebra
 
 variable [AddCommMonoid H] [Module R H] [Coalgebra R H]
 
-variable {R H} {M N : ComoduleCat.{u, v, max v w} R H}
+section Map
+
+variable {R H} {M N : Type (max v w)}
+  [AddCommGroup M] [Module R M] [Comodule R H M]
+  [AddCommGroup N] [Module R N] [Comodule R H N]
 
 /-- The map of cobar resolutions induced by a morphism of coefficient comodules. -/
-noncomputable def cobarResolutionMap (f : M ⟶ N) :
+noncomputable def cobarResolutionMap (f : Hom R H M N) :
     cobarResolution.{u, v, max v w} R H M ⟶ cobarResolution.{u, v, max v w} R H N where
   f n := ComoduleCat.ofHom (R := R) (C := H) (Hom.cofreeMap (cochainsMap f n))
   comm' n _ h := by
@@ -66,14 +70,16 @@ noncomputable def cobarResolutionMap (f : M ⟶ N) :
 
 /-- The map in degree `n` is the cofree map of the coefficient map on Hochschild cochains. -/
 @[simp]
-theorem cobarResolutionMap_f (f : M ⟶ N) (n : ℕ) :
+theorem cobarResolutionMap_f (f : Hom R H M N) (n : ℕ) :
     (cobarResolutionMap f).f n =
       ComoduleCat.ofHom (R := R) (C := H) (Hom.cofreeMap (cochainsMap f n)) := (rfl)
 
 /-- The identity comodule morphism induces the identity map of cobar resolutions. -/
-@[simp]
-theorem cobarResolutionMap_id (M : ComoduleCat.{u, v, max v w} R H) :
-    cobarResolutionMap (𝟙 M) = 𝟙 _ := by
+-- Simplify before `ComoduleCat.ofHom_id` rewrites the coefficient identity.
+@[simp↓]
+theorem cobarResolutionMap_id (M : Type (max v w))
+    [AddCommGroup M] [Module R M] [Comodule R H M] :
+    cobarResolutionMap (Hom.id R H M) = 𝟙 _ := by
   ext n : 1
   simp only [cobarResolutionMap_f, HomologicalComplex.id_f]
   -- Read the identity on the degreewise cofree object.
@@ -82,13 +88,15 @@ theorem cobarResolutionMap_id (M : ComoduleCat.{u, v, max v w} R H) :
   rw [cochainsMap_id, Hom.cofreeMap_id, ComoduleCat.ofHom_id]
 
 /-- The map of cobar resolutions induced by a composite is the composite of the induced maps. -/
-@[simp]
-theorem cobarResolutionMap_comp {P : ComoduleCat.{u, v, max v w} R H}
-    (f : M ⟶ N) (g : N ⟶ P) :
-    cobarResolutionMap (f ≫ g) = cobarResolutionMap f ≫ cobarResolutionMap g := by
+-- Simplify before `ComoduleCat.ofHom_comp` rewrites the coefficient composite.
+@[simp↓]
+theorem cobarResolutionMap_comp {P : Type (max v w)}
+    [AddCommGroup P] [Module R P] [Comodule R H P]
+    (f : Hom R H M N) (g : Hom R H N P) :
+    cobarResolutionMap (g.comp f) = cobarResolutionMap f ≫ cobarResolutionMap g := by
   ext n : 1
   simp only [cobarResolutionMap_f, HomologicalComplex.comp_f]
-  -- Read the composite of bundled coefficients as a composite of comodule maps.
+  -- Identify the degreewise objects with their cofree comodules before rewriting composition.
   change ComoduleCat.ofHom R H (Hom.cofreeMap (cochainsMap (g.comp f) n)) =
     ComoduleCat.ofHom R H (Hom.cofreeMap (cochainsMap f n)) ≫
       ComoduleCat.ofHom R H (Hom.cofreeMap (cochainsMap g n))
@@ -96,7 +104,7 @@ theorem cobarResolutionMap_comp {P : ComoduleCat.{u, v, max v w} R H}
 
 /-- A sum of comodule morphisms induces the sum of the maps of cobar resolutions. -/
 @[simp]
-theorem cobarResolutionMap_add (f g : M ⟶ N) :
+theorem cobarResolutionMap_add (f g : Hom R H M N) :
     cobarResolutionMap (f + g) = cobarResolutionMap f + cobarResolutionMap g := by
   ext n : 1
   simp only [cobarResolutionMap_f, HomologicalComplex.add_f_apply]
@@ -109,7 +117,7 @@ theorem cobarResolutionMap_add (f g : M ⟶ N) :
 
 /-- A scalar multiple of a comodule morphism induces the scalar multiple of its cobar map. -/
 @[simp]
-theorem cobarResolutionMap_smul (r : R) (f : M ⟶ N) :
+theorem cobarResolutionMap_smul (r : R) (f : Hom R H M N) :
     cobarResolutionMap (r • f) = r • cobarResolutionMap f := by
   ext n : 1
   simp only [cobarResolutionMap_f, HomologicalComplex.smul_f_apply]
@@ -119,7 +127,9 @@ theorem cobarResolutionMap_smul (r : R) (f : M ⟶ N) :
   change (cochainsMap (r • f) n).rTensor H x = r • (cochainsMap f n).rTensor H x
   rw [cochainsMap_smul, LinearMap.rTensor_smul, LinearMap.smul_apply]
 
-variable (R H)
+end Map
+
+variable {M N : ComoduleCat.{u, v, max v w} R H}
 
 /-- The cobar resolution as a functor. On morphisms it acts on the coefficient factor and
 leaves every coalgebra factor fixed. -/
@@ -127,9 +137,9 @@ leaves every coalgebra factor fixed. -/
 @[expose] noncomputable def cobarResolutionFunctor :
     ComoduleCat.{u, v, max v w} R H ⥤ CochainComplex (ComoduleCat.{u, v, max v w} R H) ℕ where
   obj M := cobarResolution.{u, v, max v w} R H M
-  map f := cobarResolutionMap f
+  map f := cobarResolutionMap (ComoduleCat.hom R H f)
   map_id M := cobarResolutionMap_id M
-  map_comp f g := cobarResolutionMap_comp f g
+  map_comp f g := cobarResolutionMap_comp (ComoduleCat.hom R H f) (ComoduleCat.hom R H g)
 
 /-- The object at a coefficient comodule is its cobar complex. -/
 @[simp]
@@ -139,19 +149,21 @@ theorem cobarResolutionFunctor_obj (M : ComoduleCat.{u, v, max v w} R H) :
 variable {R H}
 
 /-- The cobar resolution functor sends a coefficient morphism to the induced cochain map. -/
-@[simp]
+-- Let the functor laws simplify bundled morphisms first.
+@[simp low]
 theorem cobarResolutionFunctor_map (f : M ⟶ N) :
-    (cobarResolutionFunctor.{u, v, w} R H).map f = cobarResolutionMap f := (rfl)
+    (cobarResolutionFunctor.{u, v, w} R H).map f =
+      cobarResolutionMap (ComoduleCat.hom R H f) := (rfl)
 
 variable (R H)
 
 /-- The cobar resolution functor sends sums of coefficient maps to sums of cochain maps. -/
 instance : (cobarResolutionFunctor.{u, v, w} R H).Additive where
-  map_add {_ _ f g} := cobarResolutionMap_add f g
+  map_add {_ _ f g} := cobarResolutionMap_add (ComoduleCat.hom R H f) (ComoduleCat.hom R H g)
 
 /-- The cobar resolution functor sends scalar multiples to scalar multiples of cochain maps. -/
 instance : (cobarResolutionFunctor.{u, v, w} R H).Linear R where
-  map_smul f r := cobarResolutionMap_smul r f
+  map_smul f r := cobarResolutionMap_smul r (ComoduleCat.hom R H f)
 
 /-- The coactions define a natural augmentation of the cobar resolution. -/
 noncomputable def cobarResolutionAugmentation :
@@ -163,7 +175,8 @@ noncomputable def cobarResolutionAugmentation :
     rw [CochainComplex.fromSingle₀Equiv_apply_coe, CochainComplex.fromSingle₀Equiv_apply_coe]
     -- Unfold the components of the augmentation before computing their composites.
     change (((CochainComplex.single₀ _).map f) ≫ toCobarResolution.{u, v, max v w} R H N).f 0 =
-      (toCobarResolution.{u, v, max v w} R H M ≫ cobarResolutionMap f).f 0
+      (toCobarResolution.{u, v, max v w} R H M ≫
+        cobarResolutionMap (ComoduleCat.hom R H f)).f 0
     rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f,
       CochainComplex.single₀_map_f_zero, toCobarResolution_f_zero,
       toCobarResolution_f_zero]
@@ -205,7 +218,8 @@ noncomputable def cochainComplexFunctorIsoFixedCobar :
     -- The two complexes are the Hochschild complex and the fixed cobar resolution.
     change (cochainComplexMap f ≫ (hochschildComplexIsoFixedCobarResolution R H N).hom).f n =
       ((hochschildComplexIsoFixedCobarResolution R H M).hom ≫
-        ((ComoduleCat.fixedFunctor R H).mapHomologicalComplex _).map (cobarResolutionMap f)).f n
+        ((ComoduleCat.fixedFunctor R H).mapHomologicalComplex _).map
+          (cobarResolutionMap (ComoduleCat.hom R H f))).f n
     simp only [HomologicalComplex.comp_f, cochainComplexMap_f,
       hochschildComplexIsoFixedCobarResolution_hom_f, Functor.mapHomologicalComplex_map_f,
       cobarResolutionMap_f]
