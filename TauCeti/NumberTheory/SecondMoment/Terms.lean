@@ -9,7 +9,8 @@ public import TauCeti.NumberTheory.SecondMoment.BesselFunction
 public import TauCeti.NumberTheory.SecondMoment.LatticeGroup
 public import TauCeti.NumberTheory.SecondMoment.LevelForms
 public import TauCeti.NumberTheory.SecondMoment.Scales
-import Mathlib.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
@@ -131,11 +132,11 @@ theorem ratToInf_apply_entry (Φ : CMType E)
 
 /-- The rescaled infinite embedding `ratToInf` is injective. -/
 theorem ratToInf_injective (Φ : CMType E) : Function.Injective (S.ratToInf Φ) := by
-  intro γ₁ γ₂ h
-  obtain ⟨v⟩ := (inferInstance : Nonempty (InfinitePlace E))
-  have hv := congrArg (fun f ↦ (f v : GL (BesselIndex ϱ κ) ℂ)) h
-  simp only [coe_ratToInf_apply, mul_left_inj, mul_right_inj] at hv
-  exact Subtype.ext <| GeneralLinearGroup.map_injective (Φ.embedding v).injective hv
+  refine MonoidHom.pi_injective _ fun v ↦ ?_
+  rw [MonoidHom.coe_comp, MonoidHom.coe_comp]
+  refine (MulEquiv.injective _).comp <| (MulEquiv.injective _).comp fun _ _ h ↦ ?_
+  exact Subtype.ext <| GeneralLinearGroup.map_injective (Φ.embedding v).injective <| by
+    simpa only [unitaryGroupOf.coe_map] using congrArg Subtype.val h
 
 /-- The `(a, b)` entry of the frame Gram matrix of `ratToInf Φ γ v` is
 `(κ_v^{ϱ - a} κ_v^{ϱ - b} / N)` times the `Φ.embedding v`-image of the `(a, b)` entry of the
@@ -150,9 +151,9 @@ theorem frameGram_ratToInf (Φ : CMType E)
         Φ.embedding v (frameGram (middleGram (κ := κ) (S.N : E))
           ((γ : GL (BesselIndex ϱ κ) E) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E) a b) := by
   have hN : (Real.sqrt S.N : ℂ) ^ 2 = (S.N : ℂ) := by
-    rw [← Complex.ofReal_pow, Real.sq_sqrt (by positivity)]; norm_cast
+    rw [sq, Complex.mul_self_ofReal_sqrt_natCast]
   have hsq : (Real.sqrt S.N : ℂ) ≠ 0 :=
-    Complex.ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr (Nat.cast_pos.mpr S.prime_N.pos))
+    Complex.ofReal_sqrt_ne_zero (Nat.cast_pos.mpr S.prime_N.pos)
   induction a using Fin.lastCases with
   | last =>
     simp only [frameGram_middleGram_apply_last, ratToInf_apply_entry, basisScale_z,
@@ -434,26 +435,20 @@ theorem besselKernelCut_apply (Φ : CMType E)
       S.besselFnCut y i.1 * star (S.besselFnCut ((S.ratToInf Φ γ)⁻¹ * y) i.2) :=
   (rfl)
 
-/-- If every coordinate of `W` is continuous, then so is the tensor kernel `W(y) ⊗ W(g y)^*`. -/
-private theorem continuous_toLp_mul_star {G ι : Type*} [TopologicalSpace G] [Mul G]
-    [SeparatelyContinuousMul G] {W : G → ι → ℂ} (hW : ∀ i, Continuous fun y ↦ W y i) (g : G) :
-    Continuous fun y ↦ (WithLp.toLp 2 fun i : ι × ι ↦ W y i.1 * star (W (g * y) i.2) :
-      EuclideanSpace ℂ (ι × ι)) :=
-  (PiLp.continuous_toLp 2 _).comp <| continuous_pi fun i ↦
-    (hW i.1).mul (continuous_star.comp ((hW i.2).comp (continuous_const_mul g)))
-
 /-- The full Bessel tensor kernel is continuous in `y`. -/
 @[fun_prop]
 theorem continuous_besselKernel (Φ : CMType E)
     (γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))) :
     Continuous (S.besselKernel Φ γ) :=
-  continuous_toLp_mul_star S.continuous_besselFn _
+  PiLp.continuous_toLp_mul_star S.continuous_besselFn
+    fun i ↦ (S.continuous_besselFn i).comp (continuous_const_mul _)
 
 /-- The cut Bessel tensor kernel is continuous in `y`. -/
 @[fun_prop]
 theorem continuous_besselKernelCut (Φ : CMType E)
     (γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))) :
     Continuous (S.besselKernelCut Φ γ) :=
-  continuous_toLp_mul_star S.continuous_besselFnCut _
+  PiLp.continuous_toLp_mul_star S.continuous_besselFnCut
+    fun i ↦ (S.continuous_besselFnCut i).comp (continuous_const_mul _)
 
 end TauCeti.SecondMoment.Filling
