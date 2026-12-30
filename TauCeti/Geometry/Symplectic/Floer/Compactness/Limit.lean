@@ -87,6 +87,9 @@ The same holds for solutions in a symplectic chart of a manifold, in the namespa
   by adjoining the parameter.
 * `TauCeti.SymplecticForm.tendstoLocallyUniformlyOn_fderiv_of_floer`: smooth Floer solutions
   with locally bounded derivatives converging pointwise converge in `C¹` to a Floer solution.
+* `TauCeti.SymplecticForm.tendstoLocallyUniformly_fderiv_of_eventually_floer`: the derivatives
+  converge also along a countably generated filter, for maps that solve the equation only
+  eventually, near each point.
 * `TauCeti.SymplecticForm.tendstoUniformlyOn_sliceDefect_of_tendstoUniformly`: the defect of a
   solution decays along an end where its loops converge uniformly to an orbit.
 * `TauCeti.SymplecticForm.exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset`:
@@ -275,6 +278,42 @@ theorem tendstoLocallyUniformlyOn_fderiv_of_floer (ω : SymplecticForm V)
     (fun n z _ w ↦ AlmostComplexStructure.apply_apply _ w)
     (fun n z hz ↦ (hfl' (u n) z).1 (hfl n z hz)) hbd hlim
   exact ⟨hv, hconv, fun z hz ↦ (hfl' v z).2 (heq z hz)⟩
+
+/-- **Pointwise limits of maps that eventually solve a Floer equation are limits in `C¹`.** Let
+`K = K_s ds + K_t dt` be `C²` and `J(z, x)` be `C¹`. Let `w_k` be smooth maps, whose derivatives are
+bounded on each compact set uniformly in `k`, that converge pointwise to a map `f` along a countably
+generated filter. If near every point the `w_k` eventually solve the Floer equation
+`(dw - X_K)^{0,1} = 0` for `J(z, w)`, then their derivatives converge to that of `f`, locally
+uniformly. Compare `tendstoLocallyUniformlyOn_fderiv_of_floer`, for sequences of solutions. -/
+theorem tendstoLocallyUniformly_fderiv_of_eventually_floer {ω : SymplecticForm V}
+    (hKs : ContDiff ℝ 2 (uncurry Ks)) (hKt : ContDiff ℝ 2 (uncurry Kt))
+    (hJ : ContDiff ℝ 1 fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {w : ι → ℝ × ℝ → V} {f : ℝ × ℝ → V}
+    (hw : ∀ k, ContDiff ℝ (⊤ : ℕ∞) (w k))
+    (hbd : ∀ C, IsCompact C → ∃ M, ∀ k, ∀ z ∈ C, ‖fderiv ℝ (w k) z‖ ≤ M)
+    (hF : ∀ z₀ : ℝ × ℝ, ∃ Ω ∈ 𝓝 z₀, ∀ᶠ k in l, ∀ z ∈ Ω,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (w k z))
+        (ω.perturbedFDeriv Ks Kt (w k) z : ℝ × ℝ →ₗ[ℝ] V))
+    (hlim : ∀ z, Tendsto (fun k ↦ w k z) l (𝓝 (f z))) :
+    TendstoLocallyUniformly (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ f) l := by
+  -- Uniform convergence on compact sets is detected by sequences.
+  refine tendstoLocallyUniformly_iff_forall_isCompact.2 fun C hC ↦
+    tendstoUniformlyOn_iff_seq_tendstoUniformlyOn.2 fun k hk ↦
+      (tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact hC).1 fun U hU z₀ _ ↦ ?_
+  -- Near `z₀` a tail of the sequence solves the equation.
+  obtain ⟨Ω', hΩ', h⟩ := hF z₀
+  obtain ⟨Ω, hΩΩ', hΩ, hz₀⟩ := _root_.mem_nhds_iff.1 hΩ'
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hk.eventually h)
+  obtain ⟨t, ht, hev⟩ := (ω.tendstoLocallyUniformlyOn_fderiv_of_floer isOpen_univ
+    hKs.contDiffOn hKt.contDiffOn hJ.contDiffOn hΩ (fun _ _ ↦ mem_univ _)
+    (fun n ↦ (hw (k (n + N))).contDiffOn)
+    (fun n z hz ↦ hN _ (Nat.le_add_left N n) z (hΩΩ' hz))
+    (fun C hC _ ↦ (hbd C hC).imp fun _ hM n ↦ hM _)
+    fun z _ ↦ ((hlim z).comp hk).comp (tendsto_add_atTop_nat N)).2.1 U hU z₀ hz₀
+  rw [hΩ.nhdsWithin_eq hz₀] at ht
+  refine ⟨t, mem_nhdsWithin_of_mem_nhds ht, ?_⟩
+  rw [← map_add_atTop_eq_nat N]
+  exact hev
 
 /-- **The defect decays where the loops converge to an orbit.** Let `u` be a map that is smooth, has
 derivative bounded by `M` and solves the Floer equation of `(Jₑ_t, 0, H_t)` on the windows
