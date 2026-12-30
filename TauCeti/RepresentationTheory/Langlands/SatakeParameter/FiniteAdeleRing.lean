@@ -25,6 +25,7 @@ unramified at `v`, and it is the value of the character at a uniformizer.
 
 ## Main results
 
+* `Representation.Equiv.hasSatakeParameterAt_iff`: invariance under isomorphism.
 * `Representation.hasSatakeParameterAt_ofLinearCharacter_det_iff`: the case of a character of the
   finite ideles.
 -/
@@ -34,7 +35,8 @@ public section
 open IsDedekindDomain Matrix
 
 variable {O F : Type*} [CommRing O] [IsDedekindDomain O] [Ring.HasFiniteQuotients O] [Field F]
-  [Algebra O F] [IsFractionRing O F] {V : Type*} [AddCommGroup V] [Module ℂ V] {n : ℕ}
+  [Algebra O F] [IsFractionRing O F] {V V' : Type*} [AddCommGroup V] [Module ℂ V]
+  [AddCommGroup V'] [Module ℂ V'] {n : ℕ}
 
 /-- **Satake parameters at a place.** The element `t` of `GL_n(ℂ)` is a Satake parameter at `v` of
 the representation `π` of `GL_n(𝔸ᶠ)` if it is a Satake parameter of the restriction of `π` to
@@ -44,6 +46,14 @@ abbrev Representation.HasSatakeParameterAt
     (t : GL (Fin n) ℂ) : Prop :=
   Representation.HasSatakeParameter (v.adicCompletionIntegers F)
     (π.comp (FiniteAdeleRing.ofAdicCompletionGL F v)) t
+
+/-- Isomorphic representations have the same Satake parameters at every place. -/
+theorem Representation.Equiv.hasSatakeParameterAt_iff
+    {π : Representation ℂ (GL (Fin n) (FiniteAdeleRing O F)) V}
+    {π' : Representation ℂ (GL (Fin n) (FiniteAdeleRing O F)) V'} (e : π.Equiv π')
+    {v : HeightOneSpectrum O} {t : GL (Fin n) ℂ} :
+    π.HasSatakeParameterAt v t ↔ π'.HasSatakeParameterAt v t :=
+  (e.res (FiniteAdeleRing.ofAdicCompletionGL F v)).hasSatakeParameter_iff
 
 /-- **Satake parameters of a character at a place.** A character `χ` of the finite ideles, as a
 representation of `GL₁(𝔸ᶠ)`, has the Satake parameter `t` at `v` exactly if it is trivial on the

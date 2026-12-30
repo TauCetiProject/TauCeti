@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Basic
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.RingTheory.Polynomial.Roots
 
@@ -35,6 +37,9 @@ Hecke eigenvector.
 * `TauCeti.exists_forall_ne_zero_and_eq_pow_mul_esymm_of_last_ne_zero`: over an
   algebraically closed field with a unit square root of the residue cardinality, `T 0 = 1` and
   `T (Fin.last n) ≠ 0` give nonzero normalized Satake parameters unique up to permutation.
+* `TauCeti.det_eq_of_charpoly_pow_smul_eq_glnHeckePolynomial`: a matrix `M` for which
+  `s ^ (n - 1) • M` has the Hecke polynomial at `s ^ 2` as characteristic polynomial has determinant
+  `T (Fin.last n)`.
 
 ## References
 
@@ -57,6 +62,21 @@ open Polynomial
 open scoped BigOperators
 
 namespace TauCeti
+
+/-- **The determinant of a normalized Satake matrix.** If the Hecke polynomial at `s ^ 2`, for a
+unit `s`, is the characteristic polynomial of `s ^ (n - 1) • M`, then `det M = Tₙ`: the powers of
+`s` cancel. -/
+theorem det_eq_of_charpoly_pow_smul_eq_glnHeckePolynomial {A : Type*} [CommRing A] {n : ℕ} {s : A}
+    (hs : IsUnit s) {M : Matrix (Fin n) (Fin n) A} {T : Fin (n + 1) → A}
+    (h : (s ^ (n - 1) • M).charpoly = glnHeckePolynomial n (s ^ 2) T) :
+    M.det = T (Fin.last n) := by
+  have hexp : (s ^ 2) ^ n.choose 2 = (s ^ (n - 1)) ^ n := by
+    rw [← pow_mul, ← pow_mul, Nat.two_mul_choose_two, mul_comm]
+  have hsign : (-1 : A) ^ n * (-1) ^ n = 1 := by simp [← mul_pow]
+  have hdet := Matrix.det_eq_sign_charpoly_coeff (s ^ (n - 1) • M)
+  rw [h, coeff_zero_glnHeckePolynomial, Matrix.det_smul, Fintype.card_fin, hexp] at hdet
+  refine ((hs.pow (n - 1)).pow n).mul_left_cancel ?_
+  linear_combination hdet + (s ^ (n - 1)) ^ n * T (Fin.last n) * hsign
 
 /-- **Existence of Satake root parameters over any splitting ring.** Over any commutative ring `A`,
 if `T 0 = 1` and `glnHeckePolynomial n q T` splits, there exists `y : Fin n → A` such that

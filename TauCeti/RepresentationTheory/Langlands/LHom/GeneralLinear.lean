@@ -23,8 +23,9 @@ it.
 Two families of examples are given. A continuous homomorphism `r : W → GL_m(E)` defines an
 L-homomorphism with trivial homomorphism of affine groups and matrix part `(t, w) ↦ r(w)`; for
 `n = 0`, where the source is the L-group of the trivial group, this is the L-homomorphism of
-an Artin representation. The integral powers `det ^ k` of the determinant define L-homomorphisms to
-`GL₁`. For `n = 1` these are the power maps `x ↦ x ^ k`.
+the L-parameter `r`, for example of an Artin representation if `W` is a Galois group and `E = ℂ`.
+The integral powers `det ^ k` of the determinant define L-homomorphisms to `GL₁`. For `n = 1` these
+are the power maps `x ↦ x ^ k`.
 
 ## Main definitions
 

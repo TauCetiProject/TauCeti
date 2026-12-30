@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 public import TauCeti.RepresentationTheory.Langlands.LHom.GeneralLinear
 public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.FiniteAdeleRing
+import TauCeti.Algebra.Group.Conj.Prod
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
@@ -43,7 +44,8 @@ two forms above.
 
 ## Main results
 
-* `TauCeti.Langlands.LHom.isWeakLift_id_iff`: `π` is a weak lift of itself along the identity.
+* `TauCeti.Langlands.LHom.isWeakLift_id_iff`: `π` is a weak lift of itself along the
+  identity exactly if it has Satake parameters at almost all places.
 * `TauCeti.Langlands.LHom.IsWeakLift.comp`: weak lifts compose.
 * `TauCeti.Langlands.LHom.isWeakLift_smul_iff`, `TauCeti.Langlands.LHom.isWeakLift_congr`: weak
   lifts depend only on the class of `φ` up to conjugation, and on `π` and `P` up to isomorphism.
@@ -117,9 +119,8 @@ theorem isWeakLift_iff_forall :
   rw [isWeakLift_iff, ← eventually_and]
   refine eventually_congr (.of_forall fun v ↦ ⟨fun ⟨t, ht, h⟩ ↦ ⟨⟨t, ht⟩, fun t' ht' w hw ↦ ?_⟩,
     fun ⟨⟨t, ht⟩, h⟩ ↦ ⟨t, ht, h t ht⟩⟩)
-  obtain ⟨g, hg⟩ := isConj_iff.1 (ht.isConj ht')
-  exact (h w hw).congr_isConj <| isConj_iff.2 ⟨φ.generalLinearHom (g, 1), by
-    rw [← map_inv, ← map_mul, ← map_mul, ← hg]; simp⟩
+  exact (h w hw).congr_isConj <| φ.generalLinearHom.toMonoidHom.map_isConj <|
+    (Prod.isConj_iff _ _).2 ⟨ht.isConj ht', .refl w⟩
 
 /-- **Weak lifts depend only on the conjugacy classes of the Frobenius elements**: if at almost all
 places every element of `Φ' v` is conjugate to an element of `Φ v`, then a weak lift for `Φ` is a
@@ -129,9 +130,8 @@ theorem IsWeakLift.of_isConj (h : φ.IsWeakLift Φ π P)
   filter_upwards [h, hΦ] with v ⟨t, ht, h⟩ hΦ
   refine ⟨t, ht, fun w' hw' ↦ ?_⟩
   obtain ⟨w, hw, hww⟩ := hΦ w' hw'
-  obtain ⟨u, rfl⟩ := isConj_iff.1 hww
-  exact (h w hw).congr_isConj <| isConj_iff.2 ⟨φ.generalLinearHom (1, u), by
-    rw [← map_inv, ← map_mul, ← map_mul]; simp⟩
+  exact (h w hw).congr_isConj <| φ.generalLinearHom.toMonoidHom.map_isConj <|
+    (Prod.isConj_iff _ _).2 ⟨.refl t, hww⟩
 
 /-- A weak lift has Satake parameters at almost all places, if there are Frobenius elements at
 almost all places. -/
@@ -158,9 +158,7 @@ theorem isWeakLift_congr {U U' : Type*} [AddCommGroup U] [Module ℂ U] [AddComm
     {π' : Representation ℂ (GL (Fin n) (FiniteAdeleRing O F)) U}
     {P' : Representation ℂ (GL (Fin m) (FiniteAdeleRing O F)) U'}
     (e : π.Equiv π') (e' : P.Equiv P') : φ.IsWeakLift Φ π P ↔ φ.IsWeakLift Φ π' P' := by
-  simp only [isWeakLift_iff, Representation.HasSatakeParameterAt,
-    (e.res (FiniteAdeleRing.ofAdicCompletionGL F _)).hasSatakeParameter_iff,
-    (e'.res (FiniteAdeleRing.ofAdicCompletionGL F _)).hasSatakeParameter_iff]
+  simp only [isWeakLift_iff, e.hasSatakeParameterAt_iff, e'.hasSatakeParameterAt_iff]
 
 /-- **Weak lifts depend only on the class of the L-homomorphism** up to conjugation by a point of
 `GL_m`. -/
@@ -213,10 +211,9 @@ theorem isWeakLift_ofContinuousMonoidHom_iff {r : W →ₜ* GL (Fin m) ℂ} :
   simp only [isWeakLift_iff, generalLinearHom_ofContinuousMonoidHom, exists_and_right,
     eventually_and]
 
-/-- **Weak lifts from the trivial group are given by Artin matching**: `P` is a weak lift of a
-nonzero representation of the trivial group `GL₀(𝔸ᶠ)` along `r : W → GL_m(ℂ)` exactly if, at almost
-all places `v`, the Satake parameter of `P` is the class of `r(w)` for the Frobenius elements `w`
-at `v`. -/
+/-- **Weak lifts from the trivial group**: `P` is a weak lift of a nonzero representation of the
+trivial group `GL₀(𝔸ᶠ)` along `r : W → GL_m(ℂ)` exactly if, at almost all places `v`, the Satake
+parameter of `P` is the class of `r(w)` for the Frobenius elements `w` at `v`. -/
 theorem isWeakLift_ofContinuousMonoidHom_fin_zero_iff [Nontrivial V] {r : W →ₜ* GL (Fin m) ℂ}
     {π : Representation ℂ (GL (Fin 0) (FiniteAdeleRing O F)) V} :
     (ofContinuousMonoidHom 0 r).IsWeakLift Φ π P ↔
