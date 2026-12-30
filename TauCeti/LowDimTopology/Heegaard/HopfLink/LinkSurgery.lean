@@ -72,7 +72,8 @@ holomorphic disks, and the complexes are the polynomial ones.
 ## References
 
 * C. Manolescu and P. Ozsváth, *Heegaard Floer homology and integer surgeries on links*,
-  [arXiv:1011.1317](https://arxiv.org/abs/1011.1317), §4 (the complexes `A⁻(H, s)` and their
+  [arXiv:1011.1317](https://arxiv.org/abs/1011.1317), §3.2 (the generalized Floer complexes
+  `A⁻(H, s)`), §3.6 (their description by free modules for a link-minimal diagram) and §3.8 (their
   inclusion maps).
 -/
 

@@ -14,7 +14,7 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.Finrank
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Inv
 import TauCeti.FieldTheory.Minpoly.Inv
 import TauCeti.NumberTheory.MulChar.Basic
-import TauCeti.RingTheory.Norm.Minpoly
+import TauCeti.RingTheory.Norm.Minpoly.Basic
 
 /-!
 # The `L`-polynomial of a Kloosterman sum and the lifting relation

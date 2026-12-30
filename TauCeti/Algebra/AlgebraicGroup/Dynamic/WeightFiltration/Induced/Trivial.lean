@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Quotient
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Limit
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Trivial
 import TauCeti.Algebra.Coalgebra.Comodule.Induced.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.GroupLike
@@ -99,7 +99,7 @@ private theorem eq_of_mem_cocharacterWeightSpace_inducedTrivial
     have h2 : f (h - algebraMap R H (Coalgebra.counit h)) = 0 := by
       let : AddCommGroup D := Module.addCommMonoidToAddCommGroup R
       exact (map_sub (f.toCoalgHom : H →ₗ[R] D) _ _).trans (sub_eq_zero.mpr h1)
-    have h3 := hbot _ (coeff_zero_conjugationAlgHom_mem_parabolicDefiningHopfIdeal l (hf _ h2))
+    have h3 := hbot _ (l.coeff_zero_conjugationAlgHom_mem_parabolicDefiningHopfIdeal (hf _ h2))
     rw [map_sub, AlgHom.commutes, AddMonoidAlgebra.coeff_sub, sub_apply, sub_eq_zero,
       ← conjugationCoeff_apply, hc] at h3
     refine ⟨fun h ↦ (lt_irrefl _ h).elim, Coalgebra.counit h, Subtype.ext ?_⟩

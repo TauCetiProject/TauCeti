@@ -192,11 +192,8 @@ theorem IsJordanSplitting.map_isometryEquiv {M' : Type*} [AddCommMonoid M'] [Mod
     {B' : BilinForm R M'} {π : R} {N : ℕ → Submodule R M} (h : B.IsJordanSplitting π N)
     (e : B.IsometryEquiv B') :
     B'.IsJordanSplitting π (fun i ↦ (N i).map e.toLinearEquiv.toLinearMap) := by
-  have he : LinearMap.BilinForm.congr e.toLinearEquiv B = B' := LinearMap.ext₂ fun x y ↦ by
-    obtain ⟨x, rfl⟩ := e.toLinearEquiv.surjective x
-    obtain ⟨y, rfl⟩ := e.toLinearEquiv.surjective y
-    rw [congr_apply, LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply]
-    exact (e.map_app y x).symm
+  have he : LinearMap.BilinForm.congr e.toLinearEquiv B = B' :=
+    congr_eq_iff.2 fun x y ↦ e.map_app y x
   have h' := h.congr e.toLinearEquiv
   rwa [he] at h'
 

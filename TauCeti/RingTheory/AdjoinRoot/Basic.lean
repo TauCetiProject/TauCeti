@@ -80,7 +80,9 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
 * `Irreducible.orderOf_eq_orderOf_root`: over a field, every root of an irreducible polynomial `p`
   in a nontrivial commutative algebra has the multiplicative order of `AdjoinRoot.root p`.
 * `AdjoinRoot.root_X_pow_sub_one_pow`: the class of `X` in `R[X]/(X ^ n - 1)` is an `n`th root of
-  unity.
+  unity. `AdjoinRoot.orderOf_root_X_pow_sub_one`: over a nontrivial ring its order is `n`.
+* `AdjoinRoot.root_X_pow_sub_one_pow_eq_pow_iff`: two powers of the class of `X` in
+  `R[X]/(X ^ n - 1)` agree if and only if their exponents are congruent modulo `n`.
 * `AdjoinRoot.root_X_pow_sub_C_pow`: the class of `X` in `R[X]/(X ^ n - C a)` is an `n`th root
   of `a`, over any commutative ring. Mathlib states this only over a field.
 * `AdjoinRoot.root_X_pow_sub_C_pow_eq_mul_pow_mod`: the `k`th power of that root is
@@ -561,6 +563,38 @@ theorem liftMap_mk {σ : R →+* R} {f r : R[X]} (hf : f ∣ (f.map σ).comp r) 
 @[simp]
 theorem root_X_pow_sub_one_pow (n : ℕ) : root (X ^ n - 1 : R[X]) ^ n = 1 := by
   rw [← sub_eq_zero, ← mk_X, ← map_pow, ← map_one (mk _), ← map_sub, mk_self]
+
+/-- The class of `X` in `R[X]/(X ^ n - 1)` has order `n`. For `n = 0` this says that it has infinite
+order. -/
+@[simp]
+theorem orderOf_root_X_pow_sub_one [Nontrivial R] (n : ℕ) :
+    orderOf (root (X ^ n - 1 : R[X])) = n := by
+  -- If the class of `X` has `m`-th power `1`, then `X ^ n - 1` divides `X ^ m - 1`.
+  have hdvd {m : ℕ} (h : root (X ^ n - 1 : R[X]) ^ m = 1) : (X ^ n - 1 : R[X]) ∣ X ^ m - 1 :=
+    mk_eq_zero.1 (by simp [h])
+  have hdeg (m : ℕ) : (X ^ m - 1 : R[X]).natDegree = m := by
+    rw [← C_1, natDegree_X_pow_sub_C]
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · refine orderOf_eq_zero_iff'.2 fun m hm h ↦ (monic_X_pow_sub_one (R := R) hm.ne').ne_zero ?_
+    simpa using hdvd h
+  · refine (orderOf_eq_iff hn).2 ⟨root_X_pow_sub_one_pow n, fun m hmn hm h ↦ ?_⟩
+    exact (monic_X_pow_sub_one hn.ne').not_dvd_of_natDegree_lt
+      (monic_X_pow_sub_one hm.ne').ne_zero (by rwa [hdeg, hdeg]) (hdvd h)
+
+/-- The powers `ξ ^ k` and `ξ ^ j` of the class `ξ` of `X` in `R[X]/(X ^ n - 1)` agree exactly when
+`k ≡ j` modulo `n`. -/
+theorem root_X_pow_sub_one_pow_eq_pow_iff [Nontrivial R] {n k j : ℕ} :
+    root (X ^ n - 1 : R[X]) ^ k = root (X ^ n - 1 : R[X]) ^ j ↔ k ≡ j [MOD n] := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- The relator is zero, so the powers of `X` themselves agree. Infinite order alone does not
+    -- give this, as the monoid is not cancellative.
+    refine ⟨fun h ↦ Nat.modEq_zero_iff.2 ?_, fun h ↦ by rw [Nat.modEq_zero_iff.1 h]⟩
+    have hX : (X ^ k - X ^ j : R[X]) = 0 := by
+      simpa using mk_eq_mk.1 (by simpa using h : mk (X ^ 0 - 1 : R[X]) (X ^ k) = mk _ (X ^ j))
+    simpa using congrArg natDegree (sub_eq_zero.1 hX)
+  · have hfin : IsOfFinOrder (root (X ^ n - 1 : R[X])) :=
+      isOfFinOrder_iff_pow_eq_one.2 ⟨n, Nat.pos_of_ne_zero hn, root_X_pow_sub_one_pow n⟩
+    rw [hfin.pow_eq_pow_iff_modEq, orderOf_root_X_pow_sub_one]
 
 /-- The class of `X` in `R[X]/(X ^ n - C a)` is an `n`th root of `a`. Mathlib's
 `root_X_pow_sub_C_pow` is the same statement over a field. -/

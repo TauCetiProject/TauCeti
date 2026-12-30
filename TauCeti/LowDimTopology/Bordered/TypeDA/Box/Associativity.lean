@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDA
+public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.Tensor
 import TauCeti.Algebra.BigOperators.Fin.ProdPath
 import TauCeti.LinearAlgebra.Pi.Prod
 
@@ -17,8 +17,9 @@ be done in either order, and the bordered invariants reflect this as the associa
 `(P ⊠ Q) ⊠ U = P ⊠ (Q ⊠ U)` of the box tensor product of type `DA` bimodules `P = ^B P_A`,
 `Q = ^A Q_C` and `U = ^C U_D` (`TauCeti.TypeDAStructure.boxTypeDA`). This file proves it, together
 with the associativity `(M ⊠ Q) ⊠ U = M ⊠ (Q ⊠ U)` for an `A∞` module `M` over `A` from which it
-follows, over a ring of characteristic two. The hypotheses are one-sided, one for each of the three
-pairs of factors: the right factor of the pair is left bounded
+follows, over a ring of characteristic two, and the associativity
+`(P ⊠_I Q) ⊠_I U = P ⊠_I (Q ⊠_I U)` over the idempotents. The hypotheses are one-sided, one for each
+of the three pairs of factors: the right factor of the pair is left bounded
 (`TauCeti.TypeDAStructure.IsLeftBounded`), or the operations of the left one vanish from some arity
 on. They make all four box tensor products defined. So associativity holds for every `P` or `M` and
 every left bounded `Q` and `U`, and for every `U` when the operations of the two other factors
@@ -52,7 +53,11 @@ bimodules are read off the operations of the type `A` module `B ⊠ P ⊠ Q` on 
 `(B ⊠ P) ⊠ Q` have the same operations
 (`TauCeti.TypeDAStructure.typeABoxModule_boxModule_act_apply`), so their box tensor products with
 `U` do too (`TauCeti.TypeDAStructure.typeABoxAct_comp_apply`), and the associativity with the `A∞`
-module `B ⊠ P` identifies `((B ⊠ P) ⊠ Q) ⊠ U` with `(B ⊠ P) ⊠ (Q ⊠ U)`.
+module `B ⊠ P` identifies `((B ⊠ P) ⊠ Q) ⊠ U` with `(B ⊠ P) ⊠ (Q ⊠ U)`. Over the idempotents, both
+products are restrictions of those over `R` to the generators with matching idempotents, which are
+closed under the operations, so restricting a factor does not change the coefficients between them
+(`TauCeti.TypeDAStructure.boxTypeDACoeff_restrict_left`,
+`TauCeti.TypeDAStructure.boxTypeDACoeff_restrict_right`).
 
 ## Main results
 
@@ -63,6 +68,8 @@ module `B ⊠ P` identifies `((B ⊠ P) ⊠ Q) ⊠ U` with `(B ⊠ P) ⊠ (Q ⊠
   along the paths of the block matrix of `U` sum to the block matrix of `Q ⊠ U`.
 * `TauCeti.TypeDAStructure.boxTypeDACoeff_boxTypeDA`: associativity `(P ⊠ Q) ⊠ U = P ⊠ (Q ⊠ U)` of
   type `DA` bimodules, on the coefficients.
+* `TauCeti.TypeDAStructure.boxTensorTypeDA_boxTensorTypeDA_coeff`: associativity
+  `(P ⊠_I Q) ⊠_I U = P ⊠_I (Q ⊠_I U)` over the idempotents.
 
 ## References
 
@@ -350,6 +357,49 @@ theorem boxTypeDACoeff_boxTypeDA (hdA : IsUngradedDGAlgebra dA) (hdB : IsUngrade
         ((P.boxTypeDA Q hdB hPQ).exists_forall_ge_boxModule_act_eq_zero hB)), he]
   exact congrFun (Q.typeABoxAct_typeABoxModule_apply U (P.boxModule hB) hdA (hPQ.imp_right hPM)
     (hPU.imp_right hPM) hQU n d φ w' z') y'
+
+/-- **Associativity over the idempotents, `(P ⊠_I Q) ⊠_I U = P ⊠_I (Q ⊠_I U)`.** For type `DA`
+bimodules `^B P_A`, `^A Q_C` and `^C U_D`, with `P` and `Q` compatible with right idempotents
+`idemA` and `idemC`, over orthogonal idempotents of `A` and of `C`, and with each of the three
+products of two of them finite, as in `TauCeti.TypeDAStructure.boxTypeDACoeff_boxTypeDA`, the
+coefficients of `(P ⊠_I Q) ⊠_I U` and `P ⊠_I (Q ⊠_I U)` agree. Both have the generators `y ⊗ z ⊗ w`
+whose idempotents match over `A` and over `C`, and over the idempotents of `B` that of `y`
+(`TauCeti.TypeDAStructure.boxTensorTypeDA_idem`), so they are the same type `DA` bimodule up to the
+reassociation `((y, z), w) ↦ (y, (z, w))`. -/
+theorem boxTensorTypeDA_boxTensorTypeDA_coeff [DecidableEq T] [DecidableEq V]
+    {idemA : Y → T} {idemC : Z → V} (hP : P.IsRightIdemCompatible ιA idemA)
+    (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) (hQ : Q.IsRightIdemCompatible ιC idemC)
+    (hιC : ∀ s t, s ≠ t → ιC s * ιC t = 0) (hdA : IsUngradedDGAlgebra dA)
+    (hdB : IsUngradedDGAlgebra dB) (hPQ : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hPU : U.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hQU : U.IsLeftBounded ∨ ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) (n : ℕ) (d : Fin n → D)
+    {y y' : Y} {z z' : Z} {w w' : W} (hyz : idemA y = Q.idem z) (hzw : idemC z = U.idem w)
+    (hyz' : idemA y' = Q.idem z') (hzw' : idemC z' = U.idem w') :
+    ((P.boxTensorTypeDA Q hP hιA hdB hPQ).boxTensorTypeDA U
+        (IsRightIdemCompatible.boxTensorTypeDA P hQ) hιC hdB
+        (P.or_exists_forall_ge_boxTensorTypeDA_coeff_eq_zero Q hPU hQU)).coeff n d
+        ⟨(⟨(y, z), hyz⟩, w), hzw⟩ ⟨(⟨(y', z'), hyz'⟩, w'), hzw'⟩ =
+      (P.boxTensorTypeDA (Q.boxTensorTypeDA U hQ hιC hdA hQU) hP hιA hdB
+        (isLeftBounded_boxTensorTypeDA_or hPQ hPU)).coeff n d
+        ⟨(y, ⟨(z, w), hzw⟩), by rwa [boxTensorTypeDA_idem]⟩
+        ⟨(y', ⟨(z', w'), hzw'⟩), by rwa [boxTensorTypeDA_idem]⟩ := by
+  -- Restricting `P ⊠ Q` to matching idempotents over `A` does not change the coefficients.
+  have h₁ : (P.boxTensorTypeDA Q hP hιA hdB hPQ).boxTypeDACoeff U hdB n d (⟨(y, z), hyz⟩, w)
+      (⟨(y', z'), hyz'⟩, w') =
+      (P.boxTypeDA Q hdB hPQ).boxTypeDACoeff U hdB n d ((y, z), w) ((y', z'), w') := by
+    rw [boxTensorTypeDA_eq_restrict]
+    exact boxTypeDACoeff_restrict_left _ U _ hdB
+      (P.or_exists_forall_ge_boxTypeDA_coeff_eq_zero Q hdB hPQ hPU hQU) n d ⟨(y, z), hyz⟩
+      ⟨(y', z'), hyz'⟩ w w'
+  -- Nor does restricting `Q ⊠ U` to matching idempotents over `C`.
+  have h₂ : P.boxTypeDACoeff (Q.boxTensorTypeDA U hQ hιC hdA hQU) hdB n d (y, ⟨(z, w), hzw⟩)
+      (y', ⟨(z', w'), hzw'⟩) =
+      P.boxTypeDACoeff (Q.boxTypeDA U hdA hQU) hdB n d (y, (z, w)) (y', (z', w')) := by
+    rw [boxTensorTypeDA_eq_restrict]
+    exact P.boxTypeDACoeff_restrict_right _ _ hdB (isLeftBounded_boxTypeDA_or hPQ hPU hdA hQU)
+      n d y y' ⟨(z, w), hzw⟩ ⟨(z', w'), hzw'⟩
+  rw [boxTensorTypeDA_coeff, boxTensorTypeDA_coeff, h₁, h₂]
+  exact Q.boxTypeDACoeff_boxTypeDA U P hdA hdB hPQ hPU hQU n d y y' z z' w w'
 
 end Bimodule
 
