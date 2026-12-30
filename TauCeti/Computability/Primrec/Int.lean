@@ -5,111 +5,112 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Denumerable
 public import Mathlib.Computability.Primrec.Basic
-import Mathlib.Tactic.Ring
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Primitive-recursive integer arithmetic
 
-This file records that the basic operations on `ℤ` — the constructors `Int.ofNat` and
-`Int.negSucc`, case analysis, negation, addition, subtraction, multiplication, and `Int.natAbs` —
-are primitive recursive with respect to the standard `Denumerable ℤ` encoding
-(`Equiv.intEquivNat`).
+The integers are primitive-codable through `Denumerable ℤ`, whose encoding is that of `ℕ ⊕ ℕ`
+transported along `Equiv.intEquivNatSumNat` (`Int.ofNat n ↦ inl n`, `Int.negSucc n ↦ inr n`). This
+file shows that the integer ring operations are primitive recursive for this encoding.
+
+Every function `F : α → ℤ` is the difference `f - g` of the two natural-valued functions
+`f = (F ·).toNat` and `g = (-F ·).toNat`, and `F` is primitive recursive exactly when `f` and `g`
+are (`Primrec.int_iff_exists_natCast_sub`). Addition, negation and multiplication act on such
+differences by the familiar formulas, so they reduce to natural-number arithmetic.
 
 ## Main results
 
-* `Primrec.int_natCast`, `Primrec.int_negSucc`: the constructors of `ℤ` are primitive recursive.
-* `Primrec.int_casesOn`: case analysis on `ℤ` preserves primitive recursiveness.
-* `Primrec.int_neg`, `Primrec.int_add`, `Primrec.int_sub`, `Primrec.int_mul`: ring arithmetic on
-  `ℤ` is primitive recursive.
-* `Primrec.int_natAbs`: absolute value `Int.natAbs` is primitive recursive.
+* `Primrec.int_natCast`, `Primrec.int_negSucc`, `Primrec.int_toNat`: the constructors of `ℤ` and
+  the truncation to `ℕ` are primitive recursive.
+* `Primrec.int_iff_exists_natCast_sub`: an integer-valued function is primitive recursive exactly
+  when it is a difference of two primitive-recursive natural-valued functions.
+* `Primrec.int_neg`, `Primrec.int_add`, `Primrec.int_sub`, `Primrec.int_mul`: the ring
+  operations of `ℤ` are primitive recursive.
 -/
 
 public section
 
+open Encodable
+
 namespace Primrec
 
-variable {α σ : Type*} [Primcodable α] [Primcodable σ]
+variable {α : Type*} [Primcodable α]
 
-private theorem encode_intEquivNatSumNat (z : ℤ) :
-    Encodable.encode (Equiv.intEquivNatSumNat z) = Encodable.encode z := by
-  cases z <;> rfl
+/-- The splitting `ℤ ≃ ℕ ⊕ ℕ` into nonnegative integers and negative successors is primitive
+recursive: the encoding of `ℤ` is the encoding of `ℕ ⊕ ℕ` read along it. -/
+theorem intEquivNatSumNat : Primrec Equiv.intEquivNatSumNat :=
+  encode_iff.1 <| Primrec.encode.of_eq fun z => by cases z <;> rfl
 
-private theorem primrec_intEquivNatSumNat : Primrec Equiv.intEquivNatSumNat :=
-  encode_iff.1 <| Primrec.encode.of_eq fun z => (encode_intEquivNatSumNat z).symm
+/-- The inverse of the splitting `ℤ ≃ ℕ ⊕ ℕ` is primitive recursive. -/
+theorem intEquivNatSumNat_symm : Primrec Equiv.intEquivNatSumNat.symm :=
+  encode_iff.1 <| Primrec.encode.of_eq fun s => by cases s <;> rfl
 
-private theorem primrec_intEquivNatSumNat_symm : Primrec Equiv.intEquivNatSumNat.symm :=
-  encode_iff.1 <| Primrec.encode.of_eq fun s => by
-    rw [← encode_intEquivNatSumNat, Equiv.apply_symm_apply]
+/-- The cast `ℕ → ℤ` is primitive recursive. -/
+theorem int_natCast : Primrec (Nat.cast : ℕ → ℤ) :=
+  intEquivNatSumNat_symm.comp sumInl
 
-/-- The natural-number cast `ℕ → ℤ` is primitive recursive. -/
-theorem int_natCast : Primrec ((↑) : ℕ → ℤ) :=
-  primrec_intEquivNatSumNat_symm.comp sumInl
-
-/-- The negative-successor constructor `Int.negSucc` is primitive recursive. -/
+/-- `Int.negSucc` is primitive recursive. -/
 theorem int_negSucc : Primrec Int.negSucc :=
-  primrec_intEquivNatSumNat_symm.comp sumInr
+  intEquivNatSumNat_symm.comp sumInr
 
-/-- Case analysis on `ℤ` preserves primitive recursiveness. -/
-theorem int_casesOn {f : α → ℤ} {g h : α → ℕ → σ}
-    (hf : Primrec f) (hg : Primrec₂ g) (hh : Primrec₂ h) :
-    Primrec fun a => Int.casesOn (motive := fun _ => σ) (f a) (g a) (h a) :=
-  (sumCasesOn (primrec_intEquivNatSumNat.comp hf) hg hh).of_eq fun a => by
-    cases f a <;> rfl
+/-- The truncation `Int.toNat : ℤ → ℕ` is primitive recursive. -/
+theorem int_toNat : Primrec Int.toNat :=
+  (sumCasesOn intEquivNatSumNat snd.to₂ (const 0).to₂).of_eq fun z => by cases z <;> rfl
 
-/-- Integer negation is primitive recursive. -/
+/-- The truncated negation `z ↦ (-z).toNat` is primitive recursive. -/
+private theorem int_neg_toNat : Primrec fun z : ℤ => (-z).toNat :=
+  (sumCasesOn intEquivNatSumNat (const 0).to₂ (succ.comp snd).to₂).of_eq fun z => by
+    rcases z with (_ | _) | _ <;> rfl
+
+/-- The difference `m - n` in `ℤ` of two natural numbers is primitive recursive in `m` and
+`n`. -/
+private theorem int_natCast_sub_natCast : Primrec₂ fun m n : ℕ => (m - n : ℤ) := by
+  refine (ite (nat_le.comp snd fst) (int_natCast.comp (nat_sub.comp fst snd))
+    (int_negSucc.comp (nat_sub.comp (nat_sub.comp snd fst) (const 1)))).of_eq fun p => ?_
+  split_ifs with h
+  · simp [Nat.cast_sub h]
+  · simp only [Int.negSucc_eq]
+    omega
+
+/-- An integer-valued function is primitive recursive exactly when it is the difference of two
+primitive-recursive natural-valued functions. -/
+theorem int_iff_exists_natCast_sub {F : α → ℤ} :
+    Primrec F ↔ ∃ f g : α → ℕ, Primrec f ∧ Primrec g ∧ ∀ a, F a = f a - g a :=
+  ⟨fun hF => ⟨_, _, int_toNat.comp hF, int_neg_toNat.comp hF,
+      fun a => (Int.toNat_sub_toNat_neg (F a)).symm⟩,
+    fun ⟨_, _, hf, hg, hF⟩ => (int_natCast_sub_natCast.comp hf hg).of_eq fun a => (hF a).symm⟩
+
+/-- Negation of integers is primitive recursive. -/
 theorem int_neg : Primrec (Neg.neg : ℤ → ℤ) :=
-  (int_casesOn .id
-    (nat_casesOn snd (const (0 : ℤ)) (int_negSucc.comp snd).to₂).to₂
-    (int_natCast.comp (succ.comp snd)).to₂).of_eq fun z => by
-      cases z with
-      | ofNat n => cases n <;> rfl
-      | negSucc n => rfl
+  int_iff_exists_natCast_sub.2 ⟨_, _, int_neg_toNat, int_toNat, fun z => by omega⟩
 
-private theorem int_add_ofNat_negSucc :
-    Primrec₂ fun m n : ℕ => (m : ℤ) + Int.negSucc n :=
-  (ite (nat_lt.comp fst (succ.comp snd))
-    (int_negSucc.comp (nat_sub.comp snd fst))
-    (int_natCast.comp (nat_sub.comp fst (succ.comp snd)))).of_eq fun ⟨m, n⟩ => by
-      dsimp; split_ifs <;> omega
-
-/-- Integer addition is primitive recursive. -/
+/-- Addition of integers is primitive recursive. -/
 theorem int_add : Primrec₂ ((· + ·) : ℤ → ℤ → ℤ) :=
-  (int_casesOn fst
-    (int_casesOn (snd.comp fst)
-      (int_natCast.comp (nat_add.comp (snd.comp fst) snd)).to₂
-      (int_add_ofNat_negSucc.comp (snd.comp fst) snd).to₂).to₂
-    (int_casesOn (snd.comp fst)
-      (int_add_ofNat_negSucc.comp snd (snd.comp fst)).to₂
-      (int_negSucc.comp (succ.comp (nat_add.comp (snd.comp fst) snd))).to₂).to₂).of_eq
-    fun ⟨x, y⟩ => by
-      cases x <;> cases y <;> dsimp
-      · exact rfl
-      · exact rfl
-      · exact add_comm _ _
-      · omega
+  int_iff_exists_natCast_sub.2
+    ⟨fun p => p.1.toNat + p.2.toNat, fun p => (-p.1).toNat + (-p.2).toNat,
+      nat_add.comp (int_toNat.comp fst) (int_toNat.comp snd),
+      nat_add.comp (int_neg_toNat.comp fst) (int_neg_toNat.comp snd), fun p => by
+        dsimp only
+        omega⟩
 
-/-- Integer subtraction is primitive recursive. -/
+/-- Subtraction of integers is primitive recursive. -/
 theorem int_sub : Primrec₂ ((· - ·) : ℤ → ℤ → ℤ) :=
-  (int_add.comp fst (int_neg.comp snd)).of_eq fun ⟨x, y⟩ => (sub_eq_add_neg x y).symm
+  (int_add.comp fst (int_neg.comp snd)).of_eq fun p => (sub_eq_add_neg p.1 p.2).symm
 
-/-- Integer multiplication is primitive recursive. -/
-theorem int_mul : Primrec₂ ((· * ·) : ℤ → ℤ → ℤ) :=
-  (int_casesOn fst
-    (int_casesOn (snd.comp fst)
-      (int_natCast.comp (nat_mul.comp (snd.comp fst) snd)).to₂
-      (int_neg.comp (int_natCast.comp (nat_mul.comp (snd.comp fst) (succ.comp snd)))).to₂).to₂
-    (int_casesOn (snd.comp fst)
-      (int_neg.comp (int_natCast.comp (nat_mul.comp (succ.comp (snd.comp fst)) snd))).to₂
-      (int_natCast.comp (nat_mul.comp (succ.comp (snd.comp fst)) (succ.comp snd))).to₂).to₂).of_eq
-    fun ⟨x, y⟩ => by
-      cases x <;> cases y <;> simp only [Int.ofNat_eq_natCast, Int.negSucc_eq, Nat.cast_mul,
-        Nat.cast_succ] <;> ring
-
-/-- Integer absolute value `Int.natAbs` is primitive recursive. -/
-theorem int_natAbs : Primrec Int.natAbs :=
-  (int_casesOn .id snd.to₂ (succ.comp snd).to₂).of_eq fun z => by
-    cases z <;> rfl
+/-- Multiplication of integers is primitive recursive. -/
+theorem int_mul : Primrec₂ ((· * ·) : ℤ → ℤ → ℤ) := by
+  refine int_iff_exists_natCast_sub.2
+    ⟨fun p => p.1.toNat * p.2.toNat + (-p.1).toNat * (-p.2).toNat,
+      fun p => p.1.toNat * (-p.2).toNat + (-p.1).toNat * p.2.toNat,
+      nat_add.comp (nat_mul.comp (int_toNat.comp fst) (int_toNat.comp snd))
+        (nat_mul.comp (int_neg_toNat.comp fst) (int_neg_toNat.comp snd)),
+      nat_add.comp (nat_mul.comp (int_toNat.comp fst) (int_neg_toNat.comp snd))
+        (nat_mul.comp (int_neg_toNat.comp fst) (int_toNat.comp snd)), fun p => ?_⟩
+  have h₁ := Int.toNat_sub_toNat_neg p.1
+  have h₂ := Int.toNat_sub_toNat_neg p.2
+  push_cast
+  linear_combination (-p.2) * h₁ - ((p.1.toNat : ℤ) - (-p.1).toNat) * h₂
 
 end Primrec

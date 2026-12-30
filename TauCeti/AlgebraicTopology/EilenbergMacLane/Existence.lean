@@ -182,7 +182,8 @@ theorem nonempty_homotopyGroup_presentation_mulEquiv (hψ : Function.Surjective 
   -- `Hₙ₊₂(Y) ≅ Hₙ₊₂(W) ⧸ ker f = Hₙ₊₂(W) ⧸ ker ψ ≅ A`.
   let e : (H (n + 2)).obj (presentation A n ψ) ≃ₗ[ℤ] A :=
     (f.hom.quotKerEquivOfSurjective
-      (surjective_singularHomologyMap_cellAttachmentIncl (relationAttach A n ψ) ℤ)).symm.trans
+      (surjective_singularHomologyMap_cellAttachmentIncl (relationAttach A n ψ)
+        (ModuleCat.of ℤ ℤ))).symm.trans
       ((Submodule.quotEquivOfEq _ _ (ker_singularHomologyMap_presentation A n ψ)).trans
         (ψ.quotKerEquivOfSurjective hψ))
   exact ⟨AddEquiv.toMultiplicative

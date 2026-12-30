@@ -7,12 +7,11 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Computability.RE
-public import Mathlib.NumberTheory.Dioph
+import Mathlib.Algebra.MvPolynomial.Rename
 import Mathlib.Computability.Primrec.List
 import Mathlib.Data.List.GetD
 import TauCeti.Computability.Primrec.Int
 import TauCeti.Computability.RE
-import TauCeti.NumberTheory.Dioph.NormalForm
 
 /-!
 # Effective coding of integer polynomials and witness search
@@ -29,10 +28,10 @@ syntax for integer-coefficient multivariate polynomials in separate free (`free 
   (`IntPolyCode.rePred_exists_evalNat_eq_zero`, `IntPolyCode.rePred_exists_eval_eq_zero`,
   `IntPolyCode.rePred_exists_forall_eval_eq_zero`).
 
-Combining this with the finite Diophantine normal form (`Dioph.exists_fin_mvPolynomial`) shows
-that every Diophantine subset of `Fin n → ℕ` is recursively enumerable (`Dioph.rePred`), and that
-every finite polynomial system over `ℤ` defines a recursively enumerable subset of `Fin n → ℤ`
-(`TauCeti.rePred_exists_eval_int_eq_zero`).
+The non-uniform consequences—every Diophantine subset of `Fin n → ℕ` is recursively enumerable
+(`Dioph.rePred`), and every system of integer polynomial equations defines a recursively
+enumerable subset of `Fin n → ℤ` (`TauCeti.rePred_exists_forall_eval_eq_zero`)—are proved in
+`TauCeti.NumberTheory.Dioph.RE`.
 
 ## References
 
@@ -465,49 +464,4 @@ theorem surjective_list_getD_fin {α : Type*} (m : ℕ) (d : α) :
     Function.Surjective fun (l : List α) (i : Fin m) => l.getD i.val d :=
   fun y => ⟨List.ofFn y, funext fun i => by simp⟩
 
-/-- Every finite system of multivariate integer polynomial equations defines a recursively
-enumerable subset of `Fin n → ℤ`. -/
-theorem rePred_exists_eval_int_eq_zero {n m r : ℕ}
-    (p : Fin r → MvPolynomial (Fin n ⊕ Fin m) ℤ) :
-    REPred fun x : Fin n → ℤ =>
-      ∃ y : Fin m → ℤ, ∀ j, MvPolynomial.eval (Sum.elim x y) (p j) = 0 := by
-  choose cs hcs using fun j : Fin r => IntPolyCode.exists_eval_eq_fin (p j)
-  have hlist : Computable fun x : Fin n → ℤ => (List.ofFn cs, List.ofFn x) :=
-    Computable.pair (Computable.const _)
-      (Computable.list_ofFn fun i => Computable.fin_app.comp .id (Computable.const i))
-  have hre : REPred fun x : Fin n → ℤ =>
-      ∃ y : List ℤ, ∀ c ∈ List.ofFn cs, c.eval (List.ofFn x) y = 0 :=
-    IntPolyCode.rePred_exists_forall_eval_eq_zero.comp hlist
-  refine hre.of_eq fun x => ?_
-  have hx : (fun i : Fin n => (List.ofFn x).getD i.val 0) = x := funext fun i => by simp
-  simpa only [List.forall_mem_ofFn_iff, hcs, hx] using
-    ((surjective_list_getD_fin m (0 : ℤ)).exists
-      (p := fun y : Fin m → ℤ => ∀ j, MvPolynomial.eval (Sum.elim x y) (p j) = 0)).symm
-
 end TauCeti
-
-namespace Dioph
-
-/-- Every Diophantine subset of `Fin n → ℕ` is recursively enumerable. -/
-theorem rePred {n : ℕ} {S : Set (Fin n → ℕ)} (hS : Dioph S) :
-    REPred fun x => x ∈ S := by
-  obtain ⟨m, p, hp⟩ := hS.exists_fin_mvPolynomial
-  obtain ⟨c, hc⟩ := TauCeti.IntPolyCode.exists_eval_eq_fin p
-  have hcomp : Computable fun x : Fin n → ℕ => (c, List.ofFn x) :=
-    Computable.pair (Computable.const c)
-      (Computable.list_ofFn fun i => Computable.fin_app.comp .id (Computable.const i))
-  have hre : REPred fun x : Fin n → ℕ => ∃ y : List ℕ, c.evalNat (List.ofFn x) y = 0 :=
-    TauCeti.IntPolyCode.rePred_exists_evalNat_eq_zero.comp hcomp
-  refine hre.of_eq fun x => ?_
-  rw [hp x]
-  have hx : (fun i : Fin n => ((List.ofFn x).map Nat.cast).getD i.val (0 : ℤ)) = Nat.cast ∘ x :=
-    funext fun i => by rw [← Nat.cast_zero, List.getD_map]; simp
-  have hy (y : List ℕ) :
-      (fun j : Fin m => (y.map Nat.cast).getD j.val (0 : ℤ)) =
-        Nat.cast ∘ fun j : Fin m => y.getD j.val 0 :=
-    funext fun j => by rw [← Nat.cast_zero, List.getD_map]; rfl
-  simpa only [TauCeti.IntPolyCode.evalNat_eq, hc, hx, hy, ← Sum.comp_elim] using
-    ((TauCeti.surjective_list_getD_fin m 0).exists
-      (p := fun y : Fin m → ℕ => MvPolynomial.eval (Nat.cast ∘ Sum.elim x y) p = 0)).symm
-
-end Dioph

@@ -17,13 +17,14 @@ import TauCeti.Computability.RE
 import TauCeti.Data.Fin.Sum
 import TauCeti.NumberTheory.Dioph.NormalForm
 import TauCeti.NumberTheory.Dioph.Partrec
+import TauCeti.NumberTheory.Dioph.RE
 
 /-!
 # The MRDP theorem and undecidability of Hilbert's tenth problem over `ℤ`
 
-Combining `Dioph.rePred` (every Diophantine set is recursively enumerable, via effective syntax
-coding and witness search) with `REPred.dioph` (every recursively enumerable set is Diophantine,
-via Diophantine computation graphs) yields the theorem of Matiyasevich, Robinson, Davis, and
+Combining `Dioph.rePred` (every Diophantine set is recursively enumerable) with `REPred.dioph`
+(every recursively enumerable set is Diophantine, via Diophantine computation graphs) yields the
+theorem of Matiyasevich, Robinson, Davis, and
 Putnam (`TauCeti.rePred_iff_dioph`): a subset `S ⊆ (Fin n → ℕ)` is recursively enumerable if and
 only if it is Diophantine. The same equivalence holds for partial functions
 (`TauCeti.partrec_iff_diophPFun`).
