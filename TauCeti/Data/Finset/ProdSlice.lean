@@ -97,6 +97,8 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+
 /-!
 # Slices of a finite set of pairs
 
