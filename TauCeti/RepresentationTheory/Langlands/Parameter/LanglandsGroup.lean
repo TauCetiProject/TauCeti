@@ -91,7 +91,7 @@ restriction to `SL₂(K)`. -/
 def sl2Equiv [IsTopologicalRing K] : Parameter σ (SpecialLinear.coordinateHopfAlgebra K 2) ≃
     {f : W × SL(2, K) →ₜ* LGroup σ K // (∀ x, (f x).right = x.1) ∧
       (∀ w, LGroup.IsSemisimple (f (w, 1))) ∧
-      LGroup.IsAlgebraic (f.toMonoidHom.comp (MonoidHom.inr W SL(2, K)))} :=
+      LGroup.IsAlgebraic ((f : W × SL(2, K) →* LGroup σ K).comp (MonoidHom.inr W SL(2, K)))} :=
   (equivOfPoints (SpecialLinear.pointsContinuousMulEquiv K K 2)).trans <|
     Equiv.subtypeEquivRight fun f ↦ and_congr_right' <| and_congr_right' <| by
       -- Compare the values of the two homomorphisms at each matrix `g`.
