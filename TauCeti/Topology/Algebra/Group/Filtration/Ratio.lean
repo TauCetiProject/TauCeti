@@ -118,9 +118,7 @@ theorem herbrandRatio_le_of_le (h : A ≤ B) (u : ℝ) [(F (max u 0) ⊔ A).Fini
     ((intervalIntegrable_index_sup_of_nonneg hu).mul_const _) fun t ht ↦ ?_
   exact index_mul_index_le h ht.2
 
-/-- At nonnegative depths the relative index at the endpoint bounds the loss in the ratio
-upon shrinking the subgroup. -/
-theorem herbrandRatio_le_sup_relIndex_mul [(F u ⊔ A).FiniteIndex] (h : A ≤ B) (hu : 0 ≤ u) :
+private theorem herbrandRatio_le_mul_of_le [(F u ⊔ A).FiniteIndex] (h : A ≤ B) (hu : 0 ≤ u) :
     F.herbrandRatio B u ≤ (F u ⊔ A).relIndex B * F.herbrandRatio A u := by
   have : (F u ⊔ B).FiniteIndex := Subgroup.finiteIndex_of_le (sup_le_sup_left h _)
   rw [herbrandRatio_of_nonneg hu, herbrandRatio_of_nonneg hu, ← mul_div_assoc,
@@ -133,20 +131,37 @@ theorem herbrandRatio_le_sup_relIndex_mul [(F u ⊔ A).FiniteIndex] (h : A ≤ B
   have : (F t ⊔ A).FiniteIndex := Subgroup.finiteIndex_of_le (sup_le_sup_right (F.antitone ht.2) A)
   exact Nat.cast_le.mpr (Subgroup.index_antitone (sup_le_sup_left h _))
 
-/-- At nonnegative depths a finite relative index bounds the loss in the ratio upon shrinking
-the subgroup. -/
-theorem herbrandRatio_le_relIndex_mul [A.IsFiniteRelIndex B] (h : A ≤ B) (hu : 0 ≤ u) :
+/-- At nonnegative depths a finite relative index bounds the ratio for `B` in terms of
+that for `A`, even when the subgroups are not nested. -/
+theorem herbrandRatio_le_relIndex_mul [A.IsFiniteRelIndex B] (hu : 0 ≤ u) :
     F.herbrandRatio B u ≤ A.relIndex B * F.herbrandRatio A u := by
-  by_cases hB : (F u ⊔ B).FiniteIndex
-  · have : (F u ⊔ A).FiniteIndex :=
-      Subgroup.finiteIndex_sup_of_relIndex_ne_zero (F u) (B := B) Subgroup.relIndex_ne_zero
-    refine (herbrandRatio_le_sup_relIndex_mul h hu).trans (mul_le_mul_of_nonneg_right
-      (Nat.cast_le.mpr (Subgroup.relIndex_le_of_le_left le_sup_right Subgroup.relIndex_ne_zero)) ?_)
+  have hnonneg : 0 ≤ F.herbrandRatio A u := by
     rw [herbrandRatio_of_nonneg hu]
     exact div_nonneg (integral_nonneg hu fun _ _ ↦ by positivity) (by positivity)
-  have hA : ¬ (F u ⊔ A).FiniteIndex := fun _ ↦ hB (Subgroup.finiteIndex_of_le (sup_le_sup_left h _))
-  simp [Subgroup.finiteIndex_iff] at hA hB
-  simp [herbrandRatio_def, hA, hB]
+  by_cases hB : (F u ⊔ B).FiniteIndex
+  · have hr : (A ⊓ B).relIndex B ≠ 0 := by
+      rw [Subgroup.inf_relIndex_right]
+      exact Subgroup.relIndex_ne_zero
+    have := Subgroup.finiteIndex_sup_of_relIndex_ne_zero (F u) hr
+    have : (F (max u 0) ⊔ A ⊓ B).FiniteIndex := by rwa [max_eq_left hu]
+    refine (herbrandRatio_le_mul_of_le (A := A ⊓ B) inf_le_right hu).trans ?_
+    refine (mul_le_mul_of_nonneg_left (herbrandRatio_le_of_le inf_le_left u)
+      (Nat.cast_nonneg _)).trans (mul_le_mul_of_nonneg_right ?_ hnonneg)
+    rw [← Subgroup.inf_relIndex_right A B]
+    exact Nat.cast_le.mpr (Subgroup.relIndex_le_of_le_left le_sup_right hr)
+  rw [Subgroup.finiteIndex_iff, not_ne_iff] at hB
+  have hz : F.herbrandRatio B u = 0 := by simp [herbrandRatio_def, hB]
+  rw [hz]
+  exact mul_nonneg (Nat.cast_nonneg _) hnonneg
+
+/-- At nonnegative depths the relative index at the endpoint also bounds the ratio for
+`B` in terms of that for `A`. -/
+theorem herbrandRatio_le_sup_relIndex_mul [(F u ⊔ A).FiniteIndex] (hu : 0 ≤ u) :
+    F.herbrandRatio B u ≤ (F u ⊔ A).relIndex B * F.herbrandRatio A u := by
+  have : (F u ⊔ A).IsFiniteRelIndex B := Subgroup.isFiniteRelIndex_of_finiteIndex
+  have h := herbrandRatio_le_relIndex_mul (F := F) (A := F u ⊔ A) (B := B) hu
+  simpa only [herbrandRatio_def, sup_left_idem, ← sup_assoc, sup_eq_left.mpr (F.antitone hu),
+    eqOn_herbrandPsi_of_le_of_le_sup le_sup_right le_rfl (Set.self_mem_Iic (a := u))] using h
 
 /-- Strict APF descends to every intermediate extension. -/
 theorem IsStrictlyArithmeticallyProfinite.mono (ha : F.IsStrictlyArithmeticallyProfinite A)
@@ -168,7 +183,7 @@ theorem isStrictlyArithmeticallyProfinite_iff_of_isFiniteRelIndex
   refine isStrictlyArithmeticallyProfinite_iff.mpr ⟨hA, _, div_pos hc hd, ?_⟩
   filter_upwards [hc', eventually_ge_atTop 0] with u hcu hu
   rw [div_le_iff₀ hd, mul_comm]
-  exact hcu.trans (herbrandRatio_le_relIndex_mul h hu)
+  exact hcu.trans (herbrandRatio_le_relIndex_mul hu)
 
 /-- Restricting to `B` multiplies the ratio at corresponding depths by the normalized
 index for `B`. No finiteness assumption on the steps for `A` is needed. -/
@@ -223,15 +238,20 @@ theorem IsStrictlyArithmeticallyProfinite.restrict [∀ t, (F t ⊔ B).FiniteInd
 
 /-- Strict APF is unchanged on passing to the restricted filtration on a finite-index
 subgroup. The depth on `B` is measured by its own upper numbering. -/
-theorem isStrictlyArithmeticallyProfinite_iff_restrict [B.FiniteIndex] (h : A ≤ B) :
+theorem isStrictlyArithmeticallyProfinite_iff_restrict [B.FiniteIndex] :
     F.IsStrictlyArithmeticallyProfinite A ↔
       (F.restrict B).IsStrictlyArithmeticallyProfinite (A.subgroupOf B) := by
+  have : (A ⊓ B).IsFiniteRelIndex A :=
+    (inferInstance : A.IsFiniteRelIndex A).inf Subgroup.isFiniteRelIndex_of_finiteIndex
+  rw [← isStrictlyArithmeticallyProfinite_iff_of_isFiniteRelIndex
+    (inf_le_left : A ⊓ B ≤ A), ← Subgroup.inf_subgroupOf_right A B]
+  have h : A ⊓ B ≤ B := inf_le_right
   refine ⟨fun ha ↦ ha.restrict h, ?_⟩
   rintro ⟨hR, c, hc, hc'⟩
   have hmap : map (F.herbrandPsi B) atTop = atTop := by
     rw [← coe_herbrandPsiOrderIso, OrderIso.map_atTop]
   have h0 : (0 : ℝ) < (F 0 ⊔ B).index := by exact_mod_cast Subgroup.index_pos
-  have hA (t : ℝ) : (F t ⊔ A).FiniteIndex := by
+  have hA (t : ℝ) : (F t ⊔ A ⊓ B).FiniteIndex := by
     rw [Subgroup.finiteIndex_iff, F.index_sup_eq_mul_index_restrict_sup h t]
     exact mul_ne_zero Subgroup.index_ne_zero Subgroup.index_ne_zero
   have hd : (0 : ℝ) < B.index := by exact_mod_cast Subgroup.index_pos
