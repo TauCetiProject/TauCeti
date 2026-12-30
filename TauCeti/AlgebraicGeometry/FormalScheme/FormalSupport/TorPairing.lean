@@ -53,7 +53,7 @@ modules (`TauCeti.AbelianK0.hom_ext₂`).
 * `homologyClass_strictK0Cup`: the homology class map carries the cup product to the Tor pairing.
 * `torPairing_of_of_of_isFiniteLocallyFree_left`: `[F] · [G] = [F ⊗ G]` if `F` is finite locally
   free.
-* `torPairing_of_cokernel_self_eq_zero`: the class of the cokernel of an injective endomorphism
+* `torPairing_of_cokernel_eq_zero`: the class of the cokernel of an injective endomorphism
   `φ : E ⟶ E`, supported on `Y`, annihilates `K₀(Coh_Z(X))` in `K₀(Coh_W(X))` if `Z ⊆ W`. So the
   self-intersection of a divisor `V(a)` with one global equation `a` is zero.
 
@@ -309,7 +309,7 @@ theorem torPairing_of_of_of_isFiniteLocallyFree_right (hX : X.dim < ⊤) (h : �
 supported on `Y`. The class of the cokernel annihilates `K₀(Coh_Z(X))` in `K₀(Coh_W(X))` whenever
 `Z ⊆ W`. For `φ` the multiplication by a function `a` on `𝒪_X` which is not a zero divisor and
 `Y = Z = W = V(a)`, this says that `[𝒪_X ⧸ a]` has square zero in `K₀(Coh_{V(a)}(X))`. -/
-theorem torPairing_of_cokernel_self_eq_zero (hX : X.dim < ⊤) (h : ℒ ≤ 𝒦) {E : X.Modules}
+theorem torPairing_of_cokernel_eq_zero (hX : X.dim < ⊤) (h : ℒ ≤ 𝒦) {E : X.Modules}
     [E.IsFinitePresentation] (φ : E ⟶ E) [Mono φ] (hφ : 𝒥.cohSupported (cokernel φ))
     (y : AbelianK0 𝒦.cohSupported.FullSubcategory) :
     (torPairing hX (h.trans le_sup_right)
