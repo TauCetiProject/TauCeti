@@ -9,8 +9,8 @@ public import Mathlib.RingTheory.OrderOfVanishing.Basic
 public import TauCeti.FieldTheory.FunctionField.AffineModel.Prime
 public import TauCeti.RingTheory.Japanese
 import Mathlib.Data.ENat.BigOperators
-import Mathlib.FieldTheory.FinTrdeg
 import TauCeti.Algebra.Regular.SMul
+import TauCeti.FieldTheory.FunctionField.AffineModel.Dimension
 import TauCeti.RingTheory.DedekindDomain.IntegralClosure
 import TauCeti.RingTheory.Ideal.MinimalPrime.Regular
 import TauCeti.RingTheory.KrullDimension.FiniteType
@@ -252,17 +252,10 @@ finite type and of dimension at most one has degree one, whether or not it is fi
 theorem Place.degree_eq_one_of_isAlgClosed_of_krullDimLE_one [IsAlgClosed k] [Algebra k A]
     [IsScalarTower k A K] [Algebra.FiniteType k A] [Ring.KrullDimLE 1 A] (P : Place k K) :
     P.degree = 1 := by
-  refine P.degree_eq_one_of_isAlgClosed_of_isFunctionField ?_
-  have : Algebra.EssFiniteType A K := .of_isLocalization K A⁰
-  have : Algebra.EssFiniteType k K := .comp k A K
   obtain ⟨t, ht⟩ := P.ord_surjective 1
-  have hK : Algebra.trdeg k K ≤ 1 := by
-    have h := Ring.krullDimLE_iff.mp (inferInstance : Ring.KrullDimLE 1 A)
-    rw [ringKrullDim_eq_toNat_trdeg_of_isFractionRing k A K] at h
-    rw [← Cardinal.cast_toNat_of_lt_aleph0 (trdeg_lt_aleph0 k K)]
-    exact_mod_cast h
-  exact .of_algHom_of_trdeg_le_one (AlgHom.id k K) hK
-    (P.transcendental_of_ord_ne_zero (ht ▸ one_ne_zero))
+  exact P.degree_eq_one_of_isAlgClosed_of_isFunctionField <|
+    .of_ringKrullDim_le_one A (Ring.krullDimLE_iff.mp inferInstance)
+      (P.transcendental_of_ord_ne_zero (ht ▸ one_ne_zero))
 
 end Localization
 

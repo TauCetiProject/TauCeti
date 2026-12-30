@@ -91,14 +91,10 @@ theorem ringKrullDim_quotient_le_one_of_mem_minimalPrimes_sup (k : Type*) {A : T
     {t : A} (h : p ∈ (q ⊔ span {t}).minimalPrimes) : ringKrullDim (A ⧸ q) ≤ 1 := by
   have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing k A
   have hqp : q ≤ p := le_sup_left.trans h.1.2
-  have hmin : p.map (Ideal.Quotient.mk q) ∈ (span {Ideal.Quotient.mk q t}).minimalPrimes := by
-    rw [← Set.image_singleton, ← map_span,
-      minimalPrimes_map_of_surjective Ideal.Quotient.mk_surjective, mk_ker, sup_comm]
-    exact Set.mem_image_of_mem _ h
   have : (p.map (Ideal.Quotient.mk q)).IsMaximal :=
     IsMaximal.map_of_surjective_of_ker_le Ideal.Quotient.mk_surjective (by rwa [mk_ker])
   -- by Krull's principal ideal theorem, `p` has height at most one in the affine domain `A ⧸ q`
   rw [← TauCeti.height_eq_ringKrullDim_of_isMaximal k (p.map (Ideal.Quotient.mk q))]
-  exact_mod_cast height_le_one_of_isPrincipal_of_mem_minimalPrimes _ _ hmin
+  exact_mod_cast map_height_le_one_of_mem_minimalPrimes h
 
 end Ideal

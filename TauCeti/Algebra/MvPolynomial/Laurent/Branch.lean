@@ -131,9 +131,7 @@ private theorem coeff_apply_single_of_le (r : R →ₐ[k] k)
     {d : ℤ} {α : K →₀ ℤ} (hd : d ≤ Finsupp.weight (branchWeight φ) α) (c : R) :
     (φ (single α c)).coeff d = if Finsupp.weight (branchWeight φ) α = d then
       r c * ((α.prod fun i n ↦ branchLeadingCoeff φ i ^ n : kˣ) : k) else 0 := by
-  have hmul : (single α c : LaurentRing R K) = single 0 c * single α 1 := by
-    rw [single_mul_single, zero_add, mul_one]
-  rw [hmul, map_mul]
+  rw [single_eq_single_zero_mul_single_one, map_mul]
   have hx : ∀ i ∈ (φ (single 0 c)).support, 0 ≤ i := fun i hi ↦
     (hφ c).1.trans (HahnSeries.order_le_of_coeff_ne_zero hi)
   have hy : ∀ j ∈ (φ (single α 1)).support, Finsupp.weight (branchWeight φ) α ≤ j :=
@@ -223,10 +221,9 @@ theorem branchWeight_eq_zero_iff (φ : LaurentRing k K →ₐ[k] LaurentSeries k
     | single α c =>
       rcases eq_or_ne c 0 with rfl | hc
       · simp
-      have hmul : (single α c : LaurentRing k K) = single 0 c * single α 1 := by
-        rw [single_mul_single, zero_add, mul_one]
-      rw [hmul, map_mul, apply_single_zero, HahnSeries.order_mul (by simpa using hc)
-        (apply_single_one_ne_zero φ α), order_apply_single_one, h, HahnSeries.order_single hc]
+      rw [single_eq_single_zero_mul_single_one, map_mul, apply_single_zero,
+        HahnSeries.order_mul (by simpa using hc) (apply_single_one_ne_zero φ α),
+        order_apply_single_one, h, HahnSeries.order_single hc]
       simp [Finsupp.weight_apply]
   · have := h (single (Finsupp.single i (-1)) 1)
     rw [order_apply_single_one, Finsupp.weight_single, neg_one_zsmul, Right.nonneg_neg_iff] at this

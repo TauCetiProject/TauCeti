@@ -51,6 +51,8 @@ group. The additive presentation used here is the one of `MvPolynomial` and
 
 ## Main results
 
+* `TauCeti.LaurentRing.single_eq_single_zero_mul_single_one`: a term is the product of its
+  coefficient and its monomial.
 * `TauCeti.LaurentRing.single_eq_smul_prod`: a monomial is its coefficient times the product of
   the integer powers of the variables prescribed by its exponent.
 * `TauCeti.LaurentRing.algHom_ext`: algebra maps out of a Laurent ring agree as soon as they
@@ -176,6 +178,11 @@ end Semiring
 section CommSemiring
 
 variable [CommSemiring R]
+
+/-- A term of a Laurent polynomial is its coefficient, as a constant, times its monomial. -/
+theorem single_eq_single_zero_mul_single_one (m : K →₀ ℤ) (r : R) :
+    (single m r : LaurentRing R K) = single 0 r * single m 1 := by
+  rw [single_mul_single, zero_add, mul_one]
 
 /-- A monomial of the Laurent ring is its coefficient times the product of the integer powers of
 the variables prescribed by its exponent. -/

@@ -7,24 +7,19 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
 public import TauCeti.RingTheory.Valuation.Center
+import TauCeti.FieldTheory.FunctionField.Place.Center
 
 /-!
-# Places of a function field grouped by their centres
+# The zeros of a function grouped by their centres
 
-Let `F` be a field over `k` and `B` a commutative ring with an algebra structure on `F`, for
-instance the coordinate ring of an affine curve with function field `F`. A place `P` of `F ∣ k`
+Let `F` be a function field over `k` and `B` a commutative ring with an algebra structure on `F`,
+for instance the coordinate ring of an affine curve with function field `F`. A place `P` of `F ∣ k`
 whose valuation ring contains the image of `B` has a centre on `B`, the prime ideal of the elements
 that vanish at `P`; in the language of valuation subrings this is `ValuationSubring.IsCenteredAt`.
-This file describes the centres of places and sorts the zeros of a function by their centres.
+This file sorts the zeros of a function by their centres and counts them.
 
 ## Main results
 
-* `TauCeti.Place.valuation_lt_one_of_ord_pos`: a function of positive order has valuation less than
-  one.
-* `TauCeti.Place.isCenteredAt_iff_of_isMaximal`: at a maximal ideal `p`, being centred at `p` means
-  being finite on `B` and vanishing on `p`.
-* `TauCeti.Place.exists_algHom_isCenteredAt_ker`: a place of degree one that is finite on `B` is
-  centred at the kernel of an algebra map `B →ₐ[k] k`, that is, at a rational point.
 * `TauCeti.Divisor.sum_finsum_isCenteredAt_add_finsum`: the zeros of `t ∈ B` in a function field
   `F` in which `t` is transcendental over `k`, counted with order and degree, number `[F : k(t)]`;
   those centred at the members of a finite family of distinct ideals containing `t`, and the
@@ -36,48 +31,6 @@ This file describes the centres of places and sorts the zeros of a function by t
 -/
 
 public section
-
-namespace TauCeti
-
-/-- A function of positive order at a place has valuation less than one there. -/
-theorem Place.valuation_lt_one_of_ord_pos {k F : Type*} [Field k] [Field F] [Algebra k F]
-    (P : Place k F) {f : F} (h : 0 < P.ord f) : P.valuation f < 1 :=
-  (P.valuation_lt_one_iff_ord_pos fun h0 ↦ by simp [h0] at h).mpr h
-
-/-- A place of degree one that is finite on a `k`-algebra `B` is centred at the kernel of an algebra
-map `B →ₐ[k] k`: evaluation at the place. -/
-theorem Place.exists_algHom_isCenteredAt_ker {k F B : Type*} [Field k] [Field F] [Algebra k F]
-    (P : Place k F) (hP : P.degree = 1) [CommRing B] [Algebra k B] [Algebra B F]
-    [IsScalarTower k B F] (hB : ∀ b : B, algebraMap B F b ∈ P.integers) :
-    ∃ χ : B →ₐ[k] k, P.integers.IsCenteredAt (RingHom.ker (χ : B →+* k)) := by
-  let : Algebra B P.integers := P.integersAlgebra hB
-  have : IsScalarTower B P.integers F := P.isScalarTower_integers hB
-  have : IsScalarTower k B P.integers := .of_algebraMap_eq fun c ↦ Subtype.ext <| by
-    rw [P.coe_algebraMap_constants, P.coe_algebraMap_integersAlgebra hB,
-      ← IsScalarTower.algebraMap_apply]
-  refine ⟨((P.residueFieldEquivOfDegreeEqOne hP).symm : P.ResidueField →ₐ[k] k).comp
-    (P.eval.comp (IsScalarTower.toAlgHom k B P.integers)), hB, fun b ↦ ?_⟩
-  rw [← P.coe_algebraMap_integersAlgebra hB, ValuationSubring.coe_mem_nonunits_iff,
-    ← IsLocalRing.residue_eq_zero_iff]
-  simp
-
-/-- A place is centred at a maximal ideal `p` of `B` if and only if it is finite on `B` and vanishes
-on `p`. -/
-theorem Place.isCenteredAt_iff_of_isMaximal {k F B : Type*} [Field k] [Field F] [Algebra k F]
-    (P : Place k F) [CommRing B] [Algebra B F] {p : Ideal B} [p.IsMaximal] :
-    P.integers.IsCenteredAt p ↔ ∀ r : B, P.valuation (algebraMap B F r) ≤ 1 ∧
-      (r ∈ p → P.valuation (algebraMap B F r) < 1) := by
-  rw [P.integers_def]
-  refine ⟨fun h r ↦ ⟨h.apply_algebraMap_le_one r, h.apply_algebraMap_lt_one_iff.mpr⟩, fun h ↦ ?_⟩
-  have heq : p = P.valuation.centerIdeal B fun r ↦ (h r).1 :=
-    (inferInstance : p.IsMaximal).eq_of_le (Valuation.isPrime_centerIdeal _).ne_top
-      fun r hr ↦ (Valuation.mem_centerIdeal ..).mpr ((h r).2 hr)
-  refine ⟨fun r ↦ (h r).1, fun r ↦ ?_⟩
-  rw [ValuationSubring.mem_nonunits_iff,
-    ← P.valuation.isEquiv_valuation_valuationSubring.lt_one_iff_lt_one, heq,
-    Valuation.mem_centerIdeal]
-
-end TauCeti
 
 namespace TauCeti.Divisor
 
@@ -102,10 +55,8 @@ theorem sum_finsum_isCenteredAt_add_finsum (hF : IsFunctionField k F) {B ι : Ty
   have hZ := Place.finite_setOf_ord_pos hF z
   -- a place centred at a member of the family is a zero of `z`
   have hpos {i : ι} (hi : i ∈ s) {P : Place k F} (hP : P.integers.IsCenteredAt (p i)) :
-      0 < P.ord z := by
-    rw [← P.valuation_lt_one_iff_ord_pos hz]
-    rw [P.integers_def] at hP
-    exact hP.apply_algebraMap_lt_one_iff.mpr (hs i hi)
+      0 < P.ord z :=
+    (Place.ord_pos_iff_mem_of_isCenteredAt hP hz).mpr (hs i hi)
   have hsum (C : Place k F → Prop) (hC : ∀ P, C P → 0 < P.ord z) :
       ∑ᶠ (P : Place k F) (_ : C P), P.ord z * (P.degree : ℤ) =
         ∑ P ∈ hZ.toFinset, if C P then P.ord z * (P.degree : ℤ) else 0 := by
