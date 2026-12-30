@@ -39,6 +39,8 @@ to `K` and to `κ`, are geometrically connected; other fibers of `Spec A → Spe
   when `O → K` is injective (`SmoothModel.Hom.instSubsingleton`);
   `SmoothModel.Hom.integralPoints_le` compares integral points along a morphism, and
   `SmoothModel.integralPointsHom` is the homomorphism `𝒢(O) → G(K)` with this range.
+* `TauCeti.IntegralModel.SmoothModel.ofIso`: transport of a model along an isomorphism of generic
+  fibers, with integral points `SmoothModel.integralPoints_ofIso`.
 * `TauCeti.IntegralModel.SmoothModel.pointsIn`: the points of a model with values in a subring `B`
   of a `K`-algebra `L`, as a subgroup of `G(L)`; `SmoothModel.integralPoints_eq_pointsIn_bot` is
   the case of the image of `O` in `K`.
@@ -139,6 +141,28 @@ theorem range_integralPointsHom : 𝒢.integralPointsHom.range = 𝒢.integralPo
     MonoidHom.ext (BialgEquiv.mapDomainMulEquiv_symm_apply _)
   rw [integralPointsHom, ← he', ← MonoidHom.map_range, ← IntegralModel.integralPoints_def,
     ← Subgroup.comap_equiv_eq_map_symm', he, integralPoints_def]
+
+/-- Transport of a smooth model along an isomorphism `e : H ≅ H'` of the coordinate Hopf algebras of
+its generic fiber: the same group scheme over `O`, with its generic fiber identified with
+`Spec H'` through `e`. -/
+@[expose, simps coord genericFiberIso]
+noncomputable def ofIso {H' : FiniteTypeCommHopfAlgCat.{u, u} K} (e : H ≅ H') :
+    SmoothModel O K H' where
+  coord := 𝒢.coord
+  smooth := 𝒢.smooth
+  genericFiberIso := 𝒢.genericFiberIso ≪≫ e
+
+/-- The integral points of a model transported along `e : H ≅ H'` are the points whose pullback
+along `e` is an integral point of the original model. -/
+theorem integralPoints_ofIso {H' : FiniteTypeCommHopfAlgCat.{u, u} K} (e : H ≅ H') :
+    (𝒢.ofIso e).integralPoints = 𝒢.integralPoints.comap
+      (BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom e.hom) :
+        WithConv (H' →ₐ[K] K) →* WithConv (H →ₐ[K] K)) := by
+  rw [integralPoints_def, integralPoints_def, Subgroup.comap_comap, ← BialgHom.mapDomain_comp,
+    ← FiniteTypeCommHopfAlgCat.toBialgHom_comp]
+  -- By definition `𝒢.ofIso e` has the coordinate algebra of `𝒢` and the composite identification
+  -- `𝒢.genericFiberIso ≪≫ e`; `rw` cannot use `ofIso_coord`, since the types depend on it.
+  rfl
 
 section PointsIn
 

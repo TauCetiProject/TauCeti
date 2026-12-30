@@ -224,4 +224,31 @@ theorem isCompact_range_pointsMap {O K A H L : Type*} [CommRing O] [CommSemiring
   have : CompactSpace B := isCompact_iff_compactSpace.mp hB
   exact isCompact_range (isEmbedding_pointsMap e B).continuous
 
+namespace SmoothModel
+
+section PointsIn
+
+universe u
+
+variable {O K : Type u} [CommRing O] [CommRing K] [Algebra O K]
+  {H : FiniteTypeCommHopfAlgCat.{u, u} K} (𝒢 : SmoothModel O K H) {L : Type*} [CommRing L]
+  [Algebra K L] [Algebra O L] [IsScalarTower O K L] [TopologicalSpace L] {B : Subalgebra O L}
+
+/-- The points of a smooth model with values in an open subalgebra `B` of `L` are open in the points
+of its generic fiber with values in `L`. -/
+theorem isOpen_pointsIn (hB : IsOpen (B : Set L)) :
+    IsOpen (𝒢.pointsIn B : Set (WithConv (H →ₐ[K] L))) := by
+  rw [pointsIn_def, MonoidHom.coe_range]
+  exact isOpen_range_pointsMap _ _ hB
+
+/-- The points of a smooth model with values in a compact subalgebra `B` of `L` are compact. -/
+theorem isCompact_pointsIn [IsTopologicalRing L] [T1Space L] (hB : IsCompact (B : Set L)) :
+    IsCompact (𝒢.pointsIn B : Set (WithConv (H →ₐ[K] L))) := by
+  rw [pointsIn_def, MonoidHom.coe_range]
+  exact isCompact_range_pointsMap _ _ hB
+
+end PointsIn
+
+end SmoothModel
+
 end TauCeti.IntegralModel
