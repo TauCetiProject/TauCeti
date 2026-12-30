@@ -324,7 +324,7 @@ theorem siteOscillation_integral_kernel_singleton_le [DecidableEq I]
   · -- The configurations `v ω s` and `v ω' s` differ only at `j`, or not at all if `j = i`.
     rw [← Real.eNorm_eq_ofReal_abs]
     refine (MeasureTheory.enorm_integral_sub_integral_le_lintegral_enorm_sub
-      (hv ω).aestronglyMeasurable (hv ω').aestronglyMeasurable).trans
+      ((hv ω).aestronglyMeasurable.sub (hv ω').aestronglyMeasurable)).trans
       ((lintegral_mono fun η ↦ ?_).trans_eq (by rw [lintegral_const, measure_univ, mul_one]))
     rw [Real.eNorm_eq_ofReal_abs]
     split_ifs with hji

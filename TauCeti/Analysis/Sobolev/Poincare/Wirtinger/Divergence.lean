@@ -12,7 +12,7 @@ import TauCeti.Analysis.Sobolev.TestFunctionLp.Representation
 import TauCeti.Analysis.Sobolev.W1p.Zero
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Holder
-import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
 
 /-!
 # Mean-zero functions on a ball are divergences
@@ -129,7 +129,9 @@ private theorem abs_integral_mul_le_of_integral_eq_zero {p r : ℝ≥0∞} [Fact
   have hgrad : eLpNorm (∇ (φ : E → ℝ)) q μ ≠ ⊤ :=
     (φ.hasCompactSupport.memLp_gradient (φ.contDiff.of_le (by simp))).eLpNorm_ne_top
   have hhB : MemLp h r (μ.restrict B) := hh.restrict B
-  have heq := integral_mul_eq_setIntegral_sub_mul (hhB.integrable hr1) hsupp hmean (φ : E → ℝ) c
+  have heq : ∫ x, h x * (φ : E → ℝ) x ∂μ = ∫ x in B, ((φ : E → ℝ) x - c) * h x ∂μ := by
+    simpa only [mul_comm (h _)] using
+      integral_mul_eq_setIntegral_sub_const_mul (hhB.integrable hr1) hsupp hmean (φ : E → ℝ) c
   have hHolder := enorm_integral_smul_le (μ := μ.restrict B) (p := s) (q := r)
     (a := fun x => (φ : E → ℝ) x - c) (f := h)
   have hfin : ENNReal.ofReal (K * t) * μ B ^ (-δ) * eLpNorm h r μ ≠ ⊤ := by

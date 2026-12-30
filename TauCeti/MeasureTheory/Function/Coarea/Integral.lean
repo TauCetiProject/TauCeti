@@ -498,7 +498,7 @@ private theorem isClosed_L1_integral_withDensity_eq
       (aestronglyMeasurable_of_integrable_withDensity hs hsurj (h_int (u n))),
       ae_aestronglyMeasurable_restrict_preimage_of_hasFDerivWithinAt volume hdw
         (aestronglyMeasurable_of_integrable_withDensity hs hsurj (h_int a))] with y hun ha'
-    exact TauCeti.MeasureTheory.enorm_integral_sub_integral_le_lintegral_enorm_sub hun ha'
+    exact TauCeti.MeasureTheory.enorm_integral_sub_integral_le_lintegral_enorm_sub (hun.sub ha')
   have hU_int (n : ℕ) : Integrable (U n) volume :=
     integrable_setIntegral_fiber_of_integrableOn_normDet_adjoint_fderiv_smul hs hd hsurj
       (integrable_withDensity_normDet_adjoint_fderiv_iff.1 (h_int (u n)))

@@ -464,10 +464,10 @@ private theorem setLAverage_enorm_smul_sub_sub_setAverage_le {F : Type*} [Normed
     have hfar : ‖T h₂ y - A₀‖ₑ ≤ farConst n q C₀ δ * M * Y ^ q⁻¹ := by
       rw [h2 (ball_subset_ball (by linarith) hyB)]
       refine (MeasureTheory.enorm_integral_sub_integral_le_lintegral_enorm_sub
+        (((ContinuousLinearMap.apply ℝ F).aestronglyMeasurable_comp₂ (Lp.aestronglyMeasurable h₂)
+          (hKm y)).sub
         ((ContinuousLinearMap.apply ℝ F).aestronglyMeasurable_comp₂ (Lp.aestronglyMeasurable h₂)
-          (hKm y))
-        ((ContinuousLinearMap.apply ℝ F).aestronglyMeasurable_comp₂ (Lp.aestronglyMeasurable h₂)
-          (hKm c))).trans ?_
+          (hKm c)))).trans ?_
       simpa only [ContinuousLinearMap.apply_apply, sub_apply] using
         lintegral_enorm_sub_apply_le hδ hK hb hM hq (Lp.aestronglyMeasurable f) hx hyB hh₂
     have heq : Φ y - (-A₀) = (b y - a) • T f y - T h₁ y - (T h₂ y - A₀) := by

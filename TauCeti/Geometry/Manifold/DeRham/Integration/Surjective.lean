@@ -80,9 +80,10 @@ private theorem integral_signedInChartAt_pos_of_bump [MeasurableSpace E] [BorelS
     (s := (extChartAt I x).target) (fun z hz ↦ by
       dsimp only [g]
       rw [RoughForm.signedInChartAt_apply, dite_eq_right hz])]
-  exact setIntegral_pos_of_nonneg_of_pos_at_extChartAt_target (μ := b.addHaar) x hg
-    (hs.integrable_signedInChartAt_one hc b x).integrableOn hcont
-    (mem_extChartAt_target x) (by rw [hgx]; exact zero_lt_one)
+  exact setIntegral_pos_of_nonneg_of_pos_at_extChartAt_target (μ := b.addHaar) x
+    (Filter.Eventually.of_forall hg) (hs.integrable_signedInChartAt_one hc b x).integrableOn
+    (hcont.continuousWithinAt (mem_extChartAt_target x)) (mem_extChartAt_target x)
+    (by rw [hgx]; exact zero_lt_one)
 
 /-- A chart-supported bump multiple of the determinant has nonzero integral. -/
 private theorem exists_topForm_integral_ne_zero (o : Manifold.Orientation I M (Fin n))

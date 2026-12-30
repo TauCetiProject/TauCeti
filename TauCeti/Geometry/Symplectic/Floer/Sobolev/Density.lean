@@ -43,7 +43,7 @@ records the derivatives of a section cut off by a function of `s`.
   by a function `β(s)` are `∂s (β ξ) = β ∂s ξ + β' ξ` and `∂t (β ξ) = β ∂t ξ`.
 * `TauCeti.Floer.sobolevDensity_add_le`: the density of `ξ₁ + ξ₂` is at most twice the sum of the
   densities of `ξ₁` and `ξ₂`; `TauCeti.Floer.setIntegral_sobolevDensity_add_le` integrates this
-  over a measurable set.
+  over any set on which both energy densities are integrable.
 * `TauCeti.Floer.setLIntegral_le_ofReal_mul_setIntegral_sobolevDensity`: on a compact set where a
   conformal weight `ρ` is at most `B`, the weighted energy `∫ (ρ ‖ξ‖² + ‖∂s ξ‖² + ‖∂t ξ‖²)` is at
   most `B + 1` times the `W^{1,2}` energy.

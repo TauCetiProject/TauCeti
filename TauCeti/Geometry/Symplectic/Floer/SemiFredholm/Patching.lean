@@ -13,7 +13,6 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Adjoint
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Patching semi-Fredholm estimates on punctured domains
@@ -543,7 +542,7 @@ theorem integral_mul_norm_floerLinearizationAdjoint_fun_smul_sq_le_of_lintegral_
       positivity
   have hint (θ : ℝ × ℝ → V →L[ℝ] ℝ) (hθ1 : ContDiff ℝ 1 θ) (hθη : tsupport θ ⊆ tsupport η) :=
     ω.integrable_mul_norm_floerLinearizationAdjoint_sq hS hJ hKs hKt hu hρc hθ1 hθη hηc hηS
-  exact integral_le_mul_add_mul_of_lintegral_ofReal_le zero_le_two
+  exact TauCeti.MeasureTheory.integral_le_mul_add_mul_of_lintegral_ofReal_le zero_le_two
     (hint _ hθ (tsupport_smul_subset_right _ _)) (hint _ hη subset_rfl)
     (.of_forall fun z ↦ (mul_le_mul_of_nonneg_left
       ((pow_le_pow_left₀ (norm_nonneg _) (hpt z) 2).trans add_sq_le) (hρ z)).trans_eq (by ring))

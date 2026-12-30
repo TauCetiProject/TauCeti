@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Uniform convergence in measure of random set integrals
@@ -44,19 +44,11 @@ theorem mul_measure_exists_eNorm_setIntegral_sub_ge_le (s : J → Set α) (ε : 
       {ω | ε ≤ ∫⁻ x, ‖f (x, ω) - g (x, ω)‖ₑ ∂μ} := by
     filter_upwards [hfg.prodMk_right] with ω hω
     rintro ⟨j, hj⟩
-    refine hj.trans ((?_ : ‖(∫ x in s j, f (x, ω) ∂μ) - ∫ x in s j, g (x, ω) ∂μ‖ₑ ≤
-      ∫⁻ x in s j, ‖f (x, ω) - g (x, ω)‖ₑ ∂μ).trans
-      (lintegral_mono' Measure.restrict_le_self le_rfl))
-    have hd := hω.restrict (s := s j)
-    by_cases hg : AEStronglyMeasurable (fun x ↦ g (x, ω)) (μ.restrict (s j))
-    · have hf : AEStronglyMeasurable (fun x ↦ f (x, ω)) (μ.restrict (s j)) := by
-        simpa only [Pi.add_def, Pi.sub_apply, sub_add_cancel] using hd.add hg
-      exact TauCeti.MeasureTheory.enorm_integral_sub_integral_le_lintegral_enorm_sub hf hg
-    · have hf : ¬ AEStronglyMeasurable (fun x ↦ f (x, ω)) (μ.restrict (s j)) := by
-        intro hf
-        apply hg
-        simpa only [Pi.sub_def, Pi.sub_apply, sub_sub_cancel] using hf.sub hd
-      simp [integral_non_aestronglyMeasurable hf, integral_non_aestronglyMeasurable hg]
+    have hle := edist_setIntegral_le_eLpNorm_sub (μ := μ)
+      (fun x ↦ f (x, ω)) (fun x ↦ g (x, ω)) (s j)
+    rw [eDist_eq_eNorm_sub, Pi.sub_def,
+      eLpNorm_one_eq_lintegral_eNorm (by simpa only [Pi.sub_apply] using hω)] at hle
+    exact hj.trans hle
   refine (mul_le_mul' le_rfl (measure_mono_ae hsub)).trans ?_
   rw [eLpNorm_one_eq_lintegral_eNorm hfg, lintegral_prod_symm _ hm]
   exact mul_meas_ge_le_lintegral₀ hm.lintegral_prod_left' ε

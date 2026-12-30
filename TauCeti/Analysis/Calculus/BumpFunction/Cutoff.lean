@@ -1175,7 +1175,7 @@ theorem setIntegral_norm_gradient_sq_le_of_tsupport_subset_closedBall
     {mu : Measure E} [IsFiniteMeasureOnCompacts mu] {s : Set E} {ψ : E → ℝ} {x₀ : E} {R K : ℝ}
     (hψts : tsupport ψ ⊆ closedBall x₀ R) (hψg : ∀ x ∈ closedBall x₀ R, ‖∇ ψ x‖ ≤ K) :
     ∫ x in s, ‖∇ ψ x‖ ^ 2 ∂mu ≤ K ^ 2 * mu.real (closedBall x₀ R) :=
-  setIntegral_sq_le_of_support_subset_closedBall (ψ := fun x => ‖∇ ψ x‖)
+  setIntegral_sq_le_of_support_subset measure_closedBall_lt_top (ψ := fun x => ‖∇ ψ x‖)
     (fun x hx => hψts (support_fderiv_subset ℝ fun hfd => hx (by simp [_root_.gradient, hfd])))
     fun x hx => by simpa using hψg x hx
 

@@ -156,7 +156,7 @@ theorem exists_pos_forall_eq_of_floer (hH : ContDiff ℝ 2 (uncurry H)) (hHper :
   -- Near `x` the action defect of a loop is at most `K` times the energy of its slice, so every
   -- loop has the action of `x`.
   have hAx (s : ℝ) : ω.hamiltonianAction H (fun t ↦ u (s, t)) = ω.hamiltonianAction H x := by
-    refine eq_of_monotone_of_abs_sub_le_mul hK hmono
+    refine eq_of_monotone_of_abs_sub_le_mul hK.le hmono
       ⟨_, forall_mem_range.2 (hmono.ge_of_tendsto hlim₁)⟩
       ⟨_, forall_mem_range.2 (hmono.le_of_tendsto hlim₀)⟩ (fun s ↦ ?_) (fun a ↦
         ω.integrableOn_and_integral_setIntegral_floerEnergyDensity_eq hH1 isOpen_univ

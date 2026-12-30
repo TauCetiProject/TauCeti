@@ -29,6 +29,12 @@ with no measurability hypothesis (`TauCeti.aemeasurable_of_ae_continuousAt`): it
 full measure, hence is null-measurable, and Mathlib's `ContinuousOn.aemeasurable₀` applies. This is
 what lets the mapping theorem of weak convergence push laws forward along maps that are only
 continuous at almost every point of the limit law.
+
+It also records two general integrability lemmas against measures finite on compact sets:
+the indicator function of a bounded interval `[a, b)` is integrable
+(`TauCeti.integrable_indicator_Ico_one`), and a function continuous on a compact set `K` is
+integrable against any measure finite on compact sets carried by `K`
+(`TauCeti.integrable_of_continuousOn_of_measure_compl_eq_zero`).
 -/
 
 public section
@@ -119,5 +125,27 @@ theorem aemeasurable_of_ae_continuousAt {X Y : Type*} [TopologicalSpace X] [Meas
   have hs : NullMeasurableSet {x | ContinuousAt f x} μ := by
     simpa only [Set.compl_ofPred, not_not] using (NullMeasurableSet.of_null (ae_iff.1 hf)).compl
   exact (continuousOn_of_forall_continuousAt fun _ hx ↦ hx).aemeasurable₀ hs
+
+/-- The indicator function of a bounded interval `[a, b)` is integrable against a measure finite on
+compact sets. -/
+theorem integrable_indicator_Ico_one {α R : Type*} [MeasurableSpace α] [TopologicalSpace α]
+    [LinearOrder α] [ClosedIciTopology α] [OpensMeasurableSpace α] [CompactIccSpace α]
+    [SeminormedAddGroup R] [One R] {μ : Measure α} [IsFiniteMeasureOnCompacts μ] (a b : α) :
+    Integrable ((Ico a b).indicator (1 : α → R)) μ :=
+  (integrableOn_const ((measure_mono Ico_subset_Icc_self).trans_lt
+    isCompact_Icc.measure_lt_top).ne).integrable_indicator measurableSet_Ico
+
+/-- A function continuous on a compact set `K` is integrable against every measure finite on
+compact sets and carried by `K`. -/
+theorem integrable_of_continuousOn_of_measure_compl_eq_zero {X F : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [NormedAddCommGroup F] {μ : Measure X}
+    [IsFiniteMeasureOnCompacts μ] {K : Set X} (hK : IsCompact K) (hμK : μ Kᶜ = 0) {h : X → F}
+    (hh : ContinuousOn h K) : Integrable h μ := by
+  obtain ⟨s, hsK, hsm, hse⟩ :=
+    (NullMeasurableSet.of_compl (.of_null hμK)).exists_measurable_subset_ae_eq
+  have hμs : μ sᶜ = 0 := ae_eq_univ.mp (hse.trans (ae_eq_univ.mpr hμK))
+  rw [← Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 hμs)]
+  exact hh.integrableOn_of_subset_isCompact hK hsm hsK
+    ((measure_mono hsK).trans_lt hK.measure_lt_top).ne
 
 end TauCeti

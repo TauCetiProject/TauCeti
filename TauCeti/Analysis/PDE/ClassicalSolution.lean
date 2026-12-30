@@ -155,7 +155,7 @@ private theorem setLIntegral_enorm_gradient_sq_le
       (Measure.restrict_mono hAV le_rfl)).congr ?_
     filter_upwards [ae_restrict_of_ae_restrict_of_subset hAV hUg] with x hx
     rw [hx]
-  exact MeasureTheory.setLIntegral_enorm_sq_le_ofReal hintA (hleft ▸ hgreen ▸ hright)
+  exact MeasureTheory.setLIntegral_enorm_pow_le_ofReal hintA (hleft ▸ hgreen ▸ hright)
 
 /-- **The energy of a classical solution above a positive level of `|w|`.** Under the hypotheses of
 `setLIntegral_enorm_gradient_sq_le`, for `ε > 0`, `∫_{Ω ∩ {ε < |w|}} ‖∇w‖² ≤ 2 S ∫_Ω |Δw|`. -/

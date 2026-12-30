@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Analysis.SierpinskiGasket.Dirichlet
 import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 
 /-!
 # Integrals of products of harmonic functions on the Sierpiński gasket

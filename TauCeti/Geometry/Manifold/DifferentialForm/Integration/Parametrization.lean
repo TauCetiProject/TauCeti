@@ -177,9 +177,9 @@ private theorem integrableOn_and_sign_mul_integral_chart_piece [MeasurableSpace 
   have hT (i : ι) : MeasurableSet (extChartAt I α '' (Q i '' D ∩ s)) := by
     simpa only [image_comp, image_inter_preimage] using
       measurable_image_of_fderivWithin (hS i) (hderiv i) (hΨinj i)
-  rw [setIntegral_image_eq_sum (P := fun i ↦ Q i '' D) (fun x hx ↦ himage.symm.subset hx.2) hdisj
+  rw [setIntegral_image_eq_tsum (P := fun i ↦ Q i '' D) (fun x hx ↦ himage.symm.subset hx.2) hdisj
     ((extChartAt I α).injOn.mono hsrc) B.addHaar hZs hC.integrableOn
-    (fun i ↦ (hT i).nullMeasurableSet), Finset.mul_sum]
+    (fun i ↦ (hT i).nullMeasurableSet), tsum_fintype, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simpa only [image_comp, image_inter_preimage] using (hpiece i).2
 

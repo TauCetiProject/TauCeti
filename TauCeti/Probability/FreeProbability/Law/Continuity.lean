@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.FreeProbability.Law.MultiplicativeConvolution
 public import TauCeti.Probability.Moments.WeakConvergence
-import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 
 /-!
 # Weak continuity of free cumulants and free convolutions

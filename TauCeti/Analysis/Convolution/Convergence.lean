@@ -70,8 +70,8 @@ theorem tendstoUniformly_convolution_right_of_tendsto_lintegral
     have hsub := (Measure.measurePreserving_sub_left μ y).quasiMeasurePreserving
     rw [eDist_eq_eNorm_sub]
     refine (TauCeti.MeasureTheory.enorm_integral_sub_integral_le_lintegral_enorm_sub
-      (L.aestronglyMeasurable_comp₂ hk_meas (hfi.comp_quasiMeasurePreserving hsub))
-      (L.aestronglyMeasurable_comp₂ hk_meas (hg.comp_quasiMeasurePreserving hsub))).trans ?_
+      ((L.aestronglyMeasurable_comp₂ hk_meas (hfi.comp_quasiMeasurePreserving hsub)).sub
+        (L.aestronglyMeasurable_comp₂ hk_meas (hg.comp_quasiMeasurePreserving hsub)))).trans ?_
     simp_rw [← map_sub]
     refine (lintegral_enorm_convolution_integrand_le L μ y (f := k)
       (g := fun z => f i z - g z)).trans ?_
@@ -100,8 +100,8 @@ theorem tendstoUniformly_convolution_left_of_tendsto_lintegral
     have hsub := (Measure.measurePreserving_sub_left μ y).quasiMeasurePreserving
     rw [eDist_eq_eNorm_sub]
     refine (TauCeti.MeasureTheory.enorm_integral_sub_integral_le_lintegral_enorm_sub
-      (L.aestronglyMeasurable_comp₂ hfi (hk_meas.comp_quasiMeasurePreserving hsub))
-      (L.aestronglyMeasurable_comp₂ hg (hk_meas.comp_quasiMeasurePreserving hsub))).trans ?_
+      ((L.aestronglyMeasurable_comp₂ hfi (hk_meas.comp_quasiMeasurePreserving hsub)).sub
+        (L.aestronglyMeasurable_comp₂ hg (hk_meas.comp_quasiMeasurePreserving hsub)))).trans ?_
     simp_rw [← sub_apply, ← map_sub]
     refine (lintegral_enorm_convolution_integrand_le L μ y (f := fun z => f i z - g z)
       (g := k)).trans ?_
