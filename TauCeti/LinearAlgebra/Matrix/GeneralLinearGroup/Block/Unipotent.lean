@@ -11,14 +11,18 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 
 /-!
-# Block unipotent matrices in the original coordinates
+# Block unipotent matrices
+
+The block unipotent matrix `fromBlocks 1 X 0 1` (`Matrix.upperBlockGL`) commutes with change of
+rings, and so does the relabelling of rows and columns. The rest of this file is about these
+matrices in the original coordinates.
 
 A predicate `p` on a finite index type `n` splits the coordinates into those with `p i` and those
 with `¬ p i`. For a matrix `X` with rows in the first and columns in the second set, the block
-unipotent matrix `fromBlocks 1 X 0 1` (`Matrix.upperBlockGL`), relabelled along
+unipotent matrix `fromBlocks 1 X 0 1`, relabelled along
 `{i // p i} ⊕ {i // ¬ p i} ≃ n`, is an element of `GL n R`. For `n = Fin m` and an initial segment
-`p` these are the elements of the unipotent radical of a standard maximal parabolic subgroup. This
-file describes them without reference to the blocks.
+`p` these are the elements of the unipotent radical of a standard maximal parabolic subgroup. They
+are described here without reference to the blocks.
 
 ## Main results
 

@@ -366,15 +366,6 @@ private abbrev zeroExtend : ({i // p i} → A) →ₗ[A] (Fin (n + 1) → A) :=
 private abbrev blockGL (X : Matrix {i // p i} {i // ¬ p i} A) : GL (Fin (n + 1)) A :=
   (Equiv.sumCompl p).reindexGL A (upperBlockGL X)
 
-private theorem blockGL_add (X Y : Matrix {i // p i} {i // ¬ p i} A) :
-    blockGL p (X + Y) = blockGL p X * blockGL p Y := by
-  simp [blockGL]
-
-private theorem continuous_blockGL [TopologicalSpace A] [ContinuousNeg A] :
-    Continuous (blockGL p : Matrix {i // p i} {i // ¬ p i} A → _) :=
-  ((Equiv.sumCompl p).continuous_reindexGL (R := A)).comp
-    (continuous_upperBlockGL (m := {i // p i}) (n := {i // ¬ p i}))
-
 /-- The mean of `z ↦ φ ([[E, x + (z, 0)], [0, 1]] g)`, with `E = [[1, X], [0, 1]]`: the mean over
 the part of the last column in the first block. -/
 private def columnMean (φ : GL (Fin (n + 2)) 𝔸[K] → ℂ) (g : GL (Fin (n + 2)) 𝔸[K])
@@ -408,7 +399,8 @@ private theorem continuous_columnMean (hc : Continuous φ)
   refine AddSubgroup.continuous_quotientMean _ (F := fun (q : Matrix {i // p i} {i // ¬ p i} 𝔸[K] ×
     (Fin (n + 1) → 𝔸[K])) z ↦ φ (leftCornerGL (blockGL p q.1) (q.2 + zeroExtend p z) * g))
     (fun q z y hy ↦ periodic_zeroExtend p g q.2 hφ _ z hy) ?_
-  exact hc.comp ((((continuous_blockGL p).comp (continuous_fst.comp continuous_fst)).leftCornerGL
+  exact hc.comp ((((Equiv.sumCompl p).continuous_reindexGL.comp
+    (continuous_upperBlockGL.comp (continuous_fst.comp continuous_fst))).leftCornerGL
     ((continuous_snd.comp continuous_fst).add
       ((Function.ExtendByZero.continuous_linearMap 𝔸[K] _).comp continuous_snd))).mul
         continuous_const)
@@ -455,8 +447,8 @@ private theorem blockGL_add_left (hp : ∀ i j, i ≤ j → p j → p i)
     UpperUnitriangularGroup.coe_map, UpperUnitriangularGroup.coe_lastColumnEquiv,
     generalLinearGroupMap_leftCornerGL, GeneralLinearGroup.map_reindexGL,
     GeneralLinearGroup.map_upperBlockGL,
-    leftCornerGL_mul_leftCornerGL, reindexGL_sumCompl_upperBlockGL_mulVec_extend, ← blockGL_add,
-    h0, add_zero, add_comm X]
+    leftCornerGL_mul_leftCornerGL, reindexGL_sumCompl_upperBlockGL_mulVec_extend, ← map_mul,
+    ← upperBlockGL_add, h0, add_zero, add_comm X]
 
 private theorem columnMean_add_left (hp : ∀ i j, i ≤ j → p j → p i)
     (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 2)) K) g,
@@ -580,7 +572,8 @@ private theorem quotientMean_columnMean (hc : Continuous φ)
       ({i // i ≤ k.castSucc} → 𝔸[K])) : ℂ :=
     φ (leftCornerGL (blockGL (· ≤ k.castSucc) q.1) (zeroExtend (· ≤ k.castSucc) q.2) * g')
   have hG : Continuous G := hc.comp
-    ((((continuous_blockGL (· ≤ k.castSucc)).comp continuous_fst).leftCornerGL
+    ((((Equiv.sumCompl (· ≤ k.castSucc)).continuous_reindexGL.comp
+      (continuous_upperBlockGL.comp continuous_fst)).leftCornerGL
       ((Function.ExtendByZero.continuous_linearMap 𝔸[K] _).comp continuous_snd)).mul
         continuous_const)
   have hGper (q r) (hr : r ∈ (principalMatrixSubgroup K {i // i ≤ k.castSucc}
@@ -666,7 +659,8 @@ theorem HasVanishingConstantTerms.add {φ₁ φ₂ : GL (Fin (n + 1)) 𝔸[K] �
     HasVanishingConstantTerms (φ₁ + φ₂) := fun k g ↦ by
   have hE : Continuous fun X : Matrix {i // i ≤ k.castSucc} {i // ¬ i ≤ k.castSucc} 𝔸[K] ↦
       (Equiv.sumCompl (· ≤ k.castSucc)).reindexGL 𝔸[K] (upperBlockGL X) * g :=
-    (continuous_blockGL (· ≤ k.castSucc)).mul continuous_const
+    ((Equiv.sumCompl (· ≤ k.castSucc)).continuous_reindexGL.comp continuous_upperBlockGL).mul
+      continuous_const
   have h := AddSubgroup.quotientMean_add_of_continuous _
     (fun X _ hR ↦ apply_reindexGL_upperBlockGL_add_mul_of_mem hφ₁ k X hR g)
     (fun X _ hR ↦ apply_reindexGL_upperBlockGL_add_mul_of_mem hφ₂ k X hR g)
