@@ -66,7 +66,7 @@ private theorem hankelIntegrand_laguerre_eq_sum (ν : ℂ) (k : ℕ) (lam r : �
     (r : ℂ) ^ ν * Real.exp (-r ^ 2 / 2) * (laguerre ν k).eval ((r : ℂ) ^ 2) *
         besselJ ν (lam * r) * r =
       ∑ j ∈ Finset.range (k + 1), (laguerre ν k).coeff j *
-        (besselJ ν (lam * r) * Real.exp (-(1 / 2) * r ^ 2) * (r : ℂ) ^ (ν + 2 * j + 1)) := by
+        (besselJ ν (lam * r) * cexp (-(1 / 2) * (r : ℂ) ^ 2) * (r : ℂ) ^ (ν + 2 * j + 1)) := by
   rcases eq_or_ne r 0 with rfl | hr
   · -- At `r = 0` both sides vanish: `J_ν(0) = 0` unless `ν = 0`, and then `0^{2j+1} = 0`.
     rw [Finset.sum_eq_zero fun j _ ↦ ?_, ofReal_zero, mul_zero]
@@ -82,7 +82,8 @@ private theorem hankelIntegrand_laguerre_eq_sum (ν : ℂ) (k : ℕ) (lam r : �
     rw [cpow_add _ _ hr0, cpow_add _ _ hr0, cpow_one, ← pow_mul, ← cpow_natCast]
     push_cast
     ring_nf
-  rw [hpow, show -r ^ 2 / 2 = -(1 / 2) * r ^ 2 by ring]
+  rw [hpow, show -r ^ 2 / 2 = -(1 / 2) * r ^ 2 by ring, ofReal_exp]
+  push_cast
   ring
 
 /-- **The Laguerre functions are eigenfunctions of the Hankel transform**, for complex order: for
@@ -96,23 +97,19 @@ theorem hankelTransform_cpow_mul_exp_mul_eval_laguerre {ν : ℂ} (hν : -1 < ν
   have hνj (j : ℕ) : -1 < ν.re + j := by linarith [j.cast_nonneg (α := ℝ)]
   -- The Gaussian moments at `b = 1/2`: `∫₀^∞ J_ν(λt) e^{−t²/2} t^{ν+2j+1} dt`.
   have hmom (j : ℕ) : ∫ t in Ioi (0 : ℝ),
-      besselJ ν (lam * t) * Real.exp (-(1 / 2) * t ^ 2) * (t : ℂ) ^ (ν + 2 * j + 1) =
+      besselJ ν (lam * t) * cexp (-(1 / 2) * (t : ℂ) ^ 2) * (t : ℂ) ^ (ν + 2 * j + 1) =
         j ! * 2 ^ j * ((lam : ℂ) ^ ν * Real.exp (-lam ^ 2 / 2)) *
           (laguerre ν j).eval ((lam : ℂ) ^ 2 / 2) := by
     rw [integral_besselJ_mul_exp_neg_mul_sq_mul_cpow_eq_laguerre (lam : ℂ) (by norm_num) (hνj j),
       ofReal_exp]
-    push_cast
-    rw [show (2 : ℂ) * (1 / 2) = 1 by norm_num, one_cpow, show (4 : ℂ) * (1 / 2) = 2 by norm_num,
-      neg_div, div_pow, one_pow]
+    norm_num [neg_div, div_pow]
     field_simp
+    simp
   rw [hankelTransform_def, setIntegral_congr_fun measurableSet_Ioi fun r _ ↦
       hankelIntegrand_laguerre_eq_sum ν k lam r,
-    integral_finsetSum _ fun j _ ↦ by
-      rw [show ν + 2 * j + 1 = ν + 2 * j + 2 - 1 by ring]
-      exact (integrableOn_besselJ_mul_exp_neg_mul_sq_mul_cpow (lam : ℂ) (by norm_num)
-        (μ := ν + 2 * j + 2) (ν := ν) (by
-          simp only [add_re, mul_re, re_ofNat, im_ofNat, natCast_re, natCast_im, zero_mul, sub_zero]
-          linarith [hνj j])).const_mul _]
+    integral_finsetSum _ fun j _ ↦
+      (integrableOn_besselJ_mul_exp_neg_mul_sq_mul_cpow_add_two_mul_natCast_add_one
+        (lam : ℂ) (by norm_num) (hνj j)).const_mul _]
   simp only [integral_const_mul, hmom]
   -- The finite identity DLMF 18.18.12 at dilation two.
   have h := sum_coeff_laguerre_mul_eval_laguerre ν ((lam : ℂ) ^ 2 / 2) k

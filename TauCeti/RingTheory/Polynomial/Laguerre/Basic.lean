@@ -11,7 +11,9 @@ public import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Data.Nat.Choose.Sum
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # The generalized Laguerre polynomials
@@ -250,8 +252,7 @@ private theorem sum_neg_one_pow_mul_two_pow_div (l m : ℕ) :
         ((-1) ^ l * (1 / (i ! * l !))) =
       (-1) ^ m * (1 / (m ! * l !)) * 2 ^ l := by
   have hsq : ((-1 : ℚ) ^ l) ^ 2 = 1 := by
-    rw [← pow_mul, mul_comm, pow_mul]
-    norm_num
+    rw [pow_two, TauCeti.neg_one_pow_mul_neg_one_pow]
   have hterm : ∀ i ∈ Finset.range (m + 1),
       (-1 : ℚ) ^ (l + i) * (1 / ((m - i)! * (l + i)!)) * ((l + i)! * 2 ^ (l + i)) *
           ((-1) ^ l * (1 / (i ! * l !))) =
@@ -296,19 +297,17 @@ theorem sum_coeff_laguerre_mul_eval_laguerre (α x : R) (k : ℕ) :
     intro i hi
     have him : i ≤ m := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
     -- `(α + l + 1)ᵢ (α + l + i + 1)_{m-i} = (α + l + 1)ₘ`
-    have hpoch := congrArg (eval (α + l + 1)) (ascPochhammer_mul (S := R) i (m - i))
-    rw [eval_mul, eval_comp, eval_add, eval_X, eval_natCast, Nat.add_sub_cancel' him,
-      show α + l + 1 + i = α + ((l + i : ℕ) : R) + 1 by push_cast; ring] at hpoch
+    have hpoch := TauCeti.ascPochhammer_eval_eq_mul_of_le (α + l + 1) him
+    rw [show α + l + 1 + i = α + ((l + i : ℕ) : R) + 1 by push_cast; ring] at hpoch
     rw [coeff_laguerre_of_le_eq_algebraMap_mul_eval _ (by omega),
       coeff_laguerre_of_le_eq_algebraMap_mul_eval _ (by omega), Nat.add_sub_add_left,
-      Nat.add_sub_cancel_left, ← hpoch]
+      Nat.add_sub_cancel_left, hpoch]
     simp only [map_mul, map_pow, map_neg, map_one, map_natCast, map_ofNat]
     ring
   rw [Finset.sum_congr rfl hterm, ← Finset.sum_mul, ← map_sum, sum_neg_one_pow_mul_two_pow_div,
     coeff_laguerre_of_le_eq_algebraMap_mul_eval _ (by omega), Nat.add_sub_cancel_left]
   have hsq : ((-1 : R) ^ l) ^ 2 = 1 := by
-    rw [← pow_mul, mul_comm, pow_mul]
-    norm_num
+    rw [pow_two, TauCeti.neg_one_pow_mul_neg_one_pow]
   simp only [map_mul, map_pow, map_neg, map_one, map_ofNat]
   linear_combination (-(algebraMap ℚ R (1 / (m ! * l !)) * 2 ^ l * (-1) ^ m *
     (ascPochhammer R m).eval (α + l + 1))) * hsq
