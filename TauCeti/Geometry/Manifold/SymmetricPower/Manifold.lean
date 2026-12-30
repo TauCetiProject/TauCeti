@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.Chart
 public import TauCeti.Geometry.Manifold.SymmetricPower.Transition
-import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Complex.Analytic
 
@@ -68,8 +68,8 @@ theorem isManifold_symChartedSpace :
   rw [symChartedSpace_atlas, Set.mem_range] at hC hD
   obtain ⟨s, rfl⟩ := hC
   obtain ⟨s', rfl⟩ := hD
-  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hq, hs⟩ := symChartAt_spec (K := ℂ) s
-  obtain ⟨W, p, hp, hWo, hWsub, hWdisj, e', hr, hs'⟩ := symChartAt_spec (K := ℂ) s'
+  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hq, -, -, hs⟩ := symChartAt_spec (K := ℂ) s
+  obtain ⟨W, p, hp, hWo, hWsub, hWdisj, e', hr, -, -, hs'⟩ := symChartAt_spec (K := ℂ) s'
   rw [hs, hs']
   simp only [mfld_simps]
   exact contDiffOn_symOpenPartialHomeomorph_trans _ _ V m hm W p hp hVo hVsub hVdisj hWo hWsub
@@ -103,7 +103,7 @@ theorem symOpenPartialHomeomorph_mem_maximalAtlas {ι : Type*} [Fintype ι]
   intro D hD
   rw [symChartedSpace_atlas, Set.mem_range] at hD
   obtain ⟨s, rfl⟩ := hD
-  obtain ⟨W, p, hp, hWo, hWsub, hWdisj, e', hr, hs⟩ := symChartAt_spec (K := ℂ) s
+  obtain ⟨W, p, hp, hWo, hWsub, hWdisj, e', hr, -, -, hs⟩ := symChartAt_spec (K := ℂ) s
   rw [hs]
   have hCD := contDiffOn_symOpenPartialHomeomorph_trans φ _ V m hm W p hp hVo hVsub hVdisj
     hWo hWsub hWdisj e e' hq hr fun _ _ i j z hz _ =>
@@ -128,8 +128,8 @@ theorem analyticAt_symChartAt_symm_trans {s s' x : Sym α n}
     (hs : x ∈ (symChartAt (K := ℂ) s).source) (hs' : x ∈ (symChartAt (K := ℂ) s').source) :
     AnalyticAt ℂ (fun c => symChartAt (K := ℂ) s' ((symChartAt (K := ℂ) s).symm c))
       (symChartAt (K := ℂ) s x) := by
-  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hq, h⟩ := symChartAt_spec (K := ℂ) s
-  obtain ⟨W, p, hp, hWo, hWsub, hWdisj, e', hr, h'⟩ := symChartAt_spec (K := ℂ) s'
+  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hq, -, -, h⟩ := symChartAt_spec (K := ℂ) s
+  obtain ⟨W, p, hp, hWo, hWsub, hWdisj, e', hr, -, -, h'⟩ := symChartAt_spec (K := ℂ) s'
   rw [h] at hs ⊢
   rw [h'] at hs' ⊢
   exact analyticAt_symOpenPartialHomeomorph_transition _ _ V m hm W p hp hVo hVsub hVdisj hWo
@@ -175,7 +175,7 @@ theorem exists_injective_hasFDerivAt_symChartAt_ofFn {p : Fin n → α}
     eventually_mem_source_symOpenPartialHomeomorph_ofFn (K := ℂ) hVo hpV hVsub hVdisj hm hq
   obtain ⟨hpC, hCp⟩ := hC_apply.self_of_nhds
   -- the given chart `D` is also elementary-symmetric, so both transitions are analytic
-  obtain ⟨W, r, hr, hWo, hWsub, hWdisj, e', hr', hs'⟩ := symChartAt_spec (K := ℂ) s
+  obtain ⟨W, r, hr, hWo, hWsub, hWdisj, e', hr', -, -, hs'⟩ := symChartAt_spec (K := ℂ) s
   set D := symChartAt (K := ℂ) s
   have hpD : Sym.ofFn p ∈ D.source := hs
   rw [hs'] at hpD
@@ -193,27 +193,21 @@ theorem exists_injective_hasFDerivAt_symChartAt_ofFn {p : Fin n → α}
           (IsManifold.chart_mem_maximalAtlas _) (hWsub i hz.1) (hVsub j hz.2)
   rw [← hs'] at hpD
   set T₀ := fun c => D (C.symm c) with hT₀
-  have hT₀' : HasFDerivAt T₀ (fderiv ℂ T₀ (C (Sym.ofFn p))) (C (Sym.ofFn p)) :=
-    hT.differentiableAt.hasFDerivAt
+  have hT₀' : HasFDerivAt T₀ (fderiv ℂ T₀ (C (Sym.ofFn p))) _ := hT.differentiableAt.hasFDerivAt
   -- the inverse transition is a local left inverse, so the derivative of `T₀` is injective
   have hinjT₀ : Function.Injective (fderiv ℂ T₀ (C (Sym.ofFn p))) := by
-    have hST : (fun c => C (D.symm c)) ∘ T₀ =ᶠ[𝓝 (C (Sym.ofFn p))] id := by
-      have h₁ : C.target ∈ 𝓝 (C (Sym.ofFn p)) := C.open_target.mem_nhds (C.map_source hpC)
-      have h₂ : C.symm ⁻¹' D.source ∈ 𝓝 (C (Sym.ofFn p)) :=
-        (C.continuousAt_symm (C.map_source hpC)).preimage_mem_nhds
-          (D.open_source.mem_nhds (by rwa [C.left_inv hpC]))
-      filter_upwards [h₁, h₂] with c hc₁ hc₂
-      simp only [Function.comp_apply, hT₀, D.left_inv hc₂, C.right_inv hc₁, id]
-    refine hT₀'.injective_of_eventuallyEq_id
-      (g' := fderiv ℂ (fun c => C (D.symm c)) (T₀ (C (Sym.ofFn p)))) ?_ hST
-    simpa only [hT₀, C.left_inv hpC] using hS.differentiableAt.hasFDerivAt
+    have h := (C.symm.trans D).isInvertible_fderiv (y := C (Sym.ofFn p))
+      (by rw [OpenPartialHomeomorph.trans_source]
+          exact C.toPartialEquiv.mem_symm_trans_source (e' := D.toPartialEquiv) hpC hpD)
+      (by rw [OpenPartialHomeomorph.coe_trans]; exact hT.differentiableAt)
+      (by simpa [OpenPartialHomeomorph.coe_trans, OpenPartialHomeomorph.coe_trans_symm,
+        Function.comp_def, C.left_inv hpC] using hS.differentiableAt)
+    exact (OpenPartialHomeomorph.coe_trans C.symm D ▸ h).injective
   -- compose with the negation, which turns the coordinates of `C` into the product coordinates
   refine ⟨fun c => T₀ (-c), (fderiv ℂ T₀ (C (Sym.ofFn p))).comp (-ContinuousLinearMap.id ℂ _),
     ?_, hinjT₀.comp neg_injective, ?_, ?_⟩
-  · refine AnalyticAt.comp (g := T₀) ?_ analyticAt_id.neg
-    simpa [hCp] using hT
-  · refine HasFDerivAt.comp (g := T₀) _ ?_ (hasFDerivAt_id _).neg
-    simpa [hCp] using hT₀'
+  · exact AnalyticAt.comp (g := T₀) (by simpa [hCp] using hT) analyticAt_id.neg
+  · exact HasFDerivAt.comp (g := T₀) _ (by simpa [hCp] using hT₀') (hasFDerivAt_id _).neg
   · filter_upwards [hC_apply] with w ⟨hw, hCw⟩
     simp only [hT₀, ← hCw, C.left_inv hw]
 end TauCeti
