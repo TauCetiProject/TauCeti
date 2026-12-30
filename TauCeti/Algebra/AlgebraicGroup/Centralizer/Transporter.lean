@@ -229,17 +229,13 @@ theorem exists_isGalois_isConj {K : Type u} {H : Type v} [Field K] [CommRing H]
   have := smooth_quotient_transporterIdeal g g'
   have : Nontrivial (H ⧸ transporterIdeal g g') :=
     Ideal.Quotient.nontrivial_iff.2 (transporterIdeal_ne_top h)
-  obtain ⟨m, hm, hfin, hsep⟩ :=
-    Algebra.Smooth.exists_isMaximal_isSeparable K (H ⧸ transporterIdeal g g')
-  let := Ideal.Quotient.field m
-  let F := (H ⧸ transporterIdeal g g') ⧸ m
-  let L := IntermediateField.normalClosure K F (AlgebraicClosure F)
-  let x : WithConv (H →ₐ[K] L) := toConv ((IsScalarTower.toAlgHom K F L).comp
-    ((Ideal.Quotient.mkₐ K m).comp (Ideal.Quotient.mkₐ K (transporterIdeal g g'))))
-  refine ⟨L, inferInstance, inferInstance, inferInstance, inferInstance, isConj_iff.2 ⟨x, ?_⟩⟩
+  obtain ⟨L, _, _, hfin, hgal, ⟨φ⟩⟩ :=
+    Algebra.Smooth.exists_isGalois_nonempty_algHom K (H ⧸ transporterIdeal g g')
+  refine ⟨L, inferInstance, inferInstance, hfin, hgal,
+    isConj_iff.2 ⟨toConv (φ.comp (Ideal.Quotient.mkₐ K (transporterIdeal g g'))), ?_⟩⟩
   rw [← transporterIdeal_le_ker_iff_mul_mul_inv_eq]
   intro t ht
-  simp [x, RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem.2 ht]
+  simp [RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem.2 ht]
 
 /-- **Descent of a conjugator.** Let `L` be an extension of `R` such that `R` is the ring of
 invariants of `Gal(L/R)`, for instance a Galois extension of fields. Suppose that every `1`-cocycle

@@ -45,6 +45,9 @@ its infinitesimal structure.
   ring is faithfully flat over the base.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_kernelHopfIdeal`: the kernel Hopf ideal commutes
   with scalar extension.
+* `TauCeti.CommHopfAlgCat.comp_map_id_eq_unitBialgHom_comp_counitBialgHom_iff`: a homomorphism to
+  the source of the scalar extension of `f` has trivial composite with it exactly when it kills the
+  kernel Hopf ideal of `f`.
 -/
 
 public section
@@ -173,6 +176,27 @@ theorem baseChangeHopfIdeal_kernelHopfIdeal {S : Type w} [CommRing S] [Algebra R
       kernelHopfIdeal (baseChangeMap (K := S) f) := by
   rw [kernelHopfIdeal_def, baseChangeHopfIdeal_map, baseChangeHopfIdeal_augmentation,
     kernelHopfIdeal_def]
+
+/-- **The kernel of a scalar extension, for homomorphisms.** Let `f : G → G'` be a homomorphism of
+affine groups over `R`, and `ν : D → G_S` a homomorphism over an `R`-algebra `S`. The composite of
+`ν` with the scalar extension of `f` is trivial exactly when `ν` factors through the kernel of `f`,
+that is, when it kills the functions in the kernel Hopf ideal of `f` over `R`. -/
+theorem comp_map_id_eq_unitBialgHom_comp_counitBialgHom_iff (f : H ⟶ K) {S : Type w} [CommRing S]
+    [Algebra R S] {A : Type*} [Ring A] [Bialgebra S A] (ν : S ⊗[R] K →ₐc[S] A) :
+    ν.comp (Bialgebra.TensorProduct.map (.id S S) f.hom) =
+        (Bialgebra.unitBialgHom S A).comp (Bialgebra.counitBialgHom S (S ⊗[R] H)) ↔
+      ∀ x ∈ kernelHopfIdeal f, ν (1 ⊗ₜ x) = 0 := by
+  let _ : Algebra R A := .compHom A (algebraMap R S)
+  have : IsScalarTower R S A := .of_algebraMap_eq' rfl
+  refine Iff.trans ?_ (kernelHopfIdeal_toIdeal_le_ker_iff f
+    ((ν.toAlgHom.restrictScalars R).comp Algebra.TensorProduct.includeRight)).symm
+  -- Both sides say that `ν (1 ⊗ f h)` is the image of the counit of `h` for every `h`.
+  refine ⟨fun h ↦ AlgHom.ext fun x ↦ ?_, fun h ↦ BialgHom.coe_toAlgHom_injective <|
+    Algebra.TensorProduct.ext (Subsingleton.elim _ _) <| AlgHom.ext fun x ↦ ?_⟩
+  · simpa [Algebra.ofId_apply, IsScalarTower.algebraMap_apply R S A,
+      Algebra.algebraMap_eq_smul_one (A := S)] using DFunLike.congr_fun h (1 ⊗ₜ x)
+  · simpa [Algebra.ofId_apply, IsScalarTower.algebraMap_apply R S A,
+      Algebra.algebraMap_eq_smul_one (A := S)] using DFunLike.congr_fun h x
 
 end CommHopfAlgCat
 

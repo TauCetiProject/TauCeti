@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Smooth.Basic
@@ -35,6 +36,8 @@ nonzero because `A` is reduced, and its point with separable residue field embed
 
 * `TauCeti.Algebra.Smooth.exists_isMaximal_isSeparable`: a nonzero smooth algebra over a field
   `k` has a maximal ideal whose residue field is a finite separable extension of `k`.
+* `TauCeti.Algebra.Smooth.exists_isGalois_nonempty_algHom`: a nonzero smooth algebra over a field
+  `k` has a point with values in a finite Galois extension of `k`.
 * `TauCeti.Algebra.Smooth.exists_algHom_apply_ne_zero`: a nonzero element of a smooth `k`-algebra is
   nonzero at some point with values in a given separably closed extension of `k`.
 * `TauCeti.Algebra.Smooth.isSeparable`: a field extension that is smooth is separable.
@@ -75,6 +78,18 @@ theorem Smooth.exists_isMaximal_isSeparable (k A : Type*) [Field k] [CommRing A]
     (Algebra.IsIntegral.isField_iff_isField (algebraMap k _).injective).mp (Field.toIsField k)
   exact ⟨_, Ideal.Quotient.maximal_of_isField _ hfield, inferInstance,
     ⟨fun x ↦ (isSeparable_map_iff _ hφ).mp (Algebra.IsSeparable.isSeparable k _)⟩⟩
+
+/-- A nonzero smooth algebra over a field `k` has a point with values in a finite Galois extension
+of `k`. -/
+theorem Smooth.exists_isGalois_nonempty_algHom.{w} (k : Type*) (A : Type w) [Field k] [CommRing A]
+    [Nontrivial A] [Algebra k A] [Algebra.Smooth k A] :
+    ∃ (L : Type w) (_ : Field L) (_ : Algebra k L),
+      FiniteDimensional k L ∧ IsGalois k L ∧ Nonempty (A →ₐ[k] L) := by
+  obtain ⟨m, hm, hfin, hsep⟩ := exists_isMaximal_isSeparable k A
+  let := Ideal.Quotient.field m
+  exact ⟨IntermediateField.normalClosure k (A ⧸ m) (AlgebraicClosure (A ⧸ m)), inferInstance,
+    inferInstance, inferInstance, inferInstance,
+    ⟨(IsScalarTower.toAlgHom k (A ⧸ m) _).comp (Ideal.Quotient.mkₐ k m)⟩⟩
 
 /-- **Separably closed points detect nonzero elements of a smooth algebra.** Let `A` be a smooth
 algebra over a field `k` and `K` a separably closed extension of `k`. For every nonzero `a : A`
