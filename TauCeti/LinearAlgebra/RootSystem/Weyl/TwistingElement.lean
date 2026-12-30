@@ -72,6 +72,7 @@ variable {ι R M N Γ : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCo
 
 /-- A **twisting element** of a based root pairing with an action `μ` of `Γ`: a weight which is
 fixed by `Γ` and pairs to `1` with every simple coroot. -/
+@[mk_iff]
 structure IsTwistingElement (b : P.Base) (μ : Γ →* P.Aut) (θ : M) : Prop where
   /-- A twisting element is fixed by the action. -/
   smul_eq (σ : Γ) : μ σ • θ = θ
@@ -83,13 +84,15 @@ variable {b : P.Base} {μ : Γ →* P.Aut} {θ θ' : M}
 /-- For the trivial action, the only condition is on the simple coroots. -/
 @[simp]
 theorem isTwistingElement_one_iff :
-    b.IsTwistingElement (1 : Γ →* P.Aut) θ ↔ ∀ i ∈ b.support, P.coroot' i θ = 1 :=
-  ⟨fun h ↦ h.coroot'_eq_one, fun h ↦ ⟨fun σ ↦ by simp, h⟩⟩
+    b.IsTwistingElement (1 : Γ →* P.Aut) θ ↔ ∀ i ∈ b.support, P.coroot' i θ = 1 := by
+  rw [isTwistingElement_iff]
+  exact and_iff_right fun σ ↦ by rw [_root_.one_apply, one_smul]
 
 /-- If there are no roots, as for a torus, then the twisting elements are the fixed weights. -/
 theorem isTwistingElement_iff_of_isEmpty [IsEmpty ι] :
-    b.IsTwistingElement μ θ ↔ ∀ σ, μ σ • θ = θ :=
-  ⟨fun h ↦ h.smul_eq, fun h ↦ ⟨h, isEmptyElim⟩⟩
+    b.IsTwistingElement μ θ ↔ ∀ σ, μ σ • θ = θ := by
+  rw [isTwistingElement_iff]
+  exact and_iff_left isEmptyElim
 
 /-! ### Change of the acting monoid and of the root pairing -/
 
