@@ -89,10 +89,10 @@ theorem exists_forall_mem_nonvanishingLocus_iff_of_isBasis_nonvanishingLocus {F 
     (h.of_isInducing Topology.IsInducing.subtypeVal) (U := ⟨{x}, hx⟩) (Set.mem_singleton x)
   exact ⟨s, fun y ↦ ⟨fun hy ↦ hs hy, fun hy ↦ hy ▸ hxs⟩⟩
 
-/-- **A bound for the number of points by the dimension of the space of sections.** Let `L` be a line
-bundle on a scheme `X` over a field `k`, such that the nonvanishing loci of the global sections of
-`L` form a basis of the topology. If `Γ(X, L)` is finite-dimensional, then a finite set of points of `X` has at
-most `dim_k Γ(X, L)` elements. -/
+/-- **A bound for the number of points by the dimension of the space of sections.** Let `L` be a
+line bundle on a scheme `X` over a field `k`, such that the nonvanishing loci of the global sections
+of `L` form a basis of the topology. If `Γ(X, L)` is finite-dimensional, then a finite set of points
+of `X` has at most `dim_k Γ(X, L)` elements. -/
 theorem card_le_finrank_of_isBasis_nonvanishingLocus [FiniteDimensional k Γ(L.obj, ⊤)]
     (F : Finset X) : F.card ≤ Module.finrank k Γ(L.obj, ⊤) := by
   classical
@@ -125,9 +125,9 @@ theorem card_le_finrank_of_isBasis_nonvanishingLocus [FiniteDimensional k Γ(L.o
     have := Finset.card_erase_add_one hxF
     omega
 
-/-- **A finite-dimensional space of sections sees finitely many points.** Let `L` be a line bundle on
-a scheme `X` over a field `k`, such that the nonvanishing loci of the global sections of `L` form a
-basis of the topology. If `Γ(X, L)` is finite-dimensional, then `X` has finitely many points. -/
+/-- **A finite-dimensional space of sections sees finitely many points.** Let `L` be a line bundle
+on a scheme `X` over a field `k`, such that the nonvanishing loci of the global sections of `L` form
+a basis of the topology. If `Γ(X, L)` is finite-dimensional, then `X` has finitely many points. -/
 theorem finite_of_isBasis_nonvanishingLocus [FiniteDimensional k Γ(L.obj, ⊤)] : Finite X :=
   (fintypeOfFinsetCardLe _ (L.card_le_finrank_of_isBasis_nonvanishingLocus k h)).finite
 
