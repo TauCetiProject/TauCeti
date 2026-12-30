@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.Normed
+public import TauCeti.Analysis.RCLike.Basic
 public import TauCeti.LinearAlgebra.Matrix.Realify
 public import Mathlib.Analysis.Matrix.Order
 import TauCeti.Data.Finset.Sum
@@ -21,6 +23,15 @@ of the original Hermitian quadratic form. Positivity is transported using Mathli
 For an arbitrary `𝕜`-matrix `A`, we also record that `A.realify` has twice the squared Frobenius
 norm (`Matrix.sum_sq_realify`) and the same Euclidean `ℓ²` operator norm
 (`Matrix.l2_opNorm_realify`) as `A`.
+
+After realification, the induced row-sum infinity norm of a rectangular matrix over an `RCLike`
+field is the largest row sum of absolute real and imaginary parts of the original matrix
+(`Matrix.linfty_opNNNorm_realify`, taken in `ℝ≥0` so that an empty row index type is covered, and
+its real-valued form `Matrix.linfty_opNorm_realify`). It therefore lies between the original norm
+and `√2` times that norm (`Matrix.linfty_opNorm_le_linfty_opNorm_realify`,
+`Matrix.linfty_opNorm_realify_le_sqrt_two_mul`, with the `ℝ≥0` counterparts
+`Matrix.linfty_opNNNorm_le_linfty_opNNNorm_realify` and
+`Matrix.linfty_opNNNorm_realify_le_sqrt_two_mul`).
 
 A square matrix and its realification have the same real spectrum (`Matrix.spectrum_realify`),
 since realification preserves and reflects invertibility. As realification is a continuous
@@ -252,5 +263,74 @@ theorem realify_sqrt (A : Matrix ι ι 𝕜) : (CFC.sqrt A).realify = CFC.sqrt A
   rw [CFC.sqrt_eq_rpow, CFC.sqrt_eq_rpow, realify_rpow]
 
 end FunctionalCalculus
+
+end Matrix
+
+namespace Matrix
+
+section LinftyRealify
+
+open scoped Matrix.Norms.Operator
+
+/-- The induced row-sum infinity norm of a realification, as the largest row sum of absolute real
+and imaginary parts of the original matrix. The supremum is taken in `ℝ≥0`, so the formula also
+covers an empty row index type, where both sides are `0`. -/
+theorem linfty_opNNNorm_realify
+    {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] (A : Matrix m n 𝕜) :
+    ‖A.realify‖₊ =
+      Finset.univ.sup fun i : m ↦ ∑ j, (‖RCLike.re (A i j)‖₊ + ‖RCLike.im (A i j)‖₊) := by
+  have hinl (i : m) : (∑ q, ‖A.realify (Sum.inl i) q‖₊) =
+      ∑ j, (‖RCLike.re (A i j)‖₊ + ‖RCLike.im (A i j)‖₊) := by
+    simp [Fintype.sum_sum_type, Finset.sum_add_distrib]
+  have hinr (i : m) : (∑ q, ‖A.realify (Sum.inr i) q‖₊) =
+      ∑ j, (‖RCLike.re (A i j)‖₊ + ‖RCLike.im (A i j)‖₊) := by
+    simp [Fintype.sum_sum_type, Finset.sum_add_distrib, add_comm]
+  rw [linfty_opNNNorm_def, ← Finset.univ_disjSum_univ, Finset.sup_disjSum]
+  simp only [hinl, hinr, sup_idem]
+
+/-- The induced row-sum infinity norm of a realification, in `ℝ`. -/
+theorem linfty_opNorm_realify
+    {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] (A : Matrix m n 𝕜) :
+    ‖A.realify‖ =
+      ↑(Finset.univ.sup fun i : m ↦ ∑ j, (‖RCLike.re (A i j)‖₊ + ‖RCLike.im (A i j)‖₊)) := by
+  rw [← coe_nnNorm, linfty_opNNNorm_realify]
+
+/-- The nonnegative row-sum operator norm does not decrease under realification. -/
+theorem linfty_opNNNorm_le_linfty_opNNNorm_realify
+    {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] (A : Matrix m n 𝕜) :
+    ‖A‖₊ ≤ ‖A.realify‖₊ := by
+  rw [linfty_opNNNorm_def, linfty_opNNNorm_realify]
+  refine Finset.sup_mono_fun fun i _ ↦ Finset.sum_le_sum fun j _ ↦ ?_
+  have := RCLike.norm_le_abs_re_add_abs_im (A i j)
+  simpa only [← NNReal.coe_le_coe, NNReal.coe_add, coe_nnNorm, Real.norm_eq_abs] using this
+
+/-- The induced row-sum infinity norm does not decrease under rectangular realification. -/
+theorem linfty_opNorm_le_linfty_opNorm_realify
+    {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] (A : Matrix m n 𝕜) :
+    ‖A‖ ≤ ‖A.realify‖ := by
+  exact_mod_cast linfty_opNNNorm_le_linfty_opNNNorm_realify A
+
+/-- Rectangular realification increases the nonnegative induced infinity norm by at most a factor
+of `√2`. -/
+theorem linfty_opNNNorm_realify_le_sqrt_two_mul
+    {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] (A : Matrix m n 𝕜) :
+    ‖A.realify‖₊ ≤ NNReal.sqrt 2 * ‖A‖₊ := by
+  rw [linfty_opNNNorm_realify, linfty_opNNNorm_def, NNReal.mul_finset_sup]
+  refine Finset.sup_mono_fun fun i _ ↦ ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun j _ ↦ ?_
+  have := RCLike.abs_re_add_abs_im_le_sqrt_two_mul_norm (A i j)
+  simpa only [← NNReal.coe_le_coe, NNReal.coe_add, NNReal.coe_mul, Real.coe_sqrt,
+    NNReal.coe_ofNat, coe_nnNorm, Real.norm_eq_abs] using this
+
+/-- Rectangular realification increases the induced infinity norm by at most a factor of `√2`:
+`‖A.realify‖ ≤ √2 * ‖A‖`. -/
+theorem linfty_opNorm_realify_le_sqrt_two_mul
+    {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] (A : Matrix m n 𝕜) :
+    ‖A.realify‖ ≤ Real.sqrt 2 * ‖A‖ := by
+  have := NNReal.coe_le_coe.mpr (linfty_opNNNorm_realify_le_sqrt_two_mul A)
+  simpa only [NNReal.coe_mul, Real.coe_sqrt, NNReal.coe_ofNat, coe_nnNorm] using this
+
+end LinftyRealify
 
 end Matrix
