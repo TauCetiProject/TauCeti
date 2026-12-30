@@ -9,13 +9,16 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Lift
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentLevel.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Weight
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Edge
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
 public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Data.Finset.Basic
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TameModulus
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 
 /-!
@@ -89,6 +92,8 @@ that neither `w` nor its conjugate is a level place
   `TauCeti.ThetaLift.DescentPair.levelChar_eq_one_of_mem_sphericalSubgroup`,
   `TauCeti.ThetaLift.DescentPair.levelGroup_le_integralOn`: at a place `w` of `liftPlaces`, the
   level contains `K_w`, the level character is trivial on `K_w`, and the level is integral.
+* `TauCeti.ThetaLift.DescentPair.charVAut_detNormOneIdele_eq_one`: `charVAut` is trivial on
+  determinants of integral points supported off the level places.
 * `TauCeti.ThetaLift.DescentPair.HasLiftHeckePolynomial.eq`: a nonzero form has the lift Hecke
   polynomial of at most one family `z(w)` indexed by `liftPlaces`, the split places `w` such that
   neither `w` nor its conjugate is a level place; there the Hecke polynomials are unique.
@@ -613,6 +618,36 @@ theorem charWAut_apply (D : WeilData Φ) (x : normOneIdeles E⁺ E) :
 theorem charVAut_apply (D : WeilData Φ) (x : normOneIdeles E⁺ E) :
     (O.charVAut D).val x = Circle.toUnits (O.charV D x) := by
   rw [charVAut, HeckeCharacter.circleNormOneAutomorphicCharacter_apply]
+
+/-- On an integral finite unitary matrix supported off the level places of `O`,
+`O.charVAut D` evaluates to `1` on the determinant. -/
+theorem charVAut_detNormOneIdele_eq_one (D : WeilData Φ)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {a : finiteAdelicUnitaryGroup E ι}
+    (ha : a ∈ integralAdelicUnitaryGroup E ι ⊓
+      finiteAdelicUnitaryGroup.supportedOn E ι (↑O.levelPlaces)ᶜ) :
+    (O.charVAut D).val (finiteAdelicUnitaryGroup.detNormOneIdele E a) = 1 := by
+  rw [O.charVAut_apply, Units.ext_iff, Circle.toUnits_apply, Units.val_mk0, Units.val_one,
+    O.charV_apply]
+  have hdet : normOneIdelesEquivKer E⁺ E (finiteAdelicUnitaryGroup.detNormOneIdele E a) =
+      finiteAdelicUnitaryGroup.detNormOne E ι (⟨a, ha.1⟩ : integralAdelicUnitaryGroup E ι) := by
+    ext1
+    rw [coe_normOneIdelesEquivKer_apply, finiteAdelicUnitaryGroup.coe_detNormOneIdele]
+  have hchar : O.character
+      (normOneIdelesEquivKer E⁺ E (finiteAdelicUnitaryGroup.detNormOneIdele E a)) = 1 := by
+    rw [hdet, O.hasWeightTamePart.apply_detNormOne ⟨a, ha.1⟩]
+    refine Finset.prod_eq_one fun v _ ↦ ?_
+    have hv : v.val ∉ (↑O.levelPlaces : Set (HeightOneSpectrum (𝓞 E)))ᶜ :=
+      Set.notMem_compl_iff.2 (Finset.mem_coe.2 (by rw [O.levelPlaces_def]; exact v.property))
+    rw [integralAdelicUnitaryGroup.residueProj_eq_one_of_mem_supportedOn (g := ⟨a, ha.1⟩) ha.2 hv,
+      map_one, map_one]
+  have hυ : D.υ.normOneRestriction (finiteAdelicUnitaryGroup.detNormOneIdele E a) = 1 := by
+    have h1 := D.isSplitting.normOneAutomorphicRestriction_detNormOne ha.1
+    rw [HeckeCharacter.normOneAutomorphicRestriction_apply] at h1
+    exact Circle.ext (by
+      rw [HeckeCharacter.coe_normOneRestriction_apply, finiteAdelicUnitaryGroup.coe_detNormOneIdele,
+        Circle.coe_one]
+      exact (congrArg Units.val h1).trans Units.val_one)
+  rw [hchar, hυ, one_pow, mul_one, Circle.coe_one]
 
 /-- The places at which the lift Hecke polynomials are read: the split places `w` such that
 neither `w` nor its conjugate is a level place. -/

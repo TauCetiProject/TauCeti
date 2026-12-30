@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.TranslateSeries
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Coefficient
 
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TameModulus
 import TauCeti.RepresentationTheory.AsAlgebraHom
 
 /-!
@@ -39,8 +38,6 @@ chain.
 
 * `TauCeti.OneSidedBound.AdmissibleData.rallisPlaces`: the places off the auxiliary places, the
   modulus of `ξ`, and their conjugates.
-* `TauCeti.OneSidedBound.AdmissibleData.rallisCharacter`: `(D.descentPair ξ W j).charV W`
-  packaged as an automorphic character of `U(1)`.
 * `TauCeti.OneSidedBound.AdmissibleData.rallisOperator`: the Rallis series operator `Ral_{j, ξ}` on
   the forms of principal level on `V`.
 * `TauCeti.OneSidedBound.AdmissibleData.rallisOnGood`: the restriction of `Ral_{j, ξ}` to the good
@@ -117,73 +114,32 @@ theorem rallisPlaces_union_preimage [IsCMField E] {m : ℕ}
 
 variable [IsCMField (P.hostField (22 * D.e))]
 
-/-- The character `(D.descentPair ξ W j).charV W` of the target space `V_j` of the `j`-th descent
-pair, packaged as an automorphic character of `U(1)`. -/
-def rallisCharacter {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
-    (W : WeilData (P.hostCMType (22 * D.e))) (j : ℕ) :
-    normOneAutomorphicCharacters E :=
-  circleNormOneAutomorphicCharacter ((D.descentPair ξ W j).charV W) fun y hy ↦ by
-    rw [ThetaLift.DescentPair.charV_apply,
-      (D.descentPair ξ W j).apply_principal (normOneIdelesEquivKer (maximalRealSubfield E) E y)
-        (by rwa [coe_normOneIdelesEquivKer_apply]),
-      W.υ.normOneRestriction_apply_of_mem_principalSubgroup y hy, one_pow, mul_one]
+/-- Every place in `D.rallisPlaces ξ` avoids the level places of `D.descentPair ξ W j`. -/
+theorem rallisPlaces_subset_compl_levelPlaces {m : ℕ}
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) (W : WeilData (P.hostCMType (22 * D.e))) (j : ℕ) :
+    D.rallisPlaces ξ ⊆
+      (↑(D.descentPair ξ W j).levelPlaces : Set (HeightOneSpectrum (𝓞 E)))ᶜ := by
+  intro v hv hmem
+  rw [rallisPlaces_def, Set.mem_compl_iff] at hv
+  rw [Finset.mem_coe, ThetaLift.DescentPair.mem_levelPlaces, descentPair_chosen,
+    descentPair_twist] at hmem
+  exact hv (Or.inl hmem)
 
-/-- The value of `D.rallisCharacter` is that of `(D.descentPair ξ W j).charV W`. -/
-@[simp]
-theorem rallisCharacter_apply {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
-    (W : WeilData (P.hostCMType (22 * D.e))) (j : ℕ)
-    (y : normOneIdeles (maximalRealSubfield E) E) :
-    ((D.rallisCharacter ξ W j).val y : ℂ) = ((D.descentPair ξ W j).charV W y : ℂ) := by
-  simp only [rallisCharacter, coe_circleNormOneAutomorphicCharacter_apply]
-
-/-- On an integral finite unitary matrix supported on `D.rallisPlaces ξ`, `D.rallisCharacter`
-evaluates to `1` on the determinant. -/
-theorem rallisCharacter_detNormOneIdele_eq_one {m : ℕ}
-    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) (W : WeilData (P.hostCMType (22 * D.e))) (j : ℕ)
-    {ι : Type*} [Fintype ι] [DecidableEq ι] {a : finiteAdelicUnitaryGroup E ι}
-    (ha : a ∈ integralAdelicUnitaryGroup E ι ⊓
-      finiteAdelicUnitaryGroup.supportedOn E ι
-        (D.rallisPlaces ξ ∪ conjPlace ⁻¹' D.rallisPlaces ξ)) :
-    (D.rallisCharacter ξ W j).val (finiteAdelicUnitaryGroup.detNormOneIdele E a) = 1 := by
-  rw [Units.ext_iff, Units.val_one, rallisCharacter_apply, ThetaLift.DescentPair.charV_apply]
-  have hdet : normOneIdelesEquivKer (maximalRealSubfield E) E
-      (finiteAdelicUnitaryGroup.detNormOneIdele E a) =
-      finiteAdelicUnitaryGroup.detNormOne E ι (⟨a, ha.1⟩ : integralAdelicUnitaryGroup E ι) := by
-    ext1
-    rw [coe_normOneIdelesEquivKer_apply, finiteAdelicUnitaryGroup.coe_detNormOneIdele]
-  have hchar : (D.descentPair ξ W j).character
-      (normOneIdelesEquivKer (maximalRealSubfield E) E
-        (finiteAdelicUnitaryGroup.detNormOneIdele E a)) = 1 := by
-    rw [hdet, (D.descentPair ξ W j).hasWeightTamePart.apply_detNormOne ⟨a, ha.1⟩]
-    refine Finset.prod_eq_one fun v _ ↦ ?_
-    have hv : v.val ∉ D.rallisPlaces ξ ∪ conjPlace ⁻¹' D.rallisPlaces ξ := by
-      rw [D.rallisPlaces_union_preimage ξ, rallisPlaces_def, Set.mem_compl_iff, not_not]
-      exact Or.inl (Finset.mem_disjUnion.mp v.property)
-    rw [integralAdelicUnitaryGroup.residueProj_eq_one_of_mem_supportedOn (g := ⟨a, ha.1⟩) ha.2 hv,
-      map_one, map_one]
-  have hυ : W.υ.normOneRestriction (finiteAdelicUnitaryGroup.detNormOneIdele E a) = 1 := by
-    have h1 := W.isSplitting.normOneAutomorphicRestriction_detNormOne ha.1
-    rw [HeckeCharacter.normOneAutomorphicRestriction_apply] at h1
-    exact Circle.ext (by
-      rw [HeckeCharacter.coe_normOneRestriction_apply, finiteAdelicUnitaryGroup.coe_detNormOneIdele,
-        Circle.coe_one]
-      exact (congrArg Units.val h1).trans Units.val_one)
-  rw [hchar, hυ, one_pow, mul_one, Circle.coe_one]
-
-/-- The moduli of the vacuum coefficients for `D.rallisCharacter` are summable over the cosets of
-`integralOn (D.rallisPlaces ξ)` whenever `2 |ι| < r + t`. -/
-theorem summable_norm_vacuumCoeff_rallisCharacter {m : ℕ}
+/-- The moduli of the vacuum coefficients for `(D.descentPair ξ W j).charVAut W` are
+summable over the cosets of `integralOn (D.rallisPlaces ξ)` whenever `2 |ι| < r + t`. -/
+theorem summable_norm_vacuumCoeff_charVAut {m : ℕ}
     (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) (W : WeilData (P.hostCMType (22 * D.e))) (j : ℕ)
     {ι : Type*} [Fintype ι] [DecidableEq ι]
     (hι : 2 * Fintype.card ι < 3 ^ D.e' + 5 * 3 ^ D.e') :
     Summable fun q : finiteAdelicUnitaryGroup E ι ⧸
         finiteAdelicUnitaryGroup.integralOn E ι (D.rallisPlaces ξ) ↦
-      ‖W.vacuumCoeff (3 ^ D.e' + 5 * 3 ^ D.e') (D.rallisCharacter ξ W j)
+      ‖W.vacuumCoeff (3 ^ D.e' + 5 * 3 ^ D.e') ((D.descentPair ξ W j).charVAut W)
         (finiteAdelicUnitaryGroup.cosetRep q)‖ := by
   obtain ⟨ω, i, hω, hi⟩ := P.exists_roots_three_four (22 * D.e)
   exact (finiteAdelicUnitaryGroup.summable_vacuumCoeffNorm_cosetRep hω hi
     (by rwa [Nat.card_eq_fintype_card]) (D.rallisPlaces ξ)).congr fun q ↦
-      (W.norm_vacuumCoeff (3 ^ D.e' + 5 * 3 ^ D.e') (D.rallisCharacter ξ W j) _).symm
+      (W.norm_vacuumCoeff (3 ^ D.e' + 5 * 3 ^ D.e')
+        ((D.descentPair ξ W j).charVAut W) _).symm
 
 /-- The principal level at the auxiliary places contains the integral points supported on
 `D.rallisPlaces ξ`. -/
@@ -228,11 +184,17 @@ def rallisOperator :
     Module.End ℂ (V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)) :=
   (V.principalFormsEquiv μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)).symm.conj <|
     V.rallisSeriesEnd
-      (D.summable_norm_vacuumCoeff_rallisCharacter ξ W j hι)
+      (D.summable_norm_vacuumCoeff_charVAut ξ W j hι)
       (fun _ ha _ _ ↦ W.vacuumCoeff_mul_left_of_mem _ _ ha.1
-        (D.rallisCharacter_detNormOneIdele_eq_one ξ W j ha))
+        ((D.descentPair ξ W j).charVAut_detNormOneIdele_eq_one W
+          ⟨ha.1, finiteAdelicUnitaryGroup.supportedOn_mono
+            ((D.rallisPlaces_union_preimage ξ).trans_subset
+              (D.rallisPlaces_subset_compl_levelPlaces ξ W j)) ha.2⟩))
       (fun _ _ _ ha ↦ W.vacuumCoeff_mul_right_of_mem _ _ ha.1
-        (D.rallisCharacter_detNormOneIdele_eq_one ξ W j ha))
+        ((D.descentPair ξ W j).charVAut_detNormOneIdele_eq_one W
+          ⟨ha.1, finiteAdelicUnitaryGroup.supportedOn_mono
+            ((D.rallisPlaces_union_preimage ξ).trans_subset
+              (D.rallisPlaces_subset_compl_levelPlaces ξ W j)) ha.2⟩))
       μ e (residueLevel E ι (fun w : D.auxiliaryPrimePlaces ↦ w.val) ⊥)
       (D.inf_supportedOn_rallisPlaces_le_principalLevel ξ ι)
       (D.principalLevel_le_integralOn_rallisPlaces ξ ι)
@@ -244,7 +206,7 @@ theorem coe_rallisOperator_apply
     ⇑((D.rallisOperator ξ W V μ e j hι y : (V.formsOfType μ e).toSubmodule) :
         V.BoundedAutomorphicFunction) =
       finiteAdelicUnitaryGroup.rallisSeries
-        (W.vacuumCoeff (3 ^ D.e' + 5 * 3 ^ D.e') (D.rallisCharacter ξ W j))
+        (W.vacuumCoeff (3 ^ D.e' + 5 * 3 ^ D.e') ((D.descentPair ξ W j).charVAut W))
         (D.rallisPlaces ξ)
         ((y : (V.formsOfType μ e).toSubmodule) : V.BoundedAutomorphicFunction) := by
   dsimp only [rallisOperator, LinearEquiv.symm_conj_apply, LinearMap.comp_apply,
@@ -262,7 +224,7 @@ theorem hasSum_petersson_rallisOperator
     (y : V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)) :
     HasSum (fun q : finiteAdelicUnitaryGroup E ι ⧸
           finiteAdelicUnitaryGroup.integralOn E ι (D.rallisPlaces ξ) ↦
-        W.vacuumCoeff (3 ^ D.e' + 5 * 3 ^ D.e') (D.rallisCharacter ξ W j)
+        W.vacuumCoeff (3 ^ D.e' + 5 * 3 ^ D.e') ((D.descentPair ξ W j).charVAut W)
             (finiteAdelicUnitaryGroup.cosetRep q) *
           adelicUnitaryGroup.petersson ν f fun g ↦
             ((y : (V.formsOfType μ e).toSubmodule) : V.BoundedAutomorphicFunction)
@@ -272,7 +234,7 @@ theorem hasSum_petersson_rallisOperator
           V.BoundedAutomorphicFunction)) := by
   rw [D.coe_rallisOperator_apply]
   simpa only [mul_one] using finiteAdelicUnitaryGroup.hasSum_petersson_rallisSeries
-    (D.summable_norm_vacuumCoeff_rallisCharacter ξ W j hι)
+    (D.summable_norm_vacuumCoeff_charVAut ξ W j hι)
     ((y : (V.formsOfType μ e).toSubmodule) : V.BoundedAutomorphicFunction).val.norm_coe_le_norm
     ((y : (V.formsOfType μ e).toSubmodule) : V.BoundedAutomorphicFunction).continuous.measurable
     hf (1 : adelicUnitaryGroup E s)
@@ -316,9 +278,15 @@ theorem commute_rallisOperator_principalRep
   rw [hlhs]
   exact finiteAdelicUnitaryGroup.rallisSeries_mul_ofFinite_comm
     (fun _ ha _ _ ↦ W.vacuumCoeff_mul_left_of_mem _ _ ha.1
-      (D.rallisCharacter_detNormOneIdele_eq_one ξ W j ha))
+      ((D.descentPair ξ W j).charVAut_detNormOneIdele_eq_one W
+        ⟨ha.1, finiteAdelicUnitaryGroup.supportedOn_mono
+          ((D.rallisPlaces_union_preimage ξ).trans_subset
+            (D.rallisPlaces_subset_compl_levelPlaces ξ W j)) ha.2⟩))
     (fun _ _ _ ha ↦ W.vacuumCoeff_mul_right_of_mem _ _ ha.1
-      (D.rallisCharacter_detNormOneIdele_eq_one ξ W j ha))
+      ((D.descentPair ξ W j).charVAut_detNormOneIdele_eq_one W
+        ⟨ha.1, finiteAdelicUnitaryGroup.supportedOn_mono
+          ((D.rallisPlaces_union_preimage ξ).trans_subset
+            (D.rallisPlaces_subset_compl_levelPlaces ξ W j)) ha.2⟩))
     hy_fix (finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn _ k.property) x
 
 /-- `D.rallisOperator` preserves the good forms `D.goodForms V μ e T`. -/
