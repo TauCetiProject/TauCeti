@@ -21,6 +21,8 @@ source differential row. The DG Leibniz rule extends this generator equation to 
 on the entire free left module. No finiteness assumption on either generator set is needed. In
 the same way the rows pull solutions of the cocycle equation in a DG left module back along the
 cocycle (`TauCeti.RowFiniteContinuationCocycle.linearCombination_linearCombination_ν`).
+A composite of chain maps of degree zero from one free module to another through a DG left module
+gives a continuation cocycle (`TauCeti.RowFiniteContinuationCocycle.ofLinearMap`).
 
 Composition substitutes finite rows into finite rows, so it again has finite rows. A map of
 generators preserving the indices and the rows gives the continuation cocycle sending each
@@ -53,7 +55,7 @@ open DirectSum MulOpposite
 
 namespace TauCeti
 
-universe uR uA uM uP uQ uS uT
+universe uR uA uM uN uP uQ uS uT
 
 variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
   {𝒜 : ℤ → Submodule R A} [GradedAlgebra 𝒜] {d : A →ₗ[R] A}
@@ -126,6 +128,35 @@ theorem ofTotalGrading_ν (g : P → Q →₀ A)
       rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) mQ.m (g x)) :
     (ofTotalGrading g hg hgd).ν = g :=
   (rfl)
+
+section OfLinearMap
+
+variable {N : Type uN} [AddCommGroup N] [Module R N] [Module A N] {𝒩 : ℤ → Submodule R N}
+  {dN : N →ₗ[R] N}
+
+/-- **The continuation cocycle of a composite `K_{mP} → N → K_{mQ}`.** The first map is the
+`A`-linear extension of `ε : P → N` and the second is an `A`-linear map `s`, and both are chain maps
+of degree zero. The rows of the cocycle are `s (ε x)`. -/
+def ofLinearMap (s : N →ₗ[A] Q →₀ A)
+    (hs : LinearMap.IsHomogeneous s 𝒩 (rowFiniteTotalGrading 𝒜 indQ) 0)
+    (hsd : ∀ y, rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) mQ.m (s y) = s (dN y))
+    (ε : P → N) (hε : ∀ x, ε x ∈ 𝒩 (-indP x))
+    (hεd : ∀ x, Finsupp.linearCombination A ε (mP.m x) = dN (ε x)) :
+    RowFiniteContinuationCocycle mP mQ :=
+  .ofTotalGrading (s ∘ ε)
+    (fun x ↦ by simpa only [add_zero, Function.comp_apply] using hs.map_mem (hε x)) fun x ↦ by
+      rw [Function.comp_apply, hsd, ← hεd, Finsupp.apply_linearCombination]
+
+@[simp]
+theorem ofLinearMap_ν (s : N →ₗ[A] Q →₀ A)
+    (hs : LinearMap.IsHomogeneous s 𝒩 (rowFiniteTotalGrading 𝒜 indQ) 0)
+    (hsd : ∀ y, rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) mQ.m (s y) = s (dN y))
+    (ε : P → N) (hε : ∀ x, ε x ∈ 𝒩 (-indP x))
+    (hεd : ∀ x, Finsupp.linearCombination A ε (mP.m x) = dN (ε x)) :
+    (ofLinearMap s hs hsd ε hε hεd).ν = s ∘ ε :=
+  ofTotalGrading_ν _ _ _
+
+end OfLinearMap
 
 variable (ν : RowFiniteContinuationCocycle mP mQ)
 
