@@ -74,7 +74,7 @@ theorem isSemiprimaryRing_of_forall_hasDivisionStandardEnds
 
 /-- A ring is left hereditary if every linear order on the fixed simple labels
 makes it quasihereditary. -/
-theorem globalDimension_le_one_of_forall_linearOrder
+theorem globalDimension_le_one_of_forall_isQuasihereditary
     (h : ∀ (_ : LinearOrder I), IsQuasihereditary D) : globalDimension.{u} R ≤ 1 := by
   classical
   have := isSemiprimaryRing_of_forall_hasDivisionStandardEnds D
@@ -110,9 +110,10 @@ theorem globalDimension_le_one_of_forall_linearOrder
 
 /-- The hereditary conclusion also follows if every adapted partial order on
 the fixed simple labels makes the ring quasihereditary. -/
-theorem globalDimension_le_one_of_forall_isAdapted
+theorem globalDimension_le_one_of_forall_isAdapted_imp_isQuasihereditary
     (h : ∀ (_ : PartialOrder I), IsAdapted D → IsQuasihereditary D) :
     globalDimension.{u} R ≤ 1 :=
-  globalDimension_le_one_of_forall_linearOrder D fun o ↦ h o.toPartialOrder (isAdapted_of_total D)
+  globalDimension_le_one_of_forall_isQuasihereditary D fun o ↦
+    h o.toPartialOrder (isAdapted_of_total D)
 
 end TauCeti.StratifiedAlgebras
