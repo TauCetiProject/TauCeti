@@ -27,7 +27,9 @@ logarithmic growth linearly with arbitrarily small slope `η`. Against a power i
 Mathlib's `log x ≤ x ^ ε / ε` gives `ε log x · x ^ (-ε) ≤ 1` for `x ≥ 0` and every real `ε`
 (`Real.mul_log_mul_rpow_neg_le_one`), which turns a bound `≫ 1 / log q` into the power form
 `≫ ε q ^ (-ε)` with a constant independent of `ε`. Conversely, `e < 3` yields
-`1 < log x` for every `x ≥ 3` (`Real.one_lt_log_of_three_le`). From `e² < (3 / 2) ^ 5`
+`1 < log x` for every `x ≥ 3` (`Real.one_lt_log_of_three_le`), and `1 ≤ log (e N / s)` for
+`0 < s ≤ N` (`Real.one_le_log_exp_one_mul_div`), the logarithmic factor of sparse-recovery
+sample sizes. From `e² < (3 / 2) ^ 5`
 (Mathlib's `Real.exp_one_lt_d9`) one obtains `log (3 / 2) > 2 / 5`
 (`Real.two_fifths_lt_log_three_halves`), which locates the zero of the unoffset logarithmic
 integral below `3 / 2`.
@@ -84,6 +86,7 @@ polynomial rate `x² / 2 - x³ / 3`.
 
 * `Real.log_two_le_one`: `log 2 ≤ 1`.
 * `Real.one_lt_log_of_three_le`: `1 < log x` for `3 ≤ x`.
+* `Real.one_le_log_exp_one_mul_div`: `1 ≤ log (e N / s)` for `0 < s ≤ N`.
 * `Real.log_four_le_two`: `log 4 ≤ 2`.
 * `Real.two_fifths_lt_log_three_halves`: `2 / 5 < log (3 / 2)`.
 * `Real.log_div_self_le_half`: `log x / x ≤ 1 / 2` for every nonnegative real `x`.
@@ -97,12 +100,16 @@ polynomial rate `x² / 2 - x³ / 3`.
 * `TauCeti.lt_three_mul_logb_twelve_ten` and `TauCeti.three_mul_logb_twelve_ten_lt`:
   `2.77 < 3 log₁₂ 10 < 2.78`.
 * `Real.abs_log_le_two_mul_one_sub`: `|log x| ≤ 2 (1 - x)` for `1 / 2 ≤ x ≤ 1`.
+* `Real.abs_log_le_inv_mul_rpow_add_rpow`: `|log x| ≤ δ⁻¹ (x ^ (-δ) + x ^ δ)` for `x ≥ 0` and
+  `δ > 0`.
 * `Real.min_neg_log_one_le_two_mul_one_sub`: `min (-log x) 1 ≤ 2 (1 - x)` for `x ≤ 1`.
 * `Real.neg_log_le_sqrt_two_div`: `-log x ≤ sqrt (2 / x)` for every nonnegative real `x`.
 * `Real.posLog_le_sqrt_two_mul_abs`: `posLog x ≤ sqrt (2 * |x|)` for every real `x`.
 * `Real.sq_log_mul_exp_one_le_sixteen_mul_sqrt`: `(log x · e)² ≤ 16 √x` for `x ≥ 1`.
 * `Real.mul_log_natCast_div_le_log_of_pow_le_mul_pow`: a logarithmic bound from a
   cross-multiplied comparison of natural powers.
+* `Real.log_natCast_le_three_mul_log_div_two`: `log n ≤ 3 log ⌊n / 2⌋` for a natural number
+  `n ≥ 4`.
 * `TauCeti.pow_le_one_add_two_mul_of_log_le`: `z^n ≤ 1 + 2 ε` when `log z ≤ L`, `n L ≤ ε` and
   `0 ≤ ε ≤ 1 / 2`.
 * `Real.log_sub_one_div_le_log`: `log a - 1 / m ≤ log m` for `0 ≤ m` and `0 ≤ a ≤ m + 1`.
@@ -130,6 +137,13 @@ theorem log_two_le_one : log 2 ≤ 1 :=
 /-- For `x ≥ 3`, `1 < log x`. -/
 theorem one_lt_log_of_three_le {x : ℝ} (hx : 3 ≤ x) : 1 < log x :=
   (lt_log_iff_exp_lt (by linarith)).mpr (exp_one_lt_three.trans_le hx)
+
+/-- For `0 < s ≤ N`, `1 ≤ log (e N / s)`. -/
+theorem one_le_log_exp_one_mul_div {s N : ℝ} (hs : 0 < s) (hsN : s ≤ N) :
+    1 ≤ log (exp 1 * N / s) := by
+  have hN := hs.trans_le hsN
+  rw [le_log_iff_exp_le (by positivity), mul_div_assoc]
+  exact le_mul_of_one_le_right (exp_pos 1).le ((one_le_div hs).2 hsN)
 
 /-- The natural logarithm of `4` is at most `2`. -/
 theorem log_four_le_two : log 4 ≤ 2 := by
@@ -216,6 +230,18 @@ theorem abs_log_le_two_mul_one_sub {x : ℝ} (hx : 1 / 2 ≤ x) (hx₁ : x ≤ 1
   rw [abs_of_nonpos (log_nonpos hx₀.le hx₁)]
   nlinarith
 
+/-- Two-sided power bound for the logarithm: `|log x| ≤ δ⁻¹ (x ^ (-δ) + x ^ δ)` for `x ≥ 0` and
+`δ > 0`. -/
+theorem abs_log_le_inv_mul_rpow_add_rpow {x δ : ℝ} (hx : 0 ≤ x) (hδ : 0 < δ) :
+    |log x| ≤ δ⁻¹ * (x ^ (-δ) + x ^ δ) := by
+  have h₁ := log_le_rpow_div hx hδ
+  have h₂ := neg_rpow_div_le_log hx hδ
+  have h₃ : 0 ≤ x ^ (-δ) / δ := by positivity
+  have h₄ : 0 ≤ x ^ δ / δ := by positivity
+  rw [neg_div] at h₂
+  rw [← div_eq_inv_mul, add_div, abs_le]
+  constructor <;> linarith
+
 /-- For every `x ≤ 1`, the truncation of `-log x` at height one is controlled by the distance
 to `1`: `min (-log x) 1 ≤ 2 (1 - x)`. For `x ≤ 0` the right side is at least `2`. -/
 theorem min_neg_log_one_le_two_mul_one_sub {x : ℝ} (hx₁ : x ≤ 1) :
@@ -280,6 +306,18 @@ theorem sq_log_mul_exp_one_le_sixteen_mul_sqrt {x : ℝ} (hx : 1 ≤ x) :
     (exp_one_mul_le_exp (x := log x / 4)) 2
   rw [hsqrt]
   nlinarith
+
+/-- For a natural number `n ≥ 4`, halving `n` keeps at least a third of its logarithm:
+`log n ≤ 3 log ⌊n / 2⌋`. This fails for `n = 2` and `n = 3`, where the right side is `0`. -/
+theorem log_natCast_le_three_mul_log_div_two {n : ℕ} (hn : 4 ≤ n) :
+    log n ≤ 3 * log (n / 2 : ℕ) := by
+  have hm : 2 ≤ n / 2 := by omega
+  have h : n ≤ (n / 2) ^ 3 := by
+    have : n ≤ 2 * (n / 2) + 1 := by omega
+    nlinarith [Nat.mul_le_mul hm hm]
+  calc log n ≤ log (((n / 2 : ℕ) : ℝ) ^ 3) :=
+        log_le_log (by positivity) (mod_cast h)
+    _ = 3 * log (n / 2 : ℕ) := by simp [log_pow]
 
 /-- An upper bound on a power of a ratio of natural numbers gives a logarithmic bound
 with any nonnegative coefficient at most the exponent, including when the ratio is zero. -/

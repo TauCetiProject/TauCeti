@@ -44,7 +44,7 @@ category of `C` itself.
   `isConflationExact_equivalenceOfIsFrobenius_inverse`: the equivalence and its inverse preserve
   conflations.
 * `CategoryTheory.GorensteinProjective.stableEquivalenceOfIsFrobenius_isTriangulated`: the stable
-  equivalence is a triangle equivalence for Happel's triangulations.
+  equivalence is a triangle equivalence for the triangulations of the two stable categories.
 
 ## References
 
@@ -152,7 +152,7 @@ instance : (stableEquivalenceOfIsFrobenius hE).functor.Additive := by
   rw [StableConflationExact.stableEquivalence_functor, StableConflationExact.stableFunctor_eq_map]
   infer_instance
 
-/-- The stable equivalence `stableEquivalenceOfIsFrobenius` is a triangle equivalence for Happel's
+/-- The stable equivalence `stableEquivalenceOfIsFrobenius` is a triangle equivalence for the
 triangulations of the two stable categories. -/
 theorem stableEquivalenceOfIsFrobenius_isTriangulated :
     letI := (hG).stableHasShift

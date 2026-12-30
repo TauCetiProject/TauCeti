@@ -76,7 +76,7 @@ theorem asdimLE_one (h : FourPointCondition X) : AsdimLE X 1 := by
   rcases isEmpty_or_nonempty X with hX | hX
   · exact asdim_le_iff.1 (by simp)
   obtain ⟨o⟩ := hX
-  have hℝ : AsdimLE ℝ 1 := asdim_le_iff.1 (by simp)
+  have hℝ : AsdimLE ℝ 1 := asdim_le_iff.1 (by simp [asdim_real])
   refine asdimLE_iff.2 fun r ↦ ?_
   obtain ⟨s, hcov, hs⟩ := asdimLE_iff.1 hℝ r
   exact ⟨fun i ↦ dist o ⁻¹' s i, by rw [← preimage_iUnion, hcov, preimage_univ],

@@ -84,8 +84,7 @@ theorem posPart_flip : flip⁺ = averagingProjection := by
 /-- A real diagonal matrix is positive exactly when its two entries are nonnegative. -/
 @[simp]
 theorem diagonal_nonneg_iff (s t : ℝ) : 0 ≤ diagonal s t ↔ 0 ≤ s ∧ 0 ≤ t := by
-  simp [diagonal, CStarMatrix.nonneg_iff_posSemidef, Matrix.posSemidef_diagonal_iff,
-    Fin.forall_fin_two]
+  simp [diagonal, Fin.forall_fin_two]
 
 /-- Squaring a diagonal matrix squares its entries. -/
 @[simp]

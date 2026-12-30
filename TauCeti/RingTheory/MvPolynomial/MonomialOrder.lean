@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import Mathlib.RingTheory.MvPolynomial.MonomialOrder
 public import TauCeti.Algebra.MvPolynomial.Variables
 public import TauCeti.Data.Finsupp.MonomialOrder.Refinement
+public import TauCeti.Data.Finsupp.Weight
+import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.Algebra.Polynomial.Coeff.ToMvPolynomial
 import TauCeti.Data.Finsupp.MonomialOrder.Basic
 
@@ -623,6 +625,36 @@ theorem degree_weightRefinement_zero (f : MvPolynomial σ R) :
     simp [Finsupp.weight_apply])
 
 end WeightRefinement
+
+open Finsupp in
+/-- For a weighted homogeneous polynomial, the leading term for the order refined by the weight
+away from `i` has the smallest exponent of `i`, provided the original weight of `i` is nonzero. -/
+theorem degree_weightRefinement_update_zero_apply_le_of_mem_support [CommSemiring R] [DecidableEq σ]
+    (w : σ → ℕ) (i : σ) (hwi : w i ≠ 0)
+    {f : MvPolynomial σ R} {d : ℕ} (hf : f.IsWeightedHomogeneous w d)
+    {u : σ →₀ ℕ} (hu : u ∈ f.support) :
+    ((m.weightRefinement (Function.update w i 0)).degree f) i ≤ u i := by
+  let n := m.weightRefinement (Function.update w i 0)
+  have hfu := hf (MvPolynomial.mem_support_iff.1 hu)
+  have hf0 : f ≠ 0 := by rintro rfl; simp at hu
+  have hfd := hf (MvPolynomial.mem_support_iff.1 (n.degree_mem_support hf0))
+  have hw := m.weight_le_of_weightRefinement_le (Function.update w i 0) (n.le_degree hu)
+  have hwu := weight_update_zero_add_smul w i u
+  have hwd := weight_update_zero_add_smul w i (n.degree f)
+  rw [Nat.nsmul_eq_mul, hfu] at hwu
+  rw [Nat.nsmul_eq_mul, hfd] at hwd
+  have hmul : (n.degree f) i * w i ≤ u i * w i := by omega
+  exact le_of_mul_le_mul_right hmul (Nat.pos_of_ne_zero hwi)
+
+/-- If the leading term for the order refined by the weight away from `i` contains `X i`, then
+the weighted homogeneous polynomial itself is divisible by `X i` when its original weight at
+`i` is nonzero. -/
+theorem X_dvd_of_degree_weightRefinement_update_zero_apply_ne_zero [CommSemiring R] [DecidableEq σ]
+    (w : σ → ℕ) (i : σ) (hwi : w i ≠ 0)
+    {f : MvPolynomial σ R} {d : ℕ} (hf : f.IsWeightedHomogeneous w d)
+    (hpos : ((m.weightRefinement (Function.update w i 0)).degree f) i ≠ 0) : X i ∣ f :=
+  X_dvd_iff.2 fun _ hv ↦ ((Nat.pos_of_ne_zero hpos).trans_le
+    (m.degree_weightRefinement_update_zero_apply_le_of_mem_support w i hwi hf hv)).ne'
 
 section Relation
 

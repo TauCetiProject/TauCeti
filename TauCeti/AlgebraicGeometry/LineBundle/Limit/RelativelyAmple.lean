@@ -40,11 +40,13 @@ relative ampleness of a pulled-back class is read on whichever pullback square i
   `Fⱼ ×_{Fᵢ} X`, being affine over `X`. Relative ampleness over the affine schemes `lim F` and `Fⱼ`
   is ampleness, and the base change `j ↦ Fⱼ ×_{Fᵢ} X` of the diagram has limit `lim F ×_{Fᵢ} X`
   (`CategoryTheory.Limits.IsLimit.pullbackOver`), so the absolute statement applies.
-* For a general quasi-compact stage, cover `Fᵢ` by finitely many affine opens `U`. The preimages
-  of `U` in the stages form a diagram of affine schemes with limit the preimage of `U` in the limit
-  (Mathlib's `AlgebraicGeometry.opensDiagram` and `AlgebraicGeometry.isLimitOpensCone`), to which
-  the affine case applies, and relative ampleness is local on the base
-  (`TauCeti.AlgebraicGeometry.LineBundleClass.isRelativelyAmple_iff_of_iSup_eq_top`).
+* For a general quasi-compact stage, relative ampleness is local on the base
+  (`TauCeti.AlgebraicGeometry.LineBundleClass.isRelativelyAmple_iff_of_iSup_eq_top`), so it is
+  enough to treat the preimages of an affine open `U` of `Fᵢ`
+  (`TauCeti.AlgebraicGeometry.exists_map_of_forall_isAffineOpen`). The preimages of `U` in the
+  stages form a diagram of affine schemes with limit the preimage of `U` in the limit (Mathlib's
+  `AlgebraicGeometry.opensDiagram` and `AlgebraicGeometry.isLimitOpensCone`), to which the affine
+  case applies.
 
 ## Main results
 
@@ -142,14 +144,13 @@ private theorem exists_isRelativelyAmple_of_isAffineOpen (hc : IsLimit c) {i : I
   let s : (opensDiagram F i U).obj e₀ ⟶ F.obj i := (F.map e₀.hom ⁻¹ᵁ U).ι ≫ F.map e₀.hom
   let W := c.π.app i ⁻¹ᵁ U
   let Q := pullback.snd p (c.π.app i)
-  have hW : (opensCone F c i U).π.app e₀ ≫ s = W.ι ≫ c.π.app i :=
-    (Scheme.Hom.resLE_comp_ι_assoc _ _ _).trans (congrArg _ (c.w _))
+  have hW : (opensCone F c i U).π.app e₀ ≫ s = W.ι ≫ c.π.app i := opensCone_π_app_ι_map U e₀
   have hsq : IsPullback ((Q ⁻¹ᵁ W).ι ≫ pullback.fst p (c.π.app i)) (Q ∣_ W) p (W.ι ≫ c.π.app i) :=
     (isPullback_morphismRestrict Q W).flip.paste_horiz (IsPullback.of_hasPullback _ _)
   obtain ⟨j, f, hj⟩ := exists_isRelativelyAmple_of_isAffine (isLimitOpensCone F c hc i U) p s hW
     hsq (by rw [← LineBundleClass.pullback_comp]; exact ha.morphismRestrict W)
   have hf : (opensDiagram F i U).map f ≫ s = (F.map j.hom ⁻¹ᵁ U).ι ≫ F.map j.hom :=
-    (Scheme.Hom.resLE_comp_ι_assoc _ _ _).trans (congrArg _ (by rw [← F.map_comp, Over.w f]))
+    opensDiagram_map_ι_map U f
   exact ⟨j.left, j.hom, hj hf⟩
 
 /-- **Relative ampleness descends to a finite stage of a limit.** Let `F` be a cofiltered diagram
@@ -164,40 +165,23 @@ theorem exists_isRelativelyAmple_pullback (hc : IsLimit c) {i : I} [CompactSpace
     ∃ (j : I) (f : j ⟶ i),
       (LineBundleClass.pullback (pullback.fst p (F.map f)) a).IsRelativelyAmple
         (pullback.snd p (F.map f)) := by
-  -- Finitely many affine opens `U x` cover the quasi-compact stage `Fᵢ`.
-  have hnb (x : F.obj i) : ∃ U : (F.obj i).Opens, IsAffineOpen U ∧ x ∈ U := by
-    obtain ⟨U, hU, hx, -⟩ :=
-      TopologicalSpace.Opens.isBasis_iff_nbhd.mp (F.obj i).isBasis_affineOpens
-        (TopologicalSpace.Opens.mem_top x)
-    exact ⟨U, hU, hx⟩
-  choose U hU hxU using hnb
-  obtain ⟨σ, hσ⟩ := CompactSpace.elim_nhds_subcover (fun x ↦ (U x : Set (F.obj i)))
-    fun x ↦ (U x).isOpen.mem_nhds (hxU x)
-  -- Over each `U x` the class is relatively ample at some stage; pass to a common stage `k`.
-  choose j f hf using fun x : σ ↦ exists_isRelativelyAmple_of_isAffineOpen hc p ha (hU x.val)
-  obtain ⟨k, t, g, hg⟩ := IsCofiltered.wideCospan f
-  refine ⟨k, t, (LineBundleClass.isRelativelyAmple_iff_of_iSup_eq_top
-    (fun x : σ ↦ F.map t ⁻¹ᵁ U x.val) (top_unique fun y _ ↦ ?_)).mpr fun x ↦ ?_⟩
-  · obtain ⟨x, hx, hy⟩ := Set.mem_iUnion₂.mp (hσ.ge (Set.mem_univ (F.map t y)))
-    exact TopologicalSpace.Opens.mem_iSup.mpr ⟨⟨x, hx⟩, hy⟩
-  -- The preimage of `U x` in `F k` maps to its preimage in `F (j x)`, over `F.map (g x)`.
-  let Q := pullback.snd p (F.map t)
-  let V := F.map t ⁻¹ᵁ U x.val
-  let Q' := pullback.snd p (F.map (f x))
-  let V' := F.map (f x) ⁻¹ᵁ U x.val
-  have hV : V ≤ F.map (g x) ⁻¹ᵁ V' := by
-    rw [← Scheme.Hom.comp_preimage, ← F.map_comp, hg]
-  have hτ : V.ι ≫ F.map t = (F.map (g x)).resLE V' V hV ≫ V'.ι ≫ F.map (f x) := by
-    rw [Scheme.Hom.resLE_comp_ι_assoc, ← F.map_comp, hg]
-  have h₁ : IsPullback ((Q' ⁻¹ᵁ V').ι ≫ pullback.fst p (F.map (f x))) (Q' ∣_ V') p
-      (V'.ι ≫ F.map (f x)) :=
-    (isPullback_morphismRestrict Q' V').flip.paste_horiz (IsPullback.of_hasPullback _ _)
-  have h₂ : IsPullback ((Q ⁻¹ᵁ V).ι ≫ pullback.fst p (F.map t)) (Q ∣_ V) p
-      ((F.map (g x)).resLE V' V hV ≫ V'.ι ≫ F.map (f x)) := by
-    rw [← hτ]
-    exact (isPullback_morphismRestrict Q V).flip.paste_horiz (IsPullback.of_hasPullback _ _)
-  rw [LineBundleClass.pullback_comp]
-  exact (hf x h₁).of_isPullback_comp h₁ h₂
+  -- Relative ampleness of the pullback of `a` to the base changes of `p` along `s` is a local
+  -- property of `s`, so it is enough to treat the preimages of an affine open.
+  obtain ⟨j, f, hf⟩ := exists_map_of_forall_isAffineOpen (c := c)
+    (fun S s ↦ ∀ ⦃Z : Scheme.{u}⦄ ⦃g : Z ⟶ X⦄ ⦃q : Z ⟶ S⦄, IsPullback g q p s →
+      (LineBundleClass.pullback g a).IsRelativelyAmple q)
+    (fun S _ _ s hs _ _ _ sq ↦ (hs (.of_hasPullback p s)).of_isPullback_comp
+      (.of_hasPullback p s) sq)
+    (fun S s hs _ _ q sq ↦ by
+      choose U hU hUs using hs
+      refine (LineBundleClass.isRelativelyAmple_iff_of_iSup_eq_top U
+        (top_unique fun z _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨z, hU z⟩)).mpr fun z ↦ ?_
+      rw [LineBundleClass.pullback_comp]
+      exact hUs z ((isPullback_morphismRestrict q (U z)).flip.paste_horiz sq))
+    (fun _ _ _ sq ↦ ha.of_isPullback_comp (t := 𝟙 _) (.of_hasPullback p _)
+      (by rwa [Category.id_comp]))
+    fun V hV _ ↦ exists_isRelativelyAmple_of_isAffineOpen hc p ha hV
+  exact ⟨j, f, hf (.of_hasPullback p _)⟩
 
 /-- **Polarised schemes spread out to a finite stage of a limit.** Let `F` be a cofiltered diagram
 of schemes with affine transition morphisms and limit cone `c`, with a quasi-compact

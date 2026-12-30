@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Analysis.PDE.HeatKernel.GaussWeierstrass
 public import TauCeti.Probability.StochasticHeatEquation.MildSolution.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.Quadratic
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Integral.Bochner.Holder
+import TauCeti.MeasureTheory.Integral.MeanInequalities
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # Mild solutions of the stochastic heat equation on the line
@@ -49,14 +52,19 @@ a solution from a point mass is not computed here.
   `TauCeti.IsLineWalshMildSolution.const_smul` and
   `TauCeti.isLineWalshMildSolution_translateTime_iff`: superposition, random factors
   known at the initial time, and translation in time.
+* `TauCeti.isLineWalshMildSolution_smul_noise_iff`: a factor of the noise is a factor of the
+  coupling.
 * `TauCeti.lintegral_enorm_heatKernel_sub_sq_timeMeasure`: the energy of the kernel.
 * `TauCeti.IsLineWalshMildSolution.integral_eq_integral_gaussWeierstrass`: the mean of a solution
   for which the stochastic convolution has finite mean energy, which holds for almost everywhere
   bounded second moments (`TauCeti.lintegral_fieldEnergy_duhamelField_heatKernel_ne_top`).
 * `TauCeti.IsLineWalshMildSolution.not_forall_lintegral_enorm_sq_le_of_dirac`: solutions from a
   point mass have unbounded second moments, for `κ > 0` and `T > 0`.
+* `TauCeti.lintegral_enorm_heatKernel_mul_heatKernel_sq_timeMeasure` and
+  `TauCeti.lintegral_enorm_heatKernel_mul_gaussWeierstrass_sq_timeMeasure_le`: the energy of the
+  kernel against a heat flow, computed for a point mass and bounded for a measure.
 * `TauCeti.isLineWalshMildSolution_gaussWeierstrass`: for `β = 0` the heat flow of a deterministic
-  datum with bounded density is a solution; for `κ > 0`, a nonnegative constant is a solution
+  datum of Gaussian growth is a solution; for `κ > 0`, a nonnegative constant is a solution
   (`TauCeti.isLineWalshMildSolution_const`).
 
 ## References
@@ -117,6 +125,16 @@ theorem isLineWalshMildSolution_translateTime_iff (c : ℝ) :
   ⟨fun h ↦ ⟨(isWalshMildSolution_translateTime_iff c).1 h.toIsWalshMildSolution,
       h.ae_integrable_exp⟩,
     fun h ↦ ⟨(isWalshMildSolution_translateTime_iff c).2 h.toIsWalshMildSolution,
+      h.ae_integrable_exp⟩⟩
+
+/-- **Multiples of the noise.** For `c ≠ 0` the solutions with the coupling `β` driven by the noise
+`c W` are the solutions with the coupling `β c` driven by the noise `W`. -/
+theorem isLineWalshMildSolution_smul_noise_iff {c : ℝ} (hc : c ≠ 0) :
+    IsLineWalshMildSolution κ β ℱ t₀ (c • W) P T Z₀ Z ↔
+      IsLineWalshMildSolution κ (β * c) ℱ t₀ W P T Z₀ Z :=
+  ⟨fun h ↦ ⟨(isWalshMildSolution_smul_noise_iff hc).1 h.toIsWalshMildSolution,
+      h.ae_integrable_exp⟩,
+    fun h ↦ ⟨(isWalshMildSolution_smul_noise_iff hc).2 h.toIsWalshMildSolution,
       h.ae_integrable_exp⟩⟩
 
 namespace IsLineWalshMildSolution
@@ -192,6 +210,111 @@ theorem lintegral_enorm_heatKernel_sub_sq_timeMeasure (κ : ℝ) (r : ℝ≥0) (
     congr 1
     field_simp
 
+/-- **The energy of a product of heat kernels.** For the kernel `p_t(x, y)` of `∂_t = (κ/2) ∂²_x`,
+`∫_(0,r) ∫ (p_(r-s)(x, y) p_s(y, z))² dy ds = (1/2) √(π r / κ) p_r(x, z)²`. For `κ ≤ 0` both sides
+are zero by convention. -/
+theorem lintegral_enorm_heatKernel_mul_heatKernel_sq_timeMeasure (κ : ℝ) (r : ℝ≥0) (x z : ℝ) :
+    ∫⁻ p, ‖heatKernel (κ * (r - p.1) / 2) (x - p.2) * heatKernel (κ * p.1 / 2) (p.2 - z)‖ₑ ^ 2
+      ∂(Probability.timeMeasure r).prod (volume : Measure ℝ) =
+      ENNReal.ofReal (√(π * r / κ) / 2) * ‖heatKernel (κ * r / 2) (x - z)‖ₑ ^ 2 := by
+  have hm : Measurable fun p : ℝ≥0 × ℝ ↦
+      ‖heatKernel (κ * (r - p.1) / 2) (x - p.2) * heatKernel (κ * p.1 / 2) (p.2 - z)‖ₑ ^ 2 :=
+    ((Measurable.heatKernel_sub (by fun_prop) (by fun_prop) (by fun_prop)).mul
+      (Measurable.heatKernel_sub (by fun_prop) (by fun_prop) (by fun_prop))).eNorm.pow_const 2
+  -- integrate over space, at every time, and reverse the time
+  have hrev := Probability.lintegral_sub_coe_timeMeasure r fun u ↦
+    ∫⁻ y, ‖heatKernel (κ * u / 2) (x - y) * heatKernel (κ * (r - u) / 2) (y - z)‖ₑ ^ 2
+  simp only [sub_sub_cancel] at hrev
+  rw [lintegral_prod _ hm.aemeasurable, hrev]
+  rcases le_or_gt κ 0 with hκ | hκ
+  · have hneg {u : ℝ} (hu : 0 ≤ u) : κ * u / 2 ≤ 0 := by
+      linarith [mul_nonpos_of_nonpos_of_nonneg hκ hu]
+    rw [heatKernel_real_of_nonpos (hneg r.coe_nonneg)]
+    simpa using setLIntegral_eq_zero measurableSet_Ioo fun u hu ↦ by simp [hneg hu.1.le]
+  have hspace : ∀ u ∈ Ioo 0 (r : ℝ),
+      ∫⁻ y, ‖heatKernel (κ * u / 2) (x - y) * heatKernel (κ * (r - u) / 2) (y - z)‖ₑ ^ 2 =
+        ‖heatKernel (κ * r / 2) (x - z)‖ₑ ^ 2 * (ENNReal.ofReal (√(4 * π * κ / r))⁻¹ *
+          ENNReal.ofReal (1 / √((u - 0) * (r - u)))) := fun u ⟨hu, hur⟩ ↦ by
+    have hr : (0 : ℝ) < r := hu.trans hur
+    have := sub_pos.2 hur
+    have hsum : κ * u / 2 + κ * (r - u) / 2 = κ * r / 2 := by ring
+    rw [lintegral_enorm_heatKernel_sub_mul_heatKernel_sub_sq (by positivity) (by positivity), hsum,
+      heatKernel_real_zero,
+      ← ENNReal.ofReal_mul (by positivity), one_div, ← mul_inv, ← sqrt_mul (by positivity)]
+    congr 4
+    field_simp
+    rw [sub_zero]
+  rw [setLIntegral_congr_fun measurableSet_Ioo hspace, lintegral_const_mul' _ _ (by finiteness),
+    lintegral_const_mul' _ _ (by finiteness), mul_comm]
+  rcases eq_zero_or_pos r with rfl | hr
+  · simp
+  have hr' : (0 : ℝ) < r := NNReal.coe_pos.2 hr
+  congr 1
+  rw [← ofReal_integral_eq_lintegral_ofReal
+      ((intervalIntegrable_iff_integrableOn_Ioo_of_le hr'.le).1
+        intervalIntegrable_one_div_sqrt_mul_sub_mul_sub) (.of_forall fun u ↦ by positivity),
+    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hr'.le,
+    integral_one_div_sqrt_mul_sub_mul_sub hr', ← ENNReal.ofReal_mul (by positivity)]
+  congr 1
+  rw [← sq_eq_sq₀ (by positivity) (by positivity), mul_pow, div_pow, inv_pow,
+    sq_sqrt (by positivity), sq_sqrt (by positivity)]
+  field_simp
+  norm_num
+
+/-- **The energy of the kernel against a heat flow.** If the heat flow `u_r(x) = ∫ p_r(x, z) μ₀(dz)`
+of a measure `μ₀` converges at the time `r` and the point `x`, then
+`∫_(0,r) ∫ (p_(r-s)(x, y) u_s(y))² dy ds ≤ (1/2) √(π r / κ) u_r(x)²`, with equality for point masses
+(`TauCeti.lintegral_enorm_heatKernel_mul_heatKernel_sq_timeMeasure`). -/
+theorem lintegral_enorm_heatKernel_mul_gaussWeierstrass_sq_timeMeasure_le {r : ℝ≥0} {x : ℝ}
+    (hμ : Integrable (fun z ↦ heatKernel (κ * r / 2) (x - z)) μ₀) :
+    ∫⁻ p, ‖heatKernel (κ * (r - p.1) / 2) (x - p.2) * gaussWeierstrass μ₀ (κ * p.1 / 2) p.2‖ₑ ^ 2
+      ∂(Probability.timeMeasure r).prod (volume : Measure ℝ) ≤
+      ENNReal.ofReal (√(π * r / κ) / 2) * ‖gaussWeierstrass μ₀ (κ * r / 2) x‖ₑ ^ 2 := by
+  rcases le_or_gt (κ * r / 2) 0 with hR | hR
+  · refine (lintegral_eq_zero_of_ae_eq_zero ?_).trans_le zero_le
+    filter_upwards [Probability.ae_mem_Ioc_timeMeasure_prod volume r] with p hp
+    have hr : (0 : ℝ) < r := NNReal.coe_pos.2 (hp.1.trans_le hp.2)
+    have hκ : κ ≤ 0 := by by_contra! h; exact hR.not_gt (by positivity)
+    have : κ * p.1 / 2 ≤ 0 := by linarith [mul_nonpos_of_nonpos_of_nonneg hκ p.1.coe_nonneg]
+    simp [this]
+  have : SigmaFinite μ₀ := by
+    simp only [heatKernel_apply] at hμ
+    exact Measure.sigmaFinite_of_integrable_exp ((integrable_const_mul_iff
+      (isUnit_iff_ne_zero.2 (by positivity)) _).1 hμ)
+  set k : ℝ → ℝ≥0∞ := fun z ↦ ‖heatKernel (κ * r / 2) (x - z)‖ₑ with hk
+  have hk₀ (z : ℝ) : k z ≠ 0 := by simpa [hk] using (heatKernel_pos hR (x - z)).ne'
+  have hk_top (z : ℝ) : k z ≠ ∞ := by finiteness
+  have hkm : Measurable k :=
+    (Measurable.heatKernel_sub measurable_const measurable_const measurable_id).eNorm
+  have hkint : ∫⁻ z, k z ∂μ₀ = ‖gaussWeierstrass μ₀ (κ * r / 2) x‖ₑ := by
+    rw [gaussWeierstrass_def, Real.eNorm_of_nonneg (integral_nonneg fun z ↦
+      (heatKernel_pos hR _).le), ofReal_integral_eq_lintegral_ofReal hμ
+      (.of_forall fun z ↦ (heatKernel_pos hR _).le)]
+    exact lintegral_congr fun z ↦ Real.eNorm_of_nonneg (heatKernel_pos hR _).le
+  set f : (ℝ≥0 × ℝ) → ℝ → ℝ≥0∞ := fun p z ↦
+    ‖heatKernel (κ * (r - p.1) / 2) (x - p.2) * heatKernel (κ * p.1 / 2) (p.2 - z)‖ₑ
+  have hfm : Measurable (Function.uncurry f) :=
+    ((Measurable.heatKernel_sub (by fun_prop) (by fun_prop) (by fun_prop)).mul
+      (Measurable.heatKernel_sub (by fun_prop) (by fun_prop) (by fun_prop))).eNorm
+  -- the Cauchy–Schwarz inequality with the weight `k`
+  have hCS (p : ℝ≥0 × ℝ) :
+      ‖heatKernel (κ * (r - p.1) / 2) (x - p.2) * gaussWeierstrass μ₀ (κ * p.1 / 2) p.2‖ₑ ^ 2 ≤
+        (∫⁻ z, k z ∂μ₀) * ∫⁻ z, (k z)⁻¹ * f p z ^ 2 ∂μ₀ := by
+    rw [gaussWeierstrass_def, ← integral_const_mul]
+    refine (pow_le_pow_left (eNorm_integral_le_lintegral_eNorm _) 2).trans
+      (sq_lintegral_le hkm.aemeasurable
+        (hkm.inv.mul (hfm.of_uncurry_left.pow_const 2)).aemeasurable (.of_forall fun z ↦ ?_))
+    rw [← mul_assoc, ENNReal.mul_inv_cancel (hk₀ z) (hk_top z), one_mul]
+  have hkinv (z : ℝ) : (k z)⁻¹ * (ENNReal.ofReal (√(π * r / κ) / 2) * k z ^ 2) =
+      ENNReal.ofReal (√(π * r / κ) / 2) * k z := by
+    rw [mul_left_comm, sq, ← mul_assoc (k z)⁻¹, ENNReal.inv_mul_cancel (hk₀ z) (hk_top z), one_mul]
+  refine (lintegral_mono hCS).trans_eq ?_
+  rw [lintegral_const_mul _ (by fun_prop), lintegral_lintegral_swap (by fun_prop)]
+  simp only [lintegral_const_mul _ (hfm.of_uncurry_right.pow_const 2), f,
+    lintegral_enorm_heatKernel_mul_heatKernel_sq_timeMeasure]
+  rw [lintegral_congr hkinv, lintegral_const_mul _ hkm, hkint]
+  ring
+
 /-- If the second moments of an almost everywhere jointly measurable field are bounded at almost
 every point of `(0, r] × ℝ`, then the integrand of the stochastic integral in the heat equation on
 the line has finite mean energy. -/
@@ -266,36 +389,26 @@ end IsLineWalshMildSolution
 
 /-! ### Solutions of the heat equation without noise -/
 
-/-- **Zero coupling.** For `β = 0` and a deterministic initial measure with bounded density, the
-heat flow of the initial measure is a mild solution. -/
-theorem isLineWalshMildSolution_gaussWeierstrass (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {C : ℝ≥0}
-    (hμ : μ₀ ≤ C • volume) (κ : ℝ) (T : ℝ≥0) :
+/-- **Zero coupling.** For `β = 0` and a deterministic initial measure of Gaussian growth, for
+instance a point mass, the heat flow of the initial measure is a mild solution. -/
+theorem isLineWalshMildSolution_gaussWeierstrass (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
+    (hμ : ∀ c > 0, Integrable (fun y ↦ exp (-c * y ^ 2)) μ₀) (κ : ℝ) (T : ℝ≥0) :
     IsLineWalshMildSolution κ 0 ℱ t₀ W P T (fun _ ↦ μ₀)
       fun r x _ ↦ gaussWeierstrass μ₀ (κ * r / 2) x := by
-  have := hW.isProbabilityMeasure
-  have : IsLocallyFiniteMeasure μ₀ := Measure.isLocallyFiniteMeasure_of_le hμ
-  have hexp (c : ℝ) (hc : c > 0) : Integrable (fun y ↦ exp (-c * y ^ 2)) μ₀ :=
-    ((integrable_exp_neg_mul_sq hc).smul_measure_nnreal (c := C)).mono_measure hμ
   have hpred : IsPredictableField ℱ fun (r : ℝ≥0) x (_ : Ω) ↦ gaussWeierstrass μ₀ (κ * r / 2) x :=
     .of_measurable (f := fun r x ↦ gaussWeierstrass μ₀ (κ * r / 2) x)
       ((measurable_gaussWeierstrass μ₀).comp
         (by fun_prop : Measurable fun z : ℝ≥0 × ℝ ↦ (κ * z.1 / 2, z.2)))
-  have hbound (t x : ℝ) : ‖gaussWeierstrass μ₀ t x‖ₑ ≤ C := by
-    rcases le_or_gt t 0 with ht | ht
-    · simp [ht]
-    · rw [Real.eNorm_of_nonneg (gaussWeierstrass_nonneg ht.le x), ← ENNReal.ofReal_coe_nnreal]
-      exact ENNReal.ofReal_le_ofReal (gaussWeierstrass_le_of_le_smul_volume hμ ht x)
-  have hK (x : ℝ) : Measurable fun p : ℝ × ℝ ↦ heatKernel (κ * p.1 / 2) (x - p.2) :=
-    .heatKernel_sub (by fun_prop) (by fun_prop) (by fun_prop)
-  refine ⟨(isWalshMildSolution_zero_coupling_iff hW fun x _ ↦ hK x).2
-    ⟨hpred, measurable_const, fun r _ x _ ↦
-      ⟨.of_forall fun _ ↦ integrable_heatKernel_sub_of_forall_real hexp _ x, ?_,
-        .of_forall fun _ ↦ gaussWeierstrass_def _ _ _⟩⟩, .of_forall fun _ ↦ hexp⟩
-  refine ae_lt_top'
-    (((hpred.duhamelField (hK x) r).measurable_fieldEnergy r).mono (ℱ.le r) le_rfl).aemeasurable
-    (lintegral_fieldEnergy_duhamelField_heatKernel_ne_top hpred.measurable.aemeasurable
-      (M := (C : ℝ≥0∞) ^ 2) (by finiteness) (.of_forall fun z ↦ ?_) x)
-  simpa using pow_le_pow_left (hbound (κ * z.1 / 2) z.2) 2
+  refine ⟨(isWalshMildSolution_zero_coupling_iff hW fun x _ ↦
+    .heatKernel_sub (by fun_prop) (by fun_prop) (by fun_prop)).2 ⟨hpred, measurable_const,
+      fun r _ x _ ↦ ⟨.of_forall fun _ ↦ integrable_heatKernel_sub_of_forall_real hμ _ x,
+        .of_forall fun ω ↦ ?_, .of_forall fun _ ↦ gaussWeierstrass_def _ _ _⟩⟩,
+      .of_forall fun _ ↦ hμ⟩
+  rw [Measure.fieldEnergy_def]
+  refine ((lintegral_mono fun z ↦ ?_).trans
+    (lintegral_enorm_heatKernel_mul_gaussWeierstrass_sq_timeMeasure_le (κ := κ)
+      (integrable_heatKernel_sub_of_forall_real hμ _ x))).trans_lt (by finiteness)
+  rcases lt_or_ge z.1 r with h | h <;> simp [h]
 
 /-- For `κ > 0`, `β = 0` and the initial datum `C dy` with `C ≥ 0`, the constant `C` is a mild
 solution. -/
@@ -303,7 +416,8 @@ theorem isLineWalshMildSolution_const (hκ : 0 < κ) (hW : IsSpaceTimeWhiteNoise
     (C T : ℝ≥0) :
     IsLineWalshMildSolution κ 0 ℱ t₀ W P T (fun _ ↦ C • volume) fun _ _ _ ↦ C :=
   have := hW.isProbabilityMeasure
-  (isLineWalshMildSolution_gaussWeierstrass hW le_rfl κ T).congr (.of_measurable measurable_const)
+  (isLineWalshMildSolution_gaussWeierstrass hW (fun _ hc ↦
+    (integrable_exp_neg_mul_sq hc).smul_measure_nnreal) κ T).congr (.of_measurable measurable_const)
     fun r hr x ↦ .of_forall fun _ ↦ by
       have hr₀ : 0 < κ * r / 2 := by have := NNReal.coe_pos.2 hr.1; positivity
       simp [hr₀]

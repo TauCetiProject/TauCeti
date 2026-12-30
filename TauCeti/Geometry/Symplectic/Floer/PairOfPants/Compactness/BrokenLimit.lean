@@ -622,8 +622,8 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_posit
     (hKH (ψ k) q) (hH q) ((hHs q).of_le (by norm_num)) (hJqt q) (hJe (ψ k) q) (hu (ψ k))
     (hfl (ψ k)) hE0 (hE (ψ k))
   obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, μ, hγm, hγ, hlevi, hbase⟩ :=
-    hlev q (u := fun k ↦ u (ψ k) ∘ positiveEndChart q) (by positivity) (fun k ↦ (hk k).1)
-      (fun k ↦ (hk k).2.1) (fun k ↦ (hk k).2.2.1) (fun k ↦ (hk k).2.2.2.1)
+    hlev q (hδ q) le_rfl le_rfl (u := fun k ↦ u (ψ k) ∘ positiveEndChart q) (by positivity)
+      (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1) (fun k ↦ (hk k).2.2.1) (fun k ↦ (hk k).2.2.2.1)
       (fun k ↦ (hk k).2.2.2.2) (hx q) fun k ↦ hux (ψ k) q
   -- The properties of the chain hold along every further subsequence `χ`, at the heights
   -- `σ i (χ n)`.
@@ -930,10 +930,10 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_cylindric
   choose hZq _ _ hper hconvq _ hintq _ hμ _ using fun q i ↦ hw q i
   -- The pieces carry no more than the energy of the solutions, by lower semicontinuity.
   have hEtot := not_lt.1 fun h ↦
-    have ⟨n, hn⟩ := (hω.eventually_lt_setIntegral_floerEnergyDensity_of_levels hW hC hCW
+    have ⟨n, hn⟩ := (hω.eventually_lt_setIntegral_floerEnergyDensity_of_levels hW hCW
       (fun α ↦ (hJ α).of_le (by norm_num)) (fun α ↦ (hXs α).of_le (by norm_num))
       (fun α ↦ (hXt α).of_le (by norm_num)) hJtC hKH hH (fun q ↦ (hHs q).of_le (by norm_num)) hJe he
-      he_inj (fun _ ↦ hpC _) (hpψ.comp hχt) (fun _ ↦ hu _) (fun _ ↦ hfl _) (fun _ ↦ hint _) hZ
+      he_inj (fun _ ↦ hpC _) hp₀ (hpψ.comp hχt) (fun _ ↦ hu _) (fun _ ↦ hfl _) (fun _ ↦ hint _) hZ
       (fun y hy ↦ (he.continuous.tendsto _).comp (hptχ y hy)) hint_v
       (fun z hz ↦ ((hm z hz).mono fun _ h ↦ h.comp hχt).frequently) htop hσ hZq hper
       (fun q i y hy ↦ (hconvq q i).tendsto_at hy) hintq

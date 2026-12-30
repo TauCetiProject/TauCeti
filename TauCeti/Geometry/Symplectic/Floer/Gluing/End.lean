@@ -14,7 +14,7 @@ import TauCeti.Geometry.Symplectic.Floer.Gluing.OneParameter
 import TauCeti.Geometry.Symplectic.Floer.Gluing.Surjectivity
 import TauCeti.Geometry.Symplectic.Floer.Gluing.Translation
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Decay
-import TauCeti.Topology.Maps.IsOpenMap
+import TauCeti.Topology.Maps.IsOpenMap.Ray
 
 /-!
 # The end of the moduli space of connecting trajectories at a broken trajectory
@@ -37,9 +37,13 @@ exactly one end of the moduli space of connecting trajectories from `x₀` to `x
 
 This is the gluing theorem behind `∂² = 0` for the Floer differential, which counts rigid
 trajectories: the pairs `(u, v)` through all intermediate orbits `x` correspond to ends of the
-one-dimensional moduli space of trajectories from `x₀` to `x₁`. That a one-dimensional moduli space
-is a manifold with finitely many ends, all of this form, uses in addition transversality for the
-trajectories from `x₀` to `x₁` and compactness up to breaking, which are not treated here.
+one-dimensional moduli space of trajectories from `x₀` to `x₁`. If each trajectory from `x₀` to
+`x₁` in `K` lies in a compact set of which `K` is a neighbourhood, and all of them are regular,
+with linearized operators that are onto and kernels of the same dimension, that moduli space is a
+manifold, by `TauCeti.SymplecticForm.nonempty_chartedSpace_connectingModuliSpace` in
+`TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Chart`. That there are no other ends uses
+in addition compactness up to breaking, and is proved in the module
+`TauCeti.Geometry.Symplectic.Floer.Gluing.Ends`.
 
 The trajectories `u` and `v` lie in a compact set `K₀`, and those from `x₀` to `x₁` are considered
 in a compact neighbourhood `K` of `K₀`, since the glued cylinders lie near `u` and `v`, not
@@ -193,10 +197,10 @@ private theorem exists_nhds_forall_exists_comp_add_eq (hq : 2 < q) (hqt : q ≠ 
       comap (fun p ↦ translationFlow ((1, 0) : ℝ × ℝ) p.2 p.1.val) (𝓝 v) ⊓ comap Prod.snd atTop
   have hR : Tendsto Prod.snd l atTop := tendsto_comap.mono_left inf_le_right
   obtain ⟨hwu, hdwu⟩ := tendstoLocallyUniformly_of_tendsto_translationFlow hH2 hHper hJ
-    hJper hK hJt hx₀ hx₁ (l := l) (w := Prod.fst) (c := fun p ↦ -p.2) (hu.contDiff_nat 1)
+    hK hJt hx₀ hx₁ (l := l) (w := Prod.fst) (c := fun p ↦ -p.2)
     (tendsto_comap.mono_left (inf_le_left.trans inf_le_left))
   obtain ⟨hwv, hdwv⟩ := tendstoLocallyUniformly_of_tendsto_translationFlow hH2 hHper hJ
-    hJper hK hJt hx₀ hx₁ (l := l) (w := Prod.fst) (c := Prod.snd) (hv.contDiff_nat 1)
+    hK hJt hx₀ hx₁ (l := l) (w := Prod.fst) (c := Prod.snd)
     (tendsto_comap.mono_left (inf_le_left.trans inf_le_right))
   have hsub (z : ℝ × ℝ) (R : ℝ) : z + (-R, 0) = z - (R, 0) := by
     ext <;> simp [sub_eq_add_neg]
@@ -214,13 +218,10 @@ private theorem exists_nhds_forall_exists_comp_add_eq (hq : 2 < q) (hqt : q ≠ 
     (.of_forall fun p ↦
       (isConnectingTrajectory_val p.1).tendsto_hamiltonianAction_atTop hH2 hHper hJ hK hJt hx₁)
     hwu hdwu hwv hdwv hq hqt hlu hlv hr hξ
-  -- Read off the neighbourhoods and the threshold from a basis of the filter.
-  obtain ⟨⟨⟨U, W⟩, ρ⟩, ⟨⟨hU, hW⟩, -⟩, hρ⟩ := ((((𝓝 u).basis_sets.comap _).inf
-    ((𝓝 v).basis_sets.comap _)).inf (atTop_basis.comap Prod.snd)).eventually_iff.1
-      (h.and (Metric.tendsto_nhds.1 hR' 1 one_pos))
-  refine ⟨U, hU, W, hW, ρ, fun w R hRρ hwU hwW ↦ ?_⟩
-  obtain ⟨h₁, h₂⟩ := hρ (mem_inter (x := (w, R)) (mem_inter hwU hwW) hRρ)
-  exact ⟨R' (w, R), by simpa [Real.dist_eq] using h₂.le, a (w, R), h₁⟩
+  obtain ⟨U, hU, W, hW, ρ, hρ⟩ := Filter.Eventually.exists_mem_nhds_forall_exists_abs_sub_le_one
+    (P := fun p R'' ↦ ∃ c : ℝ, ∀ z, p.1.val (z + (c, 0)) = preglue x u v R'' z +
+      continuousValue q (ξ R'') z) (h.mono fun p hp ↦ ⟨a p, hp⟩) hR'
+  exact ⟨U, hU, W, hW, ρ, fun w R hRρ ↦ hρ w R hRρ⟩
 
 /-- **The end of the moduli space from the glued family.** The topological part of
 `TauCeti.SymplecticForm.exists_isOpenEmbedding_connectingModuliSpace`: a continuous family of glued
@@ -247,11 +248,12 @@ private theorem exists_isOpenEmbedding_of_continuousOn
       Tendsto (fun R : Ioi R₀ ↦ translationFlow ((1, 0) : ℝ × ℝ) R (G R).val) atTop (𝓝 v) ∧
       Tendsto (fun R ↦ (Quotient.mk _ (G R) : ω.ConnectingModuliSpace H J K x₀ x₁)) atTop
         (cocompact _) ∧
-      ∃ U ∈ 𝓝 u, ∃ W ∈ 𝓝 v, ∃ ρ, ∀ w : ω.connectingTrajectorySpace H J K x₀ x₁, ∀ R ≥ ρ,
+      ∀ r : ℝ, ∃ U ∈ 𝓝 u, ∃ W ∈ 𝓝 v, ∃ ρ,
+        ∀ w : ω.connectingTrajectorySpace H J K x₀ x₁, ∀ R ≥ ρ,
         translationFlow ((1, 0) : ℝ × ℝ) (-R) w.val ∈ U →
         translationFlow ((1, 0) : ℝ × ℝ) R w.val ∈ W →
-          (Quotient.mk _ w : ω.ConnectingModuliSpace H J K x₀ x₁) ∈
-            range fun R' ↦ Quotient.mk _ (G R') := by
+          ∃ R' : Ioi R₀, r < R' ∧
+            (Quotient.mk _ (G R') : ω.ConnectingModuliSpace H J K x₀ x₁) = Quotient.mk _ w := by
   let G : Ioi a → ω.connectingTrajectorySpace H J K x₀ x₁ := fun R ↦
     ⟨⟨fun z ↦ preglue x u v R z + continuousValue q (ξ R) z, (hG R R.property).contDiff.continuous⟩,
       mem_connectingTrajectorySpace.2 (hG R R.property)⟩
@@ -265,43 +267,33 @@ private theorem exists_isOpenEmbedding_of_continuousOn
   obtain ⟨hGu, hGv⟩ := tendsto_translationFlow_glued (x := x) hξ (G := fun R ↦ (G R).val)
     fun _ _ ↦ rfl
   obtain ⟨U, hU, W, hW, ρ, hρ⟩ := hnear
-  obtain ⟨R₁, hR₁⟩ := eventually_atTop.1 ((hGu.eventually (eventually_mem_nhds_iff.2 hU)).and
-    (hGv.eventually (eventually_mem_nhds_iff.2 hW)))
-  -- Trajectories in the two neighbourhoods are translates of glued ones.
-  have hnear' (w : ω.connectingTrajectorySpace H J K x₀ x₁) {R : ℝ} (hRρ : ρ ≤ R) (hR : a + 1 < R)
-      (hwU : translationFlow ((1, 0) : ℝ × ℝ) (-R) w.val ∈ U)
-      (hwW : translationFlow ((1, 0) : ℝ × ℝ) R w.val ∈ W) :
-      ∃ R' : Ioi a, (R' : ℝ) ∈ Icc (R - 1) (R + 1) ∧
-        (Quotient.mk _ (G R') : ω.ConnectingModuliSpace H J K x₀ x₁) = Quotient.mk _ w := by
-    obtain ⟨R', hR', c, hc⟩ := hρ w R hRρ hwU hwW
-    obtain ⟨h₁, h₂⟩ := abs_le.1 hR'
-    exact ⟨⟨R', show a < R' by linarith⟩, ⟨by linarith, by linarith⟩,
-      ConnectingModuliSpace.mk_eq_mk_iff.2 ⟨c, hc⟩⟩
-  let b := max (a + 1) (max ρ (R₁ : ℝ))
-  obtain ⟨hab, hρb, hR₁b⟩ : a + 1 ≤ b ∧ ρ ≤ b ∧ (R₁ : ℝ) ≤ b := by simp [b]
-  let i : Ioi b → Ioi a := fun R ↦ ⟨R, (show a < b by linarith).trans R.property⟩
-  have hi : IsOpenEmbedding i := .of_comp _ isOpen_Ioi.isOpenEmbedding_subtypeVal
-    isOpen_Ioi.isOpenEmbedding_subtypeVal
-  have hib : Tendsto i atTop atTop := tendsto_Ioi_atTop.2 (tendsto_comp_val_Ioi_atTop.2 tendsto_id)
   have hco := tendsto_mk_cocompact hu hv h₀ h₁ h₀₁ hξ (G := G) fun _ _ ↦ rfl
-  -- The classes of the `G R'` with `|R' - R| ≤ 1` form a neighbourhood of the class of `G R`.
-  refine ⟨b, G ∘ i, hGc.comp hi.continuous,
-    (continuous_quotient_mk'.comp hGc).isOpenEmbedding_comp_of_isCompact_image_mem_nhds
-      (fun R R' h ↦ ?_) hi (fun R ↦ ⟨Subtype.val ⁻¹' Icc (R - 1) (R + 1), ?_, ?_⟩),
-    hGu.comp hib, hGv.comp hib,
-    hco.comp hib, U, hU, W, hW, b + 2, fun w R hR hwU hwW ↦ ?_⟩
-  · obtain ⟨c, hc⟩ := ConnectingModuliSpace.mk_eq_mk_iff.1 h
-    exact Subtype.ext (hinj R R.property R' R'.property c hc)
-  · refine (IsInducing.subtypeVal.isCompact_preimage_iff ?_).2 isCompact_Icc
-    rw [Subtype.range_coe]
-    exact fun r hr ↦ show a < r by linarith [hr.1, mem_Ioi.1 R.property]
-  · obtain ⟨hRU, hRW⟩ := hR₁ (i R) (hR₁b.trans R.property.le)
-    filter_upwards [ConnectingModuliSpace.isOpenMap_mk.image_mem_nhds
-      (inter_mem (preimage_translationFlow_mem_nhds hRU) (preimage_translationFlow_mem_nhds hRW))]
-    rintro _ ⟨w, ⟨hwU, hwW⟩, rfl⟩
-    exact hnear' w (hρb.trans R.property.le) (hab.trans_lt R.property) hwU hwW
-  · obtain ⟨R', hR', h⟩ := hnear' w (by linarith) (by linarith) hwU hwW
-    exact ⟨⟨R', show b < R' by linarith [hR'.1]⟩, h⟩
+  -- Trajectories near the broken one are translates of glued ones, whose classes therefore form a
+  -- neighbourhood of the class of each `G R`.
+  obtain ⟨b, hab, hemb, hi, hex⟩ :=
+    (continuous_quotient_mk'.comp hGc).exists_isOpenEmbedding_comp_inclusion_Ioi
+    (fun R R' h ↦
+      Subtype.ext ((ConnectingModuliSpace.mk_eq_mk_iff.1 h).elim (hinj _ R.property R' R'.prop)))
+    (P := fun R m ↦ ∃ w : ω.connectingTrajectorySpace H J K x₀ x₁, Quotient.mk _ w = m ∧
+      translationFlow ((1, 0) : ℝ × ℝ) (-R) w.val ∈ U ∧
+        translationFlow ((1, 0) : ℝ × ℝ) R w.val ∈ W)
+    (by
+      filter_upwards [hGu.eventually (eventually_mem_nhds_iff.2 hU),
+        hGv.eventually (eventually_mem_nhds_iff.2 hW)] with R hRU hRW
+      filter_upwards [ConnectingModuliSpace.isOpenMap_mk.image_mem_nhds (inter_mem
+        (preimage_translationFlow_mem_nhds hRU) (preimage_translationFlow_mem_nhds hRW))]
+      rintro _ ⟨w, ⟨hwU, hwW⟩, rfl⟩
+      exact ⟨w, rfl, hwU, hwW⟩)
+    (by
+      filter_upwards [eventually_ge_atTop ρ, eventually_gt_atTop (a + 1)] with R hRρ hRa
+      rintro _ ⟨w, rfl, hwU, hwW⟩
+      obtain ⟨R', hR', c, hc⟩ := hρ w R hRρ hwU hwW
+      exact ⟨⟨R', show a < R' by linarith [(abs_le.1 hR').1]⟩, hR',
+        ConnectingModuliSpace.mk_eq_mk_iff.2 ⟨c, hc⟩⟩)
+  refine ⟨b, G ∘ inclusion (Ioi_subset_Ioi hab), hGc.comp (continuous_inclusion _), hemb,
+    hGu.comp hi, hGv.comp hi, hco.comp hi, fun r ↦ ?_⟩
+  obtain ⟨ρ', hρ'⟩ := eventually_atTop.1 (hex r)
+  exact ⟨U, hU, W, hW, ρ', fun w R hR hwU hwW ↦ hρ' R hR _ ⟨w, rfl, hwU, hwW⟩⟩
 
 /-- **A broken trajectory is one end of the moduli space.** Let `H` and `J` be smooth of period one
 in `t`, with a globally Lipschitz suspended Hamiltonian vector field, and let `K` be a compact set
@@ -316,9 +308,9 @@ that
   space `TauCeti.SymplecticForm.ConnectingModuliSpace`;
 * the translates of `G_R` by `-R` and by `R` converge to `u` and to `v`, locally uniformly, as
   `R → ∞`, while the classes of the `G_R` leave every compact set of the moduli space;
-* for some neighbourhoods `U` of `u` and `W` of `v`, every connecting trajectory `w` from `x₀` to
-  `x₁` whose translates by `-R` and `R` lie in `U` and `W`, for some sufficiently large `R`, is a
-  translate of one of the `G_R`. -/
+* for every `r` there are neighbourhoods `U` of `u` and `W` of `v` such that every connecting
+  trajectory `w` from `x₀` to `x₁` whose translates by `-R` and `R` lie in `U` and `W`, for some
+  sufficiently large `R`, is a translate of some `G_{R'}` with `R' > r`. -/
 theorem exists_isOpenEmbedding_connectingModuliSpace (hq : 2 < q) (hqt : q ≠ ∞)
     (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ (⊤ : ℕ∞)
@@ -350,11 +342,12 @@ theorem exists_isOpenEmbedding_connectingModuliSpace (hq : 2 < q) (hqt : q ≠ �
       Tendsto (fun R : Ioi R₀ ↦ translationFlow ((1, 0) : ℝ × ℝ) R (G R).val) atTop (𝓝 v) ∧
       Tendsto (fun R ↦ (Quotient.mk _ (G R) : ω.ConnectingModuliSpace H J K x₀ x₁)) atTop
         (cocompact _) ∧
-      ∃ U ∈ 𝓝 u, ∃ W ∈ 𝓝 v, ∃ ρ, ∀ w : ω.connectingTrajectorySpace H J K x₀ x₁, ∀ R ≥ ρ,
+      ∀ r : ℝ, ∃ U ∈ 𝓝 u, ∃ W ∈ 𝓝 v, ∃ ρ,
+        ∀ w : ω.connectingTrajectorySpace H J K x₀ x₁, ∀ R ≥ ρ,
         translationFlow ((1, 0) : ℝ × ℝ) (-R) w.val ∈ U →
         translationFlow ((1, 0) : ℝ × ℝ) R w.val ∈ W →
-          (Quotient.mk _ w : ω.ConnectingModuliSpace H J K x₀ x₁) ∈
-            range fun R' ↦ Quotient.mk _ (G R') := by
+          ∃ R' : Ioi R₀, r < R' ∧
+            (Quotient.mk _ (G R') : ω.ConnectingModuliSpace H J K x₀ x₁) = Quotient.mk _ w := by
   have hK₀K' : K₀ ⊆ K := subset_of_mem_nhdsSet hK₀K
   have hJt₀ (t : ℝ) (y : V) (hy : y ∈ K₀) : ω.Tames (J t y) := hJt t y (hK₀K' hy)
   have hH3 : ContDiff ℝ 3 (uncurry H) := hH.of_le (WithTop.coe_le_coe.2 le_top)
@@ -392,7 +385,7 @@ theorem exists_isOpenEmbedding_connectingModuliSpace (hq : 2 < q) (hqt : q ≠ �
       hKv hx₀ hx hx₁ (hR _ hRr) ((h _ h0 hrR).2 rfl)
   obtain ⟨R₂, hR₂⟩ := eventually_atTop.1 hG
   obtain ⟨R₃, hR₃⟩ := exists_forall_eq_of_preglue_add_continuousValue_comp_add_eq hH2 hHper hJ2
-    hJper hK hJt hx₀ hx₁ hKu hKv h₀ h₁ hlu hlv hξ0
+    hK hJt hx₀ hx₁ hKu hKv h₀ h₁ hlu hlv hξ0
     ((eventually_gt_atTop R₁).mono fun R hR ↦ (hξ R hR).1) hG
   have := t2Space_connectingModuliSpace hH3 hHper hJ2 hJper hK hJt hL hnd hx₀ hx₁ h₀₁
   refine exists_isOpenEmbedding_of_continuousOn

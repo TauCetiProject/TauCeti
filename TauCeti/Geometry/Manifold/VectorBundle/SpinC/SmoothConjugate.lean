@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Extension
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Form
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.HalfSpinor
 public import TauCeti.Topology.VectorBundle.SpinStructure.ChargeConjugation
-import TauCeti.Geometry.Manifold.VectorBundle.OrthonormalFrame.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.EquivariantMap
 
 /-!
@@ -29,6 +29,8 @@ smoothness of sections in both directions, so it is a real-linear equivalence
 ## Main definitions
 
 * `TauCeti.SpinCStructure.halfSpinorSectionChargeConjEquiv`: charge conjugation of smooth spinors.
+* `TauCeti.SpinCStructure.halfSpinorSectionChargeConjLinearEquiv`: the same map, as an equivalence
+  linear over the smooth real functions.
 
 ## Main results
 
@@ -116,19 +118,16 @@ variable [FiniteDimensional ℝ F] [ContinuousFiberNorm F E]
   [Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) = Module.finrank ℝ F)]
 
 /-- **The frame map of the charge conjugate is smooth** when that of `s` is: the case of
-charge conjugation of `TauCeti.OrthonormalFrameLift.contMDiff_fiberwiseMap_frameFiber_extend`. -/
+charge conjugation of
+`TauCeti.OrthonormalFrameLift.contMDiff_fiberwiseMap_frameFiber_extendSpinC`. -/
 theorem contMDiff_fiberwiseMap_frameFiber_chargeConj (s : SpinCStructure F E n)
     (hs : ContMDiff (IB.prod IC) (IB.prod IO) ∞
       (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal) s.frameFiber)) :
     ContMDiff (IB.prod IC) (IB.prod IO) ∞
       (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal) s.chargeConj.frameFiber) :=
-  OrthonormalFrameLift.contMDiff_fiberwiseMap_frameFiber_extend s hχ
+  s.contMDiff_fiberwiseMap_frameFiber_extendSpinC _ hχ
     (spinCGroup.subtype_comp_toSpecialOrthogonal_comp_chargeConj (realCliffordForm n 0) hQ)
-    spinCGroup.norm_toLp_toSpecialOrthogonal_apply spinCGroup.continuous_toSpecialOrthogonal_apply
-    (contMDiff_realChargeConj n hQ)
-    (contMDiff_realCliffordSpecialOrthogonalToOrthogonal_comp_realToSpecialOrthogonalRange n hQ)
-    (fun g _ ↦ coe_realCliffordSpecialOrthogonalToOrthogonal_realToSpecialOrthogonalRange_apply
-      n hQ g _) hs
+    (contMDiff_realChargeConj n hQ) hs
 
 end TauCeti.SpinCStructure
 
@@ -216,6 +215,49 @@ theorem halfSpinorSectionChargeConjEquiv_symm_apply (hε : starRingEnd ℂ ε = 
       s.chargeConj.halfSpinorBundle o hQ b ρ' hρ' ε'⟯) (x : B) :
     (s.halfSpinorSectionChargeConjEquiv IB hρ hρ' j hj hε).symm φ x =
       (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x).symm (φ x) :=
+  (rfl)
+
+/-- Charge conjugation of smooth spinors is linear over the smooth real functions. -/
+@[simp]
+theorem halfSpinorSectionChargeConjEquiv_smul_function (hε : starRingEnd ℂ ε = ε')
+    (f : C^∞⟮IB, B; ℝ⟯)
+    (ψ : Cₛ^∞⟮IB; o.HalfSpinModel hQ b ρ hρ ε, s.halfSpinorBundle o hQ b ρ hρ ε⟯) :
+    s.halfSpinorSectionChargeConjEquiv IB hρ hρ' j hj hε (f • ψ) =
+      f • s.halfSpinorSectionChargeConjEquiv IB hρ hρ' j hj hε ψ := by
+  ext x : 1
+  rw [halfSpinorSectionChargeConjEquiv_apply, ContMDiffSection.smul_apply,
+    ContMDiffSection.smul_apply, halfSpinorSectionChargeConjEquiv_apply]
+  exact map_real_smul _ (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x).continuous _ _
+
+variable (IB) in
+/-- **Charge conjugation of smooth spinors, linear over the smooth functions**: the equivalence
+`TauCeti.SpinCStructure.halfSpinorSectionChargeConjEquiv` as an isomorphism of modules over the
+smooth real functions. -/
+def halfSpinorSectionChargeConjLinearEquiv
+    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
+    (hρ' : ∀ v, LinearMap.adjoint (ρ' (ι Q v)) = -ρ' (ι Q v)) (j : W ≃ₗᵢ⋆[ℂ] W')
+    (hj : ∀ v w, j (ρ (ι Q v) w) = ρ' (ι Q v) (j w)) (hε : starRingEnd ℂ ε = ε') :
+    Cₛ^∞⟮IB; o.HalfSpinModel hQ b ρ hρ ε, s.halfSpinorBundle o hQ b ρ hρ ε⟯ ≃ₗ[C^∞⟮IB, B; ℝ⟯]
+      Cₛ^∞⟮IB; o.HalfSpinModel hQ b ρ' hρ' ε', s.chargeConj.halfSpinorBundle o hQ b ρ' hρ' ε'⟯ :=
+  (s.halfSpinorSectionChargeConjEquiv IB hρ hρ' j hj hε).toAddEquiv.toLinearEquiv
+    (s.halfSpinorSectionChargeConjEquiv_smul_function hε)
+
+/-- The equivalence linear over the smooth functions is charge conjugation of smooth spinors. -/
+@[simp]
+theorem halfSpinorSectionChargeConjLinearEquiv_apply (hε : starRingEnd ℂ ε = ε')
+    (ψ : Cₛ^∞⟮IB; o.HalfSpinModel hQ b ρ hρ ε, s.halfSpinorBundle o hQ b ρ hρ ε⟯) :
+    s.halfSpinorSectionChargeConjLinearEquiv IB hρ hρ' j hj hε ψ =
+      s.halfSpinorSectionChargeConjEquiv IB hρ hρ' j hj hε ψ :=
+  (rfl)
+
+/-- The inverse of the equivalence linear over the smooth functions is the inverse of charge
+conjugation of smooth spinors. -/
+@[simp]
+theorem halfSpinorSectionChargeConjLinearEquiv_symm_apply (hε : starRingEnd ℂ ε = ε')
+    (φ : Cₛ^∞⟮IB; o.HalfSpinModel hQ b ρ' hρ' ε',
+      s.chargeConj.halfSpinorBundle o hQ b ρ' hρ' ε'⟯) :
+    (s.halfSpinorSectionChargeConjLinearEquiv IB hρ hρ' j hj hε).symm φ =
+      (s.halfSpinorSectionChargeConjEquiv IB hρ hρ' j hj hε).symm φ :=
   (rfl)
 
 end TauCeti.SpinCStructure

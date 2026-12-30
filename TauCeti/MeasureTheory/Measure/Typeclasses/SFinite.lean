@@ -37,8 +37,6 @@ construction uses a natural-number coordinate from a finite-measure exhaustion.
   pushforward and coordinatewise almost-everywhere agreement with a given family of functions.
 * `IsSigmaCompact.sigmaFinite_restrict`: a measure that is finite on compact sets has σ-finite
   restriction to every σ-compact set.
-* `IsSigmaCompact.sigmaFinite_comap_subtype`: a measure that is finite on compact sets has σ-finite
-  pullback `μ.comap (↑)` to every measurable σ-compact set.
 * `Measure.sigmaFinite_restrict_iUnion`: the restriction to a countable union of finite-measure
   sets is sigma-finite.
 * `TauCeti.sigmaFinite_restrict_pos_of_measure_lt_ne_top`: if every superlevel set
@@ -201,15 +199,6 @@ theorem IsSigmaCompact.sigmaFinite_restrict [IsFiniteMeasureOnCompacts μ] {s : 
     (hs : IsSigmaCompact s) : SigmaFinite (μ.restrict s) := by
   obtain ⟨K, hK, rfl⟩ := hs
   exact μ.sigmaFinite_restrict_iUnion K fun n ↦ (hK n).measure_lt_top
-
-/-- A measure that is finite on compact sets has σ-finite pullback `μ.comap (↑)` to every measurable
-σ-compact set. -/
-theorem IsSigmaCompact.sigmaFinite_comap_subtype [IsFiniteMeasureOnCompacts μ] {s : Set α}
-    (hs : IsSigmaCompact s) (hsm : MeasurableSet s) :
-    SigmaFinite (μ.comap ((↑) : s → α)) := by
-  have hσ : SigmaFinite (μ.restrict s) := hs.sigmaFinite_restrict
-  rw [← map_comap_subtypeVal hsm] at hσ
-  exact SigmaFinite.of_map _ measurable_subtypeVal.aemeasurable hσ
 
 namespace TauCeti
 

@@ -24,7 +24,9 @@ communicating. Positive, and likewise infinite, singleton mass of an invariant m
 along reachability, so under counting-measure irreducibility every nonzero invariant measure
 charges every singleton, and one under which some integrable function has a nonzero integral gives
 every singleton a mass in `(0, ∞)`. A state with finitely many reachable states reaches a state
-from which every reachable state can return.
+from which every reachable state can return. For a kernel irreducible with respect to any measure
+`φ`, a property that holds almost surely for every `n`-step law from one state holds
+`φ`-almost everywhere (`ProbabilityTheory.Kernel.ae_of_forall_ae_pow_apply`).
 -/
 
 public section
@@ -131,15 +133,27 @@ theorem communicates_equivalence :
   · intro x y z hxy hyz
     exact hxy.trans hyz
 
+/-- **What holds along the chain from one state holds almost everywhere.** Let `κ` be irreducible
+with respect to `φ`. A property that holds almost surely for every `n`-step law from one
+state `o` holds `φ`-almost everywhere. -/
+theorem ae_of_forall_ae_pow_apply {φ : Measure S} [IsIrreducible φ κ] {p : S → Prop}
+    {o : S} (h : ∀ n, ∀ᵐ y ∂(κ ^ n) o, p y) : ∀ᵐ y ∂φ, p y := by
+  -- `{y | ¬ p y}` need not be measurable: use a measurable superset of the same mass for all `n`.
+  obtain ⟨A, hsub, hA, hEq⟩ :=
+    exists_measurable_superset_forall_eq (fun n : ℕ => (κ ^ n) o) {y | ¬ p y}
+  refine ae_iff.2 (measure_mono_null hsub ?_)
+  by_contra hφ
+  obtain ⟨n, hn⟩ := ‹IsIrreducible φ κ›.irreducible hA (pos_iff_ne_zero.2 hφ) o
+  exact hn.ne' ((hEq n).trans (ae_iff.1 (h n)))
+
 /-- Under counting-measure irreducibility every state reaches every other state. -/
 theorem exists_pos_pow_apply_singleton [IsIrreducible Measure.count κ] (x y : S) :
     ∃ n, 0 < (κ ^ n) x {y} := by
   by_contra! h
-  -- Without measurable singletons, use a measurable superset of `{y}` of the same mass for all `n`.
-  obtain ⟨A, hyA, hA, hEq⟩ := exists_measurable_superset_forall_eq (fun n : ℕ => (κ ^ n) x) {y}
-  obtain ⟨n, hn⟩ := IsIrreducible.irreducible (φ := Measure.count) (κ := κ) hA
-    (pos_iff_ne_zero.mpr (Measure.count_ne_zero_iff.mpr ⟨y, hyA rfl⟩)) x
-  exact hn.not_ge ((hEq n).trans_le (h n))
+  -- Otherwise almost every state, for the counting measure and so every state, differs from `y`.
+  have hne : ∀ᵐ z ∂(Measure.count : Measure S), z ≠ y :=
+    ae_of_forall_ae_pow_apply (κ := κ) (o := x) fun n => by simpa [ae_iff] using h n
+  exact Measure.ae_count_iff.1 hne y rfl
 
 /-- A kernel is irreducible with respect to the counting measure if and only if every state
 reaches every state. -/
