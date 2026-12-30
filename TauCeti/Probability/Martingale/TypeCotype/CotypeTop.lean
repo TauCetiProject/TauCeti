@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.OnCover
 public import TauCeti.Probability.Martingale.TypeCotype
+import TauCeti.Basic.ENNReal.Real
 import TauCeti.Probability.Martingale.MaximalInequality.Family
 
 /-!
@@ -70,11 +71,12 @@ theorem eLpNorm_jumpMax_top_le (hf : MartingaleOnCover f ℱ μ) (N : ℕ) :
   have : SigmaFiniteFiltration μ ℱ :=
     ⟨fun j ↦ sigmaFiniteTrim_mono (ℱ.le j) (ℱ.mono (Nat.zero_le j))⟩
   have hm (j : ℕ) : AEStronglyMeasurable (f j) μ :=
-    ((hf.stronglyAdapted j).mono (ℱ.le j)).aestronglyMeasurable
+    hf.stronglyAdapted.stronglyMeasurable.aestronglyMeasurable
   -- Doob's `L∞` inequality for families, applied to the single martingale `f`.
   have hmax : eLpNorm (fun ω ↦ ⨆ j ≤ N, ‖f j ω‖ₑ) ∞ μ ≤ eLpNorm (f N) ∞ μ := by
-    have h := eLpNorm_top_iSup_biSup_eNorm_le (n := N) fun _ : Unit ↦ hf
-    simp only [iSup_unique] at h
+    have h := eLpNorm_top_iSup_biSup_eNorm_le (S := Set.Iic N) (n := N) (fun _ : Unit ↦ hf)
+      (Set.to_countable _) fun _ ↦ id
+    simp only [iSup_unique, Set.mem_Iic] at h
     rwa [eLpNorm_eNorm _ (hm N)] at h
   exact (eLpNorm_jumpMax_le_two_mul_eLpNorm_biSup_eNorm (fun j _ ↦ hm j) ∞).trans (by gcongr)
 
@@ -88,7 +90,7 @@ theorem eLpNorm_jumpMax_le (hf : MartingaleOnCover f ℱ μ) (N : ℕ) {p : ℝ�
   have : SigmaFiniteFiltration μ ℱ :=
     ⟨fun j ↦ sigmaFiniteTrim_mono (ℱ.le j) (ℱ.mono (Nat.zero_le j))⟩
   have hm (j : ℕ) : AEStronglyMeasurable (f j) μ :=
-    ((hf.stronglyAdapted j).mono (ℱ.le j)).aestronglyMeasurable
+    hf.stronglyAdapted.stronglyMeasurable.aestronglyMeasurable
   have hpr : 1 < p.toReal := by
     simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp_top).2 hp
   have hmax := hf.eLpNorm_biSup_eNorm_le (n := N) hpr

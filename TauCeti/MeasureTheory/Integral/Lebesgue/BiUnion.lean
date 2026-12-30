@@ -115,7 +115,7 @@ theorem tsum_setLIntegral_le_setLIntegral_iUnion₀ {ι : Type*} {s : ι → Set
   rw [tsum_eq_iSup_sum]
   refine iSup_le fun t ↦ ?_
   rw [← lintegral_biUnion_finset₀ (hd.set_pairwise _) fun i _ ↦ hs i]
-  exact lintegral_mono_set (iUnion₂_subset fun i _ ↦ subset_iUnion s i)
+  exact lintegral_mono_set (iUnion₂_subset_iUnion _ _)
 
 /-- The Lebesgue integrals over the consecutive intervals `(a (k + 1), a k]`, `k < K`, of an
 antitone sequence `a` add up to the integral over `(a K, a 0]`. -/

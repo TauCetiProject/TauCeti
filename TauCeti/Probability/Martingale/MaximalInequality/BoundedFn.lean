@@ -157,8 +157,8 @@ theorem eLpNorm_top_iSupAbs_Iic_le (hf : ∀ j ≤ n, AEStronglyMeasurable (f j)
   obtain ⟨T₀, hT₀, hmax, hterm⟩ := exists_countable_eLpNorm_iSupAbs_Iic_eq hf htb
   have := hT₀.to_subtype
   rw [hmax, hterm]
-  exact eLpNorm_top_iSup_biSup_le (X := fun (t : T₀) j ω ↦ ‖f j ω t‖ₑ) (fun t ↦ hmeas t)
-    (fun t ↦ hsub t)
+  exact eLpNorm_top_iSup_biSup_le (X := fun (t : T₀) j ω ↦ ‖f j ω t‖ₑ) (S := Iic n)
+    (fun t ↦ hmeas t n le_rfl) (fun t ↦ hmeas t) (fun t ↦ hsub t) (to_countable _) fun _ ↦ id
 
 /-- **Doob's `L^∞` inequality in `L^∞(Ω; ℓ^∞)` for submartingale coordinates.** On a σ-finite
 filtration indexed by a preorder with countably many times `j ≤ n`, let `f` be a process with values
@@ -198,8 +198,8 @@ theorem eLpNorm_iSupAbs_Iic_le (hf : ∀ j ≤ n, AEStronglyMeasurable (f j) μ)
   obtain ⟨T₀, hT₀, hmax, hterm⟩ := exists_countable_eLpNorm_iSupAbs_Iic_eq hf htb
   have := hT₀.to_subtype
   rw [hmax, hterm]
-  exact eLpNorm_iSup_biSup_le (X := fun (t : T₀) j ω ↦ ‖f j ω t‖ₑ) (fun t ↦ hmeas t)
-    (fun t ↦ hsub t) hp
+  exact eLpNorm_iSup_biSup_le (X := fun (t : T₀) j ω ↦ ‖f j ω t‖ₑ) (S := Iic n)
+    (fun t ↦ hmeas t n le_rfl) (fun t ↦ hmeas t) (fun t ↦ hsub t) (to_countable _) (fun _ ↦ id) hp
 
 /-- **The coordinatewise running maximum lies in `Lᵖ(Ω; ℓ^∞)`.** In the setting of
 `TauCeti.BoundedFn.eLpNorm_iSupAbs_Iic_le`, if `f n` lies in the Bochner space `Lᵖ(Ω; ℓ^∞(T))`
@@ -270,7 +270,7 @@ theorem aestronglyMeasurable_iSupAbs_Iic_of_martingaleOnCover (hf : MartingaleOn
     {p : ℝ≥0∞} (hp : 1 ≤ p) (hp_top : p ≠ ∞) (hfn : MemLp (f n) p μ) :
     AEStronglyMeasurable (fun ω ↦ iSupAbs fun j : Iic n ↦ f j ω) μ :=
   aestronglyMeasurable_iSupAbs_of_totallyBounded
-    (fun j ↦ ((hf.stronglyAdapted j).mono (ℱ.le j)).aestronglyMeasurable)
+    (fun _ ↦ hf.stronglyAdapted.stronglyMeasurable.aestronglyMeasurable)
     (ae_totallyBounded_range_Iic hf hp hp_top hfn)
 
 /-- **Doob's `Lᵖ` inequality in `Lᵖ(Ω; ℓ^∞)` for martingales.** On a σ-finite filtration indexed by
@@ -285,7 +285,7 @@ theorem eLpNorm_iSupAbs_Iic_le_of_martingaleOnCover (hf : MartingaleOnCover f �
   have hp1 : 1 ≤ ENNReal.ofReal p := ENNReal.one_le_ofReal.2 hp.le
   by_cases hfn : MemLp (f n) (ENNReal.ofReal p) μ
   · rw [eLpNorm_iSupAbs_Iic_eq
-      (fun j _ ↦ ((hf.stronglyAdapted j).mono (ℱ.le j)).aestronglyMeasurable)
+      (fun j _ ↦ (hf.stronglyAdapted.stronglyMeasurable (i := j)).aestronglyMeasurable)
       (ae_totallyBounded_range_Iic hf hp1 ENNReal.ofReal_ne_top hfn)]
     exact hf.eLpNorm_biSup_eNorm_le hp
   · rw [memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp1), not_lt_top_iff] at hfn
@@ -301,7 +301,7 @@ theorem eLpNorm_top_iSupAbs_Iic_le_of_martingaleOnCover (hf : MartingaleOnCover 
     {p : ℝ≥0∞} (hp : 1 ≤ p) (hp_top : p ≠ ∞) (hfn : MemLp (f n) p μ) :
     eLpNorm (fun ω ↦ iSupAbs fun j : Iic n ↦ f j ω) ∞ μ ≤ eLpNorm (f n) ∞ μ := by
   rw [eLpNorm_iSupAbs_Iic_eq
-    (fun j _ ↦ ((hf.stronglyAdapted j).mono (ℱ.le j)).aestronglyMeasurable)
+    (fun j _ ↦ (hf.stronglyAdapted.stronglyMeasurable (i := j)).aestronglyMeasurable)
     (ae_totallyBounded_range_Iic hf hp hp_top hfn)]
   have h := hf.eLpNorm_top_biSup_eNorm_withDensity_le (n := n) 1
   simpa only [biSup_condLExp_one, ← Pi.one_def, withDensity_one] using h

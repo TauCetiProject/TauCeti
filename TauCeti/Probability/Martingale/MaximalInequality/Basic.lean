@@ -496,10 +496,10 @@ open MeasureTheory
 variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [LinearOrder ι]
   {ℱ : Filtration ι mΩ}
 
-/-- **Doob's weak maximal inequality for a submartingale on a cover**: if there are countably many
-times `j ≤ n`, `f_n` is integrable and `f_n ≥ 0` almost everywhere, then
-`ε μ(∃ j ≤ n, ε ≤ f_j) ≤ E[f_n]`. The earlier levels need not be integrable, and neither the measure
-nor the filtration needs to be σ-finite. -/
+/-- **Doob's weak maximal inequality for a submartingale on a cover**: if the filtration is indexed
+by a linear order with countably many times `j ≤ n`, `f_n` is integrable and `f_n ≥ 0` almost
+everywhere, then `ε μ(∃ j ≤ n, ε ≤ f_j) ≤ E[f_n]`. The earlier levels need not be integrable, and
+neither the measure nor the filtration needs to be σ-finite. -/
 theorem SubmartingaleOnCover.mul_measure_exists_le_le_le {f : ι → Ω → ℝ}
     (hf : SubmartingaleOnCover f ℱ μ) (ε : ℝ≥0) (n : ι) [Countable (Iic n)]
     (hint : Integrable (f n) μ) (hnonneg : 0 ≤ᵐ[μ] f n) :
@@ -527,11 +527,10 @@ theorem sum_setIntegral_firstCrossingSet_norm_le {M : ι → Ω → E} (hM : Mar
     ∑ j ∈ s, ∫ ω in firstCrossingSet (fun j ω ↦ ‖M j ω‖) ε j, ‖M j ω‖ ∂μ ≤ ∫ ω, ‖M n ω‖ ∂μ := by
   -- Enlarge each event to the one that the process sampled at the times of `s` first reaches `ε` at
   -- time `j`. It is measurable at time `j`, because `s` is finite.
-  have hτ : Monotone ((↑) : s → ι) := fun _ _ h ↦ h
+  have hτ : Monotone ((↑) : s → ι) := Subtype.val_monotone _
   set C : s → Set Ω := firstCrossingSet (fun (j : s) ω ↦ ‖M j ω‖) ε
-  have hC (j : s) : MeasurableSet[ℱ j] (C j) := by
-    have h := (hM.comp hτ).stronglyAdapted.norm.adapted.measurableSet_firstCrossingSet ε j
-    rwa [ℱ.comp_apply hτ j] at h
+  have hC (j : s) : MeasurableSet[ℱ j] (C j) := (ℱ.measurableSet_comp_iff hτ j).1
+    ((hM.comp hτ).stronglyAdapted.norm.adapted.measurableSet_firstCrossingSet ε j)
   have hsub (j : s) : firstCrossingSet (fun j ω ↦ ‖M j ω‖) ε j ⊆ C j := fun _ h ↦
     mem_firstCrossingSet.2
       ⟨(mem_firstCrossingSet.1 h).1, fun i hi ↦ (mem_firstCrossingSet.1 h).2 i hi⟩
@@ -548,9 +547,10 @@ theorem sum_setIntegral_firstCrossingSet_norm_le {M : ι → Ω → E} (hM : Mar
     _ ≤ ∫ ω, ‖M n ω‖ ∂μ :=
         setIntegral_le_integral hint.norm (ae_of_all _ fun _ ↦ norm_nonneg _)
 
-/-- **Doob's weak maximal inequality for the norm of a martingale on a cover**: if there are
-countably many times `j ≤ n` and `M_n` is integrable, then `ε μ(∃ j ≤ n, ε ≤ ‖M_j‖) ≤ E[‖M_n‖]`.
-Neither the measure nor the filtration needs to be σ-finite. -/
+/-- **Doob's weak maximal inequality for the norm of a martingale on a cover**: if the filtration is
+indexed by a linear order with countably many times `j ≤ n` and `M_n` is integrable, then
+`ε μ(∃ j ≤ n, ε ≤ ‖M_j‖) ≤ E[‖M_n‖]`. Neither the measure nor the filtration needs to be σ-finite.
+-/
 theorem mul_measure_exists_le_norm_le_le {M : ι → Ω → E} (hM : MartingaleOnCover M ℱ μ) (ε : ℝ≥0)
     (n : ι) [Countable (Iic n)] (hint : Integrable (M n) μ) :
     ε * μ {ω | ∃ j ≤ n, (ε : ℝ) ≤ ‖M j ω‖} ≤ ENNReal.ofReal (∫ ω, ‖M n ω‖ ∂μ) := by

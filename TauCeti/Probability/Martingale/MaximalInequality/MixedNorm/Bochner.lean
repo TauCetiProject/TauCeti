@@ -291,7 +291,7 @@ theorem eLpNorm_ofCoeffs_iSup_norm_Iic_le_of_martingaleOnCover (hq : 1 < q) (hq_
           (q.toReal / (q.toReal - 1) * (p / q.toReal) ^ q.toReal⁻¹)) *
         eLpNorm (f n) (ENNReal.ofReal p) μ :=
   eLpNorm_ofCoeffs_iSup_norm_Iic_le hq hq_top
-    (fun j _ ↦ ((hf.stronglyAdapted j).mono (ℱ.le j)).aestronglyMeasurable)
+    (fun _ _ ↦ hf.stronglyAdapted.stronglyMeasurable.aestronglyMeasurable)
     (fun t j _ ↦ ((martingaleOnCover_apply hf t).stronglyAdapted j).eNorm)
     (fun t _ hj _ hs ↦ (martingaleOnCover_apply hf t).setLIntegral_eNorm_le hj hs) hp
 
@@ -305,7 +305,7 @@ theorem ae_isLUB_ofCoeffs_iSup_norm_Iic_of_martingaleOnCover (hq : 1 < q) (hq_to
     ∀ᵐ ω ∂μ, ∀ t, IsLUB (range fun j : Iic n ↦ ‖f j ω t‖)
       (lp.ofCoeffs (E := fun _ ↦ ℝ) q (fun t ↦ ⨆ j : Iic n, ‖f j ω t‖) t) :=
   ae_isLUB_ofCoeffs_iSup_norm_Iic hq hq_top
-    (fun j _ ↦ ((hf.stronglyAdapted j).mono (ℱ.le j)).aestronglyMeasurable)
+    (fun _ _ ↦ hf.stronglyAdapted.stronglyMeasurable.aestronglyMeasurable)
     (fun t j _ ↦ ((martingaleOnCover_apply hf t).stronglyAdapted j).eNorm)
     (fun t _ hj _ hs ↦ (martingaleOnCover_apply hf t).setLIntegral_eNorm_le hj hs) hp hp_top hfn
 
@@ -318,7 +318,7 @@ theorem memLp_ofCoeffs_iSup_norm_Iic_of_martingaleOnCover (hq : 1 < q) (hq_top :
     (hfn : MemLp (f n) p μ) :
     MemLp (fun ω ↦ lp.ofCoeffs (E := fun _ ↦ ℝ) q fun t ↦ ⨆ j : Iic n, ‖f j ω t‖) p μ :=
   memLp_ofCoeffs_iSup_norm_Iic hq hq_top
-    (fun j _ ↦ ((hf.stronglyAdapted j).mono (ℱ.le j)).aestronglyMeasurable)
+    (fun _ _ ↦ hf.stronglyAdapted.stronglyMeasurable.aestronglyMeasurable)
     (fun t j _ ↦ ((martingaleOnCover_apply hf t).stronglyAdapted j).eNorm)
     (fun t _ hj _ hs ↦ (martingaleOnCover_apply hf t).setLIntegral_eNorm_le hj hs) hp hp_top hfn
 

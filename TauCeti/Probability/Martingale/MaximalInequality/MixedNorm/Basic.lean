@@ -84,11 +84,11 @@ private theorem measurable_tsum_rpow [Countable κ] {u : κ → ι → Ω → �
 /-- **Weighted Doob inequality for families at the diagonal exponent.** Let `(u i)` be a countable
 family of processes with values in `[0, ∞]`, each measurable at every time `j ≤ n` and dominated by
 its value at `n` in set integrals over the conditioning sets of time `j`, on a σ-finite filtration
-with countably many times `j ≤ n`. Let each `v j` be measurable at time `j` and dominate the weight
-`w` in set integrals over the conditioning sets of time `j`. For `1 < q`, the sum over the family of
-the `q`-th powers of the running maxima up to `n` integrates against `w` to at most
-`(q / (q - 1)) ^ q` times the integral of the sum of the `q`-th powers of the values at `n` against
-`⨆ j ≤ n, v j`. -/
+indexed by a linear order with countably many times `j ≤ n`. Let each `v j` be measurable at time
+`j` and dominate the weight `w` in set integrals over the conditioning sets of time `j`. For
+`1 < q`, the sum over the family of the `q`-th powers of the running maxima up to `n` integrates
+against `w` to at most `(q / (q - 1)) ^ q` times the integral of the sum of the `q`-th powers of the
+values at `n` against `⨆ j ≤ n, v j`. -/
 theorem lintegral_tsum_biSup_rpow_withDensity_le [Countable (Iic n)] [Countable κ]
     [SigmaFiniteFiltration μ ℱ] {u : κ → ι → Ω → ℝ≥0∞}
     (hu : ∀ i, ∀ j ≤ n, Measurable[ℱ j] (u i j))
@@ -237,13 +237,13 @@ private theorem eLpNorm_tsum_biSup_rpow_le [Countable (Iic n)] [Countable κ]
         rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
           mul_one_div_cancel hr0.ne', ENNReal.rpow_one]
 
-/-- **Doob's inequality in mixed norms `Lᵖ(ℓ^q)`.** Let `(u i)` be a countable family of
-processes with values in `[0, ∞]`, each measurable at every time `j ≤ n` and dominated by its
-value at `n` in set integrals over the conditioning sets of time `j`, on a σ-finite filtration with
-countably many times `j ≤ n`. For `1 < q ≤ p < ∞`, the `Lᵖ` seminorm of the `ℓ^q` norm of the
-running maxima up to `n` is at most `q / (q - 1) · (p / q) ^ (1 / q)` times the `Lᵖ` seminorm of the
-`ℓ^q` norm of the values at `n`. The constant does not depend on the family, and the measure may be
-infinite. -/
+/-- **Doob's inequality in mixed norms `Lᵖ(ℓ^q)`.** Let `(u i)` be a countable family of processes
+with values in `[0, ∞]`, each measurable at every time `j ≤ n` and dominated by its value at `n` in
+set integrals over the conditioning sets of time `j`, on a σ-finite filtration indexed by a linear
+order with countably many times `j ≤ n`. For `1 < q ≤ p < ∞`, the `Lᵖ` seminorm of the `ℓ^q` norm of
+the running maxima up to `n` is at most `q / (q - 1) · (p / q) ^ (1 / q)` times the `Lᵖ` seminorm of
+the `ℓ^q` norm of the values at `n`. The constant does not depend on the family, and the measure may
+be infinite. -/
 theorem eLpNorm_tsum_biSup_rpow_rpow_inv_le [Countable (Iic n)] [Countable κ]
     [SigmaFiniteFiltration μ ℱ] {u : κ → ι → Ω → ℝ≥0∞}
     (hu : ∀ i, ∀ j ≤ n, Measurable[ℱ j] (u i j))
@@ -276,10 +276,11 @@ theorem eLpNorm_tsum_biSup_rpow_rpow_inv_le [Countable (Iic n)] [Countable κ]
     ((one_le_div hq0).2 hqp)) hqi
 
 /-- **Doob's inequality in `Lᵖ(ℓ^q)` for submartingales.** For a countable family of real
-submartingales on a cover over a σ-finite filtration and `1 < q ≤ p < ∞`, the `Lᵖ` seminorm of the
-`ℓ^q` norm of the running maxima up to `n` of the positive parts is at most
-`q / (q - 1) · (p / q) ^ (1 / q)` times the `Lᵖ` seminorm of the `ℓ^q` norm of the positive parts at
-time `n`. For nonnegative submartingales the positive parts are the submartingales themselves. -/
+submartingales on a cover over a σ-finite filtration indexed by a linear order with countably many
+times `j ≤ n`, and `1 < q ≤ p < ∞`, the `Lᵖ` seminorm of the `ℓ^q` norm of the running maxima up to
+`n` of the positive parts is at most `q / (q - 1) · (p / q) ^ (1 / q)` times the `Lᵖ` seminorm of
+the `ℓ^q` norm of the positive parts at time `n`. For nonnegative submartingales the positive parts
+are the submartingales themselves. -/
 theorem eLpNorm_tsum_biSup_ofReal_rpow_rpow_inv_le [Countable (Iic n)] [Countable κ]
     [SigmaFiniteFiltration μ ℱ] {u : κ → ι → Ω → ℝ}
     (hu : ∀ i, SubmartingaleOnCover (u i) ℱ μ) {p q : ℝ} (hq : 1 < q) (hqp : q ≤ p) :
@@ -292,10 +293,10 @@ theorem eLpNorm_tsum_biSup_ofReal_rpow_rpow_inv_le [Countable (Iic n)] [Countabl
     (fun i _ hj _ hs ↦ (hu i).setLIntegral_ofReal_le hj hs) hq hqp
 
 /-- **Doob's inequality in `Lᵖ(ℓ^q)` for Banach-valued martingales.** For a countable family of
-martingales on a cover over a σ-finite filtration and `1 < q ≤ p < ∞`, the `Lᵖ` seminorm of the
-`ℓ^q` norm of the running maxima up to `n` of their norms is at most
-`q / (q - 1) · (p / q) ^ (1 / q)` times the `Lᵖ` seminorm of the `ℓ^q` norm of their norms at
-time `n`. -/
+martingales on a cover over a σ-finite filtration indexed by a linear order with countably many
+times `j ≤ n`, and `1 < q ≤ p < ∞`, the `Lᵖ` seminorm of the `ℓ^q` norm of the running maxima up to
+`n` of their norms is at most `q / (q - 1) · (p / q) ^ (1 / q)` times the `Lᵖ` seminorm of the `ℓ^q`
+norm of their norms at time `n`. -/
 theorem eLpNorm_tsum_biSup_eNorm_rpow_rpow_inv_le [Countable (Iic n)] [Countable κ]
     [SigmaFiniteFiltration μ ℱ] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] {f : κ → ι → Ω → E} (hf : ∀ i, MartingaleOnCover (f i) ℱ μ)

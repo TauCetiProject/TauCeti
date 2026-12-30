@@ -139,7 +139,7 @@ theorem ae_eq_of_le_of_ge [PartialOrder E] {u : ι → Ω → E} (hu : Submartin
     {i j : ι} (hij : i ≤ j) (hji : j ≤ i) : u i =ᵐ[μ] u j := by
   have h {i j : ι} (hij : i ≤ j) (hji : j ≤ i) : u i ≤ᵐ[μ] u j :=
     hu.ae_le hij ((hu.sigmaIntegrable hij).isRelativeCondExp_self
-      ((hu.stronglyAdapted j).mono (ℱ.mono hji)).aestronglyMeasurable)
+      (hu.stronglyAdapted.stronglyMeasurable_le hji).aestronglyMeasurable)
   exact (h hij hji).antisymm (h hji hij)
 
 /-- Sums of submartingales on a cover are submartingales on a cover. -/
@@ -187,7 +187,7 @@ theorem submartingaleOnCover_iff [LE E] [SigmaFiniteFiltration μ ℱ] {u : ι �
 on a cover. -/
 theorem MartingaleOnCover.norm [SigmaFiniteFiltration μ ℱ] {f : ι → Ω → E}
     (hf : MartingaleOnCover f ℱ μ) : SubmartingaleOnCover (fun i ω ↦ ‖f i ω‖) ℱ μ := by
-  refine ⟨fun i ↦ (hf.stronglyAdapted i).norm, fun _ _ hij ↦ (hf.sigmaIntegrable hij).norm,
+  refine ⟨hf.stronglyAdapted.norm, fun _ _ hij ↦ (hf.sigmaIntegrable hij).norm,
     fun i j hij ↦ ?_⟩
   obtain ⟨k, hk⟩ := SigmaIntegrable.exists_isRelativeCondExp (E := ℝ) (ℱ.le i)
     (hf.sigmaIntegrable hij).norm
@@ -220,8 +220,8 @@ theorem setLIntegral_ofReal_le (hu : SubmartingaleOnCover u ℱ μ) {i j : ι} (
   have hm (n : ℕ) : MeasurableSet[ℱ i] (P ∩ s ∩ C n) := (hP.inter hs).inter (hC n)
   have hsplit (F : Ω → ℝ≥0∞) :
       ∫⁻ ω in P ∩ s, F ω ∂μ = ∑' n, ∫⁻ ω in P ∩ s ∩ C n, F ω ∂μ := by
-    rw [← lintegral_iUnion (fun n ↦ ℱ.le i _ (hm n)) (hCd.mono fun _ _ h ↦
-      h.mono inter_subset_right inter_subset_right), ← inter_iUnion, hCU, inter_univ]
+    rw [← lintegral_iUnion (fun n ↦ ℱ.le i _ (hm n))
+      (pairwise_disjoint_mono hCd fun _ ↦ inter_subset_right), ← inter_iUnion, hCU, inter_univ]
   have hpiece (n : ℕ) : ∫⁻ ω in P ∩ s ∩ C n, ENNReal.ofReal (u i ω) ∂μ ≤
       ∫⁻ ω in P ∩ s ∩ C n, ENNReal.ofReal (u j ω) ∂μ := by
     have hi := (hint n).1.mono_set (inter_subset_right (s := P ∩ s))
@@ -337,7 +337,7 @@ theorem SubmartingaleOnCover.pos (hu : SubmartingaleOnCover u ℱ μ) :
   have hm : StronglyAdapted ℱ (u⁺) := fun i ↦
     continuous_posPart.comp_stronglyMeasurable (hu.stronglyAdapted i)
   have hσ (i j : ι) (hij : i ≤ j) : SigmaIntegrable (ℱ i) (u⁺ j) μ :=
-    (hu.sigmaIntegrable hij).norm.mono' ((hm j).mono (ℱ.le j)).aestronglyMeasurable <|
+    (hu.sigmaIntegrable hij).norm.mono' hm.stronglyMeasurable.aestronglyMeasurable <|
       ae_of_all _ fun ω ↦ norm_posPart_le (u j ω)
   refine (hm.submartingaleOnCover_iff_setLIntegral_ofReal_le hσ
     fun i ↦ ae_of_all _ fun ω ↦ posPart_nonneg (u i ω)).2 fun i j hij s hs ↦ ?_

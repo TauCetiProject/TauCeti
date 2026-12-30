@@ -290,7 +290,8 @@ integrable does not decrease from time `i` to time `j`. -/
 theorem setIntegral_norm_le (hf : MartingaleOnCover f ℱ μ) {i j : ι} (hij : i ≤ j)
     {s : Set Ω} (hs : MeasurableSet[ℱ i] s) (hj : IntegrableOn (f j) s μ) :
     ∫ ω in s, ‖f i ω‖ ∂μ ≤ ∫ ω in s, ‖f j ω‖ ∂μ := by
-  rw [integral_norm_eq_lintegral_eNorm ((hf.stronglyAdapted i).mono (ℱ.le i)).aestronglyMeasurable,
+  rw [integral_norm_eq_lintegral_eNorm
+      (hf.stronglyAdapted.stronglyMeasurable (i := i)).aestronglyMeasurable,
     integral_norm_eq_lintegral_eNorm hj.aestronglyMeasurable]
   exact ENNReal.toReal_mono (hasFiniteIntegral_iff_eNorm.1 hj.hasFiniteIntegral).ne
     (hf.setLIntegral_eNorm_le hij hs)
