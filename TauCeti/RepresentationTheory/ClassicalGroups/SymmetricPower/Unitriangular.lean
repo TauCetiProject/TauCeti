@@ -297,7 +297,7 @@ private theorem eval_single_eq_zero_of_apply_X_zero_pow_eq_zero {G : Type*} [Mon
   have htop (p : homogeneousSubmodule (Fin 2) K d) : U p d = eval (Pi.single 1 1) p.val • e := by
     have hp : p.val.IsHomogeneous d := p.property
     apply Subtype.ext
-    change upperCoeff d d p = eval (Pi.single 1 1) p.val • X 0 ^ d
+    change upperCoeff d d p.val = eval (Pi.single 1 1) p.val • X 0 ^ d
     rw [← hp.coeff_single_eq_eval, upperCoeff, Finset.sum_range_succ, Finset.sum_eq_zero]
     · simp [polynomialMonomial_zero_right]
     · intro i hi
