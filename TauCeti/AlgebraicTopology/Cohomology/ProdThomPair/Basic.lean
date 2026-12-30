@@ -84,6 +84,9 @@ chart ball is identified with that of the normal fibre in every degree
   Princeton (1974), §10.
 * The contractible-base normal-fibre comparison is adapted from
   [Paul-Lez/HodgeConjecture, NormalSlicePurity.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/NormalSlicePurity.lean).
+* The chart comparison follows the homological construction
+  `OpenPartialHomeomorph.chartBallNormalSingularHomologyIso` in
+  [Paul-Lez/HodgeConjecture, FlattenedSupport.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/FlattenedSupport.lean).
 -/
 
 public section
