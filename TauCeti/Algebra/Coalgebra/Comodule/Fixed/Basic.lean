@@ -114,7 +114,7 @@ theorem _root_.Function.Surjective.fixedSubcomodule_eq_top {R C M : Type*} [Comm
 @[simp]
 theorem fixedSubcomodule_self_eq_top (R : Type u) (M : Type w) [CommSemiring R] [AddCommMonoid M]
     [Module R M] [Comodule R R M] : fixedSubcomodule R R M = ⊤ :=
-  Function.Surjective.fixedSubcomodule_eq_top fun r ↦ ⟨r, Algebra.algebraMap_self_apply r⟩
+  Function.Surjective.fixedSubcomodule_eq_top Function.surjective_id
 
 /-- The difference `m ↦ coact m - m ⊗ 1` between the coaction and the linear map `m ↦ m ⊗ 1`. If `C`
 is a bialgebra, the map `m ↦ m ⊗ 1` is the trivial coaction. -/

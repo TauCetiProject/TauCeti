@@ -211,9 +211,9 @@ theorem _root_.CategoryTheory.ObjectProperty.ContainsEnoughFreeComodules.sumsOfE
     refine .of_finite_of_projective fun n ↦ ?_
     obtain ⟨κ, hκ, ⟨i⟩⟩ := isSumOfUnits_iff.mp <|
       (corestrict.{u, u, u, u} g.hom.toCoalgHom).map_isSumOfUnits <|
-        isSumOfUnits_of_fixedSubcomodule_eq_top (X := free R X (Fin n → R)) <|
-          Function.Surjective.fixedSubcomodule_eq_top fun x ↦
-            ⟨e x, (e.symm.commutes (e x)).symm.trans (e.symm_apply_apply x)⟩
+        isSumOfUnits_of_fixedSubcomodule_eq_top (X := free R X (Fin n → R))
+          (bijective_algebraMap_of_linearEquiv
+            e.symm.toLinearEquiv).surjective.fixedSubcomodule_eq_top
     exact ⟨κ, hκ, fun _ ↦ M, fun _ ↦ hM, ⟨i⟩⟩
   · refine (h i).externalTensor hY fun M N hM ⟨κ, hκ, M', hM', ⟨e⟩⟩ ↦ ?_
     rw [ObjectProperty.prop_inverseImage_iff, tensorProductDesc_hom, BialgHom.comp_toCoalgHom,
