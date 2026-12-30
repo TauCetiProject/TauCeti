@@ -109,6 +109,7 @@ theorem det_padeHankel_mk_neg_one_pow_mul (a : ℕ → R) {L M : ℕ} (hLM : M �
   simp only [← Nat.cast_sum, ← Nat.cast_add, Int.toNat_natCast,
     Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
     smul_eq_mul]
+  -- The row and column index sums coincide, so their signs cancel, leaving (-1)^(d * M).
   rw [mul_comm M, add_assoc, pow_add, pow_add, ← mul_pow]
   simp [H, d]
 

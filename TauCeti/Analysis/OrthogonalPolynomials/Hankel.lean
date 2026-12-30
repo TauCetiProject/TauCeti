@@ -235,7 +235,8 @@ theorem hankelDet_moment_pos_iff {n : ℕ}
   | zero => simp [← det_hankelMatrix]
   | succ n =>
     have hrep : RepresentsUpTo μ (moment id · μ) (2 * n) :=
-      representsUpTo_iff.mpr fun k hk ↦ ⟨hint k (by omega), rfl⟩
+      representsUpTo_iff.mpr fun k hk ↦
+        ⟨hint k (by omega), by simp [ProbabilityTheory.moment_def]⟩
     rw [← det_hankelMatrix, Nat.cast_succ, ← hrep.posDef_hankelMatrix_iff_le_encard]
     exact ⟨fun h ↦ hrep.posSemidef_hankelMatrix.posDef_iff_det_ne_zero.mpr h.ne',
       fun h ↦ h.det_pos⟩

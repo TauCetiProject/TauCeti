@@ -12,6 +12,7 @@ import TauCeti.Algebra.Field.Basic
 import TauCeti.Analysis.CompletelyMonotone.Stieltjes.Holomorphic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.OrthogonalPolynomials.Hankel
+import TauCeti.MeasureTheory.Integral.OneAddOfRealMul.Basic
 import TauCeti.RingTheory.PowerSeries.MomentSeries
 import TauCeti.RingTheory.PowerSeries.Pade.Baker
 
@@ -28,7 +29,7 @@ finite moments of every order `j < N`, its section of order `N` has the explicit
 
 `f(z) = ∑_{j < N} (-z)ʲ μⱼ + (-z)ᴺ ∫ uᴺ / (1 + z u) dμ(u)`.
 
-If `μ` has finite moments through order `L + M`, the Baker approximant `[L/M]` exists for
+If `μ` has finite moments of all orders below `L + M`, the Baker approximant `[L/M]` exists for
 `M ≤ L + 1`. Its Hankel determinant is, up to sign, the Hankel determinant of size `M` of the
 moments of the measure `u^(L + 1 - M) dμ(u)`. This is positive if the support of that measure has at
 least `M` points. Otherwise a finite set carries `μ`. Multiplying
@@ -47,13 +48,13 @@ related by `w = 1 / z` (`stieltjesFun_eq_inv_mul_integral`). Neither is related 
 
 ## Main results
 
-* `TauCeti.OrthogonalPolynomials.analyticOnNhd_slitPlane_stieltjesFun`: the Stieltjes function of a
+* `MeasureTheory.Measure.analyticOnNhd_slitPlane_stieltjesFun`: the Stieltjes function of a
   measure on `[0, ∞)` is analytic off the cut.
-* `TauCeti.OrthogonalPolynomials.stieltjesFun_eq_sum_add`: the expansion with its remainder.
+* `MeasureTheory.Measure.stieltjesFun_eq_sum_add`: the expansion with its remainder.
 * `TauCeti.OrthogonalPolynomials.analyticOnNhd_stieltjesFun`: both, for an orthogonality measure.
 * `MeasureTheory.Measure.det_padeHankel_stieltjesSeries`: the Hankel determinants of the
   series in terms of the moments.
-* `TauCeti.OrthogonalPolynomials.exists_isBakerPade_of_stieltjes_of_ae_mem_finset`: existence
+* `MeasureTheory.Measure.exists_isBakerPade_of_stieltjes_of_ae_mem_finset`: existence
   for finite measures carried by a finite set with at most `min L M` nonzero points.
 * `TauCeti.OrthogonalPolynomials.exists_isBakerPade_of_stieltjes`: existence of the Baker
   approximants.
@@ -116,13 +117,7 @@ theorem stieltjesFun_eq_inv_mul_integral (μ : Measure ℝ) (hz : z ≠ 0) :
     stieltjesFun μ z = z⁻¹ * ∫ u, (z⁻¹ + (u : ℂ))⁻¹ ∂μ := by
   simp only [stieltjesFun_def, TauCeti.inv_one_add_mul_eq hz, integral_const_mul]
 
-end MeasureTheory.Measure
-
-namespace TauCeti.OrthogonalPolynomials
-
-open MeasureTheory.Measure
-
-variable {μ : Measure ℝ} {z : ℂ}
+open TauCeti
 
 /-- For a measure on `[0, ∞)`, the Stieltjes function is analytic off `(-∞, 0]`.
 If the kernel is not integrable, the integral is identically zero off the cut. -/
@@ -143,17 +138,6 @@ theorem analyticOnNhd_slitPlane_stieltjesFun (hpos : ∀ᵐ u ∂μ, 0 ≤ u) :
     ?_).differentiableWithinAt
   filter_upwards [isOpen_ne.mem_nhds hz0] with w hw
   simp [Function.comp_def, stieltjesFun_eq_inv_mul_integral μ hw, stieltjesExtension_def, hmap]
-
-/-- Off the cut, a function integrable against a measure on `[0, ∞)` stays integrable when divided
-by `1 + z u`. -/
-theorem integrable_mul_inv_one_add_mul (hpos : ∀ᵐ u ∂μ, 0 ≤ u) (hz : z ∈ slitPlane) {g : ℝ → ℂ}
-    (hg : Integrable g μ) : Integrable (fun u ↦ g u * (1 + z * u)⁻¹) μ := by
-  obtain ⟨C, hC, hbound⟩ := exists_norm_inv_ofReal_add_le (inv_mem_slitPlane_iff.2 hz)
-  refine hg.mul_bdd (c := ‖z⁻¹‖ * C) (by fun_prop) ?_
-  filter_upwards [hpos] with u hu
-  rw [inv_one_add_mul_eq (slitPlane_ne_zero hz), norm_mul, add_comm z⁻¹]
-  gcongr
-  exact (hbound u hu).trans (mul_le_of_le_one_right hC.le (inv_le_one_of_one_le₀ (by linarith)))
 
 /-- **The Stieltjes series with its remainder.** If `μ` is a measure on `[0, ∞)` with finite moments
 of the orders `j < N` and `z` is not in `(-∞, 0]`, then
@@ -183,6 +167,14 @@ theorem stieltjesFun_eq_sum_add (hpos : ∀ᵐ u ∂μ, 0 ≤ u) (hz : z ∈ sli
     rw [ih fun j hj ↦ hint j (hj.trans N.lt_succ_self), hstep, Finset.sum_range_succ]
     ring
 
+end MeasureTheory.Measure
+
+namespace TauCeti.OrthogonalPolynomials
+
+open MeasureTheory.Measure
+
+variable {μ : Measure ℝ}
+
 /-- **Stieltjes functions of orthogonality measures.** For an orthogonality measure `μ` on
 `[0, ∞)`, the Stieltjes function is analytic off `(-∞, 0]`, and there it equals each section of the
 Stieltjes series plus the remainder `(-z)ᴺ ∫ uᴺ / (1 + z u) dμ(u)`. -/
@@ -209,12 +201,6 @@ theorem det_padeHankel_stieltjesSeries (μ : Measure ℝ) {L M : ℕ} (hLM : M �
     (PowerSeries.padeHankel (stieltjesSeries μ) L M).det =
       (-1) ^ ((L + 1 - M) * M) * hankelDet (fun k ↦ ∫ u, u ^ (L + 1 - M + k) ∂μ) M := by
   exact PowerSeries.det_padeHankel_mk_neg_one_pow_mul (fun j ↦ ∫ u, u ^ j ∂μ) hLM
-
-end MeasureTheory.Measure
-
-namespace TauCeti.OrthogonalPolynomials
-
-open MeasureTheory.Measure
 
 variable {μ : Measure ℝ}
 
@@ -255,11 +241,19 @@ theorem exists_isBakerPade_of_stieltjes_of_ae_mem_finset [IsFiniteMeasure μ] {T
     omega
   exact ⟨_, _, hp.isBakerPade_C_mul (by simp)⟩
 
+end MeasureTheory.Measure
+
+namespace TauCeti.OrthogonalPolynomials
+
+open MeasureTheory.Measure
+
+variable {μ : Measure ℝ}
+
 /-- **Existence of the Padé approximants of a Stieltjes series.** For `M ≤ L + 1`, finite moments
-through `L + M` and an almost everywhere nonnegative weight `u^(L + 1 - M)` suffice. This includes
+below `L + M` and an almost everywhere nonnegative weight `u^(L + 1 - M)` suffice. This includes
 measures on `[0, ∞)` and allows arbitrary real support for even shifts. -/
 theorem exists_isBakerPade_of_stieltjes {L M : ℕ}
-    (hint : ∀ n ≤ L + M, Integrable (fun u : ℝ ↦ u ^ n) μ)
+    (hint : ∀ n < L + M, Integrable (fun u : ℝ ↦ u ^ n) μ)
     (hpos : ∀ᵐ u ∂μ, 0 ≤ u ^ (L + 1 - M)) (hLM : M ≤ L + 1) :
     ∃ A B : ℝ[X], PowerSeries.IsBakerPade (stieltjesSeries μ) L M A B := by
   set ν := μ.withDensity fun u ↦ ENNReal.ofReal (u ^ (L + 1 - M)) with hν
@@ -274,7 +268,7 @@ theorem exists_isBakerPade_of_stieltjes {L M : ℕ}
   have hcard : hfin.toFinset.card < M := by
     rwa [← Nat.cast_lt (α := ℕ∞), ← hfin.encard_eq_coe_toFinset_card]
   have : IsFiniteMeasure μ :=
-    (integrable_const_iff_isFiniteMeasure one_ne_zero).1 (by simpa using hint 0 (Nat.zero_le _))
+    (integrable_const_iff_isFiniteMeasure one_ne_zero).1 (by simpa using hint 0 (by omega))
   have hle : ((insert 0 hfin.toFinset).erase 0).card ≤ hfin.toFinset.card := by
     rw [Finset.erase_insert_eq_erase]
     exact Finset.card_erase_le
