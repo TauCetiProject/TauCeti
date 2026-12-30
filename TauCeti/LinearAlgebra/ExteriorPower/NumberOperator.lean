@@ -16,7 +16,9 @@ by its coordinate functional. On degree `p`, the number operator `∑ i, εᵢ �
 `p • Id`; in the exterior algebra this reads `∑ i, bᵢ ∧ ιᵢ x = p • x` for `x` of degree `p`.
 The increasing-pair operator `∑ i < j, εⱼ εᵢ ιᵢ ιⱼ` is
 `p.choose 2 • Id`. These identities count occupied coordinates, with no division by
-two, and hold over any commutative ring.
+two, and hold over any commutative ring. Moreover, an element of positive degree killed by all
+the contractions `ιᵢ` is zero (`Module.Basis.eq_zero_of_contractLeft_coord_eq_zero`); this holds
+for a basis indexed by an arbitrary type.
 
 For an orthonormal basis the contractions are adjoints of exterior multiplication.
 The identities then give the one- and two-contraction norm sums used in curvature
@@ -73,6 +75,40 @@ theorem sum_ι_mul_contractLeft_coord {n : ℕ} {x : _root_.ExteriorAlgebra R M}
   | succ n =>
     simpa [add_mul] using congrArg Subtype.val
       (LinearMap.congr_fun (b.sum_wedgeLeft_comp_koszulDifferential_coord n) ⟨x, hx⟩)
+
+omit [Fintype ι] [LinearOrder ι] in
+/-- **An element of positive degree killed by every coordinate contraction is zero.** No torsion
+hypothesis is needed, although the number operator only shows that a multiple of it vanishes: the
+coefficient at a basis wedge containing `b i` is seen by creation after contraction at `i`. -/
+theorem eq_zero_of_contractLeft_coord_eq_zero {n : ℕ} {x : _root_.ExteriorAlgebra R M}
+    (hx : x ∈ ⋀[R]^(n + 1) M)
+    (h : ∀ i, contractLeft (Q := (0 : QuadraticForm R M)) (b.coord i) x = 0) : x = 0 := by
+  classical
+  let : LinearOrder ι := linearOrderOfSTO WellOrderingRel
+  suffices hx0 : (⟨x, hx⟩ : ⋀[R]^(n + 1) M) = 0 from congrArg Subtype.val hx0
+  refine (b.exteriorPower (n + 1)).ext_elem fun s ↦ ?_
+  obtain ⟨i, hi⟩ : s.val.Nonempty :=
+    Finset.card_pos.1 (by rw [Set.powersetCard.card_eq s]; exact n.succ_pos)
+  -- Creation after contraction at `i` does not change the coordinate at `s`.
+  have key : (b.exteriorPower (n + 1)).coord s ∘ₗ
+      (ExteriorAlgebra.wedgeLeft (b i) n ∘ₗ koszulDifferential (b.coord i) n) =
+        (b.exteriorPower (n + 1)).coord s := by
+    refine (b.exteriorPower (n + 1)).ext fun t ↦ ?_
+    have ht : ExteriorAlgebra.wedgeLeft (b i) n (koszulDifferential (b.coord i) n
+        (b.exteriorPower (n + 1) t)) = if i ∈ t.val then b.exteriorPower (n + 1) t else 0 := by
+      apply Subtype.ext
+      rw [ExteriorAlgebra.coe_wedgeLeft_apply, coe_koszulDifferential_apply,
+        ← _root_.ExteriorAlgebra.basis_eq_coe_basis, ExteriorAlgebra.ι_mul_contractLeft_coord_basis]
+      split_ifs
+      exacts [_root_.ExteriorAlgebra.basis_eq_coe_basis .., rfl]
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, ht]
+    split_ifs with hit
+    · rfl
+    · have hts : t ≠ s := fun hts ↦ hit (hts ▸ hi)
+      rw [map_zero, Basis.coord_apply, Basis.repr_self, Finsupp.single_eq_of_ne' hts]
+  have hzero : koszulDifferential (b.coord i) n ⟨x, hx⟩ = 0 :=
+    Subtype.ext ((coe_koszulDifferential_apply ..).trans (h i))
+  simpa [hzero] using (LinearMap.congr_fun key ⟨x, hx⟩).symm
 
 /-- The increasing-pair creation/contraction sum is multiplication by the binomial
 coefficient of the degree. The ordering counts each unordered pair exactly once. -/

@@ -159,6 +159,15 @@ theorem stdSymplecticBilinForm_single_single (x y : Fin n ⊕ Fin n) :
       Matrix.J (Fin n) k x y := by
   simp [stdSymplecticBilinForm_apply]
 
+/-- The standard basis is a symplectic basis of the standard symplectic form: its Gram matrix is
+`Matrix.J`. -/
+@[simp]
+theorem toMatrix_basisFun_stdSymplecticBilinForm :
+    LinearMap.BilinForm.toMatrix (Pi.basisFun k (Fin n ⊕ Fin n)) (stdSymplecticBilinForm k n) =
+      Matrix.J (Fin n) k := by
+  rw [LinearMap.BilinForm.toMatrix_basisFun, stdSymplecticBilinForm,
+    LinearMap.BilinForm.toMatrix'_toBilin']
+
 /-- The standard alternating form against the all-ones vector, in coordinates. -/
 theorem stdSymplecticBilinForm_one_right (w : (Fin n ⊕ Fin n) → k) :
     stdSymplecticBilinForm k n w 1 =
