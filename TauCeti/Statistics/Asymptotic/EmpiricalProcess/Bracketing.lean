@@ -18,8 +18,8 @@ import Mathlib.Order.SuccPred.ENat
 import TauCeti.Data.Fin.Crossing
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
-import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import TauCeti.Probability.Cdf
+import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Quantile
 
 /-!
@@ -509,7 +509,9 @@ theorem bracketingNumber_indicator_Iic_ofReal_le (P : Measure ℝ) [IsFiniteMeas
   push Not at h0
   obtain ⟨hr0, hP⟩ := h0
   have : NeZero P := ⟨hP⟩
-  set Q : Measure ℝ := (P univ)⁻¹ • P
+  have : IsProbabilityMeasure P[|univ] := cond_isProbabilityMeasure (NeZero.ne (P univ))
+  have hPQ : P univ • P[|univ] = P := by
+    simpa only [Measure.restrict_univ] using measure_smul_cond (measure_ne_top P univ)
   have hrpos : 0 < r.toReal := ENNReal.toReal_pos hr0 hr
   have hmpos : (0 : ℝ) < m := Nat.cast_pos.2 (by omega)
   have hreal : (P.real univ / m) ^ (1 / r.toReal) ≤ ε := by
@@ -523,13 +525,13 @@ theorem bracketingNumber_indicator_Iic_ofReal_le (P : Measure ℝ) [IsFiniteMeas
       ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity)]
     exact ENNReal.ofReal_le_ofReal hreal
   calc P.bracketingNumber r (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x) (ENNReal.ofReal ε)
-      ≤ (P univ • Q).bracketingNumber r (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x)
+      ≤ (P univ • P[|univ]).bracketingNumber r (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x)
           (P univ ^ (1 / r.toReal) * ((m : ℝ≥0∞)⁻¹ ^ (1 / r.toReal))) :=
-        P.measure_univ_smul_inv_measure_univ_smul.symm ▸ bracketingNumber_anti hmul
-    _ ≤ Q.bracketingNumber r (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x)
+        hPQ.symm ▸ bracketingNumber_anti hmul
+    _ ≤ P[|univ].bracketingNumber r (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x)
           ((m : ℝ≥0∞)⁻¹ ^ (1 / r.toReal)) :=
-        Q.bracketingNumber_smul_measure_le (P univ)
-    _ ≤ m := Q.bracketingNumber_indicator_Iic_le r hm1
+        P[|univ].bracketingNumber_smul_measure_le (P univ)
+    _ ≤ m := P[|univ].bracketingNumber_indicator_Iic_le r hm1
 
 /-- Explicit `L²(P)` bracketing bound for half-line indicators under a probability measure `P` on
 `ℝ` at scale `ε > 0`: `N_[](ε, 1_{(-∞, t]}, L²(P)) ≤ ⌈(ε ^ 2)⁻¹⌉₊`. -/
@@ -621,11 +623,14 @@ theorem bracketingEntropyIntegral_indicator_Iic_lt_top (P : Measure ℝ) [IsFini
     exact (bracketingEntropyIntegral_mono_measure (Measure.zero_le _) δ).trans_lt
       (bracketingEntropyIntegral_indicator_Iic_lt_top_of_prob (Measure.dirac 0) δ)
   have : NeZero P := ⟨hP⟩
-  rw [← P.measure_univ_smul_inv_measure_univ_smul]
+  have : IsProbabilityMeasure P[|univ] := cond_isProbabilityMeasure (NeZero.ne (P univ))
+  have hPQ : P univ • P[|univ] = P := by
+    simpa only [Measure.restrict_univ] using measure_smul_cond (measure_ne_top P univ)
+  rw [← hPQ]
   exact (bracketingEntropyIntegral_smul_measure_le (NeZero.ne (P univ))
     (measure_ne_top P univ) δ).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-      (bracketingEntropyIntegral_indicator_Iic_lt_top_of_prob ((P univ)⁻¹ • P) _))
+      (bracketingEntropyIntegral_indicator_Iic_lt_top_of_prob P[|univ] _))
 
 end IndicatorIic
 
