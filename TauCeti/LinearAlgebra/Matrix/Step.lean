@@ -29,9 +29,10 @@ reduce to finitely many entrywise identities that need no summation.
 
 The matrix of a partial map on indices, with `M a b = if p b ∧ a = t b then c b else 0`, is the step
 matrix of `t` and the coefficients `fun b => if p b then c b else 0`. The raising and lowering
-matrices of a weight basis have this shape. Mathlib's `PEquiv.mul_toMatrix_apply` and
-`PEquiv.toMatrix_mul_apply` are the analogues of `Matrix.IsStep.mul_right_apply` and
-`Matrix.IsStep.mul_left_apply` for the matrix of a bundled partial equivalence.
+matrices of a weight basis have this shape when every weight space is one-dimensional, as in a
+minuscule representation. Mathlib's `PEquiv.mul_toMatrix_apply` and `PEquiv.toMatrix_mul_apply` are
+the analogues of `Matrix.IsStep.mul_right_apply` and `Matrix.IsStep.mul_left_apply` for the matrix
+of a bundled partial equivalence.
 
 The property is stated as the conjunction of the value at the target of each column and the
 vanishing of that column elsewhere, so that it needs no decidable equality on the rows; the
