@@ -782,10 +782,9 @@ def compactInductionStratumRepEquiv (σ : Representation A H V) {U W Z : SubMulA
     have hq : (σ.compactInductionInSubrepOf U W).quotient q (Submodule.Quotient.mk f) =
         Submodule.Quotient.mk ((σ.compactInductionInSubrep W).toRepresentation q f) :=
       Subrepresentation.quotient_apply_mk _ q f
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, hq, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.trans_apply, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
-      Submodule.quotEquivOfEq_mk, compactInductionStratumEquiv_mk, compactInductionStratumEquiv_mk,
-      compactInductionRestrict_apply, compactCoindSectionsRep_apply, compactInductionRestrict_apply]
+    simp only [LinearMap.comp_apply, hq, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+      Submodule.quotEquivOfEq_mk, compactInductionStratumEquiv_mk, compactInductionRestrict_apply,
+      compactCoindSectionsRep_apply]
     exact compactInduction_apply_apply f.val q x
 
 @[simp]

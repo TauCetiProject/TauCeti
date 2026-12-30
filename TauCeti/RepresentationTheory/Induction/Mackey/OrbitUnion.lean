@@ -69,11 +69,13 @@ theorem mem_mackeyOrbitUnion {t : G ⧸ H} : t ∈ mackeyOrbitUnion H Q s n ↔
   simp only [mem_iUnion, exists_prop]
 
 variable (H Q s) in
+/-- The unions of the first `n` orbits increase with `n`. -/
 theorem monotone_mackeyOrbitUnion : Monotone (mackeyOrbitUnion H Q s) := fun _ _ hmn _ ht ↦
   let ⟨j, hj, h⟩ := mem_mackeyOrbitUnion.1 ht
   mem_mackeyOrbitUnion.2 ⟨j, hj.trans_le hmn, h⟩
 
 variable (H Q s) in
+/-- The union of the first `0` orbits is empty. -/
 @[simp]
 theorem coe_mackeyOrbitUnion_zero : (mackeyOrbitUnion H Q s 0 : Set (G ⧸ H)) = ∅ := by
   simp [coe_mackeyOrbitUnion]
@@ -86,19 +88,20 @@ theorem mackeyOrbitUnion_eq_top (hs : Surjective fun i ↦ DoubleCoset.mk Q H (s
   obtain ⟨⟨D, u⟩, rfl⟩ := (mackeyQuotientEquiv H Q (fun D ↦ s (i D)) hi).surjective t
   exact ⟨i D, (i D).isLt.trans_le hn, u, (mackeyQuotientEquiv_apply H Q _ hi ⟨D, u⟩).symm⟩
 
-/-- If the `sᵢ` represent different double cosets, the orbit of `sᵢ H` is what the `i`-th union adds
-to the previous one. -/
+/-- If the `sᵢ` represent different double cosets, the orbit of `sᵢ H` is what the `(i + 1)`-st
+union, that of the orbits of `s₀ H, …, sᵢ H`, adds to the `i`-th. -/
 theorem range_mackeyCoset_eq_sdiff (hs : Injective fun i ↦ DoubleCoset.mk Q H (s i)) (i : Fin k) :
     range (mackeyCoset (s i) H Q) = (mackeyOrbitUnion H Q s (i + 1) : Set (G ⧸ H)) \
       mackeyOrbitUnion H Q s i := by
-  ext t
-  rw [mem_sdiff, SetLike.mem_coe, SetLike.mem_coe, mem_mackeyOrbitUnion, mem_mackeyOrbitUnion]
-  refine ⟨fun ht ↦ ⟨⟨i, i.val.lt_succ_self, ht⟩, fun ⟨j, hj, htj⟩ ↦ hj.ne ?_⟩,
-    fun ⟨⟨j, hj, htj⟩, h⟩ ↦ ?_⟩
-  · exact congrArg Fin.val (hs (doubleCosetMk_eq_of_mem_range_mackeyCoset htj ht))
-  · obtain rfl : j = i := Fin.ext <| (Nat.lt_succ_iff.1 hj).antisymm <|
-      not_lt.1 fun hji ↦ h ⟨j, hji, htj⟩
-    exact htj
+  have h₁ : (mackeyOrbitUnion H Q s (i + 1) : Set (G ⧸ H)) =
+      ⋃ j ∈ Iic i, range (mackeyCoset (s j) H Q) := by
+    simp only [coe_mackeyOrbitUnion, Nat.lt_succ_iff, mem_Iic, Fin.le_def]
+  have h₀ : (mackeyOrbitUnion H Q s i : Set (G ⧸ H)) =
+      ⋃ j ∈ Iio i, range (mackeyCoset (s j) H Q) := by
+    simp only [coe_mackeyOrbitUnion, mem_Iio, Fin.lt_def]
+  rw [h₁, h₀, biUnion_sdiff_biUnion_eq fun a _ b _ hab ↦ disjoint_left.2 fun _ ha hb ↦
+    hab (hs (doubleCosetMk_eq_of_mem_range_mackeyCoset ha hb)), Iic_sdiff_Iio_same,
+    biUnion_singleton]
 
 variable [TopologicalSpace G]
 
@@ -112,7 +115,7 @@ theorem isLocallyClosed_range_mackeyCoset (hs : Injective fun i ↦ DoubleCoset.
 /-- **Orbits can be numbered with open initial unions.** If `Q` has finitely many orbits on `G ⧸ H`,
 all of them locally closed, there are representatives `s₀, …, sₖ₋₁` of the double cosets in
 `Q \ G / H` such that the union of the orbits of `s₀ H, …, sₙ₋₁ H` is open for every `n`. -/
-theorem exists_isOpen_mackeyOrbitUnion [SeparatelyContinuousMul G]
+theorem exists_isOpen_mackeyOrbitUnion [ContinuousConstSMul Q (G ⧸ H)]
     [Finite (DoubleCoset.Quotient (Q : Set G) (H : Set G))]
     (h : ∀ g : G, IsLocallyClosed (range (mackeyCoset g H Q))) :
     ∃ s : Fin (Nat.card (DoubleCoset.Quotient (Q : Set G) (H : Set G))) → G,

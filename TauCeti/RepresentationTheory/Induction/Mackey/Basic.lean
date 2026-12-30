@@ -11,6 +11,9 @@ public import TauCeti.GroupTheory.TransversalWord
 public import TauCeti.RepresentationTheory.Induction.Character
 public import TauCeti.RepresentationTheory.Induction.Conjugate
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
+import TauCeti.GroupTheory.DoubleCoset.Inv
+import TauCeti.GroupTheory.DoubleCoset.Orbits
+import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 
 /-!
 # The Mackey decomposition formula
@@ -170,14 +173,11 @@ theorem doubleCosetMk_eq_of_mem_range_mackeyCoset {s s' : G} {H K : Subgroup G} 
 theorem mem_invCosetPreimage_range_mackeyCoset_iff {s : G} {H K : Subgroup G} {x : G} :
     x ∈ H.invCosetPreimage (Set.range (mackeyCoset s H K)) ↔
       ∃ (h : H) (k : K), h * s⁻¹ * k = x := by
-  rw [Subgroup.mem_invCosetPreimage]
-  constructor
-  · rintro ⟨w, hw⟩
-    induction w using QuotientGroup.induction_on with | H w =>
-    rw [mackeyCoset_mk, QuotientGroup.eq] at hw
-    exact ⟨⟨_, hw⟩⁻¹, w⁻¹, by simp [mul_assoc]⟩
-  · rintro ⟨h, k, rfl⟩
-    exact ⟨((k⁻¹ : K) : K ⧸ _), by rw [mackeyCoset_mk, QuotientGroup.eq]; simp [mul_assoc]⟩
+  have h := DoubleCoset.inv_mem_doubleCoset_inv_iff (Γ₁ := H) (Γ₂ := K) (g := s⁻¹) (x := x)
+  rw [inv_inv] at h
+  rw [Subgroup.mem_invCosetPreimage, range_eq_orbit (mackeyCoset_smul s H K), mackeyCoset_mk,
+    Subgroup.coe_one, one_mul, ← mem_doubleCoset_iff_mk_mem_orbit, h, DoubleCoset.mem_doubleCoset]
+  simp [eq_comm]
 
 /-- The preimage under `g ↦ g⁻¹ H` of the orbit of `sH` under `K` contains `s⁻¹ k` for `k ∈ K`. -/
 theorem inv_mul_mem_invCosetPreimage_range_mackeyCoset (s : G) (H : Subgroup G) {K : Subgroup G}

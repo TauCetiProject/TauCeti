@@ -85,11 +85,15 @@ theorem mem_compactInductionMackeyFiltration_iff {f : σ.compactInduction.toSubm
   mem_compactInductionIn_iff_coindSupport_subset
 
 variable (σ Q s) in
+/-- The Mackey filtration is increasing, for any list of elements `sᵢ`: they need not represent all
+double cosets, and the unions of orbits need not be open. -/
 theorem monotone_compactInductionMackeyFiltration :
     Monotone (σ.compactInductionMackeyFiltration Q s) := fun _ _ hmn ↦
   σ.compactInductionIn_mono (monotone_mackeyOrbitUnion H Q s hmn)
 
 variable (σ Q s) in
+/-- The Mackey filtration starts at `0`, for any list of elements `sᵢ`: they need not represent all
+double cosets, and the unions of orbits need not be open. -/
 @[simp]
 theorem compactInductionMackeyFiltration_zero :
     σ.compactInductionMackeyFiltration Q s 0 = ⊥ :=

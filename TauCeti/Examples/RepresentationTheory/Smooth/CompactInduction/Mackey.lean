@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Mackey.Filtration
+public import TauCeti.RepresentationTheory.Induction.Mackey.OrbitUnion
+public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Mackey.Basic
 
 /-!
 # Examples for the Mackey decomposition of compact induction

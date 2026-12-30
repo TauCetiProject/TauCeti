@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Coinduced.Mackey
 public import TauCeti.RepresentationTheory.Induction.Mackey.Topology
-public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Mackey.Basic
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Sections
 
 /-!
@@ -19,8 +18,8 @@ under `g ↦ g⁻¹ H`. If the orbit map `Q ⧸ (Q ∩ s H s⁻¹) → G ⧸ H` 
 `t ↦ (q ↦ t (s⁻¹ q))` is an isomorphism of representations of `Q` from the compactly supported
 sections `Γ_c(Z, σ)` to the compact induction from `Q ∩ s H s⁻¹` to `Q` of the orbit representation
 `y ↦ σ(s⁻¹ y s)` (`Representation.compactCoindSectionsMackeyEquiv`). The subgroup `Q` need not be
-open. The hypothesis holds if `G` is locally compact, `H` is closed, `Q` is σ-compact and the orbit
-is locally closed (`TauCeti.isEmbedding_mackeyCoset_of_isLocallyClosed_range`).
+open. The hypothesis holds if `G ⧸ H` is locally compact, `H` is closed, `Q` is σ-compact and the
+orbit is locally closed (`TauCeti.isEmbedding_mackeyCoset_of_isLocallyClosed_range`).
 
 Now let `G` be locally profinite, and let `U ⊆ W` be open `Q`-stable subsets of `G ⧸ H` that differ
 by the orbit of `s H`, whose orbit map is again assumed to be an embedding. The vectors of
@@ -158,12 +157,14 @@ def compactCoindSectionsMackeyEquiv [IsSmooth σ]
 variable [IsSmooth σ] (hZ : (Z : Set (G ⧸ H)) = range (mackeyCoset s H Q))
   (hs : IsInducing (mackeyCoset s H Q))
 
+/-- The vector attached to a section `t` is `q ↦ t (s⁻¹ q)`. -/
 @[simp]
 theorem compactCoindSectionsMackeyEquiv_apply (t : σ.compactCoindSections (Z : Set (G ⧸ H)))
     (q : Q) : (σ.compactCoindSectionsMackeyEquiv hZ hs t).val.val q =
       t.val ⟨s⁻¹ * q, hZ ▸ inv_mul_mem_invCosetPreimage_range_mackeyCoset s H q⟩ := (rfl)
 
-/-- The section attached to `φ` is its extension by zero to `G`. -/
+/-- The section attached to `φ` is the restriction to the double coset `H s⁻¹ Q` of
+`Representation.coindMackeyExtend`: its value at `h s⁻¹ q` is `σ(h) φ(q)`. -/
 @[simp]
 theorem compactCoindSectionsMackeyEquiv_symm_apply
     (φ : (σ.mackeyRep Q s).compactInduction.toSubmodule)
