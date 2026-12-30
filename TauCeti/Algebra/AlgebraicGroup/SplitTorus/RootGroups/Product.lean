@@ -90,8 +90,11 @@ private theorem mapDomain_mul_mapDomain_projectFactor_comp_rootHom {A : Type v} 
     CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_mapDomain_projectFactor,
     iteratedTensorProductPointsMulEquiv_mapDomain_pi_coordinateMap]
   obtain rfl | h := eq_or_ne j k
-  · have he := RootPairing.Hom.root_weightMap_apply _ _ ⟨j, i⟩ e.toHom
-    rw [RootPairing.root_pi] at he
+  · have he : e.weightEquiv.toAddEquiv (Pi.single j ((P j).root i)) =
+        Q.root (e.indexEquiv ⟨j, i⟩) := by
+      rw [LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
+        RootPairing.Equiv.weightEquiv_apply, ← RootPairing.root_pi P ⟨j, i⟩,
+        RootPairing.Hom.root_weightMap_apply]
     have hroot : (SplitTorus.piInclusion e.weightEquiv.toAddEquiv j).hom.hom
         (.ofAdd ((P j).root i)) = .ofAdd (Q.root (e.indexEquiv ⟨j, i⟩)) :=
       (SplitTorus.piInclusion_ofAdd _ j _).trans (congrArg Multiplicative.ofAdd he)

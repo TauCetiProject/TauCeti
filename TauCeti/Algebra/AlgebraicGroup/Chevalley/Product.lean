@@ -73,6 +73,13 @@ theorem piRootDatumEquiv_weightEquiv :
     (piRootDatumEquiv D e).weightEquiv = SplitTorus.piLatticeEquiv e :=
   RootPairing.equivMapDual_weightEquiv ..
 
+/-- The map of weights of the isomorphism from the orthogonal sum is the presentation of the product
+of the lattices as a standard lattice. -/
+@[simp]
+theorem piRootDatumEquiv_weightMap :
+    (piRootDatumEquiv D e).weightMap = (SplitTorus.piLatticeEquiv e).toLinearMap :=
+  RootPairing.equivMapDual_weightMap ..
+
 /-- The isomorphism from the orthogonal sum does not change the indices of the roots. -/
 @[simp]
 theorem piRootDatumEquiv_indexEquiv : (piRootDatumEquiv D e).indexEquiv = .refl _ :=
@@ -93,8 +100,10 @@ theorem piRootDatumEquiv_coweightMap_apply (φ : Module.Dual ℤ (ULift.{0} (Fin
   refine LinearMap.ext fun x ↦ ?_
   have h := RootPairing.Equiv.toLinearMap_weightEquiv (piRootDatumEquiv D e) (Pi.single k x) φ
   rw [RootPairing.toLinearMap_pi_single_left, piRootDatumEquiv_weightEquiv, piRootDatum_toLinearMap,
-    coordinateRootDatum_toLinearMap] at h
-  exact h.symm
+    coordinateRootDatum_toLinearMap, Module.Dual.eval_apply, Module.Dual.eval_apply,
+    RootPairing.Equiv.coweightEquiv_apply] at h
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.single_apply,
+    LinearEquiv.coe_toLinearMap, h]
 
 /-- The coroot `⟨k, γ⟩` of the product is the coroot `γ` of the factor `k`, evaluated at the
 component at `k`. -/

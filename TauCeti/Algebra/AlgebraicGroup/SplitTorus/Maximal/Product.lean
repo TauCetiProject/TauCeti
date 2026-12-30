@@ -191,7 +191,7 @@ private theorem isMaximalTorus_piCoordinateMap (F : Type u) [Field F] [Algebra R
       (CommHopfAlgCat.includeFactor.{u, u} R H k) (CommHopfAlgCat.projectFactor.{u, u} R H k)
     rw [CommHopfAlgCat.includeFactor_projectFactor_self, CommHopfAlgCat.baseChangeMap_id] at hid
     have := HopfIdeal.map_le_iff.1 hle (HopfIdeal.mem_comap.1 hx)
-    rwa [← CommHopfAlgCat.comp_apply, ← hid] at this
+    rwa [← CommHopfAlgCat.comp_apply, ← hid, CommHopfAlgCat.id_apply] at this
   · rw [← HopfIdeal.toIdeal_le_toIdeal, HopfIdeal.iSup_toIdeal,
       CommHopfAlgCat.baseChangeHopfIdeal_toIdeal, hI, kerOfSurjective_piCoordinateMap,
       HopfIdeal.iSup_toIdeal, Ideal.map_iSup]
@@ -259,7 +259,9 @@ section Points
 variable {A : Type v} [CommRing A] [Algebra R A]
 
 /-- **Points of the product torus.** The component at `k` of a point of the product torus is the
-point of `T k` whose character is the restriction to the factor `k`. -/
+point of `T k` whose character is the restriction to the factor `k`. The rule fires before the
+evaluation of the tuple at `k`. -/
+@[simp↓]
 theorem iteratedTensorProductPointsMulEquiv_mapDomain_pi_coordinateMap
     (t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin n) →₀ ℤ)) →ₐ[R] A)) (k : κ) :
     CommHopfAlgCat.iteratedTensorProductPointsMulEquiv.{u, v, u} R (CommAlgCat.of R A) H
@@ -291,7 +293,9 @@ variable {κ : Type*} [Fintype κ] [DecidableEq κ] {H : κ → CommHopfAlgCat.{
 
 /-- **Cocharacters of the product torus.** Let the root datum `Q` be isomorphic to the orthogonal
 sum of the root data `P k`. The component at `k` of the cocharacter of a coweight `y` of `Q` is the
-cocharacter of the component of `y` at `k`. -/
+cocharacter of the component of `y` at `k`. The rule fires before the evaluation of the tuple at
+`k`. -/
+@[simp↓]
 theorem iteratedTensorProductPointsMulEquiv_pointsHom_cocharacter_pi (y : Y') (c : Aˣ) (k : κ) :
     CommHopfAlgCat.iteratedTensorProductPointsMulEquiv.{u, v, u} R (CommAlgCat.of R A) H
         (Cocharacter.pointsHom A ((pi T e.weightEquiv.toAddEquiv).cocharacter Q y) c) k =
@@ -307,6 +311,7 @@ theorem iteratedTensorProductPointsMulEquiv_pointsHom_cocharacter_pi (y : Y') (c
   obtain ⟨χ, rfl⟩ := Multiplicative.ofAdd.surjective (α := _ →₀ ℤ) χ
   refine (congrArg (fun x : Multiplicative (_ →₀ ℤ) ↦ Q.toLinearMap x.toAdd y)
     (SplitTorus.piInclusion_ofAdd e.weightEquiv.toAddEquiv k χ)).trans ?_
+  rw [toAdd_ofAdd, LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply]
   exact (RootPairing.Equiv.toLinearMap_weightEquiv e (Pi.single k χ) y).trans
     (RootPairing.toLinearMap_pi_single_left P k χ _)
 

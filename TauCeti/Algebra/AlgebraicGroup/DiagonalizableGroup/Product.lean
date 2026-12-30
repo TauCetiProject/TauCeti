@@ -124,14 +124,17 @@ private theorem piCoordinateMap_bijective : Function.Bijective (piCoordinateMap 
   let c (k : κ) : G k →* _root_.CommHopfAlgCat.iteratedTensorProduct.{u, v} R F :=
     ((_root_.CommHopfAlgCat.includeFactor.{u, v} R F k).hom : _ →* _).comp
       (_root_.MonoidAlgebra.of R (G k))
+  have hc (k : κ) (χ : G k) : c k χ = (_root_.CommHopfAlgCat.includeFactor.{u, v} R F k).hom
+      (_root_.MonoidAlgebra.single χ 1) := by
+    simp [c]
   let g : _root_.MonoidAlgebra R G' →ₐ[R] _root_.CommHopfAlgCat.iteratedTensorProduct.{u, v} R F :=
     _root_.MonoidAlgebra.lift R _ G'
       ((∏ k, (c k).comp (Pi.evalMonoidHom (fun k ↦ G k) k)).comp (e.symm : G' →* ∀ k, G k))
   have hg (χ : G') : g (_root_.MonoidAlgebra.single χ 1) = ∏ k, c k (e.symm χ k) := by
     simp [g]
   have hF (k : κ) (χ : G k) : (piCoordinateMap R e).hom (c k χ) =
-      _root_.MonoidAlgebra.of R G' (e (Pi.mulSingle k χ)) :=
-    piCoordinateMap_includeFactor_single R e k χ 1
+      _root_.MonoidAlgebra.single (e (Pi.mulSingle k χ)) 1 := by
+    rw [hc, piCoordinateMap_includeFactor_single]
   have hleft : g.comp (piCoordinateMap R e).hom = AlgHom.id R _ :=
     _root_.CommHopfAlgCat.iteratedTensorProduct_algHom_ext.{u, max u v, v}
         fun k (x : _root_.MonoidAlgebra R (G k)) ↦ by
@@ -143,13 +146,13 @@ private theorem piCoordinateMap_bijective : Function.Bijective (piCoordinateMap 
       refine (congrArg g (hF k χ)).trans ((hg _).trans ?_)
       rw [MulEquiv.symm_apply_apply, Fintype.prod_eq_single k fun j hj ↦ by
         rw [Pi.mulSingle_eq_of_ne hj, map_one], Pi.mulSingle_eq_same]
-      exact MonoidHom.comp_apply _ _ _
+      exact hc k χ
   have hright : ((piCoordinateMap R e).hom : _root_.CommHopfAlgCat.iteratedTensorProduct.{u, v} R F
       →ₐ[R] _root_.MonoidAlgebra R G').comp g = AlgHom.id R _ :=
     _root_.MonoidAlgebra.algHom_ext (single_one_left := Subsingleton.elim _ _) fun χ ↦
-      -- By definition, `c k` sends a character of the factor `k` to its monomial there.
-      (congrArg (piCoordinateMap R e).hom (hg χ)).trans
-        (piCoordinateMap_prod_includeFactor_single R e χ)
+      (congrArg (piCoordinateMap R e).hom
+        ((hg χ).trans (Finset.prod_congr rfl fun k _ ↦ hc k _))).trans
+          (piCoordinateMap_prod_includeFactor_single R e χ)
   exact ⟨Function.LeftInverse.injective (g := g) fun x ↦ DFunLike.congr_fun hleft x,
     Function.RightInverse.surjective (g := g) fun x ↦ DFunLike.congr_fun hright x⟩
 
@@ -165,7 +168,7 @@ noncomputable def piCoordinateRingIso :
 
 /-- On the factor `k` the product isomorphism is the coordinate map of the inclusion of `G k` in the
 product of the character groups. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem includeFactor_piCoordinateRingIso_hom (k : κ) :
     _root_.CommHopfAlgCat.includeFactor.{u, v} R (fun k ↦ (coordinateRing R (G k)).obj) k ≫
         (piCoordinateRingIso R e).hom =
@@ -212,8 +215,8 @@ theorem piCoordinateRingIso_hom_coordinateMap (k : κ) :
     ((coordinateMap_single R _ _ 1).trans ?_)
   have hχ : ((Pi.evalMonoidHom (fun k ↦ G k) k).comp (e.symm : G' →* ∀ k, G k))
       (((e : (∀ k, G k) →* G').comp (MonoidHom.mulSingle (fun k ↦ G k) j)) χ) =
-        (Pi.mulSingle j χ : ∀ k, G k) k :=
-    congrFun (e.symm_apply_apply _) k
+        (Pi.mulSingle j χ : ∀ k, G k) k := by
+    simp
   refine (congrArg (_root_.MonoidAlgebra.single · (1 : R)) hχ).trans ?_
   obtain rfl | h := eq_or_ne j k
   · rw [_root_.CommHopfAlgCat.includeFactor_projectFactor_self, Pi.mulSingle_eq_same,

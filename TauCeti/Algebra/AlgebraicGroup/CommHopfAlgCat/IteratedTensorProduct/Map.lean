@@ -176,8 +176,8 @@ theorem ker_iteratedTensorProductMap {H H' : ι → CommHopfAlgCat.{max u w} R}
           (hy.trans ?_)
         exact AlgHom.liftOfSurjective_apply _ _ _ _ y
     refine Ideal.Quotient.eq_zero_iff_mem.1 ((DFunLike.congr_fun hg x).symm.trans ?_)
-    exact (congrArg g hx).trans (map_zero g)
+    exact (congrArg g (RingHom.mem_ker.1 hx)).trans (map_zero g)
   · refine (iteratedTensorProductMap_includeFactor_apply R f i x).trans ?_
-    exact (congrArg (includeFactor R H' i).hom hx).trans (map_zero _)
+    exact (congrArg (includeFactor R H' i).hom (RingHom.mem_ker.1 hx)).trans (map_zero _)
 
 end CommHopfAlgCat
