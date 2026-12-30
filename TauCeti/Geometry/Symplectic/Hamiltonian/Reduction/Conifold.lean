@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Circle
-public import Mathlib.Data.Matrix.Mul
+public import TauCeti.Data.Matrix.Mul
 import Mathlib.Tactic.Linarith
 import TauCeti.Analysis.Normed.Group.Basic
 import Mathlib.Tactic.LinearCombination
@@ -20,38 +20,6 @@ Equality of moment levels then forces the scaling to have modulus one.
 -/
 
 public noncomputable section
-
-namespace Matrix
-
-/-- Equal nonzero outer products determine both factors up to reciprocal scaling. -/
-theorem exists_smul_of_vecMulVec_eq {K m n : Type*} [Semifield K]
-    {u u' : m → K} {v v' : n → K} (hne : vecMulVec u v ≠ 0)
-    (e : vecMulVec u v = vecMulVec u' v') :
-    ∃ c : K, c ≠ 0 ∧ u' = c • u ∧ v = c • v' := by
-  obtain ⟨hu₀, hv₀⟩ := not_or.mp (mt vecMulVec_eq_zero.mpr hne)
-  obtain ⟨j, hj⟩ := Function.ne_iff.mp hv₀
-  simp only [Pi.zero_apply] at hj
-  have col := congrArg (fun M => Matrix.col M j) e
-  simp only [col_vecMulVec, op_smul_eq_smul] at col
-  have hj' : v' j ≠ 0 := by
-    intro hz
-    rw [hz, zero_smul] at col
-    exact smul_ne_zero hj hu₀ col
-  let c := v j / v' j
-  have hc : c ≠ 0 := div_ne_zero hj hj'
-  have hu : u' = c • u := by
-    apply (smul_right_inj hj').mp
-    rw [smul_smul, show v' j * c = v j from mul_div_cancel₀ _ hj', col]
-  have hv : v = c • v' := by
-    obtain ⟨i, hi⟩ := Function.ne_iff.mp hu₀
-    simp only [Pi.zero_apply] at hi
-    have row := congrArg (fun M => Matrix.row M i) e
-    simp only [row_vecMulVec, hu, Pi.smul_apply] at row
-    rw [smul_assoc, smul_comm c] at row
-    exact smul_right_injective _ hi row
-  exact ⟨c, hc, hu, hv⟩
-
-end Matrix
 
 namespace TauCeti.Conifold
 
@@ -78,6 +46,11 @@ theorem ne_zero_of_moment_pos (h : 0 < moment u v) : u ≠ 0 := by
   rintro rfl
   simp [moment_def] at h
   nlinarith [sq_nonneg ‖v 0‖, sq_nonneg ‖v 1‖]
+
+/-- A negative moment level has nonzero negative-weight component. -/
+theorem ne_zero_of_moment_neg (h : moment u v < 0) : v ≠ 0 := by
+  apply ne_zero_of_moment_pos (v := u)
+  simpa only [moment_def, neg_sub] using neg_pos.mpr h
 
 private theorem unit_scale {c : ℂ} (hu : u ≠ 0)
     (h : moment u (c • v) = moment (c • u) v) : ‖c‖ = 1 := by
