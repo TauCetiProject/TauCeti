@@ -298,9 +298,8 @@ theorem I_pow_mul_exp_sub_neg_I_pow_mul_exp (x : ℂ) (k : ℕ) :
 
 /-- The real part of `cos z` is `cos (Re z) cosh (Im z)`. -/
 theorem cos_re (z : ℂ) : (cos z).re = Real.cos z.re * Real.cosh z.im := by
-  rw [cos, div_ofNat_re, add_re, exp_re, exp_re, Real.cosh_eq]
-  simp
-  ring
+  rw [cos_eq]
+  simp [cos_ofReal_re, cosh_ofReal_re]
 
 /-- On the open strip `|Re z| < π/2` the cosine has positive real part. -/
 theorem cos_re_pos {z : ℂ} (hz : z.re ∈ Set.Ioo (-(π / 2)) (π / 2)) : 0 < (cos z).re := by
