@@ -18,6 +18,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.LinearAlgebra.Determinant.Prod
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.MeasureTheory.Measure.Prod
 
@@ -162,16 +163,13 @@ theorem eqOn_zero_of_setIntegral_rect_eq_zero {f : ℝ × ℝ → ℝ} (h₁ : a
     (hf : ContinuousOn f (Icc a₁ b₁ ×ˢ Icc a₂ b₂)) (hf0 : ∀ z ∈ Icc a₁ b₁ ×ˢ Icc a₂ b₂, 0 ≤ f z)
     (hint : ∫ z in Icc a₁ b₁ ×ˢ Icc a₂ b₂, f z = 0) : EqOn f 0 (Icc a₁ b₁ ×ˢ Icc a₂ b₂) := by
   have hR : IsCompact (Icc a₁ b₁ ×ˢ Icc a₂ b₂) := isCompact_Icc.prod isCompact_Icc
-  have hae := (setIntegral_eq_zero_iff_of_nonneg_ae
-    (ae_restrict_of_forall_mem (measurableSet_Icc.prod measurableSet_Icc) hf0)
-    (hf.integrableOn_compact hR)).1 hint
-  have hsub : Ioo a₁ b₁ ×ˢ Ioo a₂ b₂ ⊆ Icc a₁ b₁ ×ˢ Icc a₂ b₂ :=
-    prod_mono Ioo_subset_Icc_self Ioo_subset_Icc_self
-  have hU : EqOn f 0 (Ioo a₁ b₁ ×ˢ Ioo a₂ b₂) :=
-    Measure.eqOn_open_of_ae_eq (ae_restrict_of_ae_restrict_of_subset hsub hae)
-      (isOpen_Ioo.prod isOpen_Ioo) (hf.mono hsub) continuousOn_const
-  exact hU.of_subset_closure hf continuousOn_const hsub (by
-    rw [closure_prod_eq, closure_Ioo h₁.ne, closure_Ioo h₂.ne])
+  have hU := (hf.mono interior_subset).eqOn_zero_of_setIntegral_eq_zero
+    (hf.integrableOn_compact hR)
+    (ae_restrict_of_forall_mem (measurableSet_Icc.prod measurableSet_Icc) hf0) hint
+  rw [interior_prod_eq, interior_Icc, interior_Icc] at hU
+  exact hU.of_subset_closure hf continuousOn_const
+    (prod_mono Ioo_subset_Icc_self Ioo_subset_Icc_self) (by
+      rw [closure_prod_eq, closure_Ioo h₁.ne, closure_Ioo h₂.ne])
 
 omit [NormedSpace ℝ E] in
 /-- A continuous function is integrable over every closed rectangle `[a₁, b₁] × [a₂, b₂]`. -/

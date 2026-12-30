@@ -26,6 +26,9 @@ The sum of countably many a.e. measurable nonnegative functions is finite almost
 as their integrals have finite sum, or as soon as their second moments have finite sum against
 weights whose reciprocals are summable.
 
+The integral of a countable sum of constants on sets, `∑' i, (S i).indicator (fun _ ↦ c i)`, is
+`∑' i, c i * μ (S i)`; the sets need not be disjoint.
+
 ## Main statements
 
 * `Set.Countable.aemeasurable_tsum_of_ae_support`: a.e. measurability of a sum with countable
@@ -39,6 +42,8 @@ weights whose reciprocals are summable.
   of second moments with weights `w i` such that `∑ᵢ (w i)⁻¹ < ∞`.
 * `TauCeti.ae_tsum_ne_top_of_tsum_two_pow_mul_lintegral_sq_ne_top`: the case of the weights
   `2 ^ j`.
+* `TauCeti.lintegral_tsum_indicator_const`: the integral of a countable sum of constants on sets.
+* `TauCeti.setLIntegral_tsum_indicator_const`: its integral over a set.
 
 ## Provenance
 
@@ -95,6 +100,30 @@ end Set.Countable
 namespace TauCeti
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
+
+section IndicatorConst
+
+variable {ι : Type*} [Countable ι] {S : ι → Set α}
+
+/-- The integral of the sum of countably many constants `c i` on null measurable sets `S i`, which
+need not be disjoint, is `∑' i, c i * μ (S i)`. -/
+theorem lintegral_tsum_indicator_const (hS : ∀ i, NullMeasurableSet (S i) μ) (c : ι → ℝ≥0∞) :
+    ∫⁻ x, ∑' i, (S i).indicator (fun _ ↦ c i) x ∂μ = ∑' i, c i * μ (S i) := by
+  rw [lintegral_tsum fun i ↦ aemeasurable_const.indicator₀ (hS i)]
+  exact tsum_congr fun i ↦ lintegral_indicator_const₀ (hS i) (c i)
+
+/-- The integral over a set `A` of the sum of countably many constants `c i` on null measurable sets
+`S i`, which need not be disjoint, is `∑' i, c i * μ (S i ∩ A)`. The set `A` need not be
+measurable. -/
+theorem setLIntegral_tsum_indicator_const (hS : ∀ i, NullMeasurableSet (S i) μ) (c : ι → ℝ≥0∞)
+    (A : Set α) :
+    ∫⁻ x in A, ∑' i, (S i).indicator (fun _ ↦ c i) x ∂μ = ∑' i, c i * μ (S i ∩ A) := by
+  have hS' (i : ι) : NullMeasurableSet (S i) (μ.restrict A) :=
+    (hS i).mono_ac Measure.absolutelyContinuous_restrict
+  rw [lintegral_tsum_indicator_const hS']
+  exact tsum_congr fun i ↦ by rw [Measure.restrict_apply₀ (hS' i)]
+
+end IndicatorConst
 
 section HasSum
 

@@ -38,6 +38,8 @@ used to glue polynomial homotopies end to end.
   quasi-isomorphism when `g` is a surjective quasi-isomorphism.
 * `TauCeti.DGAlgHom.pullbackLift_cohomologyMap_bijective`: in that case a morphism into
   `B ×_D C` is a quasi-isomorphism as soon as its component in `B` is one.
+* `TauCeti.DGAlgHom.mul_eq_negOnePow_smul_mul_of_mem_pullback`: the fibre product of
+  graded-commutative differential graded algebras is graded-commutative.
 -/
 
 public section
@@ -93,6 +95,21 @@ theorem isDGAlgebra_pullback (f : DGAlgHom hB hD) (g : DGAlgHom hC hD) :
       ((dB.prodMap dC).restrict (p := (f.pullback g).toSubmodule)
         (q := (f.pullback g).toSubmodule) fun _ ↦ f.prodMap_mem_pullback g) :=
   (hB.prod hC).restrict _
+
+/-- The fibre product of two graded-commutative differential graded algebras is
+graded-commutative: homogeneous elements `x` and `y` of degrees `p` and `q` satisfy
+`x * y = (-1) ^ (p * q) • (y * x)`, since they do so coordinatewise. -/
+theorem mul_eq_negOnePow_smul_mul_of_mem_pullback (f : DGAlgHom hB hD) (g : DGAlgHom hC hD)
+    (hBc : ∀ {p q : ℤ} {a b : B}, a ∈ ℬ p → b ∈ ℬ q → a * b = (p * q).negOnePow • (b * a))
+    (hCc : ∀ {p q : ℤ} {a b : C}, a ∈ 𝒞 p → b ∈ 𝒞 q → a * b = (p * q).negOnePow • (b * a))
+    {p q : ℤ} {x y : f.pullback g}
+    (hx : x ∈ (f.pullback g).grading (fun p ↦ (ℬ p).prod (𝒞 p)) p)
+    (hy : y ∈ (f.pullback g).grading (fun p ↦ (ℬ p).prod (𝒞 p)) q) :
+    x * y = (p * q).negOnePow • (y * x) := by
+  rw [Subalgebra.mem_grading_iff, Submodule.mem_prod] at hx hy
+  refine Subtype.ext (Prod.ext ?_ ?_)
+  · simpa [Units.smul_def] using hBc hx.1 hy.1
+  · simpa [Units.smul_def] using hCc hx.2 hy.2
 
 /-- The first projection `B ×_D C → B`. -/
 noncomputable def pullbackFst (f : DGAlgHom hB hD) (g : DGAlgHom hC hD) :
@@ -192,11 +209,8 @@ quasi-isomorphism as soon as its component `A → B` is one. -/
 theorem pullbackLift_cohomologyMap_bijective {f : DGAlgHom hB hD} {g : DGAlgHom hC hD}
     (hg : Function.Surjective g) (hgc : Function.Bijective g.cohomologyMap)
     {u : DGAlgHom hA hB} (hu : Function.Bijective u.cohomologyMap) (v : DGAlgHom hA hC)
-    (h : f.comp u = g.comp v) : Function.Bijective (pullbackLift u v h).cohomologyMap := by
-  refine ((f.pullbackFst_cohomologyMap_bijective hg hgc).of_comp_iff' _).1 ?_
-  convert hu
-  ext x
-  rw [Function.comp_apply, ← GradedAlgHom.comp_apply, ← cohomologyMap_comp,
-    pullbackFst_comp_pullbackLift]
+    (h : f.comp u = g.comp v) : Function.Bijective (pullbackLift u v h).cohomologyMap :=
+  (bijective_cohomologyMap_comp_iff' (f.pullbackFst_cohomologyMap_bijective hg hgc) _).1
+    (by rwa [pullbackFst_comp_pullbackLift])
 
 end TauCeti.DGAlgHom

@@ -23,6 +23,8 @@ This file records their regularity:
 * `HasStrictFDerivAt.add_sum_smul_snd`: if `S` and the `Nᵢ` are strictly differentiable at `x₀`
   with derivatives `S'` and `Tᵢ`, the map is strictly differentiable at `(x₀, l₀)` with derivative
   `(h, μ) ↦ (S' + ∑ l₀ᵢ • Tᵢ) h + ∑ μᵢ • Nᵢ x₀`;
+* `ContDiffAt.add_sum_smul_snd`: if `S` and the `Nᵢ` are `Cⁿ` at `x₀`, the map is `Cⁿ` at
+  `(x₀, l₀)`;
 * `ContDiff.add_sum_smul_snd`: if `S` and the `Nᵢ` are `Cⁿ`, so is the map.
 
 For scalar functions `β₁, …, β_k : X → 𝕜` the map `(c, x) ↦ ∑ βᵢ x • cᵢ`, linear in vector
@@ -61,14 +63,23 @@ theorem HasStrictFDerivAt.add_sum_smul_snd [CompleteSpace 𝕜] {S' : X →L[�
   refine ContinuousLinearMap.ext fun ⟨h, m⟩ ↦ ?_
   simp [Fintype.linearCombination_apply, Finset.sum_add_distrib, add_assoc]
 
+/-- **Smoothness at a point of a map affine in finitely many parameters.** If `S` and each `Nᵢ` are
+`Cⁿ` at `x₀`, then `(x, l) ↦ S x + ∑ lᵢ • Nᵢ x` is `Cⁿ` at `(x₀, l₀)`. -/
+theorem ContDiffAt.add_sum_smul_snd {n : WithTop ℕ∞} {x₀ : X} (l₀ : ι → 𝕜)
+    (hS : ContDiffAt 𝕜 n S x₀) (hN : ∀ i, ContDiffAt 𝕜 n (N i) x₀) :
+    ContDiffAt 𝕜 n (fun y : X × (ι → 𝕜) ↦ S y.1 + ∑ i, y.2 i • N i y.1) (x₀, l₀) :=
+  (hS.comp (x₀, l₀) contDiffAt_fst).add (ContDiffAt.sum fun i _ ↦
+    ((ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : ι ↦ 𝕜) i).comp
+      (ContinuousLinearMap.snd 𝕜 X (ι → 𝕜))).contDiff.contDiffAt.fun_smul
+        ((hN i).comp (x₀, l₀) contDiffAt_fst))
+
 /-- **Smoothness of a map affine in finitely many parameters.** If `S` and each `Nᵢ` are `Cⁿ`,
 then so is `(x, l) ↦ S x + ∑ lᵢ • Nᵢ x`. -/
 theorem ContDiff.add_sum_smul_snd {n : WithTop ℕ∞} (hS : ContDiff 𝕜 n S)
     (hN : ∀ i, ContDiff 𝕜 n (N i)) :
     ContDiff 𝕜 n fun y : X × (ι → 𝕜) ↦ S y.1 + ∑ i, y.2 i • N i y.1 :=
-  (hS.comp contDiff_fst).add (ContDiff.sum fun i _ ↦
-    ((ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : ι ↦ 𝕜) i).comp
-      (ContinuousLinearMap.snd 𝕜 X (ι → 𝕜))).contDiff.fun_smul ((hN i).comp contDiff_fst))
+  contDiff_iff_contDiffAt.2 fun y ↦
+    hS.contDiffAt.add_sum_smul_snd y.2 fun i ↦ (hN i).contDiffAt
 
 namespace TauCeti
 

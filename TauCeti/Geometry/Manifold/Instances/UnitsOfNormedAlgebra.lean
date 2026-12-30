@@ -31,6 +31,8 @@ transpose on invertible real or complex matrices, viewed as a real smooth map.
 * `Units.hasMFDerivAt_val`: the units inclusion has the identity as derivative.
 * `Units.isInvertible_mfderiv_val`: the derivative of the units inclusion is invertible.
 * `Units.isLocalDiffeomorph_val`: the inclusion is a local diffeomorphism.
+* `ContMDiffAt.contDiffAt_comp_unitsVal_symm`: a function on the units that is `Cⁿ` at `u` is `Cⁿ`
+  at `u` when read on the algebra.
 * `Units.isImmersion_val_comp`: an immersion into the units stays an immersion into the algebra.
 * `Units.contMDiff_star`: star is smooth on the group of units.
 
@@ -89,6 +91,19 @@ theorem isInvertible_mfderiv_val (u : Rˣ) :
     (mfderiv 𝓘(𝕜, R) 𝓘(𝕜, R) (val : Rˣ → R) u).IsInvertible := by
   rw [← coe_extChartAt (𝕜 := 𝕜) u]
   exact isInvertible_mfderiv_extChartAt (mem_extChartAt_source u)
+
+/-- A function on the units of a complete normed algebra that is `Cⁿ` at `u` is `Cⁿ` at `u` when
+read on the algebra, through the local inverse of the inclusion. -/
+theorem _root_.ContMDiffAt.contDiffAt_comp_unitsVal_symm {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {n : WithTop ℕ∞} {F : Rˣ → E} {u : Rˣ}
+    (hF : ContMDiffAt 𝓘(𝕜, R) 𝓘(𝕜, E) n F u) :
+    ContDiffAt 𝕜 n
+      (F ∘ (isOpenEmbedding_val.toOpenPartialHomeomorph (val : Rˣ → R)).symm) (u : R) := by
+  have hs := (contMDiffOn_isOpenEmbedding_symm (I := 𝓘(𝕜, R)) (n := n)
+    (isOpenEmbedding_val (R := R))).contMDiffAt (isOpenEmbedding_val.isOpen_range.mem_nhds ⟨u, rfl⟩)
+  rw [← contMDiffAt_iff_contDiffAt]
+  refine ContMDiffAt.comp (u : R) ?_ hs
+  rwa [Topology.IsOpenEmbedding.toOpenPartialHomeomorph_left_inv]
 
 end Deriv
 

@@ -1,0 +1,93 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import TauCeti.Analysis.Matrix.IterativeMethods.FullMultigrid
+import TauCeti.NumericalAnalysis.Galerkin.QuasiOptimality
+
+/-!
+# Full multigrid for nested Galerkin spaces
+
+For nested trial spaces with prolongation by inclusion, measure energy by `‖G x‖` for a linear
+map `G` into an inner product space. Galerkin orthogonality bounds the initial solver error
+on a finer level by the previous total error. Suppose each step reduces the error relative
+to the discrete solution by a factor `ζ ≥ 0`, and write `ρ = ζ ^ r`. On dyadic grids with
+`2 ρ < 1` and an exact coarse solve, a discretization error bound `D h` gives a solver error
+bound `2 D ρ h / (1 - 2 ρ)`.
+
+## References
+
+* S. C. Brenner and L. R. Scott, *The Mathematical Theory of Finite Element Methods*, 3rd ed.,
+  Springer, 2008, Theorem 6.7.1, p. 170. We use the scalar recursion
+  `TauCeti.fullMultigrid_dyadic_error_le` with Galerkin orthogonality in place of the triangle
+  inequality between successive discrete solutions.
+-/
+
+public section
+
+open scoped InnerProductSpace
+
+namespace LinearMap
+
+open TauCeti
+
+variable {𝕜 E H : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E]
+  [SeminormedAddCommGroup H] [InnerProductSpace 𝕜 H] (G : E →ₗ[𝕜] H)
+  {u : E} {W : Submodule 𝕜 E} {w : W} {ζ : ℝ}
+
+/-- Under Galerkin orthogonality, if each step contracts the solver error by `ζ ≥ 0`,
+after `r` steps the squared solver error is at most `ζ^(2r)` times the difference between
+the initial squared total error and the squared Galerkin error. -/
+theorem norm_map_sub_iterate_sq_le (horth : ∀ v ∈ W, ⟪G (u - w.val), G v⟫_𝕜 = 0)
+    (hζ : 0 ≤ ζ) {g : W → W}
+    (hg : ∀ y : W, ‖G (w.val - (g y).val)‖ ≤ ζ * ‖G (w.val - y.val)‖) (r : ℕ) (x : W) :
+    ‖G (w.val - (g^[r] x).val)‖ ^ 2 ≤
+      (ζ ^ r) ^ 2 * (‖G (u - x.val)‖ ^ 2 - ‖G (u - w.val)‖ ^ 2) := by
+  let e := fun y : W ↦ ‖G (w.val - y.val)‖
+  have hm := monotone_mul_left_of_nonneg hζ
+  have hi := hm.le_iterate_comp_of_le (g := g) (h := e) hg r x
+  simp only [Function.comp_apply, mul_left_iterate] at hi
+  rw [G.norm_map_sub_sq_eq_of_orthogonal horth x, add_sub_cancel_left, ← mul_pow]
+  exact pow_le_pow_left₀ (norm_nonneg _) hi 2
+
+/-- **Full multigrid on nested trial spaces with dyadic mesh sizes.** Assume Galerkin
+orthogonality, discretization error at most `D hₖ` and a uniform contraction factor `ζ ≥ 0`
+per step. With an exact coarse solve and `r` steps per finer level such that `2 ζ^r < 1`,
+the solver error is at most `2 D ζ^r hₖ / (1 - 2 ζ^r)`. -/
+theorem norm_map_sub_fullMultigrid_le {V : ℕ → Submodule 𝕜 E} {U : ∀ k, V k}
+    {step : ∀ k, V (k + 1) → V (k + 1)}
+    (horth : ∀ k, ∀ v ∈ V k, ⟪G (u - (U k).val), G v⟫_𝕜 = 0)
+    (hV : ∀ k, V k ≤ V (k + 1)) (hζ : 0 ≤ ζ)
+    (hstep : ∀ k (x : V (k + 1)),
+      ‖G ((U (k + 1)).val - (step k x).val)‖ ≤ ζ * ‖G ((U (k + 1)).val - x.val)‖)
+    {r : ℕ} (hr : 2 * ζ ^ r < 1) {h : ℕ → ℝ} (hh : ∀ k, h k = 2 * h (k + 1)) {D : ℝ}
+    (herr : ∀ k, ‖G (u - (U k).val)‖ ≤ D * h k) (k : ℕ) :
+    ‖G ((U k).val - (fullMultigrid (fun j ↦ Submodule.inclusion (hV j)) step r (U 0) k).val)‖ ≤
+      2 * D * ζ ^ r / (1 - 2 * ζ ^ r) * h k := by
+  let x := fullMultigrid (fun j ↦ Submodule.inclusion (hV j)) step r (U 0)
+  let e := fun j ↦ ‖G ((U j).val - (x j).val)‖
+  -- Absorb D into the mesh scale so that only the sign of the product is needed.
+  suffices e k ≤ 2 * ζ ^ r / (1 - 2 * ζ ^ r) * (D * h k) by
+    exact this.trans_eq (by ring)
+  refine fullMultigrid_dyadic_error_le (e := e) (h := fun j ↦ D * h j) two_pos.le
+    (pow_nonneg hζ r) hr ((norm_nonneg _).trans (herr 0))
+    (fun j ↦ by rw [hh j]; ring) (by simp [e, x]) (fun j ↦ ?_) k
+  have hb := G.norm_map_sub_iterate_sq_le (horth (j + 1)) hζ (hstep j) r
+    (Submodule.inclusion (hV j) (x j))
+  rw [Submodule.coe_inclusion] at hb
+  calc
+    e (j + 1) ≤ ζ ^ r * ‖G (u - (x j).val)‖ := by
+      apply le_of_sq_le_sq _ (by positivity)
+      simp only [mul_pow, e, x, fullMultigrid_succ]
+      exact hb.trans (mul_le_mul_of_nonneg_left (sub_le_self _ (sq_nonneg _)) (sq_nonneg _))
+    _ ≤ ζ ^ r * (D * h j + e j) := by
+      apply mul_le_mul_of_nonneg_left _ (pow_nonneg hζ r)
+      simp only [e, map_sub] at herr ⊢
+      exact (norm_sub_le_norm_sub_add_norm_sub _ _ _).trans (add_le_add_left (herr j) _)
+    _ = _ := by rw [hh j]; ring
+
+end LinearMap

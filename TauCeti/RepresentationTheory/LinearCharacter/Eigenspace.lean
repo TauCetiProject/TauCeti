@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.Character.Twist
+import TauCeti.Algebra.Exact.Basic
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.LinearCharacter.Extension
@@ -312,6 +313,13 @@ theorem charEigenspaceMap_injective {f : IntertwiningMap ρ σ} (hf : Function.I
     Function.Injective (f.charEigenspaceMap χ) := fun _ _ h =>
   Subtype.ext <| hf <| congrArg Subtype.val h
 
+/-- The restriction of an intertwining map is surjective exactly when the image of the
+source eigensubmodule equals the target eigensubmodule. -/
+theorem charEigenspaceMap_surjective_iff (f : IntertwiningMap ρ σ) :
+    Function.Surjective (f.charEigenspaceMap χ) ↔
+      (ρ.charEigenspace χ).map f.toLinearMap = σ.charEigenspace χ := by
+  rw [charEigenspaceMap, LinearMap.surjective_restrict_iff]
+
 /-- **Injective intertwining maps reflect eigenvectors**: if `f : ρ → σ` is injective, then `f v`
 lies in `W^χ` exactly when `v` lies in `V^χ`. -/
 theorem apply_mem_charEigenspace_iff {f : IntertwiningMap ρ σ} (hf : Function.Injective f)
@@ -321,14 +329,14 @@ theorem apply_mem_charEigenspace_iff {f : IntertwiningMap ρ σ} (hf : Function.
   exact fun g => hf (by rw [f.isIntertwining, h, map_smul])
 
 /-- **Exact eigenclass lifting.** Let `f : ρ → σ` be an injective intertwining map and `g : W → U`
-a linear map with `range f = ker g`. Then every `χ`-eigenvector `w` of `σ` with `g w = 0` is the
-image of a unique `χ`-eigenvector of `ρ`.
+a function whose zero fiber is the range of `f`. Then every `χ`-eigenvector `w` of `σ` with
+`g w = 0` is the image of a unique `χ`-eigenvector of `ρ`.
 
 No hypothesis on `G` or `k` is needed, and `g` need not intertwine anything: the preimage exists by
 exactness and is unique by injectivity, and it is an eigenvector because `f` reflects eigenvectors
 (`Representation.IntertwiningMap.apply_mem_charEigenspace_iff`). -/
-theorem existsUnique_mem_charEigenspace_apply_eq {f : IntertwiningMap ρ σ}
-    (hf : Function.Injective f) {g : W →ₗ[k] U} (h : Function.Exact f g) {w : W}
+theorem existsUnique_mem_charEigenspace_apply_eq {U : Type*} [Zero U] {f : IntertwiningMap ρ σ}
+    (hf : Function.Injective f) {g : W → U} (h : Function.Exact f g) {w : W}
     (hw : w ∈ σ.charEigenspace χ) (hgw : g w = 0) :
     ∃! v, v ∈ ρ.charEigenspace χ ∧ f v = w := by
   obtain ⟨v, rfl⟩ := (h w).1 hgw

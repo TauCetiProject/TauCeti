@@ -26,9 +26,13 @@ chart of `F` corepresented by `E` as an `R`-algebra.
 
 ## Main results
 
-* `TauCeti.FunctorOfPoints.Perfect.IsFiber.iso_comp`: a functor isomorphic to a fibre is a fibre.
+* `TauCeti.FunctorOfPoints.Perfect.IsFiber.iso_comp`,
+  `TauCeti.FunctorOfPoints.Perfect.IsFiber.comp_iso`: fibres are preserved by isomorphisms of the
+  fibre and of the base.
 * `TauCeti.FunctorOfPoints.Perfect.IsFiber.exists_app_eq`: a point of `F(A)` over the extension of
   `g` along `θ : S ⟶ A` comes from the fibre over `g`.
+* `TauCeti.FunctorOfPoints.Perfect.IsFiber.exists_map_eq_of_map_app_eq`: points of the fibre with
+  the same image in `F(A)` agree in the fibre, over `A` as a perfect `S`-algebra.
 * `TauCeti.FunctorOfPoints.Perfect.IsFiber.isOpenChart`: open charts of the fibre over an open chart
   are open charts of the total space.
 * `TauCeti.FunctorOfPoints.Perfect.isSheaf_of_isFiber`: a functor over a sheaf whose fibres are
@@ -88,6 +92,16 @@ theorem iso_comp (hj : IsFiber π g j) {H' : PerfectFpAlgCat.{u} p S.obj ⥤ Typ
     rw [NatTrans.comp_app, ConcreteCategory.coe_comp,
       (ConcreteCategory.bijective_of_isIso (e.hom.app T)).2.range_comp, hj.mem_range_iff]
 
+/-- An isomorphism `e : G ≅ G'` identifies the fibre of `π : F ⟶ G` over a point `g` with the fibre
+of `π ≫ e.hom` over the image of `g`. -/
+theorem comp_iso (hj : IsFiber π g j) {G' : PerfectFpAlgCat.{u} p R ⥤ Type u} (e : G ≅ G') :
+    IsFiber (π ≫ e.hom) (e.hom.app S g) j where
+  injective := hj.injective
+  mem_range_iff := by
+    intro T y
+    rw [hj.mem_range_iff, NatTrans.comp_app_apply, ← NatTrans.naturality_apply,
+      (ConcreteCategory.bijective_of_isIso (e.hom.app _)).1.eq_iff]
+
 /-- For a point `z` of the fibre over `g` and a map `ψ : T ⟶ A` of perfect `R`-algebras, `π` sends
 the image of `z` in `F(A)` to the extension of `g` along `S → T → A`. -/
 theorem app_map_app (hj : IsFiber π g j) {T : PerfectFpAlgCat.{u} p S.obj} (z : H.obj T)
@@ -108,6 +122,32 @@ theorem exists_app_eq (hj : IsFiber π g j) {A : PerfectFpAlgCat.{u} p R} {y : F
     rw [NatTrans.naturality_apply, hy, ← Functor.map_comp_apply, he])
   exact ⟨T, e, z, he, hz⟩
 
+/-- Let `z` and `z'` be points of the fibre over `g`, with values in `E` and `E'`, whose images in
+`F(A)` along `φ` and `ψ` agree. If maps out of `S` are determined by their values at `g`, then `φ`
+and `ψ` are maps of perfect `S`-algebras for one `S`-algebra structure on `A`, and `z` and `z'` have
+the same image in the points of the fibre over this algebra. -/
+theorem exists_map_eq_of_map_app_eq (hj : IsFiber π g j)
+    (hg : ∀ {B : PerfectFpAlgCat.{u} p R} {θ θ' : S ⟶ B}, G.map θ g = G.map θ' g → θ = θ')
+    {E E' : PerfectFpAlgCat.{u} p S.obj} {z : H.obj E} {z' : H.obj E'}
+    {A : PerfectFpAlgCat.{u} p R}
+    {φ : (perfectRestrictScalars (algebraMap R S.obj)).obj E ⟶ A}
+    {ψ : (perfectRestrictScalars (algebraMap R S.obj)).obj E' ⟶ A}
+    (h : F.map φ (j.app E z) = F.map ψ (j.app E' z')) :
+    ∃ (T : PerfectFpAlgCat.{u} p S.obj)
+      (e : A ≅ (perfectRestrictScalars (algebraMap R S.obj)).obj T) (φ' : E ⟶ T) (ψ' : E' ⟶ T),
+      (perfectRestrictScalars (algebraMap R S.obj)).map φ' = φ ≫ e.hom ∧
+        (perfectRestrictScalars (algebraMap R S.obj)).map ψ' = ψ ≫ e.hom ∧
+          H.map φ' z = H.map ψ' z' := by
+  have hθ : perfectStructureMap E ≫ φ = perfectStructureMap E' ≫ ψ :=
+    hg <| (hj.app_map_app z φ).symm.trans <| (congrArg _ h).trans (hj.app_map_app z' ψ)
+  obtain ⟨T, e, he⟩ := exists_iso_perfectRestrictScalars_obj (perfectStructureMap E ≫ φ)
+  obtain ⟨φ', hφ'⟩ := exists_perfectRestrictScalars_map_eq (φ ≫ e.hom)
+    ((Category.assoc _ _ _).symm.trans he)
+  obtain ⟨ψ', hψ'⟩ := exists_perfectRestrictScalars_map_eq (ψ ≫ e.hom)
+    ((Category.assoc _ _ _).symm.trans (hθ ▸ he))
+  refine ⟨T, e, φ', ψ', hφ', hψ', hj.injective T ?_⟩
+  simp only [NatTrans.naturality_apply, Functor.comp_map, hφ', hψ', Functor.map_comp_apply, h]
+
 /-- An open chart of `G` and an open chart `v` of the fibre over it determine a map
 `Hom(E, -) → F` which is injective. -/
 private theorem eq_of_map_app_eq (hj : IsFiber π g j) (hg : IsOpenChart g)
@@ -115,16 +155,8 @@ private theorem eq_of_map_app_eq (hj : IsFiber π g j) (hg : IsOpenChart g)
     {A : PerfectFpAlgCat.{u} p R}
     {φ ψ : (perfectRestrictScalars (algebraMap R S.obj)).obj E ⟶ A}
     (h : F.map φ (j.app E v) = F.map ψ (j.app E v)) : φ = ψ := by
-  have hθ : perfectStructureMap E ≫ φ = perfectStructureMap E ≫ ψ :=
-    hg.injective (by rw [← hj.app_map_app, ← hj.app_map_app, h])
-  obtain ⟨T, e, he⟩ := exists_iso_perfectRestrictScalars_obj (perfectStructureMap E ≫ φ)
-  obtain ⟨φ', hφ'⟩ := exists_perfectRestrictScalars_map_eq (φ ≫ e.hom)
-    ((Category.assoc _ _ _).symm.trans he)
-  obtain ⟨ψ', hψ'⟩ := exists_perfectRestrictScalars_map_eq (ψ ≫ e.hom)
-    ((Category.assoc _ _ _).symm.trans (hθ ▸ he))
-  have : φ' = ψ' := hv.injective <| hj.injective T <| by
-    simp only [NatTrans.naturality_apply, Functor.comp_map, hφ', hψ', Functor.map_comp_apply, h]
-  rw [← cancel_mono e.hom, ← hφ', ← hψ', this]
+  obtain ⟨T, e, φ', ψ', hφ', hψ', h'⟩ := hj.exists_map_eq_of_map_app_eq hg.injective h
+  rw [← cancel_mono e.hom, ← hφ', ← hψ', hv.injective h']
 
 /-- Let `g` be an open chart of `G` and `v` an open chart of the fibre over `g`. If the image of
 `y ∈ F(A)` factors through `g`, then the locus where `y` factors through `v` is open. -/

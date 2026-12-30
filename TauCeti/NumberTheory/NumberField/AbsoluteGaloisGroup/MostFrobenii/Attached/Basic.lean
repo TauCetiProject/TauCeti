@@ -37,6 +37,8 @@ topological ring and `M` carries the module topology.
 * `TauCeti.ContinuousRep.isAttached_iff_supNorm_le`: over a normed field, attachment is the
   uniform `η`-bound on the coefficient sup norm.
 * `TauCeti.ContinuousRep.IsAttached.congr`: attachment only depends on `P` along most Frobenii.
+* `TauCeti.ContinuousRep.isAttached_congr_of_eqOn_compl`: changing `P` at a set of places avoided
+  by most Frobenius data does not change the attached representations.
 * `TauCeti.ContinuousRep.IsAttached.of_eventually_charpoly_eq`: exact agreement of characteristic
   polynomials along most Frobenii gives attachment.
 * `TauCeti.ContinuousRep.IsAttached.isOpen_subgroup`: the domain subgroup of a representation
@@ -163,6 +165,13 @@ theorem isAttached_congr
     (hP : (fun y : FrobeniusDatum F ↦ P y.place) =ᶠ[mostFrobenii F] fun y ↦ P' y.place) :
     ρ.IsAttached P j ↔ ρ.IsAttached P' j :=
   ⟨(·.congr hP), (·.congr hP.symm)⟩
+
+/-- Two systems that agree outside a set `W` of places have the same attached representations, if
+most Frobenius data have places outside `W`. -/
+theorem isAttached_congr_of_eqOn_compl {W : Set (HeightOneSpectrum (𝓞 F))}
+    (hW : ∀ᶠ y : FrobeniusDatum F in mostFrobenii F, y.place ∉ W) (hP : Set.EqOn P P' Wᶜ) :
+    ρ.IsAttached P j ↔ ρ.IsAttached P' j :=
+  isAttached_congr (hW.mono fun _ hy ↦ hP hy)
 
 namespace IsAttached
 

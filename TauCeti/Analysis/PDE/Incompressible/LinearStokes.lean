@@ -22,9 +22,8 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.Analysis.Sobolev.WeakDeriv.WeakLimit
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.HilbertSchmidt
-import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -273,12 +272,8 @@ the norm of `TauCeti.SolenoidalW1p.weakFDerivL` measures `∇v` pointwise in ope
 at most the Hilbert–Schmidt norm. -/
 theorem norm_weakFDerivL_sq_le_gradientForm (v : SolenoidalW1p E 2 μ) :
     ‖weakFDerivL E 2 μ v‖ ^ 2 ≤ gradientForm μ v v := by
-  rw [gradientForm_apply_self, ← Lp.integral_norm_sq_eq_norm_sq]
-  refine integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity)
-    (Lp.memLp _).hilbertSchmidtNorm.integrable_sq (.of_forall fun x ↦ ?_)
-  obtain ⟨_, b, -⟩ := exists_hilbertBasis ℝ E
-  exact pow_le_pow_left₀ (norm_nonneg _)
-    (norm_le_hilbertSchmidtNorm _ b (hilbertSchmidtEnergy_ne_top _ b)) 2
+  rw [gradientForm_apply_self]
+  exact Lp.norm_sq_le_integral_sq_hilbertSchmidtNorm _
 
 /-- The functional `v ↦ ∫ ⟪∇u, ∇v⟫` of the gradient form has norm at most `d ‖∇u‖_{L²}` on
 `H¹_σ(E)`, where `d` is the dimension of `E` and `∇u` is measured with pointwise operator norms. -/

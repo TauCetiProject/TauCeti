@@ -52,6 +52,8 @@ some integers `b` one of them vanishes identically). This file proves:
 * `Complex.wronskian_regularizedHGFun_singleton_cpow_mul`: the Wronskian (DLMF 13.2.33), and
   `Complex.wronskian_regularizedHGFun_singleton_cpow_mul_ne_zero_iff`: it is nonzero exactly for
   `b ∉ ℤ`.
+* `IsOpen.exists_eq_mul_add_mul_of_kummerEquation_of_wronskian_ne_zero`: two solutions with
+  nonvanishing Wronskian span the solutions.
 * `IsOpen.exists_eq_mul_add_mul_of_kummerEquation`: the pair spans the solutions for `b ∉ ℤ`,
   and `AccPt.eq_and_eq_of_kummer_pair_combination_eq`,
   `IsOpen.eq_and_eq_of_kummer_pair_combination_eq`: the coefficients are unique.
@@ -255,9 +257,9 @@ theorem _root_.IsOpen.eqOn_of_kummerEquation {a b z₀ : ℂ} {U : Set ℂ} {w�
   linear_combination e
 
 /-- Kummer's equation in the form `P w'' + Q w' + R w = 0` of the second-order linear API. -/
-private theorem kummer_secondOrder {a b : ℂ} {U : Set ℂ} {f : ℂ → ℂ}
+private theorem kummer_secondOrder {a b : ℂ} {U S : Set ℂ} {f : ℂ → ℂ}
     (hf : ∀ z ∈ U, z * deriv^[2] f z + (b - z) * deriv f z - a * f z = 0) (z : ℂ)
-    (hz : z ∈ U ∩ univ) : z * deriv (deriv f) z + (b - z) * deriv f z + -a * f z = 0 := by
+    (hz : z ∈ U ∩ S) : z * deriv (deriv f) z + (b - z) * deriv f z + -a * f z = 0 := by
   have h := hf z hz.1
   rw [Function.iterate_succ_apply, Function.iterate_one] at h
   linear_combination h
@@ -339,6 +341,22 @@ theorem wronskian_regularizedHGFun_singleton_cpow_mul_ne_zero_iff (a : ℂ) {b z
     not_exists]
   exact forall_congr' fun n => not_congr (by rw [mul_comm, mul_left_inj' hπ])
 
+/-- **The span criterion for Kummer's equation**: on a preconnected open set `U`, two holomorphic
+solutions `f₁`, `f₂` of `z w'' + (b − z) w' − a w = 0` whose Wronskian is nonzero at one point of
+`U` span the solutions: every holomorphic solution is `c₁ f₁ + c₂ f₂` with constants `c₁`, `c₂`.
+The set `U` may contain the singular point `0`. -/
+theorem _root_.IsOpen.exists_eq_mul_add_mul_of_kummerEquation_of_wronskian_ne_zero {a b : ℂ}
+    {U : Set ℂ} (hU : IsOpen U) (hUc : IsPreconnected U) {f₁ f₂ w : ℂ → ℂ}
+    (hf₁ : DifferentiableOn ℂ f₁ U) (hf₂ : DifferentiableOn ℂ f₂ U) (hw : DifferentiableOn ℂ w U)
+    (hf₁e : ∀ z ∈ U, z * deriv^[2] f₁ z + (b - z) * deriv f₁ z - a * f₁ z = 0)
+    (hf₂e : ∀ z ∈ U, z * deriv^[2] f₂ z + (b - z) * deriv f₂ z - a * f₂ z = 0)
+    (hwe : ∀ z ∈ U, z * deriv^[2] w z + (b - z) * deriv w z - a * w z = 0) {z₀ : ℂ} (hz₀ : z₀ ∈ U)
+    (hW : f₁ z₀ * deriv f₂ z₀ - deriv f₁ z₀ * f₂ z₀ ≠ 0) :
+    ∃ c₁ c₂ : ℂ, ∀ z ∈ U, w z = c₁ * f₁ z + c₂ * f₂ z :=
+  hU.exists_eq_mul_add_mul_of_secondOrderLinearEquation hUc (dense_compl_singleton 0)
+    (P := fun z => z) (Q := fun z => b - z) (R := fun _ => -a) (fun _ hz => hz.2) hf₁ hf₂ hw
+    (kummer_secondOrder hf₁e) (kummer_secondOrder hf₂e) (kummer_secondOrder hwe) hz₀ hW
+
 /-- **The regularized pair spans the solutions of Kummer's equation** for `b ∉ ℤ`: on a
 preconnected open subset `U` of the slit plane, every holomorphic solution of
 `z w'' + (b − z) w' − a w = 0` is `c₁ 𝐌(a, b, z) + c₂ z^{1−b} 𝐌(a − b + 1, 2 − b, z)` with
@@ -351,13 +369,11 @@ theorem _root_.IsOpen.exists_eq_mul_add_mul_of_kummerEquation {a b : ℂ} {U : S
       c₂ * (z ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} z) := by
   obtain rfl | ⟨z₀, hz₀⟩ := U.eq_empty_or_nonempty
   · exact ⟨0, 0, fun z hz => hz.elim⟩
-  exact hU.exists_eq_mul_add_mul_of_secondOrderLinearEquation hUc dense_univ (P := fun z => z)
-    (Q := fun z => b - z) (R := fun _ => -a) (fun z hz => slitPlane_ne_zero (hUs hz.1))
+  exact hU.exists_eq_mul_add_mul_of_kummerEquation_of_wronskian_ne_zero hUc
     (differentiable_regularizedHGFun_of_card_le (by simp)).differentiableOn
     ((differentiableOn_cpow_mul_regularizedHGFun_singleton a b).mono hUs) hw
-    (kummer_secondOrder fun z _ => regularizedHGFun_singleton_ode a b z)
-    (kummer_secondOrder fun z hz => cpow_mul_regularizedHGFun_singleton_ode a b (hUs hz))
-    (kummer_secondOrder hwe) hz₀
+    (fun z _ => regularizedHGFun_singleton_ode a b z)
+    (fun z hz => cpow_mul_regularizedHGFun_singleton_ode a b (hUs hz)) hwe hz₀
     ((wronskian_regularizedHGFun_singleton_cpow_mul_ne_zero_iff a (hUs hz₀)).2 hb)
 
 /-- **The coefficients in the regularized pair are unique** for `b ∉ ℤ`: on a nonempty open
