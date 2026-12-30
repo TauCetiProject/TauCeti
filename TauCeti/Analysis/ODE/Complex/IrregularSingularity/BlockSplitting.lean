@@ -42,7 +42,7 @@ the term `(k - r) T_{k-r}` then involves `T_k` itself
 ## Main definitions
 
 * `TauCeti.IsFormalGauge r A B T`: `X^(r+1) T′ = A T - T B`, with the entrywise derivative
-  `Matrix.formalDeriv`. The two systems can have different sizes.
+  `Matrix.powerSeriesDerivative`. The two systems can have different sizes.
 
 ## Main results
 
@@ -90,12 +90,12 @@ variable {l m n : Type*} [Fintype m] [Fintype n]
 `z^(r+1) Y₀′ = B Y₀`. -/
 def IsFormalGauge (r : ℕ) (A : Matrix m m R⟦X⟧) (B : Matrix n n R⟦X⟧) (T : Matrix m n R⟦X⟧) :
     Prop :=
-  (X ^ (r + 1) : R⟦X⟧) • T.formalDeriv = A * T - T * B
+  (X ^ (r + 1) : R⟦X⟧) • T.powerSeriesDerivative = A * T - T * B
 
 /-- The defining equation of a formal gauge transformation. -/
 theorem isFormalGauge_iff {r : ℕ} {A : Matrix m m R⟦X⟧} {B : Matrix n n R⟦X⟧}
     {T : Matrix m n R⟦X⟧} :
-    IsFormalGauge r A B T ↔ (X ^ (r + 1) : R⟦X⟧) • T.formalDeriv = A * T - T * B :=
+    IsFormalGauge r A B T ↔ (X ^ (r + 1) : R⟦X⟧) • T.powerSeriesDerivative = A * T - T * B :=
   Iff.rfl
 
 variable {r : ℕ} {A B T : Matrix ι ι R⟦X⟧}
@@ -103,7 +103,7 @@ variable {r : ℕ} {A B T : Matrix ι ι R⟦X⟧}
 /-- The identity is a gauge transformation from `B` to `A` exactly when `A = B`. -/
 @[simp]
 theorem isFormalGauge_one_iff [DecidableEq ι] : IsFormalGauge r A B 1 ↔ A = B := by
-  rw [isFormalGauge_iff, formalDeriv_one, smul_zero, Matrix.mul_one, Matrix.one_mul,
+  rw [isFormalGauge_iff, powerSeriesDerivative_one, smul_zero, Matrix.mul_one, Matrix.one_mul,
     eq_comm, sub_eq_zero]
 
 /-- The identity is a gauge transformation from every system to itself. -/
@@ -117,7 +117,7 @@ theorem IsFormalGauge.mul [Fintype l] {r : ℕ} {A : Matrix m m R⟦X⟧} {B : M
     {C : Matrix l l R⟦X⟧} {T : Matrix m n R⟦X⟧} {U : Matrix n l R⟦X⟧} (hT : IsFormalGauge r A B T)
     (hU : IsFormalGauge r B C U) : IsFormalGauge r A C (T * U) := by
   rw [isFormalGauge_iff] at hT hU ⊢
-  rw [formalDeriv_mul, smul_add, ← Matrix.smul_mul, ← Matrix.mul_smul, hT, hU]
+  rw [powerSeriesDerivative_mul, smul_add, ← Matrix.smul_mul, ← Matrix.mul_smul, hT, hU]
   simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_assoc]
   abel
 
@@ -130,15 +130,18 @@ theorem IsFormalGauge.map {S : Type*} [CommRing S]
   have he := congrArg (Matrix.map · (PowerSeries.map f)) (isFormalGauge_iff.mp h)
   rw [Matrix.map_smul' _ _ _ (map_mul _), map_pow, map_X,
     Matrix.map_sub _ (map_sub _), Matrix.map_mul, Matrix.map_mul] at he
-  rw [isFormalGauge_iff, formalDeriv_map, he]
+  rw [isFormalGauge_iff, powerSeriesDerivative_map, he]
 
 /-- The rectangular gauge equation in the sign convention of `Derivation.matrixGauge`. -/
 theorem isFormalGauge_iff_map_smul_derivative
     {A : Matrix m m R⟦X⟧} {B : Matrix n n R⟦X⟧} {T : Matrix m n R⟦X⟧} :
     IsFormalGauge r A B T ↔
       T.map ((X ^ (r + 1) : R⟦X⟧) • (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧)) = T * -B - -A * T := by
-  rw [Matrix.mul_neg, Matrix.neg_mul, neg_sub_neg, isFormalGauge_iff, formalDeriv_def]
-  rfl
+  have hmap : T.map ((X ^ (r + 1) : R⟦X⟧) • (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧)) =
+      (X ^ (r + 1) : R⟦X⟧) • T.powerSeriesDerivative := by
+    ext i j
+    rw [map_apply, FunLike.coe_smul, Pi.smul_apply, Matrix.smul_apply, powerSeriesDerivative_apply]
+  rw [hmap, Matrix.mul_neg, Matrix.neg_mul, neg_sub_neg, isFormalGauge_iff]
 
 /-- For an invertible `g`, the homological equation `X^(r+1) g′ = A g - g B` says that the gauge
 action `Derivation.matrixGauge` of `g` along the derivation `X^(r+1) d⁄dX` carries `-B` to `-A`. -/
@@ -168,8 +171,8 @@ theorem isFormalGauge_iff_coeff {A : Matrix m m R⟦X⟧} {B : Matrix n n R⟦X�
       ← sum_sub_distrib]
   rw [isFormalGauge_iff]
   refine ⟨fun h k ↦ ?_, fun h ↦ matrix_ext fun k ↦ ?_⟩
-  · rw [← map_coeff_X_pow_smul_formalDeriv, h, hcoeff]
-  · rw [map_coeff_X_pow_smul_formalDeriv, hcoeff, h k]
+  · rw [← map_coeff_X_pow_smul_powerSeriesDerivative, h, hcoeff]
+  · rw [map_coeff_X_pow_smul_powerSeriesDerivative, hcoeff, h k]
 
 /-- A gauge transformation `T` with `T(0) = 1` from `B` to `A` relates systems with the same leading
 term: `B(0) = A(0)`. -/
@@ -187,7 +190,7 @@ theorem isFormalGauge_diagonal_iff [DecidableEq m] [DecidableEq n] {a : m → R�
     {b : n → R⟦X⟧} {T : Matrix m n R⟦X⟧} :
     IsFormalGauge r (diagonal a) (diagonal b) T ↔
       ∀ i j, X ^ (r + 1) * d⁄dX (T i j) = (a i - b j) * T i j := by
-  simp only [isFormalGauge_iff, ← Matrix.ext_iff, Matrix.smul_apply, formalDeriv_apply,
+  simp only [isFormalGauge_iff, ← Matrix.ext_iff, Matrix.smul_apply, powerSeriesDerivative_apply,
     Matrix.sub_apply, diagonal_mul, mul_diagonal, smul_eq_mul, sub_mul, mul_comm (T _ _)]
 
 end Gauge

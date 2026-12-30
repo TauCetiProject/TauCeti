@@ -18,14 +18,18 @@ import TauCeti.LinearAlgebra.Matrix.MulVec.Bijective
 
 A matrix `M` over `R⟦X⟧` is determined by its coefficient matrices `M.map (coeff k)`, and those of
 a product are given by the Cauchy product. Matrix equations over `R⟦X⟧` can therefore be solved
-coefficient by coefficient; these two facts are the common setup for such recursions. A square
-matrix over `R⟦X⟧` is invertible exactly when its matrix of constant coefficients is, and
+coefficient by coefficient. Assembling the resulting sequence of coefficient matrices gives
+a solution over `R⟦X⟧`.
+
+A square matrix over `R⟦X⟧` is invertible exactly when its matrix of constant
+coefficients is, and
 `PowerSeries.glOfMapConstantCoeff` packages such a matrix as an element of `GL n R⟦X⟧`. The same
 holds for rectangular matrices, read as maps between the modules `n → R⟦X⟧` and `m → R⟦X⟧`
 of completed chains: such a map is bijective exactly when its reduction modulo `X` is.
 
 ## Main results
 
+* `PowerSeries.map_coeff_matrixOfCoefficients`: taking coefficients recovers the input matrices.
 * `PowerSeries.matrix_ext`: two matrices of power series with the same coefficient matrices are
   equal.
 * `PowerSeries.map_coeff_matrix_mul`: the coefficients of a product of matrices of power series.
@@ -39,6 +43,7 @@ of completed chains: such a map is bijective exactly when its reduction modulo `
 
 ## Main definitions
 
+* `PowerSeries.matrixOfCoefficients`: assemble a matrix of power series from coefficient matrices.
 * `PowerSeries.glOfMapConstantCoeff`: a matrix of power series with invertible matrix of constant
   coefficients, as an element of `GL n R⟦X⟧`.
 -/
@@ -68,6 +73,7 @@ theorem matrixOfCoefficients_apply (M : ℕ → Matrix m n R) (i : m) (j : n) :
     matrixOfCoefficients M i j = mk (fun k ↦ M k i j) :=
   (rfl)
 
+/-- The `k`-th coefficient matrix of the matrix assembled from `M` is `M k`. -/
 @[simp]
 theorem map_coeff_matrixOfCoefficients (M : ℕ → Matrix m n R) (k : ℕ) :
     (matrixOfCoefficients M).map (coeff k) = M k := by

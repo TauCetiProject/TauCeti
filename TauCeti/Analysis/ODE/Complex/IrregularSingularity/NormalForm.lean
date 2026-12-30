@@ -155,9 +155,9 @@ theorem isFormalGauge_iff_map_ofPowerSeries {m n : Type*} [Fintype m] [Fintype n
             T.map (HahnSeries.ofPowerSeries ℤ R) * B.map (HahnSeries.ofPowerSeries ℤ R) := by
   have hX : HahnSeries.single (1 : ℤ) (1 : R) ^ (r + 1) •
       (T.map (HahnSeries.ofPowerSeries ℤ R)).map (LaurentSeries.derivative R) =
-        ((X ^ (r + 1) : R⟦X⟧) • T.formalDeriv).map (HahnSeries.ofPowerSeries ℤ R) := by
+        ((X ^ (r + 1) : R⟦X⟧) • T.powerSeriesDerivative).map (HahnSeries.ofPowerSeries ℤ R) := by
     ext i j
-    simp only [Matrix.smul_apply, map_apply, formalDeriv_apply, smul_eq_mul,
+    simp only [Matrix.smul_apply, map_apply, powerSeriesDerivative_apply, smul_eq_mul,
       ← PowerSeries.coe_derivative,
       ← HahnSeries.ofPowerSeries_X, map_mul, map_pow]
   rw [hX, ← Matrix.map_mul, ← Matrix.map_mul, ← Matrix.map_sub _ (map_sub _),
@@ -321,8 +321,8 @@ theorem existsUnique_formalNormalForm_of_conj [Algebra ℚ R] (hr : r ≠ 0) (A 
   have hQ₀' : ((Q⁻¹ : GL ι R⟦X⟧) : Matrix ι ι R⟦X⟧).map constantCoeff = ↑P⁻¹ := by rw [hQ', hC]
   set A' : Matrix ι ι R⟦X⟧ := ((Q⁻¹ : GL ι R⟦X⟧) : Matrix ι ι R⟦X⟧) * A * Q
   have hgauge : IsFormalGauge r A A' Q := by
-    have hd : (Q : Matrix ι ι R⟦X⟧).formalDeriv = 0 := by
-      rw [hQ, Matrix.formalDeriv_map_C]
+    have hd : (Q : Matrix ι ι R⟦X⟧).powerSeriesDerivative = 0 := by
+      rw [hQ, Matrix.powerSeriesDerivative_map_C]
     rw [isFormalGauge_iff, hd, smul_zero, eq_comm, sub_eq_zero]
     simp only [A', Matrix.mul_assoc, Units.mul_inv_cancel_left]
   have hA' : A'.map constantCoeff = diagonal D := by
