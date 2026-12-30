@@ -21,6 +21,8 @@ homomorphism `TauCeti.holomorphicStructureSheaf.toFilterGerm I X x l hl` and pro
 
 * `toFilterGerm_germ`: the germ of a section is the germ of any function agreeing with it on
   the domain of the section;
+* `toFilterGerm_sum_mul`: finite combinations `∑ i, c i * d i` of germs are computed on
+  representatives;
 * `toFilterGerm_nhds_injective`: a holomorphic germ is determined by its germ along `𝓝 x`; in
   particular it vanishes exactly when a representative vanishes near `x`
   (`eq_zero_iff_of_toFilterGerm_eq`);
@@ -33,7 +35,9 @@ homomorphism `TauCeti.holomorphicStructureSheaf.toFilterGerm I X x l hl` and pro
 * `exists_toFilterGerm_nhds_eq_iff`: the image of the comparison along `𝓝 x` consists of the
   germs of the functions which are complex analytic (`ContMDiffAt` at order `ω`) near `x` (and on a
   complex normed space, `exists_analyticAt_toFilterGerm_eq`, `exists_toFilterGerm_eq_of_analyticAt`,
-  and `exists_toFilterGerm_nhds_eq_iff_analyticAt` express this directly via `AnalyticAt`);
+  and `exists_toFilterGerm_nhds_eq_iff_analyticAt` express this directly via `AnalyticAt`), and
+  in a chart of a manifold without boundary they are the functions with analytic coordinate
+  expression (`exists_toFilterGerm_nhds_eq_iff_analyticAt_comp_extChartAt_symm`);
 * `eval_eq_of_toFilterGerm_eq`: the value of a holomorphic germ is the value of any function
   with the same germ;
 * `evalEquivOfNhdsEqPure`: at an isolated point (`𝓝 x = pure x`), evaluation identifies the
@@ -133,6 +137,17 @@ theorem toFilterGerm_germ {x : X} {l : Filter X} (hl : l ≤ 𝓝 x) {U : Opens 
       (ConcreteCategory.hom ((holomorphicStructureSheaf I X).presheaf.germ U x hx) f) = g := by
   rw [toFilterGerm, ← CommRingCat.comp_apply, germ_toFilterGermHom]
   exact coe_extend_eq I X hx hl f g hfg
+
+/-- A combination `∑ i, c i * d i` of holomorphic germs has the germ of the corresponding pointwise
+combination of functions representing the `c i` and the `d i`. -/
+theorem toFilterGerm_sum_mul {ι : Type*} [Fintype ι] {x : X} {l : Filter X} (hl : l ≤ 𝓝 x)
+    {c d : ι → (holomorphicStructureSheaf I X).presheaf.stalk x} {f g : ι → X → ℂ}
+    (hc : ∀ i, toFilterGerm I X x l hl (c i) = f i)
+    (hd : ∀ i, toFilterGerm I X x l hl (d i) = g i) :
+    toFilterGerm I X x l hl (∑ i, c i * d i) = fun z ↦ ∑ i, f i z * g i z := by
+  simp only [map_sum, map_mul, hc, hd]
+  exact (map_sum (Germ.coeRingHom l) (fun i ↦ f i * g i) _).symm.trans
+    (congrArg _ (funext fun z ↦ by simp))
 
 /-- Scalars act on the holomorphic stalk through constant germs. -/
 instance (x : X) : Algebra ℂ ((holomorphicStructureSheaf I X).presheaf.stalk x) :=
@@ -276,6 +291,33 @@ theorem exists_toFilterGerm_nhds_eq_iff {x : X} {f : X → ℂ} :
   rw [hgs, Germ.coe_eq] at hs
   filter_upwards [hg, hs.eventuallyEq_nhds] with y hy hgf
   exact hy.congr_of_eventuallyEq hgf.symm
+
+section Chart
+
+variable [IsManifold I ω X] {x y : X}
+
+/-- For a boundaryless model, a function has a holomorphic germ at a point `y` of the domain of the
+chart at `x`, with the same germ along `𝓝 y`, exactly when its coordinate expression in this chart
+is analytic at the coordinate of `y`. -/
+theorem exists_toFilterGerm_nhds_eq_iff_analyticAt_comp_extChartAt_symm [I.Boundaryless]
+    (hy : y ∈ (extChartAt I x).source) {f : X → ℂ} :
+    (∃ s, toFilterGerm I X y (𝓝 y) le_rfl s = f) ↔
+      AnalyticAt ℂ (f ∘ (extChartAt I x).symm) (extChartAt I x y) :=
+  exists_toFilterGerm_nhds_eq_iff.trans <|
+    (contMDiffAt_iff_contMDiffAt_nhds (by simp)).symm.trans <|
+      contMDiffAt_omega_iff_analyticAt_of_mem_maximalAtlas
+        (IsManifold.chart_mem_maximalAtlas x) (extChartAt_source I x ▸ hy)
+
+/-- A function analytic at the coordinate of a point `y` in the chart at `x`, composed with this
+chart, is represented by a holomorphic germ at `y`. -/
+theorem exists_toFilterGerm_nhds_eq_comp_extChartAt (hy : y ∈ (extChartAt I x).source) {b : E → ℂ}
+    (hb : AnalyticAt ℂ b (extChartAt I x y)) :
+    ∃ s, toFilterGerm I X y (𝓝 y) le_rfl s = (b ∘ extChartAt I x : X → ℂ) :=
+  exists_toFilterGerm_nhds_eq_iff.2 <| (contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 <|
+    (contMDiffAt_modelSpace_omega_iff_analyticAt.2 hb).comp y
+      (contMDiffAt_extChartAt' (extChartAt_source I x ▸ hy))
+
+end Chart
 
 /-- The value of a holomorphic germ is the value at the base point of any function with the same
 germ along `𝓝 x`. -/
