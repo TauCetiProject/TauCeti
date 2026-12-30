@@ -186,9 +186,8 @@ theorem mem_weightedDegree_layer_iff {c : σ → ℕ} {n : ℕ} {x : L} :
 /-- Degree zero is unchanged, even if some weights vanish. -/
 @[simp high] theorem weightedDegree_layer_zero (c : σ → ℕ) :
     (F.weightedDegree c).layer 0 = F.layer 0 := by
-  rw [weightedDegree_layer]
-  exact le_antisymm (iSup₂_le fun a _ ↦ F.antitone zero_le)
-    (le_iSup₂_of_le 0 (Nat.zero_le _) le_rfl)
+  simpa only [weightedDegree_layer, ge_iff_le, zero_le, iSup_true] using
+    biSup_ge_eq_of_antitone F.antitone 0
 
 /-- Positive weights select exactly the nonzero multidegrees at threshold one. -/
 theorem weightedDegree_layer_one {c : σ → ℕ} (hc : ∀ i, 0 < c i) :
