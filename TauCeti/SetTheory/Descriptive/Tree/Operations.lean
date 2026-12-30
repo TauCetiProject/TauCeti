@@ -93,14 +93,21 @@ theorem mem_body_comap {f : B → A} {T : tree A} {x : ℕ → B} :
     x ∈ body (comap f T) ↔ f ∘ x ∈ body T := by
   simp [mem_body]
 
+/-- Mapping nodes pointwise by `f` defines a strict-extension homomorphism from `comap f T` to
+`T`. -/
+private def comapStrictExtHom (f : B → A) (T : tree A) :
+    StrictExt (comap f T) →r StrictExt T where
+  toFun u := ⟨u.val.map f, mem_comap.1 u.property⟩
+  map_rel' := by
+    intro v u h
+    obtain ⟨hpref, hne⟩ := strictExt_iff.1 h
+    refine strictExt_iff.2 ⟨hpref.map f, fun heq => hne ?_⟩
+    exact hpref.eq_of_length (by simpa using congrArg List.length heq)
+
 /-- Pulling back a well-founded tree along any alphabet map yields a well-founded tree. -/
 theorem IsWellFounded.comap {T : tree A} (hT : IsWellFounded T) (f : B → A) :
-    IsWellFounded (comap f T) := by
-  rw [isWellFounded_iff_body_eq_empty] at hT ⊢
-  refine eq_empty_of_forall_notMem fun x hx => ?_
-  have hx' : f ∘ x ∈ body T := mem_body_comap.1 hx
-  rw [hT] at hx'
-  exact hx'
+    IsWellFounded (comap f T) :=
+  hT.of_relHom (comapStrictExtHom f T)
 
 /-- Along a surjective alphabet map, `comap f T` is well-founded iff `T` is. -/
 theorem isWellFounded_comap_iff {f : B → A} (hf : Surjective f) {T : tree A} :
@@ -110,15 +117,8 @@ theorem isWellFounded_comap_iff {f : B → A} (hf : Surjective f) {T : tree A} :
 
 /-- Pulling back a well-founded tree does not increase its rank. -/
 theorem IsWellFounded.rank_comap_le {A B : Type u} {T : tree A} (hT : IsWellFounded T) (f : B → A) :
-    rank (Tree.comap f T) ≤ rank T := by
-  let φ : StrictExt (Tree.comap f T) →r StrictExt T :=
-    { toFun := fun u => ⟨u.val.map f, u.property⟩
-      map_rel' := by
-        intro v u h
-        obtain ⟨hpref, hne⟩ := strictExt_iff.1 h
-        refine strictExt_iff.2 ⟨hpref.map f, fun heq => hne ?_⟩
-        exact hpref.eq_of_length (by simpa using congrArg List.length heq) }
-  exact hT.rank_le_of_relHom φ
+    rank (Tree.comap f T) ≤ rank T :=
+  hT.rank_le_of_relHom (comapStrictExtHom f T)
 
 /-- Along a surjective alphabet map, pulling back preserves tree rank. -/
 theorem rank_comap_of_surjective {A B : Type u} {f : B → A} (hf : Surjective f) (T : tree A) :
