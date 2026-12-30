@@ -80,8 +80,12 @@ All of the identities between `τ` and `2τ` follow from Watson's identities bet
 * `TauCeti.jacobiThetaOne_two_mul_two_mul`, …: Landen's transformations of order 2.
 * `TauCeti.jacobiThetaOne_four_mul_four_mul`, …: Landen's transformations of order 4.
 * `TauCeti.jacobiThetaThree_eq_jacobiThetaThree_add_jacobiThetaTwo`:
-  `θ₃(z|τ) = θ₃(2z|4τ) + θ₂(2z|4τ)`; `TauCeti.jacobiThetaThree_pi_div_four`:
+  `θ₃(z|τ) = θ₃(2z|4τ) + θ₂(2z|4τ)`;
+  `TauCeti.jacobiThetaFour_eq_jacobiThetaThree_sub_jacobiThetaTwo`:
+  `θ₄(z|τ) = θ₃(2z|4τ) − θ₂(2z|4τ)`; `TauCeti.jacobiThetaThree_pi_div_four`:
   `θ₃(π/4|τ) = θ₄(0|4τ)`.
+* `TauCeti.jacobiThetaThree_mul_jacobiThetaFour_add_jacobiThetaFour_mul_jacobiThetaThree`:
+  `θ₃(z|τ) θ₄(w|τ) + θ₄(z|τ) θ₃(w|τ) = 2 θ₄(z + w|2τ) θ₄(z − w|2τ)`.
 * `TauCeti.jacobiThetaThree_zero_sq_add_jacobiThetaFour_zero_sq`,
   `TauCeti.jacobiThetaThree_zero_mul_jacobiThetaFour_zero`: the AGM step.
 * `TauCeti.jacobiThetaTwo_zero_add_one_div_two_eq_eta`: `θ₂(0|τ + ½) = 2 e^{iπ/8} η(τ) η(4τ)/η(2τ)`.
@@ -300,6 +304,24 @@ theorem jacobiThetaThree_eq_jacobiThetaThree_add_jacobiThetaTwo (z τ : ℂ) :
   convert Int.isCompl_even_odd using 1 <;> ext n
   · simp [even_iff_exists_two_mul]
   · simp [odd_iff_exists_bit1, eq_comm]
+
+/-- `θ₄(z|τ) = θ₃(2z|4τ) − θ₂(2z|4τ)` for all `z`, `τ`: the terms of even and of odd index in the
+bilateral series of `θ₄`. -/
+theorem jacobiThetaFour_eq_jacobiThetaThree_sub_jacobiThetaTwo (z τ : ℂ) :
+    jacobiThetaFour z τ = jacobiThetaThree (2 * z) (4 * τ) - jacobiThetaTwo (2 * z) (4 * τ) := by
+  rw [← jacobiThetaThree_add_pi_div_two, jacobiThetaThree_eq_jacobiThetaThree_add_jacobiThetaTwo,
+    mul_add, mul_div_cancel₀ _ two_ne_zero, jacobiThetaThree_add_pi, jacobiThetaTwo_add_pi,
+    sub_eq_add_neg]
+
+/-- `θ₃(z|τ) θ₄(w|τ) + θ₄(z|τ) θ₃(w|τ) = 2 θ₄(z + w|2τ) θ₄(z − w|2τ)` for all `z`, `w`, `τ`. -/
+theorem jacobiThetaThree_mul_jacobiThetaFour_add_jacobiThetaFour_mul_jacobiThetaThree (z w τ : ℂ) :
+    jacobiThetaThree z τ * jacobiThetaFour w τ + jacobiThetaFour z τ * jacobiThetaThree w τ =
+      2 * (jacobiThetaFour (z + w) (2 * τ) * jacobiThetaFour (z - w) (2 * τ)) := by
+  rw [jacobiThetaFour_mul_jacobiThetaFour, show z + w + (z - w) = 2 * z by ring,
+    show z + w - (z - w) = 2 * w by ring, show 2 * (2 * τ) = 4 * τ by ring]
+  simp only [jacobiThetaThree_eq_jacobiThetaThree_add_jacobiThetaTwo _ τ,
+    jacobiThetaFour_eq_jacobiThetaThree_sub_jacobiThetaTwo _ τ]
+  ring
 
 /-- `θ₃(π/4|τ) = θ₄(0|4τ)` for all `τ`. -/
 theorem jacobiThetaThree_pi_div_four (τ : ℂ) :
