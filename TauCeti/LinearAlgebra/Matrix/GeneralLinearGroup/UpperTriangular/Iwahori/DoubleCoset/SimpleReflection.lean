@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 import TauCeti.Data.Fin.Basic
 import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 
 /-!
 # Iwahori double cosets and adjacent transpositions
@@ -64,18 +65,15 @@ theorem exists_eq_mul_transvectionUnit_of_mem_iwahori {a b : ι} (hab : a ⋖ b)
     (hg : g ∈ iwahori ι O) :
     ∃ y ∈ iwahori ι O, permutationGL (swap a b) * y * permutationGL (swap a b) ∈ iwahori ι O ∧
       ∃ c, g = y * transvectionUnit hab.ne c := by
-  obtain ⟨e, he⟩ := isUnit_diag_of_mem_upperTriangularCongruenceSubgroup
-    (ringJacobson_eq_maximalIdeal O).ge hg a
-  -- Clearing the entry at `(a, b)` leaves an element `y` for which `s y s` is in the subgroup.
-  have hy : g * transvectionUnit hab.ne (-(↑e⁻¹ * g.val a b)) ∈ iwahori ι O := mul_mem hg
-    ((transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff hab.ne _).2 (.inl hab.lt))
-  refine ⟨_, hy, ?_, ↑e⁻¹ * g.val a b, ?_⟩
-  · rw [← comap_generalLinearGroupMap_residue_upperTriangularGroup, Subgroup.mem_comap] at hy ⊢
-    rw [map_mul, map_mul, map_permutationGL]
-    refine UpperTriangularGroup.conj_swap_mem_of_apply_eq_zero hab hy ?_
-    rw [GeneralLinearGroup.map_apply, coe_mul_transvectionUnit_apply, ite_eq_left rfl, ← he]
-    simp
-  · rw [← transvectionUnit_inv, inv_mul_cancel_right]
+  obtain ⟨y, hy, hy0, c, rfl⟩ :=
+    exists_eq_mul_transvectionUnit_of_mem_upperTriangularCongruenceSubgroup
+      (ringJacobson_eq_maximalIdeal O).ge hab.ne hg
+  replace hy : y ∈ iwahori ι O := hy
+  refine ⟨y, hy, ?_, c, rfl⟩
+  rw [← comap_generalLinearGroupMap_residue_upperTriangularGroup, Subgroup.mem_comap] at hy ⊢
+  rw [map_mul, map_mul, map_permutationGL]
+  refine UpperTriangularGroup.conj_swap_mem_of_apply_eq_zero hab hy ?_
+  rw [GeneralLinearGroup.map_apply, hy0, map_zero]
 
 /-- For `a < b` with transposition `s`, the conjugate `s I s` of the Iwahori subgroup `I` meets the
 double coset `I s I`. -/
