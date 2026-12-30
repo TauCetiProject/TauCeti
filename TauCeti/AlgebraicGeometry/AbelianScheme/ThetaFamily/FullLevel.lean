@@ -232,13 +232,11 @@ theorem apply_apply_tensorPowProdSection_eq_smul_apply_apply_pullback {R : Type 
       φ c • Ψ' (Φ' (Scheme.Modules.tensorPowProdSection
         ((Object.datum (X := X) (Spec.map (CommRingCat.ofHom φ) ≫ x)).coordinate ∘ i))) := by
   set b := Spec.map (CommRingCat.ofHom φ)
-  obtain ⟨P₁, hP₁, hP₁c⟩ := (isSectionLift_fst (X := X) x).exists_isSectionLift_comp_eq
-    ((isSectionLift_fst (X := X) (b ≫ x)).of_eq
-      ((Category.assoc _ _ _).trans (Limits.pullbackLeftPullbackSndIso_inv_fst _ _ _)).symm)
+  obtain ⟨P₁, hP₁, hP₁c⟩ := x.exists_isSectionLift_pullback (X := X) b
   obtain ⟨P, hP, hPc⟩ := hP₁.exists_isSectionLift_tensorPow m
   have hs : P (Scheme.Modules.tensorPowProdSection (x.datum.coordinate ∘ i)) =
       Scheme.Modules.tensorPowProdSection ((Object.datum (X := X) (b ≫ x)).coordinate ∘ i) :=
-    (hPc _).trans (congrArg _ (funext fun j ↦ hP₁c _))
+    (hPc _).trans (congrArg _ (funext fun j ↦ hP₁c (i j)))
   have hK := (AbelianScheme.baseRingToGlobalSections_bijective
     (Object.datum (X := X) (b ≫ x)).toAbelianScheme).2
   -- the instance arguments are anonymous, and the abelian schemes are pullbacks only up to
