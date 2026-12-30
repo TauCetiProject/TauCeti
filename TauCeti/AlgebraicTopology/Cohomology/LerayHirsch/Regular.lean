@@ -13,9 +13,10 @@ import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.Restriction
 /-!
 # Classes of a `CPᴺ`-bundle that are not zero divisors
 
-Let `p : E ⟶ B` be a bundle with fibre `CPᴺ`, and let `c ∈ H²(E; k)` restrict on every fibre to a
-generator. By the Leray–Hirsch theorem every class of `E` is a combination `∑_{i ≤ N} p^* b_i ⌣ cⁱ`
-with unique coefficients in the cohomology of the base. This file shows that a class
+Let `p : E ⟶ B` be a bundle with fibre `CPᴺ`, trivial over the members of a finite cover of `B`, and
+let `c ∈ H²(E; k)` restrict on every fibre to a generator. By the Leray–Hirsch theorem every class
+of `E` is a combination `∑_{i ≤ N} p^* b_i ⌣ cⁱ` with unique coefficients in the cohomology of the
+base. This file shows that a class
 
 `e = p^* b_d ⌣ cᵈ + p^* b_{d-1} ⌣ cᵈ⁻¹ + ⋯ + p^* b_0`
 
@@ -29,8 +30,9 @@ role. The bound on the degree cannot be dropped, since `cᴺ⁺¹ = 0` on `CPᴺ
 The leading coefficient is read off on the fibres, where `e` restricts to `b_d(x) cᵈ`. So the
 hypothesis holds in the following two cases.
 
-* The class `e` restricts on every fibre to a generator of its `H²ᵈ`. Then `b_d` is invertible, for
-  every base and every ring of coefficients.
+* The class `e` restricts on every fibre to a generator of its `H²ᵈ`. Then `b_d` is invertible,
+  for every such bundle, with no connectedness or torsion hypothesis on the base, and every
+  commutative ring of coefficients.
 * The base is path connected and `e` restricts on one fibre to `r cᵈ`, where the scalar `r` acts
   injectively on the cohomology of `B` in degrees at most `m`. Then `b_d = r`. For `ℤ`-coefficients
   and `B` with torsion-free cohomology this asks only that `r ≠ 0`.
@@ -214,7 +216,7 @@ private theorem evalAt_toPolynomial (n : ℕ) (x : PowSource k B N n) :
 degree `2 d` whose leading coefficient `b_d ∈ H⁰(B; k)` has injective cup product on `H^q(B; k)` for
 every `q ≤ m`. Then `z ↦ e ⌣ z` is injective on `Hᵐ(E; k)`. -/
 theorem injective_singularCup_lerayHirsch_singularCohomologyPow {d m n : ℕ} (h : 2 * d + m = n)
-    (hd : d ≤ N) (hn : n ≤ 2 * N)
+    (hn : n ≤ 2 * N)
     (hsurj : Function.Surjective (lerayHirsch (k := k) p m
       fun d (i : {i : ℕ // i ≤ N ∧ 2 * i = d}) ↦
         singularCohomologyPow c i.val ((mul_comm _ _).trans i.property.2)))
@@ -225,12 +227,13 @@ theorem injective_singularCup_lerayHirsch_singularCohomologyPow {d m n : ℕ} (h
       B.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) j.1.val.2)
     (hb : ∀ q ≤ m, Function.Injective (B.singularCup k (λ_ (𝟙_ (ModuleCat.{w} k))).inv
       (λ_ (𝟙_ (ModuleCat.{w} k))).hom 0 q q (zero_add q)
-        (b ⟨⟨(2 * d, 0), add_zero _⟩, ⟨d, hd, rfl⟩⟩))) :
+        (b ⟨⟨(2 * d, 0), add_zero _⟩, ⟨d, by omega, rfl⟩⟩))) :
     Function.Injective (E.singularCup k (λ_ (𝟙_ (ModuleCat.{w} k))).inv
       (λ_ (𝟙_ (ModuleCat.{w} k))).hom (2 * d) m n h
         (lerayHirsch p (2 * d) (fun d (i : {i : ℕ // i ≤ N ∧ 2 * i = d}) ↦
           singularCohomologyPow c i.val ((mul_comm _ _).trans i.property.2)) b)) := by
   subst h
+  have hd : d ≤ N := by omega
   refine (injective_iff_map_eq_zero _).2 fun z hz ↦ ?_
   obtain ⟨y, rfl⟩ := hsurj z
   -- The product of the two polynomials vanishes, since its value at `c` does.
@@ -336,7 +339,7 @@ private theorem exists_leadingCoeff {κ : Type*} (s : Finset κ)
   have hd : d ≤ N := by omega
   refine ⟨b ⟨⟨(2 * d, 0), add_zero _⟩, ⟨d, hd, rfl⟩⟩,
     fun x ↦ ⟨singularCohomologyMap_fiberι_lerayHirsch c hd b x, ?_⟩,
-    injective_singularCup_lerayHirsch_singularCohomologyPow p c h hd hn (hLH m).2 (hLH n).1 b⟩
+    injective_singularCup_lerayHirsch_singularCohomologyPow p c h hn (hLH m).2 (hLH n).1 b⟩
   obtain ⟨i, -, hx⟩ := Set.mem_iUnion₂.1 (hcover.symm ▸ Set.mem_univ x)
   exact smul_left_injective_singularCohomologyPow_fiberι (t i) hx (hc x) hd
 
@@ -344,7 +347,8 @@ private theorem exists_leadingCoeff {κ : Type*} (s : Finset κ)
 finitely many trivializations `t i`, `i ∈ s`, with model fibre `CPᴺ`, whose base sets cover `B`, let
 `c ∈ H²(E; K)` restrict on every fibre to a class spanning its `H²`, and let `e ∈ H²ᵈ(E; K)`
 restrict on every fibre `p⁻¹(x)` to a class spanning `H²ᵈ(p⁻¹(x); K)`. Then `z ↦ e ⌣ z` is
-injective on `Hᵐ(E; K)` as long as `2 d + m ≤ 2 N`. The base and the ring `K` are arbitrary. -/
+injective on `Hᵐ(E; K)` as long as `2 d + m ≤ 2 N`. There is no connectedness or torsion hypothesis
+on `B`, and `K` is any commutative ring. -/
 theorem injective_singularCup_of_span_eq_top_of_trivializations_complexProjectiveSpace
     {κ : Type*} (s : Finset κ)
     (t : κ → Bundle.Trivialization (TopCat.of (ComplexProjectiveSpace N)) p)
@@ -417,20 +421,19 @@ theorem injective_singularCup_tensorObj_complexProjectiveSpace {X : TopCat.{0}}
   -- The class `c` is the pullback of `b`, so it restricts to `b` on every slice.
   have hc (y : X) : TopCat.singularCohomologyMap ((fst X F).fiberι y) 2
       (TopCat.singularCohomologyMap (snd X F) 2 b) = TopCat.singularCohomologyMap
-        ((TopCat.fstTrivialization X F).fiberIso
-          (TopCat.mem_baseSet_fstTrivialization y)).hom 2 b := by
-    rw [← ConcreteCategory.comp_apply, ← TopCat.singularCohomologyMap_comp, TopCat.fiberι_fst_eq,
+        ((X.fstTrivialization F).fiberIso (mem_baseSet_fstTrivialization y)).hom 2 b := by
+    rw [← ConcreteCategory.comp_apply, ← TopCat.singularCohomologyMap_comp, fiberι_fst_eq,
       Category.assoc, prodFiberInclusion_snd, Category.comp_id]
   refine injective_singularCup_of_isSMulRegular_of_trivializations_complexProjectiveSpace
-    (Finset.univ (α := Unit)) (fun _ ↦ TopCat.fstTrivialization X F)
+    (Finset.univ (α := Unit)) (fun _ ↦ X.fstTrivialization F)
       (Set.eq_univ_of_forall fun y ↦ Set.mem_biUnion (Finset.mem_univ ())
-        (TopCat.mem_baseSet_fstTrivialization y))
+        (mem_baseSet_fstTrivialization y))
     (TopCat.singularCohomologyMap (snd X F) 2 b) (fun y ↦ ?_) h hn e x ?_ hr
   · rw [hc, ← Set.image_singleton, Submodule.span_image, hb, Submodule.map_top,
       LinearMap.range_eq_top]
     exact (ConcreteCategory.bijective_of_isIso _).2
   · rw [hc, ← singularCohomologyMap_singularCohomologyPow, ← map_smul, ← he,
-      ← ConcreteCategory.comp_apply, ← TopCat.singularCohomologyMap_comp, TopCat.fiberι_fst_eq]
+      ← ConcreteCategory.comp_apply, ← TopCat.singularCohomologyMap_comp, fiberι_fst_eq]
 
 end ComplexProjectiveSpace
 

@@ -454,16 +454,6 @@ theorem exists_singularCup_eq_one
   exact ⟨B () (), by simpa using h₁ () (), by simpa using h₂ () ()⟩
 
 omit [Fintype ι] [DecidableEq ι] in
-/-- A right inverse for the cup product in `H⁰(X; k)` is a left inverse, by graded
-commutativity. -/
-private theorem singularCup_eq_one_symm
-    {c c' : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 0}
-    (hcc' : X.singularCup k (λ_ _).inv (λ_ _).hom 0 0 0 rfl c c' = X.singularCohomologyZeroOne) :
-    X.singularCup k (λ_ _).inv (λ_ _).hom 0 0 0 rfl c' c = X.singularCohomologyZeroOne := by
-  simpa [(X.singularCup_gradedComm_tensorUnit k (μ := (λ_ _).hom)
-    (by simp [unitors_inv_equal]) (p := 0) (q := 0) (n := 0) rfl c c')] using hcc'
-
-omit [Fintype ι] [DecidableEq ι] in
 /-- **The cup product with a unit of `H⁰(X; k)` is bijective**: if `c ⌣ c' = 1` in `H⁰(X; k)`
 (hence also `c' ⌣ c = 1`, by graded commutativity), then `a ↦ a ⌣ c` is a bijection of `Hᵖ(X; M)`
 for every `k`-module `M`, with inverse `a ↦ a ⌣ c'`. -/
@@ -489,8 +479,9 @@ theorem bijective_singularCup_left_of_singularCup_eq_one
       (by simp only [MonoidalCategory.whiskerLeft_id, Category.comp_id]; exact unitors_inv_equal)
       (by simp) rfl a
   exact Function.bijective_iff_has_inverse.2 ⟨fun a ↦ X.singularCup k
-    (λ_ (𝟙_ (ModuleCat.{w} k))).inv (ρ_ M).hom p 0 p rfl a c', key c c' hcc',
-    key c' c (singularCup_eq_one_symm hcc')⟩
+    (λ_ (𝟙_ (ModuleCat.{w} k))).inv (ρ_ M).hom p 0 p rfl a c', key c c' hcc', key c' c (by
+      simpa [(X.singularCup_gradedComm_tensorUnit k (μ := (λ_ _).hom)
+        (by simp [unitors_inv_equal]) (p := 0) (q := 0) (n := 0) rfl c c')] using hcc')⟩
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- **The cup product with a degree-zero class whose values are units is bijective**: for such a
@@ -515,22 +506,13 @@ theorem bijective_singularCup_right_of_singularCup_eq_one
     (M : ModuleCat.{w} k) (q : ℕ) :
     Function.Bijective (X.singularCup k (λ_ (𝟙_ (ModuleCat.{w} k))).inv (λ_ M).hom 0 q q
       (zero_add q) c) := by
-  -- `x ⌣ (y ⌣ a) = (x ⌣ y) ⌣ a = a` whenever `x ⌣ y = 1`.
-  have key (x y : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 0)
-      (hxy : X.singularCup k (λ_ _).inv (λ_ _).hom 0 0 0 rfl x y = X.singularCohomologyZeroOne)
-      (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k M q) :
-      X.singularCup k (λ_ (𝟙_ (ModuleCat.{w} k))).inv (λ_ M).hom 0 q q (zero_add q) x
-        (X.singularCup k (λ_ (𝟙_ (ModuleCat.{w} k))).inv (λ_ M).hom 0 q q (zero_add q) y a) =
-          a := by
-    rw [← TopCat.singularCup_assoc _ k (u₁₂ := (λ_ (𝟙_ (ModuleCat.{w} k))).inv)
-      (u := (λ_ (𝟙_ (ModuleCat.{w} k))).inv) (u₂₃ := (λ_ (𝟙_ (ModuleCat.{w} k))).inv)
-      (u' := (λ_ (𝟙_ (ModuleCat.{w} k))).inv) (μ₁₂ := (λ_ (𝟙_ (ModuleCat.{w} k))).hom)
-      (μ := (λ_ M).hom) (μ₂₃ := (λ_ M).hom) (μ' := (λ_ M).hom) (by monoidal) (by monoidal)
-      (m := 0) rfl (zero_add q) (zero_add q) (zero_add q), hxy,
-      TopCat.singularCup_singularCohomologyZeroOne_left]
-  exact Function.bijective_iff_has_inverse.2 ⟨X.singularCup k (λ_ (𝟙_ (ModuleCat.{w} k))).inv
-    (λ_ M).hom 0 q q (zero_add q) c', key c' c (singularCup_eq_one_symm hcc'),
-    key c c' hcc'⟩
+  -- Since `c` has degree zero, `c ⌣ a = a ⌣ c`.
+  convert bijective_singularCup_left_of_singularCup_eq_one hcc' M q using 1
+  funext a
+  rw [X.singularCup_gradedComm k (u := (λ_ _).inv) (u' := (λ_ _).inv)
+    (by rw [braiding_tensorUnit_left, Iso.inv_hom_id_assoc, unitors_inv_equal])
+    (μ := (ρ_ M).hom) (μ' := (λ_ M).hom) (braiding_leftUnitor M) (add_zero q) a c,
+    mul_zero, pow_zero, one_smul]
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- **The cup product on the left with a degree-zero class whose values are units is bijective**:

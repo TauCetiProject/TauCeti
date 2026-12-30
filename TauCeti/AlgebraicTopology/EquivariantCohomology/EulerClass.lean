@@ -32,10 +32,10 @@ vector: if the integral cohomology of the path-connected space `Y` is torsion-fr
 most `m`, and `E` has rank `r + 1`, then cup product with the Euler class of `E` is injective on
 `Hᵐ(Y × CPᴺ; ℤ)` as long as `2 (r + 1) + m ≤ 2 N`
 (`injective_singularCup_complexEulerClass_of_eq_zero_of_forall_smul_eq`, in the namespace
-`TauCeti.ComplexProjectiveSpace`). For fixed `m` this covers all large `N`. When `E` is the negative
-normal bundle of a critical manifold of an invariant Morse–Bott function, this is the input from
-which Atiyah and Bott deduce that the equivariant Morse–Bott sequence of the function splits into
-short exact sequences.
+`TauCeti.ComplexProjectiveSpace`). For fixed `m` this covers all large `N`. When `E` is the `N`-th
+finite Borel construction of the negative normal bundle of a critical manifold `Y` of an invariant
+Morse–Bott function, this is the input from which Atiyah and Bott deduce that the equivariant
+Morse–Bott sequence of the function splits into short exact sequences.
 
 In the statement the circle is a compact commutative group `G`, and the Hopf bundle is a principal
 `G`-bundle `P → CPᴺ` for which distinct characters of `G` have distinct first Chern classes. The
@@ -205,6 +205,7 @@ theorem injective_singularCup_complexEulerClass_of_eq_zero_of_forall_smul_eq
     (Representation.ofDistribMulAction ℂ G V).exists_basis_apply_eq_smul_of_continuous
       fun f v ↦ (LinearMap.continuous_of_finiteDimensional f).comp
         (continuous_id.smul continuous_const)
+  simp only [Representation.ofDistribMulAction_apply_apply] at hχ
   choose a ha using fun j ↦ exists_eq_zsmul_hopfLineFirstChernClass
     (PrincipalBundle.characterFirstChernClass P (χ j))
   refine injective_singularCup_complexEulerClass_of_isSMulRegular hF
@@ -267,10 +268,11 @@ theorem injective_singularCup_complexEulerClass_of_eq_zero_of_forall_apply_eq
   let act : DistribMulAction Circle V := DistribMulAction.compHom V (ρ : Circle →* Module.End ℂ V)
   let _ : MulAction Circle V := act.toMulAction
   let _ : SMul Circle V := act.toSMul
-  have hcomm : SMulCommClass Circle ℂ V := ⟨fun z c v ↦ (ρ z).map_smul c v⟩
+  have hact (z : Circle) (v : V) : z • v = ρ z v := MulAction.compHom_smul_def _ z v
+  have hcomm : SMulCommClass Circle ℂ V := ⟨fun z c v ↦ by rw [hact, hact, map_smul]⟩
   have hsmul : ContinuousSMul Circle V := by
     have hcl : Continuous fun z ↦ (ρ z).toContinuousLinearMap := continuous_clm_apply.2 hρ
-    exact ⟨(hcl.comp continuous_fst).clm_apply continuous_snd⟩
+    exact ⟨((hcl.comp continuous_fst).clm_apply continuous_snd).congr fun p ↦ (hact p.1 p.2).symm⟩
   -- The family `Φ`, indexed by the points of the fibres of the Hopf bundle.
   let Ψ (b : ComplexProjectiveSpace N) (p : MapFiber (mk N) b) : V ≃L[ℂ] E (y, b) :=
     p.property ▸ Φ p.val
@@ -281,10 +283,11 @@ theorem injective_singularCup_complexEulerClass_of_eq_zero_of_forall_apply_eq
   have hΨeq (b : ComplexProjectiveSpace N) (p : MapFiber (mk N) b) (z : Circle) (v : V) :
       Ψ b (op z • p) v = Ψ b p (z • v) :=
     TotalSpace.mk_injective (y, b) <| (hΨ b _ v).trans <| Eq.trans
-      (by rw [MapFiber.coe_smul, hopfRightAction_op_smul]; exact hΦ z p.val v) (hΨ b p _).symm
+      (by rw [MapFiber.coe_smul, hopfRightAction_op_smul, hact]; exact hΦ z p.val v) (hΨ b p _).symm
   exact injective_singularCup_complexEulerClass_of_eq_zero_of_forall_smul_eq hF
-    (characterFirstChernClass_hopf_injective (by omega)) hfix y
-    (AssociatedBundle.descendContinuousLinearEquiv ℂ Circle (MapFiber (mk N)) Ψ)
+    (characterFirstChernClass_hopf_injective (by omega))
+    (fun v hv ↦ hfix v fun z ↦ (hact z v).symm.trans (hv z)) y
+    (fun b ↦ AssociatedBundle.descendContinuousLinearEquiv ℂ Circle (MapFiber (mk N)) (Ψ b))
     (AssociatedBundle.continuous_descendContinuousLinearEquiv (f := fun b ↦ (y, b)) hΨeq
       ((hcont.comp (((MapFiber.totalSpaceHomeomorph Circle (mk N)).continuous.comp
         continuous_fst).prodMk continuous_snd)).congr fun x ↦ Eq.trans
