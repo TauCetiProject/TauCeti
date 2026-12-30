@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoria
 public import TauCeti.GroupTheory.GroupExtension.Cohomology
 public import TauCeti.GroupTheory.GroupExtension.Of.FactorSet
 public import TauCeti.RepresentationTheory.Rep.OfMulDistribMulAction
+import TauCeti.GroupTheory.GroupExtension.Cohomology.Comap
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.LowDegree
 
@@ -29,6 +30,9 @@ the morphism of representations `φ = MulDistribMulActionHom.toRepHom f`
   under `groupCohomology.map (MonoidHom.id G) f.toRepHom 2`.**
 * `groupCohomology.map_toRepHom_two_eq_card_nsmul`: the norm of a finite normal subgroup
   `N` multiplies `H²(G, M)` by the order of `N`.
+* `TauCeti.GroupExtension.map_cohomologyClass_factorSet_eq_natCard_nsmul`: if a homomorphism of
+  extensions over `q` is the norm of `q.ker` on the kernels, then the class of the target inflates
+  to the class of the source multiplied by the order of `q.ker`.
 -/
 
 public section
@@ -124,6 +128,72 @@ theorem exists_hom_iff_map_cohomologyClass_eq (f : M →*[G] N)
         GroupExtension.Equiv.rightHom_map, FactorSet.groupExtension_rightHom]
       simpa only [MonoidHom.comp_apply] using
         DFunLike.congr_fun (rightHom_comp_toFactorSetMapHom σ hσ hS f) x
+
+section Inflation
+
+variable {G H M N : Type} [Group G] [Group H] [CommGroup M] [CommGroup N] [MulDistribMulAction H M]
+  [MulDistribMulAction G N] {E E' : Type*} [Group E] [Group E']
+  {S : GroupExtension M E H} {T : GroupExtension N E' G}
+
+/-- **Inflation of extension classes along a norm.** Let `φ` be a homomorphism from an extension `S`
+of `H` by `M` to an extension `T` of `G` by `N`, over `q : H →* G`, and let `i : N →* M` be
+equivariant along `q`. Suppose that `φ` followed by `i` is the norm `m ↦ ∏ k : q.ker, k • m` of the
+kernel of `q` on `M`. Then the class of `T` inflates to the class of `S` multiplied by the order of
+the kernel of `q`. -/
+theorem map_cohomologyClass_factorSet_eq_natCard_nsmul (q : H →* G) [Fintype q.ker]
+    (f : M →* N) (i : N →* M) (hi : ∀ (h : H) (n : N), i (q h • n) = h • i n)
+    (hif : ∀ m, i (f m) = ∏ k : q.ker, (k : H) • m) (φ : E →* E')
+    (hin : φ.comp S.inl = T.inl.comp f) (hout : T.rightHom.comp φ = q.comp S.rightHom)
+    (hS : S.InducesAction) (hT : T.InducesAction) (σ : S.Section) (hσ : σ 1 = 1)
+    (τ : T.Section) (hτ : τ 1 = 1) :
+    groupCohomology.map q (Rep.mapOfMulDistribMulAction q i hi) 2
+        (factorSet τ hτ hT).cohomologyClass =
+      Nat.card q.ker • (factorSet σ hσ hS).cohomologyClass := by
+  have hin' (m : M) : φ (S.inl m) = T.inl (f m) := DFunLike.congr_fun hin m
+  have hout' (e : E) : T.rightHom (φ e) = q (S.rightHom e) := DFunLike.congr_fun hout e
+  have hinl (e : E') (n : N) : T.inl (T.rightHom e • n) = e * T.inl n * e⁻¹ := by
+    rw [← GroupExtension.inducesAction_iff.1 hT, GroupExtension.inl_conjAct_comm]
+  -- `φ` carries the section `σ` to the section `τ`, up to a cochain `u` with values in `N`.
+  have hu (h : H) : ∃ n : N, φ (σ h) = T.inl n * τ (q h) :=
+    T.exists_eq_inl_mul_of_rightHom_eq (by simp [hout'])
+  choose u hu using hu
+  have key (g h : H) : f (factorSetFun σ (g, h)) =
+      u g * q g • u h * (u (g * h))⁻¹ * factorSetFun τ (q g, q h) := by
+    apply T.inl_injective
+    have h1 : T.inl (q g • u h) = τ (q g) * T.inl (u h) * (τ (q g) : E')⁻¹ := by
+      rw [← hinl, GroupExtension.Section.rightHom_section]
+    rw [← hin', inl_factorSetFun, mul_right_comm _ _ (factorSetFun τ _)]
+    simp only [map_mul, map_inv, hu, h1, inl_factorSetFun]
+    group
+  -- the action of `H` on `N` through `q`, for which `i` is equivariant
+  let _ : MulDistribMulAction H N := .compHom N q
+  let i' : N →*[H] M := { i with map_smul' := hi }
+  let γ : FactorSet H M := ((factorSet τ hτ hT).comap q fun _ _ ↦ rfl).map i'
+  have hγ (p : H × H) : γ p = i (factorSetFun τ (q p.1, q p.2)) :=
+    (FactorSet.map_apply _ _ _).trans <| congrArg i <|
+      (FactorSet.comap_apply _ _ _ _).trans <| by rw [coe_factorSet]
+  -- `ν` is the norm of `ker q` on `M`
+  let ν : M →*[H] M :=
+    { i.comp f with
+      map_smul' := fun h m ↦ by
+        obtain ⟨e, rfl⟩ := S.rightHom_surjective h
+        refine (congrArg i (T.inl_injective ?_)).trans (hi (S.rightHom e) (f m))
+        rw [← hin', ← GroupExtension.inducesAction_iff.1 hS, GroupExtension.inl_conjAct_comm,
+          map_mul, map_mul, map_inv, hin', ← hinl, hout'] }
+  have hν (m : M) : ν m = i (f m) := rfl
+  have hclass : ((factorSet σ hσ hS).map ν).cohomologyClass = γ.cohomologyClass := by
+    refine (FactorSet.cohomologyClass_eq_iff _ _).2 ⟨fun h ↦ i (u h), fun g h ↦ ?_⟩
+    simp only
+    rw [FactorSet.map_apply, hγ, hν, coe_factorSet, key, map_mul, mul_div_cancel_right, map_mul,
+      map_mul, map_inv, hi, div_eq_mul_inv, mul_right_comm, mul_comm (i (u g))]
+  rw [← groupCohomology.map_toRepHom_two_eq_card_nsmul q.ker ν hif, ← FactorSet.cohomologyClass_map,
+    hclass, FactorSet.cohomologyClass_map, FactorSet.cohomologyClass_comap, ← ModuleCat.comp_apply,
+    ← groupCohomology.map_comp]
+  exact DFunLike.congr_fun (congrArg ModuleCat.Hom.hom (groupCohomology.map_congr (by simp)
+    (congrArg (·.hom.toLinearMap)
+      (Rep.mapOfMulDistribMulAction_eq_comp q (fun _ _ ↦ rfl) i')) 2)) _
+
+end Inflation
 
 end GroupExtension
 

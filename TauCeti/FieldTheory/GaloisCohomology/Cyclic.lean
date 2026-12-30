@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.GaloisCohomology.Inflation
 public import TauCeti.FieldTheory.GaloisCohomology.Norm.Basic
+public import TauCeti.GroupTheory.GroupExtension.Cohomology
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.HerbrandQuotient
 public import Mathlib.FieldTheory.Galois.Basic
@@ -63,6 +64,8 @@ Herbrand quotient, such as `h(Lˣ) = [L : K]` for local fields, bounds `H²`.
   `L`.
 * `TauCeti.H2π_eq_cyclicClass`: a `2`-cocycle with the values of the carry cocycle of `a`
   represents the class of `a`.
+* `TauCeti.cohomologyClass_factorSet_eq_cyclicClass`: an extension of `Gal(L/K)` by `Lˣ` in which a
+  lift of `g` has `n`-th power `a`, for `n` the order of `g`, has class `cyclicClass hg a`.
 * `TauCeti.map_cyclicClass`: inflation along a tower of cyclic Galois extensions sends the class of
   `a` to the class of `a ^ [M : L]`.
 * `TauCeti.map_cyclicClass_baseChange`: base change of cyclic Galois extensions with
@@ -319,6 +322,39 @@ theorem H2π_eq_cyclicClass (z : cocycles₂ (Rep.ofMulDistribMulAction (L ≃�
   -- Both values are read in `Additive Lˣ`, where `0` is `1` and the fixed element `a` is the
   -- image of `a` under `Rep.toAdditive.symm`, the identity.
   split_ifs <;> rfl
+
+/-- **The class of an extension of a cyclic Galois group is a power of a lift of the generator.**
+Let `S` be an extension of `Gal(L/K) = ⟨g⟩` by `Lˣ` that induces the Galois action. If `e` lifts `g`
+and `e ^ n = a ∈ Kˣ`, for `n` the order of `g`, then the class of `S` is `cyclicClass hg a`. -/
+theorem cohomologyClass_factorSet_eq_cyclicClass {E : Type*} [Group E]
+    {S : GroupExtension Lˣ E (L ≃ₐ[K] L)} (hact : S.InducesAction) (σ : S.Section) (hσ : σ 1 = 1)
+    {e : E} (he : S.rightHom e = g) {a : Kˣ}
+    (ha : e ^ orderOf g = S.inl (Units.map (algebraMap K L : K →* L) a)) :
+    (GroupExtension.factorSet σ hσ hact).cohomologyClass = cyclicClass hg (Additive.ofMul a) := by
+  classical
+  -- the section `gⁱ ↦ eⁱ` for `0 ≤ i < orderOf g`
+  have hx (x : L ≃ₐ[K] L) : ∃ i < orderOf g, g ^ i = x := by
+    simpa using mem_zpowers_iff_mem_range_orderOf.1 (hg x)
+  choose i hi hgi using hx
+  have hi' {j : ℕ} (hj : j < orderOf g) : i (g ^ j) = j :=
+    pow_injOn_Iio_orderOf (hi _) hj (hgi _)
+  let τ : S.Section := ⟨fun x ↦ e ^ i x, fun x ↦ by rw [map_pow, he, hgi]⟩
+  have hτ (x) : τ x = e ^ i x := rfl
+  have hτ₁ : τ 1 = 1 := by
+    rw [hτ, ← pow_zero g, hi' (orderOf_pos g), pow_zero]
+  rw [GroupExtension.cohomologyClass_factorSet_eq σ τ hσ hτ₁ hact, FactorSet.cohomologyClass_def]
+  refine H2π_eq_cyclicClass hg _ a fun j k hj hk ↦ S.inl_injective ?_
+  -- the value of the cocycle at `(gʲ, gᵏ)` is that of the factor set
+  refine (congrArg S.inl
+    (congrFun (GroupExtension.factorSet τ hτ₁ hact).coe_toCocycles₂ _)).trans <|
+    (GroupExtension.inl_factorSet τ hτ₁ hact _ _).trans ?_
+  rw [hτ, hτ, hτ, hi' hj, hi' hk, ← pow_add, ← pow_add, mul_inv_eq_iff_eq_mul]
+  split_ifs with h
+  · have hlt : j + k - orderOf g < orderOf g := by omega
+    have hpow : g ^ (j + k) = g ^ (j + k - orderOf g) := by
+      rw [← Nat.sub_add_cancel h, pow_add, pow_orderOf_eq_one, mul_one, Nat.sub_add_cancel h]
+    rw [hpow, hi' hlt, ← ha, ← pow_add, Nat.add_sub_cancel' h]
+  · rw [hi' (not_le.1 h), map_one, one_mul]
 
 variable [IsGalois K L]
 

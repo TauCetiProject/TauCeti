@@ -48,6 +48,8 @@ a tower `K ⊆ L ⊆ M`.
   that fibre is a coset of `Gal(M/L)`.
 * `MonoidHom.prod_fiber_apply_eq_algebraMap_norm`: in the same situation, the product of the
   conjugates `g z` over that fibre is `σ ∘ N_{M/L}`.
+* `MonoidHom.prod_ker_apply_eq_algebraMap_norm`: the product of the conjugates `g z` over the kernel
+  of `f` is `N_{M/L}`; here only `M/L` has to be Galois.
 * `Module.Basis.sum_traceDual_mul_apply`: for an `L`-basis `m` of a finite Galois extension `M/L`
   with trace-dual basis `m*`, `∑ᵢ m*ᵢ · g(mᵢ)` is `1` if `g = 1` and `0` for every other
   `g ∈ Gal(M/L)`, by Dedekind's independence of characters.
@@ -273,6 +275,26 @@ theorem prod_fiber_apply_eq_algebraMap_norm [FiniteDimensional K M] [IsGalois K 
   rw [prod_fiber_eq_prod_liftNormal_mul f hf σ, ← σ.liftNormal_commutes M,
     Algebra.norm_eq_prod_automorphisms, map_prod]
   simp
+
+/-- For a tower `K ⊆ L ⊆ M` with `M/L` Galois and a homomorphism `f : Gal(M/K) → Gal(L/K)`
+compatible with the inclusion `L ⊆ M` whose kernel is finite, the product of the conjugates of `z`
+under the kernel of `f` is the norm of `M/L`. -/
+theorem prod_ker_apply_eq_algebraMap_norm [IsGalois L M]
+    (f : Gal(M/K) →* Gal(L/K)) [Fintype f.ker]
+    (hf : ∀ g x, algebraMap L M (f g x) = g (algebraMap L M x)) (z : M) :
+    ∏ g : f.ker, (g : Gal(M/K)) z = algebraMap L M (Algebra.norm L z) := by
+  -- the kernel of `f` is `Gal(M/L)`
+  let e : f.ker ≃ Gal(M/L) :=
+    { toFun := fun g ↦ .ofCommutes (g : Gal(M/K)).toRingEquiv fun x ↦
+        (hf g x).symm.trans (by rw [MonoidHom.mem_ker.1 g.property, AlgEquiv.one_apply])
+      invFun := fun τ ↦ ⟨τ.restrictScalars K, MonoidHom.mem_ker.2 <| AlgEquiv.ext fun x ↦
+        (algebraMap L M).injective <| (hf _ x).trans (τ.commutes x)⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl }
+  have : Finite Gal(M/L) := .of_equiv _ e
+  have : FiniteDimensional L M := IsGalois.finiteDimensional_of_finite L M
+  rw [Algebra.norm_eq_prod_automorphisms]
+  exact Fintype.prod_equiv e _ _ fun _ ↦ rfl
 
 end MonoidHom
 

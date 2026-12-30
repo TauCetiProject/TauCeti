@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Topology
 public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Extension
+import TauCeti.FieldTheory.Galois.Quotient
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
@@ -59,6 +60,8 @@ transfer: `1 → W_L → W_K → Gal(L/K) → 1` is exact.
 * `TauCeti.ClassFieldTheory.surjective_weilRestrict`,
   `TauCeti.ClassFieldTheory.range_weilTransfer_eq_ker_weilRestrict`: for `L/K` normal, the
   restriction `W_K → Gal(L/K)` is surjective with kernel the image of the Weil transfer.
+* `TauCeti.ClassFieldTheory.weilRestrict_eq_frobeniusAlgEquiv`: for `L/K` unramified, the elements
+  of degree `1` restrict to the arithmetic Frobenius.
 
 ## References
 
@@ -280,6 +283,11 @@ theorem weilRestrict_commutes (w : WeilGroup K) (x : L) :
     ι (weilRestrict K L ι w x) = absoluteGaloisGroupRestrictEquiv K (weilToAbsolute K w) (ι x) := by
   rw [weilRestrict_apply, AlgHom.restrictNormalHom_commutes]
 
+/-- The Weil restriction is continuous. -/
+theorem continuous_weilRestrict : Continuous (weilRestrict K L ι) :=
+  ι.isQuotientMap_restrictNormalHom.continuous.comp
+    ((absoluteGaloisGroupRestrictEquiv K).continuous.comp (continuous_weilToAbsolute K))
+
 variable [FiniteDimensional K L] in
 /-- **The Weil restriction is surjective**, since `W_K` is dense in `G_K` and the fibres of
 restriction `G_K → Gal(L/K)` are cosets of the open subgroup `galoisSubgroup K L ι`. -/
@@ -311,6 +319,32 @@ theorem range_weilTransfer_eq_ker_weilRestrict [ValuativeRel L] [TopologicalSpac
   rw [iff_comm, range_weilTransfer, Subgroup.mem_comap, mem_range_absoluteGaloisGroupExtend_iff,
     ← OpenSubgroup.mem_toSubgroup, galoisSubgroup_toSubgroup, ← AlgHom.ker_restrictNormalHom,
     MonoidHom.mem_ker, MonoidHom.mem_ker, weilRestrict_apply]
+
+open _root_.ValuativeRel in
+variable {K L} in
+/-- For `L/K` unramified, the elements of degree `1` of `W_K` restrict to the arithmetic Frobenius
+of `L/K`. -/
+theorem weilRestrict_eq_frobeniusAlgEquiv [ValuativeRel L] [TopologicalSpace L]
+    [IsNonarchimedeanLocalField L] [ValuativeExtension K L] [FiniteDimensional K L] [IsGalois K L]
+    [IsUnramified K L] {φ : WeilGroup K} (hφ : weilDegree K φ = Multiplicative.ofAdd 1) :
+    weilRestrict K L ι φ = frobeniusAlgEquiv (K := K) (L := L) := by
+  refine (residueFieldAutEquiv (K := K) (L := L)).injective (AlgEquiv.ext fun x ↦ ?_)
+  -- The Teichmüller representative `ω` of `x` is a root of `X^{q^f} − X`, so `φ ω = ω ^ q`.
+  set ω := teichmullerLift L x
+  have hω : weilRestrict K L ι φ • ω = ω ^ Nat.card 𝓀[K] := by
+    refine Subtype.ext (ι.injective (Subtype.ext ?_))
+    rw [AlgEquiv.coe_smul_integerRing]
+    refine (congrArg _ (weilRestrict_commutes ι φ ω)).trans <|
+      (coe_absoluteGaloisGroupRestrictEquiv_apply K _ _).trans <|
+      (isArithFrobeniusLift_iff.1 (weilDegree_eq_ofAdd_one_iff.1 hφ) _ (inertiaDegree K L)
+        inertiaDegree_pos.ne' ?_).trans (by simp)
+    rw [← natCard_residueField]
+    have hι : ι ((ω : 𝒪[L]) : L) ^ Nat.card 𝓀[L] = ι ω := by
+      rw [← map_pow, ← SubmonoidClass.coe_pow, teichmullerLift_pow_natCard]
+    exact_mod_cast congrArg (fun y : SeparableClosure K ↦ (y : AlgebraicClosure K)) hι
+  simp only [residueFieldAutEquiv_apply, MulSemiringAction.toAlgAut_apply,
+    MulSemiringAction.toAlgEquiv_apply, frobeniusAlgEquiv_smul_residueField]
+  rw [← residue_teichmullerLift L x, ← IsLocalRing.ResidueField.residue_smul, hω, map_pow]
 
 end Restrict
 

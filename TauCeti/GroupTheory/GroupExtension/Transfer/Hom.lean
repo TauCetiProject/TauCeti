@@ -221,45 +221,16 @@ private theorem map_cohomologyClass_mapFactorSet
       Nat.card q.ker • (factorSet σ hσ hS).cohomologyClass := by
   have := Fintype.ofFinite q.ker
   set β := s.mapFactorSet hs f hf
-  let Φ := s.toMapFactorSetHom hs f hf
-  -- the action of `G` on `A` through `q`, for which `i` is equivariant
-  let _ : MulDistribMulAction G A := .compHom A q
-  let i' : A →*[G] M := { i with map_smul' := hi }
-  let γ : FactorSet G M := (β.comap q fun _ _ ↦ rfl).map i'
-  have hγ (p : G × G) : γ p = i (f (factorSetFun s (q p.1, q p.2))) :=
-    (FactorSet.map_apply _ _ _).trans <| congrArg i <|
-      (FactorSet.comap_apply _ _ _ _).trans (s.mapFactorSet_apply hs f hf _)
-  have hright (e : E) : (Φ e).right = q (S.rightHom e) := by
-    simp [Φ, hS'r]
-  have hΦ (x : q.ker.comap S.rightHom) : Φ x = FactorSet.inl _ (f x) := by
-    simpa [hS'l] using s.toMapFactorSetHom_inl hs f hf x
-  let ψ : E →* γ.Extension := MonoidHom.mk' (fun e ↦ ⟨i (Φ e).left, S.rightHom e⟩) fun e e' ↦ by
-    ext
-    · simp [FactorSet.Extension.mul_left, hright, hi, hγ]
-    · simp
-  let ν : M →*[G] M :=
-    { (S.restrict q.ker).transfer.comp (S.restrict q.ker).inl with
-      map_smul' := fun g m ↦ by
-        obtain ⟨e, rfl⟩ := S.rightHom_surjective g
-        have := hS.transfer_restrict_conjNormal q.ker e ((S.restrict q.ker).inl m)
-        rwa [conjNormal_restrict_inl, inducesAction_iff.1 hS] at this }
-  -- `ν` is the norm of `ker q` on `M`, and `ψ` extends it to a homomorphism into the extension of
-  -- `G` defined by the inflation `γ` of `β`.
-  have key := (exists_hom_iff_map_cohomologyClass_eq ν σ γ.canonicalSection hσ
-    γ.canonicalSection_one hS γ.inducesAction_groupExtension).1 ⟨ψ, by
-      ext m
-      · have := hΦ ((S.restrict q.ker).inl m)
-        rw [restrict_inl] at this
-        simp [ψ, ν, this, hif]
-      · simp [ψ], by ext; simp [ψ]⟩
-  rw [groupCohomology.map_toRepHom_two_eq_card_nsmul q.ker ν
-    (hS.restrict q.ker).transfer_inl,
-    cohomologyClass_factorSet_groupExtension, FactorSet.cohomologyClass_map,
-    FactorSet.cohomologyClass_comap, ← ModuleCat.comp_apply, ← groupCohomology.map_comp] at key
-  rw [key]
-  exact DFunLike.congr_fun (congrArg ModuleCat.Hom.hom (groupCohomology.map_congr (by simp)
-    (congrArg (·.hom.toLinearMap)
-      (Rep.mapOfMulDistribMulAction_eq_comp q (fun _ _ ↦ rfl) i')) 2)) _
+  rw [← cohomologyClass_factorSet_groupExtension β β.canonicalSection β.canonicalSection_one]
+  -- the homomorphism `E →* β.Extension` over `q` is `f` on the kernel of `E → Q`, hence the norm
+  -- on `M`
+  refine map_cohomologyClass_factorSet_eq_natCard_nsmul q (f.comp (S.restrict q.ker).inl) i hi
+    (fun m ↦ (hif _).trans ((hS.restrict q.ker).transfer_inl m)) (s.toMapFactorSetHom hs f hf)
+    (MonoidHom.ext fun m ↦ ?_) (MonoidHom.ext fun e ↦ by simp [β, hS'r]) hS
+    β.inducesAction_groupExtension σ hσ _ _
+  have := s.toMapFactorSetHom_inl hs f hf ((S.restrict q.ker).inl m)
+  rw [hS'l, Subgroup.subtype_apply, restrict_inl] at this
+  simpa [β] using this
 
 variable {q i}
 
