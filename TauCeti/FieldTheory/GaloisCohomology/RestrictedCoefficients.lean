@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.GaloisCohomology.DiscreteGalRep
 public import TauCeti.RepresentationTheory.Continuous.TopRep.Res
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Res
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Restriction
 import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality.Bijective
 
 /-!

@@ -49,7 +49,7 @@ theorem res_symm_res (e : H ≃* G) (X : TopRep k G) :
   simp
 
 /-- The restriction of a discrete representation is discrete. -/
-instance discreteTopology_res (φ : H →* G) (X : TopRep k G) [DiscreteTopology X.V] :
+instance discreteTopology_res (φ : K →* G) (X : TopRep k G) [DiscreteTopology X.V] :
     DiscreteTopology (res φ X).V :=
   -- the underlying module of `res φ X` is that of `X`, by definition
   inferInstanceAs (DiscreteTopology X.V)
