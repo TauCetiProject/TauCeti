@@ -131,15 +131,8 @@ theorem sigmaDesc_langKernelLift_comp_hom :
 instance isFinite_langKernel [QuasiCompact G.X.hom] [LocallyOfFinitePresentation G.X.hom] :
     IsFinite (langKernel k a ha G).X.hom := by
   have : Finite k := Nat.finite_of_card_ne_zero (ha ▸ pow_ne_zero a (Fact.out : p.Prime).ne_zero)
-  have := G.X.hom.finite_points (L := k)
-  let toPoint (x : 𝟙_ (Over (Spec (.of k))) ⟶ G.X) :
-      {y : Spec (.of k) ⟶ G.X.left //
-        y ≫ G.X.hom = Spec.map (CommRingCat.ofHom (algebraMap k k))} :=
-    ⟨x.left, by
-      rw [Spec.map_algebraMap_self]
-      exact Over.w x⟩
   have : Finite (𝟙_ (Over (Spec (.of k))) ⟶ G.X) :=
-    Finite.of_injective toPoint fun _ _ hx ↦ Over.OverMorphism.ext (congrArg Subtype.val hx)
+    Scheme.Hom.finite_over_hom (𝟙 _) G.X
   let H := (langKernel k a ha G).X
   let s (x : 𝟙_ (Over (Spec (.of k))) ⟶ G.X) : Spec (.of k) ⟶ H.left :=
     (langKernelLift k a ha x (by simp)).left

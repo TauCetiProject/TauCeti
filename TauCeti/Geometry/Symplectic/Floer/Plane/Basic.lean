@@ -60,7 +60,8 @@ Given a period-one Hamiltonian `H`, the perturbation `TauCeti.Floer.PSSPlane.per
   `TauCeti.Floer.PSSPlane.perturbation_eq_smul_endAngularForm`: on the part `ε s ≥ 2` of the end
   it is `H(t) dt`, so it agrees there with the Floer datum of the end, and with every other
   perturbation which is `H(t) dt` there
-  (`TauCeti.Floer.PSSPlane.eq_perturbation_of_forall_eq_smul_endAngularForm`);
+  (`TauCeti.Floer.PSSPlane.eq_perturbation_of_forall_eq_smul_endAngularForm`, and
+  `TauCeti.Floer.PSSPlane.eq_perturbation_of_exp_le_norm` in terms of `‖w‖`);
 * `TauCeti.Floer.PSSPlane.endComponent_one` and `TauCeti.Floer.PSSPlane.endComponent_I`: its
   components in end coordinates are `K_s = 0` and `K_t = β(ε s - 1) H(t)`.
 * `TauCeti.Floer.PSSPlane.perturbation_negative`: the perturbation of the negative plane given
@@ -602,6 +603,26 @@ theorem eq_perturbation_of_forall_eq_smul_endAngularForm {K : ℂ → M → ℂ 
     norm_num [endCoord_def] at h2
   exact funext fun x ↦ (hKH w x h0 ((le_max_left _ _).trans hw)).trans
     (perturbation_eq_smul_endAngularForm ((le_max_right _ _).trans hw) x).symm
+
+/-- **The negative perturbation far out on the end, in the coordinates of the positive plane.** At a
+point `w` with `2 ≤ s`, for the end coordinate `s + i t` of the positive plane, the perturbation of
+the negative plane given by `H` is the angular form of the positive plane scaled by `-H(-t)`. This
+is `TauCeti.Floer.PSSPlane.perturbation_negative` far out on the end. -/
+theorem perturbation_negative_eq_smul_endAngularForm_positive {w : ℂ}
+    (hw : 2 ≤ (positive.endCoord w).re) (x : M) :
+    negative.perturbation H w x = -H (-(positive.endCoord w).im) x • positive.endAngularForm w := by
+  rw [perturbation_negative]
+  exact positive.perturbation_eq_smul_endAngularForm (by simpa using hw) x
+
+/-- Outside the disc `‖w‖ < exp (2πR)`, `R ≥ max T₀ 2`, a perturbation that is `H(t) dt` beyond the
+height `T₀` of the end is the perturbation of the PSS plane given by `H`. -/
+theorem eq_perturbation_of_exp_le_norm {K : ℂ → M → ℂ →L[ℝ] ℝ} {T₀ : ℝ}
+    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
+      K w x = H (p.endCoord w).im x • p.endAngularForm w) {R : ℝ} (hR : max T₀ 2 ≤ R) {w : ℂ}
+    (hw : Real.exp (2 * π * R) ≤ ‖w‖) : K w = p.perturbation H w := by
+  refine p.eq_perturbation_of_forall_eq_smul_endAngularForm hKH (hR.trans ?_)
+  rwa [endSign_mul_re_endCoord, le_div_iff₀ Real.two_pi_pos,
+    Real.le_log_iff_exp_le ((Real.exp_pos _).trans_le hw), mul_comm R]
 
 /-- The perturbation is supported outside the closed pole disc: where it is nonzero,
 `exp (2π) < ‖w‖`. -/

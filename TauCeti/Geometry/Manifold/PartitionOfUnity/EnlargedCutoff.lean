@@ -14,9 +14,9 @@ import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 On a Hausdorff σ-compact manifold modelled on a finite-dimensional space, not necessarily compact,
 every choice of neighbourhoods `U x` of the points `x` carries a smooth partition of unity `ρ`
-together with smooth cutoffs `θ x` equal to `1` on the support of `ρ x`, whose supports are compact,
-contained in `U x` and still form a locally finite family
-(`TauCeti.exists_smoothPartitionOfUnity_cutoff_eq_one_on_tsupport`).
+together with smooth cutoffs `θ x` equal to `1` near the support of `ρ x`, whose supports are
+compact, contained in `U x` and still form a locally finite family
+(`TauCeti.exists_smoothPartitionOfUnity_cutoff_eq_one_nhds_tsupport`).
 
 Such cutoffs patch properly supported operators: if `P x` is an operator over `U x`, the pieces
 `θ x · P x (θ x ·)` have locally finite sum, and `ρ x θ x = ρ x`.
@@ -36,12 +36,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- **A partition of unity with enlarged cutoffs.** Let `U x` be a neighbourhood of `x` for every
 point `x` of a Hausdorff σ-compact manifold modelled on a finite-dimensional space. There are a
-smooth partition of unity `ρ` and smooth functions `θ x` equal to `1` on the support of `ρ x`, whose
-supports are compact, contained in `U x` and form a locally finite family. -/
-theorem exists_smoothPartitionOfUnity_cutoff_eq_one_on_tsupport {U : M → Set M}
+smooth partition of unity `ρ` and smooth functions `θ x` equal to `1` on a neighbourhood of the
+support of `ρ x`, whose supports are compact, contained in `U x` and form a locally finite
+family. -/
+theorem exists_smoothPartitionOfUnity_cutoff_eq_one_nhds_tsupport {U : M → Set M}
     (hU : ∀ x, U x ∈ 𝓝 x) :
     ∃ (ρ : SmoothPartitionOfUnity M I M) (θ : M → C^∞⟮I, M; ℝ⟯),
-      (∀ x, ∀ y ∈ tsupport (ρ x), θ x y = 1) ∧ (∀ x, HasCompactSupport (θ x)) ∧
+      (∀ x, ∀ᶠ y in 𝓝ˢ (tsupport (ρ x)), θ x y = 1) ∧ (∀ x, HasCompactSupport (θ x)) ∧
         (∀ x, tsupport (θ x) ⊆ U x) ∧ LocallyFinite fun x ↦ tsupport (θ x) := by
   have := Manifold.locallyCompact_of_finiteDimensional I (M := M)
   -- Relatively compact open neighbourhoods `u x` of the points, inside the interiors of the `U x`,
@@ -58,7 +59,7 @@ theorem exists_smoothPartitionOfUnity_cutoff_eq_one_on_tsupport {U : M → Set M
       ((hρ x).trans ((hvu x).trans subset_closure))
   choose θ hθ hθ₁ hθc hθv _ using fun x ↦
     (hρc x).exists_contMDiff_one_nhds_tsupport_subset I (hv x) (hρ x)
-  exact ⟨ρ, fun x ↦ ⟨θ x, hθ x⟩, fun x y hy ↦ (hθ₁ x).self_of_nhdsSet y hy, hθc,
+  exact ⟨ρ, fun x ↦ ⟨θ x, hθ x⟩, hθ₁, hθc,
     fun x ↦ (hθv x).trans ((hvu x).trans (subset_closure.trans ((huU x).trans interior_subset))),
     hvf.subset hθv⟩
 

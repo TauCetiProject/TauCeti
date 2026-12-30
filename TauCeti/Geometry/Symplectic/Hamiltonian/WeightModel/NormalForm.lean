@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Character
-public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap
-public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Orbit
+public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.FundamentalVectorField
 import TauCeti.Analysis.Normed.Group.Prod
 import TauCeti.Analysis.Normed.Module.Prod
 import TauCeti.Geometry.Manifold.GroupAction.IdentityPrinciple
@@ -164,48 +163,6 @@ theorem exists_continuousLinearEquiv_smul_eq_weightRotation {V G : Type*} [Norme
   exact ⟨n, χ, L, hL, fun g v ↦ by simpa using hLρ g v⟩
 
 end SymplecticForm
-
-section FundamentalVectorField
-
-open scoped ContDiff
-attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
-  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
-
-/-- Let `f : M → ℂ^ι` be differentiable at `x`, and let `g` act at `x` through `f` by the rotation
-`zₖ ↦ χₖ(g) zₖ`, for characters `χₖ` with real weights `αₖ`, `χₖ (exp ξ) = e^{i αₖ(ξ)}`. Then `f`
-sends the fundamental vector field `ξ_M` at `x` to the generator of the rotation by the angles
-`αₖ(ξ)`: along `t ↦ exp (t ξ) • x`, the map `f` is the rotation by the angles `t αₖ(ξ)`. -/
-theorem mfderiv_fundamentalVectorField_eq_weightGenerator {ι : Type*} [Fintype ι]
-    {f : M → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} {x : M}
-    (hf : MDifferentiableAt I' 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) f x)
-    {F : Type*} [FunLike F G Circle] {χ : ι → F} {α : ι → StrongDual ℝ E}
-    (hα : ∀ k (ξ : GroupLieAlgebra I G), χ k (mulInvariantExp (I := I) ξ) = Circle.exp (α k ξ))
-    (hχ : ∀ g : G, f (g • x) = weightRotation (fun k ↦ Complex.arg (χ k g)) (f x))
-    (ξ : GroupLieAlgebra I G) :
-    mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) f x
-      (fundamentalVectorField I' ξ x) = weightGenerator (fun k ↦ α k ξ) (f x) := by
-  -- `exp (t ξ)` acts by the rotation by the angles `t αₖ(ξ)`. The Lie algebra is the model space
-  -- `E` by definition, so `αₖ` is linear on it.
-  have hcurve (t : ℝ) : f (mulInvariantExp (I := I) (t • ξ) • x) =
-      weightRotation (t • fun k ↦ α k ξ) (f x) := by
-    have hθ : (fun k ↦ Complex.arg (χ k (mulInvariantExp (I := I) (t • ξ)))) =
-        fun k ↦ Complex.arg (Circle.exp ((t • fun k ↦ α k ξ) k)) := by
-      funext k
-      rw [hα]
-      exact congrArg (fun a ↦ Complex.arg (Circle.exp a)) ((α k).map_smul t ξ)
-    rw [hχ, hθ, weightRotation_arg_circleExp]
-  have hmodel := hasDerivAt_weightRotation_smul (fun k ↦ α k ξ) (f x) 0
-  rw [zero_smul, weightRotation_zero, ContinuousLinearMap.id_apply] at hmodel
-  exact mfderiv_fundamentalVectorField_eq_of_hasDerivAt hf
-    (hmodel.congr_of_eventuallyEq (.of_forall hcurve))
-
-end FundamentalVectorField
 
 namespace SmoothTwoForm
 
@@ -404,17 +361,14 @@ theorem exists_weightModelChart (hμ : σ.IsMomentMap (InfinitesimalAction.funda
   choose α hα using fun k ↦ (χ k).exists_apply_mulInvariantExp_eq_circleExp (I := I)
   -- In the chart, `ξ_M` is the generator of the rotation by the angles `αₖ(ξ)`.
   have hgen (y : M) (hy : y ∈ chart.source) (ξ : GroupLieAlgebra I G) :=
-    mfderiv_fundamentalVectorField_eq_weightGenerator (chart.mdifferentiableAt (by simp) hy) hα
+    (chart.mdifferentiableAt (by simp) hy).mfderiv_fundamentalVectorField_eq_weightGenerator
+      (ContMDiffSMul.mdifferentiableAt_smul_const (n := ∞) (by simp) y 1) hα
       (fun g ↦ (hequiv g y hy).2) ξ
-  refine ⟨n, χ, α, chart, r, hα, fun k ξ hξ ↦ ?_, hpchart, hchartp, hr, htarget, hequiv, hform,
+  refine ⟨n, χ, α, chart, r, hα,
+    fun k ξ ↦ (χ k).exists_apply_eq_intCast_of_mulInvariantExp_two_pi_smul_eq_one (hα k),
+    hpchart, hchartp, hr, htarget, hequiv, hform,
     fun y hy ξ ↦ (hgen y hy ξ).trans (weightInfinitesimalAction_apply α (chart y) ξ).symm,
     fun x hx ξ ↦ ?_⟩
-  · -- Integrality: `e^{2π i αₖ(ξ)} = χₖ (exp (2π ξ)) = 1`, so `2π αₖ(ξ) ∈ 2π ℤ`.
-    obtain ⟨m, hm⟩ := Circle.exp_eq_one.1 (by rw [← hα k, hξ, map_one])
-    -- `α k` is linear on the model space `E`, to which `GroupLieAlgebra I G` unfolds.
-    have h2π : α k ((2 * π) • ξ) = 2 * π * α k ξ := (α k).map_smul (2 * π) ξ
-    rw [h2π, mul_comm] at hm
-    exact ⟨m, mul_right_cancel₀ (by positivity) hm⟩
   -- As the chart sends `ξ_M` to the model generator, `μ^ξ` minus the model component
   -- `-½ Σₖ αₖ(ξ) (qₖ² + pₖ²)` has zero differential on the source.
   set F : M → ℝ := (fun y ↦ μ y ξ) - fun y ↦ weightMomentMap α (chart y) ξ

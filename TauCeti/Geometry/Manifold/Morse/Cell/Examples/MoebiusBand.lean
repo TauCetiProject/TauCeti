@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Cell.Examples.RealProjectivePlane
 public import TauCeti.Geometry.Manifold.VectorBundle.Moebius.Basic
 public import TauCeti.Topology.VectorBundle.SphereBundle.Basic
+import TauCeti.Topology.VectorBundle.SphereBundle.Compact
 
 /-!
 # The lower sublevels of the height on `ℝP²` are Möbius bands
@@ -373,10 +374,8 @@ the unit sphere bundle (`TauCeti.projectivePlaneSublevelMoebiusHomeomorph_mem_sp
 -/
 def projectivePlaneSublevelMoebiusHomeomorph (hc₁ : 1 < c) (hc₂ : c < 2) :
     {y | projectiveMomentFunction ℝ ![0, 1, 2] y ≤ c} ≃ₜ discBundle ℝ moebiusCore.Fiber :=
-  -- The disc bundle is compact, being proper over the circle, and the sublevel is Hausdorff.
-  haveI : CompactSpace (discBundle ℝ moebiusCore.Fiber) := isCompact_univ_iff.1 (by
-    simpa using (isProperMap_discBundle_proj ℝ ℝ moebiusCore.Fiber).isCompact_preimage
-      (isCompact_univ (X := Circle)))
+  -- The disc bundle over the circle is compact, and the sublevel is Hausdorff.
+  haveI : CompactSpace (discBundle ℝ moebiusCore.Fiber) := compactSpace_discBundle ℝ ℝ _
   (Continuous.homeoOfEquivCompactToT2
     (f := Equiv.ofBijective _ (bijective_moebiusDiscBundleMap hc₁ hc₂))
     (((continuous_moebiusBandMap c).comp continuous_subtypeVal).subtype_mk _)).symm

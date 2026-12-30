@@ -596,6 +596,11 @@ theorem hasDerivAt_cayleyAngle (x : ℝ) : HasDerivAt cayleyAngle (2 * (1 + x ^ 
   unfold cayleyAngle
   simpa [one_div] using ((Real.hasDerivAt_arctan x).const_mul 2).const_add Real.pi
 
+/-- The Cayley angle is continuous on the real line. -/
+@[fun_prop]
+theorem continuous_cayleyAngle : Continuous cayleyAngle :=
+  continuous_iff_continuousAt.2 fun x ↦ (hasDerivAt_cayleyAngle x).continuousAt
+
 /-- The Cayley angle is injective. -/
 theorem cayleyAngle_injective : Function.Injective cayleyAngle := fun x y h ↦ by
   rw [cayleyAngle_def, cayleyAngle_def] at h

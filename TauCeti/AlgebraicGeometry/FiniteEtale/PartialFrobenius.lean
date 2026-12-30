@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import TauCeti.AlgebraicGeometry.FiniteEtale.Equivariant
+public import TauCeti.AlgebraicGeometry.FiniteEtale.Equivariant.Basic
 public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Basic
 import TauCeti.AlgebraicGeometry.Frobenius.Partial.Fixed
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent

@@ -40,6 +40,8 @@ example, the middle map is Fredholm without injectivity of `f₁` or surjectivit
   `ContinuousLinearMap.IsFredholm.isFredholm₁_of_exact`: two out of three.
 * `ContinuousLinearMap.IsFredholm.index_eq_add_of_exact`: the index is additive along a map of
   short exact sequences.
+* `ContinuousLinearMap.IsFredholm.index_coprod_prod_zero_coprod` specializes this formula
+  to upper triangular block operators.
 
 ## References
 
@@ -145,5 +147,22 @@ theorem IsFredholm.index_eq_add_of_exact (hi₁ : i₁.IsFredholm) (hi₃ : i₃
     (toLinearMap_comp_eq h₂)
 
 end TVS
+
+/-- The index of an upper triangular block operator with Fredholm diagonal entries
+is the sum of their indices, independently of the off-diagonal entry. -/
+theorem IsFredholm.index_coprod_prod_zero_coprod
+    {E F G H : Type*}
+    [TopologicalSpace E] [AddCommGroup E] [Module 𝕜 E]
+    [TopologicalSpace F] [AddCommGroup F] [Module 𝕜 F] [ContinuousAdd F]
+    [TopologicalSpace G] [AddCommGroup G] [Module 𝕜 G]
+    [TopologicalSpace H] [AddCommGroup H] [Module 𝕜 H] [ContinuousAdd H]
+    {T : E →L[𝕜] F} {D : G →L[𝕜] H} (hT : T.IsFredholm) (hD : D.IsFredholm)
+    (B : G →L[𝕜] F) :
+    ((T.coprod B).prod ((0 : E →L[𝕜] H).coprod D)).index = T.index + D.index := by
+  -- The continuous inclusions and projections act as the underlying linear ones.
+  refine hT.index_eq_add_of_exact hD (f₁ := inl 𝕜 E G) (f₂ := snd 𝕜 E G)
+    (g₁ := inl 𝕜 F H) (g₂ := snd 𝕜 F H) Function.Exact.inl_snd Function.Exact.inl_snd
+    LinearMap.inl_injective LinearMap.snd_surjective LinearMap.inl_injective
+    LinearMap.snd_surjective ?_ ?_ <;> ext x <;> simp
 
 end ContinuousLinearMap

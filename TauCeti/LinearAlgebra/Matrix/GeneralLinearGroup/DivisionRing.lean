@@ -1,0 +1,47 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+import Mathlib.LinearAlgebra.Matrix.ElementaryRowOperations
+import Mathlib.LinearAlgebra.Matrix.Swap
+
+/-!
+# An obstruction to embedding a general linear group in a division ring
+
+* `Matrix.GeneralLinearGroup.not_injective_of_noZeroDivisors`: over a nontrivial commutative
+  ring, a general linear group of finite degree at least two does not embed multiplicatively
+  in a ring without zero divisors. This distinguishes it from the units of a division algebra.
+
+## References
+
+* T. Kaletha, *Rigid inner forms of real and p-adic groups*, Ann. of Math. 184 (2016), §1,
+  for the application to pure inner forms.
+-/
+
+public section
+
+namespace Matrix.GeneralLinearGroup
+
+/-- No monoid homomorphism from a general linear group of finite degree at least two over a
+nontrivial commutative ring to a ring without zero divisors is injective. -/
+theorem not_injective_of_noZeroDivisors {ι R D : Type*} [Fintype ι] [DecidableEq ι]
+    [Nontrivial ι] [CommRing R] [Nontrivial R] [Ring D] [NoZeroDivisors D]
+    (f : GeneralLinearGroup ι R →* D) : ¬ Function.Injective f := by
+  obtain ⟨i, j, hij⟩ := exists_pair_ne ι
+  let s := swap R i j
+  let t := transvection i j hij (1 : R)
+  have hs : s ^ 2 = 1 := by
+    apply Units.ext
+    simp [s, pow_two, Matrix.swap_mul_self]
+  have hsq : f s ^ 2 = 1 := by rw [← map_pow, hs, map_one]
+  have hcomm : f (s * t) = f (t * s) := by
+    rcases sq_eq_one_iff.mp hsq with h | h <;> simp [h]
+  intro hf
+  have he := congrArg (fun g : GeneralLinearGroup ι R => (g : Matrix ι ι R) i i) (hf hcomm)
+  simp [s, t, Matrix.transvection, hij, hij.symm] at he
+
+end Matrix.GeneralLinearGroup

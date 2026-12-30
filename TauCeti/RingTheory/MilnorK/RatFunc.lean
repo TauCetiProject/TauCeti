@@ -98,7 +98,9 @@ map `F(t) → F'(t)` (`TauCeti.Place.ord_adicOfIrreducible_mapRingHom_of_dvd_map
   and `∂_π` kills the symbols of units at `π`.
 * `TauCeti.MilnorK.map_ratFuncResidue`: the residue `Valuation.milnorResidue` at the place of `π` is
   `∂_π` followed by the identification of `F[t]/(π)` with the residue field at `π`.
-* `TauCeti.MilnorK.ratFuncResidue_mem_degree`: `∂_π` lowers degrees by one.
+* `TauCeti.MilnorK.ratFuncResidue_mem_degree`: `∂_π` lowers degrees by one, and
+  `TauCeti.MilnorK.coe_degreeMap_degreeMilnorResidue_adicOfIrreducible` compares it in degree
+  `n + 1` with the residue at the place of `π`, both read in a ring isomorphic to `F[t]/(π)`.
 * `TauCeti.MilnorK.finite_setOf_ratFuncResidue_ne_zero`: every class of `K_*ᴹ(F(t))` has nonzero
   residue at only finitely many monic irreducible polynomials.
 * `TauCeti.MilnorK.ratFuncResidue_ofUnit`, `TauCeti.MilnorK.ratFuncInftyResidue_ofUnit`: in degree
@@ -356,6 +358,19 @@ theorem ratFuncResidue_symbol_ofFn_append (hi : Irreducible π) {n : ℕ}
 theorem ratFuncResidue_mem_degree (hi : Irreducible π) {n : ℕ} {x : MilnorK (RatFunc F)}
     (hx : x ∈ degree (RatFunc F) (n + 1)) : ratFuncResidue F hi x ∈ degree _ n :=
   map_mem_degree _ (Valuation.milnorResidue_mem_degree _ _ _ hx)
+
+/-- The residue `Valuation.degreeMilnorResidue` of the place of `π` in degree `n + 1`, with respect
+to any uniformizer, and `∂_π` agree when both are read in a ring `R` through an isomorphism
+`e : F[t]/(π) ≃ R`. -/
+theorem coe_degreeMap_degreeMilnorResidue_adicOfIrreducible {R : Type*} [CommRing R]
+    (hi : Irreducible π) {t : (RatFunc F)ˣ}
+    (ht : (adicOfIrreducible hi).valuation.ord (t : RatFunc F) = 1)
+    (e : (F[X] ⧸ Ideal.span {π}) ≃+* R) {n : ℕ} (y : degree (RatFunc F) (n + 1)) :
+    (degreeMap ((adicOfIrreducibleResidueFieldEquivQuotient hi).trans e : _ →+* R) n
+        ((adicOfIrreducible hi).valuation.degreeMilnorResidue t ht n y) : MilnorK R) =
+      map (e : _ →+* R) (ratFuncResidue F hi y) := by
+  rw [ratFuncResidue_eq_map_milnorResidue hi ht, map_map, coe_degreeMap,
+    Valuation.coe_degreeMilnorResidue_apply, RingEquiv.toRingHom_trans, RingEquiv.toRingHom_eq_coe]
 
 /-- **Finite support of the residues at the finite places of `F(t)`.** Every class of `K_*ᴹ(F(t))`
 has nonzero residue `∂_π` at only finitely many monic irreducible polynomials `π`. -/

@@ -54,7 +54,9 @@ object with Mathlib's `CategoryTheory.Sheaf.H` is in
   bijective when `u_*` has an exact left adjoint;
 * `TauCeti.CategoryTheory.extUliftFreeYonedaSheafPushforward_bijective_overForget` and
   `TauCeti.CategoryTheory.extUliftFreeYonedaSheafPushforward_bijective_overMap`: the two cases of
-  localized sites.
+  localized sites, the second through
+  `TauCeti.CategoryTheory.extUliftFreeYonedaSheafPushforward_bijective_of_equivalence_over`, for a
+  site equivalent to a localized site.
 -/
 
 public section
@@ -360,6 +362,34 @@ theorem extUliftFreeYonedaSheafPushforward_bijective_overForget
 
 end forget
 
+section equivalence
+
+variable [HasSheafify J AddCommGrpCat.{max w v}] {X : C} {C' : Type u₂} [Category.{v} C']
+  (J' : GrothendieckTopology C') [HasSheafify J' AddCommGrpCat.{max w v}] (e : C' ≌ Over X)
+  [e.functor.IsDenseSubsite J' (J.over X)] {u : C' ⥤ C} [u.IsContinuous J' J]
+  [PreservesFiniteColimits (u.sheafPushforwardContinuous AddCommGrpCat.{max w v} J' J)]
+  [HasExt.{w₁} (Sheaf J' AddCommGrpCat.{max w v})] [HasExt.{w₂} (Sheaf J AddCommGrpCat.{max w v})]
+
+/-- **Cohomology on a site equivalent to a localized site.** Let `e : C' ≌ Over X` identify a site
+`(C', J')` with the localized site `J.over X`, and let `u : C' ⥤ C` be isomorphic to `e` followed by
+the forgetful functor `Over X ⥤ C`. For `V : C'`, the map `Hⁿ(u(V), F) ⟶ Hⁿ(V, u_* F)` is
+bijective. -/
+theorem extUliftFreeYonedaSheafPushforward_bijective_of_equivalence_over
+    (i : e.functor ⋙ Over.forget X ≅ u) (F : Sheaf J AddCommGrpCat.{max w v}) (V : C') (n : ℕ) :
+    Function.Bijective (u.extUliftFreeYonedaSheafPushforward.{w₁, w₂} J' J F V n) := by
+  -- Restriction along `u` is restriction to the localized site followed by the equivalence `e`,
+  -- so it has as exact left adjoint the inverse of `e` followed by extension from the localized
+  -- site. Restating the density of `e.functor` through `e.symm` lets instance search find the
+  -- continuity of `e.inverse`.
+  have : e.symm.inverse.IsDenseSubsite J' (J.over X) := ‹_›
+  let adj := ((e.symm.toAdjunction.sheafPushforwardContinuous (E := AddCommGrpCat.{max w v})
+      (J.over X) J').comp
+    ((Over.forget X).sheafAdjunctionContinuous AddCommGrpCat.{max w v} (J.over X) J)).ofNatIsoRight
+    (Functor.sheafPushforwardContinuousComp' i AddCommGrpCat.{max w v} J' (J.over X) J)
+  exact adj.extUliftFreeYonedaSheafPushforward_bijective F V n
+
+end equivalence
+
 variable {X Y : C} (g : X ⟶ Y) [HasSheafify (J.over X) AddCommGrpCat.{max w v}]
   [HasSheafify (J.over Y) AddCommGrpCat.{max w v}]
   [HasExt.{w₁} (Sheaf (J.over X) AddCommGrpCat.{max w v})]
@@ -374,24 +404,14 @@ theorem extUliftFreeYonedaSheafPushforward_bijective_overMap
     Function.Bijective
       ((Over.map g).extUliftFreeYonedaSheafPushforward.{w₁, w₂} (J.over X) (J.over Y) F V n) := by
   -- `Over.map g` is an equivalence onto the slice of `Over Y` over `g`, followed by the forgetful
-  -- functor of that slice (`Over.iteratedSliceBackward_forget`), so restriction along it has as
-  -- left adjoint restriction along the inverse equivalence followed by extension from the slice.
-  let e : Over (Over.mk g) ≌ Over X := (Over.mk g).iteratedSliceEquiv
-  have : e.inverse.IsDenseSubsite (J.over X) ((J.over Y).over (Over.mk g)) :=
+  -- functor of that slice (`Over.iteratedSliceBackward_forget`).
+  have : (Over.mk g).iteratedSliceEquiv.symm.functor.IsDenseSubsite (J.over X)
+      ((J.over Y).over (Over.mk g)) :=
     inferInstanceAs ((Over.mk g).iteratedSliceEquiv.inverse.IsDenseSubsite
       (J.over (Over.mk g).left) _)
-  have : e.functor.IsContinuous ((J.over Y).over (Over.mk g)) (J.over X) :=
-    inferInstanceAs ((Over.mk g).iteratedSliceEquiv.functor.IsContinuous _
-      (J.over (Over.mk g).left))
-  let i : e.inverse ⋙ Over.forget (Over.mk g) ≅ Over.map g :=
-    eqToIso (Over.iteratedSliceBackward_forget (Over.mk g))
-  let adj := ((e.toAdjunction.sheafPushforwardContinuous (E := AddCommGrpCat.{max w v})
-      ((J.over Y).over (Over.mk g)) (J.over X)).comp
-    ((Over.forget (Over.mk g)).sheafAdjunctionContinuous AddCommGrpCat.{max w v}
-      ((J.over Y).over (Over.mk g)) (J.over Y))).ofNatIsoRight
-    (Functor.sheafPushforwardContinuousComp' i AddCommGrpCat.{max w v} (J.over X)
-      ((J.over Y).over (Over.mk g)) (J.over Y))
-  exact adj.extUliftFreeYonedaSheafPushforward_bijective F V n
+  exact extUliftFreeYonedaSheafPushforward_bijective_of_equivalence_over (J.over Y) (J.over X)
+    (Over.mk g).iteratedSliceEquiv.symm (u := Over.map g)
+    (eqToIso (Over.iteratedSliceBackward_forget (Over.mk g))) F V n
 
 end over
 

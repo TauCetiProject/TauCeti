@@ -24,7 +24,7 @@ normality of the uncorrected randomly shifted variable.
 
 The calculation uses the Cameron–Martin formula
 `lintegral_ofReal_exp_mul_comp_sub_gaussianReal` for each fixed coefficient and
-`map_restrict_prodMk_eq_prod_of_indep` to freeze a coefficient on a past event.
+`setLIntegral_comp_prodMk_of_indep` to freeze a coefficient on a past event.
 
 ## References
 
@@ -57,22 +57,6 @@ theorem withDensity_exp_inter_preimage_of_indep_gaussian (hm : m ≤ mΩ)
   have := hlaw.isProbabilityMeasure
   have ha' : Measurable a := ha.mono hm le_rfl
   have hY := hlaw.aemeasurable
-  -- Replace the increment only in the product-law argument; all set evaluations
-  -- below use null measurability, so no pointwise measurability is needed.
-  have hind' : Indep (.comap (hY.mk Y) inferInstance) m P := by
-    have h : @IndepFun Ω ℝ Ω mΩ _ m Y id P := by
-      simpa [IndepFun_iff_Indep] using hind
-    simpa [IndepFun_iff_Indep] using h.congr hY.ae_eq_mk Filter.EventuallyEq.rfl
-  have hprod : (P.restrict A).map (fun ω ↦ (a ω, Y ω)) =
-      ((P.restrict A).map a).prod (P.map Y) := by
-    calc
-      _ = (P.restrict A).map (fun ω ↦ (a ω, hY.mk Y ω)) :=
-        Measure.map_congr (by
-          filter_upwards [ae_restrict_of_ae hY.ae_eq_mk] with ω hω
-          exact congrArg (fun y ↦ (a ω, y)) hω)
-      _ = ((P.restrict A).map a).prod (P.map (hY.mk Y)) :=
-        map_restrict_prodMk_eq_prod_of_indep hm ha hY.measurable_mk hind' hA
-      _ = _ := by rw [Measure.map_congr hY.ae_eq_mk]
   let F : ℝ × ℝ → ℝ≥0∞ := fun z ↦
     ENNReal.ofReal (exp (z.1 * z.2 - v * z.1 ^ 2 / 2)) *
       B.indicator 1 (z.2 - v * z.1)
@@ -84,7 +68,6 @@ theorem withDensity_exp_inter_preimage_of_indep_gaussian (hm : m ≤ mΩ)
   have hfreeze (c : ℝ) : ∫⁻ y, F (c, y) ∂gaussianReal 0 v = gaussianReal 0 v B := by
     have h := lintegral_ofReal_exp_mul_comp_sub_gaussianReal 0 v c (B.indicator 1)
     simpa only [F, zero_mul, zero_add, lintegral_indicator_one hB] using h
-  -- Independence gives the product law even after restriction to the past event A.
   have hAB : NullMeasurableSet (A ∩ (fun ω ↦ Y ω - v * a ω) ⁻¹' B) P :=
     (hm A hA).nullMeasurableSet.inter
       ((hY.sub (ha'.aemeasurable.const_mul _)).nullMeasurableSet_preimage hB)
@@ -96,14 +79,10 @@ theorem withDensity_exp_inter_preimage_of_indep_gaussian (hm : m ≤ mΩ)
       intro ω
       by_cases hωA : ω ∈ A <;> by_cases hωB : Y ω - v * a ω ∈ B <;>
         simp [F, hωA, hωB]
-    _ = ∫⁻ z, F z ∂(P.restrict A).map (fun ω ↦ (a ω, Y ω)) :=
-      (lintegral_map' hF.aemeasurable (ha'.aemeasurable.prodMk hY).restrict).symm
-    _ = ∫⁻ c, ∫⁻ y, F (c, y) ∂gaussianReal 0 v ∂(P.restrict A).map a := by
-      rw [hprod, hlaw.map_eq, lintegral_prod _ hF.aemeasurable]
+    _ = ∫⁻ ω in A, ∫⁻ y, F (a ω, y) ∂gaussianReal 0 v ∂P := by
+      rw [setLIntegral_comp_prodMk_of_indep hm ha hY hind hA hF, hlaw.map_eq]
     _ = P A * gaussianReal 0 v B := by
-      simp only [hfreeze, lintegral_const, Measure.map_apply ha' MeasurableSet.univ,
-        preimage_univ, Measure.restrict_apply_univ]
-      rw [mul_comm]
+      simp only [hfreeze, setLIntegral_const, mul_comm]
 
 /-- The one-step Gaussian density preserves the measure of every past event. -/
 theorem withDensity_exp_apply_of_indep_gaussian (hm : m ≤ mΩ)

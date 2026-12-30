@@ -5,6 +5,7 @@ Authors: Claude Fable 5, Claude Opus 4.8, Claude Opus 5
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.Calculus.Deriv.Inv
@@ -12,7 +13,9 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Convex.Deriv
+import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.RingTheory.Binomial
 
 /-!
 # Weighted square-root bounds, derivatives and regularity
@@ -57,6 +60,8 @@ limits that need no `rpow`, `π`, or calculus are in `TauCeti.Analysis.Real.Sqrt
 * `Real.hasDerivAt_sqrt_div`: the derivative of `y ↦ √(a / y)` wherever `y ≠ 0`.
 * `Real.sqrt_mul_rpow`: `√(c b ^ y) = √c b ^ (y / 2)` for `0 ≤ b`.
 * `Real.image_sqrt_sq_add_sq_Ioi`: `s ↦ √(s² + x²)` maps `(0, ∞)` onto `(|x|, ∞)`.
+* `Real.isBigO_sqrt_one_add_sub`: `√(1 + δ) = 1 + δ / 2 - δ² / 8 + O(δ³)` along a function `δ` that
+  tends to `0`.
 * `TauCeti.sqrt_four_div_pi`: `√(4/π) = 2/√π`.
 * `TauCeti.fderiv_sqrt_comp`: the chain rule `d√f = (2 √f)⁻¹ df`, for every real function `f`.
 
@@ -299,6 +304,24 @@ theorem image_sqrt_sq_add_sq_Ioi (x : ℝ) :
     refine ⟨√(r ^ 2 - x ^ 2), sqrt_pos.2 hx, ?_⟩
     dsimp only
     rw [sq_sqrt hx.le, sub_add_cancel, sqrt_sq ((abs_nonneg x).trans (le_of_lt hr))]
+
+open Asymptotics Filter in
+/-- The Taylor expansion of `√(1 + ·)` at `0` to second order, along a function that tends
+to `0`. It is the case of exponent `1 / 2` of the binomial expansion
+`TauCeti.exists_abs_one_add_rpow_sub_sum_le`. -/
+theorem isBigO_sqrt_one_add_sub {α : Type*} {l : Filter α} {δ : α → ℝ}
+    (hδ : Tendsto δ l (𝓝 0)) :
+    (fun a ↦ √(1 + δ a) - (1 + δ a / 2 - δ a ^ 2 / 8)) =O[l] fun a ↦ δ a ^ 3 := by
+  obtain ⟨A, ε, hε, hA⟩ := TauCeti.exists_abs_one_add_rpow_sub_sum_le (1 / 2) 3
+  refine IsBigO.of_bound A ?_
+  have h : ∀ᶠ a in l, |δ a| < ε := by
+    simpa using hδ.abs.eventually_lt_const (show |(0 : ℝ)| < ε by simpa using hε)
+  filter_upwards [h] with a ha
+  rw [norm_pow, norm_eq_abs, norm_eq_abs, sqrt_eq_rpow]
+  refine (hA (δ a) ha).trans_eq' ?_
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Ring.choose_zero_right,
+    Ring.choose_one_right, TauCeti.Ring.choose_two_right]
+  ring_nf
 
 end Real
 

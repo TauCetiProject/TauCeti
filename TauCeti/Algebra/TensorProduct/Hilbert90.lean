@@ -5,38 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Hilbert90
 public import Mathlib.RingTheory.Invariant.Defs
 public import TauCeti.Algebra.TensorProduct.BaseChange
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Basic
-public import TauCeti.RingTheory.Jacobson.Semilocal
-import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
-import TauCeti.Algebra.Module.Projective.Reduction.Cancellation
 import TauCeti.Algebra.TensorProduct.Galois
-import TauCeti.Algebra.TensorProduct.Module
-import TauCeti.LinearAlgebra.TensorProduct.Basis
-import TauCeti.RepresentationTheory.GaloisDescent.Finite
-import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Hilbert 90 for the units of a scalar extension
 
-Let `L/K` be a finite Galois extension of fields and let `A` be a semilocal `K`-algebra, which can
-be noncommutative: for instance a finite-dimensional one. The group `Gal(L/K)` acts on `L ⊗[K] A`
-through the first factor, and the nonabelian cohomology `H¹(Gal(L/K), (L ⊗[K] A)ˣ)` is trivial.
-
-For `A` the algebra of `n × n` matrices over `K` this is Hilbert 90 for `GL n L`. For a central
-simple algebra `A` it is the same statement for the inner form `Aˣ` of a general linear group.
-
-A cocycle `c` twists the action of `Gal(L/K)` on `L ⊗[K] A` to `σ, x ↦ σ • x * (c σ)⁻¹`. This
-action is semilinear, and it commutes with the left multiplication by `A`. By Galois descent its
-fixed points are an `A`-module `N` with `L ⊗[K] N ≃ L ⊗[K] A`. So `N` and `A` have isomorphic
-powers as `A`-modules, hence `N ≃ A`, and the image of `1` in `N` is a unit that splits `c`.
-
-In the commutative case, let `L/K` be a finite Galois extension of fields and let `A` be a
-commutative `K`-algebra with
+Let `L/K` be a finite Galois extension of fields and let `A` be a commutative `K`-algebra with
 finitely many maximal ideals. The group `Gal(L/K)` acts on `L ⊗[K] A` through the first factor, and
 
 ```text
@@ -46,20 +24,16 @@ H¹(Gal(L/K), (L ⊗[K] A)ˣ) = 0.
 For `A = K` this is Noether's form of Hilbert's Theorem 90. For `A = ∏ᵢ Kᵢ`, a finite product of
 finite separable field extensions of `K`, the group `(L ⊗[K] A)ˣ` is the group of `L`-points of
 the torus `∏ᵢ Res_{Kᵢ/K} 𝔾ₘ`, and the usual proof combines Shapiro's lemma with Hilbert's
-Theorem 90 for the factors of `L ⊗[K] Kᵢ`. The statement here needs no embedding of `Kᵢ` in `L`,
-and `A` can be infinite-dimensional or nonreduced. It is the commutative case of
-`TauCeti.ScalarAut.exists_eq_inv_mul_smul_of_units_cocycle`, where `A` is a semilocal algebra that
-can be noncommutative.
+Theorem 90 for the factors of `L ⊗[K] Kᵢ`. The proof here does not decompose `L ⊗[K] A`. So it
+needs no embedding of `Kᵢ` in `L`, and `A` can be infinite-dimensional or nonreduced.
 
-The file also has two results on the action on `L ⊗[K] A` that Noether's splitting sums use:
-independence of the automorphisms, and a criterion for units.
+As in Noether's proof, a cocycle `f` is split by a unit of the form `∑ σ, f σ * σ • w`. Two facts
+replace the arguments that use that `L` is a field. Independence of characters gives, for each
+maximal ideal `m` of `A`, an element `w` for which this sum is not zero in `L ⊗[K] (A ⧸ m)`, and
+the Chinese remainder theorem gives one `w` for all `m`. The sum divides its Galois conjugates,
+and Galois descent for ideals shows that such an element is a unit.
 
 ## Main results
-
-* `TauCeti.ScalarAut.exists_eq_inv_mul_smul_of_units_cocycle`: each cocycle `c` of `Gal(L/K)` with
-  values in `(L ⊗[K] A)ˣ` has the form `c σ = u⁻¹ * σ • u`, for `L/K` finite Galois and `A`
-  semilocal.
-* `TauCeti.ScalarAut.subsingleton_nonabelianH1_units`: the same for `TauCeti.NonabelianH1`.
 
 * `TauCeti.ScalarAut.eq_zero_of_forall_sum_smul_eq_zero`: independence of the automorphisms of `L`
   with coefficients in `L ⊗[K] M`.
@@ -71,13 +45,12 @@ independence of the automorphisms, and a criterion for units.
 
 For `A = K` the results on cocycles are Mathlib's
 `groupCohomology.isMulCoboundary₁_of_isMulCocycle₁_of_aut_to_units` and
-`groupCohomology.H1ofAutOnUnitsUnique` (R. Brasca, A. Livingston). The independence result here
-generalizes the independence of characters that Mathlib's proof uses.
+`groupCohomology.H1ofAutOnUnitsUnique` (R. Brasca, A. Livingston). The proofs here generalize
+independence of characters and the splitting sum of that file to `L ⊗[K] A`.
 
 ## References
 
 * J.-P. Serre, *Local Fields*, Chapter X, §1.
-* J.-P. Serre, *Galois Cohomology*, Chapter III, §1.
 * `Mathlib.RepresentationTheory.Homological.GroupCohomology.Hilbert90`.
 -/
 
@@ -87,109 +60,6 @@ open groupCohomology
 open scoped TensorProduct
 
 namespace TauCeti.ScalarAut
-
-section Semilocal
-
-variable {K L A : Type*} [Field K] [Field L] [Algebra K L] [Ring A] [Algebra K A]
-
-/- An automorphism acts on the units of `L ⊗[K] A` through Mathlib's
-`Units.mulDistribMulActionRight`, which is not a global instance. -/
-attribute [local instance low] Units.mulDistribMulActionRight
-
-/-- The fixed points of the action twisted by a cocycle `c` span the scalar extension: a
-`K`-subspace `N` of `L ⊗[K] A` with `x ∈ N ↔ ∀ σ, σ • x = x * c σ` satisfies
-`L ⊗[K] N ≃ L ⊗[K] A`. -/
-private theorem bijective_liftBaseChange_of_mem_iff [FiniteDimensional K L] [IsGalois K L]
-    {c : Gal(L/K) → (L ⊗[K] A)ˣ} (hc : ∀ σ τ, c (σ * τ) = c σ * σ • c τ)
-    {N : Submodule K (L ⊗[K] A)} (hN : ∀ x, x ∈ N ↔ ∀ σ, σ • x = x * c σ) :
-    Function.Bijective (N.subtype.liftBaseChange L) := by
-  have hone : c 1 = 1 := by simpa using hc 1 1
-  have hact (σ : Gal(L/K)) (x : L ⊗[K] A) : toAlgAut (A := A) σ x = σ • x := rfl
-  let ρ : Representation K Gal(L/K) (L ⊗[K] A) :=
-    { toFun σ := LinearMap.mulRight K (↑(c σ)⁻¹ : L ⊗[K] A) ∘ₗ
-        (toAlgAut (A := A) σ).toLinearMap
-      map_one' := by
-        ext x
-        simp [hone]
-      map_mul' σ τ := by
-        refine LinearMap.ext fun x ↦ ?_
-        have hcoe : (↑(σ • c τ)⁻¹ : L ⊗[K] A) = σ • (↑(c τ)⁻¹ : L ⊗[K] A) := by
-          rw [← smul_inv']
-          exact Units.coe_smul _ _
-        have hinv : (↑(c (σ * τ))⁻¹ : L ⊗[K] A) =
-            toAlgAut (A := A) σ (↑(c τ)⁻¹ : L ⊗[K] A) * (↑(c σ)⁻¹ : L ⊗[K] A) := by
-          rw [hc, mul_inv_rev, Units.val_mul, hcoe, hact]
-        simp [hinv, mul_assoc] }
-  have hρ (σ : Gal(L/K)) (x : L ⊗[K] A) : ρ σ x = σ • x * (↑(c σ)⁻¹ : L ⊗[K] A) := by
-    simp [ρ, hact]
-  have hNρ : N = ρ.invariants := by
-    ext x
-    simp only [hN, Representation.mem_invariants, hρ, Units.mul_inv_eq_iff_eq_mul]
-  rw [hNρ]
-  exact GaloisDescent.liftBaseChange_invariants_bijective_of_isGaloisGroup fun σ a x ↦ by
-    rw [hρ, hρ, smul_smulₛₗ, smul_mul_assoc, AlgEquiv.smul_def]
-
-/-- **Hilbert 90 for the units of a scalar extension.** Let `L/K` be a finite Galois extension and
-let `A` be a semilocal `K`-algebra, for instance a finite-dimensional one. Each `1`-cocycle `c` of
-`Gal(L/K)` with values in `(L ⊗[K] A)ˣ` is a coboundary: there is a unit `u` with
-`c σ = u⁻¹ * σ • u` for all `σ`. -/
-theorem exists_eq_inv_mul_smul_of_units_cocycle [FiniteDimensional K L] [IsGalois K L]
-    [IsSemilocalRing A] (c : Gal(L/K) → (L ⊗[K] A)ˣ)
-    (hc : ∀ σ τ, c (σ * τ) = c σ * σ • c τ) :
-    ∃ u : (L ⊗[K] A)ˣ, ∀ σ, c σ = u⁻¹ * σ • u := by
-  let j : A →ₐ[K] L ⊗[K] A := Algebra.TensorProduct.includeRight
-  -- `A` acts on `L ⊗[K] A` by left multiplication.
-  let := TauCeti.Algebra.TensorProduct.moduleRight
-    (k := K) (A := L) (B := A) (M := L ⊗[K] A)
-  have hsmul (a : A) (x : L ⊗[K] A) : a • x = j a * x := rfl
-  have := TauCeti.Algebra.TensorProduct.moduleRightIsScalarTower
-    (k := K) (A := L) (B := A) (M := L ⊗[K] A)
-  have : SMulCommClass A L (L ⊗[K] A) := SMul.comp.smulCommClass j
-  -- The fixed points of the twisted action.
-  let N : Submodule A (L ⊗[K] A) :=
-    { carrier := {x | ∀ σ : Gal(L/K), σ • x = x * c σ}
-      add_mem' hx hy σ := by rw [smul_add_tensor, hx, hy, add_mul]
-      zero_mem' σ := (smul_zero σ).trans (zero_mul _).symm
-      smul_mem' a x hx σ := by
-        have ha : σ • j a = j a := by simp [j]
-        have hmul : σ • (j a * x) = σ • j a * σ • x := smul_mul' _ _ _
-        rw [hsmul, hmul, ha, hx σ, mul_assoc] }
-  let b := Module.finBasis K L
-  have : Nonempty (Fin (Module.finrank K L)) := Fin.pos_iff_nonempty.1 Module.finrank_pos
-  have hN : IsBaseChange L (N.restrictScalars K).subtype :=
-    IsBaseChange.iff_liftBaseChange_bijective.mpr
-      (bijective_liftBaseChange_of_mem_iff hc fun _ ↦ Iff.rfl)
-  obtain ⟨eN, _⟩ := b.exists_linearEquiv_sum_smul N.subtype (N.restrictScalars K).subtype
-    (fun _ ↦ rfl) hN.liftBaseChange_bijective
-  have hA : IsBaseChange L j.toLinearMap := TensorProduct.isBaseChange K A L
-  obtain ⟨eA, _⟩ := b.exists_linearEquiv_sum_smul (LinearMap.toSpanSingleton A (L ⊗[K] A) 1)
-    j.toLinearMap (fun a ↦ by simp [hsmul]) hA.liftBaseChange_bijective
-  obtain ⟨φ⟩ := (eA.trans eN.symm).nonempty_linearEquiv_of_fun_linearEquiv_of_projective
-  let u : L ⊗[K] A := φ 1
-  have hφ (a : A) : (φ a : L ⊗[K] A) = j a * u := by
-    rw [← hsmul, ← Submodule.coe_smul, ← map_smul, smul_eq_mul, mul_one]
-  -- Right multiplication identifies the two base changes via the equivalence on fixed points.
-  have hcomp := IsBaseChange.comp_equiv (φ.restrictScalars K) _ hN
-  have hu : IsUnit u := IsUnit.isUnit_iff_mulRight_bijective.mpr
-    ((hA.bijective_iff_of_comp_eq (g := (N.restrictScalars K).subtype.comp
-      (φ.restrictScalars K).toLinearMap) (LinearMap.mulRight L u) fun a ↦ (hφ a).symm).mpr hcomp)
-  refine ⟨hu.unit, fun σ ↦ eq_inv_mul_iff_mul_eq.2 (Units.ext ?_)⟩
-  rw [Units.val_mul, Units.coe_smul, IsUnit.unit_spec]
-  exact ((φ 1).property σ).symm
-
-/-- **`H¹(Gal(L/K), (L ⊗[K] A)ˣ)` is trivial** for a finite Galois extension `L/K` and a semilocal
-`K`-algebra `A`, for all topologies on the two groups. -/
-instance subsingleton_nonabelianH1_units [FiniteDimensional K L] [IsGalois K L]
-    [IsSemilocalRing A] [TopologicalSpace Gal(L/K)] [TopologicalSpace (L ⊗[K] A)ˣ] :
-    Subsingleton (NonabelianH1 Gal(L/K) (L ⊗[K] A)ˣ) := by
-  suffices h : ∀ f : NonabelianH1.Cocycle Gal(L/K) (L ⊗[K] A)ˣ, NonabelianH1.mk f = 1 from
-    ⟨fun x y ↦ x.induction_on fun f ↦ y.induction_on fun f' ↦ by rw [h, h]⟩
-  exact fun f ↦ NonabelianH1.mk_eq_one_iff.2 <|
-    exists_eq_inv_mul_smul_of_units_cocycle f f.apply_mul
-
-end Semilocal
-
-attribute [local instance low] Units.mulDistribMulActionRight
 
 section Independence
 
@@ -213,6 +83,19 @@ theorem eq_zero_of_forall_sum_smul_eq_zero [Fintype Gal(L/K)] {r : Gal(L/K) → 
 end Independence
 
 variable {K L A : Type*} [Field K] [Field L] [Algebra K L] [CommRing A] [Algebra K A]
+
+/-- If the coefficients `r σ` are not all zero, then `∑ σ, r σ * σ • (c ⊗ₜ 1)` is not zero for some
+scalar `c` of `L`. -/
+private theorem exists_sum_mul_smul_tmul_one_ne_zero [Fintype Gal(L/K)]
+    {r : Gal(L/K) → L ⊗[K] A} (hr : r ≠ 0) :
+    ∃ c : L, ∑ σ, r σ * σ • (c ⊗ₜ[K] (1 : A)) ≠ 0 := by
+  by_contra! h
+  refine hr (eq_zero_of_forall_sum_smul_eq_zero fun c ↦ ?_)
+  rw [← h c]
+  refine Finset.sum_congr rfl fun σ _ ↦ ?_
+  have hσ : σ c • r σ = algebraMap L (L ⊗[K] A) (σ c) * r σ := Algebra.smul_def _ _
+  rw [hσ, smul_tmul, Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply,
+    mul_comm]
 
 /-- Let `K` be the fixed field of `Gal(L/K)`. If an element of `L ⊗[K] A` divides all its
 conjugates and has a nonzero image in `L ⊗[K] (A ⧸ m)` for each maximal ideal `m` of `A`, then it
@@ -245,15 +128,61 @@ theorem isUnit_of_forall_dvd_smul [Algebra.IsInvariant K L Gal(L/K)] {x : L ⊗[
   rw [Ideal.mem_comap, map_one, Ideal.mem_span_singleton] at hone
   exact isUnit_of_dvd_one hone
 
+/- An automorphism acts on the units of `L ⊗[K] A` through Mathlib's
+`Units.mulDistribMulActionRight`, which is not a global instance. -/
+attribute [local instance low] Units.mulDistribMulActionRight
+
 /-- **Hilbert 90 for the units of a scalar extension.** Let `L/K` be a finite Galois extension and
 `A` a commutative `K`-algebra with finitely many maximal ideals. Every multiplicative `1`-cocycle
 of `Gal(L/K)` with values in `(L ⊗[K] A)ˣ` is a coboundary. -/
 theorem isMulCoboundary₁_of_isMulCocycle₁ [FiniteDimensional K L] [IsGalois K L]
     [Finite (MaximalSpectrum A)] {f : Gal(L/K) → (L ⊗[K] A)ˣ} (hf : IsMulCocycle₁ f) :
     IsMulCoboundary₁ f := by
-  have : IsSemilocalRing A := (isSemilocalRing_iff_finite_maximalSpectrum A).2 inferInstance
-  obtain ⟨u, hu⟩ := exists_eq_inv_mul_smul_of_units_cocycle f fun σ τ ↦ by rw [hf, mul_comm]
-  exact ⟨u, fun σ ↦ by rw [hu, div_eq_inv_mul]⟩
+  classical
+  have := Fintype.ofFinite (MaximalSpectrum A)
+  let q (m : MaximalSpectrum A) : L ⊗[K] A →ₐ[K] L ⊗[K] (A ⧸ m.asIdeal) :=
+    Algebra.TensorProduct.map (AlgHom.id K L) (Ideal.Quotient.mkₐ K m.asIdeal)
+  let v (w : L ⊗[K] A) : L ⊗[K] A := ∑ σ, (f σ : L ⊗[K] A) * σ • w
+  have hqv (m w) : q m (v w) = ∑ σ, q m (f σ) * σ • q m w := by
+    simp only [v, map_sum, map_mul, q, baseChangeMap_smul]
+  -- For each maximal ideal `m`, some scalar `c m` gives a sum that is not zero modulo `m`.
+  have hc (m : MaximalSpectrum A) : ∃ c : L, ∑ σ, q m (f σ) * σ • (c ⊗ₜ[K] 1) ≠ 0 := by
+    have := m.isMaximal
+    exact exists_sum_mul_smul_tmul_one_ne_zero (r := fun σ ↦ q m (f σ)) fun h ↦
+      ((f 1).isUnit.map (q m)).ne_zero (congrFun h 1)
+  choose c hc using hc
+  -- The Chinese remainder theorem combines these scalars.
+  have ha (m : MaximalSpectrum A) : ∃ a : A, ∀ n : MaximalSpectrum A,
+      Ideal.Quotient.mk n.asIdeal a = if m = n then 1 else 0 :=
+    Ideal.pi_quotient_surjective (I := MaximalSpectrum.asIdeal) (fun m n hne ↦
+      Ideal.isCoprime_of_isMaximal (MaximalSpectrum.ext_iff.ne.mp hne)) _
+  choose a ha using ha
+  let w : L ⊗[K] A := ∑ m, c m ⊗ₜ a m
+  have hqw (n : MaximalSpectrum A) : q n w = c n ⊗ₜ 1 := by
+    simp [w, q, ha, TensorProduct.tmul_ite]
+  -- The cocycle condition says that `v w` is an eigenvector.
+  have hv (σ : Gal(L/K)) : σ • v w * f σ = v w := by
+    have hsum : σ • v w = ∑ τ, σ • ((f τ : L ⊗[K] A) * τ • w) :=
+      map_sum (MulSemiringAction.toRingHom Gal(L/K) (L ⊗[K] A) σ) _ _
+    rw [hsum, Finset.sum_mul]
+    refine Fintype.sum_equiv (Equiv.mulLeft σ) _ _ fun τ ↦ ?_
+    have hmul : σ • ((f τ : L ⊗[K] A) * τ • w) = σ • (f τ : L ⊗[K] A) * σ • τ • w :=
+      smul_mul' σ _ _
+    have hfστ : (f (σ * τ) : L ⊗[K] A) = σ • (f τ : L ⊗[K] A) * f σ :=
+      congrArg Units.val (hf σ τ)
+    have hw : (σ * τ) • w = σ • τ • w := mul_smul σ τ w
+    rw [Equiv.coe_mulLeft, hmul, hfστ, hw]
+    ring
+  have hunit : IsUnit (v w) := by
+    refine isUnit_of_forall_dvd_smul (fun σ ↦ ?_) fun m hm ↦ ?_
+    · exact ⟨(↑(f σ)⁻¹ : L ⊗[K] A), (Units.eq_mul_inv_iff_mul_eq _).2 (hv σ)⟩
+    · have h := hc ⟨m, hm⟩
+      rwa [← hqw, ← hqv] at h
+  refine ⟨hunit.unit⁻¹, fun σ ↦ ?_⟩
+  rw [smul_inv', div_inv_eq_mul, inv_mul_eq_iff_eq_mul]
+  refine Units.ext ?_
+  rw [Units.val_mul, Units.coe_smul, IsUnit.unit_spec]
+  exact (hv σ).symm
 
 /-- **`H¹(Gal(L/K), (L ⊗[K] A)ˣ) = 0`** for a finite Galois extension `L/K` and a commutative
 `K`-algebra `A` with finitely many maximal ideals. -/
