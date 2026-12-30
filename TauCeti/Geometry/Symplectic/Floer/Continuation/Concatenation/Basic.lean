@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Gluing.Coefficient
 public import TauCeti.Geometry.Symplectic.Floer.SemiFredholm
+import TauCeti.Analysis.Calculus.ContDiff.Gluing
 
 /-!
 # Concatenation of homotopies of Floer data
@@ -161,20 +162,14 @@ family, constant in `s`, then their concatenation is `Cⁿ` for `R > S`. -/
 theorem contDiff_uncurry_concatHomotopy {n : WithTop ℕ∞} (h₁ : ContDiff ℝ n (uncurry D₁))
     (h₂ : ContDiff ℝ n (uncurry D₂)) (hD₁ : ∀ z : ℝ × ℝ, S ≤ z.1 → D₁ z = D z.2)
     (hD₂ : ∀ z : ℝ × ℝ, z.1 ≤ -S → D₂ z = D z.2) (hR : S < R) :
-    ContDiff ℝ n (uncurry (concatHomotopy D₁ D₂ R)) := by
-  refine contDiff_iff_contDiffAt.2 fun p ↦ ?_
-  have hfst : Continuous fun p : (ℝ × ℝ) × E ↦ p.1.1 := by fun_prop
+    ContDiff ℝ n (uncurry (concatHomotopy D₁ D₂ R)) :=
   -- The half-spaces `s < R - S` and `s > -(R - S)` cover the cylinder.
-  rcases lt_or_ge p.1.1 (R - S) with hp | hp
-  · refine (h₁.comp (g := uncurry D₁) (f := fun p : (ℝ × ℝ) × E ↦ (p.1 + (R, 0), p.2))
-      (by fun_prop)).contDiffAt.congr_of_eventuallyEq ?_
-    filter_upwards [hfst.continuousAt.eventually_lt_const hp] with q hq
-    simp only [uncurry, comp_apply, concatHomotopy_of_le_sub hD₁ hD₂ hq.le]
-  · refine (h₂.comp (g := uncurry D₂) (f := fun p : (ℝ × ℝ) × E ↦ (p.1 - (R, 0), p.2))
-      (by fun_prop)).contDiffAt.congr_of_eventuallyEq ?_
-    filter_upwards [hfst.continuousAt.eventually_const_lt
-      (show -(R - S) < p.1.1 by linarith)] with q hq
-    simp only [uncurry, comp_apply, concatHomotopy_of_neg_sub_le hD₁ hD₂ hq.le]
+  contDiff_uncurry_of_eq_of_eq (a := R - S) (b := -(R - S)) (f₁ := fun z ↦ D₁ (z + (R, 0)))
+    (f₂ := fun z ↦ D₂ (z - (R, 0))) (by linarith)
+    (h₁.comp (g := uncurry D₁) (f := fun p : (ℝ × ℝ) × E ↦ (p.1 + (R, 0), p.2)) (by fun_prop))
+    (h₂.comp (g := uncurry D₂) (f := fun p : (ℝ × ℝ) × E ↦ (p.1 - (R, 0), p.2)) (by fun_prop))
+    (fun _ hz ↦ concatHomotopy_of_le_sub hD₁ hD₂ hz.le)
+    fun _ hz ↦ concatHomotopy_of_neg_sub_le hD₁ hD₂ hz.le
 
 end Smooth
 

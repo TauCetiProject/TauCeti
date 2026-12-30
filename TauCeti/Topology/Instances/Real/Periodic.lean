@@ -269,18 +269,6 @@ theorem tendsto_prod_nhds_of_periodic_of_tendsto_nhdsWithin_Icc {X : Type*} [Top
   simpa only [id, neg_zsmul, ← sub_eq_add_neg] using
     (tendsto_id (x := 𝓝 t)).sub_const (toIcoDiv hc 0 t • c)
 
-/-- **Uniformity in an angular variable.** Let `p` be a property of the points `(a, t)` of
-`α × ℝ` which is periodic of a period `c > 0` in `t`. If for every `t ∈ [0, c]` it holds near
-`(a, t)` as `a` runs along `l`, then eventually along `l` it holds at all angles `t` at once. -/
-theorem eventually_forall_of_periodic_of_forall_eventually_prod_nhds {c : ℝ} (hc : 0 < c)
-    {p : α × ℝ → Prop} (hp : ∀ a, Periodic (fun t ↦ p (a, t)) c)
-    (h : ∀ t ∈ Icc (0 : ℝ) c, ∀ᶠ z in l ×ˢ 𝓝 t, p z) : ∀ᶠ a in l, ∀ t, p (a, t) := by
-  have hK : ∀ᶠ z in l ×ˢ 𝓟 (Icc (0 : ℝ) c), p z :=
-    prod_mono le_rfl principal_le_nhdsSet (isCompact_Icc.mem_prod_nhdsSet_of_forall h)
-  filter_upwards [eventually_prod_principal_iff.1 hK] with a ha t
-  have h := ha (toIcoMod hc 0 t) (Ico_subset_Icc_self (toIcoMod_mem_Ico' hc t))
-  rwa [← self_sub_toIcoDiv_zsmul, (hp a).sub_zsmul_eq] at h
-
 /-- **Estimates in an angular variable.** Let `p a t` be a property of `a : α` and of an angle
 `t : ℝ` which is periodic of a period `c > 0` in `t`. If eventually along `l` it holds at every
 angle `t ∈ [0, c]`, then eventually along `l` it holds at every angle `t ∈ ℝ`. The property is
@@ -290,8 +278,18 @@ theorem eventually_forall_of_periodic_of_forall_mem_Icc {c : ℝ} (hc : 0 < c)
     {p : α → ℝ → Prop} (hp : ∀ a, Periodic (p a) c)
     (h : ∀ᶠ a in l, ∀ t ∈ Icc (0 : ℝ) c, p a t) : ∀ᶠ a in l, ∀ t, p a t :=
   h.mono fun a ha t ↦ by
-    have h := ha (toIcoMod hc 0 t) (Ico_subset_Icc_self (toIcoMod_mem_Ico' hc t))
-    rwa [← self_sub_toIcoDiv_zsmul, (hp a).sub_zsmul_eq] at h
+    obtain ⟨s, hs, hts⟩ := (hp a).exists_mem_Ico₀ hc t
+    exact hts ▸ ha s (Ico_subset_Icc_self hs)
+
+/-- **Uniformity in an angular variable.** Let `p` be a property of the points `(a, t)` of
+`α × ℝ` which is periodic of a period `c > 0` in `t`. If for every `t ∈ [0, c]` it holds near
+`(a, t)` as `a` runs along `l`, then eventually along `l` it holds at all angles `t` at once. -/
+theorem eventually_forall_of_periodic_of_forall_eventually_prod_nhds {c : ℝ} (hc : 0 < c)
+    {p : α × ℝ → Prop} (hp : ∀ a, Periodic (fun t ↦ p (a, t)) c)
+    (h : ∀ t ∈ Icc (0 : ℝ) c, ∀ᶠ z in l ×ˢ 𝓝 t, p z) : ∀ᶠ a in l, ∀ t, p (a, t) := by
+  have hK : ∀ᶠ z in l ×ˢ 𝓟 (Icc (0 : ℝ) c), p z :=
+    prod_mono le_rfl principal_le_nhdsSet (isCompact_Icc.mem_prod_nhdsSet_of_forall h)
+  exact eventually_forall_of_periodic_of_forall_mem_Icc hc hp (eventually_prod_principal_iff.1 hK)
 
 /-- **Uniform closeness to the graph of a limit.** Let `f : α × ℝ → X` be periodic of a period
 `c > 0` in the real variable. If at every angle `t ∈ [0, c]` it converges along `l`, within
