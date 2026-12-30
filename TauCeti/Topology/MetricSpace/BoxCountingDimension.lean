@@ -58,6 +58,11 @@ Hausdorff dimension from above: a cover of `A` by `N(ε, A)` closed balls of rad
   dimensions.
 * `TauCeti.upperBoxDim_union`: the upper dimension of a union is the maximum of the two dimensions,
   using `Metric.coveringNumber_union_le`.
+* `Set.Finite.upperBoxDim_biUnion`, `Set.Finite.upperBoxDim_sUnion` and
+  `TauCeti.upperBoxDim_iUnion`: the upper dimension of a finite union is the supremum of the
+  dimensions of its terms.
+* `TauCeti.upperBoxDim_closure` and `TauCeti.lowerBoxDim_closure`: a set and its closure have the
+  same box-counting dimensions.
 * `TauCeti.max_lowerBoxDim_le_lowerBoxDim_union`: the lower dimension of a union is at least the
   maximum of the two
   lower dimensions, by monotonicity.
@@ -368,6 +373,50 @@ of `A` and `B`. -/
 theorem max_lowerBoxDim_le_lowerBoxDim_union :
     max (lowerBoxDim A) (lowerBoxDim B) ≤ lowerBoxDim (A ∪ B) :=
   max_le (lowerBoxDim_mono Set.subset_union_left) (lowerBoxDim_mono Set.subset_union_right)
+
+/-- The upper box-counting dimension of a finite indexed union is the supremum of the upper
+box-counting dimensions of its terms. -/
+@[simp]
+theorem _root_.Set.Finite.upperBoxDim_biUnion {ι : Type*} {s : Set ι} (hs : s.Finite)
+    (t : ι → Set X) :
+    upperBoxDim (⋃ i ∈ s, t i) = ⨆ i ∈ s, upperBoxDim (t i) := by
+  refine Set.Finite.induction_on s hs (by simp) fun _ _ ih ↦ ?_
+  rw [biUnion_insert, upperBoxDim_union, ih, iSup_insert]
+
+/-- The upper box-counting dimension of a finite union of sets is the supremum of their upper
+box-counting dimensions. -/
+@[simp]
+theorem _root_.Set.Finite.upperBoxDim_sUnion {S : Set (Set X)} (hS : S.Finite) :
+    upperBoxDim (⋃₀ S) = ⨆ s ∈ S, upperBoxDim s := by
+  rw [sUnion_eq_biUnion, hS.upperBoxDim_biUnion]
+
+/-- The upper box-counting dimension of a union indexed by a finite type is the supremum of the
+upper box-counting dimensions of its terms. -/
+@[simp]
+theorem upperBoxDim_iUnion {ι : Sort*} [Finite ι] (t : ι → Set X) :
+    upperBoxDim (⋃ i, t i) = ⨆ i, upperBoxDim (t i) := by
+  rw [← iUnion_plift_down, ← biUnion_univ (s := fun i : PLift ι ↦ t i.down),
+    Set.finite_univ.upperBoxDim_biUnion]
+  simp only [mem_univ, iSup_pos]
+  exact iSup_plift_down (fun i ↦ upperBoxDim (t i))
+
+/-- A set and its closure have the same upper box-counting dimension
+(Bishop and Peres, Section 1.1). -/
+@[simp]
+theorem upperBoxDim_closure (A : Set X) : upperBoxDim (closure A) = upperBoxDim A :=
+  le_antisymm (upperBoxDim_le_iff.2 fun _ hd ↦
+    (eventually_coveringNumber_le_of_upperBoxDim_lt hd).mono fun ε hε ↦
+      (ENat.toENNReal_le.2 (coveringNumber_closure_le ε A)).trans hε)
+    (upperBoxDim_mono subset_closure)
+
+/-- A set and its closure have the same lower box-counting dimension
+(Bishop and Peres, Section 1.1). -/
+@[simp]
+theorem lowerBoxDim_closure (A : Set X) : lowerBoxDim (closure A) = lowerBoxDim A :=
+  le_antisymm (lowerBoxDim_le_iff.2 fun _ hd ↦
+    (frequently_coveringNumber_le_of_lowerBoxDim_lt hd).mono fun ε hε ↦
+      (ENat.toENNReal_le.2 (coveringNumber_closure_le ε A)).trans hε)
+    (lowerBoxDim_mono subset_closure)
 
 /-- The first-moment bound of `ae_upperBoxDim_le_of_lintegral_le_mul` at an exponent `q > d`, for
 which the normalized counts `ε ^ q * N m` have summable means. -/

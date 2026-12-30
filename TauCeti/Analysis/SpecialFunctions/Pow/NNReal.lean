@@ -263,6 +263,7 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
   `y^t` and `2^{tk}` are each at most `2^{|t|}` times the other, for every real `t`.
 * `NNReal.rpow_neg_mem_Icc_iff`: an interval of negative powers is equivalent to an interval
   for the reciprocal parameter `α / r`.
+* `NNReal.tendsto_rpow_nhdsGT_zero`: `x ^ r → 0⁺` as `x → 0⁺` on `ℝ≥0` for `0 < r`.
 * `Real.eNorm_abs_rpow_of_ne_zero`: `‖|y| ^ s‖ₑ = ‖y‖ₑ ^ s` for `y ≠ 0` and any real `s`.
 * `TauCeti.antitoneOn_ofReal_one_add_rpow_neg`: `s ↦ ENNReal.ofReal ((1 + s) ^ (-r))` is
   antitone on `[0, ∞)` for `0 ≤ r`.
@@ -1233,6 +1234,14 @@ theorem exists_mul_rpow_eq {x₀ x₁ : ℝ} (hx : x₀ ≠ x₁) {M₀ M₁ : �
       ring
     rw [mul_assoc, ← rpow_add ha.ne', ← rpow_mul, hx', rpow_neg_one, inv_div,
       mul_div_cancel₀ _ h₀]
+
+/-- A positive real power maps `𝓝[>] 0` into `𝓝[>] 0` on `ℝ≥0`. -/
+theorem tendsto_rpow_nhdsGT_zero {r : ℝ} (hr : 0 < r) :
+    Filter.Tendsto (fun x : ℝ≥0 ↦ x ^ r) (𝓝[>] 0) (𝓝[>] 0) :=
+  tendsto_nhdsWithin_iff.2
+    ⟨((NNReal.continuous_rpow_const hr.le).tendsto' 0 0 (NNReal.zero_rpow hr.ne')).mono_left
+        nhdsWithin_le_nhds,
+      eventually_nhdsWithin_of_forall fun _ hx ↦ NNReal.rpow_pos hx⟩
 
 end NNReal
 
