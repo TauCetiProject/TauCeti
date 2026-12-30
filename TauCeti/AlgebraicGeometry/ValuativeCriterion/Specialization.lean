@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.Topology.Spectral.LocallyProConstructible
 
 import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
+import TauCeti.AlgebraicGeometry.Scheme.Spectral
 
 /-!
 # Realizing specializations by valuation subrings
@@ -69,9 +71,7 @@ theorem Hom.specializes_iff_exists_valuationSubring (f : Spec (.of K) ⟶ X) {x 
       exact RingHom.codRestrict_apply ψ.hom V.toSubring hV a
     refine ⟨V, Spec.map (CommRingCat.ofHom φ) ≫ X.fromSpecStalk x, ?_, ?_⟩
     · rw [← Spec.map_comp_assoc, hcomp]
-      dsimp only [ψ]
-      rw [Spec.map_comp_assoc, SpecMap_stalkSpecializes_fromSpecStalk,
-        Spec_stalkClosedPointTo_fromSpecStalk]
+      exact SpecMap_stalkSpecializes_stalkClosedPointTo_fromSpecStalk f h
     · rw [Hom.comp_apply (Spec.map (CommRingCat.ofHom φ)) (X.fromSpecStalk x)
           (closedPoint (CommRingCat.of V)),
         Spec_closedPoint (f := CommRingCat.ofHom φ), fromSpecStalk_closedPoint]
@@ -92,14 +92,7 @@ theorem mem_closure_range_iff_exists_valuationSubring {ι : Type*} (f : ι → (
           g (closedPoint (CommRingCat.of V)) = x := by
   constructor
   · intro hx
-    have hX : TauCeti.IsLocallySpectralSpace X :=
-      TauCeti.isLocallySpectralSpace_iff.mpr fun y ↦ by
-        obtain ⟨_, ⟨U, hU, rfl⟩, hyU, -⟩ :=
-          X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ y) isOpen_univ
-        let e : U ≃ₜ PrimeSpectrum Γ(X, U) := hU.isoSpec.hom.homeomorph
-        have : CompactSpace U := e.symm.compactSpace
-        exact ⟨U, U.isOpen, hyU, e.isOpenEmbedding.spectralSpace⟩
-    rw [hpro.closure_eq_setOfPred_specializes hX] at hx
+    rw [hpro.closure_eq_setOfPred_specializes X.isLocallySpectralSpace] at hx
     obtain ⟨y, ⟨i, rfl⟩, h⟩ := hx
     obtain ⟨V, g, hg, hcentre⟩ := (f i).specializes_iff_exists_valuationSubring.mp h
     exact ⟨i, V, g, hg, hcentre⟩
