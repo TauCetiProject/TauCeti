@@ -12,9 +12,11 @@ import TauCeti.Algebra.Group.Prod
 /-!
 # General unitary groups over the split quadratic algebra
 
-Let `H` be a signed Hermitian space over `F × F` and write `A` for its first idempotent
-summand. Restriction to `A` and the multiplier identify the similitude group with
-`GL(A) × Fˣ`. In the coordinates of `SignedHermitianSpace.splitCoordinates` the inverse
+Let `F` be a field and `H` a signed Hermitian space over `F × F` that is finite-dimensional
+over `F`. If `A` is the first idempotent summand, restriction to `A` and the multiplier
+identify the similitude group with `GL(A) × Fˣ`.
+
+In the coordinates of `SignedHermitianSpace.splitCoordinates` the inverse
 sends `(g, c)` to the action `(x, ℓ) ↦ (g x, c • (ℓ ∘ g⁻¹))` with multiplier `c`. This gives
 the split coordinates for unitary doubling, including the independent multiplier at rank zero.
 

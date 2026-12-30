@@ -26,8 +26,9 @@ public section
 
 namespace LinearMap
 
-variable {F V : Type*} [CommRing F] [AddCommGroup V] [Module (F × F) V]
-  (B : V →ₛₗ[((RingEquiv.prodComm : F × F ≃+* F × F) : F × F →+* F × F)] V →ₗ[F × F] F × F)
+variable {F V N : Type*} [CommRing F] [AddCommGroup V] [Module (F × F) V]
+  [AddCommGroup N] [Module (F × F) N] [Module F N] [IsScalarTower F (F × F) N]
+  (B : V →ₛₗ[((RingEquiv.prodComm : F × F ≃+* F × F) : F × F →+* F × F)] V →ₗ[F × F] N)
 
 /-- The split equal-multiplier fibre product in isometry coordinates. -/
 def splitDoubledSimilitudeDomainEquiv :
