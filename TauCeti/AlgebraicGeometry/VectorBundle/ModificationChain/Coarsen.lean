@@ -48,7 +48,9 @@ along the composite, and coarsening commutes with pullback along morphisms of sc
   `TauCeti.AlgebraicGeometry.ModificationChain.coarsenComp`,
   `TauCeti.AlgebraicGeometry.ModificationChain.coarsenCompOfEq`,
   `TauCeti.AlgebraicGeometry.ModificationChain.coarsenPullback`: compatibility with the identity,
-  with composites and with pullback.
+  with composites and with pullback;
+* `TauCeti.AlgebraicGeometry.ModificationChain.cast`: reindexing a chain along an equality `k = k'`
+  of the numbers of modifications.
 
 ## References
 
@@ -400,6 +402,49 @@ def coarsenPullback (g : Y ⟶ X) {U' : Fin k → Y.Opens} {V' : Fin k' → Y.Op
       𝟙 ((FiniteLocallyFreeSheaf.pullback g).obj (C.bundle (s j)).obj) := (rfl)
 
 end Coarsen
+
+/-! ### Reindexing along an equality of lengths -/
+
+section Cast
+
+variable {U' : Fin k' → X.Opens}
+
+variable (n) in
+/-- A chain with `k'` modifications as a chain with `k` modifications, for `k = k'`. -/
+@[expose]
+def cast (e : k = k') (hU : U = U' ∘ Fin.cast e) :
+    ModificationChain n U' ⥤ ModificationChain n U :=
+  coarsen (Fin.castOrderIso (congrArg (· + 1) e)).toOrderEmbedding.toOrderHom fun j i h₁ h₂ ↦ by
+    obtain rfl : i = j.cast e :=
+      Fin.ext (le_antisymm (Nat.lt_succ_iff.mp (Fin.lt_def.mp h₂)) (Fin.le_def.mp h₁))
+    simp [hU]
+
+variable (e : k = k') (hU : U = U' ∘ Fin.cast e)
+
+@[simp] lemma cast_obj_bundle (C : ModificationChain n U') (j : Fin (k + 1)) :
+    ((cast n e hU).obj C).bundle j = C.bundle (j.cast (congrArg (· + 1) e)) := (rfl)
+
+@[simp] lemma cast_map_app {C D : ModificationChain n U'} (f : C ⟶ D) (j : Fin (k + 1)) :
+    ((cast n e hU).map f).app j = f.app (j.cast (congrArg (· + 1) e)) := (rfl)
+
+/-- The modifications of the reindexed chain are those of the given chain, restricted to the equal
+opens `U_j`. -/
+@[simp] lemma cast_obj_modification_hom (C : ModificationChain n U') (j : Fin k) :
+    (((cast n e hU).obj C).modification j).hom =
+      restrictOpenHom (by simp [hU]) (C.modification (j.cast e)).hom := by
+  simp only [cast, coarsen_obj_modification]
+  -- The indices of the two bundles are by definition `(j.cast e).castSucc` and `(j.cast e).succ`.
+  exact congrArg Iso.hom (composite_castSucc_succ C (U j) (j.cast e) _)
+
+@[simp] lemma cast_obj_modification_inv (C : ModificationChain n U') (j : Fin k) :
+    (((cast n e hU).obj C).modification j).inv =
+      restrictOpenHom (by simp [hU]) (C.modification (j.cast e)).inv := by
+  rw [← IsIso.Iso.inv_hom (C.modification _), restrictOpenHom_inv]
+  simp only [cast, coarsen_obj_modification]
+  -- As for `cast_obj_modification_hom`.
+  exact congrArg Iso.inv (composite_castSucc_succ C (U j) (j.cast e) _)
+
+end Cast
 
 end
 
