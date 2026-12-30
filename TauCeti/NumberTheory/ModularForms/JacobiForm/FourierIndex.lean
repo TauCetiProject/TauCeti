@@ -12,20 +12,21 @@ import Mathlib.Algebra.Divisibility.Prod
 # Shifts of Fourier indices of Jacobi forms
 
 The Fourier coefficients of a Jacobi form in the elliptic variable `W ∈ ℂⁿ` are indexed by pairs
-`p = (Q, R)` of an integral quadratic form `Q` on `ℤⁿ` and a vector `R ∈ ℤⁿ`. The elliptic
+`p = (Q, r)` of an integral quadratic form `Q` on `ℤⁿ` and a vector `r ∈ ℤⁿ`. The elliptic
 transformation law, for translations of `W` by lattice vectors `ℓ`, makes the coefficient at `p`
 equal to the coefficient at its *Fourier-index shift*
-`S_{a,c,ℓ}(Q, R) = (Q + c (a (ℓ ⬝ᵥ ·)² - (R ⬝ᵥ ·) (ℓ ⬝ᵥ ·)), R - 2aℓ)`,
+`S_{a,c,ℓ}(Q, r) = (Q + c (a (ℓ ⬝ᵥ ·)² - (r ⬝ᵥ ·) (ℓ ⬝ᵥ ·)), r - 2aℓ)`,
 where the index parameter `a` and the lattice parameter `c` are determined by the index of the
-form and by the lattice. Bump, Friedberg and Hoffstein use it with `n = 2` for the Fourier
-coefficients of their genus-two Jacobi–Eisenstein series of index `m`: there `a = m / N`, with
-`c = N` at one of their two cusps and `c = 1` at the other, so `a` is not the index when `N > 1`.
+form and by the lattice. Bump, Friedberg and Hoffstein, who write `R` for the vector `r`, use it
+with `n = 2` for the Fourier coefficients of their genus-two Jacobi–Eisenstein series of index
+`m`: there `a = m / N`, with `c = N` at one of their two cusps and `c = 1` at the other, so `a` is
+not the index when `N > 1`.
 With `n = 1`, `a = m` and `c = 1` it is the index shift of Eichler and Zagier for forms of
 index `m`.
 
 Such a coefficient is therefore constant along shift orbits, and this file classifies the orbits.
-The *discriminant form* `Δ_{a,c}(Q, R) = 4aQ - c (R ⬝ᵥ ·)²` is a quadratic form (not its
-determinant) that is invariant under shifts, and so is the class of `R` modulo `2a`.
+The *discriminant form* `Δ_{a,c}(Q, r) = 4aQ - c (r ⬝ᵥ ·)²` is a quadratic form (not its
+determinant) that is invariant under shifts, and so is the class of `r` modulo `2a`.
 When `2a` is regular (not a zero divisor), for instance when `a ≠ 0` over an integral domain in
 which `2 ≠ 0`, these two invariants are complete: two indices lie in one orbit exactly when they
 have the same discriminant form and congruent vectors modulo `2a`, and the shift parameter is then
@@ -73,7 +74,7 @@ namespace TauCeti.JacobiForm
 
 variable {R ι : Type*} [CommRing R] [Fintype ι]
 
-/-- The shift `S_{a,c,ℓ}(Q, R) = (Q + c (a (ℓ ⬝ᵥ ·)² - (R ⬝ᵥ ·) (ℓ ⬝ᵥ ·)), R - 2aℓ)` of Fourier
+/-- The shift `S_{a,c,ℓ}(Q, r) = (Q + c (a (ℓ ⬝ᵥ ·)² - (r ⬝ᵥ ·) (ℓ ⬝ᵥ ·)), r - 2aℓ)` of Fourier
 indices of Jacobi forms with index parameter `a`, along the lattice vector `ℓ` with lattice
 parameter `c`. The module docstring relates `a` and `c` to the index of the form. -/
 def fourierShift (a c : R) (ℓ : ι → R) (p : QuadraticForm R (ι → R) × (ι → R)) :
@@ -81,14 +82,15 @@ def fourierShift (a c : R) (ℓ : ι → R) (p : QuadraticForm R (ι → R) × (
   (p.1 + c • (a • linMulLin (dotProductBilin R R ℓ) (dotProductBilin R R ℓ) -
       linMulLin (dotProductBilin R R p.2) (dotProductBilin R R ℓ)), p.2 - (2 * a) • ℓ)
 
-/-- The quadratic form of a shifted index: `Q(x) + c (a (ℓ ⬝ᵥ x)² - (R ⬝ᵥ x) (ℓ ⬝ᵥ x))`. -/
+/-- The quadratic form of the shift of `p = (Q, r)`:
+`Q(x) + c (a (ℓ ⬝ᵥ x)² - (r ⬝ᵥ x) (ℓ ⬝ᵥ x))`. -/
 @[simp]
 theorem fourierShift_fst_apply (a c : R) (ℓ : ι → R) (p : QuadraticForm R (ι → R) × (ι → R))
     (x : ι → R) :
     (fourierShift a c ℓ p).1 x = p.1 x + c * (a * (ℓ ⬝ᵥ x) ^ 2 - (p.2 ⬝ᵥ x) * (ℓ ⬝ᵥ x)) := by
   simp [fourierShift, _root_.sq]
 
-/-- The vector of a shifted index: `R - 2aℓ`. -/
+/-- The vector of the shift of `p = (Q, r)`: `r - 2aℓ`. -/
 @[simp]
 theorem fourierShift_snd (a c : R) (ℓ : ι → R) (p : QuadraticForm R (ι → R) × (ι → R)) :
     (fourierShift a c ℓ p).2 = p.2 - (2 * a) • ℓ :=
@@ -115,13 +117,13 @@ theorem fourierShift_neg (a c : R) (ℓ : ι → R) (p : QuadraticForm R (ι →
     fourierShift a c (-ℓ) (fourierShift a c ℓ p) = p := by
   rw [← fourierShift_add, add_neg_cancel, fourierShift_zero]
 
-/-- The discriminant form `Δ_{a,c}(Q, R) = 4aQ - c (R ⬝ᵥ ·)²` of a Fourier index. It is a
+/-- The discriminant form `Δ_{a,c}(Q, r) = 4aQ - c (r ⬝ᵥ ·)²` of a Fourier index. It is a
 quadratic form, not the determinant of one. -/
 def fourierDiscriminant (a c : R) (p : QuadraticForm R (ι → R) × (ι → R)) :
     QuadraticForm R (ι → R) :=
   (4 * a) • p.1 - c • linMulLin (dotProductBilin R R p.2) (dotProductBilin R R p.2)
 
-/-- The value of the discriminant form: `Δ_{a,c}(Q, R)(x) = 4a Q(x) - c (R ⬝ᵥ x)²`. -/
+/-- The value of the discriminant form: `Δ_{a,c}(Q, r)(x) = 4a Q(x) - c (r ⬝ᵥ x)²`. -/
 @[simp]
 theorem fourierDiscriminant_apply (a c : R) (p : QuadraticForm R (ι → R) × (ι → R))
     (x : ι → R) :
