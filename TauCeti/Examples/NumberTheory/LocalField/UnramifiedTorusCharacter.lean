@@ -89,7 +89,7 @@ noncomputable example (hsplit : SplitsOver E (Breve E) H)
     unramifiedCharacters (WithConv (H →ₐ[E] E)) Aˣ ≃* Aˣ :=
   (torusUnramifiedCharactersEquiv (R := A) hsplit).symm.trans <|
     DiagonalizableGroup.pointsMulEquiv.trans <|
-      (fixedCocharactersMulEquivOfSwap c hc).monoidHomCongrLeft.trans (zpowersMulHom Aˣ).symm
+      (c.fixedCocharactersMulEquivOfSwap hc).monoidHomCongrLeft.trans (zpowersMulHom Aˣ).symm
 
 /-! ### Unramified tori -/
 

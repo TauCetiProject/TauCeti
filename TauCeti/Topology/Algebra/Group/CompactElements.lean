@@ -163,7 +163,7 @@ theorem comp_mem_unramifiedCharacters {θ : G →* M} (hθ : θ ∈ unramifiedCh
     rw [MonoidHom.comp_apply, mem_unramifiedCharacters_iff.mp hθ x hx, map_one]
 
 /-- If the compact elements form an open subgroup, unramified characters are smooth. -/
-theorem isSmoothCharacter_of_mem_unramifiedCharacters {A : Type*} [CommMonoid A]
+theorem _root_.IsOpen.isSmoothCharacter_of_mem_unramifiedCharacters {A : Type*} [CommMonoid A]
     (hG : IsOpen (compactElements G : Set G)) {θ : G →* Aˣ}
     (hθ : θ ∈ unramifiedCharacters G Aˣ) : IsSmoothCharacter θ :=
   isSmoothCharacter_iff.mpr <| Subgroup.isOpen_mono (mem_unramifiedCharacters_iff.mp hθ) hG

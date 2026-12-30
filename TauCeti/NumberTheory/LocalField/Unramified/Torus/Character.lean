@@ -147,7 +147,7 @@ theorem torusValuation_eq_one_of_smul_eq_inv
 theorem torusValuation_mapDomain {H' : Type*} [CommRing H'] [HopfAlgebra E H']
     (hsplit' : SplitsOver E (Breve E) H') (φ : H →ₐc[E] H') (t : WithConv (H' →ₐ[E] E)) :
     torusValuation hsplit (BialgHom.mapDomain φ t) =
-      fixedCocharactersMap φ (frobenius E) (torusValuation hsplit' t) :=
+      φ.fixedCocharactersMap (frobenius E) (torusValuation hsplit' t) :=
   fixedCocharacterOfPoint_mapDomain hsplit _ hsplit' φ t
 
 /-! ### The kernel of the valuation -/
@@ -307,7 +307,7 @@ theorem isSmoothCharacter_torusUnramifiedCharactersEquiv
     [Group.FG (CharacterGroup E (Breve E) H)]
     (s : WithConv (MonoidAlgebra R (fixedCocharacters H (frobenius E)) →ₐ[R] A)) :
     IsSmoothCharacter (torusUnramifiedCharactersEquiv hsplit s : WithConv (H →ₐ[E] E) →* Aˣ) :=
-  isSmoothCharacter_of_mem_unramifiedCharacters (isOpen_compactElements hsplit)
+  (isOpen_compactElements hsplit).isSmoothCharacter_of_mem_unramifiedCharacters
     (torusUnramifiedCharactersEquiv hsplit s).property
 
 /-- The point of an unramified character `θ` sends a Frobenius-fixed cocharacter `λ` to `θ(λ(π))`,
@@ -339,7 +339,7 @@ theorem torusUnramifiedCharactersEquiv_pointsMap {H' : Type*} [CommRing H'] [Hop
     [Coalgebra.IsCocomm E H'] (hsplit' : SplitsOver E (Breve E) H') (φ : H →ₐc[E] H')
     (s : WithConv (MonoidAlgebra R (fixedCocharacters H (frobenius E)) →ₐ[R] A)) :
     (torusUnramifiedCharactersEquiv hsplit'
-        (DiagonalizableGroup.pointsMap (fixedCocharactersMap φ (frobenius E)) s) :
+        (DiagonalizableGroup.pointsMap (φ.fixedCocharactersMap (frobenius E)) s) :
           WithConv (H' →ₐ[E] E) →* Aˣ) =
       (torusUnramifiedCharactersEquiv hsplit s : WithConv (H →ₐ[E] E) →* Aˣ).comp
         (BialgHom.mapDomain φ) := by

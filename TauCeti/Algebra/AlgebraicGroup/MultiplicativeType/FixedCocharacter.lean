@@ -28,7 +28,7 @@ of `y ↦ y / σ(y)`.
 ## Main definitions
 
 * `TauCeti.MultiplicativeType.fixedCocharacters`: the group of cocharacters fixed by `σ`.
-* `TauCeti.MultiplicativeType.fixedCocharactersMap`: functoriality in the group.
+* `BialgHom.fixedCocharactersMap`: functoriality in the group.
 * `TauCeti.MultiplicativeType.fixedCocharacterOfPoint`: the homomorphism from `T(k)` to the group of
   fixed cocharacters given by `o`.
 * `TauCeti.MultiplicativeType.pointOfFixedCocharacter`: the rational point `λ(u)`.
@@ -43,10 +43,9 @@ of `y ↦ y / σ(y)`.
 * `TauCeti.MultiplicativeType.fixedCocharacters_eq_top_of_smul_eq_self`,
   `TauCeti.MultiplicativeType.fixedCocharacters_eq_bot_of_smul_eq_inv`: all cocharacters are fixed
   if `σ` acts trivially on `X`, and only the trivial one is if `σ` acts by inversion.
-* `TauCeti.MultiplicativeType.mem_fixedCocharacters_iff_of_swap`,
-  `TauCeti.MultiplicativeType.fixedCocharactersMulEquivOfSwap`: if `X` is `ℤ²` and `σ`
-  exchanges the coordinates, the fixed cocharacters are the diagonal of `ℤ²`, which is infinite
-  cyclic.
+* `MulEquiv.mem_fixedCocharacters_iff_of_swap`, `MulEquiv.fixedCocharactersMulEquivOfSwap`: if `X`
+  is `ℤ²` and `σ` exchanges the coordinates, the fixed cocharacters are the diagonal of `ℤ²`, which
+  is infinite cyclic.
 
 ## References
 
@@ -111,7 +110,8 @@ include hc
 
 /-- If `σ` exchanges the two coordinates of the character group `ℤ²`, the fixed cocharacters are
 those which take the same value on the two coordinate characters. -/
-theorem mem_fixedCocharacters_iff_of_swap {l : Multiplicative (CocharacterGroup k L H)} :
+theorem _root_.MulEquiv.mem_fixedCocharacters_iff_of_swap
+    {l : Multiplicative (CocharacterGroup k L H)} :
     l ∈ fixedCocharacters H σ ↔
       l.toAdd (.ofMul (c.symm (.ofAdd 1, 1))) = l.toAdd (.ofMul (c.symm (1, .ofAdd 1))) := by
   rw [mem_fixedCocharacters_iff_forall]
@@ -123,44 +123,45 @@ theorem mem_fixedCocharacters_iff_of_swap {l : Multiplicative (CocharacterGroup 
 
 /-- If `σ` exchanges the two coordinates, evaluation at the first coordinate character is a
 bijection from the fixed cocharacters to `ℤ`. -/
-private theorem bijective_eval_coordinate :
+private theorem _root_.MulEquiv.bijective_eval_coordinate :
     Function.Bijective (((MonoidHom.eval (c.symm (.ofAdd 1, 1))).comp
       MonoidHom.intDualMulEquiv.symm.toMonoidHom).comp (fixedCocharacters H σ).subtype) := by
   refine ⟨(injective_iff_map_eq_one _).mpr fun l hl ↦ ?_, fun n ↦ ?_⟩
   · have h₀ : l.val.toAdd (.ofMul (c.symm (.ofAdd 1, 1))) = 0 := by simpa using hl
     refine Subtype.ext (Multiplicative.toAdd.injective (LinearMap.ext fun χ ↦ ?_))
     rw [← ofMul_toMul χ, c.intDual_apply_ofMul_eq_add,
-      ← (mem_fixedCocharacters_iff_of_swap c hc).mp l.property, h₀]
+      ← (c.mem_fixedCocharacters_iff_of_swap hc).mp l.property, h₀]
     simp
   · -- The diagonal cocharacter with both coordinates `n`.
     exact ⟨⟨MonoidHom.intDualMulEquiv
         (((zpowersHom _ n).comp (MonoidHom.fst _ _ * MonoidHom.snd _ _)).comp c.toMonoidHom),
-      (mem_fixedCocharacters_iff_of_swap c hc).mpr (by simp)⟩, by simp⟩
+      (c.mem_fixedCocharacters_iff_of_swap hc).mpr (by simp)⟩, by simp⟩
 
 /-- If `σ` exchanges the two coordinates of the character group `ℤ²`, the group of fixed
 cocharacters is infinite cyclic: a fixed cocharacter is given by its value on the first coordinate
 character. -/
-noncomputable def fixedCocharactersMulEquivOfSwap : fixedCocharacters H σ ≃* Multiplicative ℤ :=
-  .ofBijective _ (bijective_eval_coordinate c hc)
+noncomputable def _root_.MulEquiv.fixedCocharactersMulEquivOfSwap :
+    fixedCocharacters H σ ≃* Multiplicative ℤ :=
+  .ofBijective _ (c.bijective_eval_coordinate hc)
 
 @[simp]
-theorem fixedCocharactersMulEquivOfSwap_apply (l : fixedCocharacters H σ) :
-    fixedCocharactersMulEquivOfSwap c hc l =
+theorem _root_.MulEquiv.fixedCocharactersMulEquivOfSwap_apply (l : fixedCocharacters H σ) :
+    c.fixedCocharactersMulEquivOfSwap hc l =
       .ofAdd ((l : Multiplicative (CocharacterGroup k L H)).toAdd
         (.ofMul (c.symm (.ofAdd 1, 1)))) := by
-  simp [fixedCocharactersMulEquivOfSwap]
+  simp [MulEquiv.fixedCocharactersMulEquivOfSwap]
 
 /-- The fixed cocharacter which corresponds to `n` is `n` times the sum of the two coordinates. -/
 @[simp]
-theorem toAdd_fixedCocharactersMulEquivOfSwap_symm_apply_ofMul (n : Multiplicative ℤ)
-    (χ : CharacterGroup k L H) :
-    ((fixedCocharactersMulEquivOfSwap c hc).symm n :
+theorem _root_.MulEquiv.toAdd_fixedCocharactersMulEquivOfSwap_symm_apply_ofMul
+    (n : Multiplicative ℤ) (χ : CharacterGroup k L H) :
+    ((c.fixedCocharactersMulEquivOfSwap hc).symm n :
         Multiplicative (CocharacterGroup k L H)).toAdd (.ofMul χ) =
       ((c χ).1.toAdd + (c χ).2.toAdd) * n.toAdd := by
-  obtain ⟨l, rfl⟩ := (fixedCocharactersMulEquivOfSwap c hc).surjective n
+  obtain ⟨l, rfl⟩ := (c.fixedCocharactersMulEquivOfSwap hc).surjective n
   rw [MulEquiv.symm_apply_apply, c.intDual_apply_ofMul_eq_add,
-    ← (mem_fixedCocharacters_iff_of_swap c hc).mp l.property, ← add_mul,
-    fixedCocharactersMulEquivOfSwap_apply, toAdd_ofAdd]
+    ← (c.mem_fixedCocharacters_iff_of_swap hc).mp l.property, ← add_mul,
+    MulEquiv.fixedCocharactersMulEquivOfSwap_apply, toAdd_ofAdd]
 
 end Swap
 
@@ -171,30 +172,32 @@ variable {H' H'' : Type*} [CommSemiring H'] [HopfAlgebra k H'] [CommSemiring H''
 
 /-- The map on fixed cocharacters induced by a morphism `φ : H →ₐc[k] H'` of coordinate rings, that
 is, by a morphism of affine groups from `Spec H'` to `Spec H`. -/
-noncomputable def fixedCocharactersMap (φ : H →ₐc[k] H') (σ : L ≃ₐ[k] L) :
+noncomputable def _root_.BialgHom.fixedCocharactersMap (φ : H →ₐc[k] H') (σ : L ≃ₐ[k] L) :
     fixedCocharacters H' σ →* fixedCocharacters H σ :=
   (cocharacterMap L φ).toAddMonoidHom.toMultiplicative.fixedSubgroupMap <| MonoidHom.ext fun l ↦
     congrArg Multiplicative.ofAdd (cocharacterMap_cocharacterAut φ σ l.toAdd)
 
 @[simp]
-theorem toAdd_coe_fixedCocharactersMap (φ : H →ₐc[k] H') (l : fixedCocharacters H' σ) :
-    (fixedCocharactersMap φ σ l : Multiplicative (CocharacterGroup k L H)).toAdd =
+theorem _root_.BialgHom.toAdd_coe_fixedCocharactersMap (φ : H →ₐc[k] H')
+    (l : fixedCocharacters H' σ) :
+    (φ.fixedCocharactersMap σ l : Multiplicative (CocharacterGroup k L H)).toAdd =
       cocharacterMap L φ (l : Multiplicative (CocharacterGroup k L H')).toAdd := by
-  rw [fixedCocharactersMap, MonoidHom.coe_fixedSubgroupMap_apply,
+  rw [BialgHom.fixedCocharactersMap, MonoidHom.coe_fixedSubgroupMap_apply,
     AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd, LinearMap.toAddMonoidHom_coe]
 
 variable (H σ) in
 /-- The identity of the coordinate ring induces the identity on fixed cocharacters. -/
 @[simp]
-theorem fixedCocharactersMap_id : fixedCocharactersMap (BialgHom.id k H) σ = MonoidHom.id _ :=
+theorem _root_.BialgHom.fixedCocharactersMap_id :
+    (BialgHom.id k H).fixedCocharactersMap σ = MonoidHom.id _ :=
   MonoidHom.ext fun l ↦ Subtype.ext <| Multiplicative.toAdd.injective <| by simp
 
 /-- The map induced by a composite of morphisms of coordinate rings is the composite of the induced
 maps, in the opposite order. -/
 @[simp]
-theorem fixedCocharactersMap_comp (ψ : H' →ₐc[k] H'') (φ : H →ₐc[k] H') :
-    fixedCocharactersMap (ψ.comp φ) σ =
-      (fixedCocharactersMap φ σ).comp (fixedCocharactersMap ψ σ) :=
+theorem _root_.BialgHom.fixedCocharactersMap_comp (ψ : H' →ₐc[k] H'') (φ : H →ₐc[k] H') :
+    (ψ.comp φ).fixedCocharactersMap σ =
+      (φ.fixedCocharactersMap σ).comp (ψ.fixedCocharactersMap σ) :=
   MonoidHom.ext fun l ↦ Subtype.ext <| Multiplicative.toAdd.injective <| by simp
 
 end Map
@@ -236,10 +239,10 @@ theorem fixedCocharacterOfPoint_mapDomain {H' : Type*} [CommRing H'] [HopfAlgebr
     [Module.IsTorsionFree L (L ⊗[k] H')] (hsplit' : SplitsOver k L H') (φ : H →ₐc[k] H')
     (t : WithConv (H' →ₐ[k] k)) :
     fixedCocharacterOfPoint hsplit ho (BialgHom.mapDomain φ t) =
-      fixedCocharactersMap φ σ (fixedCocharacterOfPoint hsplit' ho t) := by
+      φ.fixedCocharactersMap σ (fixedCocharacterOfPoint hsplit' ho t) := by
   refine Subtype.ext (Multiplicative.toAdd.injective ?_)
   rw [coe_fixedCocharacterOfPoint, ← BialgHom.mapDomain_mapValue_apply,
-    toAdd_cocharacterOfPoint_mapDomain hsplit hsplit', toAdd_coe_fixedCocharactersMap,
+    toAdd_cocharacterOfPoint_mapDomain hsplit hsplit', BialgHom.toAdd_coe_fixedCocharactersMap,
     coe_fixedCocharacterOfPoint]
 
 section RightInverse
@@ -295,12 +298,12 @@ theorem mapDomain_pointOfFixedCocharacter {H' : Type*} [CommRing H'] [HopfAlgebr
     [Module.IsTorsionFree L (L ⊗[k] H')] (hsplit' : SplitsOver k L H') (φ : H →ₐc[k] H') (u : kˣ)
     (l : fixedCocharacters H' σ) :
     BialgHom.mapDomain φ (pointOfFixedCocharacter hsplit' hσ u l) =
-      pointOfFixedCocharacter hsplit hσ u (fixedCocharactersMap φ σ l) := by
+      pointOfFixedCocharacter hsplit hσ u (φ.fixedCocharactersMap σ l) := by
   apply AlgHom.mapValue_injective (H := H) (φ := Algebra.ofId k L)
     (FaithfulSMul.algebraMap_injective k L)
   rw [← BialgHom.mapDomain_mapValue_apply, mapValue_pointOfFixedCocharacter,
     mapValue_pointOfFixedCocharacter]
-  simpa only [ofAdd_toAdd, ← toAdd_coe_fixedCocharactersMap] using
+  simpa only [ofAdd_toAdd, ← BialgHom.toAdd_coe_fixedCocharactersMap] using
     mapDomain_pointOfCocharacter hsplit hsplit' φ (Units.map (algebraMap k L : k →* L) u)
       l.val.toAdd
 
