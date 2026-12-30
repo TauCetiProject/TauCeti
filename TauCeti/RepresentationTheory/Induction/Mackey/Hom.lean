@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Induction.Mackey.Decomposition
+import TauCeti.CategoryTheory.Adjunction.Linear
 
 /-!
 # The Mackey decomposition of intertwining spaces
@@ -59,11 +60,8 @@ noncomputable def indHomMackeyLinearEquiv (A : Rep.{u} k H) (B : Rep.{u} k K) :
       (A ⟶ mackeySummand K H s B) ≃ₗ[k]
         (res ((mackeySubgroup s K H).subgroupOf H).subtype A ⟶
           res (mackeyToH s K H) B) :=
-    (Linear.homCongr k (Iso.refl A) (indCoindIso.{u, u, u}
-      (res (mackeyToH s K H) B))).trans
-        (resCoindHomEquiv.{u, u, u, u}
-          ((mackeySubgroup s K H).subgroupOf H).subtype A
-          (res (mackeyToH s K H) B)).symm
+    ((resIndAdjunction.{u, u, u} k ((mackeySubgroup s K H).subgroupOf H)).homLinearEquiv
+      k A (res (mackeyToH s K H) B)).symm
   -- First move induction out of the source, then split the restricted target over double cosets.
   let f := indResHomEquiv.{u, u, u, u} H.subtype A (ind K.subtype B)
   let g := Linear.homCongr k (Iso.refl A) (mackeyDecomposition (K := H) B)
@@ -90,6 +88,7 @@ theorem indHomMackeyLinearEquiv_apply (A : Rep.{u} k H) (B : Rep.{u} k K)
   classical
   simp only [indHomMackeyLinearEquiv, LinearEquiv.trans_apply,
     LinearEquiv.piCongrRight_apply, Linear.homCongr_apply, Iso.refl_inv, Category.id_comp]
+  rw [Adjunction.homLinearEquiv_symm_apply, resIndAdjunction_homEquiv_symm_apply]
 
 end Rep
 
