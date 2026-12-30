@@ -91,6 +91,9 @@ the two neighbouring products `(X - C a) ^ j * X ^ (k + 1)` and `(X - C a) ^ (j 
 combination of the family `(X - C a) ^ q * X ^ (n - q)`, it therefore acts by a two-term recurrence
 on the coefficients of that combination, as for the Eulerian numbers.
 
+At a root `x` of `f = X ^ e + r θ`, for instance of an Eisenstein polynomial, the derivative
+satisfies `x f'(x) = r (x θ'(x) - e θ(x))` (`Polynomial.mul_aeval_derivative_X_pow_add_C_mul`).
+
 Over any semiring, commutative or not, the derivative of a shifted power `(X + c) ^ m` is
 `m • (X + c) ^ (m - 1)` (`Polynomial.derivative_X_add_C_pow_eq_nsmul`), and the derivative of a
 combination of the products `(X + a) ^ (n + 1 - k) (X + b) ^ k` is a combination of the products
@@ -653,6 +656,21 @@ theorem X_mul_derivative_X_sub_C_pow_succ_mul_X_pow {R : Type*} [CommRing R] (a 
       sub_zero, mul_one, Nat.cast_add, Nat.cast_one, add_tsub_cancel_right, map_add, map_one,
       map_natCast]
     ring
+
+/-- If `x` is a root of `f = X ^ e + r θ`, then `x f'(x) = r (x θ'(x) - e θ(x))`. -/
+theorem mul_aeval_derivative_X_pow_add_C_mul {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    {e : ℕ} {r : R} (θ : R[X]) {x : A} (hx : aeval x (X ^ e + C r * θ) = 0) :
+    x * aeval x (derivative (X ^ e + C r * θ)) =
+      algebraMap R A r * (x * aeval x (derivative θ) - e * aeval x θ) := by
+  have h : x ^ e = -(algebraMap R A r * aeval x θ) := by
+    simpa [eq_neg_iff_add_eq_zero] using hx
+  have h' : x * (e * x ^ (e - 1)) = e * x ^ e := by
+    rw [← mul_assoc, ← Nat.cast_comm, mul_assoc]
+    cases e <;> simp [pow_succ']
+  simp only [derivative_X_pow, derivative_C_mul, map_add, map_mul, map_natCast, aeval_X, aeval_C,
+    map_pow, mul_add, h', h, mul_sub, mul_neg]
+  rw [Algebra.left_comm, Algebra.left_comm x]
+  abel
 
 /-- The derivative of `p = c X ^ m (1 - X) ^ n` satisfies `X (1 - X) p' = (m - (m + n) X) p`,
 over any ring, commutative or not. Multiplying by `X (1 - X)` avoids the exponents `m - 1` and

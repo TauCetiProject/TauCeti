@@ -35,6 +35,8 @@ mutually independent Gaussian entries—and their ambient pushforward `gaussianE
 * `TauCeti.Probability.measurePreserving_symmetricConj_goeMeasure`,
   `TauCeti.Probability.measurePreserving_hermitianConj_gueMeasure`,
   `TauCeti.Probability.hasLaw_goeMeasure_iff`, `TauCeti.Probability.hasLaw_gueMeasure_iff`.
+* `ProbabilityTheory.HasLaw.goeMatrix_goeMeasure`, `ProbabilityTheory.HasLaw.gueMatrix_gueMeasure`:
+  the matrices of an array with independent standard Gaussian coordinates.
 
 ## References
 
@@ -268,19 +270,35 @@ theorem hasLaw_goeMatrix_of_upperTriangle {Ω : Type*} [MeasurableSpace Ω] {P :
   rw [goeMeasure_eq_map_pi_upperTriangle, hfun]
   exact (hasLaw_map hf.aemeasurable).fun_comp (hindep.hasLaw_pi hlaw)
 
+/-- The GOE matrix of an array with independent standard Gaussian coordinates has law
+`goeMeasure n`. -/
+theorem _root_.ProbabilityTheory.HasLaw.goeMatrix_goeMeasure {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {n : ℕ} {G : Ω → Fin n × Fin n → ℝ}
+    (hG : HasLaw G (Measure.pi fun _ ↦ gaussianReal 0 1) P) :
+    HasLaw (fun ω ↦ goeMatrix n (G ω)) (goeMeasure n) P :=
+  (hasLaw_map (measurable_goeMatrix n).aemeasurable).fun_comp hG
+
+/-- The GUE matrix of an array with independent standard Gaussian coordinates has law
+`gueMeasure n`. -/
+theorem _root_.ProbabilityTheory.HasLaw.gueMatrix_gueMeasure {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {n : ℕ} {G : Ω → Fin n × Fin n → ℝ}
+    (hG : HasLaw G (Measure.pi fun _ ↦ gaussianReal 0 1) P) :
+    HasLaw (fun ω ↦ gueMatrix n (G ω)) (gueMeasure n) P :=
+  (hasLaw_map (measurable_gueMatrix n).aemeasurable).fun_comp hG
+
 /-- Independent standard Gaussian entries give `goeMeasure n`. -/
 theorem hasLaw_goeMatrix {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {n : ℕ}
     (g : Fin n × Fin n → Ω → ℝ) (hindep : iIndepFun g P)
     (hlaw : ∀ ij : Fin n × Fin n, HasLaw (g ij) (gaussianReal 0 1) P) :
     HasLaw (fun ω ↦ goeMatrix n (fun p ↦ g p ω)) (goeMeasure n) P :=
-  (hasLaw_map (measurable_goeMatrix n).aemeasurable).fun_comp (hindep.hasLaw_pi hlaw)
+  (hindep.hasLaw_pi hlaw).goeMatrix_goeMeasure
 
 /-- Independent standard Gaussian entries give `gueMeasure n`. -/
 theorem hasLaw_gueMatrix {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {n : ℕ}
     (g : Fin n × Fin n → Ω → ℝ) (hindep : iIndepFun g P)
     (hlaw : ∀ ij : Fin n × Fin n, HasLaw (g ij) (gaussianReal 0 1) P) :
     HasLaw (fun ω ↦ gueMatrix n (fun p ↦ g p ω)) (gueMeasure n) P :=
-  (hasLaw_map (measurable_gueMatrix n).aemeasurable).fun_comp (hindep.hasLaw_pi hlaw)
+  (hindep.hasLaw_pi hlaw).gueMatrix_gueMeasure
 
 /-- `goeMeasure n` is `stdGaussian` on the real symmetric subspace rescaled by `√2 / √n`. -/
 theorem goeMeasure_eq_map_stdGaussian (n : ℕ) :
