@@ -475,7 +475,7 @@ theorem exists_forall_smul_apply_smul_eq_integral_of_hasCompactSupport
   -- Finitely many cut-off frames expand the sections of `E` on the support of `g`, and those of
   -- `F` on the support of `f`.
   obtain ⟨ι, _, c, ρ, ψ, hρ, hψ, hE⟩ :=
-    hg.isCompact.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
+    hg.exists_smul_eq_sum_sum_mul_cutoffFrameCoeff_smul_cutoffFrameSection
       (I := 𝓘(ℝ, CoordinateSpace n)) (F := E) (Module.finBasis ℂ V)
   obtain ⟨κ, _, c', ρ', ψ', hρ', hψ', hF⟩ :=
     hf.isCompact.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
@@ -498,14 +498,6 @@ theorem exists_forall_smul_apply_smul_eq_integral_of_hasCompactSupport
   by_cases hx : x ∈ tsupport f
   swap
   · simp [image_eq_zero_of_notMem_tsupport hx]
-  have hs : g • s = ∑ i, ∑ j, (g * (trivializationAt V E (c i)).cutoffFrameCoeff (ρ i) (hρ i)
-      ((Module.finBasis ℂ V).coord j).toContinuousLinearMap s) •
-        (trivializationAt V E (c i)).cutoffFrameSection (ψ i) (hψ i) (Module.finBasis ℂ V j) := by
-    ext y
-    by_cases hy : y ∈ tsupport g
-    · conv_lhs => rw [← hE (g • s) y hy]
-      simp only [Bundle.Trivialization.cutoffFrameCoeff_smul_of_normedAlgebra]
-    · simp [image_eq_zero_of_notMem_tsupport hy]
   have hPs := hF (P (g • s)) x hx
   simp only [ContMDiffSection.coe_sum, Finset.sum_apply,
     ContMDiffSection.smul_apply_of_normedAlgebra] at hPs
@@ -514,7 +506,7 @@ theorem exists_forall_smul_apply_smul_eq_integral_of_hasCompactSupport
   rw [map_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   rw [map_smul, smul_eq_mul, Bundle.Trivialization.apply_cutoffFrameSection]
-  conv_lhs => rw [hs]
+  conv_lhs => rw [hE s]
   simp only [map_sum, ContMDiffMap.coe_sum, Finset.sum_apply, Finset.sum_mul, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   rw [← sectionEntry_apply_eq_cutoffFrameCoeff]

@@ -1222,16 +1222,18 @@ theorem chartCompressionSymbol_comp_mulLeft
       complexChartCompression_comp_mulLeft]
     simp only [quantizeSchwartzValue_chartCompressionSymbol]
 
-/-- Operators whose outputs agree on `e⁻¹(supp φ)` have the same chart compression symbol. -/
+/-- Operators whose outputs agree on `e⁻¹(supp φ)`, for all inputs supported in `e⁻¹(supp ψ)`,
+have the same chart compression symbol. -/
 theorem chartCompressionSymbol_congr
     {P Q : classicalPseudodifferentialOperators (n := n) (M := M) m}
-    (h : ∀ f, ∀ x ∈ e.symm '' tsupport φ, P.val f x = Q.val f x) :
+    (h : ∀ f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, tsupport f ⊆ e.symm '' tsupport ψ →
+      ∀ x ∈ e.symm '' tsupport φ, P.val f x = Q.val f x) :
     e.chartCompressionSymbol he φ ψ P = e.chartCompressionSymbol he φ ψ Q :=
   (chartCompressionSymbol_eq_iff he φ ψ).2 fun u x ↦ by
     rw [quantizeSchwartzValue_chartCompressionSymbol, complexChartCompression_apply,
       complexChartCompression_apply]
     by_cases hx : φ x = 0
     · simp [hx]
-    · rw [h _ _ ⟨x, subset_tsupport _ hx, rfl⟩]
+    · rw [h _ (tsupport_complexCutoffPullback_subset he ψ _) _ ⟨x, subset_tsupport _ hx, rfl⟩]
 
 end OpenPartialHomeomorph
