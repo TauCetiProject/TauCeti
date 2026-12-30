@@ -5,24 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.LongExactSequence
-public import TauCeti.Algebra.Coalgebra.Comodule.Hochschild.FixedResolution
+public import TauCeti.Algebra.Coalgebra.Comodule.Hochschild.Resolution
+public import TauCeti.Algebra.Homology.Linear
 
 /-!
 # Functoriality of the cobar resolution
 
 A morphism of coefficient comodules acts on the first tensor factor of the augmented cobar
-resolution. For a flat coalgebra the natural augmentation is a quasi-isomorphism. For a
-bialgebra, taking invariants identifies the cobar complex with the Hochschild complex. These
-constructions make the comparison with the right derived functors of invariants natural in the
-coefficients in `TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Derived`.
+resolution. For a flat coalgebra the natural augmentation is a quasi-isomorphism. These
+constructions supply the functorial resolution used by the natural comparison with the right
+derived functors of invariants in `TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Derived`.
 
 ## Main declarations
 
 * `TauCeti.Comodule.Cohomology.cobarResolutionFunctor`: the cobar complex as a linear functor.
 * `TauCeti.Comodule.Cohomology.cobarResolutionAugmentation`: the natural augmentation.
-* `TauCeti.Comodule.Cohomology.cochainComplexFunctorIsoFixedCobar`: the natural identification
-  of the Hochschild complex with the invariants of the cobar complex.
 
 See J. C. Jantzen, *Representations of Algebraic Groups*, 2nd ed., Part I, §§4.14–4.16.
 -/
@@ -199,65 +196,5 @@ instance quasiIso_cobarResolutionAugmentation_app [Module.Flat R H]
   exact quasiIso_toCobarResolution.{u, v, max v w} R H M
 
 end Coalgebra
-
-variable [Semiring H] [Bialgebra R H]
-
-/-- The invariant complex of the cobar resolution is naturally the Hochschild complex.
-The identification sends each cochain to its tensor with the unit in the final factor. -/
-noncomputable def cochainComplexFunctorIsoFixedCobar :
-    cochainComplexFunctor.{u, v, w} R H ≅
-      cobarResolutionFunctor.{u, v, w} R H ⋙
-        (ComoduleCat.fixedFunctor R H).mapHomologicalComplex _ :=
-  NatIso.ofComponents (fun M ↦ hochschildComplexIsoFixedCobarResolution.{u, v, max v w} R H M) (by
-    intro M N f
-    apply HomologicalComplex.Hom.ext
-    funext n
-    -- The two complexes are the Hochschild complex and the fixed cobar resolution.
-    change (cochainComplexMap f ≫ (hochschildComplexIsoFixedCobarResolution R H N).hom).f n =
-      ((hochschildComplexIsoFixedCobarResolution R H M).hom ≫
-        ((ComoduleCat.fixedFunctor R H).mapHomologicalComplex _).map
-          (cobarResolutionMap (ComoduleCat.hom R H f))).f n
-    simp only [HomologicalComplex.comp_f, cochainComplexMap_f,
-      hochschildComplexIsoFixedCobarResolution_hom_f, Functor.mapHomologicalComplex_map_f,
-      cobarResolutionMap_f]
-    apply ModuleCat.hom_ext
-    apply LinearMap.ext
-    intro x
-    apply Subtype.ext
-    -- Evaluate the bundled composites on the underlying Hochschild cochain.
-    change hochschildCochains.{u, v, max v w} R H M n at x
-    change
-      ((ComoduleCat.fixedFunctorObjCofreeIso R H (hochschildCochains R H N n)).hom.hom
-        (cochainsMap f n x)).val =
-      (((ComoduleCat.fixedFunctor R H).map
-        (ComoduleCat.ofHom R H (Hom.cofreeMap (cochainsMap f n)))).hom
-          ((ComoduleCat.fixedFunctorObjCofreeIso R H (hochschildCochains R H M n)).hom.hom x)).val
-    rw [ComoduleCat.coe_fixedFunctor_map_hom_apply, ComoduleCat.ofHom_apply, Hom.cofreeMap_apply,
-      ComoduleCat.coe_fixedFunctorObjCofreeIso_hom_apply,
-      ComoduleCat.coe_fixedFunctorObjCofreeIso_hom_apply, LinearMap.rTensor_tmul])
-
-/-- The natural comparison at a comodule is the cofree-invariants comparison. -/
-@[simp]
-theorem cochainComplexFunctorIsoFixedCobar_app (M : ComoduleCat.{u, v, max v w} R H) :
-    (cochainComplexFunctorIsoFixedCobar R H).app M =
-      hochschildComplexIsoFixedCobarResolution.{u, v, max v w} R H M := (rfl)
-
-/-- The component of the natural comparison to the invariant cobar complex is the corresponding
-objectwise map. -/
-@[simp]
-theorem cochainComplexFunctorIsoFixedCobar_hom_app
-    (M : ComoduleCat.{u, v, max v w} R H) :
-    (cochainComplexFunctorIsoFixedCobar R H).hom.app M =
-      (hochschildComplexIsoFixedCobarResolution.{u, v, max v w} R H M).hom :=
-  congrArg Iso.hom (cochainComplexFunctorIsoFixedCobar_app R H M)
-
-/-- The component of the natural comparison from the invariant cobar complex is the corresponding
-objectwise map. -/
-@[simp]
-theorem cochainComplexFunctorIsoFixedCobar_inv_app
-    (M : ComoduleCat.{u, v, max v w} R H) :
-    (cochainComplexFunctorIsoFixedCobar R H).inv.app M =
-      (hochschildComplexIsoFixedCobarResolution.{u, v, max v w} R H M).inv :=
-  congrArg Iso.inv (cochainComplexFunctorIsoFixedCobar_app R H M)
 
 end TauCeti.Comodule.Cohomology
