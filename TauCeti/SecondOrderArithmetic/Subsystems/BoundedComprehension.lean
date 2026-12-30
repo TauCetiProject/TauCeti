@@ -449,6 +449,14 @@ private theorem exists_goodBetaWitness_insert {M : Model N}
       (.inr (.inr ⟨hgt, huk, j, hjm, rfl, hbm⟩))
     exact ⟨x, hxb, u, (L2.lt_of_pair_pair_lt hB hI0 hbm'.lt).2.2, hbm', hPxu⟩
 
+private theorem GoodBetaWitness.exists_lt_of_entry
+    {P : N → N → Prop} {k p q m b j x : N}
+    (hgood : GoodBetaWitness P k p q m b) (hjm : L2.lt j m) (hxb : L2.lt x b)
+    (hE : BetaEntry k p q j x) : ∃ u : N, L2.lt u k ∧ P x u := by
+  obtain ⟨y, hyb, u, huk, hbm, hPyu⟩ := hgood.2 j hjm
+  have hxy : x = y := (hgood.1 j j x y hjm hjm hxb hyb hE ⟨u, huk, hbm⟩).2 rfl
+  exact ⟨u, huk, hxy ▸ hPyu⟩
+
 private theorem exists_maximal_goodBetaWitness {M : Model N}
     (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1) {n s : ℕ}
     (θ : BareFormula L2 (n + 2) s) (hθ : θ.IsSigma00)
@@ -477,9 +485,8 @@ private theorem exists_maximal_goodBetaWitness {M : Model N}
   obtain ⟨m, k, p, q, hgood, hmax⟩ := hex
   refine ⟨m, k, p, q, hgood, fun x => and_congr_right fun hxb => ⟨?_, ?_⟩⟩
   · rintro ⟨j, hjm, hE⟩
-    obtain ⟨y, hyb, u, huk, hbm, hPyu⟩ := hgood.2 j hjm
-    have hxy : x = y := (hgood.1 j j x y hjm hjm hxb hyb hE ⟨u, huk, hbm⟩).2 rfl
-    exact ⟨u, hxy ▸ hPyu⟩
+    obtain ⟨u, -, hPxu⟩ := hgood.exists_lt_of_entry hjm hxb hE
+    exact ⟨u, hPxu⟩
   · rintro ⟨u, hPxu⟩
     by_contra hnot
     push Not at hnot
@@ -495,9 +502,7 @@ private theorem exists_witness_bound_of_isSigma00 {M : Model N}
   obtain ⟨m, k, p, q, hgood, hiff⟩ := exists_maximal_goodBetaWitness hB hI θ hθ xs Xs b
   refine ⟨k, fun x hxb hsat => ?_⟩
   obtain ⟨-, j, hjm, hE⟩ := (hiff x).mpr ⟨hxb, hsat⟩
-  obtain ⟨y, hyb, u, huk, hbm, hθyu⟩ := hgood.2 j hjm
-  have hxy : x = y := (hgood.1 j j x y hjm hjm hxb hyb hE ⟨u, huk, hbm⟩).2 rfl
-  exact ⟨u, huk, hxy ▸ hθyu⟩
+  exact hgood.exists_lt_of_entry hjm hxb hE
 
 end WitnessList
 
@@ -519,14 +524,8 @@ theorem exists_witness_bound_sigma01 (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0
       ∃ u : N, L2.lt u k ∧ φ.Realize M (Fin.snoc (Fin.snoc xs x) u) Xs := by
   have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono zero_le_one)
   by_cases h0 : (∃ⁿ φ).IsSigma00
-  · have hφ0 : φ.IsSigma00 := by
-      rw [BoundedFormula.exN_def, BoundedFormula.isSigma00_not_iff,
-        BoundedFormula.isSigma00_allN_iff] at h0
-      obtain ⟨_, χ, heq, hχ⟩ := h0
-      rw [BoundedFormula.not_def, SecondOrder.BoundedFormula.imp.injEq] at heq
-      obtain ⟨hφeq, -⟩ := heq
-      exact (BoundedFormula.isSigma00_imp_iff.mp
-        (hφeq ▸ (BoundedFormula.isSigma00_ltFormula _ _).imp hχ)).1
+  · have hφ0 := BoundedFormula.isArithLevel_zero_iff.mp
+      (BoundedFormula.isArithLevel_of_exN (b := true) (k := 0) (.sigma00 h0))
     exact exists_witness_bound_of_isSigma00 hB hI φ hφ0 xs Xs b
   · obtain ⟨k, hk⟩ := exists_witness_bound_of_isSigma00 hB hI (∃ⁿ φ).boundExN
       (BoundedFormula.IsArithLevel.exN hφ).isSigma00_boundExN xs Xs b
@@ -555,7 +554,9 @@ theorem exists_representsFiniteSet_bounded_sigma01 (hB : M ⊨ basicAxioms) (hI 
       {i : N | L2.lt i b ∧ φ.Realize M (Fin.snoc xs i) Xs} := by
     ext i
     simp only [Set.mem_ofPred_eq, ψ, BareFormula.Realize, L2.realize_exLtN,
-      realize_betaEntryFormula hB hI0, Matrix.Fin.snoc_vecCons, Matrix.Fin.snoc_vecEmpty]
+      realize_betaEntryFormula hB hI0, FirstOrder.Language.Term.realize_var,
+      Function.comp_apply, Sum.elim_inr, Matrix.Fin.snoc_vecCons, Matrix.Fin.snoc_vecEmpty,
+      Matrix.cons_val]
     exact (hiff i).trans
       (and_congr_right fun _ => (BoundedFormula.realize_iff_exists_boundExN hB hI0).symm)
   exact ⟨c, heq ▸ hc⟩

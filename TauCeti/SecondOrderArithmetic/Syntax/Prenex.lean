@@ -82,32 +82,26 @@ private theorem isSigma00_baseOp (isAnd : Bool) {n s : ℕ} {φ ψ : BoundedForm
   · exact hφ.sup hψ
   · exact hφ.inf hψ
 
-private def wrapQ (isEx : Bool) {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s) :
-    BoundedFormula L2 α β n s :=
-  if isEx then ∃ⁿ φ else ∀ⁿ φ
-
-private theorem sizeOf_lt_sizeOf_wrapQ (isEx : Bool) {n s : ℕ}
-    (φ : BoundedFormula L2 α β (n + 1) s) :
-    sizeOf φ < sizeOf (wrapQ isEx φ) := by
-  cases isEx
-  · exact sizeOf_lt_sizeOf_allN φ
-  · exact sizeOf_lt_sizeOf_exN φ
-
 private theorem isArithLevel_wrapQ (isEx : Bool) (k : ℕ) {n s : ℕ}
     {φ : BoundedFormula L2 α β (n + 1) s} (h : φ.IsArithLevel isEx (k + 1)) :
     (wrapQ isEx φ).IsArithLevel isEx (k + 1) := by
-  cases isEx <;> [exact .allN h; exact .exN h]
+  cases isEx
+  · exact wrapQ_false φ ▸ .allN h
+  · exact wrapQ_true φ ▸ .exN h
 
 private theorem isArithLevel_of_wrapQ {b' : Bool} (isEx : Bool) {k n s : ℕ}
     {φ : BoundedFormula L2 α β (n + 1) s} (h : (wrapQ isEx φ).IsArithLevel b' k) :
     φ.IsArithLevel isEx k := by
-  cases isEx <;> [exact isArithLevel_of_allN h; exact isArithLevel_of_exN h]
+  cases isEx
+  · exact isArithLevel_of_allN (wrapQ_false φ ▸ h)
+  · exact isArithLevel_of_exN (wrapQ_true φ ▸ h)
 
 private theorem isArithLevel_not_of_ne_wrapQ (isEx : Bool) {k n s : ℕ}
     {φ : BoundedFormula L2 α β n s} (h : φ.IsArithLevel isEx (k + 1))
     (hne : ∀ ψ, φ ≠ wrapQ isEx ψ) : φ.IsArithLevel (!isEx) k := by
-  cases isEx <;>
-    [exact isArithLevel_true_of_not_allN h hne; exact isArithLevel_false_of_not_exN h hne]
+  cases isEx
+  · exact isArithLevel_true_of_not_allN h (by simpa using hne)
+  · exact isArithLevel_false_of_not_exN h (by simpa using hne)
 
 private def peelMatch {β₀ : Type*} (isEx : Bool) {n s : ℕ}
     (χ : BoundedFormula L2 α β n s)
@@ -161,7 +155,14 @@ private theorem peelMatch_wrapQ {β₀ : Type*} (isEx : Bool) {n s : ℕ}
     (f : (θ' : BoundedFormula L2 α β (n + 1) s) → sizeOf θ' < sizeOf (wrapQ isEx θ) → β₀)
     (base : β₀) :
     peelMatch isEx (wrapQ isEx θ) f base = f θ (sizeOf_lt_sizeOf_wrapQ isEx θ) := by
-  cases isEx <;> simp [peelMatch, wrapQ]
+  have aux : ∀ (χ : BoundedFormula L2 α β n s) (hχ : χ = wrapQ isEx θ)
+      (g : (θ' : BoundedFormula L2 α β (n + 1) s) → sizeOf θ' < sizeOf χ → β₀),
+      peelMatch isEx χ g base = g θ (hχ ▸ sizeOf_lt_sizeOf_wrapQ isEx θ) := by
+    intro χ hχ g
+    cases isEx
+    · rw [wrapQ_false] at hχ; subst hχ; rfl
+    · rw [wrapQ_true, exN_eq_imp_allN] at hχ; subst hχ; rfl
+  exact aux _ rfl f
 
 private theorem peelMatch_of_ne_wrapQ {β₀ : Type*} (isEx : Bool) {n s : ℕ}
     (χ : BoundedFormula L2 α β n s)
@@ -169,9 +170,9 @@ private theorem peelMatch_of_ne_wrapQ {β₀ : Type*} (isEx : Bool) {n s : ℕ}
     (hne : ∀ θ, χ ≠ wrapQ isEx θ) :
     peelMatch isEx χ f base = base := by
   cases isEx <;> simp [peelMatch] <;> split
-  · simp [wrapQ] at hne
+  · simp at hne
   · rfl
-  · simp [wrapQ, exN_eq_imp_allN] at hne
+  · simp [exN_eq_imp_allN] at hne
   · rfl
 
 private theorem peelRight_wrapQ (isEx : Bool) {s : ℕ}
@@ -221,7 +222,7 @@ private theorem realize_wrapQ {N : Type w} [L2.Structure N] {M : SecondOrder.Mod
     (wrapQ isEx φ).Realize M v xs V Xs ↔
       if isEx then ∃ x : N, φ.Realize M v (Fin.snoc xs x) V Xs
       else ∀ x : N, φ.Realize M v (Fin.snoc xs x) V Xs := by
-  cases isEx <;> simp [wrapQ]
+  cases isEx <;> simp
 
 private theorem opProp_quant_right {γ : Type*} [Nonempty γ] (isAnd isEx : Bool)
     (P : Prop) (Q : γ → Prop) :
@@ -234,25 +235,6 @@ private theorem opProp_quant_left {γ : Type*} [Nonempty γ] (isAnd isEx : Bool)
     opProp isAnd (if isEx then ∃ x, P x else ∀ x, P x) Q ↔
       if isEx then ∃ x, opProp isAnd (P x) Q else ∀ x, opProp isAnd (P x) Q := by
   cases isEx <;> [exact opProp_forall_left isAnd P Q; exact opProp_exists_left isAnd P Q]
-
-private theorem wrapQInduction (isEx : Bool) {s : ℕ}
-    {P : ∀ {n : ℕ}, BoundedFormula L2 α β n s → Prop}
-    (sigma00 : ∀ {n : ℕ} {φ : BoundedFormula L2 α β n s}, φ.IsSigma00 → P φ)
-    (wrap : ∀ {n : ℕ} {ψ : BoundedFormula L2 α β (n + 1) s},
-      ¬ (wrapQ isEx ψ).IsSigma00 → P ψ → P (wrapQ isEx ψ))
-    (other : ∀ {n : ℕ} {φ : BoundedFormula L2 α β n s},
-      ¬ φ.IsSigma00 → (∀ ψ, φ ≠ wrapQ isEx ψ) → P φ)
-    {n : ℕ} (φ : BoundedFormula L2 α β n s) : P φ := by
-  by_cases hsig : φ.IsSigma00
-  · exact sigma00 hsig
-  · by_cases hw : ∃ ψ, φ = wrapQ isEx ψ
-    · obtain ⟨ψ, hψ⟩ := hw
-      have hlt : sizeOf ψ < sizeOf φ := hψ ▸ sizeOf_lt_sizeOf_wrapQ isEx ψ
-      subst hψ
-      exact wrap hsig (wrapQInduction isEx sigma00 wrap other ψ)
-    · push Not at hw
-      exact other hsig hw
-termination_by sizeOf φ
 
 private theorem realize_peelRight {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
     (isAnd isEx : Bool) {s : ℕ}

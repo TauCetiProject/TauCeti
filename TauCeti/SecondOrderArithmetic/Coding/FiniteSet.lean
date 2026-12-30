@@ -495,6 +495,7 @@ theorem exists_representsFiniteSet (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kI
   have heq : {i : N | lt i k ∧ φ.Realize M (Fin.snoc Fin.elim0 i) ![X]} = (X : Set N) := by
     ext i
     simp only [φ, Set.mem_ofPred_eq, BareFormula.Realize, SecondOrder.BoundedFormula.realize_bdMem,
+      FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
       Fin.snoc_zero, Matrix.cons_val_zero]
     exact ⟨fun h => h.2, fun h => ⟨hk i h, h⟩⟩
   exact ⟨c, heq ▸ hc⟩
@@ -519,7 +520,8 @@ theorem existsUnique_codesFiniteSet_of_representsFiniteSet (hB : M ⊨ basicAxio
     simp only [ψ, BareFormula.Realize, realize_exLtN, SecondOrder.BoundedFormula.realize_inf,
       SecondOrder.BoundedFormula.realize_equal, realize_pairTerm, realize_allLtN,
       SecondOrder.BoundedFormula.realize_iff, realize_betaMemFormula hB hI0, realize_add,
-      realize_one, Matrix.Fin.snoc_vecCons, Matrix.Fin.snoc_vecEmpty, representsFiniteSet_def]
+      realize_one, FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
+      Matrix.Fin.snoc_vecCons, Matrix.Fin.snoc_vecEmpty, Matrix.cons_val, representsFiniteSet_def]
     constructor
     · rintro ⟨k, -, m, -, n, -, hc, hmem⟩
       refine ⟨k, m, n, hc, fun i => (hX i).trans ?_⟩

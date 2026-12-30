@@ -714,20 +714,16 @@ theorem realize_boundExN_mono (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigma0kInd 0
     {V : β → CodedSet M} {Xs : Fin s → CodedSet M} {u u' : N} (hu : L2.le u u') :
     (boundExN φ).Realize M v (Fin.snoc xs u) V Xs →
       (boundExN φ).Realize M v (Fin.snoc xs u') V Xs := by
-  by_cases hex : ∃ ψ, φ = ∃ⁿ ψ ∧ ¬ (∃ⁿ ψ).IsSigma00
-  · obtain ⟨ψ, hψ, h0⟩ := hex
-    have hlt : sizeOf ψ < sizeOf φ := hψ ▸ sizeOf_lt_sizeOf_exN ψ
-    subst hψ
-    intro hsat
-    rw [realize_boundExN_exN_of_not_isSigma00 h0] at hsat ⊢
-    obtain ⟨y, hy, hsat'⟩ := hsat
-    exact ⟨y, L2.lt_of_lt_of_le hB hI0 hy hu, realize_boundExN_mono hB hI0 hu hsat'⟩
-  · have hlift : boundExN φ = φ.liftN := by
-      by_cases h0 : φ.IsSigma00
-      · exact boundExN_of_isSigma00 h0
-      · exact boundExN_of_ne_exN fun ψ hψ => hex ⟨ψ, hψ, hψ ▸ h0⟩
-    simp [hlift]
-termination_by sizeOf φ
+  induction φ using wrapQInduction true with
+  | sigma00 h0 => simp [h0]
+  | wrap h0 ih =>
+    rw [wrapQ_true] at h0 ⊢
+    simp only [realize_boundExN_exN_of_not_isSigma00 h0]
+    rintro ⟨y, hy, hsat⟩
+    exact ⟨y, L2.lt_of_lt_of_le hB hI0 hy hu, ih hsat⟩
+  | other _ hne =>
+    rw [boundExN_of_ne_exN (by simpa using hne)]
+    simp
 
 /-- In any model of `basicAxioms` and `Σ⁰₀` induction, a formula `φ` holds iff its bounded
 truncation `boundExN φ` holds for some witness bound `u`. -/
@@ -735,28 +731,25 @@ theorem realize_iff_exists_boundExN (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigma0
     {φ : BoundedFormula L2 α β n s} {v : α → N} {xs : Fin n → N}
     {V : β → CodedSet M} {Xs : Fin s → CodedSet M} :
     φ.Realize M v xs V Xs ↔ ∃ u : N, (boundExN φ).Realize M v (Fin.snoc xs u) V Xs := by
-  by_cases hex : ∃ ψ, φ = ∃ⁿ ψ ∧ ¬ (∃ⁿ ψ).IsSigma00
-  · obtain ⟨ψ, hψ, h0⟩ := hex
-    have hlt : sizeOf ψ < sizeOf φ := hψ ▸ sizeOf_lt_sizeOf_exN ψ
-    subst hψ
+  have : Nonempty N := M.nonempty_carrier
+  induction φ using wrapQInduction true with
+  | sigma00 h0 => simp [h0]
+  | wrap h0 ih =>
+    rw [wrapQ_true] at h0 ⊢
     simp only [realize_exN, realize_boundExN_exN_of_not_isSigma00 h0]
     constructor
     · rintro ⟨y, hy⟩
-      obtain ⟨u₁, hu₁⟩ := (realize_iff_exists_boundExN hB hI0).mp hy
+      obtain ⟨u₁, hu₁⟩ := ih.mp hy
       let u := L2.add (L2.add y u₁) L2.one
       have hyu : L2.lt y u := (L2.lt_add_one_iff hB).mpr (L2.le_add_right hB hI0 y u₁)
       have hu₁u : L2.le u₁ u :=
         L2.le_trans hB hI0 (L2.le_add_left hB hI0 y u₁) (L2.le_of_lt (L2.lt_add_one hB _))
       exact ⟨u, y, hyu, realize_boundExN_mono hB hI0 hu₁u hu₁⟩
     · rintro ⟨u, y, -, hsat⟩
-      exact ⟨y, (realize_iff_exists_boundExN hB hI0).mpr ⟨u, hsat⟩⟩
-  · have hlift : boundExN φ = φ.liftN := by
-      by_cases h0 : φ.IsSigma00
-      · exact boundExN_of_isSigma00 h0
-      · exact boundExN_of_ne_exN fun ψ hψ => hex ⟨ψ, hψ, hψ ▸ h0⟩
-    rw [hlift]
+      exact ⟨y, ih.mpr ⟨u, hsat⟩⟩
+  | other _ hne =>
+    rw [boundExN_of_ne_exN (by simpa using hne)]
     simp only [realize_liftN, Fin.snoc_castSucc]
     exact ⟨fun h => ⟨L2.zero, h⟩, fun ⟨_, h⟩ => h⟩
-termination_by sizeOf φ
 
 end TauCeti.SecondOrder.BoundedFormula

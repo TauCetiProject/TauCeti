@@ -25,6 +25,8 @@ and negation duality for the language `L₂` of second-order arithmetic:
   (`isSigma = false`) of alternating unbounded number-quantifier blocks over a `Σ⁰₀` matrix.
 * `TauCeti.SecondOrder.BoundedFormula.pushNot`: negation-pushing syntactic duality between
   `IsSigma0 k` and `IsPi0 k` preserving `IsSigma00` and bounded quantifiers.
+* `TauCeti.SecondOrder.BoundedFormula.wrapQ` and `wrapQInduction`: polarity-indexed unbounded
+  number quantifier wrapper and well-founded peeling induction for leading non-`Σ⁰₀` quantifiers.
 * `TauCeti.SecondOrder.BoundedFormula.IsArithLevel.induction_sigma01`: induction principle for
   `Σ⁰₁` formulas into a `Σ⁰₀` base case and a non-`Σ⁰₀` existential-quantifier step.
 * `TauCeti.SecondOrder.BoundedFormula.boundExN`: single-witness bounded truncation of leading
@@ -627,6 +629,60 @@ theorem IsSetQF.pushNot {n s : ℕ} {φ : BoundedFormula L2 α β n s} (h : φ.I
 
 end Duality
 
+section WrapQ
+
+open TauCeti.SecondOrderArithmetic
+
+variable {α : Type u'} {β : Type v'}
+
+/-- Polarity-indexed unbounded number quantifier wrapper: `∃ⁿ φ` when `isEx = true` and `∀ⁿ φ`
+when `isEx = false`. -/
+def wrapQ (isEx : Bool) {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s) :
+    BoundedFormula L2 α β n s :=
+  if isEx then ∃ⁿ φ else ∀ⁿ φ
+
+/-- `wrapQ true` is existential number quantification `∃ⁿ`. -/
+@[simp] theorem wrapQ_true {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s) :
+    wrapQ true φ = ∃ⁿ φ := by
+  simp [wrapQ]
+
+/-- `wrapQ false` is universal number quantification `∀ⁿ`. -/
+@[simp] theorem wrapQ_false {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s) :
+    wrapQ false φ = ∀ⁿ φ := by
+  simp [wrapQ]
+
+/-- Wrapping a formula with `wrapQ` strictly increases its syntactic size. -/
+theorem sizeOf_lt_sizeOf_wrapQ (isEx : Bool) {n s : ℕ}
+    (φ : BoundedFormula L2 α β (n + 1) s) :
+    sizeOf φ < sizeOf (wrapQ isEx φ) := by
+  cases isEx
+  · exact sizeOf_lt_sizeOf_allN φ
+  · exact sizeOf_lt_sizeOf_exN φ
+
+/-- Induction principle peeling leading non-`Σ⁰₀` number quantifiers of polarity `isEx`
+(`∃ⁿ` for `isEx = true`, `∀ⁿ` for `isEx = false`), with base cases for `Σ⁰₀` formulas and
+non-`Σ⁰₀` formulas not headed by `wrapQ isEx`. -/
+theorem wrapQInduction (isEx : Bool) {s : ℕ}
+    {P : ∀ {n : ℕ}, BoundedFormula L2 α β n s → Prop}
+    (sigma00 : ∀ {n : ℕ} {φ : BoundedFormula L2 α β n s}, φ.IsSigma00 → P φ)
+    (wrap : ∀ {n : ℕ} {ψ : BoundedFormula L2 α β (n + 1) s},
+      ¬ (wrapQ isEx ψ).IsSigma00 → P ψ → P (wrapQ isEx ψ))
+    (other : ∀ {n : ℕ} {φ : BoundedFormula L2 α β n s},
+      ¬ φ.IsSigma00 → (∀ ψ, φ ≠ wrapQ isEx ψ) → P φ)
+    {n : ℕ} (φ : BoundedFormula L2 α β n s) : P φ := by
+  by_cases hsig : φ.IsSigma00
+  · exact sigma00 hsig
+  · by_cases hw : ∃ ψ, φ = wrapQ isEx ψ
+    · obtain ⟨ψ, hψ⟩ := hw
+      have hlt : sizeOf ψ < sizeOf φ := hψ ▸ sizeOf_lt_sizeOf_wrapQ isEx ψ
+      subst hψ
+      exact wrap hsig (wrapQInduction isEx sigma00 wrap other ψ)
+    · push Not at hw
+      exact other hsig hw
+termination_by sizeOf φ
+
+end WrapQ
+
 section BoundExN
 
 open TauCeti.SecondOrderArithmetic
@@ -704,7 +760,7 @@ theorem boundExN_of_ne_exN {n s : ℕ} {φ : BoundedFormula L2 α β n s}
 
 /-- Realizing `boundExN (∃ⁿ ψ)` at witness bound `u` when `∃ⁿ ψ` is not `Σ⁰₀` bounds the
 outermost witness by `u` and passes `u` to `boundExN ψ`. -/
-theorem realize_boundExN_exN_of_not_isSigma00 {N : Type w} [L2.Structure N]
+@[simp↓] theorem realize_boundExN_exN_of_not_isSigma00 {N : Type w} [L2.Structure N]
     {M : SecondOrder.Model N} {n s : ℕ} {ψ : BoundedFormula L2 α β (n + 1) s}
     (h : ¬ (∃ⁿ ψ).IsSigma00) {v : α → N} {xs : Fin n → N} {u : N}
     {V : β → CodedSet M} {Xs : Fin s → CodedSet M} :
