@@ -235,7 +235,7 @@ theorem mem_support_ofIdeal_twistModulus_iff [DecidableEq (HeightOneSpectrum (�
   rw [Modulus.mem_support_iff, Modulus.ofIdeal_finitePart, Ideal.dvd_iff_le]
   exact D.twistModulus_le_asIdeal_iff ξ hc w
 
-/-- At positive depth, the support consists of the auxiliary places and the twist places. -/
+/-- For `c ≠ 0`, the support consists of the auxiliary places and the twist places. -/
 theorem support_ofIdeal_twistModulus [DecidableEq (HeightOneSpectrum (𝓞 E))] {m : ℕ}
     (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) {c : ℕ} (hc : c ≠ 0) :
     (Modulus.ofIdeal (D.twistModulus ξ c) (D.twistModulus_ne_bot ξ c)).support =
