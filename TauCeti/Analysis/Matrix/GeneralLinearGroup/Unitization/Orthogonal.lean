@@ -78,18 +78,20 @@ theorem map_eq_of_eq_mul_mul {φ ψ : A →⋆ₙₐ[ℂ] B} {s s' : B} (hψ : �
   rw [coe_map_of_mk_eq ψ hx, coe_map_of_mk_eq φ hx, ← AlgebraicK1.toStableComponentGroup_mk,
     ← AlgebraicK1.toStableComponentGroup_mk, ← AlgebraicK1.mkOfFintype_fin]
   -- `u = 1 + x` with `x` over `A`, and `1 + s φ(x) s'` has the class of `1 + s' s φ(x)`.
-  have hfst (i j : Fin n) : (u i j).fst = (1 : Matrix (Fin n) (Fin n) ℂ) i j := by
-    simpa using congr_fun₂ (mem_unitizationGLFstOne_iff.1 hu) i j
-  have key (θ : A →⋆ₙₐ[ℂ] B) (i j : Fin n) : Unitization.starMap θ (u i j) =
-      (1 : Matrix (Fin n) (Fin n) (Unitization ℂ B)) i j + (θ (u i j).snd : Unitization ℂ B) := by
-    refine Unitization.ext ?_ ?_ <;> rcases eq_or_ne i j with rfl | h <;> simp [*]
+  have key (θ : A →⋆ₙₐ[ℂ] B) :
+      (u : Matrix (Fin n) (Fin n) (Unitization ℂ A)).map (Unitization.starMap θ) =
+        1 + (((u : Matrix (Fin n) (Fin n) (Unitization ℂ A)).map fun x ↦ x.snd).map θ).map (↑) := by
+    rw [← map_starMap_one_add_map_inr,
+      one_add_map_inr_map_snd (map_fst_eq_one_of_mem_unitizationGLFstOne hu)]
   refine congrArg _ (AlgebraicK1.mkOfFintype_eq_mkOfFintype_of_coe_eq_one_add_mul
     (a := Matrix.of fun i j ↦ ((s * φ (u i j).snd : B) : Unitization ℂ B))
     (b := diagonal fun _ ↦ (s' : Unitization ℂ B)) ?_ ?_)
-  · ext1 i j
-    simp [key, hψ]
-  · ext1 i j
-    simp [key, ← Unitization.inr_mul, hs]
+  · refine (key ψ).trans (congrArg _ ?_)
+    ext1 i j
+    simp [hψ]
+  · refine (key φ).trans (congrArg _ ?_)
+    ext1 i j
+    simp [← Unitization.inr_mul, hs]
 
 /-- **`K₁` of a sum along a pair of isometries.** If the isometries `s 0`, `s 1` of a unital algebra
 have orthogonal ranges, then `a ↦ s 0 * τ 0 a * (s 0)⋆ + s 1 * τ 1 a * (s 1)⋆` induces on `K₁` the

@@ -26,9 +26,12 @@ group: a class is invertible exactly when some sum with a representative splits.
 ## Main declarations
 
 * `TauCeti.BusbyClass A J`: the commutative semigroup of strong equivalence classes, with
-  `TauCeti.BusbyClass.mk_add_mk` and `TauCeti.BusbyClass.splitSubsemigroup`.
+  `TauCeti.BusbyClass.lift`, `TauCeti.BusbyClass.mk_add_mk` and
+  `TauCeti.BusbyClass.splitSubsemigroup`.
 * `TauCeti.CStarExt A J`: the monoid of stable classes, with the class `TauCeti.CStarExt.mk τ` of a
   Busby invariant and the class `TauCeti.CStarExt.ofExtension` of an extension.
+* `TauCeti.CStarExt.ofBusbyClass`: the quotient homomorphism `BusbyClass A J → CStarExt A J`, with
+  `TauCeti.CStarExt.ofBusbyClass_eq_ofBusbyClass_iff`.
 * `TauCeti.CStarExt.mk_eq_mk_iff`, `TauCeti.CStarExt.mk_eq_zero_iff`,
   `TauCeti.CStarExt.isAddUnit_mk_iff`: equality, vanishing and invertibility of classes in terms of
   Busby invariants.
@@ -81,6 +84,18 @@ theorem ind {p : BusbyClass A J → Prop} (mk : ∀ τ, p (mk τ)) (x : BusbyCla
 /-- Two Busby invariants have the same class exactly when they are strongly equivalent. -/
 theorem mk_eq_mk_iff : mk τ = mk σ ↔ BusbyStronglyEquivalent τ σ :=
   Quotient.eq
+
+/-- The function on strong equivalence classes defined by a function `F` on Busby invariants which
+is constant on strong equivalence classes. -/
+def lift {β : Sort*} (F : (A →⋆ₙₐ[ℂ] CoronaAlgebra J) → β)
+    (hF : ∀ τ σ, BusbyStronglyEquivalent τ σ → F τ = F σ) : BusbyClass A J → β :=
+  Quotient.lift F hF
+
+@[simp]
+theorem lift_mk {β : Sort*} (F : (A →⋆ₙₐ[ℂ] CoronaAlgebra J) → β)
+    (hF : ∀ τ σ, BusbyStronglyEquivalent τ σ → F τ = F σ) (τ : A →⋆ₙₐ[ℂ] CoronaAlgebra J) :
+    lift F hF (mk τ) = F τ :=
+  (rfl)
 
 section Add
 
@@ -175,14 +190,29 @@ zero is the class of the split Busby invariants. -/
 
 variable {A A' A'' J} {τ σ : A →⋆ₙₐ[ℂ] CoronaAlgebra J}
 
-/-- The class of a strong equivalence class in the Ext monoid. -/
-private def ofClass : BusbyClass A J →ₙ+ CStarExt A J where
+/-- The quotient homomorphism from strong equivalence classes to the Ext monoid. -/
+def ofBusbyClass : BusbyClass A J →ₙ+ CStarExt A J where
   toFun x := (x : (BusbyClass.splitSubsemigroup A J).quotientAddCon.Quotient)
   map_add' _ _ := rfl
 
 /-- The class in the Ext monoid of a Busby invariant. -/
 def mk (τ : A →⋆ₙₐ[ℂ] CoronaAlgebra J) : CStarExt A J :=
-  ofClass (.mk τ)
+  ofBusbyClass (.mk τ)
+
+@[simp]
+theorem ofBusbyClass_mk (τ : A →⋆ₙₐ[ℂ] CoronaAlgebra J) : ofBusbyClass (.mk τ) = mk τ :=
+  (rfl)
+
+theorem ofBusbyClass_surjective :
+    Function.Surjective (ofBusbyClass : BusbyClass A J → CStarExt A J) :=
+  fun x ↦ AddCon.induction_on x fun x ↦ ⟨x, rfl⟩
+
+/-- The Ext monoid is the quotient by the split classes: two strong equivalence classes have the
+same image if and only if they become equal after adding a split class to each. -/
+theorem ofBusbyClass_eq_ofBusbyClass_iff {x y : BusbyClass A J} :
+    ofBusbyClass x = ofBusbyClass y ↔ ∃ a ∈ BusbyClass.splitSubsemigroup A J,
+      ∃ b ∈ BusbyClass.splitSubsemigroup A J, x + a = y + b :=
+  (AddCon.eq _).trans AddSubsemigroup.quotientAddCon_rel_iff
 
 /-- The class in the Ext monoid of an extension `0 → J → E → A → 0`, that is of its Busby
 invariant. -/
@@ -198,8 +228,7 @@ theorem ofExtension_eq_mk {E : Type*} [NonUnitalCStarAlgebra E] {ι : J →⋆�
   (rfl)
 
 theorem mk_surjective : Function.Surjective (mk : (A →⋆ₙₐ[ℂ] CoronaAlgebra J) → CStarExt A J) :=
-  fun x ↦ AddCon.induction_on x fun x ↦ let ⟨τ, h⟩ := BusbyClass.mk_surjective x
-    ⟨τ, congrArg ofClass h⟩
+  ofBusbyClass_surjective.comp BusbyClass.mk_surjective
 
 @[elab_as_elim, induction_eliminator]
 theorem ind {p : CStarExt A J → Prop} (mk : ∀ τ, p (mk τ)) (x : CStarExt A J) : p x :=
@@ -209,7 +238,7 @@ theorem ind {p : CStarExt A J → Prop} (mk : ∀ τ, p (mk τ)) (x : CStarExt A
 /-- Strongly equivalent Busby invariants have the same class in the Ext monoid. -/
 theorem _root_.TauCeti.BusbyStronglyEquivalent.cstarExt_mk_eq (h : BusbyStronglyEquivalent τ σ) :
     mk τ = mk σ :=
-  congrArg ofClass (BusbyClass.mk_eq_mk_iff.2 h)
+  congrArg ofBusbyClass (BusbyClass.mk_eq_mk_iff.2 h)
 
 /-- Split Busby invariants have class zero. -/
 theorem _root_.TauCeti.BusbySplit.cstarExt_mk_eq_zero (hτ : BusbySplit τ) : mk τ = 0 := by
@@ -225,7 +254,7 @@ theorem mk_zero : mk (0 : A →⋆ₙₐ[ℂ] CoronaAlgebra J) = 0 :=
 
 private theorem mk_add_mk_of_isCuntzFamily {s : Fin 2 → 𝓜(ℂ, J)} (hs : IsCuntzFamily s)
     (τ σ : A →⋆ₙₐ[ℂ] CoronaAlgebra J) : mk τ + mk σ = mk (hs.busbySum ![τ, σ]) :=
-  (map_add ofClass _ _).symm.trans (congrArg ofClass (BusbyClass.mk_add_mk hs τ σ))
+  (map_add ofBusbyClass _ _).symm.trans (congrArg ofBusbyClass (BusbyClass.mk_add_mk hs τ σ))
 
 /-- Conjugation by an isometry does not change the class. -/
 private theorem mk_busbySum_singleton {v : 𝓜(ℂ, J)}
@@ -287,7 +316,7 @@ theorem mk_eq_mk_iff {s : Fin 2 → 𝓜(ℂ, J)} (hs : IsOrthogonalIsometryFami
   constructor
   · intro h
     obtain ⟨t, ht⟩ := exists_isCuntzFamily_fin_two 𝓜(ℂ, J)
-    have h := AddSubsemigroup.quotientAddCon_rel_iff.1 ((AddCon.eq _).1 h)
+    have h := ofBusbyClass_eq_ofBusbyClass_iff.1 h
     simp only [BusbyClass.mk_surjective.exists, BusbyClass.mk_mem_splitSubsemigroup_iff,
       BusbyClass.mk_add_mk ht, BusbyClass.mk_eq_mk_iff] at h
     obtain ⟨ρ, hρ, ρ', hρ', h⟩ := h
@@ -343,19 +372,16 @@ def lift {M : Type*} [AddCommMonoid M] (F : (A →⋆ₙₐ[ℂ] CoronaAlgebra J
     (hadd : ∀ (s : Fin 2 → 𝓜(ℂ, J)) (hs : IsCuntzFamily s) (τ σ : A →⋆ₙₐ[ℂ] CoronaAlgebra J),
       F (hs.busbySum ![τ, σ]) = F τ + F σ)
     (hsplit : ∀ τ, BusbySplit τ → F τ = 0) : CStarExt A J →+ M :=
-  -- The induced map on strong equivalence classes; its value on `BusbyClass.mk τ` is `F τ` by the
-  -- computation rule of `Quotient.lift`.
   let f : BusbyClass A J →ₙ+ M :=
-    { toFun := Quotient.lift F hF
+    { toFun := BusbyClass.lift F hF
       map_add' x y := by
         obtain ⟨s, hs⟩ := exists_isCuntzFamily_fin_two 𝓜(ℂ, J)
         induction x with | mk τ
         induction y with | mk σ
-        rw [BusbyClass.mk_add_mk hs]
-        exact hadd s hs τ σ }
+        simpa only [BusbyClass.mk_add_mk hs, BusbyClass.lift_mk] using hadd s hs τ σ }
   (BusbyClass.splitSubsemigroup A J).quotientAddConLift f <| by
     rintro _ ⟨τ, hτ, rfl⟩
-    exact hsplit τ hτ
+    exact (BusbyClass.lift_mk F hF τ).trans (hsplit τ hτ)
 
 @[simp]
 theorem lift_mk {M : Type*} [AddCommMonoid M] (F : (A →⋆ₙₐ[ℂ] CoronaAlgebra J) → M)
@@ -364,7 +390,7 @@ theorem lift_mk {M : Type*} [AddCommMonoid M] (F : (A →⋆ₙₐ[ℂ] CoronaAl
       F (hs.busbySum ![τ, σ]) = F τ + F σ)
     (hsplit : ∀ τ, BusbySplit τ → F τ = 0) (τ : A →⋆ₙₐ[ℂ] CoronaAlgebra J) :
     lift F hF hadd hsplit (mk τ) = F τ :=
-  AddSubsemigroup.quotientAddConLift_coe _ _ (BusbyClass.mk τ)
+  (AddSubsemigroup.quotientAddConLift_coe _ _ (BusbyClass.mk τ)).trans (BusbyClass.lift_mk F hF τ)
 
 /-- Homomorphisms on the Ext monoid that agree on the classes of Busby invariants are equal. -/
 @[ext]

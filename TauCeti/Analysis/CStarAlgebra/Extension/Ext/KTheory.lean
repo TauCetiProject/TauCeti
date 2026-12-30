@@ -22,6 +22,7 @@ equivalence class. So it defines a homomorphism from `CStarExt A J` to `Hom(K₁
 * `TauCeti.CStarExt.indexHom`: the homomorphism `CStarExt A J →+ (K₁(A) →+ K₀(J))`.
 * `TauCeti.CStarExt.indexHom_ofExtension`: its value on the class of an extension is the index map
   of the extension.
+* `TauCeti.CStarExt.indexHom_comap`: its naturality in `A`.
 * `TauCeti.CStarExt.ofExtension_ne_zero`: an extension with nonzero index map has a nonzero class.
 * `TauCeti.BusbyWeaklyEquivalent.unitizationKOne_map_eq`: weakly equivalent Busby invariants induce
   the same map on `K₁`.
@@ -102,6 +103,18 @@ theorem indexHom_ofExtension {E : Type*} [NonUnitalCStarAlgebra E] {ι : J →�
     (β := ι.idealToMultiplier hι hex.mul_apply_mem_range) (by simp)
     (ι.busbyInvariant_comp π hι hπ hex).symm).trans ?_
   rw [UnitizationKZero.map_id, AddMonoidHom.id_comp]
+
+/-- **Naturality of the index homomorphism**: the index map of the pullback of an extension along
+`f : A' → A` is the composite of the index map of the extension with `K₁(f)`. -/
+@[simp]
+theorem indexHom_comap {A' : Type*} [NonUnitalCStarAlgebra A'] (f : A' →⋆ₙₐ[ℂ] A)
+    (x : CStarExt A J) :
+    indexHom A' J (comap f x) =
+      (indexHom A J x).comp (MonoidHom.toAdditive (UnitizationKOne.map f)) := by
+  induction x with | mk τ
+  rw [comap_mk, indexHom_mk, indexHom_mk, UnitizationKOne.map_comp]
+  ext x
+  simp
 
 /-- An extension with nonzero index map has a nonzero class. -/
 theorem ofExtension_ne_zero {E : Type*} [NonUnitalCStarAlgebra E] {ι : J →⋆ₙₐ[ℂ] E}

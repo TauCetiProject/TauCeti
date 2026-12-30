@@ -147,6 +147,13 @@ theorem trans (h : BusbyWeaklyEquivalent τ σ) (h' : BusbyWeaklyEquivalent σ �
     BusbyWeaklyEquivalent τ ρ :=
   equivalence_busbyWeaklyEquivalent.trans h h'
 
+/-- Weak equivalence is preserved by restriction along star homomorphisms, that is by pullbacks of
+extensions. -/
+theorem comp {A' : Type*} [NonUnitalCStarAlgebra A'] (h : BusbyWeaklyEquivalent τ σ)
+    (f : A' →⋆ₙₐ[ℂ] A) : BusbyWeaklyEquivalent (τ.comp f) (σ.comp f) :=
+  let ⟨u, hu⟩ := h
+  ⟨u, fun a ↦ hu (f a)⟩
+
 /-- Weak equivalence preserves unitality. -/
 theorem map_one_iff {A : Type*} [CStarAlgebra A] {τ σ : A →⋆ₙₐ[ℂ] CoronaAlgebra J}
     (h : BusbyWeaklyEquivalent τ σ) : τ 1 = 1 ↔ σ 1 = 1 := by
