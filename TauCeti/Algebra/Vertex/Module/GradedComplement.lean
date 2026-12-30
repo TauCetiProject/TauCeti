@@ -66,11 +66,15 @@ def Hom.levelDiagonal
           LinearMap.add_apply] at ia ib ⊢
         rw [ia, ib]
     | mem w a ha =>
+        have hmode : LinearMap.IsHomogeneous ((B.field a)[[n]]) G.piece G.piece
+            (w - n - 1) := by
+          simpa only [G, InternalGrading.ofDecomposition_piece] using
+            (shift w a ha).isHomogeneous n
         simpa only [Module.End.smul_def] using
           G.homogeneousPart_apply_smul G f.toLinearMap 0 (w - n - 1) ((B.field a)[[n]])
             (fun y ↦ f.map_ncoeff_field_apply a n y)
-            (fun _ _ hy ↦ ((shift w a ha).isHomogeneous n).map_mem hy)
-            (fun _ _ hy ↦ ((shift w a ha).isHomogeneous n).map_mem hy) x
+            (fun _ _ hy ↦ by simpa only [Module.End.smul_def] using hmode.map_mem hy)
+            (fun _ _ hy ↦ by simpa only [Module.End.smul_def] using hmode.map_mem hy) x
 
 /-- The bundled diagonal uses the canonical degree-zero homogeneous part. -/
 @[simp]
