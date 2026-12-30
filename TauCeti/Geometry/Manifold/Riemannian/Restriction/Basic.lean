@@ -36,7 +36,7 @@ pullback along the inclusion, whose differential is invertible also at the bound
 * `TauCeti.Manifold.tangentSpaceOpenLinearIsometryEquiv`: for the inherited metric, the
   identification of the tangent spaces of an open submanifold and of the ambient manifold is a
   linear isometric equivalence. For an open subset of an inner product space it is the identity on
-  vectors (`TauCeti.Manifold.tangentSpaceOpen_trans_fromTangentSpaceₗᵢ_apply`).
+  vectors (`TauCeti.Manifold.tangentSpaceOpenLinearIsometryEquiv_trans_fromTangentSpaceₗᵢ_apply`).
 * `TauCeti.Manifold.instRiemannianBundleOpen`,
   `TauCeti.Manifold.instIsContinuousRiemannianBundleOpen`, and
   `TauCeti.Manifold.instIsContMDiffRiemannianBundleOpen`: the corresponding scoped instances.
@@ -395,8 +395,9 @@ theorem toLinearEquiv_tangentSpaceOpenLinearIsometryEquiv
 /-- For an open subset `U` of a real inner product space `F`, the identification of `T_x U` with
 `T_x F`, followed by that of `T_x F` with `F`, does not change a vector. Not `@[simp]`: simp first
 rewrites the left side by `LinearIsometryEquiv.trans_apply`. -/
-theorem tangentSpaceOpen_trans_fromTangentSpaceₗᵢ_apply {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] {U : Opens F} (x : U) (v : TangentSpace 𝓘(ℝ, F) x) :
+theorem tangentSpaceOpenLinearIsometryEquiv_trans_fromTangentSpaceₗᵢ_apply {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] {U : Opens F} (x : U)
+    (v : TangentSpace 𝓘(ℝ, F) x) :
     letI := instRiemannianBundleOpen (I := 𝓘(ℝ, F)) U
     ((tangentSpaceOpenLinearIsometryEquiv (I := 𝓘(ℝ, F)) U x).trans
       (fromTangentSpaceₗᵢ (x : F))) v = (v : F) :=

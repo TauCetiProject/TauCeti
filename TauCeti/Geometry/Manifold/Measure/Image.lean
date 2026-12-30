@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
-import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import TauCeti.Geometry.Manifold.ExtChartAt.Euclidean.Cover
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Comp
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Function.Jacobian.Decomposition
 
@@ -32,27 +32,18 @@ open scoped Manifold
 
 namespace TauCeti.Manifold
 
-/-- **A differentiable map in charts.** Let `f : N → M` have the differential `f'` within `A` at the
-point `a.symm u`, where `a` is a chart of `N` and `e` a chart of `M` around the image of this point,
-both with values in normed spaces. Then the derivative of `e ∘ f ∘ a.symm` at `u`, within the points
-over `A` where the composite is defined, is the composite of the differentials. -/
-theorem hasFDerivWithinAt_comp_charts {E V F W : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [NormedAddCommGroup W] [NormedSpace ℝ W] {H : Type*} [TopologicalSpace H]
-    {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-    {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
-    {N : Type*} [TopologicalSpace N] [ChartedSpace G N] {f : N → M} {A : Set N}
-    {a : OpenPartialHomeomorph N W} {e : OpenPartialHomeomorph M V}
-    (ha : a.MDifferentiable J 𝓘(ℝ, W)) (he : e.MDifferentiable I 𝓘(ℝ, V)) {u : W}
-    {f' : TangentSpace J (a.symm u) →L[ℝ] TangentSpace I (f (a.symm u))}
-    (hu : u ∈ a.symm ⁻¹' (f ⁻¹' e.source ∩ A) ∩ a.target)
-    (hf : HasMFDerivWithinAt J I f A (a.symm u) f') :
-    HasFDerivWithinAt (e ∘ f ∘ a.symm)
-      ((mfderiv I 𝓘(ℝ, V) e (f (a.symm u))).comp (f'.comp (mfderiv 𝓘(ℝ, W) J a.symm u)))
-      (a.symm ⁻¹' (f ⁻¹' e.source ∩ A) ∩ a.target) u :=
-  ((he.mdifferentiableAt hu.1.1).hasMFDerivAt.comp_hasMFDerivWithinAt u (hf.comp u
-    (ha.mdifferentiableAt_symm hu.2).hasMFDerivAt.hasMFDerivWithinAt
-      (inter_subset_left.trans (preimage_mono inter_subset_right)))).hasFDerivWithinAt
+/-- Let `f : N → M` be continuous on a measurable set `A`, let `a` be a chart of `N` and `e` a chart
+of `M`. The set of the points of the target of `a` over `A` where `e ∘ f ∘ a.symm` is defined is
+measurable. -/
+theorem measurableSet_preimage_charts_inter {W V N M : Type*} [TopologicalSpace W]
+    [MeasurableSpace W] [OpensMeasurableSpace W] [TopologicalSpace V] [TopologicalSpace N]
+    [MeasurableSpace N] [BorelSpace N] [TopologicalSpace M] {f : N → M} {A : Set N}
+    (hA : MeasurableSet A) (hf : ContinuousOn f A) (a : OpenPartialHomeomorph N W)
+    (e : OpenPartialHomeomorph M V) :
+    MeasurableSet (a.symm ⁻¹' (f ⁻¹' e.source ∩ A) ∩ a.target) := by
+  borelize M
+  exact a.continuousOn_symm.measurableSet_preimage_inter a.open_target.measurableSet
+    (hf.measurableSet_preimage_inter hA e.open_source.measurableSet)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -95,13 +86,10 @@ theorem exists_image_eq_iUnion_symm_image [MeasurableSpace N] [BorelSpace N]
   have hfc : ContinuousOn f A := fun y hy ↦ (hf y hy).continuousWithinAt
   refine ⟨s, t, e, fun i j ↦ (a i).symm ⁻¹' (f ⁻¹' (e j).source ∩ A) ∩ (a i).target,
     fun i j ↦ e j ∘ f ∘ (a i).symm, fun i j u ↦ (mfderiv I _ (e j) (f ((a i).symm u))).comp
-      ((f' ((a i).symm u)).comp (mfderiv _ J (a i).symm u)), hs, ht, he', fun hA i j ↦ ?_,
+      ((f' ((a i).symm u)).comp (mfderiv _ J (a i).symm u)), hs, ht, he',
+    fun hA i j ↦ measurableSet_preimage_charts_inter hA hfc (a i) (e j),
     fun i j ↦ ?_, fun i j u hu ↦ hasFDerivWithinAt_comp_charts (hda i) (hde j) hu (hf _ hu.1.2),
-    fun hi i j u hu ↦ ((hde j).mfderiv_injective hu.1.1).comp
-      ((hi _ hu.1.2).comp ((hda i).symm.mfderiv_injective hu.2)), ?_⟩
-  · borelize M
-    exact (a i).continuousOn_symm.measurableSet_preimage_inter (a i).open_target.measurableSet
-      (hfc.measurableSet_preimage_inter hA (e j).open_source.measurableSet)
+    fun hi i j u hu ↦ injective_mfderiv_comp_charts (hda i) (hde j) hu (hi _ hu.1.2), ?_⟩
   · rintro _ ⟨u, hu, rfl⟩
     exact (e j).map_source hu.1.1
   · refine Subset.antisymm ?_ (iUnion₂_subset fun i j ↦ ?_)

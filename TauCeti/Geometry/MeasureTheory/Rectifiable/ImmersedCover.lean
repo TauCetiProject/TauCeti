@@ -48,16 +48,12 @@ theorem CountablyRectifiable.exists_immersed_cover (hS : CountablyRectifiable k 
       (∀ n, f n '' U n ⊆ S) ∧ μHE[k] (S \ ⋃ n, f n '' U n) = 0 := by
   obtain ⟨B, f, K, L, hB, -, hf, -, hsub, hcov⟩ :=
     hS.exists_disjoint_measurable_bilipschitz_cover hSm
-  have : IsLocallyFiniteMeasure ((μHE[k] : Measure V).restrict ∅) := by
-    rw [Measure.restrict_empty]
-    infer_instance
   -- Remove from `B n` a null set containing the points where `f n` is not an immersion.
   let N (n : ℕ) : Set (EuclideanSpace ℝ (Fin k)) := toMeasurable volume
     {u | ¬(u ∈ B n → DifferentiableAt ℝ (f n) u ∧ Injective (fderiv ℝ (f n) u))}
   have hN (n : ℕ) : volume (N n) = 0 := by
     rw [measure_toMeasurable, ← ae_iff]
-    exact (ae_regular_and_density_on_patch (E := ∅) (by simp) (hB n) (hf n).1 (hf n).2).mono
-      fun u hu huB ↦ ⟨(hu huB).1, (hu huB).2.1⟩
+    exact ae_differentiableAt_and_injective_fderiv_on_patch (hf n).1 (hf n).2
   have hNi (n : ℕ) : μHE[k] (f n '' N n) = 0 := by
     refine hasLusinN_def.1 (LocallyLipschitzOn.hasLusinN_euclideanHausdorffMeasure
       (s := univ) (hf n).1.locallyLipschitz.locallyLipschitzOn k) _ (subset_univ _) ?_

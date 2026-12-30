@@ -100,7 +100,7 @@ def opensHomeomorph [CompleteSpace E] (W : Opens E) (k : ℕ) :
     (Manifold.mem_trivializationAt_opens_model_space_baseSet (𝕜 := ℝ))
     fun x₀ x v ↦ (Manifold.trivializationAt_opens_model_space_symmL x₀ x v).trans
       ((LinearIsometryEquiv.eq_symm_apply _).2
-        (Manifold.tangentSpaceOpen_trans_fromTangentSpaceₗᵢ_apply x v))
+        (Manifold.tangentSpaceOpenLinearIsometryEquiv_trans_fromTangentSpaceₗᵢ_apply x v))
 
 /-- The point of `W` of a pair of `G_k(TW)`. -/
 @[simp]
@@ -117,10 +117,10 @@ theorem coe_opensHomeomorph_apply_snd [CompleteSpace E]
   refine (coe_homeomorphProd_apply_snd ..).trans ?_
   ext v
   rw [LinearIsometryEquiv.conjStarAlgEquiv_apply_apply,
-    Manifold.tangentSpaceOpen_trans_fromTangentSpaceₗᵢ_apply]
+    Manifold.tangentSpaceOpenLinearIsometryEquiv_trans_fromTangentSpaceₗᵢ_apply]
   exact congrArg (p.val.snd : E →L[ℝ] E)
     ((LinearIsometryEquiv.symm_apply_eq _).2
-      (Manifold.tangentSpaceOpen_trans_fromTangentSpaceₗᵢ_apply _ v).symm)
+      (Manifold.tangentSpaceOpenLinearIsometryEquiv_trans_fromTangentSpaceₗᵢ_apply _ v).symm)
 
 /-- The base point of the point of `G_k(TW)` of a pair `(x, P)` is `x`. -/
 @[simp]

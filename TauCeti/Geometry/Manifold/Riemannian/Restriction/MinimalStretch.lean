@@ -43,7 +43,7 @@ theorem Manifold.minimalStretch_tangentSpace_open_vectorSpace {F : Type*} [Norme
     (tangentSpaceOpenLinearIsometryEquiv Ω x).trans (fromTangentSpaceₗᵢ (x : E))
   let eF : TangentSpace 𝓘(ℝ, F) y ≃ₗᵢ[ℝ] F := fromTangentSpaceₗᵢ y
   -- Both isometries are the identity on vectors, so `eF ∘ A` and `A ∘ eE` are the same map.
-  have hE : ∀ v, eE v = v := tangentSpaceOpen_trans_fromTangentSpaceₗᵢ_apply x
+  have hE : ∀ v, eE v = v := tangentSpaceOpenLinearIsometryEquiv_trans_fromTangentSpaceₗᵢ_apply x
   have hF (v : TangentSpace 𝓘(ℝ, F) y) : eF v = v := fromTangentSpaceₗᵢ_apply y v
   have h : (eF : TangentSpace 𝓘(ℝ, F) y →ₗ[ℝ] F) ∘ₗ A =
       A ∘ₗ (eE : TangentSpace 𝓘(ℝ, E) x →ₗ[ℝ] E) :=

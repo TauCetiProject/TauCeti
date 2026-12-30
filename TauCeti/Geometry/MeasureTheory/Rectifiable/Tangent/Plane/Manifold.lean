@@ -11,6 +11,7 @@ public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Field
 import TauCeti.Geometry.Manifold.ExtChartAt.Euclidean.Cover
 import TauCeti.Geometry.Manifold.Measure.Image
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Comp
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.MeasureTheory.Rectifiable.ImmersedCover
@@ -411,11 +412,9 @@ theorem IsTangentPlaneField.ae_eq_range_mfderiv (hT : IsTangentPlaneField I (fin
     ((countablyRectifiable_image_of_hasMFDerivWithinAt rfl hf).mono
       (inter_subset_left (t := (e j).source))) inter_subset_right
       fun x hx ↦ hTe j x hx.2).1 (hT.mono (inter_subset_left.trans hS))).ae_eq_range_fderiv
-    ((a i).continuousOn_symm.measurableSet_preimage_inter (a i).open_target.measurableSet
-      (hfc.measurableSet_preimage_inter hA (e j).open_source.measurableSet))
+    (measurableSet_preimage_charts_inter hA hfc (a i) (e j))
     (fun u hu ↦ hasFDerivWithinAt_comp_charts (hda i) (hde j) hu (hf _ hu.1.2))
-    (fun u hu ↦ ((hde j).mfderiv_injective hu.1.1).comp
-      ((hi _ hu.1.2).comp ((hda i).symm.mfderiv_injective hu.2))) (by
+    (fun u hu ↦ injective_mfderiv_comp_charts (hda i) (hde j) hu (hi _ hu.1.2)) (by
     rintro _ ⟨u, hu, rfl⟩
     exact mem_image_of_mem _ ⟨mem_image_of_mem f hu.1.2, hu.1.1⟩)
   have hae' (i j) := (((he' j).locallyLipschitzOn_of_isOpen

@@ -16,8 +16,9 @@ A Euclidean space `E` is a Riemannian manifold all of whose tangent spaces are `
 its Grassmann bundle is a pair of a point of `E` and a `k`-plane of `E`. This is the homeomorphism
 `TauCeti.grassmannBundle.vectorSpaceHomeomorph : G_k(TE) ≃ₜ E × G(E, k)`.
 
-It carries the part of `TauCeti.grassmannBundle.rectifiableVarifold`, the varifold `v(S, θ)` on the
-manifold `E`, over an open set `W` to the varifold `Euclidean.rectifiableVarifold k W S θ` on `W`
+Let `S ⊆ E` be countably `k`-rectifiable and `μHE[k]`-null-measurable. The homeomorphism carries the
+part of `TauCeti.grassmannBundle.rectifiableVarifold`, the varifold `v(S, θ)` on the manifold `E`,
+over an open set `W` to the varifold `Euclidean.rectifiableVarifold k W S θ` on `W`
 (`TauCeti.grassmannBundle.map_vectorSpaceHomeomorph_restrict_rectifiableVarifold`). So the
 predicates `IsRectifiable` and `IsIntegerRectifiable` for varifolds on a Riemannian manifold agree
 with the Euclidean ones (`TauCeti.grassmannBundle.isRectifiable_map_symm_iff` and
@@ -40,9 +41,10 @@ namespace TauCeti.grassmannBundle
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {k : ℕ} {W : Opens E} {S : Set E} {θ : E → ℝ≥0∞}
 
-/-- **Agreement with the Euclidean varifold.** Under the identification of `G_k(TE)` with
-`E × G(E, k)`, the part over an open set `W` of the varifold `v(S, θ)` on the Riemannian manifold
-`E` is the varifold `v(S, θ)` on `W`. -/
+/-- **Agreement with the Euclidean varifold.** Let `S ⊆ E` be countably `k`-rectifiable and
+`μHE[k]`-null-measurable. Under the identification of `G_k(TE)` with `E × G(E, k)`, the part over an
+open set `W` of the varifold `v(S, θ)` on the Riemannian manifold `E` is the varifold `v(S, θ)` on
+`W`. -/
 theorem map_vectorSpaceHomeomorph_restrict_rectifiableVarifold (hS : CountablyRectifiable k S)
     (hSm : NullMeasurableSet S μHE[k]) :
     ((rectifiableVarifold 𝓘(ℝ, E) k S θ).restrict (proj ⁻¹' W)).map (vectorSpaceHomeomorph E k) =
