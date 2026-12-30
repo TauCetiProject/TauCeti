@@ -37,12 +37,7 @@ noncomputable abbrev certificate : RatFunc₂ ℚ :=
 theorem telescoping_binom :
     ∑ j : Fin 2, RatFunc₂.polyN (![2, -1] j) * ∏ i ∈ range j, RatFunc₂.shift i 0 nQuotient =
       RatFunc₂.shift 0 1 certificate * kQuotient - certificate := by
-  have hne (P : MvPolynomial (Fin 2) ℚ) (n : ℕ) (hP : evalNK n 0 P ≠ 0) :
-      algebraMap _ (RatFunc₂ ℚ) P ≠ 0 :=
-    IsFractionRing.to_map_eq_zero_iff.not.2 fun h ↦ hP (by simp [h])
-  have h₁ := hne (X 0 - X 1 + 1) 0 (by simp)
-  have h₂ := hne (X 0 - X 1) 1 (by simp)
-  have h₃ := hne (X 1 + 1) 0 (by simp)
+  obtain ⟨h₁, h₂, h₃⟩ := binom_denominators_ne_zero
   have hS : RatFunc₂.polyShift 0 1 (X 0 - X 1 + 1 : MvPolynomial (Fin 2) ℚ) = X 0 - X 1 := by
     simp only [map_add, map_sub, map_one, RatFunc₂.polyShift_X_zero, RatFunc₂.polyShift_X_one,
       Int.cast_zero, Int.cast_one, map_zero]
