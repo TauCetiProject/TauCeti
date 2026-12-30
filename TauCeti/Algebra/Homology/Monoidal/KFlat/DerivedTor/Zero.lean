@@ -268,7 +268,6 @@ instance isIso_derivedTorZeroHom_app_app_of_flat_left (X Y : C)
     [PreservesFiniteLimits (MonoidalCategory.tensorLeft X)]
     [PreservesFiniteColimits (MonoidalCategory.tensorLeft X)] :
     IsIso (((derivedTorZeroHom C).app X).app Y) := by
-  have := isIso_derivedTensorSingle_of_flat_left X Y
   -- the degree `-((0 : ℕ) : ℤ)` in the definition of `Tor₀` reduces to `0`
   have h : IsIso (homologyZeroToTensor X Y) := by
     rw [homologyZeroToTensor]

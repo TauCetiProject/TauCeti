@@ -220,14 +220,4 @@ lemma mapExtPrecompEquiv_apply [EnoughInjectives C]
     F.mapExtPrecompEquiv c h₀ hI Y n x = F.mapExtPrecomp c Y n x :=
   (rfl)
 
-/-- The isomorphism `Extⁿ(P, Y) ≃+ Extⁿ(Q, F Y)` is compatible with composition with a class in
-`Extᵐ(Y, Z)`. -/
-lemma mapExtPrecompEquiv_comp [EnoughInjectives C]
-    (h₀ : ∀ Y : C, Function.Bijective fun f : P ⟶ Y ↦ c ≫ F.map f)
-    (hI : ∀ (I : C) [Injective I] (n : ℕ), Subsingleton (Ext.{w'} Q (F.obj I) (n + 1)))
-    {Y Z : C} {n m p : ℕ} (x : Ext.{w} P Y n) (y : Ext.{w} Y Z m) (h : n + m = p) :
-    F.mapExtPrecompEquiv c h₀ hI Z p (x.comp y h) =
-      (F.mapExtPrecompEquiv c h₀ hI Y n x).comp (y.mapExactFunctor F) h :=
-  F.mapExtPrecomp_comp c x y h
-
 end CategoryTheory.Functor

@@ -91,7 +91,7 @@ theorem derivedTensorSingle_naturality {A A' B B' : C} (f : A ⟶ A') (g : B ⟶
   exact congrArg _ (tensorSingleIso_hom_naturality 0 0 f g)
 
 /-- If `A` is flat, then `A[0] ⊗ᴸ B[0] ⟶ (A ⊗ B)[0]` is an isomorphism. -/
-theorem isIso_derivedTensorSingle_of_flat_left (A B : C)
+instance isIso_derivedTensorSingle_of_flat_left (A B : C)
     [PreservesFiniteLimits (MonoidalCategory.tensorLeft A)]
     [PreservesFiniteColimits (MonoidalCategory.tensorLeft A)] :
     IsIso (derivedTensorSingle A B) := by
@@ -100,7 +100,7 @@ theorem isIso_derivedTensorSingle_of_flat_left (A B : C)
   infer_instance
 
 /-- If `B` is flat, then `A[0] ⊗ᴸ B[0] ⟶ (A ⊗ B)[0]` is an isomorphism. -/
-theorem isIso_derivedTensorSingle_of_flat_right (A B : C)
+instance isIso_derivedTensorSingle_of_flat_right (A B : C)
     [PreservesFiniteLimits (MonoidalCategory.tensorLeft B)]
     [PreservesFiniteColimits (MonoidalCategory.tensorLeft B)] :
     IsIso (derivedTensorSingle A B) := by
