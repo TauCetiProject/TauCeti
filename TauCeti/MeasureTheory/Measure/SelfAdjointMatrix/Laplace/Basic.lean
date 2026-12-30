@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.Analysis.Matrix.LogDet.Tube
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.CoordVolume
 import Mathlib.Analysis.Fourier.FourierTransform
@@ -39,6 +40,18 @@ open scoped ComplexOrder TauCeti.SelfAdjointMatrix
 
 namespace TauCeti.SelfAdjointMatrix
 
+open scoped Matrix.Norms.Frobenius in
+/-- At a tube point the Laplace integrand is the damped integrand multiplied by
+the Fourier character of the imaginary part. -/
+theorem exp_neg_trace_tubePoint_mul_toComplex_mul {𝕜 n : Type*} [RCLike 𝕜] [Fintype n]
+    (S T : selfAdjoint.submodule ℝ (Matrix n n 𝕜))
+    (f : selfAdjoint.submodule ℝ (Matrix n n 𝕜) → ℂ)
+    (X : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) :
+    exp (-(tubePoint S T * (X : Matrix n n 𝕜).toComplex).trace) * f X =
+      Real.probChar (-inner ℝ X T) • ((Real.exp (-inner ℝ X S) : ℂ) * f X) := by
+  simp only [trace_tubePoint_mul_toComplex, Circle.smul_def, Real.probChar_apply,
+    smul_eq_mul, ofReal_exp, ofReal_neg, neg_add_rev, neg_mul, exp_add, mul_assoc]
+
 variable {𝕜 : Type*} [RCLike 𝕜] {m : ℕ}
   (S T : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜))
 
@@ -72,14 +85,7 @@ theorem integrableOn_tubePoint_iff :
     IntegrableOn (fun X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦
       exp (-(tubePoint S T * (X : Matrix (Fin m) (Fin m) 𝕜).toComplex).trace) * f X)
       (posCone 𝕜 m) (coordVolume 𝕜 m) ↔ Damped f S := by
-  have phase (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
-      exp (-(tubePoint S T * (X : Matrix (Fin m) (Fin m) 𝕜).toComplex).trace) * f X =
-        Real.probChar (-inner ℝ X T) • ((Real.exp (-inner ℝ X S) : ℂ) * f X) := by
-    simp only [trace_tubePoint_mul_toComplex, Circle.smul_def, Real.probChar_apply,
-      smul_eq_mul, ofReal_exp, ofReal_neg, neg_add_rev, neg_mul, exp_add, mul_assoc]
-    -- Both sides now multiply the same two complex exponentials by f X.
-    rfl
-  simp only [phase, damped_iff, IntegrableOn]
+  simp only [exp_neg_trace_tubePoint_mul_toComplex_mul, damped_iff, IntegrableOn]
   exact VectorFourier.fourierIntegral_convergent_iff (L := innerₗ _)
     (μ := (coordVolume 𝕜 m).restrict (posCone 𝕜 m))
     (f := fun X ↦ (Real.exp (-inner ℝ X S) : ℂ) * f X) Real.continuous_probChar continuous_inner T

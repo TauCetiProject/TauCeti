@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
+import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 
 /-!
 # The carrier of complex Hermitian-matrix distributions
@@ -85,10 +86,8 @@ theorem norm_sq_eq_re_trace_sq {p : ℕ}
 
 /-- The trace of a product of two Hermitian matrices is real. -/
 theorem im_trace_mul {p : ℕ} (S T : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℂ)) :
-    ((S : Matrix (Fin p) (Fin p) ℂ) * T).trace.im = 0 := by
-  refine Complex.conj_eq_iff_im.1 ?_
-  rw [← Complex.star_def, ← Matrix.trace_conjTranspose, Matrix.conjTranspose_mul,
-    conjTranspose_coe, conjTranspose_coe, Matrix.trace_mul_comm]
+    ((S : Matrix (Fin p) (Fin p) ℂ) * T).trace.im = 0 :=
+  S.property.isHermitian.im_trace_mul_eq_zero T.property
 
 /-- Reading off an entry of a Hermitian matrix is continuous. -/
 theorem continuous_coe_apply_complex {p : ℕ} (i j : Fin p) :

@@ -177,10 +177,11 @@ theorem integral_smul_convolution [NormedSpace ℝ E] [NormedSpace ℝ E'] [Norm
 
 variable {s t u : Set G}
 
-/-- **The convolution theorem for zero extensions.** For `RCLike` scalars, right-invariant
-s-finite `μ` and s-finite `ν`, let `w` be multiplicative and `w • f`, `w • g` integrable on
-measurable sets `s`, `t` against `ν`, `μ` respectively. The weighted convolution integrates over any
-set containing `t + s` to `L` applied to the two weighted integrals. -/
+/-- **The convolution theorem for zero extensions.** For `RCLike` scalars, complete input
+and output spaces, right-invariant s-finite `μ` and s-finite `ν`, let `w` be multiplicative and
+`w • f`, `w • g` integrable on measurable sets `s`, `t` against `ν`, `μ` respectively. The weighted
+convolution integrates over any set containing `t + s` to `L` applied to the two weighted
+integrals. -/
 theorem setIntegral_smul_setIntegral_bilinear_sub [NormedSpace ℝ E] [NormedSpace ℝ E']
     [NormedSpace ℝ F] [CompleteSpace E] [CompleteSpace E'] [CompleteSpace F]
     (hs : MeasurableSet s) (ht : MeasurableSet t)

@@ -86,11 +86,9 @@ theorem trace_tubePoint_mul_toComplex [Fintype n]
   have h (A : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) :
       ((A : Matrix n n 𝕜).toComplex *
         (X : Matrix n n 𝕜).toComplex).trace = (inner ℝ X A : ℂ) := by
-    have him : RCLike.im ((A : Matrix n n 𝕜) * X).trace = 0 := by
-      rw [RCLike.im_eq_zero_iff_isSelfAdjoint, IsSelfAdjoint, X.property.isHermitian.star_trace_mul,
-        A.property.isHermitian.eq]
     rw [← Matrix.toComplex_mul, Matrix.toComplex_def, ← AddMonoidHom.map_trace,
-      toComplexStarAlgHom_apply, him, ofReal_zero, zero_mul, add_zero]
+      toComplexStarAlgHom_apply, A.property.isHermitian.im_trace_mul_eq_zero X.property,
+      ofReal_zero, zero_mul, add_zero]
     exact congrArg Complex.ofReal (selfAdjoint.inner_eq_rclike_re_trace_mul X A).symm
   rw [tubePoint_def, Matrix.add_mul, Matrix.smul_mul, Matrix.trace_add, Matrix.trace_smul,
     h, h, smul_eq_mul, mul_comm I]
