@@ -40,8 +40,9 @@ points (`Sym.isLocalDiffeomorphAt_ofFn_iff`).
   is built from disjoint coordinate patches `V i` around the distinct points of `p`. A tuple `w`
   near `p` has its point `w j` in the patch of `p j`, and the coordinates of `Sym.ofFn w` in the
   patch `V i` are the elementary symmetric functions of the points `w j` with `p j ∈ V i`, read in
-  the coordinate of `V i`. These are polynomials in the product coordinates of `w` composed with
-  changes of coordinate of `α`, so `Sym.ofFn` is holomorphic (`Sym.contMDiff_ofFn`). For two
+  the coordinate of `V i`. The coordinate of the patch around `p j` is the chart of `α` at `p j`,
+  so these are polynomials in the product coordinates of `w`, and `Sym.ofFn` is holomorphic (`Sym.contMDiff_ofFn`); no compatibility between the charts of
+  `α` is needed. For two
   points of `ℂ` near a collision `z₁ = z₂ = 0` the two coordinates are `z₁ z₂` and `-(z₁ + z₂)`,
   which are polynomial in `(z₁, z₂)` through the collision.
 * **Off the diagonal.** At a tuple `p` of distinct points, read in the product chart at `p` and in
@@ -70,9 +71,10 @@ the projections, down to the part of `Sym α n` away from the diagonal. That par
 `T_α = α₁ × ⋯ × α_g` of a Heegaard diagram, whose points are tuples of points on pairwise disjoint
 curves.
 
-Over `ℝ`, the quotient map is smooth with bijective differential at the tuples of distinct points
-(`Sym.contMDiffOn_ofFn_real`, `Sym.bijective_mfderiv_ofFn_real`), and its real differential is
-its complex differential (`Sym.mfderiv_ofFn_real_apply`); the symmetric power is a
+Over `ℝ`, the quotient map is smooth at every tuple (`Sym.contMDiff_ofFn_real`) with bijective
+differential at the tuples of distinct points (`Sym.bijective_mfderiv_ofFn_real`), and its real
+differential is its complex
+differential (`Sym.mfderiv_ofFn_real_apply`); the symmetric power is a
 smooth real manifold (`TauCeti.isManifold_symChartedSpace_real`, in
 `TauCeti/Geometry/Manifold/SymmetricPower/Manifold.lean`). Its restriction
 `TauCeti.ofFnNodup` from the open set `TauCeti.injectiveTupleOpens α n` of tuples of distinct
@@ -91,7 +93,7 @@ manifolds (`TauCeti.isLocalDiffeomorph_ofFnNodup`) whose real differential is co
   the tuples of distinct points.
 * `Sym.injective_of_isLocalDiffeomorphAt_ofFn`, `Sym.isLocalDiffeomorphAt_ofFn_iff`: it is a local
   biholomorphism at a tuple exactly when the points of the tuple are distinct.
-* `Sym.contMDiffOn_ofFn_real`, `Sym.bijective_mfderiv_ofFn_real`: the same smoothness and
+* `Sym.contMDiff_ofFn_real`, `Sym.bijective_mfderiv_ofFn_real`: the same smoothness and
   bijectivity over `ℝ`.
 * `Sym.mfderiv_ofFn_real_apply`: the real differential of the quotient map is its complex
   differential.
@@ -311,15 +313,15 @@ theorem isLocalDiffeomorphOn_ofFn (k : ℕ∞ω) :
   exact fun p => isLocalDiffeomorphAt_ofFn p.property k
 
 omit [IsManifold 𝓘(ℂ) 1 α] in
-/-- The quotient map `Sym.ofFn` is smooth, for the underlying real manifolds, on the tuples of
-distinct points. -/
-theorem contMDiffOn_ofFn_real :
+/-- The quotient map `Sym.ofFn` is smooth for the underlying real manifolds, on the diagonal as
+well as off it. -/
+theorem contMDiff_ofFn_real :
     letI := symChartedSpace (K := ℂ) (α := α) (n := n)
-    ContMDiffOn (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) 𝓘(ℝ, Fin n → ℂ) ∞
-      (Sym.ofFn : (Fin n → α) → Sym α n) {p | Injective p} := by
+    ContMDiff (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) 𝓘(ℝ, Fin n → ℂ) ∞
+      (Sym.ofFn : (Fin n → α) → Sym α n) := by
   let := symChartedSpace (K := ℂ) (α := α) (n := n)
   simpa only [ModelWithCorners.restrictScalars_pi, modelWithCornersSelf_restrictScalars] using
-    ((contMDiff_ofFn (α := α) (n := n) ∞).contMDiffOn (s := {p | Injective p})).restrictScalars ℝ
+    (contMDiff_ofFn (α := α) (n := n) ∞).restrictScalars ℝ
 
 omit [IsManifold 𝓘(ℂ) 1 α] in
 /-- The real differential of the holomorphic quotient map `Sym.ofFn` at any tuple is its complex
@@ -487,8 +489,7 @@ theorem contMDiff_ofFnNodup :
       (ofFnNodup (α := α) (n := n)) :=
   (ContMDiff.subtypeVal_comp_iff _ _).1 <| by
     rw [val_comp_ofFnNodup]
-    exact Sym.contMDiffOn_ofFn_real.comp_contMDiff contMDiff_subtypeVal fun p ↦
-      mem_injectiveTupleOpens.1 p.property
+    exact Sym.contMDiff_ofFn_real.comp contMDiff_subtypeVal
 
 omit [IsManifold 𝓘(ℂ) 1 α] in
 /-- The real differential of `ofFnNodup` at a tuple of distinct points is the real differential

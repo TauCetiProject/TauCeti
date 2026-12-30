@@ -291,12 +291,7 @@ theorem exists_basepointIntersectionOrder_eq_analyticOrderAt_prod (hf : Continuo
       ((s : Multiset α).map fun a ↦ if a ∈ V j then φ z - φ a else 1).prod := by
     intro s hs
     obtain ⟨p, rfl⟩ := (hsrc s).1 hs
-    have hfilter (t : Multiset α) : (t.map fun a ↦ if a ∈ V j then φ z - φ a else 1).prod =
-        ((t.filter (· ∈ V j)).map fun a ↦ φ z - φ a).prod := by
-      induction t using Multiset.induction_on with
-      | empty => simp
-      | cons a t ih => by_cases ha : a ∈ V j <;> simp [ha, ih]
-    rw [hℓ, hfilter, Sym.filter_mem_sumSubtype hVdisj, hC]
+    rw [hℓ, ← Multiset.prod_map_filter (· ∈ V j), Sym.filter_mem_sumSubtype hVdisj, hC]
     simp only [symOpenPartialHomeomorph_sumSubtype_apply_sigma]
     rw [add_comm, ← TauCeti.Polynomial.eval_monicOfCoeff, ← Sym.toMonic_eq_monicOfCoeff_coeffEquiv,
       Sym.eval_toMonic, Sym.coe_map, Multiset.map_map, Multiset.map_map]
