@@ -51,9 +51,8 @@ theorem unicoherentSpace_sphere {E : Type*} [NormedAddCommGroup E] [NormedSpace 
 /-- The unit sphere `Sⁿ` of `ℝⁿ⁺¹` is unicoherent for `2 ≤ n`. -/
 theorem unicoherentSpace_sphere_euclideanSpace {n : ℕ} (hn : 2 ≤ n) :
     UnicoherentSpace (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) := by
-  have h : 2 < Module.finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))) := by
-    rw [finrank_euclideanSpace_fin]
-    omega
-  exact unicoherentSpace_sphere (by exact_mod_cast Module.lt_rank_of_lt_finrank h) 0 zero_le_one
+  have := simplyConnectedSpace_sphere_euclideanSpace hn
+  have := locallyPathConnectedSpace_sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1
+  infer_instance
 
 end TauCeti
