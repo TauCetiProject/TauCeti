@@ -15,11 +15,37 @@ A filtration `F` of a commutative semiring extends to a localization, by the ide
 the images of its terms (`TauCeti.AlgFiltration.map`). It is the preimage of this extension exactly
 when the denominators act injectively on the quotients `Fⁿ / Fⁿ⁺¹`
 (`TauCeti.AlgFiltration.comap_map_algebraMap_eq_self_iff`).
+
+A filtration of `A` is *saturated* if it is the preimage of its extension to an `A`-algebra `B`.
+Membership in its terms can be tested in `B` (`TauCeti.AlgFiltration.algebraMap_mem_map_ideal_iff`),
+and elements of `A` that become units in `B` can be cancelled
+(`TauCeti.AlgFiltration.mul_mem_ideal_iff_of_isUnit_algebraMap`).
 -/
 
 public section
 
 namespace TauCeti.AlgFiltration
+
+section Saturated
+
+variable {A B : Type*} [CommSemiring A] [CommSemiring B] [Algebra A B] {F : AlgFiltration A}
+  (hF : (F.map (algebraMap A B)).comap (algebraMap A B) = F) {n : ℕ}
+include hF
+
+/-- Membership in a term of a saturated filtration can be tested after extension to `B`. -/
+theorem algebraMap_mem_map_ideal_iff {a : A} :
+    algebraMap A B a ∈ (F.ideal n).map (algebraMap A B) ↔ a ∈ F.ideal n := by
+  conv_rhs => rw [← hF]
+  rw [comap_ideal, map_ideal, Ideal.mem_comap]
+
+/-- An element that becomes a unit in `B` can be cancelled from membership in a term of a saturated
+filtration. -/
+theorem mul_mem_ideal_iff_of_isUnit_algebraMap {s a : A} (hs : IsUnit (algebraMap A B s)) :
+    s * a ∈ F.ideal n ↔ a ∈ F.ideal n := by
+  rw [← algebraMap_mem_map_ideal_iff hF, map_mul, Ideal.unit_mul_mem_iff_mem _ hs,
+    algebraMap_mem_map_ideal_iff hF]
+
+end Saturated
 
 /-- A filtration of a commutative semiring `A` is the preimage of its extension to the localization
 of `A` at `M` if and only if the elements of `M` act injectively on the quotients `Fⁿ / Fⁿ⁺¹`. -/

@@ -105,12 +105,12 @@ theorem mem_adicClosure_map_span_singleton_ideal {B : Type*} [CommRing B] {f : A
 theorem isHausdorff_quotient_ideal (hF : F.adicClosure I = F) (n : ℕ) :
     IsHausdorff I (A ⧸ F.ideal n) := by
   refine ⟨fun x hx ↦ ?_⟩
-  obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
-  rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, ← hF, mem_adicClosure_ideal]
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rw [Ideal.Quotient.eq_zero_iff_mem, ← hF, mem_adicClosure_ideal]
   intro m
   have h := SModEq.zero.1 (hx m)
-  rwa [← Submodule.range_mkQ (F.ideal n), ← Submodule.map_top, ← Submodule.map_smul'',
-    ← Submodule.mem_comap, Submodule.comap_map_mkQ, smul_eq_mul, Ideal.mul_top] at h
+  rwa [Ideal.smul_top_eq_map, Submodule.restrictScalars_mem, Ideal.Quotient.algebraMap_eq,
+    Ideal.mem_quotient_iff_mem_sup, sup_comm] at h
 
 section BaseChange
 
@@ -137,8 +137,9 @@ theorem mem_completedBaseChange_ideal {x : D'} : x ∈ (F.completedBaseChange ϖ
 /-- The base change map carries `Fⁿ` into the `n`-th ideal of the completed base change. -/
 theorem apply_one_tmul_mem_completedBaseChange {x : D} (hx : x ∈ F.ideal n) :
     δ (1 ⊗ₜ x) ∈ (F.completedBaseChange ϖ δ).ideal n :=
-  mem_completedBaseChange_ideal.2 fun _ ↦ Ideal.mem_sup_left <|
-    Ideal.mem_map_of_mem (δ : A' ⊗[A] D →+* D') (Ideal.mem_map_of_mem includeRightRingHom hx)
+  mem_completedBaseChange_ideal.2 fun _ ↦ Ideal.mem_sup_left <| by
+    simpa using Ideal.mem_map_of_mem (δ : A' ⊗[A] D →+* D')
+      (Ideal.mem_map_of_mem includeRightRingHom hx)
 
 /-- The completed base change is closed. -/
 @[simp]

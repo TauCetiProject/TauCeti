@@ -93,15 +93,15 @@ for the tensor of the extended ideal inclusion.
   flat module.
 * `Ideal.rTensor_injective_of_isTorsionBySet`: if `M ⧸ I M` is flat over `R ⧸ I`, tensoring
   with `M` preserves injectivity of maps into a module killed by `I`.
+* `Ideal.subtype_rTensor_injective_of_pow_smul_top_le`: if moreover `Tor₁ᴿ(R ⧸ I, M) = 0`, then
+  `N ⊗[R] M → L ⊗[R] M` is injective whenever `I ^ n` kills `L ⧸ N`;
+  `Ideal.subtype_rTensor_injective_of_smul_top_le` is the case `n = 1`.
 * `Ideal.subsingleton_of_isTorsionBySet_of_tensorProduct`: if `M ⧸ I M` is faithfully flat over
   `R ⧸ I`, a module killed by `I` vanishes once its tensor product with `M` does.
 * `Submodule.baseChange_comap_of_smul_top_le`: if the algebra `A` is flat modulo `I`, extension of
   scalars to `A` commutes with preimages of submodules containing `I P`;
   `Submodule.one_tmul_mem_baseChange_iff_of_smul_top_le`: such submodules are detected after
   extension if `A` is faithfully flat modulo `I`.
-* `Ideal.subtype_rTensor_injective_of_pow_smul_top_le`: if moreover `Tor₁ᴿ(R ⧸ I, M) = 0`, then
-  `N ⊗[R] M → L ⊗[R] M` is injective whenever `I ^ n` kills `L ⧸ N`;
-  `Ideal.subtype_rTensor_injective_of_smul_top_le` is the case `n = 1`.
 * `LinearMap.lTensor_injective_of_pow_smul_mem_range`: for `I = (r)`, tensoring with a module
   without `r`-torsion which is flat modulo `r` preserves injections whose cokernel is killed by a
   power of `r`.
@@ -332,12 +332,6 @@ namespace Submodule
 
 variable {R N P : Type*} [CommRing R] [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
 
-private theorem isTorsionBySet_quotient_of_smul_top_le {I : Ideal R} {W : Submodule R P}
-    (hW : I • ⊤ ≤ W) : Module.IsTorsionBySet R (P ⧸ W) I := fun x a ↦ by
-  obtain ⟨x, rfl⟩ := W.mkQ_surjective x
-  rw [← map_smul, mkQ_apply, Quotient.mk_eq_zero]
-  exact hW (smul_mem_smul a.property mem_top)
-
 variable {A : Type*} [CommRing A] [Algebra R A] (I : Ideal R)
 
 /-- If `A ⧸ I A` is flat over `R ⧸ I`, extension of scalars from `R` to `A` commutes with preimages
@@ -350,7 +344,8 @@ theorem baseChange_comap_of_smul_top_le [Module.Flat (R ⧸ I) (A ⧸ I • (⊤
   have hg : Function.Injective (g.baseChange A) := by
     rw [LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_inj_iff_rTensor_inj]
     exact Ideal.rTensor_injective_of_isTorsionBySet I
-      (isTorsionBySet_quotient_of_smul_top_le hW) ((mapQ_injective_iff _ _ _ _).2 le_rfl)
+      ((Module.isTorsionBySet_quotient_iff _ _).2 fun x r hr ↦ hW (smul_mem_smul hr mem_top))
+      ((mapQ_injective_iff _ _ _ _).2 le_rfl)
   have hf : g ∘ₗ (W.comap f).mkQ = W.mkQ ∘ₗ f := mapQ_mkQ _ _ _
   have hW' := LinearMap.ker_baseChange_of_surjective A W.mkQ W.mkQ_surjective
   have hf' := LinearMap.ker_baseChange_of_surjective A (W.comap f).mkQ (mkQ_surjective _)
@@ -441,7 +436,7 @@ theorem one_tmul_mem_baseChange_iff_of_smul_top_le
       hJ]
     exact mem_top
   have := Ideal.subsingleton_of_isTorsionBySet_of_tensorProduct (M := A) I
-    (isTorsionBySet_quotient_of_smul_top_le hIJ)
+    ((Module.isTorsionBySet_quotient_iff _ _).2 fun x r hr ↦ hIJ (smul_mem_smul hr mem_top))
   have h1 : (1 : R) ∈ J := (Quotient.mk_eq_zero J).1 (Subsingleton.elim _ _)
   simpa [J] using h1
 
