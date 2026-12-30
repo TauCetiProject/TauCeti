@@ -22,9 +22,10 @@ for an additive commutative group.
 
 ## Main definitions and statements
 
-* `TauCeti.IsPeriodicCharge`: `N`-periodicity. By `Module.Basis.isPeriodicCharge_iff` it suffices
-  to check it on the vectors of a basis, and by `TauCeti.isPeriodicCharge_iff_exists_comp_mkQ` the
-  `N`-periodic distributions are the functions on `L / N L`.
+* `TauCeti.IsPeriodicCharge`: `N`-periodicity. By
+  `Module.Basis.isPeriodicCharge_iff_forall_periodic` it suffices to check it on the vectors of a
+  basis, and by `TauCeti.isPeriodicCharge_iff_exists_comp_mkQ` the `N`-periodic distributions are
+  the functions on `L / N L`.
 * `Module.Basis.IsAdmissibleCharge`: periodic, neutral and normalised distributions.
 * `Module.Basis.IsAdmissibleCharge.of_basis`: admissibility does not depend on the basis; by
   `Module.Basis.isAdmissibleCharge_iff_of_bijOn` the period cell can be replaced by any set of
@@ -63,9 +64,9 @@ theorem isPeriodicCharge_iff_exists_comp_mkQ :
 
 /-- A charge distribution is `N`-periodic exactly when it is invariant under the translations by
 `N • b i` for the vectors `b i` of a basis. -/
-theorem _root_.Module.Basis.isPeriodicCharge_iff (b : Basis ι ℤ G) :
+theorem _root_.Module.Basis.isPeriodicCharge_iff_forall_periodic (b : Basis ι ℤ G) :
     IsPeriodicCharge N ε ↔ ∀ i, Function.Periodic ε (N • b i) := by
-  refine TauCeti.isPeriodicCharge_iff.trans ⟨fun h i ↦ h (b i), fun h z ↦ ?_⟩
+  refine isPeriodicCharge_iff.trans ⟨fun h i ↦ h (b i), fun h z ↦ ?_⟩
   rw [← b.linearCombination_repr z, Finsupp.linearCombination_apply, Finsupp.sum, Finset.smul_sum]
   refine Function.mem_periods.mp (sum_mem fun i _ ↦ ?_)
   rw [smul_comm]
@@ -83,9 +84,18 @@ theorem mul_period (h : IsPeriodicCharge N ε) (k : ℕ) : IsPeriodicCharge (k *
     rw [mul_comm, mul_smul]
     exact h.periodic (k • z)
 
+/-- The sum of two `N`-periodic charge distributions is `N`-periodic. -/
+protected theorem add {ε' : G → ℝ} (h : IsPeriodicCharge N ε) (h' : IsPeriodicCharge N ε') :
+    IsPeriodicCharge N (ε + ε') :=
+  isPeriodicCharge_iff.mpr fun z ↦ (h.periodic z).add (h'.periodic z)
+
+/-- The multiples of an `N`-periodic charge distribution are `N`-periodic. -/
+protected theorem smul (h : IsPeriodicCharge N ε) (c : ℝ) : IsPeriodicCharge N (c • ε) :=
+  isPeriodicCharge_iff.mpr fun z ↦ (h.periodic z).smul c
+
 /-- The opposite of an `N`-periodic charge distribution is `N`-periodic. -/
-protected theorem neg (h : IsPeriodicCharge N ε) : IsPeriodicCharge N (-ε) :=
-  isPeriodicCharge_iff.mpr fun z x ↦ congrArg Neg.neg (h.periodic z x)
+protected theorem neg (h : IsPeriodicCharge N ε) : IsPeriodicCharge N (-ε) := by
+  simpa using h.smul (-1)
 
 /-- A translate of an `N`-periodic charge distribution is `N`-periodic. -/
 theorem comp_add_right (h : IsPeriodicCharge N ε) (z : G) :

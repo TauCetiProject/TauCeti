@@ -112,7 +112,7 @@ theorem rockSalt_self (b : Basis ι ℤ G) (i : ι) : b.rockSalt (b i) = -1 := b
 /-- The rock-salt distribution is `2`-periodic. -/
 @[simp]
 theorem isPeriodicCharge_rockSalt (b : Basis ι ℤ G) : IsPeriodicCharge 2 b.rockSalt :=
-  TauCeti.isPeriodicCharge_iff.mpr fun z x ↦ by
+  isPeriodicCharge_iff.mpr fun z x ↦ by
     rw [two_nsmul, rockSalt_add, rockSalt_add, rockSalt_mul_self, mul_one]
 
 /-- In positive rank the rock-salt distribution is admissible with period `2`. -/

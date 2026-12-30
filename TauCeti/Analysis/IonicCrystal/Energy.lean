@@ -37,7 +37,8 @@ additive commutative group `Λ`, which can be any lattice `L : Submodule ℤ E` 
   `Module.Basis.ionicEnergy_eq_of_basis` and `Module.Basis.ionicEnergy_eq_sum_of_bijOn`.
 * `Module.Basis.ionicEnergy_comp_add_right`, `Module.Basis.ionicEnergy_neg`: invariance under
   translations, for an `N`-periodic charge distribution, and under reversal of the charges.
-  Multiplying the charges by `c` multiplies the energy by `c ^ 2`, by `Module.Basis.ionicEnergy_smul`.
+  By `Module.Basis.ionicEnergy_smul`, multiplying the charges by `c` multiplies the energy by
+  `c ^ 2`.
 * `Module.Basis.inv_mul_sum_tsum_eq_ionicEnergy_add`: if the site energies converge absolutely,
   including the diagonal terms adds `p 0` times the mean of `ε²` over the period cell. This is `p 0`
   for a nonzero period and normalised charges (`∑ ε² = N ^ d`), by
