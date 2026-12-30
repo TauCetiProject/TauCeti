@@ -30,9 +30,10 @@ averages.
 
 Under the joint law `Pⁿ ⊗ₘ bootstrapKernel n m` of the sample and the resample, for `n > 0`, a
 finite measure `P` and a nonempty standard Borel space `E`, the conditional distribution of the
-resample given the sample is the resampling kernel. This is a statement about the resample alone. To
-read `x ↦ bootstrapLaw n m R x` as the conditional law of the statistic `R x y` given the sample one
-also needs `R` to be jointly measurable in `(x, y)`; that consequence is not stated here.
+resample given the sample is the resampling kernel. This is a statement about the resample alone.
+For a statistic `R x y` with values in a nonempty standard Borel space, joint measurability of `R`
+in `(x, y)` is sufficient, though not necessary, to read `x ↦ bootstrapLaw n m R x` as the
+conditional law of the statistic given the sample; that consequence is not stated here.
 
 ## Main definitions
 
