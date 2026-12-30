@@ -178,6 +178,31 @@ theorem support_coordinateRealizationHomeomorph_subset
   exact support_subset_support_linearExtension (fun v => e (vertex _ v)) (hxy hv)
     (Finsupp.support_smul hvi)
 
+/-- **Closed simplices of a refinement over a family of faces.** Let `S` contain every face of `K`
+whose closed simplex contains a point with a property `P`, and let `x` be a point of a closed
+simplex `ρ` of a finite geometric refinement `J` of `K`, with refinement homeomorphism `e`, such
+that `e x` has property `P`. Then the support of `e y` lies in `S` for every point `y` of the
+closed simplex `ρ`. -/
+theorem support_mem_of_support_subset
+    (h : J.IsSubdivision (K.imageComplex _ (injective_linearExtension_single K)))
+    (hJ : J.faces.Finite) {S : PreAbstractSimplicialComplex ι} {P : Realization K → Prop}
+    (hP : ∀ σ : Face K, (∃ z, P (faceInclusion K σ z)) → σ.val ∈ S)
+    {ρ : Finset J.vertices} (hρ : ρ ∈ J.vertexScheme) {x : Realization J.vertexScheme}
+    (hxρ : x.val.support ⊆ ρ) (hxP : P (h.coordinateRealizationHomeomorph hJ x))
+    {y : Realization J.vertexScheme} (hyρ : y.val.support ⊆ ρ) :
+    (h.coordinateRealizationHomeomorph hJ y).val.support ∈ S := by
+  set e := h.coordinateRealizationHomeomorph hJ
+  obtain ⟨σ, hσ⟩ := h.exists_face_support_subset_coordinateRealizationHomeomorph hJ ⟨ρ, hρ⟩
+  -- The closed simplex of `ρ` is carried into the closed simplex of `σ`, which contains `e x`.
+  have hin (z : Realization J.vertexScheme) (hz : z.val.support ⊆ ρ) :
+      (e z).val.support ⊆ σ := by
+    simpa only [faceInclusion_mk_val] using
+      hσ ⟨z.val, Realization.mem_convexHull_of_support_subset _ z hz⟩
+  have hσS : σ.val ∈ S := hP σ
+    ⟨⟨(e x).val, Realization.mem_convexHull_of_support_subset K _ (hin x hxρ)⟩, by
+      rwa [faceInclusion_mk_val]⟩
+  exact (S.isRelLowerSet_faces hσS).2 (hin y hyρ) (support_nonempty K _)
+
 open _root_.PreAbstractSimplicialComplex (SimplicialMap) in
 open TauCeti.PreAbstractSimplicialComplex.SimplicialMap (mem_range_realizationMap_ofMapLE_iff) in
 /-- **Faces of a refinement over a relabelled subcomplex.** Let `L` be relabelled into `K` along
@@ -187,7 +212,7 @@ of `J` in the image of `g` are those which `e` sends into the image of `j`, and 
 with vertices in the image of `g` is the image of a face of `C`. Suppose that every closed simplex
 of `K` containing a point with a property `P` is the image of a face of `L`. Then every closed
 simplex of `J` whose image under `e` contains a point with property `P` is the image of a face of
-`C`: it lies in a closed simplex of `K` containing that point, so its vertices lie over `|L|`. -/
+`C`. -/
 theorem mem_map_of_forall_face
     (h : J.IsSubdivision (K.imageComplex _ (injective_linearExtension_single K)))
     (hJ : J.faces.Finite) {α : Type*} {L : AbstractSimplicialComplex α} {f : α → ι}
@@ -204,19 +229,13 @@ theorem mem_map_of_forall_face
     (hρ : ∃ z, P (h.coordinateRealizationHomeomorph hJ (faceInclusion _ ρ z))) :
     ρ.val ∈ C.toPreAbstractSimplicialComplex.map g := by
   obtain ⟨z, hz⟩ := hρ
-  obtain ⟨σ, hσ⟩ := h.exists_face_support_subset_coordinateRealizationHomeomorph hJ ρ
-  have hσL : σ.val ∈ L.toPreAbstractSimplicialComplex.map f := by
-    obtain ⟨w, hw⟩ := (mem_range_faceInclusion_iff K σ _).mpr (hσ z)
-    exact hP σ ⟨w, by rwa [hw]⟩
+  -- The closed simplex of `ρ` lies in a closed simplex of `K` containing a point with property
+  -- `P`, so its vertices lie over `|L|`.
   refine hface ρ.val ρ.property fun v hv => ?_
   rw [hrange, mem_range_realizationMap_ofMapLE_iff]
-  obtain ⟨wv, hwv⟩ := (mem_range_faceInclusion_iff _ ρ (vertex _ v)).mpr (by
-    rw [support_vertex, Finset.singleton_subset_iff]
-    exact hv)
-  have hs := hσ wv
-  rw [hwv] at hs
-  exact ((L.toPreAbstractSimplicialComplex.map f).isRelLowerSet_faces hσL).2 hs
-    (support_nonempty _ _)
+  exact h.support_mem_of_support_subset hJ hP ρ.property
+    ((mem_range_faceInclusion_iff _ ρ _).mp ⟨z, rfl⟩) hz
+    (by rwa [support_vertex, Finset.singleton_subset_iff])
 
 end Geometry.SimplicialComplex.IsSubdivision
 

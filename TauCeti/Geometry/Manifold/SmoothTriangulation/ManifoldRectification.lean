@@ -72,18 +72,19 @@ outside the closure of the region where `g` moves, so `φ⁻¹ ∘ g` and `f ∘
 
 The construction uses only that the refinement contains a copy of the edgewise subdivision of `L`
 over `|L|`, and that every closed simplex of the refinement whose image meets `φ⁻¹(U)` lies in
-that copy. So it applies to any refinement `π : |K'| → |K|` with these properties
+that copy. So, for `k` large and `L` on a finite vertex type, it applies to any refinement
+`π : |K'| → |K|` with these properties
 (`TauCeti.IsStarMImmersion.eventually_forall_exists_isStarMImmersion_and_injective_and_eq_sum`).
 
 ## Localizing the rectification
 
 In the construction of a smooth triangulation of a non-compact manifold (Munkres, proof of
 Theorem 10.6), infinitely many chart steps are made, and the embedded complexes must stabilize
-near every point. A step may then change the complex only near its chart. Let `L` be a subcomplex
-which `f` maps into the chart source and which contains every closed simplex whose image meets
-`φ⁻¹(U)`, and `B` a subcomplex with no vertex in common with `L`, for instance the full subcomplex
-on the vertices away from the chart. The
-refinement `J` of the coordinate complex of `K` which is edgewise over `|L|` and keeps `B`
+near every point. A step may then change the complex only near its chart. Let `K` have a finite
+vertex type, let `L` be a subcomplex which `f` maps into the chart source and which contains every
+closed simplex whose image meets `φ⁻¹(U)`, and `B` a subcomplex with no vertex in common with `L`,
+for instance the full subcomplex on the vertices away from the chart. The refinement `J` of the
+coordinate complex of `K` which is edgewise over `|L|` and keeps `B`
 (`AbstractSimplicialComplex.exists_comp_realizationMap_edgewiseSubdivision_eq_of_disjoint`) is a
 refinement of this kind. The rectification on `J` leaves `B` as literally the same simplices with
 the same map, since no point of `|B|` is sent into `φ⁻¹(U)`
@@ -99,12 +100,13 @@ the same map, since no point of `|B|` is sent into `φ⁻¹(U)`
   It meets the boundary exactly where `f ∘ π` does when `f` meets it in a full subcomplex. The
   chart may be a boundary chart.
 * `TauCeti.IsStarMImmersion.eventually_forall_exists_isStarMImmersion_and_injective_and_eq_sum`:
-  the same on every refinement of `K` containing a copy of the `k`-th edgewise subdivision of a
-  part `L` of `K` over the chart, in which every closed simplex meeting `φ⁻¹(U)` lies.
-* `TauCeti.IsStarMImmersion.exists_isStarMImmersion_and_injective_and_eq_sum_of_disjoint`: the
-  same on a finite geometric subdivision of the coordinate complex of `K` which, together with the
-  perturbation, leaves unchanged a subcomplex with no vertex in common with the part of `K` near
-  the chart.
+  for all sufficiently large `k`, the same on every refinement of `K` containing a copy of the
+  `k`-th edgewise subdivision of a part `L` of `K` over the chart, `L` on a finite vertex type,
+  in which every closed simplex meeting `φ⁻¹(U)` lies.
+* `TauCeti.IsStarMImmersion.exists_isStarMImmersion_and_injective_and_eq_sum_of_disjoint`: for
+  `K` on a finite vertex type, the same on a finite geometric subdivision of the coordinate
+  complex of `K` which, together with the perturbation, leaves unchanged a subcomplex with no
+  vertex in common with the part of `K` near the chart.
 
 ## References
 
@@ -119,7 +121,8 @@ public section
 open Set Function Filter Metric Topology AbstractSimplicialComplex TauCeti.SetLike
 open _root_.PreAbstractSimplicialComplex (SimplicialMap)
 open TauCeti.PreAbstractSimplicialComplex.SimplicialMap
-  (mem_range_realizationMap_ofMapLE_iff mem_range_realizationMap_ofMapLE_of_forall_face
+  (disjoint_range_realizationMap_ofMapLE
+    mem_range_realizationMap_ofMapLE_of_forall_face
     realizationMap_ofMapLE_faceInclusion_comap realizationMap_ofMapLE_injective
     support_realizationMap)
 open scoped Manifold ContDiff
@@ -721,19 +724,13 @@ theorem IsStarMImmersion.exists_isStarMImmersion_and_injective_and_eq_sum_of_dis
     (hJ.isStarMImmersion_comp_coordinateRealizationHomeomorph hJf h) (congrFun hsq) hJU
   refine ⟨J, hJ, hJf, g', hg', hsq', hv', hface', G, hG, hGi, funext fun y => ?_, hclose, hout,
     hlin, hconv, hhyp⟩
-  -- No point of `|B|` is sent into `φ⁻¹(U)`: its closed carrier simplex would lie over `L`, but its
-  -- vertices are vertices of `B`.
+  -- No point of `|B|` is sent into `φ⁻¹(U)`: it would lie over `L`, whose image is disjoint from
+  -- that of `B`.
   have hyU : f ((SimplicialMap.ofMapLE fB hB).realizationMap y) ∉
-      (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U := fun hyU => by
-    have hc := (mem_range_realizationMap_ofMapLE_iff hL).mp
+      (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U := fun hyU =>
+    Set.disjoint_left.mp (disjoint_range_realizationMap_ofMapLE hL hB hLB)
       (mem_range_realizationMap_ofMapLE_of_forall_face hL
-        (P := fun x => f x ∈ (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U) hLU hyU)
-    rw [support_realizationMap, SimplicialMap.coe_ofMapLE] at hc
-    obtain ⟨s, -, hs⟩ := PreAbstractSimplicialComplex.mem_map_iff.mp hc
-    obtain ⟨b, hb⟩ := support_nonempty B y
-    have hb' : fB b ∈ s.image fL := hs ▸ Finset.mem_image_of_mem fB hb
-    obtain ⟨a, -, ha⟩ := Finset.mem_image.mp hb'
-    exact hLB.ne_of_mem ⟨a, rfl⟩ ⟨b, rfl⟩ ha
+        (P := fun x => f x ∈ (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U) hLU hyU) ⟨y, rfl⟩
   have hy : hJ.coordinateRealizationHomeomorph hJf
       ((SimplicialMap.ofMapLE g' hg').realizationMap y) =
         (SimplicialMap.ofMapLE fB hB).realizationMap y := congrFun hsq' y
