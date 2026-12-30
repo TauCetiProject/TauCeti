@@ -240,6 +240,24 @@ section Projection
 
 variable {R : Type*} [Ring R] {M : Type*} [AddCommGroup M] [Module R M]
 
+/-- The projection onto a fully invariant submodule along a fully invariant complement commutes
+with every endomorphism. -/
+theorem _root_.Submodule.IsFullyInvariant.apply_projection_apply {N C : Submodule R M}
+    (hN : N.IsFullyInvariant) (hC : C.IsFullyInvariant) (h : IsCompl N C) (f : Module.End R M)
+    (x : M) : f (N.projection C h x) = N.projection C h (f x) := by
+  have hx : f x = f (N.projection C h x) + f (x - N.projection C h x) := by
+    rw [← map_add, add_sub_cancel]
+  rw [hx, map_add, Submodule.projection_apply_of_mem_left h
+    (hN f (Submodule.projection_apply_mem h x)), Submodule.projection_apply_of_mem_right h
+    (hC f (Submodule.sub_projection_mem h x)), add_zero]
+
+/-- The sum of the isotypic components other than the `S`-isotypic one is fully invariant. -/
+theorem _root_.Submodule.IsFullyInvariant.sSup_sdiff_isotypicComponent (S : Type*)
+    [AddCommGroup S] [Module R S] :
+    (sSup (isotypicComponents R M \ {isotypicComponent R M S})).IsFullyInvariant := fun f ↦
+  sSup_le fun _ hc ↦ (Submodule.IsFullyInvariant.of_mem_isotypicComponents hc.1 f).trans
+    (Submodule.comap_mono (le_sSup hc))
+
 /-- **An isotypic component and the other isotypic components are complementary.** In a
 semisimple module, the `S`-isotypic component and the sum of all the other isotypic components are
 complements. This holds also when `S` does not occur, the component then being zero. -/
@@ -282,20 +300,12 @@ theorem exists_forall_smul_eq_ite [IsSemisimpleModule R M] [Module.Finite (Modul
     have hcompl : IsCompl c c' := isCompl_isotypicComponent_sSup_sdiff S
     -- Both summands are fully invariant, so the projection commutes with every endomorphism.
     have hc : c.IsFullyInvariant := .isotypicComponent R M S
-    have hc' : c'.IsFullyInvariant :=
-      isFullyInvariant_iff_sSup_isotypicComponents.mpr ⟨_, Set.sdiff_subset, rfl⟩
+    have hc' : c'.IsFullyInvariant := .sSup_sdiff_isotypicComponent S
     let π := c.projection c' hcompl
-    have hcomm (f : Module.End R M) (x : M) : π (f x) = f (π x) := by
-      have hx : f x = f (π x) + f (x - π x) := by rw [← map_add, add_sub_cancel]
-      rw [hx, map_add, Submodule.projection_apply_of_mem_left hcompl
-        (hc f (Submodule.projection_apply_mem hcompl x)),
-        Submodule.projection_apply_of_mem_right hcompl
-          (hc' f (Submodule.sub_projection_mem hcompl x)),
-        add_zero]
     let F : Module.End (Module.End R M) M :=
       { toFun := π
         map_add' := π.map_add
-        map_smul' := fun f x ↦ hcomm f x }
+        map_smul' := fun f x ↦ (hc.apply_projection_apply hc' hcompl f x).symm }
     obtain ⟨a, ha⟩ := Module.Finite.toModuleEnd_moduleEnd_surjective (R := R) (M := M) F
     refine ⟨a, fun T hT x hx ↦ ?_⟩
     have hax : a • x = π x := congrArg (fun t : Module.End (Module.End R M) M ↦ t x) ha
