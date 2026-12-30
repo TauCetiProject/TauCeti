@@ -17,12 +17,13 @@ of the canonical Gödel `β`-sequence coding of `Coding.Sequence.Construction` [
   graph under `L2.pair`.
 * `TauCeti.SecondOrder.CodedSet.IsNatSeq.eq_of_mem`: single-valuedness of coded total sequences.
 * `TauCeti.SecondOrder.CodedSet.IsNatSeq.existsUnique_prefix`: every coded total sequence has a
-  unique canonical finite sequence code for each initial segment of length `l`.
+  unique canonical finite sequence code for each initial segment of length `l` in any model of
+  `basicAxioms` and `Σ⁰₁` induction.
 * `TauCeti.SecondOrder.CodedSet.exists_isNatSeq_const`: every constant function `i ↦ c` is a
   coded total sequence in any model of `basicAxioms`, `Σ⁰₀` induction, and `Σ⁰₀` comprehension.
 * `TauCeti.SecondOrderArithmetic.L2.existsUnique_constSeqCode`: every finite constant sequence of
-  length `k` with value `c` has a unique canonical code in any model of `basicAxioms`, `Σ⁰₁`
-  induction, and `Σ⁰₀` comprehension.
+  length `k` with value `c` has a unique canonical code in any model of `basicAxioms` and `Σ⁰₁`
+  induction.
 
 ## References
 
@@ -56,11 +57,11 @@ theorem IsNatSeq.eq_of_mem {g : CodedSet M} (hg : g.IsNatSeq) {i j₁ j₂ : N}
   (hg.2 i).unique h₁ h₂
 
 /-- Every coded total sequence has a unique canonical sequence code for its initial segment of
-length `l` in any model of `basicAxioms`, `Σ⁰₁` induction, and `Σ⁰₀` comprehension. -/
+length `l` in any model of `basicAxioms` and `Σ⁰₁` induction. -/
 theorem IsNatSeq.existsUnique_prefix (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
-    (hCA : M ⊨ sigma0kCA 0) {g : CodedSet M} (hg : g.IsNatSeq) (l : N) :
+    {g : CodedSet M} (hg : g.IsNatSeq) (l : N) :
     ∃! s : N, L2.IsSeqCode s l ∧ ∀ i j : N, L2.lt i l → (L2.SeqAt s i j ↔ L2.pair i j ∈ g) :=
-  L2.existsUnique_seqCode hB hI hCA l g fun i _ => hg.2 i
+  L2.existsUnique_seqCode hB hI l g fun i _ => hg.2 i
 
 /-- For any `c : N`, the constant function `i ↦ c` is a coded total sequence in any model of
 `basicAxioms`, `Σ⁰₀` induction, and `Σ⁰₀` comprehension. -/
@@ -92,12 +93,25 @@ open TauCeti.SecondOrder
 open scoped FirstOrder TauCeti.SecondOrder
 
 /-- For any `c k : N`, there is a unique canonical code of the finite constant sequence of
-length `k` whose entries are all equal to `c`. -/
+length `k` whose entries are all equal to `c` in any model of `basicAxioms` and `Σ⁰₁` induction. -/
 theorem existsUnique_constSeqCode {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
-    (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1) (hCA : M ⊨ sigma0kCA 0) (c k : N) :
+    (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1) (c k : N) :
     ∃! s : N, IsSeqCode s k ∧ ∀ i j : N, lt i k → (SeqAt s i j ↔ j = c) := by
   have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono zero_le_one)
-  obtain ⟨g, hg, hpair⟩ := CodedSet.exists_isNatSeq_const hB hI0 hCA c
-  simpa only [hpair] using hg.existsUnique_prefix hB hI hCA k
+  let φ : BareFormula L2 3 0 := exLtN (&1) (&2 =' pairTerm (&3) (&0))
+  let P : N → Prop := fun p => ∃ i : N, lt i k ∧ p = pair i c
+  have hP : ∀ p : N, φ.Realize M (Fin.snoc ![c, k] p) Fin.elim0 ↔ P p := fun p => by
+    simp [φ, P]
+  have hbdd : Set.Bounded lt {p : N | P p} :=
+    ⟨pair k c, fun _ ⟨i, hi, hp⟩ => hp ▸ pair_lt_pair_of_add_lt_add hB hI0
+      (add_lt_add_left hB hI0 hi c)⟩
+  have hpair : ∀ i j : N, lt i k → (P (pair i j) ↔ j = c) := fun i j hi =>
+    ⟨fun ⟨_, _, heq⟩ => ((pair_inj hB hI0).mp heq).2, fun h => h ▸ ⟨i, hi, rfl⟩⟩
+  have huniq : ∀ i : N, lt i k → ∃! j : N, P (pair i j) := fun i hi =>
+    (existsUnique_congr fun j => (hpair i j hi).symm).mp existsUnique_eq
+  refine (existsUnique_congr fun s => and_congr_right fun _ =>
+    forall₂_congr fun i j => imp_congr_right fun hi => iff_congr Iff.rfl (hpair i j hi)).mp ?_
+  exact existsUnique_isSeqCode_of_isSigma00 hB hI φ (by simp [φ])
+    ![c, k] Fin.elim0 hP hbdd (fun _ ⟨i, hi, hp⟩ => ⟨i, c, hi, hp⟩) huniq
 
 end TauCeti.SecondOrderArithmetic.L2
