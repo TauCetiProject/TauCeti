@@ -226,14 +226,14 @@ series defining it converges absolutely. -/
 private theorem hasSum_adelicTheta_smul_row {F : (ι → 𝔸[K]) → ℂ} {a : IdeleGroup (𝓞 K) K}
     (hF : Summable fun ξ : {ξ : ι → K // ξ ≠ 0} ↦ F (a • fun j ↦ algebraMap K 𝔸[K] (ξ.val j))) :
     HasSum (fun q : Quotient (QuotientGroup.rightRel (hyperplaneStabilizer K i)) ↦
-        adelicTheta K (fun x ↦ F (x • fun j ↦ algebraMap K 𝔸[K] ((q.out : Matrix ι ι K) i j))) a)
+        adelicTheta K (fun x ↦ F (x • (q.out.map (algebraMap K 𝔸[K]) : Matrix ι ι 𝔸[K]).row i)) a)
       (adelePiTheta K F a) := by
   let e := hyperplaneStabilizerQuotientProdUnitsEquiv K i
   have h := e.hasSum_iff.2 hF.hasSum
   rw [adelePiTheta_mk]
   refine h.prod_fiberwise fun q ↦ ?_
   have hq (u : Kˣ) : F (((a : 𝔸[K]) * algebraMap K 𝔸[K] u) •
-      fun j ↦ algebraMap K 𝔸[K] ((q.out : Matrix ι ι K) i j)) =
+      (q.out.map (algebraMap K 𝔸[K]) : Matrix ι ι 𝔸[K]).row i) =
         F (a • fun j ↦ algebraMap K 𝔸[K] ((e (q, u)).val j)) :=
     congrArg F (funext fun j ↦ by simp [e, Units.smul_def, mul_assoc])
   simp only [adelicTheta_mk, hq]
@@ -245,13 +245,10 @@ those of the theta functions of the restrictions of `Ψ` to lines, with absolute
 private theorem hasSum_integral_mul_adelicTheta_smul_row
     [MeasurableSpace (IdeleClassGroup (𝓞 K) K)] [BorelSpace (IdeleClassGroup (𝓞 K) K)]
     (ν : Measure (IdeleClassGroup (𝓞 K) K)) [ν.IsHaarMeasure] {χ : HeckeCharacter K}
-    (hχ : Fintype.card ι < χ.shift) {Ψ : (ι → 𝔸[K]) → ℂ} (hΨ : Ψ ∈ adelePiSchwartzBruhat K ι)
-    (hline : ∀ q : Quotient (QuotientGroup.rightRel (hyperplaneStabilizer K i)),
-      (fun x ↦ Ψ (x • fun j ↦ algebraMap K 𝔸[K] ((q.out : Matrix ι ι K) i j))) ∈
-        adeleSchwartzBruhat K) :
+    (hχ : Fintype.card ι < χ.shift) {Ψ : (ι → 𝔸[K]) → ℂ} (hΨ : Ψ ∈ adelePiSchwartzBruhat K ι) :
     HasSum (fun q : Quotient (QuotientGroup.rightRel (hyperplaneStabilizer K i)) ↦
         ∫ c, (χ c : ℂ) * adelicTheta K
-          (fun x ↦ Ψ (x • fun j ↦ algebraMap K 𝔸[K] ((q.out : Matrix ι ι K) i j))) c ∂ν)
+          (fun x ↦ Ψ (x • (q.out.map (algebraMap K 𝔸[K]) : Matrix ι ι 𝔸[K]).row i)) c ∂ν)
       (∫ c, (χ c : ℂ) * adelePiTheta K Ψ c ∂ν) := by
   have hχc : Continuous fun c ↦ (χ c : ℂ) := Units.continuous_val.comp χ.continuous
   have hΨn : Continuous fun x ↦ (‖Ψ x‖ : ℂ) :=
@@ -260,15 +257,16 @@ private theorem hasSum_integral_mul_adelicTheta_smul_row
   set θ := adelePiTheta K fun x ↦ (‖Ψ x‖ : ℂ)
   have hθ (c) : HasSum (fun q : Quotient (QuotientGroup.rightRel (hyperplaneStabilizer K i)) ↦
       ‖(χ c : ℂ)‖ * (adelicTheta K
-        (fun x ↦ (‖Ψ (x • fun j ↦ algebraMap K 𝔸[K] ((q.out : Matrix ι ι K) i j))‖ : ℂ)) c).re)
+        (fun x ↦ (‖Ψ (x • (q.out.map (algebraMap K 𝔸[K]) : Matrix ι ι 𝔸[K]).row i)‖ : ℂ)) c).re)
       (‖(χ c : ℂ)‖ * (θ c).re) := by
     induction c using QuotientGroup.induction_on with
     | H a => exact (Complex.hasSum_re (hasSum_adelicTheta_smul_row (F := fun x ↦ (‖Ψ x‖ : ℂ))
         (Complex.summable_ofReal.2 (summable_comp_smul_algebraMap hΨ a).norm))).mul_left _
   refine hasSum_integral_of_dominated_convergence
     (fun q c ↦ ‖(χ c : ℂ)‖ * (adelicTheta K
-      (fun x ↦ (‖Ψ (x • fun j ↦ algebraMap K 𝔸[K] ((q.out : Matrix ι ι K) i j))‖ : ℂ)) c).re)
-    (fun q ↦ (hχc.mul (continuous_adelicTheta (hline q))).aestronglyMeasurable)
+      (fun x ↦ (‖Ψ (x • (q.out.map (algebraMap K 𝔸[K]) : Matrix ι ι 𝔸[K]).row i)‖ : ℂ)) c).re)
+    (fun q ↦ (hχc.mul (continuous_adelicTheta
+      (comp_smul_row_mem_adeleSchwartzBruhat _ i hΨ))).aestronglyMeasurable)
     (fun q ↦ .of_forall fun c ↦ ?_) (.of_forall fun c ↦ (hθ c).summable) ?_
     (.of_forall fun c ↦ ?_)
   · rw [norm_mul]
@@ -305,17 +303,10 @@ theorem hasSum_mirabolicSection [BorelSpace (IdeleGroup (𝓞 K) K)]
   have hΨ : Ψ ∈ adelePiSchwartzBruhat K ι := comp_vecMul_mem_adelePiSchwartzBruhat g hΦ
   -- the restriction of `Ψ` to the line through the `i`th row of the representative of `q`
   let v (q : Quotient (QuotientGroup.rightRel (hyperplaneStabilizer K i))) (x : 𝔸[K]) : ι → 𝔸[K] :=
-    x • fun j ↦ algebraMap K 𝔸[K] ((q.out : Matrix ι ι K) i j)
+    x • (q.out.map (algebraMap K 𝔸[K]) : Matrix ι ι 𝔸[K]).row i
   have hv (q) (x : 𝔸[K]) : Ψ (v q x) =
       Φ (x • ((q.out.map (algebraMap K 𝔸[K]) * g : GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]).row i) := by
-    have hrow : (fun j ↦ algebraMap K 𝔸[K] ((q.out : Matrix ι ι K) i j)) =
-        (q.out.map (algebraMap K 𝔸[K]) : Matrix ι ι 𝔸[K]).row i := by
-      ext j
-      rw [row_apply, GeneralLinearGroup.val_map_apply, Matrix.map_apply]
-    simp only [Ψ, v, hrow]
-    rw [smul_vecMul, Units.val_mul, row_mul_eq_vecMul_row]
-  have hf (q) : (fun x ↦ Ψ (v q x)) ∈ adeleSchwartzBruhat K := by
-    simpa only [hv] using comp_smul_row_mem_adeleSchwartzBruhat _ i hΦ
+    rw [Units.val_mul, row_mul_eq_vecMul_row, ← smul_vecMul]
   have hint (q) : Integrable (fun a : IdeleGroup (𝓞 K) K ↦
       (χ (a : IdeleClassGroup (𝓞 K) K) : ℂ) * Ψ (v q a)) μ := by
     simp only [hv]
@@ -325,10 +316,11 @@ theorem hasSum_mirabolicSection [BorelSpace (IdeleGroup (𝓞 K) K)]
   have hline (q) : ∫ c, (χ c : ℂ) * adelicTheta K (fun x ↦ Ψ (v q x)) c ∂ν =
       ∫ a : IdeleGroup (𝓞 K) K, (χ (a : IdeleClassGroup (𝓞 K) K) : ℂ) * Ψ (v q a) ∂μ :=
     (integral_mul_adelicTheta hD
-      ((continuous_of_mem_adeleSchwartzBruhat (hf q)).comp Units.continuous_val).measurable
+      ((continuous_of_mem_adeleSchwartzBruhat (comp_smul_row_mem_adeleSchwartzBruhat _ i hΨ)).comp
+        Units.continuous_val).measurable
       (Units.continuous_val.comp χ.continuous).measurable
       (hint q)).2
-  convert (hasSum_integral_mul_adelicTheta_smul_row ν hχs hΨ hf).mul_left
+  convert (hasSum_integral_mul_adelicTheta_smul_row ν hχs hΨ).mul_left
     ((((ideleNorm (GeneralLinearGroup.det g) : ℝ≥0) : ℝ) : ℂ) ^ s) using 1
   · ext q
     rw [mirabolicSection_def, hline, GeneralLinearGroup.ideleNorm_det_mul_cpow,
