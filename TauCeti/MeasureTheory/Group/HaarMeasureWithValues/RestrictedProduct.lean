@@ -10,9 +10,9 @@ public import TauCeti.MeasureTheory.Measure.Haar.RestrictedProduct.Basic
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport
 public import TauCeti.Topology.Algebra.RestrictedProduct.Basic
 public import TauCeti.Topology.LocallyConstant.CompactSupport.RestrictedProduct
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.LinearAlgebra.PiTensorProduct.Restricted.Update
 import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.InvariantDistribution
-import TauCeti.Topology.Algebra.RestrictedProduct.Finprod
 
 /-!
 # Integrals of factorizable test functions on a restricted product
@@ -133,7 +133,7 @@ theorem integral_restrictedTensorHom_tprod
           ∏ i ∈ S, ↑(hν i).unit⁻¹ * (ν i).integral (f i) by
     rw [H hf.toFinset f hf (by simp), finprod_eq_prod_of_mulSupport_subset _ fun i hi ↦ ?_]
     by_contra h
-    exact hi (by simp [show f i = _ by simpa using h])
+    exact mem_mulSupport.1 hi (by simp [show f i = _ by simpa using h])
   intro S
   induction S using Finset.induction_on with
   | empty =>
@@ -174,7 +174,8 @@ theorem ofMeasureRCLike_restrictedHaar_integralOpenSubgroup (𝕜 : Type*) [RCLi
       ∏ᶠ i, ofMeasureRCLike 𝕜 (m i) ((U i).toCompactOpens (hU i)) := by
   simp only [ofMeasureRCLike_apply, OpenSubgroup.coe_toCompactOpens,
     coe_integralOpenSubgroup_eq_box, Measure.real, restrictedHaar_box_self]
-  exact MonoidHom.map_finprod ((algebraMap ℝ 𝕜 : ℝ →* 𝕜).comp ENNReal.toRealHom.toMonoidHom) hm
+  let φ : ENNReal →* 𝕜 := ⟨⟨fun c ↦ (c.toReal : 𝕜), by simp⟩, by simp⟩
+  simpa [φ] using map_finprod φ (hasFiniteMulSupport_iff_eventually_eq_one.2 hm)
 
 end Measure
 

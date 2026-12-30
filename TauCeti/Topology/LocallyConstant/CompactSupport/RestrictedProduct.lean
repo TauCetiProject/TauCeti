@@ -164,7 +164,7 @@ private theorem ofStage_piTensorHom_tprod (S : Finset ι) (f : ∀ i, compactlyS
     refine (Finset.prod_coe_sort S fun i ↦ (f i : LocallyConstant (X i) R) (x i)).trans
       (finprod_eq_prod_of_mulSupport_subset _ fun i hi ↦ ?_).symm
     by_contra hiS
-    exact hi (by simp [hfK i hiS, hx i hiS])
+    exact mem_mulSupport.1 hi (by simp [hfK i hiS, hx i hiS])
   · rw [ofStage_apply_of_not_forall_mem R hC _ hx]
     obtain ⟨i, hiS, hi⟩ : ∃ i ∉ S, x i ∉ K i := by simpa using hx
     exact (finprod_eq_zero _ i (by simp [hfK i hiS, hi])
@@ -330,6 +330,7 @@ variable {R} {ι : Type*} [DecidableEq ι] {G : ι → Type*} [∀ i, Group (G i
   (hU : ∀ i, IsCompact (U i : Set (G i)))
 
 /-- The restricted pure tensor of the indicators `1_{U i}` is the indicator of `∏ i, U i`. -/
+@[simp]
 theorem restrictedTensorHom_tprod_compactOpenIndicator :
     restrictedTensorHom R (fun i ↦ (U i).coe_toCompactOpens (hU i)) (RestrictedTensor.tprod R _
         (fun i ↦ ⟨compactOpenIndicator ((U i).toCompactOpens (hU i)) 1,

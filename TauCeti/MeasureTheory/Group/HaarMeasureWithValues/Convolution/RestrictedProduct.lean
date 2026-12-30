@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution.NormalizedIndicator
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.RestrictedProduct
 public import TauCeti.RingTheory.PiTensorProduct.Restricted
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Topology.Algebra.RestrictedProduct.Finprod
 
@@ -246,9 +247,8 @@ theorem restrictedTensorEquiv_tprod_normalizedIndicator :
   refine toCompactlySupported_injective μ ?_
   rw [restrictedTensorEquiv_eq_restrictedTensorLinearEquiv,
     toCompactlySupported_restrictedTensorLinearEquiv_tprod]
-  simp only [rescaleEquiv_normalizedIndicator]
-  rw [restrictedTensorHom_tprod_compactOpenIndicator, normalizedIndicator_eq_smul,
-    toCompactlySupported_smul]
+  simp only [rescaleEquiv_normalizedIndicator, restrictedTensorHom_tprod_compactOpenIndicator]
+  rw [normalizedIndicator_eq_smul, toCompactlySupported_smul]
 
 /-- If `μ` is the product of the `ν i`, that is, almost all `ν i (U i)` are `1` and
 `μ(∏ i, U i) = ∏ᶠ i, ν i (U i)`, then the function on `Πʳ i, [G i, U i]` of a restricted pure tensor
@@ -261,7 +261,8 @@ theorem restrictedTensorEquiv_tprod_apply_of_eq_finprod
     (restrictedTensorEquiv hν hμ
       (RestrictedTensorAlgebra.tprod A _ f hf)).toCompactlySupported.val x =
       ∏ᶠ i, (f i).toCompactlySupported.val (x i) := by
-  rw [restrictedTensorEquiv_tprod_apply, finprod_mul_distrib (eventually_cofinite.1 hν1) ?_, ← hμν,
+  rw [restrictedTensorEquiv_tprod_apply,
+    finprod_mul_distrib (hasFiniteMulSupport_iff_eventually_eq_one.2 hν1) ?_, ← hμν,
     ← mul_assoc, hμ.val_inv_mul, one_mul]
   refine RestrictedProduct.hasFiniteMulSupport_apply_of_eventually_eq_indicator
     (f := fun i ↦ ⇑(f i).toCompactlySupported.val)
