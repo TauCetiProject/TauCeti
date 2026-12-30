@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.Rational
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Quotient
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
@@ -28,11 +29,16 @@ The modular character of `GLₙ(K)` is trivial on commutators, hence on matrices
 `K` has more than two elements, and on the centre; and `gⁿ` is the product of a scalar matrix and a
 matrix of determinant one. That of `N` is invariant under conjugation by diagonal matrices, which
 rescales the transvections generating `N`. The proofs use this for infinite `K`: for a finite field
-both groups are finite.
+both groups are finite. The argument for `GLₙ` also applies to the group `Z(A) GLₙ(F)` of products
+of a scalar matrix over a topological algebra `A` and an invertible matrix over a field `F`.
 
 ## Main results
 
 * `Matrix.GeneralLinearGroup.modularCharacter_eq_one`: `GLₙ(K)` is unimodular.
+* `Matrix.GeneralLinearGroup.modularCharacter_centerMulRange_eq_one`: for a topological algebra
+  `A` over a field `F`, the group `Z(A) GLₙ(F)` is unimodular if it is locally compact.
+* `Matrix.GeneralLinearGroup.modularCharacter_coe_centerMulRange`: the modular character of
+  `GLₙ(A)` is trivial on this group.
 * `TauCeti.UpperUnitriangularGroup.modularCharacter_eq_one`: so is `N`.
 * `TauCeti.UpperUnitriangularGroup.exists_smulInvariantMeasure`: the invariant measure on
   `N \ GLₙ(K)`.
@@ -54,26 +60,39 @@ variable {K : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [Local
 /-- **The general linear group over a locally compact field is unimodular.** -/
 theorem Matrix.GeneralLinearGroup.modularCharacter_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι] :
     (modularCharacter : GL ι K →* ℝ≥0) = 1 := by
-  ext g : 1
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · rw [Subsingleton.elim g 1, map_one, map_one]
-  rcases finite_or_infinite K with hK | hK
-  · exact TauCeti.modularCharacter_eq_one_of_mem_of_isCompact (K := ⊤) (Set.toFinite _).isCompact
-      (Subgroup.mem_top g)
-  · classical
-    obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset ({0, 1} : Finset K)
-    obtain ⟨ha₀, ha₁⟩ : a ≠ 0 ∧ a ≠ 1 := by simpa using ha
-    have hpow : modularCharacter g ^ Fintype.card ι = 1 := by
-      let z : GL ι K := GeneralLinearGroup.scalar ι (GeneralLinearGroup.det g)
-      have hz : modularCharacter z = 1 :=
-        TauCeti.modularCharacter_eq_one_of_mem_center (TauCeti.scalar_mem_center _)
-      have hmem : g ^ Fintype.card ι * z⁻¹ ∈ commutator (GL ι K) := by
-        rw [commutator_eq_ker_det ha₀ ha₁, MonoidHom.mem_ker]
-        simp [z]
-      have h := Group.Abelianization.commutator_le_ker
-        (modularCharacter : GL ι K →* ℝ≥0).toHomUnits hmem
-      simpa [hz] using congrArg Units.val (MonoidHom.mem_ker.1 h)
-    exact (pow_eq_one_iff_of_nonneg zero_le Fintype.card_ne_zero).1 hpow
+  have h : (modularCharacter : GL ι K →* ℝ≥0).toHomUnits = 1 := eq_one_of_forall_scalar fun _ ↦
+    Units.ext (TauCeti.modularCharacter_eq_one_of_mem_center (TauCeti.scalar_mem_center _))
+  exact MonoidHom.ext fun g ↦ congrArg Units.val (DFunLike.congr_fun h g)
+
+section Rational
+
+variable {F A ι : Type*} [Field F] [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
+  [Algebra F A] [Fintype ι] [DecidableEq ι]
+  [LocallyCompactSpace (GeneralLinearGroup.centerMulRange ι F A)]
+
+/-- Let `A` be a topological algebra over a field `F`. If the group of products of a scalar matrix
+over `A` and an invertible matrix over `F` is locally compact, then it is unimodular. -/
+theorem Matrix.GeneralLinearGroup.modularCharacter_centerMulRange_eq_one :
+    (modularCharacter : GeneralLinearGroup.centerMulRange ι F A →* ℝ≥0) = 1 := by
+  have h : (modularCharacter : GeneralLinearGroup.centerMulRange ι F A →* ℝ≥0).toHomUnits = 1 :=
+    eq_one_of_forall_mem_center fun z hz ↦ Units.ext <|
+      TauCeti.modularCharacter_eq_one_of_mem_center <| Subgroup.mem_center_iff.2 fun g ↦
+        Subtype.ext (Subgroup.mem_center_iff.1 hz g)
+  exact MonoidHom.ext fun g ↦ congrArg Units.val (DFunLike.congr_fun h g)
+
+/-- The modular character of the group of products of a scalar matrix over `A` and an invertible
+matrix over `F` is the restriction of that of `GLₙ(A)`: both are trivial. -/
+theorem Matrix.GeneralLinearGroup.modularCharacter_coe_centerMulRange
+    [LocallyCompactSpace (GL ι A)] (h : GeneralLinearGroup.centerMulRange ι F A) :
+    modularCharacter (h : GL ι A) = modularCharacter h := by
+  have h' : ((modularCharacter : GL ι A →* ℝ≥0).comp
+      (GeneralLinearGroup.centerMulRange ι F A).subtype).toHomUnits = 1 :=
+    eq_one_of_forall_mem_center fun z hz ↦ Units.ext <|
+      TauCeti.modularCharacter_eq_one_of_mem_center hz
+  rw [modularCharacter_centerMulRange_eq_one, one_apply]
+  exact congrArg Units.val (DFunLike.congr_fun h' h)
+
+end Rational
 
 namespace TauCeti.UpperUnitriangularGroup
 
@@ -138,16 +157,8 @@ theorem exists_smulInvariantMeasure [SecondCountableTopology K] (ι : Type*)
     [Fintype ι] [LinearOrder ι]
     [MeasurableSpace (GL ι K)] [BorelSpace (GL ι K)] :
     ∃ ρ : Measure (UpperUnitriangularQuotient ι K), ρ ≠ 0 ∧ IsFiniteMeasureOnCompacts ρ ∧
-      SMulInvariantMeasure (GL ι K)ᵐᵒᵖ (UpperUnitriangularQuotient ι K) ρ := by
-  let μ : Measure (GL ι K) := (haar : Measure (GL ι K)).inv
-  let ν : Measure (upperUnitriangularGroup ι K) := haar.inv
-  obtain ⟨ρ, ⟨hfin, hinv, hρ⟩, -⟩ := Subgroup.exists_unique_quotientMeasure _ μ ν fun u ↦ by
-    rw [modularCharacter_eq_one, GeneralLinearGroup.modularCharacter_eq_one, one_apply,
-      one_apply]
-  refine ⟨ρ, ?_, hfin, hinv⟩
-  rintro rfl
-  obtain ⟨f, hfc, hfn, hf1⟩ := exists_continuous_nonneg_pos (1 : GL ι K)
-  refine (f.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (μ := μ) hfc hfn hf1).ne' ?_
-  rw [hρ f f.continuous hfc, integral_zero_measure]
+      SMulInvariantMeasure (GL ι K)ᵐᵒᵖ (UpperUnitriangularQuotient ι K) ρ :=
+  Subgroup.exists_smulInvariantMeasure _ fun u ↦ by
+    rw [modularCharacter_eq_one, GeneralLinearGroup.modularCharacter_eq_one, one_apply, one_apply]
 
 end TauCeti.UpperUnitriangularGroup

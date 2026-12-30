@@ -68,6 +68,9 @@ of `ν` it does not depend on the representative (`MeasureTheory.lintegral_smul_
   the action of `H` has an orbit cutoff.
 * `MeasureTheory.Measure.smulInvariantMeasure_orbitUnfold`: conversely, a measure on `H \ X`
   invariant under an action that commutes with that of `H` unfolds to an invariant measure on `X`.
+* `MeasureTheory.apply_out_mk_of_smul_invariant`,
+  `MeasureTheory.StronglyMeasurable.comp_out_of_smul_invariant`: the function `q ↦ F q.out` on
+  `H \ X` attached to an `H`-invariant function `F` on `X`, and its measurability.
 * `MeasureTheory.integral_smul_out_eq_self`: for such a measure on `H \ X`, the integral over
   `H \ X` of an `H`-invariant function on `X` does not change if the function is translated.
 * `MeasureTheory.Measure.map_smul_orbitUnfold_eq_modularCharacter_inv_smul`: `H` scales an unfolded
@@ -92,6 +95,45 @@ namespace MeasureTheory
 
 variable {H X : Type*} [Group H] [MulAction H X] [MeasurableSpace H] [MeasurableSpace X]
 
+/-! ### Invariant functions as functions on the orbit space -/
+
+omit [MeasurableSpace H] [MeasurableSpace X] in
+/-- An `H`-invariant function takes the same value at `x` and at the chosen representative of the
+orbit of `x`. -/
+@[to_additive /-- An `H`-invariant function takes the same value at `x` and at the chosen
+representative of the orbit of `x`. -/]
+theorem apply_out_mk_of_smul_invariant {β : Type*} {F : X → β}
+    (hF : ∀ (h : H) (x : X), F (h • x) = F x) (x : X) :
+    F (Quotient.mk (orbitRel H X) x).out = F x := by
+  obtain ⟨h, hh⟩ := TauCeti.MulAction.exists_smul_out_eq (G := H) (y := x) rfl
+  rw [← hF h, hh]
+
+omit [MeasurableSpace H] [MeasurableSpace X] in
+/-- If an action of `L` commutes with that of `H`, then the function on `H \ X` attached to the
+translate of an `H`-invariant function by `l` is the translate by `l` of the function attached to
+it. -/
+@[to_additive /-- If an additive action of `L` commutes with that of `H`, then the function on
+`H \ X` attached to the translate of an `H`-invariant function by `l` is the translate by `l` of the
+function attached to it. -/]
+theorem apply_smul_out_of_smul_invariant {L β : Type*} [Group L] [MulAction L X]
+    [SMulCommClass L H X] {F : X → β} (hF : ∀ (h : H) (x : X), F (h • x) = F x) (l : L)
+    (q : orbitRel.Quotient H X) : F (l • q.out) = F (l • q).out := by
+  rw [← apply_out_mk_of_smul_invariant hF, ← orbitRel.Quotient.smul_mk, Quotient.out_eq]
+
+omit [MeasurableSpace H] in
+/-- An `H`-invariant strongly measurable function on `X` induces a strongly measurable function on
+the orbit space. -/
+@[to_additive /-- An `H`-invariant strongly measurable function on `X` induces a strongly
+measurable function on the orbit space. -/]
+theorem StronglyMeasurable.comp_out_of_smul_invariant {β : Type*} [TopologicalSpace β]
+    [TopologicalSpace.PseudoMetrizableSpace β] {F : X → β} (hF : StronglyMeasurable F)
+    (hinv : ∀ (h : H) (x : X), F (h • x) = F x) :
+    StronglyMeasurable fun q : orbitRel.Quotient H X ↦ F q.out :=
+  stronglyMeasurable_from_quotient.2 <| by
+    have h : (fun q : orbitRel.Quotient H X ↦ F q.out) ∘ Quotient.mk'' = F :=
+      funext (apply_out_mk_of_smul_invariant hinv)
+    rwa [h]
+
 omit [MeasurableSpace H] in
 /-- **Translation of an integral over `H \ X`**: if an action of `L` on `X` commutes with that of
 `H`, and `ρ` is an `L`-invariant measure on `H \ X`, then the integral over `H \ X` of a translate
@@ -106,12 +148,7 @@ theorem integral_smul_out_eq_self {L : Type*} [Group L] [MulAction L X] [SMulCom
     [SMulInvariantMeasure L (orbitRel.Quotient H X) ρ] {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {f : X → E} (hf : ∀ (h : H) (x : X), f (h • x) = f x) (l : L) :
     ∫ q, f (l • q.out) ∂ρ = ∫ q, f q.out ∂ρ := by
-  have hout (q : orbitRel.Quotient H X) : f (l • q.out) = f (l • q).out := by
-    have hq : Quotient.mk (orbitRel H X) (l • q.out) = l • q := by
-      rw [← orbitRel.Quotient.smul_mk, Quotient.out_eq]
-    obtain ⟨h, hh⟩ := TauCeti.MulAction.exists_smul_out_eq hq
-    rw [← hh, hf]
-  simp only [hout]
+  simp only [apply_smul_out_of_smul_invariant hf]
   exact integral_smul_eq_self (fun q : orbitRel.Quotient H X ↦ f q.out)
 
 /-! ### Integrals along an orbit -/

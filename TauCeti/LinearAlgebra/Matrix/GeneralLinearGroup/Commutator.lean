@@ -59,6 +59,8 @@ nontrivial elements is
 
 * `Matrix.GeneralLinearGroup.commutator_eq_ker_det`: over a field with an element other than `0`
   and `1`, the commutator subgroup of `GLₙ` is the determinant kernel.
+* `Matrix.GeneralLinearGroup.eq_one_of_forall_scalar`: over a field, a homomorphism from `GLₙ` to a
+  torsion-free commutative group that is trivial on scalar matrices is trivial.
 * `Matrix.SpecialLinearGroup.toGL_mem_commutatorSet_pow_three`: an element of `SL₂(R)` with a unit
   upper-left entry and off-diagonal entries divisible by `u - 1` is a product of three commutators.
 * `Matrix.SpecialLinearGroup.toGL_mem_commutatorSet_pow_four`: over a local ring with units `u` and
@@ -113,6 +115,30 @@ theorem _root_.Matrix.GeneralLinearGroup.commutator_eq_ker_det {a : K}
         (sub_ne_zero.2 ha₁).isUnit (transvectionUnit_mem_elementarySubgroup hij c)
     rw [hgen] at hle
     exact hle (Subgroup.mem_top s)
+
+/-- A homomorphism from `GLₙ(K)` to a torsion-free commutative group that is trivial on scalar
+matrices is trivial. If `K` is finite, then so is `GLₙ(K)`. Otherwise the homomorphism is trivial on
+matrices of determinant one, as these are products of commutators, and `gⁿ` is the product of the
+scalar matrix `det g` and a matrix of determinant one. -/
+theorem _root_.Matrix.GeneralLinearGroup.eq_one_of_forall_scalar {M : Type*} [CommGroup M]
+    [IsMulTorsionFree M] {φ : GL ι K →* M} (hφ : ∀ u, φ (GeneralLinearGroup.scalar ι u) = 1) :
+    φ = 1 := by
+  classical
+  ext g
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · rw [Subsingleton.elim g 1, map_one, map_one]
+  rcases finite_or_infinite K with hK | hK
+  · refine (pow_eq_one_iff_left (Nat.card_pos (α := GL ι K)).ne').1 ?_
+    rw [← map_pow, pow_card_eq_one', map_one]
+  obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset ({0, 1} : Finset K)
+  obtain ⟨ha₀, ha₁⟩ : a ≠ 0 ∧ a ≠ 1 := by simpa using ha
+  have hmem : g ^ Fintype.card ι * (GeneralLinearGroup.scalar ι (GeneralLinearGroup.det g))⁻¹ ∈
+      commutator (GL ι K) := by
+    rw [GeneralLinearGroup.commutator_eq_ker_det ha₀ ha₁, MonoidHom.mem_ker]
+    simp
+  have h := MonoidHom.mem_ker.1 (Group.Abelianization.commutator_le_ker φ hmem)
+  rw [map_mul, map_inv, hφ, inv_one, mul_one, map_pow] at h
+  exact (pow_eq_one_iff_left Fintype.card_ne_zero).1 h
 
 /-- Over a field with more than two elements, the determinant realizes the abelianization
 of the general linear group of positive degree. -/
