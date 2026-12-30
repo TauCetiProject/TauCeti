@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 public import TauCeti.RingTheory.Extension.Cotangent.Dual.Algebra
 import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.BaseChange
+import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
 
 /-!
@@ -218,15 +219,14 @@ theorem pointsEquiv_lift_comp_baseChangeEquiv_symm {P : Extension.{w} R S}
     (F : SingularityAlgebra R S →ₐ[S] A) :
     haveI := f.isScalarTower
     haveI := HasFiniteProjectiveConormal.of_smooth R S T
-    pointsEquiv Q A ((Algebra.TensorProduct.lift (Algebra.ofId T A) F fun _ _ ↦ .all _ _).comp
-      (baseChangeEquiv R S T).symm.toAlgHom) = coeffH1Cotangent.map A A f (pointsEquiv P A F) := by
+    pointsEquiv Q A ((AlgHom.liftEquiv S T _ A F).comp (baseChangeEquiv R S T).symm.toAlgHom) =
+      coeffH1Cotangent.map A A f (pointsEquiv P A F) := by
   have := f.isScalarTower
   have := HasFiniteProjectiveConormal.of_smooth R S T
-  have h : (Algebra.TensorProduct.lift (Algebra.ofId T A) F fun _ _ ↦ .all _ _).toLinearMap ∘ₗ
+  have h : (AlgHom.liftEquiv S T _ A F).toLinearMap ∘ₗ
       (SymmetricAlgebra.ι S (Algebra.H1DualCotangentComplex R S)).baseChange T =
         (F.toLinearMap ∘ₗ SymmetricAlgebra.ι S _).liftBaseChange T := by
-    ext
-    simp
+    rw [AlgHom.liftEquiv_toLinearMap, LinearMap.liftBaseChange_comp]
   apply (Q.coeffH1CotangentEquivHom A A).injective
   rw [coeffH1CotangentEquivHom_pointsEquiv, coeffH1CotangentEquivHom_map_eq_comp_toBaseChange,
     coeffH1CotangentEquivHom_pointsEquiv, ← h]

@@ -75,8 +75,8 @@ variable {P : Extension.{w} R S} {P' : Extension.{w'} R S}
 protected def map (f : P.Hom P') : P'.H1DualCotangentComplex →ₗ[S] P.H1DualCotangentComplex :=
   Submodule.mapQ _ _ (Cotangent.map f).dualMap <| by
     rintro _ ⟨ψ, rfl⟩
-    refine ⟨ψ ∘ₗ CotangentSpace.map f, LinearMap.ext fun x ↦ ?_⟩
-    simp [CotangentSpace.map_cotangentComplex]
+    exact ⟨(CotangentSpace.map f).dualMap ψ,
+      congr(($(CotangentSpace.map_comp_cotangentComplex f)).dualMap ψ)⟩
 
 @[simp]
 theorem map_mk (f : P.Hom P') (φ : Dual S P'.Cotangent) :
@@ -119,11 +119,10 @@ theorem map_toInfinitesimal_bijective (P : Extension.{w} R S) :
   let e₂ := LinearEquiv.ofBijective _ (CotangentSpace.map_toInfinitesimal_bijective P)
   have h : P.infinitesimal.cotangentComplex ∘ₗ e₁.toLinearMap =
       e₂.toLinearMap ∘ₗ P.cotangentComplex :=
-    LinearMap.ext fun x ↦ (CotangentSpace.map_cotangentComplex P.toInfinitesimal x).symm
+    (CotangentSpace.map_comp_cotangentComplex P.toInfinitesimal).symm
   have hd : e₁.dualMap.toLinearMap ∘ₗ P.infinitesimal.cotangentComplex.dualMap =
-      P.cotangentComplex.dualMap ∘ₗ e₂.dualMap.toLinearMap := by
-    ext ψ x
-    simpa using congr(ψ ($h x))
+      P.cotangentComplex.dualMap ∘ₗ e₂.dualMap.toLinearMap :=
+    congrArg LinearMap.dualMap h
   let e := LinearMap.cokerEquivOfComp e₂.dualMap e₁.dualMap hd
   have he : H1DualCotangentComplex.map P.toInfinitesimal = e.toLinearMap := by
     refine Submodule.linearMap_qext _ (LinearMap.ext fun φ ↦ ?_)
