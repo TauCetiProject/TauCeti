@@ -30,6 +30,8 @@ the data with values in a set `I` of states if it is
   contains `u (j - 1)`, `u j` and `u (j + 1)`.
 * `TauCeti.monotoneOn_conservativeUpdate_laxFriedrichsFlux`: the Lax–Friedrichs update is
   monotone on the data with values in `I` if `f` is `L`-Lipschitz on `I`, `μ ≥ 0` and `μ L ≤ 1`.
+* `TauCeti.lipschitzOnWith_of_monotoneOn_conservativeUpdate`: the numerical flux of a monotone
+  conservative update with mesh ratio `μ ≠ 0` is Lipschitz on the stencil values in `I`.
 * `TauCeti.monotoneUpdate_entropy_inequality` (Crandall–Majda): for a conservative update
   monotone on grid data valued in `I`, grid data valued in `I` and entropy levels `k ∈ I`
   satisfy the cell entropy inequality `|S v j - k| ≤ |v j - k| - μ (G_{j+1/2} - G_{j-1/2})`
@@ -174,6 +176,125 @@ theorem monotoneOn_conservativeUpdate_laxFriedrichsFlux {f : ℝ → ℝ} {L : �
   have h₂ := key (hv (j - 1) (Set.mem_univ _)) (hw (j - 1) (Set.mem_univ _)) (hvw (j - 1))
   rw [conservativeUpdate_laxFriedrichsFlux f hμ.ne', conservativeUpdate_laxFriedrichsFlux f hμ.ne']
   linarith [h₁.1, h₂.2]
+
+/-- If `e i ≥ 0`, `μ (D (i + 1) - D i) ≤ e i` for all `i`, and `D` vanishes at `0` and at `2 N`,
+then `|μ D N|` is at most the sum of `e i` over `i < 2 N`. -/
+private theorem abs_mul_le_sum_of_mul_sub_le {e D : ℕ → ℝ} {μ : ℝ} {N : ℕ} (hD0 : D 0 = 0)
+    (hD2 : D (2 * N) = 0) (he0 : ∀ i, 0 ≤ e i) (he : ∀ i, μ * (D (i + 1) - D i) ≤ e i) :
+    |μ * D N| ≤ ∑ i ∈ Finset.range (2 * N), e i := by
+  have h1 : μ * D N ≤ ∑ i ∈ Finset.range N, e i := by
+    have h := Finset.sum_le_sum fun i (_ : i ∈ Finset.range N) ↦ he i
+    rwa [← Finset.mul_sum, Finset.sum_range_sub, hD0, sub_zero] at h
+  have h2 : -(μ * D N) ≤ ∑ i ∈ Finset.range N, e (N + i) := by
+    have h := Finset.sum_le_sum fun i (_ : i ∈ Finset.range N) ↦ he (N + i)
+    simp only [add_assoc] at h
+    rwa [← Finset.mul_sum, Finset.sum_range_sub (fun i ↦ D (N + i)), ← two_mul, hD2, add_zero,
+      zero_sub, mul_neg] at h
+  have h3 := Finset.sum_nonneg fun i (_ : i ∈ Finset.range N) ↦ he0 i
+  have h4 := Finset.sum_nonneg fun i (_ : i ∈ Finset.range N) ↦ he0 (N + i)
+  rw [two_mul, Finset.sum_range_add]
+  exact abs_le.2 ⟨by linarith, by linarith⟩
+
+/-- Stencil values `a ≤ b` in `I` extend to grid functions `v ≤ w` with values in `I` that agree
+outside the stencil of the interface `1/2`. -/
+private theorem exists_extension_of_le {I : Set ℝ} {a b : Fin (p + q + 1) → ℝ}
+    (ha : ∀ i, a i ∈ I) (hb : ∀ i, b i ∈ I) (hab : a ≤ b) :
+    ∃ v ∈ univ.pi fun _ : ℤ ↦ I, ∃ w ∈ univ.pi fun _ : ℤ ↦ I, v ≤ w ∧
+      (∀ j : ℤ, j < -p ∨ q < j → v j = w j) ∧
+      (∀ i : Fin (p + q + 1), v (-p + i) = a i) ∧ ∀ i : Fin (p + q + 1), w (-p + i) = b i := by
+  let ext (c : Fin (p + q + 1) → ℝ) (j : ℤ) : ℝ :=
+    if h : 0 ≤ j + p ∧ j + p < p + q + 1 then c ⟨(j + p).toNat, by lia⟩ else a 0
+  have hext {c : Fin (p + q + 1) → ℝ} (hc : ∀ i, c i ∈ I) : ext c ∈ univ.pi fun _ ↦ I := by
+    intro j _
+    dsimp only [ext]
+    split_ifs
+    exacts [hc _, ha 0]
+  have hval (c : Fin (p + q + 1) → ℝ) (i : Fin (p + q + 1)) : ext c (-p + i) = c i := by
+    simp only [ext]
+    rw [dite_eq_left (by lia)]
+    exact congrArg c (Fin.ext (by simp))
+  refine ⟨ext a, hext ha, ext b, hext hb, fun j ↦ ?_, fun j hj ↦ ?_, hval a, hval b⟩
+  · dsimp only [ext]
+    split_ifs
+    exacts [hab _, le_rfl]
+  · simp only [ext]
+    rw [dite_eq_right (by lia), dite_eq_right (by lia)]
+
+/-- For `a ≤ b` with values in `I`, monotonicity and conservation bound the difference of the
+fluxes at `a` and `b` by the `ℓ¹` distance of `a` and `b`. -/
+private theorem abs_mul_sub_le_of_monotoneOn_conservativeUpdate {F : (Fin (p + q + 1) → ℝ) → ℝ}
+    {μ : ℝ} {I : Set ℝ} (hmono : MonotoneOn (conservativeUpdate p q F μ) (univ.pi fun _ ↦ I))
+    {a b : Fin (p + q + 1) → ℝ} (ha : ∀ i, a i ∈ I) (hb : ∀ i, b i ∈ I) (hab : a ≤ b) :
+    |μ * (F b - F a)| ≤ ∑ i, (b i - a i) := by
+  obtain ⟨v, hv, w, hw, hle, hout, hva, hwb⟩ := exists_extension_of_le ha hb hab
+  -- `D i` is the difference of the fluxes through the interface `i - (p + q + 1) + 1/2`.
+  let D (i : ℕ) : ℝ := numericalFlux p q F w (i - (p + q + 1)) -
+    numericalFlux p q F v (i - (p + q + 1))
+  have hD0 : D 0 = 0 := by
+    simp only [D, numericalFlux_def, sub_eq_zero]
+    exact congrArg F (funext fun i ↦ (hout _ (by lia)).symm)
+  have hD2 : D (2 * (p + q + 1)) = 0 := by
+    simp only [D, numericalFlux_def, sub_eq_zero]
+    exact congrArg F (funext fun i ↦ (hout _ (by lia)).symm)
+  have hD1 : D (p + q + 1) = F b - F a := by
+    have h0 : ((p + q + 1 : ℕ) : ℤ) - (p + q + 1) - p = -p := by push_cast; ring
+    simp only [D, numericalFlux_def, h0, hva, hwb]
+  -- The update of `w` minus that of `v` is nonnegative.
+  let e (i : ℕ) : ℝ := w (i - (p + q)) - v (i - (p + q))
+  have he (i : ℕ) : μ * (D (i + 1) - D i) ≤ e i := by
+    have h := hmono hv hw hle ((i : ℤ) - (p + q))
+    rw [conservativeUpdate_def, conservativeUpdate_def] at h
+    have h1 : (((i + 1 : ℕ) : ℤ) - (p + q + 1)) = i - (p + q) := by push_cast; ring
+    have h2 : ((i : ℤ) - (p + q + 1)) = i - (p + q) - 1 := by ring
+    simp only [e, D, h1, h2]
+    linarith
+  have h := abs_mul_le_sum_of_mul_sub_le (N := p + q + 1) hD0 hD2 (fun i ↦ sub_nonneg.2 (hle _)) he
+  rw [hD1] at h
+  -- Only the cells of the stencil contribute to the sum.
+  have he0 (i : ℕ) (hi : i < q ∨ q + (p + q + 1) ≤ i) : e i = 0 :=
+    sub_eq_zero.2 (hout _ (by lia)).symm
+  have hsum : ∑ i ∈ Finset.range (2 * (p + q + 1)), e i = ∑ i, (b i - a i) := by
+    rw [show 2 * (p + q + 1) = q + (p + q + 1) + (p + 1) by ring, Finset.sum_range_add,
+      Finset.sum_range_add, Finset.sum_eq_zero fun i hi ↦ he0 i (.inl (Finset.mem_range.1 hi)),
+      Finset.sum_eq_zero fun i _ ↦ he0 _ (.inr (Nat.le_add_right _ i)), zero_add, add_zero,
+      Finset.sum_range]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    have hi : ((q + i : ℕ) : ℤ) - (p + q) = -p + i := by push_cast; ring
+    simp only [e, hi, hva, hwb]
+  exact h.trans_eq hsum
+
+/-- **The flux of a monotone conservative scheme is Lipschitz.** If the conservative update with
+mesh ratio `μ ≠ 0` is monotone on the data with values in `I`, then its numerical flux is
+Lipschitz on the stencil values in `I`, for the sup norm, with constant `(p + q + 1) / |μ|`. -/
+theorem lipschitzOnWith_of_monotoneOn_conservativeUpdate {F : (Fin (p + q + 1) → ℝ) → ℝ}
+    {μ : ℝ} {I : Set ℝ} (hμ : μ ≠ 0)
+    (hmono : MonotoneOn (conservativeUpdate p q F μ) (univ.pi fun _ ↦ I)) :
+    LipschitzOnWith ((p + q + 1) / ‖μ‖₊) F (univ.pi fun _ ↦ I) := by
+  refine LipschitzOnWith.of_dist_le_mul fun a ha b hb ↦ ?_
+  have hc (i : Fin (p + q + 1)) : (a ⊔ b) i ∈ I := by
+    rw [Pi.sup_apply]
+    rcases max_choice (a i) (b i) with h | h <;> rw [h]
+    exacts [ha i (mem_univ i), hb i (mem_univ i)]
+  have h1 := abs_mul_sub_le_of_monotoneOn_conservativeUpdate hmono (fun i ↦ ha i (mem_univ i)) hc
+    le_sup_left
+  have h2 := abs_mul_sub_le_of_monotoneOn_conservativeUpdate hmono (fun i ↦ hb i (mem_univ i)) hc
+    le_sup_right
+  have key : |μ| * |F a - F b| ≤ (p + q + 1) * ‖a - b‖ := by
+    rw [← abs_mul, show μ * (F a - F b) = μ * (F (a ⊔ b) - F b) - μ * (F (a ⊔ b) - F a) by ring]
+    refine (abs_sub _ _).trans ((add_le_add h2 h1).trans ?_)
+    rw [← Finset.sum_add_distrib]
+    refine (Finset.sum_le_card_nsmul _ _ ‖a - b‖ fun i _ ↦ ?_).trans_eq (by simp)
+    refine le_trans (le_of_eq ?_) (norm_le_pi_norm (a - b) i)
+    rw [Pi.sup_apply, Pi.sub_apply, Real.norm_eq_abs]
+    rcases le_total (a i) (b i) with h | h
+    · rw [max_eq_right h, abs_of_nonpos (sub_nonpos.2 h)]
+      ring
+    · rw [max_eq_left h, abs_of_nonneg (sub_nonneg.2 h)]
+      ring
+  rw [Real.dist_eq, dist_eq_norm]
+  push_cast
+  rw [div_mul_eq_mul_div, le_div_iff₀ (norm_pos_iff.2 hμ), mul_comm, Real.norm_eq_abs]
+  exact key
 
 variable {R : Type*} [NonUnitalNonAssocRing R] [LinearOrder R] [IsOrderedAddMonoid R]
 

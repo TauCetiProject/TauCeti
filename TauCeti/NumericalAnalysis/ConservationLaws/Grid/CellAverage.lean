@@ -238,20 +238,32 @@ theorem _root_.MeasureTheory.LocallyIntegrable.ae_gridTV_comp_mul_add_le
     (fun i j hij ↦ by dsimp only; gcongr) (fun _ _ ↦ subset_univ _) hs
 
 /-- **Cell averages do not increase the variation.** The grid variation of the cell averages of
-a locally integrable `u₀` is at most its essential variation. -/
-theorem gridTV_cellAverage_le (hΔx : 0 < Δx) {u₀ : ℝ → ℝ} (hu₀ : LocallyIntegrable u₀ volume) :
+a locally integrable `u₀` is at most its essential variation, for every real `Δx`. -/
+theorem gridTV_cellAverage_le (Δx : ℝ) {u₀ : ℝ → ℝ} (hu₀ : LocallyIntegrable u₀ volume) :
     gridTV (cellAverage Δx u₀) ≤ essVar u₀ := by
+  rcases eq_or_ne Δx 0 with rfl | hΔx
+  · simp [gridTV_def, cellAverage_def]
+  wlog h : 0 < Δx generalizing Δx
+  · refine le_trans (le_of_eq ?_)
+      (this (-Δx) (neg_ne_zero.2 hΔx) (neg_pos.2 (hΔx.lt_of_le (not_lt.1 h))))
+    -- The cell `j` of width `Δx` is the cell `-1 - j` of width `-Δx`.
+    rw [← gridTV_comp_sub_left (cellAverage (-Δx) u₀) (-1)]
+    refine congrArg gridTV (funext fun j ↦ ?_)
+    rw [cellAverage_def, cellAverage_def, intervalIntegral.integral_symm, inv_neg, neg_smul,
+      smul_neg]
+    push_cast
+    congr 3 <;> ring
   have hm (j : ℤ) : AEStronglyMeasurable (fun s ↦ u₀ (Δx * s + j * Δx))
       (volume.restrict (Ioc 0 1)) := by
     refine AEStronglyMeasurable.restrict ?_
     simpa only [Function.comp_def, smulAddMap_apply, smul_eq_mul] using
       hu₀.aestronglyMeasurable.comp_quasiMeasurePreserving
-        (Measure.quasiMeasurePreserving_smulAddMap volume hΔx.ne' (j * Δx))
+        (Measure.quasiMeasurePreserving_smulAddMap volume hΔx (j * Δx))
   calc gridTV (cellAverage Δx u₀)
       ≤ ∑' j : ℤ, ∫⁻ s in Ioc 0 1, ‖u₀ (Δx * s + ↑(j + 1) * Δx) - u₀ (Δx * s + j * Δx)‖ₑ := by
         rw [gridTV_def]
         refine tsum_le_tsum fun j ↦ ?_
-        rw [cellAverage_eq_intervalIntegral hΔx.ne', cellAverage_eq_intervalIntegral hΔx.ne',
+        rw [cellAverage_eq_intervalIntegral hΔx, cellAverage_eq_intervalIntegral hΔx,
           intervalIntegral.integral_of_le zero_le_one,
           intervalIntegral.integral_of_le zero_le_one]
         exact TauCeti.MeasureTheory.enorm_integral_sub_integral_le_lintegral_enorm_sub
@@ -262,22 +274,26 @@ theorem gridTV_cellAverage_le (hΔx : 0 < Δx) {u₀ : ℝ → ℝ} (hu₀ : Loc
           fun j ↦ ((hm (j + 1)).sub (hm j)).eNorm]
         simp only [gridTV_def]
     _ ≤ ∫⁻ _ in Ioc 0 1, essVar u₀ := lintegral_mono_ae (ae_restrict_of_ae
-        (hu₀.ae_gridTV_comp_mul_add_le hΔx))
+        (hu₀.ae_gridTV_comp_mul_add_le h))
     _ = essVar u₀ := by simp
 
 /-- **The variation of a reconstruction.** The essential variation of the piecewise constant
-reconstruction of a grid function `v` is the grid variation of `v`, finite or not. -/
+reconstruction of a grid function `v` is the grid variation of `v`, finite or not, for a mesh width
+of either sign. -/
 @[simp]
-theorem essVar_finiteVolumeReconstruction (hΔx : 0 < Δx) (v : ℤ → ℝ) :
+theorem essVar_finiteVolumeReconstruction (hΔx : Δx ≠ 0) (v : ℤ → ℝ) :
     essVar (finiteVolumeReconstruction Δx v) = gridTV v := by
   refine le_antisymm ?_ ?_
-  · -- the reconstruction is `v` after the monotone map `x ↦ ⌊x / Δx⌋`
+  · -- the reconstruction is `v` after the map `x ↦ ⌊x / Δx⌋`, which is monotone or antitone
     rw [gridTV_eq_eVariationOn]
     refine (Opens.totalVariationOn_le_eVariationOn ⊤ _).trans ?_
-    exact eVariationOn.comp_le_of_monotoneOn v (fun x ↦ ⌊x / Δx⌋)
-      (fun x _ y _ hxy ↦ Int.floor_mono (div_le_div_of_nonneg_right hxy hΔx.le)) (mapsTo_univ _ _)
-  · simpa only [cellAverage_finiteVolumeReconstruction hΔx.ne'] using
-      gridTV_cellAverage_le hΔx (locallyIntegrable_finiteVolumeReconstruction Δx v)
+    rcases le_total 0 Δx with h | h
+    · exact eVariationOn.comp_le_of_monotoneOn v (fun x ↦ ⌊x / Δx⌋)
+        (fun x _ y _ hxy ↦ Int.floor_mono (div_le_div_of_nonneg_right hxy h)) (mapsTo_univ _ _)
+    · exact eVariationOn.comp_le_of_antitoneOn v (fun x ↦ ⌊x / Δx⌋)
+        (fun x _ y _ hxy ↦ Int.floor_mono (div_le_div_of_nonpos_of_le h hxy)) (mapsTo_univ _ _)
+  · simpa only [cellAverage_finiteVolumeReconstruction hΔx] using
+      gridTV_cellAverage_le Δx (locallyIntegrable_finiteVolumeReconstruction Δx v)
 
 /-- **The projection error.** The piecewise constant reconstruction of the cell averages of a
 locally integrable `u₀` is within `Δx essVar u₀` of `u₀` in `L¹`. -/
