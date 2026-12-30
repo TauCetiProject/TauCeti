@@ -124,9 +124,8 @@ inclusion. -/
       ((pointsFunctor (R := R)).map (includeFactor R H i).op).app A p := by
   rw [← mapDomain_eq_pointsFunctor_map, toBialgHom_includeFactor]
   -- The finite-type equivalence uses the ambient equivalence on the underlying algebras.
-  exact (_root_.CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_apply R A
-    (fun j ↦ (H j).obj) p i).trans (CommHopfAlgCat.mapDomain_eq_pointsFunctor_map
-      (_root_.CommHopfAlgCat.includeFactor R (fun j ↦ (H j).obj) i) A p).symm
+  exact _root_.CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain R A
+    (fun j ↦ (H j).obj) p i
 
 /-- Changing the coefficient algebra of a product point changes each of its coordinates
 by the same algebra map. -/
