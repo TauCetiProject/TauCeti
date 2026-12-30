@@ -11,6 +11,9 @@ public import Mathlib.Probability.Moments.Variance
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Measure.GiryMonad
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
+import TauCeti.Probability.Kernel.Finite
 import TauCeti.Probability.PointProcess.Poisson.Dichotomy
 import TauCeti.Probability.PointProcess.Poisson.Intensity
 import TauCeti.Probability.PointProcess.Poisson.Mecke
@@ -79,6 +82,117 @@ open MeasureTheory ProbabilityTheory Set Function
 open scoped ENNReal
 
 namespace TauCeti.Probability
+
+/-! ### The second moment measure of a superposition of clusters -/
+
+section SecondMoment
+
+variable {Ω E S : Type*} [MeasurableSpace Ω] [MeasurableSpace E] [MeasurableSpace S]
+  {P : Measure Ω} {M : Ω → Measure E} {Θ : Measure E} {ν : Measure S} [SigmaFinite ν]
+  {η : Kernel E S}
+
+open _root_.ProbabilityTheory.Kernel
+
+private theorem sigmaFinite_restrict_pos_windows (hν : Θ.bind η = ν) :
+    SigmaFinite (Θ.restrict (⋃ n, {p | 0 < η p (spanningSets ν n)})) := by
+  have hfin (n : ℕ) : SigmaFinite (Θ.restrict {p | 0 < η p (spanningSets ν n)}) := by
+    have hn := measurableSet_spanningSets ν n
+    refine sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top
+      (η.measurable_coe hn).aemeasurable one_pos ?_
+    simp_rw [ENNReal.rpow_one]
+    rw [← Measure.bind_apply hn η.aemeasurable, hν]
+    exact (measure_spanningSets_lt_top ν n).ne
+  exact Measure.sigmaFinite_restrict_iUnion_of_sigmaFinite
+
+/-- The second moment measure of a superposition of clusters, for a σ-finite intensity `Θ` and an
+s-finite cluster kernel `η`. These two conditions are removed in `lintegral_prod_self`. -/
+private theorem lintegral_prod_self_of_sigmaFinite [SigmaFinite Θ] [IsSFiniteKernel η]
+    (hM : IsPoissonRandomMeasure P M Θ) (hν : Θ.bind η = ν) {C : Set (S × S)}
+    (hC : MeasurableSet C) :
+    ∫⁻ ω, ((M ω).bind η).prod ((M ω).bind η) C ∂P =
+      ∫⁻ p, (η p).prod (η p) C ∂Θ + ν.prod ν C := by
+  have := hM.isProbabilityMeasure
+  have hηm : Measurable fun μ : Measure E ↦ μ.bind η := Measure.measurable_bind' η.measurable
+  have hNm : Measurable fun ω ↦ (M ω).bind η := hηm.comp hM.measurable
+  have hNν : P.bind (fun ω ↦ (M ω).bind η) = ν := by
+    rw [← hν, ← hM.intensity_eq, Measure.intensity_def,
+      Measure.bind_bind hM.measurable.aemeasurable η.aemeasurable]
+  have hNw := ae_mem_windowFinite hNm.aemeasurable hNν
+  have hηw := ae_mem_windowFinite η.aemeasurable hν
+  -- The Mecke equation applies to the mass that the product of the cluster `η p` and the
+  -- superposition of all clusters gives to `C`.
+  let κ : Kernel (E × Measure E) (S × S) :=
+    (η.comap Prod.fst measurable_fst) ×ₖ
+      ((truncKernel ν).comap (fun p ↦ p.2.bind η) (hηm.comp measurable_snd))
+  have hκ (p : E) {μ : Measure E} (h : μ.bind η ∈ windowFinite ν) :
+      κ (p, μ) = (η p).prod (μ.bind η) := by
+    rw [Kernel.prod_apply, Kernel.comap_apply, Kernel.comap_apply, truncKernel_apply h]
+  have hleft : ∫⁻ ω, ((M ω).bind η).prod ((M ω).bind η) C ∂P =
+      ∫⁻ ω, ∫⁻ p, κ (p, M ω) C ∂M ω ∂P := by
+    refine lintegral_congr_ae (hNw.mono fun ω hω ↦ ?_)
+    have : SFinite ((M ω).bind η) := truncKernel_apply hω ▸ inferInstance
+    simp_rw [hκ _ hω, Measure.prod_apply hC]
+    exact Measure.lintegral_bind η.aemeasurable (measurable_measure_prodMk_left hC).aemeasurable
+  have hright : ∀ᵐ p ∂Θ, ∫⁻ ω, κ (p, M ω + Measure.dirac p) C ∂P =
+      (η p).prod (η p) C + (η p).prod ν C := by
+    filter_upwards [hηw] with p hp
+    have h : ∀ᵐ ω ∂P, κ (p, M ω + Measure.dirac p) C =
+        (η p).prod (η p) C + ∫⁻ y, η p ((fun x ↦ (x, y)) ⁻¹' C) ∂(M ω).bind η := by
+      filter_upwards [hNw] with ω hω
+      have : SFinite ((M ω).bind η) := truncKernel_apply hω ▸ inferInstance
+      have hadd : (M ω + Measure.dirac p).bind η = η p + (M ω).bind η := by
+        rw [Measure.bind_add η.aemeasurable, Measure.dirac_bind η.measurable, add_comm]
+      rw [hκ p (hadd ▸ fun n ↦ ENNReal.add_lt_top.2 ⟨hp n, hω n⟩), hadd, Measure.prod_add,
+        add_apply, Measure.prod_apply_symm (ν := (M ω).bind η) hC]
+    rw [lintegral_congr_ae h, lintegral_add_left measurable_const, MeasureTheory.lintegral_const,
+      measure_univ,
+      mul_one, Measure.prod_apply_symm (ν := ν) hC, ← hNν, Measure.lintegral_bind hNm.aemeasurable
+        (measurable_measure_prodMk_right hC).aemeasurable]
+  rw [hleft, hM.lintegral_mecke (f := fun p μ ↦ κ (p, μ) C) (κ.measurable_coe hC),
+    lintegral_congr_ae hright, lintegral_add_left]
+  · congr 1
+    simp_rw [Measure.prod_apply hC]
+    rw [← hν, Measure.lintegral_bind η.aemeasurable
+      (measurable_measure_prodMk_left hC).aemeasurable]
+  · simp_rw [← Kernel.prod_apply]
+    exact (η ×ₖ η).measurable_coe hC
+
+/-- **The second moment measure of a superposition of clusters**, for a Poisson random measure `M`
+of intensity `Θ`: if the clusters `η p` superpose to a random measure with σ-finite intensity `ν`,
+its second moment measure is `∫ η p ⊗ η p Θ(dp) + ν ⊗ ν`. -/
+theorem IsPoissonRandomMeasure.lintegral_prod_self (hM : IsPoissonRandomMeasure P M Θ)
+    (hν : Θ.bind η = ν)
+    {C : Set (S × S)} (hC : MeasurableSet C) :
+    ∫⁻ ω, ((M ω).bind η).prod ((M ω).bind η) C ∂P =
+      ∫⁻ p, (η p).prod (η p) C ∂Θ + ν.prod ν C := by
+  -- the truncated clusters form an s-finite kernel, and almost all clusters are not changed
+  let ζ : Kernel E S := (truncKernel ν).comap η η.measurable
+  have hζ : ∀ᵐ p ∂Θ, ζ p = η p := (ae_mem_windowFinite η.aemeasurable hν).mono fun p hp ↦ by
+    rw [Kernel.comap_apply, truncKernel_apply hp]
+  have hζν : Θ.bind ζ = ν := (Measure.bind_congr_right hζ).trans hν
+  -- `Θ` is σ-finite on the set of points with a nonzero cluster
+  let G (n : ℕ) : Set E := {p | 0 < ζ p (spanningSets ν n)}
+  have hU : MeasurableSet (⋃ n, G n) := .iUnion fun n ↦
+    measurableSet_lt measurable_const (ζ.measurable_coe (measurableSet_spanningSets ν n))
+  have : SigmaFinite (Θ.restrict (⋃ n, G n)) := sigmaFinite_restrict_pos_windows hζν
+  have hζ0 {p : E} (hp : p ∉ ⋃ q, G q) : ζ p = 0 := by
+    rw [← Measure.measure_univ_eq_zero, ← iUnion_spanningSets ν]
+    refine measure_iUnion_null fun n ↦ by_contra fun h ↦ ?_
+    exact hp (mem_iUnion.2 ⟨n, pos_iff_ne_zero.mpr h⟩)
+  have hbind (μ : Measure E) : (μ.restrict (⋃ q, G q)).bind ζ = μ.bind ζ := by
+    ext s hs
+    rw [Measure.bind_apply hs ζ.aemeasurable, Measure.bind_apply hs ζ.aemeasurable,
+      setLIntegral_eq_of_support_subset fun p hp ↦ by_contra fun h ↦ hp (by simp [hζ0 h])]
+  have h := lintegral_prod_self_of_sigmaFinite (hM.restrict hU) ((hbind Θ).trans hζν) hC
+  simp_rw [hbind] at h
+  rw [setLIntegral_eq_of_support_subset fun p hp ↦ by_contra fun h ↦ hp (by simp [hζ0 h])] at h
+  have hη : ∫⁻ p, (ζ p).prod (ζ p) C ∂Θ = ∫⁻ p, (η p).prod (η p) C ∂Θ :=
+    lintegral_congr_ae (hζ.mono fun p hp ↦ by simp only [hp])
+  rw [← hη, ← h]
+  exact lintegral_congr_ae ((hM.ae_ae_of_ae hζ).mono fun ω hω ↦ by
+    simp only [Measure.bind_congr_right hω])
+
+end SecondMoment
 
 variable {Ω X : Type*} [MeasurableSpace Ω] [MeasurableSpace X]
   {P : Measure Ω} {N : Ω → Measure X} {Λ : Measure X}

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Kernel.WithDensity
+import TauCeti.MeasureTheory.Measure.GiryMonad
 
 /-!
 # Pointwise finite kernels
@@ -91,6 +92,66 @@ theorem isSFiniteKernel_of_iUnion_eq_univ (κ : Kernel α β) {s : ℕ → Set �
     exact isSFiniteKernel_of_isFiniteMeasure _
   rw [h_sum]
   infer_instance
+
+/-! ### Truncating measures that are infinite on a spanning set -/
+
+section Truncation
+
+variable {S : Type*} [MeasurableSpace S] (ν : Measure S) [SigmaFinite ν]
+
+/-- The measures on `S` that are finite on each of the sets `spanningSets ν n`. -/
+@[expose] def windowFinite : Set (Measure S) := {μ | ∀ n, μ (spanningSets ν n) < ∞}
+
+/-- Finiteness on the spanning sets is a measurable condition. -/
+theorem measurableSet_windowFinite : MeasurableSet (windowFinite ν) := by
+  simp only [windowFinite, Set.ofPred_forall]
+  exact .iInter fun n ↦ measurableSet_lt
+    (Measure.measurable_coe (measurableSet_spanningSets ν n)) measurable_const
+
+open scoped Classical in
+/-- The identity kernel on the measures finite on each set `spanningSets ν n`, extended by zero to
+all measures. It is s-finite, which the identity kernel need not be. -/
+noncomputable def truncKernel : Kernel (Measure S) S :=
+  Kernel.piecewise (measurableSet_windowFinite ν) ⟨id, measurable_id⟩ 0
+
+variable {ν}
+
+/-- Truncation preserves measures finite on every spanning set. -/
+theorem truncKernel_apply {μ : Measure S} (h : μ ∈ windowFinite ν) :
+    truncKernel ν μ = μ := by
+  classical
+  simp [truncKernel, Kernel.piecewise_apply, h]
+
+/-- Truncation sends all other measures to zero. -/
+theorem truncKernel_apply_of_notMem {μ : Measure S} (h : μ ∉ windowFinite ν) :
+    truncKernel ν μ = 0 := by
+  classical
+  simp [truncKernel, Kernel.piecewise_apply, h]
+
+/-- Each truncated measure is finite on every spanning set. -/
+theorem truncKernel_apply_lt_top (μ : Measure S) (n : ℕ) :
+    truncKernel ν μ (spanningSets ν n) < ∞ := by
+  by_cases h : μ ∈ windowFinite ν
+  · rw [truncKernel_apply h]
+    exact h n
+  · simp [truncKernel_apply_of_notMem h]
+
+instance : IsSFiniteKernel (truncKernel ν) :=
+  Kernel.isSFiniteKernel_of_iUnion_eq_univ _ (measurableSet_spanningSets ν)
+    (iUnion_spanningSets ν) fun μ n ↦ (truncKernel_apply_lt_top μ n).ne
+
+instance (μ : Measure S) : SigmaFinite (truncKernel ν μ) :=
+  ⟨⟨⟨spanningSets ν, fun _ ↦ trivial, truncKernel_apply_lt_top μ, iUnion_spanningSets ν⟩⟩⟩
+
+/-- A random measure whose intensity is finite on the sets `spanningSets ν n` is almost surely
+finite on them. -/
+theorem ae_mem_windowFinite {α : Type*} [MeasurableSpace α] {Q : Measure α}
+    {Z : α → Measure S} (hZ : AEMeasurable Z Q) (h : Q.bind Z = ν) :
+    ∀ᵐ a ∂Q, Z a ∈ windowFinite ν := by
+  exact Measure.ae_forall_measure_lt_top_of_bind hZ (s := spanningSets ν)
+    (fun n ↦ by rw [h]; exact measure_spanningSets_lt_top ν n)
+
+end Truncation
 
 end ProbabilityTheory.Kernel
 

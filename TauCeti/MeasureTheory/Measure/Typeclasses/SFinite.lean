@@ -192,6 +192,15 @@ theorem MeasureTheory.Measure.ae_iff_forall_ae_sfiniteSeq {α : Type*} [Measurab
   conv_lhs => rw [← sum_sfiniteSeq μ]
   exact Measure.ae_sum_iff
 
+/-- The image of a σ-finite measure on the diagonal of a nonempty power is σ-finite. -/
+theorem MeasureTheory.Measure.sigmaFinite_map_diag {X ι : Type*} [MeasurableSpace X]
+    [Nonempty ι] (ν : Measure X) [SigmaFinite ν] :
+    SigmaFinite (ν.map fun (x : X) (_ : ι) ↦ x) := by
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  refine .of_map _ (measurable_pi_apply i).aemeasurable ?_
+  rw [Measure.map_map (by fun_prop) (by fun_prop)]
+  simpa [Function.comp_def] using ‹SigmaFinite ν›
+
 variable {α : Type*} [MeasurableSpace α] [TopologicalSpace α] {μ : Measure α}
 
 /-- A measure that is finite on compact sets has σ-finite restriction to every σ-compact set. -/
