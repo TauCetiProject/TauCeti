@@ -40,38 +40,38 @@ variable {ι : Type*} [Fintype ι] {k : ℤ} {m n : ι → ℤ}
 is either `2 * m i` or `2 * m i + 1`. -/
 def dyadicChildIndices (m : ι → ℤ) : Finset (ι → ℤ) := by
   classical
-  exact Finset.univ.image fun ε : ι → Fin 2 ↦ fun i ↦ 2 * m i + (ε i : ℕ)
+  exact Fintype.piFinset fun i ↦ {2 * m i, 2 * m i + 1}
 
 /-- An index is a child index exactly when halving each coordinate and rounding down gives
 the parent index. -/
 @[simp]
 theorem mem_dyadicChildIndices : n ∈ dyadicChildIndices m ↔ ∀ i, n i / 2 = m i := by
   classical
-  rw [dyadicChildIndices, Finset.mem_image]
-  constructor
-  · rintro ⟨ε, -, rfl⟩ i
-    have := (ε i).isLt
-    dsimp only
+  rw [dyadicChildIndices, Fintype.mem_piFinset]
+  refine forall_congr' fun i ↦ ?_
+  rw [Finset.mem_insert, Finset.mem_singleton]
+  omega
+
+/-- The child indices are parametrized by the binary choices `ε : ι → Fin 2`, where `ε i`
+selects the lower or upper half in coordinate `i`. -/
+theorem dyadicChildIndices_eq_image [DecidableEq ι] (m : ι → ℤ) :
+    dyadicChildIndices m =
+      Finset.univ.image fun ε : ι → Fin 2 ↦ fun i ↦ 2 * m i + (ε i : ℕ) := by
+  ext n
+  have h (i : ι) : n i / 2 = m i ↔ ∃ e : Fin 2, 2 * m i + (e : ℕ) = n i := by
+    simp only [Fin.exists_fin_two, Fin.val_zero, Fin.val_one]
     omega
-  · intro h
-    let ε : ι → Fin 2 := fun i ↦ ⟨(n i % 2).toNat, by omega⟩
-    refine ⟨ε, Finset.mem_univ _, funext fun i ↦ ?_⟩
-    have hi := h i
-    dsimp only [ε]
-    omega
+  simp only [mem_dyadicChildIndices, h, Classical.skolem, Finset.mem_image, Finset.mem_univ,
+    true_and, funext_iff]
 
 /-- In dimension `d`, a dyadic cube has exactly `2 ^ d` child indices. -/
 @[simp]
 theorem card_dyadicChildIndices (m : ι → ℤ) :
     (dyadicChildIndices m).card = 2 ^ Fintype.card ι := by
   classical
-  rw [dyadicChildIndices, Finset.card_image_of_injective]
-  · simp
-  · intro ε δ h
-    ext i
-    have hi := congrFun h i
-    dsimp only at hi
-    omega
+  have h (i : ι) : ({2 * m i, 2 * m i + 1} : Finset ℤ).card = 2 :=
+    Finset.card_pair (by omega)
+  simp only [dyadicChildIndices, Fintype.card_piFinset, h, Finset.prod_const, Finset.card_univ]
 
 /-- A cube of the immediately finer level lies in a given parent exactly when its index
 is one of the parent's child indices. -/
@@ -87,11 +87,6 @@ theorem dyadicCube_subset_parent_iff :
   · intro h x hx
     rw [mem_dyadicCube, dyadicIndex_add_one, mem_dyadicCube.1 hx]
     exact funext h
-
-/-- Every immediate child is contained in its parent. -/
-theorem dyadicCube_subset_parent (hn : n ∈ dyadicChildIndices m) :
-    dyadicCube k n ⊆ dyadicCube (k + 1) m :=
-  dyadicCube_subset_parent_iff.2 hn
 
 /-- A dyadic cube is the disjoint union of the cubes indexed by its child indices. -/
 theorem dyadicCube_eq_biUnion_children (k : ℤ) (m : ι → ℤ) :
@@ -112,8 +107,8 @@ theorem setLIntegral_dyadicCube_eq_sum_children {μ : Measure (ι → ℝ)} (k :
 
 /-- The Bochner integral over a parent cube is the finite sum of the integrals over its
 children. Integrability is required only on the parent. -/
-theorem setIntegral_dyadicCube_eq_sum_children {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {μ : Measure (ι → ℝ)} {f : (ι → ℝ) → E}
+theorem _root_.MeasureTheory.IntegrableOn.setIntegral_dyadicCube_eq_sum_children
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure (ι → ℝ)} {f : (ι → ℝ) → E}
     (hf : IntegrableOn f (dyadicCube (k + 1) m) μ) :
     ∫ x in dyadicCube (k + 1) m, f x ∂μ =
       ∑ n ∈ dyadicChildIndices m, ∫ x in dyadicCube k n, f x ∂μ := by
@@ -121,11 +116,11 @@ theorem setIntegral_dyadicCube_eq_sum_children {E : Type*} [NormedAddCommGroup E
   rw [dyadicCube_eq_biUnion_children]
   exact integral_biUnion_finset _ (fun n _ ↦ measurableSet_dyadicCube k n)
     (fun _ _ _ _ h ↦ disjoint_dyadicCube.2 h)
-    (fun _ hn ↦ hf.mono_set (dyadicCube_subset_parent hn))
+    (fun _ hn ↦ hf.mono_set (dyadicCube_subset_parent_iff.2 hn))
 
 /-- The Lebesgue average of a nonnegative function over a dyadic cube is the arithmetic
 mean of its averages over the `2 ^ d` children. No integrability assumption is needed. -/
-theorem setLAverage_dyadicCube_eq_sum_children (k : ℤ) (m : ι → ℤ)
+theorem setLAverage_dyadicCube_eq_inv_mul_sum_children (k : ℤ) (m : ι → ℤ)
     (f : (ι → ℝ) → ℝ≥0∞) :
     ⨍⁻ x in dyadicCube (k + 1) m, f x ∂volume =
       ((2 : ℝ≥0∞) ^ Fintype.card ι)⁻¹ *
@@ -140,15 +135,15 @@ theorem setLAverage_dyadicCube_eq_sum_children (k : ℤ) (m : ι → ℤ)
 
 /-- The Lebesgue Bochner average over a parent cube is the arithmetic mean of the averages
 over its children. -/
-theorem setAverage_dyadicCube_eq_sum_children {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {f : (ι → ℝ) → E}
+theorem _root_.MeasureTheory.IntegrableOn.setAverage_dyadicCube_eq_inv_smul_sum_children
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : (ι → ℝ) → E}
     (hf : IntegrableOn f (dyadicCube (k + 1) m) volume) :
     ⨍ x in dyadicCube (k + 1) m, f x ∂volume =
       ((2 : ℝ) ^ Fintype.card ι)⁻¹ •
         ∑ n ∈ dyadicChildIndices m, ⨍ x in dyadicCube k n, f x ∂volume := by
   classical
   simp_rw [setAverage_eq]
-  rw [setIntegral_dyadicCube_eq_sum_children hf]
+  rw [hf.setIntegral_dyadicCube_eq_sum_children]
   have hvol : volume.real (dyadicCube (k + 1) m) =
       (2 : ℝ) ^ Fintype.card ι * volume.real (dyadicCube k (0 : ι → ℤ)) := by
     rw [measureReal_def, volume_dyadicCube_add_one k 0 m, ENNReal.toReal_mul]
