@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact.LocallyConstantRank
-import TauCeti.AlgebraicGeometry.VectorBundle.Free.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Sum
 
 /-!
@@ -95,10 +94,10 @@ theorem mk_det_of_iso_biproduct {J : Type*} [Fintype J] (F : J → FiniteLocally
 /-- **A finite free sheaf has trivial determinant.** -/
 @[simp]
 theorem mk_det_free (I : Type u) [Finite I] : mk (det (free X I)) = 1 := by
-  have := Fintype.ofFinite I
-  rw [mk_det_of_iso_biproduct (fun _ : I ↦ (InvertibleSheaf.toFiniteLocallyFree X).obj
-    (InvertibleSheaf.trivial X)) (biproduct.uniqueUpToIso _ (isBilimitFreeBicone X I) ≪≫
-      biproduct.mapIso fun _ ↦ (InvertibleSheaf.trivialObjIsoUnit X).symm)]
-  simp only [mk_det_toFiniteLocallyFree, mk_trivial, Finset.prod_const_one]
+  let e : I ≃ ULift.{u} (Fin (Nat.card I)) := (Finite.equivFin I).trans Equiv.ulift.symm
+  rw [mk_det_congr (F := (FixedRank.free X (Nat.card I)).obj)
+    (_root_.SheafOfModules.freeFunctor.mapIso e.toIso), ← mk_trivial, mk_eq_mk_iff]
+  exact ⟨(SheafOfModules.isInvertible X).ι.mapIso
+    (detIsoDeterminant (FixedRank.free X _) ≪≫ determinantFreeIso X _)⟩
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

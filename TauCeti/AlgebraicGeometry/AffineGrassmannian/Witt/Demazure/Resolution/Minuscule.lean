@@ -136,6 +136,8 @@ theorem mem_wittDemazureResolutionIsoGrassmannian_hom_app_iff {S : PerfectFpAlgC
     z ∈ ((wittDemazureResolutionIsoGrassmannian p n k hν hd).hom.app S y).toSubmodule ↔
       (fun i ↦ algebraMap (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (w i)) ∈ y.lattice := by
   subst hd
+  -- By definition the isomorphism is `perfectToCell` followed by `schubertCellIsoGrassmannian`, and
+  -- by `eqToIso` of the equality of ranks, which is now the identity.
   exact (mem_schubertCellIsoGrassmannian_hom_app_iff k S hν hz).trans <|
     iff_of_eq (congrArg (_ ∈ ·) (coe_perfectToCell_app_apply p n k hν y))
 

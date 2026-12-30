@@ -67,12 +67,12 @@ variable {p n d : ℕ} [Fact p.Prime] {k : Type u} [CommRing k] {μ : Fin n → 
 section Splitting
 
 variable {X : Over (Spec (.of k))} [Scheme.IsPerfect X.left p]
-  (hd : #{i | 0 < min (μ i) 1} = d)
+  {ν : Fin n → ℕ} (hν : ∀ i, ν i ≤ 1) (hd : #{i | 0 < ν i} = d)
   (f : X.left ⟶ Scheme.Modules.grassmannian (tilde (ModuleCat.of (CommRingCat.of k) (Fin n → k))) d)
   (hf : f ≫ Scheme.Modules.grassmannianToBase _ d = X.hom)
   (y : (perfectPointsFunctor p k).obj X ⟶
-      perfectAlgebraWittDemazureResolution p n (fun j ↦ min (μ j) 1) k)
-  (hy : y ≫ (wittDemazureResolutionIsoGrassmannianPoints p n k (fun _ ↦ min_le_right _ _) hd).hom =
+      perfectAlgebraWittDemazureResolution p n ν k)
+  (hy : y ≫ (wittDemazureResolutionIsoGrassmannianPoints p n k hν hd).hom =
     (perfectPointsFunctor p k).map (Over.homMk f hf))
 
 include hy in
@@ -86,12 +86,12 @@ private theorem classifiedQuotientπ_eq_zero_iff (U : X.left.affineOpens)
         (affineOpenDemazureSublattice y U).lattice := by
   let := X.hom.sectionsAlgebra U.val
   -- Over `U`, the map `f` classifies the point `N` of the Grassmannian attached to the chain.
-  let N := (wittDemazureResolutionIsoGrassmannian p n k (fun _ ↦ min_le_right _ _) hd).hom.app
+  let N := (wittDemazureResolutionIsoGrassmannian p n k hν hd).hom.app
     (X.perfectSectionsAlg U.val) (affineOpenDemazureSublattice y U)
   have hN : Module.Grassmannian.toSchemeHom N = U.property.fromSpec ≫ f ≫
       (Scheme.Modules.grassmannianTildeIso
         (ModuleCat.of (CommRingCat.of k) (Fin n → k)) d).hom := by
-    let e := wittDemazureResolutionIsoGrassmannianPoints p n k (fun _ ↦ min_le_right _ _) hd
+    let e := wittDemazureResolutionIsoGrassmannianPoints p n k hν hd
     let F : X ⟶ Over.mk (Scheme.Modules.grassmannianToBase _ d) := Over.homMk f hf
     -- By `hy` the scheme-valued point attached to the chain over `U` is the restriction of `f`.
     have h : e.hom.app (X.perfectSectionsAlg U.val) (affineOpenDemazureSublattice y U) =
@@ -110,7 +110,7 @@ private theorem classifiedQuotientπ_eq_zero_iff (U : X.left.affineOpens)
   refine (iff_of_eq (congrArg (· ∈ _) (X.hom.pullbackTildePiSectionsEquiv_apply_of_isAffineOpen
     (Fin n) U.property fun i ↦ (w i).coeff 0))).trans ((Submodule.mem_map_equiv ..).trans ?_)
   rw [LinearEquiv.symm_apply_apply]
-  exact mem_wittDemazureResolutionIsoGrassmannian_hom_app_iff k (fun _ ↦ min_le_right _ _) hd
+  exact mem_wittDemazureResolutionIsoGrassmannian_hom_app_iff k hν hd
     (LinearEquiv.apply_symm_apply _ _)
 
 include hy in
@@ -151,8 +151,8 @@ private theorem exists_wittFirstStep_prod_equiv (U : X.left.affineOpens)
       obtain ⟨u, rfl⟩ := (X.hom.pullbackTildePiSectionsEquiv (Fin n) U.val).surjective s
       refine (Submodule.mem_map_equiv ..).trans ?_
       rw [LinearEquiv.symm_apply_apply, mem_wittFirstStep_iff,
-        x.step_eq_of_forall_le fun _ ↦ min_le_right _ _, LinearMap.mem_ker]
-      have h := classifiedQuotientπ_eq_zero_iff hd f hf y hy U fun i ↦ teichmuller p (u i)
+        x.step_eq_of_forall_le hν, LinearMap.mem_ker]
+      have h := classifiedQuotientπ_eq_zero_iff hν hd f hf y hy U fun i ↦ teichmuller p (u i)
       simp only [teichmuller_coeff_zero] at h
       exact h.symm
   let K := X.hom.grassmannianClassifiedKernel f hf
@@ -189,26 +189,24 @@ private theorem exists_sections_splitting (hn : d + 1 = n) (U : X.left.affineOpe
   have hp := (X.perfectSectionsAlg (p := p) U.val).property
   obtain ⟨_, hp0⟩ := CommAlgCat.isPerfectFpAlgebra_iff.1 hp
   obtain _ | _ := TauCeti.subsingleton_or_charP_of_natCast_eq_zero (Fact.out : p.Prime) hp0
-  · have : Subsingleton (WittVector p Γ(X.left, U.val)) :=
-      ⟨fun _ _ ↦ WittVector.ext fun _ ↦ Subsingleton.elim _ _⟩
-    have hΓ (E : X.left.Modules) : Subsingleton Γ(E, U.val) :=
+  · have hΓ (E : X.left.Modules) : Subsingleton Γ(E, U.val) :=
       Module.subsingleton Γ(X.left, U.val) _
     have := Module.subsingleton (WittVector p Γ(X.left, U.val)) (affineOpenLattice
       (y ≫ perfectAlgebraWittDemazureResolutionToLattice p n _ k) U).toSubmodule
     exact ⟨0, fun _ ↦ ⟨0, (hΓ _).elim _ _⟩, Subsingleton.elim _ _,
       fun _ _ _ _ _ ↦ ⟨(hΓ _).elim _ _, (hΓ _).elim _ _⟩⟩
   let x := affineOpenDemazureSublattice y U
-  have hx := x.step_eq_of_forall_le fun _ ↦ min_le_right _ _
+  have hx := x.step_eq_of_forall_le hν
   have : Module.Invertible Γ(X.left, U.val) (wittFirstStep x).toSubmodule :=
     invertible_wittFirstStep (by rw [hd, hn, Fintype.card_fin])
-  obtain ⟨e, he⟩ := exists_wittFirstStep_prod_equiv hd f hf y hy U
+  obtain ⟨e, he⟩ := exists_wittFirstStep_prod_equiv hν hd f hf y hy U
   let i := LinearEquiv.ofEq _ _
     (congrArg toSubmodule (lattice_affineOpenDemazureSublattice y U)).symm
-  refine ⟨e.toLinearMap.comp ((wittLatticeSplitting x).comp i.toLinearMap),
+  refine ⟨e.toLinearMap.comp ((wittLatticeSplitting hν x).comp i.toLinearMap),
     ?_, ?_, ?_⟩
   · rw [LinearMap.coe_comp, LinearMap.coe_comp]
     exact (LinearEquiv.surjective _).comp
-      ((wittLatticeSplitting_surjective x).comp (LinearEquiv.surjective _))
+      ((wittLatticeSplitting_surjective hν x).comp (LinearEquiv.surjective _))
   · rw [LinearEquiv.ker_comp, LinearMap.ker_comp, ker_wittLatticeSplitting,
       Submodule.comap_equiv_eq_map_symm, Submodule.map_smul'', Submodule.map_top, LinearEquiv.range]
   · rintro ⟨_, hv⟩ w t rfl ht
@@ -220,13 +218,13 @@ private theorem exists_sections_splitting (hn : d + 1 = n) (U : X.left.affineOpe
     have hi : i ⟨_, hv⟩ = ⟨_, hv'⟩ := Subtype.ext (LinearEquiv.coe_ofEq_apply _ _)
     have h := he ⟨fun j ↦ (w j).coeff 0, coeff_zero_mem_wittFirstStep_iff.2 (hx.ge hv')⟩
       fun j ↦ (w j).teichmullerCoeff 1
-    rw [← wittLatticeSplitting_mk hv', ← hi] at h
+    rw [← wittLatticeSplitting_mk hν hv', ← hi] at h
     exact h
 
 include hy in
 /-- **The bundle of reductions is a direct sum.** Let `X` be a perfect scheme over `k`, and let `y`
-be a point over `X` of the first step `D_{min(μ, 1)}` of the Demazure resolution, where exactly
-`d = n - 1` parts of `μ` are nonzero. Let `f` be the morphism from `X` to the Grassmannian of
+be a point over `X` of the Demazure resolution `D_ν`, where the parts of `ν` are at most one and
+exactly `d = n - 1` of them are nonzero. Let `f` be the morphism from `X` to the Grassmannian of
 quotients of `kⁿ` of rank `d` which corresponds to `y`. Then the reduction of the lattice of `y`
 modulo `p` is the direct sum of the kernel and the quotient classified by `f`. Over an affine open
 `U`, the section defined by a vector `w` of the lattice has the components `w₀`, in the kernel, and
@@ -245,7 +243,7 @@ theorem exists_reducedLatticeBundle_iso_biprod (hn : d + 1 = n) :
         (biprod.snd : K ⊞ Q ⟶ Q).app U.val (e.hom.app U.val (affineOpenLatticeToBundle x U v)) =
           (X.hom.grassmannianClassifiedQuotientπ f hf).app U.val
             (X.hom.pullbackTildePiSectionsEquiv (Fin n) U.val t) := by
-  choose ρ hρ hker hρ' using exists_sections_splitting hd f hf y hy hn
+  choose ρ hρ hker hρ' using exists_sections_splitting hν hd f hf y hy hn
   obtain ⟨e, he⟩ := exists_reducedLatticeBundle_iso _ ρ hρ hker fun {U V} h v ↦ by
     let K := X.hom.grassmannianClassifiedKernel f hf
     let Q := (X.hom.grassmannianClassifiedQuotient f hf).obj
@@ -321,7 +319,8 @@ theorem exists_iso_grassmannianOver_biprod (hμ : ∀ j, μ j ≤ 2)
   have hy : e₁.inv ≫ e₀.hom = (perfectPointsFunctor p k).map f := by simp [e₁]
   have he₁ : e₁.hom ≫ (perfectPointsFunctor p k).map f = e₀.hom := by rw [← hy, e₁.hom_inv_id_assoc]
   obtain ⟨e, he, -⟩ := exists_iso_grassmannianOver_reducedLatticeBundle (m := 1) hμ e₁
-  obtain ⟨i, -⟩ := exists_reducedLatticeBundle_iso_biprod hd f.left (Over.w f) e₁.inv hy hn
+  obtain ⟨i, -⟩ := exists_reducedLatticeBundle_iso_biprod
+    (fun _ ↦ min_le_right _ _) hd f.left (Over.w f) e₁.inv hy hn
   have := preservesBinaryBiproducts_of_preservesBinaryCoproducts
     (Scheme.Modules.pullback f.left)
   let j : (Scheme.Modules.pullback f.left).obj E ≅ (reducedLatticeBundle
@@ -329,14 +328,10 @@ theorem exists_iso_grassmannianOver_biprod (hμ : ∀ j, μ j ≤ 2)
     (Scheme.Modules.pullback f.left).mapBiprod _ _ ≪≫
       biprod.mapIso (Scheme.Hom.grassmannianUniversalKernelPullbackIso f.left (Over.w f)).symm
         (Scheme.Hom.grassmannianUniversalQuotientPullbackIso f.left (Over.w f)).symm ≪≫ i.symm
-  let c : Scheme.Modules.grassmannianOver X _ #{j | 1 < μ j} ⟶ E.grassmannianOver P _ := Over.homMk
-    (j.hom.grassmannianPullbackHom #{j | 1 < μ j}) (by simp)
-  have : IsIso ((perfectPointsFunctor p k).map c) :=
-    Scheme.Modules.isIso_perfectPointsFunctor_map_grassmannianPullbackHom p f E _ j.hom
-  have hc : c ≫ E.grassmannianOverToBase P _ = Scheme.Modules.grassmannianOverToBase X _ _ ≫ f :=
-    Over.OverMorphism.ext (by simp [c])
-  refine ⟨e ≪≫ asIso ((perfectPointsFunctor p k).map c), ?_⟩
-  rw [Iso.trans_hom, asIso_hom, Category.assoc, ← Functor.map_comp, hc, Functor.map_comp,
-    ← Category.assoc, he, Category.assoc, he₁]
+  let c := Scheme.Modules.perfectPointsFunctorGrassmannianOverIso p f #{j | 1 < μ j} j
+  refine ⟨e ≪≫ c, ?_⟩
+  rw [Iso.trans_hom, Category.assoc,
+    Scheme.Modules.perfectPointsFunctorGrassmannianOverIso_hom_comp_toBase, ← Category.assoc, he,
+    Category.assoc, he₁]
 
 end TauCeti.AffineGrassmannian
