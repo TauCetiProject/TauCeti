@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
+public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
@@ -30,10 +31,12 @@ the Lie algebra over `R`.
 * `Derivation.adjointRepresentation_eq_trivial_of_isCocomm`: it is trivial for a commutative group.
 * `Derivation.adDerivation_pointsMulEquiv_symm`: the same action for a point transported along
   `TauCeti.Bialgebra.CounitAlgebra.pointsMulEquiv`.
-* `Derivation.adjointRepresentation_apply_eq_derivationComp`: a rational point acts by the
-  differential of conjugation by it.
+* `Derivation.adjointRepresentation_mapValue_ofId_apply`: a rational point acts on the `B`-valued
+  Lie algebra by the differential of conjugation by it.
 * `Derivation.mapValue_adjointRepresentation`: it is natural in the coefficient algebra `B`.
 * `Derivation.derivationComp_adjointRepresentation`: it is natural in the affine group.
+* `TauCeti.HopfAlgebra.IsUnipotentPoint.isNilpotent_adjointRepresentation_sub_one`:
+  `Ad(u) - 1` is nilpotent for a unipotent point `u`.
 -/
 
 public section
@@ -72,13 +75,15 @@ theorem adDerivation_pointsMulEquiv_symm (g : WithConv (A →ₐ[R] B))
       adjointRepresentation R A B g d := by
   rw [adjointRepresentation_apply, pointInCounitAlgebra_eq_pointsMulEquiv_symm]
 
-/-- The adjoint action of a rational point is the differential of conjugation by it. -/
-theorem adjointRepresentation_apply_eq_derivationComp (g : WithConv (A →ₐ[R] R))
-    (d : Derivation R A (Bialgebra.CounitAlgebra R A R)) :
-    adjointRepresentation R A R g d =
-      derivationComp (B := R) (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom d := by
-  rw [derivationComp_pointConjugationBialgEquiv, mapValue_ofId_eq_pointInCounitAlgebra,
-    adjointRepresentation_apply]
+/-- The adjoint action of a rational point on tangent vectors with values in any algebra `B` is the
+differential of conjugation by it. -/
+theorem adjointRepresentation_mapValue_ofId_apply
+    (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) (g : WithConv (A →ₐ[R] R)) :
+    adjointRepresentation R A B (AlgHom.mapValue (Algebra.ofId R B) g) d =
+      derivationComp (B := B) (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom d := by
+  rw [derivationComp_pointConjugationBialgEquiv, adjointRepresentation_apply,
+    pointInCounitAlgebra_mapValue, ← mapValue_ofId_eq_pointInCounitAlgebra,
+    AlgHom.mapValue_mapValue, Algebra.comp_ofId]
 
 /-- The adjoint representation of a commutative affine group is trivial. -/
 theorem adjointRepresentation_eq_trivial_of_isCocomm [Coalgebra.IsCocomm R A] :
@@ -105,5 +110,27 @@ theorem derivationComp_adjointRepresentation {A' : Type*} [CommRing A'] [HopfAlg
       adjointRepresentation R A' B (BialgHom.mapDomain f g) (derivationComp (B := B) f d) := by
   rw [← adDerivation_pointsMulEquiv_symm, ← adDerivation_pointsMulEquiv_symm,
     derivationComp_adDerivation, Bialgebra.CounitAlgebra.mapDomain_pointsMulEquiv_symm_apply]
+
+/-- **Unipotent points act unipotently in the adjoint representation**: `Ad(u) - 1` is nilpotent for
+a unipotent point `u`, with values in any algebra, of an affine group with finite projective
+cotangent space at the identity. -/
+theorem _root_.TauCeti.HopfAlgebra.IsUnipotentPoint.isNilpotent_adjointRepresentation_sub_one
+    [Module.Finite R (Bialgebra.CotangentSpace R A)]
+    [Module.Projective R (Bialgebra.CotangentSpace R A)] {u : WithConv (A →ₐ[R] B)}
+    (hu : HopfAlgebra.IsUnipotentPoint u) : IsNilpotent (adjointRepresentation R A B u - 1) := by
+  let _ := adjointComodule (R := R) (H := A)
+  let e := tangentScalarExtensionEquiv (R := R) (A := A) (B := B)
+  -- `Ad(u)` is the action of `u` on the adjoint comodule, which is finitely generated.
+  have hAd : adjointRepresentation R A B u - 1 = e.conjRingEquiv
+      (Comodule.endOfPoint (Module.Dual R (Bialgebra.CotangentSpace R A)) u.ofConv - 1) := by
+    refine LinearMap.ext fun d ↦ ?_
+    obtain ⟨x, rfl⟩ := e.surjective d
+    rw [LinearEquiv.conjRingEquiv_apply_apply, e.symm_apply_apply, LinearMap.sub_apply,
+      LinearMap.sub_apply, map_sub, one_apply_eq_self, one_apply_eq_self,
+      adjointRepresentation_apply]
+    exact congrArg (· - e x)
+      (tangentScalarExtensionEquiv_adjointComodule_endOfPoint (.of R B) u x).symm
+  rw [hAd]
+  exact (hu.isNilpotent_endOfPoint_sub_one _).map e.conjRingEquiv
 
 end Derivation

@@ -155,7 +155,8 @@ theorem affineContinuousMulEquiv_apply_val (H : Type u) [CommRing H] [Bialgebra 
     (x : WithConv (H →ₐ[k] R)) :
     (affineContinuousMulEquiv k R H x).val =
       Spec.map (CommRingCat.ofHom (x.ofConv : H →+* R)) :=
-  congrArg Subtype.val (affineHomeomorph_apply H x.ofConv)
+  (congrArg Subtype.val (affineHomeomorph_apply H x.ofConv)).trans
+    (Spec.homEquivAlgHom_symm_apply_val x.ofConv)
 
 /-- The algebra homomorphism given by a point of `Spec H` is that of `Spec.homEquivAlgHom`. -/
 @[simp]
@@ -179,10 +180,16 @@ theorem _root_.BialgHom.affineContinuousMulEquiv_mapDomain {H H' : Type u} [Comm
     affineContinuousMulEquiv k R H (BialgHom.mapDomain φ x) =
       mapMonoidHom g (affineContinuousMulEquiv k R H' x) := by
   rw [mapMonoidHom_apply]
+  have hx : ((BialgHom.mapDomain φ x).ofConv : H →+* R) =
+      (x.ofConv : H' →+* R).comp (φ : H →+* H') := by
+    ext
+    simp
   refine Subtype.ext ?_
-  rw [map_val, affineContinuousMulEquiv_apply_val, affineContinuousMulEquiv_apply_val, hg,
-    BialgHom.mapDomain_apply]
-  exact Spec.map_comp (CommRingCat.ofHom (φ : H →+* H')) (CommRingCat.ofHom (x.ofConv : H' →+* R))
+  rw [map_val, affineContinuousMulEquiv_apply_val, affineContinuousMulEquiv_apply_val, hg, hx,
+    CommRingCat.ofHom_comp]
+  -- A term, not `rw`: the composite passes through the scheme underlying `(Spec H').asOver (Spec k)`,
+  -- which is `Spec H'` by definition only.
+  exact Spec.map_comp _ _
 
 end Affine
 

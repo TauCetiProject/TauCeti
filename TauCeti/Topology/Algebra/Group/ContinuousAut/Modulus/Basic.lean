@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.GroupTheory.Index.Ratio
-public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Congr
 import Mathlib.Algebra.Order.Field.Rat
 import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
@@ -43,7 +42,7 @@ coefficients in any ring in which the indices are invertible.
   open subgroup.
 * `ContinuousMulEquiv.modulus_eq_modulus_of_forall_apply_eq`: automorphisms that correspond under an
   isomorphism of topological groups have the same modulus;
-  `TauCeti.ContinuousAut.modulus_congr` is the form for `TauCeti.ContinuousAut.congr`.
+  `ContinuousMulEquiv.modulus_congr` is the form for `TauCeti.ContinuousAut.congr`.
 * `TauCeti.ContinuousAut.modulus_apply_eq_one_of_compactSpace`: automorphisms of a compact group
   have modulus `1`.
 * `Subgroup.conjModulus_apply_eq_indexRatio`:
@@ -160,8 +159,8 @@ theorem _root_.ContinuousMulEquiv.modulus_eq_modulus_of_forall_apply_eq {N' : Ty
 
 /-- Transport along an isomorphism of topological groups preserves the modulus. -/
 @[simp]
-theorem modulus_congr {N' : Type*} [Group N'] [TopologicalSpace N'] [NonarchimedeanGroup N']
-    [WeaklyLocallyCompactSpace N'] (e : N ≃ₜ* N') (φ : ContinuousAut N) :
+theorem _root_.ContinuousMulEquiv.modulus_congr {N' : Type*} [Group N'] [TopologicalSpace N']
+    [NonarchimedeanGroup N'] [WeaklyLocallyCompactSpace N'] (e : N ≃ₜ* N') (φ : ContinuousAut N) :
     modulus N' (congr e φ) = modulus N φ :=
   (e.modulus_eq_modulus_of_forall_apply_eq fun x ↦ by
     rw [congr_apply_apply, e.symm_apply_apply]).symm

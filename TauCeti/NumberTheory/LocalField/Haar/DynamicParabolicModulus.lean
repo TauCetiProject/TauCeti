@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.AdjointDet
 public import TauCeti.NumberTheory.LocalField.Topology
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Character
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
-public import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.Topology.Algebra.PointTopology.Dynamic
 public import TauCeti.Topology.Algebra.PointTopology.Group
 public import TauCeti.Topology.Algebra.PointTopology.Separation

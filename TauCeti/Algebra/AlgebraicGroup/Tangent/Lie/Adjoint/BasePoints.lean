@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Lie.Sl2
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
-public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Cotangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Conjugation
@@ -42,8 +41,6 @@ universes. Consequently, base-valued points carry `sl₂` triples in `Lie(G)` to
 * `Derivation.basePointsRepresentation_cotangentDualLieEquiv_symm`: the same through
   `Derivation.cotangentDualLieEquiv`, with the action given by `Derivation.adDerivation`.
 * `Derivation.basePointsRepresentation_eq_one_of_isCentralPoint`: central points act trivially.
-* `TauCeti.HopfAlgebra.IsUnipotentPoint.isNilpotent_adjointRepresentation_sub_one`:
-  `Ad(u) - 1` is nilpotent for a unipotent point `u`.
 * `IsSl2Triple.basePointsRepresentation_adjointComodule`: the base-point adjoint action carries
   `sl₂` triples to `sl₂` triples.
 
@@ -149,24 +146,6 @@ theorem basePointsRepresentation_eq_one_of_isCentralPoint {g : WithConv (H →�
   rw [basePointsRepresentation_cotangentDualLieEquiv_symm,
     ← pointInCounitAlgebra_eq_pointsMulEquiv_symm, ← mapValue_ofId_eq_pointInCounitAlgebra,
     adDerivation_eq_self_of_isCentralPoint _ (hg.mapValue _), one_apply_eq_self]
-
-/-- **Unipotent points act unipotently in the adjoint representation**: `Ad(u) - 1` is nilpotent for
-a unipotent rational point `u` of an affine group with finite projective cotangent space at the
-identity. -/
-theorem _root_.TauCeti.HopfAlgebra.IsUnipotentPoint.isNilpotent_adjointRepresentation_sub_one
-    {u : WithConv (H →ₐ[R] R)} (hu : TauCeti.HopfAlgebra.IsUnipotentPoint u) :
-    IsNilpotent (adjointRepresentation R H R u - 1) := by
-  let _ := adjointComodule (R := R) (H := H)
-  let e := cotangentLinearEquiv (R := R) (A := H) (B := R)
-  -- `Ad(u)` is the action of `u` on the adjoint comodule, which is finitely generated.
-  have hAd : adjointRepresentation R H R u = e.conjRingEquiv
-      (Comodule.basePointsRepresentation (Module.Dual R (Bialgebra.CotangentSpace R H)) u) := by
-    refine LinearMap.ext fun d ↦ ?_
-    obtain ⟨x, rfl⟩ := e.surjective d
-    simp [e, cotangentLinearEquiv_basePointsRepresentation]
-  rw [hAd, ← map_one e.conjRingEquiv, ← map_sub]
-  exact ((Comodule.isNilpotent_endOfPoint_sub_one_iff u).1
-    (hu.isNilpotent_endOfPoint_sub_one _)).map e.conjRingEquiv
 
 /-- Every base-valued point acts on the cotangent-dual Lie algebra by a Lie algebra automorphism. -/
 noncomputable def basePointsAdjointLieEquiv (g : WithConv (H →ₐ[R] R)) :

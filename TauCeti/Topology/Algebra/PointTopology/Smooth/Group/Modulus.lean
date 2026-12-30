@@ -94,7 +94,7 @@ private theorem BialgEquiv.modulus_mapDomainContinuousMulEquiv_of_normed
         BialgEquiv.mapDomainContinuousMulEquiv_apply]
       exact φ.toBialgHom.affineContinuousMulEquiv_mapDomain g hg x
   rw [mulEquivHaarChar_eq_modulus] at h
-  rw [← ContinuousAut.modulus_congr e]
+  rw [← e.modulus_congr]
   exact_mod_cast h
 
 /-- **The modulus of an algebraic automorphism of a smooth affine group over a local field**: let
