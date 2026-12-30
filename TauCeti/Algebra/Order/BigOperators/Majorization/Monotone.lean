@@ -16,6 +16,8 @@ For increasing tuples the dominance criterion compares the partial sums of the s
 coordinates in the reverse direction. This form is useful when invariant factors are
 ordered by increasing divisibility.
 
+On increasing tuples majorization is antisymmetric: `TauCeti.Majorizes.eq_of_monotone`.
+
 Majorizations add when the upper bounds are ordered the same way: for monotone tuples this is
 `TauCeti.Majorizes.add_of_monotone`, and for vectors on any finite type it is
 `TauCeti.Majorizes.add_of_monovary`.
@@ -60,6 +62,12 @@ theorem majorizes_iff_prefixSum_of_monotone [IsOrderedCancelAddMonoid M]
     rcases le_total k n with hk | hk
     · exact (hcompare hs k hk).mpr (h (n - k))
     · simpa only [prefixSum_of_le hk, Function.comp_apply, Equiv.sum_comp] using hs.le
+
+/-- Two monotone tuples that majorize each other are equal. -/
+theorem Majorizes.eq_of_monotone [IsOrderedCancelAddMonoid M] {x y : Fin n → M}
+    (hxy : Majorizes x y) (hyx : Majorizes y x) (hx : Monotone x) (hy : Monotone y) : x = y := by
+  obtain ⟨σ, rfl⟩ := majorizes_both_iff_exists_perm.1 ⟨hxy, hyx⟩
+  exact Tuple.unique_monotone (τ := 1) hx hy
 
 /-- Adding two majorizations preserves majorization when the two upper bounds are monotone. -/
 theorem Majorizes.add_of_monotone [IsOrderedAddMonoid M] {x y z w : Fin n → M}
