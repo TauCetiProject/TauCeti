@@ -151,8 +151,8 @@ theorem outputLaw_apply (p : A → ℝ) (W : A → B → ℝ) (b : B) :
 
 /-- The output law of nonnegative weights through a nonnegative matrix is nonnegative. -/
 theorem outputLaw_nonneg {p : A → ℝ} (hp : ∀ a, 0 ≤ p a) {W : A → B → ℝ}
-    (hW : ∀ a b, 0 ≤ W a b) (b : B) : 0 ≤ outputLaw p W b :=
-  dotProduct_nonneg_of_nonneg hp fun a => hW a b
+    (hW : ∀ a b, 0 ≤ W a b) (b : B) : 0 ≤ outputLaw p W b := by
+  simpa only [outputLaw_apply, dotProduct] using dotProduct_nonneg_of_nonneg hp fun a => hW a b
 
 /-- The output law has the total mass of the input law when the rows of `W` sum to `1`. -/
 theorem sum_outputLaw [Fintype B] (p : A → ℝ) {W : A → B → ℝ} (hW : ∀ a, ∑ b, W a b = 1) :

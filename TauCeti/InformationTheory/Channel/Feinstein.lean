@@ -179,8 +179,8 @@ private theorem one_le_of_isDecodingFamily [DecidableEq X] [DecidableEq Y] {p : 
   have ha : ∑ x, p x * ∑ y with informationDensity p V x y < Real.log γ, V x y =
       ∑ x, ∑ y with informationDensity p V x y < Real.log γ, p x * V x y := by
     simp only [mul_sum]
-  have hb : ∑ x, p x * ∑ y ∈ goodOutputs p V γ x \ U, V x y ≤ θ :=
-    dotProduct_le_of_mem_simplex hpS fun x => (hstop x).le
+  have hb : ∑ x, p x * ∑ y ∈ goodOutputs p V γ x \ U, V x y ≤ θ := by
+    simpa only [dotProduct] using dotProduct_le_of_mem_simplex hpS fun x => (hstop x).le
   have hc : ∑ x, p x * ∑ y ∈ U, V x y ≤ (U.image d).card * γ⁻¹ :=
     calc _ = ∑ y ∈ U, outputLaw p V y := by
           simp only [outputLaw_apply, mul_sum]
