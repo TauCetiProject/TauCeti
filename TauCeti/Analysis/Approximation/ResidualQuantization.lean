@@ -8,15 +8,14 @@ module
 public import TauCeti.Analysis.Convex.Sequence.Interpolation
 public import Mathlib.Topology.MetricSpace.Lipschitz
 import TauCeti.Algebra.Order.Floor.UniformMesh
-import Mathlib.Algebra.Order.Round
+import TauCeti.Algebra.Order.Round
 
 /-!
 # Quantizing a Lipschitz interpolation residual
 
 Subtract the polygonal interpolant of a `1`-Lipschitz function on the grid with `n` intervals.
 On the grid with `n²` intervals the residual, scaled by `n² / 2`, changes by at most one per
-step. Rounding to integers of alternating parity gives steps of exactly one in absolute
-value while preserving the zeros at the coarse nodes for even `n`.
+step. For even `n`, the resulting integer walk vanishes at the coarse nodes.
 
 This supplies the integer data for bit extraction in R. DeVore, B. Hanin and G. Petrova,
 *Neural network approximation*, Theorem 8.11, pp. 414–415. The final estimate applies to
@@ -28,42 +27,6 @@ public section
 open Set
 
 namespace TauCeti
-
-/-- Let `u` be a sequence in a linearly ordered field with a floor function. If its first
-`N` increments have absolute value at most one, an integer sequence with first `N` steps
-`±1` approximates `u` within one at every index and preserves zeros at even indices. -/
-theorem exists_int_walk_of_abs_sub_le_one {K : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] [FloorRing K] {u : ℕ → K} {N : ℕ}
-    (hu : ∀ i < N, |u (i + 1) - u i| ≤ 1) :
-    ∃ y : ℕ → ℤ, (∀ i, Even i → u i = 0 → y i = 0) ∧
-      (∀ i < N, |y (i + 1) - y i| = 1) ∧ ∀ i, |u i - y i| ≤ 1 := by
-  -- After adding the index and halving, the increments lie in [0,1].
-  let v (i : ℕ) := (u i + i) / 2
-  refine ⟨fun i ↦ 2 * round (v i) - i, ?_, ?_, ?_⟩
-  · rintro i ⟨j, rfl⟩ hi
-    have hv : v (j + j) = j := by simp [v, hi]
-    dsimp only
-    rw [hv, round_natCast]
-    push_cast
-    ring
-  · intro i hi
-    obtain ⟨hl, hr⟩ := abs_le.mp (hu i hi)
-    have h₀ : v i ≤ v (i + 1) := by unfold v; push_cast; linarith
-    have h₁ : v (i + 1) ≤ v i + 1 := by unfold v; push_cast; linarith
-    have hm : Monotone (round : K → ℤ) := fun x y h ↦ by
-      rw [round_eq, round_eq]
-      exact Int.floor_mono (by gcongr)
-    have hlow := hm h₀
-    have hhigh := hm h₁
-    rw [round_add_one] at hhigh
-    dsimp only
-    rw [abs_eq (by decide : (0 : ℤ) ≤ 1)]
-    omega
-  · intro i
-    push_cast
-    have h := abs_le.mp (abs_sub_round (v i))
-    unfold v at h
-    exact abs_le.mpr ⟨by linarith [h.1], by linarith [h.2]⟩
 
 -- A fine cell lies in the coarse cell indexed by the quotient. On that cell the change
 -- of the affine part and that of f each cost at most one fine mesh width.

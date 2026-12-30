@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.NeuralNetwork.ReLU.DeepNarrow
 public import TauCeti.Analysis.Convex.Sequence.Interpolation
-import Mathlib.LinearAlgebra.Matrix.Notation
 
 /-!
 # Width-three ReLU interpolation
@@ -22,54 +21,9 @@ approximation*, Proposition 3.9 and the proof of Theorem 8.11 (p. 414).
 
 public section
 
-open Set Matrix
+open Set
 
 namespace TauCeti
-
--- The three coordinates are the original input, the distance past the current knot,
--- and the accumulated value. A bias compensates for a possibly negative slope.
-private theorem exists_interpolation_state (n : ℕ) (a : ℕ → ℝ) :
-    ∃ g : (Fin 3 → ℝ) → Fin 2 → ℝ,
-      ReLUNetRealizes (fun i : Fin (n + 2) ↦ if i = Fin.last (n + 1) then 2 else 3) g ∧
-      ∀ x, 0 ≤ x 0 → x 1 ∈ Icc (0 : ℝ) n → 0 ≤ x 2 →
-        g x = ![x 0, x 2 + linearInterpolate a (x 1)] := by
-  induction n generalizing a with
-  | zero =>
-    refine ⟨fun x ↦ ![x 0, x 2 + a 0], reluNetRealizes_depth_one_iff.2
-      ⟨by decide, by simp, !![1, 0, 0; 0, 0, 1], ![0, a 0], fun x ↦ ?_⟩, ?_⟩
-    · ext i
-      fin_cases i <;> simp [dotProduct, Fin.sum_univ_three]
-    · intro x _ hx _
-      simp only [Nat.cast_zero, Icc_self, mem_singleton_iff] at hx
-      simp [hx, linearInterpolate_def]
-  | succ n ih =>
-    let d := a 1 - a 0
-    let c := |d| * (n + 1 : ℝ)
-    obtain ⟨g, hg, he⟩ := ih (fun k ↦ a (k + 1) - d * (k + 1 : ℝ) - c)
-    let W : Matrix (Fin 3) (Fin 3) ℝ := !![1, 0, 0; 0, 1, 0; 0, d, 1]
-    let b : Fin 3 → ℝ := ![0, -1, c]
-    refine ⟨_, (hg.comp_relu_affine (by omega) W b).congr_widths rfl ?_, ?_⟩
-    · intro i
-      cases i using Fin.cases with
-      | zero => simp
-      | succ i => simp [← Fin.succ_last]
-    intro x hx hz hp
-    rw [Nat.cast_succ] at hz
-    have hacc : 0 ≤ d * x 1 + x 2 + c := by
-      have h : |d * x 1| ≤ c := by
-        rw [abs_mul, abs_of_nonneg hz.1]
-        exact mul_le_mul_of_nonneg_left hz.2 (abs_nonneg d)
-      linarith [(abs_le.mp h).1]
-    have ht : max 0 (x 1 - 1) ∈ Icc (0 : ℝ) n :=
-      ⟨le_max_left _ _, max_le n.cast_nonneg (by linarith [hz.2])⟩
-    have hstate : (fun i ↦ max 0 ((W *ᵥ x) i + b i)) =
-        ![x 0, max 0 (x 1 - 1), d * x 1 + x 2 + c] := by
-      funext i
-      fin_cases i <;> simp [W, b, dotProduct, Fin.sum_univ_three, max_eq_right hx,
-        max_eq_right hacc, sub_eq_add_neg]
-    rw [hstate, he ![x 0, max 0 (x 1 - 1), d * x 1 + x 2 + c] hx ht hacc,
-      linearInterpolate_eq_affine_add_tail a c (x 1)]
-    simp [d, add_assoc, add_left_comm, add_comm]
 
 /-- A width-three network with `n` hidden layers returns both the input and the polygonal
 interpolant through the values `a k` at `k / n` on the unit interval. For `n = 0` the second
@@ -79,15 +33,22 @@ theorem exists_reluNetRealizes_input_interpolate (n : ℕ) (a : ℕ → ℝ) :
       ReLUNetRealizes (fun i : Fin (n + 2) ↦
         if i = 0 then 1 else if i = Fin.last (n + 1) then 2 else 3) g ∧
       ∀ x, x 0 ∈ Icc (0 : ℝ) 1 → g x = ![x 0, linearInterpolate a (n * x 0)] := by
-  obtain ⟨g, hg, he⟩ := exists_interpolation_state n a
-  let W : Matrix (Fin 3) (Fin 1) ℝ := !![1; (n : ℝ); 0]
-  refine ⟨_, (hg.comp_affine (by omega) W 0).congr_widths rfl ?_, ?_⟩
-  · intro i
-    cases i using Fin.cases <;> simp [Fin.tail]
-  intro x hx
-  have ht : (n : ℝ) * x 0 ∈ Icc (0 : ℝ) n :=
-    ⟨mul_nonneg n.cast_nonneg hx.1, mul_le_of_le_one_right n.cast_nonneg hx.2⟩
-  simp [W, dotProduct, he ![x 0, n * x 0, 0] hx.1 ht le_rfl]
+  have hK : Bornology.IsBounded (Icc (0 : Fin 1 → ℝ) 1) := isCompact_Icc.isBounded
+  obtain ⟨g, hg, he⟩ := exists_reluNetRealizes_three_eqOn_add_sum_mul_max_zero hK
+    (fun _ => (a 1 - a 0) * n) (fun _ => 1) (a 0)
+    (fun i : Fin n => (i.val + 1 : ℝ) / n)
+    (fun i => (a (i.val + 2) - 2 * a (i.val + 1) + a i) * n)
+  refine ⟨g, hg, fun x hx => ?_⟩
+  have hx' : x ∈ Icc (0 : Fin 1 → ℝ) 1 := by
+    simpa [Set.mem_Icc, Pi.le_def, Fin.forall_fin_one] using hx
+  have ht : (n : ℝ) * x 0 ≤ n + 1 :=
+    (mul_le_of_le_one_right n.cast_nonneg hx.2).trans (by simp)
+  have hscale (i : Fin n) :
+      (n : ℝ) * max 0 (x 0 - (i.val + 1 : ℝ) / n) = max 0 (n * x 0 - (i.val + 1 : ℝ)) := by
+    have hn : (n : ℝ) ≠ 0 := by exact_mod_cast (Fin.pos i).ne'
+    rw [mul_max_of_nonneg _ _ n.cast_nonneg, mul_zero, mul_sub, mul_div_cancel₀ _ hn]
+  rw [he hx', linearInterpolate_eq_add_sum_mul_max_zero a ht]
+  simp [dotProduct, mul_assoc, hscale]
 
 /-- The piecewise linear interpolant of `n + 1` samples on the unit interval belongs, after
 extension to the line, to the class with `n` hidden layers of width three. -/
@@ -95,15 +56,9 @@ theorem exists_reluClass_interpolate (n : ℕ) (a : ℕ → ℝ) :
     ∃ F ∈ reluClass 3 n 1, ∀ x ∈ Icc (0 : ℝ) 1,
       F (fun _ ↦ x) = linearInterpolate a (n * x) := by
   obtain ⟨g, hg, he⟩ := exists_reluNetRealizes_input_interpolate n a
-  refine ⟨fun x ↦ g x 1, ?_,
-    fun x hx ↦ by simp [he (fun _ ↦ x) hx]⟩
-  have h := hg.affine_comp (by omega) (replicateRow (Fin 1) (Pi.single (1 : Fin 2) 1)) 0
-  simp only [replicateRow_mulVec_eq_const, single_one_dotProduct, add_zero] at h
-  refine (mem_reluClass_iff_of_widths ?_ ?_ ?_).mpr (reluNetComputes_iff_reluNetRealizes.mpr h)
-  · simp
-  · simp
-  · intro i hi
-    obtain ⟨hi₀, hi₁⟩ := mem_hiddenLayers.mp hi
-    simp [hi₀, hi₁]
+  refine ⟨_, hg.apply_mem_reluClass ?_ 1, fun x hx ↦ by simp [he (fun _ ↦ x) hx]⟩
+  intro i hi
+  obtain ⟨hi₀, hi₁⟩ := mem_hiddenLayers.mp hi
+  simp [hi₀, hi₁]
 
 end TauCeti

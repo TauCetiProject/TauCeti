@@ -43,6 +43,40 @@ theorem round_mem_Icc {ι : Type*} {x : ι → R} {l u : ι → ℤ}
   exact ⟨fun i ↦ by simpa using round_mono (hx.1 i),
     fun i ↦ by simpa using round_mono (hx.2 i)⟩
 
+/-- Let `u` be a sequence in a linearly ordered field with a floor function. If its first
+`N` increments have absolute value at most one, an integer sequence with first `N` steps
+`±1` approximates `u` within one at every index and preserves zeros at even indices. -/
+theorem exists_int_walk_of_abs_sub_le_one {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [FloorRing K] {u : ℕ → K} {N : ℕ}
+    (hu : ∀ i < N, |u (i + 1) - u i| ≤ 1) :
+    ∃ y : ℕ → ℤ, (∀ i, Even i → u i = 0 → y i = 0) ∧
+      (∀ i < N, |y (i + 1) - y i| = 1) ∧ ∀ i, |u i - y i| ≤ 1 := by
+  -- After adding the index and halving, the increments lie in [0,1].
+  let v (i : ℕ) := (u i + i) / 2
+  refine ⟨fun i ↦ 2 * round (v i) - i, ?_, ?_, ?_⟩
+  · rintro i ⟨j, rfl⟩ hi
+    have hv : v (j + j) = j := by simp [v, hi]
+    dsimp only
+    rw [hv, round_natCast, Nat.cast_add, two_mul, sub_self]
+  · intro i hi
+    obtain ⟨hl, hr⟩ := abs_le.mp (hu i hi)
+    have h₀ : v i ≤ v (i + 1) := by unfold v; push_cast; linarith
+    have h₁ : v (i + 1) ≤ v i + 1 := by unfold v; push_cast; linarith
+    have hm : Monotone (round : K → ℤ) := fun x y h ↦ by
+      rw [round_eq, round_eq]
+      exact Int.floor_mono (by gcongr)
+    have hlow := hm h₀
+    have hhigh := hm h₁
+    rw [round_add_one] at hhigh
+    dsimp only
+    rw [abs_eq (by decide : (0 : ℤ) ≤ 1)]
+    omega
+  · intro i
+    push_cast
+    have h := abs_le.mp (abs_sub_round (v i))
+    unfold v at h
+    exact abs_le.mpr ⟨by linarith [h.1], by linarith [h.2]⟩
+
 end TauCeti
 
 variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [FloorRing K]
