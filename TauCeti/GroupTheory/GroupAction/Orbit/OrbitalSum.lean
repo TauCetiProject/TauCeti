@@ -150,10 +150,12 @@ variable {Q : Type*} [AddGroup Q] {Q₀ : AddSubgroup Q} {V H : Subgroup G} {x�
 which `s(q)` keeps `x₀` in its `V`-orbit. Then the sum of `F` over the `H`-orbit of `x₀` is the sum
 over `q ∈ Q ⧸ Q₀` of the sums of `F (s(q) • y)` over `y` in its `V`-orbit, because the `H`-orbit is
 the disjoint union of the translates by `s(q)` of the `V`-orbit. -/
-theorem tsum_orbit_eq_tsum_quotient_tsum_orbit
+theorem tsum_orbit_eq_tsum_quotient_tsum_orbit {M : Type*} [AddCommMonoid M] [CompleteLattice M]
+    [CanonicallyOrderedAdd M] [TopologicalSpace M] [SupConvergenceClass M] [ContinuousAdd M]
+    [T3Space M]
     (hH : ∀ g, g ∈ H ↔ ∃ q, ∃ v ∈ V, g = s (.ofAdd q) * v)
     (hV : ∀ q, s (.ofAdd q) ∈ Subgroup.normalizer (V : Set G))
-    (hQ : ∀ q, s (.ofAdd q) • x₀ ∈ orbit V x₀ ↔ q ∈ Q₀) (F : X → ℝ≥0∞) :
+    (hQ : ∀ q, s (.ofAdd q) • x₀ ∈ orbit V x₀ ↔ q ∈ Q₀) (F : X → M) :
     ∑' x : orbit H x₀, F x = ∑' q : Q ⧸ Q₀, ∑' y : orbit V x₀, F (s (.ofAdd q.out) • (y : X)) := by
   -- `Q` acts on `X` through `s`; `hvadd` unfolds this action, through the type tags
   let _ : AddAction Q X := AddAction.compHom X (MonoidHom.toAdditiveRight s)

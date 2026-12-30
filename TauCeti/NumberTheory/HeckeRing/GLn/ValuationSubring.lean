@@ -13,9 +13,8 @@ public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Symmetric
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.EntriesAndInv
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection.Conjugation
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
 # Gelfand's trick and the support of Hecke functions for `GL_n` over a valuation subring
@@ -201,17 +200,15 @@ theorem Subgroup.IsHeckeFunction.inv_apply_mul_apply_mem_of_apply_ne_zero {A F :
   by_cases hn : ∃ k, i ≠ k
   · -- insert `∑ l, g k l * g⁻¹ l k = 1` for an index `k ≠ i`
     obtain ⟨k, hk⟩ := hn
-    have h1 : ∑ l, (g : Matrix n n F) k l * ((g⁻¹ : GL n F) : Matrix n n F) l k = 1 := by
-      rw [← Matrix.mul_apply, Units.mul_inv, Matrix.one_apply_eq]
-    rw [← mul_one (_ * _), ← h1, Finset.mul_sum]
+    rw [← mul_one (_ * _), ← g.sum_mul_inv_apply_self k, Finset.mul_sum]
     refine sum_mem fun l _ ↦ ?_
     convert mul_mem (inv_apply_mul_apply_mem_of_apply_ne_zero_of_ne hf hg hk a l)
       (inv_apply_mul_apply_mem_of_apply_ne_zero_of_ne hf hg hk.symm l b) using 1
     ring
   · push Not at hn
     have h1 : ((g⁻¹ : GL n F) : Matrix n n F) i i * (g : Matrix n n F) i i = 1 := by
-      rw [← Matrix.one_apply_eq (α := F) i, ← Units.inv_mul g, Matrix.mul_apply,
-        Finset.sum_eq_single i (fun k _ hk ↦ absurd (hn k).symm hk) (by simp)]
+      have h := g⁻¹.sum_mul_inv_apply_self i
+      rwa [inv_inv, Finset.sum_eq_single i (fun k _ hk ↦ absurd (hn k).symm hk) (by simp)] at h
     rw [← hn a, ← hn b, h1]
     exact one_mem _
 

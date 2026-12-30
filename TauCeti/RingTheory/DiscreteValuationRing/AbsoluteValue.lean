@@ -86,10 +86,8 @@ theorem ennAbs_add_le_max (x y : K) : O.ennAbs (x + y) ≤ max (O.ennAbs x) (O.e
 theorem ennAbs_le_one_iff {x : K} : O.ennAbs x ≤ 1 ↔ x ∈ O := by
   have hO := TauCeti.IsDiscreteValuationRing.integers_valuation_maximalIdeal (R := O) K
   have hq : 1 < (Nat.card (ResidueField O) : ℝ≥0) := Nat.one_lt_cast.2 Finite.one_lt_card
-  have hle := (WithZeroMulInt.toNNReal_strictMono hq).le_iff_le
-    (a := (IsDiscreteValuationRing.maximalIdeal O).valuation K x) (b := 1)
-  rw [map_one] at hle
-  rw [ennAbs_apply, HeightOneSpectrum.adicAbvDef, ENNReal.coe_le_one_iff, hle]
+  rw [ennAbs_apply, HeightOneSpectrum.adicAbvDef, ENNReal.coe_le_one_iff]
+  refine (WithZeroMulInt.toNNReal_le_one_iff hq).trans ?_
   refine ⟨fun h ↦ ?_, fun h ↦ by simpa only [O.algebraMap_apply] using hO.map_le_one ⟨x, h⟩⟩
   obtain ⟨y, rfl⟩ := hO.exists_of_le_one h
   rw [O.algebraMap_apply]
@@ -112,11 +110,17 @@ theorem prod_ennAbs_zpow_of_irreducible {ϖ : O} (hϖ : Irreducible ϖ) {ι : Ty
   rw [← map_prod, Finset.prod_zpow_eq_zpow_sum_of_isUnit s h0, ennAbs_zpow_of_irreducible hϖ]
 
 /-- The elements of `O` of absolute value one are its units. -/
+@[simp]
 theorem ennAbs_eq_one_iff {u : O} : O.ennAbs (u : K) = 1 ↔ IsUnit u := by
   have hq : 1 < (Nat.card (ResidueField O) : ℝ≥0) := Nat.one_lt_cast.2 Finite.one_lt_card
   rw [ennAbs_apply, HeightOneSpectrum.adicAbvDef, ENNReal.coe_eq_one,
     WithZeroMulInt.toNNReal_eq_one_iff _ (ne_zero_of_lt hq) hq.ne', ← O.algebraMap_apply,
     (TauCeti.IsDiscreteValuationRing.integers_valuation_maximalIdeal
       K).isUnit_iff_valuation_eq_one]
+
+/-- The units of `O` have absolute value one. -/
+@[simp]
+theorem ennAbs_coe_units (u : Oˣ) : O.ennAbs ((u : O) : K) = 1 :=
+  ennAbs_eq_one_iff.2 u.isUnit
 
 end ValuationSubring

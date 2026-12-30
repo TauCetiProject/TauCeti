@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
+import TauCeti.GroupTheory.GroupAction.Orbit.Normalizer
 
 /-!
 # The Iwasawa decomposition on `GL_m(K) ⧸ GL_m(O)`
@@ -49,8 +51,7 @@ theorem exists_diagonal_smul_mem_orbit (x : GL m K ⧸ integralGL O K m) :
   induction x using QuotientGroup.induction_on with | _ g
   obtain ⟨u, hu, t, σ, k, hk, rfl⟩ := exists_eq_mul_diagGL_mul_permutationGL_mul O g
   refine ⟨t⁻¹, ⟨_, (Subgroup.mem_normalizer_iff''.1
-    (UpperTriangularGroup.le_normalizer_upperUnitriangularGroup m K
-      (diagGL_mem_upperTriangularGroup t)) u).1 hu⟩, ?_⟩
+    (UpperUnitriangularGroup.diagGL_mem_normalizer t) u).1 hu⟩, ?_⟩
   rw [map_inv]
   simp only [Subgroup.smul_def, MulAction.Quotient.smul_mk, smul_eq_mul, mul_one]
   refine QuotientGroup.eq.2 ?_
@@ -63,23 +64,21 @@ theorem diagonal_smul_mem_orbit_iff {x : GL m K ⧸ integralGL O K m}
     (hx : x ∈ orbit (upperUnitriangularGroup m K) x₀) (t : m → Kˣ) :
     GeneralLinearGroup.diagonal t • x ∈ orbit (upperUnitriangularGroup m K) x₀ ↔
       GeneralLinearGroup.diagonal t ∈ integralGL O K m := by
-  obtain ⟨⟨u, hu⟩, rfl⟩ := hx
-  have hd := diagGL_mem_upperTriangularGroup t
   constructor
-  · rintro ⟨⟨v, hv⟩, hvu⟩
+  · obtain ⟨⟨u, hu⟩, rfl⟩ := hx
+    rintro ⟨⟨v, hv⟩, hvu⟩
     have hle := UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup (m := m)
       (R := K)
     -- `g` is an integral upper triangular matrix with diagonal `t`
-    let g : upperTriangularGroup m K := ⟨v, hle hv⟩⁻¹ * ⟨_, hd⟩ * ⟨u, hle hu⟩
+    let g : upperTriangularGroup m K :=
+      ⟨v, hle hv⟩⁻¹ * UpperTriangularGroup.diagonalHom t * ⟨u, hle hu⟩
     have hg : (g : GL m K) ∈ integralGL O K m := by
       simp only [Subgroup.smul_def, MulAction.Quotient.smul_mk, smul_eq_mul, mul_one] at hvu
-      simpa [g, mul_assoc] using QuotientGroup.eq.1 hvu
+      simpa [g, mul_assoc, UpperTriangularGroup.coe_diagonalHom] using QuotientGroup.eq.1 hvu
     have hdiag : UpperTriangularGroup.diag g = t := by
-      rw [map_mul, map_mul, map_inv,
+      simp [g, UpperTriangularGroup.diag_diagonalHom,
         (UpperTriangularGroup.diag_eq_one_iff (g := ⟨v, hle hv⟩)).2 hv,
-        (UpperTriangularGroup.diag_eq_one_iff (g := ⟨u, hle hu⟩)).2 hu, inv_one, one_mul, mul_one]
-      refine Eq.trans (congrArg _ (Subtype.ext ?_)) (UpperTriangularGroup.diag_diagonalHom _)
-      exact (UpperTriangularGroup.coe_diagonalHom _).symm
+        (UpperTriangularGroup.diag_eq_one_iff (g := ⟨u, hle hu⟩)).2 hu]
     have hg' := mem_integralGL_iff_forall_apply_mem.1 hg
     have hentry (s : m → Kˣ) (hs : ∀ i, (s i : K) ∈ O) :
         ∀ i j, (GeneralLinearGroup.diagonal s : Matrix m m K) i j ∈ O := by
@@ -93,10 +92,10 @@ theorem diagonal_smul_mem_orbit_iff {x : GL m K ⧸ integralGL O K m}
     · rw [← hdiag, ← map_inv, UpperTriangularGroup.diag_apply_val, Subgroup.coe_inv]
       exact hg'.2 i i
   · intro ht
-    refine ⟨⟨_, (Subgroup.mem_normalizer_iff.1
-      (UpperTriangularGroup.le_normalizer_upperUnitriangularGroup m K hd) u).1 hu⟩, ?_⟩
-    simp only [Subgroup.smul_def, MulAction.Quotient.smul_mk, smul_eq_mul, mul_one]
-    refine QuotientGroup.eq.2 ?_
-    simpa [mul_assoc] using ht
+    have hfix : GeneralLinearGroup.diagonal t • x₀ = x₀ := by
+      rwa [← mem_stabilizer_iff, stabilizer_quotient]
+    have := Set.mem_image_of_mem (GeneralLinearGroup.diagonal t • ·) hx
+    rwa [Subgroup.image_smul_orbit_of_mem_normalizer _
+      (UpperUnitriangularGroup.diagGL_mem_normalizer t), hfix] at this
 
 end HeckeRing.GLn

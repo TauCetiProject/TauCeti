@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
+public import TauCeti.LinearAlgebra.Matrix.Triangular.SupportedAbove
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Transvection
 
@@ -30,6 +31,7 @@ single root.
 ## Main results
 
 * `TauCeti.mem_rootIdealGroup_iff_forall_apply_eq_zero`: its elements, for an ideal `S`.
+* `TauCeti.mem_rootIdealGroup_iff_isSupportedAbove`: its elements, by the support of `g - 1`.
 * `TauCeti.upperTriangularGroup_le_normalizer_rootIdealGroup`: it is normalized by the upper
   triangular group.
 * `TauCeti.mem_rootIdealGroup_iff_exists_eq_transvectionUnit_mul`: splitting off one root
@@ -50,24 +52,6 @@ open Matrix
 namespace TauCeti
 
 variable {m R : Type*} [Fintype m] [LinearOrder m] [CommRing R]
-
-/-- Every nonzero entry of `A` is weakly above and to the right of a position in `S`. -/
-private def IsSupportedAbove (S : Set (m × m)) (A : Matrix m m R) : Prop :=
-  ∀ i j, A i j ≠ 0 → ∃ p ∈ S, i ≤ p.1 ∧ p.2 ≤ j
-
-private theorem IsSupportedAbove.mul_right {S : Set (m × m)} {A B : Matrix m m R}
-    (hA : IsSupportedAbove S A) (hB : B.IsUpperTriangular) : IsSupportedAbove S (A * B) := by
-  intro i j h
-  obtain ⟨k, -, hk⟩ := Finset.exists_ne_zero_of_sum_ne_zero (Matrix.mul_apply (M := A) (N := B) ▸ h)
-  obtain ⟨p, hp, hi, hj⟩ := hA i k (left_ne_zero_of_mul hk)
-  exact ⟨p, hp, hi, hj.trans (not_lt.1 fun hlt ↦ right_ne_zero_of_mul hk (hB hlt))⟩
-
-private theorem IsSupportedAbove.mul_left {S : Set (m × m)} {A B : Matrix m m R}
-    (hA : IsSupportedAbove S A) (hB : B.IsUpperTriangular) : IsSupportedAbove S (B * A) := by
-  intro i j h
-  obtain ⟨k, -, hk⟩ := Finset.exists_ne_zero_of_sum_ne_zero (Matrix.mul_apply (M := B) (N := A) ▸ h)
-  obtain ⟨p, hp, hi, hj⟩ := hA k j (right_ne_zero_of_mul hk)
-  exact ⟨p, hp, (not_lt.1 fun hlt ↦ left_ne_zero_of_mul hk (hB hlt)).trans hi, hj⟩
 
 variable (R) in
 /-- The subgroup of the upper unitriangular matrices whose nonzero entries above the diagonal are
@@ -101,9 +85,12 @@ theorem mem_rootIdealGroup_iff :
     · rw [hdiag, one_apply_eq]
     · rw [hlow hlt, one_apply_ne hlt.ne']
 
-private theorem mem_rootIdealGroup_iff_isSupportedAbove :
+/-- An upper unitriangular matrix `g` is in `rootIdealGroup R S` exactly when `g - 1` is supported
+above `S`. -/
+theorem mem_rootIdealGroup_iff_isSupportedAbove :
     g ∈ rootIdealGroup R S ↔ g ∈ upperUnitriangularGroup m R ∧
       IsSupportedAbove S ((g : Matrix m m R) - 1) := by
+  rw [isSupportedAbove_iff]
   refine mem_rootIdealGroup_iff.trans <| and_congr_right fun hg ↦
     ⟨fun h i j hne ↦ ?_, fun h i j hij hne ↦ h i j ?_⟩
   · have hg' := UpperUnitriangularGroup.mem_iff.1 hg
@@ -140,10 +127,8 @@ theorem rootIdealGroup_mono {S T : Set (m × m)} (h : S ⊆ T) :
 /-- The empty set of roots gives the trivial group. -/
 @[simp]
 theorem rootIdealGroup_empty : rootIdealGroup R (∅ : Set (m × m)) = ⊥ := by
-  refine (Subgroup.eq_bot_iff_forall _).2 fun g hg ↦ Units.ext <| Matrix.ext fun i j ↦ ?_
-  by_contra hne
-  obtain ⟨p, hp, -⟩ := (mem_rootIdealGroup_iff_isSupportedAbove.1 hg).2 i j (sub_ne_zero.2 hne)
-  exact hp
+  refine (Subgroup.eq_bot_iff_forall _).2 fun g hg ↦ Units.ext <| sub_eq_zero.1 ?_
+  exact isSupportedAbove_empty_iff.1 (mem_rootIdealGroup_iff_isSupportedAbove.1 hg).2
 
 /-- The set of all positive roots gives the whole upper unitriangular group. -/
 @[simp]

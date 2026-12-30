@@ -47,8 +47,8 @@ private theorem tsum_quotient_out_eq_ennAbs_mul_of_mem {f : K → ℝ≥0∞}
   have ha' : (a : K) ≠ 0 := by simpa using ha
   set M := O.toSubring.toAddSubgroup
   -- multiplication by `a`, an additive automorphism of `K`
-  let ψ : K ≃+ K := .ofBijective (AddMonoidHom.mulLeft (a : K)) (mulLeft_bijective₀ _ ha')
-  have hψ (y : K) : ψ y = a * y := AddEquiv.ofBijective_apply _ _ y
+  let ψ : K ≃+ K := (LinearEquiv.smulOfNeZero K K (a : K) ha').toAddEquiv
+  have hψ (y : K) : ψ y = a * y := by simp [ψ]
   have hmap : M.map ψ.toAddMonoidHom = O.valuation.leAddSubgroup (O.valuation ((ϖ : K) ^ k)) := by
     have hv : O.valuation (a : K) = O.valuation ((ϖ : K) ^ k) := by
       simp [a, (O.valuation_eq_one_iff _).1 u.isUnit]
@@ -69,8 +69,7 @@ private theorem tsum_quotient_out_eq_ennAbs_mul_of_mem {f : K → ℝ≥0∞}
     have := Nat.finite_of_card_ne_zero (h.trans_ne (pow_ne_zero _ Nat.card_pos.ne'))
     rw [← Nat.cast_pow, ← h, ENat.card_eq_coe_natCard, ENat.toENNReal_coe]
   have h3 : O.ennAbs (a : K) = ((Nat.card (ResidueField O) : ℝ≥0∞) ^ k)⁻¹ := by
-    rw [Subring.coe_mul, map_mul, ennAbs_eq_one_iff.2 u.isUnit, one_mul, Subring.coe_pow,
-      ← zpow_natCast, ennAbs_zpow_of_irreducible hϖ, ENNReal.zpow_neg, zpow_natCast]
+    simpa [a, ENNReal.zpow_neg] using ennAbs_zpow_of_irreducible (K := K) hϖ k
   rw [h1, AddSubgroup.tsum_quotient_out_of_le hle hf, h2, h3, ← mul_assoc, ENNReal.inv_mul_cancel,
     one_mul]
   · exact pow_ne_zero _ (Nat.cast_ne_zero.2 Nat.card_pos.ne')

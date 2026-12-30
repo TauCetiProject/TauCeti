@@ -249,8 +249,9 @@ theorem zpow_mul_finsum_apply_diagonal_comp_perm
     rw [← zpow_natCast, ← _root_.zpow_add]
     congr 1
     linarith
-  rw [hσ, h1, Units.val_mul, Units.val_mul, Units.val_pow_eq_pow_val, Units.val_pow_eq_pow_val, hu,
-    mul_assoc, mul_assoc, pow_mul_finsum_apply_diagonal_comp_perm f hϖ h a σ hD']
+  rw [hσ, h1]
+  simp only [Units.val_mul, Units.val_pow_eq_pow_val, hu, mul_assoc]
+  rw [pow_mul_finsum_apply_diagonal_comp_perm f hϖ h a σ hD']
 
 /-- **Weyl invariance of the normalized Satake transform of `GL_m`.** Write `S_f(a)` for the sum of
 `f (ϖ ^ a * n)` over `n ∈ N ⧸ N(O)`. If `s` is a unit of the coefficients with `s ^ 2 = q`, then
@@ -283,7 +284,8 @@ theorem zpow_mul_finsum_apply_diagonal_comp_perm_of_sq
     congr 1
     push_cast
     ring
-  rw [hσ, h1, Units.val_mul, Units.val_mul, mul_assoc, mul_assoc,
-    zpow_mul_finsum_apply_diagonal_comp_perm f hϖ h (u := s ^ 2) (by simpa using hs) a σ]
+  rw [hσ, h1]
+  simp only [Units.val_mul, mul_assoc]
+  rw [zpow_mul_finsum_apply_diagonal_comp_perm f hϖ h (u := s ^ 2) (by simpa using hs) a σ]
 
 end Subgroup.HeckeFunctionAlgebra

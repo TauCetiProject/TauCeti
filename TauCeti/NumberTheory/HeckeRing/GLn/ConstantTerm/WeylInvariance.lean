@@ -140,7 +140,9 @@ theorem prod_ennAbs_mul_tsum_kernel_comp_perm
         ∑' x : orbit (upperUnitriangularGroup m K) x₀,
           κ x₀ (GeneralLinearGroup.diagonal t • (x : _ ⧸ _)) := by
   -- `O` has infinitely many units, so multiplying by some of them makes the entries distinct
-  have := TauCeti.IsLocalRing.infinite_units (IsDiscreteValuationRing.not_isField O)
+  have : Infinite O := not_finite_iff_infinite.1 fun _ ↦
+    IsDiscreteValuationRing.not_isField O (Finite.isField_of_domain O)
+  have := TauCeti.IsLocalRing.infinite_units O
   obtain ⟨t', ht', hu⟩ := Set.exists_injective_forall_mem_of_forall_infinite fun i ↦
     Set.infinite_range_of_injective <| (mul_left_injective (t i)).comp <|
       Units.map_injective (f := (algebraMap O K : O →* K)) (FaithfulSMul.algebraMap_injective O K)
@@ -148,8 +150,7 @@ theorem prod_ennAbs_mul_tsum_kernel_comp_perm
   obtain rfl : (fun i ↦ Units.map (algebraMap O K : O →* K) (u i) * t i) = t' := funext hu
   have habs (i : m) : O.ennAbs ((Units.map (algebraMap O K : O →* K) (u i) * t i : Kˣ) : K) =
       O.ennAbs (t i) := by
-    rw [Units.val_mul, map_mul, Units.coe_map, MonoidHom.coe_ofClass, O.algebraMap_apply,
-      O.ennAbs_eq_one_iff.2 (u i).isUnit, one_mul]
+    simp [O.algebraMap_apply]
   have hsum (s : m → Kˣ) (v : m → Oˣ) : ∑' x : orbit (upperUnitriangularGroup m K) x₀,
         κ x₀ (GeneralLinearGroup.diagonal
           (fun i ↦ Units.map (algebraMap O K : O →* K) (v i) * s i) • (x : _ ⧸ _)) =
@@ -158,8 +159,8 @@ theorem prod_ennAbs_mul_tsum_kernel_comp_perm
     refine (tsum_congr fun x ↦ ?_).symm
     have hfix : GeneralLinearGroup.diagonal
         (fun i ↦ Units.map (algebraMap O K : O →* K) (v i)) • x₀ = x₀ := by
-      rw [MulAction.Quotient.smul_mk, QuotientGroup.eq]
-      simpa only [smul_eq_mul, mul_one] using inv_mem (diagonal_unitsMap_mem_integralGL v)
+      rw [← mem_stabilizer_iff, stabilizer_quotient]
+      exact diagonal_unitsMap_mem_integralGL v
     rw [← hκ (GeneralLinearGroup.diagonal
       (fun i ↦ Units.map (algebraMap O K : O →* K) (v i))) x₀, hfix, smul_smul, ← map_mul,
       Pi.mul_def]

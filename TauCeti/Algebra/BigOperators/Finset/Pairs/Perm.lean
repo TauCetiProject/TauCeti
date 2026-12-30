@@ -56,9 +56,9 @@ theorem sum_filter_lt_sub_comp_perm_sub {M : Type*} [AddCommGroup M] (a : ι →
         ∑ p : ι × ι with p.1 < p.2, (a p.1 - a p.2) =
       2 • ∑ p : ι × ι with p.1 < p.2, (a (σ p.1) - a p.1) := by
   have h := sum_filter_lt_comp_perm (fun i j ↦ a i + a j) σ fun i j ↦ add_comm _ _
-  rw [← sub_eq_zero, ← sum_sub_distrib] at h
-  rw [← sub_eq_zero, ← neg_eq_zero, ← h, ← sum_sub_distrib, ← sum_nsmul, ← sum_sub_distrib,
-    ← sum_neg_distrib]
-  exact sum_congr rfl fun p _ ↦ by abel
+  simp only [sum_add_distrib, sum_sub_distrib, two_nsmul] at h ⊢
+  rw [← eq_sub_iff_add_eq] at h
+  rw [h]
+  abel
 
 end TauCeti

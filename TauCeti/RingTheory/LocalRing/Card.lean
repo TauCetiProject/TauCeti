@@ -19,8 +19,6 @@ import Mathlib.LinearAlgebra.Quotient.Card
 import Mathlib.Data.Set.Card
 -- Non-public: a field is finite if its group of units is.
 import TauCeti.Algebra.GroupWithZero.Units.Basic
--- Non-public: a finite domain is a field.
-import Mathlib.RingTheory.LittleWedderburn
 
 /-!
 # Counting units and unimodular vectors over a finite local ring
@@ -48,8 +46,8 @@ The units of a local ring `R`, finite or not, act on every `R`-module `M`. If `M
 units with different residues act differently, so a module with finitely many automorphisms can be
 nonzero only if the residue field is finite.
 
-A local domain that is not a field, such as a discrete valuation ring, has infinitely many units,
-whatever its residue field is.
+An infinite local ring, commutative or not, has infinitely many units, whatever its residue field
+is.
 
 ## Main results
 
@@ -66,8 +64,7 @@ whatever its residue field is.
   residue field has more than `b + 1` elements, finitely or infinitely many.
 * `TauCeti.IsLocalRing.finite_residueField_of_finite_linearEquiv`: a local ring with a nonzero
   module having finitely many automorphisms has finite residue field.
-* `TauCeti.IsLocalRing.infinite_units`: a local domain that is not a field has infinitely many
-  units.
+* `TauCeti.IsLocalRing.infinite_units`: an infinite local ring has infinitely many units.
 
 ## Provenance
 
@@ -196,21 +193,14 @@ theorem exists_unit_residue_notMem {O : Type*} [CommRing O] [IsLocalRing O]
   rw [Finset.mem_insert, not_or, residue_eq_zero_iff, notMem_maximalIdeal] at hr
   exact ⟨hr.1.unit, hr.2⟩
 
-/-- A local domain that is not a field, such as a discrete valuation ring, has infinitely many
-units. The ring need not be commutative. -/
-theorem infinite_units {R : Type*} [Ring R] [IsDomain R] [IsLocalRing R] (hR : ¬ IsField R) :
-    Infinite Rˣ := by
-  have : Infinite R := not_finite_iff_infinite.mp fun _ ↦ hR (Finite.isDomain_to_isField R)
-  by_cases h : ∀ x : R, IsUnit x ∨ x = 0
-  · let _ : DivisionRing R := .ofIsUnitOrEqZero h
-    exact TauCeti.instInfiniteUnitsOfInfiniteGroupWithZero
-  · -- if `x` is a nonzero nonunit, then the elements `1 - r * x` are units
-    push Not at h
-    obtain ⟨x, hx, hx0⟩ := h
-    have hu (r : R) : IsUnit (1 - r * x) :=
-      (IsLocalRing.isUnit_or_isUnit_one_sub_self (r * x)).resolve_left fun hrx ↦
-        hx (isUnit_of_mul_isUnit_right hrx)
-    refine Infinite.of_injective (fun r ↦ (hu r).unit) fun r s hrs ↦ mul_right_cancel₀ hx0 ?_
-    simpa using congrArg Units.val hrs
+variable (R : Type*) [Ring R] [IsLocalRing R] in
+/-- An infinite local ring has infinitely many units, because for each `r` one of `r` and `1 - r` is
+a unit. The ring need not be commutative. -/
+theorem infinite_units [Infinite R] : Infinite Rˣ := by
+  have hsurj : Function.Surjective
+      (Sum.elim (fun u : Rˣ ↦ (u : R)) fun u : Rˣ ↦ 1 - (u : R)) := fun r ↦ by
+    obtain ⟨u, hu⟩ | ⟨u, hu⟩ := IsLocalRing.isUnit_or_isUnit_one_sub_self r
+    exacts [⟨.inl u, hu⟩, ⟨.inr u, by simp [hu]⟩]
+  simpa using infinite_sum.1 (Infinite.of_surjective _ hsurj)
 
 end TauCeti.IsLocalRing

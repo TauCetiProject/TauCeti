@@ -68,10 +68,11 @@ private theorem transvectionUnit_smul_mem_orbit_iff {S : Set (m × m)} {p : m ×
     have := (mem_integralGL_iff_forall_apply_mem.1 hmem).1 p.1 p.2
     rwa [coe_mul_transvectionUnit_apply, ite_eq_left rfl, hv', hvN.apply_diag, zero_add,
       one_mul] at this
-  · convert mem_orbit_self _ using 1
-    rw [MulAction.Quotient.smul_mk, QuotientGroup.eq]
-    simpa [O.algebraMap_apply] using (integralGL O K m).inv_mem
-      (transvectionUnit_algebraMap_mem_integralGL hlt.ne ⟨c, hc⟩)
+  · have hfix : transvectionUnit hlt.ne c • x₀ = x₀ := by
+      rw [← mem_stabilizer_iff, stabilizer_quotient]
+      simpa only [O.algebraMap_apply] using
+        transvectionUnit_algebraMap_mem_integralGL (K := K) hlt.ne (⟨c, hc⟩ : O)
+    exact hfix.symm ▸ mem_orbit_self _
 
 /-- **Constant terms and orbital sums over a root subgroup.** Let `S` be an ideal of positive roots
 and `b` an upper triangular matrix with diagonal `t`, such that `t₁ ≠ t₂` for each `p ∈ S`, where
