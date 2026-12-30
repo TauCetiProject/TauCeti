@@ -20,6 +20,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.Calculus.Deriv.Basic
 import TauCeti.Analysis.Calculus.Deriv.LogGrowth
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.MeasureTheory.Integral.Asymptotics
@@ -273,12 +274,8 @@ theorem isBigO_deriv_comp_neg_of_fold_atBot [NormedSpace ℝ E]
     (hγ : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atBot] fun s ↦ ‖γ s‖)
     (hγ' : deriv γ =O[atBot] fun s : ℝ ↦ (s ^ 3)⁻¹) :
     ((fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ (-s)‖) ∧
-      deriv (fun s ↦ γ (-s)) =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹ := by
-  obtain ⟨h, h'⟩ := isBigO_comp_neg_of_fold_atBot hγ hγ'
-  refine ⟨h, ?_⟩
-  rw [show deriv (fun s ↦ γ (-s)) = fun s ↦ -deriv γ (-s) from
-    funext fun s ↦ deriv_comp_neg (f := γ) (x := s)]
-  exact h'.neg_left
+      deriv (fun s ↦ γ (-s)) =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹ :=
+  ⟨(isBigO_comp_neg_of_fold_atBot hγ hγ').1, isBigO_deriv_comp_neg_atTop_iff.2 hγ'⟩
 
 /-- **The relative rate of change is bounded under fold decay at `-∞`.** If `s⁻² = O(‖γ s‖)` and
 `γ' = O(|s|⁻³)` as `s → -∞`, then `‖γ'‖ / ‖γ‖` is bounded at `-∞`. -/
