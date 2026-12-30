@@ -54,7 +54,6 @@ def planePolarEquiv (hp : p ≠ ∞) :
 variable {F}
 
 /-- The polar equivalence curries the measure-preserving pullback to radius and angle. -/
-@[simp]
 theorem planePolarEquiv_apply (hp : p ≠ ∞) (f : Lp F p (volume : Measure E)) :
     planePolarEquiv 𝕜 F hp f = curryₗᵢ 𝕜 F ν σ hp
       (compMeasurePreserving _ measurePreserving_smul_circleSphereHomeomorph f) := by
