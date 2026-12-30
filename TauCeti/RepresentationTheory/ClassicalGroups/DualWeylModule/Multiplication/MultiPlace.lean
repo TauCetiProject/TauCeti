@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.P
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Multiplication.Basic
 import TauCeti.Analysis.Matrix.PosSemidef.Kronecker
 import TauCeti.Combinatorics.Young.OfRowLens
+import TauCeti.LinearAlgebra.Matrix.Kronecker.LeftInverse
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Multiplication.Gram
 
 /-!
@@ -43,7 +44,10 @@ multiplication matrices `TauCeti.DualWeylModule.mulMatrix`:
 * `transpose_prodMulMatrix_mul_prodGramMatrix_kronecker_prodGramMatrix_mul_prodMulMatrix`:
   it is an isometry for the multi-place Gram matrices;
 * `TauCeti.DualWeylModule.re_star_dotProduct_prodGramMatrix_mulVec_le_mul_of_vecMul_eq`: hence
-  the squared norm is submultiplicative.
+  the squared norm is submultiplicative;
+* `TauCeti.DualWeylModule.exists_mul_prodMulMatrix_eq_one`: when the output shapes are the
+  row-wise sums of the input shapes at each place, it has a left inverse over every commutative
+  ring, in particular over `ℤ`.
 
 ## Provenance
 
@@ -126,6 +130,19 @@ theorem transpose_prodMulMatrix_mul_prodGramMatrix_kronecker_prodGramMatrix_mul_
   -- Multiply the Kronecker products factorwise and apply the one-place isometry at each place.
   rw [← kroneckerPi_mul, ← kroneckerPi_mul]
   simp only [transpose_mulMatrix_mul_gramMatrix_kronecker_gramMatrix_mul_mulMatrix]
+
+/-- If the rows of `ν τ` are the sums of those of `μ τ` and `μ' τ` at each of finitely many places
+`τ`, the multi-place multiplication matrix has a left inverse over every commutative ring.
+Over `ℤ` this splits the inclusion of the Weyl lattice of shape `ν` into the tensor product of
+those of shapes `μ` and `μ'`. -/
+theorem exists_mul_prodMulMatrix_eq_one [DecidableEq Φ]
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (ν τ))] :
+    ∃ L : Matrix (∀ τ, BoundedSSYT (N τ) (ν τ))
+        ((∀ τ, BoundedSSYT (N τ) (μ τ)) × (∀ τ, BoundedSSYT (N τ) (μ' τ))) R,
+      L * prodMulMatrix R N h = 1 := by
+  rw [prodMulMatrix_def]
+  exact exists_mul_kroneckerPi_submatrix_eq_one (Equiv.arrowProdEquivProdArrow Φ _ _).symm
+    fun τ ↦ exists_mul_mulMatrix_eq_one (R := R) (N := N τ) (h τ)
 
 /-- **Multiplication of multi-place bideterminant combinations.** Over every commutative ring,
 multiplying the combinations of products of standard bideterminants with coefficients `a`
