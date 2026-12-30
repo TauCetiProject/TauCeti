@@ -24,16 +24,18 @@ of the underlying modules: forgetting the internal grading of `Tor_s` gives `Tor
 underlying module (`TauCeti.GradedModuleCat.gradedTorCompToModuleCatIso`). Consequently, a graded
 map induces isomorphisms `Tor_{s,t}^A(K, L) ≅ Tor_{s,t}^A(K, M)` for all `t` if and only if it
 induces an isomorphism `Tor_s^A(K, L) ≅ Tor_s^A(K, M)` of ungraded modules
-(`TauCeti.GradedModuleCat.isIso_gradedTor_map_iff`).
+(`TauCeti.GradedModuleCat.forall_isIso_toGradedObjectFunctor_map_gradedTor_map_iff`).
 
-The main example is `K = 𝔽_p` over the mod `p` Steenrod algebra, where `Tor_{s,t}` is the
-`E₂`-term of the Adams spectral sequence in homology.
+The main example is `K = 𝔽_p` over the mod `p` Steenrod algebra `A`. There
+`Tor_{s,t}^A(𝔽_p, M)` is the `𝔽_p`-linear dual of `Ext_A^{s,t}(M, 𝔽_p)`, which is the `E₂`-term
+of the Adams spectral sequence when `M` is the cohomology of a spectrum.
 
 ## Main definitions
 
 * `TauCeti.GradedModuleCat.gradedTensor`: the functor `K ⊗_A -` from graded `A`-modules to
   graded `k`-modules.
 * `TauCeti.GradedModuleCat.gradedTor`: its left derived functors, the bigraded `Tor`.
+* `TauCeti.GradedModuleCat.gradedTorZeroIso`: `Tor_0` is `K ⊗_A -`, as `K ⊗_A -` is right exact.
 
 ## Main results
 
@@ -107,12 +109,23 @@ abbrev gradedTensorObj (M : GradedModuleCat.{max uA v} 𝒜) :
   ofInternalGrading (BalancedTensorProduct.grading (𝒜 := 𝒜)
     (InternalGrading.ofDecomposition (trivialGrading k K)) M.grading)
 
-/-- The map `K ⊗_A M ⟶ K ⊗_A N` induced by a graded map `M ⟶ N`. -/
+/-- A homogeneous element `m` of degree `t` gives a homogeneous pure tensor `x ⊗ m` of degree `t`
+in `K ⊗_A M`. -/
+theorem tmul_mem_gradedTensorObj {M : GradedModuleCat.{max uA v} 𝒜} (x : K) {t : ℤ} {m : M}
+    (hm : m ∈ M.grading.piece t) :
+    BalancedTensorProduct.tmul k A x m ∈ (gradedTensorObj K hK M).grading.piece t := by
+  have := gradedSMul_trivialGrading_of_smul_eq_zero K hK
+  simpa using BalancedTensorProduct.tmul_mem_grading (𝒜 := 𝒜)
+    (InternalGrading.ofDecomposition (trivialGrading k K)) M.grading (p := 0)
+    (by simp [InternalGrading.ofDecomposition_piece]) hm
+
+/-- The map `K ⊗_A M ⟶ K ⊗_A N` induced by a graded map `M ⟶ N`: the left tensor product
+`BalancedTensorProduct.lTensor` of `K` with `f`. -/
 def gradedTensorMap {M N : GradedModuleCat.{max uA v} 𝒜} (f : M ⟶ N) :
     gradedTensorObj K hK M ⟶ gradedTensorObj K hK N :=
   haveI := gradedSMul_trivialGrading_of_smul_eq_zero K hK
-  ofHom (BalancedTensorProduct.map LinearMap.id (f.hom.restrictScalars k) (fun _ _ ↦ rfl)
-      fun a m ↦ f.hom.map_smul a m) <| by
+  ofHom (BalancedTensorProduct.lTensor k K f.hom) <| by
+    rw [BalancedTensorProduct.lTensor_eq_map]
     simpa using BalancedTensorProduct.isHomogeneous_map (𝒜 := 𝒜)
       (InternalGrading.ofDecomposition (trivialGrading k K)) M.grading
       (InternalGrading.ofDecomposition (trivialGrading k K)) N.grading LinearMap.id
@@ -120,32 +133,59 @@ def gradedTensorMap {M N : GradedModuleCat.{max uA v} 𝒜} (f : M ⟶ N) :
       (LinearMap.isHomogeneous_id _)
       (LinearMap.isHomogeneous_def.2 fun _ _ hx ↦ by simpa using map_mem f hx)
 
+/-- The linear map underlying `gradedTensorMap K hK f` is `BalancedTensorProduct.lTensor k K f`. -/
+theorem hom_gradedTensorMap {M N : GradedModuleCat.{max uA v} 𝒜} (f : M ⟶ N) :
+    (gradedTensorMap K hK f).hom = BalancedTensorProduct.lTensor k K f.hom :=
+  (rfl)
+
 /-- The map induced by `f` sends `x ⊗ m` to `x ⊗ f m`. -/
 @[simp]
 theorem gradedTensorMap_tmul {M N : GradedModuleCat.{max uA v} 𝒜} (f : M ⟶ N) (x : K)
     (m : M) :
     (gradedTensorMap K hK f).hom (BalancedTensorProduct.tmul k A x m) =
-      BalancedTensorProduct.tmul k A x (f.hom m) :=
-  BalancedTensorProduct.map_tmul _ _ _ _ x m
+      BalancedTensorProduct.tmul k A x (f.hom m) := by
+  rw [hom_gradedTensorMap, BalancedTensorProduct.lTensor_tmul]
+
+/-- Forgetting the grading, the map induced by `f` is `BalancedTensorProduct.lTensor k K f`. -/
+theorem toModuleCat_map_gradedTensorMap {M N : GradedModuleCat.{max uA v} 𝒜} (f : M ⟶ N) :
+    toModuleCat.map (gradedTensorMap K hK f) =
+      ModuleCat.ofHom (BalancedTensorProduct.lTensor k K f.hom) :=
+  (rfl)
 
 /-- **The graded tensor product `K ⊗_A -`.** For a right `A`-module `K` concentrated in degree
 zero, the functor sending a graded `A`-module `M` to `K ⊗_A M`, graded by the degree in `M`. -/
+@[expose]
 def gradedTensor :
     GradedModuleCat.{max uA v} 𝒜 ⥤ GradedModuleCat.{max uA v} (trivialGrading k k) where
   obj := gradedTensorObj K hK
   map := gradedTensorMap K hK
-  map_id _ := hom_ext <| BalancedTensorProduct.hom_ext fun x m ↦ gradedTensorMap_tmul K hK _ x m
-  map_comp f g := hom_ext <| BalancedTensorProduct.hom_ext fun x m ↦
-    (gradedTensorMap_tmul K hK (f ≫ g) x m).trans <|
-      ((congrArg (gradedTensorMap K hK g).hom (gradedTensorMap_tmul K hK f x m)).trans
-        (gradedTensorMap_tmul K hK g x _)).symm
+  map_id M := hom_ext <| by
+    rw [hom_gradedTensorMap, hom_id, hom_id, BalancedTensorProduct.lTensor_id]
+  map_comp f g := hom_ext <| by
+    rw [hom_comp, hom_gradedTensorMap, hom_gradedTensorMap, hom_gradedTensorMap, hom_comp,
+      BalancedTensorProduct.lTensor_comp]
+
+/-- The graded tensor product `K ⊗_A -` sends `M` to `gradedTensorObj K hK M`. -/
+@[simp]
+theorem gradedTensor_obj (M : GradedModuleCat.{max uA v} 𝒜) :
+    (gradedTensor K hK).obj M = gradedTensorObj K hK M :=
+  (rfl)
+
+/-- The graded tensor product `K ⊗_A -` sends `f` to `gradedTensorMap K hK f`. -/
+@[simp]
+theorem gradedTensor_map {M N : GradedModuleCat.{max uA v} 𝒜} (f : M ⟶ N) :
+    (gradedTensor K hK).map f = gradedTensorMap K hK f :=
+  (rfl)
+
+/-- The map induced by a sum of graded maps is the sum of the induced maps. -/
+theorem gradedTensorMap_add {M N : GradedModuleCat.{max uA v} 𝒜} (f g : M ⟶ N) :
+    gradedTensorMap K hK (f + g) = gradedTensorMap K hK f + gradedTensorMap K hK g :=
+  hom_ext <| BalancedTensorProduct.hom_ext fun x m ↦ by
+    rw [hom_add, LinearMap.add_apply, gradedTensorMap_tmul, gradedTensorMap_tmul,
+      gradedTensorMap_tmul, hom_add, LinearMap.add_apply, BalancedTensorProduct.tmul_add]
 
 instance : (gradedTensor K hK).Additive where
-  map_add {_ _ f g} := hom_ext <| BalancedTensorProduct.hom_ext fun x m ↦
-    (gradedTensorMap_tmul K hK (f + g) x m).trans <|
-      (BalancedTensorProduct.tmul_add k A x (f.hom m) (g.hom m)).trans <|
-        congrArg₂ (· + ·) (gradedTensorMap_tmul K hK f x m).symm
-          (gradedTensorMap_tmul K hK g x m).symm
+  map_add := gradedTensorMap_add K hK _ _
 
 /-- **The bigraded `Tor`.** For a right `A`-module `K` concentrated in degree zero, the `n`-th left
 derived functor of `K ⊗_A -` on graded `A`-modules. Its degree-`t` piece at `M` is
@@ -153,6 +193,13 @@ derived functor of `K ⊗_A -` on graded `A`-modules. Its degree-`t` piece at `M
 def gradedTor (n : ℕ) :
     GradedModuleCat.{max uA v} 𝒜 ⥤ GradedModuleCat.{max uA v} (trivialGrading k k) :=
   (gradedTensor K hK).leftDerived n
+
+/-- The bigraded `Tor_n` is the `n`-th left derived functor of `K ⊗_A -`. -/
+theorem gradedTor_def (n : ℕ) : gradedTor K hK n = (gradedTensor K hK).leftDerived n :=
+  (rfl)
+
+instance (n : ℕ) : (gradedTor K hK n).Additive :=
+  inferInstanceAs ((gradedTensor K hK).leftDerived n).Additive
 
 /-- Forgetting the grading of `K ⊗_A M` gives the balanced tensor product of `K` and the
 underlying module of `M`. -/
@@ -162,8 +209,57 @@ def gradedTensorCompToModuleCatIso :
   (NatIso.ofComponents (fun M ↦ BalancedTensorProduct.tensorObjIsoOfLinearEquiv k
       (LinearEquiv.refl _ K) (LinearEquiv.refl A M : toModuleCat.obj M ≃ₗ[A] M))
     fun {M N} (f : M ⟶ N) ↦
-      BalancedTensorProduct.tensorObjIsoOfLinearEquiv_hom_naturality k _ _ _ _
-        (f := LinearMap.id) (f' := f.hom) (fun _ ↦ rfl) fun _ ↦ rfl).symm
+      -- `(gradedTensor K hK ⋙ toModuleCat).map f` is `toModuleCat.map (gradedTensorMap K hK f)`
+      -- by `Functor.comp_map` and `gradedTensor_map`, both `rfl`.
+      (BalancedTensorProduct.tensorObjIsoOfLinearEquiv_hom_naturality k _ _ _ _
+        (f := LinearMap.id) (f' := f.hom) (fun _ ↦ rfl) fun _ ↦ rfl).trans <|
+        congrArg (_ ≫ ·) <| Eq.symm <| (toModuleCat_map_gradedTensorMap K hK f).trans <| by
+          rw [BalancedTensorProduct.lTensor_eq_map]
+          -- The two sides differ only in `LinearMap.id` versus its restriction of scalars to `k`.
+          rfl).symm
+
+/-- The comparison `gradedTensorCompToModuleCatIso` sends `x ⊗ m` to `x ⊗ m`. -/
+theorem gradedTensorCompToModuleCatIso_hom_app_tmul (M : GradedModuleCat.{max uA v} 𝒜) (x : K)
+    (m : M) :
+    letI := BalancedTensorProduct.moduleRight k K
+    letI := BalancedTensorProduct.moduleLeft k (toModuleCat.obj M)
+    (gradedTensorCompToModuleCatIso K hK).hom.app M (BalancedTensorProduct.tmul k A x m) =
+      BalancedTensorProduct.tmul (N := toModuleCat.obj M) k A x m :=
+  -- `(gradedTensorCompToModuleCatIso K hK).hom.app M` is the inverse of the identification
+  -- `BalancedTensorProduct.tensorObjIsoOfLinearEquiv` of the identity equivalences.
+  BalancedTensorProduct.tensorObjIsoOfLinearEquiv_inv_tmul k (Y := toModuleCat.obj M)
+    (LinearEquiv.refl _ K) (LinearEquiv.refl A M) x m
+
+/-- The inverse of `gradedTensorCompToModuleCatIso` sends `x ⊗ m` to `x ⊗ m`. -/
+theorem gradedTensorCompToModuleCatIso_inv_app_tmul (M : GradedModuleCat.{max uA v} 𝒜) (x : K)
+    (m : M) :
+    letI := BalancedTensorProduct.moduleRight k K
+    letI := BalancedTensorProduct.moduleLeft k (toModuleCat.obj M)
+    (gradedTensorCompToModuleCatIso K hK).inv.app M
+        (BalancedTensorProduct.tmul (N := toModuleCat.obj M) k A x m) =
+      BalancedTensorProduct.tmul k A x m :=
+  -- `(gradedTensorCompToModuleCatIso K hK).inv.app M` is the identification
+  -- `BalancedTensorProduct.tensorObjIsoOfLinearEquiv` of the identity equivalences.
+  BalancedTensorProduct.tensorObjIsoOfLinearEquiv_hom_tmul k (Y := toModuleCat.obj M)
+    (LinearEquiv.refl _ K) (LinearEquiv.refl A M) x m
+
+/-- The graded tensor product `K ⊗_A -` is right exact, as it is after forgetting the grading. -/
+instance : Limits.PreservesFiniteColimits (gradedTensor K hK) :=
+  haveI : Limits.PreservesFiniteColimits (gradedTensor K hK ⋙ toModuleCat) :=
+    Limits.preservesFiniteColimits_of_natIso (gradedTensorCompToModuleCatIso K hK).symm
+  haveI := Limits.reflectsFiniteColimits_of_reflectsIsomorphisms
+    (toModuleCat.{max uA v} (𝒜 := trivialGrading k k))
+  Limits.preservesFiniteColimits_of_reflects_of_preserves _ toModuleCat.{max uA v}
+
+/-- **`Tor_0` is the tensor product.** As `K ⊗_A -` is right exact, the bigraded `Tor_0^A(K, -)`
+is `K ⊗_A -`. -/
+def gradedTorZeroIso : gradedTor K hK 0 ≅ gradedTensor K hK :=
+  (gradedTensor K hK).leftDerivedZeroIsoSelf
+
+/-- Positive-degree bigraded `Tor` vanishes on projective graded modules. -/
+theorem isZero_gradedTor_succ_of_projective (M : GradedModuleCat.{max uA v} 𝒜) [Projective M]
+    (n : ℕ) : Limits.IsZero ((gradedTor K hK (n + 1)).obj M) :=
+  (gradedTensor K hK).isZero_leftDerived_obj_projective_succ n M
 
 /-- **Bigraded `Tor` and ungraded `Tor`.** Forgetting the internal grading of the bigraded
 `Tor_n^A(K, M)` gives `Tor_n^A(K, M)` of the underlying module of `M`. -/
