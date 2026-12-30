@@ -85,7 +85,7 @@ theorem torus_comp_comparison :
   simp
 
 /-- **On scheme-valued points over `A` the comparison is `comparisonPoints`.** -/
-@[simp]
+-- Not a `simp` lemma: `simp` rewrites `E.groupScheme` in the type of the left side.
 theorem schemePointsMulEquiv_comp_comparison (A : Type) [CommRing A]
     (p : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of ℤ)) ⟶ D.groupScheme.X) :
     E.schemePointsMulEquiv A (p ≫ (D.comparison E h).hom.hom) =
