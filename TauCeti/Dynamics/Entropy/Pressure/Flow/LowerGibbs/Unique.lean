@@ -209,7 +209,8 @@ theorem measureEntropy_add_integral_lt_flowTopologicalPressure_of_mutuallySingul
       |>.measureReal_preimage hUo.measurableSet.nullMeasurableSet]
     exact ENNReal.toReal_le_of_le_ofReal (exp_pos _).le hμU.le
   obtain ⟨J, hνC, hμC, hμC₀⟩ := exists_finset_preimage_measureReal_bounds (ℓ := ℓ)
-    (A := g m ⁻¹' K) (B := g m ⁻¹' U) (hm (by push_cast; linarith) hmem)
+    (A := g m ⁻¹' K) (B := g m ⁻¹' U)
+    (hm (by push_cast; linarith) fun y z hyz ↦ (dynamicalDistance_lt_of_label_eq hr hmem hyz).le)
     (by norm_num : (0 : ℝ) < 2⁻¹) hνKm hμU'
     fun z _ ↦ (hμ.measureReal_ball_flowBowenEntourage_pos (x (ℓ z)) (Nat.cast_nonneg _)).trans_le
       (measureReal_mono (hsub (ℓ z)))

@@ -178,32 +178,28 @@ theorem dynamicalDistance_lt_of_label_eq {X : Type*} [PseudoMetricSpace X] {g : 
   rw [g.dynamicalDistance_comm t z (x (ℓ z))] at hz
   linarith [g.dynamicalDistance_triangle t y (x (ℓ z)) z]
 
-/-- **Adapted-label atoms inside a flow-thickened open set.** Let `K` and `K_t` be compact sets
-with `g(K_t × K) ⊆ U` for an open set `U`, and suppose the two-sided Bowen balls of radius
-`4 * r` lie in orbit segments over `K_t`. Then for some `m : ℕ`, whenever `2 * m ≤ T` and a
-label's fibers lie in flow Bowen balls of radius `2 * r` over `[0, T]`, any point sharing its
-label with a point of `g m ⁻¹' K` lies in `g m ⁻¹' U`. -/
+/-- **Label fibers inside a flow-thickened open set.** Let `K` and `K_t` be compact sets with
+`g(K_t × K) ⊆ U` for an open set `U`, and suppose the two-sided Bowen balls of radius `ε` lie in
+orbit segments over `K_t`. Then for some `m : ℕ`, whenever `2 * m ≤ T` and a label's fibers have
+dynamical diameter at most `ε` over `[0, T]`, any point sharing its label with a point of
+`g m ⁻¹' K` lies in `g m ⁻¹' U`. -/
 theorem exists_apply_mem_of_label_eq {X : Type*} [PseudoMetricSpace X] [CompactSpace X]
-    {g : Flow ℝ X} {K U : Set X} {K_t : Set ℝ} {r : ℝ}
+    {g : Flow ℝ X} {K U : Set X} {K_t : Set ℝ} {ε : ℝ}
     (hK : IsCompact K) (hKt : IsCompact K_t) (hU : IsOpen U)
     (hKU : (fun p : ℝ × X ↦ g p.1 p.2) '' (K_t ×ˢ K) ⊆ U)
-    (hsub_exp : ∀ x, g.twoSidedBowenBall x (4 * r) ⊆ (fun u ↦ g u x) '' K_t) :
-    ∃ m : ℕ, ∀ {T : ℝ}, 2 * (m : ℝ) ≤ T → ∀ {ι : Type*} {x : ι → X} {ℓ : X → ι},
-      (∀ y, y ∈ (g.flowBowenEntourage {p | dist p.1 p.2 < 2 * r} T).ball (x (ℓ y))) →
+    (hsub_exp : ∀ x, g.twoSidedBowenBall x ε ⊆ (fun u ↦ g u x) '' K_t) :
+    ∃ m : ℕ, ∀ {T : ℝ}, 2 * (m : ℝ) ≤ T → ∀ {ι : Type*} {ℓ : X → ι},
+      (∀ y z, ℓ y = ℓ z → g.dynamicalDistance T y z ≤ ε) →
         ∀ y z, ℓ y = ℓ z → g m z ∈ K → g m y ∈ U := by
   have hS : IsCompact ((fun p : ℝ × X ↦ g p.1 p.2) '' (K_t ×ˢ K)) :=
     (hKt.prod hK).image g.cont'
   obtain ⟨ρ, hρ, hρU⟩ := hS.exists_thickening_subset_open hU hKU
   obtain ⟨m, hm⟩ := g.exists_forall_exists_mem_dist_lt_of_twoSidedBowenBall_subset hsub_exp hρ
-  refine ⟨m, fun {T} hT {ι x ℓ} hmem y z hyz hz ↦ ?_⟩
-  have hr : 0 < r := by
-    have h0 := g.mem_ball_flowBowenEntourage_dist_lt.1 (hmem y) 0 ⟨le_rfl, by linarith⟩
-    linarith [dist_nonneg (x := g 0 y) (y := g 0 (x (ℓ y)))]
-  have hdist := g.dynamicalDistance_lt_of_label_eq hr hmem hyz
+  refine ⟨m, fun {T} hT {ι ℓ} hℓ y z hyz hz ↦ ?_⟩
   obtain ⟨u, hu, huy⟩ := hm (g m z) (g m y) fun t ht ↦ by
     have ht' : t + m ∈ Icc (0 : ℝ) T := ⟨by linarith [ht.1], by linarith [ht.2]⟩
     rw [← g.map_add, ← g.map_add, dist_comm]
-    exact (g.dist_apply_le_dynamicalDistance ht' y z).trans hdist.le
+    exact (g.dist_apply_le_dynamicalDistance ht' y z).trans (hℓ y z hyz)
   exact hρU (Metric.mem_thickening_iff.2
     ⟨g u (g m z), ⟨(u, g m z), ⟨hu, hz⟩, rfl⟩, huy⟩)
 
