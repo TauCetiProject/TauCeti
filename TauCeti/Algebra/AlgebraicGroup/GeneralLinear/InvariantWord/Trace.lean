@@ -8,9 +8,10 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.GenericTuple
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Basic
-import Mathlib.RingTheory.Localization.Finiteness
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Points
+import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
+import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.MonoidAlgebra.Basis
 import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.GroupTheory.SemidirectProduct
@@ -337,25 +338,15 @@ private theorem exists_nsmul_mem_of_tmul_one_mem_span {A : Type*} [CommRing A] [
     {S : Subalgebra k A} {x : A} (hx : x ⊗ₜ[ℤ] (1 : ℚ) ∈ Submodule.span ℚ
       (S.map (Algebra.TensorProduct.includeLeft : A →ₐ[k] A ⊗[ℤ] ℚ) : Set (A ⊗[ℤ] ℚ))) :
     ∃ N : ℕ, N ≠ 0 ∧ N • x ∈ S := by
-  obtain ⟨m, hm⟩ := multiple_mem_span_of_mem_localization_span (nonZeroDivisors ℤ) ℚ _ _ hx
-  obtain ⟨y, hy, hyx⟩ := Submodule.span_le (p := (S.map
-    (Algebra.TensorProduct.includeLeft : A →ₐ[k] A ⊗[ℤ] ℚ)).toSubmodule.restrictScalars ℤ).2
-      subset_rfl hm
-  have h : algebraMap A (A ⊗[ℤ] ℚ) y = algebraMap A (A ⊗[ℤ] ℚ) (m.val • x) := by
-    rw [map_zsmul]
-    exact hyx
-  obtain ⟨⟨_, c, hc, rfl⟩, hcy⟩ := IsLocalization.exists_of_eq
-    (M := Algebra.algebraMapSubmonoid A (nonZeroDivisors ℤ)) h
-  refine ⟨(c * m).natAbs, Int.natAbs_ne_zero.2
-    (mul_ne_zero (nonZeroDivisors.ne_zero hc) (nonZeroDivisors.ne_zero m.property)), ?_⟩
-  have h' : (c * m.val) • x ∈ S := by
-    rw [mul_smul, ← algebraMap_smul A c, smul_eq_mul, ← hcy]
-    exact S.mul_mem (S.intCast_mem c) hy
-  rw [← natCast_zsmul]
-  rcases Int.natAbs_eq (c * m.val) with e | e
-  · rwa [← e]
-  · rw [e, neg_smul] at h'
-    simpa using S.neg_mem h'
+  -- `A ⊗ ℚ` is the localization of the abelian group `A` at the positive integers.
+  let f : A →ₗ[ℤ] A ⊗[ℤ] ℚ := (IsScalarTower.toAlgHom ℤ A (A ⊗[ℤ] ℚ)).toLinearMap
+  have hf : f x ∈ (S.toSubmodule.restrictScalars ℤ).localized' ℚ (Submonoid.pos ℤ) f := by
+    rw [Submodule.localized'_eq_span]
+    -- By definition, both spans are those of the image of `S` under `a ↦ a ⊗ₜ 1`.
+    exact hx
+  obtain ⟨⟨m, hm⟩, h⟩ := (Submodule.map_mem_localized'_iff ℚ _ _ f x).1 hf
+  lift m to ℕ using hm.le
+  exact ⟨m, by simpa using (Submonoid.mem_pos.1 hm).ne', by simpa using h⟩
 
 /-- Each homomorphism `A → A ⊗ ℚ` extends to an endomorphism of `A ⊗ ℚ`. -/
 private theorem exists_ofHom_includeLeft_comp_eq {A : CommAlgCat.{a} k}
@@ -432,12 +423,6 @@ private theorem exists_nsmul_apply_mem_map_adjoin_range_wordTrace {A₀ : CommAl
     exact ((mem_invariants.mp f.property).1 (θ g) t).trans
       ((congrArg (f.val A) (hθ g)).trans ((mem_invariants.mp f.property).2 A (p g) t))
 
-/-- Over a `ℚ`-algebra, division by `N` undoes multiplication by `N`. -/
-private theorem algebraMap_inv_smul_nsmul [Algebra ℚ k] {M : Type*} [AddCommMonoid M] [Module k M]
-    {N : ℕ} (hN : N ≠ 0) (x : M) : algebraMap ℚ k (N : ℚ)⁻¹ • N • x = x := by
-  rw [← Nat.cast_smul_eq_nsmul k, smul_smul, ← map_natCast (algebraMap ℚ k), ← map_mul,
-    inv_mul_cancel₀ (Nat.cast_ne_zero.2 hN), map_one, one_smul]
-
 variable [Small.{a} k]
 
 /-- **Traces of words generate the invariant functions on tuples in `GL_d` up to integer factors.**
@@ -471,7 +456,7 @@ theorem exists_mem_adjoin_range_wordTrace_eq [Algebra ℚ k]
       ∀ (R : CommAlgCat.{a} k) x, (∀ i, (x i).right = s i) → f.val R x = h.val R x := by
   obtain ⟨N, hN, h, hh, e⟩ := exists_mem_adjoin_range_wordTrace_nsmul_eq f s
   refine ⟨algebraMap ℚ k (N : ℚ)⁻¹ • h, Subalgebra.smul_mem _ hh _, fun R x hx ↦ ?_⟩
-  exact (algebraMap_inv_smul_nsmul hN _).symm.trans
+  exact (algebraMap_inv_natCast_smul_nsmul (Nat.cast_ne_zero.2 hN) _).symm.trans
     (congrArg (algebraMap ℚ k (N : ℚ)⁻¹ • ·) (e R x hx))
 
 /-- **The first fundamental theorem for tuples in `GL_d`**: over a commutative `ℚ`-algebra and for
@@ -517,7 +502,8 @@ theorem adjoin_range_ι_traceInvariant [Algebra ℚ k] :
           (traceInvariant.{u, v, a} (k := k) (Q := Q) (d := d))) = ⊤ := by
   refine Algebra.eq_top_iff.mpr fun x ↦ ?_
   obtain ⟨N, hN, h⟩ := exists_nsmul_mem_adjoin_range_ι_traceInvariant x
-  exact algebraMap_inv_smul_nsmul (k := k) hN x ▸ Subalgebra.smul_mem _ h _
+  exact algebraMap_inv_natCast_smul_nsmul (K := ℚ) (R := k) (Nat.cast_ne_zero.2 hN) x ▸
+    Subalgebra.smul_mem _ h _
 
 /-- Let `Q` act trivially. Two homomorphisms from the invariant word algebra of `Γ` and `GL_d` to a
 torsion-free ring, for example a `ℚ`-algebra, are equal if they agree on the classes of the trace at

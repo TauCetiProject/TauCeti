@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.OfGL
 public import TauCeti.Topology.Algebra.Module.FGContinuous.Compacts
 -- Non-public: used only inside proofs.
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.RepresentationTheory.Character.OfGL
 import TauCeti.RepresentationTheory.Semisimple.TraceForm
 import TauCeti.RepresentationTheory.Trace.Coefficient
 import TauCeti.Topology.Algebra.Module.ModuleTopology
@@ -196,8 +197,8 @@ theorem MonoidHom.forall_fgContinuousOnCompacts_apply_iff_trace {n : Type*} [Fin
     (∀ i j, FGContinuousOnCompacts R fun g ↦ (r g).val i j) ↔
       FGContinuousOnCompacts R fun g ↦ (r g).val.trace := by
   refine ⟨fun h ↦ .sum fun i _ ↦ h i i, fun h i j ↦ ?_⟩
-  have hχ : (Representation.ofGL r).character = fun g ↦ (r g).val.trace := funext fun g ↦ by
-    simp [Representation.character, Matrix.trace_mulVecLin_eq, Matrix.toLin'_apply']
+  have hχ : (Representation.ofGL r).character = fun g ↦ (r g).val.trace :=
+    funext (Representation.character_ofGL_apply r)
   simpa using (Representation.ofGL r).fgContinuousOnCompacts_linearMap_apply_of_character
     (R := R) (hχ ▸ h) (Matrix.entryLinearMap k k i j ∘ₗ LinearMap.toMatrix'.toLinearMap)
 

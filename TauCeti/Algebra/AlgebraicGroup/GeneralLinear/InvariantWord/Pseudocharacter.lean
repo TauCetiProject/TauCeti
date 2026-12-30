@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.PolynomialLaw.Determinant.OfPseudocharacter
 import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.Module.Rat
 import TauCeti.RepresentationTheory.Character.TraceIdentities
 import TauCeti.RingTheory.PolynomialLaw.Determinant.Reconstruction
 import TauCeti.RingTheory.Pseudocharacter.MonoidAlgebra
@@ -234,10 +235,9 @@ theorem exists_excursionTrace_eq {T : B[Γ] →ₗ[B] B} (hT : IsPseudocharacter
     obtain ⟨b, hb⟩ : N • x ∈ f.range.comap ev := by
       refine Algebra.adjoin_le (Set.range_subset_iff.2 fun γ ↦ ?_) hx
       exact ⟨τ γ, (hev γ).symm⟩
-    refine ⟨(N : ℚ)⁻¹ • b, nsmul_right_injective hN ?_⟩
-    have hNb : N • (N : ℚ)⁻¹ • b = b := by
-      rw [← Nat.cast_smul_eq_nsmul ℚ, smul_inv_smul₀ (Nat.cast_ne_zero.2 hN)]
-    exact ((map_nsmul f N _).symm.trans (congrArg f hNb)).trans (hb.trans (map_nsmul ev N x))
+    refine ⟨(N : ℚ)⁻¹ • b, (map_inv_natCast_smul f ℚ ℚ N b).trans ?_⟩
+    exact (congrArg ((N : ℚ)⁻¹ • ·) (hb.trans (map_nsmul ev N x))).trans
+      (inv_natCast_smul_nsmul hN _)
   refine ⟨χ, (basis Γ B).ext fun γ ↦ hf ?_⟩
   simpa [-evalInvariantWord_ι, hev] using
     DFunLike.congr_fun hχ (ι _ _ (map_one_apply _) q (fun _ ↦ γ) traceInvariant)

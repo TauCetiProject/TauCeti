@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.ExcursionFamily.Conde
 public import TauCeti.Algebra.Group.Hom.Conj
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CondensedFamily
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Comparison
+import TauCeti.Algebra.Module.Rat
 import TauCeti.RepresentationTheory.Continuous.FromCharacter
 import TauCeti.Topology.Algebra.PointwiseTopology.Basic
 import TauCeti.Topology.LocallyConstant.Product
@@ -204,8 +205,7 @@ theorem isCondensed_homEquiv_iff_excursionTrace [Small.{a} k] (hq : IsLocallyCon
     have h' := (ExcursionFamily.homEquiv χ).toAlgHom_apply_eq_of_forall (γ := γ)
       (f := N (q ∘ γ) • f) (h := g (q ∘ γ)) (e (q ∘ γ))
     rw [ExcursionFamily.homEquiv_toAlgHom_apply, ExcursionFamily.homEquiv_toAlgHom_apply] at h'
-    rw [← h', map_nsmul, map_nsmul, ← Nat.cast_smul_eq_nsmul ℚ,
-      inv_smul_smul₀ (Nat.cast_ne_zero.2 (hN _))]
+    rw [← h', map_nsmul, map_nsmul, inv_natCast_smul_nsmul (hN _)]
   simp only [hf]
   exact hq.comp_left.fgContinuousOnCompacts_apply
     (F := fun s γ ↦ (N s : ℚ)⁻¹ • χ (ι _ _ (map_one_apply _) q γ (g s))) fun s ↦

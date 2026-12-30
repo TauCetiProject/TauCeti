@@ -111,16 +111,6 @@ theorem ker_weilToTameQuotient :
   rw [MonoidHom.mem_ker, weilToTameQuotient_apply, toTameQuotient_eq_one_iff, Subgroup.mem_comap]
 
 variable (K) in
-/-- The image of wild inertia in `W_K` is the kernel of `W_K → G_K / P_K`. -/
-theorem range_wildInertiaToWeil :
-    (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K).range =
-      (weilToTameQuotient K).ker := by
-  rw [ker_weilToTameQuotient]
-  refine le_antisymm ?_ fun x hx ↦ ⟨⟨_, hx⟩, injective_weilToAbsolute K (by simp)⟩
-  rintro _ ⟨w, rfl⟩
-  simp
-
-variable (K) in
 /-- Wild inertia, as a subgroup of the Weil group, is the image of the wild inertia subgroup of the
 absolute Galois group under the inclusion of inertia. -/
 theorem range_inertiaToWeil_comp_inclusion :
@@ -132,6 +122,16 @@ theorem range_inertiaToWeil_comp_inclusion :
   · rintro ⟨σ, rfl⟩
     simp
   · exact fun h ↦ ⟨⟨_, Subgroup.mem_comap.1 h⟩, injective_weilToAbsolute K (by simp)⟩
+
+variable (K) in
+/-- The image of wild inertia in `W_K` is the kernel of `W_K → G_K / P_K`. -/
+theorem range_wildInertiaToWeil :
+    (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K).range =
+      (weilToTameQuotient K).ker := by
+  have h : (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K) =
+      (inertiaToWeil K).comp (Subgroup.inclusion (wildInertiaSubgroup_le_inertiaSubgroup K)) :=
+    MonoidHom.ext wildInertiaToWeil_apply
+  rw [h, range_inertiaToWeil_comp_inclusion, ker_weilToTameQuotient]
 
 variable (K) in
 /-- Wild inertia is a compact subgroup of the Weil group. -/
