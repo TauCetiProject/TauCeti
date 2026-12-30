@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Unique
+public import Mathlib.CategoryTheory.Functor.CurryingThree
 public import TauCeti.CategoryTheory.Monoidal.Action.InternalHom.Transition
 public import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
+public import TauCeti.CategoryTheory.Monoidal.Rigid.PairMonoid
+import TauCeti.CategoryTheory.Adjunction.Mates
 
-/- AI assistance: aided by Muse Spark and Codex. -/
+/- AI assistance: aided by Muse Spark and Codex; Claude also assisted. -/
 
 /-!
 # Tensoring the source of a represented internal Hom
@@ -33,15 +36,16 @@ universe v₁ v₂ u₁ u₂
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
   {M : Type u₂} [Category.{v₂} M] [MonoidalLeftAction C M]
 
-/-- Reassociate the action on an object acted on by a fixed actor. -/
+/-- Reassociate the action on an object acted on by a fixed actor: the component of the bundled
+action associator with the actor and the acted-on object fixed. -/
 def actionRightTensorIso (B : C) (m : M) :
     tensorRight B ⋙ actionRight C m ≅ actionRight C (B ⊙ₗ m) :=
-  NatIso.ofComponents (fun X ↦ αₗ X B m) (by
-    intro X Y f
-    change (f ▷ B) ⊵ₗ m ≫ (αₗ Y B m).hom =
-      (αₗ X B m).hom ≫ f ⊵ₗ (B ⊙ₗ m)
-    rw [whiskerRight_actionHomLeft]
-    simp)
+  ((Functor.flip₁₃Functor.mapIso (actionAssocNatIso C M)).app m).app B
+
+@[simp]
+theorem actionRightTensorIso_hom_app (B : C) (m : M) (X : C) :
+    (actionRightTensorIso B m).hom.app X = (αₗ X B m).hom := by
+  rfl
 
 @[simp]
 theorem actionRightTensorIso_inv_app (B : C) (m : M) (X : C) :
@@ -53,13 +57,13 @@ variable {m : M} {R : M ⥤ C} (adj : actionRight C m ⊣ R)
 /-- An exact pairing constructs a representing adjunction after acting on the source. -/
 noncomputable def internalHomSourceTensorAdjunction (B B' : C) [ExactPairing B B'] :
     actionRight C (B ⊙ₗ m) ⊣ R ⋙ tensorRight B' :=
-  ((tensorRightAdjunction B B').comp adj).ofNatIsoLeft (actionRightTensorIso B m)
+  ((ExactPairing.actionAdjunction inferInstance).comp adj).ofNatIsoLeft (actionRightTensorIso B m)
 
-private theorem tensorRightCounit (B B' H : C) [ExactPairing B B'] :
-    (tensorRightAdjunction B B').counit.app H =
-      (α_ H B' B).hom ≫ H ◁ ε_ B B' ≫ (ρ_ H).hom := by
-  rw [← Adjunction.homEquiv_symm_id]
-  simp [tensorRightAdjunction, tensorRightHomEquiv]
+omit [MonoidalLeftAction C M] in
+/-- The counit of the pairing adjunction is the evaluation of its internal Hom. -/
+private theorem actionAdjunction_counit_app (B B' H : C) [P : ExactPairing B B'] :
+    P.actionAdjunction.counit.app H = (α_ H B' B).hom ≫ H ◁ ε_ B B' ≫ (ρ_ H).hom := by
+  rw [← internalHomEval_eq_counit_app, ExactPairing.internalHomEval_actionAdjunction]
 
 /-- The transported evaluation contracts the actor with its paired object, then evaluates at the
 original source. -/
@@ -71,7 +75,7 @@ theorem internalHomEval_sourceTensorAdjunction (B B' : C) [ExactPairing B B'] (n
           internalHomEval adj n := by
   simp only [internalHomEval_eq_counit_app, internalHomSourceTensorAdjunction,
     Adjunction.ofNatIsoLeft, NatTrans.comp_app, Functor.whiskerLeft_app, Adjunction.comp_counit_app,
-    tensorRightCounit]
+    actionAdjunction_counit_app]
   rfl
 
 variable {B B' : C} [ExactPairing B B'] {S : M ⥤ C}
@@ -102,16 +106,12 @@ theorem internalHomSourceTensorIso_inv_eval (n : M) :
   exact Adjunction.rightAdjointUniq_hom_app_counit
     (internalHomSourceTensorAdjunction adj B B') adjS n
 
-/-- The source-tensor comparison is natural in the target of the internal Hom. -/
-@[reassoc]
-theorem internalHomSourceTensorIso_hom_naturality {n n' : M} (f : n ⟶ n') :
-    S.map f ≫ (internalHomSourceTensorIso adj adjS (B' := B')).hom.app n' =
-      (internalHomSourceTensorIso adj adjS (B' := B')).hom.app n ≫ R.map f ▷ B' :=
-  (internalHomSourceTensorIso adj adjS (B' := B')).hom.naturality f
-
-omit [MonoidalLeftAction C M] in
-private theorem comp_tensorRight_obj (F : M ⥤ C) (B : C) (n : M) :
-    (F ⋙ tensorRight B).obj n = F.obj n ⊗ B := rfl
+/-- Evaluating the comparison induced by `t` is precomposition with `t`. -/
+private theorem eval_map {a b : M} {P Q : M ⥤ C}
+    (p : actionRight C a ⊣ P) (q : actionRight C b ⊣ Q) (t : b ⟶ a) (n : M) :
+    (internalHomMap p q (G := 𝟭 M) t).app n ⊵ₗ b ≫ internalHomEval q n =
+      P.obj n ⊴ₗ t ≫ internalHomEval p n := by
+  simpa using internalHomMap_app_eval p q (G := 𝟭 M) t n
 
 section Naturality
 
@@ -123,12 +123,12 @@ theorem internalHomMap_sourceTensor_actor (f : B ⟶ D) (n : M) :
       (internalHomSourceTensorAdjunction adj B Bᘁ) (G := 𝟭 M) (f ⊵ₗ m)).app n =
         R.obj n ◁ fᘁ := by
   apply internalHom_hom_ext (internalHomSourceTensorAdjunction adj B Bᘁ)
-  refine (internalHomMap_app_eval (internalHomSourceTensorAdjunction adj D Dᘁ)
-    (internalHomSourceTensorAdjunction adj B Bᘁ) (G := 𝟭 M) (f ⊵ₗ m) n).trans ?_
-  simp only [Functor.id_obj, Functor.id_map, Functor.LaxLeftLinear.id_μₗ, Category.id_comp]
+  refine (eval_map (internalHomSourceTensorAdjunction adj D Dᘁ)
+    (internalHomSourceTensorAdjunction adj B Bᘁ) (f ⊵ₗ m) n).trans ?_
   rw [internalHomEval_sourceTensorAdjunction, internalHomEval_sourceTensorAdjunction,
     actionHomRight_actionHomLeft_assoc, actionHomLeft_action_assoc]
-  simp only [comp_tensorRight_obj, Iso.hom_inv_id_assoc]
+  simp only [Functor.comp_obj, Functor.flip_obj_obj, curriedTensor_obj_obj,
+    Iso.hom_inv_id_assoc]
   rw [← comp_actionHomLeft_assoc, ← comp_actionHomLeft_assoc]
   congr 3
   rw [associator_naturality_right_assoc, associator_naturality_middle_assoc,
@@ -142,9 +142,12 @@ theorem internalHomMap_sourceTensor_source {m' : M} {R' : M ⥤ C}
       (internalHomSourceTensorAdjunction adj' B B') (G := 𝟭 M) (B ⊴ₗ t)).app n =
         (internalHomMap adj adj' (G := 𝟭 M) t).app n ▷ B' := by
   let f := (internalHomMap adj adj' (G := 𝟭 M) t).app n
-  let ev := (tensorRightAdjunction B B').counit
-  have hEval : f ⊵ₗ m' ≫ internalHomEval adj' n = R.obj n ⊴ₗ t ≫ internalHomEval adj n := by
-    simpa [f] using internalHomMap_app_eval adj adj' (G := 𝟭 M) t n
+  let ev : tensorRight B' ⋙ tensorRight B ⟶ 𝟭 C :=
+    (inferInstance : ExactPairing B B').actionAdjunction.counit
+  have hev (H : C) : ev.app H = (α_ H B' B).hom ≫ H ◁ ε_ B B' ≫ (ρ_ H).hom :=
+    actionAdjunction_counit_app B B' H
+  have hEval : f ⊵ₗ m' ≫ internalHomEval adj' n = R.obj n ⊴ₗ t ≫ internalHomEval adj n :=
+    eval_map adj adj' t n
   have hAssoc :
       (R.obj n ⊗ B') ⊴ₗ B ⊴ₗ t ≫ (αₗ (R.obj n ⊗ B') B m).inv =
       (αₗ (R.obj n ⊗ B') B m').inv ≫ ((R.obj n ⊗ B') ⊗ B) ⊴ₗ t := by
@@ -153,12 +156,12 @@ theorem internalHomMap_sourceTensor_source {m' : M} {R' : M ⥤ C}
       ((f ▷ B') ▷ B) ≫ ev.app (R'.obj n) = ev.app (R.obj n) ≫ f :=
     ev.naturality f
   apply internalHom_hom_ext (internalHomSourceTensorAdjunction adj' B B')
-  refine (internalHomMap_app_eval (internalHomSourceTensorAdjunction adj B B')
-    (internalHomSourceTensorAdjunction adj' B B') (G := 𝟭 M) (B ⊴ₗ t) n).trans ?_
-  simp only [Functor.id_obj, Functor.id_map, Functor.LaxLeftLinear.id_μₗ, Category.id_comp]
+  refine (eval_map (internalHomSourceTensorAdjunction adj B B')
+    (internalHomSourceTensorAdjunction adj' B B') (B ⊴ₗ t) n).trans ?_
   rw [internalHomEval_sourceTensorAdjunction, internalHomEval_sourceTensorAdjunction,
-    ← tensorRightCounit, ← tensorRightCounit, actionHomLeft_action_assoc]
-  simp only [comp_tensorRight_obj, Iso.hom_inv_id_assoc]
+    ← hev, ← hev, actionHomLeft_action_assoc]
+  simp only [Functor.comp_obj, Functor.flip_obj_obj, curriedTensor_obj_obj,
+    Iso.hom_inv_id_assoc]
   change (R.obj n ⊗ B') ⊴ₗ B ⊴ₗ t ≫ (αₗ (R.obj n ⊗ B') B m).inv ≫
       ev.app (R.obj n) ⊵ₗ m ≫ internalHomEval adj n =
     (αₗ (R.obj n ⊗ B') B m').inv ≫ ((f ▷ B') ▷ B) ⊵ₗ m' ≫
@@ -169,29 +172,23 @@ theorem internalHomMap_sourceTensor_source {m' : M} {R' : M ⥤ C}
 
 end Naturality
 
-
-private theorem eval_map {a b : M} {P Q : M ⥤ C}
-    (p : actionRight C a ⊣ P) (q : actionRight C b ⊣ Q) (t : b ⟶ a) (n : M) :
-    (internalHomMap p q (G := 𝟭 M) t).app n ⊵ₗ b ≫ internalHomEval q n =
-      P.obj n ⊴ₗ t ≫ internalHomEval p n := by
-  simpa using internalHomMap_app_eval p q (G := 𝟭 M) t n
-
-private theorem eval_rightAdjointUniq {a : M} {P Q : M ⥤ C}
-    (p : actionRight C a ⊣ P) (q : actionRight C a ⊣ Q) (n : M) :
-    (Adjunction.rightAdjointUniq p q).hom.app n ⊵ₗ a ≫ internalHomEval q n =
-      internalHomEval p n := by
-  simp only [internalHomEval_eq_counit_app]
-  exact Adjunction.rightAdjointUniq_hom_app_counit p q n
-
+/-- Comparing internal Homs commutes with changing the chosen representatives, by the coherence of
+mates with conjugates applied to the square of `t` with identity sides. -/
 private theorem map_rightAdjointUniq {a b : M} {P P' Q Q' : M ⥤ C}
     (p : actionRight C a ⊣ P) (p' : actionRight C a ⊣ P')
     (q : actionRight C b ⊣ Q) (q' : actionRight C b ⊣ Q') (t : b ⟶ a) (n : M) :
     (internalHomMap p q (G := 𝟭 M) t).app n ≫ (Adjunction.rightAdjointUniq q q').hom.app n =
       (Adjunction.rightAdjointUniq p p').hom.app n ≫
         (internalHomMap p' q' (G := 𝟭 M) t).app n := by
-  apply internalHom_hom_ext q'
-  simp only [comp_actionHomLeft_assoc, eval_rightAdjointUniq, eval_map]
-  rw [← action_exchange_assoc, eval_rightAdjointUniq]
+  have h := (Adjunction.whiskerLeft_eq_whiskerRight_iff_mateEquiv p p' q' q
+    (f := 𝟙 _) (g := 𝟙 _) (c := actionRightSquare C (G := 𝟭 M) t)
+    (s := actionRightSquare C (G := 𝟭 M) t)).1
+      (by ext X; exact (Category.comp_id _).trans (Category.id_comp _).symm)
+  have hn := congrArg (fun φ ↦ φ.app n) h
+  simp only [TwoSquare.whiskerTop_app, TwoSquare.whiskerBottom_app, Functor.id_map,
+    Functor.id_obj] at hn
+  simpa only [internalHomMap_app, Adjunction.rightAdjointUniq, conjugateIsoEquiv_apply_hom,
+    Iso.refl_hom] using hn.symm
 
 /-- Naturality in the actor for independently chosen internal-Hom representatives. -/
 theorem internalHomSourceTensorIso_hom_actor {B D : C} [HasRightDual B] [HasRightDual D]
@@ -224,8 +221,9 @@ private abbrev unitDual : C := (RightRigidCategory.rightDual (𝟙_ C)).rightDua
 
 private theorem unitDual_contraction (H : C) :
     (((ρ_ H).inv ≫ H ◁ (rightDualUnitIso C).inv) ▷ (𝟙_ C)) ≫
-      (tensorRightAdjunction (𝟙_ C) (unitDual (C := C))).counit.app H = (ρ_ H).hom := by
-  rw [tensorRightCounit, comp_whiskerRight_assoc, associator_naturality_middle_assoc,
+      (α_ H (unitDual (C := C)) (𝟙_ C)).hom ≫ H ◁ ε_ (𝟙_ C) (unitDual (C := C)) ≫ (ρ_ H).hom =
+        (ρ_ H).hom := by
+  rw [comp_whiskerRight_assoc, associator_naturality_middle_assoc,
     ← whiskerLeft_comp_assoc]
   have he := CategoryTheory.ExactPairing.rightDualIso_inv_whiskerRight_evaluation
     (RightRigidCategory.rightDual (𝟙_ C)).exact exactPairingUnit
@@ -242,10 +240,10 @@ theorem internalHomMap_sourceTensor_unit (n : M) :
       (ρ_ (R.obj n)).inv ≫ R.obj n ◁ (rightDualUnitIso C).inv := by
   let one := internalHomSourceTensorAdjunction adj (𝟙_ C) (unitDual (C := C))
   apply internalHom_hom_ext one
-  refine (internalHomMap_app_eval adj one (G := 𝟭 M) (λₗ m).hom n).trans ?_
-  simp only [Functor.id_obj, Functor.id_map, Functor.LaxLeftLinear.id_μₗ, Category.id_comp]
-  rw [internalHomEval_sourceTensorAdjunction, ← tensorRightCounit, actionHomLeft_action_assoc]
-  simp only [comp_tensorRight_obj, Iso.hom_inv_id_assoc]
+  refine (eval_map adj one (λₗ m).hom n).trans ?_
+  rw [internalHomEval_sourceTensorAdjunction, actionHomLeft_action_assoc]
+  simp only [Functor.comp_obj, Functor.flip_obj_obj, curriedTensor_obj_obj,
+    Iso.hom_inv_id_assoc]
   rw [← comp_actionHomLeft_assoc, unitDual_contraction, rightUnitor_actionHom, Category.assoc,
     Iso.inv_hom_id_assoc]
 
@@ -257,11 +255,10 @@ variable (B D : C) [HasRightDual B] [HasRightDual D] [HasRightDual (B ⊗ D)]
 
 private theorem tensorDual_contraction (H : C) :
     (((α_ H Dᘁ Bᘁ).hom ≫ H ◁ (rightDualTensorIso B D).inv) ▷ (B ⊗ D)) ≫
-      (tensorRightAdjunction (B ⊗ D) (B ⊗ D)ᘁ).counit.app H =
+      ((α_ H (B ⊗ D)ᘁ (B ⊗ D)).hom ≫ H ◁ ε_ (B ⊗ D) (B ⊗ D)ᘁ ≫ (ρ_ H).hom) =
     (α_ ((H ⊗ Dᘁ) ⊗ Bᘁ) B D).inv ≫
-      ((tensorRightAdjunction B Bᘁ).counit.app (H ⊗ Dᘁ)) ▷ D ≫
-        (tensorRightAdjunction D Dᘁ).counit.app H := by
-  simp only [tensorRightCounit]
+      ((α_ (H ⊗ Dᘁ) Bᘁ B).hom ≫ (H ⊗ Dᘁ) ◁ ε_ B Bᘁ ≫ (ρ_ (H ⊗ Dᘁ)).hom) ▷ D ≫
+        (α_ H Dᘁ D).hom ≫ H ◁ ε_ D Dᘁ ≫ (ρ_ H).hom := by
   rw [comp_whiskerRight_assoc, associator_naturality_middle_assoc, ← whiskerLeft_comp_assoc,
     TauCeti.rightDualTensorIso_inv_whiskerRight_evaluation,
     CategoryTheory.ExactPairing.tensor_evaluation_eq_comp]
@@ -280,10 +277,9 @@ theorem internalHomMap_sourceTensor_tensor (n : M) :
     internalHomSourceTensorAdjunction (internalHomSourceTensorAdjunction adj D Dᘁ) B Bᘁ
   let direct := internalHomSourceTensorAdjunction adj (B ⊗ D) (B ⊗ D)ᘁ
   apply internalHom_hom_ext direct
-  refine (internalHomMap_app_eval nested direct (G := 𝟭 M) (αₗ B D m).hom n).trans ?_
-  simp only [Functor.id_obj, Functor.id_map, Functor.LaxLeftLinear.id_μₗ, Category.id_comp]
-  simp only [nested, direct, internalHomEval_sourceTensorAdjunction, ← tensorRightCounit,
-    comp_tensorRight_obj]
+  refine (eval_map nested direct (αₗ B D m).hom n).trans ?_
+  simp only [nested, direct, internalHomEval_sourceTensorAdjunction,
+    Functor.comp_obj, Functor.flip_obj_obj, curriedTensor_obj_obj]
   rw [actionHomLeft_action_assoc, Iso.hom_inv_id_assoc,
     ← associator_actionHom_inv_hom_assoc, Iso.hom_inv_id_assoc,
     actionHomLeft_action_assoc, Iso.hom_inv_id_assoc,
