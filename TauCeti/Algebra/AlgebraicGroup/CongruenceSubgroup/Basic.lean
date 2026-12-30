@@ -275,9 +275,7 @@ in `I * I`. -/
 theorem mul_apply_sub_mem {x y : WithConv (H →ₐ[k] R)}
     (hx : x ∈ congruenceSubgroup k H I) (hy : y ∈ congruenceSubgroup k H I) (h : H) :
     (x * y).ofConv h - (x.ofConv h + y.ofConv h - algebraMap k R (counit h)) ∈ I * I := by
-  have hsum := AlgHom.convMul_apply_sub_eq_sum x y (Coalgebra.Repr.arbitrary k h)
-  simp only [AlgHom.convOne_apply] at hsum
-  rw [hsum]
+  rw [AlgHom.convMul_apply_sub_eq_sum x y (Coalgebra.Repr.arbitrary k h)]
   exact Ideal.sum_mem _ fun i _ ↦ Ideal.mul_mem_mul (mem_congruenceSubgroup_iff.1 hx _)
     (mem_congruenceSubgroup_iff.1 hy _)
 

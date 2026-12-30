@@ -120,13 +120,11 @@ instance instSeparatelyContinuousMulWithConv :
   continuous_const_mul {g} := continuous_withConv_iff.2 fun h ↦ by
     refine (continuous_eval_ofConv
       (∑ i ∈ (ℛ k h).index, g.ofConv ((ℛ k h).left i) • (ℛ k h).right i)).congr fun f ↦ ?_
-    rw [AlgHom.convMul_apply, ← (ℛ k h).eq]
-    simp
+    simp [AlgHom.convMul_apply_eq_sum _ _ (ℛ k h)]
   continuous_mul_const {g} := continuous_withConv_iff.2 fun h ↦ by
     refine (continuous_eval_ofConv
       (∑ i ∈ (ℛ k h).index, g.ofConv ((ℛ k h).right i) • (ℛ k h).left i)).congr fun f ↦ ?_
-    rw [AlgHom.convMul_apply, ← (ℛ k h).eq]
-    simp [mul_comm]
+    simp [AlgHom.convMul_apply_eq_sum _ _ (ℛ k h), mul_comm]
 
 end BaseRing
 

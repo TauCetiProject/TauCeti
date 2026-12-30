@@ -40,11 +40,11 @@ theorem convMul_apply_eq_sum [CommSemiring A] [Algebra R A] (x y : WithConv (H �
 representation of the coproduct of `h`. -/
 theorem convMul_apply_sub_eq_sum [CommRing A] [Algebra R A] (x y : WithConv (H →ₐ[R] A)) {h : H}
     (𝓡 : Coalgebra.Repr R h ι) :
-    (x * y).ofConv h - (x.ofConv h + y.ofConv h - (1 : WithConv (H →ₐ[R] A)).ofConv h) =
-      ∑ i ∈ 𝓡.index,
-        (x.ofConv (𝓡.left i) - (1 : WithConv (H →ₐ[R] A)).ofConv (𝓡.left i)) *
-          (y.ofConv (𝓡.right i) - (1 : WithConv (H →ₐ[R] A)).ofConv (𝓡.right i)) := by
-  simp only [sub_mul, mul_sub, Finset.sum_sub_distrib, ← convMul_apply_eq_sum, one_mul, mul_one]
+    (x * y).ofConv h - (x.ofConv h + y.ofConv h - algebraMap R A (Coalgebra.counit h)) =
+      ∑ i ∈ 𝓡.index, (x.ofConv (𝓡.left i) - algebraMap R A (Coalgebra.counit (𝓡.left i))) *
+        (y.ofConv (𝓡.right i) - algebraMap R A (Coalgebra.counit (𝓡.right i))) := by
+  simp only [← convOne_apply, sub_mul, mul_sub, Finset.sum_sub_distrib, ← convMul_apply_eq_sum,
+    one_mul, mul_one]
   abel
 
 end AlgHom

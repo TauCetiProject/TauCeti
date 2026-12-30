@@ -9,6 +9,7 @@ public import TauCeti.Topology.Algebra.PointTopology.Group
 public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 public import Mathlib.RingTheory.FiniteType
 import Mathlib.Analysis.Asymptotics.Lemmas
+import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Algebra.Coalgebra.Convolution.Points
 
 /-!
@@ -42,7 +43,7 @@ small.
 
 public section
 
-open Asymptotics Filter Topology WithConv
+open Asymptotics Coalgebra Filter Topology WithConv
 
 namespace TauCeti.PointTopology
 
@@ -52,23 +53,23 @@ variable {k H E : Type*} [CommSemiring k] [Semiring H] [HopfAlgebra k H]
 /- Every coordinate is bounded near `1` by the coordinates in a finite set of generators, after the
 values at `1` are subtracted. -/
 private theorem isBigO_apply_sub {s : Set H} (hs : Algebra.adjoin k s = ⊤) [Fintype s] (x : H) :
-    (fun g : WithConv (H →ₐ[k] E) ↦ g.ofConv x - (1 : WithConv (H →ₐ[k] E)).ofConv x) =O[𝓝 1]
-      fun g ↦ fun a : s ↦ g.ofConv a - (1 : WithConv (H →ₐ[k] E)).ofConv a := by
+    (fun g : WithConv (H →ₐ[k] E) ↦ g.ofConv x - algebraMap k E (counit x)) =O[𝓝 1]
+      fun g ↦ fun a : s ↦ g.ofConv a - algebraMap k E (counit (a : H)) := by
   have hx : x ∈ Algebra.adjoin k s := hs ▸ Algebra.mem_top
   induction hx using Algebra.adjoin_induction with
   | mem x hx =>
     refine isBigO_of_le _ fun g ↦ ?_
-    exact norm_le_pi_norm (fun a : s ↦ g.ofConv a - (1 : WithConv (H →ₐ[k] E)).ofConv a) ⟨x, hx⟩
-  | algebraMap r => simpa only [AlgHom.commutes, sub_self] using isBigO_zero _ _
+    exact norm_le_pi_norm (fun a : s ↦ g.ofConv a - algebraMap k E (counit (a : H))) ⟨x, hx⟩
+  | algebraMap r => simpa using isBigO_zero _ _
   | add x y _ _ hx hy => simpa only [map_add, add_sub_add_comm] using hx.add hy
   | mul x y _ _ hx hy =>
     have hb : (fun g : WithConv (H →ₐ[k] E) ↦ g.ofConv y) =O[𝓝 1] fun _ ↦ (1 : ℝ) :=
       ((continuous_eval_ofConv y).tendsto 1).isBigO_one ℝ
     have hxy := hx.norm_right.mul hb
     simp only [mul_one] at hxy
-    have h1 := hxy.add (hy.norm_right.const_mul_left ((1 : WithConv (H →ₐ[k] E)).ofConv x))
+    have h1 := hxy.add (hy.norm_right.const_mul_left (algebraMap k E (counit x)))
     refine (h1.congr_left fun g ↦ ?_).of_norm_right
-    rw [map_mul, map_mul]
+    rw [map_mul, Bialgebra.counit_mul, map_mul]
     ring
 
 /-- **Points of affine groups of finite type have no small subgroups.** Here the points have values
@@ -78,7 +79,12 @@ theorem hasNoSmallSubgroups [NormSMulClass ℤ E] [Algebra.FiniteType k H] :
     HasNoSmallSubgroups (WithConv (H →ₐ[k] E)) := by
   obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := k) (A := H)
   let V (g : WithConv (H →ₐ[k] E)) (a : (s : Set H)) : E :=
-    g.ofConv a - (1 : WithConv (H →ₐ[k] E)).ofConv a
+    g.ofConv a - algebraMap k E (counit (a : H))
+  have ht (x : H) : Tendsto (fun g : WithConv (H →ₐ[k] E) ↦
+      g.ofConv x - algebraMap k E (counit x)) (𝓝 1) (𝓝 0) :=
+    tendsto_sub_nhds_zero_iff.2 <| by
+      rw [← AlgHom.convOne_apply (A := E)]
+      exact (continuous_eval_ofConv x).tendsto 1
   -- Squaring doubles `V` to first order.
   have hsq : (fun g ↦ V (g * g) - (2 : ℤ) • V g) =o[𝓝 1] V := by
     rw [isLittleO_pi]
@@ -86,37 +92,27 @@ theorem hasNoSmallSubgroups [NormSMulClass ℤ E] [Algebra.FiniteType k H] :
     -- The error term is the sum of the products of coordinates of `g - 1`.
     refine (IsLittleO.fun_sum fun i _ ↦ ?_).congr_left fun g ↦
       (AlgHom.convMul_apply_sub_eq_sum g g (Coalgebra.Repr.arbitrary k (a : H))).symm.trans ?_
-    · have ho : (fun g : WithConv (H →ₐ[k] E) ↦
-          g.ofConv ((Coalgebra.Repr.arbitrary k (a : H)).right i) -
-            (1 : WithConv (H →ₐ[k] E)).ofConv ((Coalgebra.Repr.arbitrary k (a : H)).right i))
-          =o[𝓝 1] fun _ ↦ (1 : ℝ) :=
-        (isLittleO_one_iff ℝ).2 (tendsto_sub_nhds_zero_iff.2
-          ((continuous_eval_ofConv _).tendsto 1))
-      simpa [V] using (isBigO_apply_sub hs _).norm_right.mul_isLittleO ho
+    · simpa [V] using
+        (isBigO_apply_sub hs _).norm_right.mul_isLittleO ((isLittleO_one_iff ℝ).2 (ht _))
     · simp only [V, Pi.sub_apply, two_zsmul, Pi.add_apply]
       abel
-  have hV : Tendsto V (𝓝 1) (𝓝 0) := tendsto_pi_nhds.2 fun a ↦
-    tendsto_sub_nhds_zero_iff.2 ((continuous_eval_ofConv _).tendsto 1)
+  have hV : Tendsto V (𝓝 1) (𝓝 0) := tendsto_pi_nhds.2 fun a ↦ ht a
   refine .of_forall_pow_mem ⟨_, (hsq.bound (by norm_num : (0 : ℝ) < 1 / 2)).and
     (hV.eventually (Metric.ball_mem_nhds 0 one_pos)), fun g hg ↦ ?_⟩
   -- So `V` grows exponentially along `g, g ^ 2, g ^ 4, …`.
-  have hgrow (n : ℕ) : (3 / 2 : ℝ) ^ n * ‖V g‖ ≤ ‖V (g ^ 2 ^ n)‖ := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      have h1 := (hg (2 ^ n)).1
-      rw [← pow_two, ← pow_mul, ← pow_succ] at h1
-      have h2 := norm_sub_norm_le ((2 : ℤ) • V (g ^ 2 ^ n)) (V (g ^ 2 ^ (n + 1)))
-      rw [norm_sub_rev, norm_smul, show ‖(2 : ℤ)‖ = 2 by simp [Int.norm_eq_abs]] at h2
-      rw [pow_succ (3 / 2 : ℝ)]
-      linarith
+  have hgrow (n : ℕ) : 3 / 2 * ‖V (g ^ 2 ^ n)‖ ≤ ‖V (g ^ 2 ^ (n + 1))‖ := by
+    have h1 := (hg (2 ^ n)).1
+    rw [← pow_two, ← pow_mul, ← pow_succ] at h1
+    have h2 := norm_sub_norm_le ((2 : ℤ) • V (g ^ 2 ^ n)) (V (g ^ 2 ^ (n + 1)))
+    rw [norm_sub_rev, norm_smul, show ‖(2 : ℤ)‖ = 2 by simp [Int.norm_eq_abs]] at h2
+    linarith
   have h0 : V g = 0 := by
     by_contra h
-    obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (‖V g‖⁻¹) (by norm_num : (1 : ℝ) < 3 / 2)
-    have h1 : ‖V (g ^ 2 ^ n)‖ < 1 := by simpa using (hg (2 ^ n)).2
-    have h2 := (inv_lt_iff_one_lt_mul₀ (norm_pos_iff.2 h)).1 hn
-    linarith [hgrow n]
+    have hlim := tendsto_atTop_of_geom_le (v := fun n ↦ ‖V (g ^ 2 ^ n)‖)
+      (by simpa using norm_pos_iff.2 h) (by norm_num) hgrow
+    obtain ⟨n, hn⟩ := (hlim.eventually_ge_atTop 1).exists
+    exact hn.not_gt (by simpa using (hg (2 ^ n)).2)
   refine WithConv.ofConv_injective (AlgHom.ext_of_adjoin_eq_top hs fun a ha ↦ ?_)
-  exact sub_eq_zero.1 (congrFun h0 ⟨a, ha⟩)
+  simpa [V, sub_eq_zero] using congrFun h0 ⟨a, ha⟩
 
 end TauCeti.PointTopology
