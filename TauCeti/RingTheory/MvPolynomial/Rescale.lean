@@ -217,3 +217,50 @@ theorem comap_mapAlgHom_rescale {a b : σ → R} (h : ∀ i, a i * b i = 1)
     (Ideal.map_le_comap_of_inverse _ _ _ (hinv fun i ↦ by rw [mul_comm, h]))
 
 end MvPolynomial
+
+/-! ## Uniform rescaling of quadratic coordinates -/
+
+open MvPolynomial
+
+variable {σ R : Type*}
+
+private theorem rescale_quadraticCoord [CommSemiring R] (a r : R) (i j : σ) :
+    rescale (fun _ ↦ r) (C a * X i * X j) = C (a * r ^ 2) * X i * X j := by
+  simp only [map_mul, algHom_C, rescale_X, pow_two, algebraMap_eq]
+  simp only [mul_left_comm, mul_comm]
+
+variable [Nonempty σ]
+
+/-- An algebra map taking each quadratic coordinate with coefficient `a` to the
+corresponding coordinate with coefficient `b` exists exactly when `b = a r²`.
+Evaluate the image of a diagonal coordinate at the all-ones point for necessity. -/
+theorem TauCeti.exists_quadraticCoord_hom_iff [CommSemiring R] (a b : R) :
+    (∃ f : MvPolynomial σ R →ₐ[R] MvPolynomial σ R, ∀ i j : σ,
+      f (C a * X i * X j) = C b * X i * X j) ↔ ∃ r : R, b = a * r ^ 2 := by
+  constructor
+  · rintro ⟨f, hf⟩
+    obtain ⟨i⟩ := ‹Nonempty σ›
+    refine ⟨eval (fun _ ↦ 1) (f (X i)), ?_⟩
+    simpa [map_mul, algHom_C, pow_two, mul_assoc] using
+      congrArg (eval (fun _ ↦ 1)) (hf i i).symm
+  · rintro ⟨r, rfl⟩
+    exact ⟨rescale (fun _ ↦ r), rescale_quadraticCoord a r⟩
+
+/-- For unit coefficients a change of quadratic coordinates exists precisely within
+one square class. Uniform rescaling realizes the change by an automorphism. -/
+theorem Units.exists_quadraticCoord_equiv_iff [CommSemiring R] (a b : Rˣ) :
+    (∃ e : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R, ∀ i j : σ,
+      e (C (a : R) * X i * X j) = C (b : R) * X i * X j) ↔
+      ∃ r : Rˣ, b = a * r ^ 2 := by
+  constructor
+  · rintro ⟨e, he⟩
+    obtain ⟨r, hr⟩ := (TauCeti.exists_quadraticCoord_hom_iff (σ := σ) (a : R) b).mp
+      ⟨e.toAlgHom, he⟩
+    have hu : IsUnit r := by
+      simpa only [hr, Units.isUnit_units_mul, isUnit_pow_iff two_ne_zero] using b.isUnit
+    refine ⟨hu.unit, Units.ext ?_⟩
+    simpa only [Units.val_mul, Units.val_pow_eq_pow_val, IsUnit.unit_spec] using hr
+  · rintro ⟨r, rfl⟩
+    refine ⟨rescaleEquiv (fun _ ↦ r), fun i j ↦ ?_⟩
+    rw [rescaleEquiv_apply, Units.val_mul, Units.val_pow_eq_pow_val]
+    exact rescale_quadraticCoord (a : R) (r : R) i j
