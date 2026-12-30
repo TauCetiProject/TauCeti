@@ -11,7 +11,6 @@ import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Morse.Energy
 import TauCeti.Analysis.Calculus.Morse.LevelSlice
 import TauCeti.Analysis.Calculus.Morse.Stable
-import TauCeti.Geometry.Symplectic.CompatibleMetric
 import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.Basic
 
 /-!
@@ -168,6 +167,11 @@ private noncomputable def sliceTrajectory (y : morseTrajectorySlice hf p q) :
     hK (Flow.isInvariant_unstableSet_inter_stableSet _ p q s ⟨hy.1, hy.2.1⟩)
   ⟨⟨_, h.contDiff.continuous⟩, mem_connectingTrajectorySpace.2 h⟩
 
+@[simp]
+private theorem sliceTrajectory_apply (y : morseTrajectorySlice hf p q) (z : ℝ × ℝ) :
+    (sliceTrajectory hg hH hf hK y).val z = negativeGradientFlow (-H) hf z.1 y :=
+  rfl
+
 /-- Every gradient line from `p` to `q`, where `p ≠ q`, meets the middle level exactly once. -/
 private theorem existsUnique_negativeGradientFlow_eq_middle (hH : Differentiable ℝ H)
     (hpq : p ≠ q) (hy : y ∈ Flow.unstableSet (negativeGradientFlow (-H) hf) p ∩
@@ -181,6 +185,37 @@ private theorem existsUnique_negativeGradientFlow_eq_middle (hH : Differentiable
   exact hφ.existsUnique_time_value_of_mem_unstableSet_inter_stableSet hd (hc p) (hc q) hy
     ⟨by linarith, by linarith⟩
 
+/-- A point of the middle level is determined by the class of its cylinder, and every class in
+the moduli space comes from such a point. -/
+private theorem bijective_mk_sliceTrajectory (hpq : p ≠ q)
+    (hu : ∀ u, ω.IsConnectingTrajectory (fun _ ↦ H) (fun _ _ ↦ J) K (fun _ ↦ p) (fun _ ↦ q) u →
+      ∀ z, u z = u (z.1, 0)) :
+    Bijective fun y : morseTrajectorySlice hf p q ↦ (Quotient.mk _ (sliceTrajectory hg hH hf hK y) :
+      ω.ConnectingModuliSpace (fun _ ↦ H) (fun _ _ ↦ J) K (fun _ ↦ p) (fun _ ↦ q)) := by
+  have hd : Differentiable ℝ H := hH.differentiable (by simp)
+  refine ⟨fun y y' h ↦ ?_, fun c ↦ ?_⟩
+  · -- Two points of the middle level on the same gradient line agree.
+    obtain ⟨c, hc⟩ := ConnectingModuliSpace.mk_eq_mk_iff.1 h
+    have hc0 : negativeGradientFlow (-H) hf c y' = y := by
+      simpa [sliceTrajectory_apply] using hc 0
+    have hy := mem_morseTrajectorySlice.1 y.property
+    have hy' := mem_morseTrajectorySlice.1 y'.property
+    have h0 : c = 0 := (existsUnique_negativeGradientFlow_eq_middle hf hd hpq
+      ⟨hy'.1, hy'.2.1⟩).unique (by rw [hc0]; exact hy.2.2)
+        (by rw [_root_.Flow.map_zero_apply]; exact hy'.2.2)
+    rw [h0, _root_.Flow.map_zero_apply] at hc0
+    exact Subtype.ext hc0.symm
+  · obtain ⟨u, rfl⟩ := Quotient.exists_rep c
+    have hut := isConnectingTrajectory_val u
+    have hflow := hut.eq_negativeGradientFlow hg hf (hu _ hut)
+    have hmem := hut.apply_zero_mem_unstableSet_inter_stableSet hg hf (hu _ hut) 0
+    obtain ⟨t, ht, -⟩ := existsUnique_negativeGradientFlow_eq_middle hf hd hpq hmem
+    have hmem' := Flow.isInvariant_unstableSet_inter_stableSet _ p q t hmem
+    refine ⟨⟨_, mem_morseTrajectorySlice.2 ⟨hmem'.1, hmem'.2, ht⟩⟩,
+      ConnectingModuliSpace.mk_eq_mk_iff.2 ⟨t, fun z ↦ ?_⟩⟩
+    rw [sliceTrajectory_apply, hflow, Prod.fst_add]
+    exact _root_.Flow.map_add _ z.1 t _
+
 /-- **Floer cylinders modulo translation are unparametrized gradient lines.** Let the inner product
 of `E` be the metric `ω(·, J ·)`, and `H` a smooth autonomous Hamiltonian with `∇(-H)` globally
 Lipschitz. Let `p ≠ q` be points such that every gradient line of `H` from `p` to `q` lies in `K`
@@ -193,29 +228,7 @@ noncomputable def morseTrajectorySliceEquivConnectingModuliSpace (hpq : p ≠ q)
       ∀ z, u z = u (z.1, 0)) :
     morseTrajectorySlice hf p q ≃
       ω.ConnectingModuliSpace (fun _ ↦ H) (fun _ _ ↦ J) K (fun _ ↦ p) (fun _ ↦ q) :=
-  Equiv.ofBijective (fun y ↦ Quotient.mk _ (sliceTrajectory hg hH hf hK y)) <| by
-    have hd : Differentiable ℝ H := hH.differentiable (by simp)
-    refine ⟨fun y y' h ↦ ?_, fun c ↦ ?_⟩
-    · -- Two points of the middle level on the same gradient line agree.
-      obtain ⟨c, hc⟩ := ConnectingModuliSpace.mk_eq_mk_iff.1 h
-      have hc0 : negativeGradientFlow (-H) hf c y' = y := by
-        simpa [sliceTrajectory] using hc 0
-      have hy := mem_morseTrajectorySlice.1 y.property
-      have hy' := mem_morseTrajectorySlice.1 y'.property
-      have h0 : c = 0 := (existsUnique_negativeGradientFlow_eq_middle hf hd hpq
-        ⟨hy'.1, hy'.2.1⟩).unique (by rw [hc0]; exact hy.2.2)
-          (by rw [_root_.Flow.map_zero_apply]; exact hy'.2.2)
-      rw [h0, _root_.Flow.map_zero_apply] at hc0
-      exact Subtype.ext hc0.symm
-    · obtain ⟨u, rfl⟩ := Quotient.exists_rep c
-      have hut := isConnectingTrajectory_val u
-      have hflow := hut.eq_negativeGradientFlow hg hf (hu _ hut)
-      have hmem := hut.apply_zero_mem_unstableSet_inter_stableSet hg hf (hu _ hut) 0
-      obtain ⟨t, ht, -⟩ := existsUnique_negativeGradientFlow_eq_middle hf hd hpq hmem
-      have hmem' := Flow.isInvariant_unstableSet_inter_stableSet _ p q t hmem
-      refine ⟨⟨_, mem_morseTrajectorySlice.2 ⟨hmem'.1, hmem'.2, ht⟩⟩,
-        ConnectingModuliSpace.mk_eq_mk_iff.2 ⟨t, fun z ↦ ?_⟩⟩
-      exact (hflow (z + (t, 0))).trans (_root_.Flow.map_add _ z.1 t _)
+  Equiv.ofBijective _ (bijective_mk_sliceTrajectory hg hH hf hK hpq hu)
 
 /-- The class corresponding to the point `y` of the middle level is that of a connecting trajectory
 `u` exactly when `u` is a translate of `(s, t) ↦ φ(s, y)`. -/
@@ -224,8 +237,10 @@ theorem morseTrajectorySliceEquivConnectingModuliSpace_apply_eq_mk_iff (hpq : p 
       ∀ z, u z = u (z.1, 0)) (y : morseTrajectorySlice hf p q)
     (u : ω.connectingTrajectorySpace (fun _ ↦ H) (fun _ _ ↦ J) K (fun _ ↦ p) (fun _ ↦ q)) :
     morseTrajectorySliceEquivConnectingModuliSpace hg hH hf hK hpq hu y = Quotient.mk _ u ↔
-      ∃ c : ℝ, ∀ z, u.val (z + (c, 0)) = negativeGradientFlow (-H) hf z.1 y :=
-  ConnectingModuliSpace.mk_eq_mk_iff
+      ∃ c : ℝ, ∀ z, u.val (z + (c, 0)) = negativeGradientFlow (-H) hf z.1 y := by
+  rw [morseTrajectorySliceEquivConnectingModuliSpace, Equiv.ofBijective_apply,
+    ConnectingModuliSpace.mk_eq_mk_iff]
+  simp only [sliceTrajectory_apply]
 
 end Equiv
 

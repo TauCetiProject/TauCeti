@@ -12,8 +12,8 @@ import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Morse.Boundary.Square
 import TauCeti.Analysis.Calculus.Morse.MorseSmale.Smul
 import TauCeti.Dynamics.Flow.Stable
-import TauCeti.Geometry.Symplectic.Complex.ImInner.ConstantOrbit
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
+import TauCeti.Geometry.Symplectic.Floer.OrbitDegree.ConstantOrbit
 import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.MorseSmale
 import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.SmallMultiple
 import TauCeti.Geometry.Symplectic.Hamiltonian.ConstantOrbit
@@ -41,9 +41,11 @@ that the critical points of `H` in `K` are nondegenerate. For all sufficiently s
   perturbation depending on time.
 * **Differential.** The connecting trajectories of `εH` in `K` do not depend on `t`, so modulo
   translation they are the gradient lines of `H`. The entry of the Floer matrix at the constant
-  loops at `p` and `q` is the number modulo two of gradient lines of `H` from `p` to `q` if
-  `ind_q(H) = ind_p(H) + 1`, and zero otherwise
-  (`TauCeti.SymplecticForm.exists_pos_forall_floerMatrix_const_mul_eq_ite`).
+  loops at `p` and `q` is, modulo two, the cardinality (`Set.ncard`) of the set of gradient lines
+  of `H` from `p` to `q` if `ind_q(H) = ind_p(H) + 1`, and zero otherwise
+  (`TauCeti.SymplecticForm.exists_pos_forall_floerMatrix_const_mul_eq_ite`). This cardinality is
+  zero when the set is infinite; under the Morse–Smale condition it is finite and the entry is the
+  number of gradient lines modulo two.
 
 If the sublevel sets of `-H` are compact, `K = {-H ≤ c}` contains the gradient lines of `H` between
 its points. The Floer matrix of `εH` in `K` is then the matrix of the Morse boundary of `-H` on the
@@ -95,7 +97,7 @@ theorem coe_morseCriticalPointOrbit (p : {p : MorseCriticalPoint (-H) // (p : E)
   (rfl)
 
 /-- Different critical points have different constant orbits. -/
-theorem injective_morseCriticalPointOrbit : Injective (ω.morseCriticalPointOrbit H K c) :=
+theorem morseCriticalPointOrbit_injective : Injective (ω.morseCriticalPointOrbit H K c) :=
   fun _ _ h ↦ Subtype.ext <| Subtype.ext <| congrFun (congrArg Subtype.val h) 0
 
 end ConstantOrbit
@@ -104,20 +106,6 @@ attribute [local instance] InnerProductSpace.complexToReal
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
   {ω : SymplecticForm F} {H : F → ℝ} {K : Set F} {L : ℝ≥0}
-
-/-- **The degree of a constant orbit.** Let `p` be a nondegenerate critical point of the autonomous
-`C²` Hamiltonian `H` with `‖dX_H(p)‖ < 2π`, for the symplectic form `ω = Im ⟪·, ·⟫`. The degree of
-the constant orbit at `p` in the Floer complex is `ind_p(H) - n`, where `n` is the complex dimension
-of `F`. -/
-theorem floerDegree_eq_morseIndex_sub_finrank (hω : ∀ v w, ω v w = (inner ℂ v w).im)
-    (hH : ContDiff ℝ 2 (uncurry fun (_ : ℝ) ↦ H)) {p : F} (hp : IsNondegenerateCriticalPoint H p)
-    (h2π : ‖fderiv ℝ (ω.hamiltonianVectorField H) p‖ < 2 * Real.pi)
-    {x : ω.periodicOrbitsIn (fun _ ↦ H) K} (hx : x.val = fun _ ↦ p) :
-    floerDegree hH x = (morseIndex H p : ℤ) - Module.finrank ℂ F := by
-  rw [floerDegree_def, ω.orbitConleyZehnderIndex_congr hH (periodicOrbitsIn.continuous x) hH
-    continuous_const rfl hx, orbitConleyZehnderIndex_const_eq_morseIndex_sub_finrank hω hH
-    hp.hessianQuadraticForm_nondegenerate h2π]
-  exact_mod_cast Int.floor_intCast ((morseIndex H p : ℤ) - Module.finrank ℂ F)
 
 /-- The degree of a constant orbit goes up by one from `p` to `q` exactly when the Morse index of
 `-H` goes down by one. -/
@@ -139,11 +127,10 @@ with `∇(-H)` globally Lipschitz, for `ω = Im ⟪·, ·⟫` and the constant a
 Let `p` and `q` be nondegenerate critical points of `H` at which `‖dX_H‖ < 2π`. Suppose that the
 gradient lines of `H` from `p` to `q` lie in `K` and that the connecting trajectories in `K` from
 `p` to `q` do not depend on `t`. Then the entry of the Floer matrix of `H` at the constant orbits at
-`p` and `q` is the number modulo two of gradient lines of `H` from `p` to `q` if
-`ind_p(-H) = ind_q(-H) + 1`, and zero otherwise. -/
+`p` and `q` is, modulo two, the cardinality (`Set.ncard`, which is zero for an infinite set) of the
+set of gradient lines of `H` from `p` to `q` if `ind_p(-H) = ind_q(-H) + 1`, and zero otherwise. -/
 theorem floerMatrix_eq_ite_ncard_morseTrajectorySlice (hω : ∀ v w, ω v w = (inner ℂ v w).im)
-    (hH : ContDiff ℝ (⊤ : ℕ∞) H) (hH₂ : ContDiff ℝ 2 (uncurry fun (_ : ℝ) ↦ H))
-    (hf : LipschitzWith L (∇ (-H))) {p q : F}
+    (hH : ContDiff ℝ (⊤ : ℕ∞) H) (hf : LipschitzWith L (∇ (-H))) {p q : F}
     (hp : IsNondegenerateCriticalPoint H p) (hq : IsNondegenerateCriticalPoint H q)
     (hp' : ‖fderiv ℝ (ω.hamiltonianVectorField H) p‖ < 2 * Real.pi)
     (hq' : ‖fderiv ℝ (ω.hamiltonianVectorField H) q‖ < 2 * Real.pi)
@@ -153,9 +140,11 @@ theorem floerMatrix_eq_ite_ncard_morseTrajectorySlice (hω : ∀ v w, ω v w = (
       (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) K (fun _ ↦ p) (fun _ ↦ q) u →
         ∀ z, u z = u (z.1, 0))
     {x y : ω.periodicOrbitsIn (fun _ ↦ H) K} (hx : x.val = fun _ ↦ p) (hy : y.val = fun _ ↦ q) :
-    ω.floerMatrix (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) K hH₂ x y =
+    ω.floerMatrix (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) K
+        ((hH.comp contDiff_snd).of_le (by simp)) x y =
       if morseIndex (-H) p = morseIndex (-H) q + 1 then
         ((morseTrajectorySlice hf p q).ncard : ZMod 2) else 0 := by
+  have hH₂ : ContDiff ℝ 2 (uncurry fun (_ : ℝ) ↦ H) := (hH.comp contDiff_snd).of_le (by simp)
   have hiff := floerDegree_eq_add_one_iff hω hH₂ hp hq hp' hq' hx hy
   split_ifs with h
   · have hpq : p ≠ q := by
@@ -188,8 +177,8 @@ theorem IsConnectingTrajectory.surjective_floerSobolevOperator_of_isMorseSmale
   -- The ends are critical points of `H` in `K`.
   have hcrit {p : F} (hpK : p ∈ K) (hp : ∀ t, negativeGradientFlow (-H) hf t p = p) :
       IsNondegenerateCriticalPoint H p :=
-    hasNondegenerateCriticalPointsOn_iff.1 hM hpK (by
-      simpa [gradient_neg, gradient] using (forall_negativeGradientFlow_eq_self_iff (-H) hf p).1 hp)
+    hasNondegenerateCriticalPointsOn_iff.1 hM hpK <| gradient_eq_zero_iff.1 (by
+      simpa [gradient_neg] using (forall_negativeGradientFlow_eq_self_iff (-H) hf p).1 hp)
   have hp := hcrit (h.left_mem hK 0) (Flow.fixed_of_mem_unstableSet hyu)
   have hq := hcrit (h.right_mem hK 0) (Flow.fixed_of_mem_stableSet hys)
   rw [funext hflow]
@@ -256,14 +245,6 @@ private theorem exists_lipschitzWith_gradient_neg_const_mul (hf : LipschitzWith 
   rw [negativeGradientFlow_const_smul ε hf hf', Flow.unstableSet_timeChange _ hε,
     Flow.stableSet_timeChange _ hε]
 
-/-- The rest points of `εH` for `ε ≠ 0` are critical points of `H`. -/
-private theorem fderiv_eq_zero_of_hasDerivAt_const {ε : ℝ} (hε : ε ≠ 0) {p : F}
-    (h : HasDerivAt (fun _ : ℝ ↦ p) (ω.hamiltonianVectorField (fun y ↦ ε * H y) p) 0) :
-    fderiv ℝ H p = 0 := by
-  have h0 := h.unique (hasDerivAt_const _ _)
-  rwa [hamiltonianVectorField_const_mul, smul_eq_zero_iff_right hε,
-    ω.hamiltonianVectorField_eq_zero_iff] at h0
-
 /-- **A small Morse–Smale Hamiltonian is regular.** Let `H` be a smooth autonomous Hamiltonian on
 `F` with `∇(-H)` globally Lipschitz, for `ω = Im ⟪·, ·⟫` and the constant almost complex structure
 `i`, and let `K` be a compact set in which the critical points of `H` are nondegenerate. For all
@@ -295,7 +276,7 @@ theorem exists_pos_forall_isNondegenerateFixedPt_and_surjective
   refine ⟨fun hL x hper hx hxK ↦ ?_, fun hMS x₀ x₁ u hu ↦ ?_⟩
   · have hx0 := hx 0
     rw [hconst hper hx hxK] at hx0
-    have hcrit := fderiv_eq_zero_of_hasDerivAt_const hε.ne' hx0
+    have hcrit := (ω.hasDerivAt_const_hamiltonianVectorField_const_mul_iff hε.ne' 0).1 hx0
     exact (h₂ ε (abs_pos.2 hε.ne') (hεlt.trans_le (min_le_right _ _)) hL _ (hxK 0) hcrit).2
       (hasNondegenerateCriticalPointsOn_iff.1 hM (hxK 0) hcrit)
   · obtain ⟨L', hf', hMS', -⟩ := exists_lipschitzWith_gradient_neg_const_mul hf hε
@@ -304,7 +285,7 @@ theorem exists_pos_forall_isNondegenerateFixedPt_and_surjective
       (hind hu)
     refine (isNondegenerateCriticalPoint_const_smul_iff hε.ne').2
       (hasNondegenerateCriticalPointsOn_iff.1 hM hp ?_)
-    exact fderiv_eq_zero_of_hasDerivAt_const (ω := ω) hε.ne'
+    exact (ω.hasDerivAt_const_hamiltonianVectorField_const_mul_iff hε.ne' 0).1
       (ω.hasDerivAt_const_hamiltonianVectorField hcrit 0)
 
 /-- **The Floer matrix of a small autonomous Morse Hamiltonian counts gradient lines.** Let `H` be a
@@ -313,8 +294,9 @@ constant almost complex structure `i`. Let `K` be a compact set in which the cri
 are nondegenerate and which contains the gradient lines of `H` between points of `K`. For all
 sufficiently small `ε > 0`, the critical points of `H` in `K` are in bijection with the one-periodic
 orbits of `εH` in `K`, as constant loops, and the entry of the Floer matrix of `εH` at critical
-points `p` and `q` is the number modulo two of gradient lines of `H` from `p` to `q` if
-`ind_p(-H) = ind_q(-H) + 1`, and zero otherwise. -/
+points `p` and `q` is, modulo two, the cardinality (`Set.ncard`, which is zero for an infinite set)
+of the set of gradient lines of `H` from `p` to `q` if `ind_p(-H) = ind_q(-H) + 1`, and zero
+otherwise. -/
 theorem exists_pos_forall_floerMatrix_const_mul_eq_ite (hω : ∀ v w, ω v w = (inner ℂ v w).im)
     (hH : ContDiff ℝ (⊤ : ℕ∞) H) (hf : LipschitzWith L (∇ (-H))) (hK : IsCompact K)
     (hM : HasNondegenerateCriticalPointsOn H K)
@@ -329,14 +311,14 @@ theorem exists_pos_forall_floerMatrix_const_mul_eq_ite (hω : ∀ v w, ω v w = 
   obtain ⟨ε₀, hε₀, h⟩ := exists_pos_forall_small hω hH hK
   refine ⟨ε₀, hε₀, fun ε hε hεlt ↦ ?_⟩
   obtain ⟨hconst, ⟨a, ha, haK⟩, hind⟩ := h (by rwa [abs_of_pos hε])
-  refine ⟨⟨injective_morseCriticalPointOrbit, fun x ↦ ?_⟩, fun hεH p q ↦ ?_⟩
+  refine ⟨⟨morseCriticalPointOrbit_injective, fun x ↦ ?_⟩, fun hεH p q ↦ ?_⟩
   · have hx := hconst (periodicOrbitsIn.periodic x) (periodicOrbitsIn.hasDerivAt x)
       (periodicOrbitsIn.apply_mem x)
     have hx0 := periodicOrbitsIn.hasDerivAt x 0
     rw [hx] at hx0
+    have hcrit := (ω.hasDerivAt_const_hamiltonianVectorField_const_mul_iff hε.ne' 0).1 hx0
     exact ⟨⟨⟨x.val 0, (hasNondegenerateCriticalPointsOn_iff.1 hM (periodicOrbitsIn.apply_mem x 0)
-      (fderiv_eq_zero_of_hasDerivAt_const hε.ne' hx0)).neg⟩, periodicOrbitsIn.apply_mem x 0⟩,
-      Subtype.ext hx.symm⟩
+      hcrit).neg⟩, periodicOrbitsIn.apply_mem x 0⟩, Subtype.ext hx.symm⟩
   · obtain ⟨L', hf', -, hflow⟩ := exists_lipschitzWith_gradient_neg_const_mul hf hε
     have hcrit (p : {p : MorseCriticalPoint (-H) // (p : F) ∈ K}) :
         IsNondegenerateCriticalPoint (fun y ↦ ε * H y) p.val :=
@@ -347,7 +329,7 @@ theorem exists_pos_forall_floerMatrix_const_mul_eq_ite (hω : ∀ v w, ω v w = 
       congr 1
       ext y
       simp
-    rw [floerMatrix_eq_ite_ncard_morseTrajectorySlice hω (contDiff_const.mul hH) hεH hf' (hcrit p)
+    rw [floerMatrix_eq_ite_ncard_morseTrajectorySlice hω (contDiff_const.mul hH) hf' (hcrit p)
       (hcrit q) ((haK _ p.property).trans_lt ha) ((haK _ q.property).trans_lt ha)
       ((hflow _ _).1 ▸ hconf _ p.property _ q.property) (fun u hu ↦ hind hu)
       (coe_morseCriticalPointOrbit p) (coe_morseCriticalPointOrbit q), hindex, hindex,
@@ -362,7 +344,7 @@ Floer matrix of `εH` in `{-H ≤ c}`, for `ω = Im ⟪·, ·⟫` and the consta
 `i`, is the matrix of the mod-two Morse boundary of `-H` on these critical points. -/
 theorem exists_pos_forall_floerMatrix_submatrix_eq_morseBoundaryCoeff
     (hω : ∀ v w, ω v w = (inner ℂ v w).im) (hH : ContDiff ℝ (⊤ : ℕ∞) H)
-    (hH₂ : ContDiff ℝ 2 (-H)) (hf : LipschitzWith L (∇ (-H)))
+    (hf : LipschitzWith L (∇ (-H)))
     (hM : HasNondegenerateCriticalPointsOn (-H) univ)
     (hcompact : ∀ c : ℝ, IsCompact {z | (-H) z ≤ c}) (hMS : IsMorseSmale (-H) hf) (c : ℝ) :
     ∃ ε₀ > (0 : ℝ), ∀ ⦃ε : ℝ⦄, 0 < ε → ε < ε₀ →
@@ -370,7 +352,9 @@ theorem exists_pos_forall_floerMatrix_submatrix_eq_morseBoundaryCoeff
       ∀ hεH : ContDiff ℝ 2 (uncurry fun (_ : ℝ) y ↦ ε * H y),
         (ω.floerMatrix (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) {z | (-H) z ≤ c}
           hεH).submatrix (ω.morseCriticalPointOrbit H _ ε) (ω.morseCriticalPointOrbit H _ ε) =
-        Matrix.of fun p q ↦ morseBoundaryCoeff hH₂ hf hM hcompact hMS p.val q.val := by
+        Matrix.of fun p q ↦
+          morseBoundaryCoeff (hH.neg.of_le (by simp)) hf hM hcompact hMS p.val q.val := by
+  have hH₂ : ContDiff ℝ 2 (-H) := hH.neg.of_le (by simp)
   have hd : Differentiable ℝ (-H) := hH₂.differentiable (by norm_num)
   obtain ⟨ε₀, hε₀, h⟩ := exists_pos_forall_floerMatrix_const_mul_eq_ite hω hH hf (hcompact c)
     (hasNondegenerateCriticalPointsOn_iff.2 fun p _ hp ↦ isNondegenerateCriticalPoint_neg.1
