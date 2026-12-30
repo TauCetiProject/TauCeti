@@ -19,16 +19,17 @@ import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 Let `E` be a CM field, `V` and `V₀` framed hermitian spaces of signs `s` and `s₀`, and
 `D = (k, l, ι)` a rational isotropic splitting of `V` over `V₀` along `p`, with finite adelic
-frames `D.finiteSplitting.ι` and `D.finiteSplitting.k` in the coordinates of the lattices of `V`
-and `V₀`. The **zero-term lattice** `D.zeroTermLattice`
+frames `ι_f = D.finiteSplitting.ι` and `k_f = D.finiteSplitting.k` in the coordinates of the
+lattices of `V` and `V₀`. The **zero-term lattice** `D.zeroTermLattice`
 (`TauCeti.IsotropicSplitting.zeroTermLattice`) is the subgroup of `𝔸_f^{n₀}` consisting of those `w`
-for which `ι w + k b` lies in the standard lattice `Ôⁿ` for some `b ∈ 𝔸_f^p` — that is, the image of
-`Ôⁿ ∩ I^⊥` in `I^⊥ / I`, where `I` is the isotropic subspace spanned by the columns of `k`.
+for which `ι_f w + k_f b` lies in the standard lattice `Ôⁿ` for some `b ∈ 𝔸_f^p` — that is, the
+image of `Ôⁿ ∩ I^⊥` in `I^⊥ / I`, where `I` is the isotropic subspace spanned by the columns of
+`k_f`.
 
 The lattice has finite index over its intersection with `Ô^{n₀}` and is its own hermitian dual, and
-it equals `g Ô^{n₀}` as soon as it contains it, for `g ∈ G_f(n₀)` unitary. If `B = ι g + k c` has
-integral entries, then `D.zeroTermLattice` is `g Ô^{n₀}`. When `E` contains primitive fourth and
-seventh roots of unity, such a pair `(g, c)` exists by the Iwasawa decomposition with an adapted
+it equals `g Ô^{n₀}` as soon as it contains it, for `g ∈ G_f(n₀)` unitary. If `B = ι_f g + k_f c`
+has integral entries, then `D.zeroTermLattice` is `g Ô^{n₀}`. When `E` contains primitive fourth
+and seventh roots of unity, such a pair `(g, c)` exists by the Iwasawa decomposition with an adapted
 factor (`TauCeti.IsotropicSplitting.exists_eq_adelicUnipotent_mul_adelicLevi_mul_isAdapted`).
 
 ## Main definitions
@@ -38,8 +39,8 @@ factor (`TauCeti.IsotropicSplitting.exists_eq_adelicUnipotent_mul_adelicLevi_mul
 ## Main results
 
 * `TauCeti.IsotropicSplitting.map_piIntegralAdeles_le_zeroTermLattice`,
-  `TauCeti.IsotropicSplitting.mem_zeroTermLattice_iff`: an integral lift `B = ι g + k c` identifies
-  `D.zeroTermLattice` with `g Ô^{n₀}`.
+  `TauCeti.IsotropicSplitting.mem_zeroTermLattice_iff_inv_smul_mem_piIntegralAdeles`: an integral
+  lift `B = ι_f g + k_f c` identifies `D.zeroTermLattice` with `g Ô^{n₀}`.
 * `TauCeti.IsotropicSplitting.zeroTermLattice_eq_map_of_le`: if `D.zeroTermLattice` contains
   `g Ô^{n₀}`, it equals it.
 * `TauCeti.IsotropicSplitting.relIndex_zeroTermLattice_ne_zero`: `D.zeroTermLattice ∩ Ô^{n₀}` has
@@ -80,7 +81,8 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {V₀ : FramedHermitianSpace E s₀} (D : IsotropicSplitting V.gram V₀.gram p)
 
 /-- The **zero-term lattice** of a splitting `D` of `V` over `V₀`: the image of `Ôⁿ ∩ I^⊥` in
-`I^⊥ / I`, consisting of those `w ∈ 𝔸_f^{n₀}` for which `ι w + k b ∈ Ôⁿ` for some `b ∈ 𝔸_f^p`. -/
+`I^⊥ / I`, consisting of those `w ∈ 𝔸_f^{n₀}` for which `ι_f w + k_f b ∈ Ôⁿ` for some
+`b ∈ 𝔸_f^p`, where `ι_f = D.finiteSplitting.ι` and `k_f = D.finiteSplitting.k`. -/
 def zeroTermLattice : AddSubgroup (n₀ → 𝔸ᶠ[E]) where
   carrier := {w | ∃ b : p → 𝔸ᶠ[E],
     D.finiteSplitting.ι *ᵥ w + D.finiteSplitting.k *ᵥ b ∈ piIntegralAdeles (𝓞 E) E n}
@@ -89,7 +91,8 @@ def zeroTermLattice : AddSubgroup (n₀ → 𝔸ᶠ[E]) where
   zero_mem' := ⟨0, by rw [mulVec_zero, mulVec_zero, add_zero]; exact zero_mem _⟩
   neg_mem' := fun ⟨b, hb⟩ ↦ ⟨-b, by rw [mulVec_neg, mulVec_neg, ← neg_add]; exact neg_mem hb⟩
 
-/-- Membership in `D.zeroTermLattice`: `w ∈ D.zeroTermLattice` iff `ι w + k b ∈ Ôⁿ` for some `b`. -/
+/-- Membership in `D.zeroTermLattice`: `w ∈ D.zeroTermLattice` iff `ι_f w + k_f b ∈ Ôⁿ` for
+some `b`. -/
 @[simp]
 theorem mem_zeroTermLattice {w : n₀ → 𝔸ᶠ[E]} :
     w ∈ D.zeroTermLattice ↔
@@ -107,8 +110,8 @@ theorem smul_mem_zeroTermLattice {D : IsotropicSplitting V.gram V₀.gram p}
   rw [mulVec_smul, mulVec_smul, ← smul_add]
   exact mul_mem hu (mem_piIntegralAdeles.1 hb i)
 
-/-- If `g : Matrix n₀ m 𝔸ᶠ[E]`, `c : Matrix p m 𝔸ᶠ[E]` and `B = ι g + k c` has integral entries,
-then `g Ôᵐ ≤ D.zeroTermLattice`. -/
+/-- If `g : Matrix n₀ m 𝔸ᶠ[E]`, `c : Matrix p m 𝔸ᶠ[E]` and `B = ι_f g + k_f c` has integral
+entries, then `g Ôᵐ ≤ D.zeroTermLattice`. -/
 theorem map_piIntegralAdeles_le_zeroTermLattice {D : IsotropicSplitting V.gram V₀.gram p}
     {m : Type*} [Fintype m] {g : Matrix n₀ m 𝔸ᶠ[E]} {c : Matrix p m 𝔸ᶠ[E]}
     {B : Matrix n m 𝔸ᶠ[E]} (hB : B = D.finiteSplitting.ι * g + D.finiteSplitting.k * c)
@@ -120,9 +123,10 @@ theorem map_piIntegralAdeles_le_zeroTermLattice {D : IsotropicSplitting V.gram V
     ← add_mulVec, ← hB]
   exact mem_piIntegralAdeles.2 (Matrix.mulVec_apply_mem hB_int (mem_piIntegralAdeles.1 hx))
 
-/-- If `g ∈ G_f(n₀)` and `B = ι g + k c` has integral entries, then `D.zeroTermLattice` is
+/-- If `g ∈ G_f(n₀)` and `B = ι_f g + k_f c` has integral entries, then `D.zeroTermLattice` is
 `g Ô^{n₀}`: a vector `w` lies in it iff `g⁻¹ • w ∈ Ô^{n₀}`. -/
-theorem mem_zeroTermLattice_iff {D : IsotropicSplitting V.gram V₀.gram p}
+theorem mem_zeroTermLattice_iff_inv_smul_mem_piIntegralAdeles
+    {D : IsotropicSplitting V.gram V₀.gram p}
     {g : finiteAdelicUnitaryGroup E n₀} {c : Matrix p n₀ 𝔸ᶠ[E]} {B : Matrix n n₀ 𝔸ᶠ[E]}
     (hB : B = D.finiteSplitting.ι * ((g : GL n₀ 𝔸ᶠ[E]) : Matrix n₀ n₀ 𝔸ᶠ[E]) +
       D.finiteSplitting.k * c)
@@ -143,7 +147,7 @@ theorem zeroTermLattice_eq_map_of_le {g : finiteAdelicUnitaryGroup E n₀}
       D.zeroTermLattice) :
     D.zeroTermLattice =
       (piIntegralAdeles (𝓞 E) E n₀).map (DistribSMul.toAddMonoidHom (n₀ → 𝔸ᶠ[E]) g) := by
-  -- Lifts of the vectors `g eⱼ` are the columns of an integral `ι g + k c`.
+  -- Lifts of the vectors `g eⱼ` are the columns of an integral `ι_f g + k_f c`.
   have h_lift (j : n₀) : ∃ b : p → 𝔸ᶠ[E], D.finiteSplitting.ι *ᵥ (g • Pi.single j 1) +
       D.finiteSplitting.k *ᵥ b ∈ piIntegralAdeles (𝓞 E) E n :=
     h_le ⟨Pi.single j 1, mem_piIntegralAdeles.2 fun k ↦ by
@@ -156,14 +160,14 @@ theorem zeroTermLattice_eq_map_of_le {g : finiteAdelicUnitaryGroup E n₀}
     rw [← col_apply (D.finiteSplitting.ι * _ + _), col_add, Pi.add_apply, col_mul_eq_mulVec_col,
       col_mul_eq_mulVec_col, col_transpose, row_of]
     exact h
-  exact le_antisymm (fun w hw ↦ ⟨g⁻¹ • w, (mem_zeroTermLattice_iff rfl hB).1 hw,
-    smul_inv_smul g w⟩) h_le
+  exact le_antisymm (fun w hw ↦ ⟨g⁻¹ • w,
+    (mem_zeroTermLattice_iff_inv_smul_mem_piIntegralAdeles rfl hB).1 hw, smul_inv_smul g w⟩) h_le
 
 /-- The quotient `D.zeroTermLattice / (D.zeroTermLattice ∩ Ô^{n₀})` is finite: its relative index
 is nonzero. -/
 theorem relIndex_zeroTermLattice_ne_zero :
     (piIntegralAdeles (𝓞 E) E n₀).relIndex D.zeroTermLattice ≠ 0 := by
-  -- As `ιᴴ (ι w + k b) = w`, the lattice lies in the compact subgroup `ιᴴ Ôⁿ`.
+  -- As `ι_fᴴ (ι_f w + k_f b) = w`, the lattice lies in the compact subgroup `ι_fᴴ Ôⁿ`.
   have h_le : D.zeroTermLattice ≤
       (piIntegralAdeles (𝓞 E) E n).map D.finiteSplitting.ιᴴ.mulVecLin.toAddMonoidHom := by
     rintro w ⟨b, hb⟩
@@ -191,7 +195,7 @@ theorem mem_zeroTermLattice_iff_forall_star_dotProduct_mem {w : n₀ → 𝔸ᶠ
       (mem_piIntegralAdeles.1 hb)
   intro hw
   set S := D.finiteSplitting
-  -- `X = (ι, k)` has a left inverse, so `X U` is primitive for some invertible `U`.
+  -- `X = (ι_f, k_f)` has a left inverse, so `X U` is primitive for some invertible `U`.
   have hL : fromRows S.ιCoord S.kCoord * fromCols S.ι S.k = 1 := by
     rw [fromRows_mul_fromCols]
     simp
@@ -209,7 +213,7 @@ theorem mem_zeroTermLattice_iff_forall_star_dotProduct_mem {w : n₀ → 𝔸ᶠ
       simp [dotProduct, Fintype.sum_sum_type]
     rwa [← h_dot, hu, star_mulVec, ← dotProduct_mulVec, ← Pi.single_star, star_one,
       single_one_dotProduct] at h
-  -- Hence `(w, 0) = Xᴴ z` for an integral `z`: it is orthogonal to `k` and lifts `w`.
+  -- Hence `(w, 0) = Xᴴ z` for an integral `z`: it is orthogonal to `k_f` and lifts `w`.
   obtain ⟨z, hz, hXz⟩ := Subring.exists_forall_mem_conjTranspose_mulVec_eq
     (fun x hx ↦ star_mem_integralAdeles_iff.2 hx) hMY hXU hU
   rw [conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mulVec, Sum.elim_eq_iff] at hXz
@@ -221,7 +225,7 @@ theorem mem_zeroTermLattice_iff_forall_star_dotProduct_mem {w : n₀ → 𝔸ᶠ
   exact ⟨S.kCoord *ᵥ z, by rw [h_orth]; exact mem_piIntegralAdeles.2 hz⟩
 
 /-- **Existence of an integral lift.** When `E` contains primitive fourth and seventh roots of
-unity, there are `g ∈ G_f(n₀)` and `c : Matrix p n₀ 𝔸_f` such that `ι g + k c` has integral
+unity, there are `g ∈ G_f(n₀)` and `c : Matrix p n₀ 𝔸_f` such that `ι_f g + k_f c` has integral
 entries. -/
 theorem exists_forall_mem_integralAdeles_finiteSplitting_ι_mul_add_k_mul {ζ₄ ζ₇ : E}
     (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) :

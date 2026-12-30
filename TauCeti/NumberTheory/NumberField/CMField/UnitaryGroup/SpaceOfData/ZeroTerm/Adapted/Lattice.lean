@@ -16,15 +16,16 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVacuum.Torsio
 Let `E` be a CM field, `V` and `V₀` framed hermitian spaces of signs `s` and `s₀`, and
 `D = (k, l, ι)` a rational isotropic splitting of `V` over `V₀` along `p`, with zero-term lattice
 `D.zeroTermLattice` (`TauCeti.IsotropicSplitting.zeroTermLattice`): the `w ∈ 𝔸_f^{n₀}` for which
-`ι w + k b` lies in the standard lattice `Ôⁿ` for some `b ∈ 𝔸_f^p`.
+`ι_f w + k_f b` lies in the standard lattice `Ôⁿ` for some `b ∈ 𝔸_f^p`, where
+`ι_f = D.finiteSplitting.ι` and `k_f = D.finiteSplitting.k` are the finite adelic frames.
 
 For the finite zero term `Z_f` (`TauCeti.WeilData.finZeroTerm`) of a mixed-law family `T`,
 `Z_f(vac)` is fixed by the finite Heisenberg operators of `D.zeroTermLattice`, for every `T`. If
 moreover `T_0 ≠ 0`, the point is adapted to the splitting, and `E` contains primitive fourth and
 seventh roots of unity, then `Z_f(vac)` is a nonzero multiple of the sum of the translates of `vac₀`
 over any finite set of representatives of `D.zeroTermLattice` modulo `Ô^{n₀}`. Finally, for any
-`g ∈ G_f(n₀)` and integral lift `B = ι g + k c`, `Z_f(ϱ_f(y) vac)` is `0` or a root of unity times
-`ϱ_f(g Bᴴ y) Z_f(vac)`.
+`g ∈ G_f(n₀)` and integral lift `B = ι_f g + k_f c`, `Z_f(ϱ_f(y) vac)` is `0` or a root of unity
+times `ϱ_f(g Bᴴ y) Z_f(vac)`.
 
 ## Main results
 
@@ -34,7 +35,7 @@ over any finite set of representatives of `D.zeroTermLattice` modulo `Ô^{n₀}`
   `Z_f(vac)` is a nonzero multiple of the sum over coset representatives of `D.zeroTermLattice`
   modulo `Ô^{n₀}`.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.exists_finZeroTerm_finHeisenbergOp_eq_smul`: `Z_f` on a
-  finite Heisenberg translate of the vacuum, through an integral lift `B = ι g + k c` with
+  finite Heisenberg translate of the vacuum, through an integral lift `B = ι_f g + k_f c` with
   `g ∈ G_f(n₀)`.
 
 ## Provenance
@@ -107,7 +108,7 @@ theorem IsAdapted.exists_finZeroTerm_dataVacuum_eq_sum {ζ₄ ζ₇ : E}
     mul_ne_zero hC_ne hmul_ne, by rw [hC, hsum, mul_smul]⟩
 
 /-- **The finite zero term on a translate of the vacuum.** Let `T` have the mixed law of `D`, let
-`γ ∈ G_f(n₀)` and let `B = ι γ + k c` have integral entries. Then `Z_f(ϱ_f(y) vac)` is `0` or a
+`γ ∈ G_f(n₀)` and let `B = ι_f γ + k_f c` have integral entries. Then `Z_f(ϱ_f(y) vac)` is `0` or a
 root of unity times `ϱ_f(γ (Bᴴ y)) (Z_f(vac))`. -/
 theorem IsMixedLaw.exists_finZeroTerm_finHeisenbergOp_eq_smul (hT : D.IsMixedLaw W T)
     {γ : finiteAdelicUnitaryGroup E n₀} {c : Matrix p n₀ 𝔸ᶠ[E]} {B : Matrix n n₀ 𝔸ᶠ[E]}
@@ -135,7 +136,7 @@ theorem IsMixedLaw.exists_finZeroTerm_finHeisenbergOp_eq_smul (hT : D.IsMixedLaw
   rw [hT.finZeroTerm_finHeisenbergOp_finFrameVector] at hclass
   let x : n₀ → 𝔸ᶠ[E] := γ • (Bᴴ *ᵥ z)
   have hx : x ∈ D.zeroTermLattice := by
-    rw [mem_zeroTermLattice_iff hB hB_int, inv_smul_smul]
+    rw [mem_zeroTermLattice_iff_inv_smul_mem_piIntegralAdeles hB hB_int, inv_smul_smul]
     exact mem_piIntegralAdeles.2 (Matrix.mulVec_apply_mem
       (conjTranspose_apply_mem_integralAdeles hB_int) (mem_piIntegralAdeles.1 hz))
   have hsum : γ • (Bᴴ *ᵥ (D.finFrameVector 1 1 0 w b + z)) = w + x := by

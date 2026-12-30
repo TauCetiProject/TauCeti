@@ -20,6 +20,10 @@ the frames of `D` seen from `g` and scaled by `t`
 (`TauCeti.IsotropicSplitting.finFrameVector`). These are the coordinates in which the slices of
 `ω(g) f` are computed for `g` adapted to `t`; nothing here uses the Weil representation.
 
+We write `ι_f = x_f⁻¹ ι x₀_f` and `k_f = x_f⁻¹ k` for the finite adelic frames
+`D.finiteSplitting.ι` and `D.finiteSplitting.k`, where `x_f` and `x₀_f` are the finite parts of the
+frames of `V` and `V₀`.
+
 ## Main results
 
 * `TauCeti.IsotropicSplitting.projectPlaces_finFrameVector`: projecting a finite frame vector to a
@@ -27,9 +31,9 @@ the frames of `D` seen from `g` and scaled by `t`
 * `TauCeti.IsotropicSplitting.conjTranspose_mulVec_finFrameVector`: the adjoint `Fᴴ` recovers the
   three parts, with those along `l` and `k` exchanged.
 * `TauCeti.IsotropicSplitting.finFrameVector_one_one_zero`: at the point `1`, with `t = 1` and no
-  part along `l`, the finite frame vector is `ι w + k b`.
-* `TauCeti.IsotropicSplitting.conjTranspose_mulVec_finiteSplitting_ι_add_k`: for `B = ι g + k c`
-  with `g` unitary, `Bᴴ (ι w + k b) = g⁻¹ w`.
+  part along `l`, the finite frame vector is `ι_f w + k_f b`.
+* `TauCeti.IsotropicSplitting.conjTranspose_mulVec_finiteSplitting_ι_add_k`: for `B = ι_f g + k_f c`
+  with `g` unitary, `Bᴴ (ι_f w + k_f b) = g⁻¹ w`.
 * `TauCeti.IsotropicSplitting.star_finFrameVector_dotProduct`: the hermitian product in the frame,
   `a* b' + b* a' + w* w'`.
 * `TauCeti.IsotropicSplitting.exists_eq_finFrameVector`: every finite adelic vector is a finite
@@ -111,7 +115,9 @@ theorem finFrameVector_one_one_zero :
     fromCols_mulVec_sumElim, fromCols_mulVec_sumElim, mulVec_zero, zero_add, add_comm]
 
 variable {D} in
-/-- For `B = ι g + k c` with `g ∈ G_f(n₀)`, the adjoint `Bᴴ` sends `ι w + k b` to `g⁻¹ • w`. -/
+/-- Let `ι_f = x_f⁻¹ ι x₀_f` and `k_f = x_f⁻¹ k` be the finite adelic frames `D.finiteSplitting.ι`
+and `D.finiteSplitting.k`. For `B = ι_f g + k_f c` with `g ∈ G_f(n₀)`, the adjoint `Bᴴ` sends
+`ι_f w + k_f b` to `g⁻¹ • w`. -/
 theorem conjTranspose_mulVec_finiteSplitting_ι_add_k
     {g : finiteAdelicUnitaryGroup E n₀} {c : Matrix p n₀ 𝔸ᶠ[E]} {B : Matrix n n₀ 𝔸ᶠ[E]}
     (hB : B = D.finiteSplitting.ι * ((g : GL n₀ 𝔸ᶠ[E]) : Matrix n₀ n₀ 𝔸ᶠ[E]) +
