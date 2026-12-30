@@ -30,8 +30,9 @@ When `L` is orthogonal to its image `J T L` for an inner product on `W`, the tub
 `TauCeti.tubePrimitive` has these properties. The form here needs no compatibility of `J` with a
 metric.
 
-**Proof.** On the Euclidean product `V × V` the one-form `-⟪y, dx⟫` vanishes along the zero section,
-and its exterior derivative is the standard symplectic form, which satisfies `ω₀(v, J₀ v) = ‖v‖²`.
+**Proof.** On the Euclidean product `V × V` the one-form `-⟪y, dx⟫` (`TauCeti.stdPrimitiveL2`)
+vanishes along the zero section, and its exterior derivative is the standard symplectic form, which
+satisfies `ω₀(v, J₀ v) = ‖v‖²`.
 Its pullback `β_e` by the inverse of a flat chart `e` vanishes along `L`, and
 `dβ_e(v, J v) = ‖De⁻¹ v‖²` at the points of `L`. If `χ` is a cutoff function, then
 `d(χ β_e) = χ dβ_e` along `L`, because `β_e` vanishes there. So the sum of the forms `χ β_e` over
@@ -61,20 +62,6 @@ variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   {J : W → W →L[ℝ] W} {L S Ω : Set W} {ℓ : ℕ∞}
 
 /-! ### The primitive in one flat chart -/
-
-variable (V) in
-/-- The covector field `(x, y) ↦ -⟪y, dx⟫` on the Euclidean product, as a linear map. Its exterior
-derivative is the standard symplectic form, and it vanishes along the zero section. This is the
-coordinate formula, linear in the base point, of the normal primitive
-`TauCeti.IsMaximalTotallyReal.normalPrimitive` of the zero section for the product structure. -/
-private noncomputable def stdPrimitive :
-    WithLp 2 (V × V) →L[ℝ] WithLp 2 (V × V) →L[ℝ] ℝ :=
-  -((innerSL ℝ).bilinearComp (WithLp.sndL 2 ℝ V V) (WithLp.fstL 2 ℝ V V))
-
-/-- The coordinate formula for the standard primitive. -/
-private theorem stdPrimitive_apply (a b : WithLp 2 (V × V)) :
-    stdPrimitive V a b = -⟪a.snd, b.fst⟫ := by
-  simp [stdPrimitive]
 
 /-- The value `dB_y(v, J y v)` of the exterior derivative of a field `B` of covectors. -/
 private noncomputable def tamingValue (J : W → W →L[ℝ] W) (B : W → W →L[ℝ] ℝ) (y v : W) : ℝ :=
@@ -108,11 +95,11 @@ private theorem IsTamingField.add {S' : Set W} {B B' : W → W →L[ℝ] ℝ} (h
 
 /-- In a flat chart `e`, cut off by a function `χ`, the pullback of the standard primitive by `e⁻¹`
 satisfies `dB_y(v, J y v) = χ y ‖De⁻¹_y v‖²` at the points `y` of `L`. -/
-private theorem IsTotallyRealFlatChart.tamingValue_smul_stdPrimitive
+private theorem IsTotallyRealFlatChart.tamingValue_smul_stdPrimitiveL2
     {e : OpenPartialHomeomorph (WithLp 2 (V × V)) W} (he : IsTotallyRealFlatChart ℓ J L e)
     (hℓ : 1 ≤ ℓ) {χ : W → ℝ} {y : W} (hχ : DifferentiableAt ℝ χ y) (hy : y ∈ e.target)
     (hyL : y ∈ L) (v : W) :
-    tamingValue J (fun q ↦ χ q • (stdPrimitive V (e.symm q)).comp (fderiv ℝ e.symm q)) y v =
+    tamingValue J (fun q ↦ χ q • (stdPrimitiveL2 V (e.symm q)).comp (fderiv ℝ e.symm q)) y v =
       χ y * ‖fderiv ℝ e.symm y v‖ ^ 2 := by
   have h2 : (2 : WithTop ℕ∞) ≤ ℓ + 1 := by
     rw [← one_add_one_eq_two]
@@ -121,18 +108,16 @@ private theorem IsTotallyRealFlatChart.tamingValue_smul_stdPrimitive
   have hcd : ContDiffAt ℝ 2 e.symm y :=
     (he.contDiffOn_symm.of_le h2).contDiffAt (e.open_target.mem_nhds hy)
   have hsnd : (e.symm y).snd = 0 := (he.mem_iff hy).1 hyL
-  have hzero : stdPrimitive V (e.symm y) = 0 := by
-    ext b
-    simp [stdPrimitive_apply, hsnd]
-  have hstd : HasFDerivAt (fun q ↦ stdPrimitive V (e.symm q))
-      ((stdPrimitive V).comp (fderiv ℝ e.symm y)) y :=
-    (stdPrimitive V).hasFDerivAt.comp y (hcd.differentiableAt two_ne_zero).hasFDerivAt
+  have hzero : stdPrimitiveL2 V (e.symm y) = 0 :=
+    stdPrimitiveL2_eq_zero (mem_zeroSectionL2.2 hsnd)
+  have hstd : HasFDerivAt (fun q ↦ stdPrimitiveL2 V (e.symm q))
+      ((stdPrimitiveL2 V).comp (fderiv ℝ e.symm y)) y :=
+    (stdPrimitiveL2 V).hasFDerivAt.comp y (hcd.differentiableAt two_ne_zero).hasFDerivAt
   have hd := hχ.hasFDerivAt.fun_smul (hstd.clm_comp
     ((hcd.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero).hasFDerivAt)
   rw [tamingValue, hd.fderiv]
   -- The derivative of `e⁻¹` intertwines `J y` with the standard structure.
-  simp [hzero, he.fderiv_symm_apply_apply hy hyL, stdPrimitive_apply, WithLp.prod_norm_sq_eq_of_L2,
-    mul_add]
+  simp [hzero, he.fderiv_symm_apply_apply hy hyL, WithLp.prod_norm_sq_eq_of_L2, mul_add]
   ring
 
 variable [FiniteDimensional ℝ W]
@@ -147,25 +132,24 @@ private theorem IsTotallyRealFlatChart.exists_isTamingField
   have h2 : (1 + 1 : WithTop ℕ∞) ≤ ℓ + 1 := by
     gcongr
     exact_mod_cast hℓ
-  have hstd : ContDiff ℝ 1 (fun x ↦ stdPrimitive V x) := by fun_prop
+  have hstd : ContDiff ℝ 1 (fun x ↦ stdPrimitiveL2 V x) := by fun_prop
   have hs : ContDiffOn ℝ 1 e.symm e.target := he.contDiffOn_symm.of_le (le_self_add.trans h2)
-  have hB : ContDiffOn ℝ 1 (fun q ↦ (stdPrimitive V (e.symm q)).comp (fderiv ℝ e.symm q))
+  have hB : ContDiffOn ℝ 1 (fun q ↦ (stdPrimitiveL2 V (e.symm q)).comp (fderiv ℝ e.symm q))
       e.target :=
-    ContDiffOn.clm_comp (g := fun q ↦ stdPrimitive V (e.symm q))
+    ContDiffOn.clm_comp (g := fun q ↦ stdPrimitiveL2 V (e.symm q))
       (hstd.comp_contDiffOn hs)
       (he.contDiffOn_symm.fderiv_of_isOpen e.open_target h2)
   have hχ0 (y : W) : 0 ≤ χ y := (hχ01 (mem_range_self y)).1
-  set B := fun q ↦ χ q • (stdPrimitive V (e.symm q)).comp (fderiv ℝ e.symm q) with hBdef
+  set B := fun q ↦ χ q • (stdPrimitiveL2 V (e.symm q)).comp (fderiv ℝ e.symm q) with hBdef
   have hval (y : W) (hy : y ∈ e.target) (hyL : y ∈ L) (v : W) :
       tamingValue J B y v = χ y * ‖fderiv ℝ e.symm y v‖ ^ 2 :=
-    he.tamingValue_smul_stdPrimitive hℓ (hχ.differentiable one_ne_zero y) hy hyL v
+    he.tamingValue_smul_stdPrimitiveL2 hℓ (hχ.differentiable one_ne_zero y) hy hyL v
   have hsupp : tsupport B ⊆ tsupport χ := closure_mono fun q hq hq0 ↦ hq (by simp [hBdef, hq0])
   refine ⟨{y | 0 < χ y}, (isOpen_lt continuous_const hχ.continuous).mem_nhds (by simp [hχp]), B,
     hB.contDiff_smul_of_tsupport_subset e.open_target hχ.contDiffOn hχe,
     hχc.mono' (subset_closure.trans hsupp), fun y hy ↦ ?_, fun y hy v ↦ ?_, fun y hy v hv ↦ ?_⟩
   · by_cases hyt : y ∈ e.target
-    · ext b
-      simp [hBdef, stdPrimitive_apply, (he.mem_iff hyt).1 hy]
+    · simp [hBdef, stdPrimitiveL2_eq_zero (mem_zeroSectionL2.2 ((he.mem_iff hyt).1 hy))]
     · simp [hBdef, image_eq_zero_of_notMem_tsupport fun h ↦ hyt (hχe h)]
   · by_cases hyt : y ∈ e.target
     · rw [hval y hyt hy]

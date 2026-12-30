@@ -11,16 +11,14 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Geometry.Manifold.Complex.TotallyReal.FlatChart
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.FDeriv.CircleMap
-import TauCeti.Analysis.Calculus.FDeriv.Inv
 import TauCeti.Analysis.Calculus.FDeriv.Puncture
-import TauCeti.Analysis.Calculus.TangentCone.Basic
-import TauCeti.Analysis.Complex.Conformal.Area
-import TauCeti.Analysis.Complex.UpperHalfPlane.Holomorphic
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Geometry.Manifold.Complex.TotallyReal.TamingPrimitive
 import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Boundary.CurvedDecay
 import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Boundary.EpsilonRegularity
 import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.BoundaryPuncture
 import TauCeti.Geometry.Symplectic.JHolomorphic.RemovableSingularity.CurvedBoundary
+import TauCeti.Geometry.Symplectic.JHolomorphic.RemovableSingularity.HalfPlane
 
 /-!
 # Removal of boundary punctures at a curved totally real boundary
@@ -328,19 +326,13 @@ theorem exists_contDiffOn_update_comp_neg_inv_inter_of_finite_energy_of_flatChar
     exact this (hu.mono hS) (fun z hz ↦ hCR z (hS hz))
       (fun z hz hz0 ↦ huL z (hS ⟨hz0.ge, hz⟩).2 hz0) (huK.mono_left hS)
       (henergy.mono_set hS) one_pos
-  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn (hJ.continuousOn.mono hKΩ)
-  have hDS := mapsTo_neg_inv_inter_ball_diff_singleton R
   -- The inverted map is a finite-energy boundary puncture at `0`.
+  obtain ⟨hv, hCRv, hvL, hvK, hvenergy⟩ :=
+    contDiffOn_comp_neg_inv_and_integrableOn_of_finite_energy (hJ.continuousOn.mono hKΩ) hK
+      (fun x hx ↦ hsq x (hKΩ hx)) hu hCR huL huK henergy
   obtain ⟨q, hq, hlim, r, hr, -, h⟩ :=
     exists_contDiffOn_update_inter_of_finite_energy_of_flatChart hℓ hΩ hJ hK hKΩ hsq hL hchart
-      zero_im (inv_pos.2 hR) hu.comp_neg_inv_inter_ball_diff_singleton
-      (fun w hw ↦ fderivWithin_comp_neg_inv_apply_I_eq hw.2.2
-        ((hu.differentiableOn (by norm_num)).differentiableWithinAt_setOf_im_nonneg_neg_inv hw)
-        (fun _ hz ↦ im_neg_inv_nonneg.2 hz) (uniqueDiffOn_setOfPred_le_im 0 w hw.1)
-        (hCR _ (hDS hw)) (hsq _ (hKΩ (huK (hDS hw)))))
-      (fun w hw hw0 ↦ huL _ (hDS ⟨hw0.ge, hw⟩).2 (by simp [Complex.inv_im, hw0])) (huK.comp hDS)
-      (integrableOn_norm_fderivWithin_comp_neg_inv_apply_one_sq (hu.of_le (by norm_num)) hCR
-        (fun z hz ↦ hM _ (huK hz)) henergy)
+      zero_im (inv_pos.2 hR) hv hCRv hvL hvK hvenergy
   refine ⟨q, hq, ?_, r, hr, h⟩
   rw [← Metric.cobounded_eq_cocompact]
   exact (hlim.comp tendsto_neg_inv_cobounded).congr fun z ↦ by simp
