@@ -17,8 +17,8 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.UnipotentCharts
 public import Mathlib.RingTheory.LocalRing.Basic
 -- Non-public: `TauCeti.commutator_perm_fin_three_eq_alternatingGroup`, in one proof only.
 import TauCeti.GroupTheory.Perm.FinThree.Basic
--- Non-public: the elementary subgroup lies in the commutator subgroup, used only in a proof below.
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
+-- `TauCeti.elementarySubgroup` occurs in a statement below.
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 -- Non-public: `TauCeti.commutatorSet_pow_subset_commutator`, in one proof only.
 import TauCeti.GroupTheory.Commutator.Basic
 
@@ -124,14 +124,17 @@ theorem _root_.Matrix.GeneralLinearGroup.isAbelianization_det [Nonempty ι] {a :
     Group.IsAbelianization (GeneralLinearGroup.det (n := ι) (R := K)) :=
   ⟨GeneralLinearGroup.det_surjective, (GeneralLinearGroup.commutator_eq_ker_det ha₀ ha₁).symm⟩
 
-/-- A homomorphism from `GLₙ(K)` to a torsion-free monoid, such as `ℚ≥0`, is trivial as soon as it
-is trivial on the scalar matrices. -/
-theorem _root_.Matrix.GeneralLinearGroup.monoidHom_eq_one_of_scalar {N : Type*} [Monoid N]
-    [IsMulTorsionFree N] {f : GL ι K →* N}
-    (hf : ∀ c : Kˣ, f (GeneralLinearGroup.scalar ι c) = 1) : f = 1 := by
+/-- Let `R` be a commutative ring over which the transvections generate the matrices of determinant
+one, such as a field or a semilocal ring
+(`TauCeti.elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum`). A homomorphism from `GLₙ(R)` to
+a torsion-free monoid, such as `ℚ≥0`, is trivial as soon as it is trivial on the scalar matrices. -/
+theorem _root_.Matrix.GeneralLinearGroup.monoidHom_eq_one_of_scalar {R : Type*} [CommRing R]
+    (h : elementarySubgroup ι R = GeneralLinearGroup.det.ker) {N : Type*} [Monoid N]
+    [IsMulTorsionFree N] {f : GL ι R →* N}
+    (hf : ∀ c : Rˣ, f (GeneralLinearGroup.scalar ι c) = 1) : f = 1 := by
   -- A transvection `x` is conjugate to `x⁻¹` by an element `d` of order two, so `f x ^ 2 = 1`.
-  have hx {i j : ι} (hij : i ≠ j) (c : K) : f (transvectionUnit hij c) = 1 := by
-    let t : ι → Kˣ := Function.update 1 i (-1)
+  have hx {i j : ι} (hij : i ≠ j) (c : R) : f (transvectionUnit hij c) = 1 := by
+    let t : ι → Rˣ := Function.update 1 i (-1)
     have ht : t * t = 1 := by
       ext k
       by_cases hk : k = i <;> simp [t, hk]
@@ -139,35 +142,29 @@ theorem _root_.Matrix.GeneralLinearGroup.monoidHom_eq_one_of_scalar {N : Type*} 
       rw [sq, ← map_mul, ← map_mul, ht, map_one, map_one]
     have hd' : f (GeneralLinearGroup.diagonal t)⁻¹ = 1 := by
       rwa [← map_inv, inv_eq_of_mul_eq_one_left ht]
-    have h := congrArg f (diagGL_mul_transvectionUnit_mul_inv hij t c)
-    rw [map_mul, map_mul, hd, hd', one_mul, mul_one] at h
+    have hc := congrArg f (diagGL_mul_transvectionUnit_mul_inv hij t c)
+    rw [map_mul, map_mul, hd, hd', one_mul, mul_one] at hc
     have h' : f (transvectionUnit hij c) * f (transvectionUnit hij c) = 1 := by
-      nth_rw 2 [h]
+      nth_rw 2 [hc]
       rw [← map_mul, ← transvectionUnit_add]
       simp [t, hij.symm]
     exact (pow_eq_one_iff_left two_ne_zero).1 ((sq _).trans h')
-  -- Hence `f` is trivial on `SLₙ(K)`, which the transvections generate.
-  have hdet {g : GL ι K} (hg : GeneralLinearGroup.det g = 1) : f g = 1 := by
-    rw [← MonoidHom.mem_ker, ← SpecialLinearGroup.range_toGL_eq_ker_det] at hg
-    obtain ⟨s, rfl⟩ := hg
-    refine DFunLike.congr_fun (MonoidHom.eq_of_eqOn_dense
-      SpecialLinearGroup.closure_range_toSpecialLinearGroup_eq_top_of_field
-        (f := f.comp SpecialLinearGroup.toGL) (g := 1) ?_) s
-    rintro _ ⟨⟨i, j, hij, c⟩, rfl⟩
-    rw [MonoidHom.comp_apply, TransvectionStruct.toSpecialLinearGroup_mk,
-      toGL_transvection_eq_transvectionUnit]
-    exact hx hij c
+  -- Hence `f` is trivial on the matrices of determinant one, which the transvections generate.
+  have hle : elementarySubgroup ι R ≤ f.ker :=
+    elementarySubgroup_le_iff.2 fun _ _ hij c ↦ MonoidHom.mem_ker.2 (hx hij c)
+  have hdet {g : GL ι R} (hg : GeneralLinearGroup.det g = 1) : f g = 1 :=
+    MonoidHom.mem_ker.1 <| hle <| h.ge <| MonoidHom.mem_ker.2 hg
   ext g
   cases isEmpty_or_nonempty ι
   · rw [Subsingleton.elim g 1, map_one, map_one]
   -- `g ^ n` and the scalar matrix `det g` have the same determinant.
   let z := GeneralLinearGroup.scalar ι (GeneralLinearGroup.det g)
-  have h : f (g ^ Fintype.card ι * z⁻¹) = 1 := hdet <| by
+  have hg : f (g ^ Fintype.card ι * z⁻¹) = 1 := hdet <| by
     rw [map_mul, map_pow, map_inv, mul_inv_eq_one]
     ext
     simp [z]
-  rw [map_mul, ← map_inv, hf, mul_one, map_pow] at h
-  exact (pow_eq_one_iff_left Fintype.card_ne_zero).1 h
+  rw [map_mul, ← map_inv, hf, mul_one, map_pow] at hg
+  exact (pow_eq_one_iff_left Fintype.card_ne_zero).1 hg
 
 /-- Over every field, a character of `GL ι K` with values in `Kˣ` is trivial on `SL ι K`: its
 restriction is a homomorphism `SL ι K →* Kˣ`, and every such homomorphism is trivial

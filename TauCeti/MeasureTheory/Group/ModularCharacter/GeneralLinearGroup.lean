@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 public import TauCeti.Topology.Instances.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Commutator
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability.SpecialLinear
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Commutator
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 import TauCeti.MeasureTheory.Group.ModularCharacter
@@ -53,7 +54,8 @@ variable {K : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [Local
 /-- **The general linear group over a locally compact field is unimodular.** -/
 theorem Matrix.GeneralLinearGroup.modularCharacter_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι] :
     (modularCharacter : GL ι K →* ℝ≥0) = 1 :=
-  monoidHom_eq_one_of_scalar fun _ ↦
+  monoidHom_eq_one_of_scalar
+    (TauCeti.elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum ι) fun _ ↦
     TauCeti.modularCharacter_eq_one_of_mem_center (TauCeti.scalar_mem_center _)
 
 namespace TauCeti.UpperUnitriangularGroup

@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
+import Mathlib.Topology.Algebra.Ring.Compact
 import TauCeti.Algebra.Ring.Card
 import TauCeti.Data.Nat.Cast.IsUnit
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -62,10 +63,9 @@ theorem hasCofinalUnitProOrder_generalLinearGroup (hq : IsUnit (Nat.card 𝓀[F]
   refine HasCofinalUnitProOrder.of_equiv (G := GL (Fin n) F) ?_
     (GeneralLinearGroup.reindexContinuousMulEquiv F (Fintype.equivFin m)).symm
   let I := iwahoriOne (Fin n) 𝒪[F]
-  have hI : IsOpen (I : Set (GL (Fin n) 𝒪[F])) :=
-    isOpen_iwahoriOne (by simpa using (isAdic_iff.1 (isAdic_maximalIdeal F)).1 1)
-  have : CompactSpace I :=
-    isCompact_iff_compactSpace.1 (Subgroup.isClosed_of_isOpen _ hI).isCompact
+  have hm := IsLocalRing.isOpen_maximalIdeal 𝒪[F]
+  have hI : IsOpen (I : Set (GL (Fin n) 𝒪[F])) := isOpen_iwahoriOne hm
+  have : CompactSpace I := isCompact_iff_compactSpace.1 (isCompact_iwahoriOne hm)
   have hA : HasUnitProOrder A I := (isProP_iwahoriOne (isAdic_maximalIdeal F) _).hasUnitProOrder <|
     hq.natCast_of_dvd (ringChar_dvd_natCard _)
   -- The group `I` is an open subgroup of `GL_n(F)`.
