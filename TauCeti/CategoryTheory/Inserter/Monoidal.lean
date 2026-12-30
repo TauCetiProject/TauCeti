@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import Mathlib.CategoryTheory.Monoidal.Transport
 public import TauCeti.CategoryTheory.Inserter.Basic
 import TauCeti.CategoryTheory.Monoidal.Functor.StructureMorphism
+public import TauCeti.CategoryTheory.Monoidal.Functor.TensorObjHom
 
 /-!
 # The monoidal structure on an inserter
@@ -27,7 +28,13 @@ is `X ⊗ Y` with the structure morphism
 * `CategoryTheory.Inserter.symmetricCategory`: the inserter is symmetric monoidal, for `F` braided,
   `G` lax braided, with `C` symmetric and `D` braided.
 
+* `CategoryTheory.Inserter.IsoInserter.compositeLax`: for monoidal functors `L` and `R`,
+  the lax monoidal structure on the composite of the forgetful functor with `L`.
+
 ## Main results
+
+* `CategoryTheory.Inserter.τ_isMonoidal`: for monoidal `F` and lax monoidal `G`, the universal
+  comparison is monoidal. For two monoidal functors the same holds on the iso-inserter.
 
 * `CategoryTheory.Inserter.isMonoidalIsIsoHom`: for `F` and `G` monoidal, the objects with
   invertible structure morphism are closed under tensor products and contain the unit.
@@ -53,25 +60,33 @@ section Monoidal
 
 variable {F G : C ⥤ D} [F.OplaxMonoidal] [G.LaxMonoidal]
 
+private theorem tensorObjHom_comm {x x' y y' : Inserter F G} (f : x ⟶ x') (g : y ⟶ y') :
+    F.map (f.hom ⊗ₘ g.hom) ≫ Functor.tensorObjHom F G x'.hom y'.hom =
+      Functor.tensorObjHom F G x.hom y.hom ≫ G.map (f.hom ⊗ₘ g.hom) := by
+  rw [Functor.map_tensorHom_comp_tensorObjHom, f.comm, g.comm,
+    Functor.tensorObjHom_comp_map_tensorHom]
+
 /-- The tensor product, the unit and the structure isomorphisms of an inserter, over those of the
 source category. -/
 @[simps]
 instance monoidalCategoryStruct : MonoidalCategoryStruct (Inserter F G) where
   tensorObj x y :=
     { obj := x.obj ⊗ y.obj
-      hom := δ F x.obj y.obj ≫ (x.hom ⊗ₘ y.hom) ≫ μ G x.obj y.obj }
+      hom := Functor.tensorObjHom F G x.hom y.hom }
   tensorUnit :=
     { obj := 𝟙_ C
       hom := η F ≫ ε G }
-  tensorHom f g := ⟨f.hom ⊗ₘ g.hom, by exact Functor.map_tensorHom_comp_δ_tensorHom_μ f.comm g.comm⟩
+  tensorHom f g := ⟨f.hom ⊗ₘ g.hom, by exact tensorObjHom_comm f g⟩
   whiskerLeft x _ _ f := ⟨x.obj ◁ f.hom, by
-    simpa using Functor.map_tensorHom_comp_δ_tensorHom_μ (comm (𝟙 x)) f.comm⟩
+    simpa using tensorObjHom_comm (𝟙 x) f⟩
   whiskerRight f y := ⟨f.hom ▷ y.obj, by
-    simpa using Functor.map_tensorHom_comp_δ_tensorHom_μ f.comm (comm (𝟙 y))⟩
+    simpa using tensorObjHom_comm f (𝟙 y)⟩
   associator x y z := mkIso (α_ x.obj y.obj z.obj)
-    (by exact Functor.map_associator_hom_comp_δ_tensorHom_μ x.hom y.hom z.hom)
-  leftUnitor x := mkIso (λ_ x.obj) (by exact Functor.map_leftUnitor_hom_comp x.hom)
-  rightUnitor x := mkIso (ρ_ x.obj) (by exact Functor.map_rightUnitor_hom_comp x.hom)
+    (by exact (Functor.tensorObjHom_tensorObjHom_comp_map_associator x.hom y.hom z.hom).symm)
+  leftUnitor x := mkIso (λ_ x.obj)
+    (by exact (Functor.tensorObjHom_η_comp_ε_comp_map_leftUnitor x.hom).symm)
+  rightUnitor x := mkIso (ρ_ x.obj)
+    (by exact (Functor.tensorObjHom_η_comp_ε_right_comp_map_rightUnitor x.hom).symm)
 
 /-- The monoidal structure on the inserter of an oplax monoidal functor `F` and a lax monoidal
 functor `G`. The structure morphism of `x ⊗ y` is
@@ -93,6 +108,16 @@ instance projMonoidal : (proj F G).Monoidal :=
 
 end Monoidal
 
+/-- For monoidal `F` and lax monoidal `G`, the universal comparison preserves unit and tensor. -/
+instance τ_isMonoidal {F G : C ⥤ D} [F.Monoidal] [G.LaxMonoidal] :
+    NatTrans.IsMonoidal (τ F G) where
+  unit := by
+    simp only [comp_ε, proj_ε, Functor.map_id, Category.comp_id, τ_app,
+      monoidalCategoryStruct_tensorUnit_hom, Functor.Monoidal.ε_η_assoc]
+  tensor x y := by
+    simp only [comp_μ, proj_μ, Functor.map_id, Category.comp_id, τ_app, proj_obj,
+      monoidalCategoryStruct_tensorObj_hom, Functor.tensorObjHom_def, Functor.Monoidal.μ_δ_assoc]
+
 section Braided
 
 variable [BraidedCategory C] [BraidedCategory D] {F G : C ⥤ D} [F.Braided] [G.LaxBraided]
@@ -100,7 +125,8 @@ variable [BraidedCategory C] [BraidedCategory D] {F G : C ⥤ D} [F.Braided] [G.
 /-- The braiding on the inserter of a braided functor and a lax braided functor. -/
 instance braidedCategory : BraidedCategory (Inserter F G) :=
   .ofFaithful (proj F G) fun x y ↦ mkIso (β_ x.obj y.obj) (by
-    exact Functor.map_braiding_hom_comp_δ_tensorHom_μ x.hom y.hom)
+    simpa only [monoidalCategoryStruct_tensorObj_hom] using
+      Functor.map_braiding_hom_comp_δ_tensorHom_μ x.hom y.hom)
 
 @[simp] theorem braiding_hom_hom (x y : Inserter F G) :
     (β_ x y).hom.hom = (β_ x.obj y.obj).hom := (rfl)
@@ -136,10 +162,18 @@ namespace IsoInserter
 
 variable {L R : C ⥤ D} [L.Monoidal] [R.Monoidal]
 
+variable (L R) in
+/-- The composite lax monoidal structure on the left projection of the iso-inserter.
+This abbreviation selects the instance before specializing the categories, as needed for
+the generic fiber of a rational difference connection. -/
+abbrev compositeLax : (forget L R ⋙ L).LaxMonoidal := inferInstance
+
 /-- Tensor the structure arrows between the two functors' tensor comparisons. -/
-@[simp] theorem tensorObj_obj_hom (E F : IsoInserter L R) :
+-- The generated simp rule gives tensorObjHom. Use this expanded formula explicitly.
+theorem tensorObj_obj_hom (E F : IsoInserter L R) :
     (E ⊗ F).obj.hom = δ L E.obj.obj F.obj.obj ≫ (E.obj.hom ⊗ₘ F.obj.hom) ≫
-      μ R E.obj.obj F.obj.obj := (rfl)
+      μ R E.obj.obj F.obj.obj :=
+  (monoidalCategoryStruct_tensorObj_hom E.obj F.obj).trans (Functor.tensorObjHom_def _ _)
 
 @[simp] theorem tensorUnit_obj_hom :
     (𝟙_ (IsoInserter L R)).obj.hom = η L ≫ ε R := (rfl)
@@ -153,6 +187,16 @@ theorem forget_μ (E F : IsoInserter L R) :
 
 theorem forget_ε : ε (forget L R) = 𝟙 (𝟙_ C) := by
   simp only [forget, comp_ε, ObjectProperty.ι_ε, Functor.map_id, Category.comp_id, proj_ε]
+
+/-- For monoidal functors the universal isomorphism has monoidal forward map. -/
+instance structureIso_hom_isMonoidal : NatTrans.IsMonoidal (structureIso L R).hom where
+  unit := by
+    simp only [comp_ε, ObjectProperty.ι_ε, proj_ε, Functor.map_id, Category.comp_id,
+      structureIso_hom_app, tensorUnit_obj_hom, Functor.Monoidal.ε_η_assoc]
+  tensor x y := by
+    simp only [comp_μ, ObjectProperty.ι_μ, proj_μ, Functor.map_id, Category.comp_id,
+      Functor.comp_obj, ObjectProperty.ι_obj, proj_obj, structureIso_hom_app, tensorObj_obj_hom,
+      Functor.Monoidal.μ_δ_assoc]
 
 end IsoInserter
 

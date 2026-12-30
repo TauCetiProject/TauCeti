@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Square
 public import TauCeti.RingTheory.Prismatic.FCrystal.OverPrism
 
 /-!
@@ -19,7 +18,7 @@ Let `f : A →+* B` be a morphism of commutative rings intertwining endomorphism
 (`TauCeti.Prismatic.FCrystal.OverPrism.baseChange`), an F-crystal over `(B, ψ)` with coefficients
 in `L'` whose underlying module is `B ⊗_{A,f} M`, for F-crystals as in Bhatt and Scholze,
 *Prismatic F-crystals*, Definition 4.1. Its linearized Frobenius
-(`TauCeti.Prismatic.FCrystal.OverPrism.baseChangeLinearization`) is
+(`RingHom.BaseChangeIdentifiedFiniteProjectiveModules.baseChangeIdentification`) is
 
 `L' ⊗_{B,ψ} (B ⊗_{A,f} M) ≅ L' ⊗_{L,g} (L ⊗_{A,φ} M) ≅ L' ⊗_{L,g} (L ⊗_A M)
   ≅ L' ⊗_B (B ⊗_{A,f} M)`,
@@ -38,7 +37,8 @@ and Fontaine's ring `B = W(C♭)`, base change gives an étale `φ`-module over 
 `φ`-fixed points give the associated Galois representation.
 
 Base change is a functor lifting extension of scalars along the forgetful functors
-(`TauCeti.Prismatic.FCrystal.OverPrism.baseChangeCompForgetIso`) and it preserves effectivity
+(`RingHom.BaseChangeIdentifiedFiniteProjectiveModules.baseChangeCompForgetIso`)
+and it preserves effectivity
 (`TauCeti.Prismatic.FCrystal.OverPrism.IsEffective.baseChange`). There are comparison
 isomorphisms for the identities and for composites, given on underlying modules by the identity
 and composition isomorphisms of extension of scalars.
@@ -47,9 +47,10 @@ and composition isomorphisms of extension of scalars.
 
 * `TauCeti.Prismatic.FCrystal.OverPrism.baseChange f g hf hg`: base change along `f` and `g`, a
   functor `OverPrism φ L ⥤ OverPrism ψ L'`.
-* `TauCeti.Prismatic.FCrystal.OverPrism.baseChangeLinearization`: its linearized Frobenius.
-* `TauCeti.Prismatic.FCrystal.OverPrism.baseChangeCompForgetIso`: base change lifts extension of
-  scalars `ModuleCat.extendScalars f`.
+* `RingHom.BaseChangeIdentifiedFiniteProjectiveModules.baseChangeIdentification`:
+  its linearized Frobenius.
+* `RingHom.BaseChangeIdentifiedFiniteProjectiveModules.baseChangeCompForgetIso`:
+  base change lifts extension of scalars `ModuleCat.extendScalars f`.
 * `TauCeti.Prismatic.FCrystal.OverPrism.baseChangeId` and
   `TauCeti.Prismatic.FCrystal.OverPrism.baseChangeComp`: base change along the identities and
   along a composite.
@@ -93,48 +94,13 @@ include hf hg
 /-- The commutative square of rings `(B → L') ∘ ψ ∘ f = g ∘ (A → L) ∘ φ` around which the source
 `L' ⊗_{B,ψ} (B ⊗_{A,f} M)` of the linearized Frobenius of a base change is compared with
 `L' ⊗_{L,g} (L ⊗_{A,φ} M)`. -/
-private theorem baseChange_comm_frobenius :
+theorem baseChange_comm_frobenius :
     ((algebraMap B L').comp ψ).comp f = g.comp ((algebraMap A L).comp φ) := by
   rw [RingHom.comp_assoc, ← hf, ← RingHom.comp_assoc, hg, RingHom.comp_assoc]
 
-/-- The linearized Frobenius of the base change of an F-crystal along `f` and `g`:
-`L' ⊗_{B,ψ} (B ⊗_{A,f} M) ≅ L' ⊗_{L,g} (L ⊗_{A,φ} M) ≅ L' ⊗_{L,g} (L ⊗_A M)
-  ≅ L' ⊗_B (B ⊗_{A,f} M)`,
-the middle isomorphism being the extension of scalars along `g` of the linearized Frobenius of
-`M`. -/
-def baseChangeLinearization (M : OverPrism φ L) :
-    (ModuleCat.extendScalars ((algebraMap B L').comp ψ)).obj
-        ((ModuleCat.extendScalars f).obj M.carrier) ≅
-      (ModuleCat.extendScalars (algebraMap B L')).obj ((ModuleCat.extendScalars f).obj M.carrier) :=
-  (ModuleCat.extendScalarsSquareIso f ((algebraMap B L').comp ψ) ((algebraMap A L).comp φ) g
-      (baseChange_comm_frobenius f g hf hg)).app M.carrier ≪≫
-    (ModuleCat.extendScalars g).mapIso M.identification ≪≫
-      ((ModuleCat.extendScalarsSquareIso f (algebraMap B L') (algebraMap A L) g hg).app
-        M.carrier).symm
-
-/-- The linearized Frobenius of a base change is natural: the extension of scalars of a morphism
-of F-crystals intertwines the linearized Frobenii of the base changes. -/
-@[reassoc]
-theorem baseChangeLinearization_hom_naturality {M N : OverPrism φ L} (α : M ⟶ N) :
-    (ModuleCat.extendScalars ((algebraMap B L').comp ψ)).map
-        ((ModuleCat.extendScalars f).map α.hom.hom) ≫ (baseChangeLinearization f g hf hg N).hom =
-      (baseChangeLinearization f g hf hg M).hom ≫
-        (ModuleCat.extendScalars (algebraMap B L')).map
-          ((ModuleCat.extendScalars f).map α.hom.hom) := by
-  -- Each of the three isomorphisms making up the linearization is natural.
-  have n₁ := (ModuleCat.extendScalarsSquareIso f ((algebraMap B L').comp ψ)
-    ((algebraMap A L).comp φ) g (baseChange_comm_frobenius f g hf hg)).hom.naturality α.hom.hom
-  have n₂ := (ModuleCat.extendScalarsSquareIso f (algebraMap B L') (algebraMap A L) g
-    hg).inv.naturality α.hom.hom
-  simp only [Functor.comp_map, Functor.comp_obj] at n₁ n₂
-  simp only [baseChangeLinearization, Iso.trans_hom, Iso.app_hom, Functor.mapIso_hom,
-    Iso.symm_hom, Iso.app_inv, Category.assoc]
-  rw [reassoc_of% n₁, ← Functor.map_comp_assoc,
-    RingHom.BaseChangeIdentifiedFiniteProjectiveModules.comm α, Functor.map_comp_assoc, n₂]
-
 /-- The linearized Frobenius of a base change sends `1 ⊗ (1 ⊗ m)` to `g_*(F m)`. -/
-theorem baseChangeLinearization_hom_one_tmul (M : OverPrism φ L) (m : M.carrier) :
-    (baseChangeLinearization f g hf hg M).hom
+theorem baseChangeIdentification_hom_one_tmul (M : OverPrism φ L) (m : M.carrier) :
+    (baseChangeIdentification f g (baseChange_comm_frobenius f g hf hg) hg M).hom
         (TensorProduct.tmul B
           (M := (ModuleCat.restrictScalars ((algebraMap B L').comp ψ)).obj (ModuleCat.of L' L'))
           (N := (ModuleCat.extendScalars f).obj M.carrier) (1 : L') ((1 : B) ⊗ₜ[A,f] m)) =
@@ -142,6 +108,7 @@ theorem baseChangeLinearization_hom_one_tmul (M : OverPrism φ L) (m : M.carrier
         M.carrier ((1 : L') ⊗ₜ[L,g] M.frobenius m) := by
   -- The square comparison sends `1 ⊗ (1 ⊗ m)` to `1 ⊗ (1 ⊗ m)`, and the extension of scalars of
   -- the linearization sends that to `1 ⊗ F m`.
+  rw [baseChangeIdentification_hom]
   have h₁ := ModuleCat.extendScalarsSquareIso_hom_app_tmul f ((algebraMap B L').comp ψ)
     ((algebraMap A L).comp φ) g (baseChange_comm_frobenius f g hf hg) M.carrier 1 m
   refine congrArg ((ModuleCat.extendScalarsSquareIso f (algebraMap B L') (algebraMap A L) g
@@ -153,38 +120,34 @@ theorem baseChangeLinearization_hom_one_tmul (M : OverPrism φ L) (m : M.carrier
 /-- **Base change of F-crystals** along a morphism `f : A →+* B` with `f ∘ φ = ψ ∘ f` and a
 morphism of coefficient algebras `g : L →+* L'` over `f`: the extension of scalars
 `B ⊗_{A,f} M`, with linearized Frobenius
-`TauCeti.Prismatic.FCrystal.OverPrism.baseChangeLinearization` and Frobenius
+`RingHom.BaseChangeIdentifiedFiniteProjectiveModules.baseChangeIdentification` and Frobenius
 `b ⊗ m ↦ ψ b • g_*(F m)`. -/
-@[expose] def baseChange : OverPrism φ L ⥤ OverPrism ψ L' where
-  obj M := RingHom.BaseChangeIdentifiedFiniteProjectiveModules.of
-    ((ModuleCat.extendScalars f).obj M.carrier) (baseChangeLinearization f g hf hg M)
-  map {M N} α := homMk ((ModuleCat.extendScalars f).map α.hom.hom) <| by
-    rw [RingHom.BaseChangeIdentifiedFiniteProjectiveModules.identification_of,
-      RingHom.BaseChangeIdentifiedFiniteProjectiveModules.identification_of]
-    exact baseChangeLinearization_hom_naturality f g hf hg α
-  -- `homMk` is not exposed, so its module map is read off with `homMk_hom_hom`.
-  map_id M := hom_ext ((homMk_hom_hom _ _).trans ((ModuleCat.extendScalars f).map_id M.carrier))
-  map_comp α β := hom_ext <| by
-    refine (homMk_hom_hom _ _).trans (((ModuleCat.extendScalars f).map_comp _ _).trans ?_)
-    exact Eq.symm (congrArg₂ (· ≫ ·) (homMk_hom_hom _ _) (homMk_hom_hom _ _))
+@[expose] def baseChange : OverPrism φ L ⥤ OverPrism ψ L' :=
+  RingHom.BaseChangeIdentifiedFiniteProjectiveModules.baseChange f g
+    (baseChange_comm_frobenius f g hf hg) hg
 
 /-- The underlying module of the base change is the extension of scalars `B ⊗_{A,f} M`. -/
 @[simp]
 theorem baseChange_obj_carrier (M : OverPrism φ L) :
-    ((baseChange f g hf hg).obj M).carrier = (ModuleCat.extendScalars f).obj M.carrier := (rfl)
+    ((baseChange f g hf hg).obj M).carrier = (ModuleCat.extendScalars f).obj M.carrier :=
+  RingHom.BaseChangeIdentifiedFiniteProjectiveModules.baseChange_obj_obj_obj f g
+    (baseChange_comm_frobenius f g hf hg) hg M
 
 /-- The base change of a morphism is the extension of scalars of its underlying module map. -/
 @[simp]
 theorem baseChange_map_hom_hom {M N : OverPrism φ L} (α : M ⟶ N) :
     ((baseChange f g hf hg).map α).hom.hom = (ModuleCat.extendScalars f).map α.hom.hom :=
-  homMk_hom_hom _ _
+  RingHom.BaseChangeIdentifiedFiniteProjectiveModules.baseChange_map_hom_hom f g
+    (baseChange_comm_frobenius f g hf hg) hg α
 
 /-- The linearized Frobenius of the base change is
-`TauCeti.Prismatic.FCrystal.OverPrism.baseChangeLinearization`. -/
+`RingHom.BaseChangeIdentifiedFiniteProjectiveModules.baseChangeIdentification`. -/
 @[simp]
 theorem baseChange_obj_identification (M : OverPrism φ L) :
-    ((baseChange f g hf hg).obj M).identification = baseChangeLinearization f g hf hg M :=
-  RingHom.BaseChangeIdentifiedFiniteProjectiveModules.identification_of _ _
+    ((baseChange f g hf hg).obj M).identification =
+      baseChangeIdentification f g (baseChange_comm_frobenius f g hf hg) hg M :=
+  RingHom.BaseChangeIdentifiedFiniteProjectiveModules.baseChange_obj_identification f g
+    (baseChange_comm_frobenius f g hf hg) hg M
 
 /-- The Frobenius of the base change sends `1 ⊗ m` to `g_*(F m)`. -/
 theorem baseChange_frobenius_one_tmul (M : OverPrism φ L) (m : M.carrier) :
@@ -194,7 +157,7 @@ theorem baseChange_frobenius_one_tmul (M : OverPrism φ L) (m : M.carrier) :
   refine (frobenius_apply ((baseChange f g hf hg).obj M) _).trans ?_
   refine (DFunLike.congr_fun (congrArg (fun e ↦ ConcreteCategory.hom e.hom)
     (baseChange_obj_identification f g hf hg M)) _).trans ?_
-  exact baseChangeLinearization_hom_one_tmul f g hf hg M m
+  exact baseChangeIdentification_hom_one_tmul f g hf hg M m
 
 /-- The Frobenius of the base change sends `b ⊗ m` to `ψ b • g_*(F m)`. -/
 @[simp]
@@ -258,25 +221,6 @@ theorem IsEffective.baseChange {M : OverPrism φ L} (hM : M.IsEffective) :
       (M := (ModuleCat.restrictScalars (algebraMap B L')).obj (ModuleCat.of L' L'))
       (N := (ModuleCat.extendScalars f).obj M.carrier) (1 : L') x' y').trans
       ((congrArg₂ (· + ·) hx' hy').trans (map_add _ _ _).symm)⟩
-
-/-- Base change lifts extension of scalars along the forgetful functors. -/
-def baseChangeCompForgetIso :
-    baseChange f g hf hg ⋙ forget ((algebraMap B L').comp ψ) (algebraMap B L') ≅
-      forget ((algebraMap A L).comp φ) (algebraMap A L) ⋙ ModuleCat.extendScalars f :=
-  NatIso.ofComponents (fun M ↦ Iso.refl ((ModuleCat.extendScalars f).obj M.carrier))
-    fun _ ↦ (Category.comp_id _).trans ((homMk_hom_hom _ _).trans (Category.id_comp _).symm)
-
-/-- The components of `baseChangeCompForgetIso` are identities. -/
-@[simp]
-theorem baseChangeCompForgetIso_hom_app (M : OverPrism φ L) :
-    (baseChangeCompForgetIso f g hf hg).hom.app M =
-      𝟙 ((ModuleCat.extendScalars f).obj M.carrier) := (rfl)
-
-/-- The inverse components of `baseChangeCompForgetIso` are identities. -/
-@[simp]
-theorem baseChangeCompForgetIso_inv_app (M : OverPrism φ L) :
-    (baseChangeCompForgetIso f g hf hg).inv.app M =
-      𝟙 ((ModuleCat.extendScalars f).obj M.carrier) := (rfl)
 
 omit hf hg
 

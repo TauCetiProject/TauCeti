@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Square
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Monoidal
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 public import TauCeti.CategoryTheory.Inserter.Monoidal
@@ -35,6 +36,10 @@ circle followed by the Frobenius.
 * `RingHom.BaseChangeIdentifiedFiniteProjectiveModules.homMk` and
   `RingHom.BaseChangeIdentifiedFiniteProjectiveModules.isoMk`: morphisms and isomorphisms from
   compatible module maps.
+
+* `RingHom.BaseChangeIdentifiedFiniteProjectiveModules.baseChange`: extension along two
+  commuting squares, with the transported isomorphism `baseChangeIdentification` and the
+  comparison `baseChangeCompForgetIso` with extension of scalars on underlying modules.
 
 ## Main results
 
@@ -147,7 +152,8 @@ comparison of scalar extension with tensor products. -/
       (Functor.Monoidal.μIso (ModuleCat.extendScalars a) M.obj.obj N.obj.obj).symm ≪≫
         (M.identification ⊗ᵢ N.identification) ≪≫
           Functor.Monoidal.μIso (ModuleCat.extendScalars b) M.obj.obj N.obj.obj :=
-  Iso.ext (Inserter.monoidalCategoryStruct_tensorObj_hom M.obj N.obj)
+  Iso.ext ((Inserter.monoidalCategoryStruct_tensorObj_hom M.obj N.obj).trans
+    (Functor.tensorObjHom_def _ _))
 
 /-- The isomorphism of the unit is the comparison of the two base changes of `A` with `B`. -/
 @[simp] theorem identification_tensorUnit :
@@ -224,19 +230,45 @@ instance : (forget a b).Braided :=
 @[simp] theorem braiding_inv_hom_hom (M N : BaseChangeIdentifiedFiniteProjectiveModules a b) :
     (β_ M N).inv.hom.hom = (β_ M.obj.obj N.obj.obj).inv := (rfl)
 
+open Functor.LaxMonoidal Functor.OplaxMonoidal
+
 /-- The unit map of the forgetful functor is the identity. -/
-@[simp] theorem forget_ε : Functor.LaxMonoidal.ε (forget a b) = 𝟙 (𝟙_ (ModuleCat A)) := (rfl)
+@[simp] theorem forget_ε : Functor.LaxMonoidal.ε (forget a b) = 𝟙 (𝟙_ (ModuleCat A)) := by
+  refine (comp_ε (baseChangeIdentifiedFiniteProjectiveModules a b).ι
+    (Inserter.proj (ModuleCat.extendScalars a) (ModuleCat.extendScalars b))).trans ?_
+  simp only [ObjectProperty.ι_ε, Inserter.proj_ε]
+  -- The inclusion and projection preserve the unit and tensor objects definitionally.
+  erw [(Inserter.proj (ModuleCat.extendScalars a) (ModuleCat.extendScalars b)).map_id,
+    Category.comp_id]
 
 /-- The inverse unit map of the forgetful functor is the identity. -/
-@[simp] theorem forget_η : Functor.OplaxMonoidal.η (forget a b) = 𝟙 (𝟙_ (ModuleCat A)) := (rfl)
+@[simp] theorem forget_η : Functor.OplaxMonoidal.η (forget a b) = 𝟙 (𝟙_ (ModuleCat A)) := by
+  refine (comp_η (baseChangeIdentifiedFiniteProjectiveModules a b).ι
+    (Inserter.proj (ModuleCat.extendScalars a) (ModuleCat.extendScalars b))).trans ?_
+  simp only [ObjectProperty.ι_η, Inserter.proj_η]
+  -- The inclusion and projection preserve the unit and tensor objects definitionally.
+  erw [(Inserter.proj (ModuleCat.extendScalars a) (ModuleCat.extendScalars b)).map_id,
+    Category.id_comp]
 
 /-- The tensor map of the forgetful functor is the identity. -/
 @[simp] theorem forget_μ (M N : BaseChangeIdentifiedFiniteProjectiveModules a b) :
-    Functor.LaxMonoidal.μ (forget a b) M N = 𝟙 (M.obj.obj ⊗ N.obj.obj) := (rfl)
+    Functor.LaxMonoidal.μ (forget a b) M N = 𝟙 (M.obj.obj ⊗ N.obj.obj) := by
+  refine (comp_μ (baseChangeIdentifiedFiniteProjectiveModules a b).ι
+    (Inserter.proj (ModuleCat.extendScalars a) (ModuleCat.extendScalars b)) M N).trans ?_
+  simp only [ObjectProperty.ι_μ, Inserter.proj_μ, ObjectProperty.ι_obj]
+  -- The inclusion and projection preserve the unit and tensor objects definitionally.
+  erw [(Inserter.proj (ModuleCat.extendScalars a) (ModuleCat.extendScalars b)).map_id,
+    Category.comp_id]
 
 /-- The inverse tensor map of the forgetful functor is the identity. -/
 @[simp] theorem forget_δ (M N : BaseChangeIdentifiedFiniteProjectiveModules a b) :
-    Functor.OplaxMonoidal.δ (forget a b) M N = 𝟙 (M.obj.obj ⊗ N.obj.obj) := (rfl)
+    Functor.OplaxMonoidal.δ (forget a b) M N = 𝟙 (M.obj.obj ⊗ N.obj.obj) := by
+  refine (comp_δ (baseChangeIdentifiedFiniteProjectiveModules a b).ι
+    (Inserter.proj (ModuleCat.extendScalars a) (ModuleCat.extendScalars b)) M N).trans ?_
+  simp only [ObjectProperty.ι_δ, Inserter.proj_δ, ObjectProperty.ι_obj]
+  -- The inclusion and projection preserve the unit and tensor objects definitionally.
+  erw [(Inserter.proj (ModuleCat.extendScalars a) (ModuleCat.extendScalars b)).map_id,
+    Category.id_comp]
 
 instance : (forget a b).Faithful :=
   inferInstanceAs (ObjectProperty.ι _ ⋙ Inserter.proj _ _).Faithful
@@ -244,6 +276,114 @@ instance : (forget a b).Faithful :=
 /-- A morphism of pairs is an isomorphism when its underlying module map is. -/
 instance : (forget a b).ReflectsIsomorphisms :=
   inferInstanceAs (ObjectProperty.ι _ ⋙ Inserter.proj _ _).ReflectsIsomorphisms
+
+section BaseChange
+
+variable {L L' : Type u} [CommRing L] [CommRing L']
+  {a₁ b₁ : A →+* L} {a₂ b₂ : B →+* L'} (f : A →+* B) (g : L →+* L')
+  (ha : a₂.comp f = g.comp a₁) (hb : b₂.comp f = g.comp b₁)
+
+/-- Transport the identification along the two commutative squares with sides `f` and `g`. -/
+def baseChangeIdentification (M : BaseChangeIdentifiedFiniteProjectiveModules a₁ b₁) :
+    (ModuleCat.extendScalars a₂).obj ((ModuleCat.extendScalars f).obj M.obj.obj) ≅
+      (ModuleCat.extendScalars b₂).obj ((ModuleCat.extendScalars f).obj M.obj.obj) :=
+  (ModuleCat.extendScalarsSquareIso f a₂ a₁ g ha).app M.obj.obj ≪≫
+    (ModuleCat.extendScalars g).mapIso M.identification ≪≫
+      ((ModuleCat.extendScalarsSquareIso f b₂ b₁ g hb).app M.obj.obj).symm
+
+/-- The forward map uses the first square and then the inverse of the second. -/
+theorem baseChangeIdentification_hom (M : BaseChangeIdentifiedFiniteProjectiveModules a₁ b₁) :
+    (baseChangeIdentification f g ha hb M).hom =
+      (ModuleCat.extendScalarsSquareIso f a₂ a₁ g ha).hom.app M.obj.obj ≫
+        (ModuleCat.extendScalars g).map M.identification.hom ≫
+          (ModuleCat.extendScalarsSquareIso f b₂ b₁ g hb).inv.app M.obj.obj := by
+  simp only [baseChangeIdentification, Iso.trans_hom, Iso.app_hom, Functor.mapIso_hom,
+    Iso.symm_hom, Iso.app_inv]
+
+/-- The inverse map uses the second square and then the inverse of the first. -/
+theorem baseChangeIdentification_inv (M : BaseChangeIdentifiedFiniteProjectiveModules a₁ b₁) :
+    (baseChangeIdentification f g ha hb M).inv =
+      (ModuleCat.extendScalarsSquareIso f b₂ b₁ g hb).hom.app M.obj.obj ≫
+        (ModuleCat.extendScalars g).map M.identification.inv ≫
+          (ModuleCat.extendScalarsSquareIso f a₂ a₁ g ha).inv.app M.obj.obj := by
+  simp only [baseChangeIdentification, Iso.trans_inv, Iso.app_inv, Functor.mapIso_inv,
+    Iso.symm_inv, Iso.app_hom, Category.assoc]
+
+/-- Extension of scalars on morphisms intertwines the transported identifications. -/
+@[reassoc]
+theorem baseChangeIdentification_hom_naturality
+    {M N : BaseChangeIdentifiedFiniteProjectiveModules a₁ b₁} (α : M ⟶ N) :
+    (ModuleCat.extendScalars a₂).map
+        ((ModuleCat.extendScalars f).map α.hom.hom) ≫ (baseChangeIdentification f g ha hb N).hom =
+      (baseChangeIdentification f g ha hb M).hom ≫
+        (ModuleCat.extendScalars b₂).map
+          ((ModuleCat.extendScalars f).map α.hom.hom) := by
+  -- Each of the three isomorphisms making up the identification is natural.
+  have n₁ := (ModuleCat.extendScalarsSquareIso f a₂ a₁ g ha).hom.naturality α.hom.hom
+  have n₂ := (ModuleCat.extendScalarsSquareIso f b₂ b₁ g hb).inv.naturality α.hom.hom
+  simp only [Functor.comp_map, Functor.comp_obj] at n₁ n₂
+  simp only [baseChangeIdentification_hom, Category.assoc]
+  rw [reassoc_of% n₁, ← Functor.map_comp_assoc,
+    comm α, Functor.map_comp_assoc, n₂]
+
+/-- Base change of identified finite projective modules along two commutative squares.
+The body is exposed for the dependent types of the projection formulas. -/
+@[expose] def baseChange :
+    BaseChangeIdentifiedFiniteProjectiveModules a₁ b₁ ⥤
+      BaseChangeIdentifiedFiniteProjectiveModules a₂ b₂ where
+  obj M := of
+    ((ModuleCat.extendScalars f).obj M.obj.obj) (baseChangeIdentification f g ha hb M)
+  map {M N} α := homMk ((ModuleCat.extendScalars f).map α.hom.hom) <| by
+    rw [identification_of, identification_of]
+    exact baseChangeIdentification_hom_naturality f g ha hb α
+  -- `homMk` is not exposed, so its module map is read off with `homMk_hom_hom`.
+  map_id M := hom_ext ((homMk_hom_hom _ _).trans ((ModuleCat.extendScalars f).map_id M.obj.obj))
+  map_comp α β := hom_ext <| by
+    refine (homMk_hom_hom _ _).trans (((ModuleCat.extendScalars f).map_comp _ _).trans ?_)
+    exact Eq.symm (congrArg₂ (· ≫ ·) (homMk_hom_hom _ _) (homMk_hom_hom _ _))
+
+/-- The underlying module is the extension of scalars along `f`. -/
+@[simp] theorem baseChange_obj_obj_obj (M : BaseChangeIdentifiedFiniteProjectiveModules a₁ b₁) :
+    ((baseChange f g ha hb).obj M).obj.obj = (ModuleCat.extendScalars f).obj M.obj.obj :=
+  of_obj_obj _ _
+
+/-- On underlying maps, base change extends scalars along `f`. -/
+@[simp] theorem baseChange_map_hom_hom {M N : BaseChangeIdentifiedFiniteProjectiveModules a₁ b₁}
+    (α : M ⟶ N) :
+    ((baseChange f g ha hb).map α).hom.hom = (ModuleCat.extendScalars f).map α.hom.hom := by
+  -- The target pair is definitionally the pair constructed by `of`.
+  dsimp only [baseChange]
+  erw [homMk_hom_hom]
+
+/-- The identification of the new pair is the transport along both squares. -/
+@[simp] theorem baseChange_obj_identification
+    (M : BaseChangeIdentifiedFiniteProjectiveModules a₁ b₁) :
+    ((baseChange f g ha hb).obj M).identification = baseChangeIdentification f g ha hb M :=
+  identification_of _ _
+
+/-- Base change lifts extension of scalars along the forgetful functors. -/
+def baseChangeCompForgetIso :
+    baseChange f g ha hb ⋙ forget a₂ b₂ ≅
+      forget a₁ b₁ ⋙ ModuleCat.extendScalars f :=
+  NatIso.ofComponents (fun M ↦ Iso.refl ((ModuleCat.extendScalars f).obj M.obj.obj))
+    fun α ↦ (Category.comp_id _).trans
+      ((baseChange_map_hom_hom f g ha hb α).trans (Category.id_comp _).symm)
+
+/-- The components of `baseChangeCompForgetIso` are identities. -/
+@[simp]
+theorem baseChangeCompForgetIso_hom_app
+    (M : BaseChangeIdentifiedFiniteProjectiveModules a₁ b₁) :
+    (baseChangeCompForgetIso f g ha hb).hom.app M =
+      𝟙 ((ModuleCat.extendScalars f).obj M.obj.obj) := (rfl)
+
+/-- The inverse components of `baseChangeCompForgetIso` are identities. -/
+@[simp]
+theorem baseChangeCompForgetIso_inv_app
+    (M : BaseChangeIdentifiedFiniteProjectiveModules a₁ b₁) :
+    (baseChangeCompForgetIso f g ha hb).inv.app M =
+      𝟙 ((ModuleCat.extendScalars f).obj M.obj.obj) := (rfl)
+
+end BaseChange
 
 end
 
