@@ -17,7 +17,6 @@ import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Manifold
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.ScalarOneForm
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.UnitFrame
 import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.FrameCoord
 import TauCeti.Geometry.Manifold.VectorBundle.UnitSection
 
 /-!
@@ -136,6 +135,11 @@ namespace IsCanonicalLineInclusion
 theorem inner_apply_apply (hν : IsCanonicalLineInclusion o ρ cov covL J P JL κ ν) (x : M)
     (a b : L x) : ⟪ν x a, ν x b⟫_ℝ = ⟪a, b⟫_ℝ :=
   LinearIsometry.inner_map_map (⟨(ν x).toLinearMap, hν.norm_apply x⟩ : L x →ₗᵢ[ℝ] V x) a b
+
+/-- The inclusion of the line is injective, since it is isometric. -/
+theorem injective (hν : IsCanonicalLineInclusion o ρ cov covL J P JL κ ν) (x : M) :
+    Function.Injective (ν x) :=
+  (⟨(ν x).toLinearMap, hν.norm_apply x⟩ : L x →ₗᵢ[ℝ] V x).injective
 
 /-- **The covariant derivative on the line is the projected one**: for a real one-form `θ`,
 `ν ((∇^L + θ ⊗ J_L)_v α) = P ((∇ + θ ⊗ J)_v (ν α))`. -/
@@ -298,8 +302,8 @@ variable [IsContMDiffRiemannianBundle I ∞ F V] [IsContMDiffRiemannianBundle I 
 include hQ hρ h₂ hΩ hκJ hPκ hν in
 /-- **A smooth positive spinor defines a smooth section of the line.** If `ν` includes the
 Hermitian line `L` as the canonical line, then for every smooth spinor `χ` with values in the
-positive spinors there is a smooth section `α` of `L` with `ν α = P χ`. It is unique, since `ν` is
-isometric. -/
+positive spinors there is a smooth section `α` of `L` with `ν α = P χ`. It is unique, by
+`TauCeti.SeibergWitten.IsCanonicalLineInclusion.injective`. -/
 theorem IsCanonicalLineInclusion.exists_contMDiff_apply_eq (hL : covL.IsHermitianLine JL)
     {χ : Π y : M, V y} (hχ : CMDiff ∞ (T% χ))
     (hχP : ∀ y, κ y (χ y) ∈ positiveHalfSpinors o ρ) :
@@ -326,10 +330,8 @@ theorem IsCanonicalLineInclusion.exists_contMDiff_apply_eq (hL : covL.IsHermitia
       ((((hν.contMDiff x).clm_bundle_apply hJe).inner_bundle (hχ x)).smul_section hJe)
   refine hg.congr_of_eventuallyEq ?_
   filter_upwards [hN.mem_nhds hxN] with y hy
-  have hinj : Function.Injective (ν y) := fun a b hab ↦ by
-    rw [← sub_eq_zero, ← norm_eq_zero, ← hν.norm_apply y, map_sub, hab, sub_self, norm_zero]
-  rw [hinj ((hα y).trans (proj_apply_eq_apply_inner_smul_add_inner_smul hQ hρ h₂ hkl hΩ hκJ hPκ
-    hν (he₁ y hy) (hχP y)))]
+  rw [hν.injective y ((hα y).trans (proj_apply_eq_apply_inner_smul_add_inner_smul hQ hρ h₂ hkl hΩ
+    hκJ hPκ hν (he₁ y hy) (hχP y)))]
   rfl
 
 end Section
