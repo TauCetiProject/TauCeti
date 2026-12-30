@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
-public import TauCeti.Geometry.Manifold.Morse.Hessian
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Sobolev.Path.TrajectorySection
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Topology
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
@@ -72,13 +72,14 @@ integral curve of `X` between nondegenerate critical points `x` and `y`, with gr
 `U` be a neighbourhood of a point `β s₀` which is not a critical point of `f`, and `𝒲` a
 neighbourhood of `g` in the `C^∞` topology.
 
-There are finitely many smooth compactly supported fields `Y i` with support in `U` such that, for
-small `l`, the field `X + ∑ i, l i • Y i` is the negative gradient of `f` for a metric in `𝒲` equal
-to `g` outside `U`, and such that the trajectory section of these fields, as a map of the path, read
-in the chart of the tube, and of the parameters `l`, has a surjective strict derivative at `β` and
-`l = 0`. The derivative sends `(ξ, l)` to `D ξ - ∑ i, l i • c i`, for the linearized operator `D`
-of the metric `g` and the classes `c i` of the paths `s ↦ Y i (β s)`, in the coordinates of the
-tube. -/
+There are finitely many smooth compactly supported fields `Y i`, with support in `U` and away
+from the critical points of `f`, such that, for small `l`, the field `X + ∑ i, l i • Y i` is the
+negative gradient of `f` for a metric in `𝒲` equal to `g` outside `U`, and such that the
+trajectory section of these fields, as a map of the path, read in the chart of the tube, and of
+the parameters `l`, has a surjective strict derivative at `β` and `l = 0`. In particular the
+`Y i` vanish at `x` and `y`. The derivative sends `(ξ, l)` to `D ξ - ∑ i, l i • c i`, for the
+linearized operator `D` of the metric `g` and the classes `c i` of the paths `s ↦ Y i (β s)`, in
+the coordinates of the tube. -/
 theorem exists_metricVariation_hasStrictFDerivAt_trajectorySection_surjective
     (h : IsPathTube J x y Θ)
     {g : ContMDiffRiemannianMetric J ∞ E (fun n : N ↦ TangentSpace J n)} {f : N → ℝ}
@@ -93,6 +94,7 @@ theorem exists_metricVariation_hasStrictFDerivAt_trajectorySection_surjective
     ∃ (k : ℕ) (Y : Fin k → Cₛ^∞⟮J; E, (TangentSpace J : N → Type _)⟯)
       (c : Fin k → Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))),
       (∀ i, IsCompact (Y i).tsupport ∧ (Y i).tsupport ⊆ U ∧
+        Disjoint (Y i).tsupport (criticalPoints J f) ∧
         c i =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦
           pathTubeTangentCoord J Θ s (β s) (Y i (β s))) ∧
       (∀ᶠ l : Fin k → ℝ in 𝓝 0, ∃ g' ∈ 𝒲, (∀ n ∉ U, g'.inner n = g.inner n) ∧
@@ -129,8 +131,8 @@ theorem exists_metricVariation_hasStrictFDerivAt_trajectorySection_surjective
         (hgrad.mdifferentiable (by simp) x))
       (hy.hasLyapunovForm_neg_mgradient
         (hgrad.mdifferentiable (by simp) y))
-  refine ⟨k, Y, c, fun i ↦ ⟨(hY i).1, (hY i).2.1.trans inter_subset_left, (hY i).2.2.2.2⟩, ?_,
-    hd, hsurj⟩
+  refine ⟨k, Y, c, fun i ↦ ⟨(hY i).1, (hY i).2.1.trans inter_subset_left,
+    disjoint_left.2 fun n hn ↦ ((hY i).2.1 hn).2, (hY i).2.2.2.2⟩, ?_, hd, hsurj⟩
   -- The perturbed fields are negative gradients for nearby metrics.
   have hKU : ⋃ i, (Y i).tsupport ⊆ U ∩ (criticalPoints J f)ᶜ := iUnion_subset fun i ↦ (hY i).2.1
   let W (n : N) : (Fin k → ℝ) →L[ℝ] TangentSpace J n :=

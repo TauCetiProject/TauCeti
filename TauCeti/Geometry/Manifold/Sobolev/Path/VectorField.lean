@@ -404,24 +404,6 @@ theorem pathTubeField_transition (h : IsPathTube J x y Θ) (h' : IsPathTube J x 
 
 /-! ### Varying the field -/
 
-/-- The suspensions of two fields have the same clock component. -/
-private theorem fst_timeDependentSuspensionField_sub (X₁ X₂ : ℝ → (n : N) → TangentSpace J n)
-    (q : ℝ × N) : (timeDependentSuspensionField X₁ q - timeDependentSuspensionField X₂ q).1 =
-      (0 : TangentSpace 𝓘(ℝ, ℝ) q.1) := by
-  -- Subtraction in the tangent space of `ℝ × N` is by definition componentwise.
-  refine (Prod.fst_sub _ _).trans ?_
-  rw [timeDependentSuspensionField_fst, timeDependentSuspensionField_fst]
-  exact sub_self _
-
-/-- The space component of the difference of two suspensions is the difference of the fields. -/
-private theorem snd_timeDependentSuspensionField_sub (X₁ X₂ : ℝ → (n : N) → TangentSpace J n)
-    (q : ℝ × N) : (timeDependentSuspensionField X₁ q - timeDependentSuspensionField X₂ q).2 =
-      X₁ q.1 q.2 - X₂ q.1 q.2 := by
-  -- Subtraction in the tangent space of `ℝ × N` is by definition componentwise.
-  refine (Prod.snd_sub _ _).trans ?_
-  rw [timeDependentSuspensionField_snd, timeDependentSuspensionField_snd]
-  rfl
-
 /-- **Varying the field on the manifold.** The difference of two fields in a tube is the difference
 of the fields on the manifold, in the coordinates of tangent vectors in the tube. -/
 theorem pathTubeField_sub_pathTubeField (h : IsPathTube J x y Θ)

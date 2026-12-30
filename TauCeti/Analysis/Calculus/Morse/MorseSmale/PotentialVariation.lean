@@ -12,7 +12,6 @@ import TauCeti.Analysis.Calculus.Morse.GradientFlow
 import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.LinearAlgebra.Submodule.Quotient
-import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
 # Potential variations make the linearized gradient trajectory equation onto
@@ -297,7 +296,6 @@ theorem eq_zero_of_mem_orthogonal_range_trajectoryOperator_of_mem_orthogonal_pot
     {v : Lp E 2 (volume.restrict ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ))}
     (hv : v ∈ (WeakDerivStep.trajectoryOperator (p := 2) AL).rangeᗮ)
     (hvar : v ∈ (potentialVariations γ n U)ᗮ) : v = 0 := by
-  have hvol : volume.restrict ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ) = volume := by simp
   have hf2 : ContDiff ℝ 2 f := hf.of_le (WithTop.coe_le_coe.2 hn)
   have hA : Continuous fun s ↦ hessianOperator f (γ s) :=
     (hf2.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.comp hγ.continuous
@@ -309,20 +307,15 @@ theorem eq_zero_of_mem_orthogonal_range_trajectoryOperator_of_mem_orthogonal_pot
       (fun _ ↦ hf2.contDiffAt.isSelfAdjoint_hessianOperator) hAL hv hv0
   have huc : Continuous u := continuous_iff_continuousAt.2 fun s ↦ (hu s).continuousAt
   -- It is square integrable, hence normal to the trajectory.
-  have hu2 : MemLp u 2 volume := hvol ▸ (Lp.memLp v).ae_eq hvu
+  have hu2 : MemLp u 2 volume := by simpa using (Lp.memLp v).ae_eq hvu
   have hnormal := inner_gradient_comp_eq_zero_of_memLp hf2 hγ hu hu2 hC
   obtain ⟨h, hh, hhc, hhU, hhγ, hpath_supp, hpos⟩ :=
     exists_potentialVariation_integral_inner_pos hf hn hγ hU hcrit huc (hu0 s₀) hnormal
-  -- The path of `h` lies in `L²(ℝ, E)`, as a potential variation localized in `U`.
-  have hmem : MemLp (fun s ↦ ∇ h (γ s)) 2
-      (volume.restrict ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ)) := by
-    rw [hvol]
-    exact ((hh.continuous_gradient (by exact_mod_cast (zero_lt_two.trans_le hn).ne')).comp
-      hγ.continuous).memLp_of_hasCompactSupport hpath_supp
-  have hint : ∫ s, ⟪∇ h (γ s), u s⟫ = ⟪hmem.toLp _, v⟫ := by
-    simp only [L2.toLp_inner_of_ae_eq hmem hvu, hvol]
-  exact hpos.ne' (hint.trans ((Submodule.mem_orthogonal _ _).1 hvar _
-    (mem_potentialVariations_of_ae_eq hh hhc hhU hhγ hmem.coeFn_toLp)))
+  -- The path of `h` is a potential variation localized in `U`, so it is orthogonal to `v`.
+  exact hpos.ne' (WeakDerivStep.integral_inner_eq_zero_of_forall_ae_eq hvu
+    ((hh.continuous_gradient (by exact_mod_cast (zero_lt_two.trans_le hn).ne')).comp hγ.continuous)
+    hpath_supp fun c hc ↦ (Submodule.mem_orthogonal _ _).1 hvar c
+      (mem_potentialVariations_of_ae_eq hh hhc hhU hhγ hc))
 
 /-! ### Surjectivity of the universal linearization -/
 

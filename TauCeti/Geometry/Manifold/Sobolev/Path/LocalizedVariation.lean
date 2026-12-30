@@ -17,7 +17,6 @@ import TauCeti.Analysis.ODE.EnergyEstimate.Cokernel
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.LinearAlgebra.Submodule.Quotient
-import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
@@ -32,8 +31,8 @@ Adding to `X` a field `Y` on `N` changes the value of the section at `β` by min
 tangent vectors `s ↦ Y (β s)`, in the coordinates of the tube
 (`TauCeti.IsPathTube.trajectorySection_sub_trajectorySection_ae`). So for fields `Y i` vanishing at
 `x` and `y` the *universal* section `(β, l) ↦ β' - (X + ∑ i, l i • Y i) (β)` is affine in `l`, and
-at `l = 0` its derivative is `(ξ, l) ↦ D ξ - ∑ i, l i • Y i (β)`, where `D` is the linearized
-trajectory section of `X`.
+its derivative at `(β, l₀)` is `(ξ, l) ↦ D ξ - ∑ i, l i • Y i (β)`, where `D` is the linearized
+trajectory section of `X + ∑ i, l₀ i • Y i`. From here on, `D` is the one of `X`, for `l₀ = 0`.
 
 Suppose that `p = 2`, that `N` is finite-dimensional without boundary, and that the zeros of the
 limit fields at `x` and `y` are hyperbolic, so that `D` is Fredholm. If `β` passes through `β s₀`
@@ -169,21 +168,22 @@ theorem trajectorySection_add_sum_smul {β : SobolevPathSpace J hp x y}
 
 /-- **The derivative of the universal trajectory section.** The trajectory section of the fields
 `X + ∑ i, l i • Y i`, as a map of the path, read in the chart of the tube, and of the parameters
-`l`, is strictly differentiable at `(ξ₀, 0)`. Its derivative sends `(ξ, l)` to
-`D ξ - ∑ i, l i • c i`, where `D` is the derivative at `ξ₀` of the trajectory section of `X` and
-`c i` is the class of the path `s ↦ Y i (β s)`, in the coordinates of the tube, for the path `β`
-with chart value `ξ₀`. -/
+`l`, is strictly differentiable at `(ξ₀, l₀)`. Its derivative sends `(ξ, l)` to
+`D ξ - ∑ i, l i • c i`, where `D` is the derivative at `ξ₀` of the trajectory section of
+`X + ∑ i, l₀ i • Y i` and `c i` is the class of the path `s ↦ Y i (β s)`, in the coordinates of the
+tube, for the path `β` with chart value `ξ₀`. -/
 theorem hasStrictFDerivAt_trajectorySection_add_sum_smul_comp_symm {ξ₀ : SobolevPath p E}
     (hξ₀ : ξ₀ ∈ (h.sobolevChart hp).target)
     {c : ι → Lp E p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
     (hc : ∀ i, c i =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦
       pathTubeTangentCoord J Θ s ((h.sobolevChart hp).symm ξ₀ s)
-        (Y i ((h.sobolevChart hp).symm ξ₀ s))) :
+        (Y i ((h.sobolevChart hp).symm ξ₀ s))) (l₀ : ι → ℝ) :
     HasStrictFDerivAt
       (fun z : SobolevPath p E × (ι → ℝ) ↦ h.trajectorySection hp
         (fun s n ↦ X s n + ∑ i, z.2 i • Y i n) ((h.sobolevChart hp).symm z.1))
-      ((fderiv ℝ (h.trajectorySection hp X ∘ (h.sobolevChart hp).symm) ξ₀).coprod
-        (Fintype.linearCombination ℝ fun i ↦ -c i).toContinuousLinearMap) (ξ₀, 0) := by
+      ((fderiv ℝ (h.trajectorySection hp (fun s n ↦ X s n + ∑ i, l₀ i • Y i n) ∘
+        (h.sobolevChart hp).symm) ξ₀).coprod
+          (Fintype.linearCombination ℝ fun i ↦ -c i).toContinuousLinearMap) (ξ₀, l₀) := by
   have hF {X' : ℝ → (n : N) → TangentSpace J n} {Xminus' Xplus' : (n : N) → TangentSpace J n}
       (hX' : ContMDiff (𝓘(ℝ, ℝ).prod J) J.tangent 1
         fun z : ℝ × N ↦ (⟨z.2, X' z.1 z.2⟩ : TangentBundle J N))
@@ -215,15 +215,21 @@ theorem hasStrictFDerivAt_trajectorySection_add_sum_smul_comp_symm {ξ₀ : Sobo
     simp only [add_sub_cancel_left]
   have hGc : (fun i ↦ G i ξ₀) = fun i ↦ -c i :=
     funext fun i ↦ neg_eq_iff_eq_neg.1 (Lp.ext ((hG i hξ₀).trans (hc i).symm))
-  have hd := (hF hX hbot htop hx hy).add_sum_smul_snd (N := G) 0 fun i ↦
+  have hd := (hF hX hbot htop hx hy).add_sum_smul_snd (N := G) l₀ fun i ↦
     (hF (hXi i) (hboti i) (htopi i) (by simp [hx, hYx]) (by simp [hy, hYy])).sub
       (hF hX hbot htop hx hy)
-  simp only [Pi.zero_apply, zero_smul, Finset.sum_const_zero, add_zero, hGc] at hd
-  refine hd.congr_of_eventuallyEq ?_
-  filter_upwards [(h.isOpen_sobolevChart_target.preimage continuous_fst).mem_nhds hξ₀] with z hz
-  simpa only [smul_neg, Finset.sum_neg_distrib, sub_neg_eq_add, Function.comp_apply] using
-    (h.trajectorySection_add_sum_smul hX hbot htop hx hy hY hYx hYy
-      ((h.sobolevChart hp).map_target hz) (fun i ↦ hG i hz) z.2).symm
+  rw [hGc] at hd
+  have hd' := hd.congr_of_eventuallyEq (f₁ := fun z : SobolevPath p E × (ι → ℝ) ↦
+      h.trajectorySection hp (fun s n ↦ X s n + ∑ i, z.2 i • Y i n)
+        ((h.sobolevChart hp).symm z.1)) (by
+    filter_upwards [(h.isOpen_sobolevChart_target.preimage continuous_fst).mem_nhds hξ₀] with z hz
+    simpa only [smul_neg, Finset.sum_neg_distrib, sub_neg_eq_add, Function.comp_apply] using
+      (h.trajectorySection_add_sum_smul hX hbot htop hx hy hY hYx hYy
+        ((h.sobolevChart hp).map_target hz) (fun i ↦ hG i hz) z.2).symm)
+  -- The first component of the derivative is the derivative of the section at fixed `l₀`.
+  have hl₀ := (hd'.hasFDerivAt.comp ξ₀ (hasFDerivAt_prodMk_left ξ₀ l₀)).fderiv
+  rw [ContinuousLinearMap.coprod_comp_inl] at hl₀
+  rwa [← hl₀] at hd'
 
 end Family
 
@@ -295,7 +301,6 @@ theorem eq_zero_of_mem_orthogonal_range_fderiv_trajectorySection_of_forall_inner
       Y.tsupport ⊆ U → ∀ c : Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)),
       (c =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦
         pathTubeTangentCoord J Θ s (β s) (Y (β s))) → ⟪c, v⟫ = 0) : v = 0 := by
-  have hvol : volume.restrict ((⊤ : Opens ℝ) : Set ℝ) = volume := by simp
   have hξ := (h.sobolevChart hp).map_source hβ
   have hξ' := h.mem_sobolevChart_target.1 hξ
   have hY := h.contDiffOn_pathTubeField hX
@@ -315,13 +320,9 @@ theorem eq_zero_of_mem_orthogonal_range_fderiv_trajectorySection_of_forall_inner
     by_contra hw₀
     obtain ⟨Y, hYc, hYU, hsupp, hpos⟩ :=
       h.exists_integral_inner_pathTubeTangentCoord_pos hβ hvisit hU hwc hw₀
-    have hmem : MemLp (fun s ↦ pathTubeTangentCoord J Θ s (β s) (Y (β s))) 2
-        (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)) := by
-      rw [hvol]
-      exact (h.continuous_pathTubeTangentCoord_apply (Y.contMDiff.of_le (by simp))
-        hβ).memLp_of_hasCompactSupport hsupp
-    refine hpos.ne' (Eq.trans ?_ (hvar Y hYc hYU _ hmem.coeFn_toLp))
-    rw [L2.toLp_inner_of_ae_eq hmem hvw, hvol]
+    exact hpos.ne' (integral_inner_eq_zero_of_forall_ae_eq hvw
+      (h.continuous_pathTubeTangentCoord_apply (Y.contMDiff.of_le (by simp)) hβ) hsupp
+      (hvar Y hYc hYU))
   -- By uniqueness for the adjoint equation, `w = 0`.
   have hw0 : w = fun _ ↦ 0 := hA.clm_adjoint.eq_of_hasDerivAt_clm_apply hw
     (fun s ↦ by simpa using hasDerivAt_const s (0 : E)) hw₀
@@ -395,17 +396,16 @@ theorem exists_hasStrictFDerivAt_trajectorySection_add_sum_smul_surjective :
     htop hx hy hvisit hU' hminus hplus
   have hxY (i : Fin k) : x ∉ (Y i).tsupport := fun hn ↦ ((hY i).2.1 hn).2 (by simp)
   have hyY (i : Fin k) : y ∉ (Y i).tsupport := fun hn ↦ ((hY i).2.1 hn).2 (by simp)
+  have hd := h.hasStrictFDerivAt_trajectorySection_add_sum_smul_comp_symm hX hbot htop hx hy
+    (fun i ↦ (Y i).contMDiff.of_le (by simp)) (fun i ↦ (Y i).eq_zero_of_notMem_tsupport (hxY i))
+    (fun i ↦ (Y i).eq_zero_of_notMem_tsupport (hyY i)) ((h.sobolevChart hp).map_source hβ) (c := c)
+    (fun i ↦ by rw [(h.sobolevChart hp).left_inv hβ]; exact (hY i).2.2) 0
+  simp only [Pi.zero_apply, zero_smul, Finset.sum_const_zero, add_zero] at hd
   refine ⟨k, Y, c, fun i ↦ ⟨(hY i).1, (hY i).2.1.trans inter_subset_left, hxY i, hyY i, (hY i).2.2⟩,
-    h.hasStrictFDerivAt_trajectorySection_add_sum_smul_comp_symm hX hbot htop hx hy
-      (fun i ↦ (Y i).contMDiff.of_le (by simp))
-      (fun i ↦ (Y i).eq_zero_of_notMem_tsupport (hxY i))
-      (fun i ↦ (Y i).eq_zero_of_notMem_tsupport (hyY i))
-      ((h.sobolevChart hp).map_source hβ) fun i ↦ ?_, fun v ↦ ?_⟩
-  · rw [(h.sobolevChart hp).left_inv hβ]
-    exact (hY i).2.2
-  · obtain ⟨_, ⟨ξ, rfl⟩, u, hu, rfl⟩ := Submodule.mem_sup.1 (hc.ge (Submodule.mem_top (x := v)))
-    obtain ⟨l, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).1 hu
-    exact ⟨(ξ, -l), by simp [Fintype.linearCombination_apply]⟩
+    hd, fun v ↦ ?_⟩
+  obtain ⟨_, ⟨ξ, rfl⟩, u, hu, rfl⟩ := Submodule.mem_sup.1 (hc.ge (Submodule.mem_top (x := v)))
+  obtain ⟨l, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).1 hu
+  exact ⟨(ξ, -l), by simp [Fintype.linearCombination_apply]⟩
 
 end
 

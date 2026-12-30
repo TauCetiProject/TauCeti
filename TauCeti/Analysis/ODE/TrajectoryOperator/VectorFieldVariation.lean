@@ -12,7 +12,6 @@ import TauCeti.Analysis.Calculus.BumpFunction.Path
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.ODE.Caratheodory
 import TauCeti.LinearAlgebra.Submodule.Quotient
-import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
 # Vertical variations of a lifted vector field make the linearized equation onto
@@ -242,7 +241,6 @@ theorem orthogonal_range_trajectoryOperator_sup_span_vectorFieldVariations_eq_bo
   rw [← Submodule.inf_orthogonal] at hv
   have hvar (g) (hg : g ∈ vectorFieldVariations γ π.ker U) : ⟪g, v⟫ = 0 :=
     (Submodule.mem_orthogonal _ _).1 hv.2 g (Submodule.subset_span hg)
-  have hvol : volume.restrict ((⊤ : Opens ℝ) : Set ℝ) = volume := by simp
   obtain ⟨w, hw, hvw⟩ :=
     WeakDerivStep.exists_hasDerivAt_adjoint_of_mem_orthogonal_range_trajectoryOperator hA hAL hv.1
   have hwc : Continuous w := continuous_iff_continuousAt.2 fun s ↦ (hw s).continuousAt
@@ -251,14 +249,10 @@ theorem orthogonal_range_trajectoryOperator_sup_span_vectorFieldVariations_eq_bo
     by_contra h
     obtain ⟨Y, hY, hYc, hYU, hYK, hpath, hpos⟩ :=
       exists_integral_inner_vectorFieldVariation_pos hγ hvisit hU hwc h
-    have hmem : MemLp (fun s ↦ Y (γ s)) 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)) := by
-      rw [hvol]
-      exact (hY.continuous.comp hγ).memLp_of_hasCompactSupport hpath
-    have hint : ∫ s, ⟪Y (γ s), w s⟫ = ⟪hmem.toLp _, v⟫ := by
-      rw [L2.toLp_inner_of_ae_eq hmem hvw, hvol]
-    exact hpos.ne' (hint.trans (hvar _ ⟨Y, hY, hYc, hYU, hYK, hmem.coeFn_toLp⟩))
+    exact hpos.ne' (WeakDerivStep.integral_inner_eq_zero_of_forall_ae_eq hvw
+      (hY.continuous.comp hγ) hpath fun c hc ↦ hvar c ⟨Y, hY, hYc, hYU, hYK, hc⟩)
   have hw2 : MemLp w 2 := by
-    simpa [hvol] using (Lp.memLp v).ae_eq hvw
+    simpa using (Lp.memLp v).ae_eq hvw
   have hw0 := eq_zero_of_hasDerivAt_adjoint_of_mem_orthogonal_ker hπ hA hB hAB hBL hsurj hw hw2 hs₀
   exact (Submodule.mem_bot ℝ).2
     (Lp.eq_zero_iff_ae_eq_zero.2 (hvw.trans (.of_forall fun s ↦ by simp [hw0])))
