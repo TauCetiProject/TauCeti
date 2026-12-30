@@ -19,7 +19,9 @@ its Grassmann bundle is a pair of a point of `E` and a `k`-plane of `E`. This is
 Let `S ⊆ E` be countably `k`-rectifiable and `μHE[k]`-null-measurable. The homeomorphism carries the
 part of `TauCeti.grassmannBundle.rectifiableVarifold`, the varifold `v(S, θ)` on the manifold `E`,
 over an open set `W` to the varifold `Euclidean.rectifiableVarifold k W S θ` on `W`
-(`TauCeti.grassmannBundle.map_vectorSpaceHomeomorph_restrict_rectifiableVarifold`). So the
+(`TauCeti.grassmannBundle.map_vectorSpaceHomeomorph_restrict_rectifiableVarifold`), and its inverse
+carries the latter back to the former
+(`TauCeti.grassmannBundle.map_vectorSpaceHomeomorph_symm_rectifiableVarifold`). So the
 predicates `IsRectifiable` and `IsIntegerRectifiable` for varifolds on a Riemannian manifold agree
 with the Euclidean ones
 (`TauCeti.grassmannBundle.isRectifiable_map_vectorSpaceHomeomorph_symm_iff` and
@@ -93,8 +95,12 @@ private theorem measurableEmbedding_symm_comp :
   (vectorSpaceHomeomorph E k).symm.measurableEmbedding.comp
     ((W.isOpen.isOpenEmbedding_subtypeVal.prodMap .id).measurableEmbedding)
 
-/-- The varifold `v(S, θ)` on `W`, carried to `G_k(TE)`. -/
-private theorem map_symm_rectifiableVarifold (hS : CountablyRectifiable k S)
+/-- Let `S ⊆ E` be countably `k`-rectifiable and `μHE[k]`-null-measurable. The Euclidean varifold
+`v(S, θ)` on an open set `W`, carried to `G_k(TE)`, is the part over `W` of the varifold `v(S, θ)`
+on the Riemannian manifold `E`. This is
+`TauCeti.grassmannBundle.map_vectorSpaceHomeomorph_restrict_rectifiableVarifold` read in the other
+direction. -/
+theorem map_vectorSpaceHomeomorph_symm_rectifiableVarifold (hS : CountablyRectifiable k S)
     (hSm : NullMeasurableSet S μHE[k]) :
     (Euclidean.rectifiableVarifold k W S θ).map ((vectorSpaceHomeomorph E k).symm ∘
       Prod.map Subtype.val id) =
@@ -119,7 +125,8 @@ private theorem eq_rectifiableVarifold_of_map_symm {V : Measure (W × Euclidean.
     rw [mem_preimage, Function.comp_apply, Prod.map_apply, vectorSpaceHomeomorph_symm_apply,
       proj_fiberIncl]
     exact q.1.property
-  rw [← he.comap_map V, ← hV, h, ← map_symm_rectifiableVarifold hS hSm, he.comap_map]
+  rw [← he.comap_map V, ← hV, h, ← map_vectorSpaceHomeomorph_symm_rectifiableVarifold hS hSm,
+    he.comap_map]
 
 /-- **Agreement of the notions of rectifiable varifold.** A varifold on an open subset `W` of a
 Euclidean space `E` is rectifiable exactly when it is rectifiable as a varifold on the Riemannian
@@ -133,7 +140,7 @@ theorem isRectifiable_map_vectorSpaceHomeomorph_symm_iff
     exact Euclidean.isRectifiable_iff.2
       ⟨S, θ, hS, hSm, hθ, eq_rectifiableVarifold_of_map_symm hS hSm h⟩
   · obtain ⟨S, θ, hS, hSm, hθ, rfl⟩ := Euclidean.isRectifiable_iff.1 h
-    rw [map_symm_rectifiableVarifold hS hSm]
+    rw [map_vectorSpaceHomeomorph_symm_rectifiableVarifold hS hSm]
     exact (isRectifiable_rectifiableVarifold hS hSm hθ).restrict W.isOpen.measurableSet
 
 /-- **Agreement of the notions of integral varifold.** A varifold on an open subset `W` of a
@@ -148,7 +155,7 @@ theorem isIntegerRectifiable_map_vectorSpaceHomeomorph_symm_iff
     exact Euclidean.isIntegerRectifiable_iff.2
       ⟨S, θ, hS, hSm, hθ, eq_rectifiableVarifold_of_map_symm hS hSm h⟩
   · obtain ⟨S, θ, hS, hSm, hθ, rfl⟩ := Euclidean.isIntegerRectifiable_iff.1 h
-    rw [map_symm_rectifiableVarifold hS hSm]
+    rw [map_vectorSpaceHomeomorph_symm_rectifiableVarifold hS hSm]
     exact IsIntegerRectifiable.restrict (isIntegerRectifiable_iff.2 ⟨S, θ, hS, hSm, hθ, rfl⟩)
       W.isOpen.measurableSet
 
