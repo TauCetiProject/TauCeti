@@ -213,6 +213,15 @@ variable {N : Type w} [L.Structure N] {M : Model N}
   rw [exS_def, realize_not, realize_allS]
   simp
 
+/-- Realizing `wrapQ isEx φ` is existential number quantification when `isEx = true` and
+universal number quantification when `isEx = false`. -/
+@[simp] theorem realize_wrapQ (isEx : Bool) {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s)
+    {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M} :
+    (wrapQ isEx φ).Realize M v xs V Xs ↔
+      if isEx then ∃ x : N, φ.Realize M v (Fin.snoc xs x) V Xs
+      else ∀ x : N, φ.Realize M v (Fin.snoc xs x) V Xs := by
+  cases isEx <;> simp
+
 /-- Realizing a relabelled formula under `v` and `V` agrees with realizing the original formula
 under `v ∘ f` and `V ∘ g`. -/
 @[simp] theorem realize_relabel {n s : ℕ} (f : α → α') (g : β → β')
