@@ -71,7 +71,7 @@ topology on `S`.
 * `TauCeti.CurrentAlgebra.isCoisotropic_regularIdeal_affinePoisson`: the ideal of regular coordinate
   tuples is coisotropic. If `κ` identifies `L` with its dual, these are the connections on the disc.
 * `TauCeti.CurrentAlgebra.evalConnection_hamiltonian`,
-  `TauCeti.CurrentAlgebra.evalConnection_hamiltonian_eq_coeff_baseChange`:
+  `TauCeti.CurrentAlgebra.evalConnection_hamiltonian_eq_relativeResidueProductPairing`:
   `H_x(A) = Res κ(A, x) dt`, over `k` and over a commutative `k`-algebra.
 * `TauCeti.CurrentAlgebra.evalConnection_affinePoisson_hamiltonian_hamiltonian`: the bracket at a
   connection.
@@ -678,48 +678,38 @@ theorem evalConnection_map_add_smul_map (F : DualNumber k →ₐ[k] T) (A B : cu
 
 end Map
 
+/-- **The value of `H_x` at a connection** `d + A dt` over a commutative `k`-algebra `S` is the
+residue `Res κ(A, x) dt`, for the `S((t))`-bilinear extension of `κ`. -/
+theorem evalConnection_hamiltonian_eq_relativeResidueProductPairing {S : Type*} [CommRing S]
+    [Algebra k S] (A : S⸨X⸩ ⊗[k] L) (x : currentAlgebra k L) :
+    evalConnection b κ A (hamiltonian b x) = relativeResidueProductPairing κ S A x := by
+  -- Both sides are continuous in `x`, and on the modes this is the definition of the coordinates.
+  let _ : TopologicalSpace S := ⊥
+  have : DiscreteTopology S := ⟨rfl⟩
+  refine LinearMap.congr_fun (linearMap_ext_of_continuous b.span_eq
+    (φ := (evalConnection b κ A).toLinearMap ∘ₗ hamiltonian b)
+    ((continuous_evalConnection b κ A).comp (continuous_hamiltonian b))
+    (isLocallyConstant_relativeResidueProductPairing κ A).continuous ?_) x
+  rintro n _ ⟨i, rfl⟩
+  obtain ⟨j, rfl⟩ : ∃ j, n = -1 - j := ⟨-1 - n, by ring⟩
+  simp [hamiltonian_single_tmul, connectionCoordinates_apply,
+    relativeResidueProductPairing_single_tmul_right]
+
 /-- The value of the linear function of the mode `t^(-1-j) ⊗ x` at a connection `d + A dt` over a
 commutative `k`-algebra is the coefficient of order `j` of `κ(A, x)`. -/
 theorem evalConnection_hamiltonian_single_tmul {S : Type*} [CommRing S] [Algebra k S]
     (A : S⸨X⸩ ⊗[k] L) (j : ℤ) (x : L) :
     evalConnection b κ A (hamiltonian b (HahnSeries.single (-1 - j) 1 ⊗ₜ x)) =
       (LinearMap.BilinForm.baseChange S⸨X⸩ κ A (1 ⊗ₜ x)).coeff j := by
-  have h : (evalConnection b κ A).toLinearMap ∘ₗ hamiltonian b ∘ₗ
-      TensorProduct.mk k k⸨X⸩ L (HahnSeries.single (-1 - j) 1) =
-      HahnSeries.coeff.linearMap j ∘ₗ
-        (LinearMap.BilinForm.baseChange S⸨X⸩ κ A).restrictScalars k ∘ₗ
-          TensorProduct.mk k S⸨X⸩ L 1 := b.ext fun i ↦ by
-    simp [hamiltonian_single_tmul, connectionCoordinates_apply]
-  exact LinearMap.congr_fun h x
-
-/-- **The value of `H_x` at a connection** `d + A dt` over a commutative `k`-algebra `S` is the
-residue `Res κ(A, x) dt`, for the `S((t))`-bilinear extension of `κ`. -/
-theorem evalConnection_hamiltonian_eq_coeff_baseChange {S : Type*} [CommRing S] [Algebra k S]
-    (A : S⸨X⸩ ⊗[k] L) (x : currentAlgebra k L) :
-    evalConnection b κ A (hamiltonian b x) = (LinearMap.BilinForm.baseChange S⸨X⸩ κ A
-      ((HahnSeries.mapAlgHom (Algebra.ofId k S)).toLinearMap.rTensor L x)).coeff (-1) := by
-  -- Both sides are continuous in `x`, and they agree on the modes.
-  let _ : TopologicalSpace S := ⊥
-  have : DiscreteTopology S := ⟨rfl⟩
-  refine LinearMap.congr_fun (linearMap_ext_of_continuous b.span_eq
-    (φ := (evalConnection b κ A).toLinearMap ∘ₗ hamiltonian b)
-    (ψ := HahnSeries.coeff.linearMap (-1) ∘ₗ
-      (LinearMap.BilinForm.baseChange S⸨X⸩ κ A).restrictScalars k ∘ₗ
-        (HahnSeries.mapAlgHom (Algebra.ofId k S)).toLinearMap.rTensor L)
-    ((continuous_evalConnection b κ A).comp (continuous_hamiltonian b))
-    (isLocallyConstant_coeff_baseChange_rTensor κ A).continuous ?_) x
-  rintro n _ ⟨i, rfl⟩
-  obtain ⟨j, rfl⟩ : ∃ j, n = -1 - j := ⟨-1 - n, by ring⟩
-  simp [evalConnection_hamiltonian_single_tmul, HahnSeries.coeff_single_mul,
-    TensorProduct.tmul_eq_smul_one_tmul (HahnSeries.single (-1 - j) (1 : S)) (b i)]
+  simp [evalConnection_hamiltonian_eq_relativeResidueProductPairing,
+    relativeResidueProductPairing_single_tmul_right]
 
 /-- **The value of a linear function at a connection** is the residue pairing:
 `H_x(A) = Res κ(A, x) dt`. -/
 @[simp]
 theorem evalConnection_hamiltonian (A x : currentAlgebra k L) :
     evalConnection b κ A (hamiltonian b x) = residueProductPairing k L κ A x := by
-  simp [evalConnection_hamiltonian_eq_coeff_baseChange, HahnSeries.mapAlgHom_id,
-    residueProductPairing_apply_eq_coeff_baseChange]
+  simp [evalConnection_hamiltonian_eq_relativeResidueProductPairing]
 
 variable {κ} (hκ : κ.lieInvariant L) (hκs : κ.IsSymm)
 

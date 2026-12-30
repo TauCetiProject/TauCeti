@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Cochain
 public import TauCeti.Algebra.Lie.Current.Basic
 public import TauCeti.RingTheory.LaurentSeries.ResiduePairing
 import TauCeti.Algebra.Lie.InvariantForm.Basic
+import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.TensorProduct
 import TauCeti.RingTheory.LaurentSeries.CoefficientDuality
 
@@ -44,6 +45,9 @@ of an invariant symmetric form `κ` is the cocycle attached here to `Φ = -κ`.
 * `TauCeti.CurrentAlgebra.residuePairing`: the residue pairing on formal currents.
 * `TauCeti.CurrentAlgebra.residueProductPairing`: the residue product pairing
   `(f ⊗ x, g ⊗ y) ↦ Res(f g dt) Φ(x, y)`, invariant when `Φ` is.
+* `TauCeti.CurrentAlgebra.relativeResidueProductPairing`: the residue product pairing
+  `(f ⊗ x, g ⊗ y) ↦ Res(f g dt) Φ(x, y)` of a current over a commutative `R`-algebra `S` with a
+  current over `R`, natural in `S`.
 * `TauCeti.CurrentAlgebra.residuePairing_eq_sum`: its finite coefficient formula.
 * `TauCeti.CurrentAlgebra.residuePairing_ofLoop`: its restriction to polynomial currents.
 * `TauCeti.CurrentAlgebra.residuePairing_ofLoop_trunc`: truncating both currents far enough out
@@ -274,17 +278,71 @@ theorem exists_orderSubmodule_le_ker_residuePairing (u : currentAlgebra R L) :
   obtain ⟨M, hu⟩ := exists_mem_orderSubmodule R L u
   exact ⟨1 - M, fun v hv ↦ residuePairing_eq_zero_of_mem_orderSubmodule R L Φ hu hv (by omega)⟩
 
+section Relative
+
+variable {R L} (S : Type*) [CommRing S] [Algebra R S]
+
+/-- The residue product pairing over an extension of the coefficients: for a commutative `R`-algebra
+`S`, it takes `A ∈ S⸨X⸩ ⊗[R] L` and a current `u` over `R` to `Res Φ(A, u) dt ∈ S`, for the
+`S⸨X⸩`-bilinear extension of `Φ`. On pure tensors it is `(f ⊗ x, g ⊗ y) ↦ Res(f g dt) Φ(x, y)`. -/
+def relativeResidueProductPairing : S⸨X⸩ ⊗[R] L →ₗ[S] currentAlgebra R L →ₗ[R] S :=
+  LinearMap.mk₂' S R (fun A u ↦ (LinearMap.BilinForm.baseChange S⸨X⸩ Φ A
+      ((HahnSeries.mapAlgHom (Algebra.ofId R S)).toLinearMap.rTensor L u)).coeff (-1))
+    (fun A B u ↦ by simp) (fun c A u ↦ by rw [LinearMap.map_smul_of_tower]; simp)
+    (fun A u v ↦ by simp) (fun r A u ↦ by simp)
+
+variable {S} (A : S⸨X⸩ ⊗[R] L)
+
+/-- The relative residue product pairing is the residue of the `S⸨X⸩`-bilinear extension of `Φ`. -/
+theorem relativeResidueProductPairing_apply (u : currentAlgebra R L) :
+    relativeResidueProductPairing Φ S A u = (LinearMap.BilinForm.baseChange S⸨X⸩ Φ A
+      ((HahnSeries.mapAlgHom (Algebra.ofId R S)).toLinearMap.rTensor L u)).coeff (-1) :=
+  (rfl)
+
+/-- The relative residue product pairing on pure tensors. -/
+@[simp]
+theorem relativeResidueProductPairing_tmul (f : S⸨X⸩) (g : R⸨X⸩) (x y : L) :
+    relativeResidueProductPairing Φ S (f ⊗ₜ x) (g ⊗ₜ y) =
+      LaurentSeries.residueProductPairing S f (HahnSeries.mapRingHom (algebraMap R S) g) *
+        algebraMap R S (Φ x y) := by
+  simp [relativeResidueProductPairing_apply, LaurentSeries.residueProductPairing_apply,
+    HahnSeries.mapAlgHom_ofId_apply, Algebra.smul_def (A := S), mul_comm]
+
+/-- The relative residue product pairing with a mode `r tⁿ ⊗ x` reads off the coefficient of order
+`-1 - n` of the series `Φ(A, x)`. -/
+theorem relativeResidueProductPairing_single_tmul_right (n : ℤ) (r : R) (x : L) :
+    relativeResidueProductPairing Φ S A (HahnSeries.single n r ⊗ₜ x) =
+      algebraMap R S r * (LinearMap.BilinForm.baseChange S⸨X⸩ Φ A (1 ⊗ₜ x)).coeff (-1 - n) := by
+  simp [relativeResidueProductPairing_apply,
+    TensorProduct.tmul_eq_smul_one_tmul (HahnSeries.single n (algebraMap R S r)) x,
+    HahnSeries.coeff_single_mul]
+
+/-- Without an extension of the coefficients, it is the residue product pairing. -/
+@[simp]
+theorem relativeResidueProductPairing_self (u v : currentAlgebra R L) :
+    relativeResidueProductPairing Φ R u v = residueProductPairing R L Φ u v := by
+  simp [relativeResidueProductPairing_apply, HahnSeries.mapAlgHom_id,
+    residueProductPairing_apply_eq_coeff_baseChange]
+
+/-- The relative residue product pairing is natural in the coefficient algebra. -/
+@[simp]
+theorem relativeResidueProductPairing_rTensor_mapAlgHom {T : Type*} [CommRing T] [Algebra R T]
+    (g : S →ₐ[R] T) (u : currentAlgebra R L) :
+    relativeResidueProductPairing Φ T ((HahnSeries.mapAlgHom g).toLinearMap.rTensor L A) u =
+      g (relativeResidueProductPairing Φ S A u) := by
+  have h : Algebra.ofId R T = g.comp (Algebra.ofId R S) := (Algebra.comp_ofId S T g).symm
+  rw [relativeResidueProductPairing_apply, relativeResidueProductPairing_apply, h,
+    HahnSeries.mapAlgHom_comp, AlgHom.comp_toLinearMap, LinearMap.rTensor_comp_apply,
+    LinearMap.BilinForm.baseChange_rTensor_rTensor, HahnSeries.coeff_mapAlgHom]
+
+end Relative
+
 /-- The residue product pairing with a mode `r tⁿ ⊗ x` reads off the coefficient of order
 `-1 - n`. -/
 theorem residueProductPairing_single_tmul_right (u : currentAlgebra R L) (n : ℤ) (r : R) (x : L) :
     residueProductPairing R L Φ u (HahnSeries.single n r ⊗ₜ x) =
       r * Φ (coeff R L (-1 - n) u) x := by
-  induction u using TensorProduct.inductionOn with
-  | add u v hu hv => simp only [map_add, LinearMap.add_apply, hu, hv, mul_add]
-  | tmul f y =>
-    simp only [residueProductPairing_tmul, LaurentSeries.residueProductPairing_apply,
-      HahnSeries.coeff_mul_single, coeff_tmul, map_smul, LinearMap.smul_apply, smul_eq_mul]
-    ring
+  simpa using relativeResidueProductPairing_single_tmul_right Φ u n r x
 
 variable {Φ}
 

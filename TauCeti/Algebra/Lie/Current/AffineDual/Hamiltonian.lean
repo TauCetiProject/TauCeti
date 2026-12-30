@@ -8,8 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Current.AffineDual.Basic
 public import TauCeti.Algebra.Lie.Current.AffinePoisson
 import TauCeti.Algebra.Lie.Current.ContinuousCohomology
-import TauCeti.LinearAlgebra.BilinearForm.BaseChange
-import TauCeti.LinearAlgebra.Dual.FiniteProjective
+import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
 
 /-!
 # The affine Poisson bracket as a Lie–Poisson bracket
@@ -203,24 +202,20 @@ commutative `k`-algebra `S`: it takes `x + a K` to `Res κ(A, x) dt + a`, for th
 extension of `κ`. For `S = k` it is `TauCeti.CurrentAlgebra.affineFunctional` of the pair `(A, 1)`
 (`TauCeti.CurrentAlgebra.connectionFunctional_eq_affineFunctional`). -/
 def connectionFunctional (A : S⸨X⸩ ⊗[k] L) : ĝ →L[k] S where
-  toLinearMap := extendLinearMap cκ (HahnSeries.coeff.linearMap (-1) ∘ₗ
-    (LinearMap.BilinForm.baseChange S⸨X⸩ κ A).restrictScalars k ∘ₗ
-      (HahnSeries.mapAlgHom (Algebra.ofId k S)).toLinearMap.rTensor L) 1
+  toLinearMap := extendLinearMap cκ (relativeResidueProductPairing κ S A) 1
   cont := (isLocallyConstant_extendLinearMap cκ
-    (isLocallyConstant_coeff_baseChange_rTensor κ A) 1).continuous
+    (isLocallyConstant_relativeResidueProductPairing κ A) 1).continuous
 
 /-- The functional of a connection in terms of the two coordinates of the extension. -/
 theorem connectionFunctional_apply (A : S⸨X⸩ ⊗[k] L) (v : ĝ) :
-    connectionFunctional hκ hκs A v = (LinearMap.BilinForm.baseChange S⸨X⸩ κ A
-        ((HahnSeries.mapAlgHom (Algebra.ofId k S)).toLinearMap.rTensor L (proj cκ v))).coeff (-1) +
+    connectionFunctional hκ hκs A v = relativeResidueProductPairing κ S A (proj cκ v) +
       algebraMap k S (TrivialLieModule.equiv k C k ((ofProd cκ).symm v).2) := by
   simp [connectionFunctional, extendLinearMap_apply, Algebra.algebraMap_eq_smul_one]
 
 /-- The value of the functional of `d + A dt` at `x + a K` is `Res κ(A, x) dt + a`. -/
 @[simp]
 theorem connectionFunctional_ofProd (A : S⸨X⸩ ⊗[k] L) (x : C) (a : TrivialLieModule k C k) :
-    connectionFunctional hκ hκs A (ofProd cκ (x, a)) = (LinearMap.BilinForm.baseChange S⸨X⸩ κ A
-        ((HahnSeries.mapAlgHom (Algebra.ofId k S)).toLinearMap.rTensor L x)).coeff (-1) +
+    connectionFunctional hκ hκs A (ofProd cκ (x, a)) = relativeResidueProductPairing κ S A x +
       algebraMap k S (TrivialLieModule.equiv k C k a) := by
   simp [connectionFunctional_apply]
 
@@ -229,8 +224,7 @@ theorem connectionFunctional_ofProd (A : S⸨X⸩ ⊗[k] L) (x : C) (a : Trivial
 theorem connectionFunctional_ofProd_single_tmul (A : S⸨X⸩ ⊗[k] L) (n : ℤ) (x : L) :
     connectionFunctional hκ hκs A (ofProd cκ (HahnSeries.single n 1 ⊗ₜ x, 0)) =
       (LinearMap.BilinForm.baseChange S⸨X⸩ κ A (1 ⊗ₜ x)).coeff (-1 - n) := by
-  simp [TensorProduct.tmul_eq_smul_one_tmul (HahnSeries.single n (1 : S)) x,
-    HahnSeries.coeff_single_mul]
+  simp [relativeResidueProductPairing_single_tmul_right]
 
 /-- The functional of a connection has level one. -/
 @[simp]
@@ -244,27 +238,21 @@ theorem connectionFunctional_centralElement (A : S⸨X⸩ ⊗[k] L) :
 theorem evalConnection_affineHamiltonian (A : S⸨X⸩ ⊗[k] L) (v : ĝ) :
     evalConnection b κ A (affineHamiltonian b hκ hκs v) = connectionFunctional hκ hκs A v := by
   simp [affineHamiltonian_apply, connectionFunctional_apply,
-    evalConnection_hamiltonian_eq_coeff_baseChange]
+    evalConnection_hamiltonian_eq_relativeResidueProductPairing]
 
 /-- Over the base ring the functional of a connection is the functional of the pair `(A, 1)`. -/
 theorem connectionFunctional_eq_affineFunctional [TopologicalSpace k] [ContinuousAdd k]
     [ContinuousConstSMul k k] (A : C) :
     connectionFunctional hκ hκs A = affineFunctional hκ hκs (A, 1) := by
   ext v
-  simp [connectionFunctional_apply, affineFunctional_apply, HahnSeries.mapAlgHom_id,
-    residueProductPairing_apply_eq_coeff_baseChange]
+  simp [connectionFunctional_apply, affineFunctional_apply]
 
 /-- The functional of a connection is natural in the coefficient algebra. -/
 theorem connectionFunctional_map {T : Type*} [CommRing T] [Algebra k T] [TopologicalSpace T]
     (g : S →ₐ[k] T) (A : S⸨X⸩ ⊗[k] L) (v : ĝ) :
     connectionFunctional hκ hκs ((HahnSeries.mapAlgHom g).toLinearMap.rTensor L A) v =
       g (connectionFunctional hκ hκs A v) := by
-  have h : Algebra.ofId k T = g.comp (Algebra.ofId k S) :=
-    (Algebra.comp_ofId S T g).symm
-  rw [connectionFunctional_apply, connectionFunctional_apply, h, HahnSeries.mapAlgHom_comp,
-    AlgHom.comp_toLinearMap, LinearMap.rTensor_comp_apply,
-    LinearMap.BilinForm.baseChange_rTensor_rTensor, HahnSeries.coeff_mapAlgHom, map_add,
-    AlgHom.commutes]
+  simp [connectionFunctional_apply]
 
 /-- **Connections are the functionals of level one**, over every commutative `k`-algebra `S`. If `L`
 is finitely generated and projective and `κ` identifies it with its dual, then the connections
@@ -275,44 +263,33 @@ theorem connectionFunctional_bijective [Module.Finite k L] [Module.Projective k 
     Function.Bijective fun A : S⸨X⸩ ⊗[k] L ↦
       (⟨connectionFunctional hκ hκs A, connectionFunctional_centralElement hκ hκs A⟩ :
         {ℓ : ĝ →L[k] S // ℓ (centralElement cκ) = 1}) := by
-  -- Finite families `v` and `w` which are dual to each other under `κ`.
-  obtain ⟨n, w, φ, hφ⟩ := TauCeti.exists_sum_dual_smul_eq (R := k) (M := L)
-  choose v hv using fun i ↦ hκb.2 (φ i)
-  have hw (x : L) : ∑ i, κ (v i) x • w i = x := by simpa [hv] using hφ x
-  have hvw (y : L) : ∑ i, κ y (w i) • v i = y := hκb.1 <| LinearMap.ext fun x ↦ by
-    conv_rhs => rw [← hw x]
-    simp [mul_comm]
-  refine ⟨fun A B h ↦ ?_, fun ⟨ℓ, hℓ⟩ ↦ ?_⟩
-  · -- A connection `A` is determined by the series `κ(A, w i)`, whose coefficients are values.
-    have hA (A : S⸨X⸩ ⊗[k] L) :
-        ∑ i, LinearMap.BilinForm.baseChange S⸨X⸩ κ A (1 ⊗ₜ w i) • (1 ⊗ₜ[k] v i) = A := by
-      induction A using TensorProduct.inductionOn with
-      | add A B hA hB => simp [add_smul, Finset.sum_add_distrib, hA, hB]
-      | tmul f y =>
-        conv_rhs => rw [← hvw y, TensorProduct.tmul_sum]
-        simp [TensorProduct.smul_tmul']
-    rw [← hA A, ← hA B]
-    refine Finset.sum_congr rfl fun i _ ↦ congrArg (· • _) (HahnSeries.ext (funext fun j ↦ ?_))
+  -- By base change to `S⸨X⸩`, a connection `A` is the same as the linear map `x ↦ κ(A, x)`.
+  have hb := LinearMap.bijective_baseChangePairing S⸨X⸩ κ hκb
+  rw [← LinearMap.BilinForm.baseChange_eq_baseChangePairing] at hb
+  refine ⟨fun A B h ↦ hb.1 (LinearMap.ext_one_tmul fun x ↦ HahnSeries.ext (funext fun j ↦ ?_)),
+    fun ⟨ℓ, hℓ⟩ ↦ ?_⟩
+  · -- The coefficients of `κ(A, x)` are values of the functional of `A`.
     simpa only [connectionFunctional_ofProd_single_tmul, sub_sub_cancel] using
-      DFunLike.congr_fun (Subtype.ext_iff.1 h) (ofProd cκ (HahnSeries.single (-1 - j) 1 ⊗ₜ w i, 0))
-  · -- The values of `ℓ` at the modes of `w i` are the coefficients of a Laurent series.
+      DFunLike.congr_fun (Subtype.ext_iff.1 h) (ofProd cκ (HahnSeries.single (-1 - j) 1 ⊗ₜ x, 0))
+  · -- The values of `ℓ` at the modes of `x` are the coefficients of a Laurent series.
     obtain ⟨N, -, hN⟩ := (CurrentAlgebra.hasBasis_nhds_zero k L).mem_iff.1
       ((ℓ.comp (inl cκ)).continuous.continuousAt.preimage_mem_nhds (t := {0})
         (by rw [map_zero]; exact (isOpen_discrete _).mem_nhds rfl))
-    have hg (i : Fin n) : ∃ g : S⸨X⸩,
-        g.coeff = fun j ↦ ℓ.comp (inl cκ) (HahnSeries.single (-1 - j) 1 ⊗ₜ w i) := by
-      refine ⟨.ofSuppBddBelow _ ⟨-1 - N, fun j hj ↦ ?_⟩, HahnSeries.coeff_ofSuppBddBelow⟩
+    have hg (x : L) : BddBelow (Function.support fun j : ℤ ↦
+        ℓ.comp (inl cκ) (HahnSeries.single (-1 - j) 1 ⊗ₜ x)) := by
+      refine ⟨-1 - N, fun j hj ↦ ?_⟩
       by_contra! hlt
       exact hj (hN (single_tmul_mem_orderSubmodule k L (by omega) 1 _))
-    choose g hg using hg
-    have h : (connectionFunctional hκ hκs (∑ i, g i ⊗ₜ v i)).comp (inl cκ) = ℓ.comp (inl cκ) := by
-      refine ContinuousLinearMap.coe_injective (linearMap_ext_of_continuous Submodule.span_univ
-        (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) fun m x _ ↦ ?_)
-      rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
-        LieAlgebra.ofTwoCocycle.inl_apply, connectionFunctional_ofProd_single_tmul]
-      conv_rhs => rw [← hw x, TensorProduct.tmul_sum, map_sum]
-      simp [hg]
-    exact ⟨∑ i, g i ⊗ₜ v i, Subtype.ext (continuousLinearMap_ext cκ h (by simp [hℓ]))⟩
+    let g : L →ₗ[k] S⸨X⸩ :=
+      { toFun x := .ofSuppBddBelow _ (hg x)
+        map_add' x y := by ext; simp [TensorProduct.tmul_add]
+        map_smul' r x := by ext; simp }
+    obtain ⟨A, hA⟩ := hb.2 (g.liftBaseChange S⸨X⸩)
+    have h : (connectionFunctional hκ hκs A).comp (inl cκ) = ℓ.comp (inl cκ) :=
+      ContinuousLinearMap.coe_injective (linearMap_ext_of_continuous Submodule.span_univ
+        (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) fun m x _ ↦ by
+          simp [relativeResidueProductPairing_single_tmul_right, hA, g])
+    exact ⟨A, Subtype.ext (continuousLinearMap_ext cκ h (by simp [hℓ]))⟩
 
 end Points
 
