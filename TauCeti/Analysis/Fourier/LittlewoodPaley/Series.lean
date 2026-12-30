@@ -58,6 +58,8 @@ structure SharpLittlewoodPaleyEstimate (X : Type*) [NormedAddCommGroup X] [Norme
     (r : ι → Ω → Circle) (C D : ℝ≥0∞) : Prop where
   /-- All partial sums use the same independent uniform phases. -/
   independentPhases : IndependentPhases ν r
+  /-- Restricting integrable frequency data to any band preserves integrability. -/
+  nullMeasurableSet_band : ∀ i, NullMeasurableSet (B i) volume
   /-- The band projections and their bounded randomized sum on the entire space. -/
   exists_operators :
     ∃ T : ι → Lp X p (volume : Measure V) →L[ℂ] Lp X p (volume : Measure V),
@@ -77,7 +79,7 @@ theorem mono {p C D C' D' : ℝ≥0∞} [Fact (1 ≤ p)]
     (h : SharpLittlewoodPaleyEstimate X p B ν r C D) (hC : C ≤ C') (hD : D ≤ D') :
     SharpLittlewoodPaleyEstimate X p B ν r C' D' := by
   obtain ⟨T, hT, R, hR⟩ := h.exists_operators
-  refine ⟨h.independentPhases, T, hT, R, fun f ↦ ?_⟩
+  refine ⟨h.independentPhases, h.nullMeasurableSet_band, T, hT, R, fun f ↦ ?_⟩
   obtain ⟨ht, hu, hl⟩ := hR f
   exact ⟨ht, hu.trans (mul_le_mul_left hC _), hl.trans (mul_le_mul_left hD _)⟩
 
@@ -253,7 +255,7 @@ theorem of_dual_bounds [Nontrivial V] (hpq : p.HolderConjugate q)
     filter_upwards [(Measure.quasiMeasurePreserving_snd (μ := ν)).ae (he i a)] with z hz
     exact congrArg ((r i z.1 : ℂ) • ·) hz) hcover hfin hpq hr
       (fun i a ↦ MemLp.ae_eq (he i a) (Lp.memLp _))
-  refine ⟨hr, T, hT, R, fun f ↦ ⟨?_, (hR f).2⟩⟩
+  refine ⟨hr, fun i ↦ (hB i).nullMeasurableSet, T, hT, R, fun f ↦ ⟨?_, (hR f).2⟩⟩
   apply ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).mp (hR f).1).congr'
   filter_upwards with s
   rw [sum_apply]
