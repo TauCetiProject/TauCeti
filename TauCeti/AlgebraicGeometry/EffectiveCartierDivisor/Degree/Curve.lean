@@ -22,7 +22,10 @@ The rank of a divisor subscheme over a field equals the sum of its local colengt
 by the residue degrees. This also computes the relative degree of the resulting Weil divisor.
 In particular, a closed subscheme of a smooth curve supported at a rational point `x` is cut out by
 the power of the ideal sheaf of `x` whose exponent is its rank over the field
-(`AlgebraicGeometry.Scheme.IdealSheafData.eq_ker_pow_finrank_of_support_subset_range`).
+(`AlgebraicGeometry.Scheme.IdealSheafData.eq_ker_pow_finrank_of_support_subset_range`). For any
+locally quasi-finite closed subscheme, the same holds in the local ring at `x`, the exponent being
+the local length
+(`AlgebraicGeometry.Scheme.IdealSheafData.stalkIdeal_section_eq_stalkIdeal_ker_pow`).
 -/
 
 public section
@@ -73,6 +76,30 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 variable {k : Type u} [Field k] {X : Scheme.{u}} {f : X ⟶ Spec (.of k)}
   [SmoothOfRelativeDimension 1 f] {I : X.IdealSheafData}
 
+/-- **The multiplicity of a rational point in a subscheme of a curve.** Let `x` be a rational point
+of a smooth curve `X` over a field `k`, and `V(I)` a closed subscheme of `X` which is locally
+quasi-finite over `k`, that is, contains no component of `X`. In the local ring of `X` at `x`, the
+ideal of `V(I)` is the `n`-th power of the ideal of `x`, where `n` is the length of the quotient by
+the ideal of `V(I)`. -/
+theorem stalkIdeal_section_eq_stalkIdeal_ker_pow {x : Spec (.of k) ⟶ X} (hx : x ≫ f = 𝟙 _)
+    [LocallyQuasiFinite (I.subschemeι ≫ f)] (y : Spec (.of k)) :
+    I.stalkIdeal (x y) = x.ker.stalkIdeal (x y) ^ (Module.length (X.presheaf.stalk (x y))
+      (X.presheaf.stalk (x y) ⧸ I.stalkIdeal (x y))).toNat := by
+  obtain rfl : IsLocalRing.closedPoint k = y := Subsingleton.elim _ _
+  have : Smooth f := SmoothOfRelativeDimension.smooth 1 f
+  have hC : I.IsEffectiveCartier := isEffectiveCartier_of_locallyQuasiFinite_of_field f
+  have := isClosedImmersion_of_comp_eq_id f x hx
+  set P : X := x (IsLocalRing.closedPoint k)
+  have hrange : Set.range x = {P} :=
+    Set.range_eq_singleton fun y ↦ congrArg x (Subsingleton.elim y _)
+  have := isRegularLocalRing_stalk_of_smooth f P
+  have : IsDiscreteValuationRing (X.presheaf.stalk P) :=
+    isDiscreteValuationRing_stalk_of_isClosed_of_smoothOfRelativeDimension f
+      (isClosed_singleton_of_section hx)
+  rw [Scheme.Hom.ker_eq_vanishingIdeal_closure_range, hrange]
+  exact (Ideal.eq_maximalIdeal_pow_length_quotient _ (hC.stalkIdeal_ne_bot P)).trans
+    (congrArg (· ^ _) (stalkIdeal_vanishingIdeal_closure_singleton_self P).symm)
+
 /-- **A closed subscheme of a curve supported at a rational point is a multiple of the point.**
 Let `x` be a rational point of a smooth curve `X` over a field `k`, and `I` the ideal sheaf of a
 closed subscheme of `X` which has no point other than `x`. Then `I` is the `n`-th power of the ideal
@@ -85,16 +112,11 @@ theorem eq_ker_pow_finrank_of_support_subset_range {x : Spec (.of k) ⟶ X} (hx 
   have : LocallyOfFiniteType (X ↘ Spec (.of k)) := inferInstanceAs (LocallyOfFiniteType f)
   have : IsFinite (I.subschemeι ≫ f) :=
     I.isFinite_subschemeι_comp_of_finite_support k ((Set.finite_range x).subset hI)
-  have hC : I.IsEffectiveCartier := isEffectiveCartier_of_locallyQuasiFinite_of_field f
   have := isClosedImmersion_of_comp_eq_id f x hx
   set P : X := x (IsLocalRing.closedPoint k)
   have hrange : Set.range x = {P} :=
     Set.range_eq_singleton fun y ↦ congrArg x (Subsingleton.elim y _)
   have hdeg : f.residueDegree P = 1 := residueDegree_eq_one_of_section hx _
-  have := isRegularLocalRing_stalk_of_smooth f P
-  have : IsDiscreteValuationRing (X.presheaf.stalk P) :=
-    isDiscreteValuationRing_stalk_of_isClosed_of_smoothOfRelativeDimension f
-      (isClosed_singleton_of_section hx)
   -- `V(I)` has no point other than `P`, so its rank is the length of its local ring at `P`
   have hrank : (I.subschemeι ≫ f).finrank s =
       (Module.length (X.presheaf.stalk P) (X.presheaf.stalk P ⧸ I.stalkIdeal P)).toNat := by
@@ -106,9 +128,8 @@ theorem eq_ker_pow_finrank_of_support_subset_range {x : Spec (.of k) ⟶ X} (hx 
     rw [stalkIdeal_pow]
     by_cases hy : y = P
     · subst hy
-      rw [hrank, Scheme.Hom.ker_eq_vanishingIdeal_closure_range, hrange]
-      exact (Ideal.eq_maximalIdeal_pow_length_quotient _ (hC.stalkIdeal_ne_bot P)).trans
-        (congrArg (· ^ _) (stalkIdeal_vanishingIdeal_closure_singleton_self P).symm)
+      rw [hrank]
+      exact stalkIdeal_section_eq_stalkIdeal_ker_pow hx _
     · rw [I.stalkIdeal_eq_top_of_notMem_support fun h ↦ hy (hrange.le (hI h)),
         x.stalkIdeal_ker_eq_top_of_notMem_range (hrange ▸ hy), Ideal.top_pow]
   exact le_antisymm (le_iff_forall_stalkIdeal_le.mpr fun y ↦ (hstalk y).le)

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Ring.Basic
+public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.RingTheory.Prismatic.Hom
 
 /-!
@@ -20,10 +21,14 @@ A map of prisms is an isomorphism exactly when its underlying ring homomorphism 
 inverse ring isomorphism commutes with `δ`, and it carries the target ideal into the source ideal
 because, by rigidity, the source ideal generates the target ideal.
 
+The bounded prisms form the full subcategory `TauCeti.BoundedPrismCat p`.
+
 ## Main definitions
 
 * `TauCeti.PrismCat p`: prisms over the prime `p`, with `TauCeti.PrismCat.of`.
 * `TauCeti.PrismCat.forgetToCommRingCat`: the faithful forgetful functor to commutative rings.
+* `TauCeti.BoundedPrismCat p`: the category of bounded prisms, with `TauCeti.BoundedPrismCat.of`
+  and `TauCeti.BoundedPrismCat.ofHom`.
 
 ## Main results
 
@@ -169,5 +174,42 @@ theorem isIso_iff_bijective (f : X ⟶ Y) :
   exact ConcreteCategory.bijective_of_isIso (forgetToCommRingCat.map f)
 
 end PrismCat
+
+section Bounded
+
+variable (p : ℕ) [Fact p.Prime]
+
+/-- The property of a prism `(A, I)` of being bounded: `A ⧸ I` has bounded `p`-power torsion. -/
+@[expose] def PrismCat.isBounded : ObjectProperty (PrismCat.{u} p) :=
+  fun X ↦ X.prism.IsBounded
+
+@[simp]
+theorem PrismCat.isBounded_iff (X : PrismCat.{u} p) :
+    PrismCat.isBounded p X ↔ X.prism.IsBounded :=
+  Iff.rfl
+
+/-- The **category of bounded prisms** over the prime `p`, a full subcategory of the category of
+prisms. -/
+abbrev BoundedPrismCat : Type (u + 1) :=
+  (PrismCat.isBounded.{u} p).FullSubcategory
+
+namespace BoundedPrismCat
+
+variable {p}
+
+/-- The bounded prism given by a bounded prism structure on a `δ`-ring. -/
+abbrev of {A : Type u} [CommRing A] [DeltaRing p A] (P : Prism p A) (hP : P.IsBounded) :
+    BoundedPrismCat.{u} p :=
+  ⟨.of P, hP⟩
+
+/-- The map of bounded prisms given by a map of prisms. -/
+abbrev ofHom {A B : Type u} [CommRing A] [DeltaRing p A] [CommRing B] [DeltaRing p B]
+    {P : Prism p A} {Q : Prism p B} {hP : P.IsBounded} {hQ : Q.IsBounded} (f : Prism.Hom P Q) :
+    of P hP ⟶ of Q hQ :=
+  ObjectProperty.homMk f
+
+end BoundedPrismCat
+
+end Bounded
 
 end TauCeti

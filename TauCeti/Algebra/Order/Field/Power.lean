@@ -11,6 +11,7 @@ import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.Ring.Basic
 
 /-!
 # Power bounds in ordered fields
@@ -35,6 +36,8 @@ and the factor is `1`.
 * `TauCeti.one_sub_le_pow_of_le`: if `-1 ≤ c` and `1 - p / (N + 1) ≤ c` with `0 ≤ p`, then
   `1 - p ≤ c ^ d` for every `d ≤ N + 1`.
 * `TauCeti.pow_mul_one_add_mul_one_sub_le_one`: for `0 ≤ a`, `a ^ d (1 + d (1 - a)) ≤ 1`.
+* `TauCeti.sub_le_mul_of_le_one_add_pow_mul`: for `-1 ≤ ε` and `0 ≤ a ≤ (1 + ε) ^ n b` with
+  `0 ≤ b`, `a - b ≤ n ε a`.
 * `TauCeti.natCast_mul_mul_one_sub_pow_le_one`: for `p ≤ 1`, `n p (1 - p) ^ (n - 1) ≤ 1`.
 * `TauCeti.natCast_le_inv_one_sub_mul_inv_of_lt_pow`: for `0 ≤ a < 1` and `c > 0`, `c < a ^ d`
   gives `d ≤ (1 - a)⁻¹ c⁻¹`.
@@ -70,13 +73,28 @@ theorem pow_mul_one_add_mul_one_sub_le_one {R : Type*} [CommRing R] [LinearOrder
         one_add_mul_sub_le_pow (by linarith : (-1 : R) ≤ 2 - a) d
     calc a ^ d * (1 + d * (1 - a)) ≤ a ^ d * (2 - a) ^ d := by gcongr
       _ = (a * (2 - a)) ^ d := (mul_pow _ _ _).symm
-      _ ≤ 1 := pow_le_one₀ (by nlinarith) (by nlinarith [sq_nonneg (1 - a)])
+      _ ≤ 1 := pow_le_one₀ (by nlinarith) (mul_two_sub_le_one a)
   · rcases d.eq_zero_or_pos with rfl | hd
     · simp
     -- For `a > 2` and `d ≥ 1` the second factor is negative.
     have hd' : (1 : R) ≤ d := by exact_mod_cast hd
     have hneg : 1 + d * (1 - a) ≤ 0 := by nlinarith
     exact (mul_nonpos_of_nonneg_of_nonpos (pow_nonneg ha d) hneg).trans zero_le_one
+
+/-- A rearrangement of Bernoulli's inequality: if `0 ≤ a ≤ (1 + ε) ^ n * b` with `0 ≤ b` and
+`-1 ≤ ε`, then `a - b ≤ n * ε * a`. -/
+theorem sub_le_mul_of_le_one_add_pow_mul {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {a b ε : R} (n : ℕ) (hε : -1 ≤ ε) (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (h : a ≤ (1 + ε) ^ n * b) : a - b ≤ n * ε * a := by
+  have hbern : (1 + ε) ^ n * (1 - n * ε) ≤ 1 := by
+    convert pow_mul_one_add_mul_one_sub_le_one (by linarith : (0 : R) ≤ 1 + ε) n using 3
+    ring
+  suffices h' : a * (1 - n * ε) ≤ b by linarith
+  rcases le_total 0 (1 - (n : R) * ε) with h1 | h1
+  · calc a * (1 - n * ε) ≤ (1 + ε) ^ n * b * (1 - n * ε) := mul_le_mul_of_nonneg_right h h1
+      _ = (1 + ε) ^ n * (1 - n * ε) * b := by ring
+      _ ≤ b := mul_le_of_le_one_left hb hbern
+  · exact (mul_nonpos_of_nonneg_of_nonpos ha h1).trans hb
 
 /-- For `p ≤ 1`, the term `n p (1 - p) ^ (n - 1)` is at most `1`. For `0 ≤ p ≤ 1` this is the
 probability of exactly one success in `n` independent trials. -/
