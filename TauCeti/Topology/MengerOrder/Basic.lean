@@ -40,8 +40,9 @@ that meet pairwise at most in the point.
 * `TauCeti.HasMengerOrderLE.subtype`: the order does not increase in a subspace.
 * `IsOpen.hasMengerOrderLE_subtype_iff`: in a regular space, the order is the same in an open
   subspace.
-* `Homeomorph.hasMengerOrderLE_iff`, `IsLocalHomeomorph.hasMengerOrderLE_iff`: the order is
-  invariant under homeomorphisms and, between regular spaces, under local homeomorphisms.
+* `Homeomorph.hasMengerOrderLE_iff`, `IsLocalHomeomorphOn.hasMengerOrderLE_iff`,
+  `IsLocalHomeomorph.hasMengerOrderLE_iff`: the order is invariant under homeomorphisms and, between
+  regular spaces, under local homeomorphisms, also those on a set that contains the point.
 * `TauCeti.HasMengerOrderLE.enatCard_le`: in a T₁ space, a point of order at most `n` is in the
   closure of at most `n` preconnected sets that contain other points and meet pairwise at most in
   that point.
@@ -192,13 +193,20 @@ theorem _root_.Homeomorph.hasMengerOrderLE_iff (e : X ≃ₜ Y) :
   ⟨e.isEmbedding.hasMengerOrderLE,
     fun h ↦ e.symm.isEmbedding.hasMengerOrderLE (by rwa [e.symm_apply_apply])⟩
 
+/-- A map between regular spaces that is a local homeomorphism on `s` preserves the order of every
+point of `s`. -/
+theorem _root_.IsLocalHomeomorphOn.hasMengerOrderLE_iff [RegularSpace X] [RegularSpace Y]
+    {f : X → Y} {s : Set X} (hf : IsLocalHomeomorphOn f s) (hx : x ∈ s) :
+    HasMengerOrderLE (f x) n ↔ HasMengerOrderLE x n := by
+  obtain ⟨e, hxe, rfl⟩ := hf x hx
+  exact (e.isOpenEmbedding_restrict.hasMengerOrderLE_iff (x := ⟨x, hxe⟩)).trans
+    e.open_source.hasMengerOrderLE_subtype_iff
+
 /-- A local homeomorphism between regular spaces preserves the order of a point. -/
 theorem _root_.IsLocalHomeomorph.hasMengerOrderLE_iff [RegularSpace X] [RegularSpace Y]
     {f : X → Y} (hf : IsLocalHomeomorph f) :
-    HasMengerOrderLE (f x) n ↔ HasMengerOrderLE x n := by
-  obtain ⟨e, hx, rfl⟩ := hf x
-  exact (e.isOpenEmbedding_restrict.hasMengerOrderLE_iff (x := ⟨x, hx⟩)).trans
-    e.open_source.hasMengerOrderLE_subtype_iff
+    HasMengerOrderLE (f x) n ↔ HasMengerOrderLE x n :=
+  hf.isLocalHomeomorphOn.hasMengerOrderLE_iff (mem_univ x)
 
 /-! ### Lower bounds -/
 
