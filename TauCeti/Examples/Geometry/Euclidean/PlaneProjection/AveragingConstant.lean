@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Geometry.Euclidean.PlaneProjection.AveragingConstant
 import TauCeti.MeasureTheory.Measure.RieszCapacity.Interval
 
@@ -26,10 +27,8 @@ example : ∫⁻ θ in Ico 0 π, ENNReal.ofReal |Real.cos θ| ^ (-0 : ℝ) = ENN
   norm_num [Real.Gamma_one_half_eq, Real.mul_self_sqrt Real.pi_pos.le]
 
 example : ∫⁻ θ in Ico 0 π, ENNReal.ofReal |Real.cos θ| ^ (-(-1) : ℝ) = 2 := by
-  have h : Real.Gamma (1 - -1 / 2) = 1 / 2 * √π := by
-    rw [show (1 : ℝ) - -1 / 2 = 1 / 2 + 1 by norm_num, Real.Gamma_add_one (by norm_num),
-      Real.Gamma_one_half_eq]
-  rw [setLIntegral_abs_cos_rpow_eq_ofReal_Gamma (by norm_num), h,
+  rw [setLIntegral_abs_cos_rpow_eq_ofReal_Gamma (by norm_num),
+    show (1 : ℝ) - -1 / 2 = 3 / 2 by norm_num, Real.Gamma_three_halves,
     show (1 - -1 : ℝ) / 2 = 1 by norm_num, Real.Gamma_one, ← ENNReal.ofReal_ofNat 2]
   congr 1
   field_simp
