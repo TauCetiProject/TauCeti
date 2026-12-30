@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Basic
 
+import TauCeti.Analysis.Asymptotics.TruncatedPowerSeries
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Expansion
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Diagonal.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -25,6 +27,8 @@ diagonal limits `1 / 2` (DLMF 8.11.13).
 
 * `TauCeti.isBigO_regularizedGamma_diag_sub` and `TauCeti.isBigO_regularizedGamma_add_one_diag_sub`:
   four-term diagonal expansions of `P(a, a)` and `P(a + 1, a)` to `O(a^{-9/2})`.
+* `TauCeti.isBigO_regularizedGamma_add_one_diag_sub_two_term`: the two-term expansion
+  `P(a + 1, a) = 1/2 - (2/3) (√(2πa))⁻¹ + O(a^{-3/2})`.
 * `TauCeti.tendsto_regularizedGamma_diag_atTop`,
   `TauCeti.tendsto_sub_regularizedGamma_diag_atTop`, and
   `TauCeti.tendsto_regularizedGamma_add_one_diag_atTop`: the diagonal limits `P(a, a) → 1 / 2`,
@@ -148,6 +152,27 @@ theorem isBigO_regularizedGamma_add_one_diag_sub :
   refine (isBigO_regularizedGamma_diag_sub.add hterm).congr' ?_ .rfl
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with a ha
   rw [regularizedGamma_add_one ha ha.le]; ring
+
+/-- Two-term asymptotic expansion of `TauCeti.regularizedGamma (a + 1) a` as `a → +∞`:
+`P(a + 1, a) = 1/2 - (2/3) (√(2πa))⁻¹ + O(a^{-3/2})`. -/
+theorem isBigO_regularizedGamma_add_one_diag_sub_two_term :
+    (fun a : ℝ => regularizedGamma (a + 1) a -
+      (1 / 2 - 2 / 3 * (Real.sqrt (2 * Real.pi * a))⁻¹))
+      =O[atTop] fun a : ℝ => a ^ (-3 / 2 : ℝ) := by
+  have hsqrt : (fun a : ℝ => (Real.sqrt (2 * Real.pi * a))⁻¹) =O[atTop]
+      fun a : ℝ => a ^ (-1 / 2 : ℝ) :=
+    ((isBigO_refl _ _).const_mul_left (Real.sqrt (2 * Real.pi))⁻¹).congr_left fun a => by
+      rw [Real.sqrt_mul (by positivity) a, mul_inv, Real.inv_sqrt_eq_rpow a]
+  have hterm := (hsqrt.mul (tendsto_inv_atTop_zero.isBigO_mul_add_mul_sq_add_mul_cube
+    (23 / 270) (-23 / 3024) (-259 / 77760))).congr' .rfl
+    (g₂ := fun a : ℝ => a ^ (-3 / 2 : ℝ)) (by
+      filter_upwards [eventually_gt_atTop (0 : ℝ)] with a ha
+      rw [← Real.rpow_neg_one, ← Real.rpow_add ha]
+      norm_num)
+  refine ((isBigO_regularizedGamma_add_one_diag_sub.trans
+    (isBigO_rpow_rpow_atTop_of_le (by norm_num))).add hterm).congr_left fun a => ?_
+  simp only [div_eq_mul_inv, mul_inv, inv_pow]
+  ring
 
 /-- **DLMF 8.11.13** on `(0, ∞)`: `P(a, a) → 1 / 2` as `a → +∞`. -/
 theorem tendsto_regularizedGamma_diag_atTop :

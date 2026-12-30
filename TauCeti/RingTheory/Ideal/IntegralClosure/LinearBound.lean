@@ -41,6 +41,8 @@ integral closure of its Rees algebra. So all adic completions of such a ring are
 * `Ideal.isReduced_adicCompletion_maximalIdeal_of_forall_integralClosure_pow_add_le`: a Noetherian
   local ring has reduced completion if some ideal whose radical is the maximal ideal has linearly
   bounded integral closures of powers.
+* `Ideal.exists_forall_integralClosure_bot_pow_add_le_iff`: the zero ideal has linearly bounded
+  integral closures of powers if and only if the ring is reduced.
 * `Ideal.exists_forall_integralClosure_pow_add_le_of_forall_minimalPrimes`: in a reduced Noetherian
   ring, `I` has linearly bounded integral closures of powers if its images modulo all minimal primes
   do.
@@ -60,6 +62,15 @@ public section
 namespace Ideal
 
 variable {R : Type*} [CommRing R]
+
+/-- There is a linear bound on the integral closures of the powers of the zero ideal if and only if
+the ring is reduced. -/
+theorem exists_forall_integralClosure_bot_pow_add_le_iff :
+    (∃ k, ∀ n, ((⊥ : Ideal R) ^ (n + k)).integralClosure ≤ ⊥ ^ n) ↔ IsReduced R := by
+  rw [← nilradical_eq_bot_iff]
+  refine ⟨fun ⟨k, hk⟩ ↦ ?_, fun h ↦ ⟨1, fun n ↦ ?_⟩⟩
+  · simpa [Ideal.bot_pow, ← le_bot_iff] using hk 1
+  · simp [h]
 
 /-- **Linear bounds are tested modulo the minimal primes.** Let `I` be an ideal of a reduced
 Noetherian ring. If for every minimal prime `P` the image `I'` of `I` in `R ⧸ P` has a `k` with

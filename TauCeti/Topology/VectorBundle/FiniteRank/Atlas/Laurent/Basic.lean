@@ -23,7 +23,8 @@ Laurent polynomials are determined by their coefficients (`laurentHom_injective`
 convolution of the coefficients (`laurentHom_comp_laurentHom`), are compatible with pullback in `X`
 (`pullbackMap_laurentHom`), and restrict to their values at points of the circle
 (`sliceHom_laurentHom`). Multiplication by a power of `z` shifts the coefficients
-(`circlePow_smul_laurentHom`), which turns a Laurent polynomial into a polynomial in `z`.
+(`circlePow_smul_laurentHom`), which turns a Laurent polynomial into a polynomial in `z`. It is an
+automorphism of every bundle over `X × S¹` (`circlePowIso`).
 
 ## Implementation notes
 
@@ -62,6 +63,43 @@ noncomputable def circlePow (k : ℤ) : C(X × Circle, ℂ) := ⟨fun p ↦ (p.2
 /-- Exponents add in products of powers of the circle coordinate. -/
 theorem circlePow_add (k l : ℤ) : circlePow X (k + l) = circlePow X k * circlePow X l :=
   ContinuousMap.ext fun p ↦ zpow_add₀ p.2.coe_ne_zero k l
+
+/-- The powers of the circle coordinate are pulled back to such powers along maps of `X`. -/
+@[simp] theorem circlePow_comp_prodMap {X' : Type w} [TopologicalSpace X'] (h : C(X', X)) (k : ℤ) :
+    (circlePow X k).comp (h.prodMap (.id Circle)) = circlePow X' k :=
+  ContinuousMap.ext fun p ↦ by simp
+
+/-- Multiplication by `zᵏ`, as an automorphism of a bundle over `X × S¹`. -/
+noncomputable def circlePowIso (B : FiniteRankAtlas ℂ (X × Circle)) (k : ℤ) : B ≅ B where
+  hom := circlePow X k • 𝟙 B
+  inv := circlePow X (-k) • 𝟙 B
+  hom_inv_id := by simp [smul_smul, ← circlePow_add]
+  inv_hom_id := by simp [smul_smul, ← circlePow_add]
+
+@[simp] theorem circlePowIso_hom (B : FiniteRankAtlas ℂ (X × Circle)) (k : ℤ) :
+    (circlePowIso B k).hom = circlePow X k • 𝟙 B := (rfl)
+
+@[simp] theorem circlePowIso_inv (B : FiniteRankAtlas ℂ (X × Circle)) (k : ℤ) :
+    (circlePowIso B k).inv = circlePow X (-k) • 𝟙 B := (rfl)
+
+@[simp] theorem circlePowIso_zero (B : FiniteRankAtlas ℂ (X × Circle)) :
+    circlePowIso B 0 = Iso.refl B := by
+  ext1; simp
+
+@[simp] theorem circlePowIso_symm (B : FiniteRankAtlas ℂ (X × Circle)) (k : ℤ) :
+    (circlePowIso B k).symm = circlePowIso B (-k) := by
+  ext1; simp
+
+/-- Multiplication by `zᵏ` commutes with bundle maps. -/
+@[reassoc]
+theorem circlePowIso_hom_naturality {B B' : FiniteRankAtlas ℂ (X × Circle)} (f : B ⟶ B') (k : ℤ) :
+    f ≫ (circlePowIso B' k).hom = (circlePowIso B k).hom ≫ f := by
+  simp
+
+/-- Exponents add in composites of multiplications by powers of the circle coordinate. -/
+@[simp] theorem circlePowIso_trans (B : FiniteRankAtlas ℂ (X × Circle)) (k l : ℤ) :
+    circlePowIso B k ≪≫ circlePowIso B l = circlePowIso B (k + l) := by
+  ext1; simp [smul_smul, circlePow_add, mul_comm]
 
 /-- The Laurent polynomial `∑ zᵏ aₖ` with coefficients the bundle maps `aₖ : A ⟶ D`, as a bundle map
 between the pullbacks of `A` and `D` to `X × S¹`, where `z` is the coordinate of the circle. -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Process.LeftLimProcess
 public import TauCeti.Probability.Process.SingleJump.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Basic
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
@@ -30,7 +31,8 @@ over the `k` with `T k ω ≤ t` (`MeasureTheory.sumSingleJump_eq_sum`), and
   `∑ₖ ‖ξₖ‖` (`MeasureTheory.eVariationOn_sumSingleJump_le_tsum`);
 * the left value at `t ≠ ⊥` is the sum of the `ξ k` over the `k` with `T k < t`. It is the limit
   from the left at `t` (`MeasureTheory.tendsto_sumSingleJump_nhdsLT`), and also the value at the
-  predecessor of `t` if there is one (`MeasureTheory.sumSingleJump_of_covBy`);
+  predecessor of `t` if there is one (`MeasureTheory.sumSingleJump_of_covBy`). It is thus
+  the value at `t` of the left-limit process (`MeasureTheory.leftLimProcess_sumSingleJump`);
 * the value at `t` is the sum of the `ξ k` over the `k` with `T k < t` plus the sum of the `ξ k`
   over the `k` with `T k = t` (`MeasureTheory.sumSingleJump_eq_add`). For `t ≠ ⊥` the second sum is
   the jump at `t`;
@@ -232,6 +234,18 @@ theorem tendsto_sumSingleJump_nhdsLT [LinearOrder ι] [TopologicalSpace ι] [Ord
   refine (tendsto_finsetSum _ fun k _ ↦ tendsto_singleJump_nhdsLT (T k) (ξ k) t ω).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with s hs
   exact (sumSingleJump_eq_sum_singleJump hT (le_of_lt hs)).symm
+
+/-- For locally finite times, the left-limit process of a sum of single jumps is, at a time `t`
+which is not the least one, the sum of the jumps which occur strictly before `t`. -/
+theorem leftLimProcess_sumSingleJump [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
+    [ContinuousAdd E] [T2Space E] (hT : {k | T k ω ≤ t}.Finite) (ht : ¬ IsMin t) :
+    leftLimProcess (sumSingleJump T ξ) t ω = ∑' k, {ω | T k ω < t}.indicator (ξ k) ω := by
+  by_cases hcov : ∃ s, s ⋖ t
+  · obtain ⟨s, hs⟩ := hcov
+    rw [leftLimProcess_of_covBy hs, sumSingleJump_of_covBy hs]
+  · have : (𝓝[<] t).NeBot := neBot_iff.2 fun hbot ↦
+      (nhdsLT_eq_bot_iff.1 hbot).elim (fun hb ↦ ht hb.isMin) hcov
+    exact leftLimProcess_eq_of_tendsto_nhdsLT (tendsto_sumSingleJump_nhdsLT hT)
 
 end LeftValue
 

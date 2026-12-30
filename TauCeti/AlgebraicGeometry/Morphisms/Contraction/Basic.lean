@@ -12,6 +12,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.AlgebraicGeometry.Morphisms.Epi
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.Pullback
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
+import TauCeti.Topology.Sets.Opens
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 
 /-!
@@ -22,6 +23,7 @@ A contraction is a proper morphism `f : X ⟶ Y` whose canonical map
 In particular this is not a condition only on global functions or on the underlying fibres.
 
 Contractions are surjective epimorphisms, compose, and remain contractions after flat base change.
+Being a contraction is local on the target.
 An affine contraction is an isomorphism, and so is a locally quasi-finite one, by Zariski's main
 theorem (`isContraction_iff_isIso_of_locallyQuasiFinite`). No Noetherianity,
 reducedness or connectedness assumptions on either scheme are needed for these results.
@@ -94,6 +96,25 @@ instance morphismRestrict (f : X ⟶ Y) [IsContraction f] (U : Y.Opens) :
     rw [morphismRestrict_app]
     refine IsIso.comp_isIso' (isIso_app (f := f) (U.ι ''ᵁ V)) ?_
     apply Functor.map_isIso
+
+/-- Being a contraction is local on the target. -/
+instance isZariskiLocalAtTarget : IsZariskiLocalAtTarget @IsContraction.{u} := by
+  have : MorphismProperty.IsStableUnderComposition @IsContraction.{u} :=
+    ⟨fun f g _ _ ↦ comp f g⟩
+  have : MorphismProperty.RespectsIso @IsContraction.{u} :=
+    MorphismProperty.respectsIso_of_isStableUnderComposition fun _ _ f (_ : IsIso f) ↦ of_isIso f
+  refine .mk' (fun f U _ ↦ morphismRestrict f U) fun {X Y} f ι U hU h ↦ ?_
+  have : IsProper f := IsZariskiLocalAtTarget.of_iSup_eq_top U hU fun i ↦ (h i).toIsProper
+  -- The opens contained in some `U i` form a basis of `Y`.
+  refine ⟨f.isIso_app_of_isBasis (B := fun V : {V : Y.Opens // ∃ i, V ≤ U i} ↦ V.val)
+    (by rw [Subtype.range_coe_subtype]; exact TopologicalSpace.Opens.IsBasis.of_iSup_eq_top U hU)
+    fun ⟨V, i, hV⟩ ↦ ?_⟩
+  have h' := (h i).isIso_app ((U i).ι ⁻¹ᵁ V)
+  rw [morphismRestrict_app] at h'
+  have : IsIso (f.app ((U i).ι ''ᵁ (U i).ι ⁻¹ᵁ V)) :=
+    @IsIso.of_isIso_comp_right _ _ _ _ _ _ _ (Functor.map_isIso _ _) h'
+  rwa [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι,
+    inf_eq_right.mpr hV] at this
 
 /-- A flat base change of a contraction is a contraction. -/
 instance pullback_snd (f : X ⟶ Y) (g : Z ⟶ Y) [IsContraction f] [Flat g] :

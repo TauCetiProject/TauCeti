@@ -145,11 +145,6 @@ private def restrictionFunctorTerminalIso :
     Functor.isoWhiskerRight (Functor.opId C) P ≪≫ Functor.leftUnitor P :
       (prod.functor.flip.obj T).op ⋙ P ≅ P)
 
-/-- The isomorphism `P(T × X) ≅ P(X)` of presheaves in `X`. -/
-private def terminalRestrictionIso : (prod.functor.obj T).op ⋙ P ≅ P :=
-  Functor.isoWhiskerRight (NatIso.op hT.prodLeftUnitor).symm P ≪≫
-    Functor.isoWhiskerRight (Functor.opId C) P ≪≫ Functor.leftUnitor P
-
 /-- The isomorphism `P(Y × X) ≅ P(X × Y)` of presheaves in `Y` induced by the braiding. -/
 private def restrictionBraidingIso (X : C) :
     (prod.functor.flip.obj X).op ⋙ P ≅ (prod.functor.obj X).op ⋙ P :=
@@ -203,7 +198,7 @@ private lemma quasiIso_cechAugmentation_of_quasiIso_prod
       exact hVU n a)
     fun k ↦ ?_
   · rw [Functor.whiskerLeft_app, cechAugmentationNatTrans_app]
-    exact (quasiIso_cechAugmentation_iff_of_iso V hT _ (terminalRestrictionIso hT P)).2 hV
+    exact (quasiIso_cechAugmentation_iff_of_iso V hT _ (hT.restrictionIso P)).2 hV
   · rw [quasiIso_cechAugmentation_iff_of_iso U hT _ (cechTermIso P V k)]
     exact quasiIso_cechAugmentation_pi U hT _ fun b ↦
       (quasiIso_cechAugmentation_iff_of_iso U hT _ (restrictionBraidingIso P _)).2 (hUV k b)

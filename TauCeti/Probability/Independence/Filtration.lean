@@ -14,6 +14,7 @@ import TauCeti.Order.Monotone.Basic
 import TauCeti.Probability.Independence.CondExp
 import TauCeti.Probability.Independence.Limit
 import TauCeti.Probability.Independence.Sup
+import TauCeti.Probability.Process.MonotoneAE
 
 /-!
 # Increments independent of the past
@@ -308,10 +309,7 @@ theorem indep_comap_sub_Ici_rightCont (hX : Adapted ℱ X)
   rcases (𝓝[>] s).eq_or_neBot with hs | hs
   · rw [ℱ.rightCont_eq_of_nhdsGT_eq_bot hs]
     exact hX.indep_comap_sub_Ici hindep s
-  · obtain ⟨u, hu, hsu⟩ := exists_seq_forall_of_frequently
-      (eventually_mem_nhdsWithin (a := s) (s := Ioi s)).frequently
-    exact hX.indep_comap_sub_Ici_rightCont_of_ae_tendsto hindep
-      ⟨u, hsu, hu.mono_right nhdsWithin_le_nhds, hcont.mono fun ω hω ↦ hω.tendsto.comp hu⟩
+  · exact hX.indep_comap_sub_Ici_rightCont_of_ae_tendsto hindep hcont.exists_seq_ae_tendsto_eval
 
 /-- If an adapted process into a Borel additive group with outer closed approximation and
 continuous subtraction has increments independent of the past and is almost surely right-continuous
