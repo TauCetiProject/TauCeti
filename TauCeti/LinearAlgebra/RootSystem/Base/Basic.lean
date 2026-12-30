@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.LinearAlgebra.RootSystem.Basic
-import TauCeti.Algebra.Group.FreeAbelianCharacter
+import TauCeti.LinearAlgebra.Basis.IntegralCharacter
 
 /-!
 # Bases of root pairings
@@ -156,12 +156,6 @@ theorem Base.existsUnique_monoidHom_apply_ofAdd_root {ι R M N G : Type*} [CommR
     ∃! χ : Multiplicative M →* G, ∀ i : b.support, χ (Multiplicative.ofAdd (P.root i)) = ψ i := by
   let B := b.toWeightBasisInt.map (LinearEquiv.ofTop _ hspan)
   have hB (i : b.support) : B i = P.root i := by simp [B]
-  let e : (Multiplicative M →* G) ≃ (b.support → G) :=
-    (B.repr.toAddEquiv.toMultiplicative.monoidHomCongrLeftEquiv).trans
-      TauCeti.freeAbelianCharEquiv.toEquiv
-  have he (χ : Multiplicative M →* G) (i : b.support) :
-      e χ i = χ (Multiplicative.ofAdd (P.root i)) := by
-    simp [e, ← hB]
-  simpa only [funext_iff, he] using e.bijective.existsUnique ψ
+  simpa only [funext_iff, B.charEquiv_apply, hB] using (B.charEquiv G).bijective.existsUnique ψ
 
 end RootPairing

@@ -15,13 +15,19 @@ import Mathlib.RingTheory.Finiteness.Projective
 import TauCeti.Algebra.Regular.SMul
 
 /-!
-# Coset bases of group algebras
+# Bases of monoid algebras from right representatives
 
 An injective group homomorphism `p : M →* N` makes `R[N]` free as a left `R[M]`-module, with
 scalars acting through `mapDomainRingHom R p`. The basis consists of the inverses of chosen
 left-coset representatives of `p.range`, which represent its right cosets.
 
 ## Main definitions and results
+
+* `MonoidHom.basisOfRightTransversal`: for a homomorphism `p : M →* N` of monoids, a family
+  `t : ι → N` and an equivalence `e : ι × M ≃ N` with `e (i, m) = p m * t i`, the monomials
+  at `t i` form a basis over `R[M]` for any semiring `R`. Under these hypotheses,
+  `MonoidHom.basisOfRightTransversal_apply`, `MonoidHom.basisOfRightTransversal_repr_single`
+  and `MonoidHom.coeff_basisOfRightTransversal_repr` describe the vectors and coordinates.
 
 * `TauCeti.MonoidAlgebra.basisCosets`: the coset basis of `R[N]` over `R[M]`.
 * `TauCeti.MonoidAlgebra.coeff_basisCosets_repr`: evaluates arbitrary `m : M` coefficients of the
@@ -48,46 +54,89 @@ noncomputable section
 
 open MonoidAlgebra
 
-namespace TauCeti.MonoidAlgebra
+namespace MonoidHom
 
-variable {R M N : Type*} [Semiring R] [Group M] [Group N]
+variable {R M N ι : Type*} [Semiring R] [Monoid M] [Monoid N]
+    (p : M →* N) (t : ι → N) (e : ι × M ≃ N) (he : ∀ i m, e (i, m) = p m * t i)
 
-/-- Regroup coefficients using `(q, m) ↦ p m * q.out⁻¹` (`MonoidHom.quotientRangeProdEquiv`),
-obtained by inverting the usual left-coset decomposition. -/
-private def cosetAddEquiv (p : M →* N) (hp : Function.Injective p) :
-    ((N ⧸ p.range) →₀ R[M]) ≃+ R[N] :=
+/-- Regroup the coefficients at the exponents indexed by each representative. -/
+private def cosetAddEquiv (e : ι × M ≃ N) : (ι →₀ R[M]) ≃+ R[N] :=
+  -- MonoidAlgebra.curryAddEquiv requires a monoid on the index type.
+  -- A coset space need not have one, so regroup the coefficients in Finsupp.
   (Finsupp.mapRange.addEquiv coeffAddEquiv).trans <|
-    Finsupp.curryAddEquiv.symm.trans <|
-      (Finsupp.domCongr (p.quotientRangeProdEquiv hp)).trans coeffAddEquiv.symm
+    Finsupp.curryAddEquiv.symm.trans <| (Finsupp.domCongr e).trans coeffAddEquiv.symm
 
-private theorem cosetAddEquiv_single_single (p : M →* N) (hp : Function.Injective p)
-    (q : N ⧸ p.range) (m : M) (r : R) :
-    cosetAddEquiv p hp (Finsupp.single q (single m r)) = single (p m * q.out⁻¹) r := by
-  simp [cosetAddEquiv, Finsupp.curryAddEquiv, Finsupp.curryEquiv]
-
-private theorem cosetAddEquiv_single (p : M →* N) (hp : Function.Injective p)
-    (q : N ⧸ p.range) (a : R[M]) :
-    cosetAddEquiv p hp (Finsupp.single q a) = mapDomain p a * single q.out⁻¹ 1 := by
+include he in
+/-- Under `e (i, m) = p m * t i`, the summand at `i` is right multiplication by
+the monomial at `t i` after extending exponents along `p`. -/
+private theorem cosetAddEquiv_single (i : ι) (a : R[M]) :
+    cosetAddEquiv e (Finsupp.single i a) = mapDomain p a * single (t i) 1 := by
   induction a using induction_linear with
   | zero => simp
   | add a b ha hb => simp [Finsupp.single_add, ha, hb, mapDomain_add, add_mul]
-  | single m r => simp [cosetAddEquiv_single_single, single_mul_single]
+  | single m r =>
+    simp [cosetAddEquiv, Finsupp.curryAddEquiv, Finsupp.curryEquiv, he, single_mul_single]
 
-/-- The coset decomposition is linear for the source group-algebra action. -/
-private def cosetLinearEquiv (p : M →* N) (hp : Function.Injective p) :
+/-- Regrouping by right representatives respects the left action through `p`. -/
+private def cosetLinearEquiv :
     letI := (mapDomainRingHom R p).toModule
-    ((N ⧸ p.range) →₀ R[M]) ≃ₗ[R[M]] R[N] := by
+    (ι →₀ R[M]) ≃ₗ[R[M]] R[N] := by
   letI := (mapDomainRingHom R p).toModule
-  refine { cosetAddEquiv p hp with map_smul' := ?_ }
+  refine { cosetAddEquiv e with map_smul' := ?_ }
   intro a x
   simp only [AddEquiv.toFun_eq_coe, RingHom.id_apply]
   induction x using Finsupp.induction_linear with
   | zero => simp
   | add x y hx hy => simp [smul_add, hx, hy]
-  | single q b =>
-    rw [Finsupp.smul_single, smul_eq_mul, cosetAddEquiv_single, cosetAddEquiv_single,
-      RingHom.toModule_smul]
+  | single i b =>
+    rw [Finsupp.smul_single, smul_eq_mul, cosetAddEquiv_single p t e he,
+      cosetAddEquiv_single p t e he, RingHom.toModule_smul]
     simp [mapDomainRingHom_apply, mapDomain_mul, mul_assoc]
+
+/-- For monoids `M` and `N`, suppose the equivalence `e : ι × M ≃ N` sends `(i,m)` to
+`p m * t i`. The monomials at the representatives `t i` form a basis of `R[N]` over
+`R[M]` acting on the left through `mapDomainRingHom R p`. -/
+def basisOfRightTransversal (R : Type*) [Semiring R] :
+    letI := (mapDomainRingHom R p).toModule
+    Module.Basis ι R[M] R[N] := by
+  letI := (mapDomainRingHom R p).toModule
+  exact ⟨(p.cosetLinearEquiv t e he).symm⟩
+
+/-- For the decomposition `e (i, m) = p m * t i`, the basis vector at `i` is the monomial
+at the representative `t i`. -/
+@[simp]
+theorem basisOfRightTransversal_apply (i : ι) :
+    p.basisOfRightTransversal t e he R i = single (t i) (1 : R) := by
+  simp [basisOfRightTransversal, Module.Basis.coe_ofRepr, cosetLinearEquiv,
+    cosetAddEquiv_single p t e he]
+
+/-- In the decomposition `e (i, m) = p m * t i`, the monomial at `p m * t i` has just
+one coordinate, at `i`. -/
+@[simp]
+theorem basisOfRightTransversal_repr_single (i : ι) (m : M) (r : R) :
+    let _ := (mapDomainRingHom R p).toModule
+    (p.basisOfRightTransversal t e he R).repr (single (p m * t i) r) =
+      Finsupp.single i (single m r) := by
+  let _ := (mapDomainRingHom R p).toModule
+  rw [← he]
+  simp [basisOfRightTransversal, cosetLinearEquiv, cosetAddEquiv, Finsupp.curryAddEquiv,
+    Finsupp.curryEquiv, Finsupp.curry_single]
+
+/-- For `e (i, m) = p m * t i`, the coefficient at `m` in coordinate `i` is the ambient
+coefficient at `p m * t i`. -/
+@[simp]
+theorem coeff_basisOfRightTransversal_repr (x : R[N]) (i : ι) (m : M) :
+    let _ := (mapDomainRingHom R p).toModule
+    ((p.basisOfRightTransversal t e he R).repr x i).coeff m = x.coeff (p m * t i) := by
+  let _ := (mapDomainRingHom R p).toModule
+  simp [basisOfRightTransversal, cosetLinearEquiv, cosetAddEquiv,
+    Finsupp.curry_apply, he]
+
+end MonoidHom
+
+namespace TauCeti.MonoidAlgebra
+
+variable {R M N : Type*} [Semiring R] [Group M] [Group N]
 
 variable (R)
 
@@ -98,13 +147,14 @@ def basisCosets (p : M →* N) (hp : Function.Injective p) :
     letI := (mapDomainRingHom R p).toModule
     Module.Basis (N ⧸ p.range) R[M] R[N] := by
   letI := (mapDomainRingHom R p).toModule
-  exact ⟨(cosetLinearEquiv p hp).symm⟩
+  exact p.basisOfRightTransversal (fun q : N ⧸ p.range ↦ q.out⁻¹)
+    (p.quotientRangeProdEquiv hp) (p.quotientRangeProdEquiv_apply hp) R
 
 /-- The coset basis vector is the monomial at the inverse of the chosen representative. -/
 @[simp]
 theorem basisCosets_apply (p : M →* N) (hp : Function.Injective p) (q : N ⧸ p.range) :
     basisCosets R p hp q = single q.out⁻¹ (1 : R) := by
-  simp [basisCosets, Module.Basis.coe_ofRepr, cosetLinearEquiv, cosetAddEquiv_single]
+  simp only [basisCosets, MonoidHom.basisOfRightTransversal_apply]
 
 /-- In `basisCosets R p hp`, the `R[M]`-coordinates of `single (p m * q.out⁻¹) r` are supported at
 `q` with value `single m r`. -/
@@ -113,11 +163,7 @@ theorem basisCosets_repr_single (p : M →* N) (hp : Function.Injective p)
     (q : N ⧸ p.range) (m : M) (r : R) :
     letI := (mapDomainRingHom R p).toModule
     (basisCosets R p hp).repr (single (p m * q.out⁻¹) r) = Finsupp.single q (single m r) := by
-  let _ := (mapDomainRingHom R p).toModule
-  have h : single (p m * q.out⁻¹) r = (single m r : R[M]) • basisCosets R p hp q := by
-    rw [basisCosets_apply, RingHom.toModule_smul, mapDomainRingHom_apply, mapDomain_single,
-      single_mul_single, mul_one]
-  rw [h, LinearEquiv.map_smul, Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one]
+  simp only [basisCosets, MonoidHom.basisOfRightTransversal_repr_single]
 
 /-- In `basisCosets R p hp`, the `m`-th coefficient of the `q`-th `R[M]`-coordinate of `x : R[N]`
 is `x.coeff (p m * q.out⁻¹)`. -/
@@ -126,29 +172,7 @@ theorem coeff_basisCosets_repr (p : M →* N) (hp : Function.Injective p) (x : R
     (q : N ⧸ p.range) (m : M) :
     letI := (mapDomainRingHom R p).toModule
     ((basisCosets R p hp).repr x q).coeff m = x.coeff (p m * q.out⁻¹) := by
-  let _ := (mapDomainRingHom R p).toModule
-  induction x using induction_linear with
-  | zero => simp
-  | add a b ha hb => simp [ha, hb]
-  | single n r =>
-    let q' : N ⧸ p.range := QuotientGroup.mk n⁻¹
-    obtain ⟨m', hm'⟩ := QuotientGroup.eq.1 (QuotientGroup.out_eq' q').symm
-    have hn : n = p m' * q'.out⁻¹ := eq_mul_inv_of_mul_eq (by simpa using hm'.symm)
-    rw [hn, basisCosets_repr_single]
-    by_cases hq : q' = q
-    · subst hq
-      by_cases hm : m' = m
-      · subst hm; simp
-      · simp [coeff_single, hm, hp.ne hm]
-    · have hne : p m' * q'.out⁻¹ ≠ p m * q.out⁻¹ := fun heq ↦ hq <| by
-        have hmem : q.out⁻¹ * q'.out ∈ p.range := ⟨m⁻¹ * m', by
-          rw [map_mul, map_inv, inv_mul_eq_iff_eq_mul, ← mul_assoc]
-          have h1 : p m * q.out⁻¹ * q'.out = p m' := by
-            rw [← heq, mul_assoc, inv_mul_cancel, mul_one]
-          exact h1.symm⟩
-        rw [← QuotientGroup.out_eq' q, ← QuotientGroup.out_eq' q']
-        exact (QuotientGroup.eq.2 hmem).symm
-      simp [Ne.symm hq, coeff_single, hne]
+  simp only [basisCosets, MonoidHom.coeff_basisOfRightTransversal_repr]
 
 /-- Extending exponents along an injective homomorphism of commutative groups preserves and
 reflects regularity. -/
