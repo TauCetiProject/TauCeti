@@ -161,56 +161,6 @@ end Length
 
 section AffineSimpleReflection
 
-section RankOne
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {L : Type*} [CommRing L] {a b : ι} (hab : a ≠ b)
-  (c : Lˣ) {m : GL ι L}
-  (hm : m = GeneralLinearGroup.diagonal (Pi.mulSingle a c * Pi.mulSingle b c⁻¹) *
-    permutationGL (swap a b)) (hinv : m⁻¹ = m)
-
-include hm hinv
-
-/-- Let `m = diag(c, c⁻¹) (a b)`, with `c` at the index `a` and `c⁻¹` at `b`. Then `m` is an
-involution, and `m x_ab(y) m` is the opposite transvection `x_ba(c⁻¹ y c⁻¹)`. -/
-private theorem mul_transvectionUnit_mul_eq_transvectionUnit (y : L) :
-    m * transvectionUnit hab y * m =
-      transvectionUnit hab.symm ((c⁻¹ : Lˣ) * y * (c⁻¹ : Lˣ) : L) := by
-  nth_rw 1 [← hinv]
-  rw [hm, diagGL_mul_permutationGL_inv_mul_transvectionUnit_mul]
-  simp [hab, hab.symm]
-
-/-- **The relation in rank one.** Let `m = diag(c, c⁻¹) (a b)`, with `c` at the index `a` and `c⁻¹`
-at `b`, and let `r` be a unit. Then `m x_ab(c r) m = (x_ab(c r) d)⁻¹ m x_ab(c r⁻¹)`, where `d` is
-the diagonal matrix with the entries `-r` at `a` and `r⁻¹` at `b`. -/
-private theorem mul_transvectionUnit_mul_eq (r : Lˣ) :
-    m * transvectionUnit hab ((c * r : Lˣ) : L) * m = (transvectionUnit hab ((c * r : Lˣ) : L) *
-      GeneralLinearGroup.diagonal (Pi.mulSingle a (-r) * Pi.mulSingle b r⁻¹))⁻¹ * m *
-        transvectionUnit hab ((c * r⁻¹ : Lˣ) : L) := by
-  have hdiag : GeneralLinearGroup.diagonal (Pi.mulSingle a c * Pi.mulSingle b c⁻¹) *
-      transvectionUnit hab (((c * r⁻¹)⁻¹ : Lˣ) : L) = transvectionUnit hab ((c * r : Lˣ) : L) *
-        GeneralLinearGroup.diagonal (Pi.mulSingle a c * Pi.mulSingle b c⁻¹) := by
-    have hcr : c * (c * r⁻¹)⁻¹ * c = c * r := by simp [mul_comm]
-    rw [← mul_inv_eq_iff_eq_mul, diagGL_mul_transvectionUnit_mul_inv, ← hcr, Units.val_mul,
-      Units.val_mul]
-    simp [hab, hab.symm]
-  have hD : (Pi.mulSingle a c * Pi.mulSingle b c⁻¹ * (Pi.mulSingle a (-(c * r⁻¹)⁻¹) *
-      Pi.mulSingle b (c * r⁻¹)) : ι → Lˣ) = Pi.mulSingle a (-r) * Pi.mulSingle b r⁻¹ := by
-    ext i
-    simp only [Pi.mul_apply, Pi.mulSingle_apply]
-    split_ifs <;> simp_all
-  have hrel : m * transvectionUnit hab ((c * r⁻¹ : Lˣ) : L) =
-      transvectionUnit hab ((c * r : Lˣ) : L) *
-        GeneralLinearGroup.diagonal (Pi.mulSingle a (-r) * Pi.mulSingle b r⁻¹) *
-          transvectionUnit hab.symm ((c⁻¹ * (c * r) * c⁻¹ : Lˣ) : L) := by
-    rw [hm, mul_assoc, permutationGL_swap_mul_transvectionUnit hab, ← mul_assoc, ← mul_assoc,
-      hdiag, mul_assoc (transvectionUnit _ _) (GeneralLinearGroup.diagonal _), ← map_mul, hD]
-    simp
-  rw [mul_transvectionUnit_mul_eq_transvectionUnit hab c hm hinv, mul_assoc _ m, hrel,
-    ← Units.val_mul, ← Units.val_mul]
-  exact (inv_mul_cancel_left _ _).symm
-
-end RankOne
-
 variable {n : ℕ} {O : Type*} [CommRing O] [IsLocalRing O] {L : Type*} [CommRing L] [Algebra O L]
   {ϖ : O} {u : Lˣ}
 
@@ -232,7 +182,7 @@ private theorem mul_transvectionUnit_mul_mem_doubleCoset {a b : Fin (n + 1)} (ha
     {c₀ : O} {c : Lˣ} (hc : algebraMap O L c₀ = c) (hc₀ : a < b ∨ c₀ ∈ maximalIdeal O)
     {m : GL (Fin (n + 1)) L}
     (hm : m = GeneralLinearGroup.diagonal (Pi.mulSingle a c * Pi.mulSingle b c⁻¹) *
-      permutationGL (swap a b)) (hinv : m⁻¹ = m) (r : Oˣ) :
+      permutationGL (swap a b)) (r : Oˣ) :
     m * transvectionUnit hab (algebraMap O L (c₀ * r)) * m ∈
       doubleCoset m (I : Set (GL (Fin (n + 1)) L)) I := by
   let r' := Units.map (algebraMap O L : O →* L) r
@@ -244,13 +194,16 @@ private theorem mul_transvectionUnit_mul_mem_doubleCoset {a b : Fin (n + 1)} (ha
     ext i
     simp only [Pi.mul_apply, Pi.mulSingle_apply]
     split_ifs <;> simp [r']
-  have h (y : Oˣ) : algebraMap O L (c₀ * y) =
-      ((c * Units.map (algebraMap O L : O →* L) y : Lˣ) : L) := by simp [hc]
+  have h₁ : algebraMap O L (c₀ * r) = ((c * r' : Lˣ) : L) := by simp [hc, r']
+  have h₂ : algebraMap O L (c₀ * ↑r⁻¹) = ((c * (c * r')⁻¹ * c : Lˣ) : L) := by
+    simp [hc, r', mul_comm]
+  have h₃ : -(c * r' * c⁻¹) = -r' := by simp [mul_comm]
+  have h₄ : (c * r')⁻¹ * c = r'⁻¹ := by simp [mul_comm]
   refine mem_doubleCoset.2
     ⟨_, inv_mem (mul_mem (map_transvectionUnit_mem_map_iwahori hab hc₀ r) hD),
       _, map_transvectionUnit_mem_map_iwahori hab hc₀ ↑r⁻¹, ?_⟩
-  rw [h, h, map_inv]
-  exact mul_transvectionUnit_mul_eq hab c hm hinv r'
+  rw [h₁, h₂, hm, ← h₃, ← h₄]
+  exact diagGL_mulSingle_mul_permutationGL_swap_mul_transvectionUnit_mul_eq_inv_mul_mul hab c _
 
 /-- The lift of a simple reflection is an involution. -/
 private theorem inv_iwahoriWeylLift_affineSimpleReflection (u : Lˣ) (s : Option (Fin n)) :
@@ -294,10 +247,9 @@ theorem exists_mem_iwahori_affineSimpleReflection_mul_mul_mem_doubleCoset
     exact mem_doubleCoset_self _ _ 1
   have hab := affineSimpleRootIndex_fst_ne_snd hn s
   obtain ⟨c₀, c, hc, hc₀, hm⟩ := exists_iwahoriWeylLift_affineSimpleReflection_eq hn hu s
-  have hinv := inv_iwahoriWeylLift_affineSimpleReflection u s
   by_cases hI : (affineSimpleRootIndex n s).1 < (affineSimpleRootIndex n s).2 ∨ c₀ ∈ maximalIdeal O
   · exact ⟨_, map_transvectionUnit_mem_map_iwahori hab hI _,
-      mul_transvectionUnit_mul_mem_doubleCoset hab hc hI hm hinv 1⟩
+      mul_transvectionUnit_mul_mem_doubleCoset hab hc hI hm 1⟩
   · -- If `c₀` is a unit, then the opposite position `(b, a)` and `c⁻¹` can be used.
     rw [not_or, notMem_maximalIdeal] at hI
     obtain ⟨hba, c₀, rfl⟩ := hI
@@ -305,7 +257,7 @@ theorem exists_mem_iwahori_affineSimpleReflection_mul_mul_mem_doubleCoset
     obtain rfl : Units.map (algebraMap O L : O →* L) c₀ = c := Units.ext hc
     refine ⟨_, map_transvectionUnit_mem_map_iwahori hab.symm (.inl hba) _,
       mul_transvectionUnit_mul_mem_doubleCoset hab.symm (c₀ := ↑c₀⁻¹)
-        (Units.coe_map_inv (algebraMap O L : O →* L) c₀).symm (.inl hba) ?_ hinv 1⟩
+        (Units.coe_map_inv (algebraMap O L : O →* L) c₀).symm (.inl hba) ?_ 1⟩
     rw [hm, inv_inv, mul_comm (Pi.mulSingle _ _), Equiv.swap_comm]
 
 /-- Let `m` be the lift of a simple reflection. If the entry of `z` at the position of the affine
@@ -346,7 +298,6 @@ private theorem iwahoriWeylLift_affineSimpleReflection_mul_transvectionUnit_mul_
         doubleCoset (iwahoriWeylLift u (affineSimpleReflection n s))
           (I : Set (GL (Fin (n + 1)) L)) I := by
   have hab := affineSimpleRootIndex_fst_ne_snd hn s
-  have hinv := inv_iwahoriWeylLift_affineSimpleReflection u s
   obtain ⟨c₀, c, hc, hc₀, hm⟩ := exists_iwahoriWeylLift_affineSimpleReflection_eq hn hu s
   obtain ⟨r, rfl⟩ : c₀ ∣ y := by
     obtain ⟨-, rfl⟩ | ⟨h, rfl⟩ := hc₀
@@ -356,7 +307,7 @@ private theorem iwahoriWeylLift_affineSimpleReflection_mul_transvectionUnit_mul_
   by_cases hr : r ∈ maximalIdeal O
   · -- If `r` is not a unit, then `m x_ab(c r) m = x_ba(c⁻¹ r)` lies in `I`.
     refine .inl ?_
-    rw [mul_transvectionUnit_mul_eq_transvectionUnit hab c hm hinv, map_mul, hc,
+    rw [hm, diagGL_mulSingle_mul_permutationGL_swap_mul_transvectionUnit_mul, map_mul, hc,
       Units.inv_mul_cancel_left]
     obtain ⟨-, rfl⟩ | ⟨h, rfl⟩ := hc₀
     · obtain rfl : c = 1 := Units.ext (by rw [← hc, map_one, Units.val_one])
@@ -366,7 +317,7 @@ private theorem iwahoriWeylLift_affineSimpleReflection_mul_transvectionUnit_mul_
         map_transvectionUnit_mem_map_iwahori hab.symm (c₀ := q) (.inl h) 1
   · obtain ⟨r, rfl⟩ := notMem_maximalIdeal.1 hr
     exact .inr (mul_transvectionUnit_mul_mem_doubleCoset hab hc
-      (hc₀.imp And.left fun h ↦ h.2 ▸ hϖ ▸ Ideal.mem_span_singleton_self ϖ) hm hinv r)
+      (hc₀.imp And.left fun h ↦ h.2 ▸ hϖ ▸ Ideal.mem_span_singleton_self ϖ) hm r)
 
 /-- **The product `I s I s I` for a simple reflection `s` of the affine Weyl group.** Let `O` be a
 local ring whose maximal ideal is generated by `ϖ`, let `u` be the image of `ϖ` in the `O`-algebra

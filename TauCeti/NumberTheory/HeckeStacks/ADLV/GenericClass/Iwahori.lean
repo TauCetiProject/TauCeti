@@ -99,14 +99,6 @@ local notation "I" =>
 
 include hσ hf hφ hπ hφπ hu
 
-omit [IsAlgClosed (ResidueField O)] [IsAdicComplete (maximalIdeal O) O] hf hφ in
-/-- The valuation of `L` is preserved by `σ`, and `u` is not a unit for it. -/
-private theorem exists_valuation : ∃ v : Valuation L ℤᵐ⁰, (∀ x, v (σ x) = v x) ∧ v u ≠ 1 := by
-  have hv := IsDiscreteValuationRing.valuation_map_eq_of_irreducible hσ
-    (hφπ.symm ▸ hπ : Irreducible (φ π))
-  have hvπ := IsDiscreteValuationRing.valuation_algebraMap_of_irreducible L hπ
-  exact ⟨_, hv, by simp [hu, hvπ]⟩
-
 /-- **The occurring classes are the ends of the reduction paths.** A `σ`-conjugacy class occurs for
 `w` if and only if it is the class of the lift of an element `x` for which there is a reduction path
 from `w` to `x`. -/
@@ -172,7 +164,9 @@ theorem exists_isGenericClass_iwahoriWeylLift
         (TwistedConjClasses.mk (GeneralLinearGroup.map σ) (iwahoriWeylLift u y)).NewtonLE (u : L)
           (.mk _ (iwahoriWeylLift u x)) := by
   have hσu : σ u = u := by rw [hu, hσ, hφπ]
-  obtain ⟨v, hv, hvu⟩ := exists_valuation hσ hπ hφπ hu
+  have hv := IsDiscreteValuationRing.valuation_map_eq_of_irreducible hσ (hφπ.symm ▸ hπ)
+  have hvu : (IsDiscreteValuationRing.maximalIdeal O).valuation L u ≠ 1 := by
+    simp [hu, IsDiscreteValuationRing.valuation_algebraMap_of_irreducible L hπ]
   obtain ⟨m, y, hwy, -, hy⟩ :=
     (diagonalRootBase n).exists_hasReductionPath_forall_rootConeLE_dominantNewtonPoint
       (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w)
@@ -202,7 +196,9 @@ theorem IsGenericClass.newtonLE_of_iwahoriWeylBruhatLE
     (hc : IsGenericClass σ (u : L) I (iwahoriWeylLift u w) c)
     (hd : d ∈ occurringClasses (GeneralLinearGroup.map σ) I (iwahoriWeylLift u x)) :
     d.NewtonLE (u : L) c := by
-  obtain ⟨v, hv, hvu⟩ := exists_valuation hσ hπ hφπ hu
+  have hv := IsDiscreteValuationRing.valuation_map_eq_of_irreducible hσ (hφπ.symm ▸ hπ)
+  have hvu : (IsDiscreteValuationRing.maximalIdeal O).valuation L u ≠ 1 := by
+    simp [hu, IsDiscreteValuationRing.valuation_algebraMap_of_irreducible L hπ]
   obtain ⟨y, hyx, rfl⟩ :=
     exists_iwahoriWeylBruhatLE_mk_eq_of_mem_occurringClasses.{v} hσ hf hφ hπ hφπ hu hd
   obtain ⟨z, -, hz, hle⟩ := exists_isGenericClass_iwahoriWeylLift.{v} hσ hf hφ hπ hφπ hu w
@@ -225,7 +221,9 @@ theorem isGenericClass_mk_iwahoriWeylLift_iff
           ((diagonalRootBase n).dominantNewtonPoint (.id _)
             (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) x)) := by
   have hσu : σ u = u := by rw [hu, hσ, hφπ]
-  obtain ⟨v, hv, hvu⟩ := exists_valuation hσ hπ hφπ hu
+  have hv := IsDiscreteValuationRing.valuation_map_eq_of_irreducible hσ (hφπ.symm ▸ hπ)
+  have hvu : (IsDiscreteValuationRing.maximalIdeal O).valuation L u ≠ 1 := by
+    simp [hu, IsDiscreteValuationRing.valuation_algebraMap_of_irreducible L hπ]
   refine ⟨fun h y hy ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨y, rfl⟩ := (diagonalExtendedAffineWeylGroupMulEquiv _).surjective y
     exact (newtonLE_mk_iwahoriWeylLift_iff hσu hv hvu).1
