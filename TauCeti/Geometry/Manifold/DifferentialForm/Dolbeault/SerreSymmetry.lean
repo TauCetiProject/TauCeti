@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Complex
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Dolbeault.Hodge
 import TauCeti.Geometry.Manifold.Complex.Orientation
 import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Cohomology
@@ -46,7 +47,7 @@ and `finrank_ker_delBarType_zero_eq_finrank_ker_delBarType_quotient_range` for t
 * Daniel Huybrechts, *Complex Geometry: An Introduction*, Universitext, Springer, 2005,
   Section 4.1.
 * R. O. Wells, *Differential Analysis on Complex Manifolds*, 3rd ed., Springer GTM 65 (2008),
-  Chapter V, Theorem 4.8.
+  Chapter V, §2.
 -/
 
 public section
@@ -79,77 +80,6 @@ local instance instHasQuotientKerDelBarTypeComplex {E H M : Type*} [NormedAddCom
     HasQuotient ↥(LinearMap.ker (J.delBarType (F := ℂ) p q))
       (Submodule ℂ ↥(LinearMap.ker (J.delBarType (F := ℂ) p q))) :=
   Submodule.hasQuotient (R := ℂ) (M := ↥(LinearMap.ker (J.delBarType (F := ℂ) p q)))
-
-namespace SmoothAlmostComplexStructure
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M] (J : SmoothAlmostComplexStructure I M)
-  {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
-  [IsManifold I' ∞ N] (Φ : N ≃ₘ⟮I', I⟯ M)
-
-/-- Pullback along a diffeomorphism `Φ` identifies the forms of type `(p,q)` for `J` with those
-for `Φ^* J`. -/
-private def mpullbackTypeEquiv (p q : ℕ) :
-    J.typeForms (F := ℂ) p q ≃ₗ[ℂ] (pullback Φ J).typeForms (F := ℂ) p q :=
-  LinearEquiv.ofLinearMap (mpullbackType Φ.contMDiff (isPseudoholomorphic_pullback Φ J) p q)
-    (mpullbackType Φ.symm.contMDiff ((isPseudoholomorphic_pullback Φ J).diffeomorph_symm (by simp))
-      p q)
-    (by
-      rw [← mpullbackType_comp, mpullbackType_congr (by ext; simp) _ _ contMDiff_id
-        (isPseudoholomorphic_id _), mpullbackType_id])
-    (by
-      rw [← mpullbackType_comp, mpullbackType_congr (by ext; simp) _ _ contMDiff_id
-        (isPseudoholomorphic_id _), mpullbackType_id])
-
-/-- Pullback of type forms along `Φ` intertwines `∂bar` for `J` and for `Φ^* J`. -/
-private theorem delBarType_mpullbackTypeEquiv (p q : ℕ) (φ : J.typeForms (F := ℂ) p q) :
-    (pullback Φ J).delBarType p q (mpullbackTypeEquiv J Φ p q φ) =
-      mpullbackTypeEquiv J Φ p (q + 1) (J.delBarType p q φ) :=
-  (pullback Φ J).delBarType_mpullbackType Φ.contMDiff (isPseudoholomorphic_pullback Φ J) p q φ
-
-/-- Pullback along `Φ` carries the `∂bar`-closed forms of type `(p,q)` for `J` onto those for
-`Φ^* J`. -/
-private theorem map_ker_delBarType_mpullbackTypeEquiv (p q : ℕ) :
-    (LinearMap.ker (J.delBarType (F := ℂ) p q)).map
-        (mpullbackTypeEquiv J Φ p q : J.typeForms (F := ℂ) p q →ₗ[ℂ] _) =
-      LinearMap.ker ((pullback Φ J).delBarType (F := ℂ) p q) := by
-  ext ψ
-  rw [Submodule.mem_map_equiv, LinearMap.mem_ker, LinearMap.mem_ker,
-    ← (mpullbackTypeEquiv J Φ p (q + 1)).map_eq_zero_iff, ← delBarType_mpullbackTypeEquiv,
-    LinearEquiv.apply_symm_apply]
-
-/-- Pullback along `Φ` identifies the `∂bar`-closed forms of type `(p,q)` for `J` and for
-`Φ^* J`. -/
-private def kerDelBarTypePullbackEquiv (p q : ℕ) :
-    LinearMap.ker (J.delBarType (F := ℂ) p q) ≃ₗ[ℂ]
-      LinearMap.ker ((pullback Φ J).delBarType (F := ℂ) p q) :=
-  (mpullbackTypeEquiv J Φ p q).ofSubmodules _ _ (map_ker_delBarType_mpullbackTypeEquiv J Φ p q)
-
-/-- Pullback along `Φ` identifies the cohomology of `∂bar` in bidegree `(p, q + 1)` for `J` and
-for `Φ^* J`. -/
-private def kerDelBarTypeQuotientRangePullbackEquiv (p q : ℕ) :
-    (LinearMap.ker (J.delBarType (F := ℂ) p (q + 1)) ⧸
-        (LinearMap.range (J.delBarType (F := ℂ) p q)).comap
-          (LinearMap.ker (J.delBarType (F := ℂ) p (q + 1))).subtype) ≃ₗ[ℂ]
-      (LinearMap.ker ((pullback Φ J).delBarType (F := ℂ) p (q + 1)) ⧸
-        (LinearMap.range ((pullback Φ J).delBarType (F := ℂ) p q)).comap
-          (LinearMap.ker ((pullback Φ J).delBarType (F := ℂ) p (q + 1))).subtype) :=
-  Submodule.Quotient.equiv _ _ (kerDelBarTypePullbackEquiv J Φ p (q + 1)) <| by
-    ext ψ
-    rw [Submodule.mem_map_equiv, Submodule.mem_comap, Submodule.mem_comap, Submodule.subtype_apply,
-      Submodule.subtype_apply, kerDelBarTypePullbackEquiv, LinearEquiv.ofSubmodules_symm_apply]
-    constructor
-    · rintro ⟨α, hα⟩
-      exact ⟨mpullbackTypeEquiv J Φ p q α, by
-        rw [delBarType_mpullbackTypeEquiv, hα, LinearEquiv.apply_symm_apply]⟩
-    · rintro ⟨β, hβ⟩
-      refine ⟨(mpullbackTypeEquiv J Φ p q).symm β, (mpullbackTypeEquiv J Φ p (q + 1)).injective ?_⟩
-      rw [← delBarType_mpullbackTypeEquiv, LinearEquiv.apply_symm_apply, hβ,
-        LinearEquiv.apply_symm_apply]
-
-end SmoothAlmostComplexStructure
 
 open Dolbeault
 
@@ -184,24 +114,21 @@ private theorem finrank_dolbeaultCohomology_eq_of_diffeomorph [FiniteDimensional
         (LinearMap.range ((pullback Φ J).delBarType (F := ℂ) p q)).comap
           (LinearMap.ker ((pullback Φ J).delBarType (F := ℂ) p (q + 1))).subtype) := by
     rw [← (dolbeaultCohomology.quotientEquiv (E := E) (M := M) (F := ℂ) p (q + 1)).finrank_eq,
-      ← (kerDelBarTypeQuotientRangePullbackEquiv J Φ p q).finrank_eq]
-    -- `closedForms` and `exactForms` are the kernel and the image of `∂bar`, but the quotient
-    -- comparison fixes an instance on the quotient of `closedForms`, so `rw` cannot replace them.
-    have key : ∀ K L : Submodule ℂ (J.typeForms (F := ℂ) p (q + 1)),
-        K = LinearMap.ker (J.delBarType p (q + 1)) → L = LinearMap.range (J.delBarType p q) →
-        finrank ℂ (K ⧸ L.comap K.subtype) =
-          finrank ℂ (LinearMap.ker (J.delBarType (F := ℂ) p (q + 1)) ⧸
-            (LinearMap.range (J.delBarType (F := ℂ) p q)).comap
-              (LinearMap.ker (J.delBarType (F := ℂ) p (q + 1))).subtype) := by
-      rintro K L rfl rfl
-      rfl
-    exact key _ _ (closedForms_eq_ker p (q + 1)) (exactForms_succ_eq_range p q)
+      ← ((pullback Φ J).kerDelBarTypeQuotientRangePullbackEquiv Φ
+        (isPseudoholomorphic_pullback Φ J) p q).finrank_eq]
+    exact (Submodule.subquotientEquivOfEq _ _ _ _ (exactForms_succ_eq_range p q)
+      (closedForms_eq_ker p (q + 1))).finrank_eq
   -- Bidegrees `(p, 0)` are the `∂bar`-closed forms on `N`.
   have hzero (p : ℕ) : finrank ℂ (dolbeaultCohomology E M ℂ p 0) =
       finrank ℂ (LinearMap.ker ((pullback Φ J).delBarType (F := ℂ) p 0)) := by
     rw [← (dolbeaultCohomology.mkZeroEquiv (E := E) (M := M) (F := ℂ) p).finrank_eq,
       closedForms_eq_ker]
-    exact (kerDelBarTypePullbackEquiv J Φ p 0).finrank_eq
+    exact (LinearMap.kerEquivOfComp
+      (mpullbackTypeEquiv Φ (isPseudoholomorphic_pullback Φ J) p 0)
+      (mpullbackTypeEquiv Φ (isPseudoholomorphic_pullback Φ J) p 1)
+      (LinearMap.ext fun φ ↦
+        ((pullback Φ J).delBarType_mpullbackTypeEquiv Φ (isPseudoholomorphic_pullback Φ J) p 0
+          φ).symm)).finrank_eq
   rcases q with _ | q <;> rcases q' with _ | q'
   · obtain ⟨rfl, rfl⟩ : p = 0 ∧ p' = 0 := by omega
     rfl
