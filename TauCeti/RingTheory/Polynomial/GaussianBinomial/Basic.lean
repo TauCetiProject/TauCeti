@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Algebra.Polynomial.Laurent
+import Mathlib.Data.Int.Interval
+import TauCeti.Data.Nat.Choose.Cast
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
@@ -868,7 +870,28 @@ theorem gaussianBinomialInt_succ' (t : R) (n : ℕ) (k : ℤ) :
     simp only [gaussianBinomialInt_natCast]
     exact gaussianBinomial_succ_succ' t n k
 
+/-- A row of Gaussian binomial coefficients is supported on the integer interval `[0, n]`. -/
+theorem hasFiniteSupport_gaussianBinomialInt (t : R) (n : ℕ) :
+    (gaussianBinomialInt t n).HasFiniteSupport := by
+  refine (Set.finite_Icc (0 : ℤ) n).subset fun k hk ↦ ?_
+  exact ⟨le_of_not_gt fun h ↦ hk (gaussianBinomialInt_of_neg t n h),
+    le_of_not_gt fun h ↦ hk (gaussianBinomialInt_eq_zero_of_lt t h)⟩
+
 end IntegerIndex
+
+/-- At parameter one, consecutive integer indices satisfy `k C(n, k) = (n - k + 1) C(n, k - 1)`. -/
+theorem mul_gaussianBinomialInt_one {R : Type*} [Ring R] (n : ℕ) (k : ℤ) :
+    (k : R) * gaussianBinomialInt (1 : R) n k =
+      (n - (k : R) + 1) * gaussianBinomialInt (1 : R) n (k - 1) := by
+  obtain hk | hk := lt_or_ge k 0
+  · simp [hk, show k - 1 < 0 by omega]
+  lift k to ℕ using hk
+  obtain _ | m := k
+  · simp
+  rw [show ((m + 1 : ℕ) : ℤ) - 1 = m by omega, gaussianBinomialInt_natCast,
+    gaussianBinomialInt_natCast, gaussianBinomial_one, gaussianBinomial_one]
+  push_cast
+  rw [← Nat.cast_choose_mul_sub, ← sub_sub, sub_add_cancel, (Nat.cast_commute _ _).eq]
 
 section Bounds
 

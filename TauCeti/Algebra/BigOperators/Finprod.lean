@@ -652,6 +652,25 @@ theorem finprod_mem_Ioo_eq_mul {ι : Type*} [LinearOrder ι] {f : ι → M} {p q
 
 end Interval
 
+-- Adapted from B. Braams, lean-COMB, COMB/Hypergeometric/Zeilberger.lean, and lean-DLMF,
+-- DLMFMathlib/Algebra/BigOperators/CreativeTelescoping.lean.
+/-- If finitely many finitely supported functions `f j : ℤ → M` satisfy
+`∑ⱼ cⱼ • f j k = g (k + 1) - g k` for every `k ∈ ℤ`, with `g` of finite support, then their sums
+over `ℤ` satisfy `∑ⱼ cⱼ • ∑ₖ f j k = 0`. -/
+theorem sum_smul_finsum_eq_zero_of_telescoping {ι R M : Type*} [AddCommGroup M] [DistribSMul R M]
+    {s : Finset ι} {c : ι → R} {f : ι → ℤ → M} {g : ℤ → M}
+    (h : ∀ k, ∑ j ∈ s, c j • f j k = g (k + 1) - g k)
+    (hf : ∀ j ∈ s, (f j).HasFiniteSupport) (hg : g.HasFiniteSupport) :
+    ∑ j ∈ s, c j • ∑ᶠ k, f j k = 0 := by
+  calc ∑ j ∈ s, c j • ∑ᶠ k, f j k
+      = ∑ᶠ k, ∑ j ∈ s, c j • f j k := by
+        rw [finsum_sum_comm s _ fun j hj ↦ (hf j hj).fun_comp (smul_zero (c j))]
+        exact Finset.sum_congr rfl fun j hj ↦ smul_finsum' (c j) (hf j hj)
+    _ = ∑ᶠ k, (g (k + 1) - g k) := finsum_congr h
+    _ = 0 := by
+        rw [finsum_sub_distrib (hg.fun_comp_of_injective (add_left_injective 1)) hg, sub_eq_zero]
+        exact finsum_comp_equiv (Equiv.addRight 1)
+
 end TauCeti
 
 namespace Finset

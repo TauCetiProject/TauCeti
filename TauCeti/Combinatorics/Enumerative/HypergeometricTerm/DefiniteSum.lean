@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Eval.Defs
-import Mathlib.Algebra.FiniteSupport.Basic
+public import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
 # Recurrences for definite sums from telescoping relations
@@ -17,12 +17,10 @@ In the method of creative telescoping, a recurrence for the definite sum `f(m) =
 `∑_{j ≤ J} aⱼ(n) f(n + j) = 0`. The relation is needed at the given `n` only, but there at every
 `k ∈ ℤ`.
 
-## Main results
+## Main result
 
-* `TauCeti.sum_smul_finsum_eq_zero_of_telescoping`: the summation step, for a finite family of
-  functions `ℤ → M` with values in an additive commutative group and arbitrary coefficients.
 * `TauCeti.sum_mul_finsum_eq_zero_of_telescoping`: the recurrence for the definite sum, with
-  polynomial coefficients `aⱼ`.
+  polynomial coefficients `aⱼ`, via `TauCeti.sum_smul_finsum_eq_zero_of_telescoping`.
 
 ## References
 
@@ -44,23 +42,6 @@ public section
 open Function
 
 namespace TauCeti
-
-/-- If finitely many finitely supported functions `f j : ℤ → M` satisfy
-`∑ⱼ cⱼ • f j k = g (k + 1) - g k` for every `k ∈ ℤ`, with `g` of finite support, then their sums
-over `ℤ` satisfy `∑ⱼ cⱼ • ∑ₖ f j k = 0`. -/
-theorem sum_smul_finsum_eq_zero_of_telescoping {ι R M : Type*} [AddCommGroup M] [DistribSMul R M]
-    {s : Finset ι} {c : ι → R} {f : ι → ℤ → M} {g : ℤ → M}
-    (h : ∀ k, ∑ j ∈ s, c j • f j k = g (k + 1) - g k)
-    (hf : ∀ j ∈ s, (f j).HasFiniteSupport) (hg : g.HasFiniteSupport) :
-    ∑ j ∈ s, c j • ∑ᶠ k, f j k = 0 := by
-  calc ∑ j ∈ s, c j • ∑ᶠ k, f j k
-      = ∑ᶠ k, ∑ j ∈ s, c j • f j k := by
-        rw [finsum_sum_comm s _ fun j hj ↦ (hf j hj).fun_comp (smul_zero (c j))]
-        exact Finset.sum_congr rfl fun j hj ↦ smul_finsum' (c j) (hf j hj)
-    _ = ∑ᶠ k, (g (k + 1) - g k) := finsum_congr h
-    _ = 0 := by
-        rw [finsum_sub_distrib (hg.fun_comp_of_injective (add_left_injective 1)) hg, sub_eq_zero]
-        exact finsum_comp_equiv (Equiv.addRight 1)
 
 /-- **The recurrence for a definite sum** (Petkovšek–Wilf–Zeilberger, (6.1.3)–(6.1.4),
 pp. 104–105). Let `a₀, …, a_J` be polynomials and let `n ∈ ℕ` be such that
