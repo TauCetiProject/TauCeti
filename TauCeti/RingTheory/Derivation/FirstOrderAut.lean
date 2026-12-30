@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.DualNumber.Iterated
+public import TauCeti.Algebra.Lie.Derivation.FirstOrder
 public import TauCeti.RingTheory.Derivation.DualNumber
 public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.RingTheory.Derivation.Lie
@@ -24,7 +25,8 @@ For `A = B[ε]`, `s = ε` and a derivation of `B` extended coefficientwise this 
 automorphism `Derivation.toDualNumberAut`. The automorphism
 `TauCeti.derivationLieAlgebra.firstOrderAlgEquiv` is the variant for an algebra that need not be
 commutative and a parameter in the base ring. Here the parameter lies in the algebra, so that the
-base ring stays `R` when infinitesimal parameters are adjoined to `A`.
+base ring stays `R` when infinitesimal parameters are adjoined to `A`. The two agree for a parameter
+from the base ring (`Derivation.firstOrderAlgEquiv_algebraMap`).
 
 ## Main definitions
 
@@ -33,6 +35,8 @@ base ring stays `R` when infinitesimal parameters are adjoined to `A`.
 ## Main results
 
 * `Derivation.firstOrderAlgEquiv_add`: `1 + s (d + d') = (1 + s d) (1 + s d')`.
+* `Derivation.firstOrderAlgEquiv_algebraMap`: the comparison with
+  `TauCeti.derivationLieAlgebra.firstOrderAlgEquiv` for a parameter from the base ring.
 * `Derivation.firstOrderAlgEquiv_eps_mapCoeffsToDualNumber`: the comparison with the infinitesimal
   automorphisms of the dual numbers.
 * `Derivation.firstOrderAlgEquiv_inl_eps_mul_eps_epsMulEpsAlgHom`: the version for the parameter
@@ -115,6 +119,14 @@ theorem map_firstOrderAlgEquiv_apply {B : Type*} [CommRing B] [Algebra R B] (f :
     (hd' : t * d' t = 0) (hst : f s = t) (h : ∀ a, f (d a) = d' (f a)) (a : A) :
     f (firstOrderAlgEquiv s hs d hd a) = firstOrderAlgEquiv t ht d' hd' (f a) := by
   simp [hst, h]
+
+/-- For a parameter `e` from the base ring, the first-order automorphism is that of `d` as an element
+of the derivation Lie algebra of `A`. -/
+theorem firstOrderAlgEquiv_algebraMap (e : R) (he : e * e = 0) (d : Derivation R A A) :
+    firstOrderAlgEquiv (algebraMap R A e) (by rw [← map_mul, he, map_zero]) d (by simp) =
+      derivationLieAlgebra.firstOrderAlgEquiv e he (derivationEquivDerivationLieAlgebra d) := by
+  ext a
+  simp [Algebra.smul_def]
 
 /-- For the parameter `ε` of the dual numbers and a derivation of `A` extended coefficientwise, the
 first-order automorphism is the infinitesimal automorphism `a + b ε ↦ a + (b + d a) ε`. -/
