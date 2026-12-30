@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.CenteredSpecialization
 public import TauCeti.Combinatorics.Young.WenzlDimension
+import Mathlib.Algebra.BigOperators.Field
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Combinatorics.Young.Covers
 import TauCeti.Order.Grade
@@ -83,15 +84,16 @@ theorem sum_eval_schurWeightAlphabet_diagramSchurPoly {k l : ℕ} (hkl : k ≤ l
   let x := schurWeightAlphabet k (Real.pi / l)
   have h := congrArg (eval x) (hsymm_mul_diagramSchurPoly (N := k) (R := ℂ) μ 1)
   simp only [hsymm_one, map_mul, map_sum, eval_X] at h
-  refine h.trans (sum_subset ?_ ?_).symm
-  · intro p hp
-    exact mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hp).2.1⟩
-  · intro p hp hp'
-    have hinter := (mem_filter.mp hp).2
-    have hedge : μ ⋖ ofPartition p :=
-      hinter.le.covBy_iff_grade_eq_add_one.mpr (by simp [grade_eq_card])
-    exact eval_schurWeightAlphabet_eq_zero_of_covBy hkl hμ hedge
-      (fun hν => hp' (mem_filter.mpr ⟨mem_univ _, hinter, hν⟩))
+  refine h.trans ?_
+  rw [← filter_filter]
+  symm
+  apply sum_filter_of_ne
+  intro p hp hne
+  have hinter := (mem_filter.mp hp).2
+  have hedge : μ ⋖ ofPartition p :=
+    hinter.le.covBy_iff_grade_eq_add_one.mpr (by simp [grade_eq_card])
+  by_contra hν
+  exact hne (eval_schurWeightAlphabet_eq_zero_of_covBy hkl hμ hedge hν)
 
 /-- The sum of the centered alphabet at angle `π / l` is the Wenzl dimension of one box. -/
 theorem sum_schurWeightAlphabet_eq_wenzlDimension {k l : ℕ} (hk : 0 < k) (hkl : k ≤ l) :
@@ -131,8 +133,8 @@ theorem alcoveSchurWeight_eq_sum {k l : ℕ} (hk : 0 < k) (hkl : k < l) {μ : Yo
       ∑ p : (μ.card + 1).Partition with
         (ofPartition p).InterlacedBy μ ∧ (ofPartition p).IsHeckeAdmissible k l,
         alcoveSchurWeight k l (ofPartition p) := by
-  simp only [alcoveSchurWeight_def, card_ofPartition, div_eq_mul_inv]
-  rw [← sum_mul, ← wenzlDimension_mul_eq_sum hk hkl.le hμ, ← div_eq_mul_inv, ← div_eq_mul_inv,
+  simp only [alcoveSchurWeight_def, card_ofPartition]
+  rw [← sum_div, ← wenzlDimension_mul_eq_sum hk hkl.le hμ,
     pow_succ', mul_div_mul_left _ _ (wenzlDimension_rect_one_one_pos hkl).ne']
 
 end TauCeti.TypeAHeckeAlgebra
