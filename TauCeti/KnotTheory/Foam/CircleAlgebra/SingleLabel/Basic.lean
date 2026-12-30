@@ -159,6 +159,21 @@ theorem singleLabelPolynomial_coeff_eq_zero {i : ℕ} (hi : N < i) :
   nontriviality R
   exact Polynomial.coeff_eq_zero_of_natDegree_lt (by simpa using hi)
 
+/-- At rank two the circle polynomial is `x² - e₁x + e₂`. -/
+theorem singleLabelPolynomial_two :
+    singleLabelPolynomial R 2 =
+      Polynomial.X ^ 2 - Polynomial.C (X 0) * Polynomial.X + Polynomial.C (X 1) := by
+  ext n : 2
+  have h0 := singleLabelPolynomial_coeff_sub_succ R 2 0
+  have h1 := singleLabelPolynomial_coeff_sub_succ R 2 1
+  simp only [Fin.val_zero, Fin.val_one] at h0 h1
+  rcases n with _ | _ | _ | n
+  · simpa using h1
+  · simpa [Polynomial.coeff_X, Polynomial.coeff_C] using h0
+  · simp
+  · rw [singleLabelPolynomial_coeff_eq_zero R 2 (by omega)]
+    simp [Polynomial.coeff_X_pow]
+
 private theorem unique_decorationRelation (hN : 0 < N) :
     uniqueAlgEquiv (MvPolynomial (Fin N) R) (Fin 1) (decorationRelation R N 1 0) =
       Polynomial.C ((-1) ^ (N + 1)) * singleLabelPolynomial R N := by

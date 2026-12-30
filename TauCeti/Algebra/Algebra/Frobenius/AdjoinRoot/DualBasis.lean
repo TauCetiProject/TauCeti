@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Algebra.Frobenius.AdjoinRoot.PerfectPairing
 public import TauCeti.Algebra.Algebra.Frobenius.Coalgebra.Handle
 public import TauCeti.RingTheory.AdjoinRoot.Horner
+public import TauCeti.RingTheory.AdjoinRoot.Trace
 
 /-!
 # Explicit dual bases and coproducts on monic polynomial quotients
@@ -25,6 +26,9 @@ recursion. The coproduct is the unique Frobenius coproduct reconstructed from
 The handle element is the class of `g.derivative`. Consequently the genus-`k`
 evaluation of a decoration `p` is the last coefficient of `p * g.derivative ^ k`
 modulo `g`. For the relation `X^n`, the dual basis reverses the powers of `x`.
+Pairing with the class of `g.derivative` computes the algebra trace
+(`AdjoinRoot.lastCoeff_mul_mk_derivative`), so this evaluation is a trace as soon as `k` is
+positive.
 
 For the coefficient-extraction Frobenius structure and its surface interpretation,
 see J. Kock, *Frobenius Algebras and 2D Topological Quantum Field Theories*, Chapter 2.
@@ -123,6 +127,17 @@ theorem frobeniusCoalgebra_lastCoeff_handleElem (hg : g.Monic) :
       rw [derivative_eq_sum_X_pow_mul_iterate_divX g g.natDegree le_rfl]
       simp only [map_sum, map_mul, map_pow, mk_X]
       exact Fin.sum_univ_eq_sum_range (fun i ↦ root g ^ i * mk g (divX^[i + 1] g)) _
+
+/-- **Euler's trace formula** over a commutative ring: for monic `g`, the last coefficient of
+`a * g'` modulo `g` is the trace of `a`. No separability hypothesis is needed. -/
+theorem lastCoeff_mul_mk_derivative (hg : g.Monic) (a : AdjoinRoot g) :
+    lastCoeff hg (a * mk g g.derivative) = Algebra.trace R (AdjoinRoot g) a := by
+  let := hg.free_adjoinRoot
+  let := hg.finite_adjoinRoot
+  let := (lastCoeff hg).frobeniusCoalgebra
+  have := (lastCoeff hg).frobeniusCoalgebra_isFrobenius
+  rw [← frobeniusCoalgebra_lastCoeff_handleElem hg, ← Coalgebra.counit_mul_handleElem,
+    LinearMap.frobeniusCoalgebra_counit]
 
 /-- Attaching `k` handles to an element in a monic polynomial quotient multiplies
 it by the `k`-th power of the derivative class. -/
