@@ -310,10 +310,12 @@ instance rightTExact_derivedPullback :
   -- `Lf^* E` is the termwise pullback of a K-flat resolution of `E` vanishing in degrees `> 0`.
   obtain ⟨K, hK, ⟨e⟩⟩ := E.exists_iso_Q_obj_of_isLE 0
   -- `Y.Modules` is by definition the category of sheaves of modules over `Y.sheaf`, so the
-  -- resolution is the one for sheaves of modules on a site.
+  -- resolution is the one for sheaves of modules on a site, applied to `K` viewed there.
+  let K' : CochainComplex (_root_.SheafOfModules (TauCeti.SheafOfModules.ringCatSheaf Y.sheaf)) ℤ :=
+    K
+  have : K'.IsStrictlyLE 0 := hK
   obtain ⟨P, π, hπ, -, hP, hP₀⟩ :=
-    @CochainComplex.exists_quasiIso_isKFlat_sheafOfModules_of_isStrictlyLE _ _ _ _ _ _ Y.sheaf K 0
-      hK
+    CochainComplex.exists_quasiIso_isKFlat_sheafOfModules_of_isStrictlyLE K' 0
   let P' : CochainComplex Y.Modules ℤ := P
   let π' : P' ⟶ K := π
   have : P'.IsKFlat := hP

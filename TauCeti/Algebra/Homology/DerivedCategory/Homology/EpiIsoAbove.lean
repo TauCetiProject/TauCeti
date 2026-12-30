@@ -36,10 +36,9 @@ on the approximating morphism in the definition of `m`-pseudo-coherence (Stacks,
 * `DerivedCategory.homologyEpiIsoAbove_mor₁_iff`: the first morphism of a distinguished triangle
   `K ⟶ L ⟶ M ⟶ K[1]` lies in `DerivedCategory.homologyEpiIsoAbove C m` exactly when `M` has no
   cohomology in degrees `≥ m`.
-* `CategoryTheory.Functor.homologyEpiIsoAbove_mapDerivedCategory_map`: the functor induced on
-  derived categories by an exact functor preserves these morphisms;
-  `CategoryTheory.Functor.homologyEpiIsoAbove_map_of_rightTExact`: so does every right t-exact
-  triangulated functor.
+* `CategoryTheory.Functor.homologyEpiIsoAbove_map_of_rightTExact`: every right t-exact
+  triangulated functor preserves these morphisms, for instance the functor induced on derived
+  categories by an exact functor (`CategoryTheory.Functor.tExact_mapDerivedCategory`).
 * `DerivedCategory.homologyEpiIsoAbove_hom₃`: for a morphism `φ` of distinguished triangles, if
   `φ₁` lies in `DerivedCategory.homologyEpiIsoAbove C (m + 1)` and `φ₂` in
   `DerivedCategory.homologyEpiIsoAbove C m`, then `φ₃` lies in
@@ -234,21 +233,6 @@ open DerivedCategory
 
 variable {C₁ : Type*} [Category* C₁] [Abelian C₁] [HasDerivedCategory.{w₁} C₁]
   {C₂ : Type*} [Category* C₂] [Abelian C₂] [HasDerivedCategory.{w₂} C₂]
-  (F : C₁ ⥤ C₂) [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
-
-/-- The functor induced on derived categories by an exact functor `F` preserves the morphisms
-which induce an epimorphism on `Hᵐ` and isomorphisms above: it commutes with cohomology. -/
-lemma homologyEpiIsoAbove_mapDerivedCategory_map {m : ℤ} {A B : DerivedCategory C₁} {f : A ⟶ B}
-    (hf : homologyEpiIsoAbove C₁ m f) : homologyEpiIsoAbove C₂ m (F.mapDerivedCategory.map f) := by
-  have key (i : ℤ) : (homologyFunctor _ i).map (F.mapDerivedCategory.map f) =
-      (F.mapDerivedCategoryCompHomologyFunctorIso i).hom.app A ≫
-        F.map ((homologyFunctor _ i).map f) ≫
-          (F.mapDerivedCategoryCompHomologyFunctorIso i).inv.app B :=
-    (NatIso.naturality_2 (F.mapDerivedCategoryCompHomologyFunctorIso i) f).symm
-  refine ⟨by have := hf.1; rw [key]; infer_instance, fun i hi ↦ ?_⟩
-  have := hf.2 i hi
-  rw [key]
-  infer_instance
 
 /-- A right t-exact triangulated functor `G : D(C₁) ⥤ D(C₂)` preserves the morphisms which induce
 an epimorphism on `Hᵐ` and isomorphisms above. -/

@@ -7,8 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Derived.BaseChange
 public import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Comparison
-import TauCeti.Algebra.Homology.Monoidal.KFlat.Total
-import TauCeti.AlgebraicGeometry.VectorBundle.Flat
+import TauCeti.AlgebraicGeometry.Modules.StrictlyPerfect.KFlat
 
 /-!
 # Derived pullback of perfect and pseudo-coherent objects
@@ -52,21 +51,12 @@ and right t-exact (`AlgebraicGeometry.Scheme.Hom.rightTExact_derivedPullback`).
 
 public section
 
-open CategoryTheory Limits MonoidalCategory DerivedCategory
+open CategoryTheory DerivedCategory
 open TauCeti.AlgebraicGeometry.PseudoCoherence
 
 universe w w' u
 
 namespace AlgebraicGeometry.Scheme.Modules
-
-/-- A strictly perfect complex is K-flat: it is bounded, and its terms are finite locally free,
-hence flat. -/
-theorem isKFlat_of_isStrictlyPerfect {X : Scheme.{u}} {P : CochainComplex X.Modules ℤ}
-    (hP : isStrictlyPerfect X P) : P.IsKFlat := by
-  obtain ⟨a, b, _, _⟩ := (CochainComplex.bounded_iff _ P).1 ((isStrictlyPerfect_iff P).1 hP).1
-  have (i : ℤ) : PreservesFiniteLimits (tensorLeft (P.X i)) :=
-    preservesFiniteLimits_tensorLeft_of_isFiniteLocallyFree (((isStrictlyPerfect_iff P).1 hP).2 i)
-  exact P.isKFlat_of_bounded_flat a b
 
 variable {X Y : Scheme.{u}} [HasDerivedCategory.{w} X.Modules] [HasDerivedCategory.{w'} Y.Modules]
 

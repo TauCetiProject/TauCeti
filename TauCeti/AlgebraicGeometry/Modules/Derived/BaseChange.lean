@@ -113,7 +113,9 @@ open `U` of the target is the derived pullback along `f ∣_ U` of the restricti
 identifications of derived pullback along a composite
 (`AlgebraicGeometry.Scheme.Hom.derivedPullbackCompIso`) for the two factorizations
 `(f ⁻¹ᵁ U).ι ≫ f = f ∣_ U ≫ U.ι`, and of derived pullback along an open immersion with derived
-restriction (`AlgebraicGeometry.Scheme.Hom.derivedPullbackIsoDerivedRestrict`). -/
+restriction (`AlgebraicGeometry.Scheme.Hom.derivedPullbackIsoDerivedRestrict`). It is
+characterized on classes of complexes by
+`AlgebraicGeometry.Scheme.Hom.restrictDerivedPullbackIso_hom_app_fac`. -/
 def restrictDerivedPullbackIso :
     f.derivedPullback ⋙ (f ⁻¹ᵁ U).ι.derivedRestrict ≅
       U.ι.derivedRestrict ⋙ (f ∣_ U).derivedPullback :=
@@ -121,6 +123,42 @@ def restrictDerivedPullbackIso :
     (derivedPullbackCompIso _ f).symm ≪≫ eqToIso (by rw [morphismRestrict_ι]) ≪≫
     derivedPullbackCompIso (f ∣_ U) U.ι ≪≫
     Functor.isoWhiskerRight (derivedPullbackIsoDerivedRestrict U.ι) _
+
+/-- The open base change isomorphism for the derived pullback is induced by the underived
+identification `(f^* K)|_{f⁻¹U} ≅ (f ∣_ U)^* (K|_U)`. On the class of a complex `K`, the
+isomorphism followed by the comparison `L(f ∣_ U)^* (K|_U) ⟶ (f ∣_ U)^* (K|_U)` with termwise
+pullback is the restriction of the comparison `Lf^* K ⟶ f^* K`, followed by the identification of
+termwise pullbacks coming from `(f ⁻¹ᵁ U).ι ≫ f = f ∣_ U ≫ U.ι`. -/
+@[reassoc]
+lemma restrictDerivedPullbackIso_hom_app_fac (K : HomotopyCategory Y.Modules (.up ℤ)) :
+    (f.restrictDerivedPullbackIso U).hom.app (Qh.obj K) ≫
+        (f ∣_ U).derivedPullback.map ((derivedRestrictFactorshPullback U.ι).hom.app K) ≫
+        (f ∣_ U).derivedPullbackCounit.app (((pullback U.ι).mapHomotopyCategory (.up ℤ)).obj K) =
+      (f ⁻¹ᵁ U).ι.derivedRestrict.map (f.derivedPullbackCounit.app K) ≫
+        (derivedRestrictFactorshPullback (f ⁻¹ᵁ U).ι).hom.app
+          (((pullback f).mapHomotopyCategory (.up ℤ)).obj K) ≫
+        Qh.map ((mapHomotopyCategoryCompIso (pullbackComp (f ⁻¹ᵁ U).ι f) (.up ℤ)).hom.app K) ≫
+        Qh.map ((NatIso.mapHomotopyCategory (pullbackCongr (morphismRestrict_ι f U).symm)
+          (.up ℤ)).hom.app K) ≫
+        Qh.map ((mapHomotopyCategoryCompIso (pullbackComp (f ∣_ U) U.ι) (.up ℤ)).inv.app K) := by
+  -- Derived pullback along equal morphisms: the `eqToIso` matches `pullbackCongr`.
+  have hcongr {h₁ h₂ : (f ⁻¹ᵁ U).toScheme ⟶ Y} (e : h₁ = h₂)
+      (p : h₁.derivedPullback = h₂.derivedPullback) :
+      (eqToIso p).hom.app (Qh.obj K) ≫ h₂.derivedPullbackCounit.app K =
+        h₁.derivedPullbackCounit.app K ≫
+          Qh.map ((NatIso.mapHomotopyCategory (pullbackCongr e) (.up ℤ)).hom.app K) := by
+    subst e
+    simp [pullbackCongr, NatIso.mapHomologicalComplex, NatTrans.mapHomologicalComplex_id]
+  rw [← cancel_mono (Qh.map ((mapHomotopyCategoryCompIso (pullbackComp (f ∣_ U) U.ι)
+    (.up ℤ)).hom.app K))]
+  simp only [restrictDerivedPullbackIso, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    isoWhiskerLeft_hom, isoWhiskerRight_hom, whiskerLeft_app, whiskerRight_app, Category.assoc,
+    ← Functor.map_comp_assoc, derivedPullbackIsoDerivedRestrict_hom_app_fac,
+    derivedPullbackCompIso_hom_app_fac, ← Qh.map_comp, Iso.inv_hom_id_app, Category.comp_id]
+  rw [hcongr (morphismRestrict_ι f U).symm,
+    ← derivedPullbackCompIso_hom_app_fac_assoc (f ⁻¹ᵁ U).ι f K, Iso.inv_hom_id_app_assoc,
+    ← NatTrans.naturality_assoc, ← derivedPullbackIsoDerivedRestrict_hom_app_fac (f ⁻¹ᵁ U).ι,
+    Category.assoc, Iso.inv_hom_id_app_assoc, Qh.map_comp]
 
 end AlgebraicGeometry.Scheme.Hom
 
