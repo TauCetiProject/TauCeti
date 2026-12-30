@@ -274,6 +274,12 @@ theorem restrict_root (γ : Fin t.numRoots) : E.restrict (E.root γ) = D.coordin
     D.coordinateWeight_eq_add_of_repr_integralDividedPower_ne_zero γ 1 j k hjk, one_smul] at h
   exact (add_left_cancel h).symm
 
+/-- The simple roots of the larger torus restrict to the simple roots of `D`. -/
+@[simp]
+theorem restrict_simpleRoot (i : Fin t.rank) :
+    E.restrict (E.simpleRoot i) = D.coordinateRoot (t.simpleIndex ht i) := by
+  rw [← root_simpleIndex, restrict_root]
+
 /-- **A toral extension is determined by its weights.** -/
 @[ext]
 theorem ext {E E' : D.ToralExtension κ} (h : E.weight = E'.weight) : E = E' := by
@@ -299,6 +305,12 @@ theorem root_injective : Function.Injective E.root :=
 @[simp]
 theorem root_ne_zero (γ : Fin t.numRoots) : E.root γ ≠ 0 := fun h =>
   D.coordinateRoot_ne_zero γ (by rw [← E.restrict_root, h, map_zero])
+
+/-- The simple roots of the larger torus are nonzero. -/
+@[simp]
+theorem simpleRoot_ne_zero (i : Fin t.rank) : E.simpleRoot i ≠ 0 := by
+  rw [← root_simpleIndex]
+  exact E.root_ne_zero _
 
 /-! ### The group scheme and its points -/
 
