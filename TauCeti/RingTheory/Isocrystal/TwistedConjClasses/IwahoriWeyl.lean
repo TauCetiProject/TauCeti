@@ -18,7 +18,7 @@ element `w` of `ℤ ^ ι ⋊ Perm ι` has a monomial lift to `GL_ι(L)`
 (`TauCeti.GeneralLinear.iwahoriWeylLift`), for which the translation by `x` is the diagonal matrix
 with entries `π ^ (-x i)`. The lift is fixed by `σ`, so its twisted norms are its powers. This file
 computes the Newton slopes of its `σ`-conjugacy class from a nonzero power of `w` which is a
-translation, and shows which tuples of slopes occur.
+translation. It also shows that every tuple of slopes with integral multiplicities occurs.
 
 ## Main results
 
@@ -106,9 +106,9 @@ theorem hasNewtonSlopes_mk_iwahoriWeylLift_of_forall_eq (hu : (u : L) = π) (hπ
   push_cast
   linarith
 
-/-- **Monomial matrices realize all Newton slopes.** Let `σ` fix the unit `π`. If each slope `λ` in
-the tuple `s`, occurring with multiplicity `m`, has `m λ ∈ ℤ`, then the lift of some element of
-`ℤ ^ ι ⋊ Perm ι` has the Newton slopes `s`. -/
+/-- **Monomial matrices realize all slope tuples with integral multiplicities.** Let `σ` fix the
+unit `π`. If each slope `λ` in the tuple `s`, occurring with multiplicity `m`, has `m λ ∈ ℤ`, then
+the lift of some element of `ℤ ^ ι ⋊ Perm ι` has the Newton slopes `s`. -/
 theorem exists_hasNewtonSlopes_mk_iwahoriWeylLift (hu : (u : L) = π) (hπ : σ π = π) {s : ι → ℚ}
     (hs : ∀ i, ∃ z : ℤ, (#{j | s j = s i} : ℚ) * s i = z) :
     ∃ w : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι,

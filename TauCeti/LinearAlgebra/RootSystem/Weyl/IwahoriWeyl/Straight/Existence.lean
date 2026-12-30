@@ -117,10 +117,12 @@ private theorem newtonPoint_mul_eq [Finite ι] (hF : P.IsInnerFrobenius δ σ F)
     exact (add_right_cancel h).symm
   refine (hF.newtonPoint_eq_iff (hF.exists_isNormTranslation _)).mpr ⟨?_, q, ?_⟩
   · have h := congrArg (fun g ↦ g.linear (F.linear ν)) hmul
+    simp only [Subgroup.subtype_apply] at hlin ⊢
     rw [AffineMap.comp_linear, LinearMap.comp_apply, AffineMap.baseChange_linear,
-      AffineMap.baseChange_linear ℚ w.val.toAffineMap] at h
-    exact h.trans ((congrArg _ hlin).trans huν)
-  · exact congr($hmul (F q)).trans ((congrArg _ hw).trans hu')
+      AffineMap.baseChange_linear ℚ w.val.toAffineMap, AffineEquiv.linear_toAffineMap,
+      AffineEquiv.linear_toAffineMap, hlin, huν] at h
+    exact h
+  · rw [Subgroup.subtype_apply, hmul, AffineMap.comp_apply, hw, hu']
 
 /-- The equation `w F q = q + ν` for the Newton point `ν` of `w` is preserved by `σ`-conjugation:
 the element `g w σ(g)⁻¹` satisfies it at the point `g q`. -/
@@ -200,10 +202,15 @@ private theorem exists_isStraight_mul_of_apply_eq (hδ : δ ∈ b.basedAut)
   let G : Subgroup (ℚ ⊗[ℤ] N ≃ᵃ[ℚ] ℚ ⊗[ℤ] N) := (P.baseChange ℚ).affineWeylGroup ⊓
     (MulAction.stabilizer _ q ⊓
       MulAction.stabilizer _ (q + P.extendedAffineWeylGroup.subtype.newtonPoint σ w))
-  obtain ⟨f, ⟨hfW, hfq, hfν⟩, hmin⟩ :=
+  have hG (f) : f ∈ G ↔ f ∈ (P.baseChange ℚ).affineWeylGroup ∧ f q = q ∧
+      f (q + P.extendedAffineWeylGroup.subtype.newtonPoint σ w) =
+        q + P.extendedAffineWeylGroup.subtype.newtonPoint σ w := by
+    simp only [G, Subgroup.mem_inf, MulAction.mem_stabilizer_iff, AffineEquiv.smul_def]
+  obtain ⟨f, hf, hmin⟩ :=
     (P.baseChange ℚ).exists_mem_forall_affineCoreflection_notMem G (x := a)
       (y := w.val.toAffineMap.baseChange ℚ (F a))
       (finite_separatingAffineRoots (fun _ ↦ exists_int_gt _) fun _ ↦ exists_int_lt _)
+  obtain ⟨hfW, hfq, hfν⟩ := (hG f).mp hf
   obtain ⟨g, hg, hgf⟩ := P.exists_mem_affineWeylGroup_baseChange_eq ℚ hfW
   let u : P.extendedAffineWeylGroup := ⟨g, P.affineWeylGroup_le_extendedAffineWeylGroup hg⟩
   have huf (y) : u.val.toAffineMap.baseChange ℚ y = f y := by
@@ -220,8 +227,8 @@ private theorem exists_isStraight_mul_of_apply_eq (hδ : δ ∈ b.basedAut)
   obtain ⟨hkq, hkν⟩ := root'_eq_and_root'_add_eq hFδ hq
     ((huw _).trans ((congrArg f hw).trans hfν)) hj hk
   rw [huw] at hk
-  exact hmin j k hk ⟨affineCoreflection_mem_affineWeylGroup _ j k,
-    affineCoreflection_apply_of_root'_eq _ hkq, affineCoreflection_apply_of_root'_eq _ hkν⟩
+  exact hmin j k hk ((hG _).mpr ⟨affineCoreflection_mem_affineWeylGroup _ j k,
+    affineCoreflection_apply_of_root'_eq _ hkq, affineCoreflection_apply_of_root'_eq _ hkν⟩)
 
 /-! ### Existence and classification -/
 
