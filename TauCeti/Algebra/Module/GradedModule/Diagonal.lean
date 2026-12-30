@@ -21,9 +21,9 @@ public section
 
 noncomputable section
 
-namespace TauCeti.InternalGrading
-
 open scoped DirectSum
+
+namespace TauCeti.InternalGrading
 
 variable {R M ι : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [DecidableEq ι]
   (G : InternalGrading R M ι)
@@ -59,6 +59,7 @@ theorem diagonal_map_decompose (f : M →ₗ[R] M) (k : ι) (x : M) :
   apply DirectSum.map_decompose_shift G.piece G.piece (G.diagonal f).toAddMonoidHom
     id Function.injective_id
   intro j y hy
+  simp only [LinearMap.toAddMonoidHom_coe, id_eq]
   rw [G.diagonal_apply_of_mem f hy]
   exact (DirectSum.decompose G.piece (f y) j).property
 
