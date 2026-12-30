@@ -72,7 +72,8 @@ used in the source, are not formalized here.
 
 ## Main results
 
-* `ContRepresentation.isClosed_toRepresentation_weightSpace`: weight spaces are closed.
+* `ContRepresentation.isClosed_toRepresentation_weightSpace`: weight spaces are closed, hence
+  complete if the space is (`ContRepresentation.completeSpace_toRepresentation_weightSpace`).
 * `ContRepresentation.invariants_eq_toRepresentation_weightSpace_one`:
   the invariants are the weight space of the trivial character.
 * `ContRepresentation.mem_toRepresentation_weightSpace_restrict_coind₁_trivial_iff`:
@@ -112,6 +113,14 @@ theorem isClosed_toRepresentation_weightSpace [T2Space V] [ContinuousConstSMul R
     simp
   rw [this]
   exact isClosed_iInter fun g ↦ isClosed_eq (π g).continuous (continuous_const_smul _)
+
+/-- The vectors of a complete space on which a continuous representation acts through a character
+form a complete space. -/
+instance completeSpace_toRepresentation_weightSpace {V : Type*} [AddCommGroup V] [Module R V]
+    [UniformSpace V] [IsTopologicalAddGroup V] [T2Space V] [ContinuousConstSMul R V]
+    [CompleteSpace V] (π : ContRepresentation R G V) (c : G →* R) :
+    CompleteSpace (π.toRepresentation.weightSpace c) :=
+  (π.isClosed_toRepresentation_weightSpace c).completeSpace_coe
 
 -- Not `@[simp]`: for a group, `simp` rewrites the right-hand side to
 -- `π.toRepresentation.invariants` by `Representation.weightSpace_one`, which is not syntactically
@@ -175,6 +184,13 @@ def centralWeightSubrepresentation (π : ContRepresentation R G V) (hZ : Z ≤ S
     ContRepresentation R G ((π.restrict Z.subtype).toRepresentation.weightSpace c) :=
   π.subrepresentation _ fun g _ hv ↦
     apply_mem_toRepresentation_weightSpace_restrict_subtype π hZ c g hv
+
+/-- The central weight subrepresentation is the restriction of `π` to a weight space. -/
+theorem centralWeightSubrepresentation_eq_subrepresentation (π : ContRepresentation R G V)
+    (hZ : Z ≤ Subgroup.center G) (c : Z →* R) :
+    π.centralWeightSubrepresentation hZ c = π.subrepresentation _ fun g _ hv ↦
+      apply_mem_toRepresentation_weightSpace_restrict_subtype π hZ c g hv :=
+  (rfl)
 
 variable {π : ContRepresentation R G V} {hZ : Z ≤ Subgroup.center G} {c : Z →* R}
 

@@ -28,7 +28,8 @@ The formula `baseChange_tmul` sends a pure tensor to the scalar multiple of the 
 image `TauCeti.QuaternionAlgebra.map`. The inverse formula `baseChange_symm_mk` expands a
 quaternion in the basis `1, i, j, k`.
 For the two-parameter notation, `baseChangeTwoParams` gives the equivalence directly with
-`ℍ[S,algebraMap R S a,algebraMap R S b]`.
+`ℍ[S,algebraMap R S a,algebraMap R S b]`, and `mapTwoParams` is the coefficientwise homomorphism of
+`R`-algebras into it, which satisfies `IsBaseChange` (`isBaseChange_mapTwoParams`).
 
 An isomorphism `ℍ[R,a,b,c] ≃ ℍ[R,d,e,g]` extends along a ring homomorphism `f : R →+* S` by
 `baseChangeCongr`, which agrees with it on the quaternions coming from `R`. So isomorphic quaternion
@@ -181,6 +182,24 @@ theorem baseChangeTwoParams_symm_mk (w x y z : S) :
   generalize algebraMap R S 0 = t at h ⊢
   cases h
   rfl
+
+/-- The coefficientwise map `ℍ[R,a,b] → ℍ[S,a,b]` as an `R`-algebra homomorphism. It exhibits
+`ℍ[S,a,b]` as the base change of `ℍ[R,a,b]`
+(`TauCeti.QuaternionAlgebra.isBaseChange_mapTwoParams`). -/
+noncomputable def mapTwoParams : ℍ[R,a,b] →ₐ[R] ℍ[S,algebraMap R S a,algebraMap R S b] :=
+  ((baseChangeTwoParams R S a b).toAlgHom.restrictScalars R).comp
+    Algebra.TensorProduct.includeRight
+
+/-- `mapTwoParams` applies the algebra map to the coefficients. -/
+@[simp]
+theorem mapTwoParams_apply (q : ℍ[R,a,b]) :
+    mapTwoParams R S a b q = map a 0 b (algebraMap R S) rfl (map_zero _) rfl q := by
+  cases q
+  simp [mapTwoParams]
+
+/-- `ℍ[S,a,b]` is the base change to `S` of `ℍ[R,a,b]`. -/
+theorem isBaseChange_mapTwoParams : IsBaseChange S (mapTwoParams R S a b).toLinearMap :=
+  .of_equiv (baseChangeTwoParams R S a b).toLinearEquiv fun _ ↦ rfl
 
 end TauCeti.QuaternionAlgebra
 

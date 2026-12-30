@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.CliffordAlgebra.RealForm.Basic
 public import TauCeti.Topology.Algebra.CliffordAlgebra.Basic
+public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.LeftMulMatrix
 public import Mathlib.Analysis.Matrix.Normed
 
 /-!
@@ -18,9 +19,9 @@ the existing module topology. The norm is induced from the matrix norm along the
 representation in the Clifford basis of the standard basis. Left multiplication is injective, so
 this is a genuine norm, and its realization as a ring homomorphism makes it submultiplicative.
 
-The topology does not depend on this presentation: an injective linear map from a
-finite-dimensional real or complex vector space is a closed embedding, so the induced norm topology
-agrees with the module topology already installed on Clifford algebras.
+The topology does not depend on this presentation: the left-regular representation is a closed
+embedding for the module topology (`TauCeti.isClosedEmbedding_leftMulMatrix`), so the induced norm
+topology agrees with the module topology already installed on Clifford algebras.
 
 A complex Clifford algebra is in particular a finite-dimensional normed real algebra. Its group of
 units is therefore a real Lie group, and the closed-subgroup theorem applies to the complex Spin
@@ -28,8 +29,6 @@ groups inside it.
 
 ## Main results
 
-* `CliffordAlgebra.isClosedEmbedding_leftMulMatrix`: for a quadratic form on `𝕜ⁿ`, the
-  left-regular matrix representation is a closed embedding for the module topology.
 * `CliffordAlgebra.instNormedRingRealCliffordAlgebra` gives `Cliff(p, q)` a normed-ring structure.
 * `CliffordAlgebra.instNormOneClassRealCliffordAlgebra` proves that the unit has norm one.
 * `CliffordAlgebra.instNormedAlgebraRealCliffordAlgebra` makes it a real normed algebra.
@@ -54,18 +53,6 @@ namespace CliffordAlgebra
 
 open TauCeti
 open scoped Matrix.Norms.Operator
-
-/-- For a quadratic form on a coordinate space `𝕜ⁿ` over a complete nontrivially normed field, the
-left-regular matrix representation in the Clifford basis of the standard basis is a closed
-embedding for the module topology of the Clifford algebra. Both the real and the complex normed
-structures below transport their norm along it without changing the topology. -/
-theorem isClosedEmbedding_leftMulMatrix {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
-    [Invertible (2 : 𝕜)] {n : ℕ} (Q : QuadraticForm 𝕜 (Fin n → 𝕜)) :
-    Topology.IsClosedEmbedding (Algebra.leftMulMatrix (basis Q (Pi.basisFun 𝕜 (Fin n)))) := by
-  let b := basis Q (Pi.basisFun 𝕜 (Fin n))
-  have hinjective : Function.Injective (Algebra.leftMulMatrix b).toLinearMap :=
-    Algebra.leftMulMatrix_injective b
-  exact LinearMap.isClosedEmbedding_of_injective (LinearMap.ker_eq_bot.mpr hinjective)
 
 /-- The metric induced by the left-regular matrix norm on a real Clifford algebra. Its topology
 is the existing module topology. -/
