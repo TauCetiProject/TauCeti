@@ -135,9 +135,8 @@ private theorem pi_mul_sqrt_abs_mul_sqrt_two_mul_le_one (hx : airyCrossing ≤ x
   have hA := airyAi_pos_of_airyCrossing_le hx
   have hB := hA.trans_le (airyAi_le_airyBi hx)
   rw [airyEnvModulus_of_ge hx, Real.sq_sqrt (by positivity)] at h
-  have h2 : √2 ≤ 3 / 2 := Real.sqrt_le_iff.2 (by norm_num)
   have h0 : 0 ≤ π * √|x| * (Real.airyAi x * Real.airyBi x) := by positivity
-  nlinarith [mul_le_mul_of_nonneg_right h2 h0]
+  nlinarith [mul_le_mul_of_nonneg_right Real.sqrt_two_lt_three_halves.le h0]
 
 /-- `π E M |x|^{1/2} |Ai| ≤ 1` on the real line (Olver, Chapter 11, (2.14)). -/
 theorem _root_.Real.pi_mul_airyWeight_mul_airyEnvModulus_mul_abs_airyAi_le_one (x : ℝ) :

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Airy.Real
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.SpecialFunctions.Airy.Recessive
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
 # An upper bound for `√x Ai(x) Bi(x)` on the positive axis
@@ -43,17 +44,13 @@ private theorem airyBi_zero_le_mul_deriv : Real.airyBi 0 ≤ 21 / 10 * deriv Rea
       (by constructor <;> norm_num) (by simp) (by norm_num)
   -- `3^{-2/3} ≤ (7/10) 3^{-1/3}`, since `(10/7)³ ≤ 3`
   have h3 : (3 : ℝ) ^ (-2 / 3 : ℝ) ≤ 7 / 10 * 3 ^ (-1 / 3 : ℝ) := by
-    have hc : ((3 : ℝ) ^ (-1 / 3 : ℝ)) ^ 3 = 1 / 3 := by
-      rw [show (-1 / 3 : ℝ) = -((3 : ℕ) : ℝ)⁻¹ by norm_num, Real.rpow_neg zero_le_three, inv_pow,
-        Real.rpow_inv_natCast_pow zero_le_three three_ne_zero, one_div]
     have hs : (3 : ℝ) ^ (-2 / 3 : ℝ) = (3 ^ (-1 / 3 : ℝ)) ^ 2 := by
       rw [← Real.rpow_mul_natCast (by norm_num)]
       norm_num
     have hp : (0 : ℝ) < 3 ^ (-1 / 3 : ℝ) := by positivity
     have hle : (3 : ℝ) ^ (-1 / 3 : ℝ) ≤ 7 / 10 := by
-      refine le_of_pow_le_pow_left₀ three_ne_zero (by norm_num) ?_
-      rw [hc]
-      norm_num
+      simpa using ((Real.rpow_neg_div_lt_iff (b := 3) (u := 7 / 10) (p := 1) (q := 3)
+        three_pos (by norm_num) three_ne_zero).2 (by norm_num)).le
     rw [hs, sq]
     exact mul_le_mul_of_nonneg_right hle hp.le
   have hA : Real.airyAi 0 ≤ 21 / 10 * -deriv Real.airyAi 0 := by
