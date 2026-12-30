@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Computability.Problem.Iteration
 public import TauCeti.Computability.Problem.PA
 import TauCeti.SecondOrderArithmetic.OmegaModels.ConeAvoidance
-import TauCeti.SecondOrderArithmetic.OmegaModels.KleeneTree
 import TauCeti.SecondOrderArithmetic.OmegaModels.LowBasis
 
 /-!
@@ -27,11 +25,11 @@ and `Problem.tj` (in `ScottSet.lean` and `JumpIdeal.lean`), this yields the stri
 separations `Id <_ω WKL <_ω TJ` and `WKL <_ω KL` (with `Id ≤_sW WKL`, `WKL ≤_c TJ`, and
 `WKL ≤_c KL`).
 
-Finally, density of PA degrees (`IsPAOver.exists_between`) shows that admitting PA solutions is
-preserved under finite adaptive reductions (`ComputableReducibleIter.admitsPASolutions`), which
-collapses any finite number of adaptive calls to `Problem.wkl` back to a single call and implies
-that neither `Problem.tj` nor `Problem.kl` reduces to any finite number of adaptive applications of
-`Problem.wkl`.
+Finally, applying the PA-preservation theorem for finite adaptive reductions
+(`ComputableReducibleIter.admitsPASolutions`, in `TauCeti.Computability.Problem.PA`) collapses any
+finite number of adaptive calls to `Problem.wkl` back to a single call, and the `ω`-model
+separations imply that neither `Problem.tj` nor `Problem.kl` reduces to any finite number of
+adaptive applications of `Problem.wkl`.
 
 ## Main results
 
@@ -52,12 +50,11 @@ that neither `Problem.tj` nor `Problem.kl` reduces to any finite number of adapt
   `TauCeti.ReverseMathematics.not_tj_omegaModelReducible_wkl`,
   `TauCeti.ReverseMathematics.wkl_computableReducible_kl`,
   `TauCeti.ReverseMathematics.not_kl_omegaModelReducible_wkl`: strict separations.
-* `TauCeti.ReverseMathematics.ComputesInApps.exists_turingReducible_of_isPAOver`,
-  `TauCeti.ReverseMathematics.ComputableReducibleIter.admitsPASolutions`,
+* `TauCeti.ReverseMathematics.computableReducible_wkl_of_computableReducibleIter`,
   `TauCeti.ReverseMathematics.computableReducibleIter_wkl_iff`,
   `TauCeti.ReverseMathematics.not_computableReducibleIter_tj_wkl`,
-  `TauCeti.ReverseMathematics.not_computableReducibleIter_kl_wkl`: PA preservation and
-  multi-application closure for `Problem.wkl`.
+  `TauCeti.ReverseMathematics.not_computableReducibleIter_kl_wkl`: multi-application closure for
+  `Problem.wkl`.
 
 ## References
 
@@ -109,17 +106,11 @@ theorem wkl_admitsPASolutions : wkl.AdmitsPASolutions := by
 theorem exists_mem_instances_wkl_forall_isPAOver (A : Set ℕ) :
     ∃ X ∈ wkl.instances, TuringReducible X.oracle A.oracle ∧
       ∀ Y ∈ wkl.solutions X, IsPAOver Y A := by
-  obtain ⟨T, hinf, hred, hbr⟩ :=
-    exists_turingReducible_infinite_tree_bool_isBranch_iff_eval_ne A
-  have hT : IsInfiniteBinaryTree (T : Set (List Bool)) :=
-    isInfiniteTree_iff.2 ⟨isTree_def.2 T.prop, hinf⟩
-  refine ⟨encodeTree (T : Set (List Bool)), encodeTree_mem_instances_wkl.2 hT,
-    by rwa [encodeTree_def], fun Y hY => ?_⟩
+  obtain ⟨T, hT, hred, hpath⟩ := exists_isInfiniteBinaryTree_isPath_iff_isDNC2 A
+  refine ⟨encodeTree T, encodeTree_mem_instances_wkl.2 hT, hred, fun Y hY => ?_⟩
   obtain ⟨S, -, hST, f, hf, rfl⟩ := mem_solutions_wkl.1 hY
   obtain rfl := encodeTree_injective hST
-  exact (isPAOver_iff_exists_computableIn_DNC2 (pathSet f) A).2
-    ⟨f, (turingReducible_pathSet_iff_computableIn f (pathSet f)).1 .rfl,
-      isDNC2_iff.2 ((hbr f).1 ((isPath_iff_isBranch hT.isTree).1 hf))⟩
+  exact ((hpath f).1 hf).isPAOver_pathSet
 
 /-- Weak König's lemma codes PA degrees (via the relativized binary tree of `DNC₂` functions). -/
 theorem wkl_codesPA : wkl.CodesPA := by
@@ -184,25 +175,14 @@ theorem codesPA_iff_wkl_computableReducible {P : Problem} :
 
 /-- The identity problem strongly Weihrauch-reduces to `Problem.wkl`. -/
 theorem id_strongWeihrauchReducible_wkl : Problem.id ≤_sW Problem.wkl := by
-  classical
   obtain ⟨Φ, hΦ⟩ := exists_code_computesCharFun_encodeTree_extendsBits
   refine strongWeihrauchReducible_iff.2 ⟨Φ, .oracle, fun X _ => ?_⟩
-  let T : Set (List Bool) := {w | X.ExtendsBits w}
-  have hpathX : IsPath (fun n => decide (n ∈ X)) T :=
-    isPath_iff.2 fun _ => Set.extendsBits_iff_getElem.2 fun _ _ => by
-      simp [Descriptive.Tree.initialSegment_def]
-  have hT : IsInfiniteBinaryTree T :=
-    isInfiniteTree_iff.2
-      ⟨isTree_iff.2 fun _ _ h => Set.ExtendsBits.of_prefix h (List.prefix_append _ _),
-       hpathX.infinite⟩
-  refine ⟨encodeTree T, Problem.encodeTree_mem_instances_wkl.2 hT, hΦ X, fun Y hY => ?_⟩
+  refine ⟨encodeTree {w : List Bool | X.ExtendsBits w},
+    Problem.encodeTree_mem_instances_wkl.2 (isInfiniteBinaryTree_setOf_extendsBits X),
+    hΦ X, fun Y hY => ?_⟩
   obtain ⟨S, -, hST, f, hf, rfl⟩ := Problem.mem_solutions_wkl.1 hY
   obtain rfl := encodeTree_injective hST
-  have hfX : pathSet f = X := Set.ext fun n => by
-    have h := (isPath_iff.1 hf (n + 1)).mem_iff_getElem (z := n) (by simp)
-    rw [Descriptive.Tree.getElem_initialSegment] at h
-    simpa [mem_pathSet_iff] using h.symm
-  rw [hfX]
+  rw [isPath_setOf_extendsBits_iff.1 hf]
   exact ⟨X, Problem.mem_solutions_id.2 rfl, computesCharFun_oracle X⟩
 
 /-- `Problem.wkl` does not `ω`-model reduce to `Problem.id` (witnessed by `REC`). -/
@@ -237,32 +217,6 @@ theorem not_kl_computableReducible_wkl : ¬Problem.kl ≤_c Problem.wkl :=
 
 /-! ### Multi-application closure for `Problem.wkl` -/
 
-/-- If `Q` admits solutions in PA degrees, then every set `D` of PA degree over `A` computes some
-member of `T` whenever `ComputesInApps Q m A T` holds (by density of PA degrees). -/
-theorem ComputesInApps.exists_turingReducible_of_isPAOver {Q : Problem} {m : ℕ} {A D : Set ℕ}
-    {T : Set (Set ℕ)} (hQ : Q.AdmitsPASolutions) (h : ComputesInApps Q m A T)
-    (hDA : IsPAOver D A) : ∃ Y ∈ T, TuringReducible Y.oracle D.oracle := by
-  induction m generalizing A D with
-  | zero =>
-    obtain ⟨Y, hY, hYA⟩ := computesInApps_zero.1 h
-    exact ⟨Y, hY, hYA.trans hDA.turingReducible⟩
-  | succ m ih =>
-    obtain ⟨X', hX', hX'A, hcont⟩ := computesInApps_succ.1 h
-    obtain ⟨B, hBA, hDB⟩ := hDA.exists_between
-    obtain ⟨Y', hY', hY'B⟩ := Problem.admitsPASolutions_iff.1 hQ A B hBA X' hX' hX'A
-    have hswap : TuringReducible (A.join Y').oracle B.oracle :=
-      Set.join_turingReducible (Set.turingReducible_join_right.trans hY'B)
-        (Set.turingReducible_join_left.trans hY'B)
-    exact ih (hcont Y' hY') (hDB.mono .rfl hswap)
-
-/-- Finite adaptive computable reducibility preserves admitting solutions in PA degrees downward
-(by density of PA degrees). -/
-theorem ComputableReducibleIter.admitsPASolutions {m : ℕ} {P Q : Problem}
-    (h : ComputableReducibleIter m P Q) (hQ : Q.AdmitsPASolutions) : P.AdmitsPASolutions :=
-  Problem.admitsPASolutions_iff_turingReducible.2 fun _ _ hDA X hX hXA =>
-    ((computableReducibleIter_iff.1 h X hX).of_turingReducible hXA)
-      |>.exists_turingReducible_of_isPAOver hQ hDA
-
 /-- Any problem computably reducible to finitely many adaptive applications of `Problem.wkl`
 already computably reduces to a single application of `Problem.wkl`
 (Dzhafarov–Mummert, Proposition 4.5.5). -/
@@ -282,14 +236,12 @@ theorem computableReducibleIter_wkl_iff {m : ℕ} (hm : 1 ≤ m) {P : Problem} :
 `Problem.wkl`. -/
 theorem not_computableReducibleIter_tj_wkl (m : ℕ) :
     ¬ComputableReducibleIter m Problem.tj Problem.wkl :=
-  fun h => not_tj_omegaModelReducible_wkl
-    (computableReducible_wkl_of_computableReducibleIter h).omegaModelReducible
+  fun h => not_tj_omegaModelReducible_wkl h.omegaModelReducible
 
 /-- König's lemma does not computably reduce to any finite number of adaptive applications of
 `Problem.wkl` (Dzhafarov–Mummert, Corollary 4.5.6). -/
 theorem not_computableReducibleIter_kl_wkl (m : ℕ) :
     ¬ComputableReducibleIter m Problem.kl Problem.wkl :=
-  fun h => not_kl_omegaModelReducible_wkl
-    (computableReducible_wkl_of_computableReducibleIter h).omegaModelReducible
+  fun h => not_kl_omegaModelReducible_wkl h.omegaModelReducible
 
 end TauCeti.ReverseMathematics

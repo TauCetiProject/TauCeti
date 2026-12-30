@@ -13,7 +13,6 @@ import Mathlib.Data.Stream.Init
 import TauCeti.Computability.Hierarchy.Closure
 import TauCeti.Computability.Hierarchy.One
 import TauCeti.Computability.Primrec.Basic
-import TauCeti.Computability.SingleOracle.BitString
 import TauCeti.Computability.SingleOracle.Race
 import TauCeti.Computability.SingleOracle.Relative
 import TauCeti.Computability.SingleOracle.Stage.Relative
@@ -52,6 +51,9 @@ degrees, `DNC₂` functions, or separating sets for disjoint `Σ⁰₁` pairs.
 
 ## Main results
 
+* `TauCeti.SecondOrderArithmetic.exists_isInfiniteBinaryTree_isPath_iff_isDNC2`,
+  `TauCeti.SecondOrderArithmetic.IsDNC2.isPAOver_pathSet`: tree of `DNC₂(X)` functions and PA
+  degree of their coded sets.
 * `TauCeti.SecondOrderArithmetic.isPAOver_jump`,
   `TauCeti.SecondOrderArithmetic.exists_computableIn_jump_isDNC2`: the jump `X'` is PA over `X`
   and computes a `DNC₂(X)` function.
@@ -125,15 +127,24 @@ theorem IsPAOver.mono {P Q X Y : Set ℕ} (hPX : IsPAOver P X)
 theorem isPAOver_jump (X : Set ℕ) : IsPAOver X.jump X :=
   fun _ hT hTc => hT.exists_isPath_turingReducible_jump hTc
 
+/-- For every oracle `X`, there exists an infinite `X`-computable binary tree whose infinite
+paths are precisely the `DNC₂(X)` functions. -/
+theorem exists_isInfiniteBinaryTree_isPath_iff_isDNC2 (X : Set ℕ) :
+    ∃ T : Set (List Bool), IsInfiniteBinaryTree T ∧
+      TuringReducible (encodeTree T).oracle X.oracle ∧
+      ∀ f : ℕ → Bool, IsPath f T ↔ IsDNC2 X f := by
+  obtain ⟨T, hinf, hred, hbr⟩ :=
+    exists_turingReducible_infinite_tree_bool_isBranch_iff_eval_ne X
+  have hTree : IsTree (T : Set (List Bool)) := isTree_def.2 T.prop
+  exact ⟨(T : Set (List Bool)), isInfiniteTree_iff.2 ⟨hTree, hinf⟩, by rwa [encodeTree_def],
+    fun f => (isPath_iff_isBranch hTree).trans ((hbr f).trans isDNC2_iff.symm)⟩
+
 /-- Every set of PA degree over `X` computes a `DNC₂(X)` function. -/
 theorem IsPAOver.exists_computableIn_isDNC2 {P X : Set ℕ} (hPX : IsPAOver P X) :
     ∃ f : ℕ → Bool, ComputableIn {P.oracle} f ∧ IsDNC2 X f := by
-  obtain ⟨T, hinf, hred, hbr⟩ :=
-    exists_turingReducible_infinite_tree_bool_isBranch_iff_eval_ne X
-  obtain ⟨f, hf, hfP⟩ := hPX (T : Set (List Bool))
-    (isInfiniteTree_iff.2 ⟨isTree_def.2 T.prop, hinf⟩) (by rwa [encodeTree_def])
-  refine ⟨f, (turingReducible_pathSet_iff_computableIn f P).1 hfP, ?_⟩
-  exact isDNC2_iff.2 ((hbr f).1 ((isPath_iff_isBranch (isTree_def.2 T.prop)).1 hf))
+  obtain ⟨T, hT, hred, hpath⟩ := exists_isInfiniteBinaryTree_isPath_iff_isDNC2 X
+  obtain ⟨f, hf, hfP⟩ := hPX T hT hred
+  exact ⟨f, (turingReducible_pathSet_iff_computableIn f P).1 hfP, (hpath f).1 hf⟩
 
 /-- The Turing jump `X'` computes a `DNC₂(X)` function. -/
 theorem exists_computableIn_jump_isDNC2 (X : Set ℕ) :
@@ -261,6 +272,12 @@ theorem isPAOver_iff_exists_computableIn_DNC2 (P X : Set ℕ) :
   ⟨IsPAOver.exists_computableIn_isDNC2, fun ⟨_, hf, hdnc⟩ =>
     let ⟨h, hh, hspec⟩ := exists_uniform_selector_of_isDNC2 hf hdnc
     isPAOver_of_exists_uniform_selector h hh hspec⟩
+
+/-- The coded set of any `DNC₂(X)` function has PA degree over `X`. -/
+theorem IsDNC2.isPAOver_pathSet {X : Set ℕ} {f : ℕ → Bool} (hf : IsDNC2 X f) :
+    IsPAOver (pathSet f) X :=
+  (isPAOver_iff_exists_computableIn_DNC2 (pathSet f) X).2
+    ⟨f, (turingReducible_pathSet_iff_computableIn f (pathSet f)).1 .rfl, hf⟩
 
 /-- If `P` has PA degree over `X`, then every `Bool`-valued partial `X`-computable function
 extends to a total `P`-computable function. -/
@@ -554,13 +571,9 @@ theorem isScottSet_iff_forall_exists_isPAOver {S : Set (Set ℕ)} :
   constructor
   · intro hS
     refine ⟨hS.toIsTuringIdeal, fun X hX => ?_⟩
-    obtain ⟨T, hinf, hred, hbr⟩ :=
-      exists_turingReducible_infinite_tree_bool_isBranch_iff_eval_ne X
-    obtain ⟨f, hf, hfS⟩ := hS.exists_isBranch hinf
-      (hS.mem_of_turingReducible hX (by rwa [encodeTree_def]))
-    refine ⟨pathSet f, hfS, (isPAOver_iff_exists_computableIn_DNC2 (pathSet f) X).2
-      ⟨f, (turingReducible_pathSet_iff_computableIn f (pathSet f)).1 (TuringReducible.refl _),
-        isDNC2_iff.2 ((hbr f).1 hf)⟩⟩
+    obtain ⟨T, hT, hred, hpath⟩ := exists_isInfiniteBinaryTree_isPath_iff_isDNC2 X
+    obtain ⟨f, hf, hfS⟩ := hS.has_path_of_turingReducible hX hT hred
+    exact ⟨pathSet f, hfS, ((hpath f).1 hf).isPAOver_pathSet⟩
   · rintro ⟨hId, hPA⟩
     refine isScottSet_iff.2 ⟨hId, fun {T} hT hTS => ?_⟩
     obtain ⟨P, hPS, hP⟩ := hPA (encodeTree T) hTS
@@ -579,9 +592,7 @@ theorem isScottSet_iff_forall_exists_isDNC2 {S : Set (Set ℕ)} :
     exact ⟨f, hdnc, hId.mem_of_turingReducible hPS
       ((turingReducible_pathSet_iff_computableIn f P).2 hf)⟩
   · rintro ⟨f, hdnc, hfS⟩
-    exact ⟨pathSet f, hfS, (isPAOver_iff_exists_computableIn_DNC2 (pathSet f) X).2
-      ⟨f, (turingReducible_pathSet_iff_computableIn f (pathSet f)).1 (TuringReducible.refl _),
-        hdnc⟩⟩
+    exact ⟨pathSet f, hfS, hdnc.isPAOver_pathSet⟩
 
 /-- A collection of sets is a Scott set if and only if it is a Turing ideal closed under
 separating disjoint pairs of `Σ⁰₁(X)` sets for every `X` in the ideal. -/

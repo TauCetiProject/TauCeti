@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Computability.Jump.Low
 public import TauCeti.Computability.Problem.KonigLemma
-public import TauCeti.SecondOrderArithmetic.OmegaModels.Tree
 public import TauCeti.SecondOrderArithmetic.OmegaModels.TuringIdeal
 import TauCeti.SecondOrderArithmetic.OmegaModels.ConeAvoidance
 import TauCeti.SecondOrderArithmetic.OmegaModels.KleeneTree

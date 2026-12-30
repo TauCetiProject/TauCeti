@@ -101,8 +101,9 @@ This file develops the three components of that finite-extension machinery:
   `TauCeti.Oracle.Single.Code.evaln_setAnswers_join_of_evaln_prefixJoinAnswers`,
   `TauCeti.Oracle.Single.Code.evaln_prefixJoinAnswers_of_evaln_setAnswers_join`: bounded-run
   persistence and transfer between `prefixJoinAnswers` and `setAnswers (A.join X)`.
-* `TauCeti.length_evenBits`, `TauCeti.getElem_evenBits`, `TauCeti.evenBits_prefix_of_prefix`,
-  `TauCeti.primrec_evenBits`, `TauCeti.matchesBits_eq_true_iff`, `TauCeti.primrec₂_matchesBits`,
+* `TauCeti.length_evenBits`, `TauCeti.getElem_evenBits`, `TauCeti.evenBits_joinBits`,
+  `TauCeti.evenBits_prefix_of_prefix`, `TauCeti.primrec_evenBits`,
+  `TauCeti.matchesBits_eq_true_iff`, `TauCeti.primrec₂_matchesBits`,
   `TauCeti.matchesBits_map_indicator_iff`: laws for `evenBits` and `matchesBits`.
 * `TauCeti.dom_bitChainOracle_iff`, `TauCeti.dom_bitChainOracle_eq_univ_iff`,
   `TauCeti.bitChainOracle_eq_oracle_bitLimit`, `TauCeti.forall_extendsBits_iff_eq_bitLimit`,
@@ -788,6 +789,14 @@ theorem getElem_evenBits {w : List Bool} {i : ℕ} (hi : i < (evenBits w).length
     (evenBits w)[i] = w[2 * i]'(by rw [length_evenBits] at hi; omega) := by
   have h2i : 2 * i < w.length := by rw [length_evenBits] at hi; omega
   simp [evenBits, List.getD_eq_getElem?_getD, h2i]
+
+/-- `evenBits` recovers `w` from `X.joinBits w`. -/
+@[simp]
+theorem evenBits_joinBits (X : Set ℕ) (w : List Bool) : evenBits (X.joinBits w) = w := by
+  apply List.ext_getElem
+  · simp
+  · intro i hi₁ hi₂
+    simp
 
 /-- `evenBits` preserves prefixes. -/
 theorem evenBits_prefix_of_prefix {u v : List Bool} (huv : u <+: v) :

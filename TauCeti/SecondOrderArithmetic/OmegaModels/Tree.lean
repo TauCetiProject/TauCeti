@@ -61,8 +61,11 @@ the Turing jump `X'`, so `leftmostPath T` is computable in `X'`.
   computable in `X` iff membership in the tree is decidable relative to `X`.
 * `TauCeti.SecondOrderArithmetic.evenBits_initialSegment_two_mul`: even-index projection of an
   even-length initial segment.
-* `TauCeti.SecondOrderArithmetic.exists_code_computesCharFun_encodeTree_extendsBits`: uniform
-  single-oracle program computing the encoded prefix tree of any set oracle.
+* `TauCeti.SecondOrderArithmetic.isPath_setOf_extendsBits_iff`,
+  `TauCeti.SecondOrderArithmetic.isInfiniteBinaryTree_setOf_extendsBits`,
+  `TauCeti.SecondOrderArithmetic.exists_code_computesCharFun_encodeTree_extendsBits`: path
+  characterization, infiniteness, and uniform single-oracle program computing the encoded prefix
+  tree of any set oracle.
 * `TauCeti.SecondOrderArithmetic.IsInfiniteTree.exists_isPath_of_isFinitelyBranching`: König's
   lemma for finitely branching trees, with equivalence and finite-alphabet corollaries.
 * `TauCeti.SecondOrderArithmetic.IsInfiniteTree.isPath_leftmostPath`: the leftmost sequence of an
@@ -628,6 +631,31 @@ theorem evenBits_initialSegment_two_mul (h : ℕ → Bool) (m : ℕ) :
   · simp
   · intro i _ _
     simp [Descriptive.Tree.initialSegment_def]
+
+/-- A binary sequence `f` is an infinite path through `{w : List Bool | X.ExtendsBits w}` iff
+`pathSet f = X`. -/
+theorem isPath_setOf_extendsBits_iff {X : Set ℕ} {f : ℕ → Bool} :
+    IsPath f {w : List Bool | X.ExtendsBits w} ↔ pathSet f = X := by
+  constructor
+  · intro hf
+    refine Set.ext fun n => ?_
+    have h := (isPath_iff.1 hf (n + 1)).mem_iff_getElem (z := n) (by simp)
+    rw [Descriptive.Tree.getElem_initialSegment] at h
+    simpa [mem_pathSet_iff] using h.symm
+  · rintro rfl
+    exact isPath_iff.2 fun _ => Set.extendsBits_iff_getElem.2 fun _ _ => by
+      simp [Descriptive.Tree.initialSegment_def]
+
+/-- The prefix tree `{w : List Bool | X.ExtendsBits w}` of any set `X : Set ℕ` is an infinite
+binary tree. -/
+theorem isInfiniteBinaryTree_setOf_extendsBits (X : Set ℕ) :
+    IsInfiniteBinaryTree {w : List Bool | X.ExtendsBits w} := by
+  classical
+  have hpath : IsPath (fun n => decide (n ∈ X)) {w : List Bool | X.ExtendsBits w} :=
+    isPath_setOf_extendsBits_iff.2 (Set.ext fun _ => by simp)
+  exact isInfiniteTree_iff.2
+    ⟨isTree_iff.2 fun _ _ h => Set.ExtendsBits.of_prefix h (List.prefix_append _ _),
+     hpath.infinite⟩
 
 /-- Uniform single-oracle program computing the encoded binary prefix tree
 `{w : List Bool | X.ExtendsBits w}` from `X.oracle`. -/

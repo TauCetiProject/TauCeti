@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Computability.Problem.KonigLemma
-public import TauCeti.Computability.Problem.Reducibility
+public import TauCeti.Computability.Problem.Iteration
 public import TauCeti.SecondOrderArithmetic.OmegaModels.PA
 
 /-!
@@ -19,9 +18,11 @@ This file introduces the two PA-degree complexity predicates on instance–solut
 * `P.AdmitsPASolutions`: for every `A` and every `D` of PA degree over `A`, every `A`-computable
   instance has a solution `Y` with `Y ⊕ A ≤_T D`.
 
-It establishes their equivalence with simpler formulations, their implications with `CodesJump`
-and `AdmitsComputableSolutions`, their preservation under computable reducibility `≤_c`, and the
-immediate consequences for `Problem.tj` and `Problem.kl`.
+It establishes the equivalence of `AdmitsPASolutions` with requiring only `Y ≤_T D`, the
+implications with `CodesJump` and `AdmitsComputableSolutions`, preservation of `CodesPA` under
+`≤_c`, preservation of `AdmitsPASolutions` under finite adaptive computable reducibility (and hence
+under `≤_c`, using PA-degree density `IsPAOver.exists_between`), and the immediate consequences for
+`Problem.tj` and `Problem.kl`.
 
 ## Main definitions
 
@@ -37,8 +38,11 @@ immediate consequences for `Problem.tj` and `Problem.kl`.
   `TauCeti.ReverseMathematics.Problem.AdmitsComputableSolutions.admitsPASolutions`,
   `TauCeti.ReverseMathematics.Problem.CodesJump.not_admitsPASolutions`: relations among complexity
   predicates.
-* `TauCeti.ReverseMathematics.ComputableReducible.codesPA`,
-  `TauCeti.ReverseMathematics.ComputableReducible.admitsPASolutions`: preservation under `≤_c`.
+* `TauCeti.ReverseMathematics.ComputesInApps.exists_turingReducible_of_isPAOver`,
+  `TauCeti.ReverseMathematics.ComputableReducibleIter.admitsPASolutions`,
+  `TauCeti.ReverseMathematics.ComputableReducible.codesPA`,
+  `TauCeti.ReverseMathematics.ComputableReducible.admitsPASolutions`: preservation under `≤_c`
+  and finite adaptive computable reducibility.
 * `TauCeti.ReverseMathematics.Problem.tj_codesPA`,
   `TauCeti.ReverseMathematics.Problem.kl_codesPA`,
   `TauCeti.ReverseMathematics.Problem.tj_not_admitsPASolutions`,
@@ -47,7 +51,7 @@ immediate consequences for `Problem.tj` and `Problem.kl`.
 ## References
 
 * D. D. Dzhafarov and C. Mummert, *Reverse Mathematics: Problems, Reductions, and Proofs*,
-  Theory and Applications of Computability, Springer, 2022, Sections 2.8, 3.6, 4.2, and 4.6.
+  Theory and Applications of Computability, Springer, 2022, Sections 2.8, 3.6, 4.2, 4.5, and 4.6.
 * S. G. Simpson, *Subsystems of Second Order Arithmetic*, 2nd ed., Perspectives in Logic,
   Cambridge University Press, 2009, Section VIII.2.
 -/
@@ -149,7 +153,33 @@ theorem kl_not_admitsPASolutions : ¬kl.AdmitsPASolutions :=
 
 end Problem
 
-/-! ### Preservation under computable reducibility -/
+/-! ### Preservation under computable and adaptive reducibility -/
+
+/-- If `Q` admits solutions in PA degrees, then every set `D` of PA degree over `A` computes some
+member of `T` whenever `ComputesInApps Q m A T` holds (by density of PA degrees). -/
+theorem ComputesInApps.exists_turingReducible_of_isPAOver {Q : Problem} {m : ℕ} {A D : Set ℕ}
+    {T : Set (Set ℕ)} (hQ : Q.AdmitsPASolutions) (h : ComputesInApps Q m A T)
+    (hDA : IsPAOver D A) : ∃ Y ∈ T, TuringReducible Y.oracle D.oracle := by
+  induction m generalizing A D with
+  | zero =>
+    obtain ⟨Y, hY, hYA⟩ := computesInApps_zero.1 h
+    exact ⟨Y, hY, hYA.trans hDA.turingReducible⟩
+  | succ m ih =>
+    obtain ⟨X', hX', hX'A, hcont⟩ := computesInApps_succ.1 h
+    obtain ⟨B, hBA, hDB⟩ := hDA.exists_between
+    obtain ⟨Y', hY', hY'B⟩ := Problem.admitsPASolutions_iff.1 hQ A B hBA X' hX' hX'A
+    have hswap : TuringReducible (A.join Y').oracle B.oracle :=
+      Set.join_turingReducible (Set.turingReducible_join_right.trans hY'B)
+        (Set.turingReducible_join_left.trans hY'B)
+    exact ih (hcont Y' hY') (hDB.mono .rfl hswap)
+
+/-- Finite adaptive computable reducibility preserves admitting solutions in PA degrees downward
+(by density of PA degrees). -/
+theorem ComputableReducibleIter.admitsPASolutions {m : ℕ} {P Q : Problem}
+    (h : ComputableReducibleIter m P Q) (hQ : Q.AdmitsPASolutions) : P.AdmitsPASolutions :=
+  Problem.admitsPASolutions_iff_turingReducible.2 fun _ _ hDA X hX hXA =>
+    ((computableReducibleIter_iff.1 h X hX).of_turingReducible hXA)
+      |>.exists_turingReducible_of_isPAOver hQ hDA
 
 /-- Computable reducibility preserves coding PA degrees upward. -/
 theorem ComputableReducible.codesPA {P Q : Problem} (h : P ≤_c Q) (hP : P.CodesPA) :
@@ -163,11 +193,7 @@ theorem ComputableReducible.codesPA {P Q : Problem} (h : P ≤_c Q) (hP : P.Code
 
 /-- Computable reducibility preserves admitting solutions in PA degrees downward. -/
 theorem ComputableReducible.admitsPASolutions {P Q : Problem} (h : P ≤_c Q)
-    (hQ : Q.AdmitsPASolutions) : P.AdmitsPASolutions := by
-  intro A D hDA X hX hXA
-  obtain ⟨X', hX', hX'A, hback⟩ := h.exists_instance_of_turingReducible hX hXA
-  obtain ⟨Y', hY', hY'D⟩ := Problem.admitsPASolutions_iff.1 hQ A D hDA X' hX' hX'A
-  obtain ⟨Y, hY, hred⟩ := hback Y' hY'
-  exact ⟨Y, hY, hred.trans hY'D⟩
+    (hQ : Q.AdmitsPASolutions) : P.AdmitsPASolutions :=
+  (computableReducibleIter_one_iff.2 h).admitsPASolutions hQ
 
 end TauCeti.ReverseMathematics

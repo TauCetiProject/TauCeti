@@ -24,7 +24,8 @@ every query receives a valid `Q`-solution, and the resulting relation
 establishes monotonicity in the oracle, target set, and right-hand problem; sequential composition
 (`ComputesInApps.bind`), query substitution (`ComputesInApps.of_computableReducibleIter`), and
 composition (`ComputableReducibleIter.trans` with `m * n` queries); padding upward for positive
-query counts (and from `0` when `Q` has a computable instance); exact identifications at `m = 0`
+query counts (and from `0` when every `P`-instance computes a `Q`-instance, or when `Q` has a
+computable instance); exact identifications at `m = 0`
 (`AdmitsComputableSolutions`, equivalently `P ≤_c Problem.id`) and `m = 1` (`P ≤_c Q`); and the
 implication to `ω`-model reducibility `P ≤_ω Q`.
 
@@ -46,7 +47,10 @@ implication to `ω`-model reducibility `P ≤_ω Q`.
   `Q` by an `n`-call adaptive reduction to `R`.
 * `TauCeti.ReverseMathematics.ComputableReducibleIter.trans`: composing an `m`-call reduction with
   an `n`-call reduction yields an `m * n`-call reduction.
-* `TauCeti.ReverseMathematics.ComputableReducibleIter.of_le`,
+* `TauCeti.ReverseMathematics.ComputesInApps.of_le`,
+  `TauCeti.ReverseMathematics.ComputesInApps.of_le_of_exists_instance`,
+  `TauCeti.ReverseMathematics.ComputableReducibleIter.of_le`,
+  `TauCeti.ReverseMathematics.ComputableReducibleIter.of_le_of_forall_exists_instance`,
   `TauCeti.ReverseMathematics.ComputableReducibleIter.of_le_of_exists_instance`: upward padding of
   query counts.
 * `TauCeti.ReverseMathematics.computableReducibleIter_zero_iff`,
@@ -104,17 +108,6 @@ theorem ComputesInApps.of_turingReducible {Q : Problem} {m : ℕ} {A B : Set ℕ
     exact Set.join_turingReducible (hAB.trans Set.turingReducible_join_left)
       Set.turingReducible_join_right
 
-/-- Enlarging the target collection preserves `ComputesInApps`. -/
-theorem ComputesInApps.mono_target {Q : Problem} {m : ℕ} {A : Set ℕ} {S T : Set (Set ℕ)}
-    (hST : S ⊆ T) (h : ComputesInApps Q m A S) : ComputesInApps Q m A T := by
-  induction m generalizing A with
-  | zero =>
-    obtain ⟨Y, hY, hYA⟩ := h
-    exact ⟨Y, hST hY, hYA⟩
-  | succ m ih =>
-    obtain ⟨X', hX', hX'A, hcont⟩ := h
-    exact ⟨X', hX', hX'A, fun Y' hY' => ih (hcont Y' hY')⟩
-
 /-- Sequential composition of adaptive queries: if `m` calls compute a member of `S` (conditional
 on valid answers) and from `A ⊕ Y` for every `Y ∈ S`, `n` calls compute a member of `T`
 (conditional on valid answers), then `m + n` calls suffice for `T`. -/
@@ -134,6 +127,11 @@ theorem ComputesInApps.bind {Q : Problem} {m n : ℕ} {A : Set ℕ} {S T : Set (
     exact Set.join_turingReducible
       (Set.turingReducible_join_left.trans Set.turingReducible_join_left)
       Set.turingReducible_join_right
+
+/-- Enlarging the target collection preserves `ComputesInApps`. -/
+theorem ComputesInApps.mono_target {Q : Problem} {m : ℕ} {A : Set ℕ} {S T : Set (Set ℕ)}
+    (hST : S ⊆ T) (h : ComputesInApps Q m A S) : ComputesInApps Q m A T :=
+  h.bind (n := 0) (T := T) fun Y hY => ⟨Y, hST hY, Set.turingReducible_join_right⟩
 
 /-- Any `A`-computable instance of `Q` allows padding a query count from `m` to `m + 1`. -/
 theorem ComputesInApps.succ_of_exists_instance {Q : Problem} {m : ℕ} {A X₀ : Set ℕ}
@@ -160,6 +158,16 @@ theorem ComputesInApps.of_le {Q : Problem} {m n : ℕ} {A : Set ℕ} {T : Set (S
   induction k with
   | zero => simpa using h
   | succ k ih => exact ih.succ_of_pos (Nat.lt_of_lt_of_le hm (Nat.le_add_right m k))
+
+/-- An `A`-computable instance of `Q` allows weakening any query count (including `m = 0`)
+upward. -/
+theorem ComputesInApps.of_le_of_exists_instance {Q : Problem} {m n : ℕ} {A X₀ : Set ℕ}
+    {T : Set (Set ℕ)} (h : ComputesInApps Q m A T) (hmn : m ≤ n)
+    (hX₀ : X₀ ∈ Q.instances) (hX₀A : TuringReducible X₀.oracle A.oracle) :
+    ComputesInApps Q n A T := by
+  rcases hmn.eq_or_lt with rfl | hlt
+  · exact h
+  · exact (h.succ_of_exists_instance hX₀ hX₀A).of_le (Nat.zero_lt_succ _) hlt
 
 /-- A Turing ideal modelling `Q` and containing `A` contains a member of `T` whenever
 `ComputesInApps Q m A T`. -/
@@ -256,19 +264,21 @@ theorem ComputableReducibleIter.of_le {m n : ℕ} {P Q : Problem}
     ComputableReducibleIter n P Q :=
   fun X hX => (h X hX).of_le hm hmn
 
+/-- If every `P`-instance computes a `Q`-instance, any query count (including `m = 0`) may be
+weakened upward. -/
+theorem ComputableReducibleIter.of_le_of_forall_exists_instance {m n : ℕ} {P Q : Problem}
+    (h : ComputableReducibleIter m P Q) (hmn : m ≤ n)
+    (hinst : ∀ X ∈ P.instances, ∃ X₀ ∈ Q.instances, TuringReducible X₀.oracle X.oracle) :
+    ComputableReducibleIter n P Q := fun X hX =>
+  let ⟨_, hX₀, hX₀X⟩ := hinst X hX
+  (h X hX).of_le_of_exists_instance hmn hX₀ hX₀X
+
 /-- If `Q` has a computable instance, any query count (including `m = 0`) may be weakened upward. -/
 theorem ComputableReducibleIter.of_le_of_exists_instance {m n : ℕ} {P Q : Problem}
     (h : ComputableReducibleIter m P Q) (hmn : m ≤ n) {X₀ : Set ℕ}
     (hX₀ : X₀ ∈ Q.instances) (hX₀c : ComputablePred (· ∈ X₀)) :
-    ComputableReducibleIter n P Q := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hmn
-  clear hmn
-  induction k with
-  | zero => simpa using h
-  | succ k ih =>
-    intro X hX
-    exact (ih X hX).succ_of_exists_instance hX₀
-      (((Set.turingReducible_empty_iff X₀).2 hX₀c).trans (Set.empty_turingReducible X.oracle))
+    ComputableReducibleIter n P Q :=
+  h.of_le_of_forall_exists_instance hmn fun _ _ => ⟨X₀, hX₀, hX₀c.oracle_turingReducible _⟩
 
 /-- Every finite-application adaptive computable reduction implies `ω`-model reducibility. -/
 theorem ComputableReducibleIter.omegaModelReducible {m : ℕ} {P Q : Problem}
