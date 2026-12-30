@@ -74,6 +74,37 @@ theorem wronskian_singleton (D : Derivation k F F) (f : Fin 1 → F) :
   rw [wronskian_def, Matrix.det_fin_one]
   simp
 
+/-- The Wronskian of two elements is `f 0 * D (f 1) - f 1 * D (f 0)`. -/
+theorem wronskian_fin_two (D : Derivation k F F) (f : Fin 2 → F) :
+    D.wronskian f = f 0 * D (f 1) - f 1 * D (f 0) := by
+  rw [wronskian_def, Matrix.det_fin_two]
+  simp
+
+/-- If one of the elements vanishes, the Wronskian vanishes. -/
+theorem wronskian_eq_zero_of_eq_zero (D : Derivation k F F) {n : ℕ} {f : Fin n → F}
+    {j : Fin n} (hj : f j = 0) : D.wronskian f = 0 := by
+  rw [wronskian_def]
+  refine Matrix.det_eq_zero_of_column_eq_zero j fun i ↦ ?_
+  simp [hj, Function.iterate_fixed (map_zero D)]
+
+/-- If two distinct indices give equal elements, the Wronskian vanishes. -/
+theorem wronskian_eq_zero_of_eq (D : Derivation k F F) {n : ℕ} {f : Fin n → F}
+    {j₁ j₂ : Fin n} (hne : j₁ ≠ j₂) (heq : f j₁ = f j₂) : D.wronskian f = 0 := by
+  rw [wronskian_def]
+  refine Matrix.det_zero_of_column_eq hne fun i ↦ ?_
+  simp [heq]
+
+/-- Permuting the family multiplies the Wronskian by the sign of the permutation. -/
+theorem wronskian_comp_perm (D : Derivation k F F) {n : ℕ} (f : Fin n → F)
+    (σ : Equiv.Perm (Fin n)) :
+    D.wronskian (f ∘ σ) = Equiv.Perm.sign σ • D.wronskian f := by
+  rw [wronskian_def, wronskian_def, ← Matrix.det_transpose]
+  have h : (Matrix.of fun i j : Fin n ↦ (D : F → F)^[i.val] ((f ∘ σ) j))ᵀ =
+      (Matrix.of fun i j : Fin n ↦ (D : F → F)^[i.val] (f j))ᵀ.submatrix σ id := by
+    ext i j
+    simp
+  rw [h, Matrix.det_permute, Matrix.det_transpose, Units.smul_def, zsmul_eq_mul]
+
 end
 
 section
