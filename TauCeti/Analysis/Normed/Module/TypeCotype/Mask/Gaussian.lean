@@ -102,9 +102,7 @@ private abbrev TestSpace (𝕜 : Type*) [RCLike 𝕜] :=
 private theorem exists_missing_block (hu : IsUnitLaw u) {K : ℝ≥0} (hK : MomentBound u 𝕜 4 2 K) :
     ∃ n : ℕ, ¬ FinitelyRepresentable 𝕜 (PiLp 1 (fun _ : Fin n ↦ 𝕜)) (TestSpace 𝕜) := by
   refine exists_not_finitelyRepresentable_piLp_one_of_tau_lt_top (E := TestSpace 𝕜)
-    hu.ae_norm_eq_one
-    one_lt_two two_pos ?_
-  rw [ENNReal.ofReal_ofNat]
+    hu.ae_norm_eq_one ENNReal.one_lt_two two_ne_zero ?_
   exact (SchattenClass.tau_two_two_le_of_isUnitLaw hu (n := 2) (by norm_num) hK).trans_lt
     ENNReal.coe_lt_top
 

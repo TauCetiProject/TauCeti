@@ -234,24 +234,26 @@ theorem ofReal_rpow_le_tau_piLp_one {κ 𝕜 𝕜' : Type*} [Fintype κ] [Nonemp
       tau (PiLp 1 (fun _ : κ ↦ 𝕜)) ν (.ofReal p) (.ofReal s) :=
   (ofReal_rpow_le_typeAt_piLp_one hν hp hs).trans (typeAt_le_tau (Fintype.card κ))
 
-/-- A nontrivial type bound excludes finite representability of all the finite scalar
-ℓ¹ spaces. An almost isometry of just one sufficiently large block would contradict the
-type test on its coordinate vectors. -/
+/-- A nontrivial type bound at any nonzero random moment, including infinity, rules out
+finite representability of some finite scalar ℓ¹ space. An almost isometry of a sufficiently
+large block would contradict the type test on its coordinate vectors. -/
 theorem exists_not_finitelyRepresentable_piLp_one_of_tau_lt_top
     {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     {u : Measure 𝕜} [IsProbabilityMeasure u] (hu : ∀ᵐ z ∂u, ‖z‖ = 1)
-    {p s : ℝ} (hp : 1 < p) (hs : 0 < s)
-    (ht : tau E u (.ofReal p) (.ofReal s) < ∞) :
+    {p s : ℝ≥0∞} (hp : 1 < p) (hs : s ≠ 0) (ht : tau E u p s < ∞) :
     ∃ n : ℕ, ¬ FinitelyRepresentable 𝕜 (PiLp 1 (fun _ : Fin n ↦ 𝕜)) E := by
   by_contra! h
-  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.mpr hp.le⟩
-  have hpos : 0 < 1 - 1 / p :=
-    sub_pos.mpr (by simpa using one_div_lt_one_div_of_lt zero_lt_one hp)
+  have : Fact (1 ≤ p) := ⟨hp.le⟩
+  obtain ⟨r, -, hr, hrp⟩ := ENNReal.lt_iff_exists_real_btwn.mp hp
+  obtain ⟨t, -, ht₀, hts⟩ := ENNReal.lt_iff_exists_real_btwn.mp (pos_iff_ne_zero.mpr hs)
+  have hr₁ := ENNReal.one_lt_ofReal.mp hr
+  have hpos : 0 < 1 - 1 / r :=
+    sub_pos.mpr (by simpa using one_div_lt_one_div_of_lt zero_lt_one hr₁)
   refine ht.ne (ENNReal.eq_top_of_forall_mul_natCast_rpow_le hpos one_ne_zero fun n hn ↦ ?_)
   have : NeZero n := ⟨hn⟩
   let X := PiLp 1 (fun _ : Fin n ↦ 𝕜)
   let e := (LinearIsometryEquiv.ofTop X (⊤ : Submodule 𝕜 X) rfl).symm
-  have hbound : tau X u (.ofReal p) (.ofReal s) ≤ tau E u (.ofReal p) (.ofReal s) := by
+  have hbound : tau X u p s ≤ tau E u p s := by
     rw [e.tau_eq]
     refine (h n).le_of_forall_antilipschitz ⊤ fun T K hT ↦ ?_
     rw [eNorm_eq_nnNorm, mul_right_comm]
@@ -261,9 +263,11 @@ theorem exists_not_finitelyRepresentable_piLp_one_of_tau_lt_top
     · rw [ContinuousLinearMap.coe_coe, coe_nnNorm]
       exact T.le_opNorm
   have hlow := ofReal_rpow_le_tau_piLp_one (κ := Fin n) (𝕜 := 𝕜) hu
-    (zero_lt_one.trans hp) hs
+    (zero_lt_one.trans hr₁) (ENNReal.ofReal_pos.mp ht₀)
+  have hmono : tau X u (.ofReal r) (.ofReal t) ≤ tau X u p s :=
+    (tau_mono_moment hts.le).trans (tau_mono_sequence_exponent (zero_lt_one.trans hr).ne' hrp.le)
   simpa only [one_mul, Fintype.card_fin,
     ← ENNReal.ofReal_rpow_of_nonneg (Nat.cast_nonneg _) hpos.le, ENNReal.ofReal_natCast] using
-    hlow.trans hbound
+    hlow.trans (hmono.trans hbound)
 
 end TauCeti.TypeCotype
