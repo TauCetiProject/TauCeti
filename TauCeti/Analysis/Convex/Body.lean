@@ -12,13 +12,12 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.MetricSpace.ProperSpace
 
-import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.Normed.Operator.NNNorm
 import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Topology.Algebra.Group.Pointwise
 import Mathlib.Topology.Algebra.Module.FiniteDimension
-import TauCeti.Analysis.Normed.Module.Dual.Basic
+import TauCeti.Analysis.Convex.Hull
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Topology.MetricSpace.HausdorffDistance.IsometricMul
@@ -237,28 +236,14 @@ theorem eventually_mem_of_mem_interior {K : ConvexBody V} {x : V}
     (hx : x ∈ interior (K : Set V)) : ∀ᶠ L in 𝓝 K, x ∈ L := by
   obtain ⟨ε, hε, hball⟩ := nhds_basis_closedBall.mem_iff.1 (mem_interior_iff_mem_nhds.1 hx)
   filter_upwards [ball_mem_nhds K (half_pos hε)] with L hL
-  by_contra hxL
-  /- Separate `x` from `L` by a functional `f`, and move from `x` by `ε` in a direction
-  where `f` grows at least at half its norm; the point reached lies in `K` but is farther than
-  `ε / 2` from `L`. -/
-  obtain ⟨f, u, hfL, hfx⟩ := geometric_hahn_banach_closed_point L.convex L.isClosed hxL
-  rcases (norm_nonneg f).eq_or_lt with hf | hf
-  · obtain ⟨y, hy⟩ := L.nonempty
-    have h0 := f.opNorm_zero_iff'.1 hf.symm
-    simp only [h0, zero_apply] at hfL hfx
-    exact (hfL y hy).not_gt hfx
-  obtain ⟨w, hw, hfw⟩ := f.exists_norm_le_one_lt_re_apply (half_lt_self hf)
-  simp only [RCLike.re_to_real] at hfw
-  have hz : x + ε • w ∈ K := hball <| by
-    rw [Metric.mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul,
-      Real.norm_of_nonneg hε.le]
-    exact mul_le_of_le_one_right hε.le hw
   have hKL : hausdorffDist (K : Set V) L < ε / 2 := by rw [hausdorffDist_coe, dist_comm]; exact hL
-  obtain ⟨y, hy, hzy⟩ := exists_dist_lt_of_hausdorffDist_lt hz hKL hausdorffEDist_ne_top
-  have hle : f (x + ε • w - y) ≤ ‖f‖ * dist (x + ε • w) y :=
-    dist_eq_norm (x + ε • w) y ▸ (le_abs_self _).trans (f.le_opNorm _)
-  rw [map_sub, map_add, map_smul, smul_eq_mul] at hle
-  nlinarith [hfL y hy, mul_lt_mul_of_pos_left hfw hε, mul_le_mul_of_nonneg_left hzy.le hf.le]
+  have h : Metric.closedBall x (ε / 2) ⊆ closure (convexHull ℝ (L : Set V)) :=
+    TauCeti.closedBall_subset_closure_convexHull_of_forall_exists_dist_le (half_pos hε).le
+      (by rwa [add_halves, K.convex.convexHull_eq]) fun a ha ↦ by
+        obtain ⟨b, hb, hab⟩ := exists_dist_lt_of_hausdorffDist_lt ha hKL hausdorffEDist_ne_top
+        exact ⟨b, hb, (dist_comm b a).trans_le hab.le⟩
+  rw [L.convex.convexHull_eq, L.isClosed.closure_eq] at h
+  exact h (Metric.mem_closedBall_self (half_pos hε).le)
 
 end Hausdorff
 
