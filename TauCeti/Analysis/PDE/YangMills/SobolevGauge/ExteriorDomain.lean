@@ -138,7 +138,7 @@ private theorem MemWkpLoc.exists_sphereClass_comp_smul_eq_mk_const (hd : 1 < fin
   obtain ⟨_, ⟨g, hg, rfl⟩, φ, hφ, hlim⟩ := exists_strictMono_tendsto_eLpNorm_sub_const hd1
     (isConnected_unitShell hd) G.isCompact_image_coe_matrix (fun j ↦ (hO' j).ae_mem) hD'
     fun S _ hS ↦ tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hD'0
-      (fun _ ↦ zero_le) fun j ↦ eLpNorm_mono_measure _ (Measure.restrict_mono_set μ hS)
+      (fun _ ↦ zero_le) fun _ ↦ eLpNorm_mono_measure _ (Measure.restrict_mono_set μ hS)
   -- The class is constant near the constant map `g`.
   obtain ⟨ε, hε, hεO⟩ := (memWkpLoc_const (G := G) (k := 1) (p := finrank ℝ E) (Ω := unitShell E)
     (μ := μ) ⟨g, hg⟩).exists_pos_forall_sphereClass_eq (a := 1) (b := 2) (a' := 5 / 4) (b' := 7 / 4)

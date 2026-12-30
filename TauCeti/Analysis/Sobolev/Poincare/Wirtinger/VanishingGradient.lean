@@ -83,7 +83,7 @@ private theorem tendsto_eLpNorm_ball_of_closedBall_subset
     Tendsto (fun j ↦ eLpNorm (D j) p (μ.restrict (ball x r))) atTop (𝓝 0) :=
   tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (hD0 _ (isCompact_closedBall x r) hB) (fun _ ↦ zero_le)
-    fun j ↦ eLpNorm_mono_measure _ (Measure.restrict_mono_set μ ball_subset_closedBall)
+    fun _ ↦ eLpNorm_mono_measure _ (Measure.restrict_mono_set μ ball_subset_closedBall)
 
 /-- If the weak derivatives tend to zero and `u j → c` on a part of positive measure of a ball,
 then `u j → c` on the ball. -/
@@ -126,7 +126,7 @@ private theorem tendsto_eLpNorm_sub_const_of_isCompact (hp : 1 ≤ p)
       (ht : Tendsto (fun j ↦ eLpNorm (fun y ↦ u j y - c) p (μ.restrict t)) atTop (𝓝 0)) :
       Tendsto (fun j ↦ eLpNorm (fun y ↦ u j y - c) p (μ.restrict s)) atTop (𝓝 0) :=
     tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ht (fun _ ↦ zero_le)
-      fun j ↦ eLpNorm_mono_measure _ (Measure.restrict_mono_set μ hst)
+      fun _ ↦ eLpNorm_mono_measure _ (Measure.restrict_mono_set μ hst)
   have hA : IsOpen A := Metric.isOpen_iff.2 fun x ⟨r, hr, hx⟩ ↦ ⟨r, hr, fun y hy ↦
     ⟨r - dist y x, sub_pos.2 hy, hmono (ball_subset_ball' (by linarith)) hx⟩⟩
   have hΩA : (Ω : Set E) ⊆ A := by
