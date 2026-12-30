@@ -21,10 +21,12 @@ which is the operation on Chow groups of the projective bundle formula and of th
 
 ## Main declarations
 
-* `Chow.c1Pow κ a i`: the operation `c₁(L)^i ∩ - : CH_m(X) →+ CH_{m-i}(X)`, with `Chow.c1Pow_zero`
-  and `Chow.c1Pow_succ`;
+* `Chow.c1Pow κ a i`: the operation `c₁(L)^i ∩ - : CH_m(X) →+ CH_{m-i}(X)`, with `Chow.c1Pow_zero`,
+  `Chow.c1Pow_succ` and `Chow.c1Pow_congr`;
 * `Chow.properPushforward_c1Pow`: the projection formula
-  `f_* (c₁(f^* L)^i ∩ α) = c₁(L)^i ∩ f_* α` for proper `f`.
+  `f_* (c₁(f^* L)^i ∩ α) = c₁(L)^i ∩ f_* α` for proper `f`;
+* `Chow.flatPullback_c1Pow`: the compatibility `f^* (c₁(L)^i ∩ α) = c₁(f^* L)^i ∩ f^* α` for flat
+  `f` of pure relative dimension.
 
 ## References
 
@@ -69,6 +71,14 @@ theorem c1Pow_one (a : LineBundleClass X) {m : ℤ} (α : ChowGroup X m) :
     c1Pow κ a 1 α = c1 κ (m - (1 : ℕ)) a (ChowGroup.congr (by push_cast; ring) α) := by
   rw [c1Pow_succ, c1Pow_zero, ChowGroup.congr_congr]
 
+/-- `c₁(L)^i ∩ -` commutes with the identification `Chow.ChowGroup.congr` of Chow groups in equal
+dimensions. -/
+@[simp]
+theorem c1Pow_congr (a : LineBundleClass X) (i : ℕ) {m m' : ℤ} (h : m = m') (α : ChowGroup X m) :
+    c1Pow κ a i (ChowGroup.congr h α) = ChowGroup.congr (by rw [h]) (c1Pow κ a i α) := by
+  subst h
+  simp
+
 /-- **The projection formula for powers of the first Chern class**: for a proper morphism
 `f : X ⟶ Y` of schemes locally of finite type over a field,
 `f_* (c₁(f^* L)^i ∩ α) = c₁(L)^i ∩ f_* α` (Fulton, *Intersection Theory*, Proposition 2.5 (c)). -/
@@ -81,5 +91,25 @@ theorem properPushforward_c1Pow {Y : Scheme.{u}} [IsLocallyNoetherian Y] [Y.Over
   | zero => rw [c1Pow_zero, c1Pow_zero, ChowGroup.properPushforward_congr]
   | succ i ih =>
     rw [c1Pow_succ, c1Pow_succ, properPushforward_c1, ChowGroup.properPushforward_congr, ih]
+
+/-- **Flat pullback of powers of the first Chern class**: for a flat morphism `f : X ⟶ Y` of pure
+relative dimension `n` between schemes locally of finite type over a field,
+`f^* (c₁(L)^i ∩ α) = c₁(f^* L)^i ∩ f^* α` (Fulton, *Intersection Theory*, Proposition 2.5 (d)). -/
+theorem flatPullback_c1Pow {Y : Scheme.{u}} [IsLocallyNoetherian Y] [Y.Over (Spec (.of κ))]
+    [LocallyOfFiniteType (Y ↘ Spec (.of κ))] (f : X ⟶ Y) [Flat f] [f.IsOver (Spec (.of κ))]
+    (n : ℕ) [PureRelativeDimension n f] (a : LineBundleClass Y) (i : ℕ) {m : ℤ}
+    (α : ChowGroup Y m) :
+    ChowGroup.flatPullback κ f n (c1Pow κ a i α) =
+      ChowGroup.congr (add_sub_right_comm m n i)
+        (c1Pow κ (LineBundleClass.pullback f a) i (ChowGroup.flatPullback κ f n α)) := by
+  induction i with
+  | zero =>
+    rw [c1Pow_zero, c1Pow_zero, ChowGroup.flatPullback_congr, ChowGroup.congr_congr]
+  | succ i ih =>
+    -- Route the identification in front of `c₁(f^* L) ∩ -` through `CH_{(m+n-(i+1))+1}(X)`, so
+    -- that `Chow.c1_congr` moves it past `c₁(f^* L) ∩ -`.
+    have h : m + n - (i + 1 : ℕ) + 1 = m - (i + 1 : ℕ) + n + 1 := by ring
+    rw [c1Pow_succ, c1Pow_succ, flatPullback_c1, ChowGroup.flatPullback_congr, ih,
+      ChowGroup.congr_congr, ChowGroup.congr_congr, ← ChowGroup.congr_congr _ h, c1_congr]
 
 end TauCeti.AlgebraicGeometry.Chow

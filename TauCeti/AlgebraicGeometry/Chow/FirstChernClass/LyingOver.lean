@@ -85,6 +85,7 @@ theorem cartierIntersection_mem_cyclesLyingOver [IsLocallyNoetherian X]
     (D : ∀ v : X, Scheme.CartierDivisor (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme)
     {k : ℤ} {β : AlgebraicCycle X ℤ} (hβ : β ∈ cyclesLyingOver f k) :
     cartierIntersection D β ∈ cyclesLyingOver f k := by
+  rw [mem_cyclesLyingOver_iff]
   intro x hx
   rw [Function.mem_support, cartierIntersection_apply] at hx
   obtain ⟨v, hv⟩ : ∃ v, β v • AlgebraicCycle.map
@@ -96,7 +97,8 @@ theorem cartierIntersection_mem_cyclesLyingOver [IsLocallyNoetherian X]
     (AlgebraicCycle.support_map_subschemeι_vanishingIdeal_subset _ _ _ _
       (Function.mem_support.mpr (right_ne_zero_of_smul hv)))
   -- `f x` specializes `f v`, so its closure has dimension at most that of the closure of `f v`.
-  obtain ⟨n, hn, hnk⟩ := hβ (Function.mem_support.mpr (left_ne_zero_of_smul hv))
+  obtain ⟨n, hn, hnk⟩ :=
+    mem_cyclesLyingOver_iff.mp hβ v (Function.mem_support.mpr (left_ne_zero_of_smul hv))
   obtain ⟨n', hn', hn'n⟩ := ENat.le_natCast_iff.mp
     (hn ▸ height_mono (Scheme.le_iff_specializes.mpr (hvx.map f.continuous)))
   exact ⟨n', hn', by omega⟩
@@ -138,8 +140,7 @@ theorem c1_mem_lyingOver {f : X ⟶ Y} {k m : ℤ} (a : LineBundleClass X) {γ :
   choose D hD using fun v : X ↦ Scheme.CartierDivisor.toLineBundleClass_surjective
     (LineBundleClass.pullback (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι a)
   rw [c1_cycleClass, cyclesC1_eq_cycleClass κ fun v _ ↦ hD v]
-  refine ⟨_, ?_, rfl⟩
-  change (cyclesCartierIntersection κ m D β : AlgebraicCycle X ℤ) ∈ cyclesLyingOver f k
+  refine mem_lyingOver_iff.mpr ⟨_, ?_, rfl⟩
   rw [coe_cyclesCartierIntersection]
   exact cartierIntersection_mem_cyclesLyingOver f D hβ
 
@@ -162,9 +163,8 @@ theorem flatPullback_mem_lyingOver [IsLocallyNoetherian Y] [Y.Over (Spec (.of κ
     flatPullback κ f n α ∈ lyingOver f k (k + n) := by
   obtain ⟨α, rfl⟩ := cycleClass_surjective α
   rw [flatPullback_cycleClass]
-  refine ⟨_, fun x hx ↦ ?_, rfl⟩
-  change (cyclesPullback κ f n α : AlgebraicCycle X ℤ) x ≠ 0 at hx
-  rw [cyclesPullback_apply] at hx
+  refine mem_lyingOver_iff.mpr ⟨_, mem_cyclesLyingOver_iff.mpr fun x hx ↦ ?_, rfl⟩
+  rw [Function.mem_support, cyclesPullback_apply] at hx
   obtain ⟨j, hj, rfl⟩ :=
     mem_pointsOfDimension.mp (mem_cyclesOfDimension_iff.mp α.property (left_ne_zero_of_mul hx))
   exact ⟨j, hj, le_rfl⟩
@@ -188,7 +188,7 @@ theorem properPushforward_eq_zero_of_mem_lyingOver [IsLocallyNoetherian Y] [Y.Ov
   · have hd : f.residueDegree x = 0 := by
       by_contra hd
       have h := height_apply_eq_height_of_residueDegree_ne_zero κ f hd
-      obtain ⟨n, hn, hnk⟩ := hβ hx
+      obtain ⟨n, hn, hnk⟩ := mem_cyclesLyingOver_iff.mp hβ x (Function.mem_support.mpr hx)
       obtain ⟨j, hj, rfl⟩ := mem_pointsOfDimension.mp (mem_cyclesOfDimension_iff.mp β.property hx)
       rw [hn, hj, ENat.natCast_inj] at h
       omega
