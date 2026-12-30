@@ -126,6 +126,8 @@ convergence and holomorphy argument is adapted from `Mathlib.NumberTheory.Modula
   as `(z; q)_∞ = (z; q)_N (z q^N; q)_∞`.
 * `TauCeti.tendsto_norm_qPochhammer_atTop`, `TauCeti.tprod_norm_one_sub_mul_pow_ne_zero`:
   for `‖q‖ < 1` the prefix norms converge, with nonzero limit if every prefix is nonzero.
+* `TauCeti.bddAbove_norm_inv_qPochhammer_units`: for `‖q‖ < 1` the inverses of unit-valued
+  prefixes have bounded norms.
 * `TauCeti.tprod_one_sub_mul_pow_ne_zero_iff`, `TauCeti.tendsto_inv_qPochhammer_atTop`:
   for `‖q‖ < 1` nonvanishing is equivalent to nonvanishing of every prefix, and in a complete
   field the reciprocals of finite prefixes converge to the reciprocal product.
@@ -190,13 +192,6 @@ theorem tendsto_prod_one_sub_pow {R ι α : Type*} [SeminormedCommRing R] {l : F
 section NormedField
 
 variable {𝕜 : Type*} [NormedField 𝕜]
-
-/-- For `‖q‖ < 1` the norms `‖qⁿ⁺¹ w‖` are summable. -/
-theorem summable_norm_pow_succ_mul {S : Type*} [NormedRing S]
-    {q : S} (hq : ‖q‖ < 1) (w : S) :
-    Summable fun n : ℕ ↦ ‖q ^ (n + 1) * w‖ := by
-  exact Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun _ ↦ norm_mul_le _ _)
-    (((summable_nat_add_iff 1).2 (summable_norm_geometric_of_norm_lt_one hq)).mul_right ‖w‖)
 
 /-- For `‖q‖ < 1`, `∑_{n ≥ 1} ‖qⁿ w‖ = ‖q‖ ‖w‖ / (1 - ‖q‖)`. -/
 theorem tsum_norm_pow_succ_mul {q : 𝕜} (hq : ‖q‖ < 1) (w : 𝕜) :
@@ -787,6 +782,19 @@ theorem tendsto_norm_qPochhammer_atTop [NormMulClass R] {q : R} (hq : ‖q‖ < 
       summable_norm_mul_pow_of_norm_le (b := fun _ ↦ z) (fun _ ↦ le_rfl) hq
   simpa only [qPochhammer_def, norm_prod, sub_eq_add_neg] using
     (multipliable_norm_one_add_of_summable_norm hf).tendsto_prod_tprod_nat
+
+/-- For `‖q‖ < 1`, inverses of unit-valued q-Pochhammer prefixes have bounded norms. -/
+theorem bddAbove_norm_inv_qPochhammer_units [NormMulClass R] {q z : R}
+    (hq : ‖q‖ < 1) {u : ℕ → Rˣ}
+    (hu : ∀ n, (u n : R) = qPochhammer z q n) :
+    BddAbove (Set.range fun n ↦ ‖(↑((u n)⁻¹) : R)‖) := by
+  have : Nontrivial R := NormOneClass.nontrivial
+  have hinv (n : ℕ) : ‖(↑((u n)⁻¹) : R)‖ = ‖(u n : R)‖⁻¹ := map_units_inv normHom (u n)
+  simp only [hinv, hu]
+  refine ((tendsto_norm_qPochhammer_atTop hq z).inv₀
+    (tprod_norm_one_sub_mul_pow_ne_zero hq fun n ↦ ?_)).bddAbove_range
+  rw [← hu]
+  exact (u n).ne_zero
 
 /-- For `‖q‖ < 1`, reciprocal finite q-products converge to the reciprocal infinite product.
 If a factor vanishes, both the product and all sufficiently late prefixes are zero. -/

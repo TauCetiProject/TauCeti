@@ -38,25 +38,14 @@ local notation "T" => (baileyStepRatio a q ρ₁ ρ₂)
 local notation "W" n:max =>
   (qPochhammer (ρ₁ : R) q n * qPochhammer (ρ₂ : R) q n * T ^ n)
 
-private theorem bddAbove_norm_inv_units {z : R} (hq : ‖q‖ < 1) {u : ℕ → Rˣ}
-    (hu : ∀ n, (u n : R) = qPochhammer z q n) :
-    BddAbove (Set.range fun n ↦ ‖(↑((u n)⁻¹) : R)‖) := by
-  have : Nontrivial R := NormOneClass.nontrivial
-  have hinv (n : ℕ) : ‖(↑((u n)⁻¹) : R)‖ = ‖(u n : R)‖⁻¹ := map_units_inv normHom (u n)
-  simp only [hinv, hu]
-  refine ((tendsto_norm_qPochhammer_atTop hq z).inv₀
-    (tprod_norm_one_sub_mul_pow_ne_zero hq fun n ↦ ?_)).bddAbove_range
-  rw [← hu]
-  exact (u n).ne_zero
-
 /-- For a Bailey pair with `‖q‖ < 1` and `‖t‖ < 1`, absolute summability of
 `α n * t ^ n` implies absolute summability of `β n * t ^ n`. -/
 theorem summable_norm_baileyPair_snd_mul_pow
     (u : BaileyUnits a q) (h : (α, β) ∈ baileyPair u)
     (hq : ‖q‖ < 1) (ht : ‖t‖ < 1) (hα : Summable fun n ↦ ‖α n * t ^ n‖) :
     Summable fun n ↦ ‖β n * t ^ n‖ := by
-  obtain ⟨B, hB⟩ := bddAbove_norm_inv_units hq u.coe_base
-  obtain ⟨C, hC⟩ := bddAbove_norm_inv_units hq u.coe_shifted
+  obtain ⟨B, hB⟩ := bddAbove_norm_inv_qPochhammer_units hq u.coe_base
+  obtain ⟨C, hC⟩ := bddAbove_norm_inv_qPochhammer_units hq u.coe_shifted
   have hg := summable_norm_geometric_of_norm_lt_one ht
   have hconv := summable_sum_mul_range_of_summable_norm'
     (by simpa using hα : Summable fun n ↦ ‖‖α n * t ^ n‖‖) hα
@@ -84,14 +73,14 @@ theorem BaileyStepUnits.tprod_mul_tprod_ne_zero (v : BaileyStepUnits a q ρ₁ �
   exact mul_ne_zero ((tprod_one_sub_mul_pow_ne_zero_iff hq _).2 fun n ↦ (h n).1.ne_zero)
     ((tprod_one_sub_mul_pow_ne_zero_iff hq _).2 fun n ↦ (h n).2.ne_zero)
 
-private theorem summable_norm_bailey_weight (hq : ‖q‖ < 1)
-    (hα : Summable fun n ↦ ‖α n * T ^ n‖) :
-    Summable fun n ↦ ‖α n * W n‖ := by
-  have hp := (tendsto_norm_qPochhammer_atTop hq (ρ₁ : R)).mul
-    (tendsto_norm_qPochhammer_atTop hq (ρ₂ : R))
+private theorem summable_norm_bailey_weight (x y : R) (hq : ‖q‖ < 1)
+    (hα : Summable fun n ↦ ‖α n * t ^ n‖) :
+    Summable fun n ↦ ‖α n * (qPochhammer x q n * qPochhammer y q n * t ^ n)‖ := by
+  have hp := (tendsto_norm_qPochhammer_atTop hq x).mul
+    (tendsto_norm_qPochhammer_atTop hq y)
   rw [← Nat.cofinite_eq_atTop] at hp
   simpa only [Real.norm_of_nonneg (norm_nonneg _), norm_mul, mul_assoc, mul_comm, mul_left_comm]
-    using (Summable.mul_tendsto_const (f := fun n ↦ ‖α n * T ^ n‖)
+    using (Summable.mul_tendsto_const (f := fun n ↦ ‖α n * t ^ n‖)
       (by simpa using hα) hp)
 
 /-- For `‖q‖ < 1`, absolute summability of `α n * T ^ n` with step ratio `T` implies
@@ -110,17 +99,18 @@ theorem summable_norm_baileyStepAlpha (v : BaileyStepUnits a q ρ₁ ρ₂) (hq 
     map_units_inv normHom (v.denom n)
   simp only [baileyStepAlpha_apply, norm_mul, hinv, v.coe_denom]
   simpa only [norm_mul] using (Summable.mul_tendsto_const (f := fun n ↦ ‖α n * W n‖)
-    (by simpa using summable_norm_bailey_weight hq hα) hd)
+    (by simpa only [Real.norm_of_nonneg (norm_nonneg _)] using
+      summable_norm_bailey_weight (ρ₁ : R) (ρ₂ : R) hq hα) hd)
 
-/-- For `‖q‖ < 1` and step ratio `‖T‖ < 1`, absolute summability of `α n * T ^ n` implies
-absolute convergence of the weighted beta series. Only the original pair needs unit
-denominators for this bound. -/
+/-- For `‖q‖ < 1` and `‖t‖ < 1`, absolute summability of `α n * t ^ n` implies
+absolute convergence of the beta series weighted by `t ^ n` and the two q-Pochhammer
+prefixes with arbitrary parameters `x` and `y`. -/
 theorem summable_norm_baileyPair_snd_mul_qPochhammer_mul_qPochhammer_mul_pow
-    (u : BaileyUnits a q)
-    (h : (α, β) ∈ baileyPair u) (hq : ‖q‖ < 1) (ht : ‖T‖ < 1)
-    (hα : Summable fun n ↦ ‖α n * T ^ n‖) :
-    Summable fun n ↦ ‖β n * W n‖ :=
-  summable_norm_bailey_weight hq (summable_norm_baileyPair_snd_mul_pow u h hq ht hα)
+    (u : BaileyUnits a q) (x y : R)
+    (h : (α, β) ∈ baileyPair u) (hq : ‖q‖ < 1) (ht : ‖t‖ < 1)
+    (hα : Summable fun n ↦ ‖α n * t ^ n‖) :
+    Summable fun n ↦ ‖β n * (qPochhammer x q n * qPochhammer y q n * t ^ n)‖ :=
+  summable_norm_bailey_weight x y hq (summable_norm_baileyPair_snd_mul_pow u h hq ht hα)
 
 end NormedCommRing
 
@@ -128,12 +118,6 @@ variable {𝕜 : Type*} [NormedField 𝕜] [CompleteSpace 𝕜] {a q : 𝕜}
   {α β : ℕ → 𝕜} {ρ₁ ρ₂ : 𝕜ˣ}
 
 local notation "P" z:max => (∏' k : ℕ, (1 - (z) * q ^ k))
-
-private theorem tendsto_inv_qPochhammer_units {q z : 𝕜} (hq : ‖q‖ < 1) {u : ℕ → 𝕜ˣ}
-    (hu : ∀ n, (u n : 𝕜) = qPochhammer z q n) :
-    Tendsto (fun n ↦ ↑((u n)⁻¹) : ℕ → 𝕜) atTop (𝓝 (∏' n : ℕ, (1 - z * q ^ n))⁻¹) := by
-  simp only [Units.val_inv_eq_inv_val, hu]
-  exact tendsto_inv_qPochhammer_atTop hq z
 
 -- Both finite formulas have the same reciprocal base factor. The remaining factor
 -- is evaluated at n + j in the Bailey relation and at n - j in the transformed sum.
@@ -143,11 +127,13 @@ private theorem tendsto_bailey_sum (u : BaileyUnits a q) (hq : ‖q‖ < 1)
     Tendsto (fun n ↦ ∑ j ∈ range (n + 1), α j * ↑((u.base (n - j))⁻¹) * y (i n j))
       atTop (𝓝 ((∑' j, α j) * (P q)⁻¹ * c)) := by
   simp_rw [sum_eq_tsum_indicator (L := SummationFilter.unconditional ℕ), ← tsum_mul_right]
-  obtain ⟨B, hB⟩ := (tendsto_inv_qPochhammer_units hq u.coe_base).norm.bddAbove_range
+  have hbase : Tendsto (fun n ↦ ↑((u.base n)⁻¹) : ℕ → 𝕜) atTop (𝓝 (P q)⁻¹) := by
+    simpa only [Units.val_inv_eq_inv_val, u.coe_base] using tendsto_inv_qPochhammer_atTop hq q
+  obtain ⟨B, hB⟩ := hbase.norm.bddAbove_range
   obtain ⟨C, hC⟩ := hy.norm.bddAbove_range
   refine tendsto_tsum_of_dominated_convergence ((hα.mul_right B).mul_right C) ?_ ?_
   · intro j
-    have hb := (tendsto_inv_qPochhammer_units hq u.coe_base).comp (tendsto_sub_atTop_nat j)
+    have hb := hbase.comp (tendsto_sub_atTop_nat j)
     refine ((tendsto_const_nhds.mul hb).mul (hy.comp (hi j))).congr' ?_
     filter_upwards [eventually_ge_atTop j] with n hn
     rw [Set.indicator_of_mem (Finset.mem_coe.2 (mem_range_succ_iff.2 hn))]
@@ -164,7 +150,9 @@ sequence tends to the sum of the first divided by the two infinite denominator p
 theorem tendsto_baileyPair_snd (u : BaileyUnits a q) (h : (α, β) ∈ baileyPair u)
     (hq : ‖q‖ < 1) (hα : Summable fun n ↦ ‖α n‖) :
     Tendsto β atTop (𝓝 ((∑' j, α j) * (P q)⁻¹ * (P (a * q))⁻¹)) := by
-  have hs := tendsto_inv_qPochhammer_units hq u.coe_shifted
+  have hs : Tendsto (fun n ↦ ↑((u.shifted n)⁻¹) : ℕ → 𝕜) atTop (𝓝 (P (a * q))⁻¹) := by
+    simpa only [Units.val_inv_eq_inv_val, u.coe_shifted] using
+      tendsto_inv_qPochhammer_atTop hq (a * q)
   refine (tendsto_bailey_sum u hq hα hs (i := (· + ·)) tendsto_add_atTop_nat).congr ?_
   intro n
   rw [(mem_baileyPair_iff_forall u).mp h n]
@@ -205,7 +193,8 @@ theorem hasSum_baileyPair_snd_mul_qPochhammer_mul_qPochhammer_mul_pow
     (v : BaileyStepUnits a q ρ₁ ρ₂) (h : (α, β) ∈ baileyPair u)
     (hq : ‖q‖ < 1) (ht : ‖T‖ < 1) (hα : Summable fun n ↦ ‖α n * T ^ n‖) :
     HasSum (fun n ↦ β n * W n) (D / (P (a * q) * P T) * ∑' n, baileyStepAlpha v α n) := by
-  have hβ := summable_norm_baileyPair_snd_mul_qPochhammer_mul_qPochhammer_mul_pow u h hq ht hα
+  have hβ := summable_norm_baileyPair_snd_mul_qPochhammer_mul_qPochhammer_mul_pow
+    u ρ₁ ρ₂ h hq ht hα
   have he := tendsto_nhds_unique (tendsto_baileyStepBeta u v hq hβ)
     (tendsto_baileyPair_snd u (mem_baileyPair_baileyStepAlpha_baileyStepBeta u v h)
       hq (summable_norm_baileyStepAlpha v hq hα))
