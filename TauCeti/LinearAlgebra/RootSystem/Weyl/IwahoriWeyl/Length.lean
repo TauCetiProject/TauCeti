@@ -47,6 +47,8 @@ the length is the dimension of the Iwahori orbit in the affine flag variety inde
 * `RootPairing.Base.iwahoriWeylLength_inclusion_simple_mul` and
   `RootPairing.Base.iwahoriWeylLength_mul_inclusion_simple`: multiplication by a simple reflection
   of the affine Weyl group changes the length by one.
+* `RootPairing.Base.exists_iwahoriWeylLength_inclusion_simple_mul_add_one`: an element of positive
+  length is shortened by some simple reflection.
 * `RootPairing.Base.iwahoriWeylLength_eq_sum_toNat` and
   `RootPairing.Base.iwahoriWeylLength_cocharacterTranslation`: **the Iwahori–Matsumoto length
   formula** and the length of a translation.
@@ -256,6 +258,19 @@ theorem iwahoriWeylLength_mul_inclusion_simple (f : P.extendedAffineWeylGroup)
   rw [← b.iwahoriWeylLength_inv (f * _), mul_inv_rev, ← map_inv, CoxeterSystem.inv_simple,
     ← b.iwahoriWeylLength_inv f]
   exact b.iwahoriWeylLength_inclusion_simple_mul s f⁻¹
+
+/-- An element of positive length is shortened by left multiplication by some simple reflection of
+the affine Weyl group. -/
+theorem exists_iwahoriWeylLength_inclusion_simple_mul_add_one {f : P.extendedAffineWeylGroup}
+    (hf : b.iwahoriWeylLength f ≠ 0) :
+    ∃ s, b.iwahoriWeylLength (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+      (b.componentAffineWeylCoxeterSystem.simple s) * f) + 1 = b.iwahoriWeylLength f := by
+  obtain ⟨x, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective f
+  simp only [inclusion_affineWeylGroup_eq_componentAlcoveStabilizerMulEquiv_inl b, ← map_mul,
+    iwahoriWeylLength_mulEquiv] at hf ⊢
+  obtain ⟨s, hs⟩ := b.componentAffineWeylCoxeterSystem.exists_leftDescent_of_ne_one
+    (mt (CoxeterSystem.length_eq_zero_iff _).2 hf)
+  exact ⟨s, by simpa using (CoxeterSystem.isLeftDescent_iff _).1 hs⟩
 
 /-- The reflection in a simple root, as an element of the Iwahori–Weyl group, is one of the simple
 reflections of the affine Weyl group. -/
