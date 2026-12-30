@@ -74,10 +74,10 @@ after extension of scalars.
 * `LinearMap.isPerfPair_baseChangePairing`: the extension of a perfect pairing with a finite
   projective side is perfect; for a bilinear form this is the instance
   `LinearMap.BilinForm.isPerfPair_baseChange`.
-* `LinearMap.BilinForm.IsSymm.bijective_baseChange`: if a symmetric bilinear form identifies a
-  projective module with its dual, then so does its base change.
 * `LinearMap.BilinMap.bijective_baseChange`: the same for a bilinear map with values in a free
   module of rank one, such as the similitude line of a symplectic module, rather than in `R`.
+* `LinearMap.BilinForm.IsSymm.bijective_baseChange`: if a symmetric bilinear form identifies a
+  projective module with its dual, then so does its base change.
 * `LinearMap.bijective_baseChange₂_iff`: for `N` finite and projective, the extension of a bilinear
   map `p` with values in `L` is bijective onto `S ⊗[R] N →ₗ[S] S ⊗[R] L` if and only if the base
   change of `p : M → (N →ₗ[R] L)` is bijective.
