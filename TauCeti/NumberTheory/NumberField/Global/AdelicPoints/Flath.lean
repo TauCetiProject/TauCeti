@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.CompactLevel
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RestrictedTensor
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RestrictedProduct.Independence
+import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Tensor.Restricted.Flath
 
 /-!
@@ -62,11 +63,16 @@ model is usually given; there `M.level v` is the whole group `G(K_v)` for `v ∈
 
 * `TauCeti.AdelicPoints.localFactorSpace_eq_span`: the space of the local factor at `v` is spanned
   by translates of the vector `TauCeti.AdelicPoints.factorizableVector`.
+* `TauCeti.AdelicPoints.isIrreducible_localFactor_of_factorizableVector_ne_zero`,
+  `TauCeti.AdelicPoints.factorizableVector_ne_zero_of_forall_mem_span`: the vector generates
+  irreducible local factors if it is nonzero, and it is nonzero if some vector does so.
 * `TauCeti.AdelicPoints.coe_localFactor_apply`: a finite adelic point whose local components away
   from `v` are trivial acts on the local factor at `v` through its component at `v`.
 * `TauCeti.AdelicPoints.isAdmissible_localFactor`,
   `TauCeti.AdelicPoints.isIrreducible_localFactor`: the local factors are admissible and
   irreducible.
+* `TauCeti.AdelicPoints.tensorEquiv_tprod_apply_ref`: the factorization on pure tensors of
+  translates of the reference vectors.
 * `TauCeti.AdelicPoints.eventually_invariants_localFactor_eq_span`,
   `TauCeti.AdelicPoints.eventually_finrank_invariants_localFactor_eq_one`: almost all local factors
   are unramified.
@@ -129,6 +135,10 @@ private def toProduct :
     Πʳ v, [LocalPoints R K H v, (model R K H).level v] ≃* FiniteAdelicPoints R K H) :
     Πʳ v, [LocalPoints R K H v, (model R K H).level v] →* FiniteAdelicPoints R K H)
 
+private theorem toProduct_apply (y : Πʳ v, [LocalPoints R K H v, (model R K H).level v]) :
+    toProduct τ y = τ ((comparison R K H).symm y) :=
+  (rfl)
+
 private instance [IsSmooth τ] : IsSmooth (toProduct τ) :=
   (isSmooth_comp_continuousMulEquiv_iff _).2 inferInstance
 
@@ -147,8 +157,23 @@ private theorem toProduct_mulSingle {v : HeightOneSpectrum R} {g : LocalPoints R
     (hx : ∀ w ≠ v, finiteLocalProjection R K H w x = 1) :
     toProduct τ (RestrictedProduct.mulSingle _ v g) = τ x := by
   rw [← ((model R K H).restrictedProductContinuousMulEquiv_symm_mulSingle_eq_iff
-    Set.finite_empty).2 ⟨hg, hx⟩]
-  simp [toProduct, comparison]
+    Set.finite_empty).2 ⟨hg, hx⟩, toProduct_apply, comparison]
+
+/-- The cyclic factor at `v` of a vector `u` is spanned by the translates of `u` under the finite
+adelic points with trivial components away from `v`. -/
+private theorem toSubmodule_cyclicFactor_toProduct (u : U) (v : HeightOneSpectrum R) :
+    (cyclicFactor (toProduct τ) u v).toSubmodule = Submodule.span k
+      ((fun x ↦ τ x u) '' {x | ∀ w ≠ v, finiteLocalProjection R K H w x = 1}) := by
+  rw [toSubmodule_cyclicFactor]
+  congr 1
+  ext y
+  constructor
+  · rintro ⟨g, rfl⟩
+    obtain ⟨hg, hx⟩ := ((model R K H).restrictedProductContinuousMulEquiv_symm_mulSingle_eq_iff
+      Set.finite_empty (g := g)).1 rfl
+    exact ⟨_, hx, by simp only [toProduct_mulSingle τ hg hx]⟩
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨finiteLocalProjection R K H v x, by simp only [toProduct_mulSingle τ rfl hx]⟩
 
 /-! ### The local factors -/
 
@@ -203,17 +228,42 @@ away from `v` are trivial. -/
 theorem localFactorSpace_eq_span : localFactorSpace τ v = Submodule.span k
     ((fun x ↦ τ x (factorizableVector τ)) ''
       {x | ∀ w ≠ v, finiteLocalProjection R K H w x = 1}) := by
-  rw [localFactorSpace, Representation.localFactor_def, toSubmodule_cyclicFactor,
+  rw [localFactorSpace, Representation.localFactor_def, toSubmodule_cyclicFactor_toProduct,
     ← factorizableVector]
-  congr 1
-  ext u
-  constructor
-  · rintro ⟨g, rfl⟩
-    obtain ⟨hg, hx⟩ := ((model R K H).restrictedProductContinuousMulEquiv_symm_mulSingle_eq_iff
-      Set.finite_empty (g := g)).1 rfl
-    exact ⟨_, hx, by simp only [toProduct_mulSingle τ hg hx]⟩
-  · rintro ⟨x, hx, rfl⟩
-    exact ⟨finiteLocalProjection R K H v x, by simp only [toProduct_mulSingle τ rfl hx]⟩
+
+variable {τ} in
+/-- If the vector `TauCeti.AdelicPoints.factorizableVector τ` is nonzero, then the local factors,
+which it generates, are irreducible. -/
+theorem isIrreducible_localFactor_of_factorizableVector_ne_zero (h : factorizableVector τ ≠ 0) :
+    (localFactor τ v).IsIrreducible := by
+  have := (isFactorizableVector_factorizableVector_of_exists
+    (not_not.1 fun h' ↦ h (Representation.factorizableVector_eq_zero h'))).isIrreducible v
+  rwa [← Representation.localFactor_def] at this
+
+variable {τ} in
+omit v in
+/-- The vector `TauCeti.AdelicPoints.factorizableVector τ` is nonzero if some vector `u ≠ 0`
+generates an irreducible representation of `G(K_v)` for every `v`: that is, if `u` lies in the span
+of the translates under `G(K_v)` of each nonzero vector `y` in the span of its own translates. -/
+theorem factorizableVector_ne_zero_of_forall_mem_span {u : U} (hu0 : u ≠ 0)
+    (hu : ∀ v : HeightOneSpectrum R, ∀ y ∈ Submodule.span k ((fun x ↦ τ x u) ''
+        {x | ∀ w ≠ v, finiteLocalProjection R K H w x = 1}), y ≠ 0 →
+      u ∈ Submodule.span k ((fun x ↦ τ x y) ''
+        {x | ∀ w ≠ v, finiteLocalProjection R K H w x = 1})) :
+    factorizableVector τ ≠ 0 := by
+  refine (isFactorizableVector_factorizableVector_of_exists ⟨u, hu0, fun v ↦
+    isIrreducible_toRepresentation_of_isAtom ⟨fun h ↦ hu0 ?_, fun N hN ↦ ?_⟩⟩).ne_zero
+  · exact Subrepresentation.mem_bot.1 (h ▸ mem_cyclicFactor_self (toProduct τ) u v)
+  by_contra hN0
+  obtain ⟨y, hyN, hy0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot fun h : N.toSubmodule = ⊥ ↦
+    hN0 (Subrepresentation.toSubmodule_injective (h.trans Subrepresentation.toSubmodule_bot.symm))
+  have huy : u ∈ (cyclicFactor (toProduct τ) y v).toSubmodule := by
+    rw [toSubmodule_cyclicFactor_toProduct]
+    exact hu v y (toSubmodule_cyclicFactor_toProduct τ u v ▸ hN.le hyN) hy0
+  -- So `u ∈ N`, as `N` contains the subrepresentation generated by `y`.
+  refine hN.not_ge ?_
+  rw [cyclicFactor_def, cyclicSubrepresentation_le_iff]
+  exact cyclicSubrepresentation_le_iff.2 hyN (cyclicFactor_def (toProduct τ) y v ▸ huy)
 
 /-- A finite adelic point whose local components away from `v` are trivial acts on the local factor
 at `v` through its local component at `v`. -/
@@ -282,10 +332,15 @@ private def equivOfProduct
     (hw' : ∀ᶠ v in cofinite, ∀ g ∈ (model R K H).level v, σ v g (w v) = w v)
     (e : (Representation.restrictedTensor σ w hw').Equiv (toProduct τ)) :
     (M.restrictedTensor hS σ w hw).Equiv τ :=
-  .mk e.toLinearEquiv fun x ↦ by
-    have := e.toIntertwiningMap.isIntertwining' (comparison R K H x)
-    rw [restrictedTensor_eq_comp_comparison hw']
-    simpa [toProduct] using this
+  ((Equiv.ofEq (restrictedTensor_eq_comp_comparison hw')).trans (e.res _)).trans
+    (.ofEq (MonoidHom.ext fun x ↦ by simp [toProduct_apply]))
+
+private theorem equivOfProduct_apply
+    (hw' : ∀ᶠ v in cofinite, ∀ g ∈ (model R K H).level v, σ v g (w v) = w v)
+    (e : (Representation.restrictedTensor σ w hw').Equiv (toProduct τ))
+    (z : RestrictedTensor k W w) :
+    equivOfProduct (M := M) (hS := hS) (hw := hw) hw' e z = e z := by
+  simp [equivOfProduct]
 
 variable {τ} in
 /-- An equivalence with `τ` over the finite adelic points gives one over the restricted product for
@@ -294,12 +349,8 @@ private def equivToProduct
     (hw' : ∀ᶠ v in cofinite, ∀ g ∈ (model R K H).level v, σ v g (w v) = w v)
     (e : (M.restrictedTensor hS σ w hw).Equiv τ) :
     (Representation.restrictedTensor σ w hw').Equiv (toProduct τ) :=
-  .mk e.toLinearEquiv fun y ↦ by
-    have h : Representation.restrictedTensor σ w hw' y =
-        M.restrictedTensor hS σ w hw ((comparison R K H).symm y) := by
-      simp [restrictedTensor_eq_comp_comparison hw']
-    rw [h]
-    exact e.toIntertwiningMap.isIntertwining' ((comparison R K H).symm y)
+  (Equiv.ofEq (MonoidHom.ext fun y ↦ by
+    simp [restrictedTensor_eq_comp_comparison hw'])).trans (e.res _)
 
 end Transport
 
@@ -407,8 +458,24 @@ underlies each of them. -/
 theorem tensorEquiv_tprod_ref :
     tensorEquiv τ M hS (RestrictedTensor.tprod k (localFactorRef τ) (localFactorRef τ)
       (by simp)) = factorizableVector τ :=
-  localTensorEquiv_tprod_ref (toProduct τ) (model R K H).isOpen_level
-    (isCompact_level_model R K H) (hasUnitProOrder_level_model R K H k)
+  -- `tensorEquiv` is by definition `equivOfProduct` of the abstract equivalence.
+  (equivOfProduct_apply τ _ _ _).trans <|
+    localTensorEquiv_tprod_ref (toProduct τ) (model R K H).isOpen_level
+      (isCompact_level_model R K H) (hasUnitProOrder_level_model R K H k)
+
+/-- **The factorization on pure tensors of translates** of the reference vectors: the pure tensor of
+the translates by the local components of a finite adelic point `x` is sent to the translate by `x`
+of the vector of `τ` which underlies the reference vectors. -/
+theorem tensorEquiv_tprod_apply_ref (x : FiniteAdelicPoints R K H)
+    (hx : {v | localFactor τ v (finiteLocalProjection R K H v x) (localFactorRef τ v) ≠
+      localFactorRef τ v}.Finite) :
+    tensorEquiv τ M hS (RestrictedTensor.tprod k (localFactorRef τ)
+      (fun v ↦ localFactor τ v (finiteLocalProjection R K H v x) (localFactorRef τ v)) hx) =
+        τ x (factorizableVector τ) := by
+  rw [← M.restrictedTensor_tprod hS
+    (eventually_forall_mem_level_localFactor_apply_ref_eq_self τ M hS) x (localFactorRef τ)
+    (by simp), ← Equiv.coe_toIntertwiningMap, IntertwiningMap.isIntertwining,
+    Equiv.coe_toIntertwiningMap, tensorEquiv_tprod_ref]
 
 include hS in
 /-- **The spherical lines.** For an irreducible admissible representation of `G(𝔸_{K,f})` over an
@@ -442,6 +509,7 @@ theorem nonempty_equiv_iff_forall_nonempty_equiv_localFactor {U' : Type*} [AddCo
     [Module k U'] (τ' : Representation k (FiniteAdelicPoints R K H) U') [IsAdmissible τ']
     [τ'.IsIrreducible] :
     Nonempty (τ.Equiv τ') ↔ ∀ v, Nonempty ((localFactor τ v).Equiv (localFactor τ' v)) :=
+  -- `toProduct τ` is by definition the restriction of `τ` along the inverse of `comparison`.
   (Representation.nonempty_equiv_comp_iff_of_surjective _
     (comparison R K H).symm.surjective).symm.trans
     (Representation.nonempty_equiv_iff_forall_nonempty_equiv_localFactor (toProduct τ)

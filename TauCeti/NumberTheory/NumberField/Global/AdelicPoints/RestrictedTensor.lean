@@ -120,7 +120,7 @@ theorem restrictedTensor_eq (hw' : ∀ᶠ v in cofinite, ∀ g ∈ N.level v, ρ
   MonoidHom.ext fun x ↦ hom_ext_tprod fun f hf ↦ by simp
 
 /-- A restricted tensor product of smooth representations of the local points is smooth. -/
-theorem isSmooth_restrictedTensor [∀ v, IsSmooth (ρ v)] :
+instance isSmooth_restrictedTensor [∀ v, IsSmooth (ρ v)] :
     IsSmooth (M.restrictedTensor hS ρ w hw) := by
   have := Representation.isSmooth_restrictedTensor hw M.isOpen_level
   rw [restrictedTensor_def]
