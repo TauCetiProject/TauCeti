@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Cellular.CellModule
 public import Mathlib.LinearAlgebra.SesquilinearForm.Star
-import TauCeti.LinearAlgebra.Basis.Semilinear
+public import TauCeti.Algebra.Cellular.Semilinear
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
@@ -120,6 +120,25 @@ theorem isSymm_cellSesqForm_iff (μ : Λ) :
   rw [cellSesqForm_cellBasis, cellSesqForm_cellBasis, ← (c.isSymm_gramMatrix μ).apply s t,
     IsSelfAdjoint]
 
+/-- The right radical of the sesquilinear form is the usual cell radical. -/
+theorem mem_cellRadical_iff_cellSesqForm (μ : Λ) (y : c.CellModule μ) :
+    y ∈ c.cellRadical μ ↔ ∀ x, c.cellSesqForm μ x y = 0 := by
+  rw [mem_cellRadical]
+  simp_rw [cellSesqForm_apply_eq_cellForm, (c.isSymm_cellForm μ).eq y]
+  exact star_involutive.surjective.forall
+
+/-- The sesquilinear cell form is nondegenerate exactly when the cell radical is zero,
+even when the Gram entries are not self-adjoint. -/
+theorem nondegenerate_cellSesqForm_iff_cellRadical_eq_bot (μ : Λ) :
+    (c.cellSesqForm μ).Nondegenerate ↔ c.cellRadical μ = ⊥ := by
+  rw [← c.nondegenerate_cellForm_iff_cellRadical_eq_bot μ]
+  simp only [LinearMap.Nondegenerate, LinearMap.SeparatingLeft, LinearMap.SeparatingRight,
+    cellSesqForm_apply_eq_cellForm]
+  refine and_congr ?_ (forall_congr' fun y ↦ ?_)
+  · conv_rhs => rw [star_involutive.surjective.forall]
+    simp
+  · rw [← star_involutive.surjective.forall (p := fun x ↦ c.cellForm μ x y = 0)]
+
 /-! ### Invariance -/
 
 /-- **Cell representations of conjugates.** If a ring homomorphism `κ` from `A` to an algebra `B`
@@ -130,16 +149,33 @@ fixing the cellular basis. -/
 theorem cellRep_eq_map_star {B : Type*} [Ring B] [Algebra R B] {d : CellularBasis R B M}
     {κ : A →+* B} (hsmul : ∀ (r : R) (a : A), κ (r • a) = star r • κ a)
     (hbasis : ∀ i, κ (c.basis i) = d.basis i) (μ : Λ) (a : A) :
-    d.cellRep μ (κ a) = (c.cellRep μ a).map star := by
-  -- `κ` as a conjugate-linear map conjugates coordinates from `c` to `d`.
-  let f : A →ₛₗ[starRingEnd R] B := { κ.toAddMonoidHom with map_smul' := hsmul }
-  have hf : ∀ x, f x = κ x := fun _ ↦ rfl
-  have hcoord (x : A) (i) : d.basis.repr (f x) i = star (c.basis.repr x i) := by
-    simpa [starRingEnd_apply] using
-      LinearMap.repr_apply_of_forall_apply_eq_smul (Φ := f) (a := fun _ ↦ 1)
-        (fun i ↦ (hbasis i).trans (one_smul R _).symm) x i
-  ext u s
-  rw [cellRep_apply, Matrix.map_apply, cellRep_apply, ← hcoord, hf, map_mul κ, hbasis]
+    d.cellRep μ (κ a) = (c.cellRep μ a).map star :=
+  c.cellRep_eq_map d (starRingEnd R) κ hsmul hbasis μ a
+
+section Conjugation
+
+variable (μ : Λ) (κ : A →+* A) (hs : ∀ (r : R) a, κ (r • a) = star r • κ a)
+  (hb : ∀ i, κ (c.basis i) = c.basis i)
+
+include hs hb
+
+/-- A conjugate-linear ring endomorphism fixing the cellular basis forces every Gram
+entry to be self-adjoint. -/
+theorem isSelfAdjoint_gramMatrix (s t : M μ) : IsSelfAdjoint (c.gramMatrix μ s t) := by
+  have h := c.gramMatrix_eq_map c (starRingEnd R) κ hs hb μ
+  simpa only [Matrix.map_apply, starRingEnd_apply, isSelfAdjoint_iff] using
+    congrArg (fun G ↦ G s t) h.symm
+
+end Conjugation
+
+/-- Coordinate conjugation intertwines two actions whose cell representations are
+entrywise conjugate. -/
+theorem star_smul_of_cellRep_eq_map_star {μ : Λ} {a b : A}
+    (h : c.cellRep μ b = (c.cellRep μ a).map star) (x : c.CellModule μ) :
+    star (a • x) = b • star x := by
+  apply (c.cellModuleEquiv μ).injective
+  rw [cellModuleEquiv_star, cellModuleEquiv_smul, cellModuleEquiv_smul, cellModuleEquiv_star, h]
+  exact funext ((starRingEnd R).map_mulVec _ _)
 
 /-- **Invariance of the sesquilinear cell form.** If the cell representation of `b` is the
 entrywise conjugate of that of `a`, then `⟨a • x, y⟩ = ⟨x, b* • y⟩`, where `b*` is the

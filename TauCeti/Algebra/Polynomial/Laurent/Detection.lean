@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Laurent.Roots
+public import Mathlib.GroupTheory.Exponent
 public import Mathlib.RingTheory.Algebraic.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 
@@ -22,6 +23,8 @@ particular to reconstructing a polynomial from specializations of an invertible 
 successive powers of an indeterminate. Evaluation at a single transcendental unit also detects
 Laurent polynomials over a commutative ring. In a domain with infinitely many units the
 power functions on units distinguish integer exponents (`Units.val_zpow_injective_of_infinite`).
+Hence the unit group of a domain has exponent zero exactly when it is infinite
+(`Units.exponent_eq_zero_iff_infinite`).
 
 As a consequence, an endomorphism of a field that fixes infinitely many elements and agrees with a
 Laurent polynomial at every unit is the identity (`RingHom.eq_id_of_forall_eval₂_eq`). For
@@ -110,6 +113,14 @@ theorem val_zpow_injective_of_infinite (R : Type*) [CommRing R] [IsDomain R] [In
       (Set.infinite_range_of_injective Function.injective_id)
     simpa only [LaurentPolynomial.eval₂_T, id_eq] using h
   exact AddMonoidAlgebra.single_left_injective one_ne_zero he
+
+/-- The unit group of a domain has exponent zero exactly when it is infinite. -/
+theorem exponent_eq_zero_iff_infinite (R : Type*) [CommRing R] [IsDomain R] :
+    Monoid.exponent Rˣ = 0 ↔ Infinite Rˣ := by
+  refine ⟨fun h ↦ not_finite_iff_infinite.mp fun _ ↦ Monoid.exponent_ne_zero_of_finite h,
+    fun _ ↦ ?_⟩
+  refine Nat.cast_eq_zero.mp (val_zpow_injective_of_infinite R (funext fun u ↦ ?_))
+  simp [Monoid.pow_exponent_eq_one]
 
 /-- Evaluation at a transcendental unit is injective. -/
 theorem laurent_eval₂_injective_of_transcendental (u : Sˣ)

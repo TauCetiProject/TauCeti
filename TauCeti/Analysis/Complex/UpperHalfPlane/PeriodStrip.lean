@@ -20,7 +20,8 @@ This lets one impose growth conditions on nonperiodic functions on a single stri
 A `w`-periodic function takes the same value at a point and at its representative
 (`UpperHalfPlane.apply_periodStripRepresentative_of_periodic`), so an exponential bound on the
 half-open strip `0 ≤ Re τ < w` is a bound at `i∞`
-(`UpperHalfPlane.isBigO_exp_of_isBigO_exp_strip`).
+(`UpperHalfPlane.isBigO_exp_of_isBigO_exp_strip`), as is an explicit pointwise bound on the
+closed strip `0 ≤ Re τ ≤ w` (`UpperHalfPlane.isBigO_exp_of_periodic_of_strip_bound`).
 -/
 
 public noncomputable section
@@ -143,5 +144,18 @@ theorem isBigO_exp_of_isBigO_exp_strip {E : Type*} [Norm E] {f : ℍ → E} {w C
       tendsto_principal.2 (.of_forall fun τ ↦ periodStripRepresentative_re_mem w τ hw)⟩
   exact (hbound.comp_tendsto ht).congr (apply_periodStripRepresentative_of_periodic hper)
     fun τ ↦ by simp only [Function.comp_apply, periodStripRepresentative_im]
+
+/-- **From a pointwise strip bound to a bound at `i∞`.** Let `f` be `w`-periodic with `w > 0`. If
+`‖f τ‖ ≤ A exp (B · Im τ)` on the half-strip `0 ≤ Re τ ≤ w`, `Im τ ≥ C`, then
+`f = O(exp (B · Im τ))` at `i∞`. This is the pointwise form of `isBigO_exp_of_isBigO_exp_strip`,
+for callers that have an explicit bound on the closed strip rather than a filter estimate. -/
+theorem isBigO_exp_of_periodic_of_strip_bound {E : Type*} [Norm E] {w : ℝ} {f : ℍ → E}
+    (hw : 0 < w) (hper : Function.Periodic (f ∘ ofComplex) w) {A B C : ℝ}
+    (hbound : ∀ τ : ℍ, 0 ≤ τ.re → τ.re ≤ w → C ≤ τ.im → ‖f τ‖ ≤ A * Real.exp (B * τ.im)) :
+    f =O[atImInfty] fun τ ↦ Real.exp (B * τ.im) :=
+  isBigO_exp_of_isBigO_exp_strip hw hper <| .of_bound A <| eventually_inf_principal.2 <|
+    (atImInfty_mem _).2 ⟨C, fun τ hτ hstrip ↦ by
+      rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+      exact hbound τ hstrip.1 hstrip.2.le hτ⟩
 
 end UpperHalfPlane

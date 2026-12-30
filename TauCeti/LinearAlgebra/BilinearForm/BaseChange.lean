@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.TensorProduct.BaseChange
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
 public import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
@@ -148,6 +149,14 @@ theorem baseChange_rTensor_rTensor {A' : Type*} [CommSemiring A'] [Algebra R A']
     induction y using TensorProduct.inductionOn with
     | add y₁ y₂ hy₁ hy₂ => simp only [map_add, hy₁, hy₂]
     | tmul a' m' => simp [map_mul]
+
+/-- The scalar extension of a bilinear form commutes with scalar automorphisms. -/
+@[simp]
+theorem baseChange_smul_smul (B : LinearMap.BilinForm R M) (σ : A ≃ₐ[R] A) (x y : A ⊗[R] M) :
+    B.baseChange A (σ • x) (σ • y) = σ (B.baseChange A x y) := by
+  rw [← TauCeti.ScalarAut.tensorProductMap_eq_smul σ x,
+    ← TauCeti.ScalarAut.tensorProductMap_eq_smul σ y]
+  exact B.baseChange_rTensor_rTensor (σ : A →ₐ[R] A) x y
 
 /-- **Transitivity of base change of bilinear forms**: along a tower `R → A → A'`, the iterated base
 change of `B` is its base change to `A'`, under `A' ⊗[A] (A ⊗[R] M) ≃ A' ⊗[R] M`. -/

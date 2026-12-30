@@ -82,6 +82,7 @@ smoothness of `C_x` and `q_x` along smooth sections is in
   conjugated by the unitary frame `[p, -]`.
 * `TauCeti.SpinCStructure.cliffordRestriction_quadraticTwoForm`: `C_x(q_x(ψ)) = Q₀(ψ)`.
 * `TauCeti.SpinCStructure.quadraticTwoForm_smul_of_norm_eq_one`: `q_x(u ψ) = q_x(ψ)` for `|u| = 1`.
+* `TauCeti.SpinCStructure.quadraticTwoForm_sqrt_smul`: `q_x(√r ψ) = r q_x(ψ)` for `0 ≤ r`.
 * `TauCeti.SpinCStructure.norm_quadraticTwoForm_sq`: `‖q_x(ψ)‖² = ‖ψ‖⁴ / 8`.
 * `TauCeti.SpinCStructure.inner_quadraticTwoForm_eq_re_inner`: `⟪q_x(ψ), α⟫ = Re⟪ψ, C_x(α) ψ⟫ / 4`.
 * `TauCeti.SpinCStructure.cliffordRestriction_ιMulti_apply_of_inner_eq_zero`:
@@ -382,6 +383,14 @@ theorem quadraticTwoForm_smul_of_norm_eq_one (s : SpinCStructure F E 4) {x : X} 
     (hu : ‖u‖ = 1) (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
     s.quadraticTwoForm o hQ b ρ hρ x (u • ψ) = s.quadraticTwoForm o hQ b ρ hρ x ψ := by
   rw [quadraticTwoForm_smul, hu, one_pow, one_smul]
+
+/-- **`q_x` scales by `r` under multiplication by `√r`**: `q_x(√r ψ) = r q_x(ψ)` for `0 ≤ r`. -/
+theorem quadraticTwoForm_sqrt_smul (s : SpinCStructure F E 4) {x : X} {r : ℝ} (hr : 0 ≤ r)
+    (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    s.quadraticTwoForm o hQ b ρ hρ x (((√r : ℝ) : ℂ) • ψ) =
+      r • s.quadraticTwoForm o hQ b ρ hρ x ψ := by
+  rw [quadraticTwoForm_smul, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg r),
+    Real.sq_sqrt hr]
 
 /-- `q_x(0) = 0`. -/
 @[simp]

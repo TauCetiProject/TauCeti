@@ -35,6 +35,8 @@ isolated point into the triangle.
 
 * `FirstOrder.Language.IsUltrahomogeneous.isPretransitive_embedding`: the automorphism group of an
   ultrahomogeneous structure acts transitively on the embeddings of a finitely generated structure.
+* `FirstOrder.Language.IsUltrahomogeneous.exists_mem_autGroup_eqOn`: in an ultrahomogeneous
+  relational structure, isomorphisms between finite substructures extend to automorphisms.
 * `FirstOrder.Language.IsUltrahomogeneous.quotientFixingSubgroupEquiv_smul`: the equivalence between
   cosets and embeddings is equivariant.
 
@@ -64,6 +66,30 @@ theorem isPretransitive_embedding (hM : L.IsUltrahomogeneous M) (hA : FG L A) :
   refine ⟨(autGroupEquiv L M).symm φ, Embedding.ext fun a => ?_⟩
   simpa [autGroup.smul_embedding_def] using
     (DFunLike.congr_fun hφ (f.equivRange a)).symm
+
+/-- **Extension of finite partial automorphisms.** In an ultrahomogeneous relational structure `M`,
+a map that is injective on a finite set `s` and preserves and reflects the relations on `s` agrees
+on `s` with an automorphism of `M`. -/
+theorem exists_mem_autGroup_eqOn [L.IsRelational] (hM : L.IsUltrahomogeneous M) {s : Set M}
+    (hs : s.Finite) {f : M → M} (hf : Set.InjOn f s)
+    (hrel : ∀ {n} (R : L.Relations n) (x : Fin n → M), (∀ i, x i ∈ s) →
+      (RelMap R (f ∘ x) ↔ RelMap R x)) :
+    ∃ σ ∈ L.autGroup M, Set.EqOn σ f s := by
+  have hmem (x : Substructure.closure L s) : (x : M) ∈ s :=
+    (Substructure.mem_closure_iff_of_isRelational L s x).1 x.property
+  let e : Substructure.closure L s ↪[L] M :=
+    { toFun := fun x => f x
+      inj' := fun x y h => Subtype.ext (hf (hmem x) (hmem y) h)
+      map_fun' := fun g => isEmptyElim g
+      map_rel' := fun R x => (hrel R (fun i => (x i : M)) fun i => hmem (x i)).trans <| by
+        simpa only [Substructure.coe_subtype, Function.comp_def] using
+          (Substructure.closure L s).subtype.map_rel R x }
+  -- by definition of `e`; Mathlib has no lemma for the coercion of an embedding given by its fields
+  have he (x : Substructure.closure L s) : e x = f x := rfl
+  obtain ⟨φ, hφ⟩ := hM _ (Substructure.fg_closure hs) e
+  refine ⟨(autGroupEquiv L M).symm φ, SetLike.coe_mem _, fun x hx => ?_⟩
+  rw [← coe_autGroupEquiv, _root_.Equiv.apply_symm_apply]
+  simpa [he] using (DFunLike.congr_fun hφ ⟨x, Substructure.subset_closure hx⟩).symm
 
 /-- **Cosets and embeddings.** For an ultrahomogeneous structure `M` and a finite set `s ⊆ M`, the
 cosets of the pointwise stabilizer of `s` in the automorphism group are the embeddings into `M` of

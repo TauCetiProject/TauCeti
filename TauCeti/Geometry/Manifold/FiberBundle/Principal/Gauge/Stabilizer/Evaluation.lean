@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Lift
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Action
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer
+import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
 # The stabilizer of a connection embeds in the structure group
@@ -52,6 +54,11 @@ equations; here the bundle may be nontrivial and `G` is an arbitrary Lie group.
 
 ## Main results
 
+* `TauCeti.PrincipalBundle.range_evalGaugeStabilizer_smul`: the values at `x₀` of the stabilizer of
+  `u • φ` are the conjugates by `u(x₀)` of those of the stabilizer of `φ`.
+* `TauCeti.PrincipalBundle.IsConnectionForm.exists_range_evalGaugeStabilizer_eq_map_conj`: the
+  values of the stabilizer of a connection form at two points over one connected component are
+  conjugate subgroups of `G`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mem_gaugeStabilizer_iff_forall_mfderiv_apply_eq_zero`: a
   gauge function fixes a connection form exactly when its derivative vanishes on horizontal
   vectors.
@@ -110,6 +117,26 @@ theorem evalGaugeStabilizer_apply (A : SmoothForm (IB.prod IG) (ManifoldTotalSpa
     (x₀ : ManifoldTotalSpace G P) (u : gaugeStabilizer A) :
     evalGaugeStabilizer A x₀ u = ((u : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) x₀ :=
   evalGauge_apply x₀ (u : gaugeGroup G P IB IG)
+
+/-- The values at `x₀` of the gauge functions fixing a form are the image of its stabilizer under
+evaluation at `x₀`. -/
+theorem range_evalGaugeStabilizer_eq_map (φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
+    (x₀ : ManifoldTotalSpace G P) :
+    (evalGaugeStabilizer φ x₀).range = (gaugeStabilizer φ).map (evalGauge G P IB IG x₀) := by
+  ext g
+  simp [Subgroup.mem_map]
+
+/-- The values at `x₀` of the gauge functions fixing `u • φ` are the conjugates by `u(x₀)` of the
+values of those fixing `φ`. -/
+theorem range_evalGaugeStabilizer_smul (u : gaugeGroup G P IB IG)
+    (φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (x₀ : ManifoldTotalSpace G P) :
+    (evalGaugeStabilizer (u • φ) x₀).range =
+      (evalGaugeStabilizer φ x₀).range.map
+        (MulAut.conj ((u : ManifoldTotalSpace G P → G) x₀)).toMonoidHom := by
+  rw [range_evalGaugeStabilizer_eq_map, range_evalGaugeStabilizer_eq_map,
+    ← stabilizer_eq_gaugeStabilizer, ← stabilizer_eq_gaugeStabilizer,
+    MulAction.stabilizer_smul_eq_stabilizer_map_conj]
+  exact (Subgroup.map_map_conj _ (evalGauge G P IB IG x₀) u).trans (by rw [evalGauge_apply])
 
 namespace IsConnectionForm
 
@@ -202,6 +229,22 @@ theorem apply_horizontalLift_of_mem_gaugeStabilizer (hA : IsConnectionForm A)
     (fun _ _ ↦ hA.mfderiv_apply_eq_zero_of_mem_gaugeStabilizer hu) t
 
 variable [CompleteSpace EG]
+
+/-- **The values of the stabilizer at two points over one connected component are conjugate**: for
+a connection form `A` and points `x₀`, `y` of the total space whose base points lie in the same
+connected component, the values at `y` of the gauge functions fixing `A` form a conjugate of the
+subgroup of their values at `x₀`. -/
+theorem exists_range_evalGaugeStabilizer_eq_map_conj (hA : IsConnectionForm A)
+    (x₀ y : ManifoldTotalSpace G P) (hy : proj G P y ∈ connectedComponent (proj G P x₀)) :
+    ∃ g : G, (evalGaugeStabilizer A y).range =
+      (evalGaugeStabilizer A x₀).range.map (MulAut.conj g).toMonoidHom := by
+  obtain ⟨γ, -, -, g, rfl⟩ := hA.exists_op_smul_horizontalLift_eq x₀ y hy
+  refine ⟨g⁻¹, ?_⟩
+  rw [MonoidHom.map_range]
+  congr 1
+  ext u
+  simp [apply_op_smul_of_mem_gaugeGroup u.val.property,
+    hA.apply_horizontalLift_of_mem_gaugeStabilizer u.property]
 
 /-- **A based gauge transformation fixing a connection is the identity.** Over a preconnected
 base, a gauge function which fixes the connection form `A` and takes the value `1` at one point of

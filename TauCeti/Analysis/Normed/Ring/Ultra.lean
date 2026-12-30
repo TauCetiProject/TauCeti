@@ -355,6 +355,14 @@ theorem Subring.coe_unitClosedBall :
 theorem Subring.isOpen_unitClosedBall : IsOpen (Subring.unitClosedBall R : Set R) :=
   (IsUltrametricDist.closedBall_openAddSubgroup R one_pos).isOpen'
 
+/-- The closed unit ball of a complete ultrametric seminormed ring is complete. -/
+instance Subring.completeSpace_unitClosedBall [CompleteSpace R] :
+    CompleteSpace (Subring.unitClosedBall R) := by
+  have hclosed : IsClosed (Subring.unitClosedBall R : Set R) := by
+    rw [Subring.coe_unitClosedBall]
+    exact Metric.isClosed_closedBall
+  exact hclosed.completeSpace_coe
+
 end UnitClosedBall
 
 section UnitClosedBallMap
