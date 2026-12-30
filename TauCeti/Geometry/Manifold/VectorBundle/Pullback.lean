@@ -312,14 +312,15 @@ theorem contMDiff_fiberwise_comp {E' : B → Type*} [∀ x, Nonempty (E' x)]
     congrArg (TotalSpace.mk' G p.proj) (hθ p.proj p.snd)
 
 /-- **Composing families of fibrewise maps along two maps.** If the families `ψ y : E (g y) → V y`
-over `B'` and `φ x : V (f x) → U x` over `B''` induce `C^n` maps of total spaces, for `C^n` maps
-`f : B'' → B'` and `g : B' → B`, then so does the family of composites `θ x = φ x ∘ ψ (f x)`, from
-`(g ∘ f) *ᵖ E` to `U`. The bundles are pulled back along the underlying continuous maps. -/
+over `B'` and `φ x : V (f x) → U x` over `B''` induce `C^n` maps of total spaces, for a `C^n` map
+`f : B'' → B'`, then so does the family of composites `θ x = φ x ∘ ψ (f x)`, from `(g ∘ f) *ᵖ E` to
+`U`. The regularity `m` of `g : B' → B` plays no role. The bundles are pulled back along the
+underlying continuous maps. -/
 theorem contMDiff_fiberwise_comp_comp {V : B' → Type*} [∀ x, Nonempty (V x)]
     [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F' V)] [FiberBundle F' V]
     {U : B'' → Type*} [∀ x, TopologicalSpace (U x)] [TopologicalSpace (TotalSpace G U)]
-    [FiberBundle G U] (g : C^n⟮I', B'; I, B⟯) (f : C^n⟮I'', B''; I', B'⟯)
-    {ψ : ∀ y, ((ContinuousMap.ofClass g) *ᵖ E) y → V y}
+    [FiberBundle G U] (g : C^m⟮I', B'; I, B⟯) (f : C^m⟮I'', B''; I', B'⟯)
+    (hf : ContMDiff I'' I' n f) {ψ : ∀ y, ((ContinuousMap.ofClass g) *ᵖ E) y → V y}
     (hψ : ContMDiff (I'.prod 𝓘(𝕜, F)) (I'.prod 𝓘(𝕜, F')) n
       fun p : TotalSpace F ((ContinuousMap.ofClass g) *ᵖ E) ↦
         TotalSpace.mk' F' p.proj (ψ p.proj p.snd))
@@ -333,7 +334,7 @@ theorem contMDiff_fiberwise_comp_comp {V : B' → Type*} [∀ x, Nonempty (V x)]
       fun p : TotalSpace F ((ContinuousMap.ofClass (g.comp f)) *ᵖ E) ↦
         TotalSpace.mk' G p.proj (θ p.proj p.snd) :=
   have h := contMDiff_fiberwise_comp (E := (ContinuousMap.ofClass g) *ᵖ E) hψ
-    (ContinuousMap.ofClass f) f.contMDiff hφ (θ := fun x v ↦ φ x (ψ (f x) v)) fun _ _ ↦ rfl
+    (ContinuousMap.ofClass f) hf hφ (θ := fun x v ↦ φ x (ψ (f x) v)) fun _ _ ↦ rfl
   -- `compDiffeomorph` is stated for the coercions of `g`, `f` and `g ∘ f`, equal by definition to
   -- those of the underlying continuous maps.
   have hc : ContMDiff (I''.prod 𝓘(𝕜, F)) (I''.prod 𝓘(𝕜, F)) n

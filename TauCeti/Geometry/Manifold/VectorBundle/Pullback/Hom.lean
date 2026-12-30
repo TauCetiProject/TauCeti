@@ -30,7 +30,9 @@ to `f*W` (`Bundle.Pullback.contMDiff_hom_comp`).
 A bundle morphism `A : V → f*E₂` from a bundle `V` over `B'` transposes to the linear maps
 `τ ↦ τ ∘ A x` from the pullback of the dual `E₂*` to the dual `V*`
 (`Bundle.Pullback.precompAlong`), a `C^n` map of total spaces when `A` is `C^n`
-(`Bundle.Pullback.contMDiff_precompAlong`).
+(`Bundle.Pullback.contMDiff_precompAlong`). A constant linear map between the model fibres is a
+`C^n` section of the hom bundle from the pullback of a trivial bundle to a trivial bundle
+(`Bundle.Pullback.contMDiff_const_trivialHom`).
 
 The fibres of the pullback `id*V` along the identity are those of `V`
 (`Bundle.Pullback.idEquiv`), and for smooth maps `f : X → Y` and `g : Y → Z` the fibres of the
@@ -143,6 +145,32 @@ theorem homDiffeomorph_symm_apply (f : K) (hf : ContMDiff IB' IB n f)
     (homDiffeomorph f hf).symm p = ⟨p.proj, (homEquiv f p.proj).symm p.snd⟩ :=
   (rfl)
 
+section TrivialHom
+
+variable {G₁ G₂ : Type*} [NormedAddCommGroup G₁] [NormedSpace 𝕜 G₁]
+  [NormedAddCommGroup G₂] [NormedSpace 𝕜 G₂]
+
+/-- A constant linear map `L : G₁ → G₂` between model fibres is a `C^n` section of the hom bundle
+from the pullback `f *ᵖ G₁` of the trivial bundle over `B` to the trivial bundle over `B'`. Only the
+continuity of `f` is used. -/
+theorem contMDiff_const_trivialHom (f : K) (L : G₁ →L[𝕜] G₂) :
+    ContMDiff IB' (IB'.prod 𝓘(𝕜, G₁ →L[𝕜] G₂)) n
+      (fun x ↦ TotalSpace.mk' (G₁ →L[𝕜] G₂)
+        (E := fun x ↦ ((f : B' → B) *ᵖ (Trivial B G₁)) x →L[𝕜] Trivial B' G₂ x) x L) :=
+  TauCeti.contMDiff_hom_bundle_of_inCoordinates_eq_const
+    (V := (f : B' → B) *ᵖ (Trivial B G₁)) (W := Trivial B' G₂) (c := fun _ ↦ L)
+    fun a x _ _ ↦ by
+      ext u
+      simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
+        FiberBundle.pullback_trivializationAt', Trivial.fiberBundle_trivializationAt',
+        Trivial.continuousLinearMapAt_trivialization, ContinuousLinearMap.id_apply]
+      -- The fibres of `f *ᵖ G₁` and of the trivial bundles are the model fibres by definition, so
+      -- `L` is applied to the equation for the frame of `f *ᵖ G₁` as a term instead of by `rw`.
+      exact congrArg L ((Trivialization.pullback_symmL_apply _ f x u).trans
+        (DFunLike.congr_fun (Trivial.symmL_trivialization 𝕜 B G₁ (f x)) u))
+
+end TrivialHom
+
 section Precomp
 
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
@@ -180,29 +208,13 @@ theorem contMDiff_precompAlong (f : K) (hf : ContMDiff IB' IB n f)
           ((f : B' → B) *ᵖ (fun b ↦ E₂ b →L[𝕜] Trivial B 𝕜 b)) ↦
         (⟨p.proj, precompAlong f A p.proj p.snd⟩ :
           TotalSpace (G →L[𝕜] 𝕜) (fun x ↦ V x →L[𝕜] Trivial B' 𝕜 x))) := by
-  -- The identity of `𝕜` is a section of `Hom(f*𝕜, 𝕜)`, the trivial bundles over `B` and `B'`, with
-  -- constant coordinates.
-  have h₁ : ContMDiff IB' (IB'.prod 𝓘(𝕜, 𝕜 →L[𝕜] 𝕜)) n
-      (fun x ↦ TotalSpace.mk' (𝕜 →L[𝕜] 𝕜)
-        (E := fun x ↦ ((f : B' → B) *ᵖ (Trivial B 𝕜)) x →L[𝕜] Trivial B' 𝕜 x) x
-        (ContinuousLinearMap.id 𝕜 𝕜)) :=
-    TauCeti.contMDiff_hom_bundle_of_inCoordinates_eq_const
-      (V := (f : B' → B) *ᵖ (Trivial B 𝕜)) (W := Trivial B' 𝕜)
-      (c := fun _ ↦ ContinuousLinearMap.id 𝕜 𝕜) fun a x hx₁ hx₂ ↦ by
-        refine ContinuousLinearMap.ext fun u ↦ ?_
-        -- The preferred frame of `f*𝕜` is the pullback of the global frame of the trivial bundle,
-        -- whose coordinate is the identity by definition.
-        have hc : (trivializationAt 𝕜 ((f : B' → B) *ᵖ (Trivial B 𝕜)) a).symmL 𝕜 x u = u :=
-          (Trivialization.symmL_apply _ hx₁ u).trans
-            ((trivializationAt 𝕜 ((f : B' → B) *ᵖ (Trivial B 𝕜)) a).symm_apply_apply_mk hx₁ u)
-        unfold ContinuousLinearMap.inCoordinates
-        exact (Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _ hx₂ _).trans hc
   -- Read a covector of `E₂` at `f x` as a linear map between the fibres of `f*E₂` and `f*𝕜`.
   have h₂ := contMDiff_homEquiv_symm (E₁ := E₂) (E₂ := Trivial B 𝕜) (F₁ := F₂) (F₂ := 𝕜) f hf
   have h₃ := ContMDiff.clm_bundle_comp (V₁ := V) (V₂ := (f : B' → B) *ᵖ E₂)
     (V₃ := (f : B' → B) *ᵖ (Trivial B 𝕜)) h₂ (hA.comp (contMDiff_proj _))
   refine (ContMDiff.clm_bundle_comp (V₁ := V) (V₂ := (f : B' → B) *ᵖ (Trivial B 𝕜))
-    (V₃ := Trivial B' 𝕜) (h₁.comp (contMDiff_proj _)) h₃).congr fun p ↦ ?_
+    (V₃ := Trivial B' 𝕜)
+    ((contMDiff_const_trivialHom f (.id 𝕜 𝕜)).comp (contMDiff_proj _)) h₃).congr fun p ↦ ?_
   rw [homEquiv_symm_apply]
   -- Both sides are `v ↦ p.snd (A p.proj v)`, the fibres of `f*E₂` and `f*𝕜` being those of `E₂` and
   -- `𝕜` by definition.

@@ -76,7 +76,9 @@ map: if `A = ∑ᵢ gᵢ Bᵢ`, then `A T = ∑ᵢ gᵢ (Bᵢ T)`
 * `TauCeti.BundleTest.mapDualCLM`: the transpose `T ↦ T ∘ ϕ` of a smooth bundle map, functorial by
   `TauCeti.BundleTest.mapDualCLM_id` and `TauCeti.BundleTest.mapDualCLM_mapDualCLM`, with
   `TauCeti.BundleTest.mapDualCLM_eq_localOperatorDualCLM` comparing it with the transpose of the
-  local operator `ϕ`, and `TauCeti.BundleTest.smulSectionDualCLM_mapDualCLM` for contractions.
+  local operator `ϕ`, `TauCeti.BundleTest.smulSectionDualCLM_mapDualCLM` for contractions,
+  `TauCeti.BundleTest.mapDualCLM_smulLeftDualCLM` for smooth multiples and
+  `TauCeti.BundleTest.mapDualCLM_delta` for point masses.
 * `TauCeti.BundleTest.precompCLM`: precomposition of dual-density tests with a smooth section of
   the hom bundle.
 * `TauCeti.BundleDistribution.mapCLM`: a smooth section of the hom bundle acting on distributional
@@ -193,6 +195,22 @@ theorem mapDualCLM_mapDualCLM {G' : Type*} [NormedAddCommGroup G'] [NormedSpace 
   ext s
   simp only [mapDualCLM_apply]
   exact congrArg T (BundleTest.ext fun x ↦ by simp)
+
+/-- **Localizing a transpose**: transposing `g T` by `ϕ`, for a smooth function `g`, is multiplying
+the transpose `T ∘ ϕ` by `g`. -/
+theorem mapDualCLM_smulLeftDualCLM (g : C^∞⟮I, M; ℝ⟯) (T : BundleTest I G W →L_c[ℝ] U) :
+    mapDualCLM ϕ hϕ (smulLeftDualCLM g T) = smulLeftDualCLM g (mapDualCLM ϕ hϕ T) := by
+  ext s
+  simp only [mapDualCLM_apply, smulLeftDualCLM_apply]
+  exact congrArg T (BundleTest.ext fun x ↦ by simp)
+
+/-- **The transpose of a point mass** `δ_x ℓ` by `ϕ` is the point mass `δ_x (ℓ ∘ ϕ x)`. The
+composite is given as a continuous linear map `ℓ'` on the fibre `V x`. -/
+theorem mapDualCLM_delta {x : M} {ℓ : W x →L[ℝ] U} {ℓ' : V x →L[ℝ] U}
+    (hℓ' : ∀ v, ℓ' v = ℓ (ϕ x v)) :
+    mapDualCLM ϕ hϕ (delta (I := I) (F := G) x ℓ) = delta (I := I) (F := F) x ℓ' := by
+  ext s
+  simp [hℓ']
 
 end MapDual
 
@@ -358,14 +376,6 @@ theorem smulSectionDualCLM_smul {R : Type*} [Monoid R] [DistribMulAction R U]
     (T : BundleTest I F V →L_c[ℝ] U) :
     smulSectionDualCLM s (c • T) = c • smulSectionDualCLM s T :=
   mapDualCLM_smul _ _ c T
-
-/-- The contraction with a smooth section is the transpose of the local operator `r ↦ r • s`. -/
-theorem smulSectionDualCLM_eq_localOperatorDualCLM (s : Cₛ^∞⟮I; F, V⟯) :
-    smulSectionDualCLM (U := U) s = localOperatorDualCLM
-      (ContMDiffSection.mapLinearMap (fun x ↦ LinearMap.toSpanSingleton ℝ (V x) (s x))
-        (ContMDiffSection.contMDiff_toSpanSingleton_totalSpace s))
-      (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _) :=
-  mapDualCLM_eq_localOperatorDualCLM _ _
 
 omit [I.Boundaryless] [T2Space M] [LindelofSpace M] in
 /-- The contraction of `T` with a smooth section is supported in the support of `T`. -/
