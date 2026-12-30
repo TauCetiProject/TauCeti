@@ -57,7 +57,7 @@ theorem pow_apply_thetaCharMulEquiv_of_pow_geom_sum_eq
     rw [mul_comm, geom_sum_mul_of_one_le hq.le]
   let x := T.thetaCharMulEquiv hT χ
   have hx : algebraMap k K (x : k) ^ (Nat.card k - 1) = 1 :=
-    Units.map_val_pow_natCard_sub_one _ x
+    Units.map_val_pow_natCard_sub_one_eq_one _ x
   have hpair := T.thetaChar_apply_pow hx hN hsum hz
   rw [hres, T.thetaChar_thetaCharMulEquiv hT χ u] at hpair
   exact hpair.symm

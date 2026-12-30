@@ -36,8 +36,8 @@ field, sends each unit to a `(Nat.card G₀ - 1)`-th root of unity.
   divides `Fintype.card G₀ - 1`.
 * `Units.one_le_card_sub_one_div_orderOf`: in a finite group with zero, the quotient
   `(Fintype.card G₀ - 1) / orderOf u` is positive.
-* `Units.map_val_pow_natCard_sub_one`: `f u ^ (Nat.card G₀ - 1) = 1` for a unit `u` of `G₀` and a
-  monoid homomorphism `f`.
+* `Units.map_val_pow_natCard_sub_one_eq_one`: `f u ^ (Nat.card G₀ - 1) = 1` for a unit `u` of `G₀`
+  and a monoid homomorphism `f`.
 -/
 
 public section
@@ -113,7 +113,7 @@ theorem one_le_card_sub_one_div_orderOf {G₀ : Type*} [GroupWithZero G₀] [Fin
 
 /-- A monoid homomorphism `f` out of a group with zero `G₀`, for instance a finite field, sends the
 units of `G₀` to `(|G₀| - 1)`-th roots of unity. If `G₀` is infinite, the exponent is `0`. -/
-theorem map_val_pow_natCard_sub_one {G₀ M F : Type*} [GroupWithZero G₀] [Monoid M]
+theorem map_val_pow_natCard_sub_one_eq_one {G₀ M F : Type*} [GroupWithZero G₀] [Monoid M]
     [FunLike F G₀ M] [MonoidHomClass F G₀ M] (f : F) (u : G₀ˣ) :
     f u ^ (Nat.card G₀ - 1) = 1 := by
   rw [← map_pow, ← val_pow_eq_pow_val, ← Nat.card_units, pow_card_eq_one', val_one, map_one]

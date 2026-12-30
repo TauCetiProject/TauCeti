@@ -237,7 +237,7 @@ private theorem rankInner_greenTau_eq_sum [DecidableEq K] {L : Type*} [Field L] 
     rw [← pow_mul, mul_comm, pow_mul, hy1, one_pow]
   have h_conj (z : Lˣ) : T.thetaChar (Nat.card L - 1) y (φ z ^ Nat.card k ^ i) =
       T.thetaChar (Nat.card L - 1) (y ^ Nat.card k ^ i) (φ z) := by
-    have hz := Units.map_val_pow_natCard_sub_one φ z
+    have hz := Units.map_val_pow_natCard_sub_one_eq_one φ z
     exact (T.thetaChar_pow_apply_eq_apply_pow hn0 hy1 hz _).symm
   simp_rw [h_conj]
   exact T.expect_units_conj_thetaChar_mul_thetaChar (φ : L →* K) φ.injective hT hx1 hyi

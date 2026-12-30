@@ -118,9 +118,9 @@ noncomputable def thetaCharHom : kˣ →* MulChar k ℂ :=
     (fun a b ↦ MulChar.ext fun y ↦ by
       simpa [MulChar.mul_apply, map_mul] using
         T.thetaChar_mul (Nat.sub_ne_zero_of_lt Finite.one_lt_card)
-          (Units.map_val_pow_natCard_sub_one (algebraMap k K) a)
-          (Units.map_val_pow_natCard_sub_one (algebraMap k K) b)
-          (Units.map_val_pow_natCard_sub_one (algebraMap k K) y))
+          (Units.map_val_pow_natCard_sub_one_eq_one (algebraMap k K) a)
+          (Units.map_val_pow_natCard_sub_one_eq_one (algebraMap k K) b)
+          (Units.map_val_pow_natCard_sub_one_eq_one (algebraMap k K) y))
 
 /-- Evaluating `T.thetaCharHom a` at `y ∈ k` gives
 `T.thetaChar (|k| - 1) (algebraMap k K a) (algebraMap k K y)`. -/
@@ -138,7 +138,7 @@ theorem eq_one_of_injOn_rootsOfUnity (hT : Set.InjOn T {x | x ^ (Nat.card k - 1)
     (hx : T (algebraMap k K x) = 1) : x = 1 := by
   let f : kˣ →* K := (algebraMap k K : k →* K).comp (Units.coeHom k)
   have hf_sub : Set.range f ⊆ {x : K | x ^ (Nat.card k - 1) = 1} :=
-    Set.range_subset_iff.mpr (Units.map_val_pow_natCard_sub_one (algebraMap k K))
+    Set.range_subset_iff.mpr (Units.map_val_pow_natCard_sub_one_eq_one (algebraMap k K))
   exact (injective_iff_map_eq_one (T.toMonoidHom.comp f)).mp
     ((Set.InjOn.injective_iff _ hT hf_sub).mpr
       ((algebraMap k K).injective.comp Units.val_injective)) x hx
@@ -152,8 +152,8 @@ theorem expect_conj_thetaCharHom_mul_thetaCharHom [Fintype kˣ]
       if a = b then 1 else 0 := by
   classical
   have := T.expect_units_conj_thetaChar_mul_thetaChar (algebraMap k K : k →* K)
-    (algebraMap k K).injective hT (Units.map_val_pow_natCard_sub_one (algebraMap k K) a)
-    (Units.map_val_pow_natCard_sub_one (algebraMap k K) b)
+    (algebraMap k K).injective hT (Units.map_val_pow_natCard_sub_one_eq_one (algebraMap k K) a)
+    (Units.map_val_pow_natCard_sub_one_eq_one (algebraMap k K) b)
   simpa [Units.ext_iff] using this
 
 /-- When `T : MulChar K ℂ` has trivial kernel on `kˣ`, `T.thetaCharHom` is injective. -/
@@ -219,9 +219,9 @@ theorem thetaCharHom_algebraMap_eq_liftNorm {k' : Type*} [Field k'] [Finite k']
   have hcard : Nat.card k' = Nat.card k ^ Module.finrank k k' := by
     simpa only [Nat.card_eq_fintype_card] using Module.card_eq_pow_finrank (K := k) (V := k')
   have ha : (algebraMap k K (a : k)) ^ (Nat.card k - 1) = 1 :=
-    Units.map_val_pow_natCard_sub_one _ a
+    Units.map_val_pow_natCard_sub_one_eq_one _ a
   have hy_pow : (algebraMap k' K (y : k')) ^ (Nat.card k ^ Module.finrank k k' - 1) = 1 := by
-    rw [← hcard, Units.map_val_pow_natCard_sub_one]
+    rw [← hcard, Units.map_val_pow_natCard_sub_one_eq_one]
   have hstep := T.thetaChar_eq_apply_norm_pow hq hr 1 ha hy_pow
   rw [pow_one, pow_one] at hstep
   have hnorm_K :
