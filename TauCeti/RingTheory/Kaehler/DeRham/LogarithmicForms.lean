@@ -140,6 +140,18 @@ theorem pow_add_iterate_liftKaehlerDifferential_of_mem_logarithmicForms {ω : Ω
   rw [← sub_eq_zero, pow_add_iterate_liftKaehlerDifferential_sub_eq p hc he.symm, sub_self,
     map_zero, zero_pow (Fact.out : p.Prime).ne_zero]
 
+/-- Operator form of `pow_add_iterate_liftKaehlerDifferential_of_mem_logarithmicForms`: for a
+logarithmic `1`-form `ω` and any derivation `δ`, the rank-one operator `δ + ω(δ)` has vanishing
+`p`-curvature. -/
+theorem add_mulLeft_liftKaehlerDifferential_pow_of_mem_logarithmicForms {ω : Ω[S⁄R]}
+    (hω : ExteriorAlgebra.ι S ω ∈ logarithmicForms p R S 1) (δ : Derivation R S S) :
+    (δ.toLinearMap + LinearMap.mulLeft R (δ.liftKaehlerDifferential ω)) ^ p =
+      (δ.pPow p).toLinearMap + LinearMap.mulLeft R ((δ.pPow p).liftKaehlerDifferential ω) := by
+  rw [← sub_eq_zero, Derivation.rankOne_pCurvature_eq,
+    pow_add_iterate_liftKaehlerDifferential_of_mem_logarithmicForms p hω δ, sub_self]
+  ext c
+  simp
+
 /-- **Logarithmic `1`-forms and vanishing `p`-curvature** (the `C([ω]) = σ^* η` case of Katz,
 Corollary 7.1.3). Let `Ω[S⁄R]` be projective, and let `ω` be a closed `1`-form whose class lies in
 the image of the absolute inverse Cartier operator on `1`-forms (which can fail over a non-perfect
