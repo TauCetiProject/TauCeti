@@ -8,9 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Units
-import Mathlib.Analysis.Calculus.Deriv.Linear
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Topology.Separation.Connected
+import TauCeti.Geometry.Lie.Exponential.OneParameter
 
 /-!
 # Complex powers of positive-valued characters
@@ -106,9 +105,8 @@ theorem _root_.MonoidHom.finite_range_cpowCharacter_iff (f : G →* ℝ≥0ˣ) (
     by_contra hr
     exact (isPreconnected_range (by fun_prop)).infinite_of_nontrivial
       ⟨_, ⟨r, rfl⟩, _, ⟨0, rfl⟩, by simpa using hr⟩ ((h.image _).subset hsub)
-  have hderiv : HasDerivAt (fun r : ℝ ↦ exp (r * s)) (exp ((0 : ℝ) * s) * (1 * s)) 0 :=
-    ((ofRealCLM.hasDerivAt (x := 0)).mul_const s).cexp
-  simpa using hderiv.unique (by simpa [hone] using hasDerivAt_const (0 : ℝ) (1 : ℂ))
+  exact eq_of_forall_exp_smul_eq (y := (0 : ℂ)) fun r ↦ by
+    simpa [← Complex.exp_eq_exp_ℂ] using hone r
 
 section NormCpow
 
