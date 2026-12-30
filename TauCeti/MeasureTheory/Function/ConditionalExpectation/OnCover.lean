@@ -128,6 +128,25 @@ private theorem condExpOnCover_ae_eq_map₂ {f₁ f₂ f₃ : α → E} (φ : E 
     simp only [condExpOnCover_eqOn_disjointed n hn, hx n]
   · simp only [condExpOnCover_of_notMem hxA, hφ]
 
+/-- On a set `s`, the glued function is bounded by every function that agrees on `s` with the glued
+pieces on whose sets `f` is integrable: the other pieces vanish. -/
+private theorem ae_norm_condExpOnCover_le (hA : ∀ n, MeasurableSet (A n)) {s : Set α}
+    (h : ∀ n, IntegrableOn f (A n) μ →
+      ∀ᵐ x ∂μ, x ∈ s → x ∈ A n → μ[(A n).indicator f | m] x = g x) :
+    ∀ᵐ x ∂μ, x ∈ s → ‖condExpOnCover m μ A f x‖ ≤ ‖g x‖ := by
+  have hpiece (n : ℕ) : ∀ᵐ x ∂μ, x ∈ s → x ∈ A n → ‖μ[(A n).indicator f | m] x‖ ≤ ‖g x‖ := by
+    by_cases hfn : IntegrableOn f (A n) μ
+    · filter_upwards [h n hfn] with x hx hxs hxA using (congrArg norm (hx hxs hxA)).le
+    · rw [condExp_of_not_integrable (mt (integrable_indicator_iff (hA n)).1 hfn)]
+      simp
+  filter_upwards [ae_all_iff.2 hpiece] with x hx hxs
+  by_cases hxA : x ∈ ⋃ n, A n
+  · rw [← iUnion_disjointed, mem_iUnion] at hxA
+    obtain ⟨n, hn⟩ := hxA
+    rw [condExpOnCover_eqOn_disjointed n hn]
+    exact hx n hxs (disjointed_subset A n hn)
+  · simp [condExpOnCover_of_notMem hxA]
+
 variable [CompleteSpace E]
 
 /-- The glued function is unchanged, up to a null set, when `f` is changed on a null set. No
@@ -183,6 +202,16 @@ theorem isRelativeCondExp_iff_ae_eq_condExpOnCover (hm : m ≤ m0) [SigmaFinite 
   ⟨fun hg ↦ hg.ae_eq h (sigmaIntegrable_of_measure_compl_iUnion_eq_zero hA hA0 hfA),
     fun hg ↦ h.congr_right hg.symm⟩
 
+/-- The conditional expectations of the restrictions of `f` to two `m`-measurable sets agree almost
+everywhere on their intersection. -/
+private theorem indicator_condExp_indicator_ae_eq (hm : m ≤ m0) {s t : Set α}
+    (hs : MeasurableSet[m] s) (ht : MeasurableSet[m] t) (hfs : IntegrableOn f s μ)
+    (hft : IntegrableOn f t μ) :
+    s.indicator (μ[t.indicator f | m]) =ᵐ[μ] t.indicator (μ[s.indicator f | m]) := by
+  refine (condExp_indicator (hft.integrable_indicator (hm _ ht)) hs).symm.trans ?_
+  rw [indicator_indicator, inter_comm, ← indicator_indicator]
+  exact condExp_indicator (hfs.integrable_indicator (hm _ hs)) ht
+
 /-! Except for `setIntegral_condExpOnCover`, the following statements do not assume σ-finiteness of
 the trimmed measure, nor, except for the tower property, `m ≤ m0`: in those degenerate cases the
 glued function vanishes and the statements hold trivially. -/
@@ -199,13 +228,7 @@ theorem indicator_condExpOnCover_ae_eq_condExp (hA : ∀ n, MeasurableSet[m] (A 
   by_cases hm : m ≤ m0
   swap; · simp [condExpOnCover_of_not_le hm, condExp_of_not_le hm]
   have hfs' := hfs.integrable_indicator (hm _ hs)
-  -- On `s ∩ A n`, both `μ[(A n).indicator f | m]` and `μ[s.indicator f | m]` are the conditional
-  -- expectation of the restriction of `f` to `s ∩ A n`.
-  have hsAn (n : ℕ) : s.indicator (μ[(A n).indicator f | m]) =ᵐ[μ]
-      (A n).indicator (μ[s.indicator f | m]) := by
-    refine (condExp_indicator ((hfA n).integrable_indicator (hm _ (hA n))) hs).symm.trans ?_
-    rw [indicator_indicator, inter_comm, ← indicator_indicator]
-    exact condExp_indicator hfs' (hA n)
+  have hsAn (n : ℕ) := indicator_condExp_indicator_ae_eq hm hs (hA n) hfs (hfA n)
   -- Off `s`, the conditional expectation of `s.indicator f` vanishes.
   have hs0 : μ[s.indicator f | m] =ᵐ[μ] s.indicator (μ[s.indicator f | m]) := by
     simpa only [indicator_indicator, inter_self] using condExp_indicator hfs' hs
@@ -267,21 +290,19 @@ theorem condExpOnCover_ae_eq_condExp (hA : ∀ n, MeasurableSet[m] (A n))
     MeasurableSet.univ (by rwa [← compl_eq_univ_sdiff]) hf.integrableOn
 
 /-- The glued function is integrable on every `m`-measurable set on which `f` is integrable. The
-cover need not exhaust the space. -/
-theorem integrableOn_condExpOnCover (hA : ∀ n, MeasurableSet[m] (A n))
-    (hfA : ∀ n, IntegrableOn f (A n) μ) {s : Set α} (hs : MeasurableSet[m] s)
-    (hfs : IntegrableOn f s μ) : IntegrableOn (condExpOnCover m μ A f) s μ := by
+cover need not exhaust the space, and `f` need not be integrable on the sets of the cover. -/
+theorem integrableOn_condExpOnCover (hA : ∀ n, MeasurableSet[m] (A n)) {s : Set α}
+    (hs : MeasurableSet[m] s) (hfs : IntegrableOn f s μ) :
+    IntegrableOn (condExpOnCover m μ A f) s μ := by
   by_cases hm : m ≤ m0
   swap; · rw [condExpOnCover_of_not_le hm]; exact integrableOn_zero
-  -- The glued function vanishes on the part of `s` off the cover.
-  have hsU : (s ∩ ⋃ n, A n).indicator (condExpOnCover m μ A f) =
-      s.indicator (condExpOnCover m μ A f) := by
-    rw [← indicator_indicator, indicator_eq_self.2 fun x hx ↦
-      not_not.1 fun hxA ↦ hx (condExpOnCover_of_notMem hxA)]
-  rw [← integrable_indicator_iff (hm _ hs), ← hsU]
-  exact integrable_condExp.congr (indicator_condExpOnCover_ae_eq_condExp hA hfA
-    (hs.inter (MeasurableSet.iUnion hA)) (by simp [sdiff_eq_empty.2 inter_subset_right])
-    (hfs.mono_set inter_subset_left)).symm
+  -- On `s`, the glued function is dominated by the integrable function `μ[s.indicator f | m]`.
+  refine Integrable.mono (g := μ[s.indicator f | m]) integrable_condExp.integrableOn
+    ((stronglyMeasurable_condExpOnCover hA).mono hm).aestronglyMeasurable
+    ((ae_restrict_iff' (hm _ hs)).2 <|
+      ae_norm_condExpOnCover_le (fun n ↦ hm _ (hA n)) fun n hfn ↦ ?_)
+  filter_upwards [indicator_condExp_indicator_ae_eq hm hs (hA n) hfs hfn] with x hx hxs hxA
+  simpa only [indicator_of_mem hxs, indicator_of_mem hxA] using hx
 
 /-- **Pull-out property.** Let `a` be almost everywhere strongly `m`-measurable and `Bl` a
 continuous bilinear map. If `f` is integrable on the sets of the cover `A` and
@@ -303,21 +324,37 @@ theorem condExpOnCover_bilin_left [NormedAddCommGroup F] [NormedSpace ℝ F] [No
     ((isRelativeCondExp_condExpOnCover hm hA hA0 hfA).bilin_of_aestronglyMeasurable_left Bl ha
       (sigmaIntegrable_of_measure_compl_iUnion_eq_zero hA hA0 hfA)) |>.symm
 
-/-- **Tower property.** For `m₁ ≤ m ≤ m0` and `m₁`-measurable sets `A n` on which `f` is
-integrable, conditioning along `A` first on `m` and then on `m₁` is conditioning on `m₁`. The cover
-need not exhaust the space. -/
+/-- **Tower property.** For `m₁ ≤ m ≤ m0` and `m₁`-measurable sets `A n`, conditioning along `A`
+first on `m` and then on `m₁` is conditioning on `m₁`. The cover need not exhaust the space, and `f`
+need not be integrable on the sets of the cover. -/
 theorem condExpOnCover_condExpOnCover_of_le {m₁ : MeasurableSpace α} (hm : m ≤ m0)
-    (hm₁ : m₁ ≤ m) (hA : ∀ n, MeasurableSet[m₁] (A n)) (hfA : ∀ n, IntegrableOn f (A n) μ) :
+    (hm₁ : m₁ ≤ m) (hA : ∀ n, MeasurableSet[m₁] (A n)) :
     condExpOnCover m₁ μ A (condExpOnCover m μ A f) =ᵐ[μ] condExpOnCover m₁ μ A f := by
   have hm₁₀ : m₁ ≤ m0 := hm₁.trans hm
   by_cases hμm₁ : SigmaFinite (μ.trim hm₁₀)
   swap; · simp [condExpOnCover_of_not_sigmaFinite hm₁₀ hμm₁]
   have := sigmaFiniteTrim_mono (μ := μ) hm hm₁
-  -- On each piece this is the tower property of Mathlib's conditional expectation.
-  exact condExpOnCover_ae_eq_map₂ (f₂ := f) (fun a _ ↦ a) rfl fun n ↦
-    (condExp_congr_ae (indicator_condExpOnCover_ae_eq_condExp (fun k ↦ hm₁ _ (hA k)) hfA
-      (hm₁ _ (hA n)) (by simp [sdiff_eq_empty.2 (subset_iUnion A n)]) (hfA n))).trans
-      (condExp_condExp_of_le hm₁ hm)
+  -- On each glued piece this is the tower property of Mathlib's conditional expectation.
+  have hpiece (n : ℕ) :
+      (disjointed A n).indicator (μ[(A n).indicator (condExpOnCover m μ A f) | m₁]) =ᵐ[μ]
+        (disjointed A n).indicator (μ[(A n).indicator f | m₁]) := by
+    have hD := MeasurableSet.disjointed hA n
+    by_cases hgn : IntegrableOn (condExpOnCover m μ A f) (A n) μ
+    · refine (condExp_indicator (hgn.integrable_indicator (hm₁₀ _ (hA n))) hD).symm.trans ?_
+      rw [indicator_indicator, inter_eq_left.2 (disjointed_subset A n),
+        indicator_congr (condExpOnCover_eqOn_disjointed n)]
+      exact (condExp_indicator integrable_condExp hD).trans
+        (condExp_condExp_of_le hm₁ hm).indicator
+    · -- Then `f` is not integrable on `A n` either, and both sides vanish.
+      have hfn := mt (integrableOn_condExpOnCover (fun k ↦ hm₁ _ (hA k)) (hm₁ _ (hA n))) hgn
+      rw [condExp_of_not_integrable (mt (integrable_indicator_iff (hm₁₀ _ (hA n))).1 hgn),
+        condExp_of_not_integrable (mt (integrable_indicator_iff (hm₁₀ _ (hA n))).1 hfn)]
+  filter_upwards [ae_all_iff.2 hpiece] with x hx
+  by_cases hxA : x ∈ ⋃ n, A n
+  · rw [← iUnion_disjointed, mem_iUnion] at hxA
+    obtain ⟨n, hn⟩ := hxA
+    simpa only [condExpOnCover_eqOn_disjointed n hn, indicator_of_mem hn] using hx n
+  · simp only [condExpOnCover_of_notMem hxA]
 
 /-- **`Lᵖ` contraction.** For `1 ≤ p ≤ ∞`, the glued function has `Lᵖ` seminorm at most that of
 `f`. The ambient measure may be infinite, the cover need not exhaust the space, and `f` need not be
@@ -334,20 +371,10 @@ theorem eLpNorm_condExpOnCover_le (hA : ∀ n, MeasurableSet[m] (A n)) {p : ℝ�
     (zero_lt_one.trans_le hp).ne').2 hfp)).exists_isRelativeCondExp hm
   -- On `A n`, the glued piece is the relative conditional expectation `h` of `f` if `f` is
   -- integrable on `A n`, and zero otherwise.
-  have hpiece (n : ℕ) : ∀ᵐ x ∂μ, x ∈ A n → ‖μ[(A n).indicator f | m] x‖ ≤ ‖h x‖ := by
-    by_cases hfn : IntegrableOn f (A n) μ
-    · filter_upwards [hh.indicator_ae_eq_condExp (hA n) hfn] with x hx hxA
-      rw [← hx, indicator_of_mem hxA]
-    · rw [condExp_of_not_integrable (mt (integrable_indicator_iff (hm _ (hA n))).1 hfn)]
-      simp
-  refine (eLpNorm_mono_ae ((stronglyMeasurable_condExpOnCover hA).mono hm).aestronglyMeasurable
-    ?_).trans (hh.eLpNorm_le hp)
-  filter_upwards [ae_all_iff.2 hpiece] with x hx
-  by_cases hxA : x ∈ ⋃ n, A n
-  · rw [← iUnion_disjointed, mem_iUnion] at hxA
-    obtain ⟨n, hn⟩ := hxA
-    rw [condExpOnCover_eqOn_disjointed n hn]
-    exact hx n (disjointed_subset A n hn)
-  · simp [condExpOnCover_of_notMem hxA]
+  have hle := ae_norm_condExpOnCover_le (s := univ) (fun n ↦ hm _ (hA n)) fun n hfn ↦ by
+    filter_upwards [hh.indicator_ae_eq_condExp (hA n) hfn] with x hx _ hxA
+    rw [← hx, indicator_of_mem hxA]
+  exact (eLpNorm_mono_ae ((stronglyMeasurable_condExpOnCover hA).mono hm).aestronglyMeasurable
+    (hle.mono fun x hx ↦ hx (mem_univ x))).trans (hh.eLpNorm_le hp)
 
 end TauCeti
