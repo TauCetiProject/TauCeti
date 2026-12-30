@@ -97,7 +97,7 @@ theorem exists_integrable_forall_norm_mul_le (Φ : AdelicSchwartzFunction I K.re
         ≤ ‖Φ (x⁻¹ * p)‖ * (A * K p ^ ⌈N⌉₊) * K p ^ r := by gcongr
       _ = K p ^ (r + ⌈N⌉₊) * ‖Φ (x⁻¹ * p)‖ * A := by ring
       _ ≤ _ := by gcongr
-  · rw [show Φ (x⁻¹ * p) = 0 from hS _ _ hp, zero_mul, norm_zero]
+  · rw [Prod.mul_def, hS _ _ hp, zero_mul, norm_zero]
     exact indicator_nonneg (fun p _ ↦ by have := K.pos p; positivity) p
 
 /-- **Absolute convergence.** If some negative power of `K (·, 1)` is `μ`-integrable, then the

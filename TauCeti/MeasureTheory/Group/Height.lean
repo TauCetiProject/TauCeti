@@ -187,9 +187,13 @@ theorem HasIntegrableInvPow.exists_integrableOn_univ_prod [SecondCountableTopolo
     (K.continuous.measurable.pow_const N).inv.aestronglyMeasurable ?_
   filter_upwards [Measure.quasiMeasurePreserving_snd.ae (ae_restrict_mem hSm)]
     with p hp
-  have hp' := pow_pos (K.pos p) N
-  rw [Real.norm_of_nonneg (inv_nonneg.2 hp'.le), ← div_eq_mul_inv, inv_eq_one_div,
-    div_le_div_iff₀ hp' (pow_pos (K.restrictFst.pos _) N), one_mul, ← mul_pow]
-  exact pow_le_pow_left₀ (K.restrictFst.nonneg _) (h p.1 p.2 hp).2 N
+  have hle : K.restrictFst p.1 ^ N ≤ C ^ N * K p ^ N := by
+    rw [← mul_pow]
+    exact pow_le_pow_left₀ (K.restrictFst.nonneg _) (h p.1 p.2 hp).2 N
+  have hp₁ := pow_pos (K.pos p) N
+  have hp₂ := pow_pos (K.restrictFst.pos p.1) N
+  rw [Real.norm_of_nonneg (inv_nonneg.2 hp₁.le)]
+  field_simp
+  linarith
 
 end TauCeti.GroupHeight
