@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 
 /-!
 # Integrals of truncated logarithms
@@ -156,9 +157,10 @@ theorem integrable_max_log_sub_withDensity (hq : AEMeasurable q ν)
   have hqi : Integrable q ν := TauCeti.MeasureTheory.integrable_of_eq_withDensity rfl hq
     (hqpos.mono fun _ hx ↦ hx.le)
   have hy := hqi.div_withDensity_ofReal hp
-  refine (hy.max_log_const c).congr ((ae_withDensity_iff' hp.ennreal_ofReal).2 ?_)
-  filter_upwards [hqpos] with x hx hp'
-  rw [log_div hx.ne' (ENNReal.ofReal_pos.1 (pos_of_ne_zero hp')).ne']
+  refine (hy.max_log_const c).congr ?_
+  filter_upwards [(withDensity_absolutelyContinuous ν _).ae_le hqpos,
+    TauCeti.ae_pos_withDensity_ofReal hp] with x hx hp'
+  rw [log_div hx.ne' hp'.ne']
 
 /-- **The strict information inequality for densities, truncated.** Suppose `q` is a.e. positive
 and the law with density `q` has at most the mass of the finite reference law with density
@@ -178,8 +180,8 @@ theorem integral_max_log_sub_neg_one_lt_zero_withDensity (hq : AEMeasurable q ν
     (hqpos.mono fun _ hx ↦ hx.le)
   have hyint := hqi.div_withDensity_ofReal hp
   have hpos : ∀ᵐ x ∂(ν.withDensity fun x ↦ ENNReal.ofReal (p x)), 0 < q x ∧ 0 < p x :=
-    (ae_withDensity_iff' hp.ennreal_ofReal).2 (hqpos.mono fun _ hx hp' ↦
-      ⟨hx, ENNReal.ofReal_pos.1 (pos_of_ne_zero hp')⟩)
+    Filter.Eventually.and ((withDensity_absolutelyContinuous ν _).ae_le hqpos)
+      (TauCeti.ae_pos_withDensity_ofReal hp)
   refine lt_of_eq_of_lt (integral_congr_ae ?_) (hyint.integral_max_log_neg_one_lt_zero
     (hpos.mono fun _ hx ↦ div_pos hx.1 hx.2) ?_ fun h ↦ hne ?_)
   · filter_upwards [hpos] with x hx

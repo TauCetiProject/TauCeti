@@ -40,8 +40,8 @@ the zeros of `f` in `K`, then `t f + g` is positive on `K` for every sufficientl
 
 An upper semicontinuous extended-real function that never takes the value `⊤` on a compact set is
 bounded above there by a real number (`UpperSemicontinuousOn.exists_forall_le_coe`), since it
-attains its supremum. On a compact space, subtracting a constant from an upper semicontinuous
-function leaves it bounded above on every subset (`UpperSemicontinuous.bddAbove_range_sub_const`).
+attains its supremum. On a compact space, an upper semicontinuous function into a
+nonempty linear order has range bounded above (`UpperSemicontinuous.bddAbove_range`).
 
 If `f` is upper semicontinuous at `x` and the sets `s i` shrink to `x`, eventually containing it,
 then the suprema of `f` over the `s i` tend to `f x`
@@ -173,15 +173,11 @@ namespace UpperSemicontinuous
 
 variable {X : Type*} [TopologicalSpace X] {u v : X → ℕ}
 
-/-- On a compact space, an upper semicontinuous function minus a constant is bounded above
-on every subset, even when the subset is not closed. -/
-theorem bddAbove_range_sub_const [CompactSpace X] {β : Type*} [AddGroup β] [LinearOrder β]
-    [AddRightMono β] {f : X → β} (hf : UpperSemicontinuous f) (s : Set X) (c : β) :
-    BddAbove (Set.range fun x : s ↦ f x - c) := by
-  obtain ⟨M, hM⟩ := (hf.upperSemicontinuousOn Set.univ).bddAbove_of_isCompact isCompact_univ
-  refine ⟨M - c, ?_⟩
-  rintro _ ⟨x, rfl⟩
-  exact sub_le_sub_right (hM ⟨x, Set.mem_univ _, rfl⟩) _
+/-- An upper semicontinuous function on a compact space has range bounded above. -/
+theorem bddAbove_range [CompactSpace X] {β : Type*} [LinearOrder β] [Nonempty β]
+    {f : X → β} (hf : UpperSemicontinuous f) : BddAbove (Set.range f) := by
+  rw [← Set.image_univ]
+  exact (hf.upperSemicontinuousOn Set.univ).bddAbove_of_isCompact isCompact_univ
 
 /-- If two upper semicontinuous functions with values in `ℕ` have a locally constant sum, then the
 first is locally constant. -/

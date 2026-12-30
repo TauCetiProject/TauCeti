@@ -15,13 +15,14 @@ import TauCeti.Topology.Semicontinuity.Basic
 /-!
 # Wald's consistency theorem for maximum likelihood
 
-Let `Θ` be a compact metric space of parameters and `p θ` positive measurable densities with
-respect to a measure `ν` on `X`, each of total mass at most `1`, identifiable at `θ₀`
+Let `Θ` be a compact pseudometric space of parameters and `p θ` densities on `X` that are
+`ν`-a.e. measurable and positive, each of total mass at most `1`, identifiable at `θ₀`
 (no other parameter has the law `ν.withDensity (p θ₀)`). The map `θ ↦ log p θ x` is upper
 semicontinuous for `ν`-almost every `x`. Each `θ ≠ θ₀` admits `r₀ > 0` such that for each ball
-`U` about `θ` of radius `≤ r₀`, the supremum `sup_{θ' ∈ U} log (p θ' / p θ₀)` is measurable and has
-integrable positive part under the true law `P₀ = ν.withDensity (p θ₀)`. If the estimators
-`θhat n` of samples `x` of size `n` nearly maximize the log-likelihood,
+`U` about `θ` of radius `≤ r₀`, the supremum of `log (p θ' x) - log (p θ₀ x)` over
+`θ' ∈ U` is a.e. measurable and has integrable positive part under the true law
+`P₀ = ν.withDensity (p θ₀)`. If the estimators
+`θhat n` of samples `x` of size `n` nearly maximize the log-likelihood almost surely,
 `∑ᵢ log p θ₀ (xᵢ) ≤ ∑ᵢ log p (θhat n x) (xᵢ) + R n x` with `R n / n → 0` in probability, then
 `θhat n → θ₀` in probability under the i.i.d. laws `Measure.pi fun _ : Fin n ↦ P₀`
 (`TauCeti.tendstoInProbability_mle_of_isCompact`). No measurability of `θhat n` or `R n` is
@@ -72,18 +73,19 @@ namespace TauCeti
 
 variable {X Θ : Type*} [MeasurableSpace X] {ν : Measure X} {p : Θ → X → ℝ} {θ₀ θ : Θ}
 
-/-- For `θ ≠ θ₀`, on some ball about `θ` of radius at most `r₀` the log-likelihood ratios
-`log (p θ' / p θ₀)` are bounded `P₀`-almost everywhere by one `P₀`-integrable function of negative
+/-- For `θ ≠ θ₀`, on some ball about `θ` of radius at most `r₀` the differences
+`log (p θ' x) - log (p θ₀ x)` are bounded `P₀`-a.e. by one `P₀`-integrable function of negative
 integral, namely the supremum over the ball truncated from below at `-1`. -/
-private theorem exists_ball_integral_lt_zero [MetricSpace Θ] [CompactSpace Θ]
-    (hm : Measurable (p θ)) (hm₀ : Measurable (p θ₀)) (hpos : ∀ x, 0 < p θ x)
+private theorem exists_ball_integral_lt_zero [PseudoMetricSpace Θ] [CompactSpace Θ]
+    (hm : AEMeasurable (p θ) ν) (hm₀ : AEMeasurable (p θ₀) ν) (hpos : ∀ᵐ x ∂ν, 0 < p θ x)
     [IsProbabilityMeasure (ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x))]
     (hnorm : ν.withDensity (fun x ↦ ENNReal.ofReal (p θ x)) univ ≤ 1)
     (hne : ν.withDensity (fun x ↦ ENNReal.ofReal (p θ x)) ≠
       ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x))
     (husc : ∀ᵐ x ∂ν, UpperSemicontinuous fun θ ↦ Real.log (p θ x)) {r₀ : ℝ} (hr₀ : 0 < r₀)
-    (hball : ∀ r ∈ Ioc 0 r₀, Measurable (fun x ↦ ⨆ θ' : Metric.ball θ r,
-        Real.log (p (θ' : Θ) x) - Real.log (p θ₀ x)) ∧
+    (hball : ∀ r ∈ Ioc 0 r₀, AEMeasurable (fun x ↦ ⨆ θ' : Metric.ball θ r,
+        Real.log (p (θ' : Θ) x) - Real.log (p θ₀ x))
+        (ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x)) ∧
       ∫⁻ x, ⨆ θ' : Metric.ball θ r, ENNReal.ofReal (Real.log (p (θ' : Θ) x) - Real.log (p θ₀ x))
         ∂(ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x)) < ⊤) :
     ∃ r > 0, ∃ W : X → ℝ, Integrable W (ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x)) ∧
@@ -108,11 +110,12 @@ private theorem exists_ball_integral_lt_zero [MetricSpace Θ] [CompactSpace Θ]
       Real.log (p θ' x) - Real.log (p θ₀ x) ≤ ⨆ θ' : Metric.ball θ (r k),
         Real.log (p θ' x) - Real.log (p θ₀ x) :=
     le_ciSup (f := fun θ' : Metric.ball θ (r k) ↦ Real.log (p θ' x) - Real.log (p θ₀ x))
-      (hx.bddAbove_range_sub_const _ _) ⟨θ', hθ'⟩
+      ((hx.bddAbove_range.range_comp_right Subtype.val).range_comp_left
+        (g := fun y ↦ y - Real.log (p θ₀ x)) (fun _ _ h ↦ sub_le_sub_right h _)) ⟨θ', hθ'⟩
   have hZi (k : ℕ) : Integrable (Z k) P₀ :=
     integrable_max_ciSup_const (f := fun (t : Metric.ball θ (r k)) x ↦
-      Real.log (p t x) - Real.log (p θ₀ x)) (hball _ (hrr₀ k)).1.aemeasurable
-      (hball _ (hrr₀ k)).2 (-1)
+      Real.log (p t x) - Real.log (p θ₀ x))
+      (hball _ (hrr₀ k)).1 (hball _ (hrr₀ k)).2 (-1)
   -- As the balls shrink, the truncated suprema decrease to the truncated ratio at `θ`.
   have hanti : ∀ᵐ x ∂P₀, Antitone fun k ↦ Z k x := by
     filter_upwards [husc₀] with x hx k m hkm
@@ -130,10 +133,10 @@ private theorem exists_ball_integral_lt_zero [MetricSpace Θ] [CompactSpace Θ]
         (hx.upperSemicontinuousAt θ).add upperSemicontinuousAt_const
     exact (UpperSemicontinuousAt.tendsto_ciSup_of_tendsto_smallSets hθ hshrink
       (Eventually.of_forall fun k ↦ Metric.mem_ball_self (hr0 k))).max tendsto_const_nhds
-  have hgi := integrable_max_log_sub_withDensity hm.aemeasurable hm₀.aemeasurable
-    (ae_of_all _ hpos) (hnorm.trans_lt ENNReal.one_lt_top) (-1)
-  have hglt := integral_max_log_sub_neg_one_lt_zero_withDensity hm.aemeasurable hm₀.aemeasurable
-    (ae_of_all _ hpos) (hnorm.trans_eq measure_univ.symm) hne
+  have hgi := integrable_max_log_sub_withDensity hm hm₀ hpos
+    (hnorm.trans_lt ENNReal.one_lt_top) (-1)
+  have hglt := integral_max_log_sub_neg_one_lt_zero_withDensity hm hm₀ hpos
+    (hnorm.trans_eq measure_univ.symm) hne
   obtain ⟨k, hk⟩ := ((integral_tendsto_of_tendsto_of_antitone hZi hgi hanti hlim).eventually
     (gt_mem_nhds hglt)).exists
   refine ⟨r k, hr0 k, Z k, hZi k, hk, ?_⟩
@@ -152,7 +155,8 @@ private theorem tendsto_measure_of_mem_ball [PseudoMetricSpace Θ] {P₀ : Measu
     {θhat : ∀ n, (Fin n → X) → Θ} {R : ∀ n, (Fin n → X) → ℝ}
     (hR : TendstoInProbability (fun n ↦ Measure.pi fun _ : Fin n ↦ P₀)
       (fun (n : ℕ) x ↦ R n x / n) atTop 0)
-    (hmax : ∀ n x, ∑ i, Real.log (p θ₀ (x i)) ≤ ∑ i, Real.log (p (θhat n x) (x i)) + R n x)
+    (hmax : ∀ n, ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ P₀),
+      ∑ i, Real.log (p θ₀ (x i)) ≤ ∑ i, Real.log (p (θhat n x) (x i)) + R n x)
     {E : ∀ n, Set (Fin n → X)} (hE : ∀ n, ∀ y ∈ E n, ∃ θ ∈ t, θhat n y ∈ Metric.ball θ (ρ θ)) :
     Tendsto (fun n ↦ (Measure.pi fun _ : Fin n ↦ P₀) (E n)) atTop (𝓝 0) := by
   refine tendsto_measure_of_subset_biUnion_finset t
@@ -167,41 +171,45 @@ private theorem tendsto_measure_of_mem_ball [PseudoMetricSpace Θ] {P₀ : Measu
     (fun _ ↦ zero_le) fun n ↦ measure_mono_ae ?_
   -- On this ball the sample mean plus the error is nonnegative, but its limit is negative.
   filter_upwards [Measure.ae_pi_of_ae (μ := fun _ : Fin n ↦ P₀)
-    (fun _ ↦ hWle θ hθ)] with y hy hmem
+    (fun _ ↦ hWle θ hθ), hmax n] with y hy hmax_y hmem
   have hsum := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ hy i _ hmem
   rw [Finset.sum_sub_distrib] at hsum
   have h0 : 0 ≤ (n : ℝ)⁻¹ • ∑ i, W θ (y i) + R n y / n := by
     rw [smul_eq_mul, div_eq_inv_mul, ← mul_add]
-    exact mul_nonneg (inv_nonneg.2 n.cast_nonneg) (by linarith [hmax n y])
+    exact mul_nonneg (inv_nonneg.2 n.cast_nonneg) (by linarith)
   simp only [Real.dist_eq, add_zero]
   exact le_trans (by linarith) (le_abs_self _)
 
-/-- **Wald's consistency theorem for maximum likelihood.** Let `Θ` be a compact metric space and
-`p θ` positive measurable densities with respect to `ν`, each of total mass at most `1`, with
+/-- **Wald's consistency theorem for maximum likelihood.** Let `Θ` be a compact pseudometric space
+and `p θ` densities that are `ν`-a.e. measurable and positive, each of total mass at most `1`, with
 `ν.withDensity (p θ) ≠ ν.withDensity (p θ₀)` for every `θ ≠ θ₀` and `θ ↦ log p θ x` upper
 semicontinuous for `ν`-almost every `x`. Each `θ ≠ θ₀` admits `r₀ > 0` such that for each ball
-about `θ` of radius `r ∈ (0, r₀]` the supremum of `log (p θ' / p θ₀)` over the ball is measurable
-and its positive part, computed in `ℝ≥0∞`, has finite integral under `P₀ = ν.withDensity (p θ₀)`.
-If the estimators `θhat n` of samples of size `n` satisfy
+about `θ` of radius `r ∈ (0, r₀]` the supremum of `log (p θ' x) - log (p θ₀ x)` over the ball
+is a.e. measurable and its positive part, computed in `ℝ≥0∞`, has finite integral under
+`P₀ = ν.withDensity (p θ₀)`.
+If the estimators `θhat n` of samples of size `n` almost surely satisfy
 `∑ᵢ log p θ₀ (xᵢ) ≤ ∑ᵢ log p (θhat n x) (xᵢ) + R n x` with `R n / n → 0` in probability, then
 `θhat n → θ₀` in probability under the laws `Measure.pi fun _ : Fin n ↦ P₀`. No measurability of
 `θhat n` or `R n` is assumed. -/
-theorem tendstoInProbability_mle_of_isCompact [MetricSpace Θ] [CompactSpace Θ]
-    (p : Θ → X → ℝ) (hp : ∀ θ, Measurable (p θ) ∧ ∀ x, 0 < p θ x) (θ₀ : Θ)
+theorem tendstoInProbability_mle_of_isCompact [PseudoMetricSpace Θ] [CompactSpace Θ]
+    (p : Θ → X → ℝ) (hp : ∀ θ, AEMeasurable (p θ) ν ∧ ∀ᵐ x ∂ν, 0 < p θ x) (θ₀ : Θ)
     (hnorm : ∀ θ, ν.withDensity (fun x ↦ ENNReal.ofReal (p θ x)) univ ≤ 1)
     (hident : ∀ θ, ν.withDensity (fun x ↦ ENNReal.ofReal (p θ x)) =
       ν.withDensity (fun x ↦ ENNReal.ofReal (p θ₀ x)) → θ = θ₀)
     (husc : ∀ᵐ x ∂ν, UpperSemicontinuous fun θ ↦ Real.log (p θ x))
     (hball : ∀ θ : Θ, θ ≠ θ₀ → ∃ r₀ > 0, ∀ r ∈ Ioc 0 r₀,
-      Measurable (fun x ↦ ⨆ θ' : Metric.ball θ r,
-        Real.log (p (θ' : Θ) x) - Real.log (p θ₀ x)) ∧
+      AEMeasurable (fun x ↦ ⨆ θ' : Metric.ball θ r,
+        Real.log (p (θ' : Θ) x) - Real.log (p θ₀ x))
+        (ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x)) ∧
       ∫⁻ x, ⨆ θ' : Metric.ball θ r, ENNReal.ofReal (Real.log (p (θ' : Θ) x) - Real.log (p θ₀ x))
         ∂(ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x)) < ⊤)
     (θhat : ∀ n, (Fin n → X) → Θ) (R : ∀ n, (Fin n → X) → ℝ)
     (hR : TendstoInProbability
       (fun n ↦ Measure.pi fun _ : Fin n ↦ ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x))
       (fun (n : ℕ) x ↦ R n x / n) atTop 0)
-    (hmax : ∀ n x, ∑ i, Real.log (p θ₀ (x i)) ≤ ∑ i, Real.log (p (θhat n x) (x i)) + R n x) :
+    (hmax : ∀ n, ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦
+        ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x)),
+      ∑ i, Real.log (p θ₀ (x i)) ≤ ∑ i, Real.log (p (θhat n x) (x i)) + R n x) :
     TendstoInProbability
       (fun n ↦ Measure.pi fun _ : Fin n ↦ ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x)) θhat
       atTop θ₀ := by
