@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GroupExtension.FactorSetOfSection
+import TauCeti.GroupTheory.GroupExtension.Splitting
 
 /-!
 # Factor sets up to cohomology are the second cohomology group
@@ -155,19 +156,26 @@ theorem cohomologyClass_eq_zero_iff : α.cohomologyClass = 0 ↔ IsMulCoboundary
   rw [← cohomologyClass_trivial (G := G) (M := M), cohomologyClass_eq_iff]
   simp
 
-/-- A natural number kills the class of a factor set exactly when its pointwise power is a
-multiplicative coboundary. -/
-theorem nsmul_cohomologyClass_eq_zero_iff (n : ℕ) :
-    n • α.cohomologyClass = 0 ↔ IsMulCoboundary₂ (fun p ↦ α p ^ n) := by
-  rw [cohomologyClass_def, ← map_nsmul, H2π_eq_zero_iff]
-  have hcoe : ⇑(n • α.toCocycles₂) = fun p ↦ Additive.ofMul (α p ^ n) := by
+/-- A multiple of the class of `α` is the class of `β` exactly when the pointwise power of `α`
+divided by `β` is a multiplicative coboundary. -/
+theorem nsmul_cohomologyClass_eq_iff (β : FactorSet G M) (n : ℕ) :
+    n • α.cohomologyClass = β.cohomologyClass ↔ IsMulCoboundary₂ (fun p ↦ α p ^ n / β p) := by
+  rw [cohomologyClass_def, cohomologyClass_def, ← map_nsmul, H2π_eq_iff]
+  have hcoe : ⇑(n • α.toCocycles₂) - ⇑β.toCocycles₂ =
+      fun p ↦ Additive.ofMul (α p ^ n / β p) := by
     ext p
     -- The custom coercion on `cocycles₂` is pointwise but has no nsmul application lemma.
-    change n • Additive.ofMul (α p) = Additive.ofMul (α p ^ n)
+    change n • Additive.ofMul (α p) - Additive.ofMul (β p) = Additive.ofMul (α p ^ n / β p)
     rfl
   rw [hcoe]
   exact ⟨fun h ↦ isMulCoboundary₂_of_mem_coboundaries₂ _ h,
     fun h ↦ (coboundariesOfIsMulCoboundary₂ h).property⟩
+
+/-- A natural number kills the class of a factor set exactly when its pointwise power is a
+multiplicative coboundary. -/
+theorem nsmul_cohomologyClass_eq_zero_iff (n : ℕ) :
+    n • α.cohomologyClass = 0 ↔ IsMulCoboundary₂ (fun p ↦ α p ^ n) := by
+  simpa using α.nsmul_cohomologyClass_eq_iff (trivial G M) n
 
 /-- **The exponent of the coefficient group kills the class of a factor set.** When `M` has
 unbounded exponent, `Monoid.exponent M = 0` and the statement is trivial. -/
@@ -369,6 +377,14 @@ namespace GroupExtension
 
 variable {E E' : Type*} [Group E] [Group E'] {S : GroupExtension M E G}
   {S' : GroupExtension M E' G}
+
+/-- An extension of `G` by `M` that induces the given action splits if and only if
+the factor set of a normalized section represents zero in `H²(G, M)`. -/
+theorem _root_.GroupExtension.Section.nonempty_splitting_iff_cohomologyClass_factorSet_eq_zero
+    (σ : S.Section) (hσ : σ 1 = 1) (hact : S.InducesAction) :
+    Nonempty S.Splitting ↔ (factorSet σ hσ hact).cohomologyClass = 0 :=
+  (factorSetToGroupExtensionEquiv σ hσ hact).nonempty_splitting_iff.symm.trans
+    FactorSet.nonempty_splitting_iff_cohomologyClass_eq_zero
 
 /-- **The cohomology class of the factor set of an extension does not depend on the section.**
 So the class in `H²(G, M)` is an invariant of the extension, and by

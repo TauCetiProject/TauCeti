@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.List.Defs
 public import TauCeti.Data.Nat.Bit.Field
+public import TauCeti.Data.Nat.Bit.Pack
 public import TauCeti.Data.Nat.SumRange
 
 /-!
@@ -49,8 +50,7 @@ namespace InverseCertificate
 multiplied by `s` and reduced modulo `p`. -/
 @[expose]
 def scaleRow (p b s row len : ℕ) : ℕ :=
-  Nat.sumRange (fun k ↦
-    Nat.mul (Nat.mod (Nat.mul s (Nat.readField b row k)) p) (Nat.pow 2 (Nat.mul b k))) len
+  Nat.packRow b (fun k ↦ Nat.mod (Nat.mul s (Nat.readField b row k)) p) len
 
 /-- One step of row reduction modulo the prime `p` at the column `c`, on rows of length `len`
 stored with `b` bits for each entry. The state consists of the rows without a pivot yet and of the
@@ -79,7 +79,7 @@ Every entry is stored in a field of `Nat.log2 ((w + 1) * p * p) + 1` bits. Entri
 def compute (p t w : ℕ) (B : ℕ → ℕ → ℕ) : List ℕ × List ℕ :=
   let b := Nat.log2 ((w + 1) * p * p) + 1
   let rows := (List.range t).map fun i ↦
-    Nat.add (Nat.sumRange (fun c ↦ Nat.mul (Nat.mod (B i c) p) (Nat.pow 2 (Nat.mul b c))) w)
+    Nat.add (Nat.packRow b (fun c ↦ Nat.mod (B i c) p) w)
       (Nat.pow 2 (Nat.mul b (Nat.add w i)))
   let st := (List.range w).foldl (fun st c ↦ reduceStep p b (w + t) c st) (rows, [])
   (st.2.map Prod.fst, st.2.map fun x ↦

@@ -28,6 +28,11 @@ which are those through four, but it does not have order five.
 The last example shows that the row-sum condition `c = A 𝟙` cannot be dropped: for the matrix and
 the weights of Heun's method with `1 / 2` in place of `1` in the matrix, but the nodes `(0, 1)`,
 the order conditions through order two hold, while the method has order one only.
+
+The order barrier `TauCeti.ButcherTableau.not_hasOrder_of_isExplicit` bounds the order of an
+explicit method by its number of stages. The explicit Euler method, Heun's method, Kutta's method
+and the classical Runge–Kutta method attain the bound with one to four stages, and a tableau with
+no stages has no order `p ≥ 1`.
 -/
 
 public section
@@ -56,6 +61,14 @@ example : explicitMidpoint.OrderConditions 2 ∧ ¬ explicitMidpoint.OrderCondit
 noncomputable def kutta3 : ButcherTableau 3 :=
   { A := !![0, 0, 0; 1 / 2, 0, 0; -1, 2, 0], b := ![1 / 6, 2 / 3, 1 / 6], c := ![0, 1 / 2, 1] }
 
+/-- Kutta's third-order tableau is explicit. -/
+theorem kutta3_isExplicit : kutta3.IsExplicit := isExplicit_iff.2 fun i j hij ↦ by
+  fin_cases i <;> fin_cases j <;> simp_all [kutta3]
+
+/-- The nodes of Kutta's third-order tableau are the row sums of its matrix. -/
+theorem kutta3_c_eq_sum (i : Fin 3) : kutta3.c i = ∑ j, kutta3.A i j := by
+  fin_cases i <;> norm_num [kutta3, Fin.sum_univ_three]
+
 /-- Kutta's third-order method satisfies the order conditions through three but not through
 four. -/
 theorem kutta3_orderConditions : kutta3.OrderConditions 3 ∧ ¬ kutta3.OrderConditions 4 := by
@@ -64,10 +77,8 @@ theorem kutta3_orderConditions : kutta3.OrderConditions 3 ∧ ¬ kutta3.OrderCon
 
 /-- Kutta's third-order method has local order three but not four. -/
 example : kutta3.HasLocalOrder 3 ∧ ¬ kutta3.HasLocalOrder 4 := by
-  have hc (i : Fin 3) : kutta3.c i = ∑ j, kutta3.A i j := by
-    fin_cases i <;> norm_num [kutta3, Fin.sum_univ_three]
-  rw [hasLocalOrder_iff_orderConditions hc (by norm_num),
-    hasLocalOrder_iff_orderConditions hc le_rfl]
+  rw [hasLocalOrder_iff_orderConditions kutta3_c_eq_sum (by norm_num),
+    hasLocalOrder_iff_orderConditions kutta3_c_eq_sum le_rfl]
   exact kutta3_orderConditions
 
 /-- The explicit Euler method has order one and not two. -/
@@ -98,11 +109,8 @@ example : explicitMidpoint.HasOrder 2 ∧ ¬ explicitMidpoint.HasOrder 3 := by
 
 /-- Kutta's third-order method has order three and not four. -/
 example : kutta3.HasOrder 3 ∧ ¬ kutta3.HasOrder 4 := by
-  have hT : kutta3.IsExplicit := isExplicit_iff.2 fun i j hij ↦ by
-    fin_cases i <;> fin_cases j <;> simp_all [kutta3]
-  have hc (i : Fin 3) : kutta3.c i = ∑ j, kutta3.A i j := by
-    fin_cases i <;> norm_num [kutta3, Fin.sum_univ_three]
-  rw [hasOrder_iff_orderConditions hT hc (by norm_num), hasOrder_iff_orderConditions hT hc le_rfl]
+  rw [hasOrder_iff_orderConditions kutta3_isExplicit kutta3_c_eq_sum (by norm_num),
+    hasOrder_iff_orderConditions kutta3_isExplicit kutta3_c_eq_sum le_rfl]
   exact kutta3_orderConditions
 
 /-- The characterisation of the order by the order conditions fails beyond order four: the
@@ -111,6 +119,15 @@ through four, but does not have order five. -/
 example : rk4.OrderConditions 5 ∧ ¬ rk4.HasOrder 5 :=
   ⟨(orderConditions_iff_of_four_le (by norm_num)).2 rk4_orderConditions,
     by rw [rk4_hasOrder_iff]; norm_num⟩
+
+/-- The order barrier: an explicit tableau with three stages, such as Kutta's, has no order four,
+whatever its weights and nodes. -/
+example (T : ButcherTableau 3) (hT : T.IsExplicit) : ¬T.HasOrder 4 :=
+  not_hasOrder_of_isExplicit hT (by norm_num)
+
+/-- A tableau with no stages has no order `p ≥ 1`. -/
+example (T : ButcherTableau 0) {p : ℕ} (hp : 1 ≤ p) : ¬T.HasOrder p :=
+  not_hasOrder_of_isExplicit (isExplicit_iff.2 fun i ↦ Fin.elim0 i) hp
 
 /-- A tableau whose nodes `(0, 1)` are not the row sums `(0, 1/2)` of its matrix. -/
 noncomputable def wrongNodes : ButcherTableau 2 :=

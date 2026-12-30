@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.MulChar.ThetaChar.MulEquiv
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
-import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.Algebra.GroupWithZero.Units.Finite
 
 /-!
 # Evaluating a power of a character on the image of `thetaCharMulEquiv`
@@ -57,8 +57,7 @@ theorem pow_apply_thetaCharMulEquiv_of_pow_geom_sum_eq
     rw [mul_comm, geom_sum_mul_of_one_le hq.le]
   let x := T.thetaCharMulEquiv hT χ
   have hx : algebraMap k K (x : k) ^ (Nat.card k - 1) = 1 :=
-    ((algebraMap k K : k →* K).comp (Units.coeHom k)).apply_pow_eq_one_of_card_eq
-      (Nat.card_units k) x
+    Units.map_val_pow_natCard_sub_one_eq_one _ x
   have hpair := T.thetaChar_apply_pow hx hN hsum hz
   rw [hres, T.thetaChar_thetaCharMulEquiv hT χ u] at hpair
   exact hpair.symm

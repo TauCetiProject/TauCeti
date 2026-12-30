@@ -50,6 +50,24 @@ theorem gotzmannSum_def (a : List ℕ) (d : ℕ) :
     (x :: a).gotzmannSum (d + 1) = (d + 1 + x).choose x + a.gotzmannSum d := by
   simp [gotzmannSum_def, Fin.sum_univ_succ, Nat.succ_add]
 
+/-- The Gotzmann sum of the list with `e` entries `a`, in degree `e + s`, is the difference between
+the numbers of monomials of degrees `e + s` and `s` in `a + 2` variables. -/
+theorem gotzmannSum_replicate_add (e a s : ℕ) :
+    (replicate e a).gotzmannSum (e + s) + (a + 2).multichoose s =
+      (a + 2).multichoose (e + s) := by
+  induction e with
+  | zero => simp
+  | succ e ih =>
+    have hc : (a + 1).multichoose (e + s + 1) = (e + s + 1 + a).choose a := by
+      rw [multichoose_eq, ← choose_symm_add (a := e + s + 1)]
+      congr 1
+      omega
+    have hm : (a + 2).multichoose (e + s + 1) =
+        (a + 1).multichoose (e + s + 1) + (a + 2).multichoose (e + s) :=
+      multichoose_succ_succ (a + 1) (e + s)
+    rw [Nat.add_right_comm e 1 s, replicate_succ, gotzmannSum_cons_succ]
+    omega
+
 variable {a b : List ℕ} {d : ℕ}
 
 /-- The Macaulay expansion of a Gotzmann sum has top entries `d - i + aᵢ`. -/

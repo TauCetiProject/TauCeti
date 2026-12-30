@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer
+import Mathlib.Topology.Separation.Connected
+import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Exponential
 
@@ -47,6 +49,10 @@ normed algebra, the same statements are `TauCeti.mgaugeAction_eq_self_iff` and
 * `forall_mulInvariantExp_smul_mem_gaugeStabilizer_iff_mem_ker_adCovariantDeriv`, in the namespace
   `TauCeti.PrincipalBundle.IsConnectionForm`: the same, with `H⁰_A(ad P)` the kernel of the
   covariant derivative on sections of the adjoint bundle.
+* `TauCeti.PrincipalBundle.IsConnectionForm.mulInvariantExp_mem_gaugeStabilizer`: in particular
+  `exp ρ` fixes `A` for every parallel section `ρ`.
+* `TauCeti.PrincipalBundle.IsConnectionForm.ker_adCovariantDeriv_eq_bot_of_finite_gaugeStabilizer`:
+  if the stabilizer of `A` is finite, then `H⁰_A(ad P) = 0`.
 * `hasDerivAt_mpullback_gaugeMap_inv_mulInvariantExp_smul_of_mem_ker_adCovariantDeriv`, in the
   namespace `TauCeti.PrincipalBundle`: the infinitesimal action of `ξ ∈ H⁰_Θ` on a tensorial
   one-form `η` is `-d_{Θ + η} ξ`.
@@ -135,6 +141,49 @@ theorem forall_mulInvariantExp_smul_mem_gaugeStabilizer_iff_mem_ker_adCovariantD
       ξ ∈ LinearMap.ker (adCovariantDeriv hβ hA) := by
   rw [forall_mulInvariantExp_smul_mem_gaugeStabilizer_iff hβ hA
     (mem_adTensorialForms.1 ξ.property), mem_ker_adCovariantDeriv_iff hβ hA]
+
+omit [IB.Boundaryless] in
+/-- **The exponential of a parallel section fixes the connection**: if `d_A ρ = 0` for a section
+`ρ` of the adjoint bundle, the gauge function `exp ρ` lies in the stabilizer of `A`. -/
+theorem mulInvariantExp_mem_gaugeStabilizer
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
+    {ρ : adTensorialForms G P IB IG 0} (hρ : adCovariantDeriv hβ hA ρ = 0) :
+    (⟨_, mulInvariantExp_mem_gaugeGroup (mem_adTensorialForms.1 ρ.property)⟩ :
+      gaugeGroup G P IB IG) ∈ gaugeStabilizer A := by
+  have h := (forall_mulInvariantExp_smul_mem_gaugeStabilizer_iff_mem_ker_adCovariantDeriv hβ hA
+    ρ).2 hρ 1
+  simp only [one_smul] at h
+  exact h
+
+omit [IB.Boundaryless] in
+/-- **A connection with finite stabilizer has no parallel sections**: if only finitely many gauge
+transformations fix `A`, then `H⁰_A(ad P) = 0`. For a parallel section `ξ` and a point `x`, the
+curve `t ↦ exp(t ξ(x))` takes only finitely many values, so it is constant and `ξ(x) = 0`. -/
+theorem ker_adCovariantDeriv_eq_bot_of_finite_gaugeStabilizer [Finite (gaugeStabilizer A)]
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A) :
+    LinearMap.ker (adCovariantDeriv hβ hA) = ⊥ := by
+  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
+  refine (Submodule.eq_bot_iff _).2 fun ξ hξ ↦ Subtype.ext <| SmoothBundleForm.ext fun x v ↦ ?_
+  rw [Subsingleton.elim v 0]
+  set X : GroupLieAlgebra IG G :=
+    (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0
+  have hmem := (forall_mulInvariantExp_smul_mem_gaugeStabilizer_iff_mem_ker_adCovariantDeriv
+    hβ hA ξ).2 hξ
+  have hfin : (Set.range fun t : ℝ ↦ mulInvariantExp (I := IG) (G := G) (t • X)).Finite := by
+    refine (Set.finite_range fun u : gaugeStabilizer A ↦
+      ((u : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) x).subset ?_
+    rintro _ ⟨t, rfl⟩
+    exact ⟨⟨_, hmem t⟩, rfl⟩
+  have hcont : Continuous fun t : ℝ ↦ mulInvariantExp (I := IG) (G := G) (t • X) :=
+    (contMDiff_mulInvariantExp_smul X).continuous
+  -- A connected finite subset of a Hausdorff group has at most one point.
+  have hsub := Set.not_nontrivial_iff.1 fun h ↦
+    (isPreconnected_range hcont).infinite_of_nontrivial h hfin
+  have hX : X = 0 := (forall_mulInvariantExp_smul_eq_one_iff (I := IG) (G := G)).1 fun t ↦ by
+    rw [← mulInvariantExp_zero (I := IG) (G := G), ← zero_smul ℝ X]
+    exact hsub ⟨t, rfl⟩ ⟨0, rfl⟩
+  rw [Submodule.coe_zero, SmoothBundleForm.val_zero_apply]
+  exact hX
 
 end Infinitesimal
 

@@ -16,6 +16,7 @@ import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.GroupAction.ClosedOrbit
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 
 /-!
 # Closed orbits and the points of the affine quotient
@@ -111,14 +112,8 @@ theorem projection_eq_iff_nonempty_orbitClosure_inter_of_isGeometricallyReductiv
   · intro h
     by_contra hne
     -- The algebra maps `A → k` of the two rational points.
-    obtain ⟨q, hq⟩ : ∃ q : A →ₐ[k] k, toUnit 𝐗[k, k] ≫ x =
-        (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom q).op :=
-      ⟨_, (algSpec_map_algSpecHomEquivAlgHom (R := CommRingCat.of k) (A := CommAlgCat.of k A)
-        (B := CommAlgCat.of k k) (toUnit 𝐗[k, k] ≫ x)).symm⟩
-    obtain ⟨r, hr⟩ : ∃ r : A →ₐ[k] k, toUnit 𝐗[k, k] ≫ y =
-        (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom r).op :=
-      ⟨_, (algSpec_map_algSpecHomEquivAlgHom (R := CommRingCat.of k) (A := CommAlgCat.of k A)
-        (B := CommAlgCat.of k k) (toUnit 𝐗[k, k] ≫ y)).symm⟩
+    obtain ⟨q, hq⟩ := exists_toUnit_comp_eq_algSpec_map k x
+    obtain ⟨r, hr⟩ := exists_toUnit_comp_eq_algSpec_map k y
     have hxI := orbitClosure_eq_zeroLocus_ker_orbitAlgHom (H := H) hq
     have hyJ := orbitClosure_eq_zeroLocus_ker_orbitAlgHom (H := H) hr
     have hx := SchemeAction.orbit_subset_orbitClosure 𝐆[k, H] x

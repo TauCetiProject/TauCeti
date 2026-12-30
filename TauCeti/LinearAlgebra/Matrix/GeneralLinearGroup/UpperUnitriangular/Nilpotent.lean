@@ -7,7 +7,9 @@ module
 
 public import Mathlib.GroupTheory.Nilpotent
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.WeightShift
 public import TauCeti.LinearAlgebra.Matrix.Triangular.VanishesBelow
+import Mathlib.Algebra.Order.Group.Pointwise.Interval
 import Mathlib.Tactic.NoncommRing
 
 /-!
@@ -84,54 +86,38 @@ theorem vanishesBelow_one_sub_one
     subst j
     simp [Matrix.sub_apply, apply_diag]
 
-private theorem sub_one_isUpperTriangular
-    (g : upperUnitriangularGroup (Fin n) R) :
-    Matrix.IsUpperTriangular
-      (((g : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R) - 1) :=
-  (isUpperTriangular g).sub Matrix.blockTriangular_one
+/-- The subgroup `U^r` of upper-unitriangular matrices `g` such that `g - 1` vanishes below the
+`r`-th superdiagonal. Thus `U^1 = U_n`, and `U^n = 1` for `n × n` matrices. It is the preimage of
+the subgroup `TauCeti.weightShiftSubgroup` for the weight `-i` of the index `i` and the shifts
+`Set.Ici r`. -/
+def superdiagonalSubgroup (r : ℕ) : Subgroup (upperUnitriangularGroup (Fin n) R) :=
+  (weightShiftSubgroup (fun i : Fin n ↦ -(i : ℤ)) (Set.Ici (r : ℤ))
+    ((IsUpperSet.Ici _).add_subset_of_subset_Ici
+      (Set.Ici_subset_Ici.2 (Int.natCast_nonneg r)))).comap
+      (upperUnitriangularGroup (Fin n) R).subtype
 
-/-- The subgroup `U^r` of upper-unitriangular matrices whose entries below the `r`-th
-superdiagonal vanish. Thus `U^1 = U_n`, and `U^n = 1` for `n × n` matrices. -/
-def superdiagonalSubgroup (r : ℕ) : Subgroup (upperUnitriangularGroup (Fin n) R) where
-  carrier := {g | VanishesBelow r
-    (((g : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R) - 1)}
-  one_mem' := by
-    simpa using VanishesBelow.zero (R := R) (n := n) r
-  mul_mem' := by
-    intro g h hg hh
-    let G := ((g : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R)
-    let H := ((h : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R)
-    have hprod : VanishesBelow r ((G - 1) * (H - 1)) :=
-      hg.mul_isUpperTriangular (sub_one_isUpperTriangular h)
-    have hsum : VanishesBelow r ((G - 1) + (H - 1) + (G - 1) * (H - 1)) :=
-      (hg.add hh).add hprod
-    have heq : G * H - 1 = (G - 1) + (H - 1) + (G - 1) * (H - 1) := by
-      noncomm_ring
-    -- Reduce subgroup membership to the matrix filtration used to define it.
-    change VanishesBelow r (G * H - 1)
-    rw [heq]
-    exact hsum
-  inv_mem' := by
-    intro g hg
-    let G := ((g : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R)
-    let Ginv := (((g⁻¹ : upperUnitriangularGroup (Fin n) R) :
-      Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R)
-    have hprod : VanishesBelow r ((G - 1) * Ginv) :=
-      hg.mul_isUpperTriangular (isUpperTriangular (g⁻¹))
-    have heq : Ginv - 1 = -((G - 1) * Ginv) := by
-      have hmul : G * Ginv = 1 := by
-        -- The two matrices are the values of a unit and its inverse.
-        change (g.val : Matrix (Fin n) (Fin n) R) *
-          (g.val⁻¹ : Matrix.GeneralLinearGroup (Fin n) R) = 1
-        exact Units.mul_inv g.val
-      calc
-        Ginv - 1 = -(1 - Ginv) := by abel
-        _ = -(G * Ginv - 1 * Ginv) := by rw [hmul, one_mul]
-        _ = -((G - 1) * Ginv) := by rw [sub_mul]
-    -- Reduce subgroup membership to the matrix filtration used to define it.
-    change VanishesBelow r (Ginv - 1)
-    rw [heq]
-    exact hprod.neg
+/-- The superdiagonal subgroup is the preimage along the inclusion into the general linear group. -/
+theorem superdiagonalSubgroup_eq_comap (r : ℕ) :
+    superdiagonalSubgroup (R := R) r =
+    (weightShiftSubgroup (fun i : Fin n ↦ -(i : ℤ)) (Set.Ici (r : ℤ))
+      ((IsUpperSet.Ici _).add_subset_of_subset_Ici
+        (Set.Ici_subset_Ici.2 (Int.natCast_nonneg r)))).comap
+        (upperUnitriangularGroup (Fin n) R).subtype :=
+  Subgroup.ext fun _ => Iff.rfl
+
+/-- Membership in `U^r` means that `g - 1` vanishes below the `r`-th superdiagonal. -/
+theorem mem_superdiagonalSubgroup_iff_vanishesBelow (r : ℕ)
+    (g : upperUnitriangularGroup (Fin n) R) :
+    g ∈ superdiagonalSubgroup (R := R) r ↔
+      VanishesBelow r
+        (((g : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R) - 1) := by
+  rw [superdiagonalSubgroup_eq_comap, Subgroup.mem_comap, Subgroup.subtype_apply]
+  obtain rfl | hr := r.eq_zero_or_pos
+  · rw [mem_weightShiftSubgroup, ← vanishesBelow_iff_hasWeightShift,
+      ← vanishesBelow_iff_hasWeightShift, ← Subgroup.coe_inv]
+    exact and_iff_left_of_imp fun _ ↦ (vanishesBelow_one_sub_one g⁻¹).mono zero_le_one
+  · rw [mem_weightShiftSubgroup_iff_of_zero_notMem (Int.natCast_pos.2 hr).not_ge,
+      ← vanishesBelow_iff_hasWeightShift]
 
 /-- Membership in `U^r` means that the matrix differs from the identity only on the `r`-th and
 higher superdiagonals. -/
@@ -142,21 +128,8 @@ theorem mem_superdiagonalSubgroup_iff (r : ℕ)
       ∀ i j, j.val < i.val + r →
         ((g : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R) i j =
           (1 : Matrix (Fin n) (Fin n) R) i j := by
-  constructor
-  · intro hg i j hij
-    have h := (vanishesBelow_iff.1 hg) i j hij
-    simpa only [Matrix.sub_apply, sub_eq_zero] using h
-  · intro hg
-    refine vanishesBelow_iff.2 fun i j hij => ?_
-    simpa only [Matrix.sub_apply, sub_eq_zero] using hg i j hij
-
-/-- Membership in `U^r` means that `g - 1` vanishes below the `r`-th superdiagonal. -/
-theorem mem_superdiagonalSubgroup_iff_vanishesBelow (r : ℕ)
-    (g : upperUnitriangularGroup (Fin n) R) :
-    g ∈ superdiagonalSubgroup (R := R) r ↔
-      VanishesBelow r
-        (((g : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R) - 1) :=
-  Iff.rfl
+  simp only [mem_superdiagonalSubgroup_iff_vanishesBelow, vanishesBelow_iff, Matrix.sub_apply,
+    sub_eq_zero]
 
 /-- Membership in `U^r` means that `g - 1` lies in the support submodule `N_r` of the matrices
 vanishing below the `r`-th superdiagonal. -/
@@ -170,9 +143,9 @@ theorem mem_superdiagonalSubgroup_iff_sub_one_mem (r : ℕ)
 /-- The superdiagonal filtration is decreasing: requiring more initial superdiagonals to vanish
 gives a smaller subgroup. -/
 theorem superdiagonalSubgroup_antitone :
-    Antitone (superdiagonalSubgroup (R := R) (n := n)) := by
-  intro r s hrs g hg
-  exact hg.mono hrs
+    Antitone (superdiagonalSubgroup (R := R) (n := n)) :=
+  fun _ _ hrs ↦ Subgroup.comap_mono <| weightShiftSubgroup_mono <|
+    Set.Ici_subset_Ici.2 (Int.ofNat_le.2 hrs)
 
 /-- The first superdiagonal subgroup is the whole upper-unitriangular group. -/
 @[simp]
@@ -180,7 +153,7 @@ theorem superdiagonalSubgroup_one :
     superdiagonalSubgroup (R := R) (n := n) 1 = ⊤ := by
   rw [eq_top_iff]
   intro g _
-  exact vanishesBelow_one_sub_one g
+  exact (mem_superdiagonalSubgroup_iff_vanishesBelow 1 g).2 (vanishesBelow_one_sub_one g)
 
 /-- Once the filtration index reaches the matrix size, the superdiagonal subgroup is trivial. -/
 theorem superdiagonalSubgroup_eq_bot_of_le {r : ℕ} (hnr : n ≤ r) :
@@ -197,52 +170,15 @@ theorem commutator_superdiagonalSubgroup_le (r s : ℕ) :
     ⁅superdiagonalSubgroup (R := R) (n := n) r,
         superdiagonalSubgroup (R := R) (n := n) s⁆ ≤
       superdiagonalSubgroup (R := R) (n := n) (r + s) := by
-  rw [Subgroup.commutator_le]
-  intro g hg h hh
-  let G := ((g : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R)
-  let H := ((h : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R)
-  have hGH : VanishesBelow (r + s) ((G - 1) * (H - 1)) := hg.mul hh
-  have hHG : VanishesBelow (r + s) ((H - 1) * (G - 1)) := by
-    simpa only [Nat.add_comm] using hh.mul hg
-  have hdiff : VanishesBelow (r + s) (G * H - H * G) := by
-    have heq : G * H - H * G = (G - 1) * (H - 1) - (H - 1) * (G - 1) := by
-      noncomm_ring
-    exact heq.symm ▸ hGH.sub hHG
-  let Ginv := (((g⁻¹ : upperUnitriangularGroup (Fin n) R) :
-    Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R)
-  let Hinv := (((h⁻¹ : upperUnitriangularGroup (Fin n) R) :
-    Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R)
-  let K := (((h * g)⁻¹ : upperUnitriangularGroup (Fin n) R) :
-    Matrix.GeneralLinearGroup (Fin n) R)
-  have hright : VanishesBelow (r + s) ((G * H - H * G) * (K : Matrix (Fin n) (Fin n) R)) :=
-    hdiff.mul_isUpperTriangular (isUpperTriangular ((h * g)⁻¹))
-  have heq :
-      (((⁅g, h⁆ : upperUnitriangularGroup (Fin n) R) :
-          Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R) - 1 =
-        (G * H - H * G) * (K : Matrix (Fin n) (Fin n) R) := by
-    have hmul : H * G * (K : Matrix (Fin n) (Fin n) R) = 1 := by
-      -- The product and `K` are the values of a unit and its inverse.
-      change ((h * g).val : Matrix (Fin n) (Fin n) R) *
-        ((h * g).val⁻¹ : Matrix.GeneralLinearGroup (Fin n) R) = 1
-      exact Units.mul_inv (h * g).val
-    have hK :
-        Ginv * Hinv = (K : Matrix (Fin n) (Fin n) R) := by
-      simp [Ginv, Hinv, K]
-    rw [commutatorElement_def]
-    simp only [Subgroup.coe_mul, Units.val_mul]
-    -- The group wrappers have reduced; name their four underlying matrices explicitly.
-    change G * H * Ginv * Hinv - 1 = (G * H - H * G) * (K : Matrix (Fin n) (Fin n) R)
-    rw [mul_assoc (G * H), hK]
-    calc
-      G * H * (K : Matrix (Fin n) (Fin n) R) - 1 =
-          G * H * (K : Matrix (Fin n) (Fin n) R) -
-            H * G * (K : Matrix (Fin n) (Fin n) R) := by rw [hmul]
-      _ = (G * H - H * G) * (K : Matrix (Fin n) (Fin n) R) := by rw [sub_mul]
-  -- Reduce subgroup membership to the matrix filtration used to define it.
-  change VanishesBelow (r + s)
-    (((((⁅g, h⁆ : upperUnitriangularGroup (Fin n) R) :
-      Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R)) - 1)
-  exact heq.symm ▸ hright
+  refine Subgroup.map_le_iff_le_comap.1 ?_
+  rw [Subgroup.map_commutator]
+  refine (Subgroup.commutator_mono (Subgroup.map_comap_le _ _) (Subgroup.map_comap_le _ _)).trans ?_
+  exact (commutator_weightShiftSubgroup_le (w := fun i : Fin n ↦ -(i : ℤ)) (R := R)
+    ((IsUpperSet.Ici _).add_subset_of_subset_Ici (Set.Ici_subset_Ici.2 (Int.natCast_nonneg r)))
+    ((IsUpperSet.Ici _).add_subset_of_subset_Ici
+      (Set.Ici_subset_Ici.2 (Int.natCast_nonneg s)))).trans <|
+    weightShiftSubgroup_mono <|
+    Nat.cast_add (R := ℤ) r s ▸ Set.Ici_add_Ici_subset _ _
 
 /-- Every term of the superdiagonal filtration is a normal subgroup of `Uₙ(R)`. -/
 instance superdiagonalSubgroup_normal (r : ℕ) :
@@ -263,7 +199,8 @@ theorem conj_apply_of_le_add (g : upperUnitriangularGroup (Fin n) R) {r : ℕ}
   let Y : Matrix (Fin n) (Fin n) R := (Q : GL (Fin n) R)
   let Z : Matrix (Fin n) (Fin n) R :=
     ((g * Q * g⁻¹ : upperUnitriangularGroup (Fin n) R) : GL (Fin n) R)
-  have hZ : VanishesBelow r (Z - 1) := (superdiagonalSubgroup_normal r).conj_mem Q hQ g
+  have hZ : VanishesBelow r (Z - 1) := (mem_superdiagonalSubgroup_iff_vanishesBelow r _).1 <|
+    (superdiagonalSubgroup_normal r).conj_mem Q hQ g
   have hZG : Z * G = G * Y := by
     simp only [Z, G, Y]
     rw [← coe_mul, ← coe_mul, inv_mul_cancel_right]
@@ -273,7 +210,8 @@ theorem conj_apply_of_le_add (g : upperUnitriangularGroup (Fin n) R) {r : ℕ}
     noncomm_ring
   rw [hZG, sub_self, add_zero] at heq
   have hdiff : VanishesBelow (1 + r) (Z - Y) :=
-    heq ▸ ((vanishesBelow_one_sub_one g).mul hQ).sub (by
+    heq ▸ ((vanishesBelow_one_sub_one g).mul
+      ((mem_superdiagonalSubgroup_iff_vanishesBelow r Q).1 hQ)).sub (by
       simpa only [Nat.add_comm] using hZ.mul (vanishesBelow_one_sub_one g))
   exact sub_eq_zero.1 (hdiff.apply_eq_zero (by omega))
 

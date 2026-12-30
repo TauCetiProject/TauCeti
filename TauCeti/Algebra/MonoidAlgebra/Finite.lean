@@ -12,6 +12,7 @@ public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.RingTheory.Finiteness.Cardinality
 public import Mathlib.RingTheory.Finiteness.Finsupp
+public import Mathlib.RingTheory.FiniteType
 
 /-!
 # Finite morphisms of group algebras
@@ -49,6 +50,10 @@ finitely generated submonoid `S` the algebra of its saturation in an ambient fre
 in `AddSubgroup.closure (S : Set G)` (for any abelian group `G`) is finite over `R[S]`
 (`AddSubmonoid.FG.finite_mapDomainRingHom_inclusion_nsmulSaturation` and
 `AddSubmonoid.FG.finite_mapDomainRingHom_inclusion_nsmulSaturation_inf_closure`).
+
+If the group algebra of a commutative group over a nonzero ring is a quotient of an algebra of
+finite type, then the group is finitely generated
+(`TauCeti.MonoidAlgebra.finite_additive_of_surjective`).
 -/
 
 public section
@@ -152,6 +157,16 @@ theorem mapDomainRingHom_moduleFinite_of_finite {R : Type*} [Semiring R] {M N : 
   let := (mapDomainRingHom R p).toModule
   have := p.isScalarTower_mapDomain (R := R)
   exact Module.Finite.of_restrictScalars_finite R (MonoidAlgebra R M) (MonoidAlgebra R N)
+
+/-- If the group algebra `k[X]` of a commutative group `X` over a nontrivial ring `k` is a quotient
+of a `k`-algebra of finite type, then `X` is finitely generated. So over a nontrivial base the
+character group of a closed diagonalizable subgroup of an affine group of finite type is finitely
+generated. -/
+theorem finite_additive_of_surjective {k A X : Type*} [CommRing k] [Nontrivial k] [Ring A]
+    [Algebra k A] [Algebra.FiniteType k A] [CommGroup X] {f : A →ₐ[k] MonoidAlgebra k X}
+    (hf : Function.Surjective f) : Module.Finite ℤ (Additive X) :=
+  have : Algebra.FiniteType k (MonoidAlgebra k X) := .of_surjective f hf
+  Module.Finite.iff_addGroup_fg.2 (isAddFG_additive_iff.2 (finiteType_iff_fg.1 this))
 
 end TauCeti.MonoidAlgebra
 

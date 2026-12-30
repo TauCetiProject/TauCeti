@@ -9,6 +9,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.WeylLattic
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
+import TauCeti.LinearAlgebra.Span.Semilinear
 import TauCeti.Order.CompactlyGenerated
 
 /-!
@@ -31,6 +32,9 @@ For every `v`, `V_R(λ)` is the span over `R` of the words in the `fᵢ^(n)` on 
 * `TauCeti.QuantizedEnvelopingAlgebra.mem_weylLatticeOver_iff`,
   `TauCeti.QuantizedEnvelopingAlgebra.weylLatticeOver_le_iff`: membership and containment.
 * `TauCeti.QuantizedEnvelopingAlgebra.smul_mem_weylLatticeOver`: it is stable under `U_A`.
+* `TauCeti.QuantizedEnvelopingAlgebra.map_mem_weylLatticeOver`: a map `V(λ) → V(μ)` which is
+  semilinear along `σ : K → K` and maps `V_A(λ)` into `V_A(μ)` also maps `V_R(λ)` into `V_R(μ)`, if
+  `σ` preserves the image of `R` in `K`.
 * `TauCeti.QuantizedEnvelopingAlgebra.weylLatticeOver_inf_weightSpace_eq_span`: its weight pieces.
 * `TauCeti.QuantizedEnvelopingAlgebra.fg_weylLatticeOver_inf_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.free_weylLatticeOver_inf_weightSpace`: they are finitely
@@ -96,6 +100,16 @@ theorem smul_mem_weylLatticeOver {x : QuantizedEnvelopingAlgebra D v} (hx : x �
   rw [weylLatticeOver_def] at hw ⊢
   exact (Submodule.image_span_subset ((DistribSMul.toLinearMap K _ x).restrictScalars R) _ _).2
     (fun w hw => Submodule.subset_span (smul_mem_weylLattice hx hw)) (Set.mem_image_of_mem _ hw)
+
+/-- Let `g : V(λ) → V(μ)` be semilinear along `σ : K → K`, where `σ` preserves the image of `R`. If
+`g` maps `V_A(λ)` into `V_A(μ)`, then it maps `V_R(λ)` into `V_R(μ)`. -/
+theorem map_mem_weylLatticeOver {σ : K →+* K}
+    (hσ : ∀ r, σ (algebraMap R K r) ∈ (algebraMap R K).range)
+    (g : IrreducibleIntegrable D v lam →ₛₗ[σ] IrreducibleIntegrable D v mu)
+    (hg : ∀ w ∈ weylLattice D K lam, g w ∈ weylLattice D K mu) {w : IrreducibleIntegrable D v lam}
+    (hw : w ∈ weylLatticeOver D K lam R) : g w ∈ weylLatticeOver D K mu R :=
+  g.map_mem_of_mem_span hσ (fun w hw => mem_weylLatticeOver_of_mem_weylLattice (hg w hw))
+    (mem_weylLatticeOver_iff.1 hw)
 
 /-- `V_R(λ)` is the sum of the `R`-spans of the weight pieces of `V_A(λ)`. -/
 theorem iSup_span_weylLatticeWeight :

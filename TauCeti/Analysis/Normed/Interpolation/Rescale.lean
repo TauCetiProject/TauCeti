@@ -32,9 +32,10 @@ Doubling the norm of the second endpoint thus multiplies the interpolation norm 
 exponent being the weight `θ` of the second endpoint; the real method has the same factor in front
 of `c_{θ,q}` (`CompatibleCouple.kMethodENorm_rescale_refl`).
 
-The two bounds come from exact interpolation (`ComplexMethodSpace.norm_map_le`,
-`CompatibleCouple.kMethodENorm_map_le`), applied to multiplication by `a`, `b` and to
-multiplication by their inverses.
+The bounds come from exact interpolation, applied to multiplication by `a`, `b` and to
+multiplication by their inverses: for the complex method this is
+`ComplexMethodSpace.norm_mapEquiv_eq_mul`, for the real method
+`CompatibleCouple.kMethodENorm_map_le`.
 
 ## Main definitions
 
@@ -202,28 +203,10 @@ theorem toSum_rescaleEquiv_symm (v : (C.rescale ha hb).ComplexMethodSpace θ) :
 `‖a‖ ^ (1 - θ) * ‖b‖ ^ θ`. -/
 theorem norm_rescaleEquiv (u : C.ComplexMethodSpace θ) :
     ‖rescaleEquiv ha hb θ u‖ = ‖a‖ ^ (1 - θ) * ‖b‖ ^ θ * ‖u‖ := by
-  by_cases hθ : θ ∈ Icc 0 1
-  swap
-  · simp [eq_zero_of_notMem hθ u]
-  have ha' : 0 < ‖a‖ := norm_pos_iff.2 ha
-  have hb' : 0 < ‖b‖ := norm_pos_iff.2 hb
-  have hA : 0 < ‖a‖ ^ (1 - θ) * ‖b‖ ^ θ := by positivity
-  refine le_antisymm ?_ ?_
-  · rw [rescaleEquiv, mapEquiv_apply]
-    exact norm_map_le _ _ _ hθ ha'.le hb'.le (fun x => by simp [Units.smul_mk0, norm_smul])
-      (fun x => by simp [Units.smul_mk0, norm_smul]) u
-  have h : ‖u‖ ≤ (‖a‖ ^ (1 - θ) * ‖b‖ ^ θ)⁻¹ * ‖rescaleEquiv ha hb θ u‖ := by
-    conv_lhs => rw [← (rescaleEquiv ha hb θ).symm_apply_apply u]
-    rw [rescaleEquiv, mapEquiv_symm_apply, mul_inv, ← Real.inv_rpow ha'.le,
-      ← Real.inv_rpow hb'.le]
-    -- the inverses of the multiplications by `a` and `b` multiply norms by `‖a‖⁻¹` and `‖b‖⁻¹`
-    exact norm_map_le _ _ _ hθ (inv_pos.2 ha').le (inv_pos.2 hb').le
-      (fun x => by simp [Units.smul_def, norm_smul])
-      (fun x => by simp [Units.smul_def, norm_smul]) _
-  calc ‖a‖ ^ (1 - θ) * ‖b‖ ^ θ * ‖u‖
-      ≤ ‖a‖ ^ (1 - θ) * ‖b‖ ^ θ *
-          ((‖a‖ ^ (1 - θ) * ‖b‖ ^ θ)⁻¹ * ‖rescaleEquiv ha hb θ u‖) := by gcongr
-    _ = ‖rescaleEquiv ha hb θ u‖ := by rw [← mul_assoc, mul_inv_cancel₀ hA.ne', one_mul]
+  rw [rescaleEquiv]
+  exact norm_mapEquiv_eq_mul (a := ‖a‖) (b := ‖b‖)
+    (fun x => by simp [Units.smul_mk0, norm_smul])
+    (fun x => by simp [Units.smul_mk0, norm_smul]) u
 
 /-- For the couple `(X, X)`, every element `u` of `[a X, b X]_θ` has norm `‖a‖ ^ (1 - θ) * ‖b‖ ^ θ`
 times the norm of its image in `X`. For example, the norm of `u` in `[X, 2 X]_θ` is `2 ^ θ` times

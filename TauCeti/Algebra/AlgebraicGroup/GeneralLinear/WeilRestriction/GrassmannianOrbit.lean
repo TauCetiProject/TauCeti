@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.WeilRestriction.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.WeilRestriction.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.Representation.GrassmannianOrbit.Closure
+public import TauCeti.AlgebraicGeometry.Grassmannian.Congr
 public import TauCeti.RingTheory.TensorProduct.Pi
 
 /-!
@@ -22,12 +23,16 @@ morphisms are compatible with base change in `R`: if `B' = B ⊗[R] R'`, then th
 `TauCeti.Algebra.WeilRestriction.generalLinearBaseChange` between the groups. This is the
 hypothesis under which `TauCeti.Comodule.grassmannianOrbitClosureMap` compares the orbit closures.
 For `B = R[X] ⧸ (Q)` with `Q` monic, the group is the group of jets of `GLₙ` along the divisor
-`Q = 0`.
+`Q = 0`. The file also compares the orbits of `Res_{B/R} GLₙ` and `Res_{T/R} GLₘ` for a homomorphism
+`T → B` such that `Bⁿ` is free of rank `m` over `T`.
 
 ## Main declarations
 
 * `TauCeti.Algebra.WeilRestriction.grassmannianOrbitMap_generalLinear_comp_grassmannianSchemeHom`:
   the orbit morphisms are compatible with base change.
+* `TauCeti.Algebra.WeilRestriction.exists_grassmannianOrbitMap_comp_schemeIsoOfLinearEquiv_eq`:
+  for a homomorphism `T → B` of finite projective `R`-algebras and an isomorphism `Tᵐ ≃ Bⁿ` that is
+  linear along it, orbits of `Res_{B/R} GLₙ` map into orbits of `Res_{T/R} GLₘ`.
 
 ## References
 
@@ -90,5 +95,64 @@ theorem grassmannianOrbitMap_generalLinear_comp_grassmannianSchemeHom {k : ℕ}
       (Algebra.IsPushout.cancelBaseChangeAlg R B R' B' H' : B' ⊗[R'] H' →+* B ⊗[R] H') _ _ i
 
 end BaseChange
+
+section RestrictScalars
+
+variable {R T B : Type u} [CommRing R] [CommRing T] [CommRing B] [Algebra R T] [Algebra R B]
+  [Module.Finite R T] [Module.Projective R T] [Module.Finite R B] [Module.Projective R B] {m n : ℕ}
+
+attribute [local instance] generalLinearStandardComodule
+
+/-- **Orbit morphisms and restriction of scalars.** Let `σ : T → B` be a homomorphism of finite
+projective `R`-algebras, and let `φ` be an isomorphism `Tᵐ ≃ Bⁿ` that is linear along `σ`. Suppose
+that another such isomorphism `θ` maps the point `W₀` of the Grassmannian of `Tᵐ` into the point `W`
+of the Grassmannian of `Bⁿ`. Then the orbit morphism of `W`, followed by the isomorphism of
+Grassmannians induced by `φ⁻¹`, factors through the orbit morphism of `W₀`. -/
+theorem exists_grassmannianOrbitMap_comp_schemeIsoOfLinearEquiv_eq (σ : T →ₐ[R] B)
+    (φ θ : (Fin m → T) ≃ₗ[R] (Fin n → B)) (hφ : ∀ c t, φ (c • t) = σ c • φ t)
+    (hθ : ∀ c t, θ (c • t) = σ c • θ t) {k : ℕ} {W₀ : G(k, Fin m → T; R)}
+    {W : G(k, Fin n → B; R)} (hW : ∀ t ∈ W₀.toSubmodule, θ t ∈ W.toSubmodule) :
+    ∃ p : Spec (.of (WeilRestriction R B (GeneralLinear.coordinateHopfAlgebra B n))) ⟶
+        Spec (.of (WeilRestriction R T (GeneralLinear.coordinateHopfAlgebra T m))),
+      Comodule.grassmannianOrbitMap
+          (WeilRestriction R B (GeneralLinear.coordinateHopfAlgebra B n)) W ≫
+        (schemeIsoOfLinearEquiv k φ.symm).hom =
+      p ≫ Comodule.grassmannianOrbitMap
+        (WeilRestriction R T (GeneralLinear.coordinateHopfAlgebra T m)) W₀ := by
+  let H := WeilRestriction R B (GeneralLinear.coordinateHopfAlgebra B n)
+  let g : WithConv (H →ₐ[R] H) := toConv (.id R H)
+  -- for the universal point `g` of `Res_{B/R} GLₙ`, the automorphism `φ⁻¹ g θ` is `T`-linear
+  let f := ((θ.baseChange R H _ _).trans (Comodule.pointsAction (Fin n → B) g)).trans
+    (φ.symm.baseChange R H _ _)
+  have hf : f ∈ (Comodule.pointsAction (R := R) (H := WeilRestriction R T
+      (GeneralLinear.coordinateHopfAlgebra T m)) (A := H) (Fin m → T)).range := by
+    refine (mem_range_pointsAction_generalLinear_iff f).2 fun c x ↦ ?_
+    -- isomorphisms that are linear along `σ` remain so after base change
+    have h {M M' : Type u} [AddCommGroup M] [AddCommGroup M'] [Module R M] [Module R M']
+        (ψ : M ≃ₗ[R] M') (s : Module.End R M) (s' : Module.End R M') (hs : ∀ t, ψ (s t) = s' (ψ t))
+        (y) : ψ.baseChange R H _ _ (s.baseChange H y) =
+          s'.baseChange H (ψ.baseChange R H _ _ y) := by
+      have hs' : ψ.toLinearMap ∘ₗ s = s' ∘ₗ ψ.toLinearMap := LinearMap.ext hs
+      simp only [← LinearEquiv.coe_toLinearMap, LinearEquiv.coe_baseChange,
+        ← LinearMap.comp_apply, ← LinearMap.baseChange_comp, hs']
+    simp only [f, LinearEquiv.trans_apply]
+    rw [h θ _ (Algebra.lsmul R R (Fin n → B) (σ c)) (hθ c),
+      (mem_range_pointsAction_generalLinear_iff _).1 ⟨g, rfl⟩,
+      h φ.symm _ (Algebra.lsmul R R (Fin m → T) c) fun t ↦ ?_]
+    rw [Algebra.lsmul_coe, Algebra.lsmul_coe, LinearEquiv.symm_apply_eq, hφ,
+      LinearEquiv.apply_symm_apply]
+  obtain ⟨g', hg'⟩ := hf
+  refine ⟨Spec.map (CommRingCat.ofHom (g'.ofConv : _ →+* H)), ?_⟩
+  rw [Comodule.specMap_comp_grassmannianOrbitMap, Comodule.grassmannianOrbitMap_eq_toSchemeHom,
+    toSchemeHom_comp_schemeIsoOfLinearEquiv_hom]
+  refine congrArg toSchemeHom ((Comodule.grassmannianOrbitPoint_eq_iff W₀ _ _).2 fun t ht ↦ ?_).symm
+  rw [ofConv_toConv, ← Comodule.pointsAction_toLinearMap, hg',
+    LinearEquiv.toSubmodule_grassmannianCongr_apply]
+  simp only [f, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, LinearEquiv.baseChange_tmul]
+  rw [← LinearEquiv.coe_toLinearMap (Comodule.pointsAction _ g), Comodule.pointsAction_toLinearMap]
+  exact Submodule.mem_map_of_mem
+    ((Comodule.toSubmodule_grassmannianOrbitPoint_le_iff _ _ _).1 le_rfl _ (hW t ht))
+
+end RestrictScalars
 
 end TauCeti.Algebra.WeilRestriction

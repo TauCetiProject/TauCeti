@@ -34,6 +34,9 @@ letters in different factors, which is the form in which they are applied to con
 * `Monoid.PushoutI.exists_reduced_toList_eq`: a reduced list of letters is a reduced word.
 * `Monoid.PushoutI.list_prod_notMem_range_base`: the product of a nonempty reduced list of letters
   is not in the amalgamated subgroup.
+* `Monoid.PushoutI.lift_injective_of_list_prod_notMem_range`: a homomorphism from the amalgamated
+  product to a group is injective if it is injective on the amalgamated subgroup and sends no
+  nonempty reduced list of letters into the image of that subgroup.
 * `Monoid.PushoutI.map_fst_eq_of_base_mul_list_prod_eq`: two reduced lists of letters whose
   products agree up to the amalgamated subgroup visit the same sequence of factors.
 * `Monoid.PushoutI.length_le_one_of_list_prod_mem_range`: a reduced list of letters whose product
@@ -141,6 +144,27 @@ theorem list_prod_notMem_range_base (hφ : ∀ i, Injective (φ i)) {L : List (�
     (L.map fun l => of l.1 l.2).prod ∉ (base φ).range := by
   obtain ⟨w, rfl, hw, hprod⟩ := exists_reduced_toList_eq hc hred
   exact fun h => hL (congrArg Word.toList (Reduced.eq_empty_of_mem_range hφ hw (hprod ▸ h)))
+
+/-- **A criterion for an amalgamated product.** Let homomorphisms `f i : G i →* K` agree on the
+amalgamated subgroup `H`, on which they restrict to an injective homomorphism `k`. If no nonempty
+list of letters, consecutive ones from different factors and none of them in the amalgamated
+subgroup, has its product in `K` in the image of `H`, then the induced homomorphism from the
+amalgamated product to `K` is injective. -/
+theorem lift_injective_of_list_prod_notMem_range {K : Type*} [Group K] {f : ∀ i, G i →* K}
+    {k : H →* K} (hf : ∀ i, (f i).comp (φ i) = k) (hk : Function.Injective k)
+    (h : ∀ L : List (Σ i, G i), L ≠ [] → L.IsChain (fun l l' => l.1 ≠ l'.1) →
+      (∀ l ∈ L, l.2 ∉ (φ l.1).range) → (L.map fun l => f l.1 l.2).prod ∉ k.range) :
+    Function.Injective (lift f k hf) := by
+  refine (injective_iff_map_eq_one _).2 fun x hx => ?_
+  obtain ⟨g, w, hw, rfl⟩ := exists_eq_base_mul_ofCoprodI_prod x
+  have hprod : lift f k hf (ofCoprodI w.prod) = (w.toList.map fun l => f l.1 l.2).prod := by
+    simp [CoprodI.Word.prod, map_list_prod, Function.comp_def]
+  rw [map_mul, lift_base, hprod] at hx
+  have hL : w.toList = [] := by
+    by_contra hL
+    exact h _ hL w.chain_ne hw ⟨g⁻¹, by rw [map_inv, eq_inv_of_mul_eq_one_right hx]⟩
+  rw [hL, List.map_nil, List.prod_nil, mul_one] at hx
+  simp [CoprodI.Word.prod, hL, hk (hx.trans (map_one k).symm)]
 
 /-- In an amalgamated product of groups, two lists of letters, each with consecutive letters from
 different factors and no letter in the amalgamated subgroup, whose products agree up to elements

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Tensor.External
+import TauCeti.RepresentationTheory.Character.Basic
 import all TauCeti.RepresentationTheory.LinHom.Basic
 
 /-!
@@ -13,7 +14,8 @@ import all TauCeti.RepresentationTheory.LinHom.Basic
 
 `Representation.externalLinHom ρ σ` is the representation of `G × H` on `Hom(V, W)`
 in which the first group acts on the domain and the second on the codomain:
-`(g, h) • f = σ(h) ∘ f ∘ ρ(g⁻¹)`.
+`(g, h) • f = σ(h) ∘ f ∘ ρ(g⁻¹)`. For free modules of arbitrary rank over a commutative
+ring its character is `χ_ρ(g⁻¹) χ_σ(h)` (`Representation.char_externalLinHom`).
 
 For a finite projective domain, `Representation.externalDualTensorHom` identifies this
 representation with `ρ.dual.externalTensor σ`. Its inverse has the usual basis expansion,
@@ -147,19 +149,19 @@ theorem externalLinHom_map_dualTensorHom {ρ' : Representation k G V'}
 
 end Semiring
 
-section Field
+section CommRing
 
-variable {k G H V W : Type*} [Field k] [Group G] [Group H]
-  [AddCommGroup V] [Module k V] [FiniteDimensional k V]
-  [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+variable {k G H V W : Type*} [CommRing k] [Group G] [Group H]
+  [AddCommGroup V] [Module k V] [Module.Free k V]
+  [AddCommGroup W] [Module k W] [Module.Free k W]
 
-/-- The external Hom character in domain-first order is `χ_ρ(g⁻¹) χ_σ(h)`. -/
+/-- The external Hom character in domain-first order is `χ_ρ(g⁻¹) χ_σ(h)` in any rank. -/
 @[simp]
 theorem char_externalLinHom (ρ : Representation k G V) (σ : Representation k H W)
     (p : G × H) :
     (externalLinHom ρ σ).character p = ρ.character p.1⁻¹ * σ.character p.2 :=
-  char_linHom (ρ.comp (MonoidHom.fst G H)) (σ.comp (MonoidHom.snd G H)) p
+  character_linHom (ρ.comp (MonoidHom.fst G H)) (σ.comp (MonoidHom.snd G H)) p
 
-end Field
+end CommRing
 
 end Representation

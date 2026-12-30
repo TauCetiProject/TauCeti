@@ -21,6 +21,12 @@ the contraction of a top-degree form with a vector, the alternating-map form of 
 In any degree, `AlternatingMap.alternatizeUncurryFin_curryLeft_comp` identifies the alternation
 of contractions `v ↦ ι_{A v} ω` with the derivation `A.alternatingDerivation ω`. This identity
 holds over any commutative ring.
+
+Removing two arguments of an alternating map in all possible ways, with signs, and evaluating a
+symmetric bilinear map at them gives zero
+(`AlternatingMap.sum_neg_one_pow_smul_sum_removeNth_eq_zero_of_symmetric`). This is the evaluated
+form, with signs in the ring, of
+`AlternatingMap.alternatizeUncurryFin_alternatizeUncurryFinLM_comp_of_symmetric`.
 -/
 
 public section
@@ -52,5 +58,15 @@ theorem alternatizeUncurryFin_curryLeft_comp (ω : M [⋀^Fin (n + 1)]→ₗ[R] 
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [LinearMap.comp_apply, curryLeft_apply_apply, ← Fin.insertNth_removeNth,
     map_insertNth]
+
+/-- Let `f` be a symmetric bilinear map with values in alternating maps. Removing two entries of `v`
+in all possible ways, with signs, and evaluating `f` at the removed entries and then at the
+remaining ones gives zero, since the two orders of removal cancel. -/
+theorem sum_neg_one_pow_smul_sum_removeNth_eq_zero_of_symmetric
+    {f : M →ₗ[R] M →ₗ[R] M [⋀^Fin n]→ₗ[R] N} (hf : ∀ x y, f x y = f y x) (v : Fin (n + 2) → M) :
+    ∑ i : Fin (n + 2), (-1 : R) ^ (i : ℕ) • ∑ j : Fin (n + 1), (-1 : R) ^ (j : ℕ) •
+      f (v i) (i.removeNth v j) (j.removeNth (i.removeNth v)) = 0 := by
+  simpa [alternatizeUncurryFin_apply, ← Int.cast_smul_eq_zsmul R] using
+    congr($(alternatizeUncurryFin_alternatizeUncurryFinLM_comp_of_symmetric hf) v)
 
 end AlternatingMap
