@@ -30,6 +30,8 @@ the section attached to an integral point `n` multiplies points by `n`.
 
 * `ChevalleyDatum.schemePointsMulEquiv_specMap_comp`: the identification of scheme-valued points
   with matrices commutes with change of the value ring.
+* `ChevalleyDatum.schemePointsMulEquiv_comp_groupSchemeι`: composing with the closed immersion of
+  the group scheme into `GLₙ` is the inclusion of the matrix points into `GLₙ(A)`.
 * `ChevalleyDatum.schemePointsMulEquiv_comp_leftTranslation`: translation by an integral point is
   multiplication on points.
 -/
@@ -99,6 +101,22 @@ theorem schemePointsMulEquiv_symm_apply_left (A : Type) [CommRing A] (g : D.poin
   rw [schemePointsMulEquiv, MulEquiv.symm_trans_apply, MulEquiv.symm_symm,
     groupSchemePointMulEquiv_apply_left, evalRingHom_eq_mulEquiv_symm]
 
+/-- **The matrix of a scheme-valued point is the matrix of its inclusion into `GLₙ`**: composing
+with the closed immersion of the group scheme into `GLₙ` is the inclusion of `D.points A` into
+`GLₙ(A)`. -/
+@[simp]
+theorem schemePointsMulEquiv_comp_groupSchemeι (A : Type) [CommRing A]
+    (p : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of ℤ)) ⟶ D.groupScheme.X) :
+    GeneralLinear.schemePointsMulEquiv D.dim A (p ≫ D.groupSchemeι.hom.hom) =
+      (D.schemePointsMulEquiv A p : Matrix.GeneralLinearGroup (Fin D.dim) A) := by
+  obtain ⟨q, rfl⟩ := (D.groupSchemePointMulEquiv A).surjective p
+  rw [schemePointsMulEquiv, MulEquiv.trans_apply, MulEquiv.symm_apply_apply,
+    GeneralLinear.IntegralPointsPresentation.coe_mulEquiv_apply, CommHopfAlgCat.quotientPointsHom,
+    groupSchemeι_def, groupSchemePointMulEquiv]
+  -- The group scheme and the coordinate algebra of `D` abbreviate those of its toral closure.
+  exact schemePointsMulEquiv_mapMulEquivOfPresentation_comp_kostantToralGroupSchemeι
+    _ _ _ _ _ _ _ _ A q
+
 /-- The comparison commutes with change of the value ring. -/
 theorem schemePointsMulEquiv_specMap_comp {A B : Type} [CommRing A] [CommRing B] (f : A →ₐ[ℤ] B)
     (p : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of ℤ)) ⟶ D.groupScheme.X) :
@@ -155,6 +173,12 @@ theorem integralSection_mul (m n : D.points ℤ) :
 @[simp]
 theorem integralSection_one : D.integralSection 1 = 1 := by
   simp only [integralSection, map_one]
+
+/-- The section given by the inverse of an integral point is the inverse of the section. -/
+@[simp]
+theorem integralSection_inv (n : D.points ℤ) :
+    D.integralSection n⁻¹ = (D.integralSection n)⁻¹ := by
+  simp only [integralSection, map_inv]
 
 /-- **Left translation of the group scheme by an integral point `n` is multiplication by `n` on
 points** with values in every commutative ring. -/
