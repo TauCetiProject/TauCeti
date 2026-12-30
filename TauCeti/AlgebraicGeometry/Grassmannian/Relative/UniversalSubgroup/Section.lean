@@ -19,7 +19,8 @@ a natural number, let `L` be the closed subscheme of Hopf ideals of the relative
 universal family over it (`CategoryTheory.Over.grassmannianHopfIdealLocusFamilyToGrp`). This file
 shows that every closed subgroup scheme `V(I)` of `G` which is finite locally free of constant rank
 `k` over `X` is the inverse image of `Z` along `G ⟶ G ×_X L` for exactly one section `s : X ⟶ L`
-of `L ⟶ X` (`CategoryTheory.Over.existsUnique_comap_grassmannianHopfIdealLocusFamilyToGrp_eq`).
+of `L ⟶ X`
+(`CategoryTheory.Over.existsUnique_comap_ker_grassmannianHopfIdealLocusFamilyToGrp_left_eq`).
 This is the classification of such subgroup schemes by the points of `L` with values in the base
 `X` itself; for a general `X`-scheme `T` the injectivity half is
 `CategoryTheory.Over.grassmannianHopfIdealLocus_hom_ext`.
@@ -44,9 +45,9 @@ the inverse image of `Z` along it is `I`.
 * `CategoryTheory.Over.existsUnique_grassmannianHopfIdealLocus_section`: the classifying section of
   restriction of functions to a closed subgroup scheme factors uniquely through the Hopf-ideal
   locus.
-* `CategoryTheory.Over.existsUnique_comap_grassmannianHopfIdealLocusFamilyToGrp_eq`: a closed
-  subgroup scheme of `G`, finite locally free of constant rank `k` over `X`, is the inverse image of
-  the universal family along exactly one section of the Hopf-ideal locus.
+* `CategoryTheory.Over.existsUnique_comap_ker_grassmannianHopfIdealLocusFamilyToGrp_left_eq`:
+  a closed subgroup scheme of `G`, finite locally free of constant rank `k` over `X`, is the inverse
+  image of the universal family along exactly one section of the Hopf-ideal locus.
 
 ## References
 
@@ -91,7 +92,7 @@ be the closed subscheme of Hopf ideals of `G(k, π_* 𝒪_G)` and `Z ⊆ G ×_X 
 over it. A closed subgroup scheme `V(I)` of `G` which is finite locally free of constant rank `k`
 over `X` is the inverse image of `Z` along `G ⟶ G ×_X L` for exactly one section `s` of
 `L ⟶ X`. -/
-theorem existsUnique_comap_grassmannianHopfIdealLocusFamilyToGrp_eq [GrpObj G]
+theorem existsUnique_comap_ker_grassmannianHopfIdealLocusFamilyToGrp_left_eq [GrpObj G]
     (hI : ∃ _ : GrpObj (Over.mk (I.subschemeι ≫ G.hom)),
       IsMonHom (Over.homMk I.subschemeι : Over.mk (I.subschemeι ≫ G.hom) ⟶ G))
     (hk : ∀ x, (I.subschemeι ≫ G.hom).finrank x = k) :

@@ -23,8 +23,9 @@ over the base; over an affine base this classification is
 the locus is determined by the subgroup scheme it classifies
 (`CategoryTheory.Over.grassmannianHopfIdealLocus_hom_ext`), and every such subgroup scheme of `G`
 itself is classified by exactly one section of the locus
-(`CategoryTheory.Over.existsUnique_comap_grassmannianHopfIdealLocusFamilyToGrp_eq`); that every such
-subgroup scheme of a base change `G ×_X T` is classified by a morphism `T ⟶ L` is not yet proved.
+(`CategoryTheory.Over.existsUnique_comap_ker_grassmannianHopfIdealLocusFamilyToGrp_left_eq`);
+that every such subgroup scheme of a base change `G ×_X T` is classified by a morphism `T ⟶ L` is
+not yet proved.
 
 Over an affine open `U` of `X`, the sections of `π_* 𝒪_G` are the coordinate Hopf algebra
 `Γ(G ×_X Spec Γ(X, U), ⊤)` of the base change of `G` to `U`
