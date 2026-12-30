@@ -503,7 +503,7 @@ theorem canonicalLift_add_transpose2 (hX : ContDiff ℝ 1 X) (s t : ℝ) :
 
 /-- A derivative bound on the interval between the endpoints gives a quadratic bound on
 the canonical lift, in either orientation. -/
-theorem norm_canonicalLift_le (hX : Differentiable ℝ X) {s t M : ℝ}
+theorem norm_canonicalLift_le {s t M : ℝ} (hX : ∀ r ∈ uIcc s t, DifferentiableAt ℝ X r)
     (hM : ∀ r ∈ uIcc s t, ‖deriv X r‖ ≤ M) :
     ‖canonicalLift X s t‖ ≤ (M * |t - s|) ^ 2 := by
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM s left_mem_uIcc)
@@ -513,7 +513,7 @@ theorem norm_canonicalLift_le (hX : Differentiable ℝ X) {s t M : ℝ}
   rw [norm_outer]
   refine mul_le_mul ?_ (hM r hr') (norm_nonneg _) (mul_nonneg hM0 (abs_nonneg _))
   exact ((convex_uIcc s t).norm_image_sub_le_of_norm_deriv_le
-    (fun x _ ↦ hX x) hM left_mem_uIcc hr').trans
+    hX hM left_mem_uIcc hr').trans
       (mul_le_mul_of_nonneg_left (abs_sub_left_of_mem_uIcc hr') hM0)
 
 /-- **Canonical lifts.** The canonical lift of a `C¹` path is a weakly geometric `α`-Hölder rough
@@ -540,7 +540,7 @@ theorem isHolderRoughPath_canonicalLift {α T : ℝ} (hα1 : α ≤ 1) (hX : Con
         · exact hM0 s hs
         · exact hpow s hs t ht 1 α hα1 one_pos
       _ = _ := by ring
-  · have hint := norm_canonicalLift_le (hX.differentiable one_ne_zero)
+  · have hint := norm_canonicalLift_le (fun r _ ↦ hX.differentiable one_ne_zero r)
       fun r hr ↦ hM r (uIcc_subset_Icc hs ht hr)
     calc ‖canonicalLift X s t‖ ≤ M * M * |t - s| ^ (2 : ℝ) := by
           rw [Real.rpow_two, ← sq M, ← mul_pow]

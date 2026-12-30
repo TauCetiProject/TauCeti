@@ -66,7 +66,7 @@ private theorem tendsto_dyadicSum_contract2_canonicalLift (hX : ContDiff ℝ 1 X
     have hk := Finset.mem_range.1 hk
     have hu := dyadicNode_mem_Icc hst hk.le
     have hv := dyadicNode_mem_Icc hst (Nat.succ_le_of_lt hk)
-    have hXX := norm_canonicalLift_le (hX.differentiable one_ne_zero)
+    have hXX := norm_canonicalLift_le (fun r _ ↦ hX.differentiable one_ne_zero r)
       fun r hr ↦ hM r (uIcc_subset_Icc hu hv hr)
     rw [abs_of_nonneg (sub_nonneg.2 (monotone_dyadicNode hst n k.le_succ)),
       dyadicNode_succ, add_sub_cancel_left, ← dyadicNode_succ] at hXX

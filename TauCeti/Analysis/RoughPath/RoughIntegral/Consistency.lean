@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.RoughPath.RoughIntegral.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import TauCeti.Analysis.RoughPath.RoughIntegral.ContinuousIntegrand
 import TauCeti.Analysis.RoughPath.YoungIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Topology.MetricSpace.Holder
@@ -23,7 +24,9 @@ the area correction `∫_s^t contract2 (Y' r) A dr`. The identity holds for ever
 of `A` matters only for the perturbed lift to be weakly geometric, which is not used here.
 
 We first lower the control exponent to `β = min α 1`. Since `X` is Lipschitz on `[0, T]`,
-both `Y` and `Y'` are `β`-Hölder there. The proof uses the uniqueness half of the sewing lemma,
+both `Y` and `Y'` are `β`-Hölder there. For the canonical lift we apply
+`TauCeti.roughIntegral_canonicalLift_of_continuousOn`. For the area correction we use the
+uniqueness half of the sewing lemma,
 `TauCeti.eq_sewing`. The right-hand side is additive and differs from the compensated increment
 `Y u (X v - X u) + contract2 (Y' u) (canonicalLift X u v + (v - u) A)` by
 `O((v - u) ^ (1 + β))`. Indeed,
@@ -185,6 +188,15 @@ theorem roughIntegral_canonicalLift {α T : ℝ} (hα : 0 < α) {X : ℝ → Vec
     {Y : ℝ → Vec d →L[ℝ] W} {Y' : ℝ → Vec d →L[ℝ] Vec d →L[ℝ] W}
     (hY : IsControlled α T X Y Y') {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) (ht : t ≤ T) :
     roughIntegral X (canonicalLift X) Y Y' s t = ∫ r in s..t, Y r (deriv X r) := by
-  simpa using roughIntegral_canonicalLift_add_smul hα hX hY 0 hs hst ht
+  have hβ : 0 < min α 1 := lt_min hα one_pos
+  have hYβ := hY.of_exponent_le (min_le_left α 1)
+  have hXβ := (isHolderRoughPath_canonicalLift (T := T) (min_le_right α 1) hX).1.holder
+  obtain ⟨C, hC⟩ := hYβ.exists_norm_sub_le hβ.le hXβ
+  obtain ⟨D, hD⟩ := hY.deriv_holder
+  have hsub := Icc_subset_Icc hs ht
+  exact roughIntegral_canonicalLift_of_continuousOn hX hst
+    ((continuousOn_of_norm_sub_le_mul_rpow hβ hC).mono hsub)
+    (isCompact_Icc.exists_bound_of_continuousOn
+      ((continuousOn_of_norm_sub_le_mul_rpow hα hD).mono hsub))
 
 end TauCeti

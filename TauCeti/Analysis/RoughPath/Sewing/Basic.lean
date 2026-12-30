@@ -119,6 +119,12 @@ theorem sewing_def [TopologicalSpace E] (Ξ : ℝ → ℝ → E) (s t : ℝ) :
     sewing Ξ s t = limUnder atTop (dyadicSum Ξ s t) := by
   rw [sewing]
 
+/-- A germ vanishing at `(s, s)` sews to zero over the degenerate interval `[s, s]`. -/
+theorem sewing_self [TopologicalSpace E] [T2Space E] {Ξ : ℝ → ℝ → E} {s : ℝ}
+    (h : Ξ s s = 0) : sewing Ξ s s = 0 := by
+  rw [sewing_def]
+  exact (tendsto_const_nhds.congr fun n ↦ by simp [dyadicSum_def, h]).limUnder_eq
+
 /-- Sewing preserves addition of germs when both sequences of dyadic sums converge at `s, t`. -/
 theorem sewing_add [TopologicalSpace E] [T2Space E] [ContinuousAdd E]
     {Ξ Ψ : ℝ → ℝ → E} {s t : ℝ}

@@ -39,8 +39,6 @@ compensated increments, and the uniqueness half of the sewing lemma applies.
 * `TauCeti.IsRDESolution α T f X XX ξ Y`: `Y` solves `dY = f(Y) d(X, XX)`, `Y 0 = ξ`, on `[0, T]`.
 * `TauCeti.IsRDESolution.isControlled`, `TauCeti.IsRDESolution.eq_add_roughIntegral`: the two
   properties that define a solution.
-* `TauCeti.roughIntegral_self`, `TauCeti.roughIntegral_const_zero`: the rough integral over
-  `[s, s]`, and of a constant integrand.
 * `TauCeti.IsRDESolution.apply_zero`: a solution has the prescribed value at `0`.
 * `TauCeti.isRDESolution_const_iff`: for a constant field `f₀` the solution is
   `ξ + f₀ (X t - X 0)`, whatever the second level of the driver.
@@ -116,25 +114,6 @@ theorem eq_add_roughIntegral (hY : IsRDESolution α T f X XX ξ Y) {t : ℝ} (ht
   (isRDESolution_iff.1 hY).2 t ht
 
 end IsRDESolution
-
-/-- The rough integral over a trivial interval `[s, s]` is `0` if the second level vanishes at
-`(s, s)`, as it does for a rough path. -/
-theorem roughIntegral_self {Z : ℝ → Vec d →L[ℝ] W} {Z' : ℝ → Vec d →L[ℝ] Vec d →L[ℝ] W} {s : ℝ}
-    (hXX : XX s s = 0) : roughIntegral X XX Z Z' s s = 0 := by
-  rw [roughIntegral_def, sewing_def]
-  exact (tendsto_const_nhds.congr fun n ↦ by
-    simp [dyadicSum_def, roughIncrement_def, hXX]).limUnder_eq
-
-/-- The rough integral of a constant integrand `f₀` with Gubinelli derivative `0` is
-`f₀ (X t - X s)`, whatever the second level. -/
-theorem roughIntegral_const_zero (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d) (f₀ : Vec d →L[ℝ] W)
-    (s t : ℝ) : roughIntegral X XX (fun _ ↦ f₀) 0 s t = f₀ (X t - X s) := by
-  rw [roughIntegral_def, sewing_def]
-  refine (tendsto_const_nhds.congr fun n ↦ ?_).limUnder_eq
-  simp only [dyadicSum_eq_sum_dyadicNode, roughIncrement_def, Pi.zero_apply, contract2_zero_left,
-    add_zero, map_sub]
-  rw [Finset.sum_range_sub fun k ↦ f₀ (X (dyadicNode s t n k)), dyadicNode_zero,
-    dyadicNode_two_pow]
 
 /-- For a constant field `f₀`, the solution of the rough differential equation is
 `Y t = ξ + f₀ (X t - X 0)`: constant fields do not see the second level of the driver. -/
