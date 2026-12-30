@@ -13,6 +13,7 @@ public import TauCeti.Analysis.InverseProblems.Tikhonov.Basic
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
+import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 
 /-!
 # Bregman distances and the Bregman error estimate of variational regularization
@@ -34,11 +35,15 @@ provided by `TauCeti.Analysis.InnerProductSpace.Adjoint.Functional`.
   `D + ‖K u_α - fᵟ‖² / (2α) ≤ δ² / (2α) + α ‖v‖² / 2`, and `D ≤ ‖v‖ δ` at `α = δ / ‖v‖`.
 * `TauCeti.adjointFunctional_mem_subdifferential_half_sq_norm_iff`: for `J = ½ ‖·‖²`,
   the source condition reads `u = K* v` with the Hilbert adjoint.
-* `TauCeti.isMinOn_half_sq_norm_iff_eq_tikhonov`: for `J = ½ ‖·‖²` the minimizer `u_α` is the
-  Tikhonov solution `R_α fᵟ`.
-* `TauCeti.norm_tikhonov_sub_sq_add_le`, `TauCeti.norm_tikhonov_sub_le_sqrt`: for `J = ½ ‖·‖²`
-  the symmetric Bregman distance is `‖R_α fᵟ - u†‖²`, so the error estimate bounds the Tikhonov
-  error, by `√(‖v‖ δ)` at `α = δ / ‖v‖` when `u† = K* v`.
+* `ContinuousLinearMap.isMinOn_half_sq_norm_sub_add_mul_half_sq_norm_iff`: for `J = ½ ‖·‖²` the
+  minimizer `u_α` is the Tikhonov solution `R_α fᵟ`.
+* `ContinuousLinearMap.norm_tikhonov_sub_sq_add_le`,
+  `ContinuousLinearMap.norm_tikhonov_sub_le_sqrt`: for `J = ½ ‖·‖²` the symmetric Bregman distance
+  is `‖R_α fᵟ - u†‖²`, so the error estimate bounds the Tikhonov error, by `√(‖v‖ δ)` at
+  `α = δ / ‖v‖` when `u† = K* v`.
+
+The results on Tikhonov regularization hold over `𝕜 = ℝ` or `ℂ`: the Bregman estimate is applied
+to the underlying real Hilbert spaces.
 
 ## References
 
@@ -163,6 +168,19 @@ theorem symmetricBregmanDist_adjointFunctional_add_le {α δ : ℝ} (hα : 0 < �
   have h2 : 0 ≤ ‖K uα - K ud + α • v‖ ^ 2 / (2 * α) := by positivity
   linarith
 
+/-- At `α = δ / c` the two terms of the bound `δ² / (2α) + α c² / 2` are both `c δ / 2`, so the
+bound is `c δ`. -/
+private theorem le_mul_of_add_sq_div_le {D r c α δ : ℝ} (hα : 0 < α) (hαδ : α = δ / c)
+    (h : D + r ^ 2 / (2 * α) ≤ δ ^ 2 / (2 * α) + α / 2 * c ^ 2) : D ≤ c * δ := by
+  have hc : c ≠ 0 := fun h0 ↦ hα.ne' (by rw [hαδ, h0, div_zero])
+  have h1 : δ ^ 2 / (2 * α) + α / 2 * c ^ 2 = c * δ := by
+    have hδ : δ = α * c := by rw [hαδ, div_mul_cancel₀ _ hc]
+    rw [hδ]
+    field_simp
+    ring
+  have h2 : 0 ≤ r ^ 2 / (2 * α) := by positivity
+  linarith
+
 /-- **Error estimate in the symmetric Bregman distance.** Let `u_α` minimize
 `½ ‖K u - fᵟ‖² + α J u` with `J` convex and `α > 0`, let `‖fᵟ - K u†‖ ≤ δ`, and let the source
 condition `K* v ∈ ∂J(u†)` hold. Then the symmetric Bregman distance `D` between `K* v` at `u†` and
@@ -184,15 +202,7 @@ theorem symmetricBregmanDist_add_le
     (mem_subdifferential_of_isMinOn K hJ hbot hα (ne_top_of_mem_subdifferential _ hsrc) hmin)
   have hle : D + ‖K uα - fδ‖ ^ 2 / (2 * α) ≤ δ ^ 2 / (2 * α) + α / 2 * ‖v‖ ^ 2 :=
     symmetricBregmanDist_adjointFunctional_add_le K hα hfδ
-  refine ⟨hD, hle, fun hαδ ↦ ?_⟩
-  have hv : ‖v‖ ≠ 0 := fun h ↦ hα.ne' (by rw [hαδ, h, div_zero])
-  have h1 : δ ^ 2 / (2 * α) + α / 2 * ‖v‖ ^ 2 = ‖v‖ * δ := by
-    have hδ : δ = α * ‖v‖ := by rw [hαδ, div_mul_cancel₀ _ hv]
-    rw [hδ]
-    field_simp
-    ring
-  have h2 : 0 ≤ ‖K uα - fδ‖ ^ 2 / (2 * α) := by positivity
-  linarith
+  exact ⟨hD, hle, fun hαδ ↦ le_mul_of_add_sq_div_le hα hαδ hle⟩
 
 end Adjoint
 
@@ -210,11 +220,23 @@ theorem adjointFunctional_mem_subdifferential_half_sq_norm_iff (L : H →L[ℝ] 
   rw [adjointFunctional_eq_innerSL_adjoint, mem_subdifferential_half_sq_norm_iff, innerSL_inj,
     eq_comm]
 
+end Quadratic
+
+end TauCeti
+
+namespace ContinuousLinearMap
+
+open TauCeti
+
+variable {𝕜 H V : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
+  [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [CompleteSpace V]
+
 /-- **Quadratic variational regularization is Tikhonov regularization.** For `α > 0`, `u_α`
 minimizes `½ ‖K u - fᵟ‖² + α (½ ‖u‖²)` exactly when `u_α = R_α fᵟ` is the Tikhonov solution
 with parameter `α`. -/
-theorem isMinOn_half_sq_norm_iff_eq_tikhonov (L : H →L[ℝ] V) {α : ℝ} (hα : 0 < α) (fδ : V)
-    (uα : H) :
+theorem isMinOn_half_sq_norm_sub_add_mul_half_sq_norm_iff (L : H →L[𝕜] V) {α : ℝ} (hα : 0 < α)
+    (fδ : V) (uα : H) :
     IsMinOn (fun u ↦ ((‖L u - fδ‖ ^ 2 / 2 : ℝ) : EReal) + (α : EReal) * ((‖u‖ ^ 2 / 2 : ℝ) : EReal))
       Set.univ uα ↔ uα = tikhonov L α fδ := by
   have hlt := (tikhonov_spec L hα fδ).2.2.2
@@ -234,36 +256,33 @@ theorem isMinOn_half_sq_norm_iff_eq_tikhonov (L : H →L[ℝ] V) {α : ℝ} (hα
 and `‖fᵟ - K u†‖ ≤ δ`. The Tikhonov solution `u_α = R_α fᵟ` satisfies
 `‖u_α - u†‖² + ‖K u_α - fᵟ‖² / (2α) ≤ δ² / (2α) + α ‖v‖² / 2`: the Bregman error estimate for
 `J = ½ ‖·‖²`, whose symmetric Bregman distance is the squared distance. -/
-theorem norm_tikhonov_sub_sq_add_le (L : H →L[ℝ] V) {α δ : ℝ} (hα : 0 < α) {fδ v : V} {ud : H}
+theorem norm_tikhonov_sub_sq_add_le (L : H →L[𝕜] V) {α δ : ℝ} (hα : 0 < α) {fδ v : V} {ud : H}
     (hud : adjoint L v = ud) (hδ : ‖fδ - L ud‖ ≤ δ) :
     ‖tikhonov L α fδ - ud‖ ^ 2 + ‖L (tikhonov L α fδ) - fδ‖ ^ 2 / (2 * α) ≤
       δ ^ 2 / (2 * α) + α / 2 * ‖v‖ ^ 2 := by
+  let _ : InnerProductSpace ℝ H := InnerProductSpace.rclikeToReal 𝕜 H
+  let _ : InnerProductSpace ℝ V := InnerProductSpace.rclikeToReal 𝕜 V
+  have hadj (y : V) : adjoint (L.restrictScalars ℝ) y = adjoint L y := by
+    rw [adjoint_restrictScalars, coe_restrictScalars']
   -- The normal equation `α u_α + K* K u_α = K* fᵟ` makes `K* (fᵟ - K u_α) / α = ⟪u_α, ·⟫`.
   have hnormal := (tikhonov_spec L hα fδ).2.1
-  have hp : adjointFunctional L (α⁻¹ • (fδ - L (tikhonov L α fδ))) =
+  have hp : adjointFunctional (L.restrictScalars ℝ) (α⁻¹ • (fδ - L (tikhonov L α fδ))) =
       innerSL ℝ (tikhonov L α fδ) := by
-    rw [adjointFunctional_eq_innerSL_adjoint, map_smul, map_sub, ← hnormal, add_sub_cancel_right,
-      RCLike.ofReal_real_eq_id, id, inv_smul_smul₀ hα.ne']
-  have h := symmetricBregmanDist_adjointFunctional_add_le L hα (v := v)
+    rw [adjointFunctional_eq_innerSL_adjoint, map_smul, hadj, map_sub, ← hnormal,
+      add_sub_cancel_right, ← RCLike.real_smul_eq_coe_smul, inv_smul_smul₀ hα.ne']
+  have h := symmetricBregmanDist_adjointFunctional_add_le (L.restrictScalars ℝ) hα (v := v)
     (uα := tikhonov L α fδ) hδ
-  rwa [hp, adjointFunctional_eq_innerSL_adjoint, hud, symmetricBregmanDist_innerSL,
-    norm_sub_rev] at h
+  rwa [coe_restrictScalars', hp, adjointFunctional_eq_innerSL_adjoint, hadj, hud,
+    symmetricBregmanDist_innerSL, norm_sub_rev] at h
 
 /-- **The rate `√(‖v‖ δ)` of Tikhonov regularization in the range of `K*`.** Let `u† = K* v` with
 `v ≠ 0`, and `‖fᵟ - K u†‖ ≤ δ` with `δ > 0`. The parameter `α = δ / ‖v‖` gives
 `‖R_α fᵟ - u†‖ ≤ √(‖v‖ δ)`. -/
-theorem norm_tikhonov_sub_le_sqrt (L : H →L[ℝ] V) {δ : ℝ} (hδ0 : 0 < δ) {fδ v : V} {ud : H}
+theorem norm_tikhonov_sub_le_sqrt (L : H →L[𝕜] V) {δ : ℝ} (hδ0 : 0 < δ) {fδ v : V} {ud : H}
     (hv : v ≠ 0) (hud : adjoint L v = ud) (hδ : ‖fδ - L ud‖ ≤ δ) :
     ‖tikhonov L (δ / ‖v‖) fδ - ud‖ ≤ √(‖v‖ * δ) := by
-  have hv' : 0 < ‖v‖ := norm_pos_iff.2 hv
-  have h := norm_tikhonov_sub_sq_add_le L (div_pos hδ0 hv') hud hδ
-  -- At `α = δ / ‖v‖` the two terms of the bound are both `‖v‖ δ / 2`.
-  have hrhs : δ ^ 2 / (2 * (δ / ‖v‖)) + δ / ‖v‖ / 2 * ‖v‖ ^ 2 = ‖v‖ * δ := by
-    field_simp
-    ring
-  have hres : 0 ≤ ‖L (tikhonov L (δ / ‖v‖) fδ) - fδ‖ ^ 2 / (2 * (δ / ‖v‖)) := by positivity
-  exact Real.le_sqrt_of_sq_le (by linarith)
+  have hα : 0 < δ / ‖v‖ := div_pos hδ0 (norm_pos_iff.2 hv)
+  exact Real.le_sqrt_of_sq_le
+    (le_mul_of_add_sq_div_le hα rfl (L.norm_tikhonov_sub_sq_add_le hα hud hδ))
 
-end Quadratic
-
-end TauCeti
+end ContinuousLinearMap

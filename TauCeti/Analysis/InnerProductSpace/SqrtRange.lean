@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 import TauCeti.Analysis.InnerProductSpace.DouglasFactorization
+import TauCeti.Analysis.InnerProductSpace.Gram.Factor
 import TauCeti.Analysis.Real.Inequalities
 
 /-!
@@ -146,10 +147,9 @@ theorem sqrtRange_adjoint_comp_self {F : Type*} [NormedAddCommGroup F] [InnerPro
     [CompleteSpace F] (K : E →L[𝕜] F) : (adjoint K ∘L K).sqrtRange = (adjoint K).range := by
   -- `‖((K† K)^{1/2})† x‖ = ‖(K†)† x‖ = ‖K x‖`, so Douglas's lemma gives both inclusions.
   have hnorm (x : E) : ‖adjoint (cfc Real.sqrt (adjoint K ∘L K)) x‖ = ‖adjoint (adjoint K) x‖ := by
-    rw [IsSelfAdjoint.cfc.adjoint_eq, adjoint_adjoint,
-      ← pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero,
-      K.isPositive_adjoint_comp_self.sq_norm_cfc_sqrt_apply, comp_apply, adjoint_inner_left,
-      inner_self_eq_norm_sq]
+    rw [IsSelfAdjoint.cfc.adjoint_eq, adjoint_adjoint]
+    exact adjoint_comp_self_eq_adjoint_comp_self_iff.1
+      K.isPositive_adjoint_comp_self.adjoint_comp_cfc_sqrt x
   rw [sqrtRange_def]
   exact le_antisymm (range_le_range_iff_exists_norm_adjoint_le.2 ⟨1, fun x ↦ (hnorm x).trans_le
     (one_mul _).ge⟩) (range_le_range_iff_exists_norm_adjoint_le.2 ⟨1, fun x ↦ (hnorm x).ge.trans
