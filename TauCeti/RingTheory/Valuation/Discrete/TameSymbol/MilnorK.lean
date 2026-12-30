@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MilnorK.Grading
 public import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.SymbolGroup
+import Mathlib.RingTheory.DedekindDomain.AdicValuation.Ramification
 
 /-!
 # The tame symbol of a discrete valuation ring on Milnor K-theory
@@ -186,12 +187,32 @@ theorem isOfFinAddOrder_tameHom_degreeMap_iff {R' K' : Type*} [CommRing R'] [IsD
     [IsLocalHom φ] (τ : K →+* K') (h : ∀ a, τ (algebraMap R K a) = algebraMap R' K' (φ a))
     {x : degree K 2} :
     IsOfFinAddOrder (tameHom R' K' (degreeMap τ 2 x)) ↔ IsOfFinAddOrder (tameHom R K x) := by
-  obtain ⟨e, he0, he⟩ := exists_ord_map_eq_mul φ τ h
+  -- Mathlib compares the two valuations along a tower of algebras; the exponent is the ramification
+  -- index.
+  let := φ.toAlgebra
+  let := τ.toAlgebra
+  let := (τ.comp (algebraMap R K)).toAlgebra
+  have : IsLocalHom (algebraMap R R') := ‹IsLocalHom φ›
+  have : IsScalarTower R K K' := .of_algebraMap_eq' rfl
+  have : IsScalarTower R R' K' := .of_algebraMap_eq h
+  have : Module.IsTorsionFree R R' := Module.isTorsionFree_iff_algebraMap_injective.2 <|
+    .of_comp (f := algebraMap R' K') <| by
+      rw [← RingHom.coe_comp, ← IsScalarTower.algebraMap_eq R R' K']
+      exact τ.injective.comp (IsFractionRing.injective R K)
+  let p := _root_.IsDiscreteValuationRing.maximalIdeal R
+  let q := _root_.IsDiscreteValuationRing.maximalIdeal R'
+  have : q.asIdeal.LiesOver p.asIdeal :=
+    inferInstanceAs ((IsLocalRing.maximalIdeal R').LiesOver (IsLocalRing.maximalIdeal R))
+  have he (f : K) : (valuation K' q).ord (τ f) = (q.asIdeal.ramificationIdx R : ℤ) * (v).ord f := by
+    rw [Valuation.ord_def, ← RingHom.algebraMap_toAlgebra τ, ← valuation_liesOver K' p q,
+      WithZero.log_pow, nsmul_eq_mul, Valuation.ord_def, mul_neg]
+  have he0 : q.asIdeal.ramificationIdx R ≠ 0 :=
+    (Ideal.ramificationIdx_pos_of_isDedekindDomain' q.asIdeal p.ne_bot).ne'
   have hinj : Function.Injective (Units.map ((IsLocalRing.ResidueField.map φ :
       IsLocalRing.ResidueField R →+* IsLocalRing.ResidueField R') :
         IsLocalRing.ResidueField R →* IsLocalRing.ResidueField R')) :=
     Units.map_injective (RingHom.injective _)
-  rw [tameHom_degreeMap φ τ h he, natCast_zsmul, isOfFinAddOrder_nsmul, or_iff_left he0.ne',
+  rw [tameHom_degreeMap φ τ h he, natCast_zsmul, isOfFinAddOrder_nsmul, or_iff_left he0,
     MonoidHom.toAdditive_apply_apply, isOfFinAddOrder_ofMul_iff, hinj.isOfFinOrder_iff,
     ← isOfFinAddOrder_ofMul_iff, ofMul_toMul]
 

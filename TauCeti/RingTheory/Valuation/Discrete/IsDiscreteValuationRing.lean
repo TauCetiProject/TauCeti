@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
+public import Mathlib.RingTheory.Valuation.ValuativeRel.Basic
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 public import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 import TauCeti.Algebra.GroupWithZero.Range
-import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Valuation.Discrete.Basic
-import TauCeti.RingTheory.Valuation.Discrete.Normalize
 
 /-!
 # The valuation of a discrete valuation ring on its own elements
@@ -44,10 +43,8 @@ nontrivial cyclic group, as for a normalized `ℤᵐ⁰`-valuation.
   when `ϖ ∣ r`, and `v r = 1` exactly when `ϖ ∤ r`.
 * `TauCeti.IsDiscreteValuationRing.maximalIdeal_valuation_isEquiv_of_eq_integer`: the valuation of
   a discrete valuation ring that is the valuation ring of `v` is equivalent to `v`.
-* `TauCeti.IsDiscreteValuationRing.exists_ord_map_eq_mul`: a local homomorphism of discrete
-  valuation rings multiplies orders by a positive integer, the ramification index.
-* `Valuation.Integers.isEquiv_comap_valuation_maximalIdeal_of_isLocalHom`: a discrete valuation ring
-  dominating the valuation ring of a valuation of `K` restricts to the class of that valuation.
+* `TauCeti.isEquiv_comap_valuation_maximalIdeal_of_isLocalHom`: a discrete valuation ring
+  dominating the valuation ring of `K` restricts to the valuation class of `K`.
 * `Valuation.valuationSubring_isDiscreteValuationRing_of_surjective`: for a surjective valuation
   from a field into a linearly ordered commutative group with zero `Γ₀` with `Γ₀ˣ` nontrivial and
   cyclic, the valuation ring is a discrete valuation ring.
@@ -146,47 +143,32 @@ end Irreducible
 
 namespace TauCeti
 
-/-- Let `R` be the valuation ring of a valuation `w` of a field `K`. The valuation of a discrete
-valuation ring `S` with fraction field `M`, dominating `R`, restricts to the valuation class of `w`:
-an element of `K` is integral at `S` exactly when it lies in `R`. -/
-theorem _root_.Valuation.Integers.isEquiv_comap_valuation_maximalIdeal_of_isLocalHom
-    {R K S M Γ₀ : Type*} [CommRing R] [Field K] [Algebra R K]
-    [LinearOrderedCommGroupWithZero Γ₀] {w : Valuation K Γ₀} (hw : w.Integers R) [Field M]
-    [Algebra K M] [CommRing S] [IsDomain S] [_root_.IsDiscreteValuationRing S] [Algebra S M]
-    [IsFractionRing S M] [Algebra R S] [IsLocalHom (algebraMap R S)]
-    (h : (algebraMap S M).comp (algebraMap R S) = (algebraMap K M).comp (algebraMap R K)) :
+variable {K : Type*} [Field K] [ValuativeRel K] {M : Type*} [Field M] [Algebra K M]
+  {S : Type*} [CommRing S] [IsDomain S] [_root_.IsDiscreteValuationRing S] [Algebra S M]
+  [IsFractionRing S M] [Algebra (ValuativeRel.valuation K).integer S]
+  [IsLocalHom (algebraMap (ValuativeRel.valuation K).integer S)]
+
+/-- The valuation of a discrete valuation ring `S` with fraction field `M`, dominating the
+valuation ring of `K`, restricts to the valuation class of `K`: an element of `K` is integral at
+`S` exactly when it lies in the valuation ring of `K`. -/
+theorem isEquiv_comap_valuation_maximalIdeal_of_isLocalHom
+    (h : (algebraMap S M).comp (algebraMap (ValuativeRel.valuation K).integer S) =
+      (algebraMap K M).comp (algebraMap (ValuativeRel.valuation K).integer K)) :
     ((valuation M (_root_.IsDiscreteValuationRing.maximalIdeal S)).comap
-      (algebraMap K M)).IsEquiv w := by
-  have := hw.hom_inj.isDomain
-  have := _root_.ValuationRing.of_integers w hw
-  have := hw.isFractionRing
+      (algebraMap K M)).IsEquiv (ValuativeRel.valuation K) := by
+  set w := valuation M (_root_.IsDiscreteValuationRing.maximalIdeal S)
+  -- An element `y` of the valuation ring of `K` has the `S`-valuation of its image in `S`.
+  have hw {y : K} (hy : y ∈ (ValuativeRel.valuation K).integer) :
+      w (algebraMap K M y) =
+        w (algebraMap S M (algebraMap (ValuativeRel.valuation K).integer S ⟨y, hy⟩)) := by
+    rw [← RingHom.comp_apply, h, RingHom.comp_apply, Algebra.algebraMap_ofSubsemiring_apply]
   refine Valuation.isEquiv_iff_val_le_one.2 fun {x} ↦ ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
   · -- The valuation ring of `K` is integrally closed against `S`, which dominates it.
-    obtain ⟨y, rfl⟩ := ValuationRing.isInteger_of_isInteger_algebraMap
+    obtain ⟨⟨y, hy⟩, rfl⟩ := ValuationRing.isInteger_of_isInteger_algebraMap
       (IsFractionRing.injective S M) h (IsDiscreteValuationRing.exists_lift_of_le_one hx)
-    exact hw.map_le_one y
-  · obtain ⟨y, rfl⟩ := hw.exists_of_le_one hx
-    rw [Valuation.comap_apply, ← RingHom.comp_apply, ← h, RingHom.comp_apply]
+    exact hy
+  · rw [Valuation.comap_apply, hw hx]
     exact valuation_le_one _ _
-
-/-- Along a local homomorphism `φ : R → R'` of discrete valuation rings, a compatible map `τ` of
-fraction fields multiplies orders by a positive integer, the ramification index. -/
-theorem IsDiscreteValuationRing.exists_ord_map_eq_mul {R K R' K' : Type*} [CommRing R] [IsDomain R]
-    [_root_.IsDiscreteValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K] [CommRing R']
-    [IsDomain R'] [_root_.IsDiscreteValuationRing R'] [Field K'] [Algebra R' K']
-    [IsFractionRing R' K'] (φ : R →+* R') [IsLocalHom φ] (τ : K →+* K')
-    (h : ∀ a, τ (algebraMap R K a) = algebraMap R' K' (φ a)) :
-    ∃ e : ℕ, 0 < e ∧
-      ∀ f, (valuation K' (_root_.IsDiscreteValuationRing.maximalIdeal R')).ord (τ f) =
-        e * (valuation K (_root_.IsDiscreteValuationRing.maximalIdeal R)).ord f := by
-  let := φ.toAlgebra
-  let := τ.toAlgebra
-  have : IsLocalHom (algebraMap R R') := ‹IsLocalHom φ›
-  have hv := integers_valuation_maximalIdeal (R := R) K
-  have hw := hv.isEquiv_comap_valuation_maximalIdeal_of_isLocalHom (S := R') (M := K')
-    (RingHom.ext fun a ↦ (h a).symm)
-  refine ⟨_, hw.ordIndex_pos (valuation_surjective _ _), fun f ↦ ?_⟩
-  exact (Valuation.ord_comap _ _ _).symm.trans (hw.ord_eq_ordIndex_mul (valuation_surjective _ _) f)
 
 end TauCeti
 
