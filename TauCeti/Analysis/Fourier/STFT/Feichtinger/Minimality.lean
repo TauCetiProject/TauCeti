@@ -36,7 +36,7 @@ variable {B : Type*} [NormedAddCommGroup B] [NormedSpace ℂ B] [CompleteSpace B
 /-- If the shifts of a nonzero Feichtinger window have an essentially bounded measurable lift along
 `j`, then all Feichtinger signals lift by a continuous linear injection. For injective
 `j` this identifies the algebra with a subspace of `B` inside L². -/
-theorem exists_injective_lift_of_memLp_shift (j : B →L[ℂ] H) {g : S₀} (hg : g ≠ 0)
+theorem exists_injective_lift_of_memLp_of_ae_map_eq_shift (j : B →L[ℂ] H) {g : S₀} (hg : g ≠ 0)
     {v : E × E → B} (hv : MemLp v ∞ volume)
     (hj : ∀ᵐ z ∂volume, j (v z) = TimeFrequencyAnalysis.shift z g.toL2) :
     ∃ T : S₀ →L[ℂ] B, Function.Injective T ∧ ∀ f, j (T f) = f.toL2 := by

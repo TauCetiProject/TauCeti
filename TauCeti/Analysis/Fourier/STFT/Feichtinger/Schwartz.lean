@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.STFT.Feichtinger.Fourier
 public import TauCeti.Analysis.Fourier.STFT.Feichtinger.Representative
 public import TauCeti.Analysis.Fourier.STFT.Schwartz
 import TauCeti.Analysis.Fourier.STFT.Feichtinger.Synthesis
@@ -87,15 +86,15 @@ theorem ofSchwartz_injective : Function.Injective (ofSchwartz (E := E)) := by
 
 /-- The Feichtinger Fourier isometry extends the Schwartz Fourier transform. -/
 @[simp] theorem fourier_ofSchwartz (f : 𝓢(E, ℂ)) :
-    fourier (ofSchwartz f) = ofSchwartz (𝓕 f) := by
+    𝓕 (ofSchwartz f) = ofSchwartz (𝓕 f) := by
   apply toL2_injective
   rw [toL2_fourier, toL2_ofSchwartz, toL2_ofSchwartz, SchwartzMap.toLp_fourier_eq]
 
 /-- The inverse Fourier isometry extends the inverse Schwartz Fourier transform. -/
-@[simp] theorem fourier_symm_ofSchwartz (f : 𝓢(E, ℂ)) :
-    fourier.symm (ofSchwartz f) = ofSchwartz (𝓕⁻ f) := by
+@[simp] theorem fourierInv_ofSchwartz (f : 𝓢(E, ℂ)) :
+    𝓕⁻ (ofSchwartz f) = ofSchwartz (𝓕⁻ f) := by
   apply toL2_injective
-  rw [toL2_fourier_symm, toL2_ofSchwartz, toL2_ofSchwartz, SchwartzMap.toLp_fourierInv_eq]
+  rw [toL2_fourierInv, toL2_ofSchwartz, toL2_ofSchwartz, SchwartzMap.toLp_fourierInv_eq]
 
 /-- On Schwartz functions a shift acts by translation followed by modulation. -/
 theorem shift_ofSchwartz (z : E × E) (f : 𝓢(E, ℂ)) :

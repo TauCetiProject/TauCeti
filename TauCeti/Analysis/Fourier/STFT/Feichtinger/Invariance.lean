@@ -56,7 +56,7 @@ public section
 noncomputable section
 
 open MeasureTheory Filter Topology TauCeti
-open scoped InnerProductSpace ComplexConjugate FourierTransform
+open scoped InnerProductSpace ComplexConjugate FourierTransform ENNReal
 
 namespace TauCeti.TimeFrequencyAnalysis
 
@@ -136,6 +136,11 @@ theorem continuous_shift (f : FeichtingerAlgebra E) : Continuous fun z ↦ shift
   refine continuous_iff_continuousAt.2 fun z₀ ↦ tendsto_iff_norm_sub_tendsto_zero.2 ?_
   simpa only [norm_eq_integral_norm_stft, toL2_sub, toL2_shift, stft_apply, inner_sub_right] using
     tendsto_integral_norm_stft_shift_sub f.integrable_stft z₀
+
+/-- The shift orbit is essentially bounded in the algebra norm. -/
+theorem memLp_shift (g : FeichtingerAlgebra E) : MemLp (fun z ↦ shift z g) ∞ volume :=
+  memLp_top_of_bound (continuous_shift g).aestronglyMeasurable ‖g‖
+    (ae_of_all _ fun z ↦ ((shift z).norm_map g).le)
 
 /-! #### Parity -/
 

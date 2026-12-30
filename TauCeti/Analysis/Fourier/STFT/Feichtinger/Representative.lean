@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.STFT.Feichtinger.Shift
+public import TauCeti.Analysis.Fourier.STFT.Feichtinger.Invariance
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
+import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.MeasureTheory.Function.ZeroAtInftyRepresentative
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
 import TauCeti.Topology.Compactness.SigmaCompact
@@ -26,7 +27,7 @@ public section
 noncomputable section
 
 open MeasureTheory Filter Topology
-open scoped InnerProductSpace ZeroAtInfty
+open scoped FourierTransform InnerProductSpace ZeroAtInfty
 
 namespace TauCeti.TimeFrequencyAnalysis.FeichtingerAlgebra
 
@@ -191,6 +192,36 @@ private theorem integrable_atom (f : S₀) :
 theorem integrable_repr (f : S₀) : Integrable (repr f) := by
   rw [repr_eq_representative]
   exact (integrable_atom f).integral_prod_right
+
+/-- Representatives commute with complex conjugation. -/
+@[simp] theorem repr_star (f : S₀) : repr (star f) = star (repr f) := by
+  apply DFunLike.coe_injective
+  apply repr_eq_of_ae_eq _ (map_continuous _)
+  rw [toL2_star, ZeroAtInftyContinuousMap.coe_star]
+  exact (Lp.coeFn_star f.toL2).trans (coeFn_toL2 f).star
+
+/-- Parity reflects the continuous representative across the origin. -/
+@[simp] theorem repr_parity_apply (f : S₀) (t : E) : repr (parity f) t = repr f (-t) := by
+  refine congrFun (repr_eq_of_ae_eq (parity f) (u := fun x ↦ repr f (-x))
+    ((repr f).continuous.comp continuous_neg) ?_) t
+  rw [toL2_parity]
+  exact (TauCeti.coeFn_negLpₗᵢ (𝕜 := ℂ) f.toL2).trans
+    ((Measure.measurePreserving_neg volume).quasiMeasurePreserving.ae_eq_comp (coeFn_toL2 f))
+
+/-- On continuous representatives the Fourier isometry is the Fourier integral. -/
+@[simp] theorem coe_repr_fourier (f : S₀) : ⇑(repr (𝓕 f)) = 𝓕 (⇑(repr f)) := by
+  apply repr_eq_of_ae_eq _ (integrable_repr f).continuous_fourier
+  have hm := (Lp.memLp f.toL2).ae_eq (coeFn_toL2 f)
+  rw [toL2_fourier, Lp.ext ((coeFn_toL2 f).trans hm.coeFn_toLp.symm)]
+  exact (integrable_repr f).coeFn_fourier_toLp hm
+
+/-- The inverse Fourier isometry agrees with the inverse Fourier integral on representatives. -/
+@[simp] theorem coe_repr_fourierInv (f : S₀) : ⇑(repr (𝓕⁻ f)) = 𝓕⁻ (⇑(repr f)) := by
+  obtain ⟨f, rfl⟩ := (fourierTransformₗᵢ E).surjective f
+  rw [fourierTransformₗᵢ_apply, FourierTransform.fourierInv_fourier_eq, coe_repr_fourier]
+  have hc : Continuous ⇑(repr f) := (repr f).continuous
+  exact (hc.fourierInv_fourier_eq (integrable_repr f)
+    (by rw [← coe_repr_fourier]; exact integrable_repr _)).symm
 
 /-- In positive dimension no nonzero constant signal lies in Feichtinger's algebra. -/
 theorem repr_ne_const [Nontrivial E] (f : S₀) {c : ℂ} (hc : c ≠ 0) :

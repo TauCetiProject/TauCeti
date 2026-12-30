@@ -104,7 +104,7 @@ local notation "V" => EuclideanSpace ℝ ι
 local notation "Q" => Set.Icc (0 : ι → ℝ) 1
 
 /-- All translates of a Schwartz function have uniformly bounded Wiener amalgam norm. -/
-theorem exists_wienerAmalgamENorm_add_le (f : 𝓢(V, F)) :
+theorem exists_wienerAmalgamENorm_comp_add_right_le (f : 𝓢(V, F)) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ x : V, wienerAmalgamENorm (fun y ↦ f (y + x)) ≤ ENNReal.ofReal C := by
   let b := EuclideanSpace.basisFun ι ℝ
   obtain ⟨R, hR⟩ := (isCompact_Icc (a := (0 : ι → ℝ)) (b := 1)).exists_bound_of_continuousOn
