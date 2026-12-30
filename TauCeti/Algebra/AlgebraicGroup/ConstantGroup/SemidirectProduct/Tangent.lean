@@ -24,13 +24,15 @@ acts on `A ⊗ 𝔤` as `z ↦ Ad(g) (γ • z)`, which is the representation
 
 * `TauCeti.ConstantGroup.semidirectLieEquiv`: the isomorphism from `A ⊗ 𝔤` to the Lie algebra of
   `G ⋊ Γ_R` with values in `A`.
+* `TauCeti.ConstantGroup.semidirectCotangentDualLieEquiv`: the same for `A = R`, with the Lie
+  algebra of `G ⋊ Γ_R` as the dual of its cotangent space.
 
 ## Main results
 
-* `TauCeti.ConstantGroup.coordinateInl_comp_pointConjugationBialgEquiv`: conjugation by the point
-  `γ` of `Γ_R` acts on the normal factor through `ρ`.
 * `TauCeti.ConstantGroup.adDerivation_semidirectPoint_semidirectLieEquiv`: the adjoint
-  action of the points of `G ⋊ Γ_R` is `TauCeti.CommHopfAlgCat.semidirectAdjoint`.
+  action of the points of `G ⋊ Γ_R` is `TauCeti.CommHopfAlgCat.semidirectAdjoint`. The cases of the
+  two factors are `TauCeti.ConstantGroup.adDerivation_semidirectPoint_inl_semidirectLieEquiv` and
+  `TauCeti.ConstantGroup.adDerivation_semidirectPoint_inr_semidirectLieEquiv`.
 * `TauCeti.ConstantGroup.finite_cotangentSpace_coordinateHopfAlgebra`: over a field, the cotangent
   space of `G ⋊ Γ_R` is finite-dimensional if that of `G` is.
 
@@ -53,20 +55,6 @@ universe u
 
 variable {R : Type u} [CommRing R] {Γ : Type u} [Finite Γ] [Group Γ]
   {H : _root_.CommHopfAlgCat.{u} R} (ρ : Γ →* Aut H)
-
-/-- Conjugation by the point `γ` of the constant group acts on the normal factor through `ρ`. In
-coordinates, the automorphism of `Spec H` given by `γ` is the inverse of `ρ γ`. -/
-theorem coordinateInl_comp_pointConjugationBialgEquiv (γ : Γ) :
-    (action ρ).coordinateInl.hom.comp
-        (HopfAlgebra.pointConjugationBialgEquiv (semidirectPoint ρ R (inr γ))).toBialgHom =
-      ((ρ γ)⁻¹).asIso.hom.hom.comp (action ρ).coordinateInl.hom := by
-  refine BialgHom.ext fun f ↦ ?_
-  have h := congrArg (fun p ↦ p.ofConv f) <| HopfAlgebra.toConv_comp_pointConjugationBialgEquiv
-    (action ρ).coordinateInl.hom (semidirectPoint ρ R (inr γ))
-  rw [mapValue_semidirectPoint_inr, ← semidirectPoint_inl_id, ← map_inv, ← map_mul, ← map_mul,
-    ← map_inv inr, ← inl_aut, semidirectPoint_inl, BialgHom.mapDomain_apply_apply,
-    pointsAction_apply_apply] at h
-  exact h
 
 attribute [local instance] Derivation.adjointComodule
 
@@ -94,6 +82,37 @@ theorem semidirectLieEquiv_apply (z : A ⊗[R] Module.Dual R (Bialgebra.Cotangen
   rw [semidirectLieEquiv, LieEquiv.trans_apply, LieEquiv.ofBijective_apply,
     derivationCompLieHom_apply, Derivation.tangentScalarExtensionLieEquiv_apply]
 
+/-- **The adjoint action of the normal factor.** A point `g` of `Spec H` acts on the Lie algebra of
+`Spec H ⋊ Γ_R` as `Ad(g)`. -/
+theorem adDerivation_semidirectPoint_inl_semidirectLieEquiv (g : WithConv (H →ₐ[R] A))
+    (z : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    Derivation.adDerivation A ((Bialgebra.CounitAlgebra.pointsMulEquiv R _ A).symm
+        (semidirectPoint ρ A (inl g))) (semidirectLieEquiv ρ A z) =
+      semidirectLieEquiv ρ A
+        (Comodule.endOfPoint (Module.Dual R (Bialgebra.CotangentSpace R H)) g.ofConv z) := by
+  rw [semidirectLieEquiv_apply, semidirectLieEquiv_apply, semidirectPoint_inl,
+    ← Bialgebra.CounitAlgebra.mapDomain_pointsMulEquiv_symm_apply, ← derivationComp_adDerivation,
+    Derivation.adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv]
+
+/-- **The adjoint action of the acting factor.** The point of `Spec H ⋊ Γ_R` given by an element `γ`
+of `Γ` acts on the Lie algebra through the action of `γ` on the Lie algebra of `Spec H`. -/
+theorem adDerivation_semidirectPoint_inr_semidirectLieEquiv (γ : Γ)
+    (z : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    Derivation.adDerivation A ((Bialgebra.CounitAlgebra.pointsMulEquiv R _ A).symm
+        (semidirectPoint ρ A (inr γ))) (semidirectLieEquiv ρ A z) =
+      semidirectLieEquiv ρ A ((tangentAction ρ γ).baseChange A z) := by
+  -- The point is defined over `R`, so conjugation by it is an automorphism of the coordinate
+  -- algebra.
+  have h : (Bialgebra.CounitAlgebra.pointsMulEquiv R _ A).symm (semidirectPoint ρ A (inr γ)) =
+      AlgHom.mapValue (Algebra.ofId R _) (semidirectPoint ρ R (inr γ)) := by
+    rw [MulEquiv.symm_apply_eq, Bialgebra.CounitAlgebra.pointsMulEquiv_eq_mapValue,
+      AlgHom.mapValue_mapValue_ofId, mapValue_semidirectPoint_inr]
+  rw [semidirectLieEquiv_apply, semidirectLieEquiv_apply, h,
+    ← derivationComp_pointConjugationBialgEquiv, ← LinearMap.comp_apply, ← derivationComp_comp,
+    coordinateInl_comp_pointConjugationBialgEquiv, derivationComp_comp, LinearMap.comp_apply,
+    tangentAction_apply, LinearMap.baseChange_eq_lTensor,
+    Derivation.tangentScalarExtensionEquiv_lTensor_dualCotangentMap]
+
 /-- **The adjoint action of a semidirect product.** The point of `Spec H ⋊ Γ_R` with components `g`
 and `γ` acts on the Lie algebra as `z ↦ Ad(g) (γ • z)`. -/
 theorem adDerivation_semidirectPoint_semidirectLieEquiv
@@ -102,27 +121,24 @@ theorem adDerivation_semidirectPoint_semidirectLieEquiv
     Derivation.adDerivation A ((Bialgebra.CounitAlgebra.pointsMulEquiv R _ A).symm
         (semidirectPoint ρ A x)) (semidirectLieEquiv ρ A z) =
       semidirectLieEquiv ρ A (semidirectAdjoint ρ A x z) := by
-  rw [semidirectLieEquiv_apply, semidirectLieEquiv_apply]
-  -- The points given by elements of `Γ` are defined over `R`, so conjugation by them is an
-  -- automorphism of the coordinate algebra.
-  have hinr (γ : Γ) : (Bialgebra.CounitAlgebra.pointsMulEquiv R _ A).symm
-      (semidirectPoint ρ A (inr γ)) = AlgHom.mapValue (Algebra.ofId R _)
-        (semidirectPoint ρ R (inr γ)) := by
-    rw [← mapValue_semidirectPoint_inr ρ (Algebra.ofId R A)]
-    ext f
-    apply (Bialgebra.CounitAlgebra.algEquivSelf R _ A).injective
-    simp
-  rw [← inl_left_mul_inr_right x, map_mul, map_mul, map_mul, ← Derivation.adRepresentation_apply,
-    map_mul, mul_apply_eq_comp, mul_apply_eq_comp, Derivation.adRepresentation_apply,
-    Derivation.adRepresentation_apply, hinr, ← derivationComp_pointConjugationBialgEquiv,
-    ← LinearMap.comp_apply, ← derivationComp_comp, coordinateInl_comp_pointConjugationBialgEquiv,
-    derivationComp_comp, LinearMap.comp_apply, semidirectPoint_inl,
-    ← Bialgebra.CounitAlgebra.mapDomain_pointsMulEquiv_symm_apply,
-    ← Derivation.tangentScalarExtensionEquiv_lTensor_dualCotangentMap,
-    ← derivationComp_adDerivation,
-    Derivation.adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv,
-    semidirectAdjoint_inl, semidirectAdjoint_inr, tangentAction_apply,
-    LinearMap.baseChange_eq_lTensor]
+  rw [semidirectAdjoint_apply, ← adDerivation_semidirectPoint_inl_semidirectLieEquiv,
+    ← adDerivation_semidirectPoint_inr_semidirectLieEquiv]
+  simp only [← Derivation.adRepresentation_apply]
+  rw [← mul_apply_eq_comp, ← map_mul, ← map_mul, ← map_mul, inl_left_mul_inr_right]
+
+/-- The Lie algebra of `Spec H ⋊ Γ_R`, as the dual of the cotangent space, is that of `Spec H`. This
+is `semidirectLieEquiv` for `A = R`, read on cotangent spaces. -/
+noncomputable def semidirectCotangentDualLieEquiv :
+    R ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H) ≃ₗ⁅R⁆
+      Module.Dual R (Bialgebra.CotangentSpace R (action ρ).coordinateHopfAlgebra) :=
+  (semidirectLieEquiv ρ R).trans Derivation.cotangentDualLieEquiv.symm
+
+/-- The isomorphism `semidirectCotangentDualLieEquiv` in terms of `semidirectLieEquiv`. -/
+theorem semidirectCotangentDualLieEquiv_apply
+    (z : R ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    semidirectCotangentDualLieEquiv ρ z =
+      Derivation.cotangentDualLieEquiv.symm (semidirectLieEquiv ρ R z) :=
+  LieEquiv.trans_apply _ _ z
 
 /-- Over a field, the cotangent space of `Spec H ⋊ Γ_k` is finite-dimensional if that of `Spec H`
 is. Finite type is not needed. -/
@@ -130,7 +146,6 @@ instance finite_cotangentSpace_coordinateHopfAlgebra {k : Type u} [Field k]
     {H : _root_.CommHopfAlgCat.{u} k} [Module.Finite k (Bialgebra.CotangentSpace k H)]
     (ρ : Γ →* Aut H) :
     Module.Finite k (Bialgebra.CotangentSpace k (action ρ).coordinateHopfAlgebra) :=
-  (Module.finite_dual_iff k).mp <| .equiv <|
-    (semidirectLieEquiv ρ k).toLinearEquiv.trans Derivation.cotangentLinearEquiv.symm
+  (Module.finite_dual_iff k).mp <| .equiv (semidirectCotangentDualLieEquiv ρ).toLinearEquiv
 
 end TauCeti.ConstantGroup

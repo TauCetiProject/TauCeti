@@ -30,9 +30,9 @@ of a crossed cocycle `c : W_K → G(E)` to a Weil–Deligne parameter for the L-
 Both are defined through the parameter with values in `G ⋊ Q`
 (`TauCeti.LocalCrossedWeilDeligneParameter.toFiniteForm`), and both are invariant under gauge. The
 *adjoint composite* is a Weil–Deligne representation on the Lie algebra `𝔤` of `G`, on which `w`
-acts by `z ↦ Ad(c w) (w • z)`, with monodromy `ad N`. If `E` is algebraically closed and the adjoint
-composite is Frobenius semisimple, then essential temperedness is a condition on the adjoint
-composite, which does not involve `Q`.
+acts by `z ↦ Ad(c w) (w • z)`, with monodromy `ad N`. If `E` is algebraically closed, `G` is of
+finite type and the adjoint composite is Frobenius semisimple, then essential temperedness is a
+condition on the adjoint composite, which does not involve `Q`.
 
 **Uniqueness of the completion.** Let `E` be algebraically closed and `G` of finite type. A crossed
 cocycle `c` has at most one essentially tempered completion, up to gauge by `G(E)`, and it does not
@@ -58,7 +58,8 @@ cocycle `c` need not be semisimple, and `G` need not be connected or reductive.
 * `TauCeti.LocalCrossedWeilDeligneParameter.IsEssentiallyTempered.exists_smul_eq` and
   `TauCeti.LocalCrossedWeilDeligneParameter.exists_smul_eq_of_isPure_adjointComp`: **uniqueness of
   the completion** up to gauge.
-* `TauCeti.LocalCrossedWeilDeligneParameter.IsEssentiallyTempered.exists_smul_eq_iff` and
+* `TauCeti.LocalCrossedWeilDeligneParameter.IsEssentiallyTempered.exists_smul_eq_iff`,
+  `TauCeti.LocalCrossedWeilDeligneParameter.exists_smul_eq_iff_of_isPure_adjointComp` and
   `TauCeti.LocalCrossedWeilDeligneParameter.IsPure.exists_smul_eq_iff`: two such parameters are
   gauge equivalent exactly when their cocycles are.
 
@@ -84,23 +85,6 @@ open ClassFieldTheory ConstantGroup _root_.TauCeti.CommHopfAlgCat
 
 universe u
 
-section LieEquiv
-
-variable {E : Type u} [Field E] {H : _root_.CommHopfAlgCat.{u} E}
-  [Module.Finite E (Bialgebra.CotangentSpace E H)] {Q : Type u} [Group Q] [Finite Q]
-  (ρ : Q →* Aut H)
-
-/-- The Lie algebra of `Spec H ⋊ Q`, as the dual of the cotangent space, is that of `Spec H`. -/
-private def lieEquiv : E ⊗[E] Module.Dual E (Bialgebra.CotangentSpace E H) ≃ₗ⁅E⁆
-    Module.Dual E (Bialgebra.CotangentSpace E (action ρ).coordinateHopfAlgebra) :=
-  (semidirectLieEquiv ρ E).trans Derivation.cotangentDualLieEquiv.symm
-
-private theorem lieEquiv_apply (z : E ⊗[E] Module.Dual E (Bialgebra.CotangentSpace E H)) :
-    lieEquiv ρ z = Derivation.cotangentDualLieEquiv.symm (semidirectLieEquiv ρ E z) :=
-  LieEquiv.trans_apply _ _ z
-
-end LieEquiv
-
 section Basic
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
@@ -120,12 +104,13 @@ representation on the Lie algebra `𝔤` of `Spec H` on which `w` acts by `z ↦
 monodromy `ad N`. The space is `E ⊗ 𝔤`, where the monodromy of `D` lies. -/
 def adjointComp :
     WeilDeligneParameter E (WeilGroup K) (E ⊗[E] 𝔤) (weilDegree K) (Nat.card 𝓀[K]) :=
-  D.toFiniteForm.adjointComp.transport (lieEquiv ρ).toLinearEquiv.symm
+  D.toFiniteForm.adjointComp.transport (semidirectCotangentDualLieEquiv ρ).toLinearEquiv.symm
 
 variable (D) in
 /-- The adjoint composite is isomorphic to the adjoint composite of the finite form. -/
 def adjointCompIso : WeilDeligneParameter.Iso D.adjointComp D.toFiniteForm.adjointComp :=
-  (D.toFiniteForm.adjointComp.transportIso (lieEquiv ρ).toLinearEquiv.symm).symm
+  (D.toFiniteForm.adjointComp.transportIso
+    (semidirectCotangentDualLieEquiv ρ).toLinearEquiv.symm).symm
 
 variable (D) in
 /-- An element `w` acts on the adjoint composite by `z ↦ Ad(c w) (w • z)`. -/
@@ -134,7 +119,8 @@ theorem adjointComp_r_apply (w : WeilGroup K) :
     D.adjointComp.r w = semidirectAdjoint ρ E (D.cocycle.toSemidirectHom w) := by
   refine LinearMap.ext fun z ↦ ?_
   rw [adjointComp, WeilDeligneParameter.transport_r_apply, LinearEquiv.symm_symm,
-    LinearEquiv.symm_apply_eq, LieEquiv.coe_toLinearEquiv, lieEquiv_apply, lieEquiv_apply,
+    LinearEquiv.symm_apply_eq, LieEquiv.coe_toLinearEquiv,
+    semidirectCotangentDualLieEquiv_apply, semidirectCotangentDualLieEquiv_apply,
     GroupWeilDeligneParameter.adjointComp_r_apply,
     Derivation.basePointsRepresentation_cotangentDualLieEquiv_symm, toFiniteForm_φ,
     adDerivation_semidirectPoint_semidirectLieEquiv]
@@ -145,7 +131,8 @@ variable (D) in
 theorem adjointComp_N_apply (z : E ⊗[E] 𝔤) : D.adjointComp.N z = ⁅D.monodromy, z⁆ := by
   rw [adjointComp, WeilDeligneParameter.transport_N_apply, LinearEquiv.symm_symm,
     LinearEquiv.symm_apply_eq, LieEquiv.coe_toLinearEquiv, LieEquiv.map_lie,
-    GroupWeilDeligneParameter.adjointComp_N_apply, toFiniteForm_N, ← lieEquiv_apply]
+    GroupWeilDeligneParameter.adjointComp_N_apply, toFiniteForm_N,
+    ← semidirectCotangentDualLieEquiv_apply]
 
 /-! ### Purity and essential temperedness -/
 
@@ -167,6 +154,13 @@ theorem isPure_smul_iff (g : WithConv (H →ₐ[E] E)) : (g • D).IsPure ↔ D.
 /-- The adjoint composite of a pure parameter is pure of weight `0`. -/
 theorem IsPure.isPure_adjointComp (h : D.IsPure) : D.adjointComp.IsPure 0 :=
   D.adjointCompIso.isPure_iff.mpr (isPure_def.mp h).isPure_adjointComp
+
+/-- The adjoint composites of gauge equivalent parameters are pure of the same weights. -/
+@[simp]
+theorem isPure_adjointComp_smul_iff (g : WithConv (H →ₐ[E] E)) {w : ℤ} :
+    (g • D).adjointComp.IsPure w ↔ D.adjointComp.IsPure w := by
+  rw [(g • D).adjointCompIso.isPure_iff, D.adjointCompIso.isPure_iff, toFiniteForm_smul,
+    GroupWeilDeligneParameter.isPure_adjointComp_conj_iff]
 
 /-- A Weil–Deligne parameter for the L-group of `Spec H` is **essentially tempered at the
 embedding** `ι : E → ℂ` if it is associated with a homomorphism `ψ` from `W_K × SL₂` to `Spec H ⋊ Q`
@@ -224,7 +218,7 @@ theorem isEssentiallyTempered_iff_isMonodromyGrading (hs : D.adjointComp.IsFrobe
     (D.adjointCompIso.isFrobeniusSemisimple_iff.mp hs)
 
 /-- **Purity implies essential temperedness at every embedding.** Let the adjoint composite be
-Frobenius semisimple and pure of weight `0`, for instance let the parameter be pure. Then the
+pure of weight `0` (for instance let the parameter be pure) and Frobenius semisimple. Then the
 parameter is essentially tempered at every `ι`. -/
 theorem isEssentiallyTempered_of_isPure_adjointComp (h : D.adjointComp.IsPure 0)
     (hs : D.adjointComp.IsFrobeniusSemisimple) (ι : E →+* ℂ) : D.IsEssentiallyTempered ι := by
@@ -269,13 +263,21 @@ theorem exists_smul_eq_of_isPure_adjointComp (h : D.adjointComp.IsPure 0)
       (D'.adjointCompIso.isPure_iff.mp h') (toFiniteForm_φ_eq_iff.mpr hc)
       ((action ρ).lieSubalgebra_kerOfSurjective_coordinateInl E)
 
+/-- **A parameter for an L-group with pure adjoint composite is determined by its cocycle**: two
+parameters with adjoint composites pure of weight `0` are gauge equivalent exactly when their
+crossed cocycles are. -/
+theorem exists_smul_eq_iff_of_isPure_adjointComp (h : D.adjointComp.IsPure 0)
+    (h' : D'.adjointComp.IsPure 0) :
+    (∃ g : WithConv (H →ₐ[E] E), g • D = D') ↔
+      ∃ g : WithConv (H →ₐ[E] E), g • D.cocycle = D'.cocycle :=
+  exists_smul_eq_iff_of_forall_smul fun g ↦
+    exists_smul_eq_of_isPure_adjointComp ((isPure_adjointComp_smul_iff g).mpr h) h'
+
 /-- **A pure parameter for an L-group is determined by its cocycle**: two pure parameters are gauge
 equivalent exactly when their crossed cocycles are. -/
 theorem IsPure.exists_smul_eq_iff (h : D.IsPure) (h' : D'.IsPure) :
     (∃ g : WithConv (H →ₐ[E] E), g • D = D') ↔
       ∃ g : WithConv (H →ₐ[E] E), g • D.cocycle = D'.cocycle :=
-  exists_smul_eq_iff_of_forall_smul fun g ↦
-    exists_smul_eq_of_isPure_adjointComp ((isPure_smul_iff g).mpr h).isPure_adjointComp
-      h'.isPure_adjointComp
+  exists_smul_eq_iff_of_isPure_adjointComp h.isPure_adjointComp h'.isPure_adjointComp
 
 end TauCeti.LocalCrossedWeilDeligneParameter

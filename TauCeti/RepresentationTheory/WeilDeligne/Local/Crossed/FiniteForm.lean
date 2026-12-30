@@ -97,6 +97,11 @@ def toFiniteForm (D : LocalCrossedWeilDeligneParameter K ρ η E) :
       D.apply_monodromy, map_smul, weilUnramifiedHom_apply, coe_residueCardUnit_zpow K E E E,
       Algebra.algebraMap_self_apply]
 
+-- Not `@[simp]`: the lemmas `toFiniteForm_φ`, `coe_finiteFormEquiv_apply`,
+-- `right_symm_semidirectPointsMulEquiv_toFiniteForm_φ` and `toFiniteForm_finiteFormEquiv_symm` are
+-- not in `simp` normal form. In their left sides `simp` rewrites the carrier of
+-- `(action ρ).coordinateHopfAlgebra` to the tensor product `H ⊗[E] coordinateRing E Q`.
+
 /-- The homomorphism of the finite form is `w ↦ (c w, η w)`. -/
 theorem toFiniteForm_φ (D : LocalCrossedWeilDeligneParameter K ρ η E) (w : WeilGroup K) :
     D.toFiniteForm.φ w = semidirectPoint ρ E (D.cocycle.toSemidirectHom w) :=
@@ -134,8 +139,7 @@ theorem toFiniteForm_smul (g : WithConv (H →ₐ[E] E))
   · rw [toFiniteForm_φ, GroupWeilDeligneParameter.conj_φ, toFiniteForm_φ, cocycle_smul,
       CrossedCocycle.toSemidirectHom_smul, map_mul, map_mul, map_inv, semidirectPoint_inl]
   · rw [toFiniteForm_N, GroupWeilDeligneParameter.conj_N, toFiniteForm_N, monodromy_smul,
-      ← semidirectPoint_inl, adDerivation_semidirectPoint_semidirectLieEquiv,
-      semidirectAdjoint_inl]
+      ← semidirectPoint_inl, adDerivation_semidirectPoint_inl_semidirectLieEquiv]
 
 /-- Two parameters are gauge equivalent exactly when their finite forms are conjugate by a point of
 the closed subgroup `Spec H` of `Spec H ⋊ Q`. -/
