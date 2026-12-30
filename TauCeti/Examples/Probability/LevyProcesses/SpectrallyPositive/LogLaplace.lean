@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.Probability.LevyProcesses.SpectrallyPositive.Triplet
-public import TauCeti.Probability.BrownianMotion.LevyTriplet
-public import TauCeti.Probability.InfinitelyDivisible.Affine
+public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Brownian
 public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.LogLaplace
-public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Triplet
 
 /-!
 # Examples: Laplace exponents of spectrally positive Lévy processes
@@ -51,23 +49,11 @@ example {B : ℝ≥0 → Ω → ℝ} (hB : IsBrownianReal B P) (hm : ∀ t, Meas
 
 /-- **Brownian motion with variance `2 t`.** For `√2 B`, `ψ(s) = s²` for `s ≥ 0` and `Φ(q) = √q`
 for `q ≥ 0`. -/
-example {B : ℝ≥0 → Ω → ℝ} (hB : IsBrownianReal B P) (hm : ∀ t, Measurable (B t)) :
+example {B : ℝ≥0 → Ω → ℝ} (hB : IsBrownianReal B P) (_hm : ∀ t, Measurable (B t)) :
     (∀ s, 0 ≤ s → logLaplace (P.map fun ω ↦ √2 * B 1 ω) s = s ^ 2) ∧
       ∀ q, 0 ≤ q → logLaplaceRightInv (P.map fun ω ↦ √2 * B 1 ω) q = √q := by
-  have hL : IsLevyProcess (fun t ω ↦ √2 * B t ω) P := by
-    simpa using (IsLevyProcess.of_isBrownianReal hB hm).affine 0 √2
-  have hT : HasLevyTriplet (P.map fun ω ↦ √2 * B 1 ω)
-      (.gaussian 0 (.mk (√2 ^ 2) (sq_nonneg _))) := by
-    simpa using hB.hasLevyTriplet_map_const_add_const_mul 0 √2
-  have hX := (isSpectrallyPositive_iff hL hT).2 (by simp [← NNReal.coe_eq_zero])
-  have hψ (s : ℝ) (hs : 0 ≤ s) : logLaplace (P.map fun ω ↦ √2 * B 1 ω) s = s ^ 2 := by
-    rw [(hX.logLaplace_map_eq hT 1 hs).2, tripletLogLaplace_def]
-    simp
-  refine ⟨hψ, fun q hq ↦ ?_⟩
-  obtain ⟨hΦ, -⟩ := hX.logLaplaceRightInv_spec
-  have h := hΦ q hq
-  rw [hψ _ (logLaplaceRightInv_nonneg _ q)] at h
-  exact ((Real.sqrt_eq_iff_eq_sq hq (logLaplaceRightInv_nonneg _ q)).2 h.symm).symm
+  exact ⟨fun s _ ↦ hB.logLaplace_map_sqrt_two_mul s,
+    fun q _ ↦ hB.logLaplaceRightInv_map_sqrt_two_mul q⟩
 
 /-- **A negative drift.** For `X t = -c t` with `c > 0`, `ψ(s) = c s` for `s ≥ 0` and `Φ(q) = q / c`
 for `q ≥ 0`. -/
