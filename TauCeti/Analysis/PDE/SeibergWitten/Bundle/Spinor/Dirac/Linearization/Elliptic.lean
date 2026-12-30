@@ -61,6 +61,8 @@ expression `gaugeFixedLinearization`
 * `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_apply`: the value of `ℒ` at a point.
 * `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_apply_eq_gaugeFixedLinearization`: the
   comparison with the pointwise expression.
+* `TauCeti.SpinCStructure.gaugeFixedPotentialSection_add`,
+  `TauCeti.SpinCStructure.gaugeFixedPotentialSection_smul`: the zeroth-order part is linear in `ψ`.
 
 ## References
 
@@ -164,6 +166,25 @@ local notation "φₛ[" σ "]" => ContMDiffSection.sndLinearMap ℝ IB (EB [⋀^
 /-- The one-form of a variation. -/
 local notation "θ[" σ "]" => SmoothBundleForm.ofContMDiffSection θₛ[σ]
 
+/-! ### Variations -/
+
+omit [FiniteDimensional ℝ EB] [T2Space B]
+  [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)]
+  [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
+  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)]
+  [ContMDiffFiberBundle ∞ SpinC s.P IB IC] in
+/-- A smooth variation is zero exactly when its one-form and its spinor are. -/
+theorem variation_eq_zero_iff {σ : Γ(Λ¹⊕W⁺)} :
+    σ = 0 ↔ θ[σ] = 0 ∧ (fun x ↦ (σ x).2) = 0 := by
+  rw [← SmoothBundleForm.toContMDiffSectionEquiv_symm_apply, LinearEquiv.map_eq_zero_iff]
+  refine ⟨fun h ↦ ?_, fun ⟨hθ, hφ⟩ ↦ ContMDiffSection.prod_ext (𝕜' := ℝ) ?_ ?_⟩
+  · subst h
+    exact ⟨map_zero _, rfl⟩
+  · rw [hθ, map_zero]
+  · refine ContMDiffSection.ext fun x ↦ ?_
+    rw [ContMDiffSection.sndLinearMap_apply, map_zero]
+    exact congrFun hφ x
+
 /-! ### The zeroth-order part -/
 
 /-- The smooth one-forms, as sections of `Λ¹ T*B`. -/
@@ -227,6 +248,29 @@ theorem gaugeFixedPotentialSection_apply (ψ : Γ(W⁺)) (σ : Γ(Λ¹⊕W⁺)) 
         s.halfCliffordOneFormSection o hQ b ρ hρ hs rfl x (σ x).1 (ψ x)) := by
   refine (ContMDiffSection.blockLinearMap_apply ..).trans ?_
   simp [reInnerSection_apply, polarSection, halfCliffordSection]
+
+/-- The zeroth-order part is additive in the spinor. -/
+@[simp]
+theorem gaugeFixedPotentialSection_add (ψ ψ' : Γ(W⁺)) :
+    s.gaugeFixedPotentialSection hs (ψ + ψ') =
+      s.gaugeFixedPotentialSection hs ψ + s.gaugeFixedPotentialSection hs ψ' := by
+  refine LinearMap.ext fun σ ↦ ContMDiffSection.ext fun x ↦ ?_
+  simp only [gaugeFixedPotentialSection_apply, ContMDiffSection.coe_add, LinearMap.add_apply,
+    Pi.add_apply, _root_.map_add, _root_.add_apply, smul_add, inner_add_left, Complex.add_re,
+    neg_add, Prod.mk_add_mk]
+
+/-- The zeroth-order part commutes with real scalar multiplication of the spinor. -/
+@[simp]
+theorem gaugeFixedPotentialSection_smul (c : ℝ) (ψ : Γ(W⁺)) :
+    s.gaugeFixedPotentialSection hs (c • ψ) = c • s.gaugeFixedPotentialSection hs ψ := by
+  refine LinearMap.ext fun σ ↦ ContMDiffSection.ext fun x ↦ ?_
+  have h : (⟪Complex.I • c • ψ x, (σ x).2⟫_ℂ).re = c * (⟪Complex.I • ψ x, (σ x).2⟫_ℂ).re := by
+    rw [smul_comm Complex.I c, inner_smul_left_eq_star_smul, conj_trivial, Complex.smul_re,
+      smul_eq_mul]
+  simp only [gaugeFixedPotentialSection_apply, ContMDiffSection.coe_smul, LinearMap.smul_apply,
+    Pi.smul_apply, _root_.map_smul, _root_.smul_apply, h, Prod.smul_mk, smul_eq_mul]
+  -- `simp` does not find the instances for `smul_neg` on the fibre of `Λ⁺_s`.
+  exact congrArg (fun a ↦ ((_, a), _)) (smul_neg c _).symm
 
 /-- The zeroth-order part is linear over the smooth functions. -/
 theorem gaugeFixedPotentialSection_mem_differentialOperators_zero (ψ : Γ(W⁺)) :

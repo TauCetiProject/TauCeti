@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
@@ -20,6 +21,11 @@ indexed by `ι` and one indexed by `ι'` along `e` is the map
 product measures of the two groups to the product measure of `A^κ`
 (`MeasureTheory.measurePreserving_sumElim_comp_symm`, in
 `TauCeti.MeasureTheory.Constructions.Pi`).
+
+For finite `ι` and `κ`, a bijection `e : ι ⊕ ι ≃ κ` groups the coordinates of a product `∏ₖ Aₖ` into
+the pairs `(x (e (inl i)), x (e (inr i)))`. This regrouping carries the product of σ-finite measures
+on the `Aₖ` to the product of the product measures of the pairs
+(`MeasureTheory.measurePreserving_pi_pair`).
 -/
 
 public section
@@ -34,3 +40,30 @@ theorem MeasurableEquiv.coe_sumPiEquivProdPi_symm_trans_arrowCongr' {ι ι' κ A
   rw [Equiv.symm_symm] at h
   ext p k
   obtain ⟨i | i, rfl⟩ := e.surjective k <;> simp [h, coe_sumPiEquivProdPi_symm]
+
+/-- **Grouping the coordinates of a product measure into pairs.** For `e : ι ⊕ ι ≃ κ` the map
+`x ↦ fun i ↦ (x (e (inl i)), x (e (inr i)))` carries the product of the σ-finite measures `μ k` to
+the product of the measures `μ (e (inl i)) ⊗ μ (e (inr i))`. -/
+theorem MeasureTheory.measurePreserving_pi_pair {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {A : κ → Type*} [∀ k, MeasurableSpace (A k)] (e : ι ⊕ ι ≃ κ) (μ : ∀ k, Measure (A k))
+    [∀ k, SigmaFinite (μ k)] :
+    MeasurePreserving (fun (x : ∀ k, A k) (i : ι) ↦ (x (e (.inl i)), x (e (.inr i))))
+      (Measure.pi μ) (Measure.pi fun i ↦ (μ (e (.inl i))).prod (μ (e (.inr i)))) := by
+  have h : MeasurePreserving
+      (fun (p : (∀ i, A (e (.inl i))) × ∀ i, A (e (.inr i))) (i : ι) ↦ (p.1 i, p.2 i))
+      ((Measure.pi fun i ↦ μ (e (.inl i))).prod (Measure.pi fun i ↦ μ (e (.inr i))))
+      (Measure.pi fun i ↦ (μ (e (.inl i))).prod (μ (e (.inr i)))) := by
+    refine ⟨by fun_prop, ?_⟩
+    rw [← Measure.map_pi_prod, Measure.map_map (by fun_prop) (by fun_prop)]
+    simp only [Function.comp_def, Prod.mk.eta, Measure.map_id']
+  have hfun : (fun (x : ∀ k, A k) (i : ι) ↦ (x (e (.inl i)), x (e (.inr i)))) =
+      ((fun p i ↦ (p.1 i, p.2 i)) ∘ MeasurableEquiv.sumPiEquivProdPi fun j ↦ A (e j)) ∘
+        (MeasurableEquiv.piCongrLeft A e).symm := by
+    ext x i : 2
+    obtain ⟨y, rfl⟩ := (MeasurableEquiv.piCongrLeft A e).surjective x
+    simp only [Function.comp_apply, MeasurableEquiv.symm_apply_apply,
+      MeasurableEquiv.piCongrLeft_apply_apply, MeasurableEquiv.coe_sumPiEquivProdPi,
+      Equiv.sumPiEquivProdPi_apply]
+  rw [hfun]
+  exact (h.comp (measurePreserving_sumPiEquivProdPi fun i ↦ μ (e i))).comp
+    (measurePreserving_piCongrLeft μ e).symm

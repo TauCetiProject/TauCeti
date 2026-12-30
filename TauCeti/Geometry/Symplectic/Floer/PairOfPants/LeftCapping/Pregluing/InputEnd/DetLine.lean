@@ -193,7 +193,6 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_cap
       hHs hJ₁ hJ₁p hJ hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux hdux hvx hdvx hM
   have hHv : ContDiff ℝ 2 (uncurry fun (p : ℝ × ℝ) (y : V) ↦ H one p.2 y) :=
     hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_cappedBandChart_endCutoff_le (V := V)
   have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff cappedDomain
     cappedCylindricalWeight ω (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
   have := finiteDimensional_ker_jetOperator_endModelRotation_comp_floerJetCoeff_of_contDiff ω one
@@ -208,7 +207,7 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_cap
     (Tr := cappedFarEndTransfer) (a := 2) (T := 0) measurable_cappedCylindricalWeight
     (cappedBandChart_chart ▸ contDiff_positiveEndChart one 2)
     (fun _ ↦ exists_forall_le_fst_cappedBandChart_chart_notMem) coe_cappedFarEndTransfer
-    (memLp_transferCoeff_cappedBandChart_endCutoff le_rfl) (hτ 1 le_rfl)
+    (memLp_transferCoeff_cappedBandChart_endCutoff le_rfl)
     (fun _ hζ ↦ transferCoeff_cappedBandChart_endCutoff_of_add_one_le (by linarith))
     (fun ζ _ ↦ one_le_cappedBandChart_scale_mul_sqrt ζ) hM hN
     (by simpa only [cappedBandChart_chart] using hMG) hNG

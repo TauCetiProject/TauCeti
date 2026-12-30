@@ -17,7 +17,8 @@ import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 Let `C` be an abelian category and `ι : 𝟭 C ⟶ G` a natural transformation. It gives the complex
 `G X ⟶ G (Z¹ X) ⟶ G (Z² X) ⟶ ⋯`, with `Zⁿ⁺¹ X = coker (Zⁿ X ⟶ G (Zⁿ X))`, which is a resolution of
 `X` when the components of `ι` are monomorphisms. This file shows that it is an exact functor of `X`
-when `G` and `X ↦ coker (ι_X)` are exact.
+when `G` and `X ↦ coker (ι_X)` are exact. Preservation of kernels and cokernels by the
+resolution requires only zero morphisms and cokernels in `C`.
 
 If `G` is exact and the components of `ι` are monomorphisms, then `X ↦ coker (ι_X)` is exact. For a
 short exact sequence `S`, the snake lemma for the monomorphism of short exact sequences
@@ -126,16 +127,30 @@ instance preservesZeroMorphisms_resolution : ι.resolution.PreservesZeroMorphism
     ext n
     simp only [resolution_map_f, Functor.map_zero, HomologicalComplex.zero_f]
 
-end Resolution
-
-variable {C : Type*} [Category* C] [Abelian C] {G : C ⥤ C} (ι : 𝟭 C ⟶ G)
-  [G.PreservesZeroMorphisms] [G.PreservesHomology] [ι.cokernelFunctor.PreservesHomology]
+variable [G.PreservesHomology] [ι.cokernelFunctor.PreservesHomology]
 
 /-- The resolution preserves homology if both functors in each degree do. -/
-instance preservesHomology_resolution : ι.resolution.PreservesHomology :=
-  Functor.preservesHomology_of_map_exact _ fun _ hS ↦
-    HomologicalComplex.exact_of_degreewise_exact _ fun n ↦
-      (hS.map (ι.cosyzygyFunctor n)).map G
+instance preservesHomology_resolution : ι.resolution.PreservesHomology where
+  preservesKernels := by
+    intro X Y f
+    refine ⟨fun hc ↦ ⟨HomologicalComplex.isLimitOfEval _ _ fun n ↦ ?_⟩⟩
+    have := Functor.PreservesHomology.preservesKernel (ι.cosyzygyFunctor n ⋙ G) f
+    -- Evaluation in degree `n` has the object and map components of `ι.cosyzygyFunctor n ⋙ G`.
+    exact isLimitOfPreserves (ι.cosyzygyFunctor n ⋙ G) hc
+  preservesCokernels := by
+    intro X Y f
+    refine ⟨fun hc ↦ ⟨HomologicalComplex.isColimitOfEval _ _ fun n ↦ ?_⟩⟩
+    have := Functor.PreservesHomology.preservesCokernel (ι.cosyzygyFunctor n ⋙ G) f
+    -- Evaluation in degree `n` has the object and map components of `ι.cosyzygyFunctor n ⋙ G`.
+    exact isColimitOfPreserves (ι.cosyzygyFunctor n ⋙ G) hc
+
+end Resolution
+
+section ShortExactResolution
+
+variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasCokernels C]
+  {G : C ⥤ C} (ι : 𝟭 C ⟶ G)
+  [G.PreservesZeroMorphisms] [G.PreservesHomology] [ι.cokernelFunctor.PreservesHomology]
 
 /-- If `G` and `X ↦ coker (ι_X)` preserve homology, resolutions preserve short exact sequences. -/
 theorem shortExact_map_resolution {S : ShortComplex C} (hS : S.ShortExact) :
@@ -143,5 +158,7 @@ theorem shortExact_map_resolution {S : ShortComplex C} (hS : S.ShortExact) :
   have := hS.mono_f
   have := hS.epi_g
   exact hS.map ι.resolution
+
+end ShortExactResolution
 
 end CategoryTheory.NatTrans

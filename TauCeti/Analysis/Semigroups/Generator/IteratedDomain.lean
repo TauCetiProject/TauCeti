@@ -134,12 +134,9 @@ theorem tendsto_smul_resolventFun_apply (hb : S.HasGrowthBound omega M) (x : X) 
       Tendsto (fun lambda : ℝ => (lambda • S.resolventFun hb lambda) y) atTop
         (nhds ((1 : X →L[ℝ] X) y)) := fun y hy => by
     simpa using S.tendsto_smul_resolventFun_apply_of_mem hb hy
-  have hdense : Dense (S.generator.domain : Set X) := by
-    rw [S.generator_domain]
-    exact S.dense_domain
   simpa using ContinuousLinearMap.tendsto_apply_of_dense (𝕜 := ℝ) (l := atTop)
     (f := fun lambda : ℝ => lambda • S.resolventFun hb lambda) (g := 1) (C := 2 * M)
-    hdense hbound htend x
+    S.dense_generator_domain hbound htend x
 
 /-- If `f lambda → x`, then applying the scaled resolvent along the way does not change the
 limit. This is the induction step behind the convergence of `lambdaⁿ R(lambda)ⁿ`. -/

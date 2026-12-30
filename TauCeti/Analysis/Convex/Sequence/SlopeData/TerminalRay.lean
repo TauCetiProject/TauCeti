@@ -236,6 +236,41 @@ theorem isTerminalRay_heights (r : TerminalRaySlopeData ℝ) :
     exact Nat.add_le_add_left (le_of_not_gt fun h =>
       ((r.expand_slope_lt_raySlope_iff i).mpr h).ne hi) _
 
+variable (k : ℕ)
+
+/-- Translate the prefix and carry the terminal ray along with its endpoint. -/
+def translate : TerminalRaySlopeData Γ where
+  «prefix» := d.prefix.translate k
+  raySlope := d.raySlope
+  lt_raySlope := by simpa using d.lt_raySlope
+
+@[simp] theorem translate_prefix : (d.translate k).prefix = d.prefix.translate k := (rfl)
+
+@[simp] theorem translate_raySlope : (d.translate k).raySlope = d.raySlope := (rfl)
+
+/-- Translation preserves the entire expanded slope sequence, including the ray. -/
+@[simp] theorem expand_translate : (d.translate k).expand = d.expand.translate k := by
+  ext i
+  · simp
+  · simp
+  · rw [InfiniteSlopeData.translate_slope]
+    by_cases hi : i < d.prefix.expand.length
+    · rw [expand_slope_of_lt _ (by simpa using hi), expand_slope_of_lt _ hi]
+      have he : (d.translate k).prefix.expand = d.prefix.expand.translate k := by simp
+      -- Abstract the index bound so that rewriting also transports its dependent type.
+      generalize_proofs h
+      revert h
+      rw [he]
+      intro h
+      rw [FiniteSlopeData.translate_slope, Fin.cast_mk]
+    · rw [expand_slope_of_le _ (by simpa using le_of_not_gt hi),
+        expand_slope_of_le _ (le_of_not_gt hi), translate_raySlope]
+
+/-- Translation shifts both the finite prefix and the infinite ray. -/
+@[simp] theorem heights_translate [AddCommMonoid Γ] (n : ℕ) :
+    (d.translate k).heights n = if k ≤ n then d.heights (n - k) else ⊤ := by
+  rw [heights_def, expand_translate, InfiniteSlopeData.heights_translate, heights_def]
+
 end TerminalRaySlopeData
 
 namespace InfiniteSlopeData
@@ -317,6 +352,15 @@ theorem expand_toTerminalRay (hd : Filter.EventuallyConst d.slope Filter.atTop) 
     exact hs _
   · rw [TerminalRaySlopeData.expand_slope_of_le _ (by omega), toTerminalRay_raySlope]
     exact (d.slope_eq_of_stabilizationIndex_le hd (by omega)).symm
+
+/-- Translating the anchor commutes with terminal-ray normalization. -/
+@[simp]
+theorem toTerminalRay_translate (k : ℕ)
+    (hd : Filter.EventuallyConst (d.translate k).slope Filter.atTop) :
+    (d.translate k).toTerminalRay hd =
+      (d.toTerminalRay (by rwa [← funext (d.translate_slope k)])).translate k := by
+  apply TerminalRaySlopeData.expand_injective
+  rw [expand_toTerminalRay, TerminalRaySlopeData.expand_translate, expand_toTerminalRay]
 
 /-- An infinite unit-slope presentation has normalized finite-prefix-and-ray data
 exactly when its slope sequence is eventually constant. -/
