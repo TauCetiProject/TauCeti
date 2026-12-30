@@ -33,6 +33,10 @@ The fan must be nonempty: the empty fan gives the empty scheme, whose sections v
 * `TauCeti.Toric.Fan.toOpen_divisorSectionsRestrict_divisorSheafGlobalSectionsLinearEquiv`: the
   projection of a global section of `O(D)` to the chart of `σ` is the section of the
   corresponding Laurent polynomial in `S_σ(D)`.
+* `TauCeti.Toric.Fan.restrictDivisorSheafIso_hom_app_top_restrict`: the same for the restriction
+  of a global section to the chart of `σ`, read through the chart isomorphism of `O(D)`.
+* `TauCeti.Toric.Fan.divisorSheafCharacterSection`: the global section `χ^u` of `O(D)` for a
+  character `u ∈ W_Φ(D)`.
 
 ## References
 
@@ -45,7 +49,7 @@ public section
 
 noncomputable section
 
-open AlgebraicGeometry CategoryTheory CategoryTheory.Limits
+open AddMonoidAlgebra AlgebraicGeometry CategoryTheory CategoryTheory.Limits
 
 namespace TauCeti.Toric.Fan
 
@@ -167,6 +171,28 @@ theorem π_app_divisorSheafGlobalSectionsLinearEquiv_symm (a : Φ.Ray → ℤ)
         (colimit.ι (Φ.affineChartDiagram R) σ ⁻¹ᵁ ⊤) (divisorSectionsRestrict σ a g) :=
   Φ.π_app_toGlobalSections R a g σ
 
+/-- Restricting a global section of `O(D)` to the chart of `σ` and reading it through the chart
+isomorphism of `O(D)` gives the section of its Laurent polynomial, regarded in `S_σ(D)`. -/
+theorem restrictDivisorSheafIso_hom_app_top_restrict (σ : Φ.cones) (a : Φ.Ray → ℤ)
+    (g : Φ.divisorSections R a) :
+    (Φ.restrictDivisorSheafIso R a σ).hom.app ⊤
+        (((Φ.divisorSheaf R a).restrictAppIso (Φ.affineChartι R σ) ⊤).inv
+          ((Φ.divisorSheaf R a).presheaf.map (homOfLE le_top).op
+            ((Φ.divisorSheafGlobalSectionsLinearEquiv R a).symm g))) =
+      tilde.toOpen (Φ.coneDivisorSectionsModuleCat R σ a) ⊤ (divisorSectionsRestrict σ a g) := by
+  rw [restrictDivisorSheafIso_hom_app_apply]
+  have hnat := ((Φ.divisorSheafGlueData R a).π σ).naturality_apply
+    (homOfLE (le_top : Φ.affineChartι R σ ''ᵁ ⊤ ≤ ⊤))
+    ((Φ.divisorSheafGlobalSectionsLinearEquiv R a).symm g)
+  have hπ := Φ.π_app_divisorSheafGlobalSectionsLinearEquiv_symm R a g σ
+  -- Both restrictions of the section of a Laurent polynomial are sections of the same polynomial
+  -- (`tilde.toOpen_res`). That lemma is about the restriction maps of `modulesSpecToSheaf.obj
+  -- (tilde _)`, to which those of `(tilde _).presheaf` and of its pushforward to the toric scheme
+  -- unfold, so it is applied as a term rather than by `rw`.
+  refine (congrArg _ (hnat.trans (congrArg _ hπ))).trans ?_
+  exact (congrArg _ (ConcreteCategory.congr_hom (tilde.toOpen_res _ _ _ (homOfLE ?_)) _)).trans
+    (ConcreteCategory.congr_hom (tilde.toOpen_res _ _ _ _) _)
+
 /-- A global section of `O(D)` projects on the chart of `σ` to the section of its Laurent
 polynomial, regarded in `S_σ(D)`. This characterizes the Laurent polynomial of a global section. -/
 theorem toOpen_divisorSectionsRestrict_divisorSheafGlobalSectionsLinearEquiv (a : Φ.Ray → ℤ)
@@ -177,5 +203,19 @@ theorem toOpen_divisorSectionsRestrict_divisorSheafGlobalSectionsLinearEquiv (a 
       ((Φ.divisorSheafGlueData R a).π σ).app ⊤ s := by
   conv_rhs => rw [← (Φ.divisorSheafGlobalSectionsLinearEquiv R a).symm_apply_apply s]
   rw [π_app_divisorSheafGlobalSectionsLinearEquiv_symm]
+
+/-- The global section `χ^u` of `O(D)` given by a character `u ∈ W_Φ(D)`. -/
+def divisorSheafCharacterSection {a : Φ.Ray → ℤ} {u : N →+ ℤ} (hu : u ∈ Φ.divisorWeights a) :
+    Γ(Φ.divisorSheaf R a, ⊤) :=
+  (Φ.divisorSheafGlobalSectionsLinearEquiv R a).symm
+    ⟨single u 1, single_mem_supported (R := R) 1 hu⟩
+
+/-- The Laurent polynomial of the character section `χ^u` is the monomial `χ^u`. -/
+@[simp]
+theorem divisorSheafGlobalSectionsLinearEquiv_divisorSheafCharacterSection {a : Φ.Ray → ℤ}
+    {u : N →+ ℤ} (hu : u ∈ Φ.divisorWeights a) :
+    Φ.divisorSheafGlobalSectionsLinearEquiv R a (Φ.divisorSheafCharacterSection R hu) =
+      ⟨single u 1, single_mem_supported (R := R) 1 hu⟩ :=
+  LinearEquiv.apply_symm_apply _ _
 
 end TauCeti.Toric.Fan

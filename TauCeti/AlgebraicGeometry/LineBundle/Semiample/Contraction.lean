@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Relative
 public import TauCeti.AlgebraicGeometry.Morphisms.Contraction.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Proper.Basic
 import TauCeti.AlgebraicGeometry.Normalization.Proper
+import TauCeti.AlgebraicGeometry.ProjectiveBundle.Immersion
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.Projection
 
 /-!
@@ -48,6 +49,9 @@ relatively semiample class this applies to a relatively globally generated posit
   `c^* b = L`.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.isRelativelyAmple_contractionClass`: `b` is
   relatively ample for `q` when `q` is quasi-compact.
+* `exists_isAffineOpen_preimage_toContraction_eq_nonvanishingLocus`, in the same namespace: `Q` is
+  covered by affine opens whose preimages in `X` are nonvanishing loci of sections of `L` over the
+  preimages of affine opens of `S`.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.isContraction_toContraction`: `c` is a contraction
   when `f` is proper.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.isProper_contractionToBase`: `q` is proper when `f`
@@ -76,7 +80,7 @@ relatively semiample class this applies to a relatively globally generated posit
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry TopologicalSpace
 open AlgebraicGeometry.Scheme.Modules
 open TauCeti.AlgebraicGeometry.ProjectiveBundles
 
@@ -170,6 +174,27 @@ theorem isRelativelyAmple_contractionClass [QuasiCompact (L.contractionToBase f 
   rw [contractionToBase_def] at h ⊢
   rw [contractionClass_def]
   exact S.isRelativelyAmple_pullback_twistingSheaf _ _ one_pos
+
+/-- **Affine charts of `Q`.** Every point of `Q` has an affine open neighbourhood `D`, lying over an
+affine open `W` of `S`, whose preimage under the canonical morphism `c : X ⟶ Q` is the nonvanishing
+locus of a section of `L` over `f⁻¹ W`. -/
+theorem exists_isAffineOpen_preimage_toContraction_eq_nonvanishingLocus
+    (y : L.contraction f hL) :
+    ∃ (W : S.Opens) (s : Γ(L.obj, f ⁻¹ᵁ W)) (D : (L.contraction f hL).Opens), IsAffineOpen W ∧
+      IsAffineOpen D ∧ D ≤ L.contractionToBase f hL ⁻¹ᵁ W ∧ y ∈ D ∧
+        L.toContraction f hL ⁻¹ᵁ D = L.obj.nonvanishingLocus s := by
+  let φ := L.relativeProjectiveMap f hL
+  let E := (pushforward f).obj L.obj
+  obtain ⟨⟨W, e⟩, hy⟩ :=
+    (projectiveBundle.isOpenCover_affineBasicOpen S E).exists_mem (φ.fromNormalization y)
+  have := L.epi_relativeEvaluation f hL
+  refine ⟨W.toOpens, _, φ.fromNormalization ⁻¹ᵁ projectiveBundle.basicOpen S E W.toOpens e,
+    W.property, (projectiveBundle.isAffineOpen_basicOpen S E W e).preimage φ.fromNormalization,
+    ?_, hy, Eq.trans ?_ (projectiveBundle.classifyingMap_preimage_basicOpen ⟨E, inferInstance⟩ L
+      (L.relativeEvaluation f) e)⟩
+  · rw [contractionToBase_def, Scheme.Hom.comp_preimage]
+    exact φ.fromNormalization.preimage_mono (projectiveBundle.basicOpen_le S E W.toOpens e)
+  · rw [← Scheme.Hom.comp_preimage, toContraction_fromNormalization, relativeProjectiveMap_def]
 
 /-- The morphism `c : X ⟶ Q` is quasi-compact. -/
 instance quasiCompact_toContraction : QuasiCompact (L.toContraction f hL) := by

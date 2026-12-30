@@ -8,9 +8,9 @@ module
 public import TauCeti.Analysis.BoundedVariation.Simplex
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Assembly
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.MixedPoisson
-import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Analysis.MvPolynomial.Divergence
+import TauCeti.Analysis.MvPolynomial.RaviartThomas.Commuting
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
@@ -81,7 +81,7 @@ theorem setIntegral_polyDivergence_mul_of_moments
       (∑ i, ∫ x in (K.faceOpposite i).closedInterior, g i x * ev q x ∂μHE[d - 1]) -
       ∫ x in K.closedInterior, ∑ l, f l x * ev (pderiv l q) x := by
   have hv : ContDiff ℝ 1 (fun x ↦ WithLp.toLp 2 fun l ↦ ev (v l) x) :=
-    contDiff_piLp' 2 fun l ↦ (v l).contDiff_polynomialEvalₗ
+    contDiff_toLp_polynomialEvalₗ v
   have hφ : ContDiff ℝ 1 (ev q) := q.contDiff_polynomialEvalₗ
   have hG := K.setIntegral_trace_fderiv_mul_eq_sum_sub hF (fun _ _ ↦ hv.contDiffAt)
     (fun _ _ ↦ hφ.contDiffAt)
@@ -111,17 +111,10 @@ theorem setIntegral_polyDivergence_raviartThomasInterpolant_mul
         LinearMap.trace ℝ (EuclideanSpace ℝ ι)
           (fderiv ℝ u x : EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι) *
           polynomialEvalₗ ι q x := by
-  have hF : Module.finrank ℝ (EuclideanSpace ℝ ι) = d := by
-    have h := (K.affineBasis hK).card_eq_finrank_add_one
-    rw [Fintype.card_fin] at h
-    omega
-  have hφ : ContDiff ℝ 1 (ev q) := q.contDiff_polynomialEvalₗ
-  have hgu := K.setIntegral_trace_fderiv_mul_eq_sum_sub hF hu (fun _ _ ↦ hφ.contDiffAt)
-  simp only [fderiv_polynomialEvalₗ_apply] at hgu
-  simp_rw [mul_comm (ev (pderiv _ q) _)] at hgu
-  exact (K.setIntegral_polyDivergence_mul_of_moments hF
+  exact K.setIntegral_polyDivergence_mul_eq_of_raviartThomas_moments hu
     (K.integral_normalComp_raviartThomasInterpolant MeasureTheory.volume hK k u)
-    (K.integral_raviartThomasInterpolant_mul MeasureTheory.volume hK k u) hq).trans hgu.symm
+    (K.integral_raviartThomasInterpolant_mul MeasureTheory.volume hK k u)
+    ((mem_restrictTotalDegree _ _ _).mpr hq)
 
 end Affine.Simplex
 

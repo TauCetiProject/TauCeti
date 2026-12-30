@@ -51,7 +51,7 @@ blocks of a standard parabolic `Q` of `GL_{2n}` contained in the Siegel paraboli
 their parahoric of type `Q` and `Δ` their monoid written `Δ^Q` with a tilde. The identity
 `T_a * T_{a'} = T_{a + a'}` and the commutativity of the Hecke ring are the content of part (3) of
 their Lemma 2.1.15 on the side of `(Δ, 𝒬)`; its comparison with the Hecke ring of the Levi factor
-of `Q` is not formalized here.
+of `Q` is `TauCeti.positiveParahoricLeviHeckeAlgEquiv`.
 
 ## Main definitions
 

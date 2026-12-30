@@ -59,7 +59,7 @@ bundle, inner derivations, and ideal descent specialize to `M = L`.
 
 The derivations of `A ⊗[R] L` that come from the coefficients preserve the extension of scalars of
 every submodule of `L` (`Lie.Derivation.ofDerivation_mem_baseChange`), and they are natural in the
-coefficient algebra with derivation (`Lie.Derivation.ofDerivation_map`).
+coefficient algebra with derivation and in `L` (`Lie.Derivation.ofDerivation_map`).
 
 ## Derivations of algebras
 
@@ -97,12 +97,13 @@ theorem Lie.Derivation.ofDerivation_mem_baseChange {R A L : Type*} [CommRing R] 
     Submodule.map_mem_baseChange p d.toLinearMap LinearMap.id hx
 
 /-- The derivations of the scalar extensions of `L` which come from the coefficients are natural in
-the coefficient algebra with derivation. -/
-theorem Lie.Derivation.ofDerivation_map {R A B L : Type*} [CommRing R] [CommRing A] [Algebra R A]
-    [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L] {d : Derivation R A A}
-    {d' : Derivation R B B} (g : A →ₐ[R] B) (hg : ∀ a, d' (g a) = g (d a)) (x : A ⊗[R] L) :
-    Lie.Derivation.ofDerivation L d' (LieAlgebra.ExtendScalars.map g LieHom.id x) =
-      LieAlgebra.ExtendScalars.map g LieHom.id (Lie.Derivation.ofDerivation L d x) := by
+the coefficient algebra with derivation and in the Lie algebra `L`. -/
+theorem Lie.Derivation.ofDerivation_map {R A B L L' : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L] [LieRing L']
+    [LieAlgebra R L'] {d : Derivation R A A} {d' : Derivation R B B} (g : A →ₐ[R] B)
+    (hg : ∀ a, d' (g a) = g (d a)) (f : L →ₗ⁅R⁆ L') (x : A ⊗[R] L) :
+    Lie.Derivation.ofDerivation L' d' (LieAlgebra.ExtendScalars.map g f x) =
+      LieAlgebra.ExtendScalars.map g f (Lie.Derivation.ofDerivation L d x) := by
   induction x with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul a y => simp [hg]
