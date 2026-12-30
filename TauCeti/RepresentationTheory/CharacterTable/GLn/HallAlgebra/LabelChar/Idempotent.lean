@@ -209,11 +209,12 @@ theorem labelIdempotent_coeff_of_isLabel [IsAlgClosed K] (T : MulChar K ℂ) {n 
   exact classFunctionIdempotent_coeff_of_mem_virtualCharacters
     (toClassFunction_mem_virtualCharacters (T.labelChar_mem_virtualCharSubring c) n) g
 
-/-- Scaling any coefficient of `labelIdempotent T n c` by the order of `GL n k` yields an algebraic
-integer: the scaled coefficient is a product of values of the virtual character `Ξ_c`, so this
-holds whether or not `T` meets the idempotence hypotheses. -/
-theorem isIntegral_card_mul_labelIdempotent_coeff [IsAlgClosed K] (T : MulChar K ℂ) (n : Type*)
-    [Fintype n] [DecidableEq n] (c : k[X]) (g : GL n k) :
+/-- When `K` is algebraically closed, scaling any coefficient of `labelIdempotent T n c` by the
+order of `GL n k` yields an algebraic integer: for a label `c` of degree `|n|` it equals
+`Ξ_c(1) * Ξ_c(g⁻¹)`, a product of values of the virtual character `Ξ_c`, and otherwise it is `0`.
+This holds whether or not `T` meets the idempotence hypotheses. -/
+theorem _root_.MulChar.isIntegral_card_mul_labelIdempotent_coeff [IsAlgClosed K] (T : MulChar K ℂ)
+    (n : Type*) [Fintype n] [DecidableEq n] (c : k[X]) (g : GL n k) :
     IsIntegral ℤ ((Nat.card (GL n k) : ℂ) * (labelIdempotent T n c).coeff g) := by
   classical
   let _ : Fintype (GL n k) := Fintype.ofFinite (GL n k)

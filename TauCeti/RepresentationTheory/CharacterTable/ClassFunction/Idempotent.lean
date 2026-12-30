@@ -169,6 +169,21 @@ theorem _root_.Representation.classFunctionIdempotentCenter_ofCharacter {V : Typ
   rw [classFunctionIdempotentCenter_coe, primitiveCentralIdempotentCenter_coe]
   exact ρ.classFunctionIdempotent_ofCharacter
 
+/-- Scaling a coefficient of the element attached to a virtual character `f` by `|G|` yields an
+algebraic integer: when `|G| = 0` in `k` the scaled coefficient is `0`, and otherwise it equals
+`f 1 * f g⁻¹`, a product of virtual-character values
+(`TauCeti.isIntegral_of_mem_virtualCharacters`). No idempotence of `classFunctionIdempotent f` is
+needed. -/
+theorem isIntegral_card_mul_classFunctionIdempotent_coeff {f : ClassFunction k G}
+    (hf : (f : G → k) ∈ virtualCharacters k G) (g : G) :
+    IsIntegral ℤ ((Nat.card G : k) * (classFunctionIdempotent f).coeff g) := by
+  by_cases hcard : (Nat.card G : k) = 0
+  · rw [hcard, zero_mul]
+    exact isIntegral_zero
+  · rw [classFunctionIdempotent_coeff, mul_assoc, mul_inv_cancel_left₀ hcard]
+    exact (isIntegral_of_mem_virtualCharacters hf 1).mul
+      (isIntegral_of_mem_virtualCharacters hf g⁻¹)
+
 end Basic
 
 section Complex
@@ -182,17 +197,6 @@ theorem classFunctionIdempotent_coeff_of_mem_virtualCharacters {f : ClassFunctio
     (classFunctionIdempotent f).coeff g = f.val 1 / Nat.card G * star (f.val g) := by
   rw [classFunctionIdempotent_coeff, ← conj_apply_of_mem_virtualCharacters hf g, div_eq_inv_mul,
     RCLike.star_def]
-
-/-- Over `ℂ`, scaling a coefficient of the element attached to a virtual character `f` by `|G|`
-yields an algebraic integer: it equals `f 1 * f g⁻¹`, a product of virtual-character values
-(`TauCeti.isIntegral_of_mem_virtualCharacters`). No idempotence of `classFunctionIdempotent f` is
-needed. -/
-theorem isIntegral_card_mul_classFunctionIdempotent_coeff {f : ClassFunction ℂ G}
-    (hf : (f : G → ℂ) ∈ virtualCharacters ℂ G) (g : G) :
-    IsIntegral ℤ ((Nat.card G : ℂ) * (classFunctionIdempotent f).coeff g) := by
-  have hcard : (Nat.card G : ℂ) ≠ 0 := by exact_mod_cast Nat.card_pos.ne'
-  rw [classFunctionIdempotent_coeff, mul_assoc, mul_inv_cancel_left₀ hcard]
-  exact (isIntegral_of_mem_virtualCharacters hf 1).mul (isIntegral_of_mem_virtualCharacters hf g⁻¹)
 
 end Complex
 

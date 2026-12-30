@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GoodForms.Basic
 import TauCeti.RepresentationTheory.LevelForms.GroupAlgebra
+import TauCeti.RepresentationTheory.Subrepresentation.ProjectedTranslate
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
 /-!
@@ -20,11 +21,12 @@ be the good idempotent (`TauCeti.SecondMoment.goodIdempotent`). For each `s ∈ 
 subspace `V.goodForms` of good forms.
 
 This file defines `TauCeti.FramedHermitianSpace.goodProjTranslate`, proves its characteristic
-identities (evaluation, equivariance from `s = 1`, and surjectivity at `s = 1` onto the good
-forms), gives the finite-sum value formula for any lift intertwining `principalRep` with
-right translations, and shows that when the translation representatives are integral at the
-primes induced by a `p`-adic embedding, passing to the good-projected translate preserves
-gauge-based integrality (`TauCeti.CMType.integralFormsOfLevel`).
+identities (evaluation, equivariance from `s = 1`, and surjectivity onto the good forms for every
+`s`), gives the finite-sum value formula for any lift intertwining `principalRep` with right
+translations, and shows that when every extension field `K i` is algebraically closed and the
+translation representatives are integral at the primes induced by a `p`-adic embedding, passing to
+the good-projected translate preserves gauge-based integrality
+(`TauCeti.CMType.integralFormsOfLevel`).
 
 ## Main definitions
 
@@ -36,12 +38,13 @@ gauge-based integrality (`TauCeti.CMType.integralFormsOfLevel`).
 * `TauCeti.FramedHermitianSpace.coe_goodProjTranslate_apply`: the value in `principalForms`.
 * `TauCeti.FramedHermitianSpace.coe_goodProjTranslate_apply_eq_principalRep`: the translate at `s`
   is `principalRep s` applied to the translate at `1`.
-* `TauCeti.FramedHermitianSpace.surjective_goodProjTranslate_one`: the map at `s = 1` is surjective
+* `TauCeti.FramedHermitianSpace.goodProjTranslate_surjective`: the map at any `s` is surjective
   onto the good forms.
 * `TauCeti.FramedHermitianSpace.lift_goodProjTranslate_apply`: value formula for a lift
   intertwining `principalRep` with right translations.
 * `TauCeti.FramedHermitianSpace.lift_goodProjTranslate_mem_integralFormsOfLevel`: passage to the
-  good-projected translate preserves gauge-based integrality of a lifted form.
+  good-projected translate preserves gauge-based integrality of a lifted form when every `K i` is
+  algebraically closed.
 
 ## Attribution
 
@@ -71,18 +74,16 @@ variable {E ι σ : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] 
   [∀ i, Algebra (ResidueField ((w i).adicCompletionIntegers E)) (K i)] {J : Type*}
 
 /-- For `g ∈ G = ∏ᵢ GL_n(k_{wᵢ})`, the **good-projected translate** on forms of principal level:
-translate by `g`, apply the good idempotent `e₀`, and scale by `|G|` so the coefficients in the
-group algebra are algebraic integers. -/
+translate by `g`, apply the good idempotent `e₀`, and scale by `|G|` so that when every `K i` is
+algebraically closed the coefficients in the group algebra are algebraic integers. -/
 def goodProjTranslate (T : ∀ i, MulChar (K i) ℂ) (π : σ → J) (M : ℕ)
     (g : ∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))) :
     V.principalForms μ e w →ₗ[ℂ] V.goodForms μ e hsurj T π M :=
-  (Nat.card (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))) : ℂ) •
-    LinearMap.codRestrict (V.goodForms μ e hsurj T π M)
-      ((principalRep V μ e hsurj).asAlgebraHom (SecondMoment.goodIdempotent T ι π M) ∘ₗ
-        principalRep V μ e hsurj g)
-      (fun F ↦ by
-        rw [V.goodForms_def hsurj T π M]
-        exact LinearMap.mem_range_self _ _)
+  (LinearEquiv.ofEq _ _ (V.goodForms_def hsurj T π M).symm).toLinearMap.comp
+    ((IntertwiningMap.centralAlgebraMul (principalRep V μ e hsurj)
+        (SecondMoment.goodIdempotent_mem_center T ι π M)).normalizedProjectedTranslate
+      LinearMap.id
+      (Nat.card (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))) : ℂ) g)
 
 /-- In `principalForms`, `goodProjTranslate g F` is `|G| • e₀ (g · F)`. -/
 @[simp]
@@ -92,8 +93,11 @@ theorem coe_goodProjTranslate_apply (T : ∀ i, MulChar (K i) ℂ) (π : σ → 
     (V.goodProjTranslate μ e hsurj T π M g F : V.principalForms μ e w) =
       (Nat.card (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))) : ℂ) •
         (principalRep V μ e hsurj).asAlgebraHom (SecondMoment.goodIdempotent T ι π M)
-          (principalRep V μ e hsurj g F) :=
-  (rfl)
+          (principalRep V μ e hsurj g F) := by
+  let e₀ := IntertwiningMap.centralAlgebraMul (principalRep V μ e hsurj)
+    (SecondMoment.goodIdempotent_mem_center T ι π M)
+  exact (e₀.coe_normalizedProjectedTranslate_apply LinearMap.id
+    (Nat.card (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))) : ℂ) g F).trans rfl
 
 /-- Because the good idempotent is central, the good-projected translate at `g` is `principalRep g`
 applied to the good-projected translate at `1`. -/
@@ -102,19 +106,19 @@ theorem coe_goodProjTranslate_apply_eq_principalRep (T : ∀ i, MulChar (K i) �
     (F : V.principalForms μ e w) :
     (V.goodProjTranslate μ e hsurj T π M g F : V.principalForms μ e w) =
       principalRep V μ e hsurj g (V.goodProjTranslate μ e hsurj T π M 1 F) := by
-  have hcomm : Commute (principalRep V μ e hsurj g)
-      ((principalRep V μ e hsurj).asAlgebraHom (SecondMoment.goodIdempotent T ι π M)) := by
-    have hc := Subalgebra.mem_center_iff.mp (SecondMoment.goodIdempotent_mem_center T ι π M)
-      (MonoidAlgebra.of ℂ _ g)
-    simpa [Representation.asAlgebraHom_of, Commute, SemiconjBy] using
-      congrArg (principalRep V μ e hsurj).asAlgebraHom hc
-  simp only [coe_goodProjTranslate_apply, map_one, one_apply_eq_self, map_smul]
-  exact congrArg ((Nat.card _ : ℂ) • ·) (LinearMap.congr_fun hcomm.eq F).symm
+  let e₀ := IntertwiningMap.centralAlgebraMul (principalRep V μ e hsurj)
+    (SecondMoment.goodIdempotent_mem_center T ι π M)
+  have h := LinearMap.congr_fun (e₀.normalizedProjectedTranslate_mul LinearMap.id
+    (Nat.card (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))) : ℂ) g 1) F
+  rw [mul_one, LinearMap.comp_apply] at h
+  exact (Subrepresentation.toRepresentation_apply_coe.mp h.symm).symm
 
-/-- `goodProjTranslate` at `1` is surjective onto the good forms: a good form `y` lies in the range
-of `e₀`, say `y = e₀ x`, and `|G|⁻¹ • x` maps to `|G| • e₀ (|G|⁻¹ • x) = e₀ x = y`. -/
-theorem surjective_goodProjTranslate_one {T : ∀ i, MulChar (K i) ℂ} {π : σ → J} {M : ℕ} :
-    Function.Surjective (V.goodProjTranslate μ e hsurj T π M 1) := by
+/-- `goodProjTranslate` at any `g` is surjective onto the good forms: a good form `y` lies in the
+range of `e₀`, say `y = e₀ x`, and `|G|⁻¹ • principalRep g⁻¹ x` maps to
+`|G| • e₀ (g · (|G|⁻¹ • g⁻¹ · x)) = e₀ x = y`. -/
+theorem goodProjTranslate_surjective {T : ∀ i, MulChar (K i) ℂ} {π : σ → J} {M : ℕ}
+    (g : ∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))) :
+    Function.Surjective (V.goodProjTranslate μ e hsurj T π M g) := by
   let G := ∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))
   have : Finite G := Pi.finite
   have hcard : (Nat.card G : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
@@ -123,8 +127,10 @@ theorem surjective_goodProjTranslate_one {T : ∀ i, MulChar (K i) ℂ} {π : σ
       ((principalRep V μ e hsurj).asAlgebraHom (SecondMoment.goodIdempotent T ι π M)) := by
     rw [← V.goodForms_def hsurj T π M]; exact y.property
   obtain ⟨x, hx⟩ := LinearMap.mem_range.mp hy
-  refine ⟨(Nat.card G : ℂ)⁻¹ • x, Subtype.ext ?_⟩
-  rw [coe_goodProjTranslate_apply, map_one, one_apply_eq_self, map_smul, hx, smul_smul,
+  have hg : principalRep V μ e hsurj g (principalRep V μ e hsurj g⁻¹ x) = x := by
+    rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
+  refine ⟨(Nat.card G : ℂ)⁻¹ • principalRep V μ e hsurj g⁻¹ x, Subtype.ext ?_⟩
+  rw [coe_goodProjTranslate_apply, map_smul, map_smul, hg, hx, smul_smul,
     mul_inv_cancel₀ hcard, one_smul]
 
 /-- **Value formula for a lift on a good-projected translate.** If a linear map `lift` intertwines
@@ -148,10 +154,10 @@ theorem lift_goodProjTranslate_apply {G' W : Type*} [Mul G'] [AddCommMonoid W] [
   exact (principalRep V μ e hsurj).lift_card_nsmul_asAlgebraHom_apply lift
     (SecondMoment.goodIdempotent T ι π M) g z hlift x
 
-/-- **Passage to the good-projected translate keeps gauge-based integrality.** For a lift into
-algebraic modular forms on the standard definite space that intertwines `principalRep` with right
-translations by elements integral at the primes induced by `j ∘ conj ∘ Φ`, if `lift z` is integral
-at `j` then so is `lift (goodProjTranslate g z)`. -/
+/-- **Passage to the good-projected translate keeps gauge-based integrality.** When every `K i`
+is algebraically closed, for a lift into algebraic modular forms on the standard definite space
+that intertwines `principalRep` with right translations by elements integral at the primes induced
+by `j ∘ conj ∘ Φ`, if `lift z` is integral at `j` then so is `lift (goodProjTranslate g z)`. -/
 theorem lift_goodProjTranslate_mem_integralFormsOfLevel [DecidableEq (InfinitePlace E)]
     (Φ : CMType E) {n : ℕ} (μ' : InfinitePlace E → YoungDiagram) (e' : InfinitePlace E → ℤ)
     [∀ τ, DecidableEq (BoundedSSYT n (μ' τ))]

@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TargetLattice
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GoodForms.Translate
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Good.Projection
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level.ClassCount
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ReductionOrder
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Cardinality
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
 /-!
@@ -26,11 +26,13 @@ This file defines `TauCeti.OneSidedBound.AdmissibleData.goodProjTranslate` and e
 three passage properties for any lift intertwining `principalRep` with right translations:
 
 1. the finite-sum value formula (`lift_goodProjTranslate_apply`);
-2. preservation of gauge-based integrality (`lift_goodProjTranslate_mem_integralFormsOfLevel`);
+2. preservation of gauge-based integrality (`lift_goodProjTranslate_mem_integralFormsOfLevel`),
+   when the translation representatives are integral at the primes induced by `j ∘ conj ∘ Φ`;
 3. the archimedean class-sum size bound `exp (x ^ 99 + B)` at the trivial-twist chain level
    `D.chainLevel blocks 1` on a standard definite space
-   (`doubleCosetClassSum_norm_sq_lift_goodProjTranslate_le`), discharging both the class-count
-   bound `≤ exp (x ^ 30)` and the residue-size identity `∏_w |𝔽_w| = (p₀ * p₁) ^ f`.
+   (`doubleCosetClassSum_norm_sq_lift_goodProjTranslate_le`), when each `T w` is injective on the
+   relevant roots of unity, discharging both the class-count bound `≤ exp (x ^ 30)` and the
+   residue-size identity `∏_w |𝔽_w| = (p₀ * p₁) ^ f`.
 
 ## Main definitions
 
@@ -41,14 +43,11 @@ three passage properties for any lift intertwining `principalRep` with right tra
 
 * `TauCeti.OneSidedBound.AdmissibleData.coe_goodProjTranslate_apply`,
   `TauCeti.OneSidedBound.AdmissibleData.coe_goodProjTranslate_apply_eq_principalRep`,
-  `TauCeti.OneSidedBound.AdmissibleData.surjective_goodProjTranslate_one`: characteristic API.
+  `TauCeti.OneSidedBound.AdmissibleData.goodProjTranslate_surjective`: characteristic API.
 * `TauCeti.OneSidedBound.AdmissibleData.lift_goodProjTranslate_apply`: value formula for an
   equivariant lift.
 * `TauCeti.OneSidedBound.AdmissibleData.lift_goodProjTranslate_mem_integralFormsOfLevel`:
   preservation of gauge-based integrality.
-* `TauCeti.OneSidedBound.AdmissibleData.natCard_doubleCosetQuotient_chainLevel_one_le_exp`:
-  at the trivial twist, the chain level on a standard definite space of rank at most twice the
-  final definite rank has at most `exp (x ^ 30)` classes.
 * `TauCeti.OneSidedBound.AdmissibleData.doubleCosetClassSum_norm_sq_lift_goodProjTranslate_le`:
   the class-sum archimedean bound `exp (x ^ 99 + B)` for an equivariant lift of `goodProjTranslate`.
 
@@ -76,21 +75,6 @@ variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData 
 
 local notation "E" => P.hostField (22 * D.e)
 
-/-- At the trivial twist, the chain level `D.chainLevel blocks 1` on the standard definite space
-of rank at most twice the final definite rank has at most `exp (x ^ 30)` classes. -/
-theorem natCard_doubleCosetQuotient_chainLevel_one_le_exp
-    {ι : Type*} [Fintype ι] [DecidableEq ι] (blocks : ι → ℕ)
-    (hn : let r := (3 : ℕ) ^ D.e'
-          let m := (2 : ℕ) ^ D.e
-          Fintype.card ι ≤ 2 * (r + 1 - m + m * (5 * r + 1))) :
-    (Nat.card (DoubleCoset.Quotient
-      ((FramedHermitianSpace.standard E ι).finiteRationalPoints :
-        Set (finiteAdelicUnitaryGroup E ι))
-      (D.chainLevel blocks 1 : Set (finiteAdelicUnitaryGroup E ι))) : ℝ) ≤
-      exp ((x : ℝ) ^ 30) :=
-  (D.finite_and_natCard_doubleCosetQuotient_standard_le_exp_of_principalUnitaryLevel_le hn
-    (D.principalUnitaryLevel_le_chainLevel_one blocks)).2
-
 section GoodForms
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ}
@@ -108,15 +92,10 @@ def goodProjTranslate
       MulChar (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) ℂ)
     (g : ∀ w : D.auxiliaryPrimePlaces, GL ι (ResidueField (w.val.adicCompletionIntegers E))) :
     V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val) →ₗ[ℂ] D.goodForms V μ e T :=
-  (Nat.card (∀ w : D.auxiliaryPrimePlaces,
-      GL ι (ResidueField (w.val.adicCompletionIntegers E))) : ℂ) •
-    LinearMap.codRestrict (D.goodForms V μ e T)
-      ((V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι)).asAlgebraHom
-          (D.goodIdempotent T ι) ∘ₗ
-        V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) g)
-      (fun F ↦ by
-        rw [D.goodForms_def V μ e T]
-        exact LinearMap.mem_range_self _ _)
+  (LinearEquiv.ofEq _ _
+      (by rw [D.goodForms_def, V.goodForms_def, D.goodIdempotent_def])).toLinearMap.comp
+    (V.goodProjTranslate μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) T
+      (fun w ↦ w.val.asIdeal.under ℤ) (P.q₂ (22 * D.e)) g)
 
 /-- In `principalForms`, `D.goodProjTranslate V μ e T g F` is `|G| • e₀ (g · F)`. -/
 @[simp]
@@ -131,8 +110,10 @@ theorem coe_goodProjTranslate_apply
           GL ι (ResidueField (w.val.adicCompletionIntegers E))) : ℂ) •
         (V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι)).asAlgebraHom
           (D.goodIdempotent T ι)
-          (V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) g F) :=
-  (rfl)
+          (V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) g F) := by
+  rw [D.goodIdempotent_def]
+  exact V.coe_goodProjTranslate_apply μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) T
+    (fun w ↦ w.val.asIdeal.under ℤ) (P.q₂ (22 * D.e)) g F
 
 private theorem coe_goodProjTranslate_eq_framed
     (T : ∀ w : D.auxiliaryPrimePlaces,
@@ -143,9 +124,8 @@ private theorem coe_goodProjTranslate_eq_framed
         V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)) =
       (V.goodProjTranslate μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) T
         (fun w ↦ w.val.asIdeal.under ℤ) (P.q₂ (22 * D.e)) g F :
-          V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)) := by
-  rw [coe_goodProjTranslate_apply, FramedHermitianSpace.coe_goodProjTranslate_apply,
-    D.goodIdempotent_def]
+          V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)) :=
+  (rfl)
 
 /-- The good-projected translate at `g` is `principalRep g` applied to the good-projected
 translate at `1`. -/
@@ -163,22 +143,19 @@ theorem coe_goodProjTranslate_apply_eq_principalRep
     (D.residuePi_auxiliaryPrimePlaces_surjective ι) T
     (fun w ↦ w.val.asIdeal.under ℤ) (P.q₂ (22 * D.e)) g F
 
-/-- `D.goodProjTranslate` at `1` is surjective onto `D.goodForms V μ e T`. -/
-theorem surjective_goodProjTranslate_one
+/-- `D.goodProjTranslate` at any `g` is surjective onto `D.goodForms V μ e T`. -/
+theorem goodProjTranslate_surjective
     {T : ∀ w : D.auxiliaryPrimePlaces,
-      MulChar (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) ℂ} :
-    Function.Surjective (D.goodProjTranslate V μ e T 1) := by
-  intro y
-  have hy : (y : V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)) ∈
-      V.goodForms μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) T
-        (fun w ↦ w.val.asIdeal.under ℤ) (P.q₂ (22 * D.e)) := by
-    rw [V.goodForms_def, ← D.goodIdempotent_def, ← D.goodForms_def]
-    exact y.property
-  obtain ⟨x, hx⟩ := V.surjective_goodProjTranslate_one μ e
-    (D.residuePi_auxiliaryPrimePlaces_surjective ι) ⟨y, hy⟩
-  refine ⟨x, Subtype.ext ?_⟩
-  rw [coe_goodProjTranslate_eq_framed]
-  exact congrArg Subtype.val hx
+      MulChar (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) ℂ}
+    (g : ∀ w : D.auxiliaryPrimePlaces, GL ι (ResidueField (w.val.adicCompletionIntegers E))) :
+    Function.Surjective (D.goodProjTranslate V μ e T g) := by
+  let : ∀ w : D.auxiliaryPrimePlaces,
+      Algebra (ResidueField (w.val.adicCompletionIntegers E))
+        (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) :=
+    fun _ ↦ AlgebraicClosure.instAlgebra _
+  exact (LinearEquiv.ofEq _ _
+    (by rw [D.goodForms_def, V.goodForms_def, D.goodIdempotent_def])).surjective.comp
+    (V.goodProjTranslate_surjective μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) g)
 
 /-- **Value formula for an equivariant lift on `D.goodProjTranslate`.** If `lift` intertwines
 `principalRep` with right translation by `γ`, then its value on `D.goodProjTranslate V μ e T g z`
@@ -241,12 +218,14 @@ theorem lift_goodProjTranslate_mem_integralFormsOfLevel [DecidableEq (InfinitePl
   exact V.lift_goodProjTranslate_mem_integralFormsOfLevel μ e
     (D.residuePi_auxiliaryPrimePlaces_surjective ι) Φ μ' e' p j lift hγ hlift hz g
 
-/-- **Archimedean size of a lift on `D.goodProjTranslate`.** Let `V` have rank `3 ^ D.e'` and let
-`lift` map forms of principal level on `V` to functions on the standard definite unitary group of
-rank at most twice the final definite rank, intertwining `principalRep` with right translation by
-`γ`. If the `σ`-conjugated values of `lift z` have squared norm at most `exp B`, then the weighted
-class sum at the trivial-twist chain level `D.chainLevel blocks 1` of the squared norms of the
-`σ`-conjugated values of `lift (D.goodProjTranslate V μ e T g z)` is at most `exp (x ^ 99 + B)`. -/
+/-- **Archimedean size of a lift on `D.goodProjTranslate`.** Let `V` have rank `3 ^ D.e'`, suppose
+each `T w` is injective on the `(|𝔽_w| ^ deg Q - 1)`-th roots of unity for every irreducible
+`Q ∈ 𝔽_w[X]` of degree at most `|ι|`, and let `lift` map forms of principal level on `V` to
+functions on the standard definite unitary group of rank at most twice the final definite rank,
+intertwining `principalRep` with right translation by `γ`. If the `σ`-conjugated values of `lift z`
+have squared norm at most `exp B`, then the weighted class sum at the trivial-twist chain level
+`D.chainLevel blocks 1` of the squared norms of the `σ`-conjugated values of
+`lift (D.goodProjTranslate V μ e T g z)` is at most `exp (x ^ 99 + B)`. -/
 theorem doubleCosetClassSum_norm_sq_lift_goodProjTranslate_le
     {ι' M W : Type*} [Fintype ι'] [DecidableEq ι'] [AddCommMonoid M] [Module ℂ M]
     [SeminormedAddCommGroup W] [Module ℂ W] [IsBoundedSMul ℂ W]

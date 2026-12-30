@@ -14,6 +14,7 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SplitPrimes
 import TauCeti.NumberTheory.NumberField.CMField.ConjugateFactor
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
@@ -152,6 +153,22 @@ theorem prod_absNorm_auxiliaryPrimePlaces :
   rw [← Finset.prod_filter_mul_prod_filter_not D.auxiliaryPrimePlaces (above D.p₀),
     Finset.filter_congr fun w hw ↦ D.not_liesOver_p₀_iff hw, hblock D.p₀ (.inl rfl),
     hblock D.p₁ (.inr rfl), mul_pow]
+
+/-- The product of the cardinalities of the completed residue fields at the chosen auxiliary
+places is `(p₀ * p₁) ^ f`, where `f` is the number of infinite places of the host field. -/
+theorem prod_natCard_auxiliaryResidueField_eq :
+    (∏ w : D.auxiliaryPrimePlaces,
+      Nat.card (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))) =
+      (D.p₀ * D.p₁) ^ Fintype.card (InfinitePlace E) := by
+  calc
+    (∏ w : D.auxiliaryPrimePlaces,
+        Nat.card (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)))
+      = ∏ w : D.auxiliaryPrimePlaces, w.val.asIdeal.absNorm :=
+        Finset.prod_congr rfl fun w _ ↦ w.val.natCard_residueField_adicCompletionIntegers_eq_absNorm
+    _ = ∏ w ∈ D.auxiliaryPrimePlaces, w.asIdeal.absNorm :=
+        Finset.prod_coe_sort D.auxiliaryPrimePlaces (fun w ↦ w.asIdeal.absNorm)
+    _ = (D.p₀ * D.p₁) ^ Fintype.card (InfinitePlace E) :=
+        D.prod_absNorm_auxiliaryPrimePlaces
 
 /-- For an auxiliary prime `p` of `D` and `1 ≤ d ≤ #ι`, `p ^ d - 1` divides the order of the
 product over the auxiliary places `w` of `GL_ι(𝓞_E / w)`: some auxiliary place lies over `p`,
