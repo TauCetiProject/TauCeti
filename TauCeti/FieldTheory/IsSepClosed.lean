@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.FieldTheory.IsSepClosed
 -- Proof-only: the quadratic formula, which solves the equation once the discriminant is a square.
 import Mathlib.Algebra.QuadraticDiscriminant
@@ -56,6 +57,8 @@ its conclusion, so instance search could not find it.
 
 ## Main results
 
+* `algebraicClosure.isSepClosed`: the relative algebraic closure of a field in a separably closed
+  field is separably closed.
 * `IsSeparable.mem_bot_of_isSepClosed`: a separable element of a domain algebra belongs to the
   bottom subalgebra.
 * `TauCeti.exists_quadratic_eq_zero_of_isSepClosed`: a quadratic `a X² + b X + c` with `a ≠ 0`
@@ -84,6 +87,12 @@ instance IsSepClosed.infinite (K : Type*) [Field K] [IsSepClosed K] : Infinite K
     (1 : K) (-1) (-1) (Nat.cast_card_eq_zero K)
     (Fintype.one_lt_card (α := K)) (by simp)
   simp [FiniteField.pow_card] at root_eq
+
+/-- The relative algebraic closure of a field in a separably closed field is separably closed. -/
+instance algebraicClosure.isSepClosed (F E : Type*) [Field F] [Field E] [Algebra F E]
+    [IsSepClosed E] : IsSepClosed (algebraicClosure F E) :=
+  (IsSepClosed.separableClosure_eq_bot_iff _ E).1 <| eq_bot_iff.2 <|
+    (le_algebraicClosure _ E _).trans (algebraicClosure.algebraicClosure_eq_bot F E).le
 
 /-- A separable element of a domain algebra over a separably closed field belongs to the image
 of the base field. -/

@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.FieldTheory.Galois.Abelian
 public import Mathlib.GroupTheory.Solvable
 public import TauCeti.FieldTheory.Galois.Restriction
+import Mathlib.Topology.Maps.Strict.Group
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.Lift
 import TauCeti.FieldTheory.Normal.Closure
@@ -31,8 +34,16 @@ inclusions meets the generation hypothesis
 is Galois (`isGalois_sup_right`) and abelian when `H / F` is abelian
 (`isAbelianGalois_sup_right`), and restriction to `H` is injective when `H / F` is normal
 (`restrictRestrictAlgEquivMapHom_sup_injective`), with image the subgroup fixing `H ⊓ K` when
-`H / F` is finite Galois (`range_restrictRestrictAlgEquivMapHom_sup`). Nothing is assumed about
+`H / F` is Galois (`range_restrictRestrictAlgEquivMapHom_sup`). Nothing is assumed about
 `K / F`.
+
+If `L / K` and `H / F` are normal, possibly infinite or inseparable, then the image of the
+restriction `Gal(L/K) → Gal(H/F)` is the subgroup fixing the elements that come from `K`
+(`range_restrictRestrictAlgEquivMapHom`), and the restriction is an open map if these elements form
+a finite extension of `F` (`isOpenMap_restrictRestrictAlgEquivMapHom`). For `H` the relative
+algebraic closure of `F` in `L`, it is open if the relative algebraic closure of `F` in `K` is
+finite over `F` (`isOpenMap_restrictRestrictAlgEquivMapHom_algebraicClosure`).
+
 If `H / F` and `K / F` are both normal with solvable automorphism groups, then so is `H ⊔ K`
 (`isSolvable_sup`).
 -/
@@ -88,29 +99,87 @@ theorem restrictRestrictAlgEquivMapHom_injective_of_sup_eq_top
   rintro _ ⟨x, rfl⟩
   exact (AlgEquiv.restrictNormal_eq_one_iff_algebraMap F H L _).mp hσ x
 
+/-- An element of `H` is fixed by the restrictions of `Gal(L/K)` if and only if `Gal(L/K)` fixes its
+image in `L`. -/
+theorem mem_fixedField_range_restrictRestrictAlgEquivMapHom_iff {x : H} :
+    x ∈ fixedField (restrictRestrictAlgEquivMapHom F H K L).range ↔
+      ∀ σ : Gal(L/K), σ (algebraMap H L x) = algebraMap H L x := by
+  simp only [mem_fixedField_iff, MonoidHom.mem_range, forall_exists_index,
+    forall_apply_eq_imp_iff, ← algebraMap_restrictRestrictAlgEquivMapHom_apply (F := F),
+    (algebraMap H L).injective.eq_iff]
+
 /-- The subfield of `H` fixed by the restrictions of `Gal(L/K)` consists of exactly those
 elements whose images in `L` come from `K`. -/
 theorem fixedField_range_restrictRestrictAlgEquivMapHom [IsGalois K L] :
     fixedField (restrictRestrictAlgEquivMapHom F H K L).range =
       (IsScalarTower.toAlgHom F K L).fieldRange.comap (IsScalarTower.toAlgHom F H L) := by
   ext x
-  rw [mem_fixedField_iff, mem_comap, AlgHom.mem_fieldRange']
+  rw [mem_fixedField_range_restrictRestrictAlgEquivMapHom_iff, mem_comap, AlgHom.mem_fieldRange']
   -- The underlying functions of the two tower homomorphisms are the algebra maps.
-  refine Iff.trans ?_
-    (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := K) (algebraMap H L x)).symm
-  simp only [MonoidHom.mem_range, forall_exists_index, forall_apply_eq_imp_iff,
-    restrictRestrictAlgEquivMapHom_eq_restrictNormal]
-  exact forall_congr' fun σ ↦ by
-    rw [← (algebraMap H L).injective.eq_iff, AlgEquiv.restrictNormal_commutes,
-      AlgEquiv.restrictScalars_apply]
+  exact (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := K) (algebraMap H L x)).symm
 
-/-- The restrictions of `Gal(L/K)` to a finite normal extension `H / F` are exactly the
-automorphisms of `H` that fix every element whose image in `L` comes from `K`. -/
-theorem range_restrictRestrictAlgEquivMapHom [FiniteDimensional F H] [IsGalois K L] :
+/-- **The image of restriction.** Let `L / K` and `H / F` be normal, possibly infinite or
+inseparable. The restrictions of `Gal(L/K)` to `H` are exactly the automorphisms of `H` that fix
+every element whose image in `L` comes from `K`. -/
+theorem range_restrictRestrictAlgEquivMapHom [Normal K L] :
     (restrictRestrictAlgEquivMapHom F H K L).range =
       ((IsScalarTower.toAlgHom F K L).fieldRange.comap
         (IsScalarTower.toAlgHom F H L)).fixingSubgroup := by
-  rw [← fixedField_range_restrictRestrictAlgEquivMapHom, fixingSubgroup_fixedField]
+  have hc : IsClosed ((restrictRestrictAlgEquivMapHom F H K L).range : Set Gal(H/F)) := by
+    rw [MonoidHom.coe_range]
+    exact (isCompact_range continuous_restrictRestrictAlgEquivMapHom).isClosed
+  refine le_antisymm ?_ fun σ hσ ↦ ?_
+  · rintro _ ⟨σ, rfl⟩
+    refine (mem_fixingSubgroup_iff _ _).2 fun x hx ↦ (algebraMap H L).injective ?_
+    obtain ⟨y, hy⟩ := AlgHom.mem_fieldRange.1 (mem_comap.1 hx)
+    rw [IsScalarTower.toAlgHom_apply, IsScalarTower.toAlgHom_apply] at hy
+    rw [algebraMap_restrictRestrictAlgEquivMapHom_apply, ← hy, AlgEquiv.commutes]
+  -- The image is closed, so it is the fixing subgroup of its fixed field.
+  rw [← TauCeti.fixingSubgroup_fixedField hc, mem_fixingSubgroup_iff]
+  intro x hx
+  -- A power of `x` with exponent a power of the characteristic comes from `K`, so `σ` fixes it.
+  have : ExpChar K (ringExpChar F) := expChar_of_injective_algebraMap (algebraMap F K).injective _
+  have : ExpChar H (ringExpChar F) := expChar_of_injective_algebraMap (algebraMap F H).injective _
+  obtain ⟨n, y, hy⟩ := (mem_perfectClosure_iff_pow_mem (ringExpChar F)).1 <|
+    TauCeti.mem_perfectClosure_iff_fixed.2 <|
+      mem_fixedField_range_restrictRestrictAlgEquivMapHom_iff.1 hx
+  have h := (mem_fixingSubgroup_iff _ _).1 hσ (x ^ ringExpChar F ^ n) <|
+    mem_comap.2 <| AlgHom.mem_fieldRange.2 ⟨y, by simpa using hy⟩
+  rw [map_pow] at h
+  exact iterateFrobenius_inj H (ringExpChar F) n h
+
+/-- Let `L / K` and `H / F` be normal, possibly infinite or inseparable. If the part of `H` that
+comes from `K` is finite over `F`, then restriction `Gal(L/K) → Gal(H/F)` is an open map. -/
+theorem isOpenMap_restrictRestrictAlgEquivMapHom [Normal K L]
+    [FiniteDimensional F ((IsScalarTower.toAlgHom F K L).fieldRange.comap
+      (IsScalarTower.toAlgHom F H L))] :
+    IsOpenMap (restrictRestrictAlgEquivMapHom F H K L) := by
+  set f := restrictRestrictAlgEquivMapHom F H K L
+  have hc : Continuous f := continuous_restrictRestrictAlgEquivMapHom
+  have ho : IsOpen (f.range : Set Gal(H/F)) := by
+    rw [range_restrictRestrictAlgEquivMapHom]
+    exact fixingSubgroup_isOpen _
+  -- The source is compact, so `f` is open onto its range, which is open.
+  exact ho.isOpenMap_subtypeVal.comp (MonoidHom.isStrictMap_iff_isOpenQuotientMap_rangeRestrict.1
+    (hc.isClosedMap.isStrictMap hc)).isOpenMap
+
+/-- Let `L / K` be normal, and let `algebraicClosure F L` be normal over `F`. If the relative
+algebraic closure of `F` in `K` is finite over `F`, then restriction from `Gal(L/K)` to the
+automorphisms of `algebraicClosure F L` over `F` is an open map. -/
+theorem isOpenMap_restrictRestrictAlgEquivMapHom_algebraicClosure [Normal F (algebraicClosure F L)]
+    [Normal K L] [FiniteDimensional F (algebraicClosure F K)] :
+    IsOpenMap (restrictRestrictAlgEquivMapHom F (algebraicClosure F L) K L) := by
+  set i := IsScalarTower.toAlgHom F K L
+  set j := IsScalarTower.toAlgHom F (algebraicClosure F L) L
+  have hj : j.fieldRange = algebraicClosure F L := by
+    ext x
+    simp [j]
+  -- The elements of `algebraicClosure F L` that come from `K` are those of `algebraicClosure F K`.
+  have h : (algebraicClosure F K).map i = (i.fieldRange.comap j).map j := by
+    rw [map_comap_eq, ← algebraicClosure.comap_eq_of_algHom i, map_comap_eq, inf_comm, hj]
+  have : FiniteDimensional F (i.fieldRange.comap j) :=
+    .equiv (((equivMap _ i).trans (equivOfEq h)).trans (equivMap _ j).symm).toLinearEquiv
+  exact isOpenMap_restrictRestrictAlgEquivMapHom
 
 section Sup
 
@@ -147,9 +216,9 @@ theorem restrictRestrictAlgEquivMapHom_sup_injective [Normal F H] :
   restrictRestrictAlgEquivMapHom_injective_of_sup_eq_top
     (fieldRange_toAlgHom_sup_fieldRange_toAlgHom_eq_top H K)
 
-/-- If `H / F` is finite Galois, then the restrictions to `H` of the automorphisms of `H ⊔ K`
+/-- If `H / F` is Galois, then the restrictions to `H` of the automorphisms of `H ⊔ K`
 over `K` form the subgroup of `Gal(H/F)` fixing `H ⊓ K`. -/
-theorem range_restrictRestrictAlgEquivMapHom_sup [FiniteDimensional F H] [IsGalois F H] :
+theorem range_restrictRestrictAlgEquivMapHom_sup [IsGalois F H] :
     letI := (inclusion (le_sup_left : H ≤ H ⊔ K)).toAlgebra
     letI := (inclusion (le_sup_right : K ≤ H ⊔ K)).toAlgebra
     (restrictRestrictAlgEquivMapHom F H K ↥(H ⊔ K)).range =

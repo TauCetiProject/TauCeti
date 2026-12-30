@@ -52,6 +52,8 @@ restriction, and conjugation transport properties.
   intertwined with `σ` by the algebra map `H → L`. For `H = L` it is `σ` itself
   (`IntermediateField.restrictRestrictAlgEquivMapHom_self_apply`), so restriction is injective
   (`IntermediateField.restrictRestrictAlgEquivMapHom_self_injective`).
+* `IntermediateField.continuous_restrictRestrictAlgEquivMapHom`: this restriction is continuous for
+  the Krull topologies.
 * `IntermediateField.units_map_val_restrictNormalHom`: the inclusion of units of a normal
   intermediate field intertwines restriction with the action on units.
 * `AlgHom.restrictNormalHom_comp`: precomposing the embedding with an automorphism conjugates
@@ -384,6 +386,13 @@ theorem IntermediateField.algebraMap_restrictRestrictAlgEquivMapHom_apply (σ : 
       σ (algebraMap H L x) := by
   rw [IntermediateField.restrictRestrictAlgEquivMapHom_eq_restrictNormal]
   exact AlgEquiv.restrictNormal_commutes (σ.restrictScalars F) H x
+
+/-- Restriction `Gal(L/K) → Gal(H/F)` is continuous for the Krull topologies. -/
+@[fun_prop]
+theorem IntermediateField.continuous_restrictRestrictAlgEquivMapHom :
+    Continuous (IntermediateField.restrictRestrictAlgEquivMapHom F H K L) :=
+  MonoidHom.continuous_of_algebraMap_apply_eq _
+    IntermediateField.algebraMap_restrictRestrictAlgEquivMapHom_apply
 
 omit [Algebra F H] [Algebra H L] [IsScalarTower F H L] [Normal F H] in
 /-- For `H = L`, the restriction `Gal(L/K) → Gal(L/F)` only forgets that an automorphism fixes
