@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Einstein
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Gradient
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.WarpedProd
+import TauCeti.LinearAlgebra.BilinearForm.Trace.Prod
 import TauCeti.LinearAlgebra.Trace.Prod
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -39,7 +41,11 @@ the base, and vertical vectors `U`, `V`, `W`, tangent to the fibre, the curvatur
 and, with `n = dim N`, the Ricci tensor is
 
 `Ric(u, v) = Ric₁(u₁, v₁) - (n / f) Hess f(u₁, v₁) + Ric₂(u₂, v₂)`
-`  - (f Δf + (n - 1) g₁(grad f, grad f)) g₂(u₂, v₂)`.
+`  - (f Δf + (n - 1) g₁(grad f, grad f)) g₂(u₂, v₂)`,
+
+and the scalar curvature is
+
+`S = S₁ + S₂ / f² - 2n Δf / f - n (n - 1) g₁(grad f, grad f) / f²`.
 
 The connections `D₁`, `D₂` and `cov` are Levi-Civita connections of `g₁`, `g₂` and `g`. Those whose
 curvature tensor occurs in a formula are assumed smooth (`ContMDiffCovariantDerivative _ ∞`). The
@@ -62,6 +68,7 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsLeviCivitaConn
 * `tangentSpaceProdEquiv_curvatureTensor_warpedProdTangentSpace`: the curvature tensor on arbitrary
   vectors.
 * `ricciTensor_warpedProdTangentSpace`: the Ricci tensor.
+* `scalarCurvature_warpedProdTangentSpace`: the scalar curvature.
 * `curvatureTensor_warpedProdTangentSpace_eq_smul_apply_sub`: a sufficient condition for constant
   curvature.
 
@@ -550,6 +557,48 @@ theorem ricciTensor_warpedProdTangentSpace
     TauCeti.finrank_tangentSpace, smul_eq_mul, LinearMap.BilinForm.flip_apply,
     ContinuousLinearMap.toBilinForm_apply]
   ring
+
+/-- **The scalar curvature of a semi-Riemannian warped product**: with `n = dim N`,
+`S = S₁ + S₂ / f² - 2n Δf / f - n (n - 1) g₁(grad f, grad f) / f²`, where `Δf` is the trace of
+`v ↦ ∇_v grad f` on the base. -/
+theorem scalarCurvature_warpedProdTangentSpace
+    (h : (g₁.warpedProdTangentSpace f hf hf₀ g₂).IsLeviCivitaConnection cov)
+    (h₁ : g₁.IsLeviCivitaConnection D₁) (h₂ : g₂.IsLeviCivitaConnection D₂) (hk : 2 ≤ k)
+    (p : M × N) :
+    (g₁.warpedProdTangentSpace f hf hf₀ g₂).scalarCurvature cov p =
+      g₁.scalarCurvature D₁ p.1 + g₂.scalarCurvature D₂ p.2 / f p.1 ^ 2 -
+        2 * Module.finrank ℝ F *
+          LinearMap.trace ℝ (TangentSpace I p.1) (D₁ (g₁.gradient f) p.1) / f p.1 -
+        Module.finrank ℝ F * (Module.finrank ℝ F - 1) *
+          g₁ p.1 (g₁.gradient f p.1) (g₁.gradient f p.1) / f p.1 ^ 2 := by
+  let S : TangentSpace I p.1 →ₗ[ℝ] TangentSpace I p.1 := D₁ (g₁.gradient f) p.1
+  -- The Ricci tensor is the sum of a form on the base and a form on the fibre.
+  rw [scalarCurvature_def, LinearMap.BilinForm.traceOf_eq_add_of_linearEquiv_prod
+    (tangentSpaceProdEquiv (I := I) (J := J) p).toLinearEquiv
+    (D₁ := D₁.ricciTensor p.1 -
+      (Module.finrank ℝ F / f p.1 : ℝ) • (g₁ p.1).toBilinForm.compLeft S)
+    (D₂ := D₂.ricciTensor p.2 -
+      (f p.1 * LinearMap.trace ℝ (TangentSpace I p.1) S +
+        (Module.finrank ℝ F - 1) * g₁ p.1 (g₁.gradient f p.1) (g₁.gradient f p.1)) •
+          (g₂ p.2).toBilinForm)
+    (pow_ne_zero 2 (hf₀ p.1)) _ (g₁.nondegenerate p.1) (g₂.nondegenerate p.2)
+    (fun v w ↦ warpedProdTangentSpace_apply g₁ hf hf₀ g₂ p v w) fun v w ↦ ?_]
+  · have hS : (g₁ p.1).toBilinForm.traceOf (g₁.nondegenerate p.1)
+        ((g₁ p.1).toBilinForm.compLeft S) = LinearMap.trace ℝ (TangentSpace I p.1) S :=
+      LinearMap.BilinForm.traceOf_eq_trace _ _ fun v w ↦
+        ((g₁ p.1).toBilinForm.compLeft_apply S v w).symm
+    have hf' := hf₀ p.1
+    rw [LinearMap.BilinForm.traceOf_sub, LinearMap.BilinForm.traceOf_sub, map_smul, map_smul, hS,
+      LinearMap.BilinForm.traceOf_self, TauCeti.finrank_tangentSpace, ← scalarCurvature_def,
+      ← scalarCurvature_def]
+    simp only [smul_eq_mul, S]
+    field_simp
+    ring
+  · rw [h.ricciTensor_warpedProdTangentSpace h₁ h₂ hk]
+    simp only [LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.BilinForm.compLeft_apply,
+      ContinuousLinearMap.toBilinForm_apply, smul_eq_mul, S,
+      ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearMap.coe_coe]
+    ring
 
 /-- **Warped products of constant curvature.** At the point `p`, suppose that the base has constant
 curvature `κ`, that `∇_v (grad f) = -κ f v` on the base, and that the fibre has constant curvature
