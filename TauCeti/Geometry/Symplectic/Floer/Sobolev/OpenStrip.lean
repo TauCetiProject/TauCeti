@@ -36,7 +36,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 /-- **The realization on maps supported in the open strip.** For a smooth map `ξ` with compact
 support in the open strip `ℝ × (0, 1)`, `D_u ξ` lies in the range of the Sobolev realization of the
 linearized Floer operator on `W^{1,p}(ℝ × S¹, V)`, when the coefficients of `D_u` are essentially
-bounded on the cylinder. The preimage found in the proof is the periodization of `ξ`. -/
+bounded on the cylinder. -/
 theorem exists_floerSobolevOperator_ae_eq_floerLinearization
     (hM : MemLp (ω.floerJetCoeff J Ks Kt u) ∞ stripMeasure) {ξ : ℝ × ℝ → V} (hξ : ContDiff ℝ 2 ξ)
     (hξc : HasCompactSupport ξ) (hξΩ : tsupport ξ ⊆ univ ×ˢ Ioo (0 : ℝ) 1) :

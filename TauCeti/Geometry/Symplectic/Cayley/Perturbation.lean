@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Operator.AntilinearAverage
+public import TauCeti.Analysis.Normed.Operator.AntilinearPart
 public import TauCeti.Geometry.Symplectic.Cayley.Smooth
 public import TauCeti.Geometry.Symplectic.SkewEndomorphism
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Calculus.ContDiff.Periodization
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
-import TauCeti.Geometry.Symplectic.AlmostComplex.AntilinearAverage
+import TauCeti.Geometry.Symplectic.AlmostComplex.AntilinearPart
 import TauCeti.Geometry.Symplectic.Cayley.Relation
 
 /-!
@@ -25,9 +25,9 @@ of smooth functions supported in this set, those with values in the Lie algebra
 may depend, besides `t`, on a parameter `y` in a normed space `E`, and the compact set is a subset
 `K ⊆ (0, 1) × E`; for a structure on the symplectic vector space itself, `E = V`.
 
-The average `C = (B + J B J) / 2` (`ContinuousLinearMap.antilinearAverage`) anticommutes with `J`
-and is skew for `ω`
-(`TauCeti.SymplecticForm.Invariant.antilinearAverage_mem_compatibleTangentSpace`), and is `B` when
+The antilinear part `C = (B + J B J) / 2` (`ContinuousLinearMap.antilinearPart`) anticommutes with
+`J` and is skew for `ω`
+(`TauCeti.SymplecticForm.Invariant.antilinearPart_mem_compatibleTangentSpace`), and is `B` when
 `B` already has these properties. If `B` is small, `C` lies in the compatible Cayley ball of `J`, so
 it is the Cayley coordinate of a compatible structure `J'`, which is characterized by the relation
 
@@ -56,19 +56,20 @@ open Filter Function Set Topology
 
 namespace TauCeti.SymplecticForm
 
-open ContinuousLinearMap (antilinearAverage norm_antilinearAverage_le)
+open ContinuousLinearMap (antilinearPart norm_antilinearPart_le)
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V}
 
-/-- For each compact set `K` there is `ε > 0` such that the average of a skew endomorphism of norm
-at most `ε` lies in the compatible Cayley ball at every point of `K`. -/
-private theorem exists_pos_forall_antilinearAverage_mem {X : Type*} [TopologicalSpace X]
+/-- For each compact set `K` there is `ε > 0` such that the antilinear part of a skew endomorphism
+of norm at most `ε` lies in the compatible Cayley ball at every point of `K`. -/
+private theorem exists_pos_forall_antilinearPart_mem {X : Type*} [TopologicalSpace X]
     {J : X → AlmostComplexStructure V} {K : Set X} (hK : IsCompact K)
     (hJ : ContinuousOn (fun x ↦ LinearMap.toContinuousLinearMap (J x).toLinearMap) K)
     (hJc : ∀ x, ω.Compatible (J x)) :
     ∃ ε > 0, ∀ x ∈ K, ∀ B ∈ ω.skewEndomorphisms, ‖B‖ ≤ ε →
-      (antilinearAverage (LinearMap.toContinuousLinearMap (J x).toLinearMap) B).toLinearMap ∈
+      (antilinearPart (LinearMap.toContinuousLinearMap (J x).toLinearMap)
+        (LinearMap.toContinuousLinearMap (J x).toLinearMap) B).toLinearMap ∈
         ω.compatibleCayleyBall (J x) := by
   obtain ⟨a, ha, b, hb, hab⟩ :=
     ω.exists_pos_forall_mul_norm_sq_le_associatedBilinForm hK hJ fun x _ ↦ (hJc x).tames
@@ -78,11 +79,11 @@ private theorem exists_pos_forall_antilinearAverage_mem {X : Type*} [Topological
       ((by fun_prop : Continuous fun ε : ℝ ↦ b * ((1 + M ^ 2) * ε) ^ 2).tendsto' 0 0 (by simp))
   obtain ⟨ε, hε, hε₀⟩ := ((hlim.eventually_lt_const ha).and self_mem_nhdsWithin).exists
   refine ⟨ε, hε₀, fun x hx B hB hBε ↦ mem_compatibleCayleyBall_of_mul_norm_sq_lt
-    ((hJc x).invariant.antilinearAverage_mem_compatibleTangentSpace rfl
-      (mem_skewEndomorphisms.1 hB)) hb
+    ((hJc x).invariant.antilinearPart_mem_compatibleTangentSpace rfl hB) hb
       (by simpa using hab x hx) (lt_of_le_of_lt ?_ hε)⟩
   gcongr
-  refine (norm_antilinearAverage_le _ _).trans ?_
+  refine (norm_antilinearPart_le _ _ _).trans ?_
+  rw [← sq]
   gcongr
   exact hM x hx
 
@@ -104,18 +105,22 @@ theorem exists_pos_forall_exists_compatible_one_add_mul_eq {E : Type*} [NormedAd
         ContDiff ℝ n (fun p : ℝ × E ↦ (J' p.1 p.2).toLinearMap.toContinuousLinearMap) ∧
         Periodic J' 1 ∧ (∀ t y, ω.Compatible (J' t y)) ∧
         (∀ t ∈ Icc (0 : ℝ) 1, ∀ y,
-          IsUnit (1 + antilinearAverage (J t y).toLinearMap.toContinuousLinearMap (B (t, y))) ∧
-          (1 + antilinearAverage (J t y).toLinearMap.toContinuousLinearMap (B (t, y))) *
+          IsUnit (1 + antilinearPart (J t y).toLinearMap.toContinuousLinearMap
+            (J t y).toLinearMap.toContinuousLinearMap (B (t, y))) ∧
+          (1 + antilinearPart (J t y).toLinearMap.toContinuousLinearMap
+              (J t y).toLinearMap.toContinuousLinearMap (B (t, y))) *
               (J' t y).toLinearMap.toContinuousLinearMap =
-            (1 - antilinearAverage (J t y).toLinearMap.toContinuousLinearMap (B (t, y))) *
+            (1 - antilinearPart (J t y).toLinearMap.toContinuousLinearMap
+                (J t y).toLinearMap.toContinuousLinearMap (B (t, y))) *
               (J t y).toLinearMap.toContinuousLinearMap) ∧
         ∀ y, (∀ t, (t, y) ∉ K) → ∀ t, J' t y = J t y := by
-  obtain ⟨ε, hε, hball⟩ := exists_pos_forall_antilinearAverage_mem
+  obtain ⟨ε, hε, hball⟩ := exists_pos_forall_antilinearPart_mem
     (J := fun p : ℝ × E ↦ J p.1 p.2) hK hJ.continuous.continuousOn fun p ↦ hJc p.1 p.2
   refine ⟨ε, hε, fun B hB hBK hBω hBε ↦ ?_⟩
   -- The Cayley coordinate, and its repetition with period one.
   let C (p : ℝ × E) : V →L[ℝ] V :=
-    antilinearAverage (J p.1 p.2).toLinearMap.toContinuousLinearMap (B p)
+    antilinearPart (J p.1 p.2).toLinearMap.toContinuousLinearMap
+      (J p.1 p.2).toLinearMap.toContinuousLinearMap (B p)
   have hC₀ {p : ℝ × E} (hp : p ∉ K) : C p = 0 := by
     simp [C, image_eq_zero_of_notMem_tsupport fun h ↦ hp (hBK h)]
   have hC (p : ℝ × E) : (C p).toLinearMap ∈ ω.compatibleCayleyBall (J p.1 p.2) := by
@@ -130,7 +135,7 @@ theorem exists_pos_forall_exists_compatible_one_add_mul_eq {E : Type*} [NormedAd
     closure_minimal (fun p hp ↦ not_not.1 fun h ↦ hp (hC₀ h)) hK.isClosed
   have hCs : ContDiff ℝ n fun p : ℝ × E ↦ C (Int.fract p.1, p.2) :=
     (contDiff_comp_fract_snd (h := C ∘ Prod.swap)
-      ((hJ.antilinearAverage hB).comp (contDiff_snd.prodMk contDiff_fst))
+      ((hJ.antilinearPart hJ hB).comp (contDiff_snd.prodMk contDiff_fst))
       ((tsupport_comp_subset_preimage C continuous_swap).trans fun _ hz ↦
         ⟨mem_univ _, (hK₀ (hCK hz)).1⟩)).comp (contDiff_snd.prodMk contDiff_fst)
   refine ⟨fun t y ↦ ((hJc t y).compatibleCayleyEquiv.symm ⟨_, hC' t y⟩).val, ?_, fun t ↦ ?_,

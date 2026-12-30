@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.TestFunction.SynthesisCarrier
+public import TauCeti.Analysis.Normed.Operator.AntilinearPart
 public import TauCeti.Analysis.Sobolev.Cylinder.W1p
-public import TauCeti.Geometry.Symplectic.Cayley.Perturbation
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Cayley.Defect
+public import TauCeti.Geometry.Symplectic.SkewEndomorphism
 public import TauCeti.MeasureTheory.Function.Lp.Operator.BoundedContinuousMultiplication
 import TauCeti.Analysis.Calculus.FDeriv.BoundedContinuousFunction.Parameter
 import TauCeti.Analysis.Calculus.Hadamard.Basic
@@ -75,8 +76,8 @@ open scoped ENNReal BoundedContinuousFunction
 
 namespace TauCeti.SymplecticForm
 
-open ContinuousLinearMap (antilinearAverage antilinearAverage_add antilinearAverage_smul
-  antilinearAverage_zero)
+open ContinuousLinearMap (antilinearPart antilinearPart_add antilinearPart_smul
+  antilinearPart_zero)
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {J : ℝ → V → AlmostComplexStructure V} {H : ℝ → V → ℝ}
@@ -93,19 +94,21 @@ abbrev CayleyCarrier : Type := SupportedInCarrier (ℝ × V) ω.skewEndomorphism
 /-- The Cayley coordinate `C = (B + J B J) / 2` at `(t, y)` of the perturbation `B` of `J`. -/
 def carrierCayleyCoord (J : ℝ → V → AlmostComplexStructure V) (b : ω.CayleyCarrier K)
     (q : ℝ × V) : V →L[ℝ] V :=
-  antilinearAverage (J q.1 q.2).toLinearMap.toContinuousLinearMap
+  antilinearPart (J q.1 q.2).toLinearMap.toContinuousLinearMap
+    (J q.1 q.2).toLinearMap.toContinuousLinearMap
     (supportedInCarrierMap (ℝ × V) ω.skewEndomorphisms ⊤ K b q : V →L[ℝ] V)
 
 /-- The definition of the Cayley coordinate. -/
 theorem carrierCayleyCoord_def (b : ω.CayleyCarrier K) (q : ℝ × V) :
-    carrierCayleyCoord J b q = antilinearAverage (J q.1 q.2).toLinearMap.toContinuousLinearMap
+    carrierCayleyCoord J b q = antilinearPart (J q.1 q.2).toLinearMap.toContinuousLinearMap
+      (J q.1 q.2).toLinearMap.toContinuousLinearMap
       (supportedInCarrierMap (ℝ × V) ω.skewEndomorphisms ⊤ K b q : V →L[ℝ] V) := (rfl)
 
 /-- The Cayley coordinate of a perturbation supported in `K` vanishes off `K`. -/
 theorem carrierCayleyCoord_eq_zero_of_notMem (b : ω.CayleyCarrier K) {q : ℝ × V} (hq : q ∉ K) :
     carrierCayleyCoord J b q = 0 := by
   rw [carrierCayleyCoord_def, ContDiffMapSupportedIn.zero_on_compl _ hq, Pi.zero_apply,
-    Submodule.coe_zero, antilinearAverage_zero]
+    Submodule.coe_zero, antilinearPart_zero]
 
 /-- The zero perturbation has the Cayley coordinate zero. -/
 @[simp]
@@ -116,20 +119,21 @@ theorem carrierCayleyCoord_zero (q : ℝ × V) :
 /-- The Cayley coordinate is additive in the perturbation. -/
 theorem carrierCayleyCoord_add (b c : ω.CayleyCarrier K) (q : ℝ × V) :
     carrierCayleyCoord J (b + c) q = carrierCayleyCoord J b q + carrierCayleyCoord J c q := by
-  simp only [carrierCayleyCoord_def, map_add, add_apply, Submodule.coe_add, antilinearAverage_add]
+  simp only [carrierCayleyCoord_def, map_add, add_apply, Submodule.coe_add, antilinearPart_add]
 
 /-- The Cayley coordinate is homogeneous in the perturbation. -/
 theorem carrierCayleyCoord_smul (r : ℝ) (b : ω.CayleyCarrier K) (q : ℝ × V) :
     carrierCayleyCoord J (r • b) q = r • carrierCayleyCoord J b q := by
   simp only [carrierCayleyCoord_def, map_smul, smul_apply, Submodule.coe_smul,
-    antilinearAverage_smul]
+    antilinearPart_smul]
 
 /-- The Cayley coordinate depends smoothly on the perturbation and the point together. -/
 theorem contDiff_carrierCayleyCoord
     (hJ : ContDiff ℝ (⊤ : ℕ∞) fun q : ℝ × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap) :
     ContDiff ℝ (⊤ : ℕ∞) fun r : ω.CayleyCarrier K × (ℝ × V) ↦ carrierCayleyCoord J r.1 r.2 :=
-  (hJ.comp contDiff_snd).antilinearAverage (B := fun r : ω.CayleyCarrier K × (ℝ × V) ↦
-    (supportedInCarrierMap (ℝ × V) ω.skewEndomorphisms ⊤ K r.1 r.2 : V →L[ℝ] V))
+  (hJ.comp contDiff_snd).antilinearPart (hJ.comp contDiff_snd)
+    (B := fun r : ω.CayleyCarrier K × (ℝ × V) ↦
+      (supportedInCarrierMap (ℝ × V) ω.skewEndomorphisms ⊤ K r.1 r.2 : V →L[ℝ] V))
     (ContDiff.comp (g := ω.skewEndomorphisms.subtypeL) (ContinuousLinearMap.contDiff _)
       (contDiff_supportedInCarrierMap_apply (ℝ × V) ω.skewEndomorphisms ⊤ K))
 

@@ -11,22 +11,23 @@ public import TauCeti.Geometry.Symplectic.AlmostComplex
 /-!
 # Skew endomorphisms of a symplectic vector space
 
-The continuous endomorphisms `Y` of a real normed space that are skew-adjoint for a symplectic form
-`ω`, `ω(Y v, w) + ω(v, Y w) = 0`, form the Lie algebra of the group of linear symplectomorphisms.
-They are the space `LinearMap.skewAdjointSubmodule` of the bilinear form `ω`, inside the normed
-space of continuous endomorphisms.
+The continuous endomorphisms `Y` of a real topological vector space that are skew-adjoint for a
+symplectic form `ω`, `ω(Y v, w) + ω(v, Y w) = 0`, form the Lie algebra of the group of linear
+symplectomorphisms. They are the space `LinearMap.skewAdjointSubmodule` of the bilinear form `ω`,
+inside the space of continuous endomorphisms.
 
 ## Main definitions
 
 * `TauCeti.SymplecticForm.skewEndomorphisms`: the submodule of skew endomorphisms, which is complete
-  when the space is finite-dimensional.
+  when the space is normed and finite-dimensional.
 -/
 
 public noncomputable section
 
 namespace TauCeti.SymplecticForm
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+  [ContinuousConstSMul ℝ V]
 
 /-- The continuous endomorphisms `Y` that are skew-adjoint for `ω`, that is,
 `ω(Y v, w) + ω(v, Y w) = 0`: the Lie algebra of the group of linear symplectomorphisms. -/
@@ -46,7 +47,8 @@ theorem mem_skewEndomorphisms {Y : V →L[ℝ] V} :
   beta_reduce
   rw [map_neg, ← sub_eq_zero, sub_neg_eq_add]
 
-instance [FiniteDimensional ℝ V] : CompleteSpace ω.skewEndomorphisms :=
+instance {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+    {ω : SymplecticForm V} : CompleteSpace ω.skewEndomorphisms :=
   FiniteDimensional.completeSpace ℝ _
 
 end TauCeti.SymplecticForm

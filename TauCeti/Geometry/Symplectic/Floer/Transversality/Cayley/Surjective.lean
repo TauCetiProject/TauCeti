@@ -62,7 +62,7 @@ open scoped ENNReal BoundedContinuousFunction Distributions
 
 namespace TauCeti.SymplecticForm
 
-open ContinuousLinearMap (antilinearAverage antilinearAverage_def norm_antilinearAverage_le)
+open ContinuousLinearMap (antilinearPart antilinearPart_def norm_antilinearPart_le)
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {J J' : ℝ → V → AlmostComplexStructure V} {H : ℝ → V → ℝ}
@@ -72,39 +72,39 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 `C w`, with `C = (Y + A Y A) / 2`, for all fields `Y` in the separable carrier of smooth fields
 supported in `K`, then it does so for every smooth field `Y` supported in `K`. The fields take
 values in a space `E` of endomorphisms. -/
-private theorem integral_antilinearAverage_eq_zero {E : Type*} [NormedAddCommGroup E]
+private theorem integral_antilinearPart_eq_zero {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] {ι : E →L[ℝ] V →L[ℝ] V} (hι : ∀ e, ‖ι e‖ ≤ ‖e‖)
     {μ : Measure (ℝ × ℝ)} {θ : ℝ × ℝ → V →L[ℝ] ℝ} {w : ℝ × ℝ → V} {A : ℝ × ℝ → V →L[ℝ] V}
     {g : ℝ × ℝ → ℝ × V} {N : ℝ} (hθ : AEStronglyMeasurable θ μ) (hw : AEStronglyMeasurable w μ)
     (hA : AEStronglyMeasurable A μ) (hg : Continuous g) (hN : ∀ᵐ z ∂μ, ‖A z‖ ≤ N)
     (hint : Integrable (fun z ↦ ‖θ z‖ * ‖w z‖) μ)
-    (h : ∀ c : SupportedInCarrier (ℝ × V) E ⊤ K, ∫ z, θ z (antilinearAverage (A z)
+    (h : ∀ c : SupportedInCarrier (ℝ × V) E ⊤ K, ∫ z, θ z (antilinearPart (A z) (A z)
       (ι (supportedInCarrierMap (ℝ × V) E ⊤ K c (g z))) (w z)) ∂μ = 0)
     (Y : 𝓓_{K}(ℝ × V, E)) :
-    ∫ z, θ z (antilinearAverage (A z) (ι (Y (g z))) (w z)) ∂μ = 0 := by
+    ∫ z, θ z (antilinearPart (A z) (A z) (ι (Y (g z))) (w z)) ∂μ = 0 := by
   -- The integral is a bounded functional of the bounded continuous field `Y`.
-  have hbd (f : ℝ × V →ᵇ E) : ∀ᵐ z ∂μ, ‖θ z (antilinearAverage (A z) (ι (f (g z))) (w z))‖ ≤
+  have hbd (f : ℝ × V →ᵇ E) : ∀ᵐ z ∂μ, ‖θ z (antilinearPart (A z) (A z) (ι (f (g z))) (w z))‖ ≤
       (1 + N ^ 2) * ‖f‖ * (‖θ z‖ * ‖w z‖) := by
     filter_upwards [hN] with z hz
-    have h₁ : ‖antilinearAverage (A z) (ι (f (g z)))‖ ≤ (1 + N ^ 2) * ‖f‖ :=
-      (norm_antilinearAverage_le _ _).trans (mul_le_mul (by gcongr)
+    have h₁ : ‖antilinearPart (A z) (A z) (ι (f (g z)))‖ ≤ (1 + N ^ 2) * ‖f‖ :=
+      (norm_antilinearPart_le _ _ _).trans (mul_le_mul (by rw [← sq]; gcongr)
         ((hι _).trans (f.norm_coe_le_norm (g z))) (norm_nonneg _) (by positivity))
-    calc _ ≤ ‖θ z‖ * (‖antilinearAverage (A z) (ι (f (g z)))‖ * ‖w z‖) :=
+    calc _ ≤ ‖θ z‖ * (‖antilinearPart (A z) (A z) (ι (f (g z)))‖ * ‖w z‖) :=
           (θ z).le_opNorm_of_le (ContinuousLinearMap.le_opNorm _ _)
       _ ≤ ‖θ z‖ * ((1 + N ^ 2) * ‖f‖ * ‖w z‖) := by gcongr
       _ = _ := by ring
   have hI (f : ℝ × V →ᵇ E) :
-      Integrable (fun z ↦ θ z (antilinearAverage (A z) (ι (f (g z))) (w z))) μ := by
+      Integrable (fun z ↦ θ z (antilinearPart (A z) (A z) (ι (f (g z))) (w z))) μ := by
     have hf : AEStronglyMeasurable (fun z ↦ ι (f (g z))) μ :=
       (ι.continuous.comp (f.continuous.comp hg)).aestronglyMeasurable
-    have hC : AEStronglyMeasurable (fun z ↦ antilinearAverage (A z) (ι (f (g z)))) μ := by
-      simp only [antilinearAverage_def]
-      exact (hf.add ((hA.mul hf).mul hA)).const_smul (2⁻¹ : ℝ)
+    have hC : AEStronglyMeasurable (fun z ↦ antilinearPart (A z) (A z) (ι (f (g z)))) μ := by
+      simp only [antilinearPart_def]
+      exact (hf.add (hA.mul (hf.mul hA))).const_smul (2⁻¹ : ℝ)
     have hCw := (ContinuousLinearMap.id ℝ (V →L[ℝ] V)).aestronglyMeasurable_comp₂ hC hw
     exact (hint.const_mul _).mono'
       ((ContinuousLinearMap.id ℝ (V →L[ℝ] ℝ)).aestronglyMeasurable_comp₂ hθ hCw) (hbd f)
   let T : (ℝ × V →ᵇ E) →L[ℝ] ℝ := LinearMap.mkContinuous
-    { toFun := fun f ↦ ∫ z, θ z (antilinearAverage (A z) (ι (f (g z))) (w z)) ∂μ
+    { toFun := fun f ↦ ∫ z, θ z (antilinearPart (A z) (A z) (ι (f (g z))) (w z)) ∂μ
       map_add' := fun f f' ↦ by
         rw [← integral_add (hI f) (hI f')]
         simp
@@ -323,7 +323,8 @@ private theorem ae_eq_zero_of_integral_stripMeasure {θ : ℝ × ℝ → V →L[
         (ω.floerLinearization (fun z y ↦ (J' z.2 y).toLinearMap.toContinuousLinearMap)
           (fun _ _ ↦ 0) (fun z ↦ H z.2) u ξ z)) ∂stripMeasure = 0)
     (h₂ : ∀ Y : 𝓓_{K}(ℝ × V, ω.skewEndomorphisms),
-      ∫ z, θ z (antilinearAverage (J z.2 (u z)).toLinearMap.toContinuousLinearMap
+      ∫ z, θ z (antilinearPart (J z.2 (u z)).toLinearMap.toContinuousLinearMap
+        (J z.2 (u z)).toLinearMap.toContinuousLinearMap
         (Y (z.2, u z) : V →L[ℝ] V) (ω.cayleyDefect J H u z)) ∂stripMeasure = 0) :
     θ =ᵐ[stripMeasure] 0 := by
   set B : ℝ × ℝ → V →L[ℝ] V := fun z ↦ 1 + carrierCayleyCoord J b (z.2, u z)
@@ -344,7 +345,7 @@ private theorem ae_eq_zero_of_integral_stripMeasure {θ : ℝ × ℝ → V →L[
     TendstoUniformly.tendsto_comp (F := fun (q : ℝ × ℝ) t ↦ u (q.1, t))
       (fun U hU ↦ tendsto_fst.eventually (h U hU)) hx.continuousAt tendsto_snd
   have hη0 : (fun z ↦ θ z ∘L B z) =ᵐ[volume.restrict (univ ×ˢ Ioo (0 : ℝ) 1)] 0 := by
-    refine ae_eq_zero_of_integral_floerLinearization_of_integral_antilinearAverage (q := q)
+    refine ae_eq_zero_of_integral_floerLinearization_of_integral_antilinearPart (q := q)
       (A := fun z ↦ Ring.inverse (B z)) (Ω := univ ×ˢ Ioo (0 : ℝ) 1) (W := interior K)
       (U := Floer.regularPoints u xm xp ∩ (fun z ↦ (z.2, u z)) ⁻¹' interior K)
       hJ hJc hJ' hJ't
@@ -425,7 +426,7 @@ theorem surjective_fderiv_cayleyFloerSection [UniformConvexSpace V] (h2p : 2 < p
   · obtain ⟨N, hN⟩ := exists_ae_norm_comp_graph_le hJ.continuous hr
     have hw₀ := memLp_cayleyDefect hJ.continuous hJ'.continuous
       (hH.of_le (by exact_mod_cast le_top)) hu1 hF hr (memLp_fderiv_one_zero h2p hpt hw hS hu1 hux)
-    refine integral_antilinearAverage_eq_zero (ι := ω.skewEndomorphisms.subtypeL) (fun _ ↦ le_rfl)
+    refine integral_antilinearPart_eq_zero (ι := ω.skewEndomorphisms.subtypeL) (fun _ ↦ le_rfl)
       (Lp.aestronglyMeasurable θ) hw₀.aestronglyMeasurable
       (hJ.continuous.comp (continuous_snd.prodMk hu.continuous)).aestronglyMeasurable
       (continuous_snd.prodMk hu.continuous) hN

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Gluing.Differential
+import TauCeti.Geometry.Symplectic.Cayley.Perturbation
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.ExponentIndependence
 import TauCeti.Geometry.Symplectic.Floer.Transversality.Cayley.Residual
 import TauCeti.Geometry.Symplectic.Hamiltonian.NormSq.PeriodicOrbit

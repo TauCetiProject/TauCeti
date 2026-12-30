@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Operator.AntilinearAverage
+public import TauCeti.Analysis.Normed.Operator.AntilinearPart
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Cayley.Defect
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.WeakCokernel
 public import TauCeti.Geometry.Symplectic.SkewEndomorphism
-import TauCeti.Geometry.Symplectic.AlmostComplex.AntilinearAverage
+import TauCeti.Geometry.Symplectic.AlmostComplex.AntilinearPart
 
 /-!
 # Localized Cayley variations detect the cokernel of the linearized Floer operator
@@ -26,7 +26,7 @@ localized variation would detect it, and then everywhere by unique continuation 
 
 ## Main results
 
-* `ae_eq_zero_of_integral_floerLinearization_of_integral_antilinearAverage`, in the namespace
+* `ae_eq_zero_of_integral_floerLinearization_of_integral_antilinearPart`, in the namespace
   `TauCeti.SymplecticForm`: the weak cokernel of the universal operator is zero.
 
 ## References
@@ -44,7 +44,7 @@ open scoped ENNReal
 
 namespace TauCeti.SymplecticForm
 
-open ContinuousLinearMap (antilinearAverage antilinearAverage_eq_self)
+open ContinuousLinearMap (antilinearPart antilinearPart_eq_self)
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {J J' : ℝ → V → AlmostComplexStructure V} {H : ℝ → V → ℝ}
@@ -66,7 +66,8 @@ private theorem eq_zero_of_mem_regularPoints
     (hA : ∀ᶠ z in 𝓝 z₀, ContinuousAt A z) (hAu : IsUnit (A z₀))
     (hY : ∀ Y : ℝ × V → V →L[ℝ] V, ContDiff ℝ (⊤ : ℕ∞) Y → HasCompactSupport Y → tsupport Y ⊆ W →
       (∀ p, Y p ∈ ω.skewEndomorphisms) →
-        ∫ z, η' z (A z (antilinearAverage (J z.2 (u z)).toLinearMap.toContinuousLinearMap
+        ∫ z, η' z (A z (antilinearPart (J z.2 (u z)).toLinearMap.toContinuousLinearMap
+          (J z.2 (u z)).toLinearMap.toContinuousLinearMap
           (Y (z.2, u z)) (ω.cayleyDefect J H u z))) = 0) :
     η' z₀ = 0 := by
   obtain ⟨hd, hzm, hzp, hzs⟩ := Floer.mem_regularPoints.1 hz₀
@@ -85,7 +86,7 @@ private theorem eq_zero_of_mem_regularPoints
         refine (integral_congr_ae (.of_forall fun z ↦ ?_)).trans (hY Y hY₁ hY₂ hY₃ fun p ↦
           mem_skewEndomorphisms.2 (mem_compatibleTangentSpace.1 (hY₄ p)).2)
         simp only [ContinuousLinearMap.comp_apply]
-        rw [antilinearAverage_eq_self (J := J z.2 (u z)) rfl
+        rw [antilinearPart_eq_self (J := J z.2 (u z)) rfl
           (compatibleTangentSpace_le_tangentSpace (hY₄ (z.2, u z)))]
   obtain ⟨a, ha⟩ := hAu
   ext v
@@ -106,7 +107,7 @@ of endomorphisms that is continuous on `U` with invertible values there, annihil
 changes `C (∂_s u - J (∂_t u - X_H(u)))`, with `C = (Y + J Y J) / 2`, for all smooth compactly
 supported fields `Y` of `ω`-skew endomorphisms with support in `W`. Then `η = 0` almost everywhere
 on `Ω`. -/
-theorem ae_eq_zero_of_integral_floerLinearization_of_integral_antilinearAverage
+theorem ae_eq_zero_of_integral_floerLinearization_of_integral_antilinearPart
     (hJ : ContDiff ℝ (⊤ : ℕ∞) fun q : ℝ × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
     (hJc : ∀ t y, ω.Compatible (J t y))
     (hJ' : ContDiff ℝ 2 fun q : ℝ × V ↦ (J' q.1 q.2).toLinearMap.toContinuousLinearMap)
@@ -125,7 +126,8 @@ theorem ae_eq_zero_of_integral_floerLinearization_of_integral_antilinearAverage
     (hA : ContinuousOn A U) (hAu : ∀ z ∈ U, IsUnit (A z))
     (hY : ∀ Y : ℝ × V → V →L[ℝ] V, ContDiff ℝ (⊤ : ℕ∞) Y → HasCompactSupport Y → tsupport Y ⊆ W →
       (∀ p, Y p ∈ ω.skewEndomorphisms) →
-        ∫ z, η z (A z (antilinearAverage (J z.2 (u z)).toLinearMap.toContinuousLinearMap
+        ∫ z, η z (A z (antilinearPart (J z.2 (u z)).toLinearMap.toContinuousLinearMap
+          (J z.2 (u z)).toLinearMap.toContinuousLinearMap
           (Y (z.2, u z)) (ω.cayleyDefect J H u z))) = 0) :
     η =ᵐ[volume.restrict Ω] 0 := by
   have hg : ContDiff ℝ 3 fun p : (ℝ × ℝ) × V ↦ (p.1.2, p.2) :=
