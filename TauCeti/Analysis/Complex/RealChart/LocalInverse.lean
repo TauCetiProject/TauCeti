@@ -15,7 +15,9 @@ import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 
 A map `f : ℂ → ℂ` with derivative `f' ≠ 0` at a point has a local right inverse there, whose
 derivative is division by `f'`. This file reads the inverse in the real coordinates `ℝ × ℝ` of the
-plane (`TauCeti.Complex.exists_localInverse_realChart`). It applies to the parametrisations of
+plane (`TauCeti.Complex.exists_localInverse_realChart`), and bounds the components of the images of
+the two coordinate vectors under its derivative by `|f'|⁻¹`
+(`TauCeti.Complex.exists_localInverse_realChart_abs_le`). It applies to the parametrisations of
 cylindrical ends by exponential maps, which are not injective.
 -/
 
@@ -51,5 +53,23 @@ theorem exists_localInverse_realChart {f : ℂ → ℂ} {f' : ℂ} {w : ℝ × �
   · simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
       ContinuousLinearEquiv.symm_apply_apply, ContinuousLinearMap.coe_restrictScalars',
       ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul, norm_mul, norm_inv, mul_comm, c]
+
+/-- **A local inverse of a holomorphic map, on the coordinate vectors.** The local right inverse `ψ`
+of `realChart f` of `TauCeti.Complex.exists_localInverse_realChart` has a derivative `L` which sends
+each of the coordinate vectors `(1, 0)` and `(0, 1)` to a vector with components at most `|f'|⁻¹` in
+absolute value. -/
+theorem exists_localInverse_realChart_abs_le {f : ℂ → ℂ} {f' : ℂ} {w : ℝ × ℝ}
+    (hf : HasStrictDerivAt f f' (Complex.equivRealProdCLM.symm w)) (hf' : f' ≠ 0) :
+    ∃ ψ : ℝ × ℝ → ℝ × ℝ, ψ (realChart f w) = w ∧
+      (∀ᶠ y in 𝓝 (realChart f w), realChart f (ψ y) = y) ∧
+      ∃ L : ℝ × ℝ →L[ℝ] ℝ × ℝ, HasFDerivAt ψ L (realChart f w) ∧
+        ∀ e ∈ ({(1, 0), (0, 1)} : Set (ℝ × ℝ)), |(L e).1| ≤ ‖f'‖⁻¹ ∧ |(L e).2| ≤ ‖f'‖⁻¹ := by
+  obtain ⟨ψ, hψ, hψr, L, hL, hLn⟩ := exists_localInverse_realChart hf hf'
+  refine ⟨ψ, hψ, hψr, L, hL, fun e he ↦ ?_⟩
+  have he1 : ‖Complex.equivRealProdCLM.symm e‖ = 1 := by
+    rcases he with rfl | rfl <;> simp [Complex.equivRealProdCLM_symm_apply]
+  rw [← mul_one ‖f'‖⁻¹, ← he1, ← hLn e, ← Complex.equivRealProdCLM_symm_apply_re,
+    ← Complex.equivRealProdCLM_symm_apply_im]
+  exact ⟨Complex.abs_re_le_norm _, Complex.abs_im_le_norm _⟩
 
 end TauCeti.Complex

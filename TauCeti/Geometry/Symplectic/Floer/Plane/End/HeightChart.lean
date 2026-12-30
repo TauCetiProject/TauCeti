@@ -18,9 +18,10 @@ import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 
 The end lift `φ(s + i t) = exp (2π ε (s + i t))` of a PSS plane parametrises its end by the part
 `ε s > 0` of the cylinder, which is the outgoing part for the positive plane and the incoming one
-for the negative plane. This file introduces the parametrisation `θ(r, t) = φ(ε r + i t)` by the
-height `r = ε s` and the angle `t` (`TauCeti.Floer.PSSPlane.heightChart`), so that for both planes
-the end is `r → ∞`. The end loops of a map `u` of the plane are the loops of `u ∘ θ`. For the
+for the negative plane. The height chart `θ(r, t) = φ(ε r + i t)`
+(`TauCeti.Floer.PSSPlane.heightChart`) parametrises it by the height `r = ε s` and the angle `t`, so
+that for both planes the end is `r → ∞`. This file shows that `θ` parametrises a cylindrical end.
+The end loops of a map `u` of the plane are the loops of `u ∘ θ`. For the
 negative plane `θ` reverses the orientation, but it keeps the angle, so that a perturbation which is
 `H(t) dt` in the end coordinates pulls back along `θ` to `H(t) dt` for both planes.
 
@@ -51,38 +52,6 @@ open scoped ContDiff Topology Real
 
 namespace TauCeti.Floer.PSSPlane
 
-/-- The **height chart** of the end of a PSS plane: the parametrisation `(r, t) ↦ φ(ε r + i t)` of
-the end by the height `r` and the angle `t`, in real coordinates, for the end lift `φ` and the sign
-`ε` of the plane. For both planes `r → ∞` along the end. -/
-def heightChart (p : PSSPlane) (ζ : ℝ × ℝ) : ℝ × ℝ :=
-  realChart p.cylindricalEndLift (p.endSign * ζ.1, ζ.2)
-
-theorem heightChart_apply (p : PSSPlane) (ζ : ℝ × ℝ) :
-    p.heightChart ζ = realChart p.cylindricalEndLift (p.endSign * ζ.1, ζ.2) :=
-  (rfl)
-
-/-- The height chart at the height `ε s` is the end lift at the longitudinal coordinate `s`. -/
-@[simp]
-theorem heightChart_endSign_mul (p : PSSPlane) (s t : ℝ) :
-    p.heightChart (p.endSign * s, t) = realChart p.cylindricalEndLift (s, t) := by
-  rw [heightChart_apply, ← mul_assoc, endSign_mul_endSign, one_mul]
-
-/-- The end loops of a map of the plane are its composite with the height chart. -/
-theorem endLoopMap_eq_comp_heightChart {X : Type*} (p : PSSPlane) (u : ℝ × ℝ → X) :
-    p.endLoopMap u = u ∘ p.heightChart :=
-  funext fun ζ ↦ by rw [endLoopMap_apply, comp_apply, heightChart_apply, realChart_mk]
-
-/-- The height chart is smooth. -/
-theorem contDiff_heightChart (p : PSSPlane) {n : WithTop ℕ∞} : ContDiff ℝ n p.heightChart :=
-  (contDiff_realChart p.contDiff_cylindricalEndLift).comp
-    ((contDiff_const.mul contDiff_fst).prodMk contDiff_snd)
-
-/-- The point at height `r` has the norm `exp (2π r)`. -/
-theorem norm_symm_heightChart (p : PSSPlane) (ζ : ℝ × ℝ) :
-    ‖Complex.equivRealProdCLM.symm (p.heightChart ζ)‖ = Real.exp (2 * π * ζ.1) := by
-  rw [heightChart_apply, norm_symm_realChart_cylindricalEndLift, ← mul_assoc p.endSign,
-    endSign_mul_endSign, one_mul]
-
 /-- **The end of a PSS plane is a cylindrical end.** The height chart parametrises a cylindrical end
 of the plane with the cylindrical weight `ρ`: at a point `w` of positive height its derivative
 multiplies lengths by `2π |w|`, while `ρ(w)^{-1/2} ≤ 2 |w|`. -/
@@ -104,8 +73,9 @@ theorem isCylindricalEndChart_heightChart (p : PSSPlane) :
       rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_mul, abs_endSign, mul_one,
         abs_of_pos Real.two_pi_pos]
     rw [hw'] at hd
-    obtain ⟨ψ, hψ, hψr, L, hL, hLn⟩ := TauCeti.Complex.exists_localInverse_realChart hd
+    obtain ⟨ψ, hψ, hψr, L, hL, hLe⟩ := TauCeti.Complex.exists_localInverse_realChart_abs_le hd
       (norm_pos_iff.1 (hn ▸ by positivity))
+    rw [hn, ← stdComplexLineReal_eq, ← stdComplexLineImag_eq] at hLe
     rw [← heightChart_apply] at hψ hψr hL
     -- The reflection of the longitudinal coordinate, for the negative plane.
     let R : ℝ × ℝ →L[ℝ] ℝ × ℝ :=
@@ -114,22 +84,18 @@ theorem isCylindricalEndChart_heightChart (p : PSSPlane) :
     refine ⟨R ∘ ψ, ?_, hψr.mono fun y hy ↦ ?_, R ∘L L, R.hasFDerivAt.comp _ hL, fun e he ↦ ?_⟩
     · rw [comp_apply, hψ, hRa, ← mul_assoc, endSign_mul_endSign, one_mul]
     · rw [comp_apply, hRa, heightChart_endSign_mul, hy]
-    have he1 : ‖Complex.equivRealProdCLM.symm e‖ = 1 := by
-      rcases he with rfl | rfl <;> simp
     have hρ : (√(cylindricalWeight (p.heightChart ζ)))⁻¹ ≤ 2 * ‖w‖ := by
       linarith [inv_sqrt_cylindricalWeight_le (p.heightChart ζ)]
-    have key {c : ℝ} (hc : |c| ≤ ‖Complex.equivRealProdCLM.symm (L e)‖) :
+    have key {c : ℝ} (hc : |c| ≤ (2 * π * ‖w‖)⁻¹) :
         |(√(cylindricalWeight (p.heightChart ζ)))⁻¹ * c| ≤ 1 := by
-      rw [hLn, he1, mul_one, hn] at hc
       rw [abs_mul, abs_of_nonneg (by positivity)]
       refine (mul_le_mul hρ hc (abs_nonneg _) (by positivity)).trans ?_
       rw [← div_eq_mul_inv, div_le_one (by positivity)]
       nlinarith [Real.pi_gt_three]
     rw [ContinuousLinearMap.comp_apply, hRa]
-    refine ⟨key ?_, key ?_⟩
-    · rw [abs_mul, abs_endSign, one_mul]
-      simpa using Complex.abs_re_le_norm (Complex.equivRealProdCLM.symm (L e))
-    · simpa using Complex.abs_im_le_norm (Complex.equivRealProdCLM.symm (L e))
+    refine ⟨key ?_, key (hLe e he).2⟩
+    rw [abs_mul, abs_endSign, one_mul]
+    exact (hLe e he).1
 
 /-- For every height `T` the plane is the union of a compact set, the disc of radius `exp (2π T)`,
 and the image under the height chart of the points of height more than `T` with angle in
@@ -161,8 +127,10 @@ theorem perturbationPullback_heightChart_of_le {X : Type*} (p : PSSPlane)
   have hRa (v : ℝ × ℝ) : R v = (p.endSign * v.1, v.2) := rfl
   have hR : T₀ ≤ p.endSign * (R ζ).1 := by
     rwa [hRa, ← mul_assoc, endSign_mul_endSign, one_mul]
-  have hd : fderiv ℝ p.heightChart ζ = (fderiv ℝ (realChart p.cylindricalEndLift) (R ζ)).comp R :=
-    ((((contDiff_realChart (p.contDiff_cylindricalEndLift (n := 1))).differentiable
+  have hd : fderiv ℝ p.heightChart ζ =
+      (fderiv ℝ (realChart p.cylindricalEndLift) (R ζ)).comp R := by
+    rw [show p.heightChart = realChart p.cylindricalEndLift ∘ R from funext p.heightChart_apply]
+    exact ((((contDiff_realChart (p.contDiff_cylindricalEndLift (n := 1))).differentiable
       one_ne_zero (R ζ)).hasFDerivAt).comp ζ R.hasFDerivAt).fderiv
   have h := p.perturbationPullback_realChart_cylindricalEndLift_of_le hKH hH hR (R v) x
   rw [perturbationPullback_apply] at h ⊢

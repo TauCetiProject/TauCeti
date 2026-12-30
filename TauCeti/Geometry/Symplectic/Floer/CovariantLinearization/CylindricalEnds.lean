@@ -9,11 +9,12 @@ public import TauCeti.Analysis.Sobolev.Conformal
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.Frame.Chart
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
+import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.LinearFamily
 import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.ParametrizedChart
 import TauCeti.Geometry.Symplectic.Floer.Cylinder.Coefficient
-import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.VectorBundle.FiniteDimensional
 import TauCeti.Topology.VectorBundle.Riemannian.LinearFamily
 
 /-!
@@ -39,6 +40,10 @@ plane `ℂ`, with their cylindrical weights, are examples.
 ## Main results
 
 * `TauCeti.Floer.IsCylindricalEndChart`: parametrisations of cylindrical ends of `U`.
+* `TauCeti.Floer.IsCylindricalEndChart.contMDiff_comp`: a `Cⁿ` map on `U × M` is `Cⁿ` read at a
+  fixed height of an end.
+* `TauCeti.Floer.IsCylindricalEndChart.contMDiff_uncurry_of_perturbationPullback_eq`: where a `Cⁿ`
+  perturbation is `h(t) dt` on an end, the Hamiltonian `h` is `Cⁿ`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_iteratedFDeriv_riemannianExpChart_le`:
   the bounds.
 * `TauCeti.Floer.exists_pos_forall_mul_norm_le_norm_le_mul_norm_of_ends`: a frame along `u` which
@@ -102,20 +107,9 @@ structure IsCylindricalEndChart (U : Set (ℝ × ℝ)) (ρ : ℝ × ℝ → ℝ)
 
 namespace IsCylindricalEndChart
 
-/-- The derivative of a local right inverse is a right inverse of the derivative. -/
-private theorem fderiv_apply_apply (hθ : IsCylindricalEndChart U ρ θ) {ζ : ℝ × ℝ}
-    {ψ : ℝ × ℝ → ℝ × ℝ} (hψζ : ψ (θ ζ) = ζ) (hψ : ∀ᶠ w in 𝓝 (θ ζ), θ (ψ w) = w)
-    {L : ℝ × ℝ →L[ℝ] ℝ × ℝ} (hL : HasFDerivAt ψ L (θ ζ)) (e : ℝ × ℝ) :
-    fderiv ℝ θ ζ (L e) = e := by
-  have h : HasFDerivAt θ (fderiv ℝ θ ζ) (ψ (θ ζ)) := by
-    rw [hψζ]
-    exact (hθ.contDiff.differentiable (by simp) ζ).hasFDerivAt
-  exact congr($(((h.comp _ hL).congr_of_eventuallyEq
-    (hψ.mono fun _ h ↦ h.symm)).unique (hasFDerivAt_id _)) e)
-
 /-- A regular function on `U × M`, read at a fixed height of an end, is a regular function of the
 angle and the point of `M`. -/
-private theorem contMDiff_comp {EN GN N : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN]
+theorem contMDiff_comp {EN GN N : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN]
     [TopologicalSpace GN] {IN : ModelWithCorners ℝ EN GN} [TopologicalSpace N] [ChartedSpace GN N]
     {n : ℕ∞} {f : (ℝ × ℝ) × M → N} (hθ : IsCylindricalEndChart U ρ θ)
     (hf : ∀ z ∈ U, ∀ x, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) IN n f (z, x)) {s : ℝ} (hs : 0 < s) :
@@ -124,10 +118,11 @@ private theorem contMDiff_comp {EN GN N : Type*} [NormedAddCommGroup EN] [Normed
     (((((hθ.contDiff.of_le (mod_cast le_top)).comp
       (contDiff_const.prodMk contDiff_id)).contMDiff.comp contMDiff_fst).prodMk contMDiff_snd) p)
 
-/-- Where the perturbation is `h(t) dt` on an end, the Hamiltonian `h` is as regular as the
-components of the perturbation. -/
-private theorem contMDiff_hamiltonian {Ks Kt : ℝ × ℝ → M → ℝ} {h : ℝ → M → ℝ} {n : ℕ∞} {T₀ : ℝ}
-    (hθ : IsCylindricalEndChart U ρ θ)
+/-- Where the perturbation is `h(t) dt` beyond some height of an end, the Hamiltonian `h` is as
+regular as the components of the perturbation. This is the form for functions on a manifold, and
+the chart of an end, of `TauCeti.Floer.contDiff_uncurry_of_perturbationPullback_eq`. -/
+theorem contMDiff_uncurry_of_perturbationPullback_eq {Ks Kt : ℝ × ℝ → M → ℝ} {h : ℝ → M → ℝ}
+    {n : ℕ∞} {T₀ : ℝ} (hθ : IsCylindricalEndChart U ρ θ)
     (hKs : ∀ z ∈ U, ∀ x, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (uncurry Ks) (z, x))
     (hKt : ∀ z ∈ U, ∀ x, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (uncurry Kt) (z, x))
     (hKh : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → ∀ v x, perturbationPullback θ Ks Kt v ζ x = h ζ.2 x * v.2) :
@@ -177,6 +172,17 @@ private theorem norm_inv_sqrt_smul_mfderiv_le [RiemannianBundle (fun x : M ↦ T
     exact (mul_le_of_le_one_left (norm_nonneg _) hle.2).trans ht
 
 end IsCylindricalEndChart
+
+/-- If for every height the domain is the union of a compact set and the parts of its finitely many
+ends beyond that height, then the height may depend on the end. -/
+private theorem exists_isCompact_subset_union_iUnion_image {ι : Type*} [Finite ι]
+    {θ : ι → ℝ × ℝ → ℝ × ℝ}
+    (hU : ∀ T, ∃ A ⊆ U, IsCompact A ∧ U ⊆ A ∪ ⋃ i, θ i '' (Ioi T ×ˢ Ico 0 1)) (T : ι → ℝ) :
+    ∃ A ⊆ U, IsCompact A ∧ U ⊆ A ∪ ⋃ i, θ i '' (Ioi (T i) ×ˢ Icc 0 1) := by
+  obtain ⟨T', hT'⟩ := (finite_range T).bddAbove
+  obtain ⟨A, hAU, hA, hUA⟩ := hU T'
+  exact ⟨A, hAU, hA, hUA.trans (union_subset_union_right _ (iUnion_mono fun i ↦
+    image_mono (prod_mono (Ioi_subset_Ioi (hT' (mem_range_self i))) Ico_subset_Icc_self)))⟩
 
 /-! ### Data over a compact part of the domain -/
 
@@ -297,8 +303,7 @@ theorem exists_pos_forall_mul_norm_le_norm_le_mul_norm_of_ends {ι : Type*} [Fin
     ∃ a > 0, ∃ b, ∀ z ∈ U, ∀ v, a * ‖v‖ ≤ ‖F z v‖ ∧ ‖F z v‖ ≤ b * ‖v‖ := by
   choose T hT using fun i ↦
     exists_pos_forall_end_mul_norm_le (hΘ i) (hΘi i) (hFΘ i) (hu i)
-  obtain ⟨T', hT'⟩ := (finite_range T).bddAbove
-  obtain ⟨A, hAU, hA, hUA⟩ := hU T'
+  obtain ⟨A, hAU, hA, hUA⟩ := exists_isCompact_subset_union_iUnion_image hU T
   obtain ⟨a, ha, b, hab⟩ := exists_pos_forall_mul_norm_le_norm_le_mul_norm_iUnion
     (S := fun k : Option ι ↦ k.elim A fun i ↦ θ i '' (Ioi (T i) ×ˢ Icc 0 1))
     (Option.forall.2 ⟨hA.exists_pos_forall_mul_norm_le_norm_le_mul_norm
@@ -307,8 +312,7 @@ theorem exists_pos_forall_mul_norm_le_norm_le_mul_norm_of_ends {ι : Type*} [Fin
   rcases hUA hz with h | h
   · exact ⟨none, h⟩
   · obtain ⟨i, hi⟩ := mem_iUnion.1 h
-    exact ⟨some i, image_mono (Set.prod_mono (Ioi_subset_Ioi (hT' (mem_range_self i)))
-      Ico_subset_Icc_self) hi⟩
+    exact ⟨some i, hi⟩
 
 end Frame
 
@@ -346,23 +350,25 @@ private theorem CoeffLE.mono {C C' : ℝ} {z : ℝ × ℝ} {y : W} (h : CoeffLE 
     (hC : C ≤ C') : CoeffLE ρ σ F J Ks Kt m C' z y :=
   ⟨h.1, h.2.1, fun k hk ↦ ⟨(h.2.2 k hk).1.trans hC, (h.2.2 k hk).2.trans hC⟩⟩
 
-omit [I.Boundaryless] [T2Space M] [CompactSpace M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [FiniteDimensional ℝ W] in
-/-- A linear map from `W` to a tangent space of `M` which is bounded below is an isomorphism, as
-soon as some tangent space of `M` is isomorphic to `W`. -/
-private theorem exists_continuousLinearEquiv_of_mul_norm_le (ha : 0 < a) {x₀ x : M}
-    (F₀ : W ≃L[ℝ] TangentSpace I x₀) {L : W →L[ℝ] TangentSpace I x} (h : ∀ v, a * ‖v‖ ≤ ‖L v‖) :
-    ∃ T : W ≃L[ℝ] TangentSpace I x, ∀ v, T v = L v := by
-  have : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
-  -- The fibres at `x₀` and at `x` are identified with `E` by the tangent trivializations.
-  let e (y : M) : TangentSpace I y ≃L[ℝ] E :=
-    (trivializationAt E (TangentSpace I) y).continuousLinearEquivAt ℝ y
-      (FiberBundle.mem_baseSet_trivializationAt' y)
-  obtain ⟨T, hT⟩ := (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq
-    ((F₀.trans (e x₀)).trans (e x).symm).toLinearEquiv.finrank_eq).2
+omit [I.Boundaryless] [T2Space M] [CompactSpace M] [FiniteDimensional ℝ W] in
+/-- If the exponential charts in the frames `T : W ≃ T_x M` with `a ‖v‖ ≤ ‖T v‖ ≤ b ‖v‖` are defined
+with invertible derivatives on a ball, so are those of the linear maps with these bounds, since such
+a map is a frame. -/
+private theorem mem_expDomain_and_isInvertible_of_mul_norm_le (ha : 0 < a) {x₀ : M}
+    (F₀ : W ≃L[ℝ] TangentSpace I x₀)
+    (hR : ∀ x : M, ∀ T : W ≃L[ℝ] TangentSpace I x, (∀ v, a * ‖v‖ ≤ ‖T v‖ ∧ ‖T v‖ ≤ b * ‖v‖) →
+      ∀ y ∈ Metric.closedBall 0 R, T y ∈ expDomain I M x ∧
+        (mfderiv 𝓘(ℝ, W) I (fun y ↦ riemannianExp I M x (T y)) y).IsInvertible)
+    {x : M} {L : W →L[ℝ] TangentSpace I x} (hL : ∀ v, a * ‖v‖ ≤ ‖L v‖ ∧ ‖L v‖ ≤ b * ‖v‖) {y : W}
+    (hy : y ∈ Metric.closedBall 0 R) :
+    L y ∈ expDomain I M x ∧
+      (mfderiv 𝓘(ℝ, W) I (fun y ↦ riemannianExp I M x (L y)) y).IsInvertible := by
+  obtain ⟨T, hT⟩ := isInvertible_of_injective_of_equiv_fiber E F₀ (L := L)
     ((injective_iff_map_eq_zero L).2 fun v hv ↦
-      norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right (by simpa [hv] using h v) ha))
-  exact ⟨T, fun v ↦ congr($hT v)⟩
+      norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right (by simpa [hv] using (hL v).1) ha))
+  have hTL (v : W) : T v = L v := congr($hT v)
+  rw [← funext hTL]
+  exact hR x T (fun v ↦ by simpa only [hTL] using hL v) y hy
 
 /-- The bounds far out on an end. -/
 private theorem exists_forall_end_coeffLE (hσ : σ.IsNondegenerate)
@@ -397,17 +403,21 @@ private theorem exists_forall_end_coeffLE (hσ : σ.IsNondegenerate)
     (φ := fun p v ↦ Θ p.1 p.2 v) (fun p hp v ↦ (hΘ𝒞 p hp v).continuousAt) a b
   obtain ⟨C, hC⟩ := hσ.exists_forall_norm_iteratedFDeriv_riemannianExpChart_cylinder_le
     (B := B + B) (R := R) h𝒦
-    (fun p hp ↦ hΘ𝒞 p hp.1) (fun p hp y hy ↦ by
-      obtain ⟨T, hT⟩ := exists_continuousLinearEquiv_of_mul_norm_le ha (F 0) fun v ↦ (hp.2 v).1
-      rw [← funext hT]
-      exact hR p.2 T (fun v ↦ by simpa only [hT] using hp.2 v) y hy) hj hh
+    (fun p hp ↦ hΘ𝒞 p hp.1)
+    (fun p hp y hy ↦ mem_expDomain_and_isInvertible_of_mul_norm_le ha (F 0) hR hp.2 hy) hj hh
   obtain ⟨T, hT⟩ := eventually_atTop.1 (hB.and (eventually_ge_atTop (max T₀ 0)))
   refine ⟨T, C, fun ζ hζ hζt y hy ↦ ?_⟩
   obtain ⟨hmem, hder⟩ := (hT ζ.1 hζ.le).1 ζ.2 hζt
   have hT₀ : T₀ < ζ.1 := ((le_max_left _ _).trans (hT T le_rfl).2).trans_lt hζ
   have hζ₀ : 0 < ζ.1 := ((le_max_right _ _).trans (hT T le_rfl).2).trans_lt hζ
   obtain ⟨ψ, hψζ, hψ, L, hL, hLe⟩ := hθ.exists_localInverse ζ hζ₀
-  have hAL := hθ.fderiv_apply_apply hψζ hψ hL
+  -- The derivative of the local right inverse is a right inverse of the derivative.
+  have hθ' : HasFDerivAt θ (fderiv ℝ θ ζ) (ψ (θ ζ)) := by
+    rw [hψζ]; exact (hθ.contDiff.differentiable (by simp) ζ).hasFDerivAt
+  have hAL (e : ℝ × ℝ) : fderiv ℝ θ ζ (L e) = e :=
+    congr($(hL.hasFDerivWithinAt.comp_eq_id_of_leftInvOn (s := {w | θ (ψ w) = w})
+      hθ'.hasFDerivWithinAt (mapsTo_univ _ _) (fun _ hw ↦ hw)
+      (uniqueDiffWithinAt_of_mem_nhds hψ) hψ.self_of_nhds) e)
   have hK (e : ℝ × ℝ) (x : M) := hKh ζ hT₀.le (L e) x
   simp only [perturbationPullback_apply, hAL] at hK
   refine hC J _ _ u (fun z ↦ F z) ψ L _ _ y hL (hus _ (hθ.mem ζ hζ₀)) ?_
@@ -540,11 +550,10 @@ theorem SmoothTwoForm.IsNondegenerate.exists_forall_norm_iteratedFDeriv_riemanni
       fun p ↦ by rw [hJj i _ (le_max_left _ _)]
   choose T C hC using fun i ↦ exists_forall_end_coeffLE (m := m) hσ (hθ i) ha hF
     (fun x T hT y hy ↦ ((H x (mem_univ x) T hT).2.1 y hy).imp_right And.left) hus
-    (mod_cast (hθ i).contMDiff_hamiltonian (n := (m + 1 : ℕ)) (mod_cast hKs) (mod_cast hKt)
-      (hKh i)) (hKh i) (hj i) (hJj i) (hΘ i) (hFΘ i) (hu i)
-  obtain ⟨T', hT'⟩ := (finite_range T).bddAbove
+    (mod_cast (hθ i).contMDiff_uncurry_of_perturbationPullback_eq (n := (m + 1 : ℕ))
+      (mod_cast hKs) (mod_cast hKt) (hKh i)) (hKh i) (hj i) (hJj i) (hΘ i) (hFΘ i) (hu i)
   obtain ⟨C', hC'⟩ := (finite_range C).bddAbove
-  obtain ⟨A, hAU, hA, hUA⟩ := hU T'
+  obtain ⟨A, hAU, hA, hUA⟩ := exists_isCompact_subset_union_iUnion_image hU T
   obtain ⟨C₀, hC₀⟩ := exists_forall_isCompact_coeffLE (m := m) hσ hρ hA hAU
     (fun z hz y hy ↦ ((H (u z) (mem_univ _) (F z) (hF z hz)).2.1 y hy).imp_right And.left)
     hFm hJ hKs hKt
@@ -553,8 +562,7 @@ theorem SmoothTwoForm.IsNondegenerate.exists_forall_norm_iteratedFDeriv_riemanni
     rcases hUA hz with hz | hz
     · exact (hC₀ z hz y hy).mono (le_max_left _ _)
     · obtain ⟨i, ζ, ⟨h1, h2⟩, rfl⟩ := mem_iUnion.1 hz
-      exact (hC i ζ ((hT' (mem_range_self i)).trans_lt h1) (Ico_subset_Icc_self h2) y hy).mono
-        ((hC' (mem_range_self i)).trans (le_max_right _ _))
+      exact (hC i ζ h1 h2 y hy).mono ((hC' (mem_range_self i)).trans (le_max_right _ _))
   refine ⟨r, hr, D, hD, fun x ↦ hdiag x (mem_univ x), max C₀ C', fun z hz ↦ ?_⟩
   have hΦ : Φ z = fun y ↦ riemannianExp I M (u z) (F z y) := funext (riemannianExpChart_def z)
   obtain ⟨h1, h2, h3⟩ := H (u z) (mem_univ _) (F z) (hF z hz)

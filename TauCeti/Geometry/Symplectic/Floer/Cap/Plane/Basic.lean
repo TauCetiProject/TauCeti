@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.RealChart
 public import TauCeti.Geometry.Symplectic.Floer.Cap.PantsGlue
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Basic
 public import TauCeti.Topology.Homotopy.AsymptoticCylinder
@@ -65,6 +66,8 @@ plane is counted
 
 ## Main definitions
 
+* `TauCeti.Floer.PSSPlane.heightChart`: the parametrisation `(s, t) ↦ φ(ε s + i t)` of the end by
+  the height `s` and the angle `t`.
 * `TauCeti.Floer.PSSPlane.endLoopMap`: the end loops of a map of the plane, as a map of the
   cylinder.
 * `TauCeti.Floer.PSSPlane.endLoopHomotopy`: the free homotopy of loops traced by the end loops of
@@ -112,6 +115,35 @@ open scoped Topology.Homotopy
 
 namespace TauCeti.Floer.PSSPlane
 
+/-! ### The end of a plane by height and angle -/
+
+/-- The **height chart** of the end of a PSS plane: the parametrisation `(r, t) ↦ φ(ε r + i t)` of
+the end by the height `r` and the angle `t`, in real coordinates, for the end lift `φ` and the sign
+`ε` of the plane. For both planes `r → ∞` along the end. -/
+def heightChart (p : PSSPlane) (ζ : ℝ × ℝ) : ℝ × ℝ :=
+  realChart p.cylindricalEndLift (p.endSign * ζ.1, ζ.2)
+
+theorem heightChart_apply (p : PSSPlane) (ζ : ℝ × ℝ) :
+    p.heightChart ζ = realChart p.cylindricalEndLift (p.endSign * ζ.1, ζ.2) :=
+  (rfl)
+
+/-- The height chart at the height `ε s` is the end lift at the longitudinal coordinate `s`. -/
+@[simp]
+theorem heightChart_endSign_mul (p : PSSPlane) (s t : ℝ) :
+    p.heightChart (p.endSign * s, t) = realChart p.cylindricalEndLift (s, t) := by
+  rw [heightChart_apply, ← mul_assoc, endSign_mul_endSign, one_mul]
+
+/-- The height chart is smooth. -/
+theorem contDiff_heightChart (p : PSSPlane) {n : WithTop ℕ∞} : ContDiff ℝ n p.heightChart :=
+  (contDiff_realChart p.contDiff_cylindricalEndLift).comp
+    ((contDiff_const.mul contDiff_fst).prodMk contDiff_snd)
+
+/-- The point at height `r` has the norm `exp (2π r)`. -/
+theorem norm_symm_heightChart (p : PSSPlane) (ζ : ℝ × ℝ) :
+    ‖Complex.equivRealProdCLM.symm (p.heightChart ζ)‖ = Real.exp (2 * Real.pi * ζ.1) := by
+  rw [heightChart_apply, norm_symm_realChart_cylindricalEndLift, ← mul_assoc p.endSign,
+    endSign_mul_endSign, one_mul]
+
 section Raw
 
 variable {X : Type*} [TopologicalSpace X] {y : X} {u : ℝ × ℝ → X} {γ : Path y y}
@@ -119,10 +151,16 @@ variable {X : Type*} [TopologicalSpace X] {y : X} {u : ℝ × ℝ → X} {γ : P
 omit [TopologicalSpace X] in
 /-- The **end loops of a map of the plane**: the map `(s, t) ↦ u(φ(ε s + i t))` of the cylinder
 read through the end lift `φ` of the plane, in the real coordinates `ℝ × ℝ` of `ℂ`. Its loop at
-height `s` is the loop `t ↦ u(φ(ε s + i t))` along the circle of radius `exp (2π s)`. These are
-the end coordinates `u ∘ realChart φ` of the plane, with the height scaled by the sign `ε`. -/
-def endLoopMap (p : PSSPlane) (u : ℝ × ℝ → X) (z : ℝ × ℝ) : X :=
-  (u ∘ realChart p.cylindricalEndLift) (p.endSign * z.1, z.2)
+height `s` is the loop `t ↦ u(φ(ε s + i t))` along the circle of radius `exp (2π s)`. This is
+the composite of `u` with the height chart `TauCeti.Floer.PSSPlane.heightChart` of the plane. -/
+def endLoopMap (p : PSSPlane) (u : ℝ × ℝ → X) : ℝ × ℝ → X :=
+  u ∘ p.heightChart
+
+omit [TopologicalSpace X] in
+/-- The end loops of a map of the plane are its composite with the height chart. -/
+theorem endLoopMap_eq_comp_heightChart (p : PSSPlane) (u : ℝ × ℝ → X) :
+    p.endLoopMap u = u ∘ p.heightChart :=
+  (rfl)
 
 omit [TopologicalSpace X] in
 @[simp]
@@ -142,8 +180,8 @@ member, the height and the angle. -/
 theorem continuous_endLoopMap_family (p : PSSPlane) {Λ : Type*} [TopologicalSpace Λ]
     {u : Λ → ℝ × ℝ → X} (hu : Continuous fun q : Λ × ℝ × ℝ ↦ u q.1 q.2) :
     Continuous fun q : Λ × ℝ × ℝ ↦ p.endLoopMap (u q.1) q.2 :=
-  hu.comp (continuous_fst.prodMk ((contDiff_realChart
-    (p.contDiff_cylindricalEndLift (n := 0))).continuous.comp (by fun_prop)))
+  hu.comp (continuous_fst.prodMk
+    ((p.contDiff_heightChart (n := 0)).continuous.comp continuous_snd))
 
 /-- The end loops of a continuous map of the plane are continuous jointly in the height and the
 angle. -/
@@ -159,32 +197,27 @@ theorem periodic_endLoopMap (p : PSSPlane) (u : ℝ × ℝ → X) (s : ℝ) :
     Function.Periodic (fun t ↦ p.endLoopMap u (s, t)) 1 :=
   p.periodic_comp_realChart_cylindricalEndLift u (p.endSign * s)
 
-omit [TopologicalSpace X] in
 /-- As the height `s` tends to `-∞`, the points `φ(ε s + i t)` of the end lift shrink to the pole
 `0`, jointly with the angular coordinate. -/
-private theorem tendsto_endPoint_atBot (p : PSSPlane) (l : Filter ℝ) :
-    Tendsto (fun z : ℝ × ℝ ↦
-      Complex.equivRealProdCLM (p.cylindricalEndLift (↑(p.endSign * z.1) + ↑z.2 * Complex.I)))
-      (atBot ×ˢ l) (𝓝 0) := by
+private theorem tendsto_heightChart_atBot (p : PSSPlane) (l : Filter ℝ) :
+    Tendsto p.heightChart (atBot ×ˢ l) (𝓝 0) := by
   -- The norm of the point of the end lift is `exp (2π s)`, which tends to `0`.
-  have hnorm : Tendsto (fun z : ℝ × ℝ ↦ Complex.equivRealProdCLM.symm
-      (realChart p.cylindricalEndLift (p.endSign * z.1, z.2))) (atBot ×ˢ l) (𝓝 0) := by
+  have hnorm : Tendsto (fun z ↦ Complex.equivRealProdCLM.symm (p.heightChart z))
+      (atBot ×ˢ l) (𝓝 0) := by
     refine tendsto_zero_iff_norm_tendsto_zero.2 ?_
-    have hexp : Tendsto (fun z : ℝ × ℝ ↦ Real.exp (2 * Real.pi * z.1)) (atBot ×ˢ l) (𝓝 0) :=
-      Real.tendsto_exp_atBot.comp ((tendsto_id.const_mul_atBot (by positivity)).comp tendsto_fst)
-    refine hexp.congr fun z ↦ ?_
-    rw [norm_symm_realChart_cylindricalEndLift, ← mul_assoc p.endSign, endSign_mul_endSign,
-      one_mul]
-  have h0 : Complex.equivRealProdCLM (0 : ℂ) = 0 := map_zero _
-  exact ((h0 ▸ Complex.equivRealProdCLM.continuous.tendsto 0).comp hnorm).congr fun z ↦ by
-    rw [Function.comp_apply, Complex.equivRealProdCLM.apply_symm_apply, realChart_mk]
+    simp only [norm_symm_heightChart]
+    exact Real.tendsto_exp_atBot.comp
+      ((tendsto_id.const_mul_atBot (by positivity)).comp tendsto_fst)
+  have h := (Complex.equivRealProdCLM.continuous.tendsto 0).comp hnorm
+  rw [map_zero] at h
+  exact h.congr fun z ↦ Complex.equivRealProdCLM.apply_symm_apply _
 
 /-- **The end loops of a plane shrink to the image of the pole.** As the height `s` tends to
 `-∞`, the circles `φ(ε s + i t)` of the end lift shrink to `0`, so for a map `u` continuous at
 `0` the end loops converge to `u(0)`, jointly with the angular coordinate. -/
 theorem tendsto_endLoopMap_atBot (p : PSSPlane) (hu : ContinuousAt u 0) (l : Filter ℝ) :
     Tendsto (p.endLoopMap u) (atBot ×ˢ l) (𝓝 (u 0)) :=
-  (hu.tendsto.comp (p.tendsto_endPoint_atBot l)).congr fun z ↦ (p.endLoopMap_apply u z).symm
+  hu.tendsto.comp (p.tendsto_heightChart_atBot l)
 
 /-- **The free homotopy of loops traced by the end loops of a plane.** Let `u` be a continuous map
 of the plane, in the real coordinates `ℝ × ℝ` of `ℂ`, whose end loops `t ↦ u(φ(ε s + i t))`
@@ -255,8 +288,7 @@ theorem tendsto_endLoopMap_atBot_of_continuous (p : PSSPlane) {Λ : Type*} [Topo
     (l : Filter ℝ) :
     Tendsto (fun q : Λ × ℝ × ℝ ↦ p.endLoopMap (u q.1) q.2) (𝓝 μ ×ˢ (atBot ×ˢ l))
       (𝓝 (u μ 0)) :=
-  (hu.tendsto.comp (tendsto_fst.prodMk_nhds ((p.tendsto_endPoint_atBot l).comp
-    tendsto_snd))).congr fun q ↦ (p.endLoopMap_apply (u q.1) q.2).symm
+  hu.tendsto.comp (tendsto_fst.prodMk_nhds ((p.tendsto_heightChart_atBot l).comp tendsto_snd))
 
 /-- **The end loops of a continuous family of planes trace a continuous family of free homotopies
 of loops.** For maps `u μ` of the plane, continuous jointly in the member and the point, whose end

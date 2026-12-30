@@ -152,7 +152,7 @@ theorem SmoothTwoForm.IsSymplectic.exists_isPairOfPantsFrame_forall_norm_iterate
       (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) p.2
           (Jq q p.1 p.2).toLinearMap.toContinuousLinearMap) :=
-    (contMDiff_comp_positiveEndChart (fun z hz y ↦ hJ z hz y) q
+    ((isCylindricalEndChart_positiveEndChart q).contMDiff_comp (n := n) hJ
       (zero_lt_one.trans_le (le_max_right T₀ 1))).congr fun p ↦ by
         rw [hJe q _ p.1 p.2 (le_max_left _ _)]
   obtain ⟨T, χ, ρ, Θ, -, hT, hχs, hχ, hχJ, -, hΘ, hχe⟩ :=
