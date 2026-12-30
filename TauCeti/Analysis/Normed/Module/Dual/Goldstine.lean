@@ -269,9 +269,9 @@ theorem exists_neBot_eventually_norm_le_and_tendsto_apply
   refine Φ.exists_neBot_eventually_norm_le_and_forall_tendsto (fun φ ↦ φ) Φ (fun φ f ↦ ?_) hr
   have : f.comp φ = f 1 • φ := by
     ext x
-    simpa [mul_comm] using f.map_smul (φ x) 1
+    exact (Dual.apply_one_mul_eq f.toLinearMap (φ x)).symm
   rw [this, map_smul]
-  simpa [mul_comm] using (f.map_smul (Φ φ) 1).symm
+  exact Dual.apply_one_mul_eq f.toLinearMap (Φ φ)
 
 end StrongDual
 

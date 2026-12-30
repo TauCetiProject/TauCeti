@@ -52,13 +52,12 @@ theorem isPredual_topologicalClosure_span {S : Set (StrongDual 𝕜 V)}
   have key (Φ : P.SubspaceDual) : ∃ w, ‖w‖ ≤ ‖Φ‖ ∧ evalOn P w = Φ := by
     obtain ⟨Ψ, hΨ, hn⟩ := exists_extension_norm_eq P Φ
     obtain ⟨l, _, hl, ht⟩ := Ψ.exists_neBot_eventually_norm_le_and_tendsto_apply le_rfl
-    have hc : IsCompact ((fun v (φ : S) => (φ : StrongDual 𝕜 V) v) '' closedBall 0 ‖Ψ‖) := by
+    let e : V →L[𝕜] S → 𝕜 := ContinuousLinearMap.pi fun φ : S => φ.val
+    have hc : IsCompact (e '' closedBall 0 ‖Ψ‖) := by
       have hb : closedBall (0 : V) ‖Ψ‖ = (‖Ψ‖ : 𝕜) • closedBall (0 : V) 1 := by
         simp [smul_unitClosedBall]
-      convert h.image (continuous_const_smul (‖Ψ‖ : 𝕜)) using 1
-      rw [hb, ← Set.image_smul, Set.image_image, Set.image_image]
-      simp only [map_smul]
-      rfl
+      rw [hb, image_smul_set]
+      exact h.smul _
     obtain ⟨_, ⟨w, hw, rfl⟩, hwl⟩ := hc.exists_mapClusterPt
       (tendsto_principal.2 <| hl.mono fun v hv => ⟨v, mem_closedBall_zero_iff.2 hv, rfl⟩)
     -- `w` and `Ψ` agree on `S`, since both are cluster points there, and hence on the closed span.
