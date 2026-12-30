@@ -412,7 +412,8 @@ homeomorphism `φ` of the space of `ad(P)`-valued one-forms of class `H^s` at `0
 analytic inverse and tangent to the identity, for which the preimage of the harmonic one-forms,
 those `η` with `d_Θ^* η = 0` and `d_Θ η = 0`, is the set of smooth `η` with `d_Θ^* η = 0` and
 `d_Θ^* (F_{Θ + η} - F_Θ) = 0`
-(`TauCeti.AssociatedBundle.adTensorialOneFormsEquivSection_mem_kuranishiThickening_iff`). The map
+(`TauCeti.AssociatedBundle.adTensorialOneFormsEquivSection_mem_kuranishiThickening_iff`). At these
+`η` it is `η ↦ η + d_Θ^* ζ` for some smooth `ad(P)`-valued two-form `ζ` depending on `η`. The map
 `φ` is equivariant for the stabilizer of `Θ` in the gauge group. -/
 theorem exists_openPartialHomeomorph_preimage_harmonicOneForms
     (hcentral : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0)
@@ -430,7 +431,12 @@ theorem exists_openPartialHomeomorph_preimage_harmonicOneForms
       φ ⁻¹' (((covariantDerivative (F := AdjointModule IG G) Θ).harmonicOneForms
           (leviCivitaConnection I₀ M)).map (B.ofContMDiffSection s)) =
         B.ofContMDiffSection s '' (covariantDerivative (F := AdjointModule IG G)
-          Θ).kuranishiThickening Q₀ (leviCivitaConnection I₀ M) := by
+          Θ).kuranishiThickening Q₀ (leviCivitaConnection I₀ M) ∧
+      ∀ α ∈ (covariantDerivative (F := AdjointModule IG G)
+          Θ).kuranishiThickening Q₀ (leviCivitaConnection I₀ M),
+        ∃ ζ, φ (B.ofContMDiffSection s α) = B.ofContMDiffSection s
+          (α + (covariantDerivative (F := AdjointModule IG G) Θ).smoothExteriorCodifferential
+            (leviCivitaConnection I₀ M) ζ) := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
   obtain ⟨φ, h0, hφ0, hφ', hφ, hφs, hφτ, hφk⟩ := (isMetricCompatible_covariantDerivative
     hΘ).exists_openPartialHomeomorph_preimage_harmonicOneForms B Q₀
