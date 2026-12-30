@@ -6,20 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
-public import Mathlib.Topology.Algebra.InfiniteSum.Defs
-import Mathlib.Analysis.MeanInequalities
-import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Analysis.Inequalities.Hardy.Basic
 import TauCeti.Analysis.MeanInequalities
 
 /-!
-# Hilbert's inequality with two exponents
+# Hilbert's inequality for series with two exponents
 
 For `p, q > 1` with `1 / p + 1 / q ≥ 1` and `λ = 2 - 1 / p - 1 / q ∈ (0, 1]`, there is a finite
 constant `K` with
 `∑ₘ ∑ₙ aₘ bₙ / (m + n + 2) ^ λ ≤ K (∑ₘ aₘ ^ p) ^ (1 / p) (∑ₙ bₙ ^ q) ^ (1 / q)`
 for all sequences `a`, `b` in `ℝ≥0∞`. The indices start at `0`, so `m + n + 2` is the sum
 `(m + 1) + (n + 1)` of the indices from `1` of the source.
+
+The integral analogue is in `TauCeti.Analysis.Inequalities.Hilbert.TwoExponents.Integral`.
 
 ## Main results
 
