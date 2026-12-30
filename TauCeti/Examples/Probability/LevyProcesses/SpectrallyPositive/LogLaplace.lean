@@ -9,6 +9,7 @@ public import TauCeti.Examples.Probability.LevyProcesses.SpectrallyPositive.Trip
 public import TauCeti.Probability.BrownianMotion.LogLaplace
 public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.LogLaplace
 import TauCeti.Probability.BrownianMotion.LevyTriplet
+import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Brownian
 
 /-!
 # Examples: Laplace exponents of spectrally positive Lévy processes
@@ -39,11 +40,10 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 example {B : ℝ≥0 → Ω → ℝ} (hB : IsBrownianReal B P) (hm : ∀ t, Measurable (B t)) (μ : ℝ)
     (t : ℝ≥0) {s : ℝ} (hs : 0 ≤ s) :
     logLaplace (P.map fun ω ↦ B t ω + μ * t) s = t * (s ^ 2 / 2 - μ * s) := by
-  have hL : IsLevyProcess (fun t ω ↦ B t ω + μ * t) P := by
-    simpa [add_comm] using (IsLevyProcess.of_isBrownianReal hB hm).affine μ 1
   have hT : HasLevyTriplet (P.map fun ω ↦ B 1 ω + μ * (1 : ℝ≥0)) (.gaussian μ 1) := by
     simpa [add_comm] using hB.hasLevyTriplet_map_const_add_const_mul μ 1
-  have hX := (isSpectrallyPositive_iff hL hT).2 (by simp)
+  have hX : IsSpectrallyPositive (fun t ω ↦ B t ω + μ * t) P := by
+    simpa [add_comm] using hB.isSpectrallyPositive_affine hm μ one_ne_zero
   have hψ : tripletLogLaplace (.gaussian μ 1) s = s ^ 2 / 2 - μ * s := by
     simp [tripletLogLaplace_def, neg_add_eq_sub]
   rw [(hX.logLaplace_map_eq hT t hs).2, hψ]

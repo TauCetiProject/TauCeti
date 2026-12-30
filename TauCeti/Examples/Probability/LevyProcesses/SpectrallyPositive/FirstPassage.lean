@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Brownian
 public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.FirstPassage
 import TauCeti.Probability.BrownianMotion.LogLaplace
+import TauCeti.Probability.BrownianMotion.Version
 import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Triplet
 
 /-!
@@ -76,30 +77,36 @@ example {c : ℝ} (hc : 0 < c) {x : Cadlag ℝ} (hx : ∀ t, x t = -c * t) :
     linarith [hArg, div_eq_mul_one_div q c]
   simpa only [μ1] using hgoal
 
-/-- **Brownian motion with variance `2 t`.** Let `Y` be a random càdlàg path with `Y t = √2 B t` for
-a Brownian motion `B`. Under its law, the Laplace transform of the first-passage time below `-a` is
-`e^{-a √q}` for `a, q ≥ 0`. -/
+/-- **Brownian motion with variance `2 t`.** Let `Y` be a random càdlàg path such that almost surely
+`Y t = √2 B t` for all `t`, for a Brownian motion `B`. Under its law, the Laplace transform of the
+first-passage time below `-a` is `e^{-a √q}` for `a, q ≥ 0`. -/
 example {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {B : ℝ≥0 → Ω → ℝ}
-    (hB : IsBrownianReal B P) (hm : ∀ t, Measurable (B t)) {Y : Ω → Cadlag ℝ}
-    (hY : ∀ ω t, Y ω t = √2 * B t ω) {a q : ℝ} (ha : 0 ≤ a) (hq : 0 ≤ q) :
+    (hB : IsBrownianReal B P) {Y : Ω → Cadlag ℝ} (hY : ∀ᵐ ω ∂P, ∀ t, Y ω t = √2 * B t ω)
+    {a q : ℝ} (ha : 0 ≤ a) (hq : 0 ≤ q) :
     ∫⁻ x in {x | firstPassageBelow a x ≠ ⊤},
         ENNReal.ofReal (Real.exp (-(q * (firstPassageBelow a x).toReal))) ∂(P.map Y) =
       ENNReal.ofReal (Real.exp (-(a * √q))) := by
-  have hX := hB.isSpectrallyPositive_const_mul hm (σ := √2) (by positivity)
-  have hYm : Measurable Y := Cadlag.measurable_iff_eval.2 fun t ↦ by
-    have h : (fun ω ↦ Y ω t) = fun ω ↦ √2 * B t ω := funext fun ω ↦ hY ω t
-    rw [h]
-    exact measurable_const.mul (hm t)
-  have hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) (P.map Y) :=
-    (hYm.isSpectrallyPositive_map_cadlag_iff (P := P)).2 (by simpa only [hY] using hX)
-  have hmap : (P.map Y).map (fun x : Cadlag ℝ ↦ x 1) = P.map fun ω ↦ √2 * B 1 ω := by
-    rw [Measure.map_map (Cadlag.measurable_eval 1) hYm]
-    congr 1
-    funext ω
-    exact hY ω 1
-  have hΦ : logLaplaceRightInv (P.map fun ω ↦ √2 * B 1 ω) q = √q := by
+  -- Replace `B` by a version `W` with measurable coordinates and continuous paths, and `Y` by the
+  -- measurable random path `Z` of `√2 W`.
+  obtain ⟨W, hWm, hWc, -, hW, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
+  let Z : Ω → Cadlag ℝ := fun ω ↦ ⟨fun t ↦ √2 * W t ω, (continuous_const.mul (hWc ω)).isCadlag⟩
+  have hZ (ω : Ω) (t : ℝ≥0) : Z ω t = √2 * W t ω := rfl
+  have hZm : Measurable Z :=
+    Cadlag.measurable_iff_eval.2 fun t ↦ measurable_const.mul (hWm t).measurable
+  have hYZ : Y =ᵐ[P] Z := by
+    filter_upwards [hY, hWB] with ω hω hWω
+    ext t
+    rw [hω, hZ, hWω]
+  have hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) (P.map Z) :=
+    hZm.isSpectrallyPositive_map_cadlag_iff.2 <| by
+      simpa [hZ] using hW.isSpectrallyPositive_affine (fun t ↦ (hWm t).measurable) 0
+        (σ := √2) (by positivity)
+  have hmap : (P.map Z).map (fun x : Cadlag ℝ ↦ x 1) = P.map fun ω ↦ √2 * W 1 ω :=
+    Measure.map_map (Cadlag.measurable_eval 1) hZm
+  have hΦ : logLaplaceRightInv (P.map fun ω ↦ √2 * W 1 ω) q = √q := by
     simpa [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)] using
-      hB.toIsPreBrownianReal.logLaplaceRightInv_map_const_mul √2 q
+      hW.toIsPreBrownianReal.logLaplaceRightInv_map_const_mul √2 q
+  rw [Measure.map_congr hYZ]
   simpa only [hmap, hΦ] using hQ.lintegral_exp_firstPassageBelow ha hq
 
 /-- **Passage with probability less than `1`.** For `a > 0`, a spectrally positive Lévy process

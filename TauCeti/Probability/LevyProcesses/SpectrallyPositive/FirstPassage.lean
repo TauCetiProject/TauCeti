@@ -12,6 +12,7 @@ import TauCeti.Probability.LevyProcesses.Martingale
 import TauCeti.Probability.LevyProcesses.SpectrallyPositive.LogLaplace
 import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Triplet
 import TauCeti.Probability.Martingale.ContinuousStopping
+import TauCeti.Probability.Process.Stopping
 
 /-!
 # First passage of a spectrally positive Lévy process below a level
@@ -101,17 +102,11 @@ private theorem ae_stoppedProcess_exp_le {Q : Measure (Cadlag ℝ)}
         (fun x ↦ Cadlag.firstPassageBelow a x) t x‖ ≤ Real.exp (a * s) := by
   intro t
   filter_upwards [hQ.ae_leftLim_le, hQ.isLevyProcess.ae_eval_zero] with x hx h0
-  let τ : WithTop ℝ≥0 := Cadlag.firstPassageBelow a x
-  let u : ℝ≥0 := min (τ.untopD t) t
-  have hu_le : (u : WithTop ℝ≥0) ≤ τ :=
-    (WithTop.coe_le_coe.2 (min_le_left _ _)).trans (WithTop.coe_untopD_le τ t)
-  have hxu : -a ≤ x u :=
-    Cadlag.le_apply_of_le_firstPassageBelow (x := x) (a := a) (t := u) (hx u)
-      (by rwa [h0, neg_nonpos]) hu_le
-  rw [stoppedProcess_of_eq (t := τ) rfl, Real.norm_eq_abs, Real.abs_exp]
+  refine stoppedProcess_mem (s := {y : ℝ | ‖y‖ ≤ Real.exp (a * s)}) (fun u hu ↦ ?_) t
+  have hxu : -a ≤ x u := Cadlag.le_apply_of_le_firstPassageBelow (hx u) (by rwa [h0, neg_nonpos]) hu
+  rw [Set.mem_ofPred_eq, Real.norm_eq_abs, Real.abs_exp]
   refine Real.exp_le_exp.2 ?_
-  have hsneg : -s ≤ 0 := by linarith
-  have hb := mul_le_mul_of_nonpos_left hxu hsneg
+  have hb := mul_le_mul_of_nonpos_left hxu (neg_nonpos.2 hs)
   nlinarith [NNReal.coe_nonneg u]
 
 /-- For a spectrally positive coordinate process and `a ≥ 0`, almost surely on `{T_a < ∞}` the
@@ -178,21 +173,6 @@ private theorem setIntegral_exp_firstPassageBelow_eq_one {Q : Measure (Cadlag �
   rw [← hmain, ← hRHS]
   exact hopt
 
-/-- Under a finite measure and for `q ≥ 0`, the nonnegative integral of `exp (-q T_a)` over
-`{T_a < ∞}` is the image of the corresponding Bochner integral in `ℝ≥0∞`. -/
-private theorem lintegral_ofReal_exp_eq_ofReal_integral {Q : Measure (Cadlag ℝ)}
-    [IsFiniteMeasure Q] {a q : ℝ} (hq : 0 ≤ q) :
-    ∫⁻ x in {x : Cadlag ℝ | Cadlag.firstPassageBelow a x ≠ ⊤},
-        ENNReal.ofReal (Real.exp (-(q * (Cadlag.firstPassageBelow a x).toReal))) ∂Q =
-      ENNReal.ofReal (∫ x in {x : Cadlag ℝ | Cadlag.firstPassageBelow a x ≠ ⊤},
-        Real.exp (-(q * (Cadlag.firstPassageBelow a x).toReal)) ∂Q) := by
-  let μ := Q.restrict {x : Cadlag ℝ | Cadlag.firstPassageBelow a x ≠ ⊤}
-  let T : Cadlag ℝ → ℝ≥0 := fun x ↦ (Cadlag.firstPassageBelow a x).toNNReal
-  have hT : Measurable T := (Cadlag.measurable_firstPassageBelow a).ennreal_toNNReal
-  have hg := (integrable_exp_neg_mul (μ.map T) hq).comp_aemeasurable hT.aemeasurable
-  simpa only [Function.comp_apply, μ, T, ENNReal.coe_toNNReal_eq_toReal] using
-    (ofReal_integral_eq_lintegral_ofReal hg (.of_forall fun _ ↦ (Real.exp_pos _).le)).symm
-
 /-- The case `q > 0` of `TauCeti.IsSpectrallyPositive.lintegral_exp_firstPassageBelow`. The
 martingale `exp (-Φ(q) x t - q t)` stopped at the passage time is at most `exp (a Φ(q))`, and it
 tends to `0` on the paths that never pass below `-a`. -/
@@ -219,9 +199,11 @@ private theorem IsSpectrallyPositive.lintegral_exp_firstPassageBelow_of_pos {Q :
       exact hInt
     rw [Real.exp_neg]
     exact ((mul_eq_one_iff_inv_eq₀ (Real.exp_ne_zero _)).mp hconst).symm
-  have hlin := lintegral_ofReal_exp_eq_ofReal_integral (Q := Q) (a := a) (q := q) hq.le
+  have hlin := ofReal_integral_eq_lintegral_ofReal
+    (Integrable.of_integral_ne_zero (hInt'.trans_ne (Real.exp_ne_zero _)))
+    (.of_forall fun _ ↦ (Real.exp_pos _).le)
   rw [hInt'] at hlin
-  simpa only [s, μ1] using hlin
+  simpa only [s, μ1] using hlin.symm
 
 /-- As the discounts decrease to zero, the Laplace integrals over finite passage tend to
 the measure of the finite-passage event. -/

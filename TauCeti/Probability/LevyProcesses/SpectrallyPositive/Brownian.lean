@@ -10,9 +10,11 @@ public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Basic
 import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Triplet
 
 /-!
-# Spectral positivity of scaled Brownian motion
+# Spectral positivity of Brownian motion with drift
 
-A nonzero scalar multiple of Brownian motion with measurable coordinates is spectrally positive.
+For a Brownian motion `B` with measurable coordinates and real `b` and `σ ≠ 0`, the process
+`t ↦ b t + σ B t` is spectrally positive
+(`ProbabilityTheory.IsBrownianReal.isSpectrallyPositive_affine`).
 -/
 
 public section
@@ -24,16 +26,16 @@ namespace ProbabilityTheory
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {B : ℝ≥0 → Ω → ℝ}
 
-/-- A nonzero real scalar multiple of Brownian motion with measurable coordinates is spectrally
-positive. -/
-theorem IsBrownianReal.isSpectrallyPositive_const_mul (hB : IsBrownianReal B P)
-    (hm : ∀ t, Measurable (B t)) {σ : ℝ} (hσ : σ ≠ 0) :
-    IsSpectrallyPositive (fun t ω ↦ σ * B t ω) P := by
-  have hL : IsLevyProcess (fun t ω ↦ σ * B t ω) P := by
-    simpa using (IsLevyProcess.of_isBrownianReal hB hm).affine 0 σ
-  have hT : HasLevyTriplet (P.map fun ω ↦ σ * B 1 ω)
-      (.gaussian 0 (.mk (σ ^ 2) (sq_nonneg _))) := by
-    simpa using hB.hasLevyTriplet_map_const_add_const_mul 0 σ
-  exact (isSpectrallyPositive_iff hL hT).2 (by simp [← NNReal.coe_eq_zero, hσ])
+/-- If `B` is a Brownian motion with measurable coordinates and `σ ≠ 0`, then `t ↦ b t + σ B t` is
+spectrally positive for every real `b`. For `σ = 0` this is the drift `t ↦ b t`, which is not
+spectrally positive when `b ≥ 0`. -/
+theorem IsBrownianReal.isSpectrallyPositive_affine (hB : IsBrownianReal B P)
+    (hm : ∀ t, Measurable (B t)) (b : ℝ) {σ : ℝ} (hσ : σ ≠ 0) :
+    IsSpectrallyPositive (fun t ω ↦ b * t + σ * B t ω) P := by
+  have hT : HasLevyTriplet (P.map fun ω ↦ b * (1 : ℝ≥0) + σ * B 1 ω)
+      (.gaussian b (.mk (σ ^ 2) (sq_nonneg _))) := by
+    simpa using hB.hasLevyTriplet_map_const_add_const_mul b σ
+  exact (isSpectrallyPositive_iff ((IsLevyProcess.of_isBrownianReal hB hm).affine b σ) hT).2
+    (by simp [← NNReal.coe_eq_zero, hσ])
 
 end ProbabilityTheory
