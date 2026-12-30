@@ -167,10 +167,9 @@ theorem isFrobeniusSemisimple_algebraicCompPi [PerfectField E]
   (isFrobeniusSemisimple_def _).2 fun w hw ↦ by
     rw [algebraicCompPi_r]
     refine isSemisimple_matrixActionPi M fun i ↦
-      (LinearEquiv.isSemisimple_iff ((D i).r w) _ (b i).equivFun
-        (LinearMap.ext fun v ↦ ?_)).1 ((h i).isSemisimple hw)
-    rw [Representation.coe_matrixHom]
-    exact (LinearMap.toMatrix_mulVec_repr (b i) (b i) ((D i).r w) v).symm
+      (LinearEquiv.isSemisimple_iff ((D i).r w) _
+        ((D i).r.matrixHomEquiv (b i)).toLinearEquiv ?_).1 ((h i).isSemisimple hw)
+    simpa [Matrix.toLin'_apply'] using ((D i).r.matrixHomEquiv (b i)).isIntertwining' w
 
 end Composition
 
@@ -234,10 +233,9 @@ def Iso.algebraicCompPi (f : ∀ i, Iso (D i) (D' i)) :
       isIntertwining' w := by
         rw [algebraicCompPi_r, algebraicCompPi_r, ← Module.End.mul_eq_comp,
           ← Module.End.mul_eq_comp, ← map_mul, ← map_mul]
-        refine congrArg (matrixActionPi M) (funext fun i ↦ Units.ext ?_)
-        rw [Pi.mul_apply, Pi.mul_apply, Units.val_mul, Units.val_mul,
-          Representation.coe_matrixHom, Representation.coe_matrixHom,
-          LinearEquiv.toMatrixGL_mul_toMatrix_of_comp_eq (b i) (b' i) ((f i).comp_r w)]
+        refine congrArg (matrixActionPi M) (funext fun i ↦ (eq_mul_inv_iff_mul_eq.mp ?_).symm)
+        exact DFunLike.congr_fun
+          ((f i).toRepresentationEquiv.matrixHom_eq_conj_comp (b i) (b' i)) w
       comp_N := by
         rw [algebraicCompPi_N, algebraicCompPi_N, ← Module.End.mul_eq_comp,
           ← Module.End.mul_eq_comp]

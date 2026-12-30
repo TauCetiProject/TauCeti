@@ -34,8 +34,6 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
 * `Representation.ofGL_toHomUnits`: for a group, the representation of a homomorphism into
   matrices, made invertible by `MonoidHom.toHomUnits`, is the homomorphism read through
   `Matrix.toLinAlgEquiv'`.
-* `Representation.ofGL_mapEquiv_toMatrix_asGroupHom`: converting an action on `n → A` to
-  invertible matrices and back recovers the action.
 * `Representation.coeHom_comp_toLin_eq_ofGL`: viewing `r : Γ →* GL_n(R)` as a representation via
   `Matrix.GeneralLinearGroup.toLin` agrees with `Representation.ofGL r`.
 * `Representation.asAlgebraHom_ofGL`: the monoid algebra acts through `Representation.ofGL ρ` by
@@ -98,20 +96,6 @@ are invertible, is `f` read through `Matrix.toLinAlgEquiv'`. -/
 theorem ofGL_toHomUnits {G : Type*} [Group G] (f : G →* Matrix n n A) :
     ofGL f.toHomUnits = Matrix.toLinAlgEquiv'.toMonoidHom.comp f :=
   MonoidHom.ext fun _ ↦ (rfl)
-
-/-- Passing a representation on a finite function space to invertible matrices and back recovers
-its original action. The inverse of the matrix-to-linear units equivalence is written in simp
-normal form. -/
-@[simp]
-theorem ofGL_mapEquiv_toMatrix_asGroupHom {G : Type*} [Group G]
-    (ρ : Representation A G (n → A)) :
-    ofGL ((Units.mapEquiv (LinearMap.toMatrixAlgEquiv' (R := A) (n := n)).toMulEquiv : _ →* _).comp
-      ρ.asGroupHom) = ρ := by
-  apply MonoidHom.ext
-  intro g
-  exact congrArg Units.val
-    ((Units.mapEquiv (Matrix.toLinAlgEquiv' (R := A) (n := n)).toMulEquiv).apply_symm_apply
-      (ρ.asGroupHom g))
 
 /-- Viewing a homomorphism `r : Γ →* GL_n(R)` as a linear representation via
 `Matrix.GeneralLinearGroup.toLin` agrees with `Representation.ofGL r`. -/

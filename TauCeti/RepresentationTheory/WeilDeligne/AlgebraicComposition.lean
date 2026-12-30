@@ -97,10 +97,9 @@ omit [SeparatelyContinuousMul W] in
 theorem finite_image_matrixHom_ker (D : WeilDeligneParameter E W V deg q)
     (b : Module.Basis (Fin n) E V) (hI : (D.r '' (deg.ker : Set W)).Finite) :
     (D.r.matrixHom b '' (deg.ker : Set W)).Finite := by
-  refine Set.Finite.of_finite_image ((hI.image (LinearMap.toMatrix b b)).subset ?_)
-    Units.val_injective.injOn
-  rintro _ ⟨_, ⟨w, hw, rfl⟩, rfl⟩
-  exact ⟨_, ⟨w, hw, rfl⟩, (Representation.coe_matrixHom D.r b w).symm⟩
+  refine Set.Finite.of_finite_image ?_ Units.val_injective.injOn
+  simpa only [Set.image_image, Representation.coe_matrixHom] using
+    hI.image (LinearMap.toMatrix b b)
 
 end WeilDeligneParameter
 
@@ -148,10 +147,8 @@ theorem ofLinear_eq_conj_of_iso {D : WeilDeligneParameter E W V deg q}
   refine GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_) ?_
   · rw [ofLinear_φ, conj_φ, ofLinear_φ, ← generalLinearToPoint_inv, ← generalLinearToPoint_mul,
       ← generalLinearToPoint_mul]
-    refine congrArg _ (eq_mul_inv_of_mul_eq (Units.ext ?_))
-    rw [Units.val_mul, Units.val_mul, Representation.coe_matrixHom,
-      Representation.coe_matrixHom,
-      LinearEquiv.toMatrixGL_mul_toMatrix_of_comp_eq b b' (f.comp_r w)]
+    exact congrArg _
+      (DFunLike.congr_fun (f.toRepresentationEquiv.matrixHom_eq_conj_comp b b') w)
   · apply (tangentLinearEquivMatrix (R := E) (B := E) n).injective
     rw [tangentLinearEquivMatrix_apply, tangentLinearEquivMatrix_apply, conj_N,
       tangentMatrix_adDerivation, counitPointsMulEquiv_pointsMulEquiv_symm,
@@ -214,10 +211,9 @@ theorem _root_.TauCeti.WeilDeligneParameter.IsFrobeniusSemisimple.algebraicComp 
     ((ofLinear D b).algebraicComp M).IsFrobeniusSemisimple :=
   (WeilDeligneParameter.isFrobeniusSemisimple_def _).2 fun w hw ↦ by
     rw [ofLinear_algebraicComp_r]
-    refine isSemisimple_matrixAction M ((LinearEquiv.isSemisimple_iff (D.r w) _ b.equivFun
-      (LinearMap.ext fun v ↦ ?_)).1 (h.isSemisimple hw))
-    rw [Representation.coe_matrixHom]
-    exact (LinearMap.toMatrix_mulVec_repr b b (D.r w) v).symm
+    refine isSemisimple_matrixAction M ((LinearEquiv.isSemisimple_iff (D.r w) _
+      (D.r.matrixHomEquiv b).toLinearEquiv ?_).1 (h.isSemisimple hw))
+    simpa [Matrix.toLin'_apply'] using (D.r.matrixHomEquiv b).isIntertwining' w
 
 /-- **Composition preserves geometricity.** For `q' > 1`, if every eigenvalue of every `r(w)` is a
 Weil `q'`-number of some integer weight, then so is every eigenvalue of every `ρ(r(w))`, for every
@@ -322,9 +318,9 @@ def algebraicCompStandardIso : Iso D ((ofLinear D b).algebraicComp (Fin n → E)
   Iso.ofBijective
     { toLinearMap := b.equivFun.toLinearMap
       isIntertwining' w := LinearMap.ext fun v ↦ by
-        rw [ofLinear_algebraicComp_r, matrixAction_standardComodule,
-          Representation.coe_matrixHom]
-        exact (LinearMap.toMatrix_mulVec_repr b b (D.r w) v).symm
+        rw [ofLinear_algebraicComp_r, matrixAction_standardComodule]
+        simpa [Matrix.toLin'_apply'] using
+          (D.r.matrixHomEquiv b).toIntertwiningMap.isIntertwining _ _ w v
       comp_N := LinearMap.ext fun v ↦ by
         rw [ofLinear_algebraicComp_N, matrixDifferential_standardComodule]
         exact (LinearMap.toMatrix_mulVec_repr b b D.N v).symm }

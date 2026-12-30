@@ -35,6 +35,8 @@ to equivalence depends only on the equivalence class of `ρ`, and not on `b`.
 * `Representation.asGroupHom_injective`: for a faithful representation the homomorphism to the
   invertible endomorphisms is injective.
 * `Representation.coe_matrixHom`: the matrix form is `g ↦ LinearMap.toMatrix b b (ρ g)`.
+* `MonoidHom.matrixHom_ofGL`, `Representation.ofGL_matrixHom_basisFun`: in the standard basis of
+  `ι → k`, taking the matrix form is inverse to `Representation.ofGL`.
 * `Representation.Equiv.matrixHom_eq_conj_comp`: the matrix forms of equivalent representations
   are conjugate.
 -/

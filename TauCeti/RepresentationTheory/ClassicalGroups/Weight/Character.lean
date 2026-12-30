@@ -173,9 +173,6 @@ theorem Module.Basis.exists_eq_sum_monomial_of_character_diagonal {K : Type u} [
   choose c hc using hrange
   refine ⟨c, fun j i ↦ (congrFun (hc j) i).symm, ?_⟩
   -- so `P` is recovered, since distinct monomials are distinct weights
-  refine MvPolynomial.ext _ _ fun d ↦ ?_
-  have h := congrArg (fun f : (Fin n → ℤ) →₀ K ↦ f (e d)) hcomb
-  simp only [Finsupp.mapDomain_apply_of_injective he, sum_apply, ← hc,
-    Finsupp.single_apply, he.eq_iff] at h
-  simp only [MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
-  exact h.symm
+  refine AddMonoidAlgebra.coeff_injective (Finsupp.mapDomain_injective he ?_)
+  simp [← hcomb, ← hc, ← MvPolynomial.single_eq_monomial, Finsupp.mapDomain_finsetSum,
+    Finsupp.mapDomain_single, AddMonoidAlgebra.coeff_sum]

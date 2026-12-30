@@ -11,6 +11,7 @@ public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Galois
 public import TauCeti.LinearAlgebra.End.Coinvariants
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Determinant
+import TauCeti.Data.Set.Image
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Rational
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.NumberTheory.Padics.SpecialLinearGroup.Lifting
@@ -124,10 +125,9 @@ private theorem range_matrixHom_eq_top (hℓ : 5 ≤ ℓ) (hℓK : (ℓ : K) ≠
     have : (((W.tateModuleGaloisRepresentation ℓ).matrixHom b).range : Set (GL (Fin 2) ℤ_[ℓ])) =
         Units.val ⁻¹' Set.range fun σ : K ≃ₐ[F] K ↦
           LinearMap.toMatrix b b (W.tateModuleGaloisRepresentation ℓ σ) := by
-      ext g
-      simp only [MonoidHom.coe_range, Set.mem_range, Set.mem_preimage]
-      refine ⟨fun ⟨σ, hσ⟩ ↦ ⟨σ, by rw [← hσ, Representation.coe_matrixHom]⟩, fun ⟨σ, hσ⟩ ↦ ⟨σ, ?_⟩⟩
-      exact Units.ext (by rw [Representation.coe_matrixHom, hσ])
+      simpa only [Function.comp_def, Representation.coe_matrixHom, MonoidHom.coe_range] using
+        (Units.val_injective.preimage_range_comp
+          ((W.tateModuleGaloisRepresentation ℓ).matrixHom b)).symm
     rw [this]
     exact (W.isClosed_range_toMatrix_tateModuleGaloisRepresentation b).preimage
       Units.continuous_val

@@ -13,6 +13,7 @@ import TauCeti.LinearAlgebra.Matrix.Intertwining
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 import TauCeti.LinearAlgebra.Matrix.ToLin
+import TauCeti.RepresentationTheory.AsGroupHom
 
 /-!
 # Invariant subspaces with a prescribed central sign, in coordinates
@@ -197,7 +198,7 @@ theorem existsUnique_mul_eq_mul_of_S_T [DecidableEq m] (ρ : SL(2, ℤ) →* GL 
       (by rwa [Matrix.coe_mulVecLin]) (hlin hA) (hlin hB)
   -- Read the representation on `m → R` through the standard basis.
   obtain ⟨σ, rfl⟩ : ∃ σ : SL(2, ℤ) →* GL m R, Representation.ofGL σ = τ :=
-    ⟨_, Representation.ofGL_mapEquiv_toMatrix_asGroupHom τ⟩
+    ⟨_, τ.ofGL_matrixHom_basisFun⟩
   have hiff (σ' : SL(2, ℤ) →* GL m R) :
       Representation.IsIntertwiningMap (Representation.ofGL σ') (Representation.ofGL ρ)
         J.mulVecLin ↔ ∀ γ, (ρ γ : Matrix n n R) * J = J * (σ' γ : Matrix m m R) := by

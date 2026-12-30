@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 -- torus.
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basic
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.LinearAlgebra.Basis.Span.Extend
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 
@@ -227,13 +228,7 @@ theorem Representation.exists_basis_forall_mem_weightSpace {K : Type u} [Field K
     (ρ : Representation K (GL (Fin n) K) W) (hρ : ⨆ l : Fin n → ℤ, weightSpace ρ l = ⊤) :
     ∃ (b : Module.Basis (Fin (Module.finrank K W)) K W)
       (a : Fin (Module.finrank K W) → Fin n → ℤ), ∀ j, b j ∈ weightSpace ρ (a j) := by
-  have hs : ⊤ ≤ Submodule.span K (⋃ l : Fin n → ℤ, (weightSpace ρ l : Set W)) := by
-    rw [← hρ, Submodule.iSup_eq_span]
-  let b := Module.Basis.ofSpan hs
-  have := Module.Finite.finite_basis b
-  let e := (Module.finBasis K W).indexEquiv b
-  have hb (j) : ∃ l : Fin n → ℤ, b.reindex e.symm j ∈ weightSpace ρ l := by
-    rw [Module.Basis.reindex_apply]
-    exact Set.mem_iUnion.mp (Module.Basis.ofSpan_subset hs ⟨_, rfl⟩)
-  choose a ha using hb
-  exact ⟨b.reindex e.symm, a, ha⟩
+  rw [Submodule.iSup_eq_span] at hρ
+  obtain ⟨b, hb⟩ := (Module.finBasis K W).exists_forall_mem_of_span_eq_top hρ
+  choose a ha using fun j ↦ Set.mem_iUnion.mp (hb j)
+  exact ⟨b, a, ha⟩
