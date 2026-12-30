@@ -112,6 +112,13 @@ theorem isClosed_leviSubgroup [T1Space R] : IsClosed (leviSubgroup b R : Set (GL
     Units.continuous_val
   exact Set.ext fun _ ↦ mem_leviSubgroup b
 
+/-- The block upper triangular subgroup is closed in `GL m R` if `R` is Hausdorff. -/
+theorem isClosed_blockTriangularGroup [T1Space R] :
+    IsClosed (blockTriangularGroup R b : Set (GL m R)) := by
+  convert (isClosed_setOfPred_forall_apply_eq (fun i j ↦ b j < b i) (0 : Matrix m m R)).preimage
+    Units.continuous_val
+  exact Set.ext fun _ ↦ mem_blockTriangularGroup_iff
+
 omit [LinearOrder α] in
 /-- The block upper unitriangular matrices for `b'` in the Levi subgroup of `b` form a locally
 compact group if `R` is a locally compact Hausdorff ring. -/

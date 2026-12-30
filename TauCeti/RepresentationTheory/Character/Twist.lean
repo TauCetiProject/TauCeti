@@ -90,6 +90,7 @@ representation need neither.
   `Representation.ker_inf_ker_le_ker_charTwist` does the same for kernels.
 * `Representation.charTwist_comp`: restricting a twist along a homomorphism `f` twists the
   restriction by `χ.comp f`.
+* `Representation.dual_charTwist`: the dual of the twist by `χ` is the twist of the dual by `χ⁻¹`.
 * `Representation.charTwist_comp_subtype_of_le_ker`: on a subgroup inside the kernel of `χ`, the
   twist restricts to `ρ`.
 * `Representation.asAlgebraHom_charTwist`: on the group algebra, the twist acts through the
@@ -173,6 +174,11 @@ theorem charTwist_inv_charTwist (χ : G →* kˣ) (ρ : Representation k G V) :
 theorem charTwist_comp {H : Type*} [Monoid H] (χ : G →* kˣ) (ρ : Representation k G V)
     (f : H →* G) : (charTwist χ ρ).comp f = charTwist (χ.comp f) (ρ.comp f) :=
   MonoidHom.ext fun _ => by simp
+
+/-- **The dual of a twist** by `χ` is the twist of the dual by `χ⁻¹`. -/
+theorem dual_charTwist {H : Type*} [Group H] (χ : H →* kˣ) (ρ : Representation k H V) :
+    (charTwist χ ρ).dual = charTwist χ⁻¹ ρ.dual :=
+  MonoidHom.ext fun _ ↦ LinearMap.ext fun _ ↦ LinearMap.ext fun _ ↦ by simp
 
 /-- Twisting the trivial representation of the coefficient line by `χ` gives the one-dimensional
 representation of `χ`.  So the one-dimensional representations are the twists of the trivial one,

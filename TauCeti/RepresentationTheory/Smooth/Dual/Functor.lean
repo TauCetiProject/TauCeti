@@ -62,6 +62,12 @@ abbrev smoothDualObjMap {V W : SmoothRep.{max u w} A G} (f : V ⟶ W) :
     smoothDualObj W ⟶ smoothDualObj V :=
   ObjectProperty.homMk (Rep.ofHom f.hom.hom.smoothDualMap)
 
+/-- The transpose of `f` sends a smooth linear form `l` to `v ↦ l (f v)`. -/
+theorem smoothDualObjMap_hom_hom_apply_val_apply {V W : SmoothRep.{max u w} A G} (f : V ⟶ W)
+    (l : (smoothDualObj W).obj) (v : V.obj) :
+    ((smoothDualObjMap f).hom.hom l).val v = l.val (f.hom.hom v) :=
+  LinearMap.congr_fun (f.hom.hom.coe_smoothDualMap_apply l) v
+
 variable (A G) in
 /-- **The smooth dual functor** `SmoothRep A G ⥤ (SmoothRep A G)ᵒᵖ`: it sends `V` to its smooth dual
 `V^∨` and an intertwining map `f : V → W` to its transpose `W^∨ → V^∨`. -/

@@ -32,6 +32,8 @@ as an object of the smooth category.
 * `TauCeti.IsSmoothCharacter.isSmooth_charTwist`,
   `TauCeti.IsSmoothCharacter.isSmooth_charTwist_iff`: the twist of a representation by a smooth
   character is smooth exactly when the representation is.
+* `TauCeti.IsSmoothCharacter.toSubmodule_smoothVectors_charTwist`: the twist by a smooth character
+  has the same smooth vectors.
 
 ## References
 
@@ -83,6 +85,18 @@ theorem IsSmoothCharacter.isSmooth_charTwist {χ : G →* Aˣ} (hχ : IsSmoothCh
   refine ⟨fun v ↦ Subgroup.isOpen_mono (ker_inf_stabilizer_le_stabilizer_charTwist χ ρ v) ?_⟩
   rw [Subgroup.coe_inf]
   exact (isSmoothCharacter_iff.1 hχ).inter (IsSmooth.isOpen_stabilizer v)
+
+/-- A representation and its twist by a smooth character have the same smooth vectors. -/
+theorem IsSmoothCharacter.toSubmodule_smoothVectors_charTwist {χ : G →* Aˣ}
+    (hχ : IsSmoothCharacter χ) (ρ : Representation A G V) :
+    (charTwist χ ρ).smoothVectors.toSubmodule = ρ.smoothVectors.toSubmodule := by
+  have key {ψ : G →* Aˣ} (hψ : IsSmoothCharacter ψ) (σ : Representation A G V) :
+      σ.smoothVectors.toSubmodule ≤ (charTwist ψ σ).smoothVectors.toSubmodule := fun v hv ↦
+    mem_smoothVectors_iff.2 <| Subgroup.isOpen_mono
+      (ker_inf_stabilizer_le_stabilizer_charTwist ψ σ v) ((isSmoothCharacter_iff.1 hψ).inter
+        (mem_smoothVectors_iff.1 hv))
+  refine le_antisymm ?_ (key hχ ρ)
+  exact (key hχ.inv (charTwist χ ρ)).trans_eq (by rw [charTwist_inv_charTwist])
 
 /-- Twisting by a smooth character preserves and reflects smoothness. -/
 @[simp]
