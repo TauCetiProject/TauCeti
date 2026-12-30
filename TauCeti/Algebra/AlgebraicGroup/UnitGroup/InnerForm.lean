@@ -5,16 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Quaternion
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
-public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.DivisionAlgebra.Parabolic
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Functoriality
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.GeneralLinear
 public import TauCeti.Algebra.CentralSimple.Splitting
 import Mathlib.RingTheory.SimpleRing.Matrix
 import TauCeti.Algebra.Central.BaseChange
 import TauCeti.Algebra.CentralSimple.FiniteGalois
+import TauCeti.Algebra.CentralSimple.ReducedTrace
 import TauCeti.Algebra.CentralSimple.SkolemNoether
-import TauCeti.Algebra.Quaternion.CentralSimple
 
 /-!
 # Unit groups of central simple algebras are inner forms of `GLₙ`
@@ -28,11 +28,11 @@ this construction commutes with the action of `σ ∈ Aut(L/k)` by conjugation
 
 Let `k` and `L` be fields and `A` central simple. By the theorem of Skolem and Noether the
 automorphism `e⁻¹ ∘ σ(e)` of `L ⊗[k] A` is conjugation by a unit. Hence `σ(ψ) = ψ ∘ Ad(g)` for a
-point `g` of `GL₁(A)` over `L`, that is, `GL₁(B)` is an inner form of `GL₁(A)`. For `A = Mₙ(k)` this
-says that the unit group of a central simple algebra of degree `n` is an inner form of `GLₙ`. The
-unit group of a quaternion division algebra is therefore an inner form of `GL₂`. In characteristic
-zero it is not quasi-split, by `TauCeti.UnitGroup.not_isBorel_quaternion`. This is the standard
-example of an inner form of a split group that is not quasi-split.
+point `g` of `GL₁(A)` over `L`. If `L/k` is Galois, this says that `GL₁(B)` is an inner form of
+`GL₁(A)`. A central simple algebra `B` of degree `n` is split by a finite Galois extension, so for
+`A = Mₙ(k)` its unit group is an inner form of `GLₙ`
+(`TauCeti.UnitGroup.exists_isGalois_iso_generalLinear`). For example, the unit group of a central
+simple quaternion algebra is an inner form of `GL₂`.
 
 The relation `σ(ψ) = ψ ∘ Ad(g)` is stated in coordinates, which reverses the order of composition,
 in the form that `TauCeti.GaloisPoints.mapOver_inv_smul` uses.
@@ -44,14 +44,15 @@ in the form that `TauCeti.GaloisPoints.mapOver_inv_smul` uses.
 * `TauCeti.UnitGroup.scalarConj_mapBaseChange`: Galois equivariance.
 * `TauCeti.UnitGroup.scalarConj_mapBaseChangeIso_hom`: if `σ(e) = e ∘ Ad(u)`, then
   `σ(ψ) = ψ ∘ Ad(u)`.
-* `TauCeti.UnitGroup.exists_scalarConj_mapBaseChangeIso_hom_eq`: the unit groups of forms of a
-  central simple algebra are inner forms of its unit group.
+* `TauCeti.UnitGroup.exists_scalarConj_mapBaseChangeIso_hom_eq`: for `A` central simple there is
+  such a `u` for every `σ`.
 * `TauCeti.UnitGroup.exists_iso_generalLinear_of_algEquiv_matrix`,
-  `TauCeti.UnitGroup.exists_iso_generalLinear_of_isSplittingField`,
-  `TauCeti.UnitGroup.exists_isGalois_iso_generalLinear`: the unit group of a central simple algebra
+  `TauCeti.UnitGroup.exists_iso_generalLinear_of_isSplittingField`: the case `A = Mₙ(k)`, for an
+  algebra `B` split by `L`.
+* `TauCeti.UnitGroup.exists_isGalois_iso_generalLinear`: the unit group of a central simple algebra
   of degree `n` is an inner form of `GLₙ`.
-* `TauCeti.UnitGroup.exists_isGalois_iso_generalLinear_two_and_not_isBorel_quaternion`: the unit
-  group of a quaternion division algebra is an inner form of `GL₂` that is not quasi-split.
+* `TauCeti.UnitGroup.exists_isGalois_iso_generalLinear_two_quaternion`: the unit group of a central
+  simple quaternion algebra is an inner form of `GL₂`.
 
 ## References
 
@@ -70,38 +71,6 @@ open scoped TensorProduct
 namespace TauCeti.UnitGroup
 
 universe u
-
-section Tensor
-
-variable {k L A B T : Type*} [CommRing k] [CommRing L] [Algebra k L] [Ring A] [Algebra k A]
-  [Ring B] [Algebra k B] [CommRing T] [Algebra k T] [Algebra L T] [IsScalarTower k L T]
-
-/-- The map `A ⊗[k] T → B ⊗[k] T` obtained from `f ⊗ id : (L ⊗[k] A) ⊗[L] T → (L ⊗[k] B) ⊗[L] T`.
-If `s` is a `σ`-semilinear endomorphism of `T`, then conjugating this map by `id ⊗ s` replaces `f`
-by its conjugate by `σ`. -/
-private theorem insertBaseChangeLeft_symm_map_scalarConj (σ : L ≃ₐ[k] L)
-    (f : L ⊗[k] A →ₐ[L] L ⊗[k] B) (s : T →ₐ[k] T) (hs : ∀ (l : L) (t : T), s (l • t) = σ l • s t)
-    (x : A ⊗[k] T) :
-    (Algebra.TensorProduct.insertBaseChangeLeft k L B T).symm
-      (Algebra.TensorProduct.map (f.scalarConj σ) (.id L T)
-        (Algebra.TensorProduct.insertBaseChangeLeft k L A T
-          (Algebra.TensorProduct.map (.id k A) s x))) =
-    Algebra.TensorProduct.map (.id k B) s
-      ((Algebra.TensorProduct.insertBaseChangeLeft k L B T).symm
-        (Algebra.TensorProduct.map f (.id L T)
-          (Algebra.TensorProduct.insertBaseChangeLeft k L A T x))) := by
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a t =>
-    simp only [Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
-      Algebra.TensorProduct.insertBaseChangeLeft_tmul, AlgHom.scalarConj_tmul, one_smul]
-    generalize f (1 ⊗ₜ[k] a) = y
-    induction y using TensorProduct.inductionOn with
-    | tmul l b => simp [ScalarAut.smul_tmul, hs]
-    | add x y hx hy =>
-      simp only [ScalarAut.smul_add_tensor, TensorProduct.add_tmul, map_add, hx, hy]
-
-end Tensor
 
 section Galois
 
@@ -132,11 +101,8 @@ theorem coe_galoisPointsMulEquiv_smul (σ : L ≃ₐ[k] L)
     (galoisPointsMulEquiv k L A (σ • g) : L ⊗[k] A) =
       σ • (galoisPointsMulEquiv k L A g : L ⊗[k] A) := by
   rw [coe_galoisPointsMulEquiv, coe_galoisPointsMulEquiv, equiv_symm_smul, pointsMulEquiv_mapValue,
-    Units.coe_map, MonoidHom.coe_ofClass]
-  induction ((pointsMulEquiv k A L ((GaloisPoints.equiv k _ L).symm g) : (A ⊗[k] L)ˣ) :
-    A ⊗[k] L) using TensorProduct.inductionOn with
-  | tmul a l => simp [ScalarAut.smul_tmul]
-  | add x y hx hy => simp only [map_add, hx, hy, ScalarAut.smul_add_tensor]
+    Units.coe_map, MonoidHom.coe_ofClass, Algebra.TensorProduct.comm_comp_map_apply,
+    ScalarAut.algebraTensorProductMap_eq_smul]
 
 /-- For `T = L` the units of `(L ⊗[k] A) ⊗[L] L` are those of `L ⊗[k] A`. -/
 private theorem baseChangeMulEquiv_pointsMulEquiv
@@ -148,16 +114,16 @@ private theorem baseChangeMulEquiv_pointsMulEquiv
   rw [coe_baseChangeMulEquiv, Units.coe_mapEquiv, coe_galoisPointsMulEquiv]
   generalize ((pointsMulEquiv k A L ((GaloisPoints.equiv k _ L).symm g) : (A ⊗[k] L)ˣ) :
     A ⊗[k] L) = x
-  -- `rid` is the coercion of an algebra equivalence whose inverse is `x ↦ x ⊗ₜ 1` by definition.
-  suffices h : Algebra.TensorProduct.insertBaseChangeLeft k L A L x =
-      Algebra.TensorProduct.comm k A L x ⊗ₜ 1 from h
+  have hrid (y : L ⊗[k] A) :
+      (Algebra.TensorProduct.rid L L (L ⊗[k] A)).symm.toMulEquiv y = y ⊗ₜ 1 := by simp
+  rw [hrid]
   induction x using TensorProduct.inductionOn with
   | tmul a l => rw [← AlgEquiv.eq_symm_apply]; simp
   | add x y hx hy => simp only [TensorProduct.add_tmul, map_add, hx, hy]
 
 /-- The point of the extended group defined by the point `g` of a unit `u` of `L ⊗[k] A` corresponds
 to the point of the unit group of `L ⊗[k] A` defined by `u`. -/
-private theorem baseChangeEquiv_galoisPointsMulEquiv_symm (u : (L ⊗[k] A)ˣ) :
+theorem baseChangeEquiv_galoisPointsMulEquiv_symm (u : (L ⊗[k] A)ˣ) :
     GaloisPoints.baseChangeEquiv k L (coordinateHopfAlgebra k A)
         ((galoisPointsMulEquiv k L A).symm u) =
       BialgHom.mapDomain (coordinateHopfAlgebraBaseChangeIso k L A).hom.hom
@@ -188,8 +154,7 @@ theorem galoisPointsMulEquiv_mapOver_mapBaseChange (f : L ⊗[k] A →ₐ[L] L �
   rw [← baseChangeMulEquiv_pointsMulEquiv, hg, pointsMulEquiv_comp_mapBaseChange,
     baseChangeEquiv_apply, MulEquiv.symm_apply_apply, baseChangeMulEquiv_pointsMulEquiv]
   ext1
-  -- As above, the inverse of `rid` is `x ↦ x ⊗ₜ 1` by definition.
-  exact Algebra.TensorProduct.map_tmul f (.id L L) _ _
+  simp
 
 /-! ### Galois equivariance -/
 
@@ -200,12 +165,6 @@ private def unitOfHom (φ : L ⊗[k] coordinateHopfAlgebra k B →ₐc[L]
     (B ⊗[k] (L ⊗[k] coordinateHopfAlgebra k A))ˣ :=
   pointsMulEquiv k B (L ⊗[k] coordinateHopfAlgebra k A)
     ((AlgHom.baseChangePointsMulEquiv (k := k) (K := L)).symm (toConv φ.toAlgHom))
-
-private theorem unitOfHom_injective :
-    Function.Injective (unitOfHom (k := k) (L := L) (A := A) (B := B)) := fun _ _ h ↦
-  BialgHom.coe_toAlgHom_injective <| toConv_injective <|
-    (AlgHom.baseChangePointsMulEquiv (k := k) (K := L)).symm.injective <|
-      (pointsMulEquiv k B _).injective h
 
 /-- Conjugating a homomorphism by `σ` applies `σ` to its unit. -/
 private theorem coe_unitOfHom_scalarConj (σ : L ≃ₐ[k] L)
@@ -232,23 +191,25 @@ private theorem coe_unitOfHom_mapBaseChange (f : L ⊗[k] A →ₐ[L] L ⊗[k] B
           (Algebra.TensorProduct.insertBaseChangeLeft k L A _
             (unitOfHom (BialgHom.id L (L ⊗[k] coordinateHopfAlgebra k A))))) := by
   rw [AlgEquiv.eq_symm_apply]
-  have h := congrArg Units.val (pointsMulEquiv_comp_mapBaseChange f
-    (toConv (AlgHom.id L (L ⊗[k] coordinateHopfAlgebra k A))))
-  rw [ofConv_toConv, AlgHom.id_comp] at h
-  simpa [unitOfHom] using h
+  simpa [unitOfHom] using congrArg Units.val (pointsMulEquiv_mapBaseChange_hom f)
 
 /-- **Galois equivariance**: the conjugate by `σ` of the homomorphism of unit groups of `f` is the
 homomorphism of unit groups of the conjugate of `f` by `σ`. -/
+@[simp]
 theorem scalarConj_mapBaseChange (σ : L ≃ₐ[k] L) (f : L ⊗[k] A →ₐ[L] L ⊗[k] B) :
     (mapBaseChange f).hom.scalarConj σ = (mapBaseChange (f.scalarConj σ)).hom := by
-  apply unitOfHom_injective
+  apply baseChange_bialgHom_ext
+  rw [← unitOfHom, ← unitOfHom]
   ext1
   have hid := coe_unitOfHom_scalarConj (B := A) σ
     (BialgHom.id L (L ⊗[k] coordinateHopfAlgebra k A))
   rw [AlgEquiv.scalarConj_bialgHom_id] at hid
+  have hs (l : L) (t : L ⊗[k] coordinateHopfAlgebra k A) :
+      Algebra.TensorProduct.map σ.toAlgHom (.id k _) (l • t) =
+        σ l • Algebra.TensorProduct.map σ.toAlgHom (.id k _) t := by
+    simp only [ScalarAut.algebraTensorProductMap_eq_smul, ScalarAut.smul_smulₛₗ]
   rw [coe_unitOfHom_scalarConj, coe_unitOfHom_mapBaseChange, coe_unitOfHom_mapBaseChange,
-    ← insertBaseChangeLeft_symm_map_scalarConj σ f _ fun l t ↦ ?_, ← hid]
-  simp only [ScalarAut.algebraTensorProductMap_eq_smul, ScalarAut.smul_smulₛₗ]
+    ← Algebra.TensorProduct.insertBaseChangeLeft_symm_map_scalarConj σ f _ hs, ← hid]
 
 /-! ### Inner twists -/
 
@@ -287,11 +248,12 @@ section Field
 variable {k L A B : Type u} [Field k] [Field L] [Algebra k L]
   [Ring A] [Algebra k A] [FiniteDimensional k A] [Ring B] [Algebra k B] [FiniteDimensional k B]
 
-/-- **Unit groups of forms of a central simple algebra are inner forms.** Let `A` be a central
-simple algebra over a field `k`, and let `e : L ⊗[k] A ≃ L ⊗[k] B` be an isomorphism over a field
-extension `L` of `k`. Then the isomorphism `ψ` over `L` that `e` induces between the unit groups of
-`A` and `B` is an inner twist: for every `σ ∈ Aut(L/k)` there is a point `g` over `L` of the unit
-group of `A` with `σ(ψ) = ψ ∘ Ad(g)`. The conclusion is in coordinates. -/
+/-- **Unit groups of forms of a central simple algebra.** Let `A` be a central simple algebra over a
+field `k`, and let `e : L ⊗[k] A ≃ L ⊗[k] B` be an isomorphism over a field extension `L` of `k`.
+Let `ψ` be the isomorphism over `L` that `e` induces between the unit groups of `A` and `B`. Then
+for every `σ ∈ Aut(L/k)` there is a point `g` over `L` of the unit group of `A` with
+`σ(ψ) = ψ ∘ Ad(g)`. The conclusion is in coordinates. If `L/k` is Galois, it says that the unit
+group of `B` is an inner form of that of `A`. -/
 theorem exists_scalarConj_mapBaseChangeIso_hom_eq [Algebra.IsCentral k A] [IsSimpleRing A]
     (e : L ⊗[k] A ≃ₐ[L] L ⊗[k] B) (σ : L ≃ₐ[k] L) :
     ∃ g : GaloisPoints k (coordinateHopfAlgebra k A) L,
@@ -301,10 +263,10 @@ theorem exists_scalarConj_mapBaseChangeIso_hom_eq [Algebra.IsCentral k A] [IsSim
     (e.symm.toAlgHom.comp (e.toAlgHom.scalarConj σ))
   exact ⟨_, scalarConj_mapBaseChangeIso_hom (u := u) fun a ↦ e.symm_apply_eq.1 (hu a)⟩
 
-/-- **The unit group of a form of the matrix algebra is an inner form of `GLₙ`.** If
-`L ⊗[k] A ≃ Mₙ(L)`, then there is an isomorphism `ψ` over `L` from `GLₙ` to the unit group of `A`
-such that for every `σ ∈ Aut(L/k)` there is `g ∈ GLₙ(L)` with `σ(ψ) = ψ ∘ Ad(g)`. The conclusion is
-in coordinates. -/
+/-- **The unit group of a form of the matrix algebra.** If `L ⊗[k] A ≃ Mₙ(L)`, then there is an
+isomorphism `ψ` over `L` from `GLₙ` to the unit group of `A` such that for every `σ ∈ Aut(L/k)`
+there is `g ∈ GLₙ(L)` with `σ(ψ) = ψ ∘ Ad(g)`. The conclusion is in coordinates. If `L/k` is Galois,
+it says that the unit group of `A` is an inner form of `GLₙ`. -/
 theorem exists_iso_generalLinear_of_algEquiv_matrix {n : ℕ}
     (e : L ⊗[k] A ≃ₐ[L] Matrix (Fin n) (Fin n) L) :
     ∃ ψ : baseChange (K := L) (coordinateHopfAlgebra k A) ≅
@@ -325,8 +287,10 @@ theorem exists_iso_generalLinear_of_algEquiv_matrix {n : ℕ}
   · have : Nonempty (Fin n) := ⟨0, hn⟩
     exact exists_scalarConj_mapBaseChangeIso_hom_eq f
 
-/-- **The unit group of an algebra split by `L` is an inner form of `GLₙ` over `L`**, where `n` is
-the degree of the algebra. -/
+/-- **The unit group of an algebra split by `L`.** If `L` splits the algebra `A` of degree `n`, then
+there is an isomorphism `ψ` over `L` from `GLₙ` to the unit group of `A` such that for every
+`σ ∈ Aut(L/k)` there is `g ∈ GLₙ(L)` with `σ(ψ) = ψ ∘ Ad(g)`. The conclusion is in coordinates. If
+`L/k` is Galois, it says that the unit group of `A` is an inner form of `GLₙ`. -/
 theorem exists_iso_generalLinear_of_isSplittingField (h : Algebra.IsSplittingField k A L) :
     ∃ ψ : baseChange (K := L) (coordinateHopfAlgebra k A) ≅
         baseChange (K := L) (GeneralLinear.coordinateHopfAlgebra k (Algebra.deg k A)),
@@ -363,34 +327,8 @@ theorem exists_isGalois_iso_generalLinear_two_quaternion {a b c : k}
           baseChange (K := L) (GeneralLinear.coordinateHopfAlgebra k 2),
         ∀ σ : L ≃ₐ[k] L, ∃ g : GaloisPoints k (GeneralLinear.coordinateHopfAlgebra k 2) L,
           ψ.hom.hom.scalarConj σ = (ψ.hom ≫ (conjIso g).hom).hom := by
-  have hdeg : Algebra.deg k ℍ[k,a,b,c] = 2 :=
-    Algebra.deg_eq_of_finrank_eq_sq (by rw [_root_.QuaternionAlgebra.finrank_eq_four]; norm_num)
-  exact hdeg ▸ exists_isGalois_iso_generalLinear k ℍ[k,a,b,c]
-
-/-- **The unit group of a quaternion division algebra is an inner form of `GL₂` that is not
-quasi-split**, over a field of characteristic zero. There are a finite Galois extension `L` of `k`
-and an isomorphism `ψ` over `L` from `GL₂` to the unit group such that for every `σ ∈ Gal(L/k)`
-there is `g ∈ GL₂(L)` with `σ(ψ) = ψ ∘ Ad(g)`, but the unit group has no Borel subgroup over `k`. -/
-theorem exists_isGalois_iso_generalLinear_two_and_not_isBorel_quaternion [CharZero k] {a b c : k}
-    [IsDomain ℍ[k,a,b,c]] :
-    (∃ L : IntermediateField k (SeparableClosure k), FiniteDimensional k L ∧ IsGalois k L ∧
-      ∃ ψ : baseChange (K := L) (coordinateHopfAlgebra k ℍ[k,a,b,c]) ≅
-          baseChange (K := L) (GeneralLinear.coordinateHopfAlgebra k 2),
-        ∀ σ : L ≃ₐ[k] L, ∃ g : GaloisPoints k (GeneralLinear.coordinateHopfAlgebra k 2) L,
-          ψ.hom.hom.scalarConj σ = (ψ.hom ≫ (conjIso g).hom).hom) ∧
-    ∀ I : HopfIdeal k (coordinateHopfAlgebra k ℍ[k,a,b,c]),
-      ¬ I.IsBorel k (coordinateHopfAlgebra k ℍ[k,a,b,c]) := by
-  -- The generator `j` is nonzero with `j ^ 2 = c`.
-  have hc : c ≠ 0 := by
-    rintro rfl
-    have hj : (⟨0, 0, 1, 0⟩ : ℍ[k,a,b,0]) * ⟨0, 0, 1, 0⟩ = 0 := by ext <;> simp
-    simpa using congrArg QuaternionAlgebra.imJ (mul_self_eq_zero.1 hj)
-  have : Algebra.IsCentral k ℍ[k,a,b,c] :=
-    TauCeti.QuaternionAlgebra.isCentral_of_j_sq_ne_zero_or_discr_ne_zero (.inl hc)
-  have : IsSimpleRing ℍ[k,a,b,c] :=
-    let := divisionRingOfFiniteDimensional k ℍ[k,a,b,c]
-    inferInstance
-  exact ⟨exists_isGalois_iso_generalLinear_two_quaternion, not_isBorel_quaternion⟩
+  exact Algebra.deg_quaternionAlgebra (K := k) (c₁ := a) (c₂ := b) (c₃ := c) ▸
+    exists_isGalois_iso_generalLinear k ℍ[k,a,b,c]
 
 end Field
 

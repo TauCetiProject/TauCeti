@@ -303,14 +303,18 @@ theorem scalarConj_trans_mapIso {H₂ : _root_.CommHopfAlgCat.{u} k} {σ : L ≃
       ((e ≪≫ (baseChangeFunctor (K := L)).mapIso i).hom ≫
         (conjIso (map L i.inv.hom g)).hom).hom := by
   have hg : map L i.hom.hom (map L i.inv.hom g) = g := by
-    rw [← mapOver_baseChangeMap, ← mapOver_baseChangeMap, ← mapOver_comp, ← baseChangeMap_comp,
-      i.hom_inv_id, baseChangeMap_id, mapOver_id, MonoidHom.id_apply]
-  have hc := conjIso_mapOver_hom_comp (baseChangeMap (K := L) i.hom) (map L i.inv.hom g)
-  rw [mapOver_baseChangeMap, hg] at hc
-  rw [Iso.trans_hom, Functor.mapIso_hom, baseChangeFunctor_map, Category.assoc, ← hc,
-    _root_.CommHopfAlgCat.hom_comp, BialgHom.scalarConj_comp, h, hom_baseChangeMap,
-    BialgHom.scalarConj_baseChange, ← hom_baseChangeMap, ← _root_.CommHopfAlgCat.hom_comp,
-    Category.assoc]
+    simpa only [Functor.mapIso_hom, Functor.mapIso_inv, baseChangeFunctor_map,
+      mapOver_baseChangeMap] using mapOver_hom_mapOver_inv ((baseChangeFunctor (K := L)).mapIso i) g
+  have hc : (conjIso g).hom ≫ baseChangeMap (K := L) i.hom =
+      baseChangeMap (K := L) i.hom ≫ (conjIso (map L i.inv.hom g)).hom := by
+    simpa only [mapOver_baseChangeMap, hg] using
+      conjIso_mapOver_hom_comp (baseChangeMap (K := L) i.hom) (map L i.inv.hom g)
+  have hσ : (e ≪≫ (baseChangeFunctor (K := L)).mapIso i).hom.hom.scalarConj σ =
+      (e.hom ≫ (conjIso g).hom ≫ baseChangeMap (K := L) i.hom).hom := by
+    simp only [Iso.trans_hom, Functor.mapIso_hom, _root_.CommHopfAlgCat.hom_comp,
+      BialgHom.scalarConj_comp, h, hom_baseChangeMap, BialgHom.scalarConj_baseChange,
+      BialgHom.comp_assoc]
+  rw [hσ, hc, Iso.trans_hom, Functor.mapIso_hom, baseChangeFunctor_map, Category.assoc]
 
 /-- If `Ad(g)` is trivial, then the identity `ψ` of `G_L` satisfies `σ(ψ) = ψ ∘ Ad(g)`. -/
 theorem scalarConj_refl_hom_of_conjIso_eq_refl {σ : L ≃ₐ[k] L} {g : GaloisPoints k H L}

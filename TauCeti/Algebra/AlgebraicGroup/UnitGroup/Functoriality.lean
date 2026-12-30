@@ -321,15 +321,6 @@ variable {R A B C : Type u} [CommRing R] [Ring A] [Algebra R A] [Module.Finite R
   [Ring C] [Algebra R C] [Module.Finite R C] [Module.Free R C]
   {S : Type u} [CommRing S] [Algebra R S]
 
-/-- **Homomorphisms into the unit group are determined by one unit.** Two homomorphisms from
-`Spec H` to the affine group of units of `A` are equal if the points of the unit group with values
-in `H` that they define are the same unit of `A ⊗[R] H`. -/
-theorem hom_ext {H : _root_.CommHopfAlgCat.{u} R} {φ ψ : coordinateHopfAlgebra R A ⟶ H}
-    (h : pointsMulEquiv R A H (toConv φ.hom.toAlgHom) =
-      pointsMulEquiv R A H (toConv ψ.hom.toAlgHom)) : φ = ψ :=
-  _root_.CommHopfAlgCat.hom_ext <| BialgHom.coe_toAlgHom_injective <|
-    toConv_injective <| (pointsMulEquiv R A H).injective h
-
 /-- The homomorphism on points induced by `f`, with values in the units of `B ⊗[R] S`. -/
 private def mapPoints (f : A →ₐ[R] B) (S : CommAlgCat.{u} R) :
     HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R A) S →* (B ⊗[R] S)ˣ :=
@@ -366,29 +357,33 @@ theorem pointsMulEquiv_comp_map (f : A →ₐ[R] B)
         (pointsMulEquiv R A S x) := by
   unfold map
   exact CommHopfAlgCat.apply_comp_homOfPoints_self _ (fun S ↦ (mapPoints f S).toMulHom)
-    (fun S ↦ pointsMulEquiv R B S) (fun g x y ↦ mapPoints_mapValue f g x y) (.of R S) x
+    (fun S ↦ pointsMulEquiv R B S) _ (.of R S) x
+
+/-- The unit of `map f`, as a point of the unit group of `B`, is the image under `f ⊗ id` of the
+unit of the identity. This is `TauCeti.UnitGroup.pointsMulEquiv_comp_map` at the identity. -/
+theorem pointsMulEquiv_map_hom (f : A →ₐ[R] B) :
+    pointsMulEquiv R B _ (toConv (map f).hom.toAlgHom) =
+      Units.map (Algebra.TensorProduct.map f (.id R (coordinateHopfAlgebra R A)) :
+          A ⊗[R] coordinateHopfAlgebra R A →* B ⊗[R] coordinateHopfAlgebra R A)
+        (pointsMulEquiv R A _ (toConv (AlgHom.id R (coordinateHopfAlgebra R A)))) := by
+  simpa only [ofConv_toConv, AlgHom.id_comp] using
+    pointsMulEquiv_comp_map f (toConv (AlgHom.id R (coordinateHopfAlgebra R A)))
 
 /-- The identity of an algebra induces the identity of its unit group. -/
 @[simp]
 theorem map_id : map (AlgHom.id R A) = 𝟙 (coordinateHopfAlgebra R A) := by
   refine hom_ext ?_
-  have h := pointsMulEquiv_comp_map (AlgHom.id R A)
-    (toConv (AlgHom.id R (coordinateHopfAlgebra R A)))
-  rw [ofConv_toConv, AlgHom.id_comp] at h
-  rw [h]
+  rw [pointsMulEquiv_map_hom]
   ext
   simp
 
 /-- The coordinate map of a composite is the composite of the coordinate maps in the other order. -/
+@[simp, reassoc]
 theorem map_comp (g : B →ₐ[R] C) (f : A →ₐ[R] B) : map (g.comp f) = map g ≫ map f := by
   refine hom_ext ?_
-  have h := pointsMulEquiv_comp_map (g.comp f)
-    (toConv (AlgHom.id R (coordinateHopfAlgebra R A)))
-  have h₁ := pointsMulEquiv_comp_map f (toConv (AlgHom.id R (coordinateHopfAlgebra R A)))
-  have h₂ := pointsMulEquiv_comp_map g (toConv (map f).hom.toAlgHom)
-  rw [ofConv_toConv, AlgHom.id_comp] at h h₁
-  rw [ofConv_toConv, h₁] at h₂
-  rw [h, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom, h₂]
+  have h := pointsMulEquiv_comp_map g (toConv (map f).hom.toAlgHom)
+  rw [ofConv_toConv, pointsMulEquiv_map_hom] at h
+  rw [pointsMulEquiv_map_hom, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom, h]
   ext
   simp only [Units.coe_map, MonoidHom.coe_ofClass]
   rw [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, AlgHom.comp_id]
@@ -410,22 +405,21 @@ theorem mapIso_inv (e : A ≃ₐ[R] B) : (mapIso e).inv = map e.symm.toAlgHom :=
 `A` is conjugation by the unit `u`, then the endomorphism of the unit group induced by `f` is the
 inner automorphism `x ↦ u x u⁻¹`. -/
 theorem map_eq_innerConjugationIso_hom {f : A →ₐ[R] A} {u : Aˣ}
-    (h : ∀ a, f a = u * a * (u⁻¹ : Aˣ)) :
+    (hf : ∀ a, f a = u * a * (u⁻¹ : Aˣ)) :
     map f = ((coordinateHopfAlgebra R A).innerConjugationIso
       ((basePointsMulEquiv R A).symm u)).hom := by
   refine hom_ext ?_
-  have h₁ := pointsMulEquiv_comp_map f (toConv (AlgHom.id R (coordinateHopfAlgebra R A)))
-  have h₂ := HopfAlgebra.comp_pointConjugationAlgHom ((basePointsMulEquiv R A).symm u)
+  have h := HopfAlgebra.comp_pointConjugationAlgHom ((basePointsMulEquiv R A).symm u)
     (toConv (AlgHom.id R (coordinateHopfAlgebra R A)))
-  rw [ofConv_toConv, AlgHom.id_comp] at h₁ h₂
-  rw [h₁, CommHopfAlgCat.innerConjugationIso_hom_toAlgHom, h₂, map_mul, map_mul, map_inv,
-    pointsMulEquiv_mapValue, pointsMulEquiv_basePointsMulEquiv_symm]
+  rw [ofConv_toConv, AlgHom.id_comp] at h
+  rw [pointsMulEquiv_map_hom, CommHopfAlgCat.innerConjugationIso_hom_toAlgHom, h, map_mul,
+    map_mul, map_inv, pointsMulEquiv_mapValue, pointsMulEquiv_basePointsMulEquiv_symm]
   ext
   simp only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_mul, ← map_inv, Units.coe_mapEquiv]
   generalize ((pointsMulEquiv R A (coordinateHopfAlgebra R A) _ :
     (A ⊗[R] coordinateHopfAlgebra R A)ˣ) : A ⊗[R] coordinateHopfAlgebra R A) = t
   induction t using TensorProduct.inductionOn with
-  | tmul a s => simp [h]
+  | tmul a s => simp [hf]
   | add x y hx hy => rw [map_add, hx, hy, mul_add, add_mul]
 
 end Map
@@ -448,6 +442,12 @@ private def extendedPointsMulEquiv :
   (AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := coordinateHopfAlgebra R A)
     (R := T)).symm.trans ((pointsMulEquiv R A T).trans (baseChangeMulEquiv R S A T))
 
+private theorem extendedPointsMulEquiv_apply
+    (y : WithConv (S ⊗[R] coordinateHopfAlgebra R A →ₐ[S] T)) :
+    extendedPointsMulEquiv R S A T y = baseChangeMulEquiv R S A T (pointsMulEquiv R A T
+      ((AlgHom.baseChangePointsMulEquiv (k := R) (K := S)).symm y)) :=
+  rfl
+
 private theorem extendedPointsMulEquiv_mapValue {T U : Type u} [CommRing T] [Algebra S T]
     [Algebra R T] [IsScalarTower R S T] [CommRing U] [Algebra S U] [Algebra R U]
     [IsScalarTower R S U] (g : T →ₐ[S] U)
@@ -459,15 +459,8 @@ private theorem extendedPointsMulEquiv_mapValue {T U : Type u} [CommRing T] [Alg
         (AlgHom.mapValue (H := coordinateHopfAlgebra S (S ⊗[R] A)) g x) =
       extendedPointsMulEquiv R S A U (AlgHom.mapValue (H := CommHopfAlgCat.baseChange (K := S)
         (coordinateHopfAlgebra R A)) g y) := by
-  rw [pointsMulEquiv_mapValue]
-  refine (congrArg _ h).trans ?_
-  have hy := AlgHom.baseChangePointsMulEquiv_symm_mapValue (k := R) (K := S)
-    (A := coordinateHopfAlgebra R A) g y
-  simp only [extendedPointsMulEquiv, MulEquiv.trans_apply]
-  refine Eq.trans ?_
-    (congrArg (fun z ↦ baseChangeMulEquiv R S A U (pointsMulEquiv R A U z)) hy).symm
-  rw [pointsMulEquiv_mapValue]
-  exact (baseChangeMulEquiv_map g _).symm
+  rw [pointsMulEquiv_mapValue, h, extendedPointsMulEquiv_apply, extendedPointsMulEquiv_apply,
+    AlgHom.baseChangePointsMulEquiv_symm_mapValue, pointsMulEquiv_mapValue, baseChangeMulEquiv_map]
 
 variable (R S A) in
 /-- **The affine group of units commutes with extension of scalars**: the extension to `S` of the
@@ -492,10 +485,7 @@ theorem pointsMulEquiv_comp_coordinateHopfAlgebraBaseChangeIso_inv
       baseChangeMulEquiv R S A T (pointsMulEquiv R A T
         ((AlgHom.baseChangePointsMulEquiv (k := R) (K := S)).symm y)) := by
   unfold coordinateHopfAlgebraBaseChangeIso
-  exact CommHopfAlgCat.apply_comp_isoOfPointsTower_inv (S := R)
-    (fun T _ _ ↦ ((S ⊗[R] A) ⊗[S] T)ˣ)
-    (fun T _ _ ↦ pointsMulEquiv S (S ⊗[R] A) T) (fun T _ _ _ _ ↦ extendedPointsMulEquiv R S A T)
-    (fun g x y ↦ extendedPointsMulEquiv_mapValue g x y) (A := .of S T)
+  exact CommHopfAlgCat.apply_comp_isoOfPointsTower_inv (S := R) _ _ _ _ (A := .of S T)
     (pointsMulEquiv S (S ⊗[R] A) T) (extendedPointsMulEquiv R S A T)
     (fun U _ _ _ _ g x y ↦ extendedPointsMulEquiv_mapValue g x y) y
 
@@ -509,10 +499,7 @@ theorem pointsMulEquiv_comp_coordinateHopfAlgebraBaseChangeIso_hom
           (coordinateHopfAlgebraBaseChangeIso R S A).hom.hom.toAlgHom)))) =
       pointsMulEquiv S (S ⊗[R] A) T x := by
   unfold coordinateHopfAlgebraBaseChangeIso
-  exact CommHopfAlgCat.apply_comp_isoOfPointsTower_hom (S := R)
-    (fun T _ _ ↦ ((S ⊗[R] A) ⊗[S] T)ˣ)
-    (fun T _ _ ↦ pointsMulEquiv S (S ⊗[R] A) T) (fun T _ _ _ _ ↦ extendedPointsMulEquiv R S A T)
-    (fun g x y ↦ extendedPointsMulEquiv_mapValue g x y) (A := .of S T)
+  exact CommHopfAlgCat.apply_comp_isoOfPointsTower_hom (S := R) _ _ _ _ (A := .of S T)
     (pointsMulEquiv S (S ⊗[R] A) T) (extendedPointsMulEquiv R S A T)
     (fun U _ _ _ _ g x y ↦ extendedPointsMulEquiv_mapValue g x y) x
 
@@ -526,6 +513,21 @@ variable {R S A B C : Type u} [CommRing R] [CommRing S] [Algebra R S]
   [Ring A] [Algebra R A] [Module.Finite R A] [Module.Free R A]
   [Ring B] [Algebra R B] [Module.Finite R B] [Module.Free R B]
   [Ring C] [Algebra R C] [Module.Finite R C] [Module.Free R C]
+
+/-- **Homomorphisms over `S` into the extended unit group are determined by one unit.** This is the
+version of `TauCeti.UnitGroup.hom_ext` for the extension to `S` of the affine group of units of `B`:
+two homomorphisms are equal if the points of the unit group with values in `S ⊗[R] H` that they
+define are the same unit of `B ⊗[R] (S ⊗[R] H)`. -/
+theorem baseChange_bialgHom_ext {H : Type u} [CommRing H] [_root_.Bialgebra R H]
+    {φ ψ : S ⊗[R] coordinateHopfAlgebra R B →ₐc[S] S ⊗[R] H}
+    (h : pointsMulEquiv R B (S ⊗[R] H)
+        ((AlgHom.baseChangePointsMulEquiv (k := R) (K := S)).symm (toConv φ.toAlgHom)) =
+      pointsMulEquiv R B (S ⊗[R] H)
+        ((AlgHom.baseChangePointsMulEquiv (k := R) (K := S)).symm (toConv ψ.toAlgHom))) :
+    φ = ψ :=
+  BialgHom.coe_toAlgHom_injective <| toConv_injective <|
+    (AlgHom.baseChangePointsMulEquiv (k := R) (K := S)).symm.injective <|
+      (pointsMulEquiv R B _).injective h
 
 /-- **The homomorphism of unit groups over `S` of a homomorphism of algebras over `S`.** For
 `f : S ⊗[R] A →ₐ[S] S ⊗[R] B` this is the coordinate map of the homomorphism from the extension to
@@ -551,6 +553,7 @@ theorem mapBaseChange_id : mapBaseChange (AlgHom.id S (S ⊗[R] A)) =
   simp [mapBaseChange_def]
 
 /-- The coordinate map of a composite is the composite of the coordinate maps in the other order. -/
+@[simp, reassoc]
 theorem mapBaseChange_comp (g : S ⊗[R] B →ₐ[S] S ⊗[R] C) (f : S ⊗[R] A →ₐ[S] S ⊗[R] B) :
     mapBaseChange (g.comp f) = mapBaseChange g ≫ mapBaseChange f := by
   simp [mapBaseChange_def, map_comp]
@@ -569,33 +572,42 @@ theorem pointsMulEquiv_comp_mapBaseChange (f : S ⊗[R] A →ₐ[S] S ⊗[R] B) 
           ((AlgHom.baseChangePointsMulEquiv (k := R) (K := S)).symm y))) := by
   rw [← pointsMulEquiv_comp_coordinateHopfAlgebraBaseChangeIso_inv y, ← pointsMulEquiv_comp_map,
     ← pointsMulEquiv_comp_coordinateHopfAlgebraBaseChangeIso_hom]
-  -- Both sides are now the same composite, bracketed differently.
-  rfl
+  simp only [mapBaseChange_def, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom,
+    AlgHom.comp_assoc]
+
+/-- The unit of `mapBaseChange f` is the image under `f ⊗ id` of the unit of the identity. This is
+`TauCeti.UnitGroup.pointsMulEquiv_comp_mapBaseChange` at the identity. -/
+theorem pointsMulEquiv_mapBaseChange_hom (f : S ⊗[R] A →ₐ[S] S ⊗[R] B) :
+    baseChangeMulEquiv R S B _ (pointsMulEquiv R B _
+        ((AlgHom.baseChangePointsMulEquiv (k := R) (K := S)).symm
+          (toConv (mapBaseChange f).hom.toAlgHom))) =
+      Units.map (Algebra.TensorProduct.map f (.id S (S ⊗[R] coordinateHopfAlgebra R A)) :
+          (S ⊗[R] A) ⊗[S] (S ⊗[R] coordinateHopfAlgebra R A) →*
+            (S ⊗[R] B) ⊗[S] (S ⊗[R] coordinateHopfAlgebra R A))
+        (baseChangeMulEquiv R S A _ (pointsMulEquiv R A _
+          ((AlgHom.baseChangePointsMulEquiv (k := R) (K := S)).symm
+            (toConv (AlgHom.id S (S ⊗[R] coordinateHopfAlgebra R A)))))) := by
+  simpa only [ofConv_toConv, AlgHom.id_comp] using
+    pointsMulEquiv_comp_mapBaseChange f (toConv (AlgHom.id S (S ⊗[R] coordinateHopfAlgebra R A)))
 
 /-- For a homomorphism defined over `R`, `mapBaseChange` is the extension to `S` of `map`. -/
 @[simp]
 theorem mapBaseChange_tensorProductMap (f : A →ₐ[R] B) :
     mapBaseChange (Algebra.TensorProduct.map (.id S S) f) =
       CommHopfAlgCat.baseChangeMap (K := S) (map f) := by
-  refine _root_.CommHopfAlgCat.hom_ext <| BialgHom.coe_toAlgHom_injective <| toConv_injective <|
-    (AlgHom.baseChangePointsMulEquiv (k := R) (K := S)).symm.injective <|
-      (pointsMulEquiv R B _).injective <| (baseChangeMulEquiv R S B _).injective ?_
-  have h := pointsMulEquiv_comp_mapBaseChange (Algebra.TensorProduct.map (.id S S) f)
-    (toConv (AlgHom.id S (S ⊗[R] coordinateHopfAlgebra R A)))
-  have h' := pointsMulEquiv_comp_map f ((AlgHom.baseChangePointsMulEquiv (k := R) (K := S)).symm
+  refine _root_.CommHopfAlgCat.hom_ext <| baseChange_bialgHom_ext <|
+    (baseChangeMulEquiv R S B _).injective ?_
+  have h := pointsMulEquiv_comp_map f ((AlgHom.baseChangePointsMulEquiv (k := R) (K := S)).symm
     (toConv (AlgHom.id S (S ⊗[R] coordinateHopfAlgebra R A))))
-  rw [ofConv_toConv, AlgHom.id_comp] at h
   have hb : (AlgHom.baseChangePointsMulEquiv (k := R) (K := S)).symm
       (toConv (CommHopfAlgCat.baseChangeMap (K := S) (map f)).hom.toAlgHom) =
       toConv (((AlgHom.baseChangePointsMulEquiv (k := R) (K := S)).symm
         (toConv (AlgHom.id S (S ⊗[R] coordinateHopfAlgebra R A)))).ofConv.comp
           (map f).hom.toAlgHom) := by
-    apply WithConv.ext
-    ext a
-    simp
-  refine h.trans (Eq.trans ?_ (congrArg (fun x ↦ baseChangeMulEquiv R S B _
-    (pointsMulEquiv R B _ x)) hb).symm)
-  rw [h']
+    simpa only [CommHopfAlgCat.hom_baseChangeMap, BialgHom.mapDomain_apply, ofConv_toConv,
+      AlgHom.id_comp] using BialgHom.baseChangePointsMulEquiv_symm_mapDomain (k := R) (K := S)
+        (map f).hom (toConv (AlgHom.id S (S ⊗[R] coordinateHopfAlgebra R A)))
+  rw [pointsMulEquiv_mapBaseChange_hom, hb, h]
   ext1
   simp only [Units.coe_map, coe_baseChangeMulEquiv, MonoidHom.coe_ofClass]
   induction ((pointsMulEquiv R A _ _ : (A ⊗[R] (S ⊗[R] coordinateHopfAlgebra R A))ˣ) :
