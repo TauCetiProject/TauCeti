@@ -29,8 +29,8 @@ indexed by right cosets is matched with one indexed by left cosets.
 
 * `DoubleCoset.doubleCoset_inv`: as sets, `(Γ₁ g Γ₂)⁻¹ = Γ₂ g⁻¹ Γ₁`.
 * `DoubleCoset.inv_mem_doubleCoset_inv_iff`: its membership form.
-* `DoubleCoset.inv_mem_doubleCoset_of_mul_subset`: if `D = K g K` is disjoint from `K`, has
-  finite image in `G ⧸ K` and satisfies `D² ⊆ K ∪ D`, inverses stay in `D`.
+* `DoubleCoset.inv_mem_doubleCoset_of_mul_subset`: if `D = K g K` has finite image
+  in `G ⧸ K` and satisfies `D² ⊆ K ∪ D`, inverses stay in `D`.
 * `DoubleCoset.indicator_doubleCoset_inv_map`: precomposing the indicator of `Γ₁ g Γ₂` with
   inversion and postcomposing with a zero- and one-preserving map yields the indicator of
   `Γ₂ g⁻¹ Γ₁`. The star specialization is `DoubleCoset.indicator_doubleCoset_star_inv`.
@@ -64,11 +64,10 @@ lemma inv_mem_doubleCoset_inv_iff {Γ₁ Γ₂ : Subgroup G} {g x : G} :
     x⁻¹ ∈ doubleCoset g⁻¹ (Γ₂ : Set G) Γ₁ ↔ x ∈ doubleCoset g (Γ₁ : Set G) Γ₂ := by
   rw [← doubleCoset_inv, Set.mem_inv, inv_inv]
 
-/-- Suppose `D = K g K` has finite image in `G ⧸ K`, is disjoint from `K` and satisfies
+/-- Suppose `D = K g K` has finite image in `G ⧸ K` and satisfies
 `D² ⊆ K ∪ D`. The inverse of each element of `D` belongs to `D`. -/
 theorem inv_mem_doubleCoset_of_mul_subset {K : Subgroup G} {g : G}
     (hfin : (QuotientGroup.mk '' doubleCoset g K K : Set (G ⧸ K)).Finite)
-    (hdisj : Disjoint (doubleCoset g K K) (K : Set G))
     (hmul : doubleCoset g K K * doubleCoset g K K ⊆ (K : Set G) ∪ doubleCoset g K K)
     {a : G} (ha : a ∈ doubleCoset g K K) : a⁻¹ ∈ doubleCoset g K K := by
   let S := insert ((1 : G) : G ⧸ K) (QuotientGroup.mk '' doubleCoset g K K)
@@ -87,8 +86,8 @@ theorem inv_mem_doubleCoset_of_mul_subset {K : Subgroup G} {g : G}
   rw [smul_eq_iff_eq_inv_smul, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one] at he
   rw [he] at hq
   rcases Set.mem_insert_iff.mp hq with hk | hd
-  · exact (Set.disjoint_left.mp hdisj ha
-      (K.inv_mem_iff.mp (QuotientGroup.mk_eq_one_iff.mp hk))).elim
+  · have hi : a⁻¹ ∈ K := QuotientGroup.mk_eq_one_iff.mp hk
+    simpa only [mul_inv_cancel_left] using mul_mem_doubleCoset_of_mem_right ha (K.mul_mem hi hi)
   exact (mk_mem_image_iff_of_forall_mul_mem (W := K) (K := doubleCoset g K K)
     (fun _ hx _ hy ↦ mul_mem_doubleCoset_of_mem_right hx hy)).mp hd
 

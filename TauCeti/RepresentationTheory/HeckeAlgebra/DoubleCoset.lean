@@ -177,7 +177,7 @@ private theorem sum_indicatorDoubleCoset_inv_mul_of_mem {A : Type*} [AddCommMono
   refine Finset.sum_eq_card_nsmul fun j hj ↦ ?_
   have hnot : (b j)⁻¹ * x ∉ K := fun hjK ↦ Finset.ne_of_mem_erase hj
     (hb.injective ((QuotientGroup.eq.mpr hjK).trans (QuotientGroup.eq.mpr hiK).symm))
-  have hjinv := inv_mem_doubleCoset_of_mul_subset (hb.finite_iff.mp inferInstance) hdisj hmul
+  have hjinv := inv_mem_doubleCoset_of_mul_subset (hb.finite_iff.mp inferInstance) hmul
     (hb.mem_doubleCoset j)
   rw [Set.indicator_of_mem ((hmul (Set.mul_mem_mul hjinv hx)).resolve_left hnot),
     Pi.one_apply]
@@ -223,7 +223,7 @@ theorem sq_indicatorDoubleCoset (K : Subgroup G) (A : Type*) [CommSemiring A] (g
   rw [Set.indicator_of_notMem hx, smul_zero, zero_add, ← Finset.card_univ]
   refine Finset.sum_eq_card_nsmul fun i _ ↦ ?_
   by_cases hk : x ∈ K
-  · have hbinv := inv_mem_doubleCoset_of_mul_subset (hb.finite_iff.mp inferInstance) hdisj hsq
+  · have hbinv := inv_mem_doubleCoset_of_mul_subset (hb.finite_iff.mp inferInstance) hsq
       (hb.mem_doubleCoset i)
     rw [Set.indicator_of_mem (mul_mem_doubleCoset_of_mem_right hbinv hk),
       Set.indicator_of_mem hk, Pi.one_apply, Pi.one_apply]
