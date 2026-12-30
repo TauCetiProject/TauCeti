@@ -10,7 +10,6 @@ public import TauCeti.Probability.BrownianMotion.Integral.Ito.StochasticExponent
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Energy
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
-import TauCeti.Probability.BrownianMotion.Integral.Ito.Stopping
 import TauCeti.Probability.BrownianMotion.Predictable
 import TauCeti.Probability.Independence.ConvergingDensities
 import TauCeti.Probability.Independence.ExponentialMoments

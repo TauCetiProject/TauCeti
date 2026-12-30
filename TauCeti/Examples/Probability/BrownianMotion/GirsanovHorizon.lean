@@ -45,8 +45,8 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} 
 /-- Under the measure with density `exp (θ W_T - θ² T / 2)` the mean of `W t` is `θ * min t T`. For
 `θ = 2` and `T = 3` the mean of `W 3` is `6`. -/
 theorem integral_eval_tilted (hW : IsFilteredPreBrownianReal ℱ W P) (θ : ℝ) (T t : ℝ≥0) :
-    ∫ ω, W t ω ∂P.tilted (fun ω ↦ θ * W T ω) = θ * (min t T : ℝ≥0) :=
-  by simpa using (gaussianReal_add_const ((hW.sub_mul_min_tilted_mul_eval θ T).hasLaw_eval t)
+    ∫ ω, W t ω ∂P.tilted (fun ω ↦ θ * W T ω) = θ * (min t T : ℝ≥0) := by
+  simpa using (gaussianReal_add_const ((hW.sub_mul_min_tilted_mul_eval θ T).hasLaw_eval t)
     (θ * (min t T : ℝ≥0))).integral_eq.trans integral_id_gaussianReal
 
 /-- Let the paths of `W` be almost surely continuous on `[0, S]`. Under the measure with density

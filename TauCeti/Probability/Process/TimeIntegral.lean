@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Probability.Kernel.MeasurableIntegral
 public import Mathlib.Probability.Process.Stopping
-import Mathlib.Probability.Kernel.Composition.MapComap
 public import TauCeti.Probability.Process.TimeMeasure
+import Mathlib.Probability.Kernel.Composition.MapComap
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 
 /-!
