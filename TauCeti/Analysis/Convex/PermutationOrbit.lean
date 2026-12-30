@@ -15,6 +15,7 @@ import Mathlib.Algebra.Order.Rearrangement
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 import TauCeti.Analysis.Convex.Majorization
+import TauCeti.LinearAlgebra.Pi.Swap
 
 /-!
 # The convex hull of the permutation orbit of a vector
@@ -182,13 +183,10 @@ theorem exists_dotProduct_comp_perm_ne {α β w : ι → ℝ} (hw : ∃ p q, w p
   have hz (τ : Equiv.Perm ι) : (α - β) ⬝ᵥ (w ∘ τ) = 0 := by
     rw [sub_dotProduct, hc τ, sub_self]
   have heq := (hz σ).trans (hz (σ * Equiv.swap i j)).symm
-  simp only [dotProduct, Pi.sub_apply, Function.comp_apply, Equiv.Perm.mul_apply] at heq
-  have h : (α i - β i - (α j - β j)) * (w (σ i) - w (σ j)) = 0 := by
-    rw [← sub_eq_zero.2 heq, ← sum_sub_distrib,
-      Fintype.sum_eq_add i j hne' fun k hk ↦ by
-        rw [Equiv.swap_apply_of_ne_of_ne hk.1 hk.2, sub_self],
-      Equiv.swap_apply_left, Equiv.swap_apply_right]
-    ring
+  have h : (α - β) ⬝ᵥ (w ∘ σ) - (α - β) ⬝ᵥ ((w ∘ σ) ∘ Equiv.swap i j) = 0 :=
+    sub_eq_zero.mpr heq
+  rw [← dotProduct_sub, sub_comp_swap_eq_single_sub_single (w ∘ σ) i j,
+    dotProduct_sub, dotProduct_single, dotProduct_single, ← sub_mul] at h
   exact mul_ne_zero (sub_ne_zero.2 hij) (sub_ne_zero.2 hpq) h
 
 /-- For a single rearrangement `w ∘ σ` of a vector `w` with `γ`-separated coordinates, the
