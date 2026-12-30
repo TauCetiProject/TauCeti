@@ -9,6 +9,7 @@ public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
+import Mathlib.Probability.Moments.Basic
 
 /-!
 # Integrating bounded continuous functions against an integrable weight
@@ -42,7 +43,7 @@ public section
 
 namespace MeasureTheory
 
-open scoped BoundedContinuousFunction
+open scoped _root_.BoundedContinuousFunction
 
 variable {α 𝕜 F : Type*} [TopologicalSpace α] [MeasurableSpace α] [OpensMeasurableSpace α]
   {μ : Measure α} [NormedRing 𝕜] [NormedAddCommGroup F] [SecondCountableTopologyEither α F]
@@ -58,12 +59,8 @@ theorem _root_.BoundedContinuousFunction.integrable_smul (u : α →ᵇ F) (hw :
 finite measure. -/
 theorem _root_.BoundedContinuousFunction.integrable_exp_mul [IsFiniteMeasure μ] (g : α →ᵇ ℝ)
     (r : ℝ) : Integrable (fun x ↦ Real.exp (r * g x)) μ :=
-  .of_bound (by fun_prop : Continuous _).aestronglyMeasurable (Real.exp (|r| * ‖g‖))
-    (.of_forall fun x ↦ by
-      rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_exp]
-      refine (le_abs_self _).trans ?_
-      rw [abs_mul]
-      exact mul_le_mul_of_nonneg_left (g.norm_coe_le_norm x) (abs_nonneg r))
+  ProbabilityTheory.integrable_exp_mul_of_mem_Icc g.continuous.aemeasurable
+    (.of_forall fun x ↦ abs_le.1 (g.norm_coe_le_norm x))
 
 variable [NormedSpace ℝ F]
 
@@ -113,7 +110,7 @@ theorem _root_.BoundedContinuousFunction.norm_integralSMulCLM_le (hw : Integrabl
     ‖(BoundedContinuousFunction.integralSMulCLM hw : (α →ᵇ F) →L[ℝ] F)‖ ≤ ∫ x, ‖w x‖ ∂μ :=
   LinearMap.mkContinuous_norm_le _ (integral_nonneg fun _ ↦ norm_nonneg _) _
 
-open BoundedContinuousFunction Set TopologicalSpace
+open _root_.BoundedContinuousFunction Set TopologicalSpace
 open scoped ENNReal
 
 variable {Ω E : Type*} [MeasurableSpace Ω] [TopologicalSpace E] [PseudoMetrizableSpace E]

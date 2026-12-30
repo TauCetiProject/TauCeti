@@ -15,7 +15,7 @@ import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Calculus.ParametricIntegral.Exponential
-import TauCeti.Analysis.Normed.Operator.QuadraticBound
+import TauCeti.Analysis.Normed.Module.Dual.Basic
 import TauCeti.Analysis.PDE.HopfLax.Integrable
 import TauCeti.InformationTheory.KullbackLeibler.Variational
 import TauCeti.MeasureTheory.Integral.BoundedContinuousFunction
@@ -77,6 +77,17 @@ namespace MeasureTheory.Measure
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
+/-- A bound by `‖w‖ ^ 2` on the derivative `L` of a subsolution along every velocity `(1, w)`
+gives the Hamilton–Jacobi inequality between its time derivative and its spatial derivative. -/
+private theorem apply_add_sq_norm_comp_inr_div_le {L : ℝ × E →L[ℝ] ℝ}
+    (h : ∀ w, L (1, w) ≤ ‖w‖ ^ 2) : L (1, 0) + ‖L.comp (.inr ℝ ℝ E)‖ ^ 2 / 4 ≤ 0 := by
+  have := StrongDual.sq_norm_div_le_of_forall (f := L.comp (.inr ℝ ℝ E)) (c := 2)
+    (B := -2 * L (1, 0)) fun w ↦ by
+      have hw : L (1, w) = L (1, 0) + L.comp (.inr ℝ ℝ E) w := by simp [← map_add]
+      rw [RCLike.re_to_real]
+      linarith [h w]
+  linarith
+
 section Smooth
 
 variable [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} {U : ℝ × E → ℝ} {M M' : ℝ}
@@ -86,8 +97,8 @@ omit [NormedSpace ℝ E] in
 private theorem integrable_exp_mul_slice [IsFiniteMeasure μ]
     (hU : Continuous U) (hUM : ∀ q, |U q| ≤ M) (r t : ℝ) :
     Integrable (fun x ↦ exp (r * U (t, x))) μ :=
-  (BoundedContinuousFunction.ofNormedAddCommGroup (fun x ↦ U (t, x)) (by fun_prop) M
-    fun x ↦ hUM (t, x)).integrable_exp_mul r
+  integrable_exp_mul_of_mem_Icc (by fun_prop : Continuous fun x ↦ U (t, x)).aemeasurable
+    (.of_forall fun x ↦ abs_le.1 (hUM (t, x)))
 
 /-- Differentiation in time of the exponential integral `∫ exp (c t U (t, x)) dμ` of a bounded
 smooth function `U` with bounded derivative, with the integrability of the derivative. -/
@@ -168,10 +179,8 @@ private theorem LogSobolevInequality.mul_integral_le_mul_log [IsFiniteMeasure μ
   have hpt (x : E) : t * (exp (c * t * U (t, x)) *
       (c * U (t, x) + c * t * fderiv ℝ U (t, x) (1, 0))) ≤
         G x * exp (G x) - C / 2 * (‖fderiv ℝ G x‖ ^ 2 * exp (G x)) := by
-    have hD : fderiv ℝ U (t, x) (1, 0) + ‖D x‖ ^ 2 / 4 ≤ 0 :=
-        forall_add_apply_le_norm_sq_iff.1 fun w ↦ by
-        have := hsub x w
-        rwa [show ((1 : ℝ), w) = (1, 0) + (0, w) by simp, map_add] at this
+    have hD : fderiv ℝ U (t, x) (1, 0) + ‖D x‖ ^ 2 / 4 ≤ 0 := by
+      simpa only [D] using apply_add_sq_norm_comp_inr_div_le (hsub x)
     have hcC : C / 2 * c ^ 2 = c / 4 := by
       rw [hc]
       field_simp
@@ -313,7 +322,7 @@ theorem LogSobolevInequality.log_integral_exp_hopfLax_le
   have hgb : BddBelow (range g) := g.isBounded_range.bddBelow
   -- The slope at `0` of the cumulant generating function of `g / (2 C)` is its mean.
   set f : E →ᵇ ℝ := (2 * C)⁻¹ • g
-  have hf (x : E) : f x = (2 * C)⁻¹ * g x := rfl
+  have hf (x : E) : f x = (2 * C)⁻¹ * g x := by simp [f]
   have hslope : Tendsto (fun t ↦ cgf f μ t / t) (𝓝[>] 0) (𝓝 ((2 * C)⁻¹ * ∫ x, g x ∂μ)) := by
     simpa only [hf, integral_const_mul] using
       tendsto_cgf_div_nhdsGT_zero (f.integrable μ) one_pos (f.integrable_exp_mul 1)
