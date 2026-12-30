@@ -8,6 +8,7 @@ module
 public import TauCeti.InformationTheory.RenyiDivergence.Bernoulli
 public import TauCeti.InformationTheory.RenyiDivergence.OneHalf
 import TauCeti.InformationTheory.Hellinger.Bernoulli
+import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
 # Testing a fair coin against a biased coin
@@ -86,7 +87,8 @@ example (n : ℕ) :
 /-- The coins that always give `false` and always give `true` have infinite divergence. -/
 example : renyiDiv (1 / 2) Ber(true, false, 0) Ber(true, false, 1) = ⊤ := by
   rw [renyiDiv_eq_top_iff_mutuallySingular (by norm_num) (by norm_num),
-    mutuallySingular_bernoulliMeasure_iff (measurableSet_singleton true) rfl (by simp)]
+    Probability.mutuallySingular_bernoulliMeasure_iff (measurableSet_singleton true) rfl
+      (by simp)]
   simp
 
 end TauCeti.RenyiDivergenceExamples

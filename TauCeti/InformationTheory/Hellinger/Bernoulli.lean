@@ -35,8 +35,6 @@ The points are separated as soon as `x ≠ y` and singletons are measurable, wit
 * `TauCeti.toReal_hellingerIntegral_bernoulliMeasure`: its real value, for orders in `[0, 1]`.
 * `TauCeti.hellingerAffinity_bernoulliMeasure`, `TauCeti.sqHellinger_bernoulliMeasure`: the
   Hellinger affinity and the squared Hellinger distance of two Bernoulli laws.
-* `TauCeti.mutuallySingular_bernoulliMeasure_iff`: two Bernoulli laws on the same points are
-  mutually singular exactly when their parameters are `0` and `1`, in either order.
 -/
 
 public section
@@ -70,7 +68,8 @@ theorem hellingerIntegral_bernoulliMeasure (hs : MeasurableSet s) (hx : x ∈ s)
   refine (congrArg₂ (· + ·) (lintegral_dirac' x hf) (lintegral_dirac' y hf)).trans ?_
   simp [hx, hy]
 
-/-- When the Hellinger integral of order `α` of two Bernoulli laws is finite, its real value is
+/-- Let a measurable set contain `x` but not `y`. When the Hellinger integral of order `α` of the
+Bernoulli laws `Ber(x, y, p)` and `Ber(x, y, q)` is finite, its real value is
 `p ^ α * q ^ (1 - α) + (1 - p) ^ α * (1 - q) ^ (1 - α)`, with real powers. -/
 theorem toReal_hellingerIntegral_bernoulliMeasure_of_ne_top (hs : MeasurableSet s) (hx : x ∈ s)
     (hy : y ∉ s) {α : ℝ} {p q : I} (h : hellingerIntegral α Ber(x, y, p) Ber(x, y, q) ≠ ∞) :
@@ -82,7 +81,8 @@ theorem toReal_hellingerIntegral_bernoulliMeasure_of_ne_top (hs : MeasurableSet 
     ENNReal.toReal_ofReal q.property.1, ENNReal.toReal_ofReal (unitInterval.one_sub_nonneg p),
     ENNReal.toReal_ofReal (unitInterval.one_sub_nonneg q)]
 
-/-- For an order `α ∈ [0, 1]`, the real value of the Hellinger integral of two Bernoulli laws is
+/-- Let a measurable set contain `x` but not `y`. For an order `α ∈ [0, 1]`, the real value of the
+Hellinger integral of the Bernoulli laws `Ber(x, y, p)` and `Ber(x, y, q)` is
 `p ^ α * q ^ (1 - α) + (1 - p) ^ α * (1 - q) ^ (1 - α)`, with real powers. -/
 theorem toReal_hellingerIntegral_bernoulliMeasure (hs : MeasurableSet s) (hx : x ∈ s) (hy : y ∉ s)
     {α : ℝ} (hα0 : 0 ≤ α) (hα1 : α ≤ 1) (p q : I) :
@@ -108,19 +108,5 @@ theorem sqHellinger_bernoulliMeasure (hs : MeasurableSet s) (hx : x ∈ s) (hy :
     sqHellinger Ber(x, y, p) Ber(x, y, q) =
       2 * (1 - √((p : ℝ) * q) - √((1 - p : ℝ) * (1 - q))) := by
   rw [sqHellinger_def, hellingerAffinity_bernoulliMeasure hs hx hy, sub_sub]
-
-/-- When a measurable set contains `x` but not `y`, the Bernoulli laws `Ber(x, y, p)` and
-`Ber(x, y, q)` are mutually singular exactly when one of them is `δ_x` and the other is `δ_y`. -/
-theorem mutuallySingular_bernoulliMeasure_iff (hs : MeasurableSet s) (hx : x ∈ s) (hy : y ∉ s)
-    {p q : I} : Ber(x, y, p) ⟂ₘ Ber(x, y, q) ↔ p = 0 ∧ q = 1 ∨ p = 1 ∧ q = 0 := by
-  have h1 (r : I) : (1 - r : ℝ) = 0 ↔ r = 1 := by rw [sub_eq_zero, eq_comm, Set.Icc.coe_eq_one]
-  rw [← hellingerAffinity_eq_zero_iff, hellingerAffinity_bernoulliMeasure hs hx hy,
-    add_eq_zero_iff_of_nonneg_left (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)]
-  simp only [Real.sqrt_eq_zero (mul_nonneg p.property.1 q.property.1), Real.sqrt_eq_zero
-    (mul_nonneg (unitInterval.one_sub_nonneg p) (unitInterval.one_sub_nonneg q)), mul_eq_zero,
-    Set.Icc.coe_eq_zero, h1]
-  constructor
-  · rintro ⟨rfl | rfl, h | h⟩ <;> simp_all
-  · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> simp
 
 end TauCeti

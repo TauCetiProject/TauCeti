@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.InformationTheory.RenyiDivergence.Basic
 import TauCeti.InformationTheory.Hellinger.Bernoulli
+import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
 # The Rényi divergence of Bernoulli laws
@@ -63,16 +64,16 @@ theorem renyiDiv_bernoulliMeasure (hs : MeasurableSet s) (hx : x ∈ s) (hy : y 
     renyiDiv α Ber(x, y, p) Ber(x, y, q) = ENNReal.ofReal
       (Real.log ((p : ℝ) ^ α * (q : ℝ) ^ (1 - α) + (1 - p : ℝ) ^ α * (1 - q : ℝ) ^ (1 - α)) /
         (α - 1)) := by
-  rw [← mutuallySingular_bernoulliMeasure_iff hs hx hy,
+  rw [← Probability.mutuallySingular_bernoulliMeasure_iff hs hx hy,
     ← hellingerIntegral_eq_zero_iff hα0 hα1] at hpq
   rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top hpq
       (hellingerIntegral_lt_top hα0.le hα1.le).ne,
     toReal_hellingerIntegral_bernoulliMeasure hs hx hy hα0.le hα1.le]
 
-/-- For an order `α ∈ (0, 1)`, the real value of the Rényi divergence of `Ber(x, y, p)` from
-`Ber(x, y, q)` is `log (p ^ α * q ^ (1 - α) + (1 - p) ^ α * (1 - q) ^ (1 - α)) / (α - 1)`, for all
-parameters. If one parameter is `0` and the other is `1`, both sides are `0`, while the divergence
-is `∞`. -/
+/-- Let a measurable set contain `x` but not `y`. For an order `α ∈ (0, 1)`, the real value of the
+Rényi divergence of `Ber(x, y, p)` from `Ber(x, y, q)` is
+`log (p ^ α * q ^ (1 - α) + (1 - p) ^ α * (1 - q) ^ (1 - α)) / (α - 1)`, for all parameters. If one
+parameter is `0` and the other is `1`, both sides are `0`, while the divergence is `∞`. -/
 theorem toReal_renyiDiv_bernoulliMeasure (hs : MeasurableSet s) (hx : x ∈ s) (hy : y ∉ s) {α : ℝ}
     (hα0 : 0 < α) (hα1 : α < 1) (p q : I) :
     (renyiDiv α Ber(x, y, p) Ber(x, y, q)).toReal =
@@ -80,8 +81,8 @@ theorem toReal_renyiDiv_bernoulliMeasure (hs : MeasurableSet s) (hx : x ∈ s) (
         (α - 1) := by
   rw [toReal_renyiDiv hα0.le, toReal_hellingerIntegral_bernoulliMeasure hs hx hy hα0.le hα1.le]
 
-/-- For an order `α > 1` and a reference parameter `q ∈ (0, 1)`, the Rényi divergence of
-`Ber(x, y, p)` from `Ber(x, y, q)` is
+/-- Let a measurable set contain `x` but not `y`. For an order `α > 1` and a reference parameter
+`q ∈ (0, 1)`, the Rényi divergence of `Ber(x, y, p)` from `Ber(x, y, q)` is
 `log (p ^ α * q ^ (1 - α) + (1 - p) ^ α * (1 - q) ^ (1 - α)) / (α - 1)`. -/
 theorem renyiDiv_bernoulliMeasure_of_one_lt (hs : MeasurableSet s) (hx : x ∈ s) (hy : y ∉ s)
     {α : ℝ} (hα : 1 < α) (p : I) {q : I} (hq0 : q ≠ 0) (hq1 : q ≠ 1) :

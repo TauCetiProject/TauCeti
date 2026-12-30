@@ -29,8 +29,6 @@ integrals.
 * `TauCeti.hellingerIntegral_prod`: the Hellinger integral of binary products.
 * `TauCeti.hellingerIntegral_pi`: the Hellinger integral of finite products, for dependent
   products.
-* `TauCeti.mutuallySingular_pi_iff`: finite products of σ-finite measures are mutually singular
-  exactly when the factors are mutually singular at some coordinate.
 
 The proofs adapt the earlier direct proofs of `TauCeti.hellingerAffinity_prod` and
 `TauCeti.hellingerAffinity_pi`. The module `TauCeti.InformationTheory.Hellinger.Pi` derives those
@@ -100,16 +98,5 @@ theorem hellingerIntegral_pi {ι : Type*} [Fintype ι] {X : ι → Type*}
   filter_upwards [hfin] with x hx
   rw [← ENNReal.prod_rpow_of_ne_top fun i _ ↦ (hx i).1.ne,
     ← ENNReal.prod_rpow_of_ne_top fun i _ ↦ (hx i).2.ne, ← Finset.prod_mul_distrib]
-
-/-- Finite products of σ-finite measures are mutually singular exactly when the two factors at some
-coordinate are mutually singular. -/
-@[simp]
-theorem mutuallySingular_pi_iff {ι : Type*} [Fintype ι] {X : ι → Type*}
-    [∀ i, MeasurableSpace (X i)] {P Q : ∀ i, Measure (X i)} [∀ i, SigmaFinite (P i)]
-    [∀ i, SigmaFinite (Q i)] : Measure.pi P ⟂ₘ Measure.pi Q ↔ ∃ i, P i ⟂ₘ Q i := by
-  have h0 : (0 : ℝ) < 1 / 2 := by norm_num
-  have h1 : (1 / 2 : ℝ) < 1 := by norm_num
-  simp only [← hellingerIntegral_eq_zero_iff h0 h1, hellingerIntegral_pi, Finset.prod_eq_zero_iff,
-    Finset.mem_univ, true_and]
 
 end TauCeti

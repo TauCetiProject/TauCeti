@@ -12,6 +12,7 @@ public import TauCeti.InformationTheory.RenyiDivergence.Basic
 import TauCeti.InformationTheory.Hellinger.Prod
 import TauCeti.InformationTheory.Hellinger.TotalVariation
 import TauCeti.InformationTheory.RenyiDivergence.Prod
+import TauCeti.MeasureTheory.Measure.MutuallySingular
 
 /-!
 # The Rényi divergence of order `1/2` and testing from independent observations

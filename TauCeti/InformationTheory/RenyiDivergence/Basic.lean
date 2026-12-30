@@ -35,7 +35,8 @@ the divergence behind Rényi differential privacy.
   `(renyiDiv α P Q).toReal = log H / (α - 1)`, and `hellingerIntegral_eq_ofReal_exp`
   recovers the Hellinger integral from a finite divergence.
 * `ofReal_hellingerIntegral_sub_one_div_le_renyiDiv`: for `α ≤ 1` the divergence is at least
-  `(H - 1) / (α - 1)`.
+  `(H - 1) / (α - 1)`, where `H` counts as `0` if it is infinite and the quotient as `0` if it is
+  negative.
 * `renyiDiv_le_iff_of_one_lt`, `renyiDiv_le_iff_of_lt_one`: for a finite bound `c`, the inequality
   `D_α(P ‖ Q) ≤ c` is equivalent to an upper bound on the Hellinger integral by `exp ((α - 1) c)`
   for `α > 1` if the integral is nonzero, and to a lower bound by it for `α < 1` if the integral is
@@ -168,8 +169,10 @@ variable {α : ℝ} {P Q : Measure X}
 
 /-- For orders `α ≤ 1` and arbitrary measures, the Rényi divergence is at least
 `(H - 1) / (α - 1)`, with `H` the Hellinger integral of order `α`, because `log x ≤ x - 1`.
-For probability measures and `α < 1`, this lower bound is the difference quotient at one of the
-Hellinger integral as a function of the order, since the integral of order one is then `1`. -/
+Here `ENNReal.toReal` replaces an infinite `H` by `0`, and `ENNReal.ofReal` replaces a negative
+quotient by `0`. For probability measures and `0 ≤ α < 1`, neither happens, since `H ≤ 1`, and the
+lower bound is the difference quotient at one of the Hellinger integral as a function of the order,
+since the integral of order one is then `1`. -/
 theorem ofReal_hellingerIntegral_sub_one_div_le_renyiDiv (hα : α ≤ 1) :
     ENNReal.ofReal (((hellingerIntegral α P Q).toReal - 1) / (α - 1)) ≤ renyiDiv α P Q := by
   by_cases h : renyiDiv α P Q = ∞
