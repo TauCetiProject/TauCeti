@@ -12,14 +12,15 @@ import TauCeti.Data.Multiset.Powerset
 /-!
 # Five events for integer partitions
 
-These events separate the combinatorics of partition parts from the distributional
-estimates used to exclude cycle types of small transitive subgroups. All selections retain
-multiplicity. In particular two equal parts must come from distinct occurrences.
+The generalized Łuczak–Pyber criterion uses these events to exclude cycle types of
+transitive subgroups other than the alternating and symmetric groups. Parts are counted
+with multiplicity. In particular, two equal parts must come from distinct occurrences.
 
 See Bary-Soroker, Koukoulopoulos and Kozma, *Irreducibility of random polynomials:
 general measures*, [Lemmas 12.2–12.6 and 12.9](https://arxiv.org/abs/2007.14567v3),
-pp. 59–63. The last event requires four witnesses so that even after discarding three
-block orbits containing large cycles there is still a witness.
+pp. 59–63. The fifth event strengthens the single witness of Lemma 12.6 to four
+witnesses. In the block argument of Lemma 12.9 this leaves a witness after discarding
+up to three block orbits containing large cycles.
 -/
 
 public section
@@ -27,8 +28,17 @@ public section
 namespace TauCeti
 
 open Classical in
-/-- In order, the events control pairwise gcds, forbidden subsums, long parts,
-parts with a large prime divisor, and long parts avoiding each divisor. -/
+/-- The five events on partitions of `n` use the parameters `t`, `κ`, `δ` of `PartitionLaw`
+and an exponent `α` setting the gcd and long-part cutoffs. Each index uses only the
+parameters in its condition.
+
+* 0. Any two occurrences of size at most `n/4` have gcd less than `n^(κ α)`.
+* 1. No subsum equals `n j/r` for a divisor `r` of `n` with `2 ≤ r ≤ n^(δ/2)` and
+  an integer `1 ≤ j < r`.
+* 2. At least `(α t/2) log n` parts lie in `[n^(1-α), n/log n]`.
+* 3. At least `(t/4) log n` parts are at most `√n/3` and have a prime factor above `n^(1/8)`.
+* 4. For every integer `r ≥ 2`, at least four parts in `[n^(1-2α), n/log n]` are
+  not divisible by `r`. -/
 def goodEvent (i : Fin 5) (n : ℕ) (t κ δ α : ℝ) : Set (Nat.Partition n) :=
   match i with
   | 0 => {ρ | ∀ k l : ℕ, (k : ℝ) ≤ n / 4 → (l : ℝ) ≤ n / 4 →

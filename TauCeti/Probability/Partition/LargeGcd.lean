@@ -8,15 +8,20 @@ module
 public import TauCeti.Probability.Partition.Anatomy
 public import TauCeti.Probability.Partition.Law
 import TauCeti.Analysis.PSeries
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.NumberTheory.Harmonic.Bounds
 
 /-!
 # Large common divisors of two small parts
 
-A pair with a large gcd contributes to the union over common divisors. For each divisor
-the pair bound gives two harmonic sums, including the diagonal where a part occurs twice.
-Summing the reciprocal squares gives a bound uniform in the exponent once the gcd cutoff
-exceeds one.
+The first of the five exceptional probabilities in the generalized Łuczak–Pyber criterion
+is the measure of the complement of `goodEvent 0`. For a finite measure satisfying the
+pair estimate with `C ≥ 0`, we give two bounds.
+
+* `measureReal_compl_goodEvent_zero_le` bounds this measure by
+  `C (1 + log n)² · 2 / n^(κ α)` when `n^(κ α) > 1`.
+* `measureReal_compl_goodEvent_zero_le_log_sq` gives the bound
+  `8 C (log n)² n^(-(κ α))` for every `n ≥ 3` and `κ α > 0`.
 
 This follows Bary-Soroker, Koukoulopoulos and Kozma, *Irreducibility of random polynomials:
 general measures*, [Lemma 12.2](https://arxiv.org/abs/2007.14567v3), pp. 59–60.
@@ -24,7 +29,7 @@ general measures*, [Lemma 12.2](https://arxiv.org/abs/2007.14567v3), pp. 59–60
 
 public section
 
-open MeasureTheory Finset Filter
+open MeasureTheory Finset
 
 namespace TauCeti
 
@@ -110,22 +115,17 @@ theorem measureReal_compl_goodEvent_zero_le [IsFiniteMeasure ν]
   rw [← Nat.cast_succ, Nat.succ_eq_add_one, Nat.sub_add_cancel (by omega : 1 ≤ m)] at htail
   exact htail.trans (div_le_div_of_nonneg_left (by norm_num) (by linarith) (Nat.le_ceil _))
 
-/-- The large-gcd failure estimate holds uniformly for all positive exponents `κ * α`.
-For a partition law `h`, use `zero_le_one.trans h.constant` and `h.pair`. -/
-theorem exists_large_gcd_failure_bound :
-    ∃ N : ℕ, 3 ≤ N ∧ ∀ n ≥ N, ∀ (ν : Measure (Nat.Partition n)) [IsFiniteMeasure ν]
-      {C t κ δ α : ℝ}, 0 ≤ C →
-      (∀ k l : ℕ, 2 ≤ k → 2 ≤ l → (k : ℝ) ≤ n / 4 → (l : ℝ) ≤ n / 4 →
-        ν.real {ρ | ({k, l} : Multiset ℕ) ≤ ρ.parts} ≤ C / ((k : ℝ) * l)) →
-      0 < κ * α → ν.real (goodEvent 0 n t κ δ α)ᶜ ≤
-        8 * C * (Real.log n) ^ 2 * (n : ℝ) ^ (-(κ * α)) := by
-  have hlog := Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  obtain ⟨N, hN⟩ := eventually_atTop.1 <|
-    (eventually_ge_atTop (3 : ℕ)).and (hlog.eventually (eventually_ge_atTop 1))
-  refine ⟨N, (hN N le_rfl).1, ?_⟩
-  intro n hn ν _ C t κ δ α hC hpair hα
-  obtain ⟨hn3, hl⟩ := hN n hn
-  have hlogn : 1 ≤ Real.log n := hl
+/-- For `n ≥ 3` and `κ α > 0`, the large-gcd failure measure is at most
+`8 C (log n)² n^(-(κ α))`. For a partition law `h`, use `zero_le_one.trans h.constant`
+and `h.pair`. -/
+theorem measureReal_compl_goodEvent_zero_le_log_sq [IsFiniteMeasure ν] (hn : 3 ≤ n)
+    (hC : 0 ≤ C)
+    (hpair : ∀ k l : ℕ, 2 ≤ k → 2 ≤ l → (k : ℝ) ≤ n / 4 → (l : ℝ) ≤ n / 4 →
+      ν.real {ρ | ({k, l} : Multiset ℕ) ≤ ρ.parts} ≤ C / ((k : ℝ) * l))
+    (hα : 0 < κ * α) :
+    ν.real (goodEvent 0 n t κ δ α)ᶜ ≤
+      8 * C * (Real.log n) ^ 2 * (n : ℝ) ^ (-(κ * α)) := by
+  have hlogn : 1 ≤ Real.log n := (Real.one_lt_log_of_three_le (by exact_mod_cast hn)).le
   have hn1 : (1 : ℝ) < n := by exact_mod_cast (by omega : 1 < n)
   have hcut := Real.one_lt_rpow hn1 hα
   refine (measureReal_compl_goodEvent_zero_le (t := t) (δ := δ) hC hpair hcut).trans ?_
