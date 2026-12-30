@@ -75,8 +75,13 @@ theorem SMulInvariantMeasure.topologicalClosure {G X : Type*} [Group G] [Topolog
     -- Nearby group elements also send the compact set into the open set.
     have hg : g.val ∈ closure (H : Set G) := g.property
     have h := (ContinuousMap.isOpen_setOfPred_mapsTo hk ho).preimage F.continuous
-    obtain ⟨b, hb, hb'⟩ := mem_closure_iff.mp hg _ h hK
-    exact le_trans (measure_mono (show K ⊆ ((⟨b, hb'⟩ : H) • ·) ⁻¹' U from hb))
+    have hF (b : G) : b ∈ F ⁻¹' {f | MapsTo f K U} ↔ K ⊆ (b • ·) ⁻¹' U := by
+      simp only [mem_preimage, mem_ofPred_eq, F, MapsTo, ContinuousMap.curry_apply,
+        ContinuousMap.coe_mk, subset_def]
+    obtain ⟨b, hb, hb'⟩ := mem_closure_iff.mp hg _ h ((hF g.val).mpr hK)
+    have hsub : K ⊆ ((⟨b, hb'⟩ : H) • ·) ⁻¹' U := by
+      simpa only [Subgroup.smul_def] using (hF b).mp hb
+    exact (measure_mono hsub).trans
       (SMulInvariantMeasure.measure_preimage_smul (⟨b, hb'⟩ : H) ho.measurableSet).le
   constructor
   intro g S _

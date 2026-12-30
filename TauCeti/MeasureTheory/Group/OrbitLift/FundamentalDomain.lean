@@ -21,8 +21,8 @@ open MeasureTheory
 
 namespace MulAction
 
-/-- The transversal meets each orbit of the right action of the
-stabilizer in exactly one point. -/
+/-- If the diagonal of `G` and the orbit map at `y` are measurable, the transversal is a
+fundamental domain for the right action of the stabilizer of `y` for every measure on `G`. -/
 theorem OrbitLift.isFundamentalDomain_transversal {G X : Type*} [Group G]
     [MeasurableSpace G] [MeasurableEq G] [MeasurableSpace X] [MulAction G X]
     {y : X} {μ : Measure X} (a : OrbitLift G y μ) (hy : Measurable (fun g : G ↦ g • y))

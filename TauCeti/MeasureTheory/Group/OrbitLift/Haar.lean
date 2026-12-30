@@ -43,9 +43,7 @@ is a Haar measure on `G`. -/
 theorem OrbitLift.isHaarMeasure_measure [MeasurableSpace G] [BorelSpace G]
     [IsFiniteMeasureOnCompacts μ] [NeZero μ] (a : OrbitLift G y μ)
     (hc : Continuous (fun g : G ↦ g • y)) : a.measure.IsHaarMeasure := by
-  have : Countable (stabilizer G y) :=
-    Set.countable_univ_iff.mp
-      ((stabilizer G y).locallyFinite_singleton.countable_univ fun _ ↦ Set.singleton_nonempty _)
+  have : Countable (stabilizer G y) := (stabilizer G y).countable_of_discreteTopology
   have := a.isLocallyFiniteMeasure_measure hc
   have := a.neZero_measure
   have : a.measure.IsMulLeftInvariant :=

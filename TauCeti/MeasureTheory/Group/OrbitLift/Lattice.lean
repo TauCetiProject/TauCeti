@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Group.Lattice
 public import TauCeti.MeasureTheory.Group.OrbitLift.Basic
+import Mathlib.MeasureTheory.Measure.Trim
 import TauCeti.Dynamics.Ergodic.Conservative
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
@@ -85,8 +86,8 @@ theorem OrbitLift.monoidHom_eq_one_of_stabilizer_le_ker [IsFiniteMeasure μ] [Ne
 
 variable [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] [BorelSpace G]
 
-/-- If the counting lift of a finite invariant measure is
-a left Haar measure, it is also right invariant. No topology on `X` is required. -/
+/-- Let `G` be a σ-compact locally compact group. If the counting lift of a finite invariant
+measure is a left Haar measure, it is also right invariant. No topology on `X` is required. -/
 theorem OrbitLift.isMulRightInvariant_measure [SigmaCompactSpace G] [IsFiniteMeasure μ]
     (a : OrbitLift G y μ) [a.measure.IsHaarMeasure] :
     a.measure.IsMulRightInvariant := by
@@ -107,6 +108,17 @@ theorem OrbitLift.isMulRightInvariant_measure [SigmaCompactSpace G] [IsFiniteMea
   exact (Measure.modularCharacter_eq_one_iff_isMulRightInvariant a.measure).mp
     (a.monoidHom_eq_one_of_stabilizer_le_ker χ TauCeti.continuous_modularCharacter.measurable hker)
 
+private theorem OrbitLift.isLattice_stabilizer [SecondCountableTopology G] [MeasurableEq G]
+    [TopologicalSpace X] [BorelSpace X] [DiscreteTopology (stabilizer G y)]
+    [IsFiniteMeasure μ] [NeZero μ] (a : OrbitLift G y μ) (hc : Continuous (fun g : G ↦ g • y))
+    (m : Measure G) [m.IsHaarMeasure] : (stabilizer G y).IsLattice m := by
+  have := a.isHaarMeasure_measure hc
+  apply Subgroup.IsLattice.of_isHaarMeasure (μ := a.measure)
+  refine ⟨inferInstance, a.isMulRightInvariant_measure, inferInstance, a.transversal,
+    a.isFundamentalDomain_transversal hc.measurable _, ?_⟩
+  rw [a.measure_transversal hc.measurable]
+  exact measure_lt_top μ _
+
 /-- Let a second-countable locally compact group act on a Hausdorff space with measurable
 open sets. Suppose the orbit map at `y` is continuous. If an invariant measure gives this
 orbit positive finite mass and the stabilizer of `y` is discrete, the stabilizer is a
@@ -126,21 +138,18 @@ theorem isLattice_stabilizer_of_orbit [SecondCountableTopology G]
     apply SMulInvariantMeasure.restrict hO
     intro g
     rw [Set.preimage_smul, smul_orbit]
-  have hpre (g : G) (s : Set X) (hs : MeasurableSet s) : ρ ((g • ·) ⁻¹' s) = ρ s :=
-    SMulInvariantMeasure.measure_preimage_smul g hs
   have hcompl : ρ (orbit G y)ᶜ = 0 := by
     simp [ρ, Measure.restrict_apply hO.compl]
-  have hi : Measurable[‹MeasurableSpace X›, borel X] (id : X → X) :=
-    fun _ hs ↦ OpensMeasurableSpace.borel_le _ hs
-  let mX := ‹MeasurableSpace X›
-  let ν := @Measure.map X X mX (borel X) id ρ
+  -- The given σ-algebra may be finer than the Borel σ-algebra. Record the facts about
+  -- `ρ` before passing to the Borel σ-algebra, where `hc.measurable` applies.
+  have hb : borel X ≤ ‹MeasurableSpace X› := OpensMeasurableSpace.borel_le
+  let ν := ρ.trim hb
   let _ : MeasurableSpace X := borel X
   let _ : BorelSpace X := ⟨rfl⟩
-  have : IsFiniteMeasure ν := Measure.isFiniteMeasure_map ρ id
-  have : NeZero ν := ⟨(Measure.map_ne_zero_iff (μ := ρ) hi.aemeasurable).mpr hρ⟩
+  have : NeZero ν :=
+    ⟨Measure.measure_univ_pos.mp ((Measure.measure_univ_pos.mpr hρ).trans_le (le_trim hb))⟩
   have hν : ν (orbit G y)ᶜ = 0 :=
-    (Measure.map_apply (μ := ρ) hi (measurableSet_orbit G y hc).compl).trans hcompl
-  have : Countable (stabilizer G y) := countable_of_Lindelof_of_discrete
+    (trim_measurableSet_eq (μ := ρ) hb (measurableSet_orbit G y hc).compl).trans hcompl
   have := TauCeti.polishSpace_of_weaklyLocallyCompactSpace G
   obtain ⟨σ, hσ, hs⟩ := TauCeti.exists_measurable_orbit_section G y hc
   let a : OrbitLift G y ν := OrbitLift.ofSection hc hσ hs hν
@@ -148,16 +157,8 @@ theorem isLattice_stabilizer_of_orbit [SecondCountableTopology G]
     constructor
     intro g S hS
     have hm := a.aemeasurable_const_smul hc.measurable (measurable_const_mul g)
-    have he : ν.map (fun x ↦ g • x) = ν := by
-      refine (hm.map_map_of_aemeasurable (μ := ρ) hi.aemeasurable).trans ?_
-      exact @Measure.map_eq_map_of_ae_eq_comp X X mX (borel X) ρ (g • ·) id _
-        (hpre g) hi (hm.comp_aemeasurable (μ := ρ) hi.aemeasurable) .rfl
-    exact Measure.measure_preimage_of_map_eq_self he hm hS.nullMeasurableSet
-  have := a.isHaarMeasure_measure hc
-  apply Subgroup.IsLattice.of_isHaarMeasure (μ := a.measure)
-  refine ⟨inferInstance, a.isMulRightInvariant_measure, inferInstance, a.transversal,
-    a.isFundamentalDomain_transversal hc.measurable _, ?_⟩
-  rw [a.measure_transversal hc.measurable]
-  exact measure_lt_top ν _
+    rw [trim_nullMeasurableSet_eq hb (hm.nullMeasurable hS), measure_preimage_smul ρ,
+      trim_measurableSet_eq hb hS]
+  exact a.isLattice_stabilizer hc m
 
 end MulAction

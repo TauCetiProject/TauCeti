@@ -18,8 +18,8 @@ The constructor `OrbitLift.ofSection` uses a measurable section of the orbit map
 A continuous orbit map from a sigma compact group has measurable range in a
 Hausdorff space with measurable open sets.
 
-If the orbit map at the chosen point is continuous and its stabilizer is discrete,
-a measure finite on compact sets lifts to a locally finite measure.
+Let `G` be locally compact. If the orbit map at the chosen point is continuous and its
+stabilizer is discrete, a measure finite on compact sets lifts to a locally finite measure.
 This permits the use of continuous test functions to prove invariance under the full group.
 -/
 
@@ -76,8 +76,8 @@ theorem OrbitLift.ofSection_repr_of_mem {x : X} (hx : x ∈ orbit G y) :
 end
 
 omit [Countable (stabilizer G y)] [T2Space G] [T2Space X] [OpensMeasurableSpace X] in
-/-- If the orbit map at `y` is continuous and the stabilizer is discrete,
-the lift of a measure finite on compact sets is locally finite. -/
+/-- Let `G` be locally compact. If the orbit map at `y` is continuous and the stabilizer
+of `y` is discrete, the lift of a measure finite on compact sets is locally finite. -/
 theorem OrbitLift.isLocallyFiniteMeasure_measure [IsFiniteMeasureOnCompacts μ]
     (hc : Continuous (fun g : G ↦ g • y)) :
     IsLocallyFiniteMeasure a.measure := by

@@ -127,17 +127,34 @@ theorem neZero_measure [NeZero μ] : NeZero a.measure := by
 
 variable [MeasurableConstSMul (stabilizer G y).op G]
 
+omit [MeasurableSpace X] in
+private theorem measurable_mul_right_stabilizer (s : stabilizer G y) :
+    Measurable (· * s.val : G → G) := by
+  simpa only [Subgroup.smul_def, Subgroup.equivOp_apply_coe, MulOpposite.smul_eq_mul_unop,
+    MulOpposite.unop_op] using measurable_const_smul (α := G) ((stabilizer G y).equivOp s)
+
+/-- If right translations by elements of the stabilizer are measurable, each such
+translation of the extended section is measurable. -/
+theorem measurable_repr_mul (s : stabilizer G y) :
+    Measurable (fun x ↦ a.repr x * s.val) :=
+  (measurable_mul_right_stabilizer s).comp a.measurable_repr
+
+/-- For measurable right translations by the stabilizer, the lifted mass of a measurable
+set is the sum of the masses of its preimages under the translates of the section. -/
+theorem measure_apply {V : Set G} (hV : MeasurableSet V) :
+    a.measure V = ∑' s : stabilizer G y, μ ((fun x ↦ a.repr x * s.val) ⁻¹' V) := by
+  rw [a.measure_def, Measure.sum_apply _ hV]
+  exact tsum_congr fun s ↦ Measure.map_apply (a.measurable_repr_mul s) hV
+
 /-- Measurable right translations by stabilizer elements preserve the lift. -/
 theorem map_mul_right_eq_self (s : stabilizer G y) :
     a.measure.map (· * s.val) = a.measure := by
-  have hm : Measurable (· * s.val) := measurable_const_smul ((stabilizer G y).equivOp s)
+  have hm := measurable_mul_right_stabilizer s
   rw [measure, Measure.map_sum hm.aemeasurable]
   refine Eq.trans ?_ (Measure.sum_comp_equiv (Equiv.mulRight s) _)
   congr 1
   funext k
-  have hk : Measurable (fun x ↦ a.repr x * k.val) :=
-    a.measurable_repr.const_smul ((stabilizer G y).equivOp k)
-  rw [Measure.map_map hm hk]
+  rw [Measure.map_map hm (a.measurable_repr_mul k)]
   simp [Function.comp_def, mul_assoc]
 
 /-- On a measurable set where the orbit map is injective, the lift is bounded
@@ -145,16 +162,13 @@ by the measure of the image. The image need not be measurable. -/
 theorem measure_le_of_injOn {V : Set G} (hV : MeasurableSet V)
     (hi : InjOn (fun g : G ↦ g • y) V) : a.measure V ≤ μ ((fun g : G ↦ g • y) '' V) := by
   let B (s : stabilizer G y) := (fun x ↦ a.repr x * s.val) ⁻¹' V
-  have hr (s : stabilizer G y) : Measurable (fun x ↦ a.repr x * s.val) :=
-    a.measurable_repr.const_smul ((stabilizer G y).equivOp s)
-  have hm (s : stabilizer G y) : MeasurableSet (B s) := hr s hV
+  have hm (s : stabilizer G y) : MeasurableSet (B s) := a.measurable_repr_mul s hV
   have hd : Pairwise (Function.onFun Disjoint B) := by
     intro s t hst
     refine disjoint_left.mpr fun x hs ht ↦ hst (Subtype.ext (mul_left_cancel (a := a.repr x) ?_))
     apply hi hs ht
     simp only [mul_smul, mem_stabilizer_iff.mp s.property, mem_stabilizer_iff.mp t.property]
-  rw [a.measure_def, Measure.sum_apply _ hV]
-  simp_rw [Measure.map_apply (hr _) hV]
+  rw [a.measure_apply hV]
   refine (tsum_meas_le_meas_iUnion_of_disjoint μ hm hd).trans ?_
   apply measure_mono_ae
   filter_upwards [a.ae_mem_orbit] with x hx h
@@ -168,20 +182,17 @@ variable [Countable (stabilizer G y)]
 of a nonnegative measurable function measurable. -/
 theorem measurable_periodize {f : G → ℝ≥0∞} (hf : Measurable f) :
     Measurable (a.periodize f) :=
-  Measurable.tsum fun s : stabilizer G y ↦
-    hf.comp (a.measurable_repr.const_smul ((stabilizer G y).equivOp s))
+  Measurable.tsum fun s : stabilizer G y ↦ hf.comp (a.measurable_repr_mul s)
 
 /-- For a countable stabilizer with measurable right translations, integration
 against the lift is integration of the sum over each fiber. -/
 theorem lintegral_measure {f : G → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ g, f g ∂a.measure = ∫⁻ x, a.periodize f x ∂μ := by
-  have hm (s : stabilizer G y) : Measurable (fun x ↦ a.repr x * s.val) :=
-    a.measurable_repr.const_smul ((stabilizer G y).equivOp s)
   rw [measure, lintegral_sum_measure]
   simp_rw [periodize_def]
   rw [lintegral_tsum (f := fun (s : stabilizer G y) x ↦ f (a.repr x * s.val))
-    (fun s ↦ (hf.comp (hm s)).aemeasurable)]
-  exact tsum_congr fun s ↦ lintegral_map hf (hm s)
+    (fun s ↦ (hf.comp (a.measurable_repr_mul s)).aemeasurable)]
+  exact tsum_congr fun s ↦ lintegral_map hf (a.measurable_repr_mul s)
 
 /-- If translation by `g` preserves the measure of measurable preimages on `X`, then
 left translation by `g` preserves the lift. This requires a countable stabilizer,
@@ -213,10 +224,7 @@ theorem measure_eq_of_injOn {V : Set G} {W : Set X} (hV : MeasurableSet V)
     filter_upwards [a.ae_mem_orbit] with x hx
     exact (he x hx).mpr
   let B (s : stabilizer G y) := (fun x ↦ a.repr x * s.val) ⁻¹' V
-  have hr (s : stabilizer G y) : Measurable (fun x ↦ a.repr x * s.val) :=
-    a.measurable_repr.const_smul ((stabilizer G y).equivOp s)
-  rw [a.measure_def, Measure.sum_apply _ hV]
-  simp_rw [Measure.map_apply (hr _) hV]
+  rw [a.measure_apply hV]
   refine le_trans (measure_mono_ae ?_) (measure_iUnion_le B)
   filter_upwards [a.ae_mem_orbit] with x hx hw
   obtain ⟨g, hg, heq⟩ := (he x hx).mp hw
@@ -259,8 +267,10 @@ theorem measure_transversal
   exact a.mem_transversal.mpr (congrArg a.repr (a.repr_smul x hx))
 
 /-- Suppose the stabilizer is countable and its right translations are measurable.
-If the diagonal of `G`, the orbit map at `y` and left multiplication by `g` are measurable,
-the lift computes the mass of a preimage under the action of `g` on `X`. -/
+Assume that the diagonal of `G`, the orbit map at `y` and left multiplication by `g` are
+measurable. For a measurable set `W`, take the part of the transversal over `W`.
+Its preimage under left multiplication by `g` has the same lifted mass as the mass under
+`μ` of the preimage of `W` under the action of `g`. -/
 theorem measure_preimage_transversal {g : G} (hy : Measurable (fun k : G ↦ k • y))
     (hm : Measurable (g * ·)) {W : Set X} (hW : MeasurableSet W) :
     a.measure ((g * ·) ⁻¹' (a.transversal ∩ (fun k : G ↦ k • y) ⁻¹' W)) =
