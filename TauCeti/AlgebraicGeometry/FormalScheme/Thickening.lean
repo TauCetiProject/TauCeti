@@ -263,6 +263,37 @@ theorem toQuotient_thickeningSheafTransition (hmn : m ≤ n) :
     (𝒥 ^ (n + 1)).toQuotient ≫ thickeningSheafTransition 𝒥 hmn = (𝒥 ^ (m + 1)).toQuotient :=
   _root_.SheafOfModules.Submodule.toQuotient_quotientFactor (N := 𝒥 ^ (n + 1)) _
 
+/-- On presheafed spaces the inclusion is the identity on the space with the quotient
+projection on the structure sheaf. -/
+theorem thickeningι_toHom (n : ℕ) :
+    (thickeningι h n).hom.toHom = ⟨𝟙 X.carrier, (𝒥 ^ (n + 1)).toQuotient.hom⟩ := by
+  rw [thickeningι, IdealSheafData.IsIdealOfDefinition.quotientι_hom]
+  rfl
+
+/-- On the common space of the thickenings the transition acts by the canonical
+factor map between quotient sheaves. -/
+theorem thickeningTransition_toHom {m n : ℕ} (hmn : m ≤ n) :
+    (ofScheme.map (thickeningTransition h hmn)).hom.toHom =
+      ⟨𝟙 X.carrier, (thickeningSheafTransition 𝒥 hmn).hom⟩ := by
+  let t : (thickening h m).toPresheafedSpace ⟶ (thickening h n).toPresheafedSpace :=
+    ⟨𝟙 X.carrier, (thickeningSheafTransition 𝒥 hmn).hom⟩
+  have ht : t ≫ (thickeningι h n).hom.toHom = (thickeningι h m).hom.toHom := by
+    rw [thickeningι_toHom, thickeningι_toHom]
+    -- Pushforward along the identity leaves the quotient factor map unchanged.
+    exact congrArg (fun c ↦ PresheafedSpace.Hom.mk (X := (thickening h m).toPresheafedSpace)
+      (Y := X.toPresheafedSpace) (𝟙 X.carrier) c)
+      (congrArg (fun f ↦ f.hom) (toQuotient_thickeningSheafTransition (𝒥 := 𝒥) hmn))
+  let g : ofScheme.obj (thickening h m) ⟶ ofScheme.obj (thickening h n) :=
+    InducedCategory.homMk ⟨t, fun x ↦
+      LocallyRingedSpace.isLocalHom_stalkMap_of_comp_eq_of_surjective t
+        (thickeningι h n).hom (thickeningι h m).hom ht x
+        ((h.pow (Nat.succ_pos n)).quotientι_stalkMap_surjective _)⟩
+  have hg : ofScheme.map (thickeningTransition h hmn) = g := by
+    apply (cancel_mono (thickeningι h n)).mp
+    rw [thickeningTransition_thickeningι]
+    exact InducedCategory.hom_ext (LocallyRingedSpace.Hom.ext' ht.symm)
+  exact congrArg (fun f ↦ f.hom.toHom) hg
+
 /-- The reduction from a thickening to itself is the identity. -/
 @[simp]
 theorem thickeningSheafTransition_refl (n : ℕ) :
