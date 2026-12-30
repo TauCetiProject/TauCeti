@@ -229,14 +229,14 @@ end IsTotallyRealFlatChart
 
 section Existence
 
-variable [FiniteDimensional ℝ V] [CompleteSpace W] {γ : V → W} {U : Set V} {Ω : Set W} {x₁ : V}
+variable [FiniteDimensional ℝ V] {γ : V → W} {U : Set V} {Ω : Set W} {x₁ : V}
 
 /-- **Flat charts of a parametrized totally real submanifold.** Let `γ` be a `C^(ℓ+2)` map from an
-open subset `U` of a finite-dimensional real inner product space `V` into a real Banach space `W`,
+open subset `U` of a finite-dimensional real inner product space `V` into a real normed space `W`,
 inducing the topology of `U`, and `J` a `C^(ℓ+1)` field of endomorphisms with `J² = -1` on an open
 set `Ω` containing `γ (U)`. If at `x₁ ∈ U` the tangent map `Dγ x₁` is injective, with image maximal
 totally real for `J (γ x₁)`, then `γ (U)` has a flat chart of class `C^(ℓ+1)` with target a
-neighbourhood of `γ x₁` in `Ω`. -/
+neighbourhood of `γ x₁` in `Ω`. The last hypothesis makes `W` finite-dimensional. -/
 theorem exists_isTotallyRealFlatChart_image (hU : IsOpen U) (hΩ : IsOpen Ω) (hx₁ : x₁ ∈ U)
     (hγ : ContDiffOn ℝ (ℓ + 2) γ U) (hJ : ContDiffOn ℝ (ℓ + 1) J Ω) (hγΩ : MapsTo γ U Ω)
     (hsq : ∀ y ∈ Ω, ∀ w, J y (J y w) = -w) (hinj : Function.Injective (fderiv ℝ γ x₁))
@@ -244,6 +244,10 @@ theorem exists_isTotallyRealFlatChart_image (hU : IsOpen U) (hΩ : IsOpen Ω) (h
     (hind : Topology.IsInducing fun x : U ↦ γ x) :
     ∃ e : OpenPartialHomeomorph (WithLp 2 (V × V)) W,
       γ x₁ ∈ e.target ∧ e.target ⊆ Ω ∧ IsTotallyRealFlatChart ℓ J (γ '' U) e := by
+  -- `W` is the sum of the image of `Dγ x₁` and its image under `J`, so it is finite-dimensional.
+  have : FiniteDimensional ℝ W := ⟨htr.sup_eq_top ▸
+    (Module.Finite.iff_fg.1 inferInstance).sup (Module.Finite.iff_fg.1 inferInstance)⟩
+  have : CompleteSpace W := FiniteDimensional.completeSpace ℝ W
   have hγ' : ContDiffOn ℝ ((ℓ : WithTop ℕ∞) + 1 + 1) γ U := by
     rwa [add_assoc, one_add_one_eq_two]
   obtain ⟨e, hecoe, hx₁e, hesrc, hetgt, hecd, hescd, heimg⟩ :=
@@ -290,7 +294,7 @@ variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [ChartedSpace H N] [IsManifold I ∞ N] {f : N → W}
 
 /-- **Flat charts of an embedded totally real submanifold.** Let `f` be a smooth embedding of a
-manifold without boundary into a real Banach space `W`, and `J` a `C^(ℓ+1)`
+manifold without boundary into a real normed space `W`, and `J` a `C^(ℓ+1)`
 field of endomorphisms with `J² = -1` on an open neighbourhood `Ω` of `f x`. If the tangent space
 of the submanifold at `f x` is maximal totally real for `J (f x)`, then the image of `f` has a flat
 chart of class `C^(ℓ+1)` with target a neighbourhood of `f x` in `Ω`. -/

@@ -18,7 +18,7 @@ import TauCeti.Geometry.Symplectic.CompatibleMetric
 # Removal of a boundary puncture at a curved totally real boundary, in one chart
 
 Let `L = γ (U)` be the image of a `C^(ℓ+2)` map `γ`, from an open subset `U` of a
-finite-dimensional real inner product space `V` into a real Banach space `W`, which induces the
+finite-dimensional real inner product space `V` into a real normed space `W`, which induces the
 topology of `U`, and let `J` be a `C^(ℓ+1)` field of endomorphisms of `W` with `J² = -1` on an
 open set `Ω` containing `L`, with `2 ≤ ℓ`. Suppose that at `x₁ ∈ U` the tangent map `Dγ x₁` is
 injective with image maximal totally real for `J (γ x₁)`, so that `L` is a totally real
@@ -207,17 +207,18 @@ namespace IsTotallyRealFlatChart
 
 /-- **Removal of a finite-energy boundary puncture near a point with a flat chart.** Let `e` be a
 flat chart of class `C^(ℓ+1)`, `2 ≤ ℓ`, for `J` and a subset `L` of a real normed space `W`, with
-`J` of class `C^ℓ` and `J² = -1` on the target of `e`, and let `p ∈ L` be a point of the target.
+`J` of class `C^ℓ` and `J² = -1` on the target of `e`, and let `p` be a point of the target.
 There is a neighbourhood `N` of `p` with the following property. Let `x₀` be real and `u` a `C³`
 solution of `∂ₜu = J(u) ∂ₛu` on the punctured closed half-disc `{0 ≤ im z} ∩ B_R(x₀) \ {x₀}`, with
 derivatives within the closed upper half-plane, mapping the real axis into `L` and the punctured
 half-disc into `N`, with finite energy `∫ ‖∂ₛu‖²`. Then `u` has a limit `q ∈ L` at the puncture, and
 the filling `Function.update u x₀ q` is `C^ℓ` on the half-disc `{0 ≤ im z} ∩ B_R(x₀)`, up to the
-real axis and at the puncture, and solves the Cauchy–Riemann equation at each of its points. -/
+real axis and at the puncture, and solves the Cauchy–Riemann equation at each of its points. If
+`p ∉ L`, then `N` can be chosen so that no such `u` exists. -/
 theorem exists_mem_nhds_forall_exists_contDiffOn_update_inter_of_finite_energy
     {e : OpenPartialHomeomorph (WithLp 2 (V × V)) W} (he : IsTotallyRealFlatChart ℓ J L e)
     (hℓ : 2 ≤ ℓ) (hJ : ContDiffOn ℝ ℓ J e.target) (hsq : ∀ y ∈ e.target, ∀ w, J y (J y w) = -w)
-    {p : W} (hp : p ∈ e.target) (hpL : p ∈ L) :
+    {p : W} (hp : p ∈ e.target) :
     ∃ N ∈ 𝓝 p, ∀ {u : ℂ → W} {x₀ : ℂ} {R : ℝ}, 0 < R → x₀.im = 0 →
       ContDiffOn ℝ 3 u ({z | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀})) →
       (∀ z ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀}),
@@ -232,6 +233,18 @@ theorem exists_mem_nhds_forall_exists_contDiffOn_update_inter_of_finite_energy
           fderivWithin ℝ (Function.update u x₀ q) {z | 0 ≤ z.im} z I =
             J (Function.update u x₀ q z)
               (fderivWithin ℝ (Function.update u x₀ q) {z | 0 ≤ z.im} z 1) := by
+  -- Away from `L` there is a neighbourhood which no solution as above maps into, because the
+  -- punctured half-disc contains real points.
+  by_cases hpL : p ∈ L
+  swap
+  · refine ⟨e.target ∩ e.symm ⁻¹' {a | a.snd ≠ 0},
+      (e.isOpen_inter_preimage_symm (isOpen_ne_fun (by fun_prop) continuous_const)).mem_nhds
+        ⟨hp, mt (he.mem_iff hp).2 hpL⟩, fun {u x₀ R} hR hx₀ _ _ huL huN _ ↦ ?_⟩
+    have hz : x₀ + (R / 2 : ℝ) ∈ ball x₀ R \ {x₀} := by
+      simp [abs_of_pos hR, hR, hR.ne']
+    have him : (x₀ + (R / 2 : ℝ)).im = 0 := by simp [hx₀]
+    have hN := huN ⟨him.ge, hz⟩
+    exact absurd ((he.mem_iff hN.1).1 (huL _ hz him)) hN.2
   set p₁ : WithLp 2 (V × V) := e.symm p
   have hp₁ : p₁ ∈ e.source := e.map_target hp
   -- A closed ball `K` about `p₁` on which the standard form tames the pulled-back structure.
@@ -249,7 +262,7 @@ theorem exists_mem_nhds_forall_exists_contDiffOn_update_inter_of_finite_energy
 
 /-- **A finite-energy solution converging to a point with a flat chart extends.** Let `e` be a flat
 chart of class `C^(ℓ+1)`, `2 ≤ ℓ`, for `J` and `L`, with `J` of class `C^ℓ` and `J² = -1` on its
-target, and let `p ∈ L` be a point of the target. Let `u` be a finite-energy `C³` solution of
+target, and let `p` be a point of the target. Let `u` be a finite-energy `C³` solution of
 `∂ₜu = J(u) ∂ₛu` on the punctured closed half-disc `{0 ≤ im z} ∩ B_R(x₀) \ {x₀}`, `x₀` real, mapping
 the real axis into `L`. If `u` tends to `p` at the puncture, then on some smaller half-disc
 `{0 ≤ im z} ∩ B_r(x₀)` the filling `Function.update u x₀ p` is `C^ℓ`, up to the real axis and at the
@@ -257,7 +270,7 @@ puncture, and solves the Cauchy–Riemann equation at each of its points. -/
 theorem exists_pos_contDiffOn_update_inter_of_tendsto_of_finite_energy
     {e : OpenPartialHomeomorph (WithLp 2 (V × V)) W} (he : IsTotallyRealFlatChart ℓ J L e)
     (hℓ : 2 ≤ ℓ) (hJ : ContDiffOn ℝ ℓ J e.target) (hsq : ∀ y ∈ e.target, ∀ w, J y (J y w) = -w)
-    {p : W} (hp : p ∈ e.target) (hpL : p ∈ L) {u : ℂ → W} {x₀ : ℂ} {R : ℝ} (hR : 0 < R)
+    {p : W} (hp : p ∈ e.target) {u : ℂ → W} {x₀ : ℂ} {R : ℝ} (hR : 0 < R)
     (hx₀ : x₀.im = 0) (hu : ContDiffOn ℝ 3 u ({z | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀})))
     (hCR : ∀ z ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀}),
       fderivWithin ℝ u {z | 0 ≤ z.im} z I = J (u z) (fderivWithin ℝ u {z | 0 ≤ z.im} z 1))
@@ -272,7 +285,7 @@ theorem exists_pos_contDiffOn_update_inter_of_tendsto_of_finite_energy
           J (Function.update u x₀ p z)
             (fderivWithin ℝ (Function.update u x₀ p) {z | 0 ≤ z.im} z 1) := by
   obtain ⟨N, hN, hrem⟩ :=
-    he.exists_mem_nhds_forall_exists_contDiffOn_update_inter_of_finite_energy hℓ hJ hsq hp hpL
+    he.exists_mem_nhds_forall_exists_contDiffOn_update_inter_of_finite_energy hℓ hJ hsq hp
   -- Near the puncture the punctured half-disc maps into `N`.
   obtain ⟨ε, hε, hεN⟩ := Metric.mem_nhdsWithin_iff.1 (hlim hN)
   have hr : 0 < min ε R := lt_min hε hR
@@ -293,7 +306,7 @@ end IsTotallyRealFlatChart
 
 /-- **Removal of a finite-energy boundary puncture at a curved totally real boundary.** Let `γ`
 be a `C^(ℓ+2)` map from an open subset `U` of a finite-dimensional real inner product space into a
-real Banach space `W`, inducing the topology of `U`, and `J` a `C^(ℓ+1)` field
+real normed space `W`, inducing the topology of `U`, and `J` a `C^(ℓ+1)` field
 of endomorphisms of `W` with `J² = -1` on an open set `Ω ⊇ γ (U)`, with `2 ≤ ℓ`. If at `x₁ ∈ U`
 the tangent map `Dγ x₁` is injective with image maximal totally real for `J (γ x₁)`, there is a
 neighbourhood `N` of `γ x₁` with the following property. Let `x₀` be real and `u` a `C³`
@@ -304,10 +317,9 @@ the puncture, and the filling `Function.update u x₀ q` is `C^ℓ` on the half-
 `{0 ≤ im z} ∩ B_R(x₀)`, up to the real axis and at the puncture, and solves the Cauchy–Riemann
 equation at each of its points. -/
 theorem exists_mem_nhds_forall_exists_contDiffOn_update_inter_of_finite_energy
-    [CompleteSpace W] (hℓ : 2 ≤ ℓ)
-    (hU : IsOpen U) (hΩ : IsOpen Ω) (hx₁ : x₁ ∈ U) (hγ : ContDiffOn ℝ (ℓ + 2) γ U)
-    (hJ : ContDiffOn ℝ (ℓ + 1) J Ω) (hγΩ : MapsTo γ U Ω) (hsq : ∀ y ∈ Ω, ∀ w, J y (J y w) = -w)
-    (hinj : Function.Injective (fderiv ℝ γ x₁))
+    (hℓ : 2 ≤ ℓ) (hU : IsOpen U) (hΩ : IsOpen Ω) (hx₁ : x₁ ∈ U)
+    (hγ : ContDiffOn ℝ (ℓ + 2) γ U) (hJ : ContDiffOn ℝ (ℓ + 1) J Ω) (hγΩ : MapsTo γ U Ω)
+    (hsq : ∀ y ∈ Ω, ∀ w, J y (J y w) = -w) (hinj : Function.Injective (fderiv ℝ γ x₁))
     (htr : IsMaximalTotallyReal (J (γ x₁)).toLinearMap (fderiv ℝ γ x₁).range)
     (hind : Topology.IsInducing fun x : U ↦ γ x) :
     ∃ N ∈ 𝓝 (γ x₁), ∀ {u : ℂ → W} {x₀ : ℂ} {R : ℝ}, 0 < R → x₀.im = 0 →
@@ -327,7 +339,7 @@ theorem exists_mem_nhds_forall_exists_contDiffOn_update_inter_of_finite_energy
   obtain ⟨e, hγt, hetgt, he⟩ :=
     exists_isTotallyRealFlatChart_image hU hΩ hx₁ hγ hJ hγΩ hsq hinj htr hind
   exact he.exists_mem_nhds_forall_exists_contDiffOn_update_inter_of_finite_energy hℓ
-    ((hJ.of_le le_self_add).mono hetgt) (fun y hy ↦ hsq y (hetgt hy)) hγt (mem_image_of_mem γ hx₁)
+    ((hJ.of_le le_self_add).mono hetgt) (fun y hy ↦ hsq y (hetgt hy)) hγt
 
 /-- **A finite-energy solution converging to a point of a totally real boundary extends.** Under
 the hypotheses of `TauCeti.exists_mem_nhds_forall_exists_contDiffOn_update_inter_of_finite_energy`
@@ -337,10 +349,9 @@ If `u` tends to `γ x₁` at the puncture, then on some smaller half-disc `{0 �
 filling `Function.update u x₀ (γ x₁)` is `C^ℓ`, up to the real axis and at the puncture, and
 solves the Cauchy–Riemann equation at each of its points. -/
 theorem exists_pos_contDiffOn_update_inter_of_tendsto_of_finite_energy
-    [CompleteSpace W] (hℓ : 2 ≤ ℓ)
-    (hU : IsOpen U) (hΩ : IsOpen Ω) (hx₁ : x₁ ∈ U) (hγ : ContDiffOn ℝ (ℓ + 2) γ U)
-    (hJ : ContDiffOn ℝ (ℓ + 1) J Ω) (hγΩ : MapsTo γ U Ω) (hsq : ∀ y ∈ Ω, ∀ w, J y (J y w) = -w)
-    (hinj : Function.Injective (fderiv ℝ γ x₁))
+    (hℓ : 2 ≤ ℓ) (hU : IsOpen U) (hΩ : IsOpen Ω) (hx₁ : x₁ ∈ U)
+    (hγ : ContDiffOn ℝ (ℓ + 2) γ U) (hJ : ContDiffOn ℝ (ℓ + 1) J Ω) (hγΩ : MapsTo γ U Ω)
+    (hsq : ∀ y ∈ Ω, ∀ w, J y (J y w) = -w) (hinj : Function.Injective (fderiv ℝ γ x₁))
     (htr : IsMaximalTotallyReal (J (γ x₁)).toLinearMap (fderiv ℝ γ x₁).range)
     (hind : Topology.IsInducing fun x : U ↦ γ x) {u : ℂ → W} {x₀ : ℂ} {R : ℝ} (hR : 0 < R)
     (hx₀ : x₀.im = 0) (hu : ContDiffOn ℝ 3 u ({z | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀})))
@@ -359,7 +370,7 @@ theorem exists_pos_contDiffOn_update_inter_of_tendsto_of_finite_energy
   obtain ⟨e, hγt, hetgt, he⟩ :=
     exists_isTotallyRealFlatChart_image hU hΩ hx₁ hγ hJ hγΩ hsq hinj htr hind
   exact he.exists_pos_contDiffOn_update_inter_of_tendsto_of_finite_energy hℓ
-    ((hJ.of_le le_self_add).mono hetgt) (fun y hy ↦ hsq y (hetgt hy)) hγt (mem_image_of_mem γ hx₁)
-    hR hx₀ hu hCR huL henergy hlim
+    ((hJ.of_le le_self_add).mono hetgt) (fun y hy ↦ hsq y (hetgt hy)) hγt hR hx₀ hu hCR huL
+    henergy hlim
 
 end TauCeti

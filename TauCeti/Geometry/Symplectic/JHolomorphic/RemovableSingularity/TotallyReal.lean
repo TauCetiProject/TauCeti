@@ -290,8 +290,7 @@ theorem exists_contDiffOn_update_inter_of_finite_energy_of_flatChart {ℓ : ℕ�
     (show y ∈ e.target ∧ y ∈ Ω by simpa using hy).2
   exact ⟨q, hq, hlim, (he.restrTarget hΩ rfl
     ).exists_pos_contDiffOn_update_inter_of_tendsto_of_finite_energy hℓ (hJ.mono hΩe)
-      (fun y hy ↦ hsq y (hΩe hy)) (by simpa using ⟨hqe, hKΩ hq.2⟩) hq.1 hR hx₀ hu hCR huL henergy
-      hlim⟩
+      (fun y hy ↦ hsq y (hΩe hy)) (by simpa using ⟨hqe, hKΩ hq.2⟩) hR hx₀ hu hCR huL henergy hlim⟩
 
 /-- **Removal of the singularity at the end of a half-plane, on a set with flat charts.** Let `J`,
 `K` and `L` be as in `TauCeti.exists_contDiffOn_update_inter_of_finite_energy_of_flatChart`, and let
@@ -346,6 +345,7 @@ variable {E H N W : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [ChartedSpace H N] [IsManifold I' ∞ N] [NormedAddCommGroup W] [NormedSpace ℝ W]
   [FiniteDimensional ℝ W] {f : N → W} {J : W → W →L[ℝ] W} {K Ω : Set W} {u : ℂ → W} {ℓ : ℕ∞}
 
+omit [FiniteDimensional ℝ W] in
 /-- The image of a smooth embedding has a flat chart at each of its points in `K` where its tangent
 space is maximal totally real. -/
 private theorem forall_exists_isTotallyRealFlatChart_range
