@@ -49,6 +49,8 @@ planes spanned by `w` and `w'` for `a < b`, on which it acts by the symmetric ma
 ## Main results
 
 * `TauCeti.l2SignedCheckedR_apply`: the coefficient of a word in the image of a vector.
+* `TauCeti.sub_l2SignedCheckedR` and `TauCeti.neg_inv_sq_smul_l2SignedCheckedR`: complementing
+  or rescaling the operator exchanges the signs of the letters.
 * `TauCeti.l2SignedCheckedR_toLp`: the operator extends the algebraic signed checked R-matrix.
 * `TauCeti.l2SignedCheckedR_single_one`, `TauCeti.inner_single_l2SignedCheckedR_single`: its value
   on a basis word and its matrix coefficients in the basis of words.
@@ -119,6 +121,29 @@ theorem l2SignedCheckedR_toLp (s : 𝕜) (j k : Fin n) (f : (Fin n → ι) →�
     l2SignedCheckedR pos s j k (toLp 2 f) = toLp 2 (signedCheckedR pos s j k f) := by
   ext u
   simp only [l2SignedCheckedR_apply, coeFn_toLp, signedCheckedR_apply]
+
+/-- Complementing the generator reverses the order, exchanges the signs of the letters
+and negates the scale. -/
+theorem sub_l2SignedCheckedR (s : 𝕜) (j k : Fin n) :
+    (s ^ 2 - 1) • (1 : ℓ²(Fin n → ι, 𝕜) →L[𝕜] _) - l2SignedCheckedR pos s j k =
+      @l2SignedCheckedR 𝕜 _ ι (OrderDual.instLinearOrder ι)
+        (fun a ↦ ¬ pos a) _ n (-s) j k := by
+  refine lp.ext_continuousLinearMap_toLp (by simp) fun f ↦ ?_
+  have h := congr($(sub_signedCheckedR pos s j k) f)
+  simp only [LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self] at h
+  simpa only [_root_.sub_apply, _root_.smul_apply, one_apply_eq_self, l2SignedCheckedR_toLp,
+    @l2SignedCheckedR_toLp 𝕜 _ ι (OrderDual.instLinearOrder ι), map_sub, toLp_smul] using
+    congrArg (toLp 2) h
+
+/-- Scaling by the negative reciprocal of the quadratic parameter exchanges the signs
+of the letters and replaces the scale by its negative reciprocal. -/
+theorem neg_inv_sq_smul_l2SignedCheckedR (s : 𝕜) (j k : Fin n) (hs : s ≠ 0) :
+    (-(s ^ 2)⁻¹) • l2SignedCheckedR pos s j k =
+      l2SignedCheckedR (fun a ↦ ¬ pos a) (-s⁻¹) j k := by
+  refine lp.ext_continuousLinearMap_toLp (by simp) fun f ↦ ?_
+  have h := congr($(neg_inv_sq_smul_signedCheckedR pos (Units.mk0 s hs) j k) f)
+  simp only [LinearMap.smul_apply, Units.val_inv_eq_inv_val, Units.val_mk0, inv_pow] at h
+  simp only [_root_.smul_apply, l2SignedCheckedR_toLp, ← h, toLp_smul]
 
 /-- The value of the signed checked R-matrix on `ℓ²` on a basis word, as for the algebraic
 operator (`TauCeti.signedCheckedR_single_one`). -/

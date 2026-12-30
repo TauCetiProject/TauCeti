@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Algebra.Lie.SkewAdjoint
 public import TauCeti.LinearAlgebra.BilinearForm.Restrict
+public import TauCeti.LinearAlgebra.BilinearMap.Gram.Determinant
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
+import Mathlib.LinearAlgebra.Matrix.Permutation
+import TauCeti.GroupTheory.Perm.ProdCongr
 
 /-!
 # The trace form of `gl n R` and the anticommutation relations it induces
@@ -54,6 +57,8 @@ algebra with a CAR algebra; none of that is supplied.
 * `TauCeti.traceBilinForm_lieInvariant`: the trace form is invariant, by cyclicity of the trace.
 * `TauCeti.traceBilinForm_nondegenerate`: it is nondegenerate over any commutative semiring, a
   matrix being determined by the traces of its products.
+* `TauCeti.gramDet_traceBilinForm_single`: the Gram determinant of the trace form on the matrix
+  units is `(-1) ^ (Fintype.card n).choose 2`.
 * `TauCeti.traceBilinForm_restrict_span_range_nondegenerate_iff`: its restriction to the span of
   a family `v` of matrices is nondegenerate exactly when no nonzero `M` in that span has
   `trace (M * v i) = 0` for every `i`.
@@ -178,6 +183,20 @@ theorem traceBilinForm_lieInvariant :
   simp only [traceBilinForm_apply, LieRing.of_associative_ring_bracket, sub_mul, mul_sub,
     Matrix.trace_sub, neg_sub, Matrix.mul_assoc]
   rw [Matrix.trace_mul_comm X (Y * Z), Matrix.mul_assoc]
+
+/-- **The Gram determinant of the trace form on the matrix units is `(-1) ^ (card n).choose 2`**:
+its Gram matrix on the matrix units `Eᵢⱼ` is the permutation matrix of `(i, j) ↦ (j, i)`. In
+particular it is a unit, and it is `-1` for the matrix units of `M₂(R)`. -/
+theorem gramDet_traceBilinForm_single :
+    (traceBilinForm R n).gramDet (fun p : n × n ↦ Matrix.single p.1 p.2 1) =
+      (-1) ^ (Fintype.card n).choose 2 := by
+  have h : (Matrix.of fun p q : n × n ↦
+      traceBilinForm R n (Matrix.single p.1 p.2 1) (Matrix.single q.1 q.2 1)) =
+        Equiv.Perm.permMatrix R (Equiv.prodComm n n) := by
+    ext ⟨i, j⟩ ⟨k, l⟩
+    simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, eq_comm (a := l)]
+  rw [LinearMap.BilinForm.gramDet_def, h, Matrix.det_permutation, Equiv.Perm.sign_prodComm]
+  simp
 
 end BilinForm
 

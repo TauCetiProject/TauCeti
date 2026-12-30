@@ -7,8 +7,10 @@ module
 
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+public import Mathlib.RingTheory.Spectrum.Prime.Defs
 
 import Mathlib.RingTheory.Localization.Ideal
+import Mathlib.RingTheory.Spectrum.Maximal.Localization
 
 /-!
 # Localizations at prime ideals
@@ -29,6 +31,9 @@ algebra structure between the same localizations.
 * `Ideal.map_algebraMap_atPrime_eq_map_maximalIdeal`: extension of
   a prime ideal to a localization over it factors through the maximal ideal at the prime.
 
+* `IsLocalization.AtPrime.map_mul_of_not_le`: in a localization at a prime not containing `J`, the
+  ideals `I J` and `I` have the same extension.
+
 ## Powers of a principal prime
 
 For a prime element `π` of a commutative ring `A` without zero divisors, the contraction to `A` of
@@ -37,6 +42,11 @@ powers of a principal prime are its ordinary powers.
 
 * `Localization.AtPrime.under_maximalIdeal_pow_eq_span_pow`: `(𝔪 ^ n) ∩ A = (π ^ n)` for the
   localization at `(π)`.
+
+## Units
+
+* `Units.ext_of_localization_atPrime`: two units are equal if their images in the localization at
+  every prime ideal are equal.
 -/
 
 public section
@@ -92,6 +102,13 @@ end Ideal
 
 namespace IsLocalization.AtPrime
 
+/-- In a localization at a prime `p` not containing `J`, the factor `J` becomes the unit ideal, so
+`I J` and `I` have the same extension. -/
+theorem map_mul_of_not_le {R : Type*} [CommSemiring R] (S : Type*) [CommSemiring S] [Algebra R S]
+    (I : Ideal R) {J p : Ideal R} [p.IsPrime] [IsLocalization.AtPrime S p] (h : ¬ J ≤ p) :
+    (I * J).map (algebraMap R S) = I.map (algebraMap R S) := by
+  rw [Ideal.map_mul, map_eq_top_of_not_le S h, Ideal.mul_top]
+
 /-- The quotient by a prime embeds into the residue field of a localization at that prime. -/
 theorem quotient_lift_residue_injective {B L : Type*}
     [CommRing B] [CommRing L] [IsLocalRing L] [Algebra B L]
@@ -104,3 +121,15 @@ theorem quotient_lift_residue_injective {B L : Type*}
       ((IsLocalRing.residue_eq_zero_iff _).mp hb)
 
 end IsLocalization.AtPrime
+
+/-- **Units are determined by localizations.** Two units of a commutative semiring `R` are equal if
+their images in the localization at every prime ideal are equal. -/
+theorem Units.ext_of_localization_atPrime {R : Type*} [CommSemiring R] {u v : Rˣ}
+    (h : ∀ p : PrimeSpectrum R,
+      Units.map
+          (algebraMap R (Localization.AtPrime p.asIdeal) : R →* Localization.AtPrime p.asIdeal) u =
+        Units.map
+          (algebraMap R (Localization.AtPrime p.asIdeal) : R →* Localization.AtPrime p.asIdeal) v) :
+    u = v :=
+  Units.ext <| PrimeSpectrum.toPiLocalization_injective R <| funext fun p ↦
+    congrArg Units.val (h p)

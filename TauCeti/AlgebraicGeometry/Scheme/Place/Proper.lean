@@ -30,9 +30,10 @@ points of a proper curve to be reindexed by function-field places.
 
 ## Main results
 
-* `CodimensionOnePoint.exists_toPlace_eq_of_lift`: a morphism from the spectrum of the valuation
-  ring of a place that restricts to the generic point sends the closed point to the centre of the
-  place;
+* `exists_lift_fromSpecFunctionField`: for every place, the generic point extends to a morphism from
+  the spectrum of its valuation ring;
+* `CodimensionOnePoint.exists_toPlace_eq_of_lift`: such a morphism sends the closed point to the
+  centre of the place;
 * `CodimensionOnePoint.toPlace_surjective`: every place of the function field of such a curve is
   attached to a codimension-one point;
 * `CodimensionOnePoint.equivPlace`: the resulting equivalence between codimension-one points and
@@ -54,10 +55,32 @@ universe u
 
 noncomputable section
 
+variable {k : Type u} [Field k] {X : Scheme.{u}} [IsIntegral X] [X.Over (Spec (.of k))]
+
+/-- **Places extend over the scheme.** If the structure morphism of an integral scheme `X` over `k`
+satisfies the existence part of the valuative criterion, for instance if `X` is proper, then for
+every place `P` of `k(X)` the generic point `Spec k(X) ⟶ X` extends to the spectrum of the valuation
+ring of `P`. -/
+theorem exists_lift_fromSpecFunctionField
+    (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k))) (P : Place k X.functionField) :
+    ∃ l : Spec (.of P.integers) ⟶ X,
+      Spec.map (CommRingCat.ofHom (algebraMap P.integers X.functionField)) ≫ l =
+        AlgebraicGeometry.Scheme.fromSpecFunctionField X := by
+  let S : ValuativeCommSq (X ↘ Spec (.of k)) :=
+    { R := P.integers
+      K := X.functionField
+      i₁ := AlgebraicGeometry.Scheme.fromSpecFunctionField X
+      i₂ := Spec.map (CommRingCat.ofHom (algebraMap k P.integers))
+      commSq := ⟨by
+        rw [AlgebraicGeometry.Scheme.fromSpecFunctionField_def,
+          X.fromSpecStalk_genericPoint_comp_over (k := k), ← Spec.map_comp]
+        congr 1⟩ }
+  obtain ⟨l, hl, -⟩ := (hex S).exists_lift.some
+  exact ⟨l, hl⟩
+
 namespace CodimensionOnePoint
 
-variable {k : Type u} [Field k] {X : Scheme.{u}} [IsIntegral X] [X.Over (Spec (.of k))]
-  [∀ x : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (x : X))]
+variable [∀ x : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (x : X))]
 
 omit [∀ x : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (x : X))] in
 /-- If the stalk at `x` maps into the valuation ring of a place, then `x` is not the generic point:
@@ -120,16 +143,7 @@ theorem toPlace_surjective (hex : ValuativeCriterion.Existence (X ↘ Spec (.of 
     (hdim : ∀ x : X, coheight x ≤ 1) :
     Function.Surjective (fun x : CodimensionOnePoint X ↦ X.toPlace (k := k) (x : X)) := by
   intro P
-  let S : ValuativeCommSq (X ↘ Spec (.of k)) :=
-    { R := P.integers
-      K := X.functionField
-      i₁ := AlgebraicGeometry.Scheme.fromSpecFunctionField X
-      i₂ := Spec.map (CommRingCat.ofHom (algebraMap k P.integers))
-      commSq := ⟨by
-        rw [AlgebraicGeometry.Scheme.fromSpecFunctionField_def,
-          X.fromSpecStalk_genericPoint_comp_over (k := k), ← Spec.map_comp]
-        congr 1⟩ }
-  obtain ⟨l, hlK, -⟩ := (hex S).exists_lift.some
+  obtain ⟨l, hlK⟩ := exists_lift_fromSpecFunctionField hex P
   obtain ⟨y, -, hy⟩ := exists_toPlace_eq_of_lift hdim P l hlK
   exact ⟨y, hy⟩
 

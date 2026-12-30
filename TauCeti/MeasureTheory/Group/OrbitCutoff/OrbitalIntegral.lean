@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Group.Coset.Conjugacy
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Scaling
+public import TauCeti.MeasureTheory.Group.QuotientMeasure.Basic
 public import TauCeti.MeasureTheory.Group.Conjugation
 public import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Group.Arithmetic
@@ -20,7 +21,8 @@ pushing the quotient measure on `H ∖ G` forward along `H x ↦ x⁻¹ γ x`. I
 one may take `H` to be the points of the connected algebraic centralizer, even if the
 full centralizer contains further components.
 
-The quotient measure here is the projection of `ν.cutoffMeasure μ` to the right cosets.
+The quotient measure here is `ν.quotientMeasure μ` (`MeasureTheory.Measure.quotientMeasure`), the
+projection of `ν.cutoffMeasure μ` to the right cosets.
 Suppose inversion on `H` and the action of `H` on `G` are measurable, both measures are
 s-finite, `ν` is inversion invariant and `μ` is `H`-invariant. Given an orbit cutoff for `ν`,
 `MeasureTheory.measurePreserving_cutoffMeasure` fixes the normalization by unfolding
@@ -52,18 +54,20 @@ open _root_.Subgroup (conj_smul_eq_of_le_centralizer)
 variable {G : Type*} [Group G] {H : Subgroup G} {γ : G} [MeasurableSpace G]
 
 /-- The orbital measure for `γ` obtained from the quotient by `H`, with `μ` the ambient
-measure and `ν` the subgroup measure. The definition uses the chosen weight `ν.orbitCutoff`.
+measure and `ν` the subgroup measure: the image of `ν.quotientMeasure μ` under `H x ↦ x⁻¹ γ x`.
+Its domain is stated with `rightRel H`, which is by definition `MulAction.orbitRel H G`.
 Unfolding gives the normalization when `ν` admits an orbit cutoff, inversion on `H` and
 the action of `H` on `G` are measurable, both measures are s-finite, `ν` is inversion
 invariant and `μ` is `H`-invariant. -/
 noncomputable def orbitalMeasure (μ : Measure G) (ν : Measure H)
     (hH : H ≤ Subgroup.centralizer {γ}) : Measure G :=
-  ((ν.cutoffMeasure μ).map (Quotient.mk (rightRel H))).map (H.conjugacyOrbitMap hH)
+  Measure.map (α := MulAction.orbitRel.Quotient H G) (H.conjugacyOrbitMap hH) (ν.quotientMeasure μ)
 
-/-- The orbital measure is the image of the measure on right cosets. -/
+/-- The orbital measure is the image of the quotient measure on right cosets. -/
 theorem orbitalMeasure_def (μ : Measure G) (ν : Measure H) (hH : H ≤ Subgroup.centralizer {γ}) :
     μ.orbitalMeasure ν hH =
-      ((ν.cutoffMeasure μ).map (Quotient.mk (rightRel H))).map (H.conjugacyOrbitMap hH) :=
+      Measure.map (α := MulAction.orbitRel.Quotient H G) (H.conjugacyOrbitMap hH)
+        (ν.quotientMeasure μ) :=
   (rfl)
 
 /-- Orbital measure is s-finite when the ambient measure is s-finite. -/
@@ -96,7 +100,11 @@ theorem orbitalMeasure_top_eq_dirac (ν : Measure (⊤ : Subgroup G)) [HasOrbitC
     | _ x =>
       rw [Subgroup.conjugacyOrbitMap_mk]
       exact (Subgroup.mem_centralizer_singleton_iff.mp (hγ (Subgroup.mem_top x))).inv_mul_cancel
-  rw [orbitalMeasure_def, hconst, map_const, map_apply measurable_quotient_mk'' MeasurableSet.univ,
+  have hmap : Measure.map (α := MulAction.orbitRel.Quotient (⊤ : Subgroup G) G)
+      ((⊤ : Subgroup G).conjugacyOrbitMap hγ) (ν.quotientMeasure (ν.map Subtype.val)) =
+        (ν.quotientMeasure (ν.map Subtype.val)).map fun _ ↦ γ :=
+    congrArg (Measure.map · _) hconst
+  rw [orbitalMeasure_def, hmap, map_const, quotientMeasure_apply _ _ MeasurableSet.univ,
     Set.preimage_univ, hmass, one_smul]
 
 section MeasurableGroup
@@ -107,9 +115,11 @@ variable [MeasurableMul₂ G] [MeasurableInv G] (μ : Measure G) (ν : Measure H
 /-- On representatives the orbital measure is the law of `x⁻¹ γ x` for the cutoff measure. -/
 theorem orbitalMeasure_eq_map :
     μ.orbitalMeasure ν hH = (ν.cutoffMeasure μ).map fun x : G ↦ x⁻¹ * γ * x := by
-  rw [orbitalMeasure_def,
-    map_map (Subgroup.measurable_conjugacyOrbitMap hH) measurable_quotient_mk'']
-  simp only [Function.comp_def, Subgroup.conjugacyOrbitMap_mk]
+  -- `rightRel H`, used by `conjugacyOrbitMap`, is `MulAction.orbitRel H G` by definition.
+  have h_mk : Measurable (Quotient.mk (MulAction.orbitRel H G)) := measurable_quotient_mk''
+  rw [orbitalMeasure_def, quotientMeasure_def,
+    map_map (Subgroup.measurable_conjugacyOrbitMap hH) h_mk]
+  exact congrArg (Measure.map · _) (funext (H.conjugacyOrbitMap_mk hH))
 
 /-- The orbital mass of a measurable set is the cutoff mass of its preimage under conjugation. -/
 @[simp]

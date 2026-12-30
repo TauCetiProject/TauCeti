@@ -20,7 +20,7 @@ For `x, z ∈ slitPlane` and `y ∈ slitPlane ∪ {0}`,
 
 `(x - y) R_D(y, z, x) + (z - y) R_D(x, y, z) = 3 R_F(x, y, z) - 3 y^(1/2) x^(-1/2) z^(-1/2)`
 
-(DLMF 19.21.8). With `R_D` the partial derivatives of `R_F` (DLMF 19.18.1), it is the
+(DLMF 19.21.7). With `R_D` the partial derivatives of `R_F` (DLMF 19.18.1), it is the
 identity behind the derivative of `x R_F(1 - x², 1 - k² x², 1)`, Carlson's form of the
 incomplete integral of the first kind as a function of `sin φ`.
 
@@ -120,7 +120,7 @@ private theorem tendsto_carlsonConnection_primitive {x z : ℂ} (hx : x ∈ slit
           ((1 + t) ^ (-(1 / 2) : ℝ) * (1 + t) ^ (1 / 2 : ℝ)) := by ring
     _ = K * (1 + t) ^ (-(1 / 2) : ℝ) := by rw [hrpow, mul_one]
 
-/-- **A connection formula between `R_F` and `R_D`** (DLMF 19.21.8): for `x, z ∈ slitPlane` and
+/-- **A connection formula between `R_F` and `R_D`** (DLMF 19.21.7): for `x, z ∈ slitPlane` and
 `y ∈ slitPlane ∪ {0}`,
 `(x - y) R_D(y, z, x) + (z - y) R_D(x, y, z) = 3 R_F(x, y, z) - 3 y^(1/2) x^(-1/2) z^(-1/2)`.
 At `y = 0` the last term vanishes. -/

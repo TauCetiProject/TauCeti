@@ -128,7 +128,8 @@ theorem localLimit_lattice_convolutionPower_sub (hspan : μ.HasMaximalSpanOne)
     exact (hn x).le
   set C := (√(1 - a))⁻¹ + 1
   have hC : 0 < C := by positivity
-  filter_upwards [hk.eventually_lt_of_natCast_div ha, (hk.sub_atTop_of_natCast_div ha).eventually
+  filter_upwards [hk.eventually_lt_of_natCast_div ha (eventually_ne_atTop 0),
+    (hk.sub_atTop_of_natCast_div ha).eventually
       (localLimit_lattice_convolutionPower hspan (ε / 2 / C) (by positivity)),
     hr1.eventually_le_const (lt_add_one _), hunif] with n hn hloc hrC hunif z
   -- The local limit theorem for the last `n - k n` steps, at the scale `√n`.

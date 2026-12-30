@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.Conformal
+public import TauCeti.Analysis.Sobolev.Conformal.W1p
 public import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Sobolev.Conformal.Orthogonal
 import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Annihilator.UniqueContinuation
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
-# Unique continuation for the cokernel of a Cauchy–Riemann operator on `W^{1,2}`
+# Unique continuation for the cokernel of a Cauchy–Riemann operator on conformal jets
 
 Let `ρ` be a conformal weight on an open set `U ⊆ ℝ²`, and let `V` be a finite-dimensional real
 inner product space. An essentially bounded field `M` of linear maps on jets defines the bounded
@@ -30,6 +31,16 @@ An element orthogonal to the range annihilates the operator on test sections
 statement is unique continuation for the annihilator of a real Cauchy–Riemann operator with rough
 coefficients,
 `TauCeti.ae_eq_zero_of_forall_integral_inner_cauchyRiemann_eq_zero_of_ae_restrict_eq_zero`.
+
+For the operator on `W^{1,p}_0(U, V)` with values in `Lᵖ` of the area measure `ρ ds dt`, `p < ∞`,
+functionals are represented by covector fields `η` in `L^{p'}`, `p' > 1`. The corresponding
+statement is
+`TauCeti.ConformalSobolev.ae_eq_zero_of_forall_integral_firstOrderJetCoeff_orthonormalJet_eq_zero`,
+which needs only local bounds on `η` and on the zeroth-order coefficient. There `η` need only
+annihilate the operator on the test sections supported in a connected open set `Ω` of full measure,
+such as the complement of finitely many points; this is the form needed for operators with
+constraints at points. Vanishing almost everywhere on such an `Ω` gives vanishing for the area
+measure (`TauCeti.ConformalSobolev.IsWeight.ae_eq_zero_of_sqrt_smul_ae_restrict_eq_zero`).
 -/
 
 public section
@@ -73,5 +84,60 @@ theorem eq_zero_of_mem_orthogonal_range_jetOperator_firstOrderJetCoeff [InnerPro
   · simp [jet_apply]
   · have hzφ : z ∉ tsupport (φ : ℝ × ℝ → V) := fun h' ↦ hz (φ.tsupport_subset h')
     simp [image_eq_zero_of_notMem_tsupport hzφ, fderiv_of_notMem_tsupport ℝ hzφ]
+
+/-- **Unique continuation for the annihilator of a real Cauchy–Riemann operator in the orthonormal
+frame.** Let `ρ` be a conformal weight on `U` and `Ω ⊆ U` a connected open set with `U \ Ω` a null
+set, such as the complement of finitely many points of a connected `U`. Let `A` be a `C¹` field of
+complex structures on `V` over `Ω`, and `C` a field of endomorphisms locally essentially bounded on
+`Ω`, as when the coefficient field `M` on jets of `∂_s + A ∂_t + C` is essentially bounded. Let `η`
+be a covector field locally in `L^q` on `Ω`, `q > 1`, as when `η` is in `L^q` of the area measure
+`ρ ds dt`, with `∫ η (M (ξ, ρ^(-1/2) ∂_s ξ, ρ^(-1/2) ∂_t ξ)) ρ ds dt = 0` for every test section `ξ`
+supported in `Ω`. If `η` vanishes almost everywhere on a nonempty open subset of `U`, it vanishes
+almost everywhere for the area measure. -/
+theorem ae_eq_zero_of_forall_integral_firstOrderJetCoeff_orthonormalJet_eq_zero
+    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] (hρ : IsWeight U ρ) {Ω : Set (ℝ × ℝ)}
+    (hΩ : IsOpen Ω) (hΩc : IsPreconnected Ω) (hΩU : Ω ⊆ U) (hUΩ : volume (U \ Ω) = 0)
+    {A C : ℝ × ℝ → V →L[ℝ] V} (hA : ContDiffOn ℝ 1 A Ω) (hA2 : ∀ z ∈ Ω, A z * A z = -1)
+    (hC : MemLpLoc ∞ Ω C) {q : ℝ≥0∞} (hq : 1 < q) {η : ℝ × ℝ → V →L[ℝ] ℝ}
+    (hη : MemLpLoc q Ω η)
+    (h : ∀ ξ : testSection V U, tsupport (ξ : ℝ × ℝ → V) ⊆ Ω →
+      ∫ z, η z (firstOrderJetCoeff (A z) (C z) (orthonormalJet ρ ξ z)) ∂areaMeasure U ρ = 0)
+    {O : Set (ℝ × ℝ)} (hO : IsOpen O) (hOne : O.Nonempty) (hOU : O ⊆ U)
+    (hηO : η =ᵐ[volume.restrict O] 0) : η =ᵐ[areaMeasure U ρ] 0 := by
+  have hρΩ : ContinuousOn (fun z ↦ √(ρ z)) Ω := hρ.continuousOn.sqrt.mono hΩU
+  -- Against Lebesgue measure `η` becomes the field `v` of vectors dual to `√ρ η`.
+  set v : ℝ × ℝ → V := fun z ↦ (InnerProductSpace.toDual ℝ V).symm (√(ρ z) • η z)
+  have hv (z : ℝ × ℝ) (w : V) : ⟪w, v z⟫_ℝ = √(ρ z) * η z w := by
+    rw [real_inner_comm, InnerProductSpace.toDual_symm_apply, smul_apply, smul_eq_mul]
+  have hvq : MemLpLoc q Ω v := by
+    have h₁ := hη.continuousOn_smul hρΩ
+    exact h₁.of_le ((InnerProductSpace.toDual ℝ V).symm.continuous.comp_aestronglyMeasurable
+      (h₁.aestronglyMeasurable_restrict hΩ.isLocallyClosed))
+      (.of_forall fun z ↦ (LinearIsometryEquiv.norm_map _ _).le)
+  -- The zeroth-order coefficient `√ρ C` is locally bounded on `Ω`.
+  have hS : MemLpLoc ∞ Ω fun z ↦ √(ρ z) • C z := hC.continuousOn_smul hρΩ
+  have h0 := ae_eq_zero_of_forall_integral_inner_cauchyRiemann_eq_zero_of_ae_restrict_eq_zero
+    (Ω := ⟨Ω, hΩ⟩) (q := q) ENNReal.ofNat_lt_top hΩc hA hA2 hS (by simpa using hq) hvq
+    (fun φ ↦ ?_) (hO.inter hΩ)
+    (hO.inter_nonempty_of_measure_sdiff_eq_zero hOne
+      (measure_mono_null (sdiff_subset_sdiff_left hOU) hUΩ)) inter_subset_right
+    ((ae_restrict_of_ae_restrict_of_subset inter_subset_left hηO).mono fun z hz ↦ by simp [v, hz])
+  · -- Removing the isometry `toDual`, `√ρ η` vanishes almost everywhere on `Ω`.
+    exact hρ.ae_eq_zero_of_sqrt_smul_ae_restrict_eq_zero hUΩ
+      (h0.mono fun z hz ↦ by simpa [v] using hz)
+  · -- The test function `φ` is a test section, and the integrand vanishes off its support.
+    have hφ : (φ : ℝ × ℝ → V) ∈ testSection V U := mem_testSection_iff.2
+      ⟨φ.contDiff.of_le (by simp), φ.hasCompactSupport, φ.tsupport_subset.trans hΩU⟩
+    refine Eq.trans ?_ (h ⟨φ, hφ⟩ φ.tsupport_subset)
+    have hsupp (z : ℝ × ℝ) (hz : z ∉ U) : fderiv ℝ (φ : ℝ × ℝ → V) z (1, 0) +
+        A z (fderiv ℝ (φ : ℝ × ℝ → V) z (0, 1)) + (√(ρ z) • C z) ((φ : ℝ × ℝ → V) z) = 0 := by
+      have hzφ : z ∉ tsupport (φ : ℝ × ℝ → V) := fun h' ↦ hz (hΩU (φ.tsupport_subset h'))
+      simp [image_eq_zero_of_notMem_tsupport hzφ, fderiv_of_notMem_tsupport ℝ hzφ]
+    refine Eq.trans (integral_congr_ae (.of_forall fun z ↦ ?_))
+      ((integral_sqrt_smul_apply_eq_integral_areaMeasure hρ η hsupp).trans (integral_congr_ae ?_))
+    · exact (hv z _).trans (by simp only [smul_apply, smul_eq_mul])
+    · filter_upwards [ae_areaMeasure_mem hρ.isOpen.measurableSet] with z hzU
+      have hs : √(ρ z) ≠ 0 := (Real.sqrt_pos.2 (hρ.pos z hzU)).ne'
+      simp [orthonormalJet_apply, smul_smul, inv_mul_cancel₀ hs]
 
 end TauCeti.ConformalSobolev

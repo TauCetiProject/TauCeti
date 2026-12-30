@@ -7,12 +7,20 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Limits
-public import TauCeti.CategoryTheory.Abelian.Tower.ImageTower
+public import TauCeti.Algebra.Category.ModuleCat.Replete
+public import TauCeti.CategoryTheory.Abelian.Tower.Boardman
 public import TauCeti.Examples.CategoryTheory.Preadditive.Tower.Lim
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
-# Check: the terms of Boardman's sequence for the tower `ℤ ← ℤ ← ⋯` with transitions `×p`
+# Checks: Boardman's sequence for modules, and for the tower `ℤ ← ℤ ← ⋯` with transitions `×p`
+
+Countable products of modules are exact, so Boardman's sequence
+`0 ⟶ lim¹_s Q^s ⟶ lim¹_s A^s ⟶ lim_s RQ^s ⟶ 0` is short exact for every tower `A` of modules.
+When one outer term vanishes, the map from or to the other is an isomorphism. In particular, when
+the transitions of `A` are surjective, `lim_s RQ^s = 0` and the inclusion `Q ⟶ A` induces an
+isomorphism `lim¹_s Q^s ≅ lim¹_s A^s`, the isomorphism
+`CategoryTheory.Functor.boardmanQTowerLimOneIsoOfEpi`.
 
 Let `p` be a prime and `A` the tower `ℤ ← ℤ ← ⋯` whose transitions are multiplication by `p`. Its
 transitions are injective, so `Im^r A^s = p^r ℤ` is isomorphic to `A^{s+r}`, and the image tower at
@@ -22,7 +30,7 @@ transitions are injective, so `Im^r A^s = p^r ℤ` is isomorphic to `A^{s+r}`, a
 * the transition `RQ^{s+1} ⟶ RQ^s` is induced by multiplication by `p`, and is an isomorphism,
   since multiplication by `p` is bijective on `ℤ_[p] ⧸ ℤ`;
 * so Boardman's sequence `0 ⟶ lim¹_s Q^s ⟶ lim¹_s A^s ⟶ lim_s RQ^s ⟶ 0` has terms
-  `0`, `ℤ_[p] ⧸ ℤ` and `ℤ_[p] ⧸ ℤ`.
+  `0`, `ℤ_[p] ⧸ ℤ` and `ℤ_[p] ⧸ ℤ`, and its second map is an isomorphism.
 -/
 
 public section
@@ -30,6 +38,34 @@ public section
 open CategoryTheory Limits Opposite
 
 namespace TauCeti.Examples.BoardmanMultiplication
+
+section Modules
+
+universe v u
+
+variable {R : Type u} [Ring R] (A : ℕᵒᵖ ⥤ ModuleCat.{v} R)
+
+/-- Boardman's sequence is short exact for every tower of modules. -/
+example : A.boardmanShortComplex.ShortExact :=
+  A.boardmanShortComplex_shortExact
+
+/-- If `lim¹_s Q^s = 0`, the second map `lim¹_s A^s ⟶ lim_s RQ^s` is an isomorphism. -/
+example (h : IsZero A.boardmanQ.towerLimOne) : IsIso A.towerLimOneToTowerLimBoardmanRQ :=
+  A.boardmanShortComplex_shortExact.isIso_g_iff.2 h
+
+/-- If the transitions of `A` are surjective, the first map `lim¹_s Q^s ⟶ lim¹_s A^s` is an
+isomorphism. -/
+example (hA : ∀ n, Epi (A.map (homOfLE (Nat.le_succ n)).op)) :
+    IsIso (Functor.towerLimOneMap A.boardmanQι) :=
+  A.boardmanShortComplex_shortExact.isIso_f_iff.2 (Functor.isZero_towerLim_boardmanRQ_of_epi hA)
+
+/-- If the transitions of `A` are surjective, the first map of Boardman's sequence is the
+isomorphism `lim¹_s Q^s ≅ lim¹_s A^s` of `CategoryTheory.Functor.boardmanQTowerLimOneIsoOfEpi`. -/
+example (hA : ∀ n, Epi (A.map (homOfLE (Nat.le_succ n)).op)) :
+    (Functor.boardmanQTowerLimOneIsoOfEpi hA).hom = A.boardmanShortComplex.f := by
+  simp
+
+end Modules
 
 variable (p : ℕ)
 
@@ -139,5 +175,11 @@ theorem boardman_mulTower :
   ⟨(Functor.isProZero_of_isZero (Functor.isZero _ fun s ↦
       isZero_boardmanQ_obj p s.unop)).isZero_towerLimOne,
     ⟨TowerLimExamples.towerLimOneMultiplicationTowerIso p⟩, ⟨boardmanRQTowerLimIso p⟩⟩
+
+/-- Boardman's sequence for `A = mulTower p` reads `0 ⟶ 0 ⟶ ℤ_[p] ⧸ ℤ ⟶ ℤ_[p] ⧸ ℤ ⟶ 0`: since
+`lim¹_s Q^s = 0`, its second map `lim¹_s A^s ⟶ lim_s RQ^s` is an isomorphism. -/
+theorem isIso_towerLimOneToTowerLimBoardmanRQ :
+    IsIso (mulTower p).towerLimOneToTowerLimBoardmanRQ :=
+  (mulTower p).boardmanShortComplex_shortExact.isIso_g_iff.2 (boardman_mulTower p).1
 
 end TauCeti.Examples.BoardmanMultiplication

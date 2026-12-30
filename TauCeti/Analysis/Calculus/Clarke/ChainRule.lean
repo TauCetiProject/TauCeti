@@ -53,7 +53,9 @@ open scoped NNReal
 
 namespace HasStrictFDerivAt
 
-variable {E Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup Y]
+section
+
+variable {E Y : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [SeminormedAddCommGroup Y]
   [NormedSpace ℝ Y] {F : E → Y} {A : E →L[ℝ] Y} {g : Y → ℝ} {x : E} {K : ℝ≥0} {U : Set Y}
 
 /-- The difference quotient of `g ∘ F` at `(y, t)` in the direction `v` differs from that of `g`
@@ -151,6 +153,11 @@ theorem clarkeSubdiff_comp_eq (hF : HasStrictFDerivAt F A x) (hmap : map F (𝓝
   rintro _ ⟨η, hη, rfl⟩ v
   rw [hF.clarkeDirDeriv_comp_eq hmap hU hgU]
   exact hη (A v)
+
+end
+
+variable {E Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup Y]
+  [NormedSpace ℝ Y] {F : E → Y} {A : E →L[ℝ] Y} {g : Y → ℝ} {x : E}
 
 /-- **Clarke's chain rule** (Clarke, Theorem 10.19, p. 202): on Banach spaces, for `F` strictly
 differentiable at `x` with derivative `A` and `g` Lipschitz near `F x`, every generalized gradient

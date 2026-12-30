@@ -8,7 +8,8 @@ module
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
-import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
+import TauCeti.Analysis.InnerProductSpace.Sphere.Trigonometric
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Geometry.Euclidean.Angle.Unoriented.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -33,10 +34,10 @@ for `y ≠ -x`.
   So the difference of its values at `x` and `y`, which tends to `∠ x y` as `c → 1`, is at most
   the distance (`TauCeti.Manifold.edist_le_mul_riemannianEDist`). The function `arccos ⟪x, ·⟫`
   itself is not differentiable at `±x`, which is why the parameter `c` is needed.
-* **The angle is attained.** Unless `y = -x`, the great circle from `x` towards the tangential
-  part `y - ⟪x, y⟫ x` of `y` (`TauCeti.sphereGreatCircle`) has unit speed and reaches `y` at the
-  time `∠ x y`. For `y = -x` any great circle through `x` reaches `-x` at the time `π`; one exists
-  in positive dimension.
+* **The angle is attained.** In positive dimension some great circle through `x`
+  (`TauCeti.sphereGreatCircle`) reaches `y` at the time `∠ x y`
+  (`TauCeti.exists_eq_cos_smul_add_sin_smul`), and great circles have unit speed. In dimension `0`
+  only `y = x` is left when `y ≠ -x`.
 
 ## Main results
 
@@ -186,73 +187,34 @@ private theorem riemannianEDist_sphere_le_of_sphereGreatCircle_eq {x y q : spher
         rw [Manifold.pathELength_eq_of_norm_curveVelocity_eq_one fun t _ ↦
           norm_curveVelocity_sphereGreatCircle x q hq t, sub_zero]
 
-/-- **The round distance between non-antipodal points.** If `y ≠ -x`, the Riemannian distance
-between the points `x` and `y` of the unit sphere for the round metric is the angle
-`∠ x y = arccos ⟪x, y⟫`. This holds in every dimension; in dimension `0` the sphere has the two
-points `±x`, and `x` is at distance `0` from itself. -/
-theorem riemannianEDist_sphere_of_ne_neg {x y : sphere (0 : E) 1} (h : y ≠ -x) :
-    Manifold.riemannianEDist (𝓡 n) x y = ENNReal.ofReal (angle (x : E) (y : E)) := by
-  refine le_antisymm ?_ (ofReal_angle_le_riemannianEDist_sphere x y)
-  rcases eq_or_ne y x with rfl | hxy
-  · rw [Manifold.riemannianEDist_self]
-    exact bot_le
-  -- The tangential part `w = y - ⟪x, y⟫ x` of `y` at `x` is nonzero, and the great circle from
-  -- `x` towards it reaches `y` at the time `∠ x y`.
-  set s := inner ℝ (x : E) (y : E)
-  set w : E := (y : E) - s • (x : E)
-  have hxx : inner ℝ (x : E) (x : E) = 1 :=
-    inner_self_eq_one_of_norm_eq_one (norm_eq_of_mem_sphere x)
-  have hyy : inner ℝ (y : E) (y : E) = 1 :=
-    inner_self_eq_one_of_norm_eq_one (norm_eq_of_mem_sphere y)
-  have hxw : inner ℝ (x : E) w = 0 := by
-    simp only [w, inner_sub_right, real_inner_smul_right, hxx, s]
-    ring
-  have hw2 : ‖w‖ ^ 2 = 1 - s ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq]
-    simp only [w, inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right,
-      hxx, hyy, real_inner_comm (x : E) (y : E), s]
-    ring
-  have hw0 : w ≠ 0 := by
-    intro hw
-    have hs : s ^ 2 = 1 := by
-      rw [hw, norm_zero, sq, zero_mul] at hw2
-      linarith
-    have hy : (y : E) = s • (x : E) := sub_eq_zero.1 hw
-    rcases sq_eq_one_iff.1 hs with h1 | h1
-    · exact hxy (Subtype.ext (by rw [hy, h1, one_smul]))
-    · exact h (Subtype.ext (by rw [hy, h1, neg_one_smul, coe_neg_sphere]))
-  have hwpos : 0 < ‖w‖ := norm_pos_iff.2 hw0
-  let q : sphere (0 : E) 1 := ⟨‖w‖⁻¹ • w, by simp [norm_smul, hwpos.ne']⟩
-  have hq : inner ℝ (x : E) (q : E) = 0 := by
-    simp [q, real_inner_smul_right, hxw]
-  refine riemannianEDist_sphere_le_of_sphereGreatCircle_eq hq (angle_nonneg _ _) ?_
-  have hs1 : s ∈ Icc (-1) 1 :=
-    real_inner_mem_Icc_of_norm_eq_one (norm_eq_of_mem_sphere x) (norm_eq_of_mem_sphere y)
-  have hsin : Real.sin (Real.arccos s) = ‖w‖ := by
-    rw [Real.sin_arccos, ← hw2, Real.sqrt_sq (norm_nonneg w)]
-  ext
-  rw [coe_sphereGreatCircle, angle_eq_arccos_inner_of_norm_eq_one (norm_eq_of_mem_sphere x)
-    (norm_eq_of_mem_sphere y), Real.cos_arccos hs1.1 hs1.2, hsin]
-  simp [q, smul_smul, hwpos.ne', w]
-
 /-- **The round distance is the angle.** In positive dimension, the Riemannian distance between
 any two points `x` and `y` of the unit sphere for the round metric is the angle
 `∠ x y = arccos ⟪x, y⟫`. In dimension `0` the two points of the sphere are at infinite distance,
 while their angle is `π`. -/
 theorem riemannianEDist_sphere (hn : n ≠ 0) (x y : sphere (0 : E) 1) :
     Manifold.riemannianEDist (𝓡 n) x y = ENNReal.ofReal (angle (x : E) (y : E)) := by
-  rcases ne_or_eq y (-x) with h | rfl
-  · exact riemannianEDist_sphere_of_ne_neg h
-  refine le_antisymm ?_ (ofReal_angle_le_riemannianEDist_sphere x (-x))
-  -- Any great circle through `x` reaches `-x` at the time `π`.
-  obtain ⟨q, hq1⟩ := exists_norm_eq_one_mem_orthogonal_singleton (𝕜 := ℝ) (x : E)
-    (by rw [(Fact.out : finrank ℝ E = n + 1)]; omega)
-  have hq : inner ℝ (x : E) ((⟨q, by simpa using hq1⟩ : sphere (0 : E) 1) : E) = 0 :=
-    Submodule.mem_orthogonal_singleton_iff_inner_right.1 q.property
-  rw [coe_neg_sphere, angle_self_neg_of_ne_zero (ne_zero_of_mem_unit_sphere x)]
-  refine riemannianEDist_sphere_le_of_sphereGreatCircle_eq hq Real.pi_pos.le ?_
-  ext
-  simp
+  refine le_antisymm ?_ (ofReal_angle_le_riemannianEDist_sphere x y)
+  -- Some great circle through `x` reaches `y` at the time `∠ x y`.
+  obtain ⟨q, hq, hy⟩ := exists_eq_cos_smul_add_sin_smul
+    (one_lt_rank_of_one_lt_finrank (by rw [(Fact.out : finrank ℝ E = n + 1)]; omega)) x y
+  exact riemannianEDist_sphere_le_of_sphereGreatCircle_eq hq (angle_nonneg _ _)
+    (Subtype.ext (by rw [coe_sphereGreatCircle, ← hy]))
+
+/-- **The round distance between non-antipodal points.** If `y ≠ -x`, the Riemannian distance
+between the points `x` and `y` of the unit sphere for the round metric is the angle
+`∠ x y = arccos ⟪x, y⟫`. This holds in every dimension; in dimension `0` the sphere has the two
+points `±x`, and `x` is at distance `0` from itself. -/
+theorem riemannianEDist_sphere_of_ne_neg {x y : sphere (0 : E) 1} (h : y ≠ -x) :
+    Manifold.riemannianEDist (𝓡 n) x y = ENNReal.ofReal (angle (x : E) (y : E)) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- In dimension `0` the only point other than `-x` is `x`.
+    have hyx := eq_or_eq_neg_of_norm_eq_of_finrank_eq_one (Fact.out : finrank ℝ E = 0 + 1)
+      ((norm_eq_of_mem_sphere y).trans (norm_eq_of_mem_sphere x).symm)
+    obtain rfl : y = x := Subtype.ext (hyx.resolve_right fun h' ↦
+      h (Subtype.ext (h'.trans (coe_neg_sphere x).symm)))
+    rw [Manifold.riemannianEDist_self, angle_self (ne_zero_of_mem_unit_sphere y),
+      ENNReal.ofReal_zero]
+  · exact riemannianEDist_sphere hn x y
 
 /-- **Antipodal points are at distance `π`.** In positive dimension, the round distance from a
 point of the unit sphere to its antipode is `π`. -/

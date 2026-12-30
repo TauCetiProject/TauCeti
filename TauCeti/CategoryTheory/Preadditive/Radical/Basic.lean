@@ -94,8 +94,9 @@ addition, exactly as in the ring case.
   radical of the endomorphism ring**, `Ring.jacobson (End X)`.
 * `TauCeti.mem_jacobsonRadical_iff_not_isIso`: between objects with local endomorphism rings, the
   radical is the set of **non-isomorphisms**; `TauCeti.jacobsonRadical_eq_top` is the case of two
-  non-isomorphic such objects, and `TauCeti.mem_jacobsonRadical_self_iff_not_isUnit` the case of
-  one object, where it recovers the non-units of `End X`.
+  non-isomorphic such objects (`TauCeti.pairwise_jacobsonRadical_eq_top` for a family), and
+  `TauCeti.mem_jacobsonRadical_self_iff_not_isUnit` the case of one object, where it recovers the
+  non-units of `End X`.
 * `TauCeti.mem_jacobsonRadical_iff_not_isSplitMono`: out of an object with a local endomorphism
   ring the radical is the set of morphisms that are not split monomorphisms, with no hypothesis on
   the target, and dually `TauCeti.mem_jacobsonRadical_iff_not_isSplitEpi` into such an object.
@@ -415,6 +416,15 @@ theorem jacobsonRadical_eq_top (h : IsEmpty (X ≅ Y)) : jacobsonRadical X Y = �
   refine eq_top_iff.2 fun f _ => mem_jacobsonRadical_iff_not_isIso.2 fun hf => ?_
   have := hf
   exact h.elim (asIso f)
+
+/-- Every morphism between distinct members of a family of pairwise non-isomorphic objects with
+local endomorphism rings is radical. -/
+theorem pairwise_jacobsonRadical_eq_top {κ : Type*} {t : κ → C}
+    (ht : ∀ k, IsLocalRing (End (t k))) (hne : Pairwise fun k l ↦ IsEmpty (t k ≅ t l)) :
+    Pairwise fun k l ↦ jacobsonRadical (t k) (t l) = ⊤ := fun k l hkl ↦
+  have := ht k
+  have := ht l
+  jacobsonRadical_eq_top (hne hkl)
 
 omit [IsLocalRing (End Y)] in
 /-- **An irreducible morphism out of an object with a local endomorphism ring is radical**, an
