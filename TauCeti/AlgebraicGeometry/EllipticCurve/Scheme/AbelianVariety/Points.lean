@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.AbelianVariety
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FieldPoints.Naturality
+import TauCeti.AlgebraicGeometry.Scheme.SpecSelf
 
 /-!
 # The points of an elliptic curve as points of an abelian variety
@@ -47,17 +48,12 @@ namespace WeierstrassCurve
 
 variable {K : Type u} [Field K] (W : WeierstrassCurve K) [W.IsElliptic]
 
-/-- `Spec K` over itself, as the unit of the monoidal structure. -/
-private def specSelfIso (K : Type u) [Field K] :
-    Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K K))) ≅ 𝟙_ (Over (Spec (.of K))) :=
-  Over.isoMk (Iso.refl _) (by simp)
-
 /-- The case `L = K` of `toAbelianVarietyPointsEquiv`. -/
 private def selfPointsEquiv [DecidableEq K] :
     W.toAffine.Point ≃+ W.toAbelianVariety.Points K :=
   AddEquiv.mk'
     ((Multiplicative.ofAdd.trans W.projModelPointsMulEquiv.symm.toEquiv).trans
-      (((specSelfIso K).symm.homCongr (eqToIso W.toAbelianVariety_toOver.symm)).trans
+      (((Over.specSelfIso K).symm.homCongr (eqToIso W.toAbelianVariety_toOver.symm)).trans
         Additive.ofMul))
     fun P Q ↦ Additive.toMul.injective <| by
       simp [MonObj.comp_mul, MonObj.mul_comp]
@@ -66,24 +62,11 @@ private theorem toMul_selfPointsEquiv_left [DecidableEq K] (P : W.toAffine.Point
     (W.selfPointsEquiv P).toMul.left =
       (W.projModelPointsEquiv.symm P).val ≫ eqToHom W.toAbelianVariety_toScheme.symm := by
   -- by definition of `selfPointsEquiv`
-  have h : (W.selfPointsEquiv P).toMul = (specSelfIso K).hom ≫
+  have h : (W.selfPointsEquiv P).toMul = (Over.specSelfIso K).hom ≫
       W.projModelPointsMulEquiv.symm (.ofAdd P) ≫ eqToHom W.toAbelianVariety_toOver.symm := rfl
   rw [h, Over.comp_left, Over.comp_left, projModelPointsMulEquiv_symm_apply_left,
     Over.eqToHom_left]
-  exact Category.id_comp _
-
-/-- The base change isomorphism, followed by the projection to `W.toAbelianVariety`, is the base
-change morphism of projective models. -/
-private theorem toOverHom_toAbelianVarietyBaseChangeIso_hom_left_comp_baseChangeπ (L : Type u)
-    [Field L] [Algebra K L] :
-    (Hom.toOverHom (W.toAbelianVarietyBaseChangeIso L).hom).left ≫
-        W.toAbelianVariety.baseChangeπ L =
-      eqToHom (W.map (algebraMap K L)).toAbelianVariety_toScheme ≫
-        W.projModelBaseChange (algebraMap K L) ≫ eqToHom W.toAbelianVariety_toScheme.symm := by
-  rw [← isoToOver_hom, isoToOver_toAbelianVarietyBaseChangeIso, baseChangeπ_def]
-  simp only [Iso.trans_hom, Over.comp_left, eqToIso.hom, Over.eqToHom_left, Functor.mapIso_hom,
-    Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, Over.pullback_map_left]
-  simp
+  exact (congrArg (· ≫ _) (Over.specSelfIso_hom_left K)).trans (Category.id_comp _)
 
 section Extension
 
@@ -121,6 +104,7 @@ variable {L}
 
 /-- On schemes, `toAbelianVarietyPointsEquiv` sends a point `P` of `W⁄L` to the section of the
 projective model of `W⁄L` with the coordinates of `P`, projected to the projective model of `W`. -/
+@[simp]
 theorem toMul_toAbelianVarietyPointsEquiv_left (P : (W⁄L).toAffine.Point) :
     (W.toAbelianVarietyPointsEquiv L P).toMul.left =
       ((W⁄L).projModelPointsEquiv.symm P).val ≫ W.projModelBaseChange (algebraMap K L) ≫
@@ -140,8 +124,7 @@ theorem map_toAbelianVarietyPointsEquiv (σ : L →ₐ[K] M) (P : (W⁄L).toAffi
   rw [Points.toMul_map_left, toMul_toAbelianVarietyPointsEquiv_left,
     toMul_toAbelianVarietyPointsEquiv_left]
   refine (W.projModelPointsEquiv_symm_map_projModelHomOfAlgHom_assoc σ P _).symm.trans ?_
-  exact congrArg (_ ≫ ·) ((Category.assoc _ _ _).symm.trans
-    (congrArg (· ≫ _) (W.projModelHomOfAlgHom_projModelBaseChange σ)))
+  exact congrArg (_ ≫ ·) (W.projModelHomOfAlgHom_projModelBaseChange_assoc σ _)
 
 end Extension
 

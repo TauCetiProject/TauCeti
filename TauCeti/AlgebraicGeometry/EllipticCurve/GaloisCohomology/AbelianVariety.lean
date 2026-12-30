@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Selmer.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Selmer.NumberField
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.AbelianVariety.Points
+import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.Algebra.Module.Torsion.Basic
 
 /-!
 # Selmer and Shafarevich–Tate groups of an elliptic curve and of its abelian variety
@@ -25,6 +27,9 @@ these are `Sha(E/K)` and `Sel_m(E/K)`.
 * `WeierstrassCurve.toAbelianVarietyPointCoeffEquiv`: the isomorphism of the Galois modules
   `E(Kˢ)`.
 * `WeierstrassCurve.toAbelianVarietyH1Equiv`: the isomorphism of `H¹(K, E)`.
+* `WeierstrassCurve.toAbelianVarietyPointCoeffEquivOver` and
+  `WeierstrassCurve.toAbelianVarietyH1EquivOver`: the isomorphisms of `E(Lˢ)` and of `H¹(L, E)`, for
+  an extension `L` of `K`.
 * `WeierstrassCurve.toAbelianVarietyShaEquiv`: the isomorphism of `Sha(E/K)` with the classical
   Tate–Shafarevich group of `W.toAbelianVariety`, over a number field.
 * `WeierstrassCurve.toAbelianVarietyTorsionCoeffEquiv`: the isomorphism of the Galois modules
@@ -34,13 +39,14 @@ these are `Sha(E/K)` and `Sel_m(E/K)`.
 
 ## Main results
 
-* `WeierstrassCurve.pointRes_toAbelianVarietyH1Equiv_eq_zero_iff`: the isomorphism on `H¹(K, E)`
-  preserves triviality over an extension of `K`.
+* `WeierstrassCurve.pointRes_toAbelianVarietyH1Equiv`: the isomorphisms on `H¹` commute with
+  restriction to an extension of `K`.
 * `WeierstrassCurve.toAbelianVarietyH1Equiv_mem_shafarevichTateGroup_iff` and
   `WeierstrassCurve.toAbelianVarietyH1Equiv_mem_classicalSha_iff`: the Shafarevich–Tate groups
   correspond.
-* `WeierstrassCurve.toAbelianVarietyTorsionH1Equiv_mem_selmerGroup_iff`: the Selmer groups
-  correspond.
+* `WeierstrassCurve.toAbelianVarietyTorsionH1Equiv_mem_selmerGroup_iff` and
+  `WeierstrassCurve.toAbelianVarietyTorsionH1Equiv_mem_numberFieldSelmerGroup_iff`: the Selmer
+  groups correspond.
 
 ## References
 
@@ -83,7 +89,19 @@ theorem toAbelianVarietyPointCoeffEquiv_pointCoeffEquiv
         (W.toAbelianVarietyPointsEquiv (SeparableClosure K) P) := by
   simp only [toAbelianVarietyPointCoeffEquiv, AddEquiv.trans_apply, AddEquiv.symm_apply_apply]
 
+open scoped Classical in
+/-- The inverse of `toAbelianVarietyPointCoeffEquiv` is that of `toAbelianVarietyPointsEquiv` on the
+points over `Kˢ`. -/
+@[simp]
+theorem toAbelianVarietyPointCoeffEquiv_symm_pointCoeffEquiv
+    (Q : W.toAbelianVariety.Points (SeparableClosure K)) :
+    W.toAbelianVarietyPointCoeffEquiv.symm (W.toAbelianVariety.pointCoeffEquiv K Q) =
+      W.pointCoeffEquiv ((W.toAbelianVarietyPointsEquiv (SeparableClosure K)).symm Q) := by
+  rw [AddEquiv.symm_apply_eq, toAbelianVarietyPointCoeffEquiv_pointCoeffEquiv,
+    AddEquiv.apply_symm_apply]
+
 /-- The identification of `E(Kˢ)` with the points of the abelian variety is Galois-equivariant. -/
+@[simp]
 theorem toAbelianVarietyPointCoeffEquiv_smul (g : AbsoluteGaloisGroup K) (P : W.PointCoeff) :
     W.toAbelianVarietyPointCoeffEquiv (g • P) = g • W.toAbelianVarietyPointCoeffEquiv P := by
   classical
@@ -98,60 +116,65 @@ section Extension
 
 variable (L : Type u) [Field L] [Algebra K L]
 
-omit [W.IsElliptic] in
-private theorem baseChange_baseChange_separableClosure :
-    (W⁄L)⁄(SeparableClosure L) = W⁄(SeparableClosure L) :=
-  W.map_baseChange (IsScalarTower.toAlgHom K L (SeparableClosure L))
-
 open scoped Classical in
-/-- The Galois module of the base change `W⁄L` is that of `W.toAbelianVariety` over `L`. -/
-private def localPointCoeffEquiv : (W⁄L).PointCoeff ≃+ W.toAbelianVariety.PointCoeff L :=
+/-- **The Galois module of the base change `W⁄L`** of an elliptic curve is that of its abelian
+variety over the extension `L` of `K`. -/
+def toAbelianVarietyPointCoeffEquivOver : (W⁄L).PointCoeff ≃+ W.toAbelianVariety.PointCoeff L :=
   (W⁄L).pointCoeffEquiv.symm.trans <|
     (AddEquiv.cast (M := fun V : WeierstrassCurve (SeparableClosure L) ↦ V.toAffine.Point)
-      (W.baseChange_baseChange_separableClosure L)).trans <|
+      (W.baseChange_baseChange (A := L) (SeparableClosure L))).trans <|
     (W.toAbelianVarietyPointsEquiv (SeparableClosure L)).trans <|
       W.toAbelianVariety.pointCoeffEquiv L
 
 variable {L}
 
 open scoped Classical in
-private theorem localPointCoeffEquiv_pointCoeffEquiv
+/-- `toAbelianVarietyPointCoeffEquivOver` is the identification `toAbelianVarietyPointsEquiv` of the
+points over `Lˢ`, after the points of `(W⁄L)⁄Lˢ` are read as points of `W⁄Lˢ`. -/
+@[simp]
+theorem toAbelianVarietyPointCoeffEquivOver_pointCoeffEquiv
     (P : ((W⁄L)⁄(SeparableClosure L)).toAffine.Point) :
-    W.localPointCoeffEquiv L ((W⁄L).pointCoeffEquiv P) =
+    W.toAbelianVarietyPointCoeffEquivOver L ((W⁄L).pointCoeffEquiv P) =
       W.toAbelianVariety.pointCoeffEquiv L (W.toAbelianVarietyPointsEquiv (SeparableClosure L)
         (AddEquiv.cast (M := fun V : WeierstrassCurve (SeparableClosure L) ↦ V.toAffine.Point)
-          (W.baseChange_baseChange_separableClosure L) P)) := by
-  simp only [localPointCoeffEquiv, AddEquiv.trans_apply, AddEquiv.symm_apply_apply]
+          (W.baseChange_baseChange (A := L) (SeparableClosure L)) P)) := by
+  simp only [toAbelianVarietyPointCoeffEquivOver, AddEquiv.trans_apply, AddEquiv.symm_apply_apply]
 
-private theorem localPointCoeffEquiv_smul (g : AbsoluteGaloisGroup L) (P : (W⁄L).PointCoeff) :
-    W.localPointCoeffEquiv L (g • P) = g • W.localPointCoeffEquiv L P := by
+/-- The identification of `E(Lˢ)` with the points of the abelian variety is Galois-equivariant. -/
+@[simp]
+theorem toAbelianVarietyPointCoeffEquivOver_smul (g : AbsoluteGaloisGroup L)
+    (P : (W⁄L).PointCoeff) :
+    W.toAbelianVarietyPointCoeffEquivOver L (g • P) =
+      g • W.toAbelianVarietyPointCoeffEquivOver L P := by
   classical
   obtain ⟨P, rfl⟩ := (W⁄L).pointCoeffEquiv.surjective P
-  rw [smul_pointCoeffEquiv, localPointCoeffEquiv_pointCoeffEquiv,
-    localPointCoeffEquiv_pointCoeffEquiv, AbelianVariety.smul_pointCoeffEquiv,
+  rw [smul_pointCoeffEquiv, toAbelianVarietyPointCoeffEquivOver_pointCoeffEquiv,
+    toAbelianVarietyPointCoeffEquivOver_pointCoeffEquiv, AbelianVariety.smul_pointCoeffEquiv,
     map_toAbelianVarietyPointsEquiv]
   refine congrArg _ (congrArg _ ?_)
   -- both sides apply `g` to the coordinates
   rcases P with _ | ⟨x, y, h⟩
   · simp only [← Affine.Point.zero_def, map_zero]
   · simp only [Affine.Point.map_some, AddEquiv.cast_apply]
-    rw [Affine.Point.cast_some (W.baseChange_baseChange_separableClosure L),
-      Affine.Point.cast_some (W.baseChange_baseChange_separableClosure L), Affine.Point.map_some]
+    rw [Affine.Point.cast_some (W.baseChange_baseChange (A := L) (SeparableClosure L)),
+      Affine.Point.cast_some (W.baseChange_baseChange (A := L) (SeparableClosure L)),
+      Affine.Point.map_some]
     rfl
 
 /-- The identifications of Galois modules commute with extension of the field. -/
-private theorem localPointCoeffEquiv_pointCoeffBaseChange
+@[simp]
+theorem toAbelianVarietyPointCoeffEquivOver_pointCoeffBaseChange
     (τ : SeparableClosure K →ₐ[K] SeparableClosure L) (P : W.PointCoeff) :
-    W.localPointCoeffEquiv L (W.pointCoeffBaseChange τ P) =
+    W.toAbelianVarietyPointCoeffEquivOver L (W.pointCoeffBaseChange τ P) =
       W.toAbelianVariety.pointCoeffBaseChange τ (W.toAbelianVarietyPointCoeffEquiv P) := by
   classical
   obtain ⟨P, rfl⟩ := W.pointCoeffEquiv.surjective P
-  rw [pointCoeffBaseChange_pointCoeffEquiv, localPointCoeffEquiv_pointCoeffEquiv,
+  rw [pointCoeffBaseChange_pointCoeffEquiv, toAbelianVarietyPointCoeffEquivOver_pointCoeffEquiv,
     toAbelianVarietyPointCoeffEquiv_pointCoeffEquiv,
     AbelianVariety.pointCoeffBaseChange_pointCoeffEquiv]
   refine congrArg _ (Eq.trans (congrArg _ ?_) (W.map_toAbelianVarietyPointsEquiv τ P).symm)
   exact (AddEquiv.cast (M := fun V : WeierstrassCurve (SeparableClosure L) ↦ V.toAffine.Point)
-    (W.baseChange_baseChange_separableClosure L)).apply_symm_apply _
+    (W.baseChange_baseChange (A := L) (SeparableClosure L))).apply_symm_apply _
 
 end Extension
 
@@ -170,25 +193,50 @@ theorem toAbelianVarietyH1Equiv_apply (x : H1 (AbsoluteGaloisGroup K) W.PointCoe
         map_smul' := W.toAbelianVarietyPointCoeffEquiv_smul } continuous_of_discreteTopology x :=
   explicitCoeff1Equiv_apply ..
 
+section Extension
+
+variable {L : Type u} [Field L] [Algebra K L]
+
+variable (L) in
+/-- **`H¹(L, E)` of an elliptic curve over `K` is that of its abelian variety**, for an extension
+`L` of `K`. -/
+def toAbelianVarietyH1EquivOver : H1 (AbsoluteGaloisGroup L) (W⁄L).PointCoeff ≃+
+    H1 (AbsoluteGaloisGroup L) (W.toAbelianVariety.PointCoeff L) :=
+  explicitCoeff1Equiv _ _ (W.toAbelianVarietyPointCoeffEquivOver L) continuous_of_discreteTopology
+    continuous_of_discreteTopology W.toAbelianVarietyPointCoeffEquivOver_smul
+
+/-- `toAbelianVarietyH1EquivOver` is induced by `toAbelianVarietyPointCoeffEquivOver`. -/
+theorem toAbelianVarietyH1EquivOver_apply (x : H1 (AbsoluteGaloisGroup L) (W⁄L).PointCoeff) :
+    W.toAbelianVarietyH1EquivOver L x = explicitCoeff1 _ _
+      { (W.toAbelianVarietyPointCoeffEquivOver L).toAddMonoidHom with
+        map_smul' := W.toAbelianVarietyPointCoeffEquivOver_smul }
+      continuous_of_discreteTopology x :=
+  explicitCoeff1Equiv_apply ..
+
+variable (τ : SeparableClosure K →ₐ[K] SeparableClosure L)
+  {x : H1 (AbsoluteGaloisGroup K) W.PointCoeff}
+
+variable (x) in
+/-- **The isomorphisms on `H¹` commute with restriction** to an extension `L` of `K`. -/
+@[simp]
+theorem pointRes_toAbelianVarietyH1Equiv :
+    W.toAbelianVariety.pointRes τ (W.toAbelianVarietyH1Equiv x) =
+      W.toAbelianVarietyH1EquivOver L (W.pointRes τ x) := by
+  rw [AbelianVariety.pointRes_eq_explicitMap1, pointRes_eq_explicitMap1,
+    toAbelianVarietyH1Equiv_apply, toAbelianVarietyH1EquivOver_apply,
+    explicitCoeff1_eq_explicitMap1, explicitCoeff1_eq_explicitMap1]
+  refine explicitMap1_explicitMap1_of_comp_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ?_ ?_ x
+  · exact ContinuousMonoidHom.ext fun _ ↦ rfl
+  · exact AddMonoidHom.ext fun P ↦
+      (W.toAbelianVarietyPointCoeffEquivOver_pointCoeffBaseChange τ P).symm
+
 /-- **Triviality over an extension `L` of `K` is the same** for a class of `H¹(K, E)` of an elliptic
 curve and for the corresponding class of its abelian variety. -/
-@[simp]
-theorem pointRes_toAbelianVarietyH1Equiv_eq_zero_iff {L : Type u} [Field L] [Algebra K L]
-    (τ : SeparableClosure K →ₐ[K] SeparableClosure L)
-    {x : H1 (AbsoluteGaloisGroup K) W.PointCoeff} :
+theorem pointRes_toAbelianVarietyH1Equiv_eq_zero_iff :
     W.toAbelianVariety.pointRes τ (W.toAbelianVarietyH1Equiv x) = 0 ↔ W.pointRes τ x = 0 := by
-  let e := explicitCoeff1Equiv (AbsoluteGaloisGroup L) (W⁄L).PointCoeff (W.localPointCoeffEquiv L)
-    continuous_of_discreteTopology continuous_of_discreteTopology W.localPointCoeffEquiv_smul
-  have h : W.toAbelianVariety.pointRes τ (W.toAbelianVarietyH1Equiv x) = e (W.pointRes τ x) := by
-    rw [AbelianVariety.pointRes_eq_explicitMap1, pointRes_eq_explicitMap1,
-      toAbelianVarietyH1Equiv_apply, explicitCoeff1Equiv_apply]
-    refine (congrArg _ (DFunLike.congr_fun (explicitCoeff1_eq_explicitMap1 ..) x)).trans
-      (Eq.trans ?_ (DFunLike.congr_fun (explicitCoeff1_eq_explicitMap1 ..) _).symm)
-    refine DFunLike.congr_fun ((explicitMap1_comp ..).symm.trans
-      ((explicitMap1_congr_of_eq _ _ _ _ _ _ _ _ ?_ ?_).trans (explicitMap1_comp ..))) x
-    · exact ContinuousMonoidHom.ext fun _ ↦ rfl
-    · exact AddMonoidHom.ext fun P ↦ (W.localPointCoeffEquiv_pointCoeffBaseChange τ P).symm
-  rw [h, map_eq_zero_iff e e.injective]
+  rw [pointRes_toAbelianVarietyH1Equiv, EmbeddingLike.map_eq_zero_iff]
+
+end Extension
 
 /-- **The Shafarevich–Tate groups of an elliptic curve and of its abelian variety correspond**, for
 every family of extensions `L i` of `K`. -/
@@ -207,41 +255,41 @@ section Selmer
 
 variable (m : ℕ)
 
-private theorem mem_ker_pointCoeffMap_mulBy_iff {P : W.PointCoeff} :
-    W.toAbelianVarietyPointCoeffEquiv P ∈ (pointCoeffMap K (mulBy W.toAbelianVariety m) :
-      W.toAbelianVariety.PointCoeff K →+ W.toAbelianVariety.PointCoeff K).ker ↔
-        P ∈ AddSubgroup.torsionBy W.PointCoeff m := by
-  rw [AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass, pointCoeffMap_mulBy, ← map_zsmul,
-    map_eq_zero_iff _ W.toAbelianVarietyPointCoeffEquiv.injective]
-  exact (Submodule.mem_torsionBy_iff _ _).symm
-
 /-- **The Galois module `E(Kˢ)[m]` of an elliptic curve is the kernel of `[m]`** on the points of
 its abelian variety over `Kˢ`. -/
 def toAbelianVarietyTorsionCoeffEquiv :
-    W.TorsionCoeff m ≃+ KerCoeff K (mulBy W.toAbelianVariety m) where
-  toFun P := ⟨W.toAbelianVarietyPointCoeffEquiv P,
-    (W.mem_ker_pointCoeffMap_mulBy_iff m).2 P.property⟩
-  invFun Q := ⟨W.toAbelianVarietyPointCoeffEquiv.symm Q,
-    (W.mem_ker_pointCoeffMap_mulBy_iff m).1 <|
-      (W.toAbelianVarietyPointCoeffEquiv.apply_symm_apply _).symm ▸ Q.property⟩
-  left_inv _ := Subtype.ext (W.toAbelianVarietyPointCoeffEquiv.symm_apply_apply _)
-  right_inv _ := Subtype.ext (W.toAbelianVarietyPointCoeffEquiv.apply_symm_apply _)
-  map_add' _ _ := Subtype.ext (map_add W.toAbelianVarietyPointCoeffEquiv _ _)
+    W.TorsionCoeff m ≃+ KerCoeff K (mulBy W.toAbelianVariety m) :=
+  (W.toAbelianVarietyPointCoeffEquiv.torsionByCongr m).trans
+    (AddEquiv.addSubgroupCongr (ker_pointCoeffMap_mulBy (m : ℤ)).symm)
 
 variable {m} in
 /-- `toAbelianVarietyTorsionCoeffEquiv` is the restriction of `toAbelianVarietyPointCoeffEquiv`. -/
 @[simp]
 theorem coe_toAbelianVarietyTorsionCoeffEquiv (P : W.TorsionCoeff m) :
     (W.toAbelianVarietyTorsionCoeffEquiv m P : W.toAbelianVariety.PointCoeff K) =
-      W.toAbelianVarietyPointCoeffEquiv P :=
-  (rfl)
+      W.toAbelianVarietyPointCoeffEquiv P := by
+  rw [toAbelianVarietyTorsionCoeffEquiv, AddEquiv.trans_apply, AddEquiv.addSubgroupCongr_apply]
+  exact AddEquiv.torsionByCongr_apply_coe _ _ _
+
+variable {m} in
+/-- The inverse of `toAbelianVarietyTorsionCoeffEquiv` is the restriction of that of
+`toAbelianVarietyPointCoeffEquiv`. -/
+@[simp]
+theorem coe_toAbelianVarietyTorsionCoeffEquiv_symm
+    (Q : KerCoeff K (mulBy W.toAbelianVariety m)) :
+    ((W.toAbelianVarietyTorsionCoeffEquiv m).symm Q : W.PointCoeff) =
+      W.toAbelianVarietyPointCoeffEquiv.symm Q := by
+  rw [AddEquiv.eq_symm_apply, ← coe_toAbelianVarietyTorsionCoeffEquiv, AddEquiv.apply_symm_apply]
 
 variable {m} in
 /-- The identification of `E(Kˢ)[m]` with the kernel of `[m]` is Galois-equivariant. -/
+@[simp]
 theorem toAbelianVarietyTorsionCoeffEquiv_smul (g : AbsoluteGaloisGroup K) (P : W.TorsionCoeff m) :
     W.toAbelianVarietyTorsionCoeffEquiv m (g • P) =
       g • W.toAbelianVarietyTorsionCoeffEquiv m P :=
-  Subtype.ext (W.toAbelianVarietyPointCoeffEquiv_smul g P)
+  Subtype.ext <| (W.coe_toAbelianVarietyTorsionCoeffEquiv (g • P)).trans <|
+    (W.toAbelianVarietyPointCoeffEquiv_smul g P).trans
+      (congrArg (g • ·) (W.coe_toAbelianVarietyTorsionCoeffEquiv P)).symm
 
 /-- **`H¹(K, E[m])` of an elliptic curve is that of its abelian variety.** -/
 def toAbelianVarietyTorsionH1Equiv : H1 (AbsoluteGaloisGroup K) (W.TorsionCoeff m) ≃+
@@ -276,7 +324,8 @@ theorem explicitCoeff1_kerSubtype_toAbelianVarietyTorsionH1Equiv
   exact (explicitCoeff1_explicitCoeff1 _ _ _ _ (e.comp (W.torsionCoeffIncl m)) _ _
     continuous_of_discreteTopology
     (fun P ↦ ((pointCoeffMap K _).kerSubtype_apply (W.toAbelianVarietyTorsionCoeffEquiv m P)).trans
-      (congrArg W.toAbelianVarietyPointCoeffEquiv (W.torsionCoeffIncl_apply P).symm)) x).trans
+      ((W.coe_toAbelianVarietyTorsionCoeffEquiv P).trans
+        (congrArg W.toAbelianVarietyPointCoeffEquiv (W.torsionCoeffIncl_apply P).symm))) x).trans
     (explicitCoeff1_explicitCoeff1 _ _ (W.torsionCoeffIncl m) e _ _ _ _ (fun _ ↦ rfl) x).symm
 
 /-- **The `m`-Selmer groups of an elliptic curve and of its abelian variety correspond**, for every
@@ -302,6 +351,7 @@ variable [NumberField K]
 
 /-- **`Sha(E/K)` of an elliptic curve corresponds to the classical Tate–Shafarevich group of its
 abelian variety.** -/
+@[simp]
 theorem toAbelianVarietyH1Equiv_mem_classicalSha_iff
     {x : H1 (AbsoluteGaloisGroup K) W.PointCoeff} :
     W.toAbelianVarietyH1Equiv x ∈ W.toAbelianVariety.classicalSha ↔ x ∈ W.sha := by
@@ -310,15 +360,10 @@ theorem toAbelianVarietyH1Equiv_mem_classicalSha_iff
 
 /-- **`Sha(E/K)` of an elliptic curve is the classical Tate–Shafarevich group of its abelian
 variety.** -/
-def toAbelianVarietyShaEquiv : W.sha ≃+ W.toAbelianVariety.classicalSha where
-  toFun x := ⟨W.toAbelianVarietyH1Equiv x,
-    W.toAbelianVarietyH1Equiv_mem_classicalSha_iff.2 x.property⟩
-  invFun y := ⟨W.toAbelianVarietyH1Equiv.symm y,
-    W.toAbelianVarietyH1Equiv_mem_classicalSha_iff.1 <|
-      (W.toAbelianVarietyH1Equiv.apply_symm_apply _).symm ▸ y.property⟩
-  left_inv _ := Subtype.ext (W.toAbelianVarietyH1Equiv.symm_apply_apply _)
-  right_inv _ := Subtype.ext (W.toAbelianVarietyH1Equiv.apply_symm_apply _)
-  map_add' _ _ := Subtype.ext (map_add W.toAbelianVarietyH1Equiv _ _)
+def toAbelianVarietyShaEquiv : W.sha ≃+ W.toAbelianVariety.classicalSha :=
+  AddSubgroup.congrOfMapEq W.toAbelianVarietyH1Equiv <|
+    AddSubgroup.map_equiv_eq_of_forall_mem_iff _ fun _ ↦
+      W.toAbelianVarietyH1Equiv_mem_classicalSha_iff
 
 /-- `toAbelianVarietyShaEquiv` is the restriction of `toAbelianVarietyH1Equiv`. -/
 @[simp]
@@ -326,7 +371,7 @@ theorem coe_toAbelianVarietyShaEquiv (x : W.sha) :
     (W.toAbelianVarietyShaEquiv x :
       H1 (AbsoluteGaloisGroup K) (W.toAbelianVariety.PointCoeff K)) =
       W.toAbelianVarietyH1Equiv x :=
-  (rfl)
+  AddSubgroup.coe_congrOfMapEq_apply _ _ _
 
 /-- The inverse of `toAbelianVarietyShaEquiv` is the restriction of that of
 `toAbelianVarietyH1Equiv`. -/
@@ -334,24 +379,26 @@ theorem coe_toAbelianVarietyShaEquiv (x : W.sha) :
 theorem coe_toAbelianVarietyShaEquiv_symm (y : W.toAbelianVariety.classicalSha) :
     (W.toAbelianVarietyShaEquiv.symm y : H1 (AbsoluteGaloisGroup K) W.PointCoeff) =
       W.toAbelianVarietyH1Equiv.symm y :=
-  (rfl)
+  AddSubgroup.coe_congrOfMapEq_symm_apply _ _ _
 
 variable (m : ℕ) (τ : ∀ v : Place K, SeparableClosure K →ₐ[K] SeparableClosure v.Completion)
+
+variable {m} in
+/-- **`Sel_m(E/K)` of an elliptic curve corresponds to the Selmer group of the endomorphism `[m]`**
+of its abelian variety, with the local conditions at all places of the number field `K`. -/
+theorem toAbelianVarietyTorsionH1Equiv_mem_numberFieldSelmerGroup_iff
+    {x : H1 (AbsoluteGaloisGroup K) (W.TorsionCoeff m)} :
+    W.toAbelianVarietyTorsionH1Equiv m x ∈ numberFieldSelmerGroup (mulBy W.toAbelianVariety m) ↔
+      x ∈ W.selmerGroup τ m := by
+  rw [numberFieldSelmerGroup_eq_selmerGroup _ τ, toAbelianVarietyTorsionH1Equiv_mem_selmerGroup_iff]
 
 /-- **`Sel_m(E/K)` of an elliptic curve is the Selmer group of the endomorphism `[m]` of its abelian
 variety**, with the local conditions at all places of the number field `K`. -/
 def toAbelianVarietySelmerEquiv :
-    W.selmerGroup τ m ≃+ numberFieldSelmerGroup (mulBy W.toAbelianVariety m) where
-  toFun x := ⟨W.toAbelianVarietyTorsionH1Equiv m x, by
-    rw [numberFieldSelmerGroup_eq_selmerGroup _ τ]
-    exact (W.toAbelianVarietyTorsionH1Equiv_mem_selmerGroup_iff τ).2 x.property⟩
-  invFun y := ⟨(W.toAbelianVarietyTorsionH1Equiv m).symm y, by
-    rw [← W.toAbelianVarietyTorsionH1Equiv_mem_selmerGroup_iff τ, AddEquiv.apply_symm_apply,
-      ← numberFieldSelmerGroup_eq_selmerGroup _ τ]
-    exact y.property⟩
-  left_inv _ := Subtype.ext ((W.toAbelianVarietyTorsionH1Equiv m).symm_apply_apply _)
-  right_inv _ := Subtype.ext ((W.toAbelianVarietyTorsionH1Equiv m).apply_symm_apply _)
-  map_add' _ _ := Subtype.ext (map_add (W.toAbelianVarietyTorsionH1Equiv m) _ _)
+    W.selmerGroup τ m ≃+ numberFieldSelmerGroup (mulBy W.toAbelianVariety m) :=
+  AddSubgroup.congrOfMapEq (W.toAbelianVarietyTorsionH1Equiv m) <|
+    AddSubgroup.map_equiv_eq_of_forall_mem_iff _ fun _ ↦
+      W.toAbelianVarietyTorsionH1Equiv_mem_numberFieldSelmerGroup_iff τ
 
 variable {m}
 
@@ -361,7 +408,7 @@ theorem coe_toAbelianVarietySelmerEquiv (x : W.selmerGroup τ m) :
     (W.toAbelianVarietySelmerEquiv m τ x :
       H1 (AbsoluteGaloisGroup K) (KerCoeff K (mulBy W.toAbelianVariety m))) =
       W.toAbelianVarietyTorsionH1Equiv m x :=
-  (rfl)
+  AddSubgroup.coe_congrOfMapEq_apply _ _ _
 
 /-- The inverse of `toAbelianVarietySelmerEquiv` is the restriction of that of
 `toAbelianVarietyTorsionH1Equiv`. -/
@@ -371,7 +418,7 @@ theorem coe_toAbelianVarietySelmerEquiv_symm
     ((W.toAbelianVarietySelmerEquiv m τ).symm y :
       H1 (AbsoluteGaloisGroup K) (W.TorsionCoeff m)) =
       (W.toAbelianVarietyTorsionH1Equiv m).symm y :=
-  (rfl)
+  AddSubgroup.coe_congrOfMapEq_symm_apply _ _ _
 
 end NumberField
 
