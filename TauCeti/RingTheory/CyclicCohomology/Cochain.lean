@@ -63,6 +63,9 @@ identities between faces and the cyclic rotation
   cyclic cochains also squares to zero.
 * `TauCeti.hochschildCoboundary_zero_eq_zero_iff`: the degree-zero cocycles are the traces.
 * `TauCeti.hochschildCoboundary_compLinearMap`: `b` commutes with pullback along a homomorphism.
+* `TauCeti.hochschildFace_succ_zero_cons_cons_cons`,
+  `TauCeti.hochschildFace_succ_succ_cons_cons`, `TauCeti.hochschildFace_succ_zero_cons_cons`: the
+  faces of positive index in terms of the first entries of a tuple.
 * `TauCeti.prod_hochschildFace`: over a commutative monoid the faces preserve the product of the
   entries.
 
@@ -196,6 +199,21 @@ theorem hochschildFace_last (a : Fin (n + 2) → A) :
   funext k
   cases k using Fin.cases <;> simp [natContract, natRotate]
 
+/-- The zeroth Hochschild face of `(x, y, a₀, …)` is `(x y, a₀, …)`. -/
+theorem hochschildFace_zero_cons_cons (x y : A) (a : Fin n → A) :
+    hochschildFace 0 (Fin.cons x (Fin.cons y a : Fin (n + 1) → A) : Fin (n + 2) → A) =
+      Fin.cons (x * y) a := by
+  rw [← Fin.castSucc_zero, hochschildFace_castSucc, Fin.castSucc_zero, Fin.contractNth_zero_cons,
+    Fin.cons_zero, Fin.tail_cons]
+
+/-- A Hochschild face other than the zeroth and the last one of `(x, a₀, …, aₙ₊₁)` is `x` followed
+by the previous face of `(a₀, …, aₙ₊₁)`. -/
+theorem hochschildFace_succ_castSucc_cons (i : Fin (n + 1)) (x : A) (a : Fin (n + 2) → A) :
+    hochschildFace i.succ.castSucc (Fin.cons x a : Fin (n + 3) → A) =
+      Fin.cons x (hochschildFace i.castSucc a) := by
+  rw [hochschildFace_castSucc, hochschildFace_castSucc, ← Fin.succ_castSucc,
+    Fin.contractNth_succ_cons]
+
 private theorem hochschildFace_castSucc_comp_val (j : Fin (n + 1)) (b : ℕ → A) :
     hochschildFace j.castSucc (fun k : Fin (n + 2) ↦ b k) =
       fun k : Fin (n + 1) ↦ natContract j b k := by
@@ -257,6 +275,11 @@ theorem hochschildFace_const_of_isIdempotentElem {x : A} (hx : IsIdempotentElem 
     simp only [Fin.contractNth, hx.eq, ite_self]
 
 end Mul
+
+/-- The zeroth Hochschild face of `(1, a₀, …, aₙ)` is `(a₀, …, aₙ)`. -/
+theorem hochschildFace_zero_cons_one [MulOneClass A] (a : Fin (n + 1) → A) :
+    hochschildFace 0 (Fin.cons 1 a : Fin (n + 2) → A) = a := by
+  rw [← Fin.cons_self_tail a, hochschildFace_zero_cons_cons, one_mul]
 
 /-- The two Hochschild faces adjacent to a noninitial unit argument agree. -/
 theorem hochschildFace_castSucc_eq_succ_of_apply_succ_eq_one [MulOneClass A]
@@ -475,6 +498,58 @@ theorem sum_sum_neg_one_pow_zsmul_hochschildFace_insertNth {X N : Type*} [CommMa
     split_ifs <;> omega
   rw [hsign, pow_succ, mul_neg, mul_one, neg_zsmul]
 
+/-! ### Hochschild faces of a tuple in terms of its first entries -/
+
+section FirstEntries
+
+variable {A : Type*} {n : ℕ}
+
+/-- The first Hochschild face of `(y, u, v, R)` is `(y, u v, R)`. -/
+theorem hochschildFace_succ_zero_cons_cons_cons [Mul A] (y u v : A) (R : Fin n → A) :
+    hochschildFace (Fin.succ 0) (Fin.cons y (Fin.cons u (Fin.cons v R : Fin (n + 1) → A) :
+      Fin (n + 2) → A) : Fin (n + 3) → A) = Fin.cons y (Fin.cons (u * v) R : Fin (n + 1) → A) := by
+  rw [← hochschildFace_zero_cons_cons, ← Fin.castSucc_zero, Fin.succ_castSucc,
+    hochschildFace_succ_castSucc_cons]
+
+/-- The faces of `(y, u, R)` of index at least two are those of `(y, R)` of index at least one, with
+the entry `u` inserted. -/
+theorem hochschildFace_succ_succ_cons_cons [Mul A] (i : Fin (n + 1)) (y u : A)
+    (R : Fin (n + 1) → A) :
+    hochschildFace i.succ.succ (Fin.cons y (Fin.cons u R : Fin (n + 2) → A) : Fin (n + 3) → A) =
+      Fin.cons (hochschildFace i.succ (Fin.cons y R : Fin (n + 2) → A) 0)
+        (Fin.cons u (Fin.tail (hochschildFace i.succ (Fin.cons y R : Fin (n + 2) → A))) :
+          Fin (n + 1) → A) := by
+  have h := hochschildFace_insertNth_disjoint i.succ 0 u (Fin.cons y R : Fin (n + 2) → A)
+  simp only [Fin.succAbove_ne_zero_zero (Fin.succ_ne_zero i)] at h
+  rw [Fin.succAbove_succ_of_lt _ _ (Fin.succ_pos i)] at h
+  rw [← Fin.cons_self_tail (hochschildFace i.succ (Fin.cons y R : Fin (n + 2) → A))] at h
+  simpa only [Fin.insertNth_succ_cons, Fin.insertNth_zero'] using h
+
+/-- The first Hochschild face of the pair `(y, u)`, which is also its last one, is `u y`. -/
+theorem hochschildFace_succ_zero_cons_cons [Mul A] (y u : A) (R : Fin 0 → A) :
+    hochschildFace (Fin.succ 0) (Fin.cons y (Fin.cons u R : Fin 1 → A) : Fin 2 → A) =
+      Fin.cons (u * y) R := by
+  rw [show (Fin.succ 0 : Fin 2) = Fin.last 1 from rfl, hochschildFace_last]
+  ext j
+  refine Fin.cases ?_ (fun j ↦ j.elim0) j
+  simp
+
+/-- The faces of `(y z, R)` other than the zeroth one are those of `(y, R)`, with the first entry
+multiplied by `z`. -/
+theorem hochschildFace_succ_cons_mul [Semigroup A] (i : Fin (n + 1)) (y z : A)
+    (R : Fin (n + 1) → A) :
+    hochschildFace i.succ (Fin.cons (y * z) R : Fin (n + 2) → A) =
+      Fin.cons (hochschildFace i.succ (Fin.cons y R : Fin (n + 2) → A) 0 * z)
+        (Fin.tail (hochschildFace i.succ (Fin.cons y R : Fin (n + 2) → A))) := by
+  induction i using Fin.lastCases with
+  | last => simp [Fin.succ_last, mul_assoc]
+  | cast i =>
+    cases n with
+    | zero => exact i.elim0
+    | succ n =>
+      simp only [Fin.succ_castSucc, hochschildFace_succ_castSucc_cons, Fin.cons_zero, Fin.tail_cons]
+
+end FirstEntries
 
 /-! ### Cochains and the Hochschild coboundary -/
 

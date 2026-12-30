@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.ForwardDiff
+public import Mathlib.Algebra.Order.Ring.Abs
 public import Mathlib.Algebra.Polynomial.FieldDivision
 public import TauCeti.LinearAlgebra.Pi.Iterate
 
@@ -18,9 +20,18 @@ vanishes for all large `n`. Over a field, a sequence killed by a nonzero polynom
 determined by its first terms, with the coefficients of the remainders of `X ^ n` modulo `p` as
 weights.
 
+For the shift `E` and a scalar `a`, the operator `E - a` sends `f` to `n ↦ f (n + 1) - a • f n`. For
+`a = 1` it is the forward difference. Over a linearly ordered commutative ring, `(E - a) ^ k`
+multiplies a geometric bound `C * b ^ n` by at most `(b + |a|) ^ k`.
+
 ## Main results
 
 * `TauCeti.funLeft_succ_pow_apply`: `(E ^ i f) n = f (n + i)` for the shift `E`.
+* `TauCeti.funLeft_succ_sub_smul_apply`: `((E - a) f) n = f (n + 1) - a • f n`.
+* `TauCeti.funLeft_succ_sub_one_pow_eq_fwdDiff_iter`: `(E - 1) ^ k f` is the `k`-th forward
+  difference of `f`.
+* `TauCeti.abs_funLeft_succ_sub_smul_pow_apply_le`: if `|f j| ≤ C * b ^ j` for `n ≤ j ≤ n + k`, then
+  `|((E - a) ^ k f) n| ≤ C * (b + |a|) ^ k * b ^ n`.
 * `Polynomial.aeval_funLeft_succ_apply`: `(p(E) f) n = ∑ pᵢ • f (n + i)` for the shift `E`.
 * `Polynomial.aeval_funLeft_succ_apply_of_natDegree_le`: the same sum over `i ≤ d` for any bound
   `d` on the natural degree of `p`.
@@ -34,7 +45,7 @@ weights.
 
 public section
 
-open Finset Polynomial
+open Finset Polynomial fwdDiff
 
 namespace TauCeti
 
@@ -43,6 +54,41 @@ namespace TauCeti
 theorem funLeft_succ_pow_apply {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     (i : ℕ) (f : ℕ → M) (n : ℕ) : (LinearMap.funLeft R M Nat.succ ^ i) f n = f (n + i) := by
   rw [LinearMap.funLeft_pow, LinearMap.funLeft_apply, Nat.succ_iterate]
+
+/-- The operator `E - a`, for the shift `E` of sequences, sends `f` to
+`n ↦ f (n + 1) - a • f n`. -/
+theorem funLeft_succ_sub_smul_apply {R M : Type*} [CommSemiring R] [AddCommGroup M] [Module R M]
+    (a : R) (f : ℕ → M) (n : ℕ) :
+    (LinearMap.funLeft R M Nat.succ - a • 1) f n = f (n + 1) - a • f n := by
+  simp [LinearMap.funLeft_apply]
+
+/-- The powers of `E - 1`, for the shift `E` of sequences, are the iterated forward differences. -/
+theorem funLeft_succ_sub_one_pow_eq_fwdDiff_iter {R M : Type*} [Semiring R] [AddCommGroup M]
+    [Module R M] (k : ℕ) (f : ℕ → M) :
+    ((LinearMap.funLeft R M Nat.succ - 1) ^ k) f = Δ_[1]^[k] f := by
+  have h : ⇑(LinearMap.funLeft R M Nat.succ - 1) = fwdDiff 1 := by
+    ext g n
+    simp [LinearMap.funLeft_apply, fwdDiff]
+  rw [pow_apply_eq_iterate, h]
+
+/-- Each application of `E - a`, for the shift `E` of sequences, multiplies a geometric bound
+`C * b ^ n` by at most `b + |a|`. The bound on `(E - a) ^ k f` at `n` needs the bound on `f` at
+`n, …, n + k` only. -/
+theorem abs_funLeft_succ_sub_smul_pow_apply_le {R : Type*} [CommRing R] [LinearOrder R]
+    [IsOrderedRing R] (a : R) {b C : R} {f : ℕ → R} (k n : ℕ)
+    (hf : ∀ j, n ≤ j → j ≤ n + k → |f j| ≤ C * b ^ j) :
+    |((LinearMap.funLeft R R Nat.succ - a • 1) ^ k) f n| ≤ C * (b + |a|) ^ k * b ^ n := by
+  induction k generalizing n with
+  | zero => simpa using hf n le_rfl le_rfl
+  | succ k ih =>
+    rw [pow_succ', mul_apply_eq_comp, funLeft_succ_sub_smul_apply, smul_eq_mul]
+    refine (abs_sub _ _).trans ?_
+    rw [abs_mul]
+    calc _ ≤ C * (b + |a|) ^ k * b ^ (n + 1) + |a| * (C * (b + |a|) ^ k * b ^ n) := by
+          gcongr
+          exacts [ih (n + 1) fun j h₁ h₂ ↦ hf j (by omega) (by omega),
+            ih n fun j h₁ h₂ ↦ hf j h₁ (by omega)]
+      _ = _ := by ring
 
 end TauCeti
 
@@ -76,7 +122,7 @@ namespace TauCeti
 theorem aeval_funLeft_succ_X_sub_C_apply {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
     (a : R) (f : ℕ → M) (n : ℕ) :
     aeval (LinearMap.funLeft R M Nat.succ) (X - C a) f n = f (n + 1) - a • f n := by
-  simp [LinearMap.funLeft_apply, Module.algebraMap_end_apply]
+  rw [map_sub, aeval_X, aeval_C, Algebra.algebraMap_eq_smul_one, funLeft_succ_sub_smul_apply]
 
 /-- Let `p` be a polynomial over `R` whose constant coefficient `p₀` kills no nonzero element of the
 `R`-module `M`: `p₀ • x = 0` implies `x = 0`. If `p`, evaluated at the shift of sequences in `M`,

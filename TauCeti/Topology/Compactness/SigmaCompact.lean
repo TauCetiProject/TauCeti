@@ -11,7 +11,11 @@ public import Mathlib.Topology.Compactness.SigmaCompact
 public import TauCeti.Topology.Sets.Opens
 
 /-!
-# Compact exhaustions of open sets
+# Compact covers and exhaustions
+
+If inverse homeomorphisms converge pointwise to a constant, the forward images of any
+compact neighborhood of that point cover the space
+(`IsCompact.sigmaCompactSpace_of_tendsto_symm`).
 
 A sigma-compact open subset of a locally compact space has a monotone sequence of compact
 subsets that exhausts it in the sense that every compact subset lies in one of them
@@ -55,6 +59,19 @@ that is also `R₁` the same holds for the coclosed-compact filter
 public section
 
 open Set
+
+open Filter Topology in
+/-- If the inverses of a sequence of homeomorphisms converge pointwise to `a`,
+the images of any compact neighborhood of `a` give a countable compact cover. -/
+theorem IsCompact.sigmaCompactSpace_of_tendsto_symm
+    {X : Type*} [TopologicalSpace X] {e : ℕ → X ≃ₜ X} {K : Set X} {a : X}
+    (hK : IsCompact K) (ha : K ∈ 𝓝 a)
+    (he : ∀ x, Tendsto (fun n ↦ (e n).symm x) atTop (𝓝 a)) : SigmaCompactSpace X := by
+  refine ⟨⟨fun n ↦ e n '' K, fun n ↦ hK.image (e n).continuous, ?_⟩⟩
+  apply eq_univ_of_forall
+  intro x
+  obtain ⟨n, hn⟩ := ((he x).eventually (eventually_mem_set.mpr ha)).exists
+  exact mem_iUnion.mpr ⟨n, _, hn, (e n).apply_symm_apply x⟩
 
 /-- A sigma-compact open subset `Ω` of a locally compact space has a monotone sequence of
 compact subsets of `Ω` such that every compact subset of `Ω` lies in one of them. -/

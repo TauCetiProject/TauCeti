@@ -34,7 +34,9 @@ also invariant under negation, the centre of a ball is its barycentre.
 
 For a right-invariant `s`-finite measure `μ`, integrating `z ↦ f (x * g z)` or `z ↦ f (x / g z)`
 against an `s`-finite measure `ν` (or over a set `s`) and then `x` against `μ` factors out
-`ν univ` (or `ν s`) times `∫⁻ x, f x ∂μ` by Tonelli's theorem and right-translation invariance.
+`ν univ` (or `ν s`) times `∫⁻ x, f x ∂μ` by Tonelli's theorem and right-translation invariance. More
+generally, translating the first variable of a kernel `K (x, z)` by `g z` does not change its
+iterated integral.
 
 For a group `G` acting jointly measurably on `X` and preserving an `s`-finite measure `μ`, and a
 finite measure `ν` on `G`, the translates `(x, g) ↦ F (g • x)` of an integrable `F` are integrable
@@ -88,6 +90,9 @@ need to be measurable.
   `TauCeti.lintegral_setLIntegral_mul_right`, `TauCeti.lintegral_setLIntegral_add_right`,
   `TauCeti.lintegral_setLIntegral_div_right`, `TauCeti.lintegral_setLIntegral_sub_right`:
   factoring out the parameter measure when integrating right-translated lower Lebesgue integrals.
+* `TauCeti.lintegral_lintegral_mul_right_eq_self`,
+  `TauCeti.lintegral_lintegral_add_right_eq_self`:
+  `∫⁻ x, ∫⁻ z, K (x * g z, z) = ∫⁻ x, ∫⁻ z, K (x, z)` for a measurable function `K`.
 * `TauCeti.integrable_smul_prod`, `TauCeti.integral_integral_smul_eq` and their additive versions
   `TauCeti.integrable_vadd_prod`, `TauCeti.integral_integral_vadd_eq`: Fubini's theorem for the
   translates of an integrable function under a measure-preserving action.
@@ -236,6 +241,20 @@ theorem lintegral_lintegral_mul_right (hf : AEMeasurable f μ) {α : Type*} [Mea
     (T := fun p : G × α ↦ p.1 * g p.2) (measurable_fst.aemeasurable.mul hg.comp_snd)
     (.of_forall fun z ↦ measurePreserving_mul_right μ (g z)) hf
 
+/-- Translating the first variable of a function `K (x, z)` by a function `g z` of the second does
+not change its iterated integral, for a right-invariant measure in `x`. -/
+@[to_additive
+/-- Translating the first variable of a function `K (x, z)` by a function `g z` of the second does
+not change its iterated integral, for a right-invariant measure in `x`. -/]
+theorem lintegral_lintegral_mul_right_eq_self {α : Type*} [MeasurableSpace α] {ν : Measure α}
+    [SFinite ν] {K : G × α → ℝ≥0∞} (hK : Measurable K) {g : α → G} (hg : Measurable g) :
+    ∫⁻ x, ∫⁻ z, K (x * g z, z) ∂ν ∂μ = ∫⁻ x, ∫⁻ z, K (x, z) ∂ν ∂μ := by
+  have hK' : Measurable fun q : G × α ↦ K (q.1 * g q.2, q.2) :=
+    hK.comp ((measurable_fst.mul (hg.comp measurable_snd)).prodMk measurable_snd)
+  rw [lintegral_lintegral_swap (f := fun x z ↦ K (x * g z, z)) hK'.aemeasurable,
+    lintegral_lintegral_swap (f := fun x z ↦ K (x, z)) hK.aemeasurable]
+  exact lintegral_congr fun z ↦ lintegral_mul_right_eq_self (fun x ↦ K (x, z)) (g z)
+
 /-- Integrating `z ↦ f (x / g z)` against an `s`-finite measure `ν` and then `x` against a
 right-invariant `s`-finite measure `μ` factors out `ν univ`. -/
 @[to_additive
@@ -305,6 +324,7 @@ integrable for `μ.prod ν`. -/]
 theorem integrable_smul_prod (hF : Integrable F μ) :
     Integrable (fun p : X × G => F (p.2 • p.1)) (μ.prod ν) := by
   have hqmp := quasiMeasurePreserving_smul_prod μ ν
+    (.of_forall fun g ↦ (measurePreserving_smul g μ).quasiMeasurePreserving)
   refine (integrable_prod_iff' (hF.1.comp_quasiMeasurePreserving hqmp)).2
     ⟨ae_of_all _ fun g => (measurePreserving_smul g μ).integrable_comp_of_integrable hF, ?_⟩
   exact (integrable_const (∫ x, ‖F x‖ ∂μ)).congr

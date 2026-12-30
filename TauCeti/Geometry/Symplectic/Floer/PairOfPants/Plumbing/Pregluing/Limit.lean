@@ -8,13 +8,15 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Convergence
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Surjectivity
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.ThinNeck
-import TauCeti.Analysis.Calculus.PeriodicDeriv
+import TauCeti.Analysis.Normed.Group.UniformConvergence
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Analysis.SpecialFunctions.Exp.NeckBounds
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Bounds
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Domain
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Linearization
-import TauCeti.Topology.MetricSpace.Pseudo.Basic
+import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization.Bounds
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 
 /-!
 # Solutions on plumbed spheres converging to two regular pairs of pants are glued solutions
@@ -28,7 +30,9 @@ converges to the same orbit. The gluing theorem produces solutions near the pre-
 `exists_eventually_exists_floerOperator_eq_zero_preglueComposition_of_regular`). This file proves
 its converse: solutions `w_k` on the plumbed spheres of neck lengths `2R_k → ∞` which converge to
 the broken configuration without loss of energy are eventually among the glued solutions. So near
-such a broken configuration the moduli space consists of glued solutions only.
+such a broken configuration the moduli space consists of glued solutions only. If `u` and `u'` are
+also rigid, there is one glued solution `w_R + ξ_R` for each large `R`, and `w_k` is eventually
+`w_{R_k} + ξ_{R_k}`.
 
 The convergence is that of the compactness theory: with the plumbing maps `ψ_k`, `w_k → u` and
 `w_k ∘ ψ_k → u'` in `C¹`, locally uniformly on `S = ℂ ∖ {0, 1}`, and the loops of `w_k` along the
@@ -64,6 +68,9 @@ In the namespace `TauCeti.SymplecticForm`:
   orthonormal jets of `w_k - w_{R_k}` tend to zero in `Lᵖ(ρ_{R_k} ds dt)`.
 * `exists_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueComposition_of_regular`:
   solutions converging to two regular pairs of pants broken at an orbit are eventually glued.
+* `eventually_eq_preglueComposition_add_continuousValue_of_tendsto`: if the solution near `w_R` is
+  unique, as it is for rigid regular pieces, solutions converging to the broken configuration are
+  eventually equal to it.
 
 ## References
 
@@ -309,35 +316,19 @@ private theorem exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_
             C₀ * exp (-(κ₀ * s))) :
     ∃ B, (∀ z ∈ thricePuncturedSphereReal, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ B) ∧
       ∀ z ∈ thricePuncturedSphereReal, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u' z‖ ≤ B := by
-  have hX {H : ℝ → V → ℝ} (hH : ContDiff ℝ 1 (uncurry H)) {y : ℝ → V}
-      (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) :
-      Continuous fun t ↦ ω.hamiltonianVectorField (H t) (y t) := by
-    simpa only [funext fun t ↦ (hy t).deriv] using
-      (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField hH hy).continuous_deriv le_rfl
-  have hA {X : ℝ → V} (hX : Continuous X) :
-      ContinuousOn (fun t ↦ (snd ℝ ℝ ℝ).smulRight (X t)) (Icc 0 1) :=
-    ((smulRightL ℝ ℝ ℝ (ℝ × ℝ) V (snd ℝ ℝ ℝ)).continuous.comp hX).continuousOn
-  have hend {v : ℝ × ℝ → V} {e : Puncture} {X y : ℝ → V} (hX : Continuous X)
-      (h : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖(v ∘ positiveEndChart e) (s, t) - y t‖ +
-        ‖fderiv ℝ (v ∘ positiveEndChart e) (s, t) - (snd ℝ ℝ ℝ).smulRight (X t)‖ ≤
-          C₀ * exp (-(κ₀ * s))) :
-      ∃ b C, ∀ ζ : ℝ × ℝ, b ≤ ζ.1 → ‖fderiv ℝ (v ∘ positiveEndChart e) ζ‖ ≤ C := by
-    obtain ⟨C, hC⟩ := exists_eventually_forall_norm_fderiv_le one_pos
-      (fun s t ↦ by simp only [comp_apply, positiveEndChart_add_one]) (hA hX)
-      (tendsto_const_mul_exp_neg_mul_atTop C₀ hκ₀)
-      (h.mono fun s hs t ht ↦ (le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
-    obtain ⟨b, hb⟩ := eventually_atTop.1 hC
-    exact ⟨b, C, fun ζ hζ ↦ hb ζ.1 hζ ζ.2⟩
+  have htop := tendsto_const_mul_exp_neg_mul_atTop C₀ hκ₀
   obtain ⟨B, hB⟩ := exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le hu fun e ↦ by
     rcases eq_or_ne e q with rfl | he
-    · exact hend (hX (hHb e) hx) hux
-    · exact hend (hX (contDiff_uncurry_positiveEndHamiltonian (hHb e)) (hy e he)) (huy e he)
+    · exact ω.exists_forall_norm_fderiv_comp_positiveEndChart_le_of_orbit (hHb e) hx htop
+        (hux.mono fun s hs t ht ↦ (le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
+    · exact ω.exists_forall_norm_fderiv_comp_positiveEndChart_le_of_orbit
+        (contDiff_uncurry_positiveEndHamiltonian (hHb e)) (hy e he) htop
+        ((huy e he).mono fun s hs t ht ↦ (le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
   obtain ⟨B', hB'⟩ := exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le hu' fun e ↦ by
     rcases eq_or_ne e inf with rfl | he
     · -- The positive end chart at `∞` is `φ_∞` after a reflection, which preserves norms.
-      obtain ⟨C, hC⟩ := exists_eventually_forall_norm_fderiv_le one_pos
-        (periodic_comp_endChart inf u') (hA (hX (hHb q) hx))
-        (tendsto_const_mul_exp_mul_atBot C₀ hκ₀)
+      obtain ⟨C, hC⟩ := ω.exists_eventually_forall_norm_fderiv_le_of_orbit (hHb q) hx
+        (periodic_comp_endChart inf u') (tendsto_const_mul_exp_mul_atBot C₀ hκ₀)
         (hu'x.mono fun s hs t ht ↦ (le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
       obtain ⟨b, hb⟩ := eventually_atBot.1 hC
       refine ⟨-b, C, fun ζ hζ ↦ ?_⟩
@@ -345,7 +336,9 @@ private theorem exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_
         funext fun z ↦ by rw [comp_apply, positiveEndChart_apply, endSign_inf, comp_apply]
       rw [h, fderiv_comp_smul, neg_one_smul, neg_one_smul, norm_neg]
       exact hb (-ζ.1) (by linarith) (-ζ.2)
-    · exact hend (hX (contDiff_uncurry_positiveEndHamiltonian (hHa e)) (hy' e he)) (hu'y e he)
+    · exact ω.exists_forall_norm_fderiv_comp_positiveEndChart_le_of_orbit
+        (contDiff_uncurry_positiveEndHamiltonian (hHa e)) (hy' e he) htop
+        ((hu'y e he).mono fun s hs t ht ↦ (le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
   exact ⟨max B B', fun z hz ↦ (hB z hz).trans (le_max_left _ _),
     fun z hz ↦ (hB' z hz).trans (le_max_right _ _)⟩
 
@@ -360,25 +353,6 @@ variable {q r : Puncture} (hq : q ≠ inf) (hrq : r ≠ q) (hr : r ≠ inf) {Ha 
   (hHb : ∀ e, ContDiff ℝ 2 (uncurry (Hb e))) (hHaper : ∀ e, Periodic (Ha e) 1)
   (hHbper : ∀ e, Periodic (Hb e) 1) {R T : ℝ} {J : ℝ × ℝ → V → AlmostComplexStructure V}
 include hq hrq hr hab hHa hHb hHaper hHbper
-
-/-- The zeroth order term of the plumbed Floer data is continuous on the plumbed sphere. -/
-private theorem continuousOn_floerConformalZerothOrder_plumbedPerturbation (hR : 2 < R)
-    (hJ : ContDiffOn ℝ 1 (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] ×ˢ univ)) :
-    ContinuousOn (uncurry (ω.floerConformalZerothOrder
-      (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
-        Complex.I)))
-      (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] ×ˢ univ) := by
-  have hK (v : ℂ) := contDiffOn_uncurry_plumbedPerturbation (n := 2) hq hHaper hHbper hHa hHb hab
-    (by linarith : 4 < 2 * R) v
-  rw [← setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr, plumbedCenters_def] at hK
-  have hρ := isWeight_movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter]
-  exact ω.continuousOn_floerConformalZerothOrder hρ.continuousOn hρ.pos
-    (ω.contDiffOn_uncurry_floerZerothOrder (isOpen_movingEndsDomain _) hJ (hK 1)
-      (hK Complex.I)).continuousOn
 
 variable {w : ℝ × ℝ → V} (hw : DifferentiableOn ℝ w
     (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter]))
@@ -598,14 +572,198 @@ private theorem exists_eventually_exists_rightInverse_preglueComposition_of_exp 
     (hJ₁.mono fun _ h z hz ↦ h.contDiffAt
       (prod_mem_nhds ((isOpen_movingEndsDomain _).mem_nhds hz) univ_mem)) hJb hJa (hJbT q)
     hx hxper (hu.of_le one_le_two) (hu'.of_le one_le_two)
-    (tendstoUniformlyOn_of_dist_le h₀ (hux.mono fun s hs t ht ↦ ?_))
-    (tendstoUniformlyOn_of_dist_le h₀ (hux.mono fun s hs t ht ↦ ?_))
-    (tendstoUniformlyOn_of_dist_le h₀' (hu'x.mono fun s hs t ht ↦ ?_))
-    (tendstoUniformlyOn_of_dist_le h₀' (hu'x.mono fun s hs t ht ↦ ?_)) hQu hQu'
-  · simpa only [dist_eq_norm, comp_apply] using hval (hs t ht) (norm_nonneg _)
-  · simpa only [dist_eq_norm] using hder (hs t ht) (norm_nonneg _)
-  · simpa only [dist_eq_norm, comp_apply] using hval (hs t ht) (norm_nonneg _)
-  · simpa only [dist_eq_norm] using hder (hs t ht) (norm_nonneg _)
+    (tendstoUniformlyOn_of_norm_sub_le h₀ (hux.mono fun s hs t ht ↦
+      hval (hs t ht) (norm_nonneg _)))
+    (tendstoUniformlyOn_of_norm_sub_le h₀ (hux.mono fun s hs t ht ↦
+      hder (hs t ht) (norm_nonneg _)))
+    (tendstoUniformlyOn_of_norm_sub_le h₀' (hu'x.mono fun s hs t ht ↦
+      hval (hs t ht) (norm_nonneg _)))
+    (tendstoUniformlyOn_of_norm_sub_le h₀' (hu'x.mono fun s hs t ht ↦
+      hder (hs t ht) (norm_nonneg _))) hQu hQu'
+
+include hq hrq hr hab hHa hHb hHaper hHbper hJb hJa hJbT hJaT hW hJbe hJae hK hKW hJbt hJat hLb hLa
+  hndb hnda hx hxper hxK hy hyper hyK hy' hy'per hy'K hu hu' hκ₀ hux huy hu'x hu'y hpt hR hw hwF in
+/-- The a priori estimate for solutions `w_k` of the plumbed Floer equations which converge to `u`
+and `u'`: the orthonormal jets of `w_k - w_{R_k}` tend to zero in `Lᵖ`. The Floer equations on the
+neck and on the ends, which
+`eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueComposition_of_tendsto` needs, are
+those of the plumbed data. -/
+private theorem eventually_memLp_and_tendsto_eLpNorm_of_plumbed_solutions
+    {R₁ : ℝ} (hwK : ∀ᶠ k in l, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → ζ.1 ≤ 2 * R k - R₁ →
+      (w k ∘ positiveEndChart q) ζ ∈ K)
+    (hwKy : ∀ e ≠ q, ∀ᶠ k in l, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → (w k ∘ positiveEndChart e) ζ ∈ K)
+    (hAwy : ∀ e ≠ q, ∀ᶠ k in l, Tendsto
+      (fun s ↦ ω.hamiltonianAction (positiveEndHamiltonian Hb e)
+        (fun t ↦ (w k ∘ positiveEndChart e) (s, t))) atTop
+      (𝓝 (ω.hamiltonianAction (positiveEndHamiltonian Hb e) (y e))))
+    (hwKy' : ∀ e ≠ inf, ∀ᶠ k in l, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 →
+      ((w k ∘ realChart (q.plumbingMap (2 * R k))) ∘ positiveEndChart e) ζ ∈ K)
+    (hAwy' : ∀ e ≠ inf, ∀ᶠ k in l, Tendsto
+      (fun s ↦ ω.hamiltonianAction (positiveEndHamiltonian Ha e)
+        (fun t ↦ ((w k ∘ realChart (q.plumbingMap (2 * R k))) ∘ positiveEndChart e) (s, t))) atTop
+      (𝓝 (ω.hamiltonianAction (positiveEndHamiltonian Ha e) (y' e))))
+    (hwu : TendstoLocallyUniformlyOn w u l thricePuncturedSphereReal)
+    (hdwu : TendstoLocallyUniformlyOn (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ u) l
+      thricePuncturedSphereReal)
+    (hwu' : TendstoLocallyUniformlyOn (fun k ↦ w k ∘ realChart (q.plumbingMap (2 * R k))) u' l
+      thricePuncturedSphereReal)
+    (hdwu' : TendstoLocallyUniformlyOn
+      (fun k ↦ fderiv ℝ (w k ∘ realChart (q.plumbingMap (2 * R k)))) (fderiv ℝ u') l
+      thricePuncturedSphereReal) :
+    (∀ᶠ k in l, MemLp
+        (orthonormalJet (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R k) 1, r.endCenter])
+          (w k - preglueComposition q x u u' (R k))) p
+        (areaMeasure (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R k) 1, r.endCenter])
+          (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R k) 1, r.endCenter]))) ∧
+      Tendsto (fun k ↦ eLpNorm
+        (orthonormalJet (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R k) 1, r.endCenter])
+          (w k - preglueComposition q x u u' (R k))) p
+        (areaMeasure (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R k) 1, r.endCenter])
+          (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R k) 1, r.endCenter]))) l (𝓝 0) := by
+  have hHq : positiveEndHamiltonian Hb q = Hb q :=
+    positiveEndHamiltonian_of_endSign_eq_one Hb (endSign_eq_one hq)
+  have hHa₂ (e : Puncture) : ContDiff ℝ 2 (uncurry (Ha e)) := (hHa e).of_le (by norm_num)
+  have hHb₂ (e : Puncture) : ContDiff ℝ 2 (uncurry (Hb e)) := (hHb e).of_le (by norm_num)
+  have hwd (k : ι) := (hw k).differentiableOn (by norm_num)
+  have hR₁ := le_max_left R₁ (max T 2)
+  have hT₁ := le_max_right R₁ (max T 2)
+  have h₂ := le_max_right T 2
+  exact
+    eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueComposition_of_tendsto (p := p)
+      (H := positiveEndHamiltonian Hb) (H' := positiveEndHamiltonian Ha) (R₁ := max R₁ (max T 2))
+      hq hrq hr (fun e ↦ contDiff_uncurry_positiveEndHamiltonian (hHb e))
+      (fun e _ ↦ contDiff_uncurry_positiveEndHamiltonian (hHa e))
+      (fun e ↦ periodic_positiveEndHamiltonian (hHbper e))
+      (fun e _ ↦ periodic_positiveEndHamiltonian (hHaper e)) hW hJbe hJae
+      (fun e ↦ periodic_of_forall_positiveEndChart_eq e (hJbT e))
+      (fun e he ↦ periodic_of_forall_positiveEndChart_eq e (hJaT e he)) hK hKW hJbt hJat
+      hLb hLa hndb hnda (by simpa only [hHq] using hx) hxper hxK hy hyper hyK hy' hy'per hy'K
+      (hu.of_le one_le_two) (hu'.of_le one_le_two) hκ₀ (by simpa only [hHq] using hux) huy
+      (by simpa only [hHq] using hu'x) hu'y hR hw
+      (hwK.mono fun k hk ζ h h' ↦ hk ζ (hR₁.trans h) (h'.trans (by linarith)))
+      (.of_forall fun k ζ h h' ↦
+        isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_of_plumbed hq hrq hr hab hHb₂
+          hHbper (hwd k) (hwF k) (hJb _) (hJbT q) (hT₁.trans h) (by
+            rw [fst_positiveEndCoord_positiveEndChart]; linarith))
+      (fun e he ↦ (hwKy e he).mono fun k hk ζ h ↦ hk ζ (hR₁.trans h))
+      (fun e he ↦ (hR.eventually (eventually_ge_atTop 1)).mono fun k hk ζ h ↦
+        isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_of_plumbed hq hrq hr hab hHb₂
+          hHbper (hwd k) (hwF k) (hJb _) (hJbT e) (hT₁.trans h)
+          ((positiveEndChart_mem_and_fst_positiveEndCoord_nonpos he (ζ := ζ)
+            (by linarith)).2.trans (by linarith))) hAwy
+      (fun e he ↦ (hwKy' e he).mono fun k hk ζ h ↦ hk ζ (hR₁.trans h))
+      (fun e he ↦ (hR.eventually (eventually_gt_atTop 2)).mono fun k hk ζ h ↦
+        isComplexLinearMap_perturbedFDeriv_comp_comp_positiveEndChart_of_plumbed hq hrq hr hab hHa₂
+          hHb₂ hHaper hHbper (hwd k) (hwF k) hk he (hJa _) (hJaT e he) (hT₁.trans h)) hAwy'
+      hwu hdwu hwu' hdwu' hpt
+
+include hq hrq hr hab hHa hHb hHaper hHbper hJb hJa hJbT hJaT hW hJbe hJae hK hKW hJbt hJat hLb hLa
+  hndb hnda hx hxper hxK hy hyper hyK hy' hy'per hy'K hu hu' hκ₀ hux huy hu'x hu'y hp hpt hR hw
+  hwF in
+/-- **Floer solutions converging to a broken pair of pants are the unique solutions near it.** Let
+the plumbed Floer data, the compact set `K`, the orbits, the Floer solutions `w_k` on the plumbed
+spheres of neck lengths `2R_k → ∞` and their limits `u` and `u'` be as in `TauCeti.SymplecticForm.`
+`exists_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueComposition_of_regular`,
+so that `w_k → u` and `w_k ∘ ψ_k → u'` in `C¹`, locally uniformly on `S`, without loss of energy.
+Let `r₀ > 0` and let `ξ_R ∈ W^{1,p}_0` be such that for every large `R` each `η` with `‖η‖ ≤ r₀`
+for which `w_R + η`, with `w_R = preglueComposition q x u u' R`, solves the Floer equation in the
+orthonormal frame almost everywhere is `ξ_R`. Then `w_k = w_{R_k} + ξ_{R_k}` at every point of the
+plumbed sphere, for every large `k`.
+
+The family `ξ_R` does not depend on the sequence. For rigid regular `u` and `u'` it is provided by
+`exists_pos_eventually_floerOperator_eq_zero_and_unique_preglueComposition_of_ker_eq_bot`: then the
+solutions near the broken configuration are exactly the glued ones, one for each neck length.
+Neither the Floer equations of `u` and `u'` nor their regularity is assumed here, as they enter
+through the uniqueness of `ξ_R`. -/
+theorem eventually_eq_preglueComposition_add_continuousValue_of_tendsto {r₀ : ℝ} (hr₀ : 0 < r₀)
+    {ξ : (R : ℝ) → W1p V
+      (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
+      (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter]) p}
+    (hξ : ∀ᶠ R in atTop, ∀ η : W1p V
+        (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
+        (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter]) p, ‖η‖ ≤ r₀ →
+      (∀ᵐ z ∂areaMeasure (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
+          (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter]),
+        (√(movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] z))⁻¹ •
+              fderiv ℝ (preglueComposition q x u u' R) z (1, 0) +
+            ((η : Lp (V × V × V) p (areaMeasure
+                (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
+                (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])))
+              z).2.1 +
+          (J R z (preglueComposition q x u u' R z + continuousValue p
+              (hasBoundedGeometry_movingEndsWeight
+                ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter]) η z)).toLinearMap
+            ((√(movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] z))⁻¹ •
+                fderiv ℝ (preglueComposition q x u u' R) z (0, 1) +
+              ((η : Lp (V × V × V) p (areaMeasure
+                  (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
+                  (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])))
+                z).2.2) +
+          ω.floerConformalZerothOrder
+            (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
+            (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap)
+            (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R)
+              (Complex.equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
+              Complex.I) z
+            (preglueComposition q x u u' R z + continuousValue p
+              (hasBoundedGeometry_movingEndsWeight
+                ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter]) η z) = 0) →
+      η = ξ R)
+    {R₁ : ℝ} (hwK : ∀ᶠ k in l, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → ζ.1 ≤ 2 * R k - R₁ →
+      (w k ∘ positiveEndChart q) ζ ∈ K)
+    (hwKy : ∀ e ≠ q, ∀ᶠ k in l, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → (w k ∘ positiveEndChart e) ζ ∈ K)
+    (hAwy : ∀ e ≠ q, ∀ᶠ k in l, Tendsto
+      (fun s ↦ ω.hamiltonianAction (positiveEndHamiltonian Hb e)
+        (fun t ↦ (w k ∘ positiveEndChart e) (s, t))) atTop
+      (𝓝 (ω.hamiltonianAction (positiveEndHamiltonian Hb e) (y e))))
+    (hwKy' : ∀ e ≠ inf, ∀ᶠ k in l, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 →
+      ((w k ∘ realChart (q.plumbingMap (2 * R k))) ∘ positiveEndChart e) ζ ∈ K)
+    (hAwy' : ∀ e ≠ inf, ∀ᶠ k in l, Tendsto
+      (fun s ↦ ω.hamiltonianAction (positiveEndHamiltonian Ha e)
+        (fun t ↦ ((w k ∘ realChart (q.plumbingMap (2 * R k))) ∘ positiveEndChart e) (s, t))) atTop
+      (𝓝 (ω.hamiltonianAction (positiveEndHamiltonian Ha e) (y' e))))
+    (hwu : TendstoLocallyUniformlyOn w u l thricePuncturedSphereReal)
+    (hdwu : TendstoLocallyUniformlyOn (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ u) l
+      thricePuncturedSphereReal)
+    (hwu' : TendstoLocallyUniformlyOn (fun k ↦ w k ∘ realChart (q.plumbingMap (2 * R k))) u' l
+      thricePuncturedSphereReal)
+    (hdwu' : TendstoLocallyUniformlyOn
+      (fun k ↦ fderiv ℝ (w k ∘ realChart (q.plumbingMap (2 * R k)))) (fderiv ℝ u') l
+      thricePuncturedSphereReal) :
+    ∀ᶠ k in l, ∀ z ∈ movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R k) 1, r.endCenter],
+      w k z = preglueComposition q x u u' (R k) z + continuousValue p
+        (hasBoundedGeometry_movingEndsWeight
+          ![q.endCenter, q.plumbingMap (2 * R k) 1, r.endCenter]) (ξ (R k)) z := by
+  obtain ⟨hwj, hwlim⟩ := eventually_memLp_and_tendsto_eLpNorm_of_plumbed_solutions
+      hq hrq hr hab hHa hHb hHaper hHbper hJb hJa hJbT hJaT hW hJbe hJae hK hKW hJbt hJat hLb hLa
+      hndb hnda hx hxper hxK hy hyper hyK hy' hy'per hy'K hu hu' hκ₀ hux huy hu'x hu'y hpt hR hw hwF
+      hwK hwKy hAwy hwKy' hAwy' hwu hdwu hwu' hdwu'
+  have hx₂ : ContDiff ℝ 2 x :=
+    ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1) ((hHb q).of_le (by norm_num)) hx
+  filter_upwards [hwj, hwlim.eventually (Iio_mem_nhds (ENNReal.ofReal_pos.2 hr₀)), hR.eventually hξ,
+    hR.eventually (eventually_contDiffOn_preglueComposition hq hrq hr hx₂ hxper hu hu')]
+    with k hj hjr hξk hgk z hz
+  have hU := isOpen_movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R k) 1, r.endCenter]
+  have hρ := hasBoundedGeometry_movingEndsWeight
+    ![q.endCenter, q.plumbingMap (2 * R k) 1, r.endCenter]
+  -- The jet of `w_k - w_{R_k}` is a small section, a weak solution, hence `ξ_{R_k}`.
+  set η : W1p V (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R k) 1, r.endCenter])
+      (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R k) 1, r.endCenter]) p :=
+    ⟨hj.toLp _, toLp_orthonormalJet_mem_W1p_movingEnds hpt
+      (((hw k).of_le (by norm_num)).sub hgk) hj⟩
+  have hηj := hj.coeFn_toLp
+  have hηr : ‖η‖ ≤ r₀ := by
+    rw [← Submodule.norm_coe, Submodule.coe_mk, Lp.norm_toLp]
+    exact ENNReal.toReal_le_of_le_ofReal hr₀.le hjr.le
+  have hweak := ω.ae_floerConformal_add_of_floerOperator_eq_zero hρ hp hpt
+    (fun z hz ↦ (hgk.contDiffAt (hU.mem_nhds hz)).differentiableAt two_ne_zero)
+    (fun z hz ↦ ((hw k).contDiffAt (hU.mem_nhds hz)).differentiableAt (by norm_num)) (hwF k)
+    (x := η) hηj
+  have h := eqOn_continuousValue_of_ae_eq hρ hp hpt (x := η)
+    ((hw k).continuousOn.sub hgk.continuousOn)
+    (by filter_upwards [hηj] with z hz; rw [hz, orthonormalJet_apply])
+  rw [← hξk η hηr hweak, h hz, Pi.sub_apply, add_sub_cancel]
 
 include hq hrq hr hab hHa hHb hHaper hHbper hJb hJa hJbT hJaT hJainf hW hJbe hJae hK hKW hJbt hJat
   hLb hLa hndb hnda hx hxper hxK hy hyper hyK hy' hy'per hy'K hu hu' huF hu'F hκ₀ hux huy hu'x hu'y
@@ -783,10 +941,8 @@ exists_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueCom
             η = ξ := by
   have hval {a b c : ℝ} (h : a + b ≤ c) (hb : 0 ≤ b) : a ≤ c := by linarith
   have hder {a b c : ℝ} (h : a + b ≤ c) (ha : 0 ≤ a) : b ≤ c := by linarith
-  have hHq : positiveEndHamiltonian Hb q = Hb q :=
-    positiveEndHamiltonian_of_endSign_eq_one Hb (endSign_eq_one hq)
-  have hHa₂ (e : Puncture) : ContDiff ℝ 2 (uncurry (Ha e)) := (hHa e).of_le (by norm_num)
-  have hHb₂ (e : Puncture) : ContDiff ℝ 2 (uncurry (Hb e)) := (hHb e).of_le (by norm_num)
+  have hHa₁ (e : Puncture) : ContDiff ℝ 1 (uncurry (Ha e)) := (hHa e).of_le (by norm_num)
+  have hHb₁ (e : Puncture) : ContDiff ℝ 1 (uncurry (Hb e)) := (hHb e).of_le (by norm_num)
   have hux₀ := hux.mono fun s hs t ht ↦ hval (hs t ht) (norm_nonneg _)
   have hdux₀ := hux.mono fun s hs t ht ↦ hder (hs t ht) (norm_nonneg _)
   have hu'x₀ := hu'x.mono fun s hs t ht ↦ hval (hs t ht) (norm_nonneg _)
@@ -799,49 +955,21 @@ exists_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueCom
   -- The regular pieces give uniformly bounded right inverses along the pre-glued compositions.
   obtain ⟨C₁, hQ⟩ := exists_eventually_exists_rightInverse_preglueComposition_of_exp hq hrq hr hab
     hHa hHb hHaper hHbper hJb hJa hJbT hx hxper hu hu' hκ₀ hux hu'x hJ₁ hQu hQu'
-  have hwd (k : ι) := (hw k).differentiableOn (by norm_num)
   -- The a priori estimate: the jets of `w_k - w_{R_k}` tend to zero.
-  have hR₁ := le_max_left R₁ (max T 2)
-  have hT₁ := le_max_right R₁ (max T 2)
-  have h₂ := le_max_right T 2
-  obtain ⟨hwj, hwlim⟩ :=
-    eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueComposition_of_tendsto (p := p)
-      (H := positiveEndHamiltonian Hb) (H' := positiveEndHamiltonian Ha) (R₁ := max R₁ (max T 2))
-      hq hrq hr (fun e ↦ contDiff_uncurry_positiveEndHamiltonian (hHb e))
-      (fun e _ ↦ contDiff_uncurry_positiveEndHamiltonian (hHa e))
-      (fun e ↦ periodic_positiveEndHamiltonian (hHbper e))
-      (fun e _ ↦ periodic_positiveEndHamiltonian (hHaper e)) hW hJbe hJae
-      (fun e ↦ periodic_of_forall_positiveEndChart_eq e (hJbT e))
-      (fun e he ↦ periodic_of_forall_positiveEndChart_eq e (hJaT e he)) hK hKW hJbt hJat
-      hLb hLa hndb hnda (by simpa only [hHq] using hx) hxper hxK hy hyper hyK hy' hy'per hy'K
-      (hu.of_le one_le_two) (hu'.of_le one_le_two) hκ₀ (by simpa only [hHq] using hux) huy
-      (by simpa only [hHq] using hu'x) hu'y hR hw
-      (hwK.mono fun k hk ζ h h' ↦ hk ζ (hR₁.trans h) (h'.trans (by linarith)))
-      (.of_forall fun k ζ h h' ↦
-        isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_of_plumbed hq hrq hr hab hHb₂
-          hHbper (hwd k) (hwF k) (hJb _) (hJbT q) (hT₁.trans h) (by
-            rw [fst_positiveEndCoord_positiveEndChart]; linarith))
-      (fun e he ↦ (hwKy e he).mono fun k hk ζ h ↦ hk ζ (hR₁.trans h))
-      (fun e he ↦ (hR.eventually (eventually_ge_atTop 1)).mono fun k hk ζ h ↦
-        isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_of_plumbed hq hrq hr hab hHb₂
-          hHbper (hwd k) (hwF k) (hJb _) (hJbT e) (hT₁.trans h)
-          ((positiveEndChart_mem_and_fst_positiveEndCoord_nonpos he (ζ := ζ)
-            (by linarith)).2.trans (by linarith))) hAwy
-      (fun e he ↦ (hwKy' e he).mono fun k hk ζ h ↦ hk ζ (hR₁.trans h))
-      (fun e he ↦ (hR.eventually (eventually_gt_atTop 2)).mono fun k hk ζ h ↦
-        isComplexLinearMap_perturbedFDeriv_comp_comp_positiveEndChart_of_plumbed hq hrq hr hab hHa₂
-          hHb₂ hHaper hHbper (hwd k) (hwF k) hk he (hJa _) (hJaT e he) (hT₁.trans h)) hAwy'
-      hwu hdwu hwu' hdwu' hpt
+  obtain ⟨hwj, hwlim⟩ := eventually_memLp_and_tendsto_eLpNorm_of_plumbed_solutions
+      hq hrq hr hab hHa hHb hHaper hHbper hJb hJa hJbT hJaT hW hJbe hJae hK hKW hJbt hJat hLb hLa
+      hndb hnda hx hxper hxK hy hyper hyK hy' hy'per hy'K hu hu' hκ₀ hux huy hu'x hu'y hpt hR hw hwF
+      hwK hwKy hAwy hwKy' hAwy' hwu hdwu hwu' hdwu'
   exact ⟨C₁,
     ω.exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueComposition
-      hq hrq hr hab hHaper (fun e ↦ (hHa e).of_le (by norm_num)) (hHb₂ q)
+      hq hrq hr hab hHaper hHa₁ ((hHb q).of_le (by norm_num))
       (contDiff_toContinuousLinearMap_of_eventually_contDiffOn_plumbed hq hrq hr hJ₁ hJb
         (hJbT q)).continuous hJb hJa (hJbT q) hJainf hx hxper huF hu'F hκ₀ hux₀ hdux₀ hu'x₀
         hdu'x₀ huB hu'B hp hpt (hJ₁.mono fun _ h ↦ h.continuousOn)
       ((hJ₁.and (eventually_gt_atTop 2)).mono fun _ h ↦
-        continuousOn_floerConformalZerothOrder_plumbedPerturbation hq hrq hr hab hHa₂ hHb₂ hHaper
-          hHbper h.2 h.1) hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt
-      hQ hu hu' hR (fun k ↦ (hw k).of_le (by norm_num)) hwF hwj hwlim⟩
+        ω.continuousOn_floerConformalZerothOrder_plumbedPerturbation hq hrq hr hab hHaper hHbper
+          hHa₁ hHb₁ (by linarith [h.2]) h.1.continuousOn) hJ'c hG'c hJC hJ hJ'K hJ'L
+      hG hG'K hG'L hKs hKt hQ hu hu' hR (fun k ↦ (hw k).of_le (by norm_num)) hwF hwj hwlim⟩
 
 end Regular
 

@@ -20,6 +20,8 @@ part is `ℤ ∙ 1`. So a PSH-algebra is a connected graded bialgebra.
 ## Main declarations
 
 * `TauCeti.PSHAlgebra.grading`: the grading of `H` by the degrees of the basis.
+* `TauCeti.PSHAlgebra.inner_eq_zero_of_mem_grading_piece`: elements of different degrees are
+  orthogonal.
 * `TauCeti.PSHAlgebra.mul_mem_grading_piece`: degrees add under multiplication.
 * `TauCeti.PSHAlgebra.algebraMap_grading_piece_zero_surjective`: the degree-`0` part is `ℤ ∙ 1`.
 * `TauCeti.PSHAlgebra.isHomogeneous_comul`: comultiplication preserves degree.
@@ -59,6 +61,16 @@ theorem isHomogeneous_grading_iff {M : Type*} [AddCommMonoid M] [Module ℤ M]
     {ℳ : ℕ → Submodule ℤ M} {f : H →ₗ[ℤ] M} {q : ℕ} :
     LinearMap.IsHomogeneous f P.grading.piece ℳ q ↔ ∀ α, f (P.basis α) ∈ ℳ (P.deg α + q) :=
   InternalGrading.isHomogeneous_ofBasis_iff
+
+/-- Elements of different degrees are orthogonal. -/
+theorem inner_eq_zero_of_mem_grading_piece {m n : ℕ} {x y : H} (hx : x ∈ P.grading.piece m)
+    (hy : y ∈ P.grading.piece n) (hmn : m ≠ n) : P.inner x y = 0 := by
+  rw [inner_apply]
+  refine Finset.sum_eq_zero fun α hα => ?_
+  rw [Finsupp.mem_support_iff] at hα
+  refine mul_eq_zero_of_right _ ?_
+  by_contra h
+  exact hmn ((P.mem_grading_piece_iff.1 hx α hα).symm.trans (P.mem_grading_piece_iff.1 hy α h))
 
 /-- The unit `1` has degree `0`. -/
 theorem one_mem_grading_piece_zero : (1 : H) ∈ P.grading.piece 0 := by

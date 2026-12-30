@@ -9,16 +9,16 @@ public import TauCeti.MeasureTheory.Measure.Haar.MulEquivHaarChar
 public import Mathlib.MeasureTheory.Group.ModularCharacter
 import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
-import TauCeti.Topology.Algebra.Group.Contraction
+import TauCeti.Topology.Compactness.SigmaCompact
 
 /-!
 # The Haar factor of an expanding automorphism
 
 The Haar factor controls the volumes of iterated images. If inverse iterates
 contract every element to the identity, the forward factor is at least one.
-The modular character is trivial on each contracted element. If a sequence
-of inverse automorphisms sends each element to the identity in the limit,
-every left Haar measure is also right invariant.
+If a family of automorphisms sends an element to the identity in the limit,
+the modular character of that element is one. If a sequence of inverse automorphisms
+does this for every element, every left Haar measure is also right invariant.
 
 ## References
 
@@ -54,16 +54,23 @@ theorem one_le_mulEquivHaarChar_of_tendsto_iterate_symm
   exact hn hn'
 
 omit [MeasurableSpace V] [BorelSpace V] in
+/-- If the images of `g` under continuous automorphisms tend to one along a nontrivial
+filter, then the modular character of `g` is one. -/
+theorem modularCharacter_eq_one_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
+    {e : ι → V ≃ₜ* V} {g : V} (hg : Tendsto (fun i ↦ e i g) l (𝓝 1)) :
+    modularCharacter g = 1 := by
+  have ht := (TauCeti.continuous_modularCharacter.tendsto _).comp hg
+  simp only [Function.comp_def, ContinuousMulEquiv.modularCharacter_apply, map_one] at ht
+  exact tendsto_nhds_unique tendsto_const_nhds ht
+
+omit [MeasurableSpace V] [BorelSpace V] in
 /-- The modular character is trivial on each element contracted by an automorphism. -/
 theorem modularCharacter_eq_one_of_tendsto_iterate {g : V}
     (hg : Tendsto (fun n : ℕ ↦ D^[n] g) atTop (𝓝 1)) : modularCharacter g = 1 := by
-  have he (n : ℕ) : modularCharacter (D^[n] g) = modularCharacter g :=
-    congrFun (Function.iterate_invariant
-      (show modularCharacter ∘ D = modularCharacter from
-        funext (D.modularCharacter_apply)) n) g
-  have ht := (TauCeti.continuous_modularCharacter.tendsto _).comp hg
-  simp only [Function.comp_def, he, map_one] at ht
-  exact tendsto_nhds_unique tendsto_const_nhds ht
+  refine modularCharacter_eq_one_of_tendsto (l := atTop)
+    (e := fun n : ℕ ↦ (D : ContinuousAut V) ^ n) ?_
+  refine hg.congr' (Eventually.of_forall fun n ↦ ?_)
+  simpa only [ContinuousAut.smul_def] using smul_iterate_apply (D : ContinuousAut V) n g
 
 end TauCeti
 
@@ -74,12 +81,9 @@ of continuous automorphisms converge pointwise to one. -/
 theorem isMulRightInvariant_of_tendsto_symm {e : ℕ → V ≃ₜ* V}
     (he : ∀ x, Tendsto (fun n ↦ (e n).symm x) atTop (𝓝 1)) : m.IsMulRightInvariant := by
   obtain ⟨K, hK, hU⟩ := exists_compact_mem_nhds (1 : V)
-  have := hK.sigmaCompactSpace_of_tendsto_symm hU he
-  apply isMulRightInvariant_of_modularCharacter_eq_one m
-  intro g
-  have ht := (TauCeti.continuous_modularCharacter.tendsto _).comp (he g)
-  simp only [Function.comp_def, ContinuousMulEquiv.modularCharacter_apply, map_one] at ht
-  exact tendsto_nhds_unique tendsto_const_nhds ht
+  have := hK.sigmaCompactSpace_of_tendsto_symm (e := fun n ↦ (e n).toHomeomorph) hU he
+  exact isMulRightInvariant_of_modularCharacter_eq_one m fun g ↦
+    TauCeti.modularCharacter_eq_one_of_tendsto (e := fun n ↦ (e n).symm) (he g)
 
 /-- A locally compact group with a contracting automorphism is unimodular. -/
 theorem isMulRightInvariant_of_tendsto_iterate_symm

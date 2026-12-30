@@ -10,7 +10,7 @@ public import TauCeti.MeasureTheory.Group.Doubling.Maximal
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Group.Contracting
 import TauCeti.MeasureTheory.Measure.Haar.Unique
-import TauCeti.Topology.Algebra.Group.Contraction
+import TauCeti.Topology.Compactness.SigmaCompact
 
 /-!
 # Maximal inequalities for expanding windows
@@ -72,7 +72,7 @@ theorem maximal_ineq_of_expanding (m : Measure H) [m.IsHaarMeasure]
     r * μ {x | ∃ j, r * m (e j '' B) < ∫⁻ u in e j '' B, f (u • x) ∂m} ≤
       (m (B⁻¹ * B) / m B) * ∫⁻ x, f x ∂μ := by
   have := hb.locallyCompactSpace_of_mem_nhds_of_group h1
-  have := hb.sigmaCompactSpace_of_tendsto_symm h1 he
+  have := hb.sigmaCompactSpace_of_tendsto_symm (e := fun n ↦ (e n).toHomeomorph) h1 he
   have := m.regular_of_isMulLeftInvariant_of_sigmaCompactSpace
   have := m.isMulRightInvariant_of_tendsto_symm he
   have hd := isDoublingFamily_image m hb h1 hmono
@@ -93,7 +93,7 @@ theorem maximal_ineq_integral_of_expanding (m : Measure H) [m.IsHaarMeasure]
     r * μ {x | ∃ j, r * m (e j '' B) < ‖∫ u in e j '' B, f (u • x) ∂m‖ₑ} ≤
       (m (B⁻¹ * B) / m B) * ∫⁻ x, ‖f x‖ₑ ∂μ := by
   have := hb.locallyCompactSpace_of_mem_nhds_of_group h1
-  have := hb.sigmaCompactSpace_of_tendsto_symm h1 he
+  have := hb.sigmaCompactSpace_of_tendsto_symm (e := fun n ↦ (e n).toHomeomorph) h1 he
   have := m.regular_of_isMulLeftInvariant_of_sigmaCompactSpace
   have := m.isMulRightInvariant_of_tendsto_symm he
   have hd := isDoublingFamily_image m hb h1 hmono

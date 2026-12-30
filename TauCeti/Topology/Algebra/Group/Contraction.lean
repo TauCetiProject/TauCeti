@@ -15,25 +15,12 @@ public import Mathlib.Topology.Baire.Lemmas
 Suppose continuous homomorphisms from a Baire group converge pointwise to the
 constant map with value one. Then convergence is uniform on each compact set.
 This gives the uniform contraction of the inverse maps for expanding Følner windows.
-If the windows expand from a compact neighborhood of one, they cover the group.
 -/
 
 public section
 
 open Filter Set Topology
 open scoped Pointwise
-
-/-- If inverse automorphisms converge pointwise to one, the forward images
-of a compact neighborhood of one give a countable compact cover. -/
-theorem IsCompact.sigmaCompactSpace_of_tendsto_symm
-    {H : Type*} [Mul H] [One H] [TopologicalSpace H] {e : ℕ → H ≃ₜ* H}
-    {K : Set H} (hK : IsCompact K) (h1 : K ∈ 𝓝 1)
-    (he : ∀ x, Tendsto (fun n ↦ (e n).symm x) atTop (𝓝 1)) : SigmaCompactSpace H := by
-  refine ⟨⟨fun n ↦ e n '' K, fun n ↦ hK.image (e n).continuous, ?_⟩⟩
-  apply eq_univ_of_forall
-  intro x
-  obtain ⟨n, hn⟩ := ((he x).eventually (eventually_mem_set.mpr h1)).exists
-  exact mem_iUnion.mpr ⟨n, _, hn, (e n).apply_symm_apply x⟩
 
 namespace TauCeti
 

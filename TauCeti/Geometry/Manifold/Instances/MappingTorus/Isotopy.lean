@@ -52,6 +52,7 @@ the suspensions.
 * `TauCeti.SmoothMappingTorus.congrDiffeotopy_mk_of_mem_Icc`,
   `TauCeti.SmoothMappingTorus.congrDiffeotopy_mk_zero`: the diffeomorphism induced by a diffeotopy
   is `[t, x] ↦ [t, Φ_(c t) x]` for `t ∈ [0, 1]`, and the identity on the fibre over `0`.
+* `TauCeti.SmoothMappingTorus.congrDiffeotopy_refl`: the constant diffeotopy induces the identity.
 * `TauCeti.SmoothMappingTorus.congrDiffeotopy_symm`: its inverse is induced by the inverse
   diffeotopy.
 
@@ -243,6 +244,15 @@ theorem congrDiffeotopy_mk_zero (hΦ : ψ * Φ.final = φ) (hn : n ≤ ∞) (x :
 theorem proj_congrDiffeotopy (hΦ : ψ * Φ.final = φ) (hn : n ≤ ∞) (z : SmoothMappingTorus φ) :
     proj ψ (congrDiffeotopy Φ hΦ hn z) = proj φ z := by
   rw [coe_congrDiffeotopy, proj_mapFamily]
+
+/-- The constant diffeotopy induces the identity of the mapping torus. -/
+@[simp]
+theorem congrDiffeotopy_refl (hφ : φ * (Diffeotopy.refl I n M).final = φ) (hn : n ≤ ∞) :
+    congrDiffeotopy (Diffeotopy.refl I n M) hφ hn =
+      _root_.Diffeomorph.refl (𝓘(ℝ).prod I) (SmoothMappingTorus φ) n := by
+  ext z
+  obtain ⟨t, ht, x, rfl⟩ := exists_mem_Icc_mk_eq φ z
+  rw [congrDiffeotopy_mk_of_mem_Icc hφ hn ht, Diffeotopy.refl_apply, Diffeomorph.coe_refl, id_eq]
 
 /-- The inverse of the diffeomorphism induced by a diffeotopy `Φ` is induced by the inverse
 diffeotopy. -/

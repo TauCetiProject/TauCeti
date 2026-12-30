@@ -31,6 +31,9 @@ drafts [#31449](https://github.com/leanprover-community/mathlib4/pull/31449),
 
 * `FundamentalGroup.map_id`: the identity induces the identity homomorphism.
 * `FundamentalGroup.map_comp`: induced maps preserve composition.
+* `FundamentalGroup.ker_map_le_ker_map_comp`, `FundamentalGroup.ker_map_comp_of_injective`: the
+  kernel of an induced map grows under composition with a further map, and it does not change if
+  that map is injective on fundamental groups.
 * `FundamentalGroup.toPath_fromPath`: converting a loop homotopy class to `FundamentalGroup` and
   back is the identity.
 * `Path.Homotopic.Quotient.asHom_fromPath` identifies the underlying groupoid arrow of a loop
@@ -109,6 +112,21 @@ theorem map_comp {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [Topo
     (g : C(Y, Z)) (f : C(X, Y)) (x : X) :
     map (g.comp f) x = (map g (f x)).comp (map f x) :=
   MonoidHom.ext fun p ↦ End.ext (FundamentalGroupoid.map_comp_map g f p.asHom)
+
+/-- A loop killed by `f` is killed by every composite `g ∘ f`. -/
+theorem ker_map_le_ker_map_comp {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [TopologicalSpace Z] (g : C(Y, Z)) (f : C(X, Y)) (x : X) :
+    (map f x).ker ≤ (map (g.comp f) x).ker := by
+  rw [map_comp, ← MonoidHom.comap_ker]
+  exact MonoidHom.ker_le_comap _ _
+
+/-- If `g` is injective on fundamental groups at `f x`, then `g ∘ f` and `f` kill the same loops
+at `x`. -/
+theorem ker_map_comp_of_injective {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [TopologicalSpace Z] {g : C(Y, Z)} {f : C(X, Y)} {x : X}
+    (hg : Function.Injective (map g (f x))) :
+    (map (g.comp f) x).ker = (map f x).ker := by
+  rw [map_comp, MonoidHom.ker_comp_of_injective _ _ hg]
 
 /-- Converting a path-homotopy class of loops to the fundamental group and back is the identity. -/
 @[simp]

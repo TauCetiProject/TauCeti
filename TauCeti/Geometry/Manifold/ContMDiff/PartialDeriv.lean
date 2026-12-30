@@ -13,6 +13,7 @@ import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.Analysis.Calculus.ContDiff.Pi
 import TauCeti.Analysis.Calculus.IteratedDeriv.Comm
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
+import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
@@ -31,6 +32,10 @@ Joint continuity of the partial derivatives is the hypothesis under which deriva
 an integral over a compact parameter space
 (`TauCeti.contDiffOn_integral_smul_of_continuousOn_iteratedFDeriv`), for instance an average over
 a compact Lie group acting smoothly.
+
+On a compact set of points at which the family is `C^m`, all its partial derivatives of order at
+most `m` are bounded (`IsCompact.exists_forall_norm_iteratedFDeriv_right_le`, with the vector
+variable last and no assumption on the boundary of the parameter manifold).
 
 When `E = 𝕜` and `Φ` is `C^(n + k)`, its iterated partial derivatives of order `k` are `C^n`
 functions of both variables (`ContMDiff.contMDiff_iteratedDeriv_prodMk`, stated with the scalar
@@ -87,6 +92,23 @@ theorem ContMDiffOn.continuousOn_iteratedFDeriv_partial {Φ : E × G → F} {W :
   filter_upwards [continuousAt_snd.preimage_mem_nhds (extChartAt_source_mem_nhds (I := IG) p.2)]
     with q hq
   simp only [comp_apply, j, ψ, (extChartAt IG p.2).left_inv hq]
+
+omit [IG.Boundaryless] [IsManifold IG n G] in
+/-- **Uniform bounds on partial derivatives over a compact set.** Let `g p`, for `p` in a manifold
+`G`, be a family of maps between normed spaces, and let `(p, x) ↦ g p x` be `C^m` at every point of
+a compact set `S`. Then the derivatives in `x` of order at most `m` are bounded on `S` by one
+constant. -/
+theorem IsCompact.exists_forall_norm_iteratedFDeriv_right_le [IsManifold IG 1 G] {g : G → E → F}
+    {S : Set (G × E)} (hS : IsCompact S) {m : ℕ}
+    (hg : ∀ p ∈ S, ContMDiffAt (IG.prod 𝓘(𝕜, E)) 𝓘(𝕜, F) m (uncurry g) p) :
+    ∃ C, ∀ p ∈ S, ∀ j ≤ m, ‖iteratedFDeriv 𝕜 j (g p.1) p.2‖ ≤ C := by
+  have h (j : Fin (m + 1)) : ∃ C, ∀ p ∈ S, ‖iteratedFDeriv 𝕜 j (g p.1) p.2‖ ≤ C :=
+    hS.exists_bound_of_continuousOn fun p hp ↦
+      ((hg p hp).iteratedFDeriv_right (m := 0) (i := j)
+        (by rw [zero_add]; exact_mod_cast j.is_le)).continuousAt.continuousWithinAt
+  choose C hC using h
+  exact ⟨∑ j, |C j|, fun p hp j hj ↦ ((hC ⟨j, by omega⟩ p hp).trans (le_abs_self _)).trans
+    (Finset.single_le_sum (f := fun j ↦ |C j|) (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ _))⟩
 
 end PartialDerivatives
 

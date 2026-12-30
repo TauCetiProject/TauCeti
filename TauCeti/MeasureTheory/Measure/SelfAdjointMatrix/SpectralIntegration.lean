@@ -41,7 +41,8 @@ is `K w` for a function `w` of the eigenvalues and the measure on the chamber ha
 `Z⁻¹ w |det V|^β` (`eq_map_prod_haarProb_of_withDensity_ofReal_mul`). Conversely,
 `map_orderedEigenvalues_map_selfAdjointConj_diagonal` recovers a measure carried by the decreasing
 tuples as the ordered eigenvalue law of its pushforward under `(d, U) ↦ U diag(d) U⋆`, which is
-measurable by `measurable_selfAdjointConj_selfAdjointDiagonal`.
+measurable by `measurable_selfAdjointConj_selfAdjointDiagonal`. The case of a multiple of a measure
+restricted to the chamber is `map_orderedEigenvalues_map_selfAdjointConj_diagonal_smul_restrict`.
 
 The spectral Jacobian and Haar disintegration are those of Anderson, Guionnet and Zeitouni,
 *An Introduction to Random Matrices* (2010), proof of Theorem 2.5.2.
@@ -297,6 +298,17 @@ theorem map_orderedEigenvalues_map_selfAdjointConj_diagonal {M : Measure (Fin n 
   rw [Measure.map_congr (g := Prod.fst) (hfst.mono fun p hp ↦ by
     simp only [Function.comp_apply, orderedEigenvalues_selfAdjointConj,
       orderedEigenvalues_selfAdjointDiagonal hp]), Measure.map_fst_prod, measure_univ, one_smul]
+
+/-- Let `d` have as its law `c` times the restriction of a measure `M` to the strictly decreasing
+tuples, and let `U` be an independent unitary frame with Haar probability law. Then the ordered
+eigenvalues of `U diag(d) U⋆` have the same law as `d`. -/
+theorem map_orderedEigenvalues_map_selfAdjointConj_diagonal_smul_restrict (c : ℝ≥0∞)
+    (M : Measure (Fin n → ℝ)) : ((((c • M.restrict chamber).prod (haarProb Frames)).map fun p ↦
+      selfAdjointConj p.2 (selfAdjointDiagonal p.1)).map orderedEigenvalues) =
+        c • M.restrict chamber :=
+  map_orderedEigenvalues_map_selfAdjointConj_diagonal <|
+    (ae_smul_measure (ae_restrict_mem isOpen_setOf_strictAnti.measurableSet) c).mono
+      fun _ hd ↦ hd.antitone
 
 /-- Weighting Frobenius volume by a function `h` of the ordered eigenvalues weights the chamber
 factor of its spectral decomposition by `h`. The weighted volume is a positive finite multiple,

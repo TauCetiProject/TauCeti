@@ -87,7 +87,9 @@ theorem maximal_ineq_of_exists_measure_mul_le (μ : Measure X) [SFinite μ]
   rw [lintegral_congr_ae hf.ae_eq_mk]
   have hle : {x | ∃ n, r * m (F n) < ∫⁻ u in F n, f (u • x) ∂m} ≤ᵐ[μ]
       {x | ∃ n, r * m (F n) < ∫⁻ u in F n, hf.mk f (u • x) ∂m} := by
-    filter_upwards [ae_ae_smul_of_ae m hf.ae_eq_mk] with x hx
+    filter_upwards [ae_ae_smul_of_ae m
+      (.of_forall fun u ↦ (measurePreserving_smul u μ).quasiMeasurePreserving)
+      hf.ae_eq_mk] with x hx
     rintro ⟨j, hj⟩
     exact ⟨j, hj.trans_eq (lintegral_congr_ae (ae_restrict_of_ae hx))⟩
   refine le_trans (mul_le_mul_right (measure_mono_ae hle) r) ?_
