@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Finite.Basic
 public import TauCeti.Algebra.QuadraticAlgebra.DualNumber
 public import TauCeti.Algebra.QuadraticAlgebra.Split
 import Mathlib.RingTheory.Nilpotent.Basic
+import TauCeti.Algebra.QuadraticAlgebra.Basic
 
 /-!
 # The trichotomy for quadratic algebras over a field
@@ -70,14 +71,8 @@ theorem trichotomy (a b : K) :
 discriminant criterion `isField_iff_not_isSquare_discr`, this needs no assumption on the
 characteristic. -/
 theorem isField_iff_not_isSquare : IsField (QuadraticAlgebra K r 0) ↔ ¬IsSquare r := by
-  refine ⟨fun hfield ⟨u, hu⟩ ↦ ?_, fun h ↦ ?_⟩
-  · have := hfield.isDomain
-    have hmul : (ω - algebraMap K _ u) * (ω + algebraMap K _ u) =
-        (0 : QuadraticAlgebra K r 0) := by
-      ext <;> simp [hu]
-    rcases mul_eq_zero.mp hmul with h | h <;> simpa using congr(im $h)
-  · have : Fact (¬IsSquare r) := ⟨h⟩
-    exact Field.toIsField _
+  rw [isField_iff, and_iff_right (Field.toIsField K), isSquare_iff_exists_sq]
+  simp [eq_comm]
 
 /-- Over a field with `2 ≠ 0`, `K[X]/(X² - r)` splits as `K × K` exactly when `r` is a
 nonzero square. -/

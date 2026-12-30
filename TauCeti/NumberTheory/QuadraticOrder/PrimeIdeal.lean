@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.RingTheory.Ideal.Operations
 public import TauCeti.NumberTheory.QuadraticOrder.CyclicQuotient
 public import TauCeti.NumberTheory.QuadraticOrder.Reduction
-import Mathlib.Algebra.Field.Equiv
 import Mathlib.RingTheory.Ideal.Int
 import TauCeti.Algebra.QuadraticAlgebra.Trichotomy
 import TauCeti.RingTheory.Ideal.Maps
@@ -32,12 +31,13 @@ in `TauCeti.Algebra.QuadraticAlgebra.Ideal` to `ℤ[ω]` above `p`:
   and `f(r) / p` (`span_natCast_omega_sub_mul_span_natCast_omega_sub_eq_iff`). This is the
   quadratic case of Dedekind's criterion, stated as an identity of ideals of the order `ℤ[ω]`
   itself, maximal or not. In the maximal order of a quadratic field it holds at every prime; in
-  `ℤ[√d]`, `(2, √d - 1)² = (2)` holds exactly when `d ≡ 3 (mod 4)`, failing in particular at the
-  conductor `2` when `d ≡ 1 (mod 4)` (`span_two_omega_sub_one_sq_eq_span_two_iff`);
+  `ℤ[√d]`, `(2, √d - 1)² = (2)` holds exactly when `d ≡ 3 (mod 4)`, failing in particular when
+  `d ≡ 1 (mod 4)`, where `ℤ[√d]` has conductor `2` inside `ℤ[(1 + √d)/2]`
+  (`span_two_omega_sub_one_sq_eq_span_two_iff`);
 * every prime of `ℤ[ω]` containing `p` is `𝔭_r` or `𝔭_(b - r)` (`eq_or_eq_of_natCast_mem`),
   whether or not the criterion holds; the two coincide exactly when `p ∣ 2r - b`, that is, when
   `p` divides the discriminant `b² + 4a` of `f`
-  (`span_natCast_omega_sub_eq_span_natCast_omega_sub_iff`);
+  (`span_natCast_omega_sub_eq_span_natCast_omega_sub_iff`, which holds for every radical modulus);
 * if `f` has no root modulo `p`, then `(p)` itself is maximal, so `p` is inert
   (`isMaximal_span_natCast_iff`), and conversely; in `ℤ[√r]` this says that `r` is not a square
   modulo `p` (`isMaximal_span_natCast_iff_not_isSquare`);
@@ -64,12 +64,17 @@ namespace QuadraticAlgebra
 
 variable {a b : ℤ} {p : ℕ} {r : ℤ}
 
-private theorem map_span_natCast_sup_span_omega_sub :
-    (Ideal.span {(p : ℤ)}).map (algebraMap ℤ (QuadraticAlgebra ℤ a b)) ⊔
-        Ideal.span {ω - algebraMap ℤ (QuadraticAlgebra ℤ a b) r} =
-      Ideal.span {(p : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)} := by
-  rw [Ideal.map_span_natCast, ← Ideal.span_union, Set.singleton_union]
-  simp
+/-- **When the two root ideals coincide.** For a radical modulus `p` and a root `r` of
+`X² - b X - a` modulo `p`, the ideals `(p, ω - r)` and `(p, ω - (b - r))` coincide exactly when
+`p` divides the discriminant `b² + 4a` of `X² - b X - a`. -/
+theorem span_natCast_omega_sub_eq_span_natCast_omega_sub_iff
+    (hr : (p : ℤ) ∣ r ^ 2 - b * r - a) (hp : IsRadical (p : ℤ)) :
+    Ideal.span {(p : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)} =
+        Ideal.span {(p : QuadraticAlgebra ℤ a b), ω - ((b - r : ℤ) : QuadraticAlgebra ℤ a b)} ↔
+      (p : ℤ) ∣ b ^ 2 + 4 * a := by
+  rw [← map_span_natCast_sup_span_omega_sub, ← map_span_natCast_sup_span_omega_sub,
+    (isRadical_iff_span_singleton.mp hp).map_sup_span_omega_sub_eq_map_sup_span_omega_sub_iff
+      (Ideal.mem_span_singleton.mpr hr), Ideal.mem_span_singleton]
 
 variable [Fact p.Prime]
 
@@ -96,19 +101,12 @@ theorem span_natCast_omega_sub_mul_span_natCast_omega_sub_eq_iff
   have hsq : (p : ℤ) ^ 2 ∣ r ^ 2 - b * r - a ↔ (p : ℤ) ∣ m := by
     rw [hm, sq, mul_dvd_mul_iff_left hp0]
   have hmax := Int.ideal_span_isMaximal_of_prime p
-  have hgen := span_pair_omega_sub_mul_span_pair_omega_sub_eq_iff
-    (a := a) (b := b) (isRegular_iff_ne_zero.mpr hp0) hm
+  have hgen := (isRegular_iff_ne_zero.mpr hp0).span_pair_omega_sub_mul_span_pair_omega_sub_eq_iff
+    (a := a) (b := b) hm
   simp only [eq_intCast, Int.cast_natCast] at hgen
-  rw [hgen, hsq]
-  refine ⟨fun htop ⟨hd, hm'⟩ ↦ hmax.ne_top ?_, fun hnot ↦ by_contra fun hne ↦ hnot ?_⟩
-  · have hle : Ideal.span {(p : ℤ), 2 * r - b, m} ≤ Ideal.span {(p : ℤ)} := by
-      simp only [Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff, SetLike.mem_coe,
-        Ideal.mem_span_singleton]
-      exact ⟨dvd_rfl, hd, hm'⟩
-    exact top_le_iff.mp (htop ▸ hle)
-  · have heq := hmax.eq_of_le hne (Ideal.span_mono (by simp))
-    refine ⟨Ideal.mem_span_singleton.mp (heq ▸ Ideal.subset_span (by simp)),
-      Ideal.mem_span_singleton.mp (heq ▸ Ideal.subset_span (by simp))⟩
+  rw [hgen, hsq, Ideal.span_insert, ← codisjoint_iff, ← hmax.out.not_le_iff_codisjoint,
+    Ideal.span_le]
+  simp [Set.insert_subset_iff, Ideal.mem_span_singleton]
 
 /-- **The ramified case of Dedekind's criterion.** If `r` is a double root of `X² - b X - a`
 modulo `p` (that is, `p ∣ 2r - b`), then `(p) = (p, ω - r)²` exactly when
@@ -147,11 +145,8 @@ theorem span_two_omega_sub_one_sq_eq_span_two_iff {d : ℤ} :
         rw [map_span_natCast_sup_span_omega_sub] at h
         simpa using h
       rw [htop, sq, Ideal.mul_top] at hsq
-      have h1 : (1 : QuadraticAlgebra ℤ d 0) ∈ Ideal.span {((2 : ℕ) : QuadraticAlgebra ℤ d 0)} := by
-        rw [Nat.cast_ofNat, ← hsq]
-        exact Submodule.mem_top
-      have := (mem_span_natCast_iff.mp h1).1
-      norm_num at this
+      exact RingHom.ker_ne_top (mapRingHom (Int.castRingHom (ZMod 2)) d 0) <| by
+        rw [ker_mapRingHom_intCastRingHom, Nat.cast_ofNat, ← hsq]
     · intro hd4
       norm_num at hd
       omega
@@ -184,19 +179,6 @@ theorem isMaximal_span_natCast_iff_not_isSquare :
   rw [Ideal.Quotient.maximal_ideal_iff_isField_quotient,
     (quotientSpanNatCastEquiv r 0 p).toMulEquiv.isField_congr, Int.cast_zero,
     isField_iff_not_isSquare]
-
-/-- **When the two primes above `p` coincide.** For a root `r` of `X² - b X - a` modulo `p`, the
-ideals `(p, ω - r)` and `(p, ω - (b - r))` coincide exactly when `p` divides the discriminant
-`b² + 4a` of `X² - b X - a`. -/
-theorem span_natCast_omega_sub_eq_span_natCast_omega_sub_iff
-    (hr : (p : ℤ) ∣ r ^ 2 - b * r - a) :
-    Ideal.span {(p : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)} =
-        Ideal.span {(p : QuadraticAlgebra ℤ a b), ω - ((b - r : ℤ) : QuadraticAlgebra ℤ a b)} ↔
-      (p : ℤ) ∣ b ^ 2 + 4 * a := by
-  rw [← map_span_natCast_sup_span_omega_sub, ← map_span_natCast_sup_span_omega_sub,
-    map_sup_span_omega_sub_eq_map_sup_span_omega_sub_iff
-      (Int.ideal_span_isMaximal_of_prime p).isPrime.isRadical (Ideal.mem_span_singleton.mpr hr),
-    Ideal.mem_span_singleton]
 
 /-- **The primes above `p`.** A prime ideal `P` of `ℤ[ω]` contains the rational prime `p` exactly
 when either `X² - b X - a` has no root modulo `p` and `P = (p)`, or `P = (p, ω - r)` for a root

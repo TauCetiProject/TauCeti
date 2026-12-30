@@ -9,7 +9,9 @@ public import TauCeti.Data.ZMod.Quotient.Ring
 public import TauCeti.NumberTheory.QuadraticOrder.Basic
 public import Mathlib.Algebra.QuadraticAlgebra.Discriminant
 public import Mathlib.RingTheory.Ideal.Operations
+import TauCeti.Algebra.QuadraticAlgebra.Ideal
 import TauCeti.Algebra.QuadraticDiscriminant
+import TauCeti.RingTheory.Ideal.Maps
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -107,25 +109,35 @@ theorem lift_intCast_apply (hu : (r : ZMod N) * r = a • 1 + b • (r : ZMod N)
       ((x.re + x.im * r : ℤ) : ZMod N) := by
   simp [zsmul_eq_mul]
 
+/-- Extending `(N)` from `ℤ` to `ℤ[ω]` and adjoining `ω - r` gives the two-generator ideal
+`(N, ω - r)`. -/
+theorem map_span_natCast_sup_span_omega_sub :
+    (Ideal.span {(N : ℤ)}).map (algebraMap ℤ (QuadraticAlgebra ℤ a b)) ⊔
+        Ideal.span {ω - algebraMap ℤ (QuadraticAlgebra ℤ a b) r} =
+      Ideal.span {(N : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)} := by
+  rw [Ideal.map_span_natCast, ← Ideal.span_union, Set.singleton_union]
+  simp
+
+/-- **Membership in `(N, ω - r)`.** For a root `r` of `X² - b X - a` modulo `N`, an element
+`x` of `ℤ[ω]` lies in `(N, ω - r)` exactly when `N ∣ x.re + x.im r`, that is, when `x` vanishes
+under `ω ↦ r` modulo `N`. -/
+@[simp]
+theorem mem_span_natCast_omega_sub_iff (hr : (N : ℤ) ∣ r ^ 2 - b * r - a)
+    {x : QuadraticAlgebra ℤ a b} :
+    x ∈ Ideal.span {(N : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)} ↔
+      (N : ℤ) ∣ x.re + x.im * r := by
+  rw [← map_span_natCast_sup_span_omega_sub,
+    mem_map_sup_span_omega_sub_iff (Ideal.mem_span_singleton.mpr hr), Ideal.mem_span_singleton]
+
 /-- **The kernel of the evaluation at a root modulo `N`.** If `u ∈ ZMod N` is a root of
 `X² - b X - a` and the integer `r` reduces to `u`, the kernel of `ω ↦ u` is `(N, ω - r)`. -/
 theorem ker_lift_eq_span {u : ZMod N} (hu : u * u = a • 1 + b • u) (hr : (r : ZMod N) = u) :
     RingHom.ker (lift ⟨u, hu⟩ : QuadraticAlgebra ℤ a b →+* ZMod N) =
       Ideal.span {(N : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)} := by
   subst hr
-  apply le_antisymm
-  · intro x hx
-    rw [RingHom.mem_ker, RingHom.coe_coe, lift_intCast_apply,
-      ZMod.intCast_zmod_eq_zero_iff_dvd] at hx
-    obtain ⟨k, hk⟩ := hx
-    refine Ideal.mem_span_pair.mpr ⟨k, x.im, ?_⟩
-    ext
-    · simp only [re_add, re_mul, re_natCast, im_natCast, re_intCast, im_intCast, re_sub, im_sub,
-        re_omega, im_omega]
-      linear_combination -hk
-    · simp
-  · rw [Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
-    refine ⟨?_, ?_⟩ <;> simp [RingHom.mem_ker]
+  ext x
+  rw [RingHom.mem_ker, RingHom.coe_coe, lift_intCast_apply, ZMod.intCast_zmod_eq_zero_iff_dvd,
+    mem_span_natCast_omega_sub_iff (intCast_mul_self_eq_iff_dvd.mp hu)]
 
 /-- **The residue ring of `(N, ω - r)` is `ℤ/N`**, for a root `r` of `X² - b X - a` modulo `N`:
 the class of `x` goes to `x.re + x.im r`. -/
@@ -154,17 +166,6 @@ theorem quotientSpanNatCastOmegaSubEquiv_symm_intCast (hr : (N : ℤ) ∣ r ^ 2 
   rw [RingEquiv.symm_apply_eq, quotientSpanNatCastOmegaSubEquiv_mk]
   simp
 
-/-- **Membership in `(N, ω - r)`.** For a root `r` of `X² - b X - a` modulo `N`, an element
-`x` of `ℤ[ω]` lies in `(N, ω - r)` exactly when `N ∣ x.re + x.im r`, that is, when `x` vanishes
-under `ω ↦ r` modulo `N`. -/
-@[simp]
-theorem mem_span_natCast_omega_sub_iff (hr : (N : ℤ) ∣ r ^ 2 - b * r - a)
-    {x : QuadraticAlgebra ℤ a b} :
-    x ∈ Ideal.span {(N : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)} ↔
-      (N : ℤ) ∣ x.re + x.im * r := by
-  rw [← ker_lift_eq_span (intCast_mul_self_eq_iff_dvd.mpr hr) rfl, RingHom.mem_ker,
-    RingHom.coe_coe, lift_intCast_apply, ZMod.intCast_zmod_eq_zero_iff_dvd]
-
 /-- **The norm of `(N, ω - r)` is `N`.** For a root `r` of `X² - b X - a` modulo `N`, the
 residue ring of `(N, ω - r)` is `ℤ/N`, so its `Nat.card` is `N`. For `N ≠ 0` this says that it
 has exactly `N` elements; for `N = 0` the residue ring is `ℤ`, which is infinite. -/
@@ -176,30 +177,15 @@ theorem card_quotient_span_natCast_omega_sub (hr : (N : ℤ) ∣ r ^ 2 - b * r -
 
 /-- **Two roots give the same ideal iff they agree modulo `N`.** For a root `r` of
 `X² - b X - a` modulo `N`, the ideals `(N, ω - s)` and `(N, ω - r)` coincide exactly when
-`s ≡ r (mod N)`. When `N` is prime these ideals are the primes above `N`
-(`isMaximal_span_natCast_omega_sub_iff`). -/
+`s ≡ r (mod N)`. When `N` is prime these ideals indexed by roots are maximal
+(`isMaximal_span_natCast_omega_sub_iff`); see `isPrime_and_natCast_mem_iff` for the full
+classification of primes above `N`. -/
 theorem span_natCast_omega_sub_eq_iff (hr : (N : ℤ) ∣ r ^ 2 - b * r - a) {s : ℤ} :
     Ideal.span {(N : QuadraticAlgebra ℤ a b), ω - (s : QuadraticAlgebra ℤ a b)} =
         Ideal.span {(N : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)} ↔
       (N : ℤ) ∣ r - s := by
-  constructor
-  · intro h
-    have hs : ω - (s : QuadraticAlgebra ℤ a b) ∈
-        Ideal.span {(N : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)} :=
-      h ▸ Ideal.subset_span (by simp)
-    rw [mem_span_natCast_omega_sub_iff hr] at hs
-    convert hs using 1
-    simp only [re_sub, re_omega, re_intCast, im_sub, im_omega, im_intCast, sub_zero, Int.cast_id]
-    ring
-  · rintro ⟨k, hk⟩
-    have key : ω - (s : QuadraticAlgebra ℤ a b) =
-        (k : QuadraticAlgebra ℤ a b) * (N : QuadraticAlgebra ℤ a b) +
-          (ω - (r : QuadraticAlgebra ℤ a b)) := by
-      have : ((r - s : ℤ) : QuadraticAlgebra ℤ a b) = ((N * k : ℤ) : QuadraticAlgebra ℤ a b) := by
-        rw [hk]
-      push_cast at this
-      linear_combination this
-    rw [key, Ideal.span_pair_mul_left_add]
+  rw [← map_span_natCast_sup_span_omega_sub, ← map_span_natCast_sup_span_omega_sub,
+    map_sup_span_omega_sub_eq_iff (Ideal.mem_span_singleton.mpr hr), Ideal.mem_span_singleton]
 
 /-- **The ideals of `ℤ[ω]` with residue ring `ℤ/N`** are the ideals `(N, ω - r)` with `r` a root
 of `X² - b X - a` modulo `N`. By `span_natCast_omega_sub_eq_iff`, `r` is unique modulo `N`. -/

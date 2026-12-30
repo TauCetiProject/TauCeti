@@ -220,7 +220,8 @@ theorem span_natCast_integralSqrt_sub_eq_span_natCast_integralSqrt_add_iff
   rw [hadd, ← map_ringOfIntegersEquiv_symm_span hsf hd4,
     ← map_ringOfIntegersEquiv_symm_span hsf hd4,
     (map_symm_injective (ringOfIntegersEquiv hsf hd4)).eq_iff,
-    span_natCast_omega_sub_eq_span_natCast_omega_sub_iff (by simpa using hr),
+    span_natCast_omega_sub_eq_span_natCast_omega_sub_iff (by simpa using hr)
+      (Nat.prime_iff_prime_int.mp Fact.out).isRadical,
     discr_eq_four_mul_of_mod_four_ne_one hsf hd4]
   simp
 
@@ -352,7 +353,8 @@ theorem span_natCast_halfGen_sub_eq_span_natCast_halfGen_sub_iff
   rw [← map_ringOfIntegersEquivHalf_symm_span hsf hd4,
     ← map_ringOfIntegersEquivHalf_symm_span hsf hd4,
     (map_symm_injective (ringOfIntegersEquivHalf hsf hd4)).eq_iff,
-    span_natCast_omega_sub_eq_span_natCast_omega_sub_iff (by simpa using hr),
+    span_natCast_omega_sub_eq_span_natCast_omega_sub_iff (by simpa using hr)
+      (Nat.prime_iff_prime_int.mp Fact.out).isRadical,
     discr_eq_of_mod_four_eq_one hsf hd4]
   -- The discriminant of `X² - X - (d - 1)/4` is `1 + 4 ((d - 1)/4) = d`.
   rw [show (1 : ℤ) ^ 2 + 4 * ((d - 1) / 4) = d by omega]

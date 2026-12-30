@@ -30,6 +30,7 @@ isomorphism combine to `A ⧸ I ≃ₐ[R] B`, again sending the class of `a` to 
 * `TauCeti.Ideal.quotientKerEquivRange_apply_mk`: the isomorphism sends the class of `a` to `f a`.
 * `TauCeti.Ideal.quotientAlgEquivOfKerEq_mk`: so does the isomorphism for a surjective `f`.
 * `TauCeti.Ideal.quotientAlgEquivOfKerEq_symm_apply`: its inverse sends `f a` to the class of `a`.
+* `AlgHom.surjective_quotient`: every `R`-algebra homomorphism `A →ₐ[R] R ⧸ I` is surjective.
 -/
 
 public section
@@ -69,3 +70,10 @@ theorem quotientAlgEquivOfKerEq_symm_apply {f : A →ₐ[R] B} (hf : Function.Su
   (AlgEquiv.symm_apply_eq _).2 (quotientAlgEquivOfKerEq_mk hf hI a).symm
 
 end TauCeti.Ideal
+
+/-- Every `R`-algebra homomorphism into a quotient `R ⧸ I` is surjective, since its restriction to
+`R` is the quotient map `Ideal.Quotient.mk I`. -/
+theorem AlgHom.surjective_quotient {R A : Type*} [CommRing R] [Semiring A] [Algebra R A]
+    {I : Ideal R} (f : A →ₐ[R] R ⧸ I) : Function.Surjective f := fun y ↦ by
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
+  exact ⟨algebraMap R A x, by rw [f.commutes, Ideal.Quotient.algebraMap_eq]⟩
