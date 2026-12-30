@@ -32,10 +32,9 @@ Over `ℚ` the weights are sums of squares, so a polynomial over `ℚ` is a sum 
 functions exactly when it is nonnegative at every rational point.
 
 The sums `∑ cᵢ rᵢ²` form the cone `TauCeti.RealClosure.extensionCone` of the inclusion of `K` in the
-field of rational functions. If `f` does not lie in this cone, then some ordering of the field of
-rational functions contains the cone and makes `f` negative. This ordering extends that of `K`, and
-the variables are a point at which `f` is negative. By transfer over the common ordered subfield `K`
-(`StrictMono.exists_sign_eval_map`), `f` is negative at a point with coordinates in `R`.
+field of rational functions. The ordering argument in
+`TauCeti.Algebra.MvPolynomial.SumsOfSquares.Artin.Basic` proves that nonnegativity over `R`
+implies membership in this cone.
 
 ## Main results
 
@@ -47,9 +46,11 @@ the variables are a point at which `f` is negative. By transfer over the common 
   ordered field.
 * `TauCeti.MvPolynomial.isSumSq_algebraMap_rat_iff`: the case of the rational numbers.
 
-The one-sided forms `algebraMap_mem_extensionCone_of_forall_eval₂_nonneg` and
-`algebraMap_mem_extensionCone_of_forall_eval_nonneg` hold in every field that is an algebra over the
-polynomials, and `eval₂_nonneg_of_algebraMap_mem_extensionCone` for every ordered field `R`.
+The forward implications
+`StrictMono.algebraMap_mem_extensionCone_of_forall_eval₂_nonneg` (in `Artin.Basic`) and
+`TauCeti.MvPolynomial.algebraMap_mem_extensionCone_of_forall_eval_nonneg` hold in every field
+that is an algebra over the polynomial ring. The converse
+`Monotone.eval₂_nonneg_of_algebraMap_mem_extensionCone` holds for every ordered field `R`.
 
 ## References
 

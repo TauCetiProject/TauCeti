@@ -28,16 +28,24 @@ cannot be left out: the Motzkin polynomial is nonnegative on `ℝ ^ 2` and is no
 polynomials (`TauCeti.not_isSumSq_motzkin`). The statement does not say that `h` can be chosen to
 vanish only at zeros of `f`.
 
-Suppose that `f` is not a sum of squares in the field `F` of rational functions. By Artin's
-criterion some ordering of `F` makes `f` negative. The variables, as elements of `F`, are then a
-point with coordinates in an ordered extension of `R` at which `f` is negative, so `f` is negative
-at a point with coordinates in `R` by the transfer of polynomial inequalities. Conversely, if
-`h ^ 2 * f` is a sum of squares of polynomials with `h ≠ 0`, then `f` is nonnegative where `h` does
-not vanish. These points are dense in the order topology, so `f` is nonnegative everywhere. This
-direction holds over every ordered field.
+We first prove the forward direction for coefficients in an ordered field `K` with an order
+embedding into `R`. Nonnegativity on points over `R` gives a sum of squares with nonnegative
+weights from `K`. When `K = R`, each weight is itself a square. See
+`TauCeti.Algebra.MvPolynomial.SumsOfSquares.Artin.Subfield` for the subfield equivalences.
+
+Let `F` be any field that is an algebra over the polynomial ring over `K`. If the image of `f`
+lies outside the cone of weighted sums of squares, some ordering of `F` contains the cone and
+makes that image negative. This ordering extends the order on `K`. The images of the variables
+give a point over `F` where `f` is negative, so transfer over `K` gives such a point over `R`.
+
+Conversely, if `h ≠ 0` and `h ^ 2 * f` is a sum of polynomial squares, then `f` is nonnegative where
+`h` does not vanish. These points are dense in the order topology, so `f` is nonnegative everywhere.
+This direction holds over every ordered field.
 
 ## Main results
 
+* `StrictMono.algebraMap_mem_extensionCone_of_forall_eval₂_nonneg` gives the weighted sum of
+  squares in any field algebra over the polynomial ring, with nonnegative weights from `K`.
 * `TauCeti.MvPolynomial.isSumSq_algebraMap_of_forall_eval_nonneg`: a polynomial over an ordered
   real closed field that is nonnegative at every point is a sum of squares in every field that is
   an algebra over the polynomial ring.
@@ -54,7 +62,7 @@ direction holds over every ordered field.
 Bochnak, Coste and Roy state the theorem for finitely many variables. Here the variables form any
 type, since the transfer theorem and the density of the points with `h ≠ 0` hold for any set of
 variables. A usual proof takes the point of `R` from the Artin–Lang homomorphism theorem; here it
-comes from the transfer of polynomial systems from an ordered field containing `R`, which needs no
+comes from the transfer of polynomial systems from an ordered field containing `K`, which needs no
 finitely generated algebra.
 
 ## References
