@@ -8,11 +8,11 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Coordinate
-import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Dense
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Points
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Generation
 import TauCeti.Algebra.AlgebraicGroup.Hopf.GeometricPoints
+import TauCeti.Algebra.AlgebraicGroup.Hopf.PointSeparation
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Scheme.ToralClosure.Flat
 
@@ -109,14 +109,6 @@ private theorem torusPoints_mem_liftableSubgroup
 
 end LocalLift
 
-/-- The coordinate algebra of `G × G` is reduced, for a flat affine group `G` of finite type over
-a domain of characteristic zero. -/
-private theorem isReduced_tensorProduct_self (R H : Type*) [CommRing R] [IsDomain R] [CharZero R]
-    [CommRing H] [HopfAlgebra R H] [Algebra.FiniteType R H] [Module.Flat R H] :
-    IsReduced (H ⊗[R] H) :=
-  have : Algebra.FiniteType R (H ⊗[R] H) := .trans (S := H) inferInstance inferInstance
-  HopfAlgebra.isReduced_of_flat_of_charZero R _
-
 /-- **A homomorphism from a Chevalley group over `ℤ` is determined and constructed on geometric
 points.** Let `D` be a Chevalley datum and `H` a commutative Hopf algebra over `ℤ`. Prescribe the
 restrictions `ypos i`, `yneg i` of a homomorphism `G_D → Spec H` to the root subgroups of `αᵢ`,
@@ -141,7 +133,7 @@ theorem existsUnique_hom_of_forall_isAlgClosed {H : _root_.CommHopfAlgCat.{0} �
       f ≫ D.torusCoordinateMap = τ := by
   choose φ hpos hneg hτ using h
   have : IsReduced (D.coordinateHopfAlgebra ⊗[ℤ] D.coordinateHopfAlgebra) :=
-    isReduced_tensorProduct_self ℤ D.coordinateHopfAlgebra
+    HopfAlgebra.isReduced_tensorProduct_self_of_flat_of_charZero ℤ D.coordinateHopfAlgebra
   -- Every point over a local ring is liftable, because it is so on generators.
   have hlift (A : Type) [CommRing A] [Algebra ℤ A] [IsLocalRing A] :
       D.liftableSubgroup φ A = ⊤ := by
@@ -153,17 +145,22 @@ theorem existsUnique_hom_of_forall_isAlgClosed {H : _root_.CommHopfAlgCat.{0} �
       exact rootSubgroupPoints_mem_liftableSubgroup (fun k _ _ _ ↦ hpos k i) u
     · rintro _ ⟨u, rfl⟩
       exact rootSubgroupPoints_mem_liftableSubgroup (fun k _ _ _ ↦ hneg k i) u
-  let e (A : Type) [CommRing A] [Algebra ℤ A] :
-      WithConv (D.coordinateHopfAlgebra →ₐ[ℤ] A) ≃* D.points A :=
-    (D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)
   obtain ⟨f, hf, -⟩ := existsUnique_bialgHom_of_forall_isAlgClosed (R := ℤ)
-    (O := D.coordinateHopfAlgebra) (H := H) (fun k _ _ _ ↦ (φ k).comp (e k).toMonoidHom)
+    (O := D.coordinateHopfAlgebra) (H := H) (fun k _ _ _ ↦
+      (φ k).comp ((D.pointsPresentation k).mulEquiv (A := CommAlgCat.of ℤ k)).toMonoidHom)
     fun A _ _ _ p ↦ by
-      obtain ⟨q, hq⟩ := (hlift A).ge (Subgroup.mem_top (e A p))
+      obtain ⟨q, hq⟩ := (hlift A).ge (Subgroup.mem_top
+        ((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A) p))
       refine ⟨q, fun k _ _ _ g ↦ ?_⟩
       have h := hq k g
-      rwa [show ((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).symm (e A p) = p from
-        (e A).symm_apply_apply p] at h
+      rw [MulEquiv.symm_apply_apply] at h
+      -- The goal is `h` with the composite homomorphism evaluated.
+      exact h
+  -- This is `hf` with the composite homomorphism evaluated.
+  have hf' (k : Type) [Field k] [IsAlgClosed k] [Algebra ℤ k]
+      (p : WithConv (D.coordinateHopfAlgebra →ₐ[ℤ] k)) :
+      f.mapDomain p = φ k ((D.pointsPresentation k).mulEquiv (A := CommAlgCat.of ℤ k) p) :=
+    (hf k p).symm
   have hroot {γ : Fin t.numRoots} {y : H ⟶ AdditiveGroup.coordinateHopfAlgebra ℤ}
       (hy : ∀ (k : Type) [Field k] [IsAlgClosed k] [Algebra ℤ k] q,
         φ k (D.rootSubgroupPoints γ k (AdditiveGroup.gaPointsMulEquiv q)) = y.hom.mapDomain q) :
@@ -171,7 +168,7 @@ theorem existsUnique_hom_of_forall_isAlgClosed {H : _root_.CommHopfAlgCat.{0} �
     refine _root_.CommHopfAlgCat.hom_ext (BialgHom.ext_of_forall_isAlgClosed fun k _ _ _ q ↦ ?_)
     rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply, ← hy,
       ← mulEquiv_mapDomain_rootSubgroupCoordinateMap]
-    exact (hf k _).symm
+    exact hf' k _
   refine ⟨_root_.CommHopfAlgCat.ofHom f,
     ⟨fun i ↦ hroot fun k _ _ _ ↦ hpos k i, fun i ↦ hroot fun k _ _ _ ↦ hneg k i, ?_⟩, fun g hg ↦
       D.coordinateHopfAlgebra_hom_ext_of_simpleRoot
@@ -180,6 +177,6 @@ theorem existsUnique_hom_of_forall_isAlgClosed {H : _root_.CommHopfAlgCat.{0} �
   refine _root_.CommHopfAlgCat.hom_ext (BialgHom.ext_of_forall_isAlgClosed fun k _ _ _ q ↦ ?_)
   rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply, ← hτ,
     ← mulEquiv_mapDomain_torusCoordinateMap]
-  exact (hf k _).symm
+  exact hf' k _
 
 end TauCeti.DynkinType.ChevalleyDatum

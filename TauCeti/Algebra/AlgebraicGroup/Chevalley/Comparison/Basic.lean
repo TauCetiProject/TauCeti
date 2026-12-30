@@ -29,8 +29,9 @@ homomorphism of Hopf algebras from the coordinate algebra of `G_E` to that of `G
 homomorphisms `D(A) → E(A)` for every commutative ring `A`, natural in `A`.
 
 The construction applies `TauCeti.DynkinType.ChevalleyDatum.existsUnique_hom_of_forall_isAlgClosed`
-to the comparisons over algebraically closed fields. So it needs neither the integral charts of the
-big cell nor an intertwiner between the two representations.
+to the comparisons over algebraically closed fields. So it does not glue maps on the charts of the
+big cell, and needs no intertwiner between the two representations. The big cell over `ℤ` enters
+only through the generation of points over local rings (`extendedElementarySubgroup_eq_top`).
 
 When `Λ(E) = Λ(D)` the comparison is an isomorphism, whose inverse is the reverse comparison. So the
 group scheme, with its root subgroups and its torus, depends only on the type and the character
@@ -156,18 +157,6 @@ theorem mulEquiv_mapDomain_comparisonCoordinateMap (A : Type v) [CommRing A] [i 
     ((D.comparisonCoordinateMap E h).hom.mapDomain q))
       (((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).symm_apply_apply q).symm
 
-/-- The representing equivalence is natural in the value ring, for value rings in different
-universes. -/
-private theorem map_mulEquiv_toConv {A : Type u} {B : Type v} [CommRing A] [CommRing B]
-    (f : A →+* B) (p : D.coordinateHopfAlgebra →ₐ[ℤ] A) :
-    (D.pointsPresentation A).map (D.pointsPresentation B) f
-        ((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A) (toConv p)) =
-      (D.pointsPresentation B).mulEquiv (A := CommAlgCat.of ℤ B)
-        (toConv (f.toIntAlgHom.comp p)) := by
-  rw [← map_universalPoint, ← map_universalPoint, ← MonoidHom.comp_apply,
-    ← GeneralLinear.IntegralPointsPresentation.map_comp]
-  rfl
-
 /-- **The comparison is natural in the value ring.** -/
 @[simp]
 theorem comparisonPoints_map {A : Type u} {B : Type v} [CommRing A] [CommRing B] (f : A →+* B)
@@ -175,9 +164,13 @@ theorem comparisonPoints_map {A : Type u} {B : Type v} [CommRing A] [CommRing B]
     D.comparisonPoints E h B ((D.pointsPresentation A).map (D.pointsPresentation B) f g) =
       (E.pointsPresentation A).map (E.pointsPresentation B) f (D.comparisonPoints E h A g) := by
   obtain ⟨p, rfl⟩ := ((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).surjective g
-  rw [← mulEquiv_mapDomain_comparisonCoordinateMap, ← toConv_ofConv p, map_mulEquiv_toConv,
+  have hnat (G : ChevalleyDatum t ht) (q : G.coordinateHopfAlgebra →ₐ[ℤ] A) :=
+    GeneralLinear.IntegralPointsPresentation.mulEquiv_toConv_comp (A := CommAlgCat.of ℤ A)
+      (B := CommAlgCat.of ℤ B) (G.pointsPresentation A) (G.pointsPresentation B) f.toIntAlgHom q
+  have hf : f = f.toIntAlgHom.toRingHom := rfl
+  rw [← mulEquiv_mapDomain_comparisonCoordinateMap, ← toConv_ofConv p, hf, ← hnat,
     ← mulEquiv_mapDomain_comparisonCoordinateMap, BialgHom.mapDomain_apply,
-    BialgHom.mapDomain_apply, map_mulEquiv_toConv, ofConv_toConv, ofConv_toConv, AlgHom.comp_assoc]
+    BialgHom.mapDomain_apply, ← hnat, ofConv_toConv, ofConv_toConv, AlgHom.comp_assoc]
 
 /-- The comparison on points is compatible with a root subgroup if it is on coordinate algebras. -/
 private theorem comparisonPoints_rootSubgroupPoints_of_comp {γ : Fin t.numRoots}

@@ -125,9 +125,7 @@ theorem coordinateHopfAlgebra_hom_ext_of_simpleRoot {Y : _root_.CommHopfAlgCat.{
   have key (γ) (h : f ≫ D.rootSubgroupCoordinateMap γ = g ≫ D.rootSubgroupCoordinateMap γ) :
       D.rootSubgroup γ ≫ (hopfSpec (CommRingCat.of ℤ)).map f.op =
         D.rootSubgroup γ ≫ (hopfSpec (CommRingCat.of ℤ)).map g.op := by
-    rw [D.rootSubgroup_eq_eqToHom_comp_hopfSpec_map]
-    erw [Category.assoc, Category.assoc, ← Functor.map_comp, ← Functor.map_comp]
-    rw [← op_comp, ← op_comp, h]
+    rw [rootSubgroup_comp_hopfSpec_map, rootSubgroup_comp_hopfSpec_map, h]
   exact Quiver.Hom.op_inj ((hopfSpec.fullyFaithful (R := CommRingCat.of ℤ)).map_injective
     (D.groupScheme_hom_ext_of_simpleRoot _ _ (fun i ↦ key _ (hpos i)) fun i ↦ key _ (hneg i)))
 

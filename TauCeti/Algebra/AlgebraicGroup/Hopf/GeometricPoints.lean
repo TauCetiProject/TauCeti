@@ -8,9 +8,8 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
-import Mathlib.RingTheory.Localization.LocalizationLocalization
-import TauCeti.RingTheory.Localization.DenIdeal
+import Mathlib.RingTheory.Spectrum.Maximal.Localization
+import TauCeti.Algebra.AlgebraicGroup.Hopf.PointSeparation
 
 /-!
 # Morphisms from their effect on geometric points
@@ -24,8 +23,8 @@ specialization of `p` to the same specialization of `q`. Then `φ` comes from a 
 
 The image of the generic point is a point `y` of `Spec H` over an algebraic closure of the fraction
 field `K` of `O`. Local liftability at the localization `O_𝔪` shows that `y` has coordinates in
-`O_𝔪 ⊆ K`, for every maximal ideal `𝔪`. So their denominators lie in no maximal ideal, and `y` has
-coordinates in `O`. Local liftability at the localization at the kernel of a point `O → k` then
+`O_𝔪 ⊆ K`, for every maximal ideal `𝔪`. A domain is the intersection of these localizations, so `y`
+has coordinates in `O`. Local liftability at the localization at the kernel of a point `O → k` then
 shows that the morphism `y` induces `φ` at that point.
 
 If `O` and `H` are bialgebras, each map `φ` is multiplicative, and `O ⊗ O` is reduced, then the
@@ -41,12 +40,11 @@ groups over fields, when the points over local rings have generators whose image
   geometric points is induced by a unique morphism.
 * `TauCeti.existsUnique_bialgHom_of_forall_isAlgClosed`: a locally liftable family of homomorphisms
   is induced by a unique homomorphism.
-* `BialgHom.ext_of_forall_isAlgClosed`: homomorphisms are determined on geometric points.
 
 ## References
 
-* M. F. Atiyah, I. G. Macdonald, *Introduction to Commutative Algebra*, Proposition 3.8 and
-  Exercise 3.12, for passing from local rings to a ring.
+* H. Matsumura, *Commutative Ring Theory*, Theorem 4.7, for a domain as the intersection of its
+  localizations at maximal ideals.
 -/
 
 public section
@@ -104,17 +102,15 @@ theorem existsUnique_algHom_of_forall_isAlgClosed {R : Type v} {O : Type u} {H :
     have : IsScalarTower R (Localization.AtPrime (⊥ : Ideal O)) K := .to₁₃₄ R O _ _
     exact ⟨(IsScalarTower.toAlgHom R _ K).comp q, hq⟩
   have hy (x : H) : y x ∈ (IsScalarTower.toAlgHom R O K).range := by
-    -- Otherwise the denominators of `y x` lie in a maximal ideal `m`, but `y x` is regular at `m`.
-    suffices Algebra.denIdeal K (y x) = (⊤ : Ideal O) by
-      obtain ⟨a, ha⟩ := (Algebra.mem_denIdeal_iff K).mp (this ▸ Submodule.mem_top (x := 1))
-      exact ⟨a, by simpa using ha.symm⟩
-    refine by_contra fun hx ↦ ?_
-    obtain ⟨m, _, hm⟩ := Ideal.exists_le_maximal _ hx
-    obtain ⟨q, hq, -⟩ := key m
-    obtain ⟨⟨n, d⟩, hd⟩ := IsLocalization.surj m.primeCompl (q x)
-    refine d.property (hm ((Algebra.mem_denIdeal_iff K).mpr ⟨n, ?_⟩))
-    rw [hKL ((hyL x).symm.trans (hq x)), mul_comm,
-      IsScalarTower.algebraMap_apply O (Localization.AtPrime m) K, ← map_mul, hd,
+    suffices y x ∈ (⊥ : Subalgebra O K) from Algebra.mem_bot.mp this
+    rw [← MaximalSpectrum.iInf_localization_eq_bot O K, Algebra.mem_iInf]
+    intro m
+    obtain ⟨q, hq, -⟩ := key m.asIdeal
+    obtain ⟨⟨n, d⟩, hd⟩ := IsLocalization.surj m.asIdeal.primeCompl (q x)
+    refine ⟨n, d, d.property, ?_⟩
+    rw [eq_mul_inv_iff_mul_eq₀ (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
+        (m.asIdeal.primeCompl_le_nonZeroDivisors d.property)), hKL ((hyL x).symm.trans (hq x)),
+      IsScalarTower.algebraMap_apply O (Localization.AtPrime m.asIdeal) K, ← map_mul, hd,
       ← IsScalarTower.algebraMap_apply]
   have hinj : Function.Injective (IsScalarTower.toAlgHom R O K) := IsFractionRing.injective O K
   let f : H →ₐ[R] O := (AlgEquiv.ofInjective _ hinj).symm.toAlgHom.comp (y.codRestrict _ hy)
@@ -172,18 +168,10 @@ theorem existsUnique_bialgHom_of_forall_isAlgClosed {R : Type v} {O : Type u} {H
     exact (DFunLike.congr_fun h x).symm
   have h2 : (Algebra.TensorProduct.map f f).comp (Bialgebra.comulAlgHom R H) =
       (Bialgebra.comulAlgHom R O).comp f := by
-    refine AlgHom.ext fun x ↦ ?_
-    -- The target is reduced, so it is enough to compare the two sides at every prime.
-    rw [← sub_eq_zero, ← isNilpotent_iff_eq_zero, nilpotent_iff_mem_prime]
-    intro P hP
-    rw [← Ideal.algebraMap_residueField_eq_zero, map_sub, sub_eq_zero]
-    apply (algebraMap P.ResidueField (AlgebraicClosure P.ResidueField)).injective
-    let g : O ⊗[R] O →ₐ[R] AlgebraicClosure P.ResidueField :=
-      (IsScalarTower.toAlgHom R P.ResidueField _).comp (IsScalarTower.toAlgHom R _ _)
-    let p : WithConv (O →ₐ[R] AlgebraicClosure P.ResidueField) :=
-      toConv (g.comp Algebra.TensorProduct.includeLeft)
-    let q : WithConv (O →ₐ[R] AlgebraicClosure P.ResidueField) :=
-      toConv (g.comp Algebra.TensorProduct.includeRight)
+    -- The target is reduced, so it is enough to compare the two sides at every geometric point `g`.
+    refine AlgHom.ext_of_forall_isAlgClosed fun k _ _ _ g ↦ ?_
+    let p : WithConv (O →ₐ[R] k) := toConv (g.comp Algebra.TensorProduct.includeLeft)
+    let q : WithConv (O →ₐ[R] k) := toConv (g.comp Algebra.TensorProduct.includeRight)
     have hpq : (Algebra.TensorProduct.lmul' R).comp
         (Algebra.TensorProduct.map p.ofConv q.ofConv) = g :=
       Algebra.TensorProduct.ext' fun a b ↦ by simp [p, q, ← map_mul]
@@ -194,29 +182,9 @@ theorem existsUnique_bialgHom_of_forall_isAlgClosed {R : Type v} {O : Type u} {H
     have h := congrArg ofConv (map_mul (φ _) p q)
     rw [← toConv_ofConv (p * q), hf, AlgHom.convMul_def, AlgHom.convMul_def, ← toConv_ofConv p,
       hf, ← toConv_ofConv q, hf] at h
-    simp only [← AlgHom.comp_assoc, hpq, hpq'] at h
-    exact (DFunLike.congr_fun h x).symm
+    simpa only [← AlgHom.comp_assoc, hpq, hpq'] using h.symm
   exact ⟨.ofAlgHom f h1 h2, fun k _ _ _ p ↦ ofConv_injective <| (hf k p.ofConv).trans <| by
     rw [BialgHom.mapDomain_apply]; rfl, fun g hg ↦ BialgHom.ext fun x ↦
       DFunLike.congr_fun (hf' g fun k _ _ _ p ↦ by rw [hg k, BialgHom.mapDomain_apply]) x⟩
-
-/-- **Homomorphisms from a reduced affine monoid are determined on geometric points**: two bialgebra
-homomorphisms into a reduced ring are equal if they agree on the points over every algebraically
-closed field. Over a field and for finite type, one algebraically closed field is enough
-(`BialgHom.ext_of_forall_mapDomain_eq`). -/
-theorem _root_.BialgHom.ext_of_forall_isAlgClosed {R : Type v} {O : Type u} {H : Type w}
-    [CommRing R] [CommRing O] [IsReduced O] [Bialgebra R O] [Semiring H] [Bialgebra R H]
-    {f g : H →ₐc[R] O}
-    (h : ∀ (k : Type u) [Field k] [IsAlgClosed k] [Algebra R k] (p : WithConv (O →ₐ[R] k)),
-      f.mapDomain p = g.mapDomain p) : f = g := by
-  refine BialgHom.ext fun x ↦ ?_
-  rw [← sub_eq_zero, ← isNilpotent_iff_eq_zero, nilpotent_iff_mem_prime]
-  intro P hP
-  rw [← Ideal.algebraMap_residueField_eq_zero, map_sub, sub_eq_zero]
-  apply (algebraMap P.ResidueField (AlgebraicClosure P.ResidueField)).injective
-  have hx := DFunLike.congr_fun (congrArg ofConv (h _ (toConv
-    ((IsScalarTower.toAlgHom R P.ResidueField (AlgebraicClosure P.ResidueField)).comp
-      (IsScalarTower.toAlgHom R O P.ResidueField))))) x
-  rwa [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply] at hx
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Comparison.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.SchemePoints
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Generation
 
 /-!
@@ -28,6 +29,7 @@ All declarations are in the namespace `TauCeti.DynkinType.ChevalleyDatum`.
 
 * `rootSubgroup_comp_comparison`, `torus_comp_comparison`: its restrictions to the root subgroups
   and the torus.
+* `schemePointsMulEquiv_comp_comparison`: on scheme-valued points it is `comparisonPoints`.
 * `eq_comparison`: it is determined by its restrictions to the root subgroups of the simple roots
   and their negatives.
 * `comparison_self`, `comparison_comp`: identity and composition.
@@ -41,7 +43,8 @@ All declarations are in the namespace `TauCeti.DynkinType.ChevalleyDatum`.
 
 public section
 
-open AlgebraicGeometry CategoryTheory
+open AlgebraicGeometry CategoryTheory WithConv
+open scoped MonObj
 
 namespace TauCeti.DynkinType.ChevalleyDatum
 
@@ -66,10 +69,9 @@ variable {D} (h : E.weightLattice ≤ D.weightLattice)
 @[reassoc (attr := simp)]
 theorem rootSubgroup_comp_comparison (γ : Fin t.numRoots) :
     D.rootSubgroup γ ≫ D.comparison E h = E.rootSubgroup γ := by
-  rw [rootSubgroup_eq_eqToHom_comp_hopfSpec_map, rootSubgroup_eq_eqToHom_comp_hopfSpec_map,
-    comparison_def]
-  erw [Category.assoc, ← Functor.map_comp]
-  rw [← op_comp, comparisonCoordinateMap_comp_rootSubgroupCoordinateMap]
+  rw [comparison_def, rootSubgroup_comp_hopfSpec_map,
+    comparisonCoordinateMap_comp_rootSubgroupCoordinateMap,
+    rootSubgroup_eq_eqToHom_comp_hopfSpec_map]
 
 /-- **The comparison restricts characters**: on the tori it is the homomorphism dual to the
 inclusion `Λ(E) ≤ Λ(D)`. -/
@@ -77,11 +79,36 @@ inclusion `Λ(E) ≤ Λ(D)`. -/
 theorem torus_comp_comparison :
     D.torus ≫ D.comparison E h =
       SplitTorus.ofLinearMap ℤ (D.weightLatticeInclusion E h) ≫ E.torus := by
-  rw [torus_eq_eqToHom_comp_hopfSpec_map, torus_eq_eqToHom_comp_hopfSpec_map, comparison_def,
-    SplitTorus.ofLinearMap_def, DiagonalizableGroup.groupSchemeMap_def]
-  erw [Category.assoc, ← Functor.map_comp]
-  rw [← op_comp, comparisonCoordinateMap_comp_torusCoordinateMap, op_comp, Functor.map_comp]
+  rw [comparison_def, torus_comp_hopfSpec_map, comparisonCoordinateMap_comp_torusCoordinateMap,
+    torus_eq_eqToHom_comp_hopfSpec_map, SplitTorus.ofLinearMap_def,
+    DiagonalizableGroup.groupSchemeMap_def, op_comp, Functor.map_comp]
   simp
+
+/-- **On scheme-valued points over `A` the comparison is `comparisonPoints`.** -/
+@[simp]
+theorem schemePointsMulEquiv_comp_comparison (A : Type) [CommRing A]
+    (p : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of ℤ)) ⟶ D.groupScheme.X) :
+    E.schemePointsMulEquiv A (p ≫ (D.comparison E h).hom.hom) =
+      D.comparisonPoints E h A (D.schemePointsMulEquiv A p) := by
+  obtain ⟨q, rfl⟩ := (D.groupSchemePointMulEquiv A).surjective p
+  have h1 : D.groupSchemePointMulEquiv A q ≫ (D.comparison E h).hom.hom =
+      E.groupSchemePointMulEquiv A ((D.comparisonCoordinateMap E h).hom.mapDomain q) := by
+    refine Over.OverMorphism.ext ?_
+    rw [Over.comp_left, groupSchemePointMulEquiv_apply_left, groupSchemePointMulEquiv_apply_left,
+      BialgHom.mapDomain_apply]
+    have hc : (D.comparison E h).hom.hom.left = eqToHom D.groupScheme_X_left ≫
+        Spec.map (CommRingCat.ofHom (D.comparisonCoordinateMap E h).hom.toAlgHom.toRingHom) ≫
+          eqToHom E.groupScheme_X_left.symm := by
+      rw [comparison_def, hopfSpec_map_hom_hom_left]
+      exact ((Category.id_comp _).trans (Category.comp_id _)).symm
+    refine (congrArg (fun r ↦ (Spec.map (CommRingCat.ofHom q.ofConv.toRingHom) ≫
+      eqToHom D.groupScheme_X_left.symm) ≫ r) hc).trans ?_
+    rw [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, ← Category.assoc,
+      ← Spec.map_comp]
+    rfl
+  rw [h1, schemePointsMulEquiv_groupSchemePointMulEquiv,
+    schemePointsMulEquiv_groupSchemePointMulEquiv, map_universalPoint, map_universalPoint,
+    toConv_ofConv, toConv_ofConv, mulEquiv_mapDomain_comparisonCoordinateMap]
 
 /-- **Uniqueness of the comparison**: a homomorphism of group schemes over `ℤ` that matches the root
 subgroups of the simple roots and their negatives is the comparison. No condition on the tori is

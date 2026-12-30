@@ -59,7 +59,8 @@ which for finite-type Hopf algebras is equivalent to smoothness.
   `Algebra.Smooth` statement.
 * `TauCeti.HopfAlgebra.isReduced_of_charZero`: such a Hopf algebra is reduced.
 * `TauCeti.HopfAlgebra.isReduced_of_flat_of_charZero`: a flat commutative Hopf algebra of
-  finite type over a domain of characteristic zero is reduced.
+  finite type over a domain of characteristic zero is reduced, with
+  `TauCeti.HopfAlgebra.isReduced_tensorProduct_self_of_flat_of_charZero` for `G × G`.
 * `TauCeti.HopfAlgebra.finrank_lie_eq_ringKrullDim_of_charZero`: the dimension of such a group is
   the dimension of its Lie algebra.
 
@@ -195,6 +196,14 @@ theorem HopfAlgebra.isReduced_of_flat_of_charZero (R : Type u) [CommRing R] [IsD
   exact isReduced_of_injective
     (Algebra.TensorProduct.includeRight (R := R) (A := FractionRing R) (B := H))
     (Algebra.TensorProduct.includeRight_injective hR)
+
+/-- For a flat affine group `G` of finite type over a domain of characteristic zero, the coordinate
+algebra of `G × G` is reduced. -/
+theorem HopfAlgebra.isReduced_tensorProduct_self_of_flat_of_charZero (R : Type u) [CommRing R]
+    [IsDomain R] [CharZero R] (H : Type v) [CommRing H] [_root_.HopfAlgebra R H]
+    [Algebra.FiniteType R H] [Module.Flat R H] : IsReduced (H ⊗[R] H) :=
+  have : Algebra.FiniteType R (H ⊗[R] H) := .trans (S := H) inferInstance inferInstance
+  isReduced_of_flat_of_charZero R _
 
 /-- A finite-type Hopf quotient over a field of characteristic zero is reduced.
 The bundled ideal determines the field in applications of this form of Cartier's theorem. -/

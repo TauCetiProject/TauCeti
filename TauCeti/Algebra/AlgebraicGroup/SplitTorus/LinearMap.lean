@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Scheme
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.CharacterMap
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
 
 /-!
 # Linear maps of split-torus character lattices
@@ -199,11 +200,8 @@ theorem pointsMulEquiv_mapDomain_characterGroupMapOfLinearMap {R : Type*} {A : T
       torusPointMap f (pointsMulEquiv q) := by
   have hq (m : τ →₀ ℤ) : q.ofConv (MonoidAlgebra.single (Multiplicative.ofAdd m) 1) =
       (torusCharacter (pointsMulEquiv q) m : A) := by
-    obtain ⟨c, rfl⟩ := (pointsMulEquiv (R := R) (A := A) (σ := τ)).symm.surjective q
-    rw [MulEquiv.apply_symm_apply, pointsMulEquiv_symm_apply, WithConv.ofConv_toConv,
-      DiagonalizableGroup.point_single_one, freeAbelianCharEquiv_symm_apply_ofAdd,
-      ← torusCharacter_equivFunOnFinite]
-    rfl
+    rw [← charOfPoint_weightCharacter, weightCharacter_coe,
+      DiagonalizableGroup.charOfPoint_apply_coe]
   ext i
   rw [pointsMulEquiv_apply_coe, BialgHom.mapDomain_apply_apply]
   refine (congrArg q.ofConv (DiagonalizableGroup.coordinateMap_single R _ _ _)).trans ?_
