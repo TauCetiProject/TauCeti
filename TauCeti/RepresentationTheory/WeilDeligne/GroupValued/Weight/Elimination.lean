@@ -186,7 +186,8 @@ theorem eq_zero_of_isIntegralAlcoveShift (t : IsSl2TripleOrZero h e D'.N) {M : T
   obtain ⟨J, s', -⟩ := s.exists_isHyperbolicShift (t.map φ) hB hnd
   refine eq_zero_of_isHyperbolicShift hmix hH hV hF ha₀ hb₀ hγ hD hD' hΦ hconj t hM hx (J := J) ?_
   simpa only [LieSubalgebra.coe_incl, hφ] using
-    s'.map (skewAdjointLieSubalgebra B).incl fun _ _ ↦ rfl
+    s'.map (skewAdjointLieSubalgebra B).incl fun z m ↦ by
+      rw [LieSubalgebra.coe_incl, LieSubalgebra.coe_bracket_of_module]
 
 /-- **The case of the zero orbit.** In the situation of
 `TauCeti.GroupWeilDeligneParameter.not_hasWeightExcess_weightElement`, suppose that `N' = 0`. Then

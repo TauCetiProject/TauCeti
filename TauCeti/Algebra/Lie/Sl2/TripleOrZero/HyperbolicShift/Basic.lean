@@ -56,6 +56,7 @@ array has the row margin `n_{h+y}` and the column margin `n_h` only if `J` is em
 ## Main results
 
 * `TauCeti.IsHyperbolicShift.of_forall_lie_mem_span`: a criterion in terms of eigenvectors.
+* `TauCeti.IsHyperbolicShift.unique`: a hyperbolic shift determines the set `J`.
 * `TauCeti.IsHyperbolicShift.finrank_eigenspace_add_add_two_mul_card`: the weight multiplicities of
   `h + y`.
 * `TauCeti.IsHyperbolicShift.isGreatest_finrank_eigenspace_add_ne` and
@@ -121,6 +122,16 @@ variable {K L M : Type*} [Field K] [LieRing L] [LieAlgebra K L]
 theorem lie_h (s : IsHyperbolicShift K M h e f y J) (t : IsSl2TripleOrZero h e f) :
     ⁅h, y⁆ = 0 := by
   rw [← t.lie_e_f, lie_lie, s.lie_e, s.lie_f, lie_zero, lie_zero, sub_zero]
+
+/-- **A hyperbolic shift determines its set.** If `y` is a hyperbolic shift for `J` and for `J'`,
+then `J = J'`: both are the set of the `n` such that `y` has the eigenvalue `1` on the primitive
+vectors of weight `n`. -/
+theorem unique {J' : Finset ℕ} (s : IsHyperbolicShift K M h e f y J)
+    (s' : IsHyperbolicShift K M h e f y J') : J = J' := by
+  ext n
+  have h1 := s.finrank_ker_toEnd_e_inf_eigenspace_inf_eigenspace_one n
+  rw [s'.finrank_ker_toEnd_e_inf_eigenspace_inf_eigenspace_one] at h1
+  grind
 
 /-- **Change of Lie algebra.** A homomorphism of Lie algebras `φ : L → L'` that is compatible with
 the actions of `L` and `L'` on `M` maps hyperbolic shifts to hyperbolic shifts. -/

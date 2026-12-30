@@ -35,9 +35,9 @@ acts on these operators as a derivation, `⁅x, T_n(u, v)⁆ = T_n(x u, v) + T_n
 `v` are eigenvectors of `x` for `a` and `b`, then `⁅x, T_n(u, v)⁆ = (a + b) T_n(u, v)`. That the
 operators `T_n(u, v)` span the centralizer of the triple is not proved here.
 
-The definition, the derivation property and the commutation with `h` hold over every commutative
-ring. Characteristic zero and finite dimension are used for the commutation with `e` and `f` and for
-the action on the spaces `U_m`.
+The definition, the exchange of `u` and `v`, the derivation property and the commutation with `h`
+hold over every commutative ring. Characteristic zero and finite dimension are used for the
+commutation with `e` and `f` and for the action on the spaces `U_m`.
 
 ## Main definitions
 
@@ -45,6 +45,8 @@ the action on the spaces `U_m`.
 
 ## Main results
 
+* `LinearMap.BilinForm.skewAdjointOfPrimitivePair_swap`: `T_n(v, u) = -(-1)ⁿ ε T_n(u, v)`, for a
+  form with `B y x = ε * B x y`.
 * `LinearMap.BilinForm.lie_skewAdjointOfPrimitivePair`: elements commuting with `f` act as
   derivations.
 * `TauCeti.IsSl2TripleOrZero.lie_h_skewAdjointOfPrimitivePair`,
@@ -71,8 +73,12 @@ variable {K M : Type*} [CommRing K] [AddCommGroup M] [Module K M] {B : LinearMap
   {ε : K} (hB : ∀ x y, B y x = ε * B x y) (f : skewAdjointLieSubalgebra B) (n : ℕ)
 
 /-- **The skew-adjoint operator `T_n(u, v) = ∑ₖ (-1)ᵏ S(fᵏ u, fⁿ⁻ᵏ v)` of a pair of primitive
-vectors.** For `u` and `v` primitive of weight `n` for a zero-inclusive triple `(h, e, f)` it
-commutes with the triple. -/
+vectors.** It is defined for all `u` and `v`. If `M` is a finite-dimensional vector space over a
+field of characteristic zero, and `u` and `v` are primitive of weight `n` for a zero-inclusive
+triple `(h, e, f)`, then it commutes with the triple
+(`TauCeti.IsSl2TripleOrZero.lie_h_skewAdjointOfPrimitivePair`,
+`TauCeti.IsSl2TripleOrZero.lie_e_skewAdjointOfPrimitivePair` and
+`TauCeti.IsSl2TripleOrZero.lie_f_skewAdjointOfPrimitivePair`). -/
 def skewAdjointOfPrimitivePair : M →ₗ[K] M →ₗ[K] skewAdjointLieSubalgebra B :=
   ∑ k ∈ Finset.range (n + 1), (-1 : K) ^ k • (skewAdjointOfPair hB).compl₁₂
     (toEnd K (skewAdjointLieSubalgebra B) M f ^ k)
@@ -83,6 +89,20 @@ theorem skewAdjointOfPrimitivePair_apply (u v : M) : skewAdjointOfPrimitivePair 
       skewAdjointOfPair hB ((toEnd K (skewAdjointLieSubalgebra B) M f ^ k) u)
         ((toEnd K (skewAdjointLieSubalgebra B) M f ^ (n - k)) v) := by
   simp [skewAdjointOfPrimitivePair, LinearMap.sum_apply]
+
+/-- Exchanging the two vectors multiplies `T_n(u, v)` by `-(-1)ⁿ ε`. -/
+theorem skewAdjointOfPrimitivePair_swap (u v : M) : skewAdjointOfPrimitivePair hB f n v u =
+    -(((-1) ^ n * ε) • skewAdjointOfPrimitivePair hB f n u v) := by
+  simp only [skewAdjointOfPrimitivePair_apply, Finset.smul_sum, ← Finset.sum_neg_distrib]
+  -- The `k`-th term on the left is the `(n - k)`-th term on the right.
+  rw [← Finset.sum_flip]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  have hk : k ≤ n := by grind
+  have hsign : (-1 : K) ^ (n - k) = (-1) ^ n * (-1) ^ k := by
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hk
+    rw [Nat.add_sub_cancel, pow_add, mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow, mul_one]
+  rw [Nat.sub_sub_self hk, skewAdjointOfPair_swap, hsign]
+  module
 
 variable {f} in
 /-- **Elements commuting with `f` act as derivations.** If `x` commutes with `f`, then
