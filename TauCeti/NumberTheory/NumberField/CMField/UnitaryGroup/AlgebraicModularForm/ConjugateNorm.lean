@@ -8,11 +8,11 @@ module
 public import Mathlib.Analysis.Complex.Order
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.InnerProduct
-import Mathlib.Algebra.Algebra.Rat
 import TauCeti.Algebra.Group.Hom.Defs
-import TauCeti.Data.Matrix.DotProduct
+import TauCeti.Algebra.Star.Pi
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
-import TauCeti.LinearAlgebra.Matrix.PosDef.CauchySchwarz
 
 /-!
 # Conjugate squared norms of algebraic modular forms
@@ -41,8 +41,9 @@ satisfies the Cauchy–Schwarz bound
 ## Main definitions
 
 * `TauCeti.FramedHermitianSpace.levelFormNormSqAt`: the stabiliser-weighted conjugate Gram pairing
-  (conjugate squared norm when `Q` is positive definite and represents the inner product) of an
-  algebraic modular form with respect to complex coordinates `e` and a rational matrix `Q`.
+  of an algebraic modular form with respect to complex coordinates `e` and a rational matrix `Q`
+  (the conjugate squared norm `‖φ‖²_σ` when `Q` is positive definite and represents the inner
+  product on `W`, with finitely many classes and finite stabilisers).
 
 ## Main results
 
@@ -89,9 +90,10 @@ local notation "Forms" => V.algebraicModularFormsOfLevel ρ K χ
 
 /-- The stabiliser-weighted double-coset class sum of the real parts of the Gram pairings of the
 conjugated coordinate values `σ ∘ e (φ g)` with respect to complex coordinates `e : W →ₗ[ℂ] (J → ℂ)`
-and a rational matrix `Q : Matrix J J ℚ`. When `Q` is positive semidefinite (respectively positive
-definite) and represents the inner product on `W`, this is the conjugate squared norm `‖φ‖²_σ` of
-`φ` at `σ`. -/
+and a rational matrix `Q : Matrix J J ℚ`. When `Q` is positive definite and represents the inner
+product on `W`, and there are finitely many classes with finite stabilisers, this is the conjugate
+squared norm `‖φ‖²_σ` of `φ` at `σ`. Classes with infinite stabiliser contribute `0`, and the sum
+is `0` if its summand has infinite support. -/
 def levelFormNormSqAt (e : W →ₗ[ℂ] (J → ℂ)) (Q : Matrix J J ℚ) (σ : ℂ ≃+* ℂ)
     (φ : Forms) : ℝ :=
   doubleCosetClassSum V.finiteRationalPoints K fun g ↦
@@ -127,10 +129,8 @@ theorem levelFormNormSqAt_def (e : W →ₗ[ℂ] (J → ℂ)) (Q : Matrix J J �
         TauCeti.map_comp_smul σ c (e (φ.val.val g))
     have hscale := (Q.map (algebraMap ℚ ℂ)).comp_smul_dotProduct_mulVec_smul
       (starRingEnd ℂ) (σ c) (σ ∘ e (φ.val.val g))
-    rw [hcomp]
-    change ((starRingEnd ℂ ∘ (σ c • (σ ∘ e (φ.val.val g)))) ⬝ᵥ _).re = _
-    rw [hscale, Complex.conj_mul', ← Complex.ofReal_pow, Complex.re_ofReal_mul]
-    rfl
+    simp only [TauCeti.starRingEnd_comp_eq_star] at hscale
+    rw [hcomp, hscale, Complex.conj_mul', ← Complex.ofReal_pow, Complex.re_ofReal_mul]
   rw [levelFormNormSqAt_def, levelFormNormSqAt_def]
   have hfn : (fun g ↦ (star (σ ∘ e ((c • φ).val.val g)) ⬝ᵥ
       (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ e ((c • φ).val.val g)))).re) =
@@ -248,19 +248,9 @@ is the weighted class sum of the squared pointwise norms. -/
   simp only [Function.comp_def, RingEquiv.refl_apply, ← hinner]
   exact inner_self_eq_norm_sq (𝕜 := ℂ) (φ.val.val g)
 
-/-- Transport a rational-Gram inner product through a field automorphism `σ` of `ℂ`. -/
-private theorem map_inner_eq_star_dotProduct_mulVec (e : W →ₗ[ℂ] (J → ℂ)) (Q : Matrix J J ℚ)
-    (hinner : ∀ x y : W, ⟪x, y⟫_ℂ = star (e x) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ e y))
-    (σ : ℂ ≃+* ℂ) (x y : W) :
-    σ ⟪x, y⟫_ℂ =
-      star ((((starRingAut : ℂ ≃+* ℂ).trans σ).trans starRingAut) ∘ e x) ⬝ᵥ
-        (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ e y)) := by
-  rw [hinner, ← RingEquiv.coe_toRingHom, σ.toRingHom.map_dotProduct_mulVec, Matrix.map_map]
-  congr 1
-  · ext j; simp [starRingAut_apply]
-  · congr 1; ext i j; exact σ.toRingHom.map_rat_algebraMap (Q i j)
-
-/-- **Cauchy–Schwarz for conjugates of class-sum inner products.** For forms `φ'`, `φ` of a level
+/-- **Cauchy–Schwarz for conjugates of class-sum inner products.** Let `Q` be a rational matrix
+that is positive semidefinite over `ℂ` and represents the inner product of `W` in the coordinates
+`e`, and let `‖φ‖²_σ` denote `levelFormNormSqAt ρ K χ e Q σ φ`. For forms `φ'`, `φ` of a level
 with finitely many classes and an automorphism `σ` of `ℂ`,
 `‖σ (S_{Γ,K}(⟪φ', φ⟫))‖ ≤ √(‖φ‖²_σ) · √(‖φ'‖²_{conj ∘ σ ∘ conj})`. -/
 theorem norm_map_doubleCosetClassSum_inner_le [Finite Classes]
@@ -292,7 +282,7 @@ theorem norm_map_doubleCosetClassSum_inner_le [Finite Classes]
     refine Finset.sum_congr rfl fun q _ ↦ ?_
     simp only [Rat.smul_def, Function.comp_apply, Rat.cast_inv, Rat.cast_natCast, w,
       Complex.ofReal_inv, Complex.ofReal_natCast]
-    exact congrArg _ (map_inner_eq_star_dotProduct_mulVec e Q hinner σ _ _)
+    exact congrArg _ (by rw [hinner]; exact σ.map_star_dotProduct_map_rat_mulVec Q _ _)
   have hcs_pt (q : Classes) :
       ‖(w q : ℂ) * (star (τ ∘ e (φ'.val.val q.out)) ⬝ᵥ
         (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ e (φ.val.val q.out))))‖ ≤
@@ -329,8 +319,10 @@ local notation "Classes" => DoubleCoset.Quotient
   (K : Set (finiteAdelicUnitaryGroup E ι))
 local notation "Forms" => V.algebraicModularFormsOfLevel ρ K χ
 
-/-- At a free level with finitely many classes, Cauchy–Schwarz bounds conjugates of the class
-inner product by the square roots of the conjugate squared norms. -/
+/-- Let `Q` be a rational matrix that is positive semidefinite over `ℂ` and represents the inner
+product of `W` in the coordinates `e`, and let `‖φ‖²_σ` denote `levelFormNormSqAt ρ K χ e Q σ φ`.
+At a free level with finitely many classes, Cauchy–Schwarz bounds conjugates of the class inner
+product: `‖σ ⟪φ', φ⟫_ℂ‖ ≤ √(‖φ‖²_σ) · √(‖φ'‖²_{conj ∘ σ ∘ conj})`. -/
 theorem norm_map_levelClassInnerProductSpace_inner_le [Fintype Classes]
     (e : W →ₗ[ℂ] (J → ℂ)) (Q : Matrix J J ℚ)
     (hQ : (Q.map (algebraMap ℚ ℂ)).PosSemidef)

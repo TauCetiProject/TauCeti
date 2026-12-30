@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.PosDef
-import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
@@ -37,8 +35,6 @@ quotient `(x ⬝ᵥ y) ^ 2 / (x ⬝ᵥ S *ᵥ x)` of a rank-one form, as in Fish
   of `S⁻¹ *ᵥ y`, for `y ≠ 0`.
 * `Matrix.PosSemidef.star_dotProduct_conjTranspose_mul_mul_mulVec_le`: if
   `Cᴴ *ᵥ (B *ᵥ v) = (Cᴴ * B * C) *ᵥ ζ`, then `ζ* (Cᴴ * B * C) ζ ≤ v* B v`.
-* `Matrix.PosSemidef.norm_star_dotProduct_mulVec_le`: Cauchy–Schwarz for a positive semidefinite
-  `RCLike`-valued matrix, `‖x* A y‖ ≤ √(RCLike.re (x* A x)) * √(RCLike.re (y* A y))`.
 -/
 
 public section
@@ -138,16 +134,5 @@ theorem star_dotProduct_conjTranspose_mul_mul_mulVec_le {m n R : Type*} [Fintype
   have hnonneg := hB.dotProduct_mulVec_nonneg (v - C *ᵥ ζ)
   simpa only [star_sub, mulVec_sub, dotProduct_sub, sub_dotProduct, hcross, hcross', hsq, sub_self,
     sub_zero, sub_nonneg] using hnonneg
-
-open scoped ComplexOrder in
-/-- **Cauchy–Schwarz for a positive semidefinite `RCLike`-valued matrix.** For a positive
-semidefinite matrix `A : Matrix n n 𝕜` and any vectors `x, y : n → 𝕜`,
-`‖star x ⬝ᵥ (A *ᵥ y)‖ ≤ √(RCLike.re (star x ⬝ᵥ (A *ᵥ x))) * √(RCLike.re (star y ⬝ᵥ (A *ᵥ y)))`. -/
-theorem norm_star_dotProduct_mulVec_le {n 𝕜 : Type*} [Fintype n] [RCLike 𝕜] {A : Matrix n n 𝕜}
-    (hA : A.PosSemidef) (x y : n → 𝕜) :
-    ‖star x ⬝ᵥ (A *ᵥ y)‖ ≤
-      √(RCLike.re (star x ⬝ᵥ (A *ᵥ x))) * √(RCLike.re (star y ⬝ᵥ (A *ᵥ y))) := by
-  simpa only [RCLike.sqrt_normSq_eq_norm, Real.sqrt_mul (hA.re_dotProduct_nonneg x)] using
-    Real.sqrt_le_sqrt (hA.normSq_star_dotProduct_mulVec_le x y)
 
 end Matrix.PosSemidef
