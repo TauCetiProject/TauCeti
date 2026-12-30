@@ -78,9 +78,10 @@ variable {E : Type*} [NormedAddCommGroup E]
 
 /-- A function on the line of locally bounded variation along a set `S` of full measure is locally
 integrable. -/
-theorem locallyIntegrable_of_ae_mem {H : ℝ → E} {S : Set ℝ} (hH : LocallyBoundedVariationOn H S)
-    (hS : ∀ᵐ x, x ∈ S) : LocallyIntegrable H := by
-  obtain ⟨x₀, hx₀⟩ := hS.exists
+theorem locallyIntegrable_of_ae_mem {μ : Measure ℝ} [IsLocallyFiniteMeasure μ]
+    [μ.IsOpenPosMeasure] {H : ℝ → E} {S : Set ℝ} (hH : LocallyBoundedVariationOn H S)
+    (hS : ∀ᵐ x ∂μ, x ∈ S) : LocallyIntegrable H μ := by
+  obtain ⟨x₀, hx₀⟩ := (Measure.dense_of_ae hS).nonempty
   -- `H` is continuous along `S` outside a countable set `N`, as its variation function is.
   set N := {x ∈ S | ¬ContinuousWithinAt H S x}
   have hN : N.Countable := by
@@ -91,8 +92,17 @@ theorem locallyIntegrable_of_ae_mem {H : ℝ → E} {S : Set ℝ} (hH : LocallyB
       hx ((hH.continuousWithinAt_variationOnFromTo_iff hx₀ hxS).1 h')⟩
   have hc : ContinuousOn H (S \ N) := fun x hx ↦
     (not_not.1 fun h ↦ hx.2 ⟨hx.1, h⟩ : ContinuousWithinAt H S x).mono sdiff_subset
-  have hm : AEStronglyMeasurable H volume :=
-    hc.comp_aestronglyMeasurable aestronglyMeasurable_id (hS.and (hN.ae_notMem volume))
+  have hm : AEStronglyMeasurable H μ := by
+    rw [← Measure.restrict_univ (μ := μ), ← union_compl_self N, aestronglyMeasurable_union_iff]
+    constructor
+    · have := hN.to_subtype
+      rw [← biUnion_of_singleton N, biUnion_eq_iUnion, aestronglyMeasurable_iUnion_iff]
+      intro x
+      refine (aestronglyMeasurable_const (b := H x)).congr ?_
+      filter_upwards [ae_restrict_mem (measurableSet_singleton (x : ℝ))] with y hy
+      exact congrArg H (mem_singleton_iff.mp hy).symm
+    · exact hc.comp_aestronglyMeasurable aestronglyMeasurable_id
+        ((ae_restrict_of_ae hS).and (ae_restrict_mem hN.measurableSet.compl))
   intro x
   obtain ⟨a, ha, hax⟩ := (Measure.dense_of_ae hS).exists_lt x
   obtain ⟨b, hb, hxb⟩ := (Measure.dense_of_ae hS).exists_gt x

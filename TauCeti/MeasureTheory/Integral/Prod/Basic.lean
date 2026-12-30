@@ -1177,28 +1177,22 @@ theorem ae_locallyIntegrable [TopologicalSpace X] [IsLocallyFiniteMeasure ν]
   filter_upwards [hv.prodMk_left, Measure.ae_ae_of_ae_prod hB] with t h1 h2
   exact (locallyIntegrable_const B).mono h1 (h2.mono fun x hx ↦ hx.trans (le_abs_self B))
 
-variable {v : ℝ → X → E} {a : ℝ}
-  (hv : AEStronglyMeasurable (Function.uncurry v) ((volume.restrict (Ioi a)).prod ν))
-  (hB : ∀ᵐ z ∂((volume.restrict (Ioi a)).prod ν), ‖v z.1 z.2‖ ≤ B)
+variable {Y : Type*} [MeasurableSpace Y] {μ : Measure Y} [IsFiniteMeasure μ] {v : Y → X → E}
+  (hv : AEStronglyMeasurable (Function.uncurry v) (μ.prod ν))
+  (hB : ∀ᵐ z ∂μ.prod ν, ‖v z.1 z.2‖ ≤ B)
 
 include hv hB
 
-/-- Weighting a bounded function by an integrable function of the second variable gives an
-integrable function on each strip `(s, t] × X` with `a ≤ s`. -/
-theorem integrable_smul_prod [NormedSpace ℝ E] {ψ : X → ℝ} (hψ : Integrable ψ ν)
-    {s : ℝ} (hs : a ≤ s) (t : ℝ) :
-    Integrable (fun p : ℝ × X ↦ ψ p.2 • v p.1 p.2) ((volume.restrict (Ioc s t)).prod ν) := by
-  have hle := Measure.prod_restrict_Ioc_le (μ := volume) (ν := ν) hs t
-  exact (hψ.comp_snd (volume.restrict (Ioc s t))).smul_bdd B (hv.mono_measure hle)
-    (ae_mono hle hB)
+/-- For a finite first measure, weighting an essentially bounded function by an integrable
+function of the second variable gives an integrable function on the product. -/
+theorem integrable_smul_prod [NormedSpace ℝ E] {ψ : X → ℝ} (hψ : Integrable ψ ν) :
+    Integrable (fun p : Y × X ↦ ψ p.2 • v p.1 p.2) (μ.prod ν) :=
+  (hψ.comp_snd μ).smul_bdd B hv hB
 
-/-- For almost every `x`, the function `τ ↦ v τ x` is integrable and bounded on `(s, t]`. -/
-theorem ae_integrable_slice {s : ℝ} (hs : a ≤ s) (t : ℝ) :
-    ∀ᵐ x ∂ν, Integrable (fun τ ↦ v τ x) (volume.restrict (Ioc s t)) ∧
-      ∀ᵐ τ ∂(volume.restrict (Ioc s t)), ‖v τ x‖ ≤ B := by
-  have hle := Measure.prod_restrict_Ioc_le (μ := volume) (ν := ν) hs t
-  filter_upwards [(hv.mono_measure hle).prodMk_right,
-    Measure.ae_ae_snd_of_ae_prod _ _ (ae_mono hle hB)] with x h1 h2
-  exact ⟨.of_bound h1 B h2, h2⟩
+/-- Almost every slice of an essentially bounded measurable function is integrable
+in the first variable when the first measure is finite. -/
+theorem ae_integrable_slice : ∀ᵐ x ∂ν, Integrable (fun y ↦ v y x) μ := by
+  filter_upwards [hv.prodMk_right, Measure.ae_ae_snd_of_ae_prod _ _ hB] with x h1 h2
+  exact .of_bound h1 B h2
 
 end MeasureTheory.AEStronglyMeasurable

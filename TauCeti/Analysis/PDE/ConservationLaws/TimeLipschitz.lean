@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.Variation
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Swap
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Topology.Algebra.Support.Prod
 
 /-!
@@ -107,8 +108,10 @@ theorem ae_integral_smul_eq {B : ℝ} (hu : IsWeakConservationLaw f u₀ u)
   have hψi := hψ.continuous.integrable_of_hasCompactSupport (μ := volume) hψc
   have hψi' := (hψ.continuous_deriv le_rfl).integrable_of_hasCompactSupport (μ := volume)
     hψc.deriv
-  have h1 := hum.integrable_smul_prod hM hψi le_rfl T
-  have h2 := hfu.integrable_smul_prod hB hψi' le_rfl T
+  have hle := Measure.prod_restrict_Ioc_le (μ := volume) (ν := (volume : Measure ℝ))
+    (le_refl 0) T
+  have h1 := (hum.mono_measure hle).integrable_smul_prod (ae_mono hle hM) hψi
+  have h2 := (hfu.mono_measure hle).integrable_smul_prod (ae_mono hle hB) hψi'
   refine ae_eq_const_add_primitive hT (h1.integral_prod_left.mono_measure
     (Measure.restrict_mono Ioo_subset_Ioc_self le_rfl)) (h2.integral_prod_left.mono_measure
     (Measure.restrict_mono Ioo_subset_Ioc_self le_rfl)) fun χ hχ hχc hχT ↦ ?_
@@ -127,29 +130,31 @@ theorem ae_integral_smul_eq {B : ℝ} (hu : IsWeakConservationLaw f u₀ u)
   rw [← integral_smul, ← integral_smul]
   exact (integral_add (ht1.smul _) (ht2.smul _)).symm
 
-/-- The flux of a weak solution with values in a set on which `f` is Lipschitz is measurable and
-essentially bounded. -/
-theorem aestronglyMeasurable_flux {K : Set E} {L : ℝ≥0} (hf : LipschitzOnWith L f K)
+/-- The flux is a.e. strongly measurable if it is continuous on an a.e. range of the solution. -/
+theorem aestronglyMeasurable_flux {K : Set E} (hf : ContinuousOn f K)
     (hu : IsWeakConservationLaw f u₀ u)
-    (huK : ∀ᵐ t ∂(volume.restrict (Ioi 0)), ∀ x, u t x ∈ K) :
+    (hmem : ∀ᵐ z ∂((volume.restrict (Ioi 0)).prod volume), u z.1 z.2 ∈ K) :
     AEStronglyMeasurable (Function.uncurry fun t x ↦ f (u t x))
-      ((volume.restrict (Ioi 0)).prod volume) ∧
+      ((volume.restrict (Ioi 0)).prod volume) :=
+  hf.comp_aestronglyMeasurable (isWeakConservationLaw_iff.1 hu).2.1 hmem
+
+/-- The flux is essentially bounded if it is Lipschitz on an a.e. range of the solution. -/
+theorem exists_ae_norm_flux_le {K : Set E} {L : ℝ≥0} (hf : LipschitzOnWith L f K)
+    (hu : IsWeakConservationLaw f u₀ u)
+    (hmem : ∀ᵐ z ∂((volume.restrict (Ioi 0)).prod volume), u z.1 z.2 ∈ K) :
     ∃ B, ∀ᵐ z ∂((volume.restrict (Ioi 0)).prod volume), ‖f (u z.1 z.2)‖ ≤ B := by
-  obtain ⟨-, hum, ⟨M, hM⟩, -⟩ := isWeakConservationLaw_iff.1 hu
-  have : NeBot (ae (volume.restrict (Ioi (0 : ℝ)))) := ae_neBot.2 (by simp)
-  obtain ⟨t₀, ht₀⟩ := huK.exists
-  have hmem : ∀ᵐ z : ℝ × ℝ ∂((volume.restrict (Ioi 0)).prod volume), u z.1 z.2 ∈ K :=
-    (Measure.quasiMeasurePreserving_fst.ae huK).mono fun z hz ↦ hz z.2
-  constructor
-  · exact hf.continuousOn.comp_aestronglyMeasurable hum hmem
-  · refine ⟨‖f (u t₀ 0)‖ + L * (M + ‖u t₀ 0‖), ?_⟩
-    filter_upwards [hM, hmem] with z hz hz0
-    have h1 := hf.dist_le_mul _ hz0 _ (ht₀ 0)
-    rw [dist_eq_norm, dist_eq_norm] at h1
-    calc
-      _ ≤ ‖f (u t₀ 0)‖ + ‖f (u z.1 z.2) - f (u t₀ 0)‖ := norm_le_norm_add_norm_sub' _ _
-      _ ≤ ‖f (u t₀ 0)‖ + L * ‖u z.1 z.2 - u t₀ 0‖ := by gcongr
-      _ ≤ _ := by gcongr; exact (norm_sub_le _ _).trans (by gcongr)
+  obtain ⟨-, -, ⟨M, hM⟩, -⟩ := isWeakConservationLaw_iff.1 hu
+  have : NeBot (ae ((volume.restrict (Ioi (0 : ℝ))).prod (volume : Measure ℝ))) :=
+    ae_neBot.2 (by rw [← Measure.measure_univ_ne_zero, ← univ_prod_univ, Measure.prod_prod]; simp)
+  obtain ⟨⟨t, x⟩, htx⟩ := hmem.exists
+  refine ⟨‖f (u t x)‖ + L * (M + ‖u t x‖), ?_⟩
+  filter_upwards [hM, hmem] with z hz hz0
+  have h1 := hf.dist_le_mul _ hz0 _ htx
+  rw [dist_eq_norm, dist_eq_norm] at h1
+  calc
+    _ ≤ ‖f (u t x)‖ + ‖f (u z.1 z.2) - f (u t x)‖ := norm_le_norm_add_norm_sub' _ _
+    _ ≤ ‖f (u t x)‖ + L * ‖u z.1 z.2 - u t x‖ := by gcongr
+    _ ≤ _ := by gcongr; exact (norm_sub_le _ _).trans (by gcongr)
 
 end IsWeakConservationLaw
 
@@ -165,13 +170,15 @@ theorem lintegral_sub_le_of_isWeakConservationLaw [CompleteSpace E] {f : E → E
       ∫⁻ x, ‖u t x - u s x‖ₑ ≤ ENNReal.ofReal (C * L * |t - s|) := by
   simp_rw [mul_comm C (L : ℝ), ENNReal.ofReal_mul' (abs_nonneg _),
     ENNReal.ofReal_mul L.coe_nonneg, ENNReal.ofReal_coe_nnreal]
-  obtain ⟨hfu, B, hB⟩ := hu.aestronglyMeasurable_flux hf huK
+  have hmem : ∀ᵐ z : ℝ × ℝ ∂((volume.restrict (Ioi 0)).prod volume), u z.1 z.2 ∈ K :=
+    (Measure.quasiMeasurePreserving_fst.ae huK).mono fun z hz ↦ hz z.2
+  have hfu := hu.aestronglyMeasurable_flux hf.continuousOn hmem
+  obtain ⟨B, hB⟩ := hu.exists_ae_norm_flux_le hf hmem
   obtain ⟨-, hum, ⟨M, hM⟩, -⟩ := isWeakConservationLaw_iff.1 hu
   have hfV : ∀ᵐ τ ∂(volume.restrict (Ioi 0)),
       eVariationOn (fun x ↦ f (u τ x)) univ ≤ L * ENNReal.ofReal C := by
     filter_upwards [huK, hC] with τ hτK hτC
     exact (hf.comp_eVariationOn_le fun x _ ↦ hτK x).trans (by gcongr)
-  -- One null set suffices for the countable family of test functions.
   let ρ := ContDiffBump.shrinking (c := (0 : ℝ)) two_pos
   let P (t : ℝ) : Prop := ∀ (n : ℕ) (q : ℚ),
     ∫ x, (ρ n).normed volume (q - x) • u t x = (∫ x, (ρ n).normed volume (q - x) • u₀ x) +
@@ -184,13 +191,11 @@ theorem lintegral_sub_le_of_isWeakConservationLaw [CompleteSpace E] {f : E → E
       ∫⁻ x, ‖u t x - u s x‖ₑ ≤ L * ENNReal.ofReal C * ENNReal.ofReal (t - s) := by
     have hV := ae_mono (Measure.restrict_mono
       ((Ioc_subset_Ioi_self : Ioc s t ⊆ Ioi s).trans (Ioi_subset_Ioi hs)) le_rfl) hfV
-    refine (lintegral_enorm_le_eVariationOn_of_mollifier_tests
-      (φ := ρ) (K := 2)
-      (ContDiffBump.tendsto_rOut_shrinking two_pos)
-      (.of_forall fun n ↦ (ContDiffBump.rOut_shrinking_eq_two_mul_rIn two_pos n).le)
-      (hut.sub hus) (fun n q ↦ ?_) ((hfu.ae_integrable_slice hB hs t).mono fun x hx ↦ hx.1)).trans
+    have hle := Measure.prod_restrict_Ioc_le (μ := volume) (ν := (volume : Measure ℝ)) hs t
+    refine (lintegral_enorm_le_eVariationOn_of_mollifier_tests (φ := ρ)
+      (ContDiffBump.tendsto_rOut_shrinking two_pos) (hut.sub hus) (fun n q ↦ ?_)
+      ((hfu.mono_measure hle).ae_integrable_slice (ae_mono hle hB))).trans
       ((eVariationOn_integral_le_lintegral (F := fun τ x ↦ f (u τ x))
-        (μ := volume.restrict (Ioc s t))
         (S := {x | Integrable (fun τ ↦ f (u τ x)) (volume.restrict (Ioc s t))})
         (fun _ hx ↦ hx)).trans ?_)
     · have hψ := (ρ n).contDiff_normed_sub (n := 1) volume q
@@ -199,7 +204,7 @@ theorem lintegral_sub_le_of_isWeakConservationLaw [CompleteSpace E] {f : E → E
       rw [integral_sub (hut.integrable_smul_left_of_hasCompactSupport hψ.continuous hc)
         (hus.integrable_smul_left_of_hasCompactSupport hψ.continuous hc), hit, his,
         add_sub_add_left_eq_sub]
-      exact hfu.integral_sub_integral_eq_integral_slice hB
+      exact hfu.intervalIntegral_sub_intervalIntegral_eq_integral_smul_setIntegral hB
         ((hψ.continuous_deriv le_rfl).integrable_of_hasCompactSupport hc.deriv) hs hst
     · refine (lintegral_mono_ae (Eventually.mono hV fun τ hτ ↦
         (eVariationOn.mono _ (subset_univ _)).trans hτ)).trans_eq ?_
