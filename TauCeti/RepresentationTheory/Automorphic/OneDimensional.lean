@@ -197,12 +197,11 @@ theorem exists_rightTranslate_eq_smul [IsTopologicalGroup G] [FiniteDimensional 
     ∃ c : ℂ, rightTranslate I G D y f = c • f := by
   -- The line of `f` is stable under every operator that has `f` as an eigenvector.
   have hS {T : Module.End ℂ (adelicSmoothFunctions I G D)} (hT : ∃ c : ℂ, T f = c • f) :
-      ∀ g ∈ Submodule.span ℂ {f}, T g ∈ Submodule.span ℂ {f} := fun g hg ↦ by
-    obtain ⟨⟨a, rfl⟩, c, hc⟩ := Submodule.mem_span_singleton.1 hg, hT
-    rw [map_smul, hc]
-    exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self f))
-  have hy := rightTranslate_mem_of_derivedAction_mem hj (fun X ↦ hS (h𝔤 X)) (fun a ↦ hS (hK a)) y.1
-    _ (hS (hD y.2) f (Submodule.mem_span_singleton_self f))
+      Submodule.span ℂ {f} ≤ (Submodule.span ℂ {f}).comap T :=
+    (Submodule.span_singleton_le_iff_mem _ _).2
+      (Submodule.mem_span_singleton.2 (hT.imp fun _ h ↦ h.symm))
+  have hy := rightTranslate_mem_of_derivedAction_mem hj (fun X _ hg ↦ hS (h𝔤 X) hg)
+    (fun a _ hg ↦ hS (hK a) hg) y.1 _ (hS (hD y.2) (Submodule.mem_span_singleton_self f))
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 hy
   exact ⟨c, by rw [hc, ← rightTranslate_one_mk, ← mul_apply_eq_comp, ← map_mul]; simp⟩
 

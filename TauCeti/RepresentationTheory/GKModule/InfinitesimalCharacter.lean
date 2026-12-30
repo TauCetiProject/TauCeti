@@ -119,8 +119,7 @@ theorem exists_finiteDimensional_lie_mem_ρ_mem [IsLieAbelian 𝔤] [Ad.IsTrivia
   have : FiniteDimensional k S₁ := Module.Finite.iff_fg.2 (isCenterFinite_iff_fg_range.1 hv)
   have h₁ (x : 𝔤) : S₁ ≤ S₁.comap (LieModule.toEnd k 𝔤 V x) := by
     rintro _ ⟨z, rfl⟩
-    exact ⟨⟨_root_.UniversalEnvelopingAlgebra.ι k x,
-      Subalgebra.mem_center_iff.2 fun u ↦ mul_comm _ _⟩ * z, by simp [centralAction_apply]⟩
+    exact ⟨⟨_, ι_mem_center k 𝔤 x⟩ * z, by simp [centralAction_apply]⟩
   obtain ⟨S₂, hS₂, h₁₂, h₂⟩ :=
     Representation.exists_finiteDimensional_subrepresentation_ge (ρ := M.ρ) S₁
       fun w _ ↦ M.isGFinite w

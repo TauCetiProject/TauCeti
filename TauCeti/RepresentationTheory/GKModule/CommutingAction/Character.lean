@@ -83,27 +83,6 @@ section Monoid
 
 variable {G : Type*} [Monoid G]
 
-variable (Ad G) in
-/-- The trivial action of `G` on a trivial `(𝔤, K)`-module. -/
-def trivial (U : Type*) [AddCommGroup U] [Module k U] :
-    (GKModule.trivial Ad U).CommutingAction G where
-  ρ := Representation.trivial k G _
-  map_lie _ x v := by simp
-  map_ρ _ a v := by simp
-
-theorem trivial_ρ (U : Type*) [AddCommGroup U] [Module k U] :
-    (trivial Ad G U).ρ = Representation.trivial k G (TrivialLieModule k 𝔤 U) :=
-  (rfl)
-
-@[simp]
-theorem trivial_ρ_apply (U : Type*) [AddCommGroup U] [Module k U] (g : G)
-    (u : TrivialLieModule k 𝔤 U) : (trivial Ad G U).ρ g u = u := by
-  rw [trivial_ρ, Representation.trivial_apply]
-
-instance (U : Type*) [AddCommGroup U] [Module k U] : (trivial Ad G U).ρ.IsTrivial := by
-  rw [trivial_ρ]
-  infer_instance
-
 /-- **The one-dimensional joint module** of a character `χ` of the pair `(𝔤, K)` and a character
 `ω` of `G`: the twist of the trivial line by `χ` and `ω`. -/
 def ofCharacter (χ : PairCharacter Ad) (ω : G →* kˣ) :
@@ -330,11 +309,10 @@ theorem IsIrreducible.finrank_eq_one_of_isSubquotientOf [IsAlgClosed k]
     exact congrArg f (Subtype.ext (LinearMap.congr_fun (A.commute_operator hK i j).eq x))
   obtain ⟨η, v, hv, hη⟩ := exists_jointEigenvector_of_pairwise_commute_of_isAlgClosed
     B.operator fun i j _ ↦ hcomm i j
-  rw [← finrank_span_singleton (K := k) hv, htop (k ∙ v) (fun i x hx ↦ ?_) (by simpa using hv),
+  rw [← finrank_span_singleton (K := k) hv, htop (k ∙ v) (fun i ↦ ?_) (by simpa using hv),
     finrank_top]
-  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hx
-  rw [map_smul, Module.End.mem_eigenspace_iff.1 (hη i)]
-  exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self v))
+  exact (Submodule.span_singleton_le_iff_mem v ((k ∙ v).comap (B.operator i))).2
+    (Submodule.mem_span_singleton.2 ⟨_, (Module.End.mem_eigenspace_iff.1 (hη i)).symm⟩)
 
 end Monoid
 

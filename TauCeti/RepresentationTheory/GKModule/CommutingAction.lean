@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.Abelian
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.GKModule.Hom
 public import TauCeti.RepresentationTheory.GKModule.Irreducible.Basic
+public import TauCeti.RepresentationTheory.GKModule.Trivial
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import Mathlib.Algebra.Lie.IdealOperations
 
@@ -30,6 +31,9 @@ additional action passes to the quotient by a stable submodule.
 The occurrence condition is invariant under a bijective joint intertwiner of the
 candidate. A joint subquotient of a smooth ambient representation is smooth,
 even when the ambient representation fails the compact multiplicity test.
+
+Every monoid acts trivially on a trivial `(𝔤, K)`-module
+(`TauCeti.GKModule.CommutingAction.trivial`).
 
 A commuting action can be restricted along a homomorphism
 (`TauCeti.GKModule.CommutingAction.comp`). The central elements of `K` that act trivially on `𝔤`
@@ -247,6 +251,27 @@ theorem isIntertwiningMap_mkQ (U : GKSubmodule M) (hU : A.IsStable U) :
   refine ⟨fun g v ↦ ?_⟩
   simp only [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom, GKSubmodule.mkQ_apply,
     quotient_ρ_apply_mk]
+
+variable (Ad G) in
+/-- The trivial action of `G` on a trivial `(𝔤, K)`-module. -/
+def trivial (U : Type*) [AddCommGroup U] [Module k U] :
+    (GKModule.trivial Ad U).CommutingAction G where
+  ρ := Representation.trivial k G _
+  map_lie _ x v := by simp
+  map_ρ _ a v := by simp
+
+theorem trivial_ρ (U : Type*) [AddCommGroup U] [Module k U] :
+    (trivial Ad G U).ρ = Representation.trivial k G (TrivialLieModule k 𝔤 U) :=
+  (rfl)
+
+@[simp]
+theorem trivial_ρ_apply (U : Type*) [AddCommGroup U] [Module k U] (g : G)
+    (u : TrivialLieModule k 𝔤 U) : (trivial Ad G U).ρ g u = u := by
+  rw [trivial_ρ, Representation.trivial_apply]
+
+instance (U : Type*) [AddCommGroup U] [Module k U] : (trivial Ad G U).ρ.IsTrivial := by
+  rw [trivial_ρ]
+  infer_instance
 
 /-- Irreducibility for the joint action of `𝔤`, `K` and `G`. -/
 structure IsIrreducible : Prop where
