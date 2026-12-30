@@ -489,7 +489,7 @@ end TopCat
 /-! ## Complex conjugation
 
 The coefficient involution follows the construction on constant complex sheaves in
-`HolomorphicDeRham.lean` of [HodgeConjecture](https://github.com/Paul-Lez/HodgeConjecture).
+[HodgeConjecture PR #184](https://github.com/Paul-Lez/HodgeConjecture/blob/8e2c6e031559b77a70734c30de60f6df95fc7eba/HodgeConjecture/Definitions/AlgebraicGeometry/Hodge/Filtration.lean#L857-L879).
 Here we use real-linear maps on singular cochain values. -/
 
 namespace TopCat
@@ -500,22 +500,30 @@ def singularCohomologyConj (X : TopCat.{0}) (n : ℕ) :
       X.singularCohomology (ModuleCat.of ℝ ℝ) ℝ (ModuleCat.of ℝ ℂ) n :=
   X.singularCohomologyValueMap ℝ (ModuleCat.ofHom Complex.conjAe.toLinearMap) n
 
+/-- Conjugation is induced by postcomposition with complex conjugation on cochain values. -/
+lemma singularCohomologyConj_def (X : TopCat.{0}) (n : ℕ) :
+    X.singularCohomologyConj n =
+      X.singularCohomologyValueMap ℝ (ModuleCat.ofHom Complex.conjAe.toLinearMap) n :=
+  (rfl)
+
 /-- Multiplication of complex singular cohomology classes by a complex scalar. -/
 def singularCohomologyComplexMul (X : TopCat.{0}) (n : ℕ) (c : ℂ) :
     X.singularCohomology (ModuleCat.of ℝ ℝ) ℝ (ModuleCat.of ℝ ℂ) n ⟶
       X.singularCohomology (ModuleCat.of ℝ ℝ) ℝ (ModuleCat.of ℝ ℂ) n :=
   X.singularCohomologyValueMap ℝ (ModuleCat.ofHom (LinearMap.mulLeft ℝ c)) n
 
-@[simp]
+/-- Scalar multiplication is induced by postcomposition with left multiplication on values. -/
+lemma singularCohomologyComplexMul_def (X : TopCat.{0}) (n : ℕ) (c : ℂ) :
+    X.singularCohomologyComplexMul n c =
+      X.singularCohomologyValueMap ℝ (ModuleCat.ofHom (LinearMap.mulLeft ℝ c)) n :=
+  (rfl)
+
+/-- Complex conjugation on singular cohomology is an involution. -/
+@[reassoc (attr := simp)]
 lemma singularCohomologyConj_comp_conj (X : TopCat.{0}) (n : ℕ) :
-    X.singularCohomologyConj n ≫ X.singularCohomologyConj n = 𝟙 _ := by
-  unfold singularCohomologyConj
-  rw [← singularCohomologyValueMap_comp]
-  have h : ModuleCat.ofHom Complex.conjAe.toLinearMap ≫
-      ModuleCat.ofHom Complex.conjAe.toLinearMap = 𝟙 (ModuleCat.of ℝ ℂ) := by
-    ext z
-    exact Complex.conj_conj z
-  rw [h, singularCohomologyValueMap_id]
+    X.singularCohomologyConj n ≫ X.singularCohomologyConj n = 𝟙 _ :=
+  (X.singularCohomologyValueIso (R := ModuleCat.of ℝ ℝ) ℝ
+    Complex.conjAe.toLinearEquiv.toModuleIso n).hom_inv_id
 
 /-- Conjugating a scalar multiple conjugates the scalar. -/
 lemma singularCohomologyComplexMul_comp_conj (X : TopCat.{0}) (n : ℕ) (c : ℂ) :
@@ -532,6 +540,7 @@ lemma singularCohomologyComplexMul_comp_conj (X : TopCat.{0}) (n : ℕ) (c : ℂ
   rw [h]
 
 /-- Classes obtained from real coefficients are fixed by conjugation. -/
+@[reassoc (attr := simp)]
 lemma singularCohomologyValueMap_real_comp_conj (X : TopCat.{0}) (n : ℕ) :
     X.singularCohomologyValueMap (R := ModuleCat.of ℝ ℝ) ℝ
         (ModuleCat.ofHom Complex.ofRealAm.toLinearMap) n ≫ X.singularCohomologyConj n =
