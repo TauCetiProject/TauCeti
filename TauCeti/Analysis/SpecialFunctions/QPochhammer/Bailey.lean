@@ -70,6 +70,12 @@ theorem summable_norm_baileyPair_mul_pow (u : BaileyUnits a q) (h : (α, β) ∈
     _ = ‖α r‖ * ‖t ^ r‖ * ‖t ^ (n - r)‖ * (_ * _)))
     (mul_le_mul_of_nonneg_left hbc (by positivity))
 
+private theorem tendsto_inv_qPochhammer_units {q z : 𝕜} (hq : ‖q‖ < 1) {u : ℕ → 𝕜ˣ}
+    (hu : ∀ n, (u n : 𝕜) = qPochhammer z q n) :
+    Tendsto (fun n ↦ ↑((u n)⁻¹) : ℕ → 𝕜) atTop (𝓝 (∏' n : ℕ, (1 - z * q ^ n))⁻¹) := by
+  simp only [Units.val_inv_eq_inv_val, hu]
+  exact tendsto_inv_qPochhammer_atTop hq z
+
 -- Both finite formulas have the same reciprocal base factor. The remaining factor
 -- is evaluated at n + j in the Bailey relation and at n - j in the transformed sum.
 private theorem tendsto_bailey_sum (u : BaileyUnits a q) (hq : ‖q‖ < 1)
@@ -126,9 +132,8 @@ private theorem BaileyStepUnits.denom_ne_zero (v : BaileyStepUnits a q ρ₁ ρ�
 private theorem BaileyStepUnits.tendsto_denom_inv (v : BaileyStepUnits a q ρ₁ ρ₂)
     (hq : ‖q‖ < 1) :
     Tendsto (fun n ↦ ↑((v.denom n)⁻¹) : ℕ → 𝕜) atTop (𝓝 D⁻¹) := by
-  simp only [Units.val_inv_eq_inv_val (v.denom _), v.coe_denom]
-  exact ((tendsto_qPochhammer_atTop hq _).mul
-    (tendsto_qPochhammer_atTop hq _)).inv₀ (v.denom_ne_zero hq)
+  simp only [Units.val_inv_eq_inv_val (v.denom _), v.coe_denom, mul_inv]
+  exact (tendsto_inv_qPochhammer_atTop hq _).mul (tendsto_inv_qPochhammer_atTop hq _)
 
 omit [CompleteSpace 𝕜] in
 private theorem summable_norm_bailey_weight (hq : ‖q‖ < 1)
@@ -184,7 +189,8 @@ theorem summable_norm_baileyPair_mul_baileyStepWeight (u : BaileyUnits a q)
 /-- **Infinite Bailey transformation.** For a Bailey pair and two unit parameters
 with unit denominator products, suppose `‖q‖ < 1`, the step ratio satisfies `‖T‖ < 1`,
 and `α n * T ^ n` is absolutely summable. The weighted beta series then sums to the
-product quotient times the transformed alpha series. Both series converge absolutely. -/
+product quotient times the transformed alpha series. For absolute convergence see
+`summable_norm_baileyPair_mul_baileyStepWeight` and `summable_norm_baileyStepAlpha`. -/
 theorem hasSum_baileyPair_mul_baileyStepWeight (u : BaileyUnits a q)
     (v : BaileyStepUnits a q ρ₁ ρ₂) (h : (α, β) ∈ baileyPair u)
     (hq : ‖q‖ < 1) (ht : ‖T‖ < 1) (hα : Summable fun n ↦ ‖α n * T ^ n‖) :
