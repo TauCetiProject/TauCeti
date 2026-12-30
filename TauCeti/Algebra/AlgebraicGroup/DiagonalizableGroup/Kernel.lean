@@ -28,9 +28,9 @@ character cokernel is finite. This gives the kernel calculation for isogenies of
 diagonalizable groups, including inseparable isogenies.
 
 If `D(N)` is itself a closed subgroup of an affine group `G`, with surjective coordinate map
-`π : H → R[N]`, then `BialgHom.latticeKernel π` is the kernel `D(N / range p)` as a closed subgroup
-of `G`. It is cut out by the kernel of the surjection `BialgHom.latticeKernelMap π p` from `H` onto
-`R[N / range p]`.
+`π : H → R[N]`, then `BialgHom.diagonalizableKernel π` is the kernel `D(N / range p)` as a closed
+subgroup of `G`. It is cut out by the kernel of the surjection
+`BialgHom.diagonalizableKernelMap π p` from `H` onto `R[N / range p]`.
 
 ## References
 
@@ -167,23 +167,23 @@ variable {R H X Y : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [CommGr
   (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π) (p : Y →* X)
 
 /-- The coordinate map `H → R[X] → R[X ⧸ p(Y)]` of the homomorphism `D(X ⧸ p(Y)) → D(X) → G`. -/
-noncomputable def latticeKernelMap : H →ₐc[R] MonoidAlgebra R (X ⧸ p.range) :=
+noncomputable def diagonalizableKernelMap : H →ₐc[R] MonoidAlgebra R (X ⧸ p.range) :=
   (MonoidAlgebra.mapDomainBialgHom R (QuotientGroup.mk' p.range)).comp π
 
-theorem latticeKernelMap_def :
-    π.latticeKernelMap p =
+theorem diagonalizableKernelMap_def :
+    π.diagonalizableKernelMap p =
       (MonoidAlgebra.mapDomainBialgHom R (QuotientGroup.mk' p.range)).comp π :=
   (rfl)
 
 @[simp]
-theorem latticeKernelMap_apply (h : H) :
-    π.latticeKernelMap p h =
+theorem diagonalizableKernelMap_apply (h : H) :
+    π.diagonalizableKernelMap p h =
       MonoidAlgebra.mapDomainBialgHom R (QuotientGroup.mk' p.range) (π h) := by
-  rw [latticeKernelMap_def, BialgHom.comp_apply]
+  rw [diagonalizableKernelMap_def, BialgHom.comp_apply]
 
 include hπ in
 /-- `D(X ⧸ p(Y)) → G` is a closed immersion when `D(X) → G` is. -/
-theorem latticeKernelMap_surjective : Function.Surjective (π.latticeKernelMap p) :=
+theorem diagonalizableKernelMap_surjective : Function.Surjective (π.diagonalizableKernelMap p) :=
   (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective R
     (QuotientGroup.mk'_surjective p.range)).comp hπ
 
@@ -205,36 +205,39 @@ variable {Y : Type*} [CommGroup X] [CommGroup Y]
 
 /-- The closed subgroup `D(X ⧸ p(Y))` of `G`, the kernel of `D(X) → D(Y)`, as a Hopf ideal in the
 functions on `G`. -/
-noncomputable def latticeKernel : HopfIdeal R H :=
-  HopfIdeal.kerOfSurjective (π.latticeKernelMap p) (π.latticeKernelMap_surjective hπ p)
+noncomputable def diagonalizableKernel : HopfIdeal R H :=
+  HopfIdeal.kerOfSurjective (π.diagonalizableKernelMap p)
+    (π.diagonalizableKernelMap_surjective hπ p)
 
-theorem latticeKernel_def :
-    π.latticeKernel hπ p =
-      HopfIdeal.kerOfSurjective (π.latticeKernelMap p) (π.latticeKernelMap_surjective hπ p) :=
+theorem diagonalizableKernel_def :
+    π.diagonalizableKernel hπ p =
+      HopfIdeal.kerOfSurjective (π.diagonalizableKernelMap p)
+        (π.diagonalizableKernelMap_surjective hπ p) :=
   (rfl)
 
 @[simp]
-theorem mem_latticeKernel {h : H} : h ∈ π.latticeKernel hπ p ↔ π.latticeKernelMap p h = 0 :=
+theorem mem_diagonalizableKernel {h : H} :
+    h ∈ π.diagonalizableKernel hπ p ↔ π.diagonalizableKernelMap p h = 0 :=
   HopfIdeal.mem_kerOfSurjective _ _
 
 /-- The subgroup `D(X ⧸ p(Y))` is contained in `D(X)`. -/
-theorem kerOfSurjective_le_latticeKernel :
-    HopfIdeal.kerOfSurjective π hπ ≤ π.latticeKernel hπ p := fun h hh ↦ by
+theorem kerOfSurjective_le_diagonalizableKernel :
+    HopfIdeal.kerOfSurjective π hπ ≤ π.diagonalizableKernel hπ p := fun h hh ↦ by
   rw [HopfIdeal.mem_kerOfSurjective] at hh
-  rw [mem_latticeKernel, latticeKernelMap_apply, hh, map_zero]
+  rw [mem_diagonalizableKernel, diagonalizableKernelMap_apply, hh, map_zero]
 
 /-- `D(X ⧸ p(Y))` is finite over the base when `p` has finite cokernel. -/
-instance moduleFinite_quotient_latticeKernel [Finite (X ⧸ p.range)] :
-    Module.Finite R (H ⧸ (π.latticeKernel hπ p).toIdeal) := by
-  rw [latticeKernel_def]
-  exact .equiv (HopfIdeal.kerLiftBialgEquiv (π.latticeKernelMap p)
-    (π.latticeKernelMap_surjective hπ p)).toAlgEquiv.toLinearEquiv.symm
+instance moduleFinite_quotient_diagonalizableKernel [Finite (X ⧸ p.range)] :
+    Module.Finite R (H ⧸ (π.diagonalizableKernel hπ p).toIdeal) := by
+  rw [diagonalizableKernel_def]
+  exact .equiv (HopfIdeal.kerLiftBialgEquiv (π.diagonalizableKernelMap p)
+    (π.diagonalizableKernelMap_surjective hπ p)).toAlgEquiv.toLinearEquiv.symm
 
 /-- The coordinate algebra of `D(X ⧸ p(Y))` is a free module over the base. -/
-instance moduleFree_quotient_latticeKernel :
-    Module.Free R (H ⧸ (π.latticeKernel hπ p).toIdeal) := by
-  rw [latticeKernel_def]
-  exact .of_equiv (HopfIdeal.kerLiftBialgEquiv (π.latticeKernelMap p)
-    (π.latticeKernelMap_surjective hπ p)).toAlgEquiv.toLinearEquiv.symm
+instance moduleFree_quotient_diagonalizableKernel :
+    Module.Free R (H ⧸ (π.diagonalizableKernel hπ p).toIdeal) := by
+  rw [diagonalizableKernel_def]
+  exact .of_equiv (HopfIdeal.kerLiftBialgEquiv (π.diagonalizableKernelMap p)
+    (π.diagonalizableKernelMap_surjective hπ p)).toAlgEquiv.toLinearEquiv.symm
 
 end BialgHom

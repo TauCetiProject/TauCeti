@@ -22,7 +22,7 @@ subgroup is central in `G_D` exactly when it is normal, and exactly when `p(Y)` 
 In that case `p(Y)` has finite index
 (`finite_quotient_range_of_isNormal_torusLatticeKernel`), and `G_D → G_D ⧸ D(X ⧸ p(Y))` is a
 central isogeny of flat affine group schemes over `ℤ`. If `p` is injective, the quotient contains
-the split torus `D(Y)` (`BialgHom.quotientTorusMap`), and the root subgroups of `G_D` map
+the split torus `D(Y)` (`BialgHom.quotientDiagonalizableMap`), and the root subgroups of `G_D` map
 isomorphically to root subgroups of the quotient, with the same roots, now viewed in `Y`.
 
 For the simply connected datum, `p(Y)` runs through the lattices between the root lattice and the
@@ -65,7 +65,7 @@ variable {Y : Type} [CommGroup Y] (p : Y →* Multiplicative (Fin t.rank →₀ 
 given by `p : Y →* X`, for `X` the character group of the torus `T_D`. It is central when `p(Y)`
 contains the roots (`isCentral_torusLatticeKernel_iff`). -/
 noncomputable abbrev torusLatticeKernel : HopfIdeal ℤ D.coordinateHopfAlgebra :=
-  D.torusCoordinateMap.hom.latticeKernel (X := Multiplicative (Fin t.rank →₀ ℤ))
+  D.torusCoordinateMap.hom.diagonalizableKernel (X := Multiplicative (Fin t.rank →₀ ℤ))
     D.torusCoordinateMap_surjective p
 
 /-- **The subgroup `D(X ⧸ p(Y))` of the torus is central in `G_D` exactly when `p(Y)` contains
@@ -73,10 +73,10 @@ every root.** -/
 theorem isCentral_torusLatticeKernel_iff :
     (D.torusLatticeKernel p).IsCentral ↔
       ∀ γ, SplitTorus.weightCharacter (D.coordinateRoot γ) ∈ p.range :=
-  ⟨fun h γ ↦ BialgHom.mem_range_of_isNormal_latticeKernel _ _ p
+  ⟨fun h γ ↦ BialgHom.mem_range_of_isNormal_diagonalizableKernel _ _ p
       (D.hasConjugationWeight_rootSubgroupCoordinateMap γ)
       (D.rootSubgroupCoordinateMap_surjective γ) h.isNormal,
-    BialgHom.isCentral_latticeKernel _ _ p D.hasConjugationWeight_rootSubgroupCoordinateMap
+    BialgHom.isCentral_diagonalizableKernel _ _ p D.hasConjugationWeight_rootSubgroupCoordinateMap
       fun _ _ h ↦ D.hopfIdeal_eq_bot_of_simpleRoot_le_ker
         (fun _ ↦ h _) fun _ ↦ h _⟩
 
@@ -85,7 +85,7 @@ root.** So it is central as soon as it is normal (`isCentral_torusLatticeKernel_
 theorem isNormal_torusLatticeKernel_iff :
     (D.torusLatticeKernel p).IsNormal ↔
       ∀ γ, SplitTorus.weightCharacter (D.coordinateRoot γ) ∈ p.range :=
-  ⟨fun h γ ↦ BialgHom.mem_range_of_isNormal_latticeKernel _ _ p
+  ⟨fun h γ ↦ BialgHom.mem_range_of_isNormal_diagonalizableKernel _ _ p
       (D.hasConjugationWeight_rootSubgroupCoordinateMap γ)
       (D.rootSubgroupCoordinateMap_surjective γ) h,
     fun h ↦ ((D.isCentral_torusLatticeKernel_iff p).mpr h).isNormal⟩
@@ -119,7 +119,7 @@ theorem surjective_coinvariantsι_comp_rootSubgroupCoordinateMap
     Function.Surjective
       (CommHopfAlgCat.coinvariantsι h ≫ D.rootSubgroupCoordinateMap γ).hom :=
   haveI := D.finite_quotient_range_of_isNormal_torusLatticeKernel h
-  BialgHom.surjective_coinvariantsι_latticeKernel_comp _ _ p h
+  BialgHom.surjective_coinvariantsι_diagonalizableKernel_comp _ _ p h
     (D.rootSubgroupCoordinateMap_surjective γ)
 
 /-- **The roots of a central quotient.** If the character `β` of `D(Y)` is the root `γ`, viewed in
@@ -132,9 +132,9 @@ theorem hasConjugationWeight_coinvariantsι_comp_rootSubgroupCoordinateMap
     letI := (CommHopfAlgCat.coinvariants h).hopfAlgebra
     (CommHopfAlgCat.coinvariantsι h ≫
       D.rootSubgroupCoordinateMap γ).hom.HasConjugationWeight
-      (BialgHom.quotientTorusMap _ _ p hp h).hom β :=
+      (BialgHom.quotientDiagonalizableMap _ _ p hp h).hom β :=
   haveI := D.finite_quotient_range_of_isNormal_torusLatticeKernel h
-  BialgHom.hasConjugationWeight_quotientTorusMap _ _ p hp h
+  BialgHom.hasConjugationWeight_quotientDiagonalizableMap _ _ p hp h
     (hβ ▸ D.hasConjugationWeight_rootSubgroupCoordinateMap γ)
 
 end TauCeti.DynkinType.ChevalleyDatum

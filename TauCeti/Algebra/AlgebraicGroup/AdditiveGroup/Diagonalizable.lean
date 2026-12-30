@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteFlat
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.GroupLike
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Map
 public import TauCeti.Algebra.HopfAlgebra.SymmetricAlgebra.Augmentation
@@ -42,6 +43,9 @@ which vanish at the identity are the multiples of `a`, and Nakayama's lemma give
   `𝔾ₐ` whose functions are spanned by characters is trivial.
 * `TauCeti.HopfIdeal.map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top`: a closed subgroup
   `𝔾ₐ ⊆ G` meets every closed subgroup of `G` whose functions are spanned by characters trivially.
+* `TauCeti.CommHopfAlgCat.surjective_coinvariantsι_comp_of_groupLikeSetSpan_quotient_eq_top`: a
+  closed subgroup `𝔾ₐ ⊆ G` embeds in the quotient of `G` by a finite locally free normal subgroup
+  whose functions are spanned by characters.
 
 ## References
 
@@ -50,6 +54,8 @@ which vanish at the identity are the multiples of `a`, and Nakayama's lemma give
 -/
 
 public section
+
+open CategoryTheory
 
 namespace TauCeti.HopfIdeal
 
@@ -104,3 +110,21 @@ theorem map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top {H : Type*} [Rin
     (CoalgHom.groupLikeSetSpan_eq_top_of_surjective f.toCoalgHom hf hI)
 
 end TauCeti.HopfIdeal
+
+namespace TauCeti.CommHopfAlgCat
+
+/-- **A closed subgroup `𝔾ₐ ⊆ G` embeds in the quotient by a subgroup spanned by characters.** Let
+`N` be a finite locally free normal subgroup of a flat affine group `G`, with functions spanned by
+its characters. If `x : 𝔾ₐ → G` is a closed immersion, then so is the composite
+`𝔾ₐ → G → G ⧸ N`. -/
+theorem surjective_coinvariantsι_comp_of_groupLikeSetSpan_quotient_eq_top {R : Type*} [CommRing R]
+    {H : _root_.CommHopfAlgCat R} {I : HopfIdeal R H} [Module.Flat R H]
+    [Module.Finite R (H ⧸ I.toIdeal)] [Module.Projective R (H ⧸ I.toIdeal)] (hI : I.IsNormal)
+    {x : H ⟶ _root_.CommHopfAlgCat.of R (SymmetricAlgebra R R)} (hx : Function.Surjective x.hom)
+    (hN : Subcoalgebra.groupLikeSetSpan (R := R) (C := H ⧸ I.toIdeal) Set.univ = ⊤) :
+    Function.Surjective (coinvariantsι hI ≫ x).hom :=
+  (surjective_coinvariantsι_comp_iff_of_finite hI x
+    (RingHom.Finite.of_surjective x.hom.toAlgHom.toRingHom hx)).mpr <|
+      HopfIdeal.map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top hx hN
+
+end TauCeti.CommHopfAlgCat
