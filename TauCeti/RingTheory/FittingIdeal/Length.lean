@@ -12,8 +12,8 @@ public import TauCeti.RingTheory.Length.Determinant
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 import TauCeti.RingTheory.FittingIdeal.ExteriorPower
+import TauCeti.RingTheory.FittingIdeal.PruferDomain
 import TauCeti.RingTheory.FittingIdeal.Span
-import TauCeti.RingTheory.FittingIdeal.ValuationRing
 
 /-!
 # Fitting ideals and module lengths
@@ -258,8 +258,7 @@ theorem fittingIdeal_zero_eq_maximalIdeal_pow_of_length_eq {Y : Type*} [AddCommG
         hexact
       rw [h, length_eq_one_iff.mpr hsimple] at hadd
       exact WithTop.add_right_cancel ENat.one_ne_top (by exact_mod_cast hadd.symm)
-    have : Module.FinitePresentation O (Y ⧸ N) := Module.finitePresentation_of_finite O _
-    rw [fittingIdeal_eq_mul_of_exact_of_finitePresentation N.injective_subtype N.mkQ_surjective
+    rw [fittingIdeal_zero_eq_mul_of_exact_of_isPruferDomain N.injective_subtype N.mkQ_surjective
       hexact, ih hlen, fittingIdeal_congr e, fittingIdeal_quotient_zero, pow_succ]
 
 /-- **An ideal containing the zeroth Fitting ideal has colength at most the length.** Over a
