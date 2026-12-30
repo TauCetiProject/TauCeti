@@ -31,6 +31,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   connection, which need not be the Levi-Civita connection. `scalarCurvature_ofRiemannianBundle` is
   the case of the metric of a Riemannian bundle, regarded as a nondegenerate metric.
 * `contMDiff_scalarCurvature`: the regularity of the scalar curvature.
+* `contMDiffAt_of_eventually_ricciTensor_eq_smul`: if `Ric = a g` near a point, then `a` is as
+  regular there as the metric, up to `C^∞`.
 * `Bundle.ContMDiffRiemannianMetric.scalarCurvature_toNondegenerateMetric`: for a Riemannian metric
   and a smooth Levi-Civita connection of it, this is the scalar curvature of the metric.
 * `IsVacuumEinstein`: the vacuum Einstein equations `G + Λ g = 0`, and
@@ -58,7 +60,7 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 public section
 
 open Bundle Module
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 noncomputable section
 
@@ -157,6 +159,24 @@ theorem scalarCurvature_eq_of_ricciTensor_eq_smul {x : M} {c : ℝ}
     g.scalarCurvature cov x = finrank ℝ E * c := by
   rw [scalarCurvature_def, h, map_smul, LinearMap.BilinForm.traceOf_self,
     TauCeti.finrank_tangentSpace, smul_eq_mul, mul_comm]
+
+/-- If `Ric = a g` near `x` for a `C^k` nondegenerate metric `g`, then `a` is `C^n` at `x` for every
+`n ≤ k` that is at most `∞`: it is the scalar curvature divided by the dimension, and in dimension
+zero every function is smooth. -/
+theorem contMDiffAt_of_eventually_ricciTensor_eq_smul {n : ℕ∞ω} {a : M → ℝ} {x : M}
+    (hn : n ≤ k) (hn' : n ≤ ∞)
+    (ha : ∀ᶠ y in 𝓝 x, cov.ricciTensor y = a y • (g y).toBilinForm) :
+    ContMDiffAt I 𝓘(ℝ) n a x := by
+  by_cases h0 : finrank ℝ E = 0
+  · have : Subsingleton E := finrank_zero_iff.mp h0
+    have : Subsingleton H := I.injective.subsingleton
+    have : DiscreteTopology M := ChartedSpace.discreteTopology H M
+    exact contMDiff_of_discreteTopology.contMDiffAt
+  have hd : (finrank ℝ E : ℝ) ≠ 0 := by exact_mod_cast h0
+  refine ((g.contMDiff_scalarCurvature cov hn hn').div_const
+    (finrank ℝ E : ℝ)).contMDiffAt.congr_of_eventuallyEq ?_
+  filter_upwards [ha] with y hy
+  rw [g.scalarCurvature_eq_of_ricciTensor_eq_smul cov hy, mul_div_cancel_left₀ _ hd]
 
 /-- **The vacuum Einstein equations with cosmological constant.** In dimension `d ≠ 2`, the
 equation `G + Λ g = 0` at a point is `Ric = (2 Λ / (d - 2)) g`, at every signature. -/
