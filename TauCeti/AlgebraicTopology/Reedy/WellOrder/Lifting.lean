@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Reedy.WellOrder.Factorization.Basic
+public import TauCeti.CategoryTheory.CommSq
 public import Mathlib.CategoryTheory.LiftingProperties.Basic
 
 /-!
@@ -39,26 +40,6 @@ abbrev restrictedSquare {S T X Y : J ⥤ C} (φ : S ⟶ T) (π : X ⟶ Y)
 
 namespace LiftOn
 
-/-- Map a canonical lift structure along a functor, in particular diagram restriction. -/
--- The public diagonal equation needs the restricted lift to compute.
-@[expose]
-def restrict {C' D' : Type*} [Category* C'] [Category* D'] (G : C' ⥤ D')
-    {A B X Y : C'} {f : A ⟶ X} {i : A ⟶ B} {p : X ⟶ Y} {g : B ⟶ Y}
-    {sq : CommSq f i p g} (d : sq.LiftStruct) : (G.map_commSq sq).LiftStruct where
-  l := G.map d.l
-  fac_left := by
-    have h := congrArg G.map d.fac_left
-    simpa only [G.map_comp] using h
-  fac_right := by
-    have h := congrArg G.map d.fac_right
-    simpa only [G.map_comp] using h
-
-/-- The diagonal component after restriction. -/
-@[simp]
-lemma restrict_l {C' D' : Type*} [Category* C'] [Category* D'] (G : C' ⥤ D')
-    {A B X Y : C'} {f : A ⟶ X} {i : A ⟶ B} {p : X ⟶ Y} {g : B ⟶ Y}
-    {sq : CommSq f i p g} (d : sq.LiftStruct) : (restrict G d).l = G.map d.l := (rfl)
-
 variable {S T X Y : J ⥤ C} {φ : S ⟶ T} {π : X ⟶ Y} {a : S ⟶ X} {b : T ⟶ Y}
   {sq : a ≫ π = φ ≫ b} {j : J}
 
@@ -76,8 +57,7 @@ variable [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ S)]
   [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)]
 
 /-- The upper map of the corner lifting square at the new stage. -/
-private noncomputable def upper (d : (restrictedSquare φ π a b sq (Set.Iio j)).LiftStruct)
- :
+private noncomputable def upper (d : (restrictedSquare φ π a b sq (Set.Iio j)).LiftStruct) :
     relativeLatchingObj (⊤ : MorphismProperty J) j φ ⟶ X.obj j :=
   pushout.desc (a.app j) (colimMap (reindex d.l) ≫ MorphismProperty.latchingMap ⊤ X j) (by
     apply colimit.hom_ext
@@ -94,22 +74,19 @@ private noncomputable def upper (d : (restrictedSquare φ π a b sq (Set.Iio j))
     exact a.naturality u.obj.hom)
 
 @[simp, reassoc]
-private lemma inl_upper (d : (restrictedSquare φ π a b sq (Set.Iio j)).LiftStruct)
- :
+private lemma inl_upper (d : (restrictedSquare φ π a b sq (Set.Iio j)).LiftStruct) :
     pushout.inl (MorphismProperty.latchingMap ⊤ S j) (latchingObjMap ⊤ j φ) ≫
       upper (sq := sq) d = a.app j := by
   exact pushout.inl_desc _ _ _
 
 @[simp, reassoc]
-private lemma inr_upper (d : (restrictedSquare φ π a b sq (Set.Iio j)).LiftStruct)
- :
+private lemma inr_upper (d : (restrictedSquare φ π a b sq (Set.Iio j)).LiftStruct) :
     pushout.inr (MorphismProperty.latchingMap ⊤ S j) (latchingObjMap ⊤ j φ) ≫
       upper (sq := sq) d = colimMap (reindex d.l) ≫ MorphismProperty.latchingMap ⊤ X j := by
   exact pushout.inr_desc _ _ _
 
 /-- The corner lifting square at the new stage. -/
-private lemma cornerSquare (d : (restrictedSquare φ π a b sq (Set.Iio j)).LiftStruct)
- :
+private lemma cornerSquare (d : (restrictedSquare φ π a b sq (Set.Iio j)).LiftStruct) :
     CommSq (upper (sq := sq) d) (MorphismProperty.relativeLatchingMap ⊤ j φ)
       (π.app j) (b.app j) := by
   constructor

@@ -20,6 +20,9 @@ Let `P` and `Q` be objects over `U`, lying over `X` and `Y` over `M`, compatibly
 `U ⟶ M`, and let `P ⟶ X` be an epimorphism. A morphism `P ⟶ Q` over `U` whose composite to `Y`
 factors through `X` comes from a unique morphism `X ⟶ Y` over `M`
 (`CategoryTheory.CommSq.existsUnique_comp_eq_and_comp_eq_comp`).
+
+A functor maps a lift in a commutative square to a lift in the image of the square
+(`CategoryTheory.CommSq.LiftStruct.map`).
 -/
 
 public section
@@ -70,5 +73,16 @@ theorem existsUnique_comp_eq_and_comp_eq_comp {U M X Y P Q : C} {q : U ⟶ M} {f
   obtain ⟨φ₀, hφ₀⟩ := h
   refine ⟨φ₀, ⟨?_, hφ₀⟩, fun φ₁ hφ₁ ↦ (cancel_epi π).mp (hφ₁.2.trans hφ₀.symm)⟩
   rw [← cancel_epi π, reassoc_of% hφ₀, hQ, reassoc_of% hφs, hP]
+
+/-- The image under a functor `G` of a lift in a commutative square, as a lift in the image of the
+square. -/
+-- The projection lemma needs the lift to compute.
+@[expose, simps]
+def LiftStruct.map {D : Type*} [Category* D] {A B X Y : C} {f : A ⟶ X} {i : A ⟶ B} {p : X ⟶ Y}
+    {g : B ⟶ Y} {sq : CommSq f i p g} (d : sq.LiftStruct) (G : C ⥤ D) :
+    (G.map_commSq sq).LiftStruct where
+  l := G.map d.l
+  fac_left := by rw [← G.map_comp, d.fac_left]
+  fac_right := by rw [← G.map_comp, d.fac_right]
 
 end CategoryTheory.CommSq

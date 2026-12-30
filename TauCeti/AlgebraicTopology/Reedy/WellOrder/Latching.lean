@@ -34,11 +34,6 @@ variable {J : Type w} [LinearOrder J] {C : Type u} [Category.{v} C]
 abbrev restriction (X : J ⥤ C) (t : J) : Set.Iio t ⥤ C :=
   (Set.principalSegIio t).monotone.functor ⋙ X
 
-/-- The natural transformation induced on strict initial segments. -/
-abbrev restrictionMap {S T : J ⥤ C} (φ : S ⟶ T) (t : J) :
-    restriction S t ⟶ restriction T t :=
-  Functor.whiskerLeft _ φ
-
 /-- The strict initial segment as the latching indexing category. -/
 -- The strict-prefix equivalence and its object lemmas compute through this functor.
 @[expose]

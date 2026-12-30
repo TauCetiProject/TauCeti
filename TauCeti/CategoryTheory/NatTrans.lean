@@ -17,14 +17,17 @@ When each such morphism lifts to a common stage, ordinary naturality there verif
 this condition. In particular, this extends compatible component maps in stage recovery.
 
 The file also shows that natural transformations which agree on an object agree on every isomorphic
-object (`CategoryTheory.NatTrans.app_eq_of_iso`).
+object (`CategoryTheory.NatTrans.app_eq_of_iso`), and that natural transformations between equal
+functors are heterogeneously equal if their components are
+(`CategoryTheory.NatTrans.heq_of_heq_app`).
 -/
 
 public noncomputable section
 
 namespace CategoryTheory.NatTrans
 
-/-- Heterogeneous equality of natural transformations from componentwise equality. -/
+/-- Let `F = G` and `H = K` be equal functors. Natural transformations `α : F ⟶ H` and `β : G ⟶ K`
+are heterogeneously equal if all their components are. -/
 lemma heq_of_heq_app {C D : Type*} [Category* C] [Category* D] {F G H K : D ⥤ C}
     (hF : F = G) (hH : H = K) (α : F ⟶ H) (β : G ⟶ K)
     (happ : ∀ a, α.app a ≍ β.app a) : α ≍ β := by

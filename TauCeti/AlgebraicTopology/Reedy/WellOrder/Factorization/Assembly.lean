@@ -58,7 +58,7 @@ private lemma prefixFactorization_bot (x : (factorizationPresheaf φ).sections) 
       (fun a ↦ (not_lt_bot a.property).elim) ?_
     intro a
     exact (not_lt_bot a.property).elim
-  apply FactorizationOn.ext hZ
+  apply Factorisation.ext hZ
   -- The empty source diagram is definitionally unchanged.
   · refine NatTrans.heq_of_heq_app rfl hZ _ _ ?_
     intro a
@@ -451,7 +451,7 @@ private lemma totalP_mem [J'.RespectsIso] (j : J) : J'
     (ofCoconeObjIsoPt (targetCocone d)).hom isoProof).2
   exact hf.hp
 
-/-- The named factorization obtained by transfinite recursion. -/
+/-- The factorization of a morphism of diagrams obtained by transfinite recursion. -/
 private noncomputable def recursiveFactorization [I.RespectsIso] [J'.RespectsIso] :
     MapFactorizationData (reedyLeft (⊤ : MorphismProperty J) I) (J'.functorCategory J) φ where
   Z := totalZ (transfiniteSection (φ := φ) (I := I) (J' := J'))
@@ -461,8 +461,12 @@ private noncomputable def recursiveFactorization [I.RespectsIso] [J'.RespectsIso
   hi := totalI_reedyLeft
   hp := totalP_mem
 
-/-- Recursive factorization supplies the Reedy/levelwise weak factorization classes. -/
-instance hasFactorization_reedyLeft_nonempty [I.RespectsIso] [J'.RespectsIso] :
+/-- Let `J` be a nonempty well-order and let `I` and `J'` be classes of morphisms of `C` that
+respect isomorphisms, such that every morphism of `C` factors as one in `I` followed by one in
+`J'`. Then every morphism of diagrams `J ⥤ C` factors as one whose relative latching maps are in
+`I`, followed by one that is levelwise in `J'`. The instance
+`CategoryTheory.MorphismProperty.hasFactorization_reedyLeft` includes the empty order. -/
+lemma hasFactorization_reedyLeft_nonempty [I.RespectsIso] [J'.RespectsIso] :
     HasFactorization (reedyLeft (⊤ : MorphismProperty J) I) (J'.functorCategory J) where
   nonempty_mapFactorizationData _ := ⟨recursiveFactorization⟩
 

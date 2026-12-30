@@ -230,14 +230,6 @@ def fromLast {j : J} {Y : J ⥤ C} {Z : Set.Iio j ⥤ C} (τ : Z ⟶ restriction
   app i := FromLast.app τ c top i.val i.property
   naturality {_i₁ i₂} f := FromLast.naturality τ c top h (leOfHom f) i₂.property
 
-end CategoryTheory.MorphismProperty.WellOrder
-
-namespace CategoryTheory.MorphismProperty.WellOrder
-
-open SmallObject SuccStruct
-
-variable {J : Type w} [LinearOrder J] {C : Type u} [Category.{v} C]
-
 /-- The component of an appended incoming map below the last vertex. -/
 @[simp]
 lemma toLast_app_of_lt {j : J} {X : J ⥤ C} {Z : Set.Iio j ⥤ C}
@@ -275,14 +267,6 @@ lemma fromLast_app_top {j : J} {Y : J ⥤ C} {Z : Set.Iio j ⥤ C}
   dsimp [fromLast, FromLast.app]
   rw [dite_eq_right (by simp)]
   simp
-
-end CategoryTheory.MorphismProperty.WellOrder
-
-namespace CategoryTheory.MorphismProperty.WellOrder
-
-open SmallObject SuccStruct
-
-variable {J : Type w} [LinearOrder J] {C : Type u} [Category.{v} C]
 
 /-- The canonical cocone with last vertex `X.obj j`. -/
 -- The type of `toLastFixed` needs the point of this cocone to compute to `X.obj j`.

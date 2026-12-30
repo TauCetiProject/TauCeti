@@ -36,8 +36,9 @@ private lemma restrict_extend_mid (d : Factorisation (subsetMap φ (Set.Iio j)))
     [HasColimitsOfShape (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
       (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory C] [HasPushouts C]
     (hf : MapFactorizationData I J' (corner d)) {i : J} (hi : i < j) :
-    (restrict (Set.initialSegIicIicOfLE hi.le).monotone.functor
-      (FactorizationOn.extend d hf)).mid = (restrict (iicToIio hi).monotone.functor d).mid := by
+    (Factorisation.whiskerLeft (Set.initialSegIicIicOfLE hi.le).monotone.functor
+      (FactorizationOn.extend d hf)).mid =
+      (Factorisation.whiskerLeft (iicToIio hi).monotone.functor d).mid := by
   apply Arrow.functor_ext
   intro a b f
   -- Rewrite the restricted appended functor on arrows using its cocone presentation.
@@ -52,10 +53,11 @@ private lemma restrict_extend (d : Factorisation (subsetMap φ (Set.Iio j)))
     [HasColimitsOfShape (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
       (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory C] [HasPushouts C]
     (hf : MapFactorizationData I J' (corner d)) {i : J} (hi : i < j) :
-    restrict (Set.initialSegIicIicOfLE hi.le).monotone.functor
-      (FactorizationOn.extend d hf) = restrict (iicToIio hi).monotone.functor d := by
+    Factorisation.whiskerLeft (Set.initialSegIicIicOfLE hi.le).monotone.functor
+      (FactorizationOn.extend d hf) =
+      Factorisation.whiskerLeft (iicToIio hi).monotone.functor d := by
   have hmid := restrict_extend_mid d hf hi
-  apply FactorizationOn.ext hmid
+  apply Factorisation.ext hmid
   -- The source functors are definitionally equal; compare their components heterogeneously.
   · refine NatTrans.heq_of_heq_app rfl hmid _ _ ?_
     intro a
@@ -94,11 +96,11 @@ abbrev closedSection [SuccOrder J] {j : J} (hj : ¬IsMax j)
     (d : Factorisation (subsetMap φ (Set.Iic j))) :
     ((Set.Iio (Order.succ j)).subtypeVal_monotone.functor.op ⋙
       factorizationPresheaf φ).sections where
-  val := fun ⟨i, hi⟩ ↦ restrict (Set.initialSegIicIicOfLE
+  val := fun ⟨i, hi⟩ ↦ Factorisation.whiskerLeft (Set.initialSegIicIicOfLE
     ((Order.lt_succ_iff_of_not_isMax hj).1 hi)).monotone.functor d
   property := by
     intro i₁ i₂ f
-    apply FactorizationOn.ext <;> cat_disch
+    apply Factorisation.ext <;> cat_disch
 
 /-- The base factorization at the least stage. -/
 -- Assembly’s base-stage equation unfolds this chosen factorization.
@@ -120,17 +122,17 @@ noncomputable def inductionData [SuccOrder J]
   map_succ j hj d := by
     let x := closedSection hj d
     let d' := glue (Set.Iio (Order.succ j)).subtypeVal_monotone.functor x
-    -- Unfold `closedSection`, `FactorizationOn.extend`, and `restrict`.
-    change restrict (Set.initialSegIicIicOfLE (Order.le_succ j)).monotone.functor
+    -- Unfold `closedSection`, `FactorizationOn.extend`, and `Factorisation.whiskerLeft`.
+    change Factorisation.whiskerLeft (Set.initialSegIicIicOfLE (Order.le_succ j)).monotone.functor
       (FactorizationOn.extend d' (factorizationData I J' (corner d'))) = d
     rw [restrict_extend d' _ (Order.lt_succ_of_not_isMax hj), restrict_glue]
-    apply FactorizationOn.ext <;> cat_disch
+    apply Factorisation.ext <;> cat_disch
   lift j _hj x :=
     FactorizationOn.extend (glue (Set.Iio j).subtypeVal_monotone.functor x)
       (factorizationData I J' (corner (glue (Set.Iio j).subtypeVal_monotone.functor x)))
   map_lift j _hj x i hi := by
-    -- Unfold `FactorizationOn.glue`, `extend`, and `restrict`.
-    change restrict (Set.initialSegIicIicOfLE hi.le).monotone.functor
+    -- Unfold `FactorizationOn.glue`, `extend`, and `Factorisation.whiskerLeft`.
+    change Factorisation.whiskerLeft (Set.initialSegIicIicOfLE hi.le).monotone.functor
       (FactorizationOn.extend (glue (Set.Iio j).subtypeVal_monotone.functor x)
         (factorizationData I J' (corner (glue (Set.Iio j).subtypeVal_monotone.functor x)))) =
       x.val (Opposite.op ⟨i, hi⟩)

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Reedy.WellOrder.Interval
-public import Mathlib.CategoryTheory.Category.Factorisation
+public import TauCeti.CategoryTheory.Category.Factorisation
 
 /-!
 # Factorizations on initial intervals of a well-order
@@ -48,53 +48,6 @@ abbrev subsetMap {X Y : J ⥤ C} (φ : X ⟶ Y) (s : Set J) :
 namespace FactorizationOn
 
 variable {X Y : J ⥤ C} {φ : X ⟶ Y} {j : J} {s : Set J}
-
-/-- Extensionality for canonical factorizations on a subset. -/
-@[ext]
-lemma ext {d d' : Factorisation (subsetMap φ s)} (hmid : d.mid = d'.mid)
-    (hι : d.ι ≍ d'.ι) (hπ : d.π ≍ d'.π) : d = d' := by
-  cases d with
-  | mk dm di dp df =>
-    cases d' with
-    | mk em ei ep ef =>
-      dsimp at hmid hι hπ
-      subst em
-      simp only [heq_eq_eq] at hι hπ
-      subst ei
-      subst ep
-      -- The factorization triangle fields are proof irrelevance after these equalities.
-      rfl
-
-/-- Restrict a canonical factorization along a functor, in particular a monotone inclusion. -/
--- The public component equations need the restricted midpoint to compute.
-@[expose]
-def restrict {K J' C' : Type*} [Preorder K] [Preorder J'] [Category* C']
-    {X Y : J' ⥤ C'} {f : X ⟶ Y} (F : K ⥤ J') (d : Factorisation f) :
-    Factorisation (Functor.whiskerLeft F f) where
-  mid := F ⋙ d.mid
-  ι := Functor.whiskerLeft F d.ι
-  π := Functor.whiskerLeft F d.π
-  ι_π := by
-    have h := congrArg (Functor.whiskerLeft F) d.ι_π
-    simpa only [Functor.whiskerLeft_comp] using h
-
-/-- The intermediate object after restriction. -/
-@[simp]
-lemma restrict_mid_obj {K J' C' : Type*} [Preorder K] [Preorder J'] [Category* C']
-    {X Y : J' ⥤ C'} {f : X ⟶ Y} (F : K ⥤ J') (d : Factorisation f) (k : K) :
-    (restrict F d).mid.obj k = d.mid.obj (F.obj k) := (rfl)
-
-/-- The first component after restriction. -/
-@[simp]
-lemma restrict_ι_app {K J' C' : Type*} [Preorder K] [Preorder J'] [Category* C']
-    {X Y : J' ⥤ C'} {f : X ⟶ Y} (F : K ⥤ J') (d : Factorisation f) (k : K) :
-    (restrict F d).ι.app k = d.ι.app (F.obj k) := (rfl)
-
-/-- The second component after restriction. -/
-@[simp]
-lemma restrict_π_app {K J' C' : Type*} [Preorder K] [Preorder J'] [Category* C']
-    {X Y : J' ⥤ C'} {f : X ⟶ Y} (F : K ⥤ J') (d : Factorisation f) (k : K) :
-    (restrict F d).π.app k = d.π.app (F.obj k) := (rfl)
 
 /-- The factorization equation at one index. -/
 lemma fac_app (d : Factorisation (subsetMap φ s)) (a : s) :
@@ -138,8 +91,7 @@ variable [HasColimitsOfShape (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
   (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory C] [HasPushouts C]
 
 /-- The relative-latching corner at the top of `Set.Iic j`. -/
-noncomputable def corner (d : Factorisation (subsetMap φ (Set.Iio j)))
- :
+noncomputable def corner (d : Factorisation (subsetMap φ (Set.Iio j))) :
     relativeLatchingObj (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ (topI d) ⟶
       (ofCocone (targetCocone d)).obj ⟨j, le_rfl⟩ :=
   MorphismProperty.relativeLatchingMap ⊤ ⟨j, le_rfl⟩ (topI d)
@@ -248,7 +200,7 @@ private lemma compatible_i (d : Factorisation (subsetMap φ (Set.Iio j)))
 
 /-- The second corner leg computes the old second factor at every earlier stage. -/
 private lemma inr_corner_comp (d : Factorisation (subsetMap φ (Set.Iio j)))
- (s : J) (hs : s < j) :
+    (s : J) (hs : s < j) :
     (ofCoconeObjIso (targetCocone d) s hs).inv ≫
       colimit.ι (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
         ofCocone (targetCocone d))

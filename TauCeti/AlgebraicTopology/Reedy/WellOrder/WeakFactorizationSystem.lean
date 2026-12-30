@@ -68,7 +68,7 @@ instance hasFactorization_reedyLeft [HasFactorization L R] [L.RespectsIso] [R.Re
       have _ : Nonempty J := hJ
       let _ : OrderBot J := WellFoundedLT.toOrderBot J
       let _ : SuccOrder J := SuccOrder.ofLinearWellFoundedLT J
-      infer_instance
+      exact FactorizationOn.hasFactorization_reedyLeft_nonempty
 
 /-- For a weak factorization system `(L, R)` on `C` and a well-order `J`, the morphisms of diagrams
 `J ⥤ C` whose relative latching maps are in `L` and those that are levelwise in `R` form a weak

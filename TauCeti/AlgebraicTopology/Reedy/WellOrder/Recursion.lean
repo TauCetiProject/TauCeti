@@ -13,9 +13,15 @@ import TauCeti.CategoryTheory.NatTrans
 /-!
 # Transfinite recursion for relative-latching problems
 
-Partial lifts form a presheaf on a well-order. At a successor, one latching corner
-is lifted. At a limit, compatible partial lifts glue pointwise before one further
-corner is lifted. `WithTop T` supplies a final stage for an arbitrary nonempty `T`.
+Partial lifts on the closed initial intervals of a well-order form a presheaf. At a successor, one
+relative latching map is lifted. At a limit, compatible partial lifts are glued pointwise before one
+further relative latching map is lifted. A compatible family of lifts on all closed intervals is
+glued to a lift on the whole order in the same way
+(`CategoryTheory.MorphismProperty.WellOrder.LiftOn.hasLiftingProperty_of_reedyLeft`).
+
+Partial factorizations form a presheaf as well. The second half of the file glues compatible
+families of them, for the recursion in `Factorization/Recursion.lean`.
+
 The declarations in `CategoryTheory.MorphismProperty.WellOrder` are auxiliary API for
 the Reedy factorization and lifting constructions; no model structure is assumed.
 -/
@@ -61,8 +67,8 @@ private def liftPresheaf {S T X Y : J ⥤ C} (φ : S ⟶ T) (π : X ⟶ Y) (a : 
     intro i j f
     apply TypeCat.ofHom
     intro d
-    exact LiftOn.restrict ((Functor.whiskeringLeft (Set.Iic j.unop) (Set.Iic i.unop) C).obj
-      (Set.initialSegIicIicOfLE (leOfHom f.unop)).monotone.functor) d
+    exact d.map ((Functor.whiskeringLeft (Set.Iic j.unop) (Set.Iic i.unop) C).obj
+      (Set.initialSegIicIicOfLE (leOfHom f.unop)).monotone.functor)
   map_id j := by
     ext d
     cat_disch
@@ -118,10 +124,10 @@ private lemma restrict_extend {j : J}
     [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)] [HasPushouts C]
     (hlift : HasLiftingProperty (MorphismProperty.relativeLatchingMap ⊤ j φ) (π.app j))
     {i : J} (h : i < j) :
-    restrict ((Functor.whiskeringLeft (Set.Iic i) (Set.Iic j) C).obj
-      (Set.initialSegIicIicOfLE h.le).monotone.functor) (extend (sq := sq) d hlift) =
-    restrict ((Functor.whiskeringLeft (Set.Iic i) (Set.Iio j) C).obj
-      (iicToIio h).monotone.functor) d := by
+    (extend (sq := sq) d hlift).map ((Functor.whiskeringLeft (Set.Iic i) (Set.Iic j) C).obj
+      (Set.initialSegIicIicOfLE h.le).monotone.functor) =
+    d.map ((Functor.whiskeringLeft (Set.Iic i) (Set.Iio j) C).obj
+      (iicToIio h).monotone.functor) := by
   apply CommSq.LiftStruct.ext
   apply NatTrans.ext
   funext ⟨k, hk⟩
@@ -136,8 +142,8 @@ private lemma restrict_extend {j : J}
 private lemma restrict_glue {j : J}
     (x : ((Set.Iio j).subtypeVal_monotone.functor.op ⋙
       liftPresheaf φ π a b sq).sections) {i : J} (hi : i < j) :
-    restrict ((Functor.whiskeringLeft (Set.Iic i) (Set.Iio j) C).obj
-      (iicToIio hi).monotone.functor) (glue (Set.Iio j).subtypeVal_monotone.functor x) =
+    (glue (Set.Iio j).subtypeVal_monotone.functor x).map
+      ((Functor.whiskeringLeft (Set.Iic i) (Set.Iio j) C).obj (iicToIio hi).monotone.functor) =
       x.val (Opposite.op ⟨i, hi⟩) := by
   apply CommSq.LiftStruct.ext
   apply NatTrans.ext
@@ -148,14 +154,7 @@ private lemma restrict_glue {j : J}
   have hc := congr_app (congrArg CommSq.LiftStruct.l hx) ⟨k, le_rfl⟩
   exact hc.symm
 
-end LiftOn
-
-namespace LiftOn
-
-variable {S T X Y : J ⥤ C} {φ : S ⟶ T} {π : X ⟶ Y} {a : S ⟶ X} {b : T ⟶ Y}
-  {sq : a ≫ π = φ ≫ b} {I K : MorphismProperty C}
-
-variable [HasColimitsOfSize.{w, w} C] [HasPushouts C]
+variable {I K : MorphismProperty C} [HasColimitsOfSize.{w, w} C] [HasPushouts C]
   (hφ : reedyLeft (⊤ : MorphismProperty J) I φ)
   (hlift : ∀ {A B X' Y' : C} (i : A ⟶ B) (p : X' ⟶ Y'),
     I i → K p → HasLiftingProperty i p)
@@ -163,7 +162,8 @@ variable [HasColimitsOfSize.{w, w} C] [HasPushouts C]
 
 include hφ hlift hπ
 
-/-- Base lifting supplies the relative-latching lifting problem at every stage. -/
+/-- Every relative latching map of `φ` has the left lifting property against the component of `π`
+at the same stage. -/
 private lemma hasLiftingProperty_relativeLatchingMap (j : J) :
     HasLiftingProperty (MorphismProperty.relativeLatchingMap ⊤ j φ) (π.app j) :=
   hlift _ _ ((reedyLeft_iff (⊤ : MorphismProperty J) I φ).1 hφ j) (hπ j)
@@ -177,38 +177,35 @@ private noncomputable def initial [OrderBot J] :
 private noncomputable def inductionData [SuccOrder J] :
     (liftPresheaf φ π a b sq).WellOrderInductionData where
   succ j hj d := by
-    let d' := restrict ((Functor.whiskeringLeft (Set.Iio (Order.succ j)) (Set.Iic j) C).obj
-      (iicIioSuccEquiv hj).symm.equivalence.functor) d
+    let d' := d.map ((Functor.whiskeringLeft (Set.Iio (Order.succ j)) (Set.Iic j) C).obj
+      (iicIioSuccEquiv hj).symm.equivalence.functor)
     exact extend (sq := sq) d' (hasLiftingProperty_relativeLatchingMap hφ hlift hπ _)
   map_succ j hj d := by
-    -- Use the same restriction operation for the successor and limit equations.
-    let d' := restrict ((Functor.whiskeringLeft (Set.Iio (Order.succ j)) (Set.Iic j) C).obj
-      (iicIioSuccEquiv hj).symm.equivalence.functor) d
+    let d' := d.map ((Functor.whiskeringLeft (Set.Iio (Order.succ j)) (Set.Iic j) C).obj
+      (iicIioSuccEquiv hj).symm.equivalence.functor)
     -- Unfold the successor value and the presheaf's restriction map.
-    change restrict ((Functor.whiskeringLeft (Set.Iic j) (Set.Iic (Order.succ j)) C).obj
-      (Set.initialSegIicIicOfLE (Order.le_succ j)).monotone.functor)
-        (extend (sq := sq) d' (hasLiftingProperty_relativeLatchingMap hφ hlift hπ
-          (Order.succ j))) = d
+    change (extend (sq := sq) d' (hasLiftingProperty_relativeLatchingMap hφ hlift hπ
+      (Order.succ j))).map ((Functor.whiskeringLeft (Set.Iic j) (Set.Iic (Order.succ j)) C).obj
+        (Set.initialSegIicIicOfLE (Order.le_succ j)).monotone.functor) = d
     rw [restrict_extend d' _ (Order.lt_succ_of_not_isMax hj)]
     apply CommSq.LiftStruct.ext
     apply NatTrans.ext
     funext k
-    simp only [d', restrict, iicToIio, iicIioSuccEquiv]
+    simp only [d', CommSq.LiftStruct.map, iicToIio, iicIioSuccEquiv]
     congr 1
   lift j _hj x :=
     extend (sq := sq) (glue (Set.Iio j).subtypeVal_monotone.functor x)
       (hasLiftingProperty_relativeLatchingMap hφ hlift hπ j)
   map_lift j _hj x i hi := by
     -- Unfold the limit value and the presheaf's restriction map.
-    change restrict ((Functor.whiskeringLeft (Set.Iic i) (Set.Iic j) C).obj
-      (Set.initialSegIicIicOfLE hi.le).monotone.functor)
-        (extend (sq := sq) (glue (Set.Iio j).subtypeVal_monotone.functor x)
-          (hasLiftingProperty_relativeLatchingMap hφ hlift hπ j)) =
+    change (extend (sq := sq) (glue (Set.Iio j).subtypeVal_monotone.functor x)
+      (hasLiftingProperty_relativeLatchingMap hφ hlift hπ j)).map
+        ((Functor.whiskeringLeft (Set.Iic i) (Set.Iic j) C).obj
+          (Set.initialSegIicIicOfLE hi.le).monotone.functor) =
       x.val (Opposite.op ⟨i, hi⟩)
     rw [restrict_extend, restrict_glue]
 
-/-- A relative-latching map on a nonempty well order has the left lifting property against
-every levelwise map. -/
+/-- The case of a nonempty well-order in `hasLiftingProperty_of_reedyLeft`. -/
 private lemma hasLiftingProperty_of_reedyLeft_nonempty [OrderBot J] [SuccOrder J]
     [WellFoundedLT J] : HasLiftingProperty φ π := by
   refine ⟨fun {a b} sq ↦ ?_⟩
@@ -217,8 +214,10 @@ private lemma hasLiftingProperty_of_reedyLeft_nonempty [OrderBot J] [SuccOrder J
     (initial (a := a) (b := b) (sq := sq.w) hφ hlift hπ)
   exact CommSq.HasLift.mk' (glue (sq := sq.w) (𝟭 J) x)
 
-/-- A relative-latching map has the left lifting property against every levelwise map.
-The well order may be empty. -/
+/-- Let `J` be a well-order, possibly empty, and suppose that every morphism in `I` has the left
+lifting property against every morphism in `K`. Then a morphism of diagrams `J ⥤ C` whose relative
+latching maps are in `I` has the left lifting property against every morphism of diagrams that is
+levelwise in `K`. -/
 lemma hasLiftingProperty_of_reedyLeft [WellFoundedLT J] : HasLiftingProperty φ π := by
   cases isEmpty_or_nonempty J with
   | inl hJ =>
@@ -243,12 +242,6 @@ lemma hasLiftingProperty_of_reedyLeft [WellFoundedLT J] : HasLiftingProperty φ 
 
 end LiftOn
 
-end CategoryTheory.MorphismProperty.WellOrder
-
-namespace CategoryTheory.MorphismProperty.WellOrder
-
-variable {J : Type w} [LinearOrder J] {C : Type u} [Category.{v} C]
-
 /-- The presheaf of canonical factorizations on closed initial intervals. -/
 -- Section statements need the objects of this presheaf to compute to interval factorizations.
 @[expose, implicit_reducible]
@@ -258,18 +251,18 @@ def factorizationPresheaf {X Y : J ⥤ C} (φ : X ⟶ Y) : Jᵒᵖ ⥤ Type (max
     intro i j f
     apply TypeCat.ofHom
     intro d
-    exact FactorizationOn.restrict
+    exact Factorisation.whiskerLeft
       (Set.initialSegIicIicOfLE (leOfHom f.unop)).monotone.functor d
   map_id j := by
     apply TypeCat.Hom.ext
     apply TypeCat.Fun.ext
     funext d
-    apply FactorizationOn.ext <;> cat_disch
+    apply Factorisation.ext <;> cat_disch
   map_comp {i j k} f g := by
     apply TypeCat.Hom.ext
     apply TypeCat.Fun.ext
     funext d
-    apply FactorizationOn.ext <;> cat_disch
+    apply Factorisation.ext <;> cat_disch
 
 end CategoryTheory.MorphismProperty.WellOrder
 
@@ -437,7 +430,7 @@ lemma glue_π_app {K : Type*} [Preorder K] (F : K ⥤ J)
 private lemma restrict_glue_mid {j : J}
     (x : ((Set.Iio j).subtypeVal_monotone.functor.op ⋙
       factorizationPresheaf φ).sections) {i : J} (hi : i < j) :
-    (restrict (iicToIio hi).monotone.functor
+    (Factorisation.whiskerLeft (iicToIio hi).monotone.functor
       (glue (Set.Iio j).subtypeVal_monotone.functor x)).mid =
         (stage (Set.Iio j).subtypeVal_monotone.functor x ⟨i, hi⟩).mid := by
   refine CategoryTheory.Functor.hext
@@ -467,10 +460,11 @@ private lemma restrict_glue_mid {j : J}
 lemma restrict_glue {j : J}
     (x : ((Set.Iio j).subtypeVal_monotone.functor.op ⋙
       factorizationPresheaf φ).sections) {i : J} (hi : i < j) :
-    restrict (iicToIio hi).monotone.functor (glue (Set.Iio j).subtypeVal_monotone.functor x) =
+    Factorisation.whiskerLeft (iicToIio hi).monotone.functor
+      (glue (Set.Iio j).subtypeVal_monotone.functor x) =
       x.val (Opposite.op ⟨i, hi⟩) := by
   have hmid := restrict_glue_mid x hi
-  apply FactorizationOn.ext hmid
+  apply Factorisation.ext hmid
   -- The source functors are definitionally equal; compare their components heterogeneously.
   · refine NatTrans.heq_of_heq_app rfl hmid _ _ ?_
     intro a
