@@ -147,19 +147,12 @@ theorem isOpen_inertia_weil :
 /-- **The characterization of the Weil topology, first half.** The inclusion of `I_K`, with its
 profinite topology as a closed subgroup of `G_K`, into `W_K` is an open topological embedding. -/
 theorem isOpenEmbedding_inertiaToWeil : IsOpenEmbedding (inertiaToWeil K) := by
-  have hcomp : Continuous ((weilToAbsolute K).prod (weilDegree K) ∘ inertiaToWeil K) := by
-    have : (weilToAbsolute K).prod (weilDegree K) ∘ inertiaToWeil K = fun σ : inertiaSubgroup K ↦
-        ((σ : Field.absoluteGaloisGroup K), (1 : Multiplicative ℤ)) := by
-      ext σ <;> simp
-    rw [this]
-    fun_prop
-  have hcont := (isEmbedding_weilToAbsolute_prod_weilDegree K).continuous_iff.2 hcomp
-  refine ⟨.of_comp hcont (continuous_weilToAbsolute K) ?_, ?_⟩
-  · have : weilToAbsolute K ∘ inertiaToWeil K = Subtype.val := funext weilToAbsolute_inertiaToWeil
-    rw [this]
-    exact .subtypeVal
-  · rw [← MonoidHom.coe_range, range_inertiaToWeil]
-    exact isOpen_inertia_weil K
+  refine MonoidHom.isOpenEmbedding_of_isEmbedding_prod
+    (isEmbedding_weilToAbsolute_prod_weilDegree K) ?_
+    ((range_inertiaToWeil K).trans (ker_weilDegree K).symm)
+  rw [MonoidHom.coe_comp,
+    show weilToAbsolute K ∘ inertiaToWeil K = Subtype.val from funext weilToAbsolute_inertiaToWeil]
+  exact .subtypeVal
 
 /-- **It is enough to test on inertia.** A property holds on an open subgroup of the Weil group if
 and only if it holds on an open subgroup of inertia, because inertia is open in the Weil group. -/

@@ -101,11 +101,30 @@ theorem toGal_injective : Function.Injective (toGal k F E) :=
   fun v w h ↦ (equivWeilSubgroup k F E).injective <| Subtype.ext <| by
     rw [coe_equivWeilSubgroup, coe_equivWeilSubgroup, h]
 
+variable {k F E} in
+@[simp]
+theorem toGal_inj {v w : WeilGroup k F E} : toGal k F E v = toGal k F E w ↔ v = w :=
+  (toGal_injective k F E).eq_iff
+
+variable {k F E} in
+/-- Two elements of the Weil group with the same image in `Gal(E/F)` are equal. -/
+@[ext]
+theorem ext {v w : WeilGroup k F E} (h : toGal k F E v = toGal k F E w) : v = w :=
+  toGal_injective k F E h
+
+variable {k F E} in
+/-- The image in `Gal(E/F)` of an element of the Weil group lies in the Weil subgroup. -/
+@[simp]
+theorem toGal_mem_weilSubgroup (w : WeilGroup k F E) : toGal k F E w ∈ weilSubgroup k F E := by
+  rw [← coe_equivWeilSubgroup]
+  exact (equivWeilSubgroup k F E w).property
+
 @[simp]
 theorem range_toGal : (toGal k F E).range = weilSubgroup k F E := by
   ext τ
-  exact ⟨fun ⟨w, hw⟩ ↦ hw ▸ coe_equivWeilSubgroup w ▸ (equivWeilSubgroup k F E w).property,
-    fun hτ ↦ ⟨(equivWeilSubgroup k F E).symm ⟨τ, hτ⟩, toGal_equivWeilSubgroup_symm _⟩⟩
+  refine ⟨?_, fun hτ ↦ ⟨(equivWeilSubgroup k F E).symm ⟨τ, hτ⟩, toGal_equivWeilSubgroup_symm _⟩⟩
+  rintro ⟨w, rfl⟩
+  exact toGal_mem_weilSubgroup w
 
 /-- **The inclusion in `Gal(E/F)` has dense image** if `F` has finitely many constants and `E / F`
 is normal. -/
@@ -149,8 +168,7 @@ theorem degree_equivWeilSubgroup_symm (τ : weilSubgroup k F E) :
 /-- The characterization of the degree. -/
 theorem degree_eq_iff {w : WeilGroup k F E} {n : Multiplicative ℤ} :
     degree k F E w = n ↔ HasWeilDegree k (toGal k F E w) n := by
-  rw [degree, MonoidHom.comp_apply, weilSubgroup.degree_eq_iff, MulEquiv.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass, coe_equivWeilSubgroup]
+  simp [degree, weilSubgroup.degree_eq_iff]
 
 /-- An element of the Weil group has its degree as Weil degree. -/
 theorem hasWeilDegree_degree (w : WeilGroup k F E) :
@@ -170,7 +188,7 @@ theorem range_ofGeometric : (ofGeometric k F E).range = (degree k F E).ker := by
   ext w
   refine ⟨fun ⟨τ, hτ⟩ ↦ hτ ▸ degree_ofGeometric τ, fun hw ↦ ?_⟩
   rw [MonoidHom.mem_ker, degree_eq_iff, ← mem_geometricSubgroup_iff_hasWeilDegree_one] at hw
-  exact ⟨⟨_, hw⟩, toGal_injective k F E (toGal_ofGeometric _)⟩
+  exact ⟨⟨_, hw⟩, WeilGroup.ext (toGal_ofGeometric _)⟩
 
 /-- **Exactness on the right**: the degree is surjective if `k` is algebraically closed in `F` and
 `E / F` is normal. -/
@@ -228,15 +246,11 @@ theorem isOpen_ker_degree : IsOpen ((degree k F E).ker : Set (WeilGroup k F E)) 
 
 /-- **The geometric subgroup, with its Krull topology, is an open subgroup of the Weil group.** -/
 theorem isOpenEmbedding_ofGeometric : IsOpenEmbedding (ofGeometric k F E) := by
-  have hcont : Continuous (ofGeometric k F E) :=
-    (isEmbedding_toGal_prod_degree k F E).continuous_iff.2 <|
-      (continuous_subtypeVal.prodMk continuous_const).congr fun τ ↦
-        Prod.ext (toGal_ofGeometric τ).symm (degree_ofGeometric τ).symm
-  refine ⟨.of_comp hcont (continuous_toGal k F E) ?_, ?_⟩
-  · rw [show toGal k F E ∘ ofGeometric k F E = Subtype.val from funext toGal_ofGeometric]
-    exact .subtypeVal
-  · rw [← MonoidHom.coe_range, range_ofGeometric]
-    exact isOpen_ker_degree k F E
+  refine MonoidHom.isOpenEmbedding_of_isEmbedding_prod (isEmbedding_toGal_prod_degree k F E) ?_
+    (range_ofGeometric k F E)
+  rw [MonoidHom.coe_comp,
+    show toGal k F E ∘ ofGeometric k F E = Subtype.val from funext toGal_ofGeometric]
+  exact .subtypeVal
 
 /-- **Uniqueness of the Weil topology**: it is the only topology with continuous left translations,
 and so the only group topology, for which the inclusion of the geometric subgroup, with its Krull
