@@ -29,6 +29,8 @@ A group presented on finitely many generators is finitely generated.
 ## Main results
 
 * `PresentedGroup.mk_mk`: the class of a word is the product of its signed generators.
+* `PresentedGroup.exists_comp_mk_eq_iff`: a homomorphism from the free group factors through the
+  presented group exactly when it kills every relator.
 * `PresentedGroup.fg`: a group presented on finitely many generators is finitely generated.
 * `PresentedGroup.unionEquivQuotient`: the group presented by `R ∪ S` is the quotient of the
   group presented by `R` by the normal closure of the images of `S`.
@@ -65,6 +67,18 @@ theorem freeGroupLift_comp_of {α G : Type*} [Group G] {rels : Set (FreeGroup α
 theorem toGroup_mk {α G : Type*} [Group G] {f : α → G} {rels : Set (FreeGroup α)}
     (h : ∀ r ∈ rels, FreeGroup.lift f r = 1) (x : FreeGroup α) :
     toGroup h (mk rels x) = FreeGroup.lift f x := (rfl)
+
+/-- **The universal property of a presented group**: a homomorphism from the free group factors
+through the presented group exactly when it kills every relator. -/
+theorem exists_comp_mk_eq_iff {α G : Type*} [Group G] {rels : Set (FreeGroup α)}
+    (f : FreeGroup α →* G) :
+    (∃ φ : PresentedGroup rels →* G, φ.comp (mk rels) = f) ↔ ∀ r ∈ rels, f r = 1 := by
+  constructor
+  · rintro ⟨φ, rfl⟩ r hr
+    rw [MonoidHom.comp_apply, one_of_mem hr, map_one]
+  · intro h
+    obtain ⟨g, rfl⟩ := FreeGroup.lift.surjective f
+    exact ⟨toGroup h, MonoidHom.ext (toGroup_mk h)⟩
 
 /-- The homomorphism of presented groups induced by a homomorphism of free groups sends the class
 of a word to the class of its image. -/
