@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Algebra.QuaternionBasis
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
+public import TauCeti.Algebra.CharP.SumSquares
+public import TauCeti.Algebra.Quaternion.Map
 public import TauCeti.Algebra.Quaternion.NormForm
-import Mathlib.FieldTheory.Finite.Basic
 
 /-!
 # Matrix representations of the Hamilton quaternions
@@ -35,10 +36,12 @@ characteristic, in particular in every finite field.
 * `Quaternion.sqAddSqToMatrix_apply`: its entries.
 * `Quaternion.det_sqAddSqToMatrix`: the determinant is the norm.
 * `Quaternion.sqAddSqToMatrix_star`: conjugation becomes the adjugate.
-* `CharP.exists_sq_add_sq_eq_intCast`: every integer is a sum of two squares in a ring of
-  prime characteristic.
-* `CharP.exists_sq_add_sq_add_one_eq_zero`: a ring of prime characteristic has a solution of
-  `x² + y² + 1 = 0`.
+* `TauCeti.quaternionSplitting_mul`, `TauCeti.det_quaternionSplitting`: under the conic equation,
+  the matrix map on integral quaternions is multiplicative and its determinant is the norm.
+
+The definition of `TauCeti.quaternionSplitting` is adapted from
+`ASGT/ExpanderGraphs/Constructions.lean` of B. Braams,
+`lean-ASGT` (<https://github.com/bjbraams/lean-ASGT>).
 
 ## References
 
@@ -128,17 +131,68 @@ theorem sqAddSqToMatrix_star (h : x ^ 2 + y ^ 2 + 1 = 0) (a : ℍ[R]) :
 
 end Quaternion
 
-/-- In a ring of prime characteristic, every integer is a sum of squares of two natural numbers.
-Unlike `CharP.sq_add_sq`, this does not require the ring to be a domain. -/
-theorem CharP.exists_sq_add_sq_eq_intCast (R : Type*) [Ring R] (p : ℕ)
-    [Fact p.Prime] [CharP R p] (n : ℤ) : ∃ a b : ℕ, (a : R) ^ 2 + (b : R) ^ 2 = n := by
-  obtain ⟨a, b, hab⟩ := ZMod.sq_add_sq p n
-  refine ⟨a.val, b.val, ?_⟩
-  simpa using congr(ZMod.castHom dvd_rfl R $hab)
+open Matrix
 
-/-- A ring of prime characteristic, in particular every finite field, has a solution of
-`x² + y² + 1 = 0`. -/
-theorem CharP.exists_sq_add_sq_add_one_eq_zero (R : Type*) [Ring R] (p : ℕ)
-    [Fact p.Prime] [CharP R p] : ∃ x y : R, x ^ 2 + y ^ 2 + 1 = 0 := by
-  obtain ⟨a, b, h⟩ := CharP.exists_sq_add_sq_eq_intCast R p (-1)
-  exact ⟨a, b, eq_neg_iff_add_eq_zero.mp (by simpa using h)⟩
+namespace TauCeti
+
+/-! ### Matrices of integral quaternions -/
+
+section Splitting
+
+variable {R : Type*} [CommRing R] {x y : R}
+
+/-- The matrix over a commutative ring `R` attached to `x, y ∈ R` and an integral quaternion. If
+`x² + y² + 1 = 0`, it is the image of the reduction of the quaternion under the representation
+`ℍ[R] →ₐ[R] M₂(R)` of `Quaternion.sqAddSqToMatrix`; see
+`TauCeti.quaternionSplitting_eq_sqAddSqToMatrix`. -/
+def quaternionSplitting (x y : R) (α : ℍ[ℤ]) : Matrix (Fin 2) (Fin 2) R :=
+  !![α.re + α.imI * x + α.imK * y, -(α.imI * y) + α.imJ + α.imK * x;
+    -(α.imI * y) - α.imJ + α.imK * x, α.re - α.imI * x - α.imK * y]
+
+/-- The entries of `quaternionSplitting x y α`. -/
+theorem quaternionSplitting_def (x y : R) (α : ℍ[ℤ]) :
+    quaternionSplitting x y α =
+      !![α.re + α.imI * x + α.imK * y, -(α.imI * y) + α.imJ + α.imK * x;
+        -(α.imI * y) - α.imJ + α.imK * x, α.re - α.imI * x - α.imK * y] :=
+  (rfl)
+
+/-- For `x² + y² + 1 = 0`, the matrix map is reduction to `ℍ[R]` followed by the representation
+`Quaternion.sqAddSqToMatrix`. -/
+theorem quaternionSplitting_eq_sqAddSqToMatrix (h : x ^ 2 + y ^ 2 + 1 = 0) (α : ℍ[ℤ]) :
+    quaternionSplitting x y α =
+      Quaternion.sqAddSqToMatrix h (Quaternion.map (Int.castRingHom R) α) := by
+  simp [quaternionSplitting_def, Quaternion.sqAddSqToMatrix_apply]
+
+/-- The matrix map takes `1` to `1`. -/
+@[simp]
+theorem quaternionSplitting_one (x y : R) : quaternionSplitting x y 1 = 1 := by
+  simp [quaternionSplitting_def, one_fin_two]
+
+/-- The matrix map commutes with negation. -/
+@[simp]
+theorem quaternionSplitting_neg (x y : R) (α : ℍ[ℤ]) :
+    quaternionSplitting x y (-α) = -quaternionSplitting x y α := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [quaternionSplitting_def] <;> ring
+
+/-- The matrix map takes conjugation to the adjugate. -/
+@[simp]
+theorem quaternionSplitting_star (x y : R) (α : ℍ[ℤ]) :
+    quaternionSplitting x y (star α) = (quaternionSplitting x y α).adjugate := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [quaternionSplitting_def] <;> ring
+
+/-- For `x² + y² + 1 = 0` the matrix map is multiplicative. -/
+theorem quaternionSplitting_mul (h : x ^ 2 + y ^ 2 + 1 = 0) (α β : ℍ[ℤ]) :
+    quaternionSplitting x y (α * β) = quaternionSplitting x y α * quaternionSplitting x y β := by
+  simp only [quaternionSplitting_eq_sqAddSqToMatrix h, map_mul]
+
+/-- For `x² + y² + 1 = 0` the determinant of the matrix map is the norm. -/
+theorem det_quaternionSplitting (h : x ^ 2 + y ^ 2 + 1 = 0) (α : ℍ[ℤ]) :
+    (quaternionSplitting x y α).det = (Quaternion.normSq α : ℤ) := by
+  rw [quaternionSplitting_eq_sqAddSqToMatrix h, Quaternion.det_sqAddSqToMatrix]
+  simp [Quaternion.normSq_def']
+
+end Splitting
+
+end TauCeti
