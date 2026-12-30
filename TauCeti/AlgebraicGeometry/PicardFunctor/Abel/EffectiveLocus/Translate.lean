@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.EffectiveLocus
 public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.Trivialization
-public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.GeometricallyIntegral
@@ -25,7 +24,8 @@ sheaf on `J` (`effectivePicardLocusTranslate`).
 The section `x` is arbitrary. It can be the class of `d` times a rational point of the curve, or of
 `d` times a divisor of degree one, but it need not be the class of a divisor on `X`. If `X` has
 genus `g > 0`, then the theta divisor of a pointed curve is a translate of `W_{g-1}`; see
-`TauCeti.AlgebraicGeometry.PicardFunctor.Abel.ThetaDivisor.Basic`.
+`TauCeti.AlgebraicGeometry.PicardFunctor.Abel.ThetaDivisor.Basic`. So is the theta divisor of a
+class of degree one; see `TauCeti.AlgebraicGeometry.PicardFunctor.Abel.ThetaDivisor.OfClass`.
 
 A morphism `a` to `J` factors through `W_d - x` exactly when `a + x` factors through `W_d`. So a
 field-valued point `a` lies on `W_d - x` exactly when `a + x` is the class of a line bundle with a

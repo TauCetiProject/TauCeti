@@ -10,10 +10,8 @@ public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.BasePointTranslation
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.EffectiveLocus.Translate
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Jacobian
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Factorial
-import TauCeti.AlgebraicGeometry.Hilbert.Degree.Zero
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.EffectiveLocus.Dimension
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.RepresentableBy
 import TauCeti.RingTheory.RegularLocalRing.UniqueFactorization
 
 /-!
@@ -77,8 +75,6 @@ open _root_.AlgebraicGeometry
 universe u
 
 noncomputable section
-
-attribute [local instance] isRepresentableHilbertFunctorCurve
 
 section EffectiveCartier
 

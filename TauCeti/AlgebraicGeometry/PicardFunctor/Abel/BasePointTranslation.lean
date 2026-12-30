@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.CurveDifference
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Represented
-public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.Trivialization
 import TauCeti.CategoryTheory.Sites.EpiMono
 import TauCeti.CategoryTheory.Subfunctor.Representable
 import TauCeti.CategoryTheory.Yoneda
