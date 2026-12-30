@@ -10,7 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
-import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Zonal
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Integral.Radial.Basic
 
@@ -30,10 +30,13 @@ half-line, for functions on which the angular part of the gradient is not zero.
 
 ## Main results
 
-* `TauCeti.sq_norm_fderiv_comp_norm_mul_inner_div_norm`: the square of the length of the gradient.
 * `TauCeti.integral_comp_norm_mul_sq_inner_div_norm`: the integral of `cos² θ` against a radial
   weight.
-* `TauCeti.integral_comp_norm_mul_sq_norm_fderiv_inner_div_norm`: the weighted Dirichlet integral.
+* `TauCeti.integrable_comp_norm_mul_sq_norm_fderiv_comp_norm_mul_inner_div_norm`,
+  `TauCeti.integral_comp_norm_mul_sq_norm_fderiv_comp_norm_mul_inner_div_norm`: integrability of the
+  weighted Dirichlet integrand and the weighted Dirichlet integral.
+
+The pointwise formula for `‖∇u‖²` is `TauCeti.sq_norm_fderiv_comp_norm_mul_inner_div_norm`.
 -/
 
 public section
@@ -43,37 +46,8 @@ open scoped RealInnerProductSpace
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- Away from the origin, the square of the length of the gradient of `g(r) cos θ` is
-`g'(r)² cos² θ + (g(r) / r)² sin² θ`. Here `cos θ` is `⟪e, x⟫ / ‖x‖`, and the vector `e` need not be
-a unit vector. -/
-theorem sq_norm_fderiv_comp_norm_mul_inner_div_norm {g : ℝ → ℝ} {x : E}
-    (hg : DifferentiableAt ℝ g ‖x‖) (hx : x ≠ 0) (e : E) :
-    ‖fderiv ℝ (fun y ↦ g ‖y‖ * (⟪e, y⟫ / ‖y‖)) x‖ ^ 2 =
-      deriv g ‖x‖ ^ 2 * (⟪e, x⟫ / ‖x‖) ^ 2 +
-        (g ‖x‖ / ‖x‖) ^ 2 * (‖e‖ ^ 2 - (⟪e, x⟫ / ‖x‖) ^ 2) := by
-  have hr : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
-  have hn := hasFDerivAt_norm_of_ne hx
-  have hi : HasFDerivAt (fun y : E ↦ ⟪e, y⟫) (innerSL ℝ e) x := (innerSL ℝ e).hasFDerivAt
-  have hinv := (hasDerivAt_inv hr).comp_hasFDerivAt x hn
-  -- The gradient is a combination of `x` and `e`.
-  have h : HasFDerivAt (fun y ↦ g ‖y‖ * (⟪e, y⟫ / ‖y‖))
-      (innerSL ℝ ((⟪e, x⟫ / ‖x‖ ^ 2 * (deriv g ‖x‖ - g ‖x‖ / ‖x‖)) • x +
-        (g ‖x‖ / ‖x‖) • e)) x := by
-    refine ((hg.hasDerivAt.comp_hasFDerivAt x hn).mul (hi.mul hinv)).congr_fderiv ?_
-    ext v
-    simp only [Function.comp_apply, neg_smul, smul_neg, smul_add, Pi.mul_apply, add_apply,
-      neg_apply, smul_apply, coe_innerSL_apply, smul_eq_mul, map_add, map_smul]
-    field_simp
-    ring
-  rw [h.fderiv, innerSL_apply_norm, norm_add_sq_real]
-  simp only [norm_smul, real_inner_smul_left, real_inner_smul_right, mul_pow, Real.norm_eq_abs,
-    sq_abs, real_inner_comm x e]
-  field_simp
-  ring
-
-variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
 
 /-- The square of `cos θ = ⟪e, x⟫ / ‖x‖` has mean `‖e‖² / n` against every radial weight. -/
 theorem integral_comp_norm_mul_sq_inner_div_norm (μ : Measure E) [μ.IsAddHaarMeasure]
@@ -109,13 +83,18 @@ private theorem sq_norm_sub_sq_inner_div_norm_le [Module.Finite ℝ E] {x : E} (
   · have h2 : (2 : ℝ) ≤ finrank ℝ E := by exact_mod_cast h1
     nlinarith [sq_nonneg (⟪e, x⟫ / ‖x‖), sq_nonneg ‖e‖]
 
-/-- The integrand on the left of the weighted Dirichlet integral is bounded by `‖e‖²` times the one
-on the right, so it is integrable if that one is. -/
-private theorem integrable_comp_norm_mul_sq_norm_fderiv {μ : Measure E} [μ.IsAddHaarMeasure]
-    [Nontrivial E] {w g : ℝ → ℝ} (hg : DifferentiableOn ℝ g (Ioi 0)) (e : E)
+/-- Integrability of the weighted Dirichlet integrand of `u x = g ‖x‖ * (⟪e, x⟫ / ‖x‖)`: for every
+radial weight `w` and every `g` differentiable on `(0, ∞)`, the function `w(‖x‖) ‖∇u‖²` is
+integrable if the radial function `w(‖x‖) (g'(‖x‖)² + (n - 1) (g(‖x‖) / ‖x‖)²)` is. The value of the
+integral is `TauCeti.integral_comp_norm_mul_sq_norm_fderiv_comp_norm_mul_inner_div_norm`. -/
+theorem integrable_comp_norm_mul_sq_norm_fderiv_comp_norm_mul_inner_div_norm {μ : Measure E}
+    [μ.IsAddHaarMeasure] {w g : ℝ → ℝ} (hg : DifferentiableOn ℝ g (Ioi 0)) (e : E)
     (hw : Integrable (fun x : E ↦
       w ‖x‖ * (deriv g ‖x‖ ^ 2 + (finrank ℝ E - 1) * (g ‖x‖ / ‖x‖) ^ 2)) μ) :
     Integrable (fun x ↦ w ‖x‖ * ‖fderiv ℝ (fun y ↦ g ‖y‖ * (⟪e, y⟫ / ‖y‖)) x‖ ^ 2) μ := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · simp [Subsingleton.elim e 0]
+  -- The integrand is bounded by `‖e‖²` times the radial one.
   set u : E → ℝ := fun y ↦ g ‖y‖ * (⟪e, y⟫ / ‖y‖)
   set P : E → ℝ := fun x ↦ deriv g ‖x‖ ^ 2 + (finrank ℝ E - 1) * (g ‖x‖ / ‖x‖) ^ 2
   have hP (x : E) : 0 ≤ P x := by
@@ -153,8 +132,8 @@ private theorem integrable_comp_norm_mul_sq_norm_fderiv {μ : Measure E} [μ.IsA
 for every radial weight `w` and every `g` differentiable on `(0, ∞)`, the function
 `u x = g ‖x‖ * (⟪e, x⟫ / ‖x‖)` satisfies
 `∫ w(‖x‖) ‖∇u‖² = (‖e‖² / n) ∫ w(‖x‖) (g'(‖x‖)² + (n - 1) (g(‖x‖) / ‖x‖)²)`. -/
-theorem integral_comp_norm_mul_sq_norm_fderiv_inner_div_norm (μ : Measure E) [μ.IsAddHaarMeasure]
-    (w : ℝ → ℝ) {g : ℝ → ℝ} (hg : DifferentiableOn ℝ g (Ioi 0)) (e : E) :
+theorem integral_comp_norm_mul_sq_norm_fderiv_comp_norm_mul_inner_div_norm (μ : Measure E)
+    [μ.IsAddHaarMeasure] (w : ℝ → ℝ) {g : ℝ → ℝ} (hg : DifferentiableOn ℝ g (Ioi 0)) (e : E) :
     ∫ x, w ‖x‖ * ‖fderiv ℝ (fun y ↦ g ‖y‖ * (⟪e, y⟫ / ‖y‖)) x‖ ^ 2 ∂μ =
       ‖e‖ ^ 2 / finrank ℝ E *
         ∫ x, w ‖x‖ * (deriv g ‖x‖ ^ 2 + (finrank ℝ E - 1) * (g ‖x‖ / ‖x‖) ^ 2) ∂μ := by
@@ -163,8 +142,8 @@ theorem integral_comp_norm_mul_sq_norm_fderiv_inner_div_norm (μ : Measure E) [�
   by_cases hF : Integrable
       (fun x ↦ w ‖x‖ * ‖fderiv ℝ (fun y ↦ g ‖y‖ * (⟪e, y⟫ / ‖y‖)) x‖ ^ 2) μ
   swap
-  · rw [integral_undef hF,
-      integral_undef (mt (integrable_comp_norm_mul_sq_norm_fderiv hg e) hF), mul_zero]
+  · rw [integral_undef hF, integral_undef
+      (mt (integrable_comp_norm_mul_sq_norm_fderiv_comp_norm_mul_inner_div_norm hg e) hF), mul_zero]
   rw [← integral_const_mul]
   refine integral_eq_integral_comp_norm_of_integral_uniformSphereMeasure
     (h := fun r ↦ ‖e‖ ^ 2 / finrank ℝ E *

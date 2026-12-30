@@ -121,8 +121,9 @@ theorem integral_toSphere_bilinear_self (b : OrthonormalBasis ι ℝ E)
   exact (inv_mul_eq_iff_eq_mul₀ hs).mp h
 
 omit [Nontrivial E] in
-/-- A radial weight averages the quadratic part of a bilinear form to its orthonormal trace. The
-weight is arbitrary: if `x ↦ ‖x‖ ^ 2 * w ‖x‖` is not integrable, both sides are zero. -/
+/-- The integral of a bilinear form on the diagonal against a radial weight is its orthonormal trace
+divided by the dimension, times the second moment of the weight. The weight is arbitrary: if
+`x ↦ ‖x‖ ^ 2 * w ‖x‖` is not integrable, both sides are zero. -/
 theorem integral_bilinear_self_mul_radial (μ : Measure E) [μ.IsAddHaarMeasure]
     (b : OrthonormalBasis ι ℝ E) (B : E →L[ℝ] E →L[ℝ] ℝ) (w : ℝ → ℝ) :
     ∫ x, B x x * w ‖x‖ ∂μ =
@@ -152,8 +153,9 @@ theorem integral_bilinear_self_mul_radial (μ : Measure E) [μ.IsAddHaarMeasure]
       · field_simp [norm_ne_zero_iff.2 hx]
 
 omit [Nontrivial E] in
-/-- A radial weight on a ball averages the quadratic part of a bilinear form to its orthonormal
-trace. The radius may be arbitrary, including nonpositive radii. -/
+/-- The integral of a bilinear form on the diagonal against a radial weight on a ball is its
+orthonormal trace divided by the dimension, times the second moment of the weight on that ball. The
+radius may be arbitrary, including nonpositive radii. -/
 theorem setIntegral_ball_bilinear_self_mul_radial (μ : Measure E) [μ.IsAddHaarMeasure]
     (b : OrthonormalBasis ι ℝ E) (B : E →L[ℝ] E →L[ℝ] ℝ) (a : E) (w : ℝ → ℝ) (R : ℝ) :
     ∫ x in ball a R, B (x - a) (x - a) * w ‖x - a‖ ∂μ =

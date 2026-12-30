@@ -11,10 +11,10 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.MeasureTheory.Constructions.HaarToSphere
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.Calculus.Deriv.PositivePart
 import TauCeti.Analysis.Calculus.Hardy.GroundState
+import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Geometry.Euclidean.Volume.Polar
 import TauCeti.MeasureTheory.Integral.Radial.Dirichlet
 
 /-!
@@ -31,7 +31,7 @@ In `ℝ³` we evaluate its three integrals independently for `u = (r - 1)⁴ (2 
 * `∫ ‖∇u‖² = 652 π / 2297295` (`TauCeti.Examples.integral_sq_norm_fderiv_shellCosine`);
 * `∫ u² / ‖x‖² = 2 π / 328185` (`TauCeti.Examples.integral_shellCosine_sq_div_norm_sq`);
 * `∫ ‖x‖⁻¹ ‖∇(‖x‖ ^ (1 / 2) u)‖² = 1297 π / 4594590`
-  (`TauCeti.Examples.integral_norm_rpow_mul_sq_norm_fderiv_shellCosine`).
+  (`TauCeti.Examples.integral_norm_rpow_mul_sq_norm_fderiv_norm_rpow_mul_shellCosine`).
 
 The values satisfy the identity, `652 / 2297295 - (1 / 4) (2 / 328185) = 1297 / 4594590`. The
 gradient of `u` has a tangential part, so this also tests the angular terms, which a radial function
@@ -142,15 +142,11 @@ private theorem integral_comp_norm_shell {h q : ℝ → ℝ}
       intervalIntegral.integral_comp_add_left (fun r ↦ r ^ 2 * h r)]
     norm_num
   have hsub : Icc (1 : ℝ) 2 ⊆ Ioi 0 := fun r hr ↦ one_pos.trans_le hr.1
-  rw [integral_fun_norm_addHaar volume h, finrank_euclideanSpace_fin, hshift,
+  rw [integral_fun_norm_eq_roundSphereVolume_smul h, finrank_euclideanSpace_fin, hshift,
     intervalIntegral.integral_of_le one_le_two, ← integral_Icc_eq_integral_Ioc,
     setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi hsub
-      fun r hr ↦ by rw [h0 r hr.2, smul_zero],
-    Measure.real, EuclideanSpace.volume_ball_fin_three]
-  simp only [Nat.add_one_sub_one, smul_eq_mul, nsmul_eq_mul, ENNReal.ofReal_one, one_pow, one_mul,
-    ENNReal.toReal_ofReal (by positivity : 0 ≤ π * 4 / 3)]
-  push_cast
-  ring
+      fun r hr ↦ by rw [h0 r hr.2, smul_zero], roundSphereVolume_two]
+  simp only [Nat.add_one_sub_one, smul_eq_mul]
 
 private theorem shellProfile_one_add {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) :
     shellProfile (1 + s) = (s * (1 - s)) ^ 4 := by
@@ -176,12 +172,9 @@ variable {e : ℝ³}
 theorem integral_shellCosine_sq_div_norm_sq (he : ‖e‖ = 1) :
     ∫ x, shellCosine e x ^ 2 / ‖x‖ ^ 2 = 2 * π / 328185 := by
   have hI : ∫ s in (0 : ℝ)..1, (s * (1 - s)) ^ 8 = 1 / 218790 := by
-    have h (s : ℝ) : (s * (1 - s)) ^ 8 = s ^ 8 - 8 * s ^ 9 + 28 * s ^ 10 - 56 * s ^ 11 +
-        70 * s ^ 12 - 56 * s ^ 13 + 28 * s ^ 14 - 8 * s ^ 15 + s ^ 16 := by ring
-    simp (disch := exact Continuous.intervalIntegrable (by fun_prop) _ _) only [h,
-      intervalIntegral.integral_add, intervalIntegral.integral_sub,
-      intervalIntegral.integral_const_mul, integral_pow]
-    norm_num
+    simp only [mul_pow]
+    rw [integral_pow_mul_one_sub_pow]
+    norm_num [Nat.factorial]
   calc ∫ x, shellCosine e x ^ 2 / ‖x‖ ^ 2
       = ∫ x, shellProfile ‖x‖ ^ 2 / ‖x‖ ^ 2 * (⟪e, x⟫ / ‖x‖) ^ 2 := by
         simp only [shellCosine_def]
@@ -212,8 +205,8 @@ theorem integral_sq_norm_fderiv_shellCosine (he : ‖e‖ = 1) :
       intervalIntegral.integral_add, intervalIntegral.integral_sub,
       intervalIntegral.integral_const_mul, integral_pow]
     norm_num
-  have h := integral_comp_norm_mul_sq_norm_fderiv_inner_div_norm volume (fun _ ↦ 1)
-    (contDiff_shellProfile.differentiable one_ne_zero).differentiableOn e
+  have h := integral_comp_norm_mul_sq_norm_fderiv_comp_norm_mul_inner_div_norm volume
+    (fun _ ↦ 1) (contDiff_shellProfile.differentiable one_ne_zero).differentiableOn e
   simp only [one_mul, he, finrank_euclideanSpace_fin, ← shellCosine_def] at h
   rw [h, integral_comp_norm_shell
     (h := fun r ↦ deriv shellProfile r ^ 2 + ((3 : ℕ) - 1) * (shellProfile r / r) ^ 2)
@@ -228,7 +221,7 @@ theorem integral_sq_norm_fderiv_shellCosine (he : ‖e‖ = 1) :
 
 /-- In `ℝ³`, `∫ ‖x‖⁻¹ ‖∇(‖x‖ ^ (1 / 2) u)‖² = 1297 π / 4594590` for
 `u = (r - 1)⁴ (2 - r)⁴ cos θ`. -/
-theorem integral_norm_rpow_mul_sq_norm_fderiv_shellCosine (he : ‖e‖ = 1) :
+theorem integral_norm_rpow_mul_sq_norm_fderiv_norm_rpow_mul_shellCosine (he : ‖e‖ = 1) :
     ∫ x, ‖x‖ ^ (-1 : ℝ) * ‖fderiv ℝ (fun y ↦ ‖y‖ ^ (1 / 2 : ℝ) * shellCosine e y) x‖ ^ 2 =
       1297 * π / 4594590 := by
   have hI : ∫ s in (0 : ℝ)..1, (((s * (1 - s)) ^ 4 / 2 +
@@ -253,8 +246,8 @@ theorem integral_norm_rpow_mul_sq_norm_fderiv_shellCosine (he : ‖e‖ = 1) :
   have hsq {r : ℝ} (hr : 0 ≤ r) : (r ^ (1 / 2 : ℝ)) ^ 2 = r := by
     rw [← rpow_mul_natCast hr]
     norm_num
-  have h := integral_comp_norm_mul_sq_norm_fderiv_inner_div_norm volume (fun r ↦ r ^ (-1 : ℝ))
-    (fun r hr ↦ (hd hr).differentiableAt.differentiableWithinAt) e
+  have h := integral_comp_norm_mul_sq_norm_fderiv_comp_norm_mul_inner_div_norm volume
+    (fun r ↦ r ^ (-1 : ℝ)) (fun r hr ↦ (hd hr).differentiableAt.differentiableWithinAt) e
   simp only [he, finrank_euclideanSpace_fin, mul_assoc, ← shellCosine_def] at h
   rw [h, integral_comp_norm_shell
     (h := fun r ↦ r ^ (-1 : ℝ) * (deriv (fun r ↦ r ^ (1 / 2 : ℝ) * shellProfile r) r ^ 2 +
@@ -291,7 +284,7 @@ example (he : ‖e‖ = 1) :
   have h1 : (finrank ℝ ℝ³ : ℝ) = 3 := by simp
   rw [h1, show (2 : ℝ) - 3 = -1 by norm_num, show ((3 : ℝ) - 2) / 2 = 1 / 2 by norm_num,
     integral_sq_norm_fderiv_shellCosine he, integral_shellCosine_sq_div_norm_sq he,
-    integral_norm_rpow_mul_sq_norm_fderiv_shellCosine he]
+    integral_norm_rpow_mul_sq_norm_fderiv_norm_rpow_mul_shellCosine he]
   ring
 
 end TauCeti.Examples
