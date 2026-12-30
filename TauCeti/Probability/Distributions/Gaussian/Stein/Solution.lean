@@ -11,7 +11,6 @@ public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 import TauCeti.Probability.Cdf
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
-import Mathlib.Analysis.SpecialFunctions.Gaussian.PoissonSummation
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus

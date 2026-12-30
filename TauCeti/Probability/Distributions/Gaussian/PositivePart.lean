@@ -108,7 +108,7 @@ theorem integral_max_sub_gaussianReal (k : ℝ) :
     ∫ x, max (x - k) 0 ∂gaussianReal 0 1 =
       gaussianPDFReal 0 1 k - k * (gaussianReal 0 1).real (Ioi k) := by
   have hi : Integrable (fun x : ℝ ↦ x) (gaussianReal 0 1) :=
-    memLp_one_iff_integrable.mp (memLp_id_gaussianReal 1)
+    IsGaussian.integrable_fun_id
   have hI : (∫ x in Ioi k, x ∂gaussianReal 0 1) = gaussianPDFReal 0 1 k := by
     simpa using setIntegral_Ioi_sub_gaussianReal 0 1 k
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ioi k)]

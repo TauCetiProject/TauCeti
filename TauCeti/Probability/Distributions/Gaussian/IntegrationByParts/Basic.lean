@@ -116,12 +116,11 @@ theorem setIntegral_Ioi_sub_gaussianReal (m : ℝ) (v : ℝ≥0) (t : ℝ) :
 vanish. -/
 theorem setIntegral_Iic_sub_gaussianReal (m : ℝ) (v : ℝ≥0) (t : ℝ) :
     ∫ x in Set.Iic t, (x - m) ∂gaussianReal m v = -(v * gaussianPDFReal m v t) := by
-  have hid : Integrable (fun x : ℝ ↦ x) (gaussianReal m v) :=
-    memLp_one_iff_integrable.1 (memLp_id_gaussianReal 1)
+  have hzero : (∫ x, x - m ∂gaussianReal m v) = 0 := by
+    simpa using integral_sub_pow_two_mul_add_one_gaussianReal m v 0
   have hint := integrable_sub_gaussianReal m v
   have hsum := intervalIntegral.integral_Iic_add_Ioi (b := t) hint.integrableOn hint.integrableOn
-  rw [setIntegral_Ioi_sub_gaussianReal, integral_sub hid (integrable_const m),
-    integral_id_gaussianReal, integral_const, probReal_univ, one_smul, sub_self] at hsum
+  rw [setIntegral_Ioi_sub_gaussianReal, hzero] at hsum
   linarith
 
 /-- **Gaussian integration by parts with a parameter.** For a family of differentiable test

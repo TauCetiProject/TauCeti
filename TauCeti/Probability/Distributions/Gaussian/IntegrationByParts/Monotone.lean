@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
-import Mathlib.Algebra.Order.Monovary
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
 import TauCeti.MeasureTheory.Measure.Stieltjes.Basic
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
 
@@ -154,23 +153,18 @@ theorem covariance_gaussianReal_of_monotone (m : ℝ) (v : ℝ≥0) {g : ℝ →
   · simp [covariance]
   have := nullSingletonClass_gaussianReal (μ := m) hv
   set S := hg.stieltjesFunction
-  set a := ∫ x, g x ∂gaussianReal m v
   let F (x : ℝ) := (x - m) * (S x - S m)
-  have hlin := (integrable_sub_gaussianReal m v).mul_const (S m - a)
-  have hlin0 : ∫ x, (x - m) * (S m - a) ∂gaussianReal m v = 0 := by
-    have hid : Integrable (fun x : ℝ ↦ x) (gaussianReal m v) :=
-      memLp_one_iff_integrable.1 (memLp_id_gaussianReal 1)
-    rw [integral_mul_const, integral_sub hid (integrable_const m)]
-    simp
-  have hcov : cov[g, id; gaussianReal m v] =
-      ∫ x, (F x + (x - m) * (S m - a)) ∂gaussianReal m v := by
-    simp only [covariance, id_eq, integral_id_gaussianReal]
+  have hzero : (∫ x, x - m ∂gaussianReal m v) = 0 := by
+    simpa using integral_sub_pow_two_mul_add_one_gaussianReal m v 0
+  have center := integral_mul_sub_const_of_integral_eq_zero (integrable_sub_gaussianReal m v) hzero
+  have hcov : cov[g, id; gaussianReal m v] = ∫ x, F x ∂gaussianReal m v := by
+    rw [covariance_comm, covariance]
+    simp only [id_eq, integral_id_gaussianReal, F, center]
     refine integral_congr_ae ?_
     filter_upwards [hg.stieltjesFunction_ae_eq (gaussianReal m v)] with x hx
-    simp only [F, S, hx]
-    ring
+    simp only [S, hx]
   have hnonneg (x : ℝ) : 0 ≤ F x := (monotone_id.monovary S.mono).sub_mul_sub_nonneg m x
-  rw [hcov, TauCeti.integral_add_of_integral_eq_zero hlin hlin0,
+  rw [hcov,
     integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hnonneg)
       (aestronglyMeasurable_sub_mul_sub S m _),
     lintegral_sub_mul_sub_gaussianReal, ENNReal.toReal_mul, ENNReal.coe_toReal]
