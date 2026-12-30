@@ -172,7 +172,7 @@ theorem euclideanInitialDataCLE_symm_zero_eq_separatedMap (hα₀ : 0 < α) (hα
     (hg : ∀ x, θ * Δ (⇑g) x = -μ * g x) :
     (euclideanInitialDataCLE hα₀ hα₁ hT
         (fun i j ↦ HolderSpace.const ((θ • (1 : Matrix ι ι ℝ)) i j)) 0 0
-        ⟨θ, hθ, mul_norm_sq_le_toQuadraticForm'_const_smul_one θ⟩).symm (0, g) =
+        ⟨θ, hθ, fun p ξ ↦ (HolderSpace.toQuadraticForm'_const_smul_one θ p ξ).ge⟩).symm (0, g) =
       separatedMap hα₁.le μ g := by
   rw [ContinuousLinearEquiv.symm_apply_eq, euclideanInitialDataCLE_apply,
     euclideanParabolicOperatorL_smul_one_separatedMap hα₁.le hg, spatialTraceL_separatedMap]

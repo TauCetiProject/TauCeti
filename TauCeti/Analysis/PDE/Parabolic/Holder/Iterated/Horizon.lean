@@ -316,8 +316,8 @@ theorem not_exists_forall_norm_le_euclideanParabolicOperatorL (hα : α ≤ 1) {
   set I : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ :=
     fun i j ↦ HolderSpace.const ((lam • (1 : Matrix ι ι ℝ)) i j)
   have hI1 : ∀ p (ξ : EuclideanSpace ℝ ι),
-      (Matrix.of fun i j ↦ I i j p).toQuadraticForm' ξ = lam * ‖ξ‖ ^ 2 := fun p ξ ↦
-    toQuadraticForm'_of_apply_eq_smul_one (fun i j ↦ by simp [I]) ξ
+      (Matrix.of fun i j ↦ I i j p).toQuadraticForm' ξ = lam * ‖ξ‖ ^ 2 :=
+    HolderSpace.toQuadraticForm'_const_smul_one lam
   have hI : ∀ p (ξ : EuclideanSpace ℝ ι),
       lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ I i j p).toQuadraticForm' ξ := fun p ξ ↦
     (hI1 p ξ).ge

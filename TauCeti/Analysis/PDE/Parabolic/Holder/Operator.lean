@@ -429,19 +429,6 @@ theorem euclideanParabolicOperatorL_one_apply
         (p : ParabolicSpaceTime (EuclideanSpace ℝ ι)).space := by
   simpa using euclideanParabolicOperatorL_smul_one_apply hα 1 u p
 
-/-- The scalar coefficient matrix `θ I` satisfies the lower ellipticity bound with constant `θ`; so
-it is uniformly elliptic with constant `θ` when `θ > 0`. -/
-theorem mul_norm_sq_le_toQuadraticForm'_const_smul_one (θ : ℝ)
-    (p : slab (E := EuclideanSpace ℝ ι) t₀ t₁) (ξ : EuclideanSpace ℝ ι) :
-    θ * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦
-      HolderSpace.const (α := α) ((θ • (1 : Matrix ι ι ℝ)) i j) p).toQuadraticForm' ξ := by
-  refine le_of_eq ?_
-  have hI : (Matrix.of fun i j ↦
-      HolderSpace.const (α := α) ((θ • (1 : Matrix ι ι ℝ)) i j) p) = θ • 1 := by
-    ext i j
-    simp
-  rw [hI, PDE.toQuadraticForm'_smul_one]
-
 /-- The Euclidean parabolic operator is affine in its coefficients: on the segment between two
 coefficient triples it is the segment between the two operators. -/
 theorem euclideanParabolicOperatorL_lineMap
