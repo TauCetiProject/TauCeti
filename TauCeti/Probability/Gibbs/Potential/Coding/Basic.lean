@@ -40,6 +40,9 @@ single-site conditional likelihoods.
 * `TauCeti.Potential.iIndepFun_gibbsDistributionWith_of_isIndepSet` and
   `TauCeti.Potential.map_eval_gibbsDistributionWith_of_isIndepSet`: the spins in `Λ` are
   independent under `γ_Λ(· | ω)`, and the spin at `i ∈ Λ` has the single-site law at `i`.
+* `DependsOn.apply_updateFinset_of_isIndepSet` and
+  `TauCeti.Potential.singleSiteLaw_updateFinset_of_isIndepSet`: a function of the spin at `i ∈ Λ`
+  and its neighbours, and the single-site law at `i`, do not see the other spins of `Λ`.
 * `TauCeti.Potential.gibbsKernelWith_eq_map_pi_of_isIndepSet`: the coding lemma for the kernels
   of the Gibbsian specification on the full shift.
 
@@ -71,6 +74,29 @@ private theorem ofReal_exp_neg_hamiltonian_updateFinset_eq_prod (hΦ : Φ.IsAdmi
       ∏ i : Λ, ENNReal.ofReal (Real.exp (-Φ.hamiltonian {i.val} (update ω i (ζ i)))) := by
   rw [hnn.hamiltonian_updateFinset_eq_sum hΛ fun i _ ↦ hΦ.summable {i} _, ← Finset.sum_neg_distrib,
     Real.exp_sum, ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ (Real.exp_pos _).le]
+
+omit [MeasurableSpace E] in
+/-- A function of the spin at a site `i` of an independent set `Λ` and of the spins at the
+neighbours of `i` does not see the other spins of `Λ`: at the configuration `ζ ω_{Λᶜ}` it has the
+same value as at `ζ_i ω_{-i}`. -/
+theorem _root_.DependsOn.apply_updateFinset_of_isIndepSet {β : Type*} {h : (I → E) → β}
+    (hΛ : G.IsIndepSet (Λ : Set I)) {i : I} (hi : i ∈ Λ)
+    (hh : DependsOn h (insert i (G.neighborSet i))) (ω : I → E) (ζ : Λ → E) :
+    h (updateFinset ω Λ ζ) = h (update ω i (ζ ⟨i, hi⟩)) := by
+  refine hh fun j hj ↦ ?_
+  rcases mem_insert_iff.1 hj with rfl | hj
+  · rw [updateFinset_apply_of_mem hi, update_self]
+  · rw [SimpleGraph.mem_neighborSet] at hj
+    rw [updateFinset_apply_of_notMem fun hjΛ ↦ hΛ hi hjΛ hj.ne hj, update_of_ne hj.ne']
+
+variable (ρ) in
+/-- For a nearest-neighbour potential, the single-site law at a site of an independent set `Λ`
+does not depend on the spins in `Λ`. -/
+theorem singleSiteLaw_updateFinset_of_isIndepSet (hnn : Φ.IsNearestNeighbour G)
+    (hΛ : G.IsIndepSet (Λ : Set I)) {i : I} (hi : i ∈ Λ) (ω : I → E) (ζ : Λ → E) :
+    Φ.singleSiteLaw ρ i (updateFinset ω Λ ζ) = Φ.singleSiteLaw ρ i ω :=
+  singleSiteLaw_eq_of_eqOn_neighborSet ρ hnn i fun _ hj ↦
+    updateFinset_apply_of_notMem fun hjΛ ↦ hΛ hi hjΛ hj.ne hj
 
 variable [Countable I] (ρ) [SigmaFinite ρ]
 
