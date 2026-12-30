@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.Submonoid.NSMulSaturation
 public import TauCeti.AlgebraicGeometry.CartierDivisor.BaseChange
-import TauCeti.RingTheory.Regular.PrimePair
+import TauCeti.Algebra.Prime.Basic
 
 /-!
 # ℚ-Cartier divisors and ℚ-factorial schemes
@@ -162,12 +162,8 @@ theorem not_isQCartier_ofPoint_of_prime_of_not_dvd {P : CodimensionOnePoint X} {
     ((Scheme.CartierDivisor.toWeilDivisorHom_apply D).symm.trans hD)
   have hca : ¬φ a ∣ φ c := fun hac ↦
     hφb (hφa.dvd_of_dvd_pow (hac.trans (map_pow φ b m ▸ map_dvd φ (hdvd b hb))))
-  have hcreg : IsSMulRegular (B ⧸ Ideal.span {φ a}) (φ c) := by
-    refine (isSMulRegular_quotient_iff_mem_of_smul_mem _ _).mpr fun d hd ↦ ?_
-    rw [Ideal.mem_span_singleton] at hd ⊢
-    exact (hφa.dvd_or_dvd hd).resolve_left hca
   refine hcu (isUnit_of_map_unit φ c (isUnit_of_dvd_one ?_))
-  refine dvd_of_dvd_pow_mul_of_isSMulRegular_quotient (k := m) hreg hcreg ?_
+  refine hφa.dvd_of_dvd_pow_mul_of_not_dvd hreg hca (n := m) ?_
   rw [mul_one, ← map_pow]
   exact map_dvd φ (hdvd a ha)
 
