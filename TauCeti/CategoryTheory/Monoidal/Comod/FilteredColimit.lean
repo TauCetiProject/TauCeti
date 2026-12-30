@@ -148,6 +148,7 @@ theorem exists_hom_corestrict_of_isColimit [IsFinitelyPresentable.{w} M.X]
       (g : (corestrict (K.map u).hom).obj M ⟶ (corestrict (K.map u).hom).obj N),
       g.hom = f.hom := by
   let φ : M.X ⟶ N.X := f.hom
+  -- This is `f.hom_coact`, with the corestricted coactions written out.
   have hφ : φ ≫ N.coact ≫ coproj c j ⊵ₗ N.X =
       (M.coact ≫ coproj c j ⊵ₗ M.X) ≫ c.pt.X ⊴ₗ φ := f.hom_coact
   obtain ⟨k, u, hu⟩ : ∃ (k : J) (u : j ⟶ k), (φ ≫ N.coact) ≫ (K.map u).hom ⊵ₗ N.X =

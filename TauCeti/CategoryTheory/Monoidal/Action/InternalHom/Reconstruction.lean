@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Monoidal.Action.Colimits
 public import TauCeti.CategoryTheory.Monoidal.Action.FullSubcategory
 public import TauCeti.CategoryTheory.Monoidal.Action.InternalHom.Comod
 public import TauCeti.CategoryTheory.Monoidal.Comod.Exhaustion
 public import TauCeti.CategoryTheory.Monoidal.Comon.Colimits
-public import TauCeti.CategoryTheory.Monoidal.Opposite
+public import TauCeti.CategoryTheory.Monoidal.Opposite.Transfer
 
 /-!
 # Relative reconstruction from a representable exhaustion
@@ -21,12 +22,16 @@ such that the restriction of `F` to `P j` is represented by an object `m j` of `
 monoids, the internal endomorphisms of `m j`; by the Yoneda lemma there are transition morphisms
 `m k ⟶ m j` for `j ≤ k`, so that the duals of the `F.obj (m j)` form a directed system of comonoids.
 
-Let `ι : A ⥤ D` be a fully faithful strong monoidal functor, such as the inclusion of `A` in its
-category of ind-objects, and let `H` be the colimit of this system in `D`. This file constructs a
-functor from `M` to right `H`-comodules in `D` with underlying functor `F ⋙ ι`, and shows that it is
-an equivalence onto the right `H`-comodules whose underlying object comes from `A`, when `F`
-satisfies the monadicity hypotheses on each `P j`, the objects of `A` are finitely presentable in
-`D`, and the tensor product of `D` commutes with the colimits in question.
+Let `ι : A ⥤ D` be a strong monoidal functor, such as the inclusion of `A` in its category of
+ind-objects, and let `H` be the point of a cocone on the image of this system in `D`. This file
+constructs a functor from `M` to right `H`-comodules in `D` with underlying functor `F ⋙ ι`. It is
+an equivalence onto the right `H`-comodules whose underlying object comes from `A`, when
+
+* the family `P j` is indexed by a nonempty directed preorder `J`, and `H` is the colimit;
+* `ι` is fully faithful, and the objects `ι.obj X` are finitely presentable in `D`;
+* `F` satisfies the monadicity hypotheses, on coequalizers of `F`-split pairs, on each `P j`;
+* the lineators of `F` at the objects `m j` are invertible, which is automatic when `A` is rigid;
+* the tensor product of `D` preserves colimits of shape `J` in each variable.
 
 This is the reconstruction of the coalgebra in the relative Tannakian theorem of Fargues and
 Scholze. The multiplication and the antipode of `H`, which come from a tensor structure on `M`, are
@@ -43,7 +48,8 @@ All names are in the namespace `CategoryTheory.MonoidalCategory.MonoidalLeftActi
 * `RepresentableExhaustion.transition`: the morphism `m k ⟶ m j`, characterized by
   `RepresentableExhaustion.internalEndOne_comp_map_transition`.
 * `RepresentableExhaustion.endDual`: the directed system of comonoids.
-* `RepresentableExhaustion.toComod`: the functor to comodules over a colimit of the system.
+* `RepresentableExhaustion.toComod`: the functor to comodules over the point of a cocone on the
+  image of the system in `D`, with `RepresentableExhaustion.toComod_obj_coact` for its coaction.
 * `RepresentableExhaustion.isEquivalence_lift_toComod`: the reconstruction theorem.
 * `RepresentableExhaustion.equivalenceComod`: the resulting equivalence, over the colimit comonoid.
 
@@ -84,7 +90,7 @@ structure RepresentableExhaustion (F : M ⥤ A) [F.LaxLeftLinear A] (J : Type w)
   adj (j : J) : actionRight A (obj j) ⊣ (P j).ι ⋙ F
   /-- The representation is compatible with the action: the comparison between tensoring an internal
   Hom and acting on its target is the lineator of `F`. -/
-  tensorStrength (j : J) (X : A) (Y : (P j).FullSubcategory) :
+  internalHomTensorStrength_eq (j : J) (X : A) (Y : (P j).FullSubcategory) :
     internalHomTensorStrength (adj j) X Y = μₗ F X Y.obj
   /-- The right dual of the internal endomorphism object `F.obj (obj j).obj`. -/
   dual (j : J) : A
@@ -107,6 +113,10 @@ private def restrictHom : (E.P i).ι ⋙ F ⟶ ObjectProperty.ιOfLE (E.monotone
   app Y := 𝟙 (F.obj Y.obj)
   naturality _ _ f := (Category.comp_id (F.map f.hom)).trans (Category.id_comp (F.map f.hom)).symm
 
+private theorem restrictHom_app (Y : (E.P i).FullSubcategory) :
+    (E.restrictHom h).app Y = 𝟙 (F.obj Y.obj) :=
+  rfl
+
 /-- The transition morphism `E.obj j ⟶ E.obj i` between the representing objects, for `i ≤ j`: it
 corresponds to the inclusion of `E.P i` in `E.P j`, by the Yoneda lemma for internal Homs. -/
 noncomputable def transition : E.obj j ⟶ (ObjectProperty.ιOfLE (E.monotone h)).obj (E.obj i) :=
@@ -115,8 +125,8 @@ noncomputable def transition : E.obj j ⟶ (ObjectProperty.ιOfLE (E.monotone h)
 private theorem internalHomMap_transition :
     internalHomMap (E.adj i) (E.adj j) (E.transition h) = E.restrictHom h :=
   internalHomMap_internalHomMapPoint _ _ _ fun X => by
-    rw [E.tensorStrength, E.tensorStrength]
-    simp [restrictHom]
+    rw [E.internalHomTensorStrength_eq, E.internalHomTensorStrength_eq]
+    simp [restrictHom_app]
 
 /-- The transition morphism is the one which preserves the units of the internal endomorphism
 objects. -/
@@ -124,38 +134,46 @@ objects. -/
 theorem internalEndOne_comp_map_transition :
     internalEndOne (E.adj j) ≫ F.map (E.transition h).hom = internalEndOne (E.adj i) := by
   have := internalEndOne_comp_internalHomMap (E.adj i) (E.adj j) (E.transition h)
-  rw [E.internalHomMap_transition h] at this
-  exact this.symm.trans (Category.comp_id _)
+  rw [E.internalHomMap_transition h, restrictHom_app] at this
+  -- The functor `(E.P j).ι ⋙ F` is `F` on the underlying objects and morphisms.
+  exact this.symm.trans (Category.comp_id (internalEndOne (E.adj i)))
+
+/-- The unit of the internal endomorphisms of `E.obj j`, with target written in terms of `F`. -/
+private noncomputable def endOne (j : J) : 𝟙_ A ⟶ F.obj (E.obj j).obj :=
+  (internalEndOne (E.adj j) :)
+
+@[reassoc]
+private theorem endOne_comp_map_transition : E.endOne j ≫ F.map (E.transition h).hom = E.endOne i :=
+  E.internalEndOne_comp_map_transition h
 
 /-- Morphisms out of `E.obj j` in the `j`-th subcategory agree when they agree on the unit. -/
 private theorem obj_hom_ext {Y : (E.P j).FullSubcategory} {f g : E.obj j ⟶ Y}
-    (h : internalEndOne (E.adj j) ≫ F.map f.hom = internalEndOne (E.adj j) ≫ F.map g.hom) :
-    f = g :=
+    (h : E.endOne j ≫ F.map f.hom = E.endOne j ≫ F.map g.hom) : f = g :=
   hom_ext_of_internalEndOne_comp (E.adj j) h
 
 /-- The transition morphism for `j ≤ j` is the identity. -/
 @[simp]
 theorem transition_refl_hom (j : J) : (E.transition (le_refl j)).hom = 𝟙 (E.obj j).obj :=
   congrArg (E.P j).ι.map (E.obj_hom_ext (f := E.transition (le_refl j)) (g := 𝟙 (E.obj j)) <| by
-    rw [E.internalEndOne_comp_map_transition]
-    exact ((congrArg _ (F.map_id _)).trans (Category.comp_id _)).symm)
+    rw [E.endOne_comp_map_transition, ObjectProperty.FullSubcategory.id_hom, F.map_id,
+      Category.comp_id])
 
 /-- The transition morphisms compose. -/
 theorem transition_trans_hom {k : J} (h' : j ≤ k) :
     (E.transition (h.trans h')).hom = (E.transition h').hom ≫ (E.transition h).hom :=
   congrArg (E.P k).ι.map (E.obj_hom_ext (f := E.transition (h.trans h'))
     (g := E.transition h' ≫ (ObjectProperty.ιOfLE (E.monotone h')).map (E.transition h)) <| by
-      rw [E.internalEndOne_comp_map_transition]
-      refine Eq.symm (Eq.trans (congrArg _ (F.map_comp (E.transition h').hom _)) ?_)
-      rw [E.internalEndOne_comp_map_transition_assoc]
-      exact E.internalEndOne_comp_map_transition h)
+      rw [E.endOne_comp_map_transition, ObjectProperty.FullSubcategory.comp_hom, F.map_comp,
+        E.endOne_comp_map_transition_assoc, ObjectProperty.ιOfLE_map, ObjectProperty.homMk_hom,
+        E.endOne_comp_map_transition])
 
 /-- The comparison of internal Homs defined by the transition morphism is invertible: its components
 are identities. -/
 instance isIso_internalHomMap_transition :
     IsIso (internalHomMap (E.adj i) (E.adj j) (E.transition h)) := by
-  have (Y : (E.P i).FullSubcategory) : IsIso ((E.restrictHom h).app Y) :=
-    inferInstanceAs (IsIso (𝟙 (F.obj Y.obj)))
+  have (Y : (E.P i).FullSubcategory) : IsIso ((E.restrictHom h).app Y) := by
+    rw [restrictHom_app]
+    exact IsIso.id (F.obj Y.obj)
   rw [E.internalHomMap_transition]
   exact NatIso.isIso_of_isIso_app _
 
@@ -165,8 +183,9 @@ transition morphism between the representing objects. -/
 theorem internalEndTransition_transition :
     internalEndTransition (E.adj i) (E.adj j) (E.transition h) = F.map (E.transition h).hom := by
   rw [← cancel_mono ((internalHomMap (E.adj i) (E.adj j) (E.transition h)).app (E.obj i)),
-    internalEndTransition_comp_internalHomMap, E.internalHomMap_transition h]
-  exact (Category.comp_id _).symm
+    internalEndTransition_comp_internalHomMap, E.internalHomMap_transition h, restrictHom_app]
+  -- The functor `(E.P j).ι ⋙ F` is `F` on the underlying objects and morphisms.
+  exact (Category.comp_id (F.map (E.transition h).hom)).symm
 
 /-- The dual transition morphism is the mate of the image of the transition morphism. -/
 private theorem internalEndDualTransition_transition :
@@ -175,6 +194,7 @@ private theorem internalEndDualTransition_transition :
         (@MonoidalOpposite.exactPairing A _ _ _ _ (E.pairing i))
         (F.map (E.transition h).hom).mop := by
   rw [internalEndDualTransition_def, E.internalEndTransition_transition]
+  -- The two sides differ by writing `F.obj (E.obj j).obj` as a value of `(E.P j).ι ⋙ F`.
   rfl
 
 end Transition
@@ -218,20 +238,49 @@ noncomputable def comodExhaustion : Comod.Exhaustion (F ⋙ mopFunctor A) E.endD
     let _ := internalEndDualComonObj (E.adj j) (E.pairing j)
     let e := (internalHomRightComodTransitionIso (E.adj i) (E.adj j) (E.transition h)
       (E.pairing i) (E.pairing j)).hom.app ⟨X, hX⟩
-    have he : e.hom = 𝟙 (mop (F.obj X)) :=
-      (internalHomRightComodTransitionIso_hom_app_hom _ _ _ _ _ _).trans
-        (congrArg (fun f => (f.app ⟨X, hX⟩).mop) (E.internalHomMap_transition h))
+    have he : e.hom = 𝟙 (mop (F.obj X)) := by
+      rw [internalHomRightComodTransitionIso_hom_app_hom]
+      -- The comparison of internal Homs is `E.restrictHom h`, whose components are identities.
+      exact congrArg (fun f => (f.app ⟨X, hX⟩).mop) (E.internalHomMap_transition h)
     have h₁ := e.hom_coact
     rw [he] at h₁
-    refine (Category.id_comp _).trans (h₁.symm.trans ?_)
-    refine congrArg (𝟙 (mop (F.obj X)) ≫ ·) ?_
-    exact (Eq.trans (congrArg (_ ≫ ·) (actionHomRight_id _ _)) (Category.comp_id _)).symm
+    have key {Y Z : Aᴹᵒᵖ} {a b : Y ⟶ Z ⊙ₗ Y} (h : 𝟙 Y ≫ b = a ≫ Z ⊴ₗ 𝟙 Y) :
+        𝟙 Y ≫ a ≫ Z ⊴ₗ 𝟙 Y = 𝟙 Y ≫ b ≫ Z ⊴ₗ 𝟙 Y := by
+      rw [← h, MonoidalLeftAction.actionHomRight_id, Category.comp_id, Category.id_comp]
+    -- The components of `pieceForgetIso` are identities, and the coaction of the source of `e` is
+    -- the corestriction along `E.endDual.map (homOfLE h)`, by `Comod.corestrict_obj_coact`.
+    exact key h₁
+
+/-- The identification of the underlying functor of the `j`-th functor with `F` is the identity. -/
+@[simp]
+theorem comodExhaustion_pieceForgetIso_hom_app (j : J) (X : (E.P j).FullSubcategory) :
+    (E.comodExhaustion.pieceForgetIso j).hom.app X = 𝟙 (mop (F.obj X.obj)) :=
+  (rfl)
+
+/-- The inverse of the identification of the underlying functor of the `j`-th functor with `F` is
+the identity. -/
+@[simp]
+theorem comodExhaustion_pieceForgetIso_inv_app (j : J) (X : (E.P j).FullSubcategory) :
+    (E.comodExhaustion.pieceForgetIso j).inv.app X = 𝟙 (mop (F.obj X.obj)) :=
+  (rfl)
+
+/-- The coaction of `E.dual j` on `F.obj X`, for `X` in the `j`-th subcategory, is that of the
+comodule of internal Homs out of `E.obj j`. -/
+@[simp]
+theorem comodExhaustion_coact {j : J} {X : M} (hX : E.comodExhaustion.P j X) :
+    letI := internalEndDualComonObj (E.adj j) (E.pairing j)
+    E.comodExhaustion.coact hX =
+      ((internalHomRightComodFunctor (E.adj j) (E.pairing j)).obj ⟨X, hX⟩).coact := by
+  have key {Y Z : Aᴹᵒᵖ} (a : Y ⟶ Z ⊙ₗ Y) : 𝟙 Y ≫ a ≫ Z ⊴ₗ 𝟙 Y = a := by simp
+  rw [Comod.Exhaustion.coact_def]
+  -- The components of `pieceForgetIso` are identities.
+  exact key _
 
 variable {D : Type u₃} [Category.{v₃} D] [MonoidalCategory D] (ι : A ⥤ D) [ι.Monoidal]
   [IsDirectedOrder J] (c : Cocone (E.endDual ⋙ ι.opMop.mapComon))
 
-/-- The functor from `M` to right comodules in `D` over the colimit of the comonoids
-`ι.obj (E.dual j)`. Its underlying functor is `F ⋙ ι`. -/
+/-- The functor from `M` to right comodules in `D` over the point of a cocone `c` on the system of
+comonoids `ι.obj (E.dual j)`, for instance over its colimit. Its underlying functor is `F ⋙ ι`. -/
 @[expose]
 noncomputable def toComod : M ⥤ Comod Dᴹᵒᵖ c.pt.X :=
   (E.comodExhaustion.map ι.opMop).glue c
@@ -239,6 +288,32 @@ noncomputable def toComod : M ⥤ Comod Dᴹᵒᵖ c.pt.X :=
 /-- The underlying functor of `E.toComod ι c` is `F ⋙ ι`, with values in the monoidal opposite. -/
 theorem toComod_comp_forget : E.toComod ι c ⋙ Comod.forget Dᴹᵒᵖ c.pt.X = F ⋙ ι ⋙ mopFunctor D :=
   (rfl)
+
+/-- The underlying object of the comodule attached to `X` is `ι.obj (F.obj X)`. -/
+@[simp]
+theorem toComod_obj_X (X : M) : ((E.toComod ι c).obj X).X = mop (ι.obj (F.obj X)) :=
+  (rfl)
+
+/-- The functor to comodules acts on morphisms by `F ⋙ ι`. -/
+@[simp]
+theorem toComod_map_hom {X Y : M} (f : X ⟶ Y) :
+    ((E.toComod ι c).map f).hom = (ι.map (F.map f)).mop :=
+  (rfl)
+
+/-- For `X` in the `j`-th subcategory, the coaction on `ι.obj (F.obj X)` is the image under `ι` of
+the coaction of `E.dual j` on the internal Hom `F.obj X`, followed by the coprojection of the
+cocone. -/
+theorem toComod_obj_coact {j : J} {X : M} (hX : E.P j X) :
+    letI := internalEndDualComonObj (E.adj j) (E.pairing j)
+    ((E.toComod ι c).obj X).coact =
+      (ι.opMop.map ((internalHomRightComodFunctor (E.adj j) (E.pairing j)).obj ⟨X, hX⟩).coact ≫
+        Functor.OplaxMonoidal.δ ι.opMop (mop (E.dual j)) (mop (F.obj X))) ≫
+          (c.ι.app j).hom ⊵ₗ mop (ι.obj (F.obj X)) := by
+  have hX' : (E.comodExhaustion.map ι.opMop).P j X := hX
+  refine ((E.comodExhaustion.map ι.opMop).glue_obj_coact c hX').trans ?_
+  rw [Comod.Exhaustion.coact_map, comodExhaustion_coact]
+  -- Both sides are the same composite, with `mop (ι.obj (F.obj X))` written in two ways.
+  rfl
 
 end RepresentableExhaustion
 
@@ -259,40 +334,28 @@ variable {A : Type u₁} [Category.{v₁} A] [MonoidalCategory A]
   [∀ X : A, IsFinitelyPresentable.{w} (ι.obj X)]
 
 /-- **Relative reconstruction** (Fargues–Scholze, Proposition VI.10.2, for the coalgebra).
-Let `E` be a representable exhaustion of `M` for `F : M ⥤ A`, and suppose that each `E.P j` has, and
-`F` preserves and reflects on it, coequalizers of `F`-split pairs, and that the lineators of `F` at
-`E.obj j` are invertible, for instance because `A` is rigid. Let `ι : A ⥤ D` be fully faithful and
-strong monoidal, with finitely presentable values, where the tensor product of `D` commutes with
-colimits of shape `J` in each variable. Then the functor from `M` to right comodules in `D` over the
-colimit of the comonoids `ι.obj (E.dual j)` is an equivalence onto the comodules whose underlying
-object is in the essential image of `ι`. -/
+Let `E` be a representable exhaustion of `M` for `F : M ⥤ A`, indexed by a nonempty directed
+preorder `J`. Suppose that each `E.P j` has, and `F` preserves and reflects on it, coequalizers of
+`F`-split pairs, and that the lineators of `F` at `E.obj j` are invertible, for instance because `A`
+is rigid. Let `ι : A ⥤ D` be fully faithful and strong monoidal, with finitely presentable
+values, where the tensor product of `D` commutes with colimits of shape `J` in each variable. Then the
+functor from `M` to right comodules in `D` over the colimit of the comonoids `ι.obj (E.dual j)` is an
+equivalence onto the comodules whose underlying object is in the essential image of `ι`. -/
 theorem RepresentableExhaustion.isEquivalence_lift_toComod
     {c : Cocone (E.endDual ⋙ ι.opMop.mapComon)} (hc : IsColimit ((Comon.forget Dᴹᵒᵖ).mapCocone c)) :
     ((ι.opMop.essImage.inverseImage (Comod.forget Dᴹᵒᵖ c.pt.X)).lift (E.toComod ι c)
       fun X => ι.opMop.obj_mem_essImage (mop (F.obj X))).IsEquivalence := by
-  have : ι.opMop.Full := inferInstanceAs ((unmopEquiv A).functor ⋙ ι ⋙ (mopEquiv D).functor).Full
-  have : ι.opMop.Faithful :=
-    inferInstanceAs ((unmopEquiv A).functor ⋙ ι ⋙ (mopEquiv D).functor).Faithful
-  have (X : Dᴹᵒᵖ) : PreservesColimitsOfShape J (actionRight Dᴹᵒᵖ X) :=
-    inferInstanceAs (PreservesColimitsOfShape J
-      ((unmopEquiv D).functor ⋙ tensorLeft (unmop X) ⋙ (mopEquiv D).functor))
-  have (X : Dᴹᵒᵖ) : PreservesColimitsOfShape J (actionLeft Dᴹᵒᵖ X) :=
-    inferInstanceAs (PreservesColimitsOfShape J
-      ((unmopEquiv D).functor ⋙ tensorRight (unmop X) ⋙ (mopEquiv D).functor))
-  have (j : J) : ((E.comodExhaustion).piece j).IsEquivalence := by
+  have (j : J) : (E.comodExhaustion.piece j).IsEquivalence := by
     have (X : A) : IsIso (internalHomTensorStrength (E.adj j) X (E.obj j)) := by
-      rw [E.tensorStrength]
+      rw [E.internalHomTensorStrength_eq]
       infer_instance
     exact isEquivalence_internalHomRightComodFunctor_of_isSplitPair (E.adj j) (E.pairing j)
-  have (j : J) : ((E.comodExhaustion.map ι.opMop).piece j).Full :=
-    inferInstanceAs (E.comodExhaustion.piece j ⋙ ι.opMop.mapComod _).Full
-  have (j : J) : ((E.comodExhaustion.map ι.opMop).piece j).Faithful :=
-    inferInstanceAs (E.comodExhaustion.piece j ⋙ ι.opMop.mapComod _).Faithful
   refine (E.comodExhaustion.map ι.opMop).isEquivalence_lift_glue hc (Q := ι.opMop.essImage)
     ?_ (fun X => ι.opMop.obj_mem_essImage (mop (F.obj X))) ?_
   · rintro X ⟨Y, ⟨e⟩⟩
-    have : IsFinitelyPresentable.{w} (ι.opMop.obj Y) :=
-      inferInstanceAs (IsFinitelyPresentable.{w} ((mopEquiv D).functor.obj (ι.obj (unmop Y))))
+    have : IsFinitelyPresentable.{w} (ι.opMop.obj Y) := by
+      rw [Functor.opMop_obj]
+      infer_instance
     exact isCardinalPresentable_of_iso e _
   · intro j N hN
     obtain ⟨N', ⟨e⟩⟩ := (ι.opMop.essImage_mapComod_iff _ N).2 hN
@@ -302,16 +365,30 @@ theorem RepresentableExhaustion.isEquivalence_lift_toComod
 /-- The equivalence of `RepresentableExhaustion.isEquivalence_lift_toComod`, for the colimit of the
 comonoids `ι.obj (E.dual j)`. This colimit exists as soon as `D` has colimits of shape `J`. -/
 noncomputable def RepresentableExhaustion.equivalenceComod [HasColimitsOfShape J D] :
-    have : HasColimitsOfShape J Dᴹᵒᵖ :=
-      Adjunction.hasColimitsOfShape_of_equivalence (mopEquiv D).inverse
     M ≌ (ι.opMop.essImage.inverseImage (Comod.forget Dᴹᵒᵖ
       (colimit (E.endDual ⋙ ι.opMop.mapComon)).X)).FullSubcategory :=
-  have : HasColimitsOfShape J Dᴹᵒᵖ :=
-    Adjunction.hasColimitsOfShape_of_equivalence (mopEquiv D).inverse
   have := E.isEquivalence_lift_toComod ι
     (isColimitOfPreserves (Comon.forget Dᴹᵒᵖ) (colimit.isColimit _))
   ((ι.opMop.essImage.inverseImage (Comod.forget Dᴹᵒᵖ _)).lift (E.toComod ι (colimit.cocone _))
     fun X => ι.opMop.obj_mem_essImage (mop (F.obj X))).asEquivalence
+
+/-- The functor of the reconstruction equivalence is `RepresentableExhaustion.toComod`, for the
+colimit cocone. -/
+@[simp]
+theorem RepresentableExhaustion.equivalenceComod_functor [HasColimitsOfShape J D] :
+    (E.equivalenceComod ι).functor =
+      (ι.opMop.essImage.inverseImage (Comod.forget Dᴹᵒᵖ
+        (colimit (E.endDual ⋙ ι.opMop.mapComon)).X)).lift (E.toComod ι (colimit.cocone _))
+          fun X => ι.opMop.obj_mem_essImage (mop (F.obj X)) :=
+  (rfl)
+
+/-- The reconstruction equivalence is compatible with the underlying functors: the underlying object
+of the comodule attached to `X` is `ι.obj (F.obj X)`. -/
+theorem RepresentableExhaustion.equivalenceComod_functor_comp_forget [HasColimitsOfShape J D] :
+    (E.equivalenceComod ι).functor ⋙ ObjectProperty.ι _ ⋙ Comod.forget Dᴹᵒᵖ _ =
+      F ⋙ ι ⋙ mopFunctor D := by
+  rw [equivalenceComod_functor]
+  exact E.toComod_comp_forget ι (colimit.cocone _)
 
 end Reconstruction
 

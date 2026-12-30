@@ -130,6 +130,7 @@ theorem essImage_mapComod_iff [F.Full] [F.Faithful] (N : Comod D (F.obj K)) :
   refine ⟨fun ⟨M, ⟨e⟩⟩ => ⟨M.X, ⟨(Comod.forget D (F.obj K)).mapIso e⟩⟩, fun ⟨X, ⟨e⟩⟩ => ?_⟩
   -- Transport the comodule structure to `F.obj X`, and lift its coaction `d` along `F`.
   let d : F.obj X ⟶ F.obj K ⊗ F.obj X := (N.transport e).coact
+  -- The action is the tensor product, and `F.obj K` has the image comonoid structure.
   have hd₁ : d ≫ (F.map ε[K] ≫ η F) ▷ F.obj X = (λ_ (F.obj X)).inv :=
     (N.transport e).coact_counit
   have hd₂ : d ≫ (F.map Δ[K] ≫ δ F K K) ▷ F.obj X =

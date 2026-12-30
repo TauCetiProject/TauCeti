@@ -46,6 +46,13 @@ instance preservesColimitsOfShape_actionLeft_self (J : Type u') [Category.{v'} J
     PreservesColimitsOfShape J (actionLeft C X) :=
   inferInstanceAs (PreservesColimitsOfShape J (tensorLeft X))
 
+/-- As a functor of the acting object, the tensor self-action preserves every colimit shape preserved
+by right tensoring. -/
+instance preservesColimitsOfShape_actionRight_self (J : Type u') [Category.{v'} J]
+    (X : C) [PreservesColimitsOfShape J (tensorRight X)] :
+    PreservesColimitsOfShape J (actionRight C X) :=
+  inferInstanceAs (PreservesColimitsOfShape J (tensorRight X))
+
 /-- The tensor self-action preserves colimits of every size preserved by left tensoring. -/
 instance preservesColimits_actionLeft_self (X : C)
     [PreservesColimitsOfSize.{v', u'} (tensorLeft X)] :

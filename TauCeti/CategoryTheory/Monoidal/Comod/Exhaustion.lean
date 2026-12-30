@@ -11,23 +11,29 @@ public import TauCeti.CategoryTheory.Monoidal.Comod.Map
 /-!
 # Gluing comodule structures along an exhaustion
 
-Let a monoidal category `C` act on `D`, let `K` be a directed system of comonoid objects of `C` with
-colimit `H`, and let `G : M ⥤ D` be a functor. Suppose that `M` is the union of an increasing family
-of full subcategories `P j`, and that the objects `G.obj X`, for `X` in `P j`, are comodules over
-`K j`, functorially in `X` and compatibly with the transition morphisms. These data form a
-`TauCeti.Comod.Exhaustion G K`. Then `G` factors through a functor from `M` to comodules over `H`.
+Let a monoidal category `C` act on `D`, let `K` be a system of comonoid objects of `C` indexed by a
+directed preorder `J`, and let `G : M ⥤ D` be a functor. Suppose that `M` is the union of an
+increasing family of full subcategories `P j`, and that the objects `G.obj X`, for `X` in `P j`, are
+comodules over `K j`, functorially in `X` and compatibly with the transition morphisms. These data
+form a `TauCeti.Comod.Exhaustion G K`. Then, for every cocone on `K` with point `H`, the functor `G`
+factors through a functor from `M` to comodules over `H`, the glued functor. It is faithful if the
+functors on the pieces are.
 
-If the functors on the pieces are fully faithful and the objects `G.obj X` are finitely presentable,
-then the glued functor is fully faithful: a morphism of comodules over `H` is already a morphism
-over some `K j`. If moreover every comodule over `K j` whose underlying object satisfies a property
-`Q` comes from the `j`-th piece, then `M` is equivalent to the category of comodules over `H` whose
-underlying object satisfies `Q`. This is the way in which a category with a fibre functor is
-reconstructed from its finite pieces in the relative reconstruction theorem of Fargues and Scholze.
+Suppose now that `H` is the colimit of `K`, that the functors on the pieces are full, that the
+objects `G.obj X` are finitely presentable, and that `- ⊙ₗ G.obj X` preserves colimits of shape `J`.
+Then the glued functor is full: a morphism of comodules over `H` is already a morphism over some
+`K j`. Suppose moreover that `J` is nonempty, that the action preserves colimits of shape `J` in each
+variable, and that every comodule over `K j` whose underlying object satisfies a property `Q` comes
+from the `j`-th piece, where `Q` holds for the objects `G.obj X` and implies finite presentability.
+If the functors on the pieces are also faithful, then `M` is equivalent to the category of comodules
+over `H` whose underlying object satisfies `Q`. This is the way in which a category with a fibre
+functor is reconstructed from its finite pieces in the relative reconstruction theorem of Fargues
+and Scholze.
 
 ## Main definitions and results
 
 * `TauCeti.Comod.Exhaustion`: compatible comodule structures on the pieces of an exhaustion.
-* `TauCeti.Comod.Exhaustion.glue`: the functor to comodules over the colimit, with
+* `TauCeti.Comod.Exhaustion.glue`: the functor to comodules over the point of a cocone, with
   `TauCeti.Comod.Exhaustion.glue_comp_forget` for its underlying functor and
   `TauCeti.Comod.Exhaustion.ιGlueIso` for its restrictions to the pieces.
 * `TauCeti.Comod.Exhaustion.faithful_glue`, `TauCeti.Comod.Exhaustion.full_glue`,
@@ -83,10 +89,16 @@ namespace Exhaustion
 variable {G : M ⥤ D} {K : J ⥤ Comon C} (E : Exhaustion G K)
 
 /-- The coaction of `K j` on `G.obj X`, for `X` in the `j`-th subcategory. -/
-@[expose]
 def coact {j : J} {X : M} (hX : E.P j X) : G.obj X ⟶ (K.obj j).X ⊙ₗ G.obj X :=
   (E.pieceForgetIso j).inv.app ⟨X, hX⟩ ≫ ((E.piece j).obj ⟨X, hX⟩).coact ≫
     (K.obj j).X ⊴ₗ (E.pieceForgetIso j).hom.app ⟨X, hX⟩
+
+/-- The coaction of `K j` on `G.obj X` is that of the value of the `j`-th functor at `X`, conjugated
+by the identification of underlying objects. -/
+theorem coact_def {j : J} {X : M} (hX : E.P j X) :
+    E.coact hX = (E.pieceForgetIso j).inv.app ⟨X, hX⟩ ≫ ((E.piece j).obj ⟨X, hX⟩).coact ≫
+      (K.obj j).X ⊴ₗ (E.pieceForgetIso j).hom.app ⟨X, hX⟩ :=
+  (rfl)
 
 /-- The comodule structure over `K j` on `G.obj X`, for `X` in the `j`-th subcategory. -/
 @[expose, simps! X]
@@ -102,36 +114,54 @@ theorem comod_coact {j : J} {X : M} (hX : E.P j X) : (E.comod hX).coact = E.coac
 def comodIso {j : J} {X : M} (hX : E.P j X) : E.comod hX ≅ (E.piece j).obj ⟨X, hX⟩ :=
   transportIso _ _
 
+/-- The comparison with the `j`-th functor is the identification of underlying objects. -/
+@[simp]
+theorem comodIso_hom_hom {j : J} {X : M} (hX : E.P j X) :
+    (E.comodIso hX).hom.hom = (E.pieceForgetIso j).inv.app ⟨X, hX⟩ :=
+  (rfl)
+
+/-- The inverse of the comparison with the `j`-th functor is the identification of underlying
+objects. -/
+@[simp]
+theorem comodIso_inv_hom {j : J} {X : M} (hX : E.P j X) :
+    (E.comodIso hX).inv.hom = (E.pieceForgetIso j).hom.app ⟨X, hX⟩ :=
+  (rfl)
+
 /-- The coactions of `K i` and `K j` on `G.obj X` are compatible. -/
 theorem coact_comp_map {i j : J} (h : i ≤ j) {X : M} (hX : E.P i X) :
     E.coact hX ≫ (K.map (homOfLE h)).hom ⊵ₗ G.obj X = E.coact (E.monotone h X hX) := by
   have key {A B : C} {Y Z : D} (a : Z ⟶ Y) (b : Y ⟶ A ⊙ₗ Y) (e : Y ⟶ Z) (f : A ⟶ B) :
       (a ≫ b ≫ A ⊴ₗ e) ≫ f ⊵ₗ Z = a ≫ (b ≫ f ⊵ₗ Y) ≫ B ⊴ₗ e := by
     simp only [Category.assoc, MonoidalLeftAction.action_exchange]
+  rw [coact_def, coact_def]
   exact (key _ _ _ _).trans (E.coact_comp h hX)
 
 /-- Conjugating the image of `f` under the `j`-th functor by the identifications gives `G.map f`. -/
 private theorem comodIso_conj_hom {j : J} {X Y : M} (hX : E.P j X) (hY : E.P j Y)
     (f : (⟨X, hX⟩ : (E.P j).FullSubcategory) ⟶ ⟨Y, hY⟩) :
-    ((E.comodIso hX).hom ≫ (E.piece j).map f ≫ (E.comodIso hY).inv).hom = G.map f.hom :=
-  ((E.pieceForgetIso j).app ⟨X, hX⟩).inv_comp_eq.2 ((E.pieceForgetIso j).hom.naturality f)
+    ((E.comodIso hX).hom ≫ (E.piece j).map f ≫ (E.comodIso hY).inv).hom = G.map f.hom := by
+  rw [comp_hom, comp_hom, comodIso_hom_hom, comodIso_inv_hom]
+  -- The underlying object of `E.comod hX` is `G.obj X`, by `comod_X`.
+  exact NatIso.naturality_1 (E.pieceForgetIso j) f
 
 /-- For `f : X ⟶ Y` in the `j`-th subcategory, `G.map f` is a morphism of comodules over `K j`. -/
 @[reassoc]
 theorem map_coact {j : J} {X Y : M} (hX : E.P j X) (hY : E.P j Y) (f : X ⟶ Y) :
     G.map f ≫ E.coact hY = E.coact hX ≫ (K.obj j).X ⊴ₗ G.map f := by
-  have h : _ = G.map f := E.comodIso_conj_hom hX hY (ObjectProperty.homMk f)
-  rw [← h]
-  exact Hom.hom_coact _
+  have h := ((E.comodIso hX).hom ≫ (E.piece j).map (ObjectProperty.homMk f) ≫
+    (E.comodIso hY).inv).hom_coact
+  rw [comodIso_conj_hom, comod_coact, comod_coact] at h
+  -- The underlying object of `E.comod hX` is `G.obj X`, by `comod_X`.
+  exact h
 
 variable [IsDirectedOrder J] (c : Cocone K)
 
-/-- The coaction of the colimit of `K` on `G.obj X`: an object `X` lies in some `E.P j`, so that
-`K j` coacts on `G.obj X`. -/
+/-- The coaction on `G.obj X` of the point of a cocone `c` on `K`, for instance of the colimit: an
+object `X` lies in some `E.P j`, so that `K j` coacts on `G.obj X`. -/
 noncomputable def glueCoact (X : M) : G.obj X ⟶ c.pt.X ⊙ₗ G.obj X :=
   E.coact (E.exists_mem X).choose_spec ≫ (c.ι.app (E.exists_mem X).choose).hom ⊵ₗ G.obj X
 
-/-- The coaction of the colimit can be computed at any stage. -/
+/-- The coaction of the point of a cocone can be computed at any stage. -/
 theorem glueCoact_eq {j : J} {X : M} (hX : E.P j X) :
     E.glueCoact c X = E.coact hX ≫ (c.ι.app j).hom ⊵ₗ G.obj X := by
   have key {i k : J} (h : i ≤ k) (hi : E.P i X) :
@@ -142,7 +172,7 @@ theorem glueCoact_eq {j : J} {X : M} (hX : E.P j X) :
   obtain ⟨k, hik, hjk⟩ := exists_ge_ge (E.exists_mem X).choose j
   exact (key hik _).trans (key hjk hX).symm
 
-/-- The functor `G` is compatible with the coactions of the colimit. -/
+/-- The functor `G` is compatible with the coactions of the point of a cocone. -/
 theorem map_glueCoact {X Y : M} (f : X ⟶ Y) :
     G.map f ≫ E.glueCoact c Y = E.glueCoact c X ≫ c.pt.X ⊴ₗ G.map f := by
   obtain ⟨i, hX⟩ := E.exists_mem X
@@ -153,13 +183,15 @@ theorem map_glueCoact {X Y : M} (f : X ⟶ Y) :
   -- The two sides now differ by the constant functor in the target of `c.ι`.
   rfl
 
-/-- The functor from `M` to comodules over the colimit of `K`, with underlying functor `G`: an
-object `X` lies in some `E.P j`, hence `G.obj X` is a comodule over `K j`, and over the colimit. -/
+/-- The functor from `M` to comodules over the point of a cocone `c` on `K`, for instance over the
+colimit, with underlying functor `G`: an object `X` lies in some `E.P j`, hence `G.obj X` is a
+comodule over `K j`, and by corestriction over `c.pt`. -/
 @[expose, simps! obj_X map_hom]
 noncomputable def glue : M ⥤ Comod D c.pt.X where
   obj X :=
     { X := G.obj X
       coact := E.glueCoact c X
+      -- By definition, `glueCoact` is the coaction of a corestriction of a comodule `E.comod _`.
       coact_counit := by exact ((corestrict (c.ι.app _).hom).obj
         (E.comod (E.exists_mem X).choose_spec)).coact_counit
       coact_comul := by exact ((corestrict (c.ι.app _).hom).obj
@@ -183,7 +215,7 @@ noncomputable def glueObjIso {j : J} {X : M} (hX : E.P j X) :
     (E.glue c).obj X ≅ (corestrict (c.ι.app j).hom).obj ((E.piece j).obj ⟨X, hX⟩) :=
   isoMk (M := (E.glue c).obj X) (N := (corestrict (c.ι.app j).hom).obj (E.comod hX))
       (Iso.refl (G.obj X)) (by
-        -- Write out the corestricted coaction.
+        -- Write out the corestricted coaction and the glued one.
         change 𝟙 (G.obj X) ≫ E.coact hX ≫ (c.ι.app j).hom ⊵ₗ G.obj X =
           E.glueCoact c X ≫ c.pt.X ⊴ₗ 𝟙 (G.obj X)
         rw [E.glueCoact_eq c hX]
@@ -194,15 +226,27 @@ noncomputable def glueObjIso {j : J} {X : M} (hX : E.P j X) :
 underlying morphism. -/
 @[simp]
 theorem glueObjIso_hom_hom {j : J} {X : M} (hX : E.P j X) :
-    (E.glueObjIso c hX).hom.hom = (E.pieceForgetIso j).inv.app ⟨X, hX⟩ :=
-  Category.id_comp ((E.pieceForgetIso j).inv.app ⟨X, hX⟩)
+    (E.glueObjIso c hX).hom.hom = (E.pieceForgetIso j).inv.app ⟨X, hX⟩ := by
+  rw [glueObjIso, Iso.trans_hom, comp_hom, Functor.mapIso_hom, corestrict_map_hom, comodIso_hom_hom]
+  -- The first isomorphism in `glueObjIso` is the identity of `G.obj X`.
+  exact Category.id_comp ((E.pieceForgetIso j).inv.app ⟨X, hX⟩)
+
+/-- The inverse of the comparison with the `j`-th functor has the identification of underlying
+objects as its underlying morphism. -/
+@[simp]
+theorem glueObjIso_inv_hom {j : J} {X : M} (hX : E.P j X) :
+    (E.glueObjIso c hX).inv.hom = (E.pieceForgetIso j).hom.app ⟨X, hX⟩ := by
+  rw [glueObjIso, Iso.trans_inv, comp_hom, Functor.mapIso_inv, corestrict_map_hom, comodIso_inv_hom]
+  -- The first isomorphism in `glueObjIso` is the identity of `G.obj X`.
+  exact Category.comp_id ((E.pieceForgetIso j).hom.app ⟨X, hX⟩)
 
 /-- On the `j`-th subcategory, `E.glue c` is `E.piece j` followed by corestriction. -/
 noncomputable def ιGlueIso (j : J) :
     (E.P j).ι ⋙ E.glue c ≅ E.piece j ⋙ corestrict (c.ι.app j).hom :=
   NatIso.ofComponents (fun X => E.glueObjIso c X.property) fun {X Y} f => hom_ext <| by
-    refine Eq.trans (congrArg (G.map f.hom ≫ ·) (E.glueObjIso_hom_hom c Y.property)) (Eq.trans ?_
-      (congrArg (· ≫ ((E.piece j).map f).hom) (E.glueObjIso_hom_hom c X.property)).symm)
+    rw [comp_hom, comp_hom, glueObjIso_hom_hom, glueObjIso_hom_hom]
+    -- By `glue_map_hom` and `corestrict_map_hom`, the functors act by `G.map f.hom` and
+    -- `((E.piece j).map f).hom` on underlying objects.
     exact (E.pieceForgetIso j).inv.naturality f
 
 /-- The restriction of the glued functor is compared with the `j`-th functor by the identification
@@ -211,6 +255,13 @@ of underlying functors. -/
 theorem ιGlueIso_hom_app_hom (j : J) (X : (E.P j).FullSubcategory) :
     ((E.ιGlueIso c j).hom.app X).hom = (E.pieceForgetIso j).inv.app X :=
   E.glueObjIso_hom_hom c X.property
+
+/-- The inverse of the comparison of the glued functor with the `j`-th functor is the identification
+of underlying functors. -/
+@[simp]
+theorem ιGlueIso_inv_app_hom (j : J) (X : (E.P j).FullSubcategory) :
+    ((E.ιGlueIso c j).inv.app X).hom = (E.pieceForgetIso j).hom.app X :=
+  E.glueObjIso_inv_hom c X.property
 
 /-- The glued functor is faithful if the functors on the pieces are. -/
 theorem faithful_glue [∀ j, (E.piece j).Faithful] : (E.glue c).Faithful where
@@ -230,8 +281,9 @@ variable {c} (hc : IsColimit ((Comon.forget C).mapCocone c))
 
 include hc
 
-/-- The glued functor is full if the functors on the pieces are, and the objects `G.obj X` are
-finitely presentable. -/
+/-- Let `c` be a colimit cocone. The glued functor is full if the functors on the pieces are, the
+objects `G.obj X` are finitely presentable, and the functors `- ⊙ₗ G.obj X` preserve colimits of
+shape `J`. -/
 theorem full_glue [∀ X : M, PreservesColimitsOfShape J
       (MonoidalLeftAction.actionRight C (G.obj X))]
     [∀ X : M, IsFinitelyPresentable.{w} (G.obj X)] [∀ j, (E.piece j).Full] :
@@ -249,8 +301,8 @@ theorem full_glue [∀ X : M, PreservesColimitsOfShape J
       inferInstanceAs (PreservesColimitsOfShape J (MonoidalLeftAction.actionRight C (G.obj Y)))
     -- View `f` as a morphism of comodules over `K k`, corestricted to the colimit.
     let φ : G.obj X ⟶ G.obj Y := f.hom
-    have hφ : φ ≫ E.glueCoact c Y = E.glueCoact c X ≫ c.pt.X ⊴ₗ φ := f.hom_coact
-    rw [E.glueCoact_eq c hX, E.glueCoact_eq c hY] at hφ
+    have hφ := f.hom_coact
+    rw [E.glue_obj_coact c hX, E.glue_obj_coact c hY] at hφ
     -- It is a morphism over some later `K l`, so it comes from the `l`-th subcategory.
     obtain ⟨l, u, g, hg⟩ := exists_hom_corestrict_of_isColimit hc
       (M := E.comod hX) (N := E.comod hY) { hom := φ, hom_coact := hφ }
@@ -274,8 +326,9 @@ variable [∀ X : D, PreservesColimitsOfShape J (MonoidalLeftAction.actionRight 
 
 include hQ hG hE
 
-/-- Let `Q` be a property of finitely presentable objects of `D` which holds for all `G.obj X`. If
-every comodule over `K j` whose underlying object satisfies `Q` comes from the `j`-th subcategory,
+/-- Let `c` be a colimit cocone, where `J` is nonempty, and suppose that the action preserves colimits
+of shape `J` in each variable. Let `Q` be a property of finitely presentable objects of `D` which
+holds for all `G.obj X`. If every comodule over `K j` whose underlying object satisfies `Q` comes from the `j`-th subcategory,
 for all `j`, then every comodule over the colimit whose underlying object satisfies `Q` comes
 from `M`. -/
 theorem essImage_glue_iff (N : Comod D c.pt.X) : (E.glue c).essImage N ↔ Q N.X := by
@@ -310,6 +363,12 @@ open Functor.OplaxMonoidal
 
 variable {C' : Type u₂} [Category.{v₂} C'] [MonoidalCategory C'] {G : M ⥤ C} {K : J ⥤ Comon C}
 
+/-- Conjugating the image under `F` of a coaction `b`, or taking the image of its conjugate. -/
+private theorem map_comp_map_comp_δ_comp_whiskerLeft (F : C ⥤ C') [F.OplaxMonoidal] {A Y Z : C}
+    (a : Z ⟶ Y) (b : Y ⟶ A ⊗ Y) (e : Y ⟶ Z) :
+    F.map a ≫ (F.map b ≫ δ F A Y) ≫ F.obj A ◁ F.map e = F.map (a ≫ b ≫ A ◁ e) ≫ δ F A Z := by
+  simp
+
 /-- The image of an exhaustion under an oplax monoidal functor `F`: the `j`-th subcategory maps to
 comodules over `F.obj (K j)`. -/
 @[expose, simps P piece]
@@ -325,12 +384,33 @@ def Exhaustion.map (E : Exhaustion G K) (F : C ⥤ C') [F.OplaxMonoidal] :
         F.map a ≫ ((F.map b ≫ δ F A Y) ≫ F.map f ▷ F.obj Y) ≫ F.obj B ◁ F.map e =
           F.map (a ≫ (b ≫ f ▷ Y) ≫ B ◁ e) ≫ δ F B Z := by
       simp
-    have key' {A Y Z : C} (a : Z ⟶ Y) (b : Y ⟶ A ⊗ Y) (e : Y ⟶ Z) :
-        F.map a ≫ (F.map b ≫ δ F A Y) ≫ F.obj A ◁ F.map e =
-          F.map (a ≫ b ≫ A ◁ e) ≫ δ F A Z := by
-      simp
+    -- The coactions are those of `Functor.mapComod`, and `C'` acts on itself by the tensor product.
     exact (key _ _ _ _).trans ((congrArg (F.map · ≫ δ F (K.obj j).X (G.obj X))
-      (E.coact_comp h hX)).trans (key' _ _ _).symm)
+      (E.coact_comp h hX)).trans (map_comp_map_comp_δ_comp_whiskerLeft F _ _ _).symm)
+
+variable (E : Exhaustion G K) (F : C ⥤ C')
+
+/-- The coaction for the image of an exhaustion under `F` is the image of the coaction, followed by
+the cotensorator of `F`. -/
+@[simp]
+theorem Exhaustion.coact_map [F.OplaxMonoidal] {j : J} {X : M} (hX : (E.map F).P j X) :
+    (E.map F).coact hX = F.map (E.coact ((E.map_P F j X).mp hX)) ≫ δ F (K.obj j).X (G.obj X) := by
+  rw [coact_def]
+  -- The coaction is that of `Functor.mapComod`, and `C'` acts on itself by the tensor product.
+  exact (map_comp_map_comp_δ_comp_whiskerLeft F _ _ _).trans
+    (congrArg (F.map · ≫ δ F (K.obj j).X (G.obj X)) (E.coact_def hX).symm)
+
+/-- A fully faithful strong monoidal functor preserves fullness of the functors on the pieces. -/
+instance Exhaustion.full_piece_map [F.Monoidal] [F.Full] [F.Faithful] (j : J)
+    [(E.piece j).Full] : ((E.map F).piece j).Full :=
+  -- This is the formula `Exhaustion.map_piece`.
+  inferInstanceAs (E.piece j ⋙ F.mapComod (K.obj j).X).Full
+
+/-- A faithful oplax monoidal functor preserves faithfulness of the functors on the pieces. -/
+instance Exhaustion.faithful_piece_map [F.OplaxMonoidal] [F.Faithful] (j : J)
+    [(E.piece j).Faithful] : ((E.map F).piece j).Faithful :=
+  -- This is the formula `Exhaustion.map_piece`.
+  inferInstanceAs (E.piece j ⋙ F.mapComod (K.obj j).X).Faithful
 
 end Map
 
