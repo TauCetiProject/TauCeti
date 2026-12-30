@@ -52,6 +52,8 @@ built.
   `Lᵖ` weak exterior derivative.
 * `TauCeti.WpForm.extDerivForm`: `d` as a bounded map `WᵖΛᵏ(Ω) → WᵖΛᵏ⁺¹(Ω)`, whose image is
   weakly closed (`TauCeti.WpForm.extDeriv_extDerivForm`).
+* `TauCeti.WpForm.valueEquivOfFinrankLE`: in top degree and above, every locally integrable form
+  is weakly closed, so the graph space is isometric to all of `Lᵖ`, even at `p = ∞`.
 
 ## References
 
@@ -305,6 +307,28 @@ theorem norm_value_of_finrank_le (hk : Module.finrank ℝ V ≤ k) (u : WpForm �
   refine le_antisymm (norm_value_le u) ?_
   simpa only [extDeriv_eq_zero_of_finrank_le hk u, norm_zero, add_zero] using
     norm_le_norm_value_add_norm_extDeriv u
+
+/-- The graph space in top degree and above is isometric to the full space of `Lᵖ` forms. -/
+def valueEquivOfFinrankLE (hk : Module.finrank ℝ V ≤ k) :
+    WpForm μ Ω p k ≃ₗᵢ[ℝ] Lp (Covector V k) p (μ.restrict Ω) :=
+  LinearIsometryEquiv.ofSurjective
+    (⟨value.toLinearMap, norm_value_of_finrank_le hk⟩ :
+      WpForm μ Ω p k →ₗᵢ[ℝ] Lp (Covector V k) p (μ.restrict Ω)) fun u ↦ by
+    apply (exists_value_eq_iff u).mpr
+    exact ⟨0, ((Lp.locallyIntegrableOn u (Fact.out : 1 ≤ p)).hasWeakExtDerivOn_zero_of_finrank_le
+      hk).congr_ae_deriv (Lp.coeFn_zero _ _ _).symm⟩
+
+@[simp]
+theorem valueEquivOfFinrankLE_apply (hk : Module.finrank ℝ V ≤ k) (u : WpForm μ Ω p k) :
+    valueEquivOfFinrankLE hk u = value u := by
+  unfold valueEquivOfFinrankLE
+  erw [LinearIsometryEquiv.coe_ofSurjective, LinearIsometry.coe_mk, ContinuousLinearMap.coe_coe]
+
+@[simp]
+theorem value_symm_valueEquivOfFinrankLE (hk : Module.finrank ℝ V ≤ k)
+    (u : Lp (Covector V k) p (μ.restrict Ω)) :
+    value ((valueEquivOfFinrankLE hk).symm u) = u := by
+  rw [← valueEquivOfFinrankLE_apply hk, LinearIsometryEquiv.apply_symm_apply]
 
 /-- At `p = 2`, the squared graph norm is the sum of the squared norms of the form and of its
 weak exterior derivative. -/
