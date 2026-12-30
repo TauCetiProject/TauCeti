@@ -49,8 +49,9 @@ element of the Weyl group commuting with the action of `f`.
   determined by those of a nonzero power, so points with a common nonzero power have the same ones.
 * `TauCeti.DiagonalizableGroup.hasRealPart_pow_pow_iff`: compatibility with replacing `(q, s)` by
   `(q ^ d, s ^ d)`.
-* `TauCeti.DiagonalizableGroup.HasRealPart.inv_mul_mul`: the effect of conjugation by the
-  normalizer.
+* `TauCeti.DiagonalizableGroup.HasRealPart.inv_mul_mul` and
+  `TauCeti.DiagonalizableGroup.HasRealPart.mapDomain_inv_mul_mul`: the effect of conjugation by the
+  normalizer, taken in the group or in a group through which the torus is mapped.
 * `TauCeti.DiagonalizableGroup.realPart_eq_comp_of_conj_mul`: the real parts of two Frobenius-fixed
   representatives conjugate under the normalizer of the torus differ by the action of the
   conjugating point on the characters.
@@ -217,18 +218,29 @@ variable {s : WithConv (H →ₐ[k] k)} {ν : Additive X →+ ℝ}
 
 open BialgHom
 
-/-- **Equivariance of the real part.** If `g` normalizes the torus and acts on its characters by
-`w`, then conjugation by `g⁻¹` carries a point with real part `ν` to a point with real part
-`ν ∘ w`. -/
-theorem HasRealPart.inv_mul_mul (h : HasRealPart ι q π s ν) (g : normalizerPoints π hπ) :
-    HasRealPart ι q π ((g : WithConv (H →ₐ[k] k))⁻¹ * s * g)
+/-- **Equivariance of the real part.** Let the torus be mapped to `G` through a homomorphism
+`φ : N → G` with coordinate map `f`. If a point `g` of `N` normalizes the torus in `N` and acts on
+its characters by `w`, then conjugation by `φ(g)⁻¹` carries a point of `G` with real part `ν` to a
+point with real part `ν ∘ w`. -/
+theorem HasRealPart.mapDomain_inv_mul_mul {H' : Type*} [Semiring H'] [HopfAlgebra k H']
+    {f : H' →ₐc[k] H} {s : WithConv (H' →ₐ[k] k)} (h : HasRealPart ι q (π.comp f) s ν)
+    (g : normalizerPoints π hπ) :
+    HasRealPart ι q (π.comp f) ((mapDomain f (g : WithConv (H →ₐ[k] k)))⁻¹ * s * mapDomain f g)
       (ν.comp (normalizerCharacterHom π hπ g).toMonoidHom.toAdditive) := by
   obtain ⟨n, hn, t, ht, hν⟩ := h
   refine ⟨n, hn, toConv (point ((charOfPoint t.ofConv).comp
     (normalizerCharacterHom π hπ g).toMonoidHom)), ?_, ?_⟩
-  · rw [← inv_mul_mapDomain_mul, ← ht]
-    simpa using conj_pow (a := (g : WithConv (H →ₐ[k] k))⁻¹) (b := s) (i := n)
+  · rw [mapDomain_comp, MonoidHom.comp_apply] at ht ⊢
+    rw [← inv_mul_mapDomain_mul, map_mul, map_mul, map_inv, ← ht]
+    simpa using conj_pow (a := (mapDomain f (g : WithConv (H →ₐ[k] k)))⁻¹) (b := s) (i := n)
   · rw [ofConv_toConv, charOfPoint_point, realPart_comp, ← hν, AddMonoidHom.smul_comp]
+
+/-- If `g` normalizes the torus and acts on its characters by `w`, then conjugation by `g⁻¹` carries
+a point with real part `ν` to a point with real part `ν ∘ w`. -/
+theorem HasRealPart.inv_mul_mul (h : HasRealPart ι q π s ν) (g : normalizerPoints π hπ) :
+    HasRealPart ι q π ((g : WithConv (H →ₐ[k] k))⁻¹ * s * g)
+      (ν.comp (normalizerCharacterHom π hπ g).toMonoidHom.toAdditive) := by
+  simpa using HasRealPart.mapDomain_inv_mul_mul (f := .id k H) (by simpa using h) g
 
 /-- The real part of `s` is fixed by the action on characters of every normalizing point that
 commutes with `s`. For `s = φ(t) f` itself in the normalizer, it is fixed by the action of `f`. -/

@@ -52,6 +52,9 @@ of `L` lies in `K`.
   the same restriction `O` are separated by an element lying in every valuation subring over `O`.
 * `ValuationSubring.exists_valuation_eq_one_and_lt_one`: finitely many distinct valuation subrings
   over `O` admit a family of elements, each a unit for its own subring and a nonunit for the others.
+* `Valuation.exists_map_eq_one_and_forall_map_lt_one`: the same for valuations: among finitely many
+  valuations with equivalent restrictions to `K`, one that is not equivalent to any other is
+  separated from them by an element.
 * `ValuationSubring.finite_setOf_comap_eq`, `ValuationSubring.ncard_setOf_comap_eq_le_finrank`:
   for `L / K` finite, `O` has finitely many, indeed at most `[L : K]`, extensions to `L`.
 
@@ -290,3 +293,30 @@ theorem ncard_setOf_comap_eq_le_finrank :
 end Finite
 
 end ValuationSubring
+
+namespace Valuation
+
+/-- **Separating a valuation from finitely many others.** Let `L / K` be algebraic and let `u j` be
+finitely many valuations on `L` whose restrictions to `K` are equivalent. If `u i` is not equivalent
+to any other of them, then some element of `L` has value `1` for `u i` and value less than `1` for
+the others. -/
+theorem exists_map_eq_one_and_forall_map_lt_one {K L ι : Type*} [Field K] [Field L] [Algebra K L]
+    [Algebra.IsAlgebraic K L] [Finite ι] {Γ : ι → Type*}
+    [∀ j, LinearOrderedCommGroupWithZero (Γ j)] {u : ∀ j, Valuation L (Γ j)} {i : ι}
+    (hu : ∀ j, ((u j).comap (algebraMap K L)).IsEquiv ((u i).comap (algebraMap K L)))
+    (hne : ∀ j ≠ i, ¬ (u j).IsEquiv (u i)) :
+    ∃ t : L, u i t = 1 ∧ ∀ j ≠ i, u j t < 1 := by
+  classical
+  let _ := Fintype.ofFinite ι
+  let W (j : ι) : ValuationSubring L := (u j).valuationSubring
+  obtain ⟨t, ht⟩ := ValuationSubring.exists_valuation_eq_one_and_lt_one
+    ((W i).comap (algebraMap K L)) (Finset.univ.image W) fun A hA ↦ by
+      obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 hA
+      simpa only [W, valuationSubring_comap] using (isEquiv_iff_valuationSubring _ _).1 (hu j)
+  obtain ⟨h1, h2⟩ := ht (W i) (Finset.mem_image_of_mem W (Finset.mem_univ i))
+  refine ⟨t (W i), (u i).isEquiv_valuation_valuationSubring.eq_one_iff_eq_one.2 h1,
+    fun j hj ↦ (u j).isEquiv_valuation_valuationSubring.lt_one_iff_lt_one.2
+      (h2 (W j) (Finset.mem_image_of_mem W (Finset.mem_univ j)) fun h ↦ hne j hj ?_)⟩
+  exact (isEquiv_iff_valuationSubring _ _).2 h
+
+end Valuation

@@ -165,14 +165,9 @@ private theorem exists_holderOnWith_value_of_quasilinear_eq
   obtain ⟨hAΩ, hAm, hAc⟩ := caratheodory_of_holderOnWith hα hA (fun _ => ⟨Kx, fun s _ => hAx s⟩)
     fun _ => ⟨L, fun x hx => (hAs x hx).lipschitzOnWith.mono (subset_univ _)⟩
   -- Shift `G` by its value at a point of `Ω`, so that it is bounded by `D d^α`.
-  obtain ⟨c, hGc⟩ : ∃ c, ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-      ‖-(G x - c)‖ ≤ D * d ^ (α : ℝ) := by
-    rcases (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).eq_empty_or_nonempty with h | ⟨x₀, hx₀⟩
-    · exact ⟨0, by simp [h]⟩
-    refine ⟨G x₀, fun x hx => (norm_neg _).trans_le ?_⟩
-    rw [← dist_eq_norm]
-    exact ((hG.mono_const hKG).dist_le (subset_closure hx) (subset_closure hx₀)).trans (by
-      gcongr; exact dist_le_diam_of_mem hΩ.closure (subset_closure hx) (subset_closure hx₀))
+  obtain ⟨c, hc⟩ := (hG.mono_const hKG).exists_forall_norm_sub_le hΩ.closure
+  have hGc : ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), ‖-(G x - c)‖ ≤ D * d ^ (α : ℝ) :=
+    fun x hx => (norm_neg _).trans_le (hc x (subset_closure hx))
   have hGtop : MemLp G ⊤ μ := hG.memLp_top hα hΩ.closure Ω.isOpen.measurableSet subset_closure
   have hFtop : MemLp (fun x => -(G x - c)) ⊤ μ := (hGtop.sub (memLp_const c)).neg
   obtain ⟨v, huv, hv⟩ := hDG (u := u) (g := g) (G := w) (K₀ := D) (K₁ := D)

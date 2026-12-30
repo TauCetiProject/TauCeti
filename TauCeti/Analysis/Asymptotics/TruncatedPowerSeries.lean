@@ -32,10 +32,14 @@ coefficients that is `O(hᵐ)` as `h → 0` has no terms of degree below `m`.
 
 * `Polynomial.isBigO_eval_of_X_pow_dvd`: if `X ^ N ∣ p`, then `p.eval ∘ w = O(w ^ N)`, for
   coefficients in any seminormed ring.
+* `Polynomial.X_pow_dvd_of_isBigO_eval`: the converse at `0`, for coefficients in a nontrivially
+  normed field and any nontrivial filter `l ≤ 𝓝[≠] 0`.
 * `Polynomial.isBigO_eval_algebraMap_of_X_pow_dvd`: if `X ^ n ∣ P` with coefficients in a normed
   algebra over `𝕂`, then `P.eval (algebraMap 𝕂 𝔸 t) = O(t ^ n)` as `t → 0`.
 * `Polynomial.isBigO_eval_pow_of_coeff_eq_zero`: if `p` has zero coefficients below degree `N`,
   then `p.eval ∘ w = O(w ^ N)`.
+* `Filter.Tendsto.isBigO_mul_add_mul_sq_add_mul_cube`: if `w → 0`, then
+  `c₁ w + c₂ w² + c₃ w³ = O(w)`.
 * `Polynomial.isBigO_eval_sub_eval_trunc_coe`: a polynomial has itself as expansion to every
   order.
 * `PowerSeries.isBigO_add_sub_eval_trunc_add`, `PowerSeries.isBigO_sum_sub_eval_trunc_sum`,
@@ -99,6 +103,14 @@ theorem isBigO_eval_sub_eval_trunc_coe (hw : Tendsto w l (𝓝 0)) (N : ℕ) (p 
   simp [PowerSeries.coeff_trunc, hd]
 
 end Polynomial
+
+/-- A cubic polynomial without constant term is `O(w)` when evaluated at `w → 0`. -/
+theorem Filter.Tendsto.isBigO_mul_add_mul_sq_add_mul_cube {R : Type*} [SeminormedCommRing R]
+    {w : α → R} (hw : Tendsto w l (𝓝 0)) (c₁ c₂ c₃ : R) :
+    (fun i ↦ c₁ * w i + c₂ * w i ^ 2 + c₃ * w i ^ 3) =O[l] w := by
+  have hp : (.X : R[X]) ^ 1 ∣ .C c₁ * .X + .C c₂ * .X ^ 2 + .C c₃ * .X ^ 3 :=
+    ⟨.C c₁ + .C c₂ * .X + .C c₃ * .X ^ 2, by ring⟩
+  simpa using Polynomial.isBigO_eval_of_X_pow_dvd hw hp
 
 namespace PowerSeries
 
@@ -335,3 +347,15 @@ theorem eq_zero_of_isBigO_sum_pow_smul {𝕜 E : Type*} [NontriviallyNormedField
     · exact ih htail k (Nat.succ_lt_succ_iff.1 hk)
 
 end TauCeti
+
+/-- Converse of `Polynomial.isBigO_eval_of_X_pow_dvd` at `0`: if `p (h) = O(h ^ N)` as `h → 0` along
+a nontrivial filter of nonzero scalars, such as `𝓝[≠] 0` or, over `ℝ`, `𝓝[>] 0`, then `X ^ N`
+divides `p`. -/
+theorem Polynomial.X_pow_dvd_of_isBigO_eval {𝕜 : Type*} [NontriviallyNormedField 𝕜] {l : Filter 𝕜}
+    [l.NeBot] (hl : l ≤ 𝓝[≠] 0) {N : ℕ} {p : 𝕜[X]}
+    (hp : (fun h ↦ p.eval h) =O[l] fun h ↦ h ^ N) : X ^ N ∣ p := by
+  refine X_pow_dvd_iff.2 (TauCeti.eq_zero_of_isBigO_sum_pow_smul hl ?_)
+  have hw : Tendsto (fun h : 𝕜 ↦ h) l (𝓝 0) := hl.trans nhdsWithin_le_nhds
+  refine (hp.sub (isBigO_eval_sub_eval_trunc_coe hw N p)).congr_left fun h ↦ ?_
+  rw [sub_sub_cancel, PowerSeries.eval_trunc]
+  exact sum_congr rfl fun k _ ↦ by rw [Polynomial.coeff_coe, smul_eq_mul, mul_comm]

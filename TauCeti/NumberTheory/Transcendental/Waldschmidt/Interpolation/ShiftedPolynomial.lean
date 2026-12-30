@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Multiplicity
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Rank
+import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.RingTheory.Polynomial.DegreeLT
 import Mathlib.Algebra.CharZero.Infinite
 
@@ -63,15 +64,8 @@ theorem optionEquivLeft_waldschmidtShiftedPolynomial (T : Finset ℤ) (q : ℤ)
     (G : T → MvPolynomial (Fin (n + 1)) R) :
     optionEquivLeft R _ (waldschmidtShiftedPolynomial T q G) =
       ∑ t : T, Polynomial.monomial (t.val + q).toNat (G t) := by
-  classical
-  have hr : (optionEquivLeft R (Fin (n + 1))).toAlgHom.comp (rename some) =
-      (Polynomial.CAlgHom : MvPolynomial (Fin (n + 1)) R →ₐ[R] _) := by
-    ext i
-    simp
-  simp only [waldschmidtShiftedPolynomial_def, map_sum, map_mul, map_pow,
-    optionEquivLeft_X_none, ← Polynomial.C_mul_X_pow_eq_monomial]
-  exact Finset.sum_congr rfl fun t _ ↦ congrArg (· * Polynomial.X ^ (t.val + q).toNat)
-    (AlgHom.congr_fun hr (G t))
+  simp only [waldschmidtShiftedPolynomial_def, map_sum, ← optionEquivLeft_symm_monomial,
+    AlgEquiv.apply_symm_apply]
 
 /-- The additive coefficient attached to an exponent is unchanged by a faithful shift. -/
 @[simp]
