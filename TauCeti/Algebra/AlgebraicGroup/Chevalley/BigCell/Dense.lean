@@ -72,6 +72,8 @@ leading weight-block minors is all of the coordinate ring of `U⁻ × T × U`, i
   and its specializations as ordered products of root subgroup elements and a torus point.
 * `TauCeti.DynkinType.ChevalleyDatum.ker_genericBigCellPoint`: the defining ideal of `G_D` is the
   kernel of evaluation at the generic big-cell point.
+* `TauCeti.DynkinType.ChevalleyDatum.map_ofConv_symm_genericBigCellPoint_injective`: the big cell
+  is schematically dense over every flat `ℤ`-algebra.
 * `TauCeti.DynkinType.ChevalleyDatum.isDomain_coordinateHopfAlgebra`: the coordinate algebra of
   `G_D` is an integral domain.
 
@@ -816,6 +818,18 @@ theorem ofConv_symm_genericBigCellPoint_injective :
   have hker : x ∈ RingHom.ker (e.comp (Ideal.Quotient.mkₐ ℤ _)).toRingHom := RingHom.mem_ker.mpr hx
   rw [he, D.ker_genericBigCellPoint] at hker
   exact Ideal.Quotient.eq_zero_iff_mem.mpr hker
+
+open scoped TensorProduct in
+/-- **The big cell stays dense after flat base change.** For a flat `ℤ`-algebra `K`, evaluation at
+the generic point of the big cell embeds the coordinate algebra of `G_D` over `K` in that of
+`U⁻ × T × U` over `K`. -/
+theorem map_ofConv_symm_genericBigCellPoint_injective (K : Type*) [CommRing K]
+    [Module.Flat ℤ K] :
+    Function.Injective (Algebra.TensorProduct.map (AlgHom.id K K)
+      (((D.pointsPresentation _).mulEquiv
+        (A := CommAlgCat.of ℤ t.BigCellCoordinateRing)).symm D.genericBigCellPoint).ofConv) :=
+  Module.Flat.lTensor_preserves_injective_linearMap (M := K) (AlgHom.toLinearMap _)
+    D.ofConv_symm_genericBigCellPoint_injective
 
 /-- **The coordinate algebra of the group scheme of a Chevalley datum is an integral domain**: it
 embeds in the coordinate ring of the big cell `U⁻ × T × U`. -/
