@@ -24,7 +24,10 @@ identifies this subgroup with the ordinary additive group of `I`.
 Points congruent modulo `I` for the formal group law have congruent coordinates
 (`FormalGroup.val_sub_val_mem_of_sub_mem_idealPointSubgroup`), and a homomorphism whose linear
 coefficient lies in an ideal `K` carries points in `K ^ n` to points in `K ^ (n + 1)` for `n ≥ 1`
-(`TauCeti.FormalGroupHom.val_toTopNilpotentPointHom_mem_mul_sup`).
+(`TauCeti.FormalGroupHom.val_toTopNilpotentPointHom_mem_mul_sup`). To first order, addition of
+points is addition of coordinates (`FormalGroup.TopNilpotentPoint.exists_val_add_eq`), and a
+homomorphism is multiplication by its linear coefficient
+(`TauCeti.FormalGroupHom.exists_val_toTopNilpotentPointHom_eq`).
 
 These restrictions allow integral formal coordinates, such as an integral logarithm, to
 identify groups on a specified ideal rather than just on all topologically nilpotent elements.
@@ -88,6 +91,19 @@ theorem range_val_idealPointSubgroup (F : FormalGroup R) (I : Ideal A) :
     exact ⟨(F.mem_idealPointSubgroup I x.val).1 x.property, x.val.hasEval⟩
   · rintro ⟨hs, hnil⟩
     exact ⟨⟨⟨s, hnil⟩, (F.mem_idealPointSubgroup I ⟨s, hnil⟩).2 hs⟩, rfl⟩
+
+/-- The sum of two points has coordinate `x + y + x y c` for some `c`: to first order, addition of
+points is addition of coordinates. -/
+theorem TopNilpotentPoint.exists_val_add_eq (F : FormalGroup R) (x y : F.TopNilpotentPoint A) :
+    ∃ c : A, (x + y).val = x.val + y.val + x.val * y.val * c := by
+  let _ : UniformSpace R := ⊥
+  obtain ⟨G, hG⟩ := F.exists_eq_X_zero_add_X_one_add_mul
+  have hxy := MvPowerSeries.hasEval_finTwo x.hasEval y.hasEval
+  refine ⟨MvPowerSeries.eval₂ (algebraMap R A) ![x.val, y.val] G, ?_⟩
+  rw [TopNilpotentPoint.val_add_eq_eval₂, hG,
+    ← MvPowerSeries.coe_eval₂Hom continuous_of_discreteTopology hxy, map_add, map_add, map_mul,
+    map_mul]
+  simp [MvPowerSeries.coe_eval₂Hom]
 
 /-- Two points whose difference in the formal group has coordinate in the ideal `I` have
 coordinates congruent modulo `I`. The ideal need not be closed. -/
@@ -164,6 +180,20 @@ theorem val_toTopNilpotentPointHom_mem (f : FormalGroupHom F G)
   rw [val_toTopNilpotentPointHom, ← PowerSeries.coe_aeval x.hasEval, hc]
   exact I.mul_mem_right c hx
 
+/-- A homomorphism with linear coefficient `a` sends a point with coordinate `x` to one with
+coordinate `a x + x² c` for some `c`. -/
+theorem exists_val_toTopNilpotentPointHom_eq (f : FormalGroupHom F G) (x : F.TopNilpotentPoint A) :
+    ∃ c : A, (f.toTopNilpotentPointHom A x).val =
+      algebraMap R A (PowerSeries.coeff 1 f.toPowerSeries) * x.val + x.val ^ 2 * c := by
+  let _ : UniformSpace R := ⊥
+  let _ : ContinuousSMul R A := DiscreteTopology.instContinuousSMul R A
+  obtain ⟨c, hc⟩ :=
+    PowerSeries.exists_aeval_eq_aeval_trunc_add_pow_mul x.hasEval f.toPowerSeries 2
+  refine ⟨c, ?_⟩
+  rw [val_toTopNilpotentPointHom, ← PowerSeries.coe_aeval x.hasEval]
+  simpa [PowerSeries.aeval_trunc, Finset.sum_range_succ, f.zero_constantCoeff,
+    Algebra.smul_def] using hc
+
 /-- Let `K` be an ideal containing the linear coefficient of a formal-group homomorphism and
 containing `J`. If the coordinate of a point lies in `J + U`, then the coordinate of its image lies
 in `K J + U`. -/
@@ -171,19 +201,12 @@ theorem val_toTopNilpotentPointHom_mem_mul_sup (f : FormalGroupHom F G) {K J U :
     (hf : algebraMap R A (PowerSeries.coeff 1 f.toPowerSeries) ∈ K) (hJ : J ≤ K)
     {x : F.TopNilpotentPoint A} (hx : x.val ∈ J ⊔ U) :
     (f.toTopNilpotentPointHom A x).val ∈ K * J ⊔ U := by
-  let _ : UniformSpace R := ⊥
-  let _ : ContinuousSMul R A := DiscreteTopology.instContinuousSMul R A
-  obtain ⟨c, hc⟩ :=
-    PowerSeries.exists_aeval_eq_aeval_trunc_add_pow_mul x.hasEval f.toPowerSeries 2
-  replace hc : PowerSeries.aeval x.hasEval f.toPowerSeries =
-      algebraMap R A (PowerSeries.coeff 1 f.toPowerSeries) * x.val + x.val ^ 2 * c := by
-    simpa [PowerSeries.aeval_trunc, Finset.sum_range_succ, f.zero_constantCoeff,
-      Algebra.smul_def] using hc
+  obtain ⟨c, hc⟩ := f.exists_val_toTopNilpotentPointHom_eq x
   have hmul {b : A} (hb : b ∈ K ⊔ U) : b * x.val ∈ K * J ⊔ U := by
     refine (Ideal.sup_mul _ _ _).le.trans (sup_le ?_ (Ideal.mul_le_left.trans le_sup_right))
       (Ideal.mul_mem_mul hb hx)
     exact (Ideal.mul_sup _ _ _).le.trans (sup_le_sup_left Ideal.mul_le_right _)
-  rw [val_toTopNilpotentPointHom, ← PowerSeries.coe_aeval x.hasEval, hc, pow_two]
+  rw [hc, pow_two]
   exact add_mem (hmul (Ideal.mem_sup_left hf)) <|
     Ideal.mul_mem_right _ _ (hmul (sup_le_sup_right hJ U hx))
 
