@@ -161,6 +161,24 @@ lemma id_hom (V : F.Representation G) : Hom.hom (𝟙 V) = 𝟙 V.obj := (rfl)
 lemma comp_hom {V W U : F.Representation G} (φ : V ⟶ W) (ψ : W ⟶ U) :
     (φ ≫ ψ).hom = φ.hom ≫ ψ.hom := (rfl)
 
+section Zero
+
+variable [∀ X, Limits.HasZeroMorphisms (F.obj X)]
+  [∀ ⦃X Y : LocallyDiscrete Cᵒᵖ⦄ (f : X ⟶ Y), (F.map f).toFunctor.PreservesZeroMorphisms]
+  {V W : F.Representation G}
+
+/-- The zero map of representations has underlying map zero. -/
+instance : Zero (V ⟶ W) := ⟨{ hom := 0 }⟩
+
+/-- Taking the underlying morphism preserves the zero morphism. -/
+@[simp]
+lemma zero_hom : (0 : V ⟶ W).hom = 0 := (rfl)
+
+/-- Representations have zero morphisms when the fibres do and transitions preserve them. -/
+instance : Limits.HasZeroMorphisms (F.Representation G) where
+
+end Zero
+
 /-- An isomorphism of the underlying objects commuting with the actions is an isomorphism of
 representations. -/
 def isoMk {V W : F.Representation G} (e : V.obj ≅ W.obj)
@@ -196,6 +214,16 @@ variable (F G) in
 def forget : F.Representation G ⥤ F.obj (.mk (op S)) where
   obj V := V.obj
   map φ := φ.hom
+
+/-- Forgetting the action preserves zero morphisms when the fibres have zero morphisms and
+the transition functors preserve them. -/
+instance [∀ X, Limits.HasZeroMorphisms (F.obj X)]
+    [∀ ⦃X Y : LocallyDiscrete Cᵒᵖ⦄ (f : X ⟶ Y), (F.map f).toFunctor.PreservesZeroMorphisms] :
+    (forget F G).PreservesZeroMorphisms where
+  map_zero _ _ := by
+    rw [forget_map]
+    -- The underlying objects agree by definition (`forget_obj`).
+    exact zero_hom
 
 instance : (forget F G).Faithful where
   map_injective h := by

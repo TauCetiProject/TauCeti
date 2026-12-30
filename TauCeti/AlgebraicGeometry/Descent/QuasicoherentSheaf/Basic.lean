@@ -256,6 +256,16 @@ lemma qcohPseudofunctor_map_toFunctor {T T' : LocallyDiscrete Scheme.{u}ᵒᵖ} 
     (qcohPseudofunctor.map f).toFunctor = QuasicoherentSheaf.pullback f.as.unop :=
   (QuasicoherentSheaf.pullback_def f.as.unop).symm
 
+/-- The fibres of the pseudofunctor of quasi-coherent modules are preadditive. -/
+noncomputable instance (T : LocallyDiscrete Scheme.{u}ᵒᵖ) : Preadditive (qcohPseudofunctor.obj T) :=
+  inferInstanceAs (Preadditive (QuasicoherentSheaf T.as.unop))
+
+/-- The transition functors of the pseudofunctor of quasi-coherent modules are additive. -/
+instance {T T' : LocallyDiscrete Scheme.{u}ᵒᵖ} (f : T ⟶ T') :
+    (qcohPseudofunctor.map f).toFunctor.Additive := by
+  rw [qcohPseudofunctor_map_toFunctor]
+  exact QuasicoherentSheaf.pullback_additive _
+
 /-- The unit isomorphisms of `qcohPseudofunctor` are those of pullback of modules. -/
 @[simp]
 lemma qcohPseudofunctor_mapId_hom_toNatTrans_app_hom (T : LocallyDiscrete Scheme.{u}ᵒᵖ)
