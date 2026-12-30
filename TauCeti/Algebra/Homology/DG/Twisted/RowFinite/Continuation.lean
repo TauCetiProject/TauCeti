@@ -474,25 +474,77 @@ namespace ContinuationCocycle
 variable [Fintype P] [Fintype Q]
   {mP : TwistingCocycle 𝒜 d P indP} {mQ : TwistingCocycle 𝒜 d Q indQ}
 
+/-- On finite bases, the generator equation of a row-finite continuation cocycle at `x` is the
+continuation equation for the entries of the row of `x`. -/
+private theorem rowFiniteTwistedDifferential_eq_iff (ν : P → Q →₀ A)
+    (hν : ∀ x y, ν x y ∈ 𝒜 (indQ y - indP x)) (x : P) :
+    rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) mQ.toRowFinite.m (ν x) =
+        Finsupp.linearCombination A ν (mP.toRowFinite.m x) ↔
+      ∀ y, d (ν x y) = ∑ z, mP.m x z * ν z y +
+        ∑ z, (indP x - indQ z - 1).negOnePow • (ν x z * mQ.m z y) := by
+  rw [RowFiniteContinuationCocycle.continuation_iff ν hν, Finsupp.ext_iff]
+  refine forall_congr' fun y ↦ ?_
+  simp only [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply,
+    Finsupp.linearCombination_apply, Finsupp.sum_apply, _root_.add_apply,
+    _root_.smul_apply, smul_eq_mul, TwistingCocycle.toRowFinite_m]
+  rw [Finsupp.sum_fintype _ _ (by intro z; simp),
+    Finsupp.sum_fintype _ _ (by intro z; simp)]
+  simp only [TwistingCocycle.toRowFinite_m]
+
 /-- A finite continuation cocycle defines finite continuation rows for the row-finite models. -/
 def toRowFinite (ν : ContinuationCocycle mP mQ) :
     RowFiniteContinuationCocycle mP.toRowFinite mQ.toRowFinite where
   ν x := (Finsupp.linearEquivFunOnFinite R A Q).symm (ν.ν x)
   mem_graded x y := ν.mem_graded x y
   continuation x := by
-    apply (RowFiniteContinuationCocycle.continuation_iff _ (fun x y ↦ ν.mem_graded x y) x).mpr
-    ext y
-    simp only [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply,
-      Finsupp.linearCombination_apply, Finsupp.sum_apply, _root_.add_apply,
-      _root_.smul_apply, smul_eq_mul, TwistingCocycle.toRowFinite_m]
-    rw [Finsupp.sum_fintype _ _ (by intro z; simp),
-      Finsupp.sum_fintype _ _ (by intro z; simp)]
-    simpa only [Finsupp.linearEquivFunOnFinite_symm_apply, TwistingCocycle.toRowFinite_m]
-      using ν.continuation x y
+    refine (rowFiniteTwistedDifferential_eq_iff
+      (fun x ↦ (Finsupp.linearEquivFunOnFinite R A Q).symm (ν.ν x)) ν.mem_graded x).2 fun y ↦ ?_
+    simpa only [Finsupp.linearEquivFunOnFinite_symm_apply] using ν.continuation x y
 
 @[simp]
 theorem toRowFinite_ν (ν : ContinuationCocycle mP mQ) (x : P) (y : Q) :
     ν.toRowFinite.ν x y = ν.ν x y := (rfl)
+
+/-- **A row-finite continuation cocycle on finite bases, as a continuation cocycle**: the inverse of
+`toRowFinite`. -/
+def ofRowFinite (ν : RowFiniteContinuationCocycle mP.toRowFinite mQ.toRowFinite) :
+    ContinuationCocycle mP mQ where
+  ν x y := ν.ν x y
+  mem_graded := ν.mem_graded
+  continuation x := (rowFiniteTwistedDifferential_eq_iff _ ν.mem_graded x).1 (ν.continuation x)
+
+@[simp]
+theorem ofRowFinite_ν (ν : RowFiniteContinuationCocycle mP.toRowFinite mQ.toRowFinite) (x : P)
+    (y : Q) : (ofRowFinite ν).ν x y = ν.ν x y := (rfl)
+
+@[simp]
+theorem toRowFinite_ofRowFinite
+    (ν : RowFiniteContinuationCocycle mP.toRowFinite mQ.toRowFinite) :
+    (ofRowFinite ν).toRowFinite = ν := by
+  ext x y
+  rw [toRowFinite_ν, ofRowFinite_ν]
+
+@[simp]
+theorem ofRowFinite_toRowFinite (ν : ContinuationCocycle mP mQ) :
+    ofRowFinite ν.toRowFinite = ν :=
+  ext fun x y ↦ by simp
+
+/-- The row-finite form of the identity continuation cocycle is the identity. -/
+@[simp]
+theorem toRowFinite_refl [DecidableEq P] (hA : IsDGAlgebra 𝒜 d) :
+    (refl hA.map_one_eq_zero mP).toRowFinite = .refl mP.toRowFinite hA := by
+  ext x y
+  simp [Finsupp.single_apply, Matrix.one_apply, eq_comm]
+
+/-- The row-finite form of a composite of continuation cocycles is the composite. -/
+@[simp]
+theorem toRowFinite_comp {S : Type*} [Fintype S] {indS : S → ℤ} {mS : TwistingCocycle 𝒜 d S indS}
+    (hA : IsDGAlgebra 𝒜 d) (ν : ContinuationCocycle mP mQ) (μ : ContinuationCocycle mQ mS) :
+    (ν.comp hA μ).toRowFinite = ν.toRowFinite.comp μ.toRowFinite hA := by
+  ext x y
+  rw [toRowFinite_ν, comp_ν_apply, RowFiniteContinuationCocycle.comp_ν,
+    Finsupp.linearCombination_apply, Finsupp.sum_apply, Finsupp.sum_fintype _ _ (by simp)]
+  simp
 
 section Coefficients
 
