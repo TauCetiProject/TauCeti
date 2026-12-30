@@ -113,8 +113,8 @@ theorem exists_comp_homotopic_iff (hf : f.IsAcyclicMap) (g : C(X, Z)) (x : X) :
       (FundamentalGroup.map f x).ker ≤ (FundamentalGroup.map g x).ker := by
   constructor
   · rintro ⟨k, hk⟩
-    rw [← hk.ker_fundamentalGroupMap, FundamentalGroup.map_comp, ← MonoidHom.comap_ker]
-    exact MonoidHom.ker_le_comap _ _
+    rw [← hk.ker_fundamentalGroupMap]
+    exact FundamentalGroup.ker_map_le_ker_map_comp k f x
   · intro h
     -- The image of `g` lies in one path component of `Z`, with the same fundamental group.
     obtain ⟨z, hz⟩ : ∃ z, g x = z := ⟨_, rfl⟩
@@ -122,7 +122,7 @@ theorem exists_comp_homotopic_iff (hf : f.IsAcyclicMap) (g : C(X, Z)) (x : X) :
     generalize g.codRestrictPathComponent hz = g' at hg
     clear hz
     subst hg
-    rw [FundamentalGroup.map_comp, MonoidHom.ker_comp_of_injective _ _
+    rw [FundamentalGroup.ker_map_comp_of_injective
       (FundamentalGroup.map_subtypeVal_pathComponent_injective z (g' x))] at h
     obtain ⟨k, hk⟩ := hf.exists_comp_homotopic_of_pathConnectedSpace g' x h
     refine ⟨(ContinuousMap.subtypeVal _).comp k, ?_⟩

@@ -115,7 +115,8 @@ the heights `1/3` and `2/3` into the part above height `1/3`. -/
 private theorem isAcyclicMap_inclusion_upperHeights (hg : g.IsAcyclicMap) (f : C(C, A)) :
     (ContinuousMap.inclusion (inter_subset_right : segmentHeight f g ⁻¹' lowerHeights ∩
       segmentHeight f g ⁻¹' upperHeights ⊆ _)).IsAcyclicMap :=
-  (isWeakHomotopyEquivalence_segmentMid_codRestrict rfl segmentMid_mem).isAcyclicMap.precomp_iff.1
+  (isWeakHomotopyEquivalence_segmentMid_codRestrict rfl
+    segmentMid_mem_lowerHeights_inter_upperHeights).isAcyclicMap.precomp_iff.1
     ((homotopic_inclusion_comp_segmentMid_right f g).isAcyclicMap_iff.2
       ((isWeakHomotopyEquivalence_segmentInr_codRestrict rfl
         segmentInr_mem_upperHeights).isAcyclicMap.comp hg))
@@ -144,26 +145,24 @@ its inclusion into the upper part, at the points of the slice at height `1/2`. -
 private theorem ker_map_inclusion_upperHeights_le_ker_map_inclusion_lowerHeights {c : C}
     (h : (FundamentalGroup.map g c).ker ≤ (FundamentalGroup.map f c).ker) :
     (FundamentalGroup.map (.inclusion inter_subset_right)
-        ((segmentMid f g).codRestrict _ segmentMid_mem c)).ker ≤
+        ((segmentMid f g).codRestrict _ segmentMid_mem_lowerHeights_inter_upperHeights c)).ker ≤
       (FundamentalGroup.map (.inclusion inter_subset_left)
-        ((segmentMid f g).codRestrict _ segmentMid_mem c)).ker := by
+        ((segmentMid f g).codRestrict _ segmentMid_mem_lowerHeights_inter_upperHeights c)).ker := by
   have hA := isWeakHomotopyEquivalence_segmentInl_codRestrict (f := f) (g := g) rfl
     segmentInl_mem_lowerHeights
   have hB := isWeakHomotopyEquivalence_segmentInr_codRestrict (f := f) (g := g) rfl
     segmentInr_mem_upperHeights
   have hC := isWeakHomotopyEquivalence_segmentMid_codRestrict (f := f) (g := g)
     (U := segmentHeight f g ⁻¹' lowerHeights ∩ segmentHeight f g ⁻¹' upperHeights) rfl
-    segmentMid_mem
+    segmentMid_mem_lowerHeights_inter_upperHeights
   -- The three parts deform to `A`, `B` and `C`, and the inclusions correspond to `f` and `g`.
   refine (Subgroup.comap_le_comap_of_surjective
     (hC.fundamentalGroup_map_bijective c).surjective).1 ?_
-  rwa [MonoidHom.comap_ker, MonoidHom.comap_ker, ← FundamentalGroup.map_comp,
-    ← FundamentalGroup.map_comp,
-    (homotopic_inclusion_comp_segmentMid_right f g).ker_fundamentalGroupMap,
+  simp only [MonoidHom.comap_ker, ← FundamentalGroup.map_comp]
+  rwa [(homotopic_inclusion_comp_segmentMid_right f g).ker_fundamentalGroupMap,
     (homotopic_inclusion_comp_segmentMid_left f g).ker_fundamentalGroupMap,
-    FundamentalGroup.map_comp, FundamentalGroup.map_comp,
-    MonoidHom.ker_comp_of_injective _ _ (hB.fundamentalGroup_map_bijective _).injective,
-    MonoidHom.ker_comp_of_injective _ _ (hA.fundamentalGroup_map_bijective _).injective]
+    FundamentalGroup.ker_map_comp_of_injective (hB.fundamentalGroup_map_bijective _).injective,
+    FundamentalGroup.ker_map_comp_of_injective (hA.fundamentalGroup_map_bijective _).injective]
 
 /-- **Homotopy pushouts of acyclic maps and weak homotopy equivalences.** Let `A ← C → B` be a span
 of path-connected spaces whose map `g : C → B` is acyclic. Then the inclusion of `A` into the double
@@ -175,33 +174,31 @@ theorem IsAcyclicMap.isWeakHomotopyEquivalence_segmentInl_iff [PathConnectedSpac
       (FundamentalGroup.map g c).ker ≤ (FundamentalGroup.map f c).ker := by
   constructor
   · intro h
-    have e : (FundamentalGroup.map f c).ker =
-        (FundamentalGroup.map ((GraphOfSpaces.segmentInl f g).comp f) c).ker := by
-      rw [FundamentalGroup.map_comp, MonoidHom.ker_comp_of_injective _ _
-        (h.fundamentalGroup_map_bijective (f c)).injective]
-    rw [e, (homotopic_segmentInl_comp_segmentInr_comp f g).ker_fundamentalGroupMap,
-      FundamentalGroup.map_comp, ← MonoidHom.comap_ker]
-    exact MonoidHom.ker_le_comap _ _
+    rw [← FundamentalGroup.ker_map_comp_of_injective
+        (h.fundamentalGroup_map_bijective (f c)).injective,
+      (homotopic_segmentInl_comp_segmentInr_comp f g).ker_fundamentalGroupMap]
+    exact FundamentalGroup.ker_map_le_ker_map_comp _ g c
   · intro h
     have hA := isWeakHomotopyEquivalence_segmentInl_codRestrict (f := f) (g := g) rfl
       segmentInl_mem_lowerHeights
     have hB := isWeakHomotopyEquivalence_segmentInr_codRestrict (f := f) (g := g) rfl
       segmentInr_mem_upperHeights
     have hC := isWeakHomotopyEquivalence_segmentMid_codRestrict (f := f) (g := g) rfl
-      segmentMid_mem
-    have := hg.pathConnectedSpace_iff.1 ‹_›
-    have := hA.isAcyclicMap.pathConnectedSpace_iff.1 ‹_›
-    have pB := hB.isAcyclicMap.pathConnectedSpace_iff.1 ‹_›
-    have pC := hC.isAcyclicMap.pathConnectedSpace_iff.1 ‹_›
+      segmentMid_mem_lowerHeights_inter_upperHeights
+    have pA := hA.isAcyclicMap.pathConnectedSpace_iff.1 ‹PathConnectedSpace A›
+    have pB := hB.isAcyclicMap.pathConnectedSpace_iff.1
+      (hg.pathConnectedSpace_iff.1 ‹PathConnectedSpace C›)
+    have pC := hC.isAcyclicMap.pathConnectedSpace_iff.1 ‹PathConnectedSpace C›
     have hi := isAcyclicMap_inclusion_upperHeights hg f
     have hj := isAcyclicMap_subtypeVal_lowerHeights hg f
     have hker := ker_map_inclusion_upperHeights_le_ker_map_inclusion_lowerHeights g f h
-    generalize (segmentMid f g).codRestrict _ segmentMid_mem c = z at hker
+    generalize (segmentMid f g).codRestrict _
+      segmentMid_mem_lowerHeights_inter_upperHeights c = z at hker
     have hinj := vanKampen_map_left_injective
       (by rw [(isOpen_lowerHeights.preimage (by fun_prop)).interior_eq,
         (isOpen_upperHeights.preimage (by fun_prop)).interior_eq,
         segmentHeight_preimage_lowerHeights_union_upperHeights])
-      (isPathConnected_iff_pathConnectedSpace.2 this) (isPathConnected_iff_pathConnectedSpace.2 pB)
+      (isPathConnected_iff_pathConnectedSpace.2 pA) (isPathConnected_iff_pathConnectedSpace.2 pB)
       (isPathConnected_iff_pathConnectedSpace.2 pC) z.property.1 z.property.2
       (hi.surjective_fundamentalGroupMap z) hker
     rw [← subtypeVal_comp_codRestrict (GraphOfSpaces.segmentInl f g) _ segmentInl_mem_lowerHeights]

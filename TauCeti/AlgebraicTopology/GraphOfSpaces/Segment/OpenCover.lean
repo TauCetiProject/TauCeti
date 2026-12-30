@@ -160,8 +160,10 @@ noncomputable def lowerHeights : Set I := Subtype.val ⁻¹' Iio (2 / 3)
 an open neighbourhood of the second vertex space. -/
 noncomputable def upperHeights : Set I := Subtype.val ⁻¹' Ioi (1 / 3)
 
+@[simp]
 theorem mem_lowerHeights {t : I} : t ∈ lowerHeights ↔ (t : ℝ) < 2 / 3 := Iff.rfl
 
+@[simp]
 theorem mem_upperHeights {t : I} : t ∈ upperHeights ↔ 1 / 3 < (t : ℝ) := Iff.rfl
 
 theorem isOpen_lowerHeights : IsOpen lowerHeights := isOpen_Iio.preimage continuous_subtypeVal
@@ -174,14 +176,12 @@ theorem lowerHeights_union_upperHeights : lowerHeights ∪ upperHeights = univ :
     (by norm_num : (1 / 3 : ℝ) < 2 / 3).trans_le h
 
 /-- The midpoint of `[0, 1]` lies both below `2/3` and above `1/3`. -/
-theorem half_mem_heights : half ∈ lowerHeights ∩ upperHeights := by
+theorem half_mem_lowerHeights_inter_upperHeights : half ∈ lowerHeights ∩ upperHeights := by
   constructor <;> simp only [mem_lowerHeights, mem_upperHeights, coe_half] <;> norm_num
 
-theorem zero_mem_lowerHeights : (0 : I) ∈ lowerHeights := by simp [mem_lowerHeights]
+theorem zero_mem_lowerHeights : (0 : I) ∈ lowerHeights := by simp
 
-theorem one_mem_upperHeights : (1 : I) ∈ upperHeights := by
-  rw [mem_upperHeights, Icc.coe_one]
-  norm_num
+theorem one_mem_upperHeights : (1 : I) ∈ upperHeights := by norm_num
 
 theorem ordConnected_lowerHeights : lowerHeights.OrdConnected :=
   ordConnected_Iio.preimage_mono (Subtype.val_monotone _)
@@ -195,7 +195,8 @@ theorem segmentHeight_preimage_lowerHeights_union_upperHeights :
     segmentHeight f g ⁻¹' lowerHeights ∪ segmentHeight f g ⁻¹' upperHeights = univ := by
   rw [← preimage_union, lowerHeights_union_upperHeights, preimage_univ]
 
-/-- The part of the double mapping cylinder below height `2/3` deforms to the first vertex space. -/
+/-- The inclusion of the first vertex space into the part of the double mapping cylinder below
+height `2/3` is a weak homotopy equivalence. -/
 theorem isWeakHomotopyEquivalence_segmentInl_codRestrict
     {U : Set (segment f g).TotalSpace} (hU : U = segmentHeight f g ⁻¹' lowerHeights)
     (h : ∀ a, segmentInl f g a ∈ U) :
@@ -207,8 +208,8 @@ theorem isWeakHomotopyEquivalence_segmentInl_codRestrict
     (isClosedEmbedding_segmentInl f g).isEmbedding ordConnected_lowerHeights (range_segmentInl f g)
     (fun t ht ↦ projIcc_of_le_left zero_le_one (by linarith [mem_Iio.1 ht])) hU h
 
-/-- The part of the double mapping cylinder above height `1/3` deforms to the second vertex
-space. -/
+/-- The inclusion of the second vertex space into the part of the double mapping cylinder above
+height `1/3` is a weak homotopy equivalence. -/
 theorem isWeakHomotopyEquivalence_segmentInr_codRestrict
     {U : Set (segment f g).TotalSpace} (hU : U = segmentHeight f g ⁻¹' upperHeights)
     (h : ∀ b, segmentInr f g b ∈ U) :
@@ -228,8 +229,8 @@ noncomputable def segmentMid : C(C, (segment f g).TotalSpace) :=
 theorem segmentMid_apply (c : C) :
     segmentMid f g c = (segment f g).cylinder false (c, half) := (rfl)
 
-/-- The part of the double mapping cylinder between the heights `1/3` and `2/3` deforms to the slice
-at height `1/2`, which is a copy of the source of the span. -/
+/-- The inclusion of the slice at height `1/2`, a copy of the source of the span, into the part of
+the double mapping cylinder between the heights `1/3` and `2/3` is a weak homotopy equivalence. -/
 theorem isWeakHomotopyEquivalence_segmentMid_codRestrict
     {U : Set (segment f g).TotalSpace}
     (hU : U = segmentHeight f g ⁻¹' (lowerHeights ∩ upperHeights))
@@ -256,19 +257,20 @@ theorem segmentHeight_segmentMid (c : C) : segmentHeight f g (segmentMid f g c) 
   segmentHeight_cylinder_false f g _
 
 /-- The slice at height `1/2` lies in both parts of the cover. -/
-theorem segmentMid_mem (c : C) : segmentMid f g c ∈
+theorem segmentMid_mem_lowerHeights_inter_upperHeights (c : C) : segmentMid f g c ∈
     segmentHeight f g ⁻¹' lowerHeights ∩ segmentHeight f g ⁻¹' upperHeights := by
-  simpa only [mem_inter_iff, mem_preimage, segmentHeight_segmentMid] using half_mem_heights
+  simpa only [mem_inter_iff, mem_preimage, segmentHeight_segmentMid] using
+    half_mem_lowerHeights_inter_upperHeights
 
 /-- The first vertex space lies in the lower part of the cover. -/
 theorem segmentInl_mem_lowerHeights (a : A) :
     segmentInl f g a ∈ segmentHeight f g ⁻¹' lowerHeights := by
-  simp [zero_mem_lowerHeights]
+  simp
 
 /-- The second vertex space lies in the upper part of the cover. -/
 theorem segmentInr_mem_upperHeights (b : B) :
     segmentInr f g b ∈ segmentHeight f g ⁻¹' upperHeights := by
-  simp [one_mem_upperHeights]
+  norm_num
 
 variable (f g) in
 /-- The path from the first vertex space to the slice at height `1/2`. -/
@@ -290,6 +292,13 @@ theorem segmentHeight_segmentInlHomotopy (x : I × C) :
     segmentHeight f g (segmentInlHomotopy f g x) = Icc.convexComb 0 half x.1 := by
   simp
 
+/-- The homotopy from the first vertex space stays in the lower part of the cover. -/
+theorem segmentInlHomotopy_mem_lowerHeights (x : I × C) :
+    segmentInlHomotopy f g x ∈ segmentHeight f g ⁻¹' lowerHeights := by
+  rw [mem_preimage, segmentHeight_segmentInlHomotopy]
+  exact ordConnected_lowerHeights.convexComb_mem zero_mem_lowerHeights
+    half_mem_lowerHeights_inter_upperHeights.1 x.1
+
 variable (f g) in
 /-- The path from the second vertex space to the slice at height `1/2`. -/
 noncomputable def segmentInrHomotopy :
@@ -310,24 +319,22 @@ theorem segmentHeight_segmentInrHomotopy (x : I × C) :
     segmentHeight f g (segmentInrHomotopy f g x) = Icc.convexComb 1 half x.1 := by
   simp
 
-variable (f g) in
-/-- The square formed by the span and the two inclusions into its double mapping cylinder commutes
-up to homotopy. -/
-theorem homotopic_segmentInl_comp_segmentInr_comp :
-    ((segmentInl f g).comp f).Homotopic ((segmentInr f g).comp g) :=
-  ⟨(segmentInlHomotopy f g).trans (segmentInrHomotopy f g).symm⟩
+/-- The homotopy from the second vertex space stays in the upper part of the cover. -/
+theorem segmentInrHomotopy_mem_upperHeights (x : I × C) :
+    segmentInrHomotopy f g x ∈ segmentHeight f g ⁻¹' upperHeights := by
+  rw [mem_preimage, segmentHeight_segmentInrHomotopy]
+  exact ordConnected_upperHeights.convexComb_mem one_mem_upperHeights
+    half_mem_lowerHeights_inter_upperHeights.2 x.1
 
 variable (f g) in
 /-- The inclusion of the slice at height `1/2` into the lower part of the double mapping cylinder is
 homotopic to `f`, followed by the inclusion of the first vertex space. -/
 theorem homotopic_inclusion_comp_segmentMid_left :
     ((ContinuousMap.inclusion inter_subset_left).comp
-      ((segmentMid f g).codRestrict _ segmentMid_mem)).Homotopic
+      ((segmentMid f g).codRestrict _ segmentMid_mem_lowerHeights_inter_upperHeights)).Homotopic
       (((segmentInl f g).codRestrict _ segmentInl_mem_lowerHeights).comp f) :=
   .symm ⟨{
-    toFun x := ⟨segmentInlHomotopy f g x, by
-      rw [mem_preimage, segmentHeight_segmentInlHomotopy]
-      exact ordConnected_lowerHeights.convexComb_mem zero_mem_lowerHeights half_mem_heights.1 x.1⟩
+    toFun x := ⟨segmentInlHomotopy f g x, segmentInlHomotopy_mem_lowerHeights x⟩
     continuous_toFun := by fun_prop
     map_zero_left c := Subtype.ext (by simp)
     map_one_left c := Subtype.ext (by simp) }⟩
@@ -337,12 +344,10 @@ variable (f g) in
 homotopic to `g`, followed by the inclusion of the second vertex space. -/
 theorem homotopic_inclusion_comp_segmentMid_right :
     ((ContinuousMap.inclusion inter_subset_right).comp
-      ((segmentMid f g).codRestrict _ segmentMid_mem)).Homotopic
+      ((segmentMid f g).codRestrict _ segmentMid_mem_lowerHeights_inter_upperHeights)).Homotopic
       (((segmentInr f g).codRestrict _ segmentInr_mem_upperHeights).comp g) :=
   .symm ⟨{
-    toFun x := ⟨segmentInrHomotopy f g x, by
-      rw [mem_preimage, segmentHeight_segmentInrHomotopy]
-      exact ordConnected_upperHeights.convexComb_mem one_mem_upperHeights half_mem_heights.2 x.1⟩
+    toFun x := ⟨segmentInrHomotopy f g x, segmentInrHomotopy_mem_upperHeights x⟩
     continuous_toFun := by fun_prop
     map_zero_left c := Subtype.ext (by simp)
     map_one_left c := Subtype.ext (by simp) }⟩

@@ -89,35 +89,29 @@ private theorem isHomotopyCartesian_totalMap_segmentHom (hA : IsHomotopyCartesia
     isOpen_upperHeights.preimage (by fun_prop)
   have hUV := segmentHeight_preimage_lowerHeights_union_upperHeights f' g'
   have wA := isWeakHomotopyEquivalence_segmentInl_codRestrict (f := f) (g := g) (hpre _)
-    (by simp [zero_mem_lowerHeights])
+    (by simp)
   have wA' := isWeakHomotopyEquivalence_segmentInl_codRestrict (f := f') (g := g') rfl
-    (by simp [zero_mem_lowerHeights])
+    (by simp)
   have wB := isWeakHomotopyEquivalence_segmentInr_codRestrict (f := f) (g := g) (hpre _)
-    (by simp [one_mem_upperHeights])
+    (by norm_num)
   have wB' := isWeakHomotopyEquivalence_segmentInr_codRestrict (f := f') (g := g') rfl
-    (by simp [one_mem_upperHeights])
+    (by norm_num)
   have wC := isWeakHomotopyEquivalence_segmentMid_codRestrict (f := f) (g := g)
     (U := (segmentHom hf hg).totalMap ⁻¹'
       (segmentHeight f' g' ⁻¹' lowerHeights ∩ segmentHeight f' g' ⁻¹' upperHeights))
     (hpre (lowerHeights ∩ upperHeights))
-    (by simp [segmentMid_apply, half_mem_heights.1, half_mem_heights.2])
+    (by norm_num [segmentMid_apply])
   have wC' := isWeakHomotopyEquivalence_segmentMid_codRestrict (f := f') (g := g')
     (U := segmentHeight f' g' ⁻¹' lowerHeights ∩ segmentHeight f' g' ⁻¹' upperHeights) rfl
-    (by simp [segmentMid_apply, half_mem_heights.1, half_mem_heights.2])
+    (by norm_num [segmentMid_apply])
   have h₁ := (isHomotopyCartesian_restrictPreimage_comp_inclusion_iff_of_homotopy hf
     (totalMap_segmentHom_comp_segmentInl hf hg) inter_subset_left wA wA' wC wC'
     (segmentInlHomotopy f g) (segmentInlHomotopy f' g')
-    (fun x ↦ by simp) fun x ↦ by
-      rw [mem_preimage, segmentHeight_segmentInlHomotopy]
-      exact ordConnected_lowerHeights.convexComb_mem zero_mem_lowerHeights half_mem_heights.1
-        x.1).2 hA
+    (fun x ↦ by simp) segmentInlHomotopy_mem_lowerHeights).2 hA
   have h₂ := (isHomotopyCartesian_restrictPreimage_comp_inclusion_iff_of_homotopy hg
     (totalMap_segmentHom_comp_segmentInr hf hg) inter_subset_right wB wB' wC wC'
     (segmentInrHomotopy f g) (segmentInrHomotopy f' g')
-    (fun x ↦ by simp) fun x ↦ by
-      rw [mem_preimage, segmentHeight_segmentInrHomotopy]
-      exact ordConnected_upperHeights.convexComb_mem one_mem_upperHeights half_mem_heights.2
-        x.1).2 hB
+    (fun x ↦ by simp) segmentInrHomotopy_mem_upperHeights).2 hB
   exact ⟨(isHomotopyCartesian_restrictPreimage_comp_inclusion_iff_of_eq_univ _ _ hUV wA wA').1
       (isHomotopyCartesian_restrictPreimage_comp_inclusion_union_left hU hV h₁ h₂),
     (isHomotopyCartesian_restrictPreimage_comp_inclusion_iff_of_eq_univ _ _ hUV wB wB').1

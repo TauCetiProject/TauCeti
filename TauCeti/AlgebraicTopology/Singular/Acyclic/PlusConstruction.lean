@@ -180,7 +180,7 @@ theorem IsWeakHomotopyEquivalence.isPlusConstruction_comp_iff
     (hg : g.IsWeakHomotopyEquivalence) :
     (g.comp f).IsPlusConstruction x P ↔ f.IsPlusConstruction x P := by
   rw [isPlusConstruction_iff, isPlusConstruction_iff, hg.isAcyclicMap_comp_iff,
-    FundamentalGroup.map_comp, MonoidHom.ker_comp_of_injective _ _
+    FundamentalGroup.ker_map_comp_of_injective
       (hg.fundamentalGroup_map_bijective (f x)).injective]
 
 /-! ### The trivial subgroup and the whole fundamental group -/
@@ -372,7 +372,7 @@ theorem map_homotopic_map (h : f.IsPlusConstruction x P) {φ' : C(X, X')}
 /-- **The identity induces the identity up to homotopy.** -/
 theorem map_id_homotopic (h : f.IsPlusConstruction x P) :
     (h.map (φ := .id X) h (by rw [FundamentalGroup.map_id]; exact le_rfl)).Homotopic (.id Y) :=
-  h.lift_self_homotopic
+  (h.homotopic_map (φ := .id X) h _ (by rw [id_comp, comp_id])).symm
 
 /-- **Composites induce composites up to homotopy.** -/
 theorem map_comp_map_homotopic [CWType X'] [CWType Y'] [PathConnectedSpace X']
