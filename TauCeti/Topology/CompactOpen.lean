@@ -64,6 +64,10 @@ on `X`, `Y` or `Z` is needed (`ContinuousMap.continuous_comp_curry`).
 
 Exchanging the two variables of a map `X → C(Y, Z)` gives a map `Y → C(X, Z)`, continuous when `Y`
 is locally compact (`ContinuousMap.flip`).
+
+On maps with values in a compact set `Q`, the compact-open topology is induced by postcomposition
+with any continuous map into a Hausdorff space that is injective on `Q`
+(`ContinuousMap.isInducing_postcomp_of_injOn`).
 -/
 
 public section
@@ -249,5 +253,23 @@ theorem isOpen_setOfPred_forall_prodMk_mem [LocallyCompactPair X Y] {K : Set X} 
   isOpen_iff_eventually.2 fun f hf ↦ hK.eventually_forall_of_forall_eventually fun x hx ↦
     ((by fun_prop : Continuous fun q : C(X, Y) × X ↦ (q.2, q.1 q.2)).tendsto (f, x)).eventually
       (hW.mem_nhds (hf x hx))
+
+/-- On maps with values in a compact set `Q`, the compact-open topology can be tested after a
+continuous map `e` into a Hausdorff space that is injective on `Q`. -/
+theorem isInducing_postcomp_of_injOn {M F : Type*} [TopologicalSpace M] [TopologicalSpace F]
+    [T2Space F] {Q : Set M} (hQ : IsCompact Q) {e : C(M, F)} (he_inj : Set.InjOn e Q)
+    {S : Set C(X, M)} (hS : ∀ u ∈ S, ∀ x, u x ∈ Q) :
+    Topology.IsInducing fun u : S ↦ e.comp u.val := by
+  have := isCompact_iff_compactSpace.1 hQ
+  let i : C(Q, M) := ⟨Subtype.val, continuous_subtypeVal⟩
+  let c (u : S) : C(X, Q) := ⟨fun x ↦ ⟨u.val x, hS u u.property x⟩, by fun_prop⟩
+  -- Both the inclusion of `Q` and the restriction of `e` to `Q` are embeddings.
+  have hc : Topology.IsInducing c := by
+    have h := isInducing_postcomp (X := X) i Topology.IsInducing.subtypeVal
+    exact .of_comp (h.continuous_iff.2 continuous_subtypeVal) h.continuous
+      Topology.IsInducing.subtypeVal
+  have he : Topology.IsInducing (e.comp i) :=
+    ((e.comp i).continuous.isClosedEmbedding (Set.injOn_iff_injective.1 he_inj)).isInducing
+  exact (isInducing_postcomp (X := X) (e.comp i) he).comp hc
 
 end ContinuousMap

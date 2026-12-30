@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Topology.Algebra.PointTopology.Basic
+import TauCeti.Topology.Algebra.Group.Separation
+import TauCeti.Topology.Algebra.PointTopology.Group
 
 /-!
 # Separation, countability and local compactness of the point topology
@@ -30,6 +32,9 @@ is Hausdorff, totally disconnected, locally compact and second countable
 group `G = Spec H` over `E` a Hausdorff and totally disconnected topological group, locally compact
 and second countable when `H` is of finite type.
 
+The group of `k`-points of an affine group scheme over `k` is an R₀ space for every topology on `k`,
+since translations and inversion are continuous.
+
 ## Main declarations
 
 * `TauCeti.PointTopology.instT2Space`, `TauCeti.PointTopology.instT2SpaceWithConv`.
@@ -39,6 +44,7 @@ and second countable when `H` is of finite type.
   `TauCeti.PointTopology.instSecondCountableTopologyWithConv`.
 * `TauCeti.PointTopology.instLocallyCompactSpaceWithConv`, with
   `TauCeti.PointTopology.locallyCompactSpace_of_finiteType` made an instance.
+* `TauCeti.PointTopology.instR0SpaceWithConv`: the group of `k`-points is an R₀ space.
 * `TauCeti.PointTopology.isClosed_setOf_commute_mapValue`: the centralizer of a point in the group
   of `k`-points of an affine group scheme is closed.
 * `CommHopfAlgCat.Hom.isClosed_stabilizer`: the centralizer of a homomorphism of affine group
@@ -168,6 +174,12 @@ theorem isClosed_setOf_commute_mapValue (u : WithConv (H →ₐ[k] L)) :
   exact isClosed_iInter fun h ↦ isClosed_iInter fun φ ↦ isClosed_eq (hleft h φ) (hright h φ)
 
 end Centralizer
+
+/-- The `k`-points of an affine group scheme over `k` form an R₀ space, for every topology on `k`.
+Neither the addition nor the multiplication of `k` has to be continuous. -/
+instance instR0SpaceWithConv {k H : Type*} [CommSemiring k] [Semiring H] [HopfAlgebra k H]
+    [TopologicalSpace k] : R0Space (WithConv (H →ₐ[k] k)) :=
+  SeparatelyContinuousMul.r0Space
 
 end TauCeti.PointTopology
 

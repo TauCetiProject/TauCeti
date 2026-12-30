@@ -177,6 +177,19 @@ theorem isUnit_iff_normForm_isUnit (x : ℍ[R,c₁,c₂,c₃]) :
     · rw [mul_assoc, coe_commutes, ← mul_assoc, star_mul_self, ← hn, ← coe_mul, Units.mul_inv,
         coe_one]
 
+/-- Quaternion inversion is conjugation scaled by the inverse reduced norm.
+With `Ring.inverse` the formula also holds at nonunits, where both sides vanish. -/
+theorem ringInverse_eq_smul_star (x : ℍ[R,c₁,c₂,c₃]) :
+    Ring.inverse x = Ring.inverse (normForm c₁ c₂ c₃ x) • star x := by
+  by_cases hx : IsUnit x
+  · have hn := (isUnit_iff_normForm_isUnit c₁ c₂ c₃ x).mp hx
+    obtain ⟨u, rfl⟩ := hx
+    rw [Ring.inverse_unit]
+    apply Units.inv_eq_of_mul_eq_one_right
+    rw [Algebra.mul_smul_comm, self_mul_star, smul_coe, Ring.inverse_mul_cancel _ hn, coe_one]
+  · have hn := mt (isUnit_iff_normForm_isUnit c₁ c₂ c₃ x).mpr hx
+    rw [Ring.inverse_non_unit _ hx, Ring.inverse_non_unit _ hn, zero_smul]
+
 /-- A unit of `R` is the norm of a unit of the quaternion algebra exactly when it is a value of the
 norm form. -/
 theorem _root_.TauCeti.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff {u : Rˣ} :

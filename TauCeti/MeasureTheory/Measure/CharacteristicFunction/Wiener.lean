@@ -29,6 +29,14 @@ averages of `|charFun σ t|²` tend to `0` (`TauCeti.tendsto_average_norm_charFu
 This is the criterion through which weak mixing of a measure-preserving flow is read off the
 spectral measures of its Koopman group.
 
+Comparing `|charFun σ|` with other moduli bounds the atoms. For finite `σ`, a pointwise bound
+`|charFun σ t|² ≤ a + b |charFun ρ t|²` with `0 ≤ b` averages to
+`∑' ξ, σ({ξ})² ≤ a + b ∑' ξ, ρ({ξ})²`
+(`MeasureTheory.Measure.tsum_measureReal_singleton_sq_le_of_norm_charFun_sq_le`). In particular
+a lower bound `0 ≤ c ≤ |charFun σ t|` for every `t` gives `c² ≤ ∑' ξ, σ({ξ})²`
+(`MeasureTheory.Measure.sq_le_tsum_measureReal_singleton_sq_of_le_norm_charFun`). These decide
+whether an infinitely divisible law has atoms.
+
 Three ingredients are of independent use.
 
 * The twisted averages of a characteristic function recover its atoms
@@ -232,5 +240,56 @@ theorem tendsto_average_norm_charFun_sq_zero_iff (σ : Measure ℝ) [IsFiniteMea
   rw [← Measure.tsum_measureReal_singleton_sq_eq_zero_iff]
   exact ⟨tendsto_nhds_unique (tendsto_average_norm_charFun_sq σ),
     fun h ↦ h ▸ tendsto_average_norm_charFun_sq σ⟩
+
+/-- **Comparing atoms through characteristic functions.** Let `μ` be a finite measure and `ρ` a
+measure on `ℝ` with `‖charFun μ t‖² ≤ a + b * ‖charFun ρ t‖²` for every `t`, where `0 ≤ b`. Then
+the squared atoms satisfy `∑' x, μ({x})² ≤ a + b * ∑' x, ρ({x})²`. -/
+theorem _root_.MeasureTheory.Measure.tsum_measureReal_singleton_sq_le_of_norm_charFun_sq_le
+    (μ ρ : Measure ℝ) [IsFiniteMeasure μ] {a b : ℝ} (hb : 0 ≤ b)
+    (h : ∀ t, ‖charFun μ t‖ ^ 2 ≤ a + b * ‖charFun ρ t‖ ^ 2) :
+    ∑' x : ℝ, μ.real {x} ^ 2 ≤ a + b * ∑' x : ℝ, ρ.real {x} ^ 2 := by
+  -- The averages of `‖charFun ρ‖²` tend to some `L ≤ ∑' x, ρ({x})²`: to the sum itself by
+  -- Wiener's lemma when `ρ` is finite, and to `0` otherwise, since then `charFun ρ = 0`.
+  obtain ⟨L, hL, hρlim⟩ : ∃ L ≤ ∑' x : ℝ, ρ.real {x} ^ 2,
+      Tendsto (fun T : ℝ ↦ T⁻¹ * ∫ t in (0 : ℝ)..T, ‖charFun ρ t‖ ^ 2) atTop (𝓝 L) := by
+    by_cases hρ : IsFiniteMeasure ρ
+    · exact ⟨_, le_rfl, tendsto_average_norm_charFun_sq ρ⟩
+    · exact ⟨0, tsum_nonneg fun x ↦ sq_nonneg _, by simp [charFun_of_not_isFiniteMeasure hρ]⟩
+  refine (le_of_tendsto_of_tendsto (tendsto_average_norm_charFun_sq μ)
+    ((hρlim.const_mul b).const_add a) ?_).trans (by gcongr)
+  filter_upwards [eventually_gt_atTop 0] with T hT
+  have hρint : IntervalIntegrable (fun t ↦ ‖charFun ρ t‖ ^ 2) volume 0 T :=
+    (by fun_prop : Continuous fun t ↦ ‖charFun ρ t‖ ^ 2).intervalIntegrable 0 T
+  have hint : ∫ t in (0 : ℝ)..T, ‖charFun μ t‖ ^ 2 ≤
+      ∫ t in (0 : ℝ)..T, (a + b * ‖charFun ρ t‖ ^ 2) :=
+    intervalIntegral.integral_mono_on hT.le
+      ((by fun_prop : Continuous fun t ↦ ‖charFun μ t‖ ^ 2).intervalIntegrable 0 T)
+      (intervalIntegrable_const.add (hρint.const_mul _)) fun t _ ↦ h t
+  rw [intervalIntegral.integral_add intervalIntegrable_const (hρint.const_mul _),
+    intervalIntegral.integral_const, intervalIntegral.integral_const_mul, smul_eq_mul,
+    sub_zero] at hint
+  calc T⁻¹ * ∫ t in (0 : ℝ)..T, ‖charFun μ t‖ ^ 2
+      ≤ T⁻¹ * (T * a + b * ∫ t in (0 : ℝ)..T, ‖charFun ρ t‖ ^ 2) := by gcongr
+    _ = a + b * (T⁻¹ * ∫ t in (0 : ℝ)..T, ‖charFun ρ t‖ ^ 2) := by field_simp
+
+/-- **A lower bound on the characteristic function forces atoms.** If `c ≤ ‖charFun μ t‖` for every
+`t`, with `0 ≤ c`, then the squared atoms of the measure `μ` on `ℝ` sum to at least `c²`. -/
+theorem _root_.MeasureTheory.Measure.sq_le_tsum_measureReal_singleton_sq_of_le_norm_charFun
+    (μ : Measure ℝ) {c : ℝ} (hc : 0 ≤ c) (h : ∀ t, c ≤ ‖charFun μ t‖) :
+    c ^ 2 ≤ ∑' x : ℝ, μ.real {x} ^ 2 := by
+  rcases hc.eq_or_lt with rfl | hc
+  · simpa using tsum_nonneg fun x : ℝ ↦ sq_nonneg (μ.real {x})
+  -- Compare the Dirac mass at `0`, whose characteristic function has modulus `1`, with `μ`:
+  -- `1 ≤ c⁻² * ‖charFun μ t‖²` for every `t`.
+  have hδ : ∑' x : ℝ, (Measure.dirac (0 : ℝ)).real {x} ^ 2 = 1 := by
+    rw [tsum_eq_single 0 fun x hx ↦ by simp [Ne.symm hx]]
+    simp
+  have hδt (t : ℝ) : ‖charFun (Measure.dirac (0 : ℝ)) t‖ = 1 := by simp [charFun_dirac]
+  have hcmp := (Measure.dirac 0).tsum_measureReal_singleton_sq_le_of_norm_charFun_sq_le μ (a := 0)
+    (inv_nonneg.2 (sq_nonneg c)) fun t ↦ by
+      rw [hδt, zero_add, inv_mul_eq_div, le_div_iff₀ (by positivity), one_pow, one_mul]
+      exact pow_le_pow_left₀ hc.le (h t) 2
+  rw [hδ, zero_add, inv_mul_eq_div, le_div_iff₀ (by positivity), one_mul] at hcmp
+  exact hcmp
 
 end TauCeti

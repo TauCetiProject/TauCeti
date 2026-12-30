@@ -54,21 +54,12 @@ theorem hasSum_symmetricKernelLimit :
   have hterm (n : ℕ) :
       (-1 : ℝ) ^ n * q ^ n.choose 2 * (-q) ^ n / qPochhammer q q n =
         (∏ i ∈ range n, ((2 : ℝ) ^ (i + 1) - 1))⁻¹ := by
-    have hq₀ : q ≠ 0 := by norm_num [q]
-    have hsum : ∑ i ∈ range n, (i + 1) = n.choose 2 + n := by
-      have hchoose : (n + 1).choose 2 = n.choose 2 + n := by
-        rw [Nat.choose_succ_succ, Nat.choose_one_right, add_comm]
-      rw [← hchoose, Nat.choose_two_right, ← sum_range_id (n + 1), sum_range_succ', add_zero]
-    have hden : qPochhammer q q n =
-        (∏ i ∈ range n, ((2 : ℝ) ^ (i + 1) - 1)) * q ^ (n.choose 2 + n) := by
-      rw [qPochhammer_self, ← hsum, ← prod_pow_eq_pow_sum, ← prod_mul_distrib]
-      refine prod_congr rfl fun i _ ↦ ?_
-      have hpow : (2 : ℝ) ^ (i + 1) ≠ 0 := by positivity
-      simp only [q, inv_pow, sub_mul, one_mul, mul_inv_cancel₀ hpow]
     have hsign : (-1 : ℝ) ^ n * q ^ n.choose 2 * (-q) ^ n = q ^ (n.choose 2 + n) := by
       rw [mul_comm ((-1 : ℝ) ^ n), mul_assoc, ← mul_pow]
       simp only [neg_mul, one_mul, neg_neg, pow_add]
-    rw [hsign, hden, div_mul_cancel_right₀ (pow_ne_zero _ hq₀)]
+    rw [hsign, div_eq_mul_inv]
+    simp only [q]
+    rw [prod_pow_succ_sub_one_eq two_ne_zero, mul_inv, ← inv_pow]
   have hprod : (∏' j : ℕ, (1 - (-q) * q ^ j)) = ∏' j : ℕ, (1 + q ^ (j + 1)) :=
     tprod_congr fun j ↦ by rw [neg_mul, sub_neg_eq_add, pow_succ']
   have hseries := (hasSum_tprod_one_sub_mul_pow hq (-q)).congr_fun fun n ↦ (hterm n).symm
