@@ -57,6 +57,20 @@ namespace TauCeti.EmbeddedPseudoholomorphicCurve
 -- and that of a preadditive category; the tube and the intersection form use the first.
 attribute [local instance 1100] ModuleCat.instLinear
 
+/-- The tangent planes of an embedded pseudoholomorphic curve are invariant under `J`, so its
+normal bundle inherits a complex structure
+(`TauCeti.SmoothEmbedding.normalComplexStructure`). -/
+theorem mapsTo_tangentRange_toSmoothEmbedding {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+    {X : Type} [TopologicalSpace X] [T2Space X] [ChartedSpace H X] [IsManifold I ∞ X]
+    {J : SmoothAlmostComplexStructure I X} (C : EmbeddedPseudoholomorphicCurve J)
+    (hn : (∞ : ℕ∞ω) ≠ 0) (x : C.carrier) :
+    MapsTo (J (C.toSmoothEmbedding x)) (C.toSmoothEmbedding.isImmersion.tangentRange x hn)
+      (C.toSmoothEmbedding.isImmersion.tangentRange x hn) :=
+  have : IsManifold 𝓘(ℝ, ℂ) ∞ C.carrier := IsManifold.restrictScalars ℝ C.isManifold
+  SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt hn
+    (C.isPseudoholomorphic_toSmoothEmbedding.isPseudoholomorphicAt x)
+
 variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {I : ModelWithCorners ℝ E E} {X : Type} [TopologicalSpace X] [T2Space X] [CompactSpace X]
   [ChartedSpace E X] [IsManifold I ∞ X] {J : SmoothAlmostComplexStructure I X}
@@ -95,16 +109,6 @@ local instance (C : EmbeddedPseudoholomorphicCurve J) : IsManifold 𝓘(ℝ, ℂ
 
 /-- The complex line `ℂ` is the model fibre of the normal bundle of a curve. -/
 local instance : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) := ⟨by simp⟩
-
-omit [CompactSpace X] in
-/-- The tangent planes of an embedded pseudoholomorphic curve are invariant under `J`, so its
-normal bundle inherits a complex structure
-(`TauCeti.SmoothEmbedding.normalComplexStructure`). -/
-theorem mapsTo_tangentRange_toSmoothEmbedding (hn : (∞ : ℕ∞ω) ≠ 0) (x : C.carrier) :
-    MapsTo (J (C.toSmoothEmbedding x)) (C.toSmoothEmbedding.isImmersion.tangentRange x hn)
-      (C.toSmoothEmbedding.isImmersion.tangentRange x hn) :=
-  SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt hn
-    (C.isPseudoholomorphic_toSmoothEmbedding.isPseudoholomorphicAt x)
 
 /-- The **normal Chern number** `⟨c₁(N_C, J_N), [Σ]⟩` of an embedded pseudoholomorphic curve
 `u : Σ → X` in an almost complex four-manifold: the first Chern number of its normal bundle

@@ -211,25 +211,26 @@ theorem norm_fiberEquiv {b : B} (hJ : ∀ u v : V b, inner ℝ (J b u) (J b v) =
   rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
     ← real_inner_self_eq_norm_sq, J.inner_eq_inner_fiberEquiv hJ]
 
+private theorem inner_ofComplexModule_fiber (b : B) (u v : J.Fiber b) :
+    inner ℝ (AlmostComplexStructure.ofComplexModule (J.Fiber b) u)
+      (AlmostComplexStructure.ofComplexModule (J.Fiber b) v) = inner ℝ u v := by
+  simp only [AlmostComplexStructure.ofComplexModule_apply, inner_I_smul_I_smul]
+
 /-- A vector `v` of `J.Fiber` is orthogonal to `i v`. -/
 @[simp]
 theorem inner_self_I_smul (b : B) (v : J.Fiber b) : inner ℝ v (Complex.I • v) = 0 := by
-  have h := J.inner_I_smul_I_smul b v (Complex.I • v)
-  rw [smul_smul, Complex.I_mul_I, neg_one_smul, inner_neg_right, real_inner_comm] at h
-  linarith
+  simpa only [AlmostComplexStructure.ofComplexModule_apply] using
+    AlmostComplexStructure.inner_self_apply (J.inner_ofComplexModule_fiber b) v
 
 /-- The norm of `J.Fiber` is homogeneous for the complex scalar multiplication: the fibres of the
 complex bundle `J.Fiber` are complex normed spaces. -/
 instance instNormedSpaceFiber (b : B) : NormedSpace ℂ (J.Fiber b) where
   norm_smul_le z v := by
-    have hz : z • v = z.re • v + z.im • (Complex.I • v) := by
-      conv_lhs => rw [← Complex.re_add_im z, add_smul, mul_smul, Complex.coe_smul, Complex.coe_smul]
-    refine le_of_eq ((sq_eq_sq₀ (norm_nonneg _) (by positivity)).1 ?_)
-    rw [mul_pow, hz, ← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq v, Complex.sq_norm,
-      Complex.normSq_apply]
-    simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right,
-      inner_I_smul_I_smul, inner_self_I_smul, real_inner_comm v (Complex.I • v)]
-    ring
+    have h := ((AlmostComplexStructure.ofComplexModule (J.Fiber b)).complexInnerProductSpace
+      (AlmostComplexStructure.norm_apply
+        (J.inner_ofComplexModule_fiber b))).toNormedSpace.norm_smul_le z v
+    rwa [AlmostComplexStructure.complexInnerProductSpace_toModule,
+      AlmostComplexStructure.complexModule_ofComplexModule] at h
 
 /-! ### Isometries intertwining complex structures -/
 

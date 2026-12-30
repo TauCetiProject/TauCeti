@@ -51,7 +51,8 @@ line bundle `N_C` of `C`.
 
 If moreover `J` is orthogonal for a Riemannian metric on `N`, then the orthogonal complement of the
 tangent spaces is `J`-invariant, the orthogonal representative of `J_N ν` is `J` applied to that
-of `ν` (`TauCeti.SmoothEmbedding.normalRepresentative_normalComplexStructureAt`), and `J_N` is
+of `ν` (`TauCeti.SmoothEmbedding.normalRepresentative_normalComplexStructureAt`, and
+`TauCeti.SmoothEmbedding.normalRepresentative_normalComplexStructure` on the bundle), and `J_N` is
 orthogonal for the induced metric on the normal bundle
 (`TauCeti.SmoothEmbedding.inner_normalComplexStructureAt_normalComplexStructureAt`) at every point
 where `J` is orthogonal. For a pseudoholomorphic embedding, the Cauchy–Riemann equation then makes
@@ -527,6 +528,19 @@ theorem normalRepresentative_normalComplexStructureAt
       (Submodule.orthogonal_mem_invtSubmodule_of_inner_map_map hJg (J.apply_apply (f x)) hK)
       (f.normalRepresentative_mem_orthogonal x hn ν))
   · rw [← normalComplexStructureAt_normalClass hJ, normalClass_normalRepresentative]
+
+/-- If `J` is orthogonal at `f x`, the orthogonal representative of `J_N ν`, for the complex
+structure `J_N` of the normal bundle, is `J` applied to the orthogonal representative of `ν`. -/
+theorem normalRepresentative_normalComplexStructure [FiniteDimensional ℝ E] [FiniteDimensional ℝ P]
+    [IsManifold I 1 M] {hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E}
+    {hJ : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x hn) (f.isImmersion.tangentRange x hn)}
+    (hJg : ∀ v w : TangentSpace I' (f x), inner ℝ (J (f x) v) (J (f x) w) = inner ℝ v w)
+    (ν : f.isImmersion.NormalSpace x hn) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    f.normalRepresentative x hn (f.normalComplexStructure hn J hdim hJ x ν) =
+      J (f x) (f.normalRepresentative x hn ν) := by
+  rw [normalComplexStructure_apply, normalRepresentative_normalComplexStructureAt (hJ x) hJg]
 
 /-- **The orthogonal splitting is complex linear.** If `f` is pseudoholomorphic at `x` and `J` is
 orthogonal at `f x`, the splitting `(v, ν) ↦ df_x v + r(ν)` carries `(j v, J_N ν)` to

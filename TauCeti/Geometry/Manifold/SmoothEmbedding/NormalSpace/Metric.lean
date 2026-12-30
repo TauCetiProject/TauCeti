@@ -104,6 +104,21 @@ theorem normalRiemannianMetric_inner (f : SmoothEmbedding I J n M N) (hn : n ≠
       inner ℝ (f.normalRepresentative x hn v) (f.normalRepresentative x hn w) :=
   by simp [normalRiemannianMetric]
 
+/-- The norm of the normal metric is the length of the orthogonal representative. -/
+theorem norm_eq_norm_normalRepresentative (f : SmoothEmbedding I J n M N) (hn : n ≠ 0)
+    (x : M) (v : f.isImmersion.NormalSpace x hn) :
+    let N : M → Type _ := fun x ↦ f.isImmersion.NormalSpace x hn
+    letI : RiemannianBundle N := ⟨f.normalRiemannianMetric hn⟩
+    letI : ∀ x, NormedAddCommGroup (N x) := fun _ ↦ inferInstance
+    ‖(show N x from v)‖ = ‖f.normalRepresentative x hn v‖ := by
+  let N : M → Type _ := fun x ↦ f.isImmersion.NormalSpace x hn
+  let : RiemannianBundle N := ⟨f.normalRiemannianMetric hn⟩
+  let : ∀ x, NormedAddCommGroup (N x) := fun _ ↦ inferInstance
+  let : ∀ x, InnerProductSpace ℝ (N x) := fun _ ↦ inferInstance
+  refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
+  rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq]
+  exact f.normalRiemannianMetric_inner hn x v v
+
 variable [FiniteDimensional ℝ E] [IsManifold J 1 N] {m : ℕ∞ω}
   [IsManifold I (m + 1) M] [IsManifold J (m + 1) N]
   [IsContMDiffRiemannianBundle J m V (fun y : N ↦ TangentSpace J y)]
