@@ -124,8 +124,6 @@ theorem outerDistortion_shear_restrict_le_iff (U : Opens 𝔼²) {C : ℝ≥0∞
     ((Manifold.Orientation.model (I := 𝓘(ℝ, 𝔼²)) o hn).restrict U).outerDistortion
         (Manifold.Orientation.model (I := 𝓘(ℝ, 𝔼²)) o hn) (shear ∘ ((↑) : U → 𝔼²)) ≤ C ↔
       1 ≤ C ∧ ∀ p ∈ U, ENNReal.ofReal (shearOuterDistortion (p 0)) ≤ C := by
-  have : IsContinuousRiemannianBundle 𝔼² (fun x : 𝔼² ↦ TangentSpace 𝓘(ℝ, 𝔼²) x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, 𝔼²)) (n := 1)
   have h : ContMDiff 𝓘(ℝ, 𝔼²) 𝓘(ℝ, 𝔼²) 1 shear :=
     contMDiff_iff_contDiff.2 (contDiff_planeShear (by fun_prop))
   rw [h.contMDiffOn.outerDistortion_comp_subtypeVal_le_iff]
