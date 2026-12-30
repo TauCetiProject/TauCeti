@@ -28,6 +28,8 @@ translated so that `φ x = 0` (`TauCeti.centeredChartAt`), is a tube from `x` to
 * `TauCeti.isPathTube_constPathTube`: the product tube at `x` is a tube from `x` to `x`.
 * `TauCeti.SobolevPathSpace.eq_const_iff`: a Sobolev path is the constant path exactly when all its
   values are `x`.
+* `TauCeti.SobolevPathSpace.sobolevChart_constPathTube_const`: the chart given by the product tube
+  at `x` sends the constant path to `0`.
 
 ## References
 
@@ -112,9 +114,13 @@ end Tube
 
 namespace SobolevPathSpace
 
-variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] (J : ModelWithCorners ℝ E H) [J.Boundaryless] [TopologicalSpace N]
   [ChartedSpace H N] [IsManifold J ∞ N] {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ (⊤ : ℝ≥0∞)) (x : N)
+
+section CompleteSpace
+
+variable [CompleteSpace E]
 
 /-- The **constant path** at `x`, as a Sobolev path from `x` to `x`. -/
 def const : SobolevPathSpace J hp x x :=
@@ -134,6 +140,26 @@ theorem coe_const : ⇑(const J hp x) = fun _ ↦ x := by
 /-- A Sobolev path is the constant path exactly when all its values are `x`. -/
 theorem eq_const_iff {β : SobolevPathSpace J hp x x} : β = const J hp x ↔ ∀ s, β s = x :=
   ⟨fun h s ↦ by rw [h, coe_const], fun h ↦ ext fun s ↦ by rw [h, coe_const]⟩
+
+end CompleteSpace
+
+section ProperSpace
+
+-- The chart of a tube needs `E` to be proper, which implies that `E` is complete.
+variable [ProperSpace E]
+
+/-- The constant path at `x` lies in the domain of the chart given by the product tube at `x`. -/
+theorem const_mem_sobolevChart_constPathTube_source :
+    const J hp x ∈ ((isPathTube_constPathTube J x).sobolevChart hp).source :=
+  core_constPathTube J hp x ▸ (isPathTube_constPathTube J x).core_mem_sobolevChart_source
+
+/-- The chart given by the product tube at `x` sends the constant path at `x` to `0`. -/
+@[simp]
+theorem sobolevChart_constPathTube_const :
+    (isPathTube_constPathTube J x).sobolevChart hp (const J hp x) = 0 := by
+  rw [← core_constPathTube, IsPathTube.sobolevChart_core]
+
+end ProperSpace
 
 end SobolevPathSpace
 

@@ -168,9 +168,9 @@ theorem IsPathTube.bijective_fderiv_trajectorySection_comp_symm_const
   have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
   have h₀ := isPathTube_constPathTube J x
   have hc₀ : SobolevPathSpace.const J hp x ∈ (h₀.sobolevChart hp).source :=
-    SobolevPathSpace.core_constPathTube J hp x ▸ h₀.core_mem_sobolevChart_source
+    SobolevPathSpace.const_mem_sobolevChart_constPathTube_source J hp x
   have hbij := bijective_fderiv_trajectorySection_constPathTube (hp := hp) hV hx hhyp
-  rw [← h₀.sobolevChart_core (hp := hp), SobolevPathSpace.core_constPathTube] at hbij
+  rw [← SobolevPathSpace.sobolevChart_constPathTube_const J hp x] at hbij
   have hzero : h₀.trajectorySection hp (fun _ ↦ V) (SobolevPathSpace.const J hp x) = 0 := by
     rw [h₀.trajectorySection_const_eq_zero_iff hV hx hx hc₀]
     simpa using hx
@@ -187,7 +187,7 @@ theorem SobolevPathSpace.eventually_isMIntegralCurve_iff_eq_const :
   have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
   have h := isPathTube_constPathTube J x
   have hc : const J hp x ∈ (h.sobolevChart hp).source :=
-    core_constPathTube J hp x ▸ h.core_mem_sobolevChart_source
+    const_mem_sobolevChart_constPathTube_source J hp x
   have hzero : h.trajectorySection hp (fun _ ↦ V) (const J hp x) = 0 :=
     (h.trajectorySection_const_eq_zero_iff hV hx hx hc).2 (by simpa using hx)
   have hsrc := h.isOpen_sobolevChart_source.mem_nhds hc
