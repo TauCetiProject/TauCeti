@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Module.Ray
 public import Mathlib.Order.Interval.Set.ProjIcc
+import Mathlib.Analysis.Normed.Affine.AddTorsor
 import Mathlib.Analysis.Normed.Affine.Convex
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Order.Interval.Set.Infinite
@@ -65,6 +66,8 @@ an affine parametrization with a segment whose terminal endpoint is removed.
 ## Main results
 
 * `Set.convexSegment` — an affine segment in a convex set, clamped to `[0, 1]`.
+* `Set.lipschitzWith_convexSegment` — in a real seminormed space, that segment is Lipschitz with
+  constant the distance between its endpoints.
 * `Set.add_projIcc_smul_sub_mem_segment` — `x + projIcc 0 1 t • (y - x)` lies on the segment
   between `x` and `y`.
 * `Set.sub_mul_add_mem_uIcc` — `(b - a) * t + a ∈ [[a, b]]` for `t ∈ [0, 1]`, in a
@@ -177,6 +180,17 @@ theorem add_projIcc_smul_sub_mem_segment (x y : E) (t : 𝕜) :
     (projIcc 0 1 zero_le_one t).prop
 
 end ClampedSegment
+
+/-- In a real seminormed space, the clamped segment from `x` to `y` is Lipschitz on all of `ℝ`, with
+constant the distance from `x` to `y`. -/
+theorem lipschitzWith_convexSegment {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    (s : Set E) (hs : Convex ℝ s) (x y : s) :
+    LipschitzWith (nnDist x y) (convexSegment s hs x y) := by
+  have h := (lipschitzWith_lineMap (𝕜 := ℝ) (x : E) (y : E)).comp
+    ((LipschitzWith.subtypeVal _).comp (LipschitzWith.projIcc zero_le_one))
+  intro a b
+  simpa only [Subtype.edist_eq, Subtype.nnDist_eq, coe_convexSegment_apply, Function.comp_apply,
+    mul_one] using h a b
 
 section UIcc
 

@@ -585,18 +585,15 @@ theorem chartIndices_bound (hmh : m.Coprime h) (hμ : Monotone μ) (E : Extended
   refine ⟨E.finite_chartIndices hmh, ?_⟩
   have hbound := E.two_mul_ncard_chartIndices_add_le hmh
   have hh := E.h_pos
-  -- For increasing `μ`, the truncated difference `μⱼ - μᵢ` vanishes unless `i < j`.
+  -- The truncated difference `μⱼ - μᵢ` is the positive part of the difference of integers.
   have hsum : ((∑ i, ∑ j, (μ j - μ i) : ℕ) : ℤ) =
       ∑ i : Fin h, (2 * (i : ℤ) + 1 - h) * (μ i : ℤ) := by
-    have := Fin.sum_sum_ite_lt_sub fun i => (μ i : ℤ)
-    simp only [smul_eq_mul] at this
-    rw [← this, Nat.cast_sum]
-    refine sum_congr rfl fun i _ => ?_
-    rw [Nat.cast_sum]
-    refine sum_congr rfl fun j _ => ?_
-    split_ifs with hij
-    · rw [Nat.cast_sub (hμ hij.le)]
-    · rw [Nat.sub_eq_zero_of_le (hμ (not_lt.mp hij)), Nat.cast_zero]
+    have := Fin.sum_sum_max_sub_of_monotone (Nat.mono_cast.comp hμ : Monotone fun i => (μ i : ℤ))
+    simp only [smul_eq_mul, Function.comp_apply] at this
+    rw [← this]
+    push_cast
+    refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
+    omega
   rw [← hsum]
   omega
 

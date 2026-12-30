@@ -55,6 +55,6 @@ theorem ExpandingAction.exists_subordinate_of_restricted_future (hb : Measurable
   rw [A.measureEntropy_eq_partitionEntropyRate_of_mem_orbit hb hfin hu ho,
     partitionEntropyRate_eq_conditionalLabelEntropy_futureLabel_comp_symm
       A.T.symm A.preserving_symm hb hfin]
-  exact (A.conditionalLabelEntropy_eq_inter_orbit ha he hu ho).symm
+  exact (A.conditionalLabelEntropy_eq_inter_orbit ha η.measurable_label he hu ho).symm
 
 end TauCeti

@@ -111,17 +111,13 @@ theorem _root_.MonoidHom.exists_subordinate_inter_orbit
 
 end Restrict
 
-variable {X G H Y R : Type*} [MeasurableSpace X]
-  [Group H] [TopologicalSpace H] [MulAction H X] {W : Subgroup H}
-  [Group G] [TopologicalSpace G] [MulAction G X] {V : Subgroup G}
-  [MeasurableSpace Y] [StandardBorelSpace Y] [MeasurableSpace R] [StandardBorelSpace R]
-  {μ : Measure X} (A : ExpandingAction μ V)
-  {η : SubordinatePartition H μ W Y} {ξ : SubordinatePartition G μ V R}
+variable {X Y R : Type*} [MeasurableSpace X] {μ : Measure X}
 
-omit [MeasurableSpace Y] [StandardBorelSpace Y] in
 /-- An almost everywhere refinement stays a refinement when its atoms are intersected
 with the corresponding orbits. -/
-theorem ExpandingAction.increasing_inter_orbit {a : X → Y}
+theorem ExpandingAction.increasing_inter_orbit {G : Type*} [Group G] [TopologicalSpace G]
+    [MulAction G X] {V : Subgroup G} [MeasurableSpace R] [StandardBorelSpace R]
+    (A : ExpandingAction μ V) {ξ : SubordinatePartition G μ V R} {a : X → Y}
     (h : ∀ᵐ x ∂μ, (a ∘ A.T) ⁻¹' {a (A.T x)} ⊆ a ⁻¹' {a x})
     (he : ∀ᵐ x ∂μ, ξ.label ⁻¹' {ξ.label x} = a ⁻¹' {a x} ∩ orbit V x) : ξ.Increasing A.T := by
   rw [SubordinatePartition.increasing_iff]
@@ -134,60 +130,62 @@ theorem ExpandingAction.increasing_inter_orbit {a : X → Y}
   rw [A.equivariant, A.D.apply_symm_apply]
   exact hv
 
-omit [MeasurableSpace Y] [StandardBorelSpace Y] in
 /-- Labels before and after restriction agree as partitions on a conull subset
 of the given support if the original labels determine orbits there. -/
-theorem SubordinatePartition.exists_conull_label_eq_iff_of_inter_orbit {a : X → Y}
-    (ξ : SubordinatePartition G μ V R)
-    (he : ∀ᵐ x ∂μ, ξ.label ⁻¹' {ξ.label x} = a ⁻¹' {a x} ∩ orbit V x)
+theorem exists_conull_label_eq_iff_of_inter_orbit {V : Type*} [SMul V X]
+    {a : X → Y} {c : X → R}
+    (he : ∀ᵐ x ∂μ, c ⁻¹' {c x} = a ⁻¹' {a x} ∩ orbit V x)
     {s : Set X} (hs : ∀ᵐ x ∂μ, x ∈ s) (h : ∀ x ∈ s, ∀ y ∈ s, a y = a x → y ∈ orbit V x) :
-    ∃ u ⊆ s, (∀ᵐ x ∂μ, x ∈ u) ∧ ∀ x ∈ u, ∀ y ∈ u, a y = a x ↔ ξ.label y = ξ.label x := by
-  refine ⟨{x | x ∈ s ∧ ξ.label ⁻¹' {ξ.label x} = a ⁻¹' {a x} ∩ orbit V x},
+    ∃ u ⊆ s, (∀ᵐ x ∂μ, x ∈ u) ∧ ∀ x ∈ u, ∀ y ∈ u, a y = a x ↔ c y = c x := by
+  refine ⟨{x | x ∈ s ∧ c ⁻¹' {c x} = a ⁻¹' {a x} ∩ orbit V x},
     fun _ hx ↦ hx.1, hs.and he, ?_⟩
   intro x hx y hy
   have ht := Set.ext_iff.mp hx.2 y
   simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_inter_iff] at ht
   exact (and_iff_left_of_imp (h x hx.1 y hy.1)).symm.trans ht.symm
 
-variable [StandardBorelSpace X] [IsProbabilityMeasure μ]
-  [Nonempty Y] [Nonempty R]
+variable {V : Type*} [Group V] [TopologicalSpace V] [MulAction V X] (A : ExpandingAction μ V)
+  [MeasurableSpace Y] [StandardBorelSpace Y] [Nonempty Y] [MeasurableSpace R]
+  [StandardBorelSpace R] [Nonempty R] [StandardBorelSpace X] [IsProbabilityMeasure μ]
+  {a : X → Y} {c : X → R}
 
 /-- Restriction preserves entropy when the original label determines the orbit on
 a conull set. -/
-theorem ExpandingAction.conditionalLabelEntropy_eq_inter_orbit {a : X → Y} (ha : Measurable a)
-    (he : ∀ᵐ x ∂μ, ξ.label ⁻¹' {ξ.label x} = a ⁻¹' {a x} ∩ orbit V x)
+theorem ExpandingAction.conditionalLabelEntropy_eq_inter_orbit
+    (ha : Measurable a) (hc : Measurable c)
+    (he : ∀ᵐ x ∂μ, c ⁻¹' {c x} = a ⁻¹' {a x} ∩ orbit V x)
     {s : Set X} (hs : ∀ᵐ x ∂μ, x ∈ s) (h : ∀ x ∈ s, ∀ y ∈ s, a y = a x → y ∈ orbit V x) :
-    conditionalLabelEntropy μ (a ∘ A.T) a = conditionalLabelEntropy μ (ξ.label ∘ A.T) ξ.label := by
-  obtain ⟨u, -, hu, heq⟩ := ξ.exists_conull_label_eq_iff_of_inter_orbit he hs h
+    conditionalLabelEntropy μ (a ∘ A.T) a = conditionalLabelEntropy μ (c ∘ A.T) c := by
+  obtain ⟨u, -, hu, heq⟩ := exists_conull_label_eq_iff_of_inter_orbit he hs h
   exact conditionalLabelEntropy_congr_of_atoms (s := u ∩ A.T ⁻¹' u) ha (ha.comp A.T.measurable)
-    ξ.measurable_label (ξ.measurable_label.comp A.T.measurable)
+    hc (hc.comp A.T.measurable)
     (hu.and (A.preserving.quasiMeasurePreserving.ae hu)) (fun x hx y hy ↦ heq x hx.1 y hy.1)
     (fun x hx y hy ↦ heq (A.T x) hx.2 (A.T y) hy.2)
 
-/-- If each full orbit in the support lies on one smaller orbit, the entropy
-is unchanged by restriction. -/
-theorem conditionalLabelEntropy_eq_of_support
-    (he : ∀ᵐ x ∂μ, ξ.label ⁻¹' {ξ.label x} = η.label ⁻¹' {η.label x} ∩ orbit V x)
+/-- Suppose points in a conull set on the same `W`-orbit lie on the same `V`-orbit.
+Then restriction to `V`-orbits preserves conditional entropy. -/
+theorem conditionalLabelEntropy_eq_of_support {H : Type*} [Group H] [TopologicalSpace H]
+    [MulAction H X] {W : Subgroup H} {η : SubordinatePartition H μ W Y} (hc : Measurable c)
+    (he : ∀ᵐ x ∂μ, c ⁻¹' {c x} = η.label ⁻¹' {η.label x} ∩ orbit V x)
     {s : Set X} (hs : ∀ᵐ x ∂μ, x ∈ s) (h : ∀ x ∈ s, ∀ y ∈ s, y ∈ orbit W x → y ∈ orbit V x) :
     conditionalLabelEntropy μ (η.label ∘ A.T) η.label =
-      conditionalLabelEntropy μ (ξ.label ∘ A.T) ξ.label :=
-  A.conditionalLabelEntropy_eq_inter_orbit η.measurable_label he
+      conditionalLabelEntropy μ (c ∘ A.T) c :=
+  A.conditionalLabelEntropy_eq_inter_orbit η.measurable_label hc he
     (s := {x | x ∈ s ∧ η.label ⁻¹' {η.label x} ⊆ orbit W x})
     (hs.and η.ae_atom_subset_orbit) fun x hx y hy heq ↦ h x hx.1 y hy.1 (hx.2 heq)
 
-/-- Intersecting the atoms of a partition with the orbits of the smaller group does
-not increase the conditional entropy of the translated label. -/
-theorem conditionalLabelEntropy_inter_orbit_le
-    (he : ∀ᵐ x ∂μ, ξ.label ⁻¹' {ξ.label x} = η.label ⁻¹' {η.label x} ∩ orbit V x) :
-    conditionalLabelEntropy μ (ξ.label ∘ A.T) ξ.label ≤
-      conditionalLabelEntropy μ (η.label ∘ A.T) η.label := by
+/-- Intersecting label atoms with `V`-orbits does not increase the conditional
+entropy of the translated label. -/
+theorem ExpandingAction.conditionalLabelEntropy_inter_orbit_le
+    (ha : Measurable a) (hc : Measurable c)
+    (he : ∀ᵐ x ∂μ, c ⁻¹' {c x} = a ⁻¹' {a x} ∩ orbit V x) :
+    conditionalLabelEntropy μ (c ∘ A.T) c ≤ conditionalLabelEntropy μ (a ∘ A.T) a := by
   let := nonempty_of_isProbabilityMeasure μ
-  have h : conditionalLabelEntropy μ (ξ.label ∘ A.T) ξ.label =
-      conditionalLabelEntropy μ (η.label ∘ A.T) ξ.label := by
-    apply conditionalLabelEntropy_congr_left_of_ae ξ.measurable_label
-      (ξ.measurable_label.comp A.T.measurable) (η.measurable_label.comp A.T.measurable)
+  have h : conditionalLabelEntropy μ (c ∘ A.T) c = conditionalLabelEntropy μ (a ∘ A.T) c := by
+    apply conditionalLabelEntropy_congr_left_of_ae hc
+      (hc.comp A.T.measurable) (ha.comp A.T.measurable)
     filter_upwards [he, A.preserving.quasiMeasurePreserving.ae he,
-      ae_ae_conditionalMeasure_eq ξ.measurable_label μ] with x hx htx hm
+      ae_ae_conditionalMeasure_eq hc μ] with x hx htx hm
     filter_upwards [hm] with y hy
     have hh := Set.ext_iff.mp htx (A.T y)
     have heq := Set.ext_iff.mp hx y
@@ -197,10 +195,9 @@ theorem conditionalLabelEntropy_inter_orbit_le
     obtain ⟨-, v, rfl⟩ := hy
     exact and_iff_left_of_imp fun _ ↦ ⟨A.D v, (A.equivariant v x).symm⟩
   rw [h]
-  apply conditionalLabelEntropy_anti_of_ae ξ.measurable_label
-    (η.measurable_label.comp A.T.measurable) η.measurable_label
-  filter_upwards [he, ae_ae_conditionalMeasure_eq ξ.measurable_label μ] with x hx hm
-  filter_upwards [hm] with y hy
+  refine conditionalLabelEntropy_anti (s := {x | c ⁻¹' {c x} = a ⁻¹' {a x} ∩ orbit V x})
+    hc (ha.comp A.T.measurable) ha he ?_
+  intro x hx y _ hy
   have heq := Set.ext_iff.mp hx y
   simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_inter_iff] at heq
   exact (heq.mp hy).1

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 
@@ -24,6 +25,10 @@ apply when the image of `f` is given by another expression.
 
 * `AdjoinRoot.algebraOfMapEq`: the algebra structure of `R'[X] ⧸ (g)` over `R[X] ⧸ (f)`.
 * `AdjoinRoot.isPushout_of_map_eq`: `R'[X] ⧸ (g)` is the pushout of `R[X] ⧸ (f)` and `R'` over `R`.
+* `IntermediateField.AdjoinSimple.algebraAdjoinRoot`: for `a` integral over a field `F`, with
+  minimal polynomial `f`, the algebra structure of `R'[X] ⧸ (f)` over `F⟮a⟯`.
+* `IntermediateField.AdjoinSimple.isPushout_adjoinRoot`: `R'[X] ⧸ (f)` is the pushout of `F⟮a⟯` and
+  `R'` over `F`.
 -/
 
 public section
@@ -74,3 +79,53 @@ theorem isPushout_of_map_eq :
     algebraMap_mk_of_map_eq h]
 
 end AdjoinRoot
+
+namespace IntermediateField.AdjoinSimple
+
+variable {F E : Type*} [Field F] [Field E] [Algebra F E] {a : E} (R' : Type*) [CommRing R']
+  [Algebra F R'] (ha : IsIntegral F a)
+
+/-- Let `a` be integral over `F` with minimal polynomial `π`. Over an `F`-algebra `R'`, the ring
+`R'[X] ⧸ (π)` is an algebra over `F⟮a⟯`, through the isomorphism of `F⟮a⟯` with `F[X] ⧸ (π)` and
+`AdjoinRoot.map`; the generator `a` acts as the root. -/
+@[instance_reducible]
+noncomputable def algebraAdjoinRoot :
+    Algebra F⟮a⟯ (AdjoinRoot ((minpoly F a).map (algebraMap F R'))) :=
+  ((AdjoinRoot.map (algebraMap F R') (minpoly F a) _ dvd_rfl).comp
+    (adjoinRootEquivAdjoin F ha).symm.toRingHom).toAlgebra
+
+/-- The structure map of `IntermediateField.AdjoinSimple.algebraAdjoinRoot` sends the generator of
+`F⟮a⟯` to the root. -/
+@[simp]
+theorem algebraMap_adjoinRoot_gen :
+    letI := algebraAdjoinRoot R' ha
+    algebraMap F⟮a⟯ (AdjoinRoot ((minpoly F a).map (algebraMap F R'))) (gen F a) =
+      AdjoinRoot.root _ := by
+  let := algebraAdjoinRoot R' ha
+  simp [RingHom.algebraMap_toAlgebra]
+
+/-- The structure map of `IntermediateField.AdjoinSimple.algebraAdjoinRoot` is `F`-linear. -/
+theorem isScalarTower_adjoinRoot :
+    letI := algebraAdjoinRoot R' ha
+    IsScalarTower F F⟮a⟯ (AdjoinRoot ((minpoly F a).map (algebraMap F R'))) := by
+  let := algebraAdjoinRoot R' ha
+  refine .of_algebraMap_eq fun r ↦ ?_
+  rw [IsScalarTower.algebraMap_apply F R' (AdjoinRoot _)]
+  simp [RingHom.algebraMap_toAlgebra]
+
+/-- **The base change of a simple extension.** Let `a` be integral over `F` with minimal polynomial
+`π`. For every `F`-algebra `R'`, the ring `R'[X] ⧸ (π)` is the base change of `F⟮a⟯` to `R'`. -/
+theorem isPushout_adjoinRoot :
+    letI := algebraAdjoinRoot R' ha
+    haveI := isScalarTower_adjoinRoot R' ha
+    Algebra.IsPushout F R' F⟮a⟯ (AdjoinRoot ((minpoly F a).map (algebraMap F R'))) := by
+  let := AdjoinRoot.algebraOfMapEq (f := minpoly F a) (R' := R') rfl
+  have := AdjoinRoot.isScalarTower_of_map_eq (f := minpoly F a) (R' := R') rfl
+  have hp := AdjoinRoot.isPushout_of_map_eq (f := minpoly F a) (R' := R') rfl
+  let := algebraAdjoinRoot R' ha
+  have := isScalarTower_adjoinRoot R' ha
+  -- Transport along `F[X] ⧸ (π) ≃ F⟮a⟯`.
+  exact ⟨.comp_equiv (adjoinRootEquivAdjoin F ha).symm.toLinearEquiv
+    (IsScalarTower.toAlgHom F (AdjoinRoot (minpoly F a)) _).toLinearMap hp.symm.out⟩
+
+end IntermediateField.AdjoinSimple

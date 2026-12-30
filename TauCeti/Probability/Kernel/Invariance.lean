@@ -609,17 +609,14 @@ namespace TauCeti
 
 section Kernel
 
-variable {X : Type*} [MeasurableSpace X] {μ : Measure X} {κ ρ : Kernel X X}
-
-section
-
-variable [SFinite μ] [IsSFiniteKernel κ]
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X} {ρ : Kernel X X}
 
 /-- If `ρ` preserves `μ` and `κ` is almost surely constant on samples from `ρ`, then
 `(μ ⊗ₘ κ) (s ×ˢ t) = ∫⁻ x, κ x t * ρ x s ∂μ`. -/
-theorem compProd_apply_prod_eq_lintegral_of_bind_eq (hρ : μ.bind ρ = μ)
+theorem compProd_apply_prod_eq_lintegral_of_bind_eq {Y : Type*} [MeasurableSpace Y]
+    {κ : Kernel X Y} [SFinite μ] [IsSFiniteKernel κ] (hρ : μ.bind ρ = μ)
     (hκ : ∀ᵐ x ∂μ, ∀ᵐ y ∂ρ x, κ y = κ x)
-    {s t : Set X} (hs : MeasurableSet s) (ht : MeasurableSet t) :
+    {s : Set X} {t : Set Y} (hs : MeasurableSet s) (ht : MeasurableSet t) :
     (μ ⊗ₘ κ) (s ×ˢ t) = ∫⁻ x, κ x t * ρ x s ∂μ := by
   have hm := (κ.measurable_coe ht).indicator hs
   rw [Measure.compProd_apply_prod hs ht, ← lintegral_indicator hs]
@@ -632,9 +629,12 @@ theorem compProd_apply_prod_eq_lintegral_of_bind_eq (hρ : μ.bind ρ = μ)
   filter_upwards [hx] with y hy
   simp [indicator, hy]
 
+variable {κ : Kernel X X}
+
 /-- If each kernel is constant on the atoms of the other, the two laws agree
 after the coordinates are exchanged. -/
-private theorem compProd_apply_prod_swap_of_bind_eq [IsSFiniteKernel ρ]
+private theorem compProd_apply_prod_swap_of_bind_eq
+    [SFinite μ] [IsSFiniteKernel κ] [IsSFiniteKernel ρ]
     (hρ : μ.bind ρ = μ) (hκ : μ.bind κ = μ)
     (hκρ : ∀ᵐ x ∂μ, ∀ᵐ y ∂ρ x, κ y = κ x) (hρκ : ∀ᵐ x ∂μ, ∀ᵐ y ∂κ x, ρ y = ρ x)
     {s t : Set X} (hs : MeasurableSet s) (ht : MeasurableSet t) :
@@ -642,8 +642,6 @@ private theorem compProd_apply_prod_swap_of_bind_eq [IsSFiniteKernel ρ]
   rw [compProd_apply_prod_eq_lintegral_of_bind_eq hρ hκρ hs ht,
     compProd_apply_prod_eq_lintegral_of_bind_eq hκ hρκ ht hs]
   exact lintegral_congr fun x ↦ mul_comm _ _
-
-end
 
 variable [IsFiniteMeasure μ] [IsFiniteKernel κ] [IsFiniteKernel ρ]
 
