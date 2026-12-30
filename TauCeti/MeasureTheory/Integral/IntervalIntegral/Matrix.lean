@@ -11,7 +11,7 @@ public import TauCeti.Topology.Algebra.Module.Matrix
 /-!
 # Interval integrals of matrix-vector products
 
-This file records general interval-integration identities for finite complex matrices.
+This file records general interval-integration identities for finite matrices over `ℝ` or `ℂ`.
 -/
 
 public section
@@ -23,12 +23,13 @@ open scoped Interval Matrix
 
 namespace Matrix
 
-variable {ι : Type*} [Fintype ι]
+variable {𝕜 ι κ : Type*} [RCLike 𝕜] [Fintype ι] [Fintype κ]
 
-/-- A fixed complex matrix can be moved through an interval integral of vectors. -/
-theorem intervalIntegral_const_mulVec (M : Matrix ι ι ℂ) {u : ℝ → ι → ℂ}
-    {a b : ℝ} (hu : IntervalIntegrable u volume a b) :
-    (∫ x in a..b, M *ᵥ u x) = M *ᵥ ∫ x in a..b, u x := by
+/-- A fixed matrix over `ℝ` or `ℂ` can be moved through an interval integral of vectors, for any
+measure on `ℝ`. -/
+theorem intervalIntegral_const_mulVec (M : Matrix κ ι 𝕜) {μ : Measure ℝ} {u : ℝ → ι → 𝕜}
+    {a b : ℝ} (hu : IntervalIntegrable u μ a b) :
+    (∫ x in a..b, M *ᵥ u x ∂μ) = M *ᵥ ∫ x in a..b, u x ∂μ := by
   simpa only [mulVecCLM_apply] using M.mulVecCLM.intervalIntegral_comp_comm hu
 
 end Matrix

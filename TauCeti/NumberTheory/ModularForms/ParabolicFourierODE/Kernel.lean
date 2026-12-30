@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.Basic
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
-public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Matrix.Exponential.ContDiff
 import TauCeti.Analysis.Calculus.Deriv.Matrix
@@ -516,18 +515,16 @@ theorem hasDerivAt_gaugeKernel_velocity_apply (B : Matrix ι ι ℂ) (i j : ι) 
       (fun t : ℝ ↦ (-2 * (Real.pi : ℂ) * I) * (gaugeKernel B t * B) i j)
       ((-2 * (Real.pi : ℂ) * I) ^ 2 * (gaugeKernel B x * B ^ 2) i j) x := by
   let c : ℂ := -2 * (Real.pi : ℂ) * I
-  have h := (HasDerivAt.fun_sum fun k (_hk : k ∈ Finset.univ) ↦
-    (hasDerivAt_gaugeKernel_apply B i k x).mul_const (B k j)).const_mul c
-  convert h using 1
-  · funext t
-    dsimp [c]
-    simp only [Matrix.mul_apply]
-  · dsimp [c]
-    rw [show B ^ 2 = B * B by simp [pow_two], ← Matrix.mul_assoc, Matrix.mul_apply]
-    simp_rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro k _hk
-    ring
+  have h := Matrix.hasDerivWithinAt_mul_of_entries (s := Set.univ) (A := gaugeKernel B)
+    (A' := c • (gaugeKernel B x * B)) (B := fun _ : ℝ ↦ B) (B' := 0)
+    (fun i j ↦ by
+      simpa only [Matrix.smul_apply, smul_eq_mul] using
+        (hasDerivAt_gaugeKernel_apply B i j x).hasDerivWithinAt)
+    (fun i j ↦ hasDerivWithinAt_const x Set.univ (B i j)) i j
+  refine ((hasDerivWithinAt_univ.mp h).const_mul c).congr_deriv ?_
+  simp only [c, Matrix.mul_zero, add_zero, Matrix.smul_mul, Matrix.smul_apply, smul_eq_mul,
+    Matrix.mul_assoc, ← sq]
+  ring
 
 /-- The positive kernel differentiates to its velocity, by reversing the gauge path. -/
 theorem hasDerivAt_modeKernel_apply (B : Matrix ι ι ℂ) (i j : ι) (x : ℝ) :
@@ -608,15 +605,16 @@ theorem gaugeAcceleration_def (B : Matrix ι ι ℂ) (x : ℝ) :
       (-2 * (Real.pi : ℂ) * I) ^ 2 • (gaugeKernel B x * B ^ 2) :=
   gaugeAcceleration.eq_def B x
 
-/-- Gauge velocity acting on a vector is left multiplication by the frequency matrix after
-gauging. -/
+/-- Gauge velocity acting on a vector `u` is multiplication by `-2 π i B` applied to the gauged
+vector `exp (-2 π i B x) u`. -/
 theorem gaugeVelocity_mulVec (B : Matrix ι ι ℂ) (x : ℝ) (u : ι → ℂ) :
     gaugeVelocity B x *ᵥ u =
       (-2 * (Real.pi : ℂ) * I) • (B *ᵥ (gaugeKernel B x *ᵥ u)) := by
   simp only [gaugeVelocity_def, Matrix.smul_mulVec, Matrix.mulVec_mulVec,
     (gaugeKernel_commute B x).eq]
 
-/-- Gauge acceleration acting on a vector is the square of the same left frequency action. -/
+/-- Gauge acceleration acting on a vector `u` is multiplication by `(-2 π i)² B² = -4 π² B²`
+applied to the gauged vector `exp (-2 π i B x) u`. -/
 theorem gaugeAcceleration_mulVec (B : Matrix ι ι ℂ) (x : ℝ) (u : ι → ℂ) :
     gaugeAcceleration B x *ᵥ u =
       (-2 * (Real.pi : ℂ) * I) ^ 2 • ((B ^ 2) *ᵥ (gaugeKernel B x *ᵥ u)) := by

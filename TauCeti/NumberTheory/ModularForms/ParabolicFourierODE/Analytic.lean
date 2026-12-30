@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.ParabolicFourierODE.Kernel
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Matrix
 import TauCeti.Analysis.Matrix.ContDiff
 import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Analytic control of parabolic Fourier coefficients
@@ -72,35 +72,23 @@ theorem IsRealAnalytic.gaugeVerticalDerivative_contDiffAt {F : ℍ → ι → �
     rw [(hF.hasDerivAt_gaugeIntegrand_vertical B q.2 hq.1).deriv, gaugeVerticalDerivative_def]
   exact hD.congr_of_eventuallyEq heq.symm
 
-omit [DecidableEq ι] in
-private theorem contDiffOn_horizontalDerivative {g g' : ℝ × ℝ → ι → ℂ}
-    (hg : ContDiffOn ℝ ∞ g (Ioi 0 ×ˢ (Set.univ : Set ℝ)))
-    (hderiv : ∀ y : ℝ, 0 < y → ∀ x : ℝ,
-      HasDerivAt (fun t ↦ g (y, t)) (g' (y, x)) x) :
-    ContDiffOn ℝ ∞ g' (Ioi 0 ×ˢ (Set.univ : Set ℝ)) := by
-  intro p hp
-  have hD := (hg.contDiffAt ((isOpen_Ioi.prod isOpen_univ).mem_nhds hp)).contDiffAt_deriv_snd
-    (m := ∞) (by simp)
-  have heq : (fun q : ℝ × ℝ ↦ deriv (fun t ↦ g (q.1, t)) q.2) =ᶠ[nhds p] g' := by
-    filter_upwards [(isOpen_Ioi.prod isOpen_univ).mem_nhds hp] with q hq
-    exact (hderiv q.1 hq.1 q.2).deriv
-  exact (hD.congr_of_eventuallyEq heq.symm).contDiffWithinAt
-
 /-- The first horizontal derivative of the gauge is jointly smooth at positive height. -/
 theorem IsRealAnalytic.gaugeHorizontalDerivative_contDiffOn_global {F : ℍ → ι → ℂ}
     (hF : IsRealAnalytic F) (B : Matrix ι ι ℂ) :
     ContDiffOn ℝ ∞ (fun p : ℝ × ℝ ↦ gaugeHorizontalDerivative B F p.1 p.2)
       (Ioi 0 ×ˢ (Set.univ : Set ℝ)) :=
-  contDiffOn_horizontalDerivative (hF.gaugeIntegrand_contDiffOn_global B)
-    (fun _ hy x ↦ hF.hasDerivAt_gaugeIntegrand_horizontal B hy x)
+  (hF.gaugeIntegrand_contDiffOn_global B).contDiffOn_of_hasDerivAt_snd
+    (isOpen_Ioi.prod isOpen_univ)
+    (fun p hp ↦ hF.hasDerivAt_gaugeIntegrand_horizontal B hp.1 p.2) (by simp)
 
 /-- The second horizontal derivative of the gauge is jointly smooth at positive height. -/
 theorem IsRealAnalytic.gaugeHorizontalSecondDerivative_contDiffOn_global {F : ℍ → ι → ℂ}
     (hF : IsRealAnalytic F) (B : Matrix ι ι ℂ) :
     ContDiffOn ℝ ∞ (fun p : ℝ × ℝ ↦ gaugeHorizontalSecondDerivative B F p.1 p.2)
       (Ioi 0 ×ˢ (Set.univ : Set ℝ)) :=
-  contDiffOn_horizontalDerivative (hF.gaugeHorizontalDerivative_contDiffOn_global B)
-    (fun _ hy x ↦ hF.hasDerivAt_gaugeHorizontalDerivative B hy x)
+  (hF.gaugeHorizontalDerivative_contDiffOn_global B).contDiffOn_of_hasDerivAt_snd
+    (isOpen_Ioi.prod isOpen_univ)
+    (fun p hp ↦ hF.hasDerivAt_gaugeHorizontalDerivative B hp.1 p.2) (by simp)
 
 /-- At a fixed positive height, the gauged integrand is a smooth horizontal path. -/
 theorem IsRealAnalytic.gaugeIntegrand_contDiff {F : ℍ → ι → ℂ}
@@ -195,20 +183,18 @@ theorem IsRealAnalytic.integral_gaugeHorizontalDerivative_eq_zero {F : ℍ → �
 
 /-- Integrating a gauge velocity action commutes with its constant matrix action. -/
 theorem integral_gaugeVelocity_mulVec (B : Matrix ι ι ℂ) (u : ℝ → ι → ℂ)
-    {a b : ℝ} (hu : IntervalIntegrable (fun x ↦ gaugeKernel B x *ᵥ u x)
-      MeasureTheory.volume a b) :
-    (∫ x in a..b, gaugeVelocity B x *ᵥ u x) =
-      (-2 * (Real.pi : ℂ) * I) • (B *ᵥ ∫ x in a..b, gaugeKernel B x *ᵥ u x) := by
+    {μ : Measure ℝ} {a b : ℝ} (hu : IntervalIntegrable (fun x ↦ gaugeKernel B x *ᵥ u x) μ a b) :
+    (∫ x in a..b, gaugeVelocity B x *ᵥ u x ∂μ) =
+      (-2 * (Real.pi : ℂ) * I) • (B *ᵥ ∫ x in a..b, gaugeKernel B x *ᵥ u x ∂μ) := by
   simp_rw [gaugeVelocity_mulVec]
   rw [intervalIntegral.integral_smul, Matrix.intervalIntegral_const_mulVec B hu]
 
 /-- Integrating a gauge acceleration action commutes with its constant square-matrix action. -/
 theorem integral_gaugeAcceleration_mulVec (B : Matrix ι ι ℂ) (u : ℝ → ι → ℂ)
-    {a b : ℝ} (hu : IntervalIntegrable (fun x ↦ gaugeKernel B x *ᵥ u x)
-      MeasureTheory.volume a b) :
-    (∫ x in a..b, gaugeAcceleration B x *ᵥ u x) =
+    {μ : Measure ℝ} {a b : ℝ} (hu : IntervalIntegrable (fun x ↦ gaugeKernel B x *ᵥ u x) μ a b) :
+    (∫ x in a..b, gaugeAcceleration B x *ᵥ u x ∂μ) =
       (-2 * (Real.pi : ℂ) * I) ^ 2 •
-        (B ^ 2 *ᵥ ∫ x in a..b, gaugeKernel B x *ᵥ u x) := by
+        (B ^ 2 *ᵥ ∫ x in a..b, gaugeKernel B x *ᵥ u x ∂μ) := by
   simp_rw [gaugeAcceleration_mulVec]
   rw [intervalIntegral.integral_smul, Matrix.intervalIntegral_const_mulVec (B ^ 2) hu]
 
@@ -332,25 +318,6 @@ theorem IsRealAnalytic.integral_gaugeKernel_mulVec_horizontalSecondDerivative
     _ = (-(4 * (Real.pi : ℂ) ^ 2)) •
         (B ^ 2 *ᵥ ∫ x in (0 : ℝ)..w, g x) := by rw [gaugeScalar_sq]
 
-omit [DecidableEq ι] in
-/-- Splitting a continuous four-term vector identity commutes with its period integral. -/
-private theorem integral_add_add_smul_sub_smul {H1 H2 V1 V2 : ℝ → ι → ℂ}
-    (hH1 : Continuous H1) (hH2 : Continuous H2) (hV1 : Continuous V1)
-    (hV2 : Continuous V2) (α β : ℂ) (w : ℝ) :
-    ((∫ x in (0 : ℝ)..w, H2 x) + (∫ x in (0 : ℝ)..w, V2 x) +
-        α • ∫ x in (0 : ℝ)..w, V1 x) - β • ∫ x in (0 : ℝ)..w, H1 x =
-      ∫ x in (0 : ℝ)..w, H2 x + V2 x + α • V1 x - β • H1 x := by
-  rw [intervalIntegral.integral_sub
-    (f := fun x ↦ H2 x + V2 x + α • V1 x) (g := fun x ↦ β • H1 x)
-    (((hH2.add hV2).add (hV1.const_smul α)).intervalIntegrable 0 w)
-    ((hH1.const_smul β).intervalIntegrable 0 w),
-    intervalIntegral.integral_add
-      (f := fun x ↦ H2 x + V2 x) (g := fun x ↦ α • V1 x)
-      ((hH2.add hV2).intervalIntegrable 0 w)
-      ((hV1.const_smul α).intervalIntegrable 0 w),
-    intervalIntegral.integral_add (hH2.intervalIntegrable 0 w) (hV2.intervalIntegrable 0 w),
-    intervalIntegral.integral_smul, intervalIntegral.integral_smul]
-
 /-- Gauging the coordinate weight equation preserves its zero right-hand side. -/
 theorem IsWeightHarmonic.gauge_coordinate_eq {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F)
     {k : ℝ} (hH : IsWeightHarmonic k F) (B : Matrix ι ι ℂ) (x : ℝ) {y : ℝ}
@@ -415,7 +382,9 @@ theorem IsRealAnalytic.integral_coordinate_eq {F : ℍ → ι → ℂ}
   have hzero' :
       ((∫ x in (0 : ℝ)..w, H2 x) + (∫ x in (0 : ℝ)..w, V2 x) +
           α • ∫ x in (0 : ℝ)..w, V1 x) - β • ∫ x in (0 : ℝ)..w, H1 x = 0 :=
-    (integral_add_add_smul_sub_smul hH1 hH2 hV1 hV2 α β w).trans hzero
+    (TauCeti.intervalIntegral.integral_add_add_smul_sub_smul (hH2.intervalIntegrable 0 w)
+      (hV2.intervalIntegrable 0 w) (hV1.intervalIntegrable 0 w) (hH1.intervalIntegrable 0 w)
+      α β).symm.trans hzero
   rw [hF.integral_gaugeKernel_mulVec_horizontalSecondDerivative hw hcov n hy,
     hF.integral_gaugeKernel_mulVec_horizontalDerivative hw hcov n hy] at hzero'
   -- Unfold the local names in the public target before normalizing its matrix coefficients.

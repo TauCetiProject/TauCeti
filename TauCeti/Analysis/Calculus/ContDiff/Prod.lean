@@ -63,6 +63,9 @@ its point (`ContDiffAt.of_comp_fst_add_comp_snd_left` and
 from a jointly `C^n` family `f t` gives a family that is jointly `C^n` in `(t, p)` and the point
 (`ContDiffAt.sub_uncurry_prod`).
 
+On an open set of a product with a scalar second factor, the partial derivative in the second
+variable of a `C^n` map is `C^m` for `m + 1 ≤ n` (`ContDiffOn.contDiffOn_of_hasDerivAt_snd`).
+
 A compactly supported `C³` function on `E × ℝ` has compactly supported spatial first and second
 derivative fields and a time derivative field of lower smoothness, computing its slice derivatives
 at every point (`ContDiff.exists_derivative_fields_of_hasCompactSupport`).
@@ -378,6 +381,28 @@ theorem sub_uncurry_prod {n : WithTop ℕ∞} {T : Type*} [NormedAddCommGroup T]
     (hg.comp ((t, p), x) (contDiffAt_fst.snd.prodMk contDiffAt_snd))
 
 end ContDiffAt
+
+namespace ContDiffOn
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+
+/-- On an open set `U` of a product with a scalar second factor, if `g` is `C^n` on `U` and `g'`
+is its partial derivative in the second variable at every point of `U`, then `g'` is `C^m` on `U`
+for `m + 1 ≤ n`. -/
+theorem contDiffOn_of_hasDerivAt_snd {m n : WithTop ℕ∞} {g g' : E × 𝕜 → X} {U : Set (E × 𝕜)}
+    (hg : ContDiffOn 𝕜 n g U) (hU : IsOpen U)
+    (hderiv : ∀ z ∈ U, HasDerivAt (fun t ↦ g (z.1, t)) (g' z) z.2) (hmn : m + 1 ≤ n) :
+    ContDiffOn 𝕜 m g' U := by
+  intro z hz
+  have hD := (hg.contDiffAt (hU.mem_nhds hz)).contDiffAt_deriv_snd hmn
+  have heq : (fun w : E × 𝕜 ↦ deriv (fun t ↦ g (w.1, t)) w.2) =ᶠ[nhds z] g' := by
+    filter_upwards [hU.mem_nhds hz] with w hw
+    exact (hderiv w hw).deriv
+  exact (hD.congr_of_eventuallyEq heq.symm).contDiffWithinAt
+
+end ContDiffOn
 
 namespace ContDiffAt
 

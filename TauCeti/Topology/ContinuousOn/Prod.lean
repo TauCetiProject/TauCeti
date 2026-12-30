@@ -13,12 +13,15 @@ public import Mathlib.Topology.ContinuousOn
 A function on `X × T` is continuous on `A ×ˢ univ` exactly when its restriction to the product of
 the subspace `A` with `T` is continuous (`TauCeti.continuousOn_prod_univ_iff`). For example, a
 homotopy is continuous over a subset `A` of its source exactly when it is a homotopy on the
-subspace `A`.
+subspace `A`. A function continuous on a set containing `s ×ˢ t` is continuous on `t ×ˢ s` after
+swapping its two arguments (`ContinuousOn.comp_swap`).
 
 ## Main results
 
 * `TauCeti.continuousOn_prod_univ_iff`: continuity on `A ×ˢ univ` is continuity on the product of
   the subspace `A` with the second factor.
+* `ContinuousOn.comp_swap`: swapping the two arguments of a function continuous on a set
+  containing `s ×ˢ t` gives a function continuous on `t ×ˢ s`.
 -/
 
 public section
@@ -39,3 +42,11 @@ theorem continuousOn_prod_univ_iff {X T Z : Type*} [TopologicalSpace X] [Topolog
   rfl
 
 end TauCeti
+
+/-- Swapping the two arguments of a function continuous on a set containing `s ×ˢ t` gives a
+function continuous on `t ×ˢ s`. -/
+theorem ContinuousOn.comp_swap {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [TopologicalSpace Z] {f : X × Y → Z} {u : Set (X × Y)} (hf : ContinuousOn f u) {s : Set X}
+    {t : Set Y} (hst : s ×ˢ t ⊆ u) :
+    ContinuousOn (fun p : Y × X ↦ f (p.2, p.1)) (t ×ˢ s) :=
+  hf.comp continuous_swap.continuousOn fun _ hp ↦ hst ⟨hp.2, hp.1⟩

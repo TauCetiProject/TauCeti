@@ -17,7 +17,8 @@ import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
-import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
+import TauCeti.Topology.ContinuousOn.Prod
+import TauCeti.Topology.Algebra.InfiniteSum.UniformOn
 
 /-!
 # Fourier recovery for the common parabolic gauge
@@ -55,10 +56,11 @@ theorem modeCoeff_def (w : ℝ) (B : Matrix ι ι ℂ) (F : ℍ → ι → ℂ) 
   modeCoeff.eq_def w B F y
 
 /-- A shifted matrix-mode coefficient is the ordinary scalar Fourier coefficient of each
-coordinate of the common zero-mode gauge. -/
-theorem IsRealAnalytic.modeCoeff_apply_eq_fourierCoeffOn {F : ℍ → ι → ℂ}
-    (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w) (A : Matrix ι ι ℂ)
-    {y : ℝ} (hy : 0 < y) (n : ℤ) (i : ι) :
+coordinate of the common zero-mode gauge, whenever the shifted gauged slice is interval integrable
+over one period. -/
+theorem modeCoeff_apply_eq_fourierCoeffOn {F : ℍ → ι → ℂ} {w : ℝ} (hw : 0 < w)
+    (A : Matrix ι ι ℂ) {y : ℝ} (n : ℤ)
+    (hint : IntervalIntegrable (gaugeIntegrand (modeMatrix w A n) F y) volume 0 w) (i : ι) :
     modeCoeff w (modeMatrix w A n) F y i =
       AddCircle.fourierCoeffOn hw
         (fun x : ℝ ↦ gaugeIntegrand (modeMatrix w A 0) F y x i) n := by
@@ -67,8 +69,6 @@ theorem IsRealAnalytic.modeCoeff_apply_eq_fourierCoeffOn {F : ℍ → ι → ℂ
   congr 1
   · norm_num
   let L := ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : ι ↦ ℂ) i
-  have hint := (hF.gaugeIntegrand_contDiff (modeMatrix w A n) hy).continuous.intervalIntegrable
-    (μ := MeasureTheory.volume) 0 w
   have hproj := L.intervalIntegral_comp_comm hint
   simp only [L, ContinuousLinearMap.proj_apply] at hproj
   rw [← hproj]
@@ -80,6 +80,17 @@ theorem IsRealAnalytic.modeCoeff_apply_eq_fourierCoeffOn {F : ℍ → ι → ℂ
   congr 1
   push_cast
   ring_nf
+
+/-- For an actual real-analytic function, a shifted matrix-mode coefficient is the ordinary scalar
+Fourier coefficient of each coordinate of the common zero-mode gauge. -/
+theorem IsRealAnalytic.modeCoeff_apply_eq_fourierCoeffOn {F : ℍ → ι → ℂ}
+    (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w) (A : Matrix ι ι ℂ)
+    {y : ℝ} (hy : 0 < y) (n : ℤ) (i : ι) :
+    modeCoeff w (modeMatrix w A n) F y i =
+      AddCircle.fourierCoeffOn hw
+        (fun x : ℝ ↦ gaugeIntegrand (modeMatrix w A 0) F y x i) n :=
+  TauCeti.ParabolicFourierODE.modeCoeff_apply_eq_fourierCoeffOn hw A n
+    ((hF.gaugeIntegrand_contDiff (modeMatrix w A n) hy).continuous.intervalIntegrable 0 w) i
 
 /-- The Fourier coefficient of the first horizontal derivative of the common gauge is the
 shifted coefficient multiplied by the scalar Fourier frequency. -/
@@ -198,13 +209,6 @@ theorem IsRealAnalytic.summable_modeCoeff_apply {F : ℍ → ι → ℂ}
     (contDiff_pi.1 (hF.gaugeIntegrand_contDiff (modeMatrix w A 0) hy) i).of_le (by simp)
   refine (summable_fourierCoeffOn_of_contDiff hw hp hsmooth).congr fun n ↦ ?_
   simpa only [p] using (hF.modeCoeff_apply_eq_fourierCoeffOn hw A hy n i).symm
-
-/-- The norms of the shifted matrix-mode coefficients are summable in every coordinate. -/
-theorem IsRealAnalytic.summable_norm_modeCoeff_apply {F : ℍ → ι → ℂ}
-    (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w) {A : Matrix ι ι ℂ}
-    (hcov : IsParabolicCovariant w A F) {y : ℝ} (hy : 0 < y) (i : ι) :
-    Summable (fun n : ℤ ↦ ‖modeCoeff w (modeMatrix w A n) F y i‖) :=
-  (hF.summable_modeCoeff_apply hw hcov hy i).norm
 
 /-- At every real horizontal coordinate, the scalar Fourier series of the common zero-mode gauge
 recovers each coordinate pointwise. -/
@@ -423,16 +427,14 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeKernel_mulVec_modeCoeff_of_Icc
       (Icc c d ×ˢ Icc a b) := by
   let B := modeMatrix w A 0
   let L : ℝ × ℝ → (ι → ℂ) →L[ℂ] (ι → ℂ) := fun p ↦ (modeKernel B p.1).mulVecCLM
-  have hL : Continuous (fun q : (ℝ × ℝ) × (ι → ℂ) ↦ L q.1 q.2) := by
-    have hP : Continuous (fun q : (ℝ × ℝ) × (ι → ℂ) ↦ modeKernel B q.1.1 *ᵥ q.2) :=
-      ((modeKernel_contDiff B).continuous.comp continuous_fst.fst).matrix_mulVec continuous_snd
-    simpa only [L, Matrix.mulVecCLM_apply] using hP
+  have hL : Continuous (fun q : (ℝ × ℝ) × (ι → ℂ) ↦ L q.1 q.2) :=
+    ((Matrix.continuous_mulVecCLM.comp
+      ((modeKernel_contDiff B).continuous.comp continuous_fst)).comp continuous_fst).clm_apply
+      continuous_snd
   have hg : ContinuousOn (fun p : ℝ × ℝ ↦ gaugeIntegrand B F p.2 p.1)
-      (Icc c d ×ˢ Icc a b) := by
-    apply (hF.gaugeIntegrand_contDiffOn_global B).continuousOn.comp
-      continuous_swap.continuousOn
-    rintro p ⟨_, hp⟩
-    exact ⟨ha.trans_le hp.1, Set.mem_univ p.1⟩
+      (Icc c d ×ˢ Icc a b) :=
+    (hF.gaugeIntegrand_contDiffOn_global B).continuousOn.comp_swap
+      (prod_mono (fun _ hy ↦ ha.trans_le hy.1) (subset_univ _))
   have hseries := hF.hasSumUniformlyOn_fourier_smul_modeCoeff_of_Icc
     (b := b) (c := c) (d := d) hw hcov ha
   have hmap := hseries.clm_apply_of_isCompact (isCompact_Icc.prod isCompact_Icc) hL hg

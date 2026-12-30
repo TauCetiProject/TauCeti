@@ -51,13 +51,12 @@ public section
 
 /-- If `r * ‖u i‖ ≤ C` for all `i`, where `0 < r` and `0 ≤ C`, then the sup norm satisfies
 `‖u‖ ≤ C / r`. -/
-theorem TauCeti.pi_norm_le_div_of_forall_mul_norm_le {ι E : Type*} [Fintype ι]
-    [SeminormedAddGroup E] {u : ι → E} {C r : ℝ} (hC0 : 0 ≤ C) (hr : 0 < r)
+theorem TauCeti.pi_norm_le_div_of_forall_mul_norm_le {ι : Type*} [Fintype ι] {E : ι → Type*}
+    [∀ i, SeminormedAddGroup (E i)] {u : ∀ i, E i} {C r : ℝ} (hC0 : 0 ≤ C) (hr : 0 < r)
     (h : ∀ i, r * ‖u i‖ ≤ C) :
     ‖u‖ ≤ C / r := by
   refine (pi_norm_le_iff_of_nonneg (div_nonneg hC0 hr.le)).2 fun i ↦ ?_
   exact (le_div_iff₀ hr).2 (by simpa [mul_comm] using h i)
-
 
 /-- The norm on a nonempty finite product of seminormed groups is attained at some coordinate. -/
 theorem Pi.exists_norm_apply_eq_norm {ι : Type*} [Fintype ι] [Nonempty ι] {E : ι → Type*}

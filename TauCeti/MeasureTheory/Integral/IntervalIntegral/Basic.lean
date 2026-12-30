@@ -142,6 +142,9 @@ not belong to any particular application.
   `∫ t in a..b, f t`.
 * `Path.intervalIntegral_extend_fract`: over `[0, 1]`, a loop read at the fractional part of the
   time has the same integrals as the loop itself.
+* `TauCeti.intervalIntegral.integral_add_add_smul_sub_smul`: the interval integral of a
+  combination `f₁ + f₂ + α • f₃ - β • f₄` of interval integrable functions is the same
+  combination of their integrals.
 -/
 
 public section
@@ -1078,3 +1081,25 @@ theorem Path.intervalIntegral_extend_fract {X E : Type*} [TopologicalSpace X]
     ∫ t in (0 : ℝ)..1, f t (γ.extend (Int.fract t)) ∂μ = ∫ t in (0 : ℝ)..1, f t (γ.extend t) ∂μ :=
   intervalIntegral.integral_congr fun t ht ↦ by
     rw [γ.extend_fract (uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1) ▸ ht)]
+
+namespace TauCeti.intervalIntegral
+
+/-- **Linearity of the interval integral for a four-term combination.** For interval integrable
+`f₁, f₂, f₃, f₄` and scalars `α, β`, the integral of `f₁ + f₂ + α • f₃ - β • f₄` is
+`∫ f₁ + ∫ f₂ + α • ∫ f₃ - β • ∫ f₄`. -/
+theorem integral_add_add_smul_sub_smul {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E]
+    {μ : Measure ℝ} {a b : ℝ} {f₁ f₂ f₃ f₄ : ℝ → E} (h₁ : IntervalIntegrable f₁ μ a b)
+    (h₂ : IntervalIntegrable f₂ μ a b) (h₃ : IntervalIntegrable f₃ μ a b)
+    (h₄ : IntervalIntegrable f₄ μ a b) (α β : 𝕜) :
+    ∫ x in a..b, f₁ x + f₂ x + α • f₃ x - β • f₄ x ∂μ =
+      (∫ x in a..b, f₁ x ∂μ) + (∫ x in a..b, f₂ x ∂μ) + α • (∫ x in a..b, f₃ x ∂μ) -
+        β • ∫ x in a..b, f₄ x ∂μ := by
+  rw [_root_.intervalIntegral.integral_sub (f := fun x ↦ f₁ x + f₂ x + α • f₃ x)
+      (g := fun x ↦ β • f₄ x) ((h₁.add h₂).add (h₃.smul α)) (h₄.smul β),
+    _root_.intervalIntegral.integral_add (f := fun x ↦ f₁ x + f₂ x) (g := fun x ↦ α • f₃ x)
+      (h₁.add h₂) (h₃.smul α),
+    _root_.intervalIntegral.integral_add h₁ h₂, _root_.intervalIntegral.integral_smul,
+    _root_.intervalIntegral.integral_smul]
+
+end TauCeti.intervalIntegral

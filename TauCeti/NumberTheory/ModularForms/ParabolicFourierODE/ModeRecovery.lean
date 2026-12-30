@@ -7,8 +7,8 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.ParabolicFourierODE.FourierRecovery
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
-import TauCeti.Topology.Algebra.Module.Matrix
-import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
+import TauCeti.Topology.ContinuousOn.Prod
+import TauCeti.Topology.Algebra.InfiniteSum.UniformOn
 
 /-!
 # Differentiated parabolic Fourier recovery
@@ -184,15 +184,6 @@ theorem IsRealAnalytic.hasSum_modeVelocity_mulVec_modeCoeff
     Matrix.mulVec_smul, Matrix.smul_mulVec]
   exact modeVelocity_modeMatrix_mulVec w A n x _
 
-private theorem continuousOn_swap_of_contDiffOn {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {g : ℝ × ℝ → E}
-    (hg : ContDiffOn ℝ ∞ g (Ioi 0 ×ˢ (Set.univ : Set ℝ)))
-    {a b c d : ℝ} (ha : 0 < a) :
-    ContinuousOn (fun p : ℝ × ℝ ↦ g (p.2, p.1)) (Icc c d ×ˢ Icc a b) := by
-  apply hg.continuousOn.comp continuous_swap.continuousOn
-  rintro p ⟨_, hp⟩
-  exact ⟨ha.trans_le hp.1, Set.mem_univ p.1⟩
-
 /-- The actual termwise first horizontal derivatives converge uniformly on every closed
 rectangle at positive height. -/
 theorem IsRealAnalytic.hasSumUniformlyOn_modeVelocity_mulVec_modeCoeff_of_Icc
@@ -208,16 +199,12 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeVelocity_mulVec_modeCoeff_of_Icc
   let M : (ι → ℂ) →L[ℂ] (ι → ℂ) := (c • B).mulVecCLM
   let L : ℝ × ℝ → ((ι → ℂ) × (ι → ℂ)) →L[ℂ] (ι → ℂ) := fun p ↦
     (modeKernel B p.1).mulVecCLM.comp ((ContinuousLinearMap.id ℂ (ι → ℂ)).coprod M)
-  have hL : Continuous (fun q : (ℝ × ℝ) × ((ι → ℂ) × (ι → ℂ)) ↦ L q.1 q.2) := by
-    have hP : Continuous (fun q : (ℝ × ℝ) × ((ι → ℂ) × (ι → ℂ)) ↦
-        modeKernel B q.1.1 *ᵥ (q.2.1 + M q.2.2)) :=
-      ((modeKernel_contDiff B).continuous.comp continuous_fst.fst).matrix_mulVec
-        (continuous_snd.fst.add (M.continuous.comp continuous_snd.snd))
-    simpa only [L, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coprod_apply,
-      ContinuousLinearMap.id_apply, Matrix.mulVecCLM_apply] using hP
-  have hg := continuousOn_swap_of_contDiffOn
-    ((hF.gaugeHorizontalDerivative_contDiffOn_global B).prodMk
-      (hF.gaugeIntegrand_contDiffOn_global B)) (b := b) (c := c₀) (d := d₀) ha
+  have hL : Continuous (fun q : (ℝ × ℝ) × ((ι → ℂ) × (ι → ℂ)) ↦ L q.1 q.2) :=
+    (((Matrix.continuous_mulVecCLM.comp ((modeKernel_contDiff B).continuous.comp
+      continuous_fst)).clm_comp continuous_const).comp continuous_fst).clm_apply continuous_snd
+  have hg := ((hF.gaugeHorizontalDerivative_contDiffOn_global B).prodMk
+      (hF.gaugeIntegrand_contDiffOn_global B)).continuousOn.comp_swap (s := Icc a b)
+    (t := Icc c₀ d₀) (prod_mono (fun _ hy ↦ ha.trans_le hy.1) (subset_univ _))
   have hzero := hF.hasSumUniformlyOn_fourier_smul_modeCoeff_of_Icc
     (b := b) (c := c₀) (d := d₀) hw hcov ha
   have hone := hF.hasSumUniformlyOn_fourier_smul_frequency_modeCoeff_of_Icc
@@ -258,19 +245,13 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeAcceleration_mulVec_modeCoeff_of_Ic
     (modeKernel B p.1).mulVecCLM.comp
       ((ContinuousLinearMap.id ℂ (ι → ℂ)).coprod ((M + M).coprod M2))
   have hL : Continuous
-      (fun q : (ℝ × ℝ) × ((ι → ℂ) × ((ι → ℂ) × (ι → ℂ))) ↦ L q.1 q.2) := by
-    have hP : Continuous
-        (fun q : (ℝ × ℝ) × ((ι → ℂ) × ((ι → ℂ) × (ι → ℂ))) ↦
-          modeKernel B q.1.1 *ᵥ (q.2.1 + ((M + M) q.2.2.1 + M2 q.2.2.2))) :=
-      ((modeKernel_contDiff B).continuous.comp continuous_fst.fst).matrix_mulVec
-        (continuous_snd.fst.add (((M + M).continuous.comp continuous_snd.snd.fst).add
-          (M2.continuous.comp continuous_snd.snd.snd)))
-    simpa only [L, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coprod_apply,
-      ContinuousLinearMap.id_apply, Matrix.mulVecCLM_apply] using hP
-  have hg := continuousOn_swap_of_contDiffOn
-    ((hF.gaugeHorizontalSecondDerivative_contDiffOn_global B).prodMk
+      (fun q : (ℝ × ℝ) × ((ι → ℂ) × ((ι → ℂ) × (ι → ℂ))) ↦ L q.1 q.2) :=
+    (((Matrix.continuous_mulVecCLM.comp ((modeKernel_contDiff B).continuous.comp
+      continuous_fst)).clm_comp continuous_const).comp continuous_fst).clm_apply continuous_snd
+  have hg := ((hF.gaugeHorizontalSecondDerivative_contDiffOn_global B).prodMk
       ((hF.gaugeHorizontalDerivative_contDiffOn_global B).prodMk
-        (hF.gaugeIntegrand_contDiffOn_global B))) (b := b) (c := c₀) (d := d₀) ha
+        (hF.gaugeIntegrand_contDiffOn_global B))).continuousOn.comp_swap (s := Icc a b)
+    (t := Icc c₀ d₀) (prod_mono (fun _ hy ↦ ha.trans_le hy.1) (subset_univ _))
   have hzero := hF.hasSumUniformlyOn_fourier_smul_modeCoeff_of_Icc
     (b := b) (c := c₀) (d := d₀) hw hcov ha
   have hone := hF.hasSumUniformlyOn_fourier_smul_frequency_modeCoeff_of_Icc
@@ -324,14 +305,14 @@ theorem modeCoeffVerticalSecond_def
       ((w : ℂ)⁻¹) • ∫ x in (0 : ℝ)..w, gaugeVerticalSecondDerivative B F y x :=
   modeCoeffVerticalSecond.eq_def w B F y
 
-/-- Joint smoothness of the gauged integrand gives smoothness of every coefficient function on
-the positive-height half-line. -/
-theorem modeCoeff_contDiffOn (w : ℝ) (B : Matrix ι ι ℂ) (F : ℍ → ι → ℂ)
-    (h : ContDiffOn ℝ ∞ (fun p : ℝ × ℝ ↦ gaugeIntegrand B F p.1 p.2)
+/-- If the gauged integrand is jointly `C^n` on the positive-height period strip, then every
+coefficient function is `C^n` on the positive-height half-line. -/
+theorem modeCoeff_contDiffOn {n : ℕ∞} (w : ℝ) (B : Matrix ι ι ℂ) (F : ℍ → ι → ℂ)
+    (h : ContDiffOn ℝ n (fun p : ℝ × ℝ ↦ gaugeIntegrand B F p.1 p.2)
       (Ioi 0 ×ˢ [[0, w]])) :
-    ContDiffOn ℝ ∞ (modeCoeff w B F) (Ioi 0) := by
-  -- Integrate the jointly smooth function over the fixed compact period interval.
-  have hIntegral : ContDiffOn ℝ ∞
+    ContDiffOn ℝ n (modeCoeff w B F) (Ioi 0) := by
+  -- Integrate the jointly `C^n` function over the fixed compact period interval.
+  have hIntegral : ContDiffOn ℝ n
       (fun y ↦ ∫ x in (0 : ℝ)..w, gaugeIntegrand B F y x) (Ioi 0) :=
     h.parametric_intervalIntegral isOpen_Ioi
   have hCoeff : modeCoeff w B F =
@@ -345,7 +326,7 @@ theorem modeCoeff_contDiffOn (w : ℝ) (B : Matrix ι ι ℂ) (F : ℍ → ι �
 is smooth on the positive-height half-line. -/
 theorem IsRealAnalytic.modeCoeff_contDiffOn {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F)
     (w : ℝ) (B : Matrix ι ι ℂ) : ContDiffOn ℝ ∞ (modeCoeff w B F) (Ioi 0) :=
-  TauCeti.ParabolicFourierODE.modeCoeff_contDiffOn w B F
+  TauCeti.ParabolicFourierODE.modeCoeff_contDiffOn (n := ⊤) w B F
     (hF.gaugeIntegrand_contDiffOn B w)
 
 /-- Differentiation of an actual coefficient under its defining period integral. -/

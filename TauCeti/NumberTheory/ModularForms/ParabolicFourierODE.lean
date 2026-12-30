@@ -11,7 +11,8 @@ public import TauCeti.NumberTheory.ModularForms.ParabolicFourierODE.FullDerivati
 # Parabolic Fourier coefficients and their matrix differential equation
 
 For a real-analytic, weight-harmonic function with parabolic covariance and nonzero width `w`,
-`IsRealAnalytic.modeCoeff_isModeSolution` proves the coefficient equation
+`IsRealAnalytic.modeCoeff_isModeSolution` proves that each coefficient `v` is twice
+continuously differentiable at positive height and satisfies the coefficient equation
 `v'' + (k/y) v' + ((2 π k/y) B − 4 π² B²) v = 0` at every positive height,
 where `B = (n I + A)/w`. For positive width, the Fourier series recovers the function and all
 partial derivatives of total order at most two, uniformly on each closed rectangle at positive
@@ -36,10 +37,11 @@ public def modeOperator (k : ℝ) (B : Matrix ι ι ℂ) (v : ℝ → ι → ℂ
     ((k / y : ℝ) : ℂ) • deriv v y +
       ((2 * (Real.pi : ℂ) * k / y) • B - (4 * (Real.pi : ℂ) ^ 2) • (B ^ 2)) *ᵥ v y
 
-/-- A coefficient function solves the parabolic matrix mode equation when the exact operator
-vanishes at every positive height. -/
+/-- A coefficient function solves the parabolic matrix mode equation when it is twice
+continuously differentiable on the positive heights and the exact operator vanishes at every
+positive height. -/
 public def IsModeSolution (k : ℝ) (B : Matrix ι ι ℂ) (v : ℝ → ι → ℂ) : Prop :=
-  ∀ y, 0 < y → modeOperator k B v y = 0
+  ContDiffOn ℝ 2 v (Ioi 0) ∧ ∀ y, 0 < y → modeOperator k B v y = 0
 
 /-- Defining formula for the parabolic matrix mode operator. -/
 theorem modeOperator_apply (k : ℝ) (B : Matrix ι ι ℂ) (v : ℝ → ι → ℂ) (y : ℝ) :
@@ -52,17 +54,19 @@ theorem modeOperator_apply (k : ℝ) (B : Matrix ι ι ℂ) (v : ℝ → ι → 
 
 /-- Characterization of solutions to the parabolic matrix mode equation. -/
 theorem isModeSolution_iff {k : ℝ} {B : Matrix ι ι ℂ} {v : ℝ → ι → ℂ} :
-    IsModeSolution k B v ↔ ∀ y, 0 < y → modeOperator k B v y = 0 :=
+    IsModeSolution k B v ↔
+      ContDiffOn ℝ 2 v (Ioi 0) ∧ ∀ y, 0 < y → modeOperator k B v y = 0 :=
   Iff.rfl
 
 /-- Every coefficient extracted from an actual real-analytic, weight-harmonic parabolically
-covariant function solves the exact matrix mode equation. -/
+covariant function is twice continuously differentiable at positive height and solves the exact
+matrix mode equation there. -/
 theorem IsRealAnalytic.modeCoeff_isModeSolution {F : ℍ → ι → ℂ}
     (hF : IsRealAnalytic F) {w : ℝ} (hw : w ≠ 0) {A : Matrix ι ι ℂ}
     (hcov : IsParabolicCovariant w A F) {k : ℝ} (hH : IsWeightHarmonic k F)
     (n : ℤ) : IsModeSolution k (modeMatrix w A n)
       (modeCoeff w (modeMatrix w A n) F) := by
-  intro y hy
+  refine ⟨(hF.modeCoeff_contDiffOn w (modeMatrix w A n)).of_le (by simp), fun y hy ↦ ?_⟩
   rw [modeOperator_apply, hF.second_deriv_modeCoeff w (modeMatrix w A n) hy,
     hF.deriv_modeCoeff w (modeMatrix w A n) hy]
   let B := modeMatrix w A n
