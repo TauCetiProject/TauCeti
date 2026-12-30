@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
-public import TauCeti.Analysis.Matrix.SampleSecondMoment
+public import TauCeti.Analysis.Matrix.SampleCovariance.Companion
 import Mathlib.LinearAlgebra.Matrix.ElementaryRowOperations
-import TauCeti.Analysis.Matrix.SampleCovariance.Companion
 
 /-!
 # Spiked data matrices and their companions
@@ -175,9 +173,8 @@ theorem cfc_indicator_sampleCovariance_diagonal_sqrt_mul_apply [Fintype p] [Deci
     [Fintype n] [DecidableEq n] (τ : p → ℝ) (X : Matrix p n 𝕜) {Ω : Set ℝ} (hΩ : 0 ∉ Ω) (i j : p) :
     cfc (Ω.indicator 1) (sampleCovariance (diagonal (fun i ↦ ((√(τ i) : ℝ) : 𝕜)) * X)) i j =
       ((√(τ i) * √(τ j) : ℝ) : 𝕜) * ((1 / (Fintype.card n : ℝ)) •
-        (X * cfc (Ω.indicator (·⁻¹)) ((1 / (Fintype.card n : ℝ)) •
-          ((diagonal (fun i ↦ ((√(τ i) : ℝ) : 𝕜)) * X)ᴴ *
-            (diagonal (fun i ↦ ((√(τ i) : ℝ) : 𝕜)) * X))) * Xᴴ)) i j := by
+        (X * cfc (Ω.indicator (·⁻¹)) (sampleCovarianceCompanion
+          (diagonal (fun i ↦ ((√(τ i) : ℝ) : 𝕜)) * X)) * Xᴴ)) i j := by
   have h (M : Matrix n n 𝕜) : diagonal (fun i ↦ ((√(τ i) : ℝ) : 𝕜)) * X * M *
       (diagonal (fun i ↦ ((√(τ i) : ℝ) : 𝕜)) * X)ᴴ = diagonal (fun i ↦ ((√(τ i) : ℝ) : 𝕜)) *
         (X * M * Xᴴ) * diagonal (fun i ↦ ((√(τ i) : ℝ) : 𝕜)) := by

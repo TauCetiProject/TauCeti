@@ -95,13 +95,12 @@ private def spikeVector (a : ℕ × ℕ → ℂ) (n : ℕ) : Fin n → ℂ :=
 
 /-- The companion of the rows `1, …, r` plus the rank-one spike `ℓ u uᴴ` of the row `0`. -/
 private abbrev spikedCompanion (ℓ : ℝ) (a : ℕ × ℕ → ℂ) (r n : ℕ) : Matrix (Fin n) (Fin n) ℂ :=
-  sampleCovarianceCompanion (fun ij ↦ a (ij.1 + 1, ij.2)) r n +
+  sampleCovarianceCompanion (Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i + 1, j)) +
     (ℓ : ℂ) • vecMulVec (spikeVector a n) (star (spikeVector a n))
 
 private lemma isHermitian_spikedCompanion (ℓ : ℝ) (a : ℕ × ℕ → ℂ) (r n : ℕ) :
     (spikedCompanion ℓ a r n).IsHermitian :=
-  (isHermitian_sampleCovarianceCompanion _ r n).add
-    (isHermitian_ofReal_smul_vecMulVec_self_star ℓ _)
+  (isHermitian_sampleCovarianceCompanion _).add (isHermitian_ofReal_smul_vecMulVec_self_star ℓ _)
 
 /-- The top-left `r × n` corner of the array `a`, with its row `0` spiked by `ℓ`. -/
 private abbrev spikedCorner (ℓ : ℝ) (a : ℕ × ℕ → ℂ) (r n : ℕ) [NeZero r] :
@@ -111,16 +110,14 @@ private abbrev spikedCorner (ℓ : ℝ) (a : ℕ × ℕ → ℂ) (r n : ℕ) [Ne
 /-- The companion of the spiked data matrix is a rank-one perturbation of the companion of the
 other rows. -/
 private lemma companion_spikedCorner (hℓ : 0 ≤ ℓ) (a : ℕ × ℕ → ℂ) (r n : ℕ) [NeZero r] :
-    (1 / (Fintype.card (Fin n) : ℝ)) • ((spikedCorner ℓ a r n)ᴴ * spikedCorner ℓ a r n) =
-      spikedCompanion ℓ a (r - 1) n := by
+    sampleCovarianceCompanion (spikedCorner ℓ a r n) = spikedCompanion ℓ a (r - 1) n := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne r)
-  refine (congrArg _ (conjTranspose_mul_self_spikedData_zero
-    (Matrix.of fun (i : Fin (m + 1)) (j : Fin n) ↦ a (i, j)) hℓ)).trans ?_
   have hsucc : (Matrix.of fun (i : Fin (m + 1)) (j : Fin n) ↦ a (i, j)).submatrix Fin.succ id =
       Matrix.of fun (i : Fin m) (j : Fin n) ↦ a (i + 1, j) := by
     ext i j
     simp only [submatrix_apply, of_apply, id_eq, Fin.val_succ]
-  rw [smul_add, spikedCompanion, sampleCovarianceCompanion_def, Fintype.card_fin, hsucc,
+  rw [sampleCovarianceCompanion_def, spikedCorner, conjTranspose_mul_self_spikedData_zero _ hℓ,
+    smul_add, spikedCompanion, sampleCovarianceCompanion_def, Fintype.card_fin, hsucc,
     Nat.succ_sub_one]
   congr 1
   ext i j
@@ -136,11 +133,7 @@ private lemma iSup_eigenvalues_spikedCorner (hℓ : 0 ≤ ℓ) (a : ℕ × ℕ �
     ⨆ i, (isHermitian_sampleCovariance (spikedCorner ℓ a r n)).eigenvalues i =
       ⨆ j, (isHermitian_spikedCompanion ℓ a q n).eigenvalues j := by
   subst hq
-  have hB' : ((1 / (Fintype.card (Fin n) : ℝ)) •
-      ((spikedCorner ℓ a r n)ᴴ * spikedCorner ℓ a r n)).IsHermitian := by
-    rw [companion_spikedCorner hℓ]
-    exact isHermitian_spikedCompanion ℓ a (r - 1) n
-  rw [iSup_eigenvalues_sampleCovariance, ← iSup_eigenvalues_smul_conjTranspose_mul_self _ hB']
+  rw [iSup_eigenvalues_sampleCovariance, ← iSup_eigenvalues_sampleCovarianceCompanion]
   congr! 3
   exact companion_spikedCorner hℓ a r n
 
@@ -154,6 +147,7 @@ private lemma exists_eigenvector_spikedCorner (hℓ : 0 ≤ ℓ) (a : ℕ × ℕ
   subst hq
   obtain ⟨f, hf, hf₁, hXf⟩ :=
     exists_companion_eigenvector_of_sampleCovariance_mulVec_eq_smul _ hμ he he₁
+  rw [← sampleCovarianceCompanion_def] at hf
   refine ⟨f, companion_spikedCorner hℓ a r n ▸ hf, hf₁, ?_⟩
   have hn : 0 < (n : ℝ) := by
     rcases Nat.eq_zero_or_pos n with rfl | hn
@@ -194,12 +188,12 @@ private lemma ae_tendsto_iSup_eigenvalues_sampleCovarianceCompanion_and_quadrati
     (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
     (hsub : ∀ ij, IsSubgaussianVector (x ij) K P) (hy : 0 < y)
     (hq : Tendsto (fun n ↦ (q n : ℝ) / n) atTop (𝓝 y)) :
-    ∀ᵐ ω ∂P, Tendsto (fun n ↦ ⨆ j,
-        (isHermitian_sampleCovarianceCompanion (fun ij ↦ x (ij.1 + 1, ij.2) ω) (q n)
-          n).eigenvalues j) atTop (𝓝 ((1 + √y) ^ 2)) ∧
+    ∀ᵐ ω ∂P, Tendsto (fun n ↦ ⨆ j, (isHermitian_sampleCovarianceCompanion
+        (Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ x (i + 1, j) ω)).eigenvalues j) atTop
+          (𝓝 ((1 + √y) ^ 2)) ∧
       ∀ t : ℝ, (1 + √(y : ℝ)) ^ 2 < t → Tendsto (fun n ↦
-        star (spikeVector (fun ij ↦ x ij ω) n) ⬝ᵥ
-          (sampleCovarianceCompanion (fun ij ↦ x (ij.1 + 1, ij.2) ω) (q n) n - (t : ℂ) • 1)⁻¹ *ᵥ
+        star (spikeVector (fun ij ↦ x ij ω) n) ⬝ᵥ (sampleCovarianceCompanion
+          (Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ x (i + 1, j) ω) - (t : ℂ) • 1)⁻¹ *ᵥ
             spikeVector (fun ij ↦ x ij ω) n) atTop
           (𝓝 ((marchenkoPasturCompanion y t : ℝ) : ℂ)) := by
   have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
@@ -234,15 +228,16 @@ the spiked sample covariance has the expected limit. -/
 private lemma tendsto_iSup_eigenvalues_spikedCorner (hℓ : 0 ≤ ℓ)
     (hqp : ∀ᶠ n in atTop, q n = p n - 1)
     (hedge : Tendsto (fun n ↦ ⨆ j, (isHermitian_sampleCovarianceCompanion
-      (fun ij ↦ a (ij.1 + 1, ij.2)) (q n) n).eigenvalues j) atTop (𝓝 ((1 + √(y : ℝ)) ^ 2)))
+      (Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ a (i + 1, j))).eigenvalues j) atTop
+        (𝓝 ((1 + √(y : ℝ)) ^ 2)))
     (hiso : ∀ t : ℝ, (1 + √(y : ℝ)) ^ 2 < t → Tendsto (fun n ↦ star (spikeVector a n) ⬝ᵥ
-      (sampleCovarianceCompanion (fun ij ↦ a (ij.1 + 1, ij.2)) (q n) n - (t : ℂ) • 1)⁻¹ *ᵥ
-        spikeVector a n) atTop (𝓝 ((marchenkoPasturCompanion y t : ℝ) : ℂ))) :
+      (sampleCovarianceCompanion (Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ a (i + 1, j)) -
+        (t : ℂ) • 1)⁻¹ *ᵥ spikeVector a n) atTop (𝓝 ((marchenkoPasturCompanion y t : ℝ) : ℂ))) :
     Tendsto (fun n ↦ ⨆ i,
         (isHermitian_sampleCovariance (spikedCorner ℓ a (p n) n)).eigenvalues i) atTop
       (𝓝 (if 1 + √(y : ℝ) < ℓ then ℓ * (1 + y / (ℓ - 1)) else (1 + √(y : ℝ)) ^ 2)) :=
   (tendsto_iSup_eigenvalues_add_smul_vecMulVec_marchenkoPastur
-    (fun n ↦ isHermitian_sampleCovarianceCompanion _ (q n) n) hedge hiso hℓ
+    (fun _ ↦ isHermitian_sampleCovarianceCompanion _) hedge hiso hℓ
     fun n ↦ isHermitian_spikedCompanion ℓ a (q n) n).congr'
       (hqp.mono fun _ hn ↦ (iSup_eigenvalues_spikedCorner hℓ a hn).symm)
 
@@ -284,10 +279,11 @@ the top unit eigenvectors of the spiked sample covariance has the expected limit
 private lemma tendsto_norm_sq_apply_zero_spikedCorner (hy : 0 < y) (hℓ : 0 ≤ ℓ)
     (hqp : ∀ᶠ n in atTop, q n = p n - 1)
     (hedge : Tendsto (fun n ↦ ⨆ j, (isHermitian_sampleCovarianceCompanion
-      (fun ij ↦ a (ij.1 + 1, ij.2)) (q n) n).eigenvalues j) atTop (𝓝 ((1 + √(y : ℝ)) ^ 2)))
+      (Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ a (i + 1, j))).eigenvalues j) atTop
+        (𝓝 ((1 + √(y : ℝ)) ^ 2)))
     (hiso : ∀ t : ℝ, (1 + √(y : ℝ)) ^ 2 < t → Tendsto (fun n ↦ star (spikeVector a n) ⬝ᵥ
-      (sampleCovarianceCompanion (fun ij ↦ a (ij.1 + 1, ij.2)) (q n) n - (t : ℂ) • 1)⁻¹ *ᵥ
-        spikeVector a n) atTop (𝓝 ((marchenkoPasturCompanion y t : ℝ) : ℂ)))
+      (sampleCovarianceCompanion (Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ a (i + 1, j)) -
+        (t : ℂ) • 1)⁻¹ *ᵥ spikeVector a n) atTop (𝓝 ((marchenkoPasturCompanion y t : ℝ) : ℂ)))
     {e : ∀ n, Fin (p n) → ℂ}
     (he : ∀ n, sampleCovariance (spikedCorner ℓ a (p n) n) *ᵥ e n = ((⨆ i,
       (isHermitian_sampleCovariance (spikedCorner ℓ a (p n) n)).eigenvalues i : ℝ) : ℂ) • e n)
@@ -296,7 +292,8 @@ private lemma tendsto_norm_sq_apply_zero_spikedCorner (hy : 0 < y) (hℓ : 0 ≤
       (𝓝 (if 1 + √(y : ℝ) < ℓ then (1 - y / (ℓ - 1) ^ 2) / (1 + y / (ℓ - 1)) else 0)) := by
   have hr := Real.sqrt_nonneg (y : ℝ)
   have hlam := tendsto_iSup_eigenvalues_spikedCorner hℓ hqp hedge hiso
-  have hH (n : ℕ) := isHermitian_sampleCovarianceCompanion (fun ij ↦ a (ij.1 + 1, ij.2)) (q n) n
+  have hH (n : ℕ) := isHermitian_sampleCovarianceCompanion
+    (Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ a (i + 1, j))
   have hB (n : ℕ) := isHermitian_spikedCompanion ℓ a (q n) n
   by_cases h : 1 + √(y : ℝ) < ℓ
   · simp only [h, ↓reduceIte] at hlam ⊢
