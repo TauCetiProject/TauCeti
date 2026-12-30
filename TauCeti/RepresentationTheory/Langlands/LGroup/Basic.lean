@@ -202,10 +202,10 @@ theorem exists_map_comp_eq_iff {M : Type*} [Monoid M]
 /-- The homomorphism of L-groups sends the kernel `G(K)` of the projection to `W` to the kernel
 `G'(K)` of the projection to `W'`. This is its restriction to these subgroups. -/
 def mapKer : (rightHom : LGroup σ K →* W).ker →* (rightHom : LGroup σ' K →* W').ker :=
-  ((map φ f h K).comp (Subgroup.subtype _)).codRestrict _ fun x ↦ by
-    have hx : (x : LGroup σ K).right = 1 := by
-      simpa using MonoidHom.mem_ker.mp x.property
-    simp [MonoidHom.mem_ker, hx]
+  (map φ f h K).restrict (M' := (rightHom : LGroup σ K →* W).ker.toSubmonoid)
+    (N' := (rightHom : LGroup σ' K →* W').ker.toSubmonoid) fun x hx ↦ by
+      have hx' : x.right = 1 := by simpa using hx
+      simp [hx']
 
 @[simp]
 theorem coe_mapKer (x : (rightHom : LGroup σ K →* W).ker) :

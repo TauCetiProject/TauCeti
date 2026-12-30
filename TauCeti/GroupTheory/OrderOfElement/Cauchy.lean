@@ -21,9 +21,6 @@ of characteristic `p` exactly when `G` has no element of order `p`.
 In the same vein, a prime that does not divide an exponent `n` of a finite group (a number with
 `x ^ n = 1` for all `x`) does not divide the order of the group.
 
-The condition that the order of a subgroup is nonzero in `k` passes to the orders of its elements.
-It holds for the range of a trivial homomorphism, which has order `1`.
-
 The elementwise condition makes sense for infinite groups too, which is how it is used for locally
 finite groups: there it controls the orders of all finite subgroups at once.
 
@@ -34,8 +31,6 @@ finite groups: there it controls the orders of all finite subgroups at once.
 * `TauCeti.isUnit_natCard_of_isUnit_exponent`: `#G` is a unit of `k` if the exponent of `G` is.
 * `Subgroup.natCast_orderOf_ne_zero`, and its additive counterpart: if the order of a subgroup is
   nonzero in a semiring, then so is the order of each of its elements.
-* `MonoidHom.neZero_natCard_range_of_eq_one`: the order of the range of a trivial homomorphism is
-  nonzero wherever `1 ≠ 0`.
 * `Group.not_dvd_natCard_of_pow_eq_one` and `AddGroup.not_dvd_natCard_of_nsmul_eq_zero`: a prime
   not dividing an exponent `n` of a finite group does not divide its order.
 -/
@@ -79,13 +74,6 @@ additive order of each of its elements. -/]
 theorem _root_.Subgroup.natCast_orderOf_ne_zero {G A : Type*} [Group G] [Semiring A]
     (H : Subgroup G) {g : G} (hg : g ∈ H) (hH : (Nat.card H : A) ≠ 0) : (orderOf g : A) ≠ 0 :=
   ne_zero_of_dvd_ne_zero hH (Nat.cast_dvd_cast (H.orderOf_dvd_natCard hg))
-
-/-- The range of the trivial homomorphism has order `1`, which is nonzero in every `R` with
-`1 ≠ 0`. -/
-theorem _root_.MonoidHom.neZero_natCard_range_of_eq_one {G H R : Type*} [Group G] [Group H]
-    [AddMonoidWithOne R] [NeZero (1 : R)] {f : G →* H} (hf : f = 1) :
-    NeZero (Nat.card f.range : R) :=
-  ⟨by simp [hf, MonoidHom.range_one]⟩
 
 /-- **A prime not dividing the exponent does not divide the order.** If a finite group `G` is
 killed by `n` and the prime `p` does not divide `n`, then `p` does not divide `#G` (Cauchy). -/

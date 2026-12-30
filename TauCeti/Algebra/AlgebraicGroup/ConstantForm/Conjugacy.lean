@@ -17,7 +17,7 @@ import TauCeti.GroupTheory.GroupAction.ConjAct.Subgroup
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Conjugacy
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.BilinearForm.Inverse
-import TauCeti.LinearAlgebra.Matrix.Congruence
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transpose
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.Matrix.Symmetric
@@ -67,10 +67,10 @@ with matrix `C⁻¹`. -/
 theorem matrixLinearEquiv_mem_isometryGroup_iff {R : Type*} [CommRing R] {C : Matrix ι ι R}
     (hC : IsUnit C) (g : GL ι R) :
     matrixLinearEquiv g ∈ (Matrix.toBilin' C⁻¹).isometryGroup ↔ g ∈ pointsSubgroup C := by
-  have h := mul_mul_transpose_eq_smul_iff ((Matrix.isUnit_iff_isUnit_det C).mp hC)
-    (g : Matrix ι ι R) 1
-  rw [Units.val_one, one_smul, one_smul] at h
-  rw [mem_pointsSubgroup_iff, h, LinearMap.mem_isometryGroup_iff]
+  rw [mem_pointsSubgroup_iff,
+    Matrix.GeneralLinearGroup.mul_mul_transpose_eq_iff_transpose_mul_mul_eq
+      (Matrix.mul_nonsing_inv C ((Matrix.isUnit_iff_isUnit_det C).mp hC)) g,
+    LinearMap.mem_isometryGroup_iff]
   simpa [Matrix.toBilin'_apply'] using (Matrix.transpose_map_mul_mul_eq_self_iff
     (σ := RingHom.id R) (Q := C⁻¹) (g := (g : Matrix ι ι R))).symm
 
