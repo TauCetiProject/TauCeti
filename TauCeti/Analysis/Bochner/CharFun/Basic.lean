@@ -296,6 +296,14 @@ measure: the real-line form of `TauCeti.integrable_exp_inner_mul_I`. -/
 theorem integrable_exp_mul_mul_I (t : ℝ) : Integrable (fun x : ℝ ↦ cexp (t * x * I)) μ := by
   simpa [mul_comm] using integrable_exp_inner_mul_I (μ := μ) t
 
+omit [IsFiniteMeasure μ] in
+/-- Multiplication by the characteristic-function kernel preserves integrability of a real
+weight against any measure. -/
+theorem integrable_exp_mul_mul_I_mul {w : ℝ → ℝ} (hw : Integrable w μ) (t : ℝ) :
+    Integrable (fun x : ℝ ↦ cexp (t * x * I) * w x) μ :=
+  hw.ofReal.bdd_mul (c := 1) (by fun_prop) (ae_of_all _ fun x ↦ by
+    rw [← ofReal_mul, norm_exp_ofReal_mul_I])
+
 /-- The integral of `cos (t * x)` against a finite measure `μ` on `ℝ` is the real part of the
 characteristic function of `μ` at `t`. -/
 theorem integral_cos_mul_eq_re_charFun (t : ℝ) : ∫ x, Real.cos (t * x) ∂μ = (charFun μ t).re := by
