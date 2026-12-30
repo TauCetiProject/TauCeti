@@ -34,6 +34,7 @@ matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute, and their product is `A ⊗ₖ B
 
 * `Matrix.add_kroneckerTMul'`: `(A₁ + A₂) ⊗ₖₜ[R] B = A₁ ⊗ₖₜ[R] B + A₂ ⊗ₖₜ[R] B`.
 * `Matrix.map_kronecker`: `(A ⊗ₖ B).map f = A.map f ⊗ₖ B.map f` for multiplicative `f`.
+* `Matrix.kronecker_pow`: `(A ⊗ₖ B) ^ k = (A ^ k) ⊗ₖ (B ^ k)` over a commutative semiring.
 * `Matrix.mul_kronecker_mul_of_commute`: `(A * B) ⊗ₖ (C * D) = (A ⊗ₖ C) * (B ⊗ₖ D)` over a
   noncommutative semiring when the entries of `B` commute with those of `C`.
 * `Matrix.mul_mul_apply_eq_sum_kronecker_transpose`: entrywise expansion of `A * X * B` as a sum
@@ -122,6 +123,14 @@ theorem map_kronecker {R S l m n p F : Type*} [Mul R] [Mul S] [FunLike F R S]
     [MulHomClass F R S] (A : Matrix l m R) (B : Matrix n p R) (f : F) :
     (A ⊗ₖ B).map f = A.map f ⊗ₖ B.map f :=
   Matrix.ext fun ⟨i, k⟩ ⟨j, l⟩ ↦ map_mul f (A i j) (B k l)
+
+/-- Powers of a Kronecker product of square matrices are computed factorwise. -/
+theorem kronecker_pow {R m n : Type*} [CommSemiring R] [Fintype m] [DecidableEq m] [Fintype n]
+    [DecidableEq n] (A : Matrix m m R) (B : Matrix n n R) (k : ℕ) :
+    (A ⊗ₖ B) ^ k = (A ^ k) ⊗ₖ (B ^ k) := by
+  induction k with
+  | zero => simp only [pow_zero, one_kronecker_one]
+  | succ k ih => rw [pow_succ, ih, ← mul_kronecker_mul, ← pow_succ, ← pow_succ]
 
 /-- The mixed-product property `(A * B) ⊗ₖ (C * D) = (A ⊗ₖ C) * (B ⊗ₖ D)` over a
 noncommutative semiring, when every entry of `B` commutes with every entry of `C`. Mathlib's
