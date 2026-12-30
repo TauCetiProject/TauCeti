@@ -62,8 +62,9 @@ hence divisible by all powers of `π` with a bounded quotient, and it vanishes.
   points of `ρ` over `A⁺` to the eigenspace for the eigenvalue `π`.
 * `TauCeti.FormalModule.universalCoverEquivFrobeniusEigenspace`: the `O`-linear equivalence
   `(xₙ) ↦ Θ(x₀)` from the points over `A⁺` of the universal cover of `ρ` to this eigenspace.
-* `TauCeti.IsLubinTateSeries.universalCoverEquivFrobeniusEigenspace`: the same for the formal module
-  of an arbitrary Lubin–Tate series.
+* `TauCeti.IsLubinTateSeries.universalCoverEquivFrobeniusEigenspace`: for the formal module of an
+  arbitrary Lubin–Tate series, the `O`-linear equivalence `(xₙ) ↦ Θ(h(x₀))`, where `h` is the strict
+  isomorphism to the formal group law of `TauCeti.ramifiedHondaSeries`.
 
 ## Main results
 
@@ -111,9 +112,9 @@ private theorem uniformizer_inv_pow_mul_teichmullerMonomial_pow (a : A) (n : ℕ
     (((u)⁻¹ ^ n : Bˣ) : B) * t 0 a ^ q ^ n = t (-(n : ℤ)) ((ψ ^ (n : ℤ)) a) := by
   simp [← powMulEquiv_pow, powMulEquiv_apply, teichmullerMonomial_def]
 
-/-- The terms of the Teichmüller series `Θ(a)` with nonpositive exponent of `π` are those of the
-logarithm of `[a]`, and the others have norm at most `c` if `f a < 1`. If `f a ≥ 1`, then neither
-series converges, and both sums are zero by convention. -/
+/-- The Teichmüller series `Θ(a)` agrees with the logarithm `ℓ([a]) = ∑ₙ π⁻ⁿ [a] ^ qⁿ` up to an
+error of norm at most `c`, for every `a : A`. If `f a ≥ 1`, then neither series converges, and both
+sums are zero by convention. -/
 theorem _root_.IsPowMul.norm_teichmullerSeries_sub_ramifiedHondaLog_le (a : A) :
     ‖Θ a - (u).ramifiedHondaLog q (t 0 a)‖ ≤ c := by
   have hlog : (u).ramifiedHondaLog q (t 0 a) = ∑' n : ℕ, t (-(n : ℤ)) ((ψ ^ (n : ℤ)) a) := by
@@ -141,6 +142,7 @@ theorem _root_.IsPowMul.norm_teichmullerSeries_sub_ramifiedHondaLog_le (a : A) :
     refine (tsum_of_nat_of_neg_add_one (hsum.comp_injective Nat.cast_injective)
       (hsum.comp_injective fun m n h ↦ by simpa using h)).trans ?_
     simp only [Function.comp_apply, Equiv.neg_apply, neg_neg]
+  -- The terms with nonpositive exponent of `π` cancel, and the others have norm at most `c`.
   rw [hsplit, hlog, add_sub_cancel_left]
   refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg hc.1.le fun n ↦ ?_
   rw [norm_teichmullerMonomial_zpow_powMulEquiv]
@@ -469,8 +471,9 @@ local notation "hg₀" => isLubinTateSeries_ramifiedHondaSeries (O := O) (π := 
 /-- For every Lubin–Tate series `g` for `π`, the points over `A⁺` of the universal cover of its
 formal module are the functions `b` on the annulus with exponents in `[r, q s]` such that
 `φ(b) = π b` on the annulus with exponents in `[r, s]`, as `O`-modules, for `0 < r ≤ s`. The
-equivalence passes from `g` to the Lubin–Tate series with logarithm `∑ X ^ qⁿ / πⁿ`
-(`TauCeti.ramifiedHondaSeries`), along the strict isomorphism of their formal group laws. -/
+equivalence is `(xₙ) ↦ Θ(h(x₀))`, where `h` is the strict isomorphism from the formal group law of
+`g` to that of the Lubin–Tate series with logarithm `∑ X ^ qⁿ / πⁿ`
+(`TauCeti.ramifiedHondaSeries`). -/
 noncomputable def _root_.TauCeti.IsLubinTateSeries.universalCoverEquivFrobeniusEigenspace :
     haveI : CompleteSpace A' := A'.completeSpace_of_mem_nhds_zero (hf.mem_iff.2 ⟨1, one_pos, hA''⟩)
     haveI : IsLinearTopology A' A' := hpow.isLinearTopology_subalgebra (le_of_eq Fact.out) hπ hA' hf
@@ -493,6 +496,8 @@ noncomputable def _root_.TauCeti.IsLubinTateSeries.universalCoverEquivFrobeniusE
         rw [(hg₀).formalModule_act_uniformizer]
         exact hasRamifiedHondaLog_ramifiedHondaSeries _ _) hA' hA'' hrs hf)
 
+/-- The equivalence sends `(xₙ)` to `Θ(h(x₀))`, for the strict isomorphism `h` to the formal group
+law of `TauCeti.ramifiedHondaSeries`. -/
 @[simp]
 theorem _root_.TauCeti.IsLubinTateSeries.coe_universalCoverEquivFrobeniusEigenspace :
     haveI : CompleteSpace A' := A'.completeSpace_of_mem_nhds_zero (hf.mem_iff.2 ⟨1, one_pos, hA''⟩)

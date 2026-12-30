@@ -60,7 +60,8 @@ the valuation ring of a nonarchimedean field.
 * `IsNonarchimedean.isLinearTopology_of_forall_mem_apply_le_one`: if the topology near zero is that
   of a nonarchimedean ring seminorm `f`, the topology of every subring of `{f ≤ 1}` is linear.
 * `IsPowMul.isLinearTopology_subalgebra`: the same for a power-multiplicative ring seminorm on an
-  algebra over a local ring in which a generator of the maximal ideal vanishes.
+  algebra over a local ring with finite residue field in which a generator of the maximal ideal
+  vanishes.
 * `Subring.isLinearTopology_unitClosedBall`: the norm topology of the closed unit ball is linear.
 * `TauCeti.norm_algebraMap_le_one_of_norm_sub_le`: scalars approximated by elements of the closed
   unit ball lie in it.

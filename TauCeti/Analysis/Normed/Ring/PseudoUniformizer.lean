@@ -84,10 +84,8 @@ with integral coefficients, follows from metric completeness.
   of radius `‖ϖ‖`.
 * `TauCeti.NormedRing.PseudoUniformizer.mem_span_toUnitClosedBall_pow_iff`: `(ϖ R°) ^ n` is the
   closed ball of radius `‖ϖ‖ ^ n` in `R°`.
-* `TauCeti.NormedRing.PseudoUniformizer.mk_eq_mk_iff` and
-  `TauCeti.NormedRing.PseudoUniformizer.discreteTopology_quotient_span_toUnitClosedBall`: two
-  elements of `R°` agree modulo `ϖ R°` exactly when their distance is at most `‖ϖ‖`, and `R° / ϖ R°`
-  is discrete.
+* `TauCeti.NormedRing.PseudoUniformizer.mk_eq_mk_iff`: two elements of `R°` agree modulo `ϖ R°`
+  exactly when their distance is at most `‖ϖ‖`.
 * `TauCeti.NormedRing.PseudoUniformizer.isAdic_span_toUnitClosedBall` and
   `TauCeti.NormedRing.PseudoUniformizer.isAdicComplete_span_toUnitClosedBall`: `R°` is `ϖ`-adic,
   and `ϖ`-adically complete when `R` is complete.
@@ -443,11 +441,6 @@ theorem mk_eq_mk_iff {x y : Subring.unitClosedBall R} :
       Ideal.Quotient.mk (Ideal.span {ϖ.toUnitClosedBall}) y ↔
         ‖(x : R) - y‖ ≤ ‖(ϖ.unit : R)‖ := by
   rw [← sub_eq_zero, ← map_sub, ϖ.mk_eq_zero_iff, AddSubgroupClass.coe_sub]
-
-/-- The quotient topology on `R° / ϖ R°` is discrete. -/
-theorem discreteTopology_quotient_span_toUnitClosedBall :
-    DiscreteTopology (Subring.unitClosedBall R ⧸ Ideal.span {ϖ.toUnitClosedBall}) :=
-  ϖ.isAdic_span_toUnitClosedBall.discreteTopology_quotient
 
 section ReductionAlgHom
 

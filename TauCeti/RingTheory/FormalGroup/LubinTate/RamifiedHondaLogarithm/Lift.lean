@@ -132,7 +132,7 @@ private theorem norm_ramifiedHondaLog_lift_sub_le_of_algebra :
       (IsInducing.subtypeVal.isTopologicallyNilpotent_map_iff (φ := B°.subtype)).2 hb
   have hϖc : ‖((ϖᵤ).unit : B)‖ = c := PseudoUniformizer.norm_unit_ofNormMul hc hϖ
   rw [← hϖc] at hadd halg
-  have := (ϖᵤ).discreteTopology_quotient_span_toUnitClosedBall
+  have := (ϖᵤ).isAdic_span_toUnitClosedBall.discreteTopology_quotient
   let _ : UniformSpace 𝓀 := (⊥ : UniformSpace 𝓀).replaceTopology DiscreteTopology.eq_bot
   have : DiscreteUniformity 𝓀 := ⟨UniformSpace.replaceTopology_eq _ _⟩
   let κ : B° →A[O] 𝓀 := Ideal.Quotient.mkA O _
