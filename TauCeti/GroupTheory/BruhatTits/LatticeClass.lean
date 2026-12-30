@@ -67,6 +67,10 @@ a tree, regular of degree `q + 1` when the residue field has `q` elements (*Tree
   linear automorphisms act transitively on lattice classes.
 * `TauCeti.LatticeClass.graph_adj_mk_iff`: adjacency of two classes, read on a fixed
   representative of the first one.
+* `LinearEquiv.map_restrictScalars_eq_of_smul_eq`: if a linear automorphism takes `L` to `L'`,
+  its restriction of scalars maps the underlying submodule onto that of `L'`.
+* `LinearEquiv.coe_neighborEquiv_smul`: if a linear automorphism sends `L` to `L'`,
+  it sends the representative of each neighbour to that of the transported neighbour.
 * `TauCeti.LatticeClass.graph_adj_smul_iff`: linear automorphisms preserve adjacency.
 
 ## References
@@ -139,6 +143,13 @@ theorem fullLattices.val_linearEquiv_smul_eq_map (g : V ≃ₗ[K] V) (L : fullLa
   -- The pointwise action of `g` on submodules (`Submodule.pointwise_smul_def`) is by definition the
   -- image under the action map `x ↦ g x`, which is `g` read as an `O`-linear map.
   Submodule.ext fun _ => Iff.rfl
+
+/-- If a linear automorphism sends the full lattice `L` to `L'`, its restriction of scalars
+maps the underlying submodule of `L` onto that of `L'`. -/
+theorem _root_.LinearEquiv.map_restrictScalars_eq_of_smul_eq {L L' : fullLattices O K V}
+    (g : V ≃ₗ[K] V) (h : g • L = L') :
+    (L : Submodule O V).map (g.restrictScalars O).toLinearMap = L' := by
+  rw [LinearEquiv.restrictScalars_toLinearMap, ← fullLattices.val_linearEquiv_smul_eq_map, h]
 
 instance : SMulCommClass Kˣ (V ≃ₗ[K] V) (fullLattices O K V) :=
   ⟨fun a g L => Subtype.ext (smul_comm a g (L : Submodule O V))⟩
@@ -381,6 +392,31 @@ theorem coe_neighborEquiv_mk {L M : fullLattices O K V}
   congrArg Subtype.val ((neighborEquiv L).eq_symm_apply.1 (Subtype.ext
     (coe_neighborEquiv_symm_apply L ⟨M, h₁, h₂⟩).symm) :
       neighborEquiv L ⟨mk M, graph_adj_mk_of_lt h₁ h₂⟩ = ⟨M, h₁, h₂⟩)
+
+/-- If `g` sends the full lattice `L` to `L'` and the neighbor `y` to `y'`, then the
+representative of `y'` between `𝔪 L'` and `L'` is the image under `g` of the representative
+of `y` between `𝔪 L` and `L`. -/
+theorem _root_.LinearEquiv.coe_neighborEquiv_smul {L L' : fullLattices O K V}
+    (g : V ≃ₗ[K] V) (h : g • L = L')
+    (y : (graph O K V).neighborSet (mk L)) (y' : (graph O K V).neighborSet (mk L'))
+    (hy : g • y.val = y'.val) :
+    (neighborEquiv L' y' : Submodule O V) =
+      (neighborEquiv L y : Submodule O V).map ((g : V →ₗ[K] V).restrictScalars O) := by
+  let M := betweenToFullLattices L (neighborEquiv L y)
+  have h₁ : maximalIdeal O • (L' : Submodule O V) < (g • M : fullLattices O K V) := by
+    rw [← h, fullLattices.val_linearEquiv_smul, fullLattices.val_linearEquiv_smul,
+      Submodule.ideal_smul_pointwise_smul, Submodule.pointwise_smul_lt_pointwise_smul_iff]
+    exact (neighborEquiv L y).property.1
+  have h₂ : ((g • M : fullLattices O K V) : Submodule O V) < L' := by
+    rw [← h, fullLattices.val_linearEquiv_smul, fullLattices.val_linearEquiv_smul,
+      Submodule.pointwise_smul_lt_pointwise_smul_iff]
+    exact (neighborEquiv L y).property.2
+  have hy' : y' = ⟨mk (g • M), graph_adj_mk_of_lt h₁ h₂⟩ := by
+    have hM : mk M = y.val := mk_neighborEquiv_apply L y
+    apply Subtype.ext
+    exact hy.symm.trans ((congrArg (g • ·) hM.symm).trans (smul_mk g M))
+  rw [hy', coe_neighborEquiv_mk h₁ h₂, fullLattices.val_linearEquiv_smul_eq_map]
+  simp only [M, betweenToFullLattices]
 
 /-- Linear automorphisms of `V` preserve adjacency of lattice classes. -/
 @[simp]
