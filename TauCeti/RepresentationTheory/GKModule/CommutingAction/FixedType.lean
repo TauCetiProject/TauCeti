@@ -52,7 +52,8 @@ level. No assumption that the field is algebraically closed is used.
   admissible action has finite multiplicity in an action with finite fixed types, under the same
   assumptions on `K` and `G`.
 * `TauCeti.GKModule.CommutingAction.HasFiniteFixedTypes.multiplicity_lt_top_of_forall_isCenterFinite`:
-  the same without these conditions, when every vector of the ambient action is finite under `Z`.
+  the same for a smooth ambient action all of whose vectors are finite under `Z`, with `G` as before
+  but without admissibility of the irreducible action or a condition on `K` and `Z`.
 * `TauCeti.GKModule.CommutingAction.IsAdmissible.multiplicity_lt_top`: an irreducible action has
   finite multiplicity in an admissible one, when `G` is nonarchimedean and locally compact.
 
@@ -144,34 +145,29 @@ theorem fixedTypeHom_anti {σ : Representation k K S} {J J' : Subgroup G} {I I' 
   ⟨A.mem_invariants.2 fun g ↦ A.mem_invariants.1 (hf s).1 ⟨g, hJ g.property⟩,
     fun z hz ↦ (hf s).2 z (hI hz)⟩
 
-/-- Composition with a joint intertwiner `q : B → A` keeps the level and the central ideal. -/
-theorem comp_mem_fixedTypeHom {σ : Representation k K S} {J : Subgroup G} {I : Ideal Z}
-    {q : N.Hom M} (hq : B.ρ.IsIntertwiningMap A.ρ q.toLieModuleHom.toLinearMap)
-    {f : IntertwiningMap σ N.ρ} (hf : f ∈ B.fixedTypeHom σ J I) :
-    q.toIntertwiningMap.comp f ∈ A.fixedTypeHom σ J I := by
-  refine mem_fixedTypeHom.2 fun s ↦ ?_
-  obtain ⟨hJ, hI⟩ := mem_fixedTypeHom.1 hf s
-  rw [IntertwiningMap.comp_apply, Hom.coe_toIntertwiningMap]
-  refine ⟨A.mem_invariants.2 fun g ↦ ?_, fun z hz ↦ ?_⟩
-  · have h := hq.isIntertwining g.val (f s)
-    rw [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom, B.mem_invariants.1 hJ g] at h
-    exact h.symm
-  · have h := UniversalEnvelopingAlgebra.map_centralAction q.toLieModuleHom z (f s)
-    rw [hI z hz, map_zero, Hom.coe_toLieModuleHom] at h
-    exact h.symm
-
-/-- Composition with a `K`-endomorphism of `M` that commutes with `J` and with the centre keeps the
-level and the central ideal. The endomorphism need not commute with `𝔤` or with all of `G`. -/
+/-- Composition with a `K`-map `e : N → M` that commutes with `J` and with `I` keeps the level and
+the central ideal. The map need not commute with `𝔤` or with all of `G`. -/
 theorem comp_mem_fixedTypeHom_of_commute {σ : Representation k K S} {J : Subgroup G} {I : Ideal Z}
-    {e : IntertwiningMap M.ρ M.ρ} (hJ : ∀ g ∈ J, ∀ v, e (A.ρ g v) = A.ρ g (e v))
-    (hZ : ∀ z ∈ I, ∀ v, e (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (e v))
-    {f : IntertwiningMap σ M.ρ} (hf : f ∈ A.fixedTypeHom σ J I) :
+    {e : IntertwiningMap N.ρ M.ρ} (hJ : ∀ g ∈ J, ∀ w, e (B.ρ g w) = A.ρ g (e w))
+    (hZ : ∀ z ∈ I, ∀ w, e (centralAction k 𝔤 W z w) = centralAction k 𝔤 V z (e w))
+    {f : IntertwiningMap σ N.ρ} (hf : f ∈ B.fixedTypeHom σ J I) :
     e.comp f ∈ A.fixedTypeHom σ J I := by
   refine mem_fixedTypeHom.2 fun s ↦ ?_
   obtain ⟨hs, hs'⟩ := mem_fixedTypeHom.1 hf s
   rw [IntertwiningMap.comp_apply]
-  exact ⟨A.mem_invariants.2 fun g ↦ by rw [← hJ g g.property, A.mem_invariants.1 hs g],
+  exact ⟨A.mem_invariants.2 fun g ↦ by rw [← hJ g g.property, B.mem_invariants.1 hs g],
     fun z hz ↦ by rw [← hZ z hz, hs' z hz, map_zero]⟩
+
+/-- Composition with a joint intertwiner `q : B → A` keeps the level and the central ideal. -/
+theorem comp_mem_fixedTypeHom {σ : Representation k K S} {J : Subgroup G} {I : Ideal Z}
+    {q : N.Hom M} (hq : B.ρ.IsIntertwiningMap A.ρ q.toLieModuleHom.toLinearMap)
+    {f : IntertwiningMap σ N.ρ} (hf : f ∈ B.fixedTypeHom σ J I) :
+    q.toIntertwiningMap.comp f ∈ A.fixedTypeHom σ J I :=
+  comp_mem_fixedTypeHom_of_commute
+    (fun g _ w ↦ by simpa using hq.isIntertwining_gkModuleHom g w)
+    (fun z _ w ↦ by simpa only [Hom.coe_toIntertwiningMap, Hom.coe_toLieModuleHom] using
+      UniversalEnvelopingAlgebra.map_centralAction q.toLieModuleHom z w)
+    hf
 
 /-- Finiteness for a type passes to the types that receive a surjection from it. -/
 theorem finiteDimensional_fixedTypeHom_of_surjective {σ : Representation k K S}

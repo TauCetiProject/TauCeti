@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.CompactRealForm.Basic
-public import TauCeti.Algebra.Lie.UniversalEnveloping.Semilinear
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.Analysis.InnerProductSpace.PairingSpace
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.FixedType
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Semisimple
@@ -22,10 +22,10 @@ and `G` on a `(𝔤, K)`-module `V`, and let `P` be a sesquilinear form on `V`. 
 if `K` and `G` preserve it and `𝔤₀` acts by skew operators.
 
 The main theorem is that a joint action with an invariant positive definite form is semisimple under
-the finiteness conditions that hold for automorphic forms: the action of `G` is smooth, every vector
-is finite under the centre of `U(𝔤)`, and the fixed types are finite. Every stable submodule `U` is
-complemented by its orthogonal. The space `V` need not be complete, so this does not follow from the
-projection theorem of Hilbert spaces, and it need not be admissible.
+conditions that hold for automorphic forms: `G` is nonarchimedean and locally compact, the action of
+`G` is smooth, every vector is finite under the centre of `U(𝔤)`, and the fixed types are finite.
+Every stable submodule `U` is complemented by its orthogonal. The space `V` need not be complete, so
+this does not follow from the projection theorem of Hilbert spaces, and it need not be admissible.
 
 For the proof let `v` be a vector, `W` the span of its `K`-orbit, `J` a compact open subgroup of `G`
 fixing `v` and `I` an ideal of finite codimension in the centre killing `W`. The values at `v` of
@@ -49,9 +49,10 @@ to `U ∩ F` is orthogonal to `X` for every such `X`, hence to `U`.
 * `TauCeti.GKModule.CommutingAction.IsInvariantSesqForm.isCompl_orthogonal`: a stable submodule is
   complemented by its orthogonal.
 * `TauCeti.GKModule.CommutingAction.IsInvariantSesqForm.isSemisimple`: a joint action with an
-  invariant positive definite form is semisimple, under the finiteness conditions above.
+  invariant positive definite form is semisimple, under the conditions above.
 * `TauCeti.GKModule.CommutingAction.IsInvariantSesqForm.multiplicity_ne_zero_and_lt_top`: an
-  irreducible subquotient occurs as a submodule, with finite multiplicity.
+  irreducible subquotient occurs as a submodule, with finite multiplicity, under the same
+  conditions.
 
 ## References
 
@@ -185,16 +186,18 @@ theorem isStable_orthogonal (h : A.IsInvariantSesqForm P) {U : GKSubmodule M}
 
 variable [TopologicalSpace G] [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] [A.ρ.IsSmooth]
 
+open LinearMap in
 /-- **A stable submodule is complemented by its orthogonal** for an invariant positive definite
-form, if the action of `G` is smooth, every vector is finite under the centre of `U(𝔤)` and the
-fixed types are finite. -/
-theorem isCompl_orthogonal (h : A.IsInvariantSesqForm P) (hP : P.IsPosDef)
+form, if `G` is nonarchimedean and locally compact, its action is smooth, every vector is finite
+under the centre of `U(𝔤)` and the fixed types are finite. -/
+theorem isCompl_orthogonal (h : A.IsInvariantSesqForm P) [P.IsPosDef]
     (hA : A.HasFiniteFixedTypes) (hZ : ∀ v : V, IsCenterFinite ℂ 𝔤 v) {U : GKSubmodule M}
     (hU : A.IsStable U) : IsCompl U (h.orthogonal U) := by
   refine ⟨disjoint_iff.2 (GKSubmodule.eq_bot_iff.2 fun v hv ↦ ?_),
     codisjoint_iff.2 (GKSubmodule.ext fun v ↦ iff_of_true ?_ (GKSubmodule.mem_top v))⟩
-  · exact Submodule.disjoint_def.1 (hP.disjoint_orthogonalBilin U.toLieSubmodule.toSubmodule) v
-      (GKSubmodule.mem_inf.1 hv).1 (GKSubmodule.mem_inf.1 hv).2
+  · obtain ⟨hv, hv'⟩ := GKSubmodule.mem_inf.1 hv
+    exact Submodule.disjoint_def.1
+      (IsPosDef.disjoint_orthogonalBilin P U.toLieSubmodule.toSubmodule) v hv hv'
   obtain ⟨J, hJ, I, hI, hvI⟩ := A.exists_isCompact_mem_killedInvariants (hZ v)
   -- `F` consists of the values at `v` of the `K`-maps from the span `C` of the orbit of `v`.
   let C := cyclicSubrepresentation M.ρ v
@@ -214,7 +217,7 @@ theorem isCompl_orthogonal (h : A.IsInvariantSesqForm P) (hP : P.IsPosDef)
     obtain ⟨x, hx, y, hy, hxy⟩ := Submodule.mem_sup.1 this
     exact GKSubmodule.mem_sup.2
       ⟨x, hx, y, mem_orthogonal.2 (Submodule.mem_orthogonalBilin.1 hy), hxy⟩
-  refine hP.mem_sup_orthogonalBilin hvF fun u hu ↦ ?_
+  refine IsPosDef.mem_sup_orthogonalBilin hvF fun u hu ↦ ?_
   have hJu : IsGFinite (A.ρ.comp J.toSubgroup.subtype) u :=
     (isGFinite_iff _ u).2 <| FiniteDimensional.span_of_finite ℂ <|
       ((A.ρ.isLocallyConstant_orbit u).finite_image_of_isCompact hJ).subset <|
@@ -222,15 +225,15 @@ theorem isCompl_orthogonal (h : A.IsInvariantSesqForm P) (hP : P.IsPosDef)
   obtain ⟨X, _, huX, hXK, hXJ, hXZ, hXU⟩ := A.exists_finiteDimensional_hull hJu (hZ u)
   refine ⟨X, hXU U hU hu, huX, ?_⟩
   -- The projection `π` to `X` commutes with `K`, `J` and the centre, so it preserves `F`.
-  let π := X.projection _ (hP.isCompl_orthogonalBilin X)
-  have hπK (a : K) : Commute π (M.ρ a) := hP.commute_projection_orthogonalBilin
+  let π := X.projection _ (IsPosDef.isCompl_orthogonalBilin P X)
+  have hπK (a : K) : Commute π (M.ρ a) := IsPosDef.commute_projection_orthogonalBilin
     (fun v w ↦ by rw [h.gkModule.apply_left, inv_inv]) (hXK a) (hXK a⁻¹)
-  have hπJ (g : J.toSubgroup) : Commute π (A.ρ g) := hP.commute_projection_orthogonalBilin
+  have hπJ (g : J.toSubgroup) : Commute π (A.ρ g) := IsPosDef.commute_projection_orthogonalBilin
     (fun v w ↦ by rw [h.action.apply_left, inv_inv]) (hXJ g g.property)
     (hXJ _ (J.toSubgroup.inv_mem g.property))
   have hπZ (z : Z) : Commute π (centralAction ℂ 𝔤 V z) := by
     obtain ⟨z', hz'⟩ := h.exists_apply_centralAction z
-    exact hP.commute_projection_orthogonalBilin hz' (hXZ z) (hXZ z')
+    exact IsPosDef.commute_projection_orthogonalBilin hz' (hXZ z) (hXZ z')
   rintro _ ⟨f, hf, rfl⟩
   let e : IntertwiningMap M.ρ M.ρ := ⟨π, fun a ↦ (hπK a).eq⟩
   have he (w : V) : e w = π w := congrFun (IntertwiningMap.coe_mk ..) w
@@ -240,21 +243,23 @@ theorem isCompl_orthogonal (h : A.IsInvariantSesqForm P) (hP : P.IsPosDef)
       (fun z _ w ↦ by rw [he, he]; exact LinearMap.congr_fun (hπZ z).eq w) hf
   refine ⟨π (f v₀), ⟨Submodule.projection_apply_mem _ _, ?_⟩, ?_⟩
   · simpa [he] using hF hef
-  · simpa using Submodule.sub_projection_mem (hP.isCompl_orthogonalBilin X) (f v₀)
+  · simpa using Submodule.sub_projection_mem (IsPosDef.isCompl_orthogonalBilin P X) (f v₀)
 
-/-- **A joint action with an invariant positive definite form is semisimple** if the action of `G`
-is smooth, every vector is finite under the centre of `U(𝔤)` and the fixed types are finite. -/
-theorem isSemisimple (h : A.IsInvariantSesqForm P) (hP : P.IsPosDef)
+/-- **A joint action with an invariant positive definite form is semisimple** if `G` is
+nonarchimedean and locally compact, its action is smooth, every vector is finite under the centre of
+`U(𝔤)` and the fixed types are finite. -/
+theorem isSemisimple (h : A.IsInvariantSesqForm P) [P.IsPosDef]
     (hA : A.HasFiniteFixedTypes) (hZ : ∀ v : V, IsCenterFinite ℂ 𝔤 v) : A.IsSemisimple :=
-  isSemisimple_iff.2 fun _ hU ↦ ⟨_, h.isStable_orthogonal hU, h.isCompl_orthogonal hP hA hZ hU⟩
+  isSemisimple_iff.2 fun _ hU ↦ ⟨_, h.isStable_orthogonal hU, h.isCompl_orthogonal hA hZ hU⟩
 
 /-- **Occurrence in a unitary space.** An irreducible subquotient of a joint action with an
-invariant positive definite form occurs in it as a submodule, with finite multiplicity, under the
-same conditions. -/
-theorem multiplicity_ne_zero_and_lt_top (h : A.IsInvariantSesqForm P) (hP : P.IsPosDef)
+invariant positive definite form occurs in it as a submodule, with finite multiplicity, if `G` is
+nonarchimedean and locally compact, its action on the ambient space is smooth, every vector of that
+space is finite under the centre of `U(𝔤)` and its fixed types are finite. -/
+theorem multiplicity_ne_zero_and_lt_top (h : A.IsInvariantSesqForm P) [P.IsPosDef]
     (hA : A.HasFiniteFixedTypes) (hZ : ∀ v : V, IsCenterFinite ℂ 𝔤 v) (hB : B.IsIrreducible)
     (hBA : B.IsSubquotientOf A) : A.multiplicity B ≠ 0 ∧ A.multiplicity B < ⊤ :=
-  ⟨((h.isSemisimple hP hA hZ).multiplicity_ne_zero_iff hB).2 hBA,
+  ⟨((h.isSemisimple hA hZ).multiplicity_ne_zero_iff hB).2 hBA,
     hA.multiplicity_lt_top_of_forall_isCenterFinite hZ hB⟩
 
 end IsInvariantSesqForm

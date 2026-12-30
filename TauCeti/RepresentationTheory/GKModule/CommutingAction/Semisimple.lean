@@ -145,10 +145,13 @@ theorem IsSemisimple.sSup_isIrreducible_eq_top (hA : A.IsSemisimple) :
   -- The stable submodules are the submodules over the free algebra on the operators of the action.
   let R := FreeAlgebra k (𝔤 ⊕ K ⊕ G)
   let : Module R V := Module.compHom V (FreeAlgebra.lift k A.operator).toRingHom
-  have hsmul (i) (v : V) : FreeAlgebra.ι k i • v = A.operator i v :=
-    LinearMap.congr_fun (FreeAlgebra.lift_ι_apply A.operator i) v
-  have hc (c : k) (v : V) : algebraMap k R c • v = c • v :=
-    LinearMap.congr_fun ((FreeAlgebra.lift k A.operator).commutes c) v
+  have hr (r : R) (v : V) : r • v = FreeAlgebra.lift k A.operator r v := by
+    rw [MulAction.compHom_smul_def (FreeAlgebra.lift k A.operator : R →* Module.End k V),
+      Module.End.smul_def, MonoidHom.coe_ofClass]
+  have hsmul (i) (v : V) : FreeAlgebra.ι k i • v = A.operator i v := by
+    rw [hr, FreeAlgebra.lift_ι_apply]
+  have hc (c : k) (v : V) : algebraMap k R c • v = c • v := by
+    rw [hr, AlgHom.commutes, Module.algebraMap_end_apply]
   let e (X : Submodule R V) : GKSubmodule M := A.gkSubmoduleOfOperatorMem
     { X with smul_mem' := fun c v hv ↦ hc c v ▸ X.smul_mem _ hv } fun i v hv ↦
       hsmul i v ▸ X.smul_mem _ hv

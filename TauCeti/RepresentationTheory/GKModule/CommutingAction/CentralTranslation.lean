@@ -92,6 +92,7 @@ noncomputable def killedInvariants (A : CommutingAction M G) (J : Subgroup G) (I
   Subrepresentation.core M.ρ ((A.invariants J).toLieSubmodule.toSubmodule ⊓
     ⨅ z ∈ I, LinearMap.ker (centralAction k 𝔤 V z))
 
+@[simp]
 theorem mem_killedInvariants {J : Subgroup G} {I : Ideal Z} {v : V} :
     v ∈ A.killedInvariants J I ↔
       v ∈ A.invariants J ∧ ∀ z ∈ I, ∀ a, centralAction k 𝔤 V z (M.ρ a v) = 0 := by
