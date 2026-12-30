@@ -90,18 +90,16 @@ instance isMulRightInvariant_orbitUnfold {G : Type*} [Group G] [MeasurableSpace 
 /-- **Right translation of an integral over `H \ G`**: for a right invariant measure on `H \ G` and
 a left `H`-invariant function `f` on `G`, the integral over `H \ G` of a right translate of `f` is
 that of `f`. No measurability or integrability of `f` is needed. -/
+@[to_additive /-- **Right translation of an integral over `H \ G`**: for a right invariant measure on
+`H \ G` and a left `H`-invariant function `f` on `G`, the integral over `H \ G` of a right translate
+of `f` is that of `f`. No measurability or integrability of `f` is needed. -/]
 theorem integral_out_mul_eq_self {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul G]
     (H : Subgroup G) (ρ : Measure (orbitRel.Quotient H G))
     [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {f : G → E} (hf : ∀ (h : H) (g : G), f (h * g) = f g) (k : G) :
     ∫ q, f (q.out * k) ∂ρ = ∫ q, f q.out ∂ρ := by
-  have hout (q : orbitRel.Quotient H G) : f (q.out * k) = f (MulOpposite.op k • q).out := by
-    have hq : Quotient.mk (orbitRel H G) (q.out * k) = MulOpposite.op k • q := by
-      rw [← op_smul_eq_mul, ← orbitRel.Quotient.smul_mk, Quotient.out_eq]
-    obtain ⟨h, hh⟩ := TauCeti.MulAction.exists_smul_out_eq hq
-    rw [← hh, Subgroup.smul_def, smul_eq_mul, hf]
-  simp only [hout]
-  exact integral_smul_eq_self (fun q : orbitRel.Quotient H G ↦ f q.out)
+  simpa only [op_smul_eq_mul] using integral_smul_out_eq_self ρ
+    (fun h g ↦ by rw [Subgroup.smul_def, smul_eq_mul, hf]) (MulOpposite.op k)
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [MeasurableSpace G]

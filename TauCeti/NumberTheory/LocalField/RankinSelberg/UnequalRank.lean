@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.LocalField.RankinSelberg.Basic
 public import TauCeti.RepresentationTheory.Whittaker.Function
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.LinearEquiv
-import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # The local Rankin–Selberg integrals of `GLₙ × GLₘ` for `m < n`

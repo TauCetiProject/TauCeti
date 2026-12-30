@@ -54,8 +54,7 @@ theorem absDet_stabilizeGL {m n : ℕ} (h : m ≤ n) (g : GL (Fin m) R) :
 @[simp]
 theorem absDet_coe_upperUnitriangularGroup {ι : Type*} [Fintype ι] [LinearOrder ι]
     (u : upperUnitriangularGroup ι R) : absDet (u : GL ι R) = 1 := by
-  rw [absDet_apply, show det (u : GL ι R) = 1 from
-    Units.ext (UpperUnitriangularGroup.isUpperUnitriangular u).det_eq_one, map_one]
+  rw [absDet_apply, UpperUnitriangularGroup.det_coe, map_one]
 
 theorem absDet_mul_cpow (g k : GL ι R) (s : ℂ) :
     ((absDet (g * k) : ℝ) : ℂ) ^ s = ((absDet g : ℝ) : ℂ) ^ s * ((absDet k : ℝ) : ℂ) ^ s := by

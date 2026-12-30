@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 
 /-!
 # The quotient of the general linear group by the upper-unitriangular matrices
@@ -46,11 +47,10 @@ its only element. -/
 theorem UpperUnitriangularQuotient.out_mk_of_subsingleton {m R : Type*} [Fintype m]
     [LinearOrder m] [Subsingleton m] [Ring R] (g : GL m R) :
     (Quotient.mk _ g : UpperUnitriangularQuotient m R).out = g := by
-  obtain ⟨u, hu⟩ := MulAction.orbitRel_apply.1
-    (Quotient.mk_out (s := MulAction.orbitRel (upperUnitriangularGroup m R) (GL m R)) g)
-  have hu₁ : u = 1 :=
-    UpperUnitriangularGroup.ext fun i j hij ↦ absurd (Subsingleton.elim i j) hij.ne
-  rw [← hu, hu₁]
-  exact one_smul _ g
+  have : Subsingleton (upperUnitriangularGroup m R) :=
+    ⟨fun u v ↦ UpperUnitriangularGroup.ext fun i j hij ↦ absurd (Subsingleton.elim i j) hij.ne⟩
+  have h := Setoid.le_def.1 (MulAction.orbitRel_of_subsingleton
+    (G := upperUnitriangularGroup m R) (X := GL m R)).le (Quotient.mk_out g)
+  rwa [Setoid.bot_def] at h
 
 end TauCeti

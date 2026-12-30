@@ -281,6 +281,13 @@ section CommRing
 
 variable [CommRing R]
 
+/-- The determinant of an element of `Uₙ(R)` is one. -/
+@[simp]
+theorem det_coe (g : upperUnitriangularGroup m R) :
+    Matrix.GeneralLinearGroup.det (g : GL m R) = 1 :=
+  Units.ext <| by
+    rw [Matrix.GeneralLinearGroup.val_det_apply, (isUpperUnitriangular g).det_eq_one, Units.val_one]
+
 /-- Applying a ring homomorphism entrywise gives the base-change homomorphism between
 upper-unitriangular groups. -/
 def map {S : Type*} [CommRing S] (f : R →+* S) :
