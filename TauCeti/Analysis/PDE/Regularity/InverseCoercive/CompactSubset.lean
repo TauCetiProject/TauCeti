@@ -93,6 +93,20 @@ private theorem mul_le_mul_of_le_mul_of_mul_le {beta κ lam t σ : ℝ} (hlam : 
     _ = κ * t * lam := by ring
     _ ≤ σ * lam := mul_le_mul_of_nonneg_right hσ hlam.le
 
+/-- Coefficient bounds `β ≤ κ λ` and `γ ≤ κ λ` give the smallness conditions `β ρ ≤ σ λ` and
+`γ ρ² ≤ σ λ` of the ball estimates at radius `ρ`, for `σ = max (κ ρ) (κ ρ²)`. -/
+private theorem mul_le_max_mul_and_mul_sq_le_max_mul {beta gamma κ lam ρ : ℝ} (hlam : 0 < lam)
+    (hρ : 0 ≤ ρ) (hβ : beta ≤ κ * lam) (hγ : gamma ≤ κ * lam) :
+    beta * ρ ≤ max (κ * ρ) (κ * ρ ^ 2) * lam ∧ gamma * ρ ^ 2 ≤ max (κ * ρ) (κ * ρ ^ 2) * lam :=
+  ⟨mul_le_mul_of_le_mul_of_mul_le hlam hρ hβ (le_max_left _ _),
+    mul_le_mul_of_le_mul_of_mul_le hlam (sq_nonneg ρ) hγ (le_max_right _ _)⟩
+
+/-- The data term `(‖f‖_{Lᵖ} + ‖F‖_{L^p'}) / λ` is nonnegative. -/
+private theorem toReal_eLpNorm_add_div_nonneg {X E : Type*} [MeasurableSpace X]
+    [NormedAddCommGroup E] {μ : Measure X} {p p' : ENNReal} {f : X → ℝ} {F : X → E} {lam : ℝ}
+    (hlam : 0 ≤ lam) : 0 ≤ ((eLpNorm f p μ).toReal + (eLpNorm F p' μ).toReal) / lam :=
+  div_nonneg (by positivity) hlam
+
 /-- The data term of the estimates on a set `s ⊆ Ω` is at most a constant multiple of the data term
 `(‖f‖_{Lʳ(Ω)} + ‖F‖_{L^q(Ω)}) / λ` on `Ω`. -/
 private theorem mul_toReal_eLpNorm_add_div_le {X E : Type*} [MeasurableSpace X]
@@ -116,6 +130,24 @@ private theorem mul_toReal_eLpNorm_add_div_le {X E : Type*} [MeasurableSpace X]
 private theorem mul_add_le_add_mul_add {A G M N x : ℝ} (hA : 0 ≤ A) (hM : 0 ≤ M) (hx : 0 ≤ x)
     (hN : 0 ≤ N) (hG : G ≤ M * N) : A * x + G ≤ (A + M) * (x + N) := by
   nlinarith [mul_nonneg hA hN, mul_nonneg hM hx]
+
+/-- The data step of the Harnack inequalities on a set `s ⊆ Ω`, such as a ball of radius `ρ`:
+a bound `C₀ (t + (ρ^a ‖f‖_{Lʳ(s)} + ρ^b ‖F‖_{L^q(s)}) / λ)` from a ball estimate is at most
+`C₀ (1 + ρ^a + ρ^b) (t + (‖f‖_{Lʳ(Ω)} + ‖F‖_{L^q(Ω)}) / λ)`. -/
+private theorem mul_add_div_le_mul_one_add_mul_add {X E : Type*} [MeasurableSpace X]
+    [NormedAddCommGroup E] {μ : Measure X} {r q : ℝ≥0} {f : X → ℝ} {F : X → E} {s Ω : Set X}
+    {C₀ ρ a b t lam : ℝ} (hC₀ : 0 ≤ C₀) (hρ : 0 < ρ) (ht : 0 ≤ t) (hlam : 0 < lam) (hs : s ⊆ Ω)
+    (hf : MemLp f r (μ.restrict Ω)) (hF : MemLp F q (μ.restrict Ω)) :
+    C₀ * (t + (ρ ^ a * (eLpNorm f r (μ.restrict s)).toReal +
+        ρ ^ b * (eLpNorm F q (μ.restrict s)).toReal) / lam) ≤
+      C₀ * (1 + (ρ ^ a + ρ ^ b)) *
+        (t + ((eLpNorm f r (μ.restrict Ω)).toReal + (eLpNorm F q (μ.restrict Ω)).toReal) /
+          lam) := by
+  rw [mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ hC₀
+  simpa only [one_mul] using mul_add_le_add_mul_add zero_le_one (by positivity) ht
+    (toReal_eLpNorm_add_div_nonneg hlam.le)
+    (mul_toReal_eLpNorm_add_div_le (by positivity) (by positivity) hlam hs hf hF)
 
 /-- Every point `z` of an open set `U` is the centre of a ball `B(z, m ρ(z)) ⊆ U`, `ρ(z) > 0`. -/
 private theorem exists_forall_ball_mul_subset {X : Type*} [PseudoMetricSpace X] {U : Set X}
@@ -185,20 +217,15 @@ theorem exists_holderOnWith_preciseRepresentative_of_isCompact_lowerOrder_of_mem
   set M := R ^ (2 - (Fintype.card ι : ℝ) / r) + R ^ (1 - (Fintype.card ι : ℝ) / q)
   refine ⟨C * R ^ (-(α : ℝ)) * (A + M), by positivity, fun {lam Lam a b c beta gamma f F u} h
     hratio ha hb hc hbb hcb hβ hγ hf hF hu => ?_⟩
-  refine (hhol h hratio ha hb hc hbb hcb hf hF hu hR hRK
-    (mul_le_mul_of_le_mul_of_mul_le h.pos hR.le hβ (le_max_left _ _))
-    (mul_le_mul_of_le_mul_of_mul_le h.pos (sq_nonneg R) hγ (le_max_right _ _))).mono_const
+  obtain ⟨hσβ, hσγ⟩ := mul_le_max_mul_and_mul_sq_le_max_mul h.pos hR.le hβ hγ
+  refine (hhol h hratio ha hb hc hbb hcb hf hF hu hR hRK hσβ hσγ).mono_const
     (Real.toNNReal_le_toNNReal ?_)
   have hdata := mul_toReal_eLpNorm_add_div_le (μ := mu) (s := (Omega : Set (EuclideanSpace ℝ ι)))
     (A := R ^ (2 - (Fintype.card ι : ℝ) / r)) (B := R ^ (1 - (Fintype.card ι : ℝ) / q))
     (by positivity) (by positivity) h.pos subset_rfl hf hF
-  have hN : 0 ≤ ((eLpNorm f r (mu.restrict Omega)).toReal +
-      (eLpNorm F q (mu.restrict Omega)).toReal) / lam := by
-    have := h.pos
-    positivity
   rw [mul_assoc (C * _)]
   exact mul_le_mul_of_nonneg_left (mul_add_le_add_mul_add (by positivity) (by positivity)
-    (Real.sqrt_nonneg _) hN hdata) (by positivity)
+    (Real.sqrt_nonneg _) (toReal_eLpNorm_add_div_nonneg h.pos.le) hdata) (by positivity)
 
 /-- **Continuity of weak solutions with lower-order terms and a right-hand side under
 inverse-coercive ellipticity.** Let `n ≥ 1` be the dimension, let `r ≥ 1` with `r > n/2` and let
@@ -289,10 +316,7 @@ theorem exists_abs_preciseRepresentative_le_mul_add_lowerOrder_of_isCompact [Non
     (ball_subset_thickening hx R).trans ((thickening_subset_cthickening R K).trans hRK)
   have hball' : ball x (R / 2) ⊆ (Omega : Set (EuclideanSpace ℝ ι)) :=
     (ball_subset_ball (by linarith)).trans hball
-  have hN : 0 ≤ ((eLpNorm f r (mu.restrict Omega)).toReal +
-      (eLpNorm F q (mu.restrict Omega)).toReal) / lam := by
-    have := h.pos
-    positivity
+  obtain ⟨hσβ, hσγ⟩ := mul_le_max_mul_and_mul_sq_le_max_mul h.pos hR.le hβ hγ
   have hsqrt : √(∫ y in ball x R, W1p.value u y ^ 2 ∂mu) ≤
       √(∫ y in Omega, W1p.value u y ^ 2 ∂mu) :=
     Real.sqrt_le_sqrt (setIntegral_mono_set (Lp.memLp (W1p.value u)).integrable_sq
@@ -303,14 +327,13 @@ theorem exists_abs_preciseRepresentative_le_mul_add_lowerOrder_of_isCompact [Non
       hbb hcb hf hF hu).mono hball').abs continuousOn_const ?_ x (mem_ball_self (by positivity))
   filter_upwards [hbound h hratio ha hb hc hbb hcb
     (hf.mono_measure (Measure.restrict_mono hball le_rfl))
-    (hF.mono_measure (Measure.restrict_mono hball le_rfl)) hu hR hball
-    (mul_le_mul_of_le_mul_of_mul_le h.pos hR.le hβ (le_max_left _ _))
-    (mul_le_mul_of_le_mul_of_mul_le h.pos (sq_nonneg R) hγ (le_max_right _ _)),
+    (hF.mono_measure (Measure.restrict_mono hball le_rfl)) hu hR hball hσβ hσγ,
     ae_restrict_of_ae_restrict_of_subset hball' (W1p.ae_eq_preciseRepresentative u)] with y hy hyu
   rw [← hyu, mul_assoc]
   refine hy.trans (mul_le_mul_of_nonneg_left ?_ hD.le)
   exact (add_le_add_left (mul_le_mul_of_nonneg_left hsqrt (by positivity)) _).trans
-    (mul_add_le_add_mul_add (by positivity) (by positivity) (Real.sqrt_nonneg _) hN
+    (mul_add_le_add_mul_add (by positivity) (by positivity) (Real.sqrt_nonneg _)
+      (toReal_eLpNorm_add_div_nonneg h.pos.le)
       (mul_toReal_eLpNorm_add_div_le (by positivity) (by positivity) h.pos hball hf hF))
 
 /-! ### The Harnack inequalities -/
@@ -382,25 +405,20 @@ theorem exists_ae_ae_value_le_mul_value_add_lowerOrder_of_isCompact [Nonempty ι
     hu0 => ?_⟩
   set N := ((eLpNorm f r (mu.restrict Omega)).toReal +
     (eLpNorm F q (mu.restrict Omega)).toReal) / lam
-  have hN : 0 ≤ N := div_nonneg (by positivity) h.pos.le
+  have hN : 0 ≤ N := toReal_eLpNorm_add_div_nonneg h.pos.le
   refine hKC ⟨(W1p.value u, N), hN, fun z hz => ?_⟩
   have hρz := hρ z hz
   have hball := hρΩ z hz
   have hu0' := ae_restrict_of_ae_restrict_of_subset
     ((ball_subset_ball (by linarith)).trans hball) hu0 (s := ball z (ρ z))
-  have hdata {t : ℝ} (ht : 0 ≤ t) := mul_add_le_add_mul_add zero_le_one (hM z hz) ht hN
-    (mul_toReal_eLpNorm_add_div_le (by positivity) (by positivity) h.pos hball hf hF)
-  simp only [one_mul] at hdata
+  obtain ⟨hσβ, hσγ⟩ := mul_le_max_mul_and_mul_sq_le_max_mul h.pos hρz.le hβ hγ
   refine ⟨hu0', ?_⟩
   filter_upwards [hH (σ z) h hratio ha hb hc hbb hcb hc0
     (hf.mono_measure (Measure.restrict_mono hball le_rfl))
     (hF.mono_measure (Measure.restrict_mono hball le_rfl)) hu
-    (ae_restrict_of_ae_restrict_of_subset hball hu0) hball
-    (mul_le_mul_of_le_mul_of_mul_le h.pos hρz.le hβ (le_max_left _ _))
-    (mul_le_mul_of_le_mul_of_mul_le h.pos (sq_nonneg _) hγ (le_max_right _ _)), hu0'] with x hx hx0
-  refine hx.mono fun y hy => hy.trans ?_
-  rw [mul_assoc]
-  exact mul_le_mul_of_nonneg_left (hdata hx0) (hC₀ (σ z)).le
+    (ae_restrict_of_ae_restrict_of_subset hball hu0) hball hσβ hσγ, hu0'] with x hx hx0
+  exact hx.mono fun y hy => hy.trans
+    (mul_add_div_le_mul_one_add_mul_add (hC₀ (σ z)).le hρz hx0 h.pos hball hf hF)
 
 /-- **Moser's Harnack inequality on compact sets for the continuous representative, with lower-order
 terms and a right-hand side, under inverse-coercive ellipticity.** Under the hypotheses of
@@ -445,7 +463,7 @@ theorem exists_preciseRepresentative_le_mul_add_lowerOrder_of_isCompact [Nonempt
     hγ hc0 hf hF hu hu0 x hx y hy => ?_⟩
   set N := ((eLpNorm f r (mu.restrict Omega)).toReal +
     (eLpNorm F q (mu.restrict Omega)).toReal) / lam
-  have hN : 0 ≤ N := div_nonneg (by positivity) h.pos.le
+  have hN : 0 ≤ N := toReal_eLpNorm_add_div_nonneg h.pos.le
   have hint : interior L ⊆ (Omega : Set (EuclideanSpace ℝ ι)) := interior_subset.trans hLΩ
   refine (le_add_of_nonneg_right hN).trans <| ContinuousOn.forall_le_mul_of_ae_ae (μ := mu)
     (B := interior L) (f := fun z => W1p.value u z + N)
@@ -530,26 +548,20 @@ theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_value_add_lowerOrder_of_isComp
     hu0 => ?_⟩
   set N := ((eLpNorm f r (mu.restrict Omega)).toReal +
     (eLpNorm F q (mu.restrict Omega)).toReal) / lam
-  have hN : 0 ≤ N := div_nonneg (by positivity) h.pos.le
+  have hN : 0 ≤ N := toReal_eLpNorm_add_div_nonneg h.pos.le
   refine hKC ⟨(W1p.value u, N), hN, fun z hz => ?_⟩
   have hρz := hρ z hz
   have hball := hρΩ z hz
   have hu0' := ae_restrict_of_ae_restrict_of_subset
     ((ball_subset_ball (by linarith)).trans hball) hu0 (s := ball z (ρ z))
-  have hdata {t : ℝ} (ht : 0 ≤ t) := mul_add_le_add_mul_add zero_le_one (hM z hz) ht hN
-    (mul_toReal_eLpNorm_add_div_le (by positivity) (by positivity) h.pos hball hf hF)
-  simp only [one_mul] at hdata
+  obtain ⟨hσβ, hσγ⟩ := mul_le_max_mul_and_mul_sq_le_max_mul h.pos hρz.le hβ hγ
   obtain ⟨hint, hae⟩ := hH (σ z) h hratio ha hb hc hbb hcb hc0
     (hf.mono_measure (Measure.restrict_mono hball le_rfl))
     (hF.mono_measure (Measure.restrict_mono hball le_rfl)) hu
-    (ae_restrict_of_ae_restrict_of_subset hball hu0) hball
-    (mul_le_mul_of_le_mul_of_mul_le h.pos hρz.le hβ (le_max_left _ _))
-    (mul_le_mul_of_le_mul_of_mul_le h.pos (sq_nonneg _) hγ (le_max_right _ _))
+    (ae_restrict_of_ae_restrict_of_subset hball hu0) hball hσβ hσγ
   refine ⟨hu0', hint, ?_⟩
   filter_upwards [hae, hu0'] with x hx hx0
-  refine hx.trans ?_
-  rw [mul_assoc]
-  exact mul_le_mul_of_nonneg_left (hdata hx0) (hC₀ (σ z)).le
+  exact hx.trans (mul_add_div_le_mul_one_add_mul_add (hC₀ (σ z)).le hρz hx0 h.pos hball hf hF)
 
 end IsUniformlyEllipticAE
 
