@@ -313,7 +313,10 @@ lemma isLeftLinear_of_twistElem {C : Type*} [Category* C] [MonoidalLeftAction (D
       NatTrans.IsLeftLinear τ (Discrete H) := by
   let := a.restrictScalarsMonoidalLeftAction.{v}
   intro F G _ _ τ h
-  exact ⟨fun c M ↦ ModuleCat.hom_ext <| LinearMap.ext fun x ↦ h c M x⟩
+  refine ⟨fun c M ↦ ModuleCat.hom_ext <| LinearMap.ext fun y ↦ ?_⟩
+  obtain ⟨x, rfl⟩ := a.exists_twistElem_eq c y
+  rw [ModuleCat.comp_apply, ModuleCat.comp_apply, actionHomRight_hom_twistElem]
+  exact h c M x
 
 /-- The associator of the twisting action is the identity on twisted elements. -/
 @[simp]
