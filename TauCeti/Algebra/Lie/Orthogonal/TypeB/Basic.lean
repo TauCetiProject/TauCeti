@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Classical
+public import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.Algebra.Lie.Orthogonal.Basic
 import TauCeti.Algebra.Lie.Orthogonal.TypeD.Basic
 import TauCeti.Data.Matrix.Block
@@ -110,15 +111,14 @@ def ofTypeD : typeD ι R →ₗ⁅R⁆ typeB ι R where
       Matrix.zero_mul, Matrix.mul_zero, add_zero, zero_add, sub_self]
 
 /-- The isotropic block of a native type-`B` matrix. -/
-def toTypeD : typeB ι R →ₗ[R] typeD ι R where
-  toFun X := ⟨(X : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) R).toBlocks₂₂,
-    (fromBlocks_mem_typeB_iff.mp (by rw [fromBlocks_toBlocks]; exact X.property)).2.2⟩
-  map_add' X Y := by
-    apply Subtype.ext
-    simp only [AddMemClass.coe_add, Matrix.toBlocks₂₂_add]
-  map_smul' c X := by
-    apply Subtype.ext
-    simp only [SetLike.val_smul, RingHom.id_apply, Matrix.toBlocks₂₂_smul]
+def toTypeD : typeB ι R →ₗ[R] typeD ι R :=
+  (Matrix.submatrixLinearMap R Sum.inr Sum.inr).restrict (p := (typeB ι R).toSubmodule)
+    (q := (typeD ι R).toSubmodule) fun X hX => by
+      have hsub : Matrix.submatrixLinearMap R Sum.inr Sum.inr X = X.toBlocks₂₂ := by
+        ext i j
+        simp [toBlocks₂₂]
+      rw [hsub]
+      exact (fromBlocks_mem_typeB_iff.mp (by rw [fromBlocks_toBlocks]; exact hX)).2.2
 
 /-- Zero extension has a zero anisotropic row and column. -/
 @[simp]
@@ -130,7 +130,10 @@ theorem coe_ofTypeD (X : typeD ι R) :
 @[simp]
 theorem coe_toTypeD (X : typeB ι R) :
     (toTypeD X : Matrix (ι ⊕ ι) (ι ⊕ ι) R) =
-      (X : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) R).toBlocks₂₂ := (rfl)
+      (X : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) R).toBlocks₂₂ := by
+  ext i j
+  rw [toTypeD, LinearMap.restrict_apply]
+  simp [toBlocks₂₂]
 
 /-- Projection recovers a zero-extended type-`D` matrix. -/
 @[simp]
