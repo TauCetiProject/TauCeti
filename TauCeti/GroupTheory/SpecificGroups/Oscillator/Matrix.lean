@@ -91,9 +91,8 @@ theorem toMatrix_eq_toMatrix_iff {g h : Oscillator} :
       g.w = h.w ∧ (g.angle : Real.Angle) = h.angle ∧ g.delta = h.delta := by
   have ha : (Circle.exp (-g.angle) : ℂ) = Circle.exp (-h.angle) ↔
       (g.angle : Real.Angle) = h.angle := by
-    rw [Circle.coe_inj, Circle.exp_neg, Circle.exp_neg, inv_inj,
-      ← AddCircle.homeomorphCircle'_apply_mk, ← AddCircle.homeomorphCircle'_apply_mk]
-    exact AddCircle.homeomorphCircle'.injective.eq_iff
+    simp only [Circle.coe_inj, Circle.exp_neg, inv_inj, Circle.exp_eq_exp,
+      Real.Angle.angle_eq_iff_two_pi_dvd_sub, sub_eq_iff_eq_add', mul_comm (2 * Real.pi)]
   rw [toMatrix_def, toMatrix_def, ← ha]
   constructor
   · intro e
