@@ -199,7 +199,6 @@ theorem IsHilbertizable.quotient (h : IsHilbertizable 𝕜 E) (K : Submodule �
   obtain ⟨H, _, _, _, ⟨e⟩⟩ := h
   let K' : Submodule 𝕜 H := K.map e.toLinearMap
   have : CompleteSpace K' := e.completeSpace_map hK
-  have : CompleteSpace ↥K'ᗮ := (Submodule.isClosed_orthogonal K').completeSpace_coe
   exact ((e.quotientEquiv K K' rfl).trans
     K'.quotientEquivOrthogonal.toContinuousLinearEquiv).isHilbertizable
 

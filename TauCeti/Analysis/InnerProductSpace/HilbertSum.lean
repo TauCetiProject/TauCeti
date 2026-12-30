@@ -90,10 +90,11 @@ theorem isHilbertSum_single [∀ i, CompleteSpace (E i)] [DecidableEq ι] :
 theorem isHilbertSum_single_linearIsometryEquiv [∀ i, CompleteSpace (E i)] [DecidableEq ι] :
     (isHilbertSum_single (𝕜 := 𝕜) (E := E)).linearIsometryEquiv =
       LinearIsometryEquiv.refl 𝕜 (lp E 2) := by
-  refine LinearIsometryEquiv.ext fun x ↦ ?_
-  rw [LinearIsometryEquiv.coe_refl, id_eq, eq_comm, ← LinearIsometryEquiv.symm_apply_eq,
-    IsHilbertSum.linearIsometryEquiv_symm_apply]
-  simpa [lp.singleLI_apply] using (lp.hasSum_single (by norm_num) x).tsum_eq
+  apply LinearIsometryEquiv.symm_bijective.injective
+  apply LinearIsometryEquiv.toLinearIsometry_injective
+  exact LinearIsometry.ext fun x ↦ by
+    simp [IsHilbertSum.linearIsometryEquiv]
+    rfl
 
 end HilbertSum
 

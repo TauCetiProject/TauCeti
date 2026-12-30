@@ -64,8 +64,7 @@ noncomputable abbrev toNormedAddCommGroup (𝕜 E : Type*) [NormedField 𝕜] [A
     [Module 𝕜 E] [TopologicalSpace E] [T0Space E] [IsNormableSpace 𝕜 E] :
     NormedAddCommGroup E :=
   letI : SeminormedAddCommGroup E := IsNormableSpace.toSeminormedAddCommGroup 𝕜 E
-  NormedAddCommGroup.ofSeparation fun x hx ↦
-    (Metric.inseparable_iff.mpr (by simpa [dist_zero_right] using hx)).eq
+  NormedAddCommGroup.ofSeparation fun _ hx ↦ (inseparable_zero_iff_norm.2 hx).eq
 
 end IsNormableSpace
 
@@ -139,7 +138,12 @@ theorem finite_nontrivial_of_isNormableSpace_pi (𝕜 : Type*) {ι : Type*} {E :
   have hmem : LinearMap.single 𝕜 E j v ∈ Metric.ball (0 : ∀ i, E i) 1 := hF _ fun i hi ↦ by
     have hij : i ≠ j := fun h ↦ hjF (h ▸ hi)
     simp [Pi.single_eq_of_ne hij]
-  exact hv.not_gt (show ‖LinearMap.single 𝕜 E j v‖ < 1 from mem_ball_zero_iff.mp hmem)
+  have hnorm : ‖LinearMap.single 𝕜 E j v‖ = ‖v‖ :=
+    (MetricSpace.isometry_induced (LinearMap.single 𝕜 E j) (Pi.single_injective j))
+      |>.norm_map_of_map_zero (map_zero _) v
+  have hlt : ‖LinearMap.single 𝕜 E j v‖ < 1 := mem_ball_zero_iff.mp hmem
+  rw [hnorm] at hlt
+  exact hv.not_gt hlt
 
 /-- **Normability of a Tychonoff product.** A product of `T₀` topological vector spaces over a
 nontrivially normed field is normable if and only if only finitely many factors are nontrivial and
