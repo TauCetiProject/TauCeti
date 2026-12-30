@@ -40,6 +40,8 @@ coefficient ring may depend on `m`, as it does for the Habiro ring of an algebra
   `TauCeti.PowerSeries.weightIdeal_zero`, `TauCeti.PowerSeries.weightIdeal_one`,
   `TauCeti.PowerSeries.iInf_weightIdeal`: the filtration is principal, decreasing, starts at the
   whole product and meets in zero.
+* `TauCeti.PowerSeries.map_mem_weightIdeal`: ring homomorphisms `A_m → A'_m` preserve the
+  filtration.
 * `TauCeti.PowerSeries.isCompleteFiltration_weightIdeal`: the filtration is complete and separated.
 * `TauCeti.PowerSeries.quotientMk_weightIdeal_eq_iff_coeff_eq`: the class modulo
   `weightIdeal A N` records exactly the coefficients of weight less than `N`.
@@ -106,6 +108,14 @@ theorem quotientMk_weightIdeal_eq_iff_coeff_eq {N : ℕ} {x x' : ∀ m, PowerSer
 theorem weightIdeal_antitone : Antitone (weightIdeal A) := fun _ _ h _ hx ↦
   mem_weightIdeal_iff_coeff_eq_zero.2 fun m k hk ↦
     mem_weightIdeal_iff_coeff_eq_zero.1 hx m k (hk.trans_le h)
+
+/-- **Coefficient change preserves the filtration.** Ring homomorphisms `f m : A m →+* A' m`, one
+for every order, applied to the coefficients, map `weightIdeal A N` into `weightIdeal A' N`. -/
+theorem map_mem_weightIdeal {A' : ℕ+ → Type*} [∀ m, CommRing (A' m)] (f : ∀ m, A m →+* A' m) {N : ℕ}
+    {x : ∀ m, PowerSeries (A m)} (hx : x ∈ weightIdeal A N) :
+    (fun m ↦ PowerSeries.map (f m) (x m)) ∈ weightIdeal A' N :=
+  mem_weightIdeal_iff_coeff_eq_zero.2 fun m k hk ↦ by
+    rw [coeff_map, mem_weightIdeal_iff_coeff_eq_zero.1 hx m k hk, map_zero]
 
 /-- `weightIdeal A 1` is the whole product: no coefficient has weight less than one. -/
 @[simp]

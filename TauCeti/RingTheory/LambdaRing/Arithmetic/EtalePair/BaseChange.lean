@@ -364,11 +364,11 @@ def twistOneEquiv (P : EtaleLambdaPair.{u, u}) : P.Twist 1 ≃ₐ[P.base] P.alg 
 @[simp]
 theorem twistOneEquiv_tmul (P : EtaleLambdaPair.{u, u}) (a : P.base) (r : P.alg) :
     twistOneEquiv P (TensorAlong.tmul a r) = a • r := by
-  -- By definition, `twistOneEquiv P` is given by the algebra component of `adamsTwistOne`.
-  refine (?_ : _ = (P.baseChangeIdIso _ P.base.adams_one).hom.alg (TensorAlong.tmul a r)).trans ?_
-  · rfl
-  · rw [baseChangeIdIso_hom, baseChangeDesc_alg_tmul, Algebra.smul_def]
-    simp
+  -- `twistOneEquiv P` is given by the algebra component of `adamsTwistOne`.
+  simp only [twistOneEquiv, AlgEquiv.ofCommutes_apply, RingEquiv.ofRingHom_apply,
+    adamsTwistOne_hom_app]
+  rw [baseChangeIdIso_hom, baseChangeDesc_alg_tmul, Algebra.smul_def]
+  simp
 
 @[simp]
 theorem twistOneEquiv_symm_apply (P : EtaleLambdaPair.{u, u}) (r : P.alg) :

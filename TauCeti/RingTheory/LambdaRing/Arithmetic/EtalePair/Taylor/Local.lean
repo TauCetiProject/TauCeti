@@ -43,6 +43,9 @@ construct elements of the Taylor equalizer with prescribed coefficients of small
 ## Main results
 
 * `TauCeti.EtaleLambdaPair.taylorLocal_taylorFactorMap`: naturality of the local Taylor map.
+* `TauCeti.EtaleLambdaPair.taylorLocal_congr`: independence of the presentation `m = p ^ v * d`.
+* `TauCeti.EtaleLambdaPair.taylorExtend_eq_taylorFrobenius_iff_taylorLocal`: the gluing equation at
+  `p` in terms of the local Taylor maps.
 * `TauCeti.EtaleLambdaPair.mem_taylorEqualizer_iff_exists_taylorAt`: the local description.
 * `TauCeti.EtaleLambdaPair.exists_taylorAt_eq_taylorLocal`: the local elements can be chosen to
   vanish outside the chain.
@@ -147,16 +150,15 @@ theorem taylorLocal_taylorFactorMap {Q : EtaleLambdaPair.{u, u}} (φ : P ⟶ Q)
   simp [taylorFactorMap_apply]
 
 /-- The local Taylor map does not depend on the way in which `m` is written as `p ^ v * d`. -/
-private theorem taylorLocal_congr {w : ℕ} (hd : ¬p ∣ (d : ℕ)) (h : (m : ℕ) = p ^ v * d)
-    (h' : (m : ℕ) = p ^ w * d) (f : P.TaylorFactor m) :
-    P.taylorLocal p h f = P.taylorLocal p h' f := by
-  obtain ⟨rfl, -⟩ :=
-    (Nat.pow_mul_eq_pow_mul_iff_of_not_dvd hp.out.ne_zero hd hd).1 (h.symm.trans h')
+theorem taylorLocal_congr {w : ℕ} (h : (m : ℕ) = p ^ v * d) (h' : (m : ℕ) = p ^ w * d) :
+    P.taylorLocal p h = P.taylorLocal p h' := by
+  obtain rfl : v = w := Nat.pow_right_injective hp.out.two_le
+    (Nat.eq_of_mul_eq_mul_right d.pos (h.symm.trans h'))
   rfl
 
 /-- The gluing equation on an edge `m → n = p * m`, over `(R^(m))^_p`, is the untwisted equation
 for the images of the two components under the local Taylor maps. -/
-private theorem taylorExtend_eq_taylorFrobenius_iff_taylorLocal (h : (m : ℕ) = p ^ v * d)
+theorem taylorExtend_eq_taylorFrobenius_iff_taylorLocal (h : (m : ℕ) = p ^ v * d)
     (hn : (n : ℕ) = p * m) (hn' : (n : ℕ) = p ^ (v + 1) * d) {f : P.TaylorFactor m}
     {g : P.TaylorFactor n} :
     P.taylorExtend p hn f = P.taylorFrobenius p hn g ↔
@@ -169,7 +171,7 @@ private theorem taylorExtend_eq_taylorFrobenius_iff_taylorLocal (h : (m : ℕ) =
         (algebraMap (P.Twist n) (P.TwistCompletion p n)) :=
     RingHom.ext fun x ↦ by
       rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_coe, RingHom.coe_coe,
-        ← twistFrobeniusEquiv_algebraMap p hn (by rw [hn, pow_one])]
+        ← twistFrobeniusEquiv_algebraMap_eq_twistFrobenius p hn (by rw [hn, pow_one])]
       exact twistFrobeniusEquiv_twistFrobeniusEquiv p h _ hn' _
   -- Apply the injective map induced by `e` to both sides of the gluing equation.
   rw [taylorExtend_eq_taylorFrobenius_iff, ← (PowerSeries.map_injective _
@@ -202,10 +204,10 @@ theorem exists_taylorAt_eq_taylorLocal {f : ∀ n : ℕ+, P.TaylorFactor n} (hf 
       rw [dite_eq_left hm, dite_eq_left hn',
         (taylorExtend_eq_taylorFrobenius_iff_taylorLocal p hm.choose_spec hn hs).1
           (mem_taylorEqualizer_iff.1 hf p hn)]
-      exact taylorLocal_congr p hd _ _ _
+      exact DFunLike.congr_fun (taylorLocal_congr p _ _) _
   refine ⟨x, fun v m h ↦ ((hx m).1 ⟨v, h⟩).trans ?_, fun m ↦ (hx m).2⟩
   rw [dite_eq_left (⟨v, h⟩ : ∃ v, (m : ℕ) = p ^ v * d)]
-  exact taylorLocal_congr p hd _ _ _
+  exact DFunLike.congr_fun (taylorLocal_congr p _ _) _
 
 /-- **Local description of the Taylor equalizer.** A family `(f_m)` belongs to the Taylor equalizer
 exactly when for every prime `p` and every order `d` prime to `p` the images of its components of
@@ -284,6 +286,6 @@ theorem exists_mem_taylorEqualizer_sub_mem_weightIdeal_iff {N : ℕ}
   obtain ⟨x, hx⟩ := hg ⟨⟨p, hp.out⟩, d, hd⟩
   exact ⟨x, fun v m h ↦ by
     rw [hx m ⟨v, h⟩, ← taylorLocal_apply]
-    exact taylorLocal_congr p hd _ _ _⟩
+    exact DFunLike.congr_fun (taylorLocal_congr p _ _) _⟩
 
 end TauCeti.EtaleLambdaPair

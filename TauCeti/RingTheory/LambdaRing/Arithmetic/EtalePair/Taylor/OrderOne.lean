@@ -53,6 +53,8 @@ this.
 
 ## Main definitions
 
+* `TauCeti.EtaleLambdaPair.twistAdjoinRootCyclotomicOneEquiv P`: the isomorphism
+  `R^(1)[X]/(Φ_1) ≃ₐ[A] R`.
 * `TauCeti.EtaleLambdaPair.taylorEqualizer.taylorOne P`: the map `c : H_{R/A} →ₐ[A] R⟦X⟧`.
 * `TauCeti.EtaleLambdaPair.taylorEqualizer.quotientSpanQSubOneEquiv P`: the isomorphism
   `H_{R/A} / (q - 1) ≃ₐ[A] R`.
@@ -66,6 +68,8 @@ this.
 * `TauCeti.EtaleLambdaPair.taylorEqualizer.taylorOne_ofCycloCompletion`,
   `TauCeti.EtaleLambdaPair.taylorEqualizer.taylorOne_arithmeticHabiroRingEquiv`: comparison with the
   Taylor expansion at `q = 1` on the completion of `A[q]`, and with the arithmetic Habiro ring.
+* `TauCeti.EtaleLambdaPair.taylorEqualizer.taylorOne_eq_zero_iff_taylor_one_eq_zero`,
+  `TauCeti.EtaleLambdaPair.taylorEqualizer.taylorOne_eq_zero_iff`: the kernel of `c`.
 * `TauCeti.EtaleLambdaPair.taylorEqualizer.q_sub_one_pow_dvd_iff`,
   `TauCeti.EtaleLambdaPair.taylorEqualizer.constantCoeff_taylorOne_surjective`: divisibility by
   powers of `q - 1`, and surjectivity of the value at `q = 1`.
@@ -89,7 +93,57 @@ open CategoryTheory Ideal Polynomial
 
 universe u
 
-namespace TauCeti.EtaleLambdaPair.taylorEqualizer
+namespace TauCeti.EtaleLambdaPair
+
+section
+
+variable (P : EtaleLambdaPair.{u, u}) {Q : EtaleLambdaPair.{u, u}}
+
+/-! ### The coefficient ring of order one -/
+
+/-- The coefficient ring `R^(1)[X]/(Φ_1)` of order `1` is `R`. -/
+def twistAdjoinRootCyclotomicOneEquiv :
+    AdjoinRoot (cyclotomic ((1 : ℕ+) : ℕ) (P.Twist 1)) ≃ₐ[P.base] P.alg :=
+  ((adjoinRootCyclotomicOneEquiv (P.Twist 1) PNat.one_coe).restrictScalars P.base).trans
+    (twistOneEquiv P)
+
+theorem twistAdjoinRootCyclotomicOneEquiv_apply
+    (x : AdjoinRoot (cyclotomic ((1 : ℕ+) : ℕ) (P.Twist 1))) :
+    twistAdjoinRootCyclotomicOneEquiv P x =
+      twistOneEquiv P (adjoinRootCyclotomicOneEquiv (P.Twist 1) PNat.one_coe x) :=
+  (rfl)
+
+-- The next four lemmas are not `simp` lemmas: `simp` first rewrites the index `((1 : ℕ+) : ℕ)` of
+-- the ring in their left-hand sides to `1`, so that they would not apply.
+
+/-- The isomorphism sends the class of `X`, the root of `Φ_1`, to `1`. -/
+theorem twistAdjoinRootCyclotomicOneEquiv_root :
+    twistAdjoinRootCyclotomicOneEquiv P (AdjoinRoot.root _) = 1 := by
+  rw [twistAdjoinRootCyclotomicOneEquiv_apply, adjoinRootCyclotomicOneEquiv_root, map_one]
+
+/-- On `R^(1)` the isomorphism is `twistOneEquiv P`, that is `a ⊗ r ↦ a • r`. -/
+theorem twistAdjoinRootCyclotomicOneEquiv_of (x : P.Twist 1) :
+    twistAdjoinRootCyclotomicOneEquiv P (AdjoinRoot.of _ x) = twistOneEquiv P x := by
+  rw [twistAdjoinRootCyclotomicOneEquiv_apply, adjoinRootCyclotomicOneEquiv_of]
+
+/-- The inverse of the isomorphism sends `r` to the class of the constant `1 ⊗ r`. -/
+theorem twistAdjoinRootCyclotomicOneEquiv_symm_apply (r : P.alg) :
+    (twistAdjoinRootCyclotomicOneEquiv P).symm r = AdjoinRoot.of _ (TensorAlong.tmul 1 r) := by
+  rw [AlgEquiv.symm_apply_eq, twistAdjoinRootCyclotomicOneEquiv_of, twistOneEquiv_tmul, one_smul]
+
+variable {P} in
+/-- The isomorphism of the coefficient ring of order `1` with `R` is natural in the pair. -/
+theorem twistAdjoinRootCyclotomicOneEquiv_map (φ : P ⟶ Q)
+    (x : AdjoinRoot (cyclotomic ((1 : ℕ+) : ℕ) (P.Twist 1))) :
+    twistAdjoinRootCyclotomicOneEquiv Q
+        (AdjoinRoot.map (twistMap φ 1) _ _ (map_cyclotomic ((1 : ℕ+) : ℕ) _).symm.dvd x) =
+      φ.alg (twistAdjoinRootCyclotomicOneEquiv P x) := by
+  rw [twistAdjoinRootCyclotomicOneEquiv_apply, adjoinRootCyclotomicOneEquiv_map,
+    twistOneEquiv_twistMap, twistAdjoinRootCyclotomicOneEquiv_apply]
+
+end
+
+namespace taylorEqualizer
 
 variable (P : EtaleLambdaPair.{u, u}) {Q : EtaleLambdaPair.{u, u}}
 
@@ -111,66 +165,41 @@ theorem span_q_sub_one_le_comap_map (φ : P ⟶ Q) :
   rw [span_singleton_le_iff_mem, mem_comap, map_sub, map_q, map_one]
   exact mem_span_singleton_self _
 
+/-- The inclusion `span_q_sub_one_le_comap_map` for the underlying homomorphism of `ℤ`-algebras, as
+needed for the map of completions in `completionQSubOneEquiv_mapₐ`. -/
+theorem span_q_sub_one_le_comap_toIntAlgHom'_map (φ : P ⟶ Q) :
+    span {q P - 1} ≤ (span {q Q - 1}).comap (map φ).toIntAlgHom' := fun x hx ↦ by
+  rw [mem_comap, RingHom.coe_coe, RingHom.toIntAlgHom'_apply]
+  exact span_q_sub_one_le_comap_map P φ hx
+
 /-! ### The completion map -/
-
-/-- The coefficient ring `R^(1)[X]/(Φ_1)` of order `1` is `R`. -/
-def adjoinRootOneEquiv :
-    AdjoinRoot (cyclotomic ((1 : ℕ+) : ℕ) (P.Twist 1)) ≃ₐ[P.base] P.alg :=
-  ((adjoinRootCyclotomicOneEquiv (P.Twist 1) PNat.one_coe).restrictScalars P.base).trans
-    (twistOneEquiv P)
-
-theorem adjoinRootOneEquiv_apply (x : AdjoinRoot (cyclotomic ((1 : ℕ+) : ℕ) (P.Twist 1))) :
-    adjoinRootOneEquiv P x =
-      twistOneEquiv P (adjoinRootCyclotomicOneEquiv (P.Twist 1) PNat.one_coe x) :=
-  (rfl)
-
--- The next four lemmas are not `simp` lemmas: `simp` first rewrites the index `((1 : ℕ+) : ℕ)` of
--- the ring in their left-hand sides to `1`, so that they would not apply.
-
-/-- The isomorphism sends the class of `X`, the root of `Φ_1`, to `1`. -/
-theorem adjoinRootOneEquiv_root : adjoinRootOneEquiv P (AdjoinRoot.root _) = 1 := by
-  rw [adjoinRootOneEquiv_apply, adjoinRootCyclotomicOneEquiv_root, map_one]
-
-/-- On `R^(1)` the isomorphism is `twistOneEquiv P`, that is `a ⊗ r ↦ a • r`. -/
-theorem adjoinRootOneEquiv_of (x : P.Twist 1) :
-    adjoinRootOneEquiv P (AdjoinRoot.of _ x) = twistOneEquiv P x := by
-  rw [adjoinRootOneEquiv_apply, adjoinRootCyclotomicOneEquiv_of]
-
-/-- The inverse of the isomorphism sends `r` to the class of the constant `1 ⊗ r`. -/
-theorem adjoinRootOneEquiv_symm_apply (r : P.alg) :
-    (adjoinRootOneEquiv P).symm r = AdjoinRoot.of _ (TensorAlong.tmul 1 r) := by
-  rw [AlgEquiv.symm_apply_eq, adjoinRootOneEquiv_of, twistOneEquiv_tmul, one_smul]
-
-variable {P} in
-/-- The isomorphism of the coefficient ring of order `1` with `R` is natural in the pair. -/
-theorem adjoinRootOneEquiv_map (φ : P ⟶ Q)
-    (x : AdjoinRoot (cyclotomic ((1 : ℕ+) : ℕ) (P.Twist 1))) :
-    adjoinRootOneEquiv Q
-        (AdjoinRoot.map (twistMap φ 1) _ _ (map_cyclotomic ((1 : ℕ+) : ℕ) _).symm.dvd x) =
-      φ.alg (adjoinRootOneEquiv P x) := by
-  rw [adjoinRootOneEquiv_apply, adjoinRootCyclotomicOneEquiv_map, twistOneEquiv_twistMap,
-    adjoinRootOneEquiv_apply]
 
 /-- **The `q - 1` completion map** `c : H_{R/A} → R⟦X⟧`, with `X = q - 1`: the component of order
 `1`, where the coefficients are read in `R` through `R^(1)[X]/(Φ_1) ≃ R`. It is the completion of
 the Taylor equalizer at `(q - 1)`, see `completionQSubOneEquiv`. -/
 def taylorOne : P.taylorEqualizer →ₐ[P.base] PowerSeries P.alg :=
-  (PowerSeries.mapAlgHom (adjoinRootOneEquiv P).toAlgHom).comp (taylor 1)
+  (PowerSeries.mapAlgHom (twistAdjoinRootCyclotomicOneEquiv P).toAlgHom).comp (taylor 1)
 
 variable {P}
 
 /-- The coefficients of `c(f)` are those of the component of order `1` of `f`. -/
 theorem coeff_taylorOne (f : P.taylorEqualizer) (k : ℕ) :
     PowerSeries.coeff k (taylorOne P f) =
-      adjoinRootOneEquiv P (PowerSeries.coeff k (taylor 1 f)) := by
+      twistAdjoinRootCyclotomicOneEquiv P (PowerSeries.coeff k (taylor 1 f)) := by
   rw [taylorOne, AlgHom.comp_apply, PowerSeries.mapAlgHom_apply, PowerSeries.coeff_map,
     RingHom.coe_coe, AlgEquiv.coe_toAlgHom]
 
 /-- The value `f_1(0)` of `f` at `q = 1` is the constant coefficient of `c(f)`. -/
 theorem constantCoeff_taylorOne (f : P.taylorEqualizer) :
     PowerSeries.constantCoeff (taylorOne P f) =
-      adjoinRootOneEquiv P (PowerSeries.constantCoeff (taylor 1 f)) := by
+      twistAdjoinRootCyclotomicOneEquiv P (PowerSeries.constantCoeff (taylor 1 f)) := by
   simp only [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_taylorOne]
+
+/-- The kernel of the completion map consists of the elements whose component of order `1` is
+zero. -/
+theorem taylorOne_eq_zero_iff_taylor_one_eq_zero {f : P.taylorEqualizer} :
+    taylorOne P f = 0 ↔ taylor 1 f = 0 := by
+  simp only [PowerSeries.ext_iff, coeff_taylorOne, map_zero, EmbeddingLike.map_eq_zero_iff]
 
 /-- On the image of the completion of `A[q]` at all cyclotomic polynomials, the completion map is
 the Taylor expansion at `q = 1`. -/
@@ -179,8 +208,9 @@ theorem taylorOne_ofCycloCompletion (x : CycloCompletion P.base {n | 0 < n}) :
     taylorOne P (ofCycloCompletion P x) =
       CycloCompletion.taylorAt (S := {n | 0 < n}) Nat.one_pos (1 : P.alg) (by simp) x := by
   have h := CycloCompletion.taylorAt_algHom_apply (S := {n | 0 < n}) (1 : ℕ+).pos
-    (aeval_root_cyclotomic P.base (P.Twist 1) ((1 : ℕ+) : ℕ)) (adjoinRootOneEquiv P).toAlgHom x
-  simp only [AlgEquiv.coe_toAlgHom, adjoinRootOneEquiv_root] at h
+    (aeval_root_cyclotomic P.base (P.Twist 1) ((1 : ℕ+) : ℕ))
+    (twistAdjoinRootCyclotomicOneEquiv P).toAlgHom x
+  simp only [AlgEquiv.coe_toAlgHom, twistAdjoinRootCyclotomicOneEquiv_root] at h
   refine Eq.trans ?_ h.symm
   ext k
   rw [coeff_taylorOne, taylor_ofCycloCompletion, PowerSeries.coeff_map,
@@ -204,7 +234,7 @@ theorem taylorOne_map (φ : P ⟶ Q) (f : P.taylorEqualizer) :
     taylorOne Q (map φ f) = PowerSeries.map φ.alg (taylorOne P f) := by
   ext k
   simp only [coeff_taylorOne, taylor_map, taylorFactorMap_apply, PowerSeries.coeff_map,
-    adjoinRootOneEquiv_map]
+    twistAdjoinRootCyclotomicOneEquiv_map]
 
 /-- If a prime `ℓ` is invertible in the nonzero ring `R`, the completion map is not injective. -/
 theorem not_injective_taylorOne [Nontrivial P.alg] {ℓ : ℕ} [hℓ : Fact ℓ.Prime]
@@ -224,10 +254,8 @@ theorem not_injective_taylorOne [Nontrivial P.alg] {ℓ : ℕ} [hℓ : Fact ℓ.
       split_ifs <;> simp
   intro hinj
   have h0 : (⟨e, he⟩ : P.taylorEqualizer) = 0 := hinj <| by
-    have h1 : taylor 1 (⟨e, he⟩ : P.taylorEqualizer) = 0 :=
-      (taylor_apply _ _).trans (ite_eq_right (by simpa using hℓ.out.ne_one))
-    ext k
-    simp only [coeff_taylorOne, h1, map_zero]
+    rw [map_zero, taylorOne_eq_zero_iff_taylor_one_eq_zero, taylor_apply]
+    exact ite_eq_right (by simpa using hℓ.out.ne_one)
   exact TaylorProduct.ite_dvd_ne_zero P.Twist ℓ (congrArg Subtype.val h0)
 
 /-! ### Elements which vanish at `q = 1` -/
@@ -333,7 +361,7 @@ theorem constantCoeff_taylorOne_surjective :
   rw [Pi.sub_apply, map_sub, sub_eq_zero, PowerSeries.coeff_zero_C,
     PowerSeries.coeff_zero_eq_constantCoeff_apply] at h2
   simp only [RingHom.comp_apply, RingHom.coe_coe, constantCoeff_taylorOne, taylor_apply, h2, a,
-    adjoinRootOneEquiv_of, twistOneEquiv_tmul, one_smul]
+    twistAdjoinRootCyclotomicOneEquiv_of, twistOneEquiv_tmul, one_smul]
 
 /-! ### The quotient by `q - 1` and the completion at `q - 1` -/
 
@@ -410,7 +438,7 @@ theorem quotientSpanQSubOneEquiv_quotientMap (x : P.taylorEqualizer ⧸ span {q 
   exact PowerSeries.quotientSpanEquivOfMapEqX_quotientMap _ _ _ _ _ _ _ _ (taylorOne_map φ) _ x
 
 /-- The isomorphism of the `(q - 1)`-adic completion of `H_{R/A}` with `R⟦X⟧` is natural in the
-pair. -/
+pair. The hypothesis `h` holds by `span_q_sub_one_le_comap_toIntAlgHom'_map`. -/
 @[simp]
 theorem completionQSubOneEquiv_mapₐ
     (h : span {q P - 1} ≤ (span {q Q - 1}).comap (map φ).toIntAlgHom')
@@ -434,10 +462,12 @@ theorem taylorOne_arithmeticHabiroRingEquiv (R : Type) [CommRing R] [Algebra.Eta
   rw [coeff_taylorOne, taylor_arithmeticHabiroRingEquiv, arithmeticHabiroRing.coeff_taylorOne,
     arithmeticHabiroRing.taylor_apply]
   -- The left side is the image of the right side under `r ↦ 1 ⊗ r`, read in `R` again.
-  rw [PowerSeries.coeff_map, adjoinRootOneEquiv_apply, adjoinRootCyclotomicOneEquiv_map,
-    TensorAlong.includeRightRingHom_apply]
+  rw [PowerSeries.coeff_map, twistAdjoinRootCyclotomicOneEquiv_apply,
+    adjoinRootCyclotomicOneEquiv_map, TensorAlong.includeRightRingHom_apply]
   -- The base of the pair is `ℤ` by definition.
   exact (twistOneEquiv_tmul (of ArithmeticLambdaStructure.isPerfectlyCovered_int R) 1 _).trans
     (one_smul _ _)
 
-end TauCeti.EtaleLambdaPair.taylorEqualizer
+end taylorEqualizer
+
+end TauCeti.EtaleLambdaPair

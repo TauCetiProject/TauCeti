@@ -71,6 +71,8 @@ Without a hypothesis on `R` this fails. Over `𝔽_3` and at precision `4` the m
 * `TauCeti.CycloCompletion.exists_mem_factorialIdeal_taylorAbsDet_mul_sub_iota_mem_weightIdeal`: for
   a collection of weight at least `N`, the multiple by `δ_{N+1}` is at precision `N + 1` the image
   of an element of the factorial ideal of level `N`.
+* `TauCeti.CycloCompletion.exists_mem_factorialIdeal_forall_coeff_eq`: the same for the coefficients
+  of the additive Taylor expansions.
 * `TauCeti.CycloCompletion.mem_range_finiteIota_iff`,
   `TauCeti.CycloCompletion.exists_sub_iota_mem_weightIdeal_iff`: the image at finite precision.
 * `TauCeti.CycloCompletion.mem_range_iota_iff`: the image of the joint Taylor map.
@@ -306,6 +308,19 @@ theorem exists_mem_factorialIdeal_taylorAbsDet_mul_sub_iota_mem_weightIdeal {N :
   · rw [factorialIdeal_eq_span, Ideal.mem_span_singleton] at hyN ⊢
     simpa using _root_.map_dvd (CycloCompletion.map φ _) hyN
   · simpa [iota_map, hgf] using map_mem_weightIdeal φ hy
+
+/-- For a family `f` of weight at least `N`, the coefficients of `δ_{N+1} f` of weight at most `N`
+are those of the Taylor expansions of an element of the factorial ideal of level `N`. -/
+theorem exists_mem_factorialIdeal_forall_coeff_eq {N : ℕ} {f : TaylorProduct R}
+    (hf : f ∈ weightIdeal R N) :
+    ∃ x ∈ factorialIdeal R N, ∀ (m : ℕ+) (k : ℕ), (m : ℕ) * (k + 1) < N + 1 →
+      taylorAbsDet (N + 1) * PowerSeries.coeff k (f m) =
+        PowerSeries.coeff k (taylorAt m.pos _ (aeval_root_cyclotomic R R m) x) := by
+  obtain ⟨x, hx, h⟩ := exists_mem_factorialIdeal_taylorAbsDet_mul_sub_iota_mem_weightIdeal
+    (multiplicativeCoordinates_mem_weightIdeal_iff.2 hf)
+  rw [← map_natCast (multiplicativeCoordinates R), ← map_mul,
+    multiplicativeCoordinates_sub_iota_mem_weightIdeal_iff] at h
+  exact ⟨x, hx, fun m k hk ↦ by simpa [← nsmul_eq_mul] using h m k hk⟩
 
 /-- **The image criterion in coordinates.** If `(N - 1)!` is not a zero divisor of `R`, a vector `γ`
 of jet coordinates has the form `M_N a` exactly when `δ_N` divides every coordinate of `M_N^* γ`. -/

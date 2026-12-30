@@ -47,7 +47,7 @@ completion all twists along a chain `m, p m, p ^ 2 m, …` can be identified wit
 * `TauCeti.EtaleLambdaPair.twistFrobenius_twistMap`: naturality in the pair.
 * `TauCeti.EtaleLambdaPair.twistCompletionMap_completedEtaleFrobenius`: the completed maps of twists
   commute with the Frobenius maps.
-* `TauCeti.EtaleLambdaPair.twistFrobeniusEquiv_algebraMap`,
+* `TauCeti.EtaleLambdaPair.twistFrobeniusEquiv_algebraMap_eq_twistFrobenius`,
   `TauCeti.EtaleLambdaPair.twistFrobeniusEquiv_twistCompletionInclude`,
   `TauCeti.EtaleLambdaPair.twistFrobeniusEquiv_zero`,
   `TauCeti.EtaleLambdaPair.twistFrobeniusEquiv_twistFrobeniusEquiv`,
@@ -255,7 +255,7 @@ private theorem adams_eq_comp_pow (h : (n : ℕ) = p ^ v * m) :
 variable (P) in
 /-- **The iterated twist Frobenius is an isomorphism of the completions.** For `n = p ^ v * m`, this
 is the isomorphism of `A`-algebras `(R^(n))^_p ≃ (R^(m))^_p`, `a ⊗ r ↦ a * φ_p ^ v (1 ⊗ r)`. For
-`v = 1` it extends the twist Frobenius (`twistFrobeniusEquiv_algebraMap`). -/
+`v = 1` it extends the twist Frobenius (`twistFrobeniusEquiv_algebraMap_eq_twistFrobenius`). -/
 def twistFrobeniusEquiv (h : (n : ℕ) = p ^ v * m) :
     P.TwistCompletion p n ≃ₐ[P.base] P.TwistCompletion p m :=
   ((completionTwistEquiv P p n).trans
@@ -303,8 +303,8 @@ theorem twistFrobeniusEquiv_one_tmul (h : (n : ℕ) = p ^ v * m) (r : P.alg) :
   rw [← twistCompletionInclude_algebraMap, twistFrobeniusEquiv_twistCompletionInclude]
 
 /-- For `n = p * m` the isomorphism of completions extends the twist Frobenius. -/
-theorem twistFrobeniusEquiv_algebraMap (h : (n : ℕ) = p * m) (h' : (n : ℕ) = p ^ 1 * m)
-    (x : P.Twist n) :
+theorem twistFrobeniusEquiv_algebraMap_eq_twistFrobenius (h : (n : ℕ) = p * m)
+    (h' : (n : ℕ) = p ^ 1 * m) (x : P.Twist n) :
     twistFrobeniusEquiv P p h' (algebraMap (P.Twist n) _ x) = twistFrobenius P p h x := by
   induction x using TensorAlong.inductionOn with
   | tmul a r =>

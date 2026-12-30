@@ -158,9 +158,10 @@ theorem coord_padicTwist (φ : B →+* B) (m : ℕ+) (k j : ℕ) (f : TaylorProd
 
 /-- The twist preserves the weighted Taylor filtration. -/
 theorem padicTwist_mem_weightIdeal (φ : B →+* B) {N : ℕ} {f : TaylorProduct B}
-    (hf : f ∈ weightIdeal B N) : padicTwist p φ f ∈ weightIdeal B N :=
-  mem_weightIdeal_iff_coord_eq_zero.2 fun m k j hk hj ↦ by
-    rw [coord_padicTwist, mem_weightIdeal_iff_coord_eq_zero.1 hf m k j hk hj, map_zero]
+    (hf : f ∈ weightIdeal B N) : padicTwist p φ f ∈ weightIdeal B N := by
+  simpa only [← map_apply, ← padicTwist_apply] using PowerSeries.map_mem_weightIdeal
+    (fun m ↦ AdjoinRoot.map (φ ^ (m : ℕ).factorization p) _ _
+      (map_cyclotomic (m : ℕ) _).symm.dvd) hf
 
 /-- The twist by an injective endomorphism reflects the weighted Taylor filtration. -/
 theorem padicTwist_mem_weightIdeal_iff {φ : B →+* B} (hφ : Function.Injective φ) {N : ℕ}

@@ -360,10 +360,9 @@ theorem mem_weightIdeal_iff_coord_eq_zero {N : ℕ} {x : TaylorProduct R} :
 /-- **Coefficient change preserves the filtration.** `map f` sends `P_{R,N}` into `P_{S,N}`: it
 applies a ring homomorphism to every coefficient, so vanishing coefficients stay zero. -/
 theorem map_mem_weightIdeal {S : Type*} [CommRing S] (f : R →+* S) {N : ℕ} {x : TaylorProduct R}
-    (hx : x ∈ weightIdeal R N) : map f x ∈ weightIdeal S N :=
-  PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.2 fun m k hk ↦ by
-    rw [map_apply, PowerSeries.coeff_map,
-      PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.1 hx m k hk, map_zero]
+    (hx : x ∈ weightIdeal R N) : map f x ∈ weightIdeal S N := by
+  simpa only [← map_apply] using PowerSeries.map_mem_weightIdeal
+    (fun m ↦ AdjoinRoot.map f _ _ (Polynomial.map_cyclotomic (m : ℕ) f).symm.dvd) hx
 
 /-- `P_{R,N}` lies in the preimage of `P_{S,N}` under `map f`, so `map f` passes to the quotients
 `TaylorProduct R ⧸ P_{R,N} → TaylorProduct S ⧸ P_{S,N}` (`Ideal.quotientMap`). -/
@@ -518,7 +517,7 @@ theorem isRegular_pi_X_add_C_root_pow_sub_one (B : ℕ+ → Type*) [∀ m, CommR
     IsRegular fun m : ℕ+ ↦
       (PowerSeries.X + PowerSeries.C (AdjoinRoot.root (cyclotomic (m : ℕ) (B m)))) ^ n - 1 :=
   Pi.isRegular_iff.2 fun m ↦ PowerSeries.isRegular_X_add_C_pow_sub_one
-    (by rw [pow_mul, Polynomial.root_adjoinRoot_cyclotomic_pow_eq_one, one_pow])
+    (Polynomial.root_adjoinRoot_cyclotomic_pow_mul_eq_one (B m) m n)
     ((cyclotomic.monic m (B m)).isRegular_natCast_adjoinRoot (mul_ne_zero m.ne_zero hn))
     (dvd_mul_left n m)
 

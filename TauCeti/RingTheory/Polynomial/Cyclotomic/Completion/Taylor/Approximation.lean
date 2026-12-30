@@ -105,19 +105,6 @@ private theorem isCompleteFiltration_sourceFiltration :
   (PowerSeries.isCompleteFiltration_weightIdeal.restrictScalars ℤ).prod <|
     .pi fun i ↦ (isCompleteFiltration_factorialIdeal (B i)).restrictScalars ℤ
 
-/-- For a family `f` of weight at least `N`, the coefficients of `δ_{N+1} f` of weight at most `N`
-are those of the Taylor expansions of an element of the factorial ideal of level `N`. -/
-private theorem exists_mem_factorialIdeal_forall_coeff_eq {R : Type*} [CommRing R] {N : ℕ}
-    {f : TaylorProduct R} (hf : f ∈ weightIdeal R N) :
-    ∃ x ∈ factorialIdeal R N, ∀ (m : ℕ+) (k : ℕ), (m : ℕ) * (k + 1) < N + 1 →
-      taylorAbsDet (N + 1) * PowerSeries.coeff k (f m) =
-        PowerSeries.coeff k (taylorAt m.pos _ (aeval_root_cyclotomic R R m) x) := by
-  obtain ⟨x, hx, h⟩ := exists_mem_factorialIdeal_taylorAbsDet_mul_sub_iota_mem_weightIdeal
-    (multiplicativeCoordinates_mem_weightIdeal_iff.2 hf)
-  rw [← map_natCast (multiplicativeCoordinates R), ← map_mul,
-    multiplicativeCoordinates_sub_iota_mem_weightIdeal_iff] at h
-  exact ⟨x, hx, fun m k hk ↦ by simpa [← nsmul_eq_mul] using h m k hk⟩
-
 private theorem gluingError_mem_errorFiltration {N : ℕ}
     {p : (∀ m, PowerSeries (A m)) × ∀ i, CycloCompletion (B i) {n | 0 < n}}
     (hp : p ∈ sourceFiltration A B N) : gluingError u p ∈ errorFiltration B S N := by

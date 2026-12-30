@@ -206,7 +206,8 @@ variable {f} in
 nonzero. -/
 theorem nontrivial (hf : f.FaithfullyFlat) [Nontrivial S] : Nontrivial (TensorAlong f S) :=
   letI := f.toAlgebra
-  have : Module.FaithfullyFlat A B := hf
+  have : Module.FaithfullyFlat A B :=
+    RingHom.faithfullyFlat_algebraMap_iff.1 (by rwa [RingHom.algebraMap_toAlgebra])
   (inferInstance : Nontrivial (B ⊗[A] S))
 
 end Ring
