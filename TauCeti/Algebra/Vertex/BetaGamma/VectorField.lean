@@ -18,7 +18,7 @@ cross derivatives. These are the anomaly terms in the free-field realization of 
 on the big cell (E. Frenkel, *Langlands Correspondence for Loop Groups*, §5.5.2).
 
 Coordinate formulas allow arbitrary index sets. For finitely many coordinates,
-`derivationState` lifts polynomial derivations and `lie_ncoeff_field_derivationState`
+`derivationState` lifts polynomial derivations and `Derivation.lie_ncoeff_field_derivationState`
 computes the commutator at every pair of integral modes. We use the normal ordering
 and physical gamma indexing of `TauCeti.Algebra.Vertex.BetaGamma.Basic`.
 -/
@@ -60,7 +60,7 @@ def derivationState : 𝒟 →ₗ[R] F := by
     (mkDerivationEquiv R).symm.toLinearMap
 
 /-- The lifted state is the sum of the lifts of the coordinate vector fields. -/
-theorem derivationState_apply (D : 𝒟) :
+theorem _root_.Derivation.derivationState_apply (D : 𝒟) :
     derivationState D = ∑ i, vectorFieldState i (D (X i)) := by
   simp only [derivationState, LinearMap.comp_apply, LinearMap.lsum_apply, LinearMap.sum_apply,
     LinearMap.proj_apply]
@@ -72,14 +72,15 @@ theorem derivationState_apply (D : 𝒟) :
 theorem derivationState_smul_pderiv (a : ι) (p : MvPolynomial ι R) :
     derivationState (p • pderiv a) = vectorFieldState a p := by
   classical
-  simp [derivationState_apply, vectorFieldState_apply, pderiv_X, Pi.single_apply, apply_ite]
+  simp [Derivation.derivationState_apply, vectorFieldState_apply, pderiv_X, Pi.single_apply,
+    apply_ite]
 
 /-- Differentiating in a beta creation variable reads off a coordinate of the derivation. -/
 @[simp]
-theorem pderiv_derivationState (D : 𝒟) (i : ι) :
+theorem _root_.Derivation.pderiv_derivationState (D : 𝒟) (i : ι) :
     pderiv (i, Sum.inl 0) (derivationState D) = γ (D (X i)) := by
   classical
-  simp [derivationState_apply, vectorFieldState_apply, map_sum, pderiv_inl_rename_inr_zero,
+  simp [D.derivationState_apply, vectorFieldState_apply, map_sum, pderiv_inl_rename_inr_zero,
     pderiv_X, Pi.single_apply, apply_ite]
 
 /-- Lifting polynomial derivations to beta-gamma states is faithful. -/
@@ -89,7 +90,7 @@ theorem derivationState_injective :
   ext i : 1
   apply rename_injective _ (show Function.Injective
     (fun j : ι ↦ ((j, Sum.inr 0) : ι × (ℕ ⊕ ℕ))) from fun _ _ e ↦ (Prod.mk.inj e).1)
-  rw [← pderiv_derivationState, h, pderiv_derivationState]
+  rw [← D.pderiv_derivationState, h, E.pderiv_derivationState]
 
 private theorem bracket_sum (D E : 𝒟) :
     ∑ a, ∑ b, vectorFieldState b (D (X a) * pderiv a (E (X b))) =
@@ -268,27 +269,27 @@ variable [Fintype ι]
 
 /-- On functions, the zero mode of the lift realizes the original derivation. -/
 @[simp]
-theorem ncoeff_zero_field_derivationState_rename (D : 𝒟) (q : MvPolynomial ι R) :
+theorem _root_.Derivation.ncoeff_zero_field_derivationState_rename (D : 𝒟) (q : MvPolynomial ι R) :
     ((Y (derivationState D))[[0]]) (γ q) = γ (D q) := by
-  rw [derivationState_apply, derivation_apply_eq_sum D q]
+  rw [D.derivationState_apply, derivation_apply_eq_sum D q]
   simp [map_sum, Finset.sum_apply, LinearMap.sum_apply, mul_comm]
 
 /-- The lift of a derivation has at most a simple pole with a function. -/
 @[simp]
-theorem ncoeff_field_derivationState_rename_of_pos (D : 𝒟) (q : MvPolynomial ι R)
+theorem _root_.Derivation.ncoeff_field_derivationState_rename_of_pos (D : 𝒟) (q : MvPolynomial ι R)
     {m : ℤ} (hm : 0 < m) : ((Y (derivationState D))[[m]]) (γ q) = 0 := by
-  simp only [derivationState_apply, map_sum, Finset.sum_apply, LinearMap.sum_apply]
+  simp only [D.derivationState_apply, map_sum, Finset.sum_apply, LinearMap.sum_apply]
   exact Finset.sum_eq_zero fun _ _ ↦ ncoeff_field_vectorFieldState_rename_of_pos _ _ _ hm
 
 private theorem product_sum (D E : 𝒟) (m : ℤ) :
     ((Y (derivationState D))[[m]]) (derivationState E) =
       ∑ a, ∑ b, ((Y (vectorFieldState a (D (X a))))[[m]]) (vectorFieldState b (E (X b))) := by
-  simp only [derivationState_apply, map_sum, Finset.sum_apply, LinearMap.sum_apply]
+  simp only [Derivation.derivationState_apply, map_sum, Finset.sum_apply, LinearMap.sum_apply]
   exact Finset.sum_comm
 
 /-- The order of the pole between two lifted derivations is at most two. -/
 @[simp]
-theorem ncoeff_field_derivationState_derivationState_of_two_le (D E : 𝒟)
+theorem _root_.Derivation.ncoeff_field_derivationState_derivationState_of_two_le (D E : 𝒟)
     {m : ℤ} (hm : 2 ≤ m) : ((Y (derivationState D))[[m]]) (derivationState E) = 0 := by
   rw [product_sum]
   exact Finset.sum_eq_zero fun _ _ ↦ Finset.sum_eq_zero fun _ _ ↦
@@ -296,7 +297,7 @@ theorem ncoeff_field_derivationState_derivationState_of_two_le (D E : 𝒟)
 
 /-- The double pole is minus the trace of the product of the two Jacobians. -/
 @[simp]
-theorem ncoeff_one_field_derivationState_derivationState (D E : 𝒟) :
+theorem _root_.Derivation.ncoeff_one_field_derivationState_derivationState (D E : 𝒟) :
     ((Y (derivationState D))[[1]]) (derivationState E) =
       -γ (∑ a, ∑ b, pderiv b (D (X a)) * pderiv a (E (X b))) := by
   simp only [product_sum, ncoeff_one_field_vectorFieldState_vectorFieldState, map_sum,
@@ -304,13 +305,14 @@ theorem ncoeff_one_field_derivationState_derivationState (D E : 𝒟) :
 
 /-- The simple pole differs from the lifted bracket by a one-form term. -/
 @[simp]
-theorem ncoeff_zero_field_derivationState_derivationState (D E : 𝒟) :
+theorem _root_.Derivation.ncoeff_zero_field_derivationState_derivationState (D E : 𝒟) :
     ((Y (derivationState D))[[0]]) (derivationState E) =
       derivationState ⁅D, E⁆ -
         ∑ a, ∑ b, translation (γ (pderiv b (D (X a)))) * γ (pderiv a (E (X b))) := by
   rw [product_sum]
   simp only [ncoeff_zero_field_vectorFieldState_vectorFieldState,
-    Finset.sum_sub_distrib, bracket_sum D E, derivationState_apply, Derivation.commutator_apply]
+    Finset.sum_sub_distrib, bracket_sum D E, Derivation.derivationState_apply,
+    Derivation.commutator_apply]
   rw [Finset.sum_comm (f := fun a b ↦
     vectorFieldState a (E (X b) * pderiv b (D (X a)))), bracket_sum E D]
   simp [Finset.sum_sub_distrib]
@@ -318,13 +320,13 @@ theorem ncoeff_zero_field_derivationState_derivationState (D E : 𝒟) :
 /-- The commutator of arbitrary loop modes of polynomial vector fields.
 The two anomaly terms are the translated Jacobian contraction and the double pole
 weighted by the first mode index. -/
-theorem lie_ncoeff_field_derivationState (D E : 𝒟) (m n : ℤ) :
+theorem _root_.Derivation.lie_ncoeff_field_derivationState (D E : 𝒟) (m n : ℤ) :
     ⁅(Y (derivationState D))[[m]], (Y (derivationState E))[[n]]⁆ =
       (Y (derivationState ⁅D, E⁆))[[m + n]] -
       (Y (∑ a, ∑ b, translation (γ (pderiv b (D (X a)))) * γ (pderiv a (E (X b)))))[[m + n]] -
       m • (Y (γ (∑ a, ∑ b, pderiv b (D (X a)) * pderiv a (E (X b)))))[[m + n - 1]] := by
   rw [FormalVertexAxioms.lie_ncoeff_field_eq_sum _ _ _ _ _ (N := 2)
-    (fun j hj ↦ ncoeff_field_derivationState_derivationState_of_two_le D E (by omega))]
+    (fun j hj ↦ D.ncoeff_field_derivationState_derivationState_of_two_le E (by omega))]
   simp [Finset.sum_range_succ, sub_eq_add_neg, -zsmul_eq_mul]
 
 end Finite
