@@ -42,14 +42,14 @@ public section
 
 namespace Submodule
 
-variable {K V : Type*} [AddCommGroup V] [TopologicalSpace V]
+variable {K V : Type*} [TopologicalSpace V]
 
 /-- **Finitely generated submodules are compact.** Let `K` be a proper normed commutative ring
 in which the elements of norm at most `1` form a subring `O`. A finitely generated submodule of a
 topological `O`-module is compact. The `O`-action need not extend to `K`. -/
 theorem FG.isCompact_of_forall_mem_iff_norm_le_one [NormedCommRing K] [ProperSpace K]
-    {O : Subring K} [Module O V] [ContinuousSMul O V] [ContinuousAdd V] {L : Submodule O V}
-    (hL : L.FG) (hO : ∀ x : K, x ∈ O ↔ ‖x‖ ≤ 1) : IsCompact (L : Set V) := by
+    {O : Subring K} [AddCommMonoid V] [Module O V] [ContinuousSMul O V] [ContinuousAdd V]
+    {L : Submodule O V} (hL : L.FG) (hO : ∀ x : K, x ∈ O ↔ ‖x‖ ≤ 1) : IsCompact (L : Set V) := by
   have hOb : (O : Set K) = Metric.closedBall 0 1 := by ext; simp [hO]
   have : CompactSpace O := isCompact_iff_compactSpace.1 (hOb ▸ isCompact_closedBall 0 1)
   exact isCompact_of_fg hL
@@ -58,8 +58,8 @@ theorem FG.isCompact_of_forall_mem_iff_norm_le_one [NormedCommRing K] [ProperSpa
 ring in which the elements of norm at most `1` form a subring `O`, and let `L` be a finitely
 generated submodule of a topological `O`-module `V`. Then the kernel of `V → V / L` is compact. -/
 theorem FG.isCompact_ker_mkQ_of_forall_mem_iff_norm_le_one [NormedCommRing K] [ProperSpace K]
-    {O : Subring K} [Module O V] [ContinuousSMul O V] [ContinuousAdd V] {L : Submodule O V}
-    (hL : L.FG) (hO : ∀ x : K, x ∈ O ↔ ‖x‖ ≤ 1) :
+    {O : Subring K} [AddCommGroup V] [Module O V] [ContinuousSMul O V] [ContinuousAdd V]
+    {L : Submodule O V} (hL : L.FG) (hO : ∀ x : K, x ∈ O ↔ ‖x‖ ≤ 1) :
     IsCompact (L.mkQ.toAddMonoidHom.ker : Set V) := by
   rw [← LinearMap.ker_toAddSubgroup, L.ker_mkQ]
   exact hL.isCompact_of_forall_mem_iff_norm_le_one hO
@@ -68,9 +68,10 @@ theorem FG.isCompact_ker_mkQ_of_forall_mem_iff_norm_le_one [NormedCommRing K] [P
 elements of norm at most `1` form a subring `O`. An `O`-submodule of a finite-dimensional Hausdorff
 topological `K`-vector space `V` which spans `V` over `K` is open. -/
 theorem isOpen_of_span_eq_top_of_forall_mem_iff_norm_le_one [NormedField K]
-    [CompleteSpace K] [Module K V] [ContinuousSMul K V] [IsTopologicalAddGroup V] [T2Space V]
-    [FiniteDimensional K V] {O : Subring K} [Module O V] [IsScalarTower O K V] {L : Submodule O V}
-    (hL : span K (L : Set V) = ⊤) (hO : ∀ x : K, x ∈ O ↔ ‖x‖ ≤ 1) : IsOpen (L : Set V) := by
+    [CompleteSpace K] [AddCommGroup V] [Module K V] [ContinuousSMul K V] [IsTopologicalAddGroup V]
+    [T2Space V] [FiniteDimensional K V] {O : Subring K} [Module O V] [IsScalarTower O K V]
+    {L : Submodule O V} (hL : span K (L : Set V) = ⊤) (hO : ∀ x : K, x ∈ O ↔ ‖x‖ ≤ 1) :
+    IsOpen (L : Set V) := by
   by_cases h : ∃ x : K, 1 < ‖x‖
   case neg =>
     -- If all norms are at most `1`, then `O = K`, so `L` is its own `K`-span.
@@ -90,9 +91,10 @@ elements of norm at most `1` form a subring `O`, and let `L` be an `O`-submodule
 finite-dimensional Hausdorff topological `K`-vector space `V` which spans `V` over `K`. Then `V / L`
 is discrete. -/
 theorem discreteTopology_quotient_of_span_eq_top_of_forall_mem_iff_norm_le_one [NormedField K]
-    [CompleteSpace K] [Module K V] [ContinuousSMul K V] [IsTopologicalAddGroup V] [T2Space V]
-    [FiniteDimensional K V] {O : Subring K} [Module O V] [IsScalarTower O K V] {L : Submodule O V}
-    (hL : span K (L : Set V) = ⊤) (hO : ∀ x : K, x ∈ O ↔ ‖x‖ ≤ 1) : DiscreteTopology (V ⧸ L) :=
+    [CompleteSpace K] [AddCommGroup V] [Module K V] [ContinuousSMul K V] [IsTopologicalAddGroup V]
+    [T2Space V] [FiniteDimensional K V] {O : Subring K} [Module O V] [IsScalarTower O K V]
+    {L : Submodule O V} (hL : span K (L : Set V) = ⊤) (hO : ∀ x : K, x ∈ O ↔ ‖x‖ ≤ 1) :
+    DiscreteTopology (V ⧸ L) :=
   Quotient.discreteTopology_of_isOpen L (isOpen_of_span_eq_top_of_forall_mem_iff_norm_le_one hL hO)
 
 end Submodule

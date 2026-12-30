@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 public import TauCeti.Topology.Algebra.Group.Generation.Basic
 public import Mathlib.Algebra.Module.Torsion.Basic
-public import Mathlib.GroupTheory.PGroup
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.Subgroup
 import TauCeti.GroupTheory.Divisible.FiniteCotype

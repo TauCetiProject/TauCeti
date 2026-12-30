@@ -35,16 +35,17 @@ public section
 open Filter Topology
 open scoped AddSubgroup
 
-variable {R V W : Type*} [AddCommGroup V] [TopologicalSpace V]
-  [AddCommGroup W] [TopologicalSpace W] [DiscreteTopology W]
+variable {R V W : Type*} [TopologicalSpace V] [AddCommGroup W] [TopologicalSpace W]
+  [DiscreteTopology W]
 
 /-- **A discrete quotient of a `p`-adic topological module is a `p`-group.** Let `p` be
 topologically nilpotent in a topological (semi)ring `R`, for example `R = ℤ_p`. If `f : V → W` is a
 continuous surjective homomorphism from a topological `R`-module onto a discrete group, then `W` is
 a `p`-group. -/
 theorem AddMonoidHom.isAddPGroup_of_continuous_of_surjective [Semiring R] [TopologicalSpace R]
-    [Module R V] [ContinuousSMul R V] {p : ℕ} (hp : IsTopologicallyNilpotent (p : R)) (f : V →+ W)
-    (hf : Continuous f) (hfs : Function.Surjective f) : IsAddPGroup p W := by
+    [AddCommMonoid V] [Module R V] [ContinuousSMul R V] {p : ℕ}
+    (hp : IsTopologicallyNilpotent (p : R)) (f : V →+ W) (hf : Continuous f)
+    (hfs : Function.Surjective f) : IsAddPGroup p W := by
   intro w
   obtain ⟨v, rfl⟩ := hfs w
   have h : Tendsto (fun n : ℕ ↦ f ((p : R) ^ n • v)) atTop (𝓝 0) := by
@@ -58,9 +59,10 @@ theorem AddMonoidHom.isAddPGroup_of_continuous_of_surjective [Semiring R] [Topol
 invertible in the scalars. If `f : V → W` is a continuous surjective homomorphism with compact
 kernel from an `R`-module on which every scalar acts continuously onto a discrete group, and `n` is
 a unit of `R`, then `W` has finite `n`-torsion. For example `R = ℚ_p` and `n ≠ 0`. -/
-theorem AddMonoidHom.finite_torsionBy_of_isCompact_ker [Ring R] [Module R V]
-    [ContinuousConstSMul R V] {n : ℤ} (hn : IsUnit (n : R)) (f : V →+ W) (hf : Continuous f)
-    (hfs : Function.Surjective f) (hker : IsCompact (f.ker : Set V)) : Finite W[n] := by
+theorem AddMonoidHom.finite_torsionBy_of_isCompact_ker [Ring R] [AddCommGroup V]
+    [Module R V] [ContinuousConstSMul R V] {n : ℤ} (hn : IsUnit (n : R)) (f : V →+ W)
+    (hf : Continuous f) (hfs : Function.Surjective f) (hker : IsCompact (f.ker : Set V)) :
+    Finite W[n] := by
   obtain ⟨u, hu⟩ := hn
   refine (((hker.image (continuous_const_smul (↑u⁻¹ : R))).image hf).finite_of_discrete).subset
     fun w hw ↦ ?_

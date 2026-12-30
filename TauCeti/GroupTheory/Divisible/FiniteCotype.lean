@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 
 import Mathlib.FieldTheory.Finiteness
 import TauCeti.Algebra.Group.PowMonoidHom
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.Powers
 import TauCeti.Algebra.Module.Torsion.Snake
 import TauCeti.Algebra.Module.Torsion.Subgroup
@@ -84,12 +85,6 @@ private theorem exists_forall_range_nsmul_pow_le (hA : IsAddPGroup p A) [Finite 
       (range_nsmulAddMonoidHom_le_of_dvd (pow_dvd_pow p hm) ⟨z, rfl⟩))
     simpa using add_mem (AddSubgroup.mem_comap.mp hmem) ⟨z, rfl⟩
 
-/-- The `0`-torsion of an abelian group is the whole group, so if it is finite, so is the group.
-This is private because it only disposes of the case `p = 0` in this file. -/
-private theorem finite_of_finite_torsionBy_zero [Finite A[(0 : ℕ)]] : Finite A :=
-  Finite.of_surjective (A[(0 : ℕ)]).subtype fun x ↦
-    ⟨⟨x, AddSubgroup.torsionBy.nsmul_iff.mpr (zero_smul ℕ x)⟩, rfl⟩
-
 /-- In an abelian `p`-group with finite `p`-torsion, the maximal divisible subgroup is
 `p ^ M A` for some `M`. -/
 theorem _root_.IsAddPGroup.exists_range_nsmul_pow_eq_maxDivisible
@@ -97,7 +92,7 @@ theorem _root_.IsAddPGroup.exists_range_nsmul_pow_eq_maxDivisible
     ∃ M : ℕ, (nsmulAddMonoidHom (α := A) (p ^ M)).range = maxDivisible A := by
   by_cases hp : p = 0
   · subst p
-    have := finite_of_finite_torsionBy_zero (A := A)
+    have := AddSubgroup.finite_of_finite_torsionBy_zero A
     exact ⟨1, by ext x; simp [maxDivisible_eq_bot_of_finite, eq_comm]⟩
   obtain ⟨M, hM⟩ := exists_forall_range_nsmul_pow_le hA
   set D := (nsmulAddMonoidHom (α := A) (p ^ M)).range
@@ -138,7 +133,7 @@ theorem _root_.AddMonoidHom.finite_torsionBy_of_surjective {B : Type*} [AddCommG
     Finite B[p] := by
   by_cases hp : p = 0
   · subst p
-    have := finite_of_finite_torsionBy_zero (A := A)
+    have := AddSubgroup.finite_of_finite_torsionBy_zero A
     have := Finite.of_surjective f hf
     infer_instance
   have : Finite f.ker[p] := f.ker.subtype.finite_torsionBy_of_injective f.ker.subtype_injective
