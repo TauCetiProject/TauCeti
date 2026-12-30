@@ -119,9 +119,8 @@ theorem regularizedGeneralizedHypergeometric_contiguous_16_3_7 (a₁ a₂ a₃ b
   rw [mem_ball_zero_iff] at hw
   let u (x : ℂ) (n : ℕ) : ℂ := regularizedHGFunCoeff {x, a₂, a₃} {b₁, b₂} n
   have hS (x : ℂ) : HasSum (fun n => u x n * w ^ n)
-      (regularizedGeneralizedHypergeometric {x, a₂, a₃} {b₁, b₂} w) := by
-    rw [(regularizedGeneralizedHypergeometric_eventuallyEq hw).eq_of_nhds]
-    exact hasSum_regularizedHGFun_of_card_le_add_one (by simp) hw
+      (regularizedGeneralizedHypergeometric {x, a₂, a₃} {b₁, b₂} w) :=
+    hasSum_regularizedGeneralizedHypergeometric (by simp) (fun _ => hw)
   obtain ⟨h₀, hn⟩ := regularizedHGFunCoeff_contiguous_16_3_7 (a := a₁) (u := u) fun _ _ => rfl
   -- the terms without the factor `z`, from degree `1` on, and the terms with the factor `z`
   have hS₁ := (hasSum_nat_add_iff' 1).2 <|

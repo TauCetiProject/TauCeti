@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.EulerIntegral
+import TauCeti.Analysis.Calculus.IteratedDeriv.Weighted
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Derivative
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Shift
 import TauCeti.Data.Nat.Cast.Basic
@@ -30,13 +31,14 @@ hypergeometric functions and is in `TauCeti.Analysis.Calculus.IteratedDeriv.Basi
 ## Main results
 
 * `Complex.iteratedDeriv_cpow_mul_16_3_2`: DLMF 16.3.2 in regularized form.
-* `Complex.iteratedDeriv_cpow_mul_generalizedHypergeometric_16_3_2` and
+* `Complex.iteratedDeriv_cpow_mul_generalizedHypergeometric_16_3_2`,
+  `Complex.iterate_cpow_mul_generalizedHypergeometric_16_3_3` and
   `Complex.iteratedDeriv_cpow_mul_generalizedHypergeometric_16_3_4`: the ordinary formulas
   with rising factorials.
 
 ## References
 
-* NIST Digital Library of Mathematical Functions, §16.3, equations 16.3.2 and 16.3.4,
+* NIST Digital Library of Mathematical Functions, §16.3, equations 16.3.2–16.3.4,
   <https://dlmf.nist.gov/16.3>.
 * B. Braams, `lean-DLMF`, <https://github.com/bjbraams/lean-DLMF>, file
   `DLMF/GeneralizedHypergeometric/Derivatives.lean`, for DLMF 16.3.2.
@@ -78,6 +80,21 @@ theorem iteratedDeriv_cpow_mul_generalizedHypergeometric_16_3_2 {γ : ℂ} {a b 
   simp_rw [mul_left_comm (_ ^ γ) (b.map Gamma).prod]
   rw [iteratedDeriv_const_mul_field, iteratedDeriv_cpow_mul_16_3_2 h n hz,
     Gamma_eq_ascPochhammer_mul_Gamma_sub (TauCeti.ascPochhammer_eval_ne_zero hγ n)]
+  ring
+
+/-- **DLMF 16.3.3** for the ordinary function. Iterating `z d/dz z` shifts the
+upper parameter `γ` to `γ + n` and contributes the rising factorial `(γ)ₙ`. -/
+theorem iterate_cpow_mul_generalizedHypergeometric_16_3_3 {γ : ℂ} {a b : Multiset ℂ}
+    (h : a.card ≤ b.card) (n : ℕ) {z : ℂ} (hz : z ∈ slitPlane)
+    (hz' : z ∈ hgDomain (γ ::ₘ a) b) :
+    (fun g : ℂ → ℂ => fun w => w * deriv (fun v => v * g v) w)^[n]
+        (fun w => w ^ (γ - 1) * generalizedHypergeometric (γ ::ₘ a) b w) z =
+      (ascPochhammer ℂ n).eval γ * z ^ (γ + n - 1) *
+        generalizedHypergeometric ((γ + n) ::ₘ a) b z := by
+  simp only [generalizedHypergeometric_def]
+  simp_rw [mul_left_comm (_ ^ (γ - 1)) (b.map Gamma).prod]
+  rw [TauCeti.iterate_weight_mul_deriv_mul_const_mul (fun t => t),
+    iterate_cpow_mul_16_3_3 h n hz hz']
   ring
 
 /-- **DLMF 16.3.4** for the ordinary function when the rising factorial `(γ - n)ₙ`

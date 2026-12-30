@@ -14,6 +14,7 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Derivative
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Gauss
+import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.WeightedDerivative
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
@@ -351,10 +352,8 @@ theorem iteratedDeriv_cpow_mul_gaussHypergeometric (n : ℕ) (a b : ℂ)
     iteratedDeriv n (fun t => t ^ (c - 1) * gaussHypergeometric a b c t) z =
       (ascPochhammer ℂ n).eval (c - n) *
         (z ^ (c - n - 1) * gaussHypergeometric a b (c - n) z) := by
-  rw [mul_gaussHypergeometric_eq (fun t => t ^ (c - 1)), iteratedDeriv_const_mul_field,
-    iteratedDeriv_cpow_mul_regularizedGaussHypergeometric n a b c hz, gaussHypergeometric_def,
-    Gamma_eq_ascPochhammer_mul_Gamma_sub hc]
-  ring
+  simpa only [Multiset.cons_zero, generalizedHypergeometric_pair_singleton] using
+    iteratedDeriv_cpow_mul_generalizedHypergeometric_16_3_4 (a := {a, b}) (b := 0) n hc hz
 
 /-- **DLMF 15.5.5**: `(z d/dz z)ⁿ (z^{c - a - 1} (1 - z)^{a + b - c} F(a, b; c; z))
 = (c - a)ₙ z^{c - a + n - 1} (1 - z)^{a - n + b - c} F(a - n, b; c; z)`. At

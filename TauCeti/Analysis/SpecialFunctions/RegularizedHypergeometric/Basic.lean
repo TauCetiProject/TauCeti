@@ -1004,13 +1004,12 @@ theorem exists_natDegree_le_regularizedHGFun_of_neg_natCast_mem {a b : Multiset 
 
 /-- When there are at least two more upper than lower parameters and no upper parameter is a
 nonpositive integer, the regularized hypergeometric series has radius of convergence `0`. -/
-theorem radius_regularizedHGFunSeries_of_card_add_one_lt {a b : Multiset ℂ}
+@[grind =] theorem radius_regularizedHGFunSeries_of_card_add_one_lt {a b : Multiset ℂ}
     (h : b.card + 1 < a.card) (ha : ∀ j ∈ a, ∀ k : ℕ, j ≠ -k) :
     (regularizedHGFunSeries a b).radius = 0 := by
   by_contra h₀
-  obtain ⟨r, hr₀, hr⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 (pos_iff_ne_zero.2 h₀)
-  obtain ⟨C, hC₀, hC⟩ := (regularizedHGFunSeries a b).norm_mul_pow_le_of_lt_radius hr
-  have hr₀' : (0 : ℝ) < r := mod_cast hr₀
+  obtain ⟨C, r, hC₀, hr₀, hC⟩ :=
+    (regularizedHGFunSeries a b).le_mul_pow_of_radius_pos (pos_iff_ne_zero.2 h₀)
   -- With `k ≥ 1` further lower parameters `1` there is one more upper than lower parameter, and
   -- the coefficients are divided by `(n!)ᵏ`.
   obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_lt h
@@ -1025,16 +1024,16 @@ theorem radius_regularizedHGFunSeries_of_card_add_one_lt {a b : Multiset ℂ}
   have h₂ : ((2 : ℝ≥0) : ENNReal) ≤ (regularizedHGFunSeries a b').radius := by
     refine (regularizedHGFunSeries a b').le_radius_of_tendsto (l := 0) ?_
     refine squeeze_zero (fun n => by positivity) (fun n => ?_)
-      (by simpa using (FloorSemiring.tendsto_pow_div_factorial_atTop (2 / r : ℝ)).const_mul C)
+      (by simpa using (FloorSemiring.tendsto_pow_div_factorial_atTop (2 * r : ℝ)).const_mul C)
     have hn : (1 : ℝ) ≤ n ! := mod_cast n.factorial_pos
     have hCn := hC n
     simp only [regularizedHGFunSeries, FormalMultilinearSeries.ofScalars_norm] at hCn ⊢
     rw [hcoeff, norm_div, norm_pow, norm_natCast]
-    calc _ = ‖regularizedHGFunCoeff a b n‖ * r ^ n * ((2 / r : ℝ) ^ n / (n ! : ℝ) ^ (k + 1)) := by
-          rw [div_pow]; push_cast; field_simp
-      _ ≤ C * ((2 / r : ℝ) ^ n / n !) := by
+    push_cast
+    calc _ ≤ C * r ^ n / n ! * 2 ^ n := by
           gcongr
           exact le_self_pow₀ hn k.succ_ne_zero
+      _ = C * ((2 * r) ^ n / n !) := by rw [mul_pow]; ring
   rw [h₁] at h₂
   norm_num at h₂
 

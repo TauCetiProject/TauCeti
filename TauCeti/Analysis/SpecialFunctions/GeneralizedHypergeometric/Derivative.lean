@@ -46,9 +46,10 @@ dⁿ/dzⁿ (z^{γ-1} 𝐅(𝐚; γ, 𝐛; z)) = z^{γ-n-1} 𝐅(𝐚; γ - n, �
 For `p ≤ q + 1`, the coefficient identities on the unit disk follow from
 Mathlib's `Complex.mul_regularizedHGFunCoeff` and `Complex.mul_regularizedHGFunCoeff_of_mem_right`,
 and `Complex.mul_regularizedHGFunCoeff_cons_left`. The identity theorem extends the relations
-to the domain. For `p > q + 1`, the proof of 16.3.4 differentiates a finite sum when the series
+to the domain. In 16.3.4 the extra lower parameter `γ` brings the total to `q + 1`.
+For `p > q + 2`, the proof differentiates a finite sum when the series
 terminates. Otherwise the radius is zero and both functions vanish locally away from zero.
-On the excluded ray for `p = q + 1`, all derivatives vanish because the function vanishes there.
+On the excluded ray for `p = q + 2`, all derivatives vanish because the function vanishes there.
 
 ## Main results
 
