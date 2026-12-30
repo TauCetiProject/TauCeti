@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.SmoothTriangulation.Null
+public import TauCeti.Geometry.Manifold.SmoothTriangulation.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Pure
-import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Star.Basic
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Manifold
 import TauCeti.Geometry.Manifold.SmoothTriangulation.Dimension
 import TauCeti.Geometry.Manifold.SmoothTriangulation.LocallyFinite
 
@@ -20,11 +20,8 @@ vertices (`TauCeti.IsSmoothTriangulation.isPure`).
 
 The upper bound `|σ| ≤ dim E + 1` is `TauCeti.IsSmoothTriangulation.card_le`. For the lower bound,
 a simplex lies in only finitely many simplices (local finiteness of `K`), so it lies in a maximal
-simplex `τ`. The points of `|K|` whose carrier contains `τ` form an open set, the intersection of
-the open stars of the vertices of `τ`, and by maximality they all lie in the closed simplex `τ`.
-If `|τ| ≤ dim E`, its image under `κ` would be a nonempty open subset of the null set `κ(τ)`
-(`TauCeti.IsSmoothTriangulation.isNullSet_image_range_faceInclusion`), which is impossible since
-null sets have empty interior.
+simplex `τ`. By invariance of domain, a maximal simplex of any triangulation of `M` has more than
+`dim E` vertices (`AbstractSimplicialComplex.finrank_lt_card_of_maximal`).
 
 ## Main results
 
@@ -44,34 +41,15 @@ namespace TauCeti
 variable {ι : Type*}
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M] {n : WithTop ℕ∞}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : WithTop ℕ∞}
   {K : AbstractSimplicialComplex ι} {κ : Realization K ≃ₜ M}
-
-/-- In a smooth triangulation of a manifold modelled on `E`, a maximal simplex has at least
-`dim E + 1` vertices: otherwise the image of its open simplex would be a nonempty open null set. -/
-theorem IsSmoothTriangulation.finrank_lt_card_of_maximal
-    (h : IsSmoothTriangulation I n κ) {τ : Finset ι} (hτ : Maximal (· ∈ K) τ) :
-    finrank ℝ E < τ.card := by
-  borelize E
-  by_contra! hle
-  -- The points whose carrier contains `τ`: the intersection of the open stars of its vertices.
-  set O : Set (Realization K) := ⋂ v ∈ τ, K.openStarRealization v
-  obtain ⟨x, hx⟩ := exists_support_eq hτ.prop
-  have hxO : x ∈ O := K.mem_biInter_openStarRealization_iff.2 hx.ge
-  -- By maximality, every such point lies in the closed simplex `τ`.
-  have hsub : O ⊆ range (faceInclusion K ⟨τ, hτ.prop⟩) := fun y hy ↦
-    (K.mem_range_faceInclusion_iff _ y).2
-      (hτ.2 (support_mem K y) (K.mem_biInter_openStarRealization_iff.1 hy))
-  have hint : κ '' O ⊆ interior (κ '' range (faceInclusion K ⟨τ, hτ.prop⟩)) :=
-    interior_maximal (image_mono hsub) (κ.isOpenMap O (K.isOpen_biInter_openStarRealization τ))
-  rw [(h.isNullSet_image_range_faceInclusion ⟨τ, hτ.prop⟩ hle).interior_eq_empty] at hint
-  exact hint (mem_image_of_mem κ hxO)
 
 /-- In a smooth triangulation of a manifold modelled on `E`, the maximal simplices are exactly
 the faces with `dim E + 1` vertices. -/
 theorem IsSmoothTriangulation.maximal_iff_card_eq (h : IsSmoothTriangulation I n κ)
-    {σ : Finset ι} : Maximal (· ∈ K) σ ↔ σ ∈ K ∧ σ.card = finrank ℝ E + 1 :=
-  ⟨fun hσ ↦ ⟨hσ.prop, (h.card_le hσ.prop).antisymm (h.finrank_lt_card_of_maximal hσ)⟩,
+    {σ : Finset ι} : Maximal (· ∈ K) σ ↔ σ ∈ K ∧ σ.card = finrank ℝ E + 1 := by
+  let := κ.symm.chartedSpace (H := H)
+  exact ⟨fun hσ ↦ ⟨hσ.prop, (h.card_le hσ.prop).antisymm (finrank_lt_card_of_maximal I hσ)⟩,
     fun hσ ↦ h.maximal_of_card_eq hσ.1 hσ.2⟩
 
 /-- **Smooth triangulations are pure.** In a smooth triangulation of a manifold modelled on a
@@ -87,8 +65,7 @@ theorem IsSmoothTriangulation.isPure (h : IsSmoothTriangulation I n κ) :
   obtain ⟨τ, hτ⟩ := hfin.exists_maximal ⟨σ, hσ, subset_rfl⟩
   have hτK : Maximal (· ∈ K) τ :=
     ⟨hτ.prop.1, fun τ' hτ' hττ' ↦ hτ.2 ⟨hτ', hτ.prop.2.trans hττ'⟩ hττ'⟩
-  exact ⟨τ, hτ.prop.1, hτ.prop.2,
-    le_antisymm (h.card_le hτ.prop.1) (h.finrank_lt_card_of_maximal hτK)⟩
+  exact ⟨τ, hτ.prop.1, hτ.prop.2, (h.maximal_iff_card_eq.1 hτK).2⟩
 
 /-- A smooth triangulation of a nonempty manifold modelled on `E` has dimension `dim E`. -/
 theorem IsSmoothTriangulation.dimension_eq [Nonempty M] (h : IsSmoothTriangulation I n κ) :

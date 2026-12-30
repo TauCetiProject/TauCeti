@@ -16,13 +16,9 @@ import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Pseudom
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Coordinates
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LocallyCompact
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LocallyFinite
-import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OpenSimplex.Chart
-import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OpenSimplex.Closure
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Manifold
 import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
-import TauCeti.Data.Finset.Equiv
 import TauCeti.Geometry.Manifold.Boundary.Invariance
-import TauCeti.Geometry.Manifold.Connected
-import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart.Subset
 import TauCeti.Topology.Algebra.Module.ExtendByZero
 
 /-!
@@ -61,7 +57,8 @@ connected, and a finite connected combinatorial `1`-manifold is a circle or an a
 ## References
 
 * J. Gallier, D. Xu, *A Guide to the Classification Theorem for Compact Surfaces*, Springer (2013),
-  Appendix E, Theorem E.3.
+  Appendix E, Theorem E.3, for the companion result that every compact surface has a triangulation.
+  The results here concern an arbitrary given triangulation, and are not taken from there.
 -/
 
 public section
@@ -115,21 +112,6 @@ private theorem eventually_mem [LocallyCompactSpace (Realization K)] {x : Realiz
   rw [← h0] at hW
   filter_upwards [hp hW] with t ht y hy
   exact hWV (by rwa [mem_preimage, hy])
-
-/-- If `v` and `w` are distinct vertices of a face, then every neighbourhood of the vertex `v`
-contains a point different from `v` whose coordinate at `w` is nonzero. -/
-private theorem exists_mem_ne_vertex {v w : ι} (hwv : w ≠ v) {s : Finset ι} (hs : s ∈ K)
-    (hvs : v ∈ s) (hws : w ∈ s) {V : Set (Realization K)} (hV : V ∈ 𝓝 (vertex K v)) :
-    ∃ x ∈ V, x ≠ vertex K v ∧ w ∈ x.val.support := by
-  have hcl : vertex K v ∈ closure {x : Realization K | x.val.support = s} := by
-    rw [closure_setOf_support_eq K ⟨s, hs⟩]
-    exact (mem_range_faceInclusion_iff K _ _).2 (by simpa using hvs)
-  obtain ⟨x, hxV, hx⟩ := mem_closure_iff_nhds.1 hcl V hV
-  have hwx : w ∈ x.val.support := (show x.val.support = s from hx) ▸ hws
-  refine ⟨x, hxV, ?_, hwx⟩
-  rintro rfl
-  rw [support_vertex, Finset.mem_singleton] at hwx
-  exact hwv hwx
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
 
@@ -251,28 +233,6 @@ private theorem eq_or_eq_of_mem [DecidableEq ι] [LocallyCompactSpace (Realizati
       · fin_cases i <;> simp_all)
   exact ht.ne' (congrFun hw 4)
 
-/-- A maximal simplex of a triangulated surface has more than two vertices: otherwise the points of
-its open simplex, an open subset of the surface, are determined by at most one coordinate. -/
-private theorem two_lt_card_of_maximal {s : Finset ι} (hs : Maximal (· ∈ K) s) : 2 < s.card := by
-  classical
-  by_contra! h
-  obtain ⟨φ, hφs, hφ⟩ := I.exists_openPartialHomeomorph_source_subset
-    (K.isOpen_setOf_support_eq_of_maximal hs) (exists_support_eq hs.prop)
-  obtain ⟨q, p, hp⟩ := s.embeddingOfNonempty (K.isRelLowerSet_faces hs.prop).1
-  -- A point of the open simplex is determined by its coordinates at all vertices but `p 0`.
-  have hinj : InjOn (fun (x : Realization K) (i : Fin q) ↦ x.val (p i.succ))
-      {x | x.val.support = s} := fun x hx y hy hxy ↦
-    Realization.eq_of_forall_apply_succ_eq (hp ▸ hx.subset) (hp ▸ hy.subset) (congrFun hxy)
-  have hcont : Continuous fun (x : Realization K) (i : Fin q) ↦ x.val (p i.succ) :=
-    continuous_pi fun i ↦ (continuous_apply _).comp (continuous_realization_coe K)
-  have := φ.open_target.finrank_le_of_continuousOn_of_injOn
-    (by rw [← φ.image_source_eq_target]; exact hφ.image _)
-    (hcont.comp_continuousOn φ.continuousOn_symm)
-    ((hinj.mono hφs).comp φ.symm.injOn φ.symm.mapsTo)
-  rw [hE, finrank_fin_fun] at this
-  rw [← hp, Finset.card_map, Finset.card_univ, Fintype.card_fin] at h
-  omega
-
 /-- In a triangulated surface every simplex is contained in a triangle. -/
 private theorem isPure_two [LocallyCompactSpace (Realization K)] :
     IsPure K.toPreAbstractSimplicialComplex 2 := by
@@ -281,53 +241,7 @@ private theorem isPure_two [LocallyCompactSpace (Realization K)] :
     (K.isRelLowerSet_faces hs).1).exists_le_maximal (a := s) ⟨hs, subset_rfl⟩
   have htmax : Maximal (· ∈ K) t := ⟨ht.prop.1, fun u hu htu ↦ ht.2 ⟨hu, hst.trans htu⟩ htu⟩
   exact ⟨t, ht.prop.1, hst,
-    (card_le_three I hE ht.prop.1).antisymm (two_lt_card_of_maximal I hE htmax)⟩
-
-/-- In a triangulated surface any two vertices of the link of a vertex are joined by a walk in the
-link: small neighbourhoods of the vertex are connected without it. -/
-private theorem reachable_link [DecidableEq ι] {v a b : ι}
-    (ha : {a} ∈ link K.toPreAbstractSimplicialComplex {v})
-    (hb : {b} ∈ link K.toPreAbstractSimplicialComplex {v}) :
-    (link K.toPreAbstractSimplicialComplex {v}).edgeGraph.Reachable a b := by
-  set L := link K.toPreAbstractSimplicialComplex {v}
-  by_contra hab
-  have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
-  obtain ⟨V, hV, hVv, hVc⟩ := I.exists_mem_nhds_subset_isConnected_sdiff_singleton
-    (by rw [← finrank_eq_rank, hE]; norm_num)
-    ((K.isOpen_openStarRealization v).mem_nhds (x := vertex K v) (by simp))
-  -- The points near `v` with a positive coordinate at a vertex joined to `a`, and the others.
-  let A (P : ι → Prop) : Set (Realization K) := ⋃ w ∈ {w | w ≠ v ∧ P w}, K.openStarRealization w
-  have hA (P : ι → Prop) : IsOpen (A P) :=
-    isOpen_biUnion fun w _ ↦ K.isOpen_openStarRealization w
-  have hmem {P : ι → Prop} {x : Realization K} :
-      x ∈ A P ↔ ∃ w, (w ≠ v ∧ P w) ∧ w ∈ x.val.support := by
-    simp only [A, mem_iUnion, exists_prop, mem_ofPred_eq,
-      K.mem_openStarRealization_iff_mem_support]
-  -- Both sets contain points arbitrarily close to `v`.
-  have hne {P : ι → Prop} {w : ι} (hw : {w} ∈ L) (hP : P w) :
-      (V \ {vertex K v} ∩ A P).Nonempty := by
-    obtain ⟨-, hwv, hwK⟩ := mem_link_nonempty.1 hw
-    replace hwv : w ≠ v := by simpa using hwv
-    obtain ⟨x, hxV, hxv, hwx⟩ := exists_mem_ne_vertex hwv hwK (by simp) (by simp) hV
-    exact ⟨x, ⟨hxV, hxv⟩, hmem.2 ⟨w, ⟨hwv, hP⟩, hwx⟩⟩
-  obtain ⟨x, ⟨hxV, -⟩, hx1, hx2⟩ := hVc.isPreconnected (A (L.edgeGraph.Reachable a))
-    (A fun w ↦ ¬ L.edgeGraph.Reachable a w) (hA _) (hA _) (fun x hx ↦ by
-      obtain ⟨w, hw, hwv⟩ : ∃ w ∈ x.val.support, w ≠ v := by
-        by_contra! h
-        exact hx.2 (Realization.eq_vertex_of_support_eq K x (Finset.eq_singleton_iff_unique_mem.2
-          ⟨(K.mem_openStarRealization_iff_mem_support).1 (hVv hx.1), h⟩))
-      by_cases h : L.edgeGraph.Reachable a w
-      exacts [.inl (hmem.2 ⟨w, ⟨hwv, h⟩, hw⟩), .inr (hmem.2 ⟨w, ⟨hwv, h⟩, hw⟩)])
-    (hne ha .rfl) (hne hb hab)
-  -- The support of a point in both sets gives an edge of the link between the two sets.
-  obtain ⟨w, ⟨hwv, hw⟩, hwx⟩ := hmem.1 hx1
-  obtain ⟨u, ⟨huv, hu⟩, hux⟩ := hmem.1 hx2
-  have hvx := (K.mem_openStarRealization_iff_mem_support).1 (hVv hxV)
-  refine hu (hw.trans (SimpleGraph.Adj.reachable ((edgeGraph_adj L w u).2 ⟨fun h ↦ hu (h ▸ hw),
-    mem_link_nonempty.2 ⟨Finset.insert_nonempty _ _, by simp [hwv.symm, huv.symm], ?_⟩⟩)))
-  exact (K.isRelLowerSet_faces (support_mem K x)).2 (by
-    simp [Finset.insert_subset_iff, hwx, hux, hvx])
-    ((Finset.insert_nonempty _ _).mono Finset.subset_union_left)
+    (card_le_three I hE ht.prop.1).antisymm (hE.symm.trans_lt (finrank_lt_card_of_maximal I htmax))⟩
 
 variable [DecidableEq ι]
 
@@ -370,13 +284,15 @@ circle or arc. -/
 theorem isCombinatorialManifold_two_of_chartedSpace :
     IsCombinatorialManifold K.toPreAbstractSimplicialComplex 2 := by
   have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
+  have hrank : 1 < Module.rank ℝ E := by rw [← finrank_eq_rank, hE]; norm_num
   have : LocallyCompactSpace (Realization K) := Manifold.locallyCompact_of_finiteDimensional I
   have hpure := isPure_two (K := K) I hE
   refine isCombinatorialManifold_succ_iff.2 fun v hv ↦ ?_
   refine IsCombinatorialManifold.isCombinatorialSphere_or_isCombinatorialBall
     (isCombinatorialManifold_one_iff.2 ⟨?_, fun w hw ↦ ncard_neighbors_link I hE hw⟩)
     ((finite_faces_closedStar_of_weaklyLocallyCompactSpace v).subset fun _ h ↦
-      link_le_closedStar h) ?_ fun a b ha hb ↦ reachable_link I hE ha hb
+      link_le_closedStar h) ?_ fun a b ha hb ↦
+      reachable_edgeGraph_link_singleton I hrank ha hb
   · simpa using dimension_link_le (σ := {v}) (n := 2) hpure.dimension_le
   · -- The vertex `v` lies in a triangle, so its link is not void.
     exact fun h ↦ ((hpure.link_eq_bot_iff hv).1 h).not_lt (by simp)
@@ -397,13 +313,9 @@ variable [BoundarylessManifold I (Realization K)]
 
 /-- The combinatorial boundary of a triangulated surface without boundary is void. -/
 theorem manifoldBoundary_eq_bot_of_chartedSpace :
-    manifoldBoundary K.toPreAbstractSimplicialComplex = ⊥ := by
+    manifoldBoundary K.toPreAbstractSimplicialComplex = ⊥ :=
   have hK := isCombinatorialManifold_two_of_chartedSpace (K := K) I hE
-  refine eq_bot_iff.2 fun s hs ↦ ?_
-  obtain ⟨v, hv⟩ := ((manifoldBoundary K.toPreAbstractSimplicialComplex).isRelLowerSet_faces hs).1
-  have hvb := (hK.isBoundaryPoint_vertex_iff I v).2 (singleton_mem_of_mem hs hv)
-  exact absurd hvb
-    ((I.isInteriorPoint_iff_not_isBoundaryPoint _).1 BoundarylessManifold.isInteriorPoint)
+  hK.manifoldBoundary_eq_bot_of_boundarylessManifold I
 
 /-- **In a triangulated surface without boundary the link of every vertex is a combinatorial
 circle.** The surface need not be compact. -/

@@ -109,8 +109,9 @@ theorem stellarSubdivision_replaceByEdge
     · exact fun hσ => ⟨.inl ⟨hσ, hvσ⟩, fun hsub =>
         hKab ((K.isRelLowerSet_faces hσ).2 hsub (insert_nonempty a {b}))⟩
 
-/-- If the only neighbours of `v` in `K` are `a` and `b`, then replacing `v` by the edge `{a, b}`
-keeps vertices connected: move `v` to `a` in every walk. -/
+/-- If the only neighbours of `v` in `K` are `a` and `b`, then any two vertices other than `v` that
+are joined by a walk in the edge graph of `K` are still joined in that of
+`replaceByEdge K v a b`. -/
 theorem reachable_replaceByEdge
     (hv : ∀ w, K.edgeGraph.Adj v w → w = a ∨ w = b) {x y : ι} (hx : x ≠ v) (hy : y ≠ v)
     (h : K.edgeGraph.Reachable x y) : (replaceByEdge K v a b).edgeGraph.Reachable x y := by
@@ -119,6 +120,7 @@ theorem reachable_replaceByEdge
     · exact .rfl
     exact SimpleGraph.Adj.reachable ((edgeGraph_adj _ a b).mpr
       ⟨hab, mem_replaceByEdge.mpr (.inr ⟨insert_nonempty a {b}, Subset.rfl⟩)⟩)
+  -- Moving `v` to `a` sends each edge of `K` to two joined vertices.
   have hstep : ∀ u w, K.edgeGraph.Adj u w → (replaceByEdge K v a b).edgeGraph.Reachable
       (if u = v then a else u) (if w = v then a else w) := by
     intro u w huw

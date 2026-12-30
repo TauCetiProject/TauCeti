@@ -15,7 +15,8 @@ In a combinatorial `n`-manifold every face with `n` vertices lies in one or two 
 vertices. This is because the link of such a face is a combinatorial `0`-ball, that is a point, or a
 combinatorial `0`-sphere, that is a pair of points. The first case occurs exactly for the faces in
 the combinatorial boundary. So a combinatorial manifold of positive dimension whose combinatorial
-boundary is void is a pseudomanifold.
+boundary is void satisfies the ridge condition of a pseudomanifold. Strong connectivity, which is
+also part of the usual definition, is not claimed.
 
 ## Main results
 
@@ -85,10 +86,11 @@ theorem IsCombinatorialManifold.ncard_cofaces_eq_one_or_eq_two (hK : IsCombinato
   (em (σ ∈ manifoldBoundary K)).imp (hK.ncard_cofaces_eq_one hcard)
     (hK.ncard_cofaces_eq_two hσ hcard)
 
-/-- **A combinatorial manifold without boundary is a pseudomanifold.** If the combinatorial boundary
-of a combinatorial `n`-manifold is void and `n ≠ 0`, then every face with `n` vertices lies in
-exactly two faces with `n + 1` vertices. In dimension zero this fails: any set of points is a
-combinatorial `0`-manifold. -/
+/-- **A combinatorial manifold without boundary satisfies the ridge condition of a pseudomanifold.**
+If the combinatorial boundary of a combinatorial `n`-manifold is void and `n ≠ 0`, then every face
+with `n` vertices lies in exactly two faces with `n + 1` vertices. The manifold need not be
+connected, so it need not be a pseudomanifold in the usual sense. In dimension zero the ridge
+condition fails in general: any set of points is a combinatorial `0`-manifold. -/
 theorem IsCombinatorialManifold.isPseudomanifoldOfDim [NeZero n] (hK : IsCombinatorialManifold K n)
     (h : manifoldBoundary K = ⊥) : IsPseudomanifoldOfDim K n :=
   isPseudomanifoldOfDim_iff.2 fun ρ hρ hcard ↦ hK.ncard_cofaces_eq_two
