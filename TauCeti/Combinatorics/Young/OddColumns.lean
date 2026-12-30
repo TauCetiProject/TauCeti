@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.Interlacing
+import Mathlib.Algebra.BigOperators.Ring.Nat
 
 /-!
 # The number of columns of odd length of a Young diagram
@@ -14,9 +15,9 @@ This file defines the number `c(μ)` of columns of odd length of a Young diagram
 `YoungDiagram.oddColumnCount`. Every `μ` contains exactly one diagram `ν` with all columns of even
 length such that `μ / ν` is a horizontal strip
 (`YoungDiagram.existsUnique_interlacedBy_forall_even_colLen`): it is obtained by removing the last
-cell of each column of odd length, so the strip has `c(μ)` cells. By the Pieri rule, `c(μ)` is
-therefore the degree in which `s_μ` occurs in the product of `∑ₙ hₙ` and the sum of the Schur
-functions of the diagrams with even columns.
+cell of each column of odd length, so the strip has `c(μ)` cells. By the Pieri rule, `s_μ` therefore
+occurs exactly once in the product of `∑ₙ hₙ` and the sum of the Schur functions of the diagrams
+with even columns, and it comes from the term `h_r` with `r = c(μ)`.
 
 ## Main definitions
 
@@ -68,23 +69,16 @@ theorem oddColumnCount_eq_zero_iff : μ.oddColumnCount = 0 ↔ ∀ j, Even (μ.c
   by_cases hj : j < μ.rowLen 0
   · exact h hj
   · -- Beyond the first row the columns are empty.
-    have h0 : μ.colLen j = 0 := by
-      by_contra h0
-      exact hj (mem_iff_lt_rowLen.mp (mem_iff_lt_colLen.mpr (Nat.pos_of_ne_zero h0)))
-    simp [h0]
+    simp [colLen_eq_zero_iff.mpr (not_lt.mp hj)]
 
 /-- The number of cells and the number of columns of odd length have the same parity. -/
 theorem even_card_add_oddColumnCount (μ : YoungDiagram) : Even (μ.card + μ.oddColumnCount) := by
-  rw [← μ.sum_colLen_eq_card le_rfl, Fin.sum_univ_eq_sum_range, oddColumnCount_def, card_filter,
-    ← sum_add_distrib]
-  refine even_sum _ fun j _ ↦ ?_
-  split_ifs with h
-  · exact h.add_one
-  · simpa using h
+  rw [Nat.even_add, ← μ.sum_colLen_eq_card le_rfl, Fin.sum_univ_eq_sum_range, oddColumnCount_def]
+  exact even_sum_iff_even_card_odd _
 
 /-- **The horizontal strip above a diagram with even columns**: if `μ / ν` is a horizontal strip and
-all columns of `ν` have even length, then `μ / ν` has one cell in each column of `μ` of odd length,
-and no other cell. -/
+all columns of `ν` have even length, then `μ / ν` has as many cells as `μ` has columns of odd
+length. -/
 theorem InterlacedBy.card_eq_card_add_oddColumnCount (h : InterlacedBy μ ν)
     (hν : ∀ j, Even (ν.colLen j)) : μ.card = ν.card + μ.oddColumnCount := by
   rw [← μ.sum_colLen_eq_card le_rfl, ← ν.sum_colLen_eq_card (h.rowLen_le 0),

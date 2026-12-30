@@ -79,6 +79,9 @@ which contributes the factors of the product that involve `y`.
 * `TauCeti.SymmetricFunction.of_stableHsymm_mul_sum_forall_even_colLen_of_stableSchur`: the product
   of `h_r` and the sum of the `s_ν`, `ν ⊢ m` with even columns, is the sum of the `s_μ`,
   `μ ⊢ r + m` with exactly `r` columns of odd length.
+* `TauCeti.coeff_eq_ite_aeval_mul_hsymm_of_mul_prod_one_sub_eq_one`: the coefficients of the inverse
+  of a product of factors `1 - fᵢ fⱼ t²` are the values of the complete homogeneous symmetric
+  polynomials at the `fᵢ fⱼ`.
 * `TauCeti.aeval_mul_hsymm_eq_sum_schurPoly_forall_even_colLen` and
   `TauCeti.aeval_sumElim_hsymm_eq_sum_schurPoly_oddColumnCount`: the values of the complete
   homogeneous symmetric polynomials at the products `xᵢ xⱼ`, `i < j`, and at the letters `xᵢ`
@@ -95,8 +98,9 @@ which contributes the factors of the product that involve `y`.
 ## References
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
-  Section 5, Examples 4 and 5(a)–(b): the identities of Littlewood, Example 5 deriving the
-  last two from the first by the Pieri rule.
+  Section 5, Examples 4, 5(a)–(b) and 7: the identities of Littlewood, Example 5 deriving the
+  last two from the first by the Pieri rule, and Example 7 refining the sum over all diagrams by
+  the number of columns of odd length.
 -/
 
 public section
@@ -337,6 +341,32 @@ private theorem mk_sum_aeval_schurPoly_fin_mul_prod [CommRing S] [Algebra R S] {
       _ = _ := by ring
       _ = 1 := congr($hy * $hxy * $ih).trans (by simp only [mul_one])
 
+/-- **The series inverse to a product of factors `1 - fᵢ fⱼ t²`**, over the pairs `(i, j)` with
+`rel i j`: its coefficient at `t^m` is the value of `h_(m/2)` at the family of these products
+`fᵢ fⱼ` for even `m`, and zero for odd `m`. -/
+theorem coeff_eq_ite_aeval_mul_hsymm_of_mul_prod_one_sub_eq_one [Fintype σ] [DecidableEq σ]
+    [CommRing S] [Algebra R S] (rel : σ → σ → Prop) [DecidableRel rel] (f : σ → S) {F : S⟦X⟧}
+    (hF : F * ∏ p : σ × σ with rel p.1 p.2,
+      (1 - PowerSeries.C (f p.1 * f p.2) * PowerSeries.X ^ 2) = 1) (m : ℕ) :
+    PowerSeries.coeff m F =
+      if 2 ∣ m then
+        aeval (fun p : {p : σ × σ // rel p.1 p.2} => f p.val.1 * f p.val.2) (hsymm _ R (m / 2))
+      else 0 := by
+  -- The series of the `hₙ` at the products `fᵢ fⱼ`, in `t²`, has the same inverse.
+  have h := congrArg (PowerSeries.expand 2 two_ne_zero)
+    (mk_aeval_hsymm_mul_prod_one_sub_C_mul_X (R := R)
+      fun p : {p : σ × σ // rel p.1 p.2} => f p.val.1 * f p.val.2)
+  have hprod : ∏ p : {p : σ × σ // rel p.1 p.2},
+      (1 - PowerSeries.C (f p.val.1 * f p.val.2) * PowerSeries.X ^ 2) =
+        ∏ p : σ × σ with rel p.1 p.2,
+          (1 - PowerSeries.C (f p.1 * f p.2) * PowerSeries.X ^ 2) := by
+    rw [← prod_subtype_eq_prod_filter, subtype_univ]
+  simp only [map_mul (PowerSeries.expand 2 two_ne_zero), map_prod, map_sub, map_one,
+    PowerSeries.expand_C, PowerSeries.expand_X] at h
+  rw [hprod, mul_comm] at h
+  rw [left_inv_eq_right_inv hF h, PowerSeries.coeff_expand]
+  simp only [PowerSeries.coeff_mk]
+
 variable [Fintype σ] [LinearOrder σ] [CommRing S] [Algebra R S]
 
 /-- **Littlewood's identity for the sum of all Schur polynomials**: for a family `f` indexed by a
@@ -394,21 +424,8 @@ theorem aeval_mul_hsymm_eq_sum_schurPoly_forall_even_colLen (f : σ → S) (n : 
     aeval (fun p : {p : σ × σ // p.1 < p.2} => f p.val.1 * f p.val.2) (hsymm _ R n) =
       ∑ ν : (2 * n).Partition with ∀ j, Even ((ofPartition ν).colLen j),
         aeval f (schurPoly σ R ν) := by
-  -- The series of the `hₙ` in `t²` and the series of the Schur polynomials have the same inverse.
-  have h := congrArg (PowerSeries.expand 2 two_ne_zero)
-    (mk_aeval_hsymm_mul_prod_one_sub_C_mul_X (R := R)
-      fun p : {p : σ × σ // p.1 < p.2} => f p.val.1 * f p.val.2)
-  have hprod : ∏ p : {p : σ × σ // p.1 < p.2},
-      (1 - PowerSeries.C (f p.val.1 * f p.val.2) * PowerSeries.X ^ 2) =
-        ∏ p : σ × σ with p.1 < p.2,
-          (1 - PowerSeries.C (f p.1 * f p.2) * PowerSeries.X ^ 2) := by
-    rw [← prod_subtype_eq_prod_filter, subtype_univ]
-  simp only [map_mul (PowerSeries.expand 2 two_ne_zero), map_prod, map_sub, map_one,
-    PowerSeries.expand_C, PowerSeries.expand_X] at h
-  rw [hprod, mul_comm] at h
-  simpa [PowerSeries.coeff_expand] using (congrArg (PowerSeries.coeff (2 * n))
-    (left_inv_eq_right_inv
-      (mk_sum_aeval_schurPoly_forall_even_colLen_mul_prod_one_sub (R := R) f) h)).symm
+  simpa using (coeff_eq_ite_aeval_mul_hsymm_of_mul_prod_one_sub_eq_one (R := R) (· < ·) f
+    (mk_sum_aeval_schurPoly_forall_even_colLen_mul_prod_one_sub (R := R) f) (2 * n)).symm
 
 open scoped Classical in
 /-- **The complete homogeneous symmetric polynomials of the letters and their products**: the value

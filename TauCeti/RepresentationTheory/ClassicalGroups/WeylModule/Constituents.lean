@@ -265,16 +265,12 @@ Schur module of shape `μ` is isomorphic to the rational Weyl module of highest 
 theorem nonempty_schurFunctor_iso_rationalWeylFDRep (n : ℕ) {μ : YoungDiagram}
     (hμ : μ.colLen 0 ≤ n) :
     Nonempty (schurFunctor n μ ≅ rationalWeylFDRep ℂ n (weightOfShape n μ)) := by
-  have : Simple (schurFunctor n μ) := (simple_schurFunctor_iff n μ).mpr hμ
-  -- The two modules have the same torus character, so the first has multiplicity one in the second.
-  refine (finrank_hom_simple_simple_eq_one_iff ℂ _ _).mp ?_
-  rw [FDRep.finrank_hom_schurFunctor (rationalWeylFDRep ℂ n (weightOfShape n μ))
-    (isRationalRep_rationalWeylRep n _) (Finsupp.single μ 1)
-    (fun ν hν ↦ by rwa [Finset.mem_singleton.mp (Finsupp.support_single_subset hν)])
-    (fun t ↦ ?_), Finsupp.single_eq_same]
-  rw [char_rationalWeylFDRep_weightOfShape_diagonal ℂ n hμ,
-    char_weylFDRepOfShape_diagonal_eq_eval_diagramSchurPoly]
-  simp
+  -- The two modules have the same torus character.
+  exact nonempty_fdRepIso_iff.mpr <| IsRationalRep.nonempty_equiv_of_forall_character_diagGL_eq
+    (W := ↥(weylModuleOfShape ℂ n μ).toSubmodule)
+    (W' := ↥(weylModuleOfShape ℂ n (weightOfShape n μ).detShiftShape).toSubmodule)
+    (isPolynomialRep_weylRepOfShape n μ).isRationalRep (isRationalRep_rationalWeylRep n _)
+    fun t ↦ (char_rationalWeylRep_weightOfShape_diagonal ℂ n hμ t).symm
 
 open scoped MonoidalCategory in
 /-- **Tensor product multiplicities of Schur modules.** If

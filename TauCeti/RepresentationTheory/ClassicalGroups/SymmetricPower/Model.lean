@@ -41,6 +41,8 @@ multiplicities are the coefficients of the Schur polynomials.
   Schur modules in `Sym^d (V ⊕ Λ²V)`.
 * `TauCeti.finrank_intertwiningMap_rationalWeylFDRep_symmetricPower_modelRep_eq_zero`: a rational
   Weyl module whose highest weight has a negative coordinate does not occur in `Sym^d (V ⊕ Λ²V)`.
+* `TauCeti.intertwiningMap_rationalWeylFDRep_directSum_symmetricPower_modelRep_eq_zero`: such a
+  rational Weyl module has no nonzero intertwining map to `⨁_d Sym^d (V ⊕ Λ²V)`.
 * `TauCeti.finrank_intertwiningMap_schurFunctor_directSum_symmetricPower_modelRep` and
   `TauCeti.finrank_intertwiningMap_rationalWeylFDRep_directSum_symmetricPower_modelRep`: **the model
   property**, in terms of Young diagrams and of dominant weights.
@@ -75,6 +77,7 @@ noncomputable abbrev modelRep :
 
 /-- **The torus character of `Sym^d (V ⊕ Λ²V)`** is the complete homogeneous symmetric polynomial
 `h_d` at the diagonal entries `tᵢ` and their products `tᵢ tⱼ`, `i < j`. -/
+@[simp]
 theorem char_symmetricPower_modelRep_diagonal (d : ℕ) (t : Fin n → kˣ) :
     Representation.character (V := Sym[k]^d ((Fin n → k) × ⋀[k]^2 (Fin n → k)))
         ((modelRep k n).symmetricPower d) (GeneralLinearGroup.diagonal t) =
@@ -188,6 +191,20 @@ theorem finrank_intertwiningMap_schurFunctor_directSum_symmetricPower_modelRep {
     (isPolynomialRep_symmetricPower_modelRep n d) ?_
   rw [finrank_intertwiningMap_schurFunctor_symmetricPower_modelRep d hμ, ite_eq_right (by omega)]
 
+/-- **No irreducible rational representation with a negative coordinate in its highest weight occurs
+in `⨁_d Sym^d (V ⊕ Λ²V)`**: every intertwining map from it to this direct sum is zero. -/
+theorem intertwiningMap_rationalWeylFDRep_directSum_symmetricPower_modelRep_eq_zero
+    {l : DominantWeight n} (hl : ¬ l.IsPolynomial)
+    (f : IntertwiningMap (rationalWeylFDRep ℂ n l).ρ
+      (directSum fun d : ℕ ↦ (modelRep ℂ n).symmetricPower d)) : f = 0 := by
+  have h (d : ℕ) (g : IntertwiningMap (rationalWeylFDRep ℂ n l).ρ
+      ((modelRep ℂ n).symmetricPower d)) : g = 0 :=
+    intertwiningMap_eq_zero_of_finrank_eq_zero
+      (W' := Sym[ℂ]^d ((Fin n → ℂ) × ⋀[ℂ]^2 (Fin n → ℂ)))
+      (isPolynomialRep_symmetricPower_modelRep n d)
+      (finrank_intertwiningMap_rationalWeylFDRep_symmetricPower_modelRep_eq_zero d hl) g
+  exact (IntertwiningMap.directSumComponentLinearEquiv 0 fun d _ ↦ h d).map_eq_zero_iff.mp (h 0 _)
+
 /-- **The model property**: every irreducible polynomial representation of `GL n ℂ` occurs exactly
 once in `⨁_d Sym^d (V ⊕ Λ²V)`, and no other irreducible rational representation occurs in it. -/
 theorem finrank_intertwiningMap_rationalWeylFDRep_directSum_symmetricPower_modelRep
@@ -201,11 +218,8 @@ theorem finrank_intertwiningMap_rationalWeylFDRep_directSum_symmetricPower_model
     rw [← finrank_intertwiningMap_schurFunctor_directSum_symmetricPower_modelRep
       l.colLen_zero_shape_le]
     exact ((Equiv.intertwiningMapCongr (FDRep.isoToEquiv i) (.refl _)).finrank_eq).symm
-  · have h (d : ℕ) :=
-      finrank_intertwiningMap_rationalWeylFDRep_symmetricPower_modelRep_eq_zero d hl
-    rw [IntertwiningMap.finrank_directSum_eq_of_forall_ne 0 fun d _ ↦
-      intertwiningMap_eq_zero_of_finrank_eq_zero
-        (W' := Sym[ℂ]^d ((Fin n → ℂ) × ⋀[ℂ]^2 (Fin n → ℂ)))
-        (isPolynomialRep_symmetricPower_modelRep n d) (h d), h 0]
+  · have := subsingleton_of_forall_eq 0
+      (intertwiningMap_rationalWeylFDRep_directSum_symmetricPower_modelRep_eq_zero hl)
+    exact Module.finrank_zero_of_subsingleton
 
 end TauCeti
