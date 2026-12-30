@@ -187,7 +187,7 @@ private theorem surjective_gaugeParam (x₀ : M) :
     ac_rfl
   -- The constant part of the exponent only matters modulo `2π`.
   obtain ⟨r, k, hk, hr⟩ :=
-    exists_eq_ofContMDiffSection_trivialConst_add A (smoothToSobolev A (s + 1) (c' + h') + f)
+    exists_eq_ofContMDiffSection_trivialConst_add (smoothToSobolev A (s + 1) (c' + h') + f)
   set θ := Complex.arg (Circle.exp r)
   have hθ : θ ∈ Icc (-π) π := Ioc_subset_Icc_self (Complex.arg_mem_Ioc _)
   have he : (ContMDiffMap.const θ : C^∞⟮I₀, M; ℝ⟯).circleExp =

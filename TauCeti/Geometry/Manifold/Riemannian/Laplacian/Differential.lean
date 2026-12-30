@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Sobolev
-import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
-import TauCeti.Topology.Algebra.Module.Complement
 
 /-!
 # The differential on Sobolev functions and the functions of mean zero
@@ -91,38 +89,6 @@ theorem isTopCompl_ker_sobolevIntegralL_ker_sobolevCovariantDerivativeCLM_trivia
     ← ker_sobolevLaplacian A (t := r - 2) (by linarith)]
   exact (isTopCompl_ker_sobolevLaplacian_ker_sobolevIntegralL _).symm
 
-/-- **The volume is not zero**: on a nonempty manifold the integral of the constant function `1`
-does not vanish. -/
-theorem sobolevIntegralL_ofContMDiffSection_trivialConst_one_ne_zero [Nonempty M] :
-    A.sobolevIntegralL r (A.ofContMDiffSection r (ContMDiffSection.trivialConst I₀ M ∞ 1)) ≠ 0 := by
-  borelize M
-  have : IsContinuousRiemannianBundle (CoordinateSpace n)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-      (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
-  rw [sobolevIntegralL_ofContMDiffSection]
-  simp [MeasureTheory.measureReal_eq_zero_iff, NeZero.ne (riemannianVolume I₀ M)]
-
-/-- A function of class `H^r` is the sum of a constant, its mean, and a function of mean zero. -/
-theorem exists_eq_ofContMDiffSection_trivialConst_add (f : A.sobolevSpace r) :
-    ∃ c : ℝ, ∃ m ∈ (A.sobolevIntegralL r).ker,
-      f = A.ofContMDiffSection r (ContMDiffSection.trivialConst I₀ M ∞ c) + m := by
-  obtain _ | _ := isEmpty_or_nonempty M
-  · -- On the empty manifold every integral vanishes.
-    refine ⟨0, f, ?_, by rw [map_zero, map_zero, zero_add]⟩
-    refine (A.denseRange_ofContMDiffSection r).induction_on
-      (p := fun f ↦ f ∈ (A.sobolevIntegralL r).ker) f (A.sobolevIntegralL r).isClosed_ker
-      fun v ↦ ?_
-    borelize M
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, sobolevIntegralL_ofContMDiffSection,
-      MeasureTheory.integral_of_isEmpty]
-  · obtain ⟨m, hm, k, hk, rfl⟩ := Submodule.mem_sup.1
-      ((ContinuousLinearMap.isTopCompl_ker_span_singleton
-        (sobolevIntegralL_ofContMDiffSection_trivialConst_one_ne_zero A)).isCompl.sup_eq_top ▸
-          Submodule.mem_top (x := f))
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hk
-    exact ⟨c, m, hm, by rw [add_comm, ← map_smul, ← map_smul, smul_eq_mul, mul_one]⟩
-
 /-- On a connected manifold, a function of mean zero with `df = 0` vanishes. -/
 theorem eq_zero_of_sobolevCovariantDerivativeCLM_eq_zero [PreconnectedSpace M] (h : t + 1 ≤ r)
     {m : A.sobolevSpace r} (hm : m ∈ (A.sobolevIntegralL r).ker) (hd : dₛ A B h m = 0) :
@@ -139,7 +105,7 @@ theorem isClosed_range_sobolevCovariantDerivativeCLM_comp_subtypeL :
       (dₛ A B (le_refl (s + 1))).range := by
     refine Subset.antisymm (range_subset_iff.2 fun m ↦ ⟨m, rfl⟩) ?_
     rintro _ ⟨f, rfl⟩
-    obtain ⟨c, m, hm, rfl⟩ := exists_eq_ofContMDiffSection_trivialConst_add A f
+    obtain ⟨c, m, hm, rfl⟩ := exists_eq_ofContMDiffSection_trivialConst_add f
     refine ⟨⟨m, hm⟩, ?_⟩
     rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, map_add,
       ContinuousLinearMap.coe_coe,

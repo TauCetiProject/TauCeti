@@ -146,10 +146,20 @@ variable {A s}
 /-! The defining properties of the quotient map `mk`, transported from
 `QuotientGroup.mk'` along the definition of `TauCeti.SeibergWitten.SobolevGaugeGroup`. -/
 
-/-- As a function, `mk` is the quotient map. -/
-private theorem coe_mk :
-    ⇑(mk A s) = (QuotientGroup.mk : _ → SobolevGaugeGroup A s) :=
-  QuotientGroup.coe_mk' _
+/-- The discrete topology on the smooth circle-valued maps, the one in the definition of the
+topology of the gauge group. -/
+private local instance instTopologicalSpaceCircleMap :
+    TopologicalSpace C^∞⟮I₀, M; 𝓡 1, Circle⟯ := ⊥
+
+private local instance instDiscreteTopologyCircleMap :
+    DiscreteTopology C^∞⟮I₀, M; 𝓡 1, Circle⟯ := ⟨rfl⟩
+
+/-- The map `(v, f) ↦ v e^{i f}` is an open quotient map, transported from
+`QuotientGroup.isOpenQuotientMap_mk`: by definition, the topology of the gauge group is the quotient
+topology, for the discrete topology on the smooth circle-valued maps. The topological lemmas below
+use only this property. -/
+private theorem isOpenQuotientMap_mk : IsOpenQuotientMap (mk A s) :=
+  QuotientGroup.isOpenQuotientMap_mk (N := (relationHom A s).range)
 
 private theorem mk_surjective : Function.Surjective (mk A s) :=
   QuotientGroup.mk'_surjective _
@@ -223,18 +233,15 @@ theorem const_injective [Nonempty M] : Function.Injective (const A s) := fun z w
 
 /-- The exponential map is continuous. -/
 theorem continuous_exp : Continuous (exp A s) := by
-  let : TopologicalSpace C^∞⟮I₀, M; 𝓡 1, Circle⟯ := ⊥
   have h : ⇑(exp A s) = mk A s ∘ Prod.mk 1 := funext fun f ↦ exp_apply f
-  rw [h, coe_mk]
-  exact QuotientGroup.continuous_mk.comp (Continuous.prodMk_right 1)
+  rw [h]
+  exact isOpenQuotientMap_mk.continuous.comp (Continuous.prodMk_right 1)
 
 /-- **The exponential map is open.** -/
 theorem isOpenMap_exp : IsOpenMap (exp A s) := by
-  let : TopologicalSpace C^∞⟮I₀, M; 𝓡 1, Circle⟯ := ⊥
-  have : DiscreteTopology C^∞⟮I₀, M; 𝓡 1, Circle⟯ := ⟨rfl⟩
   have h : ⇑(exp A s) = mk A s ∘ Prod.mk 1 := funext fun f ↦ exp_apply f
-  rw [h, coe_mk]
-  refine QuotientGroup.isOpenMap_coe.comp fun U hU ↦ ?_
+  rw [h]
+  refine isOpenQuotientMap_mk.isOpenMap.comp fun U hU ↦ ?_
   rw [← Set.singleton_prod]
   exact (isOpen_discrete _).prod hU
 
@@ -290,11 +297,7 @@ theorem continuous_of_forall_ofSmooth_mul_exp {P Y : Type*} [TopologicalSpace P]
     [TopologicalSpace Y] {φ : SobolevGaugeGroup A s × P → Y}
     (h : ∀ v, Continuous fun q : A.sobolevSpace (s + 1) × P ↦
       φ (ofSmooth A s v * exp A s (.ofAdd q.1), q.2)) : Continuous φ := by
-  let : TopologicalSpace C^∞⟮I₀, M; 𝓡 1, Circle⟯ := ⊥
-  have : DiscreteTopology C^∞⟮I₀, M; 𝓡 1, Circle⟯ := ⟨rfl⟩
-  have hπ := (QuotientGroup.isOpenQuotientMap_mk (N := (relationHom A s).range)).prodMap
-    (IsOpenQuotientMap.id (X := P))
-  refine (hπ.isQuotientMap.continuous_iff.2 ?_ : Continuous φ)
+  refine (isOpenQuotientMap_mk.prodMap (IsOpenQuotientMap.id (X := P))).continuous_comp_iff.1 ?_
   refine (Homeomorph.prodAssoc _ _ _).symm.comp_continuous_iff'.1
     (continuous_prod_of_discrete_left.2 fun v ↦ (h v).congr fun q ↦ ?_)
   exact congrArg (fun g ↦ φ (g, q.2)) (ofSmooth_mul_exp v (.ofAdd q.1))
