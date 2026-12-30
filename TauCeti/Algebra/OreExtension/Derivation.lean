@@ -193,6 +193,18 @@ instance instIsScalarTowerBase : IsScalarTower R D.OperatorRing A where
   smul_assoc r P b := by
     simp [smul_eq_operatorRingEnd]
 
+/-- The differential operators of an `S`-linear derivation `D`, regarded as a derivation over `R`,
+act `S`-linearly. -/
+instance instSMulCommClassRestrictScalars {S : Type*} [CommSemiring S] [Algebra S A]
+    (D : Derivation S A A) [LinearMap.CompatibleSMul A A R S] :
+    SMulCommClass (D.restrictScalars R).OperatorRing S A where
+  smul_comm P s a := by
+    induction P using induction_on_mul generalizing a with
+    | C b => simp [C_smul]
+    | X => simp
+    | add P Q hP hQ => rw [add_smul, add_smul, hP, hQ, smul_add]
+    | mul P Q hP hQ => rw [mul_smul, mul_smul, hQ, hP]
+
 /-- The differential operator `b Xⁿ` acts by `a ↦ b D^[n] a`. -/
 @[simp]
 theorem monomial_smul (n : ℕ) (b a : A) :

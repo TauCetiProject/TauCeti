@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.CompletedLaurentSeries.Topology
+public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.CompletedLaurentSeries.Basic
 
 /-!
 # Coefficientwise derivations of completed Laurent series
@@ -18,7 +18,8 @@ A continuous derivation `δ` of `A` over `k` acts on completed Laurent series th
 coefficients, `∑ⱼ aⱼ tʲ ↦ ∑ⱼ δ(aⱼ) tʲ`. This is a derivation which commutes with `d/dt` and kills
 the Laurent series over `k`. The main example is the Hamiltonian derivation `{f, ·}` of a continuous
 Poisson bracket on `A`, whose value at the series `∑ⱼ aⱼ tʲ` is the generating series of the
-brackets `{f, aⱼ}`.
+brackets `{f, aⱼ}`. The action is continuous for the topology of the completed Laurent series
+(`TauCeti.LaurentCoordinateAlgebra.CompletedLaurentSeries.continuous_mapDerivation`).
 
 ## Main definitions
 

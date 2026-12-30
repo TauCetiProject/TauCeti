@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.OreExtension.Derivation
 public import TauCeti.RingTheory.DifferentialPolynomial.Basic
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.CompletedLaurentSeries.Basic
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Regular
@@ -24,11 +25,17 @@ so that `P(q) = ∑ₘ P[m](q) t^(-m-1)`. All modes are obtained at once from th
 universal tuple, which is a completed Laurent series over `A`. This is the generating series of the
 modes, the *field* of `P` in the language of vertex algebras.
 
+A differential operator `∑ pᵣ Xʳ` with differential polynomials as coefficients has the value
+`∑ pᵣ(q) (d/dt)ʳ` at the universal tuple `q`, which acts on completed Laurent series. The
+coefficients of its values at the monomials `tᵐ` are combinations of modes of the `pᵣ`.
+
 ## Main definitions
 
 * `TauCeti.DifferentialPolynomial.universalValue`: the value at the universal tuple, a homomorphism
   of differential algebras.
 * `TauCeti.DifferentialPolynomial.mode m`: the `m`-th mode, a `k`-linear map to `A`.
+* `TauCeti.DifferentialPolynomial.universalOperator`: the evaluation of the coefficients of a
+  differential operator at the universal tuple.
 
 ## Main results
 
@@ -41,6 +48,8 @@ modes, the *field* of `P` in the language of vertex algebras.
   `(PQ)[m] = ∑ⱼ P[j] Q[m - 1 - j]`.
 * `TauCeti.DifferentialPolynomial.mode_mem_regularIdeal`: the modes `P[m]` with `m ≥ 0` vanish at
   tuples of power series.
+* `TauCeti.DifferentialPolynomial.coeff_universalOperator_smul_single`: the values of a differential
+  operator at the monomials, in terms of modes.
 
 ## References
 
@@ -58,7 +67,7 @@ open scoped LaurentSeries
 namespace TauCeti.DifferentialPolynomial
 
 open LaurentCoordinateAlgebra
-open CompletedLaurentSeries (coeff derivative universalTuple)
+open CompletedLaurentSeries (coeff derivative ofLaurentSeries universalTuple)
 
 variable {k ι : Type*} [CommRing k]
 
@@ -159,6 +168,7 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 /-- Specialising the universal tuple to a tuple `q` with bounded poles gives the value of a
 differential polynomial at `q`. -/
+@[simp]
 theorem mapCoeff_eval_universalValue (q : ι → R⸨X⸩) (hq : ∃ N, IsPoleBound q N)
     (P : DifferentialPolynomial k ι) :
     CompletedLaurentSeries.mapCoeff (eval (k := k) q hq)
@@ -169,6 +179,7 @@ theorem mapCoeff_eval_universalValue (q : ι → R⸨X⸩) (hq : ∃ N, IsPoleBo
 
 /-- **The modes as functions**: the value of `P[m]` at a tuple `q` with bounded poles is
 `Res tᵐ P(q) dt`, the coefficient of `t^(-m-1)` in `P(q)`. -/
+@[simp]
 theorem eval_mode (q : ι → R⸨X⸩) (hq : ∃ N, IsPoleBound q N) (m : ℤ)
     (P : DifferentialPolynomial k ι) :
     eval q hq (mode m P) =
@@ -205,5 +216,65 @@ theorem mode_mem_regularIdeal {m : ℤ} (hm : 0 ≤ m) (P : DifferentialPolynomi
       · simp
       · rw [hP _ hj', smul_zero]
   exact mem_regularIdeal_iff.2 (CompletedLaurentSeries.mem_lattice_iff.1 h _ (by omega))
+
+/-! ### Differential operators at the universal tuple -/
+
+open Derivation.OperatorRing (monomial_smul)
+
+variable (k ι) in
+/-- **The value of a differential operator at the universal tuple**: the homomorphism
+`∑ pᵣ Xʳ ↦ ∑ pᵣ(q) (d/dt)ʳ` from the operators with coefficients in the differential polynomials to
+those with coefficients in the completed Laurent series, where `q` is the universal tuple. -/
+def universalOperator :
+    (deriv k ι).OperatorRing →ₐ[k] ((derivative ι k).restrictScalars k).OperatorRing :=
+  OreExtension.mapAlgHom (universalValue k ι) (fun _ ↦ rfl) fun P ↦ by simp
+
+/-- The operator of multiplication by `P` has the multiplication by the value of `P` as value. -/
+@[simp]
+theorem universalOperator_C (P : DifferentialPolynomial k ι) :
+    universalOperator k ι (OreExtension.C P) = OreExtension.C (universalValue k ι P) :=
+  OreExtension.mapAlgHom_C ..
+
+/-- The variable stands for `d/dt`, so its value is the variable. -/
+@[simp]
+theorem universalOperator_X : universalOperator k ι OreExtension.X = OreExtension.X :=
+  OreExtension.mapAlgHom_X ..
+
+/-- The value of `P Xʳ` at the universal tuple. -/
+@[simp]
+theorem universalOperator_monomial (r : ℕ) (P : DifferentialPolynomial k ι) :
+    universalOperator k ι (OreExtension.monomial r P) =
+      OreExtension.monomial r (universalValue k ι P) :=
+  OreExtension.mapAlgHom_monomial ..
+
+/-- The value at the universal tuple is applied to the coefficients. -/
+@[simp]
+theorem coeff_universalOperator (P : (deriv k ι).OperatorRing) (r : ℕ) :
+    OreExtension.coeff (universalOperator k ι P) r =
+      universalValue k ι (OreExtension.coeff P r) :=
+  OreExtension.coeff_mapAlgHom ..
+
+/-- **The value of the operator `P (d/dt)ʳ` at a monomial `c tᵐ`**: the coefficient of `tʲ` in
+`P(q) (d/dt)ʳ (c tᵐ)` is `m (m - 1) ⋯ (m - r + 1) c` times the coefficient of `t^(j-m+r)` in
+`P(q)`. -/
+theorem coeff_universalOperator_monomial_smul_single (r : ℕ) (P : DifferentialPolynomial k ι)
+    (m j : ℤ) (c : k) :
+    coeff j (universalOperator k ι (OreExtension.monomial r P) •
+        ofLaurentSeries ι k (HahnSeries.single m c)) =
+      (descPochhammer ℤ r).eval m • c • coeff (j - m + r) (universalValue k ι P) := by
+  rw [universalOperator_monomial, monomial_smul, Derivation.coe_restrictScalars,
+    CompletedLaurentSeries.coeff_mul_iterate_derivative_single]
+
+/-- **The values of a differential operator at the monomials**: the coefficient of `t^(-n-1)` in
+`∑ pᵣ(q) (d/dt)ʳ (c tᵐ)` is `∑ m (m - 1) ⋯ (m - r + 1) c pᵣ[m + n - r]`. -/
+theorem coeff_universalOperator_smul_single (P : (deriv k ι).OperatorRing) (m n : ℤ) (c : k) :
+    coeff (-1 - n) (universalOperator k ι P • ofLaurentSeries ι k (HahnSeries.single m c)) =
+      ∑ r ∈ P.toFinsupp.support,
+        (descPochhammer ℤ r).eval m • c • mode (m + n - r) (OreExtension.coeff P r) := by
+  conv_lhs => rw [← OreExtension.sum_monomial_eq P, map_sum, Finset.sum_smul, map_sum]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  rw [coeff_universalOperator_monomial_smul_single, mode_apply]
+  congr 4
+  ring
 
 end TauCeti.DifferentialPolynomial

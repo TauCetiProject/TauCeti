@@ -279,15 +279,13 @@ theorem coeff_ofLaurentSeries (j : ℤ) (f : k⸨X⸩) :
   LaurentCoordinateAlgebra.ext fun N ↦ by
     rw [proj_coeff, proj_ofLaurentSeries, coeff_mapAlgHom, AlgHom.commutes, Algebra.ofId_apply]
 
-/-- Multiplication by the monomial `tᵐ` shifts the coefficients. -/
+/-- Multiplication by the monomial `c tᵐ` shifts the coefficients and multiplies them by `c`. -/
 @[simp]
-theorem coeff_ofLaurentSeries_single_mul (m j : ℤ) (x : ℱ) :
-    coeff j (ofLaurentSeries ι k (single m 1) * x) = coeff (j - m) x :=
+theorem coeff_ofLaurentSeries_single_mul (m j : ℤ) (c : k) (x : ℱ) :
+    coeff j (ofLaurentSeries ι k (single m c) * x) = c • coeff (j - m) x :=
   LaurentCoordinateAlgebra.ext fun N ↦ by
-    have h : mapAlgHom (Algebra.ofId k (Stage ι k N)) (single m 1) = single m 1 := by
-      ext i
-      simp [coeff_single, apply_ite]
-    rw [proj_coeff, map_mul, proj_ofLaurentSeries, h, coeff_single_mul, one_mul, proj_coeff]
+    rw [proj_coeff, map_mul, proj_ofLaurentSeries, mapAlgHom_single, coeff_single_mul,
+      Algebra.ofId_apply, ← Algebra.smul_def, map_smul, proj_coeff]
 
 /-! ### The derivative -/
 
@@ -340,19 +338,23 @@ theorem coeff_neg_one_mul_derivative (x y : ℱ) :
 
 /-- **The coefficients of an iterated derivative**: the coefficient of `tʲ` in the `n`-th derivative
 of `x` is `(j + 1) ⋯ (j + n)` times the coefficient of `tʲ⁺ⁿ` in `x`. -/
+@[simp]
 theorem coeff_iterate_derivative (n : ℕ) (j : ℤ) (x : ℱ) :
-    coeff j ((derivative ι k)^[n] x) = (ascPochhammer ℤ n).eval (j + 1) • coeff (j + n) x := by
-  induction n generalizing j with
-  | zero => simp
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', coeff_derivative, ih, smul_smul, ascPochhammer_succ_left]
-    simp [add_assoc, add_comm (1 : ℤ)]
+    coeff j ((derivative ι k)^[n] x) = (ascPochhammer ℤ n).eval (j + 1) • coeff (j + n) x :=
+  LaurentCoordinateAlgebra.ext fun N ↦ by
+    have h : proj N ((derivative ι k)^[n] x) =
+        (LaurentSeries.derivative (Stage ι k N))^[n] (proj N x) :=
+      Function.Semiconj.iterate_right (fun y ↦ by simp) n x
+    rw [proj_coeff, h, LaurentSeries.derivative_iterate_coeff, ← Polynomial.eval_eq_smeval,
+      descPochhammer_eval_eq_ascPochhammer, map_zsmul, proj_coeff]
+    congr 3
+    ring
 
-/-- **The iterated derivatives of the monomials**: the `n`-th derivative of `tᵐ` is
-`m (m - 1) ⋯ (m - n + 1) tᵐ⁻ⁿ`. -/
-theorem iterate_derivative_ofLaurentSeries_single (n : ℕ) (m : ℤ) :
-    (derivative ι k)^[n] (ofLaurentSeries ι k (single m 1)) =
-      (descPochhammer ℤ n).eval m • ofLaurentSeries ι k (single (m - n) 1) := by
+/-- **The iterated derivatives of the monomials**: the `n`-th derivative of `c tᵐ` is
+`m (m - 1) ⋯ (m - n + 1) c tᵐ⁻ⁿ`. -/
+theorem iterate_derivative_ofLaurentSeries_single (n : ℕ) (m : ℤ) (c : k) :
+    (derivative ι k)^[n] (ofLaurentSeries ι k (single m c)) =
+      (descPochhammer ℤ n).eval m • ofLaurentSeries ι k (single (m - n) c) := by
   refine ext fun j ↦ ?_
   rw [coeff_iterate_derivative, map_zsmul, coeff_ofLaurentSeries, coeff_ofLaurentSeries,
     descPochhammer_eval_eq_ascPochhammer]
@@ -360,10 +362,10 @@ theorem iterate_derivative_ofLaurentSeries_single (n : ℕ) (m : ℤ) :
   · rw [sub_add_cancel, coeff_single_same, coeff_single_same]
   · rw [coeff_single_of_ne hj, coeff_single_of_ne (by omega), map_zero, smul_zero, smul_zero]
 
-/-- The coefficients of the product of `x` with the `n`-th derivative of the monomial `tᵐ`. -/
-theorem coeff_mul_iterate_derivative_single (n : ℕ) (m j : ℤ) (x : ℱ) :
-    coeff j (x * (derivative ι k)^[n] (ofLaurentSeries ι k (single m 1))) =
-      (descPochhammer ℤ n).eval m • coeff (j - m + n) x := by
+/-- The coefficients of the product of `x` with the `n`-th derivative of the monomial `c tᵐ`. -/
+theorem coeff_mul_iterate_derivative_single (n : ℕ) (m j : ℤ) (c : k) (x : ℱ) :
+    coeff j (x * (derivative ι k)^[n] (ofLaurentSeries ι k (single m c))) =
+      (descPochhammer ℤ n).eval m • c • coeff (j - m + n) x := by
   rw [iterate_derivative_ofLaurentSeries_single, mul_smul_comm, map_zsmul, mul_comm,
     coeff_ofLaurentSeries_single_mul, sub_sub_eq_add_sub, add_sub_right_comm]
 

@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.DifferentialPolynomial.LambdaBracket.Basic
 public import TauCeti.RingTheory.DifferentialPolynomial.Mode
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.CompletedLaurentSeries.Derivation
 public import TauCeti.RingTheory.Poisson.LaurentCoordinateAlgebra
+import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.CompletedLaurentSeries.Topology
 
 /-!
 # λ-brackets and Poisson brackets of modes
@@ -26,16 +27,15 @@ differential polynomials `a` and `b`. So the λ-bracket computes the Poisson bra
 
 The sum over `r` is the coefficient of `t^(-n-1)` in `∑ pᵣ(q) (d/dt)ʳ tᵐ`. This is the value at `tᵐ`
 of the differential operator which corresponds to `{a_λ b}`, with coefficients evaluated at the
-universal tuple `q`. In this form the formula holds more generally for the functions
-`q ↦ Res g(t) a(q) dt` and the Laurent series `g` in place of `tᵐ`.
+universal tuple `q` (`TauCeti.DifferentialPolynomial.universalOperator`). In this form the formula
+holds more generally for the functions `q ↦ Res g(t) a(q) dt` and the Laurent series `g` in place
+of `tᵐ`.
 
 The hypotheses do not include the skew-symmetry or the Jacobi identity of the λ-bracket, and the
 existence of the Poisson bracket is not proved here.
 
 ## Main definitions
 
-* `TauCeti.DifferentialPolynomial.universalOperator`: the evaluation of the coefficients of a
-  differential operator at the universal tuple.
 * `TauCeti.DifferentialPolynomial.IsModeBracket H ρ`: the Poisson bracket `ρ` is continuous in each
   variable and satisfies the formula for the indeterminates.
 
@@ -69,89 +69,11 @@ namespace TauCeti.DifferentialPolynomial
 
 open Derivation.OperatorRing LaurentCoordinateAlgebra
 open LaurentCoordinateAlgebra.CompletedLaurentSeries
-open OreExtension (smul_eq_C_mul)
 
 variable {k ι : Type*} [CommRing k]
 
 local notation "𝒜" => LaurentCoordinateAlgebra ι k
 local notation "ℱ" => CompletedLaurentSeries ι k
-
-/-! ### Differential operators on completed Laurent series -/
-
-variable (k ι) in
-/-- **The value of a differential operator at the universal tuple**: the homomorphism
-`∑ pᵣ Xʳ ↦ ∑ pᵣ(q) (d/dt)ʳ` from the operators with coefficients in the differential polynomials to
-those with coefficients in the completed Laurent series, where `q` is the universal tuple. -/
-def universalOperator :
-    (deriv k ι).OperatorRing →+* ((derivative ι k).restrictScalars k).OperatorRing :=
-  map (universalValue k ι : DifferentialPolynomial k ι →+* ℱ) fun P ↦ by simp
-
-/-- The operator of multiplication by `P` has the multiplication by the value of `P` as value. -/
-@[simp]
-theorem universalOperator_C (P : DifferentialPolynomial k ι) :
-    universalOperator k ι (OreExtension.C P) = OreExtension.C (universalValue k ι P) :=
-  map_C ..
-
-/-- The variable stands for `d/dt`, so its value is the variable. -/
-@[simp]
-theorem universalOperator_X : universalOperator k ι OreExtension.X = OreExtension.X :=
-  map_X ..
-
-/-- The value at the universal tuple is linear over the constants. -/
-@[simp]
-theorem universalOperator_smul (r : k) (P : (deriv k ι).OperatorRing) :
-    universalOperator k ι (r • P) = r • universalOperator k ι P := by
-  simp [Algebra.smul_def, OreExtension.algebraMap_apply]
-
-/-- The value at the universal tuple is applied to the coefficients. -/
-@[simp]
-theorem coeff_universalOperator (P : (deriv k ι).OperatorRing) (r : ℕ) :
-    OreExtension.coeff (universalOperator k ι P) r =
-      universalValue k ι (OreExtension.coeff P r) :=
-  coeff_map ..
-
-/-- The value of `∑ pᵣ Xʳ` at the universal tuple `q` acts by `x ↦ ∑ pᵣ(q) (d/dt)ʳ x`. -/
-theorem universalOperator_smul_eq_sum (P : (deriv k ι).OperatorRing) (x : ℱ) :
-    universalOperator k ι P • x = ∑ r ∈ P.toFinsupp.support,
-      universalValue k ι (OreExtension.coeff P r) * (derivative ι k)^[r] x := by
-  rw [smul_eq_sum]
-  refine (Finset.sum_subset (fun r hr ↦ ?_) fun r _ hr ↦ ?_).trans <|
-    Finset.sum_congr rfl fun r _ ↦ ?_
-  · contrapose hr
-    rw [Finsupp.notMem_support_iff, ← OreExtension.coeff_def] at hr ⊢
-    rw [coeff_universalOperator, hr, map_zero]
-  · rw [Finsupp.notMem_support_iff, ← OreExtension.coeff_def] at hr
-    rw [hr, zero_mul]
-  · rw [coeff_universalOperator, Derivation.coe_restrictScalars]
-
-/-- **The values of a differential operator at the monomials**: the coefficient of `t^(-n-1)` in
-`∑ pᵣ(q) (d/dt)ʳ tᵐ` is `∑ m (m - 1) ⋯ (m - r + 1) pᵣ[m + n - r]`. -/
-theorem coeff_universalOperator_smul_single (P : (deriv k ι).OperatorRing) (m n : ℤ) :
-    coeff (-1 - n) (universalOperator k ι P • ofLaurentSeries ι k (single m 1)) =
-      ∑ r ∈ P.toFinsupp.support,
-        (descPochhammer ℤ r).eval m • mode (m + n - r) (OreExtension.coeff P r) := by
-  rw [universalOperator_smul_eq_sum, map_sum]
-  refine Finset.sum_congr rfl fun r _ ↦ ?_
-  rw [coeff_mul_iterate_derivative_single, mode_apply]
-  congr 3
-  ring
-
-/-- The action of the operators is linear over the functions on Laurent tuples. -/
-theorem universalOperator_smul_smul (P : (deriv k ι).OperatorRing) (f : 𝒜) (x : ℱ) :
-    universalOperator k ι P • f • x = f • universalOperator k ι P • x := by
-  have h (r : ℕ) : (derivative ι k)^[r] (f • x) = f • (derivative ι k)^[r] x :=
-    Function.Commute.iterate_left (g := (f • ·)) ((derivative ι k).map_smul f) r x
-  simp only [universalOperator_smul_eq_sum, h, mul_smul_comm, Finset.smul_sum]
-
-/-- The operators act continuously. -/
-@[fun_prop]
-theorem continuous_universalOperator_smul (P : (deriv k ι).OperatorRing) :
-    Continuous fun x : ℱ ↦ universalOperator k ι P • x := by
-  simp only [universalOperator_smul_eq_sum]
-  exact continuous_finsetSum _ fun r _ ↦
-    continuous_const.mul ((continuous_derivative ι k).iterate r)
-
-/-! ### Brackets of modes -/
 
 variable {H : Matrix ι ι (deriv k ι).OperatorRing}
 
@@ -216,17 +138,16 @@ theorem residue_coeff (a b : DifferentialPolynomial k ι) (g : k⸨X⸩) (n : �
     let φ : ℱ →ₗ[𝒜] 𝒜 := coeff (-1) ∘ₗ
       LinearMap.mulRight 𝒜 (mapDerivation (-ρ c) hδ (universalValue k ι (X (i, 0))))
     let P := universalOperator k ι (lambdaBracket H (X (i, 0)) b)
-    let ψ : ℱ →ₗ[𝒜] 𝒜 := coeff n ∘ₗ
-      { toFun x := P • x, map_add' := smul_add P, map_smul' := universalOperator_smul_smul _ }
+    let ψ : ℱ →ₗ[𝒜] 𝒜 := coeff n ∘ₗ DistribSMul.toLinearMap 𝒜 ℱ P
     have hφ : Continuous φ := (continuous_coeff _).comp (continuous_mul_const _)
-    have hψ : Continuous ψ := (continuous_coeff _).comp (continuous_universalOperator_smul _)
+    have hψ : Continuous ψ := (continuous_coeff _).comp (continuous_const_smul P)
     refine LinearMap.congr_fun (linearMap_ext_of_continuous hφ hψ fun m ↦ ?_)
     have hi := mapDerivation_universalValue (H := H) (h.continuous_apply (coord i (-1 - m)))
       (fun j ↦ CompletedLaurentSeries.ext fun n ↦ by
         rw [coeff_mapDerivation, coeff_universalTuple, h.coord_coord]) b
-    simp only [φ, ψ, P, LinearMap.comp_apply, LinearMap.mulRight_apply, LinearMap.coe_mk,
-      AddHom.coe_mk]
-    rw [coeff_ofLaurentSeries_single_mul, ← hi]
+    simp only [φ, ψ, P, LinearMap.comp_apply, LinearMap.mulRight_apply,
+      DistribSMul.toLinearMap_apply]
+    rw [coeff_ofLaurentSeries_single_mul, one_smul, ← hi]
     simp [ρ.apply_skew, hc]
   | add a a' ha ha' => intro x; simp [mul_add, add_smul, ha, ha']
   | mul a a' ha ha' =>
@@ -251,7 +172,8 @@ theorem mapDerivation_mode (m : ℤ) (a b : DifferentialPolynomial k ι) :
     mapDerivation (ρ (mode m a)) (h.continuous_apply _) (universalValue k ι b) =
       universalOperator k ι (lambdaBracket H a b) • ofLaurentSeries ι k (single m 1) :=
   CompletedLaurentSeries.ext fun n ↦ by
-    rw [← h.residue_coeff, coeff_mapDerivation, coeff_ofLaurentSeries_single_mul, mode_apply]
+    rw [← h.residue_coeff, coeff_mapDerivation, coeff_ofLaurentSeries_single_mul, one_smul,
+      mode_apply]
 
 /-- **The bracket of two modes** is given by the λ-bracket `{a_λ b} = ∑ pᵣ λʳ`:
 `{a[m], b[n]} = ∑ᵣ m (m - 1) ⋯ (m - r + 1) pᵣ[m + n - r]`. -/
@@ -259,8 +181,8 @@ theorem mode_mode (m n : ℤ) (a b : DifferentialPolynomial k ι) :
     ρ (mode m a) (mode n b) = ∑ r ∈ (lambdaBracket H a b).toFinsupp.support,
       (descPochhammer ℤ r).eval m •
         mode (m + n - r) (OreExtension.coeff (lambdaBracket H a b) r) := by
-  rw [← coeff_universalOperator_smul_single, ← h.mapDerivation_mode, coeff_mapDerivation,
-    ← mode_apply]
+  simpa only [one_smul, ← h.mapDerivation_mode, coeff_mapDerivation, ← mode_apply] using
+    coeff_universalOperator_smul_single (lambdaBracket H a b) m n 1
 
 /-- The bracket of the zeroth mode `a[0] = Res a(q) dt` with a mode of `b` is the mode of the
 constant term of `{a_λ b}`. -/
