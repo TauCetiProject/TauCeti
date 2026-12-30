@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.RestrictedRamification.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.UniformVanishing
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above.Basic
 import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.GroupTheory.GroupAction.Effective
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ValuationSubring
