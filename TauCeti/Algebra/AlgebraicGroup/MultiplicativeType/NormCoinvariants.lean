@@ -64,8 +64,10 @@ degrees `0` and `-1`.
 * `TauCeti.MultiplicativeType.twistedConjClassesNormMulEquivCoinvariants_mapDomain`: naturality in
   the group.
 * `TauCeti.MultiplicativeType.splitPointsMulEquiv_galoisNorm`,
-  `TauCeti.MultiplicativeType.galoisNorm_pointOfCocharacter`: on the points of a split torus, the
-  norm is the norm of the values of the characters, and the norm of `λ(u)` is `λ(N(u))`.
+  `TauCeti.MultiplicativeType.galoisNorm_pointOfCocharacter`: if `M` maps to `K`, so that `T` splits
+  over `K`, the norm on points is the norm of the values of the characters, and the norm of `λ(u)`
+  is `λ(N(u))`. For a torus that does not split over `K` the second formula makes no sense, because
+  `λ` is not defined over `K`.
 
 ## References
 
@@ -115,7 +117,8 @@ theorem splitPointsMulEquiv_galoisNorm (t : WithConv (H →ₐ[k] L)) :
     IsGaloisGroup.algebraMap_norm_eq_prod Gal(L/K), ← h]
   exact Finset.prod_congr rfl fun γ _ ↦ hγ γ
 
-/-- The cocharacter of the norm of a point `t` for `o` is the cocharacter of `t` for the composite
+/-- Suppose that `T` splits over `M`, and that `K` is an algebra over `M`, compatibly with `L`. The
+cocharacter over `M` of the norm of a point `t` for `o` is the cocharacter of `t` for the composite
 of `o` and the norm from `L` to `K`. -/
 @[simp]
 theorem cocharacterOfPoint_galoisNorm (o : Kˣ →* Multiplicative ℤ) (t : WithConv (H →ₐ[k] L)) :
@@ -124,8 +127,10 @@ theorem cocharacterOfPoint_galoisNorm (o : Kˣ →* Multiplicative ℤ) (t : Wit
   rw [cocharacterOfPoint_apply, cocharacterOfPoint_apply, splitPointsMulEquiv_galoisNorm,
     MonoidHom.toIntDual_comp_apply]
 
-/-- The norm of the point `λ(u)`, for a cocharacter `λ` over `M` and a unit `u` of `L`, is the point
-`λ(N(u))`, where `N` is the norm from `L` to `K`. -/
+/-- Suppose that `T` splits over `M`, and that `K` is an algebra over `M`, compatibly with `L`, so
+that the cocharacters over `M` are defined over `K`. The norm of the point `λ(u)`, for a cocharacter
+`λ` over `M` and a unit `u` of `L`, is the point `λ(N(u))`, where `N` is the norm from `L` to `K`.
+-/
 @[simp]
 theorem galoisNorm_pointOfCocharacter (u : Lˣ) (l : Multiplicative (CocharacterGroup k M H)) :
     galoisNorm K (pointOfCocharacter hsplit u l) =

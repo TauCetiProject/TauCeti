@@ -45,8 +45,11 @@ depends only on the class of `b`. It is the *Newton cocharacter* of the class.
 * `TauCeti.MultiplicativeType.toAdd_cocharacterOfPoint_mapValue_semilinear`,
   `TauCeti.MultiplicativeType.toAdd_cocharacterOfPoint_mapValue`,
   `TauCeti.MultiplicativeType.toAdd_cocharacterOfPoint_mapValue_gal`: equivariance of the
-  cocharacter of a point under a semilinear homomorphism, under an automorphism of `L`, and under an
-  automorphism of an extension of a normal splitting field.
+  cocharacter of a point under a homomorphism `f : A → B` which is semilinear over an automorphism
+  of `L`, under an automorphism of `L`, and under an automorphism of an extension of a normal
+  splitting field. The homomorphisms `o : Aˣ → ℤ` and `o' : Bˣ → ℤ` that define the cocharacters
+  must satisfy `o' ∘ f = o` on `Aˣ`. If `A = B` and `o' = o`, this says that `o` is invariant under
+  `f`.
 * `TauCeti.MultiplicativeType.rationalCocharacterRepresentation_newtonCocharacter`: Newton
   cocharacters are invariant under `σ`.
 * `TauCeti.MultiplicativeType.newtonCocharacter_twistedConjClassesEquivCoinvariants_symm_mk`: the
