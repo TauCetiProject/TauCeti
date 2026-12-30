@@ -39,6 +39,8 @@ for subdifferentials, applicable because the norm is continuous, splits `0` into
   `f x + y (· - x)` with `y ∈ ∂f(x)`.
 * `Convex.setOf_ne_top_subset_closure_setOf_subdifferential_nonempty`: density of the
   subdifferential domain in the effective domain.
+* `Convex.le_of_subdifferential_nonempty_imp_le`: a lower semicontinuous function that is at most
+  `f` wherever `f` has a subgradient is at most `f` everywhere.
 
 ## References
 
@@ -203,5 +205,31 @@ theorem _root_.Convex.setOf_ne_top_subset_closure_setOf_subdifferential_nonempty
   refine Metric.mem_closure_iff.2 fun r hr ↦ ?_
   obtain ⟨z, u, hu, hz, _⟩ := hf.exists_mem_subdifferential_le_add hlsc (hbot x) hx (half_pos hr)
   exact ⟨z, ⟨u, hu⟩, by rw [dist_comm, dist_eq_norm]; exact hz.trans_lt (half_lt_self hr)⟩
+
+/-- **Comparison on the subdifferential domain.** Let `f` be a convex, lower semicontinuous function
+on a complete seminormed real space that never takes the value `⊥`. A lower semicontinuous function
+that is at most `f` at every point where `f` has a subgradient is at most `f` everywhere. -/
+theorem _root_.Convex.le_of_subdifferential_nonempty_imp_le [CompleteSpace E] {f h : E → EReal}
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hlsc : LowerSemicontinuous f)
+    (hbot : ∀ x, f x ≠ ⊥) (hh : LowerSemicontinuous h)
+    (hle : ∀ x, (subdifferential (topDualPairing ℝ E).flip f x).Nonempty → h x ≤ f x) :
+    h ≤ f := by
+  intro p
+  by_contra! hlt
+  -- Near `p` the function `h` exceeds a real `c > f p`, but `f` has subgradients at points
+  -- arbitrarily close to `p` where its value is below `c`.
+  obtain ⟨m, hm⟩ : ∃ m : ℝ, f p = m := ⟨_, (EReal.coe_toReal hlt.ne_top (hbot p)).symm⟩
+  obtain ⟨c, hpc, hc⟩ := EReal.lt_iff_exists_real_btwn.1 hlt
+  rw [hm, EReal.coe_lt_coe_iff] at hpc
+  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1 (hh p _ hc)
+  obtain ⟨x, y, hy, hxp, hfx, -⟩ := hf.exists_mem_subdifferential_le_add hlsc (hbot p) hlt.ne_top
+    (lt_min (half_pos hδ) (sub_pos.2 hpc))
+  have hxc : f x ≤ c := hfx.trans <| by
+    rw [hm, ← EReal.coe_add, EReal.coe_le_coe_iff]
+    linarith [min_le_right (δ / 2) (c - m)]
+  have hdist : dist x p < δ := by
+    rw [dist_eq_norm]
+    exact (hxp.trans (min_le_left _ _)).trans_lt (half_lt_self hδ)
+  exact (hball hdist).not_ge ((hle x ⟨y, hy⟩).trans hxc)
 
 end TauCeti

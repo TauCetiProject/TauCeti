@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Derivation.Basic
+public import TauCeti.Algebra.Lie.Derivation.BaseChange
 public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.Algebra.Ring.Action.ConjAct
 import TauCeti.Algebra.Ring.Commutator
@@ -47,6 +47,9 @@ structure of `Der B`:
   automorphism `σ` is `1 + e • (σ ∘ D ∘ σ⁻¹)`.
 * `TauCeti.derivationLieAlgebra.commutatorElement_firstOrderAlgEquiv`: the commutator formula
   `⁅1 + e • D, 1 + f • E⁆ = 1 + (e * f) • ⁅D, E⁆`.
+* `TauCeti.derivationLieAlgebra.map_firstOrderAlgEquiv_apply`: an additive map which intertwines
+  two derivations, and multiplication by `e` with multiplication by `e'`, intertwines `1 + e • P`
+  with `1 + e' • Q`.
 
 ## Implementation notes
 
@@ -102,6 +105,27 @@ theorem firstOrderAlgEquiv_apply (D : derivationLieAlgebra K B) (x : B) :
 theorem firstOrderAlgEquiv_symm_apply (D : derivationLieAlgebra K B) (x : B) :
     (firstOrderAlgEquiv e he D).symm x = x - e • (D : Module.End K B) x :=
   (rfl)
+
+/-- The automorphism `1 + e • D` fixes the multiples of `e`. -/
+theorem firstOrderAlgEquiv_apply_smul (D : derivationLieAlgebra K B) (x : B) :
+    firstOrderAlgEquiv e he D (e • x) = e • x := by
+  rw [firstOrderAlgEquiv_apply, map_smul, smul_smul, he, zero_smul, add_zero]
+
+/-- The inverse automorphism `1 - e • D` fixes the multiples of `e`. -/
+theorem firstOrderAlgEquiv_symm_apply_smul (D : derivationLieAlgebra K B) (x : B) :
+    (firstOrderAlgEquiv e he D).symm (e • x) = e • x := by
+  rw [AlgEquiv.symm_apply_eq, firstOrderAlgEquiv_apply_smul]
+
+variable {e} in
+/-- **First-order automorphisms are natural**: if an additive map `φ : B → C` intertwines the
+derivation `P` with `Q` and multiplication by `e` with multiplication by `e'`, it intertwines
+`1 + e • P` with `1 + e' • Q`. The algebras `B` and `C` may have different coefficients. -/
+theorem map_firstOrderAlgEquiv_apply {L C F : Type*} [CommRing L] [Ring C] [Algebra L C]
+    [FunLike F B C] [AddMonoidHomClass F B C] {φ : F} {P : derivationLieAlgebra K B}
+    {Q : derivationLieAlgebra L C} {e' : L} (he' : e' * e' = 0) (hφ : ∀ x, φ (e • x) = e' • φ x)
+    (hPQ : ∀ x, φ ((P : Module.End K B) x) = (Q : Module.End L C) (φ x)) (x : B) :
+    φ (firstOrderAlgEquiv e he P x) = firstOrderAlgEquiv e' he' Q (φ x) := by
+  rw [firstOrderAlgEquiv_apply, firstOrderAlgEquiv_apply, map_add, hφ, hPQ]
 
 /-- As a linear map, the first-order automorphism of `D` is `1 + e • D`. -/
 @[simp]
@@ -216,5 +240,28 @@ theorem commutatorElement_firstOrderAlgEquiv {f : K} (hf : f * f = 0)
   apply AlgEquiv.toLinearMap_injective
   rw [firstOrderAlgEquiv_toLinearMap, LieSubalgebra.coe_bracket, Ring.lie_def, smul_sub]
   exact h
+
+section BaseChange
+
+open scoped TensorProduct
+
+variable {k A S : Type*} [CommRing k] [Ring A] [Algebra k A] [CommRing S] [Algebra k S]
+
+/-- The automorphism `1 + e • D` of a scalar extension `S ⊗[k] A`, on the tensors `1 ⊗ a`. -/
+theorem firstOrderAlgEquiv_baseChange_one_tmul (D : derivationLieAlgebra k A) (e : S)
+    (he : e * e = 0) (a : A) :
+    firstOrderAlgEquiv e he (baseChange S D) ((1 : S) ⊗ₜ[k] a) =
+      1 ⊗ₜ[k] a + e ⊗ₜ[k] (D : Module.End k A) a := by
+  rw [firstOrderAlgEquiv_apply, baseChange_tmul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+
+/-- The inverse `1 - e • D` on a scalar extension `S ⊗[k] A`, on the tensors `1 ⊗ a`. -/
+theorem firstOrderAlgEquiv_baseChange_symm_one_tmul (D : derivationLieAlgebra k A) (e : S)
+    (he : e * e = 0) (a : A) :
+    (firstOrderAlgEquiv e he (baseChange S D)).symm ((1 : S) ⊗ₜ[k] a) =
+      1 ⊗ₜ[k] a - e ⊗ₜ[k] (D : Module.End k A) a := by
+  rw [firstOrderAlgEquiv_symm_apply, baseChange_tmul, TensorProduct.smul_tmul', smul_eq_mul,
+    mul_one]
+
+end BaseChange
 
 end TauCeti.derivationLieAlgebra
