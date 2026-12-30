@@ -226,6 +226,23 @@ an odd port. -/
 def toWinding (L : ParityWord α) : WindingWord α :=
   L.map fun p ↦ (p.1, (p.2.val : ℤ))
 
+/-- The canonical representative preserves labels and takes the value of each parity. -/
+theorem toWinding_def (L : ParityWord α) :
+    L.toWinding = L.map (fun p ↦ (p.1, (p.2.val : ℤ))) := (rfl)
+
+/-- Membership in the representative is witnessed by a port with that label and value. -/
+@[simp] theorem mem_toWinding_iff (q : α × ℤ) (L : ParityWord α) :
+    q ∈ L.toWinding ↔ ∃ p : ZMod 2, (q.1, p) ∈ L ∧ (p.val : ℤ) = q.2 := by
+  rw [toWinding_def, List.mem_map]
+  constructor
+  · rintro ⟨⟨a, p⟩, hp, rfl⟩
+    exact ⟨p, hp, rfl⟩
+  · rintro ⟨p, hp, h⟩
+    exact ⟨(q.1, p), hp, Prod.ext rfl h⟩
+
+@[simp] theorem length_toWinding (L : ParityWord α) : L.toWinding.length = L.length := by
+  rw [toWinding_def, List.length_map]
+
 @[simp] theorem toWinding_nil : toWinding ([] : ParityWord α) = [] := (rfl)
 
 @[simp] theorem toWinding_cons (p : α × ZMod 2) (L : ParityWord α) :
@@ -236,9 +253,8 @@ def toWinding (L : ParityWord α) : WindingWord α :=
 
 /-- Reducing the canonical representative recovers the original parity word. -/
 @[simp] theorem toParity_toWinding (L : ParityWord α) : L.toWinding.toParity = L := by
-  induction L with
-  | nil => simp
-  | cons p L ih => simp [ih]
+  exact (Function.RightInverse.prodMap (f₁ := @id α) (f₂ := id) (fun _ ↦ rfl)
+    (ZMod.intCast_rightInverse (n := 2))).list_map L
 
 variable {β γ : Type*}
 
@@ -373,8 +389,8 @@ theorem evalAppendIso_hom_naturality (e : ∀ a, f a ≅ g a) (L M : ParityWord 
 @[reassoc]
 theorem evalAppendIso_inv_naturality (e : ∀ a, f a ≅ g a) (L M : ParityWord α) :
     ((evalIso e L).hom ⊗ₘ (evalIso e M).hom) ≫ (evalAppendIso g L M).inv =
-      (evalAppendIso f L M).inv ≫ (evalIso e (L ++ M)).hom := by
-  rw [Iso.comp_inv_eq, Category.assoc, ← evalAppendIso_hom_naturality, Iso.inv_hom_id_assoc]
+      (evalAppendIso f L M).inv ≫ (evalIso e (L ++ M)).hom :=
+  (CommSq.horiz_inv ⟨evalAppendIso_hom_naturality e L M⟩).w.symm
 
 end Eval
 
