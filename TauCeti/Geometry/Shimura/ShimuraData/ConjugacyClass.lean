@@ -62,6 +62,13 @@ theorem mem_orbit_iff {h : H ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S} {X : Conj
     h ∈ X.orbit ↔ ofHom h = X :=
   MulAction.orbitRel.Quotient.mem_orbit
 
+/-- Two homomorphisms define the same class exactly when a real point conjugates one to the
+other. -/
+theorem ofHom_eq_ofHom_iff {h h' : H ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S} :
+    ofHom h = ofHom h' ↔
+      ∃ g : HopfAlgebra.points (R := ℝ) (H := H) (CommAlgCat.of ℝ ℝ), g • h' = h := by
+  rw [← mem_orbit_iff, orbit_ofHom, MulAction.mem_orbit_iff]
+
 /-- The stabilizer of a member of a conjugacy class is its stabilizer among all homomorphisms, that
 is, the centralizer of the homomorphism in the real points. -/
 @[simp]
