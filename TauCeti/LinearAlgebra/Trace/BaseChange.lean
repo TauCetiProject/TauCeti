@@ -19,8 +19,8 @@ to free modules of arbitrary rank. In infinite rank both traces are zero.
 
 ## Main results
 
-* `LinearMap.trace_tensorProduct_eq_zero_of_not_finite`: the trace vanishes on a scalar extension of
-  a free module of infinite rank.
+* `TauCeti.LinearMap.trace_tensorProduct_eq_zero_of_not_finite`: the trace vanishes on a scalar
+  extension of a free module of infinite rank.
 * `LinearMap.trace_baseChange_of_free`: the trace of `f.baseChange A` is the image of the trace of
   `f`.
 -/
@@ -29,16 +29,20 @@ public section
 
 open TensorProduct
 
-namespace LinearMap
-
 variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [Module.Free R M]
   (A : Type*) [CommSemiring A] [Algebra R A]
 
+namespace TauCeti.LinearMap
+
 /-- The trace vanishes on a scalar extension of a free module of infinite rank. -/
 theorem trace_tensorProduct_eq_zero_of_not_finite (h : ¬ Module.Finite R M) :
-    trace A (A ⊗[R] M) = 0 := by
+    _root_.LinearMap.trace A (A ⊗[R] M) = 0 := by
   nontriviality A
-  exact TauCeti.LinearMap.trace_eq_zero_of_not_finite fun hfin ↦ h (.of_baseChange hfin)
+  exact trace_eq_zero_of_not_finite fun hfin ↦ h (.of_baseChange hfin)
+
+end TauCeti.LinearMap
+
+namespace LinearMap
 
 /-- The trace of the scalar extension of an endomorphism of a free module is the image of its trace.
 This extends Mathlib's `LinearMap.trace_baseChange` to commutative semirings and arbitrary rank. -/
@@ -48,6 +52,6 @@ theorem trace_baseChange_of_free (f : M →ₗ[R] M) :
   by_cases hfin : Module.Finite R M
   · simpa only [projectiveTrace_eq_trace] using projectiveTrace_baseChange A f
   · simp [TauCeti.LinearMap.trace_eq_zero_of_not_finite hfin,
-      trace_tensorProduct_eq_zero_of_not_finite A hfin]
+      TauCeti.LinearMap.trace_tensorProduct_eq_zero_of_not_finite A hfin]
 
 end LinearMap
