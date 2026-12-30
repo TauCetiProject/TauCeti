@@ -21,24 +21,26 @@ diagonalizable group `D(G)`. The points of `D(G)` in `A` are the homomorphisms `
 L-group of this action is `(G →* Aˣ) ⋊ Γ` for the dual action of `Γ`.
 
 If `G` is `Multiplicative Y` for a lattice `Y` with a basis `v`, the points are families of units
-indexed by the basis. We describe the action in two cases. If `Γ` permutes the basis, it permutes
-the units. If `Γ` acts through a sign character `ε : Γ →* ℤˣ` and the lattice has rank one, then `γ`
-acts on `Aˣ` by `z ↦ z ^ ε(γ)`.
+indexed by the basis, and the L-group is `(S → Aˣ) ⋊ Γ` for the action on these families that
+corresponds to the dual action. We describe this action in two cases. If `Γ` permutes the basis, it
+permutes the units. If `Γ` acts through a sign character `ε : Γ →* ℤˣ` and the lattice has rank one,
+then `γ` acts on `Aˣ` by `z ↦ z ^ ε(γ)`.
 
 ## Main definitions
 
 * `TauCeti.Langlands.LGroup.diagonalizableMulEquiv`: the L-group of `D(G)` as a semidirect product
   with the group of homomorphisms `G →* Aˣ`.
+* `TauCeti.Langlands.LGroup.basisMulEquiv`: the L-group for a lattice with a basis, as a semidirect
+  product with the group of families of units indexed by the basis.
 * `TauCeti.Langlands.LGroup.permutationMulEquiv`: the L-group for a lattice with a permuted basis.
 * `TauCeti.Langlands.LGroup.signMulEquiv`: the L-group for a lattice of rank one.
 
 ## Main results
 
-* `TauCeti.Langlands.LGroup.continuous_permutationMulEquiv`,
-  `TauCeti.Langlands.LGroup.continuous_permutationMulEquiv_symm`: for a topological ring `A` the
-  L-group for a permuted basis is `(S → Aˣ) ⋊ Γ` also as a topological group.
-* `TauCeti.Langlands.LGroup.continuous_signMulEquiv`,
-  `TauCeti.Langlands.LGroup.continuous_signMulEquiv_symm`: the same for a lattice of rank one.
+* `TauCeti.Langlands.LGroup.continuous_basisMulEquiv`,
+  `TauCeti.Langlands.LGroup.continuous_basisMulEquiv_symm`: for a topological ring `A` the L-group
+  for a lattice with a basis is `(S → Aˣ) ⋊ Γ` also as a topological group. The same holds for
+  `permutationMulEquiv` and `signMulEquiv`.
 
 ## References
 
@@ -95,6 +97,69 @@ variable {Y : Type u} [AddCommGroup Y] {S : Type*} (v : Module.Basis S ℤ Y)
 
 variable {β : Γ →* MulAut (Multiplicative Y)} (A : Type*) [CommRing A] [Algebra R A]
 
+section Basis
+
+variable (φ : Γ →* MulAut (S → Aˣ))
+  (hφ : ∀ γ χ, v.charEquiv Aˣ (β.dualAction Aˣ γ χ) = φ γ (v.charEquiv Aˣ χ))
+
+/-- **The L-group for a lattice with a basis.** If the action `φ` of `Γ` on `S → Aˣ` corresponds to
+the dual action on `Multiplicative Y →* Aˣ` under evaluation on the basis `v`, the L-group is
+`(S → Aˣ) ⋊ Γ` for the action `φ`. -/
+def basisMulEquiv : LGroup (β.diagonalizableAction R) A ≃* (S → Aˣ) ⋊[φ] Γ :=
+  (diagonalizableMulEquiv β A).trans <|
+    SemidirectProduct.congr (v.charEquiv Aˣ) (.refl Γ) fun γ ↦ MulEquiv.ext fun χ ↦ by
+      simpa only [MulEquiv.trans_apply, MulEquiv.refl_apply] using hφ γ χ
+
+/-- The unit at `s` is the value of the point on the basis vector `v s`. -/
+@[simp]
+theorem coe_basisMulEquiv_left (x : LGroup (β.diagonalizableAction R) A) (s : S) :
+    ((basisMulEquiv v A φ hφ x).left s : A) =
+      x.left.ofConv (MonoidAlgebra.single (ofAdd (v s)) 1) := by
+  rw [basisMulEquiv, MulEquiv.trans_apply, SemidirectProduct.congr_apply_left,
+    diagonalizableMulEquiv_left, Module.Basis.charEquiv_apply, pointsMulEquiv_apply,
+    charOfPoint_apply_coe]
+
+@[simp]
+theorem basisMulEquiv_right (x : LGroup (β.diagonalizableAction R) A) :
+    (basisMulEquiv v A φ hφ x).right = x.right := (rfl)
+
+-- Here and below, `dsimp%` reduces the bundled carrier in the statement, so that `simp` can use it.
+/-- The point with prescribed units takes these units on the basis. -/
+@[simp]
+theorem basisMulEquiv_symm_left_single (x : (S → Aˣ) ⋊[φ] Γ) (s : S) :
+    dsimp% only (((basisMulEquiv (R := R) v A φ hφ).symm x).left.ofConv
+      (MonoidAlgebra.single (ofAdd (v s)) 1) = x.left s) := by
+  rw [← coe_basisMulEquiv_left v A φ hφ, MulEquiv.apply_symm_apply]
+
+@[simp]
+theorem basisMulEquiv_symm_right (x : (S → Aˣ) ⋊[φ] Γ) :
+    ((basisMulEquiv (R := R) v A φ hφ).symm x).right = x.right := (rfl)
+
+variable [TopologicalSpace Γ] [TopologicalSpace A]
+
+/-- The isomorphism `basisMulEquiv` is continuous. -/
+@[fun_prop]
+theorem continuous_basisMulEquiv : Continuous (basisMulEquiv (R := R) v A φ hφ) := by
+  refine SemidirectProduct.continuous_iff.2 ⟨?_, ?_⟩
+  · exact continuous_pi fun s ↦
+      ((continuous_pointsMulEquiv_apply (R := R) (A := A) (ofAdd (v s))).comp
+        continuous_left).congr fun x ↦ Units.ext (by simp)
+  · simpa only [basisMulEquiv_right] using continuous_right
+
+/-- The inverse of the isomorphism `basisMulEquiv` is continuous if `A` is a topological
+semiring. -/
+@[fun_prop]
+theorem continuous_basisMulEquiv_symm [IsTopologicalSemiring A] :
+    Continuous (basisMulEquiv (R := R) v A φ hφ).symm := by
+  have hv := SplitTorus.isHomeomorph_pointsMulEquiv_trans_charEquiv (R := R) (A := A) v
+  refine SemidirectProduct.continuous_iff.2 ⟨?_, ?_⟩
+  · refine hv.isInducing.continuous_iff.2 (continuous_left.congr fun x ↦ ?_)
+    ext s
+    simp
+  · simpa only [basisMulEquiv_symm_right] using continuous_right
+
+end Basis
+
 section Permutation
 
 variable [MulAction Γ S] (hβ : ∀ γ s, β γ (ofAdd (v s)) = ofAdd (v (γ • s)))
@@ -103,64 +168,49 @@ variable [MulAction Γ S] (hβ : ∀ γ s, β γ (ofAdd (v s)) = ofAdd (v (γ �
 by the `Γ`-set `S`, the L-group is `(S → Aˣ) ⋊ Γ` with `Γ` permuting the factors. -/
 def permutationMulEquiv :
     LGroup (β.diagonalizableAction R) A ≃* (S → Aˣ) ⋊[mulAutArrow] Γ :=
-  (diagonalizableMulEquiv β A).trans <|
-    SemidirectProduct.congr (v.charEquiv Aˣ) (.refl Γ) fun γ ↦ by
-      ext χ s
-      have hs : (β γ).symm (ofAdd (v s)) = ofAdd (v (γ⁻¹ • s)) := by
-        rw [MulEquiv.symm_apply_eq, hβ, smul_inv_smul]
-      simp [hs]
+  basisMulEquiv v A mulAutArrow fun γ χ ↦ by
+    ext s
+    have hs : (β γ).symm (ofAdd (v s)) = ofAdd (v (γ⁻¹ • s)) := by
+      rw [MulEquiv.symm_apply_eq, hβ, smul_inv_smul]
+    simp [hs]
 
 /-- The unit at `s` is the value of the point on the basis vector `v s`. -/
 @[simp]
 theorem coe_permutationMulEquiv_left (x : LGroup (β.diagonalizableAction R) A) (s : S) :
     ((permutationMulEquiv v A hβ x).left s : A) =
-      x.left.ofConv (MonoidAlgebra.single (ofAdd (v s)) 1) := by
-  rw [permutationMulEquiv, MulEquiv.trans_apply, SemidirectProduct.congr_apply_left,
-    diagonalizableMulEquiv_left, Module.Basis.charEquiv_apply, pointsMulEquiv_apply,
-    charOfPoint_apply_coe]
+      x.left.ofConv (MonoidAlgebra.single (ofAdd (v s)) 1) :=
+  coe_basisMulEquiv_left ..
 
 @[simp]
 theorem permutationMulEquiv_right (x : LGroup (β.diagonalizableAction R) A) :
-    (permutationMulEquiv v A hβ x).right = x.right := (rfl)
+    (permutationMulEquiv v A hβ x).right = x.right :=
+  basisMulEquiv_right ..
 
--- Here and below, `dsimp%` reduces the bundled carrier in the statement, so that `simp` can use it.
 /-- The point with prescribed units takes these units on the basis. -/
 @[simp]
 theorem permutationMulEquiv_symm_left_single (x : (S → Aˣ) ⋊[mulAutArrow] Γ) (s : S) :
     dsimp% only (((permutationMulEquiv (R := R) v A hβ).symm x).left.ofConv
-      (MonoidAlgebra.single (ofAdd (v s)) 1) = x.left s) := by
-  rw [← coe_permutationMulEquiv_left v A hβ, MulEquiv.apply_symm_apply]
+      (MonoidAlgebra.single (ofAdd (v s)) 1) = x.left s) :=
+  basisMulEquiv_symm_left_single ..
 
 @[simp]
 theorem permutationMulEquiv_symm_right (x : (S → Aˣ) ⋊[mulAutArrow] Γ) :
-    ((permutationMulEquiv (R := R) v A hβ).symm x).right = x.right := (rfl)
-
-section Topology
+    ((permutationMulEquiv (R := R) v A hβ).symm x).right = x.right :=
+  basisMulEquiv_symm_right ..
 
 variable [TopologicalSpace Γ] [TopologicalSpace A]
 
 /-- The isomorphism `permutationMulEquiv` is continuous. -/
 @[fun_prop]
-theorem continuous_permutationMulEquiv : Continuous (permutationMulEquiv (R := R) v A hβ) := by
-  refine SemidirectProduct.continuous_iff.2 ⟨?_, ?_⟩
-  · exact continuous_pi fun s ↦
-      ((continuous_pointsMulEquiv_apply (R := R) (A := A) (ofAdd (v s))).comp
-        continuous_left).congr fun x ↦ Units.ext (by simp)
-  · simpa only [permutationMulEquiv_right] using continuous_right
+theorem continuous_permutationMulEquiv : Continuous (permutationMulEquiv (R := R) v A hβ) :=
+  continuous_basisMulEquiv ..
 
 /-- The inverse of the isomorphism `permutationMulEquiv` is continuous if `A` is a topological
 semiring. -/
 @[fun_prop]
 theorem continuous_permutationMulEquiv_symm [IsTopologicalSemiring A] :
-    Continuous (permutationMulEquiv (R := R) v A hβ).symm := by
-  have hv := SplitTorus.isHomeomorph_pointsMulEquiv_trans_charEquiv (R := R) (A := A) v
-  refine SemidirectProduct.continuous_iff.2 ⟨?_, ?_⟩
-  · refine hv.isInducing.continuous_iff.2 (continuous_left.congr fun x ↦ ?_)
-    ext s
-    simp
-  · simpa only [permutationMulEquiv_symm_right] using continuous_right
-
-end Topology
+    Continuous (permutationMulEquiv (R := R) v A hβ).symm :=
+  continuous_basisMulEquiv_symm ..
 
 end Permutation
 
@@ -173,14 +223,15 @@ by the sign `ε γ`, the L-group is `Aˣ ⋊ Γ` with `γ` acting by `z ↦ z ^ 
 sign `-1` act by inversion. -/
 def signMulEquiv :
     LGroup (β.diagonalizableAction R) A ≃* Aˣ ⋊[(zpowMulAut Aˣ).comp ε] Γ :=
-  (diagonalizableMulEquiv β A).trans <|
-    SemidirectProduct.congr ((v.charEquiv Aˣ).trans (MulEquiv.funUnique S Aˣ)) (.refl Γ)
-      fun γ ↦ by
-        ext1 χ
-        have hs : (β γ).symm (ofAdd (v default)) = ofAdd (v default) ^ (ε γ : ℤ) := by
-          rw [MulEquiv.symm_apply_eq, ← ofAdd_zsmul, hβ, smul_smul, ← Units.val_mul,
-            Int.units_mul_self, Units.val_one, one_smul]
-        simp [hs]
+  (basisMulEquiv v A ((zpowMulAut (S → Aˣ)).comp ε) fun γ χ ↦ by
+    ext s
+    have hs : (β γ).symm (ofAdd (v s)) = ofAdd (v s) ^ (ε γ : ℤ) := by
+      rw [MulEquiv.symm_apply_eq, ← ofAdd_zsmul, hβ, smul_smul, ← Units.val_mul,
+        Int.units_mul_self, Units.val_one, one_smul]
+    simp [hs]).trans <|
+  SemidirectProduct.congr (.funUnique S Aˣ) (.refl Γ) fun γ ↦ by
+    ext
+    simp
 
 /-- The unit is the value of the point on the basis vector. -/
 @[simp]
@@ -188,8 +239,7 @@ theorem coe_signMulEquiv_left (x : LGroup (β.diagonalizableAction R) A) :
     ((signMulEquiv v A ε hβ x).left : A) =
       x.left.ofConv (MonoidAlgebra.single (ofAdd (v default)) 1) := by
   rw [signMulEquiv, MulEquiv.trans_apply, SemidirectProduct.congr_apply_left,
-    diagonalizableMulEquiv_left, MulEquiv.trans_apply, MulEquiv.funUnique_apply,
-    Module.Basis.charEquiv_apply, pointsMulEquiv_apply, charOfPoint_apply_coe]
+    MulEquiv.funUnique_apply, coe_basisMulEquiv_left]
 
 @[simp]
 theorem signMulEquiv_right (x : LGroup (β.diagonalizableAction R) A) :
@@ -206,31 +256,25 @@ theorem signMulEquiv_symm_left_single (x : Aˣ ⋊[(zpowMulAut Aˣ).comp ε] Γ)
 theorem signMulEquiv_symm_right (x : Aˣ ⋊[(zpowMulAut Aˣ).comp ε] Γ) :
     ((signMulEquiv (R := R) v A ε hβ).symm x).right = x.right := (rfl)
 
-section Topology
-
 variable [TopologicalSpace Γ] [TopologicalSpace A]
 
 /-- The isomorphism `signMulEquiv` is continuous. -/
 @[fun_prop]
 theorem continuous_signMulEquiv : Continuous (signMulEquiv (R := R) v A ε hβ) := by
-  refine SemidirectProduct.continuous_iff.2 ⟨?_, ?_⟩
-  · exact ((continuous_pointsMulEquiv_apply (R := R) (A := A) (ofAdd (v default))).comp
-      continuous_left).congr fun x ↦ Units.ext (by simp)
-  · simpa only [signMulEquiv_right] using continuous_right
+  rw [signMulEquiv, MulEquiv.coe_trans]
+  refine .comp (SemidirectProduct.continuous_iff.2 ⟨?_, ?_⟩) (continuous_basisMulEquiv ..)
+  · simpa [Function.comp_def] using (continuous_apply default).comp continuous_left
+  · simpa using continuous_right
 
 /-- The inverse of the isomorphism `signMulEquiv` is continuous if `A` is a topological
 semiring. -/
 @[fun_prop]
 theorem continuous_signMulEquiv_symm [IsTopologicalSemiring A] :
     Continuous (signMulEquiv (R := R) v A ε hβ).symm := by
-  have hv := SplitTorus.isHomeomorph_pointsMulEquiv_trans_charEquiv (R := R) (A := A) v
-  refine SemidirectProduct.continuous_iff.2 ⟨?_, ?_⟩
-  · refine hv.isInducing.continuous_iff.2 (continuous_pi fun s ↦ continuous_left.congr fun x ↦ ?_)
-    ext
-    simp [Unique.eq_default s]
-  · simpa only [signMulEquiv_symm_right] using continuous_right
-
-end Topology
+  rw [signMulEquiv, MulEquiv.symm_trans, MulEquiv.coe_trans]
+  refine (continuous_basisMulEquiv_symm ..).comp (SemidirectProduct.continuous_iff.2 ⟨?_, ?_⟩)
+  · exact continuous_pi fun _ ↦ by simpa using continuous_left
+  · simpa using continuous_right
 
 end Sign
 

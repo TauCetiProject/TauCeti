@@ -19,8 +19,8 @@ import TauCeti.RepresentationTheory.GaloisLattice.FiniteQuotient
 Let `T` be a torus over a field `k`, not necessarily split. Its dual group over a commutative ring
 `R` is the split torus `D(X_*(T))` with character group the cocharacter lattice of `T`, that is with
 coordinate ring `R[X_*(T)]`. The absolute Galois group of `k` acts on it through its action on
-`X_*(T)`. This file defines this action. Over a nontrivial ring `R` it is trivial exactly when `T` is
-split.
+`X_*(T)`. This file defines this action. Over a nontrivial ring `R` it is trivial exactly when `T`
+is split.
 
 ## Main definitions
 
