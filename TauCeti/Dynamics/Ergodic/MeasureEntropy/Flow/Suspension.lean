@@ -104,7 +104,7 @@ private theorem IsVisit.lt_iff_lt (h : IsSuspensionRoof T r) {x : X} {s : ℝ} {
 /-- The visits along the flow. -/
 private theorem toProd_proj_of_isVisit {x : X} {s : ℝ} {m k : ℕ} (hv : IsVisit T r x s m k) :
     (proj h (x, s + k)).toProd = (T^[m] x, s + k - birkhoffSum T r m x) :=
-  toProd_proj_eq_of_natCast hv.nonneg hv.lt_roof
+  toProd_proj_eq_of_nonneg_of_lt hv.nonneg hv.lt_roof
 
 /-- The points of the suspension space at height less than `1`. -/
 private def lowSection (h : IsSuspensionRoof T r) : Set (SuspensionSpace h) :=

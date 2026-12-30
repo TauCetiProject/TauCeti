@@ -45,8 +45,8 @@ that is positive only almost everywhere, one restricts first to an invariant con
 
 * `TauCeti.isSuspensionRoof_of_le`: a measurable roof bounded below by a positive constant
   satisfies the hypotheses at every point.
-* `TauCeti.SuspensionSpace.toProd_proj_eq_of_natCast`: if `(T^m x, s - S_m r x)` is under the roof
-  for a natural number `m`, it is the projection of `(x, s)`.
+* `TauCeti.SuspensionSpace.toProd_proj_eq_of_nonneg_of_lt`: if `(T^m x, s - S_m r x)` is under
+  the roof for a natural number `m`, it is the projection of `(x, s)`.
 * `TauCeti.SuspensionSpace.exists_toProd_proj_eq`: for `s ≥ 0` the projection of `(x, s)` is
   `(T^m x, s - S_m r x)` for a natural number `m`, and this point is under the roof.
 * `TauCeti.SuspensionSpace.instMeasurableVAdd₂`: the flow is jointly measurable.
@@ -247,8 +247,8 @@ theorem proj_eq_mk {x : X} {s : ℝ} {n : ℤ}
 
 /-- If the point `(T^m x, s - S_m r x)` is under the roof for a natural number `m`, it is the
 projection of `(x, s)`. -/
-theorem toProd_proj_eq_of_natCast {x : X} {s : ℝ} {m : ℕ} (h₀ : 0 ≤ s - birkhoffSum T r m x)
-    (h₁ : s - birkhoffSum T r m x < r (T^[m] x)) :
+theorem toProd_proj_eq_of_nonneg_of_lt {x : X} {s : ℝ} {m : ℕ}
+    (h₀ : 0 ≤ s - birkhoffSum T r m x) (h₁ : s - birkhoffSum T r m x < r (T^[m] x)) :
     (proj h (x, s)).toProd = (T^[m] x, s - birkhoffSum T r m x) := by
   rw [proj_eq_mk (n := m) (by
     rw [birkhoffSumInt_natCast_apply, T.toEquiv_zpow_natCast_apply]
@@ -258,7 +258,7 @@ theorem toProd_proj_eq_of_natCast {x : X} {s : ℝ} {m : ℕ} (h₀ : 0 ≤ s - 
 variable (h) in
 /-- The projection of a point `(x, s)` with `s ≥ 0` is `(T^m x, s - S_m r x)` for some natural
 number `m`, and this point is under the roof. Conversely, a natural number `m` with these bounds
-gives the projection, by `TauCeti.SuspensionSpace.toProd_proj_eq_of_natCast`. -/
+gives the projection, by `TauCeti.SuspensionSpace.toProd_proj_eq_of_nonneg_of_lt`. -/
 theorem exists_toProd_proj_eq (x : X) {s : ℝ} (hs : 0 ≤ s) :
     ∃ m : ℕ, (proj h (x, s)).toProd = (T^[m] x, s - birkhoffSum T r m x) ∧
       0 ≤ s - birkhoffSum T r m x ∧ s - birkhoffSum T r m x < r (T^[m] x) := by
