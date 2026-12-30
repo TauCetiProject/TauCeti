@@ -73,4 +73,29 @@ theorem deRhamLieDeriv_mvPolynomialFormBasis [LinearOrder σ] {w : σ → ℕ}
     smul_assoc]
   module
 
+/-- Every iterate of the Lie derivative along `E` with `E (X j) = c j • X j` multiplies a product
+of coordinate differentials `dX_{j₁} ∧ ⋯ ∧ dX_{jₖ}` by `(c j₁ + ⋯ + c jₖ) ^ n`. -/
+theorem iterate_deRhamLieDeriv_prod_ι_D_X (hE : ∀ j, E (X j) = c j • X j) (l : List σ) (n : ℕ) :
+    (E.deRhamLieDeriv E.D_apply_algebraMap_eq_zero)^[n]
+        ((l.map fun j ↦ ExteriorAlgebra.ι _ (D R (MvPolynomial σ R) (X j))).prod) =
+      (l.map c).sum ^ n •
+        (l.map fun j ↦ ExteriorAlgebra.ι _ (D R (MvPolynomial σ R) (X j))).prod := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', ih, LinearMap.map_smul, deRhamLieDeriv_prod_ι_D_X hE,
+      smul_smul, pow_succ]
+
+/-- Every iterate of the Lie derivative along `E` with `E (X j) = w j • X j` multiplies each
+monomial basis form `mvPolynomialFormBasis R σ x` by `(weight w x.1 + ∑ j ∈ x.2, w j) ^ n`. -/
+theorem iterate_deRhamLieDeriv_mvPolynomialFormBasis [LinearOrder σ] {w : σ → ℕ}
+    (hE : ∀ j, E (X j) = w j • X j) (x : (σ →₀ ℕ) × Finset σ) (n : ℕ) :
+    (E.deRhamLieDeriv E.D_apply_algebraMap_eq_zero)^[n] (mvPolynomialFormBasis R σ x) =
+      (Finsupp.weight w x.1 + ∑ j ∈ x.2, w j) ^ n • mvPolynomialFormBasis R σ x := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', ih, map_nsmul, deRhamLieDeriv_mvPolynomialFormBasis hE,
+      ← mul_nsmul, pow_succ']
+
 end TauCeti.KaehlerDeRham
