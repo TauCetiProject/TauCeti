@@ -143,14 +143,19 @@ theorem tangentScalarExtensionEquiv_tmul_rootSpaceEquiv {B : Type*} [CommRing B]
     Derivation.tangentScalarExtensionEquiv (b ⊗ₜ[R]
         (D.rootSpaceEquiv i c : Module.Dual R (Bialgebra.CotangentSpace R H))) =
       (c • b) • derivationComp (B := B) (D.rootHom i).hom (gaTangentLinearEquiv.symm 1) := by
-  have h : (D.rootSpaceEquiv i 1 : Module.Dual R (Bialgebra.CotangentSpace R H)) =
-      Derivation.cotangentLinearEquiv.symm
+  -- The vector `c X_i` is `c` times the image of the unit tangent vector over `R`.
+  have h : (D.rootSpaceEquiv i c : Module.Dual R (Bialgebra.CotangentSpace R H)) =
+      c • Derivation.cotangentLinearEquiv.symm
         (derivationComp (D.rootHom i).hom (gaTangentLinearEquiv.symm 1)) := by
-    rw [LinearEquiv.eq_symm_apply, coe_rootSpaceEquiv_apply_eq_dualCotangentMap,
-      Derivation.cotangentLinearEquiv_dualCotangentMap, LinearEquiv.apply_symm_apply]
-  rw [← mul_one c, ← smul_eq_mul, map_smul, Submodule.coe_smul, h, ← TensorProduct.smul_tmul,
-    tangentScalarExtensionEquiv_tmul_derivationComp, derivationComp_eq_smul,
-    LinearEquiv.apply_symm_apply, smul_eq_mul, mul_one]
+    have hc : Derivation.cotangentLinearEquiv
+        (D.rootSpaceEquiv i c : Module.Dual R (Bialgebra.CotangentSpace R H)) =
+          derivationComp (D.rootHom i).hom (gaTangentLinearEquiv.symm c) := by
+      rw [coe_rootSpaceEquiv_apply_eq_dualCotangentMap,
+        Derivation.cotangentLinearEquiv_dualCotangentMap, LinearEquiv.apply_symm_apply]
+    rw [(LinearEquiv.eq_symm_apply _).mpr hc, derivationComp_eq_smul,
+      LinearEquiv.apply_symm_apply, map_smul]
+  rw [h, ← TensorProduct.smul_tmul, tangentScalarExtensionEquiv_tmul_derivationComp,
+    derivationComp_eq_smul, LinearEquiv.apply_symm_apply]
 
 include D in
 /-- **Every nontrivial weight of `T` on `Lie G` is a root**, if `T` has a system of root groups. -/

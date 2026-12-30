@@ -142,9 +142,9 @@ theorem differential_rootSpaceEquiv (c : R) :
     Comodule.differential (Derivation.cotangentLinearEquiv
         (D.rootSpaceEquiv i c : Module.Dual R (Bialgebra.CotangentSpace R H))) =
       c • dividedPower V (D.rootHom i).hom.toCoalgHom 1 := by
-  rw [coe_rootSpaceEquiv_apply_eq_dualCotangentMap,
-    Derivation.cotangentLinearEquiv_dualCotangentMap, LinearEquiv.apply_symm_apply,
-    dividedPower_one_eq_differential, ← map_smul, ← map_smul, ← map_smul, smul_eq_mul, mul_one]
+  rw [← Derivation.tangentScalarExtensionEquiv_one_tmul_self,
+    D.tangentScalarExtensionEquiv_tmul_rootSpaceEquiv, dividedPower_one_eq_differential]
+  simp
 
 include D in
 /-- **No nonzero element of the root space kills the bottom of a short root string.** Let the base

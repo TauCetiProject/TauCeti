@@ -276,16 +276,17 @@ theorem mul_loopPoint_apply_matrixCoefficient_of_mem_weightSpace {x : X} {v : V}
     (g * loopPoint R (π.cocharacter ψ)).ofConv (matrixCoefficient φ v) =
       HahnSeries.single (DiagonalizableGroup.pairing x ψ) 1 * g.ofConv (matrixCoefficient φ v) := by
   -- The loop `t^ψ` multiplies `v` by `t^⟨x, ψ⟩`.
-  have hψ := DiagonalizableGroup.endOfPoint_tmul_of_mem_weightSpace V π
-    (loopPoint R ((BialgHom.id k (MonoidAlgebra k X)).cocharacter ψ)).ofConv 1 hv
-  rw [DiagonalizableGroup.loopPoint_apply_single, one_mul] at hψ
+  have hψ : endOfPoint V (loopPoint R (π.cocharacter ψ)).ofConv (1 ⊗ₜ[k] v) =
+      HahnSeries.single (DiagonalizableGroup.pairing x ψ) 1 ⊗ₜ[k] v := by
+    rw [← BialgHom.mapDomain_loopPoint_cocharacter_id, BialgHom.mapDomain_apply, ofConv_toConv]
+    simpa [DiagonalizableGroup.loopPoint_apply_single] using
+      DiagonalizableGroup.endOfPoint_tmul_of_mem_weightSpace V π
+        (loopPoint R ((BialgHom.id k (MonoidAlgebra k X)).cocharacter ψ)).ofConv 1 hv
+  -- Compare the evaluations of `φ` at `(g t^ψ) v = g (t^ψ v)`.
   have h := baseChangeEvaluation_endOfPoint_tmul (g * loopPoint R (π.cocharacter ψ)).ofConv
     (1 : R⸨X⸩) 1 φ v
-  rw [mul_one, one_mul] at h
-  rw [← h, endOfPoint_convMul, LinearMap.comp_apply, ← BialgHom.mapDomain_loopPoint_cocharacter_id,
-    BialgHom.mapDomain_apply, ofConv_toConv]
-  refine (congrArg _ (congrArg _ hψ)).trans ?_
-  rw [baseChangeEvaluation_endOfPoint_tmul, one_mul]
+  rw [endOfPoint_convMul, LinearMap.comp_apply, hψ, baseChangeEvaluation_endOfPoint_tmul] at h
+  simpa using h.symm
 
 /-- The value of the loop `t^ψ` at a matrix coefficient of a vector `v` of weight `x` is
 `φ(v) t^⟨x, ψ⟩`. -/
