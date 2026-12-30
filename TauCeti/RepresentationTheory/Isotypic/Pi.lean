@@ -24,6 +24,9 @@ finite.
 
 * `Representation.apply_mem_isotypicComponent_comp_mulSingle_of_mem`: the isotypic components of
   the restriction to a factor are stable under the product.
+* `Representation.IsIrreducible.isotypicComponent_comp_mulSingle_eq_top`: if a representation of a
+  factor maps nontrivially to the restriction of an irreducible representation, then the
+  restriction is isotypic of that type.
 * `Representation.IsIrreducible.exists_isotypicComponent_comp_mulSingle_eq_top`: the restriction of
   an irreducible representation to a factor is isotypic, if some nonzero vector is finite under that
   factor.
@@ -68,6 +71,20 @@ section Field
 
 variable [Field k] [AddCommGroup V] [Module k V] {τ : Representation k (∀ i, G i) V}
 
+/-- If a representation `σ` of one factor has a nonzero map to the restriction of an irreducible
+representation of a product of monoids, then this restriction is its own `σ`-isotypic component. -/
+theorem IsIrreducible.isotypicComponent_comp_mulSingle_eq_top (hτ : τ.IsIrreducible) {j : ι}
+    {W : Type*} [AddCommGroup W] [Module k W] {σ : Representation k (G j) W}
+    {f : IntertwiningMap σ (τ.comp (MonoidHom.mulSingle G j))} (hf : f ≠ 0) :
+    isotypicComponent (τ.comp (MonoidHom.mulSingle G j)) σ = ⊤ := by
+  let S : Subrepresentation τ :=
+    ⟨_, fun g _ hv ↦ apply_mem_isotypicComponent_comp_mulSingle_of_mem (σ := σ) g hv⟩
+  have hS : S = ⊤ := (hτ.eq_bot_or_eq_top S).resolve_left fun h ↦ hf <| by
+    ext w
+    have hw : f w ∈ S.toSubmodule := apply_mem_isotypicComponent f w
+    simpa [h] using hw
+  simpa [S] using congrArg Subrepresentation.toSubmodule hS
+
 /-- The restriction of an irreducible representation of a product of monoids to one factor is
 isotypic, if some nonzero vector is finite under that factor. -/
 theorem IsIrreducible.exists_isotypicComponent_comp_mulSingle_eq_top (hτ : τ.IsIrreducible) {j : ι}
@@ -77,12 +94,8 @@ theorem IsIrreducible.exists_isotypicComponent_comp_mulSingle_eq_top (hτ : τ.I
   obtain ⟨U, -, hU⟩ := exists_isIrreducible_subrepresentation_of_isGFinite hv hv0
   have := hU.nontrivial
   obtain ⟨u, hu⟩ := exists_ne (0 : U.toSubmodule)
-  let S : Subrepresentation τ := ⟨_, fun g _ hv ↦
-    apply_mem_isotypicComponent_comp_mulSingle_of_mem (σ := U.toRepresentation) g hv⟩
-  have hS : S = ⊤ := (hτ.eq_bot_or_eq_top S).resolve_left fun h ↦ hu <| by
-    have huS : (u : V) ∈ S.toSubmodule := by simpa [S] using apply_mem_isotypicComponent U.subtype u
-    simpa [h] using huS
-  exact ⟨U, hU, by simpa [S] using congrArg Subrepresentation.toSubmodule hS⟩
+  exact ⟨U, hU, hτ.isotypicComponent_comp_mulSingle_eq_top (f := U.subtype) fun h ↦ hu <|
+    U.subtype_injective (by simp [h])⟩
 
 /-- **Restriction to a factor preserves semisimplicity** of a representation of a product of monoids
 which is locally finite under that factor. -/

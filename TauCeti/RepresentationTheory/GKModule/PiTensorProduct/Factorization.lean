@@ -333,11 +333,11 @@ private theorem coe_tensorHomOfVector (u : V) :
 
 end FactorSubmodule
 
-/-- **Flath's theorem at the infinite places.** Let `p` identify the pair `(L, K)` with a finite
-product of pairs `(𝔤 i, G i)`, and let `M` be an irreducible admissible `(L, K)`-module over an
-algebraically closed field on which `K` acts semisimply. Then `M` is the tensor product of
-irreducible admissible `(𝔤 i, G i)`-modules, which can be chosen as submodules of the restrictions
-of `M` to the factors. -/
+/-- **Flath's theorem at the infinite places: existence of the factorization.** Let `p` identify the
+pair `(L, K)` with a finite product of pairs `(𝔤 i, G i)`, and let `M` be an irreducible admissible
+`(L, K)`-module over an algebraically closed field on which `K` acts semisimply. Then `M` is the
+tensor product of irreducible admissible `(𝔤 i, G i)`-modules, which can be chosen as submodules of
+the restrictions of `M` to the factors. -/
 theorem exists_tensor_hom_bijective [IsAlgClosed k] {M : GKModule Ad V} (hM : M.IsIrreducible)
     (hadm : M.ρ.HasFiniteMultiplicities) [M.ρ.IsSemisimpleRepresentation] :
     letI (i : ι) := p.factorLieRingModule hl V i
