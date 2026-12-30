@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Galois.Infinite
 public import Mathlib.RepresentationTheory.Irreducible
+import TauCeti.FieldTheory.Galois.FiniteLevel
 import TauCeti.FieldTheory.Galois.OpenSubgroup
 import TauCeti.RepresentationTheory.Induction.Restriction
 import TauCeti.RepresentationTheory.Irreducible.Separation
@@ -39,14 +40,17 @@ nontrivially on some Galois subextension of `E` whose group admits a faithful ir
 representation over `k`. It suffices that the order of the Galois group of `E` is nonzero
 in `k`. -/
 theorem exists_le_faithful_isIrreducible_of_notMem_fixingSubgroup
-    (E : IntermediateField F Ω) [FiniteDimensional F E] [IsGalois F E]
+    (E : IntermediateField F Ω) [IsGalois F E]
     (k : Type*) [Field k] [NeZero (Nat.card Gal(E/F) : k)]
     {σ : Gal(Ω/F)} (hσ : σ ∉ E.fixingSubgroup) :
     ∃ K : IntermediateField F Ω, K ≤ E ∧ FiniteDimensional F K ∧ IsGalois F K ∧
       σ ∉ K.fixingSubgroup ∧ ∃ (n : ℕ) (ρ : Representation k Gal(K/F) (Fin n → k)),
         Function.Injective ρ ∧ ρ.IsIrreducible := by
+  have : Finite Gal(E/F) := Nat.finite_of_card_ne_zero fun h ↦
+    NeZero.ne (Nat.card Gal(E/F) : k) (by simp [h])
+  have : FiniteDimensional F E := IsGalois.finiteDimensional_of_finite F E
   rw [← E.restrictNormalHom_ker, MonoidHom.mem_ker] at hσ
-  obtain ⟨n, π, hπ, hne⟩ := exists_isIrreducible_apply_ne_one k hσ
+  obtain ⟨n, π, hπ, hne⟩ := TauCeti.exists_isIrreducible_apply_ne_one k hσ
   let ρ : Representation k Gal(Ω/F) (Fin n → k) := π.comp (restrictNormalHom E)
   have hρ : IsIrreducible ρ :=
     ((restrictNormalHom E).isIrreducible_comp_surjective_iff
@@ -55,12 +59,13 @@ theorem exists_le_faithful_isIrreducible_of_notMem_fixingSubgroup
     rw [← E.restrictNormalHom_ker, ← MonoidHom.comap_ker]
     exact MonoidHom.ker_le_comap _ _
   have ho := Subgroup.isOpen_mono hle (fixingSubgroup_isOpen E)
-  obtain ⟨hGal, hfin, hker⟩ := exists_isGalois_fixedField_of_isOpen (MonoidHom.normal_ker ρ) ho
+  obtain ⟨hGal, hfin, -⟩ := exists_isGalois_fixedField_of_isOpen (MonoidHom.normal_ker ρ) ho
   refine ⟨fixedField ρ.ker, (fixedField_le_iff_fixingSubgroup_le_of_isOpen ho).mpr hle,
     hfin, hGal, ?_, ?_⟩
   · rw [fixingSubgroup_fixedField_of_isOpen ho, MonoidHom.mem_ker]
     simpa only [ρ, MonoidHom.comp_apply] using hne
-  · let e := QuotientGroup.liftEquiv ρ.ker (restrictNormalHom_surjective Ω) hker.symm
+  · let e := InfiniteGalois.quotientOpenNormalSubgroupEquiv
+      ⟨⟨ρ.ker, ho⟩, MonoidHom.normal_ker ρ⟩
     refine ⟨n, (ρ.ofQuotient ρ.ker).comp e.symm.toMonoidHom,
       ((ρ.injective_ofQuotient_iff _).mpr rfl).comp e.symm.injective, ?_⟩
     exact (e.symm.isIrreducible_comp_equiv_iff _).mpr
@@ -77,11 +82,8 @@ theorem eq_top_of_forall_faithful_isIrreducible (L : IntermediateField F Ω)
     L = ⊤ := by
   apply fixingSubgroup_eq_bot_iff.mp
   refine eq_bot_iff.mpr fun σ hσ ↦ Subgroup.mem_bot.mpr ?_
-  ext x
-  let E := FiniteGaloisIntermediateField.adjoin F ({x} : Set Ω)
-  have hx : x ∈ E.toIntermediateField := FiniteGaloisIntermediateField.subset_adjoin _ _ rfl
-  suffices σ ∈ E.toIntermediateField.fixingSubgroup from
-    (mem_fixingSubgroup_iff E.toIntermediateField σ).mp this x hx
+  refine TauCeti.eq_one_of_forall_restrictNormalHom_eq_one fun E ↦ ?_
+  rw [← MonoidHom.mem_ker, E.toIntermediateField.restrictNormalHom_ker]
   by_contra hmove
   obtain ⟨K, -, hfin, hGal, hne, n, ρ, hinj, hirr⟩ :=
     E.toIntermediateField.exists_le_faithful_isIrreducible_of_notMem_fixingSubgroup k hmove
