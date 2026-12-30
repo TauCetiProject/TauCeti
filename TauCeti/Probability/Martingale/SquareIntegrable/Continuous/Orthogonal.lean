@@ -11,7 +11,6 @@ import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.DoobMeyer.Uniqueness
-import TauCeti.Probability.Martingale.SecondMoment
 import TauCeti.Probability.Process.Predictable.Basic
 
 /-!
