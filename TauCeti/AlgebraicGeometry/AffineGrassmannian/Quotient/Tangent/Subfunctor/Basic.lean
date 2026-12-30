@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.PowerSeries.Jet.Basic
 import TauCeti.RingTheory.LaurentSeries.Basic
 
 /-!
-# Tangent spaces and curve spans of subfunctors of the loop Grassmannian
+# Tangent vectors and formal curves of subfunctors of the loop Grassmannian
 
 Let `G` be the affine group over a commutative ring `k` with coordinate Hopf algebra `H`, let `Z` be
 a subfunctor of its loop Grassmannian `Gr_G`, and let `z` be a point of `Z` over `k`. A tangent
@@ -21,7 +21,7 @@ for which the deformation lies in `Z`, and those which are derivatives of formal
 points of `Z` over `k⟦X⟧`.
 
 If `Z` is closed, then the vectors `x` with `(1 + ε x) z ∈ Z` form a `k`-submodule of
-`Lie(G)(k⸨t⸩)`, the tangent space of `Z` at `z`. The motivating examples are closures of orbits of
+`Lie(G)(k⸨t⸩)`, the vectors tangent to `Z` at `z`. The motivating examples are closures of orbits of
 the positive loop group. No scheme or ind-scheme structure on `Z` is used. For the sum of `x` and
 `y`, consider the point `(1 + ε₁ x + ε₂ y) z` over `k ⊕ k²`, the algebra `k[ε₁, ε₂] / (ε₁, ε₂)²`. It
 lies in `Z` along `ε₂ ↦ 0` and along `ε₁ ↦ 0`, and no nonzero element of the algebra goes to zero
@@ -29,31 +29,33 @@ along both maps. Since `Z` is closed the point lies in `Z`, so it does along `ε
 argument for a square-zero extension `k ⊕ N` is
 `TauCeti.HopfAlgebra.loopGrassmannianDeformation_sum_smul_mem`.
 
-The derivatives of formal curves need not form a submodule. Their span, the curve span of `Z` at
-`z`, lies in the tangent space. Both contain the vectors `x` that do not move `z`, which are
-`Ad(g) Lie(G)(k⟦t⟧)` if `z` is the class of a loop `g`. So both are determined by their
-intersections with `Ad(g) Lie(G)(t⁻¹k[t⁻¹])`, the tangent space of `Gr_G` at `z`.
+The derivatives of formal curves need not form a submodule. Their span consists of vectors tangent
+to `Z`. Both submodules contain the vectors `x` that do not move `z`, which are `Ad(g) Lie(G)(k⟦t⟧)`
+if `z` is the class of a loop `g`. So both are determined by their intersections with
+`Ad(g) Lie(G)(t⁻¹k[t⁻¹])`, the tangent space of `Gr_G` at `z`. These intersections are the tangent
+space and the curve span of `Z` at `z`, and the two submodules are their preimages in
+`Lie(G)(k⸨t⸩)`.
 
 ## Main definitions
 
-* `TauCeti.HopfAlgebra.loopGrassmannianTangentSpace hZ hz`: the tangent space at `z` of a closed
-  subfunctor `Z`.
-* `TauCeti.HopfAlgebra.loopGrassmannianTangentSpaceEquiv hZ hg`: at the class of a loop `g`, the
-  points of `Z` over `k[ε]` that reduce to this class are the elements of the tangent space in
+* `TauCeti.HopfAlgebra.loopGrassmannianTangentVectors hZ hz`: the submodule of `Lie(G)(k⸨t⸩)` of the
+  vectors tangent at `z` to a closed subfunctor `Z`.
+* `TauCeti.HopfAlgebra.loopGrassmannianSubfunctorTangentEquiv hZ hg`: at the class of a loop `g`,
+  the points of `Z` over `k[ε]` that reduce to this class are the vectors tangent to `Z` in
   `Ad(g) Lie(G)(t⁻¹k[t⁻¹])`.
 * `TauCeti.HopfAlgebra.loopGrassmannianCurveTangents Z z`: the derivatives of the formal curves in
   `Z` through `z`.
-* `TauCeti.HopfAlgebra.loopGrassmannianCurveSpan Z z`: their span.
+* `TauCeti.HopfAlgebra.loopGrassmannianCurveTangentSpan Z z`: their span.
 
 ## Main results
 
 * `TauCeti.HopfAlgebra.loopGrassmannianDeformation_sum_smul_mem`: linear forms may be applied to the
   parameters of a deformation inside a closed subfunctor.
-* `TauCeti.HopfAlgebra.loopGrassmannianCurveSpan_le_loopGrassmannianTangentSpace`: the curve span
-  lies in the tangent space.
-* `TauCeti.HopfAlgebra.adDerivation_mem_loopGrassmannianTangentSpace`,
-  `TauCeti.HopfAlgebra.adDerivation_mem_loopGrassmannianCurveSpan`: translation by a loop that
-  preserves `Z` acts by the adjoint action.
+* `TauCeti.HopfAlgebra.loopGrassmannianCurveTangentSpan_le_loopGrassmannianTangentVectors`: the
+  derivatives of formal curves in a closed subfunctor are tangent to it.
+* `TauCeti.HopfAlgebra.adDerivation_mem_loopGrassmannianTangentVectors`,
+  `TauCeti.HopfAlgebra.adDerivation_mem_loopGrassmannianCurveTangentSpan`: translation by a loop
+  that preserves `Z` acts by the adjoint action.
 
 ## References
 
@@ -79,7 +81,7 @@ noncomputable section
 variable {k : Type u} [CommRing k] {H : Type v} [CommRing H] [_root_.HopfAlgebra k H]
   {Z Z' : Subfunctor (loopGrassmannian k H).obj}
 
-/-! ### The tangent space of a closed subfunctor -/
+/-! ### The vectors tangent to a closed subfunctor -/
 
 section Tangent
 
@@ -165,12 +167,13 @@ private theorem loopGrassmannianDeformation_smul_add_smul_mem (hZ : IsClosedSubf
       fin_cases j <;> simpa) (a • LinearMap.proj 0 + b • LinearMap.proj 1)
   simpa using h
 
-/-- **The tangent space of a closed subfunctor `Z` of `Gr_G`** at a point `z` over `k`: the tangent
-vectors `x` of `G` with values in `k⸨t⸩` for which the deformation `(1 + ε x) z` lies in `Z`. It is
-a submodule since `Z` is closed. It contains the vectors `x` that do not move `z`, so different
-elements may give the same point of `Z` over `k[ε]`. At the class of a loop these points correspond
-to a complement of those vectors, see `TauCeti.HopfAlgebra.loopGrassmannianTangentSpaceEquiv`. -/
-def loopGrassmannianTangentSpace (hZ : IsClosedSubfunctor Z)
+/-- **The vectors tangent to a closed subfunctor `Z` of `Gr_G`** at a point `z` over `k`: the
+tangent vectors `x` of `G` with values in `k⸨t⸩` for which the deformation `(1 + ε x) z` lies in
+`Z`. They form a submodule since `Z` is closed. It contains the vectors `x` that do not move `z`, so
+it is the preimage in `Lie(G)(k⸨t⸩)` of the tangent space of `Z` at `z` and not the tangent space
+itself. At the class of a loop, `TauCeti.HopfAlgebra.loopGrassmannianSubfunctorTangentEquiv`
+describes the latter. -/
+def loopGrassmannianTangentVectors (hZ : IsClosedSubfunctor Z)
     (hz : z ∈ Z.obj (op (op (.of k k)))) :
     Submodule k (Derivation k H (Bialgebra.CounitAlgebra k H k⸨X⸩)) where
   carrier := {x | loopGrassmannianDeformation z x ∈ Z.obj (op (op (.of k k[ε])))}
@@ -187,44 +190,44 @@ variable {hZ : IsClosedSubfunctor Z} {hz : z ∈ Z.obj (op (op (.of k k)))}
 
 /-- A tangent vector `x` is tangent to `Z` at `z` exactly when `(1 + ε x) z` is a point of `Z`. -/
 @[simp]
-theorem mem_loopGrassmannianTangentSpace_iff :
-    x ∈ loopGrassmannianTangentSpace hZ hz ↔
+theorem mem_loopGrassmannianTangentVectors_iff :
+    x ∈ loopGrassmannianTangentVectors hZ hz ↔
       loopGrassmannianDeformation z x ∈ Z.obj (op (op (.of k k[ε]))) :=
   Iff.rfl
 
-/-- The tangent space increases with the subfunctor. -/
-theorem loopGrassmannianTangentSpace_mono (hZ' : IsClosedSubfunctor Z') (h : Z ≤ Z') :
-    loopGrassmannianTangentSpace hZ hz ≤ loopGrassmannianTangentSpace hZ' (h _ hz) :=
+/-- The submodule of tangent vectors increases with the subfunctor. -/
+theorem loopGrassmannianTangentVectors_mono (hZ' : IsClosedSubfunctor Z') (h : Z ≤ Z') :
+    loopGrassmannianTangentVectors hZ hz ≤ loopGrassmannianTangentVectors hZ' (h _ hz) :=
   fun _ hx ↦ h _ hx
 
 /-- Every tangent vector is tangent to `Gr_G` itself. -/
 @[simp]
-theorem loopGrassmannianTangentSpace_top (z : LoopGrassmannianPoints k H k) :
-    loopGrassmannianTangentSpace (isClosedSubfunctor_top (F := (loopGrassmannian k H).obj))
+theorem loopGrassmannianTangentVectors_top (z : LoopGrassmannianPoints k H k) :
+    loopGrassmannianTangentVectors (isClosedSubfunctor_top (F := (loopGrassmannian k H).obj))
       (z := z) trivial = ⊤ :=
   eq_top_iff.2 fun _ _ ↦ trivial
 
-/-- The tangent space of an intersection is the intersection of the tangent spaces. -/
-theorem loopGrassmannianTangentSpace_inf (hZ' : IsClosedSubfunctor Z')
+/-- The vectors tangent to an intersection are those tangent to both subfunctors. -/
+theorem loopGrassmannianTangentVectors_inf (hZ' : IsClosedSubfunctor Z')
     (hz' : z ∈ Z'.obj (op (op (.of k k)))) :
-    loopGrassmannianTangentSpace (hZ.inf hZ') ⟨hz, hz'⟩ =
-      loopGrassmannianTangentSpace hZ hz ⊓ loopGrassmannianTangentSpace hZ' hz' := by
+    loopGrassmannianTangentVectors (hZ.inf hZ') ⟨hz, hz'⟩ =
+      loopGrassmannianTangentVectors hZ hz ⊓ loopGrassmannianTangentVectors hZ' hz' := by
   ext x
-  simp only [Submodule.mem_inf, mem_loopGrassmannianTangentSpace_iff]
+  simp only [Submodule.mem_inf, mem_loopGrassmannianTangentVectors_iff]
   -- What is left is membership in the values of `Z ⊓ Z'`, which are intersections of sets.
   exact Iff.rfl
 
-/-- **Translation acts on tangent spaces by the adjoint action.** If translation by the loop `g`
-preserves the points of `Z` over `k[ε]`, then `Ad(g)` carries the tangent space of `Z` at `z` into
-the tangent space at `g z`. -/
-theorem adDerivation_mem_loopGrassmannianTangentSpace {g : WithConv (H →ₐ[k] k⸨X⸩)}
+/-- **Translation acts on tangent vectors by the adjoint action.** If translation by the loop `g`
+preserves the points of `Z` over `k[ε]`, then `Ad(g)` carries the vectors tangent to `Z` at `z` to
+vectors tangent to `Z` at `g z`. -/
+theorem adDerivation_mem_loopGrassmannianTangentVectors {g : WithConv (H →ₐ[k] k⸨X⸩)}
     (hg : ∀ y ∈ Z.obj (op (op (.of k k[ε]))),
       AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ) (inlAlgHom k k k)) g •
         (y : LoopGrassmannianPoints k H k[ε]) ∈ Z.obj (op (op (.of k k[ε]))))
-    (hgz : g • z ∈ Z.obj (op (op (.of k k)))) (hx : x ∈ loopGrassmannianTangentSpace hZ hz) :
+    (hgz : g • z ∈ Z.obj (op (op (.of k k)))) (hx : x ∈ loopGrassmannianTangentVectors hZ hz) :
     Derivation.adDerivation k⸨X⸩ ((Bialgebra.CounitAlgebra.pointsMulEquiv k H k⸨X⸩).symm g) x ∈
-      loopGrassmannianTangentSpace hZ hgz := by
-  rw [mem_loopGrassmannianTangentSpace_iff, ← smul_loopGrassmannianDeformation]
+      loopGrassmannianTangentVectors hZ hgz := by
+  rw [mem_loopGrassmannianTangentVectors_iff, ← smul_loopGrassmannianDeformation]
   exact hg _ hx
 
 section Class
@@ -232,31 +235,32 @@ section Class
 variable {g : WithConv (H →ₐ[k] k⸨X⸩)}
   {hg : loopGrassmannianClass g ∈ Z.obj (op (op (.of k k)))}
 
-/-- The tangent space of `Z` at the class of `g` contains `Ad(g) Lie(G)(k⟦t⟧)`, the tangent vectors
-whose deformations of this class are constant. -/
-theorem adTangentValuedIn_lattice_le_loopGrassmannianTangentSpace :
+/-- The vectors in `Ad(g) Lie(G)(k⟦t⟧)`, whose deformations of the class of `g` are constant, are
+tangent to `Z` at this class. -/
+theorem adTangentValuedIn_lattice_le_loopGrassmannianTangentVectors :
     Bialgebra.adTangentValuedIn g (LaurentSeries.lattice k k 0) ≤
-      loopGrassmannianTangentSpace hZ hg := fun x hx ↦ by
-  rw [mem_loopGrassmannianTangentSpace_iff,
+      loopGrassmannianTangentVectors hZ hg := fun x hx ↦ by
+  rw [mem_loopGrassmannianTangentVectors_iff,
     loopGrassmannianDeformation_loopGrassmannianClass_eq_iff.2 (by rwa [sub_zero])]
-  exact zero_mem (loopGrassmannianTangentSpace hZ hg)
+  exact zero_mem (loopGrassmannianTangentVectors hZ hg)
 
-/-- The tangent space of `Z` at the class of `g` is the sum of `Ad(g) Lie(G)(k⟦t⟧)` and of its
-intersection with the tangent space `Ad(g) Lie(G)(t⁻¹k[t⁻¹])` of `Gr_G`. -/
-theorem adTangentValuedIn_lattice_sup_inf_loopGrassmannianTangentSpace :
+/-- The submodule of the vectors tangent to `Z` at the class of `g` is the sum of
+`Ad(g) Lie(G)(k⟦t⟧)` and of the tangent space of `Z`, its intersection with the tangent space
+`Ad(g) Lie(G)(t⁻¹k[t⁻¹])` of `Gr_G`. -/
+theorem adTangentValuedIn_lattice_sup_inf_loopGrassmannianTangentVectors :
     Bialgebra.adTangentValuedIn g (LaurentSeries.lattice k k 0) ⊔
       Bialgebra.adTangentValuedIn g (LaurentSeries.principalPartSubmodule k k 0) ⊓
-        loopGrassmannianTangentSpace hZ hg = loopGrassmannianTangentSpace hZ hg := by
-  rw [← sup_inf_assoc_of_le _ adTangentValuedIn_lattice_le_loopGrassmannianTangentSpace,
+        loopGrassmannianTangentVectors hZ hg = loopGrassmannianTangentVectors hZ hg := by
+  rw [← sup_inf_assoc_of_le _ adTangentValuedIn_lattice_le_loopGrassmannianTangentVectors,
     (Bialgebra.isCompl_adTangentValuedIn g
       (LaurentSeries.isCompl_lattice_principalPartSubmodule 0)).sup_eq_top, top_inf_eq]
 
 variable (hZ hg) in
-/-- **The points of `Z` over `k[ε]` that reduce to the class of `g`** are the elements of the
-tangent space of `Z` that lie in the tangent space `Ad(g) Lie(G)(t⁻¹k[t⁻¹])` of `Gr_G`, by
-`x ↦ (1 + ε x) g`. -/
-def loopGrassmannianTangentSpaceEquiv :
-    ↥(loopGrassmannianTangentSpace hZ hg ⊓
+/-- **The tangent space of `Z` at the class of `g`**, the set of points of `Z` over `k[ε]` that
+reduce to this class: they are given by the vectors tangent to `Z` that lie in the tangent space
+`Ad(g) Lie(G)(t⁻¹k[t⁻¹])` of `Gr_G`, by `x ↦ (1 + ε x) g`. -/
+def loopGrassmannianSubfunctorTangentEquiv :
+    ↥(loopGrassmannianTangentVectors hZ hg ⊓
       Bialgebra.adTangentValuedIn g (LaurentSeries.principalPartSubmodule k k 0)) ≃
       {y : LoopGrassmannianPoints k H k[ε] // y ∈ Z.obj (op (op (.of k k[ε]))) ∧
         loopGrassmannianMapValue (fstHom k k k) y = loopGrassmannianClass g} :=
@@ -268,15 +272,15 @@ def loopGrassmannianTangentSpaceEquiv :
         exact Subtype.ext (Subtype.mk.inj h)
       · obtain ⟨x, hx⟩ := (loopGrassmannianTangentEquiv g).surjective ⟨y, y.property.2⟩
         have h := (coe_loopGrassmannianTangentEquiv_apply x).symm.trans (congrArg Subtype.val hx)
-        exact ⟨⟨x, mem_loopGrassmannianTangentSpace_iff.2 (h ▸ y.property.1), x.property⟩,
+        exact ⟨⟨x, mem_loopGrassmannianTangentVectors_iff.2 (h ▸ y.property.1), x.property⟩,
           Subtype.ext h⟩
 
 /-- The tangent vector `x` corresponds to the class of `(1 + ε x) g`. -/
 @[simp]
-theorem coe_loopGrassmannianTangentSpaceEquiv_apply
-    (x : ↥(loopGrassmannianTangentSpace hZ hg ⊓
+theorem coe_loopGrassmannianSubfunctorTangentEquiv_apply
+    (x : ↥(loopGrassmannianTangentVectors hZ hg ⊓
       Bialgebra.adTangentValuedIn g (LaurentSeries.principalPartSubmodule k k 0))) :
-    (loopGrassmannianTangentSpaceEquiv hZ hg x : LoopGrassmannianPoints k H k[ε]) =
+    (loopGrassmannianSubfunctorTangentEquiv hZ hg x : LoopGrassmannianPoints k H k[ε]) =
       loopGrassmannianDeformation (loopGrassmannianClass g) x :=
   (rfl)
 
@@ -284,7 +288,7 @@ end Class
 
 end Tangent
 
-/-! ### The curve span -/
+/-! ### Derivatives of formal curves -/
 
 section Curve
 
@@ -328,6 +332,7 @@ theorem mem_of_mem_loopGrassmannianCurveTangents (hx : x ∈ loopGrassmannianCur
   exact loopGrassmannianMapValue_mem _ hγ
 
 /-- The set of derivatives of formal curves increases with the subfunctor. -/
+@[gcongr]
 theorem loopGrassmannianCurveTangents_mono (h : Z ≤ Z') (z : LoopGrassmannianPoints k H k) :
     loopGrassmannianCurveTangents Z z ⊆ loopGrassmannianCurveTangents Z' z :=
   fun _ ⟨γ, hγ, h'⟩ ↦ ⟨γ, h _ hγ, h'⟩
@@ -349,74 +354,80 @@ theorem adDerivation_mem_loopGrassmannianCurveTangents {g : WithConv (H →ₐ[k
     Subsingleton.elim (AlgHom.comp _ (Algebra.ofId k k⟦X⟧)) (inlAlgHom k k k)]
 
 variable (Z z) in
-/-- **The curve span of `Z` at `z`**: the `k`-submodule spanned by the derivatives of the formal
-curves in `Z` through `z`. The derivatives themselves need not form a submodule. -/
-def loopGrassmannianCurveSpan :
+/-- **The span of the derivatives of formal curves in `Z` through `z`**, a `k`-submodule of
+`Lie(G)(k⸨t⸩)`. The derivatives themselves need not form a submodule. If `z` belongs to `Z`, the
+span contains the vectors that do not move `z`, the derivatives of the constant curve. So it is the
+preimage of the curve span of `Z` in the tangent space of `Gr_G` at `z`. -/
+def loopGrassmannianCurveTangentSpan :
     Submodule k (Derivation k H (Bialgebra.CounitAlgebra k H k⸨X⸩)) :=
   Submodule.span k (loopGrassmannianCurveTangents Z z)
 
-/-- The curve span is the span of the derivatives of formal curves. -/
-theorem loopGrassmannianCurveSpan_def : loopGrassmannianCurveSpan Z z =
+/-- Unfolds `TauCeti.HopfAlgebra.loopGrassmannianCurveTangentSpan`. -/
+theorem loopGrassmannianCurveTangentSpan_def : loopGrassmannianCurveTangentSpan Z z =
     Submodule.span k (loopGrassmannianCurveTangents Z z) :=
   (rfl)
 
-/-- The curve span contains the derivatives of formal curves. -/
-theorem subset_loopGrassmannianCurveSpan :
-    loopGrassmannianCurveTangents Z z ⊆ loopGrassmannianCurveSpan Z z :=
+/-- The span contains the derivatives of formal curves. -/
+theorem subset_loopGrassmannianCurveTangentSpan :
+    loopGrassmannianCurveTangents Z z ⊆ loopGrassmannianCurveTangentSpan Z z :=
   Submodule.subset_span
 
-/-- The curve span increases with the subfunctor. -/
-theorem loopGrassmannianCurveSpan_mono (h : Z ≤ Z') (z : LoopGrassmannianPoints k H k) :
-    loopGrassmannianCurveSpan Z z ≤ loopGrassmannianCurveSpan Z' z :=
+/-- The span of the derivatives of formal curves increases with the subfunctor. -/
+@[gcongr]
+theorem loopGrassmannianCurveTangentSpan_mono (h : Z ≤ Z') (z : LoopGrassmannianPoints k H k) :
+    loopGrassmannianCurveTangentSpan Z z ≤ loopGrassmannianCurveTangentSpan Z' z :=
   Submodule.span_mono (loopGrassmannianCurveTangents_mono h z)
 
-/-- **The curve span of a closed subfunctor lies in its tangent space.** -/
-theorem loopGrassmannianCurveSpan_le_loopGrassmannianTangentSpace (hZ : IsClosedSubfunctor Z)
-    (hz : z ∈ Z.obj (op (op (.of k k)))) :
-    loopGrassmannianCurveSpan Z z ≤ loopGrassmannianTangentSpace hZ hz :=
+/-- **The derivatives of formal curves in a closed subfunctor are tangent to it.** -/
+theorem loopGrassmannianCurveTangentSpan_le_loopGrassmannianTangentVectors
+    (hZ : IsClosedSubfunctor Z) (hz : z ∈ Z.obj (op (op (.of k k)))) :
+    loopGrassmannianCurveTangentSpan Z z ≤ loopGrassmannianTangentVectors hZ hz :=
   Submodule.span_le.2 fun _ ⟨_, hγ, h⟩ ↦
-    mem_loopGrassmannianTangentSpace_iff.2 (h ▸ loopGrassmannianMapValue_mem _ hγ)
+    mem_loopGrassmannianTangentVectors_iff.2 (h ▸ loopGrassmannianMapValue_mem _ hγ)
 
-/-- **Translation acts on curve spans by the adjoint action.** If translation by the loop `g`
-preserves the points of `Z` over `k⟦X⟧`, then `Ad(g)` carries the curve span of `Z` at `z` into the
-curve span at `g z`. -/
-theorem adDerivation_mem_loopGrassmannianCurveSpan {g : WithConv (H →ₐ[k] k⸨X⸩)}
+/-- **Translation acts on spans of derivatives by the adjoint action.** If translation by the loop
+`g` preserves the points of `Z` over `k⟦X⟧`, then `Ad(g)` carries the span of the derivatives of
+formal curves in `Z` through `z` into the span for the point `g z`. -/
+theorem adDerivation_mem_loopGrassmannianCurveTangentSpan {g : WithConv (H →ₐ[k] k⸨X⸩)}
     (hg : ∀ y ∈ Z.obj (op (op (.of k k⟦X⟧))),
       AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ) (Algebra.ofId k k⟦X⟧)) g •
         (y : LoopGrassmannianPoints k H k⟦X⟧) ∈ Z.obj (op (op (.of k k⟦X⟧))))
-    (hx : x ∈ loopGrassmannianCurveSpan Z z) :
+    (hx : x ∈ loopGrassmannianCurveTangentSpan Z z) :
     Derivation.adDerivation k⸨X⸩ ((Bialgebra.CounitAlgebra.pointsMulEquiv k H k⸨X⸩).symm g) x ∈
-      loopGrassmannianCurveSpan Z (g • z) := by
-  have h : loopGrassmannianCurveSpan Z z ≤ (loopGrassmannianCurveSpan Z (g • z)).comap
+      loopGrassmannianCurveTangentSpan Z (g • z) := by
+  have h : loopGrassmannianCurveTangentSpan Z z ≤ (loopGrassmannianCurveTangentSpan Z (g • z)).comap
       ((Derivation.adRepresentation k⸨X⸩
         ((Bialgebra.CounitAlgebra.pointsMulEquiv k H k⸨X⸩).symm g)).restrictScalars k) :=
     Submodule.span_le.2 fun y hy ↦ by
       rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.restrictScalars_apply,
         Derivation.adRepresentation_apply]
-      exact subset_loopGrassmannianCurveSpan (adDerivation_mem_loopGrassmannianCurveTangents hg hy)
+      exact subset_loopGrassmannianCurveTangentSpan
+        (adDerivation_mem_loopGrassmannianCurveTangents hg hy)
   simpa using h hx
 
-/-- The curve span of `Z` at the class of `g` contains `Ad(g) Lie(G)(k⟦t⟧)`, the derivatives of the
-constant curve. -/
-theorem adTangentValuedIn_lattice_le_loopGrassmannianCurveSpan {g : WithConv (H →ₐ[k] k⸨X⸩)}
+/-- The span of the derivatives of formal curves in `Z` through the class of `g` contains
+`Ad(g) Lie(G)(k⟦t⟧)`, the derivatives of the constant curve. -/
+theorem adTangentValuedIn_lattice_le_loopGrassmannianCurveTangentSpan {g : WithConv (H →ₐ[k] k⸨X⸩)}
     (hg : loopGrassmannianClass g ∈ Z.obj (op (op (.of k k)))) :
     Bialgebra.adTangentValuedIn g (LaurentSeries.lattice k k 0) ≤
-      loopGrassmannianCurveSpan Z (loopGrassmannianClass g) := fun x hx ↦ by
-  refine subset_loopGrassmannianCurveSpan
+      loopGrassmannianCurveTangentSpan Z (loopGrassmannianClass g) := fun x hx ↦ by
+  refine subset_loopGrassmannianCurveTangentSpan
     ⟨_, loopGrassmannianMapValue_mem (Algebra.ofId k k⟦X⟧) hg, ?_⟩
   rw [loopGrassmannianDeformation_loopGrassmannianClass_eq_iff.2 (by rwa [sub_zero]),
     loopGrassmannianDeformation_zero, loopGrassmannianMapValue_loopGrassmannianMapValue,
     Subsingleton.elim (AlgHom.comp _ (Algebra.ofId k k⟦X⟧)) (inlAlgHom k k k)]
 
-/-- The curve span of `Z` at the class of `g` is the sum of `Ad(g) Lie(G)(k⟦t⟧)` and of its
-intersection with the tangent space `Ad(g) Lie(G)(t⁻¹k[t⁻¹])` of `Gr_G`. -/
-theorem adTangentValuedIn_lattice_sup_inf_loopGrassmannianCurveSpan {g : WithConv (H →ₐ[k] k⸨X⸩)}
+/-- The span of the derivatives of formal curves in `Z` through the class of `g` is the sum of
+`Ad(g) Lie(G)(k⟦t⟧)` and of the curve span of `Z`, its intersection with the tangent space
+`Ad(g) Lie(G)(t⁻¹k[t⁻¹])` of `Gr_G`. -/
+theorem adTangentValuedIn_lattice_sup_inf_loopGrassmannianCurveTangentSpan
+    {g : WithConv (H →ₐ[k] k⸨X⸩)}
     (hg : loopGrassmannianClass g ∈ Z.obj (op (op (.of k k)))) :
     Bialgebra.adTangentValuedIn g (LaurentSeries.lattice k k 0) ⊔
       Bialgebra.adTangentValuedIn g (LaurentSeries.principalPartSubmodule k k 0) ⊓
-        loopGrassmannianCurveSpan Z (loopGrassmannianClass g) =
-      loopGrassmannianCurveSpan Z (loopGrassmannianClass g) := by
-  rw [← sup_inf_assoc_of_le _ (adTangentValuedIn_lattice_le_loopGrassmannianCurveSpan hg),
+        loopGrassmannianCurveTangentSpan Z (loopGrassmannianClass g) =
+      loopGrassmannianCurveTangentSpan Z (loopGrassmannianClass g) := by
+  rw [← sup_inf_assoc_of_le _ (adTangentValuedIn_lattice_le_loopGrassmannianCurveTangentSpan hg),
     (Bialgebra.isCompl_adTangentValuedIn g
       (LaurentSeries.isCompl_lattice_principalPartSubmodule 0)).sup_eq_top, top_inf_eq]
 

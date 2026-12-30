@@ -22,45 +22,46 @@ the direct sum of the weight spaces `𝔤_α` of `D(M)`. Then `Lie(G)(k⸨t⸩)`
 submodules `k⸨t⸩ ⊗ 𝔤_α`. Let `Z` be a subfunctor of the loop Grassmannian `Gr_G` which is stable
 under `D(M)`, regarded as a group of constant loops
 (`TauCeti.HopfAlgebra.IsConstantLoopStable`), and let `z` be a point of `Z` over `k` which `D(M)`
-fixes. This file shows that the tangent space of `Z` at `z` and the curve span of `Z` at `z` are
-compatible with this decomposition.
+fixes. This file shows that the submodule of the vectors tangent to `Z` at `z` and the span of the
+derivatives of formal curves in `Z` through `z` are compatible with this decomposition.
 
 The main case is the class `z` of the loop `t^λ`, for a cocharacter `λ` of `D(M)`. Every subfunctor
 stable under the positive loop group is stable under `D(M)`
 (`TauCeti.HopfAlgebra.isConstantLoopStable_of_forall_positiveLoopPerm_mem`). The tangent space of
 `Gr_G` at `z` is the sum of the submodules `t^(⟨α, λ⟩ - 1) k[t⁻¹] ⊗ 𝔤_α`
-(`TauCeti.Bialgebra.adTangentValuedIn_loopPoint_principalPartSubmodule_eq_iSup`). The part of the
-tangent space of `Z` at `z` inside the tangent space of `Gr_G` is the sum of its intersections with
-these submodules, and so is the part of the curve span. The tangent space and the curve span of `Z`
-are the sums of these parts and of `Ad(t^λ) Lie(G)(k⟦t⟧)`, the tangent vectors that do not move `z`.
+(`TauCeti.Bialgebra.adTangentValuedIn_loopPoint_principalPartSubmodule_eq_iSup`). The tangent space
+of `Z` at `z` consists of the vectors tangent to `Z` that lie in the tangent space of `Gr_G`, and it
+is the sum of its intersections with these submodules. The same holds for the curve span of `Z` at
+`z`, the part of the span of the derivatives of formal curves in the tangent space of `Gr_G`.
 
 ## The proofs
 
-For the tangent space, `Z` is closed and `k` is any commutative ring. Let `x = ∑ x_α` be tangent to
+For tangent vectors, `Z` is closed and `k` is any commutative ring. Let `x = ∑ x_α` be tangent to
 `Z`, with `x_α` of weight `α`. The universal point of `D(M)`, with values in the group algebra
 `k[M]`, translates `(1 + ε x) z` to `(1 + ε ∑ [α] x_α) z`. This is a point of `Z` over `k[M][ε]`.
 Since `Z` is closed, and the elements `[α]` are a basis of `k[M]`, a linear form on `k[M]` may be
 applied to them (`TauCeti.HopfAlgebra.loopGrassmannianDeformation_sum_smul_mem`), and the
 coefficient of `[α]` gives that `x_α` is tangent to `Z`.
 
-The curve span is not defined by a closed condition. It is stable under the group `D(M)(k)`, and an
-invariant subspace contains the components of its elements for distinct characters of this group. So
-here `k` is a field and the characters in `M` are assumed to be distinct on `D(M)(k)`. This holds if
-`k` is infinite and `M` is free
+The span of the derivatives of curves is not defined by a closed condition. It is stable under the
+group `D(M)(k)`, and an invariant subspace contains the components of its elements for distinct
+characters of this group. So here `k` is a field and the characters in `M` are assumed to be
+distinct on `D(M)(k)`. This holds if `k` is infinite and `M` is free
 (`TauCeti.DiagonalizableGroup.eq_one_of_forall_monoidHom_units_apply_eq_one`), and it fails for a
-split torus over a finite field. The components of the derivative of a curve lie in the curve span,
-but are not claimed to be derivatives of curves.
+split torus over a finite field. The components of the derivative of a curve lie in the span, but
+are not claimed to be derivatives of curves.
 
 ## Main results
 
-* `TauCeti.HopfAlgebra.mem_loopGrassmannianTangentSpace_of_sum_mem`,
-  `TauCeti.HopfAlgebra.mem_loopGrassmannianCurveSpan_of_sum_mem`: the tangent space and the curve
-  span contain the weight components of their elements.
-* `TauCeti.HopfAlgebra.iSup_loopGrassmannianTangentSpace_inf_tangentTensor`,
-  `TauCeti.HopfAlgebra.iSup_loopGrassmannianCurveSpan_inf_tangentTensor`: the weight decompositions.
-* `TauCeti.HopfAlgebra.loopGrassmannianTangentSpace_loopPoint_inf_eq_iSup`,
-  `TauCeti.HopfAlgebra.loopGrassmannianCurveSpan_loopPoint_inf_eq_iSup`: the weight decompositions
-  at `t^λ` inside the tangent space of `Gr_G`.
+* `TauCeti.HopfAlgebra.mem_loopGrassmannianTangentVectors_of_sum_mem`,
+  `TauCeti.HopfAlgebra.mem_loopGrassmannianCurveTangentSpan_of_sum_mem`: the submodule of tangent
+  vectors and the span of the derivatives of curves contain the weight components of their elements.
+* `TauCeti.HopfAlgebra.iSup_loopGrassmannianTangentVectors_inf_tangentTensor`,
+  `TauCeti.HopfAlgebra.iSup_loopGrassmannianCurveTangentSpan_inf_tangentTensor`: the weight
+  decompositions of these two submodules.
+* `TauCeti.HopfAlgebra.loopGrassmannianTangentVectors_loopPoint_inf_eq_iSup`,
+  `TauCeti.HopfAlgebra.loopGrassmannianCurveTangentSpan_loopPoint_inf_eq_iSup`: the weight
+  decompositions of the tangent space and the curve span of `Z` at `t^λ`.
 
 ## References
 
@@ -92,34 +93,34 @@ variable {k : Type u} [CommRing k] {H : Type v} [CommRing H] [_root_.HopfAlgebra
   {Z : Subfunctor (loopGrassmannian k H).obj} {z : LoopGrassmannianPoints k H k}
   {p : WithConv (K →ₐ[k] k)} {x : Derivation k H (CounitAlgebra k H k⸨X⸩)}
 
-/-- **The tangent space at a fixed point is stable under the adjoint action.** Let `Z` be stable
+/-- **The tangent vectors at a fixed point are stable under the adjoint action.** Let `Z` be stable
 under constant loops with values in `T`, and let `p ∈ T(k)` fix `z`. Then `Ad(p)` preserves the
-tangent space of `Z` at `z`. -/
-theorem IsConstantLoopStable.adDerivation_mem_loopGrassmannianTangentSpace
+submodule of the vectors tangent to `Z` at `z`. -/
+theorem IsConstantLoopStable.adDerivation_mem_loopGrassmannianTangentVectors
     (hT : IsConstantLoopStable π Z) {hZ : IsClosedSubfunctor Z}
     {hz : z ∈ Z.obj (op (op (.of k k)))}
     (hp : AlgHom.mapValue (IsScalarTower.toAlgHom k k k⸨X⸩) (BialgHom.mapDomain π p) • z = z)
-    (hx : x ∈ loopGrassmannianTangentSpace hZ hz) :
+    (hx : x ∈ loopGrassmannianTangentVectors hZ hz) :
     adDerivation k⸨X⸩ ((CounitAlgebra.pointsMulEquiv k H k⸨X⸩).symm
       (AlgHom.mapValue (IsScalarTower.toAlgHom k k k⸨X⸩) (BialgHom.mapDomain π p))) x ∈
-        loopGrassmannianTangentSpace hZ hz := by
-  have h := HopfAlgebra.adDerivation_mem_loopGrassmannianTangentSpace (fun y hy ↦ by
+        loopGrassmannianTangentVectors hZ hz := by
+  have h := HopfAlgebra.adDerivation_mem_loopGrassmannianTangentVectors (fun y hy ↦ by
     rw [mapValue_mapAlgHom_mapValue_toAlgHom, ← BialgHom.mapDomain_mapValue_apply]
     exact isConstantLoopStable_iff.1 hT _ y hy) (hp.symm ▸ hz) hx
-  rw [mem_loopGrassmannianTangentSpace_iff] at h ⊢
+  rw [mem_loopGrassmannianTangentVectors_iff] at h ⊢
   rwa [hp] at h
 
-/-- **The curve span at a fixed point is stable under the adjoint action.** Let `Z` be stable under
-constant loops with values in `T`, and let `p ∈ T(k)` fix `z`. Then `Ad(p)` preserves the curve span
-of `Z` at `z`. -/
-theorem IsConstantLoopStable.adDerivation_mem_loopGrassmannianCurveSpan
+/-- **The derivatives of curves at a fixed point span a submodule stable under the adjoint action.**
+Let `Z` be stable under constant loops with values in `T`, and let `p ∈ T(k)` fix `z`. Then `Ad(p)`
+preserves the span of the derivatives of formal curves in `Z` through `z`. -/
+theorem IsConstantLoopStable.adDerivation_mem_loopGrassmannianCurveTangentSpan
     (hT : IsConstantLoopStable π Z)
     (hp : AlgHom.mapValue (IsScalarTower.toAlgHom k k k⸨X⸩) (BialgHom.mapDomain π p) • z = z)
-    (hx : x ∈ loopGrassmannianCurveSpan Z z) :
+    (hx : x ∈ loopGrassmannianCurveTangentSpan Z z) :
     adDerivation k⸨X⸩ ((CounitAlgebra.pointsMulEquiv k H k⸨X⸩).symm
       (AlgHom.mapValue (IsScalarTower.toAlgHom k k k⸨X⸩) (BialgHom.mapDomain π p))) x ∈
-        loopGrassmannianCurveSpan Z z := by
-  have h := HopfAlgebra.adDerivation_mem_loopGrassmannianCurveSpan (g := AlgHom.mapValue
+        loopGrassmannianCurveTangentSpan Z z := by
+  have h := HopfAlgebra.adDerivation_mem_loopGrassmannianCurveTangentSpan (g := AlgHom.mapValue
     (IsScalarTower.toAlgHom k k k⸨X⸩) (BialgHom.mapDomain π p)) (fun y hy ↦ by
     rw [mapValue_mapAlgHom_mapValue_toAlgHom, ← BialgHom.mapDomain_mapValue_apply]
     exact isConstantLoopStable_iff.1 hT (AlgHom.mapValue (Algebra.ofId k k⟦X⟧) p) y hy) hx
@@ -127,7 +128,7 @@ theorem IsConstantLoopStable.adDerivation_mem_loopGrassmannianCurveSpan
 
 end Stable
 
-/-! ### Weights of the tangent space -/
+/-! ### Weights of the tangent vectors -/
 
 section Tangent
 
@@ -136,11 +137,11 @@ variable {k : Type u} [CommRing k] {H : Type v} [CommRing H] [_root_.HopfAlgebra
   {M : Type u} [CommGroup M] {π : H →ₐc[k] MonoidAlgebra k M}
   {Z : Subfunctor (loopGrassmannian k H).obj} {z : LoopGrassmannianPoints k H k}
 
-/-- **The tangent space contains the weight components of its elements.** Let `Z` be a closed
+/-- **The weight components of tangent vectors are tangent vectors.** Let `Z` be a closed
 subfunctor of `Gr_G` stable under `D(M)`, and let `z` be a point of `Z` over `k` which `D(M)` fixes.
 If a finite sum of tangent vectors `x α` of weight `α`, for distinct `α`, is tangent to `Z` at `z`,
 then every `x α` is tangent to `Z` at `z`. -/
-theorem mem_loopGrassmannianTangentSpace_of_sum_mem (hZ : IsClosedSubfunctor Z)
+theorem mem_loopGrassmannianTangentVectors_of_sum_mem (hZ : IsClosedSubfunctor Z)
     (hz : z ∈ Z.obj (op (op (.of k k)))) (hT : IsConstantLoopStable π Z)
     (hzT : ∀ {R : Type u} [CommRing R] [Algebra k R] (p : WithConv (MonoidAlgebra k M →ₐ[k] R)),
       AlgHom.mapValue (IsScalarTower.toAlgHom k R R⸨X⸩) (BialgHom.mapDomain π p) •
@@ -148,8 +149,8 @@ theorem mem_loopGrassmannianTangentSpace_of_sum_mem (hZ : IsClosedSubfunctor Z)
           loopGrassmannianMapValue (Algebra.ofId k R) z)
     {s : Finset M} {x : M → Derivation k H (CounitAlgebra k H k⸨X⸩)}
     (hx : ∀ α ∈ s, x α ∈ tangentTensor ⊤ (adjointWeightSpace π α))
-    (hs : ∑ α ∈ s, x α ∈ loopGrassmannianTangentSpace hZ hz) {α : M} (hα : α ∈ s) :
-    x α ∈ loopGrassmannianTangentSpace hZ hz := by
+    (hs : ∑ α ∈ s, x α ∈ loopGrassmannianTangentVectors hZ hz) {α : M} (hα : α ∈ s) :
+    x α ∈ loopGrassmannianTangentVectors hZ hz := by
   classical
   let f (β : M) : MonoidAlgebra k M := MonoidAlgebra.single β 1
   let φ : TrivSqZeroExt k (MonoidAlgebra k M) →ₐ[k] (MonoidAlgebra k M)[ε] :=
@@ -167,20 +168,21 @@ theorem mem_loopGrassmannianTangentSpace_of_sum_mem (hZ : IsClosedSubfunctor Z)
   let p : WithConv (MonoidAlgebra k M →ₐ[k] MonoidAlgebra k M) := toConv (AlgHom.id k _)
   have h := isConstantLoopStable_iff.1 hT (AlgHom.mapValue (inlAlgHom k _ _) p) _
     (loopGrassmannianMapValue_mem (Algebra.ofId k (MonoidAlgebra k M)).dualNumberMap
-      (mem_loopGrassmannianTangentSpace_iff.1 hs))
+      (mem_loopGrassmannianTangentVectors_iff.1 hs))
   rw [loopGrassmannianMapValue_dualNumberMap_loopGrassmannianDeformation,
     BialgHom.mapDomain_mapValue_apply, ← mapValue_mapAlgHom_mapValue_toAlgHom,
     smul_loopGrassmannianDeformation, hzT, map_sum, ← adRepresentation_apply, map_sum] at h
   -- Here `p` acts on the summand of weight `β` as multiplication by `[β]`.
   rw [Finset.sum_congr rfl fun β hβ ↦ (adRepresentation_apply _ _).trans <|
-    adDerivation_mapValue_mapDomain_eq_smul_of_mem_tangentTensor π _ p <|
-      mapValue_mem_tangentTensor (W := ⊤) (fun _ _ ↦ trivial) (hx β hβ)] at h
+    adDerivation_mapValue_mapDomain_eq_smul_of_mem_tangentTensor (V := ⊤) π _ p <| by
+      rw [← Derivation.mapValueLinear_toLinearMap]
+      exact mapValueLinear_mem_tangentTensor (by simp) (hx β hβ)] at h
   simpa [p, f, HahnSeries.algebraMap_apply] using h
 
-/-- **The tangent space is compatible with sums of submodules of distinct weights.** For submodules
-`W α` of `k⸨t⸩ ⊗ 𝔤_α`, the part of the tangent space of `Z` at `z` in the sum of the `W α` is the
-sum of its parts in the `W α`. -/
-theorem loopGrassmannianTangentSpace_inf_iSup_eq (hZ : IsClosedSubfunctor Z)
+/-- **Tangent vectors are compatible with sums of submodules of distinct weights.** For submodules
+`W α` of `k⸨t⸩ ⊗ 𝔤_α`, the vectors tangent to `Z` at `z` in the sum of the `W α` form the sum of the
+submodules of those in the `W α`. -/
+theorem loopGrassmannianTangentVectors_inf_iSup_eq (hZ : IsClosedSubfunctor Z)
     (hz : z ∈ Z.obj (op (op (.of k k)))) (hT : IsConstantLoopStable π Z)
     (hzT : ∀ {R : Type u} [CommRing R] [Algebra k R] (p : WithConv (MonoidAlgebra k M →ₐ[k] R)),
       AlgHom.mapValue (IsScalarTower.toAlgHom k R R⸨X⸩) (BialgHom.mapDomain π p) •
@@ -188,29 +190,29 @@ theorem loopGrassmannianTangentSpace_inf_iSup_eq (hZ : IsClosedSubfunctor Z)
           loopGrassmannianMapValue (Algebra.ofId k R) z)
     {W : M → Submodule k (Derivation k H (CounitAlgebra k H k⸨X⸩))}
     (hW : ∀ α, W α ≤ tangentTensor ⊤ (adjointWeightSpace π α)) :
-    loopGrassmannianTangentSpace hZ hz ⊓ ⨆ α, W α =
-      ⨆ α, loopGrassmannianTangentSpace hZ hz ⊓ W α :=
+    loopGrassmannianTangentVectors hZ hz ⊓ ⨆ α, W α =
+      ⨆ α, loopGrassmannianTangentVectors hZ hz ⊓ W α :=
   Submodule.inf_iSup_eq_iSup_inf_of_forall_sum_mem fun _ _ hx hs _ hα ↦
-    mem_loopGrassmannianTangentSpace_of_sum_mem hZ hz hT hzT (fun β hβ ↦ hW β (hx β hβ)) hs hα
+    mem_loopGrassmannianTangentVectors_of_sum_mem hZ hz hT hzT (fun β hβ ↦ hW β (hx β hβ)) hs hα
 
-/-- **Weight decomposition of the tangent space.** Let `Z` be a closed subfunctor of `Gr_G` stable
-under `D(M)`, and let `z` be a point of `Z` over `k` which `D(M)` fixes. The tangent space of `Z` at
-`z` is the sum of its intersections with the submodules `k⸨t⸩ ⊗ 𝔤_α`. The sum is direct by
-`TauCeti.Bialgebra.iSupIndep_tangentTensor`. -/
-theorem iSup_loopGrassmannianTangentSpace_inf_tangentTensor (hZ : IsClosedSubfunctor Z)
+/-- **Weight decomposition of the tangent vectors.** Let `Z` be a closed subfunctor of `Gr_G` stable
+under `D(M)`, and let `z` be a point of `Z` over `k` which `D(M)` fixes. The submodule of the
+vectors tangent to `Z` at `z` is the sum of its intersections with the submodules `k⸨t⸩ ⊗ 𝔤_α`. The
+sum is direct by `TauCeti.Bialgebra.iSupIndep_tangentTensor`. -/
+theorem iSup_loopGrassmannianTangentVectors_inf_tangentTensor (hZ : IsClosedSubfunctor Z)
     (hz : z ∈ Z.obj (op (op (.of k k)))) (hT : IsConstantLoopStable π Z)
     (hzT : ∀ {R : Type u} [CommRing R] [Algebra k R] (p : WithConv (MonoidAlgebra k M →ₐ[k] R)),
       AlgHom.mapValue (IsScalarTower.toAlgHom k R R⸨X⸩) (BialgHom.mapDomain π p) •
         loopGrassmannianMapValue (Algebra.ofId k R) z =
           loopGrassmannianMapValue (Algebra.ofId k R) z) :
-    ⨆ α, loopGrassmannianTangentSpace hZ hz ⊓ tangentTensor ⊤ (adjointWeightSpace π α) =
-      loopGrassmannianTangentSpace hZ hz := by
-  rw [← loopGrassmannianTangentSpace_inf_iSup_eq hZ hz hT hzT fun _ ↦ le_rfl,
+    ⨆ α, loopGrassmannianTangentVectors hZ hz ⊓ tangentTensor ⊤ (adjointWeightSpace π α) =
+      loopGrassmannianTangentVectors hZ hz := by
+  rw [← loopGrassmannianTangentVectors_inf_iSup_eq hZ hz hT hzT fun _ ↦ le_rfl,
     iSup_tangentTensor_adjointWeightSpace, tangentValuedIn_top, inf_top_eq]
 
 end Tangent
 
-/-! ### Weights of the curve span -/
+/-! ### Weights of the derivatives of formal curves -/
 
 section Curve
 
@@ -219,29 +221,29 @@ variable {k : Type u} [Field k] {H : Type v} [CommRing H] [_root_.HopfAlgebra k 
   {M : Type*} [CommGroup M] {π : H →ₐc[k] MonoidAlgebra k M}
   {Z : Subfunctor (loopGrassmannian k H).obj} {z : LoopGrassmannianPoints k H k}
 
-/-- **The curve span contains the weight components of its elements.** Let `k` be a field such that
-the characters in `M` are distinct on `D(M)(k) = Hom(M, kˣ)`. Let `Z` be a subfunctor of `Gr_G`
-stable under `D(M)`, and let `z` be a point of `Gr_G(k)` which `D(M)(k)` fixes. If a finite sum of
-tangent vectors `x α` of weight `α`, for distinct `α`, lies in the curve span of `Z` at `z`, then so
-does every `x α`. -/
-theorem mem_loopGrassmannianCurveSpan_of_sum_mem
+/-- **The span of the derivatives of curves contains the weight components of its elements.** Let
+`k` be a field such that the characters in `M` are distinct on `D(M)(k) = Hom(M, kˣ)`. Let `Z` be a
+subfunctor of `Gr_G` stable under `D(M)`, and let `z` be a point of `Gr_G(k)` which `D(M)(k)` fixes.
+If a finite sum of tangent vectors `x α` of weight `α`, for distinct `α`, lies in the span of the
+derivatives of formal curves in `Z` through `z`, then so does every `x α`. -/
+theorem mem_loopGrassmannianCurveTangentSpan_of_sum_mem
     (hM : ∀ α : M, (∀ χ : M →* kˣ, χ α = 1) → α = 1) (hT : IsConstantLoopStable π Z)
     (hzT : ∀ p : WithConv (MonoidAlgebra k M →ₐ[k] k),
       AlgHom.mapValue (IsScalarTower.toAlgHom k k k⸨X⸩) (BialgHom.mapDomain π p) • z = z)
     {s : Finset M} {x : M → Derivation k H (CounitAlgebra k H k⸨X⸩)}
     (hx : ∀ α ∈ s, x α ∈ tangentTensor ⊤ (adjointWeightSpace π α))
-    (hs : ∑ α ∈ s, x α ∈ loopGrassmannianCurveSpan Z z) {α : M} (hα : α ∈ s) :
-    x α ∈ loopGrassmannianCurveSpan Z z := by
+    (hs : ∑ α ∈ s, x α ∈ loopGrassmannianCurveTangentSpan Z z) {α : M} (hα : α ∈ s) :
+    x α ∈ loopGrassmannianCurveTangentSpan Z z := by
   let p (χ : M →* kˣ) : WithConv (MonoidAlgebra k M →ₐ[k] k) :=
     toConv (DiagonalizableGroup.point χ)
   -- The `x β` are joint eigenvectors of the operators `Ad(p χ)`, with eigenvalues `χ β`.
-  refine (loopGrassmannianCurveSpan Z z).mem_of_sum_mem_iInf_eigenspace
+  refine (loopGrassmannianCurveTangentSpan Z z).mem_of_sum_mem_iInf_eigenspace
     (f := fun χ ↦ (adRepresentation k⸨X⸩ ((CounitAlgebra.pointsMulEquiv k H k⸨X⸩).symm
       (AlgHom.mapValue (IsScalarTower.toAlgHom k k k⸨X⸩)
         (BialgHom.mapDomain π (p χ))))).restrictScalars k)
     (g := fun β χ ↦ (χ β : k)) (fun χ d hd ↦ ?_) (fun β _ γ _ h ↦ ?_) (fun β hβ ↦ ?_) hs hα
   · rw [LinearMap.restrictScalars_apply, adRepresentation_apply]
-    exact hT.adDerivation_mem_loopGrassmannianCurveSpan (hzT (p χ)) hd
+    exact hT.adDerivation_mem_loopGrassmannianCurveTangentSpan (hzT (p χ)) hd
   · refine div_eq_one.1 (hM _ fun χ ↦ ?_)
     rw [map_div, Units.ext (congrFun h χ), div_self']
   · refine (Submodule.mem_iInf _).2 fun χ ↦ Module.End.mem_eigenspace_iff.2 ?_
@@ -250,31 +252,32 @@ theorem mem_loopGrassmannianCurveSpan_of_sum_mem
       IsScalarTower.toAlgHom_apply, algebraMap_smul, ofConv_toConv,
       DiagonalizableGroup.point_single_one]
 
-/-- **The curve span is compatible with sums of submodules of distinct weights.** For submodules
-`W α` of `k⸨t⸩ ⊗ 𝔤_α`, the part of the curve span of `Z` at `z` in the sum of the `W α` is the sum
-of its parts in the `W α`. -/
-theorem loopGrassmannianCurveSpan_inf_iSup_eq
+/-- **The span of the derivatives of curves is compatible with sums of submodules of distinct
+weights.** For submodules `W α` of `k⸨t⸩ ⊗ 𝔤_α`, the part of the span in the sum of the `W α` is the
+sum of its parts in the `W α`. -/
+theorem loopGrassmannianCurveTangentSpan_inf_iSup_eq
     (hM : ∀ α : M, (∀ χ : M →* kˣ, χ α = 1) → α = 1) (hT : IsConstantLoopStable π Z)
     (hzT : ∀ p : WithConv (MonoidAlgebra k M →ₐ[k] k),
       AlgHom.mapValue (IsScalarTower.toAlgHom k k k⸨X⸩) (BialgHom.mapDomain π p) • z = z)
     {W : M → Submodule k (Derivation k H (CounitAlgebra k H k⸨X⸩))}
     (hW : ∀ α, W α ≤ tangentTensor ⊤ (adjointWeightSpace π α)) :
-    loopGrassmannianCurveSpan Z z ⊓ ⨆ α, W α = ⨆ α, loopGrassmannianCurveSpan Z z ⊓ W α :=
+    loopGrassmannianCurveTangentSpan Z z ⊓ ⨆ α, W α =
+      ⨆ α, loopGrassmannianCurveTangentSpan Z z ⊓ W α :=
   Submodule.inf_iSup_eq_iSup_inf_of_forall_sum_mem fun _ _ hx hs _ hα ↦
-    mem_loopGrassmannianCurveSpan_of_sum_mem hM hT hzT (fun β hβ ↦ hW β (hx β hβ)) hs hα
+    mem_loopGrassmannianCurveTangentSpan_of_sum_mem hM hT hzT (fun β hβ ↦ hW β (hx β hβ)) hs hα
 
-/-- **Weight decomposition of the curve span.** Let `k` be a field such that the characters in `M`
-are distinct on `D(M)(k)`. Let `Z` be a subfunctor of `Gr_G` stable under `D(M)`, and let `z` be a
-point of `Gr_G(k)` which `D(M)(k)` fixes. The curve span of `Z` at `z` is the sum of its
-intersections with the submodules `k⸨t⸩ ⊗ 𝔤_α`. The sum is direct by
-`TauCeti.Bialgebra.iSupIndep_tangentTensor`. -/
-theorem iSup_loopGrassmannianCurveSpan_inf_tangentTensor
+/-- **Weight decomposition of the derivatives of curves.** Let `k` be a field such that the
+characters in `M` are distinct on `D(M)(k)`. Let `Z` be a subfunctor of `Gr_G` stable under `D(M)`,
+and let `z` be a point of `Gr_G(k)` which `D(M)(k)` fixes. The span of the derivatives of formal
+curves in `Z` through `z` is the sum of its intersections with the submodules `k⸨t⸩ ⊗ 𝔤_α`. The sum
+is direct by `TauCeti.Bialgebra.iSupIndep_tangentTensor`. -/
+theorem iSup_loopGrassmannianCurveTangentSpan_inf_tangentTensor
     (hM : ∀ α : M, (∀ χ : M →* kˣ, χ α = 1) → α = 1) (hT : IsConstantLoopStable π Z)
     (hzT : ∀ p : WithConv (MonoidAlgebra k M →ₐ[k] k),
       AlgHom.mapValue (IsScalarTower.toAlgHom k k k⸨X⸩) (BialgHom.mapDomain π p) • z = z) :
-    ⨆ α, loopGrassmannianCurveSpan Z z ⊓ tangentTensor ⊤ (adjointWeightSpace π α) =
-      loopGrassmannianCurveSpan Z z := by
-  rw [← loopGrassmannianCurveSpan_inf_iSup_eq hM hT hzT fun _ ↦ le_rfl,
+    ⨆ α, loopGrassmannianCurveTangentSpan Z z ⊓ tangentTensor ⊤ (adjointWeightSpace π α) =
+      loopGrassmannianCurveTangentSpan Z z := by
+  rw [← loopGrassmannianCurveTangentSpan_inf_iSup_eq hM hT hzT fun _ ↦ le_rfl,
     iSup_tangentTensor_adjointWeightSpace, tangentValuedIn_top, inf_top_eq]
 
 end Curve
@@ -284,47 +287,48 @@ end Curve
 section LoopPoint
 
 /-- **Weight decomposition of the tangent space at `t^λ`.** Let `Z` be a closed subfunctor of `Gr_G`
-which is stable under `D(M)` and contains the class of `t^λ`. Inside the tangent space
-`Ad(t^λ) Lie(G)(t⁻¹k[t⁻¹])` of `Gr_G` at this class, the tangent space of `Z` is the sum of its
-intersections with the submodules `t^(⟨α, λ⟩ - 1) k[t⁻¹] ⊗ 𝔤_α`. -/
-theorem loopGrassmannianTangentSpace_loopPoint_inf_eq_iSup {k : Type u} [CommRing k] {H : Type v}
+which is stable under `D(M)` and contains the class of `t^λ`. The tangent space of `Z` at this
+class, the vectors tangent to `Z` in the tangent space `Ad(t^λ) Lie(G)(t⁻¹k[t⁻¹])` of `Gr_G`, is the
+sum of its intersections with the submodules `t^(⟨α, λ⟩ - 1) k[t⁻¹] ⊗ 𝔤_α`. -/
+theorem loopGrassmannianTangentVectors_loopPoint_inf_eq_iSup {k : Type u} [CommRing k] {H : Type v}
     [CommRing H] [_root_.HopfAlgebra k H] [Module.Finite k (CotangentSpace k H)]
     [Module.Projective k (CotangentSpace k H)] {M : Type u} [CommGroup M]
     {π : H →ₐc[k] MonoidAlgebra k M} {Z : Subfunctor (loopGrassmannian k H).obj}
     (ψ : M →* Multiplicative ℤ) (hZ : IsClosedSubfunctor Z)
     (hψ : loopGrassmannianClass (Cocharacter.loopPoint k (π.cocharacter ψ)) ∈
       Z.obj (op (op (.of k k)))) (hT : IsConstantLoopStable π Z) :
-    loopGrassmannianTangentSpace hZ hψ ⊓
+    loopGrassmannianTangentVectors hZ hψ ⊓
         adTangentValuedIn (Cocharacter.loopPoint k (π.cocharacter ψ))
           (LaurentSeries.principalPartSubmodule k k 0) =
-      ⨆ α, loopGrassmannianTangentSpace hZ hψ ⊓
+      ⨆ α, loopGrassmannianTangentVectors hZ hψ ⊓
         tangentTensor (LaurentSeries.principalPartSubmodule k k (DiagonalizableGroup.pairing α ψ))
           (adjointWeightSpace π α) := by
   simp only [adTangentValuedIn_loopPoint_principalPartSubmodule_eq_iSup, zero_add]
-  exact loopGrassmannianTangentSpace_inf_iSup_eq hZ hψ hT (fun p ↦ by
+  exact loopGrassmannianTangentVectors_inf_iSup_eq hZ hψ hT (fun p ↦ by
     rw [loopGrassmannianMapValue_loopGrassmannianClass, Cocharacter.mapValue_loopPoint,
       smul_loopGrassmannianClass_loopPoint]) fun _ ↦ tangentTensor_mono le_top le_rfl
 
 /-- **Weight decomposition of the curve span at `t^λ`.** Let `k` be a field such that the characters
-in `M` are distinct on `D(M)(k)`, and let `Z` be a subfunctor of `Gr_G` stable under `D(M)`. Inside
-the tangent space `Ad(t^λ) Lie(G)(t⁻¹k[t⁻¹])` of `Gr_G` at the class of `t^λ`, the curve span of `Z`
-is the sum of its intersections with the submodules `t^(⟨α, λ⟩ - 1) k[t⁻¹] ⊗ 𝔤_α`. -/
-theorem loopGrassmannianCurveSpan_loopPoint_inf_eq_iSup {k : Type u} [Field k] {H : Type v}
+in `M` are distinct on `D(M)(k)`, and let `Z` be a subfunctor of `Gr_G` stable under `D(M)`. The
+curve span of `Z` at the class of `t^λ`, the part of the span of the derivatives of formal curves in
+the tangent space `Ad(t^λ) Lie(G)(t⁻¹k[t⁻¹])` of `Gr_G`, is the sum of its intersections with the
+submodules `t^(⟨α, λ⟩ - 1) k[t⁻¹] ⊗ 𝔤_α`. -/
+theorem loopGrassmannianCurveTangentSpan_loopPoint_inf_eq_iSup {k : Type u} [Field k] {H : Type v}
     [CommRing H] [_root_.HopfAlgebra k H] [Module.Finite k (CotangentSpace k H)] {M : Type*}
     [CommGroup M] {π : H →ₐc[k] MonoidAlgebra k M} {Z : Subfunctor (loopGrassmannian k H).obj}
     (hM : ∀ α : M, (∀ χ : M →* kˣ, χ α = 1) → α = 1) (ψ : M →* Multiplicative ℤ)
     (hT : IsConstantLoopStable π Z) :
-    loopGrassmannianCurveSpan Z
+    loopGrassmannianCurveTangentSpan Z
           (loopGrassmannianClass (Cocharacter.loopPoint k (π.cocharacter ψ))) ⊓
         adTangentValuedIn (Cocharacter.loopPoint k (π.cocharacter ψ))
           (LaurentSeries.principalPartSubmodule k k 0) =
-      ⨆ α, loopGrassmannianCurveSpan Z
+      ⨆ α, loopGrassmannianCurveTangentSpan Z
           (loopGrassmannianClass (Cocharacter.loopPoint k (π.cocharacter ψ))) ⊓
         tangentTensor (LaurentSeries.principalPartSubmodule k k (DiagonalizableGroup.pairing α ψ))
           (adjointWeightSpace π α) := by
   simp only [adTangentValuedIn_loopPoint_principalPartSubmodule_eq_iSup, zero_add]
-  exact loopGrassmannianCurveSpan_inf_iSup_eq hM hT (smul_loopGrassmannianClass_loopPoint π ψ)
-    fun _ ↦ tangentTensor_mono le_top le_rfl
+  exact loopGrassmannianCurveTangentSpan_inf_iSup_eq hM hT
+    (smul_loopGrassmannianClass_loopPoint π ψ) fun _ ↦ tangentTensor_mono le_top le_rfl
 
 end LoopPoint
 
