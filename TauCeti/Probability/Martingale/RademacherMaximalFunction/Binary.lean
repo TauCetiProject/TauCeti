@@ -135,8 +135,8 @@ private theorem BinaryModel.exists_martingale_dyadicFiltration {𝕜 : Type*} [N
   obtain ⟨b, hb, hmass, hav⟩ := hg.exists_bit_ae_eq_indicator_setAverage
   -- The first `N` bits are uniformly distributed.
   have hmap : μ.map (bitPrefix b N) = uniformOn univ :=
-    map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton hb fun e ↦ by
-      simpa [ENNReal.inv_pow, bitPrefix_preimage_singleton] using hmass N le_rfl e
+    map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton (fun i ↦ (hb i).aemeasurable)
+      fun e ↦ by simpa [ENNReal.inv_pow, bitPrefix_preimage_singleton] using hmass N le_rfl e
   have hav' (j : ℕ) (hj : j ≤ N) :
       g j =ᵐ[μ] fun ω ↦ ⨍ x in bitPrefix b j ⁻¹' {bitPrefix b j ω}, g N x ∂μ := by
     filter_upwards [hav j hj] with ω hω

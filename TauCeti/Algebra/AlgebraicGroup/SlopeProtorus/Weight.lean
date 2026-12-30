@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Basic
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
 import TauCeti.Algebra.Group.TypeTags.Hom
 import TauCeti.RingTheory.Pure.Basic
@@ -51,6 +52,8 @@ with weights multiplied by `n`.
   then `q r` is an integer for every weight `q` of `ν`.
 * `TauCeti.SlopeProtorus.isCentralPoint_of_character_one_comp_eq`: if `ν` is central and `r ν` is a
   cocharacter, then this cocharacter is central.
+* `TauCeti.SlopeProtorus.eq_trivialCocharacter_iff_of_character_comp_eq`: if `r ν` is a cocharacter
+  and `r ≠ 0`, then this cocharacter is trivial exactly when `ν` is.
 
 ## References
 
@@ -192,9 +195,18 @@ character of slope `q`, is the trivial homomorphism. -/
 theorem character_comp_trivialCocharacter (q : ℚ) :
     (character R q).comp (trivialCocharacter R H) =
       (Bialgebra.unitBialgHom R (CoordinateRing R)).comp (Bialgebra.counitBialgHom R H) := by
-  -- There is only one morphism from `R` to a bialgebra.
-  rw [trivialCocharacter_def, ← BialgHom.comp_assoc]
-  exact congrArg (BialgHom.comp · _) BialgHom.ext_of_ring
+  rw [trivialCocharacter_def, BialgHom.comp_unitBialgHom_comp_counitBialgHom]
+
+/-- If a nonzero multiple `r ν` is the cocharacter `l`, regarded as a homomorphism from the slope
+protorus through the character of slope `q ≠ 0`, then `l` is trivial exactly when `ν` is. -/
+theorem eq_trivialCocharacter_iff_of_character_comp_eq {q r : ℚ} (hq : q ≠ 0) (hr : r ≠ 0)
+    {l : H →ₐc[R] LaurentPolynomial R} {ν : H →ₐc[R] CoordinateRing R}
+    (h : (character R q).comp l = (scale R r).comp ν) :
+    l = trivialCocharacter R H ↔
+      ν = (Bialgebra.unitBialgHom R (CoordinateRing R)).comp (Bialgebra.counitBialgHom R H) := by
+  rw [← scale_comp_eq_unitBialgHom_comp_counitBialgHom_iff R hr, ← h,
+    ← character_comp_trivialCocharacter R H q]
+  exact (character_comp_injective R hq).eq_iff.symm
 
 /-- The power `l ^ n` of a cocharacter, regarded as a homomorphism from the slope protorus through
 the character of slope `q`, is `l` regarded as one through the character of slope `n q`. -/

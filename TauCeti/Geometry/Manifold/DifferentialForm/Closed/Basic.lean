@@ -19,15 +19,18 @@ module also characterizes it by vanishing of the exterior derivatives of the cha
 `TauCeti.SmoothForm.IsClosed.extDeriv_inChartAt_eq_zero`).
 Finite sums of closed forms are closed (`TauCeti.SmoothForm.isClosed_sum`).
 It also restates closedness through the bundled derivative `mextDerivₗ` and shows that
-exterior derivatives are closed, as is a form differing from a closed form by an exterior
-derivative (`TauCeti.SmoothForm.IsClosed.of_mextDeriv_eq_sub`) and a one-form equal to a constant
-multiple of a differential (`TauCeti.SmoothForm.isClosed_of_degreeOneEquiv_eq_smul_mfderiv`,
-with the coordinate form `TauCeti.SmoothForm.isClosed_of_degreeOneEquiv_eq_mul_mfderiv_apply`).
+exterior derivatives and their images under coefficient maps are closed
+(`TauCeti.SmoothForm.mextDerivₗ_mapCoeff_mextDerivₗ`), as is a form differing from a closed form
+by an exterior derivative (`TauCeti.SmoothForm.IsClosed.of_mextDeriv_eq_sub`) and a one-form
+equal to a constant multiple of a differential
+(`TauCeti.SmoothForm.isClosed_of_degreeOneEquiv_eq_smul_mfderiv`, with the coordinate form
+`TauCeti.SmoothForm.isClosed_of_degreeOneEquiv_eq_mul_mfderiv_apply`).
 Two forms with the same exterior derivative at a point differ by a form whose exterior derivative
 vanishes there (`TauCeti.SmoothForm.mextDerivₗ_sub_apply_eq_zero`).
 The degree-two specialization in `TwoForm.Closed` supplies a constant-form convenience theorem.
 Since pullback commutes with the exterior derivative, smooth pullback sends closed forms to closed
-forms (`TauCeti.SmoothForm.IsClosed.mpullback`).
+forms (`TauCeti.SmoothForm.IsClosed.mpullback`), and a map pulling a form `α'` back to `α + dβ` near
+a point pulls `dα'` back to `dα` there (`TauCeti.mpullback_mextDeriv_apply_of_eventuallyEq`).
 The forms whose exterior derivative vanishes at a given point form an additive subgroup
 (`TauCeti.closedAtForms`, with membership through the bundled derivative in
 `TauCeti.mem_closedAtForms_iff_mextDerivₗ`); a form lies in it at every point near `b` exactly
@@ -39,7 +42,7 @@ public section
 
 noncomputable section
 
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
@@ -192,6 +195,13 @@ theorem isClosed_mextDerivₗ (form : SmoothForm I M F k) :
     (mextDerivₗ I k form).IsClosed := by
   rw [isClosed_def, mextDerivₗ_apply, SmoothForm.mextDeriv_mextDeriv]
 
+/-- The image of an exterior derivative under a coefficient map is closed: `d(L ∘ dφ) = 0`. -/
+theorem mextDerivₗ_mapCoeff_mextDerivₗ {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (L : F →L[ℝ] G) (φ : SmoothForm I M F k) :
+    mextDerivₗ I (k + 1) (mapCoeff L (mextDerivₗ I k φ)) = 0 := by
+  rw [mextDerivₗ_mapCoeff, ← LinearMap.comp_apply (mextDerivₗ I (k + 1)),
+    mextDerivₗ_comp_mextDerivₗ, LinearMap.zero_apply, map_zero]
+
 /-- Two forms with the same exterior derivative at `x`, such as two local primitives of one form,
 differ by a form whose exterior derivative vanishes at `x`. -/
 theorem mextDerivₗ_sub_apply_eq_zero {φ ψ : SmoothForm I M F k} {x : M}
@@ -264,6 +274,29 @@ end Pullback
 end TwiceDifferentiable
 
 end SmoothForm
+
+section Exact
+
+variable [IsManifold I 2 M] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
+  {E' H' M' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M'] [IsManifold I' 2 M']
+
+/-- **Pullbacks up to an exact form preserve exterior derivatives.** If `φ^* α' = α + dβ` near `x`,
+for a map `φ` which is `C²` at `x` and a `C²` form `β`, then `φ^* dα' = dα` at `x`. -/
+theorem mpullback_mextDeriv_apply_of_eventuallyEq {α : SmoothForm I M F (k + 1)}
+    {α' : SmoothForm I' M' F (k + 1)} {β : RoughForm I M F k} {φ : M → M'} {x : M}
+    (hφ : ContMDiffAt I I' 2 φ x) (hβ : IsSmoothForm I 2 β)
+    (h : ∀ᶠ y in 𝓝 x, mpullback I I' φ α'.val y = α.val y + mextDeriv β y) :
+    mpullback I I' φ (mextDeriv α'.val) x = mextDeriv α.val x := by
+  have hdβ : IsSmoothForm I 1 (mextDeriv β) := isSmoothForm_mextDeriv hβ (by norm_num)
+  -- `φ^* dα' = d(φ^* α') = d(α + dβ) = dα + d(dβ) = dα` at `x`.
+  rw [mpullback_mextDeriv_at hφ ((α'.contMDiff (φ x)).of_le (by simp)),
+    mextDeriv_congr_of_eventuallyEq (η := α.val + mextDeriv β) h,
+    mextDeriv_add ((α.isSmoothForm.contDiffWithinAt_inChartAt_self x).differentiableWithinAt
+        (by simp)) ((hdβ.contDiffWithinAt_inChartAt_self x).differentiableWithinAt (by simp)),
+    mextDeriv_mextDeriv β ((isSmoothBundleForm_def _ _).mpr hβ.contMDiff), Pi.zero_apply, add_zero]
+
+end Exact
 
 section ClosedAt
 

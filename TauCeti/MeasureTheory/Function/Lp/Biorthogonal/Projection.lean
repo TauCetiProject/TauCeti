@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.Holder
 public import TauCeti.MeasureTheory.Function.Lp.Star
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Idempotent
+import TauCeti.MeasureTheory.Function.Lp.Integral.Basic
 
 /-!
 # Finite biorthogonal projections on Bochner spaces
@@ -79,6 +80,13 @@ theorem coeFn_finiteBiorthogonalProjection (F : Lp E p μ) :
   rw [finiteBiorthogonalProjection_apply]
   exact Lp.coeFn_sum_toSpanSingleton_compLp Finset.univ a _
 
+/-- Over an empty index type the finite coordinate operator is zero. -/
+@[simp]
+theorem finiteBiorthogonalProjection_of_isEmpty [IsEmpty ι] :
+    finiteBiorthogonalProjection a b (E := E) = 0 := by
+  ext1 F
+  simp [finiteBiorthogonalProjection_apply]
+
 /-- Hölder's inequality bounds the finite coordinate operator by the sum of the products of
 the coordinate and test norms. This bound does not require biorthogonality. -/
 theorem norm_finiteBiorthogonalProjection_le :
@@ -114,13 +122,8 @@ theorem finiteBiorthogonalProjection_toSpanSingleton_compLp
   have hm (i : ι) :
       (∫ ω, conj (b i ω) • ((ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp (a j)) ω ∂μ) =
         if j = i then x else 0 := by
-    calc
-      _ = (∫ ω, a j ω * conj (b i ω) ∂μ) • x := by
-        rw [← integral_smul_const]
-        apply integral_congr_ae
-        filter_upwards [(ContinuousLinearMap.toSpanSingleton 𝕜 x).coeFn_compLp (a j)] with ω hω
-        simp [hω, smul_smul, mul_comm]
-      _ = _ := by rw [hab]; split_ifs <;> simp
+    rw [Lp.integral_smul_toSpanSingleton_compLp, hab]
+    split_ifs <;> simp
   simp_rw [hm]
   rw [Finset.sum_eq_single j]
   · simp

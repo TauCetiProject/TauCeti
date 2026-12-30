@@ -530,6 +530,12 @@ theorem bott_comp_map (φ : A →⋆ₙₐ[ℂ] B) :
   simp only [AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply, toMul_ofMul,
     UnitizationKOne.coe_map, coe_toMul_bott, coe_map, h]
 
+/-- **Naturality of the positive Bott map**, elementwise: `b_B (φ_* x) = (Sφ)_* (b_A x)`. -/
+theorem bott_map (φ : A →⋆ₙₐ[ℂ] B) (x : UnitizationKZero ℂ A) :
+    bott (map φ x) =
+      (MonoidHom.toAdditive (UnitizationKOne.map (CStarSuspension.map φ))) (bott x) :=
+  DFunLike.congr_fun (bott_comp_map φ) x
+
 end UnitizationKZero
 
 end TauCeti

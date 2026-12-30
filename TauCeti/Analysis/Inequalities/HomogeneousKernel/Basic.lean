@@ -58,6 +58,10 @@ The constant is computed for the Hardy
 kernel (`TauCeti.kernelConstant_hardy`, the constant `p / (p - 1)` of Hardy's inequality) and for
 `1 / max x y` (`TauCeti.kernelConstant_max`, the constant `p + q` of Theorem 341).
 
+Schur's test is also stated for the kernel `x ^ θ₀ y ^ θ₁ min(x⁻¹, y⁻¹) ^ (θ₀ + θ₁)`,
+homogeneous of degree `0`, against `dt / t` in both variables
+(`TauCeti.lintegral_lintegral_multHaar_rpow_mul_rpow_mul_min_inv_rpow_le`).
+
 ## Method
 
 The three non-strict inequalities are Schur's test (`TauCeti.lintegral_rpow_lintegral_mul_le`) for
@@ -335,6 +339,29 @@ theorem lintegral_lintegral_kernel_le (hKm : Measurable (Function.uncurry K))
     (p := ENNReal.ofReal p) (q := ENNReal.ofReal q)
     ((measurable_uncurry_schurKernel hKm p).comp measurable_swap).aemeasurable
     hk hk'
+
+/-- **Schur's test for the kernel `s ^ θ₀ r ^ θ₁ min(s⁻¹, r⁻¹) ^ (θ₀ + θ₁)`.** Let `θ₀, θ₁ > 0`,
+let `p` and `p'` be Hölder conjugate and let `κ` denote this kernel. Then
+`∫∫ f(s) κ(s, r) g(r) dr / r ds / s ≤ (θ₀⁻¹ + θ₁⁻¹) ‖f‖_{L^p(dt / t)} ‖g‖_{L^{p'}(dt / t)}`,
+since `κ` has integral `θ₀⁻¹ + θ₁⁻¹` against `dt / t` in each variable. No measurability of `f` or
+`g` is assumed. -/
+theorem lintegral_lintegral_multHaar_rpow_mul_rpow_mul_min_inv_rpow_le {θ₀ θ₁ : ℝ} (hθ₀ : 0 < θ₀)
+    (hθ₁ : 0 < θ₁) {p p' : ℝ≥0∞} [p.HolderConjugate p'] {f g : ℝ → ℝ≥0∞} :
+    ∫⁻ s, ∫⁻ r, f s * (ENNReal.ofReal (s ^ θ₀ * r ^ θ₁ * min s⁻¹ r⁻¹ ^ (θ₀ + θ₁)) * g r)
+        ∂multHaar ∂multHaar ≤
+      ENNReal.ofReal (θ₀⁻¹ + θ₁⁻¹) * eLpNorm f p multHaar * eLpNorm g p' multHaar := by
+  set κ : ℝ → ℝ → ℝ≥0∞ := fun s r => ENNReal.ofReal (s ^ θ₀ * r ^ θ₁ * min s⁻¹ r⁻¹ ^ (θ₀ + θ₁))
+  have hκ : Measurable (Function.uncurry κ) := by
+    simp only [κ, Function.uncurry_def]
+    fun_prop
+  have hrow : ∀ᵐ s ∂multHaar, ∫⁻ r, κ s r ∂multHaar ≤ ENNReal.ofReal (θ₀⁻¹ + θ₁⁻¹) := by
+    filter_upwards [ae_pos_multHaar] with s hs using
+      (lintegral_multHaar_rpow_mul_rpow_mul_min_inv_rpow_right hθ₀ hθ₁ hs).le
+  have hcol : ∀ᵐ r ∂multHaar, ∫⁻ s, κ s r ∂multHaar ≤ ENNReal.ofReal (θ₀⁻¹ + θ₁⁻¹) := by
+    filter_upwards [ae_pos_multHaar] with r hr using
+      (lintegral_multHaar_rpow_mul_rpow_mul_min_inv_rpow_left hθ₀ hθ₁ hr).le
+  exact hκ.aemeasurable.lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm
+    (p := p) (q := p') hrow hcol
 
 /-- The constant of a kernel whose section `x ↦ K(x, 1)` is measurable and positive on `(0, ∞)` is
 positive. -/

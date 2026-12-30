@@ -49,6 +49,9 @@ Pfister form of positive fold arises this way.
 * `TauCeti.quadraticPfister_zero_equivalent_binaryQuadraticForm`: the one-fold form is `[1, a₀]`.
 * `TauCeti.quadraticPfister_cons_equivalent_prod`: adding a slot `b` gives `ρ ⊥ -b ρ`, that is
   `⟨⟨b⟩⟩_b ⊗ ρ` for `ρ = TauCeti.quadraticPfister a a₀`.
+* `TauCeti.quadraticPfister_append_cons_equivalent_prod`: the same for a slot added in front of
+  slots `Fin.append π a`.
+* `TauCeti.not_anisotropic_quadraticPfister_append`: adding slots `π` in front preserves isotropy.
 * `TauCeti.nondegenerate_polarBilin_quadraticPfister_iff`: it is nonsingular if and only if
   `1 - 4 a₀ ≠ 0`.
 * `TauCeti.extendScalars_quadraticPfister`: its coordinate scalar extension is the quadratic
@@ -142,6 +145,39 @@ theorem quadraticPfister_cons_equivalent_prod (b : Rˣ) (a : Fin m → Rˣ) (a�
   have e := quadraticPfister_equivalent_pi a a₀
   exact (quadraticPfister_equivalent_pi _ a₀).trans
     ((b.pi_pfisterForm_cons_smul_equivalent_prod a _).trans (e.prod (e.smul _)).symm)
+
+/-- Reindexing the slots of a quadratic Pfister form along an equality of lengths `m = n`, through
+`Fin.cast`, gives an isometric form. -/
+theorem quadraticPfister_comp_cast_equivalent {n : ℕ} (h : m = n) (a : Fin n → Rˣ) (a₀ : R) :
+    (quadraticPfister (a ∘ Fin.cast h) a₀).Equivalent (quadraticPfister a a₀) := by
+  subst h
+  exact .refl _
+
+/-- Adding a slot `b` in front of the slots `Fin.append π a` gives `ρ ⊥ -b ρ`, that is
+`⟨⟨b⟩⟩_b ⊗ ρ` for `ρ = TauCeti.quadraticPfister (Fin.append π a) a₀`. -/
+theorem quadraticPfister_append_cons_equivalent_prod {s : ℕ} (b : Rˣ) (π : Fin s → Rˣ)
+    (a : Fin m → Rˣ) (a₀ : R) :
+    (quadraticPfister (Fin.append (Fin.cons b π) a) a₀).Equivalent
+      ((quadraticPfister (Fin.append π a) a₀).prod
+        (-(b : R) • quadraticPfister (Fin.append π a) a₀)) := by
+  rw [Fin.append_cons]
+  exact (quadraticPfister_comp_cast_equivalent _ _ a₀).trans
+    (quadraticPfister_cons_equivalent_prod b _ a₀)
+
+/-- Adding slots preserves isotropy: if `ρ = ⟨⟨a₁, …, aₘ⟩⟩_b ⊗ [1, a₀]` is isotropic, then so is
+`⟨⟨π₁, …, πₛ⟩⟩_b ⊗ ρ`, the quadratic Pfister form with slots `Fin.append π a`, which contains `ρ`
+as an orthogonal summand. -/
+theorem not_anisotropic_quadraticPfister_append {s : ℕ} (π : Fin s → Rˣ) {a : Fin m → Rˣ}
+    {a₀ : R} (h : ¬(quadraticPfister a a₀).Anisotropic) :
+    ¬(quadraticPfister (Fin.append π a) a₀).Anisotropic := by
+  induction s with
+  | zero =>
+    obtain rfl : π = Fin.elim0 := Subsingleton.elim _ _
+    rwa [Fin.elim0_append, (quadraticPfister_comp_cast_equivalent _ _ a₀).anisotropic_iff]
+  | succ s ih =>
+    rw [← Fin.cons_self_tail π,
+      (quadraticPfister_append_cons_equivalent_prod _ _ _ a₀).anisotropic_iff]
+    exact fun h' ↦ ih (Fin.tail π) (anisotropic_of_prod h').1
 
 /-- The coordinate scalar extension of a quadratic Pfister form along `R → S` is the quadratic
 Pfister form of the mapped slots. -/

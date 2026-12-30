@@ -12,6 +12,7 @@ import Mathlib.FieldTheory.Separable
 import Mathlib.RingTheory.AdjoinRoot
 import TauCeti.Algebra.Polynomial.Coeff.ToMvPolynomial
 import TauCeti.RingTheory.Adjoin.Polynomial.Basic
+import TauCeti.RingTheory.MvPolynomial.Groebner.ZeroDimensional
 import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.MvPolynomial.MonomialOrder
 import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Monogenic
@@ -302,13 +303,12 @@ theorem standardMonomials_span_X_sq_sub_one_X :
     rw [m.degree_X, Finsupp.single_le_iff, not_le, Nat.lt_one_iff] at h1
     exact mem_of_lt_two h0 h1
   -- There are as many standard monomials as the dimension of the quotient, `2`.
-  have hcard : Nat.card (m.standardMonomials I) = 2 :=
-    (Module.finrank_eq_nat_card_basis
-      ((MonomialOrder.isGroebnerBasis_self I).basisQuotient
-        fun g _ hg ↦ (m.leadingCoeff_ne_zero_iff.2 hg).isUnit)).symm.trans
-        finrank_quotient_span_X_sq_sub_one_X
+  have hcard : (m.standardMonomials I).ncard = 2 :=
+    ((MonomialOrder.isGroebnerBasis_self I).finrank_quotient
+      fun g _ hg ↦ (m.leadingCoeff_ne_zero_iff.2 hg).isUnit).symm.trans
+      finrank_quotient_span_X_sq_sub_one_X
   refine Set.eq_of_subset_of_ncard_le hsub ?_ (Set.toFinite _)
-  rw [← Nat.card_coe_set_eq (m.standardMonomials I), hcard]
+  rw [hcard]
   exact (Set.ncard_insert_le _ _).trans (by simp)
 
 /-- For every monomial order, `{x² − 1, y}` is the reduced Gröbner basis of `(x² − 1, y)`, with

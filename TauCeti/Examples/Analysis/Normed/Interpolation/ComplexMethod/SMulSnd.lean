@@ -157,11 +157,11 @@ example (θ δ : ℝ) : stripGaussian δ θ θ • (2 : ℂ) ^ ((θ : ℂ) - θ)
 `TauCeti.CompatibleCouple.ComplexMethodSpace.norm_le_of_isBoundedStripFunction` does, bounds the
 interpolation norm of `1` by `2 ^ θ`: the value `2 ^ θ |z|` at `z = 1`, with the weight `θ` of the
 doubled endpoint as exponent. -/
-example {θ : ℝ} (hθ : θ ∈ Set.Icc 0 1)
+example {θ : ℝ}
     (u : ((refl ℂ ℂ).smulSnd (Units.mk0 2 two_ne_zero)).ComplexMethodSpace θ)
     (hu : ((refl ℂ ℂ).smulSnd (Units.mk0 2 two_ne_zero)).sumSpaceEmbed (toSum u) = 1) :
     ‖u‖ ≤ 2 ^ θ :=
-  (norm_le_of_isBoundedStripFunction hθ (isBoundedStripFunction_two_cpow θ)
+  (norm_le_of_isBoundedStripFunction (isBoundedStripFunction_two_cpow θ)
     (sumSpace_ext _ (by simp [hu]))).trans_eq (by simp [Prod.norm_def, norm_twoCpowTrace])
 
 end TauCeti.ComplexMethodSMulSndChecks

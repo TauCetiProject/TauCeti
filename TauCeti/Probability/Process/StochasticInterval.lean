@@ -248,6 +248,17 @@ theorem stochGraph_piecewise_top (τ : Ω → WithTop ι) (A : Set Ω) [Decidabl
   ext p
   by_cases hp : p.2 ∈ A <;> simp [hp]
 
+/-- Restricting a random time to the event that its graph meets `B` cuts its graph down
+to its intersection with `B`. -/
+theorem stochGraph_piecewise_top_snd_image_inter (τ : Ω → WithTop ι) (B : Set (ι × Ω))
+    [DecidablePred (· ∈ Prod.snd '' (stochGraph τ ∩ B))] :
+    stochGraph ((Prod.snd '' (stochGraph τ ∩ B)).piecewise τ fun _ ↦ ⊤) = stochGraph τ ∩ B := by
+  rw [stochGraph_piecewise_top, univ_prod, inter_comm]
+  refine InjOn.preimage_image_inter ?_ inter_subset_left
+  intro p hp q hq h
+  refine Prod.ext (WithTop.coe_injective ?_) h
+  rw [mem_stochGraph.mp hp, mem_stochGraph.mp hq, h]
+
 /-- Restrict the `k`-th random time of a family to the event that it differs from the `j`-th one for
 all `j < k`. The graph of this restriction is the `k`-th graph minus the `j`-th graphs for all
 `j < k`, that is, the `k`-th term of Mathlib's `disjointed`. These graphs are pairwise disjoint if

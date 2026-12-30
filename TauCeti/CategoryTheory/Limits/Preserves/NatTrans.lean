@@ -22,7 +22,8 @@ Conversely, a natural transformation invertible on a diagram and at the point of
 transfers preservation of that colimit between its source and target
 (`TauCeti.preservesColimit_iff_of_natTrans`).
 Similarly, a functor `G` preserves the colimit of `K ⋙ H` when `H` and `H ⋙ G` preserve the
-colimit of `K` (`TauCeti.preservesColimit_comp_of_preservesColimit`).
+colimit of `K` (`TauCeti.preservesColimit_comp_of_preservesColimit`). For discrete diagrams,
+essential surjectivity of `H` then suffices to descend coproduct preservation to `G`.
 -/
 
 public section
@@ -76,5 +77,17 @@ theorem isIso_of_forall_isColimit_cokernelCofork [HasZeroMorphisms C]
     obtain ⟨X, Y, f, g, w, hX, hY, ⟨hc⟩⟩ := h M
     exact isIso_app_coconePt_of_forall_isIso_app α hc fun j ↦ by cases j <;> assumption
   exact NatIso.isIso_of_isIso_app α
+
+/-- Preservation of coproducts descends along an essentially surjective functor preserving
+them, since each discrete diagram lifts up to isomorphism. -/
+theorem preservesColimitsOfShape_discrete_of_essSurj {E J : Type*} [Category* E]
+    (H : C ⥤ D) (G : D ⥤ E) [H.EssSurj] [HasColimitsOfShape (Discrete J) C]
+    [PreservesColimitsOfShape (Discrete J) H] [PreservesColimitsOfShape (Discrete J) (H ⋙ G)] :
+    PreservesColimitsOfShape (Discrete J) G where
+  preservesColimit {F} := by
+    let K : Discrete J ⥤ C := Discrete.functor fun j ↦ H.objPreimage (F.obj ⟨j⟩)
+    let e : K ⋙ H ≅ F := Discrete.natIso fun j ↦ H.objObjPreimageIso (F.obj j)
+    have : PreservesColimit (K ⋙ H) G := preservesColimit_comp_of_preservesColimit H G
+    exact preservesColimit_of_iso_diagram _ e
 
 end TauCeti

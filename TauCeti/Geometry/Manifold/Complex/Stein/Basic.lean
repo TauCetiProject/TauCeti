@@ -30,15 +30,17 @@ A *Stein manifold* (`TauCeti.IsSteinManifold I M`) is a complex manifold which i
 * at every point some global holomorphic map `M → E` to the model space has injective
   differential.
 
-We show that a complex normed space with compact closed balls, that is a finite-dimensional one
-such as `ℂⁿ` for every `n`, is a Stein manifold: continuous linear functionals separate points
-and bound compact hulls, and the identity is a global coordinate. A complex manifold of
-dimension zero is Stein, since there every function is holomorphic and the hull of a set is the
-set itself. Conversely, holomorphic functions on a compact complex manifold without boundary are
-locally constant, so a compact Stein manifold without boundary is finite; for instance the Riemann
-sphere is not Stein. For the same reason no nonempty compact complex manifold without boundary and
-of positive dimension admits a map with everywhere injective differential into a Stein manifold.
-The separation axiom also forces every Stein manifold to be Hausdorff.
+We show that a complex normed space with compact closed balls, that is a finite-dimensional one such
+as `ℂⁿ` for every `n`, is a Stein manifold: continuous linear functionals separate points and bound
+compact hulls, and the identity is a global coordinate. A complex manifold of dimension zero is
+Stein, since there every function is holomorphic and the hull of a set is the set itself.
+Conversely, holomorphic functions on a compact complex manifold without boundary are locally
+constant, so a compact Stein manifold without boundary is finite; for instance the Riemann sphere is
+not Stein. For the same reason no nonempty compact complex manifold without boundary and of positive
+dimension admits a map with everywhere injective differential into a Stein manifold. The separation
+axiom also forces every Stein manifold to be Hausdorff. Second countability, which the usual
+definition of a Stein manifold includes, is not required here, so for example an uncountable
+discrete space satisfies the definition.
 
 ## Main declarations
 
@@ -297,8 +299,10 @@ theorem _root_.IsCompact.exists_mdifferentiable_sum_norm_sq_lt
 
 variable (I M) in
 /-- A complex manifold `M` modelled on `I` is a *Stein manifold* if it is holomorphically convex,
-global holomorphic functions separate its points, and at every point some global holomorphic map
-to the model space `E` has injective differential. Holomorphic maps are `MDifferentiable` maps. -/
+global holomorphic functions separate its points, and at every point some global holomorphic map to
+the model space `E` has injective differential. Holomorphic maps are `MDifferentiable` maps. The
+usual definition also requires `M` to be second countable, which has to be assumed separately
+here. -/
 class IsSteinManifold : Prop where
   /-- Holomorphic convexity: the holomorphic hull of a compact set is compact. -/
   isCompact_mholomorphicHull {K : Set M} : IsCompact K → IsCompact (mholomorphicHull I K)

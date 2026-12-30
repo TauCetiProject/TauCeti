@@ -10,7 +10,9 @@ public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.LinearlyReductive
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Reynolds
 import TauCeti.RingTheory.FiniteType.FaithfullyFlatPoints
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Spectrum.Prime.Basic
+import TauCeti.RingTheory.Spectrum.Prime.RingHom
 
 /-!
 # Stable ideals and the affine quotient by a linearly reductive group
@@ -141,20 +143,9 @@ theorem exists_isPrime_le_comap_eq {I : Ideal A}
       I.map (Algebra.TensorProduct.includeLeft : A →ₐ[k] A ⊗[k] H))
     (p : Ideal (coinvariants k H A)) [p.IsPrime]
     (hp : I.comap (algebraMap (coinvariants k H A) A) ≤ p) :
-    ∃ q : Ideal A, q.IsPrime ∧ I ≤ q ∧ q.comap (algebraMap (coinvariants k H A) A) = p := by
-  let f : coinvariants k H A →+* A ⧸ I :=
-    (Ideal.Quotient.mk I).comp (algebraMap (coinvariants k H A) A)
-  -- `p` is contracted from `A ⧸ I`: its extension contracts to `p + I ∩ A^{co H} = p`.
-  have hf : (p.map f).comap f = p := by
-    rw [← Ideal.map_map, ← Ideal.comap_comap, Ideal.comap_map_of_surjective' _
-      Ideal.Quotient.mk_surjective, Ideal.mk_ker, comap_map_sup_coinvariants hH hI,
-      sup_eq_left.2 hp]
-  obtain ⟨Q, hQ, hQp⟩ := (Ideal.comap_map_eq_self_iff_of_isPrime p).1 hf
-  refine ⟨Q.comap (Ideal.Quotient.mk I), hQ.comap _, fun a ha ↦ ?_, ?_⟩
-  · rw [Ideal.mem_comap, Ideal.Quotient.eq_zero_iff_mem.2 ha]
-    exact Q.zero_mem
-  · rw [Ideal.comap_comap]
-    exact hQp
+    ∃ q : Ideal A, q.IsPrime ∧ I ≤ q ∧ q.comap (algebraMap (coinvariants k H A) A) = p :=
+  Ideal.exists_isPrime_le_comap_eq_of_comap_map_sup_le <| by
+    rw [comap_map_sup_coinvariants hH hI, sup_eq_left.2 hp]
 
 /-- **The image of a closed stable subset is closed.** Over a linearly reductive bialgebra, the
 affine quotient morphism `Spec A → Spec A^{co H}` maps the zero locus of a stable ideal `I` onto
@@ -164,14 +155,9 @@ theorem image_comap_zeroLocus_eq_zeroLocus_comap {I : Ideal A}
       I.map (Algebra.TensorProduct.includeLeft : A →ₐ[k] A ⊗[k] H)) :
     PrimeSpectrum.comap (algebraMap (coinvariants k H A) A) ''
         PrimeSpectrum.zeroLocus (I : Set A) =
-      PrimeSpectrum.zeroLocus (I.comap (algebraMap (coinvariants k H A) A) : Set _) := by
-  ext p
-  simp only [Set.mem_image, PrimeSpectrum.mem_zeroLocus, SetLike.coe_subset_coe]
-  refine ⟨?_, fun hp ↦ ?_⟩
-  · rintro ⟨q, hq, rfl⟩
-    exact Ideal.comap_mono hq
-  · obtain ⟨q, hq, hIq, hqp⟩ := exists_isPrime_le_comap_eq hH hI p.asIdeal hp
-    exact ⟨⟨q, hq⟩, hIq, PrimeSpectrum.ext hqp⟩
+      PrimeSpectrum.zeroLocus (I.comap (algebraMap (coinvariants k H A) A) : Set _) :=
+  PrimeSpectrum.image_comap_zeroLocus_eq_of_comap_map_sup_le fun p _ hp ↦ by
+    rw [comap_map_sup_coinvariants hH hI, sup_eq_left.2 hp]
 
 /-- **Disjoint closed stable subsets have disjoint images.** Over a linearly reductive bialgebra,
 if the zero loci of two stable ideals of `A` are disjoint, so are their images in the affine

@@ -217,6 +217,30 @@ theorem latticePower_modulus_complexifyContinuousMap_iff (hi : Function.Injectiv
   · intro h
     exact (ContinuousMap.ext h : g = b).symm ▸ hb
 
+/-- In a fixed representation of the principal ideal of `u`, the moduli of a family
+have lattice power sum `u` exactly when the family lifts to complex functions of pointwise
+sequence norm one. Keeping the real map `J` fixed lets one represent other lattice sums
+of the same family in the same order ideal. -/
+theorem latticePower_modulus_iff_exists_norm_toLp_eq_one {u : E} [Fact (0 ≤ u)]
+    (hi : Function.Injective J) (hJ : ∀ g, J |g| = |J g|) (h₁ : J 1 = u)
+    (hr : Set.range J = (principalOrderIdealSubmodule u : Set E)) (hp : 1 ≤ p) {x : ι → Z} :
+    LatticePower p (fun i ↦ L.modulus (x i)) u ↔
+      ∃ f : ι → C(K, ℂ), (∀ i, L.complexifyContinuousMap J (f i) = x i) ∧
+        ∀ t, ‖WithLp.toLp p (fun i ↦ f i t)‖ = 1 := by
+  constructor
+  · intro h
+    have hx (i : ι) : x i ∈ Set.range (L.complexifyContinuousMap J) := by
+      rw [L.mem_range_complexifyContinuousMap_iff hr]
+      exact ⟨1, zero_le_one, by rw [one_smul]; exact (le_abs_self _).trans (h.abs_le i)⟩
+    choose f hf using hx
+    have hb := (L.latticePower_modulus_complexifyContinuousMap_iff hi hJ hp f 1).mp
+      (by simpa only [hf, h₁] using h)
+    exact ⟨f, hf, fun t ↦ (hb t).symm⟩
+  · rintro ⟨f, hf, hb⟩
+    have h := (L.latticePower_modulus_complexifyContinuousMap_iff hi hJ hp f 1).mpr
+      (fun t ↦ (hb t).symm)
+    simpa only [hf, h₁] using h
+
 /-- **Normalized representation in a complex principal ideal.** If the moduli of a
 finite family have nonzero lattice power sum `u`, the family lifts to continuous complex
 functions whose pointwise sequence norm is one. The representing operator has norm
@@ -232,20 +256,15 @@ theorem exists_continuousMap_norm_toLp_eq_one [CompleteSpace E] (hp : 1 ≤ p)
   have : Fact (0 ≤ u) := ⟨h.nonneg⟩
   obtain ⟨K, tK, cK, hK, nK, J, hi, hJ, h₁, hnorm, hr⟩ :=
     exists_continuousMap_principalOrderIdeal hu
-  have hx (i : ι) : x i ∈ Set.range (L.complexifyContinuousMap J) := by
-    rw [L.mem_range_complexifyContinuousMap_iff hr]
-    exact ⟨1, zero_le_one, by rw [one_smul]; exact (le_abs_self _).trans (h.abs_le i)⟩
-  choose f hf using hx
+  obtain ⟨f, hf, hb⟩ :=
+    (L.latticePower_modulus_iff_exists_norm_toLp_eq_one hi hJ h₁ hr hp).mp h
   have hmono : Monotone J := (monotone_iff_map_nonneg J).mpr fun g hg ↦ by
     simpa only [← hJ, abs_of_nonneg hg] using abs_nonneg (J g)
   refine ⟨K, tK, cK, hK, nK, L.complexifyContinuousMap J, f,
     L.injective_complexifyContinuousMap_iff.mpr hi,
     (L.norm_complexifyContinuousMap hmono).trans hnorm,
-    fun g r hr ↦ ?_, fun _ ↦ L.mem_range_complexifyContinuousMap_iff hr, hf, fun t ↦ ?_⟩
-  · rw [← h₁]
-    exact L.modulus_complexifyContinuousMap_le_smul_iff hi hJ g hr
-  · have hb := (L.latticePower_modulus_complexifyContinuousMap_iff hi hJ hp f 1).mp
-      (by simpa only [hf, h₁] using h)
-    exact (hb t).symm
+    fun g r hr ↦ ?_, fun _ ↦ L.mem_range_complexifyContinuousMap_iff hr, hf, hb⟩
+  rw [← h₁]
+  exact L.modulus_complexifyContinuousMap_le_smul_iff hi hJ g hr
 
 end TauCeti.LatticeComplexification

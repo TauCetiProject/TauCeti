@@ -22,7 +22,9 @@ representative.
 The continuous dual of this quotient is the annihilator of the order unit, by
 `Submodule.quotientDualEquivAnnihilator`. Its closed ball of radius two consists exactly of
 differences of states when pulled back to the original space. This normalization lets one compare
-state distances with seminorm bounds on the quotient.
+state distances with seminorm bounds on the quotient. In particular, the difference of any two
+continuous functionals that agree at `e` is a positive multiple of a difference of states
+(`IsOrderUnitNorm.exists_sub_eq_smul_sub_of_apply_eq`).
 
 ## References
 
@@ -203,6 +205,24 @@ theorem stateSpace_sub_stateSpace (h : IsOrderUnitNorm e) :
     have hbound := (toStrongDual f).le_of_opNorm_le_of_le hn (le_refl ‖b‖)
     rw [hfb, hb, Real.norm_eq_abs] at hbound
     linarith [le_abs_self (f a)]
+
+/-- The difference of two continuous functionals that agree at the order unit is a positive multiple
+of a difference of two states. -/
+theorem exists_sub_eq_smul_sub_of_apply_eq (h : IsOrderUnitNorm e) {φ ψ : WeakDual ℝ E}
+    (hφψ : φ e = ψ e) :
+    ∃ c : ℝ, 0 < c ∧ ∃ φ' ∈ OrderUnit.stateSpace e, ∃ ψ' ∈ OrderUnit.stateSpace e,
+      φ - ψ = c • (φ' - ψ') := by
+  set c := ‖toStrongDual (φ - ψ)‖ + 1
+  have hc : 0 < c := by positivity
+  have hmem : c⁻¹ • (φ - ψ) ∈ OrderUnit.stateSpace e - OrderUnit.stateSpace e := by
+    rw [h.stateSpace_sub_stateSpace]
+    refine ⟨?_, ?_⟩
+    · rw [← toStrongDual_apply]
+      simp [hφψ]
+    · rw [map_smul, norm_smul, norm_inv, Real.norm_of_nonneg hc.le, inv_mul_le_iff₀ hc]
+      linarith [norm_nonneg (toStrongDual (φ - ψ))]
+  obtain ⟨φ', hφ', ψ', hψ', hsub⟩ := Set.mem_sub.1 hmem
+  exact ⟨c, hc, φ', hφ', ψ', hψ', by rw [hsub, smul_inv_smul₀ hc.ne']⟩
 
 /-- A functional on the scalar quotient pulls back to a difference of two states exactly when its
 operator norm is at most two. -/

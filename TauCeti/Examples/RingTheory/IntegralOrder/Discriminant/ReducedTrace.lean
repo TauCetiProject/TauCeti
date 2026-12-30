@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Examples.RingTheory.IntegralOrder.Star
 public import TauCeti.RingTheory.IntegralOrder.Discriminant.ReducedTrace
-import Mathlib.LinearAlgebra.Matrix.Permutation
 import Mathlib.RingTheory.QuadraticAlgebra
-import TauCeti.GroupTheory.Perm.ProdCongr
+import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
 
 /-!
 # Reduced trace discriminants of some orders
@@ -118,19 +117,14 @@ theorem coe_basisMatrix (n : ℕ) (p : Fin n × Fin n) :
   simp [basisMatrix]
 
 /-- **The reduced trace discriminant of `M_n(ℤ)` is `(-1) ^ n.choose 2`.** The matrix of the
-reduced trace form in the matrix units is the matrix of the permutation `Eᵢⱼ ↦ Eⱼᵢ`. -/
+reduced trace form in the matrix units is the matrix of the permutation `Eᵢⱼ ↦ Eⱼᵢ`; the reduced
+trace is the matrix trace, so this is `TauCeti.gramDet_traceBilinForm_single`. -/
 theorem discr_matrix (n : ℕ) : (isOrder_matrix n).discr = (-1) ^ n.choose 2 := by
   apply Int.cast_injective (α := ℚ)
   rw [(isOrder_matrix n).intCast_discr_eq_det (basisMatrix n)]
-  have h : (Matrix.of fun p q ↦ semisimpleReducedTrace ℚ (Matrix (Fin n) (Fin n) ℚ)
-      ((basisMatrix n p : Matrix (Fin n) (Fin n) ℚ) * basisMatrix n q)) =
-        Equiv.Perm.permMatrix ℚ (Equiv.prodComm (Fin n) (Fin n)) := by
-    ext ⟨i, j⟩ ⟨k, l⟩
-    by_cases hjk : j = k <;> by_cases hil : i = l <;>
-      simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, hjk, hil,
-        single_mul_single_same, single_mul_single_of_ne, Matrix.trace_single_eq_of_ne]
-  rw [h, Matrix.det_permutation, Equiv.Perm.sign_prodComm, Fintype.card_fin]
-  simp
+  simpa only [coe_basisMatrix, TauCeti.Algebra.semisimpleReducedTrace_matrix,
+    LinearMap.BilinForm.gramDet_def, traceBilinForm_apply, Fintype.card_fin, Int.cast_pow,
+    Int.cast_neg, Int.cast_one] using gramDet_traceBilinForm_single ℚ (Fin n)
 
 -- So the discriminant ideal of `M_n(ℤ)` is the unit ideal.
 example (n : ℕ) : discrIdeal ℚ

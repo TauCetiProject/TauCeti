@@ -14,12 +14,11 @@ public import TauCeti.CategoryTheory.Abelian.CommSq.Basic
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.CategoryTheory.Abelian.ShortExact
 import Mathlib.CategoryTheory.Functor.ReflectsIso.Exact
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Germ
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.CategoryTheory.Abelian.CommSq.ShortExact
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
-import TauCeti.Topology.Sheaves.Stalks
 
 /-!
 # Stalks of kernels, cokernels and exact sequences of scheme modules
@@ -85,15 +84,10 @@ theorem Hom.setOf_nontrivial_stalk_subset_of_epi (φ : M ⟶ N) [Epi φ] :
 
 /-- An `𝒪_X`-module is zero exactly when all its stalks are zero. -/
 theorem isZero_iff_forall_subsingleton_stalk (M : X.Modules) :
-    IsZero M ↔ ∀ x : X, Subsingleton (M.presheaf.stalk x) := by
-  refine ⟨fun h x ↦ subsingleton_of_forall_eq 0 fun m ↦ ?_, fun h ↦ ?_⟩
-  · have h' := congrArg (fun φ : M ⟶ M ↦ φ.stalkₗ x m) (h.eq_zero_of_src (𝟙 M))
-    simpa using h'
-  · have h' : IsZero ((TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X).obj M) :=
-      (TopCat.Sheaf.isZero_iff_forall_isZero_stalk _).mpr fun x ↦
-        @AddCommGrpCat.isZero_of_subsingleton _ (h x)
-    rw [IsZero.iff_id_eq_zero] at h' ⊢
-    exact (TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X).map_injective (by simpa using h')
+    IsZero M ↔ ∀ x : X, Subsingleton (M.presheaf.stalk x) :=
+  -- the stalks of `M` are by definition those of the underlying sheaf of modules over `X.sheaf`
+  (SheafOfModules.isZero_iff_forall_isZero_stalkFunctor_obj (R := X.sheaf) (F := M)).trans
+    (forall_congr' fun _ ↦ ModuleCat.isZero_iff_subsingleton)
 
 /-- **Stalks are exact.** An exact sequence `M₁ ⟶ M₂ ⟶ M₃` of `𝒪_X`-modules is exact on the
 stalks at every point. -/

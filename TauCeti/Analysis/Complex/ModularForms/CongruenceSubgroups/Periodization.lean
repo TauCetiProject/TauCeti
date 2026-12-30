@@ -55,7 +55,9 @@ closed form defines the Laplacian of `Γ \ ℍ`.
   in every `Lᵖ(Γ \ ℍ, μ_Γ)`; in particular it is integrable (`Subgroup.integrable_periodize`).
 * `Subgroup.hyperbolicLaplacian_periodize`: `Δ (periodize h) = periodize (Δ h)`.
 * `Subgroup.locallyIntegrable_comp_quotientMk`: the lift to `ℍ` of a locally integrable function on
-  `Γ \ ℍ` is locally integrable.
+  `Γ \ ℍ` is locally integrable; the converse is `Subgroup.locallyIntegrable_of_comp_quotientMk`.
+* `Subgroup.periodize_mk_eq_tsum_map_mk'`: the periodization as a sum over the image of `Γ` in
+  `PSL(2, ℤ)`.
 * `Subgroup.integral_mul_periodize`: the unfolding identity.
 * `Subgroup.integral_periodize_hyperbolicLaplacian_mul_conj_eq_integral_mul_conj_periodize`: the
   symmetry of `Δ` on periodizations, `∫ periodize (Δ h₁) · conj (periodize h₂) dμ_Γ =
@@ -106,6 +108,16 @@ def periodize (h : ℍ → E) : orbitRel.Quotient Γ ℍ → E :=
 theorem periodize_mk (h : ℍ → E) (z : ℍ) :
     Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z) = ∑' g : Γ.map sl2zToPSL2R, h (g • z) :=
   (rfl)
+
+/-- The periodization at the orbit of `z` is the orbit sum over the image of `Γ` in `PSL(2, ℤ)`. -/
+theorem periodize_mk_eq_tsum_map_mk' (h : ℍ → E) (z : ℍ) :
+    Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z) =
+      ∑' γ : Γ.map (QuotientGroup.mk' (center SL(2, ℤ))), h ((γ : PSL(2, ℤ)) • z) := by
+  rw [periodize_mk, ← map_psl2zToPSL2R_map_mk',
+    ← ((Γ.map (QuotientGroup.mk' (center SL(2, ℤ)))).equivMapOfInjective _
+      psl2zToPSL2R_injective).toEquiv.tsum_eq]
+  simp only [Subgroup.smul_def, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv,
+    coe_equivMapOfInjective_apply, psl2zToPSL2R_smul]
 
 /-- The periodization of the zero function vanishes. -/
 @[simp]
