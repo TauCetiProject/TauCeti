@@ -393,4 +393,69 @@ theorem tendstoInProbability_piLp_iff (p : ℝ≥0∞) [Fact (1 ≤ p)] {κ : Ty
     fun h ↦ ?_⟩ tendstoInProbability_pi_iff
   simpa only [WithLp.toLp_ofLp] using h.continuousAt_comp (PiLp.continuous_toLp p E).continuousAt
 
+section Linearization
+
+variable [∀ i, IsFiniteMeasure (μ i)]
+  {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+  [SeminormedAddCommGroup F] [NormedSpace ℝ F]
+  {u : ∀ i, Ω i → E} {G : ∀ i, Ω i → F}
+
+/-- If `V u + G = o_P(1 + ‖u‖)` with `V` invertible and `G` bounded in probability, then `u` is
+bounded in probability. -/
+theorem _root_.ContinuousLinearEquiv.isBoundedInProbabilityAlong_of_inv_one_add_norm_smul
+    (V : E ≃L[ℝ] F)
+    (hG : IsBoundedInProbabilityAlong μ G l)
+    (h : TendstoInProbability μ (fun i ω ↦ (1 + ‖u i ω‖)⁻¹ • (V (u i ω) + G i ω)) l 0) :
+    IsBoundedInProbabilityAlong μ u l := by
+  refine isBoundedInProbabilityAlong_iff.2 fun ε hε ↦ ?_
+  obtain ⟨C, hC, hGC⟩ := isBoundedInProbabilityAlong_iff.1 hG (ε / 2) (half_pos hε)
+  set K := ‖(V.symm : F →L[ℝ] E)‖ + 1
+  have hK : 0 < K := by positivity
+  have hev := (tendstoInProbability_iff_dist.1 h (2 * K)⁻¹ (by positivity)).eventually_le_const
+    (ENNReal.ofReal_pos.2 (half_pos hε))
+  refine ⟨1 + 2 * K * C, by positivity, ?_⟩
+  filter_upwards [hGC, hev] with i h₁ h₂
+  calc (μ i).real {ω | 1 + 2 * K * C < ‖u i ω‖}
+      ≤ (μ i).real ({ω | C < ‖G i ω‖} ∪
+          {ω | (2 * K)⁻¹ ≤ dist ((1 + ‖u i ω‖)⁻¹ • (V (u i ω) + G i ω)) 0}) := by
+        refine measureReal_mono fun ω hω ↦ ?_
+        by_contra hnot
+        simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_lt, not_le, dist_zero_right,
+          norm_smul, norm_inv] at hnot hω
+        obtain ⟨hg, hs⟩ := hnot
+        have hpos : 0 < 1 + ‖u i ω‖ := by positivity
+        rw [Real.norm_of_nonneg hpos.le, inv_mul_lt_iff₀ hpos, ← div_eq_mul_inv,
+          lt_div_iff₀ (by positivity)] at hs
+        -- `u = V⁻¹ ((V u + G) - G)`, so `‖u‖ ≤ K ‖V u + G‖ + K C`.
+        have hu : ‖u i ω‖ ≤ K * (‖V (u i ω) + G i ω‖ + ‖G i ω‖) := by
+          have hanti := V.symm.lipschitzWith.to_rightInverse V.left_inv
+          refine ((V : E →L[ℝ] F).bound_of_antilipschitz hanti (u i ω)).trans ?_
+          gcongr
+          · exact le_add_of_nonneg_right zero_le_one
+          · exact norm_le_add_norm_add _ _
+        nlinarith [mul_le_mul_of_nonneg_left hg hK.le]
+    _ ≤ ε / 2 + ε / 2 := (measureReal_union_le _ _).trans
+        (add_le_add h₁ (ENNReal.toReal_le_of_le_ofReal (half_pos hε).le h₂))
+    _ = ε := add_halves ε
+
+/-- **Solving a linearized equation.** Let `V` be an invertible continuous linear map and let `G` be
+bounded in probability. If `(1 + ‖u‖)⁻¹ (V u + G) → 0` in probability, then `u + V⁻¹ G → 0` in
+probability. The hypotheses also imply boundedness in probability of `u`. -/
+theorem _root_.ContinuousLinearEquiv.tendstoInProbability_add_symm_of_inv_one_add_norm_smul
+    (V : E ≃L[ℝ] F)
+    (hG : IsBoundedInProbabilityAlong μ G l)
+    (h : TendstoInProbability μ (fun i ω ↦ (1 + ‖u i ω‖)⁻¹ • (V (u i ω) + G i ω)) l 0) :
+    TendstoInProbability μ (fun i ω ↦ u i ω + V.symm (G i ω)) l 0 := by
+  have hu := V.isBoundedInProbabilityAlong_of_inv_one_add_norm_smul hG h
+  have hu' : IsBoundedInProbabilityAlong μ (fun i ω ↦ 1 + ‖u i ω‖) l :=
+    (isBoundedInProbabilityAlong_of_norm_le (C := 1) (.of_forall fun _ ↦ .of_forall fun _ ↦
+      norm_one.le)).add (hu.mono (.of_forall fun _ ↦ .of_forall fun _ ↦ (norm_norm _).le))
+  have hVu := (hu'.smul_tendstoInProbability_zero h).continuousAt_comp
+    V.symm.continuous.continuousAt
+  rw [map_zero] at hVu
+  refine hVu.of_dist_le (.of_forall fun i ↦ .of_forall fun ω ↦ le_of_eq ?_)
+  rw [smul_inv_smul₀ (by positivity), map_add, V.symm_apply_apply]
+
+end Linearization
+
 end TauCeti

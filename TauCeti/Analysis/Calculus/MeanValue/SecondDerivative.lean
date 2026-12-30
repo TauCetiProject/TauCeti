@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.MeanValue
@@ -38,17 +39,17 @@ public section
 
 namespace TauCeti
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-  [NormedSpace ℝ F] {f : E → F} {C : ℝ}
-
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+  [NormedSpace 𝕜 F] {f : E → F} {C : ℝ} in
 /-- **First-order Taylor formula with a bound on the second derivative.** Let `f` be `C²` on an
 open convex set `s`, with second derivative bounded by `C` on `s`. Then
 `‖f y - f x - Df(x) (y - x)‖ ≤ (C / 2) ‖y - x‖ ^ 2` for `x, y ∈ s`. -/
 theorem _root_.ContDiffOn.norm_sub_sub_fderiv_le_of_norm_iteratedFDeriv_two_le {s : Set E}
-    (hf : ContDiffOn ℝ 2 f s) (hs : IsOpen s) (hconv : Convex ℝ s)
-    (hC : ∀ z ∈ s, ‖iteratedFDeriv ℝ 2 f z‖ ≤ C) {x y : E} (hx : x ∈ s) (hy : y ∈ s) :
-    ‖f y - f x - fderiv ℝ f x (y - x)‖ ≤ C / 2 * ‖y - x‖ ^ 2 := by
-  have hat (z : E) (hz : z ∈ s) : ContDiffAt ℝ 2 f z := hf.contDiffAt (hs.mem_nhds hz)
+    (hf : ContDiffOn 𝕜 2 f s) (hs : IsOpen s) (hconv : Convex ℝ s)
+    (hC : ∀ z ∈ s, ‖iteratedFDeriv 𝕜 2 f z‖ ≤ C) {x y : E} (hx : x ∈ s) (hy : y ∈ s) :
+    ‖f y - f x - fderiv 𝕜 f x (y - x)‖ ≤ C / 2 * ‖y - x‖ ^ 2 := by
+  have hat (z : E) (hz : z ∈ s) : ContDiffAt 𝕜 2 f z := hf.contDiffAt (hs.mem_nhds hz)
   -- The derivative of `f` is `C`-Lipschitz on `s`.
   have h := hconv.norm_image_sub_sub_le_of_norm_fderiv_sub_le
     (fun z hz ↦ (hat z hz).differentiableAt two_ne_zero)
@@ -56,6 +57,9 @@ theorem _root_.ContDiffOn.norm_sub_sub_fderiv_le_of_norm_iteratedFDeriv_two_le {
       (fun w hw ↦ ((hat w hw).hasFDerivAt_fderiv le_rfl).differentiableAt)
       (fun w hw ↦ (norm_fderiv_fderiv f w).trans_le (hC w hw)) hx hz) hx hy
   rwa [sub_self, norm_zero, zero_add, mul_assoc, ← pow_two] at h
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] {f : E → F} {C : ℝ}
 
 /-- A bounded second derivative makes the first derivative grow at most linearly. -/
 theorem _root_.ContDiff.norm_fderiv_le_of_norm_iteratedFDeriv_two_le (hf : ContDiff ℝ 2 f)
