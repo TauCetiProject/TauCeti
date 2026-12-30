@@ -10,8 +10,12 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Existence
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 
 /-!
 # Parabolic subgroups in Hopf coordinates
@@ -40,6 +44,9 @@ therefore exactly the smooth closed subgroups having a conjugate that contains t
   parabolic.
 * `TauCeti.HopfIdeal.IsParabolicOverAlgClosed.of_le`: a smooth closed subgroup containing a
   parabolic subgroup is parabolic.
+* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.exists_isParabolicOverAlgClosed_quotientPointsSubgroup_eq`:
+  a closed subgroup containing a Borel subgroup, smooth or not, has the same rational points as a
+  parabolic subgroup, its reduction.
 * `TauCeti.HopfIdeal.isParabolicOverAlgClosed_bot_iff`: the whole group is parabolic in itself
   exactly when it is smooth.
 * `TauCeti.HopfIdeal.IsParabolicOverAlgClosed.comapOfIso_iff`: parabolicity is invariant under
@@ -162,6 +169,28 @@ theorem IsBorelOverAlgClosed.isParabolicOverAlgClosed {k : Type u} [Field k]
     (hI : IsBorelOverAlgClosed k H I) : IsParabolicOverAlgClosed k H I :=
   have hI' := (isBorelOverAlgClosed_iff k H I).mp hI
   ⟨hI'.1, hI'.2.prop.smooth, I, hI, le_rfl⟩
+
+/-- **A closed subgroup containing a Borel subgroup has the points of a parabolic subgroup.** If the
+closed subgroup `Q` of `G` contains the Borel subgroup `B`, then `Q(k)` is the group of rational
+points of a parabolic subgroup of `G`, namely of the reduction of `Q`. The subgroup `Q` itself need
+not be smooth. -/
+theorem IsBorelOverAlgClosed.exists_isParabolicOverAlgClosed_quotientPointsSubgroup_eq
+    {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, v} k} {B Q : HopfIdeal k H}
+    (hB : IsBorelOverAlgClosed k H B) (hQB : Q ≤ B) :
+    ∃ I : HopfIdeal k H, IsParabolicOverAlgClosed k H I ∧
+      CommHopfAlgCat.quotientPointsSubgroup H.obj Q (CommAlgCat.of k k) =
+        CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k) := by
+  have := hB.isParabolicOverAlgClosed.isAlgClosed
+  have := hB.isParabolicOverAlgClosed.isReduced
+  -- The reduction of `Q` is the Zariski closure of the group of its rational points.
+  have hI := (le_quotientPointsSubgroup_vanishingIdeal _).antisymm <|
+    CommHopfAlgCat.quotientPointsSubgroup_le_of_le H.obj ((le_vanishingIdeal_iff
+      (CommHopfAlgCat.quotientPointsSubgroup H.obj Q (CommAlgCat.of k k)) Q).mpr le_rfl)
+      (CommAlgCat.of k k)
+  exact ⟨_, (isParabolicOverAlgClosed_iff k H _).mpr
+    ⟨‹_›, smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _, B, hB,
+      le_of_quotientPointsSubgroup_le (K := k)
+        ((CommHopfAlgCat.quotientPointsSubgroup_le_of_le H.obj hQB _).trans hI.le)⟩, hI⟩
 
 /-- Over an algebraically closed field, the whole group is a parabolic subgroup of itself exactly
 when it is smooth. The whole group is cut out by the zero Hopf ideal.

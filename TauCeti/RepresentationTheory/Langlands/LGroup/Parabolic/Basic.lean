@@ -10,8 +10,6 @@ public import TauCeti.RepresentationTheory.Langlands.LGroup.StableSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Overgroup
 import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Normalizer
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
-import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
@@ -64,7 +62,9 @@ it. The same hypothesis appears in `TauCeti.HopfIdeal.IsBorelOverAlgClosed.conju
 The following results assume that a Borel subgroup of `G` is its own normalizer on rational points.
 
 * `TauCeti.Langlands.LGroup.isParabolic_semidirectSubgroup`: the subgroup `Q(k) ⋊ W` is parabolic
-  for a stable parabolic subgroup `Q` of `G`.
+  for a stable parabolic subgroup `Q` of `G`. By
+  `TauCeti.Langlands.LGroup.isParabolic_semidirectSubgroup_of_le` this also holds for a stable
+  closed subgroup `Q` that contains the given Borel subgroup and is not assumed to be smooth.
 * `TauCeti.Langlands.LGroup.IsParabolic.existsUnique_conj_inl_smul_eq`: every parabolic subgroup of
   the L-group is conjugate under `G(k)` to exactly one standard parabolic subgroup.
 * `TauCeti.Langlands.LGroup.conj_inl_smul_semidirectSubgroup_eq_iff`: an element of `G(k)`
@@ -153,16 +153,10 @@ group of rational points of its reduction, which is a parabolic subgroup of `G`.
 theorem isParabolic_top [IsAlgClosed k] : IsParabolic H (⊤ : Subgroup (LGroup σ k)) where
   map_rightHom := map_top_of_surjective _ rightHom_surjective
   exists_comap_inl_eq := by
-    -- The reduction of `G` is the Zariski closure of the group of all rational points.
-    have hI : quotientPointsSubgroup H.obj (vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))))
-        (CommAlgCat.of k k) = ⊤ := top_unique (le_quotientPointsSubgroup_vanishingIdeal _)
     obtain ⟨B, hB⟩ := exists_minimal_isBorelCandidate H
-    have hB' : IsBorelOverAlgClosed k H B := (isBorelOverAlgClosed_iff k H B).mpr ⟨‹_›, hB⟩
-    have := hB'.isParabolicOverAlgClosed.isReduced
-    exact ⟨_, (isParabolicOverAlgClosed_iff k H _).mpr
-      ⟨‹_›, smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _, B, hB',
-        le_of_quotientPointsSubgroup_le (K := k) (by rw [hI]; exact le_top)⟩,
-      by rw [comap_top, hI]⟩
+    obtain ⟨I, hI, h⟩ := ((isBorelOverAlgClosed_iff k H B).mpr
+      ⟨‹_›, hB⟩).exists_isParabolicOverAlgClosed_quotientPointsSubgroup_eq bot_le
+    exact ⟨I, hI, by rw [comap_top, ← h, quotientPointsSubgroup_bot]⟩
   normalizer_eq := by
     rw [comap_top, ← MonoidHom.range_eq_map, range_inl_eq_ker_rightHom, normalizer_eq_top]
 
@@ -190,6 +184,15 @@ theorem isParabolic_semidirectSubgroup (hQ : IsParabolicOverAlgClosed k H Q) (hQ
     IsParabolic H (hQσ.semidirectSubgroup k) :=
   (isParabolic_iff_of_isBorelOverAlgClosed hB hN).mpr
     ⟨hQσ.map_rightHom_semidirectSubgroup k, Q, hQ, hQσ.comap_inl_semidirectSubgroup k⟩
+
+/-- Suppose that the Borel subgroup `B` of `G` is its own normalizer on rational points. If `Q` is a
+stable closed subgroup of `G` containing `B`, then `Q(k) ⋊ W` is a parabolic subgroup of the
+L-group. The subgroup `Q` need not be smooth. -/
+theorem isParabolic_semidirectSubgroup_of_le (hQB : Q ≤ B) (hQσ : Q.IsStable σ) :
+    IsParabolic H (hQσ.semidirectSubgroup k) := by
+  obtain ⟨I, hI, h⟩ := hB.exists_isParabolicOverAlgClosed_quotientPointsSubgroup_eq hQB
+  exact (isParabolic_iff_of_isBorelOverAlgClosed hB hN).mpr
+    ⟨hQσ.map_rightHom_semidirectSubgroup k, I, hI, (hQσ.comap_inl_semidirectSubgroup k).trans h⟩
 
 /-- **Conjugate standard parabolic subgroups of the L-group are equal.** Let `Q` and `R` be stable
 parabolic subgroups of `G` containing the self-normalizing Borel subgroup `B`. An element `g` of

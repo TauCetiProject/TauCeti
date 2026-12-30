@@ -48,6 +48,8 @@ instance is the common kernel `D(X ⧸ S) → D(X)` of a subgroup
   `centralizerCoefficient_def` is the public formula for this definition.
 * `BialgHom.centralizerHopfIdeal_toIdeal_eq_span_centralizerCoefficient`: these coefficients
   generate the centralizer ideal.
+* `BialgHom.centralizerHopfIdeal_le_ker_iff_forall_mem_centralizerCoefficient_eq_zero`: whether an
+  algebra homomorphism kills the centralizer ideal is tested on algebra generators of `H`.
 * `BialgHom.centralizerHopfIdeal_toIdeal_fg`: the centralizer ideal is finitely generated when `H`
   is of finite type, over any base ring.
 * `BialgHom.conjugatesBy_id_iff_centralizerHopfIdeal_le_ker`,
@@ -67,6 +69,9 @@ instance is the common kernel `D(X ⧸ S) → D(X)` of a subgroup
   character groups preserves the centralizer.
 * `BialgHom.centralizerHopfIdeal_mapDomainBialgHom_shrink_comp`: the case of a small model of the
   character group.
+* `BialgHom.exists_finite_forall_centralizerHopfIdeal_mapDomainBialgHom_comp_eq`: if `H` is of
+  finite type, a map of character groups preserves the centralizer as soon as its kernel avoids a
+  certain finite set of nontrivial characters.
 * `BialgHom.centralizerHopfIdeal_mapDomainBialgHom_mk'_comp_anti`: the centralizer of the common
   kernel `D(X ⧸ S)` of a subgroup `S` of characters grows with `S`.
 
@@ -138,6 +143,33 @@ theorem centralizerHopfIdeal_toIdeal_eq_span_centralizerCoefficient :
   simp only [AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk,
     Ideal.Quotient.eq_zero_iff_mem, SetLike.mem_coe]
 
+/-- **The centralizer ideal is tested on algebra generators**: if `s` generates the algebra `H`, a
+homomorphism `g` of algebras kills the centralizer ideal as soon as it kills the coefficients of the
+conjugation defects of the elements of `s`. -/
+theorem centralizerHopfIdeal_le_ker_iff_forall_mem_centralizerCoefficient_eq_zero {s : Set H}
+    (hs : Algebra.adjoin R s = ⊤) {A : Type x} [CommRing A] [Algebra R A] (g : H →ₐ[R] A) :
+    (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker (g : H →+* A) ↔
+      ∀ x ∈ s, ∀ χ, g (centralizerCoefficient π x χ) = 0 := by
+  let φ := Algebra.TensorProduct.map g (AlgHom.id R (MonoidAlgebra R X))
+  have key (x : H) : φ (centralizerDefect π x) = 0 ↔ ∀ χ, g (centralizerCoefficient π x χ) = 0 := by
+    rw [Algebra.TensorProduct.map_apply_eq_map, AlgHom.toLinearMap_id,
+      map_centralizerDefect_eq_zero_iff]
+    simp only [AlgHom.toLinearMap_apply]
+  rw [centralizerHopfIdeal_le_ker_iff_map_centralizerDefect_eq_zero]
+  simp only [← key]
+  refine ⟨fun h x _ ↦ h x, fun h ↦ ?_⟩
+  -- The defect is the difference of two algebra maps `F` and `G`. After composition with `φ` they
+  -- agree on the generators `s`, hence everywhere.
+  let F := (Algebra.TensorProduct.map (AlgHom.id R H) π.toAlgHom).comp
+    (HopfAlgebra.conjugationAlgHom (R := R) (H := H))
+  let G := (Algebra.TensorProduct.includeRight (R := R) (A := H)).comp π.toAlgHom
+  have hdef (x : H) : φ (centralizerDefect π x) = φ.comp F x - φ.comp G x := by
+    simp only [centralizerDefect_def, map_sub, F, G, AlgHom.comp_apply,
+      Algebra.TensorProduct.includeRight_apply, BialgHom.coe_toAlgHom]
+  have hFG : φ.comp F = φ.comp G := AlgHom.ext_of_adjoin_eq_top hs fun x hx ↦
+    sub_eq_zero.mp <| (hdef x).symm.trans (h x hx)
+  exact fun x ↦ by rw [hdef, hFG, sub_self]
+
 /-- **The centralizer ideal is finitely generated when `H` is of finite type**, over any base
 ring: the coefficients of the conjugation defects of finitely many algebra generators of `H`
 already generate it. -/
@@ -155,28 +187,10 @@ theorem centralizerHopfIdeal_toIdeal_fg [Algebra.FiniteType R H] :
       centralizerHopfIdeal_toIdeal_eq_span_centralizerCoefficient]
     exact Set.iUnion₂_subset fun x _ ↦ Set.range_subset_iff.mpr fun χ ↦
       Ideal.subset_span ⟨(x, χ), rfl⟩
-  · rw [hT.coe_toFinset]
-    let φ := Algebra.TensorProduct.map (Ideal.Quotient.mkₐ R (Ideal.span T))
-      (AlgHom.id R (MonoidAlgebra R X))
-    have key (x : H) :
-        φ (centralizerDefect π x) = 0 ↔ ∀ χ, centralizerCoefficient π x χ ∈ Ideal.span T := by
-      rw [Algebra.TensorProduct.map_apply_eq_map, AlgHom.toLinearMap_id,
-        map_centralizerDefect_eq_zero_iff]
-      simp [Ideal.Quotient.eq_zero_iff_mem]
-    -- The defect is the difference of two algebra maps `F` and `G`, which agree modulo the
-    -- span of `T` on the generators `s`, hence everywhere.
-    let F := (Algebra.TensorProduct.map (AlgHom.id R H) π.toAlgHom).comp
-      (HopfAlgebra.conjugationAlgHom (R := R) (H := H))
-    let G := (Algebra.TensorProduct.includeRight (R := R) (A := H)).comp π.toAlgHom
-    have hdef (x : H) : φ (centralizerDefect π x) = φ.comp F x - φ.comp G x := by
-      simp only [centralizerDefect_def, map_sub, F, G, AlgHom.comp_apply,
-        Algebra.TensorProduct.includeRight_apply, BialgHom.coe_toAlgHom]
-    have hFG : φ.comp F = φ.comp G := AlgHom.ext_of_adjoin_eq_top hs fun x hx ↦
-      sub_eq_zero.mp <| (hdef x).symm.trans <| (key x).mpr fun χ ↦
-        Ideal.subset_span (Set.mem_biUnion hx ⟨χ, rfl⟩)
-    rw [centralizerHopfIdeal_toIdeal_eq_span_centralizerCoefficient, Ideal.span_le]
-    rintro _ ⟨⟨x, χ⟩, rfl⟩
-    exact (key x).mp (by rw [hdef, hFG, sub_self]) χ
+  · have h := (centralizerHopfIdeal_le_ker_iff_forall_mem_centralizerCoefficient_eq_zero π hs
+      (Ideal.Quotient.mkₐ R (Ideal.span T))).mpr fun x hx χ ↦
+        Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_biUnion hx ⟨χ, rfl⟩))
+    rwa [Ideal.Quotient.mkₐ_ker, ← hT.coe_toFinset] at h
 
 /-! ## The action on the characters -/
 
@@ -343,6 +357,69 @@ theorem centralizerHopfIdeal_mapDomainBialgHom_comp_eq_of_injective (f : X →* 
   -- The restriction of coefficients along `f` is a linear left inverse.
   centralizerHopfIdeal_comp_eq_of_isPure π _ (LinearMap.isPure_of_comp_eq_id
     (TauCeti.MonoidAlgebra.comapDomainLinearMap_comp_mapDomainBialgHom f hf))
+
+/-- Along a homomorphism `D(Y) → D(X)` given by `f : X →* Y`, the coefficients of a conjugation
+defect are summed over the fibres of `f`. -/
+private theorem tensorCoeffEquiv_centralizerDefect_mapDomainBialgHom_comp (f : X →* Y) (x : H) :
+    Comodule.tensorCoeffEquiv R Y H
+        (centralizerDefect ((MonoidAlgebra.mapDomainBialgHom R f).comp π) x) =
+      Finsupp.mapDomain f (Comodule.tensorCoeffEquiv R X H (centralizerDefect π x)) := by
+  let ψ := MonoidAlgebra.mapDomainBialgHom R f
+  have hdef : centralizerDefect (ψ.comp π) x =
+      Algebra.TensorProduct.map (AlgHom.id R H) ψ.toAlgHom (centralizerDefect π x) := by
+    have hmap : Algebra.TensorProduct.map (AlgHom.id R H) (ψ.comp π).toAlgHom =
+        (Algebra.TensorProduct.map (AlgHom.id R H) ψ.toAlgHom).comp
+          (Algebra.TensorProduct.map (AlgHom.id R H) π.toAlgHom) := by
+      rw [← Algebra.TensorProduct.map_comp, AlgHom.id_comp, BialgHom.comp_toAlgHom]
+    rw [centralizerDefect_def, centralizerDefect_def, map_sub, hmap]
+    simp
+  rw [hdef]
+  generalize centralizerDefect π x = z
+  induction z with
+  | add a b ha hb => simp only [map_add, ha, hb, Finsupp.mapDomain_add]
+  | tmul h a =>
+    induction a using MonoidAlgebra.induction_linear with
+    | zero => simp
+    | add a b ha hb => simp only [TensorProduct.tmul_add, map_add, ha, hb, Finsupp.mapDomain_add]
+    | single χ r => simp [ψ, Finsupp.mapDomain_single]
+
+/-- **The centralizer of `D(X)` is the centralizer of a sufficiently general subgroup.** If `G` is
+of finite type, there is a finite set `t` of nontrivial characters of `D(X)` with the following
+property: a homomorphism `D(Y) → D(X)` along which no element of `t` becomes trivial does not change
+the centralizer. -/
+theorem exists_finite_forall_centralizerHopfIdeal_mapDomainBialgHom_comp_eq
+    [Algebra.FiniteType R H] : ∃ t : Set X, t.Finite ∧ 1 ∉ t ∧
+      ∀ {Y : Type y} [CommGroup Y] (f : X →* Y), (∀ χ ∈ t, f χ ≠ 1) →
+        centralizerHopfIdeal ((MonoidAlgebra.mapDomainBialgHom R f).comp π) =
+          centralizerHopfIdeal π := by
+  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := R) (A := H)
+  -- The characters that occur in the conjugation defects of the generators form a finite set `F`. A
+  -- homomorphism that is injective on `F` does not mix the coefficients.
+  let c (x : H) : X →₀ H := Comodule.tensorCoeffEquiv R X H (centralizerDefect π x)
+  let F : Set X := ⋃ x ∈ s, (c x).support
+  have hF : F.Finite := s.finite_toSet.biUnion fun x _ ↦ (c x).support.finite_toSet
+  refine ⟨Set.image2 (· / ·) F F \ {1}, (hF.image2 _ hF).sdiff, fun h ↦ h.2 rfl, fun {Y} _ f hf ↦
+    le_antisymm (centralizerHopfIdeal_comp_le π _) ?_⟩
+  have hinj : Set.InjOn f F := fun a ha b hb hab ↦ by
+    by_contra hne
+    exact hf (a / b) ⟨⟨a, ha, b, hb, rfl⟩, fun h ↦ hne (div_eq_one.mp h)⟩ (by simp [hab])
+  let J := (centralizerHopfIdeal ((MonoidAlgebra.mapDomainBialgHom R f).comp π)).toIdeal
+  suffices h : (centralizerHopfIdeal π).toIdeal ≤ J from HopfIdeal.toIdeal_le_toIdeal.mp h
+  have h := (centralizerHopfIdeal_le_ker_iff_forall_mem_centralizerCoefficient_eq_zero π hs
+    (Ideal.Quotient.mkₐ R J)).mpr fun x hx χ ↦ Ideal.Quotient.eq_zero_iff_mem.mpr ?_
+  · rwa [Ideal.Quotient.mkₐ_ker] at h
+  have hsub : ((c x).support : Set X) ⊆ F := Set.subset_biUnion_of_mem (u := fun x ↦
+    ((c x).support : Set X)) hx
+  have hc : centralizerCoefficient π x χ = c x χ := by
+    rw [centralizerCoefficient_def, Comodule.tensorCoeffEquiv_apply]
+  by_cases hχ : χ ∈ F
+  · rw [hc, ← Finsupp.mapDomain_apply' F _ hsub hinj hχ,
+      ← tensorCoeffEquiv_centralizerDefect_mapDomainBialgHom_comp, Comodule.tensorCoeffEquiv_apply,
+      ← centralizerCoefficient_def]
+    exact (centralizerHopfIdeal_toIdeal_eq_span_centralizerCoefficient _).ge
+      (Ideal.subset_span ⟨(x, f χ), rfl⟩)
+  · rw [hc, Finsupp.notMem_support_iff.mp fun h ↦ hχ (hsub h)]
+    exact J.zero_mem
 
 /-- Relabelling the characters by a small model of their group does not change the centralizer. -/
 theorem centralizerHopfIdeal_mapDomainBialgHom_shrink_comp [Small.{y} X] :

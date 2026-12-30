@@ -75,7 +75,9 @@ torus.
   `TauCeti.SplitTorus.eq_one_of_forall_pairing_eq_zero`: the pairing is non-degenerate in each
   slot, for arbitrary `σ`.
 * `TauCeti.SplitTorus.exists_forall_pairing_ne_zero`: a finite set of nontrivial characters
-  admits a cocharacter that is regular for it, i.e. that pairs to `0` with none of them.
+  admits a cocharacter that is regular for it, i.e. that pairs to `0` with none of them. By
+  `TauCeti.SplitTorus.exists_forall_pairing_ne_zero_and_nonneg` it can be chosen to pair to a
+  negative integer with every member that does so with a given cocharacter.
 * `TauCeti.SplitTorus.dotPairing`: the pairing as a `ℤ`-bilinear map between `X*(T) = σ →₀ ℤ`
   and the coordinate model `σ → ℤ`, with `TauCeti.SplitTorus.instIsPerfPair` proving it perfect
   (`LinearMap.IsPerfPair`) for a finite-rank split torus (`Finite σ`).
@@ -326,6 +328,31 @@ theorem exists_forall_pairing_ne_zero {s : Set (Multiplicative (σ →₀ ℤ))}
     exact h₁ (hχ ▸ χ.property)
   obtain ⟨ψ, hψ⟩ := AddMonoidHom.exists_forall_apply_ne_zero f hf
   exact ⟨ψ.toMul, fun χ hχ ↦ hψ ⟨χ, hχ⟩⟩
+
+/-- **Regular cocharacters exist near any cocharacter.** For a finite set `s` of nontrivial
+characters and a cocharacter `ψ` of a split torus, there is a cocharacter `φ` that pairs to `0` with
+no element of `s`, and that pairs to a negative integer with every element of `s` that does so
+with `ψ`. -/
+theorem exists_forall_pairing_ne_zero_and_nonneg
+    {s : Set (Multiplicative (σ →₀ ℤ))} (hs : s.Finite) (h₁ : 1 ∉ s)
+    (ψ : Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ) :
+    ∃ φ : Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ, ∀ χ ∈ s,
+      DiagonalizableGroup.pairing χ φ ≠ 0 ∧
+        (0 ≤ DiagonalizableGroup.pairing χ φ → 0 ≤ DiagonalizableGroup.pairing χ ψ) := by
+  obtain ⟨φ, hφ⟩ := exists_forall_pairing_ne_zero hs h₁
+  obtain ⟨n, hn⟩ := (hs.image fun χ ↦ |DiagonalizableGroup.pairing χ φ|).bddAbove
+  refine ⟨ψ ^ (n + 1) * φ, fun χ hχ ↦ ?_⟩
+  have h : |DiagonalizableGroup.pairing χ φ| ≤ n := hn ⟨χ, hχ, rfl⟩
+  have h0 := hφ χ hχ
+  rw [DiagonalizableGroup.pairing_mul_right, DiagonalizableGroup.pairing_zpow_right]
+  generalize DiagonalizableGroup.pairing χ φ = a at h h0
+  generalize DiagonalizableGroup.pairing χ ψ = b
+  obtain ⟨h₁, h₂⟩ := abs_le.mp h
+  rcases lt_trichotomy b 0 with hb | rfl | hb
+  · have : (n + 1) * b + a < 0 := by nlinarith
+    exact ⟨this.ne, fun h ↦ absurd h this.not_ge⟩
+  · simpa using h0
+  · exact ⟨by nlinarith, fun _ ↦ hb.le⟩
 
 /-- **Right non-degeneracy of the split-torus pairing.** A cocharacter `ψ` pairing to `0`
 against every character is trivial: `ψ = 1`. This holds for arbitrary `σ`; for finite `σ` the

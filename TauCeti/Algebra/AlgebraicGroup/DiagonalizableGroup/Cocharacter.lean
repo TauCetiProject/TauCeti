@@ -8,6 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
+public import Mathlib.RingTheory.Spectrum.Prime.Topology
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
+import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
 
 /-!
 # Cocharacters through a diagonalizable subgroup
@@ -30,6 +33,8 @@ composite `𝔾ₘ → D(X) → G`. On points it sends a unit `u` to the image i
 * `BialgHom.cocharacter_id_comp`: composition with a diagonalizable-group cocharacter.
 * `BialgHom.cocharacter_injective`: distinct cocharacters of a closed subgroup `D(X)` give distinct
   cocharacters of `G`.
+* `BialgHom.exists_cocharacter_eq`: over a base ring with connected spectrum, every cocharacter of
+  `G` that factors through a closed subgroup `D(X)` comes from a cocharacter of `D(X)`.
 * `BialgHom.cocharacter_comp`: composition of a cocharacter through `D(X)` with a homomorphism of
   groups.
 * `BialgHom.ker_le_ker_cocharacter`: the cocharacter kills the functions vanishing on `D(X)`.
@@ -241,6 +246,28 @@ theorem cocharacter_injective [Nontrivial R] {π : H →ₐc[R] MonoidAlgebra R 
     rw [← cocharacter_id_comp, comp_apply, hx, cocharacter_id_single]
   exact Multiplicative.toAdd.injective (AddMonoidAlgebra.single_left_injective one_ne_zero
     ((hsingle ψ).symm.trans ((DFunLike.congr_fun h x).trans (hsingle ψ'))))
+
+/-- **A cocharacter that factors through a closed subgroup `D(X)` of `G` is a cocharacter of
+`D(X)`**, over a base ring with connected spectrum: if `l` kills the functions vanishing on `D(X)`,
+then it is given by a homomorphism `X → ℤ`. -/
+theorem exists_cocharacter_eq {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)]
+    {H : Type v} [CommRing H] [HopfAlgebra R H] {X : Type w} [CommGroup X]
+    {π : H →ₐc[R] MonoidAlgebra R X} (hπ : Function.Surjective π) {l : H →ₐc[R] LaurentPolynomial R}
+    (hl : ∀ x, π x = 0 → l x = 0) : ∃ ψ : X →* Multiplicative ℤ, π.cocharacter ψ = l := by
+  have hker : (HopfIdeal.kerOfSurjective π hπ).toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom :=
+    fun x hx ↦ hl x ((HopfIdeal.mem_kerOfSurjective π hπ).mp hx)
+  let g : MonoidAlgebra R X →ₐc[R] LaurentPolynomial R :=
+    (Bialgebra.Quotient.liftBialgHom _ l hker).comp
+      (HopfIdeal.kerLiftBialgEquiv π hπ).symm.toBialgHom
+  have hg (x : H) : g (π x) = l x := by
+    rw [BialgHom.comp_apply, BialgEquiv.toBialgHom_eq_ofClass, BialgHom.coe_ofClass,
+      HopfIdeal.kerLiftBialgEquiv_symm_apply, Bialgebra.Quotient.liftBialgHom_mk]
+  obtain ⟨ψ, hψ⟩ := MonoidAlgebra.mapDomainBialgHom_surjective (R := R)
+    ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp g)
+  refine ⟨ψ, BialgHom.ext fun x ↦ (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).injective ?_⟩
+  have h := DFunLike.congr_fun (π.toMultiplicativeBialgEquiv_comp_cocharacter ψ) x
+  rw [hψ] at h
+  exact h.trans (congrArg (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ) (hg x))
 
 /-- A vector of weight `χ` for `D(X)` has weight `⟨χ, ψ⟩` for the cocharacter of `ψ`. -/
 theorem weightSpace_le_cocharacterWeightSpace_cocharacter (V : Type*) [AddCommMonoid V]
