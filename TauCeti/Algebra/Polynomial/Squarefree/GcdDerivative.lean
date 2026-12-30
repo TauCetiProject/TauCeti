@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Polynomial.Squarefree.Basic
 public import TauCeti.Algebra.Polynomial.Squarefree.Decomposition
-import Mathlib.RingTheory.Polynomial.Radical
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.RingTheory.Polynomial.Factors
