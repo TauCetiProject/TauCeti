@@ -399,6 +399,7 @@ theorem span_row_map_algebraMap_mul {R A m n : Type*} [CommSemiring R] [Semiring
 
 /-- A change of coordinates over the base ring preserves the span of the entries of a
 vector with coefficients in an algebra. -/
+@[simp]
 theorem GeneralLinearGroup.span_range_map_mulVec {n K L : Type*} [DecidableEq n] [Fintype n]
     [CommSemiring K] [Semiring L] [Algebra K L]
     (g : GL n K) (v : n → L) :

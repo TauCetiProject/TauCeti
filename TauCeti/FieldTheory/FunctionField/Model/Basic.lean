@@ -239,6 +239,11 @@ instance : MulAction (GL (Fin (n + 1)) k) (Model k F n) :=
     rw [coords_smul_matrix, MulAction.compHom_smul_def, Units.smul_def,
       Matrix.smul_eq_mulVec, GeneralLinearGroup.val_map_apply]
 
+instance : SMulCommClass Fˣ (GL (Fin (n + 1)) k) (Model k F n) where
+  smul_comm c B y := by
+    apply Model.ext
+    rw [coords_smul, coords_smul_matrix, coords_smul_matrix, coords_smul, Matrix.mulVec_smul]
+
 /-- Invertible changes of coordinates preserve the linear system. -/
 @[simp]
 theorem coordSpan_smul_matrix : (A • x).coordSpan = x.coordSpan := by
