@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Moments
 public import TauCeti.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Integral.Average
 import TauCeti.Analysis.Normed.MulAction
 
 /-!
@@ -18,9 +19,10 @@ weight on a ball to a scalar second moment, for any additive Haar measure and an
 No symmetry or sign condition on the form is needed.
 This is useful for integrating quadratic Taylor terms against radial test functions.
 
-More generally, a function `F` whose mean over the sphere of radius `r` about the origin is `h r`
-has the same integral as the radial function `x ↦ h ‖x‖`. The spherical calculation for a bilinear
-form uses the mixed second moments of the uniform sphere law.
+More generally, an integrable function `F` whose mean over the sphere of radius `r` about the origin
+is `h r` for every `r > 0` has the same integral as the radial function `x ↦ h ‖x‖`. If `F` is not
+integrable this can fail, since `x ↦ h ‖x‖` may still be integrable with a nonzero integral. The
+spherical calculation for a bilinear form uses the mixed second moments of the uniform sphere law.
 
 ## Main results
 
@@ -29,8 +31,11 @@ form uses the mixed second moments of the uniform sphere law.
   integral of the radial function given by the spherical means of a function.
 * `TauCeti.integral_toSphere_bilinear_self`: the integral of a bilinear form on the diagonal over
   the unit sphere.
-* `TauCeti.integral_bilinear_self_mul_radial`, `TauCeti.setIntegral_ball_bilinear_self_mul_radial`:
-  its integral against a radial weight over the space and over a ball.
+* `MeasureTheory.Measure.integral_bilinear_self_mul_radial`,
+  `MeasureTheory.Measure.setIntegral_ball_bilinear_self_mul_radial`: its integral against a radial
+  weight over the space and over a ball.
+* `MeasureTheory.Measure.integral_comp_norm_mul_sq_inner_div_norm`: the integral of
+  `(⟪e, x⟫ / ‖x‖)²`, the square of the cosine of the polar angle, against a radial weight.
 -/
 
 public section
@@ -97,14 +102,8 @@ theorem integral_eq_integral_comp_norm_of_integral_uniformSphereMeasure {μ : Me
     integral_eq_integral_Ioi_integral_toSphere _ (key hh)]
   congr 1
   refine setIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
-  have hs : (volume : Measure E).toSphere univ ≠ 0 :=
-    Measure.measure_univ_ne_zero.2 (Measure.toSphere_ne_zero _)
-  have hF' : ∫ ω : sphere (0 : E) 1, F (r • (ω : E)) ∂(volume : Measure E).toSphere =
-      (volume : Measure E).toSphere.real univ • h r := by
-    rw [← havg r hr, Probability.uniformSphereMeasure_def, integral_smul_measure, smul_smul,
-      ENNReal.toReal_inv, Measure.real, mul_inv_cancel₀
-        (ENNReal.toReal_ne_zero.2 ⟨hs, measure_ne_top _ _⟩), one_smul]
-  simp only [hF', norm_smul_of_mem_sphere (le_of_lt hr), integral_const]
+  simp only [norm_smul_of_mem_sphere (le_of_lt hr)]
+  rw [← havg r hr, Probability.uniformSphereMeasure_def, ← average_eq', integral_average]
 
 /-- The surface integral of a bilinear form on the diagonal is the surface area times its
 orthonormal trace divided by the dimension. -/
@@ -124,8 +123,8 @@ omit [Nontrivial E] in
 /-- The integral of a bilinear form on the diagonal against a radial weight is its orthonormal trace
 divided by the dimension, times the second moment of the weight. The weight is arbitrary: if
 `x ↦ ‖x‖ ^ 2 * w ‖x‖` is not integrable, both sides are zero. -/
-theorem integral_bilinear_self_mul_radial (μ : Measure E) [μ.IsAddHaarMeasure]
-    (b : OrthonormalBasis ι ℝ E) (B : E →L[ℝ] E →L[ℝ] ℝ) (w : ℝ → ℝ) :
+theorem _root_.MeasureTheory.Measure.integral_bilinear_self_mul_radial (μ : Measure E)
+    [μ.IsAddHaarMeasure] (b : OrthonormalBasis ι ℝ E) (B : E →L[ℝ] E →L[ℝ] ℝ) (w : ℝ → ℝ) :
     ∫ x, B x x * w ‖x‖ ∂μ =
       ((∑ i, B (b i) (b i)) / (finrank ℝ E : ℝ)) * ∫ x, ‖x‖ ^ 2 * w ‖x‖ ∂μ := by
   rcases subsingleton_or_nontrivial E with hE | hE
@@ -156,8 +155,9 @@ omit [Nontrivial E] in
 /-- The integral of a bilinear form on the diagonal against a radial weight on a ball is its
 orthonormal trace divided by the dimension, times the second moment of the weight on that ball. The
 radius may be arbitrary, including nonpositive radii. -/
-theorem setIntegral_ball_bilinear_self_mul_radial (μ : Measure E) [μ.IsAddHaarMeasure]
-    (b : OrthonormalBasis ι ℝ E) (B : E →L[ℝ] E →L[ℝ] ℝ) (a : E) (w : ℝ → ℝ) (R : ℝ) :
+theorem _root_.MeasureTheory.Measure.setIntegral_ball_bilinear_self_mul_radial (μ : Measure E)
+    [μ.IsAddHaarMeasure] (b : OrthonormalBasis ι ℝ E) (B : E →L[ℝ] E →L[ℝ] ℝ) (a : E) (w : ℝ → ℝ)
+    (R : ℝ) :
     ∫ x in ball a R, B (x - a) (x - a) * w ‖x - a‖ ∂μ =
       ((∑ i, B (b i) (b i)) / (finrank ℝ E : ℝ)) *
         ∫ x in ball a R, ‖x - a‖ ^ 2 * w ‖x - a‖ ∂μ := by
@@ -169,6 +169,27 @@ theorem setIntegral_ball_bilinear_self_mul_radial (μ : Measure E) [μ.IsAddHaar
       f x * (Iio R).indicator w ‖x‖ := by
     by_cases hx : ‖x‖ < R <;> simp [hx]
   simp only [h]
-  exact integral_bilinear_self_mul_radial μ b B ((Iio R).indicator w)
+  exact μ.integral_bilinear_self_mul_radial b B ((Iio R).indicator w)
+
+omit [Nontrivial E] in
+/-- The square of `cos θ = ⟪e, x⟫ / ‖x‖` has mean `‖e‖² / n` against every radial weight. -/
+theorem _root_.MeasureTheory.Measure.integral_comp_norm_mul_sq_inner_div_norm (μ : Measure E)
+    [μ.IsAddHaarMeasure] (w : ℝ → ℝ) (e : E) :
+    ∫ x, w ‖x‖ * (⟪e, x⟫ / ‖x‖) ^ 2 ∂μ = ‖e‖ ^ 2 / finrank ℝ E * ∫ x, w ‖x‖ ∂μ := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · simp [Subsingleton.elim _ (0 : E)]
+  have h := μ.integral_bilinear_self_mul_radial (stdOrthonormalBasis ℝ E)
+    ((innerSL ℝ e).smulRight (innerSL ℝ e)) fun r ↦ w r / r ^ 2
+  have hsum : ∑ i, ⟪e, stdOrthonormalBasis ℝ E i⟫ * ⟪e, stdOrthonormalBasis ℝ E i⟫ = ‖e‖ ^ 2 := by
+    simp only [← pow_two]
+    exact (stdOrthonormalBasis ℝ E).sum_sq_inner_left e
+  simp only [ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, smul_apply, smul_eq_mul,
+    hsum] at h
+  convert h using 2
+  · ext x
+    ring
+  · refine integral_congr_ae ?_
+    filter_upwards [μ.ae_ne 0] with x hx
+    field_simp [norm_ne_zero_iff.2 hx]
 
 end TauCeti

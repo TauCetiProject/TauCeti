@@ -38,8 +38,8 @@ cone condition.
   `‖x‖⁻¹ e - (⟪e, x⟫ / ‖x‖³) x`.
 * `TauCeti.inner_gradient_inner_div_norm_self`, `TauCeti.norm_sq_gradient_inner_div_norm`: this
   gradient is orthogonal to `x`, and for a unit vector `e` its squared norm is `(1 - t²) / ‖x‖²`.
-* `TauCeti.sq_norm_fderiv_comp_norm_mul_inner_div_norm`: the square of the length of the gradient of
-  `g(‖x‖) t`, for a function `g` on the half-line.
+* `DifferentiableAt.sq_norm_fderiv_comp_norm_mul_inner_div_norm`: the square of the length of the
+  gradient of `g(‖x‖) t` away from the origin, for `g` differentiable at `‖x‖`.
 * `TauCeti.laplacian_inner_div_norm`: the Laplacian of `t`, `-(n - 1) ⟪e, x⟫ / ‖x‖³`.
 * `TauCeti.laplacian_norm_rpow_mul_comp_inner_div_norm`: the Laplacian of `‖x‖ ^ μ F(t)`.
 
@@ -120,7 +120,7 @@ theorem norm_sq_gradient_inner_div_norm [CompleteSpace E] (he : ‖e‖ = 1) (hx
 `g'(r)² cos² θ + (g(r) / r)² sin² θ`. Here `cos θ` stands for `⟪e, x⟫ / ‖x‖` and `sin² θ` for
 `‖e‖² - (⟪e, x⟫ / ‖x‖)²`; these are the usual ones when `e` is a unit vector, which is not
 assumed. -/
-theorem sq_norm_fderiv_comp_norm_mul_inner_div_norm {g : ℝ → ℝ}
+theorem _root_.DifferentiableAt.sq_norm_fderiv_comp_norm_mul_inner_div_norm {g : ℝ → ℝ}
     (hg : DifferentiableAt ℝ g ‖x‖) (hx : x ≠ 0) (e : E) :
     ‖fderiv ℝ (fun y ↦ g ‖y‖ * (⟪e, y⟫_ℝ / ‖y‖)) x‖ ^ 2 =
       deriv g ‖x‖ ^ 2 * (⟪e, x⟫_ℝ / ‖x‖) ^ 2 +

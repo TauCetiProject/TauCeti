@@ -47,7 +47,7 @@ theorem setIntegral_ball_bilinear_self_mul_bubble_sq
       ((∑ i, B (e i) (e i)) / (finrank ℝ E : ℝ)) *
         ∫ x in ball a R, ‖x - a‖ ^ 2 * bubble t a x ^ 2 ∂μ := by
   simp_rw [bubble_sq hn ht.le]
-  exact setIntegral_ball_bilinear_self_mul_radial μ e B a
+  exact μ.setIntegral_ball_bilinear_self_mul_radial e B a
     (fun r ↦ (2 * t / (t ^ 2 + r ^ 2)) ^ (finrank ℝ E - 2)) R
 
 /-- The exact logarithmic quadratic moment of a bubble square in dimension six. -/

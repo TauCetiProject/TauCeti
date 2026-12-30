@@ -6,15 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
-public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Calculus.Deriv.PositivePart
-import TauCeti.Analysis.Calculus.Hardy.GroundState
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Geometry.Euclidean.Volume.Polar
+import TauCeti.MeasureTheory.Integral.Radial.Basic
 import TauCeti.MeasureTheory.Integral.Radial.Dirichlet
 
 /-!
@@ -70,6 +67,7 @@ theorem shellProfile_of_mem {r : ℝ} (hr : r ∈ Icc (1 : ℝ) 2) :
     shellProfile r = ((r - 1) * (2 - r)) ^ 4 := by
   rw [shellProfile_def, max_eq_left (mul_nonneg (sub_nonneg.2 hr.1) (sub_nonneg.2 hr.2))]
 
+@[simp]
 theorem shellProfile_of_notMem {r : ℝ} (hr : r ∉ Icc (1 : ℝ) 2) : shellProfile r = 0 := by
   have h : (r - 1) * (2 - r) ≤ 0 := by
     rcases not_and_or.1 hr with h | h <;> nlinarith
@@ -82,6 +80,13 @@ theorem hasDerivAt_shellProfile (r : ℝ) :
     simp only [id_eq]
     ring
   exact_mod_cast h.max_zero_pow (n := 4) (by norm_num)
+
+@[simp]
+theorem deriv_shellProfile_of_notMem {r : ℝ} (hr : r ∉ Icc (1 : ℝ) 2) :
+    deriv shellProfile r = 0 := by
+  have h : (r - 1) * (2 - r) ≤ 0 := by
+    rcases not_and_or.1 hr with h | h <;> nlinarith
+  simp [(hasDerivAt_shellProfile r).deriv, max_eq_right h]
 
 theorem contDiff_shellProfile : ContDiff ℝ 1 shellProfile :=
   (contDiff_max_zero_pow (m := 1) (n := 4) (by norm_num)).comp (by fun_prop)
@@ -100,6 +105,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 theorem shellCosine_def (e x : E) :
     shellCosine e x = shellProfile ‖x‖ * (⟪e, x⟫ / ‖x‖) := (rfl)
 
+@[simp]
 theorem shellCosine_of_notMem (e : E) {x : E} (hx : ‖x‖ ∉ Icc (1 : ℝ) 2) :
     shellCosine e x = 0 := by
   rw [shellCosine_def, shellProfile_of_notMem hx, zero_mul]
@@ -109,6 +115,7 @@ theorem tsupport_shellCosine_subset (e : E) :
   closure_minimal (fun _ hx ↦ not_not.1 fun h ↦ hx (shellCosine_of_notMem e h))
     (isClosed_Icc.preimage continuous_norm)
 
+@[simp]
 theorem zero_notMem_tsupport_shellCosine (e : E) : (0 : E) ∉ tsupport (shellCosine e) :=
   fun h ↦ absurd (mem_preimage.1 (tsupport_shellCosine_subset e h)) (by norm_num [norm_zero])
 
@@ -141,11 +148,8 @@ private theorem integral_comp_norm_shell {h q : ℝ → ℝ}
         fun s hs ↦ (hq s (by rwa [uIcc_of_le zero_le_one] at hs)).symm,
       intervalIntegral.integral_comp_add_left (fun r ↦ r ^ 2 * h r)]
     norm_num
-  have hsub : Icc (1 : ℝ) 2 ⊆ Ioi 0 := fun r hr ↦ one_pos.trans_le hr.1
-  rw [integral_fun_norm_eq_roundSphereVolume_smul h, finrank_euclideanSpace_fin, hshift,
-    intervalIntegral.integral_of_le one_le_two, ← integral_Icc_eq_integral_Ioc,
-    setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi hsub
-      fun r hr ↦ by rw [h0 r hr.2, smul_zero], roundSphereVolume_two]
+  rw [integral_fun_norm_eq_roundSphereVolume_smul_intervalIntegral zero_le_one one_le_two
+    fun r _ ↦ h0 r, finrank_euclideanSpace_fin, hshift, roundSphereVolume_two]
   simp only [Nat.add_one_sub_one, smul_eq_mul]
 
 private theorem shellProfile_one_add {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) :
@@ -160,15 +164,10 @@ private theorem deriv_shellProfile_one_add {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1
     max_eq_left (mul_nonneg hs.1 (sub_nonneg.2 hs.2))]
   ring
 
-private theorem deriv_shellProfile_of_notMem {r : ℝ} (hr : r ∉ Icc (1 : ℝ) 2) :
-    deriv shellProfile r = 0 := by
-  have h : (r - 1) * (2 - r) ≤ 0 := by
-    rcases not_and_or.1 hr with h | h <;> nlinarith
-  simp [(hasDerivAt_shellProfile r).deriv, max_eq_right h]
-
 variable {e : ℝ³}
 
-/-- In `ℝ³`, `∫ u² / ‖x‖² = 2 π / 328185` for `u = (r - 1)⁴ (2 - r)⁴ cos θ`. -/
+/-- In `ℝ³`, `∫ u² / ‖x‖² = 2 π / 328185` for `u = shellCosine e`, which is
+`(r - 1)⁴ (2 - r)⁴ cos θ` on the shell `1 ≤ r ≤ 2` and zero elsewhere. -/
 theorem integral_shellCosine_sq_div_norm_sq (he : ‖e‖ = 1) :
     ∫ x, shellCosine e x ^ 2 / ‖x‖ ^ 2 = 2 * π / 328185 := by
   have hI : ∫ s in (0 : ℝ)..1, (s * (1 - s)) ^ 8 = 1 / 218790 := by
@@ -181,7 +180,8 @@ theorem integral_shellCosine_sq_div_norm_sq (he : ‖e‖ = 1) :
         congr with x
         ring
     _ = 1 / 3 * ∫ x : ℝ³, shellProfile ‖x‖ ^ 2 / ‖x‖ ^ 2 := by
-        rw [integral_comp_norm_mul_sq_inner_div_norm volume (fun r ↦ shellProfile r ^ 2 / r ^ 2) e]
+        rw [volume.integral_comp_norm_mul_sq_inner_div_norm
+          (fun r ↦ shellProfile r ^ 2 / r ^ 2) e]
         simp [he]
     _ = 2 * π / 328185 := by
         rw [integral_comp_norm_shell (h := fun r ↦ shellProfile r ^ 2 / r ^ 2)
@@ -192,7 +192,8 @@ theorem integral_shellCosine_sq_div_norm_sq (he : ‖e‖ = 1) :
           rw [shellProfile_one_add hs]
           field_simp
 
-/-- In `ℝ³`, `∫ ‖∇u‖² = 652 π / 2297295` for `u = (r - 1)⁴ (2 - r)⁴ cos θ`. -/
+/-- In `ℝ³`, `∫ ‖∇u‖² = 652 π / 2297295` for `u = shellCosine e`, which is `(r - 1)⁴ (2 - r)⁴ cos θ`
+on the shell `1 ≤ r ≤ 2` and zero elsewhere. -/
 theorem integral_sq_norm_fderiv_shellCosine (he : ‖e‖ = 1) :
     ∫ x, ‖fderiv ℝ (shellCosine e) x‖ ^ 2 = 652 * π / 2297295 := by
   have hI : ∫ s in (0 : ℝ)..1, (16 * (1 + s) ^ 2 * (s * (1 - s)) ^ 6 * (1 - 2 * s) ^ 2 +
@@ -205,7 +206,7 @@ theorem integral_sq_norm_fderiv_shellCosine (he : ‖e‖ = 1) :
       intervalIntegral.integral_add, intervalIntegral.integral_sub,
       intervalIntegral.integral_const_mul, integral_pow]
     norm_num
-  have h := integral_comp_norm_mul_sq_norm_fderiv_comp_norm_mul_inner_div_norm volume
+  have h := volume.integral_comp_norm_mul_sq_norm_fderiv_comp_norm_mul_inner_div_norm
     (fun _ ↦ 1) (contDiff_shellProfile.differentiable one_ne_zero).differentiableOn e
   simp only [one_mul, he, finrank_euclideanSpace_fin, ← shellCosine_def] at h
   rw [h, integral_comp_norm_shell
@@ -219,8 +220,8 @@ theorem integral_sq_norm_fderiv_shellCosine (he : ‖e‖ = 1) :
     push_cast
     ring
 
-/-- In `ℝ³`, `∫ ‖x‖⁻¹ ‖∇(‖x‖ ^ (1 / 2) u)‖² = 1297 π / 4594590` for
-`u = (r - 1)⁴ (2 - r)⁴ cos θ`. -/
+/-- In `ℝ³`, `∫ ‖x‖⁻¹ ‖∇(‖x‖ ^ (1 / 2) u)‖² = 1297 π / 4594590` for `u = shellCosine e`, which is
+`(r - 1)⁴ (2 - r)⁴ cos θ` on the shell `1 ≤ r ≤ 2` and zero elsewhere. -/
 theorem integral_norm_rpow_mul_sq_norm_fderiv_norm_rpow_mul_shellCosine (he : ‖e‖ = 1) :
     ∫ x, ‖x‖ ^ (-1 : ℝ) * ‖fderiv ℝ (fun y ↦ ‖y‖ ^ (1 / 2 : ℝ) * shellCosine e y) x‖ ^ 2 =
       1297 * π / 4594590 := by
@@ -246,7 +247,7 @@ theorem integral_norm_rpow_mul_sq_norm_fderiv_norm_rpow_mul_shellCosine (he : �
   have hsq {r : ℝ} (hr : 0 ≤ r) : (r ^ (1 / 2 : ℝ)) ^ 2 = r := by
     rw [← rpow_mul_natCast hr]
     norm_num
-  have h := integral_comp_norm_mul_sq_norm_fderiv_comp_norm_mul_inner_div_norm volume
+  have h := volume.integral_comp_norm_mul_sq_norm_fderiv_comp_norm_mul_inner_div_norm
     (fun r ↦ r ^ (-1 : ℝ)) (fun r hr ↦ (hd hr).differentiableAt.differentiableWithinAt) e
   simp only [he, finrank_euclideanSpace_fin, mul_assoc, ← shellCosine_def] at h
   rw [h, integral_comp_norm_shell
@@ -270,8 +271,9 @@ theorem integral_norm_rpow_mul_sq_norm_fderiv_norm_rpow_mul_shellCosine (he : �
     rw [h1.deriv_eq, shellProfile_of_notMem hr]
     simp
 
-/-- The function `u = (r - 1)⁴ (2 - r)⁴ cos θ` on `ℝ³` satisfies the hypotheses of the ground state
-identity, and the values of the three integrals, computed without the identity, confirm it. -/
+/-- The function `u = shellCosine e` on `ℝ³`, which is `(r - 1)⁴ (2 - r)⁴ cos θ` on the shell
+`1 ≤ r ≤ 2` and zero elsewhere, satisfies the hypotheses of the ground state identity, and the
+values of the three integrals, computed without the identity, confirm it. -/
 example (he : ‖e‖ = 1) :
     (ContDiff ℝ 1 (shellCosine e) ∧ HasCompactSupport (shellCosine e) ∧
         (0 : ℝ³) ∉ tsupport (shellCosine e)) ∧
