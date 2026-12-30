@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPowerSeries.GaussNorm
 import Mathlib.Algebra.Order.Floor.Ring
 import TauCeti.Data.Finsupp.Weight
+import TauCeti.Data.Finsupp.Weight.RealPow
 import TauCeti.RingTheory.MvPowerSeries.GaussNorm
 
 /-!
@@ -35,15 +36,15 @@ is `ρ ^ t`.
 * `TauCeti.adicFiltration w t`: the elements divisible by `w ^ ⌈t⌉₊`.
 * `TauCeti.gaussFiltration F c t`: the polynomials whose coefficient at `X ^ α` lies in
   `F (t - c · α)`.
-* `TauCeti.adicValue w ρ a`: for an element `a` of a monoid, `ρ ^ m` when `m` is the maximum
+* `TauCeti.adicNorm w ρ a`: for an element `a` of a monoid, `ρ ^ m` when `m` is the maximum
   exponent for which `w ^ m ∣ a`, and zero if every power of `w` divides `a`.
 
 ## Main results
 
-* `TauCeti.pow_ceil_dvd_iff_adicValue_le`: over a monoid with `0 < ρ < 1`, divisibility by
-  `w ^ ⌈t⌉₊` is equivalent to having adic value at base `ρ` at most `ρ ^ t`.
-* `TauCeti.mem_adicFiltration_iff_adicValue_le`: over a ring, with `0 < ρ < 1`, the `w`-adic
-  level `t` is the set of elements with adic value at base `ρ` at most `ρ ^ t`.
+* `TauCeti.pow_ceil_dvd_iff_adicNorm_le`: over a monoid with `0 < ρ < 1`, divisibility by
+  `w ^ ⌈t⌉₊` is equivalent to having adic norm at base `ρ` at most `ρ ^ t`.
+* `TauCeti.mem_adicFiltration_iff_adicNorm_le`: over a ring, with `0 < ρ < 1`, the `w`-adic
+  level `t` is the set of elements with adic norm at base `ρ` at most `ρ ^ t`.
 * `TauCeti.mem_gaussFiltration_iff_gaussNorm_le`: over a commutative ring, with `0 < ρ < 1`
   and real weights `c`, a polynomial belongs to Gauss level `t` exactly when the weighted Gauss
   norm of its associated power series is at most `ρ ^ t`.
@@ -64,11 +65,9 @@ is `ρ ^ t`.
 
 ## References
 
-* The Gauss level comparison in *Composite theta lifts and short forms*, §1.3.
-  [TauCetiRoadmap](https://github.com/TauCetiProject/TauCetiRoadmap)
-
-The definitions and results are adapted from `New.adicFiltration`, `New.gaussFiltration` and
-`New.algHom_sub_mem_of_mem_gaussFiltration` in the file
+The original filtration definitions and substitution result are adapted from
+`New.adicFiltration`, `New.gaussFiltration` and `New.algHom_sub_mem_of_mem_gaussFiltration`
+in the file
 `New/UpperBound/ElementaryDivisors/RootLemma.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
@@ -103,34 +102,58 @@ theorem mem_adicFiltration_of_nonpos {R : Type*} [Ring R] {w x : R} {t : ℝ}
     x ∈ adicFiltration w t := by
   by_cases hx : x = 0 <;> simp_all [ceil_eq_zero.2]
 
-/-- The adic value at base `ρ` of `a` with respect to `w` in a monoid. It is `ρ ^ m` when `m`
-is the largest exponent for which `w ^ m ∣ a`, and zero if every power of `w` divides `a`. -/
-noncomputable def adicValue {R : Type*} [Monoid R] (w : R) (ρ : ℝ) (a : R) : ℝ :=
-  if emultiplicity w a = ⊤ then 0 else ρ ^ (emultiplicity w a).toNat
+open scoped Classical in
+/-- The adic norm at base `ρ` of `a` with respect to `w` in a monoid. It is `ρ` raised to
+`multiplicity w a` if this multiplicity is finite, and zero if every power of `w` divides `a`. -/
+noncomputable def adicNorm {R : Type*} [Monoid R] (w : R) (ρ : ℝ) (a : R) : ℝ :=
+  if FiniteMultiplicity w a then ρ ^ multiplicity w a else 0
 
-/-- Zero has adic value zero for every element `w` of a monoid with zero and real base `ρ`,
+open scoped Classical in
+/-- The adic norm is the corresponding power of the base for finite multiplicity,
+and zero for infinite multiplicity. -/
+theorem adicNorm_def {R : Type*} [Monoid R] (w : R) (ρ : ℝ) (a : R) :
+    adicNorm w ρ a = if FiniteMultiplicity w a then ρ ^ multiplicity w a else 0 := (rfl)
+
+/-- Zero has adic norm zero for every element `w` of a monoid with zero and real base `ρ`,
 since every power of `w` divides zero. -/
-@[simp] theorem adicValue_zero {R : Type*} [MonoidWithZero R] (w : R) (ρ : ℝ) :
-    adicValue w ρ 0 = 0 := by
-  simp only [adicValue, emultiplicity_zero_right, ite_true]
+@[simp] theorem adicNorm_zero {R : Type*} [MonoidWithZero R] (w : R) (ρ : ℝ) :
+    adicNorm w ρ 0 = 0 := by
+  have h : ¬FiniteMultiplicity w (0 : R) := emultiplicity_eq_top.mp (emultiplicity_zero_right w)
+  rw [adicNorm_def, ite_eq_right h]
+
+/-- The adic norm at a nonnegative base is nonnegative. -/
+theorem adicNorm_nonneg {R : Type*} [Monoid R] (w : R) {ρ : ℝ} (hρ : 0 ≤ ρ) (a : R) :
+    0 ≤ adicNorm w ρ a := by
+  rw [adicNorm_def]
+  split_ifs
+  · exact pow_nonneg hρ _
+  · exact le_rfl
+
+/-- In a ring, negating the element preserves its adic norm. -/
+@[simp] theorem adicNorm_neg {R : Type*} [Ring R] (w : R) (ρ : ℝ) (a : R) :
+    adicNorm w ρ (-a) = adicNorm w ρ a := by
+  rw [adicNorm_def, adicNorm_def]
+  by_cases h : FiniteMultiplicity w a
+  · rw [ite_eq_left h.neg, ite_eq_left h, multiplicity_neg]
+  · have hneg : ¬FiniteMultiplicity w (-a) := fun h' ↦ h (FiniteMultiplicity.neg_iff.mp h')
+    rw [ite_eq_right hneg, ite_eq_right h]
 
 /-- For `0 < ρ < 1` in a monoid, divisibility by `w` to the truncated ceiling of the real level
-`t` is equivalent to having adic value at base `ρ` at most `ρ ^ t`. -/
-theorem pow_ceil_dvd_iff_adicValue_le {R : Type*} [Monoid R] {w a : R} {ρ t : ℝ}
-    (hρ : 0 < ρ) (hρ₁ : ρ < 1) : w ^ ⌈t⌉₊ ∣ a ↔ adicValue w ρ a ≤ ρ ^ t := by
-  rw [pow_dvd_iff_le_emultiplicity, adicValue]
-  by_cases h : emultiplicity w a = ⊤
-  · rw [ite_eq_left h, h]
+`t` is equivalent to having adic norm at base `ρ` at most `ρ ^ t`. -/
+theorem pow_ceil_dvd_iff_adicNorm_le {R : Type*} [Monoid R] {w a : R} {ρ t : ℝ}
+    (hρ : 0 < ρ) (hρ₁ : ρ < 1) : w ^ ⌈t⌉₊ ∣ a ↔ adicNorm w ρ a ≤ ρ ^ t := by
+  rw [pow_dvd_iff_le_emultiplicity, adicNorm_def]
+  by_cases h : FiniteMultiplicity w a
+  · rw [ite_eq_left h, h.emultiplicity_eq_multiplicity, ENat.natCast_le_natCast]
+    rw [← Real.rpow_natCast, Real.rpow_le_rpow_left_iff_of_base_lt_one hρ hρ₁, ← Nat.ceil_le]
+  · rw [ite_eq_right h, emultiplicity_eq_top.mpr h]
     exact iff_of_true le_top (Real.rpow_nonneg hρ.le _)
-  · rw [ite_eq_right h, ← Real.rpow_natCast, Real.rpow_le_rpow_left_iff_of_base_lt_one hρ hρ₁,
-      ← Nat.ceil_le]
-    conv_lhs => rw [← ENat.natCast_toNat h, ENat.natCast_le_natCast]
 
 /-- Over a ring, when `0 < ρ < 1`, membership in `w`-adic level `t` is equivalent to
-having adic value at base `ρ` at most `ρ ^ t`. -/
-theorem mem_adicFiltration_iff_adicValue_le {R : Type*} [Ring R] {w a : R} {ρ t : ℝ}
-    (hρ : 0 < ρ) (hρ₁ : ρ < 1) : a ∈ adicFiltration w t ↔ adicValue w ρ a ≤ ρ ^ t :=
-  mem_adicFiltration_iff.trans (pow_ceil_dvd_iff_adicValue_le hρ hρ₁)
+having adic norm at base `ρ` at most `ρ ^ t`. -/
+theorem mem_adicFiltration_iff_adicNorm_le {R : Type*} [Ring R] {w a : R} {ρ t : ℝ}
+    (hρ : 0 < ρ) (hρ₁ : ρ < 1) : a ∈ adicFiltration w t ↔ adicNorm w ρ a ≤ ρ ^ t :=
+  mem_adicFiltration_iff.trans (pow_ceil_dvd_iff_adicNorm_le hρ hρ₁)
 
 section Filtration
 
@@ -250,35 +273,27 @@ theorem abs_weight_sub_le_of_not_dvd_coeff {w : R} {f : MvPolynomial σ R} {e : 
 
 end Filtration
 
-/-- The product of the radii of a monomial is the base raised to its weight when each radius
-is obtained by raising the positive base to the weight of the corresponding variable. -/
-private theorem prod_rpow_eq_rpow_weight {σ : Type*} {ρ : ℝ} (hρ : 0 < ρ) (c : σ → ℝ)
-    (α : σ →₀ ℕ) : α.prod (fun i n ↦ (ρ ^ c i) ^ n) = ρ ^ weight c α := by
-  rw [weight_apply, Finsupp.sum, Finsupp.prod, Real.rpow_sum_of_pos hρ]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [← Real.rpow_mul_natCast hρ.le, nsmul_eq_mul, mul_comm]
-
 /-- Over a commutative ring, for a real level `t`, real variable weights `c`, and a base
 `0 < ρ < 1`, the level `t` of the `w`-adic Gauss filtration is the Gauss norm ball of bound
-`ρ ^ t`. The norm uses the `w`-adic value at base `ρ` for coefficients of the polynomial viewed
+`ρ ^ t`. The norm uses the `w`-adic norm at base `ρ` for coefficients of the polynomial viewed
 as a power series, and radius `ρ ^ c i` at each variable `i`. -/
 theorem mem_gaussFiltration_iff_gaussNorm_le {σ R : Type*} [CommRing R] {w : R} {ρ t : ℝ}
     {c : σ → ℝ} {f : MvPolynomial σ R} (hρ : 0 < ρ) (hρ₁ : ρ < 1) :
     f ∈ gaussFiltration (adicFiltration w) c t ↔
-      MvPowerSeries.gaussNorm (adicValue w ρ) (fun i ↦ ρ ^ c i)
+      MvPowerSeries.gaussNorm (adicNorm w ρ) (fun i ↦ ρ ^ c i)
         (f : MvPowerSeries σ R) ≤ ρ ^ t := by
-  have hbounded := MvPowerSeries.hasGaussNorm_of_finite_support (adicValue w ρ)
-    (fun i ↦ ρ ^ c i) (adicValue_zero w ρ) (f : MvPowerSeries σ R)
+  have hbounded := MvPowerSeries.hasGaussNorm_of_finite_support (adicNorm w ρ)
+    (fun i ↦ ρ ^ c i) (adicNorm_zero w ρ) (f : MvPowerSeries σ R)
     (by
       simp only [MvPolynomial.coeff_coe]
       rw [Finsupp.fun_support_eq, MvPolynomial.finsupp_support_eq_support]
       exact f.support.finite_toSet)
   have hterm (α : σ →₀ ℕ) :
       f.coeff α ∈ adicFiltration w (t - Finsupp.weight c α) ↔
-        adicValue w ρ (MvPowerSeries.coeff α (f : MvPowerSeries σ R)) *
+        adicNorm w ρ (MvPowerSeries.coeff α (f : MvPowerSeries σ R)) *
           α.prod (fun i n ↦ (ρ ^ c i) ^ n) ≤ ρ ^ t := by
-    rw [prod_rpow_eq_rpow_weight hρ c α, MvPolynomial.coeff_coe,
-      mem_adicFiltration_iff_adicValue_le hρ hρ₁, Real.rpow_sub hρ,
+    rw [α.prod_rpow_eq_rpow_weight hρ c, MvPolynomial.coeff_coe,
+      mem_adicFiltration_iff_adicNorm_le hρ hρ₁, Real.rpow_sub hρ,
       le_div_iff₀ (Real.rpow_pos_of_pos hρ _)]
   rw [mem_gaussFiltration_iff, MvPowerSeries.gaussNorm_le_iff hbounded]
   exact forall_congr' hterm
