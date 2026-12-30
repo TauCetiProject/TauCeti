@@ -10,6 +10,9 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Space
 public import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
+import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
+import TauCeti.Analysis.Sobolev.W1p.Extension
+import TauCeti.Analysis.Sobolev.WeakDeriv.LevelSet.FDeriv
 
 /-!
 # Sobolev conformity of Lagrange finite element spaces
@@ -39,6 +42,8 @@ equivalence between the Lagrange space and `lagrangeSubmoduleW1p`.
 * `TauCeti.SimplicialMesh.lagrangeSubmoduleW1p`, `TauCeti.SimplicialMesh.lagrangeSubmoduleW1p0`:
   the Lagrange finite element functions in `W^{1,p}(Ω)` and in `W^{1,p}_0(Ω)`, both
   finite-dimensional.
+* `TauCeti.SimplicialMesh.lagrangeSubmoduleW1p0_zero`: in dimension `d ≥ 1`, at degree `0` the space
+  in `W^{1,p}_0(Ω)` is zero, for every `1 ≤ p ≤ ∞`.
 * `TauCeti.SimplicialMesh.lagrangeEquivW1p`: the linear equivalence between the Lagrange space
   and `lagrangeSubmoduleW1p` of the open mesh domain, so that at positive degree the dimension of
   `lagrangeSubmoduleW1p` is the number of global nodes
@@ -201,6 +206,48 @@ instance finiteDimensional_lagrangeSubmoduleW1p0 :
     ((W1p0 volume Ω p).subtype.restrict fun _ hu => M.mem_lagrangeSubmoduleW1p0_iff.mp hu)
     -- The restricted map keeps the underlying element of `W^{1,p}(Ω)`.
     fun _ _ h => Subtype.ext (Subtype.ext (Subtype.ext_iff.mp h :))
+
+/-- In dimension at least one, the only Lagrange function of degree `0` in `W^{1,p}_0(Ω)` is zero,
+for every `1 ≤ p ≤ ∞`: it takes finitely many values, so its extension by zero has vanishing weak
+gradient and is constant, and it vanishes outside the bounded mesh region. -/
+@[simp]
+theorem lagrangeSubmoduleW1p0_zero [NeZero d] : M.lagrangeSubmoduleW1p0 0 Ω p = ⊥ := by
+  refine (Submodule.eq_bot_iff _).2 fun u hu ↦ ?_
+  obtain ⟨v, hv, huv⟩ := M.mem_lagrangeSubmoduleW1p0_iff.1 hu
+  obtain ⟨hv0, hvq⟩ := M.mem_lagrangeSpace_iff.1 hv
+  -- `v` is a constant `c i` on the cell `i` and zero outside the mesh region.
+  choose q hq hvq using hvq
+  choose c hc using fun i ↦ (mem_polynomialsDegLE_zero_iff (Fin d)).1 (hq i)
+  let U : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin d))) p := W1p0.extendByZeroL le_top u
+  have hUv : ∀ᵐ x ∂volume, W1p.value U x = (Ω : Set _).indicator v x :=
+    (W1p0.value_extendByZeroL_top_ae u).trans
+      ((ae_eq_restrict_iff_indicator_ae_eq Ω.isOpen.measurableSet).1 huv)
+  have hgrad : W1p.gradient U = 0 := by
+    have hlevel := ae_all_iff.2 fun i ↦ (W1p.hasWeakFDerivOn U).ae_eq_zero_on_level_set (c i)
+    refine Lp.eq_zero_iff_ae_eq_zero.2 ?_
+    filter_upwards [ae_restrict_of_ae hUv, hlevel,
+      (W1p.hasWeakFDerivOn U).ae_eq_zero_on_level_set 0] with x hx hcell hout
+    refine innerSL_inj.1 (Eq.trans ?_ (map_zero (innerSL ℝ)).symm)
+    by_cases hxM : x ∈ (Ω : Set _) ∩ M.domain
+    · obtain ⟨i, hi⟩ := mem_iUnion.1 (M.domain_eq_iUnion ▸ hxM.2)
+      exact hcell i (by rw [hx, indicator_of_mem hxM.1, hvq i hi, hc i])
+    · refine hout (hx.trans (indicator_apply_eq_zero.2 fun hxΩ ↦ hv0 fun h ↦ hxM ⟨hxΩ, h⟩))
+  obtain ⟨t, ht⟩ := W1p.exists_value_ae_eq_const_of_gradient_eq_zero
+    (by simpa only [Opens.coe_top] using isPreconnected_univ) hgrad
+  -- The constant `t` is zero, because `U` vanishes on the nonempty open complement of the mesh.
+  have ht0 : t = 0 := by
+    simp only [Opens.coe_top, Measure.restrict_univ] at ht
+    obtain ⟨x, hxM, hxt, hxv⟩ := (Measure.dense_of_ae (ht.and hUv)).inter_open_nonempty _
+      M.isCompact_domain.isClosed.isOpen_compl (nonempty_compl.2 M.isCompact_domain.ne_univ)
+    rw [← hxt, hxv]
+    exact indicator_apply_eq_zero.2 fun _ ↦ hv0 hxM
+  subst ht0
+  have hU : U = 0 :=
+    W1p.ext_value ((Lp.eq_zero_iff_ae_eq_zero.2 ht).trans (map_zero W1p.value).symm)
+  have hu0 : W1p.restrictL (le_top : Ω ≤ ⊤) U = (u : W1p volume Ω p) :=
+    W1p0.restrictL_extendByZeroL le_top u
+  ext1
+  rw [← hu0, hU, map_zero, ZeroMemClass.coe_zero]
 
 variable (p) in
 /-- The Sobolev version of a Lagrange function: an element of `W^{1,p}` of the open mesh domain
@@ -520,6 +567,31 @@ theorem finrank_ker_integralL_lagrangeSubmoduleW1p_one_of_numCells_eq_one (hM : 
     (V₁ := M.lagrangeSubmoduleW1p 1 M.domainOpens p) (f := L) hL
   rw [hdim] at hker
   exact Nat.add_right_cancel hker
+
+/-- Assemble continuous nodal functionals on an input space into a Lagrange projection.
+If each functional evaluates discrete inputs presented by `f` at its node, the projection
+recovers every such input as a discrete Sobolev function. -/
+theorem exists_lagrangeProjection_of_nodalFunctionals {E : Type*} [AddCommMonoid E]
+    [Module ℝ E] [TopologicalSpace E] (hk : 0 < k) (f : W1p volume M.domainOpens p → E)
+    (L : M.globalNodes k → StrongDual ℝ E)
+    (hL : ∀ a (v : M.lagrangeSpace k), L a (f (M.lagrangeEquivW1p k p v).val) = v.val a) :
+    ∃ I : E →L[ℝ] M.lagrangeSubmoduleW1p k M.domainOpens p,
+      (∀ u (a : M.globalNodes k), ((M.lagrangeEquivW1p k p).symm (I u)).val a = L a u) ∧
+      ∀ v : M.lagrangeSubmoduleW1p k M.domainOpens p, I (f v) = v := by
+  classical
+  let _ := Fintype.ofFinite (M.globalNodes k)
+  let R := (M.lagrangeNodesEquiv k hk).symm.trans (M.lagrangeEquivW1p k p)
+  let I := (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := M.globalNodes k → ℝ)
+    (F' := M.lagrangeSubmoduleW1p k M.domainOpens p) R.toLinearMap).comp
+    (ContinuousLinearMap.pi L)
+  have hI (u : E) (a : M.globalNodes k) :
+      ((M.lagrangeEquivW1p k p).symm (I u)).val a = L a u := by simp [I, R]
+  refine ⟨I, hI, fun v ↦ ?_⟩
+  apply (M.lagrangeEquivW1p k p).symm.injective
+  apply (M.lagrangeNodesEquiv k hk).injective
+  ext a
+  rw [lagrangeNodesEquiv_apply, hI, lagrangeNodesEquiv_apply]
+  simpa only [LinearEquiv.apply_symm_apply] using hL a ((M.lagrangeEquivW1p k p).symm v)
 
 end SimplicialMesh
 

@@ -9,6 +9,7 @@ public import TauCeti.KnotTheory.Grid.CrossingChange.Grading
 public import TauCeti.KnotTheory.Grid.CrossingChange.UnknottingNumber
 public import TauCeti.KnotTheory.Grid.Homology.Commutation.Tau
 public import TauCeti.KnotTheory.Grid.Move.Tau
+import TauCeti.Combinatorics.SimpleGraph.Metric
 import TauCeti.KnotTheory.Grid.CrossingChange.Homotopy.Equation
 import TauCeti.KnotTheory.Grid.Homology.Commutation.Tau
 
@@ -236,10 +237,9 @@ theorem natAbs_tau_sub_le_walk_length {L L' : GridLink} (hL : L.IsKnot) (hL' : L
 `|τ(L) - τ(L')|` is bounded by the extended distance `crossingChangeGraph.edist L L'`. -/
 theorem natAbs_tau_sub_le_edist {L L' : GridLink} (hL : L.IsKnot) (hL' : L'.IsKnot)
     (K : Type*) [CommRing K] [CharP K 2] :
-    ((hL.tau K - hL'.tau K).natAbs : ℕ∞) ≤ crossingChangeGraph.edist L L' := by
-  rw [SimpleGraph.edist_eq_sInf, le_sInf_iff]
-  rintro _ ⟨w, rfl⟩
-  exact Nat.cast_le.mpr (hL.natAbs_tau_sub_le_walk_length hL' K w)
+    ((hL.tau K - hL'.tau K).natAbs : ℕ∞) ≤ crossingChangeGraph.edist L L' :=
+  SimpleGraph.le_edist_iff_forall_walk.2 fun w ↦
+    Nat.cast_le.mpr (hL.natAbs_tau_sub_le_walk_length hL' K w)
 
 /-- **The unknotting bound `|τ(L)| ≤ u(L)`.** Over any field of characteristic two, the absolute
 value of `τ(L)` of a grid knot `L` is at most its unknotting number. -/

@@ -150,14 +150,8 @@ theorem IsScottZhangNodeFunctional.exists_moment (hL : M.IsScottZhangNodeFunctio
           Wkp.value_polynomialL_ae (hbdd i) 1 k f⟩)).mpr hrep
     exact .inl ⟨i, j, ha, g, g.property, fun f hf ↦ hrep' ⟨f, hf⟩, fun u ↦ hT _⟩
   | cell i ha hface g T hT hrep =>
-    have hrep' := (a.val.integral_moment_eq_eval_iff
-      (μ := volume.restrict ((M.cell i).cellOpen : Set _)) (v := fun v x ↦ v x)
-      (R := fun (v : Lp ℝ p (volume.restrict ((M.cell i).cellOpen : Set _)))
-          (f : polynomialsDegLE (Fin (n + 1)) k) ↦
-        v =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)] f)
-      g.val hT (fun _ _ h ↦ h)
-      (fun f ↦ ⟨_, Wkp.value_polynomialL_ae (hbdd i) 0 k f⟩)).mpr hrep
-    exact .inr ⟨i, ha, hface, g, g.property, fun f hf ↦ hrep' ⟨f, hf⟩, fun u ↦ hT _⟩
+    exact .inr ⟨i, ha, hface, g, g.property,
+      (M.cell i).integral_cellOpen_mul_eq_eval_of_moment hT hrep, fun u ↦ hT _⟩
 
 /-- **Local polynomial reproduction.** A Scott–Zhang nodal functional has an incident cell such that
 it evaluates at its node every Sobolev function represented on that cell by a polynomial of degree
@@ -303,26 +297,10 @@ theorem exists_scottZhangProjection (hk : 0 < k) (hp : p ≠ ⊤) :
       ∀ u ∈ w1p0Submodule volume M.domainOpens p,
         EqOn ((M.lagrangeEquivW1p k p).symm (I u)).val 0 (frontier M.domain) ∧
         (I u : W1p volume M.domainOpens p) ∈ w1p0Submodule volume M.domainOpens p := by
-  classical
   choose L hL using M.exists_scottZhangNodeFunctional hk hp
-  let _ := Fintype.ofFinite (M.globalNodes k)
-  let R := (M.lagrangeNodesEquiv k hk).symm.trans (M.lagrangeEquivW1p k p)
-  let I : W1p volume M.domainOpens p →L[ℝ] M.lagrangeSubmoduleW1p k M.domainOpens p :=
-    (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := M.globalNodes k → ℝ)
-      (F' := M.lagrangeSubmoduleW1p k M.domainOpens p) R.toLinearMap).comp
-      (ContinuousLinearMap.pi L)
-  have hI (u : W1p volume M.domainOpens p) (a : M.globalNodes k) :
-      ((M.lagrangeEquivW1p k p).symm (I u)).val a = L a u := by
-    simp [I, R]
-  refine ⟨I, L, hL, hI, ?_, ?_, ?_⟩
-  · intro v
-    apply (M.lagrangeEquivW1p k p).symm.injective
-    apply (M.lagrangeNodesEquiv k hk).injective
-    ext a
-    simp only [lagrangeNodesEquiv_apply, hI]
-    exact (hL a).apply_eq_of_value_ae_eq _ (by
-      simpa only [LinearEquiv.apply_symm_apply] using
-        M.value_lagrangeEquivW1p_ae (p := p) ((M.lagrangeEquivW1p k p).symm v))
+  obtain ⟨I, hI, hfix⟩ := M.exists_lagrangeProjection_of_nodalFunctionals (p := p) hk id L
+    fun a v ↦ (hL a).apply_eq_of_value_ae_eq v (M.value_lagrangeEquivW1p_ae v)
+  refine ⟨I, L, hL, hI, hfix, ?_, ?_⟩
   · intro u v i heq
     rw [← Affine.Simplex.convexHull_eq_closedInterior]
     refine M.eqOn_convexHull_of_eqOn_globalNodes hk
