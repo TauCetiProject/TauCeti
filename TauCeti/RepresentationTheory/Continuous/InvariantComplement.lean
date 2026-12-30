@@ -12,6 +12,7 @@ public import Mathlib.RepresentationTheory.Submodule
 public import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 public import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.Analysis.InnerProductSpace.Adjoint.Contraction
 import TauCeti.RepresentationTheory.Continuous.Transport
 
 /-!
@@ -24,7 +25,8 @@ that every action operator preserves the inner product.
 
 For the subspace of fixed vectors, its orthogonal complement is invariant even for a unitary
 *monoid* representation; `IsUnitary.invariantsOrthogonal` is the resulting representation,
-which has no nonzero invariant vectors.
+which has no nonzero invariant vectors. For a monoid acting by contractions of a Hilbert space the
+same complement is the closed span of the vectors `ρ g v - v`.
 
 Invariance of a submodule is Mathlib's `Representation.invtSubmodule`, the sublattice of submodules
 invariant under every action operator, and semisimplicity is Mathlib's
@@ -45,6 +47,9 @@ complemented.
 
 ## Main results
 
+* `ContRepresentation.orthogonal_invariants_eq_topologicalClosure`: for a representation of a
+  monoid by contractions of a Hilbert space, the orthogonal complement of the invariant vectors is
+  the closed span of the ranges of the operators `ρ g - 1`.
 * `ContRepresentation.IsUnitary.isUnitary_quotient`: for a unitary group representation and an
   invariant `W` with `W.HasOrthogonalProjection`, the native descended action is unitary for the
   canonical quotient inner product.
@@ -79,12 +84,14 @@ unitary representation of the monoid `ℕ` on `ℓ²` for which the orthogonal c
 invariant subspace need not be invariant. What the proof uses is that the action of `g⁻¹` carries
 the invariant subspace back into itself.
 
-Nothing here assumes `V` complete. Mathlib's `ContinuousLinearMap.orthogonal_mem_invtSubmodule`
-draws the same conclusion for a single operator `T`, from invariance under `T.adjoint`, but
-`ContinuousLinearMap.adjoint` is available only on a complete space, so that route would force
-`[CompleteSpace V]` on every statement below. Instead `IsUnitary.inner_map_right` moves the action
-across the inner product by inverting the group element, which needs no completeness. Mathlib keeps
-a completeness-free counterpart of the same result for symmetric operators, namely
+Only `orthogonal_invariants_eq_topologicalClosure` assumes `V` complete: it is about contractions,
+and its proof uses their adjoints. For the unitary representations in the rest of the file,
+Mathlib's `ContinuousLinearMap.orthogonal_mem_invtSubmodule` draws the same conclusion for a single
+operator `T`, from invariance under `T.adjoint`, but `ContinuousLinearMap.adjoint` is available only
+on a complete space, so that route would force `[CompleteSpace V]` on every statement about them.
+Instead `IsUnitary.inner_map_right` moves the action across the inner product by inverting the group
+element, which needs no completeness. Mathlib keeps a completeness-free counterpart of the same
+result for symmetric operators, namely
 `LinearMap.IsSymmetric.orthogonalComplement_mem_invtSubmodule`.
 
 Complementation of a single subrepresentation asks only for an orthogonal projection onto it. The
@@ -96,7 +103,9 @@ direct sum but not as an algebraic one.
 ## References
 
 The mathematical development follows Daniel
-Bump, *Lie Groups*, second edition, Chapter 2.
+Bump, *Lie Groups*, second edition, Chapter 2. The description of the complement of the invariant
+vectors for contractions is von Neumann's, as in Mathlib's
+`Mathlib/Analysis/InnerProductSpace/MeanErgodic.lean`.
 -/
 
 public section
@@ -110,6 +119,19 @@ namespace ContRepresentation
 section Monoid
 
 variable {𝕜 G V : Type*} [RCLike 𝕜] [Monoid G] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
+
+/-- **The complement of the invariant vectors.** For a representation `ρ` of a monoid by
+contractions of a Hilbert space, the orthogonal complement of the invariant vectors is the closed
+span of the ranges of the operators `ρ g - 1`. -/
+theorem orthogonal_invariants_eq_topologicalClosure [CompleteSpace V]
+    (ρ : ContRepresentation 𝕜 G V) (hρ : ∀ g, ‖ρ g‖ ≤ 1) :
+    ρ.invariantsᗮ = (⨆ g, (ρ g - 1).range).topologicalClosure := by
+  rw [← Submodule.orthogonal_orthogonal_eq_closure, ← Submodule.iInf_orthogonal]
+  congr 1
+  ext x
+  simp only [Submodule.mem_iInf, ContinuousLinearMap.orthogonal_range_sub_one (hρ _),
+    mem_invariants, LinearMap.mem_eqLocus]
+  simp
 
 namespace IsUnitary
 

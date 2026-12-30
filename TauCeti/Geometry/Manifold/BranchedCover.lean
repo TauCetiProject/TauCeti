@@ -48,7 +48,8 @@ the degree in the topological Riemann–Hurwitz formula.
 
 * `TauCeti.IsBranchedCover.ne_zero`, `TauCeti.IsBranchedCover.unique`: the exponents are positive
   and determined by `p`.
-* `TauCeti.IsBranchedCover.finite_preimage`: the fibres over the marked values are finite.
+* The preimage of the marked values is finite (`TauCeti.IsBranchedCover.finite_preimage`) and
+  lies in the source interior (`TauCeti.IsBranchedCover.preimage_subset_interior`).
 * `TauCeti.IsBranchedCover.sum_eq_ncard`: over an unmarked value the weighted count is the number
   of preimages.
 * `TauCeti.IsBranchedCover.isLocallyConstant_sum`: the weighted fibre count is locally constant.
@@ -136,6 +137,13 @@ theorem unique {B' : Finset Y} {e' : X → ℕ} (hp : IsBranchedCover p B e)
 /-- The points over the marked values form a finite set, a finite union of finite fibres. -/
 theorem finite_preimage (hp : IsBranchedCover p B e) : (p ⁻¹' (B : Set Y)).Finite :=
   B.finite_toSet.preimage' fun y _ => hp.finite_fibers y
+
+/-- The preimage of the marked values lies in the interior of the source surface. -/
+theorem preimage_subset_interior (hp : IsBranchedCover p B e) :
+    p ⁻¹' (B : Set Y) ⊆ (𝓡∂ 2).interior X := by
+  have h := preimage_mono (f := p) hp.branch_values_interior
+  rwa [← ModelWithCorners.compl_boundary, preimage_compl, hp.preimage_boundary,
+    ModelWithCorners.compl_boundary] at h
 
 /-- Over an unmarked value every exponent is `1`, so the weighted fibre count is the number of
 preimages. -/

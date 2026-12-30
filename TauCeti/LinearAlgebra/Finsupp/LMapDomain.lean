@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Finsupp.Defs
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 import Mathlib.Data.Finsupp.NeLocus
 import Mathlib.Order.Preorder.Finite
+import TauCeti.LinearAlgebra.Pi.Swap
 
 /-!
 # Linear maps induced by index maps on finitely supported functions
@@ -18,11 +19,11 @@ coefficient at `a` to `s a` (summed on fibres). This file records that the power
 endomorphism `Finsupp.lmapDomain M R f` induced by `f : α → α` are induced by the iterates of
 `f`, together with injectivity results over a commutative semiring `R`. Over a ring,
 subtracting a transposition of the coordinates gives a multiple of the corresponding basis
-difference. For coefficients in an additive group, the kernel of `Finsupp.lmapDomain M R f` is
-spanned by the differences of basis vectors whose indices `f` identifies; if `f` is the quotient map
-of a relation `r`, the differences of basis vectors at pairs related by `r` itself already span. A
-linear map vanishing in some coordinate on the basis vectors indexed by a set `s` vanishes there on
-every push-forward of a finitely supported function on `s`.
+difference (`Finsupp.sub_lmapDomain_swap`). For coefficients in an additive group, the kernel of
+`Finsupp.lmapDomain M R f` is spanned by the differences of basis vectors whose indices `f`
+identifies; if `f` is the quotient map of a relation `r`, the differences of basis vectors at pairs
+related by `r` itself already span. A linear map vanishing in some coordinate on the basis vectors
+indexed by a set `s` vanishes there on every push-forward of a finitely supported function on `s`.
 
 * For an injective inflationary shift `s : α → α` (`∀ a, a ≤ s a`) and `a + b = 1`, the
   combination `a • id + b • lmapDomain M R s` is injective when `M` is additively cancellative.
@@ -150,23 +151,21 @@ theorem smul_lmapDomain_comp_add_smul_lmapDomain_comp_injective
     rw [← one_smul R v, ← one_smul R w, ← hab, add_smul, add_smul,
       hf₀ (congrArg Prod.fst h), hf₁ (congrArg Prod.snd h)]
 
+/-- Subtracting the transposition of two coordinates `i` and `j` gives the multiple
+`(m i - m j) • (e_i - e_j)` of the corresponding basis difference. -/
+theorem sub_lmapDomain_swap {R σ : Type*} [Ring R] [DecidableEq σ] (m : σ →₀ R) (i j : σ) :
+    m - lmapDomain R R (Equiv.swap i j) m = (m i - m j) • (single i 1 - single j 1) := by
+  ext l
+  simpa [mapDomain_equiv_apply, coe_single] using
+    congrFun (TauCeti.sub_comp_swap m i j) l
+
 /-- Subtracting the transposition of two coordinates gives a multiple of the corresponding
 basis difference. -/
 theorem sub_lmapDomain_swap_mem_span {R σ : Type*} [Ring R] [DecidableEq σ]
     (m : σ →₀ R) (i j : σ) :
     m - lmapDomain R R (Equiv.swap i j) m ∈
-      R ∙ (Finsupp.basisSingleOne (R := R) i - Finsupp.basisSingleOne (R := R) j) := by
-  by_cases h : i = j
-  · subst j
-    simp
-  refine Submodule.mem_span_singleton.2 ⟨m i - m j, ?_⟩
-  ext l
-  rcases eq_or_ne l i with rfl | hi
-  · simp [lmapDomain_apply, mapDomain_equiv_apply, h]
-  rcases eq_or_ne l j with rfl | hj
-  · simp [lmapDomain_apply, mapDomain_equiv_apply, Ne.symm h]
-  · simp [lmapDomain_apply, mapDomain_equiv_apply, hi, hj,
-      Equiv.swap_apply_of_ne_of_ne]
+      R ∙ (Finsupp.basisSingleOne (R := R) i - Finsupp.basisSingleOne (R := R) j) :=
+  Submodule.mem_span_singleton.2 ⟨m i - m j, by rw [sub_lmapDomain_swap, coe_basisSingleOne]⟩
 
 /-- **The kernel of a relabelling.** For coefficients in an additive group `M`, the kernel of the
 linear map induced by an index map `f : α → β` is spanned by the differences
