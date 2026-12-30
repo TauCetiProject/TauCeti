@@ -59,6 +59,9 @@ in `S` again, the same commutator relations show that the generators at `ε` nor
   roots of positive degree, Steinberg's homomorphism to every Chevalley datum is injective on
   `Û_S`.
 
+* `TauCeti.DynkinType.ChevalleyDatum.mem_map_subsystemPoints_of_forall_apply_mem`: for `S` the roots
+  of positive degree, an element of `U_S(A)` whose matrix entries come from a ring `R` comes from
+  `U_S(R)`.
 * `TauCeti.DynkinType.range_steinbergRootSubgroup_le_normalizer_steinbergSubsystemSubgroup`: the
   generators at a root `ε` normalize `Û_S` when `-ε ∉ S` and `S` is closed under adding positive
   multiples of `ε` to roots linearly independent from `ε`.
@@ -171,7 +174,7 @@ theorem range_steinbergRootSubgroup_le_normalizer_steinbergSubsystemSubgroup {ε
         simpa only [one_nsmul] using
           (t.root_rationalRootSystem_eq_nsmul_add_iff ht ε γ δ 1).mpr (by rwa [one_nsmul])
       have hlin := (t.rationalRootSystem ht).linearIndependent_of_add_mem_range_root' ⟨δ, hδQ⟩
-      refine commutatorElement_mem_of_root_eq_add hδ (fun δ j k hj hk hδ' w => ?_) _ _
+      refine commutatorElement_mem_of_root_eq_add hδ fun δ j k hj hk hδ' w _ => ?_
       rw [← steinbergRootSubgroup_ofAdd]
       exact steinbergRootSubgroup_mem_steinbergSubsystemSubgroup
         (hS γ γ.property hlin δ j k hj hk hδ') _
@@ -228,7 +231,7 @@ theorem mem_steinbergSubsystemSubgroup_iff_exists_list_prod {S : Set (Fin t.numR
   by_cases hsum : R.root r + R.root s ∈ Set.range R.root
   · -- The commutator is a product of generators at roots of larger degree.
     obtain ⟨γ, hγ⟩ := hsum
-    refine commutatorElement_mem_of_root_eq_add hγ (fun δ j k hj hk hδ w => ?_) u v
+    refine commutatorElement_mem_of_root_eq_add hγ fun δ j k hj hk hδ w _ => ?_
     have hmax := max_lt_degree_of_root_eq_nsmul_add degree hr hs hj hk hδ
     have hδS : δ ∈ l.toFinset := by
       rw [List.mem_toFinset, hlS, ← hS]
@@ -297,6 +300,35 @@ theorem mem_subsystemPoints_iff_exists_list_prod_of_degree {P : Set (Fin t.numRo
   simp only [exists_eq_left', map_list_prod, List.map_map, Function.comp_def,
     steinbergRootSubgroup_apply, toAdd_ofAdd, steinbergLift_of]
 
+/-- **Descent by matrix entries for a subgroup of roots of positive degree.** A unipotent point
+whose matrix entries all come from the source along `f` comes from a unipotent point over the
+source. No injectivity of `f` is required. -/
+theorem mem_map_subsystemPoints_of_forall_apply_mem {P : Set (Fin t.numRoots)}
+    (degree : (Fin t.rank → ℤ) →+ ℚ)
+    (hP : ∀ γ, 0 < degree ((t.simplyConnectedRootDatum ht).root γ) ↔ γ ∈ P)
+    {g : D.points S} (hg : g ∈ D.subsystemPoints P S)
+    (h : ∀ r s, ((g : Matrix.GeneralLinearGroup (Fin D.dim) S) :
+      Matrix (Fin D.dim) (Fin D.dim) S) r s ∈ f.range) :
+    g ∈ (D.subsystemPoints P R).map ((D.pointsPresentation R).map (D.pointsPresentation S) f) := by
+  classical
+  let l := P.toFinset.toList
+  have hl : l.Nodup := Finset.nodup_toList _
+  have hlP (γ) : γ ∈ l ↔ γ ∈ P := by simp [l]
+  obtain ⟨x, rfl⟩ :=
+    (D.mem_subsystemPoints_iff_exists_list_prod_of_degree degree hP hl hlP).mp hg
+  -- The root coordinates are integral polynomials in the matrix entries, which come from `R`.
+  have hy : ∀ γ ∈ l, x γ ∈ f.toIntAlgHom.range := by
+    refine D.parameters_mem_of_list_prod_rootSubgroupPoints_mem hl degree
+      (fun γ hγ => (hP γ).mpr ((hlP γ).mp hγ)) _ x fun r s => ?_
+    obtain ⟨o, ho⟩ := h r s
+    exact ⟨o, by simpa [← Units.coeHom_apply, map_list_prod, Function.comp_def] using ho⟩
+  choose! y hy using hy
+  refine ⟨_, (D.mem_subsystemPoints_iff_exists_list_prod_of_degree
+    (S := R) degree hP hl hlP).mpr ⟨y, rfl⟩, ?_⟩
+  simp only [map_list_prod, List.map_map, Function.comp_def, D.map_rootSubgroupPoints, toAdd_ofAdd]
+  exact congrArg List.prod (List.map_congr_left fun γ hγ =>
+    congrArg (fun a => D.rootSubgroupPoints γ S (ofAdd a)) (hy γ hγ))
+
 /-- **Descent for a subgroup of roots of positive degree.** When the image of `f` is the
 equalizer of `i` and `j`, a unipotent point comes from the source exactly when its two images
 agree. No injectivity or flatness of `f` is required. -/
@@ -307,32 +339,18 @@ theorem mem_map_subsystemPoints_iff_of_degree {P : Set (Fin t.numRoots)}
     u ∈ (D.subsystemPoints P R).map ((D.pointsPresentation R).map (D.pointsPresentation S) f) ↔
       (D.pointsPresentation S).map (D.pointsPresentation A) i u =
         (D.pointsPresentation S).map (D.pointsPresentation A) j u := by
-  classical
   constructor
   · rintro ⟨x, _, rfl⟩
     have hcomp : i.comp f = j.comp f := RingHom.ext fun a => hf.le (Set.mem_range_self a)
     exact (D.pointsPresentation R).map_map_eq_of_comp_eq (D.pointsPresentation S)
       (D.pointsPresentation A) hcomp x
-  intro he
-  let l := P.toFinset.toList
-  have hl : l.Nodup := Finset.nodup_toList _
-  have hlP (γ) : γ ∈ l ↔ γ ∈ P := by simp [l]
-  obtain ⟨x, hx⟩ :=
-    (D.mem_subsystemPoints_iff_exists_list_prod_of_degree degree hP hl hlP).mp hu
-  simp only [← hx, map_list_prod, List.map_map, Function.comp_def,
-    D.map_rootSubgroupPoints, toAdd_ofAdd] at he
-  have he' := (D.list_prod_map_rootSubgroupPoints_inj_of_degree A hl degree
-    (fun γ hγ => (hP γ).mpr ((hlP γ).mp hγ)) (u := i ∘ x) (v := j ∘ x)).mp he
-  -- Only the parameters at roots in the list have to lift.
-  have hy (γ) (hγ : γ ∈ l) : x γ ∈ Set.range f :=
-    hf.ge (RingHom.mem_eqLocus.mpr (he' γ hγ))
-  choose! y hy using hy
-  have hy' := (D.mem_subsystemPoints_iff_exists_list_prod_of_degree
-    (S := R) degree hP hl hlP).mpr ⟨y, rfl⟩
-  refine ⟨_, hy', ?_⟩
-  simp only [← hx, map_list_prod, List.map_map, Function.comp_def,
-    D.map_rootSubgroupPoints, toAdd_ofAdd]
-  exact congrArg List.prod (List.map_congr_left fun γ hγ => by rw [hy γ hγ])
+  -- Equal images mean that every matrix entry lies in the equalizer, which is the image of `f`.
+  refine fun he => D.mem_map_subsystemPoints_of_forall_apply_mem degree hP hu fun r s =>
+    RingHom.mem_range.mpr (hf.ge (RingHom.mem_eqLocus.mpr ?_))
+  have h := congrArg (fun g : D.points A => ((g : Matrix.GeneralLinearGroup (Fin D.dim) A) :
+    Matrix (Fin D.dim) (Fin D.dim) A) r s) he
+  rwa [GeneralLinear.IntegralPointsPresentation.coe_map_apply,
+    GeneralLinear.IntegralPointsPresentation.coe_map_apply] at h
 
 end ChevalleyDatum
 

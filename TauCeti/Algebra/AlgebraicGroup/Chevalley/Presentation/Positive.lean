@@ -47,6 +47,10 @@ elements of `Û` that hold in the Chevalley group therefore already hold in `St`
   homomorphism maps `Û` onto the positive points of a Chevalley datum.
 * `TauCeti.DynkinType.ChevalleyDatum.injOn_steinbergLift_steinbergPositiveSubgroup`: Steinberg's
   homomorphism to every Chevalley datum is injective on `Û`.
+* `TauCeti.DynkinType.ChevalleyDatum.mem_map_positivePoints_of_forall_apply_mem`: for a ring
+  homomorphism `O → A`, an element of `U(A)` with matrix entries in the image of `O` comes from
+  `U(O)`.
+* `TauCeti.DynkinType.ChevalleyDatum.positivePoints_inf_range_map`: `U(A) ∩ 𝒢(O) = U(O)`.
 
 ## References
 
@@ -157,6 +161,30 @@ theorem mem_map_positivePoints_iff_of_eqLocus {R S : Type*} [CommRing R] [CommRi
   simp only [coe_mapPositivePoints_apply]
   exact D.mem_map_subsystemPoints_iff_of_degree (t.weightDegree ht)
     (fun _ => t.weightDegree_root_pos_iff ht) hf ((D.positivePoints_def S).le u.property)
+
+variable {A} in
+/-- A positive point over `A` whose matrix entries all come from `O` is the image of a positive
+point over `O`. The homomorphism `f : O →+* A` need not be injective. -/
+theorem mem_map_positivePoints_of_forall_apply_mem {O : Type*} [CommRing O]
+    {f : O →+* A} {g : D.points A} (hg : g ∈ D.positivePoints A)
+    (h : ∀ r s, ((g : Matrix.GeneralLinearGroup (Fin D.dim) A) :
+      Matrix (Fin D.dim) (Fin D.dim) A) r s ∈ f.range) :
+    g ∈ (D.positivePoints O).map ((D.pointsPresentation O).map (D.pointsPresentation A) f) := by
+  rw [positivePoints_def] at hg ⊢
+  exact D.mem_map_subsystemPoints_of_forall_apply_mem (t.weightDegree ht)
+    (fun _ ↦ t.weightDegree_root_pos_iff ht) hg h
+
+variable {A} in
+/-- **`U(A) ∩ 𝒢(O) = U(O)`**: a positive point over `A` that comes from a point over `O` comes from
+a positive point over `O`. -/
+theorem positivePoints_inf_range_map {O : Type*} [CommRing O] (f : O →+* A) :
+    D.positivePoints A ⊓ ((D.pointsPresentation O).map (D.pointsPresentation A) f).range =
+      (D.positivePoints O).map ((D.pointsPresentation O).map (D.pointsPresentation A) f) := by
+  refine le_antisymm ?_ (le_inf (D.map_positivePoints_le f) (Subgroup.map_le_range _ _))
+  rintro _ ⟨hg, k, rfl⟩
+  refine D.mem_map_positivePoints_of_forall_apply_mem hg fun r s ↦ ?_
+  rw [GeneralLinear.IntegralPointsPresentation.coe_map_apply]
+  exact ⟨_, rfl⟩
 
 end ChevalleyDatum
 

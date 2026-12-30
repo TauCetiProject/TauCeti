@@ -53,6 +53,9 @@ proved over the new base ring rather than transported.
 * `TauCeti.isRootSystem_rootPairingBaseChange`: base change preserves being a root system.
 * `TauCeti.pairingIn_rootPairingBaseChange`: the integral pairings, hence the Cartan matrix of a
   base, are unchanged.
+* `TauCeti.root_rootPairingBaseChange_eq_nsmul_add_nsmul_iff`: relations `d = j a + k b` between
+  roots, with natural coefficients, are preserved and reflected.
+* `TauCeti.height_rootPairingBaseChangeBase`: the heights of the roots are unchanged.
 * `TauCeti.chainTopCoeff_rootPairingBaseChange` and `TauCeti.chainBotCoeff_rootPairingBaseChange`:
   the root-string coefficients are unchanged.
 
@@ -165,6 +168,14 @@ theorem piAlgebraMap_mem_range_root_rootPairingBaseChange_iff (x : κ → R) :
     Pi.algebraMap κ R S x ∈ range (rootPairingBaseChange S P hP).root ↔ x ∈ range P.root := by
   simp only [mem_range, root_rootPairingBaseChange, (piAlgebraMap_injective S).eq_iff]
 
+/-- Base change preserves and reflects the relations `d = j a + k b` between roots, for natural
+numbers `j` and `k`. -/
+theorem root_rootPairingBaseChange_eq_nsmul_add_nsmul_iff (a b d : ι) (j k : ℕ) :
+    (rootPairingBaseChange S P hP).root d =
+        j • (rootPairingBaseChange S P hP).root a + k • (rootPairingBaseChange S P hP).root b ↔
+      P.root d = j • P.root a + k • P.root b := by
+  simp only [root_rootPairingBaseChange, ← map_nsmul, ← map_add, (piAlgebraMap_injective S).eq_iff]
+
 /-- Two roots of the base change into a domain are linearly independent exactly when the
 corresponding roots of the original pairing are. -/
 theorem linearIndependent_pair_root_rootPairingBaseChange_iff [IsDomain S] (i j : ι) :
@@ -273,6 +284,14 @@ def supportEquivRootPairingBaseChangeBase :
       b.cartanMatrix (supportEquivRootPairingBaseChangeBase S P hP b i)
         (supportEquivRootPairingBaseChangeBase S P hP b j) :=
   pairingIn_rootPairingBaseChange S P hP i j
+
+/-- Base change preserves the height of every root. -/
+@[simp] theorem height_rootPairingBaseChangeBase [CharZero R] [CharZero S] (i : ι) :
+    (rootPairingBaseChangeBase S P hP b).height i = b.height i := by
+  obtain ⟨f, -, -, hf⟩ := b.exists_root_eq_sum_int i
+  rw [RootPairing.Base.height_eq_sum hf]
+  refine RootPairing.Base.height_eq_sum ?_
+  simp only [root_rootPairingBaseChange, support_rootPairingBaseChangeBase, hf, map_sum, map_zsmul]
 
 end Base
 
