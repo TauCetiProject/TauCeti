@@ -196,6 +196,8 @@ noncomputable def ι : centralPushout hε hp →ₐc[R] H ⊗[R] MonoidAlgebra R
   (CommHopfAlgCat.coinvariantsι (H := .of R (H ⊗[R] MonoidAlgebra R Y))
     (isNormal_antidiagonalHopfIdeal hε hp)).hom
 
+-- `ι` is by definition the inclusion of the subalgebra of invariant functions. This is unfolded in
+-- the next two lemmas and in the flatness instance, and nowhere else.
 theorem ι_injective : Function.Injective (ι hε hp) :=
   CommHopfAlgCat.hopfSubalgebraι_injective
     (isNormal_antidiagonalHopfIdeal hε hp).isHopfSubalgebra_coinvariants
@@ -212,6 +214,7 @@ theorem mem_range_ι_iff {z : H ⊗[R] MonoidAlgebra R Y} :
 
 /-- The quotient `(G × D(Y)) / D(X)` is flat. -/
 instance : Module.Flat R (centralPushout hε hp) :=
+  -- The underlying module of `centralPushout` is by definition that of the invariant functions.
   inferInstanceAs (Module.Flat R (antidiagonalHopfIdeal ε hp).coinvariants)
 
 /-! ### The universal property -/

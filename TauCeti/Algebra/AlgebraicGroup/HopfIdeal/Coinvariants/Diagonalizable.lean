@@ -59,8 +59,10 @@ variable [Module.Flat R H]
 flat. -/
 instance flat_coinvariants_kerOfSurjective :
     Module.Flat R (kerOfSurjective π hπ).coinvariants := by
-  have h := flat_weightSpace (V := H) π.toCoalgHom 1
-  rwa [← toSubmodule_coinvariants_kerOfSurjective π hπ] at h
+  have : Module.Flat R (Subalgebra.toSubmodule (kerOfSurjective π hπ).coinvariants) := by
+    rw [toSubmodule_coinvariants_kerOfSurjective π hπ]
+    exact flat_weightSpace _ 1
+  exact .of_linearEquiv (Subalgebra.toSubmoduleEquiv _).symm
 
 /-- The functions on a flat affine group modulo the functions invariant under a closed
 diagonalizable subgroup are flat. -/

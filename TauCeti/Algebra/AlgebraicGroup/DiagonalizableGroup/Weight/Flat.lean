@@ -34,9 +34,9 @@ theorem flat_weightSpace {R C X V : Type*} [CommSemiring R] [AddCommMonoid C] [M
   .of_retract (weightSpace V π x).subtype
     (LinearMap.codRestrict _
       (Comodule.convolutionAction (π.convPrecomp (.toConv (Comodule.monoidCoeff R X x))))
-      (convolutionAction_convPrecomp_monoidCoeff_mem_weightSpace π x))
-    (LinearMap.ext fun v ↦ Subtype.ext <|
-      convolutionAction_convPrecomp_monoidCoeff_of_mem v.property)
+      (convolutionAction_convPrecomp_monoidCoeff_mem_weightSpace π x)) <| by
+    ext v
+    simp [convolutionAction_convPrecomp_monoidCoeff_of_mem v.property]
 
 /-- **The quotient of a flat comodule by a weight space is flat**: it is isomorphic to the sum of
 the other weight spaces. -/

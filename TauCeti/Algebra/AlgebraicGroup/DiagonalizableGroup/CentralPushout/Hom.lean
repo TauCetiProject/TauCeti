@@ -114,9 +114,10 @@ theorem inr_ofWeight (y : Y) (h : weightSpace H ε.toCoalgHom (p y)) :
 /-- Two morphisms out of the coordinate ring of `(G × D(Y)) / D(X)` are equal if they agree on the
 functions `h ⊗ y`. -/
 theorem bialgHom_ext {B : Type*} [Semiring B] [Bialgebra R B] {f g : centralPushout hε hp →ₐc[R] B}
-    (hfg : ∀ y h, f (ofWeight hε hp y h) = g (ofWeight hε hp y h)) : f = g :=
-  BialgHom.ext fun q ↦ LinearMap.congr_fun
-    (linearMap_ext hε hp (f := (f : _ →ₗ[R] B)) (g := (g : _ →ₗ[R] B)) hfg) q
+    (hfg : ∀ y h, f (ofWeight hε hp y h) = g (ofWeight hε hp y h)) : f = g := by
+  have h : (f : centralPushout hε hp →ₗ[R] B) = g :=
+    linearMap_ext hε hp fun y h ↦ by simpa using hfg y h
+  exact BialgHom.ext fun q ↦ by simpa using LinearMap.congr_fun h q
 
 /-- The homomorphisms from `G` and from `D(Y)` to `(G × D(Y)) / D(X)` agree on `D(X)`. -/
 theorem mapDomainBialgHom_comp_inr :

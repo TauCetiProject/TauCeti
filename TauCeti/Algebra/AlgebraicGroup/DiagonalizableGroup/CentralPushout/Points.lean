@@ -71,7 +71,8 @@ variable {hε hp} in
 `h ⊗ y`. -/
 theorem points_ext {q q' : WithConv (centralPushout hε hp →ₐ[R] A)}
     (h : ∀ y h, q.ofConv (ofWeight hε hp y h) = q'.ofConv (ofWeight hε hp y h)) : q = q' :=
-  ofConv_injective <| AlgHom.toLinearMap_injective <| linearMap_ext hε hp h
+  ofConv_injective <| AlgHom.toLinearMap_injective <| linearMap_ext hε hp fun y b ↦ by
+    simpa using h y b
 
 /-- The class of `(g, χ)` in the points of `(G × D(Y)) / D(X)`, for a point `g` of `G` and a point
 of `D(Y)`, given as a character `χ` of `Y`. -/
