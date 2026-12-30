@@ -200,7 +200,8 @@ a `C¹` solution on `S` of the Floer equation of `K_c = TauCeti.Floer.exchangePe
 each input end `q` to a loop `x_q` and along the output end recentred at `c` to a loop `x_∞`, whose
 symplectic area density is integrable over `S` and whose topological energy
 `∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt` is at most `A`. Then its loops converge along the end
-lifts, in the form of the whole-domain limit theorem of the family, and its Floer energy is at
+lifts, in the form of the whole-domain limit theorem of the family, its Floer energy density is
+integrable over `S`, and its Floer energy, both as a lower integral and as a Bochner integral, is at
 most `A + B₀ + B₁ + B_∞`, which is nonnegative. -/
 private theorem tendsto_cylindricalEndLift_and_lintegral_le_exchange
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
@@ -599,8 +600,11 @@ private theorem exists_pos_forall_exists_strictMono_forall_levels_of_tendsto_exc
 frozen structure `J_c(z, ·)`, `c ∈ C`, `z ∈ S`, a smooth almost complex structure, its conclusion
 holds with masses `μ i` at the bubbling points of every level and a bubble tree at each of them,
 as in
-`exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_exchange`. The broken limit of
-the family with bubble trees extracts the limit on `S` along its subsequence. -/
+`exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_exchange`. Unlike there, the
+three ends are stated uniformly: the end `q` is read in the chart `ζ ↦ φ'_q(ζ) + endOffset c q`,
+with the end Hamiltonian `H'_q` (`TauCeti.Floer.positiveEndHamiltonian`) and the end structures
+`J_q(±t)`, with the sign of the end. The broken limit of the family with bubble trees extracts the
+limit on `S` along its subsequence. -/
 private theorem exists_forall_levels_and_isBubbleTree_of_tendsto_exchange
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (H q)))

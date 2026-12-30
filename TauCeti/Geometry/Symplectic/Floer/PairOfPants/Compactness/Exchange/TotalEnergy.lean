@@ -31,7 +31,8 @@ It is the case `b_c = c` of the theorem for families whose output end is recentr
 `b_p` with `|b_p| ≤ 1`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.eventually_lt_setIntegral_floerEnergyDensity_of_levels`):
 beyond the height `2` the perturbation `K_c` is `H_q(t) dt` on the input ends and on the output end
-recentred at `c`, and its Hamiltonian vector fields are smooth in `(c, z)`.
+recentred at `c`, and for `C³` Hamiltonians `H_q` its Hamiltonian vector fields are `C²` in the
+charts of `M`, jointly in `c`, `z ∈ S` and the point of `M`.
 
 ## References
 
@@ -145,7 +146,7 @@ theorem eventually_lt_setIntegral_floerEnergyDensity_of_levels_exchange
     ∀ᶠ n in atTop, a < ∫ y in thricePuncturedSphereReal, ω.floerEnergyDensity
       (fun z x ↦ exchangePerturbation H (c n) (equivRealProdCLM.symm z) x 1)
       (fun z x ↦ exchangePerturbation H (c n) (equivRealProdCLM.symm z) x Complex.I) (u n) y := by
-  -- The perturbations are smooth over `S`, so the data are `C²` over the part of `W` over `S`.
+  -- The perturbations are `C³` over `S`, so the data are `C²` over the part of `W` over `S`.
   have hX (w : ℂ) (α : M) :=
     (hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation (n := 2) hH hHs w α).mono
       (prod_mono_left inter_subset_right :
