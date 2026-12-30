@@ -137,4 +137,16 @@ theorem IsTransitive.isLowerSet_ordinals (hC : C.IsTransitive) :
   · exact hb
   · exact hC.mem_trans (Ordinal.toZFSet_mem_toZFSet_iff.2 hab) hb
 
+/-- The first entry of an ordered pair belonging to a transitive class belongs to it. -/
+theorem IsTransitive.mem_of_pair_mem_left (hC : C.IsTransitive) (h : ZFSet.pair x y ∈ C) :
+    x ∈ C :=
+  hC.mem_trans (ZFSet.mem_singleton.2 rfl)
+    (hC.mem_trans (by rw [← SetLike.mem_coe, ZFSet.coe_pair]; exact .inl rfl) h)
+
+/-- The second entry of an ordered pair belonging to a transitive class belongs to it. -/
+theorem IsTransitive.mem_of_pair_mem_right (hC : C.IsTransitive) (h : ZFSet.pair x y ∈ C) :
+    y ∈ C :=
+  hC.mem_trans (ZFSet.mem_pair.2 (.inr rfl))
+    (hC.mem_trans (by rw [← SetLike.mem_coe, ZFSet.coe_pair]; exact .inr rfl) h)
+
 end ZFClass

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.ModelTheory.SetTheory.ZFSet
+public import TauCeti.ModelTheory.SetTheory.Class
 
 /-!
 # Formulas for singletons, pairs and ordered pairs, and their absoluteness
@@ -40,6 +40,9 @@ theory.
 * `ZFSet.IsTransitive.realize_singletonFormula`, `ZFSet.IsTransitive.realize_upairFormula`,
   `ZFSet.IsTransitive.realize_pairFormula`, `ZFSet.IsTransitive.realize_pairMemFormula`:
   absoluteness of the four formulas for a transitive set.
+* `ZFClass.IsTransitive.realize_singletonFormula`, `ZFClass.IsTransitive.realize_upairFormula`,
+  `ZFClass.IsTransitive.realize_pairFormula`, `ZFClass.IsTransitive.realize_pairMemFormula`:
+  absoluteness of the four formulas for a transitive class.
 
 ## References
 
@@ -159,3 +162,79 @@ theorem IsTransitive.realize_pairMemFormula (hM : M.IsTransitive) (v : Fin 3 →
     _ ↔ _ := by rw [hM.exists_mem_and_iff_exists_mem (v 2).prop, exists_eq_right]
 
 end ZFSet
+
+namespace ZFClass
+
+open FirstOrder Language Structure
+
+variable {C : ZFClass.{u}}
+
+/-- In a transitive class, `y = {x}` holds exactly when `y` is the singleton of `x`. -/
+theorem IsTransitive.realize_singletonFormula (hC : C.IsTransitive) (v : Fin 2 → C) :
+    set.singletonFormula.Realize v ↔ (v 1 : ZFSet.{u}) = {(v 0 : ZFSet.{u})} := by
+  rw [set.realize_singletonFormula]
+  refine ⟨fun h ↦ ZFSet.ext fun z ↦ ?_, fun h t ↦ ?_⟩
+  · rw [ZFSet.mem_singleton]
+    refine ⟨fun hz ↦ by simpa [Subtype.ext_iff] using (h ⟨z, hC.mem_trans hz (v 1).prop⟩).1 hz,
+      fun hz ↦ ?_⟩
+    subst hz
+    exact (h (v 0)).2 rfl
+  · simp only [relMap_mem, Matrix.cons_val_zero, Matrix.cons_val_one, h, ZFSet.mem_singleton,
+      Subtype.ext_iff]
+
+/-- In a transitive class, `z = {x, y}` holds exactly when `z` is the unordered pair of `x` and
+`y`. -/
+theorem IsTransitive.realize_upairFormula (hC : C.IsTransitive) (v : Fin 3 → C) :
+    set.upairFormula.Realize v ↔ (v 2 : ZFSet.{u}) = {(v 0 : ZFSet.{u}), (v 1 : ZFSet.{u})} := by
+  rw [set.realize_upairFormula]
+  refine ⟨fun h ↦ ZFSet.ext fun z ↦ ?_, fun h t ↦ ?_⟩
+  · rw [ZFSet.mem_pair]
+    refine ⟨fun hz ↦ by simpa [Subtype.ext_iff] using (h ⟨z, hC.mem_trans hz (v 2).prop⟩).1 hz,
+      ?_⟩
+    rintro (rfl | rfl)
+    · exact (h (v 0)).2 (.inl rfl)
+    · exact (h (v 1)).2 (.inr rfl)
+  · simp only [relMap_mem, Matrix.cons_val_zero, Matrix.cons_val_one, h, ZFSet.mem_pair,
+      Subtype.ext_iff]
+
+/-- In a transitive class, `z = ⟨x, y⟩` holds exactly when `z` is the Kuratowski ordered pair of
+`x` and `y`. -/
+theorem IsTransitive.realize_pairFormula (hC : C.IsTransitive) (v : Fin 3 → C) :
+    set.pairFormula.Realize v ↔
+      (v 2 : ZFSet.{u}) = ZFSet.pair (v 0 : ZFSet.{u}) (v 1 : ZFSet.{u}) := by
+  have hmem (z : ZFSet.{u}) :
+      (∃ a ∈ C, a ∈ (v 2 : ZFSet.{u}) ∧ a = z) ↔ z ∈ (v 2 : ZFSet.{u}) :=
+    ⟨fun ⟨_, _, ha, h⟩ ↦ h ▸ ha, fun hz ↦ ⟨z, hC.mem_trans hz (v 2).prop, hz, rfl⟩⟩
+  rw [set.pairFormula, Formula.Realize, ZFSet.ext_iff]
+  simp only [BoundedFormula.realize_inf, BoundedFormula.realize_ex, BoundedFormula.realize_all,
+    BoundedFormula.realize_imp, BoundedFormula.realize_sup, BoundedFormula.realize_rel₂,
+    Term.realize_var, Sum.elim_inl, Sum.elim_inr, Matrix.empty_eq (default : Fin 0 → C),
+    Formula.boundedFormula_realize_relabel, relMap_mem, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Function.comp_def, Fin.snoc_zero, Matrix.cons_val_fin_one, Matrix.cons_val_two,
+    Matrix.head_cons, Matrix.tail_cons, hC.realize_singletonFormula, hC.realize_upairFormula,
+    Subtype.forall, Subtype.exists, exists_prop, ZFSet.pair, ZFSet.mem_pair]
+  constructor
+  · rintro ⟨⟨h1, h2⟩, h3⟩ t
+    refine ⟨fun ht ↦ h3 t (hC.mem_trans ht (v 2).prop) ht, ?_⟩
+    rintro (rfl | rfl)
+    · exact (hmem _).1 h1
+    · exact (hmem _).1 h2
+  · intro h
+    exact ⟨⟨(hmem _).2 ((h _).2 (.inl rfl)), (hmem _).2 ((h _).2 (.inr rfl))⟩,
+      fun t _ ht ↦ (h t).1 ht⟩
+
+/-- In a transitive class, `⟨x, y⟩ ∈ r` holds exactly when the Kuratowski ordered pair of `x` and
+`y` belongs to `r`. -/
+theorem IsTransitive.realize_pairMemFormula (hC : C.IsTransitive) (v : Fin 3 → C) :
+    set.pairMemFormula.Realize v ↔
+      ZFSet.pair (v 0 : ZFSet.{u}) (v 1 : ZFSet.{u}) ∈ (v 2 : ZFSet.{u}) := by
+  have hex {p : ZFSet.{u} → Prop} :
+      (∃ a ∈ C, a ∈ (v 2 : ZFSet.{u}) ∧ p a) ↔ ∃ a ∈ (v 2 : ZFSet.{u}), p a :=
+    ⟨fun ⟨a, _, ha, h⟩ ↦ ⟨a, ha, h⟩, fun ⟨a, ha, h⟩ ↦ ⟨a, hC.mem_trans ha (v 2).prop, ha, h⟩⟩
+  rw [set.pairMemFormula, Formula.Realize]
+  calc _ ↔ ∃ a ∈ C, a ∈ (v 2 : ZFSet.{u}) ∧ a = ZFSet.pair (v 0 : ZFSet.{u}) (v 1 : ZFSet.{u}) :=
+        by simp [Formula.boundedFormula_realize_relabel, hC.realize_pairFormula,
+          Matrix.empty_eq (default : Fin 0 → C), and_comm]
+    _ ↔ _ := by rw [hex, exists_eq_right]
+
+end ZFClass

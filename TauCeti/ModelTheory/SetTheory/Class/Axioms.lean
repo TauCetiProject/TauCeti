@@ -8,6 +8,7 @@ module
 public import TauCeti.ModelTheory.SetTheory.Class
 public import TauCeti.ModelTheory.SetTheory.Ordinal
 public import TauCeti.SetTheory.ZFC.Ordinal
+import Mathlib.Basic.Finite.Sum
 
 /-!
 # The axioms of ZFC in a transitive class
@@ -58,6 +59,14 @@ Infinity and Choice, and the upward absoluteness of Infinity, also apply to tran
   `ZFClass.IsTransitive.sep_powerset_mem_of_powerSet`,
   `ZFClass.IsTransitive.omega_mem_of_infinity`: a transitive class satisfying Separation and one of
   Pairing, Union, Power Set and Infinity contains the set that the axiom describes.
+* `ZFClass.IsTransitive.sep_mem_of_formula`, `ZFClass.IsTransitive.range_mem_of_formula`,
+  `ZFClass.IsTransitive.empty_mem_of_model_zf`, `ZFClass.IsTransitive.insert_singleton_mem`,
+  `ZFClass.IsTransitive.singleton_mem`, `ZFClass.IsTransitive.sUnion_mem`,
+  `ZFClass.IsTransitive.union_mem`, `ZFClass.IsTransitive.inter_mem`,
+  `ZFClass.IsTransitive.insert_mem`, `ZFClass.IsTransitive.pair_mem`,
+  `ZFClass.IsTransitive.sep_powerset_mem`, `ZFClass.IsTransitive.omega_mem`: closure properties of
+  a transitive class satisfying ZF.
+* `ZFClass.model_zfc_univ`: the universe class `Set.univ` satisfies ZFC.
 * `ZFSet.IsTransitive.sep_mem_of_realize_separation`,
   `ZFSet.IsTransitive.exists_mem_of_realize_infinity`, `ZFSet.IsTransitive.exists_selector_mem`: the
   consequences of the criteria for Separation, Infinity and Choice in a transitive set.
@@ -353,6 +362,118 @@ theorem IsTransitive.omega_mem_of_infinity (hI : C ⊨ set.infinity) : omega ∈
   exacts [h ▸ ho, hC.mem_trans h ho]
 
 end Separation
+
+section ModelZF
+
+variable (hC : C.IsTransitive) [C ⊨ Theory.zf]
+include hC
+
+/-- In a transitive class `C` satisfying ZF, the elements of a member `z` of `C` satisfying a
+predicate `p` expressed in `C` by a formula `φ` form a member of `C`. -/
+theorem IsTransitive.sep_mem_of_formula [Finite α]
+    (φ : Language.set.Formula (α ⊕ Fin 1)) (v : α → C)
+    {p : ZFSet.{u} → Prop} {z : ZFSet.{u}} (hz : z ∈ C)
+    (h : ∀ x : C, ↑x ∈ z → (φ.Realize (Sum.elim v ![x]) ↔ p x)) : z.sep p ∈ C :=
+  hC.sep_mem_of_realize_iff (set.realize_separation_of_model_zf φ) v hz h
+
+/-- A transitive class satisfying ZF contains the empty set. -/
+theorem IsTransitive.empty_mem_of_model_zf : (∅ : ZFSet.{u}) ∈ C :=
+  hC.empty_mem (realize_emptySet_iff.1 (Theory.realize_sentence_of_mem Theory.zf (by simp)))
+
+/-- A transitive class satisfying ZF contains the unordered pair of any two of its members. -/
+theorem IsTransitive.insert_singleton_mem {x y : ZFSet.{u}} (hx : x ∈ C) (hy : y ∈ C) :
+    ({x, y} : ZFSet.{u}) ∈ C :=
+  hC.insert_singleton_mem_of_pairing (fun _ φ ↦ set.realize_separation_of_model_zf φ)
+    (Theory.realize_sentence_of_mem Theory.zf (by simp)) hx hy
+
+/-- A transitive class satisfying ZF contains the singleton of each of its members. -/
+theorem IsTransitive.singleton_mem {x : ZFSet.{u}} (hx : x ∈ C) : ({x} : ZFSet.{u}) ∈ C :=
+  pair_eq_singleton x ▸ hC.insert_singleton_mem hx hx
+
+/-- A transitive class satisfying ZF contains the union of each of its members. -/
+theorem IsTransitive.sUnion_mem {x : ZFSet.{u}} (hx : x ∈ C) : (⋃₀ x : ZFSet.{u}) ∈ C :=
+  hC.sUnion_mem_of_union (fun _ φ ↦ set.realize_separation_of_model_zf φ)
+    (Theory.realize_sentence_of_mem Theory.zf (by simp)) hx
+
+/-- A transitive class satisfying ZF contains the binary union of any two of its members. -/
+theorem IsTransitive.union_mem {x y : ZFSet.{u}} (hx : x ∈ C) (hy : y ∈ C) : x ∪ y ∈ C :=
+  sUnion_pair x y ▸ hC.sUnion_mem (hC.insert_singleton_mem hx hy)
+
+/-- A transitive class satisfying ZF contains the intersection of any two of its members. -/
+theorem IsTransitive.inter_mem {x y : ZFSet.{u}} (hx : x ∈ C) (hy : y ∈ C) : x ∩ y ∈ C := by
+  have heq : x ∩ y = x.sep (· ∈ y) := by ext t; simp
+  rw [heq]
+  refine hC.sep_mem_of_formula (α := Unit)
+    (mem.formula₂ (var (.inr 0)) (var (.inl ()))) (fun _ ↦ ⟨y, hy⟩) hx fun t _ ↦ by simp
+
+/-- A transitive class satisfying ZF is closed under `insert`. -/
+theorem IsTransitive.insert_mem {x y : ZFSet.{u}} (hx : x ∈ C) (hy : y ∈ C) : insert x y ∈ C :=
+  insert_eq x y ▸ hC.union_mem (hC.singleton_mem hx) hy
+
+/-- A transitive class satisfying ZF contains the Kuratowski ordered pair of any two of its
+members. -/
+theorem IsTransitive.pair_mem {x y : ZFSet.{u}} (hx : x ∈ C) (hy : y ∈ C) :
+    ZFSet.pair x y ∈ C :=
+  hC.insert_singleton_mem (hC.singleton_mem hx) (hC.insert_singleton_mem hx hy)
+
+/-- A transitive class satisfying ZF contains the set of subsets of `x` that lie in `C`. -/
+theorem IsTransitive.sep_powerset_mem {x : ZFSet.{u}} (hx : x ∈ C) :
+    (ZFSet.powerset x).sep (· ∈ C) ∈ C :=
+  hC.sep_powerset_mem_of_powerSet (fun _ φ ↦ set.realize_separation_of_model_zf φ)
+    set.realize_powerSet_of_model_zf hx
+
+/-- A transitive class satisfying ZF contains `ZFSet.omega`. -/
+theorem IsTransitive.omega_mem : omega ∈ C :=
+  hC.omega_mem_of_infinity (fun _ φ ↦ set.realize_separation_of_model_zf φ)
+    (Theory.realize_sentence_of_mem Theory.zf (by simp))
+
+/-- In a transitive class `C` satisfying ZF, the range of a function `F` on a member `A` of `C`
+that maps `A` into `C` and is defined on `A` by a formula `φ` with parameters in `C` belongs to
+`C`. -/
+theorem IsTransitive.range_mem_of_formula [Finite α]
+    (φ : Language.set.Formula (α ⊕ Fin 2)) (v : α → C)
+    {F : ZFSet.{u} → ZFSet.{u}} {A : ZFSet.{u}} (hA : A ∈ C) (hFA : ∀ x ∈ A, F x ∈ C)
+    (h : ∀ x y : C, ↑x ∈ A → (φ.Realize (Sum.elim v ![x, y]) ↔ (y : ZFSet.{u}) = F x)) :
+    (ZFSet.range fun x : A ↦ F x) ∈ C := by
+  obtain ⟨z, hz, hFz⟩ := realize_replacement_iff.1 (set.realize_replacement_of_model_zf φ) v A hA
+    fun x hx ↦ ⟨⟨F x, hFA x hx⟩, (h x _ hx).2 rfl, fun y hy ↦ Subtype.ext ((h x y hx).1 hy)⟩
+  have heq : (ZFSet.range fun x : A ↦ F x) = z.sep fun y ↦ ∃ x ∈ A, y = F x := by
+    ext y
+    simp only [ZFSet.mem_range, Subtype.exists, exists_prop, mem_sep]
+    exact ⟨fun ⟨x, hx, hy⟩ ↦ ⟨hFz ⟨x, hC.mem_trans hx hA⟩ ⟨y, hy ▸ hFA x hx⟩ hx
+        ((h _ _ hx).2 hy.symm), x, hx, hy.symm⟩,
+      fun ⟨_, x, hx, hy⟩ ↦ ⟨x, hx, hy.symm⟩⟩
+  rw [heq]
+  let g : α ⊕ Fin 2 → ((α ⊕ Unit) ⊕ Fin 1) ⊕ Fin 1 :=
+    Sum.elim (Sum.inl ∘ Sum.inl ∘ Sum.inl) ![Sum.inr 0, Sum.inl (Sum.inr 0)]
+  let ψ : Language.set.Formula ((α ⊕ Unit) ⊕ Fin 1) :=
+    (BoundedFormula.relabel (k := 0) g φ).exMem (var (Sum.inl (Sum.inl (Sum.inr ()))))
+  refine hC.sep_mem_of_formula ψ (Sum.elim v fun _ ↦ ⟨A, hA⟩) hz fun y _ ↦ ?_
+  have hval (x : C) :
+      Sum.elim (Sum.elim (Sum.elim v fun _ ↦ ⟨A, hA⟩) ![y]) (Fin.snoc (default : Fin 0 → C) x) ∘
+        g = Sum.elim v ![x, y] := by
+    ext (a | i)
+    · rfl
+    · match i with
+      | 0 => simp [g, Fin.snoc]
+      | 1 => simp [g]
+  simp only [ψ, Formula.Realize, realize_exMem, relMap_mem, Term.realize_var, Sum.elim_inl,
+    Sum.elim_inr, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Formula.boundedFormula_realize_relabel, hval]
+  constructor
+  · rintro ⟨x, hxA, hxφ⟩
+    exact ⟨x, hxA, (h x y hxA).1 hxφ⟩
+  · rintro ⟨x, hxA, hy⟩
+    exact ⟨⟨x, hC.mem_trans hxA hA⟩, hxA, (h ⟨x, hC.mem_trans hxA hA⟩ y hxA).2 hy⟩
+
+end ModelZF
+
+/-- The universe class `Set.univ` is a model of ZFC. -/
+instance model_zfc_univ : (Set.univ : ZFClass.{u}) ⊨ Theory.zfc :=
+  (Theory.model_iff Theory.zfc).2 fun φ hφ ↦
+    (StrongHomClass.realize_sentence
+      (Substructure.topEquiv (L := Language.set) (M := ZFSet.{u})) φ).2
+      (Theory.realize_sentence_of_mem Theory.zfc hφ)
 
 end ZFClass
 

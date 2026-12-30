@@ -143,4 +143,10 @@ theorem mem_prod_toZFSet_omega0_iff {p : ZFSet.{u}} :
 theorem rank_omega : rank omega.{u} = ω := by
   rw [← toZFSet_omega0, rank_toZFSet]
 
+/-- The union of a set of von Neumann ordinals is a von Neumann ordinal. -/
+theorem isOrdinal_sUnion {x : ZFSet.{u}} (hx : ∀ y ∈ x, y.IsOrdinal) : (⋃₀ x).IsOrdinal :=
+  isOrdinal_iff_forall_mem_isOrdinal.2
+    ⟨IsTransitive.sUnion' fun y hy ↦ (hx y hy).isTransitive,
+      fun _ hz ↦ let ⟨y, hy, hzy⟩ := mem_sUnion.1 hz; (hx y hy).mem hzy⟩
+
 end ZFSet
