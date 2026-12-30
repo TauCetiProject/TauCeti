@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Group.Filtration.Tower
+import TauCeti.Algebra.Group.Subgroup.ModularLaw
 
 /-!
 # Stability of the strict APF condition in a filtered group
@@ -170,16 +171,36 @@ theorem isStrictlyArithmeticallyProfinite_iff_of_isFiniteRelIndex
   exact hcu.trans (herbrandRatio_le_relIndex_mul h hu)
 
 /-- Restricting to `B` multiplies the ratio at corresponding depths by the normalized
-index for `B`. -/
+index for `B`. No finiteness assumption on the steps for `A` is needed. -/
 @[simp]
 theorem herbrandRatio_restrict_herbrandPsi [∀ t, (F t ⊔ B).FiniteIndex]
-    [∀ t, (F t ⊔ A).FiniteIndex] (h : A ≤ B) (u : ℝ) :
+    (h : A ≤ B) (u : ℝ) :
     (F.restrict B).herbrandRatio (A.subgroupOf B) (F.herbrandPsi B u) =
       F.herbrandRatio A u * ((F u ⊔ B).index / ((F 0 ⊔ B).index : ℝ)) := by
   have h0 := F.index_sup_eq_mul_index_restrict_sup h 0
   rw [herbrandPsi_zero] at h0
-  rw [herbrandRatio_def, herbrandRatio_def, F.herbrandPsi_restrict_herbrandPsi h, h0,
-    F.index_sup_eq_mul_index_restrict_sup h u, Nat.cast_mul, Nat.cast_mul]
+  have hu := F.index_sup_eq_mul_index_restrict_sup h u
+  by_cases hz : (F u ⊔ A).index = 0
+  · have hr := (mul_eq_zero.mp (hu.symm.trans hz)).resolve_left Subgroup.index_ne_zero
+    simp only [herbrandRatio_def, hz, hr, Nat.cast_zero, div_zero, zero_mul]
+  -- Enlarge A inside B without changing either Herbrand function up to the given depth.
+  have : (F u ⊔ A).FiniteIndex := ⟨hz⟩
+  let C := (F u ⊔ A) ⊓ B
+  have hAC : A ≤ C := le_inf le_sup_right h
+  have hCB : C ≤ B := inf_le_right
+  have hC (t : ℝ) : (F t ⊔ C).FiniteIndex := by
+    apply Subgroup.finiteIndex_sup_of_relIndex_ne_zero (F t) (B := B)
+    rw [Subgroup.inf_relIndex_right]
+    exact mt Subgroup.index_eq_zero_of_relIndex_eq_zero hz
+  have hsub : C.subgroupOf B ≤ F.restrict B (F.herbrandPsi B u) ⊔ A.subgroupOf B := by
+    unfold C
+    rw [restrict_herbrandPsi, sup_comm (F u) A, Subgroup.sup_inf_assoc_of_le_of_normal _ h,
+      Subgroup.subgroupOf_sup h inf_le_right, Subgroup.inf_subgroupOf_right, sup_comm]
+  have hψ := eqOn_herbrandPsi_of_le_of_le_sup (Subgroup.subgroupOf_mono B hAC) hsub
+    Set.self_mem_Iic
+  rw [herbrandRatio_def, herbrandRatio_def, ← hψ, F.herbrandPsi_restrict_herbrandPsi hCB,
+    eqOn_herbrandPsi_of_le_of_le_sup hAC (show C ≤ F u ⊔ A from inf_le_left) Set.self_mem_Iic,
+    h0, hu, Nat.cast_mul, Nat.cast_mul]
   have hB (t : ℝ) : ((F t ⊔ B).index : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Subgroup.index_ne_zero
   have := hB 0
   have := hB u
