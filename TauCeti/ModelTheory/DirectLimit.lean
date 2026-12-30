@@ -7,6 +7,7 @@ module
 
 public import Mathlib.ModelTheory.DirectLimit
 public import Mathlib.ModelTheory.ElementaryMaps
+import TauCeti.ModelTheory.ModelExistence.ElementaryEmbedding
 
 /-!
 # Stages of a direct limit of structures
@@ -18,6 +19,11 @@ system of embeddings `f i j : G i ↪ G j`, relating it to its stages:
   transition maps, as an equation of embeddings;
 * `FirstOrder.Language.DirectLimit.exists_of_comp_eq`: an embedding of a finitely generated
   structure into the direct limit factors through the canonical map of a stage;
+* `FirstOrder.Language.DirectLimit.elementaryLift`: a compatible family of elementary embeddings
+  from the stages into a structure `P` induces an elementary embedding of the direct limit into
+  `P`.
+* `FirstOrder.Language.DirectLimit.elementaryEmbedding_ext`: two elementary embeddings out of the
+  direct limit agree when they agree on every stage.
 * the direct limit of countably many countable stages is countable.
 
 For a chain of embeddings indexed by `ℕ`, the composites
@@ -28,6 +34,7 @@ For a chain of embeddings indexed by `ℕ`, the composites
 ## Main results
 
 * `FirstOrder.Language.DirectLimit.exists_of_comp_eq`: factorization through a stage.
+* `FirstOrder.Language.DirectLimit.elementaryLift`: universal property for elementary embeddings.
 -/
 
 public section
@@ -104,6 +111,63 @@ instance [Countable ι] [∀ i, Countable (G i)] : Countable (DirectLimit G f) :
   Function.Surjective.countable (f := fun x : Σ i, G i => of L ι G f x.1 x.2) fun z =>
     let ⟨i, x, h⟩ := exists_of z
     ⟨⟨i, x⟩, h⟩
+
+/-- Two elementary embeddings out of a direct limit agree when they agree on every stage. -/
+theorem elementaryEmbedding_ext {P : Type*} [L.Structure P]
+    {F₁ F₂ : DirectLimit G f ↪ₑ[L] P}
+    (h : ∀ i x, F₁ (of L ι G f i x) = F₂ (of L ι G f i x)) : F₁ = F₂ :=
+  ElementaryEmbedding.ext fun z => DirectLimit.inductionOn z h
+
+/-- A compatible family of elementary embeddings from the stages of a directed system into a
+structure `P` induces an elementary embedding of the direct limit into `P`. Compatibility forces
+every transition map to be elementary, so the canonical maps into the direct limit are elementary
+by Tarski's elementary chain lemma (`FirstOrder.Language.DirectLimit.elementaryOf`). -/
+noncomputable def elementaryLift {P : Type*} [L.Structure P]
+    (g : ∀ i, G i ↪ₑ[L] P) (hg : ∀ i j hij x, g j (f i j hij x) = g i x) :
+    DirectLimit G f ↪ₑ[L] P where
+  toFun := lift L ι G f (fun i => (g i).toEmbedding) hg
+  map_formula' n φ x := by
+    have hf : ∀ i j hij ⦃m : ℕ⦄ (ψ : L.Formula (Fin m)) (y : Fin m → G i),
+        ψ.Realize (f i j hij ∘ y) ↔ ψ.Realize y := fun i j hij m ψ y => by
+      have hcomp : ⇑(g j) ∘ (⇑(f i j hij) ∘ y) = ⇑(g i) ∘ y := funext fun a => hg i j hij (y a)
+      rw [← (g j).map_formula ψ (f i j hij ∘ y), hcomp, (g i).map_formula ψ y]
+    obtain ⟨i, y, rfl⟩ := exists_quotient_mk'_sigma_mk'_eq G f x
+    have h1 : ⇑(lift L ι G f (fun j => (g j).toEmbedding) hg) ∘
+        (fun a => (⟦Structure.Sigma.mk f i (y a)⟧ : DirectLimit G f)) = ⇑(g i) ∘ y :=
+      funext fun a => lift_quotient_mk'_sigma_mk' (fun j => (g j).toEmbedding) hg (y a)
+    have h2 : (fun a => (⟦Structure.Sigma.mk f i (y a)⟧ : DirectLimit G f)) =
+        ⇑(elementaryOf hf i) ∘ y :=
+      funext fun a => by simp [of_apply]
+    rw [h1, (g i).map_formula φ y, h2, (elementaryOf hf i).map_formula φ y]
+
+/-- The underlying function of `DirectLimit.elementaryLift` is that of `DirectLimit.lift`. -/
+@[simp]
+theorem coe_elementaryLift {P : Type*} [L.Structure P]
+    (g : ∀ i, G i ↪ₑ[L] P) (hg : ∀ i j hij x, g j (f i j hij x) = g i x) :
+    ⇑(elementaryLift g hg) = lift L ι G f (fun i => (g i).toEmbedding) hg :=
+  (rfl)
+
+/-- The underlying embedding of `DirectLimit.elementaryLift` is `DirectLimit.lift`. -/
+@[simp]
+theorem elementaryLift_toEmbedding {P : Type*} [L.Structure P]
+    (g : ∀ i, G i ↪ₑ[L] P) (hg : ∀ i j hij x, g j (f i j hij x) = g i x) :
+    (elementaryLift g hg).toEmbedding = lift L ι G f (fun i => (g i).toEmbedding) hg :=
+  Embedding.ext fun _ => rfl
+
+/-- On each stage, `DirectLimit.elementaryLift` agrees with the given elementary embedding. -/
+theorem elementaryLift_of {P : Type*} [L.Structure P]
+    (g : ∀ i, G i ↪ₑ[L] P) (hg : ∀ i j hij x, g j (f i j hij x) = g i x)
+    {i : ι} (x : G i) :
+    elementaryLift g hg (of L ι G f i x) = g i x :=
+  lift_of (fun i => (g i).toEmbedding) hg x
+
+/-- Uniqueness of `DirectLimit.elementaryLift`: an elementary embedding out of the direct limit
+that agrees with a compatible family on every stage equals its lift. -/
+theorem elementaryLift_unique {P : Type*} [L.Structure P]
+    (g : ∀ i, G i ↪ₑ[L] P) (hg : ∀ i j hij x, g j (f i j hij x) = g i x)
+    (F : DirectLimit G f ↪ₑ[L] P) (hF : ∀ i x, F (of L ι G f i x) = g i x) :
+    F = elementaryLift g hg :=
+  elementaryEmbedding_ext fun i x => (hF i x).trans (elementaryLift_of g hg x).symm
 
 end DirectLimit
 
