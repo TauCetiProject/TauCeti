@@ -45,6 +45,8 @@ not belong to any particular application.
 * `TauCeti.intervalIntegral.monotoneOn_primitive_of_nonneg`: the primitive `t ↦ ∫ x in a..t, f x`
   of a function that is nonnegative and interval integrable on `[a, b]` is nondecreasing on
   `[a, b]`.
+* `TauCeti.intervalIntegral.eq_zero_of_tendsto_integral_neg`: a nonnegative continuous function on
+  `ℝ` whose integrals over `[-R, R]` tend to `0` vanishes.
 * `TauCeti.intervalIntegral.strictMonoOn_primitive_iff_integral_pos`: for a vector-valued weight
   in a preordered real normed space where translations preserve strict order, assume interval
   integrability from the base point to every point of a set. The primitive is strictly increasing
@@ -385,6 +387,21 @@ theorem monotoneOn_primitive_of_nonneg {f : ℝ → ℝ} {μ : Measure ℝ} {a b
   _root_.intervalIntegral.integral_mono_interval le_rfl hs.1 hst
     (ae_mono (Measure.restrict_mono (Ioc_subset_Ioc_right ht.2) le_rfl) hf)
     (hfi.mono_set (uIcc_subset_uIcc_left (mem_uIcc_of_le ht.1 ht.2)))
+
+open Filter Topology in
+/-- A nonnegative continuous function on `ℝ` whose integrals over `[-R, R]` tend to `0` as `R → ∞`
+vanishes. -/
+theorem eq_zero_of_tendsto_integral_neg {f : ℝ → ℝ} (hf : Continuous f) (hf₀ : ∀ s, 0 ≤ f s)
+    (h : Tendsto (fun R : ℝ ↦ ∫ s in -R..R, f s) atTop (𝓝 0)) (s : ℝ) : f s = 0 := by
+  by_contra hs
+  -- The integral over `[-R₀, R₀]`, with `R₀ = |s| + 1`, is positive and bounds later ones below.
+  have hR₀ : (0 : ℝ) < |s| + 1 := by positivity
+  have hpos : 0 < ∫ s in -(|s| + 1)..|s| + 1, f s :=
+    _root_.intervalIntegral.integral_pos (by linarith) hf.continuousOn (fun x _ ↦ hf₀ x)
+      ⟨s, ⟨by linarith [neg_abs_le s], by linarith [le_abs_self s]⟩, (hf₀ s).lt_of_ne' hs⟩
+  refine hpos.not_ge (ge_of_tendsto h ((eventually_ge_atTop (|s| + 1)).mono fun R hR ↦ ?_))
+  exact _root_.intervalIntegral.integral_mono_interval (by linarith) (by linarith) hR
+    (ae_of_all _ hf₀) (hf.intervalIntegrable _ _)
 
 /-- Let `f` take values in a preordered real normed space where translations preserve strict
 order. Suppose `f` is interval integrable from `a` to each point of `s`. Its primitive is strictly

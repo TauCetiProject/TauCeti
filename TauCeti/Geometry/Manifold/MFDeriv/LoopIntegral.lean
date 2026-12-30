@@ -97,7 +97,7 @@ map to a normed space with injective differentials, on a finite-dimensional mani
 `C¹` one-form on `M` with values in `G`. There is a `C¹` map `B` into the continuous linear maps
 from `F` to `G` such that, for `p = (e, B)`, every `C¹` curve `γ` with `γ a = γ b` satisfies
 `‖∫ t in a..b, β (γ' t)‖ ≤ (b - a) * ∫ t in a..b, ‖dp (γ' t)‖ ^ 2`. -/
-theorem exists_contMDiff_forall_norm_integral_apply_curveVelocity_le [CompleteSpace G] {e : M → F}
+theorem exists_contMDiff_forall_norm_integral_apply_curveVelocity_le {e : M → F}
     (he : ContMDiff I 𝓘(ℝ, F) 2 e) (hinj : ∀ x, Injective (mvfderiv I e x))
     {β : ∀ x : M, TangentSpace I x →L[ℝ] G}
     (hβ : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] G)) 1 fun x ↦
@@ -138,7 +138,7 @@ theorem exists_contMDiff_forall_norm_integral_apply_curveVelocity_le [CompleteSp
     intervalIntegral.integral_mono hab (hf.intervalIntegrable _ _) (hg.intervalIntegrable _ _) hfg
   calc ‖∫ t in a..b, (B ∘ γ) t (deriv (e ∘ γ) t)‖
       ≤ (∫ t in a..b, ‖deriv (B ∘ γ) t‖) * ∫ t in a..b, ‖deriv (e ∘ γ) t‖ :=
-        hBc.norm_integral_clm_apply_deriv_le_of_eq hec hab (congrArg e h)
+        hBc.contDiffOn.norm_integral_clm_apply_deriv_le_of_eq hec.contDiffOn hab (congrArg e h)
     _ ≤ (∫ t in a..b, g t) * ∫ t in a..b, g t :=
         mul_le_mul (hmono (hBc.continuous_deriv le_rfl).norm hle₂)
           (hmono (hec.continuous_deriv le_rfl).norm hle₁)

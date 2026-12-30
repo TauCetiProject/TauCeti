@@ -54,7 +54,7 @@ trajectory-level content of the comparison of Barraud, Damian, Humilière and Oa
 Floer cocycle of a `C²`-small autonomous Hamiltonian `H` and the Morse cocycle of `-H`, pushed
 forward along the constant-loop inclusion. On a closed weakly exact manifold every Floer trajectory
 of a small multiple of `H` is time-independent
-(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_isFloerTrajectory_smul_eq`).
+(`TauCeti.SmoothTwoForm.Tames.exists_pos_forall_apply_eq_of_isFloerTrajectory_smul`).
 
 ## Main results
 

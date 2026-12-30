@@ -52,6 +52,26 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimens
   [TopologicalSpace (TotalSpace G W)] [FiberBundle G W] [VectorBundle ℝ G W]
   [ContMDiffVectorBundle n G W I]
 
+omit [FiniteDimensional ℝ EB] [IsManifold I ∞ B] [T2Space B] [SigmaCompactSpace B]
+  [ContMDiffVectorBundle n F E I] in
+/-- A family of endomorphisms, smooth on a neighbourhood `U` of `x₀` and the identity at `x₀`, is
+invertible near `x₀`, and its inverses form a smooth family there. -/
+private theorem exists_mem_nhds_subset_forall_isInvertible_contMDiffOn_inverse [CompleteSpace F]
+    {Q : ∀ x, E x →L[ℝ] E x} {U : Set B} {x₀ : B} (hU : U ∈ 𝓝 x₀)
+    (hQ : ContMDiffOn I (I.prod 𝓘(ℝ, F →L[ℝ] F)) n
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun x ↦ E x →L[ℝ] E x) x (Q x)) U)
+    (h₀ : Q x₀ = ContinuousLinearMap.id ℝ (E x₀)) :
+    ∃ A ∈ 𝓝 x₀, A ⊆ U ∧ (∀ x ∈ A, (Q x).IsInvertible) ∧
+      ContMDiffOn I (I.prod 𝓘(ℝ, F →L[ℝ] F)) n
+        (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun x ↦ E x →L[ℝ] E x) x (Q x).inverse) A := by
+  have hInv₀ : (Q x₀).IsInvertible := by
+    rw [h₀, ← ContinuousLinearEquiv.coe_refl]
+    exact ContinuousLinearMap.isInvertible_equiv
+  exact ⟨U ∩ {x | (Q x).IsInvertible},
+    inter_mem hU ((hQ.continuousOn.continuousAt hU).eventually_clm_bundle_isInvertible hInv₀),
+    inter_subset_left, fun _ hx ↦ hx.2,
+    fun x hx ↦ ((hQ x hx.1).clm_bundle_inverse hx.2).mono inter_subset_left⟩
+
 /-- A smooth family of fibrewise split surjections admits a smooth family of right inverses. -/
 theorem ContMDiff.exists_contMDiff_clm_bundle_rightInverse [CompleteSpace G]
     {p : ∀ x, E x →L[ℝ] W x}
@@ -80,20 +100,14 @@ theorem ContMDiff.exists_contMDiff_clm_bundle_rightInverse [CompleteSpace G]
     apply ContinuousLinearMap.ext
     intro v
     simp [r, FiberBundle.extend_apply_self, (h x₀).rightInverse_rightInverse v]
-  have hInv₀ : ((p x₀).comp (r x₀)).IsInvertible := by
-    rw [hid, ← ContinuousLinearEquiv.coe_refl]
-    exact ContinuousLinearMap.isInvertible_equiv
-  let A := U ∩ {x | ((p x).comp (r x)).IsInvertible}
-  have hA : A ∈ 𝓝 x₀ := inter_mem hU
-    ((hpr.continuousOn.continuousAt hU).eventually_clm_bundle_isInvertible hInv₀)
+  obtain ⟨A, hA, hAU, hinv, hAinv⟩ :=
+    exists_mem_nhds_subset_forall_isInvertible_contMDiffOn_inverse hU hpr hid
   refine ⟨A, hA, fun x ↦ (r x).comp ((p x).comp (r x)).inverse,
-    fun x hx ↦ ((hr x hx.1).clm_bundle_comp ((hpr x hx.1).clm_bundle_inverse hx.2)).mono
-      inter_subset_left,
-    fun x hx ↦ ?_⟩
+    fun x hx ↦ ((hr x (hAU hx)).mono hAU).clm_bundle_comp (hAinv x hx), fun x hx ↦ ?_⟩
   -- Read membership in the affine fibre as the right-inverse equation.
   change (p x).comp ((r x).comp ((p x).comp (r x)).inverse) = _
   rw [← ContinuousLinearMap.comp_assoc]
-  exact hx.2.self_comp_inverse
+  exact (hinv x hx).self_comp_inverse
 
 /-- A smooth family of fibrewise split injections admits a smooth family of left inverses. -/
 theorem ContMDiff.exists_contMDiff_clm_bundle_leftInverse [CompleteSpace F]
@@ -123,20 +137,14 @@ theorem ContMDiff.exists_contMDiff_clm_bundle_leftInverse [CompleteSpace F]
     apply ContinuousLinearMap.ext
     intro v
     simp [P, FiberBundle.extend_apply_self, (h x₀).leftInverse_leftInverse v]
-  have hInv₀ : ((P x₀).comp (i x₀)).IsInvertible := by
-    rw [hid, ← ContinuousLinearEquiv.coe_refl]
-    exact ContinuousLinearMap.isInvertible_equiv
-  let A := U ∩ {x | ((P x).comp (i x)).IsInvertible}
-  have hA : A ∈ 𝓝 x₀ := inter_mem hU
-    ((hPi.continuousOn.continuousAt hU).eventually_clm_bundle_isInvertible hInv₀)
+  obtain ⟨A, hA, hAU, hinv, hAinv⟩ :=
+    exists_mem_nhds_subset_forall_isInvertible_contMDiffOn_inverse hU hPi hid
   refine ⟨A, hA, fun x ↦ ((P x).comp (i x)).inverse.comp (P x),
-    fun x hx ↦ (((hPi x hx.1).clm_bundle_inverse hx.2).clm_bundle_comp (hP x hx.1)).mono
-      inter_subset_left,
-    fun x hx ↦ ?_⟩
+    fun x hx ↦ (hAinv x hx).clm_bundle_comp ((hP x (hAU hx)).mono hAU), fun x hx ↦ ?_⟩
   -- Read membership in the affine fibre as the left-inverse equation.
   change (((P x).comp (i x)).inverse.comp (P x)).comp (i x) = _
   rw [ContinuousLinearMap.comp_assoc]
-  exact hx.2.inverse_comp_self
+  exact (hinv x hx).inverse_comp_self
 
 namespace TauCeti
 

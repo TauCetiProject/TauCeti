@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import Mathlib.Algebra.Order.ToIntervalMod
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -98,6 +99,9 @@ curve need not carry a `HasMFDerivWithinAt` witness for it.
   and its germ within `s`. By `TauCeti.Manifold.curveVelocityWithin_congr_set`, it also depends
   only on the germ of the set.
 * `Function.Periodic.curveVelocity_add`: the velocity of a periodic curve is periodic.
+* `TauCeti.Manifold.apply_eq_of_curveVelocity_eq_zero` and
+  `Function.Periodic.apply_eq_of_curveVelocity_eq_zero`: a differentiable real curve whose velocity
+  vanishes everywhere, or a periodic one whose velocity vanishes on one period, is constant.
 * `TauCeti.Manifold.curveVelocity_eq_mfderiv_snd` and
   `TauCeti.Manifold.curveVelocity_eq_mfderiv_fst`: the two partial velocities of a two-parameter
   family `f : 𝕜 → 𝕜 → M` are the differential of the uncurried family in the coordinate
@@ -1306,5 +1310,24 @@ theorem _root_.HasDerivAt.curveVelocity_extChartAt_symm_comp_eq_of_hasDerivAt
       curveVelocity I ((extChartAt I a).symm ∘ Q) x := by
   rw [hP.curveVelocity_extChartAt_symm_comp htarget hPrange,
     hQ.curveVelocity_extChartAt_symm_comp (hvalue ▸ htarget) hQrange, hvalue]
+
+/-- A differentiable real curve whose velocity vanishes everywhere is constant. -/
+theorem apply_eq_of_curveVelocity_eq_zero {γ : ℝ → M} (hγ : MDifferentiable 𝓘(ℝ) I γ)
+    (h : ∀ t, curveVelocity I γ t = 0) (t t' : ℝ) : γ t = γ t' := by
+  refine hγ.apply_eq_of_mfderiv_eq_zero (fun t ↦ ?_) t t'
+  ext
+  exact (curveVelocity_apply ..).symm.trans (h t)
+
+/-- A differentiable `c`-periodic real curve, `c > 0`, whose velocity vanishes on `[0, c]` is
+constant. -/
+theorem _root_.Function.Periodic.apply_eq_of_curveVelocity_eq_zero {γ : ℝ → M} {c : ℝ}
+    (hper : Function.Periodic γ c) (hc : 0 < c) (hγ : MDifferentiable 𝓘(ℝ) I γ)
+    (h : ∀ t ∈ Icc 0 c, curveVelocity I γ t = 0) (t t' : ℝ) : γ t = γ t' := by
+  refine TauCeti.Manifold.apply_eq_of_curveVelocity_eq_zero hγ (fun t ↦ ?_) t t'
+  have hp := (hper.zsmul (toIcoDiv hc 0 t)).curveVelocity_add (I := I) (t := toIcoMod hc 0 t)
+  rw [toIcoMod_add_toIcoDiv_zsmul] at hp
+  have hm := toIcoMod_mem_Ico hc 0 t
+  rw [zero_add] at hm
+  exact hp.trans (h _ (Ico_subset_Icc_self hm))
 
 end TauCeti.Manifold
