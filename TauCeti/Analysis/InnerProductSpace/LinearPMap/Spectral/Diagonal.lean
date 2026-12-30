@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Normed.Operator.LinearPMap.EssentialSpectrum
 import Mathlib.Topology.DiscreteSubset
 import Mathlib.Topology.Perfect
 import TauCeti.Order.Northcott.Comparison
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Spectrum and resolvent of diagonal operators
@@ -155,14 +156,6 @@ theorem inner_resolvent_diagonalPMap (hz : z ∈ (b.diagonalPMap c).continuousRe
   rw [resolvent_eq_of_isResolventAt (b.isResolventAt_diagonal_resolventEntries c hδ hzδ),
     inner_diagonal_resolventEntries]
 
-/-- If `z` is none of the coefficients, the supremum of the `‖z - c i‖⁻¹` is the reciprocal of the
-distance from `z` to the coefficients. When there is no coefficient, both sides vanish. -/
-private theorem iSup_inv_norm_sub_eq_inv_infDist (hz : ∀ i, z ≠ c i) :
-    ⨆ i, ‖z - c i‖⁻¹ = (Metric.infDist z (Set.range c))⁻¹ := by
-  rw [Metric.infDist, Metric.infEDist, iInf_range, ← ENNReal.toReal_inv, ENNReal.inv_iInf,
-    ENNReal.toReal_iSup fun i ↦ ENNReal.inv_ne_top.2 (edist_eq_zero.not.2 (hz i))]
-  simp only [ENNReal.toReal_inv, ← dist_edist, dist_eq_norm]
-
 /-- **The norm of the resolvent of a diagonal operator.** On the resolvent set, the resolvent of
 `b.diagonalPMap c` at `z` has norm `1 / infDist z {c i}`, the supremum of the `‖z - c i‖⁻¹`. When
 there is no coefficient (the space is zero), both sides vanish. -/
@@ -172,8 +165,8 @@ theorem norm_resolvent_diagonalPMap (hz : z ∈ (b.diagonalPMap c).continuousRes
   rw [resolvent_eq_of_isResolventAt (b.isResolventAt_diagonal_resolventEntries c hδ hzδ),
     norm_diagonal, lp.norm_eq_ciSup]
   simp only [resolventEntries_apply, norm_inv]
-  exact iSup_inv_norm_sub_eq_inv_infDist c fun i ↦
-    sub_ne_zero.1 (norm_pos_iff.1 (hδ.trans_le (hzδ i)))
+  simpa only [dist_eq_norm] using Metric.iSup_inv_dist_eq_inv_infDist_range (x := z) (f := c)
+    fun i ↦ by rw [dist_eq_norm]; exact (hδ.trans_le (hzδ i)).ne'
 
 /-- **The spectrum of a diagonal operator** is the closure of the set of its coefficients. -/
 theorem spectrum_diagonalPMap : (b.diagonalPMap c).spectrum = closure (Set.range c) := by

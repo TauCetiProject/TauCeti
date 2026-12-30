@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.SpectralCoordinates
-public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.SuccessiveMinima
+
+import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.SuccessiveMinima
 
 /-!
 # The represented operator of a compact form pair in an eigenbasis
