@@ -13,9 +13,8 @@ import TauCeti.Analysis.Matrix.FunctionalCalculus
 # The companion of a sample covariance matrix
 
 The sample covariance `S = X Xᴴ / N` of a data matrix `X` with `N` columns and its companion
-`C = Xᴴ X / N` satisfy `S X = X C`. This transports the functional calculus of `C` to that of `S`:
-the spectral projector of `S` on a set `Ω` of nonzero reals is `X g(C) Xᴴ / N`, where `g(x) = x⁻¹`
-on `Ω` and `g = 0` elsewhere.
+`C = Xᴴ X / N` satisfy `S X = X C`. Hence the function `x ↦ g x * x` of `S` is `X g(C) Xᴴ / N`. If
+`g(x) = x⁻¹` on a set `Ω` without `0` and `g = 0` elsewhere, this is the spectral projector on `Ω`.
 
 Together with `Matrix.eigenvalues₀_sampleCovariance_eq_dite`, this reduces statements about a
 covariance matrix with finitely many unusual rows to statements about a finite-rank perturbation of
@@ -28,8 +27,8 @@ the companion of the other rows, whose size does not depend on the number of row
 * `Matrix.sampleCovariance_mul_self_eq_mul_sampleCovarianceCompanion`: the identity `S X = X C`.
 * `Matrix.exists_companion_eigenvector_of_sampleCovariance_mulVec_eq_smul`: a unit eigenvector `e`
   of `S` for an eigenvalue `μ > 0` gives a unit eigenvector `f` of `C` with `X f = √(N μ) e`.
-* `Matrix.cfc_indicator_sampleCovariance`: the spectral projector of the sample covariance on a set
-  of nonzero reals in terms of the functional calculus of its companion.
+* `Matrix.cfc_mul_id_sampleCovariance`, `Matrix.cfc_indicator_sampleCovariance`: the functions
+  `x ↦ g x * x` of `S` and its spectral projectors on sets of nonzero reals, in terms of `C`.
 -/
 
 public section
@@ -105,20 +104,26 @@ theorem exists_companion_eigenvector_of_sampleCovariance_mulVec_eq_smul (X : Mat
 
 variable [DecidableEq m] [DecidableEq n]
 
+/-- **The functional calculus of a sample covariance in terms of its companion.** For every
+`g : ℝ → ℝ`, the function `x ↦ g x * x` of `X Xᴴ / N` is `X g(Xᴴ X / N) Xᴴ / N`. -/
+theorem cfc_mul_id_sampleCovariance (X : Matrix m n 𝕜) (g : ℝ → ℝ) :
+    cfc (fun x ↦ g x * x) (sampleCovariance X) =
+      (1 / (Fintype.card n : ℝ)) • (X * cfc g (sampleCovarianceCompanion X) * Xᴴ) := by
+  have hS := isHermitian_sampleCovariance X
+  rw [← hS.cfc_mul, ← hS.cfc_mul_eq_mul_cfc (isHermitian_sampleCovarianceCompanion X)
+    (sampleCovariance_mul_self_eq_mul_sampleCovarianceCompanion X), sampleCovariance_def X,
+    Matrix.mul_smul, Matrix.mul_assoc]
+
 /-- **The spectral projector of a sample covariance in terms of its companion.** If `0 ∉ Ω`, then
-the spectral projector of `X Xᴴ / N` on `Ω` is `X g(Xᴴ X / N) Xᴴ / N`, where `g(x) = x⁻¹` on `Ω`
-and `g = 0` outside `Ω`. -/
+the projector on `Ω` is `X g(Xᴴ X / N) Xᴴ / N`, with `g(x) = x⁻¹` on `Ω` and `g = 0` elsewhere. -/
 theorem cfc_indicator_sampleCovariance (X : Matrix m n 𝕜) {Ω : Set ℝ} (hΩ : 0 ∉ Ω) :
     cfc (Ω.indicator 1) (sampleCovariance X) = (1 / (Fintype.card n : ℝ)) •
       (X * cfc (Ω.indicator (·⁻¹)) (sampleCovarianceCompanion X) * Xᴴ) := by
-  have hS := isHermitian_sampleCovariance X
-  have hf : (Ω.indicator 1 : ℝ → ℝ) = fun x ↦ Ω.indicator (·⁻¹) x * x := by
-    funext x
-    by_cases hx : x ∈ Ω
-    · simp [hx, ne_of_mem_of_not_mem hx hΩ]
-    · simp [hx]
-  rw [hf, ← hS.cfc_mul, ← hS.cfc_mul_eq_mul_cfc (isHermitian_sampleCovarianceCompanion X)
-    (sampleCovariance_mul_self_eq_mul_sampleCovarianceCompanion X), sampleCovariance_def X,
-    Matrix.mul_smul, Matrix.mul_assoc]
+  rw [← cfc_mul_id_sampleCovariance]
+  congr 1
+  funext x
+  by_cases hx : x ∈ Ω
+  · simp [hx, ne_of_mem_of_not_mem hx hΩ]
+  · simp [hx]
 
 end Matrix

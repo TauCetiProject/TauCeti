@@ -162,7 +162,8 @@ private lemma cfc_indicator_sampleCovariance_spikedCorner_apply (hτ : ∀ i, r 
     cfc (O.indicator 1) (sampleCovariance (spikedCorner τ a p n)) i' j' =
       ((√(τ i) * √(τ j) : ℝ) : ℂ) * ((spikeRows a r n)ᴴ *
         cfc (O.indicator (·⁻¹)) (spikedCompanion τ a r s n) * spikeRows a r n) i j := by
-  rw [cfc_indicator_sampleCovariance_diagonal_sqrt_mul_apply (fun i : Fin p ↦ τ i) _ hO,
+  rw [cfc_indicator_sampleCovariance _ hO, ← cfc_mul_id_sampleCovariance,
+    cfc_mul_id_sampleCovariance_diagonal_sqrt_mul_apply (fun i : Fin p ↦ τ i),
     companion_spikedCorner hτ a hp, conjTranspose_spikeRows_mul_mul,
     RCLike.ofReal_eq_complex_ofReal]
   simp only [Matrix.smul_apply, Matrix.mul_apply, conjTranspose_apply, of_apply, hi, hj]
@@ -286,53 +287,6 @@ private lemma IsGoodArray.tendsto_cfc_indicator_apply (ha : IsGoodArray y p a)
 
 /-! ### Almost-sure limits -/
 
-section Complex
-
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {K : ℝ≥0}
-
-/-- The sample arrays are almost surely good. -/
-private lemma ae_isGoodArray {x : ℕ × ℕ → Ω → ℂ} {ν : Measure ℂ}
-    (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
-    (hsub : ∀ ij, IsSubgaussianVector (x ij) K P) (hy : 0 < y)
-    (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 y)) :
-    ∀ᵐ ω ∂P, IsGoodArray y p fun ij ↦ x ij ω := by
-  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
-  have : IsProbabilityMeasure ν := (hx (0, 0)).isProbabilityMeasure_iff.1 ‹_›
-  have hν : IsSubgaussianVector id K ν := (hx (0, 0)).isSubgaussianVector_id_iff.2 (hsub (0, 0))
-  have hy' : (0 : ℝ) < y := NNReal.coe_pos.2 hy
-  have hinj (r : ℕ) : Function.Injective fun ij : ℕ × ℕ ↦ (ij.1 + r, ij.2) :=
-    (add_left_injective r).prodMap Function.injective_id
-  have hq (r : ℕ) := hp.natCast_max_sub_one_div tendsto_id r
-  have (r n : ℕ) : NeZero (max (p n - r) 1) := ⟨by omega⟩
-  filter_upwards [ae_all_iff.2 fun r ↦ ae_tendsto_iSup_eigenvalues_sampleCovarianceCompanion
-      (x := fun ij ↦ x (ij.1 + r, ij.2)) (fun ij ↦ hx _) (hindep.precomp (hinj r))
-        hν.integral_eq_zero hvar (hν.memLp 4) hy (hq r),
-    ae_all_iff.2 fun r ↦ marchenkoPastur_ae (x := fun ij ↦ x (ij.1 + r, ij.2)) (fun ij ↦ hx _)
-      (hindep.precomp (hinj r)) hν.integral_eq_zero hvar hy (hq r),
-    ae_all_iff.2 fun r ↦
-      ae_forall_tendsto_conjTranspose_mul_inv_sampleCovarianceCompanion_sub_smul_one_mul (r := r)
-        hx hindep hvar hsub hy (hq r),
-    ae_all_iff.2 fun i ↦ ae_tendsto_sum_norm_inv_sqrt_smul_sq (v := fun j ↦ x (i, j))
-      (fun j ↦ hx (i, j)) (fun _ _ h ↦ hindep.indepFun (by simpa using h))
-        (integrable_of_integral_eq_one hvar)] with ω hedge hbulk hiso hnorm
-  have hptop (r : ℕ) : Tendsto (fun n ↦ Fintype.card (Fin (max (p n - r) 1))) atTop atTop := by
-    simpa only [Fintype.card_fin] using (hq r).atTop_of_natCast_div hy' tendsto_id
-  refine ⟨(hp.atTop_of_natCast_div hy' tendsto_id).eventually_max_sub_one_add_eq,
-    fun r t ht ↦ ?_, fun r t ht ↦ ?_, hiso, fun r ↦ eventually_all.2 fun i ↦ ?_⟩
-  · exact eventually_forall_lt_of_tendsto_ciSup (hedge r) ht
-  · -- Count at a nonnegative level, where the companion has at least as many eigenvalues.
-    refine tendsto_atTop_mono (fun n ↦ ?_) ((hbulk r).card_lt_eigenvalues₀_atTop_of_spectralMeasure
-        (one_add_sqrt_sq_mem_support_marchenkoPastur y) (hptop r)
-        (max_lt ht (by positivity : (0 : ℝ) < (1 + √(y : ℝ)) ^ 2)))
-    exact (card_lt_eigenvalues₀_sampleCovariance_le _ (le_max_right t 0)).trans
-      (card_le_card (monotone_filter_right _ fun _ _ h ↦ (le_max_left t 0).trans_lt h))
-  · simpa only [of_apply, Complex.real_smul, norm_mul, norm_star] using
-      (hnorm i).eventually (ge_mem_nhds (hvar.trans_lt one_lt_two))
-
-end Complex
-
-/-! ### Real or complex entries -/
-
 section RCLike
 
 variable {𝕜 Ω : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] [MeasurableSpace Ω]
@@ -354,12 +308,45 @@ private lemma ae_isGoodArray_toComplexStarAlgHom (hx : ∀ ij, HasLaw (x ij) ν 
     (hy : 0 < y) (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 y)) :
     ∀ᵐ ω ∂P, IsGoodArray y p fun ij ↦ toComplexStarAlgHom 𝕜 (x ij ω) := by
   have hf := (isometry_toComplexStarAlgHom 𝕜).continuous.measurable
-  exact ae_isGoodArray (fun ij ↦ (hasLaw_map hf.aemeasurable).fun_comp (hx ij))
-    (hindep.comp (fun _ ↦ _) fun _ ↦ hf)
-    ((integral_comp_norm_map_toComplexStarAlgHom ν (· ^ 2)).trans hvar)
-    (fun ij ↦ ((hx ij).isSubgaussianVector_id_iff.1
-      (isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2 hsub)).toComplexStarAlgHom_comp)
-    hy hp
+  let z ij ω := toComplexStarAlgHom 𝕜 (x ij ω)
+  replace hsub ij : IsSubgaussianVector (z ij) K P := ((hx ij).isSubgaussianVector_id_iff.1
+    (isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2 hsub)).toComplexStarAlgHom_comp
+  replace hx ij : HasLaw (z ij) (ν.map (toComplexStarAlgHom 𝕜)) P :=
+    (hasLaw_map hf.aemeasurable).fun_comp (hx ij)
+  replace hindep : iIndepFun z P := hindep.comp (fun _ ↦ _) fun _ ↦ hf
+  replace hvar := (integral_comp_norm_map_toComplexStarAlgHom ν (· ^ 2)).trans hvar
+  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
+  have := (hx (0, 0)).isProbabilityMeasure_iff.1 ‹_›
+  have hν := (hx (0, 0)).isSubgaussianVector_id_iff.2 (hsub (0, 0))
+  have hy' : (0 : ℝ) < y := NNReal.coe_pos.2 hy
+  have hinj (r : ℕ) : Function.Injective fun ij : ℕ × ℕ ↦ (ij.1 + r, ij.2) :=
+    (add_left_injective r).prodMap Function.injective_id
+  have hq (r : ℕ) := hp.natCast_max_sub_one_div tendsto_id r
+  have (r n : ℕ) : NeZero (max (p n - r) 1) := ⟨by omega⟩
+  filter_upwards [ae_all_iff.2 fun r ↦ ae_tendsto_iSup_eigenvalues_sampleCovarianceCompanion
+      (x := fun ij ↦ z (ij.1 + r, ij.2)) (fun ij ↦ hx _) (hindep.precomp (hinj r))
+        hν.integral_eq_zero hvar (hν.memLp 4) hy (hq r),
+    ae_all_iff.2 fun r ↦ marchenkoPastur_ae (x := fun ij ↦ z (ij.1 + r, ij.2)) (fun ij ↦ hx _)
+      (hindep.precomp (hinj r)) hν.integral_eq_zero hvar hy (hq r),
+    ae_all_iff.2 fun r ↦
+      ae_forall_tendsto_conjTranspose_mul_inv_sampleCovarianceCompanion_sub_smul_one_mul (r := r)
+        hx hindep hvar hsub hy (hq r),
+    ae_all_iff.2 fun i ↦ ae_tendsto_sum_norm_inv_sqrt_smul_sq (v := fun j ↦ z (i, j))
+      (fun j ↦ hx (i, j)) (fun _ _ h ↦ hindep.indepFun (by simpa using h))
+        (integrable_of_integral_eq_one hvar)] with ω hedge hbulk hiso hnorm
+  have hptop (r : ℕ) : Tendsto (fun n ↦ Fintype.card (Fin (max (p n - r) 1))) atTop atTop := by
+    simpa only [Fintype.card_fin] using (hq r).atTop_of_natCast_div hy' tendsto_id
+  refine ⟨(hp.atTop_of_natCast_div hy' tendsto_id).eventually_max_sub_one_add_eq,
+    fun r t ht ↦ ?_, fun r t ht ↦ ?_, hiso, fun r ↦ eventually_all.2 fun i ↦ ?_⟩
+  · exact eventually_forall_lt_of_tendsto_ciSup (hedge r) ht
+  · -- Count at a nonnegative level, where the companion has at least as many eigenvalues.
+    refine tendsto_atTop_mono (fun n ↦ ?_) ((hbulk r).card_lt_eigenvalues₀_atTop_of_spectralMeasure
+        (one_add_sqrt_sq_mem_support_marchenkoPastur y) (hptop r)
+        (max_lt ht (by positivity : (0 : ℝ) < (1 + √(y : ℝ)) ^ 2)))
+    exact (card_lt_eigenvalues₀_sampleCovariance_le _ (le_max_right t 0)).trans
+      (card_le_card (monotone_filter_right _ fun _ _ h ↦ (le_max_left t 0).trans_lt h))
+  · simpa only [of_apply, Complex.real_smul, norm_mul, norm_star] using
+      (hnorm i).eventually (ge_mem_nhds (hvar.trans_lt one_lt_two))
 
 /-- **The largest eigenvalues of a sample covariance with finitely many spikes** (Baik–Silverstein;
 Benaych-Georges–Nadakuditi). Let the entries of an array indexed by `ℕ × ℕ` be independent real or

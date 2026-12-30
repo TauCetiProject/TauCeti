@@ -21,10 +21,9 @@ Subtracting from `m i` does not destroy an upper bound on a product: if `m i * x
 `x i ≥ 0`, then `(m i - k i) * x i` is eventually at most `d`, for every `d > c`.
 
 If `k n / n → a`, then subtracting a constant `r` from `k n` does not change the limit of the
-proportion, and neither does replacing `k n - r` by `max (k n - r) 1`, which is positive for every
-`n`. If `a > 0`, then `k n → ∞`, so that `max (k n - r) 1` is equal to `k n - r` for large `n`. More
-generally, a sequence with a positive limiting proportion is eventually equal to an everywhere
-positive one.
+proportion, and neither does replacing `k n - r` by the positive number `max (k n - r) 1`. For
+`a > 0` we have `k n → ∞`, so that `max (k n - r) 1` is equal to `k n - r` for large `n`. More
+generally, a sequence with a positive limiting proportion is eventually equal to a positive one.
 
 ## Main results
 
@@ -34,14 +33,11 @@ positive one.
 * `Filter.Tendsto.sub_atTop_of_natCast_div`: `n - k n → ∞`, if `a < 1`.
 * `Filter.Tendsto.eventually_natCast_sub_mul_le`: if `m i * x i → c < d` and `x i ≥ 0` eventually,
   then eventually `(m i - k i) * x i ≤ d`.
-* `Filter.Tendsto.atTop_of_natCast_div`: if `k i / m i → a` with `a > 0`, and `m i → ∞`, then
-  `k i → ∞`.
+* `Filter.Tendsto.atTop_of_natCast_div`: if `k i / m i → a > 0` and `m i → ∞`, then `k i → ∞`.
 * `Filter.Tendsto.exists_neZero_and_eventually_eq_of_natCast_div`: if `k i / m i → a` with `a > 0`,
   then `k` is eventually equal to a family of positive integers with the same limiting proportion.
-* `Filter.Tendsto.eventually_max_sub_one_add_eq`: if `k i → ∞`, then eventually
-  `max (k i - r) 1 + r = k i`.
-* `Filter.Tendsto.natCast_max_sub_one_div`: if `k i / m i → a` and `m i → ∞`, then
-  `max (k i - r) 1 / m i → a`.
+* `Filter.Tendsto.eventually_max_sub_one_add_eq`: `max (k i - r) 1 + r = k i` for large `k i`.
+* `Filter.Tendsto.natCast_max_sub_one_div`: `max (k i - r) 1 / m i → lim (k i / m i)` if `m i → ∞`.
 -/
 
 public section
@@ -86,8 +82,7 @@ theorem natCast_sub_div (hk : Tendsto (fun n : ℕ ↦ (k n : ℝ) / n) atTop (�
   · rw [Nat.cast_sub hkn, max_eq_left (sub_nonneg.2 (Nat.cast_le.2 hkn))]
   · rw [Nat.sub_eq_zero_of_le hkn, Nat.cast_zero, max_eq_right (sub_nonpos.2 (Nat.cast_le.2 hkn))]
 
-/-- If `k i / m i → a` with `a > 0`, for natural numbers `k i` and `m i` with `m i → ∞`, then
-`k i → ∞`. -/
+/-- For natural numbers `k i` and `m i`, if `k i / m i → a > 0` and `m i → ∞`, then `k i → ∞`. -/
 theorem atTop_of_natCast_div {ι 𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
     [Archimedean 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {l : Filter ι} {k m : ι → ℕ} {a : 𝕜}
     (hk : Tendsto (fun i ↦ (k i : 𝕜) / m i) l (𝓝 a)) (ha : 0 < a) (hm : Tendsto m l atTop) :
@@ -119,8 +114,7 @@ theorem eventually_max_sub_one_add_eq {ι : Type*} {l : Filter ι} {k : ι → �
   filter_upwards [hk.eventually_ge_atTop (r + 1)] with i hi
   omega
 
-/-- If `k i / m i → a`, for natural numbers `k i` and `m i` with `m i → ∞`, then
-`max (k i - r) 1 / m i → a`. -/
+/-- If `k i / m i → a` for natural numbers with `m i → ∞`, then `max (k i - r) 1 / m i → a`. -/
 theorem natCast_max_sub_one_div {ι 𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
     [Archimedean 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {l : Filter ι} {k m : ι → ℕ} {a : 𝕜}
     (hk : Tendsto (fun i ↦ (k i : 𝕜) / m i) l (𝓝 a)) (hm : Tendsto m l atTop) (r : ℕ) :

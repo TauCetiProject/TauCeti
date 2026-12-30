@@ -34,10 +34,9 @@ vectors in it therefore spans it, and the orthogonal projection onto the span of
 family is its frame operator `x ↦ ∑ₖ ⟪vₖ, x⟫ vₖ`
 (`Orthonormal.toLinearMap_starProjection_eq_frameOperator`), whose matrix is `∑ₖ vₖ vₖᴴ`.
 
-More generally, `cfc (Ω.indicator f) A` is the part of `f(A)` on these eigenspaces. Its operator
-norm is at most the largest value of `|f|` at the eigenvalues in `Ω`. For `f(x) = x - ρ` it is the
-product of the projector and `A - ρ`, in either order, and for `ρ ∈ Ω` the complementary projector
-is a multiple of `A - ρ`.
+More generally, `cfc (Ω.indicator f) A` is the part of `f(A)` on these eigenspaces. Its norm is at
+most the largest value of `|f|` at the eigenvalues in `Ω`. For `f(x) = x - ρ` it is the product of
+the projector and `A - ρ`, and for `ρ ∈ Ω` the complementary projector is a multiple of `A - ρ`.
 
 ## Main statements
 
@@ -48,18 +47,15 @@ is a multiple of `A - ρ`.
   of Mathlib's eigenbasis `hA.eigenvectorBasis` with eigenvalues in `Ω`.
 * `Matrix.IsHermitian.cfc_indicator_eq_vecMulVec`: if at most one eigenvalue, counted with
   multiplicity, lies in `Ω`, the spectral projector is `θ θᴴ` for a unit eigenvector `θ` with
-  eigenvalue in `Ω`; `Matrix.IsHermitian.cfc_indicator_eq_vecMulVec_of_mulVec_eq_smul` states this
-  for coordinate vectors.
+  eigenvalue in `Ω`; also `Matrix.IsHermitian.cfc_indicator_eq_vecMulVec_of_mulVec_eq_smul`.
 * `Matrix.exists_mem_nhds_eventually_cfc_indicator_eq_vecMulVec`: if an ordered eigenvalue of a
-  family of matrices and its two neighbours, read as `0` where they are missing, converge, and the
-  limit is simple, the spectral projectors near it are eventually `e eᴴ` for the unit eigenvectors
-  `e` with the same index.
+  family of matrices and its two neighbours converge, and the limit is simple, the spectral
+  projectors near it are eventually `e eᴴ` for the unit eigenvectors `e` with the same index.
 * `Matrix.IsHermitian.l2_opNorm_cfc_indicator_le`, `Matrix.tendsto_l2_opNorm_cfc_indicator`: the
   norm of `cfc (Ω.indicator f) A` is small if `f` is small at the eigenvalues in `Ω`.
 * `Matrix.IsHermitian.cfc_indicator_one_mul_sub_smul_one`,
   `Matrix.IsHermitian.sub_smul_one_mul_cfc_indicator_one`,
-  `Matrix.IsHermitian.one_sub_cfc_indicator_one`: the products of the spectral projector and its
-  complement with `A - ρ`.
+  `Matrix.IsHermitian.one_sub_cfc_indicator_one`: products of the projectors with `A - ρ`.
 
 ## References
 
@@ -211,11 +207,10 @@ open Filter Topology Matrix in
 /-- **The spectral projector at a simple limit of eigenvalues.** Let `lam` be a real sequence such
 that `lam j > b` differs from all other `lam i`, and `lam i ≤ b` for `i ≥ r`. For `i = j` and its
 neighbours `i = j - 1` and `i = j + 1`, let the eigenvalue with index `i` of the Hermitian matrices
-`S k`, in decreasing order, tend to `lam i`; the other eigenvalues need not converge. Here the
-eigenvalue with index `i` is read as `0` if `S k` has size at most `i`. Then `lam j` has a compact
-neighbourhood `O` above `b` that contains no other `lam i`, such that for all vectors `e k` that are
-eventually unit eigenvectors of `S k` with index `j`, the spectral projector of `S k` on `O` is
-eventually `e k (e k)ᴴ`. -/
+`S k`, in decreasing order, tend to `lam i`; the others need not converge. Here this eigenvalue is
+read as `0` if `S k` has size at most `i`. Then `lam j` has a compact neighbourhood `O` above `b`
+that contains no other `lam i`, such that for all `e k` that are eventually unit eigenvectors of
+`S k` with index `j`, the spectral projector of `S k` on `O` is eventually `e k (e k)ᴴ`. -/
 theorem Matrix.exists_mem_nhds_eventually_cfc_indicator_eq_vecMulVec {𝕜 κ : Type*} [RCLike 𝕜]
     {l : Filter κ} {ι : κ → Type*} [∀ k, Fintype (ι k)] [∀ k, DecidableEq (ι k)]
     {S : ∀ k, Matrix (ι k) (ι k) 𝕜} (hS : ∀ k, (S k).IsHermitian) {lam : ℕ → ℝ} {b : ℝ} {r j : ℕ}

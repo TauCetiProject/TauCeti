@@ -187,15 +187,13 @@ theorem ae_tendsto_star_dotProduct_inv_sub_smul_one_mulVec_sub_mul_normalizedRes
 
 /-- **Almost-sure convergence of the norm of a normalized vector.** For every `n` let
 `Z n 0, …, Z n (n - 1)` be independent complex variables with common second absolute moment `v n`,
-sub-Gaussian in every direction with a variance proxy `K` that does not depend on `n`. Then, with
-any coupling across `n`, almost surely the squared Euclidean norm of the vector
-`(Z n 0, …, Z n (n - 1)) / √n` minus `v n` tends to `0`. -/
+sub-Gaussian in every direction with a variance proxy `K` not depending on `n`. For any coupling
+across `n`, almost surely `‖(Z n 0, …, Z n (n - 1)) / √n‖² - v n` tends to `0`. -/
 theorem ae_tendsto_sum_norm_inv_sqrt_mul_sq_sub
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {K : ℝ≥0} {Z : ∀ n, Fin n → Ω → ℂ}
     (hind : ∀ n, iIndepFun (Z n) P) (hZ : ∀ n i, IsSubgaussianVector (Z n i) K P) {v : ℕ → ℝ}
     (hv : ∀ n i, ∫ ω, ‖Z n i ω‖ ^ 2 ∂P = v n) :
-    ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ ∑ i, ‖(((√n)⁻¹ : ℝ) : ℂ) * Z n i ω‖ ^ 2 - v n) atTop
-      (𝓝 0) := by
+    ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ ∑ i, ‖(((√n)⁻¹ : ℝ) : ℂ) * Z n i ω‖ ^ 2 - v n) atTop (𝓝 0) := by
   have : IsProbabilityMeasure P := (hind 0).isProbabilityMeasure
   -- The resolvent of the zero matrix at the point `i` is `i • 1`.
   have hinv (n : ℕ) : ((0 : Matrix (Fin n) (Fin n) ℂ) - Complex.I • 1)⁻¹ = Complex.I • 1 :=

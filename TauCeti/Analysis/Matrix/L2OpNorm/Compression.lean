@@ -16,10 +16,8 @@ matrices `V` and `W` with a fixed number of columns of bounded length.
 
 ## Main results
 
-* `Matrix.l2_opNorm_conjTranspose_mul_mul_le`: `‖Vᴴ X W‖ ≤ d c d'` if `‖V‖ ≤ d`, `‖X‖ ≤ c` and
-  `‖W‖ ≤ d'`.
-* `Matrix.l2_opNorm_le_sqrt_card_mul`: a matrix with `m` columns of squared length at most `C` has
-  norm at most `√(m C)`.
+* `Matrix.l2_opNorm_conjTranspose_mul_mul_le`: `‖Vᴴ X W‖ ≤ d c d'` from bounds for the factors.
+* `Matrix.l2_opNorm_le_sqrt_card_mul`: `‖A‖ ≤ √(m C)` for `m` columns of squared norm at most `C`.
 * `Filter.Eventually.tendsto_conjTranspose_mul_mul_zero`: compressions of matrices of norm tending
   to `0` by bounded matrices tend to `0`.
 -/

@@ -7,6 +7,10 @@ module
 
 public import TauCeti.Analysis.Matrix.SampleCovariance.Companion
 import Mathlib.LinearAlgebra.Matrix.ElementaryRowOperations
+import TauCeti.Analysis.Matrix.DotProduct
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Spiked data matrices and their companions
@@ -21,22 +25,20 @@ plus `ℓ u uᴴ`, where `uᴴ` is the row `0` of `X` divided by `√n`. A spike
 covariance is therefore an additive rank-one perturbation of the companion.
 
 More generally, let `T` be diagonal with entries `τ`, of which finitely many differ from `1`. Then
-the companion of `T^{1/2} X` is the companion of the rows with `τ = 1` plus a perturbation whose
-rank is at most the number of the other rows, and the spectral projectors of the sample covariance
-of `T^{1/2} X` on sets without `0` can be read off from the functional calculus of its companion.
-Since `√τ = 0` for `τ ≤ 0`, a negative entry acts as `0`.
+the companion of `T^{1/2} X` is that of the rows with `τ = 1` plus a perturbation whose rank is at
+most the number of other rows, and its functional calculus gives the functions `x ↦ g x * x` of the
+sample covariance of `T^{1/2} X`. Since `√τ = 0` for `τ ≤ 0`, a negative entry acts as `0`.
 
 ## Main results
 
 * `Matrix.spikedData`: the data matrix `T^{1/2} X` of a population with one spike.
 * `Matrix.spikedData_eq_diagonal_mul`, `Matrix.sampleCovariance_spikedData`: it is the product of
   the diagonal matrix `T^{1/2}` with `X`, and its sample covariance is `T^{1/2} (X Xᴴ / n) T^{1/2}`.
-* `Matrix.conjTranspose_mul_self_spikedData_zero`: the rank-one decomposition of the companion of a
-  spiked data matrix.
-* `Matrix.conjTranspose_mul_self_diagonal_sqrt_mul`: the finite-rank decomposition of the companion
-  of `T^{1/2} X`.
-* `Matrix.cfc_indicator_sampleCovariance_diagonal_sqrt_mul_apply`: the entries of the spectral
-  projectors of the sample covariance of `T^{1/2} X` on sets without `0`.
+* `Matrix.mul_re_star_dotProduct_sampleCovariance_spikedData_mulVec_le`: the largest eigenvalue for
+  one spike bounds the quadratic form for another.
+* `Matrix.conjTranspose_mul_self_diagonal_sqrt_mul`: the companion of `T^{1/2} X`, decomposed.
+* `Matrix.cfc_mul_id_sampleCovariance_diagonal_sqrt_mul_apply`: the entries of the functions
+  `x ↦ g x * x` of the sample covariance of `T^{1/2} X`.
 
 ## References
 
@@ -120,6 +122,42 @@ theorem sampleCovariance_spikedData [Fintype n] (i₀ : p) (ℓ : ℝ) (X : Matr
   simp only [sampleCovariance_def, spikedData_eq_diagonal_mul, conjTranspose_mul,
     diagonal_conjTranspose, hstar, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
 
+/-- **Comparison of two spikes.** Let `S` and `S'` be the sample covariances of `X` with the row
+`i₀` spiked by `ℓ ≥ 0` and by `ℓ' ≥ 0`, and let `Λ'` be the largest eigenvalue of `S'`. Then
+`ℓ' eᴴ S e ≤ Λ' (ℓ' ‖e‖² - (ℓ' - ℓ) ‖e i₀‖²)`. For a top eigenvector `e` of `S` and `ℓ' > ℓ`, this
+bounds the overlap `‖e i₀‖²` with the spike by the growth of the largest eigenvalue. -/
+theorem mul_re_star_dotProduct_sampleCovariance_spikedData_mulVec_le [Fintype n] (i₀ : p)
+    {ℓ ℓ' : ℝ} (hℓ : 0 ≤ ℓ) (hℓ' : 0 ≤ ℓ') (X : Matrix p n 𝕜) (e : p → 𝕜) :
+    ℓ' * RCLike.re (star e ⬝ᵥ sampleCovariance (spikedData i₀ ℓ X) *ᵥ e) ≤
+      (⨆ i, (isHermitian_sampleCovariance (spikedData i₀ ℓ' X)).eigenvalues i) *
+        (ℓ' * RCLike.re (star e ⬝ᵥ e) - (ℓ' - ℓ) * ‖e i₀‖ ^ 2) := by
+  have : Nonempty p := ⟨i₀⟩
+  -- Test `S'` on `D e`, where the diagonal matrix `D` satisfies `D T'^{1/2} = √ℓ' T^{1/2}`.
+  let w : p → ℝ := fun i ↦ if i = i₀ then √ℓ else √ℓ'
+  let D : Matrix p p 𝕜 := diagonal fun i ↦ (w i : 𝕜)
+  have hD : D * spikedData i₀ ℓ' X = √ℓ' • spikedData i₀ ℓ X := by
+    ext i j
+    rw [diagonal_mul, Matrix.smul_apply, RCLike.real_smul_eq_coe_mul]
+    rcases eq_or_ne i i₀ with rfl | hi
+    · simp only [w, ↓reduceIte, spikedData_apply_self, mul_left_comm]
+    · simp only [w, hi, ↓reduceIte, spikedData_apply_of_ne hi]
+  have hw (i : p) : ‖(Dᴴ *ᵥ e) i‖ ^ 2 = (ℓ' - if i = i₀ then ℓ' - ℓ else 0) * ‖e i‖ ^ 2 := by
+    rw [diagonal_conjTranspose, mulVec_diagonal, Pi.star_apply, norm_mul, norm_star,
+      RCLike.norm_ofReal, mul_pow, sq_abs]
+    rcases eq_or_ne i i₀ with rfl | hi
+    · simp only [w, ↓reduceIte, Real.sq_sqrt hℓ, sub_sub_cancel]
+    · simp only [w, hi, ↓reduceIte, Real.sq_sqrt hℓ', sub_zero]
+  have hnorm : RCLike.re (star (Dᴴ *ᵥ e) ⬝ᵥ Dᴴ *ᵥ e) =
+      ℓ' * RCLike.re (star e ⬝ᵥ e) - (ℓ' - ℓ) * ‖e i₀‖ ^ 2 := by
+    simp only [← ofReal_sum_norm_sq_eq_dotProduct_star_self, RCLike.ofReal_re, hw, sub_mul, ite_mul,
+      zero_mul, Finset.sum_sub_distrib, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte,
+      Finset.mul_sum]
+  have hS' := isHermitian_sampleCovariance (spikedData i₀ ℓ' X)
+  have h := (hS'.re_star_dotProduct_mulVec_mem_Icc (Dᴴ *ᵥ e)).2
+  rwa [← hS'.iSup_eigenvalues_eq_eigenvalues₀, ← star_dotProduct_conjTranspose_mul_mul_mulVec,
+    conjTranspose_conjTranspose, ← sampleCovariance_mul, hD, sampleCovariance_real_smul,
+    Real.sq_sqrt hℓ', smul_mulVec, dotProduct_smul, RCLike.smul_re, hnorm] at h
+
 end SpikedData
 
 /-! ### Companions and spectral projectors -/
@@ -147,40 +185,18 @@ theorem conjTranspose_mul_self_diagonal_sqrt_mul [Fintype p] [DecidableEq p] {r 
   rw [← e.sum_comp, Fintype.sum_sum_type, add_comm]
   simp [hτ]
 
-/-- **The companion of a spiked data matrix.** Let `ℓ ≥ 0`. The unnormalized companion of the data
-matrix `X` with the row `0` spiked by `ℓ` is that of the other rows of `X`, plus the rank-one matrix
-`ℓ x xᴴ`, where `xᴴ` is the row `0` of `X`. -/
-theorem conjTranspose_mul_self_spikedData_zero {m : ℕ} (X : Matrix (Fin (m + 1)) n 𝕜) {ℓ : ℝ}
-    (hℓ : 0 ≤ ℓ) :
-    (spikedData 0 ℓ X)ᴴ * spikedData 0 ℓ X =
-      (X.submatrix Fin.succ id)ᴴ * X.submatrix Fin.succ id +
-        (ℓ : 𝕜) • vecMulVec (star (X 0)) (X 0) := by
-  let e : Unit ⊕ Fin m ≃ Fin (m + 1) :=
-    ((Equiv.sumComm _ _).trans (Equiv.optionEquivSumPUnit _).symm).trans (finSuccEquiv m).symm
-  have he (k : Fin m) : e (.inr k) = k.succ := by simp [e]
-  rw [spikedData_eq_diagonal_mul, conjTranspose_mul_self_diagonal_sqrt_mul X e fun k ↦ by simp [he],
-    show e ∘ Sum.inr = Fin.succ from funext he]
-  congr 1
-  ext a b
-  simp [e, Matrix.mul_apply, vecMulVec_apply, hℓ]
-  ring
-
-/-- **The spectral projectors of a sample covariance with several spiked rows.** If `0 ∉ Ω`, then
-the entries of the spectral projector on `Ω` of the sample covariance of `T^{1/2} X`,
-`T = diagonal τ`, are those of `X g(C) Xᴴ / N` times `√τᵢ √τⱼ`. Here `C` is the companion of
-`T^{1/2} X`, `g(x) = x⁻¹` on `Ω`, and `g = 0` outside `Ω`. -/
-theorem cfc_indicator_sampleCovariance_diagonal_sqrt_mul_apply [Fintype p] [DecidableEq p]
-    [Fintype n] [DecidableEq n] (τ : p → ℝ) (X : Matrix p n 𝕜) {Ω : Set ℝ} (hΩ : 0 ∉ Ω) (i j : p) :
-    cfc (Ω.indicator 1) (sampleCovariance (diagonal (fun i ↦ ((√(τ i) : ℝ) : 𝕜)) * X)) i j =
-      ((√(τ i) * √(τ j) : ℝ) : 𝕜) * ((1 / (Fintype.card n : ℝ)) •
-        (X * cfc (Ω.indicator (·⁻¹)) (sampleCovarianceCompanion
-          (diagonal (fun i ↦ ((√(τ i) : ℝ) : 𝕜)) * X)) * Xᴴ)) i j := by
-  have h (M : Matrix n n 𝕜) : diagonal (fun i ↦ ((√(τ i) : ℝ) : 𝕜)) * X * M *
-      (diagonal (fun i ↦ ((√(τ i) : ℝ) : 𝕜)) * X)ᴴ = diagonal (fun i ↦ ((√(τ i) : ℝ) : 𝕜)) *
-        (X * M * Xᴴ) * diagonal (fun i ↦ ((√(τ i) : ℝ) : 𝕜)) := by
-    simp [conjTranspose_mul, diagonal_conjTranspose, Matrix.mul_assoc, Pi.star_def]
-  rw [cfc_indicator_sampleCovariance _ hΩ, h, Matrix.smul_apply, Matrix.smul_apply, mul_diagonal,
-    diagonal_mul, RCLike.ofReal_mul, mul_smul_comm]
+/-- **The functional calculus of a sample covariance with several spiked rows.** Let `S` and `C` be
+the sample covariance of `T^{1/2} X`, `T = diagonal τ`, and its companion. For every `g : ℝ → ℝ`,
+the entries of the function `x ↦ g x * x` of `S` are those of `X g(C) Xᴴ / N` times `√τᵢ √τⱼ`. -/
+theorem cfc_mul_id_sampleCovariance_diagonal_sqrt_mul_apply [Fintype p] [DecidableEq p]
+    [Fintype n] [DecidableEq n] (τ : p → ℝ) (X : Matrix p n 𝕜) (g : ℝ → ℝ) (i j : p) :
+    cfc (fun x ↦ g x * x) (sampleCovariance (diagonal (fun i ↦ ((√(τ i) : ℝ) : 𝕜)) * X)) i j =
+      ((√(τ i) * √(τ j) : ℝ) : 𝕜) * ((1 / (Fintype.card n : ℝ)) • (X * cfc g
+        (sampleCovarianceCompanion (diagonal (fun i ↦ ((√(τ i) : ℝ) : 𝕜)) * X)) * Xᴴ)) i j := by
+  rw [cfc_mul_id_sampleCovariance, Matrix.smul_apply, conjTranspose_mul, diagonal_conjTranspose,
+    ← Matrix.mul_assoc, mul_diagonal, Matrix.mul_assoc, Matrix.mul_assoc, diagonal_mul,
+    ← Matrix.mul_assoc, Pi.star_apply, RCLike.star_def, RCLike.conj_ofReal, Matrix.smul_apply,
+    mul_smul_comm, RCLike.ofReal_mul]
   congr 1
   ring
 

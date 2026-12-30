@@ -47,8 +47,7 @@ sesquilinear forms is `m(t) • 1`.
 * `TauCeti.Probability.ae_tendsto_normalizedResolventTrace_sampleCovarianceCompanion`: the
   normalized resolvent traces of the companion tend to the companion transform of `MP_y`.
 * `ae_forall_tendsto_star_dotProduct_inv_sampleCovarianceCompanion_sub_smul_one_mulVec`, in the
-  namespace `TauCeti.Probability`: the isotropic law in an independent direction, at every real
-  point above the edge.
+  namespace `TauCeti.Probability`: the isotropic law in an independent direction, above the edge.
 * `ae_forall_tendsto_conjTranspose_mul_inv_sampleCovarianceCompanion_sub_smul_one_mul`, in the same
   namespace: the isotropic law in the directions of the conjugates of finitely many further rows,
   for sub-Gaussian entries, at every real point above the edge.
@@ -74,8 +73,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {x : ℕ × ℕ → 
   {K : ℝ≥0} {y : ℝ≥0} {q : ℕ → ℕ}
 
 /-- The companion of a corner of an array is a measurable function of the array. -/
-private lemma measurable_sampleCovarianceCompanion_corner (s n : ℕ) :
-    Measurable fun a : ℕ × ℕ → ℂ ↦
+private lemma measurable_sampleCovarianceCompanion_corner (s n : ℕ) : Measurable fun a : ℕ × ℕ → ℂ ↦
       sampleCovarianceCompanion (Matrix.of fun (i : Fin s) (j : Fin n) ↦ a (i, j)) :=
   measurable_sampleCovarianceCompanion.comp (by fun_prop)
 
@@ -99,9 +97,9 @@ theorem ae_tendsto_iSup_eigenvalues_sampleCovarianceCompanion (hx : ∀ ij, HasL
 
 /-- **The resolvent trace of the companion.** Let the entries of an array indexed by `ℕ × ℕ` be
 independent complex variables with a common centred law `ν` of unit second absolute moment. Let
-`q(n) / n → y > 0`, and let `Xₙ` be the top-left `q(n) × n` corner. Then almost surely the
-normalized trace of `(Xₙᴴ Xₙ / n - z)⁻¹` tends to the companion transform of `MP_y` at every
-non-real point `z`. -/
+`q(n) / n → y > 0`, and let `Xₙ` be the top-left `q(n) × n` corner. Then almost surely, for every
+non-real `z`, the normalized trace of `(Xₙᴴ Xₙ / n - z)⁻¹` tends to the companion transform of
+`MP_y` at `z`. -/
 theorem ae_tendsto_normalizedResolventTrace_sampleCovarianceCompanion (hx : ∀ ij, HasLaw (x ij) ν P)
     (hindep : iIndepFun x P) (hmean : ∫ z, z ∂ν = 0) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (hy : 0 < y)
     (hq : Tendsto (fun n ↦ (q n : ℝ) / n) atTop (𝓝 y)) :
@@ -178,8 +176,7 @@ theorem ae_forall_tendsto_star_dotProduct_inv_sampleCovarianceCompanion_sub_smul
     (fun _ ↦ eventually_forall_lt_of_tendsto_ciSup hedge) ht nhdsWithin_le_nhds
     (eventually_nhdsWithin_of_forall fun z hz ↦ ?_)
     ((hcont.tendsto.const_mul _).mono_left nhdsWithin_le_nhds)
-  have h := (hωD z hz.2 (ne_of_gt hz.1)).add
-    ((htrace z (ne_of_gt hz.1)).const_mul (σ : ℂ))
+  have h := (hωD z hz.2 (ne_of_gt hz.1)).add ((htrace z (ne_of_gt hz.1)).const_mul (σ : ℂ))
   simpa only [sub_add_cancel, zero_add] using h
 
 /-! ### The isotropic law in the directions of finitely many conjugated rows -/

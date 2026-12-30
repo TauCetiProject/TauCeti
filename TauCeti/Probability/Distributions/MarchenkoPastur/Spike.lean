@@ -39,16 +39,15 @@ limits of the largest eigenvalue of `H + ℓ u uᴴ` and of the overlap of its t
 
 * `TauCeti.Probability.one_add_sqrt_sq_lt_mul_one_add_div_sub_one`: the outlier location lies
   above the upper edge.
+* `Real.mul_one_add_div_sub_one_sub_one_add_sqrt_sq`: their distance is `(ℓ - 1 - √y)² / (ℓ - 1)`.
 * `TauCeti.Probability.one_add_mul_marchenkoPasturCompanion_eq_zero_iff`,
   `TauCeti.Probability.one_add_mul_marchenkoPasturCompanion_pos_iff`,
   `TauCeti.Probability.one_add_mul_marchenkoPasturCompanion_neg_iff`: the limiting secular
   equation of a spike and its sign.
-* `NNReal.strictMonoOn_mul_one_add_div_sub_one`: the outlier location is strictly
-  increasing in the spike above the threshold.
+* `NNReal.strictMonoOn_mul_one_add_div_sub_one`: strict monotonicity of the outlier location.
 * `TauCeti.Probability.marchenkoPasturSpikeLimit`: the limit of the sample eigenvalue of a spike,
   with its monotonicity `TauCeti.Probability.monotone_marchenkoPasturSpikeLimit` and the signs
-  `TauCeti.Probability.one_add_mul_marchenkoPasturCompanion_pos_iff_marchenkoPasturSpikeLimit_lt`
-  and
+  `TauCeti.Probability.one_add_mul_marchenkoPasturCompanion_pos_iff_marchenkoPasturSpikeLimit_lt`,
   `TauCeti.Probability.one_add_mul_marchenkoPasturCompanion_neg_iff_lt_marchenkoPasturSpikeLimit`.
 * `TauCeti.Probability.marchenkoPasturCompanion_mul_one_add_div_sub_one`: the value `-ℓ⁻¹` of the
   companion transform at the outlier location.
@@ -86,18 +85,21 @@ variable {y : ℝ≥0} {x : ℝ}
 private lemma sub_one_pos_of_one_add_sqrt_lt {ℓ : ℝ} (hℓ : 1 + √(y : ℝ) < ℓ) : 0 < ℓ - 1 := by
   linarith [Real.sqrt_nonneg (y : ℝ)]
 
+/-- The distance of the outlier location `ℓ (1 + y / (ℓ - 1))` from the edge `(1 + √y)²`. -/
+theorem _root_.Real.mul_one_add_div_sub_one_sub_one_add_sqrt_sq {y ℓ : ℝ} (hy : 0 ≤ y)
+    (hℓ : ℓ ≠ 1) : ℓ * (1 + y / (ℓ - 1)) - (1 + √y) ^ 2 = (ℓ - 1 - √y) ^ 2 / (ℓ - 1) := by
+  have h : ℓ - 1 ≠ 0 := sub_ne_zero.2 hℓ
+  field_simp
+  linear_combination (-ℓ) * Real.sq_sqrt hy
+
 /-- For `ℓ > 1 + √y`, the outlier location `ℓ (1 + y / (ℓ - 1))` lies above the upper edge
 `(1 + √y)²` of `MP_y`; the two agree at `ℓ = 1 + √y`, by
 `Real.mul_one_add_div_sub_one_one_add_sqrt`. -/
 theorem one_add_sqrt_sq_lt_mul_one_add_div_sub_one {ℓ : ℝ} (hℓ : 1 + √(y : ℝ) < ℓ) :
     (1 + √(y : ℝ)) ^ 2 < ℓ * (1 + y / (ℓ - 1)) := by
-  have hr := Real.sq_sqrt y.coe_nonneg
   have hu := sub_one_pos_of_one_add_sqrt_lt hℓ
-  have key : ℓ * (1 + y / (ℓ - 1)) - (1 + √(y : ℝ)) ^ 2 = (ℓ - 1 - √(y : ℝ)) ^ 2 / (ℓ - 1) := by
-    field_simp
-    linear_combination (-ℓ) * hr
-  have : 0 < (ℓ - 1 - √(y : ℝ)) ^ 2 / (ℓ - 1) := div_pos (pow_pos (by linarith) 2) hu
-  linarith
+  rw [← sub_pos, Real.mul_one_add_div_sub_one_sub_one_add_sqrt_sq y.coe_nonneg (sub_pos.1 hu).ne']
+  exact div_pos (pow_pos (by linarith) 2) hu
 
 /-- At the threshold `ℓ = 1 + √y`, the outlier location `ℓ (1 + y / (ℓ - 1))` is `(1 + √y)²`, which
 is the upper edge of `MP_y` for `y ≥ 0`. -/

@@ -25,8 +25,7 @@ independent. The index types need not be finite.
 For an array `X` and deterministic coefficients `a`, the vector with the coordinates
 `∑ i ∈ s, star (X (i, j)) * a i` is a linear combination of finitely many entrywise starred rows.
 If the columns of `X`, restricted to the rows in `s`, are independent, then so are its coordinates.
-If the rows in `s` and a family of further rows are independent, then the combination is
-independent of the further rows.
+If the rows in `s` are independent of a family of further rows, then so is the combination.
 
 For finite index types, `TauCeti.Probability.hasLaw_map_pi_matrix_iff` characterizes reshaped
 product laws by entry independence and marginal laws.
@@ -135,8 +134,7 @@ variable {Ω ι m n R : Type*} [MeasurableSpace Ω] {P : Measure Ω} [Mul R] [Ad
 
 /-- Let the columns of an array, restricted to a finite set `s` of rows, be independent. Then the
 coordinates of a linear combination `∑ i ∈ s, star (X (i, ·)) * a i` of these rows, starred
-entrywise, are independent, even for infinitely many columns. The entries within a column may be
-dependent. -/
+entrywise, are independent, even for infinitely many columns. Columns may have dependent entries. -/
 theorem iIndepFun_sum_star_mul {X : m × n → Ω → R} {s : Finset m}
     (hX : iIndepFun (fun j ω (i : s) ↦ X (i, j) ω) P) (hstar : Measurable (star : R → R))
     (a : m → R) : iIndepFun (fun j ω ↦ ∑ i ∈ s, star (X (i, j) ω) * a i) P := by

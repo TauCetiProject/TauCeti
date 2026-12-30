@@ -66,8 +66,7 @@ variable {𝕜 n m : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n] [Fintype m
 
 /-- **Many eigenvalues beyond a point.** Let `A` and `A + U Θ Uᴴ` be Hermitian, let the real `x` be
 no eigenvalue of `A`, and let `M = Uᴴ (A - x)⁻¹ U`. If `aᴴ (M + M Θ M) a` has positive real part for
-every nonzero vector `a` supported on `I`, then at least `#I` eigenvalues of `A + U Θ Uᴴ` exceed
-`x`. -/
+every nonzero `a` supported on `I`, then at least `#I` eigenvalues of `A + U Θ Uᴴ` exceed `x`. -/
 theorem card_le_card_lt_eigenvalues₀_add_mul_mul_conjTranspose (hA : A.IsHermitian) {x : ℝ}
     (hx : (x : 𝕜) ∉ spectrum 𝕜 A) (U : Matrix n m 𝕜) (Θ : Matrix m m 𝕜) (I : Finset m)
     (h : ∀ a : m → 𝕜, (∀ i ∉ I, a i = 0) → a ≠ 0 →
@@ -286,8 +285,7 @@ include hH in
 /-- **The number of outliers beyond a point.** Let the eigenvalues of the Hermitian matrices `H k`
 eventually lie below `x`, let `Uᴴ (H k - x)⁻¹ U` tend to `σ • 1`, and let `1 + θ i * σ` be negative
 if `ρ i > x` and positive if `ρ i < x`. If `x` is none of the points `ρ i`, then eventually
-`H k + U Θ Uᴴ`, `Θ = diagonal θ`, has exactly as many eigenvalues greater than `x` as there are
-indices `i` with `ρ i > x`. -/
+`H k + U Θ Uᴴ`, `Θ = diagonal θ`, has exactly `#{i | x < ρ i}` eigenvalues greater than `x`. -/
 theorem eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent {ρ : m → ℝ}
     (hx : ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < x)
     (hiso : Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : 𝕜) • 1)⁻¹ * U k) l (𝓝 ((σ : 𝕜) • 1)))
@@ -303,9 +301,8 @@ theorem eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent {ρ : m → �
 
 /-! ### Locating the outliers
 
-From here on the limits `s x` of the isotropic resolvents are known at every real `x > b`, and the
-secular functions `1 + θ i * s x` are negative for `b < x < ρ i` and positive for
-`x > max b (ρ i)`. -/
+Now the limits `s x` of the isotropic resolvents are known at all real `x > b`, and the secular
+functions `1 + θ i * s x` are negative for `b < x < ρ i` and positive for `x > max b (ρ i)`. -/
 
 section Outliers
 
@@ -354,14 +351,13 @@ theorem eventually_forall_eigenvalues_notMem_of_tendsto_resolvent {K : Set ℝ} 
 
 /-- **The ordered eigenvalues of a finite-rank perturbation** (Benaych-Georges–Nadakuditi,
 Theorem 2.1). Under the hypotheses on `H k`, `U k` and `ρ` of
-`TauCeti.eventually_forall_eigenvalues_notMem_of_tendsto_resolvent`, let `c ≥ b` and let `r` be an
-index such that at most `r` of the points `ρ i` exceed `c` and, if `c > b`, more than `r` of them
-are at least `c`. In other words, `c` has index `r` in the decreasing sequence of the points
-`ρ i > b`, continued by `b, b, …`. In the case `c = b` suppose also that for every `y < b`
-eventually more than `r + d` eigenvalues of `H k` are greater than `y`, where `d = Fintype.card m`
-is the number of columns of `U k`. Then the eigenvalue `μ k` with index `r` of `H k + U Θ Uᴴ`, in
-decreasing order, tends to `c`. Here `μ k` need only be this eigenvalue eventually, so some of the
-matrices may have size at most `r`. -/
+`TauCeti.eventually_forall_eigenvalues_notMem_of_tendsto_resolvent`, let `c ≥ b` and `r` be such
+that at most `r` of the points `ρ i` exceed `c` and, if `c > b`, more than `r` of them are at least
+`c`. That is, `c` has index `r` in the decreasing sequence of the `ρ i > b`, continued by `b, b, …`.
+If `c = b`, suppose also that for every `y < b` eventually more than `r + d` eigenvalues of `H k`
+are greater than `y`, where `d = Fintype.card m` is the number of columns of `U k`. Then the
+eigenvalue `μ k` with index `r` of `H k + U Θ Uᴴ`, in decreasing order, tends to `c`. Here `μ k`
+need only be this eigenvalue eventually, so some matrices may have size at most `r`. -/
 theorem tendsto_eigenvalues₀_of_tendsto_resolvent {c : ℝ} (hc : b ≤ c) {r : ℕ}
     (hbulk : c = b → ∀ y, y < b → ∀ᶠ k in l, r + Fintype.card m < #{j | y < (hH k).eigenvalues₀ j})
     (hr : #{i | c < ρ i} ≤ r) (hr' : b < c → r < #{i | c ≤ ρ i}) {μ : κ → ℝ}

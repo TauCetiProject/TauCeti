@@ -26,8 +26,7 @@ limit of the compressions `(U k)ᴴ P U k` of the spectral projectors `P` of `B 
 the indices `i` whose secular equation `1 + θ i * s x = 0` is solved by `ρ₀`, and `0` at the others.
 
 The proof uses no contour integral. Since `(B k - ρ₀) P` is small, the compression of `P` solves two
-linear equations up to small errors. By compactness it converges to the unique solution of the
-limiting equations.
+linear equations up to small errors. By compactness it tends to the unique solution in the limit.
 
 ## Main results
 
