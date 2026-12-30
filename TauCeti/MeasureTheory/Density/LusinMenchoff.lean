@@ -17,13 +17,13 @@ point of `E`. The Lusin–Menchoff theorem gives a perfect set `P` with `X ⊆ P
 point of `X` is still a density point of `P`. It is the main tool for constructing approximately
 continuous functions with prescribed zero sets.
 
-We work on a σ-compact pseudometric space equipped with its Borel σ-algebra. The measure is
-locally finite, has no point masses and charges every nonempty open set, as Lebesgue measure
-does on `ℝ`. Densities are taken with outer measure, and `E` need not be measurable.
+We work on a σ-compact pseudometric space with measurable open sets. The measure is outer
+regular, has no point masses and charges every nonempty open set, as Lebesgue
+measure does on `ℝ`. Densities are taken with outer measure, and `E` need not be measurable.
 
 ## Main results
 
-* `TauCeti.exists_perfect_isDensityPoint`: the Lusin–Menchoff theorem.
+* `IsClosed.exists_perfect_isDensityPoint`: the Lusin–Menchoff theorem.
 
 ## Proof
 
@@ -55,10 +55,14 @@ variable {α : Type*} [PseudoMetricSpace α] [SigmaCompactSpace α] [MeasurableS
 /-- **The Lusin–Menchoff theorem.** If every point of a closed set `X ⊆ E` is a density point of
 `E`, then there is a perfect set `P` with `X ⊆ P ⊆ E` such that every point of `X` is a density
 point of `P`. The set `E` need not be measurable. -/
-theorem exists_perfect_isDensityPoint [BorelSpace α] [IsLocallyFiniteMeasure μ]
-    [μ.IsOpenPosMeasure] [NullSingletonClass μ] (hX : IsClosed X) (hXE : X ⊆ E)
-    (hd : ∀ x ∈ X, IsDensityPoint E x μ) :
+theorem _root_.IsClosed.exists_perfect_isDensityPoint [OpensMeasurableSpace α]
+    [μ.OuterRegular] [μ.IsOpenPosMeasure] [NullSingletonClass μ]
+    (hX : IsClosed X) (hXE : X ⊆ E) (hd : ∀ x ∈ X, IsDensityPoint E x μ) :
     ∃ P, Perfect P ∧ X ⊆ P ∧ P ⊆ E ∧ ∀ x ∈ X, IsDensityPoint P x μ := by
+  have : IsLocallyFiniteMeasure μ := by
+    refine ⟨fun x ↦ ?_⟩
+    obtain ⟨U, hx, hU, hμU⟩ := Set.exists_isOpen_lt_of_lt (μ := μ) {x} ∞ (by simp)
+    exact ⟨U, hU.mem_nhds (hx (mem_singleton x)), hμU⟩
   obtain ⟨C, W, e, hCW, hcover, hr⟩ :=
     hX.exists_cover_compl_le_mul_measure_closedBall μ
   choose hC hW he using hCW

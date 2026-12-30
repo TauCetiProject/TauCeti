@@ -23,12 +23,12 @@ open scoped ENNReal
 
 variable {α : Type*} [PseudoMetricSpace α] [SigmaCompactSpace α] [MeasurableSpace α] {X : Set α}
 
-/-- Let `μ` be locally finite and positive on nonempty open sets. The complement of a closed set
+/-- Let `μ` be σ-finite and positive on nonempty open sets. The complement of a closed set
 `X` is covered by sets `C n ∩ W n` with `C n` of finite measure and `W n` open. For each `x ∈ X`
 and all sufficiently small `r > 0` depending only on `x`, every `W n` meeting `closedBall x r`
 satisfies `e n ≤ r * μ (closedBall x r)` for a positive constant `e n` depending only on `n`. -/
 theorem IsClosed.exists_cover_compl_le_mul_measure_closedBall (hX : IsClosed X)
-    (μ : Measure α) [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] :
+    (μ : Measure α) [SigmaFinite μ] [μ.IsOpenPosMeasure] :
     ∃ (C W : ℕ → Set α) (e : ℕ → ℝ≥0∞), (∀ n, μ (C n) ≠ ∞ ∧ IsOpen (W n) ∧ e n ≠ 0) ∧
       Xᶜ ⊆ ⋃ n, C n ∩ W n ∧
       ∀ x ∈ X, ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ n, (W n ∩ closedBall x r).Nonempty →
@@ -42,14 +42,15 @@ theorem IsClosed.exists_cover_compl_le_mul_measure_closedBall (hX : IsClosed X)
   -- positive lower bounds for the measures of the balls of radius `a (n + 1)` centred in `K n`
   choose m hm hmK using fun n ↦
     (hK n).exists_pos_forall_le_measure_eball μ (ha₀ (n + 1)).1.ne'
-  refine ⟨K, fun n ↦ {y | a (n + 1) < infEDist y X}, fun n ↦ a (n + 1) * m n,
-    fun n ↦ ⟨(hK n).measure_ne_top, isOpen_lt continuous_const continuous_infEDist,
+  refine ⟨spanningSets μ, fun n ↦ {y | a (n + 1) < infEDist y X}, fun n ↦ a (n + 1) * m n,
+    fun n ↦ ⟨(measure_spanningSets_lt_top μ n).ne,
+      isOpen_lt continuous_const continuous_infEDist,
       mul_ne_zero (ha₀ (n + 1)).1.ne' (hm n).ne'⟩, fun y hy ↦ ?_, fun x hx ↦ ?_⟩
   · have hpos : 0 < infEDist y X :=
       infEDist_pos_iff_notMem_closure.2 (by rwa [hX.closure_eq])
-    obtain ⟨k, hk⟩ := hKmem y
-    obtain ⟨n, hn, hkn⟩ := ((hlim.eventually_lt_const hpos).and (eventually_ge_atTop k)).exists
-    exact mem_iUnion.2 ⟨n, hKmono hkn hk, (ha n.lt_succ_self).trans hn⟩
+    obtain ⟨n, hn, hyn⟩ :=
+      ((hlim.eventually_lt_const hpos).and (eventually_mem_spanningSets μ y)).exists
+    exact mem_iUnion.2 ⟨n, hyn, (ha n.lt_succ_self).trans hn⟩
   obtain ⟨j, hj⟩ := hKmem x
   have hsmall : ∀ᶠ r in 𝓝[>] (0 : ℝ), ENNReal.ofReal r < a (j + 1) :=
     ((ENNReal.continuous_ofReal.tendsto' 0 0 ENNReal.ofReal_zero).mono_left
