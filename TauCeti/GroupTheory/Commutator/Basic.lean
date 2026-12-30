@@ -112,6 +112,8 @@ comparison to generators on both sides.
   the collection formulas `⁅a ^ n, b⁆ = ⁅a, b⁆ ^ n * ⁅a, ⁅a, b⁆⁆ ^ (n choose 2)` and
   `⁅a, b ^ n⁆ = ⁅a, b⁆ ^ n * ⁅b, ⁅a, b⁆⁆ ^ (n choose 2)` when the iterated commutator commutes
   with `⁅a, b⁆` and with the powered input, for instance when it is central.
+* `Commute.of_commute_commutatorElement_of_coprime`: elements `a` and `b` commute if `a` commutes
+  with `⁅a, b⁆` and the orders of `a` and `⁅a, b⁆` are coprime.
 * `TauCeti.commute_commutatorElement_of_inv_mul_mul_mem_zpowers`: two elements conjugating `g`
   into `⟨g⟩` have a commutator that centralizes `g`.
 * `Subgroup.mem_of_adjacent_of_commutator`: a structure-constant-one family indexed by ordered
@@ -141,6 +143,16 @@ open Subgroup
 open scoped commutatorElement Pointwise
 
 variable {G : Type*} [Group G] {X Y : Set G} {N : Subgroup G}
+
+/-- If `a` commutes with `⁅a, b⁆` and the orders of `a` and `⁅a, b⁆` are coprime, then `a` commutes
+with `b`. -/
+theorem _root_.Commute.of_commute_commutatorElement_of_coprime {a b : G} (h : Commute a ⁅a, b⁆)
+    (hcop : (orderOf a).Coprime (orderOf ⁅a, b⁆)) : Commute a b := by
+  -- The powers of `⁅a, b⁆` are the commutators `⁅a ^ n, b⁆`, so its order divides that of `a`.
+  have hpow : ⁅a, b⁆ ^ orderOf a = 1 := by
+    rw [h.commutatorElement_pow_left, pow_orderOf_eq_one, commutatorElement_one_left]
+  have hone := Nat.eq_one_of_dvd_coprimes hcop (orderOf_dvd_of_pow_eq_one hpow) dvd_rfl
+  exact commutatorElement_eq_one_iff_commute.mp (orderOf_eq_one_iff.mp hone)
 
 /-- The commutator of two paired products splits into the product of the same-position
 commutators when the cross terms commute and `c * a` commutes with `⁅b, d⁆`. -/
