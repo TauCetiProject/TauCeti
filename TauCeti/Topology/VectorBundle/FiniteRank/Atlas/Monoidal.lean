@@ -44,6 +44,8 @@ complete.
 * `FiniteRankAtlas.instMonoidalPullbackFunctor`: pullback along a continuous map is a monoidal
   functor, with tensor comparison `FiniteRankAtlas.pullbackTensorIso`
   (`FiniteRankAtlas.pullbackFunctor_μ`).
+* `FiniteRankAtlas.isMonoidal_pullbackFunctorCompIsoOfCommSq_hom`: the identification of the two
+  ways of pulling bundles back along a commutative square is monoidal.
 
 ## References
 
@@ -344,5 +346,60 @@ noncomputable instance instMonoidalPullbackFunctor : (pullbackFunctor 𝕜 f).Mo
     Functor.OplaxMonoidal.δ (pullbackFunctor 𝕜 f) A D = (pullbackTensorIso f A D).inv := (rfl)
 
 end Pullback
+
+section CommSq
+
+variable {S Y T : Type*} [TopologicalSpace S] [TopologicalSpace Y] [TopologicalSpace T]
+  {m : C(S, X)} {g : C(S, Y)} {i : C(X, T)} {j : C(Y, T)}
+
+/-- The tensor comparison of an iterated pullback is that of the pullback along the composite. -/
+theorem pullbackFunctor_comp_μ (D D' : FiniteRankAtlas 𝕜 T) :
+    Functor.LaxMonoidal.μ (pullbackFunctor 𝕜 i ⋙ pullbackFunctor 𝕜 m) D D' =
+      (pullbackTensorIso (i.comp m) D D').hom := by
+  rw [Functor.LaxMonoidal.comp_μ, pullbackFunctor_μ, pullbackFunctor_μ]
+  refine hom_ext_fiberCLM fun s ↦ ?_
+  -- All three comparisons are identities, on fibres that agree after unfolding `pullback`.
+  refine (fiberCLM_comp _ _ s).trans ?_
+  refine (congrArg₂ ContinuousLinearMap.comp ((fiberCLM_pullbackMap m _ s).trans
+    (fiberCLM_pullbackTensorIso_hom i D D' (m s)))
+      (fiberCLM_pullbackTensorIso_hom m (D.pullback i) (D'.pullback i) s)).trans ?_
+  exact (ContinuousLinearMap.id_comp _).trans
+    (fiberCLM_pullbackTensorIso_hom (i.comp m) D D' s).symm
+
+/-- The unit comparison of an iterated pullback is the identity of the trivial line bundle. -/
+theorem pullbackFunctor_comp_ε :
+    Functor.LaxMonoidal.ε (pullbackFunctor 𝕜 i ⋙ pullbackFunctor 𝕜 m) =
+      𝟙 (𝟙_ (FiniteRankAtlas 𝕜 S)) := by
+  rw [Functor.LaxMonoidal.comp_ε, pullbackFunctor_ε, pullbackFunctor_ε]
+  -- The pullbacks of the trivial line bundle are literally equal (`pullback_tensorUnit`).
+  exact (Category.id_comp _).trans ((pullbackFunctor 𝕜 m).map_id _)
+
+/-- The tensor comparisons for pullbacks along equal maps agree. -/
+theorem pullbackTensorIso_hom_comp_eqToHom {f f' : C(S, T)} (h : f = f')
+    (D D' : FiniteRankAtlas 𝕜 T) :
+    (pullbackTensorIso f D D').hom ≫ eqToHom (congrArg (D ⊗ D').pullback h) =
+      (eqToHom (congrArg D.pullback h) ⊗ₘ eqToHom (congrArg D'.pullback h)) ≫
+        (pullbackTensorIso f' D D').hom := by
+  subst h
+  simp only [eqToHom_refl, MonoidalCategory.id_tensorHom_id]
+  -- The product `⊗` is `tensor` by definition (`tensorObj_def`), so the identity laws are applied
+  -- by unification.
+  exact (Category.comp_id _).trans (Category.id_comp _).symm
+
+/-- The identification of the two ways of pulling bundles back along a commutative square is
+compatible with tensor products. -/
+instance isMonoidal_pullbackFunctorCompIsoOfCommSq_hom (h : i.comp m = j.comp g) :
+    NatTrans.IsMonoidal (pullbackFunctorCompIsoOfCommSq 𝕜 h).hom where
+  unit := by
+    rw [pullbackFunctor_comp_ε, pullbackFunctor_comp_ε, pullbackFunctorCompIsoOfCommSq_hom_app]
+    -- The pullbacks of the trivial line bundle are literally equal (`pullback_tensorUnit`).
+    exact (Category.id_comp _).trans (eqToHom_refl (𝟙_ (FiniteRankAtlas 𝕜 S)) rfl)
+  tensor D D' := by
+    rw [pullbackFunctor_comp_μ, pullbackFunctor_comp_μ]
+    simp only [pullbackFunctorCompIsoOfCommSq_hom_app]
+    -- The iterated pullbacks are literally the pullbacks along the composites (`pullback_comp`).
+    exact pullbackTensorIso_hom_comp_eqToHom h D D'
+
+end CommSq
 
 end TauCeti.FiniteRankAtlas

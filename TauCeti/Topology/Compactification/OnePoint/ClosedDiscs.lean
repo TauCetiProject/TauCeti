@@ -21,9 +21,9 @@ reciprocal coordinate (`OnePoint.discInfty`). They meet in the unit circle, wher
 the boundary of `D₀` is the point `ζ⁻¹` of the boundary of `D∞`
 (`OnePoint.discZero_eq_discInfty_iff`).
 
-So `S²` is the pushout of the two discs along the circle. The same holds after taking the product
-with an arbitrary space `X` (`OnePoint.isPushout_prod_disc`): the square consists of closed
-embeddings, so no local compactness is needed.
+So `S²` is the pushout of the two discs along the circle (`OnePoint.isPushout_disc`). The same holds
+after taking the product with an arbitrary space `X` (`OnePoint.isPushout_prod_disc`): the square
+consists of closed embeddings, so no local compactness is needed.
 
 ## References
 
@@ -106,6 +106,18 @@ theorem discZero_eq_discInfty_iff {z w : closedBall (0 : ℂ) 1} :
     exact ⟨ζ, Subtype.ext (by simp [hζ]), Subtype.ext (by simp [hζ, hzw])⟩
   · rintro ⟨ζ, rfl, rfl⟩
     simp
+
+/-- **The sphere is glued from two discs.** The sphere `S²` is the pushout of `D₀` and `D∞` along
+`S¹`, where the circle is the boundary of `D₀` by `ζ ↦ ζ` and the boundary of `D∞` by `ζ ↦ ζ⁻¹`. -/
+theorem isPushout_disc :
+    IsPushout
+      (TopCat.ofHom (circleToClosedBall zero_le_one))
+      (TopCat.ofHom ((circleToClosedBall zero_le_one).comp (Homeomorph.inv Circle).toContinuousMap))
+      (TopCat.ofHom discZero) (TopCat.ofHom discInfty) :=
+  .of_isClosedEmbedding_of_range_union_range
+    (TopCat.hom_ext (ContinuousMap.ext fun ζ ↦ discZero_eq_discInfty_iff.2 ⟨ζ, rfl, rfl⟩))
+    isClosedEmbedding_discZero isClosedEmbedding_discInfty range_discZero_union_range_discInfty
+    fun _ _ h ↦ discZero_eq_discInfty_iff.1 h
 
 /-- **The sphere is glued from two discs.** For every space `X`, the product `X × S²` is the pushout
 of `X × D₀` and `X × D∞` along `X × S¹`, where the circle is the boundary of `D₀` by `ζ ↦ ζ` and the
