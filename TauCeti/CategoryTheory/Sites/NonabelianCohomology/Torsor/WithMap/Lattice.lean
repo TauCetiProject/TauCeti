@@ -29,7 +29,8 @@ torsor has no section over `U`.
 * `imageLatticeOfMono` gives the lattice of a single monic map.
 * For a restricted action free on sections, `imageLattice` applies this construction to
   every torsor map. This gives `imageLatticeFunctor` to the discrete category of lattices.
-* `imageLattice_overMapPullback_obj` gives compatibility with restriction to a smaller slice.
+* `imageLatticeOfMono_overMapPullback_obj` gives compatibility with restriction to a smaller
+  slice for each monic map. `imageLattice_overMapPullback_obj` specializes it to free actions.
 * `latticeMap_hom_app_imageLattice` gives compatibility with a map equivariant for the
   restricted actions. Here the group maps are monic, the ambient actions are free and the
   values lie in a universe containing the site. `latticeSheafMap_hom_app_imageLattice`
@@ -121,6 +122,17 @@ lemma imageLatticeOfMono_eq_of_hom {A B : TorsorWithMap ((compHomFunctor i).obj 
   rw [imageLatticeOfMono_carrier, imageLatticeOfMono_carrier, ← left_hom_comp_hom_hom a]
   exact Subfunctor.range_comp_le a.left.hom.hom B.hom.hom.hom (op (Over.mk f))
 
+/-- The image lattice of a monic map restricts to the image lattice of its pullback. -/
+@[simp]
+lemma imageLatticeOfMono_overMapPullback_obj (a : V ⟶ U) :
+    imageLatticeOfMono ((overMapPullback a).obj A)
+      (hA := mono_overMapPullback_obj_hom_hom_hom a A) = (imageLatticeOfMono A).restrict a := by
+  refine Lattice.eq_of_forall_carrier_subset fun W f ↦ ?_
+  rw [imageLatticeOfMono_carrier, Lattice.restrict_carrier, imageLatticeOfMono_carrier,
+    overMapPullback_obj_hom, overMapPullback_map_hom]
+  -- The slice pullback evaluates at the composite arrow by definition.
+  exact Set.Subset.rfl
+
 end Image
 
 section Functor
@@ -165,12 +177,8 @@ lemma imageLatticeFunctor_obj :
 /-- Taking the image lattice commutes with restriction along `a : V ⟶ U`. -/
 @[simp]
 lemma imageLattice_overMapPullback_obj (a : V ⟶ U) :
-    imageLattice ((overMapPullback a).obj A) = (imageLattice A).restrict a := by
-  refine Lattice.eq_of_forall_carrier_subset fun W f ↦ ?_
-  rw [imageLattice_carrier, Lattice.restrict_carrier, imageLattice_carrier,
-    overMapPullback_obj_hom, overMapPullback_map_hom]
-  -- The slice pullback evaluates at the composite arrow by definition.
-  exact Set.Subset.rfl
+    imageLattice ((overMapPullback a).obj A) = (imageLattice A).restrict a :=
+  imageLatticeOfMono_overMapPullback_obj A (hA := mono_hom_hom_hom A) a
 
 end Functor
 

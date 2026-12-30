@@ -52,6 +52,8 @@ torsors, in `TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over`.
   `MulActionSheaf.point G`, forgetting the map is an equivalence.
 * `TorsorWithMap.injective_hom_hom_hom_app`: the map on sections is injective wherever the
   target action is free.
+* `TorsorWithMap.mono_overMapPullback_obj_hom_hom_hom`: restriction preserves monicity of
+  the underlying map of presheaves.
 * `CategoryTheory.Sheaf.MulActionSheaf.TorsorWithMap.trivial X x`: the trivial torsor with the orbit
   map of a section `x` of `X`. The morphisms from it to `A` are the sections of `A` with image `x`
   (`TorsorWithMap.trivialHomEquiv`); for `A = trivial X y` these are the sections `g` of `G` with
@@ -179,6 +181,13 @@ lemma overMapPullback_obj_left (a : V ⟶ U) (A : TorsorWithMap X U) :
 lemma overMapPullback_obj_hom (a : V ⟶ U) (A : TorsorWithMap X U) :
     ((overMapPullback a).obj A).hom = (MulActionSheaf.overMapPullback a).map A.hom :=
   (rfl)
+
+/-- Restriction to a smaller slice preserves monicity of the underlying map of presheaves. -/
+lemma mono_overMapPullback_obj_hom_hom_hom (a : V ⟶ U) (A : TorsorWithMap X U)
+    [hA : Mono A.hom.hom.hom] : Mono ((overMapPullback a).obj A).hom.hom.hom := by
+  rw [overMapPullback_obj_hom, MulActionSheaf.overMapPullback_map_hom]
+  exact (NatTrans.mono_iff_mono_app _).2 fun T ↦
+    (NatTrans.mono_iff_mono_app A.hom.hom.hom).1 hA ((Over.map a).op.obj T)
 
 /-- The underlying morphism of torsors of the restriction of a morphism is the restriction of the
 underlying morphism of torsors. -/
