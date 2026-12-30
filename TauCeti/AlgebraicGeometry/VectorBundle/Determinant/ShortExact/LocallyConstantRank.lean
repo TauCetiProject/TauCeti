@@ -218,8 +218,7 @@ private lemma pullback_map_detShortExactIso_hom_of_eq (h : (ShortComplex.mk f g 
   exact pullback_map_detShortExactIso_hom h a b
 
 /-- Morphisms of invertible sheaves agreeing after pullback to each locus
-`{rank E = a} ∩ {rank G = b}` are equal, since these loci form a cover of `X` by pairwise disjoint
-opens. -/
+`{rank E = a} ∩ {rank G = b}` are equal, since these loci form an open cover of `X`. -/
 private lemma hom_ext_of_pullback_rankPairLocus (E G : FiniteLocallyFreeSheaf X)
     {L M : InvertibleSheaf X} {φ ψ : L ⟶ M}
     (h : ∀ a b : ℕ,
@@ -227,16 +226,11 @@ private lemma hom_ext_of_pullback_rankPairLocus (E G : FiniteLocallyFreeSheaf X)
           (Scheme.Opens.ι ((E.rankLocus a).toOpens ⊓ (G.rankLocus b).toOpens))).map φ =
         (InvertibleSheaf.pullback
           (Scheme.Opens.ι ((E.rankLocus a).toOpens ⊓ (G.rankLocus b).toOpens))).map ψ) :
-    φ = ψ := by
-  apply ObjectProperty.hom_ext
-  apply (Scheme.Modules.clopenCoverHomEquiv (rankPairLocus E G) (iSup_rankPairLocus E G)
-    (pairwise_disjoint_rankPairLocus E G) _ _).injective
-  funext p
-  have hp := congrArg (·.hom) (h p.down.1 p.down.2)
-  simp only [InvertibleSheaf.pullback_map, cancel_epi, cancel_mono] at hp
-  rw [Scheme.Modules.clopenCoverHomEquiv_apply, Scheme.Modules.clopenCoverHomEquiv_apply,
-    ← NatIso.naturality_2 (restrictFunctorIsoPullback _),
-    ← NatIso.naturality_2 (restrictFunctorIsoPullback _ ) ψ.hom, hp]
+    φ = ψ :=
+  ObjectProperty.hom_ext _ <| (Scheme.Modules.jointlyFaithful_pullback_of_isOpenCover_opensRange
+    (fun p ↦ (rankPairLocus E G p).ι) (.mk (by
+      simpa only [Scheme.Opens.opensRange_ι] using iSup_rankPairLocus E G))).map_injective
+    fun p ↦ (InvertibleSheaf.pullback_map_eq_pullback_map_iff _).1 (h p.down.1 p.down.2)
 
 section Naturality
 
