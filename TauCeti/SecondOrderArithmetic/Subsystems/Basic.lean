@@ -31,8 +31,10 @@ For each kind of instance the file proves a semantic characterization in terms o
 `satisfies_deltaCAInstance`, `satisfies_sepInstance`, together with `satisfies_setInd` and one
 lemma per basic axiom), so that arguments inside models never unpack de Bruijn formulas by hand.
 Finally it proves the elementary relations between the systems: every model of `RCA₀` satisfies
-`Σ⁰₀` comprehension, `Σ⁰₀` induction and `setInd`, and every model of `ACA₀` satisfies full
-arithmetical induction, `Σ⁰₁` separation and `RCA₀`.
+`Σ⁰₀` comprehension, `Σ⁰₀` induction and `setInd`, coded sets are closed under intersection
+(`exists_inter_codedSet`) and bounded restriction (`exists_codedSet_subset_of_bounded`) under
+`Σ⁰₀` comprehension, and every model of `ACA₀` satisfies full arithmetical induction, `Σ⁰₁`
+separation and `RCA₀`.
 
 ## References
 
@@ -519,6 +521,26 @@ theorem models_sigma0kCA_zero_of_models_delta0kCA {k : ℕ} (h : M ⊨ delta0kCA
 /-- Every model of `RCA₀` satisfies `Σ⁰₀` comprehension [S, II.1.5]. -/
 theorem models_sigma0kCA_zero_of_models_RCA0 (hM : M ⊨ RCA0) : M ⊨ sigma0kCA 0 :=
   models_sigma0kCA_zero_of_models_delta0kCA (models_RCA0_iff.mp hM).2.2
+
+/-- In any model of `Σ⁰₀` comprehension, coded sets are closed under binary intersection. -/
+theorem exists_inter_codedSet (hCA : M ⊨ sigma0kCA 0) (A B : CodedSet M) :
+    ∃ Y : CodedSet M, ∀ i : N, i ∈ Y ↔ i ∈ A ∧ i ∈ B := by
+  let φ : BareFormula L2 1 2 := .bdMem (&0) 0 ⊓ .bdMem (&0) 1
+  obtain ⟨Y, hY⟩ := (M.satisfies_caInstance φ).mp
+    (models_sigma0kCA_iff.mp hCA 0 2 φ (.of_isSigma00 (by simp [φ]))) Fin.elim0 ![A, B]
+  exact ⟨Y, fun i => by simpa [φ, Fin.snoc_zero] using hY i⟩
+
+/-- If every `r`-bounded initial segment `{i | r i b ∧ P i}` of a predicate `P` is a coded set,
+then for every `r`-bounded coded set `F` the subset `{i ∈ F | P i}` is a coded set under `Σ⁰₀`
+comprehension. -/
+theorem exists_codedSet_subset_of_bounded (hCA : M ⊨ sigma0kCA 0) {r : N → N → Prop}
+    (F : CodedSet M) (hF : Set.Bounded r (F : Set N)) {P : N → Prop}
+    (hP : ∀ b : N, ∃ Z : CodedSet M, ∀ i : N, i ∈ Z ↔ r i b ∧ P i) :
+    ∃ Y : CodedSet M, ∀ i : N, i ∈ Y ↔ i ∈ F ∧ P i := by
+  obtain ⟨b, hb⟩ := hF
+  obtain ⟨Z, hZ⟩ := hP b
+  obtain ⟨Y, hY⟩ := exists_inter_codedSet hCA F Z
+  exact ⟨Y, fun i => (hY i).trans (and_congr_right fun hi => by rw [hZ i]; simp [hb i hi])⟩
 
 /-- Induction along a `Σ⁰ₖ` formula in a model of `Σ⁰ₖ` induction, for a predicate `P` on `N`
 that the formula defines with number parameters `ρ` and set parameters `σ`: if `P 0` holds and

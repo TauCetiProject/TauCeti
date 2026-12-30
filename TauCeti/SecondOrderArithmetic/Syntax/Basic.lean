@@ -28,6 +28,8 @@ and universal number quantification `∀ⁿ φ`.
 * `TauCeti.SecondOrder.BoundedFormula.relabel`, `subst`, `substBoundN`, `substLast`,
   `substLastShift`, `liftN`, `renameS`, `liftS`, `allsN`, `allsS`, `alls`, `exsN`, `exsS`, and
   `exs`: variable-management combinators and quantifier closures.
+* `TauCeti.SecondOrder.BoundedFormula.wrapQ` and `peelMatch`: polarity-indexed unbounded number
+  quantifier wrapper and size-decreasing quantifier matcher.
 * `TauCeti.SecondOrder.BoundedFormula.IsSetQF`: language-polymorphic predicate for formulas
   containing no set quantifiers (allowing free and bound set variables).
 * `FirstOrder.Language.BoundedFormula.toSecondOrder` and `FirstOrder.Language.Theory.toSecondOrder`:
@@ -196,6 +198,83 @@ theorem sizeOf_lt_sizeOf_allN {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s
     sizeOf φ < sizeOf (∀ⁿ φ) := by
   simp
   omega
+
+/-- Polarity-indexed unbounded number quantifier wrapper: `∃ⁿ φ` when `isEx = true` and `∀ⁿ φ`
+when `isEx = false`. -/
+def wrapQ (isEx : Bool) {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s) :
+    BoundedFormula L α β n s :=
+  if isEx then ∃ⁿ φ else ∀ⁿ φ
+
+/-- `wrapQ true` is existential number quantification `∃ⁿ`. -/
+@[simp] theorem wrapQ_true {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s) :
+    wrapQ true φ = ∃ⁿ φ := by
+  simp [wrapQ]
+
+/-- `wrapQ false` is universal number quantification `∀ⁿ`. -/
+@[simp] theorem wrapQ_false {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s) :
+    wrapQ false φ = ∀ⁿ φ := by
+  simp [wrapQ]
+
+/-- Wrapping a formula with `wrapQ` strictly increases its syntactic size. -/
+theorem sizeOf_lt_sizeOf_wrapQ (isEx : Bool) {n s : ℕ}
+    (φ : BoundedFormula L α β (n + 1) s) :
+    sizeOf φ < sizeOf (wrapQ isEx φ) := by
+  cases isEx
+  · exact sizeOf_lt_sizeOf_allN φ
+  · exact sizeOf_lt_sizeOf_exN φ
+
+/-- Pattern-match on a leading unbounded number quantifier of polarity `isEx` (`∃ⁿ` for
+`isEx = true`, `∀ⁿ` for `isEx = false`), passing the stripped body together with a
+`sizeOf` decrease proof to `f`, or returning `base` otherwise. -/
+def peelMatch {γ : Sort*} (isEx : Bool) {n s : ℕ}
+    (χ : BoundedFormula L α β n s)
+    (f : (θ : BoundedFormula L α β (n + 1) s) → sizeOf θ < sizeOf χ → γ) (base : γ) : γ :=
+  if isEx then
+    match χ with
+    | .imp (.allN (.imp θ .falsum)) .falsum => f θ (by simp; omega)
+    | _ => base
+  else
+    match χ with
+    | .allN θ => f θ (by simp; omega)
+    | _ => base
+
+/-- On `∃ⁿ θ`, `peelMatch true` invokes the continuation on `θ`. -/
+@[simp] theorem peelMatch_true_exN {γ : Sort*} {n s : ℕ}
+    (θ : BoundedFormula L α β (n + 1) s)
+    (f : (θ' : BoundedFormula L α β (n + 1) s) → sizeOf θ' < sizeOf (∃ⁿ θ) → γ)
+    (base : γ) :
+    peelMatch true (∃ⁿ θ) f base = f θ (sizeOf_lt_sizeOf_exN θ) := by
+  rfl
+
+/-- On `∀ⁿ θ`, `peelMatch false` invokes the continuation on `θ`. -/
+@[simp] theorem peelMatch_false_allN {γ : Sort*} {n s : ℕ}
+    (θ : BoundedFormula L α β (n + 1) s)
+    (f : (θ' : BoundedFormula L α β (n + 1) s) → sizeOf θ' < sizeOf (∀ⁿ θ) → γ)
+    (base : γ) :
+    peelMatch false (∀ⁿ θ) f base = f θ (sizeOf_lt_sizeOf_allN θ) := by
+  rfl
+
+/-- On `wrapQ isEx θ`, `peelMatch isEx` invokes the continuation on `θ`. -/
+@[simp] theorem peelMatch_wrapQ {γ : Sort*} (isEx : Bool) {n s : ℕ}
+    (θ : BoundedFormula L α β (n + 1) s)
+    (f : (θ' : BoundedFormula L α β (n + 1) s) → sizeOf θ' < sizeOf (wrapQ isEx θ) → γ)
+    (base : γ) :
+    peelMatch isEx (wrapQ isEx θ) f base = f θ (sizeOf_lt_sizeOf_wrapQ isEx θ) := by
+  cases isEx
+  · exact peelMatch_false_allN θ f base
+  · exact peelMatch_true_exN θ f base
+
+/-- On a formula not of the form `wrapQ isEx θ`, `peelMatch isEx` returns `base`. -/
+theorem peelMatch_of_ne_wrapQ {γ : Sort*} (isEx : Bool) {n s : ℕ}
+    (χ : BoundedFormula L α β n s)
+    (f : (θ : BoundedFormula L α β (n + 1) s) → sizeOf θ < sizeOf χ → γ) (base : γ)
+    (hne : ∀ θ, χ ≠ wrapQ isEx θ) :
+    peelMatch isEx χ f base = base := by
+  cases isEx <;> simp [peelMatch] <;> split
+  · simp at hne
+  · rfl
+  · simp [exN_eq_imp_allN] at hne
+  · rfl
 
 /-- `∃ˢ φ` is `∼∀ˢ ∼φ`. -/
 theorem exS_def {n s : ℕ} (φ : BoundedFormula L α β n (s + 1)) : ∃ˢ φ = ∼(∀ˢ (∼φ)) :=
