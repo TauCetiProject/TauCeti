@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import Mathlib.Analysis.Normed.Group.Tannery
+import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
+import TauCeti.Order.Filter.AtTopBot.Parity
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -49,22 +52,6 @@ private theorem hasSum_Gamma_mul_regularizedHGFun_singleton_prod_div (α z : ℂ
     ← ascPochhammer_eval_eq_prod_range]
   field_simp
 
-/-- In the closed right half-plane, `‖α + n‖ ≤ (‖α / β‖ + 1) ‖β + n‖`. -/
-private theorem norm_add_natCast_div_add_natCast_le (α : ℂ) {β : ℂ} (hβ : β ≠ 0)
-    (hre : 0 ≤ β.re) (n : ℕ) : ‖(α + n) / (β + n)‖ ≤ ‖α / β‖ + 1 := by
-  have h₁ : ‖β‖ ≤ ‖β + n‖ := by
-    rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm,
-      normSq_apply, normSq_apply]
-    simp only [add_re, natCast_re, add_im, natCast_im, add_zero]
-    nlinarith [mul_nonneg hre (n.cast_nonneg (α := ℝ))]
-  have h₂ : (n : ℝ) ≤ ‖β + n‖ := le_trans (by simpa using hre) (re_le_norm _)
-  have h₀ : 0 < ‖β‖ := norm_pos_iff.2 hβ
-  rw [norm_div, div_le_iff₀ (h₀.trans_le h₁)]
-  calc ‖α + n‖ ≤ ‖α / β‖ * ‖β‖ + n := by
-        rw [← norm_mul, div_mul_cancel₀ _ hβ]
-        exact (norm_add_le _ _).trans_eq (by rw [norm_natCast])
-    _ ≤ (‖α / β‖ + 1) * ‖β + n‖ := by rw [add_one_mul]; gcongr
-
 /-- **The Kummer function for large parameters in a fixed ratio.** If `β` tends to infinity in the
 closed right half-plane and `α / β` tends to `c`, then the ordinary Kummer function
 `Γ(β) 𝐌(α, β, z)` tends to `exp (c * z)`, for every `z`. -/
@@ -103,5 +90,31 @@ theorem tendsto_Gamma_mul_regularizedHGFun_singleton_exp {ι : Type*} {l : Filte
         _ = (‖c‖ + 2) ^ n := by rw [prod_const, card_range]
     rw [norm_mul, norm_div, norm_pow, norm_natCast, mul_pow, div_mul_eq_mul_div]
     gcongr
+
+/-- Along the shifts `a + ⌈n/2⌉`, `b + n` the Kummer function tends to `exp (z / 2)`. -/
+theorem tendsto_Gamma_mul_regularizedHGFun_singleton_exp_div_two (a b z : ℂ) :
+    Tendsto (fun n : ℕ => Gamma (b + n) *
+      regularizedHGFun {a + ((n + 1) / 2 : ℕ)} {b + n} z) atTop (𝓝 (exp (z / 2))) := by
+  rw [show z / 2 = 1 / 2 * z by ring]
+  have key (a b : ℂ) : Tendsto (fun m : ℕ =>
+      Gamma (b + 2 * m) * regularizedHGFun {a + m} {b + 2 * m} z) atTop
+        (𝓝 (exp (1 / 2 * z))) := by
+    refine tendsto_Gamma_mul_regularizedHGFun_singleton_exp ?_ ?_ ?_ z
+    · exact (tendsto_const_add_cobounded b).comp
+        ((tendsto_mul_left_cobounded two_ne_zero).comp tendsto_natCast_atTop_cobounded)
+    · filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop (-b.re)]
+        with m hm
+      simp only [add_re, mul_re, re_ofNat, natCast_re, im_ofNat, natCast_im, mul_zero, sub_zero]
+      linarith [m.cast_nonneg (α := ℝ)]
+    · simpa only [one_mul] using
+        tendsto_add_mul_div_add_mul_atTop_nhds a b 1 (d := (2 : ℂ)) two_ne_zero
+  refine tendsto_of_tendsto_two_mul_of_tendsto_two_mul_add_one
+    ((key a b).congr fun m => ?_) ((key (a + 1) (b + 1)).congr fun m => ?_)
+  · rw [show (2 * m + 1) / 2 = m by omega]
+    push_cast
+    rfl
+  · rw [show (2 * m + 1 + 1) / 2 = m + 1 by omega]
+    push_cast
+    rw [add_right_comm a, add_right_comm b, add_assoc a, add_assoc b]
 
 end Complex

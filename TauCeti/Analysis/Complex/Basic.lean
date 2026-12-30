@@ -992,6 +992,27 @@ theorem norm_le_norm_iff_abs_im_le_abs_im_of_abs_re_eq (z : ℂ) {w : ℂ} (h : 
   rw [← sq_abs z.re, h, sq_abs] at hz
   constructor <;> intro <;> linarith
 
+/-- Moving right from the closed right half-plane does not decrease the norm. -/
+theorem norm_le_norm_add_ofReal (z : ℂ) (hz : 0 ≤ z.re) {t : ℝ} (ht : 0 ≤ t) :
+    ‖z‖ ≤ ‖z + (t : ℂ)‖ := by
+  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm,
+    normSq_apply, normSq_apply]
+  simp only [add_re, ofReal_re, add_im, ofReal_im, add_zero]
+  nlinarith [mul_nonneg hz ht]
+
+/-- In the closed right half-plane, `‖α + n‖ ≤ (‖α / β‖ + 1) ‖β + n‖`. -/
+theorem norm_add_natCast_div_add_natCast_le (α : ℂ) {β : ℂ} (hβ : β ≠ 0)
+    (hre : 0 ≤ β.re) (n : ℕ) : ‖(α + n) / (β + n)‖ ≤ ‖α / β‖ + 1 := by
+  have h₁ : ‖β‖ ≤ ‖β + n‖ := by
+    simpa using norm_le_norm_add_ofReal β hre (n.cast_nonneg (α := ℝ))
+  have h₂ : (n : ℝ) ≤ ‖β + n‖ := le_trans (by simpa using hre) (re_le_norm _)
+  have h₀ : 0 < ‖β‖ := norm_pos_iff.2 hβ
+  rw [norm_div, div_le_iff₀ (h₀.trans_le h₁)]
+  calc ‖α + n‖ ≤ ‖α / β‖ * ‖β‖ + n := by
+        rw [← norm_mul, div_mul_cancel₀ _ hβ]
+        exact (norm_add_le _ _).trans_eq (by rw [norm_natCast])
+    _ ≤ (‖α / β‖ + 1) * ‖β + n‖ := by rw [add_one_mul]; gcongr
+
 /-- For `z` in the closed upper half-plane, every point `z + s * I` (`s ≥ 0`) of the vertical ray
 going upward from `z` is at least as far from the origin as `z`. -/
 theorem norm_le_norm_add_ofReal_mul_I (z : ℂ) (hz : 0 ≤ z.im) {s : ℝ} (hs : 0 ≤ s) :

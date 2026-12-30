@@ -40,7 +40,7 @@ order.
 The argument follows `tendsto_Gamma_mul_regularized0F1` of B. Braams, `lean-DLMF`, file
 `DLMF/Bessel/LargeOrder.lean` (<https://github.com/bjbraams/lean-DLMF>), there for a real
 parameter tending to infinity, and the structure of
-`Complex.tendsto_Gamma_mul_regularizedHGFun_nhds_exp_div_two`.
+`Complex.tendsto_Gamma_mul_regularizedHGFun_singleton_exp`.
 -/
 
 public section

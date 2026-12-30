@@ -12,7 +12,6 @@ import TauCeti.Algebra.ContinuedFractions.Head
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Relations
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.ParameterRatio
 import TauCeti.Data.Nat.Cast.Basic
-import TauCeti.Order.Filter.AtTopBot.Parity
 
 /-!
 # The continued fraction of a ratio of Kummer functions
@@ -110,27 +109,6 @@ private theorem kummerContFracSol_eq_add {a b : ℂ} (hb : ∀ n : ℕ, b ≠ -n
     push_cast at hrel ⊢
     linear_combination (norm := ring_nf) hrel
 
-/-- `F(n) → e^{z/2}`: along the even and the odd indices the ratio of the parameters tends to
-`1/2`. -/
-private theorem tendsto_kummerContFracSol (a b z : ℂ) :
-    Tendsto (kummerContFracSol a b z) atTop (𝓝 (exp (1 / 2 * z))) := by
-  have key (a b : ℂ) : Tendsto (fun m : ℕ =>
-      Gamma (b + 2 * m) * regularizedHGFun {a + m} {b + 2 * m} z) atTop
-        (𝓝 (exp (1 / 2 * z))) := by
-    refine tendsto_Gamma_mul_regularizedHGFun_singleton_exp ?_ ?_ ?_ z
-    · exact (tendsto_const_add_cobounded b).comp
-        ((tendsto_mul_left_cobounded two_ne_zero).comp tendsto_natCast_atTop_cobounded)
-    · filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop (-b.re)]
-        with m hm
-      simp only [add_re, mul_re, re_ofNat, natCast_re, im_ofNat, natCast_im, mul_zero, sub_zero]
-      linarith [m.cast_nonneg (α := ℝ)]
-    · simpa only [one_mul] using
-        tendsto_add_mul_div_add_mul_atTop_nhds a b 1 (d := (2 : ℂ)) two_ne_zero
-  refine tendsto_of_tendsto_two_mul_of_tendsto_two_mul_add_one
-    ((key a b).congr fun m => (kummerContFracSol_two_mul a b z m).symm)
-    ((key (a + 1) (b + 1)).congr fun m => ?_)
-  rw [kummerContFracSol_two_mul_add_one, add_right_comm a, add_right_comm b]
-
 /-- **The continued fraction of a ratio of Kummer functions** (DLMF 13.5.1, with the partial
 numerators 13.5.2): if `b` is not a nonpositive integer and `𝐌(a + 1, b + 1, z) ≠ 0`, the
 convergents of `1 + u₁ z / (1 + u₂ z / (1 + ⋯))` tend to
@@ -149,7 +127,8 @@ theorem tendsto_convs_regularizedHGFun_div {a b : ℂ} (hb : ∀ n : ℕ, b ≠ 
   have hF₁ : kummerContFracSol a b z 1 = b * Gamma b * regularizedHGFun {a + 1} {b + 1} z := by
     simp [kummerContFracSol, Gamma_add_one _ hb0]
   have hF₁0 : kummerContFracSol a b z 1 ≠ 0 := hF₁ ▸ mul_ne_zero (mul_ne_zero hb0 hG) hz
-  have hlim := tendsto_kummerContFracSol a b z
+  have hlim : Tendsto (kummerContFracSol a b z) atTop (𝓝 (exp (z / 2))) :=
+    tendsto_Gamma_mul_regularizedHGFun_singleton_exp_div_two a b z
   obtain ⟨hdens, hconvs⟩ := tendsto_convs_contFrac_of_backward_of_tendsto_div
     (a := fun n => kummerContFracPartNum a b z (n - 1)) (b := fun _ => 1)
     (g := fun n => kummerContFracSol a b z (n + 1))
