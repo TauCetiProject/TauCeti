@@ -112,6 +112,10 @@ theorem piProj_comp_piIncl (i : ι) : (piProj σ K i).comp (piIncl σ K i) = .id
   rw [piProj_def, piIncl_def, map_comp_map]
   simp
 
+@[simp]
+theorem piProj_piIncl (i : ι) (x : LGroup (σ i) K) : piProj σ K i (piIncl σ K i x) = x :=
+  DFunLike.congr_fun (piProj_comp_piIncl σ K i) x
+
 /-- The inclusion of the L-group of a factor followed by the projection to the L-group of another
 factor is the projection to `W`, followed by the inclusion of `W`. -/
 theorem piProj_comp_piIncl_of_ne {i j : ι} (h : j ≠ i) :
@@ -123,6 +127,10 @@ theorem piProj_comp_piIncl_of_ne {i j : ι} (h : j ≠ i) :
   rw [iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain, Pi.mulSingle_eq_of_ne h] at this
   simpa using this
 
+theorem piProj_piIncl_of_ne {i j : ι} (h : j ≠ i) (x : LGroup (σ i) K) :
+    piProj σ K j (piIncl σ K i x) = inr x.right :=
+  DFunLike.congr_fun (piProj_comp_piIncl_of_ne σ K h) x
+
 /-- The L-group of a product is the semidirect product of `W` with the product of the groups of
 points of the factors. This carries the results on `(∀ i, N i) ⋊ W` over to the L-group. -/
 private def piPointsEquiv : LGroup (piAction.{u, u} σ) K ≃*
@@ -130,7 +138,7 @@ private def piPointsEquiv : LGroup (piAction.{u, u} σ) K ≃*
   SemidirectProduct.congr (iteratedTensorProductPointsMulEquiv.{u, v, u} k (CommAlgCat.of k K) H)
     (.refl W) fun w ↦ MulEquiv.ext fun p ↦ funext fun i ↦ by
       rw [MulEquiv.trans_apply, MulEquiv.trans_apply, MonoidHom.piMulAut_apply_apply]
-      exact pointsAction_piAction.{u, v, u} σ w p i
+      exact iteratedTensorProductPointsMulEquiv_pointsAction_piAction.{u, v, u} σ w p i
 
 private theorem piPointsEquiv_right (x : LGroup (piAction.{u, u} σ) K) :
     (piPointsEquiv σ K x).right = x.right :=
@@ -197,8 +205,7 @@ private theorem piPointsEquiv_piLift (γ : Γ) :
 
 @[simp]
 theorem piProj_piLift (i : ι) (γ : Γ) : piProj σ K i (piLift p f hf γ) = f i γ := by
-  rw [← piProj_piPointsEquiv, piPointsEquiv_piLift]
-  exact DFunLike.congr_fun (piProj_comp_piLift p f hf i) γ
+  rw [← piProj_piPointsEquiv, piPointsEquiv_piLift, SemidirectProduct.piProj_piLift]
 
 @[simp]
 theorem piLift_right (γ : Γ) : (piLift p f hf γ).right = p γ := by

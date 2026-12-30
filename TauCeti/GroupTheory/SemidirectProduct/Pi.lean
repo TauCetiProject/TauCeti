@@ -5,23 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.End
 public import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
 # Semidirect products with a product of groups
 
 Let a group `G` act on each group `N i` of a family through `φ i : G →* MulAut (N i)`. Then it acts
-on the product `∀ i, N i`, coordinate by coordinate. The semidirect product `(∀ i, N i) ⋊ G` is the
-fibre product over `G` of the groups `N i ⋊ G`: an element is a family of elements `x i` of
-`N i ⋊ G` with the same image in `G`, together with this image. The image has to be recorded only if
-the family is empty.
+on the product `∀ i, N i`, coordinate by coordinate (`MonoidHom.piMulAut`). The semidirect product
+`(∀ i, N i) ⋊ G` is the fibre product over `G` of the groups `N i ⋊ G`: an element is a family of
+elements `x i` of `N i ⋊ G` with the same image in `G`, together with this image. The image has to
+be recorded only if the family is empty.
 
 The main example is the L-group of a product of reductive groups, which is the fibre product of the
 L-groups of the factors over the Galois group.
 
 ## Main definitions
 
-* `MonoidHom.piMulAut φ`: the action on the product.
 * `SemidirectProduct.piProj φ i`: the projection `(∀ i, N i) ⋊ G → N i ⋊ G`.
 * `SemidirectProduct.piFiberProduct φ`: the fibre product of the groups `N i ⋊ G` over `G`.
 * `SemidirectProduct.piEquiv φ`: the isomorphism from `(∀ i, N i) ⋊ G` to the fibre product.
@@ -31,23 +31,9 @@ L-groups of the factors over the Galois group.
 
 public section
 
-variable {ι G : Type*} {N : ι → Type*} [∀ i, Group (N i)]
-
-/-- **The coordinatewise action** of `G` on a product of groups, for an action of `G` on every
-factor. -/
-def MonoidHom.piMulAut [MulOneClass G] (φ : ∀ i, G →* MulAut (N i)) : G →* MulAut (∀ i, N i) where
-  toFun g := MulEquiv.piCongrRight fun i ↦ φ i g
-  map_one' := by ext; simp
-  map_mul' g h := by ext; simp
-
-@[simp]
-theorem MonoidHom.piMulAut_apply_apply [MulOneClass G] (φ : ∀ i, G →* MulAut (N i)) (g : G)
-    (n : ∀ i, N i) (i : ι) : MonoidHom.piMulAut φ g n i = φ i g (n i) :=
-  (rfl)
-
 namespace SemidirectProduct
 
-variable [Group G] (φ : ∀ i, G →* MulAut (N i))
+variable {ι G : Type*} {N : ι → Type*} [∀ i, Group (N i)] [Group G] (φ : ∀ i, G →* MulAut (N i))
 
 /-- The projection of `(∀ i, N i) ⋊ G` to `N i ⋊ G`. -/
 def piProj (i : ι) : (∀ i, N i) ⋊[MonoidHom.piMulAut φ] G →* N i ⋊[φ i] G :=
@@ -133,6 +119,10 @@ theorem piLift_apply_right (γ : Γ) : (piLift p f hf γ).right = p γ :=
 @[simp]
 theorem piProj_comp_piLift (i : ι) : (piProj φ i).comp (piLift p f hf) = f i :=
   MonoidHom.ext fun γ ↦ SemidirectProduct.ext (by simp) (by simp [← hf i])
+
+@[simp]
+theorem piProj_piLift (i : ι) (γ : Γ) : piProj φ i (piLift p f hf γ) = f i γ :=
+  DFunLike.congr_fun (piProj_comp_piLift p f hf i) γ
 
 @[simp]
 theorem rightHom_comp_piLift : rightHom.comp (piLift p f hf) = p :=

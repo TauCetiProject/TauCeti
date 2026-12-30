@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Factor
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Map
 public import Mathlib.Topology.Basic
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!
 # Actions on finite products of affine groups
@@ -28,7 +29,8 @@ points `W` acts on every coordinate through the given action.
   projections and the embeddings of the factors are equivariant.
 * `CommHopfAlgCat.ker_piAction`: an element acts trivially on the product exactly when it acts
   trivially on every factor.
-* `TauCeti.CommHopfAlgCat.pointsAction_piAction`: the action on points.
+* `TauCeti.CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_pointsAction_piAction`: the action on
+  points.
 -/
 
 public section
@@ -40,7 +42,7 @@ namespace CommHopfAlgCat
 universe u v w
 
 variable {R : Type u} [CommRing R] {ι : Type*} [Finite ι] {H : ι → CommHopfAlgCat.{max u w} R}
-  {W : Type*} [Group W]
+  {W : Type*} [Monoid W]
 
 /-- **The action on a finite product of affine groups**, on coordinate rings: `W` acts on the factor
 `i` through `σ i`. -/
@@ -76,16 +78,15 @@ theorem piAction_projectFactor (w : W) (i : ι) :
   rcases eq_or_ne j i with rfl | hj
   · rw [includeFactor_projectFactor_self, includeFactor_projectFactor_self_assoc, Category.comp_id]
   · rw [includeFactor_projectFactor_of_ne R H hj, includeFactor_projectFactor_of_ne_assoc R H hj]
-    ext x
-    -- The unit of a bialgebra is by definition its structure map, which algebra maps preserve.
-    exact congr(algebraMap R (H i) $(CoalgHomClass.counit_comp_apply (σ j w).asIso.hom.hom x)).trans
-      (AlgHomClass.commutes (σ i w).asIso.hom.hom (Coalgebra.counit x)).symm
+    refine hom_ext ?_
+    rw [hom_comp, hom_comp, hom_ofHom, BialgHom.unitBialgHom_comp_counitBialgHom_comp,
+      BialgHom.comp_unitBialgHom_comp_counitBialgHom]
 
 /-- A family of equivariant homomorphisms between the factors gives an equivariant homomorphism
 between the products. The equivariance is along a pair of elements `w` and `w'`, which may act
 through different groups. -/
 theorem piAction_iteratedTensorProductMap {H' : ι → CommHopfAlgCat.{max u w} R} {W' : Type*}
-    [Group W'] {σ' : ∀ i, W' →* Aut (H' i)} {φ : ∀ i, H' i ⟶ H i} {w : W} {w' : W'}
+    [Monoid W'] {σ' : ∀ i, W' →* Aut (H' i)} {φ : ∀ i, H' i ⟶ H i} {w : W} {w' : W'}
     (h : ∀ i, (σ' i w').asIso.hom ≫ φ i = φ i ≫ (σ i w).asIso.hom) :
     (piAction σ' w').asIso.hom ≫ iteratedTensorProductMap R φ =
       iteratedTensorProductMap R φ ≫ (piAction σ w).asIso.hom := by
@@ -99,14 +100,18 @@ theorem piAction_apply_eq_one_iff {w : W} : piAction σ w = 1 ↔ ∀ i, σ i w 
     simpa using congr($hi.symm ≫ projectFactor R H i)
   · simp [piAction_apply_hom, h]
 
+section Group
+
+variable {W : Type*} [Group W] (σ : ∀ i, W →* Aut (H i))
+
 /-- The kernel of the action on the product is the intersection of the kernels of the actions on the
 factors. -/
 theorem ker_piAction : (piAction σ).ker = ⨅ i, (σ i).ker := by
   ext w
   simp only [MonoidHom.mem_ker, piAction_apply_eq_one_iff, Subgroup.mem_iInf]
 
-/-- If an open subgroup of `W` acts trivially on every factor, then an open subgroup acts trivially
-on the product. -/
+/-- If the kernel of the action on every factor is open, then so is the kernel of the action on the
+product. -/
 theorem isOpen_ker_piAction [TopologicalSpace W] (hσ : ∀ i, IsOpen ((σ i).ker : Set W)) :
     IsOpen ((piAction σ).ker : Set W) := by
   rw [ker_piAction, Subgroup.coe_iInf]
@@ -119,6 +124,8 @@ instance finite_range_piAction [∀ i, Finite (σ i).range] : Finite (piAction �
     exact Subgroup.finiteIndex_iInf fun i ↦ inferInstance
   exact .of_equiv _ (QuotientGroup.quotientKerEquivRange (piAction σ)).toEquiv
 
+end Group
+
 end CommHopfAlgCat
 
 namespace TauCeti.CommHopfAlgCat
@@ -128,11 +135,11 @@ open _root_.CommHopfAlgCat
 universe u v w
 
 variable {R : Type u} [CommRing R] {ι : Type*} [Finite ι]
-  {H : ι → _root_.CommHopfAlgCat.{max u w} R} {W : Type*} [Group W] (σ : ∀ i, W →* Aut (H i))
+  {H : ι → _root_.CommHopfAlgCat.{max u w} R} {W : Type*} [Monoid W] (σ : ∀ i, W →* Aut (H i))
   {A : Type v} [CommRing A] [Algebra R A]
 
 /-- The projection to the factor `i` is equivariant on points. -/
-@[simp]
+@[simp↓]
 theorem mapDomain_includeFactor_pointsAction_piAction (w : W)
     (p : WithConv (iteratedTensorProduct R H →ₐ[R] A)) (i : ι) :
     BialgHom.mapDomain (includeFactor R H i).hom (pointsAction (piAction σ) A w p) =
@@ -141,7 +148,8 @@ theorem mapDomain_includeFactor_pointsAction_piAction (w : W)
 
 /-- **The action on the points of a product**: `W` acts on the coordinate `i` through `σ i`. -/
 @[simp↓]
-theorem pointsAction_piAction (w : W) (p : WithConv (iteratedTensorProduct R H →ₐ[R] A)) (i : ι) :
+theorem iteratedTensorProductPointsMulEquiv_pointsAction_piAction (w : W)
+    (p : WithConv (iteratedTensorProduct R H →ₐ[R] A)) (i : ι) :
     iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A) H
         (pointsAction (piAction σ) A w p) i =
       pointsAction (σ i) A w

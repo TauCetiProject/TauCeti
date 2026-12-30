@@ -105,10 +105,20 @@ noncomputable def piAut : (∀ k, (P k).Aut) →* (RootPairing.pi P).Aut :=
 theorem piAut_apply (f : ∀ k, (P k).Aut) : piAut P f = pi f :=
   (rfl)
 
+@[simp]
+theorem weightEquiv_piAut (f : ∀ k, (P k).Aut) :
+    (piAut P f).weightEquiv = LinearEquiv.piCongrRight fun k ↦ (f k).weightEquiv :=
+  weightEquiv_pi f
+
+@[simp]
+theorem coweightEquiv_piAut (f : ∀ k, (P k).Aut) :
+    (piAut P f).coweightEquiv = LinearEquiv.piCongrRight fun k ↦ (f k).coweightEquiv :=
+  coweightEquiv_pi f
+
 /-- An automorphism of the factors acts on the weights of the orthogonal sum factor by factor. -/
 @[simp]
 theorem piAut_smul (f : ∀ k, (P k).Aut) (x : ∀ k, M k) : piAut P f • x = fun k ↦ f k • x k := by
-  rw [← weightHom_apply_eq_smul, weightHom_apply, piAut_apply, weightEquiv_pi]
+  rw [← weightHom_apply_eq_smul, weightHom_apply, weightEquiv_piAut]
   ext k
   rw [LinearEquiv.piCongrRight_apply, ← weightHom_apply, weightHom_apply_eq_smul]
 
@@ -131,7 +141,7 @@ of `f k`. -/
 theorem autFlip_piAut_smul (f : ∀ k, (P k).Aut) (y : ∀ k, N k) :
     autFlip _ (piAut P f) • y = fun k ↦ autFlip (P k) (f k) • y k := by
   ext k
-  simp only [autFlip_smul_coweight, piAut_apply, coweightEquiv_pi, LinearEquiv.piCongrRight_symm,
+  simp only [autFlip_smul_coweight, coweightEquiv_piAut, LinearEquiv.piCongrRight_symm,
     LinearEquiv.piCongrRight_apply]
 
 end Equiv
@@ -143,13 +153,10 @@ theorem Base.piAut_mem_basedAut_iff {b : ∀ k, (P k).Base} {f : ∀ k, (P k).Au
   simp only [mem_basedAut_iff_forall_mem_support, mem_support_pi_iff, Equiv.indexEquiv_piAut]
   exact ⟨fun h k i hi ↦ h ⟨k, i⟩ hi, fun h i hi ↦ h _ _ hi⟩
 
-section Action
-
-variable {Γ : Type*} [Group Γ] (μ : ∀ k, Γ →* (P k).Aut)
-
 /-- **The dual of an action on an orthogonal sum**, on coweights: if `Γ` acts on the factors through
 `μ k`, then the dual action is the dual of `μ k` on the factor `k`. -/
-theorem dualGaloisAction_piAut_smul (γ : Γ) (y : ∀ k, N k) :
+theorem dualGaloisAction_piAut_smul {Γ : Type*} [Monoid Γ] (μ : ∀ k, Γ →* (P k).Aut)
+    (γ : Γ) (y : ∀ k, N k) :
     dualGaloisAction ((Equiv.piAut P).comp (MonoidHom.pi μ)) γ • y =
       fun k ↦ dualGaloisAction (μ k) γ • y k := by
   simp only [dualGaloisAction_apply]
@@ -157,9 +164,8 @@ theorem dualGaloisAction_piAut_smul (γ : Γ) (y : ∀ k, N k) :
 
 /-- An element acts trivially on the orthogonal sum exactly when it acts trivially on every
 factor. -/
-theorem ker_piAut_comp_pi : ((Equiv.piAut P).comp (MonoidHom.pi μ)).ker = ⨅ k, (μ k).ker := by
+theorem ker_piAut_comp_pi {Γ : Type*} [Group Γ] (μ : ∀ k, Γ →* (P k).Aut) :
+    ((Equiv.piAut P).comp (MonoidHom.pi μ)).ker = ⨅ k, (μ k).ker := by
   rw [MonoidHom.ker_comp_of_injective _ _ (Equiv.piAut_injective P), MonoidHom.ker_pi]
-
-end Action
 
 end RootPairing
