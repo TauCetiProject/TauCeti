@@ -64,9 +64,9 @@ So a top form `φ` is `d_t`-exact exactly when `I_t φ` is a Morse coboundary
 and every Morse cochain of top degree is `I_t φ` up to a coboundary
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_sub_wittenIntegralTop_mem_range_signedMorseCochainComplex_d`).
 Hence `I_t` induces an isomorphism from the top cohomology of `d_t` onto the Morse cohomology of top
-degree, for every `t`, and not only for large `t`. This compares the two cohomology groups without
-the cochain identity of `I_t` with the Morse coboundary into the top degree, which needs Stokes'
-theorem on the compactified unstable manifolds of index `n` and is not proved here.
+degree, for every `t`, and not only for large `t`. This comparison does not use the cochain identity
+of `I_t` with the Morse coboundary into the top degree, which is
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegral_wittenExtDerivₗ`.
 
 ## Main definitions
 
