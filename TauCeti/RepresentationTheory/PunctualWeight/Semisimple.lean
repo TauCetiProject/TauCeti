@@ -41,8 +41,8 @@ the filtration is not claimed.
 
 * `Representation.IsWeightFiltration.exists_forall_isPure`: an irreducible representation with a
   weight filtration is punctually pure.
-* `Representation.isWeightFiltration_weightFiltration_iff_of_isSemisimple`: the criterion for
-  semisimple representations.
+* `Representation.isWeightFiltration_weightFiltration_iff_of_isSemisimpleRepresentation`: the
+  criterion for semisimple representations.
 * `Representation.exists_forall_isPure_of_isMixed_apply`: a twist by a constant character of a
   representation punctually pure of weight `0` is punctually pure if it is mixed at one place.
 * `Representation.isWeightFiltration_weightFiltration_of_isMixed_apply`,
@@ -89,7 +89,7 @@ theorem IsWeightFiltration.exists_forall_isPure [ρ.IsIrreducible] {Fil : ℤ �
 /-- **The weight filtration of a semisimple representation.** For a nonempty family `Φ`, a
 semisimple representation has a weight filtration, namely `Representation.weightFiltration`, exactly
 when each of its irreducible subrepresentations is punctually pure of some weight. -/
-theorem isWeightFiltration_weightFiltration_iff_of_isSemisimple [Nonempty X]
+theorem isWeightFiltration_weightFiltration_iff_of_isSemisimpleRepresentation [Nonempty X]
     [ρ.IsSemisimpleRepresentation] :
     IsWeightFiltration q Φ d (ρ.weightFiltration q Φ d) ↔
       ∀ τ : Subrepresentation ρ, τ.toRepresentation.IsIrreducible →
@@ -99,7 +99,8 @@ theorem isWeightFiltration_weightFiltration_iff_of_isSemisimple [Nonempty X]
   let P (n : ℤ) : Submodule K V := ⨆ (τ : Subrepresentation ρ)
     (_ : ∀ x, IsPure (q ^ (d x : ℕ)) n (τ.toRepresentation (Φ x))), τ.toSubmodule
   have hPle (x : X) (n : ℤ) : P n ≤ weightPart (q ^ (d x : ℕ)) n (ρ (Φ x)) :=
-    iSup₂_le fun τ hτ ↦ le_weightPart_of_isPure (fun _ hv ↦ τ.apply_mem_toSubmodule _ hv) (hτ x)
+    iSup₂_le fun τ hτ ↦ le_weightPart_of_isPure (τ.apply_mem_toSubmodule (Φ x)) <| by
+      simpa only [Subrepresentation.toRepresentation_apply] using hτ x
   have hPtop : ⨆ n, P n = ⊤ := by
     rw [eq_top_iff, ← (isSemisimpleRepresentation_iff_iSup_atoms_eq_top (ρ := ρ)).1 ‹_›]
     refine iSup_le fun ⟨τ, hτ⟩ ↦ ?_
@@ -119,7 +120,7 @@ theorem isWeightFiltration_weightFiltration_iff_of_isSemisimple [Nonempty X]
 /-- **A constant twist that is mixed at one place is punctually pure.** Let `χ` be a character with
 `χ (Φ x) = b ^ d x` for all `x` and `χ φ = b ^ e`, and suppose that `ρ` is the twist by `χ` of a
 representation that is pure of weight `0` at every `Φ x` and mixed at `φ`. If `ρ φ` is mixed, then
-`b` is a Weil number and `ρ` is punctually pure of its weight. -/
+`ρ` is punctually pure of some weight `n`. -/
 theorem exists_forall_isPure_of_isMixed_apply {χ : G →* Kˣ} {b : Kˣ} {φ : G} {e : ℕ+}
     (hχ : ∀ x, χ (Φ x) = b ^ (d x : ℕ)) (hχφ : χ φ = b ^ (e : ℕ))
     (hpure : ∀ x, IsPure (q ^ (d x : ℕ)) 0 (charTwist χ⁻¹ ρ (Φ x)))
@@ -155,10 +156,11 @@ theorem isWeightFiltration_weightFiltration_of_isMixed_apply [Nonempty X]
       IsMixed (q ^ (e : ℕ)) (charTwist χ⁻¹ τ.toRepresentation φ))
     (hφ : IsMixed (q ^ (e : ℕ)) (ρ φ)) :
     IsWeightFiltration q Φ d (ρ.weightFiltration q Φ d) := by
-  refine isWeightFiltration_weightFiltration_iff_of_isSemisimple.2 fun τ hτ ↦ ?_
+  refine isWeightFiltration_weightFiltration_iff_of_isSemisimpleRepresentation.2 fun τ hτ ↦ ?_
   obtain ⟨χ, b, hχ, hχφ, hpure, hmix⟩ := h τ hτ
   exact exists_forall_isPure_of_isMixed_apply hχ hχφ hpure hmix <|
-    hφ.of_injective τ.toSubmodule.injective_subtype (LinearMap.ext fun _ ↦ rfl)
+    hφ.of_injective τ.toSubmodule.injective_subtype <| by
+      simpa only [Subrepresentation.toLinearMap_subtype] using (τ.subtype.isIntertwining' φ).symm
 
 /-- **One mixed place makes every place mixed, with the same weights.** Let `φ ∈ G`, and let `e ≥ 1`
 be its degree. Suppose that each irreducible constituent of `ρ`, that is, each irreducible

@@ -502,7 +502,7 @@ theorem le_weightPart_of_isPure {U : Submodule K V} (hU : U ≤ U.comap F)
 theorem weightPart_restrict {U : Submodule K V} (hU : U ≤ U.comap F) :
     weightPart q n (F.restrict hU) = (weightPart q n F).comap U.subtype := by
   have hle := U.subtype.map_weightPart_le (q := q) (n := n) (F := F.restrict hU) (G := F)
-    (LinearMap.ext fun _ ↦ rfl)
+    (by ext; simp)
   -- `F` preserves the intersection, which embeds into the weight-`n` part of `F`.
   have hstab : (weightPart q n F).comap U.subtype ≤
       ((weightPart q n F).comap U.subtype).comap (F.restrict hU) := by
@@ -516,7 +516,7 @@ theorem weightPart_restrict {U : Submodule K V} (hU : U ≤ U.comap F) :
     simpa only [i, LinearMap.coe_restrict_apply, Submodule.subtype_apply] using
       congrArg Subtype.val h
   exact le_antisymm (Submodule.map_le_iff_le_comap.1 hle) <| le_weightPart_of_isPure hstab <|
-    isPure_restrict_weightPart.of_injective hi (LinearMap.ext fun _ ↦ rfl)
+    isPure_restrict_weightPart.of_injective hi (by ext; simp [i])
 
 /-- **Strictness of the weight decomposition.** The image of the weight-`n` part of `F` under a
 linear map `u` intertwining `F` and `G` is the intersection of the range of `u` with the weight-`n`
@@ -527,7 +527,7 @@ theorem _root_.LinearMap.map_weightPart {W : Type*} [AddCommGroup W] [Module K W
   rw [← Submodule.map_comap_subtype,
     ← weightPart_restrict (LinearMap.range_le_comap_range_of_comp_eq hu),
     ← u.rangeRestrict.map_weightPart_of_surjective (F := F)
-      (LinearMap.ext fun x ↦ Subtype.ext (LinearMap.congr_fun hu x)) u.surjective_rangeRestrict,
+      (by ext x; simpa using LinearMap.congr_fun hu x) u.surjective_rangeRestrict,
     ← Submodule.map_comp, LinearMap.subtype_comp_codRestrict]
 
 /-- The intersection of an `F`-stable subspace `U` with the sum of the parts of `F` of weights in a
@@ -537,7 +537,7 @@ theorem inf_biSup_weightPart {U : Submodule K V} (hU : U ≤ U.comap F) (s : Set
   -- `U` is the kernel of the quotient map, which preserves weight parts.
   have h := U.mkQ.ker_inf_iSup_eq_iSup_inf_of_map_le (A := fun n : s ↦ weightPart q n F)
     ((iSupIndep_weightPart (q := q) (F := U.mapQ U F hU)).comp Subtype.val_injective)
-    fun n ↦ U.mkQ.map_weightPart_le (LinearMap.ext fun _ ↦ rfl)
+    fun n ↦ U.mkQ.map_weightPart_le (U.mapQ_mkQ U F)
   simpa only [Submodule.ker_mkQ, iSup_subtype] using h
 
 /-- An eigenvector of `F` whose eigenvalue is a Weil `q`-number of weight `n` lies in the weight-`n`

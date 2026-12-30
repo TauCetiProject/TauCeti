@@ -186,8 +186,8 @@ space. -/
 private theorem toSubmodule_filtration (h : IsWeightFiltration q Φ d Fil) :
     Monotone (fun a ↦ (Fil a).toSubmodule) ∧ (∃ a, (Fil a).toSubmodule = ⊥) ∧
       ∃ b, (Fil b).toSubmodule = ⊤ :=
-  ⟨fun _ _ hab ↦ h.monotone hab, h.exists_eq_bot.imp fun _ ha ↦ by simp [ha],
-    h.exists_eq_top.imp fun _ hb ↦ by simp [hb]⟩
+  ⟨fun _ _ hab ↦ Subrepresentation.toSubmodule_le_toSubmodule.2 (h.monotone hab),
+    h.exists_eq_bot.imp fun _ ha ↦ by simp [ha], h.exists_eq_top.imp fun _ hb ↦ by simp [hb]⟩
 
 /-- If `ρ` has a weight filtration, every `ρ (Φ x)` is mixed. -/
 theorem isMixed (h : IsWeightFiltration q Φ d Fil) (x : X) :
@@ -265,7 +265,7 @@ theorem of_surjective {FilW : ℤ → Subrepresentation σ} (h : IsWeightFiltrat
     IsWeightFiltration q Φ d FilW where
   monotone a b hab := by
     rw [← Subrepresentation.toSubmodule_le_toSubmodule, hFil, hFil]
-    exact Submodule.map_mono (h.monotone hab)
+    exact Submodule.map_mono (Subrepresentation.toSubmodule_le_toSubmodule.2 (h.monotone hab))
   exists_eq_bot := h.exists_eq_bot.imp fun a ha ↦ Subrepresentation.toSubmodule_injective <| by
     rw [hFil, ha, Subrepresentation.toSubmodule_bot, Submodule.map_bot,
       Subrepresentation.toSubmodule_bot]

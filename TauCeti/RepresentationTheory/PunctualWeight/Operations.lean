@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.PunctualWeight.Basic
+public import TauCeti.RepresentationTheory.Subrepresentation.TensorProduct
 
 /-!
 # Weight filtrations of tensor products and duals
@@ -14,15 +15,12 @@ Let `ρ` and `σ` be finite-dimensional representations over a field of characte
 weight filtrations `Fil` and `Fil'` with respect to a family of elements `Φ x` of degrees `d x`
 (`Representation.IsWeightFiltration`). We show that
 
-* `n ↦ ∑ₐ Fil a ⊗ Fil' (n - a)` is a weight filtration of `ρ ⊗ σ`;
+* `n ↦ ∑ₐ Fil a ⊗ Fil' (n - a)` (`Subrepresentation.tprodFiltration`) is a weight filtration of
+  `ρ ⊗ σ`;
 * `a ↦ (Fil (-a - 1))^⊥` is a weight filtration of the dual of `ρ`.
 
 For a nonempty family these are the only weight filtrations, so they compute
 `Representation.weightFiltration` of these representations.
-
-## Main definitions
-
-* `Subrepresentation.tprodFiltration`: the tensor product of two filtrations by subrepresentations.
 
 ## Main results
 
@@ -37,47 +35,6 @@ For a nonempty family these are the only weight filtrations, so they compute
 public section
 
 open Module TauCeti
-
-open scoped TensorProduct
-
-namespace Subrepresentation
-
-section TensorProduct
-
-variable {K G V W : Type*} [CommSemiring K] [Monoid G] [AddCommMonoid V] [Module K V]
-  [AddCommMonoid W] [Module K W] {ρ : Representation K G V} {σ : Representation K G W}
-
-/-- The tensor product of two `ℤ`-indexed filtrations by subrepresentations: its step of degree `n`
-is the sum over `a` of the images of `Fil a ⊗ Fil' (n - a)`. -/
-def tprodFiltration (Fil : ℤ → Subrepresentation ρ) (Fil' : ℤ → Subrepresentation σ) (n : ℤ) :
-    Subrepresentation (ρ.tprod σ) where
-  toSubmodule := ⨆ a, Submodule.map₂ (TensorProduct.mk K V W) (Fil a).toSubmodule
-    (Fil' (n - a)).toSubmodule
-  apply_mem_toSubmodule g x hx := by
-    rw [← Submodule.mem_comap]
-    refine iSup_le (fun a ↦ Submodule.map₂_le.2 fun v hv w hw ↦ ?_) hx
-    exact Submodule.mem_iSup_of_mem a <| Submodule.apply_mem_map₂ _
-      ((Fil a).apply_mem_toSubmodule g hv) ((Fil' (n - a)).apply_mem_toSubmodule g hw)
-
-variable {Fil : ℤ → Subrepresentation ρ} {Fil' : ℤ → Subrepresentation σ}
-
-@[simp]
-theorem toSubmodule_tprodFiltration (n : ℤ) :
-    (tprodFiltration Fil Fil' n).toSubmodule =
-      ⨆ a, Submodule.map₂ (TensorProduct.mk K V W) (Fil a).toSubmodule
-        (Fil' (n - a)).toSubmodule :=
-  (rfl)
-
-/-- The pure tensors `v ⊗ w` with `v` in degree `a` and `w` in degree `b` have degree `a + b`. -/
-theorem tmul_mem_tprodFiltration {a b : ℤ} {v : V} {w : W} (hv : v ∈ Fil a) (hw : w ∈ Fil' b) :
-    v ⊗ₜ[K] w ∈ tprodFiltration Fil Fil' (a + b) := by
-  rw [← mem_toSubmodule, toSubmodule_tprodFiltration]
-  refine Submodule.mem_iSup_of_mem a (Submodule.apply_mem_map₂ _ hv ?_)
-  rwa [add_sub_cancel_left]
-
-end TensorProduct
-
-end Subrepresentation
 
 namespace Representation.IsWeightFiltration
 
@@ -97,7 +54,8 @@ theorem tprod (h : IsWeightFiltration q Φ d Fil) (h' : IsWeightFiltration q Φ 
   monotone m n hmn := by
     simp only [← Subrepresentation.toSubmodule_le_toSubmodule,
       Subrepresentation.toSubmodule_tprodFiltration]
-    exact iSup_mono fun a ↦ Submodule.map₂_le_map₂_right (h'.monotone (by omega))
+    exact iSup_mono fun a ↦ Submodule.map₂_le_map₂_right <|
+      Subrepresentation.toSubmodule_le_toSubmodule.2 (h'.monotone (by omega))
   exists_eq_bot := by
     obtain ⟨a, ha⟩ := h.exists_eq_bot
     obtain ⟨b, hb⟩ := h'.exists_eq_bot
@@ -136,7 +94,8 @@ theorem dual (h : IsWeightFiltration q Φ d Fil) :
   monotone a b hab := by
     simp only [← Subrepresentation.toSubmodule_le_toSubmodule,
       Subrepresentation.toSubmodule_dualAnnihilator]
-    exact Submodule.dualAnnihilator_anti (h.monotone (by omega))
+    exact Submodule.dualAnnihilator_anti <|
+      Subrepresentation.toSubmodule_le_toSubmodule.2 (h.monotone (by omega))
   exists_eq_bot := by
     obtain ⟨b, hb⟩ := h.exists_eq_top
     refine ⟨-b - 1, Subrepresentation.toSubmodule_injective ?_⟩

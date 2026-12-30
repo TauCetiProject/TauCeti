@@ -176,8 +176,8 @@ theorem IsMixed.isMixed_smul_iff_exists_isWeilNumber [Nontrivial V] (hF : IsMixe
     rw [LinearMap.aroots_charpoly_smul F hb']
     exact Multiset.mem_map_of_mem _ hα
   obtain ⟨n, hn⟩ := hF.exists_isWeilNumber_of_mem_aroots hα
-  refine ⟨-n + m, (isWeilNumber_map_iff (algebraMap K (AlgebraicClosure K))).1 ?_⟩
-  simpa [hn.ne_zero, mul_comm] using hn.inv.mul hm
+  refine ⟨m + -n, (isWeilNumber_map_iff (algebraMap K (AlgebraicClosure K))).1 ?_⟩
+  simpa only [mul_inv_cancel_right₀ hn.ne_zero] using hm.mul hn.inv
 
 /-- If `F` is mixed and `b` is a Weil `q`-number of weight `m`, then the weight multiset of the
 twist `b • F` is that of `F` translated by `m`. Mixedness is needed: a characteristic root that is
