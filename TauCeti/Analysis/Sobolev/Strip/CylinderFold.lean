@@ -369,6 +369,7 @@ theorem coe_cylinderFoldW1p (hΘ₀ : ContDiff ℝ 2 Θ₀) (hΘ₁ : ContDiff �
   (rfl)
 
 /-- The fold of the jet of a test section is the jet of its fold. -/
+@[simp]
 theorem cylinderFoldW1p_toW1p (hΘ₀ : ContDiff ℝ 2 Θ₀) (hΘ₁ : ContDiff ℝ 2 Θ₁)
     (h₀ : ∀ v, Θ₀ 0 v + Θ₁ 0 v ∈ F₀) (h₁ : ∀ v, Θ₀ 1 v + Θ₁ 1 v ∈ F₁)
     (η : CylinderSobolev.testSection F) :
