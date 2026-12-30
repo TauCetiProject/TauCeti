@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange.Topology
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Cocycles.BaseChange
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.BaseChange
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.ParameterScheme.Basic

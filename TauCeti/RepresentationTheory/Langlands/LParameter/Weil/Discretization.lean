@@ -47,10 +47,6 @@ homomorphism extends to `N`.
 * `TauCeti.LParameter.isLocallyConstant_weilDiscretization`: L-parameters of `W_K⁰` are locally
   constant. By `TauCeti.ClassFieldTheory.WeilDiscretization.isLocallyConstant_iff_eventually_ofWild`
   this means that they are trivial near `1` on wild inertia.
-* `TauCeti.LParameter.isOpen_ker_of_eq_comp_continuousToWeil`: the restriction to `W_K⁰` of an
-  action of `W_K` with open kernel has open kernel.
-* `TauCeti.LParameter.isOfFinOrder_of_isArithFrobeniusLift`: if one Frobenius lift acts by an
-  automorphism of finite order, then all elements of `W_K` do.
 * `TauCeti.LParameter.exists_forall_apply_toWeil_eq`: the extension of a cocycle from `W_K⁰`.
 * `TauCeti.LParameter.comap_continuousToWeil_bijective`: restriction is bijective.
 * `TauCeti.LParameter.weilDiscretizationEquiv_symm_map` and
@@ -99,31 +95,6 @@ theorem isLocallyConstant_weilDiscretization [Algebra.FiniteType R H] {I : Ideal
     (by rwa [MonoidHom.coe_range]) hc ((isProP_range_ofWild Δ (ringChar 𝓀[K])).hasUnitProOrder hp)
 
 variable {η : WeilGroup K →ₜ* Q}
-
-omit [TopologicalSpace R] [IsNoetherianRing R] in
-/-- The action of `W_K⁰` through `W_K` has open kernel if the action of `W_K` has open kernel. -/
-theorem isOpen_ker_of_eq_comp_continuousToWeil {ρ' : WeilDiscretization Δ →* Aut H}
-    (hρ : ∀ x, ρ' x = ρ (η.comp (continuousToWeil Δ) x))
-    (hη : IsOpen ((ρ.comp (η : WeilGroup K →* Q)).ker : Set (WeilGroup K))) :
-    IsOpen (ρ'.ker : Set (WeilDiscretization Δ)) := by
-  have h : (ρ'.ker : Set (WeilDiscretization Δ)) =
-      continuousToWeil Δ ⁻¹' ((ρ.comp (η : WeilGroup K →* Q)).ker : Set (WeilGroup K)) := by
-    ext x
-    simp [hρ]
-  exact h ▸ hη.preimage (continuousToWeil Δ).continuous
-
-omit [TopologicalSpace R] [IsNoetherianRing R] in
-/-- If the action of `W_K` has open kernel and one arithmetic Frobenius lift acts by an automorphism
-of finite order, then all elements of `W_K` do. -/
-theorem isOfFinOrder_of_isArithFrobeniusLift
-    (hη : IsOpen ((ρ.comp (η : WeilGroup K →* Q)).ker : Set (WeilGroup K))) {φ : WeilGroup K}
-    (hφ : IsArithFrobeniusLift K (weilToAbsolute K φ)) (hηφ : IsOfFinOrder (ρ (η φ)))
-    (w : WeilGroup K) : IsOfFinOrder (ρ (η w)) := by
-  -- The power of `φ` with exponent the degree of `w` has the same degree as `w`.
-  have h : weilDegree K w = weilDegree K (φ ^ (weilDegree K w).toAdd) := by
-    rw [map_zpow, weilDegree_eq_ofAdd_one_iff.2 hφ, ← ofAdd_zsmul, smul_eq_mul, mul_one,
-      ofAdd_toAdd]
-  simpa using (isOfFinOrder_apply_iff_of_weilDegree_eq hη h).2 (by simpa using hηφ.zpow)
 
 variable [IsTopologicalRing R] [CompactSpace R] [T2Space R]
 

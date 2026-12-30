@@ -68,7 +68,9 @@ topologies; the description used here needs no choice.
 * `TauCeti.ClassFieldTheory.isOfFinOrder_apply_iff_of_weilDegree_eq`: for such a homomorphism,
   whether the image of an element has finite order depends only on the degree. In particular, every
   element of the inertia group is sent to an element of finite order
-  (`TauCeti.ClassFieldTheory.isOfFinOrder_apply_of_weilDegree_eq_one`).
+  (`TauCeti.ClassFieldTheory.isOfFinOrder_apply_of_weilDegree_eq_one`), and if one arithmetic
+  Frobenius lift is sent to an element of finite order, then so is every element
+  (`TauCeti.ClassFieldTheory.isOfFinOrder_apply_of_isArithFrobeniusLift`).
 * `TauCeti.ClassFieldTheory.exists_pow_mem_of_weilDegree_eq_one`: an open subgroup of `W_K`
   contains a nontrivial power of each element of the inertia group.
 * `W_K` is a locally compact, totally disconnected Hausdorff group
@@ -277,6 +279,22 @@ theorem isOfFinOrder_apply_of_weilDegree_eq_one {M : Type*} [Monoid M] {φ : Wei
     IsOfFinOrder (φ w) :=
   (isOfFinOrder_apply_iff_of_weilDegree_eq hφ (hw.trans (map_one _).symm)).2 <|
     map_one φ ▸ .one
+
+variable {K} in
+/-- If a homomorphism with open kernel from the Weil group sends one arithmetic Frobenius lift to an
+element of finite order, then it sends every element to an element of finite order. -/
+theorem isOfFinOrder_apply_of_isArithFrobeniusLift {M : Type*} [Monoid M] {φ : WeilGroup K →* M}
+    (hφ : IsOpen (φ.ker : Set (WeilGroup K))) {v : WeilGroup K}
+    (hv : IsArithFrobeniusLift K (weilToAbsolute K v)) (hφv : IsOfFinOrder (φ v))
+    (w : WeilGroup K) : IsOfFinOrder (φ w) := by
+  -- The power of `v` with exponent the degree of `w` has the same degree as `w`.
+  have h : weilDegree K w = weilDegree K (v ^ (weilDegree K w).toAdd) := by
+    rw [map_zpow, weilDegree_eq_ofAdd_one_iff.2 hv, ← ofAdd_zsmul, smul_eq_mul, mul_one,
+      ofAdd_toAdd]
+  rw [isOfFinOrder_apply_iff_of_weilDegree_eq hφ h]
+  -- The values of `φ` are units of `M`, so the integer powers of `φ v` are defined.
+  rw [← φ.coe_toHomUnits, Units.isOfFinOrder_val] at hφv ⊢
+  exact map_zpow φ.toHomUnits v _ ▸ hφv.zpow
 
 variable {K} in
 /-- An open subgroup of the Weil group contains a nontrivial power of each element of degree `0`,

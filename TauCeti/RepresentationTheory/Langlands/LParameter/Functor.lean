@@ -13,8 +13,9 @@ public import TauCeti.RepresentationTheory.Langlands.LParameter.Basic
 
 Let `Γ` be a topological group with a continuous homomorphism `η` to a topological group `Q` that
 acts on an affine group `G` over a topological ring `R`. The L-parameters of `Γ` with values in
-`G(A)` form a functor of the commutative `R`-algebra `A`, by change of coefficients. This is the
-functor that the moduli space of L-parameters represents.
+`G(A)` form a functor of the commutative `R`-algebra `A`, by change of coefficients. For general `Γ`
+this functor need not be representable. If `Γ` is the Weil group of a nonarchimedean local field, a
+scheme represents it under the hypotheses of `TauCeti.LParameter.weilParameterSchemePointsIso`.
 
 A crossed cocycle that is locally constant is an L-parameter. If all L-parameters are locally
 constant, then the functor of L-parameters is the functor of locally constant crossed cocycles.

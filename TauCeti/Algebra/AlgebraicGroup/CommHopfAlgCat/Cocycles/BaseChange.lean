@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.LocallyConstantCocycles
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.BaseChange
-import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Base change of the functor of crossed cocycles
@@ -26,11 +25,6 @@ represents, after base change to `K`, those with values in the base change of `S
 * `TauCeti.CommHopfAlgCat.cocycleFunctorBaseChangeIso`: the comparison for all crossed cocycles.
 * `TauCeti.CommHopfAlgCat.locallyConstantCocyclesBaseChangeIso`: the comparison for the locally
   constant crossed cocycles.
-
-## Main results
-
-* `TauCeti.CommHopfAlgCat.isOpen_ker_baseChangeAction`: the base change of an action with open
-  kernel has open kernel.
 -/
 
 public section
@@ -89,14 +83,6 @@ theorem cocycleFunctorBaseChangeIso_hom_app_apply {A : CommAlgCat.{w'} K}
         (pointsAction ρ (_root_.CommAlgCat.restrictScalarsObj (algebraMap k K) A)))
       ((cocycleFunctorBaseChangeIso K ρ).hom.app A c) γ = baseChangePointsMulEquiv A H (c γ) :=
   baseChangeCocycleEquiv_symm_apply_eq K ρ c γ
-
-/-- The base change of an action with open kernel has open kernel. For an action through a
-homomorphism `η`, use it for `ρ.comp η`, with `TauCeti.CommHopfAlgCat.baseChangeAction_comp`. -/
-theorem isOpen_ker_baseChangeAction {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
-    [SeparatelyContinuousMul Γ] {ρ : Γ →* Aut H} (hρ : IsOpen (ρ.ker : Set Γ)) :
-    IsOpen ((baseChangeAction K ρ).ker : Set Γ) := by
-  rw [← MonoidHom.id_comp ρ, baseChangeAction_comp]
-  exact MonoidHom.isOpen_ker_comp_left hρ _
 
 variable [TopologicalSpace Γ]
 
