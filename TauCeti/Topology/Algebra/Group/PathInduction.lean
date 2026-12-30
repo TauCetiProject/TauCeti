@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Algebra.Group.Defs
 public import Mathlib.Topology.Homotopy.Path
 public import Mathlib.Topology.Subpath
-import Mathlib.AlgebraicTopology.FundamentalGroupoid.InducedMaps
 import Mathlib.Topology.Algebra.Group.Neighborhood
 import Mathlib.Topology.Order.Basic
 import Mathlib.Topology.UnitInterval
@@ -34,46 +33,11 @@ property.
 
 This is the local-to-global step used to replace continuous paths in a group of diffeomorphisms
 by smooth ones: it suffices to replace paths that stay near one point.
-
-`Path.exists_homotopic_interpolation` provides one way to replace such a path. If a set admits a
-continuous family of paths from a basepoint to its points, constant at the basepoint, then a path
-from the basepoint in the set is homotopic to the family path for its endpoint. This step applies
-in any topological space.
 -/
 
 public section
 
 open Set Filter Topology unitInterval
-
-namespace Path
-
-/-- A path `q` from `x` in a set `W` is homotopic with fixed endpoints to the interpolation of its
-endpoint, provided `F` continuously interpolates from `x` to each point of `W` and is constant on
-`x`. The interpolating paths take values in the ambient space. -/
-theorem exists_homotopic_interpolation {X : Type*} [TopologicalSpace X] {x y : X}
-    {W : Set X} {F : I × W → X} (q : Path x y) (hq : ∀ t, q t ∈ W) (hF : Continuous F)
-    (h₀ : ∀ w, F (0, w) = x) (h₁ : ∀ w, F (1, w) = w.val)
-    (hx : ∀ t w, w.val = x → F (t, w) = x) :
-    ∃ p : Path x y, (∀ t, p t = F (t, ⟨q 1, hq 1⟩)) ∧ q.Homotopic p := by
-  let lift (t : I) : W := ⟨q t, hq t⟩
-  let H : (ContinuousMap.const I x).Homotopy q.toContinuousMap :=
-    { toFun := fun z ↦ F (z.1, lift z.2)
-      continuous_toFun := hF.comp (continuous_fst.prodMk
-        ((q.continuous.subtype_mk hq).comp continuous_snd))
-      map_zero_left := fun t ↦ h₀ (lift t)
-      map_one_left := fun t ↦ h₁ (lift t) }
-  let p : Path x y := (H.evalAt 1).cast rfl q.target.symm
-  refine ⟨p, fun _ ↦ rfl, (Homotopic.trans_left_cancel (e := Path.refl x) ?_).symm⟩
-  -- The two initial edges of the homotopy square are constant at `x`.
-  refine Homotopic.of_coe_eq ?_ ?_ (Homotopic.map_trans_evalAt H Path.id)
-  · exact Path.coe_trans_congr (funext fun _ ↦ rfl) rfl
-  · refine Path.coe_trans_congr ?_ ?_
-    · funext t
-      exact (hx t (lift 0) q.source).symm
-    · funext t
-      simp
-
-end Path
 
 namespace TauCeti
 
