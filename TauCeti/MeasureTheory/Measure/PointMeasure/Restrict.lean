@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.PointMeasure.Basic
+import TauCeti.MeasureTheory.Measure.Measurability
 
 /-!
 # Restriction of point measures
@@ -29,6 +30,9 @@ measurable set `B` its count is the count of `ξ` on `B ∩ A`.
   `δ_x` if `x ∈ A` and `0` otherwise.
 * `TauCeti.PointMeasure.IsSimple.restrict`: the restriction of a simple point measure is simple.
 * `TauCeti.PointMeasure.measurable_restrict`: restriction to a measurable set is measurable.
+* `TauCeti.PointMeasure.measurable_restrict_compl_of_monotone`: the restriction of a random point
+  measure to the complement of a member of a measurable exhaustion is measurable for any σ-algebra
+  that makes its restrictions to the later shells measurable.
 -/
 
 public section
@@ -149,5 +153,24 @@ theorem measurable_restrict {A : Set S} (hA : MeasurableSet A) :
     Measurable fun ξ : PointMeasure S ↦ ξ.restrict A :=
   measurable_iff_count.2 fun B hB ↦ by
     simpa only [count_restrict _ _ hB] using measurable_count (hB.inter hA)
+
+/-- The part of a random point measure outside the `n`-th set of an increasing sequence `K` of
+measurable sets that cover the space is measurable for any σ-algebra that makes its restrictions
+to the shells `disjointed K i`, `n < i`, measurable. The random point measure itself need not be
+measurable. -/
+theorem measurable_restrict_compl_of_monotone {Ω : Type*} {_ : MeasurableSpace Ω}
+    {N : Ω → PointMeasure S} {K : ℕ → Set S} (hmono : Monotone K) (hK : ∀ i, MeasurableSet (K i))
+    (hcover : ⋃ i, K i = univ) (n : ℕ)
+    (hN : ∀ i, n < i → Measurable fun ω ↦ (N ω : Measure S).restrict (disjointed K i)) :
+    Measurable fun ω ↦ (N ω).restrict (K n)ᶜ := by
+  refine measurable_iff.2 ?_
+  simp only [toMeasure_restrict]
+  refine TauCeti.MeasureTheory.measurable_restrict_of_subset_iUnion (ι := {i // n < i})
+    (fun i ↦ .disjointed hK i) (hK n).compl (fun x hx ↦ ?_) fun i ↦ hN i i.property
+  obtain ⟨i, hi⟩ : ∃ i, x ∈ disjointed K i := by
+    rw [← mem_iUnion, iUnion_disjointed, hcover]
+    exact mem_univ x
+  -- The shells up to the `n`-th lie in the `n`-th set.
+  exact mem_iUnion.2 ⟨⟨i, not_le.1 fun hin ↦ hx (hmono hin (disjointed_subset _ i hi))⟩, hi⟩
 
 end TauCeti.PointMeasure

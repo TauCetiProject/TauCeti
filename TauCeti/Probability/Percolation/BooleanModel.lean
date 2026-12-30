@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
+public import TauCeti.MeasureTheory.Measure.PointMeasure.Restrict
 public import TauCeti.Probability.PointProcess.Poisson.PointProcess
 import Mathlib.Order.KonigLemma
 import TauCeti.Probability.PointProcess.Finite.PointMeasure
@@ -47,9 +48,13 @@ infimum, in `ℝ≥0∞`, of the intensities `z` at which a Poisson point proces
   `TauCeti.not_percolates_of_measure_univ_ne_top`,
   `TauCeti.not_percolates_of_subsingleton`: there is no percolation for `r ≤ 0`, for a
   configuration of finite total mass, or in a space with at most one point.
+* `TauCeti.percolates_restrict_compl_iff`: removing the atoms in a set of finite mass, such as a
+  compact set, does not change percolation.
 * `TauCeti.Percolates.pos`: in a metric space only a positive radius percolates.
 * `TauCeti.criticalIntensityAt_le`, `TauCeti.le_criticalIntensityAt`: the threshold as an
   infimum.
+* `TauCeti.Probability.IsPoissonPointProcess.measure_percolates_eq_zero_of_lt_criticalIntensityAt`:
+  below the threshold a Poisson point process almost surely does not percolate.
 * `TauCeti.criticalIntensityAt_antitone`: the threshold is antitone in the radius;
   it is `∞` when nothing percolates (`criticalIntensityAt_eq_top_of_forall_not_percolates`), so
   for `r ≤ 0` (`criticalIntensityAt_eq_top_of_nonpos`) and in dimension `0`
@@ -118,14 +123,38 @@ theorem not_percolates_of_subsingleton [Subsingleton S] : ¬ Percolates r γ := 
   rintro ⟨s, hs, -⟩
   exact Nat.succ_ne_self 0 (hs (Subsingleton.elim _ _))
 
+/-- The empty configuration does not percolate. -/
+@[simp]
+theorem not_percolates_zero : ¬ Percolates r (0 : PointMeasure S) := by
+  simp [percolates_iff]
+
+/-- Removing the atoms in a set `K` of finite mass does not change percolation: they are finitely
+many, and an infinite chain of distinct atoms eventually leaves `K`. -/
+@[simp]
+theorem percolates_restrict_compl_iff [MeasurableSingletonClass S] {K : Set S}
+    (hK : (γ : Measure S) K ≠ ∞) : Percolates r (γ.restrict Kᶜ) ↔ Percolates r γ := by
+  refine ⟨fun h ↦ h.mono ?_, fun h ↦ ?_⟩
+  · rw [PointMeasure.toMeasure_restrict]
+    exact Measure.restrict_le_self
+  obtain ⟨s, hs, hat, hstep⟩ := percolates_iff.1 h
+  -- Only finitely many terms of the chain are atoms in `K`.
+  have hfin : {n | s n ∈ K}.Finite :=
+    ((γ.isIntegerValued.finite_inter_positiveSingletons hK).preimage hs.injOn).subset
+      fun n hn ↦ ⟨hn, (Measure.mem_positiveSingletons_iff _ _).2 (hat n)⟩
+  obtain ⟨N, hN⟩ := hfin.bddAbove
+  refine percolates_iff.2 ⟨fun n ↦ s (N + 1 + n), hs.comp (add_right_injective _), fun n ↦ ?_,
+    fun n ↦ hstep (N + 1 + n)⟩
+  have hK' : s (N + 1 + n) ∈ Kᶜ := fun h ↦ by have := hN h; omega
+  rw [PointMeasure.toMeasure_restrict, Measure.restrict_apply (measurableSet_singleton _),
+    singleton_inter_of_mem hK']
+  exact hat _
+
 /-- A configuration of finite total mass, that is, with finitely many points, does not
 percolate. -/
 theorem not_percolates_of_measure_univ_ne_top [MeasurableSingletonClass S]
     (hγ : (γ : Measure S) univ ≠ ∞) : ¬ Percolates r γ := by
-  rintro ⟨s, hs, hat, -⟩
-  have hfin := γ.isIntegerValued.finite_inter_positiveSingletons hγ
-  exact infinite_range_of_injective hs (hfin.subset fun _ ⟨n, hn⟩ ↦
-    hn ▸ ⟨trivial, (Measure.mem_positiveSingletons_iff _ _).2 (hat n)⟩)
+  rw [← percolates_restrict_compl_iff hγ, compl_univ, PointMeasure.restrict_empty]
+  exact not_percolates_zero
 
 end Percolates
 
@@ -375,3 +404,20 @@ theorem criticalIntensity_zero : criticalIntensity 0 = ∞ :=
 end Threshold
 
 end TauCeti
+
+namespace TauCeti.Probability
+
+/-- **The subcritical phase.** A Poisson point process in `ℝ^d` with intensity `z • volume`, where
+`z` is below the threshold `criticalIntensityAt d r`, percolates with probability `0` for the
+radius `r`. -/
+theorem IsPoissonPointProcess.measure_percolates_eq_zero_of_lt_criticalIntensityAt
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {d : ℕ}
+    {N : Ω → PointMeasure (EuclideanSpace ℝ (Fin d))} {z : ℝ≥0} {r : ℝ}
+    (h : IsPoissonPointProcess P N ((z : ℝ≥0∞) • volume))
+    (hz : (z : ℝ≥0∞) < criticalIntensityAt d r) : P {ω | Percolates r (N ω)} = 0 := by
+  by_contra hne
+  refine hz.not_ge (criticalIntensityAt_le h.map_id ?_)
+  rw [Measure.map_apply h.measurable (measurableSet_percolates r)]
+  exact pos_iff_ne_zero.2 hne
+
+end TauCeti.Probability
