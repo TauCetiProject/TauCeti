@@ -80,6 +80,9 @@ and under reversing the order of the strands, which gives the anti-involution `�
   determined by the crossings.
 * `TauCeti.BMWAlgebra.reverse_reverse` and `TauCeti.BMWAlgebra.strandRevEquiv_symm`: the
   anti-involution and the flip are involutions.
+* `TauCeti.BMWAlgebra.braidHom_strandIncl`, `TauCeti.BMWAlgebra.strandRevEquiv_strandIncl`,
+  `TauCeti.BMWAlgebra.reverse_strandIncl`, …: the tower maps are compatible with the braid
+  homomorphisms and the anti-involution, and are exchanged by the flip.
 * `TauCeti.BMWAlgebra.adjoin_range_g_union_range_e`: the crossings and cap-cups generate.
 
 ## References
@@ -247,6 +250,7 @@ theorem g_sub_inv (i : Fin (n - 1)) :
     mkAlgHom_rel (Rel.skein (S := S) i)
 
 /-- A cap-cup squares to `δ` times itself: closing a loop multiplies by `δ`. -/
+@[simp]
 theorem e_mul_self (i : Fin (n - 1)) :
     e i * e i = algebraMap GenericRing S GenericRing.δ • (e i : BMWAlgebra S n) := by
   simpa only [map_mul, map_smul, mkAlgHom_ι_e] using mkAlgHom_rel (Rel.e_mul_self (S := S) i)
@@ -301,12 +305,14 @@ theorem e_mul_g_mul_g {i j : Fin (n - 1)} (h : (i : ℕ) + 1 = j ∨ (j : ℕ) +
 
 /-- The delooping relation `g i * e i = λ e i`: the curl created by a crossing on top of a
 cap-cup has writhe `-1`. -/
+@[simp]
 theorem g_mul_e_self (i : Fin (n - 1)) :
     g i * e i = algebraMap GenericRing S ↑GenericRing.lam • (e i : BMWAlgebra S n) := by
   simpa only [map_mul, map_smul, mkAlgHom_ι_g, mkAlgHom_ι_e] using
     mkAlgHom_rel (Rel.g_mul_e_self (S := S) i)
 
 /-- The delooping relation `e i * g i = λ e i`. -/
+@[simp]
 theorem e_mul_g_self (i : Fin (n - 1)) :
     e i * g i = algebraMap GenericRing S ↑GenericRing.lam • (e i : BMWAlgebra S n) := by
   simpa only [map_mul, map_smul, mkAlgHom_ι_g, mkAlgHom_ι_e] using
@@ -338,6 +344,7 @@ theorem g_mul_self (i : Fin (n - 1)) :
   rw [h, smul_sub, map_mul, mul_smul, add_sub_assoc]
 
 /-- The inverse of a crossing on top of a cap-cup: `g i⁻¹ * e i = λ⁻¹ e i`. -/
+@[simp]
 theorem inv_unitG_mul_e (i : Fin (n - 1)) :
     (↑(unitG (S := S) i)⁻¹ : BMWAlgebra S n) * e i =
       algebraMap GenericRing S ↑GenericRing.lam⁻¹ • (e i : BMWAlgebra S n) := by
@@ -348,6 +355,7 @@ theorem inv_unitG_mul_e (i : Fin (n - 1)) :
   rw [smul_smul, ← map_mul, Units.inv_mul, map_one, one_smul]
 
 /-- The inverse of a crossing below a cap-cup: `e i * g i⁻¹ = λ⁻¹ e i`. -/
+@[simp]
 theorem e_mul_inv_unitG (i : Fin (n - 1)) :
     (e i : BMWAlgebra S n) * ↑(unitG (S := S) i)⁻¹ =
       algebraMap GenericRing S ↑GenericRing.lam⁻¹ • (e i : BMWAlgebra S n) := by
@@ -546,8 +554,8 @@ theorem lift_inv_unitG (g : Fin (n - 1) → Aˣ) (e : Fin (n - 1) → A) (hge : 
 /-- Two algebra maps out of the Birman–Murakami–Wenzl algebra that agree on the crossings and on
 the cap-cups are equal. -/
 @[ext high]
-theorem hom_ext {F G : BMWAlgebra S n →ₐ[S] A} (hg : ∀ i, F (g i) = G (g i))
-    (he : ∀ i, F (e i) = G (e i)) : F = G := by
+theorem hom_ext {B : Type*} [Semiring B] [Algebra S B] {F G : BMWAlgebra S n →ₐ[S] B}
+    (hg : ∀ i, F (g i) = G (g i)) (he : ∀ i, F (e i) = G (e i)) : F = G := by
   have key : F.comp (mkAlgHom S n) = G.comp (mkAlgHom S n) :=
     FreeAlgebra.hom_ext <| funext fun x ↦ by
       cases x with
@@ -555,11 +563,11 @@ theorem hom_ext {F G : BMWAlgebra S n →ₐ[S] A} (hg : ∀ i, F (g i) = G (g i
       | e i => simpa only [Function.comp_apply, AlgHom.comp_apply, mkAlgHom_ι_e] using he i
       | gInv i =>
         -- The images of `g i⁻¹` are the inverses of the images of `g i`, which agree.
-        have hu : Units.map (F : BMWAlgebra S n →* A) (unitG i) =
-            Units.map (G : BMWAlgebra S n →* A) (unitG i) :=
+        have hu : Units.map (F : BMWAlgebra S n →* B) (unitG i) =
+            Units.map (G : BMWAlgebra S n →* B) (unitG i) :=
           Units.ext (by simpa only [Units.coe_map, AlgHom.coe_toMonoidHom, val_unitG] using hg i)
         simpa only [Function.comp_apply, AlgHom.comp_apply, mkAlgHom_ι_gInv, Units.coe_map_inv,
-          AlgHom.coe_toMonoidHom] using congrArg (fun u : Aˣ ↦ (↑u⁻¹ : A)) hu
+          AlgHom.coe_toMonoidHom] using congrArg (fun u : Bˣ ↦ (↑u⁻¹ : B)) hu
   exact RingQuot.ringQuot_ext' S F G key
 
 /-- An algebra map out of the Birman–Murakami–Wenzl algebra is the lift of its values on the
@@ -638,6 +646,20 @@ theorem strandIncl_inv_unitG (i : Fin (n - 1)) :
       ↑(unitG (S := S) (n := n + 1) (Fin.castLE (by omega) i))⁻¹ := by
   rw [strandIncl, lift_inv_unitG]
 
+/-- The braid homomorphisms are compatible with adding an uncrossed last strand. -/
+@[simp]
+theorem braidHom_strandIncl (b : BraidGroup (n + 1)) :
+    (braidHom S (n + 2) (BraidGroup.strandIncl b) : BMWAlgebra S (n + 2)) =
+      strandIncl S (n + 1) (braidHom S (n + 1) b) := by
+  have h : (braidHom S (n + 2)).comp BraidGroup.strandIncl =
+      (Units.map (strandIncl S (n + 1) : BMWAlgebra S (n + 1) →* _)).comp
+        (braidHom S (n + 1)) :=
+    BraidGroup.hom_ext fun i ↦ Units.ext <| by
+      simp only [MonoidHom.comp_apply, BraidGroup.strandIncl_sigma, braidHom_sigma, val_unitG,
+        Units.coe_map, AlgHom.coe_toMonoidHom, strandIncl_g]
+      rfl
+  exact congrArg Units.val (DFunLike.congr_fun h b)
+
 variable (S n) in
 /-- The tower map adding an uncrossed first strand: the crossing `g i` and the cap-cup `e i` on
 `n` strands go to `g (i + 1)` and `e (i + 1)` on `n + 1` strands. -/
@@ -675,7 +697,7 @@ private theorem isLiftable_op :
     IsLiftable S (fun i ↦ Units.opEquiv.symm (op (unitG (S := S) (n := n) i)))
       (fun i ↦ op (e i)) where
   sub_inv i := unop_injective <| by simpa [← map_inv, ← op_inv] using g_sub_inv i
-  e_mul_self i := unop_injective <| by simpa using e_mul_self i
+  e_mul_self i := unop_injective <| by simp
   braid h := unop_injective <| by simpa [mul_assoc] using g_braid (.inl h)
   g_mul_g h := unop_injective <| by simpa using (commute_g_g (.inl h)).eq.symm
   g_mul_e h := unop_injective <| by simpa using (commute_g_e h).eq.symm
@@ -683,8 +705,8 @@ private theorem isLiftable_op :
   e_mul_e_mul_e h := unop_injective <| by simpa [mul_assoc] using e_mul_e_mul_e h
   g_mul_g_mul_e h := unop_injective <| by simpa [mul_assoc] using e_mul_g_mul_g h
   e_mul_g_mul_g h := unop_injective <| by simpa [mul_assoc] using g_mul_g_mul_e h
-  g_mul_e_self i := unop_injective <| by simpa using e_mul_g_self i
-  e_mul_g_self i := unop_injective <| by simpa using g_mul_e_self i
+  g_mul_e_self i := unop_injective <| by simp
+  e_mul_g_self i := unop_injective <| by simp
   e_mul_g_mul_e h := unop_injective <| by simpa [mul_assoc] using e_mul_g_mul_e h
 
 /-- The anti-homomorphism fixing the crossings and the cap-cups, as an algebra map to the opposite
@@ -791,6 +813,38 @@ theorem reverseOpEquiv_symm_apply (x : (BMWAlgebra S n)ᵐᵒᵖ) :
     (reverseOpEquiv S n).symm x = reverse S n (unop x) :=
   (reverseOpEquiv S n).symm_apply_eq.2 (by rw [← op_reverse, reverse_reverse, op_unop])
 
+/-- The anti-involution, as an isomorphism with the opposite algebra, commutes with
+adding an uncrossed last strand. -/
+@[simp]
+theorem reverseOpEquiv_strandIncl (x : BMWAlgebra S n) :
+    reverseOpEquiv S (n + 1) (strandIncl S n x) = op (strandIncl S n (reverse S n x)) := by
+  have h : (reverseOpEquiv S (n + 1)).toAlgHom.comp (strandIncl S n) =
+      (strandIncl S n).op.comp (reverseOpEquiv S n).toAlgHom :=
+    hom_ext (fun i ↦ by simp) (fun i ↦ by simp)
+  simpa using DFunLike.congr_fun h x
+
+/-- The anti-involution commutes with adding an uncrossed last strand. -/
+@[simp]
+theorem reverse_strandIncl (x : BMWAlgebra S n) :
+    reverse S (n + 1) (strandIncl S n x) = strandIncl S n (reverse S n x) :=
+  op_injective (by rw [op_reverse, reverseOpEquiv_strandIncl])
+
+/-- The anti-involution, as an isomorphism with the opposite algebra, commutes with
+adding an uncrossed first strand. -/
+@[simp]
+theorem reverseOpEquiv_tailIncl (x : BMWAlgebra S n) :
+    reverseOpEquiv S (n + 1) (tailIncl S n x) = op (tailIncl S n (reverse S n x)) := by
+  have h : (reverseOpEquiv S (n + 1)).toAlgHom.comp (tailIncl S n) =
+      (tailIncl S n).op.comp (reverseOpEquiv S n).toAlgHom :=
+    hom_ext (fun i ↦ by simp) (fun i ↦ by simp)
+  simpa using DFunLike.congr_fun h x
+
+/-- The anti-involution commutes with adding an uncrossed first strand. -/
+@[simp]
+theorem reverse_tailIncl (x : BMWAlgebra S n) :
+    reverse S (n + 1) (tailIncl S n x) = tailIncl S n (reverse S n x) :=
+  op_injective (by rw [op_reverse, reverseOpEquiv_tailIncl])
+
 end Reverse
 
 /-! ### Turning the strands over -/
@@ -844,6 +898,51 @@ theorem strandRevEquiv_inv_unitG (i : Fin (n - 1)) :
 @[simp]
 theorem strandRevEquiv_symm : (strandRevEquiv S n).symm = strandRevEquiv S n :=
   AlgEquiv.ofAlgHom_symm ..
+
+/-- Applying the flip twice is the identity. -/
+@[simp]
+theorem strandRevEquiv_strandRevEquiv (x : BMWAlgebra S n) :
+    strandRevEquiv S n (strandRevEquiv S n x) = x := by
+  simpa only [strandRevEquiv_symm] using (strandRevEquiv S n).symm_apply_apply x
+
+/-- The flip exchanges adding a last strand with adding a first strand. -/
+@[simp]
+theorem strandRevEquiv_strandIncl (x : BMWAlgebra S n) :
+    strandRevEquiv S (n + 1) (strandIncl S n x) = tailIncl S n (strandRevEquiv S n x) := by
+  have h : (strandRevEquiv S (n + 1)).toAlgHom.comp (strandIncl S n) =
+      (tailIncl S n).comp (strandRevEquiv S n).toAlgHom := by
+    refine hom_ext (fun i ↦ ?_) (fun i ↦ ?_) <;>
+    · simp only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, strandIncl_g, strandIncl_e,
+        strandRevEquiv_g, strandRevEquiv_e, tailIncl_g, tailIncl_e]
+      congr 1
+      ext
+      simp only [Fin.val_rev, Fin.val_castLE]
+      omega
+  exact DFunLike.congr_fun h x
+
+/-- The flip exchanges adding a first strand with adding a last strand. -/
+@[simp]
+theorem strandRevEquiv_tailIncl (x : BMWAlgebra S n) :
+    strandRevEquiv S (n + 1) (tailIncl S n x) = strandIncl S n (strandRevEquiv S n x) := by
+  apply (strandRevEquiv S (n + 1)).injective
+  rw [strandRevEquiv_strandRevEquiv, strandRevEquiv_strandIncl, strandRevEquiv_strandRevEquiv]
+
+/-- The anti-involution, as an isomorphism with the opposite algebra, commutes with
+the flip. -/
+@[simp]
+theorem reverseOpEquiv_strandRevEquiv (x : BMWAlgebra S n) :
+    reverseOpEquiv S n (strandRevEquiv S n x) =
+      MulOpposite.op (strandRevEquiv S n (reverse S n x)) := by
+  have h : (reverseOpEquiv S n).toAlgHom.comp (strandRevEquiv S n).toAlgHom =
+      (strandRevEquiv S n).toAlgHom.op.comp (reverseOpEquiv S n).toAlgHom :=
+    hom_ext (fun i ↦ by simp) (fun i ↦ by simp)
+  simpa using DFunLike.congr_fun h x
+
+/-- The anti-involution commutes with the flip. -/
+@[simp]
+theorem reverse_strandRevEquiv (x : BMWAlgebra S n) :
+    reverse S n (strandRevEquiv S n x) = strandRevEquiv S n (reverse S n x) :=
+  MulOpposite.op_injective (by rw [op_reverse, reverseOpEquiv_strandRevEquiv])
 
 end StrandRev
 
