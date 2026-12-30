@@ -153,7 +153,8 @@ private lemma spheroidal_mul_spheroidalWeight {lam μ γ k : ℂ} (hksq : k ^ 2 
     exact (hvc.hasDerivAt_and_hasDerivAt_deriv isOpen_Ioi hx).2
   have hL : HasDerivAt (fun t : ℝ ↦ -(t : ℂ) / ((t : ℂ) ^ 2 - 1))
       (((x : ℂ) ^ 2 + 1) / ((x : ℂ) ^ 2 - 1) ^ 2) x := by
-    have h : HasDerivAt (fun t : ℝ ↦ (t : ℂ)) 1 x := ofRealCLM.hasDerivAt
+    have h : HasDerivAt (fun t : ℝ ↦ (t : ℂ)) 1 x := by
+      simpa only [Complex.ofReal_one] using (hasDerivAt_id' x).ofReal_comp
     have hn : HasDerivAt (fun t : ℝ ↦ -(t : ℂ)) (-1) x := h.neg
     have hd : HasDerivAt (fun t : ℝ ↦ (t : ℂ) ^ 2 - 1) (2 * (x : ℂ)) x := by
       simpa using (h.pow 2).sub_const 1

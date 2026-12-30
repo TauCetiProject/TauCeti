@@ -257,7 +257,8 @@ approximants solve `y'' = (q + s Φ) y`, their ratio is encoded by `p = m E`, an
 and `ε = E I / 2 - T / 2` at `x`. Then `W = m (1 - T / 2) + p I / 2` has derivative
 `W' = m' (1 - T / 2) + p' I / 2` at `x`, and `W'` has derivative `q W` there. -/
 lemma hasDerivAt_liouvilleGreen_variationOfParameters
-    {m p m' p' T I : ℝ → ℂ} {x : ℝ} {q s Φ ε E D : ℂ}
+    {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+    {m p m' p' T I : ℝ → 𝕜} {x : ℝ} {q s Φ ε E D : 𝕜}
     (hm : HasDerivAt m (m' x) x) (hp : HasDerivAt p (p' x) x)
     (hm' : HasDerivAt m' ((q + s * Φ) * m x) x)
     (hp' : HasDerivAt p' ((q + s * Φ) * p x) x)
@@ -270,6 +271,7 @@ lemma hasDerivAt_liouvilleGreen_variationOfParameters
       (m' x * (1 - T x / 2) + p' x * I x / 2) x ∧
     HasDerivAt (fun t ↦ m' t * (1 - T t / 2) + p' t * I t / 2)
       (q * (m x * (1 - T x / 2) + p x * I x / 2)) x := by
+  have : CharZero 𝕜 := (RingHom.charZero_iff (algebraMap ℝ 𝕜).injective).mp inferInstance
   have ht := (hT.div_const 2).const_sub 1
   constructor
   · convert (hm.mul ht).add ((hp.mul hI).div_const 2) using 1

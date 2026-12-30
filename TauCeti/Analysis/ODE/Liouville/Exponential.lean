@@ -188,8 +188,8 @@ private lemma tendsto_exp_mul_intervalIntegral_inv_sq {b : ℝ} (hk : 0 < k.re) 
       (h.intervalIntegral_cexp hu hk2)
   rw [← one_div]
   refine (hl.div_const (2 * k)).congr fun x ↦ ?_
-  rw [Pi.div_apply, div_div_eq_mul_div, div_right_comm, mul_div_cancel_right₀ _ hn,
-    neg_mul, Complex.exp_neg, div_eq_mul_inv, mul_comm]
+  rw [Pi.div_apply, neg_mul, Complex.exp_neg]
+  field_simp [right_ne_zero_of_mul hn, Complex.exp_ne_zero]
 
 /-- **Reduction of order.** If `0 < re k` and `u` solves `u'' = q u` on `(a, ∞)` with
 `exp (k x) u(x) → 1`, then for some `b > a` the function `w = 2k u ∫_b^x u⁻²` solves the same
