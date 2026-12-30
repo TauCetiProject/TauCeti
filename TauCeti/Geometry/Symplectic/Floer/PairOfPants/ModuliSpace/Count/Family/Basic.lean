@@ -319,8 +319,8 @@ theorem finite_setOf_pairOfPantsFamilyCount_ne_zero_and_area_lt (hσ : σ.IsSymp
         (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 1) (y 0))
     (κ : ∀ q, OrbitCapClass a c (x q)) (L : ℝ) :
     {A | pairOfPantsFamilyCount hσ hc hHs K J C κ A ≠ 0 ∧ PeriodGroup.area _ _ A < L}.Finite := by
-  refine (finite_setOf_exists_productClass_eq_and_area_lt_of_isCompact hH hHs hnd hO hC hCO hK hKH
-    hJ hJe hσ hJt ha κ L).subset fun A ⟨hA, hL⟩ ↦ ⟨?_, hL⟩
+  refine (finite_setOf_exists_productClass_eq_and_area_lt_of_isCompact hO hC hCO hK hKH hH hHs hJ
+    hJe hnd hσ hJt ha κ L).subset fun A ⟨hA, hL⟩ ↦ ⟨?_, hL⟩
   obtain ⟨r, hr, u, hu, -, huA, -⟩ :=
     nonempty_rigidFloerPairOfPantsFamilySpace_of_pairOfPantsFamilyCount_ne_zero hA
   exact ⟨r.1, hr, u, hu, huA⟩

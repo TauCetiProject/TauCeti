@@ -90,11 +90,6 @@ variable {E G : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
   {H : Puncture → ℝ → M → ℝ} {T₀ : ℝ}
   {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {x : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
-  (hH : ∀ q, Periodic (H q) 1)
-  (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry (H q)))
-  (hnd : ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
-    IsNondegenerateFixedPt I
-      (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 1) (y 0))
 
 section Family
 
@@ -108,12 +103,17 @@ variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
       (fun r : (P × (ℝ × ℝ)) × M ↦ K r.1.1 (equivRealProdCLM.symm r.1.2) r.2 v) ((p, z), x))
   (hKH : ∀ p ∈ C, ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
     K p w x = H q (q.endCoord w).im x • q.endAngularForm w)
+  (hH : ∀ q, Periodic (H q) 1)
+  (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry (H q)))
   (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α (uncurry J))
     ((O ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target))
   (hJt : ∀ p ∈ O, ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hω.symplecticFormAt x).Tames (J p z x))
   (hJe : ∀ p ∈ C, ∀ q s t x, T₀ ≤ s → J p (positiveEndChart q (s, t)) x = Jq q t x)
+  (hnd : ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
+    IsNondegenerateFixedPt I
+      (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 1) (y 0))
 
-include hH hHs hnd hω hC hCO hK hKH hJ hJt hJe
+include hω hC hCO hK hKH hH hHs hJ hJt hJe hnd
 
 /-- **Floer pairs of pants of bounded energy represent finitely many classes, uniformly over a
 compact family of data.** Let `σ` be a nondegenerate two-form on a closed manifold, not necessarily
@@ -203,7 +203,7 @@ theorem finite_setOf_exists_productClass_eq_and_area_lt_of_isCompact (hσ : σ.I
       (fun _ _ ↦ hH) (fun _ _ q ↦ (hHs q).of_le (by simp)) isCompact_univ
   -- By the energy identity a bound for the area is a bound for the energy.
   refine (finite_setOf_exists_productClass_eq_and_setIntegral_floerEnergyDensity_le_of_isCompact
-    hH hHs hnd hσ.isNondegenerate hC hCO hK hKH hJ hJt hJe κ
+    hσ.isNondegenerate hC hCO hK hKH hH hHs hJ hJt hJe hnd κ
     (CappedOrbit.hamiltonianAction hσ ha (hHs .zero) ⟨x .zero, κ .zero⟩ +
       CappedOrbit.hamiltonianAction hσ ha (hHs .one) ⟨x .one, κ .one⟩ -
       CappedOrbit.hamiltonianAction hσ ha (hHs .inf) ⟨x .inf, κ .inf⟩ + L + R)).subset ?_
@@ -232,10 +232,15 @@ variable {K : ℂ → M → ℂ →L[ℝ] ℝ} {J : ℝ × ℝ → (x : M) → A
       (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v) (z, x))
   (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
     K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+  (hH : ∀ q, Periodic (H q) 1)
+  (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry (H q)))
   (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
     (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
   (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
   (hJe : ∀ q s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x)
+  (hnd : ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
+    IsNondegenerateFixedPt I
+      (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 1) (y 0))
 
 include hω hK hKH hH hHs hJ hJt hJe hnd
 
@@ -253,12 +258,12 @@ theorem finite_setOf_productClass_eq_and_setIntegral_floerEnergyDensity_le
         (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z ≤ E₀}.Finite := by
   simpa using finite_setOf_exists_productClass_eq_and_setIntegral_floerEnergyDensity_le_of_isCompact
-    (P := ℝ) (K := fun _ ↦ K) (J := fun _ ↦ J) (O := univ) hH hHs hnd hω
+    (P := ℝ) (K := fun _ ↦ K) (J := fun _ ↦ J) (O := univ) hω
     (isCompact_singleton (x := 0)) (subset_univ _)
     (fun p _ z hz x v ↦ (hK z hz x v).comp ((p, z), x)
-      (contMDiff_fst.snd.prodMk contMDiff_snd).contMDiffAt) (fun _ _ ↦ hKH)
+      (contMDiff_fst.snd.prodMk contMDiff_snd).contMDiffAt) (fun _ _ ↦ hKH) hH hHs
     (fun α ↦ contDiffOn_almostComplexInChartAt_comp (f := Prod.snd) (hJ α) contDiff_snd
-      fun _ h ↦ ⟨h.1.2, h.2⟩) (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) κ E₀
+      fun _ h ↦ ⟨h.1.2, h.2⟩) (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) hnd κ E₀
 
 omit hω hJt in
 /-- **Finitely many classes of Floer pairs of pants below every area level.** Let `a` be the
@@ -275,12 +280,12 @@ theorem finite_setOf_productClass_eq_and_area_lt (hσ : σ.IsSymplectic)
       (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u),
       hu.productClass κ = B) ∧ PeriodGroup.area _ _ B < L}.Finite := by
   simpa using finite_setOf_exists_productClass_eq_and_area_lt_of_isCompact
-    (P := ℝ) (K := fun _ ↦ K) (J := fun _ ↦ J) (O := univ) hH hHs hnd isOpen_univ
+    (P := ℝ) (K := fun _ ↦ K) (J := fun _ ↦ J) (O := univ) isOpen_univ
     (isCompact_singleton (x := 0)) (subset_univ _)
     (fun p _ z hz x v ↦ (hK z hz x v).comp ((p, z), x)
-      (contMDiff_fst.snd.prodMk contMDiff_snd).contMDiffAt) (fun _ _ ↦ hKH)
+      (contMDiff_fst.snd.prodMk contMDiff_snd).contMDiffAt) (fun _ _ ↦ hKH) hH hHs
     (fun α ↦ contDiffOn_almostComplexInChartAt_comp (f := Prod.snd) (hJ α) contDiff_snd
-      fun _ h ↦ ⟨h.1.2, h.2⟩) (fun _ _ ↦ hJe) hσ (fun _ _ ↦ hJt) ha κ L
+      fun _ h ↦ ⟨h.1.2, h.2⟩) (fun _ _ ↦ hJe) hnd hσ (fun _ _ ↦ hJt) ha κ L
 
 end Datum
 
