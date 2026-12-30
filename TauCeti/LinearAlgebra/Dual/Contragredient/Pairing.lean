@@ -10,12 +10,12 @@ public import TauCeti.LinearAlgebra.Dual.Contragredient.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
-# Contragredients for bilinear pairings
+# Contragredients for sesquilinear pairings
 
 Transport inverse duality across the identification of the second module with the dual of the
-first. Only this identification is required, not perfectness in the other argument. The
-contragredient acts on the second argument and preserves the pairing when the original
-automorphism acts on the first argument.
+first. The pairing is linear on the left and may be semilinear on the right. Only the
+identification on the right is required. The contragredient acts on the second argument and
+preserves the pairing when the original automorphism acts on the first argument.
 -/
 
 public section
@@ -23,14 +23,24 @@ public section
 namespace LinearMap
 
 variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
-  [AddCommMonoid N] [Module R N] (p : M →ₗ[R] N →ₗ[R] R)
+  [AddCommMonoid N] [Module R N] {σ σ' : R →+* R} [RingHomInvPair σ σ']
+  (p : M →ₗ[R] N →ₛₗ[σ] R)
   (hp : Function.Bijective p.flip)
 
 /-- The contragredient of `g` for `p` is the action of the inverse dual map on the second
 module, using `p` to identify it with the dual of the first. -/
 noncomputable def pairingContragredient (g : M ≃ₗ[R] M) : N ≃ₗ[R] N :=
+  letI := RingHomInvPair.symm σ σ'
   let e := LinearEquiv.ofBijective p.flip hp
   (e.trans (LinearEquiv.contragredientHom R M g)).trans e.symm
+
+/-- Transport the inverse dual action along the semilinear identification given by the pairing. -/
+theorem pairingContragredient_def (g : M ≃ₗ[R] M) :
+    p.pairingContragredient hp g =
+      letI := RingHomInvPair.symm σ σ'
+      let e := LinearEquiv.ofBijective p.flip hp
+      (e.trans (LinearEquiv.contragredientHom R M g)).trans e.symm :=
+  (rfl)
 
 /-- The flipped pairing intertwines the transported contragredient with the dual action. -/
 theorem flip_pairingContragredient (g : M ≃ₗ[R] M) (y : N) :
@@ -87,10 +97,12 @@ theorem pairingContragredient_symm (g : M ≃ₗ[R] M) :
   simpa only [LinearEquiv.apply_symm_apply] using
     (p.apply_pairingContragredient hp g (g.symm x) ((p.pairingContragredient hp g).symm y)).symm
 
-/-- The contragredient of multiplication by a unit is multiplication by its inverse. -/
+/-- The contragredient of multiplication by a unit is multiplication by its inverse
+transported through the inverse scalar map. -/
 @[simp]
 theorem pairingContragredient_smulOfUnit (a : Rˣ) :
-    p.pairingContragredient hp (LinearEquiv.smulOfUnit a) = LinearEquiv.smulOfUnit a⁻¹ := by
+    p.pairingContragredient hp (LinearEquiv.smulOfUnit a) =
+      LinearEquiv.smulOfUnit (Units.map σ' a⁻¹) := by
   symm
   apply (p.eq_pairingContragredient_iff hp _ _).2
   intro x y

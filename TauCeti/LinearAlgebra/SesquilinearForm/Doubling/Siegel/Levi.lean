@@ -147,8 +147,12 @@ theorem det_siegelLeviAntidiag [Module.Free K V] [Module.Finite K V] (d : V ≃�
       rw [LinearEquiv.coe_det, LinearEquiv.coe_det, LinearEquiv.dualMap, LinearMap.det_dualMap]
   rw [siegelLeviAntidiag_def, map_mul, LinearEquiv.det_eq_pow_of_forall_eq_smul _ k
     (fun x ↦ LinearEquiv.smulOfUnit_apply k x)]
-  simp only [LinearEquiv.autCongr_symm, LinearEquiv.autCongr_apply, LinearEquiv.det_conjₛₗ,
-    LinearEquiv.contragredientHom_apply, hd, LinearEquiv.det_symm, map_inv]
+  let e := LinearEquiv.ofBijective H.form.flip.flip (by simpa only [LinearMap.flip_flip] using hH)
+  rw [LinearMap.pairingContragredient_def]
+  congr 1
+  simpa only [LinearEquiv.symm_symm, LinearEquiv.contragredientHom_apply, hd,
+    LinearEquiv.det_symm, map_inv] using
+    LinearEquiv.det_conjₛₗ d.symm.dualMap e.symm
 
 variable [Invertible (2 : K)] (S : Type*) [CommSemiring S] [Algebra S K]
   (hS : ∀ c : Sˣ, σ (algebraMap S K c) = algebraMap S K c)
@@ -228,10 +232,28 @@ noncomputable def siegelParabolicQuotientEquiv :
   QuotientGroup.liftEquiv _ (H.surjective_siegelLeviProjection hH S hS)
     (H.form.ker_siegelLeviProjection S H.separatingLeft).symm
 
+@[simp]
 theorem siegelParabolicQuotientEquiv_mk (p : H.form.siegelParabolic S) :
     H.siegelParabolicQuotientEquiv hH S hS (QuotientGroup.mk p) =
       H.form.siegelLeviProjection S p :=
   QuotientGroup.liftEquiv_mk _ _ _ _
+
+/-- The inverse sends Levi coordinates to the class of their Levi representative. -/
+@[simp low]
+theorem siegelParabolicQuotientEquiv_symm_apply (p : (V ≃ₗ[K] V) × Sˣ) :
+    (H.siegelParabolicQuotientEquiv hH S hS).symm p =
+      QuotientGroup.mk (H.siegelLeviSection hH S hS p) := by
+  rw [MulEquiv.symm_apply_eq, siegelParabolicQuotientEquiv_mk,
+    siegelLeviProjection_siegelLeviSection]
+
+/-- Replacing a parabolic element by its Levi representative preserves its radical coset. -/
+@[simp]
+theorem mk_siegelLeviSection_siegelLeviProjection (p : H.form.siegelParabolic S) :
+    (QuotientGroup.mk (H.siegelLeviSection hH S hS (H.form.siegelLeviProjection S p)) :
+      H.form.siegelParabolic S ⧸ (H.form.siegelRadical S).subgroupOf (H.form.siegelParabolic S)) =
+      QuotientGroup.mk p := by
+  apply (H.siegelParabolicQuotientEquiv hH S hS).injective
+  simp
 
 omit [Invertible (2 : K)] in
 /-- For a multiplier from the base, exchanging the two Levi blocks twice recovers the
@@ -247,13 +269,16 @@ theorem siegelLeviAntidiag_involutive (c : Sˣ) (hc : σ (algebraMap S K c) = al
     (Units.map (algebraMap S K : S →* K) c)
 
 omit [Invertible (2 : K)] in
-/-- The Weyl action on Levi coordinates, keeping the full similitude multiplier. -/
+/-- The involutive automorphism `(d, c) ↦ (c (d*)⁻¹, c)` of `GL(V) × Sˣ`.
+When `2` is invertible this is conjugation by `siegelWeyl` in Levi coordinates, as shown in
+`coe_siegelLeviEquiv_symm_siegelLeviWeyl`. -/
 noncomputable def siegelLeviWeyl : MulAut ((V ≃ₗ[K] V) × Sˣ) where
   toEquiv := Equiv.prodCongrLeft fun c ↦
     (H.siegelLeviAntidiag_involutive hH S c (hS c)).toPerm _
   map_mul' p q := Prod.ext (by simp [siegelLeviAntidiag_mul]) rfl
 
 omit [Invertible (2 : K)] in
+/-- The Weyl action replaces the diagonal block by the antidiagonal block and fixes `c`. -/
 theorem siegelLeviWeyl_apply (p : (V ≃ₗ[K] V) × Sˣ) :
     H.siegelLeviWeyl hH S hS p =
       (H.siegelLeviAntidiag hH p.1 (Units.map (algebraMap S K : S →* K) p.2), p.2) := (rfl)

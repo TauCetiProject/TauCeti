@@ -98,9 +98,9 @@ private theorem siegelInducingCharacter_siegelLeviWeyl_of_norm_eq
 variable [Module.Free F E]
 
 include hdeg in
-/-- **The Weyl transform on the similitude group.** The extra multiplier character comes
-from the scalar in the antidiagonal block, whose determinant has norm `c^(2n)` times the
-inverse norm of the original determinant. -/
+/-- **The Weyl transform on the similitude group.** At Levi coordinates `(d, c)`, the Weyl
+transform of the inducing character for `(χ, s)` is the character for `((χ ∘ σ)⁻¹, -s)`
+times `χ(c)⁻ⁿ |c|^(sn)`, where `σ` is the involution of `E` and `n` is the rank of `V` over `E`. -/
 theorem siegelInducingCharacter_siegelLeviWeyl (v : F →*₀ ℝ≥0) (χ : Eˣ →* ℂˣ) (s : ℂ)
     (p : (V ≃ₗ[E] V) × Fˣ) :
     H.siegelInducingCharacter F v χ s
@@ -116,8 +116,9 @@ theorem siegelInducingCharacter_siegelLeviWeyl (v : F →*₀ ℝ≥0) (χ : Eˣ
   simp [hdeg]
 
 include hdeg in
-/-- **Row-vector convention.** Evaluation at the inverse reverses the extra character
-of the multiplier. -/
+/-- **Row-vector convention.** At the inverse of the Levi element with coordinates `(d, c)`,
+the Weyl transform for `(χ, s)` is the character for `((χ ∘ σ)⁻¹, -s)` at that inverse
+times `χ(c)ⁿ |c|^(-sn)`, where `σ` is the involution of `E` and `n` is the rank of `V` over `E`. -/
 theorem siegelInducingCharacter_siegelLeviWeyl_inv (v : F →*₀ ℝ≥0) (χ : Eˣ →* ℂˣ) (s : ℂ)
     (p : (V ≃ₗ[E] V) × Fˣ) :
     H.siegelInducingCharacter F v χ s

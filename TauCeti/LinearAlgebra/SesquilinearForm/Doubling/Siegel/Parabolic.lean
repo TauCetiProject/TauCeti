@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Complement
-public import TauCeti.Algebra.Module.Equiv.AutCongr
 public import TauCeti.Algebra.Module.Equiv.Basic
-public import TauCeti.LinearAlgebra.Dual.Contragredient.Basic
+public import TauCeti.LinearAlgebra.Dual.Contragredient.Pairing
 public import TauCeti.LinearAlgebra.SesquilinearForm.Doubling.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Basic
 import TauCeti.LinearAlgebra.Prod
@@ -642,12 +641,12 @@ contragredient of the diagonal block through the form and scaling by the unit `k
 This only needs the form to identify the space with its dual. -/
 noncomputable def siegelLeviAntidiag (d : V ≃ₗ[K] V) (k : Kˣ) : V ≃ₗ[K] V :=
   LinearEquiv.smulOfUnit k *
-    (LinearEquiv.ofBijective H.form hH).autCongr.symm (LinearEquiv.contragredientHom K V d)
+    H.form.flip.pairingContragredient (by simpa only [LinearMap.flip_flip] using hH) d
 
 omit [Invertible (2 : K)] in
 theorem siegelLeviAntidiag_def (d : V ≃ₗ[K] V) (k : Kˣ) :
     H.siegelLeviAntidiag hH d k = LinearEquiv.smulOfUnit k *
-      (LinearEquiv.ofBijective H.form hH).autCongr.symm (LinearEquiv.contragredientHom K V d) :=
+      H.form.flip.pairingContragredient (by simpa only [LinearMap.flip_flip] using hH) d :=
   (rfl)
 
 omit [Invertible (2 : K)] in
@@ -655,36 +654,45 @@ omit [Invertible (2 : K)] in
 @[simp]
 theorem form_siegelLeviAntidiag (d : V ≃ₗ[K] V) (k : Kˣ) (x y : V) :
     H.form (H.siegelLeviAntidiag hH d k x) y = σ k * H.form x (d.symm y) := by
-  let e := LinearEquiv.ofBijective H.form hH
-  have he (f : Module.Dual K V) : H.form (e.symm f) = f := e.apply_symm_apply f
-  simp only [siegelLeviAntidiag_def, mul_apply_eq_comp, LinearEquiv.smulOfUnit_apply,
-    LinearEquiv.autCongr_symm_apply_apply, map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul]
-  rw [he, LinearEquiv.contragredientHom_apply_apply, LinearEquiv.ofBijective_apply]
+  rw [siegelLeviAntidiag_def, mul_apply_eq_comp, LinearEquiv.smulOfUnit_apply,
+    LinearMap.map_smulₛₗ₂, smul_eq_mul, ← H.form.flip_apply,
+    LinearMap.pairingContragredient_apply_right, LinearMap.flip_apply]
 
 omit [Invertible (2 : K)] in
 /-- The cross pairing characterizes the antidiagonal block. -/
 theorem eq_siegelLeviAntidiag_iff (a d : V ≃ₗ[K] V) (k : Kˣ) :
     a = H.siegelLeviAntidiag hH d k ↔ ∀ x y, H.form (a x) (d y) = σ k * H.form x y := by
-  refine ⟨fun ha x y ↦ by simp [ha], fun h ↦ LinearEquiv.ext fun x ↦ hH.injective ?_⟩
-  ext z
-  obtain ⟨y, rfl⟩ := d.surjective z
-  simp [h]
+  rw [siegelLeviAntidiag_def, ← inv_mul_eq_iff_eq_mul,
+    LinearMap.eq_pairingContragredient_iff, forall_comm]
+  simp only [LinearMap.flip_apply, mul_apply_eq_comp, LinearEquiv.coe_inv,
+    LinearEquiv.smulOfUnit_symm_apply, LinearMap.map_smulₛₗ₂, smul_eq_mul]
+  exact forall_congr' fun x ↦ forall_congr' fun y ↦
+    Units.inv_mul_eq_iff_eq_mul (Units.map (σ : K →* K) k)
 
 omit [Invertible (2 : K)] in
 @[simp]
 theorem siegelLeviAntidiag_one : H.siegelLeviAntidiag hH 1 1 = 1 := by
-  symm
-  rw [eq_siegelLeviAntidiag_iff]
-  simp
+  ext x
+  simp [siegelLeviAntidiag_def, LinearEquiv.one_eq_refl, mul_apply_eq_comp]
 
 omit [Invertible (2 : K)] in
 /-- The antidiagonal block is multiplicative in the pair of Levi coordinates. -/
 theorem siegelLeviAntidiag_mul (d d' : V ≃ₗ[K] V) (k k' : Kˣ) :
     H.siegelLeviAntidiag hH (d * d') (k * k') =
       H.siegelLeviAntidiag hH d k * H.siegelLeviAntidiag hH d' k' := by
-  symm
-  rw [eq_siegelLeviAntidiag_iff]
-  simp [mul_apply_eq_comp, mul_assoc]
+  ext x
+  simp only [siegelLeviAntidiag_def, LinearEquiv.mul_eq_trans,
+    LinearMap.pairingContragredient_trans,
+    LinearEquiv.trans_apply, LinearEquiv.smulOfUnit_apply, Units.val_mul, mul_smul, map_smul]
+  rw [smul_comm]
+
+omit [Invertible (2 : K)] in
+/-- Inverting both Levi coordinates inverts the antidiagonal block. -/
+@[simp]
+theorem siegelLeviAntidiag_inv (d : V ≃ₗ[K] V) (k : Kˣ) :
+    H.siegelLeviAntidiag hH d⁻¹ k⁻¹ = (H.siegelLeviAntidiag hH d k)⁻¹ := by
+  rw [eq_inv_iff_mul_eq_one, ← siegelLeviAntidiag_mul, inv_mul_cancel, inv_mul_cancel,
+    siegelLeviAntidiag_one]
 
 omit [Invertible (2 : K)] in
 /-- Exchanging blocks twice recovers the diagonal block when the second scaling unit is
