@@ -11,6 +11,7 @@ import Mathlib.Order.Disjointed
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Dynamics.Ergodic.MeasurePreserving
 import TauCeti.MeasureTheory.Measure.DisjointUnion
+import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.Sign
 
 /-!
@@ -229,28 +230,18 @@ theorem measure_lt_norm_sum_le {ι : Type*} {X : ι → Ω → E} (hind : iIndep
     μ {ω | t < ‖∑ i ∈ s, X i ω‖} ≤ 2 * μ {ω | t < ‖∑ i ∈ u, X i ω‖} := by
   classical
   have := hind.isProbabilityMeasure
-  -- Replace the summands outside `u` by `0`, so that every summand is a.e. measurable.
-  let Y (i : ι) (ω : Ω) : E := if i ∈ u then X i ω else 0
-  have hindY : iIndepFun Y μ :=
-    hind.comp (fun i (x : E) ↦ if i ∈ u then x else 0) fun i ↦ by
-      by_cases hi : i ∈ u <;> simp [hi, measurable_id', measurable_const]
-  have hY (i : ι) : AEMeasurable (Y i) μ := by
-    by_cases hi : i ∈ u
-    · simpa [Y, hi] using if h : i ∈ s then hX i h else (hsymm i hi h).aemeasurable_snd
-    · simp [Y, hi]
-  have hYX {v : Finset ι} (hv : v ⊆ u) (ω : Ω) : ∑ i ∈ v, Y i ω = ∑ i ∈ v, X i ω :=
-    sum_congr rfl fun i hi ↦ by simp [Y, hv hi]
+  have hsymm' (i : ι) (hi : i ∈ u \ s) : IdentDistrib (fun ω ↦ -X i ω) (X i) μ μ :=
+    hsymm i (mem_sdiff.1 hi).1 (mem_sdiff.1 hi).2
   -- The sums over `s` and over `u \ s` are independent, and the second one is symmetric.
   have hind₂ : (fun ω ↦ ∑ i ∈ s, X i ω) ⟂ᵢ[μ] fun ω ↦ ∑ i ∈ u \ s, X i ω := by
-    simpa only [Function.comp_def, ← hYX hs, ← hYX sdiff_subset, ← sum_coe_sort s,
-      ← sum_coe_sort (u \ s)] using
-      (hindY.indepFun_finset₀ s (u \ s) disjoint_sdiff hY).comp
+    simpa only [Function.comp_def, ← sum_coe_sort s, ← sum_coe_sort (u \ s)] using
+      (hind.indepFun_finset_of_aemeasurable disjoint_sdiff hX
+        fun i hi ↦ (hsymm' i hi).aemeasurable_snd).comp
         (by fun_prop : Measurable fun z : s → E ↦ ∑ i, z i)
         (by fun_prop : Measurable fun z : (u \ s : Finset ι) → E ↦ ∑ i, z i)
-  have hsymm₂ := hind.identDistrib_neg_finsetSum (u \ s) fun i hi ↦
-    hsymm i (mem_sdiff.1 hi).1 (mem_sdiff.1 hi).2
   simpa only [← sum_sdiff hs, add_comm (∑ i ∈ u \ s, X i _)] using
-    hind₂.measure_lt_norm_le_two_mul (s.aemeasurable_fun_sum hX) hsymm₂ t
+    hind₂.measure_lt_norm_le_two_mul (s.aemeasurable_fun_sum hX)
+      (hind.identDistrib_neg_finsetSum (u \ s) hsymm') t
 
 variable {X : ℕ → Ω → E} {N : ℕ}
 
