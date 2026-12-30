@@ -23,8 +23,9 @@ have two slices of the same size. The coarser `2`-partitions are those whose par
 
 A matrix of natural numbers is determined by its `2`-partition and its irreducible submatrices on
 the parts, and these can be prescribed. This turns a sum over the matrices with line sum `r`,
-weighted by the sizes of the irreducible components, into a sum over all `2`-partitions, to which
-the exponential formula for `2`-partitions applies.
+with a weight for each irreducible component, into a sum over all `2`-partitions, to which
+the exponential formula for `2`-partitions applies when the weights depend only on the sizes of the
+components.
 
 ## Main definitions
 
@@ -40,8 +41,8 @@ the exponential formula for `2`-partitions applies.
   components.
 * `Matrix.HasMarginals.componentRPartition_le_iff`: the `2`-partitions that it refines are the
   `2`-partitions into components.
-* `Matrix.HasMarginals.componentRPartition_eq_top_iff`: it is the coarsest `2`-partition exactly
-  when the matrix is irreducible.
+* `Matrix.HasMarginals.componentRPartition_eq_top_iff`: for a nonempty matrix, it is the coarsest
+  `2`-partition exactly when the matrix is irreducible.
 * `TauCeti.sum_marginMatrices_prod_supportPartition_eq_sum_rPartition`: the weighted count of the
   matrices with constant line sums as a sum over the `2`-partitions.
 
@@ -149,17 +150,19 @@ variable {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring R] {r : ℕ}
 
 /-- **Attaching irreducible matrices to the parts of a `2`-partition, with weights.** For `r ≠ 0`,
 the sum over the matrices of natural numbers with all row and column sums equal to `r` of the
-products of the weights `t m`, where `m` runs over the sizes of the irreducible components, is a sum
-over the `2`-partitions `π`. The term of `π` is the product over its parts of `f_r(m) t(m)`, where
-`m` is the size of the slices of the part and `f_r(m)` is the number of irreducible `m × m` matrices
-with line sum `r`. -/
-theorem sum_marginMatrices_prod_supportPartition_eq_sum_rPartition (hr : r ≠ 0) (t : ℕ → R) :
+products of the weights `w B`, where `B` runs over the irreducible components as sets of rows and
+columns, is a sum over the `2`-partitions `π`. The term of `π` is the product over its parts of
+`f_r(m) w(S ⊔ T)`, where `S` and `T` are the two slices of the part, `m` is their size and `f_r(m)`
+is the number of irreducible `m × m` matrices with line sum `r`. -/
+theorem sum_marginMatrices_prod_supportPartition_eq_sum_rPartition (hr : r ≠ 0)
+    (w : Finset (ι ⊕ ι) → R) :
     ∑ A ∈ marginMatrices (fun _ : ι => r) (fun _ : ι => r),
-        ∏ B ∈ A.supportPartition.parts, t #B.toLeft =
+        ∏ B ∈ A.supportPartition.parts, w B =
       ∑ π : RPartition 2 ι, ∏ B ∈ π.val.parts,
-        (irreducibleLineSumCount r #(B.prodSlice 0) : R) * t #(B.prodSlice 0) := by
+        (irreducibleLineSumCount r #(B.prodSlice 0) : R) *
+          w ((B.prodSlice 0).disjSum (B.prodSlice 1)) := by
   -- A part with more rows than columns, or fewer, carries no irreducible matrix.
-  rw [sum_marginMatrices_prod_supportPartition hr fun B => t #B.toLeft,
+  rw [sum_marginMatrices_prod_supportPartition hr w,
     ← sum_filter_of_ne (p := fun P => ∀ B ∈ P.parts, #B.toLeft = #B.toRight)
     fun P _ hP B hB => ?_]
   · rw [sum_subtype (p := fun P => ∀ B ∈ P.parts, #B.toLeft = #B.toRight) _ (by simp),
@@ -169,7 +172,7 @@ theorem sum_marginMatrices_prod_supportPartition_eq_sum_rPartition (hr : r ≠ 0
       rw [natCard_isIrreducibleLineSumComponent_univ (Fintype.card_coe _)
         ((Fintype.card_coe _).trans ((RPartition.sumOrderIso π).property B hB).symm)],
       RPartition.prod_parts_sumOrderIso π fun B =>
-        (irreducibleLineSumCount r #B.toLeft : R) * t #B.toLeft]
+        (irreducibleLineSumCount r #B.toLeft : R) * w B]
     simp only [toLeft_disjSum]
   · by_contra hcard
     refine hP (prod_eq_zero hB ?_)

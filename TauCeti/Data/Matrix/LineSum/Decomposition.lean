@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Data.Matrix.LineSum.Component
 public import TauCeti.Order.Partition.Sum
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Setoid
 
 /-!
@@ -112,21 +113,15 @@ theorem HasMarginals.supportPartition_le_iff
       ⟨?_, fun i j hij => by simpa using key hij⟩
     obtain ⟨i | j, hv⟩ := P.nonempty_of_mem_parts hB
     · exact ⟨i, mem_toLeft.2 hv⟩
-    · obtain ⟨i, -, hij⟩ := exists_ne_zero_of_sum_ne_zero
-        ((((hasMarginals_def _ _ _).1 hA).2 j).trans_ne hr)
+    · obtain ⟨i, hij⟩ := (hA.biTotal_ne_zero (fun _ => hr) fun _ => hr).2 j
       exact ⟨i, mem_toLeft.2 ((key hij).2 hv)⟩
-  · -- The irreducible component of `v` is contained in every component that contains `v`.
-    have hS := (hA.mem_parts_supportPartition_iff hr).1 (A.supportPartition.part_mem.2 (mem_univ v))
-    have hP := h _ (P.part_mem.2 (mem_univ v))
-    have hdisj : ¬Disjoint (A.supportPartition.part v).toLeft (P.part v).toLeft := by
-      have hv := A.supportPartition.mem_part (mem_univ v)
-      have hv' := P.mem_part (mem_univ v)
-      rcases v with i | j
-      · exact not_disjoint_iff.2 ⟨i, mem_toLeft.2 hv, mem_toLeft.2 hv'⟩
-      · rw [hS.isLineSumComponent.disjoint_iff_disjoint hr hA hP]
-        exact not_disjoint_iff.2 ⟨j, mem_toRight.2 hv, mem_toRight.2 hv'⟩
-    rw [← toLeft_disjSum_toRight (u := A.supportPartition.part v), disjSum_subset]
-    exact hS.subset_of_not_disjoint hr hA hP hdisj
+  · -- A component contains the connected component of each of its rows and columns.
+    have hsub := (h _ (P.part_mem.2 (mem_univ v))).supp_subset hA
+      (SimpleGraph.ConnectedComponent.connectedComponentMk_mem (v := v))
+      (by rw [toLeft_disjSum_toRight]; exact P.mem_part (mem_univ v))
+    rw [toLeft_disjSum_toRight] at hsub
+    exact fun w hw => hsub (SimpleGraph.ConnectedComponent.mem_supp_connectedComponentMk_iff.2
+      (mem_part_supportPartition.1 hw))
 
 /-- If all line sums of `A` are equal to `r ≠ 0`, no entry of `A` is equal to `r` exactly when no
 part of the support partition contains just one row. -/

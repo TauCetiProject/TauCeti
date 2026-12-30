@@ -93,7 +93,10 @@ theorem powFactorialEGF_two_sum_marginMatrices_prod_supportPartition_eq_exp (hr 
         ∏ B ∈ A.supportPartition.parts, t #B.toLeft) =
       (exp K).subst (powFactorialEGF 2 fun n => irreducibleLineSumCount r n * t n) := by
   rw [← powFactorialEGF_sum_rPartition_eq_exp 0 _ (by simp)]
-  simp only [sum_marginMatrices_prod_supportPartition_eq_sum_rPartition hr]
+  congr 1
+  funext n
+  simpa only [toLeft_disjSum] using
+    sum_marginMatrices_prod_supportPartition_eq_sum_rPartition hr fun B => t #B.toLeft
 
 /-- **Counting matrices by the sizes of their irreducible components.** For `r ≠ 0`, the number of
 `n × n` matrices of natural numbers with all row and column sums equal to `r` whose irreducible
