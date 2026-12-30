@@ -9,9 +9,8 @@ public import TauCeti.Probability.Malliavin.OrnsteinUhlenbeck
 public import TauCeti.Probability.Malliavin.Wick.Exponential
 public import TauCeti.Probability.OrnsteinUhlenbeck.Basic
 import Mathlib.MeasureTheory.Function.FactorsThrough
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
-import TauCeti.MeasureTheory.Function.ConditionalExpectation
-import TauCeti.MeasureTheory.Function.ConditionalExpectation.L2
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.OrnsteinUhlenbeck.Mehler
@@ -35,19 +34,8 @@ does not increase any `Lᵖ` norm, `1 ≤ p ≤ ∞`.
 * `TauCeti.IsIsonormal.chaosProj_toL2_wickExp` and
   `TauCeti.IsIsonormal.ouSemigroup_toL2_wickExp`: the chaos components of a Wick exponential, and
   `P_t` maps the Wick exponential of `h` to that of `e⁻ᵗ h`.
-* `TauCeti.IsIsonormal.eq_of_forall_inner_toL2_wickExp_eq`: a square-integrable functional of `W`
-  is determined by its inner products with the Wick exponentials.
-* `TauCeti.IsIsonormal.hasLaw_wVec`: the coordinates of `W` along a finite orthonormal family have
-  the standard Gaussian law.
 * `TauCeti.IsIsonormal.ouSemigroup_cylinder`: **Mehler's formula** on cylinder functionals;
   `TauCeti.IsIsonormal.ouSemigroup_toL2_comp_wVec` states it with the semigroup on `ℝⁿ`.
-* `TauCeti.IsIsonormal.chaosProj_toL2_condExp` and
-  `TauCeti.IsIsonormal.ouSemigroup_toL2_condExp`: `Jₙ F` and `P_t F` depend only on the conditional
-  expectation of `F` given `W`.
-* `TauCeti.IsIsonormal.lipschitzWith_ouSemigroup`: `P_t` is `1`-Lipschitz on `L²(P)`.
-* `TauCeti.IsIsonormal.exists_orthonormal_eLpNorm_sub_condExp_lt`: a square-integrable functional
-  of `W` is approximated in `L²(P)` by its conditional expectations given finitely many orthonormal
-  coordinates.
 * `TauCeti.IsIsonormal.ae_nonneg_ouSemigroup`: `P_t` preserves nonnegativity.
 * `TauCeti.IsIsonormal.eLpNorm_ouSemigroup_le`: `‖P_t F‖_p ≤ ‖F‖_p` for `1 ≤ p ≤ ∞`.
 
@@ -58,9 +46,10 @@ exponentials: on `ℝⁿ` both semigroups are symmetric and map the Wick exponen
 `e⁻ᵗ u`, and Wick exponentials are total. The formula on `Ω` follows because pulling back along
 `(W k₁, …, W kₙ)` maps chaoses to chaoses.
 
-For positivity and the contraction, `F` is approximated by its conditional expectations given
-finitely many coordinates. These are cylinder functionals, they are nonnegative when `F` is, and
-their `Lᵖ` norms are at most that of `F` for every `p ≥ 1`, so no truncation is needed when `p > 2`.
+For positivity and contraction, `P_t F` depends only on `E[F | σ(W)]`. We approximate this
+conditional expectation in `L²` by conditional expectations of `F` given finitely many coordinates.
+These cylinder functionals are nonnegative when `F` is, and their `Lᵖ` norms are at most that of
+`F` for every `p ≥ 1`, so no truncation is needed when `p > 2`.
 
 ## References
 
@@ -85,17 +74,21 @@ namespace IsIsonormal
 
 /-! ### Wick exponentials -/
 
+private theorem chaosProj_of_hasSum (hW : IsIsonormal W P) {f : ℕ → Lp ℝ 2 P}
+    {F : Lp ℝ 2 P} (hs : HasSum f F) (hm : ∀ m, f m ∈ wienerChaos W P m) (n : ℕ) :
+    chaosProj W P n F = f n := by
+  rw [← chaosProj_eq_self_iff.2 (hm n)]
+  exact (hs.mapL (chaosProj W P n)).unique (hasSum_single n fun m hmn ↦
+    hW.chaosProj_apply_eq_zero_of_ne_of_mem_wienerChaos hmn.symm (hm m))
+
 /-- The chaos component of order `n` of the Wick exponential `exp (W h - ‖h‖² / 2)` is
 `:W(h)ⁿ: / n!`. -/
 theorem chaosProj_toL2_wickExp (hW : IsIsonormal W P) (n : ℕ) (h : H) :
     chaosProj W P n (toL2 P (wickExp W h)) = (n ! : ℝ)⁻¹ • toL2 P (wickPower W n h) := by
   have hmem (m : ℕ) : (m ! : ℝ)⁻¹ • toL2 P (wickPower W m h) ∈ wienerChaos W P m :=
     Submodule.smul_mem _ _ (toL2_wickPower_mem_wienerChaos W P m h)
-  have hs := (hW.hasSum_toL2_wickPower_div_factorial h).mapL (chaosProj W P n)
-  simp only [← wickExp_def] at hs
-  rw [← chaosProj_eq_self_iff.2 (hmem n)]
-  exact hs.unique (hasSum_single n fun m hm ↦
-    hW.chaosProj_apply_eq_zero_of_ne_of_mem_wienerChaos hm.symm (hmem m))
+  simpa only [← wickExp_def] using
+    hW.chaosProj_of_hasSum (hW.hasSum_toL2_wickPower_div_factorial h) hmem n
 
 /-- **The Ornstein–Uhlenbeck semigroup on Wick exponentials.** `P_t` maps the Wick exponential of
 `h` to that of `e⁻ᵗ h`, for every real `t`. -/
@@ -118,15 +111,6 @@ section Coordinates
 
 variable [Fintype ι]
 
-/-- Along a finite orthonormal family `k`, the vector `(W (k i))ᵢ` has the standard Gaussian law. -/
-theorem hasLaw_wVec (hW : IsIsonormal W P) {k : ι → H} (hk : Orthonormal ℝ k) :
-    HasLaw (wVec W k) (stdGaussian (EuclideanSpace ℝ ι)) P := by
-  have h : wVec W k = fun ω ↦ WithLp.toLp 2 fun i ↦ W (k i) ω := by
-    ext ω i
-    simp
-  rw [h]
-  exact (HasLaw.mk (by fun_prop) map_pi_eq_stdGaussian).fun_comp (hW.hasLaw_pi hk)
-
 /-- Along an orthonormal family, the Wick powers of the coordinates of `ℝⁿ` pull back to Wick
 powers of `W`. -/
 private theorem wickPower_inner_wVec_ae_eq (hW : IsIsonormal W P) {k : ι → H}
@@ -134,29 +118,11 @@ private theorem wickPower_inner_wVec_ae_eq (hW : IsIsonormal W P) {k : ι → H}
     (fun ω ↦ wickPower (fun v x : EuclideanSpace ℝ ι ↦ ⟪v, x⟫) n u (wVec W k ω)) =ᵐ[P]
       wickPower W n (∑ i, u i • k i) := by
   have hnorm : ‖∑ i, u i • k i‖ = ‖u‖ := by
-    rw [norm_eq_sqrt_real_inner, hk.inner_sum, EuclideanSpace.norm_eq]
-    simp [sq]
-  filter_upwards [hW.inner_wVec_ae_eq k u] with ω hω
+    simpa only [Orthonormal.synthesisMapIsometry_apply] using hk.synthesisMapIsometry.norm_map u
+  filter_upwards [hW.isLinearRandomField.inner_wVec_ae_eq k u] with ω hω
   rw [wickPower_eq_mul_hermite, wickPower_eq_mul_hermite, hω, hnorm]
 
 end Coordinates
-
-/-- **Wick exponentials are total.** Two square-integrable functionals of `W` with the same inner
-products with all Wick exponentials are equal. -/
-theorem eq_of_forall_inner_toL2_wickExp_eq (hW : IsIsonormal W P) {F G : Lp ℝ 2 P}
-    (hF : F ∈ gaussianL2 W P) (hG : G ∈ gaussianL2 W P)
-    (h : ∀ u, ⟪F, toL2 P (wickExp W u)⟫ = ⟪G, toL2 P (wickExp W u)⟫) : F = G := by
-  have hexp (u : H) := hW.memLp_exp u (p := 2) ENNReal.ofNat_ne_top
-  refine sub_eq_zero.1 <| Lp.eq_zero_iff_ae_eq_zero.2 <|
-    hW.ae_eq_zero_of_forall_integral_mul_exp_eq_zero (mem_gaussianL2_iff.1 (sub_mem hF hG))
-      (fun u ↦ (Lp.memLp _).integrable_mul (hexp u)) fun u ↦ ?_
-  -- `exp (W u)` is a multiple of the Wick exponential of `u`.
-  have hzero : ⟪F - G, toL2 P fun ω ↦ Real.exp (W u ω)⟫ = 0 := by
-    have hu := h u
-    rw [← sub_eq_zero, ← inner_sub_left, wickExp_eq_smul, toL2_smul, inner_smul_right] at hu
-    exact (mul_eq_zero.1 hu).resolve_left (Real.exp_ne_zero _)
-  rw [← hzero, ← Lp.toL2_coeFn (F - G), (Lp.memLp _).inner_toL2 (hexp u), Lp.toL2_coeFn]
-  simp only [Real.inner_apply]
 
 section Cylinder
 
@@ -173,18 +139,19 @@ private theorem ouSemigroup_inner_toL2 {f : EuclideanSpace ℝ ι → ℝ}
   have hexp (u : EuclideanSpace ℝ ι) := hW.memLp_wickExp u (p := 2) ENNReal.ofNat_ne_top
   have hQ := Probability.memLp_ouSemigroup ht one_le_two hf
   refine hW.eq_of_forall_inner_toL2_wickExp_eq (hW.ouSemigroup_mem_gaussianL2 t _)
-    (gaussianL2_inner (stdGaussian (EuclideanSpace ℝ ι)) ▸ Submodule.mem_top) fun u ↦ ?_
+    (by simp) fun u ↦ ?_
   -- Both semigroups are symmetric and act in the same way on the Wick exponential of `u`.
   have hu : Probability.ouSemigroup t (wickExp (fun v x : EuclideanSpace ℝ ι ↦ ⟪v, x⟫) u) =
       wickExp (fun v x ↦ ⟪v, x⟫) (Real.exp (-t) • u) := by
     have hle : 0 ≤ 1 - Real.exp (-2 * t) := sub_nonneg.2 (Real.exp_le_one_iff.2 (by linarith))
-    have hone : (fun x : EuclideanSpace ℝ ι ↦ Real.exp ⟪u, x⟫) =
-        fun x ↦ Real.exp (1 * ⟪u, x⟫) := by simp only [one_mul]
     ext x
-    rw [wickExp_eq_smul, Probability.ouSemigroup_smul, Pi.smul_apply, hone,
-      Probability.ouSemigroup_exp_mul_inner, wickExp_def, max_eq_left hle, smul_eq_mul,
-      ← Real.exp_add, real_inner_smul_left, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le,
-      mul_pow, Real.exp_neg_sq]
+    have hkernel : Probability.ouSemigroup t (fun y ↦ Real.exp ⟪u, y⟫) x =
+        Real.exp (Real.exp (-t) * ⟪u, x⟫ + (1 - Real.exp (-2 * t)) * ‖u‖ ^ 2 / 2) := by
+      simpa only [one_mul, one_pow, mul_one, max_eq_left hle] using
+        Probability.ouSemigroup_exp_mul_inner t 1 u x
+    rw [wickExp_eq_smul, Probability.ouSemigroup_smul, Pi.smul_apply, hkernel]
+    simp only [wickExp_def, smul_eq_mul, ← Real.exp_add, real_inner_smul_left, norm_smul,
+      Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow, Real.exp_neg_sq]
     ring_nf
   rw [hW.inner_ouSemigroup_left_eq_right ht, hW.ouSemigroup_toL2_wickExp, hf.inner_toL2 (hexp _),
     hQ.inner_toL2 (hexp u), ← hu]
@@ -195,7 +162,7 @@ private theorem ouSemigroup_inner_toL2 {f : EuclideanSpace ℝ ι → ℝ}
 /-- Along an orthonormal family, pulling back a function of the coordinates of `ℝⁿ` commutes with
 the chaos semigroups. -/
 private theorem ouSemigroup_compMeasurePreserving (hW : IsIsonormal W P) {k : ι → H}
-    (hk : Orthonormal ℝ k) {t : ℝ} (ht : 0 ≤ t)
+    (hk : Orthonormal ℝ k) (t : ℝ)
     (g : Lp ℝ 2 (stdGaussian (EuclideanSpace ℝ ι))) :
     ouSemigroup W P t (Lp.compMeasurePreservingₗᵢ ℝ (wVec W k)
         ((hW.hasLaw_wVec hk).measurePreserving (hW.measurable_wVec k)) g) =
@@ -216,23 +183,17 @@ private theorem ouSemigroup_compMeasurePreserving (hW : IsIsonormal W P) {k : ι
     have hw := hW'.memLp_wickPower n u (p := 2) ENNReal.ofNat_ne_top
     have hKw : K (toL2 _ (wickPower W' n u)) = toL2 P (wickPower W n (∑ i, u i • k i)) := by
       rw [← toL2_congr_ae (hW.wickPower_inner_wVec_ae_eq hk n u)]
-      exact hw.compMeasurePreserving_toL2 hV
+      change Lp.compMeasurePreserving (wVec W k) hV (toL2 _ (wickPower W' n u)) = _
+      exact hw.aestronglyMeasurable.compMeasurePreserving_toL2 hV
     rw [Submodule.mem_comap]
     exact hKw ▸ toL2_wickPower_mem_wienerChaos W P n _
   have hsum (g : Lp ℝ 2 (stdGaussian (EuclideanSpace ℝ ι))) :
       HasSum (fun n ↦ K (chaosProj W' (stdGaussian _) n g)) (K g) :=
-    (hW'.hasSum_chaosProj (gaussianL2_inner (stdGaussian (EuclideanSpace ℝ ι)) ▸
-      Submodule.mem_top)).mapL K.toContinuousLinearMap
-  have hproj (n : ℕ) (g : Lp ℝ 2 (stdGaussian (EuclideanSpace ℝ ι))) :
-      chaosProj W P n (K g) = K (chaosProj W' (stdGaussian _) n g) := by
-    refine ((hsum g).mapL (chaosProj W P n)).unique ?_
-    convert hasSum_single n fun m hm ↦ ?_ using 1
-    · exact (chaosProj_eq_self_iff.2 (hchaos n g)).symm
-    · exact hW.chaosProj_apply_eq_zero_of_ne_of_mem_wienerChaos (Ne.symm hm) (hchaos m g)
-  refine hW.eq_of_forall_chaosProj_eq (hW.ouSemigroup_mem_gaussianL2 t _)
-    ((hsum _).mem (isClosed_gaussianL2 hW.isonormalSigma_le) fun n ↦
-      wienerChaos_le_gaussianL2 hW.isonormalSigma_le n (hchaos n _)) fun n ↦ ?_
-  rw [hW.chaosProj_ouSemigroup ht, hproj, hproj, hW'.chaosProj_ouSemigroup ht, map_smul]
+    (hW'.hasSum_chaosProj (F := g) (by simp [W'])).mapL K.toContinuousLinearMap
+  have hproj (n : ℕ) : chaosProj W P n (K g) = K (chaosProj W' (stdGaussian _) n g) :=
+    hW.chaosProj_of_hasSum (hsum g) (fun m ↦ hchaos m g) n
+  rw [ouSemigroup_def, ouSemigroup_def, K.isometry.isClosedEmbedding.map_tsum]
+  simp only [hproj, map_smul]
 
 /-- **Mehler's formula on cylinder functionals, in terms of the semigroup on `ℝⁿ`.** For a finite
 orthonormal family `k`, a function `f` in `L²` of the standard Gaussian law and `t ≥ 0`, `P_t` maps
@@ -245,9 +206,10 @@ theorem ouSemigroup_toL2_comp_wVec (hW : IsIsonormal W P) {k : ι → H} (hk : O
       toL2 P fun ω ↦ Probability.ouSemigroup t f (wVec W k ω) := by
   have hV := (hW.hasLaw_wVec hk).measurePreserving (hW.measurable_wVec k)
   have hK {g : EuclideanSpace ℝ ι → ℝ} (hg : MemLp g 2 (stdGaussian (EuclideanSpace ℝ ι))) :
-      Lp.compMeasurePreservingₗᵢ ℝ (wVec W k) hV (toL2 _ g) = toL2 P fun ω ↦ g (wVec W k ω) :=
-    hg.compMeasurePreserving_toL2 hV
-  rw [← hK hf, hW.ouSemigroup_compMeasurePreserving hk ht, ouSemigroup_inner_toL2 hf ht,
+      Lp.compMeasurePreservingₗᵢ ℝ (wVec W k) hV (toL2 _ g) = toL2 P fun ω ↦ g (wVec W k ω) := by
+    change Lp.compMeasurePreserving (wVec W k) hV (toL2 _ g) = _
+    exact hg.aestronglyMeasurable.compMeasurePreserving_toL2 hV
+  rw [← hK hf, hW.ouSemigroup_compMeasurePreserving hk t, ouSemigroup_inner_toL2 hf ht,
     hK (Probability.memLp_ouSemigroup ht one_le_two hf)]
 
 /-- **Mehler's formula on cylinder functionals.** For a finite orthonormal family `k`, a function
@@ -267,75 +229,6 @@ end Cylinder
 
 /-! ### Approximation by cylinder functionals -/
 
-/-- The chaos components of `F` are those of its conditional expectation given `W`. -/
-theorem chaosProj_toL2_condExp (hW : IsIsonormal W P) (n : ℕ) (F : Lp ℝ 2 P) :
-    chaosProj W P n (toL2 P (P[F | isonormalSigma W])) = chaosProj W P n F := by
-  have := hW.isProbabilityMeasure
-  rw [← sub_eq_zero, ← map_sub, chaosProj_apply_eq_zero_iff, ← neg_mem_iff, neg_sub,
-    Submodule.mem_orthogonal]
-  intro G hG
-  have hc := (Lp.memLp F).condExp (m := isonormalSigma W) one_le_two
-  have hsub : F - toL2 P (P[F | isonormalSigma W]) =
-      toL2 P (⇑F - P[F | isonormalSigma W]) := by
-    rw [(Lp.memLp F).toL2_sub hc, Lp.toL2_coeFn]
-  rw [hsub, ← Lp.toL2_coeFn G, (Lp.memLp G).inner_toL2 ((Lp.memLp F).sub hc)]
-  exact MeasureTheory.integral_inner_sub_condExp hW.isonormalSigma_le
-    (mem_gaussianL2_iff.1 (wienerChaos_le_gaussianL2 hW.isonormalSigma_le n hG))
-    ((Lp.memLp F).integrable one_le_two)
-
-/-- `P_t F` depends only on the conditional expectation of `F` given `W`. -/
-theorem ouSemigroup_toL2_condExp (hW : IsIsonormal W P) (t : ℝ) (F : Lp ℝ 2 P) :
-    ouSemigroup W P t (toL2 P (P[F | isonormalSigma W])) = ouSemigroup W P t F := by
-  simp only [ouSemigroup_def, hW.chaosProj_toL2_condExp]
-
-/-- `P_t` is `1`-Lipschitz on `L²(P)` for `t ≥ 0`. -/
-theorem lipschitzWith_ouSemigroup (hW : IsIsonormal W P) {t : ℝ} (ht : 0 ≤ t) :
-    LipschitzWith 1 (ouSemigroup W P t) :=
-  LipschitzWith.mk_one fun F G ↦ by
-    have h := hW.ouSemigroup_map_add ht (F - G) G
-    rw [sub_add_cancel] at h
-    rw [dist_eq_norm, dist_eq_norm, h, add_sub_cancel_right]
-    exact hW.norm_ouSemigroup_le ht _
-
-/-- **Approximation by finitely many coordinates.** For a square-integrable functional `F` of `W`
-and `ε > 0` there is a finite orthonormal family `k` such that `F` is within `ε` in `L²(P)` of its
-conditional expectation given `(W k₁, …, W kₙ)`. -/
-theorem exists_orthonormal_eLpNorm_sub_condExp_lt (hW : IsIsonormal W P) {F : Lp ℝ 2 P}
-    (hF : F ∈ gaussianL2 W P) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
-    ∃ (n : ℕ) (k : Fin n → H), Orthonormal ℝ k ∧
-      eLpNorm (⇑F - P[F | MeasurableSpace.comap (wVec W k) inferInstance]) 2 P < ε := by
-  have := hW.isProbabilityMeasure
-  rw [← hW.closure_span_exp, ← SetLike.mem_coe, Submodule.topologicalClosure_coe,
-    EMetric.mem_closure_iff] at hF
-  obtain ⟨G, hG, hFG⟩ := hF (ε / 2) (ENNReal.half_pos hε)
-  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hG
-  -- The exponentials in `G` are functions of `W` on the span `U` of finitely many vectors.
-  let U : Submodule ℝ H := Submodule.span ℝ (c.support : Set H)
-  let b := stdOrthonormalBasis ℝ U
-  let k : Fin (Module.finrank ℝ U) → H := fun i ↦ (b i : H)
-  have hV : Measurable[MeasurableSpace.comap (wVec W k) inferInstance] (wVec W k) :=
-    comap_measurable _
-  refine ⟨_, k, b.orthonormal.comp_linearIsometry U.subtypeₗᵢ, ?_⟩
-  have hexp (h : H) (hh : h ∈ U) :
-      AEStronglyMeasurable[MeasurableSpace.comap (wVec W k) inferInstance]
-        (fun ω ↦ Real.exp (W h ω)) P := by
-    have hsum : ∑ i, b.repr ⟨h, hh⟩ i • k i = h := by
-      simpa [k] using congrArg (Subtype.val : U → H) (b.sum_repr ⟨h, hh⟩)
-    refine ((by fun_prop : Measurable fun x ↦ Real.exp ⟪b.repr ⟨h, hh⟩, x⟫).comp
-      hV).aestronglyMeasurable.congr ?_
-    filter_upwards [hW.inner_wVec_ae_eq k (b.repr ⟨h, hh⟩)] with ω hω
-    rw [Function.comp_apply, hω, hsum]
-  have hGm : (c.sum fun h a ↦ a • (hW.memLp_exp h (p := 2) ENNReal.ofNat_ne_top).toLp _) ∈
-      lpMeas ℝ ℝ (MeasurableSpace.comap (wVec W k) inferInstance) 2 P :=
-    Submodule.sum_mem _ fun h hh ↦ Submodule.smul_mem _ _ <|
-      mem_lpMeas_iff_aestronglyMeasurable.2 <|
-        (hexp h (Submodule.subset_span hh)).congr (MemLp.coeFn_toLp _).symm
-  refine (MeasureTheory.eLpNorm_sub_le_two_mul_of_ae_eq_condExp (hW.measurable_wVec k).comap_le
-    ((Lp.memLp F).integrable one_le_two) ((Lp.memLp _).integrable one_le_two)
-    (mem_lpMeas_iff_aestronglyMeasurable.1 hGm) .rfl one_le_two).trans_lt ?_
-  rw [Lp.edist_def, ENNReal.lt_div_iff_mul_lt (by simp) (by simp)] at hFG
-  rwa [mul_comm]
-
 /-- A closed set of `L²(P)` contains `P_t F` as soon as it contains the classes of
 `ω ↦ (Q_t f) (W k₁ ω, …, W kₙ ω)` for all finite orthonormal families `k` and all `f` such that
 `f (W k₁, …, W kₙ)` is the conditional expectation of `F` given `(W k₁, …, W kₙ)`. Here `Q_t` is
@@ -351,7 +244,7 @@ private theorem ouSemigroup_mem_of_isClosed (hW : IsIsonormal W P) {t : ℝ} (ht
   have hF' := (Lp.memLp F).condExp (m := isonormalSigma W) one_le_two
   have hmem : toL2 P (P[F | isonormalSigma W]) ∈ gaussianL2 W P := mem_gaussianL2_iff.2
     (stronglyMeasurable_condExp.aestronglyMeasurable.congr hF'.coeFn_toL2.symm)
-  rw [← hW.ouSemigroup_toL2_condExp, ← hS.closure_eq, EMetric.mem_closure_iff]
+  rw [← ouSemigroup_toL2_condExp hW.isonormalSigma_le, ← hS.closure_eq, EMetric.mem_closure_iff]
   intro ε hε
   obtain ⟨n, k, hk, hlt⟩ := hW.exists_orthonormal_eLpNorm_sub_condExp_lt hmem hε.ne'
   have hle : MeasurableSpace.comap (wVec W k) inferInstance ≤ isonormalSigma W :=

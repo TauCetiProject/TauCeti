@@ -136,6 +136,13 @@ theorem ouPseudoInverse_map_smul (c : ℝ) (F : Lp ℝ 2 P) :
     ouPseudoInverse W P (c • F) = c • ouPseudoInverse W P F := by
   simp only [ouPseudoInverse_def, map_smul, smul_comm _ c, tsum_const_smul'', smul_neg]
 
+/-- `P_t F` depends only on the conditional expectation of `F` given `W`. -/
+@[simp]
+theorem ouSemigroup_toL2_condExp [IsFiniteMeasure P] (hW : isonormalSigma W ≤ mΩ)
+    (t : ℝ) (F : Lp ℝ 2 P) :
+    ouSemigroup W P t (toL2 P (P[F | isonormalSigma W])) = ouSemigroup W P t F := by
+  simp only [ouSemigroup_def, chaosProj_toL2_condExp hW]
+
 end Norm
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {W : H → Ω → ℝ}
@@ -425,6 +432,15 @@ theorem ouPseudoInverse_spec (hW : IsIsonormal W P) {F : Lp ℝ 2 P} (hF : F ∈
         ouPseudoInverse W P (ouGenerator W P F) = F - toL2 P (fun _ ↦ ∫ ω, F ω ∂P)) :=
   ⟨hW.ouPseudoInverse_mem_ouGeneratorDom F, hW.ouGenerator_ouPseudoInverse hF,
     hW.ouPseudoInverse_ouGenerator⟩
+
+/-- `P_t` is `1`-Lipschitz on `L²(P)` for `t ≥ 0`. -/
+theorem lipschitzWith_ouSemigroup (hW : IsIsonormal W P) {t : ℝ} (ht : 0 ≤ t) :
+    LipschitzWith 1 (ouSemigroup W P t) :=
+  LipschitzWith.mk_one fun F G ↦ by
+    have h := hW.ouSemigroup_map_add ht (F - G) G
+    rw [sub_add_cancel] at h
+    rw [dist_eq_norm, dist_eq_norm, h, add_sub_cancel_right]
+    exact hW.norm_ouSemigroup_le ht _
 
 end IsIsonormal
 

@@ -34,7 +34,7 @@ its square integrability is proved, as in the closed span of a family of random 
   `MeasureTheory.Lp.const`.
 * `MeasureTheory.MemLp.inner_toL2`: the inner product of two classes is the integral of the
   pointwise inner product.
-* `MeasureTheory.MemLp.compMeasurePreserving_toL2`: the pullback of a class along a
+* `MeasureTheory.AEStronglyMeasurable.compMeasurePreserving_toL2`: the pullback of a class along a
   measure-preserving map is the class of the composition.
 -/
 
@@ -99,12 +99,18 @@ theorem inner_toL2 {𝕜 : Type*} [RCLike 𝕜] [InnerProductSpace 𝕜 E] (hf :
   filter_upwards [hf.coeFn_toL2, hg.coeFn_toL2] with ω h₁ h₂
   rw [h₁, h₂]
 
-/-- Pulling back the class of a square-integrable `f` along a measure-preserving `T` gives the class
-of `f ∘ T`. -/
-theorem compMeasurePreserving_toL2 {Ω' : Type*} {mΩ' : MeasurableSpace Ω'} {Q : Measure Ω'}
-    {T : Ω' → Ω} (hf : MemLp f 2 P) (hT : MeasurePreserving T Q P) :
+/-- Pulling back the class of an a.e. strongly measurable `f` along a measure-preserving `T`
+gives the class of `f ∘ T`. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.compMeasurePreserving_toL2
+    {Ω' : Type*} {mΩ' : MeasurableSpace Ω'} {Q : Measure Ω'}
+    {T : Ω' → Ω} (hf : AEStronglyMeasurable f P) (hT : MeasurePreserving T Q P) :
     Lp.compMeasurePreserving T hT (toL2 P f) = toL2 Q (f ∘ T) := by
-  rw [hf.toL2_eq_toLp, (hf.comp_measurePreserving hT).toL2_eq_toLp, Lp.toLp_compMeasurePreserving]
+  by_cases h : MemLp f 2 P
+  · rw [h.toL2_eq_toLp, (h.comp_measurePreserving hT).toL2_eq_toLp, Lp.toLp_compMeasurePreserving]
+  have hn : ¬ MemLp (f ∘ T) 2 Q := by
+    rw [← hT.map_eq] at h hf
+    exact h ∘ (memLp_map_measure_iff hf hT.measurable.aemeasurable).2
+  rw [toL2_of_not_memLp h, toL2_of_not_memLp hn, map_zero]
 
 end MeasureTheory.MemLp
 

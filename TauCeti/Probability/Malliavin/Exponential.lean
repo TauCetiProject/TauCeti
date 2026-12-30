@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.Malliavin.Cylinder
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.LaplaceDeterminacy.InnerProduct
@@ -24,8 +26,6 @@ approximated in `L²` by linear combinations of Wick powers.
 ## Main results
 
 * `TauCeti.IsIsonormal.memLp_exp`: `exp (W h)` lies in `Lᵖ` for every finite `p`.
-* `TauCeti.IsIsonormal.inner_wVec_ae_eq`: a linear function of `(W k₁, …, W kₙ)` is almost surely
-  a value of `W`.
 * `TauCeti.IsIsonormal.ae_eq_zero_of_forall_integral_mul_exp_eq_zero`: a functional `X` of `W`
   such that every product `X exp (W h)` is integrable with `E[X exp (W h)] = 0` vanishes almost
   surely.
@@ -82,14 +82,6 @@ theorem memLp_exp (hW : IsIsonormal W P) (h : H) {p : ℝ≥0∞} (hp : p ≠ �
   rw [← ENNReal.ofReal_toReal hp, memLp_exp_iff_integrable_exp_mul (ENNReal.toReal_pos hp0 hp)]
   exact (hW.hasLaw h).integrable_comp (integrable_exp_mul_gaussianReal p.toReal)
 
-/-- A linear function of the vector `(W (k i))ᵢ` is almost surely a value of `W`:
-`⟪u, (W (k i))ᵢ⟫ = W (∑ᵢ uᵢ kᵢ)`. -/
-theorem inner_wVec_ae_eq {ι : Type*} [Fintype ι] (hW : IsIsonormal W P) (k : ι → H)
-    (u : EuclideanSpace ℝ ι) :
-    (fun ω ↦ ⟪u, wVec W k ω⟫) =ᵐ[P] W (∑ i, u i • k i) := by
-  filter_upwards [hW.isLinearRandomField.apply_sum_smul Finset.univ u k] with ω hω
-  simp [hω, PiLp.inner_apply, mul_comm]
-
 /-- Two finite measures absolutely continuous with respect to `P`, such that every `exp (W h)` is
 integrable against the first and has the same integral against both, have the same image under
 every finite vector `(W k₁, …, W kₙ)`. -/
@@ -102,7 +94,8 @@ private theorem map_wVec_eq (hW : IsIsonormal W P) {ρ₁ ρ₂ : Measure Ω} [I
   have hV := hW.measurable_wVec k
   -- Along `wVec W k`, the exponential `exp ⟪u, ·⟫` is `exp (W (∑ᵢ uᵢ • kᵢ))` almost surely.
   have hlin (u : EuclideanSpace ℝ ι) : (fun ω ↦ exp ⟪u, wVec W k ω⟫) =ᵐ[P]
-      fun ω ↦ exp (W (∑ i, u i • k i) ω) := (hW.inner_wVec_ae_eq k u).fun_comp exp
+      fun ω ↦ exp (W (∑ i, u i • k i) ω) :=
+        (hW.isLinearRandomField.inner_wVec_ae_eq k u).fun_comp exp
   refine Measure.ext_of_integral_exp_inner_eq (.of_forall fun u ↦ ?_) (.of_forall fun u ↦ ?_)
   · rw [integrable_map_measure (by fun_prop) hV.aemeasurable]
     simpa only [Function.comp_def] using (hint _).congr (h₁.ae_eq (hlin u)).symm
@@ -224,7 +217,7 @@ theorem ae_eq_zero_of_forall_integral_mul_cexp_eq_zero (hW : IsIsonormal W P) {X
   -- Along the finite vector, `exp (i ⟪·, u⟫)` is `exp (i W (∑ᵢ uᵢ • kᵢ))` almost surely.
   have hlin : (fun ω ↦ Complex.exp (⟪wVec W (fun i : I ↦ (i : H)) ω, u⟫ * Complex.I)) =ᵐ[P]
       fun ω ↦ Complex.exp (W (∑ i, u i • (i : H)) ω * Complex.I) := by
-    filter_upwards [hW.inner_wVec_ae_eq (fun i : I ↦ (i : H)) u] with ω hω
+    filter_upwards [hW.isLinearRandomField.inner_wVec_ae_eq (fun i : I ↦ (i : H)) u] with ω hω
     rw [real_inner_comm, hω]
   set E : Ω → ℂ := fun ω ↦ Complex.exp (W (∑ i, u i • (i : H)) ω * Complex.I)
   have hE : AEStronglyMeasurable E P :=
@@ -373,6 +366,44 @@ theorem closure_span_exp (hW : IsIsonormal W P) :
   refine integral_congr_ae ?_
   filter_upwards [MemLp.coeFn_toLp (hW.memLp_exp h (p := 2) ENNReal.ofNat_ne_top)] with ω hω
   simp [hω, mul_comm]
+
+/-- **Approximation by finitely many coordinates.** For a square-integrable functional `F` of `W`
+and `ε > 0` there is a finite orthonormal family `k` such that `F` is within `ε` in `L²(P)` of its
+conditional expectation given `(W k₁, …, W kₙ)`. -/
+theorem exists_orthonormal_eLpNorm_sub_condExp_lt (hW : IsIsonormal W P) {F : Lp ℝ 2 P}
+    (hF : F ∈ gaussianL2 W P) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ (n : ℕ) (k : Fin n → H), Orthonormal ℝ k ∧
+      eLpNorm (⇑F - P[F | MeasurableSpace.comap (wVec W k) inferInstance]) 2 P < ε := by
+  have := hW.isProbabilityMeasure
+  rw [← hW.closure_span_exp, ← SetLike.mem_coe, Submodule.topologicalClosure_coe,
+    EMetric.mem_closure_iff] at hF
+  obtain ⟨G, hG, hFG⟩ := hF (ε / 2) (ENNReal.half_pos hε)
+  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hG
+  obtain ⟨n, k, hk, -, hexpand⟩ :=
+    exists_orthonormal_forall_mem_span_range (𝕜 := ℝ) (fun h : c.support ↦ (h : H))
+  have hV : Measurable[MeasurableSpace.comap (wVec W k) inferInstance] (wVec W k) :=
+    comap_measurable _
+  refine ⟨n, k, hk, ?_⟩
+  have hexp (h : H) (hh : h ∈ c.support) :
+      AEStronglyMeasurable[MeasurableSpace.comap (wVec W k) inferInstance]
+        (fun ω ↦ Real.exp (W h ω)) P := by
+    let u : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 fun i ↦ ⟪k i, h⟫
+    have hsum : ∑ i, u i • k i = h :=
+      (hexpand h (Submodule.subset_span ⟨⟨h, hh⟩, rfl⟩)).1.symm
+    refine ((by fun_prop : Measurable fun x ↦ Real.exp ⟪u, x⟫).comp
+      hV).aestronglyMeasurable.congr ?_
+    filter_upwards [hW.isLinearRandomField.inner_wVec_ae_eq k u] with ω hω
+    rw [Function.comp_apply, hω, hsum]
+  have hGm : (c.sum fun h a ↦ a • (hW.memLp_exp h (p := 2) ENNReal.ofNat_ne_top).toLp _) ∈
+      lpMeas ℝ ℝ (MeasurableSpace.comap (wVec W k) inferInstance) 2 P :=
+    Submodule.sum_mem _ fun h hh ↦ Submodule.smul_mem _ _ <|
+      mem_lpMeas_iff_aestronglyMeasurable.2 <|
+        (hexp h hh).congr (MemLp.coeFn_toLp _).symm
+  refine (MeasureTheory.eLpNorm_sub_le_two_mul_of_ae_eq_condExp (hW.measurable_wVec k).comap_le
+    ((Lp.memLp F).integrable one_le_two) ((Lp.memLp _).integrable one_le_two)
+    (mem_lpMeas_iff_aestronglyMeasurable.1 hGm) .rfl one_le_two).trans_lt ?_
+  rw [Lp.edist_def, ENNReal.lt_div_iff_mul_lt (by simp) (by simp)] at hFG
+  rwa [mul_comm]
 
 end IsIsonormal
 

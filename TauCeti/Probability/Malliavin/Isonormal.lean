@@ -73,8 +73,9 @@ of measurable random variables on a probability space `(Ω, P)` that is jointly 
   `(W (ψ i))ᵢ` is centred Gaussian with the Gram matrix of `ψ` as covariance.
 * `TauCeti.isIsonormal_inner_stdGaussian`: on a finite-dimensional inner product space with its
   standard Gaussian measure, the coordinates `x ↦ ⟪h, x⟫` form an isonormal process.
-* `TauCeti.isonormalSigma_inner`, `TauCeti.gaussianL2_inner`: on a separable inner product space
-  these coordinates generate the Borel σ-algebra, so every class in `L²` is a functional of them.
+* `TauCeti.isonormalSigma_inner`, `MeasureTheory.Measure.gaussianL2_inner`: on a separable
+  inner product space the coordinates generate the Borel σ-algebra, so every `L²` class is a
+  functional of them.
 * `TauCeti.exists_isIsonormal`: every real inner product space `H` carries an isonormal process
   on a probability space in the same universe.
 
@@ -414,7 +415,9 @@ theorem isonormalSigma_inner {E : Type*} [NormedAddCommGroup E] [InnerProductSpa
 
 /-- For the coordinates `x ↦ ⟪h, x⟫` of a separable real inner product space, every class in `L²(μ)`
 is a functional of the coordinates, for every Borel measure `μ`. -/
-theorem gaussianL2_inner {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+@[simp]
+theorem _root_.MeasureTheory.Measure.gaussianL2_inner
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [TopologicalSpace.SeparableSpace E] [MeasurableSpace E] [BorelSpace E] (μ : Measure E) :
     gaussianL2 (fun h x : E ↦ ⟪h, x⟫) μ = ⊤ :=
   eq_top_iff.2 fun F _ ↦ mem_gaussianL2_iff.2 <| by

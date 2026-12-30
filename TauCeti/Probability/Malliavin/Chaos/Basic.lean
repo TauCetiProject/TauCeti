@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+public import TauCeti.MeasureTheory.Function.ConditionalExpectation.L2
 public import TauCeti.MeasureTheory.Function.L2Space.ToL2
 public import TauCeti.Probability.Malliavin.Wick.Power
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
@@ -179,6 +180,23 @@ theorem norm_sq_chaosProj_zero [Nonempty H] [IsProbabilityMeasure P] (W : H → 
     (F : Lp ℝ 2 P) : ‖chaosProj W P 0 F‖ ^ 2 = (∫ ω, F ω ∂P) ^ 2 := by
   rw [chaosProj_zero, toL2_const, Lp.norm_const_of_isProbabilityMeasure two_ne_zero,
     Real.norm_eq_abs, sq_abs]
+
+/-- The chaos components of `F` are those of its conditional expectation given `W`. -/
+@[simp]
+theorem chaosProj_toL2_condExp [IsFiniteMeasure P] (hW : isonormalSigma W ≤ mΩ)
+    (n : ℕ) (F : Lp ℝ 2 P) :
+    chaosProj W P n (toL2 P (P[F | isonormalSigma W])) = chaosProj W P n F := by
+  rw [← sub_eq_zero, ← map_sub, chaosProj_apply_eq_zero_iff, ← neg_mem_iff, neg_sub,
+    Submodule.mem_orthogonal]
+  intro G hG
+  have hc := (Lp.memLp F).condExp (m := isonormalSigma W) one_le_two
+  have hsub : F - toL2 P (P[F | isonormalSigma W]) =
+      toL2 P (⇑F - P[F | isonormalSigma W]) := by
+    rw [(Lp.memLp F).toL2_sub hc, Lp.toL2_coeFn]
+  rw [hsub, ← Lp.toL2_coeFn G, (Lp.memLp G).inner_toL2 ((Lp.memLp F).sub hc)]
+  exact MeasureTheory.integral_inner_sub_condExp hW
+    (mem_gaussianL2_iff.1 (wienerChaos_le_gaussianL2 hW n hG))
+    ((Lp.memLp F).integrable one_le_two)
 
 end Norm
 
