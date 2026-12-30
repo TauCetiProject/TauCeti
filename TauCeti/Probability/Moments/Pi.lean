@@ -55,6 +55,8 @@ mean by at least `t` with probability at most `Var[f] / (n t²)`.
   `[a, b]`, whose variance is at most `((b - a) / 2) ^ 2`.
 * `TauCeti.measure_pi_le_abs_sum_sub_integral_le` — Chebyshev's inequality for the sum of the
   centred variables `g (u i) - ∫ g dν`, with the variance bounded by `‖g‖²` in `L²(ν)`.
+* `TauCeti.measure_pi_le_abs_sum_le_eLpNorm_one` — Markov's inequality for the sum of the variables
+  `f (u i)`, in terms of the norm of `f` in `L¹(ν)`.
 -/
 
 public section
@@ -203,6 +205,35 @@ theorem measure_pi_le_abs_sum_sub_integral_le (g : Ω → ℝ) {ε : ℝ} (hε :
     ENNReal.ofReal_natCast, ENNReal.ofReal_pow hε.le] at h
   simp only [← Finset.sum_sub_distrib] at h
   exact h.trans (by gcongr)
+
+/-- **Markov's inequality for a sum of coordinates.** Under the product of copies of a probability
+measure `ν`, the sum `∑ i, f (u i)` over `m` coordinates is at least `ε` in absolute value with
+probability at most `m ‖f‖_{L¹(ν)} / ε`. The norm is infinite if `f` is not almost everywhere
+strongly measurable, and then the bound is trivial. -/
+theorem measure_pi_le_abs_sum_le_eLpNorm_one (f : Ω → ℝ) {ε : ℝ} (hε : 0 < ε) :
+    (Measure.pi fun _ : ι ↦ ν) {u | ε ≤ |∑ i, f (u i)|} ≤
+      Fintype.card ι * eLpNorm f 1 ν / ENNReal.ofReal ε := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp [hε.not_ge]
+  by_cases hf : AEStronglyMeasurable f ν
+  swap
+  · simp [eLpNorm_of_not_aestronglyMeasurable hf, ENNReal.top_div]
+  have hmp (i : ι) := measurePreserving_eval (fun _ : ι ↦ ν) i
+  have hnorm (i : ι) : eLpNorm (fun u : ι → Ω ↦ f (u i)) 1 (Measure.pi fun _ ↦ ν) =
+      eLpNorm f 1 ν := eLpNorm_comp_measurePreserving hf (hmp i)
+  have hsum : eLpNorm (fun u : ι → Ω ↦ ∑ i, f (u i)) 1 (Measure.pi fun _ ↦ ν) ≤
+      Fintype.card ι * eLpNorm f 1 ν := by
+    have h := eLpNorm_sum_le (p := 1) (μ := Measure.pi fun _ : ι ↦ ν) (s := Finset.univ)
+      (f := fun i (u : ι → Ω) ↦ f (u i)) le_rfl
+    simp only [hnorm, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at h
+    exact (eLpNorm_congr_ae (.of_forall fun u ↦ by simp)).trans_le h
+  rw [ENNReal.le_div_iff_mul_le (.inl (ENNReal.ofReal_pos.2 hε).ne') (.inl ENNReal.ofReal_ne_top),
+    mul_comm]
+  refine le_trans ?_ hsum
+  have h := mul_meas_ge_le_pow_eLpNorm' (Measure.pi fun _ : ι ↦ ν) one_ne_zero ENNReal.one_ne_top
+    (f := fun u : ι → Ω ↦ ∑ i, f (u i)) (ENNReal.ofReal ε)
+  simpa only [ENNReal.toReal_one, ENNReal.rpow_one, Real.eNorm_eq_ofReal_abs,
+    ENNReal.ofReal_le_ofReal_iff (abs_nonneg _)] using h
 
 end WeakLaw
 
