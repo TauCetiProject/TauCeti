@@ -78,6 +78,7 @@ theorem unipotentCommHopfAlgProperty.exists_monotone_compactSpace_hasUnitProOrde
   let f : WithConv (H →ₐ[F] F) →* Matrix.GeneralLinearGroup (Fin n) F :=
     e.toMonoidHom.comp (BialgHom.mapDomain (Comodule.coordinateBialgHom (H := H) b))
   have hf : IsClosedEmbedding f :=
+    -- The function underlying `f` is by definition the composite of the two underlying functions.
     e.toHomeomorph.isClosedEmbedding.comp (BialgHom.isClosedEmbedding_mapDomain_of_surjective hsurj)
   have hfu (x : WithConv (H →ₐ[F] F)) : f x ∈ upperUnitriangularGroup (Fin n) F := by
     have h : (f x : Matrix (Fin n) (Fin n) F) = (Comodule.coefficientMatrix b).map x.ofConv := by

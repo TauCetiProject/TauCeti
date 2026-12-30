@@ -12,7 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normalizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Extension
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Candidate
 
 /-!
 # Unipotent radicals of closed subgroups

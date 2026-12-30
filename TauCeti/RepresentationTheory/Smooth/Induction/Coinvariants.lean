@@ -52,8 +52,8 @@ a parabolic subgroup `B = M N`), inflating `Z` along the continuous quotient hom
 * `TauCeti.SmoothRep.quotientToCoinvariantsIndHomEquiv_comp`,
   `TauCeti.SmoothRep.quotientToCoinvariantsIndHomEquiv_symm_comp`: naturality of
   `quotientToCoinvariantsIndHomEquiv` in `Z` and `X`.
-* `Subgroup.subsingleton_coinvariants_iff_forall_hom_ind_eq_zero`: the `N`-coinvariants of `X` vanish
-  if and only if every map from `X` to a representation induced from `B ⧸ N` is zero.
+* `Subgroup.subsingleton_coinvariants_iff_forall_hom_ind_eq_zero`: the `N`-coinvariants of `X`
+  vanish if and only if every map from `X` to a representation induced from `B ⧸ N` is zero.
 
 ## References
 

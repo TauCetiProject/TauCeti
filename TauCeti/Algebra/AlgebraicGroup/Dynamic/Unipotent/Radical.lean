@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Coinvariants
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Connected
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.AffineQuotient
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Extension
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Candidate
 
 /-!
 # The unipotent radical of a dynamic parabolic

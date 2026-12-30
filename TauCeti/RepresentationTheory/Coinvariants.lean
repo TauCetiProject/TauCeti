@@ -375,6 +375,7 @@ theorem Coinvariants.ker_mk : LinearMap.ker (Coinvariants.mk ρ) = Coinvariants.
   Submodule.ker_mkQ _
 
 /-- The module of coinvariants is zero if and only if the augmentation submodule is everything. -/
+@[simp]
 theorem Coinvariants.subsingleton_iff :
     Subsingleton (Coinvariants ρ) ↔ Coinvariants.ker ρ = ⊤ :=
   -- `Coinvariants ρ` is by definition the quotient by the augmentation submodule.

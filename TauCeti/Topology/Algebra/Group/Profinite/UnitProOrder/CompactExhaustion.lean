@@ -63,6 +63,7 @@ theorem Topology.IsClosedEmbedding.exists_monotone_compactSpace_hasUnitProOrder_
     obtain ⟨u, rfl⟩ := closure_minimal (Set.singleton_subset_iff.mpr h1) hf.isClosed_range hx
     exact (ht u).exists.imp' (t ^ ·) fun _ hk ↦ hk
   -- `c k` is conjugation by `t ^ k`, and `K m` is the set of `u` with `c k u ∈ J` for all `k ≥ m`.
+  -- The function underlying `c k` is by definition the composite of `f` with `ContinuousAut.conj`.
   let c (k : ℕ) : Γ →* G := (TauCeti.ContinuousAut.conj (t ^ k)).toMulEquiv.toMonoidHom.comp f
   have hc (k : ℕ) (x : Γ) : c k x = t ^ k * f x * (t ^ k)⁻¹ := TauCeti.ContinuousAut.conj_apply _ _
   have hcemb (k : ℕ) : IsClosedEmbedding (c k) :=

@@ -90,6 +90,7 @@ theorem tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup {ι R : 
     · simpa [hdiag] using tendsto_const_nhds
     · simpa [hlow hji, one_apply_ne hji.ne'] using tendsto_const_nhds
   rw [Units.isInducing_embedProduct.tendsto_nhds_iff]
+  -- By definition `Units.embedProduct` sends `x` to `(x, op x⁻¹)`, and `1` to `(1, op 1)`.
   refine (hval hu).prodMk_nhds ((MulOpposite.continuous_op.tendsto 1).comp ?_)
   refine (hval (inv_mem hu)).congr fun k ↦ congrArg Units.val ?_
   group
