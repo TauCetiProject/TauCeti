@@ -264,17 +264,20 @@ theorem le_total_of_mem_slidePath {e : ℕ × ℕ} (hd : d ∈ T.slidePath c)
     ((T.pairwise_lt_slidePath c).imp fun h => Or.inl h.le)
     ((T.pairwise_lt_slidePath c).imp fun h => Or.inr h.le) hd he
 
-/-- The hole leaves each cell of the path for the next larger cell of the path. -/
-theorem slideNext_le_of_mem_slidePath {e : ℕ × ℕ} (hd : d ∈ T.slidePath c)
-    (he : e ∈ T.slidePath c) (hde : d < e) : T.slideNext d ≤ e := by
-  rcases le_total_of_mem_slidePath (slideNext_mem_slidePath hd) he with h | h
-  · exact h
-  by_cases hn : T.slideNext d = d
-  · exact hn.le.trans hde.le
-  have h₁ := T.slideNext_fst_add_snd hn
-  have h₂ := Prod.lt_iff.mp hde
-  have h₃ := Prod.le_def.mp h
-  exact (eq_of_mem_slidePath_of_add_eq (slideNext_mem_slidePath hd) he (by omega)).le
+/-- No cell of the path lies strictly below and strictly to the left of another one. -/
+theorem notMem_slidePath_of_lt_of_lt (hc : c ∈ T.slidePath b) (h₁ : c.1 < d.1) (h₂ : d.2 < c.2) :
+    d ∉ T.slidePath b := by
+  intro hd
+  rcases le_total_of_mem_slidePath hc hd with h | h
+  · exact h.2.not_gt h₂
+  · exact h.1.not_gt h₁
+
+/-- When the hole moves down from `c`, its path has no cell to the right of `c` in the row
+of `c`. -/
+theorem notMem_slidePath_of_slideNext_eq_below (hc : c ∈ T.slidePath b)
+    (hn : T.slideNext c = (c.1 + 1, c.2)) {j : ℕ} (hj : c.2 < j) : (c.1, j) ∉ T.slidePath b :=
+  fun h => notMem_slidePath_of_lt_of_lt (d := (c.1 + 1, c.2)) h c.1.lt_succ_self hj
+    (hn ▸ slideNext_mem_slidePath hc)
 
 /-! ### The last position of the hole -/
 
@@ -336,6 +339,11 @@ theorem isCorner_slideHole (hc : c ∈ outer) : outer.IsCorner (T.slideHole c) :
   obtain ⟨hb, hr⟩ := T.slideNext_eq_self_iff.mp (T.slideNext_slideHole c)
   exact (isCorner_def _ _).mpr
     ⟨mem_of_mem_slidePath hc (T.slideHole_mem_slidePath c), hr, hb⟩
+
+/-- The slide vacates no cell of the rows above a cell of the path. -/
+theorem rowLen_erase_slideHole_of_lt (hd : d ∈ T.slidePath b) {i : ℕ} (hi : i < d.1) :
+    (outer.erase (T.slideHole b)).rowLen i = outer.rowLen i :=
+  rowLen_erase_of_lt (hi.trans_le (le_slideHole_of_mem_slidePath hd).1)
 
 variable (T) in
 /-- The hole does not move at all exactly when it starts at a corner of the outer diagram. -/
@@ -492,6 +500,16 @@ theorem slide_apply_of_notMem (hb : inner.IsCorner b) {i j : ℕ} (h : (i, j) �
 theorem le_slide_apply (hb : inner.IsCorner b) {i j : ℕ} (h : (i, j) ≠ T.slideHole b) :
     T i j ≤ T.slide hb i j :=
   le_slideEntry h
+
+/-- An entry of the slid tableau is less than every entry of the original tableau that lies further
+down in its column and off the path of the hole. -/
+theorem slide_apply_lt_of_notMem_slidePath (hb : inner.IsCorner b) {i₁ i₂ j : ℕ} (hi : i₁ < i₂)
+    (h₁ : (i₁, j) ∉ inner.erase b) (h₂ : (i₂, j) ∈ outer) (h : (i₂, j) ∉ T.slidePath b) :
+    T.slide hb i₁ j < T i₂ j := by
+  rw [← slide_apply_of_notMem hb h]
+  refine (T.slide hb).col_strict hi h₁ ?_
+  refine (T.isCorner_slideHole (T.le hb.mem)).mem_erase_iff.mpr ⟨h₂, fun h' => h ?_⟩
+  exact h' ▸ T.slideHole_mem_slidePath b
 
 variable (T) in
 /-- A slide into a corner of both diagrams moves no entry: it only removes the corner from both. -/
