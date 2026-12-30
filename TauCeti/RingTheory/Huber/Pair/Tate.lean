@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.EqToHom
 public import TauCeti.RingTheory.Huber.Pair.Category
 public import TauCeti.RingTheory.Huber.Pair.PowerBounded
 
