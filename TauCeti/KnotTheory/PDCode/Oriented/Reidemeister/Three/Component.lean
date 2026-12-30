@@ -216,4 +216,13 @@ theorem reidemeisterThreeComponentEquiv_inl_crossing (h : D.HasReidemeisterThree
 
 end Triangle
 
+/-- **The third Reidemeister move commutes with orientation reversal on components.** Rewiring
+the triangle and then reversing every component sends each component where reversing first and
+then rewiring does, the two codes being equal by `OrientedPDCode.reverse_reidemeisterThree`. -/
+theorem reverseComponentEquiv_reidemeisterThreeComponentEquiv (x : D.Component) :
+    (D.reidemeisterThree c).reverseComponentEquiv (D.reidemeisterThreeComponentEquiv c x) =
+      componentEquivOfEq (D.reverse_reidemeisterThree c).symm
+        (D.reverse.reidemeisterThreeComponentEquiv c (D.reverseComponentEquiv x)) := by
+  rcases D.component_cases_halfEdge x with ⟨x, rfl⟩ | ⟨i, rfl⟩ <;> simp
+
 end TauCeti.OrientedPDCode

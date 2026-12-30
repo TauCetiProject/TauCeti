@@ -23,12 +23,14 @@ forms. The codifferential of complex-valued forms is `d* = (-1) ^ (m (k + 2) + 1
 * `∂bar* = (-1) ^ (m (k + 2) + 1) ⋆ ∂ ⋆`
   (`TauCeti.SmoothAlmostComplexStructure.delBarCodifferential`).
 
-In real dimension `m = 2 n` the sign is `-1`, so these are Demailly's formulas `∂* = -⋆ ∂bar ⋆`
-and `∂bar* = -⋆ ∂ ⋆`, with `⋆` the complex-linear star, of type `(n - q, n - p)` on forms of type
-`(p,q)` (Demailly, Chapter VI, (5.2)–(5.3)). On a Hermitian manifold they are the formal adjoints
-of `∂` and `∂bar`. This file does not integrate: it identifies both operators as type components
-of the codifferential, which is the formal adjoint of `d`. The adjointness for `∂bar` is
-`TauCeti.SmoothAlmostComplexStructure.integral_inner_delBarSection`.
+A nonempty manifold with an almost complex structure has even dimension `m = 2 n`, so the sign is
+`-1` and these are Demailly's formulas `∂* = -⋆ ∂bar ⋆` and `∂bar* = -⋆ ∂ ⋆`, with `⋆` the
+complex-linear star, of type `(n - q, n - p)` on forms of type `(p,q)` (Demailly, Chapter VI,
+(5.2)–(5.3); `TauCeti.SmoothAlmostComplexStructure.delCodifferential_apply_eq_neg` and
+`TauCeti.SmoothAlmostComplexStructure.delBarCodifferential_apply_eq_neg`). On a Hermitian manifold
+they are the formal adjoints of `∂` and `∂bar`. This file does not integrate: it identifies both
+operators as type components of the codifferential, which is the formal adjoint of `d`. The
+adjointness for `∂bar` is `TauCeti.SmoothAlmostComplexStructure.integral_inner_delBarSection`.
 
 When `J` is skew-adjoint for the metric at every point, as an orthogonal almost complex structure
 is, the Hodge star preserves the difference `p - q` of the types
@@ -59,6 +61,8 @@ complex manifold, where `d = ∂ + ∂bar`, the codifferential splits as `d* = �
 
 In the namespace `TauCeti.SmoothAlmostComplexStructure`:
 
+* `delCodifferential_apply_eq_neg`, `delBarCodifferential_apply_eq_neg`: `∂* = -⋆ ∂bar ⋆` and
+  `∂bar* = -⋆ ∂ ⋆`.
 * `complexCodifferential_eq_delCodifferential_add_delBarCodifferential`: `d* = ∂* + ∂bar*`
   wherever `d = ∂ + ∂bar`, in particular when the Nijenhuis tensor vanishes.
 * `complexHodgeStar_delCodifferential`, `complexHodgeStar_delBarCodifferential`:
@@ -106,7 +110,8 @@ variable (J : SmoothAlmostComplexStructure I M)
 
 /-- The operator `∂* = (-1) ^ (m (k + 2) + 1) ⋆ ∂bar ⋆` on complex-valued smooth `(k + 1)`-forms of
 an oriented Riemannian manifold of dimension `m = k + 1 + l` with a smooth almost complex structure
-`J`, for the complex-linear Hodge star `⋆`. In real dimension `2 n` this is `-⋆ ∂bar ⋆`. -/
+`J`, for the complex-linear Hodge star `⋆`. The sign is `-1`, so this is `-⋆ ∂bar ⋆`
+(`TauCeti.SmoothAlmostComplexStructure.delCodifferential_apply_eq_neg`). -/
 def delCodifferential (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m) :
     SmoothForm I M ℂ (k + 1) →ₗ[ℂ] SmoothForm I M ℂ k :=
   (-1 : ℝ) ^ (m * (k + 2) + 1) •
@@ -114,7 +119,8 @@ def delCodifferential (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = 
 
 /-- The operator `∂bar* = (-1) ^ (m (k + 2) + 1) ⋆ ∂ ⋆` on complex-valued smooth `(k + 1)`-forms of
 an oriented Riemannian manifold of dimension `m = k + 1 + l` with a smooth almost complex structure
-`J`, for the complex-linear Hodge star `⋆`. In real dimension `2 n` this is `-⋆ ∂ ⋆`. -/
+`J`, for the complex-linear Hodge star `⋆`. The sign is `-1`, so this is `-⋆ ∂ ⋆`
+(`TauCeti.SmoothAlmostComplexStructure.delBarCodifferential_apply_eq_neg`). -/
 def delBarCodifferential (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m) :
     SmoothForm I M ℂ (k + 1) →ₗ[ℂ] SmoothForm I M ℂ k :=
   (-1 : ℝ) ^ (m * (k + 2) + 1) •
@@ -133,6 +139,37 @@ theorem delBarCodifferential_apply (o : Manifold.Orientation I M (Fin m)) (hkl :
     J.delBarCodifferential o hkl β =
       (-1 : ℝ) ^ (m * (k + 2) + 1) • complexHodgeStar o hlk (J.del (complexHodgeStar o hkl β)) :=
   (rfl)
+
+include J in
+omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+/-- The sign `(-1) ^ (m (k + 2) + 1)` of `∂*` and `∂bar*` is `-1`: on a nonempty manifold the
+dimension `m` is even, since every tangent space carries a complex structure, and on an empty
+manifold every form is zero. -/
+private theorem neg_one_pow_smul_eq_neg (o : Manifold.Orientation I M (Fin m))
+    (α : SmoothForm I M ℂ k) : ((-1 : ℝ) ^ (m * (k + 2) + 1)) • α = -α := by
+  rcases isEmpty_or_nonempty M with hM | ⟨⟨x⟩⟩
+  · exact SmoothBundleForm.ext fun x ↦ isEmptyElim x
+  have hm : Even m := by
+    simpa [o.finrank_tangentSpace_eq x] using (J.almostComplexStructureAt x).even_finrank_real
+  rw [pow_succ, (hm.mul_right _).neg_one_pow, one_mul]
+  exact neg_one_smul ℝ α
+
+/-- **Demailly's formula for `∂*`**: `∂*β = -⋆ ∂bar ⋆β`, for the complex-linear Hodge star `⋆`
+(Demailly, Chapter VI, (5.2)–(5.3)). -/
+theorem delCodifferential_apply_eq_neg (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + l = m) (hlk : l + 1 + k = m) (β : SmoothForm I M ℂ (k + 1)) :
+    J.delCodifferential o hkl β =
+      -complexHodgeStar o hlk (J.delBar (complexHodgeStar o hkl β)) := by
+  rw [delCodifferential_apply J o hkl hlk, J.neg_one_pow_smul_eq_neg o]
+
+/-- **Demailly's formula for `∂bar*`**: `∂bar*β = -⋆ ∂ ⋆β`, for the complex-linear Hodge star `⋆`
+(Demailly, Chapter VI, (5.2)–(5.3)). -/
+theorem delBarCodifferential_apply_eq_neg (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + l = m) (hlk : l + 1 + k = m) (β : SmoothForm I M ℂ (k + 1)) :
+    J.delBarCodifferential o hkl β =
+      -complexHodgeStar o hlk (J.del (complexHodgeStar o hkl β)) := by
+  rw [delBarCodifferential_apply J o hkl hlk, J.neg_one_pow_smul_eq_neg o]
 
 /-- Reversing the orientation does not change `∂*`: it negates both Hodge stars. -/
 @[simp]

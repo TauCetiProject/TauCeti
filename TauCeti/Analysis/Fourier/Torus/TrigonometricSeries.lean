@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.AddCircleMulti
 public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Fourier.AddCircle.Rescaling
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
@@ -31,7 +32,9 @@ frequencies of a trigonometric polynomial by a nonzero integer and translating t
 its `Lᵖ` norm (`TauCeti.UnitAddTorus.eLpNorm_sum_mFourier_zsmul_add_smul`).
 
 In one coordinate, finite Fourier sums have exactly the seminorm of the corresponding circle
-polynomial (`TauCeti.UnitAddTorus.eLpNorm_sum_mFourier_smul_unique`).
+polynomial (`TauCeti.UnitAddTorus.eLpNorm_sum_mFourier_smul_unique`), so a polynomial estimate for
+frequency-wise coefficient maps on such a torus holds on the circle of every positive period
+(`TauCeti.UnitAddTorus.eLpNorm_sum_fourier_smul_le_of_unique`).
 
 These facts pass estimates for Fourier multipliers on trigonometric polynomials to absolutely
 convergent trigonometric series, such as the Fourier series of a smooth function, and between
@@ -68,6 +71,28 @@ theorem eLpNorm_sum_mFourier_smul_unique [Unique d]
     eLpNorm_comp_measurePreserving (by fun_prop : AEStronglyMeasurable
       (fun t : AddCircle (1 : ℝ) ↦ ∑ n ∈ s, AddCircle.fourier (n default) t • c n)
       AddCircle.haarAddCircle) hm
+
+/-- A polynomial estimate for frequency-wise coefficient maps on a torus with one coordinate
+holds with the same constant on the circle of any positive period, with Haar probability
+measure. The map `m` acts on the coefficient of each frequency through that frequency. -/
+theorem eLpNorm_sum_fourier_smul_le_of_unique [Unique d] {W : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℂ W] {m : ℤ → Z → W} {C : ℝ≥0∞}
+    (h : ∀ (s : Finset (d → ℤ)) (c : (d → ℤ) → Z),
+      eLpNorm (fun t ↦ ∑ k ∈ s, mFourier k t • m (k default) (c k)) p volume ≤
+        C * eLpNorm (fun t ↦ ∑ k ∈ s, mFourier k t • c k) p volume)
+    {P : ℝ} [Fact (0 < P)] (s : Finset ℤ) (c : ℤ → Z) :
+    eLpNorm (fun t : AddCircle P ↦ ∑ k ∈ s, AddCircle.fourier k t • m k (c k)) p
+        AddCircle.haarAddCircle ≤
+      C * eLpNorm (fun t : AddCircle P ↦ ∑ k ∈ s, AddCircle.fourier k t • c k) p
+        AddCircle.haarAddCircle := by
+  have hb := h (s.map (Equiv.funUnique d ℤ).symm.toEmbedding) (fun k ↦ c (k default))
+  rw [eLpNorm_sum_mFourier_smul_unique, eLpNorm_sum_mFourier_smul_unique] at hb
+  simp only [Finset.map_map, Function.Embedding.equiv_symm_toEmbedding_trans_toEmbedding,
+    Finset.map_refl, Equiv.funUnique_symm_apply, uniqueElim_default] at hb
+  have he := AddCircle.measurePreserving_equivAddCircle (T := P) (T' := 1)
+  rw [← eLpNorm_comp_measurePreserving (by fun_prop) he,
+    ← eLpNorm_comp_measurePreserving (by fun_prop) he] at hb
+  simpa only [Function.comp_def, AddCircle.fourier_equivAddCircle] using hb
 
 /-- An absolutely convergent trigonometric series is continuous on the torus. -/
 theorem continuous_tsum_mFourier_smul [CompleteSpace Z] {b : (d → ℤ) → Z}

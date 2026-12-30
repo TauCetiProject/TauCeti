@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Intertwining
-public import TauCeti.RepresentationTheory.Character.SqrtAbsDet
+public import TauCeti.RepresentationTheory.Character.SqrtNormDet
 
 /-!
 # The positive half modulus of a morphism of real affine groups
@@ -40,7 +40,12 @@ local notation "ρ" => φ.dualCotangentIntertwiner.ker.toRepresentation
 coordinate ring of `P`, the character of `P(ℝ)` in `ℂˣ` given by the positive square
 root of the absolute determinant of the adjoint action on the kernel of the differential. -/
 def realHalfModulus : WithConv (K →ₐ[ℝ] ℝ) →* ℂˣ :=
-  Representation.sqrtAbsDetChar (V := W) ρ
+  Representation.sqrtNormDetChar (V := W) ρ
+
+/-- The half modulus is the square root of the determinant norm character of the adjoint
+action on the kernel of the differential. -/
+theorem realHalfModulus_def : φ.realHalfModulus = Representation.sqrtNormDetChar (V := W) ρ :=
+  (rfl)
 
 /-- The value at `g` is `√|det ρ(g)|`, where `ρ` is the adjoint action on the kernel of
 the differential. The formula holds at every real point, including those with negative
@@ -48,11 +53,11 @@ determinant on the kernel. -/
 @[simp]
 theorem coe_realHalfModulus_apply (g : WithConv (K →ₐ[ℝ] ℝ)) :
     (φ.realHalfModulus g : ℂ) = Real.sqrt |LinearMap.det (M := W) (ρ g)| := by
-  rw [realHalfModulus, Representation.coe_sqrtAbsDetChar_apply]
+  rw [realHalfModulus_def, Representation.coe_sqrtNormDetChar_apply, Real.norm_eq_abs]
 
 /-- Squaring recovers the absolute determinant of the adjoint action on the kernel. -/
 theorem realHalfModulus_sq (g : WithConv (K →ₐ[ℝ] ℝ)) :
     (φ.realHalfModulus g : ℂ) ^ 2 = (|LinearMap.det (M := W) (ρ g)| : ℝ) := by
-  rw [realHalfModulus, Representation.sqrtAbsDetChar_sq]
+  rw [realHalfModulus_def, Representation.sqrtNormDetChar_sq, Real.norm_eq_abs]
 
 end BialgHom

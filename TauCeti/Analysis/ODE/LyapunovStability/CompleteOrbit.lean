@@ -117,28 +117,28 @@ theorem IsInvariantSet.subset_completeOrbitSet [CompleteSpace E] {f : E → E} {
   intro x hx
   -- Work with the maximal solution in the open set `W ⊇ S` of points near which `f` is Lipschitz.
   let W : Set E := {y | ∃ K, ∃ U ∈ 𝓝 y, LipschitzOnWith K f U}
-  have hW : IsOpen (Set.univ ×ˢ W : Set (ℝ × E)) :=
-    isOpen_univ.prod <| isOpen_iff_mem_nhds.2 fun y ⟨K, U, hU, hK⟩ ↦
+  have hW : IsOpen (Prod.snd ⁻¹' W : Set (ℝ × E)) :=
+    IsOpen.preimage continuous_snd <| isOpen_iff_mem_nhds.2 fun y ⟨K, U, hU, hK⟩ ↦
       (eventually_mem_nhds_iff.2 hU).mono fun z hz ↦ ⟨K, U, hz, hK⟩
-  have hVc : ContinuousOn (fun p : ℝ × E ↦ f p.2) (Set.univ ×ˢ W) := fun p ⟨_, _, _, hU, hK⟩ ↦
-    ((hK.continuousOn.continuousAt hU).comp continuousAt_snd).continuousWithinAt
-  have hVL : ∀ p ∈ (Set.univ ×ˢ W : Set (ℝ × E)), ∃ (K : ℝ≥0) (s : Set (ℝ × E)), s ∈ 𝓝 p ∧
-      ∀ r, LipschitzOnWith K (fun y ↦ f y) {y | (r, y) ∈ s} := fun p ⟨_, K, U, hU, hK⟩ ↦
-    ⟨K, Set.univ ×ˢ U, prod_mem_nhds Filter.univ_mem hU, fun _ ↦ hK.mono fun _ hy ↦ hy.2⟩
-  have h₀ : ((0 : ℝ), x) ∈ Set.univ ×ˢ W := ⟨Set.mem_univ _, hf x (hTS hx)⟩
+  have hVc : ContinuousOn (fun p : ℝ × E ↦ f p.2) (Prod.snd ⁻¹' W) :=
+    ode_continuousOn_comp_snd fun _ hy ↦ hy
+  have hVL : ∀ p ∈ (Prod.snd ⁻¹' W : Set (ℝ × E)), ∃ (K : ℝ≥0) (s : Set (ℝ × E)), s ∈ 𝓝 p ∧
+      ∀ r, LipschitzOnWith K (fun y ↦ f y) {y | (r, y) ∈ s} :=
+    fun _ hp ↦ ode_lipschitzOnWith_comp_snd hp
+  have h₀ : ((0 : ℝ), x) ∈ Prod.snd ⁻¹' W := hf x (hTS hx)
   -- By invariance of `T` it stays in `S`, so by the escape lemma it is defined at all times.
-  have hmem : Set.MapsTo (odeMaximalSolution (fun p ↦ f p.2) (Set.univ ×ˢ W) 0 x)
-      (odeMaximalInterval (fun p ↦ f p.2) (Set.univ ×ˢ W) 0 x) S :=
+  have hmem : Set.MapsTo (odeMaximalSolution (fun p ↦ f p.2) (Prod.snd ⁻¹' W) 0 x)
+      (odeMaximalInterval (fun p ↦ f p.2) (Prod.snd ⁻¹' W) 0 x) S :=
     (hT.mapsTo ordConnected_odeMaximalInterval ((self_mem_odeMaximalInterval_iff hW hVc hVL).2 h₀)
       (fun _ ht ↦ (hasDerivAt_odeMaximalSolution hVL ht).hasDerivWithinAt)
       (by rwa [odeMaximalSolution_self])).mono_right hTS
-  have hall (t : ℝ) : t ∈ odeMaximalInterval (fun p ↦ f p.2) (Set.univ ×ˢ W) 0 x := by
+  have hall (t : ℝ) : t ∈ odeMaximalInterval (fun p ↦ f p.2) (Prod.snd ⁻¹' W) 0 x := by
     rcases le_total 0 t with ht | ht
     · exact mem_odeMaximalInterval_of_isCompact_of_mapsTo_Ico hVL hW hVc h₀ ht
-        (isCompact_Icc.prod hS) (Set.prod_mono (Set.subset_univ _) hf)
+        (isCompact_Icc.prod hS) (fun p hp ↦ hf p.2 hp.2)
         fun s hs ↦ ⟨Set.Ico_subset_Icc_self hs.2, hmem hs.1⟩
     · exact mem_odeMaximalInterval_of_isCompact_of_mapsTo_Ioc hVL hW hVc h₀ ht
-        (isCompact_Icc.prod hS) (Set.prod_mono (Set.subset_univ _) hf)
+        (isCompact_Icc.prod hS) (fun p hp ↦ hf p.2 hp.2)
         fun s hs ↦ ⟨Set.Ioc_subset_Icc_self hs.2, hmem hs.1⟩
   exact ⟨_, odeMaximalSolution_self, fun t ↦ hasDerivAt_odeMaximalSolution hVL (hall t),
     fun t ↦ hmem (hall t)⟩
