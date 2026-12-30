@@ -74,7 +74,6 @@ theorem abs_apply_le_sum_sum_norm (a : ι → ι → HolderSpace α X ℝ) (p : 
 
 omit [Fintype ι] in
 /-- The matrix at `p` of the constant coefficients with values `M` is `M`. -/
-@[simp]
 theorem _root_.Matrix.of_holderSpaceConst_apply {κ Y : Type*} [NormedAddCommGroup Y]
     [NormedSpace ℝ Y] (M : Matrix ι κ Y) (p : X) :
     (Matrix.of fun i j ↦ const (α := α) (M i j) p) = M := by
