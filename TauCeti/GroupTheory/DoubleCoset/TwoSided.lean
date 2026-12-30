@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.DoubleCoset
+public import TauCeti.GroupTheory.GroupAction.Quotient.Hom
+import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # Two-sided actions on a group
@@ -20,6 +22,7 @@ The monoid `H × K` acts on `G` by `(h, k) • g = φ h * g * (ψ k)⁻¹`.
 * `TauCeti.TwoSidedAct.mem_stabilizer_iff`: `(h, k)` stabilizes `g` iff `φ h * g = g * ψ k`.
 * `TauCeti.TwoSidedAct.mulEquivStabilizerOne`: for one injective map on both sides,
   the stabilizer of the identity is the diagonal copy of the source group.
+* `TauCeti.TwoSidedAct.toCoset`: projection to the cosets of the right image.
 * `TauCeti.TwoSidedAct.map`: the equivariant map of a compatible homomorphism.
 -/
 
@@ -91,6 +94,61 @@ theorem mem_orbit_iff {x y : TwoSidedAct φ ψ} :
     exact ⟨φ h, ⟨h, rfl⟩, ψ k⁻¹, ⟨k⁻¹, rfl⟩, by rw [val_smul, map_inv]⟩
   · rintro ⟨_, ⟨h, rfl⟩, _, ⟨k, rfl⟩, he⟩
     exact ⟨(h, k⁻¹), TwoSidedAct.ext (by simpa only [val_smul, map_inv, inv_inv] using he.symm)⟩
+
+variable (φ ψ)
+
+/-- Forget the right action by passing to cosets of its image. The remaining action
+on the cosets is left multiplication through `φ`. -/
+def toCoset :
+    letI := MulAction.compHom (G ⧸ ψ.range) φ
+    TwoSidedAct φ ψ →ₑ[MonoidHom.fst H K] G ⧸ ψ.range := by
+  letI := MulAction.compHom (G ⧸ ψ.range) φ
+  exact {
+    toFun x := QuotientGroup.mk x.val
+    map_smul' p x := by
+      rw [val_smul, MulAction.compHom_smul_def, MulAction.Quotient.smul_mk, smul_eq_mul]
+      exact QuotientGroup.mk_mul_of_mem _ (ψ.range.inv_mem ⟨p.2, rfl⟩) }
+
+-- Simplify before the range of a subgroup inclusion reduces to the subgroup.
+@[simp↓]
+theorem toCoset_apply (x : TwoSidedAct φ ψ) :
+    toCoset φ ψ x = QuotientGroup.mk x.val := (rfl)
+
+/-- A left label moves one coset to another exactly when it can be completed
+by a right label moving the chosen representatives. -/
+theorem smul_toCoset_eq_iff (x y : TwoSidedAct φ ψ) (h : H) :
+    letI := MulAction.compHom (G ⧸ ψ.range) φ
+    h • toCoset φ ψ x = toCoset φ ψ y ↔ ∃ k : K, (h, k) • x = y := by
+  let := MulAction.compHom (G ⧸ ψ.range) φ
+  rw [toCoset_apply, toCoset_apply, MulAction.compHom_smul_def,
+    MulAction.Quotient.smul_mk, smul_eq_mul, eq_comm, QuotientGroup.eq]
+  exact exists_congr fun k ↦ by
+    rw [TwoSidedAct.ext_iff, val_smul, mul_inv_eq_iff_eq_mul, eq_inv_mul_iff_mul_eq, eq_comm]
+
+variable {H' K' G' : Type*} [Monoid H'] [Group K'] [Group G']
+  {φ ψ} {φ' : H' →* G'} {ψ' : K' →* G'}
+  (a : H →* H') (b : K →* K') (γ : G →* G')
+  (hφ : ∀ h, γ (φ h) = φ' (a h)) (hψ : ∀ k, γ (ψ k) = ψ' (b k))
+
+/-- The induced map on cosets, equivariant for the change of left labels. -/
+def mapCoset :
+    letI := MulAction.compHom (G ⧸ ψ.range) φ
+    letI := MulAction.compHom (G' ⧸ ψ'.range) φ'
+    G ⧸ ψ.range →ₑ[a] G' ⧸ ψ'.range := by
+  letI := MulAction.compHom (G ⧸ ψ.range) φ
+  letI := MulAction.compHom (G' ⧸ ψ'.range) φ'
+  have hr : ψ.range ≤ ψ'.range.comap γ :=
+    MonoidHom.range_le_comap_range_of_comp_eq (f₀ := b) (MonoidHom.ext hψ)
+  exact {
+    toFun := ψ'.range.quotientMapₑ γ hr
+    map_smul' h q := by
+      rw [MulAction.compHom_smul_def, MulAction.compHom_smul_def, map_smulₛₗ, hφ] }
+
+@[simp↓]
+theorem mapCoset_mk (g : G) :
+    mapCoset a b γ hφ hψ (QuotientGroup.mk g) = QuotientGroup.mk (γ g) := by
+  unfold mapCoset
+  exact Subgroup.quotientMapₑ_mk _ _ _
 
 end TwoSidedAct
 
