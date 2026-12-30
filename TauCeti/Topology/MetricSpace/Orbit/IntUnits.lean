@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 public import TauCeti.Topology.Algebra.MulAction.Discrete
 public import TauCeti.Topology.MetricSpace.IsometricSMul
 public import TauCeti.Topology.MetricSpace.Orbit.Quotient
-import Mathlib.Algebra.GroupWithZero.Units.Fintype
 import TauCeti.GroupTheory.GroupAction.Orbit.IntUnits
 
 /-!
@@ -32,8 +32,8 @@ The general orbit-space results provide the quotient topology, the nonexpanding 
 * `MulAction.orbitRel.Quotient.dist_mk_mk_eq_min_neg_one_smul`: the distance between orbits of an
   isometric action of `ℤˣ`.
 * `MulAction.orbitRel.Quotient.dist_mk_mk_eq_min_neg`: the distance between vectors up to sign.
-* `MulAction.orbitRel.Quotient.dist_mk_mk_eq_zero_iff_eq_or_eq_neg`: that distance vanishes exactly
-  for equal or opposite vectors.
+* `MulAction.orbitRel.Quotient.dist_mk_mk_eq_zero_iff_eq_or_eq_neg`: over a metric space,
+  the distance vanishes exactly for equal or opposite vectors.
 -/
 
 public section
