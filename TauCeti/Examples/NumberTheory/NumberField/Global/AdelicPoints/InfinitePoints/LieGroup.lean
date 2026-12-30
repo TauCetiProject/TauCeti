@@ -17,8 +17,8 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePoint
 * For a smooth affine group `G` over a number field `K`, the types of test functions and of
   Schwartz functions on a real Lie group apply to `G(K_∞)`, and the type of adelic test functions
   applies to `G(K_∞) × G(𝔸_{K,f})`.
-* A test function on `G(K_∞)` pulls back to a smooth function along every family of points with
-  smooth coordinates.
+* A test function on `G(K_∞)` pulls back to a smooth function along every curve in `G(K_∞)`
+  with smooth coordinates.
 * On the multiplicative group, `G(K_∞) = K_∞ˣ`, the coordinate at each infinite place is analytic.
 -/
 

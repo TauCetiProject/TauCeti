@@ -169,10 +169,11 @@ theorem transHomeomorph_continuousLinearEquiv (he : IsAnalyticChart e) (u : E �
     simp [hy]
 
 /-- **Analytic charts along a linear change of evaluations.** Let `φ` be a homeomorphism between
-the points of two algebras `B` and `A`, possibly over different base rings, such that the
-evaluations of `φ y` are `K`-linear combinations of evaluations of `y`, and conversely. Then `φ`
-followed by an analytic chart on the points of `A` is an analytic chart on the points of `B`. Base
-change and translations of a group of points have this form. -/
+the points of two algebras `B` and `A`, possibly over different base rings. Suppose that for every
+`a ∈ A` there is a fixed finite `K`-linear combination of evaluations at elements of `B`, with
+elements and coefficients independent of `y`, whose value at `y` is `φ y a` for all `y`, and
+conversely for `φ.symm`. Then `φ` followed by an analytic chart on the points of `A` is an analytic
+chart on the points of `B`. Base change and translations of a group of points have this form. -/
 theorem homeomorph_trans {k' B : Type*} [CommSemiring k'] [Algebra k' K] [CommRing B]
     [Algebra k' B] (he : IsAnalyticChart e) (φ : (B →ₐ[k'] K) ≃ₜ (A →ₐ[k] K))
     (hφ : ∀ a, ∃ c : B →₀ K, ∀ y, φ y a = Finsupp.linearCombination K y c)

@@ -53,4 +53,12 @@ theorem infiniteLocalProjection_infinitePointsContinuousMulEquiv_symm
     infiniteLocalProjection K H w ((infinitePointsContinuousMulEquiv K H).symm x) = x w := by
   rw [← infinitePointsContinuousMulEquiv_apply, ContinuousMulEquiv.apply_symm_apply]
 
+/-- The infinite point assembled from local points `x w` has value `x w h` at `h ∈ H` and `w`. -/
+@[simp]
+theorem infinitePointsContinuousMulEquiv_symm_apply_apply (x : ∀ w, InfiniteLocalPoints K H w)
+    (h : H) (w : InfinitePlace K) :
+    (infinitePointsContinuousMulEquiv K H).symm x h w = x w h := by
+  rw [← infiniteLocalProjection_apply_apply,
+    infiniteLocalProjection_infinitePointsContinuousMulEquiv_symm]
+
 end TauCeti.AdelicPoints

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.PullbackGroupoid
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePoints.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.NormedAlgebra
 public import TauCeti.Topology.Algebra.PointTopology.Smooth.Group.Manifold
+import TauCeti.Geometry.Lie.RestrictScalars
 import TauCeti.Geometry.Manifold.Algebra.LieGroup
 import TauCeti.Geometry.Manifold.ContMDiff.Pullback
 
@@ -45,8 +46,8 @@ functions `TauCeti.AdelicTestFunction` on `G(K_∞) × G(𝔸_{K,f})`.
 * `TauCeti.AdelicPoints.contMDiff_infinitePoints_iff`,
   `TauCeti.AdelicPoints.contMDiff_infinitePoints_iff_apply`: smoothness of maps to `G(K_∞)` in terms
   of the local components and of evaluations.
-* `TauCeti.AdelicPoints.contMDiff_mapDomain_infinitePoints`: homomorphisms of smooth affine
-  groups are analytic on infinite points.
+* `BialgHom.contMDiff_mapDomain_infinitePoints`: homomorphisms of smooth affine groups are analytic
+  on infinite points.
 
 ## References
 
@@ -76,7 +77,7 @@ variable [CommRing H] [HopfAlgebra K H] [Algebra.Smooth K H]
 Lie group underlying the complex Lie group `G(K_w)`. -/
 instance instLieGroupInfiniteLocalPoints (w : InfinitePlace K) :
     LieGroup 𝓘(ℝ, ModelSpace K H w.Completion) ω (InfiniteLocalPoints K H w) :=
-  lieGroup_restrictScalars ℝ
+  LieGroup.restrictScalars_self ℝ (𝕜 := w.Completion)
 
 /-! ### The Lie group of infinite points -/
 
@@ -174,8 +175,8 @@ theorem contMDiff_infinitePoints_apply (w : InfinitePlace K) (h : H) :
 end Smoothness
 
 /-- Homomorphisms of smooth affine groups are analytic on infinite points. -/
-theorem contMDiff_mapDomain_infinitePoints {H' : Type*} [CommRing H'] [HopfAlgebra K H']
-    [Algebra.Smooth K H'] {r : ℕ∞ω} (φ : H →ₐc[K] H') :
+theorem _root_.BialgHom.contMDiff_mapDomain_infinitePoints {H' : Type*} [CommRing H']
+    [HopfAlgebra K H'] [Algebra.Smooth K H'] {r : ℕ∞ω} (φ : H →ₐc[K] H') :
     ContMDiff (infinitePointsModel K H') (infinitePointsModel K H) r
       (BialgHom.mapDomain (A := InfiniteAdeleRing K) φ) :=
   contMDiff_infinitePoints_iff_apply.2 fun w h ↦ by

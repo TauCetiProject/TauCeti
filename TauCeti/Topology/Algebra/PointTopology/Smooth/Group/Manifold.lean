@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.WithConv
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Topology.Algebra.PointTopology.AnalyticChart
 public import TauCeti.Topology.Algebra.PointTopology.Group
+import Mathlib.Geometry.Manifold.Algebra.Structures
 import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 import TauCeti.Topology.Algebra.PointTopology.Smooth.Chart
 
@@ -44,9 +45,9 @@ underlying `G(K)`, for `K = ℝ` or `ℂ`.
   values in `K^d`.
 * `TauCeti.PointTopology.contMDiffAt_iff_ofConv`, `TauCeti.PointTopology.contMDiff_iff_ofConv`:
   smoothness of a map to `G(K)` is tested on evaluations.
-* `TauCeti.PointTopology.instLieGroupWithConv`: `G(K)` is an analytic Lie group over `K`.
-* `TauCeti.PointTopology.lieGroup_restrictScalars`: `G(K)` is an analytic Lie group over every
-  complete field over which `K` is a normed algebra.
+* `TauCeti.PointTopology.instLieGroupWithConv`: `G(K)` is an analytic Lie group over `K`. Over a
+  nontrivially normed field over which `K` is a normed algebra, it is an analytic Lie group by
+  `LieGroup.restrictScalars_self`.
 * `BialgHom.contMDiff_mapDomain`: homomorphisms of smooth affine groups are analytic on points.
 
 ## References
@@ -84,12 +85,12 @@ theorem IsAnalyticChart.mulLeft_trans {e : OpenPartialHomeomorph (WithConv (H �
       (g * x).ofConv h = Finsupp.linearCombination K x.ofConv c := by
     refine ⟨∑ i ∈ (ℛ k h).index, .single ((ℛ k h).right i) (g.ofConv ((ℛ k h).left i)),
       fun x ↦ ?_⟩
-    rw [AlgHom.convMul_apply, ← (ℛ k h).eq]
-    simp
+    simp [WithConv.algHom_mul_apply]
   let c : WithConv (H →ₐ[k] K) ≃ₜ (H →ₐ[k] K) := WithConv.homeomorph _
   convert he.homeomorph_trans ((c.symm.trans (Homeomorph.mulLeft g)).trans c)
-    (fun h ↦ (key g h).imp fun _ hc x ↦ hc (toConv x))
-    (fun h ↦ (key g⁻¹ h).imp fun _ hc x ↦ hc (toConv x)) using 1
+    (fun h ↦ (key g h).imp fun _ hc x ↦ by simpa [c] using hc (toConv x))
+    (fun h ↦ (key g⁻¹ h).imp fun _ hc x ↦ by
+      simpa [c, Homeomorph.mulLeft_symm] using hc (toConv x)) using 1
   ext x <;> simp [c]
 
 end Translation
@@ -152,20 +153,9 @@ theorem mem_atlas_withConv_iff
       IsAnalyticChart ((WithConv.homeomorph _).symm.toOpenPartialHomeomorph.trans e) :=
   Iff.rfl
 
-variable (𝕜 : Type*) [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 K]
-
-/-- The points of a smooth affine group are an analytic manifold over every field of scalars over
-which `K` is a normed algebra. -/
-theorem isManifold_restrictScalars :
-    IsManifold 𝓘(𝕜, ModelSpace k H K) ω (WithConv (H →ₐ[k] K)) := by
-  refine isManifold_of_contDiffOn _ ω _ fun e e' he he' ↦ ?_
-  simp only [mfld_simps]
-  refine fun w hw ↦ ((((mem_atlas_withConv_iff.1 he).analyticAt_symm_trans
-    (mem_atlas_withConv_iff.1 he') (w := w) ?_).restrictScalars
-      (𝕜 := 𝕜)).contDiffAt.congr_of_eventuallyEq (.of_forall fun w ↦ ?_)).contDiffWithinAt <;>
-    simp_all
-
 section Evaluation
+
+variable (𝕜 : Type*) [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 K]
 
 variable {E P M : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace P]
   {I : ModelWithCorners 𝕜 E P} [TopologicalSpace M] [ChartedSpace P M] {r : ℕ∞ω}
@@ -214,30 +204,26 @@ end Evaluation
 
 /-! ### The Lie group structure -/
 
-/-- **The points of a smooth affine group are an analytic Lie group over every field of scalars**
-over which `K` is a normed algebra. For example, the complex points are a real Lie group. -/
-theorem lieGroup_restrictScalars :
-    LieGroup 𝓘(𝕜, ModelSpace k H K) ω (WithConv (H →ₐ[k] K)) where
-  toIsManifold := isManifold_restrictScalars 𝕜
+/-- **The analytic Lie group of points.** The `K`-points of a smooth affine group over `k` are an
+analytic Lie group over `K`, modelled on `K^d`. For a nontrivially normed field `𝕜` over which `K`
+is a normed algebra, they are a Lie group over `𝕜` by `LieGroup.restrictScalars_self`; for example,
+the complex points are a real Lie group. -/
+instance instLieGroupWithConv :
+    LieGroup 𝓘(K, ModelSpace k H K) ω (WithConv (H →ₐ[k] K)) where
+  toIsManifold := by
+    refine isManifold_of_contDiffOn _ ω _ fun e e' he he' ↦ ?_
+    simp only [mfld_simps]
+    refine fun w hw ↦ (((mem_atlas_withConv_iff.1 he).analyticAt_symm_trans
+      (mem_atlas_withConv_iff.1 he') (w := w) ?_).contDiffAt.congr_of_eventuallyEq
+        (.of_forall fun w ↦ ?_)).contDiffWithinAt <;>
+      simp_all
   contMDiff_mul := contMDiff_iff_ofConv.2 fun h ↦ by
-    -- the value of `x * y` at `h` is a sum of products of values of `x` and of `y`
-    have hsum (p : WithConv (H →ₐ[k] K) × WithConv (H →ₐ[k] K)) : (p.1 * p.2).ofConv h =
-        ∑ i ∈ (ℛ k h).index, p.1.ofConv ((ℛ k h).left i) * p.2.ofConv ((ℛ k h).right i) := by
-      rw [AlgHom.convMul_apply, ← (ℛ k h).eq, map_sum]
-      simp
-    simp_rw [hsum]
-    exact contMDiff_finsetSum fun i _ ↦ (contDiff_mul (𝕜 := 𝕜) (𝔸 := K)).contMDiff.comp
-      (((contMDiff_ofConv_apply 𝕜 _).comp contMDiff_fst).prodMk_space
-        ((contMDiff_ofConv_apply 𝕜 _).comp contMDiff_snd))
+    simp_rw [WithConv.algHom_mul_apply]
+    exact contMDiff_finsetSum fun i _ ↦ ((contMDiff_ofConv_apply K _).comp contMDiff_fst).mul
+      ((contMDiff_ofConv_apply K _).comp contMDiff_snd)
   contMDiff_inv := contMDiff_iff_ofConv.2 fun h ↦ by
     simp_rw [WithConv.algHom_inv_apply]
-    exact contMDiff_ofConv_apply 𝕜 _
-
-/-- **The analytic Lie group of points.** The `K`-points of a smooth affine group over `k` are an
-analytic Lie group over `K`, modelled on `K^d`. -/
-instance instLieGroupWithConv :
-    LieGroup 𝓘(K, ModelSpace k H K) ω (WithConv (H →ₐ[k] K)) :=
-  lieGroup_restrictScalars K
+    exact contMDiff_ofConv_apply K _
 
 end TauCeti.PointTopology
 
