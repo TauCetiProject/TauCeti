@@ -114,6 +114,8 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
   `M * (F * X) = E * X`.
 * `Matrix.vecMulVec_single_one_smul`: `vecMulVec (Pi.single i 1) (r • v) = r • vecMulVec
   (Pi.single i 1) v`, for any scalar action, unlike `Matrix.vecMulVec_smul`.
+* `Matrix.vecMulVec_mul_mul_vecMulVec`: sandwiching a matrix between two outer products gives a
+  scalar multiple of an outer product.
 * `Matrix.submatrix_vecMulVec`: a submatrix of an outer product is the outer product of the
   reindexed vectors.
 * `Matrix.vecMulVec_const_const`: the outer product of constant vectors is a constant matrix.
@@ -470,6 +472,14 @@ theorem vecMulVec_single_one_smul (r : R) (i : m) (v : p → α) :
   · simp [vecMulVec_apply, h]
 
 end MulZeroOneClass
+
+/-- Sandwiching a matrix between two outer products yields a scalar multiple of an outer
+product, with scalar given by the bilinear pairing `b ⬝ᵥ (M *ᵥ d)`. -/
+theorem vecMulVec_mul_mul_vecMulVec {l m n o R : Type*} [Fintype m] [Fintype n]
+    [CommSemiring R] (a : l → R) (b : m → R) (M : Matrix m n R) (d : n → R) (e : o → R) :
+    vecMulVec a b * M * vecMulVec d e = (b ⬝ᵥ (M *ᵥ d)) • vecMulVec a e := by
+  rw [Matrix.mul_assoc, Matrix.mul_vecMulVec, Matrix.vecMulVec_mul_vecMulVec,
+    Matrix.vecMulVec_smul]
 
 /-- A submatrix of an outer product is the outer product of the reindexed vectors. -/
 @[simp]

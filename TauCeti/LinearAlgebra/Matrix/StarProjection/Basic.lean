@@ -11,8 +11,8 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Data.Matrix.Composition
-import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Rank.Idempotent
 
 /-!
@@ -221,24 +221,23 @@ theorem _root_.IsStarProjection.mul_mul_eq_smul_iff [CommSemiring R] [StarRing R
         star ψ ⬝ᵥ (E *ᵥ φ) = c * (star ψ ⬝ᵥ φ) := by
   have hPH : Pᴴ = P := by rw [← star_eq_conjTranspose, hP.isSelfAdjoint.star_eq]
   have hPP : P * P = P := hP.isIdempotentElem.eq
-  have hadj (x y : m → R) : star (P *ᵥ x) ⬝ᵥ y = star x ⬝ᵥ (P *ᵥ y) := by
-    rw [star_mulVec_dotProduct, hPH]
   constructor
   · rintro h _ ⟨x, rfl⟩ _ ⟨y, rfl⟩
     simp only [mulVecLin_apply]
     calc star (P *ᵥ x) ⬝ᵥ (E *ᵥ (P *ᵥ y))
-        = star x ⬝ᵥ ((P * E * P) *ᵥ y) := by rw [hadj, mulVec_mulVec, mulVec_mulVec]
-      _ = c * (star x ⬝ᵥ (P *ᵥ y)) := by rw [h, smul_mulVec, dotProduct_smul, smul_eq_mul]
-      _ = c * (star (P *ᵥ x) ⬝ᵥ (P *ᵥ y)) := by rw [hadj, mulVec_mulVec, hPP]
+        = star x ⬝ᵥ ((Pᴴ * E * P) *ᵥ y) :=
+          (star_dotProduct_conjTranspose_mul_mul_mulVec P E P x y).symm
+      _ = c * (star x ⬝ᵥ (P *ᵥ y)) := by
+          rw [hPH, h, smul_mulVec, dotProduct_smul, smul_eq_mul]
+      _ = c * (star (P *ᵥ x) ⬝ᵥ (P *ᵥ y)) := by
+          congr 1
+          rw [← star_dotProduct_conjTranspose_mul_mulVec, hPH, hPP]
   · intro h
-    classical
     ext i j
-    have hij := h (P *ᵥ Pi.single i 1) ⟨Pi.single i 1, rfl⟩
-      (P *ᵥ Pi.single j 1) ⟨Pi.single j 1, rfl⟩
-    have hsingle (M : Matrix m m R) :
-        star (Pi.single i (1 : R)) ⬝ᵥ (M *ᵥ Pi.single j 1) = M i j := by
-      rw [← Pi.single_star, star_one, ← Matrix.toBilin'_apply', Matrix.toBilin'_single]
-    rw [hadj, mulVec_mulVec, mulVec_mulVec, hsingle, hadj, mulVec_mulVec, hPP, hsingle] at hij
+    have hij := h (P.col i) (P.col_mem_range_mulVecLin i) (P.col j) (P.col_mem_range_mulVecLin j)
+    have hrow : star (P.col i) = Pᴴ i := funext fun k ↦ by simp [conjTranspose_apply, col_apply]
+    have hcol : P.col j = fun k ↦ P k j := funext fun k ↦ col_apply P j k
+    rw [← conjTranspose_mul_mul_apply, hrow, hcol, ← Matrix.mul_apply', hPH, hPP] at hij
     simpa only [Matrix.smul_apply, smul_eq_mul] using hij
 
 end Matrix

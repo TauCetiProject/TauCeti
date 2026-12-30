@@ -17,6 +17,8 @@ matrices, as used for the support condition of a relative entropy.
 
 ## Main results
 
+* `Matrix.ker_mulVecLin_smul`: scaling a matrix by a nonzero scalar over a commutative semiring
+  without zero divisors preserves the kernel of `mulVecLin`.
 * `Matrix.ker_mulVecLin_diagonal_le_iff`: the kernel of `diagonal d` is contained in that of `A`
   exactly when every column `i` of `A` with `d i = 0` vanishes.
 * `Matrix.ker_mulVecLin_diagonal_kronecker_le_iff`: the inclusion for a diagonal Kronecker
@@ -33,6 +35,14 @@ open scoped Kronecker
 namespace Matrix
 
 variable {R : Type*} [CommSemiring R] {ι κ : Type*} [Fintype ι] [DecidableEq ι]
+
+omit [DecidableEq ι] in
+/-- Scaling a matrix by a nonzero scalar over a commutative semiring without zero divisors
+preserves the kernel of `mulVecLin`. -/
+theorem ker_mulVecLin_smul [NoZeroDivisors R] {a : R} (ha : a ≠ 0) (M : Matrix κ ι R) :
+    LinearMap.ker (a • M).mulVecLin = LinearMap.ker M.mulVecLin := by
+  ext v
+  simp [LinearMap.mem_ker, funext_iff, ha]
 
 /-- The kernel of `diagonal d` is contained in that of `A` exactly when every column `i` of `A`
 with `d i = 0` vanishes. -/

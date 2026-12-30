@@ -104,6 +104,8 @@ the same affine change of the bilinear form of `A`.
   characteristic vector of a finset `s` pairs with the all-ones vector, and with itself, to `#s`.
 * `Matrix.indicator_one_dotProduct_indicator_one`: the dot product of two characteristic vectors
   is the cardinality of the intersection of their finsets.
+* `Matrix.indicator_one_dotProduct_mulVec_indicator_one`: the bilinear form of `M` on two
+  characteristic vectors is the double sum of the entries of `M` over their product.
 * `Matrix.single_sub_single_dotProduct`: the dot product of `e_a - e_b` and `e_c - e_d` is
   `[a = c] - [a = d] - [b = c] + [b = d]`.
 * `Matrix.mul_dotProduct_mul`: the dot product of two product vectors on `m × n` factors as the
@@ -277,6 +279,13 @@ theorem indicator_one_dotProduct_indicator_one {R : Type*} [NonAssocSemiring R] 
       #(s ∩ t) := by
   rw [indicator_one_dotProduct]
   simp [Set.indicator_apply]
+
+/-- The bilinear form of `M` on the characteristic vectors of finsets `s` and `t` is the double
+sum of the entries of `M` over `s × t`. -/
+theorem indicator_one_dotProduct_mulVec_indicator_one {R : Type*} [NonAssocSemiring R]
+    (M : Matrix m n R) (s : Finset m) (t : Finset n) :
+    (s : Set m).indicator 1 ⬝ᵥ (M *ᵥ (t : Set n).indicator 1) = ∑ i ∈ s, ∑ j ∈ t, M i j := by
+  simp only [indicator_one_dotProduct, mulVec, dotProduct_indicator_one]
 
 /-- The dot product of `e_a - e_b` and `e_c - e_d` is `[a = c] - [a = d] - [b = c] + [b = d]`. -/
 theorem single_sub_single_dotProduct {R : Type*} [NonAssocRing R] [DecidableEq m] (a b c d : m) :
