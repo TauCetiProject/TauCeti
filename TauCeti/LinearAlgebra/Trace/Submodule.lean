@@ -18,7 +18,8 @@ the identity on one member of a spanning family of subspaces and as zero on all 
 equal to that member's dimension. Over any commutative ring `R`,
 when two finite free invariant submodules are complementary, the ambient trace is the sum of the
 traces on the two summands; over an integral domain `R`, on a rank-one invariant line `R ∙ v`
-(`v ≠ 0`) in a torsion-free module, the trace is the eigenvalue on `v`.
+(`v ≠ 0`) in a torsion-free module, the trace is the eigenvalue on `v`. Over an integral domain, an
+endomorphism of a finite free module that fixes `v ≠ 0` and takes values in `R ∙ v` has trace `1`.
 -/
 
 public section
@@ -103,5 +104,20 @@ theorem trace_restrict_span_singleton
     simp [e, hf, smul_smul, mul_comm]
   rw [hconj, trace_conj', map_smul, trace_id, Module.finrank_self, Nat.cast_one,
     smul_eq_mul, mul_one]
+
+/-- **Trace of an endomorphism with values in a fixed line.** Over an integral domain `R`, if an
+endomorphism `f` of a finite free module fixes a nonzero vector `v` and takes values in the line
+`R ∙ v`, then its trace is `1`. -/
+theorem trace_eq_one_of_range_le_span_singleton
+    {R M : Type*} [CommRing R] [IsDomain R] [AddCommGroup M] [Module R M] [Module.Free R M]
+    [Module.Finite R M] {f : M →ₗ[R] M} {v : M} (hv : v ≠ 0) (hf : f v = v)
+    (hrange : range f ≤ Submodule.span R {v}) : trace R M f = 1 := by
+  -- Write `f` as `x ↦ φ x • v` for a linear functional `φ`; then the trace is `φ v = 1`.
+  let e : R ≃ₗ[R] Submodule.span R ({v} : Set M) := LinearEquiv.toSpanNonzeroSingleton R M v hv
+  let φ : M →ₗ[R] R := e.symm.toLinearMap ∘ₗ f.codRestrict _ fun x ↦ hrange ⟨x, rfl⟩
+  have hφ (x : M) : φ x • v = f x := congrArg Subtype.val (e.apply_symm_apply _)
+  have h : f = φ.smulRight v := ext fun x ↦ (hφ x).symm
+  rw [h, trace_smulRight]
+  exact smul_left_injective R hv (by simp [hφ, hf])
 
 end LinearMap

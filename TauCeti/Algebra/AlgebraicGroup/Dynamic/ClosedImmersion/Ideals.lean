@@ -17,6 +17,7 @@ A closed immersion identifies the dynamic parabolic, Levi and unipotent subgroup
 scheme-theoretic inverse images of the corresponding ambient subgroups. This file expresses
 that compatibility as equality of defining Hopf ideals. In particular, differentiating these
 equalities allows a faithful matrix representation to compute dynamic tangent spaces.
+For the unipotent subgroups there is also an inclusion of ideals for every homomorphism.
 Read in the ambient group, the dynamic parabolic and unipotent subgroups of a closed subgroup `Z`
 are the intersections `Z ∩ P_G(λ)` and `Z ∩ U_G(λ)`, and its dynamic Levi subgroup is
 `Z ∩ Z_G(λ)`.
@@ -39,6 +40,19 @@ universe u v w
 
 variable {R : Type u} {H : Type v} {K : Type w}
   [CommRing R] [CommRing H] [CommRing K] [HopfAlgebra R H] [HopfAlgebra R K]
+
+/-- **A homomorphism `G' → G` maps the dynamic unipotent subgroup of a cocharacter of `G'` to that
+of the resulting cocharacter of `G`.** In coordinates: if `φ` presents the homomorphism, then `φ h`
+vanishes on the subgroup of `G'` when `h` vanishes on the subgroup of `G`. The homomorphism need
+not be a closed immersion. -/
+theorem map_mem_unipotentDefiningHopfIdeal (φ : H →ₐc[R] K) (l : K →ₐc[R] LaurentPolynomial R)
+    {h : H} (hh : h ∈ (l.comp φ).unipotentDefiningHopfIdeal) :
+    φ h ∈ l.unipotentDefiningHopfIdeal := by
+  -- Map the universal point of the dynamic unipotent subgroup of `l`.
+  have h1 := mapDomain_mem_unipotent φ l (l.toConv_comp_mkₐ_mem_unipotent (AlgHom.id R _))
+  rw [← quotientPointsSubgroup_unipotentDefiningHopfIdeal,
+    CommHopfAlgCat.mem_quotientPointsSubgroup_iff] at h1
+  simpa [Ideal.Quotient.eq_zero_iff_mem] using h1 h hh
 
 /-- The dynamic parabolic of a closed subgroup is the scheme-theoretic inverse image
 of the ambient dynamic parabolic. -/
