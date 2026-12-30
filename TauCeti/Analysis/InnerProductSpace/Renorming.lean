@@ -16,7 +16,7 @@ Let `B` be a bounded sesquilinear form on a normed space `V` over `ℝ` or `ℂ`
 coercive Hermitian form (`TauCeti.CoerciveHermitianForm.ofCoercive`; for a bilinear form over `ℝ`,
 `IsCoercive.coerciveHermitianForm`). It is an inner product on `V`, and the
 norm it defines is equivalent to the given one, so `V` is linearly homeomorphic to its energy space
-(`TauCeti.CoerciveHermitianForm.toEnergySpace`). If `V` is a separable Banach space, the energy
+(`TauCeti.CoerciveHermitianForm.toEnergySpace`). If `V` is a separable real Banach space, the energy
 space is a separable Hilbert space (`IsCoercive.exists_hilbert_continuousLinearEquiv`), so the dual
 of `V` is separable (`IsCoercive.separableSpace_strongDual`).
 
@@ -49,10 +49,7 @@ noncomputable def TauCeti.CoerciveHermitianForm.ofCoercive {𝕜 V : Type*} [RCL
   form_apply_eq_star x y := by simp [add_comm]
   exists_coercive := by
     obtain ⟨c, hc, h⟩ := hp
-    refine ⟨c, hc, fun u ↦ (h u).trans_eq ?_⟩
-    rw [smul_apply, smul_apply, add_apply, add_apply, LinearMap.mkContinuous₂_apply,
-      LinearMap.mk₂'ₛₗ_apply, smul_eq_mul, RCLike.star_def, RCLike.add_conj,
-      inv_mul_cancel_left₀ two_ne_zero, RCLike.ofReal_re]
+    exact ⟨c, hc, fun u ↦ (h u).trans_eq <| by simp [← mul_add, RCLike.add_conj]⟩
 
 /-- The form of `CoerciveHermitianForm.ofCoercive p hp` is the Hermitian part of `p`. -/
 @[simp]
@@ -67,8 +64,7 @@ theorem TauCeti.CoerciveHermitianForm.re_ofCoercive_form_self {𝕜 V : Type*} [
     [NormedAddCommGroup V] [NormedSpace 𝕜 V] (p : V →L⋆[𝕜] V →L[𝕜] 𝕜)
     (hp : ∃ c > 0, ∀ u, c * ‖u‖ ^ 2 ≤ RCLike.re (p u u)) (x : V) :
     RCLike.re ((ofCoercive p hp).form x x) = RCLike.re (p x x) := by
-  rw [ofCoercive_form_apply, RCLike.star_def, RCLike.add_conj, mul_div_cancel_left₀ _ two_ne_zero,
-    RCLike.ofReal_re]
+  rw [ofCoercive_form_apply, RCLike.star_def, ← RCLike.re_eq_add_conj, RCLike.ofReal_re]
 
 /-- The symmetric part `(B x y + B y x) / 2` of a coercive bounded bilinear form `B` on a real
 normed space, as a coercive Hermitian form. Its energy space is an inner product space, and

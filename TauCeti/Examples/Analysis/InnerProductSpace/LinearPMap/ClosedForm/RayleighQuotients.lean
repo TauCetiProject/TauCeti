@@ -31,7 +31,7 @@ entries `1 / √(n + 1)` (`TauCeti.DirectMethodChecks.k`): the range of `j` is t
   although `{u | j u ∈ dom A}` is dense in `V`.
 * The line `ℂ w` does not reduce `A`. It meets `dom A` only in `0`, so it has no Rayleigh quotients
   for `A`, while its Rayleigh quotients for the form are the single number
-  `(π² / 6) / ∑ 1 / (n + 1)³`. The infima over `dom A` and over the form domain differ.
+  `(π² / 6) / ∑ 1 / (n + 1)³`. So the two sets do not have the same lower bounds on this line.
 * The closed span `K` of the basis vectors with an entry `n + 1` that is even reduces `A`. The
   spectrum of the reduced part is `{2, 4, 6, …}`, its least point `2` is the infimum of the
   Rayleigh quotients of the form on `K`, and it is attained at the basis vector with entry `2`. On
@@ -327,7 +327,7 @@ theorem sInf_formRayleighQuotients_evenSpan :
     closedFormOperator_eq_diagSucc]
   refine (isReducing_evenSpan.isLeast_rayleighBottom isSelfAdjoint_diagSucc
     (closedFormOperator_eq_diagSucc ▸ bddBelow_rayleighQuotients_closedFormOperator incl injective_k
-      denseRange_k zero_le_one form_coercive evenSpan)).unique ⟨?_, fun t ht ↦ ?_⟩
+      denseRange_k ⟨1, one_mul_norm_incl_sq_le_re_form⟩ evenSpan)).unique ⟨?_, fun t ht ↦ ?_⟩
   · rw [mem_realSpectrum_iff, spectrum_restrict_evenSpan]
     exact ⟨0, by norm_num⟩
   · rw [mem_realSpectrum_iff, spectrum_restrict_evenSpan] at ht

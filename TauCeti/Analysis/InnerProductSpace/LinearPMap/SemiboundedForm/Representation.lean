@@ -12,9 +12,9 @@ import TauCeti.LinearAlgebra.LinearPMap.Basic
 /-!
 # Closed forms and semibounded self-adjoint operators
 
-Let `q` be a closed semibounded form on a dense subspace of a Hilbert space `H` over `ℝ` or `ℂ`,
-and let `q.operator hd` be the self-adjoint operator it represents. The domain of the operator is
-dense in every form space of `q`, that is, it is a form core
+Let `q` be a closed semibounded form on a dense subspace of an inner product space `H` over `ℝ` or
+`ℂ`, and let `q.operator hd` be the operator it represents, which is self-adjoint when `H` is
+complete. The domain of the operator is dense in every form space of `q`, that is, it is a form core
 (`TauCeti.SemiboundedForm.denseRange_toFormSpace_domain_operator`), and dense in `H`
 (`TauCeti.SemiboundedForm.dense_domain_operator`). On the domain of the operator
 the form is `⟪A u, v⟫_𝕜`, so the operator determines the form: two closed forms with the same
@@ -27,7 +27,7 @@ lower bound is the operator of a closed form, so it is the operator of exactly o
 The vectors of the operator domain approximate every vector `x` of the form domain together with the
 form: `xₙ → x` and `⟪A xₙ, xₙ⟫_𝕜 → q(x, x)`
 (`TauCeti.SemiboundedForm.exists_seq_tendsto_inner_operator`). The approximation can be kept inside
-a closed subspace `U` that reduces `A`, such as `U = (ker A)ᗮ`: the orthogonal projection onto `U`
+a subspace `U` that reduces `A`, such as `U = (ker A)ᗮ`: the orthogonal projection onto `U`
 does not increase the form norm on the domain of `A`
 (`TauCeti.SemiboundedForm.exists_seq_mem_tendsto_inner_operator`). So the form and its operator have
 the same lower bounds on `U` (`TauCeti.SemiboundedForm.forall_mem_mul_norm_sq_le_re_form_iff`); this
@@ -130,9 +130,9 @@ private theorem tendsto_inner_operator_of_tendsto_toFormSpace (hd : Dense (q.dom
     (hs : Tendsto (fun n ↦ q.toFormSpace hα ⟨s n, q.domain_operator_le hd (s n).property⟩) atTop
       (𝓝 (q.toFormSpace hα x))) :
     Tendsto (fun n ↦ (s n : H)) atTop (𝓝 x) ∧
-      Tendsto (fun n ↦ ⟪q.operator hd (s n), (s n : H)⟫_𝕜) atTop (𝓝 (q.form x x)) := by
-  exact ⟨tendsto_coe_of_tendsto_toFormSpace hα hs,
-    (tendsto_form_of_tendsto_toFormSpace hα hs hs).congr fun n ↦ q.form_eq_inner_operator hd _ _⟩
+      Tendsto (fun n ↦ ⟪q.operator hd (s n), (s n : H)⟫_𝕜) atTop (𝓝 (q.form x x)) :=
+  ⟨tendsto_coe_of_tendsto_toFormSpace hα hs,
+    (tendsto_form_of_tendsto_toFormSpace hα hs hs).congr fun _ ↦ q.form_eq_inner_operator hd _ _⟩
 
 /-- **The operator domain approximates the form domain together with the form.** For a closed form
 `q` with operator `A`, every vector `x` of the form domain is the limit in `H` of vectors `xₙ` of

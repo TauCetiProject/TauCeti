@@ -381,21 +381,6 @@ theorem ker_closedFormOperator_eq_bot (j : V →L[𝕜] H) (hj : Function.Inject
   rw [← hu, hdef u (by rw [← inner_closedFormOperator j hj hdense q hu u, hy, inner_zero_left]),
     _root_.map_zero]
 
-end Definition
-
-section Coercive
-
-variable {𝕜 V H : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
-  [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
-
-/-- The operator of a coercive form, `c * ‖u‖ ^ 2 ≤ re (q u u)` with `0 < c`, is injective. -/
-theorem ker_closedFormOperator_eq_bot_of_coercive (j : V →L[𝕜] H) (hj : Function.Injective j)
-    (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) {c : ℝ} (hc : 0 < c)
-    (hcoercive : ∀ u : V, c * ‖u‖ ^ 2 ≤ RCLike.re (q u u)) :
-    (closedFormOperator j hj hdense q).ker = ⊥ :=
-  ker_closedFormOperator_eq_bot j hj hdense q fun _ hu =>
-    InnerProductSpace.eq_zero_of_re_apply_self_nonpos_of_coercive q hc hcoercive (by simp [hu])
-
 /-- **Cauchy sequences through the form.** Let `c * ‖u‖ ^ 2 ≤ re (q u u) + ω * ‖j u‖ ^ 2` with
 `c > 0`, and let `β` be real. A sequence `fₙ` of `V` whose image under `j` is Cauchy is Cauchy in
 `V` exactly when `re (q (fₙ - fₘ) (fₙ - fₘ)) + β * ‖j (fₙ - fₘ)‖ ^ 2 → 0` as `n, m → ∞`. -/
@@ -420,6 +405,21 @@ theorem cauchySeq_iff_tendsto_re_sub_add_of_coercive (j : V →L[𝕜] H) (q : V
     rw [dist_eq_norm]
     refine Real.le_sqrt_of_sq_le ((le_inv_mul_iff₀ hc).2 ((hcoercive _).trans_eq ?_))
     ring
+
+end Definition
+
+section Coercive
+
+variable {𝕜 V H : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+  [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+
+/-- The operator of a coercive form, `c * ‖u‖ ^ 2 ≤ re (q u u)` with `0 < c`, is injective. -/
+theorem ker_closedFormOperator_eq_bot_of_coercive (j : V →L[𝕜] H) (hj : Function.Injective j)
+    (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) {c : ℝ} (hc : 0 < c)
+    (hcoercive : ∀ u : V, c * ‖u‖ ^ 2 ≤ RCLike.re (q u u)) :
+    (closedFormOperator j hj hdense q).ker = ⊥ :=
+  ker_closedFormOperator_eq_bot j hj hdense q fun _ hu =>
+    InnerProductSpace.eq_zero_of_re_apply_self_nonpos_of_coercive q hc hcoercive (by simp [hu])
 
 end Coercive
 

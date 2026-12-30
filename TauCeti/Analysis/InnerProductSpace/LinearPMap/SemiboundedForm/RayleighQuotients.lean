@@ -14,19 +14,23 @@ import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.ReducedBottom
 /-!
 # Rayleigh quotients of a closed form on a reducing subspace
 
-Let `q` be a closed semibounded form on a dense subspace of a Hilbert space `H` over `ℝ` or `ℂ`, let
-`A` be the self-adjoint operator it represents, and let `K` be a closed subspace. The Rayleigh
-quotients `re (q u u) / ‖u‖ ^ 2` over the nonzero vectors `u` of the form domain that lie in `K`
-include the Rayleigh quotients `re ⟪A x, x⟫ / ‖x‖ ^ 2` over the nonzero vectors of `dom A ∩ K`. If
-`K` reduces `A`, the two sets have the same lower bounds
-(`TauCeti.SemiboundedForm.lowerBounds_rayleighQuotients_eq`), hence the same infimum. Over `ℂ` this
-infimum is the bottom of the spectrum of the reduced part of `A`.
+Let `q` be a closed semibounded form on a dense subspace of an inner product space `H` over `ℝ` or
+`ℂ`, let `A` be the operator it represents, and let `K` be a subspace of `H`. The Rayleigh quotients
+`re (q u u) / ‖u‖ ^ 2` over the nonzero vectors `u` of the form domain that lie in `K` include the
+Rayleigh quotients `re ⟪A x, x⟫ / ‖x‖ ^ 2` over the nonzero vectors of `dom A ∩ K`. If `K` reduces
+`A`, the two sets have the same lower bounds
+(`TauCeti.SemiboundedForm.lowerBounds_rayleighQuotients_eq`), hence the same infimum. Neither
+statement needs `H` to be complete.
+
+If `H` is a complex Hilbert space, then `A` is self-adjoint, and for `K ≠ 0` the infimum is the
+bottom of the spectrum of the reduced part of `A`. Completeness is used only for these spectral
+statements.
 
 The comparison of lower bounds on `K` is
-`TauCeti.SemiboundedForm.forall_mem_mul_norm_sq_le_re_form_iff`. A lower bound on `K` also gives a
-bound off `K`: if `t * ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` on `dom A ∩ K` and `s * ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` on
-`dom A ∩ Kᗮ`, for example with `s` a lower bound of `q`, then with the orthogonal projection `P`
-onto `K`
+`TauCeti.SemiboundedForm.forall_mem_mul_norm_sq_le_re_form_iff`. Lower bounds on `K` and on `Kᗮ`
+combine to a bound on the whole form domain: if `K` reduces `A`, `t * ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` on
+`dom A ∩ K` and `s * ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` on `dom A ∩ Kᗮ`, for example with `s` a lower bound of
+`q`, then with the orthogonal projection `P` onto `K`
 
 `t * ‖P u‖ ^ 2 + s * ‖u - P u‖ ^ 2 ≤ re (q u u)`
 
@@ -211,7 +215,7 @@ theorem bddBelow_realSpectrum_operator (hq : q.IsClosed) (hd : Dense (q.domain :
 theorem isGLB_rayleighQuotients_top [Nontrivial H] (hq : q.IsClosed)
     (hd : Dense (q.domain : Set H)) :
     IsGLB (q.rayleighQuotients ⊤) (q.operator hd).spectralBottom := by
-  rw [IsGLB, lowerBounds_rayleighQuotients_eq hq hd (LinearPMap.isReducing_top _)]
+  rw [isGLB_rayleighQuotients_iff hq hd (LinearPMap.isReducing_top _)]
   exact (q.isSelfAdjoint_operator hd hq).isGLB_rayleighQuotients_top
     (bddBelow_realSpectrum_operator hq hd)
 
@@ -224,7 +228,7 @@ theorem isGLB_rayleighQuotients_spectralBottom (hq : q.IsClosed) (hd : Dense (q.
     (hK : (q.operator hd).IsReducing K) :
     IsGLB (q.rayleighQuotients K)
       ((q.operator hd).restrict hK.isInvariant.apply_mem).spectralBottom := by
-  rw [IsGLB, lowerBounds_rayleighQuotients_eq hq hd hK]
+  rw [isGLB_rayleighQuotients_iff hq hd hK]
   exact hK.isGLB_rayleighQuotients_spectralBottom (q.isSelfAdjoint_operator hd hq)
     (bddBelow_rayleighQuotients_operator hd K)
 

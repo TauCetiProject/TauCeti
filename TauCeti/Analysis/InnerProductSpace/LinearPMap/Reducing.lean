@@ -179,8 +179,7 @@ theorem isReducing_iff_starProjection_mem_graph :
 @[simp]
 theorem isReducing_top (A : E →ₗ.[𝕜] E) : A.IsReducing ⊤ :=
   isReducing_iff_starProjection_mem_graph.2 fun x y hxy ↦ by
-    simpa only [Submodule.starProjection_eq_self_iff.2 (Submodule.mem_top : x ∈ ⊤),
-      Submodule.starProjection_eq_self_iff.2 (Submodule.mem_top : y ∈ ⊤)] using hxy
+    simpa only [Submodule.starProjection_top, ContinuousLinearMap.id_apply] using hxy
 
 /-- **The sesquilinear form splits along a reducing subspace.** If `U` reduces `A` and `P` is the
 orthogonal projection onto `U`, then `⟪A x, y⟫` is the sum of `⟪A (P x), P y⟫` and
