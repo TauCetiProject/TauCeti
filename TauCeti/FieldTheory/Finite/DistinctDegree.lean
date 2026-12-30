@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.RingTheory.Polynomial.Content
 
+import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.Multiset.Filter
 import TauCeti.FieldTheory.Finite.Irreducible
 import TauCeti.RingTheory.Polynomial.Factors
@@ -172,20 +174,17 @@ theorem distinctDegreeFactor_succ_mul_distinctDegreeRemainder_succ (f : K[X]) (i
 /-- The distinct-degree factors and the remainder multiply back: `g₁ ⋯ gₙ fₙ = f`. -/
 theorem prod_distinctDegreeFactor_mul_distinctDegreeRemainder (f : K[X]) (n : ℕ) :
     (∏ i ∈ Finset.Icc 1 n, distinctDegreeFactor f i) * distinctDegreeRemainder f n = f := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.prod_Icc_succ_top (by omega), mul_assoc,
-      distinctDegreeFactor_succ_mul_distinctDegreeRemainder_succ, ih]
+  rw [Finset.prod_Icc_one_eq_prod_range]
+  simpa using TauCeti.prod_range_mul_eq_prod_range_mul (a := fun k ↦ distinctDegreeFactor f (k + 1))
+    (b := 1) (t := distinctDegreeRemainder f)
+    (by simp [distinctDegreeFactor_succ_mul_distinctDegreeRemainder_succ]) 0 n
 
 /-- Later remainders divide earlier ones: `fⱼ ∣ fᵢ` for `i ≤ j`. -/
 theorem distinctDegreeRemainder_dvd_of_le (f : K[X]) {i j : ℕ} (hij : i ≤ j) :
-    distinctDegreeRemainder f j ∣ distinctDegreeRemainder f i := by
-  induction j, hij using Nat.le_induction with
-  | base => exact dvd_rfl
-  | succ j _ ih =>
-    exact (Dvd.intro_left _
-      (distinctDegreeFactor_succ_mul_distinctDegreeRemainder_succ f j)).trans ih
+    distinctDegreeRemainder f j ∣ distinctDegreeRemainder f i :=
+  Nat.rel_of_forall_rel_succ_of_le (Function.swap (· ∣ ·)) (f := distinctDegreeRemainder f)
+    (fun k ↦ Dvd.intro_left _
+      (distinctDegreeFactor_succ_mul_distinctDegreeRemainder_succ f k)) hij
 
 /-- Every remainder of a squarefree `f` is squarefree. -/
 theorem squarefree_distinctDegreeRemainder {f : K[X]} (hsq : Squarefree f) (i : ℕ) :
