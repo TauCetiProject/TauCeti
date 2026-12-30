@@ -358,7 +358,7 @@ private theorem iSup_length_one (hp : p ≠ 0) (f : ℝ≥0∞ → ℝ≥0∞ �
     (⨆ x : Fin 1 → E, f (lawNorm ν s x) (ENNReal.ofReal ‖WithLp.toLp p x‖)) =
       ⨆ y : E, f (eLpNorm id s ν * ‖y‖ₑ) ‖y‖ₑ := by
   rw [← (Equiv.funUnique (Fin 1) E).symm.iSup_comp]
-  simp_rw [Equiv.funUnique_symm_apply, lawNorm_of_subsingleton (0 : Fin 1),
+  simp_rw [Equiv.funUnique_symm_apply, aestronglyMeasurable_id.lawNorm_of_subsingleton (0 : Fin 1),
     ← PiLp.norm_apply_eq_norm (p := p) hp
       _ (0 : Fin 1), ofReal_norm]
   simp only [uniqueElim_const]

@@ -173,9 +173,9 @@ theorem blockMinimum_one [Nontrivial E] (h0 : eLpNorm id p ν ≠ 0) (htop : eLp
   calc
     (1 : ℝ≥0∞) = (⨅ k, lawNorm ν p ((fun _ _ ↦ v : Fin 1 → Fin 1 → E) k)) /
         lawNorm ν p (Function.uncurry (fun _ _ ↦ v : Fin 1 → Fin 1 → E)) := by
-      simp only [lawNorm_of_subsingleton ((0, 0) : Fin 1 × Fin 1),
-        lawNorm_of_subsingleton (0 : Fin 1), Function.uncurry_apply_pair, ciInf_const,
-        ENNReal.div_self ha0 hatop]
+      simp only [aestronglyMeasurable_id.lawNorm_of_subsingleton ((0, 0) : Fin 1 × Fin 1),
+        aestronglyMeasurable_id.lawNorm_of_subsingleton (0 : Fin 1), Function.uncurry_apply_pair,
+        ciInf_const, ENNReal.div_self ha0 hatop]
     _ ≤ blockMinimum E ν p 1 := div_le_blockMinimum _
 
 end Basic
@@ -294,7 +294,7 @@ theorem iInf_enorm_mul_le_blockMinimum_mul (hp : 1 ≤ p) (hn : n ≠ 0)
   set z : Fin n → Fin 1 → E := fun k _ ↦ x (e k)
   let f : Fin n × Fin 1 ↪ ι := (Equiv.prodUnique (Fin n) (Fin 1)).toEmbedding.trans e
   have hz (k : Fin n) : lawNorm ν p (z k) = ‖x (e k)‖ₑ * eLpNorm id p ν := by
-    rw [lawNorm_of_subsingleton 0, mul_comm]
+    rw [aestronglyMeasurable_id.lawNorm_of_subsingleton 0, mul_comm]
   have hf : x ∘ f = Function.uncurry z := by
     funext ⟨k, _⟩
     simp [f, z]
