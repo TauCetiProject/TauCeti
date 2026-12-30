@@ -11,17 +11,21 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 /-!
 # The cutoff window of a family of Markov chains
 
-A family of Markov chains, indexed by `i`, has a *cutoff* at the times `a i` with a window of
-order `w i` if its distance to stationarity is close to `1` well before `a i` and close to `0` well
-after `a i`, where "well" means a large multiple of `w i`. Cutoff is usually proved in this form, by
-an upper bound `u c` for the distance after the time `a i + c * w i` and a lower bound `l c` for the
+A sequence of Markov chains, indexed by `i`, has a *cutoff* at the times `a i` with a window of
+order `w i` if `a i → ∞`, the window is negligible compared with these times, that is `w = o(a)`,
+and the distance to stationarity is close to `1` well before `a i` and close to `0` well after
+`a i`, where "well" means a large multiple of `w i`. The last condition is usually proved by an
+upper bound `u c` for the distance after the time `a i + c * w i` and a lower bound `l c` for the
 distance before the time `a i - c * w i`, both uniform in `i`, with `u c → 0` and `l c → 1` as
 `c → ∞`.
 
 This file translates such bounds into a statement about mixing times: for every `0 < ε < 1` there is
 a constant `C` with `⌈a i - C * w i⌉₊ ≤ t_mix(ε) ≤ ⌈a i + C * w i⌉₊` for all `i`
-(`ProbabilityTheory.Kernel.exists_forall_ceil_le_mixingTime_and_mixingTime_le_ceil`). The bounds for
-random walks on the hypercube have a common shape, for which
+(`ProbabilityTheory.Kernel.exists_forall_ceil_le_mixingTime_and_mixingTime_le_ceil`). This holds for
+arbitrary `a` and `w`, so by itself it does not say that there is a cutoff. If moreover `a i → ∞`
+and `w = o(a)`, then `t_mix(ε)` is asymptotic to `a` for every `0 < ε < 1`, by
+`Asymptotics.isEquivalent_toNat_of_ceil_le_of_le_ceil`. The bounds for random walks
+on the hypercube have a common shape, for which
 `ProbabilityTheory.Kernel.exists_forall_ceil_le_mixingTime_and_mixingTime_le_ceil_of_exp` is stated.
 
 ## References
@@ -48,11 +52,13 @@ theorem ceil_le_mixingTime_of_forall_lt_tvToStationary {α : Type*} [MeasurableS
   by_contra! hlt
   exact (h t hlt.le).not_ge ht
 
-/-- **From bounds on the distance to a cutoff window.** Suppose that for all large `c`, uniformly in
-`i`, the distance to the reference measure is at most `u c` after the time `a i + c * w i` and at
-least `l c` before the time `a i - c * w i`. If `u c → 0` and `l c → 1` as `c → ∞`, then for every
-`0 < ε < 1` the mixing times `t_mix(ε)` are `a i` up to an error of at most `C * w i`, where `C`
-does not depend on `i`. -/
+/-- **From bounds on the distance to bounds on the mixing times.** Suppose that for all large `c`,
+uniformly in `i`, the distance to the reference measure is at most `u c` after the time
+`a i + c * w i` and at least `l c` before the time `a i - c * w i`. If `u c → 0` and `l c → 1` as
+`c → ∞`, then for every `0 < ε < 1` there is a constant `C`, which does not depend on `i`, such that
+the mixing times `t_mix(ε)` lie between `⌈a i - C * w i⌉₊` and `⌈a i + C * w i⌉₊`. Because of the
+rounding, for `a i ≥ 0` and `C * w i ≥ 0` this determines `t_mix(ε)` up to an error of at most
+`C * w i + 1`. -/
 theorem exists_forall_ceil_le_mixingTime_and_mixingTime_le_ceil {ι : Type*} {α : ι → Type*}
     [∀ i, MeasurableSpace (α i)] {κ : ∀ i, Kernel (α i) (α i)} {π : ∀ i, Measure (α i)}
     {a w : ι → ℝ} {u l : ℝ → ℝ} (hu : Tendsto u atTop (𝓝 0)) (hl : Tendsto l atTop (𝓝 1))
@@ -69,7 +75,7 @@ theorem exists_forall_ceil_le_mixingTime_and_mixingTime_le_ceil {ι : Type*} {α
     hl'.trans_le (hCl i t ht),
     mixingTime_le_of_tvToStationary_le ((hCu i _ (Nat.le_ceil _)).trans hu')⟩⟩
 
-/-- **The cutoff window of walks on the hypercube.** The special case of
+/-- **Bounds on the mixing times of walks on the hypercube.** The special case of
 `exists_forall_ceil_le_mixingTime_and_mixingTime_le_ceil` for the shape that its two bounds take
 when the upper one is a sum over the Fourier coefficients of a walk on the hypercube, and the lower
 one comes from Chebyshev's inequality for the sum of the coordinate signs. The walks may mix at
