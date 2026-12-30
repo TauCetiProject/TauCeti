@@ -8,6 +8,7 @@ module
 public import TauCeti.Statistics.Samples.EmpiricalCdf
 import TauCeti.Probability.Distributions.Uniform.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.Topology.Order.LeftRight
 
 /-!
 # Distribution-free goodness-of-fit statistics
@@ -71,7 +72,7 @@ public section
 
 noncomputable section
 
-open Filter MeasureTheory ProbabilityTheory Set Topology
+open Filter MeasureTheory ProbabilityTheory Set
 
 variable {κ κ' : Type*} [Fintype κ] [Fintype κ']
 
@@ -116,11 +117,6 @@ def ksTwoSample (x : κ → ℝ) (y : κ' → ℝ) : ℝ :=
 theorem ksTwoSample_def (x : κ → ℝ) (y : κ' → ℝ) :
     ksTwoSample x y = ⨆ t : ℚ, |empiricalCdf x t - empiricalCdf y t| := (rfl)
 
-/-- The differences defining the two-sample Kolmogorov–Smirnov statistic are bounded above. -/
-private theorem bddAbove_range_abs_empiricalCdf_sub (x : κ → ℝ) (y : κ' → ℝ) :
-    BddAbove (range fun t : ℚ ↦ |empiricalCdf x t - empiricalCdf y t|) :=
-  ⟨1, forall_mem_range.2 fun t ↦ abs_empiricalCdf_sub_le_one x y t⟩
-
 /-- The two-sample Kolmogorov–Smirnov statistic is nonnegative. -/
 theorem ksTwoSample_nonneg (x : κ → ℝ) (y : κ' → ℝ) : 0 ≤ ksTwoSample x y :=
   Real.iSup_nonneg fun _ ↦ abs_nonneg _
@@ -138,19 +134,22 @@ theorem ksTwoSample_comm (x : κ → ℝ) (y : κ' → ℝ) : ksTwoSample x y = 
 theorem ksTwoSample_self (x : κ → ℝ) : ksTwoSample x x = 0 := by
   simp [ksTwoSample_def]
 
+/-- The two-sample Kolmogorov–Smirnov statistic is the supremum of `|F_x(t) - F_y(t)|` over all real
+`t`. -/
+theorem ksTwoSample_eq_iSup_real (x : κ → ℝ) (y : κ' → ℝ) :
+    ksTwoSample x y = ⨆ t : ℝ, |empiricalCdf x t - empiricalCdf y t| := by
+  rw [ksTwoSample_def]
+  exact ciSup_rat_eq_ciSup_real_of_isRightContinuous fun t ↦
+    (((continuousWithinAt_Ici_empiricalCdf x t).sub
+      (continuousWithinAt_Ici_empiricalCdf y t)).abs).mono Ioi_subset_Ici_self
+
 /-- The two-sample Kolmogorov–Smirnov statistic bounds the difference of the empirical
 distribution functions at every real point, not only at the rational ones: the empirical
 distribution functions are right continuous. -/
 theorem abs_empiricalCdf_sub_le_ksTwoSample (x : κ → ℝ) (y : κ' → ℝ) (t : ℝ) :
     |empiricalCdf x t - empiricalCdf y t| ≤ ksTwoSample x y := by
-  have hcont : Tendsto (fun s ↦ |empiricalCdf x s - empiricalCdf y s|) (𝓝[>] t)
-      (𝓝 |empiricalCdf x t - empiricalCdf y t|) :=
-    (((continuousWithinAt_Ici_empiricalCdf x t).sub
-      (continuousWithinAt_Ici_empiricalCdf y t)).abs).mono Ioi_subset_Ici_self
-  refine le_of_tendsto_of_frequently hcont (frequently_iff.2 fun {U} hU ↦ ?_)
-  obtain ⟨b, hb, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hU
-  obtain ⟨q, hq₁, hq₂⟩ := exists_rat_btwn hb
-  exact ⟨q, hsub ⟨hq₁, hq₂⟩, le_ciSup (bddAbove_range_abs_empiricalCdf_sub x y) q⟩
+  rw [ksTwoSample_eq_iSup_real]
+  exact le_ciSup ⟨1, forall_mem_range.2 fun s ↦ abs_empiricalCdf_sub_le_one x y s⟩ t
 
 /-- The two-sample Kolmogorov–Smirnov statistic is at most `a` exactly when the empirical
 distribution functions differ by at most `a` at every real point. -/
@@ -162,15 +161,6 @@ theorem ksTwoSample_le_iff (x : κ → ℝ) (y : κ' → ℝ) {a : ℝ} :
   · intro h
     rw [ksTwoSample_def]
     exact ciSup_le fun q ↦ h q
-
-/-- The two-sample Kolmogorov–Smirnov statistic is the supremum of `|F_x(t) - F_y(t)|` over all real
-`t`. -/
-theorem ksTwoSample_eq_iSup_real (x : κ → ℝ) (y : κ' → ℝ) :
-    ksTwoSample x y = ⨆ t : ℝ, |empiricalCdf x t - empiricalCdf y t| :=
-  le_antisymm
-    (ciSup_le fun q ↦ le_ciSup (f := fun t : ℝ ↦ |empiricalCdf x t - empiricalCdf y t|)
-      ⟨1, forall_mem_range.2 fun t ↦ abs_empiricalCdf_sub_le_one x y t⟩ (q : ℝ))
-    (ciSup_le fun t ↦ abs_empiricalCdf_sub_le_ksTwoSample x y t)
 
 /-- The two-sample Kolmogorov–Smirnov statistic is a measurable function of the two samples. -/
 theorem measurable_uncurry_ksTwoSample :

@@ -54,6 +54,8 @@ cyclic of order `n` with a distinguished generator, the one of invariant `1 / n`
   `AddCircle.pi_coe_eq_zero_iff`: a lift of `0` is a family of integer multiples of `p`.
 * `AddCircle.intCast_floor_equivIco_add`: the floor of the sum of two representatives in
   `[0, 1)` is their defect of additivity.
+* `AddCircle.coe_equivIco_add_zsmul`, `AddCircle.coe_equivIco_add_coe`, and
+  `AddCircle.coe_equivIco_shift`: chart-change and translation formulas for `AddCircle.equivIco`.
 * `AddCircle.natCard_torsionBy_le` and `AddCircle.natCard_torsionBy_pi_le`: when
   multiplication by `n ≠ 0` is injective on `𝕜`, the `n`-torsion of `AddCircle p` has at most
   `n` elements, and that of a torus `∀ i, AddCircle (p i)` of rank `r` at most `n ^ r`.
@@ -768,6 +770,44 @@ theorem exists_mem_torsionBy_rat (u : AddCircle p) :
     torsionBy.nsmul_iff.mpr (addOrderOf_nsmul_eq_zero u)⟩
 
 end Rat
+
+section EquivIco
+
+variable {𝕜 : Type*} [AddCommGroup 𝕜] [LinearOrder 𝕜] [IsOrderedAddMonoid 𝕜] [Archimedean 𝕜]
+  {p : 𝕜} [hp : Fact (0 < p)]
+
+/-- Shifting the chart basepoint of `AddCircle.equivIco` by an integer multiple of the period
+shifts every representative by the same multiple. -/
+theorem coe_equivIco_add_zsmul (a : 𝕜) (k : ℤ) (z : AddCircle p) :
+    (equivIco p (a + k • p) z : 𝕜) = (equivIco p a z : 𝕜) + k • p := by
+  obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective z
+  simpa only [equivIco, QuotientAddGroup.equivIcoMod_coe] using toIcoMod_add_zsmul' hp.out a y k
+
+/-- Translating a point of `AddCircle p` by the class of `r` shifts its `[a, a + p)` representative
+to the `[a - r, a - r + p)` representative plus `r`. -/
+theorem coe_equivIco_add_coe (a r : 𝕜) (z : AddCircle p) :
+    (equivIco p a (z + (r : AddCircle p)) : 𝕜) = (equivIco p (a - r) z : 𝕜) + r := by
+  obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective z
+  rw [← coe_add]
+  simpa only [equivIco, QuotientAddGroup.equivIcoMod_coe] using
+    toIcoMod_add_right_eq_add hp.out a y r
+
+/-- Changing the chart basepoint of `AddCircle.equivIco` from `a` to `b ∈ [a, a + p]` leaves
+representatives in `[b, a + p)` unchanged and shifts those in `[a, b)` by `+ p`. -/
+theorem coe_equivIco_shift {a b : 𝕜} (hab : a ≤ b) (hbp : b ≤ a + p) (z : AddCircle p) :
+    (equivIco p b z : 𝕜) =
+      if b ≤ (equivIco p a z : 𝕜) then (equivIco p a z : 𝕜) else (equivIco p a z : 𝕜) + p := by
+  have hu := (equivIco p a z).property
+  split_ifs with hbu
+  · conv_lhs => rw [← coe_equivIco (p := p) (a := a) (y := z)]
+    exact equivIco_coe_of_mem ⟨hbu, hu.right.trans_le (add_le_add hab le_rfl)⟩
+  · have hcoe : (((equivIco p a z : 𝕜) + p : 𝕜) : AddCircle p) = z := by
+      rw [coe_add, coe_equivIco, coe_period, add_zero]
+    conv_lhs => rw [← hcoe]
+    exact equivIco_coe_of_mem
+      ⟨hbp.trans (add_le_add hu.left le_rfl), add_lt_add_of_lt_of_le (not_le.mp hbu) le_rfl⟩
+
+end EquivIco
 
 end AddCircle
 

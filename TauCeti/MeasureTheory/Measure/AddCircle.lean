@@ -24,7 +24,10 @@ For a map of circles induced by a measurable lift, `AddCircle.map_volume_eq_of_l
 the pushforward of circle volume by applying the lift on any fundamental interval and projecting
 to the target circle.
 
-Reading an additive-circle point in the chart `[a, a + T)` sends circle volume to
+Reading an additive-circle point in the chart `[a, a + T)` is measurable
+(`AddCircle.measurable_coe_equivIco`), preserves probability measures
+(`AddCircle.isProbabilityMeasure_map_coe_equivIco`), gives `Iio t` full mass whenever `a + T ≤ t`
+(`AddCircle.map_coe_equivIco_Iio_of_add_le`), and sends circle volume to
 restricted Lebesgue measure. For a law with density relative to normalized Haar measure,
 the real chart density is the lifted density divided by the period `T`. Composing the covering
 map with the chart `[b, b + T)` shows that reduction modulo `T` into `[b, b + T)` sends Lebesgue
@@ -203,17 +206,36 @@ theorem integral_fourier_haarAddCircle (n : ℤ) :
   simpa [fourierCoeff, fourier_zero, Pi.single_apply, eq_comm] using
     congrFun (fourierCoeff_fourier (T := T) n) 0
 
+/-- Reading a circle point in the chart `[a, a + T)` is measurable as a real-valued map. -/
+@[fun_prop]
+theorem measurable_coe_equivIco (a : ℝ) :
+    Measurable fun θ : AddCircle T ↦ (equivIco T a θ : ℝ) :=
+  measurable_subtypeVal.comp (measurableEquivIco T a).measurable
+
+/-- Pushing forward a probability measure on `AddCircle T` along the chart `[a, a + T)` gives a
+probability measure on `ℝ`. -/
+instance isProbabilityMeasure_map_coe_equivIco (μ : Measure (AddCircle T)) [IsProbabilityMeasure μ]
+    (a : ℝ) : IsProbabilityMeasure (μ.map fun θ ↦ (equivIco T a θ : ℝ)) :=
+  ⟨by rw [Measure.map_apply (measurable_coe_equivIco a) MeasurableSet.univ, preimage_univ,
+    measure_univ]⟩
+
+/-- For every measure `μ` on `AddCircle T` and every `t ≥ a + T`, the pushforward along the chart
+`[a, a + T)` gives `Iio t` full mass `μ univ`. -/
+theorem map_coe_equivIco_Iio_of_add_le (μ : Measure (AddCircle T)) {a t : ℝ} (ht : a + T ≤ t) :
+    (μ.map fun θ ↦ (equivIco T a θ : ℝ)) (Iio t) = μ univ := by
+  rw [Measure.map_apply (measurable_coe_equivIco a) measurableSet_Iio]
+  congr 1
+  exact eq_univ_of_forall fun θ ↦ (equivIco T a θ).property.right.trans_le ht
+
 /-- Reading a circle point in `[a, a + T)` sends circle volume to Lebesgue measure
 restricted to that interval. -/
 theorem map_coe_equivIco_volume (a : ℝ) :
     (volume : Measure (AddCircle T)).map (fun θ ↦ (equivIco T a θ : ℝ)) =
       volume.restrict (Ico a (a + T)) := by
-  have hm : Measurable fun θ ↦ (equivIco T a θ : ℝ) :=
-    measurable_subtypeVal.comp (measurableEquivIco T a).measurable
   have hproj : (volume.restrict (Ico a (a + T))).map ((↑) : ℝ → AddCircle T) = volume := by
     rw [Measure.restrict_congr_set Ico_ae_eq_Ioc]
     exact (AddCircle.measurePreserving_mk T a).map_eq
-  rw [← hproj, Measure.map_map hm AddCircle.measurable_mk']
+  rw [← hproj, Measure.map_map (measurable_coe_equivIco a) AddCircle.measurable_mk']
   convert (Measure.map_id (μ := volume.restrict (Ico a (a + T)))) using 1
   apply Measure.map_congr
   filter_upwards [ae_restrict_mem measurableSet_Ico] with x hx
@@ -226,13 +248,11 @@ length `T`, with Lebesgue measure, onto `[b, b + T)`: it factors through the cov
 theorem _root_.TauCeti.measurePreserving_toIcoMod_restrict_Ioc (a b : ℝ) :
     MeasurePreserving (toIcoMod hT.out b) (volume.restrict (Ioc a (a + T)))
       (volume.restrict (Ico b (b + T))) := by
-  have hg : Measurable fun θ : AddCircle T ↦ (equivIco T b θ : ℝ) :=
-    measurable_subtypeVal.comp (measurableEquivIco T b).measurable
   have hmod : toIcoMod hT.out b =
       (fun θ : AddCircle T ↦ (equivIco T b θ : ℝ)) ∘ ((↑) : ℝ → AddCircle T) :=
     rfl
   refine ⟨TauCeti.measurable_toIcoMod hT.out b, ?_⟩
-  rw [hmod, ← Measure.map_map hg AddCircle.measurable_mk',
+  rw [hmod, ← Measure.map_map (measurable_coe_equivIco b) AddCircle.measurable_mk',
     (AddCircle.measurePreserving_mk T a).map_eq, map_coe_equivIco_volume]
 
 /-- **The fractional part is measure preserving** from any half-open interval `(a, a + 1]` of

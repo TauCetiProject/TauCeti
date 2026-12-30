@@ -93,6 +93,8 @@ decreases to `t`, and to `Iio t` as `u` increases to `t`.
   the points of `S` isolated on the right in `S`.
 * `Dense.monotone_of_isRightContinuous`: a right-continuous function which is monotone on a dense
   set containing the points isolated on the right is monotone.
+* `Dense.ciSup_of_isRightContinuous`: the supremum of a right-continuous function over a dense set
+  containing the points isolated on the right equals its supremum over the whole space.
 * `Dense.monotoneOn_Icc_of_continuousWithinAt_Ioi`: the version on an interval `[a, b]`, where the
   dense set is only used in `[a, b]` and has to be completed by `b`.
 * `TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem`: every second countable linear
@@ -103,6 +105,9 @@ decreases to `t`, and to `Iio t` as `u` increases to `t`.
   into a complete linear order that is right-continuous on `U` equals its supremum over `S ∩ U`.
 * `TauCeti.le_of_forall_rat_add_le`: a function right-continuous at `t + h` that does not
   increase along rational increments from `t` does not increase along the real increment `h`.
+* `TauCeti.ciSup_rat_eq_ciSup_real_of_isRightContinuous`: for a right-continuous function on `ℝ`
+  into a conditionally complete linear order with closed lower rays, the supremum over `ℚ` equals
+  the supremum over `ℝ`.
 -/
 
 public section
@@ -496,6 +501,31 @@ theorem Dense.monotone_of_isRightContinuous {ι β : Type*} [LinearOrder ι] [To
   monotoneOn_univ.1 <| hD.monotoneOn_of_continuousWithinAt_inter_Ioi ordConnected_univ
     (by simpa using hiso) (fun t _ ↦ (hf t).mono inter_subset_right) (hm.mono inter_subset_left)
 
+/-- The supremum of a right-continuous function over a dense set containing the points isolated on
+the right equals its supremum over the whole space, for a codomain that is a conditionally complete
+linear order with closed lower rays. -/
+theorem Dense.ciSup_of_isRightContinuous {ι β : Type*} [LinearOrder ι] [TopologicalSpace ι]
+    [ClosedIicTopology ι] [ConditionallyCompleteLinearOrder β] [TopologicalSpace β]
+    [ClosedIicTopology β] {D : Set ι} (hD : Dense D) (hiso : ∀ t, 𝓝[>] t = ⊥ → t ∈ D)
+    {f : ι → β} (hf : IsRightContinuous f) :
+    (⨆ x : D, f x) = ⨆ t : ι, f t := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · have : IsEmpty D := ⟨fun x ↦ hι.false x.val⟩
+    simp only [iSup, range_eq_empty]
+  have : Nonempty D := hD.nonempty.to_subtype
+  by_cases hbD : BddAbove (range fun x : D ↦ f x)
+  · obtain ⟨M, hM⟩ := hbD
+    have hle (t : ι) : f t ≤ ⨆ x : D, f x := by
+      obtain ht | _ := Filter.eq_or_neBot (𝓝[>] t)
+      · exact le_ciSup ⟨M, hM⟩ ⟨t, hiso t ht⟩
+      · exact le_of_tendsto_of_frequently (hf t) <|
+          (hD.frequently_mem_nhdsWithin isOpen_Ioi).mono fun x hx ↦ le_ciSup ⟨M, hM⟩ ⟨x, hx⟩
+    have hb : BddAbove (range f) := ⟨⨆ x : D, f x, forall_mem_range.2 hle⟩
+    exact le_antisymm (ciSup_le fun x ↦ le_ciSup hb (x : ι)) (ciSup_le hle)
+  · have hb : ¬BddAbove (range f) := fun h ↦
+      hbD (h.mono (by rintro _ ⟨x, rfl⟩; exact mem_range_self (x : ι)))
+    rw [ciSup_of_not_bddAbove hbD, ciSup_of_not_bddAbove hb]
+
 /-- Let `D` be a dense set containing the points of `[a, b)` isolated on the right. A function into
 a preorder with closed rays which is right-continuous at every point of `[a, b)` is monotone on
 `[a, b]` if it is monotone on `D ∩ [a, b]` completed by `b`. The endpoint `b` has to be added
@@ -563,5 +593,19 @@ theorem TauCeti.le_of_forall_rat_add_le {β : Type*} [Preorder β] [TopologicalS
     exact mem_Ioi.2 (by linarith [hr n])
   refine le_of_tendsto (hG.comp hshift) (Eventually.of_forall fun n => ?_)
   exact hanti (r n) (by exact_mod_cast (hh.trans (hr n).le))
+
+/-- For a right-continuous function from `ℝ` into a conditionally complete linear order with closed
+lower rays, the supremum over `ℚ` equals the supremum over `ℝ`. -/
+theorem TauCeti.ciSup_rat_eq_ciSup_real_of_isRightContinuous {β : Type*}
+    [ConditionallyCompleteLinearOrder β] [TopologicalSpace β] [ClosedIicTopology β]
+    {f : ℝ → β} (hf : IsRightContinuous f) :
+    (⨆ q : ℚ, f q) = ⨆ t : ℝ, f t := by
+  have hD : Dense (range ((↑) : ℚ → ℝ)) := fun x ↦ by
+    obtain ⟨r, -, -, hr⟩ := Real.exists_seq_rat_strictAnti_tendsto x
+    exact mem_closure_of_tendsto hr (Eventually.of_forall fun n ↦ mem_range_self (r n))
+  rw [← hD.ciSup_of_isRightContinuous
+    (fun t ht ↦ absurd ht (inferInstance : (𝓝[>] t).NeBot).ne) hf]
+  simpa only [Equiv.ofInjective_apply] using
+    (Equiv.ofInjective ((↑) : ℚ → ℝ) Rat.cast_injective).surjective.iSup_comp fun x ↦ f x.val
 
 end Rational
