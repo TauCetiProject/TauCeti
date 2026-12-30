@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.Basic
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Diagram
 public import TauCeti.RepresentationTheory.McKay.Matrix
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.Extension
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Classification
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Indecomposable
 
@@ -37,6 +39,13 @@ zero entry, so it cannot be split across two components. When the whole McKay gr
 the classification of connected finite-type Cartan matrices then identifies `C′` with the Cartan
 matrix of a unique valid simply-laced Dynkin type: one of type `A`, `D` or `E`.
 
+Then `x` is a dominant root of that type, `C′ x = m ≥ 0`, of norm two, so it is the highest root
+(`TauCeti.DynkinType.isGreatest_normTwoShell_of_nonneg_mulVec`), and `m` is minus the column of the
+affine node of the affine diagram extending it. Extending the relabelling by sending `i₀` to the
+affine node identifies the whole McKay form `2 • 1 - M` with the generalized Cartan matrix of a
+valid affine simply-laced diagram, and `δ` with its marks
+(`Matrix.IsSymm.exists_affineDynkinType_of_submatrix_eq_cartanMatrix`).
+
 ## Main results
 
 * `FDRep.posDef_submatrix_finrank_smul_one_sub_mcKayMatrix`: the McKay form with one vertex
@@ -56,6 +65,9 @@ matrix of a unique valid simply-laced Dynkin type: one of type `A`, `D` or `E`.
   `FDRep.existsUnique_dynkinType_submatrix_two_smul_one_sub_mcKayMatrix`: for `d = 2`, a loop-free
   McKay graph, and `δᵢ₀ = 1`, the diagram of `C′` is connected, and `C′` is the Cartan matrix of a
   unique valid simply-laced Dynkin type.
+* `FDRep.exists_affineDynkinType_two_smul_one_sub_mcKayMatrix`: under the same hypotheses,
+  `2 • 1 - M` is the generalized Cartan matrix of a valid affine simply-laced diagram, with `i₀` at
+  its affine node and `δ` as its marks.
 
 ## References
 
@@ -286,5 +298,41 @@ theorem existsUnique_dynkinType_submatrix_two_smul_one_sub_mcKayMatrix (V : FDRe
     fun i _ ↦ hloop i).existsUnique_dynkinType_of_isSimplyLaced
       (connected_diagramGraph_submatrix_two_smul_one_sub_mcKayMatrix V hV h hV₂ hloop hi₀)
       (isSimplyLaced_submatrix_two_smul_one_sub_mcKayMatrix V hV h hV₂ i₀)
+
+/-- **For `d = 2` and a loop-free McKay graph, the McKay form is an affine Cartan matrix, with a
+one-dimensional vertex at the affine node and the degrees as marks**: for a faithful
+two-dimensional complex representation `V` whose character is invariant under inversion, and whose
+McKay graph has no loops, and for a vertex `i₀` with `δ i₀ = 1`, there is a valid affine
+simply-laced diagram `t` and a relabelling `e` of the irreducible representations by its nodes
+such that `2 • 1 - M` is the generalized Cartan matrix of `t`, `e` sends `i₀` to the affine node,
+and the degree of each irreducible representation is the mark of its node. For `i₀` the trivial
+representation, this is the McKay correspondence for such `V`. The degrees of the other vertices
+are the coefficients of the highest root of the finite Dynkin diagram left by deleting `i₀`
+(`TauCeti.DynkinType.isGreatest_normTwoShell_of_nonneg_mulVec`). -/
+theorem exists_affineDynkinType_two_smul_one_sub_mcKayMatrix (V : FDRep ℂ G)
+    (hV : Function.Injective V.ρ) (h : ∀ g, V.character g⁻¹ = V.character g)
+    (hV₂ : finrank ℂ V = 2) (hloop : ∀ i, mcKayMatrix V.ρ i i = 0)
+    {i₀ : Fin (Nat.card (ConjClasses G))} (hi₀ : characterDegree ℂ i₀ = 1) :
+    ∃ t : AffineDynkinType, t.Valid ∧ ∃ e : Fin (Nat.card (ConjClasses G)) ≃ Fin t.nodes,
+      e i₀ = t.affineNode ∧
+      (∀ i j, ((2 : ℤ) • (1 : Matrix _ _ ℤ) - (mcKayMatrix V.ρ).map (Nat.cast : ℕ → ℤ) :
+        Matrix _ _ ℤ) i j = t.cartanMatrix (e i) (e j)) ∧
+      ∀ i, (characterDegree ℂ i : ℤ) = t.marks (e i) := by
+  obtain ⟨s, ⟨hs, hsl, e₀, he₀⟩, -⟩ :=
+    existsUnique_dynkinType_submatrix_two_smul_one_sub_mcKayMatrix V hV h hV₂ hloop hi₀
+  have hC : ((2 : ℤ) • (1 : Matrix _ _ ℤ) - (mcKayMatrix V.ρ).map (Nat.cast : ℕ → ℤ)).IsSymm :=
+    (isSymm_one.smul 2).sub ((Representation.isSymm_mcKayMatrix V.ρ h).map _)
+  have hδ : ((2 : ℤ) • (1 : Matrix _ _ ℤ) - (mcKayMatrix V.ρ).map (Nat.cast : ℕ → ℤ)) *ᵥ
+      (fun i ↦ (characterDegree ℂ i : ℤ)) = 0 := by
+    rw [sub_mulVec, mcKayMatrix_map_natCast_mulVec_characterDegree, hV₂, smul_mulVec,
+      one_mulVec, Nat.cast_ofNat, sub_self]
+  obtain ⟨t, ht, -, e, he⟩ := hC.exists_affineDynkinType_of_submatrix_eq_cartanMatrix hδ
+    (by rw [hi₀, Nat.cast_one])
+    (by simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.map_apply, Matrix.one_apply_eq,
+      hloop, Nat.cast_zero, smul_eq_mul, mul_one, sub_zero])
+    (fun i hi ↦ by simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.map_apply,
+      Matrix.one_apply_ne hi, smul_zero, zero_sub, neg_nonpos, Nat.cast_nonneg])
+    hs hsl e₀ he₀
+  exact ⟨t, ht, e, he⟩
 
 end FDRep
