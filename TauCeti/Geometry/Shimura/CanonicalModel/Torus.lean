@@ -145,6 +145,7 @@ def torusModelClosurePoints : AlgPoints ((torusModel T h).obj K).obj (AlgebraicC
     ((ContAction.fiberFunctor _).mapIso (galoisSetIso.app K)).toEquiv.trans
       (ContAction.ofPermFiberEquiv _ _)
 
+variable (K) in
 /-- **The Galois action on `S_K(Eᵃˡᵍ)`** is the reciprocity action on `Sh_K(T, h)`. -/
 @[simp]
 theorem torusModelClosurePoints_smul (σ : Gal(AlgebraicClosure E/E))
@@ -172,9 +173,7 @@ theorem torusModelClosurePoints_comp_map (f : K' ⟶ K)
   refine congrArg (ContAction.ofPermFiberEquiv _ (isOpen_ker_galoisRep T h K)) ?_
   refine (congrArg ((ContAction.fiberFunctor _).map (galoisSetIso.app K).hom)
     (FiniteEtaleScheme.algPointsEquiv_comp ((torusModel T h).map f) P)).trans ?_
-  exact ConcreteCategory.congr_hom (((ContAction.fiberFunctor _).map_comp _ _).symm.trans
-    ((congrArg (ContAction.fiberFunctor _).map (galoisSetIso.hom.naturality f)).trans
-      ((ContAction.fiberFunctor _).map_comp _ _))) (FiniteEtaleScheme.algPointsEquiv _ _ P)
+  exact (Functor.whiskerRight galoisSetIso.hom (ContAction.fiberFunctor _)).naturality_apply f _
 
 /-! ### Complex points -/
 
@@ -192,12 +191,14 @@ def torusModelPoints : AlgPoints ((torusModel T h).obj K).obj ℂ ≃
 
 /-- The identifications of the points of `S_K` in the algebraic closure of `E` and in `ℂ` agree
 along the embedding `IsAlgClosed.lift`. -/
+@[simp]
 theorem torusModelPoints_specOverMap_lift_comp
     (P : AlgPoints ((torusModel T h).obj K).obj (AlgebraicClosure E)) :
     torusModelPoints K (specOverMap (IsAlgClosed.lift : AlgebraicClosure E →ₐ[E] ℂ) ≫ P) =
       torusModelClosurePoints K P :=
   congrArg (torusModelClosurePoints K) (Equiv.ofBijective_symm_apply_apply _ _ P)
 
+variable (K) in
 /-- **The Galois action on the complex points of the canonical model.** An automorphism `σ` of `ℂ`
 over `E` acts on `S_K(ℂ) = Sh_K(T, h)` by the reciprocity action of its image in `G_E^ab`. -/
 @[simp]
@@ -259,6 +260,7 @@ theorem restrictScalars_smul_torusModelPoints_symm_mk_point
   -- The coordinate algebra of `ofTorus T h` reduces to that of `T` (`PureDatum.ofTorus_G`).
   rfl
 
+variable (K) in
 /-- **Uniqueness of the canonical model.** Let `X` be a finite étale `E`-scheme with an
 identification `e` of `X(ℂ)` with `Sh_K(T, h)` that satisfies the reciprocity law. Then there is a
 unique isomorphism `X ≅ S_K` over `E` compatible with the identifications of complex points. -/
@@ -279,7 +281,7 @@ theorem existsUnique_iso_torusModel {X : FiniteEtaleScheme (Spec (.of E))}
     simp only [Equiv.trans_apply]
     rw [he σ s hs.symm, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
       smul_torusModelPoints_symm_mk hs.symm]
-  refine ⟨FiniteEtaleScheme.isoOfAlgPointsEquiv _ he', fun P ↦ by simp, fun i hi ↦ Iso.ext ?_⟩
+  refine ⟨FiniteEtaleScheme.isoOfAlgPointsEquiv _ _ _ he', fun P ↦ by simp, fun i hi ↦ Iso.ext ?_⟩
   refine FiniteEtaleScheme.hom_ext_algPoints ℂ fun P ↦ (torusModelPoints K).injective ?_
   simp [hi]
 
@@ -287,7 +289,8 @@ theorem existsUnique_iso_torusModel {X : FiniteEtaleScheme (Spec (.of E))}
 theorem finrank_torusModel (s : Spec (.of E)) :
     ((torusModel T h).obj K).obj.hom.finrank s =
       Nat.card (AnalyticPoints (PureDatum.ofTorus T h) K.toSubgroup) := by
-  rw [← FiniteEtaleScheme.natCard_algPoints _ ℂ, Nat.card_congr (torusModelPoints K)]
+  rw [Subsingleton.elim s _, ← FiniteEtaleScheme.natCard_algPoints _ ℂ,
+    Nat.card_congr (torusModelPoints K)]
 
 /-! ### Right translation -/
 
@@ -296,7 +299,7 @@ variable (K) in
 private def translationIso (g : (PureDatum.ofTorus T h).FiniteAdelicPoints) :
     (torusModel T h).obj K ≅
       (torusModel T h).obj ((CompactOpenSubgroup.rightConjEquivalence g).functor.obj K) :=
-  FiniteEtaleScheme.isoOfAlgPointsEquiv
+  FiniteEtaleScheme.isoOfAlgPointsEquiv _ _
     ((torusModelPoints K).trans <| (AnalyticPoints.rightTranslationHomeomorph g fun _ ↦
       CompactOpenSubgroup.inv_mul_mul_mem_rightConjEquivalence_functor_obj).toEquiv.trans
         (torusModelPoints _).symm)

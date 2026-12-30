@@ -5,25 +5,126 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FiniteEtale.Basic
+public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.FiniteEtale.Limits
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Examples
+import TauCeti.AlgebraicGeometry.Morphisms.Etale.SeparablyClosedPoints
+import TauCeti.RingTheory.Etale.Splitting
 
 /-!
-# Rational points of finite étale schemes over a separably closed field
+# Points of finite étale schemes with values in a separably closed field
 
-By full faithfulness of the sections functor, closed immersions correspond to injections
+Let `X` be a finite étale scheme over `Spec K`, for a commutative ring `K`. For a separably closed
+field `M` over `K`, the set `X(M)` of `M`-valued points is finite, its cardinality is the degree of
+`X` at the image of `Spec M`, and it does not change when `M` is replaced by a larger domain. If `K`
+is a field, then morphisms out of `X` are determined by their values on `X(M)`.
+
+If `K` itself is a separably closed field, then by full faithfulness of the sections functor, closed
+immersions correspond to injections on rational points
 (`isClosedImmersion_iff_postcomp_injective`). Testing multiplication on the product gives
 `closedImmersionEquiv`, the corresponding bijection for monoid schemes, including group schemes.
+
+## Main results
+
+* `TauCeti.FiniteEtaleScheme.specOverMap_comp_bijective`: for `M` separably closed, the map
+  `X(M) → X(M')` is bijective.
+* `TauCeti.FiniteEtaleScheme.natCard_algPoints`: the cardinality of `X(M)` is the degree of `X`.
+* `TauCeti.FiniteEtaleScheme.hom_ext_algPoints`: over a field, morphisms that agree on `X(M)` are
+  equal.
+* `TauCeti.FiniteEtaleScheme.isTerminalOfUniqueAlgPoints`: over a connected base, `X` is the base if
+  `X(M)` is a single point.
 -/
 
 public section
 
 open CategoryTheory AlgebraicGeometry MonoidalCategory CartesianMonoidalCategory MonObj
+open Opposite
+open CategoryTheory.Over (AlgPoints)
+open TauCeti.AlgebraicGeometry (specOverMap)
 open scoped MonObj
 
 universe u
 
 namespace TauCeti.FiniteEtaleScheme
+
+section AlgPoints
+
+/-! ### Points over a commutative ring -/
+
+variable {K : Type u} [CommRing K] {X Y : FiniteEtaleScheme (Spec (.of K))}
+
+/-- The coordinate algebra of a finite étale scheme over `K`. -/
+private noncomputable abbrev coordinateAlg (X : FiniteEtaleScheme (Spec (.of K))) :
+    CommAlgCat.FiniteEtale.{u} K :=
+  ((finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).inverse.obj X).unop
+
+/-- A finite étale scheme over `K` is the spectrum of its coordinate algebra. -/
+private noncomputable def isoSpecCoordinateAlg (X : FiniteEtaleScheme (Spec (.of K))) :
+    X.obj ≅ (algSpec (.of K)).obj (op (coordinateAlg X).obj) :=
+  (finiteEtaleSchemeProperty (Spec (.of K))).ι.mapIso
+    ((finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).counitIso.app X).symm ≪≫
+      (eqToIso (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor_comp_ι (.of K))).app _
+
+/-- The points of a finite étale `K`-scheme are the points of its coordinate algebra. The source
+`algSpec` of `N` is `Spec N` with its structure morphism by definition. -/
+private noncomputable def coordinateEquiv (X : FiniteEtaleScheme (Spec (.of K))) (N : Type u)
+    [CommRing N] [Algebra K N] : AlgPoints X.obj N ≃ (coordinateAlg X →ₐ[K] N) :=
+  CommAlgCat.pointsFunctorObjEquivAlgHomOfIso (isoSpecCoordinateAlg X) (.of K N)
+
+private theorem coordinateEquiv_map {M N : Type u} [CommRing M] [Algebra K M] [CommRing N]
+    [Algebra K N] (τ : M →ₐ[K] N) (P : AlgPoints X.obj M) :
+    coordinateEquiv X N (specOverMap τ ≫ P) = τ.comp (coordinateEquiv X M P) := by
+  rw [← TauCeti.AlgebraicGeometry.algSpec_map_ofHom_op]
+  exact CommAlgCat.pointsFunctorObjEquivAlgHomOfIso_map _ (CommAlgCat.ofHom τ) P
+
+/-- A finite étale `K`-scheme has finitely many points in every domain over `K`. -/
+instance {M : Type u} [CommRing M] [Algebra K M] [IsDomain M] : Finite (AlgPoints X.obj M) :=
+  have := TauCeti.Algebra.Etale.finite_algHom K (coordinateAlg X) M
+  .of_equiv _ (coordinateEquiv X M).symm
+
+variable (X) in
+/-- **The points of a finite étale `K`-scheme do not change beyond a separably closed field.** For a
+`K`-homomorphism `τ : Ω → M` from a separably closed field `Ω` over `K` to a domain `M`, the map
+`X(Ω) → X(M)` is bijective. -/
+theorem specOverMap_comp_bijective {Ω M : Type u} [Field Ω] [Algebra K Ω] [IsSepClosed Ω]
+    [CommRing M] [Algebra K M] [IsDomain M] (τ : Ω →ₐ[K] M) :
+    Function.Bijective (fun P : AlgPoints X.obj Ω ↦ (specOverMap τ ≫ P : AlgPoints X.obj M)) := by
+  have h : coordinateEquiv X M ∘ (specOverMap τ ≫ ·) = τ.comp ∘ coordinateEquiv X Ω :=
+    funext fun P ↦ coordinateEquiv_map τ P
+  rw [← (coordinateEquiv X M).bijective.of_comp_iff', h,
+    (coordinateEquiv X Ω).bijective.of_comp_iff]
+  exact TauCeti.Algebra.Etale.comp_algHom_bijective K _ τ
+
+variable (M : Type u) [Field M] [Algebra K M] [IsSepClosed M]
+
+variable (X) in
+/-- **The number of points of a finite étale `K`-scheme in a separably closed field** `M` is its
+degree at the image of `Spec M`. -/
+theorem natCard_algPoints :
+    Nat.card (AlgPoints X.obj M) = X.obj.hom.finrank (Spec.algebraMap K M default) :=
+  (Nat.card_congr ((fiberCompInclIso (Spec.algebraMap K M)).app X).toEquiv).symm.trans
+    (natCard_fiber_obj X _)
+
+/-- A finite étale scheme over a connected `Spec K` with exactly one point in a separably closed
+field over `K` is a terminal object, that is, it is `Spec K`. -/
+noncomputable def isTerminalOfUniqueAlgPoints [PreconnectedSpace (Spec (.of K))]
+    [Unique (AlgPoints X.obj M)] : Limits.IsTerminal X :=
+  have : IsIso X.obj.hom := (isIso_hom_iff_natCard_fiber_obj_eq_one X (Spec.algebraMap K M)).2 <| by
+    rw [natCard_fiber_obj, ← natCard_algPoints, Nat.card_unique]
+  .isTerminalOfObj (finiteEtaleSchemeProperty _).ι _ <|
+    Over.mkIdTerminal.ofIso (Over.isoMk (asIso X.obj.hom)).symm
+
+/-- **Morphisms of finite étale schemes over a field `F` that agree on points in a separably closed
+field are equal.** -/
+theorem hom_ext_algPoints {F : Type u} [Field F] {X Y : FiniteEtaleScheme (Spec (.of F))}
+    (M : Type u) [Field M] [Algebra F M] [IsSepClosed M] {f g : X ⟶ Y}
+    (h : ∀ P : AlgPoints X.obj M, P ≫ f.hom = P ≫ g.hom) : f = g :=
+  ObjectProperty.hom_ext _ (AlgebraicGeometry.hom_ext_of_etale_of_isSepClosed h)
+
+end AlgPoints
+
+/-! ### Rational points over a separably closed field -/
 
 variable {K : Type u} [Field K] [IsSepClosed K]
 

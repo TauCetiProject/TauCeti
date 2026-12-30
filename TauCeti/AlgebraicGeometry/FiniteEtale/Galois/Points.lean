@@ -5,22 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.FiniteEtale.FieldPoints
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Basic
 public import TauCeti.AlgebraicGeometry.RationalPoint.Galois
 public import TauCeti.CategoryTheory.Galois.ContAction
-import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.FundamentalGroup
-import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Examples
-import TauCeti.AlgebraicGeometry.Morphisms.Etale.SeparablyClosedPoints
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
-import TauCeti.RingTheory.Etale.Splitting
 
 /-!
-# Points of finite étale schemes over a field
+# Galois action on the points of finite étale schemes over a field
 
-Let `K` be a field and `X` a finite étale `K`-scheme. For a separably closed extension `M` of `K`,
-the set `X(M)` of `M`-valued points is finite, its cardinality is the degree of `X`, and it does not
-change when `M` is replaced by a larger domain.
+Let `K` be a field and `X` a finite étale `K`-scheme. The set `X(M)` of points in a separably closed
+extension `M` of `K` is studied in `TauCeti.AlgebraicGeometry.FiniteEtale.FieldPoints`. This file
+treats the action of `Gal(M/K)` on `X(M)`.
 
 If `Ω` is a separable closure of `K`, then `X(Ω)` with its action of `Gal(Ω/K)` is the finite Galois
 set that corresponds to `X` under `TauCeti.FiniteEtaleScheme.galoisEquivalence K Ω`.
@@ -41,10 +38,6 @@ in `M`, because every element of its Galois group extends to an automorphism of 
 
 ## Main results
 
-* `TauCeti.FiniteEtaleScheme.specOverMap_comp_bijective`: for `M` separably closed, the map
-  `X(M) → X(M')` is bijective.
-* `TauCeti.FiniteEtaleScheme.natCard_algPoints`: the cardinality of `X(M)` is the degree of `X`.
-* `TauCeti.FiniteEtaleScheme.hom_ext_algPoints`: morphisms that agree on `X(M)` are equal.
 * `TauCeti.FiniteEtaleScheme.algPointsMap_bijective_of_isGalois`: the morphisms `X ⟶ Y` are the
   equivariant maps `X(Ω) → Y(Ω)`, for a separable closure `Ω` of `K`.
 * `TauCeti.FiniteEtaleScheme.algPointsEquiv_specOverMap_comp`: the value of `algPointsEquiv` at the
@@ -70,14 +63,6 @@ noncomputable section
 
 variable {K : Type u} [Field K] {X Y : FiniteEtaleScheme (Spec (.of K))}
 
-/-! ### Points and coordinate algebras -/
-
-section Coordinate
-
-/-- The coordinate algebra of a finite étale scheme over `K`. -/
-private abbrev coordinateAlg (X : FiniteEtaleScheme (Spec (.of K))) : CommAlgCat.{u} K :=
-  ((finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).inverse.obj X).unop.obj
-
 variable (K) in
 /-- The spectrum of a finite étale algebra, as the value of the anti-equivalence, is `algSpec`. -/
 private def functorCompιIso :
@@ -85,49 +70,6 @@ private def functorCompιIso :
       (finiteEtaleSchemeProperty (Spec (.of K))).ι ≅
         (CommAlgCat.finiteEtale _).ι.op ⋙ algSpec (.of K) :=
   eqToIso (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor_comp_ι (.of K))
-
-/-- A finite étale scheme over `K` is the spectrum of its coordinate algebra. -/
-private def isoSpecCoordinateAlg (X : FiniteEtaleScheme (Spec (.of K))) :
-    X.obj ≅ (algSpec (.of K)).obj (op (coordinateAlg X)) :=
-  (finiteEtaleSchemeProperty (Spec (.of K))).ι.mapIso
-    ((finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).counitIso.app X).symm ≪≫
-      (functorCompιIso K).app _
-
-/-- The points of a finite étale `K`-scheme are the points of its coordinate algebra. The source
-`algSpec` of `N` is `Spec N` with its structure morphism by definition. -/
-private def coordinateEquiv (X : FiniteEtaleScheme (Spec (.of K))) (N : Type u) [CommRing N]
-    [Algebra K N] : AlgPoints X.obj N ≃ (coordinateAlg X →ₐ[K] N) :=
-  CommAlgCat.pointsFunctorObjEquivAlgHomOfIso (isoSpecCoordinateAlg X) (.of K N)
-
-variable {M N : Type u} [CommRing M] [Algebra K M] [CommRing N] [Algebra K N]
-
-private theorem coordinateEquiv_map (τ : M →ₐ[K] N) (P : AlgPoints X.obj M) :
-    coordinateEquiv X N (specOverMap τ ≫ P) = τ.comp (coordinateEquiv X M P) := by
-  rw [← TauCeti.AlgebraicGeometry.algSpec_map_ofHom_op]
-  exact CommAlgCat.pointsFunctorObjEquivAlgHomOfIso_map _ (CommAlgCat.ofHom τ) P
-
-private instance : Algebra.Etale K (coordinateAlg X) :=
-  ((finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).inverse.obj X).unop.property.2
-
-/-- A finite étale `K`-scheme has finitely many points in every domain over `K`. -/
-instance [IsDomain M] : Finite (AlgPoints X.obj M) :=
-  have : Module.Finite K (coordinateAlg X) := Algebra.FormallyUnramified.finite_of_free K _
-  .of_equiv _ (coordinateEquiv X M).symm
-
-variable (X) in
-/-- **The points of a finite étale `K`-scheme do not change beyond a separably closed field.** For a
-`K`-homomorphism `τ : Ω → M` from a separably closed extension `Ω` of `K` to a domain `M`, the map
-`X(Ω) → X(M)` is bijective. -/
-theorem specOverMap_comp_bijective {Ω : Type u} [Field Ω] [Algebra K Ω] [IsSepClosed Ω]
-    [IsDomain M] (τ : Ω →ₐ[K] M) :
-    Function.Bijective (fun P : AlgPoints X.obj Ω ↦ (specOverMap τ ≫ P : AlgPoints X.obj M)) := by
-  have h : coordinateEquiv X M ∘ (specOverMap τ ≫ ·) = τ.comp ∘ coordinateEquiv X Ω :=
-    funext fun P ↦ coordinateEquiv_map τ P
-  rw [← (coordinateEquiv X M).bijective.of_comp_iff', h,
-    (coordinateEquiv X Ω).bijective.of_comp_iff]
-  exact TauCeti.Algebra.Etale.comp_algHom_bijective K _ τ
-
-end Coordinate
 
 /-! ### Points in separably closed fields -/
 
@@ -156,24 +98,9 @@ private theorem fiberEquivAlgPoints_smul [IsSepClosed M] (σ : Gal(M/K))
   Over.OverMorphism.ext <| (fiberCompInclIso_hom_app_smul_left K M X σ y).trans
     (Over.pointGaloisAction_smul_left _ σ _).symm
 
-variable (M) in
-/-- **Morphisms of finite étale `K`-schemes that agree on points in a separably closed field are
-equal.** -/
-theorem hom_ext_algPoints [IsSepClosed M] {f g : X ⟶ Y}
-    (h : ∀ P : AlgPoints X.obj M, P ≫ f.hom = P ≫ g.hom) : f = g := by
-  exact ObjectProperty.hom_ext _ (AlgebraicGeometry.hom_ext_of_etale_of_isSepClosed h)
-
 private theorem algPointsMap_injective [IsSepClosed M] :
     Function.Injective fun f : X ⟶ Y ↦ Over.algPointsMap M f.hom :=
   fun _ _ h ↦ hom_ext_algPoints M fun P ↦ by simpa using DFunLike.congr_fun h P
-
-variable (X M) in
-/-- **The number of points of a finite étale `K`-scheme in a separably closed field is its
-degree.** -/
-theorem natCard_algPoints [IsSepClosed M] (s : Spec (.of K)) :
-    Nat.card (AlgPoints X.obj M) = X.obj.hom.finrank s := by
-  rw [Subsingleton.elim s (Spec.algebraMap K M default), ← natCard_fiber_obj,
-    Nat.card_congr (fiberEquivAlgPoints X M)]
 
 /-! ### The Galois set of a finite étale scheme -/
 
@@ -239,10 +166,8 @@ theorem algPointsEquiv_comp (f : X ⟶ Y) (P : AlgPoints X.obj Ω) :
   obtain ⟨y, rfl⟩ := (fiberEquivAlgPoints X Ω).surjective P
   rw [← fiberEquivAlgPoints_map, algPointsEquiv_fiberEquivAlgPoints,
     algPointsEquiv_fiberEquivAlgPoints, NatTrans.naturality_apply]
-  have h := congrArg (ContAction.fiberFunctor Gal(Ω/K)).map
-    ((eqToHom (galoisEquivalence_functor K Ω).symm).naturality f)
-  rw [Functor.map_comp, Functor.map_comp] at h
-  exact ConcreteCategory.congr_hom h ((fiberIsoFiniteEtaleFiber K Ω).hom.app X y)
+  exact (Functor.whiskerRight (eqToHom (galoisEquivalence_functor K Ω).symm)
+    (ContAction.fiberFunctor Gal(Ω/K))).naturality_apply f _
 
 variable (Ω) in
 /-- **The Galois set of a spectrum.** Let `A` be a finite étale `K`-algebra. The point of `Spec A`
@@ -366,12 +291,14 @@ theorem homEquivAlgPoints_apply (f : X ⟶ Y) :
     homEquivAlgPoints M f = Over.algPointsMap M f.hom :=
   (rfl)
 
+variable (X Y) in
 /-- The morphism attached to an equivariant map `u` acts on points by `u`. -/
 @[simp]
 theorem comp_homEquivAlgPoints_symm_hom (u : AlgPoints X.obj M →[Gal(M/K)] AlgPoints Y.obj M)
     (P : AlgPoints X.obj M) : P ≫ ((homEquivAlgPoints M).symm u).hom = u P := by
   rw [← Over.algPointsMap_apply, ← homEquivAlgPoints_apply, Equiv.apply_symm_apply]
 
+variable (X Y) in
 /-- A `Gal(M/K)`-equivariant bijection `X(M) ≃ Y(M)`, for an algebraically closed extension `M` of
 `K`, comes from an isomorphism of finite étale `K`-schemes. -/
 def isoOfAlgPointsEquiv (e : AlgPoints X.obj M ≃ AlgPoints Y.obj M)
@@ -387,30 +314,24 @@ def isoOfAlgPointsEquiv (e : AlgPoints X.obj M ≃ AlgPoints Y.obj M)
       comp_homEquivAlgPoints_symm_hom, ObjectProperty.FullSubcategory.id_hom, Category.comp_id]
     exact e.apply_symm_apply P
 
+variable (X Y) in
 /-- The isomorphism attached to an equivariant bijection `e` acts on points by `e`. -/
 @[simp]
 theorem comp_isoOfAlgPointsEquiv_hom_hom (e : AlgPoints X.obj M ≃ AlgPoints Y.obj M)
     (he : ∀ (σ : Gal(M/K)) P, e (σ • P) = σ • e P) (P : AlgPoints X.obj M) :
-    P ≫ (isoOfAlgPointsEquiv e he).hom.hom = e P :=
-  comp_homEquivAlgPoints_symm_hom _ P
+    P ≫ (isoOfAlgPointsEquiv X Y e he).hom.hom = e P :=
+  comp_homEquivAlgPoints_symm_hom _ _ _ P
 
+variable (X Y) in
 /-- The inverse of the isomorphism attached to an equivariant bijection `e` acts on points by
 `e⁻¹`. -/
 @[simp]
 theorem comp_isoOfAlgPointsEquiv_inv_hom (e : AlgPoints X.obj M ≃ AlgPoints Y.obj M)
     (he : ∀ (σ : Gal(M/K)) P, e (σ • P) = σ • e P) (P : AlgPoints Y.obj M) :
-    P ≫ (isoOfAlgPointsEquiv e he).inv.hom = e.symm P :=
-  comp_homEquivAlgPoints_symm_hom _ P
+    P ≫ (isoOfAlgPointsEquiv X Y e he).inv.hom = e.symm P :=
+  comp_homEquivAlgPoints_symm_hom _ _ _ P
 
 end IsAlgClosed
-
-variable (M) in
-/-- A finite étale `K`-scheme with exactly one point in a separably closed extension of `K` is a
-terminal object, that is, it is `Spec K`. -/
-def isTerminalOfUniqueAlgPoints [IsSepClosed M] [Unique (AlgPoints X.obj M)] :
-    Limits.IsTerminal X :=
-  .isTerminalOfObj (fiber (Spec.algebraMap K M) ⋙ FintypeCat.incl) X <|
-    (Limits.Types.isTerminalEquivUnique _).symm (fiberEquivAlgPoints X M).unique
 
 end
 
