@@ -228,10 +228,9 @@ theorem isOpen_setOf_isSectionClassicalElliptic_and_surjective :
   filter_upwards [eventually_finrank_quotient_range_le hP₀,
     isOpen_setOf_isSectionClassicalElliptic.mem_nhds hP₀] with P hP hPe
   have := hPe.finiteDimensional_coker P.property
-  have := Submodule.Quotient.subsingleton_iff.2 (LinearMap.range_eq_top.2 hs)
-  rw [Module.finrank_zero_of_subsingleton (M := _ ⧸ LinearMap.range P₀.val), Nat.le_zero,
-    Module.finrank_zero_iff, Submodule.Quotient.subsingleton_iff] at hP
-  exact ⟨hPe, LinearMap.range_eq_top.1 hP⟩
+  have := hP₀.finiteDimensional_coker P₀.property
+  rw [P₀.val.surjective_iff_finrank_coker_eq_zero.1 hs, Nat.le_zero] at hP
+  exact ⟨hPe, P.val.surjective_iff_finrank_coker_eq_zero.2 hP⟩
 
 /-- **The injective elliptic operators form an open set.** On a compact manifold modelled on `ℝⁿ`,
 `n ≠ 0`, the elliptic operators `P : Γ(E) → Γ(F)` of order `m` for which `P u = 0` has no nonzero
