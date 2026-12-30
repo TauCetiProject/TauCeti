@@ -13,9 +13,9 @@ public import TauCeti.CategoryTheory.Linear.Automorphism
 /-!
 # Characters of the universal grading group from monoidal automorphisms
 
-Let `C` be a `k`-linear monoidal category over a field `k`, with `k`-bilinear tensor
-product, in which every endomorphism of a simple object is a scalar. This holds for example if `k`
-is algebraically closed and the endomorphism spaces of simple objects are finite-dimensional
+Let `C` be a `k`-linear monoidal category over a field `k`, with `k`-bilinear tensor product, in
+which every endomorphism of a simple object is a scalar. This holds for example if `C` has kernels,
+`k` is algebraically closed and the endomorphism spaces of simple objects are finite-dimensional
 (`TauCeti.bijective_algebraMap_end_of_simple`). A monoidal natural automorphism of the identity
 then acts on every simple object by a nonzero scalar. Naturality and monoidality imply that these
 scalars multiply along tensor constituents, so they extend to a character of the universal grading
@@ -28,8 +28,8 @@ transformations out of an additive functor are determined on simple objects.
 object, without referring to the chosen representatives of simple classes. Surjectivity
 holds too, and is proved in `TauCeti/CategoryTheory/Monoidal/Grading/Classification.lean`.
 
-No kernels, rigidity, simplicity of the tensor unit, finiteness of the set of simple classes, or
-characteristic assumption is needed.
+Apart from the condition on endomorphisms of simple objects, no kernels, rigidity, simplicity of the
+tensor unit, finiteness of the set of simple classes, or characteristic assumption is needed.
 
 ## References
 

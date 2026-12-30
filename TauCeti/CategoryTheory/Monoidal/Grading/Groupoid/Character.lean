@@ -115,10 +115,10 @@ theorem functorEquiv_symm_map_of_map (h1 : IsSemisimpleObject (𝟙_ C))
 /-- If the tensor unit is simple, the homomorphism defined by a functor `F` is the restriction of
 `F` to the vertex group, under the identification of the vertex group with the universal grading
 group. -/
-theorem functorEquiv_vertexGroupEquiv [Simple (𝟙_ C)] (h1 : IsSemisimpleObject (𝟙_ C))
+theorem functorEquiv_vertexGroupEquiv [Simple (𝟙_ C)]
     (F : UniversalGradingGroupoid C ⥤ SingleObj A) (E : UnitConstituent C)
     (g : (of C).obj E ⟶ (of C).obj E) :
-    functorEquiv h1 F (vertexGroupEquiv E g) = F.map g := by
+    functorEquiv (.of_simple _) F (vertexGroupEquiv E g) = F.map g := by
   -- The restriction of `F` to the vertex group, as a homomorphism.
   let r : ((of C).obj E ⟶ (of C).obj E) →* A :=
     { toFun := fun g ↦ F.map g
@@ -126,9 +126,9 @@ theorem functorEquiv_vertexGroupEquiv [Simple (𝟙_ C)] (h1 : IsSemisimpleObjec
       map_mul' := fun a b ↦ by
         rw [Groupoid.vertexGroup_mul, F.map_comp, SingleObj.comp_as_mul]
         exact mul_comm (G := A) _ _ }
-  have h : r.comp (vertexGroupEquiv E).symm.toMonoidHom = functorEquiv h1 F :=
+  have h : r.comp (vertexGroupEquiv E).symm.toMonoidHom = functorEquiv (.of_simple _) F :=
     universalGradingGroup.hom_ext fun S ↦ by
-      have hS := functorEquiv_degree h1 F (loop E S)
+      have hS := functorEquiv_degree (.of_simple _) F (loop E S)
       rw [loop_coe] at hS
       simp [r, hS]
   rw [← h]
