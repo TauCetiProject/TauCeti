@@ -60,7 +60,7 @@ theorem reesModuleComparison_adjunct :
 pullback of the same section along the affine line projection. -/
 -- Apply before simp rewrites the section type with pushforward_obj_obj.
 @[simp↓]
-theorem reesModuleComparison_app_pullbackSections {U : X.Opens} {V : I.reesSpec.Opens}
+theorem reesModuleComparison_app_pullbackSectionsLE {U : X.Opens} {V : I.reesSpec.Opens}
     (hVU : V ≤ I.reesSpecToBase ⁻¹ᵁ U) (s : Γ(M, U)) :
     (I.reesModuleComparison M).app V (I.reesSpecToBase.pullbackSectionsLE M U V hVU s) =
       (⊤ : X.IdealSheafData).reesSpecToBase.pullbackSectionsLE M U (q ⁻¹ᵁ V) (by
@@ -76,7 +76,7 @@ theorem reesModuleComparison_app_pullbackSections {U : X.Opens} {V : I.reesSpec.
 /-- On an affine chart above an affine base open, the image of the Rees comparison of a
 quasi-coherent module is the span of the sections pulled back from the base open to the
 affine line. -/
-theorem range_reesModuleComparison_app [M.IsQuasicoherent] {U : X.Opens} (hU : IsAffineOpen U)
+theorem range_reesModuleComparison_appₗ [M.IsQuasicoherent] {U : X.Opens} (hU : IsAffineOpen U)
     {V : I.reesSpec.Opens} (hV : IsAffineOpen V) (hVU : V ≤ I.reesSpecToBase ⁻¹ᵁ U) :
     LinearMap.range ((I.reesModuleComparison M).appₗ V) =
       Submodule.span Γ(I.reesSpec, V)
