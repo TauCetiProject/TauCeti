@@ -36,6 +36,8 @@ instead that `φ` kills `I`. Equivalently, the pullback of `G` along the point `
   `isOpenSubfunctor_openSubfunctor` and `isClosedSubfunctor_closedSubfunctor`
   for the affine subfunctors `D(I)` and `V(I)` of `h_A`. `IsOpenSubfunctor.mem_of_map_mem`: an
   open subfunctor is detected modulo a surjection with nil kernel.
+  `IsClosedSubfunctor.mem_of_map_mem`: a closed subfunctor is detected after an injective map of
+  test algebras.
 * `IsClosedSubfunctor.isOpenSubfunctor_of_mem_iff`: the points none of whose values in fields lies
   in a closed subfunctor form an open subfunctor.
 * `TauCeti.FunctorOfPoints.IsOpenImmersion`, `TauCeti.FunctorOfPoints.IsClosedImmersion`:
@@ -211,6 +213,15 @@ theorem IsOpenSubfunctor.mem_of_map_mem {G : Subfunctor F} (hG : IsOpenSubfuncto
     mem_nilradical.1 (hker (RingHom.mem_ker.2 ha))
   exact hId.2 (Ideal.eq_top_of_isUnit_mem _ hi
     (isUnit_of_map_unit (φ.hom : A →+* B) i (hi1 ▸ isUnit_one)))
+
+/-- A closed subfunctor contains every point whose image along an injective map of algebras lies in
+it. -/
+theorem IsClosedSubfunctor.mem_of_map_mem {G : Subfunctor F} (hG : IsClosedSubfunctor G)
+    {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (hφ : Function.Injective φ.hom) {x : F.obj (op (op A))}
+    (hx : F.map φ.op.op x ∈ G.obj (op (op B))) : x ∈ G.obj (op (op A)) := by
+  obtain ⟨I, hI⟩ := (isClosedSubfunctor_iff G).1 hG A x
+  have hId : x ∈ G.obj (op (op A)) ↔ ∀ a ∈ I, a = 0 := by simpa using hI A (𝟙 A)
+  exact hId.2 fun a ha ↦ (map_eq_zero_iff φ.hom hφ).1 ((hI B φ).1 hx a ha)
 
 /-- The affine open `D(I)` is an open subfunctor of `h_A`. -/
 theorem isOpenSubfunctor_openSubfunctor (A : CommAlgCat.{u} R) (I : Ideal A) :

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.RootCurve
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.SchubertVariety.Basic
+import Mathlib.Algebra.Polynomial.Laurent
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Stembridge
 
@@ -61,7 +62,7 @@ public section
 
 open CategoryTheory Opposite RootPairing TauCeti.Cocharacter TauCeti.FunctorOfPoints
   TauCeti.HopfAlgebra
-open scoped LaurentSeries Polynomial PowerSeries
+open scoped LaurentPolynomial LaurentSeries Polynomial PowerSeries
 
 -- The coefficientwise `k`-algebra structure on Laurent series, as in `loopGroup`.
 attribute [local instance 1100] HahnSeries.instAlgebra
@@ -113,19 +114,23 @@ theorem positiveLoopOrbitClosure_loopPoint_cocharacter_le_sub (h0 : 0 ≤ j)
     (NatTrans.naturality_apply (D.affineRootCurve y i j) f.op.op _).symm
   let g' : WithConv (H →ₐ[k] R[X]⟦X⟧) :=
     AlgHom.mapValue (PowerSeries.mapAlgHom (IsScalarTower.toAlgHom k R R[X])) g
-  have h := (isClosedSubfunctor_positiveLoopOrbitClosure
-    (loopPoint k (T.cocharacter P (y - j • P.coroot i)))).map_aeval_mem (A := R)
-    (x := positiveLoopPerm k H (op (op (.of k R[X]))) g' (c (.of k R[X]) .X)) (by
-      rw [loopGrassmannian_map_positiveLoopPerm, hc]
-      exact positiveLoopOrbit_le_positiveLoopOrbitClosure _ _
-        ((positiveLoopPerm_mem_positiveLoopOrbit_iff _).mpr
-          (affineRootCurve_app_mem_positiveLoopOrbit_sub h0 hj
-            (by simpa using LaurentPolynomial.isUnit_T 1)))) 0
+  let Z := positiveLoopOrbitClosure (loopPoint k (T.cocharacter P (y - j • P.coroot i)))
+  have hX : positiveLoopPerm k H (op (op (.of k R[X]))) g' (c (.of k R[X]) .X) ∈ Z.obj _ :=
+    (isClosedSubfunctor_positiveLoopOrbitClosure _).mem_of_map_mem (B := .of k R[T;T⁻¹])
+      (CommAlgCat.ofHom (Polynomial.toLaurentAlg.restrictScalars k)) Polynomial.toLaurent_injective
+      (by
+        rw [loopGrassmannian_map_positiveLoopPerm, hc]
+        exact positiveLoopOrbit_le_positiveLoopOrbitClosure _ _
+          ((positiveLoopPerm_mem_positiveLoopOrbit_iff _).mpr
+            (affineRootCurve_app_mem_positiveLoopOrbit_sub h0 hj
+              (by simpa using LaurentPolynomial.isUnit_T 1))))
+  have h := Z.map (CommAlgCat.ofHom (Y := A.unop.unop)
+    ((Polynomial.aeval (R := R) (A := R) 0).restrictScalars k)).op.op hX
   have hg : (PowerSeries.mapAlgHom ((Polynomial.aeval (0 : R)).restrictScalars k)).comp
       (PowerSeries.mapAlgHom (IsScalarTower.toAlgHom k R R[X])) = .id k _ := by
     rw [← PowerSeries.mapAlgHom_comp, ← PowerSeries.mapAlgHom_id]
     exact congrArg _ (AlgHom.ext fun r ↦ by simp)
-  rw [loopGrassmannian_map_positiveLoopPerm, hc] at h
+  rw [Set.mem_preimage, loopGrassmannian_map_positiveLoopPerm, hc] at h
   simp only [g', c, Quiver.Hom.unop_op, CommAlgCat.hom_ofHom, AlgHom.mapValue_mapValue, hg,
     AlgHom.mapValue_id, MonoidHom.id_apply, AlgHom.restrictScalars_apply, Polynomial.aeval_X] at h
   rw [D.affineRootCurve_app_zero] at h

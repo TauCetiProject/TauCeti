@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
+import Mathlib.Algebra.Polynomial.Laurent
 import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.RingTheory.FittingIdeal.TensorProduct
 
@@ -35,8 +35,6 @@ action of an affine group on `F` this shows that the closure of a stable subfunc
 * `TauCeti.FunctorOfPoints.closedClosure_preimage_le`: compatibility with pullback.
 * `TauCeti.FunctorOfPoints.IsClosedSubfunctor.app_mem_of_mem_closedClosure`: compatibility with
   products with an affine scheme.
-* `TauCeti.FunctorOfPoints.IsClosedSubfunctor.map_aeval_mem`: if a point over `A[X]` lies in a
-  closed subfunctor over `A[X, X⁻¹]`, then so do its values at the elements of `A`.
 * `TauCeti.FunctorOfPoints.IsClosedSubfunctor.range_le_of_forall_isUnit`: a closed subfunctor which
   contains the points of a curve `𝔸¹ ⟶ F` with unit parameter contains the curve.
 -/
@@ -148,21 +146,6 @@ theorem IsClosedSubfunctor.app_mem_of_mem_closedClosure {B : Type u} [CommRing B
   simpa using hY.closedClosure_le_iff.mpr (fun A x hx C f φ ↦ h C φ _ (G.map f.op.op hx)) _ hx
     A (𝟙 A) φ
 
-/-- **Specialization in a closed subfunctor.** Let `x` be a point of `F` over `A[X]` whose image
-over `A[X, X⁻¹]` lies in a closed subfunctor `Z`. Then the value of `x` at every `a ∈ A` lies in
-`Z`. -/
-theorem IsClosedSubfunctor.map_aeval_mem {Z : Subfunctor F} (hZ : IsClosedSubfunctor Z)
-    {A : CommAlgCat.{u} R} {x : F.obj (op (op (.of R A[X])))}
-    (hx : F.map (CommAlgCat.ofHom (Polynomial.toLaurentAlg.restrictScalars R) :
-      .of R A[X] ⟶ .of R A[T;T⁻¹]).op.op x ∈ Z.obj _) (a : A) :
-    F.map (CommAlgCat.ofHom (Y := A)
-      ((Polynomial.aeval (R := A) (A := A) a).restrictScalars R)).op.op x ∈ Z.obj _ := by
-  obtain ⟨I, hI⟩ := (isClosedSubfunctor_iff Z).mp hZ _ x
-  -- The ideal of `A[X]` which cuts out `Z` at `x` is zero, since `A[X]` embeds into `A[X, X⁻¹]`.
-  refine (hI _ _).mpr fun q hq ↦ ?_
-  have hq0 : q = 0 := Polynomial.toLaurent_injective (by simpa using (hI _ _).mp hx q hq)
-  rw [hq0, map_zero]
-
 /-- **A curve lies in the closure of its points with unit parameter.** Let `c` be a morphism from
 the affine line to `F`. If `c` maps every unit `a ∈ A` into a closed subfunctor `Z`, then the range
 of `c` lies in `Z`. -/
@@ -176,8 +159,14 @@ theorem IsClosedSubfunctor.range_le_of_forall_isUnit {F : (CommAlgCat.{u} R)ᵒ�
   let p (B : CommAlgCat.{u} R) (b : B) : F.obj (op (op B)) := c.app (op (op B)) (ULift.up b)
   have hp {B C : CommAlgCat.{u} R} (f : B ⟶ C) (b : B) : F.map f.op.op (p B b) = p C (f.hom b) :=
     (NatTrans.naturality_apply c f.op.op _).symm
-  have := hZ.map_aeval_mem (A := A) (x := p (.of R A[X]) .X)
-    (by rw [hp]; exact h _ _ (by simpa using LaurentPolynomial.isUnit_T 1)) a
-  rwa [hp, CommAlgCat.hom_ofHom, AlgHom.restrictScalars_apply, Polynomial.aeval_X] at this
+  -- The curve maps the coordinate `X` into `Z`, since `X` is a unit in `A[X, X⁻¹]`.
+  have hX : p (.of R A[X]) .X ∈ Z.obj _ :=
+    hZ.mem_of_map_mem (B := .of R A[T;T⁻¹])
+      (CommAlgCat.ofHom (Polynomial.toLaurentAlg.restrictScalars R)) Polynomial.toLaurent_injective
+      (by rw [hp]; exact h _ _ (by simpa using LaurentPolynomial.isUnit_T 1))
+  have := Z.map (CommAlgCat.ofHom (Y := A)
+    ((Polynomial.aeval (R := A) (A := A) a).restrictScalars R)).op.op hX
+  rwa [Set.mem_preimage, hp, CommAlgCat.hom_ofHom, AlgHom.restrictScalars_apply,
+    Polynomial.aeval_X] at this
 
 end TauCeti.FunctorOfPoints
