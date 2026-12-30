@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.Archimedean.SelfDual
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.Analysis.Complex.Euclidean.DotProduct
 import TauCeti.Analysis.Fourier.Archimedean.RealCoordinates
+import TauCeti.Analysis.Fourier.CharacterAnnihilator
 import TauCeti.Analysis.Fourier.WeilIndex.Signature
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 
@@ -63,8 +64,8 @@ theorem integrable_fourierIntegral_complexTraceChar_gaussian {ε : ℝ} (hε : 0
       (show 0 < ε / 4 by positivity) u
     simp only [QuadraticMap.weightedSumSquares_apply, Pi.zero_apply, zero_smul,
       Finset.sum_const_zero, zero_add, ofReal_zero, mul_zero, zero_mul, sub_zero] at this
-    simp only [VectorFourier.fourierIntegral, h, dotProductBilin_apply_apply, AddChar.inv_apply,
-      neg_neg, Circle.smul_def, smul_eq_mul, this]
+    simp only [VectorFourier.fourierIntegral_inv_dotProductBilin, dotProduct_comm u, h,
+      Circle.smul_def, smul_eq_mul, this]
     congr 2
     rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ ?_

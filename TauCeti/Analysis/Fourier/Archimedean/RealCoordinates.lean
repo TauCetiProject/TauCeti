@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Euclidean.Space
 public import TauCeti.Analysis.Fourier.Archimedean.SelfDual
 import TauCeti.Analysis.Complex.Euclidean.DotProduct
+import TauCeti.Analysis.Fourier.CharacterAnnihilator
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 
@@ -73,11 +74,11 @@ theorem fourierIntegral_complexToRealPi {E : Type*} [NormedAddCommGroup E] [Norm
       (2 : ℝ) ^ Fintype.card ι • VectorFourier.fourierIntegral complexTraceChar⁻¹
         (Measure.pi fun _ ↦ (2 : ℝ≥0∞) • volume) (dotProductBilin ℂ ℂ)
         (fun w ↦ h ((2 : ℝ) • complexToRealPi ι (star w))) z := by
-  rw [VectorFourier.fourierIntegral, integral_eq_two_pow_smul_integral_complexToRealPi_star,
-    VectorFourier.fourierIntegral]
+  rw [VectorFourier.fourierIntegral_inv_dotProductBilin,
+    integral_eq_two_pow_smul_integral_complexToRealPi_star,
+    VectorFourier.fourierIntegral_inv_dotProductBilin]
   congr 2 with w
-  congr 1
-  simp only [dotProductBilin_apply_apply, smul_dotProduct, complexToRealPi_dotProduct, star_star,
-    AddChar.inv_apply, neg_neg, complexTraceChar_apply, smul_eq_mul]
+  rw [dotProduct_comm, smul_dotProduct, complexToRealPi_dotProduct, star_star, dotProduct_comm w,
+    complexTraceChar_apply, smul_eq_mul]
 
 end TauCeti
