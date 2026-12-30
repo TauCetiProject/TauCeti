@@ -29,7 +29,7 @@ initial-boundary value problem
 
 has, for every `u₀ ∈ L²(Ω)` and `f ∈ L²(t₀, t₁; H⁻¹(Ω))`, exactly one weak solution `u` in the
 energy space `L²(t₀, t₁; H¹₀(Ω)) ∩ H¹(t₀, t₁; H⁻¹(Ω))`, which is
-`TauCeti.EvolutionSpace W1p0.valueL t₀ t₁`. It satisfies the energy estimate
+`TauCeti.EvolutionSpace W1p0.valueL t₀ t₁`. When `κ ≥ 0`, it satisfies the energy estimate
 
 `‖u(t)‖²_{L²} + α ∫_{t₀}^t ‖u‖²_{H¹} ≤ e^{2κ(t - t₀)} (‖u₀‖²_{L²} + α⁻¹ ∫_{t₀}^t ‖f‖²_{H⁻¹})`,
 
@@ -404,9 +404,6 @@ theorem exists_hasWeakLineDerivOn_gelfandDual_energyFormH1_of_garding :
       ContinuousOn w (Icc t₀ t₁) ∧
       (fun t => W1p0.valueL (u t)) =ᵐ[volume.restrict (Ioo t₀ t₁)] w ∧ w t₀ = u₀ := by
   obtain ⟨A, hA⟩ := exists_ae_apply_eq_energyFormH1 hcoeff
-  -- With `2 ≠ ∞` registered, instance search finds that `H¹₀(Ω)` is separable, as a subspace
-  -- of a second-countable `L²` space.
-  have : Fact ((2 : ENNReal) ≠ ⊤) := ⟨ENNReal.ofNat_ne_top⟩
   exact exists_hasWeakLineDerivOn_gelfandDual_of_ae_eq W1p0.denseRange_valueL_two ht hA
     (fun u v => aestronglyMeasurable_energyFormH1 ha hb hc _ _) hbound hα hgarding hf u₀
 
@@ -417,11 +414,6 @@ end Curves
 section SolutionOperator
 
 open EvolutionSpace
-
-/-- `H¹₀(Ω)` is separable, as a subspace of a second-countable `L²` space of jets. -/
-private theorem separableSpace_w1p0 : SeparableSpace (W1p0 mu Omega 2) :=
-  have : Fact ((2 : ENNReal) ≠ ⊤) := ⟨ENNReal.ofNat_ne_top⟩
-  inferInstance
 
 variable (ht : t₀ < t₁) (hM : 0 ≤ M) (hκ : 0 ≤ κ)
 
@@ -437,7 +429,6 @@ def parabolicDirichletSolutionL :
     (Lp ℝ 2 (mu.restrict Omega) ×
       Lp (StrongDual ℝ (W1p0 mu Omega 2)) 2 (volume.restrict (Ioo t₀ t₁))) →L[ℝ]
       EvolutionSpace (W1p0.valueL (mu := mu) (Omega := Omega) (p := 2)) t₀ t₁ :=
-  have := separableSpace_w1p0 (mu := mu) (Omega := Omega)
   parabolicSolutionL W1p0.denseRange_valueL_two ht
     (aestronglyMeasurable_energyOperator ha hb hc hcoeff)
     (ae_norm_energyOperator_le hcoeff hbound hM) hα hκ
@@ -456,7 +447,6 @@ theorem eq_parabolicDirichletSolutionL_iff
         timeDeriv u t v + energyFormH1 (a t) (b t) (c t) (value u t : W1p mu Omega 2)
           (v : W1p mu Omega 2) = p.2 t v) ∧
         toContinuousMap ht u ⟨t₀, left_mem_Icc.2 ht.le⟩ = p.1 := by
-  have := separableSpace_w1p0 (mu := mu) (Omega := Omega)
   rw [parabolicDirichletSolutionL, eq_parabolicSolutionL_iff,
     ae_add_apply_eq_iff_of_energyFormH1 (ae_energyOperator_apply hcoeff)]
 
@@ -486,7 +476,6 @@ carries the maximum of the two norms and the energy space its graph norm. -/
 theorem norm_parabolicDirichletSolutionL_le :
     ‖parabolicDirichletSolutionL ha hb hc hcoeff hbound hα hgarding ht hM hκ‖ ≤
       1 + (1 + M) * √(Real.exp (2 * κ * (t₁ - t₀)) * (1 + α⁻¹) / α) := by
-  have := separableSpace_w1p0 (mu := mu) (Omega := Omega)
   rw [parabolicDirichletSolutionL]
   exact norm_parabolicSolutionL_le W1p0.denseRange_valueL_two ht
     (aestronglyMeasurable_energyOperator ha hb hc hcoeff)

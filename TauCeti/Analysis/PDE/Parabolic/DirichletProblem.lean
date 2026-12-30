@@ -365,7 +365,6 @@ theorem memLp_of_ae_add_energyFormH1_eq {f u' : ℝ → StrongDual ℝ (W1p0 mu 
   have hA := exists_garding_energyFormH1_of_lt ht ha hb hc hell hb_bound hc_bound
   obtain ⟨A, hα, -, hA_apply, hmeas, hΛ, hG⟩ := hA
   -- Gårding's inequality makes `H¹₀(Ω)` isomorphic to a Hilbert space, so its dual is separable.
-  have : Fact ((2 : ENNReal) ≠ ⊤) := ⟨ENNReal.ofNat_ne_top⟩
   obtain ⟨B, hB⟩ := exists_isCoercive_of_ae_garding ht hα hG
   have := IsCoercive.separableSpace_strongDual hB
   have hAu : MemLp (fun t ↦ A t (u t)) 2 (volume.restrict (Ioo t₀ t₁)) :=
