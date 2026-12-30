@@ -7,6 +7,9 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import TauCeti.Algebra.AlgebraicGroup.Connected.ComponentGroup.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
+public import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Fiber
 public import TauCeti.AlgebraicGeometry.GroupScheme.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.Connected.ComponentGroup.UniversalProperty
@@ -15,11 +18,9 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Kernel
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Etale
-import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.GroupScheme.Cokernel
 import TauCeti.AlgebraicGeometry.GroupScheme.Separated
 import TauCeti.AlgebraicGeometry.GroupScheme.Unramified
-import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 
 /-!
 # The component group of an affine algebraic group
@@ -45,6 +46,8 @@ projection is `G⁰` (`TauCeti.CommHopfAlgCat.kernelHopfIdeal_coinvariantsι`).
 
 * `CategoryTheory.Grp.componentGroup` and `CategoryTheory.Grp.toComponentGroup`: the component group
   and the projection to it.
+* `CategoryTheory.Grp.componentGroup_def` and `CategoryTheory.Grp.toComponentGroup_def`: their
+  description by the Hopf algebra of invariant functions.
 * `CategoryTheory.Grp.comp_toComponentGroup_eq_one_iff`: a point of `G` maps to the unit of the
   component group exactly when its image lies in the connected component of the identity.
 * `CategoryTheory.Grp.isLimitIdentityComponentι`: the identity component is the kernel of the
@@ -118,6 +121,23 @@ def toComponentGroup : G ⟶ G.componentGroup :=
   G.hopfSpecCoordinateHopfAlgebraIso.inv ≫
     (hopfSpec (.of k)).map (invariantsι G.coordinateHopfAlgebra).op
 
+/-- The component group is the Hopf spectrum of the algebra of functions on `G` invariant under the
+identity component. -/
+theorem componentGroup_def :
+    G.componentGroup = (hopfSpec (.of k)).obj (op (TauCeti.CommHopfAlgCat.coinvariants
+      (FiniteTypeCommHopfAlgCat.isNormal_identityComponentHopfIdeal G.coordinateHopfAlgebra))) :=
+  (rfl)
+
+/-- The projection to the component group is dual to the inclusion of the functions on `G`
+invariant under the identity component. -/
+theorem toComponentGroup_def :
+    G.toComponentGroup ≫ eqToHom G.componentGroup_def =
+      G.hopfSpecCoordinateHopfAlgebraIso.inv ≫
+        (hopfSpec (.of k)).map (TauCeti.CommHopfAlgCat.coinvariantsι
+          (FiniteTypeCommHopfAlgCat.isNormal_identityComponentHopfIdeal
+            G.coordinateHopfAlgebra)).op :=
+  Category.comp_id _
+
 private instance : Algebra.Etale k (invariants G.coordinateHopfAlgebra) :=
   (FiniteTypeCommHopfAlgCat.isNormal_identityComponentHopfIdeal
     G.coordinateHopfAlgebra).algebraEtale_coinvariants_iff_le_identityComponentHopfIdeal.2 le_rfl
@@ -159,8 +179,9 @@ private theorem toComponentGroup_hom_hom_left :
   rw [Grp.comp_hom_hom, Over.comp_left]
   exact congrArg (_ ≫ ·) (hopfSpec_map_hom_hom_left _)
 
--- In the next two proofs, instance search does not see that the underlying scheme of a Hopf spectrum
--- is by definition the spectrum of the algebra, so the composition lemma is applied explicitly.
+-- In the next two proofs, instance search does not see that the underlying scheme of a Hopf
+-- spectrum is by definition the spectrum of the algebra, so the composition lemma is applied
+-- explicitly.
 instance surjective_toComponentGroup : Surjective G.toComponentGroup.hom.hom.left := by
   rw [toComponentGroup_hom_hom_left]
   exact ⟨G.flat_and_surjective_invariantsι.2.surj.comp (Scheme.Hom.surjective _)⟩
