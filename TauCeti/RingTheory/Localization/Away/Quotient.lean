@@ -37,6 +37,8 @@ a localization of `R` away from `f`.
 * `IsLocalization.Away.iff_exists_pow_mul_eq_zero_of_surjective`: a localization of `A` away from
   the image of `b` is a localization of `B` away from `b` if and only if every element of
   `ker (B → A)` is killed by a power of `b`.
+* `IsLocalization.Away.algebraMap_surjective_of_sq_dvd`: if `s ^ 2 ∣ s`, a localization of `A` away
+  from `s` is a quotient of `A`.
 * `IsLocalization.Away.quotient`: `S ⧸ I S` is a localization of `R ⧸ I` away from the image of
   `f` whenever `S` is a localization of `R` away from `f`.
 * `IsLocalization.Away.quotientAlgHomEquiv`: algebra maps out of a localization of `A ⧸ I` away from
@@ -51,6 +53,18 @@ a localization of `R` away from `f`.
 -/
 
 public section
+
+/-- If `s ^ 2` divides `s`, a localization of `A` away from `s` is a quotient of `A`: writing
+`s = s ^ 2 * t`, it is also the localization away from the idempotent `s * t`. -/
+theorem IsLocalization.Away.algebraMap_surjective_of_sq_dvd {A S : Type*} [CommRing A]
+    [CommRing S] [Algebra A S] {s : A} [IsLocalization.Away s S] (h : s ^ 2 ∣ s) :
+    Function.Surjective (algebraMap A S) := by
+  obtain ⟨t, ht⟩ := h
+  have he : s = s * t * s := ht.trans (by ring)
+  have : IsLocalization.Away (s * t) S :=
+    .of_dvd_pow_of_dvd_pow (x := s) (m := 1) (n := 1) ⟨s, by rwa [pow_one]⟩ ⟨t, pow_one _⟩
+  refine IsLocalization.Away.algebraMap_surjective_of_isIdempotentElem (s * t) ?_
+  rw [IsIdempotentElem, ← mul_assoc, ← he]
 
 /-- Let `B → A` be a surjective algebra map from a commutative ring `B`, and let `T` be a
 localization of `A` away from the image of `b ∈ B`. Then `T` is a localization of `B` away from `b`
