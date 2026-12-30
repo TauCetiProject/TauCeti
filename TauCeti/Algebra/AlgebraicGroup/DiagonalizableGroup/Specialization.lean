@@ -31,13 +31,22 @@ because `A → K` is injective and `A[M]` is free (`BialgHom.ofBaseChange`). By 
 Nullstellensatz, `A` has a `k`-point `A → k`, and base change along it gives the surjection over
 `k`. The containment of subgroups passes through the same two steps.
 
+The specialization of a morphism `D(G)_A → (Spec H)_A` along a `k`-point of `A` is defined for each
+commutative ring `k` and each commutative `k`-algebra `A` (`specialization`).
+
 This is the specialization step in the proof that a maximal torus stays maximal after an
 extension of algebraically closed fields.
 
 ## Main declarations
 
+* `TauCeti.DiagonalizableGroup.baseChangeTowerIso_inv_comp_baseChangeMap_comp_hom_one_tmul`: the
+  coefficients of the scalar extension to `K` of a morphism `D(G)_A → (Spec H)_A`.
+* `TauCeti.DiagonalizableGroup.specialization`: the specialization of such a morphism along a
+  `k`-point of `A`, with its coefficients (`specialization_hom_apply`). It preserves closed
+  immersions (`specialization_hom_surjective`).
 * `TauCeti.DiagonalizableGroup.exists_fg_subalgebra_descent`: a split diagonalizable closed
-  subgroup over `K` is defined over a finitely generated `k`-subalgebra of `K`.
+  subgroup over `K` of a group of finite type is defined over a finitely generated `k`-subalgebra
+  of `K`.
 * `TauCeti.DiagonalizableGroup.exists_surjective_kerOfSurjective_le_of_baseChange`: the
   specialization of a split diagonalizable closed subgroup from `K` to `k`.
 
@@ -56,6 +65,65 @@ namespace TauCeti
 namespace DiagonalizableGroup
 
 universe u
+
+section Specialization
+
+variable {k A : Type u} [CommRing k] [CommRing A] [Algebra k A]
+  {H : _root_.CommHopfAlgCat.{u} k} {G : FGCommGrpCat.{u}}
+
+/-- The scalar extension to `K` of a morphism `D(G)_A → (Spec H)_A` has as coefficients the images
+in `K` of the coefficients of this morphism. -/
+theorem baseChangeTowerIso_inv_comp_baseChangeMap_comp_hom_one_tmul {K : Type u} [CommRing K]
+    [Algebra k K] [Algebra A K] [IsScalarTower k A K]
+    (φA : CommHopfAlgCat.baseChange (K := A) H ⟶ (coordinateRing A G).obj) (h : H) :
+    ((CommHopfAlgCat.baseChangeTowerIso (E := A) k K H).inv ≫
+      CommHopfAlgCat.baseChangeMap (K := K) φA ≫
+        (baseChangeCoordinateHopfAlgebraIso A K G).hom).hom (1 ⊗ₜ h) =
+      MonoidAlgebra.mapAlgHom G (IsScalarTower.toAlgHom k A K) (φA.hom (1 ⊗ₜ h)) := by
+  simp only [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
+  rw [CommHopfAlgCat.baseChangeTowerIso_inv_apply, CommHopfAlgCat.baseChangeMap_apply_tmul,
+    baseChangeCoordinateHopfAlgebraIso_hom_apply, MonoidAlgebra.scalarTensorBialgEquiv_tmul,
+    one_smul]
+  ext x
+  simp
+
+/-- The **specialization** of a morphism `D(G)_A → (Spec H)_A` along a `k`-point `χ` of `A`. It is
+the base change of the morphism along `χ`, read as a morphism `D(G) → Spec H` over `k`. -/
+noncomputable def specialization (χ : A →ₐ[k] k)
+    (φA : CommHopfAlgCat.baseChange (K := A) H ⟶ (coordinateRing A G).obj) :
+    H ⟶ (coordinateRing k G).obj :=
+  letI : Algebra A k := χ.toRingHom.toAlgebra
+  haveI : IsScalarTower k A k := .of_algebraMap_eq' χ.comp_algebraMap.symm
+  (CommHopfAlgCat.baseChangeTowerIso (E := A) k k H ≪≫ H.baseChangeSelfIso).inv ≫
+    CommHopfAlgCat.baseChangeMap (K := k) φA ≫ (baseChangeCoordinateHopfAlgebraIso A k G).hom
+
+/-- The coefficients of the specialization along `χ` are the images under `χ` of the coefficients
+of the morphism over `A`. -/
+@[simp]
+theorem specialization_hom_apply (χ : A →ₐ[k] k)
+    (φA : CommHopfAlgCat.baseChange (K := A) H ⟶ (coordinateRing A G).obj) (h : H) :
+    (specialization χ φA).hom h = MonoidAlgebra.mapAlgHom G χ (φA.hom (1 ⊗ₜ h)) := by
+  let : Algebra A k := χ.toRingHom.toAlgebra
+  have : IsScalarTower k A k := .of_algebraMap_eq' χ.comp_algebraMap.symm
+  -- The structure map of the algebra structure given by `χ` is `χ`.
+  have hχ : IsScalarTower.toAlgHom k A k = χ := AlgHom.ext fun _ ↦ rfl
+  have := baseChangeTowerIso_inv_comp_baseChangeMap_comp_hom_one_tmul (K := k) φA h
+  rw [hχ] at this
+  rw [← this, ← CommHopfAlgCat.baseChangeSelfIso_inv_apply, ← BialgHom.comp_apply,
+    ← _root_.CommHopfAlgCat.hom_comp, specialization, Iso.trans_inv, Category.assoc]
+
+/-- The specialization of a closed immersion `D(G)_A → (Spec H)_A` is a closed immersion. -/
+theorem specialization_hom_surjective (χ : A →ₐ[k] k)
+    {φA : CommHopfAlgCat.baseChange (K := A) H ⟶ (coordinateRing A G).obj}
+    (hφA : Function.Surjective φA.hom) : Function.Surjective (specialization χ φA).hom := by
+  let : Algebra A k := χ.toRingHom.toAlgebra
+  have : IsScalarTower k A k := .of_algebraMap_eq' χ.comp_algebraMap.symm
+  simp only [specialization, _root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp]
+  exact (ConcreteCategory.bijective_of_isIso _).2.comp
+    ((CommHopfAlgCat.baseChangeMap_surjective φA hφA).comp
+      (ConcreteCategory.bijective_of_isIso _).2)
+
+end Specialization
 
 section Spreading
 
@@ -153,14 +221,13 @@ private theorem exists_descent
     apply BialgHom.coe_toAlgHom_injective
     refine Algebra.TensorProduct.ext (Subsingleton.elim _ _) (AlgHom.ext fun h ↦ ?_)
     simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-      Algebra.TensorProduct.includeRight_apply, BialgHom.coe_toAlgHom,
-      _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
-    rw [CommHopfAlgCat.baseChangeTowerIso_inv_apply, CommHopfAlgCat.baseChangeMap_apply_tmul,
-      baseChangeCoordinateHopfAlgebraIso_hom_apply, MonoidAlgebra.scalarTensorBialgEquiv_tmul,
-      one_smul, hof]
+      Algebra.TensorProduct.includeRight_apply, BialgHom.coe_toAlgHom]
+    have hval : IsScalarTower.toAlgHom k A K = A.val := AlgHom.ext A.algebraMap_apply
+    rw [baseChangeTowerIso_inv_comp_baseChangeMap_comp_hom_one_tmul, hval]
     simpa [φA] using hfA (1 ⊗ₜ h)
 
-/-- A surjection of Hopf algebras `K ⊗[k] H → K[G]` is defined over a finitely generated
+/-- Let `H` be of finite type over the field `k`, and let `G` be a finitely generated commutative
+group. A surjection of Hopf algebras `K ⊗[k] H → K[G]` is defined over a finitely generated
 subalgebra `A` of `K`: some surjection of Hopf algebras `A ⊗[k] H → A[G]` becomes it after
 extension to `K`. -/
 theorem exists_fg_subalgebra_descent [Algebra.FiniteType k H]
@@ -244,15 +311,10 @@ theorem exists_surjective_kerOfSurjective_le_of_baseChange [IsAlgClosed k] [Nont
   let e : CommHopfAlgCat.baseChange (K := k) (CommHopfAlgCat.baseChange (K := A) H) ≅ H :=
     CommHopfAlgCat.baseChangeTowerIso (E := A) k k H ≪≫ H.baseChangeSelfIso
   let t := baseChangeCoordinateHopfAlgebraIso A k G
-  let ψ : H ⟶ (coordinateRing k G).obj :=
-    e.inv ≫ CommHopfAlgCat.baseChangeMap (K := k) φA ≫ t.hom
-  have hψ : Function.Surjective ψ.hom := by
-    simp only [ψ, _root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp]
-    exact (ConcreteCategory.bijective_of_isIso t.hom).2.comp
-      ((CommHopfAlgCat.baseChangeMap_surjective φA hφA).comp
-        (ConcreteCategory.bijective_of_isIso e.inv).2)
-  refine ⟨ψ, hψ, ?_⟩
-  rw [← CommHopfAlgCat.map_baseChangeHopfIdeal_kerOfSurjective e t hφA hψ rfl]
+  have hψ := specialization_hom_surjective χ hφA
+  refine ⟨specialization χ φA, hψ, ?_⟩
+  rw [← CommHopfAlgCat.map_baseChangeHopfIdeal_kerOfSurjective e t hφA hψ (by
+    rw [specialization])]
   intro x hx
   obtain ⟨y, hy, rfl⟩ := (HopfIdeal.mem_map_iff_of_surjective
     (ConcreteCategory.bijective_of_isIso e.hom).2).mp hx

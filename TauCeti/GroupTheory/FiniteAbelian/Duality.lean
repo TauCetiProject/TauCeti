@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Abelianization.Finite
 public import Mathlib.GroupTheory.FiniteAbelian.Duality
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.RingTheory.Filtration
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.GroupTheory.Coset.Fiber
 
 /-!
@@ -42,8 +43,9 @@ complete list of linear characters.
   counted by its abelianization.**
 * `CommGroup.exists_notMem_range_powMonoidHom`: an element of a finitely generated commutative group
   whose order is a multiple of `q ≠ 1`, for example `0`, is not a `q ^ n`-th power for some `n`.
-* `CommGroup.exists_apply_ne_one_and_orderOf_ne_zero`: over an algebraically closed field, the
-  characters of finite order separate the elements of a finitely generated commutative group.
+* `CommGroup.exists_apply_ne_one_and_orderOf_ne_zero`: for a finitely generated
+  commutative group and an algebraically closed field `M`, the characters of finite order invertible
+  in `M` separate from `1` the elements `a ≠ 1` whose order, if finite, is invertible in `M`.
 * `CommGroup.card_monoidHom_le_ker`, `CommGroup.card_monoidHom_not_le_ker`: for a finite
   commutative group `G` and a subgroup `H`, the characters of `G` that are trivial on `H` are
   `#(G ⧸ H)` in number, since they are the characters of `G ⧸ H` (Mathlib's
@@ -108,10 +110,10 @@ theorem CommGroup.exists_notMem_range_powMonoidHom {G : Type*} [CommGroup G] [Is
   have h3 : (q : ℤ) ∣ 1 := by simpa using (dvd_mul_right (q : ℤ) m).sub h2
   exact hq (Nat.dvd_one.1 (by exact_mod_cast h3))
 
-/-- **Characters of finite order separate the elements of a finitely generated commutative group.**
-Let `M` be an algebraically closed field and let `a ≠ 1`. If the order of `a` is finite, assume that
-it is invertible in `M`. Then there is a homomorphism `φ : G →* Mˣ` of finite order invertible in
-`M` such that `φ a ≠ 1`. -/
+/-- **Characters of finite invertible order separate from `1` the elements whose order, if finite,
+is invertible.** Let `G` be a finitely generated commutative group, let `M` be an algebraically
+closed field and let `a ≠ 1`. If the order of `a` is finite, assume that it is invertible in `M`.
+Then there is a homomorphism `φ : G →* Mˣ` of finite order invertible in `M` such that `φ a ≠ 1`. -/
 theorem CommGroup.exists_apply_ne_one_and_orderOf_ne_zero {G : Type*} [CommGroup G] [IsMulFG G]
     (M : Type*) [Field M] [IsAlgClosed M] {a : G} (ha : a ≠ 1)
     (hM : orderOf a ≠ 0 → (orderOf a : M) ≠ 0) :
@@ -119,12 +121,10 @@ theorem CommGroup.exists_apply_ne_one_and_orderOf_ne_zero {G : Type*} [CommGroup
   -- Choose a prime `q ≠ 0` in `M` that divides the order of `a`.
   obtain ⟨q, hq, hqM, hqa⟩ : ∃ q : ℕ, q.Prime ∧ (q : M) ≠ 0 ∧ q ∣ orderOf a := by
     rcases eq_or_ne (orderOf a) 0 with h | h
-    · by_cases h2 : ((2 : ℕ) : M) = 0
-      · refine ⟨3, Nat.prime_three, fun h3 ↦ one_ne_zero (α := M) ?_, h ▸ dvd_zero 3⟩
-        rw [show (1 : M) = ((3 : ℕ) : M) - ((2 : ℕ) : M) by norm_num, h2, h3, sub_zero]
-      · exact ⟨2, Nat.prime_two, h2, h ▸ dvd_zero 2⟩
-    · obtain ⟨q, hq, m, hm⟩ := Nat.exists_prime_and_dvd (mt orderOf_eq_one_iff.1 ha)
-      exact ⟨q, hq, fun h0 ↦ hM h (by simp [hm, h0]), m, hm⟩
+    · obtain ⟨q, hq, hqM⟩ := TauCeti.exists_prime_natCast_ne_zero M
+      exact ⟨q, hq, hqM, h ▸ dvd_zero q⟩
+    · obtain ⟨q, hq, hqa⟩ := Nat.exists_prime_and_dvd (mt orderOf_eq_one_iff.1 ha)
+      exact ⟨q, hq, ne_zero_of_dvd_ne_zero (hM h) (Nat.cast_dvd_cast hqa), hqa⟩
   -- Some quotient by `q ^ n`-th powers is finite and detects `a`; its characters separate its
   -- elements.
   obtain ⟨n, hn⟩ := exists_notMem_range_powMonoidHom hq.ne_one hqa
@@ -133,9 +133,8 @@ theorem CommGroup.exists_apply_ne_one_and_orderOf_ne_zero {G : Type*} [CommGroup
   have hexp (b : G ⧸ N) : b ^ q ^ n = 1 := by
     obtain ⟨b, rfl⟩ := QuotientGroup.mk_surjective b
     exact (QuotientGroup.eq_one_iff (b ^ q ^ n)).2 ⟨b, rfl⟩
-  have hne {m : ℕ} (hm : m ∣ q ^ n) : (m : M) ≠ 0 := by
-    obtain ⟨i, -, rfl⟩ := (Nat.dvd_prime_pow hq).1 hm
-    simpa using pow_ne_zero i hqM
+  have hne {m : ℕ} (hm : m ∣ q ^ n) : (m : M) ≠ 0 :=
+    ne_zero_of_dvd_ne_zero (by simpa using pow_ne_zero n hqM) (Nat.cast_dvd_cast hm)
   have : NeZero (Monoid.exponent (G ⧸ N) : M) :=
     ⟨hne (Monoid.exponent_dvd_of_forall_pow_eq_one hexp)⟩
   obtain ⟨φ, hφ⟩ := exists_apply_ne_one_of_hasEnoughRootsOfUnity (G ⧸ N) M

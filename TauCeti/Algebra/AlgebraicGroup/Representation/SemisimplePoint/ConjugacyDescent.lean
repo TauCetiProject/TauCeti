@@ -20,7 +20,8 @@ import TauCeti.FieldTheory.IsAlgClosed.Factor
 
 Let `k ⊆ K` be algebraically closed fields, for example the field of algebraic numbers in an
 algebraic closure of `ℚ_[ℓ]`, and let `G = Spec H` be an affine group of finite type over `k`. The
-map from the conjugacy classes of `G(k)` to those of `G(K)` is injective. This file determines its
+map from the conjugacy classes of `G(k)` to those of `G(K)` is injective
+(`TauCeti.HopfAlgebra.conjClasses_map_mapValue_ofId_injective`). This file determines its
 image on semisimple classes: a semisimple point `x ∈ G(K)` is conjugate to a point over `k` exactly
 when the eigenvalues of `x` on a faithful finite-dimensional representation of `G` lie in `k`. The
 eigenvalues of `x` on every representation then lie in `k`. So a semisimple class is defined over
@@ -62,8 +63,8 @@ universe u
 
 variable {k H K : Type u} [Field k] [CommRing H] [_root_.HopfAlgebra k H] [Field K] [Algebra k K]
 
-/-- The eigenvalues on a representation of a point that is conjugate to a point with values in `k`
-lie in `k`. -/
+/-- Let `k` be algebraically closed. The eigenvalues on a representation of a point of `G(K)` that
+is conjugate to a point with values in `k` lie in `k`. -/
 theorem mem_range_algebraMap_of_hasEigenvalue_endOfPoint [IsAlgClosed k]
     {M : Type*} [AddCommGroup M] [Module k M] [Comodule k H M]
     {y : WithConv (H →ₐ[k] k)} {x : WithConv (H →ₐ[k] K)}
@@ -172,9 +173,9 @@ theorem IsSemisimplePoint.existsUnique_conjClasses_map_eq
       c.map (AlgHom.mapValue (Algebra.ofId k K)) = ConjClasses.mk x := by
   have := hV.finiteType
   obtain ⟨y, -, hy⟩ := hss.exists_isConj_mapValue_ofId hV hx
-  refine ⟨.mk y, ConjClasses.mk_eq_mk_iff_isConj.mpr hy, fun c hc ↦ ?_⟩
-  obtain ⟨z, rfl⟩ := ConjClasses.mk_surjective c
-  exact ConjClasses.mk_eq_mk_iff_isConj.mpr <| (isConj_mapValue_ofId_iff K).mp <|
-    (ConjClasses.mk_eq_mk_iff_isConj.mp hc).trans hy.symm
+  have hmap : (ConjClasses.mk y).map (AlgHom.mapValue (Algebra.ofId k K)) = ConjClasses.mk x :=
+    ConjClasses.mk_eq_mk_iff_isConj.mpr hy
+  exact ⟨.mk y, hmap, fun _ hc ↦
+    conjClasses_map_mapValue_ofId_injective K (hc.trans hmap.symm)⟩
 
 end TauCeti.HopfAlgebra

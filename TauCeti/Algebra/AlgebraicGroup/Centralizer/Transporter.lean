@@ -54,11 +54,13 @@ ring, over any commutative base ring.
 * `TauCeti.HopfAlgebra.isConj_of_forall_exists_eq_inv_mul_mapValue`: elements that are conjugate
   over an extension with invariant ring `R` are conjugate if the `1`-cocycles in the centralizer are
   coboundaries.
-* `TauCeti.HopfAlgebra.exists_forall_mul_mul_inv_eq`: over an algebraically closed field, two
-  families of elements are simultaneously conjugate if each finite part is so over some nonzero
-  algebra.
-* `TauCeti.HopfAlgebra.isConj_mapValue_ofId_iff`: over an algebraically closed field, elements that
-  are conjugate over some nonzero algebra are conjugate.
+* `TauCeti.HopfAlgebra.exists_forall_mul_mul_inv_eq`: in a group of finite type over an
+  algebraically closed field, two families of elements are simultaneously conjugate if each finite
+  part is so over some nonzero algebra.
+* `TauCeti.HopfAlgebra.isConj_mapValue_ofId_iff`: in a group of finite type over an algebraically
+  closed field, elements that are conjugate over some nonzero algebra are conjugate.
+* `TauCeti.HopfAlgebra.conjClasses_map_mapValue_ofId_injective`: so the map to the conjugacy classes
+  over a nonzero algebra is injective.
 
 ## References
 
@@ -348,5 +350,17 @@ theorem isConj_mapValue_ofId_iff {K : Type u} {H : Type v} [Field K] [IsAlgClose
   obtain ⟨y, hy⟩ := exists_forall_mul_mul_inv_eq (ι := Unit) (g := fun _ ↦ g) (g' := fun _ ↦ g')
     fun _ ↦ ⟨A, _, ‹_›, _, x, fun _ _ ↦ hx⟩
   exact isConj_iff.2 ⟨y, hy ()⟩
+
+/-- **The conjugacy classes over an algebraically closed field inject into those over an
+extension.** Let `H` be of finite type over an algebraically closed field `K`, and let `A` be a
+nonzero `K`-algebra. Then the map from the conjugacy classes of `G(K)` to those of `G(A)` is
+injective. -/
+theorem conjClasses_map_mapValue_ofId_injective {K : Type u} {H : Type v} [Field K] [IsAlgClosed K]
+    [CommRing H] [_root_.HopfAlgebra K H] [Algebra.FiniteType K H] (A : Type w) [CommRing A]
+    [Nontrivial A] [Algebra K A] :
+    Function.Injective (ConjClasses.map (AlgHom.mapValue (H := H) (Algebra.ofId K A))) := by
+  refine ConjClasses.forall_isConj.mpr fun g ↦ ConjClasses.forall_isConj.mpr fun g' h ↦ ?_
+  exact ConjClasses.mk_eq_mk_iff_isConj.mpr <|
+    (isConj_mapValue_ofId_iff A).mp (ConjClasses.mk_eq_mk_iff_isConj.mp h)
 
 end TauCeti.HopfAlgebra

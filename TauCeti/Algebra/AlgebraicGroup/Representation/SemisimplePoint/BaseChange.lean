@@ -21,8 +21,8 @@ comodules; preservation uses a faithful finite-dimensional comodule, whose base 
 faithful. This identifies the geometric-point predicate with semisimplicity of points on the
 geometric fibre without requiring the original field to be perfect.
 
-Semisimplicity also does not depend on the field in which the values of a point are considered: it
-descends along every extension of value fields, and it is preserved if the smaller one is perfect.
+Semisimplicity of a point descends along every extension of value fields, and it is preserved by
+such an extension if the smaller field is perfect.
 
 ## References
 
@@ -38,9 +38,9 @@ namespace TauCeti.HopfAlgebra
 
 section ValueField
 
-universe u v w
+universe u v w w'
 
-variable {k : Type u} {H : Type v} {K L : Type w} [CommSemiring k] [Semiring H]
+variable {k : Type u} {H : Type v} {K : Type w} {L : Type w'} [CommSemiring k] [Semiring H]
   [_root_.HopfAlgebra k H] [Field K] [Algebra k K] [Field L] [Algebra k L]
 
 /-- **Semisimplicity descends along an extension of value fields**: a point with values in `K` is
@@ -61,10 +61,19 @@ theorem IsSemisimplePoint.of_mapValue {g : WithConv (H →ₐ[k] K)} (f : K →�
 
 /-- Over a perfect value field, a point is semisimple exactly when it is semisimple as a point with
 values in an extension field. -/
+-- Not `@[simp]`: `AlgHom.mapValue_apply` rewrites the left-hand side. The simp form is
+-- `isSemisimplePoint_toConv_comp_iff`.
 theorem isSemisimplePoint_mapValue_iff [PerfectField K] (f : K →ₐ[k] L)
     (g : WithConv (H →ₐ[k] K)) :
     IsSemisimplePoint (AlgHom.mapValue f g) ↔ IsSemisimplePoint g :=
   ⟨.of_mapValue f, fun hg ↦ hg.mapValue f⟩
+
+/-- The simp form of `isSemisimplePoint_mapValue_iff`: over a perfect value field, composition with
+a homomorphism to an extension field preserves and reflects semisimplicity of a point. -/
+@[simp]
+theorem isSemisimplePoint_toConv_comp_iff [PerfectField K] (f : K →ₐ[k] L) (g : H →ₐ[k] K) :
+    IsSemisimplePoint (toConv (f.comp g)) ↔ IsSemisimplePoint (toConv g) := by
+  rw [← isSemisimplePoint_mapValue_iff f, AlgHom.mapValue_apply, ofConv_toConv]
 
 end ValueField
 

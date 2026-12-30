@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.Algebra.MonoidAlgebra.MapDomain.Lift
 import TauCeti.GroupTheory.FiniteAbelian.Duality
+import TauCeti.GroupTheory.OrderOfElement.Commute
 
 /-!
 # Evaluating a group algebra through a pairing
@@ -118,11 +119,7 @@ theorem MonoidAlgebra.lift_eq_zero_of_forall_orderOf_ne_zero {k K G : Type*} [Fi
   let T : Submonoid (G →* kˣ) :=
     { carrier := {χ | (orderOf χ : k) ≠ 0}
       one_mem' := by simp
-      mul_mem' {χ χ'} hχ hχ' := by
-        obtain ⟨m, hm⟩ := (Commute.all χ χ').orderOf_mul_dvd_mul_orderOf
-        refine left_ne_zero_of_mul (b := (m : k)) ?_
-        rw [← Nat.cast_mul, ← hm, Nat.cast_mul]
-        exact mul_ne_zero hχ hχ' }
+      mul_mem' {χ χ'} hχ hχ' := (Commute.all χ χ').natCast_orderOf_mul_ne_zero hχ hχ' }
   let P : G →* T →* kˣ := T.subtype.flip
   have hz : P.ker ≤ z.ker := fun x hx ↦ by
     by_contra hzx
@@ -135,10 +132,8 @@ theorem MonoidAlgebra.lift_eq_zero_of_forall_orderOf_ne_zero {k K G : Type*} [Fi
         refine hprim.neZero'.out ?_
         rw [← Subgroup.orderOf_coe, MonoidHom.coe_rangeRestrict] at h0'
         rw [← map_natCast (algebraMap k K), h0', map_zero]
-    have hT : (orderOf (φ.comp z.rangeRestrict) : k) ≠ 0 := by
-      obtain ⟨m, hm⟩ : orderOf (φ.comp z.rangeRestrict) ∣ orderOf φ :=
-        orderOf_map_dvd (MonoidHom.compHom' z.rangeRestrict) φ
-      exact fun h0 ↦ hφ (by rw [hm, Nat.cast_mul, h0, zero_mul])
+    have hT : (orderOf (φ.comp z.rangeRestrict) : k) ≠ 0 := ne_zero_of_dvd_ne_zero hφ
+      (Nat.cast_dvd_cast (orderOf_map_dvd (MonoidHom.compHom' z.rangeRestrict) φ))
     exact hφx (DFunLike.congr_fun (MonoidHom.mem_ker.1 hx) ⟨φ.comp z.rangeRestrict, hT⟩)
   -- The characters in `T` separate the elements of `G ⧸ P.ker`, so the image of `a` there is zero.
   have ha : MonoidAlgebra.mapDomain (QuotientGroup.mk' P.ker) a = 0 := by

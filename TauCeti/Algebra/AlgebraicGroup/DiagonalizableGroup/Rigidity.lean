@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.PointsHom
 import TauCeti.Algebra.AlgebraicGroup.Centralizer.Transporter
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Specialization
-import TauCeti.Algebra.AlgebraicGroup.Smooth.CrossedCocycle.Orbit
+import TauCeti.Algebra.AlgebraicGroup.Smooth.CrossedCocycle.Rigidity
 import TauCeti.Algebra.MonoidAlgebra.CharEval.Pairing
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
 
@@ -94,12 +94,11 @@ private theorem forall_mul_pointsHomOfBaseChange_mul_inv_eq [IsMulFG X]
   refine WithConv.ext (AlgHom.ext fun h ↦ ?_)
   let a : MonoidAlgebra K X := (AlgHom.mapValue i g * pointsHomOfBaseChange ν (i.comp s) univ *
     (AlgHom.mapValue i g)⁻¹).ofConv h - (pointsHomOfBaseChange ν (i.comp t) univ).ofConv h
+  have hof (z) (y : WithConv (H →ₐ[k] MonoidAlgebra K X)) :
+      ev z (y.ofConv h) = (AlgHom.mapValue ((ev z).restrictScalars k) y).ofConv h := by simp
   have ha (z) : ev z a = (g * pointsHomOfBaseChange ν s z * g⁻¹).ofConv h -
       (pointsHomOfBaseChange ν t z).ofConv h := by
-    rw [← hs z s, ← hs z t]
-    nth_rw 1 2 [← hgi z]
-    rw [← map_inv, ← map_mul, ← map_mul]
-    simp [a]
+    simp only [a, map_sub, hof, map_mul, map_inv, hgi, hs]
   rw [← sub_eq_zero, ← ha]
   refine MonoidAlgebra.lift_eq_zero_of_forall_orderOf_ne_zero (k := k) (fun χ hχ ↦ ?_) _
   have h0 := ha (AlgHom.mapValue (Algebra.ofId k K) (toConv (point χ)))
@@ -159,23 +158,6 @@ theorem exists_forall_mul_pointsHomOfBaseChange_mul_inv_eq [Algebra.FiniteType k
   refine ⟨b.symm g, forall_mul_pointsHomOfBaseChange_mul_inv_eq ν s t _ fun z hz ↦ ?_⟩
   exact b.injective (by simpa only [map_mul, map_inv, b.apply_symm_apply] using hg ⟨z, hz⟩)
 
-omit [IsAlgClosed k] in
-/-- The scalar extension to `K` of a homomorphism `D(G)_A → (Spec H)_A` has as coefficients the
-images in `K` of the coefficients of this homomorphism. -/
-private theorem hom_one_tmul_eq_mapAlgHom {H : _root_.CommHopfAlgCat.{u} k} {G : FGCommGrpCat.{u}}
-    {A : Type u} [CommRing A] [Algebra k A] [Algebra A K] [IsScalarTower k A K]
-    (φA : CommHopfAlgCat.baseChange (K := A) H ⟶ (coordinateRing A G).obj) (h : H) :
-    ((CommHopfAlgCat.baseChangeTowerIso (E := A) k K H).inv ≫
-      CommHopfAlgCat.baseChangeMap (K := K) φA ≫
-        (baseChangeCoordinateHopfAlgebraIso A K G).hom).hom (1 ⊗ₜ h) =
-      MonoidAlgebra.mapAlgHom G (IsScalarTower.toAlgHom k A K) (φA.hom (1 ⊗ₜ h)) := by
-  simp only [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
-  rw [CommHopfAlgCat.baseChangeTowerIso_inv_apply, CommHopfAlgCat.baseChangeMap_apply_tmul,
-    baseChangeCoordinateHopfAlgebraIso_hom_apply, MonoidAlgebra.scalarTensorBialgEquiv_tmul,
-    one_smul]
-  ext x
-  simp
-
 /-- **Diagonalizable subgroups are conjugate to subgroups over the smaller field.** Let `K` be an
 algebraically closed extension of an algebraically closed field `k`, and let `G` be an affine
 group of finite type over `k`. For each closed embedding `D(X)_K → G_K` over `K` there are a closed
@@ -198,28 +180,19 @@ theorem exists_forall_mul_mapDomain_mul_inv_eq [IsAlgClosed K] {X : Type u} [Com
   have : Algebra.FiniteType k A := A.fg_iff_finiteType.mp hA
   -- Specialize along a `k`-point `s` of `A`.
   obtain ⟨s⟩ := nonempty_algHom_of_isAlgClosed (k := k) (A := A)
-  let : Algebra A k := s.toRingHom.toAlgebra
-  have : IsScalarTower k A k := IsScalarTower.of_algebraMap_eq fun x ↦ (s.commutes x).symm
-  let ψ := (H'.baseChangeSelfIso.inv ≫ (CommHopfAlgCat.baseChangeTowerIso (E := A) k k H').inv ≫
-    CommHopfAlgCat.baseChangeMap (K := k) φA ≫ (baseChangeCoordinateHopfAlgebraIso A k G).hom).hom
-  have hψ (h : H) : ψ h = MonoidAlgebra.mapAlgHom X s (φA.hom (1 ⊗ₜ h)) := by
-    simp only [ψ, _root_.CommHopfAlgCat.hom_comp H'.baseChangeSelfIso.inv, BialgHom.comp_apply]
-    rw [_root_.CommHopfAlgCat.baseChangeSelfIso_inv_apply]
-    exact hom_one_tmul_eq_mapAlgHom φA h
+  let ψ := (specialization s φA).hom
   obtain ⟨g, hg⟩ := exists_forall_mul_pointsHomOfBaseChange_mul_inv_eq φA.hom
     ((Algebra.ofId k K).comp s) A.val
-  refine ⟨ψ, g, ?_, fun z ↦ ?_⟩
-  · simp only [ψ, _root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp]
-    exact (((ConcreteCategory.bijective_of_isIso _).2.comp
-      (CommHopfAlgCat.baseChangeMap_surjective φA hφA)).comp
-        (ConcreteCategory.bijective_of_isIso _).2).comp (ConcreteCategory.bijective_of_isIso _).2
-  · rw [pointsHomOfBaseChange_eq_of_forall_eq_mapAlgHom φA.hom φ A.val, AlgHom.id_comp, ← hg,
-      ← pointsHomOfBaseChange_eq_of_forall_eq_mapAlgHom φA.hom (ψ.monoidAlgebraBaseChange k) s,
-      pointsHomOfBaseChange_monoidAlgebraBaseChange]
-    · intro h
-      rw [BialgHom.monoidAlgebraBaseChange_tmul, one_smul, ← hψ, Algebra.ofId_self,
-        MonoidAlgebra.mapAlgHom_id, AlgHom.id_apply]
-    · intro h
-      exact congr(($hΦ).hom (1 ⊗ₜ h)).symm.trans (hom_one_tmul_eq_mapAlgHom φA h)
+  refine ⟨ψ, g, specialization_hom_surjective s hφA, fun z ↦ ?_⟩
+  rw [pointsHomOfBaseChange_eq_of_forall_eq_mapAlgHom φA.hom φ A.val, AlgHom.id_comp, ← hg,
+    ← pointsHomOfBaseChange_eq_of_forall_eq_mapAlgHom φA.hom (ψ.monoidAlgebraBaseChange k) s,
+    pointsHomOfBaseChange_monoidAlgebraBaseChange]
+  · intro h
+    rw [BialgHom.monoidAlgebraBaseChange_tmul, one_smul, specialization_hom_apply,
+      Algebra.ofId_self, MonoidAlgebra.mapAlgHom_id, AlgHom.id_apply]
+  · intro h
+    have hval : IsScalarTower.toAlgHom k A K = A.val := AlgHom.ext A.algebraMap_apply
+    rw [← hval, ← baseChangeTowerIso_inv_comp_baseChangeMap_comp_hom_one_tmul, hΦ,
+      _root_.CommHopfAlgCat.hom_ofHom]
 
 end TauCeti.DiagonalizableGroup
