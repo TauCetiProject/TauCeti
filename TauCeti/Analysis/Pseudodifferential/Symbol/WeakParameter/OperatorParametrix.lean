@@ -240,9 +240,8 @@ private theorem coefficient_sharp_toSymbol_eq {μ μ' : ℝ}
     rw [Symbol.sharp_eq_sum_sharpTerm_add_sharpRemainder hc N]
     simp only [Symbol.coefficient_add, Symbol.coefficient_sum, Symbol.coefficient_inclusion,
       Pi.add_apply, Finset.sum_apply]
-  rw [Symbol.coefficient_sharp_of_coefficient_eq_one_sub_smul ha hc, hpc, smul_add, ← add_assoc,
-    neg_smul, ← sub_eq_add_neg, h]
-  module
+  rw [Symbol.coefficient_sharp_of_coefficient_eq_one_sub_smul ha hc, hpc]
+  linear_combination (norm := module) h
 
 variable {ψ₁ : CoordinateSpace n → ℝ} (hψ₁ : ContDiff ℝ ∞ ψ₁)
 

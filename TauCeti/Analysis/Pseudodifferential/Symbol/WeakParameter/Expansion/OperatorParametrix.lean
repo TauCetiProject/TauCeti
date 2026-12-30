@@ -162,7 +162,9 @@ theorem exists_smul_quantizeSchwartzValue_expansionRightNormalizedResolventParam
             (ψ x : ℂ) • u x + (r : ℂ) • quantizeSchwartzValue ((Symbol.ofSpatial
               (fun x => ψ x • ContinuousLinearMap.id ℂ V) (hψ.smul contDiff_const)).comp
                 (τ r)).coefficient u x := by
-  obtain ⟨σ, -, hσ⟩ := exists_sum_coefficient_sharpTerm_expansionSum_eq_add hp a hN hK e
+  obtain ⟨σ, -, hσ⟩ :=
+    exists_sum_coefficient_sharpTerm_expansionRightNormalizedResolventParametrix_eq_add
+      (hp := hp) (a := a) hN hK e
   obtain ⟨τ, hτ, hid⟩ := exists_smul_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq hψ₁ _ hK
     (sub_le_sub_left (by simp) d) σ hσ hψ hψ₁c hψψ₁
   simp only [Symbol.coefficient_expansionSum] at hid
@@ -202,7 +204,9 @@ exists_smul_quantizeSchwartzValue_expansionRightNormalizedResolventParametrix_eq
             (ψ x : ℂ) • u x + quantizeSchwartzValue ((Symbol.ofSpatial
               (fun x => ψ x • ContinuousLinearMap.id ℂ V) (hψ.smul contDiff_const)).comp
                 (τ r)).coefficient u x := by
-  obtain ⟨σ, hσd, hσ⟩ := exists_sum_coefficient_sharpTerm_expansionSum_eq_add hp a hN hK e
+  obtain ⟨σ, hσd, hσ⟩ :=
+    exists_sum_coefficient_sharpTerm_expansionRightNormalizedResolventParametrix_eq_add
+      (hp := hp) (a := a) hN hK e
   obtain ⟨τ, hτ, hid⟩ := exists_smul_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq_unscaled hψ₁
     _ (hasParameterDecay_expansionRightNormalizedResolventParametrix N) hK
     (sub_le_sub_left (by simp) d) σ hσd hσ
@@ -254,7 +258,9 @@ theorem exists_norm_quantizeSobolev_le_and_expansionRightNormalizedResolventPara
             (ψ x : ℂ) • u x + (r : ℂ) • quantizeSchwartzValue ((Symbol.ofSpatial
               (fun x => ψ x • ContinuousLinearMap.id ℂ V) (hψ.smul contDiff_const)).comp
                 (τ r)).coefficient u x := by
-  obtain ⟨σ, -, hσ⟩ := exists_sum_coefficient_sharpTerm_expansionSum_eq_add hp a hN hK e
+  obtain ⟨σ, -, hσ⟩ :=
+    exists_sum_coefficient_sharpTerm_expansionRightNormalizedResolventParametrix_eq_add
+      (hp := hp) (a := a) hN hK e
   obtain ⟨τ, hτ, hid⟩ := exists_norm_quantizeSobolev_le_and_eq_add_of_sum_sharpTerm_eq _ hK
     (sub_le_sub_left (by simp) d) σ hσ hψ hψc hψ₁ hψ₁c hψψ₁
   simp only [Symbol.coefficient_expansionSum] at hid

@@ -148,7 +148,9 @@ theorem exists_smul_coefficient_sharp_expansionRightNormalizedResolventParametri
               N)).toSymbol hr).HasCompactSpatialSupport) (x ξ : CoordinateSpace n),
           (ψ x : ℂ) • (c.sharp _ hc).coefficient (x, ξ) =
             (ψ x : ℂ) • ContinuousLinearMap.id ℂ V + E.coefficient (x, ξ) r := by
-  obtain ⟨σ, hσd, hσ⟩ := exists_sum_coefficient_sharpTerm_expansionSum_eq_add hp a hN hK e
+  obtain ⟨σ, hσd, hσ⟩ :=
+    exists_sum_coefficient_sharpTerm_expansionRightNormalizedResolventParametrix_eq_add
+      (hp := hp) (a := a) hN hK e
   obtain ⟨E, hE, hE0, h⟩ := exists_smul_coefficient_sharp_eq_smul_add_of_sum_sharpTerm_eq
     (hasParameterDecay_expansionRightNormalizedResolventParametrix N) hK
     (sub_le_sub_left (by simp) d) hσd hσ hψ hψ₁ hψ₁c hψψ₁
