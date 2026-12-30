@@ -78,6 +78,21 @@ theorem AddCommGroup.primaryComponent_toAddSubmonoid {G : Type*} [AddCommGroup G
 
 namespace TauCeti
 
+/-- The multiplicative type tag of an additive monoid is torsion if and only if the original
+additive monoid is torsion. -/
+@[simp]
+theorem isMulTorsion_multiplicative_iff {A : Type*} [AddMonoid A] :
+    IsMulTorsion (Multiplicative A) ↔ IsAddTorsion A :=
+  ⟨fun h a ↦ isOfFinOrder_ofAdd_iff.mp (h (.ofAdd a)),
+    fun h g ↦ (isOfFinOrder_ofAdd_iff (α := A)).mpr (h g.toAdd)⟩
+
+/-- The additive type tag of a monoid is torsion if and only if the original monoid is torsion. -/
+@[simp]
+theorem isAddTorsion_additive_iff {A : Type*} [Monoid A] :
+    IsAddTorsion (Additive A) ↔ IsMulTorsion A :=
+  ⟨fun h a ↦ isOfFinAddOrder_ofMul_iff.mp (h (.ofMul a)),
+    fun h g ↦ (isOfFinAddOrder_ofMul_iff (G := A)).mpr (h g.toMul)⟩
+
 open CommGroup (torsion)
 open Multiplicative
 
@@ -332,3 +347,18 @@ theorem MonoidHom.injective_domRestrict_of_isMulTorsion {H : Type*} [Group H] (f
   exact Subtype.ext h1
 
 end PrimeOrder
+
+/-- Reindexing a family preserves uniqueness and existence of a decomposition into a torsion
+factor and a product of integral powers. The exponents follow the same reindexing as the family. -/
+theorem Equiv.existsUnique_eq_torsion_mul_prod_zpow {G : Type*} [CommGroup G]
+    {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (e : ι ≃ κ) {ε : κ → G} {x : G}
+    (h : ∃! ζa : CommGroup.torsion G × (κ → ℤ),
+      x = ζa.1 * ∏ j, ε j ^ ζa.2 j) :
+    ∃! ζa : CommGroup.torsion G × (ι → ℤ),
+      x = ζa.1 * ∏ i, ε (e i) ^ ζa.2 i := by
+  let E := Equiv.prodCongr (Equiv.refl (CommGroup.torsion G))
+    (e.symm.arrowCongr (Equiv.refl ℤ))
+  refine (E.existsUnique_congr ?_).mp h
+  rintro ⟨ζ, a⟩
+  simp [E, e.prod_comp (fun j ↦ ε j ^ a j)]

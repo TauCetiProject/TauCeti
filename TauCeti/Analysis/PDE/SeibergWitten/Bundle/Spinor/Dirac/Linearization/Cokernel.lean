@@ -458,17 +458,12 @@ theorem exists_forall_eq_zero_of_forall_integral_inner_gaugeFixedLinearization_s
             (⟪χ x, (s.gaugeFixedLinearization hs A' (√r • u) (θ, φ) x).2.2⟫_ℂ).re)
           ∂riemannianVolume IB B = 0) →
       f = 0 ∧ β = 0 ∧ χ = 0 := by
-  obtain ⟨m, hm₀, K, hmK⟩ :=
-    s.exists_forall_le_norm_sqrt_smul_sq_and_norm_covariantDerivative_sqrt_smul_le hs hA' hu hu₀
-  refine ⟨max 1 ((6 * K / m + 1) ^ 2), fun r hr f β χ hf hβ hχ horth ↦ ?_⟩
-  have hr₀ : 0 < r := zero_lt_one.trans_le ((le_max_left _ _).trans hr)
-  have hsqrt : 6 * K / m + 1 ≤ √r := Real.le_sqrt_of_sq_le ((le_max_right _ _).trans hr)
-  refine s.eq_zero_of_forall_integral_inner_gaugeFixedLinearization_eq_zero hs h₂ hA'
-    (hu.const_smul_section (a := √r)) (hmK r hr₀.le).1 (hmK r hr₀.le).2 ?_ hf hβ
-      hχ horth
-  have h : 6 * K < √r * m := (div_lt_iff₀ hm₀).1 (by linarith)
-  calc 6 * (√r * K) = √r * (6 * K) := by ring
-    _ < √r * (√r * m) := mul_lt_mul_of_pos_left h (Real.sqrt_pos.2 hr₀)
-    _ = r * m := by rw [← mul_assoc, Real.mul_self_sqrt hr₀.le]
+  obtain ⟨R, hR⟩ :=
+    s.exists_forall_exists_le_norm_sqrt_smul_sq_and_norm_covariantDerivative_sqrt_smul_le_and_mul_lt
+      hs hA' hu hu₀ 6
+  refine ⟨R, fun r hr f β χ hf hβ hχ horth ↦ ?_⟩
+  obtain ⟨m, -, κ, hm, hκ, hκm⟩ := hR r hr
+  exact s.eq_zero_of_forall_integral_inner_gaugeFixedLinearization_eq_zero hs h₂ hA'
+    (hu.const_smul_section (a := √r)) hm hκ hκm hf hβ hχ horth
 
 end TauCeti.SpinCStructure

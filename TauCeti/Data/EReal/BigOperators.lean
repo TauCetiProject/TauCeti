@@ -13,6 +13,8 @@ import Mathlib.Data.EReal.BigOperators
 /-!
 # Finite sums in `EReal`
 
+`EReal.sum_ne_bot`: a finite sum of extended reals different from `⊥` is different from `⊥`.
+
 `EReal.coe_div_le_sum` transfers a real lower bound `c ≤ ∑ i, w i * v i`, valid for every real
 vector `v` representing a family `a` of extended reals that are never `⊥`, to the normalized
 weighted sum `∑ i, (w i / ∑ j, w j) * a i` in `EReal`, where some `a i` may be `⊤`.
@@ -23,6 +25,11 @@ public section
 open Finset
 
 namespace EReal
+
+/-- A finite sum of extended reals that are all different from `⊥` is different from `⊥`. -/
+theorem sum_ne_bot {ι : Type*} {s : Finset ι} {f : ι → EReal} (h : ∀ i ∈ s, f i ≠ ⊥) :
+    ∑ i ∈ s, f i ≠ ⊥ :=
+  Finset.sum_induction f (· ≠ ⊥) (fun _ _ ha hb ↦ add_ne_bot_iff.2 ⟨ha, hb⟩) zero_ne_bot h
 
 /-- A lower bound `c ≤ ∑ i, w i * a i` for finite values `a i` gives the lower bound
 `c / ∑ i, w i` for the normalized weighted sum in `EReal`, where some `a i` may be `⊤`. -/
@@ -45,9 +52,8 @@ theorem coe_div_le_sum {ι : Type*} [Fintype ι] {w : ι → ℝ} (hw : ∀ i, 0
     have hp (i : ι) : 0 < w i / s :=
       _root_.div_pos (hw i) (Finset.sum_pos (fun i _ ↦ hw i) ⟨j, mem_univ j⟩)
     have hrest : ∑ i ∈ Finset.univ.erase j, ((w i / s : ℝ) : EReal) * a i ≠ ⊥ :=
-      Finset.sum_induction _ (· ≠ ⊥) (fun _ _ h₁ h₂ ↦ EReal.add_ne_bot_iff.2 ⟨h₁, h₂⟩)
-        EReal.zero_ne_bot fun i _ ↦ (EReal.mul_ne_bot _ _).2 ⟨.inl (EReal.coe_ne_bot _),
-          .inr (ha i), .inl (EReal.coe_ne_top _), .inl (EReal.coe_nonneg.2 (hp i).le)⟩
+      sum_ne_bot fun i _ ↦ (EReal.mul_ne_bot _ _).2 ⟨.inl (EReal.coe_ne_bot _),
+        .inr (ha i), .inl (EReal.coe_ne_top _), .inl (EReal.coe_nonneg.2 (hp i).le)⟩
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j), hj, EReal.coe_mul_top_of_pos (hp j),
       EReal.top_add_of_ne_bot hrest]
     exact le_top

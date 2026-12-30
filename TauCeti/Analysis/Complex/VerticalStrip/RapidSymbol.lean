@@ -339,7 +339,7 @@ private theorem eventually_eVerticalStripSeminorm_le (M r : ℝ) {ε : ℝ} (hε
     ∀ᶠ n in atTop, eVerticalStripSeminorm M r (limitFun u - ⇑(u n)) ≤ ENNReal.ofReal ε := by
   obtain ⟨N, hN⟩ := exists_seminorm_sub_lt hu M r hε
   refine eventually_atTop.2 ⟨N, fun n hn ↦ eVerticalStripSeminorm_le_of_tendsto
-    (μ := fun m ↦ ⇑(u m - u n)) (fun z ↦ ?_) (eventually_atTop.2 ⟨N, fun m hm ↦ ?_⟩)⟩
+    (μ := fun m ↦ ⇑(u m - u n)) (fun z _ ↦ ?_) (eventually_atTop.2 ⟨N, fun m hm ↦ ?_⟩)⟩
   · simpa using (tendsto_limitFun hu z).sub_const (u n z)
   · rw [← ofReal_seminorm]
     exact ENNReal.ofReal_le_ofReal (hN m hm n hn).le

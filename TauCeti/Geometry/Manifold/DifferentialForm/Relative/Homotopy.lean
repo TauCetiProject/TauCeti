@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Analysis.Calculus.DifferentialForm.Relative.FirstJet
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # Primitives from a homotopy on an open set
@@ -21,7 +22,8 @@ Let `W` be an open subset of a manifold `M` and `S : W × [0, 1] → W` a smooth
 `W` (`TauCeti.exists_relative_primitive_of_homotopy`), by the homotopy formula
 `d β = S (·, 1)^* Δ - S (·, 0)^* Δ`. Moreover `β` vanishes at every point that `S` fixes at all
 times, and it is invariant under every diffeomorphism of `M` preserving `W` and `Δ` and commuting
-with `S`.
+with `S`. If the slices `S (·, t)` carry a tangent vector to null directions of `Δ`, then `β`
+vanishes on that vector (`TauCeti.homotopyOperator_mpullback_apply_apply_eq_zero`).
 
 Moreover `β` has zero first jet at every point `x₀` that `S` fixes at all times and whose chart
 point is an interior point of the model (there `Δ` vanishes as a full ambient tensor, since
@@ -162,14 +164,63 @@ theorem hasFDerivAt_inChartAt_homotopyOperator_mpullback_of_forall_apply_eq [IsM
     exact cylinderHomotopy_congr fun t ht ↦
       mpullbackWithin_cylinderChart_mpullback_eq hS hu huT hsrc hΦ Δ hy ht
 
+/-- The homotopy operator of a pullback `f^* σ` vanishes on tangent vectors `v` at `x` when, at
+every time `t`, the form `σ` at `f (x, t)` vanishes on every family of tangent vectors whose vectors
+after the first are the images of `v` under the derivative of the slice `f (·, t)`. In degree one,
+this holds when the slices of `f` carry `v` to null directions of the two-form `σ`. -/
+theorem homotopyOperator_mpullback_apply_apply_eq_zero
+    {f : M × Icc (0 : ℝ) 1 → N} (hf : MDifferentiable (I.prod (𝓡∂ 1)) I' f)
+    {σ : RoughForm I' N F (k + 1)}
+    (hσ : IsSmoothForm (I.prod (𝓡∂ 1)) 0 (mpullback (I.prod (𝓡∂ 1)) I' f σ)) {x : M}
+    {v : Fin k → TangentSpace I x}
+    (h : ∀ (t : Icc (0 : ℝ) 1) (u : TangentSpace I' (f (x, t))),
+      σ (f (x, t)) (Matrix.vecCons u fun i ↦ mfderiv I I' (fun y ↦ f (y, t)) x (v i)) = 0) :
+    homotopyOperator (mpullback (I.prod (𝓡∂ 1)) I' f σ) x v = 0 := by
+  have : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
+  refine (homotopyOperator_apply_apply hσ x v).trans ?_
+  refine (intervalIntegral.integral_congr fun t _ ↦ ?_).trans intervalIntegral.integral_zero
+  set s := projIcc (0 : ℝ) 1 zero_le_one t
+  have hs (w : TangentSpace I x) : mfderiv I I' (fun y ↦ f (y, s)) x w =
+      mfderiv (I.prod (𝓡∂ 1)) I' f (x, s) (w, (0 : TangentSpace (𝓡∂ 1) s)) :=
+    ((hf (x, s)).mfderiv_apply_inl_eq_of_eventuallyEq .rfl w).symm
+  have key := h s (mfderiv (I.prod (𝓡∂ 1)) I' f (x, s) ((0 : E), (1 : TangentSpace (𝓡∂ 1) s)))
+  simp only [hs] at key
+  refine (mpullback_apply (I := I.prod (𝓡∂ 1)) (I' := I') f σ (x, s) _).trans
+    (Eq.trans (congrArg (σ (f (x, s))) (funext fun i ↦ ?_)) key)
+  -- Both families are given by `Matrix.vecCons`, so compare the first vectors and the others.
+  refine Fin.cases ?_ (fun j ↦ ?_) i
+  · -- `Matrix.cons_val_zero` on both sides. It cannot be used to rewrite, since the entries on the
+    -- left have type `E × EuclideanSpace ℝ (Fin 1)`, which is the tangent space only by definition.
+    rfl
+  · -- `Matrix.cons_val_succ` on both sides, with the zero vectors of `EuclideanSpace ℝ (Fin 1)` and
+    -- `TangentSpace (𝓡∂ 1) s` identified by the definition of the tangent space.
+    rfl
+
 end Stationary
+
+/-- `TauCeti.homotopyOperator_mpullback_apply_apply_eq_zero` for a homotopy `S` of an open set `W`
+and the restriction to `W` of a form `Δ` on `M`. -/
+private theorem homotopyOperator_mpullback_subtype_val_apply_eq_zero {W : Opens M}
+    {Δ : SmoothForm I M F (k + 1)} {S : W × Icc (0 : ℝ) 1 → W}
+    (hS : ContMDiff (I.prod (𝓡∂ 1)) I ∞ S) {x : W} {v : Fin k → TangentSpace I x}
+    (hv : ∀ t (u : TangentSpace I (S (x, t) : M)), Δ.val (S (x, t)) (Matrix.vecCons u fun i ↦
+      mfderiv I I (fun y ↦ (S (y, t) : M)) x (v i)) = 0) :
+    homotopyOperator (mpullback (F := F) (I.prod (𝓡∂ 1)) I S
+      (mpullback (F := F) I I (Subtype.val : W → M) Δ.val)) x v = 0 := by
+  have hSM := contMDiff_subtypeVal.comp hS
+  rw [← mpullback_comp (hS.mdifferentiable (by simp))
+    (contMDiff_subtypeVal (n := 1).mdifferentiable (by simp))]
+  exact homotopyOperator_mpullback_apply_apply_eq_zero (hSM.mdifferentiable (by simp))
+    ((Δ.isSmoothForm.mpullback hSM).of_le (by simp)) hv
 
 /-- **The homotopy-operator primitive on an open set.** Let `S` be a smooth homotopy of an open set
 `W` of `M`, from `S (·, 0)` to the identity, and let `Δ` be a closed form on `M` vanishing at every
 point of the image of `S (·, 0)`. Then `β = h (S^* Δ)` is a smooth primitive of `Δ` on `W`. It
 vanishes at every point which `S` fixes at all times, and has zero first jet at each such point
-whose chart point is an interior point of the model. It is invariant under every diffeomorphism of
-`M` preserving `W` and `Δ` and commuting with `S`. -/
+whose chart point is an interior point of the model. It vanishes on every family `v` of tangent
+vectors at `x` such that, for all `t`, `Δ` at `S (x, t)` vanishes on every family whose vectors
+after the first are the images of `v` under the derivative of `S (·, t)`. It is invariant under
+every diffeomorphism of `M` preserving `W` and `Δ` and commuting with `S`. -/
 theorem exists_relative_primitive_of_homotopy {W : Opens M} {Δ : SmoothForm I M F (k + 1)}
     (hΔ : Δ.IsClosed) (S : W × Icc (0 : ℝ) 1 → W) (hS : ContMDiff (I.prod (𝓡∂ 1)) I ∞ S)
     (hS1 : ∀ x, S (x, 1) = x) (hS0 : ∀ x, Δ.val (S (x, 0) : M) = 0) :
@@ -178,6 +229,9 @@ theorem exists_relative_primitive_of_homotopy {W : Opens M} {Δ : SmoothForm I M
       (∀ x, (∀ t, S (x, t) = x) → extChartAt I x x ∈ interior (range I) →
         HasFDerivAt (RoughForm.inChartAt β.val x) (0 : E →L[ℝ] E [⋀^Fin k]→L[ℝ] F)
           (extChartAt I x x)) ∧
+      (∀ x (v : Fin k → TangentSpace I x), (∀ t (u : TangentSpace I (S (x, t) : M)),
+        Δ.val (S (x, t)) (Matrix.vecCons u fun i ↦
+          mfderiv I I (fun y ↦ (S (y, t) : M)) x (v i)) = 0) → β.val x v = 0) ∧
       ∀ (g : M ≃ₘ⟮I, I⟯ M) (hgW : ∀ x, x ∈ W ↔ g x ∈ W), mpullback (F := F) I I g Δ.val = Δ.val →
         (∀ x t, S (g.subtype hgW x, t) = g.subtype hgW (S (x, t))) →
           mpullback (F := F) (k := k) I I (g.subtype hgW) β.val = β.val := by
@@ -190,7 +244,7 @@ theorem exists_relative_primitive_of_homotopy {W : Opens M} {Δ : SmoothForm I M
   refine ⟨⟨homotopyOperator (mpullback (I.prod (𝓡∂ 1)) I S η.val),
     (IsSmoothForm.homotopyOperator (r := ⊤)
       (η.isSmoothForm.mpullback hS)).mem_smoothBundleForms⟩, ?_, fun x hx ↦ ?_,
-    fun x hx hint ↦ ?_, fun g hgW hgΔ hgS ↦ ?_⟩
+    fun x hx hint ↦ ?_, fun x v hv ↦ ?_, fun g hgW hgΔ hgS ↦ ?_⟩
   · -- `d β = S (·, 1)^* η - S (·, 0)^* η`, the first term is `η` and the second vanishes.
     rw [mextDeriv_homotopyOperator_mpullback (hS.of_le (by simp))
       (η.isSmoothForm.of_le (by simp)) hηc]
@@ -209,6 +263,8 @@ theorem exists_relative_primitive_of_homotopy {W : Opens M} {Δ : SmoothForm I M
       (by rw [SmoothForm.coe_mpullback_subtype_val_apply, ← hx 0]; exact hS0 x)
     exact ((η.isSmoothForm.contDiffWithinAt_inChartAt_self x).contDiffAt
       (mem_interior_iff_mem_nhds.1 hint)).differentiableAt (by simp)
+  · have h := homotopyOperator_mpullback_subtype_val_apply_eq_zero hS hv
+    rwa [← hηv] at h
   · -- The homotopy is equivariant and `η` is invariant, so the homotopy operator is invariant.
     refine mpullback_homotopyOperator_mpullback_of_comp_eq (hS.mdifferentiable (by simp))
       ((η.isSmoothForm.mpullback hS).of_le (by simp)) ((g.subtype hgW).mdifferentiable (by simp))

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Solution
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
 public import TauCeti.Topology.VectorBundle.SpinStructure.Twist.Basic
-import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordProjection
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Clifford.Projection
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.WallCoordinate
 import TauCeti.Analysis.PDE.SeibergWitten.WallCoordinate
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
@@ -16,7 +16,7 @@ import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 /-!
 # Large-parameter solutions on a symplectic four-manifold are irreducible
 
-Let `(X, g, j)` be a closed connected Riemannian four-manifold with an orthogonal almost complex
+Let `(X, g, j)` be a closed Riemannian four-manifold with an orthogonal almost complex
 structure whose Kähler form `ω` is closed, with its canonical `Spinᶜ` structure `s_ω`. Let `E` be a
 Hermitian line over `X`. Taubes's perturbation `η_r = F_{A₀}⁺ - (r / 4) ω`
 (`TauCeti.OrthonormalFrameBundle.canonicalPerturbation`) is used for the Seiberg–Witten equations of
@@ -169,7 +169,7 @@ theorem kahlerTwoForm_mem_selfDualForms (he : (e.map b.repr.symm).toBasis.orient
   exact congrArg _ (hodgeStar_kahlerForm _ _ hJ₀ hF e h₀ h₂ o b hJV
     (hodgeStar_kahlerForm_model e h₀ h₂ o b hJV he) fun v ↦ by simp)
 
-variable [IB.Boundaryless] [T2Space B] [CompactSpace B] [ConnectedSpace B] [ChartedSpace EB B]
+variable [IB.Boundaryless] [T2Space B] [CompactSpace B] [Nonempty B] [ChartedSpace EB B]
   (L : B → Type) [TopologicalSpace (TotalSpace Circle L)] [∀ x, TopologicalSpace (L x)]
   [FiberBundle Circle L] [∀ x, MulAction Circleᵐᵒᵖ (L x)] [PrincipalBundle Circle L]
   [ContMDiffFiberBundle ∞ SpinC (SpinCStructure.twist L
@@ -177,7 +177,7 @@ variable [IB.Boundaryless] [T2Space B] [CompactSpace B] [ConnectedSpace B] [Char
       (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂)).P IB IC]
 
 include hJV in
-/-- **Solutions at large parameter are irreducible.** Let `(X, g, j)` be a closed connected
+/-- **Solutions at large parameter are irreducible.** Let `(X, g, j)` be a nonempty closed
 Riemannian four-manifold with an orthogonal almost complex structure and closed Kähler form `ω`,
 oriented by its canonical `Spinᶜ` structure `s_ω` when the model frame `e` is positive for `o` (so
 that this is the orientation defined by `j`), let `E` be the Hermitian line of a circle bundle

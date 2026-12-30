@@ -29,6 +29,7 @@ submodules form a graded monoid.
 
 ## Main results
 
+* `Matrix.mem_weightSubmodule_iff_hasWeightShift`: membership is a shift into a singleton.
 * `Matrix.weightSubmodule.gradedMonoid`: `1` has weight `0`, and weights add under multiplication.
 * `Matrix.pow_mem_weightSubmodule_natCast`: the `m`th power of a matrix of weight `1` has weight
   `m`.
@@ -64,15 +65,21 @@ variable (R : Type*) {n X : Type*} [Semiring R]
 unless `μ a - μ b = β`. -/
 def weightSubmodule [Sub X] (μ : n → X) (β : X) : Submodule R (Matrix n n R) where
   carrier := {M | ∀ a b, μ a - μ b ≠ β → M a b = 0}
-  zero_mem' _ _ _ := rfl
-  add_mem' {M N} hM hN a b h := by rw [Matrix.add_apply, hM a b h, hN a b h, add_zero]
-  smul_mem' c M hM a b h := by rw [Matrix.smul_apply, hM a b h, smul_zero]
+  zero_mem' := hasWeightShift_singleton_iff.mp (hasWeightShift_zero μ {β})
+  add_mem' hM hN := hasWeightShift_singleton_iff.mp
+    ((hasWeightShift_singleton_iff.mpr hM).add (hasWeightShift_singleton_iff.mpr hN))
+  smul_mem' c _ hM := hasWeightShift_singleton_iff.mp ((hasWeightShift_singleton_iff.mpr hM).smul c)
 
 variable {R}
 
 theorem mem_weightSubmodule [Sub X] {μ : n → X} {β : X} {M : Matrix n n R} :
     M ∈ weightSubmodule R μ β ↔ ∀ a b, μ a - μ b ≠ β → M a b = 0 :=
   Iff.rfl
+
+/-- Membership in the weight submodule is the singleton weight-shift condition. -/
+theorem mem_weightSubmodule_iff_hasWeightShift [Sub X] {μ : n → X} {β : X}
+    {M : Matrix n n R} : M ∈ weightSubmodule R μ β ↔ HasWeightShift μ {β} M :=
+  mem_weightSubmodule.trans hasWeightShift_singleton_iff.symm
 
 /-- A matrix has weight `β` if and only if `μ a = μ b + β` for each of its nonzero entries
 `M a b`. -/

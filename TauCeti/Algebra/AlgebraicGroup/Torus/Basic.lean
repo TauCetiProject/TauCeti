@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RankOne
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Rank.One
 import TauCeti.Algebra.Coalgebra.BaseChange
 import TauCeti.Algebra.Coalgebra.Cocommutative
 

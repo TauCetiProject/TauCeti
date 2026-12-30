@@ -8,12 +8,15 @@ module
 public import Mathlib.Algebra.Homology.Single
 
 /-!
-# Chain maps into single complexes
+# Chain maps into single complexes, and complexes concentrated in one degree
 
 The single complex `(HomologicalComplex.single C c j).obj A` is zero away from degree `j`, so
 every chain map into it vanishes in the degrees `i ≠ j`
 (`HomologicalComplex.Hom.to_single_f_eq_zero`). For instance, an augmentation
 `K ⟶ (ChainComplex.single₀ C).obj A` vanishes in positive degrees.
+
+A complex which vanishes outside degree `j` is isomorphic to the single complex on its term of
+degree `j` (`HomologicalComplex.isoSingle`).
 -/
 
 public section
@@ -31,5 +34,50 @@ since its target does. -/
 lemma Hom.to_single_f_eq_zero {K : HomologicalComplex C c} {j : ι} {A : C}
     (f : K ⟶ (single C c j).obj A) {i : ι} (hi : i ≠ j) : f.f i = 0 :=
   (isZero_single_obj_X c j A i hi).eq_of_tgt _ _
+
+/-- The identifications of `A` and `B` with the terms of degree `i = j` of the single complexes on
+them are natural. -/
+@[reassoc]
+lemma singleObjXIsoOfEq_inv_comp_single_map_f {A B : C} (f : A ⟶ B) {i j : ι} (hi : i = j) :
+    (singleObjXIsoOfEq c j A i hi).inv ≫ ((single C c j).map f).f i =
+      f ≫ (singleObjXIsoOfEq c j B i hi).inv := by
+  subst hi
+  rw [single_map_f_self]
+  exact Iso.inv_hom_id_assoc (singleObjXSelf c i A) _
+
+/-- A complex `K` which vanishes outside degree `j` is isomorphic to the single complex on `K.X j`
+in degree `j`. The hypothesis on the differential from degree `j` to itself is automatic when the
+complex shape does not relate `j` to itself. -/
+noncomputable def isoSingle (K : HomologicalComplex C c) (j : ι)
+    (hK : ∀ i, i ≠ j → IsZero (K.X i)) (hd : K.d j j = 0) : K ≅ (single C c j).obj (K.X j) where
+  hom := mkHomToSingle (𝟙 _) fun i _ ↦ by
+    by_cases hi : i = j
+    · subst hi; simp [hd]
+    · exact (hK i hi).eq_of_src _ _
+  inv := mkHomFromSingle (𝟙 _) fun i _ ↦ by
+    by_cases hi : i = j
+    · subst hi; simp [hd]
+    · exact (hK i hi).eq_of_tgt _ _
+  hom_inv_id := by
+    ext i
+    by_cases hi : i = j
+    · subst hi; simp
+    · exact (hK i hi).eq_of_src _ _
+
+/-- In degree `j` the isomorphism `K.isoSingle j` is the identification of `K.X j` with the term of
+degree `j` of the single complex. -/
+@[simp]
+lemma isoSingle_hom_f_self (K : HomologicalComplex C c) (j : ι)
+    (hK : ∀ i, i ≠ j → IsZero (K.X i)) (hd : K.d j j = 0) :
+    (K.isoSingle j hK hd).hom.f j = (singleObjXSelf c j (K.X j)).inv := by
+  simp [isoSingle]
+
+/-- In degree `j` the inverse of `K.isoSingle j` is the identification of the term of degree `j` of
+the single complex with `K.X j`. -/
+@[simp]
+lemma isoSingle_inv_f_self (K : HomologicalComplex C c) (j : ι)
+    (hK : ∀ i, i ≠ j → IsZero (K.X i)) (hd : K.d j j = 0) :
+    (K.isoSingle j hK hd).inv.f j = (singleObjXSelf c j (K.X j)).hom := by
+  simp [isoSingle]
 
 end HomologicalComplex

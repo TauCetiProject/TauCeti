@@ -239,6 +239,18 @@ lemma ofScheme.objEquiv_map_toFunctor_obj (X : Scheme.{u}) {T T' : Scheme.{u}} (
       f ≫ ofScheme.objEquiv X T M :=
   ofSheaf.objEquiv_map_toFunctor_obj _ f M
 
+/-- The morphism of stacks induced by a morphism of schemes `f : X ⟶ Y` sends an object `T ⟶ X` to
+its composition with `f`. -/
+@[simp]
+lemma ofScheme.objEquiv_ofSheafMap_yoneda_map_app_toFunctor_obj {X Y : Scheme.{u}} (f : X ⟶ Y)
+    (T : Scheme.{u}) (M : (ofScheme X).toSchPseudofunctor.obj (.mk (op T))) :
+    ofScheme.objEquiv Y T
+      (((ofSheafMap (Scheme.fppfTopology.yoneda.map f)).app (.mk (op T))).toFunctor.obj M) =
+        ofScheme.objEquiv X T M ≫ f :=
+  -- `ofScheme.objEquiv` is `ofSheaf.objEquiv` for the sheaf represented by the scheme, and the map
+  -- of represented sheaves given by `f` is by definition composition with `f` on sections.
+  ofSheaf.objEquiv_ofSheafMap_app_toFunctor_obj (Scheme.fppfTopology.yoneda.map f) T M
+
 /-- A morphism of fppf sheaves is determined by the morphism of stacks in setoids it induces. -/
 lemma ofSheafMap_injective {F G : Sheaf Scheme.fppfTopology (Type u)} :
     Function.Injective (ofSheafMap : (F ⟶ G) → (ofSheaf F).Hom (ofSheaf G)) := fun α β h ↦ by
@@ -313,30 +325,22 @@ instance isEquivalence_prod'_ofSheafMap_yoneda_map_app (T T' : Scheme.{u})
   obtain ⟨⟨U⟩⟩ := S
   -- An object of a fibre of the stack of a scheme is the morphism it corresponds to, and the
   -- projections compose it with the projections of the product.
-  have hfst (M : (ofSheaf (Scheme.fppfTopology.yoneda.obj (T ⨯ T'))).toSchPseudofunctor.obj
-      (.mk (op U))) :
-      ofSheaf.objEquiv _ U (((ofSheafMap (Scheme.fppfTopology.yoneda.map
-        (prod.fst : T ⨯ T' ⟶ T))).app _).toFunctor.obj M) =
-          ofSheaf.objEquiv (Scheme.fppfTopology.yoneda.obj (T ⨯ T')) U M ≫ prod.fst :=
-    ofSheaf.objEquiv_ofSheafMap_app_toFunctor_obj _ _ M
-  have hsnd (M : (ofSheaf (Scheme.fppfTopology.yoneda.obj (T ⨯ T'))).toSchPseudofunctor.obj
-      (.mk (op U))) :
-      ofSheaf.objEquiv _ U (((ofSheafMap (Scheme.fppfTopology.yoneda.map
-        (prod.snd : T ⨯ T' ⟶ T'))).app _).toFunctor.obj M) =
-          ofSheaf.objEquiv (Scheme.fppfTopology.yoneda.obj (T ⨯ T')) U M ≫ prod.snd :=
-    ofSheaf.objEquiv_ofSheafMap_app_toFunctor_obj _ _ M
+  have hfst := ofScheme.objEquiv_ofSheafMap_yoneda_map_app_toFunctor_obj
+    (prod.fst : T ⨯ T' ⟶ T) U
+  have hsnd := ofScheme.objEquiv_ofSheafMap_yoneda_map_app_toFunctor_obj
+    (prod.snd : T ⨯ T' ⟶ T') U
   exact
     { faithful := ⟨fun {_ _} _ _ _ ↦ Subsingleton.elim _ _⟩
       full := ⟨fun {M N} φ ↦ by
-        have h : M = N := (ofSheaf.objEquiv _ U).injective <| prod.hom_ext
-          (by rw [← hfst, ← hfst]; exact congrArg _ (IsDiscrete.eq_of_hom φ.1))
-          (by rw [← hsnd, ← hsnd]; exact congrArg _ (IsDiscrete.eq_of_hom φ.2))
+        have h : M = N := (ofScheme.objEquiv _ U).injective <| prod.hom_ext
+          ((hfst M).symm.trans ((congrArg _ (IsDiscrete.eq_of_hom φ.1)).trans (hfst N)))
+          ((hsnd M).symm.trans ((congrArg _ (IsDiscrete.eq_of_hom φ.2)).trans (hsnd N)))
         exact ⟨eqToHom h, Prod.ext (Subsingleton.elim _ _) (Subsingleton.elim _ _)⟩⟩
       essSurj := ⟨fun ⟨x, y⟩ ↦ by
-        let M := (ofSheaf.objEquiv (Scheme.fppfTopology.yoneda.obj (T ⨯ T')) U).symm
-          (prod.lift (ofSheaf.objEquiv _ U x) (ofSheaf.objEquiv _ U y))
-        refine ⟨M, ⟨Iso.prod (eqToIso ((ofSheaf.objEquiv _ U).injective ?_))
-          (eqToIso ((ofSheaf.objEquiv _ U).injective ?_))⟩⟩
+        let M := (ofScheme.objEquiv (T ⨯ T') U).symm
+          (prod.lift (ofScheme.objEquiv _ U x) (ofScheme.objEquiv _ U y))
+        refine ⟨M, ⟨Iso.prod (eqToIso ((ofScheme.objEquiv _ U).injective ?_))
+          (eqToIso ((ofScheme.objEquiv _ U).injective ?_))⟩⟩
         · exact (hfst M).trans (by simp [M])
         · exact (hsnd M).trans (by simp [M])⟩ }
 

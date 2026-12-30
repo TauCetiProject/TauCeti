@@ -21,8 +21,9 @@ A real combination `a cos x + b sin x` is a single shifted cosine: with `z = a +
 set of `cos` is a union of two cosets of `2πℤ`, so it is countable (`Real.countable_setOf_cos_eq`),
 hence a Lebesgue null set (`Real.volume_setOf_cos_eq`; almost everywhere, `Real.ae_cos_ne`),
 and each level set of `a cos x + b sin x` is countable unless `a = b = 0`
-(`Real.countable_setOf_mul_cos_add_mul_sin_eq`). Since an interval of positive length is
-uncountable, the complement of such a level set, or of a countable union of them, is dense.
+(`Real.countable_setOf_mul_cos_add_mul_sin_eq`). In particular `sin x ≠ c` for almost every `x`
+(`Real.ae_sin_ne`). Since an interval of positive length is uncountable, the complement of such a
+level set, or of a countable union of them, is dense.
 
 This is the form in which a one-parameter family of `2 × 2` matrices such as `θ ↦ R(θ) A`, with
 `R(θ)` a rotation, has trace avoiding a prescribed countable set of values for all but countably
@@ -86,6 +87,11 @@ theorem countable_setOf_mul_cos_add_mul_sin_eq {a b : ℝ} (hab : a ≠ 0 ∨ b 
   rw [mul_cos_add_mul_sin_eq_norm_mul_cos_sub_arg] at hx
   simp only [mem_preimage, mem_ofPred_eq]
   rw [eq_div_iff hz, ← hx, mul_comm]
+
+/-- Almost every `x` has `sin x ≠ c`, since the level set `{x | sin x = c}` is countable. -/
+theorem ae_sin_ne (c : ℝ) : ∀ᵐ x : ℝ, sin x ≠ c := by
+  simpa using (countable_setOf_mul_cos_add_mul_sin_eq (a := 0) (.inr one_ne_zero) c).ae_notMem
+    MeasureTheory.volume
 
 /-- The function `a cos t + b sin t` vanishes at some point of `[0, π)`. -/
 theorem exists_mem_Ico_mul_cos_add_mul_sin_eq_zero (a b : ℝ) :

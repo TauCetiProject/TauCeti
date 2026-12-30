@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 import TauCeti.Algebra.Divisibility.Hom
 import TauCeti.RingTheory.AdicCompletion.Quotient
 import TauCeti.RingTheory.Ideal.Span.Pair
+import TauCeti.RingTheory.Localization.IntegerMultiple
 import TauCeti.RingTheory.Perfectoid.AMax.Frobenius.Twist
 import TauCeti.RingTheory.Perfectoid.Ainf
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
@@ -47,6 +48,8 @@ image of `W(S)`.
   field or `𝓞_ℂ_[p]`, where `ε ≠ 1` is the only condition on `ε`.
 * `TauCeti.Perfectoid.BMaxPlus.natCast_pow_mul_mem_range_of_dvd_mu`: if `e ∣ μ` and `e ^ n y` lies
   in `A_max`, then so does `p ^ (2 n) y`.
+* `TauCeti.Perfectoid.BMaxPlus.exists_forall_natCast_pow_mul_mem_range_of_mulVec_eq`: if
+  `e ∣ μ`, the solutions `w` of `U y = e ^ n w` with `y` over `A_max` have bounded denominators.
 * `TauCeti.Perfectoid.BMaxPlus.algebraMap_wittVector_injective`: `W(S) → B⁺_max` is injective when
   `W(S)` is `(p, ξ)`-adically separated, and
   `TauCeti.Perfectoid.BMaxPlus.algebraMap_wittVector_injective_of_isPrimitiveRoot`, its case
@@ -59,8 +62,10 @@ Adapted from `New.Period.Amax.mem_span_pow_of_p_pow_dvd`,
 `New.Period.amaxImage.p_pow_mul_mem_of_dvd_mu` in
 `src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-Copyright 2026 Anthropic, PBC), descending from `grh-lean`, https://github.com/lsernau/grh-lean.
-There `S` is the tilt of `O_C`.
+Copyright 2026 Anthropic, PBC), descending from `grh-lean`, https://github.com/lsernau/grh-lean, and
+from `New.Lift.Chart.exists_p_pow_mul_mem_amaxImage` in
+`src/Lib/PadicHodge/Kisin/PeriodMatrixBasis.lean` of the same project. There `S` is the tilt of
+`O_C`.
 
 ## References
 
@@ -71,6 +76,7 @@ There `S` is the tilt of `O_C`.
 public section
 
 open _root_.WittVector Polynomial
+open scoped Matrix
 
 namespace TauCeti.Perfectoid
 
@@ -146,6 +152,29 @@ theorem natCast_pow_mul_mem_range_of_dvd_mu {e : WittVector p S} (he : e ∣ mu 
     (p : BMaxPlus p ε) ^ (2 * n) * y ∈ (algebraMap (AMax p ε) (BMaxPlus p ε)).range :=
   exists_algebraMap_eq_pow_mul_of_dvd_mu (AMax.natCast_mul_xiDivP p ε).symm he
     (fun _ hF _ hz ↦ mem_range_of_aeval_mul_mem_range p ε hξ hF hz) h
+
+/-- **Bounded denominators of solutions of a linear system.** Let `ξ` be regular modulo `p` in
+`W(S)` and let `e` divide `μ`. For every matrix `U` over `B⁺_max` and every `n` there is a `k` such
+that `U y = e ^ n w` with `y` over the image of `A_max` puts `p ^ k w` over the image of `A_max`. -/
+theorem exists_forall_natCast_pow_mul_mem_range_of_mulVec_eq {l d : Type*} [Finite l] [Fintype d]
+    (U : Matrix l d (BMaxPlus p ε)) {e : WittVector p S} (he : e ∣ mu p ε) (n : ℕ) :
+    ∃ k : ℕ, ∀ {y : d → BMaxPlus p ε} {w : l → BMaxPlus p ε},
+      U *ᵥ y = algebraMap (WittVector p S) (BMaxPlus p ε) e ^ n • w →
+      (∀ i, y i ∈ (algebraMap (AMax p ε) (BMaxPlus p ε)).range) →
+      ∀ i, (p : BMaxPlus p ε) ^ k * w i ∈ (algebraMap (AMax p ε) (BMaxPlus p ε)).range := by
+  -- `p ^ m` clears the denominators of `U`, and removing `e ^ n` costs a further `p ^ (2 n)`
+  obtain ⟨⟨_, m, rfl⟩, N, hN⟩ :=
+    TauCeti.IsLocalization.exists_matrix_map_eq_smul (.powers (p : AMax p ε)) U
+  have hU (i : l) (j : d) :
+      (p : BMaxPlus p ε) ^ m * U i j ∈ (algebraMap (AMax p ε) (BMaxPlus p ε)).range :=
+    ⟨N i j, by simpa [Algebra.smul_def] using congrFun₂ hN i j⟩
+  refine ⟨2 * n + m, fun {y w} h hy i ↦ ?_⟩
+  rw [pow_add, mul_assoc]
+  refine natCast_pow_mul_mem_range_of_dvd_mu p ε hξ he ?_
+  have hi := congrFun h i
+  rw [Pi.smul_apply, smul_eq_mul] at hi
+  rw [mul_left_comm, ← hi, Matrix.mulVec, dotProduct, Finset.mul_sum]
+  exact sum_mem fun j _ ↦ by rw [← mul_assoc]; exact mul_mem (hU i j) (hy j)
 
 /-- If `ξ` is regular modulo `p` and `W(S)` is `(p, ξ)`-adically separated, then
 `W(S) → B⁺_max` is injective. -/

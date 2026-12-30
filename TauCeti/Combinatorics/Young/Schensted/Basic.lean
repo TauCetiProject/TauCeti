@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.Schensted.RowInsertBy
+public import TauCeti.Combinatorics.Young.Schensted.ReverseRowInsertBy
 public import Mathlib.Data.List.Chain
 public import Mathlib.Data.List.MinMax
 public import TauCeti.Data.List.GetD
@@ -42,9 +42,10 @@ empty, leaves a tableau (`List.IsTableauRows.filter`), whose rows are the restri
 of the given one (`List.IsTableauRows.getD_filter`).
 
 Reverse insertion `TauCeti.reverseRowInsert k T` removes the last entry of row `k` and moves it
-up by `TauCeti.reverseRowBump`, row by row, ejecting a letter from the first row. It undoes
-insertion (`TauCeti.reverseRowInsert_rowInsert`), and conversely, from a corner of a tableau it
-produces a tableau and a letter whose insertion recovers the original tableau with the new cell
+up by `TauCeti.reverseRowBump`, row by row, ejecting a letter from the first row. It is the case
+`r = (· < ·)` of `TauCeti.reverseRowInsertBy r`. It undoes insertion
+(`TauCeti.reverseRowInsert_rowInsert`), and conversely, from a corner of a tableau it produces a
+tableau and a letter whose insertion recovers the original tableau with the new cell
 at that corner (`TauCeti.rowInsert_reverseRowInsert`, `List.IsTableauRows.reverseRowInsert`).
 So insertion is a bijection between pairs of a tableau and a letter, and tableaux with a chosen
 corner (`TauCeti.rowInsertEquiv`). Iterating it over the letters of a word, and recording the
@@ -120,6 +121,11 @@ structure IsTableauRows [Preorder α] (rows : List (List α)) : Prop where
   /-- Every row sits on top of the next one. -/
   isChain : rows.IsChain IsRowAbove
 
+/-- The tableaux for the comparison `<` are the semistandard tableaux. -/
+theorem isTableauRowsBy_lt_iff [LinearOrder α] {rows : List (List α)} :
+    rows.IsTableauRowsBy (· < ·) ↔ rows.IsTableauRows := by
+  simp only [isTableauRowsBy_iff, isTableauRows_iff, not_lt, sortedLE_iff_pairwise]
+
 variable [Preorder α]
 
 /-- The empty tableau. -/
@@ -139,6 +145,14 @@ theorem isTableauRows_cons {row : List α} {rows : List (List α)} :
 theorem IsTableauRows.tail {row : List α} {rows : List (List α)}
     (h : IsTableauRows (row :: rows)) : IsTableauRows rows :=
   (isTableauRows_cons.mp h).2.2.2
+
+/-- The first entry of a tableau is less than every entry of the rows below the first row. -/
+theorem IsTableauRows.lt_of_mem_flatten {a z : α} {row : List α} {rows : List (List α)}
+    (h : IsTableauRows ((a :: row) :: rows)) (hz : z ∈ rows.flatten) : a < z := by
+  obtain ⟨_ | ⟨b, lower⟩, hlower, hz⟩ := mem_flatten.mp hz
+  · simp at hz
+  · exact (isRowAboveBy_cons_cons.mp (h.isChain.rel_cons hlower)).1.trans_le
+      ((h.sortedLE _ (mem_cons_of_mem _ hlower)).pairwise.rel_head hz)
 
 /-- **Restricting a tableau to a lower set of letters**, such as the letters less than a bound:
 keeping only the entries in the lower set, and dropping the rows this makes empty, leaves a
@@ -336,6 +350,15 @@ theorem getD_appendToRow (a : α) {k : ℕ} {rows : List (List α)} (hk : k ≤ 
       | zero => simp [appendToRow]
       | succ i => simpa [appendToRow] using ih (by simpa using hk) i
 
+/-- If `k` is at most the number of rows, **appending to row `k` lengthens this row by one** and no
+other row. So row `k` may be the new row just below the last one, but not one beyond it. Rows beyond
+the last one are read as empty. -/
+theorem length_getD_appendToRow (a : α) {k : ℕ} {rows : List (List α)} (hk : k ≤ rows.length)
+    (i : ℕ) : ((appendToRow a k rows).getD i []).length =
+      (rows.getD i []).length + if i = k then 1 else 0 := by
+  rw [getD_appendToRow a hk]
+  grind
+
 /-- Appending to row `k` adds a new row exactly when `k` is the number of rows. -/
 theorem length_appendToRow (a : α) {k : ℕ} {rows : List (List α)} (hk : k ≤ rows.length) :
     (appendToRow a k rows).length = max rows.length (k + 1) := by
@@ -437,6 +460,24 @@ theorem _root_.List.IsTableauRows.appendToRow [Preorder α] {rows : List (List �
         cases rows with
         | nil => simp at hk
         | cons lower rows => simpa [TauCeti.appendToRow] using hab
+
+/-- If the insertion of `x` into `rows` for a comparison `r` ends above row `s`, it does not affect
+a letter `k` at the end of row `s`, whatever `k` is. Row `s` is one of the rows or the new row just
+below them. -/
+theorem rowInsertBy_appendToRow_of_rowInsertIndexBy_lt {r : α → α → Prop} [DecidableRel r] {x : α}
+    (k : α) {s : ℕ} {rows : List (List α)} (hs : s ≤ rows.length)
+    (h : rowInsertIndexBy r x rows < s) :
+    rowInsertBy r x (appendToRow k s rows) = appendToRow k s (rowInsertBy r x rows) := by
+  induction rows generalizing x s with
+  | nil => simp_all
+  | cons row rows ih =>
+    obtain _ | s := s
+    · simp at h
+    cases hb : (bumpFirst (r x) x row).2 with
+    | none => simp [rowInsertBy_cons_of_eq_none _ hb]
+    | some y =>
+      rw [rowInsertIndexBy_cons_of_eq_some _ hb] at h
+      simp [rowInsertBy_cons_of_eq_some _ hb, ih (by simpa using hs) (Nat.lt_of_succ_lt_succ h)]
 
 /-! ### Removing the last letter of a row -/
 
@@ -546,15 +587,10 @@ theorem _root_.List.IsTableauRows.dropLastOfRow [Preorder α] {k : ℕ}
       by_cases hd : row.dropLast = []
       · simpa [TauCeti.dropLastOfRow, hd] using hrows
       · simp only [TauCeti.dropLastOfRow, hd, ite_false]
-        have hk' : (rows.headD []).length ≤ row.dropLast.length := by
-          cases rows with
-          | nil => simp
-          | cons lower rows => simp at hk ⊢; omega
-        refine isTableauRows_cons.mpr ⟨hd, sortedLE_iff_pairwise.mpr
-          ((sortedLE_iff_pairwise.mp hs).sublist (dropLast_sublist _)), ⟨hk', fun j hu hl => ?_⟩,
-          hrows⟩
-        rw [getElem_dropLast]
-        exact hab.getElem_rel j (by simp at hu; omega) hl
+        have hk' : (rows.headD []).length < row.length := by
+          cases rows <;> simpa using hk
+        exact isTableauRows_cons.mpr ⟨hd, sortedLE_iff_pairwise.mpr
+          ((sortedLE_iff_pairwise.mp hs).sublist (dropLast_sublist _)), hab.dropLast hk', hrows⟩
     | succ k =>
       refine isTableauRows_cons.mpr ⟨hne, hs, ?_, ih hrows (by simpa using hk)⟩
       cases k with
@@ -678,46 +714,12 @@ theorem pairwise_rowInsert [PartialOrder β] (hf : Monotone f) {x : α} {rows : 
     (hpw : rows.Pairwise fun upper lower => ∀ a ∈ lower, ∀ b ∈ upper, f a = f b → a ≤ b)
     (hx : ∀ row ∈ rows, ∀ a ∈ row, f a = f x → a ≤ x) :
     (rowInsert x rows).Pairwise fun upper lower =>
-      ∀ a ∈ lower, ∀ b ∈ upper, f a = f b → a ≤ b := by
-  induction rows generalizing x with
-  | nil => simp
-  | cons row rows ih =>
-    rw [pairwise_cons] at hpw
-    cases hbump : (rowBump x row).2 with
-    | none =>
-      rw [rowInsert_cons_of_eq_none _ hbump,
-        rowBump_of_forall_le x row ((rowBump_snd_eq_none_iff x row).mp hbump), pairwise_cons]
-      refine ⟨fun r hr a ha b hb hab => ?_, hpw.2⟩
-      rcases mem_append.mp hb with hb | hb
-      · exact hpw.1 r hr a ha b hb hab
-      · obtain rfl := mem_singleton.mp hb
-        exact hx r (mem_cons_of_mem _ hr) a ha hab
-    | some y =>
-      have hy := mem_of_rowBump_snd_eq_some hbump
-      have hxy : f x < f y :=
-        (hf.lt_iff_lt_of_eq_imp_le (hx row mem_cons_self y hy)).mpr
-          (lt_of_rowBump_snd_eq_some hbump)
-      obtain ⟨before, after, hrow, hout, hle, -⟩ :=
-        (rowBump_eq_some_iff x y row (rowBump x row).1).mp (Prod.ext rfl hbump)
-      rw [rowInsert_cons_of_eq_some _ hbump, hout, pairwise_cons]
-      refine ⟨fun r hr a ha b hb hab => ?_, ih (fun r hr => hsort r (mem_cons_of_mem _ hr)) hpw.2
-        fun r hr a ha => hpw.1 r hr a ha y hy⟩
-      -- An entry of `rowInsert y rows` is the bumped letter `y` or an entry of a lower row.
-      rcases mem_cons.mp ((flatten_rowInsert_perm y rows).subset (mem_flatten_of_mem hr ha))
-        with rfl | ha'
-      · have hsorted := hsort row mem_cons_self
-        rw [hrow, sortedLE_append, sortedLE_cons] at hsorted
-        rcases mem_append.mp hb with hb | hb
-        · exact absurd hab (((hf (hle b hb)).trans_lt hxy).ne')
-        rcases mem_cons.mp hb with rfl | hb
-        · exact absurd hab hxy.ne'
-        · exact hsorted.2.1.1 b hb
-      · obtain ⟨r', hr', ha'⟩ := mem_flatten.mp ha'
-        rcases mem_append.mp hb with hb | hb
-        · exact hpw.1 r' hr' a ha' b (hrow ▸ mem_append_left _ hb) hab
-        rcases mem_cons.mp hb with rfl | hb
-        · exact hx r' (mem_cons_of_mem _ hr') a ha' hab
-        · exact hpw.1 r' hr' a ha' b (hrow ▸ mem_append_right _ (mem_cons_of_mem _ hb)) hab
+      ∀ a ∈ lower, ∀ b ∈ upper, f a = f b → a ≤ b :=
+  -- If `x` passes `z` and bumps `y`, then `f z ≤ f x ≤ f y`, so `f y = f z` would give `y ≤ x`.
+  pairwise_rowInsertBy (fun _ _ _ hyx hxy hxz he => absurd
+      (hyx (le_antisymm (he.trans_le (hf (not_lt.mp hxz))) (hf hxy.le))) hxy.not_ge)
+    (fun row hrow => (hsort row hrow).pairwise.imp (S := fun a b => f a = f b → a ≤ b)
+      fun h _ => h) hpw hx
 
 end Map
 
@@ -838,6 +840,13 @@ theorem rowInsert_appendToRow {x k : α} {s : ℕ} {rows : List (List α)} (hx :
   simp only [hne, ↓reduceIte]
   exact e₁.symm
 
+/-- If the insertion of `x` into `rows` ends above row `s`, it does not affect a letter `k` at the
+end of row `s`, whatever `k` is. Row `s` is one of the rows or the new row just below them. -/
+theorem rowInsert_appendToRow_of_rowInsertIndex_lt {x : α} (k : α) {s : ℕ} {rows : List (List α)}
+    (hs : s ≤ rows.length) (h : rowInsertIndex x rows < s) :
+    rowInsert x (appendToRow k s rows) = appendToRow k s (rowInsert x rows) :=
+  rowInsertBy_appendToRow_of_rowInsertIndexBy_lt k hs h
+
 /-- **The new cell of an insertion past a larger letter.** In the situation of
 `TauCeti.rowInsert_appendToRow`, the new cell is in the same row as for the insertion of `x` into
 `rows`, unless that row is `s`, in which case it is the cell of `k` at the end of row `s + 1`. -/
@@ -849,16 +858,17 @@ theorem rowInsertIndex_appendToRow {x k : α} {s : ℕ} {rows : List (List α)} 
 
 /-! ### Insertion preserves tableaux -/
 
+/-- Row insertion into weakly increasing rows gives weakly increasing rows. -/
+theorem sortedLE_of_mem_rowInsert (x : α) {rows : List (List α)}
+    (h : ∀ row ∈ rows, row.SortedLE) : ∀ row ∈ rowInsert x rows, row.SortedLE :=
+  forall_mem_rowInsertBy (fun y => sortedLE_iff_pairwise.mpr (pairwise_singleton _ y))
+    (fun y _ hrow => rowBump_def y _ ▸ sortedLE_rowBump y hrow) x h
+
 /-- **Row insertion preserves tableaux.** -/
 theorem _root_.List.IsTableauRows.rowInsert {rows : List (List α)} (h : rows.IsTableauRows)
     (x : α) : (rowInsert x rows).IsTableauRows := by
-  rw [rowInsert_def]
-  refine ⟨nil_notMem_rowInsertBy x h.nil_notMem, ?_, h.isChain.rowInsertBy
-    (fun a b c hac => (lt_or_ge a b).imp_right fun hba => hba.trans_lt hac) x⟩
-  refine forall_mem_rowInsertBy (fun x => (pairwise_singleton _ x).sortedLE) (fun x row hrow => ?_)
-    x h.sortedLE
-  rw [← rowBump_def]
-  exact sortedLE_rowBump x hrow
+  rw [← isTableauRowsBy_lt_iff] at h ⊢
+  exact h.rowInsertBy (fun _ b _ hac => hac.gt_or_lt b) x
 
 /-- The row below the new cell of `T ← x` is strictly shorter than the row gaining the cell.
 Only weakly decreasing original row lengths are needed. -/
@@ -931,22 +941,24 @@ theorem _root_.List.IsTableauRows.foldl_rowInsert_eq_cons {row : List α} {rows 
 `TauCeti.reverseRowBump`, insert the letter returned into row `k - 2`, and so on up to the first
 row. The second component is the letter returned by the first row, or `none` if some step
 fails, which does not happen at a corner of a tableau. -/
-def reverseRowInsert : ℕ → List (List α) → List (List α) × Option α
-  | _, [] => ([], none)
-  | 0, row :: rows => (if row.dropLast = [] then rows else row.dropLast :: rows, row.getLast?)
-  | k + 1, row :: rows =>
-    (reverseRowInsert k rows).2.elim (row :: (reverseRowInsert k rows).1, none) fun y =>
-      ((reverseRowBump y row).1 :: (reverseRowInsert k rows).1, (reverseRowBump y row).2)
+def reverseRowInsert (k : ℕ) (rows : List (List α)) : List (List α) × Option α :=
+  reverseRowInsertBy (· < ·) k rows
+
+/-- Reverse row insertion is the reverse of the insertion that bumps the first strictly larger entry
+of each row. -/
+theorem reverseRowInsert_def (k : ℕ) (rows : List (List α)) :
+    reverseRowInsert k rows = reverseRowInsertBy (· < ·) k rows := (rfl)
 
 /-- Reverse insertion into the empty tableau fails. -/
 @[simp]
-theorem reverseRowInsert_nil (k : ℕ) : reverseRowInsert k ([] : List (List α)) = ([], none) := by
-  cases k <;> rfl
+theorem reverseRowInsert_nil (k : ℕ) : reverseRowInsert k ([] : List (List α)) = ([], none) :=
+  reverseRowInsertBy_nil _ k
 
 /-- Reverse insertion from the end of the first row removes its last entry and returns it. -/
 theorem reverseRowInsert_zero_cons (row : List α) (rows : List (List α)) :
     reverseRowInsert 0 (row :: rows) =
-      (if row.dropLast = [] then rows else row.dropLast :: rows, row.getLast?) := (rfl)
+      (if row.dropLast = [] then rows else row.dropLast :: rows, row.getLast?) :=
+  reverseRowInsertBy_zero_cons _ row rows
 
 /-- A letter returned by reverse insertion into the rows below the first is reverse bumped into
 the first row. -/
@@ -954,145 +966,21 @@ theorem reverseRowInsert_succ_cons_of_eq_some {k : ℕ} {y : α} (row : List α)
     {rows : List (List α)} (h : (reverseRowInsert k rows).2 = some y) :
     reverseRowInsert (k + 1) (row :: rows) =
       ((reverseRowBump y row).1 :: (reverseRowInsert k rows).1, (reverseRowBump y row).2) := by
-  simp [reverseRowInsert, h]
+  rw [reverseRowBump_def]
+  exact reverseRowInsertBy_succ_cons_of_eq_some row h
 
 /-- If reverse insertion into the rows below the first fails, it fails. -/
 theorem reverseRowInsert_succ_cons_of_eq_none {k : ℕ} (row : List α) {rows : List (List α)}
     (h : (reverseRowInsert k rows).2 = none) :
-    reverseRowInsert (k + 1) (row :: rows) = (row :: (reverseRowInsert k rows).1, none) := by
-  simp [reverseRowInsert, h]
+    reverseRowInsert (k + 1) (row :: rows) = (row :: (reverseRowInsert k rows).1, none) :=
+  reverseRowInsertBy_succ_cons_of_eq_none row h
 
 /-- **Reverse insertion undoes insertion**: reverse inserting from the new cell of `T ← x`
 recovers `T` and returns `x`. Only the rows of `T` being nonempty and weakly increasing is used. -/
 theorem reverseRowInsert_rowInsert (x : α) {rows : List (List α)} (hne : [] ∉ rows)
     (hs : ∀ row ∈ rows, row.SortedLE) :
-    reverseRowInsert (rowInsertIndex x rows) (rowInsert x rows) = (rows, some x) := by
-  induction rows generalizing x with
-  | nil => simp [reverseRowInsert_zero_cons]
-  | cons row rows ih =>
-    have hrow : row ≠ [] := fun h => hne (h ▸ mem_cons_self)
-    cases hb : (rowBump x row).2 with
-    | none =>
-      rw [rowInsert_cons_of_eq_none rows hb, rowInsertIndex_cons_of_eq_none rows hb,
-        rowBump_of_forall_le x row ((rowBump_snd_eq_none_iff x row).mp hb),
-        reverseRowInsert_zero_cons]
-      simp [hrow]
-    | some y =>
-      have ih' := ih y (fun h => hne (mem_cons_of_mem _ h))
-        (fun r hr => hs r (mem_cons_of_mem _ hr))
-      rw [rowInsert_cons_of_eq_some rows hb, rowInsertIndex_cons_of_eq_some rows hb,
-        reverseRowInsert_succ_cons_of_eq_some _ (by rw [ih']), ih',
-        reverseRowBump_rowBump_of_sortedLE x y (hs row mem_cons_self) hb]
-
-/-- The column relation between an old row `L` and the row `L'` replacing it after reverse
-insertion, when the letter `L[c]` was ejected from column `c`: `L'` is no longer, its entries
-are no smaller, and from column `c` on they exceed the ejected letter. -/
-private structure ReverseStep (L L' : List α) (c : ℕ) (hc : c < L.length) : Prop where
-  length_le : L'.length ≤ L.length
-  getElem_le : ∀ (j : ℕ) (h₁ : j < L.length) (h₂ : j < L'.length), L[j] ≤ L'[j]
-  getElem_lt : ∀ (j : ℕ) (h₂ : j < L'.length), c ≤ j → L[c] < L'[j]
-
-/-- The column step of reverse insertion: if `U` sits on top of `L` and the letter `L[c]`
-ejected from `L` reverse bumps `x` out of `U`, then the new upper row sits on top of the new
-lower row, and the relation `ReverseStep` passes from `(L, L')` to the upper rows. -/
-private theorem reverseStep_reverseRowBump {U L L' : List α} {c : ℕ} {hc : c < L.length}
-    (hUL : U.IsRowAbove L) (hstep : ReverseStep L L' c hc) :
-    ∃ d, ∃ hd : d < U.length, (reverseRowBump L[c] U).2 = some U[d] ∧
-      (reverseRowBump L[c] U).1.IsRowAbove L' ∧ ReverseStep U (reverseRowBump L[c] U).1 d hd := by
-  -- column `c` of `U` holds an entry smaller than the incoming letter, so the bump succeeds
-  have hcU : c < U.length := hc.trans_le hUL.length_le
-  have hsome : (reverseRowBump L[c] U).2 ≠ none := by
-    rw [ne_eq, reverseRowBump_snd_eq_none_iff]
-    exact fun hall => absurd (hall _ (getElem_mem hcU)) (not_le.mpr (hUL.getElem_rel c hcU hc))
-  obtain ⟨x, hx⟩ := Option.ne_none_iff_exists'.mp hsome
-  obtain ⟨d, hd, hU', hUd, hpost, hxy⟩ :=
-    exists_set_of_reverseRowBump_snd_eq_some hx
-  -- the replaced position is weakly right of column `c`
-  have hcd : c ≤ d := by
-    by_contra hcon
-    exact absurd (hpost c hcU (by omega)) (not_le.mpr (hUL.getElem_rel c hcU hc))
-  refine ⟨d, hd, by rw [hx, hUd], ?_, ?_⟩
-  · rw [hU']
-    refine ⟨by simpa using hstep.length_le.trans hUL.length_le, fun j hu hl => ?_⟩
-    simp only [List.length_set] at hu
-    rw [getElem_set]
-    split_ifs with hdj
-    · subst hdj
-      exact hstep.getElem_lt d hl hcd
-    · have hjL := hl.trans_le hstep.length_le
-      exact (hUL.getElem_rel j hu hjL).trans_le (hstep.getElem_le j hjL hl)
-  · rw [hU']
-    refine ⟨by simp, fun j h₁ h₂ => ?_, fun j h₂ hdj => ?_⟩
-    · rw [getElem_set]
-      split_ifs with hdj
-      · subst hdj
-        exact hUd ▸ hxy.le
-      · exact le_rfl
-    · simp only [List.length_set] at h₂
-      rw [getElem_set]
-      split_ifs with hdj'
-      · exact hUd ▸ hxy
-      · exact hUd ▸ hxy.trans_le (hpost j h₂ (by omega))
-
-/-- The invariant of reverse insertion from a corner: the letter returned was ejected from
-some column `c` of the first row, the result is a tableau, and its first row satisfies
-`ReverseStep`. Reinserting the returned letter recovers the tableau and the chosen corner. -/
-private theorem exists_reverseRowInsert_of_isTableauRows {k : ℕ} {rows : List (List α)}
-    (h : rows.IsTableauRows)
-    (hk : (rows.getD (k + 1) []).length < (rows.getD k []).length) :
-    ∃ c, ∃ hc : c < (rows.headD []).length,
-      (reverseRowInsert k rows).2 = some (rows.headD [])[c] ∧
-        (reverseRowInsert k rows).1.IsTableauRows ∧
-        ReverseStep (rows.headD []) ((reverseRowInsert k rows).1.headD []) c hc ∧
-        rowInsert (rows.headD [])[c] (reverseRowInsert k rows).1 = rows ∧
-        rowInsertIndex (rows.headD [])[c] (reverseRowInsert k rows).1 = k := by
-  induction rows generalizing k with
-  | nil => simp at hk
-  | cons row rows ih =>
-    obtain ⟨hne, hs, habove, hrows⟩ := isTableauRows_cons.mp h
-    simp only [headD_cons]
-    cases k with
-    | zero =>
-      -- remove the last entry of the first row
-      have hlen : 0 < row.length := length_pos_iff.mpr hne
-      have hlast : row.dropLast ++ [row[row.length - 1]] = row := by
-        simpa only [getLast_eq_getElem] using dropLast_concat_getLast hne
-      have hle : ∀ z ∈ row.dropLast, z ≤ row[row.length - 1] := by
-        have hs' := hs
-        rw [← hlast, sortedLE_append] at hs'
-        exact fun z hz => hs'.2.2 z hz _ mem_cons_self
-      refine ⟨row.length - 1, by omega, by simp [reverseRowInsert_zero_cons, getLast?_eq_getElem?],
-        by rw [reverseRowInsert_zero_cons, ← dropLastOfRow_zero_cons]; exact h.dropLastOfRow hk, ?_⟩
-      by_cases hd : row.dropLast = []
-      · -- a one-cell first row at a corner is the whole tableau
-        obtain rfl := h.eq_nil_of_dropLast_eq_nil (by simpa using hk) hd
-        refine ⟨?_, ?_, ?_⟩
-        · simp only [reverseRowInsert_zero_cons, ite_eq_left hd, headD_nil]
-          exact ⟨by simp, fun _ _ h₂ => absurd h₂ (by simp), fun _ h₂ _ => absurd h₂ (by simp)⟩
-        · simpa [reverseRowInsert_zero_cons, hd] using congrArg (fun r => [r]) hlast
-        · simp [reverseRowInsert_zero_cons, hd]
-      · simp only [reverseRowInsert_zero_cons, ite_eq_right hd]
-        refine ⟨⟨by simp, fun j h₁ h₂ => ?_, fun j h₂ hj => ?_⟩, ?_, ?_⟩
-        · simp [getElem_dropLast]
-        · simp at h₂; omega
-        · rw [rowInsert_cons_of_eq_none rows ((rowBump_snd_eq_none_iff _ _).mpr hle),
-            rowBump_of_forall_le _ _ hle, hlast]
-        · exact rowInsertIndex_cons_of_eq_none rows ((rowBump_snd_eq_none_iff _ _).mpr hle)
-    | succ k =>
-      obtain ⟨c, hc, hret, htab, hstep, hins, hidx⟩ := ih hrows (by simpa using hk)
-      obtain ⟨d, hd, hx, hU, hstep'⟩ := reverseStep_reverseRowBump habove hstep
-      -- Recover the first row by the local inverse, and the remaining rows by induction.
-      have hb := rowBump_reverseRowBump_of_sortedLE _ _ hs hx
-      rw [reverseRowInsert_succ_cons_of_eq_some row hret]
-      refine ⟨d, hd, hx, isTableauRows_cons.mpr ⟨?_, ?_, hU, htab⟩, hstep', ?_, ?_⟩
-      · intro h0
-        have := length_reverseRowBump (rows.headD [])[c] row
-        rw [h0, hx] at this
-        simp only [length_nil, Option.toList_some, length_singleton, Nat.zero_add] at this
-        exact hne (length_eq_zero_iff.mp (by omega))
-      · exact sortedLE_reverseRowBump _ hs
-      · rw [rowInsert_cons_of_eq_some _ (by rw [hb]), hb, hins]
-      · rw [rowInsertIndex_cons_of_eq_some _ (by rw [hb]), hidx]
+    reverseRowInsert (rowInsertIndex x rows) (rowInsert x rows) = (rows, some x) :=
+  reverseRowInsertBy_rowInsertBy x hne fun row hrow => (hs row hrow).pairwise.imp not_lt_of_ge
 
 /-- **Reverse insertion preserves tableaux at corners**: reverse inserting from the end of a
 row `k` of a tableau whose next row is strictly shorter yields a tableau. -/
@@ -1100,8 +988,8 @@ theorem _root_.List.IsTableauRows.reverseRowInsert {k : ℕ} {rows : List (List 
     (h : rows.IsTableauRows)
     (hk : (rows.getD (k + 1) []).length < (rows.getD k []).length) :
     (reverseRowInsert k rows).1.IsTableauRows := by
-  obtain ⟨-, -, -, htab, -⟩ := exists_reverseRowInsert_of_isTableauRows h hk
-  exact htab
+  rw [← isTableauRowsBy_lt_iff] at h ⊢
+  exact h.reverseRowInsertBy (fun _ b _ hac => hac.gt_or_lt b) hk
 
 /-- **Insertion undoes reverse insertion at a corner.** If row `k + 1` of a tableau `T` is
 strictly shorter than row `k`, then reverse insertion from the end of row `k` returns a letter
@@ -1110,9 +998,16 @@ theorem rowInsert_reverseRowInsert {k : ℕ} {rows : List (List α)} (h : rows.I
     (hk : (rows.getD (k + 1) []).length < (rows.getD k []).length) :
     ∃ x, (reverseRowInsert k rows).2 = some x ∧
       rowInsert x (reverseRowInsert k rows).1 = rows ∧
-        rowInsertIndex x (reverseRowInsert k rows).1 = k := by
-  obtain ⟨c, hc, hret, -, -, hins, hidx⟩ := exists_reverseRowInsert_of_isTableauRows h hk
-  exact ⟨_, hret, hins, hidx⟩
+        rowInsertIndex x (reverseRowInsert k rows).1 = k :=
+  rowInsertBy_reverseRowInsertBy (isTableauRowsBy_lt_iff.mpr h) hk
+
+/-- **The shape after reverse insertion** from a corner of a tableau: row `k` loses one cell and
+every other row keeps its length. Rows beyond the last one are read as empty. -/
+theorem length_getD_reverseRowInsert {k : ℕ} {rows : List (List α)} (h : rows.IsTableauRows)
+    (hk : (rows.getD (k + 1) []).length < (rows.getD k []).length) (i : ℕ) :
+    ((reverseRowInsert k rows).1.getD i []).length =
+      (rows.getD i []).length - if i = k then 1 else 0 :=
+  length_getD_reverseRowInsertBy (isTableauRowsBy_lt_iff.mpr h) hk i
 
 /-- A nonempty tableau has a largest entry `a`, and a highest row `k` ending in `a`. -/
 theorem _root_.List.IsTableauRows.exists_forall_le_getLast?_getD_eq_some {Q : List (List α)}
@@ -1130,24 +1025,20 @@ theorem _root_.List.IsTableauRows.exists_forall_le_getLast?_getD_eq_some {Q : Li
 
 /-- Reverse insertion from a corner of `P`, and removal of the last letter of the same row of a
 list of rows `Q` of the same shape, give two lists of rows of the same shape. -/
-theorem length_getD_reverseRowInsert_fst {α β : Type*} [LinearOrder β]
+theorem length_getD_reverseRowInsert_eq_length_getD_dropLastOfRow {α β : Type*} [LinearOrder β]
     {P : List (List β)} {Q : List (List α)} (hP : P.IsTableauRows)
     (hshape : ∀ i, (P.getD i []).length = (Q.getD i []).length) {k : ℕ}
     (hk : (Q.getD (k + 1) []).length < (Q.getD k []).length) (i : ℕ) :
     ((reverseRowInsert k P).1.getD i []).length = ((dropLastOfRow k Q).getD i []).length := by
-  obtain ⟨b, -, hins, hidx⟩ := rowInsert_reverseRowInsert hP (by rwa [hshape, hshape])
-  have h1 := length_getD_rowInsert b (reverseRowInsert k P).1 i
-  rw [hins, hidx, hshape] at h1
   -- A single-cell row `k` forces all later rows to be empty, because `P` has the same shape.
   have hz : (Q.getD k []).length = 1 → ∀ j, k < j → (Q.getD j []).length = 0 := fun h j hj ↦ by
     rw [← hshape]
     exact hP.length_getD_eq_zero_of_le (k := k + 1) (by rw [hshape]; omega) hj
-  rw [getD_dropLastOfRow (Nat.zero_lt_of_lt hk) hz i]
-  split_ifs at h1 ⊢ with hik
-  · subst hik
-    rw [length_dropLast]
-    omega
-  · omega
+  rw [getD_dropLastOfRow (Nat.zero_lt_of_lt hk) hz i,
+    length_getD_reverseRowInsert hP (by rwa [hshape, hshape]), hshape]
+  split_ifs with hik
+  · rw [hik, length_dropLast]
+  · rfl
 
 /-! ### Insertion as a bijection -/
 
@@ -1157,42 +1048,31 @@ tableau and a row `k` ending in a corner, that is, whose next row is strictly sh
 def rowInsertEquiv :
     {rows : List (List α) // rows.IsTableauRows} × α ≃
       {p : List (List α) × ℕ //
-        p.1.IsTableauRows ∧ (p.1.getD (p.2 + 1) []).length < (p.1.getD p.2 []).length} where
-  toFun p := ⟨(rowInsert p.2 p.1.val, rowInsertIndex p.2 p.1.val), p.1.property.rowInsert p.2,
-    length_getD_succ_rowInsertIndex_lt p.1.property.sortedGE_map_length p.2⟩
-  invFun p := (⟨(reverseRowInsert p.val.2 p.val.1).1, p.property.1.reverseRowInsert p.property.2⟩,
-    (reverseRowInsert p.val.2 p.val.1).2.get
-      (Option.isSome_iff_exists.mpr ((rowInsert_reverseRowInsert p.property.1 p.property.2).imp fun
-          _ h => h.1)))
-  left_inv p := by
-    have h := reverseRowInsert_rowInsert p.2 p.1.property.nil_notMem p.1.property.sortedLE
-    refine Prod.ext (Subtype.ext ?_) ?_
-    · simp [h]
-    · simp [h]
-  right_inv p := by
-    obtain ⟨x, hx, hins, hidx⟩ := rowInsert_reverseRowInsert p.property.1 p.property.2
-    refine Subtype.ext (Prod.ext ?_ ?_)
-    · simpa [hx] using hins
-    · simpa [hx] using hidx
+        p.1.IsTableauRows ∧ (p.1.getD (p.2 + 1) []).length < (p.1.getD p.2 []).length} :=
+  ((Equiv.subtypeEquivRight fun _ => isTableauRowsBy_lt_iff.symm).prodCongr (.refl α)).trans
+    ((rowInsertByEquiv fun _ b _ hac => hac.gt_or_lt b).trans
+      (Equiv.subtypeEquivRight fun _ => and_congr_left' isTableauRowsBy_lt_iff))
 
 /-- `rowInsertEquiv` sends `(T, x)` to `T ← x` with the row of its new cell. -/
 @[simp]
 theorem rowInsertEquiv_apply_coe (rows : {rows : List (List α) // rows.IsTableauRows}) (x : α) :
     (rowInsertEquiv (rows, x) : List (List α) × ℕ) =
-      (rowInsert x rows.val, rowInsertIndex x rows.val) := (rfl)
+      (rowInsert x rows.val, rowInsertIndex x rows.val) := by
+  simp [rowInsertEquiv, rowInsert_def, rowInsertIndex_def]
 
 /-- The tableau of `rowInsertEquiv.symm p` is the result of reverse row insertion. -/
 @[simp]
 theorem rowInsertEquiv_symm_apply_fst_coe
     (p : {p : List (List α) × ℕ //
       p.1.IsTableauRows ∧ (p.1.getD (p.2 + 1) []).length < (p.1.getD p.2 []).length}) :
-    ((rowInsertEquiv.symm p).1 : List (List α)) = (reverseRowInsert p.val.2 p.val.1).1 := (rfl)
+    ((rowInsertEquiv.symm p).1 : List (List α)) = (reverseRowInsert p.val.2 p.val.1).1 := by
+  simp [rowInsertEquiv, reverseRowInsert_def]
 
 /-- The letter of `rowInsertEquiv.symm p` is the letter returned by reverse row insertion. -/
 theorem some_rowInsertEquiv_symm_apply_snd
     (p : {p : List (List α) × ℕ //
       p.1.IsTableauRows ∧ (p.1.getD (p.2 + 1) []).length < (p.1.getD p.2 []).length}) :
     some (rowInsertEquiv.symm p).2 = (reverseRowInsert p.val.2 p.val.1).2 := by
-  simp [rowInsertEquiv]
+  simp [rowInsertEquiv, reverseRowInsert_def, some_rowInsertByEquiv_symm_apply_snd]
 
 end TauCeti
