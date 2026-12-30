@@ -85,14 +85,11 @@ private theorem trivializationAt_dualVectorField (η : OneForm X) {x z : X}
   · -- `η` vanishes at `z`, so both its coefficient and the dual vector are zero
     have hη : η z = 0 := covector_ext (v := (tangentSpaceCastModel 𝓘(ℂ) z).symm 1)
       (by simp) (by simpa using hu)
-    have hc := OneForm.coeff_smul_mvfderiv η (IsManifold.chart_mem_maximalAtlas x)
-      ((chartAt ℂ x).map_source hz)
-    rw [(chartAt ℂ x).left_inv hz, hη, smul_eq_zero] at hc
+    have hc : η.coeff (chartAt ℂ x) (chartAt ℂ x z) = 0 :=
+      (η.coeff_eq_iff (IsManifold.chart_mem_maximalAtlas x) hz).2 (by rw [zero_smul, hη])
     have hv : dualVectorField η z = 0 := by simp [dualVectorField, hu]
     rw [hv, ← Trivialization.continuousLinearMapAt_apply_of_mem (R := ℂ) _ (by simpa using hz),
-      map_zero,
-      hc.resolve_right (OneForm.mvfderiv_ne_zero (IsManifold.chart_mem_maximalAtlas x) hz),
-      inv_zero]
+      map_zero, hc, inv_zero]
   · rw [dualVectorField, map_smul, smul_eq_mul, inv_mul_cancel₀ hu] at h
     exact eq_inv_of_mul_eq_one_right h
 
