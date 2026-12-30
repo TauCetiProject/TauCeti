@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Group.Convolution.Translation
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
+import TauCeti.Statistics.Bayes.Gaussian.Density
 import TauCeti.Statistics.Bayes.LinearGaussian.Posterior
 
 /-!
@@ -60,15 +61,6 @@ namespace TauCeti
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
   {Γ : Matrix κ κ ℝ} {C : Matrix ι ι ℝ}
 
-/-- The density of `N(A u, Γ)` at `y` is a constant times `exp (-Φ(u; y))`, with `Φ` the Gaussian
-potential. -/
-private theorem multivariateGaussianPDFReal_eq_mul_exp_gaussianPotential (Γ : Matrix κ κ ℝ)
-    (A : Matrix κ ι ℝ) (u : EuclideanSpace ℝ ι) (y : EuclideanSpace ℝ κ) :
-    multivariateGaussianPDFReal (A.toEuclideanLin u) Γ y =
-      multivariateGaussianPDFReal 0 Γ 0 *
-        Real.exp (-gaussianPotential Γ A.toEuclideanLin u y) := by
-  simp [multivariateGaussianPDFReal_def, gaussianPotential_def, neg_div]
-
 /-- The average over `u` of the density of `N(A u, Γ)` at `y` is continuous in `y`. -/
 private theorem continuous_lintegral_multivariateGaussianPDF (A : Matrix κ ι ℝ) (hΓ : Γ.PosDef)
     (μ : Measure (EuclideanSpace ℝ ι)) [IsFiniteMeasure μ] :
@@ -84,7 +76,8 @@ private theorem continuous_lintegral_multivariateGaussianPDF (A : Matrix κ ι �
       multivariateGaussianPDFReal_le hΓ.posSemidef (A.toEuclideanLin u) y
   have hmeas (y : EuclideanSpace ℝ κ) : AEStronglyMeasurable
       (fun u ↦ multivariateGaussianPDFReal (A.toEuclideanLin u) Γ y) μ := by
-    simp only [multivariateGaussianPDFReal_eq_mul_exp_gaussianPotential, gaussianPotential_def]
+    simp only [multivariateGaussianPDFReal_eq_mul_exp_gaussianPotential Γ A.toEuclideanLin,
+      gaussianPotential_def]
     exact Continuous.aestronglyMeasurable (by fun_prop)
   have hreal (y : EuclideanSpace ℝ κ) :
       ∫⁻ u, multivariateGaussianPDF (A.toEuclideanLin u) Γ y ∂μ =
@@ -110,7 +103,8 @@ theorem _root_.Matrix.lintegral_multivariateGaussianPDF_linearGaussian (A : Matr
       multivariateGaussianPDF (A.toEuclideanLin u) Γ y)
       ((multivariateGaussian m₀ C).prod volume) := by
     simp only [Function.uncurry_def, multivariateGaussianPDF_def,
-      multivariateGaussianPDFReal_eq_mul_exp_gaussianPotential, gaussianPotential_def]
+      multivariateGaussianPDFReal_eq_mul_exp_gaussianPotential Γ A.toEuclideanLin,
+      gaussianPotential_def]
     fun_prop
   -- Both sides are densities of the law of `A u + η`.
   have hlaw : volume.withDensity (fun z ↦ ∫⁻ u, multivariateGaussianPDF (A.toEuclideanLin u) Γ z
@@ -153,10 +147,10 @@ theorem _root_.Matrix.withDensity_multivariateGaussianPDF_linearGaussian (A : Ma
   have hdens (u : EuclideanSpace ℝ ι) : multivariateGaussianPDF (A.toEuclideanLin u) Γ y =
       ENNReal.ofReal (multivariateGaussianPDFReal 0 Γ 0) * likelihood Φ y u := by
     simp only [multivariateGaussianPDF_def]
-    rw [multivariateGaussianPDFReal_eq_mul_exp_gaussianPotential,
+    rw [multivariateGaussianPDFReal_eq_mul_exp_gaussianPotential Γ A.toEuclideanLin,
       ENNReal.ofReal_mul (multivariateGaussianPDFReal_nonneg _ _ _), likelihood_def]
   have hZ : evidence (multivariateGaussian m₀ C) Φ y ≠ 0 :=
-    (evidence_pos (IsProbabilityMeasure.ne_zero _) hΦ).ne'
+    (evidence_pos (IsProbabilityMeasure.ne_zero _) (measurable_likelihood hΦ).aemeasurable).ne'
   have hpost := bayesPosterior_linearGaussian A Γ hΓ C hC m₀ y
   have hZ' : evidence (multivariateGaussian m₀ C) Φ y ≠ ∞ :=
     (isProbabilityMeasure_bayesPosterior_iff (IsProbabilityMeasure.ne_zero _) hΦ).1

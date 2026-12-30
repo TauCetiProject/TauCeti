@@ -115,13 +115,15 @@ theorem bayesPosterior_def (μ₀ : Measure X) (Φ : X → Y → ℝ) (y : Y) :
     bayesPosterior μ₀ Φ y = (evidence μ₀ Φ y)⁻¹ • μ₀.withDensity (likelihood Φ y) :=
   (rfl)
 
-/-- The evidence is positive for a nonzero prior and a measurable potential `Φ(·; y)`, since the
-likelihood is positive everywhere. -/
+/-- The evidence is positive for a nonzero prior and an a.e. measurable likelihood,
+since the likelihood is positive everywhere. -/
 theorem evidence_pos {μ₀ : Measure X} (hμ₀ : μ₀ ≠ 0) {Φ : X → Y → ℝ} {y : Y}
-    (hm : Measurable fun u ↦ Φ u y) : 0 < evidence μ₀ Φ y := by
-  rw [evidence_def, lintegral_pos_iff_support (measurable_likelihood hm),
-    Function.support_eq_univ fun u ↦ (likelihood_pos Φ y u).ne']
-  exact Measure.measure_univ_pos.2 hμ₀
+    (hm : AEMeasurable (likelihood Φ y) μ₀) : 0 < evidence μ₀ Φ y := by
+  have : NeZero μ₀ := ⟨hμ₀⟩
+  rw [pos_iff_ne_zero, evidence_def, Ne, lintegral_eq_zero_iff' hm]
+  intro h
+  obtain ⟨u, hu⟩ := h.exists
+  exact (likelihood_pos Φ y u).ne' hu
 
 /-- The posterior mass `Z(y)⁻¹ ∫_s exp(-Φ(u; y)) dμ₀(u)` of a measurable set `s`. -/
 theorem bayesPosterior_apply (μ₀ : Measure X) (Φ : X → Y → ℝ) (y : Y) {s : Set X}
@@ -171,7 +173,7 @@ theorem bayesPosterior_eq_tilted {μ₀ : Measure X} {Φ : X → Y → ℝ} {y :
   · simp [bayesPosterior_def]
   have hZr := evidence_eq_ofReal_integral hm hZ
   have hpos : 0 < ∫ u, Real.exp (-Φ u y) ∂μ₀ :=
-    ENNReal.ofReal_pos.1 (hZr ▸ evidence_pos hμ₀ hm)
+    ENNReal.ofReal_pos.1 (hZr ▸ evidence_pos hμ₀ (measurable_likelihood hm).aemeasurable)
   ext s hs
   rw [bayesPosterior_apply _ _ _ hs, tilted_apply' _ _ hs, hZr,
     ← lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hpos).ne')]
@@ -200,7 +202,7 @@ theorem bayesPosterior_isProbabilityMeasure [NormedAddCommGroup X] (μ₀ : Meas
     (Φ : X → Y → ℝ) (y : Y) (hm : Measurable fun u ↦ Φ u y)
     (hlow : ∀ ε > 0, ∃ M, ∀ u, M - ε * ‖u‖ ^ 2 ≤ Φ u y) :
     0 < evidence μ₀ Φ y ∧ evidence μ₀ Φ y ≠ ∞ ∧ IsProbabilityMeasure (bayesPosterior μ₀ Φ y) := by
-  have hpos := evidence_pos (NeZero.ne μ₀) hm
+  have hpos := evidence_pos (NeZero.ne μ₀) (measurable_likelihood hm).aemeasurable
   obtain ⟨α, hα, hint⟩ := hμ₀
   obtain ⟨M, hM⟩ := hlow α hα
   -- `Z(y) ≤ e^{-M} ∫ exp(α ‖u‖²) dμ₀`
@@ -261,26 +263,13 @@ theorem evidence_ne_top_iff_of_likelihood_eq (hw : ∀ᵐ u ∂μ₀, likelihood
   obtain ⟨h0, htop⟩ := ne_zero_ne_top_of_likelihood_eq hw
   simp [evidence_eq_mul_lintegral_of_likelihood_eq hw, ENNReal.mul_eq_top, h0, htop]
 
-/-- If the likelihood is `c * w u` a.e. with `w` almost everywhere measurable,
-the evidence of a nonzero prior is positive. -/
-theorem evidence_pos_of_likelihood_eq [NeZero μ₀] (hm : AEMeasurable w μ₀)
-    (hw : ∀ᵐ u ∂μ₀, likelihood Φ y u = c * w u) : 0 < evidence μ₀ Φ y := by
-  have hlik : AEMeasurable (likelihood Φ y) μ₀ :=
-    (hm.const_mul c).congr (Filter.EventuallyEq.symm hw)
-  rw [pos_iff_ne_zero, evidence_def, Ne, lintegral_eq_zero_iff' hlik]
-  intro h
-  obtain ⟨u, hu⟩ := h.exists
-  exact (likelihood_pos Φ y u).ne' hu
-
 /-- If the likelihood is `c * w u` a.e. with `w u` bounded for `μ₀`-almost every `u`,
 the evidence of a finite prior is finite. -/
 theorem evidence_ne_top_of_likelihood_eq [IsFiniteMeasure μ₀]
     (hw : ∀ᵐ u ∂μ₀, likelihood Φ y u = c * w u) {M : ℝ≥0∞} (hM : M ≠ ∞)
     (hwM : ∀ᵐ u ∂μ₀, w u ≤ M) : evidence μ₀ Φ y ≠ ∞ := by
   rw [evidence_ne_top_iff_of_likelihood_eq hw]
-  refine ne_top_of_le_ne_top ?_ (lintegral_mono_ae hwM)
-  rw [lintegral_const]
-  exact ENNReal.mul_ne_top hM (measure_ne_top μ₀ _)
+  exact ne_top_of_le_ne_top (lintegral_const_lt_top hM).ne (lintegral_mono_ae hwM)
 
 /-- **The posterior for proportional likelihoods.** If the likelihood is `c * w u` a.e., the
 posterior is
@@ -295,7 +284,8 @@ theorem bayesPosterior_eq_smul_withDensity_of_likelihood_eq
   obtain ⟨h0, htop⟩ := ne_zero_ne_top_of_likelihood_eq hw
   have hcancel (p : ℝ≥0∞) : (c * p)⁻¹ * c = p⁻¹ := by
     simpa only [mul_one, ENNReal.div_eq_inv_mul] using ENNReal.mul_div_mul_left 1 p h0 htop
-  have hlik : likelihood Φ y =ᵐ[μ₀] c • w := hw
+  have hlik : likelihood Φ y =ᵐ[μ₀] c • w := by
+    simpa only [Filter.EventuallyEq, Pi.smul_apply, smul_eq_mul] using hw
   rw [bayesPosterior_def, evidence_eq_mul_lintegral_of_likelihood_eq hw,
     withDensity_congr_ae hlik, withDensity_smul' _ _ htop, smul_smul, hcancel]
 
