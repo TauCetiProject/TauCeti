@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.GoodReduction
 public import TauCeti.NumberTheory.DirichletCharacter.Quadratic.SquareClass
+import TauCeti.Data.Int.CongrAllPrimes
 import TauCeti.NumberTheory.DirichletCharacter.Quadratic.OddPart
 
 /-!
@@ -127,10 +128,10 @@ theorem not_hasGoodReductionAt_of_dvd_level (hp : (p : ℕ) ≠ 2) (hC : C • E
 /-- If `E` is not elliptic, every prime is a prime of bad reduction, so a natural number divisible
 by every odd prime of bad reduction of `E` is zero. -/
 private theorem eq_zero_of_not_isElliptic (hE : ¬ E.IsElliptic) {M : ℕ}
-    (hM : ∀ p : Nat.Primes, (p : ℕ) ≠ 2 → ¬ E.HasGoodReductionAt p → (p : ℕ) ∣ M) : M = 0 := by
-  obtain ⟨q, hMq, hq⟩ := Nat.exists_infinite_primes (M + 3)
-  have hqM : q ∣ M := hM ⟨q, hq⟩ (show q ≠ 2 by omega) fun h ↦ hE h.isElliptic
-  exact Nat.eq_zero_of_dvd_of_lt hqM (by omega)
+    (hM : ∀ p : Nat.Primes, (p : ℕ) ≠ 2 → ¬ E.HasGoodReductionAt p → (p : ℕ) ∣ M) : M = 0 :=
+  Int.natCast_eq_zero.mp <| Int.eq_zero_of_eventually_prime_dvd <|
+    (Filter.eventually_cofinite_ne 2).mono fun q hq2 hq ↦
+      Int.natCast_dvd_natCast.mpr (hM ⟨q, hq⟩ hq2 fun h ↦ hE h.isElliptic)
 
 /-- **The odd part of the conductor of the character of `ω l` divides the odd part of every
 natural number divisible by the odd primes of bad reduction** (Bennett–Siksek, Lemma 6.2 (ii)).
@@ -214,21 +215,11 @@ example {M : ℕ} (hM : ∀ p : Nat.Primes, (p : ℕ) ≠ 2 →
     (by rw [one_smul, scaledLegendre_one]) (by simp) hM
   rw [Int.cast_one, one_mul] at h
   refine Dvd.dvd.trans ?_ (h.trans (Nat.ordCompl_dvd M 2))
-  -- the odd part of the conductor is divisible by `3` and by `5`
-  have h3 : padicValRat 3 (15 : ℚ) = 1 := by
-    have := Fact.mk Nat.prime_three
-    rw [show (15 : ℚ) = (3 : ℕ) * (5 : ℕ) by norm_num,
-      padicValRat.mul (by norm_num) (by norm_num), padicValRat.self (by norm_num),
-      padicValRat.of_nat, multiplicity_eq_zero_of_not_dvd (by norm_num), Nat.cast_zero, add_zero]
-  have h5 : padicValRat 5 (15 : ℚ) = 1 := by
-    have := Fact.mk Nat.prime_five
-    rw [show (15 : ℚ) = (5 : ℕ) * (3 : ℕ) by norm_num,
-      padicValRat.mul (by norm_num) (by norm_num), padicValRat.self (by norm_num),
-      padicValRat.of_nat, multiplicity_eq_zero_of_not_dvd (by norm_num), Nat.cast_zero, add_zero]
-  have hd3 := (Rat.prime_dvd_ordCompl_two_natAbs_squareClassDiscr_iff (u := 15) (by norm_num)
-    Nat.prime_three).mpr ⟨by norm_num, by rw [h3]; exact odd_one⟩
-  have hd5 := (Rat.prime_dvd_ordCompl_two_natAbs_squareClassDiscr_iff (u := 15) (by norm_num)
-    Nat.prime_five).mpr ⟨by norm_num, by rw [h5]; exact odd_one⟩
-  exact Nat.Coprime.mul_dvd_of_dvd_of_dvd (by norm_num) hd3 hd5
+  have h15 := Rat.squareClassDiscr_intCast_of_squarefree (d := 15)
+    (by simpa using Int.squarefree_natCast.mpr ((Nat.squarefree_mul (by norm_num)).mpr
+      ⟨Nat.prime_three.squarefree, Nat.prime_five.squarefree⟩))
+  push_cast at h15
+  rw [h15, Multiquadratic.fundamentalDiscriminant_of_mod_four_ne_one (by norm_num)]
+  exact Nat.dvd_ordCompl_of_dvd_not_dvd (by norm_num) (by norm_num)
 
 end TauCeti
