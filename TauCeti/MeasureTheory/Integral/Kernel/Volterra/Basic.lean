@@ -67,6 +67,7 @@ a continuous extension of this derivative to the triangle.
 * `TauCeti.convex_volterraTriangle`: convexity of `D` for every `T`.
 * `ContinuousOn.intervalIntegrable_volterra_mul`: for continuous `K` on `D` and continuous
   `y` on `[0, T]`, the product `K(t, s) y(s)` is integrable over `[0, t]` for each `t ∈ [0, T]`.
+* `TauCeti.mem_interior_volterraTriangle`: the interior of `D` is `0 < s < t < T`.
 * `TauCeti.uniqueDiffOn_volterraTriangle`: uniqueness of derivatives on `D` for `T ≠ 0`.
 * `TauCeti.integral_volterra_eq_primitive`: the primitive formula for a moving upper limit.
 * `ContDiffOn.integral_volterra_mul`: integration against a `Cᵐ` kernel gains one derivative
@@ -636,6 +637,35 @@ theorem volterra_existsUnique_solution {T : ℝ} {K R : ℝ → ℝ → ℝ}
 
 /-! ### Regularity up to the endpoints -/
 
+/-- The interior of the Volterra triangle is the open triangle `0 < s < t < T`. -/
+@[simp]
+theorem mem_interior_volterraTriangle {T : ℝ} {p : ℝ × ℝ} :
+    p ∈ interior (volterraTriangle T) ↔ 0 < p.2 ∧ p.2 < p.1 ∧ p.1 < T := by
+  refine ⟨fun hp ↦ ?_, fun hp ↦ interior_maximal
+    (t := {q : ℝ × ℝ | 0 < q.2 ∧ q.2 < q.1 ∧ q.1 < T})
+    (fun q (hq : 0 < q.2 ∧ q.2 < q.1 ∧ q.1 < T) ↦
+      mem_volterraTriangle.2 ⟨hq.1.le, hq.2.1.le, hq.2.2.le⟩) ?_ hp⟩
+  · have key (v : ℝ × ℝ) : ∃ r > (0 : ℝ), p + r • v ∈ volterraTriangle T := by
+      have h : Filter.Tendsto (fun r : ℝ ↦ p + r • v) (nhdsWithin 0 (Ioi 0)) (nhds p) :=
+        ((by fun_prop : Continuous fun r : ℝ ↦ p + r • v).tendsto' 0 p (by simp)).mono_left
+          nhdsWithin_le_nhds
+      exact ((eventually_mem_nhdsWithin (s := Ioi 0)).and
+        (h (mem_interior_iff_mem_nhds.1 hp))).exists
+    obtain ⟨r₁, hr₁, h₁⟩ := key (0, -1)
+    obtain ⟨r₂, hr₂, h₂⟩ := key (0, 1)
+    obtain ⟨r₃, hr₃, h₃⟩ := key (1, 0)
+    simp only [mem_volterraTriangle, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd,
+      smul_eq_mul] at h₁ h₂ h₃
+    exact ⟨by linarith, by linarith, by linarith⟩
+  · exact (isOpen_lt continuous_const continuous_snd).inter
+      ((isOpen_lt continuous_snd continuous_fst).inter
+        (isOpen_lt continuous_fst continuous_const))
+
+/-- For positive final time the Volterra triangle has nonempty interior. -/
+theorem interior_volterraTriangle_nonempty {T : ℝ} (hT : 0 < T) :
+    (interior (volterraTriangle T)).Nonempty :=
+  ⟨(T / 2, T / 4), mem_interior_volterraTriangle.2 (by dsimp only; grind)⟩
+
 /-- The Volterra triangle has unique derivatives up to the boundary for nonzero final time. -/
 theorem uniqueDiffOn_volterraTriangle {T : ℝ} (hT : T ≠ 0) :
     UniqueDiffOn ℝ (volterraTriangle T) := by
@@ -643,14 +673,7 @@ theorem uniqueDiffOn_volterraTriangle {T : ℝ} (hT : T ≠ 0) :
   · intro p hp
     obtain ⟨hs, hst, ht⟩ := mem_volterraTriangle.mp hp
     exact (hT.not_ge (hs.trans (hst.trans ht))).elim
-  apply uniqueDiffOn_convex (convex_volterraTriangle T)
-  refine ⟨(T / 2, T / 4), mem_interior_iff_mem_nhds.mpr ?_⟩
-  have ho : IsOpen {p : ℝ × ℝ | 0 < p.2 ∧ p.2 < p.1 ∧ p.1 < T} :=
-    (isOpen_lt continuous_const continuous_snd).inter
-      ((isOpen_lt continuous_snd continuous_fst).inter
-        (isOpen_lt continuous_fst continuous_const))
-  exact Filter.mem_of_superset (ho.mem_nhds (by simp only [mem_ofPred_eq]; grind))
-    fun _ hp ↦ mem_volterraTriangle.mpr ⟨hp.1.le, hp.2.1.le, hp.2.2.le⟩
+  exact uniqueDiffOn_convex (convex_volterraTriangle T) (interior_volterraTriangle_nonempty hT)
 
 variable {T : ℝ} {K : ℝ → ℝ → ℝ} {y : ℝ → ℝ}
 
