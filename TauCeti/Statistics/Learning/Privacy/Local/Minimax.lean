@@ -272,11 +272,13 @@ minimax mean squared error is at most `(2 + 16 / ε²) / n`. -/
 theorem localMinimaxMeanRisk_le_ofReal_div {n : ℕ} (hn : 0 < n) {ε : ℝ} (hε : 0 < ε) :
     localMinimaxMeanRisk n ε ≤ ENNReal.ofReal ((2 + 16 / ε ^ 2) / n) := by
   have hb : 0 < 2 / ε := by positivity
-  let L : Kernel ℝ ℝ := ⟨fun x ↦ Probability.laplaceMeasure x (2 / ε),
-    Probability.measurable_laplaceMeasure.comp (measurable_id.prodMk measurable_const)⟩
-  have : IsMarkovKernel L := ⟨fun x ↦ Probability.isProbabilityMeasure_laplaceMeasure hb x⟩
-  have hpriv : IsLocallyPrivate (fun x : Icc (-1 : ℝ) 1 ↦ L x) ε :=
-    isLocallyPrivate_laplaceMeasure (fun x : Icc (-1 : ℝ) 1 ↦ (x : ℝ)) fun x x' ↦ by
+  let L := (Probability.laplaceMeasure 0 (2 / ε)).additiveWalk
+  have := Probability.isProbabilityMeasure_laplaceMeasure hb 0
+  have hL : ∀ x, L x = Probability.laplaceMeasure x (2 / ε) :=
+    Probability.additiveWalk_laplaceMeasure_zero_apply _
+  have hpriv : IsLocallyPrivate (fun x : Icc (-1 : ℝ) 1 ↦ L x) ε := by
+    simp only [hL]
+    exact isLocallyPrivate_laplaceMeasure (fun x : Icc (-1 : ℝ) 1 ↦ (x : ℝ)) fun x x' ↦ by
       rw [div_le_iff₀ hb, mul_div_cancel₀ _ hε.ne', abs_le]
       constructor <;> linarith [x.property.1, x.property.2, x'.property.1, x'.property.2]
   have hmeas : Measurable fun z : Fin n → ℝ ↦ finiteMean ℝ z :=
@@ -289,7 +291,6 @@ theorem localMinimaxMeanRisk_le_ofReal_div {n : ℕ} (hn : 0 < n) {ε : ℝ} (h�
   set ν := L ∘ₘ P
   have hae : ∀ᵐ x ∂P, id x ∈ Icc (-1 : ℝ) 1 := mem_ae_iff.2 hP.2
   have hmem := memLp_of_bounded hae measurable_id.aestronglyMeasurable 2
-  have hL : ∀ x, L x = Probability.laplaceMeasure x (2 / ε) := fun _ ↦ rfl
   have hid : MemLp (fun y : ℝ ↦ y) 2 ν := Probability.memLp_two_id_laplaceMeasure_comp hmem hL
   have hmean := Probability.integral_id_laplaceMeasure_comp hb hL (hid.integrable one_le_two)
   have hsq' : variance id ν ≤ 2 + 16 / ε ^ 2 := by

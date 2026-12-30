@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Probability.Distributions.Laplace.Basic
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
-import TauCeti.MeasureTheory.Integral.Bind
+public import TauCeti.Probability.MarkovChain.RandomWalk
+import TauCeti.MeasureTheory.Group.Convolution.Integrable
+import TauCeti.Probability.Distributions.AsymmetricLaplace.Basic
 import TauCeti.Probability.Moments.Mixture
 
 /-!
@@ -25,24 +27,22 @@ namespace TauCeti.Probability
 
 variable {P : Measure ℝ} {b : ℝ} {L : Kernel ℝ ℝ}
 
+/-- A walk with centered Laplace increments releases a Laplace law centered at its input. -/
+theorem additiveWalk_laplaceMeasure_zero_apply (b x : ℝ) :
+    (laplaceMeasure 0 b).additiveWalk x = laplaceMeasure x b := by
+  rw [Measure.additiveWalk_apply]
+  simpa only [add_comm x, zero_add] using laplaceMeasure_map_add_const 0 x b
+
 /-- Mixing Laplace laws of fixed scale over square-integrable locations gives a
 square-integrable law. For nonpositive scale the mixture is the zero measure. -/
 theorem memLp_two_id_laplaceMeasure_comp [IsFiniteMeasure P] (hP : MemLp id 2 P)
     (hL : ∀ x, L x = laplaceMeasure x b) : MemLp id 2 (L ∘ₘ P) := by
-  refine (Measure.memLp_two_bind_iff L.aemeasurable measurable_id.aestronglyMeasurable).2 ?_
-  rcases le_or_gt b 0 with hb | hb
-  · simp [hL, laplaceMeasure_of_nonpos hb]
-  have h (x : ℝ) : MemLp id 2 (laplaceMeasure x b) :=
-    memLp_two_of_variance_ne_zero measurable_id.aestronglyMeasurable
-      ((variance_id_laplaceMeasure hb x).trans_ne (by positivity))
-  refine ⟨ae_of_all _ fun x ↦ by rw [hL]; exact h x, ?_⟩
-  refine (hP.integrable_sq.add (integrable_const (2 * b ^ 2))).congr (ae_of_all _ fun x ↦ ?_)
-  have := isProbabilityMeasure_laplaceMeasure hb x
-  have hv := variance_id_laplaceMeasure hb x
-  rw [variance_eq_sub (h x)] at hv
-  simp only [Pi.pow_apply, id_eq, integral_id_laplaceMeasure hb] at hv
-  simp only [Pi.add_apply, id_eq, hL, Real.norm_eq_abs, sq_abs]
-  linarith
+  have heq : L = (laplaceMeasure 0 b).additiveWalk :=
+    Kernel.ext fun x ↦ (hL x).trans (additiveWalk_laplaceMeasure_zero_apply b x).symm
+  rw [heq, Measure.bind_additiveWalk]
+  apply Measure.memLp_id_conv hP
+  simpa only [asymmetricLaplaceMeasure_self, inv_inv] using
+    memLp_id_asymmetricLaplaceMeasure 0 b⁻¹ b⁻¹
 
 /-- A Laplace mixture of positive fixed scale has the mean of its random location
 whenever the mixture is integrable. -/
