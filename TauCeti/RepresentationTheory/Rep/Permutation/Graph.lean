@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Augmentation.Basic
+public import TauCeti.RepresentationTheory.Rep.Ihom
 import Mathlib.LinearAlgebra.LeftExact
 import TauCeti.CategoryTheory.Monoidal.Closed.Kernels
-import TauCeti.RepresentationTheory.Rep.Ihom
 
 /-!
 # The chain and coefficient sequences of a graph with a group action
@@ -35,6 +35,8 @@ module `k` stays exact.
   and precomposition with the boundary.
 * `TauCeti.graphCoefficientSequenceMap`: the morphism of coefficient sequences induced by a
   morphism of representations.
+* `TauCeti.graphCoefficientSequenceRes`: the morphism of coefficient sequences induced by a
+  morphism of graphs that is equivariant along a group homomorphism.
 
 ## Main results
 
@@ -190,6 +192,67 @@ theorem graphCoefficientSequenceMap_τ₂ (s t : E →[G] V) {M M' : Rep.{u} k G
 theorem graphCoefficientSequenceMap_τ₃ (s t : E →[G] V) {M M' : Rep.{u} k G} (f : M ⟶ M') :
     (graphCoefficientSequenceMap k s t f).τ₃ = (Rep.ihom (Rep.ofMulAction k G E)).map f :=
   (rfl)
+
+section ChangeOfGroup
+
+variable {k} {G' : Type u} [Group G'] {V' E' : Type u} [MulAction G' V'] [MulAction G' E']
+  (f : G' →* G) {s t : E →[G] V} {s' t' : E' →[G'] V'} (a : E' →ₑ[f] E) (b : V' →ₑ[f] V)
+  (hs : ∀ e, s (a e) = b (s' e)) (ht : ∀ e, t (a e) = b (t' e)) (M : Rep.{u} k G)
+
+/-- The morphism of coefficient sequences induced by a morphism of graphs along a homomorphism
+`f : G' →* G`: maps `a` on edges and `b` on vertices, equivariant along `f` and compatible with
+sources and targets. It is the identity on `M` and precomposition with the linear extensions of `b`
+and `a` on the cochains on the vertices and on the edges. -/
+def graphCoefficientSequenceRes :
+    (graphCoefficientSequence k s t M).map (resFunctor f) ⟶
+      graphCoefficientSequence k s' t' (res f M) where
+  τ₁ := 𝟙 (res f M)
+  τ₂ := f.ihomPrecomp b.toRepRes M
+  τ₃ := f.ihomPrecomp a.toRepRes M
+  comm₁₂ := by
+    refine Rep.hom_ext <| Representation.IntertwiningMap.ext <| LinearMap.ext fun (m : M) ↦
+      (MonoidAlgebra.basis V' k).ext fun x ↦ ?_
+    -- Both sides send `m` to the cochain with value `m` at every vertex.
+    refine (constCochain_hom_apply k V' (res f M) m _).trans <| Eq.trans ?_
+      ((f.ihomPrecomp_hom_apply b.toRepRes M ((constCochain k V M).hom m) _).trans
+        (constCochain_hom_apply k V M m _)).symm
+    simp
+  comm₂₃ := by
+    refine Rep.hom_ext <| Representation.IntertwiningMap.ext <| LinearMap.ext
+      fun (ℓ : MonoidAlgebra k V →ₗ[k] M) ↦ (MonoidAlgebra.basis E' k).ext fun e ↦ ?_
+    -- The linear extensions of `a` and `b` commute with the boundaries.
+    have hab : b.toRepRes.hom ((graphBoundary k s' t').hom (MonoidAlgebra.single e 1)) =
+        (graphBoundary k s t).hom (a.toRepRes.hom (MonoidAlgebra.single e 1)) := by
+      rw [graphBoundary_hom_single]
+      refine (map_sub b.toRepRes.hom _ _).trans ?_
+      refine Eq.trans ?_ (congrArg _ (a.toRepRes_hom_single e 1)).symm
+      refine Eq.trans ?_ (graphBoundary_hom_single k s t (a e) 1).symm
+      rw [hs, ht]
+      exact congrArg₂ (· - ·) (b.toRepRes_hom_single _ 1) (b.toRepRes_hom_single _ 1)
+    rw [MonoidAlgebra.basis_apply]
+    exact (Rep.pre_app_hom_apply (graphBoundary k s' t') (res f M)
+      ((f.ihomPrecomp b.toRepRes M).hom ℓ) _).trans <|
+        (f.ihomPrecomp_hom_apply b.toRepRes M ℓ _).trans <| (congrArg ℓ hab).trans <|
+          (Rep.pre_app_hom_apply (graphBoundary k s t) M ℓ _).symm.trans
+            (f.ihomPrecomp_hom_apply a.toRepRes M
+              (((MonoidalClosed.pre (graphBoundary k s t)).app M).hom ℓ) _).symm
+
+@[simp]
+theorem graphCoefficientSequenceRes_τ₁ :
+    (graphCoefficientSequenceRes f a b hs ht M).τ₁ = 𝟙 (res f M) :=
+  (rfl)
+
+@[simp]
+theorem graphCoefficientSequenceRes_τ₂ :
+    (graphCoefficientSequenceRes f a b hs ht M).τ₂ = f.ihomPrecomp b.toRepRes M :=
+  (rfl)
+
+@[simp]
+theorem graphCoefficientSequenceRes_τ₃ :
+    (graphCoefficientSequenceRes f a b hs ht M).τ₃ = f.ihomPrecomp a.toRepRes M :=
+  (rfl)
+
+end ChangeOfGroup
 
 /-- If the oriented chain sequence of a `G`-graph is short exact, so is its coefficient sequence
 `0 ⟶ M ⟶ Homₖ(k[V], M) ⟶ Homₖ(k[E], M) ⟶ 0`, for every representation `M`. The underlying

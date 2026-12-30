@@ -67,6 +67,9 @@ at every site of `S`, has entry size `0`, and so do its two terms, which form a 
   of tensors of one format.
 * `TauCeti.IsLocalPrice.apply_le_mul_logb_tensorRank`: for the trivial absolute value, a local price
   is at most `W S · log₂` of the tensor rank.
+* `TauCeti.IsLocalPrice.apply_eq_entrySize_of_width_eq_zero`,
+  `TauCeti.IsLocalPrice.apply_eq_zero_of_trivial_of_width_eq_zero`: at width zero a local price is
+  the entry size, so for the trivial absolute value it vanishes on nonzero tensors.
 * `TauCeti.cutWidth_of_mem_of_notMem`, `TauCeti.cutWidth_of_forall`: the two values of the cut
   width.
 * `TauCeti.cutPrice_of_coeff_eq_zero`, `TauCeti.cutPrice_of_coeff_ne_zero`,
@@ -79,6 +82,8 @@ at every site of `S`, has entry size `0`, and so do its two terms, which form a 
 * `TauCeti.cutPrice_mul`, `TauCeti.cutPrice_smul`, `TauCeti.cutPrice_le_of_restrictLE`,
   `TauCeti.cutPrice_pad`: the cut price is additive under `⊗`, invariant under nonzero scaling and
   padding, and for `g ≥ 0` does not increase under restriction.
+* `TauCeti.cutPrice_map`: a homomorphism of fields applied to the coordinates does not change the
+  cut price.
 * `TauCeti.cutPrice_sum_of_isBlockFamily`: the direct-sum law of cut prices at the cut width.
 * `TauCeti.isLocalPrice_cutPrice`: the cut price is a local price for the trivial absolute value at
   the cut width.
@@ -183,11 +188,9 @@ its flattening rank is `1`. -/
 theorem cutPrice_of_forall (h : (∀ s ∈ S, s ∈ A) ∨ ∀ s ∈ S, s ∉ A) (hT : T.coeff ≠ 0) :
     cutPrice A g S T = 0 := by
   classical
-  have hle : T.flatRank (univ.filter fun s : S => (s : X) ∈ A) ≤ 1 := h.elim
-    (fun h => flatRank_le_one_of_forall_mem T fun s => by simpa using h s s.property)
-    fun h => flatRank_le_one_of_forall_notMem T fun s => by simpa using h s s.property
   have h1 : T.flatRank (univ.filter fun s : S => (s : X) ∈ A) = 1 :=
-    le_antisymm hle (Nat.one_le_iff_ne_zero.2 (mt flatRank_eq_zero_iff.1 hT))
+    le_antisymm (flatRank_filter_le_one_of_forall h T)
+      (Nat.one_le_iff_ne_zero.2 (mt flatRank_eq_zero_iff.1 hT))
   rw [cutPrice_of_coeff_ne_zero hT, h1, Nat.cast_one, Real.logb_one, mul_zero, WithBot.coe_zero]
 
 /-- For the value `g = 0`, the cut price of a nonzero tensor is `0`. -/
@@ -197,10 +200,8 @@ theorem cutPrice_value_zero_of_coeff_ne_zero (hT : T.coeff ≠ 0) : cutPrice A 0
 /-- The unit tensor has cut price `0`: its flattening rank is `1`. -/
 @[simp]
 theorem cutPrice_one : cutPrice A g S (1 : CoordTensor K S) = 0 := by
-  have h1 : (1 : CoordTensor K S).coeff ≠ 0 := fun h => by
-    simpa using congrFun h fun _ => 0
-  rw [cutPrice_of_coeff_ne_zero h1, flatRank_one, Nat.cast_one, Real.logb_one, mul_zero,
-    WithBot.coe_zero]
+  rw [cutPrice_of_coeff_ne_zero coeff_one_ne_zero, flatRank_one, Nat.cast_one, Real.logb_one,
+    mul_zero, WithBot.coe_zero]
 
 open scoped Classical in
 /-- For `g > 0`, `2 ^ (F / g)` of the cut price `F` of a tensor, read as `0` at `-∞`, is its
@@ -244,6 +245,15 @@ theorem cutPrice_smul (T : CoordTensor K S) {c : K} (hc : c ≠ 0) :
   · rw [cutPrice_of_coeff_eq_zero hT, cutPrice_of_coeff_eq_zero (by simp [hT])]
   · rw [cutPrice_of_coeff_ne_zero hT, cutPrice_of_coeff_ne_zero (by simpa [hc] using hT),
       flatRank_smul T _ (mem_nonZeroDivisors_of_ne_zero hc)]
+
+/-- A homomorphism of fields applied to the coordinates does not change the cut price. -/
+@[simp]
+theorem cutPrice_map {L : Type*} [Field L] (T : CoordTensor K S) (f : K →+* L) :
+    cutPrice A g S (T.map f) = cutPrice A g S T := by
+  have h0 : (T.map f).coeff = 0 ↔ T.coeff = 0 := coeff_map_eq_zero_iff fun _ => map_eq_zero f
+  by_cases hT : T.coeff = 0
+  · rw [cutPrice_of_coeff_eq_zero hT, cutPrice_of_coeff_eq_zero (h0.2 hT)]
+  · rw [cutPrice_of_coeff_ne_zero hT, cutPrice_of_coeff_ne_zero (mt h0.1 hT), flatRank_map]
 
 /-- For `g ≥ 0`, the cut price does not increase under restriction. -/
 theorem cutPrice_le_of_restrictLE (hg : 0 ≤ g) {U T : CoordTensor K S} (h : U.restrictLE T) :
@@ -415,6 +425,32 @@ theorem IsLocalPrice.apply_le_mul_logb_tensorRank [DecidableEq K] {W : Finset X 
   exact (add_le_add_left (Finset.sup_le fun i _ => hterm i) _).trans_eq (zero_add _)
 
 section EntrySize
+
+/-- **Width zero.** Where the width of a finite set `S` of sites is `0`, a local price is the entry
+size `e_v(T) = log₂ max_x v(T_x)`: at width `0` the sum bound is the ultrametric inequality, and `T`
+is the sum of its coordinates times simple tensors. -/
+theorem IsLocalPrice.apply_eq_entrySize_of_width_eq_zero {v : AbsoluteValue K ℝ}
+    {W : Finset X → ℝ} {F : (S : Finset X) → CoordTensor K S → WithBot ℝ}
+    (hF : IsLocalPrice v W F) {S : Finset X} (hW : W S = 0) (T : CoordTensor K S) :
+    F S T = T.entrySize v := by
+  refine le_antisymm ?_ (hF.entrySize_le S T)
+  have h := hF.apply_sum_le_softMax S T.dim fun x => Pi.single x (T.coeff x)
+  rw [Finset.univ_sum_single, hW, softMax_zero] at h
+  refine h.trans (Finset.sup_le fun x _ => ?_)
+  by_cases hx : T.coeff x = 0
+  · rw [(hF.eq_bot_iff S _).2 (by simp [hx])]
+    exact bot_le
+  · rw [hF.apply_of_coeff_eq_ite S ⟨T.dim, Pi.single x (T.coeff x)⟩ hx x fun y => by
+      simp [Pi.single_apply, funext_iff]]
+    exact logb_abv_coeff_le_entrySize hx
+
+/-- **Width zero for the trivial absolute value.** Where the width of a finite set `S` of sites is
+`0`, a local price for the trivial absolute value vanishes on the nonzero tensors on `S`. -/
+theorem IsLocalPrice.apply_eq_zero_of_trivial_of_width_eq_zero [DecidableEq K] {W : Finset X → ℝ}
+    {F : (S : Finset X) → CoordTensor K S → WithBot ℝ}
+    (hF : IsLocalPrice (AbsoluteValue.trivial : AbsoluteValue K ℝ) W F) {S : Finset X}
+    (hW : W S = 0) {T : CoordTensor K S} (hT : T.coeff ≠ 0) : F S T = 0 :=
+  (hF.apply_eq_entrySize_of_width_eq_zero hW T).trans (entrySize_trivial hT)
 
 /-- **The entry size is a local price exactly at the widths vanishing on nonempty sets.** The entry
 size `e_v(T) = log₂ max_x v(T_x)` is a local price for `v` at the width function `W` exactly when

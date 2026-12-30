@@ -53,11 +53,17 @@ existential is what keeps the fibres free of them.
   Frobenius at *some* prime of `𝓞 L` above `𝔭`; by
   `NumberField.Chebotarev.exists_isArithFrobAt_conj_of_mem_frobeniusPrimeSet_mk`, a conjugate of
   `σ` is one at *every* prime above `𝔭`.
+* `NumberField.Chebotarev.mem_frobeniusPrimeSet_mk_iff_eq_of_isArithFrobAt`: in an abelian
+  extension, for an unramified `𝔭` with Frobenius `τ` at a prime above it, `𝔭` lies in the fibre
+  of `[σ]` exactly when `τ = σ`.
 * `NumberField.Chebotarev.frobeniusPrimeSet_map_autCongr`: equivariance — an isomorphism
   `e : L ≃ₐ[K] L'` of extensions of `K` matches the fibre of `C` in `L` with the fibre in `L'` of
   the image of `C` under the induced isomorphism `AlgEquiv.autCongr e` of Galois groups.
 * `NumberField.Chebotarev.frobeniusPrimeSet_subset_map_restrictNormalHom`: a fibre over `L` lies
   in the fibre over a Galois subextension `M` of the restricted class.
+* `NumberField.Chebotarev.map_restrictRestrictAlgEquivMapHom_eq_pow_inertiaDeg`: restriction along
+  a change of base field carries the Frobenius class of a prime `𝔓` to the power `f` of the
+  Frobenius class of the prime below, where `f` is the residue degree of `𝔓` over the smaller base.
 * `NumberField.Chebotarev.disjoint_frobeniusPrimeSet`: distinct classes have disjoint fibres.
 * `NumberField.Chebotarev.iUnion_frobeniusPrimeSet`: the fibres cover exactly the complement of
   `ramifiedPrimes K L`, so `existsUnique_mem_frobeniusPrimeSet` partitions the unramified primes
@@ -193,6 +199,21 @@ theorem mem_frobeniusPrimeSet_mk_iff_exists_isArithFrobAt {𝔭 : HeightOneSpect
   ⟨exists_isArithFrobAt_of_mem_frobeniusPrimeSet_mk, fun ⟨Q, hσ⟩ ↦
     mem_frobeniusPrimeSet_mk_of_isArithFrobAt hur Q.val hσ⟩
 
+/-- **Membership in an abelian extension.** If `Gal(L/K)` is commutative and `τ` is an arithmetic
+Frobenius at a prime of `𝓞 L` above an unramified `𝔭`, then `𝔭` lies in the fibre of the class of
+`σ` exactly when `τ = σ`. -/
+theorem mem_frobeniusPrimeSet_mk_iff_eq_of_isArithFrobAt [IsMulCommutative (L ≃ₐ[K] L)]
+    {𝔭 : HeightOneSpectrum (𝓞 K)}
+    (hur : ∀ (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver 𝔭.asIdeal],
+      Algebra.IsUnramifiedAt (𝓞 K) Q)
+    (Q : Ideal (𝓞 L)) [Q.LiesOver 𝔭.asIdeal] {σ τ : L ≃ₐ[K] L}
+    (hτ : IsArithFrobAt (𝓞 K) τ Q) :
+    𝔭 ∈ frobeniusPrimeSet K L (ConjClasses.mk σ) ↔ τ = σ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ mem_frobeniusPrimeSet_mk_of_isArithFrobAt hur Q hτ⟩
+  obtain ⟨c, hc⟩ := isConj_iff.mp (ConjClasses.mk_eq_mk_iff_isConj.mp
+    ((artinSymbol_eq_mk_of_isArithFrobAt 𝔭.asIdeal hur Q τ hτ).symm.trans h.2))
+  rwa [mul_comm' c τ, mul_inv_cancel_right] at hc
+
 section IsoOfExtensions
 
 variable {L' : Type*} [Field L'] [NumberField L'] [Algebra K L'] [IsGalois K L']
@@ -244,6 +265,37 @@ theorem frobeniusPrimeSet_subset_map_restrictNormalHom (C : ConjClasses (L ≃�
   exact ⟨_, (artinSymbol_map_restrictNormalHom 𝔭.asIdeal hur).symm⟩
 
 end RestrictNormal
+
+section ChangeOfBase
+
+variable {F H : Type*} [Field F] [NumberField F] [Field H] [NumberField H]
+  [Algebra F K] [Algebra F H] [Algebra F L] [Algebra H L]
+  [IsScalarTower F K L] [IsScalarTower F H L] [IsGalois F H]
+
+/-- **Frobenius classes along a change of base field.** Let `H / F` and `L / K` be Galois extensions
+of number fields with `H ⊆ L` over `F ⊆ K`, and let `𝔓` be a prime of `K` that is unramified in `L`
+and lies above a prime of `F` that is unramified in `H`. Restriction `Gal(L/K) → Gal(H/F)` carries
+the Frobenius class of `𝔓` to the `f`-th power of the Frobenius class of the prime below, where `f`
+is the residue degree of `𝔓` over `F`. -/
+theorem map_restrictRestrictAlgEquivMapHom_eq_pow_inertiaDeg {𝔓 : HeightOneSpectrum (𝓞 K)}
+    {C : ConjClasses Gal(L/K)} {D : ConjClasses Gal(H/F)}
+    (h𝔓 : 𝔓 ∈ frobeniusPrimeSet K L C) (h𝔭 : 𝔓.under (𝓞 F) ∈ frobeniusPrimeSet F H D) :
+    C.map (IntermediateField.restrictRestrictAlgEquivMapHom F H K L) =
+      D ^ 𝔓.asIdeal.inertiaDeg (𝓞 F) := by
+  obtain ⟨σ, rfl⟩ := ConjClasses.mk_surjective C
+  obtain ⟨τ, rfl⟩ := ConjClasses.mk_surjective D
+  obtain ⟨⟨Q, hQ, hQ𝔓⟩, hσ⟩ := exists_isArithFrobAt_of_mem_frobeniusPrimeSet_mk h𝔓
+  have hQK : Q.under (𝓞 K) = 𝔓.asIdeal := hQ𝔓.over.symm
+  have hQF : (Q.under (𝓞 H)).LiesOver (𝔓.under (𝓞 F)).asIdeal := ⟨by
+    rw [Ideal.under_under, HeightOneSpectrum.under_asIdeal, ← hQK, Ideal.under_under]⟩
+  obtain ⟨γ, hγ⟩ := exists_isArithFrobAt_conj_of_mem_frobeniusPrimeSet_mk h𝔭 (Q.under (𝓞 H))
+  have := isUnramifiedAt_of_mem_frobeniusPrimeSet h𝔭 (Q.under (𝓞 H))
+  have h := restrictRestrictAlgEquivMapHom_eq_pow_inertiaDeg (F := F) (H := H) hσ hγ
+  rw [hQK] at h
+  rw [ConjClasses.map_mk, h, ← ConjClasses.mk_pow]
+  exact congrArg (· ^ _) (ConjClasses.mk_eq_mk_iff_isConj.mpr (isConj_iff.mpr ⟨γ, rfl⟩).symm)
+
+end ChangeOfBase
 
 /-- **Distinct classes have disjoint fibres.** A prime unramified in `L` has one Artin class. -/
 theorem disjoint_frobeniusPrimeSet {C D : ConjClasses (L ≃ₐ[K] L)} (h : C ≠ D) :

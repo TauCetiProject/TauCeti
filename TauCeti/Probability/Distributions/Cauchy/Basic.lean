@@ -59,9 +59,12 @@ a common location and scale has exactly the parent law.
 * `TauCeti.Probability.cdf_cauchyMeasure_of_scale_ne_zero` — the Cauchy cdf at nonzero scale;
 * `TauCeti.Probability.cauchyMeasure_closedBall` — the mass of an interval centred at the location
   parameter;
+* `TauCeti.Probability.cauchyMeasure_Ioi` — the mass of a right half-line;
 * `TauCeti.Probability.cdf_cauchyMeasure_zero_scale` — the cdf of the zero-scale Dirac law;
 * `TauCeti.Probability.not_integrable_id_cauchyMeasure` — a nondegenerate Cauchy law has no first
   moment;
+* `TauCeti.Probability.not_integrable_pow_cauchyMeasure` — every positive integer power is
+  nonintegrable for a nondegenerate Cauchy law;
 * `TauCeti.Probability.integrableExpSet_id_cauchyMeasure` — its exponential-integrability domain is
   `{0}`;
 * `TauCeti.Probability.integrable_exp_mul_id_cauchyMeasure_iff` — an exponential integrand is
@@ -212,6 +215,17 @@ theorem cauchyMeasure_closedBall (x₀ : ℝ) {γ : ℝ≥0} (hγ : γ ≠ 0) (r
   rw [add_sub_cancel_left, sub_sub_cancel_left, neg_div, Real.arctan_neg]
   ring
 
+/-- A nondegenerate Cauchy law of location `x₀` and scale `γ` gives the half-line `(x, ∞)` the mass
+`1 / 2 - arctan ((x - x₀) / γ) / π`. This is `1 / 2` at the location `x = x₀`. -/
+theorem cauchyMeasure_Ioi (x₀ : ℝ) {γ : ℝ≥0} (hγ : γ ≠ 0) (x : ℝ) :
+    cauchyMeasure x₀ γ (Set.Ioi x) =
+      ENNReal.ofReal (1 / 2 - Real.arctan ((x - x₀) / γ) / Real.pi) := by
+  rw [← measure_cdf (cauchyMeasure x₀ γ),
+    StieltjesFunction.measure_Ioi _ (tendsto_cdf_atTop (cauchyMeasure x₀ γ)),
+    cdf_cauchyMeasure_of_scale_ne_zero x₀ hγ]
+  congr 1
+  ring
+
 /-- **The cumulative distribution function at zero scale.** Mathlib totalizes the Cauchy family
 by setting `cauchyMeasure x₀ 0 = Measure.dirac x₀`. -/
 theorem cdf_cauchyMeasure_zero_scale (x₀ x : ℝ) :
@@ -345,6 +359,15 @@ theorem not_integrable_id_cauchyMeasure (x₀ : ℝ) (hγ : γ ≠ 0) :
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
     exact ha x hx.le
   exact not_integrableOn_Ioi_inv hinv
+
+/-- No positive integer power is integrable under a nondegenerate Cauchy law. -/
+theorem not_integrable_pow_cauchyMeasure (x₀ : ℝ) (hγ : γ ≠ 0) {k : ℕ} (hk : 0 < k) :
+    ¬ Integrable (fun x : ℝ ↦ x ^ k) (cauchyMeasure x₀ γ) := by
+  intro h
+  have hnorm := integrable_norm_pow_of_le (μ := cauchyMeasure x₀ γ) (f := id)
+    aestronglyMeasurable_id (Nat.succ_le_of_lt hk) (by simpa only [id, norm_pow] using h.norm)
+  apply not_integrable_id_cauchyMeasure x₀ hγ
+  exact (integrable_norm_iff aestronglyMeasurable_id).mp (by simpa using hnorm)
 
 /-- The exponential of a nonzero multiple of the identity is not integrable under a
 nondegenerate Cauchy law. -/

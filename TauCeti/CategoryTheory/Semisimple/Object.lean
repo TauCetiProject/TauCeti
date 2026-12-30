@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Abelian.Length
+public import TauCeti.CategoryTheory.Abelian.SubquotientHull
 public import TauCeti.CategoryTheory.Semisimple.Basic
 
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Abelian.Subobject.Modular
 import TauCeti.CategoryTheory.Abelian.Subobject.Splitting
+import TauCeti.CategoryTheory.Simple.Biproduct
 import TauCeti.CategoryTheory.Subobject.Image
 import TauCeti.CategoryTheory.Subobject.IndependentCoproduct
 import TauCeti.Order.Atoms
@@ -28,6 +30,11 @@ lattice of subobjects is complemented
 small coproducts of simple objects is `TauCeti.complementedLattice_iff_exists_iso_sigma`. It
 assumes that `Subobject X` is compactly generated and that the category is locally small and
 well-powered, with small coproducts, wide pullbacks and exact filtered colimits.
+
+The simple subquotients of finite sums of copies of a semisimple object `X` are its simple
+subobjects (`CategoryTheory.IsSemisimpleObject.subquotientHull_iff_exists_ne_zero`). Up to
+isomorphism there are only finitely many of them
+(`CategoryTheory.IsSemisimpleObject.finite_setOf_subquotientHull`).
 
 ## References
 
@@ -140,5 +147,39 @@ instance : (IsSemisimpleObject (C := C)).IsClosedUnderSubobjects where
 
 instance : (IsSemisimpleObject (C := C)).IsClosedUnderQuotients where
   prop_of_epi f _ h := h.of_epi f
+
+/-- **Simple members of the hull of a semisimple object.** A simple object is a subquotient of a
+finite sum of copies of a semisimple object `X` exactly when it maps nontrivially to `X`, that is,
+when it is a subobject of `X`. -/
+theorem subquotientHull_iff_exists_ne_zero (h : IsSemisimpleObject X) [Simple Y] :
+    subquotientHull X Y ↔ ∃ f : Y ⟶ X, f ≠ 0 := by
+  constructor
+  · intro hY
+    obtain ⟨ι, _, Z, i, p, _, _⟩ := subquotientHull_iff.1 hY
+    -- The epimorphism `p` out of the semisimple object `Z` gives a nonzero morphism `s : Y ⟶ Z`,
+    -- and some component of `s ≫ i` is nonzero.
+    have hZ : IsSemisimpleObject Z := (IsSemisimpleObject.biproduct _ fun _ ↦ h).of_mono i
+    have hp : p ≠ 0 := fun hp ↦ Simple.not_isZero Y (IsZero.of_epi_eq_zero p hp)
+    obtain ⟨s, hs⟩ := (exists_nonzero_from_simple_iff_exists_nonzero_to_simple hZ).2 ⟨p, hp⟩
+    by_contra! h0
+    refine hs ((cancel_mono i).1 (biproduct.hom_ext _ _ fun j ↦ ?_))
+    rw [h0 ((s ≫ i) ≫ biproduct.π _ j), zero_comp, zero_comp]
+  · rintro ⟨f, hf⟩
+    have := mono_of_ne_zero_from_simple hf
+    exact (subquotientHull X).prop_of_mono f subquotientHull_self
+
+/-- The hull of a semisimple object contains only finitely many members of a family of pairwise
+nonisomorphic simple objects. -/
+theorem finite_setOf_subquotientHull (h : IsSemisimpleObject X) {ι : Type*} {S : ι → C}
+    [∀ i, Simple (S i)] (hS : ∀ {i j}, (S i ≅ S j) → i = j) :
+    {i | subquotientHull X (S i)}.Finite := by
+  obtain ⟨κ, _, A, _, _, ⟨e⟩⟩ := iff_exists_biproduct_simples.1 h
+  -- Every member in the hull is isomorphic to a summand of `X`, and a summand is isomorphic to at
+  -- most one member.
+  refine (Set.finite_iUnion fun k ↦ Set.Subsingleton.finite (s := {i | Nonempty (S i ≅ A k)})
+    fun i ⟨a⟩ j ⟨b⟩ ↦ hS (a ≪≫ b.symm)).subset fun i hi ↦ Set.mem_iUnion.2 ?_
+  obtain ⟨f, hf⟩ := h.subquotientHull_iff_exists_ne_zero.1 hi
+  obtain ⟨k, _⟩ := exists_isIso_comp_π_of_ne_zero (f := f ≫ e.hom) (by simpa using hf)
+  exact ⟨k, ⟨asIso ((f ≫ e.hom) ≫ biproduct.π A k)⟩⟩
 
 end CategoryTheory.IsSemisimpleObject

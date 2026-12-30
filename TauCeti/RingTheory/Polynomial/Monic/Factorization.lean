@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 public import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 import Mathlib.Algebra.Polynomial.BigOperators
 import TauCeti.Data.Finsupp.Multiset
+import TauCeti.RingTheory.Multiplicity
 import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 import TauCeti.RingTheory.UniqueFactorizationDomain.SubsetProduct
 
@@ -44,10 +45,31 @@ monic, also over `ℚ` by Gauss's lemma.
   polynomial with nonzero discriminant.
 * `Polynomial.natDegree_eq_sum_mul_count_normalizedFactors`: the degree of a polynomial is
   the sum of the degrees of its normalized factors, counted with multiplicity.
+* `Finsupp.monic_prod_pow`: the product `∏_g g ^ s(g)` of powers of monic irreducible polynomials
+  is monic.
+* `Finsupp.multiplicity_prod_pow`: the multiplicity of `f` in `∏_g g ^ s(g)` is `s(f)`.
+* `TauCeti.Polynomial.finsupp_prod_pow_dvd_iff`: `∏_g g ^ s(g)` divides `∏_g g ^ t(g)` exactly when
+  `s ≤ t`.
+* `Polynomial.Monic.exists_finsupp_prod_pow_eq`: over a domain whose polynomial ring has unique
+  factorization, every monic polynomial is a product `∏_g g ^ s(g)`.
+* `TauCeti.Polynomial.monicFactorizationOfDegree`: unique factorization as a bijection between the
+  multisets of monic irreducible polynomials of total degree `k` and the monic polynomials of
+  degree `k`.
+* `TauCeti.Polynomial.natCard_multiset_monicIrreducible`: over a field with `q` elements there are
+  `q ^ k` such multisets.
 * `TauCeti.Polynomial.sum_finsuppAntidiag_eq_sum_monicsOfDegree`: over a finite field, the monic
   polynomials of degree `n` whose normalized factors lie in a finite set `S` of monic irreducibles
   are the products `∏_{P ∈ S} P ^ (l P / deg P)` for the exponent vectors `l` on `S` with
   `∑ l = n` and `deg P ∣ l P`, so a sum over these polynomials is a sum over such `l`.
+
+## References
+
+* `TauCeti.Polynomial.natCard_multiset_monicIrreducible` is `card_multiset_monicIrreducible` in
+  `EnumerativeCombinatorics/FiniteFieldMatrix/OrbitTypeCount.lean` of
+  [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics)
+  (Colin Defant, Apache-2.0), commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`. It is part of the
+  proof of Proposition 1.10.2 of R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed.,
+  Cambridge University Press, 2012.
 -/
 
 public section
@@ -209,6 +231,40 @@ theorem natDegree_monicFactorization (s : Multiset (MonicIrreducible K)) :
   simpa only [Multiset.map_map, Function.comp_def] using
     natDegree_multiset_prod_of_monic (s.map Subtype.val) hm
 
+/-- **Unique factorization in a fixed degree**: multiplying the factors is a bijection from the
+multisets of monic irreducible polynomials of total degree `k` to the monic polynomials of
+degree `k`. -/
+noncomputable def monicFactorizationOfDegree (k : ℕ) :
+    {s : Multiset (MonicIrreducible K) // (s.map fun p ↦ p.val.natDegree).sum = k} ≃
+      {p : K[X] // p.Monic ∧ p.natDegree = k} :=
+  ((monicFactorization K).subtypeEquiv (q := fun p ↦ p.val.natDegree = k) fun s ↦ by
+    rw [coe_monicFactorization_apply, natDegree_monicFactorization]).trans
+      (Equiv.subtypeSubtypeEquivSubtypeInter Monic fun p ↦ p.natDegree = k)
+
+/-- The fixed-degree factorization equivalence multiplies the underlying polynomials. -/
+@[simp]
+theorem coe_monicFactorizationOfDegree_apply {k : ℕ}
+    (s : {s : Multiset (MonicIrreducible K) // (s.map fun p ↦ p.val.natDegree).sum = k}) :
+    (monicFactorizationOfDegree K k s).val = (s.val.map Subtype.val).prod := by
+  simp [monicFactorizationOfDegree]
+
+open Classical in
+/-- The inverse fixed-degree factorization equivalence lists the normalized factors. -/
+@[simp]
+theorem map_monicFactorizationOfDegree_symm_apply {k : ℕ}
+    (p : {p : K[X] // p.Monic ∧ p.natDegree = k}) :
+    ((monicFactorizationOfDegree K k).symm p).val.map Subtype.val = normalizedFactors p.val := by
+  rw [← normalizedFactors_prod_monicIrreducibles, ← coe_monicFactorizationOfDegree_apply,
+    Equiv.apply_symm_apply]
+
+/-- Over a field with `q` elements there are `q ^ k` multisets of monic irreducible polynomials of
+total degree `k`. Over an infinite field both sides are `0` for `k ≠ 0` and `1` for `k = 0`. -/
+theorem natCard_multiset_monicIrreducible (k : ℕ) :
+    Nat.card {s : Multiset (MonicIrreducible K) // (s.map fun p ↦ p.val.natDegree).sum = k} =
+      Nat.card K ^ k := by
+  rw [Nat.card_congr (monicFactorizationOfDegree K k), ← ncard_setOf_monic_natDegree_eq K k,
+    ← Nat.card_coe_set_eq, Set.coe_ofPred]
+
 /-- A monic polynomial is determined by the finite multiplicities of its monic factors. -/
 noncomputable def finsuppMonicFactorization :
     (MonicIrreducible K →₀ ℕ) ≃ {p : K[X] // p.Monic} := by
@@ -258,6 +314,62 @@ theorem finsuppMonicFactorization_symm_apply [DecidableEq K[X]] (p : {p : K[X] /
     map_monicFactorization_symm_apply]
 
 end MonicFactors
+
+section FinsuppProdPow
+
+/-- A product of powers of monic irreducible polynomials is monic. -/
+theorem _root_.Finsupp.monic_prod_pow {R : Type*} [CommSemiring R] (s : MonicIrreducible R →₀ ℕ) :
+    (s.prod fun g n ↦ g.val ^ n).Monic :=
+  monic_prod_of_monic _ _ fun g _ ↦ g.property.1.pow _
+
+variable {R : Type*} [CommRing R] [IsDomain R] [UniqueFactorizationMonoid R[X]]
+
+/-- The multiplicity of a monic irreducible polynomial `f` in the product `∏_g g ^ s(g)` of powers
+of monic irreducible polynomials is the exponent `s(f)`. -/
+@[simp]
+theorem _root_.Finsupp.multiplicity_prod_pow (s : MonicIrreducible R →₀ ℕ)
+    (f : MonicIrreducible R) :
+    multiplicity f.val (s.prod fun g n ↦ g.val ^ n) = s f := by
+  classical
+  rw [Finsupp.prod_of_support_subset s (Finset.subset_insert f s.support) _ fun _ _ ↦ pow_zero _]
+  exact multiplicity_eq_of_emultiplicity_eq_some
+    (f.property.2.prime.emultiplicity_prod_pow (f := Subtype.val) (Finset.mem_insert_self ..)
+      (fun _ _ hg ↦ mt monicIrreducible_dvd_iff_eq.mp hg.symm) s)
+
+/-- A product `∏_g g ^ s(g)` of powers of monic irreducible polynomials divides `∏_g g ^ t(g)`
+exactly when `s ≤ t`. -/
+@[simp]
+theorem finsupp_prod_pow_dvd_iff {s t : MonicIrreducible R →₀ ℕ} :
+    (s.prod fun g n ↦ g.val ^ n) ∣ (t.prod fun g n ↦ g.val ^ n) ↔ s ≤ t := by
+  constructor
+  · intro h f
+    rw [← s.multiplicity_prod_pow, ← t.multiplicity_prod_pow]
+    exact (FiniteMultiplicity.of_not_isUnit f.property.2.not_isUnit
+      t.monic_prod_pow.ne_zero).le_multiplicity_of_pow_dvd
+        ((pow_multiplicity_dvd _ _).trans h)
+  · exact fun h ↦ Finsupp.prod_dvd_prod_of_subset_of_dvd (Finsupp.support_mono h)
+      fun g _ ↦ pow_dvd_pow _ (h g)
+
+/-- A product `∏_g g ^ s(g)` of powers of monic irreducible polynomials determines the
+exponents. -/
+theorem finsupp_prod_pow_injective :
+    Function.Injective fun s : MonicIrreducible R →₀ ℕ ↦ s.prod fun g n ↦ g.val ^ n :=
+  fun _ _ h ↦ le_antisymm (finsupp_prod_pow_dvd_iff.mp h.dvd)
+    (finsupp_prod_pow_dvd_iff.mp h.symm.dvd)
+
+/-- Every monic polynomial is a product `∏_g g ^ s(g)` of powers of monic irreducible
+polynomials. -/
+theorem _root_.Polynomial.Monic.exists_finsupp_prod_pow_eq {p : R[X]} (hp : p.Monic) :
+    ∃ s : MonicIrreducible R →₀ ℕ, (s.prod fun g n ↦ g.val ^ n) = p := by
+  classical
+  let : NormalizationMonoid R := Classical.choice inferInstance
+  lift normalizedFactors p to Multiset (MonicIrreducible R) using fun q hq ↦
+    ⟨hp.monic_of_mem_normalizedFactors hq, irreducible_of_normalized_factor q hq⟩ with m hm
+  refine ⟨Multiset.toFinsupp m, eq_of_monic_of_associated (Finsupp.monic_prod_pow _) hp ?_⟩
+  rw [← Finsupp.prod_map_toMultiset, Multiset.toFinsupp_toMultiset, hm]
+  exact prod_normalizedFactors hp.ne_zero
+
+end FinsuppProdPow
 
 variable {F : Type*} [Field F] [Finite F] [DecidableEq F]
 

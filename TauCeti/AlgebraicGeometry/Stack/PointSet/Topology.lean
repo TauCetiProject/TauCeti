@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Stack.Algebraic
 public import TauCeti.AlgebraicGeometry.Stack.Immersion
 public import TauCeti.AlgebraicGeometry.Stack.PointSet.OfHom
 import TauCeti.AlgebraicGeometry.Stack.PointSet.FiberProduct
+import TauCeti.Topology.Maps.OpenQuotient
 
 /-!
 # The topological space of an algebraic stack
@@ -28,7 +29,15 @@ the topological space `|F| = Spaces.pointSet F`, and for the stack of a scheme `
 Openness on points is proved for every morphism `f : X ⟶ Y` which is representable by algebraic
 spaces and whose base changes are étale locally universally open: the inverse image in a scheme `T`
 over `Y` of the image of an open subset of `|X|` is the image of an open subset of a scheme `W` that
-is open over `T` and surjective onto `T ×_Y X`.
+is open over `T` and surjective onto `T ×_Y X`. The same argument shows that a morphism whose base
+changes are covered in this way by closed morphisms of schemes is closed on points.
+
+An immersion `f : X ⟶ Y` induces a homeomorphism of `|X|` onto a locally closed subset of `|Y|`
+when `Y` has a smooth atlas, for instance when `Y` is an algebraic stack, and a closed immersion or
+an open immersion of arbitrary stacks in groupoids induces a closed or open embedding (Stacks, Lemma
+100.9.6). For an immersion, the base change of `f` along a smooth atlas `h_U ⟶ Y` is an
+immersion of schemes `V ⟶ U`, and the square formed by `V → U`, `|X| → |Y|` and the two open
+quotient maps `V → |X|`, `U → |Y|` transfers the topological properties of `V → U` to `|f|`.
 
 ## Main definitions
 
@@ -51,14 +60,19 @@ is open over `T` and surjective onto `T ×_Y X`.
   the quotient topology of any smooth atlas.
 * `TauCeti.AlgebraicGeometry.SmoothAtlas.isOpenQuotientMap_pointSetMap_fst`: this persists after
   every base change `Y ⟶ X` of the atlas.
-* `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.IsOpenImmersion.isOpenEmbedding_pointSetMap`: an
-  open immersion is an open embedding on points.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.IsOpenImmersion.isOpenEmbedding_pointSetMap`,
+  `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.IsClosedImmersion.isClosedEmbedding_pointSetMap`:
+  open and closed immersions are open and closed embeddings on points.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.IsImmersion.isEmbedding_pointSetMap`,
+  `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.IsImmersion.isLocallyClosed_range_pointSetMap`:
+  an immersion into a stack with a smooth atlas is an embedding on points with locally closed image.
 
 ## References
 
 * [Stacks Project, Lemma 100.4.5](https://stacks.math.columbia.edu/tag/04XJ)
 * [Stacks Project, Lemma 100.4.7](https://stacks.math.columbia.edu/tag/04XL)
 * [Stacks Project, Definition 100.4.8](https://stacks.math.columbia.edu/tag/04Y8)
+* [Stacks Project, Section 100.9](https://stacks.math.columbia.edu/tag/04YK)
 -/
 
 public noncomputable section
@@ -88,6 +102,13 @@ theorem isOpen_pointSet_iff {W : Set X.pointSet} :
       IsOpen (pointSetOfHom a ⁻¹' W) := by
   unfold instTopologicalSpacePointSet
   simp only [isOpen_iSup_iff, isOpen_coinduced]
+
+/-- A set of points of `X` is closed exactly when its inverse image in every scheme `U` with a
+morphism `h_U ⟶ X` is closed. -/
+theorem isClosed_pointSet_iff {W : Set X.pointSet} :
+    IsClosed W ↔ ∀ (U : Scheme.{u}) (a : (ofScheme U).toSchPseudofunctor ⟶ X),
+      IsClosed (pointSetOfHom a ⁻¹' W) := by
+  simp only [← isOpen_compl_iff, isOpen_pointSet_iff, Set.preimage_compl]
 
 @[continuity, fun_prop]
 theorem continuous_pointSetOfHom (a : (ofScheme U).toSchPseudofunctor ⟶ X) :
@@ -127,6 +148,12 @@ def pointSetHomeomorphOfIsEquivalence (f : X ⟶ Y) [∀ S, (f.app S).toFunctor.
 theorem coe_pointSetHomeomorphOfIsEquivalence (f : X ⟶ Y)
     [∀ S, (f.app S).toFunctor.IsEquivalence] :
     ⇑(pointSetHomeomorphOfIsEquivalence f) = pointSetMap f :=
+  (rfl)
+
+@[simp]
+theorem coe_pointSetHomeomorphOfIsEquivalence_symm (f : X ⟶ Y)
+    [∀ S, (f.app S).toFunctor.IsEquivalence] :
+    ⇑(pointSetHomeomorphOfIsEquivalence f).symm = pointSetMap f.equivalenceOfIsEquivalence.inv :=
   (rfl)
 
 end TauCeti.AlgebraicGeometry.SchPseudofunctor
@@ -219,6 +246,34 @@ theorem pointSetMap_surjective_iff {f : X ⟶ Y} (hf : IsRepresentableBySpaces f
     refine ⟨_, (pointSetMap_fst_eq_pointSetMap_snd y f (pointSetMap φ r)).symm.trans ?_⟩
     rw [hr', pointSetMap_schemeEquivPointSet]
 
+/-- **Images on points through a cover of a base change.** Let `f : X ⟶ Y` be a morphism,
+`y : h_T ⟶ Y` a morphism from a scheme, and `W` a scheme over `T ×_Y X` which is surjective on
+points, with structure map `h : W ⟶ T`. Then the inverse image in `T` of the image of `S ⊆ |X|` is
+the image under `h` of the inverse image of `S` in `W`. -/
+theorem preimage_pointSetOfHom_image_pointSetMap {f : X ⟶ Y} {T W : Scheme.{u}}
+    (y : (ofScheme T).toSchPseudofunctor ⟶ Y) (h : W ⟶ T)
+    (ψ : (ofScheme W).toSchPseudofunctor ⟶ Stack.twoFiberProduct.{u + 1, u} y f)
+    (hψ : Function.Surjective (pointSetMap ψ))
+    (e : ψ ≫ twoFiberProduct.fst.{u + 1, u} y f ≅ ofSheafMap (Scheme.fppfTopology.yoneda.map h))
+    (S : Set X.pointSet) :
+    pointSetOfHom y ⁻¹' (pointSetMap f '' S) =
+      h '' (pointSetOfHom (ψ ≫ twoFiberProduct.snd.{u + 1, u} y f) ⁻¹' S) := by
+  have hfst (w : W) : pointSetMap (twoFiberProduct.fst.{u + 1, u} y f) (pointSetOfHom ψ w) =
+      schemeEquivPointSet T (h w) := by
+    rw [pointSetMap_pointSetOfHom, pointSetOfHom_eq_of_iso e]
+    exact pointSetOfHom_ofSheafMap_yoneda_map h w
+  ext t
+  rw [Set.mem_preimage, ← pointSetMap_schemeEquivPointSet, ← Set.mem_preimage,
+    ← image_pointSetMap_fst_preimage_snd]
+  constructor
+  · rintro ⟨r, hr, hrt⟩
+    obtain ⟨w, rfl⟩ := pointSetOfHom_surjective_iff.2 hψ r
+    refine ⟨w, ?_, (schemeEquivPointSet T).injective ((hfst w).symm.trans hrt)⟩
+    rwa [Set.mem_preimage, pointSetMap_pointSetOfHom] at hr
+  · rintro ⟨w, hw, rfl⟩
+    refine ⟨pointSetOfHom ψ w, ?_, hfst w⟩
+    rwa [Set.mem_preimage, pointSetMap_pointSetOfHom]
+
 /-- **A criterion for openness on points.** Let `f : X ⟶ Y` be a morphism such that for every scheme
 `T` over `Y` there are a scheme `W` over `T ×_Y X`, surjective on points, whose structure map
 `h : W ⟶ T` is open. Then `f` is open on points: the inverse image in `T` of the image of `S ⊆ |X|`
@@ -234,24 +289,24 @@ theorem isOpenMap_pointSetMap_of_forall_exists {f : X ⟶ Y}
     IsOpenMap (pointSetMap f) := by
   refine fun S hS ↦ isOpen_pointSet_iff.2 fun T y ↦ ?_
   obtain ⟨W, h, ψ, hh, hψ, ⟨e⟩⟩ := H y
-  have hfst (w : W) : pointSetMap (twoFiberProduct.fst.{u + 1, u} y f) (pointSetOfHom ψ w) =
-      schemeEquivPointSet T (h w) := by
-    rw [pointSetMap_pointSetOfHom, pointSetOfHom_eq_of_iso e]
-    exact pointSetOfHom_ofSheafMap_yoneda_map h w
-  have key : pointSetOfHom y ⁻¹' (pointSetMap f '' S) = h '' (pointSetOfHom
-      (ψ ≫ twoFiberProduct.snd.{u + 1, u} y f) ⁻¹' S) := by
-    ext t
-    rw [Set.mem_preimage, ← pointSetMap_schemeEquivPointSet, ← Set.mem_preimage,
-      ← image_pointSetMap_fst_preimage_snd]
-    constructor
-    · rintro ⟨r, hr, hrt⟩
-      obtain ⟨w, rfl⟩ := pointSetOfHom_surjective_iff.2 hψ r
-      refine ⟨w, ?_, (schemeEquivPointSet T).injective ((hfst w).symm.trans hrt)⟩
-      rwa [Set.mem_preimage, pointSetMap_pointSetOfHom] at hr
-    · rintro ⟨w, hw, rfl⟩
-      refine ⟨pointSetOfHom ψ w, ?_, hfst w⟩
-      rwa [Set.mem_preimage, pointSetMap_pointSetOfHom]
-  rw [key]
+  rw [preimage_pointSetOfHom_image_pointSetMap y h ψ hψ e]
+  exact hh _ (hS.preimage (continuous_pointSetOfHom _))
+
+/-- **A criterion for closedness on points.** Let `f : X ⟶ Y` be a morphism such that for every
+scheme `T` over `Y` there are a scheme `W` over `T ×_Y X`, surjective on points, whose structure map
+`h : W ⟶ T` is closed. Then `f` is closed on points. -/
+theorem isClosedMap_pointSetMap_of_forall_exists {f : X ⟶ Y}
+    (H : ∀ ⦃T : Scheme.{u}⦄ (y : (ofScheme T).toSchPseudofunctor ⟶ Y),
+      ∃ (W : Scheme.{u}) (h : W ⟶ T)
+        (ψ : (ofScheme W).toSchPseudofunctor ⟶
+          Stack.twoFiberProduct.{u + 1, u} y f),
+        IsClosedMap h ∧ Function.Surjective (pointSetMap ψ) ∧
+          Nonempty (ψ ≫ twoFiberProduct.fst.{u + 1, u} y f ≅
+            ofSheafMap (Scheme.fppfTopology.yoneda.map h))) :
+    IsClosedMap (pointSetMap f) := by
+  refine fun S hS ↦ isClosed_pointSet_iff.2 fun T y ↦ ?_
+  obtain ⟨W, h, ψ, hh, hψ, ⟨e⟩⟩ := H y
+  rw [preimage_pointSetOfHom_image_pointSetMap y h ψ hψ e]
   exact hh _ (hS.preimage (continuous_pointSetOfHom _))
 
 /-- A morphism representable by algebraic spaces whose base changes to schemes are étale locally
@@ -313,6 +368,15 @@ theorem isOpenQuotientMap_pointSetMap_fst (ha : SmoothAtlas a) (f : Y ⟶ X) :
       (ha.surjective.baseChange f), continuous_pointSetMap _,
     isOpenMap_pointSetMap_of_smooth (ha.smooth.baseChange f)⟩
 
+/-- Smooth atlases remain open quotient maps after base change, written as the second projection:
+for a smooth atlas `h_U ⟶ X` and any morphism `f : Y ⟶ X`, the projection `U ×_X Y ⟶ Y` induces an
+open quotient map on points. -/
+theorem isOpenQuotientMap_pointSetMap_snd (ha : SmoothAtlas a) (f : Y ⟶ X) :
+    IsOpenQuotientMap (pointSetMap (twoFiberProduct.snd.{u + 1, u} a f)) :=
+  ⟨(pointSetMap_surjective_iff (ha.surjective.isRepresentableBySpaces.baseChange_snd f)).2
+      (ha.surjective.baseChange_snd f), continuous_pointSetMap _,
+    isOpenMap_pointSetMap_of_smooth (ha.smooth.baseChange_snd f)⟩
+
 /-- **A smooth atlas induces an open quotient map `U → |X|`** (Stacks, Lemma 100.4.7 (04XL)). -/
 @[stacks 04XL]
 theorem isOpenQuotientMap (ha : SmoothAtlas a) : IsOpenQuotientMap (pointSetOfHom a) := by
@@ -344,9 +408,9 @@ theorem isOpen_iff (ha : SmoothAtlas a) {W : Set X.pointSet} :
 
 end TauCeti.AlgebraicGeometry.SmoothAtlas
 
-/-! ### Open immersions -/
+/-! ### Immersions -/
 
-namespace TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.IsOpenImmersion
+namespace TauCeti.AlgebraicGeometry.StackInGroupoids.Hom
 
 open _root_.AlgebraicGeometry SchPseudofunctor
 
@@ -355,7 +419,7 @@ universe u
 variable {X Y : StackInGroupoids.{u}} {f : Hom X Y}
 
 /-- An open immersion of stacks in groupoids is an open embedding on points. -/
-theorem isOpenEmbedding_pointSetMap (hf : f.IsOpenImmersion) :
+theorem IsOpenImmersion.isOpenEmbedding_pointSetMap (hf : f.IsOpenImmersion) :
     IsOpenEmbedding (pointSetMap f) := by
   refine .of_continuous_injective_isOpenMap (continuous_pointSetMap f)
     hf.isImmersion.pointSetMap_injective (isOpenMap_pointSetMap_of_forall_exists fun T y ↦ ?_)
@@ -363,7 +427,75 @@ theorem isOpenEmbedding_pointSetMap (hf : f.IsOpenImmersion) :
   exact ⟨U, g, φ, g.isOpenEmbedding.isOpenMap,
     (pointSetMap_bijective_of_isEquivalence φ).surjective, ⟨eqToIso hφ⟩⟩
 
-end TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.IsOpenImmersion
+/-- **A closed immersion of stacks in groupoids is a closed embedding on points** (Stacks, Lemma
+100.9.6, for closed immersions). -/
+theorem IsClosedImmersion.isClosedEmbedding_pointSetMap (hf : f.IsClosedImmersion) :
+    IsClosedEmbedding (pointSetMap f) := by
+  refine .of_continuous_injective_isClosedMap (continuous_pointSetMap f)
+    hf.isImmersion.pointSetMap_injective (isClosedMap_pointSetMap_of_forall_exists fun T y ↦ ?_)
+  obtain ⟨U, g, φ, _, hφ, hg⟩ := (isClosedImmersion_iff f).1 hf y
+  exact ⟨U, g, φ, g.isClosedEmbedding.isClosedMap,
+    (pointSetMap_bijective_of_isEquivalence φ).surjective, ⟨eqToIso hφ⟩⟩
+
+variable {U : Scheme.{u}} {a : (ofScheme U).toSchPseudofunctor ⟶ Y.toSchPseudofunctor}
+
+/-- If the base change `U ×_Y X ⟶ U` of `f : X ⟶ Y` along `a : h_U ⟶ Y` is represented by a morphism
+of schemes `g : V ⟶ U`, then the inverse image under `U → |Y|` of the image of `f` is the image
+of `g`. -/
+private theorem preimage_pointSetOfHom_range_pointSetMap_of_isEquivalence {V : Scheme.{u}}
+    {g : V ⟶ U}
+    (φ : (ofScheme V).toSchPseudofunctor ⟶ Stack.twoFiberProduct.{u + 1, u} a f)
+    [∀ S, (φ.app S).toFunctor.IsEquivalence]
+    (hφ : φ ≫ Stack.twoFiberProduct.fst.{u + 1, u} a f =
+      ofSheafMap (Scheme.fppfTopology.yoneda.map g)) :
+    pointSetOfHom a ⁻¹' Set.range (pointSetMap f) = Set.range g := by
+  simpa only [Set.image_univ, Set.preimage_univ] using preimage_pointSetOfHom_image_pointSetMap a g
+    φ (pointSetMap_bijective_of_isEquivalence φ).surjective (eqToIso hφ) .univ
+
+/-- **An immersion into a stack with a smooth atlas has locally closed image on points** (Stacks,
+Lemma 100.9.6). In particular this holds for immersions into algebraic stacks. -/
+theorem IsImmersion.isLocallyClosed_range_pointSetMap (hf : f.IsImmersion) (ha : SmoothAtlas a) :
+    IsLocallyClosed (Set.range (pointSetMap f)) := by
+  obtain ⟨V, g, φ, _, hφ, hg⟩ := (isImmersion_iff f).1 hf a
+  rw [← ha.isOpenQuotientMap.isLocallyClosed_preimage_iff,
+    preimage_pointSetOfHom_range_pointSetMap_of_isEquivalence φ hφ]
+  exact g.isLocallyClosed_range
+
+/-- **An immersion into a stack with a smooth atlas is an embedding on points** (Stacks, Lemma
+100.9.6): `|X|` is homeomorphic to the image of `|f|`, which is locally closed by
+`IsImmersion.isLocallyClosed_range_pointSetMap`. In particular this holds for immersions into
+algebraic stacks. -/
+theorem IsImmersion.isEmbedding_pointSetMap (hf : f.IsImmersion) (ha : SmoothAtlas a) :
+    IsEmbedding (pointSetMap f) := by
+  obtain ⟨V, g, φ, _, hφ, hg⟩ := (isImmersion_iff f).1 hf a
+  -- The square `V → U → |Y|`, `V → |X| → |Y|` has open quotient maps as vertical sides: `V → |X|`
+  -- is the base change `U ×_Y X ⟶ X` of the atlas, read through `h_V ≃ U ×_Y X`.
+  let p := pointSetOfHom (φ ≫ Stack.twoFiberProduct.snd.{u + 1, u} a f)
+  have hp : IsOpenQuotientMap p := by
+    have h : p = pointSetMap (Stack.twoFiberProduct.snd.{u + 1, u} a f) ∘
+        ((schemeHomeomorphPointSet V).trans (pointSetHomeomorphOfIsEquivalence φ)) := by
+      ext v
+      simp only [p, Function.comp_apply, Homeomorph.trans_apply, coe_schemeHomeomorphPointSet,
+        coe_pointSetHomeomorphOfIsEquivalence, pointSetMap_schemeEquivPointSet,
+        ← pointSetMap_pointSetOfHom]
+    rw [h]
+    exact (ha.isOpenQuotientMap_pointSetMap_snd f).comp (Homeomorph.isOpenQuotientMap _)
+  have hcomm : pointSetMap f ∘ p = pointSetOfHom a ∘ g := by
+    ext v
+    have hfst : pointSetMap (Stack.twoFiberProduct.fst.{u + 1, u} a f) (pointSetOfHom φ v) =
+        schemeEquivPointSet U (g v) := by
+      rw [pointSetMap_pointSetOfHom, hφ]
+      exact pointSetOfHom_ofSheafMap_yoneda_map g v
+    simp only [Function.comp_apply, p, ← pointSetMap_pointSetOfHom,
+      ← pointSetMap_fst_eq_pointSetMap_snd, hfst, pointSetMap_schemeEquivPointSet]
+  have hrange := preimage_pointSetOfHom_range_pointSetMap_of_isEquivalence φ hφ
+  refine isEmbedding_of_isOpenQuotientMap_of_isInducing g (pointSetMap f) p (pointSetOfHom a)
+    hcomm g.isEmbedding.isInducing hp.isQuotientMap ha.isOpenQuotientMap
+    hf.pointSetMap_injective ?_
+  rintro u ⟨_, ⟨v, rfl⟩, hu⟩
+  exact hrange.le ⟨p v, (congrFun hcomm v).trans hu⟩
+
+end TauCeti.AlgebraicGeometry.StackInGroupoids.Hom
 
 /-! ### The topological space -/
 

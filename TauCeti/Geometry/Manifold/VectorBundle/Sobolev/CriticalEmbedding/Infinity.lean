@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Sobolev
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.AEZeroOff
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CriticalEmbedding.Holder
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BoundedRepresentative
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Concentration
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
@@ -90,20 +91,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 namespace SobolevSection
 
-omit [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
-/-- The operator into `C^{l,0}(V)` taking continuous representatives, followed by the inclusion
-`C^{l,0}(V) → W^{l,∞}(V)`, keeps the chart data. -/
-private theorem chartValueL_toSobolevSectionL_toHolderSectionL
-    (h : HasContinuousRepresentatives A volume 1 k)
-    (hs : ∀ w : SobolevSection A volume 1 k, A.MemHolderSection l 0 (toSection w))
-    (w : SobolevSection A volume 1 k) (i : Fin A.n) :
-    A.sectionChartData.chartValueL volume ∞ l i
-        (HolderSection.toSobolevSectionL volume (toHolderSectionL A h hs w))
-      =ᵐ[volume.restrict (A.image i)] A.sectionChartData.chartValueL volume 1 k i w := by
-  refine (HolderSection.chartValueL_toSobolevSectionL_ae volume _ i).trans ?_
-  rw [toSection_toHolderSectionL]
-  exact (chartValueL_ae_eq_coord_toSection h w i).symm
-
 /-- **The critical Sobolev embedding into `W^{l,∞}` sections.** If `M` has dimension `n ≤ k`, there
 is a bounded operator `W^{k+l,1}(V) → W^{l,∞}(V)` keeping the chart data: every element of
 `W^{k+l,1}(V)` lies in `W^{l,∞}(V)`, with norm controlled by its `W^{k+l,1}` norm. -/
@@ -114,7 +101,7 @@ theorem exists_continuousLinearMap_top_of_finrank_le (hk : finrank ℝ E ≤ k) 
   have h : HasContinuousRepresentatives A volume 1 (k + l) := .of_finrank_le (hk.trans le_self_add)
   exact ⟨(HolderSection.toSobolevSectionL volume).comp
       (toHolderSectionL A h (memHolderSection_toSection_of_finrank_le A hk l)),
-    chartValueL_toSobolevSectionL_toHolderSectionL h _⟩
+    chartValueL_toSobolevSectionL_toHolderSectionL_ae h _⟩
 
 /-- **Sobolev sections of `k ≥ n` more orders lie in `W^{l,p}` for every larger exponent.** If `M`
 has dimension `n ≤ k`, then for `1 ≤ q ≤ p` there is a bounded operator `W^{l+k,q}(V) → W^{l,p}(V)`
@@ -154,7 +141,7 @@ theorem exists_isCompactOperator_top_of_finrank_add_lt [T2Space M]
     le_self_add l
   exact ⟨(HolderSection.toSobolevSectionL volume).comp (toHolderSectionL A h hs),
     (isCompactOperator_toHolderSectionL_of_finrank_add_lt A hk h hs).clm_comp _,
-    chartValueL_toSobolevSectionL_toHolderSectionL h hs⟩
+    chartValueL_toSobolevSectionL_toHolderSectionL_ae h hs⟩
 
 variable [Nonempty M] [Nontrivial E] [Nontrivial F]
 

@@ -113,14 +113,9 @@ theorem PosDef.gaussPivot_pos {𝕜 : Type*} [Field 𝕜] [PartialOrder 𝕜] [S
   have hm := (posDef_iff_forall_det_leadingMinor_pos hA.isHermitian).mp hA
   have hp := gaussPivot_ne_zero_of_det_leadingBlock_ne_zero A (m := n)
     fun j hj _ ↦ (hm j hj).ne'
-  have hprod (j : ℕ) (hj : j ≤ n) : 0 < ∏ i : Fin j, gaussPivot A (Fin.castLE hj i) := by
-    rw [← det_leadingBlock_eq_prod_gaussPivot A j hj (fun i _ ↦ hp i i.isLt)]
-    exact hm j hj
-  have h := hprod (k + 1) k.isLt
-  have hlast : Fin.castLE k.isLt (Fin.last k.val) = k := Fin.ext rfl
-  rw [Fin.prod_univ_castSucc, hlast] at h
-  simp only [Fin.castLE_castSucc] at h
-  exact pos_of_mul_pos_right h (hprod k k.isLt.le).le
+  have h := hm (k + 1) k.isLt
+  rw [det_leadingBlock_succ_eq_mul_gaussPivot A k (fun i _ ↦ hp i i.isLt)] at h
+  exact pos_of_mul_pos_right h (hm k k.isLt.le).le
 
 /-- Over a star-ordered field, a Hermitian matrix is positive definite if and only if its
 principal minor on every finite set of indices is positive. -/

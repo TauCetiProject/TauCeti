@@ -9,7 +9,7 @@ public import Mathlib.Order.LatticeIntervals
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Parabolic.Basic
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Bracket
 import TauCeti.LinearAlgebra.RootSystem.Positive
-import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi.Basic
 
 /-!
 # Subalgebras containing the minimal parabolic subalgebra

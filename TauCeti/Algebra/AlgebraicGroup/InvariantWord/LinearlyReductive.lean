@@ -5,18 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Comparison
 public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 public import TauCeti.Algebra.HopfAlgebra.Cointegral.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Coaction
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.ScalarExtension
 import TauCeti.Algebra.Category.CommAlgCat.HasColimits
 import TauCeti.Algebra.Coalgebra.Comodule.Cointegral
 import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Cointegral
+import TauCeti.Algebra.HopfAlgebra.Cointegral.TensorProduct
+import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.GroupTheory.CrossedCocycle.FinitePresentation
 import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Functor
 import TauCeti.GroupTheory.CrossedCocycle.Restriction.CoordinateRing
+import TauCeti.LinearAlgebra.Dual.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # The invariant word algebra of a linearly reductive group
@@ -25,27 +31,36 @@ Let `G` be an affine group with coordinate ring `H` over a commutative ring `k`,
 group `Q` act on `G`, and let `q : Γ →* Q` be a homomorphism from a finitely generated group. The
 comparison `TauCeti.InvariantWordAlgebra.cocycleComparison` goes from the invariant word algebra of
 `Γ` to the algebra of the natural functions on the crossed cocycles of `Γ` with values in `G` that
-are invariant under gauge transformations. This file proves that the comparison is an isomorphism if
-`H` has a left cointegral with value `1` at the unit. Over a field this is the condition that `G` is
-linearly reductive.
+are invariant under gauge transformations. Let `K` be a flat `k`-algebra such that `K ⊗ H` has a
+left cointegral with value `1` at the unit. If `K` is a field, this is the condition that the base
+change of `G` to `K` is linearly reductive. This file proves that the comparison becomes an
+isomorphism after extension of scalars to `K`. For `K = k` the comparison itself is an
+isomorphism.
 
 Choose a surjection `μ : F_n → Γ`. The crossed cocycles of `F_n` are represented by a ring `D`, and
 those of `Γ` by the quotient of `D` by the ideal of the relations: the coordinates of the universal
 cocycle at each element of the kernel of `μ` are the coordinates of the unit. The invariant
-functions on the crossed cocycles of `F_n` are the coinvariants of `D` for the gauge coaction. The
-proof averages an element `d` of `D` with the cointegral: the average is the component of the
-coaction of `d` that the cointegral selects, and it is a coinvariant.
+functions on the crossed cocycles of `F_n` are the coinvariants of `D` for the gauge coaction, and
+since `K` is flat, extension of scalars to `K` commutes with coinvariants. The proof averages an
+element `d` of `K ⊗ D` with the cointegral: the average is the component of the coaction of `d` that
+the cointegral selects, and it is a coinvariant.
 
 * An invariant function on the crossed cocycles of `Γ` lifts to an element of `D`. The average of
-  the lift is invariant and is also a lift. So the comparison is surjective.
-* An element of the word algebra comes from an invariant function `F` on the crossed cocycles of
-  `F_n`. If its image is zero, then the element of `D` that gives `F` is in the ideal of the
-  relations. For each element `d` of this ideal, the class of the average of `d` is zero, because
-  the two sides of a relation are pullbacks of one element along two homomorphisms `F_{n + 1} → F_n`
-  that agree after `μ`. So the comparison is injective.
+  the lift is invariant and is also a lift, over `K`. So the comparison is surjective over `K`.
+* For each element `d` of the ideal of the relations, the class of the average of `d` in the word
+  algebra over `K` is zero, because the two sides of a relation are pullbacks of one element along
+  two homomorphisms `F_{n + 1} → F_n` that agree after `μ`. So the class of the average is defined
+  on the ring that represents the crossed cocycles of `Γ`, and this gives the inverse over `K`.
 
 ## Main results
 
+* `TauCeti.InvariantWordAlgebra.baseChange_cocycleComparison_bijective_of_isLeftCointegral`: the
+  comparison is bijective over `K` if `K ⊗ H` has a left cointegral with value `1` at the unit.
+* `TauCeti.InvariantWordAlgebra.baseChange_cocycleComparison_bijective_of_isScalarTower`: under the
+  same condition, the comparison is bijective over each commutative `K`-algebra.
+* `TauCeti.InvariantWordAlgebra.baseChange_cocycleComparison_bijective_of_isLinearlyReductive`: the
+  comparison is bijective over a flat field `K` if the base change of the group to `K` is linearly
+  reductive.
 * `TauCeti.InvariantWordAlgebra.cocycleComparison_bijective_of_isLeftCointegral`: the comparison is
   bijective if the coordinate ring has a left cointegral with value `1` at the unit.
 * `TauCeti.InvariantWordAlgebra.equivOfIsLeftCointegral`: under the same condition, the comparison
@@ -66,9 +81,9 @@ open CategoryTheory TensorProduct WithConv
 open TauCeti.crossedCocycleFunctor (comapHom comapHom_comp_comapHom comapHom_comp_homEquiv_symm
   comapHom_corepresentableByRelatorQuotient comapHom_hom_homEquiv_id_apply comapHom_id
   corepresentableByRelatorQuotient gaugeAction gaugeAction_coactAlgHom_comp homEquiv_comapHom_apply
-  map_comapHom_homEquiv_id_apply relatorIdeal relatorIdeal_pointsFunctor)
+  relatorIdeal relatorIdeal_pointsFunctor)
 
-universe u v w a
+universe u v w x y a
 
 namespace TauCeti.InvariantWordAlgebra
 
@@ -91,38 +106,9 @@ variable {Δ : Type*} [Group Δ] {η : Δ →* Q} {D : CommAlgCat.{a} k}
   (E : (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := k) (H := H))
     (fun R ↦ (φ R).comp η) fun ⦃_ _⦄ b δ g ↦ hφ b (η δ) g).CorepresentableBy D)
 
-/-- The change of coefficients of crossed cocycles. -/
-private def change {R S : CommAlgCat.{a} k} (b : R ⟶ S) (c : CrossedCocycle ((φ R).comp η)) :
-    CrossedCocycle ((φ S).comp η) :=
-  c.map ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map b).hom fun δ g ↦ hφ b (η δ) g
-
-private theorem change_apply {R S : CommAlgCat.{a} k} (b : R ⟶ S)
-    (c : CrossedCocycle ((φ R).comp η)) (δ : Δ) :
-    change φ hφ b c δ = (HopfAlgebra.pointsFunctor (R := k) (H := H)).map b (c δ) :=
-  CrossedCocycle.map_apply _ _ _ _
-
-private theorem val_change
-    (F : cocycleInvariants (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ η)
-    {R S : CommAlgCat.{a} k} (b : R ⟶ S) (c : CrossedCocycle ((φ R).comp η)) :
-    b.hom (F.val R c) = F.val S (change φ hφ b c) := by
-  unfold change
-  exact (mem_cocycleInvariants.mp F.property).1 b c
-
-/-- The morphism that classifies a crossed cocycle. -/
-private def classify {R : CommAlgCat.{a} k} (c : CrossedCocycle ((φ R).comp η)) : D ⟶ R :=
-  E.homEquiv.symm c
-
-private theorem classify_eq {R : CommAlgCat.{a} k} (c : CrossedCocycle ((φ R).comp η)) :
-    classify φ hφ E c = E.homEquiv.symm c :=
-  rfl
-
 /-- The universal crossed cocycle. -/
 private def universal : CrossedCocycle ((φ D).comp η) :=
   E.homEquiv (𝟙 D)
-
-private theorem universal_eq :
-    universal φ hφ E = (E.homEquiv (𝟙 D) : CrossedCocycle ((φ D).comp η)) :=
-  rfl
 
 /-- The coordinate `h` of the universal crossed cocycle at `δ`. -/
 private def coordinate (δ : Δ) (h : H) : D :=
@@ -137,43 +123,86 @@ private theorem coordinate_eq (δ : Δ) (h : H) :
 private abbrev gauge : ComoduleAlgebra.NaturalAction k H D :=
   gaugeAction (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ (𝟙 _) η E
 
-variable {l : Module.Dual k H} (hl : IsLeftCointegral l)
-
-/-- The average of an element of the representing ring for a left cointegral `l`: the component of
-its gauge coaction that `l` selects, as an invariant function on the crossed cocycles. -/
-private def averageInvariant :
-    D →ₗ[k] cocycleInvariants (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ η :=
-  letI := (gauge φ hφ E).toComoduleAlgebra
-  (cocycleInvariantsEquiv (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ (𝟙 _)
-      (fun _ ↦ Function.surjective_id) η E).symm.toLinearMap ∘ₗ
-    LinearMap.codRestrict (ComoduleAlgebra.coinvariants k H D).toSubmodule
-      (Comodule.coactComponent l) fun d ↦
-        ComoduleAlgebra.mem_coinvariants_iff_mem_fixedSubcomodule.mpr
-          (hl.coactComponent_mem_fixedSubcomodule d)
-
-private theorem averageInvariant_val (d : D) (R : CommAlgCat.{a} k)
-    (c : CrossedCocycle ((φ R).comp η)) :
-    letI := (gauge φ hφ E).toComoduleAlgebra
-    (averageInvariant φ hφ E hl d).val R c =
-      (classify φ hφ E c).hom (Comodule.coactComponent (C := H) l d) := by
-  rw [classify_eq]
-  exact cocycleInvariantsEquiv_symm_apply _ φ hφ (𝟙 _) (fun _ ↦ Function.surjective_id) η E R c _
-
-private theorem averageInvariant_eq_self (hl1 : l 1 = 1)
+/-- The value at the universal crossed cocycle is the coinvariant of an invariant function. -/
+private theorem evalUniversal_eq_cocycleInvariantsEquiv
     (F : cocycleInvariants (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ η) :
-    averageInvariant φ hφ E hl (F.val D (universal φ hφ E)) = F := by
+    letI := (gauge φ hφ E).toComoduleAlgebra
+    evalUniversal _ φ hφ _ E F =
+      (cocycleInvariantsEquiv (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ (𝟙 _)
+        (fun _ ↦ Function.surjective_id) η E F : D) :=
+  (evalUniversal_apply _ φ hφ _ E F).trans
+    (coe_cocycleInvariantsEquiv_apply _ φ hφ (𝟙 _) (fun _ ↦ Function.surjective_id) η E F).symm
+
+private theorem toLinearMap_evalUniversal :
+    letI := (gauge φ hφ E).toComoduleAlgebra
+    (evalUniversal _ φ hφ _ E).toLinearMap =
+      (ComoduleAlgebra.coinvariants k H D).val.toLinearMap ∘ₗ
+        (cocycleInvariantsEquiv (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ (𝟙 _)
+          (fun _ ↦ Function.surjective_id) η E).toLinearMap :=
+  LinearMap.ext (evalUniversal_eq_cocycleInvariantsEquiv φ hφ E)
+
+variable {K : Type x} [CommRing K] [Algebra k K] [Module.Flat k K]
+
+private theorem evalUniversal_baseChange_injective :
+    Function.Injective ((evalUniversal _ φ hφ _ E).toLinearMap.baseChange K) :=
+  Module.Flat.lTensor_preserves_injective_linearMap _ (evalUniversal_injective _ φ hφ _ E)
+
+variable {l : Module.Dual K (K ⊗[k] H)} (hl : IsLeftCointegral l)
+
+/-- The average of an element of `K ⊗ D` for a left cointegral `l` of `K ⊗ H`, where `D` is the
+representing ring: the component of the extended gauge coaction that `l` selects. It is a
+coinvariant of `K ⊗ D`, and since `K` is flat, it is a `K`-linear combination of invariant functions
+on the crossed cocycles. -/
+private def average :
+    K ⊗[k] D →ₗ[K]
+      K ⊗[k] cocycleInvariants (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ η :=
+  letI := (gauge φ hφ E).toComoduleAlgebra
+  letI := ComoduleAlgebra.scalarExtension (R := k) (H := H) (A := D) K
+  (cocycleInvariantsEquiv (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ (𝟙 _)
+      (fun _ ↦ Function.surjective_id) η E).symm.toLinearMap.baseChange K ∘ₗ
+    (ComoduleAlgebra.coinvariantsScalarExtensionEquiv k H D K).symm.toLinearMap ∘ₗ
+      LinearMap.codRestrict (ComoduleAlgebra.coinvariants K (K ⊗[k] H) (K ⊗[k] D)).toSubmodule
+        (Comodule.coactComponent l) fun d ↦
+          ComoduleAlgebra.mem_coinvariants_iff_mem_fixedSubcomodule.mpr
+            (hl.coactComponent_mem_fixedSubcomodule d)
+
+private theorem evalUniversal_baseChange_average (d : K ⊗[k] D) :
+    letI := (gauge φ hφ E).toComoduleAlgebra
+    letI := ComoduleAlgebra.scalarExtension (R := k) (H := H) (A := D) K
+    (evalUniversal _ φ hφ _ E).toLinearMap.baseChange K (average φ hφ E hl d) =
+      Comodule.coactComponent (C := K ⊗[k] H) l d := by
   let := (gauge φ hφ E).toComoduleAlgebra
+  let := ComoduleAlgebra.scalarExtension (R := k) (H := H) (A := D) K
   let e := cocycleInvariantsEquiv (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ (𝟙 _)
     (fun _ ↦ Function.surjective_id) η E
-  have hF : (e F : D) = F.val D (universal φ hφ E) :=
-    (coe_cocycleInvariantsEquiv_apply _ φ hφ (𝟙 _) _ η E F).trans
-      (congrArg (F.val D) (universal_eq φ hφ E).symm)
-  -- The coinvariant `e F` is fixed by the average.
-  have hfix : Comodule.coactComponent (C := H) l (e F : D) = e F :=
-    (hl.isProj_coactComponent hl1 D).map_id _
-      (ComoduleAlgebra.mem_coinvariants_iff_mem_fixedSubcomodule.mp (e F).property)
-  rw [← hF, averageInvariant, LinearMap.comp_apply]
-  exact (congrArg e.symm (Subtype.ext hfix)).trans (e.symm_apply_apply F)
+  have he : (evalUniversal _ φ hφ _ E).toLinearMap ∘ₗ e.symm.toLinearMap =
+      (ComoduleAlgebra.coinvariants k H D).val.toLinearMap :=
+    LinearMap.ext fun a ↦ (evalUniversal_eq_cocycleInvariantsEquiv φ hφ E _).trans
+      (congrArg Subtype.val (e.apply_symm_apply a))
+  rw [average, LinearMap.comp_apply, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp, he,
+    ← AlgHom.coe_tensorProduct_map_id (S := K)]
+  refine (ComoduleAlgebra.coe_coinvariantsScalarExtensionEquiv K _).symm.trans ?_
+  rw [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, AlgEquiv.apply_symm_apply]
+  exact LinearMap.codRestrict_apply _ _ _
+
+private theorem average_evalUniversal_baseChange (hl1 : l 1 = 1)
+    (z : K ⊗[k] cocycleInvariants (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ η) :
+    average φ hφ E hl ((evalUniversal _ φ hφ _ E).toLinearMap.baseChange K z) = z := by
+  let := (gauge φ hφ E).toComoduleAlgebra
+  let := ComoduleAlgebra.scalarExtension (R := k) (H := H) (A := D) K
+  apply evalUniversal_baseChange_injective φ hφ E
+  rw [evalUniversal_baseChange_average]
+  refine (hl.isProj_coactComponent hl1 (K ⊗[k] D)).map_id _
+    (ComoduleAlgebra.mem_coinvariants_iff_mem_fixedSubcomodule.mp ?_)
+  let e := cocycleInvariantsEquiv (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ (𝟙 _)
+    (fun _ ↦ Function.surjective_id) η E
+  have h : (evalUniversal _ φ hφ _ E).toLinearMap.baseChange K z =
+      ComoduleAlgebra.coinvariantsScalarExtensionEquiv k H D K (e.toLinearMap.baseChange K z) := by
+    rw [ComoduleAlgebra.coe_coinvariantsScalarExtensionEquiv,
+      AlgHom.coe_tensorProduct_map_id (S := K), toLinearMap_evalUniversal,
+      LinearMap.baseChange_comp, LinearMap.comp_apply]
+  rw [h]
+  exact Subtype.property _
 
 end Coordinates
 
@@ -186,18 +215,22 @@ variable {Δ Δ' : Type*} [Group Δ] [Group Δ'] {η : Δ →* Q} {η' : Δ' →
     (fun R ↦ (φ R).comp η') fun ⦃_ _⦄ b δ g ↦ hφ b (η' δ) g).CorepresentableBy D')
   (f : Δ →* Δ') (hf : η'.comp f = η)
 
-variable {l : Module.Dual k H} (hl : IsLeftCointegral l)
+variable {K : Type x} [CommRing K] [Algebra k K] [Module.Flat k K]
+  {l : Module.Dual K (K ⊗[k] H)} (hl : IsLeftCointegral l)
 
 /-- The average commutes with the pullback along the restriction of crossed cocycles. -/
-private theorem cocycleInvariantsMap_averageInvariant (d : D) :
-    cocycleInvariantsMap (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ f hf
-      (averageInvariant φ hφ E hl d) =
-      averageInvariant φ hφ E' hl
-        ((comapHom E E' f fun _ ↦ by rw [MonoidHom.comp_assoc, hf]).hom d) := by
+private theorem baseChange_cocycleInvariantsMap_average (d : K ⊗[k] D) :
+    (cocycleInvariantsMap (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ f
+        hf).toLinearMap.baseChange K (average φ hφ E hl d) =
+      average φ hφ E' hl
+        ((comapHom E E' f fun _ ↦ by
+          rw [MonoidHom.comp_assoc, hf]).hom.toLinearMap.baseChange K d) := by
   have hα (R : CommAlgCat.{a} k) : ((φ R).comp η').comp f = (φ R).comp η := by
     rw [MonoidHom.comp_assoc, hf]
   let := (gauge φ hφ E).toComoduleAlgebra
   let := (gauge φ hφ E').toComoduleAlgebra
+  let := ComoduleAlgebra.scalarExtension (R := k) (H := H) (A := D) K
+  let := ComoduleAlgebra.scalarExtension (R := k) (H := H) (A := D') K
   let r : D →ₐ[k] D' := (comapHom E E' f hα).hom
   have hr (a : D) : Comodule.coact (R := k) (C := H) (r a) =
       Algebra.TensorProduct.map r (AlgHom.id k H) (Comodule.coact (R := k) (C := H) a) := by
@@ -205,19 +238,17 @@ private theorem cocycleInvariantsMap_averageInvariant (d : D) :
       ComoduleAlgebra.NaturalAction.coact_toComoduleAlgebra]
     exact AlgHom.congr_fun (gaugeAction_coactAlgHom_comp _ φ hφ E E'
       (homEquiv_comapHom_apply E E' f hα) (𝟙 _) (DFunLike.congr_fun hf)) a
-  have hm : r (Comodule.coactComponent (C := H) l d) =
-      Comodule.coactComponent (C := H) l (r d) := by
-    have h := (ComoduleAlgebra.toComoduleHom r hr).map_coactComponent l d
-    rwa [ComoduleAlgebra.toComoduleHom_apply, ComoduleAlgebra.toComoduleHom_apply] at h
-  refine Subtype.ext (funext fun R ↦ funext fun c ↦ ?_)
-  have hc : comapHom E E' f hα ≫ classify φ hφ E' c =
-      classify φ hφ E (c.comapOfEq f (hα R)) := by
-    rw [classify_eq, classify_eq]
-    exact comapHom_comp_homEquiv_symm E E' f _ c
-  rw [cocycleInvariantsMap_apply_eq _ φ hφ f hf _ c (c.comapOfEq f (hα R))
-    (c.comapOfEq_apply f _), averageInvariant_val, averageInvariant_val, ← hc, CommAlgCat.hom_comp,
-    AlgHom.comp_apply]
-  exact congrArg (classify φ hφ E' c).hom hm
+  have hcomp : (evalUniversal _ φ hφ _ E').toLinearMap ∘ₗ
+      (cocycleInvariantsMap _ φ hφ f hf).toLinearMap =
+        r.toLinearMap ∘ₗ (evalUniversal _ φ hφ _ E).toLinearMap :=
+    LinearMap.ext (evalUniversal_cocycleInvariantsMap _ φ hφ E E' f hf)
+  apply evalUniversal_baseChange_injective φ hφ E'
+  rw [evalUniversal_baseChange_average, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp,
+    hcomp, LinearMap.baseChange_comp, LinearMap.comp_apply, evalUniversal_baseChange_average]
+  have h := (ComoduleAlgebra.toComoduleHom (Algebra.TensorProduct.map (AlgHom.id K K) r)
+    (ComoduleAlgebra.coact_scalarExtension_map K r hr)).map_coactComponent l d
+  rwa [ComoduleAlgebra.toComoduleHom_apply, ComoduleAlgebra.toComoduleHom_apply,
+    AlgHom.coe_tensorProduct_map_id (S := K)] at h
 
 end Restriction
 
@@ -230,7 +261,6 @@ section Surjection
 variable {μ : FreeGroup (Fin n) →* Γ} {D : CommAlgCat.{a} k}
   (E : (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := k) (H := H))
     (fun R ↦ (φ R).comp (q.comp μ)) fun ⦃_ _⦄ b δ g ↦ hφ b (q (μ δ)) g).CorepresentableBy D)
-  {l : Module.Dual k H} (hl : IsLeftCointegral l)
 
 /-- The ideal of the relations: the coordinates of the universal crossed cocycle at the elements of
 the kernel of `μ` are the coordinates of the unit. -/
@@ -252,13 +282,19 @@ private theorem comapHom_quotientCorepresentableBy (hμ : Function.Surjective μ
     (fun ⦃_ _⦄ b γ x ↦ hφ b (q γ) x) (HopfAlgebra.pointsCorepresentableBy H) hμ E
     (Subgroup.normalClosure_eq_self μ.ker).symm
 
-/-- The class in the invariant word algebra of the average of an element of `D`. -/
+variable {K : Type x} [CommRing K] [Algebra k K] [Module.Flat k K]
+  {l : Module.Dual K (K ⊗[k] H)} (hl : IsLeftCointegral l)
+
+/-- The class in `K ⊗ A` of the average of an element of `D`, where `A` is the invariant word
+algebra. -/
 private def averageClass :
-    D →ₗ[k] InvariantWordAlgebra (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ q :=
-  (ιCocycle _ φ hφ q μ).toLinearMap ∘ₗ averageInvariant φ hφ E hl
+    D →ₗ[k] K ⊗[k] InvariantWordAlgebra (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ q :=
+  ((ιCocycle _ φ hφ q μ).toLinearMap.baseChange K ∘ₗ average φ hφ E hl).restrictScalars k ∘ₗ
+    TensorProduct.mk k K D 1
 
 private theorem averageClass_apply (d : D) :
-    averageClass φ hφ q E hl d = ιCocycle _ φ hφ q μ (averageInvariant φ hφ E hl d) :=
+    averageClass φ hφ q E hl d =
+      (ιCocycle _ φ hφ q μ).toLinearMap.baseChange K (average φ hφ E hl (1 ⊗ₜ d)) :=
   (rfl)
 
 /-- The class of the average of `d` times a coordinate at `δ ∈ ker μ` is the class for `δ = 1`. -/
@@ -283,7 +319,7 @@ private theorem averageClass_mul_coordinate (d : D) (h : H) {δ : FreeGroup (Fin
   let x := s.hom d * coordinate φ hφ E' (FreeGroup.of (Fin.last n)) h
   have key (γ : FreeGroup (Fin n)) (hw : μ.comp (w γ) = ν) :
       averageClass φ hφ q E hl (d * coordinate φ hφ E γ h) =
-        ιCocycle _ φ hφ q ν (averageInvariant φ hφ E' hl x) := by
+        (ιCocycle _ φ hφ q ν).toLinearMap.baseChange K (average φ hφ E' hl (1 ⊗ₜ x)) := by
     have hr : (q.comp μ).comp (w γ) = q.comp ν := by rw [MonoidHom.comp_assoc, hw]
     have hα (R : CommAlgCat.{a} k) :
         ((φ R).comp (q.comp μ)).comp (w γ) = (φ R).comp (q.comp ν) := by
@@ -296,8 +332,12 @@ private theorem averageClass_mul_coordinate (d : D) (h : H) {δ : FreeGroup (Fin
       refine (comapHom_hom_homEquiv_id_apply E' E (w γ) _ _ h).trans ?_
       have hlast : w γ (FreeGroup.of (Fin.last n)) = γ := by simp [w]
       exact congrArg (fun δ ↦ coordinate φ hφ E δ h) hlast
-    rw [← hx, averageClass_apply, ← cocycleInvariantsMap_averageInvariant]
-    exact ιCocycle_cocycleInvariantsMap _ φ hφ q _ hw _
+    have hι : (ιCocycle _ φ hφ q μ).toLinearMap ∘ₗ
+        (cocycleInvariantsMap _ φ hφ (w γ) hr).toLinearMap = (ιCocycle _ φ hφ q ν).toLinearMap :=
+      LinearMap.ext (ιCocycle_cocycleInvariantsMap _ φ hφ q _ hw)
+    rw [averageClass_apply, ← hι, LinearMap.baseChange_comp, LinearMap.comp_apply,
+      baseChange_cocycleInvariantsMap_average φ hφ E' E (w γ) hr hl, LinearMap.baseChange_tmul,
+      AlgHom.toLinearMap_apply, hx]
   have hw : μ.comp (w δ) = ν := by
     refine FreeGroup.ext_hom _ _ fun j ↦ ?_
     refine Fin.lastCases ?_ (fun j ↦ ?_) j
@@ -324,42 +364,50 @@ private theorem averageClass_eq_zero {d : D} (hd : d ∈ relations φ hφ q E) :
     exact averageClass_mul_coordinate φ hφ q E hl d' h (MonoidHom.mem_ker.mp hδ)
 
 include hl E in
-private theorem injective_of_surjective (hμ : Function.Surjective μ) (hl1 : l 1 = 1) :
-    Function.Injective (cocycleComparison _ φ hφ q) := by
-  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
-  obtain ⟨F, rfl⟩ := ιCocycle_surjective _ φ hφ q hμ x
-  rw [cocycleComparison_ιCocycle] at hx
+private theorem baseChange_bijective_of_surjective (hμ : Function.Surjective μ) (hl1 : l 1 = 1) :
+    Function.Bijective ((cocycleComparison _ φ hφ q).toLinearMap.baseChange K) := by
   let I := relations φ hφ q E
   let Eq' := quotientCorepresentableBy φ hφ q E hμ
-  let p : D ⟶ .of k (D ⧸ I) := CommAlgCat.quotientMk (R := k) (A := D) I
-  have hp : comapHom E Eq' μ (fun _ ↦ rfl) = p := comapHom_quotientCorepresentableBy φ hφ q E hμ
-  have hc (δ) : universal φ hφ Eq' (μ δ) = change φ hφ p (universal φ hφ E) δ := by
-    rw [change_apply, ← hp, universal_eq, universal_eq]
-    exact (map_comapHom_homEquiv_id_apply E Eq' μ _ δ).symm
-  have h0 : F.val D (universal φ hφ E) ∈ I := by
-    have h : Ideal.Quotient.mk I (F.val D (universal φ hφ E)) = 0 := by
-      refine (CommAlgCat.quotientMk_apply (R := k) (A := D) I _).symm.trans ?_
-      refine (val_change φ hφ F p (universal φ hφ E)).trans ?_
-      refine (cocycleInvariantsMap_apply_eq _ φ hφ μ rfl F (universal φ hφ Eq') _
-        fun δ ↦ (hc δ).symm).symm.trans ?_
-      rw [hx, ZeroMemClass.coe_zero, Pi.zero_apply, Pi.zero_apply]
-    exact Ideal.Quotient.eq_zero_iff_mem.mp h
-  have h1 := averageClass_eq_zero φ hφ q E hl h0
-  rwa [averageClass_apply, averageInvariant_eq_self φ hφ E hl hl1 F] at h1
-
-include hl E in
-private theorem surjective_of_surjective (hμ : Function.Surjective μ) (hl1 : l 1 = 1) :
-    Function.Surjective (cocycleComparison _ φ hφ q) := by
-  intro F
-  let Eq' := quotientCorepresentableBy φ hφ q E hμ
-  obtain ⟨d, hd⟩ : ∃ d, Ideal.Quotient.mk (relations φ hφ q E) d = F.val _ (universal φ hφ Eq') :=
-    Ideal.Quotient.mk_surjective _
-  refine ⟨averageClass φ hφ q E hl d, ?_⟩
-  rw [averageClass_apply, cocycleComparison_ιCocycle,
-    cocycleInvariantsMap_averageInvariant φ hφ E Eq' μ rfl hl d,
-    comapHom_quotientCorepresentableBy, CommAlgCat.quotientMk_apply]
-  exact (congrArg (averageInvariant φ hφ Eq' hl) hd).trans
-    (averageInvariant_eq_self φ hφ Eq' hl hl1 F)
+  let i := cocycleInvariantsMap (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ (η' := q) μ rfl
+  have hp : comapHom E Eq' μ (fun _ ↦ rfl) = CommAlgCat.quotientMk I :=
+    comapHom_quotientCorepresentableBy φ hφ q E hμ
+  have hev (F) :
+      evalUniversal _ φ hφ _ Eq' (i F) = Ideal.Quotient.mk I (evalUniversal _ φ hφ _ E F) := by
+    rw [evalUniversal_cocycleInvariantsMap _ φ hφ E Eq' μ rfl, hp, CommAlgCat.quotientMk_apply]
+  -- The class of the average vanishes on the relations. This gives the inverse.
+  have hker : I.restrictScalars k ≤ LinearMap.ker (averageClass φ hφ q E hl) := fun d hd ↦
+    LinearMap.mem_ker.mpr <|
+      averageClass_eq_zero φ hφ q E hl ((Submodule.restrictScalars_mem k I d).mp hd)
+  let c : (D ⧸ I) →ₗ[k] _ := (I.restrictScalars k).liftQ (averageClass φ hφ q E hl) hker ∘ₗ
+    (Submodule.Quotient.restrictScalarsEquiv k I).symm.toLinearMap
+  have hc (d : D) : c (Ideal.Quotient.mk I d) = averageClass φ hφ q E hl d := by
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← Ideal.Quotient.mk_eq_mk,
+      Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.liftQ_apply]
+  let s := (c ∘ₗ (evalUniversal _ φ hφ _ Eq').toLinearMap).liftBaseChange K
+  have hleft : s ∘ₗ (cocycleComparison _ φ hφ q).toLinearMap.baseChange K = LinearMap.id := by
+    refine TensorProduct.AlgebraTensorModule.ext fun a x ↦ ?_
+    obtain ⟨F, rfl⟩ := ιCocycle_surjective _ φ hφ q hμ x
+    have h := average_evalUniversal_baseChange φ hφ E hl hl1 (1 ⊗ₜ F)
+    rw [LinearMap.baseChange_tmul, AlgHom.toLinearMap_apply] at h
+    simp [-evalUniversal_apply, s, cocycleComparison_ιCocycle, i, hev, hc, averageClass_apply, h,
+      TensorProduct.smul_tmul']
+  have hright : (cocycleComparison _ φ hφ q).toLinearMap.baseChange K ∘ₗ s = LinearMap.id := by
+    refine TensorProduct.AlgebraTensorModule.ext fun a F ↦ ?_
+    obtain ⟨d, hd⟩ := Ideal.Quotient.mk_surjective (evalUniversal _ φ hφ _ Eq' F)
+    have h := average_evalUniversal_baseChange φ hφ Eq' hl hl1 (1 ⊗ₜ F)
+    rw [LinearMap.baseChange_tmul, AlgHom.toLinearMap_apply] at h
+    have h' : (cocycleComparison _ φ hφ q).toLinearMap ∘ₗ (ιCocycle _ φ hφ q μ).toLinearMap =
+        i.toLinearMap := LinearMap.ext (cocycleComparison_ιCocycle _ φ hφ q μ)
+    have key : (cocycleComparison _ φ hφ q).toLinearMap.baseChange K
+        (averageClass φ hφ q E hl d) = 1 ⊗ₜ F := by
+      rw [averageClass_apply, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp, h',
+        baseChange_cocycleInvariantsMap_average φ hφ E Eq' μ rfl hl, hp, LinearMap.baseChange_tmul,
+        AlgHom.toLinearMap_apply, CommAlgCat.quotientMk_apply, hd, h]
+    have hs : s (a ⊗ₜ F) = a • averageClass φ hφ q E hl d := by
+      rw [LinearMap.liftBaseChange_tmul, LinearMap.comp_apply, AlgHom.toLinearMap_apply, ← hd, hc]
+    simp [hs, key, TensorProduct.smul_tmul']
+  exact Function.bijective_iff_has_inverse.mpr
+    ⟨s, LinearMap.congr_fun hleft, LinearMap.congr_fun hright⟩
 
 end Surjection
 
@@ -378,14 +426,16 @@ variable {k : Type u} [CommRing k] {H : Type a} [CommRing H] [HopfAlgebra k H]
       φ T x ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map b g))
   (q : Γ →* Q)
 
-/-- **The invariant word algebra as an algebra of invariants.** Let the coordinate ring `H` of an
-affine group have a left cointegral with value `1` at the unit, and let `Γ` be a finitely generated
-group. Then the comparison from the invariant word algebra of `Γ` to the algebra of the invariant
-functions on the crossed cocycles of `Γ` is bijective. -/
-theorem cocycleComparison_bijective_of_isLeftCointegral {l : Module.Dual k H}
-    (hl : IsLeftCointegral l) (hl1 : l 1 = 1) :
-    Function.Bijective
-      (cocycleComparison (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ q) := by
+/-- **The comparison after a flat extension of scalars.** Let `H` be the coordinate ring of an
+affine group over `k`, and let `K` be a flat `k`-algebra such that `K ⊗ H` has a left cointegral
+with value `1` at the unit. For a finitely generated group `Γ`, the comparison from the invariant
+word algebra of `Γ` to the algebra of the invariant functions on the crossed cocycles of `Γ` becomes
+bijective after extension of scalars to `K`. -/
+theorem baseChange_cocycleComparison_bijective_of_isLeftCointegral {K : Type x} [CommRing K]
+    [Algebra k K] [Module.Flat k K] {l : Module.Dual K (K ⊗[k] H)} (hl : IsLeftCointegral l)
+    (hl1 : l 1 = 1) :
+    Function.Bijective (Algebra.TensorProduct.map (.id K K)
+      (cocycleComparison (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ q)) := by
   obtain ⟨I, _, μ, hμ⟩ := Group.fg_iff_exists_freeGroup_hom_surjective_finite.mp ‹Group.FG Γ›
   obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin I
   have hμ' : Function.Surjective (μ.comp (FreeGroup.freeGroupCongr e).symm.toMonoidHom) :=
@@ -395,7 +445,34 @@ theorem cocycleComparison_bijective_of_isLeftCointegral {l : Module.Dual k H}
     (HopfAlgebra.pointsFunctor (R := k) (H := H)) (fun R ↦ (φ R).comp (q.comp (μ.comp
       (FreeGroup.freeGroupCongr e).symm.toMonoidHom))) (fun ⦃_ _⦄ b δ g ↦ hφ b _ g)
     (HopfAlgebra.pointsCorepresentableBy H)
-  exact ⟨injective_of_surjective φ hφ q E hl hμ' hl1, surjective_of_surjective φ hφ q E hl hμ' hl1⟩
+  rw [AlgHom.coe_tensorProduct_map_id (S := K)]
+  exact baseChange_bijective_of_surjective φ hφ q E hl hμ' hl1
+
+/-- Let `K` be a flat `k`-algebra such that `K ⊗ H` has a left cointegral with value `1` at the
+unit. Then the comparison becomes bijective after extension of scalars to each commutative
+`K`-algebra `L`, which need not be flat. -/
+theorem baseChange_cocycleComparison_bijective_of_isScalarTower {K : Type x} [CommRing K]
+    [Algebra k K] [Module.Flat k K] {l : Module.Dual K (K ⊗[k] H)} (hl : IsLeftCointegral l)
+    (hl1 : l 1 = 1) (L : Type y) [CommRing L] [Algebra k L] [Algebra K L] [IsScalarTower k K L] :
+    Function.Bijective (Algebra.TensorProduct.map (.id L L)
+      (cocycleComparison (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ q)) := by
+  have h := baseChange_cocycleComparison_bijective_of_isLeftCointegral φ hφ q hl hl1
+  rw [AlgHom.coe_tensorProduct_map_id (S := K)] at h
+  rw [AlgHom.coe_tensorProduct_map_id (S := L)]
+  exact LinearMap.baseChange_bijective_of_isScalarTower L h
+
+/-- **The invariant word algebra as an algebra of invariants.** Let the coordinate ring `H` of an
+affine group have a left cointegral with value `1` at the unit, and let `Γ` be a finitely generated
+group. Then the comparison from the invariant word algebra of `Γ` to the algebra of the invariant
+functions on the crossed cocycles of `Γ` is bijective. -/
+theorem cocycleComparison_bijective_of_isLeftCointegral {l : Module.Dual k H}
+    (hl : IsLeftCointegral l) (hl1 : l 1 = 1) :
+    Function.Bijective
+      (cocycleComparison (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ q) := by
+  have h := baseChange_cocycleComparison_bijective_of_isLeftCointegral φ hφ q (hl.baseChange k)
+    (by rw [Module.Dual.baseChange_apply_one, hl1, map_one])
+  rwa [AlgHom.coe_tensorProduct_map_id (S := k), LinearMap.baseChange_bijective_iff,
+    AlgHom.coe_toLinearMap] at h
 
 variable {l : Module.Dual k H} (hl : IsLeftCointegral l) (hl1 : l 1 = 1)
 
@@ -460,6 +537,32 @@ theorem cocycleComparison_bijective_of_isLinearlyReductive
   exact cocycleComparison_bijective_of_isLeftCointegral φ hφ q hl hl1
 
 end Field
+
+section FlatField
+
+variable {k : Type u} [CommRing k] {K : Type x} [Field K] [Algebra k K] [Module.Flat k K]
+  {H : Type a} [CommRing H] [HopfAlgebra k H]
+  {Q : Type v} [Group Q] {Γ : Type w} [Group Γ] [Group.FG Γ]
+  (φ : ∀ R, Q →* MulAut ((HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R))
+  (hφ : ∀ ⦃R T : CommAlgCat.{a} k⦄ (b : R ⟶ T) (x : Q)
+    (g : (HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R),
+    (HopfAlgebra.pointsFunctor (R := k) (H := H)).map b (φ R x g) =
+      φ T x ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map b g))
+  (q : Γ →* Q)
+
+/-- Let `G` be an affine group over a commutative ring `k`, and let `K` be a field that is flat over
+`k`, such that the base change of `G` to `K` is linearly reductive. For a finitely generated group
+`Γ`, the comparison from the invariant word algebra of `Γ` to the algebra of the invariant functions
+on the crossed cocycles of `Γ` becomes bijective after extension of scalars to `K`. -/
+theorem baseChange_cocycleComparison_bijective_of_isLinearlyReductive
+    (hH : Coalgebra.IsLinearlyReductive.{x, max x a, x} K (K ⊗[k] H)) :
+    Function.Bijective (Algebra.TensorProduct.map (.id K K)
+      (cocycleComparison (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ q)) := by
+  obtain ⟨l, hl, hl1⟩ :=
+    Coalgebra.isLinearlyReductive_iff_exists_isLeftCointegral_apply_one_eq_one.mp hH
+  exact baseChange_cocycleComparison_bijective_of_isLeftCointegral φ hφ q hl hl1
+
+end FlatField
 
 end
 

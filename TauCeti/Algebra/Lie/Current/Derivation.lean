@@ -162,6 +162,16 @@ theorem vectorFieldDerivation_one :
       Lie.Derivation.ofDerivation L (relativeLaurentSeriesDerivation R R) :=
   LieDerivation.ext vectorFieldDerivation_one_apply
 
+/-- Vector fields commute with the extension of scalars of a linear map of coefficient Lie
+algebras. -/
+theorem vectorFieldDerivation_linearMap_baseChange {L' : Type*} [LieRing L'] [LieAlgebra R L']
+    (h : R⸨X⸩) (f : L →ₗ[R] L') (u : C) :
+    vectorFieldDerivation R L' h (f.baseChange R⸨X⸩ u) =
+      f.baseChange R⸨X⸩ (vectorFieldDerivation R L h u) := by
+  induction u using TensorProduct.inductionOn with
+  | add u v hu hv => simp only [map_add, hu, hv]
+  | tmul g x => simp
+
 /-- The derivative `d/dt` of currents over `S` is `d/dt ⊗ L` on `S⸨t⸩ ⊗[R] L`. -/
 theorem cancelBaseChange_vectorFieldDerivation_one {S : Type*} [CommRing S] [Algebra R S]
     (u : currentAlgebra S (S ⊗[R] L)) :

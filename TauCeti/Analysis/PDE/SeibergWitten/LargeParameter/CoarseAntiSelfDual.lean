@@ -41,7 +41,9 @@ bounds by the `L¹` bound `r ∫ |1 - |χ|²| ≤ A`, which for solutions is
 `TauCeti.SeibergWitten.mul_integral_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero`. Its other
 hypotheses are those of the refined theorem: `|χ|² ≤ 2`, the vector equation up to `Λ |χ|`, and
 bounds of size `Λ r` on `ζ` and `d d* ζ` (see the section *What is assumed* of
-`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.AntiSelfDual`).
+`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.AntiSelfDual`). For solutions of the equations
+read in Clifford frames all of these are proved in
+`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.TwoFormEquations`.
 
 ## The argument
 
