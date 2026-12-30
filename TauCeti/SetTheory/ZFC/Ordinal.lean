@@ -37,6 +37,9 @@ hierarchy `V_ α`.
 * `ZFSet.rank_omega`: the rank of `ZFSet.omega` is `ω`.
 * `Ordinal.iioToZFSetOrderIso`: the elements of a von Neumann ordinal, ordered by inclusion, are
   order-isomorphic to the ordinals below it.
+* `ZFSet.IsOrdinal.forall_mem_iff`, `ZFSet.IsOrdinal.exists_mem_iff`: quantification over the
+  members of a von Neumann ordinal rewritten as quantification over ordinals below its rank.
+* `ZFSet.not_isOrdinal_pair`: no Kuratowski ordered pair is a von Neumann ordinal.
 -/
 
 public section
@@ -142,5 +145,30 @@ theorem mem_prod_toZFSet_omega0_iff {p : ZFSet.{u}} :
 @[simp]
 theorem rank_omega : rank omega.{u} = ω := by
   rw [← toZFSet_omega0, rank_toZFSet]
+
+/-- Universal quantification over the members of a von Neumann ordinal `x` is equivalent to
+universal quantification over ordinals strictly below `x.rank`. -/
+theorem IsOrdinal.forall_mem_iff {x : ZFSet.{u}} (hx : x.IsOrdinal) {P : ZFSet.{u} → Prop} :
+    (∀ y ∈ x, P y) ↔ ∀ b < x.rank, P b.toZFSet := by
+  conv_lhs => rw [← hx.toZFSet_rank_eq]
+  simp only [← SetLike.mem_coe, Ordinal.coe_toZFSet, Set.forall_mem_image, Set.mem_Iio]
+
+/-- Existential quantification over the members of a von Neumann ordinal `x` is equivalent to
+existential quantification over ordinals strictly below `x.rank`. -/
+theorem IsOrdinal.exists_mem_iff {x : ZFSet.{u}} (hx : x.IsOrdinal) {P : ZFSet.{u} → Prop} :
+    (∃ y ∈ x, P y) ↔ ∃ b < x.rank, P b.toZFSet := by
+  conv_lhs => rw [← hx.toZFSet_rank_eq]
+  simp only [← SetLike.mem_coe, Ordinal.coe_toZFSet, Set.exists_mem_image, Set.mem_Iio]
+
+/-- No Kuratowski ordered pair is a von Neumann ordinal. -/
+@[simp]
+theorem not_isOrdinal_pair (a b : ZFSet.{u}) : ¬(pair a b).IsOrdinal := by
+  intro h
+  have h0 : ∅ ∈ pair a b :=
+    ((isOrdinal_empty.subset_iff_eq_or_mem h).1 (empty_subset _)).resolve_left
+      (pair_ne_empty a b).symm
+  rcases mem_pair.1 h0 with h1 | h1
+  · exact singleton_ne_empty a h1.symm
+  · exact notMem_empty a (h1 ▸ mem_pair.2 (.inl rfl))
 
 end ZFSet
