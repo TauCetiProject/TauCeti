@@ -23,9 +23,9 @@ multiplicative formal characters.
 
 If `m` has weight `μ` and `n` has weight `ν`, then `m ⊗ n` has weight `μ + ν`. When `M` and `N`
 are weight modules, the weight space `(M ⊗ N)_χ` is the sum of the images of the
-`M_μ ⊗ N_{χ - μ}`, and these images are independent. Hence
-`dim (M ⊗ N)_χ = ∑_μ dim M_μ · dim N_{χ - μ}`, with the convention that both sides are zero when
-the weight space is infinite-dimensional. For modules of `O` only finitely many terms are nonzero:
+`M_μ ⊗ N_{χ - μ}`, and these images are independent. When moreover the weight spaces of `M` and
+`N` are finite-dimensional, `dim (M ⊗ N)_χ = ∑_μ dim M_μ · dim N_{χ - μ}`, both sides being zero
+when infinitely many terms are nonzero. For modules of `O` only finitely many terms are nonzero:
 if the weights of `M` lie below `λ` and those of `N` below `λ'`, the pairs `(μ, χ - μ)` lie in two
 translated cones with a given sum, and the independence of the simple roots leaves finitely many
 of them. The weights of `M ⊗ N` then lie below the sums `λ + λ'`, and the dimension formula reads
@@ -155,14 +155,11 @@ theorem IsCategoryO.tensorProduct [CharZero K] (hM : IsCategoryO R M) (hN : IsCa
     hN.iSup_weightSpace_eq_top, fun χ ↦ ?_, S + T, hS.add hT, fun χ hχ ↦ ?_⟩
   · -- Only finitely many terms of the decomposition of `(M ⊗ N)_χ` are nonzero, and each is
     -- finite-dimensional.
-    have hfin : {μ | V χ μ ≠ ⊥}.Finite := by
-      refine (hS.biUnion fun lam _ ↦ hT.biUnion fun lam' _ ↦
-        (R.linearIndependent_nat_root.finite_pairs_sub_mem_natSpan lam lam' χ).image
-          Prod.fst).subset fun μ hμ ↦ ?_
-      obtain ⟨lam, hlam, lam', hlam', h₁, h₂⟩ := hV hμ
-      rw [CartanRealization.rootLE_iff, R.posRootCone_def] at h₁ h₂
-      exact Set.mem_biUnion hlam (Set.mem_biUnion hlam'
-        ⟨(μ, χ - μ), ⟨h₁, h₂, add_sub_cancel μ χ⟩, rfl⟩)
+    have hfin : {μ | V χ μ ≠ ⊥}.Finite :=
+      (R.linearIndependent_nat_root.finite_setOf_exists_sub_mem_natSpan hS hT χ).subset
+        fun μ hμ ↦ by
+          simpa only [Set.mem_ofPred_eq, CartanRealization.rootLE_iff, R.posRootCone_def]
+            using hV hμ
     have := hfin.to_subtype
     have := hM.finiteDimensional_weightSpace
     have := hN.finiteDimensional_weightSpace
