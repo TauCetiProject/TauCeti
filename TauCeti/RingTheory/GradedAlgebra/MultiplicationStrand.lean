@@ -70,7 +70,7 @@ def firstLetterMul (p : ℤ) : G.firstLetterStrand p →ₗ[k] G.piece (p + 1) :
 
 section Left
 
-attribute [local instance] pieceLeftTower pieceActionsComm
+attribute [local instance] degreeZeroModule pieceLeftTower pieceActionsComm
 attribute [local instance 100] BalancedTensorProduct.leftModule
 
 /-- Strand multiplication as a map of left modules over the degree-zero algebra. -/
@@ -78,12 +78,10 @@ def firstLetterMulLeft (p : ℤ) : G.firstLetterStrand p →ₗ[G.piece 0] G.pie
   toFun := G.firstLetterMul p
   map_add' := map_add _
   map_smul' b z := by
-    induction z using BalancedTensorProduct.induction_on with
-    | ht a c =>
-      rw [BalancedTensorProduct.smul_tmul_left]
-      apply Subtype.ext
-      simp only [G.firstLetterMul_tmul, G.coe_pieceLeftModule_smul, RingHom.id_apply, mul_assoc]
-    | ha x y hx hy => simp only [smul_add, map_add, hx, hy]
+    apply Subtype.ext
+    simp only [firstLetterMul, LinearMap.codRestrict_apply, firstLetterMulAux, RingHom.id_apply]
+    exact BalancedTensorProduct.lift_smul_left (G.piece 0) _ _
+      (fun s a c ↦ mul_assoc s.val a.val c.val) b z
 
 /-- Forgetting degree-zero linearity recovers multiplication on the underlying strand. -/
 @[simp] theorem firstLetterMulLeft_apply (p : ℤ) (z : G.firstLetterStrand p) :

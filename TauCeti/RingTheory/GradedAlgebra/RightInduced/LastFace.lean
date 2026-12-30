@@ -58,7 +58,7 @@ theorem lastFace_eq_lTensor_comp_assoc :
     assoc_tmul, lTensor_tmul, firstLetterMulLeft_apply]
 
 /-- Inside the induced module, the last face acts by the final letter on the right. -/
-theorem inclusion_lastFace_tmul (z : BalancedTensorProduct k S₀ W V) (b : V) :
+@[simp] theorem inclusion_lastFace_tmul (z : BalancedTensorProduct k S₀ W V) (b : V) :
     inclusion G W 2 (lastFace G W (tmul k S₀ z b)) = op b.val • inclusion G W 1 z := by
   induction z using BalancedTensorProduct.induction_on with
   | ht w a =>

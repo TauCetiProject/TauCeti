@@ -51,7 +51,7 @@ theorem strandAction_apply (z : BalancedTensorProduct k S₀ W (G.piece t)) :
     strandAction G N d t z = (cover G N d).hom (inclusion G W t z) := (rfl)
 
 /-- Acting by a suffix of degree `t` lands in degree `d + t`. -/
-theorem strandAction_mem (z : BalancedTensorProduct k S₀ W (G.piece t)) :
+@[simp↓] theorem strandAction_mem (z : BalancedTensorProduct k S₀ W (G.piece t)) :
     strandAction G N d t z ∈ N.grading.piece (d + t) := by
   rw [strandAction_apply, add_comm]
   exact GradedModuleCat.map_mem (cover G N d) (p := t + d) (by
