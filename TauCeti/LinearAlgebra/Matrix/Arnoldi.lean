@@ -72,6 +72,7 @@ iterates are computed from the small Hessenberg matrix `H⁺_m`.
   the subdiagonal entries of `H_m` are real and nonnegative, and positive when
   `dim K_m(A, b) = m`, so that `H_m` is then unreduced
   (`Matrix.lanczosMatrix_isUnreducedHessenberg`).
+* `Matrix.PosDef.lanczosMatrix`: `H_m` is positive definite when `A` is and `dim K_m(A, b) = m`.
 * `Matrix.conjTranspose_arnoldiBasis_mulVec_self`: `Q_(m+1)ᴴ b = ‖b‖ e₀`.
 * `Matrix.star_dotProduct_mulVec_conjTranspose_arnoldiBasis`: the starting vector tests the
   first diagonal entry in Arnoldi coordinates.
@@ -537,6 +538,14 @@ theorem lanczosMatrix_isUnreducedHessenberg {m : ℕ} (hm : finrank 𝕜 (krylov
   isUnreducedHessenberg_fin_iff.2
     ⟨isUpperHessenberg_fin_iff.1 (lanczosMatrix_isUpperHessenberg A b m),
       fun _ _ hij ↦ (lanczosMatrix_apply_pos_of_eq_succ hm hij).ne'⟩
+
+/-- If `A` is positive definite and `dim K_m(A, b) = m`, then `H_m = Q_mᴴ A Q_m` is positive
+definite. -/
+theorem PosDef.lanczosMatrix (hA : A.PosDef) {m : ℕ} (hm : finrank 𝕜 (krylov A b m) = m) :
+    (Matrix.lanczosMatrix A b m).PosDef := by
+  rw [lanczosMatrix_eq]
+  exact hA.conjTranspose_mul_mul_same
+    (mulVec_injective_of_mul_eq_one (conjTranspose_arnoldiBasis_mul_arnoldiBasis hm))
 
 /-! ### Polynomials in `A` and in `H_m` -/
 

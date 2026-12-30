@@ -41,7 +41,7 @@ at `N = R`, hence everywhere (`TauCeti.ModuleCat.isIso_of_isIso_app_self`).
   sends the product of the sections `m` and `n` to the section `m ⊗ₜ n`.
 
 * `tildeBraided` and `moduleSpecΓFunctorLaxBraided` equip sheafification and global sections
-  with braided structures.
+  with braided structures, and `tildeBraidedOf` is the former for an unbundled ring.
 * `TauCeti.AlgebraicGeometry.isMonoidal_toTildeΓNatIso_hom`: the adjunction unit is monoidal.
 * `ModuleCat.flat_of_preservesFiniteLimits_tensorLeft_tilde`: `M` is flat if tensoring with `M~` is
   exact.
@@ -182,6 +182,11 @@ def tildeBraided : (tilde.functor R).Braided :=
   (tildeAdjunction (R := R)).leftAdjointBraided
 
 attribute [instance] tildeBraided
+
+/-- `tildeBraided` for an unbundled ring `R`. Instance search does not find the bundled form at
+`CommRingCat.of R`, since the module categories agree only after unfolding `CommRingCat.of`. -/
+instance tildeBraidedOf (R : Type u) [CommRing R] : (tilde.functor (.of R)).Braided :=
+  tildeBraided (R := .of R)
 
 /-- The global sections functor on `𝒪_{Spec R}`-modules is lax braided, as the right adjoint of
 the braided strong monoidal associated-sheaf functor. -/
