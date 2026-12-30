@@ -19,8 +19,9 @@ Let `T_h` be the twist of `B`-modules by `h`. Multiplication by `1 + f • y` is
 
 Let `D` be a derivation of `B`, and let `F_D` be restriction of scalars along `1 + e • D`. The
 identity `[D, ad y] = ad (D y)` says that conjugation by `a h` changes `D` by the inner derivation
-of `-(f • D y)`. If `F_D` is made equivariant by an inner correction of `D` with this value at `h`,
-its lineator `T_h F_D M ≅ F_D T_h M` is multiplication by `1 + (e * f) • D y`, and the triangle
+of `-(f • D y)` (`TauCeti.derivationLieAlgebra.isInnerCorrection_neg_smul_apply`). If `F_D` is made
+equivariant by an inner correction of `D` with this value at `h`, its lineator
+`T_h F_D M ≅ F_D T_h M` is multiplication by `1 + (e * f) • D y`, and the triangle
 
 ```
 T_h F_D M ⟶ F_D T_h M
@@ -37,12 +38,13 @@ commutes. The term of order `e * f` in the lineator accounts for the action of `
 
 ## Main results
 
-* `TauCeti.derivationLieAlgebra.isInnerCorrection_neg_smul_apply`: if every `a h` is
-  `1 + f • ad (y h)`, with `y (g * h) = y g + y h`, the elements `-(f • D (y h))` are an inner
-  correction of every derivation `D`.
 * `TauCeti.derivationLieAlgebra.firstOrderTwistIso_zero` and
   `TauCeti.derivationLieAlgebra.firstOrderTwistIso_add_hom_app`: compatibility of `θ` with the
   unitor and the associator of the twisting action.
+* `leftLinearRestrictScalarsFirstOrder_μₗ_twistElem_of_eq_neg_smul` and
+  `leftLinearRestrictScalarsFirstOrder_δₗ_twistElem_of_eq_neg_smul`, in the namespace
+  `TauCeti.derivationLieAlgebra`: the lineators are multiplication by `1 + (e * f) • D y` and by
+  `1 - (e * f) • D y`.
 * `TauCeti.derivationLieAlgebra.leftLinearRestrictScalarsFirstOrder_μₗ_comp_firstOrderTwistIso`:
   the commutative triangle.
 -/
@@ -52,6 +54,7 @@ public section
 universe v u
 
 open CategoryTheory MonoidalCategory MonoidalLeftAction Functor.LaxLeftLinear
+  Functor.OplaxLeftLinear
 
 -- The commutator bracket on an associative algebra, used by inner derivations.
 attribute [local instance 100] LieRing.ofAssociativeRing
@@ -60,28 +63,6 @@ namespace TauCeti.derivationLieAlgebra
 
 variable {H : Type*} [Monoid H] {K : Type*} [CommRing K] {B : Type u} [Ring B] [Algebra K B]
   {e f : K} (he : e * e = 0) (hf : f * f = 0) {a : H →* RingAut B}
-
-/-- **The correction of a derivation under infinitesimal inner automorphisms.** Let `H` act on `B`
-by the automorphisms `1 + f • ad (y h)`, with `y (g * h) = y g + y h`. For every derivation `D`,
-conjugation by the action of `h` adds the inner derivation of `-(f • D (y h))` to `D`, since
-`[D, ad y] = ad (D y)`, and these elements form a cocycle. -/
-theorem isInnerCorrection_neg_smul_apply {y : H → B}
-    (hy : ∀ h x, a h x = firstOrderAlgEquiv f hf (innerDerivation K (y h)) x)
-    (hadd : ∀ g h, y (g * h) = y g + y h) (D : derivationLieAlgebra K B) :
-    IsInnerCorrection a D fun h ↦ -(f • (D : Module.End K B) (y h)) := by
-  -- The identity `[D, ad u] = ad (D u)`, applied to `w`.
-  have hD (u w : B) : (D : Module.End K B) ⁅u, w⁆ =
-      ⁅(D : Module.End K B) u, w⁆ + ⁅u, (D : Module.End K B) w⁆ := by
-    simp only [Ring.lie_def, map_sub, derivationLieAlgebra.leibniz]
-    abel
-  refine .of_apply_mul (fun h x ↦ ?_) fun g h ↦ ?_
-  · simp only [hy, firstOrderAlgEquiv_apply, coe_innerDerivation, LieAlgebra.ad_apply, map_add,
-      map_smul, hD, neg_lie, smul_lie, lie_add, lie_smul, smul_add, smul_neg, smul_smul, hf,
-      zero_smul]
-    abel
-  · simp only [hy, hadd, firstOrderAlgEquiv_apply, coe_innerDerivation, map_add, map_neg, map_smul,
-      smul_add, smul_smul, hf, zero_smul]
-    abel
 
 section TwistIso
 
@@ -135,12 +116,6 @@ theorem firstOrderTwistIso_add_hom_app (M : ModuleCat.{v} B) :
   simp only [firstOrderTwistIso, ← MonoidHom.twistIsoOfUnit_mul_hom_app,
     oneAddSmulUnit_mul_oneAddSmulUnit, add_comm y']
 
-include hy in
-/-- An infinitesimal inner automorphism `1 + f • ad y` fixes the multiples of `f`. -/
-theorem symm_apply_smul_of_eq_firstOrderAlgEquiv (x : B) : (a c.as).symm (f • x) = f • x := by
-  rw [RingEquiv.symm_apply_eq, hy, firstOrderAlgEquiv_apply, map_smul, smul_smul, hf, zero_smul,
-    add_zero]
-
 variable {D : derivationLieAlgebra K B}
 
 /-- **The lineators compatible with infinitesimal inner twists.** A morphism
@@ -161,9 +136,10 @@ theorem comp_restrictScalars_map_firstOrderTwistIso (M : ModuleCat.{v} B)
   refine ModuleCat.hom_ext <| LinearMap.ext fun (x : M) ↦ ?_
   have key : (1 + f • y) * (1 + (e * f) • (D : Module.End K B) y) =
       (firstOrderAlgEquiv e he D).toRingHom (1 + f • y) := by
-    rw [RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, map_add, map_one, map_smul,
-      firstOrderAlgEquiv_apply, mul_add, mul_one, add_mul, one_mul, smul_mul_smul_comm,
-      mul_left_comm, hf, mul_zero, zero_smul, add_zero, smul_add, smul_smul, mul_comm f, add_assoc]
+    have hfef : f * (e * f) = 0 := by rw [mul_left_comm, hf, mul_zero]
+    simp only [RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, firstOrderAlgEquiv_apply, map_add,
+      map_smul, apply_one_eq_zero, mul_add, add_mul, mul_one, one_mul, smul_mul_smul_comm, hfef]
+    module
   -- Evaluate both composites at `x`. The lemmas are applied as terms, since `rw` does not identify
   -- the underlying types of a module and of its restriction of scalars.
   refine (congrArg ((firstOrderTwistIso hf a c y hy).hom.app M).hom (hμ x)).trans <|
@@ -186,8 +162,22 @@ theorem leftLinearRestrictScalarsFirstOrder_μₗ_twistElem_of_eq_neg_smul (M : 
     (μₗ (ModuleCat.restrictScalars.{v} (firstOrderAlgEquiv e he D).toRingHom) c M).hom
         (a.twistElem c (X := (ModuleCat.restrictScalars _).obj M) x) =
       a.twistElem c ((1 + (e * f) • (D : Module.End K B) y) • x) := by
-  rw [leftLinearRestrictScalarsFirstOrder_μₗ_twistElem, hby, map_neg,
-    symm_apply_smul_of_eq_firstOrderAlgEquiv hf hy, smul_neg, sub_neg_eq_add, smul_smul]
+  rw [leftLinearRestrictScalarsFirstOrder_μₗ_twistElem, hby,
+    smul_symm_apply_neg_smul_of_eq_firstOrderAlgEquiv hy, sub_neg_eq_add]
+
+include hy hby in
+/-- **The inverse lineator of a first-order restriction at an infinitesimal inner twist**
+multiplies the elements of `M` by `1 - (e * f) • D y`. -/
+theorem leftLinearRestrictScalarsFirstOrder_δₗ_twistElem_of_eq_neg_smul (M : ModuleCat.{v} B)
+    (x : M) :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    letI := leftLinearRestrictScalarsFirstOrder.{v} he ha hb
+    (δₗ (ModuleCat.restrictScalars.{v} (firstOrderAlgEquiv e he D).toRingHom) c M).hom
+        (a.twistElem c x) =
+      a.twistElem c (X := (ModuleCat.restrictScalars _).obj M)
+        ((1 - (e * f) • (D : Module.End K B) y) • x) := by
+  rw [leftLinearRestrictScalarsFirstOrder_δₗ_twistElem, hby,
+    smul_symm_apply_neg_smul_of_eq_firstOrderAlgEquiv hy, ← sub_eq_add_neg]
 
 include hby in
 /-- **First-order restrictions are compatible with infinitesimal inner twists.** The isomorphism

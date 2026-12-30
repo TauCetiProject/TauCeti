@@ -31,9 +31,9 @@ The condition `s * D s = 0` holds if `D s = 0`, and also if `2` is regular in `B
 
 If the cotangent space of `G` is finite and projective, with Lie algebra `𝔤`, a tangent vector with
 values in `B` is an element `u` of `B ⊗[R] 𝔤`. In these coordinates `Ad (1 + s u) v = v + s ⁅u, v⁆`
-and `dlog (1 + s u) = s (D ⊗ 𝔤) u`, for `D s = 0`, and every invariant form on `𝔤` is preserved by
-the first-order points (`Derivation.firstOrderPoint_mem_adjointFormStabilizer`), without any
-condition on the components of `G`.
+and `dlog (1 + s u) = (D ⊗ 𝔤) (s u)`, for `s * D s = 0`, and every invariant form on `𝔤` is
+preserved by the first-order points (`Derivation.firstOrderPoint_mem_adjointFormStabilizer`),
+without any condition on the components of `G`.
 
 ## Main definitions
 
@@ -177,17 +177,16 @@ theorem adjointLieAut_firstOrderPoint (u v : B ⊗[R] 𝔤) :
   rw [tangentScalarExtensionEquiv_adjointLieAut, adDerivation_firstOrderPoint, map_add,
     _root_.map_smul, tangentScalarExtensionEquiv_bracket]
 
-/-- The logarithmic derivative of a first-order point in `B ⊗[R] 𝔤`, along a derivation `D` which
-kills `s`: `dlog (1 + s u) = s (D ⊗ 𝔤) u`. -/
-theorem scalarExtensionLogDeriv_firstOrderPoint (D : Derivation R B B) (hD : D s = 0)
+/-- The logarithmic derivative of a first-order point in `B ⊗[R] 𝔤`:
+`dlog (1 + s u) = (D ⊗ 𝔤) (s u)`, when `s * D s = 0`. -/
+theorem scalarExtensionLogDeriv_firstOrderPoint (D : Derivation R B B) (hD : s * D s = 0)
     (u : B ⊗[R] 𝔤) :
     D.scalarExtensionLogDeriv (firstOrderPoint s hs (tangentScalarExtensionEquiv u)) =
-      s • (D : B →ₗ[R] B).rTensor 𝔤 u := by
+      (D : B →ₗ[R] B).rTensor 𝔤 (s • u) := by
   apply (tangentScalarExtensionEquiv (R := R) (A := H) (B := B)).injective
   rw [tangentScalarExtensionEquiv_scalarExtensionLogDeriv,
-    pointRightLogDeriv_firstOrderPoint _ _ _ (by rw [hD, mul_zero]), tangentDeriv_smul, hD,
-    zero_smul, zero_add, _root_.map_smul, ← Lie.Derivation.ofDerivation_apply,
-    tangentScalarExtensionEquiv_ofDerivation]
+    pointRightLogDeriv_firstOrderPoint _ _ _ hD, ← Lie.Derivation.ofDerivation_apply,
+    tangentScalarExtensionEquiv_ofDerivation, _root_.map_smul tangentScalarExtensionEquiv]
 
 /-- **First-order points preserve every invariant form.** -/
 theorem firstOrderPoint_mem_adjointFormStabilizer {Φ : LinearMap.BilinForm R 𝔤}

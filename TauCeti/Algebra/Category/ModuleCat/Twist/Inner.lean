@@ -48,18 +48,9 @@ module, natural in the module. -/
 noncomputable def twistIsoOfUnit (c : Discrete H) (u : Aˣ) (hu : ∀ x, a c.as x * u = u * x) :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     actionLeft (ModuleCat.{v} A) c ≅ 𝟭 (ModuleCat.{v} A) :=
-  letI := a.restrictScalarsMonoidalLeftAction.{v}
-  NatIso.ofComponents
-    (fun M ↦ a.twistIso c (DistribMulAction.toAddEquiv M u) fun t x ↦ by
-      simp only [DistribMulAction.toAddEquiv_apply, Units.smul_def, ← mul_smul, hu])
-    fun {M N} f ↦ by
-      refine ModuleCat.hom_ext <| LinearMap.ext fun (x : M) ↦ ?_
-      -- Evaluate both composites at `x`.
-      refine (congrArg (a.twistIso c (DistribMulAction.toAddEquiv N u) _).hom.hom <|
-        a.actionHomRight_hom_twistElem c f x).trans <|
-        (a.twistIso_hom_twistElem c _ _ _).trans <| .trans ?_ <|
-        .symm <| congrArg f.hom <| a.twistIso_hom_twistElem c _ _ x
-      simp only [DistribMulAction.toAddEquiv_apply, Units.smul_def, map_smul]
+  -- The twist by `c` is by definition restriction of scalars along `(a c.as)⁻¹`.
+  RingHom.restrictScalarsIsoOfUnit ((a c.as).symm : A →+* A) (.id A) u
+    (fun x ↦ by simpa using (hu ((a c.as).symm x)).symm) ≪≫ ModuleCat.restrictScalarsId A
 
 variable {a}
 
@@ -68,14 +59,18 @@ variable {a}
 lemma twistIsoOfUnit_hom_app_twistElem {c : Discrete H} {u : Aˣ}
     (hu : ∀ x, a c.as x * u = u * x) (M : ModuleCat.{v} A) (x : M) :
     ((a.twistIsoOfUnit c u hu).hom.app M).hom (a.twistElem c x) = (u : A) • x :=
-  a.twistIso_hom_twistElem c (DistribMulAction.toAddEquiv M u) _ x
+  -- By definition the isomorphism is `restrictScalarsIsoOfUnit` followed by the identity map of
+  -- `M`, and `twistElem` is the identity map on elements.
+  RingHom.restrictScalarsIsoOfUnit_hom_app_apply _ _ _ _ M x
 
 /-- The inverse isomorphism `M ≅ T_h M` multiplies the elements of `M` by `u⁻¹`. -/
 @[simp↓]
 lemma twistIsoOfUnit_inv_app_apply {c : Discrete H} {u : Aˣ}
     (hu : ∀ x, a c.as x * u = u * x) (M : ModuleCat.{v} A) (x : M) :
     ((a.twistIsoOfUnit c u hu).inv.app M).hom x = a.twistElem c ((↑u⁻¹ : A) • x) :=
-  a.twistIso_inv_apply c (DistribMulAction.toAddEquiv M u) _ x
+  -- By definition the inverse is the identity map of `M` followed by the inverse of
+  -- `restrictScalarsIsoOfUnit`, and `twistElem` is the identity map on elements.
+  RingHom.restrictScalarsIsoOfUnit_inv_app_apply _ _ _ _ M x
 
 variable (a) in
 /-- At the identity of `H`, the unit `1` gives the unitor of the twisting action. -/
@@ -87,6 +82,8 @@ lemma twistIsoOfUnit_one :
   let := a.restrictScalarsMonoidalLeftAction.{v}
   refine Iso.ext <| NatTrans.ext <| funext fun M ↦ ModuleCat.hom_ext <|
     LinearMap.ext fun (x : M) ↦ ?_
+  -- Evaluate both sides at `x`, which is `a.twistElem (𝟙_ _) x` by definition. The lemmas are
+  -- applied as terms, since `rw` does not identify the underlying types of a module and its twist.
   exact (twistIsoOfUnit_hom_app_twistElem _ M x).trans <| (one_smul A x).trans <|
     (a.actionUnitIso_hom_twistElem x).symm
 
@@ -102,7 +99,9 @@ lemma twistIsoOfUnit_mul_hom_app {c c' : Discrete H} {u u' : Aˣ}
         (a.twistIsoOfUnit c u hu).hom.app M := by
   let := a.restrictScalarsMonoidalLeftAction.{v}
   refine ModuleCat.hom_ext <| LinearMap.ext fun (x : M) ↦ ?_
-  -- Evaluate both composites at `x`.
+  -- Evaluate both composites at `x`, which is `a.twistElem (c ⊗ c') x` by definition. The lemmas
+  -- are applied as terms, since `rw` does not identify the underlying types of a module and its
+  -- twist.
   refine (twistIsoOfUnit_hom_app_twistElem _ M x).trans <| (mul_smul (u : A) (u' : A) x).trans <|
     .symm <| (congrArg (c ⊴ₗ (a.twistIsoOfUnit c' u' hu').hom.app M ≫
       (a.twistIsoOfUnit c u hu).hom.app M).hom (a.actionAssocIso_hom_twistElem c c' x)).trans <|

@@ -24,8 +24,9 @@ file treats the infinitesimal loops `g = 1 + f z`, for `z ∈ S ⊗[K] 𝔤((t))
 `S ⊗[K] Û` by `1 + f [ι(z), -]`, so that multiplication by `1 + f ι(z)` is an isomorphism `θ` from
 the twist `T_g M` of a module to `M`. The correction is `b (g, ξ) = -f D_ξ(ι z)`, in accordance with
 the identity `[D_ξ, ad ι(z)] = ad D_ξ(ι z)`, and the lineators `T_g F_ξ M ≅ F_ξ T_g M` of the
-restriction of scalars `F_ξ` along `1 + e D_ξ` are multiplication by `1 + e f D_ξ(ι z)`. The
-isomorphism `θ` for `F_ξ M` is the composite of this lineator with `F_ξ θ`.
+restriction of scalars `F_ξ` along `1 + e D_ξ` are multiplication by `1 + e f D_ξ(ι z)`, with
+inverses multiplication by `1 - e f D_ξ(ι z)`. The isomorphism `θ` for `F_ξ M` is the composite of
+this lineator with `F_ξ θ`.
 
 For infinitesimal loops this needs no assumption that loops fix the center of `Û`, so the
 equivariant structure exists for every `G`, and over fields of positive characteristic. For `SLₙ` in
@@ -43,10 +44,12 @@ loop group.
   of an infinitesimal loop.
 * `isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_firstOrderLoop`, in
   the namespace `TauCeti.CurrentAlgebra`: these elements are an inner correction of `D_ξ`.
-* `TauCeti.CurrentAlgebra.leftLinearRestrictScalarsOperFirstOrderLoop_μₗ_twistElem` and
+* `TauCeti.CurrentAlgebra.leftLinearRestrictScalarsOperFirstOrderLoop_μₗ_twistElem`,
+  `TauCeti.CurrentAlgebra.leftLinearRestrictScalarsOperFirstOrderLoop_δₗ_twistElem` and
   `TauCeti.CurrentAlgebra.leftLinearRestrictScalarsOperFirstOrderLoop_μₗ_comp_firstOrderTwistIso`:
-  the lineators, and their compatibility with `θ`.
-* `TauCeti.CurrentAlgebra.leftLinearRestrictScalarsOperSpecialLinear_μₗ_twistElem_firstOrderLoop`
+  the lineators and their inverses, and their compatibility with `θ`.
+* `TauCeti.CurrentAlgebra.leftLinearRestrictScalarsOperSpecialLinear_μₗ_twistElem_firstOrderLoop`,
+  `TauCeti.CurrentAlgebra.leftLinearRestrictScalarsOperSpecialLinear_δₗ_twistElem_firstOrderLoop`
   and `leftLinearRestrictScalarsOperSpecialLinear_μₗ_comp_firstOrderTwistIso`, in the same
   namespace: the same for all loops of `SLₙ`, at an infinitesimal loop.
 
@@ -72,6 +75,7 @@ open LieAlgebra.ofTwoCocycle (envelopingι)
 open CategoryTheory (Discrete)
 open scoped CategoryTheory
 open CategoryTheory.Functor.LaxLeftLinear (μₗ)
+open CategoryTheory.Functor.OplaxLeftLinear (δₗ)
 
 -- The coefficientwise algebra structure matches the module used by the tensor product.
 attribute [local instance 1100] HahnSeries.instAlgebra
@@ -157,6 +161,24 @@ theorem leftLinearRestrictScalarsOperFirstOrderLoop_μₗ_twistElem (ξ : Comple
     (baseChangeLoopCompletedEnvelopingRingAut_baseChangeFirstOrderLoopHom f hf hΦ hΦs a c.as) _ _
     (baseChangeLoopOperCorrection_baseChangeFirstOrderLoopHom h hf ξ c.as) M x
 
+/-- The inverse lineator `F_ξ T_g M ⟶ T_g F_ξ M` for the infinitesimal loop `g = 1 + f z` multiplies
+the elements of `M` by `1 - e f (S ⊗ D_ξ) (ι z)`. -/
+theorem leftLinearRestrictScalarsOperFirstOrderLoop_δₗ_twistElem (ξ : CompletedDifferential Unit K)
+    (c : Discrete (Multiplicative (S ⊗[K] currentAlgebra K 𝔤))) (M : ModuleCat.{v} (S ⊗[K] Û))
+    (x : M) :
+    letI := ((ρ).comp γ).restrictScalarsMonoidalLeftAction.{v}
+    letI := leftLinearRestrictScalarsOperFirstOrderLoop.{v} h he hf ξ
+    (δₗ (ModuleCat.restrictScalars.{v} (derivationLieAlgebra.firstOrderAlgEquiv e he
+      (DS ξ)).toRingHom) c M).hom (((ρ).comp γ).twistElem c x) =
+      ((ρ).comp γ).twistElem c (X := (ModuleCat.restrictScalars _).obj M) ((1 - (e * f) •
+        ((DS ξ : derivationLieAlgebra S (S ⊗[K] Û)) : Module.End S (S ⊗[K] Û))
+          (ιS c.as.toAdd)) • x) :=
+  -- The structure is by definition the one of `leftLinearRestrictScalarsFirstOrder`.
+  derivationLieAlgebra.leftLinearRestrictScalarsFirstOrder_δₗ_twistElem_of_eq_neg_smul he hf
+    (a := (ρ).comp γ) (c := c)
+    (baseChangeLoopCompletedEnvelopingRingAut_baseChangeFirstOrderLoopHom f hf hΦ hΦs a c.as) _ _
+    (baseChangeLoopOperCorrection_baseChangeFirstOrderLoopHom h hf ξ c.as) M x
+
 /-- **The infinitesimal equivariance of `F_ξ`.** For the infinitesimal loop `g = 1 + f z`, let
 `θ : T_g M ≅ M` be multiplication by `1 + f ι(z)`. Then `θ` for `F_ξ M` is the composite of the
 lineator `T_g F_ξ M ⟶ F_ξ T_g M` with `F_ξ θ`. -/
@@ -217,12 +239,36 @@ theorem leftLinearRestrictScalarsOperSpecialLinear_μₗ_twistElem_firstOrderLoo
   have hb : 1 - e • ((ρ) (γ z)).symm (baseChangeLoopOperCorrection S h ξ (γ z)) =
       1 + (e * f) • ((DS ξ : derivationLieAlgebra S (S ⊗[K] Û)) : Module.End S (S ⊗[K] Û))
         (ιS z.toAdd) := by
-    rw [baseChangeLoopOperCorrection_baseChangeFirstOrderLoopHom, map_neg,
-      derivationLieAlgebra.symm_apply_smul_of_eq_firstOrderAlgEquiv hf (c := Discrete.mk (γ z))
+    rw [baseChangeLoopOperCorrection_baseChangeFirstOrderLoopHom,
+      derivationLieAlgebra.smul_symm_apply_neg_smul_of_eq_firstOrderAlgEquiv
         (baseChangeLoopCompletedEnvelopingRingAut_baseChangeFirstOrderLoopHom f hf hΦ hΦs a z),
-      smul_neg, sub_neg_eq_add, smul_smul]
+      sub_neg_eq_add]
   exact (leftLinearRestrictScalarsOperSpecialLinear_μₗ_twistElem h he ξ (Discrete.mk (γ z)) M
     x).trans <| congrArg (fun t ↦ (ρ).twistElem (Discrete.mk (γ z)) (t • x)) hb
+
+/-- For the equivariant structure on `F_ξ` under all loops of `SLₙ` with coefficients in `S`, the
+inverse lineator `F_ξ T_g M ⟶ T_g F_ξ M` at the infinitesimal loop `g = 1 + f z` multiplies the
+elements of `M` by `1 - e f (S ⊗ D_ξ) (ι z)`. -/
+theorem leftLinearRestrictScalarsOperSpecialLinear_δₗ_twistElem_firstOrderLoop
+    (ξ : CompletedDifferential Unit K) (z : Multiplicative (S ⊗[K] currentAlgebra K 𝔤))
+    (M : ModuleCat.{v} (S ⊗[K] Û)) (x : M) :
+    letI := (ρ).restrictScalarsMonoidalLeftAction.{v}
+    letI := leftLinearRestrictScalarsOperSpecialLinear.{v} h he ξ
+    (δₗ (ModuleCat.restrictScalars.{v} (derivationLieAlgebra.firstOrderAlgEquiv e he
+      (DS ξ)).toRingHom) (Discrete.mk (γ z)) M).hom ((ρ).twistElem (Discrete.mk (γ z)) x) =
+      (ρ).twistElem (Discrete.mk (γ z)) (X := (ModuleCat.restrictScalars _).obj M) ((1 - (e * f) •
+        ((DS ξ : derivationLieAlgebra S (S ⊗[K] Û)) : Module.End S (S ⊗[K] Û))
+          (ιS z.toAdd)) • x) := by
+  have hb : 1 + e • ((ρ) (γ z)).symm (baseChangeLoopOperCorrection S h ξ (γ z)) =
+      1 - (e * f) • ((DS ξ : derivationLieAlgebra S (S ⊗[K] Û)) : Module.End S (S ⊗[K] Û))
+        (ιS z.toAdd) := by
+    rw [baseChangeLoopOperCorrection_baseChangeFirstOrderLoopHom,
+      derivationLieAlgebra.smul_symm_apply_neg_smul_of_eq_firstOrderAlgEquiv
+        (baseChangeLoopCompletedEnvelopingRingAut_baseChangeFirstOrderLoopHom f hf hΦ hΦs a z),
+      ← sub_eq_add_neg]
+  exact (leftLinearRestrictScalarsOperSpecialLinear_δₗ_twistElem h he ξ (Discrete.mk (γ z)) M
+    x).trans <| congrArg (fun t ↦ (ρ).twistElem (Discrete.mk (γ z))
+      (X := (ModuleCat.restrictScalars _).obj M) (t • x)) hb
 
 /-- **The equivariance of `F_ξ` under loops of `SLₙ`, at an infinitesimal loop.** For
 `g = 1 + f z`, let `θ : T_g M ≅ M` be multiplication by `1 + f ι(z)`. Then `θ` for `F_ξ M` is the

@@ -111,7 +111,8 @@ theorem loopAdjoint_firstOrderLoop (x u : C) :
 theorem loopLogDeriv_firstOrderLoop (x : C) :
     loopLogDeriv R H (firstOrderLoop e he x) = e • vectorFieldDerivation R 𝔤 1 x := by
   rw [firstOrderLoop, loopLogDeriv_def, Derivation.scalarExtensionLogDeriv_firstOrderPoint _ _ _
-    (Derivation.map_algebraMap _ _), algebraMap_smul, vectorFieldDerivation_one_apply]
+    (by rw [Derivation.map_algebraMap, mul_zero]), algebraMap_smul, map_smul,
+    vectorFieldDerivation_one_apply]
 
 variable {Φ : LinearMap.BilinForm R (Module.Dual R (Bialgebra.CotangentSpace R H))}
 

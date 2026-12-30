@@ -50,6 +50,8 @@ structure of `Der B`:
 * `TauCeti.derivationLieAlgebra.map_firstOrderAlgEquiv_apply`: an additive map which intertwines
   two derivations, and multiplication by `e` with multiplication by `e'`, intertwines `1 + e • P`
   with `1 + e' • Q`.
+* `TauCeti.derivationLieAlgebra.symm_apply_smul_of_eq_firstOrderAlgEquiv`: the inverse of
+  `1 + e • D` fixes the multiples of `e`.
 
 ## Implementation notes
 
@@ -116,6 +118,26 @@ theorem map_firstOrderAlgEquiv_apply {L C F : Type*} [CommRing L] [Ring C] [Alge
     (hPQ : ∀ x, φ ((P : Module.End K B) x) = (Q : Module.End L C) (φ x)) (x : B) :
     φ (firstOrderAlgEquiv e he P x) = firstOrderAlgEquiv e' he' Q (φ x) := by
   rw [firstOrderAlgEquiv_apply, firstOrderAlgEquiv_apply, map_add, hφ, hPQ]
+
+section Symm
+
+variable {e} {he} {σ : B ≃+* B} {D : derivationLieAlgebra K B}
+  (hσ : ∀ x, σ x = firstOrderAlgEquiv e he D x)
+
+include hσ
+
+/-- The inverse of an automorphism `1 + e • D` fixes the multiples of `e`. -/
+theorem symm_apply_smul_of_eq_firstOrderAlgEquiv (x : B) : σ.symm (e • x) = e • x := by
+  rw [RingEquiv.symm_apply_eq, hσ, firstOrderAlgEquiv_apply, map_smul, smul_smul, he, zero_smul,
+    add_zero]
+
+/-- For the inverse of an automorphism `σ = 1 + e • D` and a scalar `r`,
+`r • σ⁻¹ (-(e • x)) = -((r * e) • x)`. -/
+theorem smul_symm_apply_neg_smul_of_eq_firstOrderAlgEquiv (r : K) (x : B) :
+    r • σ.symm (-(e • x)) = -((r * e) • x) := by
+  rw [map_neg, symm_apply_smul_of_eq_firstOrderAlgEquiv hσ, smul_neg, smul_smul]
+
+end Symm
 
 /-- As a linear map, the first-order automorphism of `D` is `1 + e • D`. -/
 @[simp]

@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.InfiniteSum.Group
 public import TauCeti.Algebra.Algebra.DividedDifference
 public import TauCeti.Algebra.Lie.Derivation.Continuous
+public import TauCeti.Algebra.Lie.Derivation.FirstOrder
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
 import TauCeti.Algebra.Lie.AdjointAction.Basic
@@ -44,6 +45,10 @@ and all differences `h • z - z` are divisible by `t`. If a derivation `δ` of 
 `δ` and `b` form such a pair. For actions by `R`-algebra automorphisms, `b h` is the divided
 difference `AlgHom.dividedDifference` at `z` of the action of `h`
 (`isInnerCorrection_dividedDifference`).
+
+Infinitesimal inner automorphisms correct every derivation (`isInnerCorrection_neg_smul_apply`): if
+`a h = 1 + e • ad (y h)` for a scalar `e` of square zero, with `y (g * h) = y g + y h`, the elements
+`-(e • δ (y h))` are a correction of `δ`.
 
 ## References
 
@@ -242,6 +247,30 @@ theorem isInnerCorrection_innerDerivation (a : H →* RingAut A) (c : A) :
     IsInnerCorrection a (innerDerivation R c) fun h ↦ a h c - c := by
   simpa using (isInnerCorrection_zero_right_iff (a := a) (δ := (0 : derivationLieAlgebra R A)).2
     (by simp)).add_innerDerivation c
+
+/-- **The correction of a derivation under infinitesimal inner automorphisms.** Let `H` act on `A`
+by the automorphisms `1 + e • ad (y h)`, with `y (g * h) = y g + y h`. For every derivation `δ`,
+conjugation by the action of `h` adds the inner derivation of `-(e • δ (y h))` to `δ`, since
+`[δ, ad y] = ad (δ y)`, and these elements form a cocycle. -/
+theorem isInnerCorrection_neg_smul_apply {e : R} (he : e * e = 0) {a : H →* RingAut A} {y : H → A}
+    (hy : ∀ h x, a h x = firstOrderAlgEquiv e he (innerDerivation R (y h)) x)
+    (hadd : ∀ g h, y (g * h) = y g + y h) (δ : derivationLieAlgebra R A) :
+    IsInnerCorrection a δ fun h ↦ -(e • (δ : Module.End R A) (y h)) := by
+  -- The identity `[δ, ad u] = ad (δ u)`, applied to `w`.
+  have hδ (u w : A) : (δ : Module.End R A) ⁅u, w⁆ =
+      ⁅(δ : Module.End R A) u, w⁆ + ⁅u, (δ : Module.End R A) w⁆ := by
+    have h := congrArg (fun D : derivationLieAlgebra R A ↦ (D : Module.End R A) w)
+      (lie_innerDerivation R δ u)
+    simpa only [LieSubalgebra.coe_bracket, LieHom.lie_apply, Module.End.lie_apply,
+      coe_innerDerivation, LieAlgebra.ad_apply, sub_eq_iff_eq_add] using h
+  refine .of_apply_mul (fun h x ↦ ?_) fun g h ↦ ?_
+  · simp only [hy, firstOrderAlgEquiv_apply, coe_innerDerivation, LieAlgebra.ad_apply, map_add,
+      map_smul, hδ, neg_lie, smul_lie, lie_add, lie_smul, smul_add, smul_neg, smul_smul, he,
+      zero_smul]
+    abel
+  · simp only [hy, hadd, firstOrderAlgEquiv_apply, coe_innerDerivation, map_add, map_neg, map_smul,
+      smul_add, smul_smul, he, zero_smul]
+    abel
 
 /-- **Divided differences are an inner correction of the divided commutator.** Let `π : B → A` be a
 surjective ring homomorphism, equivariant for actions `a'` and `a` of `H`, and let `t : B` be

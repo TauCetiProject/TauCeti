@@ -126,13 +126,14 @@ theorem baseChangeLoopLogDeriv_baseChangeFirstOrderLoop (x : C) :
     baseChangeLoopLogDeriv R H S (baseChangeFirstOrderLoop e he x) =
       e • vectorFieldDerivation S (S ⊗[R] 𝔤) 1 x := by
   apply (κ).injective
-  rw [← algebraMap_smul S⸨X⸩ e (vectorFieldDerivation S (S ⊗[R] 𝔤) 1 x)]
-  simp only [LieEquiv.coe_toLieHom, cancelBaseChange_baseChangeLoopLogDeriv, map_smul,
-    cancelBaseChange_vectorFieldDerivation_one, baseChangeFirstOrderLoop]
-  refine Derivation.scalarExtensionLogDeriv_firstOrderPoint _ _ _ ?_ _
-  rw [relativeLaurentSeriesDerivation_apply, HahnSeries.algebraMap_apply, HahnSeries.C_apply,
-    LaurentSeries.derivative_apply, LaurentSeries.hasseDeriv_single]
-  simp
+  have h : relativeLaurentSeriesDerivation R S (algebraMap S S⸨X⸩ e) = 0 := by
+    rw [relativeLaurentSeriesDerivation_apply, HahnSeries.algebraMap_apply, HahnSeries.C_apply,
+      LaurentSeries.derivative_apply, LaurentSeries.hasseDeriv_single]
+    simp
+  rw [← map_smul, ← algebraMap_smul S⸨X⸩ e x]
+  simp only [LieEquiv.coe_toLieHom, cancelBaseChange_baseChangeLoopLogDeriv,
+    cancelBaseChange_vectorFieldDerivation_one, baseChangeFirstOrderLoop, map_smul]
+  exact Derivation.scalarExtensionLogDeriv_firstOrderPoint _ _ _ (by rw [h, mul_zero]) _
 
 /-- **First-order loops preserve every invariant form.** -/
 theorem baseChangeFirstOrderLoop_mem_adjointFormStabilizer {Φ : LinearMap.BilinForm R 𝔤}
