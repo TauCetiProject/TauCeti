@@ -66,10 +66,8 @@ theorem pow_card_residueField_eq_self_of_mem_inertiaSubgroup
   let F : tameQuotient K →* A := QuotientGroup.lift (wildInertiaSubgroup K) f hP
   have hF (x : Field.absoluteGaloisGroup K) : F (toTameQuotient K x) = f x :=
     toTameQuotient_apply x ▸ QuotientGroup.lift_mk _ hP x
-  have h := congrArg F (hσ.toTameQuotient_mul_toTameQuotient_mul_inv hτ)
-  rw [map_mul, map_mul, mul_comm (F (toTameQuotient K σ)), mul_assoc, ← map_mul,
-    mul_inv_cancel, map_one, mul_one, map_pow, hF] at h
-  exact h.symm
+  have h := isConj_iff.mpr ⟨_, hσ.toTameQuotient_mul_toTameQuotient_mul_inv hτ⟩
+  simpa only [map_pow, hF] using (isConj_iff_eq.mp (F.map_isConj h)).symm
 
 /-- Continuous homomorphisms to torsion-free abelian pro-`p` groups kill inertia when the
 residue characteristic is coprime to `p`. -/
