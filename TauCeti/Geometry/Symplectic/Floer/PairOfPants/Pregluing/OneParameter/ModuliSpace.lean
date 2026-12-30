@@ -88,14 +88,15 @@ end `r`, for `1`-periodic Hamiltonians `H_r`, and let the perturbation be of cla
 compact set `B`. Suppose that beyond `T₀` the structures `J(z, x)` read in the positive end chart of
 every end `r` are `J_r(t, x)`.
 
-Let `u` be a `C¹` map on `S` asymptotic, with its derivative, to orbits `y_r` along the ends, and
-let `v` be a `C¹` cylinder asymptotic to `y_q` as `s → -∞`, and with its derivative to an orbit `x₊`
-as `s → ∞`. Let `u` and `v` take values in a compact set `B₀` of which `B` is a neighbourhood. For
-`2 < p < ∞` there are `E` and `r > 0` such that, for every large gluing parameter `R` and every
-`ξ ∈ W^{1,p}_0(S)` with `‖ξ‖ ≤ r`, if `w_R + ξ` is a `C³` solution of the Floer equation on `S`,
-where `w_R = preglueEnd q (y q) u v R`, then it is a Floer pair of pants in `B` of energy at most
-`E`, whose actions at the ends are those of the `y_r` for `r ≠ q` and of `x₊` for `r = q`. The maps
-`u` and `v` need not solve any equation. -/
+Let `u` be a `C¹` map on `S` asymptotic to orbits `y_r` along the ends, with its derivative for
+`r ≠ q`, and let `v` be a `C¹` cylinder asymptotic to `y_q` as `s → -∞`, and with its derivative to
+an orbit `x₊` as `s → ∞`. No convergence of the derivative of `u` is needed along the end `q`, where
+`w_R` is a translate of `v` far out. Let `u` and `v` take values in a compact set `B₀` of which `B`
+is a neighbourhood. For `2 < p < ∞` there are `E` and `r > 0` such that, for every large gluing
+parameter `R` and every `ξ ∈ W^{1,p}_0(S)` with `‖ξ‖ ≤ r`, if `w_R + ξ` is a `C³` solution of the
+Floer equation on `S`, where `w_R = preglueEnd q (y q) u v R`, then it is a Floer pair of pants in
+`B` of energy at most `E`, whose actions at the ends are those of the `y_r` for `r ≠ q` and of `x₊`
+for `r = q`. The maps `u` and `v` need not solve any equation. -/
 theorem exists_eventually_forall_preglueEnd_add_continuousValue_mem_floerPairsOfPants
     (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
@@ -117,7 +118,7 @@ theorem exists_eventually_forall_preglueEnd_add_continuousValue_mem_floerPairsOf
     {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
     (huB : MapsTo u thricePuncturedSphereReal B₀)
     (huy : ∀ r, TendstoUniformly (fun s t ↦ (u ∘ positiveEndChart r) (s, t)) (y r) atTop)
-    (hduy : ∀ r, TendstoUniformly (fun s t ↦ fderiv ℝ (u ∘ positiveEndChart r) (s, t) -
+    (hduy : ∀ r ≠ q, TendstoUniformly (fun s t ↦ fderiv ℝ (u ∘ positiveEndChart r) (s, t) -
       (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
         (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y r t))) (fun _ ↦ 0) atTop)
     (hv : ContDiff ℝ 1 v) (hvB : ∀ z, v z ∈ B₀) (hvper : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
@@ -174,7 +175,7 @@ theorem exists_eventually_forall_preglueEnd_add_continuousValue_mem_floerPairsOf
   refine ⟨hE hp hpt (contDiffOn_preglueEnd hyq hyper hu hv hvper hR.le) hloop (fun r ↦ ?_) ξ hs
     (hmemR ξ hξ) hF, fun r ↦ ?_⟩
   · convert tendstoUniformly_fderiv_preglueEnd_comp_positiveEndChart_sub (x := y q) hyper hvper
-      (fun r _ ↦ hduy r) hdvxp hR r using 5 with s t
+      hduy hdvxp hR r using 5 with s t
     rcases eq_or_ne r q with rfl | hr
     · simp only [update_self]
     · simp only [update_of_ne hr]
@@ -357,7 +358,7 @@ private theorem exists_eventually_forall_mem_floerPairsOfPants_of_broken {E₀ :
   exact exists_eventually_forall_preglueEnd_add_continuousValue_mem_floerPairsOfPants hKH hH hB hJt
     hJeq (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2))) hB₀ hB₀B
     (fun r ↦ (hy r).2.1) hxp (contDiffOn_one_of_mem_floerPairsOfPants hu) huB₀ huy
-    (fun r ↦ hlim r (fun s t ↦ by simp only [comp_apply, positiveEndChart_add_one]) (hy r).1
+    (fun r _ ↦ hlim r (fun s t ↦ by simp only [comp_apply, positiveEndChart_add_one]) (hy r).1
       (huC r))
     (hv.contDiff_nat 1) hvB₀ hv.periodic hv.tendstoUniformly_atBot hv.tendstoUniformly_atTop
     (hlim q hv.periodic hv.right_periodic hvC) hp hpt
