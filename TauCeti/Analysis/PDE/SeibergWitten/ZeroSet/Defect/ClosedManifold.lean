@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
 import TauCeti.Analysis.InnerProductSpace.Comass
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Hermitian
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
+import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Norm
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmallBalls
 
 /-!
@@ -59,6 +60,8 @@ Only the norms of `α` and `β` enter, so for sections of a bundle one takes the
 ## Main results
 
 * `TauCeti.SeibergWitten.IsCoarselyBounded.mono`: the constant can be enlarged.
+* `TauCeti.SeibergWitten.IsCoarselyBounded.add`: the coarse estimates are stable under a bounded
+  change of the curvature form.
 * `TauCeti.SeibergWitten.IsCoarselyBounded.isCurvatureDensity`: the defect density is a curvature
   density.
 * `TauCeti.SeibergWitten.IsCoarselyBounded.abs_apply_le_mul`: the curvature is `O(r)`.
@@ -143,6 +146,40 @@ theorem IsCoarselyBounded.mono {K' : ℝ} (h : IsCoarselyBounded hJo F α β r K
     (h.sqrt_alternatingFormInner_selfDualPart_le y).trans (by gcongr)
   sqrt_alternatingFormInner_antiSelfDualPart_le y :=
     (h.sqrt_alternatingFormInner_antiSelfDualPart_le y).trans (by gcongr)
+
+/-- **Taubes's coarse estimates are stable under a bounded change of the curvature form.** If `F`
+satisfies them with constant `K` and `F'` is a closed two-form with `|F'| ≤ B`, then `F + F'`
+satisfies them with constant `K + B`. -/
+theorem IsCoarselyBounded.add {F' : SmoothForm I M ℝ 2} {B : ℝ}
+    (h : IsCoarselyBounded hJo F α β r K) (hr : 0 ≤ r) (hF' : F'.IsClosed)
+    (hB : ∀ y, √(alternatingFormInner (TangentSpace I y) 2 (F'.val y) (F'.val y)) ≤ B) :
+    IsCoarselyBounded hJo (F + F') α β r (K + B) := by
+  have hB₀ (y : M) : K ≤ K + B := le_add_of_nonneg_right ((Real.sqrt_nonneg _).trans (hB y))
+  refine ⟨h.isClosed.add hF', h.continuous_left, h.continuous_right, fun y ↦ ?_,
+    fun y ↦ (h.norm_sq_add_norm_sq_le y).trans (by gcongr; exact hB₀ y),
+    fun y ↦ (h.mul_norm_sq_le y).trans (hB₀ y),
+    fun y ↦ (SmoothForm.sqrt_alternatingFormInner_selfDualPart_add_le o F F' y).trans ?_,
+    fun y ↦ (SmoothForm.sqrt_alternatingFormInner_antiSelfDualPart_add_le o F F' y).trans ?_⟩
+  · -- `|⟨ω, F'⟩| ≤ √2 |F'| ≤ 2 B`.
+    have hω : √(alternatingFormInner (TangentSpace I y) 2
+        ((J.kahlerTwoForm hJo.inner_apply_apply).val y)
+        ((J.kahlerTwoForm hJo.inner_apply_apply).val y)) ≤ 2 := by
+      have : Fact (finrank ℝ (TangentSpace I y) = 4) := o.fact_finrank_tangentSpace y
+      rw [J.alternatingFormInner_kahlerTwoForm_self_eq_two]
+      exact Real.sqrt_le_iff.2 ⟨by norm_num, by norm_num⟩
+    have hωF' := (ContinuousAlternatingMap.abs_alternatingFormInner_le_sqrt_mul_sqrt
+      ((J.kahlerTwoForm hJo.inner_apply_apply).val y) (F'.val y)).trans
+        (mul_le_mul hω (hB y) (Real.sqrt_nonneg _) zero_le_two)
+    have hF := h.abs_inner_div_two_sub_le y
+    rw [SmoothForm.add_toRoughForm, Pi.add_apply, map_add]
+    rw [abs_le] at hωF' hF ⊢
+    constructor <;> linarith
+  · linarith [h.sqrt_alternatingFormInner_selfDualPart_le y, hB y]
+  · have h₁ : r / (4 * √2) * (1 + K / √r) * max (1 - ‖α y‖ ^ 2) 0 ≤
+        r / (4 * √2) * (1 + (K + B) / √r) * max (1 - ‖α y‖ ^ 2) 0 := by
+      gcongr
+      exact hB₀ y
+    linarith [h.sqrt_alternatingFormInner_antiSelfDualPart_le y, hB y]
 
 /-- **The norm of the curvature is bounded by the defect density**: `|F| ≤ |F⁺| + |F⁻|`, and
 `r w₊ / 4 ≤ δ + K / 4`. -/
