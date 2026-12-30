@@ -31,12 +31,17 @@ Two proper ideals, each the annihilator of the other, are determined in a ring i
 intersect in zero: they are these two primes. For instance, on a reduced curve with two irreducible
 components the only such pair consists of the ideals of the components.
 
+In a reduced ring the annihilator of an ideal consists of the functions on the spectrum that vanish
+outside the zeros of the ideal.
+
 ## Main results
 
 * `Ideal.exists_mem_annihilator_sup_isSMulRegular`: in a reduced Noetherian ring, every ideal
   together with its annihilator contains a nonzerodivisor.
 * `Ideal.exists_ne_zero_forall_mul_eq_zero_of_isNilpotent`: a nilpotent ideal of a nontrivial
   ring kills a nonzero element.
+* `Ideal.vanishingIdeal_compl_zeroLocus`: in a reduced ring, the vanishing ideal of the
+  complement of the zero locus of an ideal is the annihilator of the ideal.
 * `Ideal.faithfulSMul_mul`: a product of faithful ideals is faithful.
 * `Ideal.annihilator_pow_eq_bot`: the powers of a faithful ideal have zero annihilator.
 * `Submodule.annihilator_mul_annihilator_quotient_le`: the product of annihilators in an extension.
@@ -154,5 +159,20 @@ theorem eq_or_eq_of_annihilator_eq {R : Type*} [Semiring R] {P Q I J : Ideal R}
   · exact .inr ⟨le_antisymm h₂ ((hmul hQ hQP h₁).trans hJ.le),
       le_antisymm h₁ ((hmul hP hPQ.le h₂).trans hI.le)⟩
   · exact absurd ⟨h₁, h₂⟩ (hne hJ hI')
+
+/-- In a reduced ring, the vanishing ideal of the complement of the zero locus of an ideal `I` is
+the annihilator of `I`. -/
+@[simp]
+theorem vanishingIdeal_compl_zeroLocus {R : Type*} [CommSemiring R] [IsReduced R] (I : Ideal R) :
+    PrimeSpectrum.vanishingIdeal (PrimeSpectrum.zeroLocus (I : Set R))ᶜ = I.annihilator := by
+  have h (K : Ideal R) : PrimeSpectrum.zeroLocus (K : Set R) = Set.univ ↔ K = ⊥ := by
+    simp [PrimeSpectrum.zeroLocus_eq_univ_iff, nilradical_eq_zero, Submodule.eq_bot_iff]
+  refine eq_of_forall_le_iff fun K ↦ ?_
+  calc K ≤ PrimeSpectrum.vanishingIdeal (PrimeSpectrum.zeroLocus (I : Set R))ᶜ
+      ↔ (PrimeSpectrum.zeroLocus (I : Set R))ᶜ ⊆ PrimeSpectrum.zeroLocus K :=
+        (PrimeSpectrum.subset_zeroLocus_iff_le_vanishingIdeal _ _).symm
+    _ ↔ PrimeSpectrum.zeroLocus ((K * I : Ideal R) : Set R) = Set.univ := by
+        simp [PrimeSpectrum.zeroLocus_mul, Set.compl_subset_iff_union, Set.union_comm]
+    _ ↔ K ≤ I.annihilator := by rw [h, Submodule.le_annihilator_iff, smul_eq_mul]
 
 end Ideal
