@@ -187,7 +187,8 @@ private theorem eventually_tsum_coeff_localLogSeries_eq_log_eulerFactor (D : Eul
         Complex.log (D.eulerFactor P s) :=
   (D.eventually_tsum_norm_idealTerm_primeIdealPow_succ_lt hσ).mono fun P hP s hs ↦
     (D.tsum_coeff_localLogSeries_eq_log_eulerFactor P
-      (hσ.comp_injective P.primeIdealPow_injective) (hP.trans (by norm_num)) hs).2
+      (hσ.comp_injective (P.primeIdealPow_injective (IsNoetherian.noetherian _)))
+      (hP.trans (by norm_num)) hs).2
 
 /-- **The local prime-power logarithms are summable over the primes.** If the ideal-indexed series
 converges absolutely at the real point `σ`, then for `Re(s) > σ` the local logarithm sums form a
@@ -309,7 +310,8 @@ theorem differentiableOn_tsum_tsum_coeff_localLogSeries_of_zeroFree (D : EulerPr
         (le_add_of_nonneg_right (mul_nonneg (by norm_num) (tsum_nonneg fun _ ↦ norm_nonneg _)))
     · simp only [u, Set.indicator_of_notMem hP, zero_add]
       exact D.norm_tsum_coeff_localLogSeries_le_of_tsum_norm_le P
-        (hσ.comp_injective P.primeIdealPow_injective) (not_not.mp hP).le (hσσ'.trans hs)
+        (hσ.comp_injective (P.primeIdealPow_injective (IsNoetherian.noetherian _)))
+        (not_not.mp hP).le (hσσ'.trans hs)
   have hdiff : DifferentiableOn ℂ (fun s ↦ ∑' P, ℓ P s) V :=
     differentiableOn_tsum_of_summable_norm hu (fun P ↦ (hℓd P).mono hVsub) hVo hbound
   exact (hdiff.differentiableAt (hVo.mem_nhds hσ's₀)).differentiableWithinAt

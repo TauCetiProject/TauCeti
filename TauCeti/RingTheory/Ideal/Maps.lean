@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Ideal.Maps
 import Mathlib.Algebra.Algebra.Tower
+import Mathlib.Algebra.Divisibility.Hom
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.RingTheory.Ideal.Pointwise
 
@@ -51,9 +52,13 @@ transported element, and its annihilator to the annihilator of that ideal. The p
 result applies to ideals extended from a common commutative semiring, without assuming the algebras
 commutative.
 
-A ring isomorphism induces a multiplicative equivalence of ideals,
-`RingEquiv.idealMapMulEquiv`. For two ring isomorphisms out of `C`, transport of ideals along
-`b ∘ a⁻¹` is equality of preimages in `C` (`Ideal.map_symm_trans_eq_iff`).
+A ring isomorphism of possibly noncommutative semirings induces a multiplicative equivalence of
+ideals, `RingEquiv.idealMapMulEquiv`, and hence preserves and reflects divisibility of ideals
+(`Ideal.map_dvd_map_iff_of_ringEquiv`, adapted from
+[AINTLIB](https://github.com/CBirkbeck/AINTLIB) (Apache-2.0), commit `513e83879e2f`,
+`projects/HasseWeil/HasseWeil/WeilPairing/DivisorGalois.lean`). For two ring isomorphisms out of
+`C`, transport of ideals along `b ∘ a⁻¹` is equality of preimages in `C`
+(`Ideal.map_symm_trans_eq_iff`).
 
 An algebra homomorphism induces a linear map `AlgHom.idealMap` between extensions of a fixed ideal.
 An algebra equivalence `e` restricts to a linear equivalence `AlgEquiv.idealMapEquiv` from an
@@ -697,11 +702,12 @@ theorem RingHom.ker_isPrime_of_dvd_total {R B : Type*} [CommSemiring R] [CommSem
 
 namespace RingEquiv
 
-variable {R R' : Type*} [CommSemiring R] [CommSemiring R']
+variable {R R' : Type*} [Semiring R] [Semiring R']
 
-/-- The multiplicative equivalence of ideals induced by a ring isomorphism. -/
+/-- The multiplicative equivalence of ideals induced by a ring isomorphism of semirings. -/
 def idealMapMulEquiv (e : R ≃+* R') : Ideal R ≃* Ideal R' :=
-  { e.idealComapOrderIso.symm.toEquiv with map_mul' := Ideal.map_mul (e : R →+* R') }
+  { e.idealComapOrderIso.symm.toEquiv with
+    map_mul' := Ideal.map_mul_of_surjective e.surjective }
 
 /-- The induced equivalence sends an ideal to its image. -/
 @[simp]
@@ -716,6 +722,14 @@ theorem idealMapMulEquiv_symm_apply (e : R ≃+* R') (J : Ideal R') :
   rfl
 
 end RingEquiv
+
+/-- Divisibility of ideals is unchanged by pushing forward along a ring isomorphism of semirings.
+-/
+@[simp]
+theorem Ideal.map_dvd_map_iff_of_ringEquiv {R R' : Type*} [Semiring R] [Semiring R']
+    (e : R ≃+* R') (I J : Ideal R) :
+    Ideal.map (e : R →+* R') I ∣ Ideal.map (e : R →+* R') J ↔ I ∣ J := by
+  rw [← e.idealMapMulEquiv_apply, ← e.idealMapMulEquiv_apply, map_dvd_iff]
 
 /-- An algebra isomorphism restricts to a linear isomorphism from an ideal to its image. -/
 noncomputable def AlgEquiv.idealMapEquiv {k R S : Type*} [CommSemiring k] [Semiring R] [Semiring S]

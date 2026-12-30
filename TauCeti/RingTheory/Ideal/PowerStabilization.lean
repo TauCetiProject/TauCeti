@@ -5,16 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Ideal.Operations
 public import TauCeti.Algebra.Algebra.Operations
+import Mathlib.RingTheory.Finiteness.Ideal
+import Mathlib.RingTheory.Finiteness.Nakayama
 
 /-!
-# Stabilization of the powers of an ideal
+# Stabilization and strict decrease of the powers of an ideal
 
 A criterion for the powers of an ideal `I` to become constant: if some `i ∈ I` is such that
 `1 + i` annihilates `I ^ n`, then `I ^ (n + 1) = I ^ n`, and hence, by
 `Submodule.pow_eq_pow_of_pow_succ_eq_pow`, the powers are constant from `n` on. The ring need not
 be commutative.
+
+In the opposite direction, in a commutative ring without zero divisors, the powers of any finitely
+generated nonzero proper ideal strictly decrease (`Ideal.pow_strictAnti`), by Nakayama's lemma.
 
 In Wedhorn's proof of Proposition 7.49(2) such an `i` is produced from a finitely generated `I` by
 localizing at `1 + I`; that step is not part of this file.
@@ -24,6 +30,8 @@ localizing at `1 + I`; that step is not part of this file.
 * `Ideal.pow_succ_eq_pow_of_forall_mul_eq_zero`: an `i ∈ I` whose `1 + i` annihilates `I ^ n`
   gives `I ^ (n + 1) = I ^ n`.
 * `Ideal.pow_eq_pow_of_forall_mul_eq_zero`: hence `I ^ k = I ^ n` for all `k ≥ n`.
+* `Ideal.pow_strictAnti`: in a commutative ring without zero divisors, the powers of a finitely
+  generated nonzero proper ideal strictly decrease.
 
 ## References
 
@@ -56,5 +64,19 @@ from `n` on. -/
 theorem pow_eq_pow_of_forall_mul_eq_zero (hi : i ∈ I) (h : ∀ x ∈ I ^ n, (1 + i) * x = 0) {k : ℕ}
     (hk : n ≤ k) : I ^ k = I ^ n :=
   Submodule.pow_eq_pow_of_pow_succ_eq_pow (pow_succ_eq_pow_of_forall_mul_eq_zero hi h) hk
+
+/-- **Powers of a finitely generated nonzero proper ideal strictly decrease.** In a commutative
+ring without zero divisors, if `I` is finitely generated, nonzero, and proper, then `I ^ (n + 1)`
+is strictly contained in `I ^ n` for every `n`, so `n ↦ I ^ n` is strictly antitone. -/
+theorem pow_strictAnti {R : Type*} [CommRing R] [NoZeroDivisors R] {I : Ideal R}
+    (hfg : I.FG) (h0 : I ≠ ⊥) (htop : I ≠ ⊤) : StrictAnti (I ^ ·) := by
+  refine strictAnti_nat_of_succ_lt fun n ↦ lt_of_le_not_ge (Ideal.pow_le_pow_right n.le_succ) ?_
+  intro hle
+  rw [pow_succ', ← smul_eq_mul] at hle
+  obtain ⟨r, hr1, hr⟩ := Submodule.exists_sub_one_mem_and_smul_eq_zero_of_fg_of_le_smul
+    I (I ^ n) hfg.pow hle
+  obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (pow_ne_zero n h0)
+  have hr0 : r = 0 := (mul_eq_zero.mp (hr x hx)).resolve_right hx0
+  exact htop (Ideal.eq_top_of_isUnit_mem _ (by simpa [hr0] using hr1) isUnit_one.neg)
 
 end Ideal

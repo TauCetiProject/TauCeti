@@ -55,11 +55,7 @@ theorem multiplicity_eq_zero_of_isPrime_ne {B : Type*} [CommSemiring B] {P Q : I
       · exact (hne (le_antisymm hle (hK ▸ mul_le_left))).elim
       · exact le_antisymm mul_le_right (hK.trans_le (Ideal.mul_mono le_rfl hle))
     refine multiplicity_eq_zero_of_not_finiteMultiplicity fun ⟨n, hn⟩ ↦ hn ?_
-    have hpow : ∀ k, Q ^ (k + 1) * P = P := fun k ↦ by
-      induction k with
-      | zero => simpa using hQP
-      | succ k ih => rw [pow_succ, mul_assoc, hQP, ih]
-    exact ⟨P, (hpow n).symm⟩
+    exact ⟨P, by rw [← mul_left_iterate_apply, Function.iterate_fixed (f := (Q * ·)) hQP]⟩
   · exact multiplicity_eq_zero_of_not_dvd hdvd
 
 end Ideal

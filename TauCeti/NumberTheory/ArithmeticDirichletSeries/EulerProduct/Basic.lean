@@ -64,12 +64,12 @@ no analytic convergence hypothesis enters.
 That predicate and the splitting `Ideal.IsPrimeTo.exists_eq_pow_mul` of an ideal into a prime
 power times a cofactor live in `TauCeti/RingTheory/DedekindDomain/Ideal/Basic.lean`, since nothing
 in them is specific to a number field; the uniqueness of such a splitting for any left-regular
-element of a monoid (`TauCeti.eq_and_eq_of_pow_mul_eq_pow_mul`) lives in
-`TauCeti/Algebra/Divisibility/PowCancel.lean`. Uniqueness is what makes the induction work: it is
-why exactly one summand of the ideal convolution survives at each ideal. The multiplicativity of
-`f` over a prime-power factorization,
-`TauCeti.IdealArithmeticFunction.IsMultiplicative.map_prod_pow`, likewise lives with the predicate
-it elaborates, in `TauCeti/NumberTheory/ArithmeticDirichletSeries/Basic.lean`.
+element of a monoid (`IsLeftRegular.eq_and_eq_of_pow_mul_eq_pow_mul`) lives in
+`TauCeti/Algebra/Divisibility/PowCancel.lean`. Uniqueness is what makes the induction work: at most
+one summand of the ideal convolution can be nonzero at any ideal, and every ideal supported on
+`insert P S` has a unique eligible factorization. The multiplicativity of `f` over a prime-power
+factorization, `TauCeti.IdealArithmeticFunction.IsMultiplicative.map_prod_pow`, likewise lives
+with the predicate it elaborates, in `TauCeti/NumberTheory/ArithmeticDirichletSeries/Basic.lean`.
 
 `TauCeti.MultiplicativeIdealWeight.restrictAway` is the opposite regime and is not a substitute:
 it restricts *away from* a **finite** set of primes and stays inside the bundled weight carrier. A
@@ -313,12 +313,6 @@ theorem supportedPart_univ (f : IdealArithmeticFunction K) : supportedPart f Set
   rw [Set.compl_univ]
   exact Ideal.isPrimeTo_empty.mpr (by simpa using nonZeroDivisors.coe_ne_zero A)
 
-/-- The unit ideal is supported on every set of primes. This is not marked `@[simp]`: `simp`
-already reaches it through `supportedPart_apply_of_isPrimeTo_compl`. -/
-theorem supportedPart_one (f : IdealArithmeticFunction K) (S : Set (HeightOneSpectrum (𝓞 K))) :
-    supportedPart f S 1 = f 1 :=
-  supportedPart_apply_of_isPrimeTo_compl (by simp [Ideal.one_eq_top])
-
 section IsDedekindDomain
 
 variable [IsDedekindDomain (𝓞 K)]
@@ -328,7 +322,7 @@ multiplicative: an ideal is supported on `S` exactly when both factors of a prod
 theorem IsMultiplicative.supportedPart (hf : f.IsMultiplicative)
     (S : Set (HeightOneSpectrum (𝓞 K))) :
     (IdealArithmeticFunction.supportedPart f S).IsMultiplicative := by
-  refine ⟨by rw [supportedPart_one, hf.map_one], fun {I J} hIJ ↦ ?_⟩
+  refine ⟨by simp [hf.map_one], fun {I J} hIJ ↦ ?_⟩
   by_cases hI : Ideal.IsPrimeTo (I : Ideal (𝓞 K)) Sᶜ
   · by_cases hJ : Ideal.IsPrimeTo (J : Ideal (𝓞 K)) Sᶜ
     · rw [supportedPart_apply_of_isPrimeTo_compl (A := I * J)
@@ -387,8 +381,7 @@ private theorem supportedPart_mul_eq_zero_of_ne {P : HeightOneSpectrum (𝓞 K)}
   have heq : P.asIdeal ^ m * (p.1 : Ideal (𝓞 K)) = P.asIdeal ^ n * (B : Ideal (𝓞 K)) := by
     rw [← h2, mul_comm, hmul, hA]
   obtain ⟨rfl, hval⟩ :=
-    TauCeti.eq_and_eq_of_pow_mul_eq_pow_mul
-      (IsLeftCancelMulZero.mul_left_cancel_of_ne_zero P.ne_bot)
+    (IsLeftCancelMulZero.mul_left_cancel_of_ne_zero P.ne_bot).eq_and_eq_of_pow_mul_eq_pow_mul
       (h1.not_dvd hPS) (hB.not_dvd hPS) heq
   exact hne (Prod.ext (Subtype.ext hval) (Subtype.ext (h2.trans hC.symm)))
 

@@ -443,7 +443,7 @@ theorem norm_div_lt_one_of_summable_idealTerm
     (P : HeightOneSpectrum (𝓞 K)) :
     ‖χ P.asIdeal / (Ideal.absNorm P.asIdeal : ℂ) ^ s‖ < 1 := by
   rw [← summable_geometric_iff_norm_lt_one]
-  exact (hs.comp_injective P.primeIdealPow_injective).congr fun e ↦
+  exact (hs.comp_injective (P.primeIdealPow_injective (IsNoetherian.noetherian _))).congr fun e ↦
     idealTerm_toIdealArithmeticFunction_primeIdealPow χ P e s
 
 /-- **The local ratios are summable over the primes.** The multiplicative specialisation of
