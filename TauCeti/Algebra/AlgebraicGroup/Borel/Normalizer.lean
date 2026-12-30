@@ -48,10 +48,12 @@ freely on the Borel subgroups containing `T`.
 
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff`: **Borel subgroups are
   self-normalizing** on rational points.
-* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_iff_of_le`: closed subgroups `P` and `Q`
-  containing the same Borel subgroup satisfy `g P g⁻¹ = Q` only when `P = Q` and `g ∈ P(k)`.
-* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.normalizer_quotientPointsSubgroup_eq_of_le`: the rational
-  points of a closed subgroup containing a Borel subgroup form a self-normalizing subgroup.
+* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_iff_of_smooth_of_connectedSpace`: closed
+  subgroups `P` and `Q` containing the same Borel subgroup satisfy `g P g⁻¹ = Q` only when `P = Q`
+  and `g ∈ P(k)`.
+* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.
+    normalizer_quotientPointsSubgroup_of_smooth_of_connectedSpace`: the rational points of a closed
+  subgroup containing a Borel subgroup form a self-normalizing subgroup.
 * `TauCeti.SplitMaximalTorus.mem_centralizerPointsSubgroup_of_conjugate_definingIdeal_eq_self`: a
   rational point of a connected solvable subgroup that normalizes a maximal torus of it centralizes
   the torus.
@@ -94,7 +96,9 @@ private theorem HopfIdeal.IsMaximalTorus.exists_sub_mem_forall_pointConjugationA
         exact coinvariantsι_unipotentRadical_comp_mkQuotient_surjective_of_groupLikeSpanned G
           ((torusCommHopfAlgProperty.split k _ hJ.torus).groupLikeSpanned k _)⟩
   obtain ⟨c, hc⟩ := hι (Ideal.Quotient.mk _ y)
-  refine ⟨ι.hom c, Ideal.Quotient.eq.mp hc, fun m ↦ ?_⟩
+  rw [CommHopfAlgCat.hom_comp, BialgHom.comp_apply, CommHopfAlgCat.mkQuotient_apply,
+    Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq, HopfIdeal.mem_toIdeal] at hc
+  refine ⟨ι.hom c, hc, fun m ↦ ?_⟩
   have h := DFunLike.congr_fun (BialgHom.comp_pointConjugationAlgHom_mapDomain ι.hom m) c
   have h' := DFunLike.congr_fun (BialgHom.comp_pointConjugationAlgHom_mapDomain_of_isCocomm
     (.id k K) (BialgHom.mapDomain ι.hom m)) c
@@ -133,11 +137,9 @@ private theorem exists_comp_eq_self_of_forall_le (T : SplitMaximalTorus k H r) {
     -- One of the summands of `⟨χ, μ⟩ ≥ 0` is nonnegative.
     obtain ⟨i, -, hi⟩ : ∃ i ∈ Finset.range (orderOf w),
         0 ≤ DiagonalizableGroup.pairing χ (ψ.comp (w ^ i).toMonoidHom) := by
-      by_contra! h
-      refine hχ.not_gt ?_
-      simp only [DiagonalizableGroup.pairing_def] at h ⊢
-      rw [prod_apply, toAdd_prod]
-      exact Finset.sum_neg h (Finset.nonempty_range_iff.mpr hw.orderOf_pos.ne')
+      refine Finset.exists_le_of_sum_le (Finset.nonempty_range_iff.mpr hw.orderOf_pos.ne') ?_
+      simpa only [DiagonalizableGroup.pairing_def, prod_apply, toAdd_prod,
+        Finset.sum_const_zero] using hχ
     refine le_trans ?_ (LieSubalgebra.toSubmodule_le_toSubmodule _ _ |>.mpr
       (HopfIdeal.lieSubalgebra_antitone (hP i)))
     rw [BialgHom.lieSubalgebra_parabolicDefiningHopfIdeal_cocharacter_toSubmodule]
@@ -282,8 +284,8 @@ theorem conjugate_eq_self_iff (hB : IsBorelOverAlgClosed k H B) {g : WithConv (H
 equal.** Let `P` and `Q` be closed subgroups of a smooth connected affine group over an
 algebraically closed field that contain the same Borel subgroup. Then `g P g⁻¹ = Q` exactly when
 `P = Q` and `g ∈ P(k)`. -/
-theorem conjugate_eq_iff_of_le (hB : IsBorelOverAlgClosed k H B) (hPB : P ≤ B) (hQB : Q ≤ B)
-    {g : WithConv (H →ₐ[k] k)} :
+theorem conjugate_eq_iff_of_smooth_of_connectedSpace (hB : IsBorelOverAlgClosed k H B)
+    (hPB : P ≤ B) (hQB : Q ≤ B) {g : WithConv (H →ₐ[k] k)} :
     P.conjugate g = Q ↔
       P = Q ∧ g ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj P (CommAlgCat.of k k) :=
   hB.conjugate_eq_iff (fun _ ↦ hB.conjugate_eq_self_iff.mp) hPB hQB
@@ -291,8 +293,8 @@ theorem conjugate_eq_iff_of_le (hB : IsBorelOverAlgClosed k H B) (hPB : P ≤ B)
 /-- **The rational points of a parabolic subgroup are self-normalizing**: a closed subgroup `P` of a
 smooth connected affine group over an algebraically closed field that contains a Borel subgroup
 satisfies `N_{G(k)}(P(k)) = P(k)`. -/
-theorem normalizer_quotientPointsSubgroup_eq_of_le (hB : IsBorelOverAlgClosed k H B)
-    (hPB : P ≤ B) :
+theorem normalizer_quotientPointsSubgroup_of_smooth_of_connectedSpace
+    (hB : IsBorelOverAlgClosed k H B) (hPB : P ≤ B) :
     Subgroup.normalizer
         (CommHopfAlgCat.quotientPointsSubgroup H.obj P (CommAlgCat.of k k) : Set _) =
       CommHopfAlgCat.quotientPointsSubgroup H.obj P (CommAlgCat.of k k) :=

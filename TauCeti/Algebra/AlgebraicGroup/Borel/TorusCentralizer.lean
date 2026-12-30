@@ -7,16 +7,19 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Radical
 import TauCeti.Algebra.AlgebraicGroup.Borel.Torus
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normal
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Normal
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normalizer
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.LinearlyReductive
 import TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorStabilizer.Character
 import TauCeti.Algebra.AlgebraicGroup.Representation.StableLine
@@ -41,7 +44,8 @@ The centralizer `Z(T)` is the dynamic Levi subgroup `Z(ψ)` of a regular cochara
 it is smooth and connected, and `T` is a central maximal torus in it. Some Borel subgroup of `G`
 then contains `Z(ψ)` and `U(ψ)`, hence `P(ψ)`. The normalizer of `T` permutes transitively the Borel
 subgroups containing `T`, and it permutes the regular cocharacters, so every Borel subgroup
-containing `T` contains `P(ψ)` for some regular `ψ`.
+containing `T` contains `P(ψ)` for some regular `ψ`. In a reductive group in characteristic zero
+`P(ψ)` is itself a Borel subgroup, so the two are equal.
 
 Hopf ideals reverse inclusion: `B ≤ I` says that the subgroup cut out by `B` contains the one cut
 out by `I`, and `B = ⊥` says that it is the whole group.
@@ -56,6 +60,9 @@ out by `I`, and `B = ⊥` says that it is the whole group.
   containing `T` contains `P(ψ)` for some regular cocharacter `ψ` of `T`.
 * `TauCeti.SplitMaximalTorus.le_centralizerHopfIdeal_of_isBorelOverAlgClosed`: a Borel subgroup
   containing `T` contains `Z(T)`.
+* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.exists_eq_parabolicDefiningHopfIdeal_cocharacter`: in a
+  reductive group in characteristic zero, every Borel subgroup containing `T` is `P(ψ)` for some
+  regular `ψ`.
 
 ## References
 
@@ -161,37 +168,6 @@ theorem IsBorelOverAlgClosed.eq_bot_of_isMaximalTorus_of_isNormal
   rw [hbot]
   exact fun x hx ↦ by rw [(mem_bot.mp hx : x = 0)]; exact zero_mem _
 
-/-- **A diagonalizable subgroup is normal in every closed subgroup of its centralizer.** Let `I` cut
-out a closed subgroup `Z` with `D(X) ⊆ Z ⊆ Z(D(X))`. Then `D(X)` is normal in `Z`. -/
-private theorem isNormal_map_kerOfSurjective_of_centralizerHopfIdeal_le {X : Type*} [CommGroup X]
-    {π : G →ₐc[k] MonoidAlgebra k X} (hπ : Function.Surjective π) {I : HopfIdeal k G}
-    (hI : I ≤ kerOfSurjective π hπ) (hc : π.centralizerHopfIdeal ≤ I) :
-    ((kerOfSurjective π hπ).map (Bialgebra.Quotient.mkBialgHom I.toIdeal)).IsNormal := by
-  let q := Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal
-  have hq : Function.Surjective q := Bialgebra.Quotient.mkBialgHom_surjective (R := k) I.toIdeal
-  let πI : G ⧸ I.toIdeal →ₐc[k] MonoidAlgebra k X := Bialgebra.Quotient.liftBialgHom I.toIdeal π
-    fun y hy ↦ (mem_kerOfSurjective π hπ).mp (hI hy)
-  have hπI : πI.comp q = π := Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom ..
-  have hπq (y : G) : πI (q y) = π y := DFunLike.congr_fun hπI y
-  have hsurj : Function.Surjective πI := .of_comp (g := q) (by
-    rw [← BialgHom.coe_comp, hπI]; exact hπ)
-  have hbot : πI.centralizerHopfIdeal = ⊥ := by
-    -- Test the inclusion `Z ⊆ Z(D(X))` on the universal point of `Z`.
-    have h := (BialgHom.centralizerHopfIdeal_comp_le_ker_iff q hq πI
-      (.toConv (.id k (G ⧸ I.toIdeal)))).mp fun x hx ↦ RingHom.mem_ker.mpr <|
-        (BialgHom.mapDomain_apply_apply ..).trans <|
-          Ideal.Quotient.eq_zero_iff_mem.mpr (hc (hπI ▸ hx))
-    exact le_bot_iff.mp fun x hx ↦ mem_bot.mpr (h hx)
-  have hker : kerOfSurjective πI hsurj = (kerOfSurjective π hπ).map q := by
-    ext x
-    obtain ⟨y, rfl⟩ := hq x
-    rw [mem_kerOfSurjective, mem_map_iff_of_surjective hq, hπq]
-    exact ⟨fun h ↦ ⟨y, (mem_kerOfSurjective π hπ).mpr h, rfl⟩, fun ⟨y', hy', h⟩ ↦ by
-      rw [← hπq, ← h, hπq, (mem_kerOfSurjective π hπ).mp hy']⟩
-  rw [← hker]
-  exact IsCentral.isNormal (H := .of k (G ⧸ I.toIdeal))
-    ((BialgHom.centralizerHopfIdeal_eq_bot_iff_isCentral πI hsurj).mp hbot)
-
 end HopfIdeal
 
 namespace SplitMaximalTorus
@@ -222,21 +198,21 @@ theorem isBorelCandidate_centralizerHopfIdeal [IsAlgClosed k] (T : SplitMaximalT
       |>.connectedSpace
   -- The torus `T` is a normal maximal torus of `Z(T)`.
   have hTZ := HopfIdeal.IsMaximalTorus.map_of_le (H := G) T.isMaximalTorus_definingIdeal hZT
-  have hN := HopfIdeal.isNormal_map_kerOfSurjective_of_centralizerHopfIdeal_le (G := G)
-    T.surjective (T.definingIdeal_eq_kerOfSurjective ▸ hZT)
-    (BialgHom.leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal hψ).ge
+  have hNZ := π.normalizerHopfIdeal_le_centralizerHopfIdeal T.surjective
+  have hN := HopfIdeal.isNormal_map_of_normalizer_le (H := H) <|
+    (HopfIdeal.normalizer_le_of_isNormal_map (H := H)
+      (hNZ.trans (π.centralizerHopfIdeal_le_kerOfSurjective T.surjective))
+      (π.isNormal_map_kerOfSurjective_mkBialgHom_normalizerHopfIdeal T.surjective)).trans
+    (hNZ.trans (BialgHom.leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal hψ).ge)
   obtain ⟨B, -, hB⟩ := hTZ.exists_isBorelOverAlgClosed_le (H := Q)
   rw [← T.definingIdeal_eq_kerOfSurjective] at hN
   have hbot := hB.eq_bot_of_isMaximalTorus_of_isNormal hTZ hN
   have h := (HopfIdeal.isBorelCandidate_comapOfSurjective_iff
     (FiniteTypeCommHopfAlgCat.mkQuotient G Z) hq ⊥).mpr
       (hbot ▸ ((HopfIdeal.isBorelOverAlgClosed_iff ..).mp hB).2.prop)
-  have hZ : (⊥ : HopfIdeal k Q).comapOfSurjective
-      (FiniteTypeCommHopfAlgCat.toBialgHom (FiniteTypeCommHopfAlgCat.mkQuotient G Z)) hq = Z := by
-    ext x
-    exact HopfIdeal.mem_comapOfSurjective.trans
-      (HopfIdeal.mem_bot.trans Ideal.Quotient.eq_zero_iff_mem)
-  rwa [hZ] at h
+  have hmk : FiniteTypeCommHopfAlgCat.toBialgHom (FiniteTypeCommHopfAlgCat.mkQuotient G Z) =
+      Bialgebra.Quotient.mkBialgHom Z.toIdeal := CommHopfAlgCat.hom_mkQuotient G.obj Z
+  simpa only [HopfIdeal.comapOfSurjective_bot, hmk, HopfIdeal.kerOfSurjective_mkBialgHom] using h
 
 /-- **Every Borel subgroup containing a maximal torus contains a regular dynamic parabolic
 subgroup.** Let `B` be a Borel subgroup of a smooth connected affine group over an algebraically
@@ -282,5 +258,27 @@ theorem le_centralizerHopfIdeal_of_isBorelOverAlgClosed {B : HopfIdeal k H}
   exact hB.trans (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal _)
 
 end SplitMaximalTorus
+
+/-- **Every Borel subgroup containing a maximal torus is dynamic.** In a reductive group over an
+algebraically closed field of characteristic zero, a Borel subgroup `B` containing the split maximal
+torus `T` is `P(ψ)` for a cocharacter `ψ` of `T` with `⟨α, ψ⟩ ≠ 0` for every root `α`. -/
+theorem HopfIdeal.IsBorelOverAlgClosed.exists_eq_parabolicDefiningHopfIdeal_cocharacter
+    {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ}
+    {B : HopfIdeal k H}
+    (hB : HopfIdeal.IsBorelOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) B)
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r) (hBT : B ≤ T.definingIdeal) :
+    ∃ ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ,
+      (∀ α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom,
+        DiagonalizableGroup.pairing α ψ ≠ 0) ∧
+      B = parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ) := by
+  obtain ⟨_, hBmin⟩ := (isBorelOverAlgClosed_iff ..).mp hB
+  have := hH.smooth
+  have := hH.geometricallyConnected.connectedSpace
+  obtain ⟨ψ, hψ, hle⟩ := T.exists_le_parabolicDefiningHopfIdeal_cocharacter hB hBT
+  -- `P(ψ)` is a Borel subgroup contained in `B`, so it is `B` by maximality.
+  have hP := ((isBorelOverAlgClosed_iff ..).mp
+    (T.isBorelOverAlgClosed_parabolicDefiningHopfIdeal_cocharacter hH hψ)).2
+  exact ⟨ψ, hψ, hle.antisymm (hP.le_of_le hBmin.prop hle)⟩
 
 end TauCeti

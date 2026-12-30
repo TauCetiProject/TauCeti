@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
 public import TauCeti.NumberTheory.LocalField.AdjointModulus.ModularCharacter
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.AdjointDeterminant
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Descent
 
 /-!
 # The modular character of a parabolic subgroup over a local field
@@ -83,10 +84,8 @@ theorem modularCharacter_eq_of_isParabolic_of_charZero [CharZero E]
     Measure.modularCharacter p =
       (normalizedAbsoluteValue E (LinearMap.det
         ((FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal
-          (FiniteTypeCommHopfAlgCat.quotient G P)).adjointRepresentation E p)) : ℝ≥0) := by
-  have : Algebra.Smooth E (FiniteTypeCommHopfAlgCat.quotient G P) :=
-    (smoothCommHopfAlgProperty_iff _).mp hP.smooth
-  rw [modularCharacter_eq_adjointModulus, adjointModulus_apply,
-    hP.det_adjointRepresentation_eq_unipotentRadical hG]
+          (FiniteTypeCommHopfAlgCat.quotient G P)).adjointRepresentation E p)) : ℝ≥0) :=
+  modularCharacter_eq_of_isParabolic hP hG _
+    (FiniteTypeCommHopfAlgCat.baseChangeHopfIdeal_unipotentRadicalDefiningIdeal_of_perfectField _) p
 
 end TauCeti.LocalIntegration

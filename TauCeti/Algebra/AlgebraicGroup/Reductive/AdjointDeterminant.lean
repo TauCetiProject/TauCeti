@@ -19,6 +19,7 @@ import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Determinant
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.FormallySmooth
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Candidate
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Descent
 
 /-!
 # The adjoint determinant of a parabolic subgroup
@@ -34,10 +35,10 @@ reductive. Then for `p ∈ P(A)`
 
 The main example is a parabolic subgroup `P = M ⋉ N` of a reductive group, with unipotent radical
 `N`. For a local field `k` the normalized absolute value of this determinant is the modulus
-character of `P(k)`. This file proves the identity in three forms. Over a perfect field `P` may be
-any smooth connected group and `N` its unipotent radical. Over an arbitrary field `P` may be any
-smooth connected group and `N` a normal subgroup whose base change to an algebraic closure is the
-unipotent radical there. Over an arbitrary field `P = P(λ)` is the parabolic subgroup defined by a
+character of `P(k)`. This file proves the identity in three forms. Over an arbitrary field `P` may
+be any smooth connected group and `N` a normal subgroup whose base change to an algebraic closure is
+the unipotent radical there. Over a perfect field the unipotent radical `N` of `P` has this
+property. Over an arbitrary field `P = P(λ)` is the parabolic subgroup defined by a
 cocharacter `λ` of a smooth group, `N = U(λ)`, and the centralizer `Z(λ)` is assumed to be
 reductive.
 
@@ -48,10 +49,10 @@ reductive.
 * `TauCeti.reductiveCommHopfAlgProperty.det_adjointRepresentation_eq_of_kernelHopfIdeal_eq`: the
   adjoint determinant of an extension of a reductive group by a smooth group `N` is the determinant
   on `Lie N`.
-* `TauCeti.FiniteTypeCommHopfAlgCat.det_adjointRepresentation_eq_unipotentRadical`: the case of the
-  unipotent radical, over a perfect field.
 * `TauCeti.FiniteTypeCommHopfAlgCat.det_adjointRepresentation_eq_of_baseChangeHopfIdeal_eq`: the
   case of the geometric unipotent radical, over any field.
+* `TauCeti.FiniteTypeCommHopfAlgCat.det_adjointRepresentation_eq_unipotentRadical`: the case of the
+  unipotent radical, over a perfect field.
 * `TauCeti.reductiveCommHopfAlgProperty.det_adjointRepresentation_parabolic_eq`: the case of
   the parabolic subgroup of a cocharacter, over any field.
 
@@ -127,21 +128,6 @@ theorem det_adjointRepresentation_parabolic_eq {G : FiniteTypeCommHopfAlgCat.{u,
 
 end reductiveCommHopfAlgProperty
 
-/-- **The adjoint determinant is computed on the unipotent radical.** Let `P` be a smooth connected
-affine group of finite type over a perfect field, for instance a parabolic subgroup of a reductive
-group. Then `det (Ad p | Lie P) = det (Ad p | Lie R_u(P))` for every point `p` of `P`. -/
-theorem FiniteTypeCommHopfAlgCat.det_adjointRepresentation_eq_unipotentRadical [PerfectField k]
-    (P : FiniteTypeCommHopfAlgCat.{u, u} k) [Algebra.Smooth k P]
-    (hconnected : geometricallyConnectedCommHopfAlgProperty k P.obj) (p : WithConv (P →ₐ[k] A)) :
-    LinearMap.det (Derivation.adjointRepresentation k P A p) =
-      LinearMap.det ((isNormal_unipotentRadicalDefiningIdeal P).adjointRepresentation A p) := by
-  have := (isUnipotentRadicalCandidate_unipotentRadicalDefiningIdeal P).smooth
-  have hR := isNormal_unipotentRadicalDefiningIdeal P
-  exact (reductive_coinvariants_unipotentRadical P hconnected
-    ).det_adjointRepresentation_eq_of_kernelHopfIdeal_eq (CommHopfAlgCat.coinvariantsι hR)
-      (CommHopfAlgCat.faithfullyFlat_coinvariantsι hR).injective
-      (CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced hR) hR p
-
 /-- **The adjoint determinant is computed on the geometric unipotent radical.** Let `P` be a smooth
 connected affine group of finite type over an arbitrary field `k`, and let `N` be a normal closed
 subgroup of `P` whose base change to an algebraic closure is the unipotent radical there. Then
@@ -181,5 +167,17 @@ theorem FiniteTypeCommHopfAlgCat.det_adjointRepresentation_eq_of_baseChangeHopfI
   exact hM.det_adjointRepresentation_eq_of_kernelHopfIdeal_eq (CommHopfAlgCat.coinvariantsι hN)
     (CommHopfAlgCat.faithfullyFlat_coinvariantsι hN).injective
     (CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced hN) hN p
+
+/-- **The adjoint determinant is computed on the unipotent radical.** Let `P` be a smooth connected
+affine group of finite type over a perfect field, for instance a parabolic subgroup of a reductive
+group. Then `det (Ad p | Lie P) = det (Ad p | Lie R_u(P))` for every point `p` of `P`. -/
+theorem FiniteTypeCommHopfAlgCat.det_adjointRepresentation_eq_unipotentRadical [PerfectField k]
+    (P : FiniteTypeCommHopfAlgCat.{u, u} k) [Algebra.Smooth k P]
+    (hconnected : geometricallyConnectedCommHopfAlgProperty k P.obj) (p : WithConv (P →ₐ[k] A)) :
+    LinearMap.det (Derivation.adjointRepresentation k P A p) =
+      LinearMap.det ((isNormal_unipotentRadicalDefiningIdeal P).adjointRepresentation A p) :=
+  det_adjointRepresentation_eq_of_baseChangeHopfIdeal_eq P hconnected
+    (isNormal_unipotentRadicalDefiningIdeal P)
+    (baseChangeHopfIdeal_unipotentRadicalDefiningIdeal_of_perfectField P) p
 
 end TauCeti

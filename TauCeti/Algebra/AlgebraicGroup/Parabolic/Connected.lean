@@ -19,8 +19,9 @@ every parabolic subgroup `P` of `G` is geometrically connected.
 Over an algebraically closed field, the identity component `P°` contains a Borel subgroup `B` of
 `G`, since `B` is connected. A rational point `p` of `P` normalizes `P°`, and a closed subgroup
 containing a Borel subgroup is its own normalizer on rational points
-(`TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_iff_of_le`), so `p` lies in `P°`. As `P` is
-reduced, `P = P°`. Over an arbitrary field the statement descends from an algebraic closure.
+(`TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_iff_of_smooth_of_connectedSpace`), so `p`
+lies in `P°`. As `P` is reduced, `P = P°`. Over an arbitrary field the statement descends from an
+algebraic closure.
 
 Connectedness is part of the hypotheses of the structure theory of `P`: over a perfect field a
 smooth connected group modulo its unipotent radical is reductive.
@@ -63,7 +64,7 @@ theorem IsParabolicOverAlgClosed.geometricallyConnected {G : FiniteTypeCommHopfA
   -- A rational point of `P` normalizes `P°`, so it lies in `P°`.
   have hP₀ : P.identityComponent ≤ P := by
     refine le_of_quotientPointsSubgroup_le (K := k) fun p hp ↦ ?_
-    refine ((hB.conjugate_eq_iff_of_le hB₀ hB₀).mp ?_).2
+    refine ((hB.conjugate_eq_iff_of_smooth_of_connectedSpace hB₀ hB₀).mp ?_).2
     rw [← identityComponent_conjugate, conjugate_eq_self_of_mem_quotientPointsSubgroup P hp]
   have h := P.geometricallyConnected_identityComponent
   rwa [le_antisymm hP₀ P.le_identityComponent] at h

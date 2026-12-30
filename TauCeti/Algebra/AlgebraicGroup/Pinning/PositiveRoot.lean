@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Basic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
 import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
+import TauCeti.Algebra.AlgebraicGroup.Borel.TorusCentralizer
 import TauCeti.Algebra.AlgebraicGroup.Pinning.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 

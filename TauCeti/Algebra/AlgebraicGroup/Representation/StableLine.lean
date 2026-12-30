@@ -60,29 +60,29 @@ private theorem matrixCoefficient_mul_pow_mul_inv_eq_algebraMap {I : HopfIdeal k
     Comodule.matrixCoefficient (R := k) (C := H) ψ v *
         (Comodule.matrixCoefficient (R := k) (C := H) φ v ^ m * (χ⁻¹).val) =
       algebraMap k H (ψ v * φ v ^ m) := by
-  -- The coaction of `N` by right translation is an algebra map `Φ`. The tensor product of algebra
-  -- maps is by definition that of the underlying linear maps, so `hΦ` holds by `rfl`.
-  let Φ := (Algebra.TensorProduct.map (AlgHom.id k H) (Ideal.Quotient.mkₐ k I.toIdeal)).comp
-    (Bialgebra.comulAlgHom k H)
-  have hΦ (x : H) : Φ x =
-      (Ideal.Quotient.mkₐ k I.toIdeal).toLinearMap.lTensor H (Coalgebra.comul (R := k) x) := rfl
+  -- The coaction of `N` by right translation is an algebra map `Φ`.
+  obtain ⟨Φ, hΦ⟩ : ∃ Φ : H →ₐ[k] H ⊗[k] (H ⧸ I.toIdeal), ∀ x, Φ x =
+      (Ideal.Quotient.mkₐ k I.toIdeal).toLinearMap.lTensor H (Coalgebra.comul (R := k) x) :=
+    ⟨(Algebra.TensorProduct.map (.id k H) (Ideal.Quotient.mkₐ k I.toIdeal)).comp
+      (Bialgebra.comulAlgHom k H), fun x ↦ by
+        rw [AlgHom.lTensor_toLinearMap_apply, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply]⟩
   have hc (ψ : Module.Dual k M) : Φ (Comodule.matrixCoefficient ψ v) =
       Comodule.matrixCoefficient ψ v ⊗ₜ[k] θ.val :=
-    LinearMap.lTensor_comul_matrixCoefficient
+    (hΦ _).trans <| LinearMap.lTensor_comul_matrixCoefficient
       (LinearMap.mem_semiInvariants.mpr (HopfIdeal.mem_weightSpace.mp hv)) ψ
-  have hχθ : Ideal.Quotient.mkₐ k I.toIdeal (χ⁻¹).val = (θ⁻¹ ^ (m + 1)).val := by
-    rw [inv_pow, ← hχ, ← map_inv, BialgHom.val_mapGroupLike]
-    exact (Bialgebra.Quotient.mkBialgHom_apply _ _).symm
+  have hΦχ : Φ (χ⁻¹).val = (χ⁻¹).val ⊗ₜ[k] (θ⁻¹ ^ (m + 1)).val := by
+    rw [hΦ, (χ⁻¹).isGroupLikeElem_val.comul_eq_tmul_self, LinearMap.lTensor_tmul, inv_pow, ← hχ,
+      ← map_inv, BialgHom.val_mapGroupLike, Bialgebra.Quotient.mkBialgHom_apply,
+      AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk]
   have hθ : θ.val * (θ.val ^ m * (θ⁻¹ ^ (m + 1)).val) = 1 := by
     rw [← mul_assoc, ← pow_succ', ← GroupLike.val_pow, ← GroupLike.val_mul, inv_pow,
       mul_inv_cancel, GroupLike.val_one]
   -- So the product is invariant under `N`, hence constant, with its value at the identity.
   have hinv : Comodule.matrixCoefficient (R := k) (C := H) ψ v *
       (Comodule.matrixCoefficient (R := k) (C := H) φ v ^ m * (χ⁻¹).val) ∈ I.coinvariants := by
-    rw [HopfIdeal.coinvariants_eq_rightInvariants, AlgHom.mem_rightInvariants, ← hΦ, map_mul,
-      map_mul, map_pow, hc, hc, hΦ, (χ⁻¹).isGroupLikeElem_val.comul_eq_tmul_self,
-      LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply, hχθ, Algebra.TensorProduct.tmul_pow,
-      Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.tmul_mul_tmul, hθ]
+    rw [HopfIdeal.coinvariants_eq_rightInvariants, AlgHom.mem_rightInvariants, ← hΦ]
+    simp only [map_mul, map_pow, hc, hΦχ, Algebra.TensorProduct.tmul_pow,
+      Algebra.TensorProduct.tmul_mul_tmul, hθ]
   rw [hI] at hinv
   obtain ⟨a, ha⟩ := Algebra.mem_bot.mp hinv
   have h := congrArg (Bialgebra.counitAlgHom k H) ha
@@ -105,7 +105,7 @@ theorem stabilizerHopfIdeal_span_singleton_eq_bot {I : HopfIdeal k H} (hI : I.co
   obtain rfl | hv0 := eq_or_ne v 0
   · rw [smul_zero, Comodule.matrixCoefficient_zero]
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  obtain ⟨φ, hφ⟩ := not_forall.mp (mt (Module.forall_dual_apply_eq_zero_iff k v).mp hv0)
+  obtain ⟨φ, hφ⟩ := Module.Projective.exists_dual_ne_zero k hv0
   have hu : IsUnit (Comodule.matrixCoefficient (R := k) (C := H) φ v ^ m * (χ⁻¹).val) :=
     isUnit_of_mul_isUnit_right (x := Comodule.matrixCoefficient φ v) <| by
       rw [matrixCoefficient_mul_pow_mul_inv_eq_algebraMap hI hv hχ]
