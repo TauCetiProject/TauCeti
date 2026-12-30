@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.CommutingProjection
 import TauCeti.Analysis.InnerProductSpace.Projection.Inner
+import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
 import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Orthogonal
 import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
 import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Divergence.Stability
@@ -60,25 +61,25 @@ theorem mem_orthogonal_brokenPolyLp_iff_inner_rtDivergenceGraph_eq_zero {p : Lp 
   rw [Submodule.inner_starProjection_right_of_mem (M.rtDivergenceGraph_le_prod k hv).2,
     h v q hv, zero_mul]
 
-/-- Testing a broken pressure against all global Raviart–Thomas divergences detects
-exactly its cellwise moments through the flux degree. -/
-theorem sum_setIntegral_polyDivergence_mul_eq_zero_iff {p : Fin M.numCells → P} :
+/-- Testing an L² pressure against all global Raviart–Thomas divergences detects
+exactly the moments of its cell representatives through the flux degree. -/
+theorem sum_setIntegral_polyDivergence_mul_eq_zero_iff {f : Lp ℝ 2 μ}
+    {u : Fin M.numCells → E → ℝ}
+    (hf : ∀ i, ⇑f =ᵐ[volume.restrict (M.cell i).closedInterior] u i) :
     (∀ τ ∈ M.rtFamilies k, ∑ i, ∫ x in (M.cell i).closedInterior,
-      polynomialEvalₗ (Fin d) (polyDivergence (τ i)) x * polynomialEvalₗ (Fin d) (p i) x = 0) ↔
+      polynomialEvalₗ (Fin d) (polyDivergence (τ i)) x * u i x = 0) ↔
     ∀ i (r : P), r.totalDegree ≤ k →
-      ∫ x in (M.cell i).closedInterior,
-        polynomialEvalₗ (Fin d) (p i) x * polynomialEvalₗ (Fin d) r x = 0 := by
-  rw [← M.brokenPolyToLp_mem_orthogonal_iff,
+      ∫ x in (M.cell i).closedInterior, u i x * polynomialEvalₗ (Fin d) r x = 0 := by
+  rw [← M.mem_orthogonal_brokenPolyLp_iff hf,
     M.mem_orthogonal_brokenPolyLp_iff_inner_rtDivergenceGraph_eq_zero]
   constructor
   · intro h v q hv
     obtain ⟨τ, hτ, rfl, rfl⟩ := M.mem_rtDivergenceGraph_iff.mp hv
-    rw [M.inner_eq_sum_setIntegral_mul (M.coeFn_brokenPolyToLp 2 _)
-      (M.coeFn_brokenPolyToLp 2 p)]
+    rw [M.inner_eq_sum_setIntegral_mul (M.coeFn_brokenPolyToLp 2 _) hf]
     exact h τ hτ
   · intro h τ hτ
     rw [← M.inner_eq_sum_setIntegral_mul (M.coeFn_brokenPolyToLp 2
-      (fun i ↦ polyDivergence (τ i))) (M.coeFn_brokenPolyToLp 2 p)]
+      (fun i ↦ polyDivergence (τ i))) hf]
     exact h _ _ (M.brokenPolyFieldToL2_mem_rtDivergenceGraph.mpr ⟨hτ, rfl⟩)
 
 /-- A nonzero pressure invisible to all conforming flux tests exists exactly when
@@ -88,7 +89,7 @@ theorem exists_ne_zero_sum_setIntegral_polyDivergence_mul_eq_zero_iff :
       ∑ i, ∫ x in (M.cell i).closedInterior,
         polynomialEvalₗ (Fin d) (polyDivergence (τ i)) x * polynomialEvalₗ (Fin d) (q i) x = 0) ↔
       0 < M.numCells ∧ k < m := by
-  simp only [M.sum_setIntegral_polyDivergence_mul_eq_zero_iff]
+  simp only [M.sum_setIntegral_polyDivergence_mul_eq_zero_iff (M.coeFn_brokenPolyToLp 2 _)]
   constructor
   · rintro ⟨q, hq, hne, ho⟩
     obtain ⟨i, -⟩ := Function.ne_iff.mp hne
@@ -101,7 +102,7 @@ theorem exists_ne_zero_sum_setIntegral_polyDivergence_mul_eq_zero_iff :
   · rintro ⟨hM, hkm⟩
     obtain ⟨q, hq, ho⟩ := M.exists_brokenPolyToLp_mem_orthogonal hkm
     refine ⟨q, M.mem_brokenPoly.mpr fun i ↦ (hq i).le, ?_,
-      M.brokenPolyToLp_mem_orthogonal_iff.mp ho⟩
+      (M.mem_orthogonal_brokenPolyLp_iff (M.coeFn_brokenPolyToLp 2 q)).mp ho⟩
     rintro rfl
     exact (Nat.zero_le k |>.trans_lt hkm).ne (by simpa using hq ⟨0, hM⟩)
 
@@ -127,9 +128,6 @@ equation only involves the flux and load, so it is unchanged. -/
 theorem exists_ne_of_mixedPoisson_flux_eq_of_lt (hM : 0 < M.numCells) (hkm : k < m)
     {C : E → Matrix (Fin d) (Fin d) ℝ} {σ : Fin M.numCells → Fin d → P}
     {p : Fin M.numCells → P} (hp : p ∈ M.brokenPoly m)
-    (hi : ∀ τ ∈ M.rtFamilies k, ∀ i, IntegrableOn (fun x ↦
-      ∑ l, ∑ j, C x l j * polynomialEvalₗ (Fin d) (σ i j) x * polynomialEvalₗ (Fin d) (τ i l) x)
-      (M.cell i).closedInterior)
     (he : ∀ τ ∈ M.rtFamilies k, ∑ i, ∫ x in (M.cell i).closedInterior,
       ((∑ l, ∑ j, C x l j * polynomialEvalₗ (Fin d) (σ i j) x * polynomialEvalₗ (Fin d) (τ i l) x) -
         polynomialEvalₗ (Fin d) (polyDivergence (τ i)) x * polynomialEvalₗ (Fin d) (p i) x) = 0) :
@@ -142,13 +140,14 @@ theorem exists_ne_of_mixedPoisson_flux_eq_of_lt (hM : 0 < M.numCells) (hkm : k <
   obtain ⟨q, hq, hne, ho⟩ :=
     M.exists_ne_zero_sum_setIntegral_polyDivergence_mul_eq_zero_iff.mpr ⟨hM, hkm⟩
   refine ⟨p + q, (M.brokenPoly m).add_mem hp hq, by simpa using hne, fun τ hτ ↦ ?_⟩
-  have hint (i : Fin M.numCells) (r : P) :=
-    (M.cell i).integrableOn_polynomialEvalₗ_mul (polyDivergence (τ i)) r
-  simp only [EuclideanSpace.euclideanHausdorffMeasure_eq_volume] at hint
-  have h := he τ hτ
-  simp only [integral_sub (hi τ hτ _) (hint _ _), Finset.sum_sub_distrib] at h ⊢
-  simp only [Pi.add_apply, map_add, mul_add, integral_add (hint _ _) (hint _ _),
-    Finset.sum_add_distrib, ho τ hτ, add_zero]
-  exact h
+  have hm := (M.sum_setIntegral_polyDivergence_mul_eq_zero_iff (M.coeFn_brokenPolyToLp 2 q)).mp ho
+  have hd := M.polyDivergence_mem_brokenPoly (M.mem_rtFamilies.mp hτ).1
+  rw [← he τ hτ]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp only [Pi.add_apply, map_add, mul_add, ← sub_sub]
+  apply integral_sub_eq_left_of_integral_eq_zero
+  · simpa only [IntegrableOn, EuclideanSpace.euclideanHausdorffMeasure_eq_volume] using
+      (M.cell i).integrableOn_polynomialEvalₗ_mul (polyDivergence (τ i)) (q i)
+  · simpa only [mul_comm] using hm i _ (M.mem_brokenPoly.mp hd i)
 
 end TauCeti.SimplicialMesh

@@ -28,19 +28,19 @@ variable {d : ℕ} [NeZero d] (M : SimplicialMesh d) {k m : ℕ}
 
 local notation "P" => MvPolynomial (Fin d) ℝ
 
-/-- A broken polynomial is orthogonal to the degree-`k` space precisely when all its
-moments through degree `k` vanish on each cell. -/
-theorem brokenPolyToLp_mem_orthogonal_iff {q : Fin M.numCells → P} :
-    M.brokenPolyToLp 2 q ∈ (M.brokenPolyLp 2 k)ᗮ ↔
+/-- An L² function is orthogonal to the broken degree-`k` space precisely when its
+cell representatives have vanishing moments through degree `k` on each cell. -/
+theorem mem_orthogonal_brokenPolyLp_iff {f : Lp ℝ 2 (volume.restrict M.domainOpens)}
+    {u : Fin M.numCells → EuclideanSpace ℝ (Fin d) → ℝ}
+    (hf : ∀ i, ⇑f =ᵐ[volume.restrict (M.cell i).closedInterior] u i) :
+    f ∈ (M.brokenPolyLp 2 k)ᗮ ↔
       ∀ i (r : P), r.totalDegree ≤ k →
-        ∫ x in (M.cell i).closedInterior,
-          polynomialEvalₗ (Fin d) (q i) x * polynomialEvalₗ (Fin d) r x = 0 := by
-  have h := M.sum_setIntegral_mul_brokenPoly_eq_iff (k := k)
-    (u := fun i ↦ polynomialEvalₗ (Fin d) (q i)) (v := fun _ _ ↦ 0)
+        ∫ x in (M.cell i).closedInterior, u i x * polynomialEvalₗ (Fin d) r x = 0 := by
+  have h := M.sum_setIntegral_mul_brokenPoly_eq_iff (k := k) (u := u) (v := fun _ _ ↦ 0)
   simp only [zero_mul, integral_zero, Finset.sum_const_zero] at h
   rw [← h, Submodule.mem_orthogonal', brokenPolyLp_def]
   simp only [Submodule.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂,
-    M.inner_eq_sum_setIntegral_mul (M.coeFn_brokenPolyToLp 2 q) (M.coeFn_brokenPolyToLp 2 _)]
+    M.inner_eq_sum_setIntegral_mul hf (M.coeFn_brokenPolyToLp 2 _)]
 
 /-- For every `m > k`, the orthogonal complement of the degree-`k` space contains a
 broken polynomial of degree exactly `m` on every cell. -/
