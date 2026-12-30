@@ -16,8 +16,9 @@ and a terminal vertex; in a quasicategory these are the zero objects. A quasicat
 vertex (`SSet.HasZeroVertex`) is *pointed* in the sense of Lurie. Pointedness is the first
 condition in the definition of a stable quasicategory, whose fibres and cofibres are pullbacks and
 pushouts along a zero object. A zero vertex is a zero object of the homotopy category
-(`SSet.IsZeroVertex.isZero_mk`). The name `HasZeroVertex`, after `HasZeroObject`, avoids the other
-meaning of a pointed simplicial set, one with a chosen basepoint.
+(`SSet.IsZeroVertex.isZero_mk`). In any simplicial set, every edge between zero vertices is an
+equivalence (`SSet.IsInitialVertex.isEquivalence`). The name `HasZeroVertex`, after `HasZeroObject`,
+avoids the other meaning of a pointed simplicial set, one with a chosen basepoint.
 
 In the nerve of a category the zero vertices are the zero objects
 (`CategoryTheory.nerve.isZeroVertex_iff`), so the nerve has a zero vertex exactly when the

@@ -6,15 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
+public import TauCeti.LinearAlgebra.Unimodular
 
 /-!
 # Elementary generation over a Euclidean domain
 
 The Euclidean algorithm applied to pairs of coordinates gives elementary row operations taking
 any vector to a multiple of a chosen standard basis vector
-(`TauCeti.exists_mem_elementarySubgroup_mulVec_eq_single`). Applying this reduction to successive
-columns of an invertible matrix gives `TauCeti.elementarySubgroup_eq_ker_det_of_euclideanDomain`:
-in every finite size the elementary subgroup consists exactly of the matrices of determinant one.
+(`TauCeti.exists_mem_elementarySubgroup_mulVec_eq_single`). For a unimodular vector that multiple
+is a unit, so every unimodular vector with at least two coordinates is a column of an elementary
+matrix (`TauCeti.exists_mem_elementarySubgroup_mulVec_single_eq`). Applying this reduction to
+successive columns of an invertible matrix gives
+`TauCeti.elementarySubgroup_eq_ker_det_of_euclideanDomain`: in every finite size the elementary
+subgroup consists exactly of the matrices of determinant one.
 
 ## References
 
@@ -106,27 +110,38 @@ theorem exists_mem_elementarySubgroup_mulVec_eq_single (v : n → R) (p : n) :
     · exact hj
     · rw [hfix k (fun h ↦ hp.2 (h ▸ hk)) (fun h ↦ hjs (h ▸ hk)), hs k hk]
 
-/-- Over a Euclidean domain, as soon as there is a second index `q`, elementary row operations
+/-- **Transitivity on unimodular vectors over a Euclidean domain.** As soon as there are two
+coordinates, every unimodular vector over a Euclidean domain is the `p`-th column of an
+elementary matrix, for each index `p`. -/
+theorem exists_mem_elementarySubgroup_mulVec_single_eq [Nontrivial n] {v : n → R}
+    (hv : Module.IsUnimodular R v) (p : n) :
+    ∃ e ∈ elementarySubgroup n R, (e : Matrix n n R) *ᵥ Pi.single p 1 = v := by
+  obtain ⟨q, hqp⟩ := exists_ne p
+  obtain ⟨e, he, d, hd⟩ := exists_mem_elementarySubgroup_mulVec_eq_single v p
+  -- The surviving entry `d` is a unit, since `Pi.single p d` is again unimodular.
+  have hd' : IsUnit d := by
+    rw [← GeneralLinearGroup.isUnimodular_mulVec_iff e, hd] at hv
+    obtain ⟨c, hc⟩ := Module.isUnimodular_pi_iff.mp hv
+    exact .of_mul_eq_one (c p) (by simpa [Pi.single_apply] using hc)
+  obtain ⟨e', he', he'd⟩ :=
+    exists_mem_elementarySubgroup_mulVec_single_eq_single_one hqp hd'.unit
+  refine ⟨(e' * e)⁻¹, inv_mem (mul_mem he' he), ?_⟩
+  rw [IsUnit.unit_spec, ← hd] at he'd
+  simp [← he'd, mulVec_mulVec, mul_assoc]
+
+/-- Over a Euclidean domain, as soon as there is a second index, elementary row operations
 reduce the `p`-th column of an invertible matrix to the `p`-th standard basis vector. -/
-private theorem exists_mem_elementarySubgroup_mul_col_eq_single {p q : n} (hqp : q ≠ p)
+private theorem exists_mem_elementarySubgroup_mul_col_eq_single [Nontrivial n] (p : n)
     (g : GL n R) :
     ∃ e ∈ elementarySubgroup n R,
       ((e * g : GL n R) : Matrix n n R).col p = Pi.single p 1 := by
-  obtain ⟨e, he, d, hd⟩ := exists_mem_elementarySubgroup_mulVec_eq_single
-    ((g : Matrix n n R).col p) p
-  -- The surviving entry `d` is a unit: the `(p, p)` entry of `(e g)⁻¹ (e g) = 1` is `x d`.
-  have hd' : IsUnit d := by
-    have h := congr_fun₂ (Units.inv_mul (e * g)) p p
-    rw [Matrix.mul_apply] at h
-    have hcol' (i : n) : ((e * g : GL n R) : Matrix n n R) i p = (Pi.single p d : n → R) i :=
-      congr_fun (col_mul_eq_mulVec_col.trans hd) i
-    refine IsUnit.of_mul_eq_one_right ((((e * g)⁻¹ : GL n R) : Matrix n n R) p p) ?_
-    simpa [hcol', Pi.single_apply] using h
-  obtain ⟨e', he', he'd⟩ :=
-    exists_mem_elementarySubgroup_mulVec_single_eq_single_one hqp hd'.unit
-  refine ⟨e' * e, mul_mem he' he, ?_⟩
-  rw [mul_assoc, Units.val_mul, col_mul_eq_mulVec_col, Units.val_mul, col_mul_eq_mulVec_col, hd]
-  exact he'd
+  have hp : Module.IsUnimodular R (Pi.single p 1 : n → R) :=
+    IsUnit.isUnimodular_pi (i := p) (by simp)
+  obtain ⟨e, he, h⟩ := exists_mem_elementarySubgroup_mulVec_single_eq
+    ((GeneralLinearGroup.isUnimodular_mulVec_iff g).mpr hp) p
+  refine ⟨e⁻¹, inv_mem he, ?_⟩
+  rw [← mulVec_single_one, Units.val_mul, ← mulVec_mulVec, ← h, mulVec_mulVec, Units.inv_mul,
+    one_mulVec]
 
 end Column
 
@@ -140,11 +155,11 @@ private theorem mem_elementarySubgroup_sum_of_det_eq_one {m : Type*} [DecidableE
     g ∈ elementarySubgroup (m ⊕ Fin 1) R := by
   rcases isEmpty_or_nonempty m with hempty | hne
   · have : Subsingleton (m ⊕ Fin 1) := (Equiv.emptySum m (Fin 1)).injective.subsingleton
-    have hmem : g ∈ GeneralLinearGroup.det.ker := hg
+    have hmem : g ∈ GeneralLinearGroup.det.ker := MonoidHom.mem_ker.mpr hg
     rw [GeneralLinearGroup.ker_det_eq_bot_of_subsingleton] at hmem
     exact bot_le (a := elementarySubgroup _ _) hmem
-  obtain ⟨e, he, hcol⟩ := exists_mem_elementarySubgroup_mul_col_eq_single
-    (Sum.inl_ne_inr (a := Classical.arbitrary m) (b := (0 : Fin 1))) g
+  have : Nontrivial (m ⊕ Fin 1) := ⟨⟨.inl (Classical.arbitrary m), .inr 0, Sum.inl_ne_inr⟩⟩
+  obtain ⟨e, he, hcol⟩ := exists_mem_elementarySubgroup_mul_col_eq_single (Sum.inr (0 : Fin 1)) g
   set h := e * g with h_def
   set C : Matrix (Fin 1) m R := toBlocks₂₁ (h : Matrix (m ⊕ Fin 1) (m ⊕ Fin 1) R)
   set A : Matrix m m R := toBlocks₁₁ (h : Matrix (m ⊕ Fin 1) (m ⊕ Fin 1) R)

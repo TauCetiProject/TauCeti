@@ -177,10 +177,10 @@ theorem exists_subseq_tendstoUniformly_or_broken_of_orbitConleyZehnderIndex_eq_a
     t x (mem_univ x)
   have hJpc (t : ℝ) (x : F) := hcyl.compatible_almostComplex_pos (B := univ) (fun z x _ ↦ hJc z x)
     t x (mem_univ x)
-  have hm := eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hHm₃ hHmper hJm₂ hJmper hB
-    hJmc hLm hndm hregm hym hxm hcm
-  have hp := eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hHp₃ hHpper hJp₂ hJpper hB
-    hJpc hLp hndp hregp hxp hyp hcp
+  have hm := eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hHm₃ hHmper hJm₂ hJmper
+    hB.isClosed hJmc hLm hndm hregm hym hxm hcm
+  have hp := eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hHp₃ hHpper hJp₂ hJpper
+    hB.isClosed hJpc hLp hndp hregp hxp hyp hcp
   -- The limit does not lower the index, so there is at most one trajectory in the two chains.
   have hvle := orbitConleyZehnderIndex_le_of_mem_floerCylinderSet hω hcyl hKs hKt hJ hKsper hKtper
     hHm hHp hB hJc hLm hLp hym hyp (hndm ym hymper hym hymB) (hndp yp hypper hyp hypB) hv hvm hvp
@@ -190,13 +190,13 @@ theorem exists_subseq_tendstoUniformly_or_broken_of_orbitConleyZehnderIndex_eq_a
     · exact .inl ⟨hvm, hvp, (hends rfl rfl).2.2⟩
     · obtain ⟨hidx, hg⟩ :=
         orbitConleyZehnderIndex_eq_add_one_and_exists_isConnectingTrajectory_of_reflTransGen hω
-          hHp₃ hHpper hJp₂ hJpper hB hJpc hLp hndp hregp hxp hyp hcp hpne (by linarith)
+          hHp₃ hHpper hJp₂ hJpper hB.isClosed hJpc hLp hndp hregp hxp hyp hcp hpne (by linarith)
       exact .inr (.inr ⟨yp, hyp, by linarith only [hidx, hindex], hg, hvm, hvp⟩)
   · have hm' := hm.resolve_left hmne
     obtain rfl : yp = xp := hp.resolve_right fun hp' ↦ by linarith
     obtain ⟨hidx, hg⟩ :=
       orbitConleyZehnderIndex_eq_add_one_and_exists_isConnectingTrajectory_of_reflTransGen hω hHm₃
-        hHmper hJm₂ hJmper hB hJmc hLm hndm hregm hym hxm hcm hmne (by linarith)
+        hHmper hJm₂ hJmper hB.isClosed hJmc hLm hndm hregm hym hxm hcm hmne (by linarith)
     exact .inr (.inl ⟨ym, hym, by linarith only [hidx, hindex], hg, hvm, hvp⟩)
 
 end TauCeti.SymplecticForm

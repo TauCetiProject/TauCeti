@@ -22,7 +22,10 @@ an `(n + 1)`-simplex of `Y` extends to an `(n + 1)`-simplex of `X` over it
 `SSet.KanComplex.iff` for Kan complexes, which also gives the horn-extension criterion
 `SSet.kanComplex_of_hornFilling`. It reduces horn-lifting conditions to statements about
 simplices and their faces, which is how such conditions are transported along constructions
-that act on simplices, such as universe lifts.
+that act on simplices, such as universe lifts. In dimension one, lifting against `Λ[1, i] ⟶ Δ[1]` is
+lifting edges with one prescribed endpoint, the target for `i = 1` and the source for `i = 0`
+(`SSet.Edge.hasLiftingProperty_horn_one_of_exists_edge`,
+`SSet.Edge.exists_edge_of_hasLiftingProperty_horn_one`).
 
 Kan fibrations and inner fibrations are the maps with the right lifting property with respect
 to all horn inclusions, respectively all inner horn inclusions
@@ -211,6 +214,39 @@ lemma horn.δ_yonedaEquiv_eq_iff_one {i j : Fin 2} (hj : j ≠ i)
   have := horn.isIso_ι_one i j hj
   rw [← cancel_epi (horn.ι i j hj), horn.ι_ι_assoc, ← stdSimplex.yonedaEquiv_δ_comp,
     Equiv.apply_eq_iff_eq]
+
+/-- Lifting edges with prescribed `j`-th face, that is with prescribed target for `j = 0` and with
+prescribed source for `j = 1`, suffices to lift against `Λ[1, i] ⟶ Δ[1]` for `i ≠ j`. -/
+lemma Edge.hasLiftingProperty_horn_one_of_exists_edge (q : X ⟶ Y) {i j : Fin 2} (hj : j ≠ i)
+    (lift : ∀ (x : X _⦋0⦌) (e : Y _⦋1⦌), Y.δ j e = q.app _ x →
+      ∃ g : X _⦋1⦌, X.δ j g = x ∧ q.app _ g = e) :
+    HasLiftingProperty Λ[1, i].ι q where
+  sq_hasLift {a b} sq := by
+    let x := yonedaEquiv (horn.ι i j hj ≫ a)
+    have hx : Y.δ j (yonedaEquiv b) = q.app _ x := by
+      simpa only [x, ← Category.assoc, yonedaEquiv_comp] using
+        (horn.δ_yonedaEquiv_eq_iff_one hj).2 sq.w.symm
+    obtain ⟨g, hg, hqg⟩ := lift x _ hx
+    refine ⟨⟨{ l := yonedaEquiv.symm g, fac_left := ?_, fac_right := ?_ }⟩⟩
+    · apply (horn.δ_yonedaEquiv_eq_iff_one hj).1
+      simpa only [Equiv.apply_symm_apply] using hg
+    · rw [yonedaEquiv_symm_comp, hqg, Equiv.symm_apply_apply]
+
+/-- If `q : X ⟶ Y` has the right lifting property with respect to `Λ[1, i] ⟶ Δ[1]` and `j ≠ i`,
+every edge of `Y` whose `j`-th face is the image of a vertex `x` of `X` is the image of an edge of
+`X` with `j`-th face `x`. So `Λ[1, 1]` lifts edges with prescribed target, and `Λ[1, 0]` lifts edges
+with prescribed source. -/
+lemma Edge.exists_edge_of_hasLiftingProperty_horn_one (q : X ⟶ Y) {i j : Fin 2} (hj : j ≠ i)
+    [HasLiftingProperty Λ[1, i].ι q] (x : X _⦋0⦌) (f : Y _⦋1⦌) (hf : Y.δ j f = q.app _ x) :
+    ∃ g : X _⦋1⦌, X.δ j g = x ∧ q.app _ g = f := by
+  have := horn.isIso_ι_one i j hj
+  have sq : CommSq (inv (horn.ι i j hj) ≫ yonedaEquiv.symm x) Λ[1, i].ι q (yonedaEquiv.symm f) :=
+    ⟨((horn.δ_yonedaEquiv_eq_iff_one hj).1 (by simp [hf, yonedaEquiv_const])).symm⟩
+  obtain ⟨g, hg⟩ := yonedaEquiv.symm.surjective sq.lift
+  refine ⟨g, ?_, yonedaEquiv.symm.injective ?_⟩
+  · have := (horn.δ_yonedaEquiv_eq_iff_one hj).2 sq.fac_left
+    rwa [← hg, IsIso.hom_inv_id_assoc, Equiv.apply_symm_apply, Equiv.apply_symm_apply] at this
+  · rw [← yonedaEquiv_symm_comp, hg, sq.fac_right]
 
 namespace horn₂₀
 

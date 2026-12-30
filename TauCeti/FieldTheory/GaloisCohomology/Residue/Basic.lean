@@ -406,6 +406,15 @@ theorem residueH2_explicitCup11_kummerMap_coe_kummerMap_coe (u v : O.unitGroup) 
     w.explicitRes1_kummerMap_coe hn,
     ← explicitInfl2_explicitCup11, edgeResidue_explicitInfl2, map_zero]
 
+/-- The absolute Galois group is locally compact, being compact and Hausdorff. Instance search
+does not find this within its default budget under the imports of this file, so it is assembled
+here from the Krull topology being Hausdorff. -/
+local instance : LocallyCompactSpace (AbsoluteGaloisGroup K) :=
+  have : R1Space (AbsoluteGaloisGroup K) := @T2Space.r1Space _ _ krullTopology_t2
+  have : WeaklyLocallyCompactSpace (AbsoluteGaloisGroup K) :=
+    ⟨fun _ ↦ ⟨Set.univ, isCompact_univ, Filter.univ_mem⟩⟩
+  WeaklyLocallyCompactSpace.locallyCompactSpace
+
 /-- **The residue of `κ(u) ⌣ κ(π)`** is minus the Kummer class of the residue of `u`, for a unit `u`
 and a uniformizer `π` of `O`. -/
 theorem residueH2_explicitCup11_kummerMap_coe_kummerMap_of_irreducible {ϖ : O}

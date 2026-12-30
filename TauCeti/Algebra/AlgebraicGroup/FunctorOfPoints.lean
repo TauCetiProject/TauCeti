@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -51,7 +52,10 @@ the identity and `f ∘ S` is the inverse.
   convolution monoids, with `AlgHom.ofConv_comp_mapValue` describing it on underlying
   homomorphisms, `AlgHom.mapValue_id`, `AlgHom.mapValue_comp`, `AlgHom.mapValue_mapValue` and
   `AlgHom.mapValue_comp_mapValue_eq` recording its functoriality in the value algebra,
+  `AlgHom.mapValue_eq_mapValue_iff` recording when two points have the same image,
   `AlgHom.mapValue_injective` recording that it loses no information when `φ` does not,
+  `AlgHom.mapValue_quotientMk_eq_iff` recording that two points have the same reduction
+  modulo an ideal exactly when they agree modulo it,
   `AlgHom.range_mapValue` describing its image and `AlgHom.mapValue_surjective` recording that
   points lift when algebra homomorphisms do.
 * `AlgHom.mem_mrange_mapValue_iff_mapValue_eq_mapValue`: points preserve equalizers; when an
@@ -218,14 +222,26 @@ lemma mapValue_id :
   ext f : 1
   simp
 
+/-- Two points `x` and `y` have the same image under `mapValue φ` exactly when `φ` sends `x h` and
+`y h` to the same element for every `h` in `H`. -/
+lemma mapValue_eq_mapValue_iff {φ : A →ₐ[R] B} {x y : WithConv (H →ₐ[R] A)} :
+    mapValue φ x = mapValue φ y ↔ ∀ h, φ (x.ofConv h) = φ (y.ofConv h) := by
+  simp only [mapValue_apply, WithConv.toConv_injective.eq_iff, AlgHom.ext_iff, AlgHom.comp_apply]
+
 /-- An injective homomorphism of value algebras induces an injective map on points: a point is
 determined by its values. -/
 lemma mapValue_injective {φ : A →ₐ[R] B} (hφ : Function.Injective φ) :
-    Function.Injective (mapValue (H := H) φ) := by
-  intro f g hfg
-  rw [mapValue_apply, mapValue_apply] at hfg
-  refine WithConv.ofConv_injective (AlgHom.ext fun h => hφ ?_)
-  exact DFunLike.congr_fun (WithConv.toConv_injective hfg) h
+    Function.Injective (mapValue (H := H) φ) := fun _ _ hfg ↦
+  WithConv.ofConv_injective <| AlgHom.ext fun h ↦ hφ (mapValue_eq_mapValue_iff.mp hfg h)
+
+/-- Two convolution points with values in a commutative ring `S` have equal reductions modulo
+an ideal `I` exactly when their values agree modulo `I` on every element of `H`. -/
+theorem mapValue_quotientMk_eq_iff {S : Type*} [CommRing S] [Algebra R S] {I : Ideal S}
+    {x y : WithConv (H →ₐ[R] S)} :
+    mapValue (Ideal.Quotient.mkₐ R I) x = mapValue (Ideal.Quotient.mkₐ R I) y ↔
+      ∀ h, x.ofConv h - y.ofConv h ∈ I := by
+  simp only [mapValue_eq_mapValue_iff, Ideal.Quotient.mkₐ_eq_mk,
+    Ideal.Quotient.mk_eq_mk_iff_sub_mem]
 
 /-- The image of `mapValue φ` consists of the points whose underlying homomorphisms factor
 through `φ`. -/
