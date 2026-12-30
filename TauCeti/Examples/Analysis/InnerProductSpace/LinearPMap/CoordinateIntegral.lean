@@ -102,8 +102,7 @@ theorem toLp_inv_one_add_abs_notMem_domain :
     memLp_inv_one_add_abs.toLp ∉
       ((ProjValMeasure.indicatorMultiplication (volume : Measure ℝ) ℂ).spectralIntegral
         (fun s : ℝ ↦ (s : ℂ)) continuous_ofReal.measurable).domain := by
-  rw [ProjValMeasure.spectralIntegral_ofReal_indicatorMultiplication (h := fun s ↦ s) measurable_id,
-    Lp.mem_domain_maximalMultiplication]
+  rw [ProjValMeasure.spectralIntegral_indicatorMultiplication, Lp.mem_domain_maximalMultiplication]
   intro h
   have hs := (h.integrable_norm_pow (by norm_num)).integrableOn (s := Ici (1 : ℝ))
   have hc : IntegrableOn (fun _ : ℝ ↦ (1 / 4 : ℝ)) (Ici 1) := by
