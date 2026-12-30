@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.Multisegment.Basic
+import TauCeti.Data.Multiset.Count.LE
 
 /-!
 # Occurrences containing two degrees
@@ -85,11 +86,8 @@ theorem containCount_singleton (s : IntInterval) (i j : ℤ) :
 /-- The occurrences containing two degrees are among those containing the first one. -/
 theorem containCount_le_degreeDimension (m : Multisegment) (i j : ℤ) :
     containCount m i j ≤ degreeDimension m i := by
-  induction m using Multiset.induction_on with
-  | empty => simp
-  | cons s m ih =>
-    simp only [containCount_cons, degreeDimension_cons]
-    split_ifs <;> grind
+  rw [containCount_def, degreeDimension_eq_card_filter, ← Multiset.countP_eq_card_filter]
+  exact Multiset.countP_mono_left fun _ _ h ↦ h.1
 
 @[simp]
 theorem containCount_add (m₁ m₂ : Multisegment) (i j : ℤ) :
