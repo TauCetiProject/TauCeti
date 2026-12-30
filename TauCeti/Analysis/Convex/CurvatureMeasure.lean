@@ -36,10 +36,11 @@ and on the left of the base point `b`,
 The intervals are half-open: as `f'` is the right derivative, an atom of `γ` at the base point
 counts in the second formula and not in the first.
 
-The curvature measure of a function that is convex only on a set `S`, and whose derivative may be
-unbounded near the boundary of `S`, is not the measure of a function on `ℝ` in Mathlib's
-`StieltjesFunction`. The formulas therefore hold for every measure `γ` that gives the required mass
-to the intervals `(a, s]`, respectively `(s, b]`. Two such measures are provided: the Stieltjes
+If `f` is convex only on a set `S`, its curvature measure need not be the measure of a function on
+`ℝ` in Mathlib's `StieltjesFunction`: such a function is bounded on bounded intervals, while the
+right derivative of `f` may be unbounded near a finite end point of `S`. The formulas are therefore
+stated for every measure `γ` that gives the required mass to the intervals `(a, s]`, respectively
+`(s, b]`. Two such measures are provided: the Stieltjes
 measure of the right derivative if `f` is convex on `ℝ`, and `f''(x) dx` if `f` is twice
 differentiable on the interior of `S`.
 
@@ -83,6 +84,23 @@ public section
 
 open MeasureTheory Set
 
+namespace TauCeti
+
+/-- If `M` is the difference `F - G ≥ 0` of two integrable functions on `(a, b)`, its lower integral
+over `(a, b]` is the difference of their integrals. The point `b` is excluded from the hypotheses
+because it is negligible. -/
+private theorem setLIntegral_Ioc_eq_ofReal_integral_sub_integral {M : ℝ → ENNReal} {F G : ℝ → ℝ}
+    {a b : ℝ} (hab : a ≤ b) (hF : IntervalIntegrable F volume a b)
+    (hG : IntervalIntegrable G volume a b) (hGF : ∀ s ∈ Ioo a b, G s ≤ F s)
+    (hM : ∀ s ∈ Ioo a b, M s = ENNReal.ofReal (F s - G s)) :
+    ∫⁻ s in Ioc a b, M s = ENNReal.ofReal ((∫ s in a..b, F s) - ∫ s in a..b, G s) := by
+  rw [← setLIntegral_congr Ioo_ae_eq_Ioc, setLIntegral_congr_fun measurableSet_Ioo hM,
+    setLIntegral_Ioo_ofReal_eq_ofReal_intervalIntegral hab (hF.sub hG)
+      fun s hs ↦ sub_nonneg.2 (hGF s hs),
+    intervalIntegral.integral_sub hF hG]
+
+end TauCeti
+
 namespace ConvexOn
 
 variable {S : Set ℝ} {f : ℝ → ℝ} {a b : ℝ} {γ : Measure ℝ}
@@ -108,16 +126,13 @@ theorem setLIntegral_Ioc_ofReal_const_sub (hf : ConvexOn ℝ S f) (ha : a ∈ in
     (hf.continuousOn_interior.continuousAt (isOpen_interior.mem_nhds ha)).continuousWithinAt
     ((hfb.mono hint).mono_of_mem_nhdsWithin (Icc_mem_nhdsLE hlt))
   have hi := hf'.intervalIntegrable_rightDeriv hab hcont
-  have h0 (s : ℝ) (hs : s ∈ Ioo a b) :
-      0 ≤ derivWithin f (Ioi s) s - derivWithin f (Ioi a) a :=
-    sub_nonneg.2 (hf.monotoneOn_rightDeriv ha
-      (hf.1.ordConnected.Ico_subset_interior ha hb (Ioo_subset_Ico_self hs)) hs.1.le)
+  have hle (s : ℝ) (hs : s ∈ Ioo a b) :
+      derivWithin f (Ioi a) a ≤ derivWithin f (Ioi s) s :=
+    hf.monotoneOn_rightDeriv ha
+      (hf.1.ordConnected.Ico_subset_interior ha hb (Ioo_subset_Ico_self hs)) hs.1.le
   rw [TauCeti.setLIntegral_Ioc_ofReal_const_sub,
-    ← setLIntegral_congr Ioo_ae_eq_Ioc, setLIntegral_congr_fun measurableSet_Ioo hγ,
-    TauCeti.setLIntegral_Ioo_ofReal_eq_ofReal_intervalIntegral hab
-      (hi.sub intervalIntegrable_const) h0,
-    intervalIntegral.integral_sub hi intervalIntegrable_const, hf'.integral_rightDeriv hab hcont,
-    intervalIntegral.integral_const, smul_eq_mul]
+    TauCeti.setLIntegral_Ioc_eq_ofReal_integral_sub_integral hab hi intervalIntegrable_const hle hγ,
+    hf'.integral_rightDeriv hab hcont, intervalIntegral.integral_const, smul_eq_mul]
   congr 1
   ring
 
@@ -140,16 +155,13 @@ theorem setLIntegral_Ioc_ofReal_sub_const (hf : ConvexOn ℝ S f) (ha : a ∈ S)
     ((hfa.mono hint).mono_of_mem_nhdsWithin (Icc_mem_nhdsGE hlt))
     (hf.continuousOn_interior.continuousAt (isOpen_interior.mem_nhds hb)).continuousWithinAt
   have hi := hf'.intervalIntegrable_rightDeriv hab hcont
-  have h0 (s : ℝ) (hs : s ∈ Ioo a b) :
-      0 ≤ derivWithin f (Ioi b) b - derivWithin f (Ioi s) s :=
-    sub_nonneg.2 (hf.monotoneOn_rightDeriv
-      (hf.1.ordConnected.Ioc_subset_interior ha hb (Ioo_subset_Ioc_self hs)) hb hs.2.le)
+  have hle (s : ℝ) (hs : s ∈ Ioo a b) :
+      derivWithin f (Ioi s) s ≤ derivWithin f (Ioi b) b :=
+    hf.monotoneOn_rightDeriv
+      (hf.1.ordConnected.Ioc_subset_interior ha hb (Ioo_subset_Ioc_self hs)) hb hs.2.le
   rw [TauCeti.setLIntegral_Ioc_ofReal_sub_const,
-    ← setLIntegral_congr Ioo_ae_eq_Ioc, setLIntegral_congr_fun measurableSet_Ioo hγ,
-    TauCeti.setLIntegral_Ioo_ofReal_eq_ofReal_intervalIntegral hab
-      (intervalIntegrable_const.sub hi) h0,
-    intervalIntegral.integral_sub intervalIntegrable_const hi, hf'.integral_rightDeriv hab hcont,
-    intervalIntegral.integral_const, smul_eq_mul]
+    TauCeti.setLIntegral_Ioc_eq_ofReal_integral_sub_integral hab intervalIntegrable_const hi hle hγ,
+    hf'.integral_rightDeriv hab hcont, intervalIntegral.integral_const, smul_eq_mul]
   congr 1
   ring
 
