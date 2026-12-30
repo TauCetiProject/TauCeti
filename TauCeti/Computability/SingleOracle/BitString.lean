@@ -792,9 +792,7 @@ theorem evenBits_prefix_of_prefix {u v : List Bool} (huv : u <+: v) :
   rw [List.getElem?_eq_getElem (by simpa [length_evenBits] using hiv),
     getElem_evenBits (by simpa [length_evenBits] using hiv),
     getElem_evenBits hi]
-  have heq := List.prefix_iff_getElem?.1 huv (2 * i) h2i
-  rw [List.getElem?_eq_getElem (h2i.trans_le huv.length_le), Option.some.injEq] at heq
-  exact congrArg some heq
+  exact congrArg some (huv.getElem h2i).symm
 
 /-- `List.evenBits` is primitive recursive. -/
 theorem primrec_evenBits : Primrec List.evenBits :=

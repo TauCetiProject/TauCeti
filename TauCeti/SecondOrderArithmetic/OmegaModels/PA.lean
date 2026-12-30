@@ -9,6 +9,7 @@ public import TauCeti.Computability.SingleOracle.Code
 public import TauCeti.SecondOrderArithmetic.OmegaModels.DNC
 public import TauCeti.SecondOrderArithmetic.OmegaModels.ScottSet
 import Mathlib.Computability.Primrec.List
+import Mathlib.Data.List.GetD
 import Mathlib.Data.Stream.Init
 import TauCeti.Computability.Hierarchy.Closure
 import TauCeti.Computability.Hierarchy.One
@@ -409,15 +410,13 @@ private theorem isTree_dncPairTree (A : Set ℕ) : IsTree (dncPairTree A) := by
   · obtain ⟨d, hd, hout⟩ := Option.map_eq_some_iff.1 hsome
     have hmono := Code.evaln_mono (k₂ := (w ++ [b]).length) (by simp) hd
     refine h₁ e (by simp; omega) (by simp; omega) ?_
-    rw [hmono, Option.map_some, hout]
-    simp [List.getD_eq_getElem?_getD, List.getElem?_append_left h2e]
+    rw [hmono, Option.map_some, hout, List.getD_append _ _ _ _ h2e]
   · obtain ⟨d, hd, hout⟩ := Option.map_eq_some_iff.1 hsome
     have hpre : w.evenBits <+: (w ++ [b]).evenBits :=
       List.evenBits_prefix_of_prefix (List.prefix_append w [b])
     have hmono := Code.evaln_mono hpre.length_le (Code.evaln_prefixJoinAnswers_of_prefix hpre hd)
     refine h₂ e (by simp; omega) (by simp; omega) ?_
-    rw [hmono, Option.map_some, hout]
-    simp [List.getD_eq_getElem?_getD, List.getElem?_append_left h2e]
+    rw [hmono, Option.map_some, hout, List.getD_append _ _ _ _ h2e]
 
 private theorem isPath_interleave_dncPairTree {A : Set ℕ} {f g : ℕ → Bool}
     (hf : IsDNC2 A f) (hg : IsDNC2 ((pathSet f).join A) g) :
@@ -428,13 +427,11 @@ private theorem isPath_interleave_dncPairTree {A : Set ℕ} {f g : ℕ → Bool}
   change IsPath h (dncPairTree A)
   refine isPath_iff.2 fun m => ⟨fun e _ h2e hsome => ?_, fun e _ h2e hsome => ?_⟩
   · have hval : (Descriptive.Tree.initialSegment h m).getD (2 * e) false = f e := by
-      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h2e, Option.getD_some,
-        Descriptive.Tree.getElem_initialSegment, heven]
+      rw [List.getD_eq_getElem _ _ h2e, Descriptive.Tree.getElem_initialSegment, heven]
     exact isDNC2_iff_forall_evaln_ne.1 hf _ e (hval ▸ hsome)
   · obtain ⟨d, hd, hout⟩ := Option.map_eq_some_iff.1 hsome
     have hval : (Descriptive.Tree.initialSegment h m).getD (2 * e + 1) false = g e := by
-      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h2e, Option.getD_some,
-        Descriptive.Tree.getElem_initialSegment, hodd]
+      rw [List.getD_eq_getElem _ _ h2e, Descriptive.Tree.getElem_initialSegment, hodd]
     have hExt : (pathSet f).ExtendsBits (Descriptive.Tree.initialSegment h m).evenBits := by
       rw [evenBits_initialSegment, show (fun i => h (2 * i)) = f from funext heven]
       exact extendsBits_pathSet_initialSegment f (m / 2)
@@ -508,8 +505,7 @@ private theorem isDNC2_of_isPath_dncPairTree {A : Set ℕ} {h : ℕ → Bool}
       Code.evaln_mono (le_max_left _ _) hd
     refine (isPath_iff.1 hh m).1 e (by simp [m]; omega) (by simp [m]) ?_
     rw [Descriptive.Tree.length_initialSegment, hmono, Option.map_some, hout]
-    simp [Descriptive.Tree.initialSegment_def, List.getD_eq_getElem?_getD,
-      show 2 * e < m by omega]
+    rw [List.getD_eq_getElem _ _ (by simp [m]), Descriptive.Tree.getElem_initialSegment]
   · refine isDNC2_iff_forall_evaln_ne.2 fun k e hsome => ?_
     obtain ⟨d, hd, hout⟩ := Option.map_eq_some_iff.1 hsome
     let r := max k (e + 1)
@@ -522,8 +518,7 @@ private theorem isDNC2_of_isPath_dncPairTree {A : Set ℕ} {h : ℕ → Bool}
     refine (isPath_iff.1 hh (2 * r)).2 e (by simp [r]; omega) (by simp [r]; omega) ?_
     rw [evenBits_initialSegment, Nat.mul_div_cancel_left r Nat.zero_lt_two,
       Descriptive.Tree.length_initialSegment, heq, Option.map_some, hout]
-    simp [Descriptive.Tree.initialSegment_def, List.getD_eq_getElem?_getD,
-      show 2 * e + 1 < 2 * r by omega]
+    rw [List.getD_eq_getElem _ _ (by simp [r]; omega), Descriptive.Tree.getElem_initialSegment]
 
 /-- **Density of PA degrees** (Simpson, §VIII.2; Dzhafarov–Mummert, Proposition 4.5.5): if `D` has
 PA degree over `A`, then there exists an intermediate set `B` such that `B` has PA degree over `A`
