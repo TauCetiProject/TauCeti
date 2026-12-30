@@ -11,6 +11,7 @@ public import Mathlib.Topology.MetricSpace.Holder
 public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Order.Monoid.WeightedTriangle
 
 /-!
 # Elementary square-root identities and inequalities
@@ -1456,3 +1457,14 @@ theorem tendsto_sqrt_one_div_natCast :
   simpa only [Real.sqrt_zero] using (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ)).sqrt
 
 end TauCeti
+
+/-- The strict action cutoff at three for weights one and the square root of two. -/
+theorem Nat.cast_add_mul_sqrt_two_lt_three_iff (m n : ℕ) :
+    (m : ℝ) + n * √2 < 3 ↔ m + n ≤ 2 := by
+  have h := Real.one_lt_sqrt_two.le
+  have ht : ∀ i j : ℕ, i • (1 : ℝ) + j • √2 < 3 ↔ i + j ≤ 2 := by
+    apply (TauCeti.nsmul_add_nsmul_lt_iff_triangle _ _ _ _).mpr
+    rw [max_eq_right h, min_eq_left h]
+    norm_num [nsmul_eq_mul]
+    exact (lt_div_iff₀' (by norm_num)).mp Real.sqrt_two_lt_three_halves
+  simpa [nsmul_eq_mul] using ht m n
