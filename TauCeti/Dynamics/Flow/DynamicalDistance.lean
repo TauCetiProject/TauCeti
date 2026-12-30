@@ -241,32 +241,26 @@ theorem exists_forall_dynamicalDistance_natCast_mul_lt [CompactSpace X] (t : ℝ
   exact ⟨δ, hδ, fun n hn x y ↦ g.dynamicalDistance_natCast_mul_lt hn hε
     fun y z hyz s hs ↦ hVε y z (hδV hyz) s hs⟩
 
+/-- For `0 ≤ r`, the flow Bowen entourage of `{p | dist p.1 p.2 ≤ ε}` over `[0, r]` equals the
+closed `ε`-entourage of the dynamical distance over `[0, r]`, for every real `ε`. -/
+theorem flowBowenEntourage_dist_le_eq {r : ℝ} (hr : 0 ≤ r) (ε : ℝ) :
+    g.flowBowenEntourage {p | dist p.1 p.2 ≤ ε} r =
+      {p | g.dynamicalDistance r p.1 p.2 ≤ ε} := by
+  ext ⟨x, y⟩
+  rcases lt_or_ge ε 0 with hε | hε
+  · simp only [mem_flowBowenEntourage_iff, mem_ofPred_eq]
+    exact iff_of_false (fun h ↦ hε.not_ge (dist_nonneg.trans (h 0 ⟨le_rfl, hr⟩)))
+      (fun h ↦ hε.not_ge ((g.dynamicalDistance_nonneg r x y).trans h))
+  · exact g.mem_flowBowenEntourage_iff_dynamicalDistance_le hε
+
 /-- For `0 ≤ r` and `0 < n`, staying within `ε` in the dynamical distance over `[0, r]` along `n`
 steps of the time-`r` map is equivalent to staying within `ε` along the flow over `[0, n * r]`. -/
 theorem dynEntourage_dynamicalDistance_eq_flowBowenEntourage {r : ℝ} (hr : 0 ≤ r)
     {n : ℕ} (hn : 0 < n) (ε : ℝ) :
     Dynamics.dynEntourage (g r) {p | g.dynamicalDistance r p.1 p.2 ≤ ε} n =
       g.flowBowenEntourage {p | dist p.1 p.2 ≤ ε} (n * r) := by
-  rcases lt_or_ge ε 0 with hε | hε
-  · ext ⟨x, y⟩
-    simp only [Dynamics.mem_dynEntourage, mem_flowBowenEntourage_iff, mem_ofPred_eq]
-    exact iff_of_false
-      (fun h ↦ hε.not_ge ((g.dynamicalDistance_nonneg r _ _).trans (h 0 hn)))
-      (fun h ↦ hε.not_ge (dist_nonneg.trans (h 0 ⟨le_rfl, by positivity⟩)))
-  · refine le_antisymm ?_ ?_
-    · exact g.dynEntourage_subset_flowBowenEntourage
-        (fun x y hxy u hu ↦ (g.dynamicalDistance_le_iff hε).1 hxy u hu) hn
-    · rintro ⟨x, y⟩ hxy
-      rw [Dynamics.mem_dynEntourage]
-      intro k hk
-      rw [mem_ofPred_eq, g.dynamicalDistance_le_iff hε]
-      intro u hu
-      rw [← g.map_nsmul, nsmul_eq_mul, ← g.map_add, ← g.map_add]
-      have hku : u + k * r ∈ Icc 0 (n * r) := by
-        refine ⟨by linarith [hu.1, mul_nonneg k.cast_nonneg hr], ?_⟩
-        have hk1 : (k : ℝ) + 1 ≤ n := by exact_mod_cast hk
-        nlinarith [hu.2]
-      exact (g.mem_flowBowenEntourage_iff.1 hxy) _ hku
+  rw [← g.flowBowenEntourage_dist_le_eq hr ε]
+  exact g.dynEntourage_flowBowenEntourage_eq _ hr hn
 
 /-! ### The dynamical distance as a pseudometric -/
 

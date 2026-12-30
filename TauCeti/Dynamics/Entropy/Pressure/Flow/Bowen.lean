@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Entropy.Pressure.Flow
+public import TauCeti.Dynamics.Flow.DynamicalDistance
 public import TauCeti.Dynamics.TopologicalEntropy.Flow
 import TauCeti.Analysis.Asymptotics.ExpGrowth
 import TauCeti.Topology.MetricSpace.Pseudo.Defs
@@ -108,6 +109,32 @@ theorem flowPressureNetSum_le_pressureNetSum_timeOne (ϕ : Flow ℝ X) (F : C(X,
   simpa only [birkhoffSum_flowTimeOnePotential] using
     hs'.sum_le_pressureNetSum (φ := flowTimeOnePotential ϕ F)
 
+/-- At positive integer horizons, the pressure sums of the time-one map for the time-one potential
+and the unit-horizon flow Bowen entourage equal the continuous-orbit flow pressure sums. -/
+theorem pressureNetSum_timeOne_flowBowenEntourage_eq (ϕ : Flow ℝ X) (F : C(X, ℝ))
+    (U : SetRel X X) {n : ℕ} (hn : 0 < n) :
+    pressureNetSum (ϕ 1) (flowTimeOnePotential ϕ F) (ϕ.flowBowenEntourage U 1) n =
+      ϕ.flowPressureNetSum F U n := by
+  have hent := ϕ.dynEntourage_flowBowenEntourage_eq U zero_le_one hn
+  rw [mul_one] at hent
+  simp only [pressureNetSum_def, flowPressureNetSum_def, birkhoffSum_flowTimeOnePotential,
+    IsDynNetIn, subset_univ, true_and, hent]
+
+/-- At every natural horizon (including `0`), the pressure sums of the time-one map for the
+time-one potential and the unit-horizon flow Bowen entourage are at most the continuous-orbit flow
+pressure sums. -/
+theorem pressureNetSum_timeOne_flowBowenEntourage_le (ϕ : Flow ℝ X) (F : C(X, ℝ))
+    (U : SetRel X X) (n : ℕ) :
+    pressureNetSum (ϕ 1) (flowTimeOnePotential ϕ F) (ϕ.flowBowenEntourage U 1) n ≤
+      ϕ.flowPressureNetSum F U n := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · have h0 : pressureNetSum (ϕ 1) (flowTimeOnePotential ϕ F) (ϕ.flowBowenEntourage U 1) 0 =
+        pressureNetSum (ϕ 1) (flowTimeOnePotential ϕ F) U 0 := by
+      simp only [pressureNetSum_def, IsDynNetIn, dynEntourage_zero]
+    rw [h0]
+    exact ϕ.pressureNetSum_timeOne_le_flowPressureNetSum F U 0
+  · exact (ϕ.pressureNetSum_timeOne_flowBowenEntourage_eq F U hn).le
+
 /-- Passing to a later horizon preserves eligible nets. The original sum is bounded by the later
 sum times the largest possible factor arising from the change in each orbit-integral weight. -/
 theorem flowPressureNetSum_le_mul_of_le [CompactSpace X] (ϕ : Flow ℝ X) (F : C(X, ℝ))
@@ -186,8 +213,19 @@ theorem flowTopologicalPressure_eq_iSup_limsup_flowPressureNetSum [CompactSpace 
 
 section Metric
 
-variable {Y : Type*} [PseudoMetricSpace Y] [CompactSpace Y]
-  (ϕ : Flow ℝ Y) (F : C(Y, ℝ))
+variable {Y : Type*} [PseudoMetricSpace Y]
+
+/-- At positive integer horizons, the pressure sums of the time-one map for the time-one potential
+and the closed entourage of `Flow.dynamicalDistance ϕ 1` equal the continuous-orbit flow pressure
+sums at the same radius. -/
+theorem pressureNetSum_timeOne_dynamicalDistance_eq (ϕ : Flow ℝ Y) (F : C(Y, ℝ))
+    {n : ℕ} (hn : 0 < n) (ε : ℝ) :
+    pressureNetSum (ϕ 1) (flowTimeOnePotential ϕ F) {p | ϕ.dynamicalDistance 1 p.1 p.2 ≤ ε} n =
+      ϕ.flowPressureNetSum F {p | dist p.1 p.2 ≤ ε} n := by
+  rw [← ϕ.flowBowenEntourage_dist_le_eq zero_le_one ε]
+  exact ϕ.pressureNetSum_timeOne_flowBowenEntourage_eq F _ hn
+
+variable [CompactSpace Y] (ϕ : Flow ℝ Y) (F : C(Y, ℝ))
 
 /-- The upper growth rates for disjoint open continuous-orbit Bowen balls converge to the
 flow pressure as the radius decreases to zero. -/
