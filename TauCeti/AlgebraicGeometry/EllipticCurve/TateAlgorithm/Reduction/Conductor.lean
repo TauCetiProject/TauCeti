@@ -99,7 +99,10 @@ theorem hasFiniteMulSupport_pow_algorithmicOggExponent (W : WeierstrassCurve K) 
 /-- **The algorithmic conductor** `∏ᵥ 𝔭ᵥ ^ fᵥ` of an elliptic curve over the fraction field of a
 Dedekind domain `O`: the product over the height-one primes of `O` of the prime powers whose
 exponents are the algorithmic Ogg exponents `fᵥ = v (Δ_min,ᵥ) − mᵥ + 1` read off Tate's algorithm.
-The product is finite (`hasFiniteMulSupport_pow_algorithmicOggExponent`). -/
+The product is finite (`hasFiniteMulSupport_pow_algorithmicOggExponent`).
+
+The conductor of `W` is defined through the ramification of its Galois representations. That its
+exponents are the numbers `fᵥ` is Ogg's formula, which is not proved here. -/
 noncomputable def algorithmicConductor (W : WeierstrassCurve K) [W.IsElliptic] : Ideal O :=
   ∏ᶠ v : HeightOneSpectrum O,
     v.asIdeal ^ W.algorithmicOggExponent (Localization.AtPrime v.asIdeal)

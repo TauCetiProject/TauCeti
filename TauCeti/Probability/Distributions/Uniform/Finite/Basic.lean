@@ -10,6 +10,8 @@ public import Mathlib.Probability.UniformOn
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.Probability.Cdf
+import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.Probability.ConditionalProbability
 
 /-!
 # Uniform measures on finite types
@@ -29,11 +31,21 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
 * `Finset.support_uniformOn_coe_finset`: in a T₁ space, the topological support of a finite
   uniform law is its finite set.
 * `Finset.uniformOn_univ_real_finset`: finite-type uniform masses are normalized cardinalities.
-* `TauCeti.Probability.uniformOn_univ_singleton_ne_zero`: the uniform law on a finite type charges
+* `TauCeti.Probability.uniformOn_univ_apply`: the uniform law on a finite type gives a set its
+  proportion of the points; `TauCeti.Probability.uniformOn_univ_singleton`: in particular each point
+  has mass the inverse of the number of points.
+* `TauCeti.Probability.uniformOn_univ_singleton_ne_zero` and
+  `TauCeti.Probability.uniformOn_univ_real_singleton_pos`: the uniform law on a finite type charges
   every point.
+* `TauCeti.Probability.uniformOn_toReal`: the uniform law on any set `S` gives an event `T` the mass
+  `|S ∩ T| / |S|`; `TauCeti.Probability.uniformOn_compl_self`: it gives `Sᶜ` zero mass.
+* `TauCeti.Probability.uniformOn_univ_real`: the uniform law on a type gives a set its proportion
+  of the points (zero on an infinite type).
 * `TauCeti.Probability.uniformOn_univ_real_singleton`: in particular each point has mass `1 / n`.
 * `Finset.integral_uniformOn_finset`: integration against a finite uniform law is a
   normalized finite sum.
+* `TauCeti.Probability.lintegral_uniformOn_univ`: the Lebesgue integral against the uniform law on a
+  finite type is a normalized finite sum.
 * `TauCeti.Probability.integral_uniformOn_univ_eq_expect`: on a finite type it is the average
   `𝔼 x, f x`.
 * `TauCeti.Probability.setIntegral_uniformOn_univ_prod`: a set integral on the product with a
@@ -42,8 +54,12 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
   label masses and cumulative masses are proportions of inputs.
 * `Set.integrable_map_uniformOn` and `Finset.integral_map_uniformOn_finset`:
   every labelled observable is integrable, with expectation given by its average over inputs.
+* `Set.Finite.cond_uniformOn`: conditioning the uniform law on a finite set `s` on a set `t` gives
+  the uniform law on `s ∩ t`.
 * `Set.BijOn.map_uniformOn`: a bijection between sets pushes a uniform law to
   the uniform law on its target, with no finiteness restriction.
+* `Set.map_subtypeVal_uniformOn_univ`: the uniform law on the type of the elements of a set `s` is
+  sent by the inclusion to the uniform law on `s`.
 * `Equiv.measurePreserving_uniformOn_univ`: a measurable bijection is measure preserving
   between the `uniformOn univ` measures on its domain and codomain (both are zero when the
   carriers are infinite or empty).
@@ -156,6 +172,18 @@ theorem aemeasurable_uniformOn [MeasurableSpace β] (s : Set α) (f : α → β)
     exact aemeasurable_sum_measure_iff.2 fun _ ↦ aemeasurable_dirac.smul_measure _
   · simp [(uniformOn_eq_zero).2 (Or.inl hs)]
 
+/-- The uniform law on a finite set `s`, conditioned on a set `t`, is the uniform law on `s ∩ t`.
+Both sides are the zero measure when `s ∩ t` is empty. No measurability of `t` is needed. -/
+theorem Finite.cond_uniformOn {s : Set α} (hs : s.Finite) (t : Set α) :
+    (uniformOn s)[|t] = uniformOn (s ∩ t) := by
+  have hst : MeasurableSet (s ∩ t) := (hs.inter_of_left t).measurableSet
+  -- Almost every point is in `s`, so conditioning on `t` is conditioning on `s ∩ t`.
+  have hae : t =ᵐ[uniformOn s] (s ∩ t : Set α) := by
+    filter_upwards [ae_cond_mem (μ := Measure.count) hs.measurableSet] with x hx
+    simp [hx]
+  rw [cond_congr_ae hae, uniformOn, cond_cond_eq_cond_inter' hs.measurableSet hst
+    (Measure.count_apply_lt_top.2 hs).ne, Set.inter_eq_right.2 Set.inter_subset_left, uniformOn]
+
 end Set
 
 namespace TauCeti.Probability
@@ -169,11 +197,65 @@ theorem uniformOn_univ_singleton_ne_zero [Finite α] (a : α) :
   exact ENNReal.div_ne_zero.2
     ⟨Measure.count_ne_zero (Set.singleton_nonempty a), ENNReal.natCast_ne_top _⟩
 
+omit [MeasurableSingletonClass α] in
+/-- The uniform law on a finite type gives every point positive real-valued mass, for an arbitrary
+σ-algebra on the type. -/
+theorem uniformOn_univ_real_singleton_pos [Finite α] (a : α) :
+    0 < (uniformOn (Set.univ : Set α)).real {a} :=
+  ENNReal.toReal_pos (uniformOn_univ_singleton_ne_zero a) (measure_ne_top _ _)
+
+/-- The mass of a set under the uniform measure on a finite type is its proportion of the points.
+See `TauCeti.Probability.uniformOn_univ_real` for the real-valued version. -/
+theorem uniformOn_univ_apply [Finite α] (s : Set α) :
+    uniformOn (Set.univ : Set α) s = (s.ncard : ℝ≥0∞) / Nat.card α := by
+  let _ : Fintype α := Fintype.ofFinite α
+  rw [uniformOn_univ, Measure.count_apply s.toFinite.measurableSet, ← s.toFinite.cast_ncard_eq,
+    Nat.card_eq_fintype_card, ENat.toENNReal_coe]
+
+/-- Each point has mass the inverse of the number of points under the uniform measure on a finite
+type. -/
+@[simp]
+theorem uniformOn_univ_singleton [Finite α] (a : α) :
+    uniformOn (Set.univ : Set α) {a} = (Nat.card α : ℝ≥0∞)⁻¹ := by
+  rw [uniformOn_univ_apply, Set.ncard_singleton, Nat.cast_one, one_div]
+
+/-- The real-valued mass of an event under a uniform measure is the ratio of its cardinality to
+the cardinality of the sampling set. This also covers the zero measure when the sampling set is
+empty or infinite, where both sides vanish. -/
+theorem uniformOn_toReal (S T : Set α) :
+    (uniformOn S T).toReal =
+      (Nat.card {x : α // x ∈ S ∩ T} : ℝ) /
+        (Nat.card {x : α // x ∈ S} : ℝ) := by
+  rw [Nat.card_coe_set_eq, Nat.card_coe_set_eq]
+  rcases S.finite_or_infinite with hS | hS
+  · simp [uniformOn, cond_apply hS.measurableSet, Measure.count_apply_finite _ hS,
+      Measure.count_apply_finite _ (hS.inter_of_left T), ← Set.ncard_eq_toFinset_card,
+      div_eq_inv_mul]
+  · simp [uniformOn_eq_zero.2 (.inl hS), hS.ncard]
+
+/-- The uniform measure on a set gives its complement zero mass. -/
+@[simp]
+theorem uniformOn_compl_self (S : Set α) : uniformOn S Sᶜ = 0 := by
+  rw [← measureReal_eq_zero_iff, measureReal_def, uniformOn_toReal]
+  simp
+
+/-- The real-valued mass of a set under the uniform measure on a whole type is its proportion of
+the points: the case `S = univ` of `TauCeti.Probability.uniformOn_toReal`. When the type is
+infinite both sides vanish. -/
+theorem uniformOn_univ_real (A : Set α) :
+    (uniformOn (Set.univ : Set α)).real A = A.ncard / Nat.card α := by
+  rw [measureReal_def, uniformOn_toReal, Set.univ_inter, Nat.card_coe_set_eq, Nat.card_univ]
+
 /-- The uniform measure on a finite type gives each point mass `1 / n`, `n` the number of points. -/
 @[simp]
 theorem uniformOn_univ_real_singleton [Fintype α] (x : α) :
     (uniformOn (Set.univ : Set α)).real {x} = (Fintype.card α : ℝ)⁻¹ := by
   simpa using Finset.uniformOn_univ_real_finset {x}
+
+/-- The Lebesgue integral against the uniform law on a finite type is the average over the type. -/
+theorem lintegral_uniformOn_univ [Fintype α] (f : α → ℝ≥0∞) :
+    ∫⁻ x, f x ∂uniformOn (Set.univ : Set α) = (Fintype.card α : ℝ≥0∞)⁻¹ * ∑ x, f x := by
+  simp [lintegral_fintype, Finset.sum_mul, mul_comm (Fintype.card α : ℝ≥0∞)⁻¹]
 
 /-- Integration against the uniform law on a finite type is the average over the type. -/
 theorem integral_uniformOn_univ [Fintype α] [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -198,12 +280,7 @@ theorem setIntegral_uniformOn_univ_prod [Fintype α] [NormedAddCommGroup E] [Nor
     (hh : IntegrableOn h A ((uniformOn (Set.univ : Set α)).prod μ)) :
     ∫ z in A, h z ∂(uniformOn Set.univ).prod μ =
       (Fintype.card α : ℝ)⁻¹ • ∑ a, ∫ b in Prod.mk a ⁻¹' A, h (a, b) ∂μ := by
-  rw [← integral_indicator hA, integral_prod _ (hh.integrable_indicator hA),
-    integral_uniformOn_univ]
-  congr 1
-  refine Finset.sum_congr rfl fun a _ ↦ ?_
-  rw [← integral_indicator (measurable_prodMk_left hA)]
-  exact integral_congr_ae (.of_forall fun b ↦ (Set.indicator_comp_right (Prod.mk a)).symm)
+  rw [setIntegral_eq_integral_setIntegral_prodMk_left _ hA hh, integral_uniformOn_univ]
 
 end TauCeti.Probability
 
@@ -230,6 +307,13 @@ theorem map_uniformOn {f : α → β} {s : Set α} {t : Set β}
     rw [(uniformOn_eq_zero).2 (Or.inl hs), (uniformOn_eq_zero).2 (Or.inl ht), Measure.map_zero]
 
 end Set.BijOn
+
+/-- The uniform law on the type of the elements of a set `s` is sent by the inclusion to the uniform
+law on `s`. Both are the zero measure when `s` is infinite or empty. -/
+@[simp]
+theorem Set.map_subtypeVal_uniformOn_univ (s : Set α) :
+    (uniformOn (univ : Set s)).map Subtype.val = uniformOn s := by
+  rw [(injOn_subtypeVal (s := univ)).bijOn_image.map_uniformOn, Subtype.coe_image_univ]
 
 namespace Function.Embedding
 

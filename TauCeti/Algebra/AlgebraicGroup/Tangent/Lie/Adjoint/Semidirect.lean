@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.SemidirectProduct
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.ConePoints
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.Points
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 
 /-!
@@ -35,6 +35,8 @@ representation of the L-group. Weil–Deligne parameters are defined with this r
 
 * `TauCeti.CommHopfAlgCat.baseChange_tangentAction_endOfPoint`: compatibility of the action of `Θ`
   with the adjoint action.
+* `TauCeti.CommHopfAlgCat.semidirectAdjoint_eq_endOfPoint`: if `θ` acts trivially on `G`, then
+  `(g, θ)` acts as `Ad(g)`.
 * `AlgHom.rTensor_semidirectAdjoint`: naturality in the coefficient algebra `A`.
 * `TauCeti.CommHopfAlgCat.semidirectAdjoint_mem_nilpotentConePoints_iff`: the nilpotent cone is
   stable under `G(A) ⋊ Θ`.
@@ -82,6 +84,10 @@ noncomputable def tangentAction (ρ : Θ →* Aut H) : Representation R Θ 𝔤 
 theorem tangentAction_apply (ρ : Θ →* Aut H) (θ : Θ) :
     tangentAction ρ θ = dualCotangentMap ((ρ θ)⁻¹).asIso.hom.hom :=
   (rfl)
+
+/-- An element of `Θ` that acts trivially on the group acts trivially on the Lie algebra. -/
+theorem tangentAction_eq_one {ρ : Θ →* Aut H} {θ : Θ} (hθ : ρ θ = 1) : tangentAction ρ θ = 1 := by
+  rw [tangentAction_apply, hθ, ← map_one ρ, ← tangentAction_apply, map_one]
 
 variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)] {A : Type*} [CommRing A] [Algebra R A]
@@ -143,6 +149,14 @@ theorem semidirectAdjoint_inr (ρ : Θ →* Aut H) (θ : Θ) :
     semidirectAdjoint ρ A (inr θ) = (tangentAction ρ θ).baseChange A := by
   ext
   simp [semidirectAdjoint_apply]
+
+/-- An element of the semidirect product whose component in `Θ` acts trivially on the group acts on
+the Lie algebra through its component in the group of points. -/
+theorem semidirectAdjoint_eq_endOfPoint {ρ : Θ →* Aut H}
+    {x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Θ} (hx : ρ x.right = 1) :
+    semidirectAdjoint ρ A x = Comodule.endOfPoint 𝔤 x.left.ofConv := by
+  ext
+  simp [semidirectAdjoint_apply, tangentAction_eq_one hx]
 
 /-- The adjoint representation of the semidirect product is natural in the coefficient algebra. -/
 theorem _root_.AlgHom.rTensor_semidirectAdjoint {B : Type*} [CommRing B] [Algebra R B]

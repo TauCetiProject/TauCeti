@@ -44,10 +44,19 @@ separation all of its subgradients lie in `K`.
   `f⋆⋆ = f` for a pairing representing the continuous dual of `E`, and
   `TauCeti.fenchelConjugate_flip_fenchelConjugate_eq_iff`, its converse for a compatible
   topology;
+* `TauCeti.exists_fenchelConjugate_ne_top` — for a pairing representing the continuous dual of `E`,
+  the conjugate of a convex lower semicontinuous function that is never `⊥` is not identically `⊤`;
 * `TauCeti.exists_innerₗ_eq` — the inner product pairing of a complete real inner product space
   represents every continuous linear functional, and
   `TauCeti.fenchelConjugate_innerₗ_fenchelConjugate_innerₗ` — the Fenchel–Moreau theorem on such
   a space;
+* `TauCeti.ClosedProperConvex.fenchelConjugate` — for a pairing representing the continuous dual of
+  `E` and continuous on `F`, the conjugate of a closed proper convex function is closed proper
+  convex, and `TauCeti.ClosedProperConvex.fenchelConjugate_innerₗ`, the same on a complete real
+  inner product space;
+* `TauCeti.mem_subdifferential_fenchelConjugate_innerₗ_iff` — for a lower semicontinuous convex
+  function that is never `⊥` on a complete real inner product space, `x ∈ ∂f⋆(y)` if and only if
+  `y ∈ ∂f(x)`;
 * `ConvexOn.legendreTransformToReal_legendreTransformToReal` — real biconjugation for a convex,
   lower semicontinuous function with everywhere finite conjugate on a complete real inner product
   space;
@@ -219,6 +228,16 @@ theorem fenchelConjugate_flip_fenchelConjugate_eq (hB : ∀ ℓ : E →L[ℝ] �
   rw [← hx₀, ← hy]
   exact coe_add_le_fenchelConjugate_flip_fenchelConjugate B (fun x => (hy x).symm ▸ hle x) x₀
 
+/-- For a pairing `B` that represents every continuous linear functional on `E`, the conjugate of a
+convex lower semicontinuous function that is never `⊥` is not identically `⊤`. -/
+theorem exists_fenchelConjugate_ne_top (hB : ∀ ℓ : E →L[ℝ] ℝ, ∃ y, ∀ x, B x y = ℓ x)
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hlsc : LowerSemicontinuous f)
+    (hbot : ∀ x, f x ≠ ⊥) : ∃ y, fenchelConjugate B f y ≠ ⊤ := by
+  by_contra! h
+  refine hbot 0 ?_
+  rw [← fenchelConjugate_flip_fenchelConjugate_eq hB hf hlsc hbot,
+    (funext h : fenchelConjugate B f = ⊤), fenchelConjugate_top]
+
 /-- **The Fenchel–Moreau theorem, with its converse.** For a pairing `B` that represents every
 continuous linear functional on `E` and makes every functional `x ↦ B x y` continuous, a function
 `f : E → EReal` equals its biconjugate exactly when it has convex real epigraph, is lower
@@ -242,6 +261,22 @@ theorem fenchelConjugate_flip_fenchelConjugate_eq_iff
     · exact fenchelConjugate_flip_fenchelConjugate_eq hB hf hlsc hbot
     · exact le_antisymm (fenchelConjugate_flip_fenchelConjugate_le B ⊥) bot_le
 
+/-- **The conjugate of a closed proper convex function is closed proper convex**, for a pairing `B`
+that represents every continuous linear functional on `E` and a topology on `F` in which every
+functional `B x` is continuous. -/
+theorem ClosedProperConvex.fenchelConjugate [TopologicalSpace F] (hf : ClosedProperConvex f)
+    (hB : ∀ ℓ : E →L[ℝ] ℝ, ∃ y, ∀ x, B x y = ℓ x) (hBc : ∀ x, Continuous (B x)) :
+    ClosedProperConvex (TauCeti.fenchelConjugate B f) := by
+  obtain ⟨x, hx⟩ := hf.exists_ne_top
+  -- If `f⋆ ≡ ⊤`, then `f = f⋆⋆ ≡ ⊥`.
+  obtain ⟨y, hy⟩ : ∃ y, TauCeti.fenchelConjugate B f y ≠ ⊤ := by
+    by_contra! htop
+    refine hf.ne_bot x ?_
+    rw [← fenchelConjugate_flip_fenchelConjugate_eq hB hf.convex_epigraph hf.lowerSemicontinuous
+      hf.ne_bot]
+    exact (fenchelConjugate_eq_bot_iff B.flip).2 htop
+  exact closedProperConvex_fenchelConjugate B hBc hx hy
+
 end Pairing
 
 /-- By the Fréchet–Riesz theorem, the inner product pairing of a complete real inner product
@@ -261,6 +296,28 @@ theorem fenchelConjugate_innerₗ_fenchelConjugate_innerₗ {G : Type*} [NormedA
     fenchelConjugate (innerₗ G) (fenchelConjugate (innerₗ G) f) = f := by
   have h := fenchelConjugate_flip_fenchelConjugate_eq (B := innerₗ G) exists_innerₗ_eq hf hlsc hbot
   rwa [flip_innerₗ] at h
+
+/-- On a complete real inner product space, the conjugate of a closed proper convex function for the
+inner product pairing is closed proper convex. -/
+theorem ClosedProperConvex.fenchelConjugate_innerₗ {G : Type*} [NormedAddCommGroup G]
+    [InnerProductSpace ℝ G] [CompleteSpace G] {f : G → EReal} (hf : ClosedProperConvex f) :
+    ClosedProperConvex (TauCeti.fenchelConjugate (innerₗ G) f) :=
+  hf.fenchelConjugate exists_innerₗ_eq continuous_innerₗ_apply
+
+/-- **Subgradient reciprocity on a complete real inner product space.** For a lower semicontinuous
+function `f` with convex real epigraph that is never `⊥`, the graph of the subdifferential of the
+conjugate is the transpose of the graph of the subdifferential of `f`. -/
+-- High priority: `simp` must use this before `mem_subdifferential_iff` unfolds the left-hand side.
+@[simp high]
+theorem mem_subdifferential_fenchelConjugate_innerₗ_iff {G : Type*} [NormedAddCommGroup G]
+    [InnerProductSpace ℝ G] [CompleteSpace G] {f : G → EReal}
+    (hf : Convex ℝ {p : G × ℝ | f p.1 ≤ p.2}) (hlsc : LowerSemicontinuous f)
+    (hbot : ∀ x, f x ≠ ⊥) {x y : G} :
+    x ∈ subdifferential (innerₗ G) (fenchelConjugate (innerₗ G) f) y ↔
+      y ∈ subdifferential (innerₗ G) f x := by
+  have h := mem_subdifferential_fenchelConjugate_iff (innerₗ G) (f := f) (x := x) (y := y)
+  rw [flip_innerₗ] at h
+  exact h (congrFun (fenchelConjugate_innerₗ_fenchelConjugate_innerₗ hf hlsc hbot) x)
 
 end TauCeti
 

@@ -240,7 +240,8 @@ variable {D : Type*} [Category* D] [Preadditive D] [HasZeroObject D] [HasShift D
   (F : E.ProjectiveStableCategory ⥤ D) [F.IsEquivalence] [F.Additive]
   (hF : letI := hE.stableHasShift; F.CommShift ℤ)
 
-/-- Transport Happel's pretriangulation along an equivalence respecting the target's shift. -/
+/-- Transport the pretriangulation of the stable category along an equivalence respecting the
+target's shift. -/
 @[instance_reducible]
 noncomputable def pretriangulatedOfCommShiftEquivalence : Pretriangulated D :=
   letI := hE.stableHasShift
@@ -249,7 +250,8 @@ noncomputable def pretriangulatedOfCommShiftEquivalence : Pretriangulated D :=
   letI := hF
   Triangulated.Localization.pretriangulated F (MorphismProperty.isomorphisms _)
 
-/-- The equivalence used to transport Happel's pretriangulation is a triangle functor. -/
+/-- The equivalence used to transport the pretriangulation of the stable category is a triangle
+functor. -/
 theorem isTriangulated_functor_ofCommShiftEquivalence :
     letI := hE.stableHasShift
     letI := hE.stableShiftFunctor_additive
@@ -263,7 +265,7 @@ theorem isTriangulated_functor_ofCommShiftEquivalence :
   letI := hF
   Triangulated.Localization.isTriangulated_functor F (MorphismProperty.isomorphisms _)
 
-/-- Happel's transported pretriangulation satisfies the octahedral axiom. -/
+/-- The transported pretriangulation satisfies the octahedral axiom. -/
 theorem isTriangulated_ofCommShiftEquivalence :
     letI := hE.pretriangulatedOfCommShiftEquivalence F hF
     IsTriangulated D := by

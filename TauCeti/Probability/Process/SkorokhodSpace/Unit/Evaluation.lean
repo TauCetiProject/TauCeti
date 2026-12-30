@@ -23,6 +23,10 @@ the initial time every path is continuous, so evaluation at `0` is continuous ev
 Consequently, J1 convergence of paths gives convergence of their values at the final time and at
 every time where the limit is continuous.
 
+At a time where the path may jump, the smaller of its value and its left limit is still jointly
+lower semicontinuous in the path and the time
+(`TauCeti.CadlagUnit.lowerSemicontinuous_min_leftLim`).
+
 ## References
 
 * P. Billingsley, *Convergence of Probability Measures*, second edition, Wiley, 1999,
@@ -52,24 +56,21 @@ private theorem continuousAt_of_continuousAt_eval (ht : t ≠ 1)
   have ht1 : unitInterval.toNNReal t < 1 :=
     unitInterval.toNNReal_lt_one_iff.2 (unitInterval.lt_one_iff_ne_one.2 ht)
   -- The half-line path `y` follows `f` before time `1` and then stays at the left limit of `f`.
-  let x := Cadlag.extendUnit f
-  let y := Cadlag.concat 1 x (Cadlag.const (Function.leftLim x 1))
-  have hyf : Cadlag.restrictUnit 1 (Cadlag.concat 1 y (Cadlag.const (x 1))) = f := by
-    rw [Cadlag.concat_concat_self, Cadlag.concat_const_eq_stop, Cadlag.restrictUnit_stop,
-      Cadlag.restrictUnit_one_extendUnit]
+  let y : Cadlag E := Cadlag.freeze 1 (Cadlag.extendUnit f)
+  have hyf : Cadlag.restrictUnit 1 (Cadlag.concat 1 y (Cadlag.const (f 1))) = f := by simp [y]
   -- Replacing the final value does not affect evaluation at `t`, so evaluation at `t` is
   -- continuous at `y`.
   have hy : ContinuousAt (fun z : Cadlag E ↦ z (unitInterval.toNNReal t)) y := by
     have hc : ContinuousAt (fun z : Cadlag E ↦
-        Cadlag.restrictUnit 1 (Cadlag.concat 1 z (Cadlag.const (x 1)))) y :=
+        Cadlag.restrictUnit 1 (Cadlag.concat 1 z (Cadlag.const (f 1)))) y :=
       (Cadlag.continuousAt_restrictUnit_concat
-        (Cadlag.continuousAt_coe_concat_const_leftLim 1 x)).comp
-        (f := fun z ↦ (z, Cadlag.const (x 1))) (by fun_prop)
+        (Cadlag.freeze 1 (Cadlag.extendUnit f)).property).comp
+        (f := fun z ↦ (z, Cadlag.const (f 1))) (by fun_prop)
     simpa [Function.comp_def, ht1] using ContinuousAt.comp (g := fun g : CadlagUnit E ↦ g t)
       (by rwa [hyf]) hc
   have hft : (fun s : I ↦ y (unitInterval.toNNReal s)) =ᶠ[𝓝 t] f := by
     filter_upwards [Iio_mem_nhds (unitInterval.lt_one_iff_ne_one.2 ht)] with s hs
-    simp [y, x, unitInterval.toNNReal_lt_one_iff.2 (mem_Iio.1 hs)]
+    simp [y, unitInterval.toNNReal_lt_one_iff.2 (mem_Iio.1 hs)]
   exact ((Cadlag.continuousAt_eval_iff.1 hy).comp
     unitInterval.toNNReal_continuous.continuousAt).congr hft
 
@@ -81,5 +82,16 @@ exactly when `t` is the final time or the path is continuous at `t`. -/
   rintro (rfl | hf)
   · exact continuous_eval_one.continuousAt
   · exact continuousAt_eval_of_continuousAt hf
+
+/-- For paths valued in a linear order, the smaller of the value and the left limit of a path at a
+time is a jointly lower semicontinuous function of the path and the time. -/
+theorem lowerSemicontinuous_min_leftLim [LinearOrder E] [OrderClosedTopology E] :
+    LowerSemicontinuous
+      fun p : CadlagUnit E × I ↦ min (Function.leftLim p.1 p.2) (p.1 p.2) := by
+  have hcont : Continuous fun p : CadlagUnit E × I ↦
+      (Cadlag.extendUnit p.1, unitInterval.toNNReal p.2) :=
+    Cadlag.continuous_extendUnit.prodMap unitInterval.toNNReal_continuous
+  have h := (Cadlag.lowerSemicontinuous_min_leftLim (E := E)).comp hcont
+  simpa [Function.comp_def] using h
 
 end TauCeti.CadlagUnit

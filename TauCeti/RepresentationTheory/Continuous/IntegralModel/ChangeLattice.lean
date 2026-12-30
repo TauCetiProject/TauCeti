@@ -49,18 +49,19 @@ variable {E : Type*} [CommRing E] [Algebra O E]
 /-- The jointly continuous action on the quotient of the ambient representation by
 a stable lattice, with scalars restricted to the coefficient ring. -/
 def modLattice (T : IntegralModel O ρ) : ContinuousRep Γ O (V ⧸ T.lattice) :=
-  let ρ₀ : ContinuousRep Γ O V := ⟨ρ.toRepresentation.restrictScalars O, by
-    simpa only [Representation.restrictScalars_apply] using ρ.continuous_action⟩
-  ρ₀.quotient T.lattice (fun g x hx ↦ by
-    rw [← ContinuousRep.coe_toRepresentation, Representation.restrictScalars_apply]
-    exact T.stable g x hx)
+  (ρ.restrictScalars O).quotient T.lattice (by
+    simpa only [ContinuousRep.restrictScalars_apply] using T.stable)
+
+/-- The coefficient representation is the quotient after restriction of scalars to `O`. -/
+theorem modLattice_def (T : IntegralModel O ρ) :
+    T.modLattice = (ρ.restrictScalars O).quotient T.lattice (by
+      simpa only [ContinuousRep.restrictScalars_apply] using T.stable) :=
+  (rfl)
 
 @[simp]
 theorem modLattice_apply_mk (T : IntegralModel O ρ) (g : Γ) (x : V) :
     T.modLattice g (Submodule.Quotient.mk x) = Submodule.Quotient.mk (ρ g x) := by
-  unfold modLattice
-  rw [ContinuousRep.quotient_apply_mk, ← ContinuousRep.coe_toRepresentation,
-    Representation.restrictScalars_apply, ContinuousRep.coe_toRepresentation]
+  rw [modLattice_def, ContinuousRep.quotient_apply_mk, ContinuousRep.restrictScalars_apply]
 
 omit [ContinuousAdd V] [ContinuousAdd U] in
 private theorem mapQ_restrictScalars_apply_mk (T : IntegralModel O ρ) (L : IntegralModel O σ)
@@ -130,9 +131,11 @@ theorem changeLattice_toLinearMap (h : S ≤ T) :
   intro x
   rw [mapQ_restrictScalars_apply_mk, ContinuousRep.Hom.id_apply, mapQ_apply, LinearMap.id_apply]
 
-/-- Two coefficient morphisms agree if they agree on classes of ambient vectors. -/
+/-- Morphisms from the coefficient representation agree if they agree on classes of
+ambient vectors. -/
 @[ext 1100]
-theorem modLattice_hom_ext {L : IntegralModel O σ} {f g : S.modLattice.Hom L.modLattice}
+theorem modLattice_hom_ext {N : Type*} [AddCommMonoid N] [Module O N] [TopologicalSpace N]
+    {τ : ContinuousRep Γ O N} {f g : S.modLattice.Hom τ}
     (h : ∀ x : V, f (Submodule.Quotient.mk x) = g (Submodule.Quotient.mk x)) : f = g :=
   ContinuousRep.Hom.ext fun x ↦ Submodule.Quotient.induction_on _ x h
 

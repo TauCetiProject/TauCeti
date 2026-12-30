@@ -67,8 +67,13 @@ requiring the reference measure itself to be sigma-finite.
   measurability of the weight.
 * `MeasureTheory.Measure.quasiMeasurePreserving_of_map_eq_withDensity`: a map sending `μ` to a
   measure with a density with respect to `ν` is quasi-measure-preserving from `μ` to `ν`.
+* `MeasureTheory.Measure.map_eq_withDensity_of_map_comp_cast`: a family of densities on
+  `Fin k → X`, one for each `k`, presents the law of a random tuple as soon as it presents the law
+  of the tuple reindexed along an equality of lengths.
 * `MeasureTheory.MeasurePreserving.withDensity_comp`: a measure-preserving map carries a measure
   weighted by a pulled-back weight to the target measure weighted by that weight.
+* `MeasureTheory.MeasurePreserving.withDensity_comp_of_measurableEmbedding`: the same for a
+  measurable embedding, with no measurability of the weight.
 * `MeasureTheory.Measure.withDensity_withDensity_inv_of_monoidHom` cancels a character weight
   by evaluating the character at inverse elements.
 * `MeasureTheory.Measure.isMulRightInvariant_withDensity_of_map` produces a right invariant
@@ -114,6 +119,10 @@ requiring the reference measure itself to be sigma-finite.
   sets are equal pointwise.
 * `MeasureTheory.isFiniteMeasure_withDensity_ofReal_exp`: a finite measure weighted by `exp ∘ g`,
   with `g` bounded above almost everywhere, is finite.
+* `MeasureTheory.withDensity_ofReal_exp_add`: weighting by `exp f` and then by `exp g` is weighting
+  by `exp (f + g)`.
+* `MeasureTheory.smul_le_and_le_smul_withDensity_exp`: exponential densities whose exponents differ
+  by a function with values in `[a, b]` define measures comparable up to `exp a` and `exp b`.
 * `MeasureTheory.withDensity_eq_iff_eq_withDensity_inv`: an equation `μ.withDensity f = ν`
   is equivalent to `μ = ν.withDensity f⁻¹` when `f` is a.e. nonzero for `μ` and a.e. finite for
   `ν`.
@@ -384,6 +393,18 @@ theorem quasiMeasurePreserving_of_map_eq_withDensity {μ : Measure α} {ν : Mea
   rw [hμ]
   exact withDensity_absolutelyContinuous ν j
 
+/-- **Densities of tuples do not depend on how their length is written.** Let `μ k` and `D k` be a
+reference measure and a weight on `Fin k → X` for every `k`. If `m = n` and the random tuple `E` of
+length `m`, reindexed to length `n`, has density `D n` with respect to `μ n`, then `E` has density
+`D m` with respect to `μ m`. -/
+theorem map_eq_withDensity_of_map_comp_cast {Ω X : Type*} [MeasurableSpace Ω] [MeasurableSpace X]
+    {P : Measure Ω} {μ : ∀ k, Measure (Fin k → X)} {D : ∀ k, (Fin k → X) → ℝ≥0∞} {m n : ℕ}
+    (h : m = n) {E : Ω → Fin m → X}
+    (hE : P.map (fun ω ↦ E ω ∘ Fin.cast h.symm) = (μ n).withDensity (D n)) :
+    P.map E = (μ m).withDensity (D m) := by
+  subst h
+  simpa only [Fin.cast_refl, Function.comp_id] using hE
+
 /-- Weighting by a character and then by its value at the inverse restores the measure. -/
 theorem withDensity_withDensity_inv_of_monoidHom {G : Type*} [Group G] [MeasurableSpace G]
     (μ : Measure G) {c : G →* ℝ≥0} (hc : AEMeasurable c μ) :
@@ -486,6 +507,14 @@ theorem rnDeriv_map_affine (μ : Measure E) [μ.IsAddHaarMeasure] (A : E ≃L[�
 end MeasureTheory.Measure
 
 namespace MeasureTheory
+
+/-- **A measure-preserving embedding preserves pulled-back weights.** Unlike
+`MeasureTheory.MeasurePreserving.withDensity_comp`, no measurability of the weight `g` is needed. -/
+theorem MeasurePreserving.withDensity_comp_of_measurableEmbedding {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] {μ : Measure α} {ν : Measure β} {f : α → β} (hf : MeasurePreserving f μ ν)
+    (he : MeasurableEmbedding f) (g : β → ℝ≥0∞) :
+    MeasurePreserving f (μ.withDensity (g ∘ f)) (ν.withDensity g) :=
+  ⟨hf.measurable, by rw [he.map_withDensity_comp, hf.map_eq]⟩
 
 /-- **A measure-preserving map preserves pulled-back weights.** If `f` carries `μ` to `ν` and `g`
 is almost everywhere measurable for `ν`, then `f` carries `μ` weighted by `g ∘ f` to `ν` weighted
@@ -639,6 +668,32 @@ theorem integral_snd_withDensity {A B : Type*} [MeasurableSpace A] [MeasurableSp
     integral_withDensity_eq_integral_toReal_smul (by fun_prop)
       (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
   simp only [ENNReal.toReal_ofReal (hg₀ _), smul_eq_mul]
+
+/-- Exponential densities multiply by adding their exponents. Only the first exponent has to be
+measurable. -/
+theorem withDensity_ofReal_exp_add {α : Type*} [MeasurableSpace α] {μ : Measure α} {f : α → ℝ}
+    (hf : AEMeasurable f μ) (g : α → ℝ) :
+    (μ.withDensity fun x ↦ ENNReal.ofReal (Real.exp (f x + g x))) =
+      (μ.withDensity fun x ↦ ENNReal.ofReal (Real.exp (f x))).withDensity
+        fun x ↦ ENNReal.ofReal (Real.exp (g x)) := by
+  ext s hs
+  rw [withDensity_apply _ hs, withDensity_apply _ hs, restrict_withDensity hs,
+    lintegral_withDensity_eq_lintegral_mul_non_measurable₀ _
+      (hf.restrict.exp.ennreal_ofReal) (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
+  simp_rw [Pi.mul_apply, ← ENNReal.ofReal_mul (Real.exp_pos _).le, Real.exp_add]
+
+/-- Two exponential densities against the same measure `ρ` whose exponents differ by a function with
+values in `[a, b]` define comparable measures. -/
+theorem smul_le_and_le_smul_withDensity_exp {α : Type*} [MeasurableSpace α] {ρ : Measure α}
+    {f g : α → ℝ} {a b : ℝ} (h : ∀ᵐ x ∂ρ, g x - f x ∈ Set.Icc a b) :
+    ENNReal.ofReal (Real.exp a) • ρ.withDensity (fun x ↦ ENNReal.ofReal (Real.exp (f x))) ≤
+        ρ.withDensity (fun x ↦ ENNReal.ofReal (Real.exp (g x))) ∧
+      ρ.withDensity (fun x ↦ ENNReal.ofReal (Real.exp (g x))) ≤
+        ENNReal.ofReal (Real.exp b) • ρ.withDensity fun x ↦ ENNReal.ofReal (Real.exp (f x)) := by
+  simp_rw [← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
+  constructor <;> refine withDensity_mono (h.mono fun x hx ↦ ?_) <;>
+    rw [Pi.smul_apply, smul_eq_mul, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add] <;>
+    exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (by linarith [hx.1, hx.2]))
 
 /-- A measure with log-density bounded above almost everywhere against a finite measure is
 finite. -/

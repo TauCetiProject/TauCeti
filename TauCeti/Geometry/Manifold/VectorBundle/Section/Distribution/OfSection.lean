@@ -49,12 +49,18 @@ For each model covector `v : G →L[ℝ] ℝ`, the corresponding component acts 
 
 ## Main declarations
 
+* `TauCeti.BundleDistribution.ofSectionₗ`: the pairing of a locally integrable section with the
+  dual-density tests, as a linear functional, on any manifold.
 * `TauCeti.BundleDistribution.ofSection`: the distributional section of a section, zero unless
   the section is locally integrable, with `TauCeti.BundleDistribution.ofSection_apply`,
   `TauCeti.BundleDistribution.ofSection_zero`, `TauCeti.BundleDistribution.ofSection_add` (for
   bundle tests `TauCeti.BundleDistribution.ofSection_coe_add`),
   `TauCeti.BundleDistribution.ofSection_smul` and `TauCeti.BundleDistribution.ofSection_sum`; it
   only depends on the readings almost everywhere (`TauCeti.BundleDistribution.ofSection_congr_ae`).
+* `TauCeti.BundleDistribution.smulLeftDualCLM_ofSection_of_locallyIntegrableSection`: the product of
+  the distributional section of a locally integrable section `u` with a smooth function `f` is the
+  distributional section of `f u`; for smooth sections,
+  `TauCeti.BundleDistribution.smulLeftDualCLM_ofSection`.
 * `TauCeti.integralDensity_chartTestCLM`: the pairing with a test extended through a restriction
   of a preferred chart.
 * `TauCeti.chartDistributionCLM_ofSection_apply_apply`: the formula for each component when
@@ -103,8 +109,10 @@ theorem LocallyIntegrableSection.integrableDensity (hu : LocallyIntegrableSectio
     ((ContMDiffSection.mem_compactlySupported.1 σ.property).of_isClosed_subset
       (isClosed_tsupport _) (σ.val.closure_clm_section_apply_ne_zero_subset u))
 
-/-- Pairing a locally integrable section with dual-density tests, as a linear functional. -/
-private def BundleDistribution.ofSectionₗ (hu : LocallyIntegrableSection I G u) :
+/-- Pairing a locally integrable section `u` with dual-density tests, as a linear functional
+`φ ↦ ∫ φ (u)` (`TauCeti.BundleDistribution.ofSectionₗ_apply`). It needs no hypotheses on the
+manifold; `TauCeti.BundleDistribution.ofSection` is its continuous version. -/
+def BundleDistribution.ofSectionₗ (hu : LocallyIntegrableSection I G u) :
     DualDensityTest I M G W →ₗ[ℝ] ℝ where
   toFun φ := integralDensity fun x ↦ φ x (u x)
   map_add' φ ψ := by
@@ -123,6 +131,13 @@ private def BundleDistribution.ofSectionₗ (hu : LocallyIntegrableSection I G u
       -- Multiples of maps and of densities are both pointwise.
       rfl
     rw [h, integralDensity_smul, smul_eq_mul, RingHom.id_apply]
+
+/-- The linear functional of a locally integrable section `u` sends `φ` to `∫ φ (u)`. -/
+@[simp]
+theorem BundleDistribution.ofSectionₗ_apply (hu : LocallyIntegrableSection I G u)
+    (φ : DualDensityTest I M G W) :
+    ofSectionₗ hu φ = integralDensity fun x ↦ φ x (u x) :=
+  (rfl)
 
 end Pairing
 
@@ -418,6 +433,29 @@ theorem ofSection_sum {ι : Type*} (t : Finset ι) {u : ι → (x : M) → W x}
     simp_rw [Finset.sum_insert ha]
     rw [ofSection_add (hu a (Finset.mem_insert_self a t))
       (LocallyIntegrableSection.sum t hu'), ih hu']
+
+/-- The product of the distributional section of a locally integrable section `u` with a smooth
+function `f` is the distributional section of `f u`: `∫ φ (f u) = ∫ (f φ) (u)`. -/
+theorem smulLeftDualCLM_ofSection_of_locallyIntegrableSection (f : C^∞⟮I, M; ℝ⟯)
+    (hu : LocallyIntegrableSection I G u) :
+    BundleTest.smulLeftDualCLM f (ofSection I G u) = ofSection I G fun x ↦ f x • u x := by
+  ext φ
+  rw [BundleTest.smulLeftDualCLM_apply, ofSection_apply hu,
+    ofSection_apply (hu.continuous_smul f.contMDiff.continuous)]
+  congr 1
+  funext x
+  simp
+
+/-- The product of the distributional section of a smooth section `u` with a smooth function `f` is
+the distributional section of `f u`. -/
+@[simp]
+theorem smulLeftDualCLM_ofSection (f : C^∞⟮I, M; ℝ⟯) (u : Cₛ^∞⟮I; G, W⟯) :
+    BundleTest.smulLeftDualCLM f (ofSection I G u) = ofSection I G ⇑(f • u) := by
+  rw [smulLeftDualCLM_ofSection_of_locallyIntegrableSection f
+    (u.contMDiff.continuous.locallyIntegrableSection I)]
+  congr 1
+  funext x
+  simp
 
 end BundleDistribution
 

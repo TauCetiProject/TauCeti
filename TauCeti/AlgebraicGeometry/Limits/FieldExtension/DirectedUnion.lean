@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import TauCeti.Algebra.Category.Ring.DirectedUnion
 public import TauCeti.AlgebraicGeometry.Limits.Descent
 import Mathlib.AlgebraicGeometry.Noetherian
+import TauCeti.FieldTheory.IntermediateField.Inclusion
 
 /-!
 # Field extensions as directed unions of intermediate fields
@@ -144,6 +145,27 @@ theorem Scheme.Hom.exists_isPullback_of_iSup_eq_top [IsDirected ι (· ≤ ·)] 
 
 variable {E}
 
+/-- For intermediate fields `E₁ ≤ E₂` of `L / K`, the morphism `Spec L ⟶ Spec E₂` followed by
+`Spec E₂ ⟶ Spec E₁` is `Spec L ⟶ Spec E₁`. -/
+@[reassoc]
+theorem Spec.algebraMap_comp_map_inclusion {E₁ E₂ : IntermediateField K L} (h : E₁ ≤ E₂) :
+    Spec.algebraMap E₂ L ≫
+        Spec.map (CommRingCat.ofHom (IntermediateField.inclusion h).toRingHom) =
+      Spec.algebraMap E₁ L := by
+  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
+  rfl
+
+/-- For intermediate fields `E₁ ≤ E₂ ≤ E₃` of `L / K`, the morphism `Spec E₃ ⟶ Spec E₂` followed by
+`Spec E₂ ⟶ Spec E₁` is `Spec E₃ ⟶ Spec E₁`. -/
+@[reassoc]
+theorem Spec.map_inclusion_comp_map_inclusion {E₁ E₂ E₃ : IntermediateField K L} (h₁ : E₁ ≤ E₂)
+    (h₂ : E₂ ≤ E₃) :
+    Spec.map (CommRingCat.ofHom (IntermediateField.inclusion h₂).toRingHom) ≫
+        Spec.map (CommRingCat.ofHom (IntermediateField.inclusion h₁).toRingHom) =
+      Spec.map (CommRingCat.ofHom (IntermediateField.inclusion (h₁.trans h₂)).toRingHom) := by
+  simp only [← Spec.map_comp, ← CommRingCat.ofHom_comp, AlgHom.toRingHom_eq_coe,
+    ← AlgHom.comp_toRingHom, IntermediateField.inclusion_comp_inclusion]
+
 /-- A model over an intermediate field `E₁` of `L / K` of a scheme over `L` gives a model
 over every intermediate field `E₂` containing `E₁`, by base change along `Spec E₂ ⟶ Spec E₁`. -/
 theorem _root_.CategoryTheory.IsPullback.exists_isPullback_of_le
@@ -158,12 +180,8 @@ theorem _root_.CategoryTheory.IsPullback.exists_isPullback_of_le
   have : IsLocallyNoetherian Y := LocallyOfFiniteType.isLocallyNoetherian g
   have : QuasiSeparated g := QuasiSeparated.of_quasiSeparatedSpace g
   let ι := Spec.map (CommRingCat.ofHom (IntermediateField.inclusion h).toRingHom)
-  -- `Spec L ⟶ Spec E₁` factors as `Spec L ⟶ Spec E₂ ⟶ Spec E₁`.
-  have hι : Spec.algebraMap E₂ L ≫ ι = Spec.algebraMap E₁ L := by
-    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
-    rfl
   -- Base change `g` along `ι`; the given square is the composite of the two squares.
-  rw [← hι] at sq
+  rw [← Spec.algebraMap_comp_map_inclusion h] at sq
   exact ⟨pullback g ι, pullback.snd g ι, inferInstance, inferInstance, inferInstance, _,
     sq.of_right' (IsPullback.of_hasPullback g ι)⟩
 

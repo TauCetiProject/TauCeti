@@ -28,6 +28,8 @@ time-`t` map.
 ## Main definitions
 
 * `Flow.dynamicalDistance g t`: the dynamical distance over the times `[0, t]`.
+* `Flow.dynamicalPseudoMetricSpace g t`: on a compact space, the dynamical distance over the horizon
+  `|t|` as a pseudometric with the original uniformity.
 * `Flow.twoSidedBowenBall g x ε`: the points `ε`-close to `x` along `g` at all real times.
 
 ## Main results
@@ -39,6 +41,8 @@ time-`t` map.
 * `Flow.dynamicalDistance_add`: the cocycle formula at a sum of horizons.
 * `Flow.dynamicalDistance_natCast_mul_lt`: closeness for the dynamical distance of the time-`t` map
   over `n ≥ 1` steps gives closeness for the flow over the time `n * t`.
+* `Flow.uniformity_eq_iInf_dynamicalDistance`: on a compact space, the dynamical distance over a
+  horizon `t ≥ 0` generates the uniformity.
 * `Flow.mem_twoSidedBowenBall_iff_dynamicalDistance_le`,
   `Flow.mem_twoSidedBowenBall_iff_forall_int`: two-sided Bowen balls by dynamical distances.
 * `Flow.coverEntropy_twoSidedBowenBall_eq_zero`: a two-sided Bowen ball inside a compact orbit
@@ -53,7 +57,8 @@ time-`t` map.
 
 public section
 
-open Function Set
+open Filter Function Set
+open scoped Uniformity
 
 namespace Flow
 
@@ -227,11 +232,51 @@ steps are close for that of the flow over the horizon `n * t`, uniformly in `n`.
 theorem exists_forall_dynamicalDistance_natCast_mul_lt [CompactSpace X] (t : ℝ) (hε : 0 < ε) :
     ∃ δ > 0, ∀ n : ℕ, 0 < n → ∀ x y, TauCeti.dynamicalDistance (g t) n x y < δ →
       g.dynamicalDistance (n * t) x y < ε := by
-  obtain ⟨V, hV, hVε⟩ := TauCeti.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact g
+  obtain ⟨V, hV, hVε⟩ := g.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact
     (isCompact_Icc (a := (0 : ℝ)) (b := t)) (Metric.dist_mem_uniformity hε)
   obtain ⟨δ, hδ, hδV⟩ := Metric.mem_uniformity_dist.1 hV
   exact ⟨δ, hδ, fun n hn x y ↦ g.dynamicalDistance_natCast_mul_lt hn hε
     fun y z hyz s hs ↦ hVε y z (hδV hyz) s hs⟩
+
+/-! ### The dynamical distance as a pseudometric -/
+
+section Compact
+
+variable [CompactSpace X]
+
+/-- On a compact space, close points are close for the dynamical distance over a given horizon. -/
+theorem exists_forall_dynamicalDistance_lt (t : ℝ) (hε : 0 < ε) :
+    ∃ δ > 0, ∀ x y, dist x y < δ → g.dynamicalDistance t x y < ε := by
+  obtain ⟨δ, hδ, h⟩ := g.exists_forall_dynamicalDistance_natCast_mul_lt t hε
+  exact ⟨δ, hδ, fun x y hxy ↦ by simpa using h 1 one_pos x y (by simpa using hxy)⟩
+
+/-- On a compact space, the dynamical distance over a horizon `t ≥ 0` generates the uniformity. -/
+theorem uniformity_eq_iInf_dynamicalDistance (ht : 0 ≤ t) :
+    𝓤 X = ⨅ ε > 0, 𝓟 {p : X × X | g.dynamicalDistance t p.1 p.2 < ε} := by
+  refine le_antisymm (le_iInf₂ fun ε hε ↦ le_principal_iff.2 ?_) ?_
+  · obtain ⟨δ, hδ, h⟩ := g.exists_forall_dynamicalDistance_lt t hε
+    exact Metric.mem_uniformity_dist.2 ⟨δ, hδ, fun x y hxy ↦ h x y hxy⟩
+  · rw [PseudoMetricSpace.uniformity_dist]
+    exact iInf₂_mono fun ε _ ↦ principal_mono.2 fun p hp ↦
+      (g.dist_le_dynamicalDistance ht p.1 p.2).trans_lt hp
+
+/-- The distance `Flow.dynamicalDistance g |t|` of a flow on a compact space, as a pseudometric. Its
+uniformity, and so its topology, is definitionally the original one. -/
+noncomputable abbrev dynamicalPseudoMetricSpace (t : ℝ) : PseudoMetricSpace X where
+  dist := g.dynamicalDistance |t|
+  dist_self := g.dynamicalDistance_self |t|
+  dist_comm := g.dynamicalDistance_comm |t|
+  dist_triangle := g.dynamicalDistance_triangle |t|
+  toUniformSpace := inferInstance
+  uniformity_dist := g.uniformity_eq_iInf_dynamicalDistance (abs_nonneg t)
+
+/-- The distance of `Flow.dynamicalPseudoMetricSpace g t` is the dynamical distance over the horizon
+`|t|`. -/
+theorem dist_dynamicalPseudoMetricSpace (t : ℝ) (x y : X) :
+    (letI := g.dynamicalPseudoMetricSpace t; dist x y) = g.dynamicalDistance |t| x y :=
+  (rfl)
+
+end Compact
 
 /-! ### Two-sided Bowen balls -/
 

@@ -13,6 +13,7 @@ public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Subgroup
 public import TauCeti.GroupTheory.GroupAction.SubMulAction
 public import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.GroupTheory.GroupAction.Orbit.Invariant
 import TauCeti.Topology.Compactness.LocallyCompact
 import TauCeti.Topology.Homeomorph.Quotient
 import TauCeti.Topology.Maps.IsOpenMap
@@ -21,8 +22,8 @@ import TauCeti.Topology.Maps.IsOpenMap
 # Continuous maps, local charts and compactness of orbit spaces
 
 This file records continuity results for maps out of group quotients that do not require
-transitivity of an action, continuity of the residual action of a quotient group on an orbit space,
-and a compactness criterion for orbit spaces.
+transitivity of an action, continuity of the residual action of a quotient group and of a commuting
+action on an orbit space, and a compactness criterion for orbit spaces.
 
 For a group acting by homeomorphisms, the orbit projection is an open embedding on any open set
 where it is injective. The resulting open partial homeomorphism onto its image
@@ -39,7 +40,8 @@ quotient manifold is read off from a compact fundamental domain upstairs.
 ## Main results
 
 * `Topology.IsQuotientMap.orbitRelQuotientHomeomorph`: a quotient map whose fibres are the
-  orbits identifies the orbit space with its target.
+  orbits identifies the orbit space with its target. For an action by homeomorphisms the map
+  is open (`Topology.IsQuotientMap.isOpenQuotientMap_of_fibers_eq_orbits`).
 * `Topology.IsQuotientMap.quotientGroupHomeomorph`: a quotient map `G → X` whose fibres are the
   left cosets of a subgroup `H` identifies `G ⧸ H` with `X`.
 * `TauCeti.continuous_ofQuotientStabilizer` proves continuity of the orbit map descended to a
@@ -51,6 +53,8 @@ quotient manifold is read off from a compact fundamental domain upstairs.
   exactly when the section upstairs is.
 * `MulActionHom.continuous_orbitRelQuotientMap` and `AddActionHom.continuous_orbitRelQuotientMap`:
   a continuous equivariant map descends to a continuous map of orbit spaces.
+* `MulActionHom.compactSpace_orbitRelQuotient` and `AddActionHom.compactSpace_orbitRelQuotient`:
+  compactness of the orbit space passes to the target of a continuous surjective equivariant map.
 * `SubMulAction.continuous_orbitRelQuotientMap` and `SubAddAction.continuous_orbitRelQuotientMap`:
   the map `S / H → X / G` of orbit spaces induced by an `H`-invariant subset is continuous.
 * `MulActionHom.isEmbedding_orbitRelQuotientMap`: an equivariant embedding descends to an
@@ -94,25 +98,37 @@ quotient manifold is read off from a compact fundamental domain upstairs.
   `M ⧸ K → M ⧸ G` of orbit spaces as a continuous map.
 * `Subgroup.orbitRelQuotientHomeomorphMap`: for `f : G →* K` compatible with actions on `M`, the
   homeomorphism `M ⧸ Γ ≃ₜ M ⧸ Γ'` of orbit spaces of a subgroup `Γ` and its image `Γ'`.
+* `Subgroup.orbitRelQuotientHomeomorph` (and `AddSubgroup.orbitRelQuotientHomeomorph`): for a
+  normal subgroup `N` of `G`, the homeomorphism `(M ⧸ N) ⧸ (G ⧸ N) ≃ₜ M ⧸ G` of orbit spaces.
 * `TauCeti.MulAction.compactSpace_orbitRelQuotient_of_isCompact`: if a compact set meets every
   orbit, the orbit space is compact.
 * `TauCeti.MulAction.compactSpace_orbitRelQuotient_iff_exists_isCompact`: for an action by
   homeomorphisms of a weakly locally compact space, the orbit space is compact exactly when some
   compact set meets every orbit.
+* `IsOpen.existsUnique_isOpen_isCompact_preimage_quotientMk_orbitRel_eq`: an invariant
+  compact open set is the inverse image of a unique compact open set of the orbit space.
 * `QuotientGroup.compactSpace_of_isCompact_mul_eq_univ`: the specialization of
   `TauCeti.MulAction.compactSpace_orbitRelQuotient_of_isCompact` to the right action of a subgroup
   `Γ`: if `K * Γ = G` for a compact set `K`, then `G ⧸ Γ` is compact, for any topology on the
   group `G`.
+* `QuotientGroup.compactSpace_of_isCompact_subgroup_mul_eq_univ`: if `Γ * K = G` for a compact set
+  `K`, then `G ⧸ Γ` is compact, for any topology on the group `G` with continuous inversion.
 * `QuotientGroup.compactSpace_iff_exists_isCompact_mul_eq_univ`: the specialization of
   `TauCeti.MulAction.compactSpace_orbitRelQuotient_iff_exists_isCompact` to the right action of a
   subgroup `Γ`: in a weakly locally compact group with separately continuous multiplication,
   `G ⧸ Γ` is compact exactly when `K * Γ = G` for a compact set `K`.
+* `QuotientGroup.compactSpace_iff_exists_isCompact_coe_mul_eq_univ`: the same with
+  `Γ * K = G`, when inversion is continuous as well.
 * `MulAction.orbitRel.Quotient.continuousConstSMul_quotientGroup`: if `G` acts on `X` by
   homeomorphisms and `N` is a normal subgroup, then `G ⧸ N` acts on `X ⧸ N` by homeomorphisms.
 * `MulAction.orbitRel.Quotient.continuousSMul_quotientGroup`: if `G` acts continuously on `X` and
   `N` is a normal subgroup, the residual action of `G ⧸ N` on `X ⧸ N`, `[g] • [x] = [g • x]`, is
   continuous: both projections are open quotient maps, so their product is a quotient map, and on
   representatives the residual action is the action of `G` followed by the projection.
+* `MulAction.orbitRel.Quotient.instContinuousSMulOfSMulCommClass`: a continuous action of `L` on `Z`
+  that commutes with an action of `K` by homeomorphisms descends to a continuous action of `L` on
+  the orbit space of `K`. For instance a group `G` acts continuously by right translation, that is
+  through `Gᵐᵒᵖ`, on the space `Γ \ G` of right cosets of a subgroup.
 * `TauCeti.AddAction.orbitRelQuotientHomeomorphMultiplicative` and
   `TauCeti.MulAction.orbitRelQuotientHomeomorphAdditive`: canonical homeomorphisms identifying the
   orbit space of an action of `G` with that of `Multiplicative G` or `Additive G`.
@@ -276,6 +292,17 @@ theorem _root_.MulActionHom.continuous_orbitRelQuotientMap
     (hφ : Continuous φ) : Continuous φ.orbitRelQuotientMap :=
   isQuotientMap_quotient_mk'.continuous_iff.2 <|
     φ.orbitRelQuotientMap_comp_mk ▸ continuous_quot_mk.comp hφ
+
+/-- A continuous surjective equivariant map from an action with compact orbit space shows that the
+orbit space of the target is compact. -/
+@[to_additive /-- A continuous surjective equivariant map from an additive action with compact orbit
+space shows that the orbit space of the target is compact. -/]
+theorem _root_.MulActionHom.compactSpace_orbitRelQuotient
+    {G H X Y : Type*} [Group G] [Group H] [MulAction G X] [MulAction H Y]
+    [TopologicalSpace X] [TopologicalSpace Y] {σ : G → H} (φ : X →ₑ[σ] Y)
+    [CompactSpace (MulAction.orbitRel.Quotient G X)] (hφ : Continuous φ)
+    (hφs : Function.Surjective φ) : CompactSpace (MulAction.orbitRel.Quotient H Y) :=
+  (φ.orbitRelQuotientMap_surjective hφs).compactSpace (φ.continuous_orbitRelQuotientMap hφ)
 
 /-- The map `S / H → X / G` of orbit spaces induced by an `H`-invariant subset `S` of `X` is
 continuous. -/
@@ -539,6 +566,23 @@ theorem MulAction.compactSpace_orbitRelQuotient_iff_exists_isCompact [Continuous
   obtain ⟨g, rfl⟩ := MulAction.orbitRel_apply.1 (Quotient.exact hyx)
   exact ⟨g, hy⟩
 
+open scoped Pointwise in
+/-- For an action of a group on a topological space, a compact open set `U` that is stable under
+the group is the inverse image of a unique compact open set of the orbit space. The action need not
+be continuous. -/
+@[to_additive IsOpen.existsUnique_isOpen_isCompact_preimage_addQuotientMk_addOrbitRel_eq /-- For an
+action of an additive group on a topological space, a compact open set `U` that is stable under the
+group is the inverse image of a unique compact open set of the orbit space. The action need not be
+continuous. -/]
+theorem _root_.IsOpen.existsUnique_isOpen_isCompact_preimage_quotientMk_orbitRel_eq
+    {U : Set X} (hUo : IsOpen U) (hUc : IsCompact U) (hU : ∀ g : G, g • U = U) :
+    ∃! V : Set (Quotient (MulAction.orbitRel G X)), IsOpen V ∧ IsCompact V ∧
+      Quotient.mk (MulAction.orbitRel G X) ⁻¹' V = U := by
+  have hsat := isInvariantBlock_iff_preimage_image_quotientMk.1 fun g ↦ (hU g).subset
+  exact ⟨_, ⟨isQuotientMap_quotient_mk'.isOpen_preimage.1 (hsat.symm ▸ hUo),
+    hUc.image continuous_quotient_mk', hsat⟩, fun V ⟨_, _, hV⟩ ↦
+      Quotient.mk_surjective.preimage_injective (hV.trans hsat.symm)⟩
+
 end Compact
 
 end TauCeti
@@ -566,6 +610,17 @@ theorem compactSpace_of_isCompact_mul_eq_univ [TopologicalSpace G] {K : Set G} (
   refine ⟨⟨MulOpposite.op γ⁻¹, Subgroup.mem_op.2 (Γ.inv_mem hγ)⟩, ?_⟩
   rwa [Subgroup.mk_smul, op_smul_eq_mul, mul_inv_cancel_right]
 
+/-- If the left `Γ`-translates of a compact set `K` cover `G` and inversion is continuous, then
+`G ⧸ Γ` is compact. This is `QuotientGroup.compactSpace_of_isCompact_mul_eq_univ` for the compact
+set `K⁻¹`. -/
+@[to_additive /-- If the left `Γ`-translates of a compact set `K` cover `G` and negation is
+continuous, then `G ⧸ Γ` is compact. This is
+`QuotientAddGroup.compactSpace_of_isCompact_add_eq_univ` for the compact set `-K`. -/]
+theorem compactSpace_of_isCompact_subgroup_mul_eq_univ [TopologicalSpace G] [ContinuousInv G]
+    {K : Set G} (hK : IsCompact K) (hΓK : (Γ : Set G) * K = univ) : CompactSpace (G ⧸ Γ) :=
+  compactSpace_of_isCompact_mul_eq_univ hK.inv <| by
+    rw [← inv_univ, ← hΓK, mul_inv_rev, inv_coe_set]
+
 /-- In a weakly locally compact group with separately continuous multiplication, `G ⧸ Γ` is
 compact exactly when `K * Γ = G` for some compact set `K`. This is
 `TauCeti.MulAction.compactSpace_orbitRelQuotient_iff_exists_isCompact` for the right action of `Γ`
@@ -588,6 +643,22 @@ theorem compactSpace_iff_exists_isCompact_mul_eq_univ [TopologicalSpace G]
     exact mk_mul_of_mem x (Subgroup.mem_op.1 γ.property)
   · refine ⟨⟨MulOpposite.op (x⁻¹ * y), Subgroup.mem_op.2 (QuotientGroup.eq.1 hyx.symm)⟩, ?_⟩
     rwa [Subgroup.mk_smul, op_smul_eq_mul, mul_inv_cancel_left]
+
+/-- In a weakly locally compact group with separately continuous multiplication and continuous
+inversion, `G ⧸ Γ` is compact exactly when `Γ * K = G` for some compact set `K`: the form of
+`QuotientGroup.compactSpace_iff_exists_isCompact_mul_eq_univ` for the left action of `Γ`. -/
+@[to_additive /-- In a weakly locally compact additive group with separately continuous addition and
+continuous negation, `G ⧸ Γ` is compact exactly when `Γ + K = G` for some compact set `K`: the form
+of `QuotientAddGroup.compactSpace_iff_exists_isCompact_add_eq_univ` for the left action of `Γ`. -/]
+theorem compactSpace_iff_exists_isCompact_coe_mul_eq_univ [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [ContinuousInv G] [WeaklyLocallyCompactSpace G] :
+    CompactSpace (G ⧸ Γ) ↔ ∃ K : Set G, IsCompact K ∧ (Γ : Set G) * K = univ := by
+  rw [compactSpace_iff_exists_isCompact_mul_eq_univ]
+  -- inversion exchanges `K * Γ` and `Γ * K⁻¹`
+  have h (K : Set G) : (Γ : Set G) * K⁻¹ = univ ↔ K * (Γ : Set G) = univ := by
+    rw [← inv_inj, mul_inv_rev, inv_inv, inv_coe_set, inv_univ]
+  exact ⟨fun ⟨K, hK, hKΓ⟩ ↦ ⟨K⁻¹, hK.inv, (h K).mpr hKΓ⟩,
+    fun ⟨K, hK, hΓK⟩ ↦ ⟨K⁻¹, hK.inv, (h K⁻¹).mp (by rwa [inv_inv])⟩⟩
 
 end QuotientGroup
 
@@ -817,6 +888,18 @@ theorem orbitRelQuotientHomeomorph_symm_apply (hq : IsQuotientMap q)
   (hq.orbitRelQuotientHomeomorph h).symm_apply_eq.2
     (hq.orbitRelQuotientHomeomorph_mk h e).symm
 
+/-- A quotient map whose fibres are the orbits of an action by homeomorphisms is open. -/
+@[to_additive isOpenQuotientMap_of_fibers_eq_addOrbits
+  /-- A quotient map whose fibres are the orbits of an additive action by homeomorphisms
+  is open. -/]
+theorem isOpenQuotientMap_of_fibers_eq_orbits [ContinuousConstSMul G E] (hq : IsQuotientMap q)
+    (h : ∀ e e', q e = q e' ↔ e ∈ MulAction.orbit G e') : IsOpenQuotientMap q := by
+  let e := hq.orbitRelQuotientHomeomorph h
+  have he : q = e ∘ Quotient.mk _ :=
+    funext fun x ↦ (hq.orbitRelQuotientHomeomorph_mk h x).symm
+  rw [he]
+  exact e.isOpenQuotientMap.comp MulAction.isOpenQuotientMap_quotientMk
+
 end Topology.IsQuotientMap
 
 namespace Topology.IsQuotientMap
@@ -887,6 +970,18 @@ instance continuousSMul_quotientGroup [SeparatelyContinuousMul G] [ContinuousSMu
     rw [hcomp]
     exact continuous_quot_mk.comp continuous_smul
 
+/-- A continuous action on `Z` that commutes with an action of `K` by homeomorphisms descends to a
+continuous action on the space of `K`-orbits. -/
+@[to_additive /-- A continuous additive action on `Z` that commutes with an additive action of `K`
+by homeomorphisms descends to a continuous additive action on the space of `K`-orbits. -/]
+instance instContinuousSMulOfSMulCommClass {L K Z : Type*} [Group K] [TopologicalSpace Z]
+    [MulAction K Z] [ContinuousConstSMul K Z] [TopologicalSpace L] [SMul L Z] [SMulCommClass L K Z]
+    [ContinuousSMul L Z] : ContinuousSMul L (orbitRel.Quotient K Z) where
+  continuous_smul := by
+    rw [← (IsOpenQuotientMap.id.prodMap
+      (isOpenQuotientMap_quotientMk (Γ := K) (T := Z))).continuous_comp_iff, smul_comp_prodMap_mk]
+    exact continuous_quot_mk.comp continuous_smul
+
 end MulAction.orbitRel.Quotient
 
 namespace Subgroup
@@ -954,6 +1049,50 @@ theorem orbitRelQuotientHomeomorphMap_symm_mk (Γ : Subgroup G) {Γ' : Subgroup 
     (Γ.orbitRelQuotientHomeomorphMap hf hΓ).symm (Quotient.mk _ x) = Quotient.mk _ x :=
   (Γ.orbitRelQuotientHomeomorphMap hf hΓ).symm_apply_eq.2
     (Γ.orbitRelQuotientHomeomorphMap_mk hf hΓ x).symm
+
+/-- **Orbit spaces in stages, topologically.** For a normal subgroup `N` of `G`, the orbit space of
+the residual action of `G ⧸ N` on `M ⧸ N` is homeomorphic to `M ⧸ G`. The underlying bijection is
+`Subgroup.orbitRelQuotientEquiv`. -/
+@[to_additive /-- **Orbit spaces in stages, topologically.** For a normal additive subgroup `N` of
+`G`, the orbit space of the residual action of `G ⧸ N` on `M ⧸ N` is homeomorphic to `M ⧸ G`. The
+underlying bijection is `AddSubgroup.orbitRelQuotientEquiv`. -/]
+def orbitRelQuotientHomeomorph (N : Subgroup G) [N.Normal] :
+    MulAction.orbitRel.Quotient (G ⧸ N) (MulAction.orbitRel.Quotient N M) ≃ₜ
+      MulAction.orbitRel.Quotient G M where
+  toEquiv := N.orbitRelQuotientEquiv
+  continuous_toFun :=
+    (isQuotientMap_quotient_mk'.comp isQuotientMap_quotient_mk').continuous_iff.2 <|
+      continuous_quotient_mk'.congr fun x ↦ (N.orbitRelQuotientEquiv_mk x).symm
+  continuous_invFun := isQuotientMap_quotient_mk'.continuous_iff.2 <|
+    (continuous_quotient_mk'.comp continuous_quotient_mk').congr
+      fun x ↦ (N.orbitRelQuotientEquiv_symm_mk x).symm
+
+/-- The underlying equivalence of `Subgroup.orbitRelQuotientHomeomorph` is
+`Subgroup.orbitRelQuotientEquiv`. -/
+@[to_additive (attr := simp) /-- The underlying equivalence of
+`AddSubgroup.orbitRelQuotientHomeomorph` is `AddSubgroup.orbitRelQuotientEquiv`. -/]
+theorem orbitRelQuotientHomeomorph_toEquiv (N : Subgroup G) [N.Normal] :
+    (N.orbitRelQuotientHomeomorph (M := M)).toEquiv = N.orbitRelQuotientEquiv :=
+  (rfl)
+
+/-- `Subgroup.orbitRelQuotientHomeomorph` sends the class of the `N`-orbit of `x` to the `G`-orbit
+of `x`. -/
+@[to_additive (attr := simp) /-- `AddSubgroup.orbitRelQuotientHomeomorph` sends the class of the
+`N`-orbit of `x` to the `G`-orbit of `x`. -/]
+theorem orbitRelQuotientHomeomorph_mk (N : Subgroup G) [N.Normal] (x : M) :
+    N.orbitRelQuotientHomeomorph
+        (Quotient.mk'' (Quotient.mk'' x : MulAction.orbitRel.Quotient N M)) =
+      (Quotient.mk'' x : MulAction.orbitRel.Quotient G M) :=
+  N.orbitRelQuotientEquiv_mk x
+
+/-- The inverse of `Subgroup.orbitRelQuotientHomeomorph` sends the `G`-orbit of `x` to the class of
+its `N`-orbit. -/
+@[to_additive (attr := simp) /-- The inverse of `AddSubgroup.orbitRelQuotientHomeomorph` sends the
+`G`-orbit of `x` to the class of its `N`-orbit. -/]
+theorem orbitRelQuotientHomeomorph_symm_mk (N : Subgroup G) [N.Normal] (x : M) :
+    N.orbitRelQuotientHomeomorph.symm (Quotient.mk'' x : MulAction.orbitRel.Quotient G M) =
+      Quotient.mk'' (Quotient.mk'' x : MulAction.orbitRel.Quotient N M) :=
+  N.orbitRelQuotientEquiv_symm_mk x
 
 end Subgroup
 

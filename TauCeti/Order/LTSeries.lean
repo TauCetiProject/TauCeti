@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Order.Cover
 public import Mathlib.Order.RelSeries
+import Mathlib.Data.Fintype.EquivFin
 
 /-!
 # Sums over the strictly increasing chains between two elements
@@ -19,6 +20,8 @@ the chains from `a` to `b` of a quantity read off the list of vertices of the ch
 the chains of length zero, is a sum over the chains from the elements above `a` to `b`, with `a`
 put in front. This is the recursion along which sums over strictly increasing paths, such as the
 terms of homological perturbation along a triangular perturbation, are computed.
+
+A strict chain enumerating the entire preorder forces totality and ends at a greatest element.
 
 The file also has the evaluation lemmas for parts of a series, and the chain read backwards.
 Mathlib's `RelSeries.reverse` is a series for the inverse relation, and `LTSeries.dual` is the same
@@ -39,6 +42,9 @@ series as a strictly increasing chain in the order dual.
 * `LTSeries.map_apply`: evaluating `p.map f` at index `i` gives `f (p i)`.
 * `RelSeries.finite_covBy`: instance: a finite preorder has finitely many saturated chains.
 * `LTSeries.sum_toList_eq_sum_cons`: the recursion for sums over the chains from `a` to `b`.
+* `RelSeries.apply_head_add_length_nsmul_le`, `LTSeries.apply_head_add_length_nsmul_le`: a function
+  which grows by at least `c` from each term to the next grows by at least `n • c` along a series of
+  length `n`.
 -/
 
 public section
@@ -89,6 +95,20 @@ theorem apply_eq_of_eq {p q : RelSeries r} (h : p = q) {m : ℕ} (hp : m < p.len
   subst h
   rfl
 
+/-- A function `f` with `f a + c ≤ f b` whenever `a` is related to `b` satisfies
+`f x₀ + n • c ≤ f xₙ` for every series `x₀, x₁, …, xₙ` of the relation. -/
+theorem apply_head_add_length_nsmul_le {G : Type*} [AddMonoid G] [Preorder G] [AddRightMono G]
+    {f : α → G} {c : G} (p : RelSeries r) (hf : ∀ ⦃a b⦄, (a, b) ∈ r → f a + c ≤ f b) :
+    f p.head + p.length • c ≤ f p.last := by
+  suffices h : ∀ i : Fin (p.length + 1), f p.head + (i : ℕ) • c ≤ f (p i) from h (Fin.last _)
+  intro i
+  induction i using Fin.induction with
+  | zero => simp [RelSeries.head]
+  | succ i ih =>
+    rw [Fin.val_succ, succ_nsmul, ← add_assoc]
+    rw [Fin.val_castSucc] at ih
+    exact (add_le_add_left ih c).trans (hf (p.step i))
+
 /-- A finite preorder has only finitely many saturated chains: forgetting that the steps
 are covers embeds them into the finite type `LTSeries α`. -/
 instance finite_covBy {α : Type*} [Preorder α] [Finite α] :
@@ -109,6 +129,29 @@ instance finite_covBy {α : Type*} [Preorder α] [Finite α] :
 end RelSeries
 
 namespace LTSeries
+
+/-- A strict chain with as many entries as the type has elements visits every element. -/
+theorem surjective_of_length_succ_eq_card {α : Type*} [Preorder α] [Fintype α]
+    (c : LTSeries α) (hc : c.length + 1 = Fintype.card α) : Function.Surjective c :=
+  ((Fintype.bijective_iff_injective_and_card c).mpr
+    ⟨c.strictMono.injective, by simpa only [Fintype.card_fin] using hc⟩).surjective
+
+/-- The last entry of a surjective strict chain is greatest. -/
+theorem isGreatest_last_of_surjective {α : Type*} [Preorder α]
+    (c : LTSeries α) (hs : Function.Surjective c) : IsGreatest Set.univ c.last := by
+  refine ⟨Set.mem_univ _, ?_⟩
+  intro i _
+  obtain ⟨k, rfl⟩ := hs i
+  exact c.monotone (Fin.le_last k)
+
+/-- A preorder admitting a surjective strict chain is total. -/
+theorem total_of_surjective {α : Type*} [Preorder α]
+    (c : LTSeries α) (hs : Function.Surjective c) : Std.Total (α := α) (· ≤ ·) := by
+  constructor
+  intro i j
+  obtain ⟨k, rfl⟩ := hs i
+  obtain ⟨l, rfl⟩ := hs j
+  exact (le_total k l).imp (fun hkl ↦ c.monotone hkl) (fun hlk ↦ c.monotone hlk)
 
 /-- Evaluating `p.map f` at index `i` gives the image under `f` of the `i`-th entry of `p`.
 
@@ -158,6 +201,13 @@ theorem dual_dual (p : LTSeries α) : p.dual.dual = p :=
   RelSeries.ext rfl (funext fun i ↦ congrArg p (Fin.rev_rev i))
 
 end Dual
+
+/-- A function `f` with `f a + c ≤ f b` for all `a < b` satisfies `f k₀ + n • c ≤ f kₙ` for every
+strictly increasing chain `k₀ < k₁ < ⋯ < kₙ`. -/
+theorem apply_head_add_length_nsmul_le {α G : Type*} [Preorder α] [AddMonoid G] [Preorder G]
+    [AddRightMono G] {f : α → G} {c : G} (p : LTSeries α) (hf : ∀ ⦃a b⦄, a < b → f a + c ≤ f b) :
+    f p.head + p.length • c ≤ f p.last :=
+  RelSeries.apply_head_add_length_nsmul_le p fun _ _ h ↦ hf (by simpa using h)
 
 variable {α : Type*} [Preorder α] [Fintype α] [DecidableLT α] [DecidableEq α]
   {M : Type*} [AddCommMonoid M]

@@ -10,7 +10,9 @@ public import Mathlib.MeasureTheory.Measure.FiniteMeasure
 public import TauCeti.MeasureTheory.Group.Circle
 import Mathlib.Analysis.Complex.OpenMapping
 import Mathlib.Analysis.Normed.Module.Connected
+import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.MeasureTheory.Measure.Prokhorov
+import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # The Herglotz representation of holomorphic functions with nonnegative real part
@@ -79,10 +81,8 @@ private lemma circleAverage_herglotzRieszKernel_smul_re_add_of_center_zero
     (continuous_re.comp_continuousOn hcont).circleIntegrable'
   have hreC : CircleIntegrable (fun ζ ↦ ((f ζ).re : ℂ)) 0 R :=
     (continuous_ofReal.comp_continuousOn (continuous_re.comp_continuousOn hcont)).circleIntegrable'
-  have hball : ball (0 : ℂ) R ⊆ (sphere 0 |R|)ᶜ := by
-    intro z hz hzs
-    rw [abs_of_pos hR, mem_sphere_zero_iff_norm] at hzs
-    exact (mem_ball_zero_iff.1 hz).ne hzs
+  have hball : ball (0 : ℂ) R ⊆ (sphere 0 |R|)ᶜ :=
+    sphere_abs_disjoint_ball.subset_compl_left
   -- `G` is the Herglotz–Riesz integral of the real part of `f`; it is holomorphic on the disc.
   set G : ℂ → ℂ := fun z ↦
     circleAverage (fun ζ ↦ herglotzRieszKernel 0 z ζ • ((f ζ).re : ℂ)) 0 R with hG_def
@@ -160,17 +160,12 @@ theorem _root_.MeasureTheory.Measure.herglotzTransform_zero (μ : Measure Circle
 private lemma notMem_sphere_of_mem_ball (hw : w ∈ ball (0 : ℂ) 1) : w ∉ sphere (0 : ℂ) 1 :=
   Set.disjoint_left.1 sphere_disjoint_ball.symm hw
 
-private lemma coe_sub_ne_zero (hw : w ∉ sphere (0 : ℂ) 1) (z : Circle) : (z : ℂ) - w ≠ 0 := by
-  rw [sub_ne_zero]
-  rintro rfl
-  simp at hw
-
 /-- Off the unit circle, the Herglotz–Riesz kernel `(z + w) / (z - w)` is continuous in the
 circle variable `z`. -/
 lemma continuous_herglotzRieszKernel_circle (hw : w ∉ sphere (0 : ℂ) 1) :
     Continuous fun z : Circle ↦ ((z : ℂ) + w) / ((z : ℂ) - w) :=
   (continuous_subtypeVal.add continuous_const).div (continuous_subtypeVal.sub continuous_const)
-    (coe_sub_ne_zero hw)
+    (Circle.coe_sub_ne_zero (mt mem_sphere_zero_iff_norm.2 hw))
 
 /-- Evaluation of the Herglotz transform off the unit circle is continuous for weak convergence. -/
 theorem continuous_herglotzTransform_finiteMeasure (hw : w ∉ sphere (0 : ℂ) 1) :
@@ -205,13 +200,13 @@ theorem _root_.MeasureTheory.Measure.hasDerivAt_herglotzTransform
   have hderiv : ∀ z : Circle, ∀ w ∈ ball w₀ ε, HasDerivAt (fun w ↦ ((z : ℂ) + w) / ((z : ℂ) - w))
       (2 * z / ((z : ℂ) - w) ^ 2) w := by
     intro z w hw
-    have hne := coe_sub_ne_zero (notMem_sphere_of_mem_ball (hball hw)) z
+    have hne := Circle.coe_sub_ne_zero (mem_ball_zero_iff.1 (hball hw)).ne z
     exact (((hasDerivAt_id' w).const_add (z : ℂ)).div
       ((hasDerivAt_id' w).const_sub (z : ℂ)) hne).congr_deriv (by ring)
   have hF' : Continuous fun z : Circle ↦ 2 * (z : ℂ) / ((z : ℂ) - w₀) ^ 2 :=
     (continuous_const.mul continuous_subtypeVal).div
       ((continuous_subtypeVal.sub continuous_const).pow 2)
-      fun z ↦ pow_ne_zero 2 (coe_sub_ne_zero (notMem_sphere_of_mem_ball hw₀) z)
+      fun z ↦ pow_ne_zero 2 (Circle.coe_sub_ne_zero hw₀'.ne z)
   refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (bound := fun _ ↦ 2 / ε ^ 2)
     (ball_mem_nhds w₀ hε) ?_ ((continuous_herglotzRieszKernel_circle
       (notMem_sphere_of_mem_ball hw₀)).integrable_of_hasCompactSupport

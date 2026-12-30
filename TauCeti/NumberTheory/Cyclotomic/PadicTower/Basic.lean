@@ -15,6 +15,7 @@ public import TauCeti.NumberTheory.Cyclotomic.Tower
 import Mathlib.RingTheory.Norm.Basic
 import TauCeti.NumberTheory.Cyclotomic.IntegralClosure
 import TauCeti.NumberTheory.LocalField.RootsOfUnity.Cyclotomic
+import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.RingTheory.PowerBasis
 
 /-!
@@ -72,8 +73,9 @@ is `Φ_{p ^ (n + 1)}(X + 1)`. Here `ℤ_p` acts on `K n` through `Ω`, compatibl
   every `ℚ_p`-automorphism of `Ω` preserves `K n`, and fixes it pointwise if it fixes `ρ n`.
 * `TauCeti.padicCyclotomicField.mem_of_pow_eq_one`: every `p ^ (n + 1)`-th root of unity of `Ω`
   lies in `K n`.
-* `TauCeti.padicCyclotomicField.mem_cyclotomicTower_iff_exists_mem`: the full cyclotomic tower
-  `ℚ_p(μ_{p^∞})` is the union of the levels `K n`.
+* `TauCeti.padicCyclotomicField.mem_cyclotomicTower_iff_exists_mem` and
+  `TauCeti.padicCyclotomicField.le_cyclotomicTower`: the full cyclotomic tower `ℚ_p(μ_{p^∞})` is
+  the union of the levels `K n`.
 * `TauCeti.padicCyclotomicField.integralClosure_eq_adjoin_root_sub_one`: the integral closure of
   `ℤ_p` in `K n` is `ℤ_p[ζ n - 1]`.
 * `TauCeti.padicCyclotomicField.minpoly_integralRoot_sub_one`: the minimal polynomial of
@@ -123,7 +125,7 @@ noncomputable def root (n : ℕ) : padicCyclotomicField p Ω n :=
 @[simp]
 theorem coe_root (n : ℕ) : (root p Ω n : Ω) = compatibleCyclotomicRoot p Ω n := (rfl)
 
-local instance : NeZero (p : Ω) := NeZero.nat_of_injective (algebraMap ℚ_[p] Ω).injective
+attribute [local instance] neZero_natCast_p
 
 variable [IsAlgClosed Ω]
 
@@ -209,6 +211,10 @@ theorem mem_cyclotomicTower_iff_exists_mem {x : Ω} :
     exact mem_of_pow_eq_one p Ω (by rw [pow_succ, pow_mul, hy, one_pow])
   · exact (padicCyclotomicField_le_iff p Ω).mpr
       (mem_cyclotomicTower_of_pow_eq_one (n := n + 1) (hρ n).pow_eq_one) hn
+
+/-- Each level `ℚ_p(ρ n)` lies in the full cyclotomic tower `ℚ_p(μ_{p^∞})`. -/
+theorem le_cyclotomicTower (n : ℕ) : padicCyclotomicField p Ω n ≤ cyclotomicTower p ℚ_[p] Ω :=
+  fun _ hx ↦ (mem_cyclotomicTower_iff_exists_mem p Ω).mpr ⟨n, hx⟩
 
 /-- The levels of the tower increase with `n`. -/
 theorem monotone : Monotone (padicCyclotomicField p Ω) :=

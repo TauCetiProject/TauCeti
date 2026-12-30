@@ -5,11 +5,15 @@ Authors: Chris Birkbeck
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.NumberTheory.ModularForms.Basic
 public import Mathlib.NumberTheory.ModularForms.NormTrace
 public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
+public import TauCeti.GroupTheory.Index.Indicator
 import Mathlib.Analysis.Calculus.FDeriv.Star
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -68,8 +72,12 @@ AINTLIB `LeanModularForms` project
   vanishes on a nonempty open subset of the upper half-plane is zero.
 * `ModularForm.slash_scalar`: a real scalar matrix acts by its scalar to the power `k - 2`
   under the weight-`k` slash action.
+* `ModularForm.slash_upperTriangular_eq`: the slash action of a positive-determinant real
+  upper-triangular matrix on an arbitrary function.
 * `SlashAction.slash_eq_of_rightCoset_eq`: slashing a `H₁`-invariant element by `x` depends
   only on the right coset `H₁ x`, for any slash action.
+* `SlashAction.finite_range_slash_iff`: finitely many translates means invariance under a subgroup
+  of finite index.
 * `SlashInvariantFormClass.SL_slash_eq`: a form invariant under the image of `Γ ≤ SL(2, ℤ)`
   is fixed by the slash action of every element of `Γ`.
 * `SlashInvariantForm.slash_action_eqn_of_det_pos`: the transformation law
@@ -81,8 +89,14 @@ AINTLIB `LeanModularForms` project
 * `TauCeti.ModularForm.SL_slash_neg`, `TauCeti.ModularForm.SL_slash_zpow_eq_self_of_slash_eq`:
   for `A ∈ SL(2, ℤ)`, `f ∣[k] (-A) = (-1)^k • f ∣[k] A`, and invariance under `A` passes to
   every integer power of `A`.
+* `TauCeti.ModularForm.SL_slash_zero_aeval`: weight-zero slashing commutes with evaluating a
+  polynomial in a function.
+* `TauCeti.ModularForm.eq_neg_one_zpow_of_slash_neg_one_eq_smul`: if `-1` acts on a nonzero
+  function by a scalar in weight `k`, that scalar is `(-1)^k`.
 * `TauCeti.ModularForm.eq_zero_of_slash_neg_one_eq`: in odd weight, a function invariant under the
   slash action of `-1` vanishes.
+* `TauCeti.ModularForm.slash_eq_zpow_signIndicator_smul`: a `Γ`-invariant function of weight `k`
+  transforms under `±Γ` by the `k`-th power of the sign character of `Γ` in `±Γ`.
 * `TauCeti.ModularForm.sum_slash_out_inv_slash_eq_self`: the trace to level one, the sum of the
   slashes of a `Γ`-invariant function over the cosets of `Γ` in `SL(2, ℤ)`, is invariant under
   `SL(2, ℤ)`.
@@ -206,6 +220,30 @@ lemma slash_eq_of_rightCoset_eq {β H A : Type*} [Group H] [AddMonoid A] [SlashA
     _ = f ∣[k] (y * x⁻¹ * x) := (SlashAction.slash_mul k (y * x⁻¹) x f).symm
     _ = f ∣[k] y := by rw [inv_mul_cancel_right]
 
+/-- A function has finitely many translates under a slash action exactly when it is invariant under
+a subgroup of finite index. -/
+theorem finite_range_slash_iff {β H A : Type*} [Group H] [AddMonoid A] [SlashAction β H A]
+    {k : β} {f : A} : (Set.range fun γ : H ↦ f ∣[k] γ).Finite ↔
+      ∃ H₁ : Subgroup H, H₁.FiniteIndex ∧ ∀ γ ∈ H₁, f ∣[k] γ = f := by
+  -- the translates are the orbit of `f` under the left action `γ • f = f ∣[k] γ⁻¹`
+  let _ : SMul H A := ⟨fun γ g ↦ g ∣[k] γ⁻¹⟩
+  -- this is the definition of the scalar multiplication just introduced
+  have hsmul (γ : H) (g : A) : γ • g = g ∣[k] γ⁻¹ := rfl
+  let _ : MulAction H A :=
+    { one_smul := fun g ↦ by rw [hsmul, inv_one, SlashAction.slash_one]
+      mul_smul := fun a b g ↦ by
+        rw [hsmul, hsmul, hsmul, _root_.mul_inv_rev, SlashAction.slash_mul] }
+  have horbit : MulAction.orbit H f = Set.range fun γ : H ↦ f ∣[k] γ := by
+    ext g
+    simp only [MulAction.mem_orbit_iff, hsmul, Set.mem_range]
+    exact (inv_surjective.exists (p := fun γ : H ↦ f ∣[k] γ = g)).symm
+  rw [← horbit, MulAction.finite_orbit_iff_finiteIndex_stabilizer]
+  refine ⟨fun h ↦ ⟨_, h, fun γ hγ ↦ ?_⟩, fun ⟨H₁, _, hf⟩ ↦
+    Subgroup.finiteIndex_of_le (H := H₁) fun γ hγ ↦ ?_⟩
+  · simpa [hsmul] using MulAction.mem_stabilizer_iff.mp (inv_mem hγ)
+  · rw [MulAction.mem_stabilizer_iff, hsmul]
+    exact hf _ (inv_mem hγ)
+
 end SlashAction
 
 namespace TauCeti.ModularForm
@@ -225,19 +263,51 @@ theorem SL_slash_neg (k : ℤ) (f : ℍ → ℂ) (A : SL(2, ℤ)) :
   -- Mathlib states the `-I` law with the constant function `(-1) ^ k`; as a scalar it is `•`.
   exact ModularForm.SL_smul_slash k A f ((-1 : ℂ) ^ k)
 
+/-- **The central character on `±Γ`.** If `f` is invariant under the weight-`k` slash action of
+`Γ`, then every `γ ∈ ±Γ` acts on `f` by `ε(γ) ^ k`, where `ε = Subgroup.signIndicator Γ` is `1` on
+`Γ` and `-1` off it: `γ ∈ Γ` acts trivially and `γ ∈ -Γ ∖ Γ` acts by `(-1) ^ k`. On `±Γ` the sign
+indicator is a character (`Subgroup.index_subgroupOf_adjoinNegOne_dvd_two`), trivial when
+`-1 ∈ Γ` and with value `-1` at `-1` otherwise. So for `-1 ∉ Γ` and odd `k`, a form of weight `k`
+on `Γ` transforms under `±Γ` by this character, whose value `(-1) ^ k` at `-1` is the one the
+weight forces. For instance, if `-T ∈ Γ` and `k` is odd, `f` is skew-periodic,
+`f (τ + 1) = -f τ`, as in Diamond–Shurman, *A First Course in Modular Forms*, §3.2. -/
+theorem slash_eq_zpow_signIndicator_smul {Γ : Subgroup SL(2, ℤ)} (hf : ∀ γ ∈ Γ, f ∣[k] γ = f)
+    {γ : SL(2, ℤ)} (hγ : γ ∈ Γ.adjoinNegOne) :
+    f ∣[k] γ = ((Γ.signIndicator γ : ℤ) : ℂ) ^ k • f := by
+  by_cases h : γ ∈ Γ
+  · simp [Γ.signIndicator_of_mem h, hf _ h]
+  · have h' : -γ ∈ Γ := (Subgroup.mem_adjoinNegOne_iff.mp hγ).resolve_left h
+    rw [Γ.signIndicator_of_notMem h, ← neg_neg γ, SL_slash_neg, hf _ h']
+    simp
+
 /-- At weight `0` the slash action of `SL(2, ℤ)` is composition with the Möbius action. -/
 theorem SL_slash_zero (f : ℍ → ℂ) (A : SL(2, ℤ)) : f ∣[(0 : ℤ)] A = fun τ ↦ f (A • τ) := by
   funext τ
   rw [_root_.ModularForm.SL_slash_apply, neg_zero, zpow_zero, mul_one]
 
+open Polynomial in
+/-- Slashing in weight `0` commutes with evaluating a polynomial in a function. -/
+theorem SL_slash_zero_aeval {R : Type*} [CommSemiring R] [Algebra R ℂ]
+    (f : ℍ → ℂ) (P : R[X]) (A : SL(2, ℤ)) :
+    (aeval f P) ∣[(0 : ℤ)] A = aeval (f ∣[(0 : ℤ)] A) P := by
+  rw [SL_slash_zero, SL_slash_zero]
+  funext τ
+  simp only [Polynomial.aeval_pi_apply]
+
+/-- **The eigenvalue of `-1`.** If `-1` acts on a nonzero function `f` in weight `k` by a scalar
+`c`, then `c = (-1)^k`: `-1` acts on every function by `(-1)^k`. -/
+theorem eq_neg_one_zpow_of_slash_neg_one_eq_smul {c : ℂ} (h : f ∣[k] (-1 : SL(2, ℤ)) = c • f)
+    (hf : f ≠ 0) : c = (-1) ^ k := by
+  rw [SL_slash_neg k f 1, SlashAction.slash_one] at h
+  exact (smul_left_injective ℂ hf h).symm
+
 /-- In odd weight, a function invariant under the weight-`k` slash action of `-1` vanishes,
 because `f ∣[k] (-1) = -f`. -/
 theorem eq_zero_of_slash_neg_one_eq (h : f ∣[k] (-1 : SL(2, ℤ)) = f) (hk : Odd k) : f = 0 := by
-  funext τ
-  have hneg : f ∣[k] (-1 : SL(2, ℤ)) = -f := by
-    rw [SL_slash_neg k f 1, SlashAction.slash_one, hk.neg_one_zpow, neg_one_smul]
-  have hτ : -f τ = f τ := congr_fun (hneg.symm.trans h) τ
-  simpa using (by linear_combination -hτ : (2 : ℂ) * f τ = 0)
+  by_contra hf
+  have hc := eq_neg_one_zpow_of_slash_neg_one_eq_smul (c := 1) (by rwa [one_smul]) hf
+  rw [hk.neg_one_zpow] at hc
+  norm_num at hc
 
 /-- The inversion `S` of `SL(2, ℤ)` acts twice by `S² = -I`, hence on the weight-`k` slash action
 by the scalar `(-1)^k`. -/
@@ -292,6 +362,20 @@ theorem _root_.ModularForm.slash_apply_of_det_pos (k : ℤ) {g : GL (Fin 2) ℝ}
     (hg : 0 < (g : Matrix (Fin 2) (Fin 2) ℝ).det) (f : ℍ → ℂ) (τ : ℍ) :
     (f ∣[k] g) τ = f (g • τ) * |(g.det : ℝ)| ^ (k - 1) * denom g τ ^ (-k) :=
   congrFun (ModularForm.slash_def_of_det_pos k hg f) τ
+
+/-- Slashing by a real upper-triangular matrix with positive diagonal ratio acts by a positive
+rescaling followed by a translation, with a constant multiplier. -/
+theorem _root_.ModularForm.slash_upperTriangular_eq (k : ℤ) (f : ℍ → ℂ)
+    {u : GL (Fin 2) ℝ} (hu : u 1 0 = 0) (hc : 0 < u 0 0 / u 1 1) :
+    f ∣[k] u = (((|u.det.val| : ℝ) : ℂ) ^ (k - 1) * ((u 1 1 : ℝ) : ℂ) ^ (-k)) •
+      fun τ ↦ f ((u 0 1 / u 1 1 : ℝ) +ᵥ ((⟨u 0 0 / u 1 1, hc⟩ : {x : ℝ // 0 < x}) • τ)) := by
+  have hdet := Matrix.GeneralLinearGroup.det_pos_of_apply_one_zero_eq_zero_of_div_pos hu hc
+  funext τ
+  rw [ModularForm.slash_apply, UpperHalfPlane.σ_eq_refl_of_det_pos hdet,
+    UpperHalfPlane.smul_eq_vadd_smul_of_apply_one_zero_eq_zero hu hc, denom, hu]
+  simp only [ContinuousAlgEquiv.refl_apply, Complex.ofReal_zero, zero_mul, zero_add,
+    Pi.smul_apply, smul_eq_mul]
+  ring
 
 /-- The slash of `f` by the inverse of `s ∈ SL(2, ℝ)`, read at `s • τ`, is
 `denom s τ ^ k * f τ`. -/

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.LambdaRing.SymmetricPower
-public import TauCeti.RingTheory.PowerSeries.WittenSeries
+public import TauCeti.RingTheory.PowerSeries.Witten.Series
 import TauCeti.RingTheory.PowerSeries.CoeffProd
 import TauCeti.RingTheory.PowerSeries.Expand
 
@@ -37,8 +37,9 @@ line bundle `L` with first Chern class `x`, where `L*` is the conjugate bundle, 
 character sends `L` and `L*` to `eˣ` and `e⁻ˣ`, so it sends `Θ_q(L ⊕ L* - 2)` to
 `∏_{n ≥ 1} (1 - qⁿ)² / ((1 - qⁿ eˣ) (1 - qⁿ e⁻ˣ))`, the `q`-dependent part
 `TauCeti.wittenQProduct` of the characteristic series `Q(x, q)` of the Witten genus
-(`TauCeti.PreLambdaStructure.map_wittenTheta_add_sub_two_eq_wittenQProduct`). This is stated for
-any ring homomorphism `R →+* A⟦x⟧` sending the two lines to `eˣ` and `e⁻ˣ`.
+(`TauCeti.PreLambdaStructure.map_wittenTheta_add_sub_two_eq_map_wittenQProduct`). This is stated
+for any ring homomorphisms `φ : R →+* B` and `ψ : A⟦x⟧ →+* B` with `φ` sending the two lines to the
+images under `ψ` of `eˣ` and `e⁻ˣ`.
 
 ## Main definitions
 
@@ -52,7 +53,7 @@ any ring homomorphism `R →+* A⟦x⟧` sending the two lines to `eˣ` and `e�
 * `TauCeti.PreLambdaStructure.wittenTheta_add`: `Θ_q(x + y) = Θ_q(x) Θ_q(y)`, with the finite
   sum form `TauCeti.PreLambdaStructure.wittenTheta_sum`.
 * `TauCeti.PreLambdaHom.map_wittenTheta`: morphisms of pre-λ structures preserve `Θ_q`.
-* `TauCeti.PreLambdaStructure.map_wittenTheta_add_sub_two_eq_wittenQProduct`: the comparison
+* `TauCeti.PreLambdaStructure.map_wittenTheta_add_sub_two_eq_map_wittenQProduct`: the comparison
   with the `q`-part of the characteristic series of the Witten genus.
 
 ## References
@@ -161,29 +162,33 @@ theorem wittenTheta_nsmul (n : ℕ) (x : R) : Λ.wittenTheta (n • x) = Λ.witt
 variable {Λ}
 
 /-- **The Chern character of `Θ_q(L ⊕ L* - 2)`.** Let `l` and `m` be line elements, with `1` also a
-line element, and let `φ : R →+* A⟦x⟧` send `l` to `eˣ` and `m` to `e⁻ˣ`, as the Chern character
-does for a complex line bundle with first Chern class `x` and its conjugate. Then `φ` sends
-`Θ_q(l + m - 2)` to `∏_{n ≥ 1} (1 - qⁿ)² / ((1 - qⁿ eˣ) (1 - qⁿ e⁻ˣ))`, the `q`-dependent part
+line element, and let `φ : R →+* B` and `ψ : A⟦x⟧ →+* B` be ring homomorphisms with `φ l = ψ (eˣ)`
+and `φ m = ψ (e⁻ˣ)`. For the Chern character `φ` of a complex line bundle with first Chern class `c`
+and its conjugate, `ψ` is evaluation at the nilpotent class `c`. Then `φ` sends `Θ_q(l + m - 2)` to
+the image under `ψ` of `∏_{n ≥ 1} (1 - qⁿ)² / ((1 - qⁿ eˣ) (1 - qⁿ e⁻ˣ))`, the `q`-dependent part
 `TauCeti.wittenQProduct A` of the characteristic series `Q(x, q)` of the Witten genus. -/
-theorem map_wittenTheta_add_sub_two_eq_wittenQProduct {A : Type*} [CommRing A] [Algebra ℚ A]
-    (φ : R →+* A⟦X⟧) {l m : R} (hl : Λ.IsLine l) (hm : Λ.IsLine m) (h₁ : Λ.IsLine 1)
-    (hφl : φ l = exp A) (hφm : φ m = rescale (-1) (exp A)) :
-    PowerSeries.map φ (Λ.wittenTheta (l + m - 2)) = wittenQProduct A := by
+theorem map_wittenTheta_add_sub_two_eq_map_wittenQProduct {A B : Type*} [CommRing A]
+    [Algebra ℚ A] [CommRing B] (φ : R →+* B) (ψ : A⟦X⟧ →+* B) {l m : R} (hl : Λ.IsLine l)
+    (hm : Λ.IsLine m) (h₁ : Λ.IsLine 1) (hφl : φ l = ψ (exp A))
+    (hφm : φ m = ψ (rescale (-1) (exp A))) :
+    PowerSeries.map φ (Λ.wittenTheta (l + m - 2)) = PowerSeries.map ψ (wittenQProduct A) := by
   -- Factorwise: both sides times `(1 - qⁿ⁺¹ eˣ) (1 - qⁿ⁺¹ e⁻ˣ)` are `(1 - qⁿ⁺¹)²`.
   have hfac (n : ℕ) : PowerSeries.map φ (expand (n + 1) n.succ_ne_zero (Λ.symSeries (l + m - 2))) =
-      wittenFactor A n := by
-    have hu : IsUnit ((1 - C (exp A) * X ^ (n + 1)) *
-        (1 - C (rescale (-1) (exp A)) * X ^ (n + 1)) : A⟦X⟧⟦X⟧) :=
+      PowerSeries.map ψ (wittenFactor A n) := by
+    have hu : IsUnit ((1 - C (ψ (exp A)) * X ^ (n + 1)) *
+        (1 - C (ψ (rescale (-1) (exp A))) * X ^ (n + 1)) : B⟦X⟧) :=
       isUnit_iff_constantCoeff.2 (by simp)
     refine hu.mul_left_inj.1 ?_
     have h := congrArg (fun f ↦ PowerSeries.map φ (expand (n + 1) n.succ_ne_zero f))
       (hl.symSeries_add_sub_two_mul hm h₁)
+    have h' := congrArg (PowerSeries.map ψ) (wittenFactor_mul_one_sub_mul_one_sub A n)
     simp only [map_mul, map_sub, map_one, map_pow, expand_C, expand_X, map_C, map_X, hφl,
-      hφm] at h
-    rw [h, wittenFactor_mul_one_sub_mul_one_sub]
+      hφm] at h h'
+    rw [h, h']
   ext k
-  rw [coeff_map, coeff_wittenTheta, ← coeff_map, map_prod, coeff_wittenQProduct_of_le A le_rfl]
+  rw [coeff_map, coeff_wittenTheta, ← coeff_map, map_prod]
   simp_rw [hfac]
+  rw [← map_prod (PowerSeries.map ψ), coeff_map, coeff_map, coeff_wittenQProduct_of_le A le_rfl]
 
 end PreLambdaStructure
 

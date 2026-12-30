@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Area
+public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Normal.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.NormalBundle.FirstChernClass
 public import TauCeti.Topology.VectorBundle.Thom.IntersectionPairing
 
@@ -107,9 +108,8 @@ def normalChernNumber (hE : finrank ℝ E = 4) : ℤ :=
   letI := C.toSmoothEmbedding.normalSpaceVectorBundle h0 hdim
   ((complexHomologicalOrientation C.carrier).evalFundamentalClass Complex.finrank_real_complex
       (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id C.carrier)
-      (firstChernClass ℂ (C.toSmoothEmbedding.normalComplexStructure h0 J hdim fun x ↦
-        SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt h0
-          (C.isPseudoholomorphic_toSmoothEmbedding.isPseudoholomorphicAt x)).Fiber)).down
+      (firstChernClass ℂ (C.toSmoothEmbedding.normalComplexStructure h0 J hdim
+        (C.mapsTo_tangentRange_toSmoothEmbedding h0)).Fiber)).down
 
 omit [CompactSpace X] in
 /-- The normal Chern number is the first Chern number of the normal bundle of the curve, with its
@@ -121,9 +121,7 @@ theorem normalChernNumber_def (hE : finrank ℝ E = 4) :
       ((complexHomologicalOrientation C.carrier).evalFundamentalClass Complex.finrank_real_complex
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id C.carrier)
         (firstChernClass ℂ (C.toSmoothEmbedding.normalComplexStructure (by simp) J (P := ℂ)
-          (by simp [hE]) fun x ↦ SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt
-            (by simp) (C.isPseudoholomorphic_toSmoothEmbedding.isPseudoholomorphicAt x)).Fiber)
-        ).down :=
+          (by simp [hE]) (C.mapsTo_tangentRange_toSmoothEmbedding (by simp))).Fiber)).down :=
   (rfl)
 
 omit [CompactSpace X] in

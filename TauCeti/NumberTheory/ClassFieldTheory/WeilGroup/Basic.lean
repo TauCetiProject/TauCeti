@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.Unramified.Coordinate
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Decomposition
 
 /-!
@@ -58,8 +59,12 @@ as groups.
   `TauCeti.ClassFieldTheory.localWeilGroup_ne_top`: `W_K` is dense and proper in `G_K`.
 * `TauCeti.ClassFieldTheory.surjective_weilDegree`, `TauCeti.ClassFieldTheory.ker_weilDegree`:
   the exact sequence `1 → I_K → W_K → ℤ → 1`.
+* `TauCeti.ClassFieldTheory.range_weilDegree_eq_zpowers`: the degree of an element of degree `±1`
+  generates the image of the degree.
 * `TauCeti.ClassFieldTheory.exists_isArithFrobeniusLift_weilToAbsolute`: `W_K` contains an
   arithmetic Frobenius lift.
+* `TauCeti.ClassFieldTheory.inertiaToWeil_conjNormal`: the inclusion of inertia is compatible with
+  conjugation by an element of `W_K`.
 * `TauCeti.ClassFieldTheory.range_inertiaToWeil`: the image of inertia in `W_K` is the kernel of
   the degree.
 * `TauCeti.ClassFieldTheory.exists_eq_inertiaToWeil_mul_zpow`: for `Φ` of degree `1`, each element
@@ -289,6 +294,15 @@ theorem surjective_weilDegree : Function.Surjective (weilDegree K) := fun n ↦ 
     exact zpow_mem hσ.mem_localWeilGroup _
   exact ⟨w, weilDegree_eq_iff.2 (by rw [hw, map_zpow, isArithFrobeniusLift_def.1 hσ])⟩
 
+variable {K} in
+/-- The degree of an element of degree `±1`, such as an arithmetic or a geometric Frobenius lift,
+generates the image of the degree. -/
+theorem range_weilDegree_eq_zpowers {w : WeilGroup K} (hw : IsUnit (weilDegree K w).toAdd) :
+    (weilDegree K).range = Subgroup.zpowers (weilDegree K w) := by
+  rw [MonoidHom.range_eq_top.mpr (surjective_weilDegree K), eq_comm,
+    (MulEquiv.refl _).zpowers_eq_top_iff_isUnit_toAdd, MulEquiv.refl_apply]
+  exact hw
+
 /-- The Weil group contains an arithmetic Frobenius lift: an element of degree `1`. -/
 theorem exists_isArithFrobeniusLift_weilToAbsolute :
     ∃ w : WeilGroup K, IsArithFrobeniusLift K (weilToAbsolute K w) :=
@@ -314,6 +328,14 @@ variable {K} in
 theorem weilToAbsolute_inertiaToWeil (σ : inertiaSubgroup K) :
     weilToAbsolute K (inertiaToWeil K σ) = σ :=
   (rfl)
+
+variable {K} in
+/-- The inclusion of inertia in the Weil group is compatible with conjugation by an element of the
+Weil group. -/
+@[simp]
+theorem inertiaToWeil_conjNormal (w : WeilGroup K) (σ : inertiaSubgroup K) :
+    inertiaToWeil K (MulAut.conjNormal (weilToAbsolute K w) σ) = w * inertiaToWeil K σ * w⁻¹ :=
+  injective_weilToAbsolute K (by simp)
 
 variable {K} in
 /-- An element of inertia has trivial degree in the Weil group. -/

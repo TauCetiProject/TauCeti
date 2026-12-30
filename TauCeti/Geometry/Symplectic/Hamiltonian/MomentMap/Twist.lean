@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Section
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
-import Mathlib.Analysis.Convex.Contractible
-import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.SimplyConnected
+import TauCeti.Analysis.Convex.SimplyConnected
+import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Gradient
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
@@ -64,12 +64,9 @@ single orbit. Then every smooth `Φ` over `U` which preserves `σ` and `μ` and 
 action is the moment twist by the gradient of a smooth function on all of `U`
 (`exists_hasFDerivAt_eqOn_momentTwist`). Since `Φ` preserves the fibres, which are orbits, and
 commutes with the commutative group `G`, it moves each point `x` by a group element `γ (μ x)`
-depending only on `μ x`. By the local result `γ` is near each point `exp ∘ k'` for a smooth `k'`
-with symmetric derivative, so `γ` is continuous. As `U` is simply connected and `exp : 𝔤 → G` is a
-covering map, `γ = exp ∘ k` for a continuous `k` on `U`
-(`TauCeti.exists_continuous_mulInvariantExp_eq`). Near each point `k - k'` is a continuous map into
-the discrete kernel of `exp`, hence constant, so `k` is smooth with symmetric derivative, and on the
-star-convex set `U` it is the gradient of a smooth function.
+depending only on `μ x`. By the local result `γ` is near each point `exp ∘ k'` for a smooth
+gradient `k'`. As `U` is simply connected, `γ = exp ∘ k` for one smooth gradient `k` on `U`
+(`TauCeti.exists_hasFDerivAt_eqOn_mulInvariantExp`).
 
 For a symplectic toric manifold the action is free over the interior of the moment polytope, each
 fibre of the moment map is a single orbit (`apply_eq_apply_iff_exists_smul_eq`), and the polytope is
@@ -404,14 +401,8 @@ theorem eval₂_mfderiv_momentTwist_of_hasFDerivAt (h : σ.HamiltonianTorusData 
     SmoothBundleForm.eval₂ σ (momentTwist I G μ k x) (mfderiv I' I' (momentTwist I G μ k) x v)
         (mfderiv I' I' (momentTwist I G μ k) x w) =
       SmoothBundleForm.eval₂ σ x v w := by
-  refine h.eval₂_mfderiv_momentTwist_of_symm hk (fun b b' ↦ ?_) v w
-  -- The second derivative of `F` is `(b, b') ↦ b' (dk b)`, which is symmetric.
-  have hk' : HasFDerivAt (fun c ↦ NormedSpace.inclusionInDoubleDual ℝ E (k c))
-      ((NormedSpace.inclusionInDoubleDual ℝ E).comp
-        (fderiv ℝ k (LinearMap.toContinuousLinearMap (μ x))))
-      (LinearMap.toContinuousLinearMap (μ x)) :=
-    (NormedSpace.inclusionInDoubleDual ℝ E).hasFDerivAt.comp _ hk.hasFDerivAt
-  simpa using second_derivative_symmetric_of_eventually_of_real hF hk' b b'
+  exact h.eval₂_mfderiv_momentTwist_of_symm hk (fun b b' ↦
+    apply_fderiv_comm_of_eventually_hasFDerivAt hF hk b b') v w
 
 /-! ### Local classification over free points -/
 
@@ -546,7 +537,7 @@ move `x₀` within its orbit. Then there are an open set `V ∋ μ x₀` of `�
 `Φ x = exp (k (μ x)) • x`,
 
 the moment twist by the gradient of `F`. -/
-theorem exists_hasFDerivAt_eventually_eq_momentTwist [I'.Boundaryless] [T2Space M]
+theorem exists_hasFDerivAt_eventually_eq_momentTwist [I'.Boundaryless]
     [PreconnectedSpace G] (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic)
     (hdim : finrank ℝ E' = 2 * finrank ℝ E) {x₀ : M}
     (hfree : ∀ᶠ y in 𝓝 x₀, MulAction.stabilizer G y = ⊥) {Φ : M → M}
@@ -589,9 +580,8 @@ theorem exists_hasFDerivAt_eventually_eq_momentTwist [I'.Boundaryless] [T2Space 
     fun c hc ↦ (hball hc).2.1.contDiffWithinAt
   have hLV : ContDiffOn ℝ ∞ (fun c ↦ NormedSpace.inclusionInDoubleDual ℝ E (k c))
       (Metric.ball c₀ ε) :=
-    -- Test the evaluations: `c ↦ b (k c)` is smooth for every covector `b`.
-    contDiffOn_clm_apply.2 fun b ↦ by
-      simpa [Function.comp_def] using b.contDiff.comp_contDiffOn hkV
+    ContDiff.comp_contDiffOn (g := NormedSpace.inclusionInDoubleDual ℝ E)
+      (ContinuousLinearMap.contDiff _) hkV
   obtain ⟨F, hF, hdF⟩ := ((convex_ball c₀ ε).starConvex (Metric.mem_ball_self hε))
     |>.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric Metric.isOpen_ball (r := ⊤) le_top
       hLV fun c hc v w ↦ by
@@ -645,9 +635,9 @@ private theorem exists_forall_eq_smul_apply {U : Set (StrongDual ℝ E)}
 
 /-- **The angle function is locally the exponential of a gradient.** Let `Φ` move each point `x`
 over an open set `U` of moment values by `γ (μ x)`, preserve `σ` and `μ` and commute with the
-action, which is free over `U`. Near every value `μ x₁ ∈ U`, `γ = exp ∘ k` for a smooth `k` whose
-derivative is symmetric, read in `𝔤**`. -/
-private theorem exists_eventually_eq_mulInvariantExp [I'.Boundaryless] [T2Space M]
+action, which is free over `U`. Near every value `μ x₁ ∈ U`, `γ = exp ∘ k` for a smooth `k` which
+is the gradient of a function `F`. -/
+private theorem exists_eventually_eq_mulInvariantExp [I'.Boundaryless]
     [PreconnectedSpace G] (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic)
     (hdim : finrank ℝ E' = 2 * finrank ℝ E) {U : Set (StrongDual ℝ E)} (hU : IsOpen U)
     (hfree : ∀ x, (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ U →
@@ -664,11 +654,9 @@ private theorem exists_eventually_eq_mulInvariantExp [I'.Boundaryless] [T2Space 
     (hγ : ∀ x, (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ U →
       Φ x = γ (LinearMap.toContinuousLinearMap (μ x)) • x)
     {x₁ : M} (hx₁ : (LinearMap.toContinuousLinearMap (μ x₁) : StrongDual ℝ E) ∈ U) :
-    ∃ k : StrongDual ℝ E → E,
+    ∃ (k : StrongDual ℝ E → E) (F : StrongDual ℝ E → ℝ),
       ∀ᶠ c in 𝓝 (LinearMap.toContinuousLinearMap (μ x₁) : StrongDual ℝ E), ContDiffAt ℝ ∞ k c ∧
-        (∀ v w : StrongDual ℝ E,
-          fderiv ℝ (fun c ↦ NormedSpace.inclusionInDoubleDual ℝ E (k c)) c v w =
-            fderiv ℝ (fun c ↦ NormedSpace.inclusionInDoubleDual ℝ E (k c)) c w v) ∧
+        HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ E (k c)) c ∧
         γ c = mulInvariantExp (I := I) (G := G) (k c : GroupLieAlgebra I G) := by
   have hnear : ∀ᶠ x in 𝓝 x₁, (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ U :=
     h.toIsMomentMap.contMDiff_toContinuousLinearMap.continuous.continuousAt.preimage_mem_nhds
@@ -684,68 +672,15 @@ private theorem exists_eventually_eq_mulInvariantExp [I'.Boundaryless] [T2Space 
   have hΦs : ∀ᶠ c in 𝓝 (LinearMap.toContinuousLinearMap (μ x₁) : StrongDual ℝ E),
       Φ (s c) = momentTwist I G μ k (s c) :=
     (hs.contMDiffAt (hW.mem_nhds hx₁W)).continuousAt.eventually (by rw [hs₁]; exact hΦk)
-  refine ⟨k, ?_⟩
+  refine ⟨k, F, ?_⟩
   filter_upwards [hV.mem_nhds hx₁V, hW.mem_nhds hx₁W, hU.mem_nhds hx₁, hΦs] with c hcV hcW hcU hΦc
-  have hkc : ContDiffAt ℝ ∞ k c := hk.contDiffAt (hV.mem_nhds hcV)
-  refine ⟨hkc, fun v w ↦ ?_, ?_⟩
-  · -- `k` is the gradient of `F` near `c`, so its derivative is a second derivative.
-    have hL : DifferentiableAt ℝ (fun c ↦ NormedSpace.inclusionInDoubleDual ℝ E (k c)) c :=
-      (NormedSpace.inclusionInDoubleDual ℝ E).differentiableAt.comp c
-        (hkc.differentiableAt (by simp))
-    exact second_derivative_symmetric_of_eventually_of_real
-      (eventually_of_mem (hV.mem_nhds hcV) hF) hL.hasFDerivAt v w
-  · -- At `s c`, `Φ` moves by both `γ c` and `exp (k c)`, and the stabilizer of `s c` is trivial.
-    have h₁ : Φ (s c) = γ c • s c := by
-      rw [hγ (s c) (by rw [hμs c hcW]; exact hcU), hμs c hcW]
-    have h₂ : Φ (s c) = mulInvariantExp (I := I) (G := G) (k c : GroupLieAlgebra I G) • s c := by
-      rw [hΦc, momentTwist_apply, hμs c hcW]
-    exact MulAction.smul_left_injective_of_stabilizer_eq_bot (hsfree c hcW) (h₁.symm.trans h₂)
-
-/-- **Continuous lifts of locally smooth lifts are smooth.** Let `k` be continuous on a
-neighbourhood `U` of `c₁`, and near `c₁` let `exp ∘ k = exp ∘ k₁` for a smooth `k₁` whose
-derivative is symmetric, read in `𝔤**`. Then `k` is smooth at `c₁` with symmetric derivative: near
-`c₁`, `k - k₁` is a continuous map into the discrete kernel of `exp`, hence constant. -/
-private theorem contDiffAt_and_fderiv_symmetric_of_eventually {U : Set (StrongDual ℝ E)}
-    {k k₁ : StrongDual ℝ E → E} (hkc : ContinuousOn k U) {c₁ : StrongDual ℝ E}
-    (hU : ∀ᶠ c in 𝓝 c₁, c ∈ U)
-    (hk₁ : ∀ᶠ c in 𝓝 c₁, ContDiffAt ℝ ∞ k₁ c ∧
-      (∀ v w : StrongDual ℝ E,
-        fderiv ℝ (fun c ↦ NormedSpace.inclusionInDoubleDual ℝ E (k₁ c)) c v w =
-          fderiv ℝ (fun c ↦ NormedSpace.inclusionInDoubleDual ℝ E (k₁ c)) c w v) ∧
-      mulInvariantExp (I := I) (G := G) (k c : GroupLieAlgebra I G) =
-        mulInvariantExp (I := I) (G := G) (k₁ c : GroupLieAlgebra I G)) :
-    ContDiffAt ℝ ∞ k c₁ ∧ ∀ v w : StrongDual ℝ E,
-      fderiv ℝ (fun c ↦ NormedSpace.inclusionInDoubleDual ℝ E (k c)) c₁ v w =
-        fderiv ℝ (fun c ↦ NormedSpace.inclusionInDoubleDual ℝ E (k c)) c₁ w v := by
-  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 (hU.and hk₁)
-  have hconst (c : StrongDual ℝ E) (hc : c ∈ Metric.ball c₁ ε) : k c - k₁ c = k c₁ - k₁ c₁ :=
-    (convex_ball c₁ ε).isPreconnected.constant_of_mapsTo
-      (SetLike.isDiscrete_iff_discreteTopology.mpr
-        (discreteTopology_ker_mulInvariantExpAddMonoidHom (I := I) (G := G)))
-      ((hkc.mono fun _ h ↦ (hball h).1).sub
-        fun c' hc' ↦ (hball hc').2.1.continuousAt.continuousWithinAt)
-      (fun c' hc' ↦ by
-        rw [SetLike.mem_coe, AddMonoidHom.mem_ker, Pi.sub_apply, map_sub,
-          mulInvariantExpAddMonoidHom_apply, mulInvariantExpAddMonoidHom_apply,
-          (hball hc').2.2.2, sub_self])
-      hc (Metric.mem_ball_self hε)
-  have heq : k =ᶠ[𝓝 c₁] fun c ↦ k₁ c + (k c₁ - k₁ c₁) :=
-    eventually_of_mem (Metric.ball_mem_nhds c₁ hε) fun c hc ↦ by
-      dsimp only
-      rw [← hconst c hc, add_sub_cancel]
-  refine ⟨(hk₁.self_of_nhds.1.add contDiffAt_const).congr_of_eventuallyEq heq, fun v w ↦ ?_⟩
-  -- Both `k` and `k₁`, read in `𝔤**`, have the derivative of `k₁` at `c₁`.
-  have hk₁d := (hk₁.self_of_nhds.1.differentiableAt (by simp)).hasFDerivAt
-  have hD₁ : HasFDerivAt (fun c ↦ NormedSpace.inclusionInDoubleDual ℝ E (k₁ c))
-      ((NormedSpace.inclusionInDoubleDual ℝ E).comp (fderiv ℝ k₁ c₁)) c₁ :=
-    (NormedSpace.inclusionInDoubleDual ℝ E).hasFDerivAt.comp c₁ hk₁d
-  have hD : HasFDerivAt (fun c ↦ NormedSpace.inclusionInDoubleDual ℝ E (k c))
-      ((NormedSpace.inclusionInDoubleDual ℝ E).comp (fderiv ℝ k₁ c₁)) c₁ :=
-    ((NormedSpace.inclusionInDoubleDual ℝ E).hasFDerivAt.comp c₁
-      (hk₁d.add_const (k c₁ - k₁ c₁))).congr_of_eventuallyEq
-      (heq.fun_comp (NormedSpace.inclusionInDoubleDual ℝ E))
-  rw [hD.fderiv, ← hD₁.fderiv]
-  exact hk₁.self_of_nhds.2.1 v w
+  refine ⟨hk.contDiffAt (hV.mem_nhds hcV), hF c hcV, ?_⟩
+  -- At `s c`, `Φ` moves by both `γ c` and `exp (k c)`, and the stabilizer of `s c` is trivial.
+  have h₁ : Φ (s c) = γ c • s c := by
+    rw [hγ (s c) (by rw [hμs c hcW]; exact hcU), hμs c hcW]
+  have h₂ : Φ (s c) = mulInvariantExp (I := I) (G := G) (k c : GroupLieAlgebra I G) • s c := by
+    rw [hΦc, momentTwist_apply, hμs c hcW]
+  exact MulAction.smul_left_injective_of_stabilizer_eq_bot (hsfree c hcW) (h₁.symm.trans h₂)
 
 /-- **Equivariant symplectomorphisms preserving the moment map over a star-convex set of free
 orbits are moment twists by gradients.** Let a connected commutative Lie group `G` act on a
@@ -758,7 +693,7 @@ with `dF_c = (b ↦ b (k c))` such that over `U`
 `Φ x = exp (k (μ x)) • x`,
 
 the moment twist by the gradient of `F`. -/
-theorem exists_hasFDerivAt_eqOn_momentTwist [I'.Boundaryless] [T2Space M] [PreconnectedSpace G]
+theorem exists_hasFDerivAt_eqOn_momentTwist [I'.Boundaryless] [PreconnectedSpace G]
     (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic) (hdim : finrank ℝ E' = 2 * finrank ℝ E)
     {U : Set (StrongDual ℝ E)} (hU : IsOpen U) {c₀ : StrongDual ℝ E} (hUc : StarConvex ℝ c₀ U)
     (hUμ : U ⊆ range fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E))
@@ -780,53 +715,11 @@ theorem exists_hasFDerivAt_eqOn_momentTwist [I'.Boundaryless] [T2Space M] [Preco
       EqOn Φ (momentTwist I G μ k)
         ((fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) ⁻¹' U) := by
   obtain ⟨γ, hγ⟩ := exists_forall_eq_smul_apply horb hΦg hμΦ
-  have hloc (c₁ : StrongDual ℝ E) (hc₁ : c₁ ∈ U) : ∃ k₁ : StrongDual ℝ E → E,
-      ∀ᶠ c in 𝓝 c₁, ContDiffAt ℝ ∞ k₁ c ∧
-        (∀ v w : StrongDual ℝ E,
-          fderiv ℝ (fun c ↦ NormedSpace.inclusionInDoubleDual ℝ E (k₁ c)) c v w =
-            fderiv ℝ (fun c ↦ NormedSpace.inclusionInDoubleDual ℝ E (k₁ c)) c w v) ∧
-        γ c = mulInvariantExp (I := I) (G := G) (k₁ c : GroupLieAlgebra I G) := by
-    obtain ⟨x₁, rfl⟩ := hUμ hc₁
-    exact exists_eventually_eq_mulInvariantExp h hσ hdim hU hfree hΦ hΦσ hΦg hμΦ hγ hc₁
-  rcases U.eq_empty_or_nonempty with rfl | hne
-  · exact ⟨0, 0, contDiffOn_empty, contDiffOn_empty, by simp, by simp⟩
-  -- `γ` is continuous on the simply connected set `U`, so it lifts through the exponential.
-  have hexp := (isCoveringMap_mulInvariantExp (I := I) (G := G)).continuous
-  have hγc : ContinuousOn γ U := fun c hc ↦ by
-    obtain ⟨k₁, hk₁⟩ := hloc c hc
-    exact ((hexp.continuousAt.comp hk₁.self_of_nhds.1.continuousAt).congr
-      (hk₁.mono fun _ h ↦ h.2.2.symm)).continuousWithinAt
-  have : ContractibleSpace U := hUc.contractibleSpace hne
-  have : LocallyPathConnectedSpace U := hU.locallyPathConnectedSpace
-  obtain ⟨k₀, hk₀c, hk₀⟩ :=
-    exists_continuous_mulInvariantExp_eq (I := I) (G := G) (f := U.domRestrict γ) hγc.domRestrict
-  classical
-  set k : StrongDual ℝ E → E := fun c ↦ if hc : c ∈ U then k₀ ⟨c, hc⟩ else 0
-  have hkU (c : StrongDual ℝ E) (hc : c ∈ U) : k c = k₀ ⟨c, hc⟩ := dite_eq_left hc
-  have hγk (c : StrongDual ℝ E) (hc : c ∈ U) :
-      γ c = mulInvariantExp (I := I) (G := G) (k c : GroupLieAlgebra I G) := by
-    rw [hkU c hc, hk₀, domRestrict_apply]
-  have hkc : ContinuousOn k U := by
-    rw [continuousOn_iff_continuous_domRestrict]
-    exact hk₀c.congr fun c ↦ (hkU c c.property).symm
-  have hksmooth (c₁ : StrongDual ℝ E) (hc₁ : c₁ ∈ U) : ContDiffAt ℝ ∞ k c₁ ∧
-      ∀ v w : StrongDual ℝ E,
-        fderiv ℝ (fun c ↦ NormedSpace.inclusionInDoubleDual ℝ E (k c)) c₁ v w =
-          fderiv ℝ (fun c ↦ NormedSpace.inclusionInDoubleDual ℝ E (k c)) c₁ w v := by
-    obtain ⟨k₁, hk₁⟩ := hloc c₁ hc₁
-    exact contDiffAt_and_fderiv_symmetric_of_eventually hkc (hU.eventually_mem hc₁)
-      ((hk₁.and (hU.eventually_mem hc₁)).mono fun c ⟨hc, hcU⟩ ↦
-        ⟨hc.1, hc.2.1, (hγk c hcU).symm.trans hc.2.2⟩)
-  have hkU' : ContDiffOn ℝ ∞ k U := fun c hc ↦ (hksmooth c hc).1.contDiffWithinAt
-  have hLU : ContDiffOn ℝ ∞ (fun c ↦ NormedSpace.inclusionInDoubleDual ℝ E (k c)) U :=
-    -- Test the evaluations: `c ↦ b (k c)` is smooth for every covector `b`.
-    contDiffOn_clm_apply.2 fun b ↦ by
-      simpa [Function.comp_def] using b.contDiff.comp_contDiffOn hkU'
-  -- On the star-convex set `U`, the symmetric map `k` is the gradient of a smooth function `F`.
-  obtain ⟨F, hF, hdF⟩ := hUc.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric hU
-    (r := ⊤) le_top hLU fun c hc v w ↦ (hksmooth c hc).2 v w
-  refine ⟨k, F, hkU', hF.of_le le_self_add, hdF, fun x hx ↦ ?_⟩
-  rw [hγ x hx, hγk _ hx, momentTwist_apply]
+  obtain ⟨k, F, hk, hF, hdF, hγk⟩ := exists_hasFDerivAt_eqOn_mulInvariantExp (I := I) (G := G)
+    hU hUc.isSimplyConnected (θ := γ) fun c₁ hc₁ ↦ by
+      obtain ⟨x₁, rfl⟩ := hUμ hc₁
+      exact exists_eventually_eq_mulInvariantExp h hσ hdim hU hfree hΦ hΦσ hΦg hμΦ hγ hc₁
+  exact ⟨k, F, hk, hF, hdF, fun x hx ↦ by rw [hγ x hx, hγk _ hx, momentTwist_apply]⟩
 
 /-! ### Symplectic toric manifolds over the interior of the moment polytope -/
 

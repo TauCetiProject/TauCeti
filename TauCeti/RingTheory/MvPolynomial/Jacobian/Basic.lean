@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import TauCeti.RingTheory.MvPolynomial.TrivSqZeroExt
 import TauCeti.Algebra.MvPolynomial.PDeriv
@@ -66,6 +67,8 @@ products, as the multiplicativity of evaluation then replaces the Leibniz rule.
   `TauCeti.jacobian_X`, the Jacobian determinant of the identity substitution is one.
 * `TauCeti.jacobiMatrixAt_zero`: at the origin the Jacobian matrix is the matrix of linear
   coefficients.
+* `TauCeti.exists_perm_degree_eq_of_det_jacobiMatrixAt_zero_ne_zero`: a nonzero determinant
+  at the origin matches the degrees of a weighted homogeneous family with the variable weights.
 * `TauCeti.eval_jacobian`, `TauCeti.aeval_jacobian`, `TauCeti.map_jacobian`: the Jacobian
   determinant evaluates to the determinant of the evaluated partial derivatives and commutes
   with change of coefficients.
@@ -85,6 +88,8 @@ products, as the multiplicativity of evaluation then replaces the Leibniz rule.
   than the number of variables, so full rank needs fewer equations than variables.
 * `TauCeti.mulVec_surjective_jacobiMatrixAt_iff_exists_eval_pderiv_ne_zero`: a single equation
   has full rank exactly where some partial derivative does not vanish.
+* `TauCeti.mulVec_surjective_jacobiMatrixAt_sub_C`: the level set `f = c` of a homogeneous `f`
+  of degree `d` is smooth when `d * c` is a unit.
 * `TauCeti.jacobiMatrixAt_sumElim`, `TauCeti.jacobiMatrixAt_toMvPolynomial`: the Jacobian
   matrix of a joined family is stacked, and that of a family of linear forms is its matrix
   by `Matrix.pderiv_toMvPolynomial`.
@@ -260,6 +265,19 @@ section Jacobian
 
 variable [Fintype σ] [DecidableEq σ]
 
+/-- If the linear part of a weighted homogeneous polynomial family has nonzero determinant,
+its output degrees match the variable weights up to permutation. -/
+theorem exists_perm_degree_eq_of_det_jacobiMatrixAt_zero_ne_zero
+    {M : Type*} [AddCommMonoid M] {w d : σ → M} {p : σ → MvPolynomial σ R}
+    (hp : ∀ i, (p i).IsWeightedHomogeneous w (d i))
+    (h : (jacobiMatrixAt p 0).det ≠ 0) :
+    ∃ e : Equiv.Perm σ, ∀ j, d (e j) = w j := by
+  rw [jacobiMatrixAt_zero] at h
+  obtain ⟨e, he⟩ := Matrix.exists_perm_forall_ne_zero_of_det_ne_zero h
+  refine ⟨e, fun j ↦ ?_⟩
+  have hj : (p (e j)).coeff (Finsupp.single j 1) ≠ 0 := he j
+  simpa [Finsupp.weight_single] using (hp (e j) hj).symm
+
 /-- The Jacobian determinant of a square family of polynomials `p : σ → MvPolynomial σ R`: the
 determinant of the matrix of partial derivatives `∂(p i)/∂X_j`, with the equations indexing
 the rows and the variables indexing the columns. -/
@@ -411,6 +429,23 @@ theorem rank_jacobiMatrixAt_dehomogenize {n : ℕ} (i : Fin (n + 1))
       (jacobiMatrixAt p (i.insertNth 1 a)).rank := by
   rw [← finrank_range_mulVecLin, ← finrank_range_mulVecLin,
     range_mulVecLin_jacobiMatrixAt_dehomogenize i hp ha]
+
+/-- **The level set `f = c` of a homogeneous polynomial is smooth when `d * c` is a unit.** Let
+`f` be homogeneous of degree `d`, and let `d * c` be a unit. At every point `v` where `f v = c`,
+the Jacobian matrix of the single equation `f - c` is onto: by Euler's identity it sends `v` to
+`d * f v = d * c`. For instance the affine quadric `∑ i, X i ^ 2 = 1` is smooth when `2` is a
+unit. -/
+theorem mulVec_surjective_jacobiMatrixAt_sub_C [Fintype σ] {f : MvPolynomial σ R} {d : ℕ}
+    (hf : f.IsHomogeneous d) {c : R} (hc : IsUnit ((d : R) * c)) {v : σ → R}
+    (hv : eval v f = c) :
+    (jacobiMatrixAt (fun _ : Unit ↦ f - C c) v).mulVec.Surjective := by
+  obtain ⟨u, hu⟩ := hc
+  refine fun w ↦ ⟨(w () * ↑u⁻¹) • v, funext fun i ↦ ?_⟩
+  have hJ : jacobiMatrixAt (fun _ : Unit ↦ f - C c) v = jacobiMatrixAt (fun _ ↦ f) v := by
+    ext
+    simp
+  rw [hJ, mulVec_smul, Pi.smul_apply, jacobiMatrixAt_mulVec_self (fun _ ↦ hf), hv]
+  simp [← hu, mul_assoc]
 
 end CommRing
 

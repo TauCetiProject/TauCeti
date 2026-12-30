@@ -76,6 +76,9 @@ source naturality `RingHom.extComparisonSemilinearMap_natural`, and bijectivity 
 
 For bounded-degree and `Type`-valued functor comparisons, this file also provides:
 
+* transport of bijective comparisons across isomorphisms of coefficients
+  (`CategoryTheory.Functor.isExtComparisonBijective_iff_of_coeff_iso`,
+  `CategoryTheory.Functor.isExtComparisonBijective_whiskerRight_iff_of_iso`);
 * transport of `TauCeti.BijectiveUpTo` across commuting isomorphisms
   (`CategoryTheory.Functor.bijectiveUpTo_extComparison_iff_of_iso`);
 * the stepwise four-lemma along morphisms of short exact sequences
@@ -295,6 +298,16 @@ lemma extComparison_whiskerRight_comp {φ ψ : C' ⥤ C} (η : φ ⟶ ψ) (β : 
   rw [extComparison_apply, extComparison_apply, ← Ext.mk₀_comp_mk₀,
     ← Ext.comp_assoc_of_third_deg_zero _ (Ext.mk₀ (whiskerRight η F)), h,
     Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀_assoc]
+
+/-- A coefficient push `F ⟶ T ⋙ F ⟶ G` through a natural transformation `η : 𝟭 C ⟶ T` vanishes on
+`Ext` from `N` when `η` vanishes on `N`. -/
+lemma postcomp_mk₀_eq_zero_of_whiskerRight_eq_zero {T : C ⥤ C} (η : 𝟭 C ⟶ T) (β : T ⋙ F ⟶ G)
+    (hN : whiskerRight η N = 0) (x : Ext.{t} N F n) :
+    x.comp (Ext.mk₀ (whiskerRight η F ≫ β)) (add_zero n) = 0 := by
+  have h := extComparison_whiskerRight_comp (φ := 𝟭 C) η β (𝟙 N) x
+  rw [extComparison_id_apply, Ext.mk₀_id_comp, hN, Limits.comp_zero, extComparison_apply,
+    Ext.mk₀_zero, Ext.zero_comp] at h
+  exact h
 
 /-- The comparison along a pure right-whiskered natural transformation `whiskerRight η F` agrees
 with the comparison for `(ψ, 𝟙 (ψ ⋙ F))` along `α ≫ whiskerRight η N`. -/
@@ -621,6 +634,19 @@ lemma isExtComparisonBijective_iff_of_coeff_iso
   rw [← (TauCeti.extAddEquivOfIso (Iso.refl N') γ' n).bijective.of_comp_iff', hsq,
     (TauCeti.extAddEquivOfIso (Iso.refl N) γ n).bijective.of_comp_iff]
 
+/-- Let `β : φ ⋙ ψ ⟶ ψ'` compare functors to a category `D`. For isomorphic coefficient functors
+`H`, `H'` on `D`, the `Ext` comparison map for `β` with coefficients in `H` is bijective if and only
+if it is so with coefficients in `H'`. -/
+lemma isExtComparisonBijective_whiskerRight_iff_of_iso {D : Type*} [Category* D]
+    {H H' : D ⥤ AddCommGrpCat.{w}} (e : H ≅ H') {φ : C' ⥤ C} {ψ : C ⥤ D} {ψ' : C' ⥤ D}
+    (β : φ ⋙ ψ ⟶ ψ') (α : N' ⟶ φ ⋙ N) :
+    IsExtComparisonBijective.{t, t'} φ
+        ((Functor.associator φ ψ H).inv ≫ Functor.whiskerRight β H) α ↔
+      IsExtComparisonBijective.{t, t'} φ
+        ((Functor.associator φ ψ H').inv ≫ Functor.whiskerRight β H') α :=
+  isExtComparisonBijective_iff_of_coeff_iso (ψ.isoWhiskerLeft e) (ψ'.isoWhiskerLeft e) <|
+    NatTrans.ext <| funext fun A ↦ by simp
+
 /-- Comparison maps commute with the connecting homomorphisms of the long exact sequences
 of two short exact sequences of coefficients related by a ladder `(β₁, β₂, γ)`. -/
 lemma extComparison_comp_extClass {φ : C' ⥤ C}
@@ -740,6 +766,17 @@ lemma whiskerRight_comp_freeComparisonMap {C : Type u} [Category.{v} C]
     Functor.whiskerLeft_app, Functor.associator_hom_app, Category.comp_id,
     ← Functor.map_comp]
   exact congrArg AddCommGrpCat.free.map (NatTrans.congr_app h D)
+
+/-- The free-functor comparison morphism of the identity is the identity. -/
+lemma freeComparisonMap_id {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
+    (φ : C' ⥤ C) (Y : C ⥤ Type w) :
+    freeComparisonMap φ (𝟙 (φ ⋙ Y)) = 𝟙 (φ ⋙ (Y ⋙ AddCommGrpCat.free)) := by
+  ext D : 2
+  simp only [freeComparisonMap, NatTrans.comp_app, Functor.whiskerRight_app, NatTrans.id_app,
+    AddCommGrpCat.free.map_id, Functor.associator_hom_app, Category.comp_id]
+  -- both sides are the identity of `free.obj (Y.obj (φ.obj D))`, for the two bracketings of
+  -- `φ ⋙ Y ⋙ free`
+  rfl
 
 /-- Pointwise criterion for `whiskerRight_comp_freeComparisonMap`: a square of `Type`-valued
 functors commutes on free abelian functors if it commutes pointwise at every object. -/

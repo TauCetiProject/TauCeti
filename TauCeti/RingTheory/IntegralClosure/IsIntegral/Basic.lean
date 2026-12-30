@@ -5,17 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Nat.Factorization.Defs
+public import Mathlib.GroupTheory.Torsion
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 -- Proof-only: supplies integral-closure constructions and integrality transitivity.
 -- The statements only need the public imports above.
+import Mathlib.Algebra.Algebra.ZMod
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.RingTheory.Adjoin.Basic
 import Mathlib.RingTheory.Finiteness.Cardinality
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Module.Submodule.MultiplierRing
+import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.RingTheory.Polynomial.IsIntegral
 
@@ -54,6 +59,8 @@ into the ring `L` where the element lives, which is what happens when `R` and `P
 * `IsOfFinOrder.isIntegral`: a finite-order element of a ring is integral over `ℤ`.
 * `IsIntegral.isOfFinOrder`: over a finite commutative ring, a nonzero integral element of a domain
   has finite order.
+* `IsAlgebraic.isOfFinOrder_of_isMulTorsion_units`: over a field all of whose units have finite
+  order, a nonzero algebraic element has finite order.
 * `IsOfFinOrder.isAlgebraic`: a finite-order element of an algebra over a nontrivial commutative
   ring `R` is algebraic over `R`.
 * `TauCeti.isIntegral_of_pow_eq_self`: an element `x` of an `R`-algebra with `x ^ n = x` for some
@@ -72,6 +79,9 @@ into the ring `L` where the element lives, which is what happens when `R` and `P
 * `TauCeti.dvd_of_isIntegral_div`: an element of a field extension of `A` that is a quotient of
   elements of `A` and is integral over `A` has its numerator divisible by its denominator, when
   `A` is integrally closed.
+* `TauCeti.ordProj_dvd_of_isIntegral_natCast_div`: if a quotient `n / N` of natural numbers, in a
+  field of characteristic zero, is integral over a subring in which the prime `p` is not a unit,
+  then the `p`-part of `N` divides `n`.
 * `TauCeti.isIntegral_leadingCoeff_pow_mul_aeval`: at a root `x` of `q`, the power
   `lc(q) ^ d` clears the denominator of `p(x)` for every `p` of degree at most `d`.
 * `TauCeti.isIntegral_pow_card_mul_prod_sub`: an integral common denominator for a finite set
@@ -85,6 +95,8 @@ into the ring `L` where the element lives, which is what happens when `R` and `P
 * `IsIntegral.of_sq_add_mul_add_eq_zero`: if `y ^ 2 + b * y + c = 0` with `b` and `c` integral over
   `R` and commuting with each other, then `y` is integral over `R`. The algebra need not be
   commutative, and `y` need not commute with `b` or `c`.
+* `IsIntegral.of_isNilpotent_pow_sub_one`: an element some positive power of which is unipotent is
+  integral.
 * `Algebra.IsIntegral.of_finrank_pos`: a free algebra of positive finite rank over a commutative
   ring with the strong rank condition is integral.
 * `Subalgebra.isUnit_iff_isUnit_val_of_isIntegral`: an element of a subalgebra of an integral
@@ -249,6 +261,18 @@ theorem RingHom.IsIntegralElem.of_range_le {R S T : Type*} [CommRing R] [CommRin
     ((lifts_iff_coeff_lifts _).mpr fun n ↦ h ⟨p.coeff n, by simp [coeff_map]⟩) (hp.map f)
   exact ⟨q, hqm, by rw [eval₂_eq_eval_map, hq, ← eval₂_eq_eval_map, hpx]⟩
 
+/-- If `g x` is integral along `g.comp f` and the kernel of `g` lies in the nilradical,
+then `x` is integral along `f`. -/
+theorem RingHom.IsIntegralElem.of_map_of_ker_le_nilradical {R S T : Type*}
+    [CommRing R] [CommRing S] [Ring T] {f : R →+* S} {g : S →+* T} {x : S}
+    (hx : (g.comp f).IsIntegralElem (g x)) (hker : RingHom.ker g ≤ nilradical S) :
+    f.IsIntegralElem x := by
+  obtain ⟨p, hp, hx⟩ := hx
+  have hmem : p.eval₂ f x ∈ RingHom.ker g := by
+    rw [RingHom.mem_ker, Polynomial.hom_eval₂, hx]
+  obtain ⟨n, hn⟩ := mem_nilradical.mp (hker hmem)
+  exact ⟨p ^ n, hp.pow n, by rw [Polynomial.eval₂_pow, hn]⟩
+
 /-- If a finite set `s ⊆ A` generates `A` as an `R`-algebra and every element of `s` is integral
 over `B` along `f : B →ₐ[R] A`, then `f` is module-finite. -/
 theorem AlgHom.finite_of_adjoin_eq_top {R B A : Type*} [CommRing R] [CommRing B] [CommRing A]
@@ -326,6 +350,30 @@ theorem IsIntegral.isOfFinOrder {R A : Type*} [CommRing R] [Finite R] [Ring A] [
       mul_left_cancel₀ (pow_ne_zero m hx0) ?_⟩
     rw [← pow_add, Nat.add_sub_cancel' hmn.le, mul_one, h]
   exact hab.lt_or_gt.elim (fun h ↦ key h he) fun h ↦ key h he.symm
+
+/-- If every unit of a field `k` has finite order, for instance if `k` is algebraic over a finite
+field, then every nonzero element algebraic over `k` has finite order. Such a field has prime
+characteristic `p`, since `2` has infinite order in characteristic zero, and is algebraic over its
+prime field `ZMod p`. -/
+theorem IsAlgebraic.isOfFinOrder_of_isMulTorsion_units {k K : Type*} [Field k] [Ring K] [IsDomain K]
+    [Algebra k K] (h : IsMulTorsion kˣ) {x : K} (hx : IsAlgebraic k x) (hx0 : x ≠ 0) :
+    IsOfFinOrder x := by
+  obtain ⟨p, hp⟩ := CharP.exists k
+  have hp0 : p ≠ 0 := by
+    rintro rfl
+    have := CharP.charP_to_charZero k
+    obtain ⟨n, hn, h2⟩ := isOfFinOrder_iff_pow_eq_one.1 (h (Units.mk0 (2 : k) two_ne_zero))
+    have h2' : (2 : k) ^ n = 1 := by simpa using congrArg Units.val h2
+    exact (Nat.one_lt_two_pow hn.ne').ne' (by exact_mod_cast h2')
+  have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero k p).resolve_right hp0⟩
+  let := ZMod.algebra k p
+  let := Algebra.compHom K (algebraMap (ZMod p) k)
+  have : IsScalarTower (ZMod p) k K := .of_algebraMap_eq fun _ ↦ rfl
+  have : Algebra.IsAlgebraic (ZMod p) k := ⟨fun y ↦ by
+    rcases eq_or_ne y 0 with rfl | hy
+    · exact isAlgebraic_zero
+    · exact ((Units.coeHom k).isOfFinOrder (h (.mk0 y hy))).isAlgebraic (ZMod p)⟩
+  exact ((isAlgebraic_iff_isIntegral (K := ZMod p)).1 (hx.restrictScalars _)).isOfFinOrder hx0
 
 /-- An element `x` of an `R`-algebra with `x ^ n = x` for some `n ≠ 1` is integral over `R`: for
 `n > 1` it is a root of the monic polynomial `X ^ n - X`, and for `n = 0` it is `1`, a root of
@@ -410,6 +458,37 @@ theorem dvd_of_isIntegral_div
   obtain ⟨e, he⟩ := IsIntegrallyClosed.isIntegral_iff.mp ((isIntegral_algHom_iff f hf).mp (hw ▸ h))
   refine ⟨e, IsFractionRing.injective A (FractionRing A) ?_⟩
   rw [map_mul, he, mul_div_cancel₀ _ hdF]
+
+/-- **Integral quotients of natural numbers.** Let `L` be a field of characteristic zero containing
+a ring `A` in which the prime `p` is not a unit. If the quotient `n / N` of two natural numbers is
+integral over `A`, then the `p`-part of `N` divides `n`. The ring `A` need not be integrally closed.
+-/
+theorem ordProj_dvd_of_isIntegral_natCast_div {A L : Type*} [CommRing A] [Field L] [CharZero L]
+    [Algebra A L] [FaithfulSMul A L] {p : ℕ} (hp : p.Prime) (hpA : ¬IsUnit (p : A)) {n N : ℕ}
+    (h : IsIntegral A ((n : L) / N)) : ordProj[p] N ∣ n := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp
+  by_contra hn
+  -- otherwise `p` divides the denominator of `n / N` in lowest terms, so that `p⁻¹ ∈ ℤ[n / N]`
+  obtain ⟨c, hc⟩ : p ∣ N / n.gcd N :=
+    (hp.dvd_div_iff_not_ordProj_dvd hN (n.gcd_dvd_right N)).2 fun h' ↦
+      hn (h'.trans (n.gcd_dvd_left N))
+  have hN' : (N : L) ≠ 0 := Nat.cast_ne_zero.2 hN
+  have hNc : (N : L) = n.gcd N * (p * c) := by
+    exact_mod_cast Nat.eq_mul_of_div_eq_right (n.gcd_dvd_right N) hc
+  have hbez : (n.gcd N : L) = n * (n.gcdA N : ℤ) + N * (n.gcdB N : ℤ) := by
+    exact_mod_cast congrArg (Int.cast (R := L)) (Nat.gcd_eq_gcd_ab n N)
+  have hinv : (p : L)⁻¹ = c * (n / N * (n.gcdA N : ℤ) + (n.gcdB N : ℤ)) := by
+    have hp0 : (p : L) ≠ 0 := Nat.cast_ne_zero.2 hp.ne_zero
+    field_simp
+    linear_combination hNc + (p * c : L) * hbez
+  have hint : IsIntegral A (p : L)⁻¹ := by
+    rw [hinv]
+    exact (isIntegral_natCast ..).mul ((h.mul (isIntegral_intCast ..)).add (isIntegral_intCast ..))
+  -- so `p` is a unit in the integral closure of `A` in `L`, and therefore in `A`
+  have : FaithfulSMul A (integralClosure A L) := .tower_bot A _ L
+  refine hpA (.of_map (algebraMap A (integralClosure A L)) _ (.of_mul_eq_one ⟨_, hint⟩ ?_))
+  exact Subtype.ext (by simp [hp.ne_zero])
 
 /-- **Clearing the denominators of a polynomial at a root.** If `x` is a root of `q`, then
 `lc(q) ^ d * p(x)` is integral over `R` for every `p` of degree at most `d`. For `p = X` and
@@ -514,6 +593,13 @@ theorem IsIntegral.of_sq_add_mul_add_eq_zero {R A : Type*} [CommRing R] [Ring A]
   refine Submodule.add_mem_sup (S.mem_toSubmodule.mpr (neg_mem (S.mul_mem ht hcS))) ?_
   simpa only [LinearMap.mulRight_apply] using Submodule.mem_map_of_mem
     (f := LinearMap.mulRight R y) (S.mem_toSubmodule.mpr (sub_mem hs (S.mul_mem ht hbS)))
+
+open Polynomial in
+/-- An element some positive power of which is unipotent is integral over every base ring. -/
+theorem IsIntegral.of_isNilpotent_pow_sub_one {R B : Type*} [CommRing R] [Ring B] [Algebra R B]
+    {T : B} {N : ℕ} (hN : N ≠ 0) (h : IsNilpotent (T ^ N - 1)) : IsIntegral R T := by
+  obtain ⟨m, hm⟩ := h
+  exact ⟨(X ^ N - 1) ^ m, (monic_X_pow_sub_C 1 hN).pow m, by simpa [← aeval_def] using hm⟩
 
 /-- **A positive finite rank forces integrality**: if `0 < Module.finrank K L` for a commutative
 ring `K` with the strong rank condition (for example a nontrivial commutative ring) and a free

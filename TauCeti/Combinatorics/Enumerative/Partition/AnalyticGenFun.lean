@@ -17,6 +17,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.LambertSeries
 import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
 import TauCeti.Combinatorics.Enumerative.Pentagonal.PowerSeries
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # The partition generating function on the unit disc
@@ -45,6 +46,8 @@ coefficients are determined by the formal identity `(∑ p(n) Xⁿ) ∏_{k ≥ 1
 * `TauCeti.summable_norm_coeff_partCountGenFun_smul_pow`: the formal series `∑ p(n) Xⁿ` is
   absolutely summable on the open unit disc.
 * `TauCeti.norm_partitionGenFun_le`: `‖P(q)‖ ≤ ‖P(‖q‖)‖`.
+* `TauCeti.inv_one_sub_le_re_partitionGenFun`, `TauCeti.tendsto_re_partitionGenFun_nhdsLT_one`:
+  `(1 - x)⁻¹ ≤ P(x)` on `[0, 1)`, so `P(x) → +∞` as `x → 1⁻`.
 * `TauCeti.norm_partitionGenFun_sub_one_le`: `‖P(q) - 1‖ ≤ exp (‖q‖ / (1 - ‖q‖)²) - 1` on the
   open unit disc.
 * `TauCeti.norm_partitionGenFun_exp_neg_le`: `‖P(e^{-t})‖ ≤ exp (π² / (6t))`.
@@ -126,6 +129,13 @@ theorem differentiableOn_partitionGenFun : DifferentiableOn ℂ partitionGenFun 
 theorem partitionGenFun_zero : partitionGenFun 0 = 1 := by
   simpa using partitionGenFun_mul_eulerFunction (q := 0) (by simp)
 
+open scoped Topology in
+/-- The partition generating function tends to one as its argument tends to zero. -/
+theorem tendsto_partitionGenFun_zero : Tendsto partitionGenFun (𝓝 0) (𝓝 1) := by
+  simpa only [partitionGenFun_zero] using
+    (differentiableOn_partitionGenFun.differentiableAt
+      (ball_mem_nhds 0 one_pos)).continuousAt.tendsto
+
 /-- Outside the open unit disc the series `∑ p(n) qⁿ` diverges, and the partition generating
 function has the value `0`. -/
 theorem partitionGenFun_eq_zero_of_one_le_norm {q : ℂ} (hq : 1 ≤ ‖q‖) : partitionGenFun q = 0 := by
@@ -171,6 +181,31 @@ theorem partitionGenFun_ofReal {x : ℝ} (h0 : 0 ≤ x) (h1 : x < 1) :
     (partitionGenFun x).im = 0 ∧ 1 ≤ (partitionGenFun x).re := by
   refine ⟨?_, by simpa using card_partition_mul_pow_le_re_partitionGenFun h0 h1 0⟩
   rw [partitionGenFun_ofReal_eq_tsum, Complex.ofReal_im]
+
+/-- On `[0, 1)` the partition generating function dominates the geometric series:
+`(1 - x)⁻¹ ≤ Re P(x)`, because every partition number `p(n)` is at least `1`. For `x ≥ 1` both
+sides are at most `0`. -/
+theorem inv_one_sub_le_re_partitionGenFun {x : ℝ} (h0 : 0 ≤ x) :
+    (1 - x)⁻¹ ≤ (partitionGenFun x).re := by
+  rcases lt_or_ge x 1 with h1 | h1
+  · exact hasSum_le (fun n ↦ le_mul_of_one_le_left (by positivity) (mod_cast Fintype.card_pos))
+      (hasSum_geometric_of_lt_one h0 h1)
+      (hasSum_partitionGenFun_ofReal (by rwa [abs_of_nonneg h0]))
+  · rw [partitionGenFun_eq_zero_of_one_le_norm (by rwa [Complex.norm_real, norm_of_nonneg h0]),
+      Complex.zero_re]
+    exact inv_nonpos.2 (sub_nonpos.2 h1)
+
+open scoped Topology in
+/-- The partition generating function, which is real on `[0, 1)`, tends to `+∞` there as
+`x → 1⁻`. -/
+theorem tendsto_re_partitionGenFun_nhdsLT_one :
+    Tendsto (fun x : ℝ ↦ (partitionGenFun x).re) (𝓝[<] 1) atTop := by
+  have hinv : Tendsto (fun x : ℝ ↦ (1 - x)⁻¹) (𝓝[<] 1) atTop := by
+    simpa only [pow_one] using
+      (tendsto_inv_pow_sub_nhdsLT_iff (a := (1 : ℝ)) (k := 1)).2 one_ne_zero
+  refine tendsto_atTop_mono' _ ?_ hinv
+  filter_upwards [Ioo_mem_nhdsLT one_pos] with x hx
+  exact inv_one_sub_le_re_partitionGenFun hx.1.le
 
 /-- The modulus of the partition generating function at `q` is at most its modulus at `‖q‖`. Outside
 the open unit disc both are `0`. -/
@@ -223,7 +258,7 @@ theorem norm_partitionGenFun_exp_neg_le (t : ℝ) :
   rw [partitionGenFun_eq_exp_tsum hq]
   refine (Complex.norm_exp_le_exp_norm _).trans
     (exp_le_exp.2 (tsum_of_norm_bounded hzeta fun k ↦ ?_))
-  refine (norm_pow_div_mul_one_sub_pow_le hq k).trans ?_
+  refine (norm_pow_div_mul_one_sub_pow_le hq k (k + 1)).trans ?_
   -- With `a = (k + 1) t`, the term is `(a / (exp a - 1)) / ((k + 1)² t)` and `a ≤ exp a - 1`.
   set a : ℝ := (k + 1) * t with ha
   have hpow : exp (-t) ^ (k + 1) = exp (-a) := by

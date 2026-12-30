@@ -86,8 +86,12 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
   takes values in any subsemiring containing the images of the original ring and of `1/x`.
 * `IsLocalization.Away.exists_mk'_pow_eq`: every element of a localization away from `x` is a
   fraction `a / x ^ m`.
+* `IsLocalization.Away.isInteger_algebraMap_mul_of_forall_pow_dvd`: if every power of `x` divides
+  `r`, then all multiples of `r` in a localization away from `x` come from the original ring.
 * `IsLocalization.Away.map_eq` and `IsLocalization.Away.map_mk'`: the map `A_t → B_{f t}`
   induced by `f : A →+* B` sends `[a]` to `[f a]` and the fraction `a / s` to `f a / f s`.
+* `IsLocalization.isLocalizationAway_algebraMap_natCast`: for an `A`-algebra `B` and `n : ℕ`, a
+  localization of `B` away from `n` is one away from the image of `n : A`.
 * `IsLocalization.Away.isSMulRegular_algebraMap_iff`: an element becomes a nonzerodivisor after
   inverting `r` exactly when its annihilator is killed by powers of `r`.
 * `IsLocalization.Away.liftNoncomm_eq`, `IsLocalization.Away.liftNoncomm_comp`,
@@ -97,6 +101,9 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
 * `IsLocalization.Away.liftNoncomm_unique`: it is the only ring homomorphism doing so.
 * `IsLocalization.Away.algHomEquiv`: algebra maps out of a localization of `R` away from `x` are the
   algebra maps out of `R` that send `x` to a unit.
+* `IsLocalization.Away.exists_isLocalizationAway_apply_eq_one`: for an algebra map `ε : S →ₐ[k] k`
+  and a homomorphism `φ` from `R` to a monoid with zero with `φ x` nilpotent, the localization `S`
+  of `R` away from `x` is also the localization away from some `g` with `ε g = 1` and `φ g = 0`.
 * `RingHom.map_comp_algebraMap_eq_algebraMap_comp_awayMap`: localization maps commute with away maps
   through compatible algebra towers.
 * `Localization.isScalarTower_awayMap`: the algebra structure on `B_z` over `A_z` given by
@@ -624,6 +631,15 @@ theorem exists_mk'_pow_eq {A S : Type*} [CommSemiring A] [CommSemiring S] [Algeb
   obtain ⟨a, ⟨_, m, rfl⟩, rfl⟩ := IsLocalization.exists_mk'_eq (Submonoid.powers x) z
   exact ⟨a, m, rfl⟩
 
+/-- If every power of `x` divides `r`, then every multiple of `r` in a localization away from `x`
+lies in the image of the original ring. -/
+theorem isInteger_algebraMap_mul_of_forall_pow_dvd {A S : Type*} [CommSemiring A] [CommSemiring S]
+    [Algebra A S] {x r : A} [IsLocalization.Away x S] (hr : ∀ n, x ^ n ∣ r) (c : S) :
+    IsInteger A (algebraMap A S r * c) := by
+  obtain ⟨n, a, ha⟩ := surj x c
+  obtain ⟨s, rfl⟩ := hr n
+  exact ⟨s * a, by rw [map_mul, ← ha, map_mul, map_pow]; ring⟩
+
 section Map
 
 variable {A B : Type*} [CommSemiring A] [CommSemiring B] (f : A →+* B) (t : A)
@@ -648,6 +664,12 @@ theorem map_eq_map (z : S) :
     simp only [RingHom.comp_apply, map_eq, IsLocalization.map_eq])) z
 
 end Map
+
+/-- A localization of `B` away from `n : ℕ` is one away from the image in `B` of `n : A`. -/
+instance _root_.IsLocalization.isLocalizationAway_algebraMap_natCast {A B S : Type*}
+    [CommSemiring A] [CommSemiring B] [Algebra A B] [CommSemiring S] [Algebra B S] (n : ℕ)
+    [IsLocalization.Away (n : B) S] : IsLocalization.Away (algebraMap A B n) S := by
+  rwa [map_natCast]
 
 variable {A B : Type*} [CommSemiring A] [CommRing B] [Algebra A B]
 
@@ -766,6 +788,23 @@ theorem algHomEquiv_symm_apply_algebraMap (φ : {φ : R →ₐ[k] K // IsUnit (�
     (algHomEquiv (S := S) x).symm φ (algebraMap R S a) = φ.val a := by
   rw [← coe_algHomEquiv_apply (x := x), Equiv.apply_symm_apply]
 
+variable (x) in
+/-- Let `S` be the localization of a `k`-algebra `R` away from `x`, let `ε : S →ₐ[k] k` be a map of
+`k`-algebras and `φ : R →*₀ L` a homomorphism to a monoid with zero, such as a ring homomorphism to
+a semiring, with `φ x` nilpotent. Then `S` is also the localization of `R` away from some `g` with
+`ε g = 1` and `φ g = 0`. -/
+theorem exists_isLocalizationAway_apply_eq_one {L : Type*} [MonoidWithZero L] (ε : S →ₐ[k] k)
+    (φ : R →*₀ L) (hx : IsNilpotent (φ x)) :
+    ∃ g : R, IsLocalization.Away g S ∧ ε (algebraMap R S g) = 1 ∧ φ g = 0 := by
+  obtain ⟨n, hn⟩ := hx
+  have hu := algebraMap_isUnit (S := S) x
+  obtain ⟨c, hc⟩ := ((hu.map ε).pow (n + 1)).exists_left_inv
+  have hcu : IsUnit c := .of_mul_eq_one _ hc
+  refine ⟨algebraMap k R c * x ^ n * x, .mul_of_isUnit' _ _ ?_, ?_, by simp [hn]⟩
+  · rw [map_mul, map_pow, ← IsScalarTower.algebraMap_apply]
+    exact (hcu.map _).mul (hu.pow n)
+  · simpa [mul_assoc, ← pow_succ, ← IsScalarTower.algebraMap_apply] using hc
+
 end AlgHom
 
 end IsLocalization.Away
@@ -839,6 +878,25 @@ theorem awayNatCastMap_invSelf {R S : Type*} [CommSemiring R] [CommSemiring S]
       awayNatCastMap n f (algebraMap R (Localization.Away (n : R)) (n : R)) := by
     simp
   rw [h, ← map_mul, IsLocalization.Away.mul_invSelf, map_one]
+
+/-- On units coming from `R`, the map `awayNatCastMap n f` is induced by `f`. -/
+@[simp]
+theorem unitsMap_awayNatCastMap_algebraMap {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) (u : Rˣ) :
+    Units.map (awayNatCastMap n f : Localization.Away (n : R) →* Localization.Away (n : S))
+        (Units.map (algebraMap R (Localization.Away (n : R)) : R →* Localization.Away (n : R)) u) =
+      Units.map (algebraMap S (Localization.Away (n : S)) : S →* Localization.Away (n : S))
+        (Units.map (f : R →* S) u) := by
+  ext
+  simp
+
+/-- `awayNatCastMap n f` carries the unit `n` of `R[1/n]` to the unit `n` of `S[1/n]`. -/
+theorem unitsMap_awayNatCastMap_unit {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) (hR : IsUnit (algebraMap R (Localization.Away (n : R)) n))
+    (hS : IsUnit (algebraMap S (Localization.Away (n : S)) n)) :
+    Units.map (awayNatCastMap n f : _ →* _) hR.unit = hS.unit := by
+  ext
+  simp
 
 theorem awayNatCastMap_mk' {R S : Type*} [CommSemiring R] [CommSemiring S]
     (n : ℕ) (f : R →+* S) (x : R) (y : Submonoid.powers (n : R)) :

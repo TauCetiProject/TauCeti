@@ -8,6 +8,10 @@ module
 public import Mathlib.Topology.VectorBundle.Constructions
 public import TauCeti.Topology.VectorBundle.BundleMap
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
+import Mathlib.LinearAlgebra.Projection
+import Mathlib.Topology.Algebra.Module.FiniteDimension
+import Mathlib.Topology.VectorBundle.FiniteDimensional
+import TauCeti.Topology.VectorBundle.Section.Basic
 
 /-!
 # Orthogonal direct sums of Hermitian vector bundles
@@ -39,6 +43,8 @@ in `TauCeti.Geometry.Manifold.VectorBundle.Riemannian.DirectSum`.
 * `TauCeti.HermitianSum 𝕜 E₁ E₂`: the direct sum of two bundles with inner products over `𝕜` on
   their fibres, with the orthogonal sum of their metrics.
 * `TauCeti.HermitianSum.toProd`: the identity of a fibre, onto `E₁ x × E₂ x`.
+* `TauCeti.HermitianSum.toProdL`: the same, as a continuous linear equivalence, continuous on
+  total spaces (`TauCeti.HermitianSum.continuous_totalSpaceMk_toProdL`).
 * `TauCeti.HermitianSum.inl`, `TauCeti.HermitianSum.inr`: the isometric inclusions `v ↦ (v, 0)`
   and `v ↦ (0, v)` of the fibres of the summands, continuous on total spaces
   (`TauCeti.HermitianSum.continuous_totalSpaceMk_inl`,
@@ -58,6 +64,8 @@ in `TauCeti.Geometry.Manifold.VectorBundle.Riemannian.DirectSum`.
   `TauCeti.HermitianSum.isContinuousBundleMap_inl`,
   `TauCeti.HermitianSum.isContinuousBundleMap_inr`: the projections and the inclusions are bundle
   maps continuous in charts over the identity of the base.
+* `TauCeti.exists_continuousLinearEquiv_hermitianSum_of_isCompl`: a bundle is isomorphic to the
+  direct sum of two complementary subbundles, by `(v, w) ↦ v + w`.
 -/
 
 public section
@@ -269,6 +277,22 @@ section Inclusion
 variable [RCLike 𝕜] [∀ x, NormedAddCommGroup (E₁ x)] [∀ x, InnerProductSpace 𝕜 (E₁ x)]
   [∀ x, NormedAddCommGroup (E₂ x)] [∀ x, InnerProductSpace 𝕜 (E₂ x)]
 
+/-- The identity of a fibre of `HermitianSum 𝕜 E₁ E₂`, as a continuous linear equivalence onto the
+product `E₁ x × E₂ x`: the topology of the norm of the fibre is the product topology. -/
+def toProdL (x : B) : HermitianSum 𝕜 E₁ E₂ x ≃L[𝕜] E₁ x × E₂ x where
+  toLinearEquiv := toProd x
+  continuous_toFun := continuous_id
+  continuous_invFun := continuous_id
+
+@[simp]
+theorem toProdL_apply (x : B) (v : HermitianSum 𝕜 E₁ E₂ x) : toProdL x v = toProd x v :=
+  (rfl)
+
+@[simp]
+theorem toProdL_symm_apply (x : B) (v : E₁ x × E₂ x) :
+    (toProdL (𝕜 := 𝕜) x).symm v = (toProd x).symm v :=
+  (rfl)
+
 variable (𝕜 E₂) in
 /-- The inclusion `v ↦ (v, 0)` of the fibre of `E₁` into the fibre of `HermitianSum 𝕜 E₁ E₂`, a
 linear isometry for the orthogonal sum of the metrics. -/
@@ -363,6 +387,17 @@ theorem continuous_totalSpaceMk_inr :
     (((Trivialization.continuous_zeroSection (R := 𝕜) (F := V₁) (E := E₁)).comp
       (FiberBundle.continuous_proj V₂ E₂)).prodMk continuous_id)
 
+omit [TopologicalSpace B] [NormedAddCommGroup V₁] [NormedAddCommGroup V₂] [NormedSpace 𝕜 V₁]
+  [NormedSpace 𝕜 V₂] [FiberBundle V₁ E₁] [FiberBundle V₂ E₂]
+  [VectorBundle 𝕜 V₁ E₁] [VectorBundle 𝕜 V₂ E₂] in
+/-- The identity `TauCeti.HermitianSum.toProdL` of the fibres is continuous on total spaces, from
+`HermitianSum 𝕜 E₁ E₂` to `E₁ ×ᵇ E₂`. -/
+theorem continuous_totalSpaceMk_toProdL :
+    Continuous fun v : TotalSpace (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) ↦
+      TotalSpace.mk' (V₁ × V₂) (E := E₁ ×ᵇ E₂) v.proj (toProdL v.proj v.snd) :=
+  -- The total space of `HermitianSum 𝕜 E₁ E₂` is that of `E₁ ×ᵇ E₂`, and `toProdL` is the identity.
+  continuous_id
+
 -- The total space of `HermitianSum 𝕜 E₁ E₂` is that of `E₁ ×ᵇ E₂`, embedded in the product of the
 -- total spaces of the summands.
 /-- The projection onto the fibres of `E₁` is a bundle map continuous in charts over the identity
@@ -421,5 +456,47 @@ instance [VectorBundle ℝ V₁ E₁] [VectorBundle ℝ V₂ E₂] :
 end Complex
 
 end HermitianSum
+
+/-! ### Complementary subbundles -/
+
+section IsCompl
+
+variable {𝕜 B F : Type*} [RCLike 𝕜] [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace 𝕜 (E x)]
+
+/-- **A bundle is the direct sum of two complementary subbundles.** If the subspaces `W x` and
+`W' x` of the fibres of `E` are complementary, and their total spaces carry topologies for which
+the inclusions into `E` are continuous, then `(v, w) ↦ v + w` is a family of continuous linear
+equivalences `HermitianSum 𝕜 W W' x ≃L E x`, continuous as a map of total spaces. -/
+theorem exists_continuousLinearEquiv_hermitianSum_of_isCompl [FiberBundle F E]
+    [VectorBundle 𝕜 F E] [FiniteDimensional 𝕜 F] {F₁ F₂ : Type*} {W W' : Π x, Submodule 𝕜 (E x)}
+    (h : ∀ x, IsCompl (W x) (W' x))
+    [TopologicalSpace (TotalSpace F₁ fun x ↦ W x)] [TopologicalSpace (TotalSpace F₂ fun x ↦ W' x)]
+    (hW : Continuous fun v : TotalSpace F₁ (fun x ↦ W x) ↦
+      TotalSpace.mk' F v.proj (v.snd : E v.proj))
+    (hW' : Continuous fun v : TotalSpace F₂ (fun x ↦ W' x) ↦
+      TotalSpace.mk' F v.proj (v.snd : E v.proj)) :
+    ∃ Φ : Π x, HermitianSum 𝕜 (fun x ↦ W x) (fun x ↦ W' x) x ≃L[𝕜] E x,
+      (∀ x v, Φ x v = ((HermitianSum.toProd x v).1 : E x) + (HermitianSum.toProd x v).2) ∧
+      Continuous fun v : TotalSpace (F₁ × F₂) (HermitianSum 𝕜 (fun x ↦ W x) fun x ↦ W' x) ↦
+        TotalSpace.mk' F v.proj (Φ v.proj v.snd) := by
+  have (x : B) : FiniteDimensional 𝕜 (E x) := VectorBundle.finiteDimensional 𝕜 F E x
+  let e (x : B) : HermitianSum 𝕜 (fun x ↦ W x) (fun x ↦ W' x) x ≃ₗ[𝕜] E x :=
+    (HermitianSum.toProd x).trans ((W x).prodEquivOfIsCompl _ (h x))
+  have (x : B) : FiniteDimensional 𝕜 (HermitianSum 𝕜 (fun x ↦ W x) (fun x ↦ W' x) x) :=
+    (e x).symm.finiteDimensional
+  have he (x : B) (v : HermitianSum 𝕜 (fun x ↦ W x) (fun x ↦ W' x) x) :
+      e x v = ((HermitianSum.toProd x v).1 : E x) + (HermitianSum.toProd x v).2 :=
+    (W x).coe_prodEquivOfIsCompl' _ (h x) _
+  refine ⟨fun x ↦ (e x).toContinuousLinearEquiv, fun x v ↦ he x v, ?_⟩
+  have hdiag := (FiberBundle.Prod.isInducing_diag F₁ (fun x ↦ W x) F₂ fun x ↦ W' x).continuous
+  -- `HermitianSum.toProd` is the identity of a fibre, so the components of `v.snd` are its
+  -- components as a pair.
+  simp only [LinearEquiv.coe_toContinuousLinearEquiv', he, HermitianSum.toProd_apply]
+  exact (hW.comp (continuous_fst.comp hdiag)).add_totalSpace 𝕜
+    (hW'.comp (continuous_snd.comp hdiag))
+
+end IsCompl
 
 end TauCeti

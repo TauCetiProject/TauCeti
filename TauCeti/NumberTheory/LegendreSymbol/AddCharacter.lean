@@ -8,9 +8,9 @@ module
 public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.Data.ZMod.Units
-import Mathlib.GroupTheory.Perm.Cycle.Type
 import TauCeti.Algebra.BigOperators.GroupWithZero.Units
 import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.Algebra.Group.AddChar.Order
 import TauCeti.Data.ZMod.Pow
 import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 
@@ -57,6 +57,8 @@ root of unity.
 * `AddChar.IsPrimitive.mulShift`: the shift of a primitive character by a unit is primitive.
 * `AddChar.IsPrimitive.isPrimitive_mulShift_iff`: on a finite ring, the shift of a primitive
   character by `a` is primitive if and only if `a` is a unit.
+* `AddChar.IsPrimitive.of_compMulHom`: a character is primitive if its composition with a monoid
+  homomorphism is primitive.
 * `AddChar.IsPrimitive.bijective_mulShift`: the shifts of a primitive character of a finite ring
   with values in a domain are all the characters, each exactly once.
 * `AddChar.IsPrimitive.existsUnique_units_mulShift_eq`: on a finite ring, a primitive character
@@ -104,6 +106,14 @@ if `a` is a unit. -/
 theorem IsPrimitive.isPrimitive_mulShift_iff [Finite R] (hψ : ψ.IsPrimitive) {a : R} :
     (ψ.mulShift a).IsPrimitive ↔ IsUnit a :=
   ⟨fun h ↦ by_contra fun ha ↦ not_isPrimitive_mulShift ψ ha h, hψ.mulShift⟩
+
+/-- A character is primitive if its composition with a monoid homomorphism is primitive. -/
+theorem IsPrimitive.of_compMulHom {R'' : Type*} [CommMonoid R''] {f : R' →* R''}
+    (hψ : (f.compAddChar ψ).IsPrimitive) : ψ.IsPrimitive := by
+  intro a ha h
+  apply hψ ha
+  refine AddChar.eq_one_iff.mpr fun x ↦ ?_
+  simpa using congrArg f (AddChar.eq_one_iff.mp h x)
 
 end Shift
 
@@ -210,29 +220,13 @@ theorem IsPrimitive.ne_one {ψ : AddChar R R'} (hψ : ψ.IsPrimitive) : ψ ≠ 1
   simpa only [mulShift_one] using hψ one_ne_zero
 
 /-- The cardinality of a finite commutative ring with a primitive additive character with values
-in a domain is nonzero in that domain. If the characteristic `q` of the domain divided `#R`,
-Cauchy's theorem would give `r ≠ 0` of additive order `q`; every value `ψ (r y)` is then a `q`-th
-root of `1`, hence `1` by the injectivity of the Frobenius map, so `ψ.mulShift r = 1`. -/
+in a domain is nonzero in that domain: the characters `r ↦ ψ (r y)` separate the points of the ring
+(`AddChar.natCast_card_ne_zero_of_separates`). -/
 theorem IsPrimitive.natCast_card_ne_zero {R S : Type*} [CommRing R] [Finite R] [CommRing S]
-    [IsDomain S] {ψ : AddChar R S} (hψ : ψ.IsPrimitive) : (Nat.card R : S) ≠ 0 := by
-  intro h0
-  have hq : ringChar S ∣ Nat.card R := (ringChar.spec S _).1 h0
-  have hq0 : ringChar S ≠ 0 := by
-    intro hq0
-    rw [hq0, zero_dvd_iff] at hq
-    exact Nat.card_pos.ne' hq
-  have : Fact (ringChar S).Prime :=
-    ⟨(CharP.char_is_prime_or_zero S (ringChar S)).resolve_right hq0⟩
-  obtain ⟨r, hr⟩ := exists_prime_addOrderOf_dvd_card' (G := R) (ringChar S) hq
-  have hr0 : r ≠ 0 := by
-    rintro rfl
-    exact (Fact.out : (ringChar S).Prime).one_lt.ne (by rw [← hr, addOrderOf_zero])
-  have hqr : ringChar S • r = 0 := hr ▸ addOrderOf_nsmul_eq_zero r
-  refine hψ hr0 (DFunLike.ext _ _ fun y ↦ frobenius_inj S (ringChar S) ?_)
-  -- `ψ (r y) ^ q = ψ (q • r * y) = ψ 0 = 1`, where `q = ringChar S` is the additive order of `r`.
-  have hpow : ψ (r * y) ^ ringChar S = 1 := by
-    simp only [← map_nsmul_eq_pow, ← smul_mul_assoc, hqr, zero_mul, map_zero_eq_one]
-  simpa only [mulShift_apply, _root_.one_apply, map_one, frobenius_def] using hpow
+    [IsDomain S] {ψ : AddChar R S} (hψ : ψ.IsPrimitive) : (Nat.card R : S) ≠ 0 :=
+  natCast_card_ne_zero_of_separates fun r hr ↦ by
+    obtain ⟨y, hy⟩ := ne_one_iff.mp (hψ hr)
+    exact ⟨ψ.mulShift y, by rwa [mulShift_apply, mul_comm, ← mulShift_apply]⟩
 
 /-- The level of a primitive additive character of `ZMod n` with values in a domain is nonzero in
 that domain. This is the level hypothesis needed to show that Gauss sums against primitive

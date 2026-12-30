@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.RingTheory.Finiteness.Descent
+import TauCeti.Algebra.AlgebraicGroup.IntegralModel.GenericFiber
 import TauCeti.Algebra.Bialgebra.GaloisDescent
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.Complex
@@ -156,9 +157,8 @@ theorem conjugation_involutive : Function.Involutive F.conjugation := F.conjugat
 
 /-- The coordinate ring of a real form embeds in `H` by `a ↦ F.equiv (1 ⊗ₜ a)`. -/
 theorem equiv_one_tmul_injective :
-    Function.Injective fun a : F.coordinateRing ↦ F.equiv (1 ⊗ₜ a) := fun _ _ h ↦
-  Algebra.TensorProduct.includeRight_injective (A := ℂ) (algebraMap ℝ ℂ).injective
-    (EmbeddingLike.injective F.equiv h)
+    Function.Injective fun a : F.coordinateRing ↦ F.equiv (1 ⊗ₜ a) :=
+  IntegralModel.apply_one_tmul_injective F.equiv
 
 /-- The conjugate-linear involution of the coordinate ring `H` attached to a real form: complex
 conjugation of the scalars in `ℂ ⊗[ℝ] A`. On functions it is `h ↦ conj ∘ h ∘ τ`, where `τ` is the
@@ -426,14 +426,14 @@ noncomputable abbrev complexification (A : CommHopfAlgCat.{v} ℝ) : RealForm (�
   coordinateRing := A
   equiv := BialgEquiv.refl ℂ _
 
-/-- The conjugation on the complex points of a real group is the action of the scalar automorphism
-`Complex.conjAe` on points. -/
+/-- The conjugation on the complex points of a real group is the automorphism of the points
+induced by the standard semilinear automorphism over `Complex.conjAe`. -/
 theorem conjugation_complexification (A : CommHopfAlgCat.{0} ℝ) (x : WithConv (ℂ ⊗[ℝ] A →ₐ[ℂ] ℂ)) :
     (complexification A).conjugation x =
-      CommHopfAlgCat.scalarConjGroundPoint (H := A) Complex.conjAe x :=
+      (SemilinearAut.standard A Complex.conjAe).toPointsAut x :=
   (complexification A).point_ext fun a ↦ by
     rw [conjugation_apply_equiv_one_tmul, complexification_equiv, BialgEquiv.refl_apply,
-      CommHopfAlgCat.scalarConjGroundPoint_apply_one_tmul, Complex.conjAe_coe]
+      SemilinearAut.toPointsAut_standard_one_tmul, Complex.conjAe_coe]
 
 end Complexification
 

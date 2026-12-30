@@ -19,7 +19,7 @@ public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.CompactOpen
 
 /-!
@@ -59,6 +59,7 @@ finitely many vectors.
 * `TauCeti.ContinuousRep.toContRepresentation` and `TauCeti.ContinuousRep.ofContRepresentation`:
   conversion between `ContinuousRep` and jointly continuous Mathlib `ContRepresentation`s.
 * `TauCeti.ContinuousRep.trivial`: the trivial representation.
+* `TauCeti.ContinuousRep.restrictScalars`: the same action over a compatible semiring.
 * `TauCeti.ContinuousRep.subrepresentation`: restriction to an invariant submodule with the
   subspace topology.
 * `TauCeti.ContinuousRep.quotient`: descent to the quotient by an invariant submodule with the
@@ -236,6 +237,29 @@ theorem finite_range [Finite M] (ρ : ContinuousRep Γ A M) :
     (Set.range (ρ : Γ → Module.End A M)).Finite :=
   have : Finite (Module.End A M) := .of_injective _ DFunLike.coe_injective
   Set.toFinite _
+
+section RestrictScalars
+
+variable (R : Type*) [Semiring R] [Module R M] [LinearMap.CompatibleSMul M M R A]
+
+/-- Restrict scalars to a compatible semiring `R`, keeping the same jointly continuous action. -/
+def restrictScalars (ρ : ContinuousRep Γ A M) : ContinuousRep Γ R M where
+  toRepresentation := ρ.toRepresentation.restrictScalars R
+  continuous_action := by
+    simpa only [Representation.restrictScalars_apply] using ρ.continuous_action
+
+@[simp]
+theorem toRepresentation_restrictScalars (ρ : ContinuousRep Γ A M) :
+    (ρ.restrictScalars R).toRepresentation = ρ.toRepresentation.restrictScalars R :=
+  (rfl)
+
+@[simp]
+theorem restrictScalars_apply (ρ : ContinuousRep Γ A M) (g : Γ) (x : M) :
+    ρ.restrictScalars R g x = ρ g x := by
+  rw [← coe_toRepresentation, toRepresentation_restrictScalars,
+    Representation.restrictScalars_apply, coe_toRepresentation]
+
+end RestrictScalars
 
 section Subquotient
 
@@ -937,6 +961,24 @@ omit [IsTopologicalSemiring B] in
 theorem coe_unitsMapCharacter_apply (χ : Γ →ₜ* Aˣ) (g : Γ) :
     (unitsMapCharacter B χ g : B) = algebraMap A B (χ g) :=
   ContinuousMonoidHom.coe_unitsMap_apply _ _
+
+omit [IsTopologicalSemiring B] in
+/-- As a homomorphism, the extended character is the character followed by the map of unit groups
+induced by `A → B`. -/
+theorem toMonoidHom_unitsMapCharacter (χ : Γ →ₜ* Aˣ) :
+    (unitsMapCharacter B χ : Γ →* Bˣ) =
+      (Units.map (algebraMap A B : A →* B)).comp (χ : Γ →* Aˣ) :=
+  MonoidHom.ext fun g ↦ Units.ext <| by simp
+
+omit [IsTopologicalSemiring B] in
+/-- Extending the coefficients of a character of a group along an injective map `A → B` preserves
+its kernel. Injectivity is needed: along `ℤ → ZMod 2` every character becomes trivial, also the
+identity of `ℤˣ`. -/
+theorem ker_unitsMapCharacter {G : Type*} [Group G] [TopologicalSpace G]
+    (h : Function.Injective (algebraMap A B)) (χ : G →ₜ* Aˣ) :
+    (unitsMapCharacter B χ : G →* Bˣ).ker = (χ : G →* Aˣ).ker := by
+  rw [toMonoidHom_unitsMapCharacter]
+  exact MonoidHom.ker_comp_of_injective _ _ (Units.map_injective h)
 
 omit [IsTopologicalSemiring B] in
 /-- Extending the coefficients of a character commutes with precomposition. -/

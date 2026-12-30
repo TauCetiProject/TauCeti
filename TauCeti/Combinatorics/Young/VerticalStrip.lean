@@ -112,32 +112,17 @@ instead, and those are what exhibit a vertical strip as an indicator shift of ro
 the Pieri rule is computed in. -/
 theorem isVerticalStrip_iff_interlacedBy_transpose :
     IsVerticalStrip μ ν ↔ InterlacedBy μ.transpose ν.transpose := by
-  rw [isVerticalStrip_iff, interlacedBy_iff]
-  constructor
-  · intro h i
-    refine ⟨le_rowLen_iff_forall_mem.mpr fun a ha => ?_, ?_⟩
-    · -- A cell of `μ` in column `i + 1` sits in a row whose `ν`-part already reaches column `i`.
-      rw [rowLen_transpose] at ha
-      have hμa := _root_.YoungDiagram.mem_iff_lt_rowLen.mp
-        (_root_.YoungDiagram.mem_iff_lt_colLen.mpr ha)
-      have hνa : ((a, i) : ℕ × ℕ) ∈ ν :=
-        _root_.YoungDiagram.mem_iff_lt_rowLen.mpr (by have := (h a).2; omega)
-      exact mem_transpose.mpr hνa
-    · exact rowLen_le_of_le (_root_.YoungDiagram.transpose_mono
-        (le_of_forall_rowLen_le fun a => (h a).1)) i
-  · intro h i
-    refine ⟨rowLen_le_of_le (_root_.YoungDiagram.transpose_le_iff.mp
-      (le_of_forall_rowLen_le fun a => (h a).2)) i, ?_⟩
-    -- Two cells of `μ / ν` in row `i` would put `ν` one column short in the second of them.
-    by_contra hcon
-    have hlt : i < μ.transpose.rowLen (ν.rowLen i + 1) := by
-      rw [rowLen_transpose]
-      exact _root_.YoungDiagram.mem_iff_lt_colLen.mp
-        (_root_.YoungDiagram.mem_iff_lt_rowLen.mpr (by omega))
-    have h1 : ((ν.rowLen i, i) : ℕ × ℕ) ∈ ν.transpose :=
-      _root_.YoungDiagram.mem_iff_lt_rowLen.mpr (hlt.trans_le (h (ν.rowLen i)).1)
-    have h2 : ((i, ν.rowLen i) : ℕ × ℕ) ∈ ν := mem_transpose.mp h1
-    exact absurd (_root_.YoungDiagram.mem_iff_lt_rowLen.mp h2) (lt_irrefl _)
+  rw [isVerticalStrip_iff, interlacedBy_iff_le_and_forall_mem,
+    _root_.YoungDiagram.transpose_le_iff]
+  simp only [mem_transpose, Prod.swap_prod_mk]
+  simp only [_root_.YoungDiagram.mem_iff_lt_rowLen]
+  refine ⟨fun h => ⟨le_of_forall_rowLen_le fun i => (h i).1, fun j i hj => ?_⟩,
+    fun ⟨hle, h⟩ i => ⟨rowLen_le_of_le hle i, ?_⟩⟩
+  · have := (h i).2
+    omega
+  · -- Two cells of `μ / ν` in row `i` would put `ν` one column short in the second of them.
+    by_contra! hlt
+    exact lt_irrefl _ (h (ν.rowLen i) i hlt)
 
 /-- **Every Young diagram contains exactly one diagram with all rows of even length below a
 vertical strip**: for every `μ` there is exactly one `ν`, with all rows of even length, such that

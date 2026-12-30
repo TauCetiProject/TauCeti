@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 public import Mathlib.Algebra.Ring.Hom.Defs
 public import Mathlib.Topology.Compactification.OnePoint.Basic
+import Mathlib.Algebra.Field.Basic
 
 /-!
 # Division on the projective line
@@ -29,6 +30,13 @@ denominator and with the rule for an infinite numerator.
 
 * `OnePoint.projDiv a b`: the quotient `a / b` of two points of the projective line.
 * `OnePoint.IsIndeterminateDiv a b`: the quotient `a / b` is `0 / 0` or `∞ / ∞`.
+
+## Main results
+
+* `OnePoint.map_projDiv`: homomorphisms of division rings commute with these quotients.
+* `OnePoint.coe_mul_projDiv_coe_mul`, `OnePoint.map_one_sub_projDiv`,
+  `OnePoint.one_projDiv_projDiv` and `OnePoint.projDiv_projDiv_projDiv`: the rules of calculation
+  with fractions `a / b` of elements of `F`, including those with `b = 0`.
 -/
 
 public section
@@ -80,7 +88,60 @@ theorem map_projDiv {K : Type*} [DivisionRing K] (f : F →+* K) (a b : OnePoint
       · simp
       · simp [hb, (map_ne_zero f).2 hb]
 
+/-- The quotient `a / b` of elements of `F` is `∞` exactly when `b = 0`. -/
+@[simp]
+theorem coe_projDiv_coe_eq_infty_iff {a b : F} :
+    projDiv (a : OnePoint F) (b : OnePoint F) = ∞ ↔ b = 0 := by
+  rcases eq_or_ne b 0 with rfl | hb <;> simp [*]
+
+/-- Cancelling a common nonzero right factor does not change a projective quotient. -/
+theorem coe_mul_projDiv_coe_mul {c : F} (hc : c ≠ 0) (a b : F) :
+    projDiv ((a * c : F) : OnePoint F) ((b * c : F) : OnePoint F) =
+      projDiv (a : OnePoint F) (b : OnePoint F) := by
+  rcases eq_or_ne b 0 with rfl | hb
+  · simp
+  · rw [coe_projDiv_coe _ (mul_ne_zero hb hc), coe_projDiv_coe _ hb, mul_div_mul_right _ _ hc]
+
+/-- The map `X ↦ 1 - X` of the projective line sends `a / b` to `(b - a) / b`. -/
+theorem map_one_sub_projDiv (a b : F) :
+    (projDiv (a : OnePoint F) (b : OnePoint F)).map (fun x : F => 1 - x) =
+      projDiv ((b - a : F) : OnePoint F) (b : OnePoint F) := by
+  rcases eq_or_ne b 0 with rfl | hb
+  · simp
+  · simp [hb, sub_div]
+
+/-- The projective inverse of `a / b` is `b / a`, unless `a / b` is the indeterminate `0 / 0`. -/
+theorem one_projDiv_projDiv {a b : F} (h : a ≠ 0 ∨ b ≠ 0) :
+    projDiv ((1 : F) : OnePoint F) (projDiv (a : OnePoint F) (b : OnePoint F)) =
+      projDiv (b : OnePoint F) (a : OnePoint F) := by
+  rcases eq_or_ne b 0 with rfl | hb
+  · simp [h.resolve_right (not_not.2 rfl)]
+  · rcases eq_or_ne a 0 with rfl | ha
+    · simp [hb]
+    · simp [ha, hb]
+
 end DivisionRing
+
+section Field
+
+variable {F : Type*} [Field F]
+
+/-- The projective quotient of `a / b` by `c / d` is `(a d) / (b c)`, when `c / d` is not `0 / 0`.
+This includes the indeterminate quotients, where both sides are `∞`. -/
+theorem projDiv_projDiv_projDiv (a b : F) {c d : F} (hcd : c ≠ 0 ∨ d ≠ 0) :
+    projDiv (projDiv (a : OnePoint F) (b : OnePoint F))
+        (projDiv (c : OnePoint F) (d : OnePoint F)) =
+      projDiv ((a * d : F) : OnePoint F) ((b * c : F) : OnePoint F) := by
+  rcases eq_or_ne b 0 with rfl | hb
+  · simp
+  rcases eq_or_ne d 0 with rfl | hd
+  · have hc : c ≠ 0 := by simpa using hcd
+    simp [hb, hc]
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp [hb, hd]
+  · simp [hb, hc, hd, div_div_div_eq]
+
+end Field
 
 section Zero
 

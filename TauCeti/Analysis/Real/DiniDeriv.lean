@@ -22,7 +22,13 @@ The four one-sided Dini derivatives are the `limsup` and `liminf` of the
 The one-sided characterizations `hasDerivWithinAt_Ioi_iff_dini` and
 `hasDerivWithinAt_Iio_iff_dini` combine to give `hasDerivAt_iff_dini`:
 the ordinary derivative exists with value `d` exactly when all four Dini derivatives agree at `d`.
-An upper one other than `⊤` and a lower one other than `⊥` on the same side bound the slopes there:
+An upper bound of first order on `f` near `x` bounds the upper right derivative above and the lower
+left one below, `upperRightDini_le_and_le_lowerLeftDini_of_eventually_sub_le`, and a lower bound
+does the same on the other diagonal, `upperLeftDini_le_and_le_lowerRightDini_of_eventually_le_sub`.
+Each of the four conclusions needs the bound on one side of `x` only, as in
+`upperRightDini_le_of_eventually_sub_le`.
+An upper derivative other than `⊤` and a lower one other than `⊥` on the same side bound the slopes
+there:
 `exists_eventually_abs_sub_le_of_limsup_slope_ne_top_of_liminf_slope_ne_bot`.
 The theorem `measurable_dini_of_continuous` proves Borel measurability for continuous functions
 using semicontinuity of the slope bounds over fixed sets of increments.
@@ -44,6 +50,8 @@ Young’s theorems `countable_setOf_upperRightDini_lt_lowerLeftDini` and
 derivative from one side is strictly below the lower derivative from the other, including when one
 or both derivatives are infinite. Negation interchanges upper and lower derivatives on each side:
 `upperRightDini_neg`, `lowerRightDini_neg`, `upperLeftDini_neg`, and `lowerLeftDini_neg`.
+The slope of a differentiable curve touching the graph from one side bounds a Dini derivative:
+`div_le_upperRightDini_of_curve` and `lowerRightDini_le_div_of_curve`.
 The lower Dini derivatives are superadditive (`le_lowerRightDini_add`, `le_lowerLeftDini_add`).
 
 The four definitions adapt the Dini derivatives in `CKMA/Analysis/Real/Dini/Basic.lean` from
@@ -229,6 +237,64 @@ theorem hasDerivAt_iff_dini {f : ℝ → ℝ} {d x : ℝ} :
 @[simp] theorem upperLeftDini_neg (f : ℝ → ℝ) (x : ℝ) :
     upperLeftDini (-f) x = -lowerLeftDini f x := by
   simpa only [neg_neg] using congrArg Neg.neg (lowerLeftDini_neg (-f) x).symm
+
+/-- If `f y ≤ f x + d * (y - x) + o(y - x)` as `y → x` from the right, then `D⁺f x ≤ d`. -/
+theorem upperRightDini_le_of_eventually_sub_le {f : ℝ → ℝ} {d x : ℝ}
+    (h : ∀ c > 0, ∀ᶠ y in 𝓝[>] x, f y - f x ≤ (d + c) * (y - x)) : upperRightDini f x ≤ d := by
+  rw [upperRightDini_def]
+  refine EReal.le_of_forall_lt_iff_le.1 fun r hr ↦ limsup_le_of_le (by isBoundedDefault) ?_
+  filter_upwards [h _ (sub_pos.2 (EReal.coe_lt_coe_iff.1 hr)), self_mem_nhdsWithin] with y hy hxy
+  rwa [EReal.coe_le_coe_iff, slope_def_field, div_le_iff₀ (sub_pos.2 hxy),
+    ← add_sub_cancel d r]
+
+/-- If `f y ≤ f x + d * (y - x) + o(y - x)` as `y → x` from the left, then `d ≤ D₋f x`. -/
+theorem le_lowerLeftDini_of_eventually_sub_le {f : ℝ → ℝ} {d x : ℝ}
+    (h : ∀ c > 0, ∀ᶠ y in 𝓝[<] x, f y - f x ≤ (d - c) * (y - x)) : d ≤ lowerLeftDini f x := by
+  rw [lowerLeftDini_def]
+  refine EReal.ge_of_forall_gt_iff_ge.1 fun r hr ↦ le_liminf_of_le (by isBoundedDefault) ?_
+  filter_upwards [h _ (sub_pos.2 (EReal.coe_lt_coe_iff.1 hr)), self_mem_nhdsWithin] with y hy hxy
+  rwa [EReal.coe_le_coe_iff, slope_def_field, le_div_iff_of_neg (sub_neg.2 hxy),
+    ← sub_sub_cancel d r]
+
+/-- If `f y ≥ f x + d * (y - x) + o(y - x)` as `y → x` from the left, then `D⁻f x ≤ d`. -/
+theorem upperLeftDini_le_of_eventually_le_sub {f : ℝ → ℝ} {d x : ℝ}
+    (h : ∀ c > 0, ∀ᶠ y in 𝓝[<] x, (d + c) * (y - x) ≤ f y - f x) : upperLeftDini f x ≤ d := by
+  rw [← EReal.neg_le_neg_iff, ← lowerLeftDini_neg, ← EReal.coe_neg]
+  refine le_lowerLeftDini_of_eventually_sub_le fun c hc ↦ (h c hc).mono fun y hy ↦ ?_
+  simp only [Pi.neg_apply]
+  linarith
+
+/-- If `f y ≥ f x + d * (y - x) + o(y - x)` as `y → x` from the right, then `d ≤ D₊f x`. -/
+theorem le_lowerRightDini_of_eventually_le_sub {f : ℝ → ℝ} {d x : ℝ}
+    (h : ∀ c > 0, ∀ᶠ y in 𝓝[>] x, (d - c) * (y - x) ≤ f y - f x) : d ≤ lowerRightDini f x := by
+  rw [← EReal.neg_le_neg_iff, ← upperRightDini_neg, ← EReal.coe_neg]
+  refine upperRightDini_le_of_eventually_sub_le fun c hc ↦ (h c hc).mono fun y hy ↦ ?_
+  simp only [Pi.neg_apply]
+  linarith
+
+/-- If `f y ≤ f x + d * (y - x) + o(y - x)` as `y → x`, then `D⁺f x ≤ d ≤ D₋f x`. -/
+theorem upperRightDini_le_and_le_lowerLeftDini_of_eventually_sub_le {f : ℝ → ℝ} {d x : ℝ}
+    (h : ∀ c > 0, ∀ᶠ y in 𝓝 x, f y - f x ≤ d * (y - x) + c * |y - x|) :
+    upperRightDini f x ≤ d ∧ d ≤ lowerLeftDini f x := by
+  refine ⟨upperRightDini_le_of_eventually_sub_le fun c hc ↦ ?_,
+    le_lowerLeftDini_of_eventually_sub_le fun c hc ↦ ?_⟩ <;>
+  filter_upwards [nhdsWithin_le_nhds (h c hc), self_mem_nhdsWithin] with y hy hxy
+  · rw [abs_of_pos (sub_pos.2 hxy)] at hy
+    linarith
+  · rw [abs_of_neg (sub_neg.2 hxy)] at hy
+    linarith
+
+/-- If `f y ≥ f x + d * (y - x) + o(y - x)` as `y → x`, then `D⁻f x ≤ d ≤ D₊f x`. -/
+theorem upperLeftDini_le_and_le_lowerRightDini_of_eventually_le_sub {f : ℝ → ℝ} {d x : ℝ}
+    (h : ∀ c > 0, ∀ᶠ y in 𝓝 x, d * (y - x) - c * |y - x| ≤ f y - f x) :
+    upperLeftDini f x ≤ d ∧ d ≤ lowerRightDini f x := by
+  refine ⟨upperLeftDini_le_of_eventually_le_sub fun c hc ↦ ?_,
+    le_lowerRightDini_of_eventually_le_sub fun c hc ↦ ?_⟩ <;>
+  filter_upwards [nhdsWithin_le_nhds (h c hc), self_mem_nhdsWithin] with y hy hxy
+  · rw [abs_of_neg (sub_neg.2 hxy)] at hy
+    linarith
+  · rw [abs_of_pos (sub_pos.2 hxy)] at hy
+    linarith
 
 /-- The lower right Dini derivative of `f - g` is at least the lower right Dini derivative of `f`
 minus the upper right one of `g`. There is no side condition: in `EReal`, `⊤ - ⊤ = ⊥ - ⊥ = ⊥`. -/
@@ -647,5 +713,48 @@ theorem hasDerivAt_of_continuousAt_lowerLeftDini {f : ℝ → ℝ} {d x : ℝ}
     (hd : lowerLeftDini f x = d) : HasDerivAt f d x := by
   obtain ⟨h₁, h₂, h₃⟩ := dini_eq_lowerLeftDini_of_continuousAt hf hD
   exact hasDerivAt_iff_dini.mpr ⟨h₁.trans hd, h₂.trans hd, h₃.trans hd, hd⟩
+
+/-! ### Comparison with a parametrized curve -/
+
+/-- **A curve below a graph bounds a Dini derivative.** Let `y ↦ (T y, W y)` be a plane curve,
+differentiable at `y₀` with derivative `(T', W')`, `T' ≠ 0`, that passes through the graph of `f` at
+`y₀`. If, as `y` tends to `y₀` along a filter `l`, the curve lies on the right of `T y₀` and on or
+below the graph, then the upper right Dini derivative of `f` at `T y₀` is at least the slope
+`W' / T'` of the curve. -/
+theorem div_le_upperRightDini_of_curve {f T W : ℝ → ℝ} {y₀ T' W' : ℝ} {l : Filter ℝ} [l.NeBot]
+    (hl : l ≤ 𝓝 y₀) (hT : HasDerivAt T T' y₀) (hW : HasDerivAt W W' y₀) (hT' : T' ≠ 0)
+    (h₀ : f (T y₀) = W y₀) (hlt : ∀ᶠ y in l, T y₀ < T y) (hle : ∀ᶠ y in l, W y ≤ f (T y)) :
+    ((W' / T' : ℝ) : EReal) ≤ upperRightDini f (T y₀) := by
+  -- `T y₀ < T y` along `l`, so `l` avoids `y₀`.
+  replace hl : l ≤ 𝓝[≠] y₀ :=
+    le_inf hl (le_principal_iff.2 (hlt.mono fun y hy he ↦ hy.ne (congrArg T he).symm))
+  -- The slopes of the secants of the curve tend to `W' / T'`.
+  have hlim : Tendsto (fun y ↦ ((slope W y₀ y / slope T y₀ y : ℝ) : EReal)) l
+      (𝓝 ((W' / T' : ℝ) : EReal)) :=
+    (continuous_coe_real_ereal.tendsto _).comp
+      ((((hasDerivAt_iff_tendsto_slope.1 hW).mono_left hl).div
+        ((hasDerivAt_iff_tendsto_slope.1 hT).mono_left hl)) hT')
+  have hTl : Tendsto T l (𝓝[>] (T y₀)) :=
+    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
+      (hT.continuousAt.tendsto.mono_left (hl.trans nhdsWithin_le_nhds)) hlt
+  rw [← hlim.limsup_eq, upperRightDini_def]
+  refine (limsup_le_limsup ?_).trans hTl.limsup_comp_le_limsup
+  filter_upwards [hlt, hle, hl self_mem_nhdsWithin] with y hy hy' hne
+  rw [Function.comp_apply, EReal.coe_le_coe_iff, slope_def_field, slope_def_field, slope_def_field,
+    div_div_div_cancel_right₀ (sub_ne_zero.2 hne), h₀]
+  exact div_le_div_of_nonneg_right (sub_le_sub_right hy' _) (sub_pos.2 hy).le
+
+/-- **A curve above a graph bounds a Dini derivative.** Let `y ↦ (T y, W y)` be a plane curve,
+differentiable at `y₀` with derivative `(T', W')`, `T' ≠ 0`, that passes through the graph of `f` at
+`y₀`. If, as `y` tends to `y₀` along a filter `l`, the curve lies on the right of `T y₀` and on or
+above the graph, then the lower right Dini derivative of `f` at `T y₀` is at most the slope
+`W' / T'` of the curve. -/
+theorem lowerRightDini_le_div_of_curve {f T W : ℝ → ℝ} {y₀ T' W' : ℝ} {l : Filter ℝ} [l.NeBot]
+    (hl : l ≤ 𝓝 y₀) (hT : HasDerivAt T T' y₀) (hW : HasDerivAt W W' y₀) (hT' : T' ≠ 0)
+    (h₀ : f (T y₀) = W y₀) (hlt : ∀ᶠ y in l, T y₀ < T y) (hle : ∀ᶠ y in l, f (T y) ≤ W y) :
+    lowerRightDini f (T y₀) ≤ ((W' / T' : ℝ) : EReal) := by
+  have h := div_le_upperRightDini_of_curve (f := -f) (W := -W) hl hT hW.neg hT' (by simp [h₀]) hlt
+    (hle.mono fun y hy ↦ neg_le_neg hy)
+  rwa [upperRightDini_neg, neg_div, EReal.coe_neg, EReal.neg_le_neg_iff] at h
 
 end TauCeti.Real

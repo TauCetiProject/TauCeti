@@ -254,13 +254,7 @@ theorem _root_.IsStarProjection.suspensionBottLoop_map_eval {e : Matrix n n (Uni
 theorem _root_.IsStarProjection.suspensionBottLoop_mem_unitary {e : Matrix n n (Unitization ℂ A)}
     (he : IsStarProjection e) :
     e.suspensionBottLoop ∈ unitary (Matrix n n (Unitization ℂ (CStarSuspension A))) := by
-  have hext {X Y : Matrix n n (Unitization ℂ (CStarSuspension A))}
-      (h : ∀ t : Ioo (0 : ℝ) 1,
-        X.map (Unitization.starMap (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ A t)) =
-          Y.map (Unitization.starMap (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ A t))) :
-      X = Y :=
-    have : Nonempty (Ioo (0 : ℝ) 1) := ⟨⟨1 / 2, by norm_num, by norm_num⟩⟩
-    Matrix.ext fun i j ↦ ZeroAtInftyContinuousMap.unitization_ext fun t ↦ congr_fun₂ (h t) i j
+  have : Nonempty (Ioo (0 : ℝ) 1) := nonempty_Ioo_subtype zero_lt_one
   have hstar (X : Matrix n n (Unitization ℂ (CStarSuspension A))) (t : Ioo (0 : ℝ) 1) :
       (star X).map (Unitization.starMap (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ A t))
         = star (X.map
@@ -272,7 +266,7 @@ theorem _root_.IsStarProjection.suspensionBottLoop_mem_unitary {e : Matrix n n (
         unitary (Matrix n n (Unitization ℂ A)) :=
     mul_mem (he.bottLoop_mem_unitary t) ((he.matrix_map _).bottLoop_mem_unitary (-t))
   rw [Unitary.mem_iff]
-  constructor <;> refine hext fun t ↦ ?_ <;>
+  constructor <;> refine ZeroAtInftyContinuousMap.matrix_unitization_ext fun t ↦ ?_ <;>
     rw [Matrix.map_mul, hstar, he.suspensionBottLoop_map_eval,
       Matrix.map_one _ (map_zero _) (map_one _)]
   exacts [Unitary.star_mul_self_of_mem (hu t), Unitary.mul_star_self_of_mem (hu t)]
@@ -459,7 +453,7 @@ theorem bott_of_mk {k : ℕ} {e : Matrix (Fin k) (Fin k) (Unitization ℂ A)}
     bott A (GrothendieckAddGroup.of (ProjectionMonoid.mk e he)) =
       Additive.ofMul (StableComponentGroup.mk _ k
         (Unitary.toUnits ⟨e.suspensionBottLoop, he.suspensionBottLoop_mem_unitary⟩)) := by
-  rw [bott, GrothendieckAddGroup.lift_apply_of]
+  rw [bott, GrothendieckAddGroup.lift_of]
   exact ProjectionMonoid.lift_mk _ _ he
 
 /-- The positive Bott map vanishes on classes of scalar projections. -/
@@ -535,6 +529,12 @@ theorem bott_comp_map (φ : A →⋆ₙₐ[ℂ] B) :
   simp only [AddMonoidHom.comp_apply] at h
   simp only [AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply, toMul_ofMul,
     UnitizationKOne.coe_map, coe_toMul_bott, coe_map, h]
+
+/-- **Naturality of the positive Bott map**, elementwise: `b_B (φ_* x) = (Sφ)_* (b_A x)`. -/
+theorem bott_map (φ : A →⋆ₙₐ[ℂ] B) (x : UnitizationKZero ℂ A) :
+    bott (map φ x) =
+      (MonoidHom.toAdditive (UnitizationKOne.map (CStarSuspension.map φ))) (bott x) :=
+  DFunLike.congr_fun (bott_comp_map φ) x
 
 end UnitizationKZero
 

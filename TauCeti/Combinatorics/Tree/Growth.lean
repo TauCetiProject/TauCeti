@@ -27,7 +27,7 @@ strength uniformly over each generation. In particular, both invariants of the c
 public section
 
 open Filter
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti.LocallyFiniteTree
 
@@ -68,18 +68,21 @@ theorem branchingNumber_le_lowerGrowth (T : LocallyFiniteTree) :
       rw [ENNReal.tsum_set_const, ← natCast_generationSize, ENat.toENNReal_coe]
     _ ≤ (μ * t⁻¹) ^ n := by rw [mul_pow]; exact mul_le_mul_left hn.le _
 
+/-- On a finite tree the `n`th roots of the generation sizes tend to `0`. -/
+theorem tendsto_generationSize_rpow_inv_of_isFinite (h : T.IsFinite) :
+    Tendsto (fun n : ℕ ↦ (T.generationSize n : ℝ≥0∞) ^ (n : ℝ)⁻¹) atTop (𝓝 0) := by
+  obtain ⟨N, hN⟩ := isFinite_iff_exists_generationSize_eq_zero.1 h
+  refine tendsto_const_nhds.congr' ?_
+  filter_upwards [eventually_ge_atTop N, eventually_gt_atTop 0] with n hn hn0
+  rw [generationSize_eq_zero_of_le hn hN, Nat.cast_zero, ENNReal.zero_rpow_of_pos (by positivity)]
+
 /-- The lower growth rate vanishes exactly for finite trees. -/
 @[simp] theorem lowerGrowth_eq_zero_iff : T.lowerGrowth = 0 ↔ T.IsFinite := by
   constructor
   · intro h
     exact branchingNumber_eq_zero_iff.1
       (nonpos_iff_eq_zero.1 (T.branchingNumber_le_lowerGrowth.trans_eq h))
-  · intro h
-    obtain ⟨N, hN⟩ := isFinite_iff_exists_generationSize_eq_zero.1 h
-    rw [lowerGrowth_def]
-    refine (liminf_congr ?_).trans (liminf_const 0)
-    filter_upwards [eventually_ge_atTop N, eventually_gt_atTop 0] with n hn hn0
-    rw [generationSize_eq_zero_of_le hn hN, Nat.cast_zero, ENNReal.zero_rpow_of_pos (by positivity)]
+  · exact fun h ↦ lowerGrowth_def.trans (tendsto_generationSize_rpow_inv_of_isFinite h).liminf_eq
 
 /-- Below the lower growth rate, a positive multiple of `t ^ n` bounds every generation size
 from below, not just those of sufficiently large depth. -/

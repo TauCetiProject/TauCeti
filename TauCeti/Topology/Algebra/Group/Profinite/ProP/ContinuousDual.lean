@@ -37,6 +37,9 @@ Frattini quotient is an isomorphism of `𝔽_p`-vector spaces from the continuou
 * `ContinuousMonoidHom.ker_le_proPFrattini_of_forall_exists_comp_eq`: a continuous homomorphism
   through which every continuous `𝔽_p`-valued character factors has kernel inside the pro-`p`
   Frattini subgroup.
+* `ContinuousMonoidHom.ker_eq_range_powMonoidHom_of_forall_exists_comp_eq`: in a commutative
+  profinite group, the kernel of a continuous `𝔽_p`-valued character through which all the others
+  factor is the subgroup of `p`-th powers.
 * `TauCeti.frattiniQuotientDualEquiv`: the continuous `𝔽_p`-dual of the Frattini quotient is the
   continuous `𝔽_p`-dual of `G`.
 * `TauCeti.continuousZModDualMap_quotientMk_bijective`: for a normal subgroup `N ≤ Φ(G)`, the
@@ -119,6 +122,18 @@ theorem _root_.ContinuousMonoidHom.ker_le_proPFrattini_of_forall_exists_comp_eq 
   obtain ⟨χ, rfl⟩ := h ψ
   rw [MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass] at hx ⊢
   rw [ContinuousMonoidHom.coe_comp, Function.comp_apply, hx, map_one]
+
+/-- If every continuous `𝔽_p`-valued character of a commutative profinite group `A` factors through
+one such character `φ`, then the kernel of `φ` is the subgroup of `p`-th powers of `A`. -/
+theorem _root_.ContinuousMonoidHom.ker_eq_range_powMonoidHom_of_forall_exists_comp_eq
+    {A : Type*} [CommGroup A] [TopologicalSpace A] [IsTopologicalGroup A] [CompactSpace A]
+    [TotallyDisconnectedSpace A] (φ : A →ₜ* Multiplicative (ZMod p))
+    (h : ∀ ψ : A →ₜ* Multiplicative (ZMod p),
+      ∃ χ : Multiplicative (ZMod p) →ₜ* Multiplicative (ZMod p), χ.comp φ = ψ) :
+    φ.ker = (powMonoidHom p : A →* A).range := by
+  rw [← proPFrattini_eq_range_powMonoidHom Fact.out]
+  exact le_antisymm (φ.ker_le_proPFrattini_of_forall_exists_comp_eq h)
+    (proPFrattini_le_ker (by simp) φ)
 
 /-- Precomposition with the Frattini quotient projection identifies continuous homomorphisms
 from the quotient with continuous homomorphisms from `G` for a discrete target of cardinality

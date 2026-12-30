@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 public import TauCeti.AlgebraicGeometry.LineBundle.Degree
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
+import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 
 /-!
 # Base change of line-bundle Euler characteristics and fibre degrees
@@ -35,6 +36,8 @@ equals the degree on the corresponding fibre of the pulled-back line bundle.
 
 ## Main results
 
+* `CategoryTheory.IsPullback.eulerDegree_pullback_eq`: two cartesian presentations of the same
+  fibre over a field give the same degree.
 * `CategoryTheory.IsPullback.eulerDegree_fiber_pullback`: fibre degree is preserved under
   arbitrary base change of a quasi-compact quasi-separated family.
 
@@ -119,6 +122,21 @@ theorem eulerDegree_pullback [CompactSpace X] [QuasiSeparatedSpace X]
   simpa only [LineBundleClass.pullback_mk, LineBundleClass.eulerDegree_mk] using
     LineBundleClass.eulerDegree_pullback H (LineBundleClass.mk L)
 
+/-- The Euler-characteristic degree of a line bundle is unchanged on the residue fibre of a
+quasi-compact quasi-separated scheme over a field. -/
+theorem eulerDegree_fiber_eq_of_field {K : Type u} [Field K] {Y : Scheme.{u}}
+    [Y.Over (Spec (.of K))] [QuasiCompact (Y ↘ Spec (.of K))] [QuasiSeparated (Y ↘ Spec (.of K))]
+    (L : InvertibleSheaf Y) (s : Spec (.of K)) :
+    letI := (Y ↘ Spec (.of K)).fiberOverSpecResidueField s
+    ((pullback ((Y ↘ Spec (.of K)).fiberι s)).obj L).eulerDegree
+      ((Spec (.of K)).residueField s) = L.eulerDegree K := by
+  let f := Y ↘ Spec (.of K)
+  let := f.fiberOverSpecResidueField s
+  obtain ⟨_, -, he⟩ := Spec.exists_algebra_residueField s
+  have : CompactSpace Y := QuasiCompact.compactSpace_of_compactSpace f
+  have : QuasiSeparatedSpace Y := quasiSeparatedSpace_of_quasiSeparated f
+  exact eulerDegree_pullback (Scheme.Hom.isPullback_fiberι_over_spec s he) L
+
 open _root_.AlgebraicGeometry.Scheme.Modules TauCeti.AlgebraicGeometry.Scheme.Modules in
 open MonoidalCategory _root_.Module in
 /-- The two residue-field models of a fibre give the same Euler-characteristic degree. -/
@@ -170,6 +188,18 @@ open TauCeti.AlgebraicGeometry
 
 variable {X X' S S' : Scheme.{u}} {f : X ⟶ S} {f' : X' ⟶ S'}
   {g : S' ⟶ S} {g' : X' ⟶ X}
+
+/-- The degree of a line-bundle class on the fibre of a morphism `p` over a point `s` with values in
+a field does not depend on the choice of the fibre: any two schemes `F` and `F'` that complete `p`
+and `s` to a cartesian square give the same degree. -/
+theorem eulerDegree_pullback_eq {K : Type u} [Field K] {Z S F F' : Scheme.{u}}
+    [F.Over (Spec (.of K))]
+    [F'.Over (Spec (.of K))] {p : Z ⟶ S} {s : Spec (.of K) ⟶ S} {t : F ⟶ Z} {t' : F' ⟶ Z}
+    (H : IsPullback t (F ↘ Spec (.of K)) p s) (H' : IsPullback t' (F' ↘ Spec (.of K)) p s)
+    (a : LineBundleClass Z) :
+    (a.pullback t).eulerDegree K = (a.pullback t').eulerDegree K := by
+  rw [← H.isoIsPullback_hom_fst _ _ H', ← LineBundleClass.pullback_comp,
+    LineBundleClass.eulerDegree_pullback_of_isIso (k := K) _ (H.isoIsPullback_hom_snd _ _ H')]
 
 /-- The Euler-characteristic degree of the fibre line bundle is preserved by arbitrary base
 change of a quasi-compact quasi-separated family. -/

@@ -140,22 +140,14 @@ topological ring: the union of the images of the identity components of the grou
 def identityComponent : Subgroup (StableGeneralLinearGroup A) :=
   ⨆ n, (Subgroup.connectedComponentOfOne (GL (Fin n) A)).map (of A n)
 
-/-- The images of the identity components increase with the size. -/
-private theorem monotone_map_connectedComponentOfOne :
-    Monotone fun n ↦ (Subgroup.connectedComponentOfOne (GL (Fin n) A)).map (of A n) := by
-  intro m n h
-  dsimp only
-  rw [← of_comp_stabilizeGL h, ← Subgroup.map_map]
-  exact Subgroup.map_mono (Subgroup.map_connectedComponentOfOne_le (continuous_stabilizeGL h))
-
 /-- An element of `GL_∞(A)` lies in the stable identity component exactly when it comes from
 an element of the identity component of `GL (Fin n) A` for some `n`. -/
 theorem mem_identityComponent_iff {x : StableGeneralLinearGroup A} :
     x ∈ identityComponent A ↔
       ∃ n, ∃ u ∈ Subgroup.connectedComponentOfOne (GL (Fin n) A), of A n u = x := by
-  rw [identityComponent,
-    Subgroup.mem_iSup_of_directed monotone_map_connectedComponentOfOne.directed_le]
-  simp only [Subgroup.mem_map]
+  rw [identityComponent]
+  exact DirectLimit.mem_iSup_map_iff (fun _ _ ↦ of_comp_stabilizeGL) fun _ _ h ↦
+    Subgroup.map_connectedComponentOfOne_le (continuous_stabilizeGL h)
 
 /-- Invertible matrices in the identity component lie in the stable identity component. -/
 theorem of_mem_identityComponent {n : ℕ} {u : GL (Fin n) A}
@@ -169,12 +161,10 @@ theorem of_mem_identityComponent_iff {n : ℕ} {u : GL (Fin n) A} :
     of A n u ∈ identityComponent A ↔
       ∃ k, ∃ h : n ≤ k,
         stabilizeGL A h u ∈ Subgroup.connectedComponentOfOne (GL (Fin k) A) := by
-  refine ⟨fun hu ↦ ?_, fun ⟨k, h, hu⟩ ↦ of_stabilizeGL h u ▸ of_mem_identityComponent hu⟩
-  obtain ⟨m, v, hv, hvu⟩ := mem_identityComponent_iff.1 hu
-  obtain ⟨k, hmk, hnk⟩ := exists_ge_ge m n
-  rw [← of_stabilizeGL hmk, ← of_stabilizeGL hnk] at hvu
-  exact ⟨k, hnk, of_injective k hvu ▸
-    Subgroup.map_connectedComponentOfOne_le (continuous_stabilizeGL hmk) ⟨v, hv, rfl⟩⟩
+  rw [identityComponent]
+  exact DirectLimit.map_mem_iSup_map_iff (fun _ _ ↦ of_comp_stabilizeGL)
+    (fun n _ _ h ↦ ⟨n, le_rfl, congrArg _ (of_injective n h)⟩) fun _ _ h ↦
+    Subgroup.map_connectedComponentOfOne_le (continuous_stabilizeGL h)
 
 /-- **The stable identity component is normal**, since each identity component is normal and
 two elements of `GL_∞(A)` come from a common `GL (Fin k) A`. -/

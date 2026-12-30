@@ -15,6 +15,7 @@ public import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Order.GroupWithZero.Basic
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!
@@ -26,7 +27,8 @@ most twice its first term. In Roth's lemma this bounds the sum of the weights `r
 The partial products of a sequence of terms at least `1`, and the partial sums of a nonnegative
 sequence, are monotone, so each partial product through an entry is at most the full product.
 For terms greater than `1` (positive terms) they are strictly monotone, and for terms at least `a`
-a later partial product (sum) exceeds an earlier one by a factor of (by) at least `a`.
+a later partial product (sum) exceeds an earlier one by a factor of (by) at least `a`. Conversely,
+if every term is at most `a`, the `i`-th partial product (sum) is at most `a ^ i` (`i • a`).
 
 A nonnegative monotone sequence of length `D * k` bounds the `D`-th power of the product of `k`
 of its terms, the `j`-th of which is taken no later than position `D * j`. This converts bounds
@@ -44,6 +46,10 @@ of the squared consecutive gaps it crosses when the vertices are ordered by valu
 
 ## Main results
 
+* `Fin.sum_le_of_reverse_triangle`: a chain sum is bounded by the endpoint value under the
+  reverse triangle inequality.
+* `Fin.exists_sum_eq_of_exists_add_eq`: if every single cut admits an exact decomposition of the
+  endpoint value, then so does any finite chain of cuts.
 * `Fin.sum_le_two_pow_of_le`: if `rₙ ≤ δₙᵢ + ∑_{k < n} r_k` for every `n`, then
   `∑ₖ r_k ≤ 2^(M−1−i)` (the column bound for inverses of unit lower triangular matrices).
 * `Fin.sum_le_two_mul_of_two_mul_succ_le`: if `0 ≤ rᵢ` and `2 rᵢ₊₁ ≤ rᵢ`, then
@@ -58,12 +64,21 @@ of the squared consecutive gaps it crosses when the vertices are ordered by valu
 * `Fin.partialProd_castSucc_mul_le`, `Fin.partialSum_castSucc_add_le`: for entries at least `1`
   (nonnegative entries), the partial product (sum) through the `i`-th entry is at most the full
   product (sum).
+* `Fin.partialProd_le_pow`, `Fin.partialSum_le_nsmul`: if every entry of `f` is at most `a`, then
+  `Fin.partialProd f i ≤ a ^ i` (`Fin.partialSum f i ≤ i • a`).
+* `Fin.partialSumFin`, `Fin.monotone_partialSumFin`: the partial sums of a sequence of natural
+  numbers with total `n`, as monotone indices in `Fin (n + 1)`.
+* `Fin.mul_pow_le_last_of_mul_le_succ`, `Fin.add_nsmul_le_last_of_add_le_succ`: if each step of
+  `m : Fin (n + 1) → M` multiplies by (adds) at least `a`, then `m 0 * a ^ n ≤ m (last n)`
+  (`m 0 + n • a ≤ m (last n)`).
 * `Fin.prod_pow_le_prod_of_monotone`: if `c` is nonnegative and monotone on `Fin (D * k)` and
   `s j ≤ D * j`, then `(∏ⱼ c (s j)) ^ D ≤ ∏ᵢ cᵢ`.
 * `Fin.pow_sub_le_prod_of_monotone`: if `c : Fin n → R` is monotone with `1 ≤ cⱼ`, then
   `cᵢ ^ (n - i) ≤ ∏ⱼ cⱼ`.
 * `Fin.le_of_prod_le_pow_of_monotone`: if moreover `∏ⱼ cⱼ ≤ B ^ k` with `0 ≤ B` and `k ≠ 0`, then
   `cᵢ ≤ B` whenever `i + k ≤ n`.
+* `Fin.forall_pos_of_prod_filter_val_lt_pos`: if all initial products `∏_{i < k} fᵢ` are positive,
+  then so are all entries `fᵢ`.
 * `Fin.monovary_sum_of_le`: if the sums of `f` and `g` over samples of size `m` vary together,
   so do their sums over samples of every size `n ≤ m`.
 * `Monotone.sum_sq_succ_sub_castSucc_le` shows that for monotone `g`, the sum of squared
@@ -73,6 +88,43 @@ of the squared consecutive gaps it crosses when the vertices are ordered by valu
 public section
 
 namespace Fin
+
+/-- Iterating the reverse triangle inequality bounds the value of any nonempty chain
+by its endpoint value. -/
+theorem sum_le_of_reverse_triangle {X M : Type*} [AddCommMonoid M] [Preorder M]
+    [IsOrderedAddMonoid M] {e : X → X → M}
+    (h : ∀ x y z, e x y + e y z ≤ e x z) {n : ℕ} (p : Fin (n + 2) → X) :
+    ∑ i : Fin (n + 1), e (p i.castSucc) (p i.succ) ≤ e (p 0) (p (Fin.last (n + 1))) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Fin.sum_univ_succ]
+    exact (add_le_add le_rfl (ih fun i ↦ p i.succ)).trans (h _ _ _)
+
+/-- If every single cut admits an exact decomposition, so does any finite chain of cuts. -/
+theorem exists_sum_eq_of_exists_add_eq {X T M : Type*} [Preorder T] [AddCommMonoid M]
+    {e : X × T → X × T → M}
+    (h : ∀ r s t, r < s → s < t → ∀ x y, ∃ z,
+      e (x, r) (z, s) + e (z, s) (y, t) = e (x, r) (y, t))
+    {n : ℕ} {τ : Fin (n + 2) → T} (hτ : StrictMono τ) (x y : X) :
+    ∃ p : Fin (n + 2) → X, p 0 = x ∧ p (Fin.last (n + 1)) = y ∧
+      ∑ i : Fin (n + 1), e (p i.castSucc, τ i.castSucc) (p i.succ, τ i.succ) =
+        e (x, τ 0) (y, τ (Fin.last (n + 1))) := by
+  induction n generalizing x with
+  | zero => exact ⟨![x, y], rfl, rfl, by simp⟩
+  | succ n ih =>
+    let σ : Fin (n + 2) → T := fun i ↦ τ i.succ
+    have hm : StrictMono σ := hτ.comp Fin.strictMono_succ
+    have hs : τ 0 < σ 0 := hτ (Fin.succ_pos _)
+    have ht : σ 0 < σ (Fin.last (n + 1)) := hm Fin.last_pos'
+    obtain ⟨z, hz⟩ := h _ _ _ hs ht x y
+    obtain ⟨p, hp, hy, he⟩ := ih hm z
+    refine ⟨Fin.cons x p, by simp, by simpa using hy, ?_⟩
+    rw [Fin.sum_univ_succ]
+    simp only [Fin.castSucc_zero, Fin.cons_zero, Fin.cons_succ, ← Fin.succ_castSucc, hp]
+    dsimp only [σ] at he
+    rw [he]
+    exact hz
 
 /-- A nonnegative sequence whose terms at least halve at each step sums to at most twice its
 first term. -/
@@ -117,6 +169,15 @@ theorem prod_pow_le_prod_of_monotone {R : Type*} [CommMonoidWithZero R] [Preorde
   rw [Fin.le_iff_val_le_val, he]
   exact (hs j).trans (Nat.le_add_left _ _)
 
+/-- A finite sequence all of whose initial products `∏_{i < k} fᵢ` are positive has positive
+entries. -/
+theorem forall_pos_of_prod_filter_val_lt_pos {R : Type*} [CommMonoidWithZero R] [Preorder R]
+    [PosMulReflectLT R] {n : ℕ} {f : Fin n → R}
+    (h : ∀ k ≤ n, 0 < ∏ i : Fin n with i.val < k, f i) (i : Fin n) : 0 < f i := by
+  have hi := h (i + 1) i.isLt
+  rw [prod_filter_val_lt_succ f i.isLt] at hi
+  exact pos_of_mul_pos_right hi (h i i.isLt.le).le
+
 /-- The partial products of entries at least `1` are monotone. -/
 @[to_additive /-- The partial sums of nonnegative entries are monotone. -/]
 theorem monotone_partialProd {M : Type*} [Monoid M] [Preorder M] [MulLeftMono M] {n : ℕ}
@@ -157,6 +218,50 @@ theorem partialProd_castSucc_mul_le {M : Type*} [Monoid M] [Preorder M] [MulLeft
     partialProd f i.castSucc * f i ≤ partialProd f (last n) := by
   rw [← partialProd_succ]
   exact monotone_partialProd hf (le_last _)
+
+/-- If every entry of a tuple is at most `a`, then its `i`-th partial product is at most `a ^ i`. -/
+@[to_additive /-- If every entry of a tuple is at most `a`, then its `i`-th partial sum is at most
+`i • a`. -/]
+theorem partialProd_le_pow {M : Type*} [Monoid M] [Preorder M] [MulLeftMono M] [MulRightMono M]
+    {n : ℕ} {f : Fin n → M} {a : M} (hf : ∀ i, f i ≤ a) (i : Fin (n + 1)) :
+    partialProd f i ≤ a ^ (i : ℕ) := by
+  induction i using Fin.induction with
+  | zero => simp
+  | succ i ih =>
+    rw [partialProd_succ, val_succ, pow_succ]
+    exact mul_le_mul' ih (hf i)
+
+/-- The partial sums of a sequence `j₀, …, j_{k-1}` of natural numbers with total `n`, as indices
+in `Fin (n + 1)`: the points `0 = c₀ ≤ c₁ ≤ ⋯ ≤ c_k = n` that cut a sequence of length `n` into
+consecutive blocks of lengths `j₀, …, j_{k-1}`. -/
+def partialSumFin {k n : ℕ} (j : Fin k → ℕ) (hn : partialSum j (last k) = n) (t : Fin (k + 1)) :
+    Fin (n + 1) :=
+  ⟨partialSum j t, Nat.lt_succ_of_le (hn ▸ monotone_partialSum (fun _ ↦ Nat.zero_le _) (le_last t))⟩
+
+@[simp]
+theorem val_partialSumFin {k n : ℕ} (j : Fin k → ℕ) (hn : partialSum j (last k) = n)
+    (t : Fin (k + 1)) : (partialSumFin j hn t : ℕ) = partialSum j t := by
+  rw [partialSumFin]
+
+/-- The partial sums of a sequence of natural numbers, as indices, are monotone. -/
+theorem monotone_partialSumFin {k n : ℕ} (j : Fin k → ℕ) (hn : partialSum j (last k) = n) :
+    Monotone (partialSumFin j hn) := fun _ _ h ↦ by
+  rw [le_def, val_partialSumFin, val_partialSumFin]
+  exact monotone_partialSum (fun _ ↦ Nat.zero_le _) h
+
+/-- If each step of a sequence `m : Fin (n + 1) → M` multiplies it by at least `a`, then its last
+term is at least `m 0 * a ^ n`. -/
+@[to_additive /-- If each step of a sequence `m : Fin (n + 1) → M` adds at least `a` to it, then its
+last term is at least `m 0 + n • a`. -/]
+theorem mul_pow_le_last_of_mul_le_succ {M : Type*} [Monoid M] [Preorder M] [MulRightMono M]
+    {n : ℕ} {m : Fin (n + 1) → M} {a : M} (h : ∀ j : Fin n, m j.castSucc * a ≤ m j.succ) :
+    m 0 * a ^ n ≤ m (last n) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have ih' := ih (m := fun i ↦ m i.castSucc) fun j ↦ by simpa using h j.castSucc
+    rw [pow_succ, ← mul_assoc, ← succ_last]
+    exact (mul_le_mul_left ih' a).trans (h (last n))
 
 /-- In a monotone sequence `c : Fin n → R` of terms at least `1`, the `i`-th term raised to the
 power `n - i` is at most the product of the whole sequence: the `n - i` terms from position `i`
@@ -305,6 +410,5 @@ theorem Monotone.sum_sq_succ_sub_castSucc_le {R : Type*} [Ring R] [PartialOrder 
     simp only [Fin.castSucc_le_castSucc_iff, Fin.succ_le_succ_iff, filter_le_le_eq_Icc]
     refine (sum_sq_le_sq_sum_of_nonneg fun k _ ↦ sub_nonneg.2 (hg k.castSucc_le_succ)).trans ?_
     rw [Fin.sum_Icc_sub hab g, ← neg_sub, neg_sq]
-  · refine (sum_eq_zero fun k hk ↦ ?_).trans_le (pow_nonneg (sub_nonneg.2 (hg hij)) 2)
-    obtain ⟨_, h₁, h₂⟩ := mem_filter.mp hk
-    exact (Fin.castSucc_lt_succ.not_ge (h₂.trans (hij.trans h₁))).elim
+  · exact (Fin.sum_filter_le_castSucc_and_succ_le_eq_zero_of_le hij _).trans_le
+      (pow_nonneg (sub_nonneg.2 (hg hij)) 2)

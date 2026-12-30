@@ -8,6 +8,10 @@ module
 public import Mathlib.Analysis.LocallyConvex.Barrelled
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Topology.Algebra.Group.Baire
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
+import TauCeti.Topology.UniformSpace.Equicontinuity
 
 /-!
 # Equicontinuity and separately continuous bilinear maps on barrelled spaces
@@ -17,6 +21,11 @@ polynormable space `F` is uniformly equicontinuous (`Bornology.IsVonNBounded.uni
 and hence equicontinuous (`Bornology.IsVonNBounded.equicontinuous`): evaluation at any vector maps a
 bounded set of operators to a bounded subset of `F`, so the Banach–Steinhaus theorem
 (`PolynormableSpace.banach_steinhaus`) applies.
+
+Similarly, a family of continuous semilinear maps `T x : E → F` indexed by a locally compact space,
+with `x ↦ T x v` continuous for every `v`, is continuous jointly in `x` and `v`
+(`ContinuousLinearMap.continuous_uncurry_of_barrelledSpace`), since it is equicontinuous over
+compact sets of parameters.
 
 A bilinear map `B : E × F → G` that is continuous in each variable separately need not be jointly
 continuous. It is when `E` is barrelled and both `E` and `F` are first countable, for instance
@@ -46,8 +55,14 @@ this makes the operator `ψ ↦ K (· ⊗ ψ)` of a Schwartz kernel `K` continuo
   polynormable space are uniformly equicontinuous and equicontinuous.
 * `Bornology.IsVonNBounded.equicontinuous_weakDual`: on a barrelled space, every von Neumann
   bounded subset of the weak-star dual is equicontinuous.
+* `ContinuousLinearMap.continuous_uncurry_of_barrelledSpace`: a pointwise continuous family of
+  continuous semilinear maps from a barrelled space into a polynormable space, indexed by a weakly
+  locally compact space, is jointly continuous.
 * `LinearMap.continuous_uncurry_of_barrelledSpace`: a separately continuous bilinear map on the
   product of a first countable barrelled space and a first countable space is continuous.
+* `LinearMap.continuous_uncurry_of_injective`: a bilinear map `B` between Fréchet spaces is
+  continuous as soon as `g (B x y)` is continuous in `x` and in `y`, for one injective continuous
+  map `g` into a Hausdorff space.
 * `LinearMap.continuous_of_barrelledSpace`: a separately continuous bilinear map on the
   product of a barrelled space and a topological vector space, with values in a locally convex
   (polynormable) space, is hypocontinuous.
@@ -125,6 +140,40 @@ end WeakDual
 
 end Bornology
 
+section Family
+
+variable {𝕜₁ 𝕜₂ E F X : Type*} [NontriviallyNormedField 𝕜₁] [NontriviallyNormedField 𝕜₂]
+  {σ₁₂ : 𝕜₁ →+* 𝕜₂} [RingHomIsometric σ₁₂]
+  [AddCommGroup E] [Module 𝕜₁ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [ContinuousSMul 𝕜₁ E]
+  [AddCommGroup F] [Module 𝕜₂ F] [TopologicalSpace F] [PolynormableSpace 𝕜₂ F]
+  [TopologicalSpace X]
+
+/-- **Pointwise continuous families of operators on barrelled spaces are jointly continuous.** Let
+`T x : E → F`, for `x` in a weakly locally compact space `X`, be continuous semilinear maps from a
+barrelled space into a polynormable space. If `x ↦ T x v` is continuous for every `v`, then `(x, v)
+↦ T x v` is continuous: over a compact set of parameters the operators are pointwise bounded, hence
+equicontinuous. -/
+theorem ContinuousLinearMap.continuous_uncurry_of_barrelledSpace [WeaklyLocallyCompactSpace X]
+    [BarrelledSpace 𝕜₁ E] {T : X → E →SL[σ₁₂] F} (hT : ∀ v, Continuous fun x ↦ T x v) :
+    Continuous fun p : X × E ↦ T p.1 p.2 := by
+  let _ : UniformSpace E := IsTopologicalAddGroup.rightUniformSpace E
+  have _ : IsUniformAddGroup E := isUniformAddGroup_of_addCommGroup
+  have : IsTopologicalAddGroup F := (PolynormableSpace.withSeminorms 𝕜₂ F).isTopologicalAddGroup
+  let _ : UniformSpace F := IsTopologicalAddGroup.rightUniformSpace F
+  have _ : IsUniformAddGroup F := isUniformAddGroup_of_addCommGroup
+  have : ContinuousSMul 𝕜₂ F := (PolynormableSpace.withSeminorms 𝕜₂ F).continuousSMul
+  refine continuous_iff_continuousAt.2 fun ⟨x, v⟩ ↦ ?_
+  obtain ⟨K, hK, hKx⟩ := exists_compact_mem_nhds x
+  have he : UniformEquicontinuous ((↑) ∘ fun y : K ↦ T y) :=
+    PolynormableSpace.banach_steinhaus fun w ↦ by
+      simpa only [Set.image_eq_range] using
+        (hK.image (hT w)).isVonNBounded 𝕜₂
+  exact (he.equicontinuous.continuousOn_uncurry (F := fun y w ↦ T y w)
+    fun w ↦ (hT w).continuousOn).continuousAt (prod_mem_nhds hKx Filter.univ_mem)
+
+end Family
+
 section FirstCountable
 
 variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
@@ -166,6 +215,31 @@ theorem continuous_uncurry_of_barrelledSpace (B : E →ₗ[𝕜] F →ₗ[𝕜] 
 end LinearMap
 
 end FirstCountable
+
+section Frechet
+
+variable {𝕜 E F G X : Type*} [NontriviallyNormedField 𝕜]
+  [AddCommGroup E] [Module 𝕜 E] [UniformSpace E] [IsUniformAddGroup E] [CompleteSpace E]
+  [FirstCountableTopology E] [T0Space E] [ContinuousSMul 𝕜 E]
+  [AddCommGroup F] [Module 𝕜 F] [UniformSpace F] [IsUniformAddGroup F] [CompleteSpace F]
+  [FirstCountableTopology F] [T0Space F] [ContinuousSMul 𝕜 F]
+  [AddCommGroup G] [Module 𝕜 G] [UniformSpace G] [IsUniformAddGroup G] [CompleteSpace G]
+  [FirstCountableTopology G] [PolynormableSpace 𝕜 G] [TopologicalSpace X] [T2Space X]
+
+/-- **Joint continuity of bilinear maps, tested through an injective continuous map.** Let
+`B : E × F → G` be a bilinear map between Fréchet spaces (`E` and `F` need not be locally convex)
+and `g : G → X` an injective continuous map into a Hausdorff space. If `g (B x y)` is continuous in
+`x` and in `y` separately, then `B` is jointly continuous: it is separately continuous by the closed
+graph theorem (`LinearMap.continuous_of_injective_comp_eq`), and `E` is barrelled. -/
+theorem LinearMap.continuous_uncurry_of_injective (B : E →ₗ[𝕜] F →ₗ[𝕜] G) {g : G → X}
+    (hg : Continuous g) (hg_inj : Function.Injective g) (h₁ : ∀ y, Continuous fun x ↦ g (B x y))
+    (h₂ : ∀ x, Continuous fun y ↦ g (B x y)) : Continuous fun z : E × F ↦ B z.1 z.2 := by
+  have : BaireSpace E := TauCeti.baireSpace_of_complete_isUniformAddGroup
+  exact B.continuous_uncurry_of_barrelledSpace
+    (fun y ↦ (B.flip y).continuous_of_injective_comp_eq (h₁ y) hg hg_inj fun _ ↦ rfl)
+    fun x ↦ (B x).continuous_of_injective_comp_eq (h₂ x) hg hg_inj fun _ ↦ rfl
+
+end Frechet
 
 section Hypocontinuity
 
