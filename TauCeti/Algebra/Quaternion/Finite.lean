@@ -7,12 +7,12 @@ module
 
 public import Mathlib.CategoryTheory.ObjectProperty.Equivalence
 public import TauCeti.Algebra.Quaternion.ModuleEquivalence
+import TauCeti.Algebra.Quaternion.ComplexSubfield
 
 /-!
 # Finite Hamilton modules and quaternionic spaces
 
-`Quaternion.finite_ofComplex` gives finite generation of the Hamilton quaternions over
-the complex subfield. For a left Hamilton module, `ModuleCat.finite_restrictHamilton_iff`
+For a left Hamilton module, `ModuleCat.finite_restrictHamilton_iff`
 identifies finite dimension after complex restriction with finite generation
 over the Hamilton quaternions. Thus `TauCeti.QuaternionicSpace.fgModuleEquivalence`
 restricts the correspondence on both objects and morphisms to finite dimensions.
@@ -29,14 +29,6 @@ public noncomputable section
 open CategoryTheory Quaternion TauCeti
 
 universe u
-
-/-- The Hamilton quaternions are finite as a left module over the complex subfield. -/
-theorem Quaternion.finite_ofComplex :
-    letI := ofComplex.toRingHom.toModule
-    Module.Finite ℂ ℍ := by
-  let := ofComplex.toRingHom.toModule
-  let := ofComplex.isScalarTower_compHom (M := ℍ)
-  exact Module.Finite.of_restrictScalars_finite ℝ ℂ ℍ
 
 /-- Scalar restriction from the Hamilton quaternions to the complex numbers
 preserves and reflects finite generation. -/

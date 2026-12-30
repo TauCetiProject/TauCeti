@@ -49,7 +49,7 @@ The objective is continuous (`TauCeti.continuous_lassoObjective`) and equals `�
   strict dual feasibility `|(Xᵀ(y - Xβ̂))ⱼ / n| < λ` of one solution at `j` forces every
   solution to vanish at `j`; for `λ ≥ 0`, if it holds off a set `S` of columns on which `X` is
   injective, then `β̂` is the only solution (Wainwright, Lemma 7.23, p. 223).
-* `TauCeti.IsLassoSolution.variational`: the variational inequality
+* `TauCeti.IsLassoSolution.variational`: for `λ ≥ 0`, the variational inequality
   `‖X(β̂ - b)‖² / n ≤ ⟪y - Xb, X(β̂ - b)⟫ / n + λ (‖b‖₁ - ‖β̂‖₁)` for every `b` (van de Geer,
   §2.4, p. 9), twice as sharp as the comparison of objective values.
 
