@@ -73,6 +73,11 @@ bound on the Hausdorff extended distance holds for every `K`, also `K = 0`
 spaces, a `K`-Lipschitz map sending a nonempty set `s` into `t` satisfies
 `infDist (f x) t ≤ K * infDist x s` (`LipschitzWith.infDist_le_mul_infDist_of_mapsTo`).
 
+Let `K v` be compact sets and `C v` nonempty closed sets, for finitely many indices `v`. If the
+distance from each point `x ∈ K v` to `C v` is at most `r * infDist y (C w)` for some `w`, some
+`y ∈ K w` and some `r < 1`, then `K v ⊆ C v` for every `v`
+(`Metric.subset_of_forall_exists_infDist_le_mul`).
+
 A continuous map from a nonempty compact space into a pseudometric space has a nearest point to
 every point: some value of the map minimises the distance to it
 (`Continuous.exists_isMinOn_dist`).
@@ -216,6 +221,30 @@ theorem _root_.Bornology.IsBounded.exists_forall_infDist_compl_le {X : Type*} [P
 theorem _root_.IsOpen.infDist_compl_pos {X : Type*} [PseudoMetricSpace X] {s : Set X}
     (hs : IsOpen s) (hne : sᶜ.Nonempty) {x : X} (hx : x ∈ s) : 0 < infDist x sᶜ :=
   (hs.isClosed_compl.notMem_iff_infDist_pos hne).1 fun h => h hx
+
+/-- Let `K v` be compact sets and `C v` nonempty closed sets, for finitely many indices `v`. Suppose
+that for each point `x ∈ K v` there are an index `w`, a point `y ∈ K w` and a number `r < 1` with
+`infDist x (C v) ≤ r * infDist y (C w)`. Then `K v ⊆ C v` for every `v`. -/
+theorem subset_of_forall_exists_infDist_le_mul {V X : Type*} [Finite V] [PseudoMetricSpace X]
+    {K C : V → Set X} (hK : ∀ v, IsCompact (K v)) (hC : ∀ v, IsClosed (C v))
+    (hne : ∀ v, (C v).Nonempty)
+    (h : ∀ v, ∀ x ∈ K v, ∃ w, ∃ y ∈ K w, ∃ r < (1 : ℝ), infDist x (C v) ≤ r * infDist y (C w))
+    (v : V) : K v ⊆ C v := by
+  intro z hz
+  by_contra hzC
+  -- Take a point `x u` whose distance to `C u` is the largest over all the sets `K w`.
+  have : Nonempty {w // (K w).Nonempty} := ⟨v, z, hz⟩
+  choose x hx hmax using fun w : {w // (K w).Nonempty} ↦
+    (hK w).exists_isMaxOn w.property (continuous_infDist_pt (C w)).continuousOn
+  obtain ⟨u, hu⟩ := Finite.exists_max fun w ↦ infDist (x w) (C w)
+  have hle (w : V) (y : X) (hy : y ∈ K w) : infDist y (C w) ≤ infDist (x u) (C u) :=
+    (hmax ⟨w, y, hy⟩ hy).trans (hu _)
+  have hpos := (((hC v).notMem_iff_infDist_pos (hne v)).1 hzC).trans_le (hle v z hz)
+  obtain ⟨w, y, hy, r, hr, hxy⟩ := h u (x u) (hx u)
+  rcases (infDist_nonneg (x := y) (s := C w)).eq_or_lt with h₀ | h₀
+  · rw [← h₀, mul_zero] at hxy
+    exact hxy.not_gt hpos
+  · exact ((hxy.trans_lt (mul_lt_of_lt_one_left h₀ hr)).trans_le (hle w y hy)).false
 
 variable {X ι : Type*} [PseudoEMetricSpace X] {l : Filter ι}
 
