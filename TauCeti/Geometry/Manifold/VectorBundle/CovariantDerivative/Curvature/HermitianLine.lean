@@ -479,8 +479,8 @@ theorem lineCurvatureForm_addOneForm_smulRightOneForm (hL : cov.IsHermitianLine 
   rw [← hv]
   refine hL'.lineCurvatureForm_apply_eq fun w ↦ ?_
   rw [curvatureTensor_addOneForm_smulRightOneForm_of_hom_eq_zero cov θ hL.contMDiff x
-    (hL.hom_eq_zero x), hL.curvatureTensor_eq_lineCurvatureForm_smul, ← add_smul]
-  rfl
+    (hL.hom_eq_zero x), hL.curvatureTensor_eq_lineCurvatureForm_smul, Pi.add_apply, add_apply,
+    add_smul]
 
 end IsHermitianLine
 

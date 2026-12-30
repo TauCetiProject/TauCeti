@@ -162,14 +162,6 @@ theorem exists_forall_isCoarselyBounded_add [CompactSpace M] (hJo : J.IsCompatib
   obtain ⟨B₀, h₀⟩ := hbdd (J.kahlerTwoForm hJo.inner_apply_apply) Φ
   obtain ⟨B₁, h₁⟩ := hbdd (SmoothForm.selfDualPart o Φ) (SmoothForm.selfDualPart o Φ)
   obtain ⟨B₂, h₂⟩ := hbdd (SmoothForm.antiSelfDualPart o Φ) (SmoothForm.antiSelfDualPart o Φ)
-  have htri {y : M} (a b : TangentSpace I y [⋀^Fin 2]→L[ℝ] ℝ) :
-      √(alternatingFormInner (TangentSpace I y) 2 (a + b) (a + b)) ≤
-        √(alternatingFormInner (TangentSpace I y) 2 a a) +
-          √(alternatingFormInner (TangentSpace I y) 2 b b) := by
-    rw [ContinuousAlternatingMap.sqrt_alternatingFormInner_self,
-      ContinuousAlternatingMap.sqrt_alternatingFormInner_self,
-      ContinuousAlternatingMap.sqrt_alternatingFormInner_self, map_add]
-    exact norm_add_le _ _
   refine ⟨|B₀| + √B₁ + √B₂, by positivity, fun {F α β r K} hr h ↦ ?_⟩
   have hs₁ := Real.sqrt_nonneg B₁
   have hs₂ := Real.sqrt_nonneg B₂
@@ -182,12 +174,13 @@ theorem exists_forall_isCoarselyBounded_add [CompactSpace M] (hJo : J.IsCompatib
     rw [Submodule.coe_add, Pi.add_apply, map_add, abs_le]
     constructor <;> linarith [abs_nonneg B₀]
   · rw [map_add, Submodule.coe_add, Pi.add_apply]
-    refine (htri _ _).trans ?_
+    refine (ContinuousAlternatingMap.sqrt_alternatingFormInner_add_self_le _ _).trans ?_
     linarith [h.sqrt_alternatingFormInner_selfDualPart_le y, abs_nonneg B₀,
       Real.sqrt_le_sqrt ((le_abs_self _).trans (h₁ y))]
   · rw [map_add, Submodule.coe_add, Pi.add_apply]
-    refine (htri _ _).trans ((add_le_add (h.sqrt_alternatingFormInner_antiSelfDualPart_le y)
-      (Real.sqrt_le_sqrt ((le_abs_self _).trans (h₂ y)))).trans ?_)
+    refine (ContinuousAlternatingMap.sqrt_alternatingFormInner_add_self_le _ _).trans
+      ((add_le_add (h.sqrt_alternatingFormInner_antiSelfDualPart_le y)
+        (Real.sqrt_le_sqrt ((le_abs_self _).trans (h₂ y)))).trans ?_)
     have : r / (4 * √2) * (1 + K / √r) * max (1 - ‖α y‖ ^ 2) 0 ≤
         r / (4 * √2) * (1 + (K + (|B₀| + √B₁ + √B₂)) / √r) * max (1 - ‖α y‖ ^ 2) 0 := by gcongr
     linarith [abs_nonneg B₀]
