@@ -8,7 +8,9 @@ module
 public import TauCeti.NumberTheory.LocalField.QuadraticForm.UnramifiedClass
 public import TauCeti.NumberTheory.LocalField.SquareClass
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
+import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.NumberTheory.LocalField.MultiplicativeGroup
+import TauCeti.NumberTheory.LocalField.QuadraticForm.Bimultiplicativity
 
 /-!
 # The Hilbert symbol of a unit and a uniformizer
@@ -19,6 +21,10 @@ unramified quadratic class detects the nonsquare residue class, while squares ha
 symbol. This calculation is one of the three values determining the local symbol on square
 classes. More generally, for `a` of even valuation, the symbol of `a` and `b` is `1` exactly when
 `a` is a square or `b` has even valuation (`TauCeti.hilbertSymbol_eq_one_iff_of_even`).
+
+This gives two criteria for `(a, b) (a', b') = 1` in terms of squares, when the products `aa'` and
+`bb'` have known valuations and symbol (`TauCeti.hilbertSymbol_mul_hilbertSymbol_eq_one_iff`), or
+`aa'` is a square (`TauCeti.hilbertSymbol_mul_hilbertSymbol_eq_one_iff_isSquare`).
 
 ## References
 
@@ -52,6 +58,53 @@ theorem hilbertSymbol_eq_one_iff_of_even (h2 : IsUnit (2 : 𝒪[K])) {a : Kˣ}
     (isSquare_or_isSquare_mul_of_isUnit_two h2 (by simp [hΔval]) hΔsq ha).resolve_left hsq
   rw [hilbertSymbol_congr_sq a Δ b b haΔ ⟨b, rfl⟩, hilbertSymbol_eq_one_iff, hΔ]
   simp [hsq]
+
+/-- In odd residue characteristic, let `aa'` and `bb'` have odd valuation and symbol
+`(aa', bb') = 1`. Then `(a, b) (a', b')` compares the squareness of the one of `a`, `a'` and the
+one of `b`, `b'` that have even valuation. -/
+theorem hilbertSymbol_mul_hilbertSymbol_eq_one_iff (h2 : IsUnit (2 : 𝒪[K])) {a a' b b' : Kˣ}
+    (hab : hilbertSymbol (a * a') (b * b') = 1)
+    (ha : Odd (normalizedValuation K (a * a')).toAdd)
+    (hb : Odd (normalizedValuation K (b * b')).toAdd) {P Q : Prop}
+    (hP : Even (normalizedValuation K a).toAdd → (P ↔ IsSquare a))
+    (hP' : Even (normalizedValuation K a').toAdd → (P ↔ IsSquare a'))
+    (hQ : Even (normalizedValuation K b).toAdd → (Q ↔ IsSquare b))
+    (hQ' : Even (normalizedValuation K b').toAdd → (Q ↔ IsSquare b')) :
+    hilbertSymbol a b * hilbertSymbol a' b' = 1 ↔ (P ↔ Q) := by
+  have : Invertible (2 : K) := invertibleOfNonzero (two_ne_zero_of_isUnit_two h2)
+  -- One of the two factors of an element of odd valuation has even valuation.
+  have hodd {c c' : Kˣ} (h : Odd (normalizedValuation K (c * c')).toAdd) :
+      Even (normalizedValuation K c).toAdd ∧ ¬Even (normalizedValuation K c').toAdd ∨
+        Even (normalizedValuation K c').toAdd ∧ ¬Even (normalizedValuation K c).toAdd := by
+    rw [map_mul, toAdd_mul] at h
+    grind
+  -- The product for one factor of even and one of odd valuation on each side.
+  have hsym {c c' d d' : Kˣ} (hc : Even (normalizedValuation K c).toAdd)
+      (hc' : ¬Even (normalizedValuation K c').toAdd) (hd : Even (normalizedValuation K d).toAdd)
+      (hd' : ¬Even (normalizedValuation K d').toAdd) :
+      hilbertSymbol c d' * hilbertSymbol c' d = 1 ↔ (IsSquare c ↔ IsSquare d) := by
+    rw [← Int.units_eq_iff_mul_eq_one, ← Int.units_eq_one_iff_eq_one_iff_eq, hilbertSymbol_comm c',
+      hilbertSymbol_eq_one_iff_of_even h2 hc, or_iff_left hd',
+      hilbertSymbol_eq_one_iff_of_even h2 hd, or_iff_left hc']
+  -- Exchanging `b` and `b'` multiplies the product by `(aa', bb') = 1`.
+  rw [hilbertSymbol_mul_mul (two_ne_zero_of_isUnit_two h2), ← Int.units_eq_iff_mul_eq_one] at hab
+  rcases hodd ha with ⟨h1, h1'⟩ | ⟨h1, h1'⟩ <;> rcases hodd hb with ⟨h3, h3'⟩ | ⟨h3, h3'⟩
+  · rw [hab, hsym h1 h1' h3 h3', hP h1, hQ h3]
+  · rw [hsym h1 h1' h3 h3', hP h1, hQ' h3]
+  · rw [mul_comm, hsym h1 h1' h3 h3', hP' h1, hQ h3]
+  · rw [hab, mul_comm, hsym h1 h1' h3 h3', hP' h1, hQ' h3]
+
+/-- In odd residue characteristic, let `aa'` be a square, `a` of even valuation and `bb'` of odd
+valuation. Then `(a, b) (a', b') = 1` exactly when `a` is a square. -/
+theorem hilbertSymbol_mul_hilbertSymbol_eq_one_iff_isSquare (h2 : IsUnit (2 : 𝒪[K]))
+    {a a' b b' : Kˣ} (hsq : IsSquare (a * a')) (ha : Even (normalizedValuation K a).toAdd)
+    (hb : Odd (normalizedValuation K (b * b')).toAdd) :
+    hilbertSymbol a b * hilbertSymbol a' b' = 1 ↔ IsSquare a := by
+  have : Invertible (2 : K) := invertibleOfNonzero (two_ne_zero_of_isUnit_two h2)
+  -- `a'` lies in the square class of `a`, so `(a', b') = (a, b')`.
+  rw [← hilbertSymbol_congr_sq _ _ b' _ hsq (IsSquare.mul_self _),
+    ← hilbertSymbol_mul_right (two_ne_zero_of_isUnit_two h2),
+    hilbertSymbol_eq_one_iff_of_even h2 ha, or_iff_left (Int.not_even_iff_odd.mpr hb)]
 
 open Classical in
 /-- The symbol of a unit and an element of odd valuation is positive exactly when the unit has

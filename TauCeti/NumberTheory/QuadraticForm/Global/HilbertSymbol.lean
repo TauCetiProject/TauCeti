@@ -9,7 +9,6 @@ public import Mathlib.NumberTheory.Padics.HeightOneSpectrum
 public import TauCeti.Data.Nat.Prime.Basic
 public import TauCeti.NumberTheory.HilbertSymbol.Basic
 public import TauCeti.NumberTheory.QuadraticForm.Global.Localization
-import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.NumberTheory.HilbertSymbol.Henselian
 import TauCeti.NumberTheory.LocalField.QuadraticForm.Bimultiplicativity
 import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Padic
@@ -45,10 +44,10 @@ invariant of a global form.
 * `TauCeti.hilbertSymbol_unitAtFinitePlace_eq_one_iff_of_even`: at a finite place at which `2` is a
   unit and `a` has even valuation, the localized symbol `(a, b)_v` is `1` exactly when `a` is a
   local square or `b` has even valuation.
-* `TauCeti.hilbertSymbol_mul_hilbertSymbol_eq_one_iff`,
-  `TauCeti.hilbertSymbol_mul_hilbertSymbol_eq_one_iff_isSquare`: at a finite place at which `2` is a
-  unit, criteria for `(β, γ)_v (β', γ')_v = 1` in terms of local squares, when the products `ββ'`
-  and `γγ'` have known square classes or valuations.
+* `TauCeti.hilbertSymbol_unitAtFinitePlace_mul_eq_one_iff`,
+  `TauCeti.hilbertSymbol_unitAtFinitePlace_mul_eq_one_iff_isSquare`: at a finite place at which `2`
+  is a unit, criteria for `(β, γ)_v (β', γ')_v = 1` in terms of local squares, when the products
+  `ββ'` and `γγ'` have known valuations and either symbol `1` or `ββ'` a local square.
 * `TauCeti.hasFiniteMulSupport_hilbertSymbol_of_eventually_valued_eq_one`: the symbol of a family
   of elements of the completions that are almost all local units, with a localized global
   element, is `1` at all but finitely many finite places.
@@ -93,15 +92,6 @@ theorem hilbertSymbol_mul_right_adicCompletion (v : HeightOneSpectrum (𝓞 K))
     hilbertSymbol a (c * c') = hilbertSymbol a c * hilbertSymbol a c' := by
   simp only [hilbertSymbol_comm a, hilbertSymbol_mul_left_adicCompletion]
 
-/-- Over the completion `K_v` at a finite place `v`, the Hilbert symbol of two products expands as
-`(a a', c c')_v = ((a, c)_v (a', c')_v) ((a, c')_v (a', c)_v)`. -/
-theorem hilbertSymbol_mul_mul_adicCompletion (v : HeightOneSpectrum (𝓞 K))
-    (a a' c c' : (v.adicCompletion K)ˣ) :
-    hilbertSymbol (a * a') (c * c') = hilbertSymbol a c * hilbertSymbol a' c' *
-      (hilbertSymbol a c' * hilbertSymbol a' c) := by
-  simp only [hilbertSymbol_mul_left_adicCompletion, hilbertSymbol_mul_right_adicCompletion]
-  ac_rfl
-
 /-- **The Hilbert symbol of two local units at a nondyadic place.** If `2` is a unit at the
 finite place `v`, then the Hilbert symbol over the completion `K_v` of two elements of valuation
 `1` is `1`. -/
@@ -134,88 +124,70 @@ theorem hilbertSymbol_unitAtFinitePlace_eq_one {a b : Kˣ} {v : HeightOneSpectru
   hilbertSymbol_eq_one_of_valued_eq_one h2 (by rwa [valued_unitAtFinitePlace])
     (by rwa [valued_unitAtFinitePlace])
 
+/-- At a finite place at which `2` has valuation `1`, it is a unit of the ring of integers of the
+completion. -/
+private theorem isUnit_two_integer_adicCompletion {v : HeightOneSpectrum (𝓞 K)}
+    (h2 : v.valuation K 2 = 1) : IsUnit (2 : 𝒪[v.adicCompletion K]) :=
+  (isUnit_integer_adicCompletion_iff_valuation_eq_one (𝓞 K) v (x := 2)
+    (by simp only [map_ofNat])).mpr h2
+
+/-- The normalized valuation of the image of `c` in `K_v` has the parity of the valuation of `c`
+at `v`. -/
+private theorem even_normalizedValuation_unitAtFinitePlace_iff (v : HeightOneSpectrum (𝓞 K))
+    [Finite (𝓞 K ⧸ v.asIdeal)] (c : Kˣ) :
+    Even (normalizedValuation (v.adicCompletion K) (v.unitAtFinitePlace c)).toAdd ↔
+      Even (log (v.valuation K (c : K))) := by
+  rw [show v.unitAtFinitePlace c = Units.map (algebraMap K (v.adicCompletion K) : K →* _) c
+    from Units.ext (by simp), v.toAdd_normalizedValuation_unitsMap_algebraMap,
+    Valuation.ord_def, even_neg]
+
 /-- **The Hilbert symbol of a global unit of even valuation.** At a finite place `v` not above `2`
 at which `a ∈ Kˣ` has even valuation, `(a, b)_v = 1` exactly when `a` is a square in `K_v` or `b`
 has even valuation at `v`. -/
 theorem hilbertSymbol_unitAtFinitePlace_eq_one_iff_of_even {v : HeightOneSpectrum (𝓞 K)}
-    (h2 : v.valuation K 2 = 1) {a : Kˣ} (ha : Even (WithZero.log (v.valuation K (a : K))))
-    (b : Kˣ) :
+    (h2 : v.valuation K 2 = 1) {a : Kˣ} (ha : Even (log (v.valuation K (a : K)))) (b : Kˣ) :
     hilbertSymbol (v.unitAtFinitePlace a) (v.unitAtFinitePlace b) = 1 ↔
-      IsSquare (v.unitAtFinitePlace a) ∨ Even (WithZero.log (v.valuation K (b : K))) := by
+      IsSquare (v.unitAtFinitePlace a) ∨ Even (log (v.valuation K (b : K))) := by
   let : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
-  have hval (c : Kˣ) : Even (normalizedValuation (v.adicCompletion K)
-      (v.unitAtFinitePlace c)).toAdd ↔ Even (WithZero.log (v.valuation K (c : K))) := by
-    rw [show v.unitAtFinitePlace c = Units.map (algebraMap K (v.adicCompletion K) : K →* _) c
-      from Units.ext (by simp), v.toAdd_normalizedValuation_unitsMap_algebraMap,
-      Valuation.ord_def, even_neg]
-  have h2' : IsUnit (2 : 𝒪[v.adicCompletion K]) :=
-    (isUnit_integer_adicCompletion_iff_valuation_eq_one (𝓞 K) v (x := 2)
-      (by simp only [map_ofNat])).mpr h2
-  rw [hilbertSymbol_eq_one_iff_of_even h2' ((hval a).mpr ha), hval]
+  rw [← even_normalizedValuation_unitAtFinitePlace_iff] at ha ⊢
+  exact hilbertSymbol_eq_one_iff_of_even (isUnit_two_integer_adicCompletion h2) ha _
 
-/-- At a place `v` not above `2`, let `ββ'` and `γγ'` lie in the square classes of `b` and `c`,
-which have odd valuation and symbol `(b, c)_v = 1`. Then `(β, γ)_v (β', γ')_v` compares the
-squareness at `v` of the one of `β`, `β'` and the one of `γ`, `γ'` that have even valuation. -/
-theorem hilbertSymbol_mul_hilbertSymbol_eq_one_iff {v : HeightOneSpectrum (𝓞 K)}
-    (h2 : v.valuation K 2 = 1) {β β' γ γ' b c s t : Kˣ} (hβ : β * β' = b * s ^ 2)
-    (hγ : γ * γ' = c * t ^ 2)
-    (hbc : hilbertSymbol (v.unitAtFinitePlace b) (v.unitAtFinitePlace c) = 1)
-    (hb : Odd (log (v.valuation K (b : K)))) (hc : Odd (log (v.valuation K (c : K))))
+/-- At a place `v` not above `2`, let `ββ'` and `γγ'` have odd valuation and symbol
+`(ββ', γγ')_v = 1`. Then `(β, γ)_v (β', γ')_v` compares the squareness at `v` of the one of `β`,
+`β'` and the one of `γ`, `γ'` that have even valuation. This is
+`TauCeti.hilbertSymbol_mul_hilbertSymbol_eq_one_iff` for global elements. -/
+theorem hilbertSymbol_unitAtFinitePlace_mul_eq_one_iff {v : HeightOneSpectrum (𝓞 K)}
+    (h2 : v.valuation K 2 = 1) {β β' γ γ' : Kˣ}
+    (hsym : hilbertSymbol (v.unitAtFinitePlace (β * β')) (v.unitAtFinitePlace (γ * γ')) = 1)
+    (hβ : Odd (log (v.valuation K ((β * β' : Kˣ) : K))))
+    (hγ : Odd (log (v.valuation K ((γ * γ' : Kˣ) : K))))
     {P Q : Prop} (hP : Even (log (v.valuation K (β : K))) → (P ↔ IsSquare (v.unitAtFinitePlace β)))
     (hP' : Even (log (v.valuation K (β' : K))) → (P ↔ IsSquare (v.unitAtFinitePlace β')))
     (hQ : Even (log (v.valuation K (γ : K))) → (Q ↔ IsSquare (v.unitAtFinitePlace γ)))
     (hQ' : Even (log (v.valuation K (γ' : K))) → (Q ↔ IsSquare (v.unitAtFinitePlace γ'))) :
     hilbertSymbol (v.unitAtFinitePlace β) (v.unitAtFinitePlace γ) *
       hilbertSymbol (v.unitAtFinitePlace β') (v.unitAtFinitePlace γ') = 1 ↔ (P ↔ Q) := by
-  -- One of the two factors of an element of odd valuation has even valuation.
-  have hodd {δ δ' d r : Kˣ} (h : δ * δ' = d * r ^ 2) (hd : Odd (log (v.valuation K (d : K)))) :
-      Even (log (v.valuation K (δ : K))) ∧ ¬Even (log (v.valuation K (δ' : K))) ∨
-        Even (log (v.valuation K (δ' : K))) ∧ ¬Even (log (v.valuation K (δ : K))) := by
-    have h' := congrArg (fun u : Kˣ ↦ log (v.valuation K (u : K))) h
-    have hne (u : Kˣ) : v.valuation K (u : K) ≠ 0 := (Valuation.ne_zero_iff _).mpr u.ne_zero
-    simp only [Units.val_mul, Units.val_pow_eq_pow_val, map_mul, map_pow, log_mul (hne _) (hne _),
-      log_mul (hne _) (pow_ne_zero 2 (hne _)), log_pow] at h'
-    grind
-  -- The product for one factor of even and one of odd valuation on each side.
-  have hsym {δ δ' ε ε' : Kˣ} (hδ : Even (log (v.valuation K (δ : K))))
-      (hδ' : ¬Even (log (v.valuation K (δ' : K)))) (hε : Even (log (v.valuation K (ε : K))))
-      (hε' : ¬Even (log (v.valuation K (ε' : K)))) :
-      hilbertSymbol (v.unitAtFinitePlace δ) (v.unitAtFinitePlace ε') *
-        hilbertSymbol (v.unitAtFinitePlace δ') (v.unitAtFinitePlace ε) = 1 ↔
-          (IsSquare (v.unitAtFinitePlace δ) ↔ IsSquare (v.unitAtFinitePlace ε)) := by
-    rw [← Int.units_eq_iff_mul_eq_one, ← Int.units_eq_one_iff_eq_one_iff_eq,
-      hilbertSymbol_comm (v.unitAtFinitePlace δ'),
-      hilbertSymbol_unitAtFinitePlace_eq_one_iff_of_even h2 hδ, or_iff_left hε',
-      hilbertSymbol_unitAtFinitePlace_eq_one_iff_of_even h2 hε, or_iff_left hδ']
-  -- Exchanging `γ` and `γ'` multiplies the product by `(b, c)_v = 1`.
-  have hswap := hilbertSymbol_mul_mul_adicCompletion v (v.unitAtFinitePlace β)
-    (v.unitAtFinitePlace β') (v.unitAtFinitePlace γ) (v.unitAtFinitePlace γ')
-  rw [← map_mul, ← map_mul, hβ, hγ] at hswap
-  simp only [map_mul, map_pow, hilbertSymbol_mul_sq_left, hilbertSymbol_mul_sq_right, hbc] at hswap
-  replace hswap := (Int.units_eq_iff_mul_eq_one _ _).mpr hswap.symm
-  rcases hodd hβ hb with ⟨h1, h1'⟩ | ⟨h1, h1'⟩ <;> rcases hodd hγ hc with ⟨h3, h3'⟩ | ⟨h3, h3'⟩
-  · rw [hswap, hsym h1 h1' h3 h3', hP h1, hQ h3]
-  · rw [hsym h1 h1' h3 h3', hP h1, hQ' h3]
-  · rw [mul_comm, hsym h1 h1' h3 h3', hP' h1, hQ h3]
-  · rw [hswap, mul_comm, hsym h1 h1' h3 h3', hP' h1, hQ' h3]
+  let : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
+  simp only [← Int.not_even_iff_odd, ← even_normalizedValuation_unitAtFinitePlace_iff] at *
+  simp only [map_mul v.unitAtFinitePlace, Int.not_even_iff_odd] at hsym hβ hγ
+  exact hilbertSymbol_mul_hilbertSymbol_eq_one_iff (isUnit_two_integer_adicCompletion h2)
+    hsym hβ hγ hP hP' hQ hQ'
 
 /-- At a place `v` not above `2`, let `ββ'` be a local square, `β` of even valuation and `γγ'` of
-odd valuation. Then `(β, γ)_v (β', γ')_v = 1` exactly when `β` is a local square. -/
-theorem hilbertSymbol_mul_hilbertSymbol_eq_one_iff_isSquare {v : HeightOneSpectrum (𝓞 K)}
+odd valuation. Then `(β, γ)_v (β', γ')_v = 1` exactly when `β` is a local square. This is
+`TauCeti.hilbertSymbol_mul_hilbertSymbol_eq_one_iff_isSquare` for global elements. -/
+theorem hilbertSymbol_unitAtFinitePlace_mul_eq_one_iff_isSquare {v : HeightOneSpectrum (𝓞 K)}
     (h2 : v.valuation K 2 = 1) {β β' γ γ' : Kˣ}
-    (hsq : IsSquare (algebraMap K (v.adicCompletion K) ((β * β' : Kˣ) : K)))
-    (hβ : Even (log (v.valuation K (β : K))))
+    (hsq : IsSquare (v.unitAtFinitePlace (β * β'))) (hβ : Even (log (v.valuation K (β : K))))
     (hγ : Odd (log (v.valuation K ((γ * γ' : Kˣ) : K)))) :
     hilbertSymbol (v.unitAtFinitePlace β) (v.unitAtFinitePlace γ) *
       hilbertSymbol (v.unitAtFinitePlace β') (v.unitAtFinitePlace γ') = 1 ↔
         IsSquare (v.unitAtFinitePlace β) := by
-  rw [← HeightOneSpectrum.unitAtFinitePlace_apply, Units.isSquare_coe_iff] at hsq
-  -- `β'` lies in the square class of `β`, so `(β', γ')_v = (β, γ')_v`.
-  rw [map_mul] at hsq
-  rw [← hilbertSymbol_congr_sq _ _ (v.unitAtFinitePlace γ') _ hsq (IsSquare.mul_self _),
-    ← hilbertSymbol_mul_right_adicCompletion, ← map_mul,
-    hilbertSymbol_unitAtFinitePlace_eq_one_iff_of_even h2 hβ,
-    or_iff_left (Int.not_even_iff_odd.mpr hγ)]
+  let : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
+  simp only [← Int.not_even_iff_odd, ← even_normalizedValuation_unitAtFinitePlace_iff] at hβ hγ
+  simp only [map_mul v.unitAtFinitePlace, Int.not_even_iff_odd] at hsq hγ
+  exact hilbertSymbol_mul_hilbertSymbol_eq_one_iff_isSquare (isUnit_two_integer_adicCompletion h2)
+    hsq hβ hγ
 
 /-- **Finite support of the local symbols of almost-everywhere local units.** If `c_v ∈ K_vˣ` has
 valuation `1` at all but finitely many finite places `v`, then for `b ∈ Kˣ` the Hilbert symbol of
