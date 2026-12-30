@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.Global.RayClass.Exact
 
 import Mathlib.NumberTheory.NumberField.Units.Basic
 import TauCeti.Algebra.Group.Subgroup.ZPowers
+import TauCeti.Data.ZMod.Units
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Integral
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
@@ -413,11 +414,8 @@ theorem ratSpanNatEquivZMod_idealClass [NeZero n] (I : integralIdealsPrimeTo (Mo
 the ray class group. -/
 theorem two_mul_card_rayClassGroup_spanNat_rat [NeZero n] (h2 : 2 < n) :
     2 * Nat.card (RayClassGroup (Modulus.spanNat ℚ n)) = n.totient := by
-  have : Fact (2 < n) := ⟨h2⟩
-  have hne : (-1 : (ZMod n)ˣ) ≠ 1 := fun h ↦ ZMod.neg_one_ne_one (congrArg Units.val h)
-  rw [Nat.card_congr (ratSpanNatEquivZMod n).toEquiv, ← Subgroup.index,
-    ← orderOf_eq_prime neg_one_sq hne, ← Nat.card_zpowers, Subgroup.card_mul_index,
-    Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]
+  rw [Nat.card_congr (ratSpanNatEquivZMod n).toEquiv,
+    ZMod.two_mul_card_units_quotient_zpowers_neg_one h2]
 
 /-- The finite part of `ratModulus n hn` has absolute norm `n`. -/
 -- Not a `simp` lemma: `ratModulus_finitePart` and `Ideal.absNorm_span_singleton` rewrite the LHS.

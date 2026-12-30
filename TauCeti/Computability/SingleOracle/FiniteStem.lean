@@ -10,7 +10,7 @@ public import TauCeti.Computability.Hierarchy.Basic
 public import TauCeti.Computability.SingleOracle.BitString
 import Mathlib.Algebra.Order.Ring.GeomSum
 import TauCeti.Computability.Primrec.Bitwise
-import TauCeti.Data.Nat.Bit.Indices
+import TauCeti.Data.Nat.Bit.Indices.Basic
 
 /-!
 # Finite stems, bit-prefix codes, and bounded agreement against join prefixes

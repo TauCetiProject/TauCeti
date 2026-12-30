@@ -10,7 +10,7 @@ import Mathlib.Order.Ideal
 import TauCeti.Computability.Hierarchy.FiniteSet
 import TauCeti.Computability.Nth
 import TauCeti.Computability.SingleOracle.FiniteStem
-import TauCeti.Data.Nat.Bit.Indices
+import TauCeti.Data.Nat.Bit.Indices.Basic
 import TauCeti.Data.Set.Infinite
 import TauCeti.Data.Set.Lattice
 import TauCeti.SecondOrderArithmetic.OmegaModels.ConeAvoidance
