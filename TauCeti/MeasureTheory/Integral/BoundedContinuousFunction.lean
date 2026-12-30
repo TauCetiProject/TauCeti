@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
+public import Mathlib.Analysis.SpecialFunctions.Exp
 public import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
+import Mathlib.Probability.Moments.Basic
 
 /-!
 # Integrating bounded continuous functions against an integrable weight
@@ -24,6 +26,9 @@ Integration against `w` is then a continuous linear functional `u ↦ ∫ w • 
 `α →ᵇ F` (`BoundedContinuousFunction.integralSMulCLM`), of norm at most `∫ ‖w‖ ∂μ`
 (`BoundedContinuousFunction.norm_integralSMulCLM_le`).
 
+Against a finite measure, the exponential of any multiple of a real bounded continuous function is
+integrable (`BoundedContinuousFunction.integrable_exp_mul`).
+
 More generally, a continuous bilinear pairing `B` with an integrable vector-valued weight defines
 `ContinuousLinearMap.boundedContinuousFunctionIntegralCLM`, with norm at most `‖B‖ * ∫ ‖w‖`.
 This includes scalar bounded functions acting on vector-valued windows.
@@ -38,7 +43,7 @@ public section
 
 namespace MeasureTheory
 
-open scoped BoundedContinuousFunction
+open scoped _root_.BoundedContinuousFunction
 
 variable {α 𝕜 F : Type*} [TopologicalSpace α] [MeasurableSpace α] [OpensMeasurableSpace α]
   {μ : Measure α} [NormedRing 𝕜] [NormedAddCommGroup F] [SecondCountableTopologyEither α F]
@@ -49,6 +54,13 @@ theorem _root_.BoundedContinuousFunction.integrable_smul (u : α →ᵇ F) (hw :
     Integrable (fun x ↦ w x • u x) μ :=
   hw.smul_of_top_left (memLp_top_of_bound u.continuous.aestronglyMeasurable ‖u‖
     (ae_of_all _ u.norm_coe_le_norm))
+
+/-- The exponential of any multiple of a real bounded continuous function is integrable against a
+finite measure. -/
+theorem _root_.BoundedContinuousFunction.integrable_exp_mul [IsFiniteMeasure μ] (g : α →ᵇ ℝ)
+    (r : ℝ) : Integrable (fun x ↦ Real.exp (r * g x)) μ :=
+  ProbabilityTheory.integrable_exp_mul_of_mem_Icc g.continuous.aemeasurable
+    (.of_forall fun x ↦ abs_le.1 (g.norm_coe_le_norm x))
 
 variable [NormedSpace ℝ F]
 
@@ -98,7 +110,7 @@ theorem _root_.BoundedContinuousFunction.norm_integralSMulCLM_le (hw : Integrabl
     ‖(BoundedContinuousFunction.integralSMulCLM hw : (α →ᵇ F) →L[ℝ] F)‖ ≤ ∫ x, ‖w x‖ ∂μ :=
   LinearMap.mkContinuous_norm_le _ (integral_nonneg fun _ ↦ norm_nonneg _) _
 
-open BoundedContinuousFunction Set TopologicalSpace
+open _root_.BoundedContinuousFunction Set TopologicalSpace
 open scoped ENNReal
 
 variable {Ω E : Type*} [MeasurableSpace Ω] [TopologicalSpace E] [PseudoMetrizableSpace E]
