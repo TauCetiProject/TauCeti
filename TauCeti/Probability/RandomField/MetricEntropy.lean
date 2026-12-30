@@ -9,7 +9,9 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.MetricSpace.CoveringNumbers
 public import TauCeti.Probability.RandomField.CanonicalDist
+import Mathlib.Basic.Rel.Cover
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Basic.Rel.Separated
 import TauCeti.MeasureTheory.Integral.Lebesgue.Tsum
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
@@ -57,8 +59,11 @@ Gaussian field and in the continuity criteria derived from it.
   second-order field, a finite entropy integral up to `diam T / 2` forces a finite diameter.
 * `TauCeti.entropyIntegral_eq_of_canonicalDiam_le`: the entropy integral does not grow beyond
   the diameter.
-* `TauCeti.entropyIntegral_sub_const`: subtracting the same random variable from every value of
-  a field does not change its entropy integral.
+* `TauCeti.entropyIntegral_eq_zero_of_canonicalDiam_eq_zero`: the entropy integral vanishes when
+  the diameter does.
+* `TauCeti.canonicalDiam_sub_const`, `TauCeti.canonicalCoveringNumber_sub_const`,
+  `TauCeti.sqrtEntropy_sub_const` and `TauCeti.entropyIntegral_sub_const`: subtracting the same
+  random variable from every value of a field changes none of these quantities.
 * `TauCeti.IsSecondOrderField.canonicalCoveringNumber_eq_coveringNumber`: for a second-order
   field and `ε ≥ 0`, `N(ε)` is Mathlib's `Metric.coveringNumber` of `T` for the canonical
   pseudometric, so Mathlib's comparisons with packing numbers apply.
@@ -106,6 +111,13 @@ theorem canonicalDiam_le_iff {r : ℝ≥0∞} :
     canonicalDiam f P ≤ r ↔ ∀ s t, ENNReal.ofReal (canonicalDist f P s t) ≤ r :=
   iSup₂_le_iff
 
+/-- Subtracting the same random variable `c` from every value of a field does not change its
+canonical diameter. -/
+@[simp]
+theorem canonicalDiam_sub_const (c : Ω → ℝ) :
+    canonicalDiam (fun t ω ↦ f t ω - c ω) P = canonicalDiam f P := by
+  simp only [canonicalDiam, canonicalDist_sub_const]
+
 /-- If the canonical diameter is at most `ε ≥ 0`, every canonical distance is at most `ε`. -/
 theorem canonicalDist_le_of_canonicalDiam_le {ε : ℝ} (hε : 0 ≤ ε)
     (h : canonicalDiam f P ≤ ENNReal.ofReal ε) (s t : T) : canonicalDist f P s t ≤ ε :=
@@ -152,6 +164,13 @@ theorem canonicalCoveringNumber_lt_top_iff {ε : ℝ} :
     canonicalCoveringNumber f P ε < ⊤ ↔
       ∃ C : Finset T, ∀ t, ∃ c ∈ C, canonicalDist f P t c ≤ ε := by
   simp [canonicalCoveringNumber_lt_iff]
+
+/-- Subtracting the same random variable `c` from every value of a field does not change its
+covering numbers. -/
+@[simp]
+theorem canonicalCoveringNumber_sub_const (c : Ω → ℝ) (ε : ℝ) :
+    canonicalCoveringNumber (fun t ω ↦ f t ω - c ω) P ε = canonicalCoveringNumber f P ε := by
+  simp only [canonicalCoveringNumber, canonicalDist_sub_const]
 
 /-- The covering number `N` is antitone in the radius. -/
 theorem canonicalCoveringNumber_antitone : Antitone (canonicalCoveringNumber f P) :=
@@ -261,6 +280,13 @@ theorem sqrtEntropy_of_ne_top {ε : ℝ} (h : canonicalCoveringNumber f P ε ≠
     sqrtEntropy f P ε = ENNReal.ofReal √(Real.log (canonicalCoveringNumber f P ε).toNat) := by
   simp [sqrtEntropy, h]
 
+/-- Subtracting the same random variable `c` from every value of a field does not change the
+square root of its metric entropy. -/
+@[simp]
+theorem sqrtEntropy_sub_const (c : Ω → ℝ) (ε : ℝ) :
+    sqrtEntropy (fun t ω ↦ f t ω - c ω) P ε = sqrtEntropy f P ε := by
+  simp only [sqrtEntropy, canonicalCoveringNumber_sub_const]
+
 /-- A lower bound `n ≤ N(ε)` on the covering number gives the lower bound `(log n)^{1/2}` on
 `H(ε)^{1/2}`. -/
 theorem ofReal_sqrt_log_le_sqrtEntropy {ε : ℝ} {n : ℕ}
@@ -308,12 +334,10 @@ theorem entropyIntegral_mono : Monotone (entropyIntegral f P) :=
 
 /-- Subtracting the same random variable `c` from every value of a field does not change its
 entropy integral. -/
+@[simp]
 theorem entropyIntegral_sub_const (c : Ω → ℝ) (δ : ℝ≥0∞) :
     entropyIntegral (fun t ω ↦ f t ω - c ω) P δ = entropyIntegral f P δ := by
-  have h : canonicalDist (fun t ω ↦ f t ω - c ω) P = canonicalDist f P :=
-    funext₂ (canonicalDist_sub_const f P c)
-  unfold entropyIntegral sqrtEntropy canonicalCoveringNumber
-  rw [h]
+  simp only [entropyIntegral_def, sqrtEntropy_sub_const]
 
 /-- A lower bound `c ≤ H(ε)^{1/2}` on `(0, b]` gives the lower bound `c b` for the entropy
 integral up to any `δ ≥ b`. -/
@@ -379,6 +403,11 @@ theorem entropyIntegral_zero : entropyIntegral f P 0 = 0 := by
     eq_empty_of_forall_notMem fun ε hε ↦ (ENNReal.ofReal_pos.mpr hε.1).not_ge hε.2
   rw [entropyIntegral_def, this, Measure.restrict_empty, lintegral_zero_measure]
 
+/-- The entropy integral of a field whose index set has zero canonical diameter vanishes. -/
+theorem entropyIntegral_eq_zero_of_canonicalDiam_eq_zero (h : canonicalDiam f P = 0)
+    (δ : ℝ≥0∞) : entropyIntegral f P δ = 0 := by
+  rw [entropyIntegral_eq_of_canonicalDiam_le (h.trans_le zero_le), h, entropyIntegral_zero]
+
 /-- A finite entropy integral up to `diam T / 2` makes the entropy integral `J(δ)` tend to `0`
 as `δ → 0`. -/
 theorem tendsto_entropyIntegral_nhds_zero (h : entropyIntegral f P (canonicalDiam f P / 2) < ⊤) :
@@ -388,9 +417,7 @@ theorem tendsto_entropyIntegral_nhds_zero (h : entropyIntegral f P (canonicalDia
     measurableSet_Ioi.inter (measurableSet_le ENNReal.measurable_ofReal measurable_const)
   rcases eq_or_ne (canonicalDiam f P) 0 with h0 | h0
   · -- A zero diameter makes `H(ε)^{1/2}` vanish for every `ε ≥ 0`.
-    have hJ (δ : ℝ≥0∞) : entropyIntegral f P δ = 0 := by
-      rw [entropyIntegral_eq_of_canonicalDiam_le (h0 ▸ (zero_le : 0 ≤ δ)), h0, entropyIntegral_zero]
-    rw [show entropyIntegral f P = fun _ ↦ 0 from funext hJ]
+    rw [funext (entropyIntegral_eq_zero_of_canonicalDiam_eq_zero h0)]
     exact tendsto_const_nhds
   set D := canonicalDiam f P / 2
   -- Below `D` the entropy integral is a set integral for the finite measure
@@ -484,42 +511,36 @@ theorem canonicalCoveringNumber_le_mul {a R : ℝ} (ha : 0 ≤ a) (hR : 0 ≤ R)
   · rw [hN, ENat.top_mul (by exact_mod_cast (by omega : M ≠ 0))]
     exact le_top
   obtain ⟨K, hK, hKcard⟩ := exists_cover_card_eq_canonicalCoveringNumber hN
-  -- In the ball around each `k`, take an `a`-separated subset `C k` with the most points.
-  have hmax (k : T) : ∃ C : Finset T, ((∀ c ∈ C, canonicalDist f P c k ≤ R) ∧
-      ∀ s ∈ C, ∀ u ∈ C, s ≠ u → a < canonicalDist f P s u) ∧
-      ∀ D : Finset T, ((∀ c ∈ D, canonicalDist f P c k ≤ R) ∧
-        ∀ s ∈ D, ∀ u ∈ D, s ≠ u → a < canonicalDist f P s u) → D.card ≤ C.card := by
-    set A := {n : ℕ | ∃ D : Finset T, ((∀ c ∈ D, canonicalDist f P c k ≤ R) ∧
-      ∀ s ∈ D, ∀ u ∈ D, s ≠ u → a < canonicalDist f P s u) ∧ D.card = n}
-    have hA : BddAbove A := ⟨M, by rintro _ ⟨D, hD, rfl⟩; exact hM k D hD.1 hD.2⟩
-    have h0A : 0 ∈ A := ⟨∅, ⟨by simp, by simp⟩, rfl⟩
-    obtain ⟨C, hC, hCcard⟩ := Nat.sSup_mem ⟨0, h0A⟩ hA
-    exact ⟨C, hC, fun D hD ↦ hCcard ▸ le_csSup hA ⟨D, hD, rfl⟩⟩
-  choose C hC hCmax using hmax
-  -- The sets `C k` for the centres `k` of a minimal `R`-cover form an `a`-cover: a point of the
-  -- ball around `k` farther than `a` from all of `C k` could be added to `C k`.
+  -- The ball around each `k` has a maximal `a`-separated subset `C k`, which is an `a`-cover of
+  -- the ball; it is finite because its finite subsets have at most `M` points.
+  let U : SetRel T T := {p | canonicalDist f P p.1 p.2 ≤ a}
+  have hU {s u : T} : (s, u) ∈ U ↔ canonicalDist f P s u ≤ a := by rw [Set.mem_ofPred_eq]
+  have : U.IsRefl := ⟨fun t ↦ hU.2 (by rwa [canonicalDist_self])⟩
+  have : U.IsSymm := ⟨fun s u h ↦ hU.2 (by rw [canonicalDist_comm]; exact hU.1 h)⟩
+  have hmax (k : T) : ∃ C : Finset T, C.card ≤ M ∧
+      ∀ t, canonicalDist f P t k ≤ R → ∃ c ∈ C, canonicalDist f P t c ≤ a := by
+    obtain ⟨N, -, hN⟩ := SetRel.IsSeparated.empty.exists_le_maximal (R := U)
+      (Set.empty_subset {t | canonicalDist f P t k ≤ R})
+    have hcard (D : Finset T) (hD : (D : Set T) ⊆ N) : D.card ≤ M :=
+      hM k D (fun c hc ↦ hN.1.1 (hD hc)) fun s hs u hu hsu ↦
+        not_le.mp fun h ↦ hN.1.2 (hD hs) (hD hu) hsu (hU.2 h)
+    have hfin : N.Finite := by
+      by_contra hinf
+      obtain ⟨D, hD, hDcard⟩ := Set.Infinite.exists_subset_card_eq hinf (M + 1)
+      have := hcard D hD
+      omega
+    lift N to Finset T using hfin
+    refine ⟨N, hcard N subset_rfl, fun t ht ↦ ?_⟩
+    obtain ⟨c, hc, htc⟩ := SetRel.IsCover.of_maximal_isSeparated hN ht
+    exact ⟨c, hc, hU.1 htc⟩
+  choose C hCcard hC using hmax
+  -- The sets `C k` for the centres `k` of a minimal `R`-cover form an `a`-cover.
   refine (canonicalCoveringNumber_le_card (C := K.biUnion C) fun t ↦ ?_).trans ?_
   · obtain ⟨k, hk, htk⟩ := hK t
-    by_contra! hfar
-    have hfar' (c : T) (hc : c ∈ C k) : a < canonicalDist f P t c :=
-      hfar c (Finset.mem_biUnion.mpr ⟨k, hk, hc⟩)
-    have htC : t ∉ C k := fun ht ↦ (hfar' t ht).not_ge (by rw [canonicalDist_self]; exact ha)
-    have hins := hCmax k (insert t (C k)) ⟨fun c hc ↦ ?_, fun s hs u hu hsu ↦ ?_⟩
-    · rw [Finset.card_insert_of_notMem htC] at hins
-      omega
-    · rcases Finset.mem_insert.mp hc with rfl | hc
-      exacts [htk, (hC k).1 c hc]
-    · rw [Finset.mem_insert] at hs hu
-      rcases hs with rfl | hs <;> rcases hu with rfl | hu
-      · exact absurd rfl hsu
-      · exact hfar' u hu
-      · exact canonicalDist_comm f P u s ▸ hfar' s hs
-      · exact (hC k).2 s hs u hu hsu
-  · calc ((K.biUnion C).card : ℕ∞) ≤ ∑ k ∈ K, ((C k).card : ℕ∞) := by
-          exact_mod_cast Finset.card_biUnion_le
-      _ ≤ ∑ _k ∈ K, (M : ℕ∞) := Finset.sum_le_sum fun k _ ↦ by
-          exact_mod_cast hM k _ (hC k).1 (hC k).2
-      _ = canonicalCoveringNumber f P R * M := by rw [Finset.sum_const, nsmul_eq_mul, hKcard]
+    obtain ⟨c, hc, htc⟩ := hC k t htk
+    exact ⟨c, Finset.mem_biUnion.mpr ⟨k, hk, hc⟩, htc⟩
+  · rw [← hKcard]
+    exact_mod_cast Finset.card_biUnion_le_card_mul K C M fun k _ ↦ hCcard k
 
 /-- If the finite subsets of balls of radius `R ≥ 0` whose points are pairwise farther apart than
 `a` have at most `B` points, there is a largest such subset, with `m ≥ 1` points. -/
@@ -587,8 +608,7 @@ theorem entropyIntegral_le_tsum {R q : ℝ} (hq1 : q < 1)
   -- For `R ≤ 0` the diameter is `0`, and so is the entropy integral.
   rcases le_or_gt R 0 with hR | hR
   · rw [ENNReal.ofReal_of_nonpos hR, nonpos_iff_eq_zero] at hD
-    rw [entropyIntegral_eq_of_canonicalDiam_le le_top, hD, entropyIntegral_zero]
-    exact zero_le
+    exact (entropyIntegral_eq_zero_of_canonicalDiam_eq_zero hD ⊤).trans_le zero_le
   -- For `q < 0` the first radius `R q` is negative, so the first term is `⊤`.
   rcases lt_or_ge q 0 with hq0 | hq0
   · cases isEmpty_or_nonempty T
@@ -643,8 +663,7 @@ theorem entropyIntegral_le_two_mul_tsum {R q : ℝ} (hq : q ≤ 2⁻¹)
   -- The cases `R ≤ 0` (zero diameter) and empty `T` are trivial.
   rcases le_or_gt R 0 with hR | hR
   · rw [ENNReal.ofReal_of_nonpos hR, nonpos_iff_eq_zero] at hD
-    rw [entropyIntegral_eq_of_canonicalDiam_le le_top, hD, entropyIntegral_zero]
-    exact zero_le
+    exact (entropyIntegral_eq_zero_of_canonicalDiam_eq_zero hD ⊤).trans_le zero_le
   cases isEmpty_or_nonempty T
   · simp [entropyIntegral_def, sqrtEntropy]
   have hD0 : canonicalDiam f P ≤ ENNReal.ofReal (R * q ^ 0) := by simpa using hD
@@ -663,22 +682,8 @@ theorem entropyIntegral_le_two_mul_tsum {R q : ℝ} (hq : q ≤ 2⁻¹)
     rw [ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
   have hRq (n : ℕ) : ENNReal.ofReal (R * q ^ n) = ENNReal.ofReal R * Q ^ n := by
     rw [ENNReal.ofReal_mul hR.le, ENNReal.ofReal_pow hq0]
-  -- `a k = H(R qᵏ⁺¹)^{1/2}` satisfies `a (k + 1) ≤ a k + y (k + 1)`.
-  have hsum := ENNReal.tsum_pow_mul_le_of_le_mul_add (q := 1) (M := Q)
-    (a := fun k ↦ sqrtEntropy f P (R * q ^ (k + 1))) (b := fun k ↦ y (k + 1))
-    (by rw [one_mul]; exact hQ.trans_lt (by norm_num)) fun k ↦ by
-      rw [one_mul]
-      exact sqrtEntropy_le_add (hN _)
-  have ha0 : sqrtEntropy f P (R * q ^ (0 + 1)) ≤ y 0 := by
-    simpa [sqrtEntropy_eq_zero_of_canonicalDiam_le hR.le hD] using sqrtEntropy_le_add (hN 0)
-  have hshift : sqrtEntropy f P (R * q ^ (0 + 1)) + 1 * Q * ∑' k, Q ^ k * y (k + 1) ≤
-      ∑' n, Q ^ n * y n := by
-    rw [tsum_eq_zero_add' (f := fun n ↦ Q ^ n * y n) CompleteLattice.summable, one_mul,
-      ← ENNReal.tsum_mul_left, pow_zero, one_mul]
-    simp_rw [← mul_assoc, ← pow_succ']
-    gcongr
-  have hinv : (1 - 1 * Q)⁻¹ ≤ 2 := by
-    rw [one_mul, ENNReal.inv_le_iff_inv_le]
+  have hinv : (1 - Q)⁻¹ ≤ 2 := by
+    rw [ENNReal.inv_le_iff_inv_le]
     refine ENNReal.le_sub_of_add_le_left ENNReal.ofReal_ne_top ?_
     calc Q + 2⁻¹ ≤ 2⁻¹ + 2⁻¹ := by gcongr
       _ = 1 := ENNReal.inv_two_add_inv_two
@@ -689,7 +694,10 @@ theorem entropyIntegral_le_two_mul_tsum {R q : ℝ} (hq : q ≤ 2⁻¹)
         simp_rw [hRq, mul_assoc, ENNReal.tsum_mul_left]
     _ ≤ ENNReal.ofReal R * (2 * ∑' n, Q ^ n * y n) := by
         gcongr
-        exact hsum.trans (mul_le_mul' hinv hshift)
+        -- `a k = H(R qᵏ⁺¹)^{1/2}` satisfies `a 0 ≤ y 0` and `a (k + 1) ≤ a k + y (k + 1)`.
+        refine (ENNReal.tsum_pow_mul_le_of_le_add (y := y) Q ?_ fun k ↦
+          sqrtEntropy_le_add (hN _)).trans (mul_le_mul_left hinv _)
+        simpa [sqrtEntropy_eq_zero_of_canonicalDiam_le hR.le hD] using sqrtEntropy_le_add (hN 0)
     _ = 2 * ∑' n, ENNReal.ofReal (R * q ^ n) * y n := by
         simp_rw [hRq, mul_assoc, ENNReal.tsum_mul_left]
         ring

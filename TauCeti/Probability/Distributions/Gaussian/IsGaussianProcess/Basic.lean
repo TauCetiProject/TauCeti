@@ -17,6 +17,7 @@ import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence
+import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.HasLaw
 
 /-!
@@ -260,22 +261,10 @@ theorem sub_comp [NormedSpace ℝ E] {S : Type*} {X : T → Ω → E} (hX : IsGa
 
 /-- Subtracting a deterministic function `c` from a Gaussian process gives a Gaussian process. -/
 theorem sub_const [NormedSpace ℝ E] {X : T → Ω → E} (hX : IsGaussianProcess X P) (c : T → E) :
-    IsGaussianProcess (fun t ω ↦ X t ω - c t) P := by
-  refine ⟨fun I ↦ ?_⟩
-  have h := hX.hasGaussianLaw I
-  have := h.isGaussian_map
-  -- The restriction to `I` is the translate by `-c` of the restriction of `X`.
-  have hfun : (fun ω ↦ I.restrict (fun t ↦ X t ω - c t)) =
-      (fun x ↦ x - I.restrict c) ∘ fun ω ↦ I.restrict (X · ω) := by
-    ext ω t
-    simp [Finset.restrict_def]
-  have hmeas := (continuous_sub_right (I.restrict c)).measurable.comp_aemeasurable h.aemeasurable
-  rw [hfun]
-  have : IsGaussian (P.map ((fun x ↦ x - I.restrict c) ∘ fun ω ↦ I.restrict (X · ω))) := by
-    rw [← AEMeasurable.map_map_of_aemeasurable (continuous_sub_right _).aemeasurable
-      h.aemeasurable]
-    infer_instance
-  exact IsGaussian.hasGaussianLaw hmeas
+    IsGaussianProcess (fun t ω ↦ X t ω - c t) P :=
+  ⟨fun I ↦ by
+    simpa [Finset.restrict_def, Pi.add_def, sub_eq_add_neg] using
+      (hX.hasGaussianLaw I).add_const fun t ↦ -c t⟩
 
 /-- Finite pointwise linear combinations of jointly Gaussian scalar processes are Gaussian. -/
 theorem sum_smul {ι F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F]

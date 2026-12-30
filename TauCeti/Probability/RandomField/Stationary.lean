@@ -9,11 +9,11 @@ public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import TauCeti.Analysis.PositiveDefinite.Inner
 public import TauCeti.Probability.RandomField.Basic
 public import TauCeti.Probability.RandomField.CanonicalDist
-import Mathlib.MeasureTheory.Order.Lattice
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Process.FiniteDimensionalLaws
 import TauCeti.Analysis.PositiveDefinite.RealValued
 import TauCeti.Data.Finset.Lattice.Fold
+import TauCeti.MeasureTheory.Order.Lattice
 import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 import TauCeti.Probability.RandomField.GaussianField.Basic
@@ -294,11 +294,8 @@ theorem IsStrictlyStationary.integral_sup'_add (hZ : IsStrictlyStationary Z P)
     ∫ ω, F.sup' hF (fun t ↦ Z (t + h) ω) ∂P = ∫ ω, F.sup' hF (fun t ↦ Z t ω) ∂P := by
   have hne : (Finset.univ : Finset F).Nonempty := Finset.univ_nonempty_iff.2 hF.to_subtype
   -- The maximum over `F` is a measurable function of the marginal on `F`.
-  have hg : Measurable fun x : F → ℝ ↦ Finset.univ.sup' hne x := by
-    have hg' : (fun x : F → ℝ ↦ Finset.univ.sup' hne x) =
-        Finset.univ.sup' hne fun i (x : F → ℝ) ↦ x i :=
-      funext fun x ↦ (Finset.sup'_apply hne (fun i (x : F → ℝ) ↦ x i) x).symm
-    exact hg' ▸ Finset.measurable_sup' hne fun i _ ↦ measurable_pi_apply i
+  have hg : Measurable fun x : F → ℝ ↦ Finset.univ.sup' hne x :=
+    Finset.measurable_sup'' hne fun i _ ↦ measurable_pi_apply i
   simpa only [← Finset.sup'_coe_sort hF] using hZ.integral_comp_add hm F h hg.stronglyMeasurable
 
 
@@ -319,9 +316,8 @@ theorem sub_const [IsProbabilityMeasure P] (hZ : IsSecondOrderStationary Z P) (c
     fun s t h ↦ ?_⟩
   · rw [integral_sub (hint s) (integrable_const c), integral_sub (hint t) (integrable_const c),
       hZ.2.1 s t]
-  · simp only [sub_eq_add_neg]
-    rw [covariance_add_const_left (hint _), covariance_add_const_right (hint _),
-      covariance_add_const_left (hint _), covariance_add_const_right (hint _), hZ.2.2]
+  · rw [covariance_sub_const_left (hint _), covariance_sub_const_right (hint _),
+      covariance_sub_const_left (hint _), covariance_sub_const_right (hint _), hZ.2.2]
 
 /-- A second-order stationary field has constant mean. -/
 theorem integral_eq (hZ : IsSecondOrderStationary Z P) (s t : G) : P[Z s] = P[Z t] :=

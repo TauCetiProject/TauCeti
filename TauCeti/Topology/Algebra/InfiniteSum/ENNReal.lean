@@ -143,6 +143,8 @@ infinite.
   `1, …, n` sum to at most its sum over all integers up to `n`.
 * `ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul`: summation by parts for tails,
   `∑ₙ uₙ ∑_{k ≥ n} aₖ = ∑ₘ (∑_{n ≤ m} uₙ) aₘ`.
+* `ENNReal.tsum_pow_mul_le_of_le_add`: if `a₀ ≤ y₀` and `aₖ₊₁ ≤ aₖ + yₖ₊₁`, then
+  `∑ₖ Mᵏ aₖ ≤ (1 - M)⁻¹ ∑ₖ Mᵏ yₖ`.
 * `ENNReal.tsum_mul_tsum_eq_tsum_sum_antidiagonal`: the Cauchy product formula.
 * `ENNReal.prod_tsum_eq_tsum_sum_piAntidiag`, `ENNReal.tsum_pow_eq_tsum_sum_piAntidiag`: the
   Cauchy product of finitely many series, and the power of a single series, grouped by the total
@@ -797,6 +799,25 @@ theorem ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul (u a : ℕ → ℝ≥0�
     simp only [Finset.mem_range, not_lt] at hn
     exact ite_eq_right (by omega), Finset.sum_mul]
   exact Finset.sum_congr rfl fun n hn ↦ by simp [Nat.lt_succ_iff.1 (Finset.mem_range.1 hn)]
+
+/-- **Summation by parts against a geometric weight.** If `a 0 ≤ y 0` and
+`a (k + 1) ≤ a k + y (k + 1)` for every `k`, then `∑ₖ Mᵏ aₖ ≤ (1 - M)⁻¹ ∑ₖ Mᵏ yₖ`. -/
+theorem ENNReal.tsum_pow_mul_le_of_le_add {a y : ℕ → ℝ≥0∞} (M : ℝ≥0∞) (h0 : a 0 ≤ y 0)
+    (hstep : ∀ k, a (k + 1) ≤ a k + y (k + 1)) :
+    ∑' k, M ^ k * a k ≤ (1 - M)⁻¹ * ∑' k, M ^ k * y k := by
+  have ha (k : ℕ) : a k ≤ ∑ n ∈ Finset.range (k + 1), y n := by
+    induction k with
+    | zero => simpa using h0
+    | succ k ih =>
+      rw [Finset.sum_range_succ]
+      exact (hstep k).trans (by gcongr)
+  calc ∑' k, M ^ k * a k ≤ ∑' k, (∑ n ∈ Finset.range (k + 1), y n) * M ^ k :=
+        tsum_le_tsum fun k ↦ by rw [mul_comm]; gcongr; exact ha k
+    _ = ∑' n, y n * ∑' k, M ^ (n + k) :=
+        (ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul y (M ^ ·)).symm
+    _ = (1 - M)⁻¹ * ∑' k, M ^ k * y k := by
+        simp_rw [pow_add, ENNReal.tsum_mul_left, ENNReal.tsum_geometric, ← ENNReal.tsum_mul_left]
+        exact tsum_congr fun k ↦ by ring
 
 /-- **The Cauchy product formula in `ℝ≥0∞`**, without summability hypotheses. Mathlib's
 `Summable.tsum_mul_tsum_eq_tsum_sum_antidiagonal` does not apply, since multiplication is not
