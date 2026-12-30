@@ -7,7 +7,6 @@ module
 
 public import Mathlib.FieldTheory.Galois.Abelian
 public import Mathlib.GroupTheory.Abelianization.Defs
-import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 import TauCeti.FieldTheory.Galois.PrimeDegree
 import TauCeti.FieldTheory.Galois.SimpleComposita
 import TauCeti.GroupTheory.Abelianization.Basic
@@ -51,7 +50,6 @@ namespace TauCeti
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 
-open scoped IsMulCommutative in
 /-- **Commutativity of the automorphism group passes down a field tower.** For any normal
 extension `L/K` whose automorphism group is commutative and any field `M` in a tower `K ⊆ M ⊆ L`,
 every two `K`-automorphisms of `M` commute. -/
@@ -59,18 +57,10 @@ theorem commute_of_tower [Normal K L] {M : Type*} [Field M] [Algebra K M] [Algeb
     [IsScalarTower K M L] (hab : ∀ σ τ : L ≃ₐ[K] L, Commute σ τ)
     (σ τ : M ≃ₐ[K] M) :
     Commute σ τ := by
-  have : IsMulCommutative Gal(L/K) := .of_comm fun σ τ ↦ (hab σ τ).eq
-  have : IsMulCommutative Gal(separableClosure K L/K) :=
-    (AlgEquiv.restrictNormalHom_surjective L).isMulCommutative
-  have : IsAbelianGalois K (separableClosure K L) := {}
-  let f := IsScalarTower.toAlgHom K M L
-  have : IsAbelianGalois K (separableClosure K M) :=
-    .of_algHom ((IntermediateField.inclusion (separableClosure.map_le_of_algHom f)).comp
-      (IntermediateField.equivMap (separableClosure K M) f).toAlgHom)
-  have : Algebra.IsAlgebraic K M := .tower_bot K M L
-  have : IsMulCommutative Gal(M/K) := .of_comm fun a b ↦
-    AlgEquiv.restrictNormalHom_separableClosure_injective K M (by rw [map_mul, map_mul, mul_comm'])
-  exact Commute.all σ τ
+  -- lift both automorphisms to the normal extension `L`, where they commute
+  refine AlgEquiv.ext fun x ↦ (algebraMap M L).injective ?_
+  simpa only [AlgEquiv.mul_apply, AlgEquiv.liftNormal_commutes] using
+    DFunLike.congr_fun (hab (σ.liftNormal L) (τ.liftNormal L)).eq (algebraMap M L x)
 
 open scoped IsMulCommutative in
 /-- **The automorphisms of an abelian Galois extension commute.** This is the explicit
