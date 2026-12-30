@@ -115,8 +115,8 @@ variable {U : TopologicalSpace.Opens (ι → ℝ)} {Λ : Type*} [AddCommGroup Λ
 include hσ hF hcomm hc hper hcont hFs
 
 /-- The relations among the period parametrizations are the same at every point of a preconnected
-set of values: a period that depends continuously on `c` and tends to zero is zero, since the sweep
-`(v, c) ↦ v • s c` is injective near `(0, c₀)`. -/
+set of values: a period that depends continuously on `c` and tends to zero is zero, since the
+periods along the section are uniformly discrete. -/
 private theorem ker_le_ker_of_mem_hamiltonianFlowStabilizer
     (hdim : 2 * Fintype.card ι = finrank ℝ E) (hU : IsPreconnected (U : Set (ι → ℝ)))
     (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s U) (c c' : U) :
@@ -125,17 +125,15 @@ private theorem ker_le_ker_of_mem_hamiltonianFlowStabilizer
   have : PreconnectedSpace U := isPreconnected_iff_preconnectedSpace.1 hU
   have hclopen : IsClopen {c : U | P c l = 0} := by
     refine ⟨isClosed_eq (hcont l) continuous_const, isOpen_iff_mem_nhds.2 fun c₀ hc₀ ↦ ?_⟩
-    have h := hσ.isLocalDiffeomorphOn_hamiltonianFlowAction_section hF hcomm hc hdim U.isOpen hs
-      hFs ⟨(0, c₀), mem_univ _, c₀.property⟩
-    -- The local inverse of the sweep at `(0, c₀)` separates the points near `(0, c₀)`.
-    have h1 := (((hcont l).prodMk continuous_subtypeVal).tendsto' c₀ (0, (c₀ : ι → ℝ))
-      (by rw [show P c₀ l = 0 from hc₀])).eventually h.localInverse_eventuallyEq_left
-    have h0 := ((continuous_const.prodMk continuous_subtypeVal).tendsto' c₀ (0, (c₀ : ι → ℝ))
-      rfl).eventually h.localInverse_eventuallyEq_left
-    filter_upwards [h1, h0] with c h1 h0
-    refine congrArg Prod.fst (h1.symm.trans (Eq.trans (congrArg h.localInverse ?_) h0))
-    exact (hσ.hamiltonianFlowAction_apply_eq_iff hF hcomm hc).2
-      (by simpa using neg_mem (hper c l))
+    -- The periods of the points `s c` near `s c₀` that are close to `0` are zero.
+    have hFc₀ : F (s c₀) = c₀ := hFs c₀ c₀.property
+    have h := hσ.eventually_eq_zero_of_mem_hamiltonianFlowStabilizer_section hF hcomm hc hdim
+      (isRegularPoint_of_contMDiffOn_section (by simp) U.isOpen hs hFs c₀.property (hF (s c₀)))
+      U.isOpen (hFc₀.symm ▸ c₀.property) (congrArg s hFc₀) hs hFs
+    rw [hFc₀] at h
+    filter_upwards [(continuous_subtypeVal.prodMk (hcont l)).tendsto' c₀ ((c₀ : ι → ℝ), 0)
+      (by rw [show P c₀ l = 0 from hc₀]) |>.eventually h] with c h
+    exact h (hper c l)
   exact eq_univ_iff_forall.1 (hclopen.eq_univ ⟨c, hl⟩) c'
 
 include hstab
@@ -212,13 +210,17 @@ theorem exists_contDiffOn_hamiltonianFlowAction_section_eq
   -- Divide `Λ` by the common kernel of the parametrizations.
   let Q (c : U) : (Λ ⧸ LinearMap.ker (P c₀)) →ₗ[ℤ] (ι → ℝ) :=
     (LinearMap.ker (P c₀)).liftQ (P c) (hker c₀ c)
+  have hQ (c : U) (l : Λ) : Q c (Submodule.Quotient.mk l) = P c l := Submodule.liftQ_apply ..
   have hrange (c : U) : LinearMap.range (Q c) = LinearMap.range (P c) :=
     Submodule.range_liftQ ..
   refine hσ.exists_contDiffOn_hamiltonianFlowAction_section_eq_of_injective hF hcomm hc (P := Q)
     (fun c l ↦ ?_) (fun c v hv ↦ (hrange c).symm ▸ hstab c v hv)
-    (fun l ↦ Submodule.Quotient.induction_on _ l hcont) hFs (fun c ↦ ?_) hdim hU hs hs' hss'
+    (fun l ↦ Submodule.Quotient.induction_on _ l fun l ↦ by simpa only [hQ] using hcont l) hFs
+    (fun c ↦ ?_) hdim hU hs hs' hss'
   · induction l using Submodule.Quotient.induction_on with
-    | H l => exact hper c l
+    | H l =>
+      rw [hQ]
+      exact hper c l
   · exact LinearMap.ker_eq_bot.1 (Submodule.ker_liftQ_eq_bot _ _ _ (hker c c₀))
 
 end Lift
