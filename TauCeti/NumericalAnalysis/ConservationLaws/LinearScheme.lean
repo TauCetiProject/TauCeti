@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.Data.Finsupp.Order
 public import Mathlib.Data.Finsupp.SMul
 public import TauCeti.NumericalAnalysis.ConservationLaws.TVDScheme
+import TauCeti.Analysis.Normed.Lp.Reindex
 
 /-!
 # Linear schemes and monotonicity
@@ -138,6 +140,14 @@ theorem monotone_linearScheme [AddCommMonoid R] [Mul R] [Preorder R]
   intro v w hvw j
   rw [linearScheme_def, linearScheme_def]
   exact Finsupp.sum_le_sum fun k _ ↦ mul_le_mul_of_nonneg_left (hvw _) (hc k)
+
+open scoped ENNReal in
+/-- A finite stencil preserves `ℓᵖ` membership for every exponent. -/
+theorem memℓp_linearScheme [NormedRing R] {p : ℝ≥0∞}
+    (c : ℤ →₀ R) {v : ℤ → R} (hv : Memℓp v p) : Memℓp (linearScheme c v) p := by
+  rw [show linearScheme c v = _ from funext (linearScheme_def c v)]
+  exact Memℓp.finsetSum c.support (f := fun k j => c k * v (j + k))
+    fun k _ => (hv.comp_injective (add_left_injective k)).const_mul (c k)
 
 end Basic
 
