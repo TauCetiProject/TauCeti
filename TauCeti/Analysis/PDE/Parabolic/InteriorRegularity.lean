@@ -553,7 +553,7 @@ theorem exists_memLp_lowerOrder_eq_restrictL_and_integral_norm_sq_le_of_isSymm_o
     exists_hasWeakLineDerivOn_valueL_and_ae_mul_norm_sq_add_integral_le_of_isSymm_of_lipschitz ht
       ha hell hsymm hLip hb hc hb_bound hc_bound hF h hu hu' heq hw hae h₀
   have hu2 := integral_norm_sq_le_of_ae_add_energyFormH1_eq ht hlam (hI.mono ha) (hI.mono hell)
-    hb hc hb_bound hc_bound hF h hu hu' heq hw hae h₀
+    hb.prodMk_left hc.prodMk_left hb_bound hc_bound hF h hu hu' heq hw hae h₀
   -- The interior estimate for `L(t) u(t) = F(t) - d(t)` at almost every time.
   obtain ⟨U, hUL, hU, -⟩ := hH2 mu hδ hΩ (hI.mp <| hK.mono fun t hKt ht =>
       ((hell t ht).mono_set hΩ).uniformlyEllipticOn_of_continuousOn Metric.isOpen_thickening

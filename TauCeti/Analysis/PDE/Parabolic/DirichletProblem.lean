@@ -897,18 +897,17 @@ private theorem energyFormH1_add_inner_le [DecidableEq ι] {a : EuclideanSpace �
 /-- The energy estimate for a weak solution `u` of the parabolic Dirichlet problem
 `∂ₜu + L(t) u = F`, `u(t₀) = u₀`, with forcing `F ∈ L²(t₀, t₁; L²(Ω))`:
 `∫ ‖u‖²_{H¹} ≤ (λ/2)⁻¹ e^{2κ (t₁ - t₀)} (‖u₀‖²_{H¹} + (λ/2)⁻¹ ∫ ‖F‖²_{L²})`, where
-`κ = λ/2 + |γ| + β²/(2λ)` is the shift in Gårding's inequality. The principal coefficient `a(t, ·)`
-need only be measurable and inverse-coercive for almost every `t ∈ (t₀, t₁)`; no symmetry or
-regularity in time is required. -/
+`κ = λ/2 + |γ| + β²/(2λ)` is the shift in Gårding's inequality. For almost every
+`t ∈ (t₀, t₁)` the coefficients `a(t, ·)`, `b(t, ·)`, `c(t, ·)` need only be measurable on `Ω`, with
+`a(t, ·)` inverse-coercive and `‖b(t, ·)‖ ≤ β`, `|c(t, ·)| ≤ γ` almost everywhere on `Ω`; no joint
+measurability in `(t, x)`, symmetry or regularity in time is required. -/
 theorem integral_norm_sq_le_of_ae_add_energyFormH1_eq [DecidableEq ι] (ht : t₀ ≤ t₁)
     (hlam : 0 < lam)
     (ha : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), AEStronglyMeasurable (a t) (mu.restrict Omega))
     (hell : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
       IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) (a t) lam Lam)
-    (hb : AEStronglyMeasurable (Function.uncurry b)
-      ((volume.restrict (Ioo t₀ t₁)).prod (mu.restrict Omega)))
-    (hc : AEStronglyMeasurable (Function.uncurry c)
-      ((volume.restrict (Ioo t₀ t₁)).prod (mu.restrict Omega)))
+    (hb : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), AEStronglyMeasurable (b t) (mu.restrict Omega))
+    (hc : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), AEStronglyMeasurable (c t) (mu.restrict Omega))
     (hb_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
       ∀ᵐ x ∂mu.restrict Omega, ‖b t x‖ ≤ beta)
     (hc_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
@@ -932,12 +931,12 @@ theorem integral_norm_sq_le_of_ae_add_energyFormH1_eq [DecidableEq ι] (ht : t�
         (‖u₀‖ ^ 2 + (lam / 2)⁻¹ * ∫ t in Ioo t₀ t₁, ‖F t‖ ^ 2) := by
   -- The energy forms are the values of bounded operators `B(t)`, satisfying Gårding's inequality.
   obtain ⟨B, hB⟩ := exists_ae_apply_eq_energyFormH1 (mu := mu) (Omega := Omega) (a := a) (b := b)
-    (c := c) (ae_memLp_energyIntegrand hell hb_bound hc_bound ha hb.prodMk_left hc.prodMk_left)
+    (c := c) (ae_memLp_energyIntegrand hell hb_bound hc_bound ha hb hc)
   have hG : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ v : W1p0 mu Omega 2,
       lam / 2 * ‖v‖ ^ 2 - (lam / 2 + |gamma| + beta ^ 2 / (2 * lam)) * ‖W1p0.valueL v‖ ^ 2 ≤
         B t v v := by
-    filter_upwards [hB, ae_garding_energyFormH1 hell hb_bound hc_bound ha hb.prodMk_left
-      hc.prodMk_left] with t hBt hGt v
+    filter_upwards [hB, ae_garding_energyFormH1 hell hb_bound hc_bound ha hb hc]
+      with t hBt hGt v
     rw [hBt]
     exact hGt v
   -- The weak form tested with `u` itself, for the forcing `ι* F ∈ L²(t₀, t₁; H⁻¹(Ω))`.
@@ -1094,8 +1093,8 @@ theorem exists_hasWeakLineDerivOn_valueL_and_ae_mul_norm_sq_add_integral_le_of_i
     (hA t₀ ht₀ u₀ u₀).trans_le (energyFormH1_add_inner_le (hell t₀ ht₀) u₀)
   -- The forcing, whose `H¹` part is bounded by the energy estimate.
   have hg2 := integral_norm_sub_add_smul_sq_le hlam.le hMb hF hu hg
-  have hu2 := integral_norm_sq_le_of_ae_add_energyFormH1_eq ht hlam
-    (hI.mono ha) (hI.mono hell) hb hc hb_bound hc_bound hF h hu hu' heq hw hae h₀
+  have hu2 := integral_norm_sq_le_of_ae_add_energyFormH1_eq ht hlam (hI.mono ha) (hI.mono hell)
+    hb.prodMk_left hc.prodMk_left hb_bound hc_bound hF h hu hu' heq hw hae h₀
   have hexp : max L 0 * (t₁ - t₀) / (lam / 2) = 2 * max L 0 * (t₁ - t₀) / lam := by field_simp
   have hbound : Real.exp (max L 0 * (t₁ - t₀) / (lam / 2)) *
       (A t₀ u₀ u₀ + ∫ t in Ioo t₀ t₁, ‖F t - M t (u t) + (lam / 2) • W1p0.valueL (u t)‖ ^ 2) ≤
