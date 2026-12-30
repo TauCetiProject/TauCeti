@@ -25,10 +25,17 @@ is étale over `B` and over the ring of an affine open `V` of `X`, the image in 
 `Spec C` over the pinched point is an ordinary node or a smooth point. The case `C = Γ(X, V)` is
 that of an étale map `V ⟶ Spec B`, and the case `C = B` that of an étale map `Spec B ⟶ V`.
 
+For a geometric pushout of schemes that pinches two rational points of a curve to one, the ring `B`
+is met as the corner of a pullback square of rings of sections
+(`TauCeti.AlgebraicGeometry.IsGeometricPushout.isPullback_app`), and the same statement holds for
+it.
+
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.isOrdinaryNodeOrSmoothAt_equalizer`: the case of `Spec B`.
 * `TauCeti.AlgebraicGeometry.isOrdinaryNodeOrSmoothAt_of_etale_equalizer`: the case of `X`.
+* `TauCeti.AlgebraicGeometry.isOrdinaryNodeOrSmoothAt_of_etale_isPullback`: the case of `X`, with
+  `B` given as the corner of a pullback square of algebras.
 
 ## References
 
@@ -128,5 +135,47 @@ theorem isOrdinaryNodeOrSmoothAt_of_etale_equalizer {X : Scheme.{u}} (fX : X ⟶
   have hC := (hxy ▸ isOrdinaryNodeOrSmoothAt_equalizer ε₁ ε₂ g₁ g₂ y).comp_of_etale
   rw [hF] at hC
   simpa only [Scheme.Hom.comp_apply] using hC.of_comp
+
+/-- **A scheme that is étale locally a curve with two smooth rational points pinched together has an
+ordinary node or a smooth point there**, in terms of the pullback square of the pinching. Let `B` be
+the fibre product of algebras `A` and `C` over `D`, all over a field `F`, by `α : B → A` and
+`π : A → D`, where `F → C` is surjective and `D` has two augmentations `ρ₁`, `ρ₂` with no common
+nonzero element in their kernels. Let `S₁`, `S₂` be the localizations of `A` away from `g₁`, `g₂`,
+both standard smooth of relative dimension one over `F`, with augmentations `ε₁`, `ε₂` restricting
+to `ρ₁ ∘ π` and `ρ₂ ∘ π` on `A`. Let `X` be a scheme over `F`, `V` an affine open of `X` and `E` an
+`F`-algebra with étale maps of `F`-algebras `p : Γ(X, V) → E` and `q : B → E`. If the image in
+`Spec B` of a point `x` of `Spec E` is the image of `Spec F` under `ρ₁ ∘ π ∘ α`, then the image of
+`x` in `X` is an ordinary node or a smooth point. -/
+theorem isOrdinaryNodeOrSmoothAt_of_etale_isPullback {X : Scheme.{u}} (fX : X ⟶ Spec (.of F))
+    {V : X.Opens} (hV : IsAffineOpen V) {B C D E : Type u} [CommRing B] [CommRing C] [CommRing D]
+    [CommRing E] [Algebra F B] [Algebra F C] [Algebra F D] [Algebra F E] {α : B →ₐ[F] A}
+    {γ : B →+* C} {π : A →ₐ[F] D} {δ : C →ₐ[F] D}
+    (h : IsPullback (CommRingCat.ofHom α.toRingHom) (CommRingCat.ofHom γ)
+      (CommRingCat.ofHom π.toRingHom) (CommRingCat.ofHom δ.toRingHom))
+    (hC : Function.Surjective (algebraMap F C)) (ρ₁ ρ₂ : D →ₐ[F] F)
+    (hρ : ∀ d, ρ₁ d = 0 → ρ₂ d = 0 → d = 0) (ε₁ : S₁ →ₐ[F] F) (ε₂ : S₂ →ₐ[F] F) (g₁ g₂ : A)
+    [IsLocalization.Away g₁ S₁] [IsLocalization.Away g₂ S₂]
+    (hε₁ : ε₁.comp (IsScalarTower.toAlgHom F A S₁) = ρ₁.comp π)
+    (hε₂ : ε₂.comp (IsScalarTower.toAlgHom F A S₂) = ρ₂.comp π) (p : Γ(X, V) →+* E)
+    (hp : p.Etale)
+    (hpF : p.comp (@algebraMap F Γ(X, V) _ _ (fX.sectionsAlgebra V)) = algebraMap F E)
+    (q : B →ₐ[F] E) (hq : q.toRingHom.Etale) {x : Spec (.of E)} {y : Spec (.of F)}
+    (hxy : Spec.map (CommRingCat.ofHom q.toRingHom) x =
+      Spec.map (CommRingCat.ofHom ((ρ₁.comp π).comp α).toRingHom) y) :
+    IsOrdinaryNodeOrSmoothAt fX (hV.fromSpec (Spec.map (CommRingCat.ofHom p) x)) := by
+  let i := h.equivEqualizer hC ρ₁ ρ₂ hρ
+  have hq' : (q.comp i.symm.toAlgHom).toRingHom.Etale := by
+    simpa only [AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom, AlgEquiv.toRingHom_toAlgHom,
+      RingEquiv.toRingHom_eq_coe] using
+      RingHom.Etale.respectsIso.2 q.toRingHom i.symm.toRingEquiv hq
+  have hi : ((ρ₁.comp π).comp α).comp i.symm.toAlgHom =
+      (ρ₁.comp π).comp (AlgHom.equalizer _ (ρ₂.comp π)).val :=
+    AlgHom.ext fun a ↦ by simp [i]
+  have hB := isOrdinaryNodeOrSmoothAt_of_etale_equalizer fX hV ε₁ ε₂ g₁ g₂ p hp hpF
+  rw [hε₁, hε₂] at hB
+  refine hB _ hq' (y := y) ?_
+  simpa only [← hi, AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom, CommRingCat.ofHom_comp,
+    Spec.map_comp, Scheme.Hom.comp_apply] using
+    congrArg (Spec.map (CommRingCat.ofHom i.symm.toAlgHom.toRingHom)) hxy
 
 end TauCeti.AlgebraicGeometry

@@ -11,9 +11,10 @@ public import TauCeti.Algebra.GroupWithZero.Weight
 /-!
 # The pointed monoid of the coordinate axes
 
-For a type `ι` let `Π_ι = {0} ∪ {xᵢⁿ : i ∈ ι, n ≥ 0}` be the commutative monoid with zero in which
-`xᵢ⁰ = 1` for all `i` and `xᵢ xⱼ = 0` for `i ≠ j`. Its pointed monoid algebra is the coordinate ring
-`k[xᵢ : i ∈ ι] / (xᵢ xⱼ : i ≠ j)` of the union of the coordinate axes in affine space.
+For a type `ι` let `Π_ι = {0, 1} ∪ {xᵢⁿ : i ∈ ι, n ≥ 1}` be the commutative monoid with zero in
+which `xᵢ xⱼ = 0` for `i ≠ j`. Its pointed monoid algebra is
+`k[xᵢ : i ∈ ι] / (xᵢ xⱼ : i ≠ j)`. For nonempty `ι` this is the coordinate ring of the union of the
+coordinate axes in affine space, and for empty `ι` it is `k`, the coordinate ring of a point.
 
 A homomorphism of monoids with zero from `Π_ι` to `M₀` is a family of elements of `M₀` whose
 products in pairs are zero. The nonzero elements of `Π_ι` are graded by words in the letters `ι`:
@@ -39,7 +40,7 @@ public section
 
 namespace TauCeti
 
-/-- The pointed monoid `Π_ι = {0} ∪ {xᵢⁿ : i ∈ ι, n ≥ 0}` of the coordinate axes, with `xᵢ⁰ = 1` and
+/-- The pointed monoid `Π_ι = {0, 1} ∪ {xᵢⁿ : i ∈ ι, n ≥ 1}` of the coordinate axes, with
 `xᵢ xⱼ = 0` for `i ≠ j`. The constructors are the normal forms of its elements; use `0`, `1` and the
 powers of `CoordinateAxesMonoid.X i` instead. -/
 inductive CoordinateAxesMonoid (ι : Type*) : Type _
