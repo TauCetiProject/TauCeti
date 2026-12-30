@@ -533,19 +533,19 @@ private theorem pairwiseDisjoint_cellMap :
   refine OneFacePolygon.pairwiseDisjoint_cellMap _ _ _ Subtype.val_injective ?_ ?_
     (fun _ _ hij ↦ σ.disjoint_image_edgeMap_ball hmap hdisj hij) ?_
   · intro q i
-    change q.val ∉ σ.edgeMap Γ i '' ball 0 1
+    simp only [InjOn.toPartialEquiv, BijOn.toPartialEquiv_apply]
     rw [image_edgeMap_ball]
     rintro ⟨t, ht, h⟩
     dsimp only at h
     exact σ.mk_sideLine_notMem_zeroCells hmap hdisj ht (h ▸ q.property)
   · intro q
-    change q.val ∉ faceMap (P := P) Γ '' ball 0 1
+    simp only [InjOn.toPartialEquiv, BijOn.toPartialEquiv_apply]
     rw [image_faceMap_ball]
     obtain ⟨j, z, hz, hq⟩ := σ.exists_mem_side_of_mem_zeroCells q.property
     exact hq ▸ P.toConvexPolygon.quotientMk_notMem_image_interior_of_mem_frontier hdisj
       (P.toConvexPolygon.side_subset_frontier_carrier j hz)
   · intro i
-    change Disjoint (σ.edgeMap Γ i '' ball 0 1) (faceMap (P := P) Γ '' ball 0 1)
+    simp only [InjOn.toPartialEquiv, BijOn.toPartialEquiv_apply]
     rw [image_edgeMap_ball, image_faceMap_ball, disjoint_left]
     rintro _ ⟨t, ht, rfl⟩
     exact P.toConvexPolygon.quotientMk_notMem_image_interior_of_mem_frontier hdisj

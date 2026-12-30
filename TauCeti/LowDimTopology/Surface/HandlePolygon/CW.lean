@@ -401,9 +401,13 @@ theorem openCell_one (g : ℕ) (hg : 0 < g)
     RelCWComplex.openCell (C := univ) 1 i = (mk g ∘
       sidePoint ((cellOneEquiv g hg i).1, Fin.castAdd 2 (cellOneEquiv g hg i).2)) '' Ioo 0 1 := by
   let := cwComplex g hg
-  rw [RelCWComplex.openCell, cwComplex_map_eq, cellMap, OneFacePolygon.cellMap_one, coe_edgeCell,
-    edgeMap, image_comp, image_ball_finOneIntervalCellMap]
-  rfl
+  rw [RelCWComplex.openCell]
+  calc
+    _ = ((mk g ∘
+        sidePoint ((cellOneEquiv g hg i).1, Fin.castAdd 2 (cellOneEquiv g hg i).2)) ∘
+          finOneIntervalCellMap) '' ball 0 1 :=
+      Set.image_congr fun v _ ↦ map_one_apply g hg i v
+    _ = _ := by rw [image_comp, image_ball_finOneIntervalCellMap]
 
 /-- The open `2`-cell is the image of the interior of the disk. -/
 theorem openCell_two (g : ℕ) (hg : 0 < g)
@@ -411,8 +415,11 @@ theorem openCell_two (g : ℕ) (hg : 0 < g)
     letI := cwComplex g hg
     RelCWComplex.openCell (C := univ) 2 i = mk g '' {z : Disk | ‖(z : ℂ)‖ < 1} := by
   let := cwComplex g hg
-  rw [RelCWComplex.openCell, cwComplex_map_eq, cellMap, OneFacePolygon.cellMap_two, coe_faceCell,
-    faceMap, image_comp, faceParam, squareLinearEquiv.image_closedUnitBallParam_ball]
+  rw [RelCWComplex.openCell]
+  calc
+    _ = (mk g ∘ faceParam) '' ball 0 1 :=
+      Set.image_congr fun v _ ↦ map_two_apply g hg i v
+    _ = _ := by rw [image_comp, faceParam, squareLinearEquiv.image_closedUnitBallParam_ball]
 
 /-- The positive-genus handle polygon has one vertex cell. -/
 theorem card_cell_zero (g : ℕ) (hg : 0 < g) :

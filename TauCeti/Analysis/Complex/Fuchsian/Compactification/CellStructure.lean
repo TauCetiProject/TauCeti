@@ -469,7 +469,7 @@ private theorem pairwiseDisjoint_cellMap :
     (fun _ _ hij ↦ σ.disjoint_image_edgeMap_ball hmap hlf hdisj hij)
     (σ.disjoint_image_edgeMap_ball_faceMap_ball hmap hlf hdisj)
   intro q i
-  change q.val ∉ σ.edgeMap hmap hlf i '' ball 0 1
+  simp only [InjOn.toPartialEquiv, BijOn.toPartialEquiv_apply]
   rw [σ.image_edgeMap_ball]
   rintro ⟨u, hu, h⟩
   exact σ.ofQuotient_mk_edgeArc_notMem_zeroCells hmap hdisj hu (h ▸ q.property)

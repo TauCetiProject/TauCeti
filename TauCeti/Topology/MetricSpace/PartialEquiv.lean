@@ -16,9 +16,10 @@ A partial equivalence preserving distance from distinguished centers maps every 
 closed ball in its domain into the corresponding target closed ball. If its target contains
 an open ball, its inverse lifts that ball into the corresponding source closed ball.
 
-`Set.InjOn.continuousOn_toPartialEquiv_ball_symm` gives continuity of an inverse on the image of
-an open ball when the corresponding closed ball is compact and the images of the open ball and
-its sphere are disjoint.
+`Set.InjOn.continuousOn_toPartialEquiv_ball_symm` gives a continuous inverse on the image of
+an open ball for a map into a Hausdorff space that is continuous on the corresponding compact
+closed ball and injective on the open ball, provided the images of the sphere and the open
+ball are disjoint.
 -/
 
 public section
@@ -53,8 +54,9 @@ theorem ball_subset_image_closedBall_of_dist_eq (Φ : PartialEquiv E X)
 
 end PartialEquiv
 
-/-- A map continuous on a compact closed ball and injective on its open ball has a continuous
-inverse on the image of the open ball if that image is disjoint from the image of the sphere. -/
+/-- A map into a Hausdorff space that is continuous on a compact closed ball and injective on
+the corresponding open ball has a continuous inverse on the image of the open ball if the images
+of the sphere and the open ball are disjoint. -/
 theorem Set.InjOn.continuousOn_toPartialEquiv_ball_symm {E X : Type*} [PseudoMetricSpace E]
     [Nonempty E] [TopologicalSpace X] [T2Space X] {f : E → X} {a : E} {r : ℝ}
     (hinj : InjOn f (ball a r)) (hf : ContinuousOn f (closedBall a r))
