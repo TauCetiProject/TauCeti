@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.Family
 import TauCeti.Analysis.Calculus.ContDiff.Prod
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Regularity
 
 /-!
 # The homotopy equation for pair-of-pants products, reduced to a parity of counts
