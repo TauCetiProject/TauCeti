@@ -67,19 +67,6 @@ namespace TauCeti.ConformalSobolev
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W]
   [NormedSpace ℝ W] {U : Set (ℝ × ℝ)} {ρ τ : ℝ × ℝ → ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- Cutting a jet `v` off by `χ` changes `χ(z) v` by at most the gradient of `χ` in the metric times
-the value of the jet. -/
-private theorem norm_cutoffCoeff_sub_smul_le (χ : ℝ × ℝ → ℝ) (z : ℝ × ℝ) (v : V × V × V) :
-    ‖cutoffCoeff V ρ χ z v - χ z • v‖ ≤ (√(ρ z))⁻¹ * ‖fderiv ℝ χ z‖ * ‖v.1‖ := by
-  have h (e : ℝ × ℝ) (he : ‖e‖ ≤ 1) :
-      ‖(fderiv ℝ χ z e / √(ρ z)) • v.1‖ ≤ (√(ρ z))⁻¹ * ‖fderiv ℝ χ z‖ * ‖v.1‖ := by
-    rw [norm_smul, norm_div, Real.norm_of_nonneg (Real.sqrt_nonneg _), div_eq_inv_mul]
-    gcongr
-    exact ((fderiv ℝ χ z).le_opNorm_of_le he).trans_eq (mul_one _)
-  rw [cutoffCoeff_apply, Prod.smul_def, Prod.mk_sub_mk, Prod.smul_def, Prod.mk_sub_mk, sub_self,
-    add_sub_cancel_left, add_sub_cancel_left]
-  exact max_le (by simpa using by positivity) (max_le (h _ (by simp)) (h _ (by simp)))
-
 /-- If the coefficient field `M` is small on the jet `v` with value of norm at most `R`, then its
 value on the jet cut off by `χ` is bounded by that jet and the gradient of `χ`. -/
 private theorem norm_apply_cutoffCoeff_le {M : V × V × V →L[ℝ] W} {χ : ℝ × ℝ → ℝ} {z : ℝ × ℝ}
@@ -144,10 +131,13 @@ private theorem eLpNorm_cutoffCoeff_orthonormalJet_le (hρ : IsWeight U ρ) (hτ
     (hχ.continuous_fderiv one_ne_zero).norm.aemeasurable).aestronglyMeasurable
   -- The operator is bounded below by `1 / K`, and small on `x`.
   have h₁ : eLpNorm h p μ ≤ K * eLpNorm (jetOperator p μ M (x : Lp (V × V × V) p μ)) p μ := by
-    have := hK x 0
-    rw [map_zero, edist_zero_right, edist_zero_right, ← Lp.eNorm_def,
-      ← eLpNorm_congr_ae hh.coeFn_toLp, ← Lp.eNorm_def] at *
-    exact this
+    have hx := hK x 0
+    rw [map_zero, edist_zero_right, edist_zero_right, ContinuousLinearMap.comp_apply,
+      Submodule.subtypeL_apply, Lp.eNorm_def] at hx
+    -- The norm of `x` in `W^{1,p}_0(U)` is the `Lᵖ` norm of its jet `h`.
+    have hxh : ‖x‖ₑ = eLpNorm h p μ := by
+      rw [← ofReal_norm, ← Submodule.norm_coe, ofReal_norm, ← Lp.eNorm_toLp hh]
+    exact hxh ▸ hx
   suffices eLpNorm (jetOperator p μ M (x : Lp (V × V × V) p μ)) p μ ≤
       ENNReal.ofReal ((η + C) * |R|) * eLpNorm g p μ + ENNReal.ofReal η * eLpNorm h p μ by
     have h₂ := ENNReal.le_two_mul_of_le_add_mul_of_le_mul_add (L := 0) (c := 1)

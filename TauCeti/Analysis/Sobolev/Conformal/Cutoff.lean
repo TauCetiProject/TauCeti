@@ -124,6 +124,19 @@ theorem norm_cutoffCoeff_le {β : ℝ × ℝ → ℝ} {B : ℝ} {z : ℝ × ℝ}
     nlinarith [mul_le_mul hb hx₃ (norm_nonneg _) hB,
       mul_le_mul h₂ (norm_fst_le x) (norm_nonneg _) hB, norm_nonneg x]
 
+/-- Cutting a jet `v` off by `β` changes `β(z) v` by at most the gradient of `β` in the metric times
+the value of the jet. -/
+theorem norm_cutoffCoeff_sub_smul_le (β : ℝ × ℝ → ℝ) (z : ℝ × ℝ) (v : V × V × V) :
+    ‖cutoffCoeff V ρ β z v - β z • v‖ ≤ (√(ρ z))⁻¹ * ‖fderiv ℝ β z‖ * ‖v.1‖ := by
+  have h (e : ℝ × ℝ) (he : ‖e‖ ≤ 1) :
+      ‖(fderiv ℝ β z e / √(ρ z)) • v.1‖ ≤ (√(ρ z))⁻¹ * ‖fderiv ℝ β z‖ * ‖v.1‖ := by
+    rw [norm_smul, norm_div, Real.norm_of_nonneg (Real.sqrt_nonneg _), div_eq_inv_mul]
+    gcongr
+    exact ((fderiv ℝ β z).le_opNorm_of_le he).trans_eq (mul_one _)
+  rw [cutoffCoeff_apply, Prod.smul_def, Prod.mk_sub_mk, Prod.smul_def, Prod.mk_sub_mk, sub_self,
+    add_sub_cancel_left, add_sub_cancel_left]
+  exact max_le (by simpa using by positivity) (max_le (h _ (by simp)) (h _ (by simp)))
+
 /-- The coefficient fields of two cutoffs add up to that of their sum. -/
 theorem cutoffCoeff_add_cutoffCoeff {β₁ β₂ : ℝ × ℝ → ℝ} {z : ℝ × ℝ}
     (hβ₁ : DifferentiableAt ℝ β₁ z) (hβ₂ : DifferentiableAt ℝ β₂ z) :

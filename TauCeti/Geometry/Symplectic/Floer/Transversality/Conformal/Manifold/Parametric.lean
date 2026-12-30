@@ -42,8 +42,6 @@ where `(ξ, ξ_s, ξ_t)` is the orthonormal jet, `A` is `TauCeti.Floer.fiberChar
   solution in `W^{1,p}_0(U, F)` for every right-hand side in `Lᵖ`.
 * `TauCeti.SmoothTwoForm.ae_fiberChart_equation_of_floerOperator_eq_zero`: the theorem applies to
   the differentiable solutions of the Floer equation of the form `Φ(·, ξ)` with `ξ` in `W^{1,p}`.
-* `TauCeti.SmoothTwoForm.fderiv_inv_sqrt_smul_fiberChartZerothOrder_eq_floerFrameCoeff`: the fibre
-  derivative of `ρ^(-1/2) G` along `u₀` is the zeroth-order coefficient of the linearized operator.
 
 For `C²` functions `ξ` and `h`, the linearized equation in the theorem is the covariant
 linearization of the Floer operator along `Φ(·, ξ)`, read in the frame of the chart
@@ -192,20 +190,6 @@ variable (hω : ω.IsNondegenerate) (htor : cov.IsTorsionFree) (hρ : HasBounded
 
 include htor hρ hr hi hJ hXs hXt hF
 
-/-- In the orthonormal frame, the fibre derivative at `0` of the zeroth-order term in the chart is
-the zeroth-order coefficient of the linearized operator along `w ↦ Φ w 0`. -/
-theorem fderiv_inv_sqrt_smul_fiberChartZerothOrder_eq_floerFrameCoeff
-    (hΦ : ContMDiffOn 𝓘(ℝ, (ℝ × ℝ) × F) I 2 (uncurry Φ) (U ×ˢ ball 0 r)) {z : ℝ × ℝ} (hz : z ∈ U) :
-    fderiv ℝ (fun y ↦ (√(ρ z))⁻¹ • ω.fiberChartZerothOrder J Ks Kt Φ z y) 0 = (√(ρ z))⁻¹ •
-      ω.floerFrameCoeff cov J Ks Kt (fun z ↦ Φ z 0) (fun z ↦ fiberChartFrame I Φ z 0) z := by
-  have : FiniteDimensional ℝ F := FiniteDimensional.complexToReal F
-  have h0 : (0 : F) ∈ ball 0 r := mem_ball_self hr
-  rw [← ω.fderiv_fiberChartZerothOrder_eq_floerFrameCoeff J Ks Kt cov htor
-    (hΦ.contMDiffAt ((hρ.isWeight.isOpen.prod isOpen_ball).mem_nhds ⟨hz, h0⟩))
-    (by filter_upwards [isOpen_ball.mem_nhds h0] with y hy using hi z hz y hy) (hJ z hz)
-    (hXs z hz) (hXt z hz) (hF z hz)]
-  exact congrFun (fderiv_const_smul_field _) 0
-
 /-- The coefficient field of the linearized operator along `w ↦ Φ w 0` is essentially bounded when
 the zeroth-order term in the chart is uniformly `C¹`. -/
 private theorem memLp_floerFrameConformalJetCoeff_fiberChart
@@ -227,7 +211,8 @@ private theorem memLp_floerFrameConformalJetCoeff_fiberChart
     (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap) hD).ae_eq ?_
   filter_upwards [ae_areaMeasure_mem hUm] with z hz
   rw [floerFrameConformalJetCoeff_def,
-    fderiv_inv_sqrt_smul_fiberChartZerothOrder_eq_floerFrameCoeff htor hρ hr hi hJ hXs hXt hF hΦ hz]
+    fderiv_inv_sqrt_smul_fiberChartZerothOrder_eq_inv_sqrt_smul_floerFrameCoeff _ _ _ _ _ htor
+      hρ.isWeight.isOpen hr hi hJ hXs hXt hF hΦ hz]
 
 omit htor hρ hr hJ hXs hXt hF in
 include hω in
@@ -397,8 +382,8 @@ theorem IsNondegenerate.exists_hamiltonianVariations_isNowhereDense_forall_exist
         ae_areaMeasure_mem hUm] with z h₁ hz
       rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, h₁,
         floerFrameConformalJetCoeff_apply, hstr z hz,
-        fderiv_inv_sqrt_smul_fiberChartZerothOrder_eq_floerFrameCoeff htor hρ hr hi hJ hXs hXt hF
-          hΦ₂ hz, smul_apply]) hD hind hspan
+        fderiv_inv_sqrt_smul_fiberChartZerothOrder_eq_inv_sqrt_smul_floerFrameCoeff _ _ _ _ _ htor
+          hρ.isWeight.isOpen hr hi hJ hXs hXt hF hΦ₂ hz, smul_apply]) hD hind hspan
   refine ⟨n, δK, fun i ↦ ⟨(hδK i).1, (hδK i).2.1, (hδK i).2.2.1.trans inter_subset_left⟩, U', hU',
     N, hN, fun ξ c hξc ↦ ?_⟩
   obtain ⟨hξ, hreg⟩ := hreg ξ c hξc

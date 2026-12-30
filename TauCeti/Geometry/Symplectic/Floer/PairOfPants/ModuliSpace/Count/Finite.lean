@@ -15,14 +15,20 @@ Let `(M, σ)` be a closed symplectic manifold and `K`, `J` smooth Floer data on 
 `S = ℂ ∖ {0, 1}`, with `J` tamed by `σ` and nondegenerate one-periodic orbits on the ends. The
 coefficients of the pair-of-pants product count the Floer pairs of pants of index `0` in a class
 `A`. This file shows that for regular data the solutions counted are isolated, and that in a
-positively spherically monotone manifold they are finite in number.
+positively spherically monotone manifold they are finite in number, if moreover all Floer pairs of
+pants and all Floer trajectories along the ends have nonnegative index and the trajectories of index
+`0` have equal ends.
 
-Regular means here that every Floer pair of pants of index `0` is nondegenerate
-(`TauCeti.SmoothTwoForm.IsNondegenerateFloerPairOfPants`): its linearized operator in a chart with
-uniform coefficients is an isomorphism, which in index `0` is the same as being onto. The solutions
-of class `A` then form a discrete subset of `C(S, M)`, in every closed symplectic manifold. In the
-monotone case the solutions of index `0` with given orbits all have the same class, and form a
-compact set, so there are finitely many.
+Regular means here that every Floer pair of pants of index `0` and class `A` is nondegenerate: its
+linearized operator in a chart with uniform coefficients is an isomorphism
+(`TauCeti.SmoothTwoForm.HasBijectiveFloerLinearization`). For `J` compatible with `σ`, such a
+solution with nondegenerate contractible orbits has a chart in which, for a smooth torsion-free
+connection and `2 ≤ p < ∞`, it is enough that the operator is onto
+(`exists_isFloerPairOfPantsChart_hasBijectiveFloerLinearization_of_surjective_of_index_eq_zero`
+in the namespace `TauCeti.SmoothTwoForm.IsFloerPairOfPants`). The solutions of class `A` then form
+a discrete subset of `C(S, M)`, in every closed symplectic manifold. In the monotone case, under the
+hypotheses on the indices above, the solutions of index `0` with given orbits all have the same
+class, and form a compact set, so there are finitely many.
 
 ## Main results
 
@@ -30,8 +36,10 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 * `isDiscrete_rigidFloerPairOfPantsSpace`: the space of rigid solutions of class `A` is discrete if
   they are nondegenerate.
-* `finite_rigidFloerPairOfPantsSpace_of_forall_isNondegenerateFloerPairOfPants`: in a positively
-  spherically monotone manifold there are finitely many rigid solutions, for regular data.
+* `finite_rigidFloerPairOfPantsSpace_of_forall_hasBijectiveFloerLinearization`: in a positively
+  spherically monotone manifold there are finitely many rigid solutions, for regular data, if Floer
+  pairs of pants and end trajectories have nonnegative index and the trajectories of index `0` have
+  equal ends.
 
 ## References
 
@@ -83,10 +91,10 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
   (hnd : ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
     IsNondegenerateFixedPt I
       (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 1) (y 0))
-  (κ : ∀ q, OrbitCapClass a c (x q))
+  (κ : ∀ q, OrbitCapClass a c (x q)) (A : SphericalPeriodGroup a c)
   (hreg : ∀ ⦃u : ℝ × ℝ → M⦄
     (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u),
-    hu.index hσ hc hHs κ = 0 → IsNondegenerateFloerPairOfPants F σ K J u)
+    hu.index hσ hc hHs κ = 0 → hu.productClass κ = A → HasBijectiveFloerLinearization F σ K J u)
 
 include ha hK hKH hH hJ hJt hJe hnd hreg
 
@@ -94,14 +102,14 @@ include ha hK hKH hH hJ hJt hJe hnd hreg
 manifold `M`, and `a` its integral on spherical classes. Let `K` and `J` be smooth Floer data on the
 pair of pants, equal beyond the height `T₀` on every end `q` to `H_q(t) dt` and `J_q(t)`, with `J`
 tamed by `σ` and nondegenerate one-periodic orbits of the `H_q`. If the Floer pairs of pants of
-index `0` with the contractible orbits `x_q` are nondegenerate, then those of a given class `A`
+index `0` with the contractible orbits `x_q` and a given class `A` are nondegenerate, then they
 form a discrete subset of `C(S, M)`. -/
-theorem isDiscrete_rigidFloerPairOfPantsSpace (A : SphericalPeriodGroup a c) :
+theorem isDiscrete_rigidFloerPairOfPantsSpace :
     IsDiscrete (rigidFloerPairOfPantsSpace hσ hc hHs K J κ A) := by
   rw [isDiscrete_iff_forall_mem_exists_isOpen]
   intro f hfA
   obtain ⟨u, hu, hu₀, huA, hf⟩ := mem_rigidFloerPairOfPantsSpace.1 hfA
-  obtain ⟨U, hU, hUo, hfU⟩ := eventually_nhds_iff.1 ((hreg hu hu₀).eventually_nhds_eq hu
+  obtain ⟨U, hU, hUo, hfU⟩ := eventually_nhds_iff.1 ((hreg hu hu₀ huA).eventually_nhds_eq hu
     hσ.isNondegenerate ha hK hKH hH hHs hJ hJt hJe hnd κ hf)
   refine ⟨U, hUo, subset_antisymm ?_ (singleton_subset_iff.2 ⟨hfU, hfA⟩)⟩
   rintro g ⟨hgU, hgA⟩
@@ -112,9 +120,9 @@ theorem isDiscrete_rigidFloerPairOfPantsSpace (A : SphericalPeriodGroup a c) :
 `σ` be positively spherically monotone, `σ = τ c₁` on spherical classes with `τ > 0`, let the
 one-periodic orbits of the `H_q` be nondegenerate, and suppose that Floer pairs of pants and Floer
 trajectories have nonnegative index and that trajectories of index `0` have equal ends. If the
-Floer pairs of pants of index `0` with the orbits `x_q` are nondegenerate, then in every class there
-are finitely many, so `TauCeti.SmoothTwoForm.pairOfPantsCount` is their number. -/
-theorem finite_rigidFloerPairOfPantsSpace_of_forall_isNondegenerateFloerPairOfPants
+Floer pairs of pants of index `0` with the orbits `x_q` and class `A` are nondegenerate, then there
+are finitely many of class `A`, so `TauCeti.SmoothTwoForm.pairOfPantsCount` is their number. -/
+theorem finite_rigidFloerPairOfPantsSpace_of_forall_hasBijectiveFloerLinearization
     (hτ : 0 < τ) (hmon : ∀ s ∈ sphericalClasses M 1, a s = τ * c s)
     (hpants : ∀ ⦃y : ∀ q, contractiblePeriodicSolutions
         (fun t ↦ σ.hamiltonianVectorField (H q t)) 1⦄ ⦃v : ℝ × ℝ → M⦄
@@ -129,8 +137,7 @@ theorem finite_rigidFloerPairOfPantsSpace_of_forall_isNondegenerateFloerPairOfPa
         (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1⦄ ⦃w : ℝ × ℝ → M⦄
       (hw : IsFloerTrajectory σ (positiveEndHamiltonian H q) (Jq q) y₀.val y₁.val w)
       (κ₀ : OrbitCapClass a c y₀) (κ₁ : OrbitCapClass a c y₁),
-      hw.index hσ hc (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) κ₀ κ₁ = 0 → y₀ = y₁)
-    (A : SphericalPeriodGroup a c) :
+      hw.index hσ hc (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) κ₀ κ₁ = 0 → y₀ = y₁) :
     (rigidFloerPairOfPantsSpace hσ hc hHs K J κ A).Finite := by
   obtain hA | hA := (rigidFloerPairOfPantsSpace hσ hc hHs K J κ A).eq_empty_or_nonempty
   · exact hA ▸ finite_empty
@@ -145,6 +152,6 @@ theorem finite_rigidFloerPairOfPantsSpace_of_forall_isNondegenerateFloerPairOfPa
   refine finite_rigidFloerPairOfPantsSpace hσ ha hc hK hKH hH hHs hJ hJt hJe hnd hτ hmon hpants
     hind hind_eq κ ?_ A
   rw [← iUnion_rigidFloerPairOfPantsSpace, hU]
-  exact isDiscrete_rigidFloerPairOfPantsSpace hσ ha hc hK hKH hH hHs hJ hJt hJe hnd κ hreg A
+  exact isDiscrete_rigidFloerPairOfPantsSpace hσ ha hc hK hKH hH hHs hJ hJt hJe hnd κ A hreg
 
 end TauCeti.SmoothTwoForm

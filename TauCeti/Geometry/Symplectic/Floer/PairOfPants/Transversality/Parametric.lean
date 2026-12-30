@@ -210,7 +210,6 @@ theorem
     (leviCivitaConnection I M).isTorsionFree_iff_torsion_eq_zero.mpr
       (torsion_leviCivitaConnection_eq_zero I)
   obtain ⟨hD, hDind⟩ := hfred (leviCivitaConnection I M) htor hp.le hpt
-  have hu0 := hu.congr (u' := fun z ↦ Φ z 0) fun z hz ↦ (hΦ.apply_zero z hz).symm
   have hslice (z : ℝ × ℝ) (y : M) : ContMDiffAt I (𝓘(ℝ, ℝ × ℝ).prod I) (⊤ : ℕ∞)
       (fun y : M ↦ (z, y)) y := contMDiffAt_const.prodMk contMDiffAt_id
   have hσ' := hσ.isNondegenerate
@@ -223,9 +222,7 @@ theorem
       ((hK z hz _ 1).of_le (by simp)))
     (fun z hz ↦ hσ'.mdifferentiableAt_hamiltonianVectorField_perturbation
       ((hK z hz _ Complex.I).of_le (by simp)))
-    (fun z hz ↦ (σ.floerOperator_eq_zero_iff J _ _
-      ((hu0.contMDiffOn_one.contMDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
-        hz)).mdifferentiableAt one_ne_zero)).2 (hu0.isComplexLinearMap z hz))
+    (hΦ.floerOperator_eq_zero hu)
     hp hpt isConnected_thricePuncturedSphereReal.isPreconnected (m := 1)
     (hΦ.contMDiffOn.of_le (by simp)) (isUniformlyContDiffOn_one_iff.2 hΦ.isUniformlyC1On_structure)
     (isUniformlyContDiffOn_one_iff.2 hΦ.isUniformlyC1On_zerothOrder) hΦ.apply_I_smul

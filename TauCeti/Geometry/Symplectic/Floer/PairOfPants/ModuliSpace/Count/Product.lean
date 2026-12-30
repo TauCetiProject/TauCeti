@@ -46,9 +46,10 @@ the counts of `TauCeti.SmoothTwoForm.pairOfPantsCount` in the class `0`, read mo
 
 The coefficients are numbers of solutions when these are finite in number: see
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Finite` for regular data in
-monotone manifolds. A coefficient for which there are infinitely many solutions is `0` by
-convention, and then the product has no geometric meaning. The construction itself does not need the
-finiteness. That the product is a chain map is not proved here.
+monotone manifolds, under hypotheses on the indices of the solutions. A coefficient for which there
+are infinitely many solutions is `0` by convention, and then the product has no geometric meaning.
+The construction itself does not need the finiteness. That the product is a chain map is not proved
+here.
 
 ## Main definitions
 

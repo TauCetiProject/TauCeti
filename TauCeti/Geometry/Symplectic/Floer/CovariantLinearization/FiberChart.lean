@@ -52,7 +52,10 @@ the Floer equation and its covariant linearization in terms of `ξ`, for an arbi
   operator (`TauCeti.SmoothTwoForm.floerLinearization`) on the vector field `Φ' η`. In particular
   the fibre derivative of `G` along a solution `Φ(·, y)` is the zeroth-order coefficient of the
   linearized operator in the frame
-  (`TauCeti.SmoothTwoForm.fderiv_fiberChartZerothOrder_eq_floerFrameCoeff`).
+  (`TauCeti.SmoothTwoForm.fderiv_fiberChartZerothOrder_eq_floerFrameCoeff`), also after rescaling
+  by a conformal weight
+  (`fderiv_inv_sqrt_smul_fiberChartZerothOrder_eq_inv_sqrt_smul_floerFrameCoeff`, in the same
+  namespace).
 
 **Proof of the linearization formula.** The covariant linearization is the covariant derivative
 along `a ↦ Φ z (ξ z + a η z)` of the Floer operators of the maps `Φ(·, ξ + a η)`. By the first
@@ -597,6 +600,29 @@ theorem fderiv_fiberChartZerothOrder_eq_floerFrameCoeff (htor : cov.IsTorsionFre
     hΦ hi contDiffAt_const contDiffAt_const hJ hKs hKt hF
   rw [ω.apply_floerFrameCoeff_of_mdifferentiableAt cov hi.self_of_nhds hframe, h]
   simp
+
+/-- **The fibre derivative of the rescaled zeroth-order term along a solution.** Let `Φ` be a `C²`
+fibre chart on `U × B(0, r)` with invertible frame, along a solution `w ↦ Φ w 0` of the Floer
+equation on the open set `U`. Then at every `z ∈ U` the fibre derivative at `0` of the zeroth-order
+term rescaled by `ρ(z)^(-1/2)` is the zeroth-order coefficient of the linearized operator in the
+frame, rescaled in the same way. -/
+theorem fderiv_inv_sqrt_smul_fiberChartZerothOrder_eq_inv_sqrt_smul_floerFrameCoeff
+    (htor : cov.IsTorsionFree) {U : Set (ℝ × ℝ)} (hU : IsOpen U) {ρ : ℝ × ℝ → ℝ} {r : ℝ}
+    (hr : 0 < r) (hi : ∀ z ∈ U, ∀ y ∈ Metric.ball 0 r, (fiberChartFrame I Φ z y).IsInvertible)
+    (hJ : ∀ z ∈ U, MDiffAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x (J z x)) (Φ z 0))
+    (hXs : ∀ z ∈ U, MDiffAt (T% (ω.hamiltonianVectorField (Ks z))) (Φ z 0))
+    (hXt : ∀ z ∈ U, MDiffAt (T% (ω.hamiltonianVectorField (Kt z))) (Φ z 0))
+    (hF : ∀ z ∈ U, ω.floerOperator J Ks Kt (fun w ↦ Φ w 0) z = 0)
+    (hΦ : ContMDiffOn 𝓘(ℝ, (ℝ × ℝ) × F) I 2 (uncurry Φ) (U ×ˢ Metric.ball 0 r)) (hz : z ∈ U) :
+    fderiv ℝ (fun y ↦ (√(ρ z))⁻¹ • ω.fiberChartZerothOrder J Ks Kt Φ z y) 0 = (√(ρ z))⁻¹ •
+      ω.floerFrameCoeff cov J Ks Kt (fun z ↦ Φ z 0) (fun z ↦ fiberChartFrame I Φ z 0) z := by
+  have h0 : (0 : F) ∈ Metric.ball 0 r := Metric.mem_ball_self hr
+  rw [← ω.fderiv_fiberChartZerothOrder_eq_floerFrameCoeff J Ks Kt cov htor
+    (hΦ.contMDiffAt ((hU.prod Metric.isOpen_ball).mem_nhds ⟨hz, h0⟩))
+    (by filter_upwards [Metric.isOpen_ball.mem_nhds h0] with y hy using hi z hz y hy) (hJ z hz)
+    (hXs z hz) (hXt z hz) (hF z hz)]
+  exact congrFun (fderiv_const_smul_field _) 0
 
 end Linearization
 
