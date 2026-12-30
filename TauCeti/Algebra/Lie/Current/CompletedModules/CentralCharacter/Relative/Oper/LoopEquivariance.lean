@@ -119,6 +119,9 @@ def leftLinearFirstOrderTransportOperSpecialLinear :
     (isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_specialLinear
       h ξ) hχ
 
+-- The two lemmas on the lineators are not simp lemmas: `simp` already proves them, by the simp
+-- lemmas for `leftLinearFirstOrderTransport`, since the structure above is reducible to that one.
+
 /-- The lax lineator `T_g (T(ξ) M) ⟶ T(ξ) (T_g M)`, for the twists `T_g`, multiplies the elements of
 `M` by `1 - e g⁻¹ (b (g, ξ))`. -/
 theorem leftLinearFirstOrderTransportOperSpecialLinear_μₗ_hom_twistElem

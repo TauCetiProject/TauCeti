@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Category.ModuleCat.BaseChangeTwist.Basic
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.Mixed
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.Twist
 
+import TauCeti.RingTheory.TensorProduct.MapMul
+
 /-!
 # Base change of first-order and mixed restrictions of scalars
 

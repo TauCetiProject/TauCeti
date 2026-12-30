@@ -223,20 +223,25 @@ theorem isLeftLinear_firstOrderTransportBaseChangeIso_hom
   let := leftLinearRestrictScalarsFirstOrder.{u} he' hS hb'
   have := isLeftLinear_moduleCatBaseChangeCompFirstOrder_hom g he hge
     (map_baseChange_apply g.hom D) hR hS hg hb hb' hbb'
-  refine ⟨fun c M ↦ ?_⟩
-  have key := NatTrans.IsLeftLinear.μₗ_comp_app (moduleCatBaseChangeCompFirstOrder g he hge
-    (map_baseChange_apply g.hom D)).hom c M.obj
-  rw [Functor.LaxLeftLinear.comp_μₗ, Functor.LaxLeftLinear.comp_μₗ] at key
-  ext1
-  simp only [Functor.LaxLeftLinear.comp_μₗ, ObjectProperty.FullSubcategory.comp_hom,
-    relativeDiscreteCentralCharacterBaseChangeLeftLinear_μₗ_hom,
-    leftLinearFirstOrderTransport_μₗ_hom, relativeDiscreteCentralCharacterBaseChange_map_hom,
-    firstOrderTransport_functor_map_hom, firstOrderTransportBaseChangeIso_hom_app_hom,
-    ObjectProperty.fullSubcategoryMonoidalLeftActionStruct_actionHomRight,
-    ObjectProperty.homMk_hom]
-  -- The twists, base changes and transports of `M` in the fibers are by definition those of
-  -- `M.obj`.
-  exact key
+  have := aR.isStableUnderLeftAction_relativeDiscreteCentralCharacterModules.{u} χ haR hR hzR
+  have := aR.isStableUnderLeftAction_relativeDiscreteCentralCharacterModules.{u} χ' haR hR hzR
+  have := aS.isStableUnderLeftAction_relativeDiscreteCentralCharacterModules.{u} ψ haS hS hzS
+  have := aS.isStableUnderLeftAction_relativeDiscreteCentralCharacterModules.{u} ψ' haS hS hzS
+  -- The transports and the base changes of fibers are by definition the lifts of the functors on
+  -- all modules.
+  exact ObjectProperty.isLeftLinear_of_hom_app
+    (moduleCatBaseChangeCompFirstOrder g he hge (map_baseChange_apply g.hom D)).hom
+    (ObjectProperty.lift_comp_lift_μₗ_hom
+      (F := moduleCatBaseChange Λ g)
+      (K := ModuleCat.restrictScalars (firstOrderAlgEquiv e' he' (baseChange S D)).toRingHom)
+      (relativeDiscreteCentralCharacterBaseChangeLeftLinear_μₗ_hom haR hR hzR hS hg hχ)
+      (leftLinearFirstOrderTransport_μₗ_hom haS hS hzS he' hD hb' _))
+    (ObjectProperty.lift_comp_lift_μₗ_hom
+      (F := ModuleCat.restrictScalars (firstOrderAlgEquiv e he (baseChange R D)).toRingHom)
+      (K := moduleCatBaseChange Λ g)
+      (leftLinearFirstOrderTransport_μₗ_hom haR hR hzR he hD hb h)
+      (relativeDiscreteCentralCharacterBaseChangeLeftLinear_μₗ_hom haR hR hzR hS hg hχ'))
+    (firstOrderTransportBaseChangeIso_hom_app_hom g he hge hD h hχ hχ')
 
 end Twist
 
