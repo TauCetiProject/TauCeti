@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Tangent.Subf
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Tangent.Weight
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Values
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
-import TauCeti.LinearAlgebra.Submodule.Independent
+import TauCeti.LinearAlgebra.Submodule.ISupMap
 
 /-!
 # Weights of the tangent space and the curve span of a subfunctor of the loop Grassmannian
@@ -85,21 +85,6 @@ open Derivation _root_.TauCeti.Bialgebra
 
 universe u v
 
-/-- A submodule `p` which contains the summands in the `W i` of each of its elements is compatible
-with the sum of the `W i`. -/
-private theorem inf_iSup_eq_of_forall_sum_mem {R V ι : Type*} [Ring R] [AddCommGroup V] [Module R V]
-    (p : Submodule R V) (W : ι → Submodule R V)
-    (h : ∀ (s : Finset ι) (x : ι → V), (∀ i ∈ s, x i ∈ W i) → ∑ i ∈ s, x i ∈ p →
-      ∀ i ∈ s, x i ∈ p) : p ⊓ ⨆ i, W i = ⨆ i, p ⊓ W i := by
-  have hind : iSupIndep fun i ↦ (W i).map p.mkQ := by
-    refine (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).2 fun s y hy hs i hi ↦ ?_
-    choose! x hx hxy using hy
-    have hs' : ∑ i ∈ s, x i ∈ p := by
-      rw [← Submodule.ker_mkQ p, LinearMap.mem_ker, map_sum, Finset.sum_congr rfl hxy, hs]
-    rw [← hxy i hi, ← LinearMap.mem_ker, Submodule.ker_mkQ]
-    exact h s x hx hs' i hi
-  simpa only [Submodule.ker_mkQ] using p.mkQ.ker_inf_iSup_eq_iSup_inf_of_map_le hind fun _ ↦ le_rfl
-
 /-! ### Stability under constant loops -/
 
 section Stable
@@ -145,22 +130,12 @@ theorem isConstantLoopStable_of_forall_positiveLoopPerm_mem
   have h := hZ (A := op (op (.of k R)))
     (AlgHom.mapValue (IsScalarTower.toAlgHom k R R⟦X⟧) (BialgHom.mapDomain π p)) y hy
   rw [positiveLoopPerm_eq_mapValue_ofPowerSeriesAlg_smul, AlgHom.mapValue_mapValue] at h
-  convert h using 4
-  ext r : 1
-  simp [HahnSeries.algebraMap_apply]
-
-/-- Constant loops are natural in the coefficients. -/
-private theorem mapValue_mapAlgHom_mapValue_toAlgHom_mapDomain {R S : Type*} [CommRing R]
-    [Algebra k R] [CommRing S] [Algebra k S] (f : R →ₐ[k] S) (p : WithConv (K →ₐ[k] R)) :
-    AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ) f)
-        (AlgHom.mapValue (IsScalarTower.toAlgHom k R R⸨X⸩) (BialgHom.mapDomain π p)) =
-      AlgHom.mapValue (IsScalarTower.toAlgHom k S S⸨X⸩)
-        (BialgHom.mapDomain π (AlgHom.mapValue f p)) := by
-  have hf : (HahnSeries.mapAlgHom (Γ := ℤ) f).comp (IsScalarTower.toAlgHom k R R⸨X⸩) =
-      (IsScalarTower.toAlgHom k S S⸨X⸩).comp f := by
+  -- A constant loop is the positive loop with constant power series as values.
+  have hι : (HahnSeries.ofPowerSeriesAlg ℤ k).comp (IsScalarTower.toAlgHom k R R⟦X⟧) =
+      IsScalarTower.toAlgHom k R R⸨X⸩ := by
     ext r : 1
     simp [HahnSeries.algebraMap_apply]
-  rw [BialgHom.mapDomain_mapValue_apply, AlgHom.mapValue_mapValue, AlgHom.mapValue_mapValue, hf]
+  rwa [hι] at h
 
 variable {z : LoopGrassmannianPoints k H k} {p : WithConv (K →ₐ[k] k)}
   {x : Derivation k H (CounitAlgebra k H k⸨X⸩)}
@@ -177,7 +152,7 @@ theorem IsConstantLoopStable.adDerivation_mem_loopGrassmannianTangentSpace
       (AlgHom.mapValue (IsScalarTower.toAlgHom k k k⸨X⸩) (BialgHom.mapDomain π p))) x ∈
         loopGrassmannianTangentSpace hZ hz := by
   have h := HopfAlgebra.adDerivation_mem_loopGrassmannianTangentSpace (fun y hy ↦ by
-    rw [mapValue_mapAlgHom_mapValue_toAlgHom_mapDomain]
+    rw [mapValue_mapAlgHom_mapValue_toAlgHom, ← BialgHom.mapDomain_mapValue_apply]
     exact hT _ y hy) (hp.symm ▸ hz) hx
   rw [mem_loopGrassmannianTangentSpace_iff] at h ⊢
   rwa [hp] at h
@@ -194,7 +169,7 @@ theorem IsConstantLoopStable.adDerivation_mem_loopGrassmannianCurveSpan
         loopGrassmannianCurveSpan Z z := by
   have h := HopfAlgebra.adDerivation_mem_loopGrassmannianCurveSpan (g := AlgHom.mapValue
     (IsScalarTower.toAlgHom k k k⸨X⸩) (BialgHom.mapDomain π p)) (fun y hy ↦ by
-    rw [mapValue_mapAlgHom_mapValue_toAlgHom_mapDomain]
+    rw [mapValue_mapAlgHom_mapValue_toAlgHom, ← BialgHom.mapDomain_mapValue_apply]
     exact hT (AlgHom.mapValue (Algebra.ofId k k⟦X⟧) p) y hy) hx
   rwa [hp] at h
 
@@ -241,14 +216,18 @@ theorem mem_loopGrassmannianTangentSpace_of_sum_mem (hZ : IsClosedSubfunctor Z)
   have h := hT (AlgHom.mapValue (inlAlgHom k _ _) p) _
     (loopGrassmannianMapValue_mem (Algebra.ofId k (MonoidAlgebra k M)).dualNumberMap
       (mem_loopGrassmannianTangentSpace_iff.1 hs))
+  -- Here `p` acts on the summand of weight `β` as multiplication by `[β]`.
+  have hp (β : M) : (AlgHom.mapValue (IsScalarTower.toAlgHom k (MonoidAlgebra k M)
+      (MonoidAlgebra k M)⸨X⸩) p).ofConv (MonoidAlgebra.single β 1) = HahnSeries.C (f β) := by
+    simp [p, f, AlgHom.mapValue_apply, HahnSeries.algebraMap_apply]
   rw [loopGrassmannianMapValue_dualNumberMap_loopGrassmannianDeformation,
-    ← mapValue_mapAlgHom_mapValue_toAlgHom_mapDomain, smul_loopGrassmannianDeformation, hzT,
-    map_sum, ← adRepresentation_apply, map_sum] at h
-  convert h using 3 with β hβ
-  rw [adRepresentation_apply, ← BialgHom.mapDomain_mapValue_apply,
-    adDerivation_mapDomain_eq_smul_of_mem_tangentTensor π _
-      (mapValue_mem_tangentTensor (W := ⊤) (fun _ _ ↦ trivial) (hx β hβ))]
-  exact congrArg (· • _) (by simp [p, f, AlgHom.mapValue_apply, HahnSeries.algebraMap_apply])
+    BialgHom.mapDomain_mapValue_apply, ← mapValue_mapAlgHom_mapValue_toAlgHom,
+    smul_loopGrassmannianDeformation, hzT, map_sum, ← adRepresentation_apply, map_sum,
+    ← BialgHom.mapDomain_mapValue_apply, Finset.sum_congr rfl fun β hβ ↦
+      (adRepresentation_apply _ _).trans <|
+        adDerivation_mapDomain_eq_smul_of_mem_tangentTensor π _ <|
+          mapValue_mem_tangentTensor (W := ⊤) (fun _ _ ↦ trivial) (hx β hβ)] at h
+  simpa only [hp] using h
 
 /-- **The tangent space is compatible with sums of submodules of distinct weights.** For submodules
 `W α` of `k⸨t⸩ ⊗ 𝔤_α`, the part of the tangent space of `Z` at `z` in the sum of the `W α` is the
@@ -263,7 +242,7 @@ theorem loopGrassmannianTangentSpace_inf_iSup_eq (hZ : IsClosedSubfunctor Z)
     (hW : ∀ α, W α ≤ tangentTensor ⊤ (adjointWeightSpace π α)) :
     loopGrassmannianTangentSpace hZ hz ⊓ ⨆ α, W α =
       ⨆ α, loopGrassmannianTangentSpace hZ hz ⊓ W α :=
-  inf_iSup_eq_of_forall_sum_mem _ _ fun _ _ hx hs _ hα ↦
+  Submodule.inf_iSup_eq_iSup_inf_of_forall_sum_mem fun _ _ hx hs _ hα ↦
     mem_loopGrassmannianTangentSpace_of_sum_mem hZ hz hT hzT (fun β hβ ↦ hW β (hx β hβ)) hs hα
 
 /-- **Weight decomposition of the tangent space.** Let `Z` be a closed subfunctor of `Gr_G` stable
@@ -334,7 +313,7 @@ theorem loopGrassmannianCurveSpan_inf_iSup_eq
     {W : M → Submodule k (Derivation k H (CounitAlgebra k H k⸨X⸩))}
     (hW : ∀ α, W α ≤ tangentTensor ⊤ (adjointWeightSpace π α)) :
     loopGrassmannianCurveSpan Z z ⊓ ⨆ α, W α = ⨆ α, loopGrassmannianCurveSpan Z z ⊓ W α :=
-  inf_iSup_eq_of_forall_sum_mem _ _ fun _ _ hx hs _ hα ↦
+  Submodule.inf_iSup_eq_iSup_inf_of_forall_sum_mem fun _ _ hx hs _ hα ↦
     mem_loopGrassmannianCurveSpan_of_sum_mem hM hT hzT (fun β hβ ↦ hW β (hx β hβ)) hs hα
 
 /-- **Weight decomposition of the curve span.** Let `k` be a field such that the characters in `M`

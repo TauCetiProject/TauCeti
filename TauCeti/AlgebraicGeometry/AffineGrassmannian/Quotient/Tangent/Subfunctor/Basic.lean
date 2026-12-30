@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Tangent.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 public import TauCeti.RingTheory.PowerSeries.Jet.Basic
+import TauCeti.RingTheory.LaurentSeries.Basic
 
 /-!
 # Tangent spaces and curve spans of subfunctors of the loop Grassmannian
@@ -84,11 +85,6 @@ section Tangent
 
 variable {z : LoopGrassmannianPoints k H k}
 
-/-- A constant Laurent series acts on tangent vectors as the scalar. -/
-private theorem C_smul_eq_smul (c : k) (x : Derivation k H (Bialgebra.CounitAlgebra k H k⸨X⸩)) :
-    HahnSeries.C (Γ := ℤ) c • x = c • x := by
-  rw [← algebraMap_smul k⸨X⸩ c x, HahnSeries.algebraMap_apply, Algebra.algebraMap_self_apply]
-
 /-- **Linear forms may be applied to the parameters of a deformation inside a closed subfunctor.**
 Let `Z` be a closed subfunctor of `Gr_G` and `z` a point of `Z` over `k`. Let `n i` be finitely many
 elements of a `k`-module `N`, and `x i` tangent vectors. Let `φ j : k ⊕ N → R j [ε]` be a family of
@@ -140,7 +136,8 @@ theorem loopGrassmannianDeformation_sum_smul_mem (hZ : IsClosedSubfunctor Z)
   have hl := (hmem (TrivSqZeroExt.map l)).2 fun a ha ↦ by rw [hI0 a ha, map_zero]
   rw [key _ (c := fun i ↦ l (n i)) (by simp)] at hl
   simpa only [Algebra.ofId_self, HahnSeries.mapAlgHom_id, loopGrassmannianMapValue_id,
-    Derivation.mapValue_id, LinearMap.id_apply, C_smul_eq_smul] using hl
+    Derivation.mapValue_id, LinearMap.id_apply, ← LaurentSeries.algebraMap_eq_C,
+    algebraMap_smul] using hl
 
 /-- Linear combinations of two tangent vectors to a closed subfunctor are tangent vectors. -/
 private theorem loopGrassmannianDeformation_smul_add_smul_mem (hZ : IsClosedSubfunctor Z)
@@ -156,7 +153,8 @@ private theorem loopGrassmannianDeformation_smul_add_smul_mem (hZ : IsClosedSubf
     (r := fun j i ↦ (Pi.single i 1 : Fin 2 → k) j) (fun j i _ ↦ by simp)
     (fun j ↦ by
       simp only [Algebra.ofId_self, HahnSeries.mapAlgHom_id, loopGrassmannianMapValue_id,
-        Derivation.mapValue_id, LinearMap.id_apply, C_smul_eq_smul]
+        Derivation.mapValue_id, LinearMap.id_apply, ← LaurentSeries.algebraMap_eq_C,
+        algebraMap_smul]
       fin_cases j <;> simpa) (a • LinearMap.proj 0 + b • LinearMap.proj 1)
   simpa using h
 
@@ -202,8 +200,11 @@ theorem loopGrassmannianTangentSpace_top (z : LoopGrassmannianPoints k H k) :
 theorem loopGrassmannianTangentSpace_inf (hZ' : IsClosedSubfunctor Z')
     (hz' : z ∈ Z'.obj (op (op (.of k k)))) :
     loopGrassmannianTangentSpace (hZ.inf hZ') ⟨hz, hz'⟩ =
-      loopGrassmannianTangentSpace hZ hz ⊓ loopGrassmannianTangentSpace hZ' hz' :=
-  (rfl)
+      loopGrassmannianTangentSpace hZ hz ⊓ loopGrassmannianTangentSpace hZ' hz' := by
+  ext x
+  simp only [Submodule.mem_inf, mem_loopGrassmannianTangentSpace_iff]
+  -- What is left is membership in the values of `Z ⊓ Z'`, which are intersections of sets.
+  exact Iff.rfl
 
 /-- **Translation acts on tangent spaces by the adjoint action.** If translation by the loop `g`
 preserves the points of `Z` over `k[ε]`, then `Ad(g)` carries the tangent space of `Z` at `z` into
@@ -293,6 +294,7 @@ def loopGrassmannianCurveTangents : Set (Derivation k H (Bialgebra.CounitAlgebra
 variable {x : Derivation k H (Bialgebra.CounitAlgebra k H k⸨X⸩)}
 
 /-- Membership in the set of derivatives of formal curves. -/
+@[simp]
 theorem mem_loopGrassmannianCurveTangents_iff : x ∈ loopGrassmannianCurveTangents Z z ↔
     ∃ γ : LoopGrassmannianPoints k H k⟦X⟧, γ ∈ Z.obj (op (op (.of k k⟦X⟧))) ∧
       loopGrassmannianMapValue (PowerSeries.aevalOfPowEqZero ε DualNumber.eps_pow_two) γ =
