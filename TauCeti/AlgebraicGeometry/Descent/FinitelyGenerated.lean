@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Galois.Basic
 public import TauCeti.AlgebraicGeometry.Quotient.Affine
+import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.AlgebraicGeometry.Descent.FixedField
 import TauCeti.AlgebraicGeometry.GroupAction.GlobalSections
 import TauCeti.AlgebraicGeometry.Scheme.Sections.BaseChange
@@ -88,30 +89,34 @@ private theorem exists_isPullback_of_isPullback_of_fg_aux {E Ω : Type u} [Field
   let : MulSemiringAction Gal(Ω/E) Γ(P, ⊤) := globalSectionsMulSemiringAction act
   have hsmul (g : Gal(Ω/E)) (x : Γ(P, ⊤)) : g • x = (σ g).appTop x := by
     rw [globalSectionsMulSemiringAction_smul_def, hact, inv_inv]
-  have hsemi (g : Gal(Ω/E)) (a : Ω) (x : Γ(P, ⊤)) : g • (a • x) = g a • (g • x) := by
-    rw [← AlgEquiv.smul_def]
+  have : SMulDistribClass Gal(Ω/E) Ω Γ(P, ⊤) := ⟨fun g a x ↦ by
     refine globalSectionsMulSemiringAction_smul_distrib_smul (σ := act) (fun g ↦ ?_) g a x
     rw [hact, specAction_asIso_hom]
     -- The local `Over` instance takes `s` as the structure morphism of `P`.
-    exact hσs g⁻¹
-  have : SMulCommClass Gal(Ω/E) E Γ(P, ⊤) := ⟨fun g c x ↦ by
-    rw [← algebraMap_smul Ω c x, hsemi, g.commutes, algebraMap_smul]⟩
+    exact hσs g⁻¹⟩
+  have : SMulCommClass Gal(Ω/E) E Γ(P, ⊤) :=
+    TauCeti.MulSemiringAction.smulCommClass_of_smulDistribClass E Ω Gal(Ω/E) Γ(P, ⊤)
   let ψ := MulSemiringAction.toAlgAut Gal(Ω/E) E Γ(P, ⊤)
   have hψ (g : Gal(Ω/E)) (x : Γ(P, ⊤)) : ψ g x = g • x := by
     rw [MulSemiringAction.toAlgAut_apply, MulSemiringAction.toAlgEquiv_apply]
+  have hsemi (g : Gal(Ω/E)) (a : Ω) (x : Γ(P, ⊤)) : ψ g (a • x) = g a • ψ g x := by
+    rw [hψ, hψ, ← AlgEquiv.smul_def, ← smul_distrib_smul]
   let S := FixedPoints.subalgebra E Γ(P, ⊤) Gal(Ω/E)
-  refine ⟨_, _, _, inferInstance, isPullback_isoSpec_hom_SpecMap_of_isBaseChange s S.val
-    (ψ.isBaseChange_fixedSubalgebra_of_fg hΩ (by simpa only [hψ] using hsemi) hL ?_ S
-      fun x ↦ by simp only [hψ, S, FixedPoints.mem_subalgebra]), fun g ↦ ?_⟩
-  · rw [eq_top_iff, ← hspan]
+  have hfix : Submodule.span Ω {x | ∀ g ∈ L.fixingSubgroup, ψ g x = x} = ⊤ := by
+    rw [eq_top_iff, ← hspan]
     refine Submodule.span_mono ?_
     rintro _ ⟨b, rfl⟩ g hg
     rw [hψ, hsmul, ← CommRingCat.comp_apply, ← Hom.comp_appTop, hσπ₀ g hg]
-  · rw [← Scheme.isoSpec_hom_naturality_assoc, ← Spec.map_comp]
-    congr 2
-    ext x
-    simpa only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply, RingHom.coe_coe,
-      Subalgebra.coe_val, ← hsmul] using FixedPoints.mem_subalgebra.1 x.property g
+  have hP := isPullback_isoSpec_hom_SpecMap_of_isBaseChange s S.val <|
+    ψ.isBaseChange_fixedSubalgebra_of_fg hΩ hsemi hL hfix S fun x ↦ by
+      simp only [hψ, S, FixedPoints.mem_subalgebra]
+  -- The fixed subalgebra and the fixed subring have the same elements and operations by definition.
+  have hproj : Spec.map (CommRingCat.ofHom (S.val : S →+* Γ(P, ⊤))) =
+      projection Γ(P, ⊤) Gal(Ω/E) := (projection_def _ _).symm
+  rw [isoSpec_hom, hproj] at hP
+  refine ⟨_, _, _, inferInstance, hP, fun g ↦ ?_⟩
+  have h := toSpecΓ_equivariant_assoc act g⁻¹ (projection Γ(P, ⊤) Gal(Ω/E))
+  rwa [hact, specAction_asIso_hom, inv_inv, specComap_projection] at h
 
 /-- **Effective descent of affine schemes from a finitely generated extension.** Let `E` be a field
 of characteristic zero and `Ω` an algebraically closed extension of `E` of infinite transcendence
