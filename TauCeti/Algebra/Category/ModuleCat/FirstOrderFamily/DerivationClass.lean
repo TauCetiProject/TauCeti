@@ -24,7 +24,9 @@ class is the sum
 
 `[Y] + [D, Y₀]`.
 
-In particular, if `Y` is a constant family, the class of its restriction is `[D, Y₀]`.
+In particular, if `Y` is a constant family, the class of its restriction is `[D, Y₀]`. The sum
+formula also holds for deformations of a module `M`, that is, for families with an isomorphism of
+their reduction with `M`.
 
 The proof uses the fibre product of `Y` and `DerivationExtension D Y₀` over `Y₀`, whose elements are
 the pairs of `y` in `Y` and `(n, 1 ⊗ y)` in the derivation extension. The map `(y, n) ↦ y + e n` to
@@ -33,6 +35,8 @@ the restricted family is `Λ`-linear, and compares both classes with that of the
 ## Main results
 
 * `CommAlgCat.IsFirstOrderThickening.extClass_firstOrderRestriction`: the sum formula.
+* `CommAlgCat.IsFirstOrderThickening.deformationClass_eq_add_extClass`: the sum formula, for a
+  deformation compared with a restriction along `1 + e D`.
 * `CommAlgCat.IsFirstOrderThickening.extClass_firstOrderRestriction_of_iso_moduleCatBaseChange`:
   the class of the restriction of a constant family.
 
@@ -363,6 +367,40 @@ theorem extClass_firstOrderRestriction (hY : IsFlatToFirstOrder h.mul_self Y.obj
     (h.shortExact_discreteShortComplex (Y := Z)
       (isFlatToFirstOrder_firstOrderRestriction_iff.2 hY)) (α := θ) (γ := θ) (h.fiberHom hD Y)
     h₁ h₂ h₃
+
+/-- **Restriction along `1 + e D` adds the class of `D`.** Let `Y` and `Z` be first-order
+deformations of `M`, and let `i` be a morphism to `Z` from the restriction of `Y` along `1 + e D`
+which induces the identity of `M`. Then the class of `Z` is the sum of the class of `Y` and of the
+class of the self-extension of `M` given by `D`. -/
+theorem deformationClass_eq_add_extClass
+    {Z : (relativeDiscreteModules.{max v u} k Λ R).FullSubcategory}
+    {M : (discreteModules.{max v u} Λ).FullSubcategory}
+    (hY : IsFlatToFirstOrder h.mul_self Y.obj) (hZ : IsFlatToFirstOrder h.mul_self Z.obj)
+    {θ : (discreteReduction Λ f).obj Y ≅ M} {η : (discreteReduction Λ f).obj Z ≅ M}
+    (i : (discreteFirstOrderRestriction h.mul_self hD).obj Y ⟶ Z)
+    (hi : (discreteReductionRestrictionIso h.mul_self h.map_eq_zero hD).hom.app Y ≫
+      (discreteReduction Λ f).map i ≫ η.hom = θ.hom) :
+    h.deformationClass hZ η =
+      h.deformationClass hY θ + DerivationExtension.extClass.{v, u} hD M := by
+  let Y' := (discreteFirstOrderRestriction h.mul_self hD).obj Y
+  have hY' : IsFlatToFirstOrder h.mul_self Y'.obj :=
+    isFlatToFirstOrder_firstOrderRestriction_iff.2 hY
+  let ρ : (discreteReduction Λ f).obj Y ≅ (discreteReduction Λ f).obj Y' :=
+    (discreteReductionRestrictionIso h.mul_self h.map_eq_zero hD).app Y
+  -- marked by `ρ⁻¹`, the restriction of `Y` is a deformation of the reduction of `Y`
+  have hc : h.deformationClass hY' ρ.symm = h.extClass hY +
+      DerivationExtension.extClass.{v, u} hD ((discreteReduction Λ f).obj Y) := by
+    have hρ := congrArg (fun x ↦ x.comp (Ext.mk₀ ρ.inv) (add_zero 1))
+      (h.extClass_firstOrderRestriction hD hY)
+    simpa [deformationClass_def, ρ] using hρ.symm
+  have hE : extAddEquivOfIso θ θ 1
+      (DerivationExtension.extClass.{v, u} hD ((discreteReduction Λ f).obj Y)) =
+        DerivationExtension.extClass.{v, u} hD M := by
+    rw [extAddEquivOfIso_apply, DerivationExtension.extClass_naturality, Ext.mk₀_comp_mk₀_assoc,
+      θ.inv_hom_id, Ext.mk₀_id_comp]
+  have hi' : (discreteReduction Λ f).map i ≫ η.hom = (ρ.symm ≪≫ θ).hom := (ρ.eq_inv_comp).2 hi
+  rw [← h.deformationClass_eq_of_hom hY' hZ i hi', deformationClass_trans, hc, map_add, hE,
+    deformationClass_def]
 
 /-- **The class of a derivation is that of the restriction of a constant family.** If `Y` is
 isomorphic to the constant family of `N` along a section `s` of `f`, the class of the restriction of
