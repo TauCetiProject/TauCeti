@@ -133,13 +133,6 @@ theorem Hom.rTensorCorestrict_apply
     π.rTensorCorestrict N x = π.toLinearMap.rTensor N x :=
   (rfl)
 
-/-- The value of `TauCeti.Comodule.Hom.rTensorCorestrict` on a pure tensor. `simp` proves it from
-`TauCeti.Comodule.Hom.rTensorCorestrict_apply`. -/
-theorem Hom.rTensorCorestrict_tmul
-    (π : letI := Corestrict (M := M) f.toCoalgHom; Hom R D M V) (m : M) (n : N) :
-    π.rTensorCorestrict N (m ⊗ₜ n) = π m ⊗ₜ n :=
-  (rfl)
-
 end Hom
 
 end TauCeti.Comodule
