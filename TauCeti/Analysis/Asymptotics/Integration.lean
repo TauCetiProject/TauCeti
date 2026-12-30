@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
@@ -42,6 +43,8 @@ integrability alone does not preserve equivalence.
   primitives when the primitive of the eventually nonnegative comparison function tends to
   `+∞`; `Asymptotics.IsLittleO.intervalIntegral_rpow` and
   `Asymptotics.IsLittleO.intervalIntegral_inv` are the cases `t ^ r` with `-1 < r`, and `t⁻¹`.
+* `Asymptotics.IsLittleO.intervalIntegral_cexp` shows that taking a primitive preserves
+  `o(exp (k x))` for complex `k` with positive real part.
 * DLMF 2.1.12, for `f(x) ∼ x ^ ν` and the primitive `∫ t in a..x, f t`:
   `Asymptotics.IsBigO.tendsto_intervalIntegral_cpow` (it converges if `Re ν < -1`; only
   `f = O(x ^ ν)` is used),
@@ -243,6 +246,27 @@ theorem IsLittleO.intervalIntegral_rpow {f : ℝ → E} {a r : ℝ}
   refine (h.intervalIntegral_of_tendsto_atTop
     ((eventually_ge_atTop 0).mono fun t ht ↦ Real.rpow_nonneg ht _) ht).trans_isBigO ?_
   simp only [hG, div_eq_inv_mul]
+  exact ((isBigO_refl _ _).sub hc).const_mul_left _
+
+/-- If `f(t) = o(exp (k t))` at `+∞` with `0 < re k`, then the primitive
+`∫ t in a..x, f t` is also `o(exp (k x))`. -/
+theorem IsLittleO.intervalIntegral_cexp {f : ℝ → E} {a : ℝ} {k : ℂ}
+    (h : f =o[atTop] fun t : ℝ ↦ Complex.exp (k * t)) (hk : 0 < k.re) :
+    (fun x ↦ ∫ t in a..x, f t) =o[atTop] fun x : ℝ ↦ Complex.exp (k * x) := by
+  have ht := Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop hk)
+  have he (x : ℝ) : ‖Complex.exp (k * x)‖ = Real.exp (k.re * x) := by
+    simp [Complex.norm_exp]
+  have hi (x : ℝ) := TauCeti.integral_exp_mul (a := a) (b := x) hk.ne'
+  have hg : Tendsto (fun x ↦ ∫ t in a..x, Real.exp (k.re * t)) atTop atTop := by
+    simpa only [hi, sub_eq_add_neg, Function.comp_def, id] using
+      (tendsto_atTop_add_const_right atTop (-(Real.exp (k.re * a))) ht).atTop_div_const hk
+  have hc : (fun _ : ℝ ↦ Real.exp (k.re * a)) =O[atTop] fun x ↦ Real.exp (k.re * x) :=
+    (isLittleO_const_left.2 (Or.inr (tendsto_norm_atTop_atTop.comp ht))).isBigO
+  rw [← isLittleO_norm_right] at h ⊢
+  simp only [he] at h ⊢
+  refine (h.intervalIntegral_of_tendsto_atTop (.of_forall fun _ ↦ (Real.exp_pos _).le)
+    hg).trans_isBigO ?_
+  simp only [hi, div_eq_inv_mul]
   exact ((isBigO_refl _ _).sub hc).const_mul_left _
 
 /-- **Integration of a little-o relation with `t⁻¹`**: if `f = o(t⁻¹)` at `+∞`, then

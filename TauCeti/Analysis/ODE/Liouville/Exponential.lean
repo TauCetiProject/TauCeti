@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Asymptotics.Integration
-import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.ODE.Liouville.Green
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
@@ -168,28 +168,6 @@ lemma exists_solution_tendsto_exp_mul_of_nonneg_re (hk : k ≠ 0) (hkr : 0 ≤ k
 
 open Asymptotics
 
-/-- For `0 < re k`, an error negligible compared to `exp (2k x)` remains so after
-integration from a fixed base point. -/
-private lemma isLittleO_primitive_exp {b : ℝ} (hk : 0 < k.re) {f : ℝ → ℂ}
-    (h : f =o[atTop] fun t : ℝ ↦ Complex.exp (2 * k * t)) :
-    (fun x ↦ ∫ t in b..x, f t) =o[atTop] fun t : ℝ ↦ Complex.exp (2 * k * t) := by
-  have hp : 0 < 2 * k.re := by positivity
-  have ht := Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop hp)
-  have he (x : ℝ) : ‖Complex.exp (2 * k * x)‖ = Real.exp (2 * k.re * x) := by
-    simp [Complex.norm_exp]
-  have hi (x : ℝ) := integral_exp_mul (a := b) (b := x) hp.ne'
-  have hg : Tendsto (fun x ↦ ∫ t in b..x, Real.exp (2 * k.re * t)) atTop atTop := by
-    simpa only [hi, sub_eq_add_neg, Function.comp_def, id] using
-      (tendsto_atTop_add_const_right atTop (-(Real.exp (2 * k.re * b))) ht).atTop_div_const hp
-  have hc : (fun _ : ℝ ↦ Real.exp (2 * k.re * b)) =O[atTop] fun x ↦ Real.exp (2 * k.re * x) :=
-    (isLittleO_const_left.2 (Or.inr (tendsto_norm_atTop_atTop.comp ht))).isBigO
-  rw [← isLittleO_norm_right] at h ⊢
-  simp only [he] at h ⊢
-  refine (h.intervalIntegral_of_tendsto_atTop (.of_forall fun _ ↦ (Real.exp_pos _).le)
-    hg).trans_isBigO ?_
-  simp only [hi, div_eq_inv_mul]
-  exact ((isBigO_refl _ _).sub hc).const_mul_left _
-
 /-- If `0 < re k`, `u⁻²` is continuous on `[b, ∞)` and `exp (k t) u(t) → 1`, then
 the weighted primitive `exp (-2k x) ∫_b^x u⁻²` tends to `(2k)⁻¹`. -/
 lemma tendsto_weighted_primitive {b : ℝ} (hk : 0 < k.re) {u : ℝ → ℂ}
@@ -215,7 +193,7 @@ lemma tendsto_weighted_primitive {b : ℝ} (hk : 0 < k.re) {u : ℝ → ℂ}
     simp only [E, Complex.norm_exp, Complex.re_mul_ofReal]
     exact Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop (by simpa using hk))
   have hc : (fun _ : ℝ ↦ E b / (2 * k)) =o[atTop] E := isLittleO_const_left.2 (Or.inr ht)
-  have hl := ((isLittleO_primitive_exp (b := b) hk h).sub hc).tendsto_div_nhds_zero
+  have hl := ((h.intervalIntegral_cexp (a := b) (by simpa using hk)).sub hc).tendsto_div_nhds_zero
   rw [← zero_add (2 * k)⁻¹]
   refine (hl.add_const _).congr' ?_
   filter_upwards [eventually_ge_atTop b] with x hx
@@ -232,7 +210,7 @@ lemma tendsto_weighted_primitive {b : ℝ} (hk : 0 < k.re) {u : ℝ → ℂ}
 /-- **Reduction of order.** If `0 < re k` and `u` solves `u'' = q u` on `(a, ∞)` with
 `exp (k x) u(x) → 1`, then for some `b > a` the function `w = 2k u ∫_b^x u⁻²` solves the same
 equation on `(b, ∞)`, with derivative `2k (u' ∫_b^x u⁻² + u⁻¹)`, and `exp (-k x) w(x) → 1`. -/
-lemma exists_dominant (hk : 0 < k.re) {q u u' : ℝ → ℂ}
+lemma exists_solution_tendsto_exp_neg_mul_of_pos_re (hk : 0 < k.re) {q u u' : ℝ → ℂ}
     (hu : ∀ x ∈ Ioi a, HasDerivAt u (u' x) x ∧ HasDerivAt u' (q x * u x) x)
     (ha : Tendsto (fun x : ℝ ↦ Complex.exp (k * x) * u x) atTop (𝓝 1)) :
     ∃ b > a, (∀ x ∈ Ioi b,
@@ -308,7 +286,7 @@ theorem exists_solution_tendsto_exp_mul (hk : k ≠ 0)
       have hneg : 0 < (-k).re := by simpa using hkr
       obtain ⟨u, u', hu, -, ha⟩ :=
         exists_solution_tendsto_exp_mul_of_nonneg_re (neg_ne_zero.2 hk) hneg.le hgc hgi
-      obtain ⟨b, hb, hw, hwlim⟩ := exists_dominant hneg hu ha
+      obtain ⟨b, hb, hw, hwlim⟩ := exists_solution_tendsto_exp_neg_mul_of_pos_re hneg hu ha
       exact ⟨b, hb.le, _, _,
         fun x hx ↦ by simpa only [neg_sq] using hw x hx,
         by simpa only [neg_neg] using hwlim⟩
