@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LocalField.UnitFiltration.Pow.Basic
+public import TauCeti.NumberTheory.LocalField.UnitFiltration.Pow.Critical
 
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Graded
 import TauCeti.RingTheory.Valuation.Irreducible
@@ -45,24 +45,12 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
 omit [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
 private theorem coe_neg_one_sub_one : ((-1 : Kˣ) : K) - 1 = -(2 : K) := by push_cast; ring
 
-/-- At or below depth `v_K(2)`, squaring carries `U(K, i)` into `U(K, 2 * i)`. -/
+/-- At or below depth `v_K(2)`, squaring carries `U(K, i)` into `U(K, 2 * i)`. This is the case
+`p = 2` of `TauCeti.pow_mem_unitFiltration_mul`. -/
 theorem sq_mem_unitFiltration_two_mul (h2 : (2 : K) ≠ 0) {i : ℕ}
     (hi : i ≤ natCastValuation K 2 h2) {z : Kˣ} (hz : z ∈ unitFiltration K i) :
-    z ^ 2 ∈ unitFiltration K (2 * i) := by
-  rcases eq_or_ne i 0 with rfl | hi0
-  · rw [Nat.mul_zero]; rw [mem_unitFiltration_zero] at hz ⊢
-    rw [Units.val_pow_eq_pow_val, map_pow, hz, one_pow]
-  · obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
-    have hπ1 : valuation K (π : K) < 1 := Valuation.integer.v_irreducible_lt_one hπ
-    rw [mem_unitFiltration_iff_valuation_sub_one_le hi0 hπ] at hz
-    rw [mem_unitFiltration_iff_valuation_sub_one_le (by omega) hπ,
-      show ((z ^ 2 : Kˣ) : K) - 1 = 2 * ((z : K) - 1) + ((z : K) - 1) ^ 2 by push_cast; ring]
-    refine ((valuation K).map_add _ _).trans (max_le ?_ ?_)
-    · rw [map_mul, show valuation K (2 : K) = _ from valuation_natCast_eq_pow hπ 2 h2]
-      exact (mul_le_mul' le_rfl hz).trans <| (pow_add _ _ _).symm.trans_le <|
-        pow_le_pow_right_of_le_one hπ1.le (by omega)
-    · rw [map_pow, show 2 * i = i * 2 by ring, pow_mul]
-      exact pow_le_pow_left₀ zero_le hz 2
+    z ^ 2 ∈ unitFiltration K (2 * i) :=
+  pow_mem_unitFiltration_mul Nat.prime_two h2 (by simpa using hi) hz
 
 /-- Conversely, at or below depth `v_K(2)`, any unit whose square lies in `U(K, 2 * i)` already
 lies in `U(K, i)`. -/
