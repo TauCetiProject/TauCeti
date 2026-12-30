@@ -18,6 +18,8 @@ matrices over its completion.
 
 ## Main results
 
+* `UniformContinuousOn.matrix_elem`: entry evaluation of a uniformly continuous matrix-valued
+  field is uniformly continuous.
 * `IsUniformInducing.matrix_map`: `x ↦ x.map f` is uniform inducing when `f` is.
 * `DenseRange.matrix_map`: `x ↦ x.map f` has dense range when `f` has.
 -/
@@ -25,6 +27,15 @@ matrices over its completion.
 public section
 
 variable {m n α β : Type*}
+
+/-- Entry evaluation of a matrix-valued field is uniformly continuous when the field is, for
+arbitrary matrix indices and uniform-space entries. -/
+theorem UniformContinuousOn.matrix_elem {X R : Type*} [UniformSpace R] [UniformSpace X]
+    {A : X → Matrix m n R} {s : Set X} (hA : UniformContinuousOn A s) (i : m) (j : n) :
+    UniformContinuousOn (fun x ↦ A x i j) s := by
+  have hcomp : UniformContinuous (fun M : Matrix m n R ↦ M i j) :=
+    (Pi.uniformContinuous_proj _ j).comp (Pi.uniformContinuous_proj _ i)
+  exact hcomp.comp_uniformContinuousOn hA
 
 /-- Applying a uniform inducing map entrywise is uniform inducing on matrices. -/
 theorem IsUniformInducing.matrix_map [UniformSpace α] [UniformSpace β] {f : α → β}
