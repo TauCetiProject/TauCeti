@@ -221,11 +221,9 @@ private theorem integral_Ioc_add_integral_Ioi_comp_mul_left (hh : ContinuousOn h
   have hsc := mellinContAtTop_comp_mul_left (f := h) (b := b) (β := fun k : ℕ ↦ (k : ℂ) + β)
     (hh.locallyIntegrableOn measurableSet_Ioi)
     (integrableOn_Ioc_cpow_smul_of_isBigO (hh.locallyIntegrableOn measurableSet_Ioi) hh0 hcz)
-    (integrableOn_Ioi_cpow_smul_of_isBigO one_pos
-      (((hh.sub (continuousOn_sum_cpow_smul _ b n)).locallyIntegrableOn measurableSet_Ioi)
-        |>.mono_set (Ici_subset_Ioi.mpr one_pos))
-      (hhn.trans_ofReal_cpow_rpow (eventually_gt_atTop 0)
-        (by simp only [neg_re, add_re, natCast_re, ofReal_re])) hzn) hz hx
+    (integrableOn_Ioi_cpow_smul_sub_sum (β := fun k ↦ (k : ℂ) + β)
+      ((hh.locallyIntegrableOn measurableSet_Ioi).mono_set (Ici_subset_Ioi.mpr one_pos))
+      hhn (by simpa using hzn)) hz hx
   rw [mellinContAtTop_def] at hsc
   simp only [smul_eq_mul] at hsc ⊢
   linear_combination hsc
@@ -509,38 +507,29 @@ private theorem exists_norm_sub_sum_le_rpow_Ici (hh : ContinuousOn h (Ioi 0)) {n
   rwa [Real.norm_of_nonneg (Real.rpow_nonneg (zero_le_one.trans hu) _)] at this
 
 /-- On `(δ, ∞)`, `t^{-n-β}` times the remainder of `f` after `n` terms is integrable. -/
-private theorem integrableOn_rpow_mul_norm_sub_sum (hf : LocallyIntegrableOn f (Ioi 0))
-    (hf1 : f =O[atTop] (· ^ (-ρ))) (hρ : 1 < ρ + β) (hαβ : α < β + 1) (n : ℕ) {δ : ℝ}
+private theorem integrableOn_rpow_mul_norm_sub_sum {δ : ℝ}
+    (hf : LocallyIntegrableOn f (Ici δ))
+    (hf1 : f =O[atTop] (· ^ (-ρ))) (hρ : 1 < ρ + β) (hαβ : α < β + 1) (n : ℕ)
     (hδ : 0 < δ) : IntegrableOn (fun t ↦ t ^ (-((n : ℝ) + β)) *
       ‖f t - ∑ j ∈ Finset.range n, (t : ℂ) ^ ((j : ℂ) + α - 1) • a j‖) (Ioi δ) := by
   set F : ℝ → ℂ := fun t ↦ f t - ∑ j ∈ Finset.range n, (t : ℂ) ^ ((j : ℂ) + α - 1) • a j with hF
-  -- on `(1, ∞)`, both `f` and each term of the subtracted sum have convergent Mellin integrals
-  have h₁ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (1 - ((n : ℂ) + β) - 1) • F t) (Ioi 1) := by
+  have h₁ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (1 - ((n : ℂ) + β) - 1) • F t) (Ioi δ) := by
     simp only [hF, smul_sub, Finset.smul_sum]
-    refine (integrableOn_Ioi_cpow_smul_of_isBigO one_pos
-      (hf.mono_set (Ici_subset_Ioi.mpr one_pos)) hf1 (by
+    refine (integrableOn_Ioi_cpow_smul_of_isBigO hδ hf hf1 (by
         simp only [sub_re, one_re, add_re, natCast_re, ofReal_re]
         linarith [n.cast_nonneg (α := ℝ)])).sub
       (integrable_finsetSum _ fun j hj ↦ ?_)
     have hj : (j : ℝ) + 1 ≤ n := by exact_mod_cast Finset.mem_range.mp hj
-    refine integrableOn_Ioi_cpow_smul_of_isBigO one_pos (r := 1 - (j + α))
+    refine integrableOn_Ioi_cpow_smul_of_isBigO hδ (r := 1 - (j + α))
       (g := fun t : ℝ ↦ (t : ℂ) ^ ((j : ℂ) + α - 1) • a j)
       ((locallyIntegrableOn_cpow_smul (locallyIntegrableOn_const (a j)) _)
-        |>.mono_set (Ici_subset_Ioi.mpr one_pos))
+        |>.mono_set (Ici_subset_Ioi.mpr hδ))
       (by simpa only [sub_re, add_re, natCast_re, ofReal_re, one_re, neg_sub] using
         (isBigO_smul_const_self (fun u : ℝ ↦ (u : ℂ) ^ ((j : ℂ) + α - 1)) (a j)
           fun r ↦ norm_smul_le r (a j)).trans
             (isTheta_ofReal_cpow_rpow (eventually_gt_atTop 0) _).isBigO)
       (by simp only [sub_re, one_re, add_re, natCast_re, ofReal_re]; linarith)
-  have h₀ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (1 - ((n : ℂ) + β) - 1) • F t) (Icc δ 1) :=
-    (locallyIntegrableOn_cpow_smul (hf.sub (locallyIntegrableOn_sum_cpow_smul _ a n)) _)
-      |>.integrableOn_compact_subset (fun t ht ↦ hδ.trans_le ht.1) isCompact_Icc
-  have h₂ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (1 - ((n : ℂ) + β) - 1) • F t) (Ioi δ) :=
-    (h₀.union h₁).mono_set fun t (ht : δ < t) ↦ by
-      by_cases ht1 : t ≤ 1
-      · exact Or.inl ⟨le_of_lt ht, ht1⟩
-      · exact Or.inr (not_le.mp ht1)
-  refine IntegrableOn.congr_fun h₂.norm (fun t ht ↦ ?_) measurableSet_Ioi
+  refine IntegrableOn.congr_fun h₁.norm (fun t ht ↦ ?_) measurableSet_Ioi
   rw [norm_smul, norm_cpow_eq_rpow_re_of_pos (hδ.trans ht), sub_sub_cancel_left, neg_re, add_re,
     natCast_re, ofReal_re]
 
@@ -565,7 +554,8 @@ theorem isBigO_integral_mul_comp_mul_sub_sum
   obtain ⟨C₁, hC₁, δ, hδ, hF₀⟩ := exists_norm_sub_sum_le_rpow_Ioc_nhdsGT hfn
   obtain ⟨C₃, -, hH₀⟩ := exists_norm_sub_sum_le_rpow_Ioc (b := b) (β := β) hh hh0 n
   obtain ⟨C₂, -, hH₁⟩ := exists_norm_sub_sum_le_rpow_Ici hh hhn
-  have hK := integrableOn_rpow_mul_norm_sub_sum (a := a) hf hf1 hρ hαβ n hδ
+  have hK := integrableOn_rpow_mul_norm_sub_sum (a := a)
+    (hf.mono_set (Ici_subset_Ioi.mpr hδ)) hf1 hρ hαβ n hδ
   have hpe : -1 < (n : ℝ) + α - 1 - e := by
     have : e < n + α := max_lt (by linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]) (by linarith)
     linarith

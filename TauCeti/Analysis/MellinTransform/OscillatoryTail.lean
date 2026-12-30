@@ -10,6 +10,9 @@ public import Mathlib.Basic.Real.Sign
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized
 import TauCeti.Analysis.Complex.HalfPlane.Identity
 import TauCeti.Basic.Real.Sign
+import TauCeti.Analysis.Convex.Segment.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.MellinTransform.UpperTail
 
@@ -97,9 +100,8 @@ private theorem oscTail_ray {κ : ℝ} (hκ : κ ≠ 0) (w : ℂ) :
   have hθ : |θ| ≤ π / 2 := by
     simp [θ, abs_div, abs_mul, Real.abs_sign_of_ne_zero hκ, abs_of_pos Real.pi_pos]
   have he : cexp (θ * I) = I * Real.sign κ := by
-    rcases hκ.lt_or_gt with hn | hp
-    · simp [θ, Real.sign_of_neg hn, exp_neg_pi_div_two_mul_I]
-    · simp [θ, Real.sign_of_pos hp, exp_pi_div_two_mul_I]
+    simpa [θ, mul_div_assoc, mul_comm I] using
+      exp_sign_mul_pi_div_two_mul_I (Real.sign_apply_eq_of_ne_zero κ hκ).symm
   have hz : -(κ * I) * cexp (θ * I) = (|κ| : ℝ) := by
     rw [he, ← Real.self_mul_sign κ, ofReal_mul]
     linear_combination -(κ : ℂ) * Real.sign κ * I_sq
@@ -164,9 +166,7 @@ private theorem oscTail_segment {κ : ℝ} (hκ : κ ≠ 0) (w : ℂ) {T : ℝ} 
     push_cast
     ring
   have hp (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) : 0 < (T - 1) * t + 1 := by
-    rcases ht.1.eq_or_lt with h | h
-    · simp [← h]
-    · nlinarith [ht.2, mul_pos hT h]
+    exact (lt_min one_pos hT).trans_le (Set.sub_mul_add_mem_uIcc (a := 1) (b := T) ht).1
   have hseg := upperIncompleteGamma_sub_upperIncompleteGamma_add_eq_integral w
     (z := c) (w := c * (T - 1)) fun t ht => by
       rw [he]
@@ -178,8 +178,7 @@ private theorem oscTail_segment {κ : ℝ} (hκ : κ ≠ 0) (w : ℂ) {T : ℝ} 
   rw [hseg, ← hsub, ← mul_assoc, ← intervalIntegral.integral_const_mul]
   refine intervalIntegral.integral_congr fun t ht => ?_
   rw [Set.uIcc_of_le zero_le_one] at ht
-  rw [he, mul_ofReal_cpow _ (hp t ht).le, show c ^ w = c * c ^ (w - 1) by
-    simpa using cpow_add 1 (w - 1) hc]
+  rw [he, mul_ofReal_cpow _ (hp t ht).le, ← Complex.mul_cpow_sub_one hc w]
   dsimp only [f, c]
   ring_nf
 

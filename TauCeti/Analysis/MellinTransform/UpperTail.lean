@@ -40,6 +40,7 @@ The bounded-kernel estimate is extracted from the native partial-sum norm estima
 
 * `TauCeti.differentiableOn_integral_Ioi_cpow_smul_of_isBigO`,
   `TauCeti.differentiableAt_integral_Ioi_cpow_smul_of_isBigO`: holomorphy of vector-valued tails.
+* `TauCeti.differentiableAt_integral_Ioc_cpow_smul_of_isBigO`: lower-tail holomorphy by inversion.
 * `TauCeti.integrableOn_Ioi_cpow_smul_of_isBigO`,
   `TauCeti.mellinConvergent_indicator_Ioi_of_isBigO`: absolute convergence of the weighted kernel
   and of the Mellin transform of its truncation.
@@ -118,14 +119,10 @@ theorem differentiableOn_integral_Ioi_cpow_smul_of_isBigO {g : ℝ → E} {r a :
       apply hg
       have hi' : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) • g t) (Set.Ici a) :=
         (integrableOn_Ici_iff_integrableOn_Ioi (by finiteness)).mpr hi
-      have hc : ContinuousOn (fun t : ℝ ↦ (t : ℂ) ^ (1 - z)) (Set.Ici a) :=
-        Complex.continuous_ofReal.continuousOn.cpow_const fun t ht ↦
-          Or.inl (by simpa using (ha.trans_le (Set.mem_Ici.mp ht)))
-      refine (hi'.locallyIntegrableOn.continuousOn_smul isClosed_Ici.isLocallyClosed hc).congr ?_
-      filter_upwards [ae_restrict_mem measurableSet_Ici] with t ht
-      rw [smul_smul, ← Complex.cpow_add _ _ (Complex.ofReal_ne_zero.mpr
-        (ha.trans_le (Set.mem_Ici.mp ht)).ne')]
-      simp
+      have hm := (mellinConvergent_indicator_iff_of_subset_Ioi measurableSet_Ici
+        (Ici_subset_Ioi.mpr ha)).mpr hi'
+      exact (hm.locallyIntegrableOn.mono_set (Ici_subset_Ioi.mpr ha)).congr
+        (eqOn_indicator.eventuallyEq_of_mem (ae_restrict_mem measurableSet_Ici))
     simp_rw [hzero]
     exact differentiableOn_const 0
 
@@ -148,6 +145,18 @@ theorem differentiableAt_integral_Ioi_cpow_smul_of_isBigO {g : ℝ → E} {r a :
     DifferentiableAt ℂ (fun w : ℂ ↦ ∫ t in Ioi a, (t : ℂ) ^ (w - 1) • g t) z :=
   (differentiableOn_integral_Ioi_cpow_smul_of_isBigO ha hO).differentiableAt
     ((isOpen_lt continuous_re continuous_const).mem_nhds hz)
+
+/-- By inversion, a bound `O(t^{-b})` at zero makes the lower Mellin integral holomorphic on
+`b < Re z`, including when the totalized integral vanishes identically. -/
+theorem differentiableAt_integral_Ioc_cpow_smul_of_isBigO {g : ℝ → E}
+    {b : ℝ} (hg0 : g =O[𝓝[>] 0] (· ^ (-b))) {z : ℂ} (hz : b < z.re) :
+    DifferentiableAt ℂ (fun w : ℂ ↦ ∫ t : ℝ in Ioc 0 1, (t : ℂ) ^ (w - 1) • g t) z := by
+  have h : (fun t : ℝ ↦ g t⁻¹) =O[atTop] (· ^ (-(-b))) := by
+    simpa only [Function.comp_def, ← Real.rpow_neg_eq_inv_rpow] using
+      hg0.comp_tendsto tendsto_inv_atTop_nhdsGT_zero
+  simp_rw [integral_Ioc_cpow_smul_eq_integral_Ioi_comp_inv]
+  exact (differentiableAt_integral_Ioi_cpow_smul_of_isBigO one_pos h
+    (z := -z) (by simpa using hz)).comp z differentiableAt_id.neg
 
 /-- **DLMF Table 2.5.1, second row.** For a positive cutoff `a`, local integrability on
 `[a, ∞)` and decay `O(t ^ (-r))` give Mellin convergence of the truncation on `Re z < r`. -/

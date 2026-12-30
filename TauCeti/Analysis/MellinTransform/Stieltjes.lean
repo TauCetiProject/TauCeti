@@ -130,7 +130,8 @@ theorem integrableOn_pow_mul_inv_add_smul_sub_sum (hf : LocallyIntegrableOn f (I
     refine (hinv t ht.1.le).trans (mul_le_of_le_one_right hC.le (inv_le_one_of_one_le₀ ?_))
     linarith [ht.1]
   · -- on `(1, ∞)` it is at most `c⁻¹ t⁻¹`
-    refine ((integrableOn_Ioi_cpow_smul_sub_sum hf hj (w := m)
+    refine ((integrableOn_Ioi_cpow_smul_sub_sum (β := fun k ↦ (k : ℂ) + α)
+        (hf.mono_set (Ici_subset_Ioi.mpr one_pos)) hj (z := m)
       (by simpa using hmj)).norm.const_mul C).mono'
       ((by fun_prop : Measurable fun t : ℝ ↦
         (t : ℂ) ^ m * ((t : ℂ) + z)⁻¹).aestronglyMeasurable.smul
@@ -441,7 +442,8 @@ private theorem stieltjes_log_rhs_succ [CompleteSpace E] (hf : LocallyIntegrable
     simpa only [ofReal_one] using h01.pow_smul_sub_sum_Ioc (α := 1) (a := a) (j := n) (by linarith)
   have h₂ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ n • R' t) (Ioi 1) := by
     simpa only [ofReal_one, add_sub_cancel_right, cpow_natCast] using
-      integrableOn_Ioi_cpow_smul_sub_sum hf' hn₁ (w := (n : ℂ) + 1)
+      integrableOn_Ioi_cpow_smul_sub_sum (β := fun k ↦ (k : ℂ) + ((1 : ℝ) : ℂ))
+        (hf'.mono_set (Ici_subset_Ioi.mpr one_pos)) hn₁ (z := (n : ℂ) + 1)
         (by push_cast; simp only [add_re, natCast_re, one_re]; linarith)
   have h₃ : IntegrableOn (fun t : ℝ ↦ ((t : ℂ) ^ n * ((t : ℂ) + z)⁻¹) • R t) (Ioi 0) := by
     simpa only [ofReal_one] using
