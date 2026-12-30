@@ -46,7 +46,9 @@ for `b (g, dz)` computes the first-order change `(g · s z - s z) / ℏ mod ℏ`
 * `TauCeti.CurrentAlgebra.hasSum_completedLevelDividedDerivation_sugawaraOperLift`: the formula for
   `D_ξ`.
 * `TauCeti.CurrentAlgebra.exists_lie_completedLevelDividedDerivation_sugawaraOperLift_eq_add`:
-  `⁅D_ξ, D_η⁆` is the derivation of the Koszul bracket of `ξ` and `η`, up to an inner derivation.
+  `⁅D_ξ, D_η⁆` is the derivation of the Koszul bracket of `ξ` and `η`, up to an inner derivation,
+  for `-(6 / (a dim L))` times the Poisson bracket
+  `TauCeti.ProjectiveGeneralLinear.completedOperPoisson`.
 * `TauCeti.CurrentAlgebra.MaurerCartanAction.hasSum_completedCorrection_sugawaraOperLift`: the
   formula for `b (g, ξ)` on commutators.
 * `CurrentAlgebra.isInnerCorrection_completedLevelDividedDerivation_sugawaraOperLift_specialLinear`:
@@ -147,8 +149,11 @@ local notation "⟦" ξ ", " η "⟧" => PoissonBracket.completedKoszulBracket
   (continuous_smul_completedOperPoisson K (-(6 / (a * Module.finrank K L)))) ξ η
 
 /-- **The bracket of the derivations of two differentials on opers.** At the critical level,
-`⁅D_ξ, D_η⁆` is the derivation of the Koszul bracket of `ξ` and `η`, up to an inner derivation
-`ad c`. The element `c` is unique up to the center of `Û`. -/
+`⁅D_ξ, D_η⁆` is the derivation of the Koszul bracket `⟦ξ, η⟧`, up to an inner derivation `ad c`.
+Here `⟦ξ, η⟧` is formed for `-(6 / (a dim L))` times the Poisson bracket
+`TauCeti.ProjectiveGeneralLinear.completedOperPoisson`, the multiple which
+`TauCeti.CurrentAlgebra.sugawaraOperHom` carries to the bracket of the center. The element `c`
+is unique up to the center of `Û`. -/
 theorem exists_lie_completedLevelDividedDerivation_sugawaraOperLift_eq_add
     (ξ η : CompletedDifferential Unit K) :
     ∃ c : Û, ⁅(D₀ ξ : derivationLieAlgebra K Û), (D₀ η : derivationLieAlgebra K Û)⁆ =

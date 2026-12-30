@@ -18,9 +18,12 @@ finite-dimensional commutative `K`-algebra. The loops `g` of `SLₙ` with coeffi
 `S ⊗[K] Û`, and `S ⊗ D_ξ` has the inner correction `b (g, ξ)` for this action
 (`TauCeti.CurrentAlgebra.baseChangeLoopOperCorrection`).
 
-The differentials on opers form a Lie algebra for the Koszul bracket `⟦ξ, η⟧` of the Poisson bracket
-on the functions on opers. The derivations `⁅D_ξ, D_η⁆` and `D_⟦ξ, η⟧` have the same outer class, so
-there is an element `c` of `Û`, unique up to the center, such that `⁅D_ξ, D_η⁆ = D_⟦ξ, η⟧ + ad c`
+The differentials on opers form a Lie algebra for the Koszul bracket `⟦ξ, η⟧` of a Poisson bracket
+on the functions on opers. Here this is `-(6 / (a dim 𝔤))` times the bracket
+`TauCeti.ProjectiveGeneralLinear.completedOperPoisson`, at the critical level `2 a Φ = κ`. This
+multiple corresponds to the bracket of the center of `Û`. The derivations `⁅D_ξ, D_η⁆` and
+`D_⟦ξ, η⟧` have the same outer class, so there is an element `c` of `Û`, unique up to the center,
+such that `⁅D_ξ, D_η⁆ = D_⟦ξ, η⟧ + ad c`
 (`TauCeti.CurrentAlgebra.exists_lie_completedLevelDividedDerivation_sugawaraOperLift_eq_add`). The
 corrections satisfy the corresponding identity
 
@@ -125,7 +128,8 @@ local notation "⟦" ξ ", " η "⟧" => PoissonBracket.completedKoszulBracket
 /-- **The mixed restriction for `ξ` and `η` is restriction along the Koszul bracket `⟦ξ, η⟧`,** as a
 functor equivariant for the loops of `SLₙ` with coefficients in `S`. The isomorphism is
 multiplication by `1 + e f (1 ⊗ c)`, for an element `c` of `Û` with
-`⁅D_ξ, D_η⁆ = D_⟦ξ, η⟧ + ad c`. -/
+`⁅D_ξ, D_η⁆ = D_⟦ξ, η⟧ + ad c`. The bracket `⟦ξ, η⟧` is formed for `-(6 / (a dim 𝔤))` times the
+Poisson bracket `TauCeti.ProjectiveGeneralLinear.completedOperPoisson`. -/
 theorem exists_isLeftLinear_mixedRestrictionIsoOfLieEq_operSpecialLinear_hom
     (ξ η : CompletedDifferential Unit K) :
     letI := (baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs

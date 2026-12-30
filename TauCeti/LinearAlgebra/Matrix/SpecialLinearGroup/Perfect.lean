@@ -50,8 +50,8 @@ coordinate types. Generation over a field is reused from
   field with at least four elements, if transvections generate.
 * `Matrix.SpecialLinearGroup.commutator_eq_top`: perfectness over a field containing a nonzero
   element whose square is not one.
-* `Matrix.SpecialLinearGroup.commutator_eq_top_of_four_le_natCard`: perfectness over a field with
-  at least four elements.
+* `Matrix.SpecialLinearGroup.commutator_eq_top_of_four_le_natCard`: perfectness over a finite field
+  with at least four elements.
 * `Matrix.SpecialLinearGroup.isPerfect_of_infinite`: perfectness over an infinite field, as an
   instance.
 * `Matrix.SpecialLinearGroup.commutator_eq_top_of_three_le_card`: perfectness on at least three
