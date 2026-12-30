@@ -271,14 +271,9 @@ theorem MemWkp.add {w : E → X} (hu : MemWkp k p Ω u μ) (hw : MemWkp k p Ω w
 omit [CompleteSpace Y] in
 /-- `W^{k,p}(Ω; X)` is closed under finite sums, provided the fibre is complete. -/
 theorem memWkp_finsetSum [CompleteSpace X] {κ : Type*} (s : Finset κ) {w : κ → E → X}
-    (h : ∀ j ∈ s, MemWkp k p Ω (w j) μ) : MemWkp k p Ω (∑ j ∈ s, w j) μ := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact ⟨.zero, fun n _ v => ⟨0, .zero, hasWeakIteratedLineDerivOn_zero⟩⟩
-  | insert j s hj ih =>
-    rw [Finset.sum_insert hj]
-    exact (h j (Finset.mem_insert_self j s)).add
-      (ih fun m hm => h m (Finset.mem_insert_of_mem hm))
+    (h : ∀ j ∈ s, MemWkp k p Ω (w j) μ) : MemWkp k p Ω (∑ j ∈ s, w j) μ :=
+  Finset.sum_induction w (MemWkp k p Ω · μ) (fun _ _ => MemWkp.add)
+    ⟨.zero, fun _ _ _ => ⟨0, .zero, hasWeakIteratedLineDerivOn_zero⟩⟩ h
 
 /-- An isomorphism of fibres identifies `W^{k,p}(Ω; X)` with `W^{k,p}(Ω; Y)`. -/
 theorem _root_.ContinuousLinearEquiv.comp_memWkp_iff [CompleteSpace X] (e : X ≃L[ℝ] Y) :

@@ -99,6 +99,14 @@ private theorem continuous_shift (hL : LipschitzWith L h) (δ : ℝ) : Continuou
   continuous_fst.sub ((continuous_const.mul (hL.continuous.comp continuous_fst)).smul
     continuous_snd)
 
+omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- For `|δ| L ≤ 1/2` and `y` in the unit ball, a factor `δ y` halves an `L`-Lipschitz bound. -/
+private theorem abs_mul_mul_norm_le_half {δ t : ℝ} (hδ : |δ| * L ≤ 1 / 2) {y : E} (hy : ‖y‖ ≤ 1)
+    (ht : 0 ≤ t) : |δ| * (L * t) * ‖y‖ ≤ 1 / 2 * t := by
+  calc |δ| * (L * t) * ‖y‖ ≤ |δ| * (L * t) * 1 := by gcongr
+    _ = |δ| * L * t := by ring
+    _ ≤ 1 / 2 * t := by gcongr
+
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- For `|δ| Lip(h) ≤ 1/2` the shifts by vectors of the unit ball map `W` into itself, if `h`
 vanishes off `W`. -/
@@ -109,11 +117,7 @@ private theorem shift_mem (hL : LipschitzWith L h) (h0 : ∀ x ∉ W, h x = 0) {
     have := hL.norm_sub_le x (shift h δ (x, y))
     rw [h0 _ hsh, sub_zero] at this
     simpa [shift, norm_smul, abs_mul] using this
-  have h2 : |h x| ≤ 1 / 2 * |h x| := by
-    calc |h x| ≤ L * (|δ| * |h x| * ‖y‖) := h1
-      _ = |δ| * L * (|h x| * ‖y‖) := by ring
-      _ ≤ 1 / 2 * (|h x| * 1) := by gcongr
-      _ = 1 / 2 * |h x| := by ring
+  have h2 := abs_mul_mul_norm_le_half hδ hy (abs_nonneg (h x))
   have h3 : h x = 0 := abs_eq_zero.1 (le_antisymm (by linarith) (abs_nonneg _))
   exact hsh (by simpa [shift, h3] using hx)
 
@@ -123,11 +127,9 @@ private theorem antilipschitzWith_shift (hL : LipschitzWith L h) {δ : ℝ} (hδ
   refine AntilipschitzWith.of_le_mul_dist fun a b => ?_
   have h1 : ‖(δ * h a - δ * h b) • y‖ ≤ 1 / 2 * ‖a - b‖ := by
     rw [norm_smul, ← mul_sub, norm_mul, Real.norm_eq_abs δ]
-    calc |δ| * ‖h a - h b‖ * ‖y‖ ≤ |δ| * (L * ‖a - b‖) * 1 := by
-          gcongr
-          exact hL.norm_sub_le a b
-      _ = |δ| * L * ‖a - b‖ := by ring
-      _ ≤ 1 / 2 * ‖a - b‖ := by gcongr
+    refine le_trans ?_ (abs_mul_mul_norm_le_half hδ hy (norm_nonneg (a - b)))
+    gcongr
+    exact hL.norm_sub_le a b
   have h2 : a - b = shift h δ (a, y) - shift h δ (b, y) + (δ * h a - δ * h b) • y := by
     simp only [shift, sub_smul]
     abel
@@ -438,11 +440,10 @@ private theorem det_fderiv_shift_ne_zero (hh : ContDiff ℝ (⊤ : ℕ∞) h) (h
     calc ‖w‖ = |δ| * ‖fderiv ℝ h x w‖ * ‖y‖ := by
           conv_lhs => rw [h1]
           rw [norm_smul, norm_mul, Real.norm_eq_abs δ]
-      _ ≤ |δ| * (L * ‖w‖) * 1 := by
+      _ ≤ |δ| * (L * ‖w‖) * ‖y‖ := by
           gcongr
           exact (fderiv ℝ h x).le_of_opNorm_le (norm_fderiv_le_of_lipschitz ℝ hL) w
-      _ = |δ| * L * ‖w‖ := by ring
-      _ ≤ 1 / 2 * ‖w‖ := by gcongr
+      _ ≤ 1 / 2 * ‖w‖ := abs_mul_mul_norm_le_half hδ hy (norm_nonneg w)
   exact hw0 (norm_eq_zero.1 (le_antisymm (by linarith) (norm_nonneg w)))
 
 /-- The weak derivative of one shift of `u` times the kernel. -/

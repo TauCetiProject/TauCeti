@@ -54,8 +54,8 @@ the cutoff is `K`-Lipschitz, then `‖Dψ‖ 1_s ≤ K 1_{s ∩ shell}` pointwis
 
 For an arbitrary open set `S` with compact closure in a finite-dimensional space there is no
 canonical profile, but there is still a smooth, globally Lipschitz function with values in `[0, 1]`
-that is positive exactly on `S` (`TauCeti.exists_contDiff_lipschitzWith_pos_iff`). It serves as a
-radius of mollification that vanishes off `S`.
+and support `S` (`IsOpen.exists_contDiff_lipschitzWith_support_eq`). It serves as a radius of
+mollification that vanishes off `S`.
 -/
 
 public section
@@ -250,18 +250,18 @@ theorem enorm_fderiv_mul_indicator_le_indicator {F : Type*} [NormedAddCommGroup 
   simp [notMem_support.1 fun h => hyA (support_fderiv_subset_ball_sdiff_ball hψ01 hψ1 hψR h),
     eNorm_eq_nnNorm]
 
-/-- **Smooth Lipschitz functions with prescribed positivity set.** An open set `S` with compact
-closure in a finite-dimensional space is the set where some smooth, globally Lipschitz function
-with values in `[0, 1]` is positive. -/
-theorem exists_contDiff_lipschitzWith_pos_iff {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    [FiniteDimensional ℝ V] {S : Set V} (hS : IsOpen S) (hSc : IsCompact (closure S)) :
+/-- **Smooth Lipschitz functions with prescribed support.** An open set `S` with compact closure
+in a finite-dimensional space is the support of a smooth, globally Lipschitz function with values
+in `[0, 1]`. -/
+theorem _root_.IsOpen.exists_contDiff_lipschitzWith_support_eq {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V] {S : Set V} (hS : IsOpen S)
+    (hSc : IsCompact (closure S)) :
     ∃ (h : V → ℝ) (L : ℝ≥0), ContDiff ℝ ∞ h ∧ LipschitzWith L h ∧ range h ⊆ Icc 0 1 ∧
-      ∀ x, 0 < h x ↔ x ∈ S := by
+      support h = S := by
   obtain ⟨h, hsupp, hh, hrange⟩ := hS.exists_contDiff_support_eq (n := ⊤)
   obtain ⟨L, hL⟩ := hh.lipschitzWith_of_hasCompactSupport
     (HasCompactSupport.of_support_subset_isCompact hSc (hsupp.trans_subset subset_closure))
     (by simp)
-  refine ⟨h, L, hh, hL, hrange, fun x => ?_⟩
-  rw [← hsupp, mem_support, (hrange (mem_range_self x)).1.lt_iff_ne']
+  exact ⟨h, L, hh, hL, hrange, hsupp⟩
 
 end TauCeti

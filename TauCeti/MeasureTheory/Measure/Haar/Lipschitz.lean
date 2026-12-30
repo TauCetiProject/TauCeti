@@ -52,7 +52,8 @@ uses only Lipschitz control in the forward direction and inverse-Lipschitz contr
 * `AntilipschitzWith.le_euclideanHausdorffMeasure_image_of_domRestrict` — localized lower bound.
 * `AntilipschitzWith.addHaar_preimage_le`, `AntilipschitzWith.map_addHaar_le_smul` — an
   inverse-Lipschitz self-map of `E` increases the Haar measure of preimages by at most
-  `K ^ finrank ℝ E`, so it pushes Haar measure forward to at most this multiple.
+  `L ^ finrank ℝ E`, where `L` is the inverse-Lipschitz constant, so it pushes Haar measure forward
+  to at most this multiple.
 * `LipschitzOnWith.euclideanHausdorffMeasure_image_eq_zero_iff` — bi-Lipschitz null-set transport.
 * `LipschitzOnWith.ae_euclideanHausdorffMeasure_image_iff` — bi-Lipschitz a.e. transport.
 * `LipschitzOnWith.euclideanHausdorffMeasure_image_eq_zero_iff_addHaar`,
@@ -277,7 +278,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [MeasurableSpace E] [BorelSpace E] {f : E → E}
 
 /-- **Preimages under inverse-Lipschitz maps.** If `f : E → E` is inverse-Lipschitz with constant
-`K` on a finite-dimensional real normed space `E`, then `μ (f ⁻¹' s) ≤ K ^ finrank ℝ E * μ s` for
+`L` on a finite-dimensional real normed space `E`, then `μ (f ⁻¹' s) ≤ L ^ finrank ℝ E * μ s` for
 every left-invariant measure `μ` that is finite on compact sets. -/
 theorem addHaar_preimage_le (hf : AntilipschitzWith L f) (μ : Measure E)
     [IsFiniteMeasureOnCompacts μ] [μ.IsAddLeftInvariant] (s : Set E) :
@@ -290,7 +291,7 @@ theorem addHaar_preimage_le (hf : AntilipschitzWith L f) (μ : Measure E)
     hf.hausdorffMeasure_preimage_le (finrank ℝ E).cast_nonneg s
 
 /-- **The pushforward of Haar measure under an inverse-Lipschitz map.** If `f : E → E` is measurable
-and inverse-Lipschitz with constant `K`, it pushes `μ` forward to at most `K ^ finrank ℝ E • μ`. -/
+and inverse-Lipschitz with constant `L`, it pushes `μ` forward to at most `L ^ finrank ℝ E • μ`. -/
 theorem map_addHaar_le_smul (hf : AntilipschitzWith L f) (μ : Measure E)
     [IsFiniteMeasureOnCompacts μ] [μ.IsAddLeftInvariant] (hfm : AEMeasurable f μ) :
     μ.map f ≤ (L : ℝ≥0∞) ^ finrank ℝ E • μ :=

@@ -148,9 +148,9 @@ private theorem exists_seq_contDiffOn_infEDist_lt_tendstoWkpLoc [FiniteDimension
   have hp1 : (1 : ℝ≥0∞) ≤ finrank ℝ E / k :=
     (ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd
   have hp : (finrank ℝ E : ℝ≥0∞) / k ≠ ∞ := ENNReal.natCast_div_natCast_ne_top (by omega)
-  obtain ⟨h, L, hh, hL, hrange, hpos⟩ := exists_contDiff_lipschitzWith_pos_iff S.isOpen hS
+  obtain ⟨h, L, hh, hL, hrange, hsupp⟩ := S.isOpen.exists_contDiff_lipschitzWith_support_eq hS
   have h01 (x : E) : 0 ≤ h x ∧ h x ≤ 1 := hrange (mem_range_self x)
-  have h0 (x : E) (hx : x ∉ S) : h x = 0 := le_antisymm (not_lt.1 (mt (hpos x).1 hx)) (h01 x).1
+  have h0 (x : E) (hx : x ∉ S) : h x = 0 := Function.notMem_support.1 (hsupp ▸ hx)
   let φ := unitBump E
   -- On a neighbourhood `V` of the closure of `S`, `u` is in `W^{1,d}`, so its averages over small
   -- balls lie near `K`.
@@ -169,7 +169,8 @@ private theorem exists_seq_contDiffOn_infEDist_lt_tendstoWkpLoc [FiniteDimension
   have hrle (j : ℕ) (x : E) : (δ j • h) x ≤ δ j := by
     simpa using mul_le_of_le_one_right (hδpos j).le (h01 x).2
   have hrpos (j : ℕ) (x : E) (hx : x ∈ S) : 0 < (δ j • h) x := by
-    simpa only [Pi.smul_apply, smul_eq_mul] using mul_pos (hδpos j) ((hpos x).2 hx)
+    have hx0 : h x ≠ 0 := Function.mem_support.1 (hsupp ▸ hx)
+    simpa only [Pi.smul_apply, smul_eq_mul] using mul_pos (hδpos j) ((h01 x).1.lt_of_ne' hx0)
   have hbdd {W : Opens E} (hW : IsCompact (closure (W : Set E))) :
       IsBounded ((W ⊔ S : Opens E) : Set E) := by
     rw [Opens.coe_sup]
@@ -189,8 +190,7 @@ private theorem exists_seq_contDiffOn_infEDist_lt_tendstoWkpLoc [FiniteDimension
       ((hrle j x).trans (hδr j))
   · obtain ⟨hW', hW'Ω⟩ := isCompact_closure_sup hW hWΩ hS hSΩ
     exact ((hu _ hW' hW'Ω).variableMollification hp1 (hbdd hW) φ.contDiff_normed
-      normed_unitBump_eq_zero hh hL
-      (h0' W) (hδL j)).mono le_sup_left
+      normed_unitBump_eq_zero hh hL (h0' W) (hδL j)).mono le_sup_left
   · obtain ⟨hW', hW'Ω⟩ := isCompact_closure_sup hW hWΩ hS hSΩ
     exact (((hu _ hW' hW'Ω).tendstoWkp_variableMollification hp1 hp (hbdd hW) φ.contDiff_normed
       normed_unitBump_eq_zero φ.integral_normed hh (h0' W)).comp_tendsto hδ0).mono le_sup_left
