@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Order.LeftRightLim
-public import TauCeti.Probability.StochasticIntegral.Isometric
+public import TauCeti.Probability.StochasticIntegral.Isometric.Basic
 import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Analysis.MeanInequalities
