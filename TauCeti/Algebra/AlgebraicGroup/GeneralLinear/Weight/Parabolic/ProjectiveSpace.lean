@@ -58,12 +58,12 @@ attribute [local instance] standardComodule
 variable {k : Type u} [Field k] {n : ℕ}
 
 variable (k n) in
-/-- **`GL_(n+2)/P_({0}ᶜ)` is represented by projective space.** Over a field, the fppf
-homogeneous quotient of `GL_(n+2)` by the maximal standard parabolic omitting the first simple
-reflection is isomorphic to the sheaf of points of the projective orbit scheme of `[e₀]`. If the
-field is algebraically closed, this scheme is all of `ℙ^(n+1) = P(k^(n+2))` by
-`isIso_projectiveOrbitι`. It is the
-line-stabilizer isomorphism `Comodule.fppfHomogeneousQuotientIsoLineOrbitPoints`, transported along
+/-- **`GL_(n+2)/P_({0}ᶜ)` is represented by the orbit scheme of the line `[e₀]`.** Over a field,
+the fppf homogeneous quotient of `GL_(n+2)` by the maximal standard parabolic omitting the first
+simple reflection is isomorphic to the sheaf of points of the projective orbit scheme of `[e₀]`. If
+the field is algebraically closed, this scheme is all of `ℙ^(n+1) = P(k^(n+2))` by
+`isIso_projectiveOrbitι`. It is the line-stabilizer isomorphism
+`Comodule.fppfHomogeneousQuotientIsoLineOrbitPoints`, transported along
 `stabilizerHopfIdeal_span_single_eq_weightParabolicDefiningHopfIdeal_standardWeight_compl_zero`. -/
 noncomputable def standardWeightComplZeroIsoProjectiveOrbitPoints :
     CommHopfAlgCat.fppfHomogeneousQuotient (coordinateHopfAlgebra k (n + 2))

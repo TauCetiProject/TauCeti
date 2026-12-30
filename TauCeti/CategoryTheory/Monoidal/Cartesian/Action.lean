@@ -598,19 +598,17 @@ theorem orbitMap_left_of_smul_eq {C : Type*} [Category* C] {P Q : MorphismProper
   have hpb (f : G ⟶ X) : IsPullback (fst G Z).left (f ▷ Z).left f.left (fst X Z).left :=
     (TauCeti.isPullback_fst_whiskerRight f Z).map (Over.forget S)
   -- Over `Z`, the two orbit morphisms differ by right multiplication by `g`.
-  let a : G ⊗ Z ⟶ G ⊗ Z := lift (fst G Z * (snd G Z ≫ g)) (snd G Z)
-  let b : G ⊗ Z ⟶ G ⊗ Z := lift (fst G Z * (snd G Z ≫ g)⁻¹) (snd G Z)
-  have : IsIso a := ⟨b, by ext1 <;> simp [a, b, comp_mul, GrpObj.comp_inv],
-    by ext1 <;> simp [a, b, comp_mul]⟩
-  have hab : a ≫ (TauCeti.orbitMap G y ▷ Z) = TauCeti.orbitMap G x ▷ Z := by
+  have hab : (TauCeti.rightTranslationProd g).hom ≫ (TauCeti.orbitMap G y ▷ Z) =
+      TauCeti.orbitMap G x ▷ Z := by
     ext1
     · have h : (snd G Z ≫ g) • (toUnit (G ⊗ Z) ≫ y) = toUnit (G ⊗ Z) ≫ x := by
         rw [toUnit_unique (toUnit (G ⊗ Z)) (snd G Z ≫ toUnit Z), Category.assoc, ← comp_smul, hg,
           Category.assoc]
       rw [Category.assoc, whiskerRight_fst, whiskerRight_fst, TauCeti.comp_orbitMap,
-        TauCeti.comp_orbitMap, comp_smul, lift_fst, ← Category.assoc,
-        toUnit_unique (a ≫ toUnit _) (toUnit _), SemigroupAction.mul_smul, h]
-    · simp [a]
+        TauCeti.comp_orbitMap, comp_smul, TauCeti.rightTranslationProd_hom, lift_fst,
+        ← Category.assoc, toUnit_unique (lift _ _ ≫ toUnit _) (toUnit _),
+        SemigroupAction.mul_smul, h]
+    · simp
   refine of_isPullback_of_descendsAlong (hpb _).flip (Q.of_isPullback
     (Over.isPullback_of_binaryFan_isLimit _ (tensorProductIsBinaryProduct X Z)).flip hZ) ?_
   rw [← hab, Over.comp_left, P.cancel_left_of_respectsIso]

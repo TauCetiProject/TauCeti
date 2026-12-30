@@ -136,7 +136,7 @@ theorem representedQuotientPointsMap_comp_mk :
       map (R := K) (representedQuotientProjection H I e).left (Over.w _) ∘
         affineContinuousMulEquiv H := by
   exact funext fun g ↦ (overHomEquiv_comp (Spec.mapMulEquiv g) _).trans
-    (congrArg _ (overHomEquiv_mapMulEquiv g))
+    (congrArg _ ((overHomEquiv_mapMulEquiv g).trans (affineContinuousMulEquiv_apply g).symm))
 
 variable [IsTopologicalRing K] [IsLocalRing K] [IsOpenUnits K]
 

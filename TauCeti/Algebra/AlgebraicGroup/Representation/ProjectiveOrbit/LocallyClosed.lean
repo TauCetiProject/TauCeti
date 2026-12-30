@@ -62,8 +62,8 @@ section AlgClosed
 
 variable [IsAlgClosed k]
 
-/-- Rational translations are transitive on the closed points of the full projective
-orbit image. -/
+/-- Over an algebraically closed field, rational translations are transitive on the closed points of
+the full projective orbit image. -/
 theorem exists_smul_eq_of_mem_range_projectiveOrbitMap_inter_closedPoints
     (m : M) (hm : Module.IsUnimodular k m)
     {x y : Proj (TauCeti.SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k M))}
@@ -80,7 +80,8 @@ theorem exists_smul_eq_of_mem_range_projectiveOrbitMap_inter_closedPoints
   exact (projectivePointTranslation_projectiveOrbitMap_kernelPoint
     (h * g⁻¹) g m hm).trans (by simp)
 
-/-- A line whose image lies in the orbit of the line `[m]` is a rational translate of `[m]`. -/
+/-- Over an algebraically closed field, a line whose image lies in the orbit of the line `[m]` is a
+rational translate of `[m]`. -/
 theorem exists_span_basePointsRepresentation_eq_of_mem_range
     (m : M) (hm : Module.IsUnimodular k m) (n : M) (hn : Module.IsUnimodular k n)
     (hnm : projectiveOrbitMap (H := H) n hn (AlgHom.kernelPoint (Bialgebra.counitAlgHom k H)) ∈
@@ -98,9 +99,9 @@ theorem exists_span_basePointsRepresentation_eq_of_mem_range
     (by simpa [AlgHom.convOne_def] using hg)
   simpa using h
 
-/-- **Orbits are equal or disjoint at lines.** The orbit of the line `[n]` equals the orbit of
-`[m]` exactly when `[n]` lies in the orbit of `[m]`. Both orbits are full topological images,
-including nonclosed points. -/
+/-- **Orbits are equal or disjoint at lines.** Over an algebraically closed field, the orbit of the
+line `[n]` equals the orbit of `[m]` exactly when `[n]` lies in the orbit of `[m]`. Both orbits are
+full topological images, including nonclosed points. -/
 theorem range_projectiveOrbitMap_eq_iff
     (m : M) (hm : Module.IsUnimodular k m) (n : M) (hn : Module.IsUnimodular k n) :
     Set.range (projectiveOrbitMap (H := H) n hn) = Set.range (projectiveOrbitMap (H := H) m hm) ↔

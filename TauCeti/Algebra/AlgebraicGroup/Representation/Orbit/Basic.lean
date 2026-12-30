@@ -66,15 +66,16 @@ of the Lie algebra as the homogeneous space of its centralizer.
   `Comodule.closure_range_projectiveOrbitMap_mk_one_eq_univ`: an orbit of dimension `dim M` is
   open and dense.
 * `Comodule.exists_basePointsRepresentation_eq_of_finrank_le` and
-  `Comodule.range_projectiveOrbitMap_mk_one_eq_of_finrank_le`: two vectors whose orbits have
-  dimension `dim M` are conjugate under the rational points of `G` and have identical topological
-  orbit images in `P(M × k)`, including nonclosed points.
+  `Comodule.range_projectiveOrbitMap_mk_one_eq_of_finrank_le`: over an algebraically closed field,
+  two vectors whose orbits have dimension `dim M` are conjugate under the rational points of `G` and
+  have identical topological orbit images in `P(M × k)`, including nonclosed points.
 * `Comodule.isOpen_range_projectiveOrbitMap_mk_one_of_range_eq_top`,
   `Comodule.closure_range_projectiveOrbitMap_mk_one_eq_univ_of_range_eq_top`,
   `Comodule.exists_basePointsRepresentation_eq_of_range_eq_top`, and
-  `Comodule.range_projectiveOrbitMap_mk_one_eq_of_range_eq_top`: in characteristic zero, a vector
-  `v` with `𝔤 • v = M` has an open dense orbit, and any two such vectors are conjugate and share
-  the same topological orbit image in `P(M × k)`, including nonclosed points.
+  `Comodule.range_projectiveOrbitMap_mk_one_eq_of_range_eq_top`: over an algebraically closed field
+  of characteristic zero, a vector `v` with `𝔤 • v = M` has an open dense orbit, and any two such
+  vectors are conjugate and share the same topological orbit image in `P(M × k)`, including
+  nonclosed points.
 
 ## References
 
@@ -404,8 +405,8 @@ theorem isOpen_range_projectiveOrbitMap_mk_one (v : M)
       (Module.isUnimodular_mk_one v))) :=
   isOpen_range_projectiveOrbitMap _ _ (finrank_prod_le_of_finrank_le v hv)
 
-/-- **Two orbits of full dimension are conjugate.** If the orbits of `v` and `w` both have
-dimension `dim M`, some rational point of `G` carries `v` to `w`. -/
+/-- **Two orbits of full dimension are conjugate.** Over an algebraically closed field, if the
+orbits of `v` and `w` both have dimension `dim M`, some rational point of `G` carries `v` to `w`. -/
 theorem exists_basePointsRepresentation_eq_of_finrank_le (v w : M)
     (hv : (Module.finrank k M : WithBot ℕ∞) ≤
       topologicalKrullDim (Set.range (projectiveOrbitMap (H := H) ((v, 1) : M × k)
@@ -418,8 +419,9 @@ theorem exists_basePointsRepresentation_eq_of_finrank_le (v w : M)
     (finrank_prod_le_of_finrank_le v hv) (finrank_prod_le_of_finrank_le w hw)
   exact ⟨g, basePointsRepresentation_eq_of_span_eq hg⟩
 
-/-- **Two orbits of full dimension coincide.** If the orbits of `v` and `w` both have dimension
-`dim M`, their topological orbit images in `P(M × k)`, including nonclosed points, are equal. -/
+/-- **Two orbits of full dimension coincide.** Over an algebraically closed field, if the orbits of
+`v` and `w` both have dimension `dim M`, their topological orbit images in `P(M × k)`, including
+nonclosed points, are equal. -/
 theorem range_projectiveOrbitMap_mk_one_eq_of_finrank_le (v w : M)
     (hv : (Module.finrank k M : WithBot ℕ∞) ≤
       topologicalKrullDim (Set.range (projectiveOrbitMap (H := H) ((v, 1) : M × k)
@@ -432,7 +434,8 @@ theorem range_projectiveOrbitMap_mk_one_eq_of_finrank_le (v w : M)
   range_projectiveOrbitMap_eq _ _ _ _ (finrank_prod_le_of_finrank_le v hv)
     (finrank_prod_le_of_finrank_le w hw)
 
-/-- In characteristic zero, the orbit of a vector `v` with `𝔤 • v = M` has dimension `dim M`. -/
+/-- Over an algebraically closed field of characteristic zero, the orbit of a vector `v` with
+`𝔤 • v = M` has dimension `dim M`. -/
 private theorem finrank_le_of_range_eq_top [CharZero k] (v : M)
     (hv : LinearMap.range ((differential (R := k) (H := H) (M := M)).toLinearMap.flip v) = ⊤) :
     (Module.finrank k M : WithBot ℕ∞) ≤
@@ -440,27 +443,28 @@ private theorem finrank_le_of_range_eq_top [CharZero k] (v : M)
         (Module.isUnimodular_mk_one v))) := by
   rw [topologicalKrullDim_range_projectiveOrbitMap_mk_one_eq_finrank_range, hv, finrank_top]
 
-/-- **A vector with surjective orbit differential has a dense orbit.** In characteristic zero, if
-the differentiated action `X ↦ X • v` of the Lie algebra `𝔤` of `G` is onto `M`, the closure of the
-orbit of `v` is the whole projective completion `P(M × k)` of `M`. -/
+/-- **A vector with surjective orbit differential has a dense orbit.** Over an algebraically closed
+field of characteristic zero, if the differentiated action `X ↦ X • v` of the Lie algebra `𝔤` of `G`
+is onto `M`, the closure of the orbit of `v` is the whole projective completion `P(M × k)` of
+`M`. -/
 theorem closure_range_projectiveOrbitMap_mk_one_eq_univ_of_range_eq_top [CharZero k] (v : M)
     (hv : LinearMap.range ((differential (R := k) (H := H) (M := M)).toLinearMap.flip v) = ⊤) :
     closure (Set.range (projectiveOrbitMap (H := H) ((v, 1) : M × k)
       (Module.isUnimodular_mk_one v))) = Set.univ :=
   closure_range_projectiveOrbitMap_mk_one_eq_univ v (finrank_le_of_range_eq_top v hv)
 
-/-- **A vector with surjective orbit differential has an open orbit.** In characteristic zero, if
-the differentiated action `X ↦ X • v` of the Lie algebra `𝔤` of `G` is onto `M`, the orbit of `v`
-is open in the projective completion `P(M × k)` of `M`. -/
+/-- **A vector with surjective orbit differential has an open orbit.** Over an algebraically closed
+field of characteristic zero, if the differentiated action `X ↦ X • v` of the Lie algebra `𝔤` of `G`
+is onto `M`, the orbit of `v` is open in the projective completion `P(M × k)` of `M`. -/
 theorem isOpen_range_projectiveOrbitMap_mk_one_of_range_eq_top [CharZero k] (v : M)
     (hv : LinearMap.range ((differential (R := k) (H := H) (M := M)).toLinearMap.flip v) = ⊤) :
     IsOpen (Set.range (projectiveOrbitMap (H := H) ((v, 1) : M × k)
       (Module.isUnimodular_mk_one v))) :=
   isOpen_range_projectiveOrbitMap_mk_one v (finrank_le_of_range_eq_top v hv)
 
-/-- **Vectors with surjective orbit differentials are conjugate.** In characteristic zero, if the
-differentiated actions `X ↦ X • v` and `X ↦ X • w` of the Lie algebra `𝔤` of `G` are both onto
-`M`, some rational point of `G` carries `v` to `w`. -/
+/-- **Vectors with surjective orbit differentials are conjugate.** Over an algebraically closed
+field of characteristic zero, if the differentiated actions `X ↦ X • v` and `X ↦ X • w` of the Lie
+algebra `𝔤` of `G` are both onto `M`, some rational point of `G` carries `v` to `w`. -/
 theorem exists_basePointsRepresentation_eq_of_range_eq_top [CharZero k] (v w : M)
     (hv : LinearMap.range ((differential (R := k) (H := H) (M := M)).toLinearMap.flip v) = ⊤)
     (hw : LinearMap.range ((differential (R := k) (H := H) (M := M)).toLinearMap.flip w) = ⊤) :
@@ -468,10 +472,10 @@ theorem exists_basePointsRepresentation_eq_of_range_eq_top [CharZero k] (v w : M
   exists_basePointsRepresentation_eq_of_finrank_le v w (finrank_le_of_range_eq_top v hv)
     (finrank_le_of_range_eq_top w hw)
 
-/-- **Vectors with surjective orbit differentials have the same orbit.** In characteristic zero, if
-the differentiated actions `X ↦ X • v` and `X ↦ X • w` of the Lie algebra `𝔤` of `G` are both onto
-`M`, the topological orbit images of `v` and `w` in `P(M × k)`, including nonclosed points,
-coincide. -/
+/-- **Vectors with surjective orbit differentials have the same orbit.** Over an algebraically
+closed field of characteristic zero, if the differentiated actions `X ↦ X • v` and `X ↦ X • w` of
+the Lie algebra `𝔤` of `G` are both onto `M`, the topological orbit images of `v` and `w` in
+`P(M × k)`, including nonclosed points, coincide. -/
 theorem range_projectiveOrbitMap_mk_one_eq_of_range_eq_top [CharZero k] (v w : M)
     (hv : LinearMap.range ((differential (R := k) (H := H) (M := M)).toLinearMap.flip v) = ⊤)
     (hw : LinearMap.range ((differential (R := k) (H := H) (M := M)).toLinearMap.flip w) = ⊤) :

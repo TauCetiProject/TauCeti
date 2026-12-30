@@ -72,10 +72,10 @@ private theorem definingHopfIdeal_two_eq :
       (n := 0) k)
 
 variable (k) in
-/-- **`GL₂/B` is the projective line.** Over a field, the fppf homogeneous quotient of `GL₂` by its
-upper-triangular subgroup is isomorphic to the sheaf of points of the projective orbit scheme of
-`[e₀]`. If the field is algebraically closed, this scheme is all of `ℙ¹ = P(k²)` by
-`isIso_projectiveOrbitι`. It is
+/-- **`GL₂/B` is represented by the orbit scheme of the line `[e₀]`.** Over a field, the fppf
+homogeneous quotient of `GL₂` by its upper-triangular subgroup is isomorphic to the sheaf of points
+of the projective orbit scheme of `[e₀]`. If the field is algebraically closed, this scheme is all
+of `ℙ¹ = P(k²)` by `isIso_projectiveOrbitι`. The isomorphism is
 `standardWeightComplZeroIsoProjectiveOrbitPoints` in rank two, transported along the equality of
 `B` with `P_({0}ᶜ)`. -/
 noncomputable def fppfHomogeneousQuotientIsoProjectiveOrbitPoints :

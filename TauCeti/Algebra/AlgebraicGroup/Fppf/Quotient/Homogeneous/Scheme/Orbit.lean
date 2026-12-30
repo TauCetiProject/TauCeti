@@ -254,7 +254,6 @@ theorem stabilizerHopfIdeal_representedQuotientProjection
 
 /-- The orbit map of the identity coset of a represented quotient `G/P` is the projection from
 `G`. -/
-@[simp]
 theorem orbitMap_representedQuotientProjection_one :
     orbitMap ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)))
         (η[(Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))] ≫
