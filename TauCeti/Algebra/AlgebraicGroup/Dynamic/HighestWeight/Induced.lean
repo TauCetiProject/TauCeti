@@ -102,9 +102,8 @@ theorem IsHighestWeightVector.apply_val_eq_single_of_mem_leftWeightSubcomodule
   let q := (Bialgebra.Quotient.mkBialgHom (R := R)
     (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toCoalgHom
   have hq : (q : H →ₗ[R] _) =
-      (Ideal.Quotient.mkₐ R (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap := by
-    rw [← CoalgHom.toLinearMap_eq_ofClass, toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap,
-      Bialgebra.Quotient.mkBialgHom_toAlgHom]
+      (Ideal.Quotient.mkₐ R (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap :=
+    Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap _
   -- A function in `Ind_B^G χ` that is fixed by `U(l)` and vanishes at the identity is zero.
   have hε : Coalgebra.counit (R := R) v ≠ 0 := fun h ↦ hv.ne_zero <|
     GroupLike.eq_zero_of_mem_leftWeightSubcomodule_of_counit_eq_zero (g := q) (ψ := 1)
@@ -181,14 +180,8 @@ theorem isHighestWeight_iff_eq_of_le_oppositeParabolicInduced_of_ne_bot
       χ.val = MonoidAlgebra.single x 1)
     {W : Subcomodule k H H} (hW : W ≤ π.oppositeParabolicInduced ψ χ) (hW₀ : W ≠ ⊥)
     {y : X} : π.IsHighestWeight ψ W y ↔ y = x := by
-  have hq : ((Bialgebra.Quotient.mkBialgHom (R := k)
-      (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toCoalgHom : H →ₗ[k] _) =
-      (Ideal.Quotient.mkₐ k
-        (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toLinearMap := by
-    rw [← CoalgHom.toLinearMap_eq_ofClass, toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap,
-      Bialgebra.Quotient.mkBialgHom_toAlgHom]
   have hfg := injective_map_parabolic_cocharacter_inv_unipotent_comp_comul π ψ
-  rw [← hq] at hfg
+  rw [← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap] at hfg
   rw [isHighestWeight_iff_of_le_leftWeightSubcomodule_of_ne_bot hfg
     (r := (Bialgebra.Quotient.liftBialgHom _ π
       (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ⁻¹)).toCoalgHom)
@@ -211,7 +204,7 @@ theorem pairing_le_of_weightSpace_oppositeParabolicInduced_ne_bot {X : Type u} [
     (hy : weightSpace (π.oppositeParabolicInduced ψ χ) π.toCoalgHom y ≠ ⊥) :
     pairing y ψ' ≤ pairing x ψ' := by
   have hfg := injective_map_parabolic_cocharacter_inv_unipotent_comp_comul π ψ
-  rw [← CommHopfAlgCat.mkQuotient_toLinearMap (.of k H), CommHopfAlgCat.hom_mkQuotient] at hfg
+  rw [← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap] at hfg
   have hm : (((BialgHom.id k _).cocharacter ψ'⁻¹).comp (Bialgebra.Quotient.liftBialgHom _ π
       (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ⁻¹))).comp
         (Bialgebra.Quotient.mkBialgHom _) = π.cocharacter ψ'⁻¹ := by

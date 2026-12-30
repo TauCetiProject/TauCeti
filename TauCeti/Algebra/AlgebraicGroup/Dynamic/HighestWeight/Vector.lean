@@ -173,11 +173,8 @@ private theorem corestrict_coact_eq_tmul_one_iff :
       (Ideal.Quotient.mkₐ R
           (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap.lTensor V
         (Comodule.coact v) = v ⊗ₜ[R] 1 := by
-  have hq : (Bialgebra.Quotient.mkBialgHom (R := R)
-      (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toCoalgHom.toLinearMap =
-      (Ideal.Quotient.mkₐ R (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap := by
-    rw [toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap, Bialgebra.Quotient.mkBialgHom_toAlgHom]
-  rw [Comodule.corestrict_coact_apply, ← LinearMap.lTensor_def, hq]
+  rw [Comodule.corestrict_coact_apply, ← LinearMap.lTensor_def, CoalgHom.toLinearMap_eq_ofClass,
+    Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap]
 
 /-- An injective morphism of representations preserves and reflects highest weight vectors. The
 coordinate ring of `U(l)` is assumed to be flat, as it is over a field. -/

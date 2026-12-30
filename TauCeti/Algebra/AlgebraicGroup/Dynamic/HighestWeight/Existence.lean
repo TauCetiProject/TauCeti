@@ -115,20 +115,11 @@ theorem oppositeParabolicInduced_ne_bot_iff_exists_map_comul_eq_tmul_one :
       (Ideal.Quotient.mkₐ k (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toLinearMap
       (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap
       (Coalgebra.comul F) = χ.val ⊗ₜ[k] 1 := by
-  let f := (Bialgebra.Quotient.mkBialgHom (R := k)
-    (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toCoalgHom
   let q := (Bialgebra.Quotient.mkBialgHom (R := k)
     (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toCoalgHom
-  have hf : (f : H →ₗ[k] _) = (Ideal.Quotient.mkₐ k
-      (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toLinearMap := by
-    rw [← CoalgHom.toLinearMap_eq_ofClass, toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap,
-      Bialgebra.Quotient.mkBialgHom_toAlgHom]
-  have hq : (q : H →ₗ[k] _) = (Ideal.Quotient.mkₐ k
-      (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap := by
-    rw [← CoalgHom.toLinearMap_eq_ofClass, toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap,
-      Bialgebra.Quotient.mkBialgHom_toAlgHom]
   have hfq := injective_map_parabolic_cocharacter_inv_unipotent_comp_comul π ψ
-  rw [← hf, ← hq] at hfq ⊢
+  rw [← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap,
+    ← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap] at hfq ⊢
   constructor
   · -- A highest weight vector, divided by its value at the identity, is such a function.
     intro h
@@ -138,7 +129,7 @@ theorem oppositeParabolicInduced_ne_bot_iff_exists_map_comul_eq_tmul_one :
     obtain ⟨v, hv⟩ := isHighestWeight_iff.mp hx
     have hvq : (q : H →ₗ[k] _).lTensor H (Coalgebra.comul (v : H)) = (v : H) ⊗ₜ[k]
         (1 : GroupLike k (H ⧸ (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal)).val := by
-      rw [hq, GroupLike.val_one]
+      rw [Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap, GroupLike.val_one]
       exact (isHighestWeightVector_coe_iff.mpr hv).lTensor_coact_eq_tmul_one
     have hε : Coalgebra.counit (R := k) (v : H) ≠ 0 := fun h ↦ hv.ne_zero <| Subtype.ext <|
       GroupLike.eq_zero_of_mem_leftWeightSubcomodule_of_counit_eq_zero hfq v.property hvq h
