@@ -296,12 +296,8 @@ theorem continuous_hamiltonianCurvature_family (ω : SymplecticForm V)
     (hKt : ContDiff ℝ 1 (fun q : (P × (ℝ × ℝ)) × V ↦ Kt q.1.1 q.1.2 q.2)) :
     Continuous (fun q : (P × (ℝ × ℝ)) × V ↦
       ω.hamiltonianCurvature (Ks q.1.1) (Kt q.1.1) q.1.2 q.2) := by
-  have hKs' := contMDiff_prod_prod_modelWithCornersSelf_iff.2
-    (contMDiff_prod_modelWithCornersSelf_iff.2 hKs.contMDiff)
-  have hKt' := contMDiff_prod_prod_modelWithCornersSelf_iff.2
-    (contMDiff_prod_modelWithCornersSelf_iff.2 hKt.contMDiff)
-  simpa using ((isNondegenerate_constSmooth ω).contMDiff_hamiltonianCurvature_family (n := 0)
-    (by simp) (by simpa using hKs') (by simpa using hKt')).continuous
+  simpa only [univ_prod_univ, continuousOn_univ] using
+    ω.continuousOn_hamiltonianCurvature_family isOpen_univ hKs.contDiffOn hKt.contDiffOn
 
 /-- A jointly `C¹` family supported in a common compact domain set has a finite integrated
 curvature bound, uniform over compact parameter and target windows and over all maps into the
