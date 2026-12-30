@@ -135,7 +135,7 @@ the full variable type is infinite.
 * `Finsupp.ncard_setOf_degree_eq`: in `d` variables there are `d.multichoose n` exponent vectors
   of degree `n`.
 * `Finsupp.ncard_setOf_support_subset_degree_eq`: there are `T.ncard.multichoose n` exponent
-  vectors of degree `n` supported in a finite set `T`.
+  vectors of degree `n` supported in a set `T`.
 * `Finsupp.card_degree_le_eq_choose`: there are `(m + d choose d)` exponent vectors of degree at
   most `m` in `d` variables.
 * `Finsupp.weight_vecCons_one`, `Finsupp.injOn_weight_vecCons_one`: the weight `![1, B]` sends
@@ -628,18 +628,30 @@ instance fintypeDegreeEq {σ : Type*} [Fintype σ] [DecidableEq σ] (n : ℕ) :
   Fintype.ofFinset (p := {s : σ →₀ ℕ | s.degree = n}) ((Finset.univ : Finset σ).finsuppAntidiag n)
     fun s ↦ by simp [Finset.mem_finsuppAntidiag, degree_eq_sum]
 
-/-- There are `T.ncard.multichoose n` exponent vectors of degree `n` supported in a finite set `T`
-of variables. -/
-theorem ncard_setOf_support_subset_degree_eq {σ : Type*} (T : Set σ) [Finite T] (n : ℕ) :
+/-- There are `T.ncard.multichoose n` exponent vectors of degree `n` supported in a set `T` of
+variables. If `T` is infinite, both sides are `1` for `n = 0` and `0` by convention for `n > 0`. -/
+theorem ncard_setOf_support_subset_degree_eq {σ : Type*} (T : Set σ) (n : ℕ) :
     {s : σ →₀ ℕ | ↑s.support ⊆ T ∧ s.degree = n}.ncard = T.ncard.multichoose n := by
   classical
+  obtain hT | hT := T.finite_or_infinite
+  swap
+  · obtain rfl | hn := eq_or_ne n 0
+    · have h0 : {s : σ →₀ ℕ | ↑s.support ⊆ T ∧ s.degree = 0} = {0} := by
+        ext s
+        simp +contextual [degree_eq_zero_iff]
+      rw [h0, Set.ncard_singleton, Nat.multichoose_zero_right]
+    · have hinf : {s : σ →₀ ℕ | ↑s.support ⊆ T ∧ s.degree = n}.Infinite :=
+        Set.infinite_of_injOn_mapsTo (f := (single · n)) (single_left_injective hn).injOn
+          (fun i hi ↦ ⟨by simpa [support_single i hn] using hi, degree_single i n⟩) hT
+      obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+      rw [hinf.ncard, hT.ncard, Nat.multichoose_zero_succ]
   have h : {s : σ →₀ ℕ | ↑s.support ⊆ T ∧ s.degree = n} =
-      (T.toFinite.toFinset.finsuppAntidiag n : Set (σ →₀ ℕ)) := by
+      (hT.toFinset.finsuppAntidiag n : Set (σ →₀ ℕ)) := by
     ext s
     simp only [Set.mem_ofPred_eq, Finset.mem_coe, Finset.mem_finsuppAntidiag', degree_apply,
       Finsupp.sum, ← Finset.coe_subset, Set.Finite.coe_toFinset, and_comm]
   rw [h, Set.ncard_coe_finset, Finset.card_finsuppAntidiag_nat_eq_multichoose,
-    Set.ncard_eq_toFinset_card T T.toFinite]
+    Set.ncard_eq_toFinset_card T hT]
 
 /-- In `d = card σ` variables there are `d.multichoose n` exponent vectors of degree `n`. -/
 theorem ncard_setOf_degree_eq {σ : Type*} [Fintype σ] (n : ℕ) :
