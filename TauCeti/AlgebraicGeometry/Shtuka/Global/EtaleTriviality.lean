@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.Frobenius.Partial.GlobalSections
 import TauCeti.AlgebraicGeometry.Shtuka.Global.FrobeniusMatrix
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Semilocal
 import TauCeti.RingTheory.Spectrum.Prime.Point
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Étale-local existence of level structures
@@ -190,7 +191,7 @@ private theorem exists_finite_etale_mul_eq {R : Type u} [CommRing R] [Algebra k 
       ∃ g : GL (Fin n) Γ(pullback (Over.mk (Spec.algebraMap k R')).hom f, ⊤),
         g * A.map (baseChangeMap f (specOverMap ψ)).appTop.hom =
           g.map (partialFrobeniusAppTop f (Over.mk (Spec.algebraMap k R')) ha) := by
-  have : Finite k := Nat.finite_of_card_ne_zero (ha ▸ pow_ne_zero a (Fact.out : p.Prime).ne_zero)
+  have : Finite k := finite_of_natCard_eq_pow (Fact.out : p.Prime).ne_zero ha
   have := Fintype.ofFinite k
   have : IsAffine X := isAffine_of_isAffineHom f
   -- With this algebra structure, the hypothesis `hf` of `tensorGlobalSectionsEquiv` holds by `rfl`.
@@ -244,11 +245,11 @@ theorem exists_mem_finite_etale_iso_trivial [IsFinite f] (hU : ∀ j, legsCompl 
   have hU₁ (j : Fin m) : legsCompl c (fun b ↦ ψ₁ ≫ x b) j = ⊤ := top_le_iff.mp
     ((preimage_legsCompl_le_comp c ψ₁ x j).trans' (by rw [hU j, Scheme.Hom.preimage_top]))
   let E₁ := (baseChange ψ₁ hx).obj E
+  have h₁ := FixedRank.nonempty_pullback_comp_iso_free l (pullback.fst S.hom f ⁻¹ᵁ W).ι
+    (E.chain.bundle (Fin.last m)) ⟨eW⟩
+  rw [hl] at h₁
   -- The last bundle of `E₁` is the pullback of the last bundle of `E`, by definition.
-  let e₁ : E₁.chain.bundle (Fin.last m) ≅ FixedRank.free _ n := ObjectProperty.isoMk _
-    ((FiniteLocallyFreeSheaf.pullbackCompIsoOfEq hl).symm.app (E.chain.bundle (Fin.last m)).obj ≪≫
-      (FiniteLocallyFreeSheaf.pullback l).mapIso ((FixedRank.toFiniteLocallyFree _ n).mapIso eW) ≪≫
-      FiniteLocallyFreeSheaf.pullbackFreeIso l _)
+  obtain ⟨e₁⟩ : Nonempty (E₁.chain.bundle (Fin.last m) ≅ FixedRank.free _ n) := h₁
   obtain ⟨A, ⟨eA⟩⟩ := exists_iso_ofMatrix hU₁ E₁ e₁
   -- Trivialize the Frobenius matrix over a finite étale cover.
   obtain ⟨R', _, _, ψ, hfin, het, hsurj, g, hg⟩ := exists_finite_etale_mul_eq ha A
