@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Realization
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.ClassicalRelations
 public import TauCeti.RingTheory.DividedPowers.Associative
 
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Generators
 
 /-!
@@ -55,8 +56,8 @@ private theorem rationalCartanMap_repr (y : Y) :
   let := Fintype.ofFinite κ
   rw [rationalCartanMap_apply]
   simp only [Int.cast_smul_eq_zsmul ℚ (M := IntegralFormAtOne D ℚ)]
-  simpa only [map_sum, map_zsmul, toralHHom_apply] using
-    congrArg (toralHHom D ℚ) (b.sum_repr y)
+  simpa only [toralHHom_apply] using
+    (b.apply_eq_sum_repr_zsmul (N := IntegralFormAtOne D ℚ) (toralHHom D ℚ) y).symm
 
 variable {D b}
 
@@ -160,9 +161,8 @@ theorem classicalEnvelopingHom_dividedPower_positiveGenerator (i : ι) (n : ℕ)
         (UniversalEnvelopingAlgebra.ι ℚ (KacMoody.positiveGenerator (D.realization b) i))) =
       dividedE D ℚ i n := by
   rw [map_dividedPower, classicalEnvelopingHom_positiveGenerator, dividedPower_def,
-    inv_smul_eq_iff₀ (by exact_mod_cast Nat.factorial_ne_zero n),
-    Nat.cast_smul_eq_nsmul ℚ (M := IntegralFormAtOne D ℚ),
-    factorial_smul_dividedE (R := ℚ) (by simp)]
+    ← factorial_smul_dividedE (R := ℚ) (by simp),
+    TauCeti.inv_natCast_smul_nsmul n.factorial_ne_zero]
 
 /-- The classical divided powers of a simple lowering generator map to the specialized ones. -/
 @[simp↓]
@@ -172,9 +172,8 @@ theorem classicalEnvelopingHom_dividedPower_negativeGenerator (i : ι) (n : ℕ)
         (UniversalEnvelopingAlgebra.ι ℚ (KacMoody.negativeGenerator (D.realization b) i))) =
       dividedF D ℚ i n := by
   rw [map_dividedPower, classicalEnvelopingHom_negativeGenerator, dividedPower_def,
-    inv_smul_eq_iff₀ (by exact_mod_cast Nat.factorial_ne_zero n),
-    Nat.cast_smul_eq_nsmul ℚ (M := IntegralFormAtOne D ℚ),
-    factorial_smul_dividedF (R := ℚ) (by simp)]
+    ← factorial_smul_dividedF (R := ℚ) (by simp),
+    TauCeti.inv_natCast_smul_nsmul n.factorial_ne_zero]
 
 /-- The classical map sends the binomial in the Cartan element attached to `y`, with integer
 shift `c`, to the corresponding specialized toral binomial. -/
