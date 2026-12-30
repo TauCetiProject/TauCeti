@@ -27,7 +27,8 @@ this action. We identify it with a quotient norm of `L^{p'}(μ; X⋆)`. The join
 absolutely homogeneous (`TauCeti.jointSumNorm_smul`), and a coefficient functional of finite dual
 norm is bounded on every tuple of finite joint sum norm by the product of the two norms
 (`TauCeti.enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm`). A bound of the coefficient sums for
-one family of coordinates by those for another bounds the dual norms in the opposite direction
+one family of coordinates by those for another bounds the dual norms in the opposite direction, if
+the sums and the dual norm for the first family are finite
 (`TauCeti.jointDualNorm_le_mul_jointDualNorm`).
 
 For one coordinate, `TauCeti.jointSumNorm_unique` and `TauCeti.jointDualNorm_unique` give the
@@ -158,10 +159,11 @@ theorem enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm (hf : jointDualNorm a 
   · -- Normalize `x` to have joint sum norm one.
     exact ENNReal.le_mul_of_forall_enorm_mul_le 𝕜 h0 hx fun c hc ↦ key c hc.le
 
-/-- **Comparison of joint dual norms.** If every coefficient sum with the coordinates `a'` has norm
-at most `B` times that of the sum with the coordinates `a` and the same vectors, then the dual norm
-for `a` is at most `B` times the dual norm for `a'`. The coordinates may live on different measure
-spaces and have different exponents. -/
+/-- **Comparison of joint dual norms.** Suppose that the coefficient sums with the coordinates `a'`
+have finite norms, and that each is at most `B` times the norm of the sum with the coordinates `a`
+and the same vectors. If the dual norm of `f` for `a'` is finite, then the dual norm for `a` is at
+most `B` times the dual norm for `a'`. The coordinates may live on different measure spaces and have
+different exponents. -/
 theorem jointDualNorm_le_mul_jointDualNorm {Ω' : Type*} [MeasurableSpace Ω'] {μ' : Measure Ω'}
     {a' : ι → Ω' → 𝕜} {p' B : ℝ≥0∞} (hf : jointDualNorm a' p' μ' f ≠ ∞)
     (ha' : ∀ x : ι → X, jointSumNorm a' p' μ' x ≠ ∞)
@@ -222,6 +224,16 @@ theorem sum_apply_integral_smul {V : Type*} [NormedAddCommGroup V] [NormedSpace 
     rw [← (z i).integral_comp_comm (hint i)]
     simp
   · exact ((z i).integrable_comp (hint i)).congr (ae_of_all _ fun ω ↦ by simp)
+
+/-- Functionals `z i` applied to the coefficients `∫ conj (b i) • F dμ` of a function `F ∈ Lᵖ(μ; V)`
+give the integral pairing of `∑ i, conj (b i) • z i` with `F`. -/
+theorem BiorthogonalAt.sum_apply_integral_conj_smul {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace 𝕜 V] [NormedSpace ℝ V] [CompleteSpace V] {b : ι → Ω → 𝕜}
+    (hab : BiorthogonalAt a b p μ) {F : Ω → V} (hF : MemLp F p μ) (z : ι → StrongDual 𝕜 V) :
+    ∑ i, z i (∫ ω, conj (b i ω) • F ω ∂μ) = ∫ ω, (∑ i, conj (b i ω) • z i) (F ω) ∂μ := by
+  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
+  refine sum_apply_integral_smul (p := p.conjExponent) (fun i ↦ (hab.memLp_right i).star) ?_ z
+  rwa [ENNReal.HolderConjugate.conjExponent_eq (p := p.conjExponent) (q := p)]
 
 /-- The coefficient functional evaluated on a tuple through the moments of `F` is the integral
 pairing of `F` with the corresponding random sum. -/

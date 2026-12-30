@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.DoubleDual
-public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
+public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Bidual
 public import TauCeti.Probability.RandomSums.FirstChaos.Truncation
-import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
+import TauCeti.MeasureTheory.Function.SimpleFunc.Lp
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import TauCeti.Probability.RandomSums.Duality
 
 /-!
 # The exact norm of a finite coordinate projection
@@ -26,7 +24,8 @@ For a tuple `x` in `E` let `N x = ‖∑ i ∈ t, a i • x i‖_p` be the norm 
 let the *dual test* `D x` be the supremum of `|∑ i ∈ t, y i (x i)|` over the tuples `y` in `E⋆` with
 `‖∑ i ∈ t, conj (b i) • y i‖_{p'} ≤ 1`. In terms of `TauCeti.jointSumNorm` and
 `TauCeti.jointDualNorm`, `D x` is the joint dual norm of the image of `x` in `E⋆⋆` for the
-coordinates `conj (b i)`. Hölder's inequality gives `D x ≤ N x`.
+coordinates `conj (b i)`. Hölder's inequality gives `D x ≤ N x`
+(`TauCeti.BiorthogonalAt.jointDualNorm_inclusionInDoubleDual_le_jointSumNorm`).
 
 * The norm of the truncation is the best constant `K` in the converse inequality `N x ≤ K * D x`,
   that is, the supremum of the ratios `N x / D x`
@@ -38,9 +37,16 @@ coordinates `conj (b i)`. Hölder's inequality gives `D x ≤ N x`.
   itself if `E = X⋆`.
 * If the coefficient sums of one system are at most `A` times those of another for vectors in `E`,
   and the sums of the conjugated tests at most `B` times those of the other for functionals in `E⋆`,
-  then the norms of the truncations differ by a factor of at most `A * B`
+  then the norm of the truncation for the first system is at most `A * B` times that for the second
   (`TauCeti.BiorthogonalAt.enorm_truncation_le_mul_mul_of_forall_jointSumNorm_le`). The measure
   spaces and the exponents of the two systems may be different.
+
+For `1 < p < ∞` the measure space is arbitrary. At the endpoints the bounds for `N x`, and hence the
+exact formula, need a condition on `μ`: for `p = 1` it is assumed to be semifinite, that is, every
+measurable set of nonzero measure contains one of finite nonzero measure, and for `p = ∞` it is
+assumed to be σ-finite. In the comparison of two systems these conditions concern only the system
+whose truncation gives the upper bound. The bound
+`TauCeti.BiorthogonalAt.enorm_truncation_le_of_forall_jointSumNorm_le` needs neither.
 
 The tuples are indexed by any finite type `κ` with an equivalence `κ ≃ t`, such as `t` itself,
 `Fin t.card`, or the full index type if `t = Finset.univ`.
@@ -69,39 +75,13 @@ variable {Ω ι κ 𝕜 E : Type*} [MeasurableSpace Ω] [RCLike 𝕜] [Fintype �
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {μ : Measure Ω} {p : ℝ≥0∞} [Fact (1 ≤ p)] {a b : ι → Ω → 𝕜} {t : Finset ι}
 
-/-- **Hölder's inequality for the dual test.** The dual test of a tuple `x`, the supremum of
-`|∑ k, y k (x k)|` over the functionals with `‖∑ k, conj (b k) • y k‖_{p'} ≤ 1`, is at most the norm
-of the coefficient sum of `x`. -/
-theorem jointDualNorm_inclusionInDoubleDual_le_jointSumNorm {a b : κ → Ω → 𝕜}
-    (h : BiorthogonalAt a b p μ) (x : κ → E) :
-    jointDualNorm (fun k ω ↦ conj (b k ω)) p.conjExponent μ
-        (fun k ↦ NormedSpace.inclusionInDoubleDual 𝕜 E (x k)) ≤ jointSumNorm a p μ x := by
-  refine jointDualNorm_le_iff.2 fun y hy ↦ ?_
-  simp only [NormedSpace.dual_def]
-  rw [jointSumNorm_def] at hy ⊢
-  exact (h.enorm_sum_apply_le y x).trans (mul_le_of_le_one_left' hy)
-
-/-- The dual test of a tuple is finite. -/
-theorem jointDualNorm_inclusionInDoubleDual_ne_top (h : BiorthogonalAt a b p μ) (e : κ ≃ t)
-    (x : κ → E) :
-    jointDualNorm (fun k ω ↦ conj (b (e k) ω)) p.conjExponent μ
-      (fun k ↦ NormedSpace.inclusionInDoubleDual 𝕜 E (x k)) ≠ ∞ :=
-  ne_top_of_le_ne_top (jointSumNorm_ne_top (fun k ↦ h.memLp_left (e k)) x)
-    (h.comp_injective (Subtype.val_injective.comp e.injective)
-      |>.jointDualNorm_inclusionInDoubleDual_le_jointSumNorm x)
+omit [Fintype κ] [Fact (1 ≤ p)] in
+/-- The coordinates and tests with indices in `t`, reindexed by `e`, are biorthogonal. -/
+private theorem comp_coe_equiv (h : BiorthogonalAt a b p μ) (e : κ ≃ t) :
+    BiorthogonalAt (fun k ↦ a (e k)) (fun k ↦ b (e k)) p μ :=
+  h.comp_injective (Subtype.val_injective.comp e.injective)
 
 variable [NormedSpace ℝ E] [CompleteSpace E]
-
-/-- Functionals `y k` applied to the coefficients `∫ conj (b k) • f` of `f ∈ Lᵖ(μ; E)` give the
-integral pairing of `∑ k, conj (b k) • y k` with `f`. -/
-theorem sum_apply_integral_conj_smul (h : BiorthogonalAt a b p μ) (e : κ → ι)
-    (y : κ → StrongDual 𝕜 E) (f : Lp E p μ) :
-    ∑ k, y k (∫ ω, conj (b (e k) ω) • f ω ∂μ) =
-      ∫ ω, (∑ k, conj (b (e k) ω) • y k) (f ω) ∂μ := by
-  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le p.conjExponent p⟩
-  refine sum_apply_integral_smul (p := p.conjExponent) (fun k ↦ (h.memLp_right (e k)).star) ?_ y
-  rw [ENNReal.HolderConjugate.conjExponent_eq (p := p.conjExponent) (q := p)]
-  exact Lp.memLp f
 
 /-- The norm of the truncation of `f` is the norm of the coefficient sum of the coefficients
 `∫ conj (b i) • f` with `i ∈ t`. -/
@@ -116,9 +96,11 @@ theorem enorm_truncation_apply (h : BiorthogonalAt a b p μ) (e : κ ≃ t) (f :
 
 /-- **The projection on the dual side.** For `g ∈ L^{p'}(μ; E⋆)`, the norm in `L^{p'}(μ; E⋆)` of
 the sum of the moments `∫ a i • g` with the coordinates `conj (b i)`, `i ∈ t`, is at most the norm
-of the truncation of `Lᵖ(μ; E)` times the norm of `g`. -/
+of the truncation of `Lᵖ(μ; E)` times the norm of `g`. For `p = 1` the measure is assumed to be
+semifinite. -/
 theorem jointSumNorm_integral_smul_le (h : BiorthogonalAt a b p μ) (e : κ ≃ t)
-    (hp : p ≠ 1 ∨ SigmaFinite μ) {g : Ω → StrongDual 𝕜 E} (hg : MemLp g p.conjExponent μ) :
+    (hp : p ≠ 1 ∨ ∀ s, MeasurableSet s → μ s ≠ 0 → ∃ u ⊆ s, MeasurableSet u ∧ μ u ≠ 0 ∧ μ u < ∞)
+    {g : Ω → StrongDual 𝕜 E} (hg : MemLp g p.conjExponent μ) :
     jointSumNorm (fun k ω ↦ conj (b (e k) ω)) p.conjExponent μ
         (fun k ↦ ∫ ω, a (e k) ω • g ω ∂μ) ≤
       ‖h.truncation E t‖ₑ * eLpNorm g p.conjExponent μ := by
@@ -126,11 +108,17 @@ theorem jointSumNorm_integral_smul_le (h : BiorthogonalAt a b p μ) (e : κ ≃ 
   set y : κ → StrongDual 𝕜 E := fun k ↦ ∫ ω, a (e k) ω • g ω ∂μ
   have hG : MemLp (fun ω ↦ ∑ k, conj (b (e k) ω) • y k) p.conjExponent μ :=
     memLp_sum_smul_const (fun k ↦ (h.memLp_right (e k)).star) y
+  have hnorm {q : ℝ≥0∞} [Fact (1 ≤ q)] [q.HolderConjugate p] (G : Lp (StrongDual 𝕜 E) q μ) :
+      ‖bochnerDualMap 𝕜 E μ p q G‖ = ‖G‖ := by
+    rcases eq_or_ne p 1 with rfl | hp1
+    · obtain rfl : q = ∞ := (ENNReal.HolderConjugate.eq_top_iff_eq_one q 1).2 rfl
+      exact norm_bochnerDualMap_one (hp.resolve_left (· rfl)) G
+    · exact norm_bochnerDualMap_of_ne_top ((ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp1) G
   -- The sum represents the functional `f ↦ ∫ g (P f)`, where `P` is the truncation.
-  rw [jointSumNorm_def, ← Lp.eNorm_toLp hG, ← ofReal_norm,
-    ← norm_bochnerDualMap_of_ne_one_or_sigmaFinite (p := p) hp, ofReal_norm]
+  rw [jointSumNorm_def, ← Lp.eNorm_toLp hG, ← ofReal_norm, ← hnorm, ofReal_norm]
   refine opENorm_le_bound _ fun f ↦ ?_
-  rw [bochnerDualMap_apply_of_ae_eq hG.coeFn_toLp .rfl, ← h.sum_apply_integral_conj_smul,
+  rw [bochnerDualMap_apply_of_ae_eq hG.coeFn_toLp .rfl,
+    ← (h.comp_coe_equiv e).sum_apply_integral_conj_smul (Lp.memLp f),
     sum_integral_smul_apply (fun k ↦ h.memLp_left (e k)) hg, mul_right_comm, mul_comm]
   calc _ ≤ eLpNorm g p.conjExponent μ * ‖h.truncation E t f‖ₑ := by
         rw [h.enorm_truncation_apply e, jointSumNorm_def]
@@ -139,9 +127,11 @@ theorem jointSumNorm_integral_smul_le (h : BiorthogonalAt a b p μ) (e : κ ≃ 
 
 /-- **Testing coefficient sums on a norming subspace.** Let `Y` be a linear subspace of `E⋆` that
 norms `E`, not necessarily closed. If `|∑ k, y k (x k)| ≤ C * ‖∑ k, conj (b k) • y k‖_{p'}` for all
-tuples `y` in `Y`, then `‖∑ k, a k • x k‖_p` is at most `C` times the norm of the truncation. -/
+tuples `y` in `Y`, then `‖∑ k, a k • x k‖_p` is at most `C` times the norm of the truncation. The
+measure is assumed to be semifinite for `p = 1` and σ-finite for `p = ∞`. -/
 theorem jointSumNorm_le_enorm_truncation_mul (h : BiorthogonalAt a b p μ) (e : κ ≃ t)
-    (hp : p ≠ 1 ∨ SigmaFinite μ) (hp' : p ≠ ∞ ∨ SigmaFinite μ) {Y : Submodule 𝕜 (StrongDual 𝕜 E)}
+    (hp : p ≠ 1 ∨ ∀ s, MeasurableSet s → μ s ≠ 0 → ∃ u ⊆ s, MeasurableSet u ∧ μ u ≠ 0 ∧ μ u < ∞)
+    (hp' : p ≠ ∞ ∨ SigmaFinite μ) {Y : Submodule 𝕜 (StrongDual 𝕜 E)}
     (hY : ∀ x : E, ∀ r < ‖x‖, ∃ y ∈ Y, ‖y‖ ≤ 1 ∧ r < ‖y x‖) {x : κ → E} {C : ℝ≥0∞}
     (hC : ∀ y : κ → StrongDual 𝕜 E, (∀ k, y k ∈ Y) → ‖∑ k, y k (x k)‖ₑ ≤
       C * jointSumNorm (fun k ω ↦ conj (b (e k) ω)) p.conjExponent μ y) :
@@ -153,10 +143,7 @@ theorem jointSumNorm_le_enorm_truncation_mul (h : BiorthogonalAt a b p μ) (e : 
   have key (g : SimpleFunc Ω (StrongDual 𝕜 E)) (hgY : ∀ ω, g ω ∈ Y) (hg : Integrable g μ) :
       ‖∫ ω, g ω (∑ k, a (e k) ω • x k) ∂μ‖ₑ ≤
         ‖h.truncation E t‖ₑ * C * eLpNorm g p.conjExponent μ := by
-    have hg' : MemLp g p.conjExponent μ := by
-      by_cases htop : p.conjExponent = ∞
-      · exact htop ▸ g.memLp_top μ
-      · exact (SimpleFunc.memLp_iff_integrable htop).2 hg
+    have hg' : MemLp g p.conjExponent μ := SimpleFunc.memLp_of_integrable hg _
     rw [← sum_integral_smul_apply ha hg']
     refine (hC _ fun k ↦ ?_).trans ?_
     · -- The moments of `g` lie in the finite-dimensional span of its range.
@@ -173,18 +160,21 @@ theorem jointSumNorm_le_enorm_truncation_mul (h : BiorthogonalAt a b p μ) (e : 
   · exact hx.aestronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_le hY key
 
 /-- **The norm of the truncation bounds coefficient sums by their dual tests.** The norm of the
-coefficient sum of `x` is at most the norm of the truncation times the dual test of `x`. -/
+coefficient sum of `x` is at most the norm of the truncation times the dual test of `x`. The measure
+is assumed to be semifinite for `p = 1` and σ-finite for `p = ∞`. -/
 theorem jointSumNorm_le_enorm_truncation_mul_jointDualNorm (h : BiorthogonalAt a b p μ)
-    (e : κ ≃ t) (hp : p ≠ 1 ∨ SigmaFinite μ) (hp' : p ≠ ∞ ∨ SigmaFinite μ) (x : κ → E) :
+    (e : κ ≃ t)
+    (hp : p ≠ 1 ∨ ∀ s, MeasurableSet s → μ s ≠ 0 → ∃ u ⊆ s, MeasurableSet u ∧ μ u ≠ 0 ∧ μ u < ∞)
+    (hp' : p ≠ ∞ ∨ SigmaFinite μ) (x : κ → E) :
     jointSumNorm (fun k ↦ a (e k)) p μ x ≤ ‖h.truncation E t‖ₑ *
       jointDualNorm (fun k ω ↦ conj (b (e k) ω)) p.conjExponent μ
         (fun k ↦ NormedSpace.inclusionInDoubleDual 𝕜 E (x k)) := by
   refine h.jointSumNorm_le_enorm_truncation_mul e hp hp' (Y := ⊤) (fun x r hr ↦ ?_) fun y _ ↦ ?_
   · obtain ⟨φ, hφ, hφx⟩ := exists_dual_vector'' 𝕜 x
     exact ⟨φ, trivial, hφ, by simpa [hφx] using hr⟩
-  · exact enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm
+  · simpa only [NormedSpace.dual_def] using enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm
       (f := fun k ↦ NormedSpace.inclusionInDoubleDual 𝕜 E (x k))
-      (h.jointDualNorm_inclusionInDoubleDual_ne_top e x)
+      ((h.comp_coe_equiv e).jointDualNorm_inclusionInDoubleDual_ne_top x)
       (jointSumNorm_ne_top (fun k ↦ (h.memLp_right (e k)).star) y)
 
 /-- If the norm of every coefficient sum is at most `C` times the dual test of its vectors, then the
@@ -202,14 +192,16 @@ theorem enorm_truncation_le_of_forall_jointSumNorm_le (h : BiorthogonalAt a b p 
   refine jointDualNorm_le_iff.2 fun y hy ↦ ?_
   simp only [NormedSpace.dual_def]
   rw [jointSumNorm_def] at hy
-  rw [h.sum_apply_integral_conj_smul, Lp.eNorm_def]
+  rw [(h.comp_coe_equiv e).sum_apply_integral_conj_smul (Lp.memLp f), Lp.eNorm_def]
   exact enorm_integral_clm_apply_le.trans (mul_le_of_le_one_left' hy)
 
 /-- **The exact norm of a truncation.** The projection of `Lᵖ(μ; E)` onto the coefficient sums with
 indices in `t` has norm equal to the supremum, over the tuples `x` of vectors, of the ratio of the
-norm of the coefficient sum of `x` and the dual test of `x`. Ratios `0 / 0` count as `0`. -/
+norm of the coefficient sum of `x` and the dual test of `x`. Ratios `0 / 0` count as `0`. The
+measure is assumed to be semifinite for `p = 1` and σ-finite for `p = ∞`. -/
 theorem enorm_truncation_eq_iSup (h : BiorthogonalAt a b p μ) (e : κ ≃ t)
-    (hp : p ≠ 1 ∨ SigmaFinite μ) (hp' : p ≠ ∞ ∨ SigmaFinite μ) :
+    (hp : p ≠ 1 ∨ ∀ s, MeasurableSet s → μ s ≠ 0 → ∃ u ⊆ s, MeasurableSet u ∧ μ u ≠ 0 ∧ μ u < ∞)
+    (hp' : p ≠ ∞ ∨ SigmaFinite μ) :
     ‖h.truncation E t‖ₑ = ⨆ x : κ → E, jointSumNorm (fun k ↦ a (e k)) p μ x /
       jointDualNorm (fun k ω ↦ conj (b (e k) ω)) p.conjExponent μ
         (fun k ↦ NormedSpace.inclusionInDoubleDual 𝕜 E (x k)) := by
@@ -217,7 +209,7 @@ theorem enorm_truncation_eq_iSup (h : BiorthogonalAt a b p μ) (e : κ ≃ t)
   refine le_antisymm (h.enorm_truncation_le_of_forall_jointSumNorm_le e fun x ↦ ?_)
     (iSup_le fun x ↦ ENNReal.div_le_of_le_mul (hle x))
   refine (ENNReal.div_mul_cancel' (fun h0 ↦ ?_) fun hx ↦
-    absurd hx (h.jointDualNorm_inclusionInDoubleDual_ne_top e x)).ge.trans ?_
+    absurd hx ((h.comp_coe_equiv e).jointDualNorm_inclusionInDoubleDual_ne_top x)).ge.trans ?_
   · simpa [h0] using hle x
   · gcongr
     exact le_iSup (fun x : κ → E ↦ jointSumNorm (fun k ↦ a (e k)) p μ x /
@@ -229,12 +221,14 @@ theorem enorm_truncation_eq_iSup (h : BiorthogonalAt a b p μ) (e : κ ≃ t)
 indices. If the coefficient sums of the second system are at most `A` times those of the first for
 vectors in `E`, and the sums of its conjugated tests are at most `B` times those of the first for
 functionals in `E⋆`, then the norm of the second truncation is at most `A * B` times that of the
-first. -/
+first. The measure `μ` of the first system is assumed to be semifinite for `p = 1` and σ-finite for
+`p = ∞`; nothing is assumed about `μ'`. -/
 theorem enorm_truncation_le_mul_mul_of_forall_jointSumNorm_le {Ω' ι' : Type*}
     [MeasurableSpace Ω'] {μ' : Measure Ω'} {p' : ℝ≥0∞} [Fact (1 ≤ p')] {a' b' : ι' → Ω' → 𝕜}
     {t' : Finset ι'} (h : BiorthogonalAt a b p μ) (h' : BiorthogonalAt a' b' p' μ')
-    (e : κ ≃ t) (e' : κ ≃ t') (hp : p ≠ 1 ∨ SigmaFinite μ) (hp' : p ≠ ∞ ∨ SigmaFinite μ)
-    {A B : ℝ≥0∞}
+    (e : κ ≃ t) (e' : κ ≃ t')
+    (hp : p ≠ 1 ∨ ∀ s, MeasurableSet s → μ s ≠ 0 → ∃ u ⊆ s, MeasurableSet u ∧ μ u ≠ 0 ∧ μ u < ∞)
+    (hp' : p ≠ ∞ ∨ SigmaFinite μ) {A B : ℝ≥0∞}
     (hA : ∀ x : κ → E, jointSumNorm (fun k ↦ a' (e' k)) p' μ' x ≤
       A * jointSumNorm (fun k ↦ a (e k)) p μ x)
     (hB : ∀ y : κ → StrongDual 𝕜 E,
@@ -243,7 +237,7 @@ theorem enorm_truncation_le_mul_mul_of_forall_jointSumNorm_le {Ω' ι' : Type*}
     ‖h'.truncation E t'‖ₑ ≤ A * B * ‖h.truncation E t‖ₑ := by
   refine h'.enorm_truncation_le_of_forall_jointSumNorm_le e' fun x ↦ ?_
   have hD := jointDualNorm_le_mul_jointDualNorm
-    (h'.jointDualNorm_inclusionInDoubleDual_ne_top e' x)
+    ((h'.comp_coe_equiv e').jointDualNorm_inclusionInDoubleDual_ne_top x)
     (jointSumNorm_ne_top fun k ↦ (h'.memLp_right (e' k)).star) hB
   calc jointSumNorm (fun k ↦ a' (e' k)) p' μ' x
       ≤ A * (‖h.truncation E t‖ₑ * (B * _)) := (hA x).trans <| by
