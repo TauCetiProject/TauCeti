@@ -22,7 +22,7 @@ the elliptic elements.
 
 * `TauCeti.conj_notMem_blockTriangularGroup_of_irreducible_charpoly`: no conjugate is block
   triangular.
-* `TauCeti.smul_ne_of_irreducible_charpoly`: there is no fixed point on `GL m R ⧸ P`.
+* `TauCeti.smul_ne_self_of_irreducible_charpoly`: there is no fixed point on `GL m R ⧸ P`.
 -/
 
 public section
@@ -48,7 +48,7 @@ theorem conj_notMem_blockTriangularGroup_of_irreducible_charpoly (hij : b i < b 
 
 /-- **An element with irreducible characteristic polynomial has no fixed point on a partial flag
 variety** `GL m R ⧸ P`, for every standard parabolic subgroup `P` with at least two blocks. -/
-theorem smul_ne_of_irreducible_charpoly (hij : b i < b j)
+theorem smul_ne_self_of_irreducible_charpoly (hij : b i < b j)
     (hg : Irreducible (g : Matrix m m R).charpoly) (x : GL m R ⧸ blockTriangularGroup R b) :
     g • x ≠ x := by
   induction x using QuotientGroup.induction_on with

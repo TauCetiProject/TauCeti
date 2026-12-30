@@ -71,7 +71,7 @@ theorem hasCharacterValueAt_steinberg_of_irreducible_charpoly
       hP ▸ isClosed_upperTriangularGroup (Fin 2) K
     refine TitsSystem.hasCharacterValueAt_generalizedSteinberg_compl_singleton _ _ hG ?_
     rw [hP, ← blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id]
-    exact smul_ne_of_irreducible_charpoly (b := id) (i := 0) (j := 1) Fin.zero_lt_one hg
+    exact smul_ne_self_of_irreducible_charpoly (b := id) (i := 0) (j := 1) Fin.zero_lt_one hg
   exact key ∅ (compl_singleton_glTitsSystemSimple_one_zero_eq_empty K).symm
 
 end TauCeti

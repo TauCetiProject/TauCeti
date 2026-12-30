@@ -109,7 +109,7 @@ theorem hasCharacterValueAt_locallyConstantRep_zero [IsClosed (H : Set G)] [Comp
     (hG : HasCofinalUnitProOrder A G) {g : G} (hg : ∀ x : G ⧸ H, g • x ≠ x) :
     (locallyConstantRep A G (G ⧸ H) A).HasCharacterValueAt hG g 0 := by
   -- The elements with a fixed point form a closed set, by compactness of `G ⧸ H`.
-  have hopen := (isClosed_setOf_exists_smul_eq (M := G) (X := G ⧸ H)).isOpen_compl
+  have hopen := (isClosed_setOf_exists_smul_eq_self (M := G) (X := G ⧸ H)).isOpen_compl
   refine (hasCharacterValueAt_iff _ hG).2
     ⟨_, hopen.mem_nhds fun ⟨x, hx⟩ ↦ hg x hx, fun f hf μ ↦ ?_⟩
   rw [traceDistribution_locallyConstantRep_eq_zero hG f (fun h hh x hx ↦ hf hh ⟨x, hx⟩) μ, zero_mul]

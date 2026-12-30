@@ -33,14 +33,14 @@ character `χ ∘ Nrd` and the twist `St ⊗ χ(det)`.
 
 ## Main results
 
-* `TauCeti.QuaternionAlgebra.HasMatchingCharacter.projectiveTrace_eq`: `π` determines the traces of `ρ` at
-  the regular elliptic elements.
+* `TauCeti.QuaternionAlgebra.HasMatchingCharacter.projectiveTrace_eq`: `π` determines the traces of
+  `ρ` at the regular elliptic elements.
 * `TauCeti.QuaternionAlgebra.HasMatchingCharacter.congr`: invariance under equivalence.
 * `TauCeti.QuaternionAlgebra.HasMatchingCharacter.charTwist`: compatibility with twists.
-* `TauCeti.QuaternionAlgebra.hasMatchingCharacter_trivial_steinberg`: the trivial representation and the
-  Steinberg representation.
-* `TauCeti.QuaternionAlgebra.hasMatchingCharacter_ofLinearCharacter_charTwist_steinberg`: the characters
-  `χ ∘ Nrd` and the twists of the Steinberg representation.
+* `TauCeti.QuaternionAlgebra.hasMatchingCharacter_trivial_steinberg`: the trivial representation and
+  the Steinberg representation.
+* `TauCeti.QuaternionAlgebra.hasMatchingCharacter_ofLinearCharacter_charTwist_steinberg`: the
+  characters `χ ∘ Nrd` and the twists of the Steinberg representation.
 
 ## References
 
