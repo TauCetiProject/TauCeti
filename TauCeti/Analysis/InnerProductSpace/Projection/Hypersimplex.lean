@@ -56,9 +56,8 @@ private theorem exists_projectorDiagonal_eq_robinHood (U : Submodule 𝕜 (Eucli
   have hdiag (e : OrthonormalBasis ι 𝕜 (EuclideanSpace 𝕜 ι)) (k : ι) :
       RCLike.re (inner 𝕜 (U.starProjection.toLinearMap (e k)) (e k)) =
         ‖U.starProjection (e k)‖ ^ 2 := by
-    rw [← inner_self_eq_norm_sq (𝕜 := 𝕜), U.inner_starProjection_left_eq_right,
-      starProjection_eq_self_iff.2 (U.starProjection_apply_mem _), ← inner_re_symm]
-    rfl
+    rw [ContinuousLinearMap.coe_coe, U.re_inner_starProjection_eq_normSq, starProjection_apply,
+      Submodule.norm_coe]
   have hstd : (fun k ↦ ‖U.starProjection (EuclideanSpace.basisFun ι 𝕜 k)‖ ^ 2) =
       U.projectorDiagonal := by
     ext k
@@ -74,27 +73,6 @@ private theorem exists_projectorDiagonal_eq_robinHood (U : Submodule 𝕜 (Eucli
   ext k
   rw [projectorDiagonal_eq_norm_sq, starProjection_map_apply, LinearIsometryEquiv.norm_map,
     e.repr_symm_single]
-
-omit [DecidableEq ι] in
-/-- A vector in `[0, 1]^ι` whose entries sum to `#s` is majorized by the indicator of `s`. -/
-private theorem majorizes_indicator_one {d : ι → ℝ} (h0 : 0 ≤ d) (h1 : d ≤ 1) {s : Finset ι}
-    (hd : ∑ i, d i = #s) : Majorizes d ((s : Set ι).indicator 1) := by
-  classical
-  have hsum (t : Finset ι) : ∑ i ∈ t, (s : Set ι).indicator (1 : ι → ℝ) i = #(t ∩ s) := by
-    simp [Set.indicator_apply]
-  refine majorizes_iff.2 ⟨by rw [hd, hsum, univ_inter], fun m ↦ maxSubsetSum_le_iff.2 fun t ht ↦ ?_⟩
-  -- Compare with a set of the same size that is contained in `s` or contains `s`.
-  obtain ⟨u, hu, hle⟩ : ∃ u : Finset ι, #u = #t ∧ ∑ i ∈ t, d i ≤ #(u ∩ s) := by
-    rcases le_total #t #s with h | h
-    · obtain ⟨u, hus, hu⟩ := exists_subset_card_eq h
-      refine ⟨u, hu, ?_⟩
-      rw [inter_eq_left.2 hus, hu]
-      simpa using sum_le_card_nsmul t d 1 fun i _ ↦ h1 i
-    · obtain ⟨u, hsu, hu⟩ := exists_superset_card_eq h t.card_le_univ
-      refine ⟨u, hu, ?_⟩
-      rw [inter_eq_right.2 hsu, ← hd]
-      exact sum_le_univ_sum_of_nonneg h0
-  exact (hle.trans_eq (hsum u).symm).trans (sum_le_maxSubsetSum (hu.trans ht))
 
 /-- **Horn's lemma.** A real vector `d` is the diagonal of the orthogonal projector onto some
 `n`-dimensional subspace of `EuclideanSpace 𝕜 ι` exactly when its entries lie in `[0, 1]` and sum
@@ -135,7 +113,7 @@ theorem exists_finrank_le_le_projectorDiagonal {n : ℕ} {d : ι → ℝ} (h0 : 
   obtain ⟨U, hU, h⟩ := (exists_finrank_eq_projectorDiagonal_eq_iff (𝕜 := 𝕜) (n := n)
     (d := fun i ↦ d i + c * (1 - d i))).2 ⟨fun i ↦ (h0 i).trans (hle i), fun i ↦ by
       have : d i ≤ 1 := h1 i
-      change d i + c * (1 - d i) ≤ 1
+      rw [Pi.one_apply]
       nlinarith, by
     rw [sum_add_distrib, ← mul_sum, sum_sub_distrib, sum_const, nsmul_one, card_univ,
       div_mul_cancel₀ _ hpos.ne']
