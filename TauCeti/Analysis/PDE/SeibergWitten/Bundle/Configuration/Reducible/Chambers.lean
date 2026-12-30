@@ -16,8 +16,9 @@ import TauCeti.Topology.ConnectedComponents
 For a determinant connection with curvature `i F`, a perturbation `i η` and a closed self-dual
 form `γ`, the wall coordinate is the real pairing `⟨F - η, γ⟩₂`. When the self-dual harmonic
 space is a line, either choice of its positive ray labels the components of the complement
-of the wall. We work on smooth self-dual perturbations and allow any vector space topology
-for which the inclusion in the space of square-integrable forms is continuous.
+of the wall. Perturbations may depend linearly on parameters, as for the identity
+on all smooth two-forms or the inclusion of self-dual forms. The component and path criteria
+require continuity of the scalar coordinate on the parameter space.
 
 For the chamber convention see Okonek and Teleman, *Seiberg–Witten invariants for manifolds
 with b⁺ = 1, and the universal wall crossing formula*, arXiv:alg-geom/9603003v4, Definition 7.
@@ -92,6 +93,7 @@ theorem wallCoordinate_sub_smul (γ η : Ω) (r : ℝ) :
     map_add, map_smul, inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq]
 
 /-- Rescaling the normal rescales the coordinate, so its sign only depends on the ray. -/
+@[simp]
 theorem wallCoordinate_smul (r : ℝ) (γ η : Ω) :
     wallCoordinate A (r • γ) η = r * wallCoordinate A γ η := by
   rw [wallCoordinate_def, wallCoordinate_def, map_smul, real_inner_smul_right]
@@ -173,74 +175,79 @@ theorem surjective_wallCoordinate :
   rw [div_mul_cancel₀ _ (pow_ne_zero 2 (norm_ne_zero_iff.mpr hn))]
   exact add_sub_cancel _ _
 
+section Convexity
+
+variable {V : Type*} [AddCommMonoid V] [Module ℝ V]
+
 omit [T2Space B] in
-/-- The positive chamber is convex in the space of self-dual perturbations. -/
-theorem convex_pos_wallCoordinate (γ : Ω) :
-    Convex ℝ {η : P | 0 < wallCoordinate A γ η.val} := by
-  let f := ((innerₗ _).flip (L γ)).comp ((L).comp (P).subtype)
-  have he : {η : P | 0 < wallCoordinate A γ η.val} =
-      {η : P | f η < ⟪L A.isConnectionForm.circleCurvature, L γ⟫_ℝ} := by
+/-- The positive chamber is convex in the parameter space. -/
+theorem convex_pos_wallCoordinate (φ : V →ₗ[ℝ] Ω) (γ : Ω) :
+    Convex ℝ {η : V | 0 < wallCoordinate A γ (φ η)} := by
+  let f := ((innerₗ _).flip (L γ)).comp ((L).comp φ)
+  have he : {η : V | 0 < wallCoordinate A γ (φ η)} =
+      {η : V | f η < ⟪L A.isConnectionForm.circleCurvature, L γ⟫_ℝ} := by
     ext η
     rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, wallCoordinate_def, map_sub, inner_sub_left, sub_pos]
-    simp only [f, LinearMap.comp_apply, LinearMap.flip_apply, Submodule.subtype_apply,
-      innerₗ_apply_apply]
+    simp only [f, LinearMap.comp_apply, LinearMap.flip_apply, innerₗ_apply_apply]
   rw [he]
   exact convex_halfSpace_lt f.isLinear _
 
 omit [T2Space B] in
-/-- The negative chamber is convex in the space of self-dual perturbations. -/
-theorem convex_neg_wallCoordinate (γ : Ω) :
-    Convex ℝ {η : P | wallCoordinate A γ η.val < 0} := by
-  simpa only [wallCoordinate_neg, neg_pos] using convex_pos_wallCoordinate o A (-γ)
+/-- The negative chamber is convex in the parameter space. -/
+theorem convex_neg_wallCoordinate (φ : V →ₗ[ℝ] Ω) (γ : Ω) :
+    Convex ℝ {η : V | wallCoordinate A γ (φ η) < 0} := by
+  simpa only [wallCoordinate_neg, neg_pos] using convex_pos_wallCoordinate A φ (-γ)
 
-variable [TopologicalSpace (SmoothForm.selfDualForms o)]
-  [IsTopologicalAddGroup (SmoothForm.selfDualForms o)]
-  [ContinuousSMul ℝ (SmoothForm.selfDualForms o)]
+end Convexity
 
-omit [T2Space B] [IsTopologicalAddGroup ↥P] [ContinuousSMul ℝ ↥P] in
-/-- Continuity of the coordinate for any topology controlling the L² inclusion. -/
-theorem continuous_wallCoordinate (γ : Ω) (hL : Continuous (fun η : P ↦ L η.val)) :
-    Continuous (fun η : P ↦ wallCoordinate A γ η.val) := by
+omit [T2Space B] in
+/-- The coordinate is continuous for any family of perturbations continuous in L². -/
+theorem continuous_wallCoordinate (γ : Ω) {X : Type*} [TopologicalSpace X]
+    (f : X → Ω) (hL : Continuous (L ∘ f)) :
+    Continuous (fun x ↦ wallCoordinate A γ (f x)) := by
   simp only [wallCoordinate_def, map_sub]
   exact (continuous_const.sub hL).inner continuous_const
+
+variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
+  [ContinuousAdd V] [ContinuousSMul ℝ V]
 
 include hc hs hb hne in
 /-- **The positive chamber** is the connected component through each of its points in the
 complement of the reducible wall. Only continuity of the scalar coordinate is needed. -/
-theorem connectedComponentIn_compl_reducibleWall_of_pos
-    (hw : Continuous (fun η : P ↦ wallCoordinate A γ η.val))
-    {η : P} (hη : 0 < wallCoordinate A γ η.val) :
-    connectedComponentIn {θ : P | θ.val ∉ s.reducibleWall o} η =
-      {θ : P | 0 < wallCoordinate A γ θ.val} := by
-  have he (θ : P) := mem_reducibleWall_iff_wallCoordinate_eq_zero o A hc hs hb hne (η := θ.val)
-  exact connectedComponentIn_eq_of_lt (convex_pos_wallCoordinate o A γ).isPreconnected
+theorem connectedComponentIn_compl_reducibleWall_of_pos (φ : V →ₗ[ℝ] Ω)
+    (hw : Continuous (fun η : V ↦ wallCoordinate A γ (φ η)))
+    {η : V} (hη : 0 < wallCoordinate A γ (φ η)) :
+    connectedComponentIn {θ : V | φ θ ∉ s.reducibleWall o} η =
+      {θ : V | 0 < wallCoordinate A γ (φ θ)} := by
+  have he (θ : V) := mem_reducibleWall_iff_wallCoordinate_eq_zero o A hc hs hb hne (η := φ θ)
+  exact connectedComponentIn_eq_of_lt (convex_pos_wallCoordinate A φ γ).isPreconnected
     (fun θ hθ h ↦ (ne_of_gt hθ) ((he θ).1 h)) hη hη hw.continuousOn
     (fun θ hθ ↦ mt (he θ).2 hθ) (fun _ _ h ↦ h)
 
 include hc hs hb hne in
 /-- **The negative chamber** is the other component of the wall complement. -/
-theorem connectedComponentIn_compl_reducibleWall_of_neg
-    (hw : Continuous (fun η : P ↦ wallCoordinate A γ η.val))
-    {η : P} (hη : wallCoordinate A γ η.val < 0) :
-    connectedComponentIn {θ : P | θ.val ∉ s.reducibleWall o} η =
-      {θ : P | wallCoordinate A γ θ.val < 0} := by
-  have hw' : Continuous (fun θ : P ↦ wallCoordinate A (-γ) θ.val) := by
+theorem connectedComponentIn_compl_reducibleWall_of_neg (φ : V →ₗ[ℝ] Ω)
+    (hw : Continuous (fun η : V ↦ wallCoordinate A γ (φ η)))
+    {η : V} (hη : wallCoordinate A γ (φ η) < 0) :
+    connectedComponentIn {θ : V | φ θ ∉ s.reducibleWall o} η =
+      {θ : V | wallCoordinate A γ (φ θ) < 0} := by
+  have hw' : Continuous (fun θ : V ↦ wallCoordinate A (-γ) (φ θ)) := by
     simp only [wallCoordinate_neg]
     exact hw.neg
-  have hη' : 0 < wallCoordinate A (-γ) η.val := by simpa using hη
+  have hη' : 0 < wallCoordinate A (-γ) (φ η) := by simpa using hη
   simpa only [wallCoordinate_neg, neg_pos] using
     connectedComponentIn_compl_reducibleWall_of_pos o A (Submodule.neg_mem _ hc)
-      (Submodule.neg_mem _ hs) hb (neg_ne_zero.mpr hne) hw' hη'
+      (Submodule.neg_mem _ hs) hb (neg_ne_zero.mpr hne) φ hw' hη'
 
 include hc hs hb hne in
-/-- Two self-dual perturbations can be joined without encountering a reducible precisely
+/-- Two parameters can be joined without encountering a reducible precisely
 when their coordinates have strictly positive product. This excludes endpoints on the wall. -/
-theorem joinedIn_compl_reducibleWall_iff
-    (hw : Continuous (fun η : P ↦ wallCoordinate A γ η.val)) (η θ : P) :
-    JoinedIn {ξ : P | ξ.val ∉ s.reducibleWall o} η θ ↔
-      0 < wallCoordinate A γ η.val * wallCoordinate A γ θ.val := by
-  let D := {ξ : P | ξ.val ∉ s.reducibleWall o}
-  have hoff (ξ : P) : ξ ∈ D ↔ wallCoordinate A γ ξ.val ≠ 0 :=
+theorem joinedIn_compl_reducibleWall_iff (φ : V →ₗ[ℝ] Ω)
+    (hw : Continuous (fun η : V ↦ wallCoordinate A γ (φ η))) (η θ : V) :
+    JoinedIn {ξ : V | φ ξ ∉ s.reducibleWall o} η θ ↔
+      0 < wallCoordinate A γ (φ η) * wallCoordinate A γ (φ θ) := by
+  let D := {ξ : V | φ ξ ∉ s.reducibleWall o}
+  have hoff (ξ : V) : ξ ∈ D ↔ wallCoordinate A γ (φ ξ) ≠ 0 :=
     not_congr (mem_reducibleWall_iff_wallCoordinate_eq_zero o A hc hs hb hne)
   constructor
   · intro h
@@ -249,15 +256,15 @@ theorem joinedIn_compl_reducibleWall_iff
       hp.subset_connectedComponentIn
         (mem_pathComponentIn_self h.source_mem) pathComponentIn_subset h
     rcases lt_or_gt_of_ne ((hoff η).1 h.source_mem) with hη | hη
-    · rw [connectedComponentIn_compl_reducibleWall_of_neg o A hc hs hb hne hw hη] at hm
+    · rw [connectedComponentIn_compl_reducibleWall_of_neg o A hc hs hb hne φ hw hη] at hm
       exact mul_pos_of_neg_of_neg hη hm
-    · rw [connectedComponentIn_compl_reducibleWall_of_pos o A hc hs hb hne hw hη] at hm
+    · rw [connectedComponentIn_compl_reducibleWall_of_pos o A hc hs hb hne φ hw hη] at hm
       exact mul_pos hη hm
   · intro h
     rcases mul_pos_iff.mp h with ⟨hη, hθ⟩ | ⟨hη, hθ⟩
-    · exact (((convex_pos_wallCoordinate o A γ).isPathConnected ⟨η, hη⟩).joinedIn η hη θ hθ).mono
+    · exact (((convex_pos_wallCoordinate A φ γ).isPathConnected ⟨η, hη⟩).joinedIn η hη θ hθ).mono
         (fun ξ hξ ↦ (hoff ξ).2 (ne_of_gt hξ))
-    · exact (((convex_neg_wallCoordinate o A γ).isPathConnected ⟨η, hη⟩).joinedIn η hη θ hθ).mono
+    · exact (((convex_neg_wallCoordinate A φ γ).isPathConnected ⟨η, hη⟩).joinedIn η hη θ hθ).mono
         (fun ξ hξ ↦ (hoff ξ).2 (ne_of_lt hξ))
 
 end TauCeti.SpinCStructure
