@@ -261,6 +261,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.rpow_le_two_rpow_abs_mul_two_rpow_mul`,
   `ENNReal.two_rpow_mul_le_two_rpow_abs_mul_rpow`: on the dyadic block `2^k ≤ y ≤ 2^{k+1}`,
   `y^t` and `2^{tk}` are each at most `2^{|t|}` times the other, for every real `t`.
+* `ENNReal.natCast_div_le_add_mul_div_of_pow_le_rpow`: for a finite base `b > 1`,
+  `b ^ m ≤ b ^ (d * (n + k))` implies `m / n ≤ d + d * k / n`.
 * `NNReal.rpow_neg_mem_Icc_iff`: an interval of negative powers is equivalent to an interval
   for the reciprocal parameter `α / r`.
 * `Real.eNorm_abs_rpow_of_ne_zero`: `‖|y| ^ s‖ₑ = ‖y‖ₑ ^ s` for `y ≠ 0` and any real `s`.
@@ -1138,6 +1140,24 @@ theorem two_rpow_mul_le_two_rpow_abs_mul_rpow {y : ℝ≥0∞} {k : ℕ} (h₁ :
         ← rpow_add _ _ two_ne_zero ofNat_ne_top, neg_add_cancel, rpow_zero, one_mul]
     rw [h]
     exact mul_le_mul' le_rfl (rpow_le_rpow_of_nonpos h₂ ht)
+
+/-- For a finite base `b > 1`, an exponential bound `b ^ m ≤ b ^ (d * (n + k))` yields the ratio
+bound `m / n ≤ d + d * k / n` in `ℝ≥0∞`. -/
+theorem natCast_div_le_add_mul_div_of_pow_le_rpow {b : ℝ≥0∞} (hb₁ : 1 < b) (hbtop : b ≠ ∞)
+    {m n k : ℕ} {d : ℝ≥0} (h : b ^ m ≤ b ^ ((d : ℝ) * (n + k))) :
+    (m : ℝ≥0∞) / n ≤ (d : ℝ≥0∞) + (d : ℝ≥0∞) * k / n := by
+  have hexp : (m : ℝ) ≤ (d : ℝ) * (n + k) := by
+    by_contra! hlt
+    exact (rpow_lt_rpow_of_exponent_lt hb₁ hbtop hlt).not_ge (by simpa [rpow_natCast] using h)
+  have hcast : (m : ℝ≥0∞) ≤ (d : ℝ≥0∞) * n + (d : ℝ≥0∞) * k := by
+    have hnn : (m : ℝ≥0) ≤ d * n + d * k := by
+      rw [← mul_add]
+      exact_mod_cast hexp
+    exact_mod_cast hnn
+  calc (m : ℝ≥0∞) / n
+      ≤ ((d : ℝ≥0∞) * n + (d : ℝ≥0∞) * k) / n := ENNReal.div_le_div_right hcast _
+    _ = (d : ℝ≥0∞) * n / n + (d : ℝ≥0∞) * k / n := ENNReal.add_div
+    _ ≤ (d : ℝ≥0∞) + (d : ℝ≥0∞) * k / n := by gcongr; exact ENNReal.div_le_of_le_mul le_rfl
 
 end ENNReal
 

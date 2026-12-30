@@ -35,6 +35,8 @@ point `0.(2s₀)(2s₁)…` (in base `3`).
   value at most `1 - b⁻ⁿ`.
 * `Real.inv_pow_le_abs_ofDigits_sub`: distinct digit sequences vanishing from position `n` onward
   have values at distance at least `b⁻ⁿ`.
+* `Nat.isCompact_ofDigits_support`: the set of reals with base-`b` digits supported on `S` is
+  compact.
 -/
 
 public section
@@ -103,29 +105,25 @@ theorem ofDigits_eq_sum_ofDigitsTerm {a : ℕ → Fin b} {n : ℕ}
     simp [ofDigits, ofDigitsTerm, fun i ↦ ha (i + n) (Nat.le_add_left n i)]
   rw [hzero, mul_zero, add_zero]
 
+/-- First-digit decomposition of `Real.ofDigits`. -/
+private theorem ofDigits_eq_add_tail (a : ℕ → Fin b) :
+    ofDigits a = (a 0 : ℝ) * (b : ℝ)⁻¹ + (b : ℝ)⁻¹ * ofDigits (fun i ↦ a (i + 1)) := by
+  simpa [ofDigitsTerm] using ofDigits_eq_sum_add_ofDigits a 1
+
 /-- A digit sequence whose digits vanish from position `n` onward has value at most `1 - b⁻ⁿ`. -/
 theorem ofDigits_le_one_sub_inv_pow {a : ℕ → Fin b} {n : ℕ}
     (ha : ∀ i ≥ n, (a i : ℕ) = 0) :
     ofDigits a ≤ 1 - ((b : ℝ) ^ n)⁻¹ := by
   have hb : (0 : ℝ) < b := Nat.cast_pos.2 (Fin.pos (a 0))
-  induction n generalizing a with
-  | zero =>
-    rw [ofDigits_eq_sum_ofDigitsTerm ha]
-    simp
-  | succ n ih =>
-    rw [ofDigits_eq_sum_add_ofDigits a 1, Finset.sum_range_one, pow_one, ofDigitsTerm, pow_one]
-    have h0 : (a 0 : ℝ) ≤ (b : ℝ) - 1 := by
-      have : (a 0 : ℕ) + 1 ≤ b := (a 0).isLt
-      have : (a 0 : ℝ) + 1 ≤ b := by exact_mod_cast this
-      linarith
-    have htail : ofDigits (fun i ↦ a (i + 1)) ≤ 1 - ((b : ℝ) ^ n)⁻¹ :=
-      ih fun i hi ↦ ha (i + 1) (by omega)
-    calc (a 0 : ℝ) * (b : ℝ)⁻¹ + (b : ℝ)⁻¹ * ofDigits (fun i ↦ a (i + 1))
-        ≤ ((b : ℝ) - 1) * (b : ℝ)⁻¹ + (b : ℝ)⁻¹ * (1 - ((b : ℝ) ^ n)⁻¹) := by gcongr
-      _ = 1 - ((b : ℝ) ^ (n + 1))⁻¹ := by
-          rw [pow_succ']
-          field_simp
-          ring
+  rw [ofDigits_eq_sum_ofDigitsTerm ha]
+  calc ∑ i ∈ Finset.range n, ofDigitsTerm a i
+      ≤ ∑ i ∈ Finset.range n, ((b : ℝ) - 1) * ((b : ℝ) ^ (i + 1))⁻¹ :=
+        Finset.sum_le_sum fun _ _ ↦ ofDigitsTerm_le
+    _ = ∑ i ∈ Finset.range n, (1 - (b : ℝ)⁻¹) * (b : ℝ)⁻¹ ^ i := by
+        refine Finset.sum_congr rfl fun i _ ↦ ?_
+        rw [pow_succ', mul_inv, ← inv_pow, ← mul_assoc, sub_mul, one_mul, mul_inv_cancel₀ hb.ne']
+    _ = (1 - (b : ℝ)⁻¹) * ∑ i ∈ Finset.range n, (b : ℝ)⁻¹ ^ i := (Finset.mul_sum ..).symm
+    _ = 1 - ((b : ℝ) ^ n)⁻¹ := by rw [mul_neg_geom_sum, inv_pow]
 
 /-- If `a 0 < a' 0` and the digits of `a` vanish from position `n + 1` onward, then
 `ofDigits a + b⁻⁽ⁿ⁺¹⁾ ≤ ofDigits a'`. -/
@@ -137,8 +135,7 @@ private theorem ofDigits_add_inv_pow_le_of_lt_zero {a a' : ℕ → Fin b} {n : �
   have htail : ofDigits (fun i ↦ a (i + 1)) ≤ 1 - ((b : ℝ) ^ n)⁻¹ :=
     ofDigits_le_one_sub_inv_pow fun i hi ↦ ha (i + 1) (by omega)
   have hnonneg : 0 ≤ ofDigits (fun i ↦ a' (i + 1)) := ofDigits_nonneg _
-  rw [ofDigits_eq_sum_add_ofDigits a 1, ofDigits_eq_sum_add_ofDigits a' 1,
-    Finset.sum_range_one, Finset.sum_range_one, pow_one, ofDigitsTerm, ofDigitsTerm, pow_one]
+  rw [ofDigits_eq_add_tail a, ofDigits_eq_add_tail a']
   calc (a 0 : ℝ) * (b : ℝ)⁻¹ + (b : ℝ)⁻¹ * ofDigits (fun i ↦ a (i + 1)) +
         ((b : ℝ) ^ (n + 1))⁻¹
       ≤ (a 0 : ℝ) * (b : ℝ)⁻¹ + (b : ℝ)⁻¹ * (1 - ((b : ℝ) ^ n)⁻¹) +
@@ -166,8 +163,7 @@ theorem inv_pow_le_abs_ofDigits_sub {a a' : ℕ → Fin b} {n : ℕ}
         hne (funext fun i ↦ match i with | 0 => h0 | i + 1 => congrFun h i)
       have hstep := ih (fun i hi ↦ ha (i + 1) (by omega))
         (fun i hi ↦ ha' (i + 1) (by omega)) hne'
-      rw [ofDigits_eq_sum_add_ofDigits a 1, ofDigits_eq_sum_add_ofDigits a' 1,
-        Finset.sum_range_one, Finset.sum_range_one, pow_one, ofDigitsTerm, ofDigitsTerm, h0,
+      rw [ofDigits_eq_add_tail a, ofDigits_eq_add_tail a', h0,
         add_sub_add_left_eq_sub, ← mul_sub, abs_mul, abs_of_pos (inv_pos.2 hb)]
       calc ((b : ℝ) ^ (n + 1))⁻¹ = (b : ℝ)⁻¹ * ((b : ℝ) ^ n)⁻¹ := by
             rw [pow_succ', mul_inv]
@@ -179,5 +175,13 @@ theorem inv_pow_le_abs_ofDigits_sub {a a' : ℕ → Fin b} {n : ℕ}
           (ofDigits_add_inv_pow_le_of_lt_zero hlt ha)).trans (le_abs_self _)
       · exact (le_sub_iff_add_le'.2
           (ofDigits_add_inv_pow_le_of_lt_zero hgt ha')).trans (le_abs_self _)
+
+/-- The set of real numbers in `[0, 1]` admitting a base-`b` expansion whose digits vanish
+outside `S` is compact. -/
+theorem _root_.Nat.isCompact_ofDigits_support (b : ℕ) (S : Set ℕ) :
+    IsCompact (Real.ofDigits '' {a : ℕ → Fin b | ∀ k, k ∉ S → (a k : ℕ) = 0}) := by
+  have hclosed : IsClosed (Sᶜ.pi fun _ ↦ {d : Fin b | (d : ℕ) = 0}) :=
+    isClosed_set_pi fun _ _ ↦ isClosed_discrete _
+  exact hclosed.isCompact.image continuous_ofDigits
 
 end Real

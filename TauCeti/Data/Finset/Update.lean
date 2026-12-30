@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Finset.Piecewise
 public import Mathlib.Data.Finset.Update
 public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Data.Set.Card
 public import Mathlib.Data.Set.Finite.Range
 import Mathlib.Basic.Finite.Prod
 import Mathlib.Data.Fintype.BigOperators
@@ -33,7 +34,8 @@ dependent functions agreeing with a given one off `s` form a finite set, the ran
 in `s` (`Finset.sum_toFinset_setOf_forall_notMem_eq`). Such a sum over `insert i s` splits off a sum
 over the value at `i` (`Finset.sum_toFinset_setOf_forall_notMem_eq_insert`), and the number of these
 functions is the product of the sizes of the codomains over `s`
-(`Finset.card_toFinset_setOf_forall_notMem_eq`). Updating `s.piecewise f g` at an index
+(`Finset.card_toFinset_setOf_forall_notMem_eq`, and `Finset.encard_setOf_forall_notMem_eq` in
+`ℕ∞`). Updating `s.piecewise f g` at an index
 outside `s` by its own value changes nothing (`Finset.update_piecewise_self_of_notMem`).
 Changing the value at `i` from `c` to `d` maps the functions with value `c` at `i` bijectively
 onto those with value `d` at `i` (`Finset.prod_filter_apply_eq_update`).
@@ -272,5 +274,12 @@ theorem card_toFinset_setOf_forall_notMem_eq (s : Finset ι) [∀ i : s, Fintype
   classical
   rw [card_eq_sum_ones, sum_toFinset_setOf_forall_notMem_eq, ← card_eq_sum_ones, card_univ,
     Fintype.card_pi]
+
+/-- The extended cardinality of the set of functions agreeing with `ω` off a finite set `s` is
+the product over `s` of the cardinalities of the codomains. -/
+theorem encard_setOf_forall_notMem_eq (s : Finset ι) [∀ i : s, Fintype (π i)] (ω : ∀ i, π i) :
+    ({x : ∀ i, π i | ∀ i ∉ s, x i = ω i}).encard = (∏ i : s, Fintype.card (π i) : ℕ) := by
+  rw [(s.finite_setOf_forall_notMem_eq ω).encard_eq_coe_toFinset_card,
+    card_toFinset_setOf_forall_notMem_eq]
 
 end Finset
