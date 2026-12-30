@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Interior
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 public import TauCeti.Geometry.Manifold.DifferentialOperator.PrincipalSymbol.Basic
 public import TauCeti.Geometry.Manifold.VectorField.ComplexDerivation
+public import TauCeti.LinearAlgebra.BilinearForm.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
 public import Mathlib.Geometry.Manifold.Algebra.LeftInvariantDerivation
 import TauCeti.Geometry.Lie.InvariantVectorField.Basic
@@ -25,7 +26,7 @@ at a covector `ξ ≠ 0` is `Q(v, v) ≠ 0`, where `ξ` is `Z ↦ Q(v, Z)` for `
 
 ## Main results
 
-* `TauCeti.exists_mem_differentialOperators_complexifyLinearMap_eq_sum`: the operator `Δ`, with its
+* `TauCeti.exists_elliptic_leftInvariant_complexifyLinearMap_eq_sum`: the operator `Δ`, with its
   symbol, its left invariance and its action on complex-valued functions.
 
 ## References
@@ -47,14 +48,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   [T2Space G] {ι : Type*} [Fintype ι] [DecidableEq ι]
-  {Q : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G)} (hQ : Q.Nondegenerate)
+  {Q : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G)}
   (b : Basis ι ℝ (LeftInvariantDerivation I G))
 
 /-- **An anisotropic form on the Lie algebra defines a left-invariant elliptic operator.** For
 a basis `b` of the Lie algebra and its dual basis `b'` under the form `Q`, the operator
 `Δ = ∑ᵢ bᵢ b'ᵢ` has order at most two, its principal symbol vanishes at no nonzero covector, and it
 commutes with left translations. -/
-theorem exists_mem_differentialOperators_complexifyLinearMap_eq_sum
+theorem exists_elliptic_leftInvariant_complexifyLinearMap_eq_sum
     (hani : Q.toQuadraticMap.Anisotropic) :
     ∃ Δ : differentialOperators ℝ C^∞⟮I, G; ℝ⟯ C^∞⟮I, G; ℝ⟯ C^∞⟮I, G; ℝ⟯ 2,
       (∀ (x : G) (ξ : TangentSpace I x →L[ℝ] ℝ), ξ ≠ 0 →
@@ -62,7 +63,9 @@ theorem exists_mem_differentialOperators_complexifyLinearMap_eq_sum
       (∀ g : G, ∀ u : C^∞⟮I, G; ℝ⟯, Δ.val (u.comp (𝑳 I g)) = (Δ.val u).comp (𝑳 I g)) ∧
       ∀ u : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯, ContMDiffMap.complexifyLinearMap Δ.val u =
         ∑ i, Derivation.complexify (b i).toDerivation
-          (Derivation.complexify (Q.dualBasis hQ b i).toDerivation u) := by
+          (Derivation.complexify
+            (Q.dualBasis (Q.nondegenerate_of_anisotropic hani) b i).toDerivation u) := by
+  have hQ := Q.nondegenerate_of_anisotropic hani
   let P (i : ι) : differentialOperators ℝ C^∞⟮I, G; ℝ⟯ C^∞⟮I, G; ℝ⟯ C^∞⟮I, G; ℝ⟯ 2 :=
     ⟨(b i).toDerivation.toLinearMap ∘ₗ (Q.dualBasis hQ b i).toDerivation.toLinearMap,
       comp_mem_differentialOperators (Derivation.mem_differentialOperators_one _)

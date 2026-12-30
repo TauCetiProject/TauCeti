@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Basic
 public import TauCeti.RingTheory.Finiteness.Cofinite
+import TauCeti.Algebra.Lie.UniversalEnveloping.CenterFinite
 import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 import Mathlib.Algebra.Module.LinearMap.FiniteRange
 import Mathlib.Algebra.Module.Torsion.Basic
@@ -25,6 +26,9 @@ For automorphic forms this is a condition on one function at a time. The ideal
 may depend on the function. The result on intertwining the centre allows the
 action on the centre itself to be nontrivial, as can happen for translations
 by elements outside the identity component.
+
+Over a field of positive characteristic, a finite-dimensional space of such vectors generates a
+finite-dimensional Lie submodule (`IsCenterFinite.finiteDimensional_lieSpan_of_charP`).
 
 ## References
 
@@ -166,6 +170,55 @@ theorem fg_map₂_centralAction {W : Submodule R M} (hW : W.FG)
   refine Submodule.fg_biSup s _ fun m hm ↦ ?_
   rw [Submodule.map₂_span_singleton_eq_map_flip, Submodule.map_top]
   exact isCenterFinite_iff_fg_range.1 (hWc m (Submodule.subset_span hm))
+
+/-- In positive characteristic, a finite-dimensional space of vectors finite under the centre
+generates a finite-dimensional Lie submodule, because `U(L)` is finite over its centre. -/
+theorem finiteDimensional_lieSpan_of_charP {K L M : Type*} [Field K] [LieRing L] [LieAlgebra K L]
+    [FiniteDimensional K L] [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
+    (p : ℕ) [Fact p.Prime] [CharP K p] {W : Submodule K M} [FiniteDimensional K W]
+    (hWc : ∀ w ∈ W, IsCenterFinite K L w) :
+    FiniteDimensional K (LieSubmodule.lieSpan K L (W : Set M)) := by
+  let r := (representation K L M).toLinearMap
+  let c := (centralAction K L M).toLinearMap
+  obtain ⟨s, hs⟩ := (moduleFinite_over_center K L p).fg_top
+  have hWle : W ≤ Submodule.map₂ c ⊤ W := fun w hw ↦ by
+    simpa [c] using Submodule.apply_mem_map₂ c (Submodule.mem_top (x := 1)) hw
+  have hfin : FiniteDimensional K
+      (Submodule.map₂ r (Submodule.span K s) (Submodule.map₂ c ⊤ W)) :=
+    Module.Finite.iff_fg.2 ((Submodule.fg_span s.finite_toSet).map₂ r
+      (fg_map₂_centralAction (Module.Finite.iff_fg.1 inferInstance) hWc))
+  -- `U(L) W` is contained in the span of the finitely many translates `s (Z W)`.
+  have hle : Submodule.map₂ r ⊤ W ≤
+      Submodule.map₂ r (Submodule.span K s) (Submodule.map₂ c ⊤ W) := by
+    refine Submodule.map₂_le.2 fun u hu' w hw ↦ ?_
+    clear hu'
+    replace hw := hWle hw
+    have hu : u ∈ Submodule.span (Subalgebra.center K (_root_.UniversalEnvelopingAlgebra K L))
+      (s : Set (_root_.UniversalEnvelopingAlgebra K L)) := hs ▸ Submodule.mem_top
+    induction hu using Submodule.span_induction generalizing w with
+    | mem u hu => exact Submodule.apply_mem_map₂ r (Submodule.subset_span hu) hw
+    | zero => rw [map_zero, LinearMap.zero_apply]; exact zero_mem _
+    | add u v _ _ hu hv => rw [map_add, LinearMap.add_apply]; exact add_mem (hu w hw) (hv w hw)
+    | smul z u _ hu =>
+      have hz : r (z • u) w = r u (c z w) := by
+        simp [r, c, Subalgebra.smul_def, ← mul_apply_eq_comp, ← map_mul,
+          Subalgebra.mem_center_iff.1 z.property u]
+      have hzw : Submodule.map₂ c ⊤ W ≤ (Submodule.map₂ c ⊤ W).comap (c z) :=
+        Submodule.map₂_le.2 fun z' _ w hw ↦ by
+          simpa [c] using Submodule.apply_mem_map₂ c (Submodule.mem_top (x := z * z')) hw
+      exact hz ▸ hu _ (hzw hw)
+  -- `U(L) W` is a Lie submodule containing `W`.
+  have hlie (x : L) :
+      Submodule.map₂ r ⊤ W ≤ (Submodule.map₂ r ⊤ W).comap (LieModule.toEnd K L M x) :=
+    Submodule.map₂_le.2 fun u _ w hw ↦ by
+      simpa [r] using Submodule.apply_mem_map₂ r (Submodule.mem_top (x := _root_.UniversalEnvelopingAlgebra.ι K x * u)) hw
+  obtain ⟨V, hV⟩ := (Submodule.exists_lieSubmodule_coe_eq_iff L (Submodule.map₂ r ⊤ W)).2
+    fun x v hv ↦ by simpa using hlie x hv
+  have hWV : LieSubmodule.lieSpan K L (W : Set M) ≤ V := LieSubmodule.lieSpan_le.2 fun w hw ↦ by
+    rw [SetLike.mem_coe, ← LieSubmodule.mem_toSubmodule, hV]
+    simpa [r] using Submodule.apply_mem_map₂ r (Submodule.mem_top (x := 1)) hw
+  rw [← LieSubmodule.toSubmodule_le_toSubmodule, hV] at hWV
+  exact Submodule.finiteDimensional_of_le (hWV.trans hle)
 
 theorem lie (hm : IsCenterFinite R L m) (x : L) : IsCenterFinite R L ⁅x, m⁆ :=
   hm.map_of_intertwining (LieModule.toEnd R L M x) Function.surjective_id

@@ -24,6 +24,10 @@ constructs a compactly supported smooth function `α` such that
 the function `α` does not depend on `u`. For the Laplace operator this follows from the mean value
 property of harmonic functions, with a radial `α`.
 
+For an elliptic differential operator on a manifold without boundary over another model, the same
+holds if the manifold is diffeomorphic to one modelled on `ℝⁿ`
+(`TauCeti.exists_forall_integral_mul_eq_of_diffeomorph`).
+
 If `Q` is a parametrix of `P`, then `R = Q P - 1` is properly supported and of order `-∞`, so
 `φ R` has a compactly supported smooth kernel for a cutoff `φ` equal to `1` near `x`, and
 `R u = -u` for a solution `u`. In dimension zero every operator is elliptic, and `α` is a multiple
@@ -104,5 +108,48 @@ theorem IsClassicalElliptic.exists_forall_integral_mul_eq
     simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul,
       Pi.mul_apply, hKu] at h
     simp [integral_neg, h, hu, hx]
+
+/-- **Mean value property for an elliptic differential operator over an arbitrary model.** Let `φ` be
+a diffeomorphism from `M` onto a manifold `N` modelled on `ℝⁿ`, on which the image of the measure
+`μ` has a smooth positive density, and let the principal symbol of `D` vanish at no nonzero
+covector. For every point `x` there is a compactly supported smooth function `α` with
+`∫ α u dμ = u x` for every smooth complex-valued solution `u` of `D u = 0`. -/
+theorem exists_forall_integral_mul_eq_of_diffeomorph {n : ℕ}
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    {M N : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+    [T2Space M] [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] [BoundarylessManifold I M]
+    [TopologicalSpace N] [ChartedSpace (CoordinateSpace n) N]
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ N]
+    [MeasurableSpace N] [BorelSpace N] (φ : M ≃ₘ⟮I, 𝓘(ℝ, CoordinateSpace n)⟯ N)
+    {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) (μ.map φ)) {m : ℕ}
+    (D : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ m)
+    (hD : ∀ (y : M) (ξ : TangentSpace I y →L[ℝ] ℝ), ξ ≠ 0 →
+      smoothPrincipalSymbol I BoundarylessManifold.isInteriorPoint D ξ ≠ 0) (x : M) :
+    ∃ α : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport α ∧ ∀ u : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯,
+      ContMDiffMap.complexifyLinearMap D.val u = 0 → ∫ y, α y * u y ∂μ = u x := by
+  have : T2Space N := φ.toHomeomorph.t2Space
+  have : SigmaCompactSpace N := φ.toHomeomorph.symm.isClosedEmbedding.sigmaCompactSpace
+  have : IsFiniteMeasureOnCompacts (μ.map φ) :=
+    Measure.IsFiniteMeasureOnCompacts.map μ φ.toHomeomorph
+  let D' := (φ.symm.compRightAlgEquiv ℝ ℝ).conjDifferentialOperators m D
+  have hD' : IsClassicalElliptic m (ContMDiffMap.complexifyLinearMap D'.val) :=
+    (isClassicalElliptic_complexifyLinearMap_iff D'.property).2 fun y _ hξ ↦
+      smoothPrincipalSymbol_conjDifferentialOperators_ne_zero φ.symm
+        BoundarylessManifold.isInteriorPoint BoundarylessManifold.isInteriorPoint D (hD _) hξ
+  obtain ⟨α, hα, h⟩ := hD'.exists_forall_integral_mul_eq hμ
+    (mem_classicalPseudodifferentialOperators_iff.1
+      (complexifyLinearMap_mem_classicalPseudodifferentialOperators D'.property)).1 (φ x)
+  refine ⟨α.comp φ.toContMDiffMap, hα.comp_homeomorph φ.toHomeomorph, fun u hu ↦ ?_⟩
+  have h1 := h (u.comp φ.symm.toContMDiffMap) (by
+    ext y
+    have hc (v : C^∞⟮I, M; ℝ⟯) : (φ.symm.compRightAlgEquiv ℝ ℝ).symm
+        (v.comp φ.symm.toContMDiffMap) = v := by ext x; simp
+    have := congr($hu (φ.symm y))
+    simpa [D', hc] using this)
+  have hm : MeasurableEmbedding φ := φ.toHomeomorph.measurableEmbedding
+  rw [hm.integral_map] at h1
+  simpa using h1
 
 end TauCeti

@@ -31,9 +31,9 @@ The action is the Lie module structure on `adelicSmoothFunctions`. Use
 algebra. The formula `representation_eq_onSlices` identifies this extension with the
 archimedean differential operator applied to each slice. The submodule
 `leftInvariantLieSubmodule` is stable under every such operator. A finite-dimensional space of
-functions stable under right translation by a subgroup of the archimedean group is stable under the
-derivatives in the directions tangent to it
-(`derivedAction_mem_of_forall_mulInvariantExp_mem`).
+functions stable under right translation by a one-parameter subgroup of the archimedean group is
+stable under the derivative in its direction
+(`derivedAction_mem_of_forall_rightTranslate_mem`).
 
 On a slice, the monomials in a family of real tangent vectors act as the iterated derivatives along
 the corresponding left-invariant vector fields (`slice_representation_pbwMonomial`). An element of
@@ -326,14 +326,14 @@ theorem isCenterFinite_rightTranslate
     fun X v ↦ by
     rw [lie_eq_derivedAction, lie_eq_derivedAction, rightTranslate_derivedAction]
 
-/-- **A finite-dimensional space of functions stable under right translation by a subgroup `K` is
-stable under the Lie algebra of `K`.** The derivative in the direction `X` is a pointwise limit of
-difference quotients in the space, and a finite-dimensional space of functions is closed for
-pointwise convergence. -/
-theorem derivedAction_mem_of_forall_mulInvariantExp_mem [T2Space G] {K : Subgroup G}
+/-- **A finite-dimensional space of functions stable under right translation by the one-parameter
+subgroup `exp (s X)` is stable under the derivative in the direction `X`.** The derivative is a
+pointwise limit of difference quotients in the space, and a finite-dimensional space of functions is
+closed for pointwise convergence. -/
+theorem derivedAction_mem_of_forall_rightTranslate_mem [T2Space G]
     {W : Submodule ℂ (adelicSmoothFunctions I G D)} [FiniteDimensional ℂ W]
-    (hW : ∀ k ∈ K, ∀ w ∈ W, rightTranslate I G D (k, 1) w ∈ W) {X : GroupLieAlgebra I G}
-    (hX : ∀ s : ℝ, mulInvariantExp (I := I) (G := G) (s • X) ∈ K)
+    {X : GroupLieAlgebra I G} (hW : ∀ s : ℝ, ∀ w ∈ W,
+      rightTranslate I G D (mulInvariantExp (I := I) (G := G) (s • X), 1) w ∈ W)
     {w : adelicSmoothFunctions I G D} (hw : w ∈ W) :
     derivedAction I G D (1 ⊗ₜ[ℝ] X) w ∈ W := by
   -- `W`, as a finite-dimensional space of functions, is closed for pointwise convergence.
@@ -346,7 +346,7 @@ theorem derivedAction_mem_of_forall_mulInvariantExp_mem [T2Space G] {K : Subgrou
     hasDerivAt_iff_tendsto_slope.1 (hasDerivAt_apply_mul_mulInvariantExp_smul_zero X w p.1 p.2))
     (.of_forall fun s ↦ ?_)
   refine ⟨((s : ℂ)⁻¹) • (rightTranslate I G D (mulInvariantExp (I := I) (G := G) (s • X), 1) w - w),
-    W.smul_mem _ (W.sub_mem (hW _ (hX s) _ hw) hw), funext fun p ↦ ?_⟩
+    W.smul_mem _ (W.sub_mem (hW s _ hw) hw), funext fun p ↦ ?_⟩
   simp [slope_def_module]
 
 end Translation

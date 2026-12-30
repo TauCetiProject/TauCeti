@@ -18,13 +18,15 @@ differ by a term in the fixed subalgebra `𝔨`:
 
 `2 ∑ᵢ xᵢ ⊗ zᵢ = 2 ∑ᵢ xᵢ ⊗ yᵢ + ∑ᵢ (xᵢ + θ xᵢ) ⊗ (zᵢ + θ zᵢ)`.
 
-If `B_θ` is an inner product and `B` is invariant, this is the classical identity `Δ = Ω + 2 Ω_𝔨`
+If `B_θ` is an inner product and `B` is invariant, this is the classical identity `Δ = Ω - 2 Ω_𝔨`
 comparing the sum of squares `Δ` of an orthonormal basis, which acts by an elliptic operator, with
-the Casimir element `Ω`, which is central. No basis adapted to the Cartan decomposition is needed.
+the Casimir element `Ω` of `B`, which is central. Here `Ω_𝔨` is the Casimir element of the
+restriction of `B` to `𝔨`, on which `B = -B_θ`. No basis adapted to the Cartan decomposition is
+needed.
 
 ## Main results
 
-* `LieEquiv.dualBasis_eq_neg_dualBasis_twistedForm`: the comparison of the dual bases.
+* `LieEquiv.dualBasis_eq_neg_apply_dualBasis_twistedForm`: the comparison of the dual bases.
 * `LieEquiv.two_smul_sum_apply_dualBasis_twistedForm`: the comparison of the contractions.
 
 ## References
@@ -45,7 +47,7 @@ variable {K L W ι : Type*} [Field K] [LieRing L] [LieAlgebra K L] [AddCommGroup
 omit [Fintype ι] in
 /-- For a `θ`-invariant form `B`, the dual basis of `b` under `B` is the image under `-θ` of the
 dual basis under the twisted form `B_θ`. -/
-theorem dualBasis_eq_neg_dualBasis_twistedForm [Finite ι] (hθ : Function.Involutive θ)
+theorem dualBasis_eq_neg_apply_dualBasis_twistedForm [Finite ι] (hθ : Function.Involutive θ)
     (hBθ : ∀ x y, B (θ x) (θ y) = B x y) (hB : B.Nondegenerate) (b : Basis ι K L) (i : ι) :
     B.dualBasis hB b i =
       -θ ((θ.twistedForm B).dualBasis (nondegenerate_twistedForm_iff.2 hB) b i) := by
@@ -75,7 +77,7 @@ theorem two_smul_sum_apply_dualBasis_twistedForm (hθ : Function.Involutive θ)
   have h₁ := f.sum_apply_dualBasis_eq hQ b (b.map θ.toLinearEquiv)
   have h₂ := (f.compl₂ (θ : L →ₗ[K] L)).sum_apply_dualBasis_eq hQ b (b.map θ.toLinearEquiv)
   simp only [hdual, Basis.map_apply, LinearMap.compl₂_apply] at h₁ h₂
-  simp only [dualBasis_eq_neg_dualBasis_twistedForm hθ hBθ hB, map_add, map_neg,
+  simp only [dualBasis_eq_neg_apply_dualBasis_twistedForm hθ hBθ hB, map_add, map_neg,
     LinearMap.add_apply, sum_add_distrib, sum_neg_distrib, two_smul]
   simp only [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv, hθ _] at h₁ h₂
   rw [← h₁, ← h₂]

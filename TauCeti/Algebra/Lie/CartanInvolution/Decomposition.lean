@@ -358,10 +358,12 @@ theorem posDef_twistedForm {K L : Type*} [Field K] [LinearOrder K] [IsStrictOrde
 /-- The twisted form of `B` is nondegenerate exactly when `B` is. -/
 @[simp]
 theorem nondegenerate_twistedForm_iff : (θ.twistedForm B).Nondegenerate ↔ B.Nondegenerate := by
-  refine and_congr (forall_congr' fun x ↦ imp_congr_left ?_) ?_
-  · simpa using (θ.surjective.forall (p := fun y ↦ B x y = 0)).symm
-  · refine Iff.trans ?_ (θ.surjective.forall (p := fun y ↦ (∀ x, B x y = 0) → y = 0)).symm
-    simp [LinearMap.SeparatingRight]
+  have h : θ.twistedForm B = -(LinearEquiv.refl R L).arrowCongr
+      (θ.toLinearEquiv.symm.arrowCongr (LinearEquiv.refl R R)) B := by
+    ext x y
+    simp [LinearEquiv.arrowCongr_apply]
+  rw [h, TauCeti.BilinForm.nondegenerate_neg_iff, LinearMap.BilinForm.Nondegenerate,
+    LinearMap.nondegenerate_congr_iff]
 
 /-- A bilinear form whose twisted form is anisotropic, for instance positive definite, is
 nondegenerate. -/

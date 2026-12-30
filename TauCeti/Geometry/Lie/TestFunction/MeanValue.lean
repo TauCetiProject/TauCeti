@@ -43,9 +43,9 @@ Haar measure on `G` is invariant under conjugation by `K`.
 
 ## Main results
 
-* `TauCeti.LieTestFunction.exists_forall_integral_mul_eq_apply_one`: for an elliptic operator `D`,
-  not necessarily left-invariant, there is a test function `α` with `∫ α u dμ = u 1` whenever
-  `D u = 0`.
+* `TauCeti.LieTestFunction.exists_forall_integral_mul_eq`: for an elliptic operator `D`, not
+  necessarily left-invariant, and `x : G` there is a test function `α` with `∫ α u dμ = u x`
+  whenever `D u = 0`.
 * `TauCeti.LieTestFunction.exists_conj_invariant_forall_integral_mul_eq`: averaging of a test
   function over the conjugates by a compact subgroup.
 * `TauCeti.LieTestFunction.exists_conj_invariant_forall_integral_mul_eq_of_elliptic`: the statement
@@ -68,55 +68,21 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
 
-/-- The mean value property for a differential operator on a manifold `M` over an arbitrary model,
-read through a diffeomorphism `φ` onto a manifold modelled on `ℝⁿ`. -/
-private theorem exists_forall_integral_mul_eq_of_diffeomorph {n : ℕ}
-    {M N : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-    [T2Space M] [MeasurableSpace M] [BorelSpace M] [BoundarylessManifold I M]
-    [TopologicalSpace N] [ChartedSpace (CoordinateSpace n) N]
-    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ N] [T2Space N] [SigmaCompactSpace N]
-    [MeasurableSpace N] [BorelSpace N] (φ : M ≃ₘ⟮I, 𝓘(ℝ, CoordinateSpace n)⟯ N)
-    {μ : Measure M} [IsFiniteMeasureOnCompacts (μ.map φ)]
-    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) (μ.map φ)) {m : ℕ}
-    (D : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ m)
-    (hD : ∀ (y : M) (ξ : TangentSpace I y →L[ℝ] ℝ), ξ ≠ 0 →
-      smoothPrincipalSymbol I BoundarylessManifold.isInteriorPoint D ξ ≠ 0) (x : M) :
-    ∃ α : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport α ∧ ∀ u : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯,
-      ContMDiffMap.complexifyLinearMap D.val u = 0 → ∫ y, α y * u y ∂μ = u x := by
-  let D' := (φ.symm.compRightAlgEquiv ℝ ℝ).conjDifferentialOperators m D
-  have hD' : IsClassicalElliptic m (ContMDiffMap.complexifyLinearMap D'.val) :=
-    (isClassicalElliptic_complexifyLinearMap_iff D'.property).2 fun y _ hξ ↦
-      smoothPrincipalSymbol_conjDifferentialOperators_ne_zero φ.symm
-        BoundarylessManifold.isInteriorPoint BoundarylessManifold.isInteriorPoint D (hD _) hξ
-  obtain ⟨α, hα, h⟩ := hD'.exists_forall_integral_mul_eq hμ
-    (mem_classicalPseudodifferentialOperators_iff.1
-      (complexifyLinearMap_mem_classicalPseudodifferentialOperators D'.property)).1 (φ x)
-  refine ⟨α.comp φ.toContMDiffMap, hα.comp_homeomorph φ.toHomeomorph, fun u hu ↦ ?_⟩
-  have h1 := h (u.comp φ.symm.toContMDiffMap) (by
-    ext y
-    have hc (v : C^∞⟮I, M; ℝ⟯) : (φ.symm.compRightAlgEquiv ℝ ℝ).symm
-        (v.comp φ.symm.toContMDiffMap) = v := by ext x; simp
-    have := congr($hu (φ.symm y))
-    simpa [D', hc] using this)
-  have hm : MeasurableEmbedding φ := φ.toHomeomorph.measurableEmbedding
-  rw [hm.integral_map] at h1
-  simpa using h1
-
 variable {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   [MeasurableSpace G] [BorelSpace G]
 
 attribute [local instance] ContMDiffMul.boundarylessManifold BoundarylessModel.interiorChartedSpace
 
 /-- **Mean value property for an elliptic operator on a Lie group.** If the principal symbol of the
-differential operator `D` vanishes at no nonzero covector, there is a test function `α` with
-`∫ α u dμ = u 1` for every smooth complex-valued solution `u` of `D u = 0`. -/
-theorem LieTestFunction.exists_forall_integral_mul_eq_apply_one [T2Space G] [SigmaCompactSpace G]
+differential operator `D` vanishes at no nonzero covector, then for every `x : G` there is a test
+function `α` with `∫ α u dμ = u x` for every smooth complex-valued solution `u` of `D u = 0`. -/
+theorem LieTestFunction.exists_forall_integral_mul_eq [T2Space G] [SigmaCompactSpace G]
     (μ : Measure G) [μ.IsHaarMeasure] {m : ℕ}
     (D : differentialOperators ℝ C^∞⟮I, G; ℝ⟯ C^∞⟮I, G; ℝ⟯ C^∞⟮I, G; ℝ⟯ m)
     (hD : ∀ (y : G) (ξ : TangentSpace I y →L[ℝ] ℝ), ξ ≠ 0 →
-      smoothPrincipalSymbol I BoundarylessManifold.isInteriorPoint D ξ ≠ 0) :
+      smoothPrincipalSymbol I BoundarylessManifold.isInteriorPoint D ξ ≠ 0) (x : G) :
     ∃ α : LieTestFunction I G, ∀ u : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯,
-      ContMDiffMap.complexifyLinearMap D.val u = 0 → ∫ y, α y * u y ∂μ = u 1 := by
+      ContMDiffMap.complexifyLinearMap D.val u = 0 → ∫ y, α y * u y ∂μ = u x := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   -- Transport `G` to a Lie group `N` modelled on `ℝⁿ`.
   let e : E ≃L[ℝ] CoordinateSpace (Module.finrank ℝ E) := toEuclidean
@@ -139,7 +105,7 @@ theorem LieTestFunction.exists_forall_integral_mul_eq_apply_one [T2Space G] [Sig
   have : SecondCountableTopology N :=
     ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace (Module.finrank ℝ E)) N
   obtain ⟨α, hα, h⟩ := exists_forall_integral_mul_eq_of_diffeomorph φ
-    (hasSmoothPositiveDensity_of_isHaarMeasure (μ.map φ)) D hD 1
+    (hasSmoothPositiveDensity_of_isHaarMeasure (μ.map φ)) D hD x
   exact ⟨.ofContMDiffMap α hα, by simpa only [LieTestFunction.coe_ofContMDiffMap] using h⟩
 
 /-- **Averaging a test function over the conjugates by a compact subgroup** `K`. The average `b` of
@@ -209,7 +175,7 @@ theorem LieTestFunction.exists_conj_invariant_forall_integral_mul_eq_of_elliptic
       ∀ u : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯,
         (∀ k ∈ K, ContMDiffMap.complexifyLinearMap D.val (u.comp (𝑹 I k)) = 0) →
           ∀ g, ∫ y, α y * u (g * y) ∂μ = u g := by
-  obtain ⟨a, ha⟩ := LieTestFunction.exists_forall_integral_mul_eq_apply_one μ D hD
+  obtain ⟨a, ha⟩ := LieTestFunction.exists_forall_integral_mul_eq μ D hD 1
   obtain ⟨α, hα, h⟩ := a.exists_conj_invariant_forall_integral_mul_eq (μ := μ) hK
   refine ⟨α, hα, fun u hu g ↦ h (fun y ↦ u (g * y)) (u g) ?_ fun k hk ↦ ?_⟩
   · have := topologicalGroup_of_lieGroup I ∞ (G := G)

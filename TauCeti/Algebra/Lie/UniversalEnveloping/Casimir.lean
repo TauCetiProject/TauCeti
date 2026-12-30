@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
 public import TauCeti.Algebra.Lie.Killing.DualBasis
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
+public import Mathlib.Algebra.Lie.InvariantForm
 
 -- Non-public: the enveloping-algebra dictionary appears only inside proofs.
 import TauCeti.Algebra.Lie.UniversalEnveloping.Module
@@ -47,7 +48,9 @@ applied here.
 
 Only nondegeneracy and invariance of the Killing form are used: `ι z * Ω = Ω * ι z` is the case of
 the Killing form of `LinearMap.BilinForm.lieInvariant.commute_sum_map_mul_map_dualBasis`, which
-holds for every nondegenerate invariant form.
+holds for every nondegenerate invariant form. Centrality of the Casimir element of such a form is
+`LinearMap.BilinForm.lieInvariant.sum_ι_mul_ι_dualBasis_mem_center`. There the form may live on a
+Lie algebra over a subfield whose image spans, such as a real form of a complex Lie algebra.
 
 ## Main definitions
 
@@ -64,6 +67,8 @@ holds for every nondegenerate invariant form.
   Lie action.
 * `TauCeti.map_representation_casimirElement`: a homomorphism of Lie modules intertwines the
   Casimir operators.
+* `LinearMap.BilinForm.lieInvariant.sum_ι_mul_ι_dualBasis_mem_center`: the Casimir element of a
+  nondegenerate invariant form is central.
 * `TauCeti.casimirElement_mem_center`: **the Casimir element is central in `U(L)`.**
 
 The other main statement about `casimirElement`, that it acts on a highest weight module of weight
@@ -92,6 +97,34 @@ open Finset LieAlgebra LieModule UniversalEnvelopingAlgebra
 -- Canonical generators map into the commutator Lie algebra of the enveloping algebra.
 attribute [local instance 100] LieRing.ofAssociativeRing
 
+/-- **The Casimir element of a nondegenerate invariant form is central.** The form `B` lives on a
+Lie algebra `L` over a field `k`, and `j : L → 𝔤` is a homomorphism to a Lie algebra over a
+`k`-algebra `K` whose image spans `𝔤`, for instance the inclusion of a real form of a complex Lie
+algebra. Then `∑ᵢ j(xᵢ) j(yᵢ)` is central in `U(𝔤)`, for a basis `x` of `L` and its dual basis `y`
+under `B`. -/
+theorem LinearMap.BilinForm.lieInvariant.sum_ι_mul_ι_dualBasis_mem_center
+    {k K L 𝔤 κ : Type*} [Field k] [CommRing K] [Algebra k K] [LieRing L] [LieAlgebra k L]
+    [LieRing 𝔤] [LieAlgebra K 𝔤] [Module k 𝔤] [IsScalarTower k K 𝔤] [Fintype κ] [DecidableEq κ]
+    {B : LinearMap.BilinForm k L} (hinv : B.lieInvariant L) (hB : B.Nondegenerate)
+    {j : L →ₗ[k] 𝔤} (hj : ∀ x y, j ⁅x, y⁆ = ⁅j x, j y⁆)
+    (hspan : Submodule.span K (Set.range j) = ⊤) (b : Module.Basis κ k L) :
+    ∑ i, ι K (j (b i)) * ι K (j (B.dualBasis hB b i)) ∈
+      Subalgebra.center K (UniversalEnvelopingAlgebra K 𝔤) := by
+  let _ : Algebra k (UniversalEnvelopingAlgebra K 𝔤) := Algebra.compHom _ (algebraMap k K)
+  have : IsScalarTower k K (UniversalEnvelopingAlgebra K 𝔤) := .of_algebraMap_eq' rfl
+  let φ : L →ₗ⁅k⁆ UniversalEnvelopingAlgebra K 𝔤 :=
+    { (ι K : 𝔤 →ₗ⁅K⁆ _).toLinearMap.restrictScalars k ∘ₗ j with
+      map_lie' {x y} := by simp [hj] }
+  refine (TauCeti.UniversalEnvelopingAlgebra.mem_center_iff_forall_lie_ι K _).2 fun x ↦ ?_
+  have hx : x ∈ Submodule.span K (Set.range j) := hspan ▸ Submodule.mem_top
+  induction hx using Submodule.span_induction with
+  | mem _ h =>
+    obtain ⟨x, rfl⟩ := h
+    exact commute_iff_lie_eq.1 (hinv.commute_sum_map_mul_map_dualBasis hB φ b x).symm
+  | zero => rw [map_zero, lie_zero]
+  | add x y _ _ hx hy => rw [map_add, lie_add, hx, hy, add_zero]
+  | smul r x _ hx => rw [map_smul, lie_smul, hx, smul_zero]
+
 namespace TauCeti
 
 universe u v
@@ -104,9 +137,8 @@ variable {K : Type u} {L : Type v} [Field K] [LieRing L] [LieAlgebra K L]
 variable [FiniteDimensional K L]
 
 variable (K L) in
-/-- Multiplying two canonical Lie generators of `U(L)`, as a `K`-bilinear map.  This is the
-bilinear map that turns the invariance of `∑ᵢ xᵢ ⊗ yᵢ` into the centrality of the Casimir
-element. -/
+/-- Multiplying two canonical Lie generators of `U(L)`, as a `K`-bilinear map.  The Casimir element
+is the value of this map on `∑ᵢ xᵢ ⊗ yᵢ`. -/
 private noncomputable def genMul :
     L →ₗ[K] L →ₗ[K] UniversalEnvelopingAlgebra K L :=
   (LinearMap.mul K (UniversalEnvelopingAlgebra K L)).compl₁₂
@@ -156,12 +188,12 @@ theorem ι_mul_casimirElement (z : L) :
   exact ((traceForm_lieInvariant K L L).commute_sum_map_mul_map_dualBasis _ (ι K) _ z).eq
 
 variable (K L) in
-/-- **The Casimir element is central in `U(L)`.**  It commutes with the canonical Lie generators,
-which generate `U(L)` as an algebra. -/
+/-- **The Casimir element is central in `U(L)`.** This is the case of the Killing form of
+`LinearMap.BilinForm.lieInvariant.sum_ι_mul_ι_dualBasis_mem_center`. -/
 theorem casimirElement_mem_center :
-    casimirElement K L ∈ Subalgebra.center K (UniversalEnvelopingAlgebra K L) := by
-  refine (UniversalEnvelopingAlgebra.mem_center_iff_forall_lie_ι K L).mpr fun z ↦ ?_
-  rw [LieRing.of_associative_ring_bracket, ← ι_mul_casimirElement, sub_self]
+    casimirElement K L ∈ Subalgebra.center K (UniversalEnvelopingAlgebra K L) :=
+  (traceForm_lieInvariant K L L).sum_ι_mul_ι_dualBasis_mem_center
+    (IsKilling.killingForm_nondegenerate K L) (j := LinearMap.id) (fun _ _ ↦ rfl) (by simp) _
 
 /-- **The Casimir element commutes with the Lie action.**  This is the centrality of the Casimir
 element, read on a module: the Casimir operator of a module is a homomorphism of Lie modules. -/

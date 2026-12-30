@@ -116,8 +116,7 @@ private theorem exists_finiteDimensional_forall_sum_derivedAction_mem
       (Representation.cyclicSubrepresentation ρ f).apply_mem_toSubmodule ⟨k, hk⟩ (hWρ.ge hw)
   have hWk (X : LeftInvariantDerivation I G)
       (hX : X ∈ C.differential.toLieHom.fixedSubalgebra) : ∀ w ∈ W, ⁅j X, w⁆ ∈ W := fun w hw ↦ by
-    refine derivedAction_mem_of_forall_mulInvariantExp_mem (K := C.fixedSubgroup) hW
-      (fun s ↦ ?_) hw
+    refine derivedAction_mem_of_forall_rightTranslate_mem (fun s ↦ hW _ ?_) hw
     have h := C.lieExp_mem_fixedSubgroup (X := s • X) (SMulMemClass.smul_mem s hX)
     rw [lieExp_eq_mulInvariantExp, map_smul] at h
     simpa [e] using h
@@ -152,8 +151,8 @@ theorem exists_elliptic_forall_complexifyLinearMap_slice_eq_zero [T2Space G]
     finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
   let b := Module.finBasis ℝ (LeftInvariantDerivation I G)
   obtain ⟨V, _, hfV, hV⟩ := exists_finiteDimensional_forall_sum_derivedAction_mem C b hfK hfZ
-  obtain ⟨Δ, hΔ, hΔL, hΔV⟩ := exists_mem_differentialOperators_complexifyLinearMap_eq_sum
-    C.nondegenerate_innerForm b C.posDef_innerForm.anisotropic
+  obtain ⟨Δ, hΔ, hΔL, hΔV⟩ := exists_elliptic_leftInvariant_complexifyLinearMap_eq_sum b
+    C.posDef_innerForm.anisotropic
   let T := onSlices I G D (ContMDiffMap.complexifyLinearMap Δ.val)
   have hT : ∀ v ∈ V, T v ∈ V := fun v hv ↦ by
     convert hV v hv using 1
