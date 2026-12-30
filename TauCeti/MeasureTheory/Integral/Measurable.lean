@@ -19,13 +19,11 @@ set evaluations `a ↦ μ a t` are `ν`-almost everywhere measurable for every m
 (with an exceptional `ν`-null set that may depend on `t`). Neither Giry measurability of `μ` nor
 an s-finite kernel structure is required.
 
-When almost every slice `μ a` has finite total mass, the section measures
-`a ↦ μ a (Prod.mk a ⁻¹' t)` of any measurable set `t ⊆ α × β` are `ν`-almost everywhere measurable.
-Consequently, integrating a jointly measurable nonnegative function gives a `ν`-almost everywhere
-measurable function, and integrating a jointly strongly measurable function with values in any
-normed real vector space gives a `ν`-almost everywhere strongly measurable function. No uniform
-mass bound, integrability of the total mass, or separability/completeness of the codomain is
-required.
+When almost every slice `μ a` has finite total mass, integrating a jointly measurable nonnegative
+function gives a `ν`-almost everywhere measurable function, and integrating a jointly strongly
+measurable function with values in any normed real vector space gives a `ν`-almost everywhere
+strongly measurable function. No uniform mass bound, integrability of the total mass, or
+separability/completeness of the codomain is required.
 
 For parameter-independent integrands `g : β → ℝ≥0∞` or `g : β → F`, the almost-everywhere
 finiteness hypothesis on `μ a` is unnecessary as well: setwise almost-everywhere measurability of
@@ -37,8 +35,6 @@ a fixed countable cover.
 
 ## Main results
 
-* `MeasurableSet.aemeasurable_measure_prodMk_left`: almost-everywhere measurability of section
-  measures `a ↦ μ a (Prod.mk a ⁻¹' t)` for a measurable set `t ⊆ α × β`.
 * `Measurable.aemeasurable_lintegral_measure`: almost-everywhere measurability of nonnegative
   integrals of jointly measurable functions against a family with almost-everywhere finite slices.
 * `MeasureTheory.StronglyMeasurable.aestronglyMeasurable_integral_measure`: almost-everywhere
@@ -109,38 +105,6 @@ theorem MeasureTheory.StronglyMeasurable.aestronglyMeasurable_integral_of_aemeas
       apply tendsto_integral_approxOn_of_measurable_of_range_subset _ hgy
       exact subset_rfl
     · simp [g', hgy, integral_undef]
-
-/-- For a family of measures `μ` with `ν`-almost everywhere measurable values on measurable sets and
-`ν`-almost everywhere finite total mass, the section measures `a ↦ μ a (Prod.mk a ⁻¹' t)` of a
-measurable set `t ⊆ α × β` are `ν`-almost everywhere measurable. The proof adapts Mathlib's
-`ProbabilityTheory.Kernel.measurable_kernel_prodMk_left_of_finite`, the analogous result for a
-measurable kernel all of whose slices are finite. -/
-theorem MeasurableSet.aemeasurable_measure_prodMk_left {t : Set (α × β)} (ht : MeasurableSet t)
-    (hμ : ∀ s, MeasurableSet s → AEMeasurable (fun a ↦ μ a s) ν)
-    (hμfin : ∀ᵐ a ∂ν, μ a univ ≠ ∞) :
-    AEMeasurable (fun a ↦ μ a (Prod.mk a ⁻¹' t)) ν := by
-  induction t, ht
-    using MeasurableSpace.induction_on_inter generateFrom_prod.symm isPiSystem_prod with
-  | empty => simp [aemeasurable_const]
-  | basic t ht =>
-    simp only [mem_image2, mem_ofPred_eq] at ht
-    obtain ⟨t₁, ht₁, t₂, ht₂, rfl⟩ := ht
-    have heq : (fun a ↦ μ a (Prod.mk a ⁻¹' (t₁ ×ˢ t₂))) = t₁.indicator fun a ↦ μ a t₂ := by
-      ext a
-      by_cases ha : a ∈ t₁ <;> simp [ha]
-    rw [heq]
-    exact (hμ t₂ ht₂).indicator ht₁
-  | compl t htm iht =>
-    refine ((hμ univ .univ).sub iht).congr ?_
-    filter_upwards [hμfin] with a ha
-    rw [Pi.sub_apply, preimage_compl,
-      measure_compl (measurable_prodMk_left htm) (measure_ne_top_of_subset (subset_univ _) ha)]
-  | iUnion f hdisj hf_meas ih =>
-    have heq (a : α) : μ a (Prod.mk a ⁻¹' ⋃ i, f i) = ∑' i, μ a (Prod.mk a ⁻¹' f i) := by
-      rw [preimage_iUnion, measure_iUnion (hdisj.mono fun _ _ ↦ .preimage _)
-        fun i ↦ measurable_prodMk_left (hf_meas i)]
-    simp_rw [heq]
-    exact AEMeasurable.tsum ih
 
 /-- Integrating a jointly measurable nonnegative function against a family of measures with
 `ν`-almost everywhere measurable values on measurable sets and `ν`-almost everywhere finite total
