@@ -35,7 +35,11 @@ the monotonicity of the area of a pseudoholomorphic curve in balls.
 
 ## Main results
 
-* `TauCeti.isCompact_sep_le_of_forall_mem`: compactness of sublevel sets, by comparison.
+* `ContinuousOn.measurableSet_sep_lt`: the set `{x ∈ U | f x < t}` is measurable.
+* `ContinuousOn.integrableOn_sep_lt`: a continuous map is integrable on `{x ∈ U | f x < t}` when
+  `{x ∈ U | f x ≤ t}` is compact.
+* `TauCeti.integrableOn_comp_mul_of_isCompact_sep_le`: a density `ψ(f) e` cut off beyond a compact
+  sublevel set is integrable.
 * `TauCeti.integrableOn_comp_sq_div_sq_mul`: the smoothed density is integrable.
 * `TauCeti.hasDerivAt_setIntegral_comp_sq_div_sq_mul`: `I_χ` is differentiable on `(0, r)`, with
   the derivative taken under the integral.
@@ -51,17 +55,21 @@ open MeasureTheory Set Filter Topology
 
 namespace TauCeti
 
-/-- A set `{x ∈ V | g x ≤ t}` contained in a compact subset `S` of `V` on which `g` is continuous is
-compact. This transfers the compactness of sublevel sets from one function to another which bounds
-it. -/
-theorem isCompact_sep_le_of_forall_mem {X : Type*} [TopologicalSpace X] [T2Space X] {S V : Set X}
-    {g : X → ℝ} {t : ℝ} (hS : IsCompact S) (hSV : S ⊆ V) (hg : ContinuousOn g S)
-    (h : ∀ x ∈ V, g x ≤ t → x ∈ S) : IsCompact {x ∈ V | g x ≤ t} := by
-  have : {x ∈ V | g x ≤ t} = S ∩ g ⁻¹' Iic t :=
-    Set.ext fun x ↦ ⟨fun hx ↦ ⟨h x hx.1 hx.2, hx.2⟩, fun hx ↦ ⟨hSV hx.1, hx.2⟩⟩
-  rw [this]
-  exact hS.of_isClosed_subset (hg.preimage_isClosed_of_isClosed hS.isClosed isClosed_Iic)
-    inter_subset_left
+/-- The part `{x ∈ U | f x < t}` of an open set `U` is measurable when `f` is continuous on `U`. -/
+theorem _root_.ContinuousOn.measurableSet_sep_lt {X α : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [TopologicalSpace α] [LinearOrder α]
+    [ClosedIciTopology α] {U : Set X} {f : X → α} (hf : ContinuousOn f U) (hU : IsOpen U) (t : α) :
+    MeasurableSet {x ∈ U | f x < t} :=
+  (hf.isOpen_inter_preimage hU isOpen_Iio).measurableSet
+
+/-- A map continuous on `U` is integrable on the sublevel set `{x ∈ U | f x < t}` when
+`{x ∈ U | f x ≤ t}` is compact. -/
+theorem _root_.ContinuousOn.integrableOn_sep_lt {X α F : Type*} [TopologicalSpace X] [T2Space X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} [IsFiniteMeasureOnCompacts μ]
+    [Preorder α] [NormedAddCommGroup F] {U : Set X} {f : X → α} {e : X → F} {t : α}
+    (he : ContinuousOn e U) (hK : IsCompact {x ∈ U | f x ≤ t}) :
+    IntegrableOn e {x ∈ U | f x < t} μ :=
+  ((he.mono (sep_subset _ _)).integrableOn_compact hK).mono_set fun _ hx ↦ ⟨hx.1, hx.2.le⟩
 
 private theorem one_lt_sq_div_sq {a t : ℝ} (ht : 0 < t) (h : t < a) : 1 < a ^ 2 / t ^ 2 :=
   (one_lt_div (by positivity)).2 (pow_lt_pow_left₀ h ht.le two_ne_zero)
@@ -97,17 +105,25 @@ private theorem abs_deriv_comp_div_sq_mul_le {χ : ℝ → ℝ} {C M ρ t₀ t f
 variable {X : Type*} [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [OpensMeasurableSpace X]
   {μ : Measure X} [IsFiniteMeasureOnCompacts μ] {U : Set X} {f e : X → ℝ} {χ : ℝ → ℝ} {r t : ℝ}
 
+/-- A density `ψ(f) e`, for a cutoff `ψ` vanishing beyond `ρ`, is integrable on `U` when the
+sublevel set `{x ∈ U | f x ≤ ρ}` is compact. -/
+theorem integrableOn_comp_mul_of_isCompact_sep_le {ψ : ℝ → ℝ} {ρ : ℝ} (hU : IsOpen U)
+    (hf : ContinuousOn f U) (he : ContinuousOn e U) (hψ : Continuous ψ)
+    (hψρ : ∀ s, ρ < s → ψ s = 0) (hK : IsCompact {x ∈ U | f x ≤ ρ}) :
+    IntegrableOn (fun x ↦ ψ (f x) * e x) U μ := by
+  have hc : ContinuousOn (fun x ↦ ψ (f x) * e x) U := by fun_prop
+  refine ((hc.mono (sep_subset _ _)).integrableOn_compact hK).of_forall_sdiff_eq_zero
+    hU.measurableSet fun x hx ↦ ?_
+  simp [hψρ _ (not_le.1 fun h ↦ hx.2 ⟨hx.1, h⟩)]
+
 /-- The smoothed density `χ(f² / t²) e` is integrable on `U` when the sublevel set
 `{x ∈ U | f x ≤ t}` is compact and the cutoff `χ` vanishes on `(1, ∞)`. -/
 theorem integrableOn_comp_sq_div_sq_mul (hU : IsOpen U) (hf : ContinuousOn f U)
     (he : ContinuousOn e U) (hχ : Continuous χ) (hχ1 : ∀ s, 1 < s → χ s = 0) (ht : 0 < t)
     (hK : IsCompact {x ∈ U | f x ≤ t}) :
-    IntegrableOn (fun x ↦ χ (f x ^ 2 / t ^ 2) * e x) U μ := by
-  have hc : ContinuousOn (fun x ↦ χ (f x ^ 2 / t ^ 2) * e x) U := by fun_prop
-  refine ((hc.mono (sep_subset _ _)).integrableOn_compact hK).of_forall_sdiff_eq_zero
-    hU.measurableSet fun x hx ↦ ?_
-  have : t < f x := not_le.1 fun h ↦ hx.2 ⟨hx.1, h⟩
-  simp [hχ1 _ (one_lt_sq_div_sq ht this)]
+    IntegrableOn (fun x ↦ χ (f x ^ 2 / t ^ 2) * e x) U μ :=
+  integrableOn_comp_mul_of_isCompact_sep_le (ψ := fun s ↦ χ (s ^ 2 / t ^ 2)) hU hf he
+    (by fun_prop) (fun _ hs ↦ hχ1 _ (one_lt_sq_div_sq ht hs)) hK
 
 /-- **The smoothed integral is differentiable in the radius.** For a `C¹` cutoff `χ` vanishing on
 `(1, ∞)`, the integral `∫_U χ(f² / t²) e` may be differentiated in `t ∈ (0, r)` under the integral
@@ -178,17 +194,6 @@ theorem monotoneOn_exp_mul_setIntegral_comp_sq_div_sq_mul_div_pow (hU : IsOpen U
       linarith)
   simpa only [Real.rpow_natCast] using this
 
-omit [T2Space X] in
-private theorem measurableSet_sep_lt (hU : IsOpen U) (hf : ContinuousOn f U) (t : ℝ) :
-    MeasurableSet {x ∈ U | f x < t} :=
-  (hf.isOpen_inter_preimage hU isOpen_Iio).measurableSet
-
-/-- A continuous density is integrable on the sublevel set `{x ∈ U | f x < t}` when
-`{x ∈ U | f x ≤ t}` is compact. -/
-private theorem integrableOn_sep_lt (he : ContinuousOn e U)
-    (hK : IsCompact {x ∈ U | f x ≤ t}) : IntegrableOn e {x ∈ U | f x < t} μ :=
-  ((he.mono (sep_subset _ _)).integrableOn_compact hK).mono_set fun _ hx ↦ ⟨hx.1, hx.2.le⟩
-
 omit [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [OpensMeasurableSpace X] in
 /-- On `U`, the density smoothed by a cutoff `χ ≤ 1` vanishing on `[1, ∞)` is at most the density
 restricted to the sublevel set. -/
@@ -212,7 +217,7 @@ private theorem tendsto_setIntegral_radialCutoffDeriv (hU : IsOpen U) (hf : Cont
     (fun n ↦ (integrableOn_comp_sq_div_sq_mul hU hf he
       (contDiff_radialCutoffDeriv n (n := 0)).continuous
       (fun s hs ↦ radialCutoffDeriv_of_one_le hs.le) ht hK).aestronglyMeasurable)
-    ((integrableOn_sep_lt he hK).integrable_indicator (measurableSet_sep_lt hU hf t)).integrableOn
+    ((he.integrableOn_sep_lt hK).integrable_indicator (hf.measurableSet_sep_lt hU t)).integrableOn
     (fun n ↦ ae_restrict_of_forall_mem hU.measurableSet fun x hx ↦ ?_)
     (ae_restrict_of_forall_mem hU.measurableSet fun x hx ↦ ?_)
   · rw [Real.norm_of_nonneg (mul_nonneg (radialCutoffDeriv_nonneg _ _) (he0 x hx))]
@@ -240,7 +245,7 @@ theorem monotoneOn_exp_mul_setIntegral_sep_lt_div_pow (hU : IsOpen U) (hf : Cont
       (Ioo 0 r) := by
   have hset (t : ℝ) : ∫ x in U, {x ∈ U | f x < t}.indicator e x ∂μ =
       ∫ x in {x ∈ U | f x < t}, e x ∂μ := by
-    rw [setIntegral_indicator (measurableSet_sep_lt hU hf t), inter_eq_right.2 (sep_subset _ _)]
+    rw [setIntegral_indicator (hf.measurableSet_sep_lt hU t), inter_eq_right.2 (sep_subset _ _)]
   have hlim {t : ℝ} (ht : t ∈ Ioo 0 r) := ((tendsto_setIntegral_radialCutoffDeriv (μ := μ) hU hf
     he hf0 he0 ht.1 (hK t ht.2)).const_mul (Real.exp (c * t))).div_const (t ^ k)
   simp only [hset] at hlim

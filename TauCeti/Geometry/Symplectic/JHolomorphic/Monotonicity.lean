@@ -8,12 +8,11 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.Topology.EMetricSpace.Lipschitz
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import TauCeti.Analysis.Complex.CauchyRiemann.AreaMonotonicity
-import TauCeti.Analysis.InnerProductSpace.Euclidean.Complex
+import TauCeti.Geometry.Symplectic.AlmostComplex.IntertwiningBounds
+import TauCeti.Geometry.Symplectic.JHolomorphic.CriticalPoint
 import TauCeti.MeasureTheory.Integral.SublevelGrowth
-import TauCeti.Analysis.RCLike.OperatorNorm
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # The monotonicity lemma for pseudoholomorphic curves in a vector space
@@ -27,19 +26,22 @@ coordinate `z = s + i t`, of the Cauchy–Riemann equation
 
 There are constants `c > 0` and `r₀ > 0`, depending only on `J` and `K`, such that a curve through a
 point `u z₀ ∈ K` which is proper over the ball of radius `r ≤ r₀` around that point, and is not
-constant near `z₀`, satisfies `∫ ‖∂ₛu‖² ≥ c r²` over the preimage of the ball. The curve may be
-critical at `z₀`, and nothing is assumed about it outside the preimage of the ball. This is the form
-of the lemma in a coordinate chart; the version on a manifold is deduced from it.
+constant near `z₀`, satisfies `∫ ‖∂ₛu‖² ≥ c r²` over the preimage of the ball. The curve is a `C²`
+map on `U`; it may be critical at `z₀`, and the Cauchy–Riemann equation is assumed only over the
+ball. This is the form of the lemma in a coordinate chart; the version on a manifold is deduced from
+it.
 
 * **Freezing the structure.** For a point `p` near `K`, a linear map `T` from `E` to a fixed
   complex Euclidean space with `T (J(p) v) = i T v` makes `T ∘ u` holomorphic up to an error of
   size `C ‖T u - T p‖ ‖∂ₛ(T u)‖`, because `J` is Lipschitz. The maps `T` can be chosen with bounds
-  uniform in `p`, so `C` does not depend on `p`.
+  uniform in `p` (`TauCeti.exists_pos_forall_exists_intertwining_norm_bounds`), so `C` does not
+  depend on `p`.
 * **Immersed centres.** If `u z₁ = p` and `∂ₛu(z₁) ≠ 0`, the area bound for approximately
   holomorphic maps, `TauCeti.pi_mul_sq_le_exp_mul_setIntegral_norm_fderiv_sq`, gives the estimate
   around `p`.
 * **General centres.** Points `z₁` with `∂ₛu(z₁) ≠ 0` accumulate at `z₀`, since `u` is not constant
-  near `z₀`. The balls around `u z₁` contained in the given ball exhaust it as `z₁ → z₀`.
+  near `z₀` (`TauCeti.frequently_fderiv_one_ne_zero_of_cauchyRiemann`). The balls around
+  `u z₁` contained in the given ball exhaust it as `z₁ → z₀`.
 
 ## Main results
 
@@ -64,49 +66,6 @@ open scoped Real NNReal
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-
-/-- **Uniform complex frames.** Every linear complex structure `A` on `E` with `‖A‖ ≤ R` is
-intertwined with multiplication by `i` by an injective real-linear map into a fixed complex
-Euclidean space, with bounds depending only on `R`. The map is `v ↦ Λ v - i Λ (A v)`, for a linear
-isomorphism `Λ` from `E` to a real Euclidean space. -/
-private theorem exists_intertwining_bounds (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] (R : ℝ) :
-    ∃ m > 0, ∃ B > 0, ∀ A : E →L[ℝ] E, A ∘L A = -ContinuousLinearMap.id ℝ E → ‖A‖ ≤ R →
-      ∃ T : E →L[ℝ] EuclideanSpace ℂ (Fin (Module.finrank ℝ E)),
-        (∀ v, T (A v) = Complex.I • T v) ∧ ∀ v, m * ‖v‖ ≤ ‖T v‖ ∧ ‖T v‖ ≤ B * ‖v‖ := by
-  set Λ : E ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) := toEuclidean
-  set Λ' : E →L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) := Λ.toContinuousLinearMap
-  set e := complexEuclideanEquivRealProd (Fin (Module.finrank ℝ E))
-  refine ⟨(‖Λ.symm.toContinuousLinearMap‖ + 1)⁻¹, by positivity,
-    (‖Λ'‖ + 1) * (1 + |R|), by positivity, fun A hA hAR ↦
-    ⟨e.symm.toContinuousLinearMap ∘L Λ'.prod (-(Λ' ∘L A)), fun v ↦ ?_, fun v ↦ ?_⟩⟩
-  · have hAv : A (A v) = -v := by simpa using congr($hA v)
-    ext i
-    simp only [e, hAv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply, neg_apply,
-      map_neg, neg_neg, ContinuousLinearEquiv.coe_coe, PiLp.smul_apply, PiLp.neg_apply,
-      complexEuclideanEquivRealProd_symm_apply, smul_eq_mul, Complex.ofReal_neg]
-    linear_combination ((Λ' (A v) i) : ℂ) * Complex.I_mul_I
-  · have hsq : ‖(e.symm.toContinuousLinearMap ∘L Λ'.prod (-(Λ' ∘L A))) v‖ ^ 2 =
-        ‖Λ' v‖ ^ 2 + ‖Λ' (A v)‖ ^ 2 := by
-      simpa using norm_complexEuclideanEquivRealProd_symm_sq (Λ' v, -Λ' (A v))
-    constructor
-    · rw [inv_mul_le_iff₀ (by positivity)]
-      calc ‖v‖ = ‖Λ.symm.toContinuousLinearMap (Λ' v)‖ := by simp [Λ']
-        _ ≤ ‖Λ.symm.toContinuousLinearMap‖ * ‖Λ' v‖ := ContinuousLinearMap.le_opNorm _ _
-        _ ≤ _ := by
-          gcongr
-          · linarith
-          · exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (by rw [hsq]; nlinarith)
-    · have h1 : ‖Λ' v‖ ≤ (‖Λ'‖ + 1) * ‖v‖ := (Λ'.le_opNorm v).trans (by gcongr; linarith)
-      have h2 : ‖Λ' (A v)‖ ≤ (‖Λ'‖ + 1) * (|R| * ‖v‖) := by
-        refine (Λ'.le_opNorm _).trans ?_
-        gcongr
-        · linarith
-        · exact (A.le_opNorm v).trans (by gcongr; exact hAR.trans (le_abs_self R))
-      refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 ?_
-      rw [hsq]
-      nlinarith [pow_le_pow_left₀ (norm_nonneg _) h1 2, pow_le_pow_left₀ (norm_nonneg _) h2 2,
-        mul_nonneg (sq_nonneg ((‖Λ'‖ + 1) * ‖v‖)) (abs_nonneg R)]
 
 omit [FiniteDimensional ℝ E] in
 /-- Let `T` be bounded by `B` and intertwine `A` with multiplication by `i`. If `A'` is at distance
@@ -157,12 +116,11 @@ private theorem pi_mul_sq_le_exp_mul_setIntegral_of_fderiv_ne_zero {F : Type*}
       _ ≤ _ := by gcongr; exacts [hlow z, (hTb _).1]
   · rw [hd hz₀]
     exact norm_pos_iff.1 ((mul_pos hm (norm_pos_iff.2 hne)).trans_le (hTb _).1)
-  · exact isCompact_sep_le_of_forall_mem (hK (t / m) ((div_lt_iff₀ hm).2 (by linarith)))
+  · exact (hK (t / m) ((div_lt_iff₀ hm).2 (by linarith))).sep_le_of_forall_mem
       (sep_subset _ _) (hTu.mono (sep_subset _ _)) fun z hz hzt ↦
         ⟨hz, (le_div_iff₀' hm).2 ((hlow z).trans hzt)⟩
   · congr 1
-    exact setIntegral_congr_fun (hTu.isOpen_inter_preimage hU isOpen_Iio).measurableSet
-      fun z hz ↦ by simp only [hd hz.1]
+    exact setIntegral_congr_fun (hTu.measurableSet_sep_lt hU _) fun z hz ↦ by simp only [hd hz.1]
 
 omit [FiniteDimensional ℝ E] in
 /-- The estimate `TauCeti.pi_mul_sq_le_exp_mul_setIntegral_of_fderiv_ne_zero` read on `E`, with a
@@ -181,8 +139,7 @@ private theorem ofReal_le_setLIntegral_of_fderiv_ne_zero {F : Type*} [NormedAddC
   have hdu : ContinuousOn (fun z ↦ fderiv ℝ u z 1) U :=
     (hu.continuousOn_fderiv_of_isOpen hU one_le_two).clm_apply continuousOn_const
   have hint : IntegrableOn (fun z ↦ ‖fderiv ℝ u z 1‖ ^ 2) {z ∈ U | ‖u z - u z₀‖ < ρ} :=
-    (((hdu.norm.pow 2).mono (sep_subset _ _)).integrableOn_compact (hK ρ hρ.2)).mono_set
-      fun _ hz ↦ ⟨hz.1, hz.2.le⟩
+    (hdu.norm.pow 2).integrableOn_sep_lt (hK ρ hρ.2)
   have hsub : {z ∈ U | ‖T (u z) - T (u z₀)‖ < m * ρ} ⊆ {z ∈ U | ‖u z - u z₀‖ < ρ} :=
     fun z hz ↦ ⟨hz.1, lt_of_mul_lt_mul_left
       ((by rw [← map_sub]; exact (hTb _).1 : _ ≤ ‖T (u z) - T (u z₀)‖).trans_lt hz.2) hm.le⟩
@@ -213,22 +170,6 @@ private theorem ofReal_le_setLIntegral_of_fderiv_ne_zero {F : Type*} [NormedAddC
         rw [ofReal_integral_eq_lintegral_ofReal hint (Eventually.of_forall fun _ ↦ sq_nonneg _)]
         simp_rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
 
-omit [FiniteDimensional ℝ E] in
-/-- A solution of the Cauchy–Riemann equation that is not locally constant at `z₀` is immersed at
-points arbitrarily close to `z₀`. -/
-private theorem frequently_fderiv_apply_one_ne_zero {J : E → E →L[ℝ] E} {U : Set ℂ} {u : ℂ → E}
-    {z₀ : ℂ} (hU : IsOpen U) (hu : DifferentiableOn ℝ u U)
-    (hCR : ∀ z ∈ U, fderiv ℝ u z Complex.I = J (u z) (fderiv ℝ u z 1)) (hz₀ : z₀ ∈ U)
-    (hne : ¬ ∀ᶠ z in 𝓝 z₀, u z = u z₀) : ∃ᶠ z in 𝓝 z₀, fderiv ℝ u z 1 ≠ 0 := by
-  refine fun h ↦ hne ?_
-  simp only [not_not] at h
-  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 (h.and (hU.mem_nhds hz₀))
-  refine Metric.eventually_nhds_iff_ball.2 ⟨δ, hδ, fun z hz ↦ ?_⟩
-  exact isOpen_ball.is_const_of_fderiv_eq_zero (𝕜 := ℝ) (convex_ball z₀ δ).isPreconnected
-    (hu.mono fun w hw ↦ (hball w hw).2)
-    (fun w hw ↦ (ContinuousLinearMap.eq_zero_iff_apply_one_eq_zero_of_apply_I_eq (K := ℂ)
-      (hCR w (hball w hw).2)).2 (hball w hw).1) hz (mem_ball_self hδ)
-
 /-- **The monotonicity lemma for pseudoholomorphic curves in a vector space.** Let `J` be a locally
 Lipschitz almost complex structure on an open set `W` and `K ⊆ W` compact. There are `c > 0` and
 `r₀ > 0` with the following property. Let `u` be a `C²` map on an open set `U ⊆ ℂ`, `z₀ ∈ U` a point
@@ -250,7 +191,7 @@ theorem exists_pos_forall_ofReal_mul_sq_le_setLIntegral_enorm_fderiv_sq {J : E �
   have hK' : IsCompact K' := hK.cthickening
   obtain ⟨L, hL⟩ := (hJ.mono hδW).exists_lipschitzOnWith_of_compact hK'
   obtain ⟨R, hR⟩ := hK'.exists_bound_of_continuousOn (hJ.continuousOn.mono hδW)
-  obtain ⟨m, hm, B, hB, hT⟩ := exists_intertwining_bounds E R
+  obtain ⟨m, hm, B, hB, hT⟩ := exists_pos_forall_exists_intertwining_norm_bounds E R
   set c := π * m ^ 2 / (Real.exp (4 * (B * L / m)) * B ^ 2)
   refine ⟨c, by positivity, min 1 δ, by positivity, ?_⟩
   intro U u z₀ r hU hu hz₀ hz₀K hr hCR hKc hne
@@ -277,15 +218,16 @@ theorem exists_pos_forall_ofReal_mul_sq_le_setLIntegral_enorm_fderiv_sq {J : E �
   have hnear : ∀ᶠ z in 𝓝 z₀, z ∈ V ∧ ‖u z - u z₀‖ < r - ρ :=
     (hV.eventually_mem hz₀V).and ((hcu.continuousAt (hU.mem_nhds hz₀)).eventually
       (gt_mem_nhds (by simpa using hρ.2)))
-  obtain ⟨z₁, hne₁, hz₁V, hz₁ρ⟩ := ((frequently_fderiv_apply_one_ne_zero hV
-    ((hu.mono hVU).differentiableOn two_ne_zero) hCRV hz₀V hne).and_eventually hnear).exists
+  obtain ⟨z₁, hne₁, hz₁V, hz₁ρ⟩ := ((frequently_fderiv_one_ne_zero_of_cauchyRiemann
+    (A := fun z ↦ J (u z)) hV ((hu.mono hVU).differentiableOn two_ne_zero) hCRV hz₀V
+    hne).and_eventually hnear).exists
   set s := ‖u z₁ - u z₀‖
   have htri (z : ℂ) : ‖u z - u z₀‖ ≤ ‖u z - u z₁‖ + s := norm_sub_le_norm_sub_add_norm_sub _ _ _
   have hcu₁ : ContinuousOn (fun z ↦ ‖u z - u z₁‖) U :=
     (hu.continuousOn.sub continuousOn_const).norm
   have hKc₁ : ∀ t < r - s, IsCompact {z ∈ V | ‖u z - u z₁‖ ≤ t} := fun t ht ↦ by
     have hts : t + s < r := by linarith
-    exact isCompact_sep_le_of_forall_mem (hKc (t + s) hts) (fun z hz ↦ ⟨hz.1, hz.2.trans_lt hts⟩)
+    exact (hKc (t + s) hts).sep_le_of_forall_mem (fun z hz ↦ ⟨hz.1, hz.2.trans_lt hts⟩)
       (hcu₁.mono (sep_subset _ _)) fun z hz hzt ↦ ⟨hVU hz, (htri z).trans (by gcongr)⟩
   obtain ⟨T, hTJ, hTb⟩ := hT (J (u z₁)) (hJJ _ (hδW (hmem hz₁V.2))) (hR _ (hmem hz₁V.2))
   refine (ofReal_le_setLIntegral_of_fderiv_ne_zero (U := V) hm hB L.coe_nonneg hTJ hTb

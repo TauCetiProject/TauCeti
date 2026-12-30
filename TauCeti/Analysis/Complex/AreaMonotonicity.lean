@@ -169,23 +169,13 @@ theorem monotoneOn_setIntegral_mul_norm_deriv_sq_div_sq {U : Set ℂ} {u : ℂ �
     simp only [(hu.differentiableAt (hU.mem_nhds hz)).fderiv_restrictScalars_eq_smul_deriv ℝ,
       one_smul]
 
-omit [InnerProductSpace ℂ E] [CompleteSpace E] in
-/-- The preimage `{z ∈ U | ‖u z - x₀‖ < t}` of an open ball is measurable. -/
-private theorem measurableSet_sep_norm_sub_lt {U : Set ℂ} {u : ℂ → E} {x₀ : E} (hU : IsOpen U)
-    (hu : ContinuousOn u U) (t : ℝ) : MeasurableSet {z ∈ U | ‖u z - x₀‖ < t} := by
-  have : {z ∈ U | ‖u z - x₀‖ < t} = U ∩ (fun z ↦ ‖u z - x₀‖) ⁻¹' Iio t := by ext; simp
-  rw [this]
-  exact (ContinuousOn.isOpen_inter_preimage (by fun_prop) hU isOpen_Iio).measurableSet
-
 /-- The area density `‖u'‖²` of a holomorphic map `u` is integrable on the preimage
 `{z ∈ U | ‖u z - x₀‖ < t}` of the open ball of radius `t` around `x₀` when the sublevel set
 `{z ∈ U | ‖u z - x₀‖ ≤ t}` is compact. -/
 theorem integrableOn_norm_deriv_sq_sep_norm_sub_lt {U : Set ℂ} {u : ℂ → E} {x₀ : E} {t : ℝ}
     (hU : IsOpen U) (hu : DifferentiableOn ℂ u U) (hK : IsCompact {z ∈ U | ‖u z - x₀‖ ≤ t}) :
     IntegrableOn (fun z ↦ ‖deriv u z‖ ^ 2) {z ∈ U | ‖u z - x₀‖ < t} :=
-  ((((hu.analyticOnNhd hU).deriv.continuousOn.norm.pow 2).mono
-    fun z (hz : z ∈ {z ∈ U | ‖u z - x₀‖ ≤ t}) ↦ hz.1).integrableOn_compact hK).mono_set
-    fun z (hz : z ∈ {z ∈ U | ‖u z - x₀‖ < t}) ↦ ⟨hz.1, hz.2.le⟩
+  ((hu.analyticOnNhd hU).deriv.continuousOn.norm.pow 2).integrableOn_sep_lt hK
 
 /-- When the sublevel set `{z ∈ U | ‖u z - x₀‖ ≤ t}` is compact, the area `∫ ‖u'‖²` of a
 holomorphic map `u` over the preimage of the open ball of radius `t` around `x₀` agrees with the
@@ -214,7 +204,8 @@ theorem monotoneOn_setIntegral_norm_deriv_sq_div_sq {U : Set ℂ} {u : ℂ → E
     hK).congr fun t _ ↦ ?_
   simp only [mul_zero, zero_mul, Real.exp_zero, one_mul]
   congr 1
-  exact setIntegral_congr_fun (measurableSet_sep_norm_sub_lt hU hu.continuousOn t) fun z hz ↦ by
+  exact setIntegral_congr_fun ((hu.continuousOn.sub
+    continuousOn_const).norm.measurableSet_sep_lt hU t) fun z hz ↦ by
     simp only [(hu.differentiableAt (hU.mem_nhds hz.1)).fderiv_restrictScalars_eq_smul_deriv ℝ,
       one_smul]
 
@@ -539,7 +530,7 @@ private theorem ofReal_integral_cutoff_le_lintegral {U : Set ℂ} {u : ℂ → E
       ∫⁻ z in {z ∈ U | ‖u z - x₀‖ < r}, ‖deriv u z‖ₑ ^ 2 := by
   set S := {z ∈ U | ‖u z - x₀‖ < r}
   have hcu : ContinuousOn u U := hu.continuousOn
-  have hS : MeasurableSet S := measurableSet_sep_norm_sub_lt hU hcu r
+  have hS : MeasurableSet S := (hcu.sub continuousOn_const).norm.measurableSet_sep_lt hU r
   rw [ofReal_integral_eq_lintegral_ofReal (integrableOn_cutoff hU hu hχ hχ1 ht.1 hK)
     (Eventually.of_forall fun z ↦ mul_nonneg (hχ0 _) (sq_nonneg _))]
   calc ∫⁻ z in U, ENNReal.ofReal (χ (‖u z - x₀‖ ^ 2 / t ^ 2) * ‖deriv u z‖ ^ 2)

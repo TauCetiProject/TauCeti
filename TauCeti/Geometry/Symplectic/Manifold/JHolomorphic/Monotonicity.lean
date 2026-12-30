@@ -19,6 +19,7 @@ import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 import TauCeti.Geometry.Symplectic.Manifold.Taming
 import TauCeti.MeasureTheory.Integral.SublevelGrowth
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # The monotonicity lemma for pseudoholomorphic curves
@@ -38,15 +39,15 @@ measured in two ways:
 
 * by the Riemannian density `‖∂ₛu‖²`
   (`TauCeti.exists_pos_forall_ofReal_mul_sq_le_setLIntegral_enorm_mfderiv_sq`);
-* by the pullback density `σ(∂ₛu, ∂ₜu)` of a two-form `σ` taming `J`, the symplectic area when `σ`
-  is symplectic
-  (`TauCeti.SmoothTwoForm.Tames.exists_pos_forall_ofReal_mul_sq_le_setLIntegral_eval₂`).
+* by the pullback density `σ(∂ₛu, ∂ₜu)` of a two-form `σ` taming `J` near `K`, the symplectic area
+  when `σ` is symplectic
+  (`TauCeti.SmoothTwoForm.exists_pos_forall_ofReal_mul_sq_le_setLIntegral_eval₂`).
 
 Near a point of `M`, the estimate is the monotonicity lemma in a vector space,
 `TauCeti.exists_pos_forall_ofReal_mul_sq_le_setLIntegral_enorm_fderiv_sq`, read in a chart: the
 inverse chart is Lipschitz for the Riemannian distance, and the differential of the chart is
-bounded. Finitely many charts cover `K`. A form taming `J` is uniformly positive on complex lines
-over a compact neighbourhood of `K`, which gives the second statement.
+bounded. Finitely many charts cover `K`. A form taming `J` near `K` is uniformly positive on complex
+lines over a compact neighbourhood of `K`, which gives the second statement.
 
 ## References
 
@@ -155,7 +156,7 @@ private theorem ofReal_le_of_forall_mem_chart {x₀ : M} {c Λ D r : ℝ}
     (continuousOn_extChartAt x₀).comp hu fun z hz ↦ (hch z hz).1
   have hcpt : ∀ t < r / Λ, IsCompact
       {z ∈ V | ‖(extChartAt I x₀ ∘ u) z - (extChartAt I x₀ ∘ u) z₀‖ ≤ t} := fun t ht ↦
-    isCompact_sep_le_of_forall_mem (hK (Λ * t) (by rwa [lt_div_iff₀' hΛ] at ht)) (sep_subset _ _)
+    (hK (Λ * t) (by rwa [lt_div_iff₀' hΛ] at ht)).sep_le_of_forall_mem (sep_subset _ _)
       ((hv.sub continuousOn_const).norm.mono (sep_subset _ _)) fun z hz hzt ↦
         ⟨hz, (hdist z hz).trans (by gcongr)⟩
   have hD2 : ENNReal.ofReal (D ^ 2) ≠ 0 := by simp [hD.ne']
@@ -245,15 +246,17 @@ theorem exists_pos_forall_ofReal_mul_sq_le_setLIntegral_enorm_mfderiv_sq
       exact ⟨_, nhdsWithin_le_nhds h, ε, hε, fun _ hy ↦ hy⟩
   exact ⟨ε, hε, ε, hε, fun U u z₀ r hU hu hz₀ hz₀K hr ↦ h _ hz₀K hU hu hz₀ rfl hr⟩
 
-/-- **The monotonicity lemma for the area of a taming form.** Let the two-form `σ` tame the smooth
-almost complex structure `J` on `M`, and let `K ⊆ M` be compact. There are `c > 0` and `r₀ > 0` such
-that the area `∫ σ(∂ₛu, ∂ₜu)` of a `J`-holomorphic curve `u` over the preimage of the ball of radius
-`r ≤ r₀` around a point `u z₀ ∈ K` is at least `c r²`, under the hypotheses on `u` of
+/-- **The monotonicity lemma for the area of a taming form.** Let `J` be a smooth almost complex
+structure on `M`, let `K ⊆ M` be compact, and let the two-form `σ` tame `J` at the points of a
+neighbourhood `N` of `K`; for a form taming `J` everywhere, take `N = M`. There are `c > 0` and
+`r₀ > 0` such that the area `∫ σ(∂ₛu, ∂ₜu)` of a `J`-holomorphic curve `u` over the preimage of the
+ball of radius `r ≤ r₀` around a point `u z₀ ∈ K` is at least `c r²`, under the hypotheses on `u` of
 `TauCeti.exists_pos_forall_ofReal_mul_sq_le_setLIntegral_enorm_mfderiv_sq`: `u` is proper over the
 ball and not constant near `z₀`. -/
-theorem SmoothTwoForm.Tames.exists_pos_forall_ofReal_mul_sq_le_setLIntegral_eval₂
-    {σ : SmoothTwoForm I M} {J : SmoothAlmostComplexStructure I M} (hσ : σ.Tames J) {K : Set M}
-    (hK : IsCompact K) :
+theorem SmoothTwoForm.exists_pos_forall_ofReal_mul_sq_le_setLIntegral_eval₂
+    {σ : SmoothTwoForm I M} {J : SmoothAlmostComplexStructure I M} {K N : Set M}
+    (hK : IsCompact K) (hN : N ∈ 𝓝ˢ K)
+    (hσ : ∀ x ∈ N, ∀ v : TangentSpace I x, v ≠ 0 → 0 < σ.eval₂ x v (J x v)) :
     ∃ c > 0, ∃ r₀ > 0, ∀ ⦃U : Set ℂ⦄ ⦃u : ℂ → M⦄ ⦃z₀ : ℂ⦄ ⦃r : ℝ⦄, IsOpen U →
       ContMDiffOn 𝓘(ℝ, ℂ) I 1 u U → z₀ ∈ U → u z₀ ∈ K → r ∈ Ioc 0 r₀ →
       (∀ z ∈ U, dist (u z) (u z₀) < r →
@@ -266,14 +269,17 @@ theorem SmoothTwoForm.Tames.exists_pos_forall_ofReal_mul_sq_le_setLIntegral_eval
   obtain ⟨c, hc, r₀, hr₀, h⟩ :=
     exists_pos_forall_ofReal_mul_sq_le_setLIntegral_enorm_mfderiv_sq J hK
   -- `σ` tames `J` uniformly on a compact neighbourhood of `K`.
-  obtain ⟨K', hK', hKK'⟩ := exists_compact_superset hK
+  obtain ⟨K', hK', hKK', hK'N⟩ :=
+    exists_compact_between hK isOpen_interior (subset_interior_iff_mem_nhdsSet.2 hN)
   obtain ⟨δ, hδ, hδK'⟩ := hK.exists_thickening_subset_open isOpen_interior hKK'
-  obtain ⟨c₀, hc₀, _, _, hc₀b⟩ := hσ.exists_mul_norm_sq_le_and_norm_le hK'
+  obtain ⟨c₀, hc₀, hc₀b⟩ := exists_pos_forall_mul_norm_sq_le_eval₂ (b := id) (J := fun _ ↦ J)
+    J.toEndomorphism.contMDiff.continuous.continuousOn hK'
+    fun x hx ↦ hσ x (interior_subset (hK'N hx))
   refine ⟨c₀ * c, by positivity, min r₀ δ, by positivity, ?_⟩
   intro U u z₀ r hU hu hz₀ hz₀K hr hhol hKc hne
   have hVm : MeasurableSet {z ∈ U | dist (u z) (u z₀) < r} :=
-    ((continuous_dist.comp_continuousOn (hu.continuousOn.prodMk
-      continuousOn_const)).isOpen_inter_preimage hU isOpen_Iio).measurableSet
+    (continuous_dist.comp_continuousOn
+      (hu.continuousOn.prodMk continuousOn_const)).measurableSet_sep_lt hU r
   calc ENNReal.ofReal (c₀ * c * r ^ 2) = ENNReal.ofReal c₀ * ENNReal.ofReal (c * r ^ 2) := by
         rw [← ENNReal.ofReal_mul hc₀.le, mul_assoc]
     _ ≤ ENNReal.ofReal c₀ * ∫⁻ z in {z ∈ U | dist (u z) (u z₀) < r},
@@ -290,6 +296,6 @@ theorem SmoothTwoForm.Tames.exists_pos_forall_ofReal_mul_sq_le_setLIntegral_eval
             J (u z) (mfderiv 𝓘(ℝ, ℂ) I u z (1 : ℂ)) := by
           simpa using (hhol z hz.1 hz.2).mfderiv_apply_commute (1 : ℂ)
         rw [hI, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_mul hc₀.le]
-        exact ENNReal.ofReal_le_ofReal (hc₀b _ hmem _).1
+        exact ENNReal.ofReal_le_ofReal (hc₀b _ hmem _)
 
 end TauCeti

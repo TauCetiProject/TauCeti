@@ -14,6 +14,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.Calculus.Deriv.Const
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
+import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.MeasureTheory.Integral.SublevelGrowth
 
 /-!
@@ -71,19 +72,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
 
-/-- The real derivative of `z ↦ ‖u z‖²`. -/
-private theorem hasFDerivAt_norm_sq_comp {u : ℂ → E} {z : ℂ} {u' : ℂ →L[ℝ] E}
-    (hu : HasFDerivAt u u' z) :
-    HasFDerivAt (fun z ↦ ‖u z‖ ^ 2)
-      ((2 : ℝ) • reCLM ∘L (innerSL ℂ (u z)).restrictScalars ℝ ∘L u') z := by
-  have h := reCLM.hasFDerivAt.comp z (hu.inner ℂ hu)
-  have h1 : (fun z ↦ ‖u z‖ ^ 2) = ⇑reCLM ∘ fun t ↦ ⟪u t, u t⟫_ℂ := by
-    ext z; simp [← Complex.ofReal_pow, inner_self_eq_norm_sq_to_K]
-  rw [h1]
-  refine h.congr_fderiv ?_
-  ext v
-  · simpa [two_mul] using inner_re_symm (𝕜 := ℂ) _ _
-
 /-- The component in the direction `w` of the one-form `φ(‖u‖²) Re ⟪i u, du⟫`, the pullback by `u`
 of a radially cut off primitive of twice the standard symplectic form. -/
 private def radialForm (φ : ℝ → ℝ) (u : ℂ → E) (w z : ℂ) : ℝ :=
@@ -100,13 +88,14 @@ private theorem fderiv_radialForm {U : Set ℂ} {u : ℂ → E} {φ : ℝ → �
   have h1 : HasFDerivAt u (fderiv ℝ u z) z := (hu2.differentiableAt two_ne_zero).hasFDerivAt
   have h2 : HasFDerivAt (fderiv ℝ u) (fderiv ℝ (fderiv ℝ u) z) z :=
     ((hu2.fderiv_right (m := 1) le_rfl).differentiableAt one_ne_zero).hasFDerivAt
+  let _ : InnerProductSpace ℝ E := InnerProductSpace.rclikeToReal ℂ E
   have h3 := (hφ.differentiable one_ne_zero (‖u z‖ ^ 2)).hasDerivAt.comp_hasFDerivAt z
-    (hasFDerivAt_norm_sq_comp h1)
+    h1.norm_sq
   have h4 := reCLM.hasFDerivAt.comp z
     ((h1.const_smul I).inner ℂ (h2.clm_apply (hasFDerivAt_const w z)))
   have h5 : HasFDerivAt (radialForm φ u w) _ z := h3.mul h4
   rw [h5.fderiv]
-  simp
+  simp [real_inner_eq_re_inner ℂ]
   ring
 
 /-- The exterior derivative of `TauCeti.radialForm`: the second derivatives of `u` cancel. -/
@@ -124,18 +113,6 @@ private theorem fderiv_radialForm_sub {U : Set ℂ} {u : ℂ → E} {φ : ℝ �
     simpa [inner_smul_left] using inner_im_symm (𝕜 := ℂ) (fderiv ℝ u z I) (fderiv ℝ u z 1)
   rw [fderiv_radialForm hU hu hφ hz, fderiv_radialForm hU hu hφ hz, hsymm, hre]
   ring
-
-omit [InnerProductSpace ℂ E] in
-/-- A density `ψ(‖u‖²) g`, for `ψ` vanishing beyond `ρ`, is integrable on `U` when the sublevel set
-`{‖u‖² ≤ ρ}` is compact. -/
-private theorem integrableOn_comp_norm_sq_mul {U : Set ℂ} {u : ℂ → E} {ψ : ℝ → ℝ} {g : ℂ → ℝ}
-    {ρ : ℝ} (hU : IsOpen U) (hu : ContinuousOn u U) (hψ : Continuous ψ) (hg : ContinuousOn g U)
-    (hψρ : ∀ s, ρ < s → ψ s = 0) (hK : IsCompact {z ∈ U | ‖u z‖ ^ 2 ≤ ρ}) :
-    IntegrableOn (fun z ↦ ψ (‖u z‖ ^ 2) * g z) U := by
-  have hc : ContinuousOn (fun z ↦ ψ (‖u z‖ ^ 2) * g z) U := by fun_prop
-  refine ((hc.mono (sep_subset _ _)).integrableOn_compact hK).of_forall_sdiff_eq_zero
-    hU.measurableSet fun z hz ↦ ?_
-  simp [hψρ _ (not_le.1 fun h ↦ hz.2 ⟨hz.1, h⟩)]
 
 /-- The identity `TauCeti.setIntegral_mul_re_inner_I_smul_fderiv_eq` centred at the origin. -/
 private theorem setIntegral_mul_re_inner_I_smul_fderiv_eq_aux {U : Set ℂ} {u : ℂ → E} {φ : ℝ → ℝ}
@@ -158,12 +135,15 @@ private theorem setIntegral_mul_re_inner_I_smul_fderiv_eq_aux {U : Set ℂ} {u :
         (hdu.clm_apply contDiffOn_const)))) hK (sep_subset _ _)
     (fun z hz ↦ by_contra fun h ↦ hz.2 (by
       simp [radialForm, hφρ _ (not_le.1 fun h' ↦ h ⟨hz.1, h'⟩)])) v
-  have hA := integrableOn_comp_norm_sq_mul (g := fun z ↦
-    re ⟪I • fderiv ℝ u z 1, fderiv ℝ u z I⟫_ℂ) hU hcu hφ.continuous (by fun_prop) hφρ hK
-  have hB := integrableOn_comp_norm_sq_mul (g := fun z ↦
+  have hA := integrableOn_comp_mul_of_isCompact_sep_le (μ := volume)
+    (f := fun z ↦ ‖u z‖ ^ 2) (e := fun z ↦
+    re ⟪I • fderiv ℝ u z 1, fderiv ℝ u z I⟫_ℂ) hU (hcu.norm.pow 2) (by fun_prop) hφ.continuous
+    hφρ hK
+  have hB := integrableOn_comp_mul_of_isCompact_sep_le (μ := volume)
+    (f := fun z ↦ ‖u z‖ ^ 2) (e := fun z ↦
     re ⟪u z, fderiv ℝ u z 1⟫_ℂ * re ⟪I • u z, fderiv ℝ u z I⟫_ℂ -
-      re ⟪u z, fderiv ℝ u z I⟫_ℂ * re ⟪I • u z, fderiv ℝ u z 1⟫_ℂ) hU hcu
-    (hφ.continuous_deriv le_rfl) (by fun_prop)
+      re ⟪u z, fderiv ℝ u z I⟫_ℂ * re ⟪I • u z, fderiv ℝ u z 1⟫_ℂ) hU (hcu.norm.pow 2)
+    (by fun_prop) (hφ.continuous_deriv le_rfl)
     (fun s hs ↦ deriv_eq_zero_of_forall_le_eq (fun t ht ↦ hφρ t (hs.trans_le ht)) le_rfl) hK
   have key := integral_sub (hF I 1).1 (hF 1 I).1
   rw [(hF I 1).2, (hF 1 I).2, sub_zero, setIntegral_congr_fun hU.measurableSet
@@ -252,7 +232,7 @@ private theorem one_sub_mul_setIntegral_le {U : Set ℂ} {u : ℂ → E} {x₀ :
   have hI : ContinuousOn (fun z ↦ fderiv ℝ u z I) U := hdu.clm_apply continuousOn_const
   have hint {ψ : ℝ → ℝ} {g : ℂ → ℝ} (hψ : Continuous ψ) (hψρ : ∀ s, t ^ 2 < s → ψ s = 0)
       (hg : ContinuousOn g U) : IntegrableOn (fun z ↦ ψ (‖u z - x₀‖ ^ 2) * g z) U :=
-    integrableOn_comp_norm_sq_mul hU hcu hψ hg hψρ hK
+    integrableOn_comp_mul_of_isCompact_sep_le hU (hcu.norm.pow 2) hg hψ hψρ hK
   have hdφc : Continuous (deriv φ) := hφ.continuous_deriv le_rfl
   have hdφρ : ∀ s, t ^ 2 < s → deriv φ s = 0 := fun s hs ↦
     deriv_eq_zero_of_forall_le_eq (fun t ht ↦ hφρ t (hs.trans_le ht)) le_rfl
@@ -355,15 +335,6 @@ theorem monotoneOn_exp_mul_setIntegral_norm_fderiv_sq_div_sq {U : Set ℂ} {u : 
     (fun _ _ ↦ sq_nonneg _) hK fun χ hχ hχa hχ1 t ht ↦ ?_
   simpa [mul_assoc] using two_sub_mul_setIntegral_le hU hu hC hCR hχ hχa hχ1 ht.1 (hK t ht.2)
 
-/-- A real-linear map on `ℂ` intertwining the multiplications by `i` is conformal. -/
-private theorem norm_apply_eq_mul_of_apply_I_eq {L : ℂ →L[ℝ] E} (hL : L I = I • L 1) (ζ : ℂ) :
-    ‖L ζ‖ = ‖L 1‖ * ‖ζ‖ := by
-  have h : L ζ = ζ • L 1 := by
-    conv_lhs => rw [← re_add_im ζ, show ((ζ.re : ℂ) + ζ.im * I) = ζ.re • (1 : ℂ) + ζ.im • I by simp,
-      map_add, map_smul, map_smul, hL]
-    conv_rhs => rw [← re_add_im ζ, add_smul, mul_smul, coe_smul, coe_smul]
-  rw [h, norm_smul, mul_comm]
-
 /-- **Lower density at an immersed point.** For small `s`, the area of `u` over the preimage of the
 ball of radius `s` around `u z₀` is at least `π ((1 - ε) / (1 + ε))² s²`: the disc of radius
 `s / ((1 + ε) ‖∂ₛu(z₀)‖)` around `z₀` is mapped into the ball, and `‖∂ₛu‖ ≥ (1 - ε) ‖∂ₛu(z₀)‖` on
@@ -386,7 +357,7 @@ private theorem eventually_le_setIntegral_norm_fderiv_sq {U : Set ℂ} {u : ℂ 
     calc ‖u z - u z₀‖ ≤ ‖u z - u z₀ - fderiv ℝ u z₀ (z - z₀)‖ + ‖fderiv ℝ u z₀ (z - z₀)‖ := by
           simpa using norm_add_le (u z - u z₀ - fderiv ℝ u z₀ (z - z₀)) (fderiv ℝ u z₀ (z - z₀))
       _ ≤ ε * N * ‖z - z₀‖ + N * ‖z - z₀‖ := by
-          rw [norm_apply_eq_mul_of_apply_I_eq hCR₀]
+          rw [ContinuousLinearMap.norm_apply_eq_mul_norm_apply_one_of_apply_I_eq hCR₀, mul_comm ‖_‖]
           gcongr
       _ = _ := by ring
   have h2 : ∀ᶠ z in 𝓝 z₀, (1 - ε) * N < ‖fderiv ℝ u z 1‖ :=
@@ -404,8 +375,7 @@ private theorem eventually_le_setIntegral_norm_fderiv_sq {U : Set ℂ} {u : ℂ 
     rw [mem_ball, dist_eq_norm, lt_div_iff₀ (by positivity)] at hz
     linarith
   have hint : IntegrableOn (fun z ↦ ‖fderiv ℝ u z 1‖ ^ 2) {z ∈ U | ‖u z - u z₀‖ < s} :=
-    (((hdu.norm.pow 2).mono (sep_subset _ _)).integrableOn_compact
-      (hK s (hs.trans_le (min_le_left _ _)))).mono_set fun _ hz ↦ ⟨hz.1, hz.2.le⟩
+    (hdu.norm.pow 2).integrableOn_sep_lt (hK s (hs.trans_le (min_le_left _ _)))
   have hvol : volume.real (ball z₀ R) = π * R ^ 2 := by
     simp [Measure.real, Complex.volume_ball, ENNReal.toReal_mul, hR.le, mul_comm]
   calc π * ((1 - ε) / (1 + ε)) ^ 2 * s ^ 2 = ∫ _ in ball z₀ R, ((1 - ε) * N) ^ 2 := by
