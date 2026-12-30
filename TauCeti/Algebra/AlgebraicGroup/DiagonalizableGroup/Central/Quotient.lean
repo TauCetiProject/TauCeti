@@ -74,7 +74,7 @@ theorem mem_coinvariants_latticeKernel_iff {h : H} :
     h ∈ (π.latticeKernel hπ p).coinvariants ↔
       h ∈ weightSpace H (π.latticeKernelMap p).toCoalgHom 1 := by
   rw [latticeKernel_def, HopfIdeal.mem_coinvariants_kerOfSurjective_iff, mem_weightSpace,
-    Comodule.instSelf_coact, LinearMap.lTensor, MonoidAlgebra.one_def]
+    Comodule.instSelf_coact, LinearMap.lTensor_def, MonoidAlgebra.one_def]
   simp
 
 /-- Every character `p y` of `D(X)` extends to a function on `G` invariant under `D(X ⧸ p(Y))`. -/
@@ -142,19 +142,17 @@ theorem mem_range_of_isNormal_latticeKernel [Nontrivial R] {x : H →ₐc[R] Sym
       ← mul_assoc (y _)]
     exact N.mul_mem hz (hN.conj_mem _ (N.inv_mem hz) _)
   -- As `x` meets this subgroup trivially, the parameter `a - 1` vanishes.
-  have hι : SymmetricAlgebra.ι R R 1 ∈ ((π.latticeKernel hπ p).map x).toIdeal := by
-    rw [HopfIdeal.map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top hs
-      (π.groupLikeSetSpan_quotient_latticeKernel_eq_top hπ p), HopfIdeal.mem_toIdeal,
-      HopfIdeal.mem_augmentation]
-    simp
-  have hker : ((π.latticeKernel hπ p).map x).toIdeal ≤ RingHom.ker
-      ((AdditiveGroup.gaPointsMulEquiv (R := R)).symm (.ofAdd (a - 1))).ofConv.toRingHom := by
-    rw [HopfIdeal.map_toIdeal, Ideal.map_le_iff_le_comap]
-    intro g hg
-    have := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff H _ A _).mp hy g hg
-    rwa [MonoidHom.comp_apply, mapDomain_apply] at this
+  have hone : (AdditiveGroup.gaPointsMulEquiv (R := R)).symm (.ofAdd (a - 1)) = 1 := by
+    refine CommHopfAlgCat.eq_one_of_mem_quotientPointsSubgroup_augmentation
+      (.of R (SymmetricAlgebra R R)) A ?_
+    rw [← HopfIdeal.map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top hs
+      (π.groupLikeSetSpan_quotient_latticeKernel_eq_top hπ p)]
+    refine (CommHopfAlgCat.mem_quotientPointsSubgroup_map_iff (_root_.CommHopfAlgCat.ofHom x) _ A
+      _).mpr ?_
+    rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
+    rwa [MonoidHom.comp_apply, mapDomain_apply] at hy
   have ha : a - 1 = 0 :=
-    (AdditiveGroup.gaPointsMulEquiv_symm_apply_ι _).symm.trans (RingHom.mem_ker.mp (hker hι))
+    ofAdd_eq_one.mp ((MulEquiv.map_eq_one_iff AdditiveGroup.gaPointsMulEquiv.symm).mp hone)
   exact (QuotientGroup.eq_one_iff _).mp (MonoidAlgebra.of_injective (R := R)
     (by simpa [a, MonoidAlgebra.one_def] using sub_eq_zero.mp ha))
 
@@ -223,7 +221,7 @@ theorem eq_quotientTorusMap (hI : (π.latticeKernel hπ p).IsNormal)
 /-- The restriction of a function on the quotient to `D(Y)`, pulled back to `D(X)`, is the
 restriction to `D(X)` of its pullback to `G`. -/
 @[simp]
-theorem mapDomain_quotientTorusMap_apply (hI : (π.latticeKernel hπ p).IsNormal)
+theorem mapDomainBialgHom_quotientTorusMap_apply (hI : (π.latticeKernel hπ p).IsNormal)
     (h : CommHopfAlgCat.coinvariants hI) :
     MonoidAlgebra.mapDomainBialgHom R p ((π.quotientTorusMap hπ p hp hI).hom h) =
       π ((CommHopfAlgCat.coinvariantsι hI).hom h) :=
@@ -236,7 +234,7 @@ theorem quotientTorusMap_surjective (hI : (π.latticeKernel hπ p).IsNormal) :
     ((Submodule.eq_top_iff_forall_basis_mem (MonoidAlgebra.basis Y R)).mpr fun y ↦ ?_)
   obtain ⟨h, hmem, hh⟩ := π.exists_mem_coinvariants_latticeKernel_map_eq_single hπ p y
   refine ⟨⟨h, hmem⟩, MonoidAlgebra.mapDomainBialgHom_injective_of_injective R hp ?_⟩
-  refine (π.mapDomain_quotientTorusMap_apply hπ p hp hI ⟨h, hmem⟩).trans ?_
+  refine (π.mapDomainBialgHom_quotientTorusMap_apply hπ p hp hI ⟨h, hmem⟩).trans ?_
   rw [CommHopfAlgCat.hopfSubalgebraι_apply, hh]
   simp
 

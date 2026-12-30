@@ -120,6 +120,8 @@ theorem _root_.Bialgebra.IsPrimitiveElem.one_tmul_eq_zero_of_groupLikeSetSpan_eq
     rw [eq_top_iff, ← span_one_tmul_eq_top (A := F) h]
     exact Submodule.span_mono (Set.range_subset_iff.mpr fun g ↦
       ⟨groupLikeBaseChange g, val_groupLikeBaseChange g⟩)
+  -- Over the semiring `R` the tensor product is only an additive monoid; the vanishing criterion
+  -- below needs the subtraction which its `F`-module structure provides.
   let := Module.addCommMonoidToAddCommGroup F (M := F ⊗[R] A)
   exact Subcoalgebra.eq_zero_of_groupLikeSetSpan_eq_top_of_comul_eq_tmul_add_tmul hF
     (g := 1) (by simp [Algebra.TensorProduct.one_def])
