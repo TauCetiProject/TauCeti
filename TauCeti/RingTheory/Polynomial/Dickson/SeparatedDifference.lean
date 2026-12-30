@@ -213,8 +213,7 @@ theorem dickson_one_sub_dickson_one_eq_prod {ζ : K} {m : ℕ} (hζ : IsPrimitiv
         C ((dickson 1 (algebraMap K (RatFunc K) a) (2 * m + 1)).eval (root a 1)) := by
     have hC (p : K[X]) (w : RatFunc K) :
         aeval (C w) p = C ((p.map (algebraMap K (RatFunc K))).eval w) := by
-      rw [eval_map_algebraMap]
-      exact aeval_algebraMap_apply (B := (RatFunc K)[X]) w p
+      rw [eval_map_algebraMap, ← algebraMap_eq (R := RatFunc K), aeval_algebraMap_apply]
     simp only [eval₂_C_X_eq_toMvPolynomial, map_sub, MvPolynomial.aeval_toMvPolynomial,
       Matrix.cons_val_zero, Matrix.cons_val_one, aeval_X_left_eq_map, hC, map_dickson]
   -- The right side becomes `rootProd a ζ m`, by `aeval_dicksonQuadratic`.
