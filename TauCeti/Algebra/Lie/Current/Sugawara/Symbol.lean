@@ -21,9 +21,11 @@ invariant symmetric form on `L` at a central value, and let `Sₙ ∈ Û` be the
 The associated graded of `U / I_N` is the symmetric algebra of the quotient of `ĝ` by the central
 line and the currents of order at least `N`, which is the arc algebra of `S(L)`
 (`TauCeti.CurrentAlgebra.orderExtensionArcEquiv`). The class of `Sₙ` in `U / I_N` is represented by
-the finite sum `∑ᵢ ∑ₘ :(xᵢ tᵐ) (yᵢ tⁿ⁻ᵐ):` for Killing-dual bases `xᵢ`, `yᵢ` of `L`. For
-`n ≤ 2 N - 2` its symbol `∑ᵢ ∑ₘ xᵢ⁽ᴺ⁻¹⁻ᵐ⁾ yᵢ⁽ᴺ⁻¹⁻ⁿ⁺ᵐ⁾` is, by the Leibniz rule for jet coordinates,
-the jet coordinate of order `2 N - 2 - n` of the quadratic Casimir element `Ω = ∑ᵢ xᵢ yᵢ` in `S(L)`.
+the finite sum `∑ᵢ ∑ₘ :(xᵢ tᵐ) (yᵢ tⁿ⁻ᵐ):` over `min (n + 1 - N) 0 ≤ m < N`, for Killing-dual bases
+`xᵢ`, `yᵢ` of `L`. The terms with `m < n + 1 - N` have symbol zero, because `yᵢ tⁿ⁻ᵐ` then has order
+at least `N`. For `n ≤ 2 N - 2` the symbol `∑ᵢ ∑ₘ xᵢ⁽ᴺ⁻¹⁻ᵐ⁾ yᵢ⁽ᴺ⁻¹⁻ⁿ⁺ᵐ⁾`, summed over
+`n + 1 - N ≤ m < N`, is, by the Leibniz rule for jet coordinates, the jet coordinate of order
+`2 N - 2 - n` of the quadratic Casimir element `Ω = ∑ᵢ xᵢ yᵢ` in `S(L)`.
 
 The symbols of the central elements of `Û` are invariants of the formal currents `L⟦u⟧` in the arc
 algebra, and central elements whose symbols generate these invariants generate the center modulo

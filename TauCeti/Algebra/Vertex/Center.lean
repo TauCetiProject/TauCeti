@@ -190,10 +190,6 @@ homomorphism of modules over it. -/
 theorem center_smul_coe (z w : A.center) : z • (w : V) = (z * w : A.center) := by
   rw [center_smul_def, coe_center_mul]
 
-/-- The action of the center commutes with the scalars. -/
-instance : SMulCommClass A.center R V where
-  smul_comm z r v := by simp [center_smul_def]
-
 /-- The action of the center is compatible with the scalars. -/
 instance : IsScalarTower R A.center V where
   smul_assoc r z v := by simp [center_smul_def]

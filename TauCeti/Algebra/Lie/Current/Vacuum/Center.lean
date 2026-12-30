@@ -24,7 +24,7 @@ for Loop Groups, §3.3.1, Lemma 3.3.2. The main results are:
 * The enveloping algebra acts by endomorphisms of the vacuum module over the center
   (`TauCeti.CurrentAlgebra.centerEndAction`). Those that kill the vacuum form a left ideal, stable
   under right multiplication by the currents of nonnegative order, whose preimage is the left ideal
-  induced from the character of `L[[t]] ⊕ K`.
+  induced from the character of `L[[t]] ⊕ R K`.
 * Vacuum values of completed-enveloping central elements are vertex-central.
 
 These results include arbitrary levels and invariant symmetric forms, without a conformal vector.
@@ -198,7 +198,7 @@ theorem centerEndAction_apply (u : UniversalEnvelopingAlgebra R (LieAlgebra.ofTw
   rw [centerEndAction, AlgHom.comp_apply, Algebra.lsmul_coe]
 
 /-- The elements of `U(ĝ)` that kill the vacuum form the left ideal induced from the character of
-`L[[t]] ⊕ K`. -/
+`L[[t]] ⊕ R K`. -/
 theorem centerEndAction_mem_torsionOf_vacuum_iff
     {u : UniversalEnvelopingAlgebra R (LieAlgebra.ofTwoCocycle c)} :
     centerEndAction Φ hΦ hΦs a u ∈ Ideal.torsionOf
