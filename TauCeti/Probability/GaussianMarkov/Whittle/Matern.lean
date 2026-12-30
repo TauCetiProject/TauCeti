@@ -18,7 +18,7 @@ For `ν, κ > 0`, the finite measure on `ℝ^d` that solves Whittle's equation
 `(κ² + ‖k‖²)^{ν + d/2} F = (2π)^{-d} dk` is a multiple of the Matérn spectral measure of smoothness
 `ν` and scale `1/κ`. Its characteristic function is therefore the Matérn covariance
 `σ² φ_{ν,1/κ}(‖h‖)`, with marginal variance `σ² = Γ(ν) / (Γ(ν + d/2) (4π)^{d/2} κ^{2ν})`. A
-mean-square continuous second-order stationary field on `ℝ^d`, over any measure, solves
+mean-square continuous second-order stationary field on `ℝ^d`, over a finite measure, solves
 Whittle's equation, in the sense that its spectral measure does, exactly when it has this
 covariance. The dimension `d` may be `0`.
 
@@ -172,12 +172,12 @@ namespace TauCeti
 open Probability
 
 /-- **Stationary solutions of Whittle's equation are Matérn fields**: for `ν, κ > 0` and a
-mean-square continuous second-order stationary field on `ℝ^d`, over any measure, every finite
+mean-square continuous second-order stationary field on `ℝ^d`, over a finite measure, every finite
 measure whose characteristic function is the covariance solves Whittle's equation in spectral form
 if and only if the covariance is `σ² φ_{ν,1/κ}(‖h‖)` with `σ² = whittleVariance d ν κ`. There is
 exactly one such measure, the spectral measure of the field. -/
 theorem IsSecondOrderStationary.whittle_iff {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    {d : ℕ} {ν κ : ℝ} (hν : 0 < ν) (hκ : 0 < κ)
+    [IsFiniteMeasure P] {d : ℕ} {ν κ : ℝ} (hν : 0 < ν) (hκ : 0 < κ)
     {Z : EuclideanSpace ℝ (Fin d) → Ω → ℝ} (hZ : IsSecondOrderStationary Z P)
     (hms : IsMeanSquareContinuous Z P) :
     (∀ F : Measure (EuclideanSpace ℝ (Fin d)), IsFiniteMeasure F →

@@ -15,8 +15,6 @@ import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
-import TauCeti.Probability.Moments.Covariance.Basic
-import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 /-!
 # Mean-square continuity of random fields
@@ -59,8 +57,7 @@ continuous at `0`; and then `C`, being positive definite, is continuous everywhe
   mean-square continuous.
 * `TauCeti.IsMeanSquareContinuous.continuous_integral` and
   `TauCeti.IsMeanSquareContinuous.continuous_covariance`: the mean and the covariance kernel of a
-  mean-square continuous second-order field over a finite measure are continuous, the kernel
-  jointly on `T × T`.
+  mean-square continuous second-order field are continuous, the kernel jointly on `T × T`.
 * `TauCeti.IsSecondOrderField.isMeanSquareContinuous_iff`: a second-order field is mean-square
   continuous if and only if its covariance kernel is continuous at every diagonal point and its
   mean is continuous.
@@ -70,11 +67,6 @@ continuous at `0`; and then `C`, being positive definite, is continuous everywhe
 * `TauCeti.IsSecondOrderStationary.isMeanSquareContinuous_iff`: the stationary case in full, with
   the mean square `E (Z x − Z y)² = 2 (C(0) − C(x − y))` of the increments, the criterion, and the
   continuity of `C` everywhere once it is continuous at `0`.
-* `TauCeti.IsMeanSquareContinuous.continuous_covariance_of_integral_eq`: for a constant-mean
-  second-order field, mean-square continuity implies joint continuity of the covariance kernel
-  on `T × T` over any measure.
-* `TauCeti.IsMeanSquareContinuous.continuous_stationaryCov`: the stationary covariance of a
-  mean-square continuous second-order stationary field is continuous, over any measure.
 
 ## References
 
@@ -171,18 +163,26 @@ theorem IsSecondOrderField.continuous_centeredLp [IsFiniteMeasure P]
 
 namespace IsMeanSquareContinuous
 
-variable [IsFiniteMeasure P]
+variable [IsProbabilityMeasure P]
 
-/-- Over a finite measure, the covariance kernel `(s, t) ↦ cov(Z s, Z t)` of a mean-square
-continuous second-order field is jointly continuous on `T × T`. -/
+/-- The covariance kernel `(s, t) ↦ cov(Z s, Z t)` of a mean-square continuous second-order
+field is jointly continuous on `T × T`. -/
 theorem continuous_covariance (h : IsMeanSquareContinuous Z P) (hZ : IsSecondOrderField Z P) :
     Continuous fun p : T × T ↦ cov[Z p.1, Z p.2; P] := by
-  have hX := hZ.continuous_centeredLp h
+  set F : T → Lp ℝ 2 P := fun t ↦ (hZ.memLp t).toLp (Z t)
+  have hF : Continuous F := hZ.isMeanSquareContinuous_iff_continuous_toLp.1 h
+  have hm := h.continuous_integral hZ
+  -- `cov(Z s, Z t) = E (Z s Z t) − E Z s E Z t`, and `E (Z s Z t)` is the `L²(P)` inner product.
   have hcov (p : T × T) :
-      cov[Z p.1, Z p.2; P] = (inner ℂ (hZ.centeredLp p.1) (hZ.centeredLp p.2)).re := by
-    rw [hZ.inner_centeredLp, Complex.ofReal_re]
+      cov[Z p.1, Z p.2; P] = inner ℝ (F p.1) (F p.2) - P[Z p.1] * P[Z p.2] := by
+    rw [covariance_eq_sub (hZ.memLp _) (hZ.memLp _), L2.inner_def]
+    congr 1
+    refine integral_congr_ae ?_
+    filter_upwards [(hZ.memLp p.1).coeFn_toLp, (hZ.memLp p.2).coeFn_toLp] with ω h₁ h₂
+    simp [F, h₁, h₂, mul_comm]
   simp_rw [hcov]
-  exact Complex.continuous_re.comp ((hX.comp continuous_fst).inner (hX.comp continuous_snd))
+  exact ((hF.comp continuous_fst).inner (hF.comp continuous_snd)).sub
+    ((hm.comp continuous_fst).mul (hm.comp continuous_snd))
 
 end IsMeanSquareContinuous
 
@@ -258,31 +258,5 @@ theorem IsSecondOrderStationary.isMeanSquareContinuous_iff [IsFiniteMeasure P]
     continuous_of_isPositiveDefiniteSub hZ.isPositiveDefiniteSub_stationaryCov⟩
 
 end Stationary
-
-/-- The covariance kernel of a mean-square continuous second-order field of constant mean
-is jointly continuous on `T × T` over any measure. -/
-theorem IsMeanSquareContinuous.continuous_covariance_of_integral_eq
-    (h : IsMeanSquareContinuous Z P) (hZ : IsSecondOrderField Z P) {c : ℝ}
-    (hmean : ∀ t, P[Z t] = c) : Continuous fun p : T × T ↦ cov[Z p.1, Z p.2; P] := by
-  by_cases hP : IsFiniteMeasure P
-  · exact h.continuous_covariance hZ
-  by_cases hm : c = 0
-  · have hc := hZ.isMeanSquareContinuous_iff_continuous_toLp.1 h
-    simp_rw [← MemLp.inner_toLp_eq_covariance_of_integral_eq_zero (hZ.memLp _)
-      (hZ.memLp _) ((hmean _).trans hm) ((hmean _).trans hm)]
-    exact (hc.comp continuous_fst).inner (hc.comp continuous_snd)
-  · have hne (t : T) : P[Z t] ≠ 0 := (hmean t).trans_ne hm
-    simp_rw [covariance_eq_zero_of_not_isFiniteMeasure hP (hne _) (hne _)]
-    exact continuous_const
-
-/-- The stationary covariance `C(h) = cov(Z h, Z 0)` of a mean-square continuous second-order
-stationary field is continuous. The measure is arbitrary, and the topology on the index group
-need not be compatible with the group structure. -/
-theorem IsMeanSquareContinuous.continuous_stationaryCov {G : Type*} [AddCommGroup G]
-    [TopologicalSpace G] {Z : G → Ω → ℝ} (h : IsMeanSquareContinuous Z P)
-    (hZ : IsSecondOrderStationary Z P) : Continuous (stationaryCov Z P) := by
-  rw [funext (stationaryCov_def (Z := Z) (P := P))]
-  exact (h.continuous_covariance_of_integral_eq hZ.isSecondOrderField
-    (fun t ↦ hZ.integral_eq t 0)).comp (continuous_id.prodMk (continuous_const (y := 0)))
 
 end TauCeti

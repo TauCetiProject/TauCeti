@@ -62,20 +62,21 @@ variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [InnerProduc
 namespace TauCeti
 
 /-- **The spectral measure of a stationary field.** The stationary covariance `C` of a mean-square
-continuous second-order stationary field on a finite-dimensional real inner product space, over
-any measure, is the characteristic function of a unique finite measure `F`, its spectral measure.
-Every finite measure with characteristic function `C` is invariant under negation, has total mass
-`C(0)`, and represents `C` as `C(h) = ∫ cos⟪h, ω⟫ dF(ω)`. Stein, §2.5, Theorem 1, p. 24;
-Spodarev, Remark 9.4, p. 310. -/
+continuous second-order stationary field on a finite-dimensional real inner product space is the
+characteristic function of a unique finite measure `F`, its spectral measure. Every finite measure
+with characteristic function `C` is invariant under negation, has total mass `C(0)`, and
+represents `C` as `C(h) = ∫ cos⟪h, ω⟫ dF(ω)`. Stein, §2.5, Theorem 1, p. 24; Spodarev, Remark 9.4,
+p. 310. -/
 theorem IsSecondOrderStationary.existsUnique_spectralMeasure [FiniteDimensional ℝ E]
-    {P : Measure Ω} {Z : E → Ω → ℝ} (hZ : IsSecondOrderStationary Z P)
+    {P : Measure Ω} [IsFiniteMeasure P] {Z : E → Ω → ℝ} (hZ : IsSecondOrderStationary Z P)
     (hms : IsMeanSquareContinuous Z P) :
     (∃! F : Measure E, IsFiniteMeasure F ∧ ∀ h, charFun F h = stationaryCov Z P h) ∧
       ∀ F : Measure E, IsFiniteMeasure F → (∀ h, charFun F h = stationaryCov Z P h) →
         F.IsNegInvariant ∧ F.real Set.univ = stationaryCov Z P 0 ∧
           ∀ h, stationaryCov Z P h = ∫ ω, Real.cos ⟪h, ω⟫ ∂F := by
   have hpd := hZ.isPositiveDefiniteSub_stationaryCov
-  have hC : Continuous (stationaryCov Z P) := hms.continuous_stationaryCov hZ
+  have hC : Continuous (stationaryCov Z P) := continuous_of_isPositiveDefiniteSub hpd
+    (hZ.isMeanSquareContinuous_iff_continuousAt.1 hms)
   refine ⟨?_, fun F hF hFC ↦ ⟨?_, ?_, fun h ↦ ?_⟩⟩
   · obtain ⟨F, ⟨hF, hFC⟩, huniq⟩ :=
       (bochner_charFun fun h ↦ (stationaryCov Z P h : ℂ)).1 ⟨by fun_prop, hpd⟩
