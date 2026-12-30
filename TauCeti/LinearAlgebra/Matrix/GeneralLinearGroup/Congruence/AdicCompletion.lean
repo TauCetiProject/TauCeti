@@ -7,14 +7,11 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Kernel
-import Mathlib.RingTheory.DiscreteValuationRing.TFAE
 import Mathlib.RingTheory.Ideal.Int
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CongruenceSubgroup
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.ConjugationPower
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Completion
-import TauCeti.RingTheory.Localization.IntegerMultiple
 
 /-!
 # Congruence kernels over completed rings of integers
@@ -90,7 +87,8 @@ theorem isMulTorsionFree_ker_map_residue {E : Type*} [Field E] [NumberField E]
 /-- **Local conjugation power integrality.** At a finite place `w`, if `q : ℕ` lies in the maximal
 ideal of `𝒪_w`, then for every `g ∈ GL_ι(K_w)` there exists `n : ℕ` such that
 `(g * u * g⁻¹) ^ (q ^ n) ∈ GL_ι(𝒪_w)` for every `u` in the principal congruence subgroup
-`localCongruenceSubgroup K w ι`. -/
+`localCongruenceSubgroup K w ι`. This is
+`Matrix.GeneralLinearGroup.exists_conj_pow_mem_range_map_algebraMap` for the ring `𝒪_w`. -/
 theorem exists_conj_pow_mem_range_map_subtype {R K : Type*} [CommRing R] [IsDedekindDomain R]
     [Field K] [Algebra R K] [IsFractionRing R K] {ι : Type*} [Fintype ι] [DecidableEq ι]
     (w : HeightOneSpectrum R) (g : GL ι (w.adicCompletion K)) {q : ℕ}
@@ -98,35 +96,7 @@ theorem exists_conj_pow_mem_range_map_subtype {R K : Type*} [CommRing R] [IsDede
     ∃ n : ℕ, ∀ u ∈ localCongruenceSubgroup K w ι,
       (g * GeneralLinearGroup.map (w.adicCompletionIntegers K).subtype u * g⁻¹) ^ q ^ n ∈
         (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers K).subtype).range := by
-  let 𝒪w := w.adicCompletionIntegers K
-  -- clear the denominators of `g⁻¹` and `g`
-  obtain ⟨b, A, hA⟩ := TauCeti.IsLocalization.exists_matrix_map_eq_smul (nonZeroDivisors 𝒪w)
-    ((g⁻¹ : GL ι (w.adicCompletion K)) : Matrix ι ι (w.adicCompletion K))
-  obtain ⟨c, B, hB⟩ := TauCeti.IsLocalization.exists_matrix_map_eq_smul (nonZeroDivisors 𝒪w)
-    ((↑(g⁻¹)⁻¹ : GL ι (w.adicCompletion K)) : Matrix ι ι (w.adicCompletion K))
-  -- the product of the two denominators generates a power `𝔪_w ^ m` of the maximal ideal
-  obtain ⟨m, hm⟩ := exists_maximalIdeal_pow_eq_of_principal 𝒪w (IsPrincipalIdealRing.principal _)
-    (Ideal.span {(b : 𝒪w) * c}) (by
-      rw [Ne, Ideal.span_singleton_eq_bot]
-      exact mul_ne_zero (nonZeroDivisors.ne_zero b.property) (nonZeroDivisors.ne_zero c.property))
-  have hle : maximalIdeal 𝒪w ^ (m + 1) ≤ Ideal.span {(b : 𝒪w) * c} :=
-    hm ▸ Ideal.pow_le_pow_right m.le_succ
-  refine ⟨m, fun u hu ↦ ?_⟩
-  rw [localCongruenceSubgroup, RingHom.ext IsLocalRing.residue_def] at hu
-  -- deepen the congruence of `u ^ q ^ m` to level `b c`
-  have hpow := GeneralLinearGroup.ker_map_quotientMk_mono hle
-    (GeneralLinearGroup.pow_pow_mem_ker_map_quotientMk_pow_succ hq hu m)
-  choose C hC using fun i j ↦ Ideal.mem_span_singleton'.mp
-    ((GeneralLinearGroup.mem_ker_map_quotientMk_iff _).mp hpow i j)
-  have hvC : ((u ^ q ^ m : GL ι 𝒪w) : Matrix ι ι 𝒪w) = 1 + ((b : 𝒪w) * c) • Matrix.of C := by
-    ext i j
-    rw [Matrix.add_apply, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul,
-      sub_eq_iff_eq_add'.mp (hC i j).symm, mul_comm (C i j) ((b : 𝒪w) * c)]
-  have hsub : 𝒪w.subtype = algebraMap 𝒪w (w.adicCompletion K) :=
-    RingHom.ext fun x ↦ (ValuationSubring.algebraMap_apply 𝒪w x).symm
-  rw [conj_pow, ← map_pow, hsub]
-  simpa only [inv_inv] using
-    HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul
-      (IsFractionRing.injective 𝒪w (w.adicCompletion K)) hA hB hvC
+  rw [← ValuationSubring.map_algebraMap_eq_map_subtype]
+  exact GeneralLinearGroup.exists_conj_pow_mem_range_map_algebraMap g hq
 
 end IsDedekindDomain.HeightOneSpectrum

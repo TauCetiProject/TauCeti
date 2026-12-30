@@ -60,6 +60,8 @@ finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it 
 * `HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul`: the conjugation step of the
   congruence argument: if `b g` and `c g⁻¹` are integral, the conjugate of `γ = 1 + b c C` is the
   integral matrix `g⁻¹ γ g = 1 + (c g⁻¹) C (b g)`, so it lies in `GL_ι(R)`.
+* `HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_mem_ker`: the same step for `γ` in the kernel of
+  reduction modulo `b c`.
 * `HeckeRing.GLn.commensurator_integralGL_eq_top`: the commensurator of `GL_ι(R)` in `GL_ι(K)` is
   the whole group.
 * the `IsHeckeTriple` instance for `(⊤, GL_ι(R))`.
@@ -201,6 +203,24 @@ theorem inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul
   rw [Matrix.map_one_add_mul_mul_eq hA hB g.inv_mul, Units.val_mul, Units.val_mul,
     GeneralLinearGroup.val_map_apply, hγ]
 
+/-- **Conjugating a congruence subgroup.** Let `algebraMap R K` be injective. If `b g` and `c g⁻¹`
+are integral and `γ ∈ GL_ι(R)` lies in the kernel of reduction modulo `b c`, then `g⁻¹ γ g` lies in
+`GL_ι(R)`. -/
+theorem inv_mul_map_mul_mem_integralGL_of_mem_ker
+    (hinj : Function.Injective (algebraMap R K)) {g : GL ι K} {b c : R} {A B : Matrix ι ι R}
+    (hA : A.map (algebraMap R K) = b • (g : Matrix ι ι K))
+    (hB : B.map (algebraMap R K) = c • (↑g⁻¹ : Matrix ι ι K)) {γ : GL ι R}
+    (hγ : γ ∈ (GeneralLinearGroup.map (n := ι) (Ideal.Quotient.mk (Ideal.span {b * c}))).ker) :
+    g⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ * g ∈ integralGL R K ι := by
+  -- the entries of `γ - 1` are multiples of `b c`
+  choose C hC using fun i j ↦ Ideal.mem_span_singleton'.mp
+    ((GeneralLinearGroup.mem_ker_map_quotientMk_iff _).mp hγ i j)
+  have hγC : (γ : Matrix ι ι R) = 1 + (b * c) • Matrix.of C := by
+    ext i j
+    rw [Matrix.add_apply, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul, mul_comm, hC,
+      add_sub_cancel]
+  exact inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul hinj hA hB hγC
+
 section Residue
 
 variable [IsLocalRing R] [FaithfulSMul R K]
@@ -272,30 +292,6 @@ section Commensurator
 
 variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
 
-/-- The conjugation step for the congruence subgroup: if `b g` and `c g⁻¹` are integral and
-`γ ∈ GL_ι(R)` is congruent to `1` modulo `b c`, then `g⁻¹ γ g` lies in `GL_ι(R)`. -/
-private theorem inv_mul_map_mul_mem_integralGL {g : GL ι K} {b c : R} {A B : Matrix ι ι R}
-    (hA : A.map (algebraMap R K) = b • (g : Matrix ι ι K))
-    (hB : B.map (algebraMap R K) = c • (↑g⁻¹ : Matrix ι ι K)) {γ : GL ι R}
-    (hγ : γ ∈ (GeneralLinearGroup.map (n := ι) (Ideal.Quotient.mk (Ideal.span {b * c}))).ker) :
-    g⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ * g ∈ integralGL R K ι := by
-  -- the entries of `γ - 1` are multiples of `b c`
-  have hent (i j : ι) : ∃ x : R, (γ : Matrix ι ι R) i j = (1 : Matrix ι ι R) i j + b * c * x := by
-    have h := congrArg (fun x : GL ι (R ⧸ Ideal.span {b * c}) ↦
-      (x : Matrix ι ι (R ⧸ Ideal.span {b * c})) i j) (MonoidHom.mem_ker.mp hγ)
-    simp only [GeneralLinearGroup.val_map_apply, map_apply, Units.val_one] at h
-    have h1 : (1 : Matrix ι ι (R ⧸ Ideal.span {b * c})) i j =
-        Ideal.Quotient.mk _ ((1 : Matrix ι ι R) i j) := by
-      by_cases hij : i = j <;> simp [Matrix.one_apply, hij]
-    rw [h1, Ideal.Quotient.eq] at h
-    obtain ⟨x, hx⟩ := Ideal.mem_span_singleton'.mp h
-    exact ⟨x, by linear_combination hx.symm⟩
-  choose C hC using hent
-  have hγC : (γ : Matrix ι ι R) = 1 + (b * c) • Matrix.of C := by
-    ext i j
-    simp [hC]
-  exact inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul (IsFractionRing.injective R K) hA hB hγC
-
 variable [Ring.HasFiniteQuotients R]
 
 /-- **Every element of `GL_ι(K)` commensurates `GL_ι(R)`.** For `g ∈ GL_ι(K)`, a congruence
@@ -323,7 +319,7 @@ theorem commensurator_integralGL_eq_top : commensurator (integralGL R K ι) = �
   -- and it lies in `g GL_ι(R) g⁻¹`
   rintro _ ⟨γ, hγ, rfl⟩
   rw [mem_pointwise_smul_iff_inv_smul_mem, MulAut.smul_def, MulAut.conj_inv_apply]
-  exact inv_mul_map_mul_mem_integralGL hA hB hγ
+  exact inv_mul_map_mul_mem_integralGL_of_mem_ker (IsFractionRing.injective R K) hA hB hγ
 
 /-- The local Hecke pair `(GL_ι(K), GL_ι(R))`. -/
 instance instIsHeckeTripleTopIntegralGL :
