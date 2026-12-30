@@ -180,10 +180,10 @@ theorem _root_.IsLeast.exists_pow_eq_zpow_iff_dvd (hϖ : IsLeast {γ : Γ | 1 < 
         (zpow_right_strictMono hϖ.1).injective (by simpa [zpow_zero] using hδ.symm)
       simp [hm]
     · obtain ⟨r, hr, q, rfl⟩ := Int.exists_lt_eq_add_mul hk m
-      have hpow : ϖ ^ r = (δ * ϖ ^ (-q)) ^ k := by
-        rw [zpow_add, zpow_mul', zpow_natCast, zpow_natCast] at hδ
-        rw [mul_pow, hδ, zpow_neg, inv_pow, mul_inv_cancel_right]
-      have hr0 : r = 0 := eq_zero_of_pow_eq_pow_of_isLeast hϖ hr hpow
+      rw [zpow_add, zpow_mul', zpow_natCast, zpow_natCast] at hδ
+      obtain ⟨δ', hδ'⟩ :=
+        (exists_pow_eq_mul_pow_iff_of_dvd (dvd_refl k) (ϖ ^ r) (ϖ ^ q)).1 ⟨δ, hδ⟩
+      have hr0 : r = 0 := eq_zero_of_pow_eq_pow_of_isLeast hϖ hr hδ'.symm
       simp [hr0]
   · rintro ⟨q, rfl⟩
     exact ⟨ϖ ^ q, by rw [← zpow_natCast, ← zpow_mul, mul_comm]⟩
@@ -390,13 +390,13 @@ theorem IsPresburgerGroup.exists_forall_mul_zpow_le_one_and_pow_eq_iff {G M N : 
   let U : Finset G := (S'.filter (·.2 ≠ 0)).image fun s => s.1 ^ (-((K : ℤ) / s.2))
   obtain ⟨r₀, -, δ, hb₀⟩ := (isPresburgerGroup_iff_of_isLeast hπ).1 hM L hL (b ^ K)
   obtain ⟨x', ⟨η, hx'⟩, hcmp⟩ := hM.exists_coset_and_cmp_eq hπ hle hpow U hL (b ^ K) hb₀
-  let e : ℕ := L / K
-  have hKe : K * e = L := Nat.mul_div_cancel' (dvd_mul_right K _)
-  obtain ⟨y, hy⟩ := (hpow K (π ^ r₀)).1 ⟨b * (δ ^ e)⁻¹, by
-    rw [map_pow, mul_pow, inv_pow, ← pow_mul', hKe, hb₀, mul_inv_cancel_right]⟩
-  let c : N := y * η ^ e
-  have hcK : c ^ K = (q π) ^ r₀ * η ^ L := by
-    rw [mul_pow, ← map_pow, hy, ← pow_mul', hKe]
+  have hKL : K ∣ L := dvd_mul_right K _
+  have hM_root : ∃ y : M, y ^ K = p (π ^ r₀) := by
+    rw [map_pow]
+    exact (exists_pow_eq_mul_pow_iff_of_dvd hKL _ δ).1 ⟨b, hb₀⟩
+  obtain ⟨c, hcK⟩ := (exists_pow_eq_mul_pow_iff_of_dvd hKL ((q π) ^ r₀) η).2 <| by
+    rw [← map_pow]
+    exact (hpow K (π ^ r₀)).1 hM_root
   have hS' (s : G × ℤ) (hs : s ∈ S') : p s.1 * b ^ s.2 ≤ 1 ↔ q s.1 * c ^ s.2 ≤ 1 := by
     by_cases h0 : s.2 = 0
     · simpa [h0] using hle s.1
