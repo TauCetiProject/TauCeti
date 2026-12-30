@@ -105,11 +105,12 @@ private theorem setIntegral_floerEnergyDensity_window_eq {q : Puncture} {v : ℝ
 energy.** Let `K` be a perturbation on `S = ℂ ∖ {0, 1}` which is `H_q(t) dt` beyond the height `T₀`
 of every end `q`, the output end being recentred at a real number `b` with `|b| ≤ 1`
 (`TauCeti.Floer.endOffset`), and let `u` be a map with nonnegative integrable energy density. Let
-`A ⊆ S` lie below the height `R` of every end, and let `σ i` be finitely many heights of ends
-`q i`, at least `T₀ + R` and `2 R + 1`, those at the same end at distance at least `2 R` from each
-other. Then the energy of `u` over `A` and the energies over `(-R, R) × [0, 1)` of the recentred
-ends `z ↦ u(φ'_{q i}(z + (σ i, 0)) + endOffset b (q i))` add up to at most the energy of `u` over
-`S`. -/
+`A ⊆ S` lie below the height `R` of every end in its usual position, and let `σ i` be finitely
+many heights of the ends `q i` moved by their offsets, at least `T₀ + R` and `2 R + 1`, those at
+the same end at distance at least `2 R` from each other. (Since `|b| ≤ 1`, the heights `≥ 2 R + 1`
+of the recentred output end lie above the height `R` of the output end in its usual position.) Then
+the energy of `u` over `A` and the energies over `(-R, R) × [0, 1)` of the moved ends
+`z ↦ u(φ'_{q i}(z + (σ i, 0)) + endOffset b (q i))` add up to at most the energy of `u` over `S`. -/
 theorem setIntegral_add_sum_setIntegral_floerEnergyDensity_le
     {b : ℝ} (hb : |b| ≤ 1)
     (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →

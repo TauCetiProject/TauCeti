@@ -45,6 +45,7 @@ def endOffset (a : ℝ) (q : Puncture) : ℝ × ℝ := if q = .inf then (a, 0) e
 @[simp]
 theorem endOffset_inf (a : ℝ) : endOffset a .inf = (a, 0) := by simp [endOffset]
 
+@[simp]
 theorem endOffset_of_ne {a : ℝ} {q : Puncture} (hq : q ≠ .inf) : endOffset a q = 0 := by
   simp [endOffset, hq]
 

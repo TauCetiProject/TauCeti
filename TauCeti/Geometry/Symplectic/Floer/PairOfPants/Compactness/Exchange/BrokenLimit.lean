@@ -569,14 +569,14 @@ private theorem exists_pos_forall_exists_strictMono_forall_levels_of_tendsto_exc
   refine ⟨δ', ℓ, κ, hpos, fun c u x A hcC hu hfl hxq hx hxinf harea htop ↦ ?_⟩
   have hc₀₁ (k : ℕ) := hC₀₁ (hcC k)
   -- Each solution's energy bound and orbits for the chains.
-  have hen (k : ℕ) := tendsto_cylindricalEndLift_and_lintegral_le_exchange hω hH
-    (fun q ↦ (hHs q).of_le (by norm_num)) hB (hc₀₁ k).1 (hc₀₁ k).2 ((hu k).of_le (by norm_cast))
+  choose _ _ hA₀ hEl _ _ using fun k : ℕ ↦ tendsto_cylindricalEndLift_and_lintegral_le_exchange hω
+    hH (fun q ↦ (hHs q).of_le (by norm_num)) hB (hc₀₁ k).1 (hc₀₁ k).2 ((hu k).of_le (by norm_cast))
     (hJt _ (hcC k)) (hfl k) (hx k) (hxinf k) (harea k) (htop k)
   have hupd (k : ℕ) :=
     mem_periodicSolutions_and_tendsto_update_exchange he.continuous hxq (hx k) (hxinf k)
   obtain ⟨φ, hφ, hin, hout⟩ := hlev (fun k ↦ (hc₀₁ k).1) (fun k ↦ (hc₀₁ k).2)
-    (fun k q hq ↦ hJe (c k) (hcC k) q hq) (fun k ↦ hJe' (c k) (hcC k)) hu hfl (hen 0).2.2.1
-    (fun k ↦ (hen k).2.2.2.1) (hupd 0).1 (hupd 0).2.1 (fun k ↦ (hupd k).2.2.1)
+    (fun k q hq ↦ hJe (c k) (hcC k) q hq) (fun k ↦ hJe' (c k) (hcC k)) hu hfl (hA₀ 0) hEl
+    (hupd 0).1 (hupd 0).2.1 (fun k ↦ (hupd k).2.2.1)
     fun k ↦ (hupd k).2.2.2
   refine ⟨φ, hφ, fun ψ hψ c₀ hc₀ hcψ Z v hJc₀ hv hconv hpt hvfl hint_v ↦ ⟨fun q hq ↦ ?_, ?_⟩⟩
   -- Each chain starts at the end orbit of the limit `v`.
@@ -727,14 +727,14 @@ private theorem exists_forall_levels_and_isBubbleTree_of_tendsto_exchange
   refine ⟨δ', ℓ, κ, hpos, fun c u x A hcC hu hfl hxq hx hxinf harea htop ↦ ?_⟩
   have hc₀₁ (k : ℕ) := hC₀₁ (hcC k)
   -- Each solution's energy bound and orbits for the chains.
-  have hen (k : ℕ) := tendsto_cylindricalEndLift_and_lintegral_le_exchange hω hH
-    (fun q ↦ (hHs q).of_le (by norm_num)) hB (hc₀₁ k).1 (hc₀₁ k).2 ((hu k).of_le (by norm_cast))
+  choose _ _ hA₀ hEl _ _ using fun k : ℕ ↦ tendsto_cylindricalEndLift_and_lintegral_le_exchange hω
+    hH (fun q ↦ (hHs q).of_le (by norm_num)) hB (hc₀₁ k).1 (hc₀₁ k).2 ((hu k).of_le (by norm_cast))
     (hJt _ (hcC k)) (hfl k) (hx k) (hxinf k) (harea k) (htop k)
   have hupd (k : ℕ) :=
     mem_periodicSolutions_and_tendsto_update_exchange he.continuous hxq (hx k) (hxinf k)
   obtain ⟨φ, hφ, hin, hout⟩ := hlev (fun k ↦ (hc₀₁ k).1) (fun k ↦ (hc₀₁ k).2)
-    (fun k q hq ↦ hJe (c k) (hcC k) q hq) (fun k ↦ hJe' (c k) (hcC k)) hu hfl (hen 0).2.2.1
-    (fun k ↦ (hen k).2.2.2.1) (hupd 0).1 (hupd 0).2.1 (fun k ↦ (hupd k).2.2.1)
+    (fun k q hq ↦ hJe (c k) (hcC k) q hq) (fun k ↦ hJe' (c k) (hcC k)) hu hfl (hA₀ 0) hEl
+    (hupd 0).1 (hupd 0).2.1 (fun k ↦ (hupd k).2.2.1)
     fun k ↦ (hupd k).2.2.2
   refine ⟨φ, hφ, fun ψ hψ c₀ hc₀ hcψ Z v hJc₀ hv hconv hpt hvfl hint_v q ↦ ?_⟩
   -- Each chain starts at the end orbit of the limit `v`.
@@ -989,13 +989,13 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_endChart_exchange
   refine ⟨δ, hδ, δ', ℓ, κ, hpos, fun c u x A hcC hu hfl hxq hx hxinf harea htop ↦ ?_⟩
   obtain ⟨φ, hφ, hends⟩ := hlev hcC hu hfl hxq hx hxinf harea htop
   -- Each solution's end loops for the limit theorem.
-  have hen (k : ℕ) := tendsto_cylindricalEndLift_and_lintegral_le_exchange hω hH
-    (fun q ↦ (hHs q).of_le (by norm_num)) hB (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2
+  choose hxl hxinfl _ _ _ _ using fun k : ℕ ↦ tendsto_cylindricalEndLift_and_lintegral_le_exchange
+    hω hH (fun q ↦ (hHs q).of_le (by norm_num)) hB (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2
     ((hu k).of_le (by norm_cast)) (hJt _ (hcC k)) (hfl k) (hx k) (hxinf k) (harea k) (htop k)
   -- Along `φ`, a further subsequence `ψ` converges on `S` off the bubbling points.
   obtain ⟨ψ, hψ, c₀, hc₀, hcψ, Z, v, m, hZ, hconc, hv, hconv, hpt, -, hvfl, hint_v, hδm, hm, hmE⟩ :=
     hlim (c := fun k ↦ c (φ k)) (u := fun k ↦ u (φ k)) (x := fun _ ↦ x) (fun k ↦ hcC _)
-      (fun k ↦ hu _) (fun k ↦ hfl _) (fun k ↦ (hen _).1) (fun k ↦ (hen _).2.1) (fun k ↦ harea _)
+      (fun k ↦ hu _) (fun k ↦ hfl _) (fun k ↦ hxl _) (fun k ↦ hxinfl _) (fun k ↦ harea _)
       fun k ↦ htop _
   -- The limit extends across the bubbling points to a solution `v'` on all of `S`.
   obtain ⟨v', hv', hconv', hpt', hv'fl, hint_v', -, -⟩ :=
@@ -1192,14 +1192,15 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_exchange
   refine ⟨δ, hδ, δ', ℓ, κ, hpos, fun c u x A hcC hu hfl hxq hx hxinf harea htop ↦ ?_⟩
   obtain ⟨φ, hφ, hends⟩ := hlev hcC hu hfl hxq hx hxinf harea htop
   -- Each solution's end loops for the limit theorem.
-  have hen (k : ℕ) := tendsto_cylindricalEndLift_and_lintegral_le_exchange hω hH
-    (fun q ↦ (hHs q).of_le (by norm_num)) hB (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2
-    ((hu k).of_le (by norm_cast)) (hJtC _ (hcC k)) (hfl k) (hx k) (hxinf k) (harea k) (htop k)
+  choose hxl hxinfl _ _ hEint hE using fun k : ℕ ↦
+    tendsto_cylindricalEndLift_and_lintegral_le_exchange hω hH
+      (fun q ↦ (hHs q).of_le (by norm_num)) hB (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2
+      ((hu k).of_le (by norm_cast)) (hJtC _ (hcC k)) (hfl k) (hx k) (hxinf k) (harea k) (htop k)
   -- Along `φ`, a further subsequence `ψ` converges on `S` off the bubbling points, which carry
   -- bubble trees.
   obtain ⟨ψ, hψ, c₀, hc₀, hcψ, Z, v, m, hZ, hcard, hv, hconv, hpt, hvfl, hint_v, hδm, hm, hmE,
     htree⟩ := hlim (c := fun k ↦ c (φ k)) (u := fun k ↦ u (φ k)) (x := fun _ ↦ x) (fun _ ↦ hcC _)
-      (fun _ ↦ hu _) (fun _ ↦ hfl _) (fun _ ↦ (hen _).1) (fun _ ↦ (hen _).2.1) (fun _ ↦ harea _)
+      (fun _ ↦ hu _) (fun _ ↦ hfl _) (fun _ ↦ hxl _) (fun _ ↦ hxinfl _) (fun _ ↦ harea _)
       fun _ ↦ htop _
   have hJc₀ (D : Set (ℝ × ℝ)) (hD : IsCompact D) (hDS : D ⊆ thricePuncturedSphereReal) :=
     (hJc _ (isCompact_singleton.prod hD) ((prod_mono (singleton_subset_iff.2 hc₀) hDS).trans hCW)
@@ -1222,10 +1223,10 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_exchange
   obtain ⟨n, hn⟩ := (hω.eventually_lt_setIntegral_floerEnergyDensity_of_levels_exchange hH
     (fun q ↦ (hHs q).of_le (by norm_num)) hW hC hC₀₁ hCW (fun α ↦ (hJ α).of_le (by norm_num)) hJtC
     hJe hJe' he he_inj (fun _ ↦ hcC _) hcψ (fun _ ↦ hu _) (fun _ ↦ hfl _)
-    (fun _ ↦ (hen _).2.2.2.2.1) hZ (fun y hy ↦ (he.continuous.tendsto _).comp (hpt' y hy)) hint_v'
+    (fun _ ↦ hEint _) hZ (fun y hy ↦ (he.continuous.tendsto _).comp (hpt' y hy)) hint_v'
     (fun z hz ↦ (hm' z hz).frequently) htopσ hσ hZq hper
     (fun q i y hy ↦ (hconvq q i).tendsto_at hy) hintq
     (fun q i z hz ↦ (hμ q i z hz).frequently) h).exists
-  exact hn.not_ge (hen _).2.2.2.2.2
+  exact hn.not_ge (hE _)
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
