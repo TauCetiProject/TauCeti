@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.ObjectProperty.Equivalence
 public import TauCeti.Algebra.Quaternion.ModuleEquivalence
-import TauCeti.Algebra.Quaternion.ComplexSubfield
 
 /-!
 # Finite Hamilton modules and quaternionic spaces
