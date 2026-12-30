@@ -50,22 +50,6 @@ private theorem integrable_triangularPDFReal_mul_log (a b c : ℝ) :
   exact hon.integrable_of_forall_notMem_eq_zero fun x hx ↦ by
     simp [triangularPDFReal_of_notMem_Ioo hx]
 
-/-- The entropy integral of a linear ramp which vanishes at `u` and takes the value `M` at `v`. -/
-private theorem integral_ramp_mul_log {M : ℝ} (hM : M ≠ 0) (u v : ℝ) :
-    ∫ x in u..v, M * (x - u) / (v - u) * Real.log (M * (x - u) / (v - u)) =
-      (v - u) * M * (Real.log M / 2 - 1 / 4) := by
-  rcases eq_or_ne u v with rfl | huv
-  · simp
-  have hvu : v - u ≠ 0 := sub_ne_zero.2 huv.symm
-  have hramp (x : ℝ) : M / (v - u) * x - M / (v - u) * u = M * (x - u) / (v - u) := by ring
-  have h := intervalIntegral.integral_comp_mul_sub (fun t ↦ t * Real.log t)
-    (div_ne_zero hM hvu) (M / (v - u) * u) (a := u) (b := v)
-  simp only [hramp, sub_self, mul_zero, zero_div, mul_div_cancel_right₀ _ hvu, integral_mul_log,
-    smul_eq_mul] at h
-  rw [h]
-  field_simp
-  ring
-
 /-- **Differential entropy of the triangular law.** The triangular law on `(a, b)` with mode
 `c ∈ [a, b]` has differential entropy `1/2 + log ((b - a) / 2)`, independently of the mode. -/
 theorem differentialEntropy_triangularMeasure (hab : a < b) (hac : a ≤ c) (hcb : c ≤ b) :
@@ -82,18 +66,17 @@ theorem differentialEntropy_triangularMeasure (hab : a < b) (hac : a ≤ c) (hcb
   have hsplit := integral_triangularMeasure_eq_intervalIntegral hac hcb hlog
   rw [integral_triangularMeasure_eq] at hsplit
   simp only [smul_eq_mul] at hsplit
-  have hM : 2 / (b - a) ≠ 0 := div_ne_zero two_ne_zero hba
   have hleft : ∫ x in a..c, 2 * (x - a) / ((b - a) * (c - a)) *
       Real.log (triangularPDFReal a b c x) =
       (c - a) * (2 / (b - a)) * (Real.log (2 / (b - a)) / 2 - 1 / 4) := by
-    rw [← integral_ramp_mul_log hM]
+    rw [← integral_ramp_mul_log]
     refine intervalIntegral.integral_congr_Ioo_of_le hac fun x hx ↦ ?_
     simp only [triangularPDFReal_of_mem_Ioo_left hcb hx, div_mul_eq_mul_div, div_div]
   have hright : ∫ x in c..b, 2 * (b - x) / ((b - a) * (b - c)) *
       Real.log (triangularPDFReal a b c x) =
       (b - c) * (2 / (b - a)) * (Real.log (2 / (b - a)) / 2 - 1 / 4) := by
     -- The falling branch is the ramp from `b` back to `c`.
-    have hramp := integral_ramp_mul_log hM b c
+    have hramp := integral_ramp_mul_log (2 / (b - a)) b c
     rw [intervalIntegral.integral_symm, neg_eq_iff_eq_neg, ← neg_mul, ← neg_mul, neg_sub] at hramp
     rw [← hramp]
     refine intervalIntegral.integral_congr_Ioo_of_le hcb fun x hx ↦ ?_

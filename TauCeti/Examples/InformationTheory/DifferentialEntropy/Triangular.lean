@@ -10,6 +10,7 @@ public import TauCeti.InformationTheory.DifferentialEntropy.EntropyPower
 public import TauCeti.InformationTheory.DifferentialEntropy.Triangular
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Examples.InformationTheory.EntropyPower
+import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Distributions.Uniform.Affine
 
 /-!
@@ -68,7 +69,7 @@ theorem differentialEntropy_map_sqrt_uniformMeasure_conv :
   ring
 
 /-- Lieb's form of the entropy power inequality with weight `1/2` is strict for two uniform
-variables: its right-hand side vanishes, and its left-hand side is `(1 - log 2) / 2 > 0`. -/
+variables: its left-hand side vanishes, and its right-hand side is `(1 - log 2) / 2 > 0`. -/
 example : ((1 / 2 : ℝ) : EReal) * differentialEntropy (uniformMeasure 0 1) +
       ((1 - 1 / 2 : ℝ) : EReal) * differentialEntropy (uniformMeasure 0 1) <
     differentialEntropy ((uniformMeasure 0 1).map (fun x ↦ √(1 / 2) • x) ∗
@@ -88,12 +89,9 @@ theorem map_singleton_repr_uniformMeasure_zero_one :
       Set.Icc 0 1 := by
     ext x
     simp [mem_coordinateBox]
-  ext t ht
-  have hvol := he.measure_preimage ((measurableSet_coordinateBox 0 1).inter ht).nullMeasurableSet
-  rw [Measure.map_apply he.measurable ht, uniformMeasure_eq_smul,
-    Measure.restrict_congr_set Ioc_ae_eq_Icc, cond_apply (measurableSet_coordinateBox 0 1),
-    ← hvol, Set.preimage_inter, hpre]
-  simp [volume_coordinateBox, Measure.restrict_apply (he.measurable ht), Set.inter_comm]
+  rw [uniformMeasure_def, cond_congr_ae Ioc_ae_eq_Icc, ← hpre,
+    map_cond_preimage he.aemeasurable (measurableSet_coordinateBox _ _).nullMeasurableSet,
+    he.map_eq]
 
 /-- The sum of two independent uniform variables on the unit interval, seen in the one-dimensional
 Euclidean space, has entropy power `1 / (2π)`. -/
@@ -109,17 +107,9 @@ theorem entropyPower_cond_coordinateBox_conv :
   simp only [b, ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
     map_singleton_repr_uniformMeasure_zero_one] at hconv
   -- It preserves Lebesgue measure, hence the differential entropy.
-  have hvol : (volume : Measure ℝ).map e = volume := by
-    rw [he]
-    exact b.measurePreserving_repr.map_eq
-  have hmap := e.internalEnergy_map (U := fun r ↦ r * Real.log r) (m := volume)
-    (μ := uniformMeasure 0 1 ∗ uniformMeasure 0 1)
-  rw [hvol, he, hconv, ← boltzmannEntropy_def, ← boltzmannEntropy_def] at hmap
-  have hh : differentialEntropy (volume[|coordinateBox (0 : Fin 1 → ℝ) 1] ∗
-      volume[|coordinateBox (0 : Fin 1 → ℝ) 1]) = ((1 / 2 : ℝ) : EReal) := by
-    rw [differentialEntropy_eq_neg_boltzmannEntropy, hmap,
-      ← differentialEntropy_eq_neg_boltzmannEntropy,
-      differentialEntropy_uniformMeasure_zero_one_conv]
+  have hh := differentialEntropy_map_of_measurePreserving e
+    (by rw [he]; exact b.measurePreserving_repr) (uniformMeasure 0 1 ∗ uniformMeasure 0 1)
+  rw [he, hconv, differentialEntropy_uniformMeasure_zero_one_conv] at hh
   rw [entropyPower_eq_ofReal hh]
   congr 1
   simp

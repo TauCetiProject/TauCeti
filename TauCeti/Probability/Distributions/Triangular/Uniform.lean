@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.IrwinHall.PDF
 public import TauCeti.Probability.Distributions.Triangular.Basic
+import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.Distributions.Triangular.Affine
 import TauCeti.Probability.Distributions.Uniform.Affine
 
@@ -59,30 +60,26 @@ theorem irwinHallMeasure_two : irwinHallMeasure 2 = triangularMeasure 0 2 1 := b
   ext x
   rw [irwinHallPDF_eq_ofReal, triangularPDF_eq_ofReal, irwinHallPDFReal_two]
 
-/-- **The sum of two independent uniform variables is triangular.** The convolution of the uniform
-laws on two intervals `(a, b]` and `(c, d]` of the same length is the triangular law on
-`(a + c, b + d)` with mode at the midpoint `a + d`. When `b ≤ a` both sides are zero. -/
+/-- **The sum of two independent uniform variables on intervals of equal length is triangular.** The
+convolution of the uniform laws on two intervals `(a, b]` and `(c, d]` of the same length is the
+triangular law on `(a + c, b + d)` with mode at the midpoint `a + d`. When `b ≤ a` both sides are
+zero. -/
 theorem uniformMeasure_conv_uniformMeasure {a b c d : ℝ} (h : b - a = d - c) :
     uniformMeasure a b ∗ uniformMeasure c d = triangularMeasure (a + c) (b + d) (a + d) := by
   rcases le_or_gt b a with hba | hab
   · rw [uniformMeasure_eq_zero_of_le hba, Measure.zero_conv,
       triangularMeasure_eq_zero_of_not fun h' ↦ by linarith [h'.1]]
+  have hunit : uniformMeasure 0 1 ∗ uniformMeasure 0 1 = triangularMeasure 0 2 1 := by
+    simpa only [one_add_one_eq_two, irwinHallMeasure_two, irwinHallMeasure_one] using
+      (irwinHallMeasure_succ 1).symm
   -- Both laws are affine images of the unit uniform law, with the same slope `b - a`.
   have hs : 0 < b - a := sub_pos.2 hab
-  have hX := uniformMeasure_map_affine_pos 0 1 a hs
-  have hY := uniformMeasure_map_affine_pos 0 1 c hs
-  have hT := triangularMeasure_map_affine_pos 0 2 1 (a + c) hs
-  simp only [mul_zero, add_zero, mul_one, add_sub_cancel] at hX hY hT
-  rw [show c + (b - a) = d by linarith] at hY
-  rw [show a + c + (b - a) * 2 = b + d by linarith, show a + c + (b - a) = a + d by linarith,
-    ← irwinHallMeasure_two, ← one_add_one_eq_two, irwinHallMeasure_succ, irwinHallMeasure_one,
-    Measure.conv, Measure.map_map (by fun_prop) (by fun_prop)] at hT
-  rw [← hX, ← hY, ← hT, Measure.conv, Measure.map_prod_map _ _ (by fun_prop) (by fun_prop),
-    Measure.map_map (by fun_prop) (by fun_prop)]
-  congr 1
-  ext x
-  simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd]
-  ring
+  have hX : (uniformMeasure 0 1).map (fun x ↦ a + (b - a) * x) = uniformMeasure a b := by
+    simpa using uniformMeasure_map_affine_pos 0 1 a hs
+  have hY : (uniformMeasure 0 1).map (fun x ↦ c + (b - a) * x) = uniformMeasure c d := by
+    simpa [h] using uniformMeasure_map_affine_pos 0 1 c hs
+  rw [← hX, ← hY, Measure.conv_map_affine, hunit, triangularMeasure_map_affine_pos 0 2 1 _ hs]
+  congr 1 <;> linarith
 
 end TauCeti.Probability
 
