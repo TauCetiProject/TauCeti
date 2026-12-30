@@ -68,21 +68,13 @@ section Jacobian
 
 variable {v : E → E} {C : ℝ≥0}
 
-/-- The differential of the time-`t` map of the flow of a `C¹` field is injective. -/
-private theorem injective_fderiv_flowOfLipschitz (hL : LipschitzWith C v) (hv : ContDiff ℝ 1 v)
-    (t : ℝ) (x : E) : Function.Injective (fderiv ℝ (TauCeti.flowOfLipschitz v hL t) x) := by
-  have h := Flow.fderiv_neg_comp (ϕ := TauCeti.flowOfLipschitz v hL) (t := t) (x := x)
-    (TauCeti.differentiable_flowOfLipschitz_apply hL hv (-t) _)
-    (TauCeti.differentiable_flowOfLipschitz_apply hL hv t x)
-  exact Function.LeftInverse.injective
-    (g := fderiv ℝ (TauCeti.flowOfLipschitz v hL (-t)) (TauCeti.flowOfLipschitz v hL t x))
-    fun w ↦ DFunLike.congr_fun h w
-
 /-- The Jacobian of the time-`t` map of the flow of a `C¹` field vanishes along no plane. -/
 private theorem jacobian_flowOfLipschitz_ne_zero (hL : LipschitzWith C v) (hv : ContDiff ℝ 1 v)
     (t : ℝ) (x : E) (P : grassmannian ℝ E k) :
     grassmannian.jacobian (fderiv ℝ (TauCeti.flowOfLipschitz v hL t) x) P ≠ 0 :=
-  grassmannian.jacobian_ne_zero_iff.2 (injective_fderiv_flowOfLipschitz hL hv t x).injOn
+  grassmannian.jacobian_ne_zero_iff.2 (Flow.isInvertible_fderiv _
+    (TauCeti.differentiable_flowOfLipschitz_apply hL hv (-t) _)
+    (TauCeti.differentiable_flowOfLipschitz_apply hL hv t x)).injective.injOn
 
 /-- **The derivative of the Jacobian of a flow.** For the flow `φ` of a Lipschitz `C¹` field `v`
 and a plane `S`, `∂ₜ J_S φ_t(x) = div_{dφ_t(S)} v (φ_t x) · J_S φ_t(x)`. -/
@@ -93,8 +85,9 @@ theorem hasDerivAt_jacobian_flowOfLipschitz (hL : LipschitzWith C v) (hv : ContD
       (tangentialDivergence v (TauCeti.flowOfLipschitz v hL t x)
           (fderiv ℝ (TauCeti.flowOfLipschitz v hL t) x ∘L (P : E →L[ℝ] E)).range.starProjection *
         grassmannian.jacobian (fderiv ℝ (TauCeti.flowOfLipschitz v hL t) x) P) t :=
-  (grassmannian.hasDerivAt_jacobian (TauCeti.hasDerivAt_fderiv_flowOfLipschitz hL hv x t)
-    P).congr_deriv (by rw [tangentialDivergence_def])
+  (grassmannian.hasDerivAt_jacobian_of_hasDerivAt_comp
+    (TauCeti.hasDerivAt_fderiv_flowOfLipschitz hL hv x t) P).congr_deriv
+    (by rw [tangentialDivergence_def])
 
 /-- A bound on the derivative of the Jacobian of a flow, uniform in the point and the plane and for
 times within `1` of `t`. -/
@@ -114,7 +107,8 @@ private theorem norm_tangentialDivergence_mul_jacobian_le (hL : LipschitzWith C 
     abs_of_nonneg (grassmannian.jacobian_nonneg _ P)]
   refine mul_le_mul ?_ ?_ (grassmannian.jacobian_nonneg _ P) (by positivity)
   · exact (abs_tangentialDivergence_le (grassmannian.starProjection_range_comp_mem P.property
-      (injective_fderiv_flowOfLipschitz hL hv s x).injOn) v _).trans
+      (grassmannian.jacobian_ne_zero_iff.1
+        (jacobian_flowOfLipschitz_ne_zero hL hv s x P))) v _).trans
       (mul_le_mul_of_nonneg_left (norm_fderiv_le_of_lipschitz ℝ hL) (Nat.cast_nonneg k))
   · exact (grassmannian.jacobian_le_norm_pow _ P).trans (pow_le_pow_left₀ (norm_nonneg _) hexp k)
 
@@ -151,7 +145,7 @@ theorem isFiniteMeasureOnCompacts_pushforward_flow [IsFiniteMeasureOnCompacts V]
   exact hpre.inter_right Measure.isClosed_support
 
 /-- The mass on `K` of the varifold moved by the flow, as an integral over the pairs over `K`. -/
-private theorem real_weight_pushforward_flow (X : 𝓓^{1}(W, E))
+private theorem weight_real_pushforward_flow (X : 𝓓^{1}(W, E))
     (hφ : ∀ x, IsIntegralCurve (fun t ↦ φ t x) fun _ ↦ ⇑X) {K : Set E} (hK : IsCompact K)
     (hXK : tsupport X ⊆ K) (t : ℝ) :
     (weight (pushforward (φ t) W V)).real K =
@@ -239,7 +233,7 @@ theorem hasDerivAt_weight_pushforward_flow [IsFiniteMeasureOnCompacts V] (X : �
       subst hφL
       exact hasDerivAt_jacobian_flowOfLipschitz hL X.contDiff p.1 p.2 s)).2
   exact (h.congr_deriv (firstVariation_pushforward_flow X hφ hXK t).symm).congr_of_eventuallyEq
-    (.of_forall fun s ↦ real_weight_pushforward_flow X hφ hK hXK s)
+    (.of_forall fun s ↦ weight_real_pushforward_flow X hφ hK hXK s)
 
 /-- **The first variation is the derivative of mass at time `0`**: `d/dt ‖(φ_t)_# V‖(K) = δV(X)` at
 `t = 0`, for the flow `φ` of a `C¹` vector field `X` supported in a compact set `K ⊆ W`. -/

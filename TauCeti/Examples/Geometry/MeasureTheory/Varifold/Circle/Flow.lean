@@ -173,7 +173,7 @@ theorem weight_pushforward_circleVarifold_dilationField
 
 /-- While `e^t < 2`, the mass of `(φ_t)_# [C]` is `2π e^t`, the length of the circle of radius
 `e^t`. The field is supported in the closed disc of radius `3`, on which the mass is taken. -/
-theorem real_weight_pushforward_circleVarifold_dilationField
+theorem weight_real_pushforward_circleVarifold_dilationField
     (hφ : ∀ x, IsIntegralCurve (fun t ↦ φ t x) fun _ ↦ ⇑dilationField) (ht : Real.exp t < 2) :
     (weight (pushforward (φ t) (⊤ : Opens ℂ) circleVarifold)).real (closedBall 0 3) =
       2 * π * Real.exp t := by
@@ -192,7 +192,7 @@ theorem hasDerivAt_weight_pushforward_circleVarifold_dilationField
       (2 * π * Real.exp t) t := by
   refine ((Real.hasDerivAt_exp t).const_mul (2 * π)).congr_of_eventuallyEq ?_
   filter_upwards [(isOpen_lt Real.continuous_exp continuous_const).mem_nhds ht] with s hs
-  exact real_weight_pushforward_circleVarifold_dilationField hφ hs
+  exact weight_real_pushforward_circleVarifold_dilationField hφ hs
 
 /-- **The check at `t = 0`**: the mass of the circle moved by the flow, computed as the length of
 the dilated circle, has derivative `δ[C](X)` at `0`, computed as an integral over the circle. Both

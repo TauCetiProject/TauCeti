@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Flow.OfLipschitz
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.ODE.Basic
+public import Mathlib.Dynamics.Flow
 
-import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Data.Set.Function
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
+import TauCeti.Geometry.Manifold.IntegralCurve.Flow
 import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 
 /-!
@@ -25,14 +27,15 @@ it comes from.
   invariant.
 * `TauCeti.contDiff_flow_of_forall_isIntegralCurve`: if `v` is `C^n`, `1 ≤ n`, then so are the time
   maps.
-* `TauCeti.eq_flowOfLipschitz_of_forall_isIntegralCurve`: if `v` is Lipschitz, then `φ` is
-  `TauCeti.flowOfLipschitz v`.
+
+If `v` is Lipschitz, then `φ` is `TauCeti.flowOfLipschitz v`, by
+`TauCeti.eq_flowOfLipschitz_of_forall_isIntegralCurve`.
 -/
 
 public section
 
 open Set Topology
-open scoped Manifold NNReal
+open scoped Manifold
 
 namespace TauCeti
 
@@ -41,24 +44,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {v : E → E} {�
 /-- A flow along `v` fixes the points outside the closed support of `v`. -/
 theorem flow_apply_eq_self_of_notMem_tsupport
     (hφ : ∀ x, IsIntegralCurve (fun t ↦ φ t x) fun _ ↦ v) {x : E} (hx : x ∉ tsupport v) (t : ℝ) :
-    φ t x = x := by
-  have hc : Continuous fun τ ↦ φ τ x := φ.continuous continuous_id continuous_const
-  -- The set of times at which the orbit is at `x` is open and closed.
-  have hopen : IsOpen {τ | φ τ x = x} := by
-    refine isOpen_iff_mem_nhds.2 fun τ hτ ↦ ?_
-    have hmem : ∀ᶠ σ in 𝓝 τ, φ σ x ∈ (tsupport v)ᶜ :=
-      hc.continuousAt.preimage_mem_nhds
-        ((isClosed_tsupport v).isOpen_compl.mem_nhds (by rwa [show φ τ x = x from hτ]))
-    obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1 hmem
-    filter_upwards [Metric.ball_mem_nhds τ hε] with σ hσ
-    have hconst := Metric.isOpen_ball.is_const_of_deriv_eq_zero (convex_ball τ ε).isPreconnected
-      (fun s _ ↦ (hφ x s).differentiableAt.differentiableWithinAt)
-      (fun s hs ↦ (hφ x s).deriv.trans (image_eq_zero_of_notMem_tsupport (hball s hs)))
-      hσ (Metric.mem_ball_self hε)
-    exact hconst.trans hτ
-  have huniv := IsClopen.eq_univ ⟨isClosed_eq hc continuous_const, hopen⟩
-    ⟨0, φ.map_zero_apply x⟩
-  exact huniv.symm.subset (mem_univ t)
+    φ t x = x :=
+  -- Near `x` the field is `0`, so it is `C¹` there.
+  Flow.apply_eq_self_of_eq_zero (I := 𝓘(ℝ, E))
+    (contMDiffAt_vectorSpace_iff_contDiffAt.2
+      (contDiffAt_const.congr_of_eventuallyEq (notMem_tsupport_iff_eventuallyEq.1 hx)))
+    (isMIntegralCurve_iff_isIntegralCurve.2 (hφ x)) (image_eq_zero_of_notMem_tsupport hx) t
 
 /-- A flow along `v` sends a point into a set containing the closed support of `v` exactly when the
 point lies in that set. -/
@@ -85,11 +76,5 @@ theorem contDiff_flow_of_forall_isIntegralCurve {n : ℕ∞} (hn : 1 ≤ n) (hv 
       simpa only [φ.map_zero_apply] using
         globalFlow_eq_of_isMIntegralCurve (hv'.of_le (by exact_mod_cast hn)) hc (hm x) t
   rwa [heq] at h
-
-/-- A flow whose orbits are integral curves of a Lipschitz field is the flow of that field. -/
-theorem eq_flowOfLipschitz_of_forall_isIntegralCurve {K : ℝ≥0} (hv : LipschitzWith K v)
-    (hφ : ∀ x, IsIntegralCurve (fun t ↦ φ t x) fun _ ↦ v) : φ = flowOfLipschitz v hv :=
-  _root_.Flow.ext fun t x ↦ by
-    simpa only [φ.map_zero_apply] using eq_flowOfLipschitz hv (γ := fun t ↦ φ t x) (hφ x) t
 
 end TauCeti

@@ -152,9 +152,8 @@ variable {U V : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteD
 `0` at `t`. -/
 private theorem hasDerivAt_normDet_zero (hD : HasDerivAt D (B ∘L D t) t)
     (h : ¬ Function.Injective (D t)) : HasDerivAt (fun s ↦ (D s).toLinearMap.normDet) 0 t := by
-  have h0 : (D t).toLinearMap.normDet = 0 := by
-    by_contra h0
-    exact h (((D t).toLinearMap.normDet_ne_zero_tfae.out 1 5).1 h0)
+  have h0 : (D t).toLinearMap.normDet = 0 :=
+    LinearMap.normDet_eq_zero_iff_ker_ne_bot.2 (mt LinearMap.ker_eq_bot.1 h)
   -- A unit vector in the kernel of `D t`.
   obtain ⟨v, hv, hDv⟩ : ∃ v, ‖v‖ = 1 ∧ D t v = 0 := by
     obtain ⟨u, hu, hu0⟩ : ∃ u, D t u = 0 ∧ u ≠ 0 := by
@@ -186,10 +185,7 @@ theorem hasDerivAt_normDet_of_hasDerivAt_comp (hD : HasDerivAt D (B ∘L D t) t)
   by_cases hinj : Function.Injective (D t)
   swap
   · refine (hasDerivAt_normDet_zero hD hinj).congr_deriv ?_
-    have h0 : (D t).toLinearMap.normDet = 0 := by
-      by_contra h0
-      exact hinj (((D t).toLinearMap.normDet_ne_zero_tfae.out 1 5).1 h0)
-    rw [h0, mul_zero]
+    rw [LinearMap.normDet_eq_zero_iff_ker_ne_bot.2 (mt LinearMap.ker_eq_bot.1 hinj), mul_zero]
   -- `L` is the Moore–Penrose inverse of `D t`: project onto the range, then invert `D t`.
   obtain ⟨e, he⟩ : ∃ e : U ≃ₗ[ℝ] (D t).range, ∀ u, ((e u : (D t).range) : V) = D t u :=
     ⟨LinearEquiv.ofInjective (D t).toLinearMap hinj, fun u ↦ LinearEquiv.ofInjective_apply _ u⟩
@@ -207,10 +203,9 @@ theorem hasDerivAt_normDet_of_hasDerivAt_comp (hD : HasDerivAt D (B ∘L D t) t)
     rw [hDL]
     exact isSelfAdjoint_starProjection _
   have htrace : LinearMap.trace ℝ U ((L ∘L B ∘L D t : U →L[ℝ] U) : U →ₗ[ℝ] U) =
-      LinearMap.trace ℝ V (((D t ∘L L) ∘L B : V →L[ℝ] V) : V →ₗ[ℝ] V) :=
-    -- Composition is associative by definition, which identifies the two middle terms.
-    (LinearMap.trace_comp_comm' ((B : V →ₗ[ℝ] V) ∘ₗ (D t : U →ₗ[ℝ] V)) (L : V →ₗ[ℝ] U)).trans
-      (LinearMap.trace_comp_comm' ((D t : U →ₗ[ℝ] V) ∘ₗ (L : V →ₗ[ℝ] U)) (B : V →ₗ[ℝ] V))
+      LinearMap.trace ℝ V (((D t ∘L L) ∘L B : V →L[ℝ] V) : V →ₗ[ℝ] V) := by
+    simp only [toLinearMap_comp]
+    rw [LinearMap.trace_comp_comm', LinearMap.comp_assoc, LinearMap.trace_comp_comm']
   rw [← hDL]
   refine ((hasFDerivAt_normDet hL hself).comp_hasDerivAt t hD).congr_deriv ?_
   simp only [_root_.smul_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.compL_apply,
@@ -245,14 +240,13 @@ theorem hasDerivAt_normDet_domRestrict_of_eq_one
     (hA : HasDerivAt A A' t₀) (hA₀ : A t₀ = 1) :
     HasDerivAt (fun t ↦ ((A t).toLinearMap.domRestrict S).normDet)
       (LinearMap.trace ℝ E (S.starProjection.comp A').toLinearMap) t₀ := by
-  have hD : HasDerivAt (fun t ↦ (A t).comp S.subtypeL) (A' ∘L (A t₀).comp S.subtypeL) t₀ := by
-    simpa only [hA₀, one_def, id_comp, comp_zero, add_zero] using
+  have hD : HasDerivAt (fun t ↦ (A t).domRestrict S) (A' ∘L (A t₀).domRestrict S) t₀ := by
+    simpa only [domRestrict, hA₀, one_def, id_comp, comp_zero, add_zero] using
       hA.clm_comp (hasDerivAt_const t₀ S.subtypeL)
-  have hd := hasDerivAt_normDet_of_hasDerivAt_comp hD
-  have hnorm : (S.subtypeL : S →L[ℝ] E).toLinearMap.normDet = 1 := S.subtypeₗᵢ.normDet_eq_one
-  have hrange : (S.subtypeL : S →L[ℝ] E).range = S := Submodule.range_subtype S
-  simp only [hA₀, one_def, id_comp, hnorm, hrange, mul_one] at hd
-  exact hd
+  have hnorm : S.subtype.normDet = 1 := S.subtypeₗᵢ.normDet_eq_one
+  have h₀ : (1 : E →L[ℝ] E).toLinearMap.domRestrict S = S.subtype := by ext; simp
+  simpa only [toLinearMap_domRestrict, hA₀, h₀, hnorm, Submodule.range_subtype, mul_one] using
+    hasDerivAt_normDet_of_hasDerivAt_comp hD
 
 private theorem abs_pow_sub_one_le {u d : ℝ} (hd : |u - 1| ≤ d) (hu : |u| ≤ 2) (k : ℕ) :
     |u ^ k - 1| ≤ d * k * 2 ^ (k - 1) := by
