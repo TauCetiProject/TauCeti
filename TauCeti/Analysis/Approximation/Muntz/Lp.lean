@@ -22,8 +22,9 @@ Let `1 ≤ p < ∞` and let `λₖ` be distinct real exponents that are bounded 
 `∑ₖ 1 / (λₖ + 1/p) = ∞`. For exponents `λₖ ≥ 0` the condition is the classical `∑ₖ 1 / λₖ = ∞`,
 where a zero exponent contributes `1 / 0 = 0`.
 
-For the sufficiency, which holds for all `p < ∞`, choose `b < 0` with `-1/p < b < a`. A polynomial
-`P` is `x ^ b` times the continuous function `x ^ (-b) P(x)`, which vanishes at `0` and so is a
+For `p = 0` the seminorm vanishes, so sufficiency is immediate. For `0 < p < ∞`, choose
+`b < 0` with `-1/p < b < a`. Almost everywhere, a polynomial `P` equals `x ^ b` times the
+continuous function `x ^ (-b) P(x)`. This function vanishes at `0` and so is a
 uniform limit of combinations of the `x ^ (λₖ - b)` by the Müntz–Szász theorem in `C[0, 1]`;
 multiplication by `x ^ b`, a function in `Lᵖ[0, 1]`, turns this into approximation of `P` in
 `Lᵖ[0, 1]` by combinations of the `x ^ λₖ`, and polynomials are dense. For the necessity,
@@ -54,16 +55,6 @@ open scoped ENNReal
 
 variable {ι : Type*} {lam : ι → ℝ} {p : ℝ≥0∞} {a : ℝ}
 
-/-- For exponents `λₖ ≥ a`, convergence of `∑ₖ 1 / (λₖ + c)` is the same for all `c > -a`. -/
-private theorem summable_one_div_add_iff_of_le {c d : ℝ} (hc : 0 < a + c) (hd : 0 < a + d)
-    (hlam : ∀ k, a ≤ lam k) :
-    (Summable fun k ↦ 1 / (lam k + c)) ↔ Summable fun k ↦ 1 / (lam k + d) := by
-  have hfin {e : ℝ} (he : 0 < a + e) : {k | lam k + e = 0}.Finite :=
-    finite_empty.subset fun k (hk : lam k + e = 0) ↦ by linarith [hlam k]
-  have h := Real.summable_one_div_add_iff (c := d - c) (hfin hc)
-    (by simpa only [add_add_sub_cancel] using hfin hd)
-  simpa only [add_add_sub_cancel] using h.symm
-
 /-- **Sufficiency in the Müntz theorem in `Lᵖ[0, 1]`.** Let `p < ∞` and let `λₖ ≥ a > -1/p` be
 distinct exponents with `∑ₖ 1 / (λₖ + 1/p) = ∞`. Then every function in `Lᵖ[0, 1]` is within every
 `ε > 0` of a finite combination of the powers `x ^ λₖ` in the `Lᵖ` seminorm. For `p = 0` the
@@ -88,7 +79,7 @@ theorem MeasureTheory.MemLp.exists_eLpNorm_sub_sum_rpow_lt {f : ℝ → ℝ}
   obtain ⟨P, hP⟩ := hf.exists_polynomial_eLpNorm_sub_lt hp hη.ne'
   obtain ⟨δ, hδ, hδη⟩ := ENNReal.exists_nnreal_pos_mul_lt hw.eLpNorm_ne_top hη.ne'
   have hs' : ¬Summable fun k ↦ 1 / (lam k - b) := by
-    simpa only [sub_eq_add_neg, summable_one_div_add_iff_of_le (c := p.toReal⁻¹) (d := -b)
+    simpa only [sub_eq_add_neg, Real.summable_one_div_add_iff_of_le p.toReal⁻¹ (-b)
       (by linarith) (by linarith) hlam] using hs
   obtain ⟨s, c, hsc⟩ := TauCeti.exists_forall_abs_sub_sum_rpow_lt (lam := fun k ↦ lam k - b)
     (fun j k h ↦ hinj (sub_left_injective h)) (sub_pos.2 hba) (fun k ↦ sub_le_sub_right (hlam k) b)
@@ -143,13 +134,13 @@ theorem forall_exists_eLpNorm_sub_lt_iff_not_summable_one_div_add (hp : 1 ≤ p)
     (S := range fun k ↦ (⟨fun x : Icc (0 : ℝ) 1 ↦ (x : ℝ) ^ (lam k + 1),
       (Real.continuous_rpow_const (by linarith [hlam k])).comp continuous_subtypeVal⟩ :
         C(Icc (0 : ℝ) 1, ℝ)))
-    (φ := ⟨Subtype.val, continuous_subtypeVal⟩) (.all _) Subtype.val_injective fun n hn ↦
+    ⟨Subtype.val, continuous_subtypeVal⟩ (.all _) Subtype.val_injective fun n hn ↦
       mem_closure_span_rpow_of_toLp_mem_closure_span (q := n - 1 + 1) (fun _ _ ↦ rfl)
         (fun x ↦ by simp) hmem'
         (hmem (by linarith [Nat.one_le_cast (α := ℝ).2 (Nat.one_le_iff_ne_zero.2 hn)]))
         (by rw [← Submodule.topologicalClosure_coe, htop]; trivial)
   exact not_summable_one_div_of_dense_span_one_rpow (fun _ _ ↦ rfl) hd <|
-    (summable_one_div_add_iff_of_le (by linarith) (by linarith) hlam).1 hsum
+    (Real.summable_one_div_add_iff_of_le p.toReal⁻¹ 1 (by linarith) (by linarith) hlam).1 hsum
 
 /-- **The Müntz theorem in `Lᵖ[0, 1]` for nonnegative exponents.** Let `1 ≤ p < ∞` and let
 `λₖ ≥ 0` be distinct exponents. Every function in `Lᵖ[0, 1]` is a limit of finite combinations of
@@ -164,7 +155,7 @@ theorem forall_exists_eLpNorm_sub_lt_iff_not_summable_one_div (hp : 1 ≤ p) (hp
       ¬Summable fun k ↦ 1 / lam k := by
   have hp0 : 0 < p.toReal⁻¹ := inv_pos.2 (ENNReal.toReal_pos (one_pos.trans_le hp).ne' hp')
   rw [forall_exists_eLpNorm_sub_lt_iff_not_summable_one_div_add hp hp' hinj (neg_lt_zero.2 hp0)
-    hlam, Real.summable_one_div_add_iff ((finite_singleton 0).preimage hinj.injOn)]
+    hlam, Real.summable_one_div_add_iff p.toReal⁻¹ ((finite_singleton 0).preimage hinj.injOn)]
   exact finite_empty.subset fun k (hk : lam k + p.toReal⁻¹ = 0) ↦ by linarith [hlam k]
 
 end TauCeti

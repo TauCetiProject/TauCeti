@@ -74,7 +74,7 @@ theorem Submonoid.dense_span_of_separatesPoints (S : Submonoid C(X, 𝕜))
 sets, if all powers `φ ^ n` with `n ≠ 0` lie in the closed linear span of `S`, then the span of
 `1` and `S` is dense. -/
 theorem ContinuousMap.dense_span_insert_one_of_forall_pow_mem_closure {S : Set C(X, 𝕜)}
-    {φ : C(X, 𝕜)} (hφ : IsSelfAdjoint φ) (hinj : Function.Injective φ)
+    (φ : C(X, 𝕜)) (hφ : IsSelfAdjoint φ) (hinj : Function.Injective φ)
     (h : ∀ n : ℕ, n ≠ 0 → φ ^ n ∈ closure (span 𝕜 S : Set C(X, 𝕜))) :
     Dense (span 𝕜 (insert 1 S) : Set C(X, 𝕜)) := by
   have hd := (Submonoid.powers φ).dense_span_of_separatesPoints

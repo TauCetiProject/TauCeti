@@ -21,7 +21,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 /-!
 # Integrability of real powers: `Lᵖ` near the origin, shifted powers, `|x| ^ p` and `|sin x| ^ p`
 
-On an interval `(0, c)`, the power `t ↦ t ^ s` is in `Lᵖ` for a finite exponent `p` exactly when
+For `0 < c`, on `(0, c)`, the power `t ↦ t ^ s` is in `Lᵖ` for a finite exponent `p` exactly when
 `-1 < s p` (`TauCeti.memLp_rpow_restrict_Ioo_iff`, and `TauCeti.memLp_rpow_restrict_Icc_iff` for
 `[0, c]`), the `Lᵖ` form of Mathlib's `intervalIntegral.integrableOn_Ioo_rpow_iff`; so
 `t ↦ t ^ (-a)` is in `Lᵖ` when `a p < 1`
@@ -83,7 +83,7 @@ theorem memLp_rpow_restrict_Ioo_iff {s c : ℝ} {p : ENNReal} (hc : 0 < c) (hp :
   refine integrableOn_congr_fun (fun t ht => ?_) measurableSet_Ioo
   rw [Real.norm_of_nonneg (Real.rpow_nonneg ht.1.le _), ← Real.rpow_mul ht.1.le]
 
-/-- On `[0, c]`, the power `t ↦ t ^ s` is in `Lᵖ` for a finite exponent `p` if and only if
+/-- For `0 < c`, the power `t ↦ t ^ s` is in `Lᵖ[0, c]` for finite `p` if and only if
 `-1 < s p`. For `p = 0` both sides hold. -/
 theorem memLp_rpow_restrict_Icc_iff {s c : ℝ} {p : ENNReal} (hc : 0 < c) (hp : p ≠ ⊤) :
     MemLp (fun t : ℝ => t ^ s) p (volume.restrict (Icc 0 c)) ↔ -1 < s * p.toReal := by

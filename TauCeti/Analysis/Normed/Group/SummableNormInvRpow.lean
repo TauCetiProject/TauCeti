@@ -35,8 +35,10 @@ unweighted natural-exponent forms state the same for `∑' i, ‖a i‖ ^ -(p + 
   summability of `(R / ‖a i‖) ^ (p + 1)`.
 * `Summable.norm_add_inv_rpow`: if only finitely many `a i` vanish, summability of `‖a i‖⁻¹ ^ τ`
   passes to the translated family `a i + c`.
-* `Real.summable_one_div_add_iff`: for real families, the series of the `1 / (a i + c)` and of the
-  `1 / a i` converge together if only finitely many denominators vanish.
+* `Real.summable_one_div_add_iff`: if only finitely many denominators vanish, `∑ 1 / (a i + c)`
+  converges absolutely if and only if `∑ 1 / a i` does.
+* `Real.summable_one_div_add_iff_of_le`: for `a i ≥ b`, summability of `1 / (a i + c)` is
+  independent of the shift `c > -b`.
 -/
 
 public section
@@ -45,7 +47,7 @@ open Filter
 
 namespace Summable
 
-variable {ι E : Type*} [NormedAddCommGroup E] {τ : ℝ} {a : ι → E}
+variable {ι E : Type*} [NormedAddGroup E] {τ : ℝ} {a : ι → E}
 
 /-- If `∑' i, ‖a i‖⁻¹ ^ τ` converges with `0 ≤ τ`, only finitely many nonzero `a i` have norm at
 most `R`. -/
@@ -136,8 +138,8 @@ theorem norm_add_inv_rpow (ha : Summable fun i ↦ ‖a i‖⁻¹ ^ τ) (hτ : 0
 end Summable
 
 /-- For a real family `a` and `c : ℝ` such that only finitely many of the `a i` and of the
-`a i + c` vanish, `∑ 1 / (a i + c)` converges if and only if `∑ 1 / a i` does. -/
-theorem Real.summable_one_div_add_iff {ι : Type*} {a : ι → ℝ} {c : ℝ} (h0 : {i | a i = 0}.Finite)
+`a i + c` vanish, `∑ 1 / (a i + c)` converges absolutely if and only if `∑ 1 / a i` does. -/
+theorem Real.summable_one_div_add_iff {ι : Type*} {a : ι → ℝ} (c : ℝ) (h0 : {i | a i = 0}.Finite)
     (hc : {i | a i + c = 0}.Finite) :
     (Summable fun i ↦ 1 / (a i + c)) ↔ Summable fun i ↦ 1 / a i := by
   have key {b : ι → ℝ} (hb : {i | b i = 0}.Finite) (d : ℝ) (h : Summable fun i ↦ 1 / b i) :
@@ -147,3 +149,14 @@ theorem Real.summable_one_div_add_iff {ι : Type*} {a : ι → ℝ} {c : ℝ} (h
     simpa only [Real.rpow_one] using
       Summable.norm_add_inv_rpow (τ := 1) (by simpa only [Real.rpow_one] using h) zero_le_one hb d
   exact ⟨fun h ↦ by simpa only [add_neg_cancel_right] using key hc (-c) h, key h0 c⟩
+
+/-- For a real family `λₖ ≥ a`, convergence of `∑ₖ 1 / (λₖ + c)` is the same for all `c > -a`. -/
+theorem Real.summable_one_div_add_iff_of_le {ι : Type*} {lam : ι → ℝ} (c d : ℝ) {a : ℝ}
+    (hc : 0 < a + c) (hd : 0 < a + d)
+    (hlam : ∀ k, a ≤ lam k) :
+    (Summable fun k ↦ 1 / (lam k + c)) ↔ Summable fun k ↦ 1 / (lam k + d) := by
+  have hfin {e : ℝ} (he : 0 < a + e) : {k | lam k + e = 0}.Finite :=
+    Set.finite_empty.subset fun k (hk : lam k + e = 0) ↦ by linarith [hlam k]
+  have h := Real.summable_one_div_add_iff (d - c) (hfin hc)
+    (by simpa only [add_add_sub_cancel] using hfin hd)
+  simpa only [add_add_sub_cancel] using h.symm

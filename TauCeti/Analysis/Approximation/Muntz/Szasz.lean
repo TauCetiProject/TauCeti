@@ -125,7 +125,7 @@ private theorem dense_span_one_rpow_of_one_le {f : ι → C(Icc (0 : ℝ) 1, ℝ
     (hs : ¬Summable fun k ↦ 1 / lam k) :
     Dense (span ℝ (insert 1 (range f)) : Set C(Icc (0 : ℝ) 1, ℝ)) := by
   refine ContinuousMap.dense_span_insert_one_of_forall_pow_mem_closure
-    (φ := ⟨Subtype.val, continuous_subtypeVal⟩) (.all _) Subtype.val_injective fun n hn ↦ ?_
+    ⟨Subtype.val, continuous_subtypeVal⟩ (.all _) Subtype.val_injective fun n hn ↦ ?_
   have hq : (1 : ℝ) ≤ n := Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 hn)
   have hmem {r : ℝ} (hr : 1 ≤ r) :
       MemLp (fun t : ℝ ↦ t ^ (r - 1)) 2 (volume.restrict (Icc 0 1)) :=
