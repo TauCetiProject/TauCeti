@@ -792,10 +792,8 @@ theorem lowerChain_eq_iff {m : ℕ}
     lowerChain h₄ h₇ W T hπ hu hi hv hμ he υ ξ hχ θ hθ y = φ ↔
       (lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e) y).val =
         (D.gridSpace W 0 false 0 (2 ^ D.e)).scalarCoefficient π v φ := by
-  have hv₀ : v ≠ 0 := norm_ne_zero_iff.mp (by rw [hv]; exact one_ne_zero)
-  have hinj := FramedHermitianSpace.scalarCoefficient_injective
-    (V := D.gridSpace W 0 false 0 (2 ^ D.e)) hu hi hv₀
-  rw [← hinj.eq_iff, scalarCoefficient_lowerChain]
+  dsimp only [lowerChain, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  rw [FramedHermitianSpace.toAlgebraicModularForm_eq_iff, LinearEquiv.coe_ofEq_apply]
 
 /-- **Block upper triangular equivariance of `lowerChain`.** Let `k ∈ K₀(Y_m)` have block upper
 triangular reductions at every `w ∈ D.auxiliaryPrimePlaces ∪ ξ.modulus` whose block `0` at the
