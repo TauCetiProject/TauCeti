@@ -19,15 +19,15 @@ import TauCeti.MeasureTheory.Integral.Radial.CutoffLimit
 /-!
 # Growth of integrals over sublevel sets from an Euler inequality for cutoffs
 
-Let `f` be a nonnegative function on a measurable set `U`, for instance the distance to a point
-composed with a map, whose sublevel sets `{x ∈ U | f x ≤ t}`, `t < r`, are compact, and let `e` be a
-nonnegative density on `U`. This file proves the integration step common to monotonicity formulas:
-if the smoothed integrals
+Let `f` be a nonnegative continuous function on a measurable set `U`, for instance the distance to
+a point composed with a continuous map, whose sublevel sets `{x ∈ U | f x ≤ t}`, `t < r`, are
+compact, and let `e` be a continuous real function on `U`, of any sign. This file proves the
+integration step common to monotonicity formulas: if the smoothed integrals
 
 `I_χ(t) = ∫_U χ(f² / t²) e`
 
-satisfy the almost-Euler inequality `(k - c t) I_χ(t) ≤ t I_χ'(t)` for all nonincreasing `C¹`
-cutoffs `χ` vanishing on `(1, ∞)`, then `t ↦ e^{c t} (∫_{f < t} e) / t ^ k` is nondecreasing on
+satisfy the almost-Euler inequality `(k - c t) I_χ(t) ≤ t I_χ'(t)` on `(0, r)` for all nonincreasing
+`C¹` cutoffs `χ` vanishing on `(1, ∞)`, then `t ↦ e^{c t} (∫_{f < t} e) / t ^ k` is nondecreasing on
 `(0, r)` (`TauCeti.monotoneOn_exp_mul_setIntegral_sep_lt_div_pow`).
 
 Smoothing the indicator of the sublevel set makes `I_χ` differentiable without the coarea formula,
