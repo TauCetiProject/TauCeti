@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.CyclicCohomology.EvenPairing.Basic
 import Mathlib.Algebra.Polynomial.Derivative
 import TauCeti.Algebra.Group.Idempotent
 import TauCeti.Algebra.Polynomial.Eval.AlgebraMap
+import TauCeti.LinearAlgebra.Matrix.Idempotent.Equivalence
 import TauCeti.LinearAlgebra.Multilinear.Polynomial
 
 /-!
@@ -193,21 +194,9 @@ theorem evenPairing_matrixExtension_eq_of_mul_eq {ι κ : Type*} [Fintype ι] [D
     (hba : b * a = f) (m : ℕ) (c : cyclicCohomology R A M (2 * m)) :
     evenPairing e he m (matrixExtension M ι (2 * m) c) =
       evenPairing f hf m (matrixExtension M κ (2 * m) c) := by
-  -- Replacing `a` by `e * a` and `b` by `b * e` keeps both products, and makes `e ⊕ 0` and
-  -- `0 ⊕ f` conjugate by the involution `!![1 - e, e * a; b * e, 1 - f]`.
-  have hab' : e * a * (b * e) = e := by
-    rw [Matrix.mul_assoc, ← Matrix.mul_assoc a, hab, he.eq, he.eq]
-  have hba' : b * e * (e * a) = f := by
-    rw [Matrix.mul_assoc, ← Matrix.mul_assoc e, he.eq, ← hab, ← Matrix.mul_assoc,
-      ← Matrix.mul_assoc, hba, Matrix.mul_assoc, hba, hf.eq]
-  have hw := Matrix.fromBlocks_one_sub_mul_self_of_mul_eq hab' hba'
-    (by rw [← Matrix.mul_assoc, he.eq]) (by rw [Matrix.mul_assoc, he.eq])
-  let u : (Matrix (ι ⊕ κ) (ι ⊕ κ) A)ˣ := ⟨_, _, hw, hw⟩
-  have hconj : (u : Matrix (ι ⊕ κ) (ι ⊕ κ) A) * Matrix.fromBlocks e 0 0 0 *
-      (↑(u⁻¹) : Matrix (ι ⊕ κ) (ι ⊕ κ) A) =
-      Matrix.fromBlocks 0 0 0 f :=
-    hba' ▸ Matrix.fromBlocks_one_sub_mul_fromBlocks_mul_fromBlocks_one_sub he
-      (by rw [Matrix.mul_assoc, he.eq])
+  obtain ⟨u, hconj⟩ :=
+    ((Matrix.idempotentEquivalent_iff_exists_mul_eq he hf).2
+      ⟨a, b, hab, hba⟩).exists_units_conj_fromBlocks_zero
   have h0ι : IsIdempotentElem (0 : Matrix ι ι A) := .zero
   have h0κ : IsIdempotentElem (0 : Matrix κ κ A) := .zero
   have hE := he.fromBlocks_zero₁₂_zero₂₁ h0κ

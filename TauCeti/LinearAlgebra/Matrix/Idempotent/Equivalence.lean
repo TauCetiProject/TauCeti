@@ -131,7 +131,7 @@ theorem IdempotentEquivalent.exists_units_conj_fromBlocks_zero
   have hinv := fromBlocks_one_sub_mul_self_of_mul_eq hxy hyx hex hye
   refine ⟨⟨Matrix.fromBlocks (1 - e) x y (1 - f), Matrix.fromBlocks (1 - e) x y (1 - f),
     hinv, hinv⟩,
-    hyx ▸ fromBlocks_one_sub_mul_fromBlocks_mul_fromBlocks_one_sub h.isIdempotentElem_left hye⟩
+    hyx ▸ h.isIdempotentElem_left.fromBlocks_one_sub_mul_fromBlocks_mul_fromBlocks_one_sub hye⟩
 
 /-- **Equivalence of an idempotent with another matrix is stabilized similarity.** -/
 theorem idempotentEquivalent_iff_exists_units_conj_fromBlocks_zero

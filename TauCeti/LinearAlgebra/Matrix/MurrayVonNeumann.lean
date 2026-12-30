@@ -462,7 +462,7 @@ theorem IsMurrayVonNeumannEquivalent.exists_isSelfAdjoint_mem_unitary_mul_fromBl
   · rwa [hw.star_eq]
   · rwa [hw.star_eq]
   · rw [hw.star_eq,
-      fromBlocks_one_sub_mul_fromBlocks_mul_fromBlocks_one_sub hp.isIdempotentElem hbe, hvq]
+      hp.isIdempotentElem.fromBlocks_one_sub_mul_fromBlocks_mul_fromBlocks_one_sub hbe, hvq]
 
 /-- **Stabilized unitary conjugacy.** A matrix projection `p` is equivalent to `q` exactly when
 `p ⊕ 0` and `0 ⊕ q` are conjugate by a unitary. -/

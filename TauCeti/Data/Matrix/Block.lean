@@ -15,9 +15,9 @@ import TauCeti.Data.Fin.Parity
 /-!
 # Products, powers and idempotents of block matrices
 
-`Matrix.fromBlocks_offDiagonal_submatrix_sumMap` computes the restriction of a
-zero-diagonal block matrix with opposite transpose blocks along maps factoring through
-`Sum.map f g`.
+`Matrix.fromBlocks_offDiagonal_submatrix_sumMap` factors the restriction of
+`fromBlocks 0 M (-Mᵀ) 0` along `Sum.map f g ∘ e₁` and `Sum.map f g ∘ e₂` as the `(e₁, e₂)`
+submatrix of `fromBlocks 0 (M.submatrix f g) (-(M.submatrix f g)ᵀ) 0`.
 
 The difference of the two products of block matrices can be computed block by block.
 `Matrix.fromBlocks_mul_sub_mul` records this calculation over any type with
@@ -53,11 +53,13 @@ vanishing lower-left block, the upper-left block of the product is the product o
 blocks (`Matrix.toBlocks₁₁_mul_of_toBlocks₂₁_eq_zero`). The blocks of the identity matrix are
 the identity and zero (`Matrix.toBlocks₁₁_one` and its companions), and taking a block commutes with
 entrywise maps (`Matrix.toBlocks₁₁_map` and its companions). If `A U = B` and `L A = C`, then
-`fromBlocks A B C D` is a lower unitriangular matrix times `fromBlocks A 0 0 (D - C U)` times an
-upper unitriangular matrix (`Matrix.fromBlocks_eq_mul_fromBlocks_zero_mul`). If only `A U = B`,
-then `fromBlocks A B C D` is `fromBlocks A 0 C (D - C U)` times an upper unitriangular matrix
-(`Matrix.fromBlocks_eq_fromBlocks_zero₁₂_mul`). If moreover `A` is symmetric and `C = Bᵀ`, the
-factorization is a congruence (`Matrix.fromBlocks_eq_mul_mul_transpose`). A sum over all block
+`fromBlocks A B C D` factors as `(L_block * X) * U_block` with `L_block = fromBlocks 1 0 L 1`,
+`X = fromBlocks A 0 0 (D - C U)`, and `U_block = fromBlocks 1 U 0 1`
+(`Matrix.fromBlocks_eq_mul_fromBlocks_zero_mul`). If only `A U = B`, then `fromBlocks A B C D` is
+`fromBlocks A 0 C (D - C U) * fromBlocks 1 U 0 1` (`Matrix.fromBlocks_eq_fromBlocks_zero₁₂_mul`).
+If moreover `A` is symmetric and `C = Bᵀ` over a commutative nonassociative ring, the
+factorization takes the left-associated form `(P * X) * Pᵀ`, which over an associative commutative
+ring is an ordinary congruence (`Matrix.fromBlocks_eq_mul_mul_transpose`). A sum over all block
 matrices is the iterated sum over their four blocks (`Matrix.sum_fromBlocks`).
 
 For an upper two-block matrix, the diagonal blocks of its powers are the powers of the diagonal
@@ -156,9 +158,10 @@ them.
   direct sum.
 * `IsStarProjection.fromBlocks_one_zero`: the block matrix `diag(1, 0)` is a star projection.
 * `Matrix.fromBlocks_one_sub_mul_self_of_mul_eq` and
-  `Matrix.fromBlocks_one_sub_mul_fromBlocks_mul_fromBlocks_one_sub`: involutivity of
-  `!![1 - e, a; b, 1 - f]` and the sandwich identity sending `e ⊕ 0` to `0 ⊕ (b * a)`, which
-  together conjugate Murray–von Neumann equivalent idempotents after stabilization.
+  `IsIdempotentElem.fromBlocks_one_sub_mul_fromBlocks_mul_fromBlocks_one_sub`: involutivity of
+  `!![1 - e, a; b, 1 - f]` and the left-associated sandwich identity sending `e ⊕ 0` to
+  `0 ⊕ (b * a)`, which together conjugate Murray–von Neumann equivalent idempotents after
+  stabilization.
 * `TauCeti.sumHeight_lt_of_fromBlocks`: a block upper-triangular matrix raises the height
   `TauCeti.sumHeight h h'` along its nonzero entries; `TauCeti.univ_sup_sumHeight_le` bounds
   that height.
@@ -183,8 +186,10 @@ public theorem toBlock_sub {m n R : Type*} [Sub R] (M N : Matrix m n R)
     (p : m → Prop) (q : n → Prop) :
     (M - N).toBlock p q = M.toBlock p q - N.toBlock p q := (rfl)
 
-/-- Restricting an off-diagonal block matrix `[[0, M], [-Mᵀ, 0]]` along maps factoring through
-`Sum.map f g` restricts the upper-right block and preserves the negative transpose. -/
+/-- Restricting the off-diagonal block matrix `fromBlocks 0 M (-Mᵀ) 0` along `Sum.map f g ∘ e₁`
+and `Sum.map f g ∘ e₂` first restricts the blocks along `Sum.map f g` to form
+`fromBlocks 0 (M.submatrix f g) (-(M.submatrix f g)ᵀ) 0`, and then takes its submatrix along `e₁`
+and `e₂`. -/
 public theorem fromBlocks_offDiagonal_submatrix_sumMap {α β ι κ ι₁ κ₁ S : Type*} [Zero S] [Neg S]
     (M : Matrix ι κ S) (f : ι₁ → ι) (g : κ₁ → κ) (e₁ : α → ι₁ ⊕ κ₁) (e₂ : β → ι₁ ⊕ κ₁) :
     (fromBlocks 0 M (-Mᵀ) 0).submatrix (Sum.map f g ∘ e₁) (Sum.map f g ∘ e₂) =
@@ -714,7 +719,8 @@ public theorem Matrix.fromBlocks_mul_sub_mul {m n R : Type*} [Fintype m] [Fintyp
         (A * F + B * H - (E * B + F * D))
         (C * E + D * G - (G * A + H * C))
         (C * F + D * H - (G * B + H * D)) := by
-  ext (i | i) (j | j) <;> simp [Matrix.mul_apply, Fintype.sum_sum_type]
+  rw [Matrix.ext_iff_blocks]
+  simp [Matrix.toBlocks₁₁_mul, Matrix.toBlocks₁₂_mul, Matrix.toBlocks₂₁_mul, Matrix.toBlocks₂₂_mul]
 
 /-- A block-diagonal matrix `Matrix.fromBlocks e 0 0 f` is idempotent if and only if both diagonal
 blocks are idempotent. -/
@@ -777,13 +783,13 @@ public theorem Matrix.fromBlocks_one_sub_mul_self_of_mul_eq {m n α : Type*} [Fi
     haf, hfb, hee, hff, sub_self, sub_zero, add_zero, sub_add_cancel,
     add_sub_cancel]
 
-/-- If `e` is idempotent and `b * e = b`, then the sandwich product of `e ⊕ 0` with
-`!![1 - e, a; b, g]` on both sides gives `0 ⊕ (b * a)` for any `a` and lower-right block `g`.
-Over an associative ring, when `a * b = e`, `b * a = f`, `e * a = a`, and `g = 1 - f`, the outer
-matrix is an involution by `Matrix.fromBlocks_one_sub_mul_self_of_mul_eq`, so this sandwich product
-is conjugation of `e ⊕ 0` to `0 ⊕ f`. -/
-public theorem Matrix.fromBlocks_one_sub_mul_fromBlocks_mul_fromBlocks_one_sub {m n α : Type*}
-    [Fintype m] [Fintype n] [DecidableEq m] [NonAssocRing α] {e : Matrix m m α}
+/-- If `e` is idempotent and `b * e = b`, then the left-associated sandwich product
+`(W * (e ⊕ 0)) * W` with `W = !![1 - e, a; b, g]` gives `0 ⊕ (b * a)` for any `a` and lower-right
+block `g`. Over an associative ring, when `a * b = e`, `b * a = f`, `e * a = a`, and `g = 1 - f`,
+`W` is an involution by `Matrix.fromBlocks_one_sub_mul_self_of_mul_eq`, so this sandwich product
+conjugates `e ⊕ 0` to `0 ⊕ f`. -/
+public theorem IsIdempotentElem.fromBlocks_one_sub_mul_fromBlocks_mul_fromBlocks_one_sub
+    {m n α : Type*} [Fintype m] [Fintype n] [DecidableEq m] [NonAssocRing α] {e : Matrix m m α}
     {a : Matrix m n α} {b : Matrix n m α} {g : Matrix n n α}
     (he : IsIdempotentElem e) (hbe : b * e = b) :
     Matrix.fromBlocks (1 - e) a b g * Matrix.fromBlocks e 0 0 0 *
@@ -1119,8 +1125,10 @@ variable {m n p q R : Type*} [Fintype m] [Fintype n] [Fintype p] [Fintype q]
   [DecidableEq m] [DecidableEq n] [DecidableEq p] [DecidableEq q]
 
 /-- **Factorization through a generalized Schur complement.** If `A U = B` and `L A = C`, then
-`[[A, B], [C, D]]` is the product of `[[1, 0], [L, 1]]`, `[[A, 0], [0, D - C U]]` and
-`[[1, U], [0, 1]]`. For a square invertible `A`, `L = C ⅟A` and `U = ⅟A B` this is Mathlib's
+`[[A, B], [C, D]]` factors in left-associated order as `(L_block * X) * U_block`, where
+`L_block = [[1, 0], [L, 1]]`, `X = [[A, 0], [0, D - C U]]`, and `U_block = [[1, U], [0, 1]]`.
+Over a commutative ring, for square invertible `A`, setting `L = C * ⅟A` and `U = ⅟A * B` and
+reassociating the Schur complement `D - C * (⅟A * B) = D - C * ⅟A * B` recovers Mathlib's
 `Matrix.fromBlocks_eq_of_invertible₁₁`. -/
 public theorem fromBlocks_eq_mul_fromBlocks_zero_mul [NonAssocRing R]
     (A : Matrix m p R) {B : Matrix m q R} {C : Matrix n p R} (D : Matrix n q R)
@@ -1131,8 +1139,10 @@ public theorem fromBlocks_eq_mul_fromBlocks_zero_mul [NonAssocRing R]
   subst hL
   simp [fromBlocks_multiply]
 
-/-- If `A` is symmetric and `A U = B`, then `[[A, B], [Bᵀ, D]]` is the congruence
-`P [[A, 0], [0, D - Bᵀ U]] Pᵀ` with `P = [[1, 0], [Uᵀ, 1]]`. -/
+/-- If `A` is symmetric and `A U = B`, then `[[A, B], [Bᵀ, D]]` factors in left-associated order
+as `(P * X) * Pᵀ` with `P = [[1, 0], [Uᵀ, 1]]` and `X = [[A, 0], [0, D - Bᵀ U]]`. Over an
+associative commutative ring, `Bᵀ * U` is symmetric (hence `X` is symmetric when `D` is), so this
+is an ordinary congruence. -/
 public theorem fromBlocks_eq_mul_mul_transpose [NonAssocCommRing R]
     (A : Matrix m m R) {B : Matrix m n R} (D : Matrix n n R) {U : Matrix m n R}
     (hA : Aᵀ = A) (hU : A * U = B) :
