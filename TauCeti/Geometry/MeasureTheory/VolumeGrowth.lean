@@ -47,15 +47,19 @@ sets as `R → ∞`, so that tangent cones at infinity can be extracted.
   supremum of the area ratios is finite
   (`MeasureTheory.Measure.hasBoundedAreaRatios_iff_iSup_lt_top`). Every member then has Euclidean
   volume growth (`MeasureTheory.Measure.HasBoundedAreaRatios.hasEuclideanVolumeGrowth`).
-* `MeasureTheory.Measure.hasBoundedAreaRatios_euclideanHausdorffMeasure_restrict`: the affine
-  subspaces of dimension `k` have uniformly bounded area ratios in dimension `k`.
+* `AffineSubspace.hasBoundedAreaRatios_euclideanHausdorffMeasure_restrict` and
+  `MeasureTheory.Measure.hasBoundedAreaRatios_volume`: the affine subspaces of dimension `k` have
+  uniformly bounded area ratios in dimension `k`, and Lebesgue measure on a Euclidean space has
+  bounded area ratios in the dimension of the space.
 * `MeasureTheory.Measure.upperDensityAtTop_blowUp`,
   `MeasureTheory.Measure.hasDensityAtTop_blowUp_iff`,
-  `MeasureTheory.Measure.hasEuclideanVolumeGrowth_blowUp_iff` and
-  `MeasureTheory.Measure.forall_blowUp_ball_le_iff`: on a real normed space, the dilations
+  `MeasureTheory.Measure.hasEuclideanVolumeGrowth_blowUp_iff`,
+  `MeasureTheory.Measure.forall_blowUp_ball_le_iff` and
+  `MeasureTheory.Measure.hasBoundedAreaRatios_blowUp_iff`: on a real normed space, the dilations
   `μ_{x,r}(A) = r⁻ᵏ μ (x + r A)` (`MeasureTheory.Measure.blowUp`) have the same upper density and
   density at infinity as `μ`, and a bound `Λ Rᵏ` on all balls about `0` exactly when `μ` has one
-  on all balls about `x`.
+  on all balls about `x`; dilating the members of a family, each about its own centre and at its
+  own scale, does not affect whether the area ratios are bounded.
 * `AffineSubspace.hasDensityAtTop_euclideanHausdorffMeasure_restrict`: for a nonempty
   `k`-dimensional affine subspace `s`, the measure `μHE[k]⌞s` has density `1` at infinity about
   every point of the space.
@@ -493,25 +497,39 @@ theorem forall_blowUp_ball_le_iff (hr : 0 < r) {Λ : ℝ≥0∞} :
   simp_rw [forall_measure_ball_le_iff_forall_densityRatio_le, densityRatio_blowUp_eq_comp hr]
   exact (OrderIso.mulLeft₀ r hr).surjective.forall (p := fun R ↦ _ ≤ _) |>.symm
 
+/-- Dilating each member of a family about its own centre `x_i` and at its own scale `r_i > 0` does
+not affect whether the family has bounded area ratios. -/
+theorem hasBoundedAreaRatios_blowUp_iff {ι : Sort*} {μ : ι → Measure E} {x : ι → E} {r : ι → ℝ}
+    (hr : ∀ i, 0 < r i) :
+    HasBoundedAreaRatios (fun i ↦ (μ i).blowUp k (x i) (r i)) k ↔ HasBoundedAreaRatios μ k := by
+  -- The ball about `y` in the dilation about `x` is the ball about `0` in that about `x + r y`.
+  have hball (i : ι) (y : E) (R : ℝ) : (μ i).blowUp k (x i) (r i) (ball y R) =
+      (μ i).blowUp k (x i + r i • y) (r i) (ball 0 R) := by
+    rw [blowUp_apply measurableSet_ball, blowUp_apply measurableSet_ball]
+    congr 2
+    ext z
+    simp [dist_eq_norm, ← sub_sub, smul_sub, inv_smul_smul₀ (hr i).ne']
+  simp_rw [hasBoundedAreaRatios_iff, hball, forall_blowUp_ball_le_iff (hr _)]
+  exact exists_congr fun Λ ↦ forall_congr' fun i ↦
+    (((add_left_surjective (x i)).comp (MulAction.surjective₀ (hr i).ne')).forall
+      (p := fun y ↦ ∀ R, μ i (ball y R) ≤ Λ * ENNReal.ofReal R ^ k)).symm
+
 end BlowUp
+
+/-- Lebesgue measure on a Euclidean space has bounded area ratios in the dimension of the space. -/
+theorem hasBoundedAreaRatios_volume {ι : Sort*} {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
+    HasBoundedAreaRatios (fun _ : ι ↦ (volume : Measure E)) (Module.finrank ℝ E) := by
+  refine hasBoundedAreaRatios_iff.2
+    ⟨(TauCeti.unitBallVolume (Module.finrank ℝ E)).toNNReal, fun _ y R ↦ ?_⟩
+  rw [ENNReal.coe_toNNReal (TauCeti.unitBallVolume_ne_top _)]
+  rcases le_or_gt R 0 with hR | hR
+  · simp [ball_eq_empty.2 hR]
+  · exact (TauCeti.volume_ball_eq_unitBallVolume_mul y hR).le
 
 end MeasureTheory.Measure
 
 /-! ### Affine subspaces -/
-
-/-- The Hausdorff measures `μHE[k]⌞P_i` of a family of affine subspaces, each of dimension `k` or
-empty, have uniformly bounded area ratios in dimension `k`. -/
-theorem MeasureTheory.Measure.hasBoundedAreaRatios_euclideanHausdorffMeasure_restrict {ι : Sort*}
-    {V Q : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MetricSpace Q]
-    [NormedAddTorsor V Q] [MeasurableSpace Q] [BorelSpace Q] {k : ℕ} {P : ι → AffineSubspace ℝ Q}
-    [∀ i, FiniteDimensional ℝ (P i).direction]
-    (hP : ∀ i, Nonempty (P i) → Module.finrank ℝ (P i).direction = k) :
-    HasBoundedAreaRatios (fun i ↦ (μHE[k] : Measure Q).restrict (P i)) k := by
-  refine hasBoundedAreaRatios_iff.2 ⟨(TauCeti.unitBallVolume k).toNNReal, fun i y R ↦ ?_⟩
-  rw [ENNReal.coe_toNNReal (TauCeti.unitBallVolume_ne_top k)]
-  rcases isEmpty_or_nonempty (P i) with h | h
-  · simp [Set.eq_empty_of_isEmpty (P i : Set Q)]
-  · simpa only [hP i h] using (P i).euclideanHausdorffMeasure_restrict_apply_ball_le y R
 
 namespace AffineSubspace
 
@@ -533,13 +551,26 @@ theorem hasDensityAtTop_euclideanHausdorffMeasure_restrict (s : AffineSubspace �
     (densityRatio_euclideanHausdorffMeasure_restrict hq hR).symm)
 
 omit [FiniteDimensional ℝ V] in
+/-- The Hausdorff measures `μHE[k]⌞s_i` of a family of affine subspaces, each of dimension `k` or
+empty, have uniformly bounded area ratios in dimension `k`. -/
+theorem hasBoundedAreaRatios_euclideanHausdorffMeasure_restrict {ι : Sort*} {k : ℕ}
+    {s : ι → AffineSubspace ℝ P} [∀ i, FiniteDimensional ℝ (s i).direction]
+    (hs : ∀ i, Nonempty (s i) → finrank ℝ (s i).direction = k) :
+    HasBoundedAreaRatios (fun i ↦ (μHE[k] : Measure P).restrict (s i)) k := by
+  refine hasBoundedAreaRatios_iff.2 ⟨(unitBallVolume k).toNNReal, fun i y R ↦ ?_⟩
+  rw [ENNReal.coe_toNNReal (unitBallVolume_ne_top k)]
+  rcases isEmpty_or_nonempty (s i) with h | h
+  · simp [Set.eq_empty_of_isEmpty (s i : Set P)]
+  · simpa only [hs i h] using (s i).euclideanHausdorffMeasure_restrict_apply_ball_le y R
+
+omit [FiniteDimensional ℝ V] in
 /-- A `k`-dimensional affine subspace, possibly empty, has Euclidean volume growth in
 dimension `k`. -/
 theorem hasEuclideanVolumeGrowth_euclideanHausdorffMeasure_restrict (s : AffineSubspace ℝ P)
     [FiniteDimensional ℝ s.direction] :
     (μHE[finrank ℝ s.direction].restrict (s : Set P)).HasEuclideanVolumeGrowth
       (finrank ℝ s.direction) := by
-  have h := hasBoundedAreaRatios_euclideanHausdorffMeasure_restrict (P := fun _ : Unit ↦ s)
+  have h := hasBoundedAreaRatios_euclideanHausdorffMeasure_restrict (s := fun _ : Unit ↦ s)
     fun _ _ ↦ rfl
   exact h.hasEuclideanVolumeGrowth ()
 
