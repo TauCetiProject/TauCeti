@@ -13,7 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.List.ChainOfFn
 import Mathlib.Data.List.Sort
-import TauCeti.Analysis.RoughPath.Control
+import TauCeti.Analysis.Normed.Group.IntervalSplitting
 
 /-!
 # The sewing lemma

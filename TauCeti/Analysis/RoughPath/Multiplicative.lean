@@ -24,8 +24,8 @@ It has finite `p`-variation controlled by `ω` with constant `β`
 
 The main result is the uniqueness half of Lyons' extension theorem: two multiplicative functionals
 of degree `N` and finite `p`-variation, `p > 0`, that agree on the simplex `0 ≤ s ≤ t ≤ T` for
-words of length at most `⌊p⌋` agree there for every word of length at most `N`, whatever their
-controls and constants. For `N = ⊤` this covers all words. By induction on the length
+words of length at most both `N` and `⌊p⌋` agree there for every word of length at most `N`,
+whatever their controls and constants. For `N = ⊤` this covers all words. By induction on the length
 `⌊p⌋ < n ≤ N` of a word `w`, Chen's
 identity and the agreement on shorter words make the difference `D s t` of the two coordinates of
 `w` additive, and `|D s t| ≤ C (ω₁ + ω₂)(s, t) ^ (n / p)` with `n / p > 1`, so `D = 0` by
@@ -100,8 +100,8 @@ theorem levelNorm_zero (M : List (Fin d) → ℝ) : levelNorm M 0 = |M []| := by
 /-- A coordinate is bounded by the level norm of its degree. -/
 theorem abs_le_levelNorm (M : List (Fin d) → ℝ) (w : List (Fin d)) :
     |M w| ≤ levelNorm M w.length := by
-  rw [levelNorm_def, ← Real.sqrt_sq_eq_abs]
-  refine Real.sqrt_le_sqrt ?_
+  rw [levelNorm_def]
+  refine Real.abs_le_sqrt ?_
   have h := Finset.single_le_sum (f := fun v : Fin w.length → Fin d ↦ M (List.ofFn v) ^ 2)
     (fun v _ ↦ sq_nonneg _) (Finset.mem_univ w.get)
   rwa [List.ofFn_get] at h
@@ -147,7 +147,7 @@ theorem summable_lyonsBeta {p : ℝ} (hp : 0 < p) :
 /-- The constant of the extension theorem is positive for `p ≠ 0`. -/
 theorem lyonsBeta_pos {p : ℝ} (hp : p ≠ 0) : 0 < lyonsBeta p := by
   rw [lyonsBeta_def]
-  exact mul_pos (pow_pos (abs_pos.mpr hp) 2 |>.trans_eq (sq_abs p))
+  exact mul_pos (sq_pos_of_ne_zero hp)
     (add_pos_of_pos_of_nonneg one_pos (tsum_nonneg fun k ↦ by positivity))
 
 /-- `M` has finite `p`-variation controlled by `ω` with constant `β`, at the degrees `1 ≤ n ≤ N`:
@@ -224,22 +224,23 @@ theorem sub_eq_sub_add_sub (h₁ : IsMultiplicative N T M₁) (h₂ : IsMultipli
 /-- **Uniqueness of multiplicative extensions** (Lyons–Caruana–Lévy, Theorem 3.7, uniqueness
 part). Let `p > 0`. Two multiplicative functionals of degree `N` on `[0, T]` with finite
 `p`-variation, for any controls `ω₁`, `ω₂` and constants `β₁`, `β₂`, that agree on the simplex on
-the words of length at most `⌊p⌋` agree on the simplex on all words of length at most `N`. -/
+the words of length at most both `N` and `⌊p⌋` agree on the simplex on all words of
+length at most `N`. -/
 theorem eq_of_hasPVariation {p β₁ β₂ : ℝ} (hp : 0 < p) {ω₁ ω₂ : ControlOn ℝ (Icc 0 T)}
     (h₁ : IsMultiplicative N T M₁) (h₂ : IsMultiplicative N T M₂)
     (hv₁ : HasPVariation p β₁ N T ω₁ M₁) (hv₂ : HasPVariation p β₂ N T ω₂ M₂)
-    (h : ∀ w : List (Fin d), w.length ≤ ⌊p⌋₊ → ∀ s t, 0 ≤ s → s ≤ t → t ≤ T →
-      M₁ w s t = M₂ w s t)
+    (h : ∀ w : List (Fin d), w.length ≤ ⌊p⌋₊ → (w.length : ℕ∞) ≤ N →
+      ∀ s t, 0 ≤ s → s ≤ t → t ≤ T → M₁ w s t = M₂ w s t)
     {w : List (Fin d)} (hw : (w.length : ℕ∞) ≤ N) {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t)
     (ht : t ≤ T) : M₁ w s t = M₂ w s t := by
   obtain ⟨n, hn⟩ : ∃ n, w.length = n := ⟨_, rfl⟩
   induction n using Nat.strong_induction_on generalizing w s t with
   | _ n ih =>
   rcases le_or_gt n ⌊p⌋₊ with hle | hlt
-  · exact h w (hn ▸ hle) s t hs hst ht
+  · exact h w (hn ▸ hle) hw s t hs hst ht
   -- Above `⌊p⌋` the difference `D` is additive and `|D| ≤ C (ω₁ + ω₂) ^ θ` with `θ = n / p > 1`.
   have hθ : 1 < (n : ℝ) / p :=
-    (one_lt_div hp).mpr ((Nat.lt_floor_add_one p).trans_le (by exact_mod_cast hlt))
+    (one_lt_div hp).mpr ((Nat.floor_lt hp.le).mp hlt)
   have hn1 : 1 ≤ w.length := hn ▸ (Nat.zero_le _).trans_lt hlt
   have hadd s u t (hs : 0 ≤ s) (hsu : s ≤ u) (hut : u ≤ t) (ht : t ≤ T) :=
     h₁.sub_eq_sub_add_sub h₂ hw (fun v hv s t hs hst ht ↦

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.MeanInequalitiesPow
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import TauCeti.Topology.EMetricSpace.RVariation.Basic
 import TauCeti.Analysis.MeanInequalities
+import TauCeti.Analysis.Normed.Group.IntervalSplitting
 
 /-!
 # Controls
@@ -40,11 +41,14 @@ The structure `ControlOn` and the power `ControlOn.rpow` follow the shape of Mat
 
 ## Main results
 
-* `TauCeti.norm_le_of_halves`: geometric decay under repeated splitting of weighted intervals.
-* `TauCeti.norm_le_of_midpoint`: the midpoint case with a power bound in the interval length.
+On a densely ordered, conditionally complete linear order with the order topology,
+
 * `TauCeti.ControlOn.exists_toFun_le_half`: an interval can be split to halve the control.
 * `TauCeti.ControlOn.eq_zero_of_norm_le_mul_rpow`: an additive map bounded by `C ω(s, t) ^ θ`
   with `θ > 1` vanishes on the simplex.
+
+Other control estimates include the following.
+
 * `TauCeti.ControlOn.toFun_le_toFun_right`, `TauCeti.ControlOn.toFun_le_toFun_left`,
   `TauCeti.ControlOn.toFun_le_toFun_of_le`: a control is monotone under enlarging the interval.
 * `TauCeti.ControlOn.sum_toFun_le`: along a monotone sequence in `s`, the control of the pieces
@@ -206,45 +210,6 @@ theorem length_toFun (s : Set ℝ) (a b : ℝ) : (length s).toFun a b = Real.toN
 
 end ControlOn
 
-/-- If each increment splits into two increments of the preceding level and the sum of their
-weights is at most `r` times the original weight, the initial norm bound gains a factor `r ^ n`
-at level `n`. -/
-theorem norm_le_of_halves {ι F : Type*} [Preorder ι] [SeminormedAddGroup F] {a b : ι}
-    {G : ℕ → ι → ι → F} {w : ι → ι → ℝ} {r : ℝ} (hr : 0 ≤ r)
-    (h0 : ∀ s t, a ≤ s → s ≤ t → t ≤ b → ‖G 0 s t‖ ≤ w s t)
-    (hsucc : ∀ n s t, a ≤ s → s ≤ t → t ≤ b →
-      ∃ u, s ≤ u ∧ u ≤ t ∧ G (n + 1) s t = G n s u + G n u t ∧
-        w s u + w u t ≤ w s t * r)
-    (n : ℕ) {s t : ι} (hs : a ≤ s) (hst : s ≤ t) (ht : t ≤ b) :
-    ‖G n s t‖ ≤ w s t * r ^ n := by
-  induction n generalizing s t with
-  | zero => simpa using h0 s t hs hst ht
-  | succ n ih =>
-    obtain ⟨u, hsu, hut, hG, hw⟩ := hsucc n s t hs hst ht
-    rw [hG, pow_succ', ← mul_assoc]
-    refine (norm_add_le _ _).trans ((add_le_add (ih hs hsu (hut.trans ht))
-      (ih (hs.trans hsu) hut ht)).trans ?_)
-    rw [← add_mul]
-    exact mul_le_mul_of_nonneg_right hw (pow_nonneg hr _)
-
-/-- For a midpoint recurrence with an initial power bound of exponent `γ`, each dyadic
-level contributes a factor `2 ^ (1 - γ)` to the bound. -/
-theorem norm_le_of_midpoint {E : Type*} [SeminormedAddGroup E] {a b γ K : ℝ}
-    {G : ℕ → ℝ → ℝ → E}
-    (h0 : ∀ s t, a ≤ s → s ≤ t → t ≤ b → ‖G 0 s t‖ ≤ K * (t - s) ^ γ)
-    (hsucc : ∀ n s t, a ≤ s → s ≤ t → t ≤ b →
-      G (n + 1) s t = G n s ((s + t) / 2) + G n ((s + t) / 2) t)
-    (n : ℕ) : ∀ {s t : ℝ}, a ≤ s → s ≤ t → t ≤ b →
-      ‖G n s t‖ ≤ K * (t - s) ^ γ * (2 ^ (1 - γ)) ^ n := by
-  intro s t hs hst ht
-  refine norm_le_of_halves (w := fun s t ↦ K * (t - s) ^ γ) (by positivity) h0 ?_ n hs hst ht
-  intro n s t hs hst ht
-  refine ⟨(s + t) / 2, by linarith, by linarith, hsucc n s t hs hst ht, le_of_eq ?_⟩
-  rw [show (s + t) / 2 - s = (t - s) / 2 by ring,
-    show t - (s + t) / 2 = (t - s) / 2 by ring,
-    Real.div_rpow (sub_nonneg.mpr hst) zero_le_two, Real.rpow_sub zero_lt_two, Real.rpow_one]
-  ring
-
 section Uniqueness
 
 open Filter
@@ -252,28 +217,32 @@ open Filter
 variable {ι : Type*} [ConditionallyCompleteLinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
   [DenselyOrdered ι] {a b : ι}
 
-/-- A control on `[a, b]` can be split in halves: for `a ≤ s ≤ t ≤ b` there is `u ∈ [s, t]` with
+/-- On a densely ordered, conditionally complete linear order with the order topology, a control
+on `[a, b]` can be split in halves. For `a ≤ s ≤ t ≤ b` there is `u ∈ [s, t]` with
 `ω(s, u) ≤ ω(s, t) / 2` and `ω(u, t) ≤ ω(s, t) / 2`. -/
 theorem ControlOn.exists_toFun_le_half (ω : ControlOn ι (Icc a b)) {s t : ι} (hs : a ≤ s)
     (hst : s ≤ t) (ht : t ≤ b) :
     ∃ u, s ≤ u ∧ u ≤ t ∧ (ω.toFun s u : ℝ) ≤ ω.toFun s t / 2 ∧
       (ω.toFun u t : ℝ) ≤ ω.toFun s t / 2 := by
-  -- The intermediate value theorem for `r ↦ ω(s, r) - ω(r, t)` gives `ω(s, u) = ω(u, t)`.
-  have hmem {r : ι} (hr : r ∈ Icc s t) : r ∈ Icc a b := ⟨hs.trans hr.1, hr.2.trans ht⟩
-  have hf : ContinuousOn (fun r ↦ (ω.toFun s r : ℝ) - ω.toFun r t) (Icc s t) := by
-    refine (NNReal.continuous_coe.comp_continuousOn (ω.continuous.comp
-      (continuousOn_const.prodMk continuousOn_id) fun r hr ↦ ⟨⟨⟨hs, hst.trans ht⟩, hmem hr⟩,
-        hr.1⟩)).sub (NNReal.continuous_coe.comp_continuousOn (ω.continuous.comp
-      (continuousOn_id.prodMk continuousOn_const) fun r hr ↦ ⟨⟨hmem hr, ⟨hs.trans hst, ht⟩⟩,
-        hr.2⟩))
-  obtain ⟨u, hu, hu0⟩ := intermediate_value_Icc hst hf
-    (show (0 : ℝ) ∈ Icc _ _ by simp [ω.zero_diag])
+  have hmem := Set.Icc_subset_Icc hs ht
+  have hf : ContinuousOn (ω.toFun s) (Icc s t) :=
+    ω.continuous.comp (continuousOn_const.prodMk continuousOn_id)
+      fun r hr ↦ ⟨⟨⟨hs, hst.trans ht⟩, hmem hr⟩, hr.1⟩
+  have hg : ContinuousOn (fun r ↦ ω.toFun r t) (Icc s t) :=
+    ω.continuous.comp (continuousOn_id.prodMk continuousOn_const)
+      fun r hr ↦ ⟨⟨hmem hr, ⟨hs.trans hst, ht⟩⟩, hr.2⟩
+  obtain ⟨u, hu, heq⟩ := isPreconnected_Icc.intermediate_value₂
+    (left_mem_Icc.2 hst) (right_mem_Icc.2 hst) hf hg (by simp [ω.zero_diag])
+    (by simp [ω.zero_diag])
   have hsup := ω.superadd ⟨hs, hst.trans ht⟩ (hmem hu) ⟨hs.trans hst, ht⟩ hu.1 hu.2
   rw [← NNReal.coe_le_coe, NNReal.coe_add] at hsup
-  exact ⟨u, hu.1, hu.2, by linarith [sub_eq_zero.mp hu0], by linarith [sub_eq_zero.mp hu0]⟩
+  refine ⟨u, hu.1, hu.2, ?_⟩
+  rw [heq] at hsup ⊢
+  constructor <;> linarith
 
-/-- **Uniqueness in the sewing lemma with a control.** Let `ω` be a control on `[a, b]` and
-`θ > 1`. A map `D` that is additive on the simplex of `[a, b]` and satisfies
+/-- **Uniqueness in the sewing lemma with a control.** Let `ω` be a control on `[a, b]` in a
+densely ordered, conditionally complete linear order with the order topology, and let `θ > 1`.
+A map `D` that is additive on the simplex of `[a, b]` and satisfies
 `‖D s t‖ ≤ C ω(s, t) ^ θ` there vanishes on that simplex. -/
 theorem ControlOn.eq_zero_of_norm_le_mul_rpow {F : Type*} [NormedAddGroup F]
     (ω : ControlOn ι (Icc a b)) {θ : ℝ} (hθ : 1 < θ)
