@@ -62,6 +62,13 @@ theorem weakFormPrincipalMap_apply (Γ : Subgroup SL(2, ℤ))
   principalMap_apply Γ.strictLevel (weakFormCarrier Γ k)
     (weakFormCarrier_meromorphic Γ k) f n
 
+/-- The weak-form principal map is the inclusive principal part of the same cusp expansion. -/
+theorem weakFormPrincipalMap_eq_principalPart (Γ : Subgroup SL(2, ℤ))
+    (k : ℤ) (f : weakFormCarrier Γ k) :
+    weakFormPrincipalMap Γ k f = principalPart Γ.strictLevel f := by
+  ext n
+  rw [weakFormPrincipalMap_apply, principalPart_apply]
+
 /-- The actual kernel consists of analytic cusp germs with zero constant value. -/
 theorem mem_weakFormPrincipalMap_ker_iff (Γ : Subgroup SL(2, ℤ))
     (k : ℤ) (f : weakFormCarrier Γ k) :

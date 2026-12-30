@@ -12,12 +12,12 @@ public import TauCeti.AlgebraicGeometry.Modules.FiniteType
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteScheme
 public import TauCeti.AlgebraicGeometry.ResidueDegree
 import TauCeti.Algebra.BigOperators.Finprod
-import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
 import TauCeti.AlgebraicGeometry.Cohomology.Flasque
 import TauCeti.AlgebraicGeometry.Cohomology.Spec
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Modules.SchemeTheoreticSupport
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Iso
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Pushforward
 
 /-!
@@ -165,11 +165,7 @@ theorem eulerCharBelow_eq_finsum_of_finite_support (M : X.Modules) [M.IsQuasicoh
         (Module.length (X.presheaf.stalk x) (M.presheaf.stalk x)).toNat) (fun x hx ↦ ?_))
   · rw [← comp_over ι (Spec (.of k)), Scheme.Hom.residueDegree_comp,
       Scheme.Hom.residueDegree_eq_one_of_surjectiveOnStalks ι, mul_one,
-      ← length_stalk_pushforward ι G z]
-    let ε : M.presheaf.stalk (ι z) ≃ₗ[X.presheaf.stalk (ι z)]
-        ((pushforward ι).obj G).presheaf.stalk (ι z) :=
-      PresheafOfModules.stalkLinearEquivCommRing (ι z) ((toPresheafOfModules X).mapIso e)
-    rw [ε.length_eq]
+      ← length_stalk_pushforward ι G z, length_stalk_congr e]
   · have : Subsingleton (M.presheaf.stalk x) := by
       rw [hι] at hx
       exact not_nontrivial_iff_subsingleton.mp hx

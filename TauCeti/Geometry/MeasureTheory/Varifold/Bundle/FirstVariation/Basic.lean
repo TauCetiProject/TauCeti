@@ -92,6 +92,19 @@ theorem tangentialDivergence_mgradient_eq_sum_hessian {ι : Type*} [Fintype ι]
   rw [tangentialDivergence_eq_sum_inner I _ p b]
   simp only [I.hessian_eq_inner_leviCivitaConnection_mgradient, real_inner_comm]
 
+/-- If the Hessian of `f` is at least `c` times the metric on a `k`-plane, then the tangential
+divergence of the gradient of `f` along that plane is at least `k c`. -/
+theorem mul_le_tangentialDivergence_mgradient {f : M → ℝ} {p : G k} {c : ℝ}
+    (h : ∀ v ∈ p.val.snd.range, c * ‖v‖ ^ 2 ≤ Manifold.hessian I f p.val.proj v v) :
+    k * c ≤ tangentialDivergence I (Manifold.mgradient I f) p := by
+  have hrank : Module.finrank ℝ p.val.snd.range = k :=
+    Euclidean.grassmannian.finrank_range (mem_grassmannBundle.mp p.property)
+  let b := stdOrthonormalBasis ℝ p.val.snd.range
+  have hnorm (i) : ‖(b i : TangentSpace I p.val.proj)‖ = 1 := b.orthonormal.1 i
+  rw [tangentialDivergence_mgradient_eq_sum_hessian I f p b]
+  calc k * c = ∑ i, c * ‖(b i : TangentSpace I p.val.proj)‖ ^ 2 := by simp [hnorm, hrank]
+    _ ≤ _ := Finset.sum_le_sum fun i _ ↦ h _ (b i).property
+
 /-- The absolute tangential divergence is bounded by the plane dimension times the operator
 norm of the covariant derivative. -/
 theorem abs_tangentialDivergence_le (X : (x : M) → TangentSpace I x) (p : G k) :

@@ -138,7 +138,8 @@ private theorem isComplexLinearMap_perturbedFDeriv_of_eventuallyEq_zero (c : ℝ
         (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
         u z : ℝ × ℝ →ₗ[ℝ] F) := by
-  rw [perturbedFDeriv_congr_of_eventuallyEq _ _ _ h, perturbedFDeriv_positive_div_two_mul_norm_sq,
+  rw [perturbedFDeriv_congr_of_eventuallyEq _ _ _ h,
+    perturbedFDeriv_pssPlanePerturbation_div_two_mul_norm_sq,
     ContinuousLinearMap.toLinearMap_zero]
   exact isComplexLinearMap_zero _ _
 
@@ -155,7 +156,7 @@ private theorem setLIntegral_floerEnergyDensity_eq_zero_of_end (c : ℝ) {u : �
     isOpen_lt continuous_const (by fun_prop)
   rw [setLIntegral_congr_fun hEo.measurableSet (g := fun _ ↦ 0) fun z hz ↦ ?_, lintegral_zero]
   rw [floerEnergyDensity_congr_of_eventuallyEq _ _ _ (eventuallyEq_of_mem (hEo.mem_nhds hz) hur),
-    floerEnergyDensity_def, perturbedFDeriv_positive_div_two_mul_norm_sq]
+    floerEnergyDensity_def, perturbedFDeriv_pssPlanePerturbation_div_two_mul_norm_sq]
   simp
 
 /-- The case of the positive plane of

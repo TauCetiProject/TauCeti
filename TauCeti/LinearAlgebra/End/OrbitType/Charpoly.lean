@@ -137,6 +137,14 @@ theorem finite_setOf_orbitType_fst_ne_zero (g : End K V) : {f | (orbitType g f).
   obtain ⟨j, hj, -⟩ := exists_ne_zero_of_sum_ne_zero hf
   exact ⟨j, (mem_filter.1 hj).2⟩
 
+/-- If `t f μ = 1` whenever `μ` is the empty partition, then only finitely many factors of the
+product of the `t f (Φ f)` over the monic irreducible polynomials `f` differ from `1`, where `Φ` is
+the orbit type of `g`. -/
+theorem hasFiniteMulSupport_orbitType {M : Type*} [One M] (g : End K V)
+    {t : MonicIrreducible K → (Σ m : ℕ, m.Partition) → M} (ht : ∀ f μ, μ.1 = 0 → t f μ = 1) :
+    (fun f ↦ t f (orbitType g f)).HasFiniteMulSupport :=
+  g.finite_setOf_orbitType_fst_ne_zero.subset fun f hf h0 ↦ hf (ht f _ h0)
+
 /-- The factors `f ^ |Φ(f)|` of the characteristic polynomial are trivial outside the support of the
 orbit type. -/
 private theorem mulSupport_pow_orbitType_fst_subset (g : End K V) :

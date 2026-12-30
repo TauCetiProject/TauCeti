@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.RingTheory.MvPolynomial.OrderAt
 import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.Data.Fin.Tuple.Reflection
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.MvPolynomial.Fin.Two.Specialization
 import TauCeti.Algebra.MvPolynomial.Funext
 
@@ -47,7 +48,11 @@ quotient `p(n) / q(n)` of polynomials in `n` alone.
   `TauCeti.RatFunc₂.shift_bijective`: shifts compose additively, the shift `(0, 0)` is the
   identity, and every shift is bijective.
 * `TauCeti.RatFunc₂.polyN_injective`, `TauCeti.RatFunc₂.shift_polyN`: `polyN` is injective, and
-  the shift of a polynomial in `n` is `p(n + s)`.
+  the shift of a polynomial in `n` is `p(n + s)`; in particular it is invariant under the shifts
+  in `k` (`TauCeti.RatFunc₂.shift_zero_polyN`).
+* `TauCeti.RatFunc₂.shift_zero_one_shift_one_zero_mul_div`: for compatible shift quotients
+  `u` and `v` with `h(n, k + 1) v = h`, the quotient `h(n + 1, k) u / h` is invariant under
+  `k ↦ k + 1`.
 * `TauCeti.RatFunc₂.exists_eq_polyN_div_of_shift_eq`: over an integral domain of characteristic
   zero, a rational function invariant under `k ↦ k + 1` is a quotient of polynomials in `n`.
 
@@ -58,7 +63,9 @@ quotient `p(n) / q(n)` of polynomials in `n` alone.
 
 The shifts and the invariance theorem are adapted from B. Braams, `lean-COMB`
 (<https://github.com/bjbraams/lean-COMB>), files `COMB/Hypergeometric/ShiftRatio.lean` and
-`COMB/Hypergeometric/ShiftInvariant.lean`.
+`COMB/Hypergeometric/ShiftInvariant.lean`. The proof of
+`TauCeti.RatFunc₂.shift_zero_one_shift_one_zero_mul_div` is adapted from the same repository,
+file `COMB/Hypergeometric/Telescoper.lean`.
 -/
 
 public section
@@ -242,6 +249,11 @@ theorem shift_polyN (s t : ℤ) (p : Polynomial K) :
     shift s t (polyN p) = polyN (p.comp (Polynomial.X + Polynomial.C (s : K))) := by
   rw [polyN_apply, polyN_apply, shift_algebraMap, polyShift_toMvPolynomial]
 
+/-- A polynomial in `n` alone is invariant under the shifts in `k`. Not `@[simp]`: `simp` proves
+it from `TauCeti.RatFunc₂.shift_polyN`. -/
+theorem shift_zero_polyN (t : ℤ) (p : Polynomial K) : shift 0 t (polyN p) = polyN p := by
+  simp
+
 /-- A rational function fixed by `k ↦ k + 1` is fixed by `k ↦ k + i` for every `i : ℕ`. -/
 theorem shift_zero_natCast_of_shift_eq {r : RatFunc₂ K} (hr : shift 0 1 r = r) (i : ℕ) :
     shift 0 i r = r := by
@@ -269,6 +281,24 @@ private theorem eval_mul_eval_eq_of_shift_eq {f g : MvPolynomial (Fin 2) K}
   rw [map_div₀, shift_algebraMap, shift_algebraMap,
     div_eq_div_iff hsg ((map_ne_zero_iff _ hinj).2 hg), ← map_mul, ← map_mul] at h
   simpa [eval_polyShift] using congrArg (eval ![a, b]) (hinj h)
+
+/-- For compatible shift quotients `u` and `v`, if `h(n, k + 1) v = h`, then
+`h(n + 1, k) u / h` is invariant under `k ↦ k + 1`. -/
+theorem shift_zero_one_shift_one_zero_mul_div {u v h : RatFunc₂ K}
+    (huv : shift 0 1 u * v = shift 1 0 v * u) (hh : shift 0 1 h * v = h) :
+    shift 0 1 (shift 1 0 h * u / h) = shift 1 0 h * u / h := by
+  rcases eq_or_ne h 0 with rfl | h0
+  · simp
+  have hA : shift 0 1 h ≠ 0 := fun hA ↦ h0 (by rw [← hh, hA, zero_mul])
+  have hcomm : shift 0 1 (shift 1 0 h) =
+      shift 1 0 (shift 0 1 h) := by
+    rw [shift_shift, shift_shift, add_comm (0 : ℤ), add_comm (1 : ℤ)]
+  have e1 := congrArg (shift 1 0) hh
+  rw [map_mul] at e1
+  rw [map_div₀, map_mul, hcomm, div_eq_div_iff hA h0, ← e1]
+  linear_combination (-(shift 1 0 (shift 0 1 h) *
+      shift 0 1 u)) * hh +
+    shift 1 0 (shift 0 1 h) * shift 0 1 h * huv
 
 /-- Over an integral domain of characteristic zero, a rational function `r(n, k)` with
 `r(n, k + 1) = r(n, k)` is a quotient `p(n) / q(n)` of polynomials in `n` alone. -/

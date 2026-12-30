@@ -54,6 +54,13 @@ the error function (`erf z = z γ*(1/2, z²)`) are built.
   `γ*(1, z) = (1 − e^{−z}) / z` for `z ≠ 0`;
 * `Complex.hasDerivAt_tricomiIncompleteGamma` — `∂γ*(a, z)/∂z = −a γ*(a + 1, z)`, so that
   `γ*(a, ·)` is entire (`differentiable_tricomiIncompleteGamma`);
+* `Real.hasDerivAt_re_tricomiIncompleteGamma_ofReal`,
+  `Real.continuous_re_tricomiIncompleteGamma_ofReal`,
+  `Real.re_tricomiIncompleteGamma_ofReal_sub_mul`,
+  `Real.re_tricomiIncompleteGamma_zero_right` — the derivative, continuity, recurrence and value
+  at `0` on the real line, in real form;
+* `Real.hasDerivAt_rpow_mul_re_tricomiIncompleteGamma_ofReal` — on each real half-line,
+  `d/dx (|x|^a γ*(a, x)) = sign(x) |x|^{a−1} e^{−x} / Γ(a)`;
 * `Complex.iteratedDeriv_tricomiIncompleteGamma` — the `n`th derivative
   `∂ⁿγ*(a, z)/∂zⁿ = (−1)ⁿ (a)ₙ γ*(a + n, z)`;
 * `Complex.hasSum_tricomiIncompleteGamma_add` — the addition theorem, the Taylor expansion
@@ -61,7 +68,9 @@ the error function (`erf z = z γ*(1/2, z²)`) are built.
 * `Complex.hasSum_tricomiIncompleteGamma_mul` — the multiplication theorem for `γ*`,
   `γ*(a, tz) = ∑ₖ (a)ₖ γ*(a + k, z) zᵏ (1 − t)ᵏ / k!`, for every `a`, `z` and `t` (DLMF 8.15.1 in
   terms of `γ*`, with DLMF's `λ` written `t`);
-* `Complex.differentiable_tricomiIncompleteGamma_left` — `γ*(·, z)` is entire;
+* `Complex.differentiable_tricomiIncompleteGamma_left` — `γ*(·, z)` is entire, and
+  `Real.continuous_re_tricomiIncompleteGamma_ofReal_left` — its real part is continuous in real
+  `a` for real `z`;
 * `Complex.tricomiIncompleteGamma_ode` — the differential equation
   `z w'' + (a + 1 + z) w' + a w = 0` (DLMF 8.2.14).
 
@@ -144,6 +153,17 @@ theorem tricomiIncompleteGamma_eq_mul_tricomiIncompleteGamma_add_one (a z : ℂ)
     regularizedHGFun_one_singleton_eq_inv_Gamma_add_mul (a + 1) z, div_eq_mul_inv]
   ring
 
+/-- The parameter recurrence on the real line:
+`γ*(a, x) − x γ*(a + 1, x) = e^{−x} / Γ(a + 1)`. -/
+theorem _root_.Real.re_tricomiIncompleteGamma_ofReal_sub_mul (a x : ℝ) :
+    (tricomiIncompleteGamma a x).re - x * (tricomiIncompleteGamma (a + 1) x).re =
+      Real.exp (-x) / Real.Gamma (a + 1) := by
+  have h := congrArg re (tricomiIncompleteGamma_eq_mul_tricomiIncompleteGamma_add_one a x)
+  have hΓ : cexp (-x) / Gamma (a + 1) = ((Real.exp (-x) / Real.Gamma (a + 1) : ℝ) : ℂ) := by
+    simp [← Gamma_ofReal]
+  rw [hΓ, add_re, re_ofReal_mul, ofReal_re] at h
+  linarith
+
 /-- The iterated recurrence of Tricomi's function in its parameter (DLMF §8.8):
 `γ*(a, z) = zⁿ γ*(a + n, z) + e^{−z} ∑_{k<n} zᵏ / Γ(a + k + 1)`. The first summand is the remainder
 after `n` terms of the series DLMF 8.7.1. -/
@@ -163,6 +183,16 @@ theorem tricomiIncompleteGamma_eq_pow_mul_tricomiIncompleteGamma_add_natCast (a 
 theorem tricomiIncompleteGamma_zero_right (a : ℂ) :
     tricomiIncompleteGamma a 0 = (Gamma (a + 1))⁻¹ := by
   simp [tricomiIncompleteGamma_def]
+
+/-- The value at `z = 0` for real `a`, in real form: `γ*(a, 0) = 1 / Γ(a + 1)`. The simp
+lemma applies before `Complex.tricomiIncompleteGamma_zero_right`, which would leave a complex
+`Gamma` inside the real part. -/
+@[simp↓]
+theorem _root_.Real.re_tricomiIncompleteGamma_zero_right (a : ℝ) :
+    (tricomiIncompleteGamma a 0).re = (Real.Gamma (a + 1))⁻¹ := by
+  have h : (Gamma ((a : ℂ) + 1))⁻¹ = (((Real.Gamma (a + 1))⁻¹ : ℝ) : ℂ) := by
+    simp [← Gamma_ofReal]
+  rw [tricomiIncompleteGamma_zero_right, h, ofReal_re]
 
 /-- At `a = 0`, Tricomi's function is identically `1`. -/
 @[simp]
@@ -220,6 +250,38 @@ theorem deriv_tricomiIncompleteGamma (a : ℂ) :
 theorem differentiable_tricomiIncompleteGamma (a : ℂ) :
     Differentiable ℂ (tricomiIncompleteGamma a) :=
   fun z => (hasDerivAt_tricomiIncompleteGamma a z).differentiableAt
+
+/-- The derivative of `x ↦ γ*(a, x)` on the real line, for real `a`: `−a γ*(a + 1, x)`. -/
+theorem _root_.Real.hasDerivAt_re_tricomiIncompleteGamma_ofReal (a x : ℝ) :
+    HasDerivAt (fun y : ℝ => (tricomiIncompleteGamma a y).re)
+      (-a * (tricomiIncompleteGamma (a + 1) x).re) x := by
+  simpa using (hasDerivAt_tricomiIncompleteGamma a x).real_of_complex
+
+/-- For `s x ≠ 0`, `d/dx ((s x)^a γ*(a, x)) = s (s x)^{a−1} e^{−x} / Γ(a)`. With `s = ±1` this
+covers both half-lines. -/
+theorem _root_.Real.hasDerivAt_rpow_mul_re_tricomiIncompleteGamma_ofReal (a : ℝ) {s x : ℝ}
+    (hsx : s * x ≠ 0) :
+    HasDerivAt (fun y : ℝ => (s * y) ^ a * (tricomiIncompleteGamma a y).re)
+      (s * (s * x) ^ (a - 1) * Real.exp (-x) * (Real.Gamma a)⁻¹) x := by
+  have hpow : HasDerivAt (fun y : ℝ => (s * y) ^ a) (s * a * (s * x) ^ (a - 1)) x := by
+    simpa using ((hasDerivAt_id x).const_mul s).rpow_const (p := a) (Or.inl hsx)
+  refine (hpow.mul (Real.hasDerivAt_re_tricomiIncompleteGamma_ofReal a x)).congr_deriv ?_
+  -- `Γ(a)⁻¹ = a Γ(a + 1)⁻¹`, also at the poles, where both sides vanish
+  have hΓ : (Real.Gamma a)⁻¹ = a * (Real.Gamma (a + 1))⁻¹ := by
+    simpa [ascPochhammer_one] using (Real.inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add a 1)
+  have hrpow : (s * x) ^ a = s * x * (s * x) ^ (a - 1) := by
+    rw [Real.rpow_sub_one hsx]
+    field_simp [left_ne_zero_of_mul hsx, right_ne_zero_of_mul hsx]
+  have hrec := Real.re_tricomiIncompleteGamma_ofReal_sub_mul a x
+  rw [div_eq_mul_inv] at hrec
+  rw [hΓ, hrpow]
+  linear_combination (a * s * (s * x) ^ (a - 1)) * hrec
+
+/-- For real `a`, the function `x ↦ Re(γ*(a, x))` is continuous on `ℝ`. -/
+theorem _root_.Real.continuous_re_tricomiIncompleteGamma_ofReal (a : ℝ) :
+    Continuous fun y : ℝ => (tricomiIncompleteGamma a y).re :=
+  continuous_iff_continuousAt.2 fun x =>
+    (Real.hasDerivAt_re_tricomiIncompleteGamma_ofReal a x).continuousAt
 
 /-- The `n`th derivative of Tricomi's function in its argument:
 `∂ⁿγ*(a, z)/∂zⁿ = (−1)ⁿ (a)ₙ γ*(a + n, z)`. -/
@@ -291,6 +353,12 @@ theorem differentiable_tricomiIncompleteGamma_left (z : ℂ) :
     Differentiable ℂ fun a => tricomiIncompleteGamma a z := by
   simp only [tricomiIncompleteGamma_def]
   fun_prop
+
+/-- For real `x`, the function `a ↦ Re(γ*(a, x))` is continuous on `ℝ`. -/
+theorem _root_.Real.continuous_re_tricomiIncompleteGamma_ofReal_left (x : ℝ) :
+    Continuous fun a : ℝ => (tricomiIncompleteGamma a x).re :=
+  continuous_re.comp
+    ((differentiable_tricomiIncompleteGamma_left x).continuous.comp continuous_ofReal)
 
 /-! ### The series in powers of `−z` and the integral -/
 

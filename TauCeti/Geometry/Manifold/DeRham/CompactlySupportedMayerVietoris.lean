@@ -372,10 +372,6 @@ theorem mayerVietorisδ_mk (U V : Opens M) (τ : compactlySupportedClosedForms I
         ⟨σ.val, compactlySupportedClosedForms_le_compactlySupportedForms I (k + 1) σ.property⟩, hσU,
             hσV,
       HomologicalComplex.Hom.comm_apply, compactlySupportedDeRhamComplex_d_apply]
-    -- The identification of the objects is linear, so it commutes with negation.
-    have hneg := map_neg (compactlySupportedDeRhamComplexXIso I (M := V) (k + 1)).inv.hom
-      (compactlySupportedForms.mextDerivₗ I V k β)
-    simp only [hneg, map_neg, neg_neg]
   rw [mayerVietorisδ, mk_eq_moduleCatHomologyClass, mk_eq_moduleCatHomologyClass,
     HomologicalComplex.moduleCatHomologyClass_apply,
     HomologicalComplex.moduleCatHomologyClass_apply]
