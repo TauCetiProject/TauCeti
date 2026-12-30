@@ -16,23 +16,25 @@ import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
-# Quotients by finite diagonalizable subgroups of a torus
+# Quotients by diagonalizable subgroups of a torus
 
 Let `G = Spec H` be a flat affine group scheme over a commutative ring `R`, and let `D(X) ⊆ G` be a
 closed diagonalizable subgroup, given by a surjection `π : H → R[X]`. A homomorphism `p : Y →* X` of
 commutative groups gives `D(X) → D(Y)`, whose kernel is the diagonalizable group `D(X ⧸ p(Y))`. We
 study this kernel as a subgroup `Z` of `G` (`BialgHom.diagonalizableKernel`), and the quotient
-`G ⧸ Z`, when `p` is injective with finite cokernel. For a split reductive group with maximal torus
-`D(X)`, and `Y ⊆ X` a sublattice of finite index containing the roots, `G → G ⧸ Z` is the central
-isogeny onto the group with character lattice `Y`. The quotient group `G ⧸ Z` is formed when `Z` is
-normal in `G`, for instance central. In that case we show, over an arbitrary base ring, that:
+`G ⧸ Z`. For a split reductive group with maximal torus `D(X)`, and `Y ⊆ X` a sublattice of finite
+index containing the roots, `G → G ⧸ Z` is the central isogeny onto the group with character lattice
+`Y`. The quotient group `G ⧸ Z`, whose functions are those on `G` invariant under `Z`, is formed
+when `Z` is normal in `G`, for instance central. In that case we show, over an arbitrary base ring,
+that:
 
-* `1 → D(X ⧸ p(Y)) → G → G ⧸ Z → 1` is exact;
-* `G ⧸ Z` contains `D(Y)` as a closed subgroup, and `D(X) → G → G ⧸ Z` is the composite of
-  `D(X) → D(Y)` with this inclusion, so that `G → G ⧸ Z` induces `p` on characters;
-* a closed immersion `x : 𝔾ₐ → G` stays a closed immersion into `G ⧸ Z`, with the same parameter;
-  if `D(X)` normalizes `x` through a character `p β`, then `D(Y)` normalizes the composite
-  `𝔾ₐ → G ⧸ Z` through `β`.
+* if `p` is injective, then `G ⧸ Z` contains `D(Y)` as a closed subgroup, and `D(X) → G → G ⧸ Z` is
+  the composite of `D(X) → D(Y)` with this inclusion, so that `G → G ⧸ Z` induces `p` on characters;
+  if `D(X)` normalizes `x : 𝔾ₐ → G` through a character `p β`, then `D(Y)` normalizes the composite
+  `𝔾ₐ → G ⧸ Z` through `β`;
+* if `p` has finite cokernel, so that `Z` is finite, then `1 → D(X ⧸ p(Y)) → G → G ⧸ Z → 1` is
+  exact, and a closed immersion `x : 𝔾ₐ → G` stays a closed immersion into `G ⧸ Z`, with the same
+  parameter.
 
 We also determine when `Z` is central. Let `D(X)` normalize homomorphisms `x i : 𝔾ₐ → G` through
 characters `α i`.
@@ -149,12 +151,32 @@ theorem mem_range_of_isNormal_diagonalizableKernel [Nontrivial R]
 
 end Central
 
-variable (hp : Function.Injective p) [Module.Flat R H] [Finite (X ⧸ p.range)]
+section Flat
+
+variable {R H X Y : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [Module.Flat R H]
+  [CommGroup X] [CommGroup Y] (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π)
+  (p : Y →* X)
+
+/-- The functions on `G` invariant under `D(X ⧸ p(Y))` are flat over the base. -/
+instance flat_coinvariants_diagonalizableKernel :
+    Module.Flat R (π.diagonalizableKernel hπ p).coinvariants := by
+  rw [diagonalizableKernel_def]
+  exact (isPure_subtype_coinvariants_kerOfSurjective _ _).flat_of_flat
+
+/-- The functions on `G` modulo those invariant under `D(X ⧸ p(Y))` are flat over the base. -/
+instance flat_quotient_coinvariants_diagonalizableKernel :
+    Module.Flat R (H ⧸ Subalgebra.toSubmodule (π.diagonalizableKernel hπ p).coinvariants) := by
+  rw [diagonalizableKernel_def]
+  exact (Submodule.isPure_subtype_iff_flat _).mp (isPure_subtype_coinvariants_kerOfSurjective _ _)
+
+end Flat
+
+variable [Module.Flat R H]
 
 /-- **The sequence `1 → D(X ⧸ p(Y)) → G → G ⧸ D(X ⧸ p(Y)) → 1` is exact** when `D(X ⧸ p(Y))` is
-normal in `G`. -/
+finite and normal in `G`. -/
 theorem isShortExact_coinvariantsι_diagonalizableKernelMap
-    (hI : (π.diagonalizableKernel hπ p).IsNormal) :
+    [Finite (X ⧸ p.range)] (hI : (π.diagonalizableKernel hπ p).IsNormal) :
     CommHopfAlgCat.IsShortExact (CommHopfAlgCat.coinvariantsι hI)
       (_root_.CommHopfAlgCat.ofHom (π.diagonalizableKernelMap p)) where
   faithfullyFlat := CommHopfAlgCat.faithfullyFlat_coinvariantsι_of_finite hI
@@ -165,6 +187,8 @@ theorem isShortExact_coinvariantsι_diagonalizableKernelMap
       CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_of_finite, HopfIdeal.mem_toIdeal,
       mem_diagonalizableKernel]
 
+variable (hp : Function.Injective p)
+
 include hp in
 /-- The homomorphism `D(X) → G → G ⧸ D(X ⧸ p(Y))` factors uniquely through `D(X) → D(Y)`. -/
 private theorem existsUnique_comp_mapDomainBialgHom_eq
@@ -172,19 +196,22 @@ private theorem existsUnique_comp_mapDomainBialgHom_eq
     ∃! ρ : CommHopfAlgCat.coinvariants hI ⟶ _root_.CommHopfAlgCat.of R (MonoidAlgebra R Y),
       ρ ≫ _root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R p) =
         CommHopfAlgCat.coinvariantsι hI ≫ _root_.CommHopfAlgCat.ofHom π := by
-  -- The kernel of `D(X) → D(Y)` is finite and free over the base, with functions `R[X ⧸ p(Y)]`.
-  let J := CommHopfAlgCat.kernelHopfIdeal
-    (_root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R p))
-  let e := (_root_.CommHopfAlgCat.ofIso (kernelCoordinateIso R p)).toAlgEquiv.toLinearEquiv
-  have : Module.Finite R (MonoidAlgebra R X ⧸ J.toIdeal) := .equiv e.symm
-  have : Module.Free R (MonoidAlgebra R X ⧸ J.toIdeal) := .of_equiv e.symm
+  have hker := kernelHopfIdeal_mapDomainBialgHom_of_range_eq_ker R p (QuotientGroup.mk' p.range)
+    (QuotientGroup.mk'_surjective _) (QuotientGroup.ker_mk' _).symm
+  -- The functions on `D(X)` invariant under the kernel of `D(X) → D(Y)` are a direct summand.
+  have hpure : (Subalgebra.toSubmodule (CommHopfAlgCat.kernelHopfIdeal (_root_.CommHopfAlgCat.ofHom
+      (MonoidAlgebra.mapDomainBialgHom R p))).coinvariants).subtype.IsPure := by
+    rw [hker]
+    exact isPure_subtype_coinvariants_kerOfSurjective _ _
+  have := hpure.flat_of_flat
+  have := (Submodule.isPure_subtype_iff_flat _).mp hpure
   refine (CommHopfAlgCat.existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat
     (_root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R p)) _
     (isShortExact_mapDomainBialgHom R p (QuotientGroup.mk' p.range) hp
       (QuotientGroup.mk'_surjective _) (QuotientGroup.ker_mk' _).symm).faithfullyFlat).mpr ?_
-  rw [CommHopfAlgCat.kernelHopfIdeal_comp, CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_of_finite,
-    kernelHopfIdeal_mapDomainBialgHom_of_range_eq_ker R p (QuotientGroup.mk' p.range)
-      (QuotientGroup.mk'_surjective _) (QuotientGroup.ker_mk' _).symm, HopfIdeal.map_le_iff]
+  rw [CommHopfAlgCat.kernelHopfIdeal_comp, hker]
+  refine (HopfIdeal.map_mono _ (CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_le hI)).trans ?_
+  rw [HopfIdeal.map_le_iff]
   intro h hh
   rw [mem_diagonalizableKernel, diagonalizableKernelMap_apply] at hh
   exact (HopfIdeal.mem_kerOfSurjective _ _).mpr hh
@@ -242,8 +269,8 @@ section RootGroups
 variable {x : H ⟶ _root_.CommHopfAlgCat.of R (SymmetricAlgebra R R)} {α : X} {β : Y}
 
 /-- **Root groups embed in the quotient.** If `x : 𝔾ₐ → G` is a closed immersion, then so is the
-composite `𝔾ₐ → G → G ⧸ D(X ⧸ p(Y))`. -/
-theorem surjective_coinvariantsι_diagonalizableKernel_comp
+composite `𝔾ₐ → G → G ⧸ D(X ⧸ p(Y))`, when `D(X ⧸ p(Y))` is finite. -/
+theorem surjective_coinvariantsι_diagonalizableKernel_comp [Finite (X ⧸ p.range)]
     (hI : (π.diagonalizableKernel hπ p).IsNormal) (hx : Function.Surjective x.hom) :
     Function.Surjective (CommHopfAlgCat.coinvariantsι hI ≫ x).hom :=
   CommHopfAlgCat.surjective_coinvariantsι_comp_of_groupLikeSetSpan_quotient_eq_top hI hx <| by

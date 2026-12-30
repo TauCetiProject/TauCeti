@@ -120,28 +120,23 @@ theorem hopfIdeal_eq_bot_of_simpleRoot_le_ker
     (hneg : ∀ i, J.toIdeal ≤ RingHom.ker (D.rootSubgroupCoordinateMap
       ((t.simplyConnectedRootDatum ht).reflectionPerm
         (t.simpleIndex ht i) (t.simpleIndex ht i))).hom.toAlgHom.toRingHom) : J = ⊥ := by
-  -- If `J` is killed by a root subgroup, then so is its inverse image in the functions on `GLₙ`.
-  have hker (γ : Fin t.numRoots)
-      (hγ : J.toIdeal ≤ RingHom.ker (D.rootSubgroupCoordinateMap γ).hom.toAlgHom.toRingHom) :
-      (J.comapOfSurjective (CommHopfAlgCat.mkQuotient _ _).hom
-        (CommHopfAlgCat.mkQuotient_surjective _ _)).toIdeal ≤
-      RingHom.ker (CommHopfAlgCat.mkQuotient _ _ ≫
-        D.rootSubgroupCoordinateMap γ).hom.toAlgHom.toRingHom := by
-    rw [HopfIdeal.comapOfSurjective_toIdeal]
-    exact (Ideal.comap_mono hγ).trans_eq (RingHom.comap_ker _ _)
-  -- The simple root subgroups kill `J`, and they generate `G_D` inside `GLₙ`.
-  have h : J.comapOfSurjective (CommHopfAlgCat.mkQuotient _ _).hom
-      (CommHopfAlgCat.mkQuotient_surjective _ _) ≤ _ :=
-    (le_kostantGeneratedDefiningIdeal_iff (t.lieBasis ht).rootGenerator (t.lieBasis ht).h
-      D.representation D.lattice D.representation_mem_lattice
-      D.isNilpotent_representation_rootGenerator D.basis _).mpr ?_
-  · rw [← D.toralDefiningIdeal_eq_generated] at h
-    exact CommHopfAlgCat.eq_bot_of_comapOfSurjective_le J h
-  · rintro (i | i)
-    · rw [← D.mkQuotient_comp_rootSubgroupCoordinateMap_simpleIndex]
-      exact hker _ (hpos i)
-    · rw [← D.mkQuotient_comp_rootSubgroupCoordinateMap_reflectionPerm_simpleIndex]
-      exact hker _ (hneg i)
+  let c : Fin t.rank ⊕ Fin t.rank → (D.coordinateHopfAlgebra ⟶ _) :=
+    Sum.elim (fun i ↦ D.rootSubgroupCoordinateMap (t.simpleIndex ht i)) fun i ↦
+      D.rootSubgroupCoordinateMap ((t.simplyConnectedRootDatum ht).reflectionPerm
+        (t.simpleIndex ht i) (t.simpleIndex ht i))
+  -- The simple root subgroups generate `G_D` as a subgroup of `GLₙ`, hence as a group.
+  have hc : CommHopfAlgCat.commonKernelHopfIdeal c = ⊥ := by
+    rw [CommHopfAlgCat.commonKernelHopfIdeal_eq_map_mkQuotient_of_comp
+        (fun i ↦ kostantRootSubgroupCoordinateMap (t.lieBasis ht).rootGenerator (t.lieBasis ht).h
+          D.representation D.lattice D.representation_mem_lattice i
+          (D.isNilpotent_representation_rootGenerator i) D.basis) _ c
+        (Sum.forall.mpr ⟨D.mkQuotient_comp_rootSubgroupCoordinateMap_simpleIndex,
+          D.mkQuotient_comp_rootSubgroupCoordinateMap_reflectionPerm_simpleIndex⟩),
+      ← kostantGeneratedDefiningIdeal_def, ← D.toralDefiningIdeal_eq_generated,
+      HopfIdeal.map_eq_bot_iff]
+    exact CommHopfAlgCat.toIdeal_le_ker_of_mkQuotient_comp (Category.comp_id _)
+  rw [← le_bot_iff, ← hc, CommHopfAlgCat.le_commonKernelHopfIdeal_iff]
+  exact Sum.forall.mpr ⟨hpos, hneg⟩
 
 end
 

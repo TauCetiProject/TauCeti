@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
+public import TauCeti.RingTheory.Pure.Basic
 import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
 import TauCeti.Algebra.Bialgebra.Hom.Basic
@@ -38,6 +39,8 @@ the regular representation are then finite in number, and with `x` all powers of
   regular comodule when the coalgebra morphism to `R[X]` is surjective.
 * `BialgHom.mem_coinvariants_kerOfSurjective_iff_mem_weightSpace_one`: the functions invariant under
   right translation by a closed diagonalizable subgroup are the vectors of weight `1`.
+* `BialgHom.isPure_subtype_coinvariants_kerOfSurjective`: these functions form a pure submodule of
+  all functions, because they are a direct summand.
 * `TauCeti.DiagonalizableGroup.eq_of_forall_weightSpace_self_eq`: a coalgebra morphism to `R[X]` is
   determined by its weight submodules in the regular comodule.
 * `TauCeti.DiagonalizableGroup.weightSpace_self_one_eq_top_iff`: a homomorphism for which every
@@ -108,6 +111,24 @@ theorem _root_.BialgHom.mem_coinvariants_kerOfSurjective_iff_mem_weightSpace_one
   rw [HopfIdeal.mem_coinvariants_kerOfSurjective_iff, mem_weightSpace,
     Comodule.instSelf_coact, LinearMap.lTensor_def, MonoidAlgebra.one_def]
   simp
+
+/-- The functions on an affine group `G` invariant under right translation by a closed
+diagonalizable subgroup are a direct summand of all functions on `G`, namely the summand of weight
+`1`, and hence a pure submodule. -/
+theorem _root_.BialgHom.isPure_subtype_coinvariants_kerOfSurjective {R H X : Type*}
+    [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X] (π : H →ₐc[R] MonoidAlgebra R X)
+    (hπ : Function.Surjective π) :
+    (Subalgebra.toSubmodule (HopfIdeal.kerOfSurjective π hπ).coinvariants).subtype.IsPure := by
+  let _ : Comodule R (MonoidAlgebra R X) H := Comodule.Corestrict (M := H) π.toCoalgHom
+  have h (v : H) : v ∈ Subalgebra.toSubmodule (HopfIdeal.kerOfSurjective π hπ).coinvariants ↔
+      v ∈ Comodule.weightSpace R X H 1 := by
+    rw [Subalgebra.mem_toSubmodule, π.mem_coinvariants_kerOfSurjective_iff_mem_weightSpace_one,
+      weightSpace_eq_comoduleWeightSpace]
+  -- The projection onto the summand of weight `1` is a left inverse of the inclusion.
+  exact LinearMap.isPure_of_comp_eq_id
+    (g := (Comodule.weightProj R X H 1).codRestrict _
+      fun v ↦ (h _).mpr (Comodule.weightProj_mem_weightSpace 1 v))
+    (LinearMap.ext fun v ↦ Subtype.ext (Comodule.weightProj_of_mem ((h _).mp v.property)))
 
 section TrivialHom
 

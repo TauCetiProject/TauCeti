@@ -104,8 +104,6 @@ theorem finite_quotient_range_of_isNormal_torusLatticeKernel
 that is, when `p(Y)` contains the roots (`isNormal_torusLatticeKernel_iff`). -/
 theorem isCentralIsogeny_coinvariantsι_torusLatticeKernel
     (h : (D.torusLatticeKernel p).IsNormal) :
-    -- The quotient is formed for a finite kernel, and finiteness follows from normality.
-    haveI := D.finite_quotient_range_of_isNormal_torusLatticeKernel h
     CommHopfAlgCat.IsCentralIsogeny (CommHopfAlgCat.coinvariantsι h) :=
   haveI := D.finite_quotient_range_of_isNormal_torusLatticeKernel h
   CommHopfAlgCat.isCentralIsogeny_coinvariantsι_of_finite
@@ -115,7 +113,6 @@ theorem isCentralIsogeny_coinvariantsι_torusLatticeKernel
 `𝔾ₐ → G_D → G_D ⧸ D(X ⧸ p(Y))` with a root subgroup is a closed immersion over `ℤ`. -/
 theorem surjective_coinvariantsι_comp_rootSubgroupCoordinateMap
     (h : (D.torusLatticeKernel p).IsNormal) (γ : Fin t.numRoots) :
-    haveI := D.finite_quotient_range_of_isNormal_torusLatticeKernel h
     Function.Surjective
       (CommHopfAlgCat.coinvariantsι h ≫ D.rootSubgroupCoordinateMap γ).hom :=
   haveI := D.finite_quotient_range_of_isNormal_torusLatticeKernel h
@@ -128,12 +125,10 @@ through `β`. -/
 theorem hasConjugationWeight_coinvariantsι_comp_rootSubgroupCoordinateMap
     (hp : Function.Injective p) (h : (D.torusLatticeKernel p).IsNormal)
     {γ : Fin t.numRoots} {β : Y} (hβ : p β = SplitTorus.weightCharacter (D.coordinateRoot γ)) :
-    haveI := D.finite_quotient_range_of_isNormal_torusLatticeKernel h
     letI := (CommHopfAlgCat.coinvariants h).hopfAlgebra
     (CommHopfAlgCat.coinvariantsι h ≫
       D.rootSubgroupCoordinateMap γ).hom.HasConjugationWeight
       (BialgHom.quotientDiagonalizableMap _ _ p hp h).hom β :=
-  haveI := D.finite_quotient_range_of_isNormal_torusLatticeKernel h
   BialgHom.hasConjugationWeight_quotientDiagonalizableMap _ _ p hp h
     (hβ ▸ D.hasConjugationWeight_rootSubgroupCoordinateMap γ)
 
