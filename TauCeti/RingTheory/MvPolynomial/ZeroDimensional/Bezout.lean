@@ -18,6 +18,7 @@ import TauCeti.RingTheory.MvPolynomial.Homogeneous.RegularSequence
 import TauCeti.RingTheory.MvPolynomial.Initial.RegularSequence
 import TauCeti.RingTheory.MvPolynomial.Initial.StandardMonomials
 import TauCeti.RingTheory.MvPolynomial.Initial.Weight
+import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 import TauCeti.RingTheory.MvPolynomial.ZeroLocus
 import TauCeti.RingTheory.PowerSeries.InvOneSubPow
 import TauCeti.RingTheory.Regular.RegularSequence
@@ -200,18 +201,11 @@ private theorem map_mem_span_of_degree_bound (hcard : Fintype.card ι = Fintype.
     {s : ℕ} (hs : ∑ i, (d i - 1) < s) (m : Ideal R) [m.IsMaximal]
     {p : MvPolynomial σ R} (hp : p.IsHomogeneous s) :
     map (Ideal.Quotient.mk m) p ∈ (Ideal.span (Set.range G)).map (map (Ideal.Quotient.mk m)) := by
-  let := Ideal.Quotient.field m
-  let φ : MvPolynomial σ R →ₐ[R] MvPolynomial σ (R ⧸ m) :=
-    mapAlgHom (Ideal.Quotient.mkₐ R m)
-  let I := Ideal.span (Set.range G)
-  let J := I.map (map (Ideal.Quotient.mk m))
-  have : Module.Finite R (MvPolynomial σ (R ⧸ m) ⧸ J) :=
-    Module.Finite.of_surjective (Ideal.quotientMapₐ J φ (Ideal.le_comap_map (I := I))).toLinearMap
-      (Ideal.quotientMap_surjective (f := φ.toRingHom) (H := Ideal.le_comap_map)
-        (map_surjective _ (Ideal.Quotient.mk_surjective (I := m))))
-  have hfin := Module.Finite.of_restrictScalars_finite R (R ⧸ m) (MvPolynomial σ (R ⧸ m) ⧸ J)
-  unfold J I at hfin
+  have hbase := isBaseChange_quotientMap_mapAlgHom (S := R ⧸ m) (Ideal.span (Set.range G)) _ rfl
+  have hfin := Module.Finite.equiv hbase.equiv
+  rw [Ideal.Quotient.algebraMap_eq] at hfin
   rw [Ideal.map_span, ← Set.range_comp] at hfin ⊢
+  let := Ideal.Quotient.field m
   have hdeg : (∏ i, ∑ j ∈ Finset.range (d i), Polynomial.X ^ j : Polynomial ℤ).natDegree < s :=
     (Polynomial.natDegree_prod_le _ _).trans_lt <| (Finset.sum_le_sum fun i _ ↦
       Polynomial.natDegree_sum_le_of_forall_le _ _ fun j hj ↦
