@@ -61,26 +61,16 @@ its values at `(0, 0)` and `(4, 0)`. -/
 theorem crossEntropy_neg_one_zero_midpoint :
     (crossEntropy ![-1, 0] ![0, 0] + crossEntropy ![-1, 0] ![4, 0]) / 2 <
       crossEntropy ![-1, 0] ![2, 0] := by
-  simp only [crossEntropy_neg_one_zero, exp_zero, one_add_one_eq_two]
-  -- after exponentiating, the claim is `(e^2 + 1)^2 < 2 (e^4 + 1)`, that is `0 < (e^2 - 1)^2`
-  have h2 : (1 : ℝ) < exp 2 := one_lt_exp_iff.2 (by norm_num)
-  have h4 : exp 4 = exp 2 ^ 2 := by rw [← exp_natCast_mul]; norm_num
-  have hlt : (exp 2 + 1) ^ 2 < 2 * (exp 4 + 1) := by nlinarith
-  have hlog := log_lt_log (by positivity) hlt
-  rw [log_pow, log_mul (by norm_num) (by positivity)] at hlog
-  push_cast at hlog
+  -- this is the strict midpoint convexity of `t ↦ log (1 + e^t)` at `0` and `4`
+  have h := strictConvexOn_log_one_add_exp.2 (Set.mem_univ 0) (Set.mem_univ 4) (by norm_num)
+    (by norm_num : (0 : ℝ) < 2⁻¹) (by norm_num : (0 : ℝ) < 2⁻¹) (by norm_num)
+  simp only [crossEntropy_neg_one_zero, add_comm _ (1 : ℝ), smul_eq_mul] at h ⊢
+  norm_num at h ⊢
   linarith
 
 /-- For the label `y = (-1, 0)`, of negative total mass, the cross-entropy is not convex. -/
-example : ¬ ConvexOn ℝ Set.univ (crossEntropy ![-1, 0]) := by
-  intro h
-  have hmid := h.2 (Set.mem_univ ![0, 0]) (Set.mem_univ ![4, 0]) (by norm_num : (0 : ℝ) ≤ 2⁻¹)
-    (by norm_num : (0 : ℝ) ≤ 2⁻¹) (by norm_num)
-  have hpt : (2⁻¹ : ℝ) • ![(0 : ℝ), 0] + (2⁻¹ : ℝ) • ![4, 0] = ![2, 0] := by
-    ext i
-    fin_cases i <;> norm_num
-  rw [hpt, smul_eq_mul, smul_eq_mul] at hmid
-  linarith [crossEntropy_neg_one_zero_midpoint]
+example : ¬ ConvexOn ℝ Set.univ (crossEntropy ![-1, 0]) :=
+  not_convexOn_crossEntropy (by norm_num [Fin.sum_univ_two])
 
 /-- For the label `y = (2, -1)`, which has a negative coordinate and total mass `1`, the
 cross-entropy is `log (e^{z₀} + e^{z₁}) - 2 z₀ + z₁`. -/
@@ -148,18 +138,18 @@ example : ¬ ∃ z, IsMinOn (crossEntropy (Pi.single (0 : Fin 3) 1)) Set.univ z 
   not_exists_isMinOn_crossEntropy_single 0
 
 /-- The probability vector `(1/5, 3/10, 1/2)` on three classes. -/
-noncomputable abbrev label : Fin 3 → ℝ := ![1 / 5, 3 / 10, 1 / 2]
+private noncomputable abbrev label : Fin 3 → ℝ := ![1 / 5, 3 / 10, 1 / 2]
 
 /-- The coordinates of `label` sum to `1`. -/
-theorem sum_label : ∑ i, label i = 1 := by
+private theorem sum_label : ∑ i, label i = 1 := by
   norm_num [Fin.sum_univ_three]
 
 /-- The coordinates of `label` are positive. -/
-theorem label_pos (i : Fin 3) : 0 < label i := by
+private theorem label_pos (i : Fin 3) : 0 < label i := by
   fin_cases i <;> norm_num
 
 /-- The scores `log (label i) + 7` have softmax `label = (1/5, 3/10, 1/2)`. -/
-theorem softmax_log_label_add_seven : softmax (fun i ↦ log (label i) + 7) = label := by
+private theorem softmax_log_label_add_seven : softmax (fun i ↦ log (label i) + 7) = label := by
   rw [softmax_add_const, softmax_log label_pos, sum_label]
   simp
 
@@ -176,13 +166,11 @@ example : crossEntropy label (fun i ↦ log (label i) + 7) = ∑ i, negMulLog (l
 
 /-- With one class the cross-entropy against the probability vector `1` vanishes. -/
 example (z : Fin 1 → ℝ) : crossEntropy 1 z = 0 := by
-  have h : softmax z 0 = 1 := by simpa using sum_softmax z
-  simp [crossEntropy_def, h]
+  simp [crossEntropy_def, softmax_eq_one_of_subsingleton]
 
 /-- With one class every score vector minimizes the cross-entropy against `1`. -/
-example (z : Fin 1 → ℝ) : IsMinOn (crossEntropy 1) Set.univ z := by
-  refine (isMinOn_crossEntropy_iff (by simp) z).2 (funext fun i ↦ ?_)
-  simpa [Subsingleton.elim i 0] using sum_softmax z
+example (z : Fin 1 → ℝ) : IsMinOn (crossEntropy 1) Set.univ z :=
+  (isMinOn_crossEntropy_iff (by simp) z).2 (softmax_eq_one_of_subsingleton z)
 
 /-- With no class there is no probability vector. -/
 example (y : Fin 0 → ℝ) : ∑ i, y i ≠ 1 := by

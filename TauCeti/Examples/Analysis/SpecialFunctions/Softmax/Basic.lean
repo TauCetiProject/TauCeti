@@ -66,26 +66,21 @@ example (i j : Fin 4) :
   split_ifs <;> norm_num
 
 /-- On one coordinate the softmax is the constant `1`. -/
-example (z : Fin 1 → ℝ) : softmax z = 1 := by
-  funext i
-  rw [softmax_apply, Fin.sum_univ_one, Subsingleton.elim i 0, div_self (Real.exp_pos _).ne',
-    Pi.one_apply]
+example (z : Fin 1 → ℝ) : softmax z = 1 :=
+  softmax_eq_one_of_subsingleton z
 
 /-- On one coordinate the softmax Jacobian `diagonal p - vecMulVec p p` vanishes, and so does the
 derivative of the softmax. -/
 example (z : Fin 1 → ℝ) : fderiv ℝ (softmax : (Fin 1 → ℝ) → Fin 1 → ℝ) z = 0 := by
-  have h1 : softmax z 0 = 1 := by simpa using sum_softmax z
   ext v i
-  rw [fderiv_softmax_apply, softmaxJacobian_mulVec, Subsingleton.elim i 0]
-  simp [dotProduct, h1]
+  rw [fderiv_softmax_apply, softmaxJacobian_mulVec, softmax_eq_one_of_subsingleton,
+    Subsingleton.elim i 0]
+  simp [dotProduct]
 
 /-- On one coordinate the softmax is `0`-Lipschitz; the lower bound `1/2` of
 `TauCeti.inv_two_le_of_lipschitzWith_softmax` needs two coordinates. -/
 example : LipschitzWith 0 (softmax : (Fin 1 → ℝ) → Fin 1 → ℝ) := by
-  have h : (softmax : (Fin 1 → ℝ) → Fin 1 → ℝ) = fun _ ↦ 1 := by
-    funext z i
-    simpa [Subsingleton.elim i 0] using sum_softmax z
-  rw [h]
+  rw [funext (softmax_eq_one_of_subsingleton (ι := Fin 1))]
   exact LipschitzWith.const 1
 
 /-! ### Kernel, range and rank -/
@@ -195,37 +190,12 @@ example {ι : Type*} [Fintype ι] (hι : 2 ≤ Fintype.card ι) :
 /-! ### Logistic regression -/
 
 /-- On two coordinates the second softmax coordinate is the logistic function of `z₁ - z₀`. -/
-theorem softmax_apply_one_eq_sigmoid (z : Fin 2 → ℝ) : softmax z 1 = Real.sigmoid (z 1 - z 0) := by
-  rw [softmax_apply, Fin.sum_univ_two, Real.sigmoid_def, neg_sub, Real.exp_sub]
-  field_simp
-  ring
-
-/-- The logistic function of `z₁ - z₀` is `1/2`-Lipschitz in `(z₀, z₁)` for the sup norm. -/
-theorem lipschitzWith_sigmoid_sub :
-    LipschitzWith 2⁻¹ fun z : Fin 2 → ℝ ↦ Real.sigmoid (z 1 - z 0) := by
-  simp_rw [← softmax_apply_one_eq_sigmoid]
-  simpa [Function.comp_def] using
-    (LipschitzWith.eval (X := fun _ : Fin 2 ↦ ℝ) 1).comp lipschitzWith_softmax
+example (z : Fin 2 → ℝ) : softmax z 1 = Real.sigmoid (z 1 - z 0) :=
+  softmax_apply_one_eq_sigmoid z
 
 /-- The constant `1/2` is the least Lipschitz constant of `(z₀, z₁) ↦ sigmoid (z₁ - z₀)` for the
-sup norm: at `z = 0` its derivative sends `(-1, 1)`, of sup norm `1`, to `1/2`. -/
-example : IsLeast {K : ℝ≥0 | LipschitzWith K fun z : Fin 2 → ℝ ↦ Real.sigmoid (z 1 - z 0)} 2⁻¹ := by
-  refine ⟨lipschitzWith_sigmoid_sub, fun K hK ↦ ?_⟩
-  simp_rw [← softmax_apply_one_eq_sigmoid] at hK
-  set L : (Fin 2 → ℝ) →L[ℝ] ℝ :=
-    (ContinuousLinearMap.proj 1).comp (fderiv ℝ softmax fun _ : Fin 2 ↦ (0 : ℝ))
-  have hd : HasFDerivAt (fun z : Fin 2 → ℝ ↦ softmax z 1) L fun _ ↦ 0 :=
-    (hasFDerivAt_apply 1 _).comp _ (differentiable_softmax _).hasFDerivAt
-  have hv : L ![-1, 1] = 2⁻¹ := by
-    simp only [L, ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
-      fderiv_softmax_apply, softmax_const, softmaxJacobian_mulVec]
-    simp [dotProduct, Fin.sum_univ_two]
-  have hn : ‖(![-1, 1] : Fin 2 → ℝ)‖ = 1 := by
-    simp [Pi.norm_def, Fin.univ_succ]
-  have h1 : (2⁻¹ : ℝ) ≤ ‖L‖ := by
-    have := L.le_opNorm ![-1, 1]
-    rwa [hv, hn, mul_one, Real.norm_of_nonneg (by norm_num)] at this
-  have h2 : ‖L‖ ≤ K := hd.fderiv ▸ norm_fderiv_le_of_lipschitz ℝ hK
-  exact_mod_cast h1.trans h2
+sup norm. -/
+example : IsLeast {K : ℝ≥0 | LipschitzWith K fun z : Fin 2 → ℝ ↦ Real.sigmoid (z 1 - z 0)} 2⁻¹ :=
+  isLeast_lipschitzWith_sigmoid_sub
 
 end TauCeti.Examples.Softmax

@@ -84,6 +84,9 @@ tending to `1/2`, which shows that `1/2` is still the best Lipschitz constant.
 * `TauCeti.lipschitzWith_softmax`: `softmax` is `1/2`-Lipschitz for the sup norm.
 * `TauCeti.inv_two_le_of_lipschitzWith_softmax`: with at least two coordinates, no smaller
   Lipschitz constant works.
+* `TauCeti.softmax_apply_one_eq_sigmoid`, `TauCeti.lipschitzWith_sigmoid_sub`,
+  `TauCeti.isLeast_lipschitzWith_sigmoid_sub`: on two coordinates the second softmax coordinate
+  is `Real.sigmoid (z₁ - z₀)`, and `1/2` is its least Lipschitz constant for the sup norm.
 * `TauCeti.norm_toContinuousLinearMap_toEuclideanLin_softmaxJacobian_le`,
   `TauCeti.norm_fderiv_softmaxL2_le`: for the Euclidean norm the softmax Jacobian and the
   derivative of `softmaxL2` have operator norm at most `1/2`.
@@ -254,6 +257,38 @@ theorem inv_two_le_of_lipschitzWith_softmax (hι : 2 ≤ Fintype.card ι) {K : N
   refine NNReal.coe_le_coe.mp ?_
   push_cast
   exact (norm_fderiv_softmax_single_log hι i).symm.trans_le (norm_fderiv_le_of_lipschitz ℝ hK)
+
+/-! ### Logistic regression -/
+
+/-- **Logistic regression is two-class softmax.** On two coordinates the second softmax
+coordinate is the logistic function of `z₁ - z₀`. -/
+theorem softmax_apply_one_eq_sigmoid (z : Fin 2 → ℝ) : softmax z 1 = Real.sigmoid (z 1 - z 0) := by
+  rw [softmax_apply, Fin.sum_univ_two, Real.sigmoid_def, neg_sub, Real.exp_sub]
+  field_simp
+  ring
+
+/-- The logistic function of `z₁ - z₀` is `1/2`-Lipschitz in `(z₀, z₁)` for the sup norm. -/
+theorem lipschitzWith_sigmoid_sub :
+    LipschitzWith 2⁻¹ fun z : Fin 2 → ℝ ↦ Real.sigmoid (z 1 - z 0) := by
+  simp_rw [← softmax_apply_one_eq_sigmoid]
+  simpa [Function.comp_def] using
+    (LipschitzWith.eval (X := fun _ : Fin 2 ↦ ℝ) 1).comp lipschitzWith_softmax
+
+/-- **The constant `1/2` is sharp for logistic regression.** It is the least Lipschitz constant of
+`(z₀, z₁) ↦ sigmoid (z₁ - z₀)` for the sup norm: the first softmax coordinate is `1` minus the
+second, so a Lipschitz constant of the second is one of the softmax map. -/
+theorem isLeast_lipschitzWith_sigmoid_sub :
+    IsLeast {K : NNReal | LipschitzWith K fun z : Fin 2 → ℝ ↦ Real.sigmoid (z 1 - z 0)} 2⁻¹ := by
+  refine ⟨lipschitzWith_sigmoid_sub, fun K hK ↦ ?_⟩
+  simp_rw [← softmax_apply_one_eq_sigmoid] at hK
+  have h0 : LipschitzWith K fun z : Fin 2 → ℝ ↦ softmax z 0 := by
+    have h : (fun z : Fin 2 → ℝ ↦ softmax z 0) = fun z ↦ 1 - softmax z 1 :=
+      funext fun z ↦ by rw [← sum_softmax z, Fin.sum_univ_two]; ring
+    simpa [h] using (LipschitzWith.const (1 : ℝ)).sub hK
+  exact inv_two_le_of_lipschitzWith_softmax (Fintype.card_fin 2).ge <|
+    LipschitzWith.of_dist_le_mul fun z w ↦
+      (dist_pi_le_iff (mul_nonneg K.coe_nonneg dist_nonneg)).2 <|
+        Fin.forall_fin_two.2 ⟨h0.dist_le_mul z w, hK.dist_le_mul z w⟩
 
 /-! ### The Euclidean norm -/
 
