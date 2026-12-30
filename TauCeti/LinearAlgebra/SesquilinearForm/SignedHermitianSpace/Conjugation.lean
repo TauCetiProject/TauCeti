@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Equiv.Opposite
+import Mathlib.Tactic.LinearCombination
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Isometry
+import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Orthogonal.Basis
 import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Split.Basic
 
@@ -15,22 +17,23 @@ import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Split.Basic
 
 Let `(V, k)` be a signed hermitian space over a commutative ring `K` with involution `σ`. A
 **conjugation** of `(V, k)` is a `σ`-semilinear involution `c` of `V` with
-`k (c x) (c y) = σ (k x y)`: it is the coefficient conjugation `∑ aᵢ bᵢ ↦ ∑ σ (aᵢ) bᵢ` in a
-basis `b` whose Gram matrix has entries fixed by `σ`
-(`TauCeti.SignedHermitianSpace.Conjugation.ofBasis`), for instance an orthogonal basis of a
-hermitian space. Conjugating by `c` is an automorphism `g ↦ c g c` of the unitary group `U(V)`,
-and composing it with inversion gives the anti-involution `ι (g) = c g⁻¹ c` of `U(V)`. This is the
-anti-involution in the theorem of Aizenbud, Gourevitch, Rallis and Schiffmann (not proved here):
-for a pair `U(W) ⊂ U(V)` of codimension one, distributions on `U(V)` invariant under conjugation
-by `U(W)` are invariant under `ι`, which yields multiplicity one through the Gelfand–Kazhdan
-criterion.
+`k (c x) (c y) = σ (k x y)`. For instance, if `b` is a basis whose Gram matrix has entries fixed
+by `σ`, such as an orthogonal basis of a hermitian space, the coefficient conjugation
+`∑ aᵢ bᵢ ↦ ∑ σ (aᵢ) bᵢ` is a conjugation (`TauCeti.SignedHermitianSpace.Conjugation.ofBasis`).
+Conjugating by `c` is an automorphism `g ↦ c g c` of the unitary group `U(V)`, and composing it
+with inversion gives the anti-involution `ι (g) = c g⁻¹ c` of `U(V)`. This is the anti-involution
+in the theorem of Aizenbud, Gourevitch, Rallis and Schiffmann (not proved here): for unitary
+groups `U(W) ⊂ U(V)` of codimension one over a non-archimedean local field of characteristic
+zero, and a conjugation `c` of `V` extending one of `W`, distributions on `U(V)` invariant under
+conjugation by `U(W)` are invariant under `ι`, which yields multiplicity one through the
+Gelfand–Kazhdan criterion.
 
 Every finite-dimensional hermitian space over a field has a conjugation
 (`TauCeti.SignedHermitianSpace.Conjugation.nonempty`), and so does every finite free hermitian
 space over the split algebra `F × F` with the exchange involution
 (`TauCeti.SignedHermitianSpace.Conjugation.nonempty_split`). A skew-hermitian space need not have
 one: on the complex line with `k x y = conj x * i * y`, a conjugation `c x = λ conj x` would need
-`|λ|² = -1`. On a hermitian line `ι` is the identity
+`|λ|² = -1`. On a free signed hermitian space of rank one `ι` is the identity
 (`TauCeti.SignedHermitianSpace.Conjugation.unop_antiInvolution_eq_self_of_finrank_eq_one`).
 
 ## Main definitions
@@ -52,6 +55,9 @@ one: on the complex line with `k x y = conj x * i * y`, a conjugation `c x = λ 
   `ι (g g') = ι g' ι g`.
 * `TauCeti.SignedHermitianSpace.Conjugation.unop_antiInvolution_normOneSubgroupToIsometryGroup`:
   `ι` fixes the scalar isometries, so it is the identity on a unitary line.
+* `TauCeti.SignedHermitianSpace.Conjugation.conjIsometry_map`,
+  `TauCeti.SignedHermitianSpace.Conjugation.unop_antiInvolution_map`: transporting a conjugation
+  along an isometric equivalence transports its conjugation of isometries and its anti-involution.
 * `TauCeti.SignedHermitianSpace.Conjugation.eq_ofBasis`: a conjugation is determined by a basis
   that it fixes.
 * `TauCeti.SignedHermitianSpace.Conjugation.nonempty`,
@@ -209,6 +215,14 @@ theorem unop_antiInvolution (g : H.form.isometryGroup) :
     (c.antiInvolution g).unop = c.conjIsometry g⁻¹ := by
   simp [antiInvolution]
 
+/-- The inverse of the anti-involution is `ι` again: it sends `g` to `c g⁻¹ c`. -/
+@[simp]
+theorem antiInvolution_symm_apply (g : H.form.isometryGroupᵐᵒᵖ) :
+    c.antiInvolution.symm g = c.conjIsometry g.unop⁻¹ := by
+  rw [MulEquiv.symm_apply_eq]
+  apply MulOpposite.unop_injective
+  simp [← map_inv]
+
 /-- The anti-involution sends `g` to `x ↦ c (g⁻¹ (c x))`. -/
 theorem unop_antiInvolution_apply_apply (g : H.form.isometryGroup) (x : V) :
     (((c.antiInvolution g).unop : H.form.isometryGroup) : V ≃ₗ[K] V) x =
@@ -241,14 +255,36 @@ theorem unop_antiInvolution_normOneSubgroupToIsometryGroup (z : normOneSubgroup 
   rw [unop_antiInvolution_apply_apply, LinearMap.coe_normOneSubgroupToIsometryGroup_apply, hsymm,
     c.map_smulₛₗ, c.apply_apply, ← hz, c.map_map_smul]
 
-/-- **The anti-involution of a unitary line is the identity.** On a hermitian line over a field
-every isometry is a scalar `z` with `σ z * z = 1`, and `ι (z) = σ (z⁻¹) = z`. -/
-theorem unop_antiInvolution_eq_self_of_finrank_eq_one {K V : Type*} [Field K] [AddCommGroup V]
-    [Module K V] {σ : K →+* K} {ε : ℤˣ} {H : SignedHermitianSpace K V σ ε} (c : Conjugation H)
+/-- **The anti-involution of a unitary line is the identity.** On a signed hermitian space that is
+free of rank one over a commutative ring, for instance a line over a field or a free
+line over `F × F`, every isometry is a scalar `z` with `σ z * z = 1`, and
+`ι (z) = σ (z⁻¹) = z`. -/
+theorem unop_antiInvolution_eq_self_of_finrank_eq_one [Module.Free K V]
     (hV : finrank K V = 1) (g : H.form.isometryGroup) : (c.antiInvolution g).unop = g := by
-  obtain ⟨z, rfl⟩ := (H.form.normOneSubgroupEquivIsometryGroup H.separatingLeft hV).surjective g
-  rw [LinearMap.normOneSubgroupEquivIsometryGroup_apply,
-    unop_antiInvolution_normOneSubgroupToIsometryGroup]
+  cases subsingleton_or_nontrivial K
+  · -- Over the zero ring `V` is zero, so `U(V)` is trivial.
+    have : Subsingleton V := Module.subsingleton K V
+    exact Subtype.ext <| LinearEquiv.ext fun _ ↦ Subsingleton.elim _ _
+  obtain ⟨a, ha, -⟩ := LinearMap.existsUnique_eq_smul_id_of_finrank_eq_one hV
+    (g : V ≃ₗ[K] V).toLinearMap
+  have hg (w : V) : (g : V ≃ₗ[K] V) w = a • w := by simpa using LinearMap.congr_fun ha w
+  obtain ⟨e⟩ := Module.nonempty_linearEquiv_of_finrank_eq_one hV
+  have he (w : V) : e.symm w • e 1 = w := by
+    rw [← map_smul, smul_eq_mul, mul_one, LinearEquiv.apply_symm_apply]
+  have hnorm : σ a * a = 1 := by
+    have h := LinearMap.mem_isometryGroup_iff.1 g.property (e 1) (e 1)
+    simp only [hg, map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul, RingHom.id_apply] at h
+    have h0 : (σ a * a - 1) • e 1 = 0 := H.separatingRight _ fun x ↦ by
+      rw [← he x, map_smulₛₗ, map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul,
+        RingHom.id_apply]
+      linear_combination (σ (e.symm x)) * h
+    rw [← map_smul, smul_eq_mul, mul_one, LinearEquiv.map_eq_zero_iff] at h0
+    exact sub_eq_zero.1 h0
+  let z : normOneSubgroup σ :=
+    ⟨⟨a, σ a, by rw [mul_comm, hnorm], hnorm⟩, mem_normOneSubgroup.2 hnorm⟩
+  have hz : g = H.form.normOneSubgroupToIsometryGroup z := Subtype.ext <| LinearEquiv.ext fun w ↦ by
+    rw [LinearMap.coe_normOneSubgroupToIsometryGroup_apply, hg]
+  rw [hz, unop_antiInvolution_normOneSubgroupToIsometryGroup]
 
 /-! ### Constructions of conjugations -/
 
@@ -287,49 +323,84 @@ theorem map_apply_apply (c : Conjugation H₁) (e : IsometryEquiv H₁ H₂) (x 
     c.map e (e x) = e (c x) := by
   simp [map_apply]
 
+/-- Transport along the identity is the identity. -/
+@[simp]
+theorem map_refl (c : Conjugation H) : c.map (.refl H) = c := by
+  ext x
+  rw [map_apply, IsometryEquiv.refl_apply,
+    ((IsometryEquiv.refl H).symm_apply_eq (x := x)).2 (IsometryEquiv.refl_apply x).symm]
+
+/-- Transport along a composite is the composite of the transports. -/
+theorem map_trans {V₃ : Type*} [AddCommGroup V₃] [Module K V₃]
+    {H₃ : SignedHermitianSpace K V₃ σ ε} (c : Conjugation H₁) (e : IsometryEquiv H₁ H₂)
+    (e' : IsometryEquiv H₂ H₃) : c.map (e.trans e') = (c.map e).map e' := by
+  ext x
+  obtain ⟨x, rfl⟩ := EquivLike.surjective (e.trans e') x
+  rw [map_apply_apply, IsometryEquiv.trans_apply, IsometryEquiv.trans_apply, map_apply_apply,
+    map_apply_apply]
+
+/-- **Transport of the conjugation of isometries.** The conjugate by the transported conjugation
+of the transported isometry `e g e⁻¹` is the transport of the conjugate `c g c`. -/
+theorem conjIsometry_map (c : Conjugation H₁) (e : IsometryEquiv H₁ H₂)
+    (g : H₁.form.isometryGroup) :
+    (c.map e).conjIsometry (e.isometryGroupCongr g) = e.isometryGroupCongr (c.conjIsometry g) := by
+  ext x
+  simp [map_apply]
+
+/-- **Transport of the anti-involution.** The anti-involution of the transported conjugation
+sends the transported isometry `e g e⁻¹` to the transport of `c g⁻¹ c`. -/
+theorem unop_antiInvolution_map (c : Conjugation H₁) (e : IsometryEquiv H₁ H₂)
+    (g : H₁.form.isometryGroup) :
+    ((c.map e).antiInvolution (e.isometryGroupCongr g)).unop =
+      e.isometryGroupCongr (c.antiInvolution g).unop := by
+  rw [unop_antiInvolution, unop_antiInvolution, ← map_inv, conjIsometry_map]
+
 section OfBasis
 
 variable [RingHomInvPair σ σ] {ι : Type*} [Fintype ι] (b : Basis ι K V)
   (hb : ∀ i j, σ (H.form (b i) (b j)) = H.form (b i) (b j))
 
+omit [RingHomInvPair σ σ] in
+/-- The coordinate conjugation in `b` is `∑ aᵢ bᵢ ↦ ∑ σ (aᵢ) bᵢ`. -/
+private theorem semilinearMap_apply_eq_sum (x : V) :
+    b.semilinearMap σ b x = ∑ i, σ (b.repr x i) • b i := by
+  conv_lhs => rw [← b.sum_repr x]
+  simp only [map_sum, map_smulₛₗ, Basis.semilinearMap_apply_self]
+
 include hb in
 /-- The **conjugation fixing a basis** `b` whose Gram matrix `k (bᵢ) (bⱼ)` has entries fixed by
-`σ`: the coefficient conjugation `∑ aᵢ bᵢ ↦ ∑ σ (aᵢ) bᵢ`. For instance `b` can be an orthogonal
-basis of a hermitian space. -/
+`σ`: the coefficient conjugation `∑ aᵢ bᵢ ↦ ∑ σ (aᵢ) bᵢ`, which is
+`Module.Basis.semilinearMap σ b b`. For instance `b` can be an orthogonal basis of a hermitian
+space. -/
 noncomputable def ofBasis : Conjugation H where
-  toSemilinearMap :=
-    { toFun x := ∑ i, σ (b.repr x i) • b i
-      map_add' x y := by simp [add_smul, Finset.sum_add_distrib]
-      map_smul' a x := by simp [mul_smul, Finset.smul_sum] }
-  involutive' x := by
-    simp only [LinearMap.coe_mk, AddHom.coe_mk, Basis.repr_sum_self, RingHomInvPair.comp_apply_eq₂,
-      b.sum_repr]
+  toSemilinearMap := b.semilinearMap σ b
+  involutive' x := b.ext_elem fun i ↦ by simp
   map_app' x y := by
+    rw [semilinearMap_apply_eq_sum, semilinearMap_apply_eq_sum]
     conv_rhs => rw [← b.sum_repr x, ← b.sum_repr y]
-    simp only [LinearMap.coe_mk, AddHom.coe_mk, map_sum, map_smulₛₗ, LinearMap.sum_apply,
-      LinearMap.smul_apply, smul_eq_mul, map_mul, RingHomInvPair.comp_apply_eq₂, hb,
-      RingHom.id_apply]
-
-/-- The conjugation fixing `b` is `∑ aᵢ bᵢ ↦ ∑ σ (aᵢ) bᵢ`. -/
-theorem ofBasis_apply (x : V) : ofBasis b hb x = ∑ i, σ (b.repr x i) • b i :=
-  (rfl)
+    simp only [map_sum, map_smulₛₗ, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
+      map_mul, RingHomInvPair.comp_apply_eq₂, hb, RingHom.id_apply]
 
 /-- The coordinates of `c x` in `b` are the conjugates of those of `x`. -/
 @[simp]
-theorem repr_ofBasis_apply (x : V) (i : ι) : b.repr (ofBasis b hb x) i = σ (b.repr x i) := by
-  rw [ofBasis_apply, Basis.repr_sum_self]
+theorem repr_ofBasis_apply (x : V) (i : ι) : b.repr (ofBasis b hb x) i = σ (b.repr x i) :=
+  b.repr_semilinearMap_apply σ b x i
+
+/-- The conjugation fixing `b` is `∑ aᵢ bᵢ ↦ ∑ σ (aᵢ) bᵢ`. -/
+theorem ofBasis_apply (x : V) : ofBasis b hb x = ∑ i, σ (b.repr x i) • b i := by
+  rw [← b.sum_repr (ofBasis b hb x)]
+  simp only [repr_ofBasis_apply]
 
 /-- The conjugation fixing `b` fixes each `bᵢ`. -/
 @[simp]
 theorem ofBasis_apply_basis (i : ι) : ofBasis b hb (b i) = b i :=
-  b.repr.injective <| Finsupp.ext fun j ↦ by
-    rcases eq_or_ne i j with rfl | h <;> simp [*]
+  b.semilinearMap_apply_self σ b i
 
 /-- **A conjugation is determined by a basis it fixes.** -/
 theorem eq_ofBasis {c : Conjugation H} (hc : ∀ i, c (b i) = b i) : c = ofBasis b hb := by
   ext x
-  conv_lhs => rw [← b.sum_repr x, map_sum]
-  simp only [Conjugation.map_smulₛₗ, hc, ofBasis_apply]
+  exact LinearMap.congr_fun
+    (b.ext (f₁ := c.toSemilinearMap) (f₂ := (ofBasis b hb).toSemilinearMap) fun i ↦ by simp [hc]) x
 
 end OfBasis
 
@@ -351,12 +422,14 @@ private def ofForallEq (hσ : ∀ z, σ z = z) : Conjugation H where
   map_app' x y := (hσ _).symm
 
 /-- **Existence of conjugations over a field.** A finite-dimensional hermitian space over a field
-has a conjugation. If the involution is not the identity, it is the coefficient conjugation in an
-orthogonal basis; otherwise it is the identity. -/
+has a conjugation. See `TauCeti.SignedHermitianSpace.Conjugation.ofBasis` for explicit
+conjugations. -/
 theorem nonempty {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
     {σ : K →+* K} (H : SignedHermitianSpace K V σ 1) : Nonempty (Conjugation H) := by
   cases subsingleton_or_nontrivial V
   · exact ⟨ofSubsingleton⟩
+  -- For the identity involution, take the identity; otherwise, the coefficient conjugation in an
+  -- orthogonal basis.
   by_cases hσ : ∃ z, σ z ≠ z
   swap
   · exact ⟨ofForallEq (by simpa using hσ)⟩
@@ -369,14 +442,15 @@ theorem nonempty {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDi
   · simp [hb hij]
 
 /-- **Existence of conjugations over `F × F`.** Let `σ` be the involution `(a, b) ↦ (b, a)` of
-`F × F`. A finite free hermitian space over `F × F` has a conjugation: the coefficient
-conjugation in an orthonormal basis. -/
+`F × F`. A finite free hermitian space over `F × F` has a conjugation. See
+`TauCeti.SignedHermitianSpace.Conjugation.ofBasis` for explicit conjugations. -/
 theorem nonempty_split {F V : Type*} [Field F] [AddCommGroup V] [Module (F × F) V]
     [Module.Free (F × F) V] [Module.Finite (F × F) V] {σ : F × F →+* F × F}
     (hσ : ∀ x, σ x = x.swap) (H : SignedHermitianSpace (F × F) V σ 1) :
     Nonempty (Conjugation H) := by
   have hσσ (x : F × F) : σ (σ x) = x := by simp [hσ]
   have : RingHomInvPair σ σ := ⟨RingHom.ext hσσ, RingHom.ext hσσ⟩
+  -- The coefficient conjugation in an orthonormal basis.
   obtain ⟨T, hT⟩ := H.exists_linearEquiv_form_eq_sum_split hσ rfl
   let b := (Pi.basisFun (F × F) (Fin (finrank (F × F) V))).map T
   refine ⟨ofBasis b fun i j ↦ ?_⟩
