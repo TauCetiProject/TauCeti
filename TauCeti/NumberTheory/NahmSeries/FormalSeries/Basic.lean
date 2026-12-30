@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.MvPowerSeries.TorusScale
 public import TauCeti.RingTheory.QCalculus.Series
 public import TauCeti.RingTheory.MvPowerSeries.Equiv
 public import Mathlib.RingTheory.MvPowerSeries.Rename
+import TauCeti.Data.Nat.Triangle
 import TauCeti.LinearAlgebra.Matrix.Block.Diag
 import TauCeti.RingTheory.MvPowerSeries.Rename
 
@@ -34,6 +35,12 @@ that `F_A` solves the system of `q`-difference equations
 where `σ_j` shifts the variable `t j` alone and `A_{*, j}` is the whole `j`-th column of `A`, and
 that it is the only solution with constant coefficient `1`.
 
+For a modulus `m` and an exponent `k ∈ ℕ^ι` the terms with exponents `n ≡ k` modulo `m`, divided by
+the term at `k`, form the *congruence series* `F_{A,m,k}`. It is defined here because `F_A` is the
+case `m = 1`, `k = 0`: coefficient homomorphisms, permutations, block sums and the inversion of `q`
+are treated for `F_{A,m,k}` and then specialized. Its `q`-difference system of order `m` is in
+`TauCeti.NumberTheory.NahmSeries.FormalSeries.Congruence`.
+
 The coefficients use `Ring.inverse` for the denominators, as in `TauCeti.qPochhammerInvSeries`. When
 every `1 - q ^ n` with `n > 0` is a unit these are the exact inverses. The identities that need this
 assume it; permutations, block sums, inversion of `q` and the product formulas do not.
@@ -41,6 +48,7 @@ assume it; permutations, block sums, inversion of `q` and the product formulas d
 ## Main definitions
 
 * `TauCeti.formalNahmSeries A q`: the formal Nahm series of `A`.
+* `TauCeti.congruenceNahmSeries A q m k`: the congruence series `F_{A,m,k}` of `A`.
 
 ## Main results
 
@@ -50,6 +58,10 @@ assume it; permutations, block sums, inversion of `q` and the product formulas d
   formal Nahm series, under the same hypothesis.
 * `TauCeti.qPochhammer_mul_coeff_single_add_formalNahmSeries`: the recursion of the coefficients in
   steps of any length `m` along one coordinate.
+* `TauCeti.congruenceNahmSeries_one_zero`: for `m = 1` and `k = 0` the congruence series is `F_A`.
+* `TauCeti.congruenceNahmSeries_inv`, `TauCeti.congruenceNahmSeries_submatrix`,
+  `TauCeti.congruenceNahmSeries_fromBlocks`: inversion of `q`, permutations and block sums for the
+  congruence series.
 * `TauCeti.formalNahmSeries_inv`: inversion of `q` exchanges `A` and `1 - A`.
 * `TauCeti.formalNahmSeries_submatrix`, `TauCeti.formalNahmSeries_fromBlocks`: a permutation of the
   coordinates renames the variables, and a block diagonal sum gives a product.
@@ -62,7 +74,7 @@ assume it; permutations, block sums, inversion of `q` and the product formulas d
 ## References
 
 * S. Garoufalidis, P. Scholze, C. Wheeler and D. Zagier, *The Habiro ring of a number field*,
-  arXiv:2412.04241, §1.6, (31)–(33), and §2.4, (78).
+  arXiv:2412.04241, §1.6, (31)–(33), with (32) for the congruence series, and §2.4, (78).
 -/
 
 public section
@@ -88,12 +100,61 @@ theorem coeff_formalNahmSeries (A : Matrix ι ι ℤ) (q : Rˣ) (n : ι →₀ �
         ∏ i, Ring.inverse (qPochhammer (q : R) q (n i)) :=
   (rfl)
 
+/-- The congruence series `F_{A,m,k}` of a symmetric integral matrix `A`, at a unit `q` of the
+coefficient ring: the sum of the terms of the formal Nahm series whose exponents are `k + n` with
+`m ∣ n j` for all `j`, divided by the term with exponent `k`. The factor
+`(q; q)_{k j} / (q; q)_{k j + n j}` is written as the inverse of `(q ^ (k j + 1); q)_{n j}`. -/
+noncomputable def congruenceNahmSeries (A : Matrix ι ι ℤ) (q : Rˣ) (m : ℕ) (k : ι →₀ ℕ) :
+    MvPowerSeries ι R := fun n ↦
+  if ∀ i, m ∣ n i then
+    (((-1) ^ (A.diag ⬝ᵥ fun i ↦ (n i : ℤ)) *
+      q ^ (formalExponent A (fun i ↦ ((k + n) i : ℤ)) - formalExponent A fun i ↦ (k i : ℤ)) :
+        Rˣ) : R) * ∏ i, Ring.inverse (qPochhammer ((q : R) ^ (k i + 1)) q (n i))
+  else 0
+
+/-- The coefficients of the congruence series. -/
+theorem coeff_congruenceNahmSeries (A : Matrix ι ι ℤ) (q : Rˣ) (m : ℕ) (k n : ι →₀ ℕ) :
+    coeff n (congruenceNahmSeries A q m k) =
+      if ∀ i, m ∣ n i then
+        (((-1) ^ (A.diag ⬝ᵥ fun i ↦ (n i : ℤ)) *
+          q ^ (formalExponent A (fun i ↦ ((k + n) i : ℤ)) - formalExponent A fun i ↦ (k i : ℤ)) :
+            Rˣ) : R) * ∏ i, Ring.inverse (qPochhammer ((q : R) ^ (k i + 1)) q (n i))
+      else 0 :=
+  (rfl)
+
+/-- The exponents of the congruence series are divisible by `m`. -/
+theorem coeff_congruenceNahmSeries_of_not_dvd (A : Matrix ι ι ℤ) (q : Rˣ) {m : ℕ} (k : ι →₀ ℕ)
+    {n : ι →₀ ℕ} {i : ι} (hi : ¬ m ∣ n i) : coeff n (congruenceNahmSeries A q m k) = 0 := by
+  rw [coeff_congruenceNahmSeries, ite_eq_right fun h ↦ hi (h i)]
+
+@[simp]
+theorem constantCoeff_congruenceNahmSeries (A : Matrix ι ι ℤ) (q : Rˣ) (m : ℕ) (k : ι →₀ ℕ) :
+    constantCoeff (congruenceNahmSeries A q m k) = 1 := by
+  have h : (fun i ↦ (((0 : ι →₀ ℕ) i : ℕ) : ℤ)) = 0 := by ext; simp
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_congruenceNahmSeries, h]
+  simp
+
+/-- For `m = 1` and `k = 0` the congruence series is the formal Nahm series. -/
+@[simp]
+theorem congruenceNahmSeries_one_zero (A : Matrix ι ι ℤ) (q : Rˣ) :
+    congruenceNahmSeries A q 1 0 = formalNahmSeries A q := by
+  have h : (fun i ↦ (((0 : ι →₀ ℕ) i : ℕ) : ℤ)) = 0 := by ext; simp
+  ext n
+  rw [coeff_congruenceNahmSeries, coeff_formalNahmSeries, h]
+  simp
+
+/-- Without variables the congruence series is `1`. -/
+@[simp]
+theorem congruenceNahmSeries_of_isEmpty [IsEmpty ι] (A : Matrix ι ι ℤ) (q : Rˣ) (m : ℕ)
+    (k : ι →₀ ℕ) : congruenceNahmSeries A q m k = 1 := by
+  ext n
+  obtain rfl : n = 0 := Subsingleton.elim _ _
+  simp
+
 @[simp]
 theorem constantCoeff_formalNahmSeries (A : Matrix ι ι ℤ) (q : Rˣ) :
     constantCoeff (formalNahmSeries A q) = 1 := by
-  have h : (fun i ↦ (((0 : ι →₀ ℕ) i : ℕ) : ℤ)) = 0 := by ext; simp
-  rw [← coeff_zero_eq_constantCoeff_apply, coeff_formalNahmSeries, h]
-  simp
+  rw [← congruenceNahmSeries_one_zero, constantCoeff_congruenceNahmSeries]
 
 /-- The coefficients of the formal Nahm series are units when every `1 - q ^ n` with `n > 0` is a
 unit. -/
@@ -122,27 +183,33 @@ theorem formalNahmSeries_eq_one_of_not_isUnit (A : Matrix ι ι ℤ) {q : Rˣ}
 @[simp]
 theorem formalNahmSeries_of_isEmpty [IsEmpty ι] (A : Matrix ι ι ℤ) (q : Rˣ) :
     formalNahmSeries A q = 1 := by
+  rw [← congruenceNahmSeries_one_zero, congruenceNahmSeries_of_isEmpty]
+
+/-- The congruence series commutes with coefficient homomorphisms when every `1 - q ^ n` with
+`n > 0` is a unit. -/
+theorem map_congruenceNahmSeries (φ : R →+* S) (A : Matrix ι ι ℤ) {q : Rˣ}
+    (hq : ∀ n, IsUnit (1 - (q : R) ^ (n + 1))) (m : ℕ) (k : ι →₀ ℕ) :
+    map φ (congruenceNahmSeries A q m k) =
+      congruenceNahmSeries A (Units.map (φ : R →* S) q) m k := by
   ext n
-  obtain rfl : n = 0 := Subsingleton.elim _ _
-  simp
+  have h (a b : ℕ) : φ (Ring.inverse (qPochhammer ((q : R) ^ (a + 1)) q b)) =
+      Ring.inverse (qPochhammer (φ q ^ (a + 1)) (φ q) b) := by
+    rw [← map_pow, ← map_qPochhammer]
+    refine ((isUnit_qPochhammer_iff _ _ b).2 fun i _ ↦ ?_).map_ringInverse φ
+    rw [← pow_add, add_right_comm]
+    exact hq _
+  have hu (u : Rˣ) : φ u = (Units.map (φ : R →* S) u : S) := (Units.coe_map _ u).symm
+  have h1 : Units.map (φ : R →* S) (-1) = -1 := by ext; simp
+  rw [coeff_map, coeff_congruenceNahmSeries, coeff_congruenceNahmSeries, apply_ite φ, map_mul,
+    map_prod, hu, map_mul, map_zpow, map_zpow, map_zero, h1]
+  simp only [h, ← hu]
 
 /-- The formal Nahm series commutes with coefficient homomorphisms when every `1 - q ^ n` with
 `n > 0` is a unit. -/
 theorem map_formalNahmSeries (φ : R →+* S) (A : Matrix ι ι ℤ) {q : Rˣ}
     (hq : ∀ n, IsUnit (1 - (q : R) ^ (n + 1))) :
     map φ (formalNahmSeries A q) = formalNahmSeries A (Units.map (φ : R →* S) q) := by
-  ext n
-  have h (k : ℕ) : φ (Ring.inverse (qPochhammer (q : R) q k)) =
-      Ring.inverse (qPochhammer (φ q) (φ q) k) := by
-    rw [← map_qPochhammer]
-    exact ((isUnit_qPochhammer_self_iff _ k).2 fun i _ ↦ hq i).map_ringInverse φ
-  have hu (u : Rˣ) : φ u = (Units.map (φ : R →* S) u : S) := (Units.coe_map _ u).symm
-  rw [coeff_map, coeff_formalNahmSeries, coeff_formalNahmSeries, map_mul, map_prod, hu, map_mul,
-    map_zpow, map_zpow]
-  simp only [h]
-  congr 4
-  ext
-  simp
+  simpa using map_congruenceNahmSeries φ A hq 1 0
 
 /-! ### The `q`-difference system -/
 
@@ -223,18 +290,53 @@ theorem eq_formalNahmSeries_iff [DecidableEq ι] {A : Matrix ι ι ℤ} (hA : A.
 
 /-! ### Permutations and block sums -/
 
+/-- Permuting the coordinates of `A` and `k` renames the variables of the congruence series. -/
+theorem congruenceNahmSeries_submatrix (A : Matrix ι ι ℤ) (e : ι ≃ κ) (q : Rˣ) (m : ℕ)
+    (k : ι →₀ ℕ) :
+    congruenceNahmSeries (A.submatrix e.symm e.symm) q m (k.equivMapDomain e) =
+      rename e (congruenceNahmSeries A q m k) := by
+  ext n
+  obtain ⟨p, rfl⟩ : ∃ p : ι →₀ ℕ, n = p.equivMapDomain e :=
+    ⟨n.equivMapDomain e.symm, by ext; simp⟩
+  have h (p : ι →₀ ℕ) : (fun i ↦ ((p.equivMapDomain e) i : ℤ)) = (fun i ↦ (p i : ℤ)) ∘ e.symm := by
+    ext; simp
+  have hadd : (fun i ↦ ((k.equivMapDomain e + p.equivMapDomain e) i : ℤ)) =
+      (fun i ↦ ((k + p) i : ℤ)) ∘ e.symm := by
+    ext; simp
+  rw [coeff_equivMapDomain_rename, coeff_congruenceNahmSeries, coeff_congruenceNahmSeries, h, h,
+    hadd, formalExponent_submatrix, formalExponent_submatrix, diag_submatrix,
+    comp_equiv_dotProduct_comp_equiv]
+  refine if_congr (e.symm.forall_congr fun i ↦ by simp) ?_ rfl
+  congr 1
+  exact Fintype.prod_equiv e.symm _ _ fun i ↦ by simp
+
 /-- Permuting the coordinates of `A` renames the variables of the formal Nahm series. -/
 theorem formalNahmSeries_submatrix (A : Matrix ι ι ℤ) (e : ι ≃ κ) (q : Rˣ) :
     formalNahmSeries (A.submatrix e.symm e.symm) q = rename e (formalNahmSeries A q) := by
+  simpa using congruenceNahmSeries_submatrix A e q 1 0
+
+/-- The congruence series of a block diagonal sum is the product of the two congruence series, in
+disjoint sets of variables. -/
+theorem congruenceNahmSeries_fromBlocks {A : Matrix ι ι ℤ} (hA : A.IsSymm) (B : Matrix κ κ ℤ)
+    (q : Rˣ) (m : ℕ) (k : ι →₀ ℕ) (l : κ →₀ ℕ) :
+    congruenceNahmSeries (fromBlocks A 0 0 B) q m (k.sumElim l) =
+      rename Function.Embedding.inl (congruenceNahmSeries A q m k) *
+        rename Function.Embedding.inr (congruenceNahmSeries B q m l) := by
   ext n
-  obtain ⟨m, rfl⟩ : ∃ m : ι →₀ ℕ, n = m.equivMapDomain e :=
-    ⟨n.equivMapDomain e.symm, by ext; simp⟩
-  have hn : (fun i ↦ ((m.equivMapDomain e) i : ℤ)) = (fun i ↦ (m i : ℤ)) ∘ e.symm := by
-    ext; simp
-  rw [coeff_equivMapDomain_rename, coeff_formalNahmSeries, coeff_formalNahmSeries, hn,
-    formalExponent_submatrix, diag_submatrix, comp_equiv_dotProduct_comp_equiv]
-  congr 1
-  exact Fintype.prod_equiv e.symm _ _ fun i ↦ by simp
+  obtain ⟨⟨a, b⟩, rfl⟩ := Finsupp.sumFinsuppEquivProdFinsupp.symm.surjective n
+  have h (a : ι →₀ ℕ) (b : κ →₀ ℕ) : (fun i ↦ ((a.sumElim b) i : ℤ)) =
+      Sum.elim (fun i ↦ (a i : ℤ)) fun i ↦ (b i : ℤ) := by
+    ext (i | i) <;> simp
+  have hadd : (fun i ↦ ((k.sumElim l + a.sumElim b) i : ℤ)) =
+      Sum.elim (fun i ↦ ((k + a) i : ℤ)) fun i ↦ ((l + b) i : ℤ) := by
+    ext (i | i) <;> simp
+  rw [Finsupp.sumFinsuppEquivProdFinsupp_symm_apply, coeff_sumElim_rename_inl_mul_rename_inr,
+    coeff_congruenceNahmSeries, h, h, hadd, formalExponent_fromBlocks hA,
+    formalExponent_fromBlocks hA, diag_fromBlocks, sumElim_dotProduct_sumElim, add_sub_add_comm]
+  simp only [coeff_congruenceNahmSeries, Fintype.prod_sum_type, _root_.zpow_add, Units.val_mul,
+    Finsupp.sumElim_inl, Finsupp.sumElim_inr, Sum.forall, ite_and, ite_mul, mul_ite, zero_mul,
+    mul_zero]
+  split_ifs <;> ring
 
 /-- The formal Nahm series of a block diagonal sum is the product of the two formal Nahm series, in
 disjoint sets of variables. -/
@@ -243,17 +345,7 @@ theorem formalNahmSeries_fromBlocks {A : Matrix ι ι ℤ} (hA : A.IsSymm) (B : 
     formalNahmSeries (fromBlocks A 0 0 B) q =
       rename Function.Embedding.inl (formalNahmSeries A q) *
         rename Function.Embedding.inr (formalNahmSeries B q) := by
-  ext n
-  obtain ⟨⟨m, k⟩, rfl⟩ := Finsupp.sumFinsuppEquivProdFinsupp.symm.surjective n
-  have hn : (fun i ↦ ((m.sumElim k) i : ℤ)) =
-      Sum.elim (fun i ↦ (m i : ℤ)) fun i ↦ (k i : ℤ) := by
-    ext (i | i) <;> simp
-  rw [Finsupp.sumFinsuppEquivProdFinsupp_symm_apply]
-  rw [coeff_sumElim_rename_inl_mul_rename_inr, coeff_formalNahmSeries, hn,
-    formalExponent_fromBlocks hA, diag_fromBlocks, sumElim_dotProduct_sumElim]
-  simp only [coeff_formalNahmSeries, Fintype.prod_sum_type, _root_.zpow_add, Units.val_mul,
-    Finsupp.sumElim_inl, Finsupp.sumElim_inr]
-  ring
+  simpa using congruenceNahmSeries_fromBlocks hA B q 1 0 0
 
 /-- Reindexing a formal Nahm datum renames the variables of its formal Nahm series. -/
 theorem FormalNahmDatum.formalNahmSeries_reindex (e : ι ≃ κ) (F : FormalNahmDatum ι) (q : Rˣ) :
@@ -271,8 +363,8 @@ theorem FormalNahmDatum.formalNahmSeries_blockSum (F : FormalNahmDatum ι) (F' :
 
 /-! ### Inversion of `q` and Euler products -/
 
-/-- The signs of the formal Nahm series of `1 - A` in terms of the signs for `A`. -/
-theorem neg_one_zpow_diag_one_sub_dotProduct [DecidableEq ι] {G : Type*} [Group G]
+/-- The sign with exponent `diag(1 - A) ⬝ᵥ n` in terms of the sign with exponent `diag(A) ⬝ᵥ n`. -/
+theorem _root_.Matrix.neg_one_zpow_diag_one_sub_dotProduct [DecidableEq ι] {G : Type*} [Group G]
     [HasDistribNeg G] (A : Matrix ι ι ℤ) (n : ι → ℕ) :
     (-1 : G) ^ ((1 - A).diag ⬝ᵥ fun i ↦ (n i : ℤ)) =
       (-1) ^ (A.diag ⬝ᵥ fun i ↦ (n i : ℤ)) * (-1) ^ ∑ i, n i := by
@@ -283,17 +375,46 @@ theorem neg_one_zpow_diag_one_sub_dotProduct [DecidableEq ι] {G : Type*} [Group
     ring
   rw [h, _root_.zpow_add, _root_.zpow_neg, ← _root_.inv_zpow, inv_neg_one, zpow_natCast]
 
+/-- **Inversion of `q`** exchanges the matrices `A` and `1 - A`:
+`F_{A,m,k}(t, q⁻¹) = F_{1 - A,m,k}(t, q)`. -/
+theorem congruenceNahmSeries_inv [DecidableEq ι] {A : Matrix ι ι ℤ} (hA : A.IsSymm) (q : Rˣ)
+    (m : ℕ) (k : ι →₀ ℕ) :
+    congruenceNahmSeries A q⁻¹ m k = congruenceNahmSeries (1 - A) q m k := by
+  ext n
+  have hadd : (fun i ↦ ((k + n) i : ℤ)) = (fun i ↦ (k i : ℤ)) + fun i ↦ (n i : ℤ) := by ext; simp
+  have hexp : formalExponent (1 - A) (fun i ↦ ((k + n) i : ℤ)) -
+      formalExponent (1 - A) (fun i ↦ (k i : ℤ)) =
+        ((∑ i, ((k i + 1) * n i + n i * (n i - 1) / 2) : ℕ) : ℤ) +
+          -(formalExponent A (fun i ↦ ((k + n) i : ℤ)) - formalExponent A fun i ↦ (k i : ℤ)) := by
+    have h : ∑ i, ((k i + 1) * n i + n i * (n i - 1) / 2) =
+        ∑ i, n i * (n i + 1) / 2 + ∑ i, k i * n i := by
+      rw [← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [Nat.mul_succ_div_two]
+      ring
+    rw [formalExponent_sub_left 1 hA, formalExponent_sub_left 1 hA, h, Nat.cast_add,
+      ← formalExponent_one_left, hadd, formalExponent_add_right isSymm_one, one_mulVec]
+    simp only [dotProduct]
+    push_cast
+    ring
+  have hinv (i : ι) : Ring.inverse (qPochhammer ((↑q⁻¹ : R) ^ (k i + 1)) ↑q⁻¹ (n i)) =
+      (-1) ^ n i * (q : R) ^ ((k i + 1) * n i + n i * (n i - 1) / 2) *
+        Ring.inverse (qPochhammer ((q : R) ^ (k i + 1)) q (n i)) := by
+    have h := ringInverse_qPochhammer_inv (q ^ (k i + 1)) q (n i)
+    rw [← inv_pow, Units.val_pow_eq_pow_val, Units.val_pow_eq_pow_val] at h
+    rw [h, pow_add _ (_ * _), pow_mul, mul_assoc ((-1 : R) ^ n i)]
+  rw [coeff_congruenceNahmSeries, coeff_congruenceNahmSeries, hexp,
+    neg_one_zpow_diag_one_sub_dotProduct]
+  refine if_congr .rfl ?_ rfl
+  simp only [hinv, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, _root_.zpow_add,
+    zpow_natCast, _root_.inv_zpow', Units.val_mul, Units.val_pow_eq_pow_val, Units.val_neg,
+    Units.val_one]
+  ring
+
 /-- **Inversion of `q`** exchanges the matrices `A` and `1 - A`: `F_A(t, q⁻¹) = F_{1 - A}(t, q)`. -/
 theorem formalNahmSeries_inv [DecidableEq ι] {A : Matrix ι ι ℤ} (hA : A.IsSymm) (q : Rˣ) :
     formalNahmSeries A q⁻¹ = formalNahmSeries (1 - A) q := by
-  ext n
-  have hexp := formalExponent_sub_left 1 hA fun i ↦ (n i : ℤ)
-  rw [formalExponent_one_left] at hexp
-  rw [coeff_formalNahmSeries, coeff_formalNahmSeries, hexp, neg_one_zpow_diag_one_sub_dotProduct]
-  simp only [ringInverse_qPochhammer_inv_self, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum,
-    _root_.zpow_sub, zpow_natCast, _root_.inv_zpow, Units.val_mul, Units.val_pow_eq_pow_val,
-    Units.val_neg, Units.val_one]
-  ring
+  simpa using congruenceNahmSeries_inv hA q 1 0
 
 /-- For `A = 0` the formal Nahm series is the product of the Euler series `1 / (t j; q)_∞`. -/
 theorem formalNahmSeries_zero_left (q : Rˣ) :

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import TauCeti.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.PowerSeries.QDerivative
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Nat.Triangle
 import TauCeti.RingTheory.PowerSeries.DilationEquation
 import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
@@ -240,10 +241,8 @@ theorem coeff_one_qBinomialSeries (a q : A) :
 theorem qPochhammerInvSeries_inv (q : Aˣ) :
     qPochhammerInvSeries ((q⁻¹ : Aˣ) : A) = rescale (q : A) (qPochhammerSeries (q : A)) := by
   ext n
-  have hexp : n * (n + 1) / 2 = n + n * (n - 1) / 2 := by
-    simpa [mul_comm, add_comm] using Nat.triangle_succ n
   rw [coeff_qPochhammerInvSeries, coeff_rescale, coeff_qPochhammerSeries,
-    ringInverse_qPochhammer_inv_self, hexp]
+    ringInverse_qPochhammer_inv_self, Nat.mul_succ_div_two]
   ring
 
 /-- `E_q` commutes with coefficient ring homomorphisms when all `1 - q ^ (n + 1)` are units. -/
