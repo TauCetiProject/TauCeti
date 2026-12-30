@@ -12,8 +12,6 @@ public import TauCeti.AlgebraicGeometry.Limits.Descent
 public import TauCeti.AlgebraicGeometry.Limits.Proper
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
-import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
-import Mathlib.RingTheory.RingHom.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
@@ -76,8 +74,9 @@ identities, such as finite presentation and properness, pass from the base chang
   morphism, with a proper extension.
 * `AlgebraicGeometry.Scheme.Hom.exists_isModification_isPullback_fromSpecStalk`: the same for a
   modification, with an extension which is a modification.
-* `CategoryTheory.IsPullback.isNormalScheme_of_fromSpecStalk`: an extension of a morphism from a
-  normal scheme to a normal `S` has normal source.
+* `CategoryTheory.IsPullback.isNormalScheme_of_fromSpecStalk`: if `S` and `Y` are normal, an
+  extension `q : X ⟶ S` of `Y ⟶ Spec 𝒪_{S,s}` that is an isomorphism away from `s` has normal
+  source.
 
 ## References
 
@@ -264,11 +263,10 @@ end AlgebraicGeometry
 
 namespace AlgebraicGeometry
 
-/-- **Extensions of morphisms between normal schemes are normal.** Let `U` be an open of `S`
-containing every point other than `s`, and `q : X ⟶ S` an isomorphism over `U` whose base change
-along `Spec 𝒪_{S,s} ⟶ S` is a morphism from a normal scheme `Y`. If `S` is normal, then so is `X`:
-over `U` it is isomorphic to `S`, and its local rings at the points over `s` are local rings of
-`Y`. -/
+/-- **Extensions isomorphic away from a point of morphisms between normal schemes are normal.**
+Let `U` be an open of `S` containing every point other than `s`, and `q : X ⟶ S` an isomorphism
+over `U` whose base change along `Spec 𝒪_{S,s} ⟶ S` is a morphism from a normal scheme `Y`. If `S`
+is normal, then so is `X`. -/
 theorem _root_.CategoryTheory.IsPullback.isNormalScheme_of_fromSpecStalk {S X Y : Scheme.{u}}
     {s : S} {U : S.Opens} (hU : (U : Set S)ᶜ ⊆ {s}) {q : X ⟶ S} [IsIso (q ∣_ U)] {b : Y ⟶ X}
     {h : Y ⟶ Spec (S.presheaf.stalk s)} (H : IsPullback b h q (S.fromSpecStalk s))
@@ -276,7 +274,8 @@ theorem _root_.CategoryTheory.IsPullback.isNormalScheme_of_fromSpecStalk {S X Y 
     TauCeti.AlgebraicGeometry.IsNormalScheme X := by
   refine TauCeti.AlgebraicGeometry.isNormalScheme_iff_forall_stalk.mpr fun x ↦ ?_
   by_cases hx : q x ∈ U
-  · have : TauCeti.AlgebraicGeometry.IsNormalScheme (q ⁻¹ᵁ U) := .of_isOpenImmersion (q ∣_ U)
+  · -- Over `U`, `X` is isomorphic to `S`.
+    have : TauCeti.AlgebraicGeometry.IsNormalScheme (q ⁻¹ᵁ U) := .of_isOpenImmersion (q ∣_ U)
     exact ((q ⁻¹ᵁ U).ι.isDomain_and_isIntegrallyClosed_stalk_iff_of_isOpenImmersion
       ⟨x, hx⟩).mpr (TauCeti.AlgebraicGeometry.isNormalScheme_iff_forall_stalk.mp this _)
   -- A point over `s` comes from `Y`, whose local rings are those of `X`.

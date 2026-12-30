@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
-public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
-import TauCeti.AlgebraicGeometry.Modules.Restriction.Stalk
-import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
+import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 import TauCeti.Topology.Sheaves.SupportedCohomology
 
 /-!
@@ -20,7 +18,7 @@ with the zero section over `U` to a global section, since `W` and `U` cover `X` 
 nonzero sections over `W ∩ U` (`CategoryTheory.Sheaf.existsUnique_mem_supportedSections_map_eq`).
 So `M` is zero as soon as it has no nonzero global section
 (`AlgebraicGeometry.Scheme.Modules.isZero_of_isZero_restrict_of_compl_subset_singleton`). For a
-higher direct image along a morphism which is an isomorphism over `U`, this reduces the vanishing
+higher direct image along a morphism which is affine over `U`, this reduces the vanishing
 of the sheaf to that of its global sections.
 -/
 
@@ -40,29 +38,24 @@ to `U` is zero and which has no nonzero global section is zero. -/
 theorem isZero_of_isZero_restrict_of_compl_subset_singleton (M : X.Modules) {U : X.Opens} {x : X}
     (hU : (U : Set X)ᶜ ⊆ {x}) (hM : IsZero (M.restrict U.ι)) [Subsingleton Γ(M, ⊤)] :
     IsZero M := by
-  have hstalk (y : X) (hy : y ∈ U) : Subsingleton (M.presheaf.stalk y) :=
-    have := (isZero_iff_forall_subsingleton_stalk _).1 hM ⟨y, hy⟩
-    (restrictStalkAddEquiv U.ι M ⟨y, hy⟩).symm.injective.subsingleton
-  -- `M` has no nonzero section over an open inside `U`, as all its stalks there vanish.
-  have hsec (V : X.Opens) (hV : V ≤ U) (s : Γ(M, V)) : s = 0 :=
-    TopCat.Presheaf.section_ext ⟨M.presheaf, M.isSheaf⟩ V s 0 fun y hy ↦
-      (hstalk y (hV hy)).elim _ _
-  refine (isZero_iff_forall_subsingleton_stalk M).2 fun y ↦ ?_
-  by_cases hy : y ∈ U
-  · exact hstalk y hy
-  obtain rfl : y = x := hU hy
-  refine subsingleton_of_forall_eq 0 fun t ↦ ?_
-  obtain ⟨W, hyW, s, rfl⟩ := M.presheaf.exists_germ_eq t
-  -- `s` vanishes off `y`, so it extends by zero to a global section, which vanishes.
+  -- `M` has no nonzero section over an open inside `U`.
+  have hsec := (isZero_restrict_iff M U).1 hM
+  refine (isZero_iff_subsingleton_sections M).2 fun W ↦ ?_
+  by_cases hxW : x ∈ W
+  swap
+  · exact hsec W fun z hz ↦ by_contra fun hzU ↦ hxW ((hU hzU : z = x) ▸ hz)
+  refine subsingleton_of_forall_eq 0 fun s ↦ ?_
+  -- `s` vanishes off `x`, so it extends by zero to a global section, which vanishes.
   let F : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u} := ⟨M.presheaf, M.isSheaf⟩
-  let S : TopologicalSpace.Closeds X := ⟨(U : Set X)ᶜ, U.isOpen.isClosed_compl⟩
+  let S : TopologicalSpace.Closeds X := U.compl
+  have hSU : S.compl = U := TopologicalSpace.Opens.compl_compl U
   have hs : s ∈ F.supportedSections S W :=
-    F.mem_supportedSections_iff.2 (hsec (W ⊓ S.compl) (fun _ hz ↦ not_not.mp hz.2) _)
+    F.mem_supportedSections_iff.2 ((hsec _ (inf_le_right.trans hSU.le)).elim _ _)
   have hW : ⊤ ≤ W ⊔ S.compl := fun z _ ↦ by
     by_cases hz : z ∈ U
-    · exact Or.inr (not_not.mpr hz)
-    · exact Or.inl ((hU hz : z = y) ▸ hyW)
+    · exact Or.inr (hSU.ge hz)
+    · exact Or.inl ((hU hz : z = x) ▸ hxW)
   obtain ⟨g, -, hg⟩ := (F.existsUnique_mem_supportedSections_map_eq le_top hW hs).exists
-  rw [← hg, Subsingleton.elim g 0, map_zero, map_zero]
+  rw [← hg, Subsingleton.elim g 0, map_zero]
 
 end AlgebraicGeometry.Scheme.Modules
