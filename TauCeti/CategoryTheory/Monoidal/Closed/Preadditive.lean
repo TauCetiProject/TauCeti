@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
 
-import Mathlib.CategoryTheory.Adjunction.Additive
+import TauCeti.CategoryTheory.Adjunction.Additive
 
 /-!
 # Additivity and linearity in closed monoidal categories
@@ -52,13 +52,8 @@ theorem monoidalPreadditive_of_isLeftAdjoint (C : Type*) [Category* C] [Preaddit
     [HasBinaryCoproducts C] [MonoidalCategory C] [∀ X : C, (tensorLeft X).IsLeftAdjoint]
     [∀ X : C, (tensorRight X).IsLeftAdjoint] :
     MonoidalPreadditive C := by
-  have : HasBinaryBiproducts C := .of_hasBinaryCoproducts
-  have (X : C) : (tensorLeft X).Additive :=
-    have := preservesBinaryBiproducts_of_preservesBinaryCoproducts (tensorLeft X)
-    Functor.additive_of_preservesBinaryBiproducts _
-  have (X : C) : (tensorRight X).Additive :=
-    have := preservesBinaryBiproducts_of_preservesBinaryCoproducts (tensorRight X)
-    Functor.additive_of_preservesBinaryBiproducts _
+  have (X : C) : (tensorLeft X).Additive := Functor.additive_of_isLeftAdjoint _
+  have (X : C) : (tensorRight X).Additive := Functor.additive_of_isLeftAdjoint _
   exact
     { whiskerLeft_zero := (tensorLeft _).map_zero _ _
       zero_whiskerRight := (tensorRight _).map_zero _ _

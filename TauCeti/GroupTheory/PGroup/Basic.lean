@@ -9,11 +9,13 @@ import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 public import Mathlib.Algebra.CharP.Defs
-public import Mathlib.GroupTheory.PGroup
 public import Mathlib.Algebra.Group.Finsupp
+public import Mathlib.GroupTheory.Finiteness
+public import Mathlib.GroupTheory.PGroup
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 
 import Mathlib.Data.Finsupp.SMulWithZero
+import TauCeti.Algebra.Module.Torsion.Finite
 import TauCeti.Algebra.Ring.SubOnePow
 
 /-!
@@ -45,6 +47,8 @@ that a homomorphism into a pro-`p` group kills their intersection.
   `p`-group is a unit in every semiring in which `p` is a unit.
 * `TauCeti.isAddPGroup_additive_iff`: `Additive G` is an additive `p`-group if and only if `G` is a
   `p`-group.
+* `IsAddPGroup.exists_forall_pow_nsmul_eq_zero`, `IsPGroup.exists_forall_pow_pow_eq_one`: a
+  finitely generated commutative (additive) `p`-group has a uniform `p`-power exponent.
 * `IsPGroup.prod`, `IsAddPGroup.prod`: a product of two (additive) `p`-groups is a `p`-group.
 * `IsAddPGroup.finsupp`: finitely supported functions into an additive `p`-group form an
   additive `p`-group.
@@ -140,6 +144,21 @@ noncomputable def _root_.IsPGroup.invertibleCard [Fact p.Prime] [Fintype G] (hG 
 @[simp]
 theorem isAddPGroup_additive_iff : IsAddPGroup p (Additive G) ↔ IsPGroup p G := by
   simp [isAddPGroup_iff_pow_nsmul_eq_zero, isPGroup_iff_pow_pow_eq_one, ← ofMul_pow]
+
+/-- A finitely generated abelian `p`-group has a uniform `p`-power exponent. -/
+theorem _root_.IsAddPGroup.exists_forall_pow_nsmul_eq_zero {A : Type*} [AddCommGroup A]
+    [AddGroup.FG A] (hA : IsAddPGroup p A) : ∃ k : ℕ, ∀ a : A, p ^ k • a = 0 := by
+  have htor : Module.IsTorsion' A (Submonoid.powers (p : ℤ)) :=
+    (Submodule.isTorsion'_powers_iff (p : ℤ)).mpr fun a ↦
+      (hA a).imp fun k hk ↦ by rw [← Nat.cast_pow, natCast_zsmul, hk]
+  obtain ⟨_, ⟨k, rfl⟩, hk⟩ := htor.exists_isTorsionBy_of_finite
+  exact ⟨k, fun a ↦ by simpa only [← Nat.cast_pow, natCast_zsmul] using @hk a⟩
+
+/-- A finitely generated commutative `p`-group has a uniform `p`-power exponent. -/
+theorem _root_.IsPGroup.exists_forall_pow_pow_eq_one {A : Type*} [CommGroup A] [Group.FG A]
+    (hA : IsPGroup p A) : ∃ k : ℕ, ∀ a : A, a ^ p ^ k = 1 :=
+  let ⟨k, hk⟩ := (isAddPGroup_additive_iff.mpr hA).exists_forall_pow_nsmul_eq_zero
+  ⟨k, fun a ↦ Additive.ofMul.injective (by simpa [← ofMul_pow] using hk (Additive.ofMul a))⟩
 
 /-- A product of two `p`-groups is a `p`-group. -/
 @[to_additive _root_.IsAddPGroup.prod

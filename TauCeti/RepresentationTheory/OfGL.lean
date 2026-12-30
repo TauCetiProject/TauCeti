@@ -50,8 +50,8 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
 * `Representation.ofGL_comp`: `Representation.ofGL` commutes with precomposition.
 * `Representation.nonempty_equiv_iff_exists_matrix`: in bases, an equivalence of representations is
   an invertible matrix which intertwines their matrices.
-* `Representation.Equiv.exists_conj_ofGL`: an equivalence between `Representation.ofGL ρ₀` and
-  `Representation.ofGL ρ₁` yields a conjugating matrix `Q : GL n A`.
+* `Representation.Equiv.exists_conj_ofGL`: over a commutative semiring, an equivalence between
+  `Representation.ofGL ρ₀` and `Representation.ofGL ρ₁` yields a conjugating matrix `Q : GL n A`.
 * `TauCeti.adRepresentation ρ`: the adjoint representation `g ↦ (X ↦ ρ(g) X ρ(g)⁻¹)` of a
   homomorphism `ρ : Γ →* GL_n(A)` on `n × n` matrices, which preserves traces
   (`TauCeti.trace_adRepresentation`). A matrix is fixed by `g` exactly when it commutes with

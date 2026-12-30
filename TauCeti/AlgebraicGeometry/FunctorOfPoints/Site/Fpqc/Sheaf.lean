@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.Basic
 public import Mathlib.CategoryTheory.Limits.Preserves.Finite
 import Mathlib.CategoryTheory.Sites.Canonical
 import TauCeti.Algebra.Category.CommAlgCat.Basic
 import TauCeti.Algebra.Category.CommAlgCat.ConnectedColimits
 import TauCeti.Algebra.Category.Ring.Pushout
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.FlatEpi
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.Sheaf
 import TauCeti.CategoryTheory.Limits.Types.Products
 
@@ -52,7 +54,7 @@ theorem isSheaf_fpqcTopology_iff_singleton (F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ �
     Presieve.IsSheaf (fpqcTopology R) F ↔ PreservesFiniteProducts F ∧
       ∀ {A B : CommAlgCat.{u} R} (f : A ⟶ B), f.hom.toRingHom.FaithfullyFlat →
         Presieve.IsSheafFor F (Presieve.singleton f.op) := by
-  refine ⟨fun h ↦ ⟨preservesFiniteProducts_of_isSheaf zariskiTopology_le_fpqcTopology h,
+  refine ⟨fun h ↦ ⟨preservesFiniteProducts_of_isSheaf (zariskiTopology_le_fpqcTopology R) h,
     fun f hf ↦ h.isSheafFor _ (generate_singleton_op_mem_fpqcTopology f hf)⟩, ?_⟩
   rintro ⟨hprod, hs⟩
   refine Presieve.isSheaf_of_le F (fpqcTopology_le_iff.mpr ⟨?_, ?_⟩)

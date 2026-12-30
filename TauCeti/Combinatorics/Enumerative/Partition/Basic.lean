@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
+import Mathlib.Algebra.Order.Sub.Unbundled.Hom
 import TauCeti.Algebra.BigOperators.Multiset.PowSum
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.Data.Multiset.Filter
@@ -201,6 +202,11 @@ theorem add_one_mul_card_parts_le {n u : ℕ} (μ : n.Partition) (h : ∀ i ∈ 
 /-- **A partition of `n` has at most `n` parts**, since every part is at least `1`. -/
 theorem card_parts_le {n : ℕ} (μ : n.Partition) : μ.parts.card ≤ n := by
   simpa using μ.add_one_mul_card_parts_le (u := 0) fun _ hx => μ.parts_pos hx
+
+/-- Complementing a selection of occurrences complements its sum in the total degree. -/
+@[simp] theorem sum_parts_sub {n : ℕ} (μ : n.Partition) {u : Multiset ℕ} (hu : u ≤ μ.parts) :
+    (μ.parts - u).sum = n - u.sum := by
+  simpa [μ.parts_sum] using (map_tsub_of_le Multiset.sumAddMonoidHom μ.parts u hu).symm
 
 /-- **The first column of a partition has one cell for each part**: every part is at least `1`, so
 truncating the parts at `1` and summing counts them. -/
@@ -571,9 +577,7 @@ def partitionWithReplicatePartEquiv {n a j : ℕ} (ha : 0 < a) (h : j * a ≤ n)
       parts_pos := fun hi => μ.val.parts_pos (Multiset.mem_of_le (Multiset.sub_le_self _ _) hi)
       parts_sum := by
         have hle := Multiset.le_count_iff_replicate_le.1 μ.property
-        have := congrArg Multiset.sum (Multiset.sub_add_cancel hle)
-        rw [Multiset.sum_add, μ.val.parts_sum, Multiset.sum_replicate, smul_eq_mul] at this
-        lia }
+        rw [μ.val.sum_parts_sub hle, Multiset.sum_replicate, smul_eq_mul] }
   invFun ν :=
     ⟨{ parts := Multiset.replicate j a + ν.parts
        parts_pos := by grind [Multiset.eq_of_mem_replicate, ν.parts_pos]

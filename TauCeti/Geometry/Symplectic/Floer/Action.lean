@@ -248,6 +248,18 @@ theorem hamiltonianAction_comp_neg (ω : SymplecticForm V) {H : ℝ → V → �
     intervalIntegral.integral_comp_neg (fun t ↦ H t (x t)), neg_zero, h]
   ring
 
+/-- **Rotating a loop and its Hamiltonian preserves the action.** If the loop `x` and the
+Hamiltonian `H` are `1`-periodic, the loop `t ↦ x(t + a)` has, for the Hamiltonian
+`t ↦ H(t + a)`, the action of `x` for `H`. -/
+theorem hamiltonianAction_comp_add_right (ω : SymplecticForm V) {H : ℝ → V → ℝ} {x : ℝ → V}
+    (hH : Periodic H 1) (hx : Periodic x 1) (a : ℝ) :
+    ω.hamiltonianAction (fun t ↦ H (t + a)) (fun t ↦ x (t + a)) = ω.hamiltonianAction H x := by
+  have hper : Periodic (fun t ↦ H t (x t)) 1 := fun t ↦ by simp only [hH t, hx t]
+  have h := hper.intervalIntegral_add_eq a 0
+  rw [zero_add, add_comm a] at h
+  simp only [hamiltonianAction_def, ω.loopArea_comp_add_right hx,
+    intervalIntegral.integral_comp_add_right (fun t ↦ H t (x t)), zero_add, h]
+
 end Action
 
 section Curvature

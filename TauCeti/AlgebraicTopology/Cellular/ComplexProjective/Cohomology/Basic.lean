@@ -29,7 +29,8 @@ This is the additive computation. The cup-product ring `K[u]/(uⁿ⁺¹)` is com
 * `TauCeti.ComplexProjectiveSpace.projective_singularHomology`: the singular homology of `CPⁿ`
   with projective coefficients is projective in every degree.
 * `TauCeti.ComplexProjectiveSpace.singularCohomologyEquiv`: for `i ≤ n`,
-  `H²ⁱ(CPⁿ; R, M) ≃ₗ[k] (R ⟶ M)`, the Kronecker map read through `singularHomologyIso`.
+  `H²ⁱ(CPⁿ; R, M) ≃ₗ[k] (R ⟶ M)`, the Kronecker map read through `singularHomologyIso`, natural
+  in `M` (`TauCeti.ComplexProjectiveSpace.singularCohomologyEquiv_singularCohomologyValueMap`).
 * `TauCeti.ComplexProjectiveSpace.singularCohomologyEquivSelf`: for `i ≤ n`,
   `H²ⁱ(CPⁿ; k, M) ≃ₗ[k] M`.
 * `TauCeti.ComplexProjectiveSpace.isZero_singularCohomology_of_odd` and
@@ -90,6 +91,16 @@ theorem singularCohomologyEquiv_apply {i : ℕ} (hi : i ≤ n)
       (singularHomologyIso R hi).inv ≫
         (TopCat.of (ComplexProjectiveSpace n)).singularKronecker k (2 * i) α := by
   simp [singularCohomologyEquiv, Linear.homCongr_apply]
+
+/-- The equivalence `H²ⁱ(CPⁿ; R, M) ≃ (R ⟶ M)` is natural in the module `M` of cochain values. -/
+theorem singularCohomologyEquiv_singularCohomologyValueMap {N : ModuleCat.{0} k} (g : M ⟶ N)
+    {i : ℕ} (hi : i ≤ n)
+    (α : (TopCat.of (ComplexProjectiveSpace n)).singularCohomology R k M (2 * i)) :
+    singularCohomologyEquiv R N hi
+        ((TopCat.of (ComplexProjectiveSpace n)).singularCohomologyValueMap k g (2 * i) α) =
+      singularCohomologyEquiv R M hi α ≫ g := by
+  rw [singularCohomologyEquiv_apply, singularCohomologyEquiv_apply,
+    TopCat.singularKronecker_coefficient_naturality, Category.assoc]
 
 /-- **The odd-degree cohomology of complex projective space vanishes.** `Hᵐ(CPⁿ; R, M) = 0` for
 odd `m`, for every projective coefficient module `R` and every module `M`. -/
