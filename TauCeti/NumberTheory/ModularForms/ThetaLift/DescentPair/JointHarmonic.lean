@@ -96,20 +96,16 @@ private theorem fockMatrix_mulVec_highestVector :
       (Int.castRingHom ℂ)
   have hha (τ : InfinitePlace E) : highestArray ℂ (O.paramV τ) = 1 :=
     highestArray_of_strictAnti ℂ (O.strictAnti_paramV τ)
-  have hrow : (O.fockMatrix.map (Int.cast : ℤ → ℂ)) p =
-      kroneckerPi A (fun τ ↦ (p.1 τ, p.2 τ)) := by
-    funext u
+  have hmat : O.fockMatrix.map (Int.cast : ℤ → ℂ) =
+      (kroneckerPi A).submatrix (fun p τ ↦ (p.1 τ, p.2 τ)) (Equiv.refl _) := by
+    ext p u
     simp [A, fockMatrix_apply, kroneckerPi_apply, Int.cast_prod]
   have h1 (τ : InfinitePlace E) := mixedCartanMatrix_mulVec_evalVector_one (R := ℂ)
     (O.rowLen_zero_complementShape τ) (O.colLen_complementShape_add_colLen_minusShape τ)
     (O.rowLen_weightShape τ) (O.colLen_zero_weightShape_le τ)
-  change (O.fockMatrix.map (Int.cast : ℤ → ℂ)) p ⬝ᵥ _ = _
-  rw [hrow, highestVector_def, prodEvalVector_def]
-  simp only [hha]
-  change (kroneckerPi A *ᵥ fun u ↦ ∏ τ, evalVector (O.weightShape τ)
-    (O.colLen_zero_weightShape_le τ) 1 (u τ)) (fun τ ↦ (p.1 τ, p.2 τ)) = _
-  rw [kroneckerPi_mulVec_prod]
-  simp only [A, h1, Finset.prod_mul_distrib]
+  rw [hmat, Matrix.submatrix_mulVec_equiv, highestVector_def, prodEvalVector_def]
+  simp only [Equiv.refl_symm, Equiv.coe_refl, Function.comp_id, Function.comp_apply, hha,
+    kroneckerPi_mulVec_prod, A, h1, Finset.prod_mul_distrib]
 
 namespace FitsParams
 
