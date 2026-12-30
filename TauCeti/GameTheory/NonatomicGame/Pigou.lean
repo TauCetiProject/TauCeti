@@ -8,7 +8,7 @@ module
 public import TauCeti.GameTheory.NonatomicGame
 
 /-!
-# Sharpness of the affine Wardrop bound
+# Pigou's network and the sharpness of the affine Wardrop bound
 
 In `TauCeti.NonatomicGame.pigou ℓ`, a unit of demand can take either a link of constant
 latency `1` or a link of latency `ℓ x` at load `x`. Each route uses just one link, so
@@ -19,11 +19,13 @@ characterize feasibility and equilibrium in terms of the two route flows.
 Sending all demand along the second link is a Wardrop equilibrium exactly when `ℓ 1 ≤ 1`
 (`TauCeti.NonatomicGame.isWardrop_pigou_zero_one_iff`).
 
-For `ℓ = id`, the flow `(0, 1)` is therefore a Wardrop equilibrium
-(`TauCeti.NonatomicGame.isWardrop_pigou`). The total latency is `1` at this equilibrium
-and `3/4` at the feasible equal split
+For `ℓ = id`, the flow `(0, 1)` is the only Wardrop equilibrium
+(`TauCeti.NonatomicGame.isWardrop_pigou_id_iff`), and the equal split is the only feasible flow
+of least total latency (`TauCeti.NonatomicGame.isMinOn_totalLatency_pigou_id_iff`). The total
+latency is `1` at the equilibrium and `3/4` at the equal split
 (`TauCeti.NonatomicGame.totalLatency_pigou_zero_one` and
-`TauCeti.NonatomicGame.totalLatency_pigou_half`).
+`TauCeti.NonatomicGame.totalLatency_pigou_half`), so the equilibrium costs `4/3` times the
+optimum (`TauCeti.NonatomicGame.totalLatency_pigou_id_eq_mul`).
 
 For affine latencies with nonnegative coefficients,
 `TauCeti.NonatomicGame.isLeast_affine_wardrop_bound` shows that the factor `4/3` in
@@ -101,9 +103,22 @@ theorem isWardrop_pigou_zero_one_iff :
   simp
 
 /-- When the second link's latency equals its load, sending the entire demand along it
-is a Wardrop equilibrium. -/
-theorem isWardrop_pigou : (pigou id).IsWardrop (fun _ ↦ ![0, 1]) :=
-  (isWardrop_pigou_zero_one_iff id).mpr le_rfl
+is the only Wardrop equilibrium. -/
+theorem isWardrop_pigou_id_iff {f : Unit → Fin 2 → ℝ} :
+    (pigou id).IsWardrop f ↔ f = fun _ ↦ ![0, 1] := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨hf, hused, -⟩ := (isWardrop_pigou_iff id f).1 h
+    obtain ⟨h0, -, hsum⟩ := (isFeasible_pigou_iff id f).1 hf
+    -- If the first link were used, the second would carry less than one unit and cost less.
+    have hzero : f () 0 = 0 := h0.eq_of_not_lt' fun hpos ↦ by
+      have := hused hpos
+      simp only [id_eq] at this
+      linarith
+    have hone : f () 1 = 1 := by linarith
+    funext k p
+    fin_cases p <;> simp [hzero, hone]
+  · rintro rfl
+    exact (isWardrop_pigou_zero_one_iff id).2 le_rfl
 
 /-- The total latency of a flow `(u, v)` in `pigou ℓ` is `u + v * ℓ v`. -/
 @[simp]
@@ -119,6 +134,39 @@ theorem totalLatency_pigou_zero_one : (pigou id).totalLatency (fun _ ↦ ![0, 1]
 theorem totalLatency_pigou_half : (pigou id).totalLatency (fun _ _ ↦ 1 / 2) = 3 / 4 := by
   norm_num
 
+/-- The equal split is the only feasible flow of least total latency in `pigou id`. -/
+theorem isMinOn_totalLatency_pigou_id_iff {f : Unit → Fin 2 → ℝ} (hf : (pigou id).IsFeasible f) :
+    IsMinOn (pigou id).totalLatency {g | (pigou id).IsFeasible g} f ↔ f = fun _ _ ↦ 1 / 2 := by
+  -- A feasible flow `(u, v)` costs `(v - 1/2) ^ 2` more than the equal split.
+  have key {g : Unit → Fin 2 → ℝ} (hg : (pigou id).IsFeasible g) :
+      (pigou id).totalLatency g = 3 / 4 + (g () 1 - 1 / 2) ^ 2 := by
+    obtain ⟨-, -, hsum⟩ := (isFeasible_pigou_iff id g).1 hg
+    rw [totalLatency_pigou, id_eq]
+    linear_combination hsum
+  refine ⟨fun hmin ↦ ?_, ?_⟩
+  · have hle := isMinOn_iff.1 hmin _ (isFeasible_pigou_half id)
+    rw [totalLatency_pigou_half, key hf] at hle
+    have hsq : (f () 1 - 1 / 2) ^ 2 = 0 := le_antisymm (by linarith) (sq_nonneg _)
+    have hone : f () 1 = 1 / 2 := sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 hsq)
+    obtain ⟨-, -, hsum⟩ := (isFeasible_pigou_iff id f).1 hf
+    have hzero : f () 0 = 1 / 2 := by linarith
+    funext k p
+    fin_cases p <;> simp [hzero, hone]
+  · rintro rfl
+    refine isMinOn_iff.2 fun g hg ↦ ?_
+    rw [totalLatency_pigou_half, key hg]
+    exact le_add_of_nonneg_right (sq_nonneg _)
+
+/-- In `pigou id`, a Wardrop equilibrium costs `4/3` times a feasible flow of least total
+latency. -/
+theorem totalLatency_pigou_id_eq_mul {f g : Unit → Fin 2 → ℝ} (hf : (pigou id).IsWardrop f)
+    (hg : (pigou id).IsFeasible g)
+    (hmin : IsMinOn (pigou id).totalLatency {h | (pigou id).IsFeasible h} g) :
+    (pigou id).totalLatency f = 4 / 3 * (pigou id).totalLatency g := by
+  rw [isWardrop_pigou_id_iff.1 hf, (isMinOn_totalLatency_pigou_id_iff hg).1 hmin,
+    totalLatency_pigou_zero_one, totalLatency_pigou_half]
+  norm_num
+
 /-- For one commodity, two routes and two resources with affine latencies of nonnegative
 slope and intercept, `4/3` is the least uniform factor bounding the total latency of a
 Wardrop equilibrium by that of any feasible flow. -/
@@ -132,7 +180,8 @@ theorem isLeast_affine_wardrop_bound :
   intro c hc
   have hbound : 1 ≤ c * (3 / 4) := by
     rw [← totalLatency_pigou_zero_one, ← totalLatency_pigou_half]
-    refine hc (pigou id) ![0, 1] ![1, 0] ?_ ?_ ?_ _ _ isWardrop_pigou (isFeasible_pigou_half id) <;>
+    refine hc (pigou id) ![0, 1] ![1, 0] ?_ ?_ ?_ _ _ (isWardrop_pigou_id_iff.2 rfl)
+      (isFeasible_pigou_half id) <;>
       simp [Fin.forall_fin_two]
   linarith only [hbound]
 
