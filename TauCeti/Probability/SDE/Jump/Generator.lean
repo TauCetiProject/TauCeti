@@ -50,7 +50,7 @@ So, under all of these assumptions, for every measurable process `X` the process
   additive on `C²` functions with integrable jump integrands.
 * `TauCeti.Probability.IsJumpLipschitz.jumpGenerator_add`: for Lipschitz coefficients with every
   `F(x, ·)` a.e. strongly measurable and `F(0, ·)` square integrable, `L` is additive on `C²`
-  functions with compact support.
+  functions with a Lipschitz derivative.
 * `TauCeti.Probability.measurable_jumpGenerator`: `L f` is Borel for Borel `f`, `b` and `σ`, jointly
   measurable `F` and s-finite `ν`.
 * `TauCeti.Probability.IsJumpLipschitz.exists_lintegral_eNorm_add_sub_sub_fderiv_le`: for Lipschitz
@@ -212,22 +212,21 @@ theorem IsJumpLipschitz.exists_lintegral_eNorm_add_sub_sub_fderiv_le_of_contDiff
   hLip.exists_lintegral_eNorm_add_sub_sub_fderiv_le hF hF0 (hf.differentiable two_ne_zero) hL hfc
 
 /-- Under the Lipschitz condition, with every `F(x, ·)` `ν`-a.e. strongly measurable and
-`∫ |F(0, z)|² ν(dz) < ∞`, the generator is additive on the functions of class `C²` with compact
-support. -/
-theorem IsJumpLipschitz.jumpGenerator_add {K : ℝ} (hLip : IsJumpLipschitz ν univ b σ F K)
-    (hF : ∀ x, AEStronglyMeasurable (F x) ν) (hF0 : ∫⁻ z, ‖F 0 z‖ₑ ^ 2 ∂ν < ∞)
-    (hf : ContDiff ℝ 2 f) (hfc : HasCompactSupport f) (hg : ContDiff ℝ 2 g)
-    (hgc : HasCompactSupport g) :
+`∫ |F(0, z)|² ν(dz) < ∞`, the generator is additive on the functions of class `C²` with a Lipschitz
+derivative. These include the functions of class `C²` with compact support, by
+`HasCompactSupport.exists_lipschitzWith_fderiv`. -/
+theorem IsJumpLipschitz.jumpGenerator_add {K : ℝ} {L M : ℝ≥0}
+    (hLip : IsJumpLipschitz ν univ b σ F K) (hF : ∀ x, AEStronglyMeasurable (F x) ν)
+    (hF0 : ∫⁻ z, ‖F 0 z‖ₑ ^ 2 ∂ν < ∞) (hf : ContDiff ℝ 2 f) (hfL : LipschitzWith L (fderiv ℝ f))
+    (hg : ContDiff ℝ 2 g) (hgL : LipschitzWith M (fderiv ℝ g)) :
     jumpGenerator ν b σ F (f + g) = jumpGenerator ν b σ F f + jumpGenerator ν b σ F g := by
   ext x
   have hFx : MemLp (F x) 2 ν := by
     have h0 := (hF 0).memLp_two_iff_lintegral_enorm_sq_lt_top.2 hF0
     simpa using hLip.memLp (x := x) (by simpa using h0) (by simpa using hF x)
-  have hi {h : EuclideanSpace ℝ ι → ℝ} (hh : ContDiff ℝ 2 h) (hhc : HasCompactSupport h) :
-      Integrable (fun z ↦ h (x + F x z) - h x - fderiv ℝ h x (F x z)) ν := by
-    obtain ⟨L, hL⟩ := hhc.exists_lipschitzWith_fderiv hh
-    exact hFx.integrable_add_sub_sub_fderiv (hh.differentiable two_ne_zero) hL x
-  exact Probability.jumpGenerator_add hf.contDiffAt hg.contDiffAt (hi hf hfc) (hi hg hgc)
+  exact Probability.jumpGenerator_add hf.contDiffAt hg.contDiffAt
+    (hFx.integrable_add_sub_sub_fderiv (hf.differentiable two_ne_zero) hfL x)
+    (hFx.integrable_add_sub_sub_fderiv (hg.differentiable two_ne_zero) hgL x)
 
 /-! ### Measurability and boundedness -/
 

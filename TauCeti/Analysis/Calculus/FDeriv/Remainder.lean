@@ -431,14 +431,6 @@ theorem HasCompactSupport.exists_norm_add_sub_sub_fderiv_le (hgc : HasCompactSup
           gcongr
           linarith [show 0 ≤ L * (1 + 4 * R ^ 2) by positivity]
 
-/-- The bound `‖g (x + h) - g x - Dg(x) h‖ ≤ C ‖h‖² / (1 + ‖x‖²)` for a compactly supported map
-`g` of class `C²`. -/
-theorem HasCompactSupport.exists_norm_add_sub_sub_fderiv_le_of_contDiff
-    (hgc : HasCompactSupport g) (hg : ContDiff ℝ 2 g) :
-    ∃ C, 0 ≤ C ∧ ∀ x h, ‖g (x + h) - g x - fderiv ℝ g x h‖ ≤ C * ‖h‖ ^ 2 / (1 + ‖x‖ ^ 2) :=
-  let ⟨_, hL⟩ := hgc.exists_lipschitzWith_fderiv hg
-  hgc.exists_norm_add_sub_sub_fderiv_le (hg.differentiable two_ne_zero) hL
-
 /-- **The remainder of an affine approximation under a modulus.** Let `f` be differentiable at
 every point of the closed ball of radius `‖v‖` about `ω`, let `L` be a continuous linear map with
 `‖f'(ω + w) - L‖ ≤ φ ‖w‖` for `‖w‖ ≤ ‖v‖`, and let `φ` be monotone on `[0, ‖v‖]`. Then
