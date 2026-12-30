@@ -133,8 +133,8 @@ theorem simplyConnectedCover_coroot
         (b.valid_componentDynkinType i.1)).coroot i.2) :=
   coroot_pi _ i
 
-/-- Two roots of the simply connected cover from one component pair as in the pinned simply connected
-root datum of that component. -/
+/-- Two roots of the simply connected cover from one component pair as in the pinned simply
+connected root datum of that component. -/
 @[simp]
 theorem simplyConnectedCover_pairing_mk_mk (C : P.Component)
     (i j : Fin (b.componentDynkinType C).numRoots) :
