@@ -14,16 +14,26 @@ A bounded set in a normed division algebra over `ℝ` (such as `ℝ` itself, or 
 finitely many rational numbers whose denominator is at most a given bound `N`: such a rational
 `r` is determined by the pair `(r.num, r.den)`, and both coordinates are bounded. This is the
 finiteness behind the fact that infinitely many rational approximations to a real number must
-have unbounded denominators.
+have unbounded denominators. In the other direction, a nonzero rational cannot be small when its
+denominator is bounded: its absolute value is at least the inverse of its denominator.
 
 ## Main results
 
 * `Bornology.IsBounded.finite_setOf_rat_den_le`: for a bounded set `s` in a normed division ring
   `K` that is a normed `ℝ`-algebra, and `N : ℕ`, the rationals `r` with `r.den ≤ N` and
   `(r : K) ∈ s` form a finite set.
+* `Rat.inv_den_le_abs`: `(q.den)⁻¹ ≤ |q|` for `q ≠ 0`.
 -/
 
 public section
+
+/-- A nonzero rational number is at least the inverse of its denominator in absolute value, in every
+linearly ordered field. -/
+theorem Rat.inv_den_le_abs {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] {q : ℚ}
+    (hq : q ≠ 0) : (q.den : K)⁻¹ ≤ |(q : K)| := by
+  have h : (1 : K) ≤ |(q.num : K)| := by exact_mod_cast Int.one_le_abs (Rat.num_ne_zero.2 hq)
+  rw [Rat.cast_def, abs_div, Nat.abs_cast, ← one_div]
+  gcongr
 
 namespace Bornology.IsBounded
 
