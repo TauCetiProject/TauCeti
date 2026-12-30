@@ -36,11 +36,11 @@ When every bracket of `L` lies in `I L`, the reduced Lie algebra is abelian, and
 `Û(L)` is commutative: it is the symmetric algebra `Sym_{R ⧸ I}((R ⧸ I) ⊗[R] L)`
 (`Ideal.envelopingAdicCompletionQuotientSymmetricAlgebraEquiv`), and for a basis `b` of `L` it is
 the polynomial ring over `R ⧸ I` in the variables `b i`
-(`Ideal.envelopingAdicCompletionQuotientMvPolynomialEquiv`). This applies to the rescaled lattices
-`a • L` (`LieSubalgebra.smulTop`) modulo every finitely generated ideal `I` containing `a`. For a
-basis `b` of `L` and a regular `a`, `Û(a • L) ⧸ I Û(a • L)` is the polynomial ring over `R ⧸ I` in
-the variables `a • b i` (`LieSubalgebra.envelopingAdicCompletionSMulTopQuotientEquiv`). With
-`a = πⁿ`, `n ≥ 1` and `I = (π)`, the deformations `Û(πⁿ h)_K` of Ardakov and Wadsley have
+(`Module.Basis.envelopingAdicCompletionQuotientMvPolynomialEquiv`). This applies to the rescaled
+lattices `a • L` (`LieSubalgebra.smulTop`) modulo every finitely generated ideal `I` containing `a`.
+For a basis `b` of `L` and a regular `a`, `Û(a • L) ⧸ I Û(a • L)` is the polynomial ring over
+`R ⧸ I` in the variables `a • b i` (`LieSubalgebra.envelopingAdicCompletionSMulTopQuotientEquiv`).
+With `a = πⁿ`, `n ≥ 1` and `I = (π)`, the deformations `Û(πⁿ h)_K` of Ardakov and Wadsley have
 commutative degree-zero piece `Sym(h ⊗ k)`, a polynomial ring over `k` in `rank h` variables, while
 for `n = 0` the degree-zero piece `U(h ⊗ k)` is in general not commutative.
 
@@ -49,8 +49,8 @@ for `n = 0` the degree-zero piece `U(h ⊗ k)` is in general not commutative.
 * `Ideal.envelopingAdicCompletionQuotientEquiv`: `Û(L) ⧸ I Û(L) ≃+* U_{R ⧸ I}((R ⧸ I) ⊗[R] L)`.
 * `Ideal.envelopingAdicCompletionQuotientSymmetricAlgebraEquiv`: for `⁅L, L⁆ ⊆ I L`,
   `Û(L) ⧸ I Û(L) ≃ₐ[R] Sym_{R ⧸ I}((R ⧸ I) ⊗[R] L)`.
-* `Ideal.envelopingAdicCompletionQuotientMvPolynomialEquiv`: for `⁅L, L⁆ ⊆ I L` and a basis `b` of
-  `L`, `Û(L) ⧸ I Û(L) ≃ₐ[R] (R ⧸ I)[X_i]`, sending `b i` to `X i`.
+* `Module.Basis.envelopingAdicCompletionQuotientMvPolynomialEquiv`: for `⁅L, L⁆ ⊆ I L` and a
+  basis `b` of `L`, `Û(L) ⧸ I Û(L) ≃ₐ[R] (R ⧸ I)[X_i]`, sending `b i` to `X i`.
 * `LieSubalgebra.envelopingAdicCompletionSMulTopQuotientEquiv`: for a basis `b` of `L`, a regular
   scalar `a` and `a ∈ I`, `Û(a • L) ⧸ I Û(a • L) ≃ₐ[R] (R ⧸ I)[X_i]`, sending `a • b i` to `X i`.
 
@@ -210,7 +210,12 @@ theorem envelopingAdicCompletionQuotientSymmetricAlgebraEquiv_symm_ι (hI : I.FG
   rw [AlgEquiv.symm_apply_eq,
     envelopingAdicCompletionQuotientSymmetricAlgebraEquiv_mk_toCompletion_ι]
 
-variable {ι : Type*}
+end Ideal
+
+namespace Module.Basis
+
+variable {R : Type*} [CommRing R] {I : Ideal R} {L : Type*} [LieRing L] [LieAlgebra R L]
+  {ι : Type*}
 
 /-- **The reduction of `Û(L)` as a polynomial ring.** If every bracket of `L` lies in `I L` and `b`
 is a basis of `L`, then `Û(L) ⧸ I Û(L)` is the polynomial ring over `R ⧸ I` in the variables `X i`,
@@ -222,30 +227,30 @@ noncomputable def envelopingAdicCompletionQuotientMvPolynomialEquiv (b : Module.
   (I.envelopingAdicCompletionQuotientSymmetricAlgebraEquiv L hI h).trans
     ((SymmetricAlgebra.equivMvPolynomial (b.baseChange (R ⧸ I))).restrictScalars R)
 
-/-- `Ideal.envelopingAdicCompletionQuotientMvPolynomialEquiv` sends the class of `ι (b i)` to the
-variable `X i`. -/
+/-- `Module.Basis.envelopingAdicCompletionQuotientMvPolynomialEquiv` sends the class of `ι (b i)`
+to the variable `X i`. -/
 -- The `simp`-normal form is the primed version, since `simp` unfolds `ι` through `ι_apply`.
 theorem envelopingAdicCompletionQuotientMvPolynomialEquiv_mk_toCompletion_ι
     (b : Module.Basis ι R L) (hI : I.FG) (h : ∀ x y : L, ⁅x, y⁆ ∈ I • (⊤ : Submodule R L))
     (i : ι) :
-    envelopingAdicCompletionQuotientMvPolynomialEquiv b hI h
+    b.envelopingAdicCompletionQuotientMvPolynomialEquiv hI h
         (Ideal.Quotient.mk _
           ((I.map (algebraMap R (UniversalEnvelopingAlgebra R L))).algFiltration.toCompletion
             (UniversalEnvelopingAlgebra.ι R (b i)))) =
       MvPolynomial.X i := by
   rw [envelopingAdicCompletionQuotientMvPolynomialEquiv, AlgEquiv.trans_apply,
-    envelopingAdicCompletionQuotientSymmetricAlgebraEquiv_mk_toCompletion_ι,
+    Ideal.envelopingAdicCompletionQuotientSymmetricAlgebraEquiv_mk_toCompletion_ι,
     AlgEquiv.restrictScalars_apply, ← Module.Basis.baseChange_apply,
     SymmetricAlgebra.equivMvPolynomial_ι_apply]
 
 /-- The `simp`-normal form of
-`Ideal.envelopingAdicCompletionQuotientMvPolynomialEquiv_mk_toCompletion_ι`, with `ι R (b i)`
-written as `mkAlgHom R L (TensorAlgebra.ι R (b i))`. -/
+`Module.Basis.envelopingAdicCompletionQuotientMvPolynomialEquiv_mk_toCompletion_ι`, with
+`ι R (b i)` written as `mkAlgHom R L (TensorAlgebra.ι R (b i))`. -/
 @[simp]
 theorem envelopingAdicCompletionQuotientMvPolynomialEquiv_mk_toCompletion_ι'
     (b : Module.Basis ι R L) (hI : I.FG) (h : ∀ x y : L, ⁅x, y⁆ ∈ I • (⊤ : Submodule R L))
     (i : ι) :
-    envelopingAdicCompletionQuotientMvPolynomialEquiv b hI h
+    b.envelopingAdicCompletionQuotientMvPolynomialEquiv hI h
         (Ideal.Quotient.mk _
           ((I.map (algebraMap R (UniversalEnvelopingAlgebra R L))).algFiltration.toCompletion
             (UniversalEnvelopingAlgebra.mkAlgHom R L (TensorAlgebra.ι R (b i))))) =
@@ -253,18 +258,18 @@ theorem envelopingAdicCompletionQuotientMvPolynomialEquiv_mk_toCompletion_ι'
   rw [← UniversalEnvelopingAlgebra.ι_apply,
     envelopingAdicCompletionQuotientMvPolynomialEquiv_mk_toCompletion_ι]
 
-/-- The inverse of `Ideal.envelopingAdicCompletionQuotientMvPolynomialEquiv` sends the variable
-`X i` to the class of `ι (b i)`. -/
+/-- The inverse of `Module.Basis.envelopingAdicCompletionQuotientMvPolynomialEquiv` sends the
+variable `X i` to the class of `ι (b i)`. -/
 @[simp]
 theorem envelopingAdicCompletionQuotientMvPolynomialEquiv_symm_X (b : Module.Basis ι R L)
     (hI : I.FG) (h : ∀ x y : L, ⁅x, y⁆ ∈ I • (⊤ : Submodule R L)) (i : ι) :
-    (envelopingAdicCompletionQuotientMvPolynomialEquiv b hI h).symm (MvPolynomial.X i) =
+    (b.envelopingAdicCompletionQuotientMvPolynomialEquiv hI h).symm (MvPolynomial.X i) =
       Ideal.Quotient.mk _
         ((I.map (algebraMap R (UniversalEnvelopingAlgebra R L))).algFiltration.toCompletion
           (UniversalEnvelopingAlgebra.ι R (b i))) := by
   rw [AlgEquiv.symm_apply_eq, envelopingAdicCompletionQuotientMvPolynomialEquiv_mk_toCompletion_ι]
 
-end Ideal
+end Module.Basis
 
 namespace LieSubalgebra
 
@@ -292,7 +297,7 @@ noncomputable def envelopingAdicCompletionSMulTopQuotientEquiv (b : Module.Basis
     (I.envelopingAdicCompletion (smulTop R L a) ⧸
         I.map (algebraMap R (I.envelopingAdicCompletion (smulTop R L a)))) ≃ₐ[R]
       MvPolynomial ι (R ⧸ I) :=
-  Ideal.envelopingAdicCompletionQuotientMvPolynomialEquiv (smulTopBasis b ha) hI
+  (smulTopBasis b ha).envelopingAdicCompletionQuotientMvPolynomialEquiv hI
     (lie_mem_smul_top_of_mem haI)
 
 /-- `LieSubalgebra.envelopingAdicCompletionSMulTopQuotientEquiv` sends the class of `ι (a • b i)`
@@ -305,7 +310,7 @@ theorem envelopingAdicCompletionSMulTopQuotientEquiv_mk_toCompletion_ι (b : Mod
           ((I.map (algebraMap R (UniversalEnvelopingAlgebra R (smulTop R L a)))
             ).algFiltration.toCompletion (UniversalEnvelopingAlgebra.ι R (smulTopBasis b ha i)))) =
       MvPolynomial.X i :=
-  Ideal.envelopingAdicCompletionQuotientMvPolynomialEquiv_mk_toCompletion_ι _ _ _ i
+  Module.Basis.envelopingAdicCompletionQuotientMvPolynomialEquiv_mk_toCompletion_ι _ _ _ i
 
 /-- The `simp`-normal form of
 `LieSubalgebra.envelopingAdicCompletionSMulTopQuotientEquiv_mk_toCompletion_ι`, with `ι R x`
@@ -319,7 +324,7 @@ theorem envelopingAdicCompletionSMulTopQuotientEquiv_mk_toCompletion_ι' (b : Mo
             ).algFiltration.toCompletion (UniversalEnvelopingAlgebra.mkAlgHom R (smulTop R L a)
               (TensorAlgebra.ι R (smulTopBasis b ha i))))) =
       MvPolynomial.X i :=
-  Ideal.envelopingAdicCompletionQuotientMvPolynomialEquiv_mk_toCompletion_ι' _ _ _ i
+  Module.Basis.envelopingAdicCompletionQuotientMvPolynomialEquiv_mk_toCompletion_ι' _ _ _ i
 
 /-- The inverse of `LieSubalgebra.envelopingAdicCompletionSMulTopQuotientEquiv` sends the variable
 `X i` to the class of `ι (a • b i)`. -/
@@ -331,6 +336,6 @@ theorem envelopingAdicCompletionSMulTopQuotientEquiv_symm_X (b : Module.Basis ι
       Ideal.Quotient.mk _
         ((I.map (algebraMap R (UniversalEnvelopingAlgebra R (smulTop R L a)))
           ).algFiltration.toCompletion (UniversalEnvelopingAlgebra.ι R (smulTopBasis b ha i))) :=
-  Ideal.envelopingAdicCompletionQuotientMvPolynomialEquiv_symm_X _ _ _ i
+  Module.Basis.envelopingAdicCompletionQuotientMvPolynomialEquiv_symm_X _ _ _ i
 
 end LieSubalgebra
