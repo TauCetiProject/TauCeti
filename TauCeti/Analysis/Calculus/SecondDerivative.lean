@@ -94,8 +94,9 @@ Morse-theoretic definitions that use them.
   second derivative along the differential of the inner function.
 * `TauCeti.fderiv_apply_fderiv_fderiv_of_eventually_comp_eq`: if `f ∘ φ` is locally constant, then
   `Df(D²φ(v, w)) = -D²f(Dφ v, Dφ w)`.
-* `TauCeti.fderiv_fderiv_slice_right_apply`: the second derivative of the restriction of a map on
-  a product to a fibre is its second derivative on fibre directions.
+* `TauCeti.fderiv_fderiv_slice_left_apply`, `TauCeti.fderiv_fderiv_slice_right_apply`: the second
+  derivative of a slice of a map on a product is its second derivative on directions in the
+  corresponding factor.
 * `TauCeti.contDiffAt_fderiv_fderiv_slice_right`: the fibre second derivatives of a `C^{n+2}`
   map on a product form a `C^n` family over the base.
 * `TauCeti.eventually_isInvertible_fderiv_fderiv_slice_right`: if the fibre second derivative

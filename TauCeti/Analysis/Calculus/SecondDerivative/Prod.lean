@@ -9,19 +9,21 @@ public import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
-# The chain rule for a function of two scalar variables along a curve
+# The second-order chain rule along a curve in `𝕜 × 𝕜`
 
-For a function `f` of two variables in the base field `𝕜`, its first derivative at `(a, b)` in the
-coordinate directions `(1, 0)` and `(0, 1)` is the derivative of the slice `u ↦ f (u, b)`,
-respectively `v ↦ f (a, v)`, and likewise for the diagonal entries of its second derivative when
-`f` is `C²`. Along a curve `σ ↦ (x σ, y σ)` this gives the chain rules
+For a curve `σ ↦ (x σ, y σ)`, `ContDiffAt.deriv_deriv_comp_prodMk` gives the second-order
+counterpart of `DifferentiableAt.deriv_comp_prodMk` from `TauCeti.Analysis.Calculus.FDeriv.Prod`:
 
-`(f (x, y))′ = x′ ∂₁f + y′ ∂₂f`,
 `(f (x, y))′′ = x′ ^ 2 ∂₁₁f + x′ y′ (∂₁₂f + ∂₂₁f) + y′ ^ 2 ∂₂₂f + x′′ ∂₁f + y′′ ∂₂f`,
 
 with `∂₁f`, `∂₂f`, `∂₁₁f`, `∂₂₂f` the derivatives of the two slices through `(x, y)` and `∂₁₂f`,
 `∂₂₁f` the mixed entries `D²f (1, 0) (0, 1)`, `D²f (0, 1) (1, 0)` of the second derivative. No
 symmetry of the second derivative is used, so the field `𝕜` is arbitrary.
+
+The proof expands `TauCeti.iteratedDeriv_two_comp` using `TauCeti.fderiv_apply_mk_one_zero`
+and `TauCeti.hasDerivAt_slice_right` for the first derivatives and
+`TauCeti.fderiv_fderiv_slice_left_apply` and `TauCeti.fderiv_fderiv_slice_right_apply` for the
+diagonal second derivatives.
 
 -/
 

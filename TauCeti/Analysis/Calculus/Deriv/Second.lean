@@ -63,6 +63,8 @@ complete field they hold in particular when `p`, `φ` are analytic at `z` and `F
   `TauCeti.deriv_deriv_comp_mul_left` its second derivative.
 * `TauCeti.deriv_deriv_fun_add`, `TauCeti.deriv_deriv_fun_sub`: the second derivative of a sum and
   of a difference of functions that are `C²` at the point.
+* `TauCeti.deriv_and_deriv_deriv_mul_eq_of_eventuallyEq`: the first and second product rules
+  on both sides of a local identity `f g = h k`.
 * `TauCeti.deriv_deriv_linearCombination_eq_zero`: linear combinations of `C²` solutions of a
   linear second-order equation at a point are solutions.
 * `TauCeti.hasDerivAt_deriv_sum_of_eventuallyEq`: the second derivative of a function locally
