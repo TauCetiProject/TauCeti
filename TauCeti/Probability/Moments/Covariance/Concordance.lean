@@ -8,8 +8,7 @@ module
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Moments.Covariance
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.MeasureTheory.Measure.Interval
-import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.Probability.Cdf.Joint
 import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Moments.Covariance.Hoeffding
 
@@ -19,6 +18,8 @@ import TauCeti.Probability.Moments.Covariance.Hoeffding
 Two pairs of real random variables `(X, Y)` and `(X', Y')` with the same marginal laws are
 compared in the concordance order by comparing their joint distribution functions pointwise:
 `(X, Y)` is below `(X', Y')` when `P (X ≤ x, Y ≤ y) ≤ P' (X' ≤ x, Y' ≤ y)` for all `x` and `y`.
+Throughout, the variables and the products `X * Y` and `X' * Y'` are assumed integrable; second
+moments are not needed.
 
 By Hoeffding's identity the difference of the two covariances is the integral over the plane of the
 difference of the two joint distribution functions. Covariance is therefore monotone in the
@@ -44,11 +45,15 @@ margins.
 * P. Embrechts, A. McNeil and D. Straumann, *Correlation and dependency in risk management:
   properties and pitfalls* (1998), proof of Theorem 4, p. 24, for the use of Hoeffding's identity
   to compare covariances for fixed margins.
+* E. L. Lehmann, *Some concepts of dependence*, Ann. Math. Statist. 37 (1966), 1137–1153, Lemma 3,
+  for the equality case via Hoeffding's identity and right continuity when one pair is independent.
+  That case is `MeasureTheory.Integrable.indepFun_of_pqd_of_covariance_eq_zero`, whose proof is
+  adapted here.
 -/
 
 public section
 
-open Filter MeasureTheory Set Topology
+open MeasureTheory Set
 
 namespace ProbabilityTheory.IdentDistrib
 
@@ -84,8 +89,8 @@ theorem covariance_sub_covariance_eq_integral [IsZeroOrProbabilityMeasure P]
   simp only [sub_sub_sub_cancel_right]
 
 /-- **Covariance is monotone in the concordance order.** If `(X, Y)` and `(X', Y')` have the same
-marginal laws and the joint distribution function of `(X, Y)` is at most that of `(X', Y')`
-everywhere, then `cov[X, Y; P] ≤ cov[X', Y'; P']`. -/
+marginal laws, all variables and products are integrable, and the joint distribution function of
+`(X, Y)` is at most that of `(X', Y')` everywhere, then `cov[X, Y; P] ≤ cov[X', Y'; P']`. -/
 theorem covariance_le_covariance [IsZeroOrProbabilityMeasure P]
     (hX : IdentDistrib X X' P P') (hY : IdentDistrib Y Y' P P') (iX : Integrable X P)
     (iY : Integrable Y P) (iXY : Integrable (X * Y) P) (iXY' : Integrable (X' * Y') P')
@@ -94,67 +99,10 @@ theorem covariance_le_covariance [IsZeroOrProbabilityMeasure P]
   rw [← sub_nonneg, (hX.covariance_sub_covariance_eq_integral hY iX iY iXY iXY').2]
   exact integral_nonneg fun p ↦ sub_nonneg.2 (h p.1 p.2)
 
-/-- The increment of a joint distribution function is at most the sum of the increments of the
-marginal distribution functions. -/
-private theorem measureReal_le_and_le_le_add [IsFiniteMeasure P] (hX : AEMeasurable X P)
-    (hY : AEMeasurable Y P) {a a' b b' : ℝ} (ha : a ≤ a') (hb : b ≤ b') :
-    P.real {ω | X ω ≤ a' ∧ Y ω ≤ b'} ≤ P.real {ω | X ω ≤ a ∧ Y ω ≤ b} +
-      (P.real {ω | X ω ≤ a'} - P.real {ω | X ω ≤ a}) +
-      (P.real {ω | Y ω ≤ b'} - P.real {ω | Y ω ≤ b}) := by
-  have hsub : {ω | X ω ≤ a' ∧ Y ω ≤ b'} ⊆ {ω | X ω ≤ a ∧ Y ω ≤ b} ∪
-      ({ω | X ω ≤ a'} \ {ω | X ω ≤ a}) ∪ ({ω | Y ω ≤ b'} \ {ω | Y ω ≤ b}) := by
-    intro ω hω
-    simp only [mem_union, Set.mem_sdiff, mem_ofPred_eq] at hω ⊢
-    tauto
-  have hinc {Z : Ω → ℝ} (hZ : AEMeasurable Z P) {c c' : ℝ} (hc : c ≤ c') :
-      P.real {ω | Z ω ≤ c} + P.real ({ω | Z ω ≤ c'} \ {ω | Z ω ≤ c}) = P.real {ω | Z ω ≤ c'} := by
-    have hcc : {ω | Z ω ≤ c} ⊆ {ω | Z ω ≤ c'} := fun ω hω ↦ le_trans hω hc
-    have := measureReal_inter_add_sdiff₀ (μ := P) (s := {ω | Z ω ≤ c'})
-      (nullMeasurableSet_le hZ (aemeasurable_const (b := c)))
-    rwa [inter_eq_right.2 hcc] at this
-  have h₁ := measureReal_mono (μ := P) hsub
-  have h₂ := measureReal_union_le (μ := P) ({ω | X ω ≤ a ∧ Y ω ≤ b} ∪
-    ({ω | X ω ≤ a'} \ {ω | X ω ≤ a})) ({ω | Y ω ≤ b'} \ {ω | Y ω ≤ b})
-  have h₃ := measureReal_union_le (μ := P) {ω | X ω ≤ a ∧ Y ω ≤ b}
-    ({ω | X ω ≤ a'} \ {ω | X ω ≤ a})
-  linarith [hinc hX ha, hinc hY hb]
-
-/-- Two comparable joint distribution functions with the same margins that agree Lebesgue-almost
-everywhere on the plane agree everywhere, by right continuity. -/
-private theorem measureReal_le_and_le_eq_of_ae_eq [IsFiniteMeasure P]
-    (hX : AEMeasurable X P) (hY : AEMeasurable Y P) [IsFiniteMeasure P']
-    (h : ∀ x y, P.real {ω | X ω ≤ x ∧ Y ω ≤ y} ≤ P'.real {ω | X' ω ≤ x ∧ Y' ω ≤ y})
-    (hae : ∀ᵐ p : ℝ × ℝ, P'.real {ω | X' ω ≤ p.1 ∧ Y' ω ≤ p.2} =
-      P.real {ω | X ω ≤ p.1 ∧ Y ω ≤ p.2}) (x y : ℝ) :
-    P.real {ω | X ω ≤ x ∧ Y ω ≤ y} = P'.real {ω | X' ω ≤ x ∧ Y' ω ≤ y} := by
-  have hcdf {Z : Ω → ℝ} (hZ : AEMeasurable Z P) (z : ℝ) :
-      Tendsto (fun t ↦ P.real {ω | Z ω ≤ t}) (𝓝[>] z) (𝓝 (P.real {ω | Z ω ≤ z})) := by
-    simpa only [map_measureReal_apply_of_aemeasurable hZ measurableSet_Iic] using!
-      tendsto_measureReal_Iic_nhdsGT (μ := P.map Z) ⟨z + 1, lt_add_one z, measure_ne_top _ _⟩
-  -- Approach the corner from its open upper quadrant, avoiding the exceptional null set.
-  have hne : (𝓝[Ioi x ×ˢ Ioi y] (x, y) ⊓ ae volume).NeBot :=
-    (isOpen_Ioi.prod isOpen_Ioi).neBot_nhdsWithin_inf_ae (by simp [closure_prod_eq])
-  have hle : 𝓝[Ioi x ×ˢ Ioi y] (x, y) ⊓ ae volume ≤ 𝓝[>] x ×ˢ 𝓝[>] y :=
-    inf_le_left.trans (nhdsWithin_prod_eq x y _ _).le
-  have hlim : Tendsto (fun p : ℝ × ℝ ↦ P.real {ω | X ω ≤ x ∧ Y ω ≤ y} +
-      (P.real {ω | X ω ≤ p.1} - P.real {ω | X ω ≤ x}) +
-      (P.real {ω | Y ω ≤ p.2} - P.real {ω | Y ω ≤ y})) (𝓝[Ioi x ×ˢ Ioi y] (x, y) ⊓ ae volume)
-      (𝓝 (P.real {ω | X ω ≤ x ∧ Y ω ≤ y})) := by
-    have hx := ((hcdf hX x).comp (tendsto_fst.mono_left hle)).sub_const (P.real {ω | X ω ≤ x})
-    have hy := ((hcdf hY y).comp (tendsto_snd.mono_left hle)).sub_const (P.real {ω | Y ω ≤ y})
-    simpa using (hx.const_add (P.real {ω | X ω ≤ x ∧ Y ω ≤ y})).add hy
-  refine (h x y).antisymm (ge_of_tendsto hlim ?_)
-  filter_upwards [mem_inf_of_left self_mem_nhdsWithin, mem_inf_of_right hae] with p hp he
-  calc P'.real {ω | X' ω ≤ x ∧ Y' ω ≤ y}
-      ≤ P'.real {ω | X' ω ≤ p.1 ∧ Y' ω ≤ p.2} :=
-        measureReal_mono fun ω hω ↦ ⟨hω.1.trans hp.1.le, hω.2.trans hp.2.le⟩
-    _ = P.real {ω | X ω ≤ p.1 ∧ Y ω ≤ p.2} := he
-    _ ≤ _ := measureReal_le_and_le_le_add hX hY hp.1.le hp.2.le
-
 /-- **Covariance is strictly monotone in the concordance order.** Let `(X, Y)` and `(X', Y')` have
-the same marginal laws, the joint distribution function of `(X, Y)` being at most that of
-`(X', Y')` everywhere. Then the two covariances are equal exactly when the two pairs have the same
-joint law. -/
+the same marginal laws, let all variables and products be integrable, and let the joint
+distribution function of `(X, Y)` be at most that of `(X', Y')` everywhere. Then the two covariances
+are equal exactly when the two pairs have the same joint law. -/
 theorem covariance_eq_covariance_iff [IsZeroOrProbabilityMeasure P]
     (hX : IdentDistrib X X' P P') (hY : IdentDistrib Y Y' P P') (iX : Integrable X P)
     (iY : Integrable Y P) (iXY : Integrable (X * Y) P) (iXY' : Integrable (X' * Y') P')
@@ -170,8 +118,8 @@ theorem covariance_eq_covariance_iff [IsZeroOrProbabilityMeasure P]
     obtain ⟨hint, heq⟩ := hX.covariance_sub_covariance_eq_integral hY iX iY iXY iXY'
     have hae := (integral_eq_zero_iff_of_nonneg
       (fun p : ℝ × ℝ ↦ sub_nonneg.2 (h p.1 p.2)) hint).1 (heq.symm.trans (sub_eq_zero.2 hcov.symm))
-    have hcdf := measureReal_le_and_le_eq_of_ae_eq mX mY h
-      (hae.mono fun p hp ↦ sub_eq_zero.1 hp)
+    have hcdf := mX.measureReal_le_and_le_eq_of_ae_eq mY mX' mY'
+      (hae.mono fun p hp ↦ (sub_eq_zero.1 hp).symm)
     -- Read as vectors, the two pairs have the same mass on every lower orthant.
     have hv : AEMeasurable (fun ω ↦ ![X ω, Y ω]) P :=
       aemeasurable_pi_iff.2 (Fin.forall_fin_two.2 ⟨mX, mY⟩)

@@ -31,7 +31,7 @@ comparison. Atoms are allowed in both laws.
 * `ProbabilityTheory.HasLaw.covariance_eq_covariance_comonotoneLaw_iff` and
   `ProbabilityTheory.HasLaw.covariance_countermonotoneLaw_eq_covariance_iff`: the bounds are
   attained only by the comonotone and the countermonotone law;
-* `MeasureTheory.Measure.covariance_comonotoneLaw` and
+* `TauCeti.covariance_comonotoneLaw` and
   `MeasureTheory.Measure.covariance_countermonotoneLaw`: the extreme values as covariances of
   quantile functions.
 
@@ -50,14 +50,13 @@ namespace TauCeti
 
 /-! ### The extreme values -/
 
-/-- The covariance of the two coordinates under the comonotone law of `μ` and `ν` is the covariance
-of the two quantile functions at one uniform level. -/
-theorem _root_.MeasureTheory.Measure.covariance_comonotoneLaw (μ ν : Measure ℝ) :
-    cov[fun y ↦ y 0, fun y ↦ y 1; comonotoneLaw ![μ, ν]] =
-      cov[μ.quantile, ν.quantile; volume.restrict (Ioo 0 1)] := by
-  rw [comonotoneLaw_def, covariance_map_fun (measurable_pi_apply 0).aestronglyMeasurable
-    (measurable_pi_apply 1).aestronglyMeasurable (by fun_prop)]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+/-- The covariance of two coordinates under the comonotone law of a family `μ` is the covariance of
+the two quantile functions at one uniform level. -/
+theorem covariance_comonotoneLaw {ι : Type*} (μ : ι → Measure ℝ) (i j : ι) :
+    cov[fun y ↦ y i, fun y ↦ y j; comonotoneLaw μ] =
+      cov[(μ i).quantile, (μ j).quantile; volume.restrict (Ioo 0 1)] := by
+  rw [comonotoneLaw_def, covariance_map_fun (measurable_pi_apply i).aestronglyMeasurable
+    (measurable_pi_apply j).aestronglyMeasurable (Measurable.aemeasurable (by fun_prop))]
 
 /-- The covariance of the two coordinates under the countermonotone law of `μ` and `ν` is the
 covariance of the quantile function of `μ` at a uniform level `t` and that of `ν` at `1 - t`. -/
@@ -87,39 +86,6 @@ private theorem hasLaw_eval_countermonotoneLaw [IsProbabilityMeasure μ] [IsProb
       HasLaw (fun y ↦ y 1) ν (μ.countermonotoneLaw ν) :=
   ⟨⟨(measurable_pi_apply 0).aemeasurable, μ.map_eval_zero_countermonotoneLaw ν⟩,
     ⟨(measurable_pi_apply 1).aemeasurable, μ.map_eval_one_countermonotoneLaw ν⟩⟩
-
-/-- The Fréchet-Hoeffding bounds for a pair: its joint distribution function lies between those of
-the countermonotone and the comonotone law. -/
-private theorem measureReal_le_and_le_bounds [IsProbabilityMeasure P]
-    (hX : HasLaw X μ P) (hY : HasLaw Y ν P) (x y : ℝ) :
-    (μ.countermonotoneLaw ν).real {z | z 0 ≤ x ∧ z 1 ≤ y} ≤ P.real {ω | X ω ≤ x ∧ Y ω ≤ y} ∧
-      P.real {ω | X ω ≤ x ∧ Y ω ≤ y} ≤ (comonotoneLaw ![μ, ν]).real {z | z 0 ≤ x ∧ z 1 ≤ y} := by
-  have hIic : {z : Fin 2 → ℝ | z 0 ≤ x ∧ z 1 ≤ y} = Iic ![x, y] :=
-    (OrderIso.finTwoArrowIso ℝ).preimage_Iic (x, y)
-  have hv : AEMeasurable (fun ω ↦ ![X ω, Y ω]) P :=
-    aemeasurable_pi_iff.2 (Fin.forall_fin_two.2 ⟨hX.aemeasurable, hY.aemeasurable⟩)
-  have h₀ : (P.map fun ω ↦ ![X ω, Y ω]).map (fun z ↦ z 0) = μ :=
-    (AEMeasurable.map_map_of_aemeasurable (measurable_pi_apply 0).aemeasurable hv).trans hX.map_eq
-  have h₁ : (P.map fun ω ↦ ![X ω, Y ω]).map (fun z ↦ z 1) = ν :=
-    (AEMeasurable.map_map_of_aemeasurable (measurable_pi_apply 1).aemeasurable hv).trans hY.map_eq
-  have hP : (P.map fun ω ↦ ![X ω, Y ω]).real (Iic ![x, y]) = P.real {ω | X ω ≤ x ∧ Y ω ≤ y} := by
-    rw [map_measureReal_apply_of_aemeasurable hv measurableSet_Iic, ← hIic]
-    rfl
-  have := (Measure.isProbabilityMeasure_map_iff hv).2 ‹_›
-  have h := (P.map fun ω ↦ ![X ω, Y ω]).frechetHoeffding_bounds ![x, y]
-  rw [hP, frechetLower_fin_two, Fin.forall_fin_two, h₀, h₁] at h
-  rw [hIic, Measure.measureReal_countermonotoneLaw_Iic, measureReal_comonotoneLaw_Iic]
-  exact ⟨h.1, by simpa [Fin.forall_fin_two] using h.2⟩
-
-/-- A pair `(X, Y)` has the joint law of the two coordinates under a law `ρ` on `Fin 2 → ℝ` exactly
-when the vector `![X, Y]` has law `ρ`. -/
-private theorem identDistrib_eval_iff_hasLaw {ρ : Measure (Fin 2 → ℝ)} :
-    IdentDistrib (fun ω ↦ (X ω, Y ω)) (fun z ↦ (z 0, z 1)) P ρ ↔
-      HasLaw (fun ω ↦ ![X ω, Y ω]) ρ P := by
-  have hρ : HasLaw (fun z : Fin 2 → ℝ ↦ (z 0, z 1)) (ρ.map MeasurableEquiv.finTwoArrow) ρ :=
-    hasLaw_map MeasurableEquiv.finTwoArrow.measurable.aemeasurable
-  exact Iff.trans ⟨fun h ↦ h.symm.hasLaw hρ, fun h ↦ h.identDistrib hρ⟩
-    MeasurableEquiv.finTwoArrow.hasLaw_map_iff
 
 /-- Two pairs whose coordinates have the same square-integrable laws `μ` and `ν` and whose joint
 distribution functions are comparable: their covariances compare the same way, with equality only
@@ -153,7 +119,7 @@ private theorem covariance_comonotoneLaw_compare
   have : IsProbabilityMeasure ν := hY.isProbabilityMeasure_iff.1 ‹_›
   exact covariance_le_and_eq_iff hX hY hasLaw_eval_comonotoneLaw.1 hasLaw_eval_comonotoneLaw.2
     ((hX.identDistrib .id).memLp_snd iX) ((hY.identDistrib .id).memLp_snd iY)
-    fun x y ↦ (measureReal_le_and_le_bounds hX hY x y).2
+    (hX.measureReal_le_and_le_le_comonotoneLaw hY)
 
 /-- The comparison of the countermonotone law with a pair with laws `μ` and `ν`. -/
 private theorem covariance_countermonotoneLaw_compare
@@ -166,7 +132,7 @@ private theorem covariance_countermonotoneLaw_compare
   exact covariance_le_and_eq_iff hasLaw_eval_countermonotoneLaw.1
     hasLaw_eval_countermonotoneLaw.2 hX hY
     ((hX.identDistrib .id).memLp_snd iX) ((hY.identDistrib .id).memLp_snd iY)
-    fun x y ↦ (measureReal_le_and_le_bounds hX hY x y).1
+    (hX.measureReal_countermonotoneLaw_le_and_le_le hY)
 
 /-- **The Hoeffding-Fréchet covariance bound, upper half.** Among all pairs of square-integrable
 variables with laws `μ` and `ν`, the covariance is largest under the comonotone law. -/
@@ -188,7 +154,8 @@ theorem _root_.ProbabilityTheory.HasLaw.covariance_eq_covariance_comonotoneLaw_i
     (hX : HasLaw X μ P) (hY : HasLaw Y ν P) (iX : MemLp X 2 P) (iY : MemLp Y 2 P) :
     cov[X, Y; P] = cov[fun y ↦ y 0, fun y ↦ y 1; comonotoneLaw ![μ, ν]] ↔
       HasLaw (fun ω ↦ ![X ω, Y ω]) (comonotoneLaw ![μ, ν]) P :=
-  (covariance_comonotoneLaw_compare hX hY iX iY).2.trans identDistrib_eval_iff_hasLaw
+  (covariance_comonotoneLaw_compare hX hY iX iY).2.trans
+    Probability.identDistrib_prodMk_iff_hasLaw_fin_two
 
 /-- **Equality in the lower covariance bound.** A pair of square-integrable variables with laws `μ`
 and `ν` has the smallest possible covariance exactly when its joint law is the countermonotone
@@ -198,6 +165,6 @@ theorem _root_.ProbabilityTheory.HasLaw.covariance_countermonotoneLaw_eq_covaria
     cov[fun y ↦ y 0, fun y ↦ y 1; μ.countermonotoneLaw ν] = cov[X, Y; P] ↔
       HasLaw (fun ω ↦ ![X ω, Y ω]) (μ.countermonotoneLaw ν) P :=
   (covariance_countermonotoneLaw_compare hX hY iX iY).2.trans
-    ((⟨.symm, .symm⟩ : _ ↔ _).trans identDistrib_eval_iff_hasLaw)
+    ((⟨.symm, .symm⟩ : _ ↔ _).trans Probability.identDistrib_prodMk_iff_hasLaw_fin_two)
 
 end TauCeti
