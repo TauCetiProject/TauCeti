@@ -1,0 +1,666 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Order.Group.Unbundled.Abs
+public import Mathlib.Algebra.Order.Ring.Defs
+public import Mathlib.Algebra.Ring.MinimalAxioms
+public import TauCeti.SecondOrderArithmetic.Numbers.Int.Basic
+import Mathlib.Algebra.Order.Ring.Abs
+import Mathlib.Tactic.Ring
+
+/-!
+# The discrete ordered integral domain of coded integers
+
+This file packages the canonical coded integers `L2.IsCodedInt` from
+`TauCeti.SecondOrderArithmetic.Numbers.Int.Basic` as an extensional structure `L2.CodedInt N`
+(avoiding typeclass diamonds with the raw code order on `N`), constructs its `CommRing` and
+`LinearOrder` structures (`CodedInt.commRing`, `CodedInt.linearOrder`), and proves that in any
+model of `basicAxioms` and `Σ⁰₀` induction, `CodedInt N` is a discretely ordered integral domain
+with Euclidean division (`CodedInt.existsUnique_eq_mul_add`) [S, II.4.1].
+
+We do not instantiate Mathlib's `EuclideanDomain`, whose well-foundedness requirement fails in
+nonstandard models.
+
+## References
+
+* [S] S. G. Simpson, *Subsystems of Second Order Arithmetic*, 2nd ed., Perspectives in Logic,
+  Cambridge University Press, 2009, §II.4.1.
+-/
+
+public section
+
+universe w
+
+namespace TauCeti.SecondOrderArithmetic.L2
+
+open TauCeti.SecondOrder
+open scoped TauCeti.SecondOrder
+
+/-- Canonical coded integers in an `L₂`-structure `N`, wrapped as an extensional structure so the
+algebraic order does not collide with the raw code order on `N` [S, II.4.1]. -/
+@[ext]
+structure CodedInt (N : Type w) [L2.Structure N] where
+  /-- The underlying canonical code in `N`. -/
+  val : N
+  /-- Proof that `val` is a canonical coded integer. -/
+  isCodedInt : IsCodedInt val
+
+namespace CodedInt
+
+section Basic
+
+variable {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
+
+/-- Zero in `CodedInt N`. -/
+def zero (hB : M ⊨ basicAxioms) : CodedInt N :=
+  ⟨pair L2.zero L2.zero, isCodedInt_zero hB⟩
+
+@[simp] theorem zero_val (hB : M ⊨ basicAxioms) :
+    (zero hB : CodedInt N).val = pair L2.zero L2.zero :=
+  (rfl)
+
+/-- Strict order on `CodedInt N`. -/
+def lt (x y : CodedInt N) : Prop :=
+  IntLtRel x.val y.val
+
+theorem lt_def (x y : CodedInt N) : lt x y ↔ IntLtRel x.val y.val :=
+  (Iff.rfl)
+
+/-- Extract a pair representative of a coded integer. -/
+private noncomputable def rep (x : CodedInt N) : N × N :=
+  let hx := (isCodedInt_def x.val).mp x.isCodedInt
+  (Classical.choose hx, Classical.choose (Classical.choose_spec hx))
+
+private theorem rep_spec (x : CodedInt N) : x.val = pair (rep x).1 (rep x).2 :=
+  (Classical.choose_spec (Classical.choose_spec ((isCodedInt_def x.val).mp x.isCodedInt))).1
+
+variable (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+include hB hI
+
+/-- Embed `N` into `CodedInt N` as `n ↦ (n, 0)`. -/
+def ofNat (n : N) : CodedInt N :=
+  ⟨pair n L2.zero, isCodedInt_of_zero_or_zero hB hI (.inr rfl)⟩
+
+@[simp] theorem ofNat_val (n : N) : (ofNat hB hI n).val = pair n L2.zero :=
+  (rfl)
+
+/-- One in `CodedInt N`. -/
+def one : CodedInt N :=
+  ofNat hB hI L2.one
+
+@[simp] theorem one_val : (one hB hI : CodedInt N).val = pair L2.one L2.zero :=
+  (rfl)
+
+/-- Construct the canonical coded integer representing `(m, n)`. -/
+noncomputable def mkPair (m n : N) : CodedInt N :=
+  let h := existsUnique_isCodedInt hB hI m n
+  ⟨Classical.choose h, (Classical.choose_spec h).1.1⟩
+
+theorem mkPair_spec (m n : N) :
+    ∃ m' n' : N, (mkPair hB hI m n).val = pair m' n' ∧ IntEq m n m' n' :=
+  (Classical.choose_spec (existsUnique_isCodedInt hB hI m n)).1.2
+
+/-- Eliminate an existential pair witness for a canonical coded integer in favor of `rep`. -/
+private theorem exists_val_eq_pair_iff (x : CodedInt N) (P : N → N → Prop) :
+    (∃ m n : N, x.val = pair m n ∧ P m n) ↔ P (rep x).1 (rep x).2 := by
+  constructor
+  · rintro ⟨m, n, hx, hP⟩
+    obtain ⟨rfl, rfl⟩ := (pair_inj hB hI).mp (hx.symm.trans (rep_spec x))
+    exact hP
+  · exact fun hP => ⟨(rep x).1, (rep x).2, rep_spec x, hP⟩
+
+theorem mkPair_eq_of_eq_pair {x : CodedInt N} {m n : N} (hx : x.val = pair m n) :
+    mkPair hB hI m n = x :=
+  CodedInt.ext <| (existsUnique_isCodedInt hB hI m n).unique
+    ⟨(mkPair hB hI m n).isCodedInt, mkPair_spec hB hI m n⟩
+    ⟨x.isCodedInt, m, n, hx, intEq_refl m n⟩
+
+/-- Two pairs yield the same canonical coded integer iff they are `IntEq`. -/
+@[simp] theorem mkPair_eq_iff {m₁ n₁ m₂ n₂ : N} :
+    mkPair hB hI m₁ n₁ = mkPair hB hI m₂ n₂ ↔ IntEq m₁ n₁ m₂ n₂ := by
+  have h₂ : IntEq m₂ n₂ (rep (mkPair hB hI m₂ n₂)).1 (rep (mkPair hB hI m₂ n₂)).2 :=
+    (exists_val_eq_pair_iff hB hI _ (IntEq m₂ n₂)).mp (mkPair_spec hB hI m₂ n₂)
+  constructor
+  · intro h
+    have h₁ : IntEq m₁ n₁ (rep (mkPair hB hI m₁ n₁)).1 (rep (mkPair hB hI m₁ n₁)).2 :=
+      (exists_val_eq_pair_iff hB hI _ (IntEq m₁ n₁)).mp (mkPair_spec hB hI m₁ n₁)
+    rw [h] at h₁
+    exact intEq_trans hB hI h₁ (intEq_symm h₂)
+  · intro heq
+    exact CodedInt.ext <| (existsUnique_isCodedInt hB hI m₁ n₁).unique
+      ⟨(mkPair hB hI m₁ n₁).isCodedInt, mkPair_spec hB hI m₁ n₁⟩
+      ⟨(mkPair hB hI m₂ n₂).isCodedInt,
+        (exists_val_eq_pair_iff hB hI _ (IntEq m₁ n₁)).mpr (intEq_trans hB hI heq h₂)⟩
+
+theorem exists_eq_mkPair (x : CodedInt N) : ∃ m n : N, x = mkPair hB hI m n := by
+  obtain ⟨m, n, hx, -⟩ := (isCodedInt_def x.val).mp x.isCodedInt
+  exact ⟨m, n, (mkPair_eq_of_eq_pair hB hI hx).symm⟩
+
+@[simp] theorem mkPair_zero_zero : mkPair hB hI L2.zero L2.zero = zero hB :=
+  mkPair_eq_of_eq_pair hB hI (zero_val hB)
+
+@[simp] theorem mkPair_one_zero : mkPair hB hI L2.one L2.zero = one hB hI :=
+  mkPair_eq_of_eq_pair hB hI (one_val hB hI)
+
+theorem ofNat_eq_mkPair (n : N) : ofNat hB hI n = mkPair hB hI n L2.zero :=
+  (mkPair_eq_of_eq_pair hB hI (ofNat_val hB hI n)).symm
+
+private theorem mkPair_rep (x : CodedInt N) : mkPair hB hI (rep x).1 (rep x).2 = x :=
+  mkPair_eq_of_eq_pair hB hI (rep_spec x)
+
+/-- Addition on `CodedInt N`. -/
+noncomputable def add (x y : CodedInt N) : CodedInt N :=
+  mkPair hB hI (L2.add (rep x).1 (rep y).1) (L2.add (rep x).2 (rep y).2)
+
+/-- Negation on `CodedInt N`. -/
+noncomputable def neg (x : CodedInt N) : CodedInt N :=
+  mkPair hB hI (rep x).2 (rep x).1
+
+/-- Multiplication on `CodedInt N`. -/
+noncomputable def mul (x y : CodedInt N) : CodedInt N :=
+  mkPair hB hI
+    (L2.add (L2.mul (rep x).1 (rep y).1) (L2.mul (rep x).2 (rep y).2))
+    (L2.add (L2.mul (rep x).1 (rep y).2) (L2.mul (rep x).2 (rep y).1))
+
+@[simp] theorem add_mkPair (m₁ n₁ m₂ n₂ : N) :
+    add hB hI (mkPair hB hI m₁ n₁) (mkPair hB hI m₂ n₂) =
+      mkPair hB hI (L2.add m₁ m₂) (L2.add n₁ n₂) :=
+  (mkPair_eq_iff hB hI).mpr <| intEq_add hB hI
+    ((mkPair_eq_iff hB hI).mp (mkPair_rep hB hI _))
+    ((mkPair_eq_iff hB hI).mp (mkPair_rep hB hI _))
+
+@[simp] theorem neg_mkPair (m n : N) :
+    neg hB hI (mkPair hB hI m n) = mkPair hB hI n m :=
+  (mkPair_eq_iff hB hI).mpr <| intEq_swap hB hI
+    ((mkPair_eq_iff hB hI).mp (mkPair_rep hB hI _))
+
+@[simp] theorem mul_mkPair (m₁ n₁ m₂ n₂ : N) :
+    mul hB hI (mkPair hB hI m₁ n₁) (mkPair hB hI m₂ n₂) =
+      mkPair hB hI
+        (L2.add (L2.mul m₁ m₂) (L2.mul n₁ n₂))
+        (L2.add (L2.mul m₁ n₂) (L2.mul n₁ m₂)) :=
+  (mkPair_eq_iff hB hI).mpr <| intEq_mul hB hI
+    ((mkPair_eq_iff hB hI).mp (mkPair_rep hB hI _))
+    ((mkPair_eq_iff hB hI).mp (mkPair_rep hB hI _))
+
+@[simp] theorem lt_mkPair_iff {m₁ n₁ m₂ n₂ : N} :
+    lt (mkPair hB hI m₁ n₁) (mkPair hB hI m₂ n₂) ↔ IntLt m₁ n₁ m₂ n₂ := by
+  rw [lt_def, intLtRel_def]
+  simp only [(mkPair hB hI m₁ n₁).isCodedInt, (mkPair hB hI m₂ n₂).isCodedInt,
+    true_and, exists_and_left]
+  rw [exists_val_eq_pair_iff hB hI, exists_val_eq_pair_iff hB hI]
+  exact intLt_congr hB hI
+    ((mkPair_eq_iff hB hI).mp (mkPair_rep hB hI _))
+    ((mkPair_eq_iff hB hI).mp (mkPair_rep hB hI _))
+
+/-! ### `CommRing`, `LinearOrder`, `IsStrictOrderedRing`, and `IsDomain` -/
+
+theorem add_assoc (x y z : CodedInt N) :
+    add hB hI (add hB hI x y) z = add hB hI x (add hB hI y z) := by
+  obtain ⟨m₁, n₁, rfl⟩ := exists_eq_mkPair hB hI x
+  obtain ⟨m₂, n₂, rfl⟩ := exists_eq_mkPair hB hI y
+  obtain ⟨m₃, n₃, rfl⟩ := exists_eq_mkPair hB hI z
+  simp only [add_mkPair, L2.add_assoc hB hI]
+
+theorem zero_add (x : CodedInt N) : add hB hI (zero hB) x = x := by
+  obtain ⟨m, n, rfl⟩ := exists_eq_mkPair hB hI x
+  rw [← mkPair_zero_zero hB hI, add_mkPair, L2.zero_add hB hI, L2.zero_add hB hI]
+
+theorem neg_add_cancel (x : CodedInt N) : add hB hI (neg hB hI x) x = zero hB := by
+  obtain ⟨m, n, rfl⟩ := exists_eq_mkPair hB hI x
+  rw [neg_mkPair, add_mkPair, ← mkPair_zero_zero hB hI, mkPair_eq_iff hB hI, intEq_def]
+  rw [L2.add_zero hB, L2.zero_add hB hI, L2.add_comm hB hI]
+
+theorem mul_assoc (x y z : CodedInt N) :
+    mul hB hI (mul hB hI x y) z = mul hB hI x (mul hB hI y z) := by
+  obtain ⟨m₁, n₁, rfl⟩ := exists_eq_mkPair hB hI x
+  obtain ⟨m₂, n₂, rfl⟩ := exists_eq_mkPair hB hI y
+  obtain ⟨m₃, n₃, rfl⟩ := exists_eq_mkPair hB hI z
+  let := commSemiring hB hI
+  let := L2.linearOrder hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  simp only [mul_mkPair, mkPair_eq_iff hB hI, intEq_def, L2.add_eq, L2.mul_eq]
+  ring
+
+theorem mul_comm (x y : CodedInt N) : mul hB hI x y = mul hB hI y x := by
+  obtain ⟨m₁, n₁, rfl⟩ := exists_eq_mkPair hB hI x
+  obtain ⟨m₂, n₂, rfl⟩ := exists_eq_mkPair hB hI y
+  simp only [mul_mkPair, L2.mul_comm hB hI, L2.add_comm hB hI]
+
+theorem one_mul (x : CodedInt N) : mul hB hI (one hB hI) x = x := by
+  obtain ⟨m, n, rfl⟩ := exists_eq_mkPair hB hI x
+  rw [← mkPair_one_zero hB hI]
+  simp only [mul_mkPair, L2.one_mul hB hI, L2.zero_mul hB hI, L2.add_zero hB]
+
+theorem left_distrib (x y z : CodedInt N) :
+    mul hB hI x (add hB hI y z) = add hB hI (mul hB hI x y) (mul hB hI x z) := by
+  obtain ⟨m₁, n₁, rfl⟩ := exists_eq_mkPair hB hI x
+  obtain ⟨m₂, n₂, rfl⟩ := exists_eq_mkPair hB hI y
+  obtain ⟨m₃, n₃, rfl⟩ := exists_eq_mkPair hB hI z
+  let := commSemiring hB hI
+  let := L2.linearOrder hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  simp only [add_mkPair, mul_mkPair, mkPair_eq_iff hB hI, intEq_def, L2.add_eq, L2.mul_eq]
+  ring
+
+/-- The commutative ring structure on `CodedInt N` in any model of `basicAxioms` and `Σ⁰₀`
+induction. Marked `@[expose, instance_reducible]` for local installation via `letI`. -/
+@[expose, instance_reducible]
+noncomputable def commRing : CommRing (CodedInt N) :=
+  letI : Zero (CodedInt N) := ⟨zero hB⟩
+  letI : One (CodedInt N) := ⟨one hB hI⟩
+  letI : Add (CodedInt N) := ⟨add hB hI⟩
+  letI : Neg (CodedInt N) := ⟨neg hB hI⟩
+  letI : Mul (CodedInt N) := ⟨mul hB hI⟩
+  CommRing.ofMinimalAxioms
+    (add_assoc hB hI) (zero_add hB hI) (neg_add_cancel hB hI)
+    (mul_assoc hB hI) (mul_comm hB hI) (one_mul hB hI) (left_distrib hB hI)
+
+theorem zero_eq : letI := commRing hB hI; (0 : CodedInt N) = zero hB := (rfl)
+theorem one_eq : letI := commRing hB hI; (1 : CodedInt N) = one hB hI := (rfl)
+theorem add_eq (x y : CodedInt N) : letI := commRing hB hI; x + y = add hB hI x y := (rfl)
+theorem neg_eq (x : CodedInt N) : letI := commRing hB hI; -x = neg hB hI x := (rfl)
+theorem mul_eq (x y : CodedInt N) : letI := commRing hB hI; x * y = mul hB hI x y := (rfl)
+
+/-- The linear order on `CodedInt N` induced by `IntLtRel`. Marked
+`@[expose, instance_reducible]` for local installation via `letI`. -/
+@[expose, instance_reducible]
+noncomputable def linearOrder : LinearOrder (CodedInt N) :=
+  letI : IsStrictTotalOrder (CodedInt N) lt :=
+    { irrefl := fun x => by
+        obtain ⟨m, n, rfl⟩ := exists_eq_mkPair hB hI x
+        rw [lt_mkPair_iff hB hI]; exact intLt_irrefl hB hI m n
+      trans := fun x y z hxy hyz => by
+        obtain ⟨m₁, n₁, rfl⟩ := exists_eq_mkPair hB hI x
+        obtain ⟨m₂, n₂, rfl⟩ := exists_eq_mkPair hB hI y
+        obtain ⟨m₃, n₃, rfl⟩ := exists_eq_mkPair hB hI z
+        rw [lt_mkPair_iff hB hI] at hxy hyz ⊢
+        exact intLt_trans hB hI hxy hyz
+      toTrichotomous := Std.trichotomous_of_rel_or_eq_or_rel_swap fun {x y} => by
+        obtain ⟨m₁, n₁, rfl⟩ := exists_eq_mkPair hB hI x
+        obtain ⟨m₂, n₂, rfl⟩ := exists_eq_mkPair hB hI y
+        simp only [lt_mkPair_iff hB hI, mkPair_eq_iff hB hI]
+        exact intLt_trichotomy hB hI m₁ n₁ m₂ n₂ }
+  letI : DecidableRel (lt (N := N)) := Classical.decRel lt
+  linearOrderOfSTO lt
+
+theorem lt_iff (x y : CodedInt N) :
+    letI := linearOrder hB hI
+    x < y ↔ lt x y :=
+  Iff.rfl
+
+theorem le_iff (x y : CodedInt N) :
+    letI := linearOrder hB hI
+    x ≤ y ↔ lt x y ∨ x = y := by
+  let := linearOrder hB hI
+  rw [_root_.le_iff_lt_or_eq, lt_iff hB hI]
+
+/-- The installed non-strict order on two canonical pairs agrees with `L2.IntLe`. -/
+@[simp] theorem le_mkPair_iff {m₁ n₁ m₂ n₂ : N} :
+    letI := linearOrder hB hI
+    mkPair hB hI m₁ n₁ ≤ mkPair hB hI m₂ n₂ ↔ IntLe m₁ n₁ m₂ n₂ := by
+  rw [le_iff hB hI, lt_mkPair_iff hB hI, mkPair_eq_iff hB hI, intLe_iff_intLt_or_intEq]
+
+/-- A formal difference `mkPair m n` is nonnegative iff `n ≤ m` in the model. -/
+@[simp] theorem zero_le_mkPair_iff {m n : N} :
+    letI := commRing hB hI
+    letI := linearOrder hB hI
+    0 ≤ mkPair hB hI m n ↔ L2.le n m := by
+  rw [zero_eq hB hI, ← mkPair_zero_zero hB hI, le_mkPair_iff hB hI, intLe_def,
+    L2.zero_add hB hI, L2.add_zero hB]
+
+private theorem add_le_add_left_aux (a b c : CodedInt N) :
+    letI := commRing hB hI; letI := linearOrder hB hI; a ≤ b → c + a ≤ c + b := by
+  let := commRing hB hI
+  let := linearOrder hB hI
+  intro hab
+  obtain ⟨m₁, n₁, rfl⟩ := exists_eq_mkPair hB hI a
+  obtain ⟨m₂, n₂, rfl⟩ := exists_eq_mkPair hB hI b
+  obtain ⟨m₃, n₃, rfl⟩ := exists_eq_mkPair hB hI c
+  rw [add_eq hB hI, add_eq hB hI, add_mkPair, add_mkPair]
+  rw [le_mkPair_iff hB hI, intLe_def] at hab ⊢
+  let := commSemiring hB hI
+  let := L2.linearOrder hB hI
+  have := L2.isStrictOrderedRing hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  simp only [L2.le_iff, L2.add_eq] at hab ⊢
+  rw [add_add_add_comm m₃ m₁ n₃ n₂, add_add_add_comm m₃ m₂ n₃ n₁]
+  exact _root_.add_le_add_right hab _
+
+private theorem mul_pos_aux (a b : CodedInt N) :
+    letI := commRing hB hI; letI := linearOrder hB hI; 0 < a → 0 < b → 0 < a * b := by
+  let := commRing hB hI
+  let := linearOrder hB hI
+  intro ha hb
+  obtain ⟨m₁, n₁, rfl⟩ := exists_eq_mkPair hB hI a
+  obtain ⟨m₂, n₂, rfl⟩ := exists_eq_mkPair hB hI b
+  rw [zero_eq hB hI, ← mkPair_zero_zero hB hI, lt_iff hB hI, lt_mkPair_iff hB hI] at ha hb
+  rw [zero_eq hB hI, mul_eq hB hI, mul_mkPair, ← mkPair_zero_zero hB hI,
+    lt_iff hB hI, lt_mkPair_iff hB hI]
+  let := commSemiring hB hI
+  let := L2.linearOrder hB hI
+  have := L2.isStrictOrderedRing hB hI
+  have : CanonicallyOrderedAdd N := canonicallyOrderedAdd hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  rw [intLt_def] at ha hb ⊢
+  simp only [L2.lt_iff, L2.add_eq, L2.mul_eq, L2.zero_eq, _root_.zero_add, _root_.add_zero]
+    at ha hb ⊢
+  exact mul_add_mul_lt_mul_add_mul' ha hb
+
+/-- `CodedInt N` is a strict ordered ring in any model of `basicAxioms` and `Σ⁰₀` induction. -/
+theorem isStrictOrderedRing :
+    letI := commRing hB hI
+    letI := linearOrder hB hI
+    IsStrictOrderedRing (CodedInt N) := by
+  let := commRing hB hI
+  let := linearOrder hB hI
+  have : IsOrderedAddMonoid (CodedInt N) :=
+    { add_le_add_left := fun a b hab c => by
+        rw [_root_.add_comm a c, _root_.add_comm b c]
+        exact add_le_add_left_aux hB hI a b c hab }
+  have h01 : (0 : CodedInt N) < 1 := by
+    rw [zero_eq hB hI, one_eq hB hI, ← mkPair_zero_zero hB hI, ← mkPair_one_zero hB hI,
+      lt_iff hB hI, lt_mkPair_iff hB hI, intLt_def, add_zero hB, add_zero hB]
+    exact zero_lt_one hB hI
+  have : ZeroLEOneClass (CodedInt N) := ⟨h01.le⟩
+  have : Nontrivial (CodedInt N) := nontrivial_of_lt _ _ h01
+  exact IsStrictOrderedRing.of_mul_pos (mul_pos_aux hB hI)
+
+/-- `CodedInt N` is an integral domain. -/
+theorem isDomain :
+    letI := commRing hB hI
+    IsDomain (CodedInt N) := by
+  let := commRing hB hI
+  let := linearOrder hB hI
+  have := isStrictOrderedRing hB hI
+  infer_instance
+
+/-! ### Graph correspondences -/
+
+/-- The semantic addition graph `L2.IntAddRel` on canonical codes corresponds to addition on
+`CodedInt N`. -/
+theorem intAddRel_iff {x y z : CodedInt N} :
+    letI := commRing hB hI
+    IntAddRel x.val y.val z.val ↔ x + y = z := by
+  let := commRing hB hI
+  rw [intAddRel_def, add_eq hB hI]
+  simp only [x.isCodedInt, y.isCodedInt, z.isCodedInt, true_and, exists_and_left]
+  rw [exists_val_eq_pair_iff hB hI, exists_val_eq_pair_iff hB hI, exists_val_eq_pair_iff hB hI,
+    ← mkPair_eq_iff hB hI, ← add_mkPair, mkPair_rep, mkPair_rep, mkPair_rep]
+
+/-- The semantic negation graph `L2.IntNegRel` on canonical codes corresponds to negation on
+`CodedInt N`. -/
+theorem intNegRel_iff {x y : CodedInt N} :
+    letI := commRing hB hI
+    IntNegRel x.val y.val ↔ -x = y := by
+  let := commRing hB hI
+  rw [intNegRel_def, neg_eq hB hI]
+  simp only [x.isCodedInt, y.isCodedInt, true_and, exists_and_left]
+  rw [exists_val_eq_pair_iff hB hI, exists_val_eq_pair_iff hB hI,
+    ← mkPair_eq_iff hB hI, ← neg_mkPair, mkPair_rep, mkPair_rep]
+
+/-- The semantic multiplication graph `L2.IntMulRel` on canonical codes corresponds to
+multiplication on `CodedInt N`. -/
+theorem intMulRel_iff {x y z : CodedInt N} :
+    letI := commRing hB hI
+    IntMulRel x.val y.val z.val ↔ x * y = z := by
+  let := commRing hB hI
+  rw [intMulRel_def, mul_eq hB hI]
+  simp only [x.isCodedInt, y.isCodedInt, z.isCodedInt, true_and, exists_and_left]
+  rw [exists_val_eq_pair_iff hB hI, exists_val_eq_pair_iff hB hI, exists_val_eq_pair_iff hB hI,
+    ← mkPair_eq_iff hB hI, ← mul_mkPair, mkPair_rep, mkPair_rep, mkPair_rep]
+
+/-- The semantic strict order relation `L2.IntLtRel` on canonical codes corresponds to `<` on
+`CodedInt N`. -/
+theorem intLtRel_iff {x y : CodedInt N} :
+    letI := linearOrder hB hI
+    IntLtRel x.val y.val ↔ x < y :=
+  ((lt_iff hB hI x y).trans (lt_def x y)).symm
+
+/-! ### Embedding `N ↪ CodedInt N`, discreteness, and Euclidean division -/
+
+/-- `ofNat` maps `0 : N` to `0 : CodedInt N`. -/
+@[simp] theorem ofNat_zero :
+    letI := L2.commSemiring hB hI
+    letI := commRing hB hI
+    ofNat hB hI 0 = 0 := by
+  let := L2.commSemiring hB hI
+  let := L2.linearOrder hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  apply CodedInt.ext
+  rw [ofNat_val, zero_eq hB hI, zero_val, L2.zero_eq]
+
+/-- `ofNat` maps `1 : N` to `1 : CodedInt N`. -/
+@[simp] theorem ofNat_one :
+    letI := L2.commSemiring hB hI
+    letI := commRing hB hI
+    ofNat hB hI 1 = 1 := by
+  let := L2.commSemiring hB hI
+  let := L2.linearOrder hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  apply CodedInt.ext
+  rw [ofNat_val, one_eq hB hI, one_val, L2.one_eq]
+
+/-- `ofNat` preserves addition. -/
+@[simp] theorem ofNat_add (x y : N) :
+    letI := L2.commSemiring hB hI
+    letI := commRing hB hI
+    ofNat hB hI (x + y) = ofNat hB hI x + ofNat hB hI y := by
+  let := L2.commSemiring hB hI
+  let := L2.linearOrder hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  simp only [ofNat_eq_mkPair hB hI, add_eq hB hI, add_mkPair, add_zero hB, L2.add_eq]
+
+/-- `ofNat` preserves multiplication. -/
+@[simp] theorem ofNat_mul (x y : N) :
+    letI := L2.commSemiring hB hI
+    letI := commRing hB hI
+    ofNat hB hI (x * y) = ofNat hB hI x * ofNat hB hI y := by
+  let := L2.commSemiring hB hI
+  let := L2.linearOrder hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  simp only [ofNat_eq_mkPair hB hI, mul_eq hB hI, mul_mkPair, mul_zero hB, zero_mul hB hI,
+    add_zero hB, L2.mul_eq]
+
+/-- Ring homomorphism embedding `N` into `CodedInt N`. -/
+noncomputable def ofNatHom :
+    letI := L2.commSemiring hB hI
+    letI := commRing hB hI
+    N →+* CodedInt N :=
+  letI := L2.commSemiring hB hI
+  letI := commRing hB hI
+  { toFun := ofNat hB hI
+    map_one' := ofNat_one hB hI
+    map_mul' := ofNat_mul hB hI
+    map_zero' := ofNat_zero hB hI
+    map_add' := ofNat_add hB hI }
+
+@[simp] theorem ofNatHom_apply (n : N) :
+    letI := L2.commSemiring hB hI
+    letI := commRing hB hI
+    ofNatHom hB hI n = ofNat hB hI n := by
+  dsimp [ofNatHom]
+
+/-- The canonical embedding `ofNat` is strictly monotone from the model's order on `N` to the
+coded-integer order on `CodedInt N`. -/
+theorem ofNat_strictMono :
+    letI := L2.linearOrder hB hI
+    letI := linearOrder hB hI
+    StrictMono (ofNat hB hI) := by
+  let := L2.commSemiring hB hI
+  let := L2.linearOrder hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  intro x y hxy
+  rw [ofNat_eq_mkPair hB hI, ofNat_eq_mkPair hB hI, lt_iff hB hI, lt_mkPair_iff hB hI, intLt_def,
+    add_zero hB, add_zero hB]
+  exact (L2.lt_iff x y).mpr hxy
+
+/-- The canonical embedding `ofNat : N → CodedInt N` is injective. -/
+theorem ofNat_injective : Function.Injective (ofNat hB hI) := by
+  let := L2.linearOrder hB hI
+  let := linearOrder hB hI
+  exact (ofNat_strictMono hB hI).injective
+
+/-- Every element in the image of `ofNat` is nonnegative in `CodedInt N`. -/
+@[simp] theorem ofNat_nonneg (n : N) :
+    letI := commRing hB hI
+    letI := linearOrder hB hI
+    0 ≤ ofNat hB hI n := by
+  let := L2.commSemiring hB hI
+  let := L2.linearOrder hB hI
+  let := commRing hB hI
+  let := linearOrder hB hI
+  have : CanonicallyOrderedAdd N := canonicallyOrderedAdd hB hI
+  rw [← ofNat_zero hB hI]
+  exact (ofNat_strictMono hB hI).monotone _root_.zero_le
+
+/-- Every nonnegative coded integer is in the image of `ofNat`. -/
+theorem exists_ofNat_of_nonneg {x : CodedInt N} :
+    letI := commRing hB hI
+    letI := linearOrder hB hI
+    0 ≤ x → ∃ n : N, x = ofNat hB hI n := by
+  let := commRing hB hI
+  let := linearOrder hB hI
+  intro hx
+  obtain ⟨m, n, rfl⟩ := exists_eq_mkPair hB hI x
+  obtain ⟨d, hd⟩ := (le_iff_exists_add hB hI).mp ((zero_le_mkPair_iff hB hI).mp hx)
+  refine ⟨d, ?_⟩
+  rw [ofNat_eq_mkPair hB hI, mkPair_eq_iff hB hI, intEq_def, add_zero hB, add_comm hB hI d n, hd]
+
+/-- Every negative coded integer is `-ofNat n` for some nonzero `n : N`. -/
+theorem exists_neg_ofNat_of_lt_zero {x : CodedInt N} :
+    letI := commRing hB hI
+    letI := linearOrder hB hI
+    x < 0 → ∃ n : N, n ≠ L2.zero ∧ x = -ofNat hB hI n := by
+  let := L2.commSemiring hB hI
+  let := L2.linearOrder hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  let := commRing hB hI
+  let := linearOrder hB hI
+  have := isStrictOrderedRing hB hI
+  intro hx
+  obtain ⟨n, hn⟩ := exists_ofNat_of_nonneg hB hI (neg_nonneg.mpr (_root_.le_of_lt hx))
+  refine ⟨n, ?_, by rw [← neg_neg x, hn]⟩
+  rintro rfl
+  rw [L2.zero_eq, ofNat_zero hB hI] at hn
+  have : x = 0 := neg_eq_zero.mp hn
+  exact _root_.lt_irrefl _ (this ▸ hx)
+
+/-- Discreteness of `CodedInt N`: no coded integer lies strictly between `0` and `1`. -/
+theorem not_zero_lt_and_lt_one (x : CodedInt N) :
+    letI := commRing hB hI
+    letI := linearOrder hB hI
+    ¬ (0 < x ∧ x < 1) := by
+  let := L2.commSemiring hB hI
+  let := L2.linearOrder hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  let := commRing hB hI
+  let := linearOrder hB hI
+  rintro ⟨h0, h1⟩
+  obtain ⟨n, rfl⟩ := exists_ofNat_of_nonneg hB hI (_root_.le_of_lt h0)
+  rw [← ofNat_zero hB hI, (ofNat_strictMono hB hI).lt_iff_lt, ← L2.lt_iff, ← L2.zero_eq] at h0
+  rw [← ofNat_one hB hI, (ofNat_strictMono hB hI).lt_iff_lt, ← L2.lt_iff, ← L2.one_eq] at h1
+  have hge : L2.le L2.one n := (one_le_iff_ne_zero hB hI).mpr (ne_of_lt hB hI h0).symm
+  exact lt_irrefl hB hI n (lt_of_lt_of_le hB hI h1 hge)
+
+/-- Discreteness of `CodedInt N`: `x + 1 ≤ y ↔ x < y`. -/
+theorem add_one_le_iff {x y : CodedInt N} :
+    letI := commRing hB hI
+    letI := linearOrder hB hI
+    x + 1 ≤ y ↔ x < y := by
+  let := commRing hB hI
+  let := linearOrder hB hI
+  have := isStrictOrderedRing hB hI
+  refine ⟨fun h => _root_.lt_of_lt_of_le (_root_.lt_add_one x) h, fun h => ?_⟩
+  by_contra hnot
+  exact not_zero_lt_and_lt_one hB hI (y - x)
+    ⟨sub_pos.mpr h, sub_lt_iff_lt_add'.mpr (lt_of_not_ge hnot)⟩
+
+/-- Helper for Euclidean division by a positive `ofNat d`. -/
+private theorem exists_eq_ofNat_mul_add (a : CodedInt N) {d : N} (hd : d ≠ L2.zero) :
+    letI := commRing hB hI
+    letI := linearOrder hB hI
+    ∃ qr : CodedInt N × CodedInt N,
+      a = ofNat hB hI d * qr.1 + qr.2 ∧ 0 ≤ qr.2 ∧ qr.2 < ofNat hB hI d := by
+  let := commRing hB hI
+  let := linearOrder hB hI
+  let := L2.commSemiring hB hI
+  let := L2.linearOrder hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  have := isStrictOrderedRing hB hI
+  have hdiv : ∀ u : N, ∃ q₀ r₀ : N,
+      L2.lt r₀ d ∧ ofNat hB hI u = ofNat hB hI d * ofNat hB hI q₀ + ofNat hB hI r₀ := fun u => by
+    obtain ⟨q₀, r₀, -, hr₀, hu⟩ := L2.exists_eq_mul_add hB hI hd u
+    refine ⟨q₀, r₀, hr₀, ?_⟩
+    rw [hu, L2.add_eq, L2.mul_eq, ofNat_add hB hI, ofNat_mul hB hI]
+  have hpos : ∀ {x : N}, x ≠ L2.zero → 0 < ofNat hB hI x := fun hx => by
+    rw [← ofNat_zero hB hI, ← L2.zero_eq]
+    exact ofNat_strictMono hB hI ((L2.lt_iff _ _).mp (zero_lt_of_ne_zero hB hI hx))
+  by_cases ha : 0 ≤ a
+  · obtain ⟨u, rfl⟩ := exists_ofNat_of_nonneg hB hI ha
+    obtain ⟨q₀, r₀, hr₀, hu⟩ := hdiv u
+    exact ⟨(ofNat hB hI q₀, ofNat hB hI r₀), hu, ofNat_nonneg hB hI r₀,
+      ofNat_strictMono hB hI ((L2.lt_iff r₀ d).mp hr₀)⟩
+  · obtain ⟨u, -, rfl⟩ := exists_neg_ofNat_of_lt_zero hB hI (lt_of_not_ge ha)
+    obtain ⟨q₀, r₀, hr₀, hu'⟩ := hdiv u
+    by_cases hr0 : r₀ = L2.zero
+    · refine ⟨(-ofNat hB hI q₀, 0), ?_, _root_.le_refl _, hpos hd⟩
+      subst hr0
+      rw [L2.zero_eq, ofNat_zero hB hI, _root_.add_zero] at hu'
+      rw [hu', _root_.add_zero, mul_neg]
+    · refine ⟨(-(ofNat hB hI q₀ + 1), ofNat hB hI d - ofNat hB hI r₀), ?_,
+        sub_nonneg.mpr (_root_.le_of_lt (ofNat_strictMono hB hI ((L2.lt_iff _ _).mp hr₀))),
+        sub_lt_self _ (hpos hr0)⟩
+      rw [hu']; ring
+
+/-- Euclidean division in `CodedInt N` with nonnegative remainder strictly smaller than `|b|`
+[S, II.4.1]. -/
+theorem existsUnique_eq_mul_add (a : CodedInt N) {b : CodedInt N} (hb : b ≠ zero hB) :
+    letI := commRing hB hI
+    letI := linearOrder hB hI
+    ∃! qr : CodedInt N × CodedInt N, a = b * qr.1 + qr.2 ∧ 0 ≤ qr.2 ∧ qr.2 < |b| := by
+  let := L2.commSemiring hB hI
+  let := L2.linearOrder hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  let := commRing hB hI
+  let := linearOrder hB hI
+  have := isStrictOrderedRing hB hI
+  have habs_pos : 0 < |b| := abs_pos.mpr (by rwa [zero_eq hB hI])
+  obtain ⟨d, hd_eq⟩ := exists_ofNat_of_nonneg hB hI (_root_.le_of_lt habs_pos)
+  have hd_ne : d ≠ L2.zero := by
+    rintro rfl
+    rw [L2.zero_eq, ofNat_zero hB hI] at hd_eq
+    exact _root_.lt_irrefl _ (hd_eq ▸ habs_pos)
+  have hb_cases : b = ofNat hB hI d ∨ b = -ofNat hB hI d := by
+    rw [← hd_eq]; exact eq_or_eq_neg_of_abs_eq rfl
+  obtain ⟨⟨q, r⟩, hqr, hr0, hrd⟩ := exists_eq_ofNat_mul_add hB hI a hd_ne
+  have hex : ∃ qr : CodedInt N × CodedInt N, a = b * qr.1 + qr.2 ∧ 0 ≤ qr.2 ∧ qr.2 < |b| := by
+    rcases hb_cases with hb_eq | hb_eq
+    · exact ⟨(q, r), by rw [hb_eq, hqr], hr0, by rw [hd_eq]; exact hrd⟩
+    · exact ⟨(-q, r), by rw [hb_eq, hqr, neg_mul_neg], hr0, by rw [hd_eq]; exact hrd⟩
+  obtain ⟨qr, hqr_eq, hqr_nn, hqr_lt⟩ := hex
+  refine ⟨qr, ⟨hqr_eq, hqr_nn, hqr_lt⟩, fun qr' ⟨hqr'_eq, hqr'_nn, hqr'_lt⟩ => ?_⟩
+  have hdiff : b * (qr'.1 - qr.1) = qr.2 - qr'.2 := by
+    rw [mul_sub, sub_eq_sub_iff_add_eq_add, _root_.add_comm qr.2, ← hqr'_eq, ← hqr_eq]
+  have habs_diff : |b| * |qr'.1 - qr.1| < |b| * 1 := by
+    rw [_root_.mul_one, ← abs_mul, hdiff]
+    exact abs_sub_lt_of_nonneg_of_lt hqr_nn hqr_lt hqr'_nn hqr'_lt
+  have hq_lt : |qr'.1 - qr.1| < 1 := lt_of_mul_lt_mul_left habs_diff (_root_.le_of_lt habs_pos)
+  have hq_zero : qr'.1 - qr.1 = 0 := by
+    by_contra hne
+    exact not_zero_lt_and_lt_one hB hI |qr'.1 - qr.1| ⟨abs_pos.mpr hne, hq_lt⟩
+  have hq_eq : qr'.1 = qr.1 := sub_eq_zero.mp hq_zero
+  have hr_eq : qr'.2 = qr.2 := by
+    rw [hq_eq] at hqr'_eq
+    exact _root_.add_left_cancel (hqr'_eq.symm.trans hqr_eq)
+  exact Prod.ext hq_eq hr_eq
+
+end Basic
+
+end CodedInt
+
+end TauCeti.SecondOrderArithmetic.L2
