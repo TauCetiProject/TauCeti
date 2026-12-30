@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Topology.Algebra.GroupAction.Convergence.GeometricallyFinite
 public import TauCeti.Topology.FreeGroup.InfiniteReducedWord
-import Mathlib.Data.Set.Finite.List
 import Mathlib.Topology.Sequences
+import TauCeti.Data.List.Finite
 
 /-!
 # The free group acting on infinite reduced words
@@ -134,9 +134,9 @@ theorem isConvergenceAction :
   -- their letters in a finite set: the letters in the first places in `K`, inverted, and in `L`.
   set F := (fun x : α × Bool ↦ (x.1, !x.2)) '' {x | ∃ t ∈ K, ∃ i, ∃ n < m₁ + m₂, t i n = x} ∪
     {x | ∃ t ∈ L, ∃ i, ∃ n < m₁ + m₂, t i n = x}
-  have : Finite F := (((finite_setOf_exists_apply_eq hK _).image _).union
-    (finite_setOf_exists_apply_eq hL _)).to_subtype
-  refine (((List.finite_length_lt F (m₁ + m₂)).image (List.map Subtype.val)).preimage
+  have hF : F.Finite := ((finite_setOf_exists_apply_eq hK _).image _).union
+    (finite_setOf_exists_apply_eq hL _)
+  refine ((hF.finite_setOf_length_le_and_forall_mem (m₁ + m₂)).preimage
     toWord_injective.injOn).subset ?_
   rintro g ⟨_, ⟨t, ht, rfl⟩, hgt⟩
   have key (i : Fin 3) {j n : ℕ} (hj : j < g.toWord.length) (hne : t i (g.toWord.length - 1 - j) ≠
@@ -144,12 +144,11 @@ theorem isConvergenceAction :
     have := mk_smul_apply_of_ne isReduced_toWord hj hne hn
     rwa [mk_toWord] at this
   have hlen := length_lt_of_forall_apply_eq (h₁ t ht) (h₂ _ hgt) key
-  have hmem (x) (hx : x ∈ g.toWord) : x ∈ F := by
-    obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hx
-    by_cases hne : t 0 (g.toWord.length - 1 - j) = (g.toWord[j].1, !g.toWord[j].2)
-    · exact .inl ⟨_, ⟨t, ht, 0, _, by lia, hne⟩, by simp⟩
-    · exact .inr ⟨_, hgt, 0, j, by lia, key 0 hj hne le_rfl⟩
-  exact ⟨g.toWord.attachWith (· ∈ F) hmem, by simpa using hlen, List.attachWith_map_subtype_val _⟩
+  refine ⟨hlen.le, fun x hx ↦ ?_⟩
+  obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hx
+  by_cases hne : t 0 (g.toWord.length - 1 - j) = (g.toWord[j].1, !g.toWord[j].2)
+  · exact .inl ⟨_, ⟨t, ht, 0, _, by lia, hne⟩, by simp⟩
+  · exact .inr ⟨_, hgt, 0, j, by lia, key 0 hj hne le_rfl⟩
 
 /-- Every infinite reduced word is a conical point for the action of a free group with finitely many
 generators. -/

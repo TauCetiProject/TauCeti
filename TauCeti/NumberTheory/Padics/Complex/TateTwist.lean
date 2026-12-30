@@ -66,7 +66,7 @@ then `x = 0`.
 
 * `TauCeti.padicAlgClContinuousCyclotomicCharacter`: the continuous cyclotomic character on
   the native Galois group `Gal(PadicAlgCl p / K)`.
-* `TauCeti.GaloisRep.cyclotomicCharacterComp`: the cyclotomic character `χ ∘ j` of a group `Γ`
+* `TauCeti.GaloisRep.cyclotomicCharacterComp`: the cyclotomic character `χ ∘ j` of a monoid `Γ`
   with a homomorphism `j` to `Gal(PadicAlgCl p / ℚ_[p])`.
 * `TauCeti.GaloisRep.cyclotomicRep`: `O(1)`, the action of such a `Γ` on a `ℤ_[p]`-algebra `O` by
   the cyclotomic character.
@@ -723,7 +723,8 @@ end CyclotomicCharacter
 
 namespace GaloisRep
 
-variable {p : ℕ} [Fact p.Prime] {O : Type*} [CommRing O] [Algebra ℤ_[p] O] {Γ : Type*} [Monoid Γ]
+variable {p : ℕ} [Fact p.Prime] {O : Type*} [CommSemiring O] [Algebra ℤ_[p] O]
+  {Γ : Type*} [Monoid Γ]
 
 /-- The cyclotomic character `χ ∘ j` of `Γ`. -/
 noncomputable def cyclotomicCharacterComp (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) :

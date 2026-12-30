@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.SheafyRing
 public import TauCeti.RingTheory.Huber.StableUniform
-public import TauCeti.RingTheory.Perfectoid.Basic
+public import TauCeti.RingTheory.Perfectoid.Sousperfectoid
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.PresentationIndependence
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Rational.StableUniform
 import TauCeti.AlgebraicGeometry.PerfectoidSpace.SpaTilt
@@ -25,6 +25,9 @@ The rational subset `R(T / s)` can be presented by sharps, for which the result 
 `TauCeti.Huber.PairOfDefinition.isPerfectoidTateRing_completion_locTopology_image_coeff_zero`, and
 the completed localization depends only on the rational subset.
 
+Stable uniformity descends along linear retractions, so a sousperfectoid ring is stably uniform and
+sheafy as well.
+
 ## Main results
 
 * `TauCeti.Huber.PairOfDefinition.isPerfectoidTateRing_completion_locTopology`:
@@ -32,6 +35,8 @@ the completed localization depends only on the rational subset.
 * `TauCeti.Perfectoid.IsPerfectoidTateRing.isStablyUniform`: a perfectoid Tate ring is stably
   uniform.
 * `TauCeti.Perfectoid.IsPerfectoidTateRing.isSheafyRing`: a perfectoid Tate ring is sheafy.
+* `TauCeti.Huber.IsSousperfectoid.isStablyUniform`, `TauCeti.Huber.IsSousperfectoid.isSheafyRing`:
+  a sousperfectoid ring is stably uniform and sheafy.
 
 ## References
 
@@ -39,6 +44,9 @@ the completed localization depends only on the rational subset.
 * K. Buzzard, A. Verberkmoes, *Stably uniform affinoids are sheafy*, Theorem 7.
 * P. Scholze, *Étale cohomology of diamonds*, Theorem 3.18.
 * K. S. Kedlaya, R. Liu, *Relative p-adic Hodge theory, II: Imperfect period rings*, Theorem 3.3.18.
+* P. Scholze, J. Weinstein, *Berkeley lectures on p-adic geometry*, Section 6.3, for
+  sousperfectoid rings.
+* D. Hansen, K. S. Kedlaya, *Sheafiness criteria for Huber rings*, Section 7.
 -/
 
 public section
@@ -144,3 +152,27 @@ theorem TauCeti.Perfectoid.IsPerfectoidTateRing.isSheafyRing [IsPerfectoidTateRi
     IsSheafyRing B :=
   have := IsPerfectoidTateRing.isStablyUniform p (B := B)
   isSheafyRing_of_isStablyUniform
+
+namespace TauCeti.Huber.IsSousperfectoid
+
+universe u
+
+variable (p) {R : Type u} [CommRing R]
+
+/-- **Sousperfectoid rings are stably uniform** (Scholze–Weinstein, Section 6.3): stable
+uniformity descends from a perfectoid frame along its retraction. -/
+theorem isStablyUniform [TopologicalSpace R] [IsTopologicalRing R] [IsTateRing R]
+    [IsSousperfectoid p R] : IsStablyUniform R := by
+  obtain ⟨F⟩ := nonempty_perfectoidFrame (p := p) (R := R)
+  have := IsPerfectoidTateRing.isStablyUniform p (B := F.Rt)
+  exact .of_leftInverse F.ι F.continuous_ι F.σ F.continuous_σ F.σ_mul F.σ_ι
+
+/-- **Sousperfectoid rings are sheafy** (Scholze–Weinstein, Section 6.3), by the stable
+uniformity criterion of Buzzard and Verberkmoes. -/
+theorem isSheafyRing [UniformSpace R] [IsUniformAddGroup R] [IsTopologicalRing R] [IsHuberRing R]
+    [IsSousperfectoid p R] : IsSheafyRing R := by
+  have := isTateRing (p := p) (R := R)
+  have := isStablyUniform p (R := R)
+  exact isSheafyRing_of_isStablyUniform
+
+end TauCeti.Huber.IsSousperfectoid

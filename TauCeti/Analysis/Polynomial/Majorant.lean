@@ -6,7 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Coeff
+public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Normed.Ring.Basic
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Algebra.Polynomial.Eval.Degree
+import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # Coefficientwise majorants of polynomials
@@ -18,12 +23,18 @@ Since `P` has nonnegative coefficients, its coefficients are computed without ca
 majorant built from simple factors gives explicit bounds for the coefficients of a product, for
 instance of the Taylor coefficients of a product of linear factors.
 
+For a product `p (a X) q (b X)` of dilated polynomials, Cauchy–Schwarz against the binomial weights
+of `(‖a‖ ^ 2 + ‖b‖ ^ 2) ^ n` bounds the squared norm of the `n`-th coefficient by the squared norms
+of the coefficients of `p` and `q`.
+
 ## Main results
 
 * `Polynomial.norm_coeff_mul_le_coeff_mul`: majorants of the factors multiply to a majorant of
   the product.
 * `Polynomial.norm_coeff_pow_le_coeff_pow`: the `l`-th power of a majorant is a majorant of the
   `l`-th power.
+* `Polynomial.norm_sq_coeff_comp_mul_comp_le`: the quadratic bound for the coefficients of a
+  product of dilated polynomials.
 -/
 
 public section
@@ -52,5 +63,38 @@ theorem norm_coeff_pow_le_coeff_pow [NormOneClass R] {p : R[X]} {P : ℝ[X]}
   | succ l ih =>
     rw [pow_succ, pow_succ]
     exact norm_coeff_mul_le_coeff_mul ih hp n
+
+/-- The squared norm of the `n`-th coefficient of `p (a X) q (b X)` is at most
+`(‖a‖ ^ 2 + ‖b‖ ^ 2) ^ n` times the sum of `‖p.coeff i‖ ^ 2 * ‖q.coeff j‖ ^ 2` over `i + j = n`. -/
+theorem norm_sq_coeff_comp_mul_comp_le (p q : R[X]) (a b : R) (n : ℕ) :
+    ‖(p.comp (C a * X) * q.comp (C b * X)).coeff n‖ ^ 2 ≤
+      (‖a‖ ^ 2 + ‖b‖ ^ 2) ^ n *
+        ∑ x ∈ Finset.antidiagonal n, ‖p.coeff x.1‖ ^ 2 * ‖q.coeff x.2‖ ^ 2 := by
+  have hcoeff (r : R[X]) (c : R) (i : ℕ) :
+      ‖(r.comp (C c * X)).coeff i‖ ≤ ‖c‖ ^ i * ‖r.coeff i‖ := by
+    rw [comp_C_mul_X_coeff, mul_comm (‖c‖ ^ i)]
+    exact TauCeti.norm_mul_pow_le _ _ _
+  have hbinom : ∑ x ∈ Finset.antidiagonal n, (‖a‖ ^ x.1 * ‖b‖ ^ x.2) ^ 2 ≤
+      (‖a‖ ^ 2 + ‖b‖ ^ 2) ^ n := by
+    rw [(Commute.all _ _).add_pow']
+    refine Finset.sum_le_sum fun x hx ↦ ?_
+    have hchoose : (1 : ℝ) ≤ n.choose x.1 := by
+      exact_mod_cast Nat.choose_pos (Finset.HasAntidiagonal.antidiagonal.fst_le hx)
+    rw [nsmul_eq_mul, mul_pow, pow_right_comm _ x.1 2, pow_right_comm _ x.2 2]
+    exact le_mul_of_one_le_left (by positivity) hchoose
+  calc ‖(p.comp (C a * X) * q.comp (C b * X)).coeff n‖ ^ 2
+      ≤ (∑ x ∈ Finset.antidiagonal n,
+          (‖a‖ ^ x.1 * ‖b‖ ^ x.2) * (‖p.coeff x.1‖ * ‖q.coeff x.2‖)) ^ 2 := by
+        gcongr
+        rw [coeff_mul]
+        refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun x _ ↦ ?_)
+        exact (norm_mul_le_of_le (hcoeff p a x.1) (hcoeff q b x.2)).trans_eq
+          (mul_mul_mul_comm _ _ _ _)
+    _ ≤ (∑ x ∈ Finset.antidiagonal n, (‖a‖ ^ x.1 * ‖b‖ ^ x.2) ^ 2) *
+          ∑ x ∈ Finset.antidiagonal n, (‖p.coeff x.1‖ * ‖q.coeff x.2‖) ^ 2 :=
+        Finset.sum_mul_sq_le_sq_mul_sq _ _ _
+    _ ≤ _ := by
+        simp only [mul_pow (‖p.coeff _‖)]
+        exact mul_le_mul_of_nonneg_right hbinom (Finset.sum_nonneg fun _ _ ↦ by positivity)
 
 end Polynomial

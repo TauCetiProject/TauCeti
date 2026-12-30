@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Product
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge.Adjoint
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Product
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Product.Basic
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Dominant
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Prod

@@ -23,7 +23,7 @@ We use the convention of Buzzard–Gee, §2.4. The cyclotomic character has Hodg
 weight `+1`. Degree `m` corresponds to invariants after twisting by `−m` and to filtration
 index `−m`. In `PadicComplex.hodgeTateVectors` the index `u` specifies the eigencharacter
 with exponent `−u` near the identity. Thus the inclusion below uses `u = −m`, while the
-equation for the cyclotomic eigenspace holds on the whole group.
+equation for the cyclotomic eigenspace holds on all of `Γ`.
 -/
 
 public noncomputable section
@@ -69,9 +69,10 @@ theorem mem_cyclotomicWeightSpace {m : ℤ} {x : ℂ_[p] ⊗[ℚ_[p]] V} :
   have := SMul.comp.smulCommClass (α := ℂ_[p]) (β := ℚ_[p]) j
   rw [cyclotomicWeightSpace_def, Representation.mem_weightSpace]
   refine forall_congr' fun g ↦ ?_
-  rw [MonoidHom.comp_apply, Units.coeHom_apply, pow_apply, MonoidHom.comp_apply,
-    ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, ← map_zpow,
-    coe_padicIntUnitsInclusion_apply, GaloisRep.cyclotomicCharacterComp_apply,
+  simp only [MonoidHom.comp_apply, Units.coeHom_apply, pow_apply,
+    ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
+  rw [← map_zpow]
+  simp only [coe_padicIntUnitsInclusion_apply, GaloisRep.cyclotomicCharacterComp_apply,
     twist_def, algebraMap_smul]
   rw [Representation.periodRepresentation_apply, Representation.periodAction_apply]
   have he : (MulSemiringAction.toAlgHom ℚ_[p] ℂ_[p] g).toLinearMap =
