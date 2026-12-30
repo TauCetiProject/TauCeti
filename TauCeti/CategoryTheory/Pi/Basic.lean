@@ -71,6 +71,36 @@ lemma Pi.boolEquivalence_inverse_obj_true (X : C false × C true) :
 lemma Pi.boolEquivalence_inverse_map_true {X Y : C false × C true} (f : X ⟶ Y) :
     (Pi.boolEquivalence C).inverse.map f true = f.2 := (rfl)
 
+/-- The forward unit map is the identity at false. -/
+@[simp]
+lemma Pi.boolEquivalence_unitIso_hom_app_false (X : ∀ i, C i) :
+    (Pi.boolEquivalence C).unitIso.hom.app X false = 𝟙 (X false) := (rfl)
+
+/-- The inverse unit map is the identity at false. -/
+@[simp]
+lemma Pi.boolEquivalence_unitIso_inv_app_false (X : ∀ i, C i) :
+    (Pi.boolEquivalence C).unitIso.inv.app X false = 𝟙 (X false) := (rfl)
+
+/-- The forward unit map is the identity at true. -/
+@[simp]
+lemma Pi.boolEquivalence_unitIso_hom_app_true (X : ∀ i, C i) :
+    (Pi.boolEquivalence C).unitIso.hom.app X true = 𝟙 (X true) := (rfl)
+
+/-- The inverse unit map is the identity at true. -/
+@[simp]
+lemma Pi.boolEquivalence_unitIso_inv_app_true (X : ∀ i, C i) :
+    (Pi.boolEquivalence C).unitIso.inv.app X true = 𝟙 (X true) := (rfl)
+
+/-- The forward counit map is the identity on the pair. -/
+@[simp]
+lemma Pi.boolEquivalence_counitIso_hom_app (X : C false × C true) :
+    (Pi.boolEquivalence C).counitIso.hom.app X = 𝟙 X := (rfl)
+
+/-- The inverse counit map is the identity on the pair. -/
+@[simp]
+lemma Pi.boolEquivalence_counitIso_inv_app (X : C false × C true) :
+    (Pi.boolEquivalence C).counitIso.inv.app X = 𝟙 X := (rfl)
+
 end
 
 variable {I : Type*} {A B : I → Type*} [∀ i, Category (A i)] [∀ i, Category (B i)]
