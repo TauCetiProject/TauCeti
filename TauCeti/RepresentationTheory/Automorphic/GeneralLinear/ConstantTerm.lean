@@ -18,16 +18,17 @@ import TauCeti.NumberTheory.NumberField.Global.Adeles.BlockUnipotent
 
 Let `K` be a number field with adeles `𝔸`. For a splitting of the coordinates of `GLₙ` into two
 blocks, let `N` be the group of the matrices `[[1, X], [0, 1]]`, the unipotent radical of a maximal
-parabolic subgroup. This file identifies the constant term `Subgroup.constantTerm` along `N(𝔸)` for
-the subgroup `GLₙ(K)` of `GLₙ(𝔸)` with the mean over the adelic matrices `X` modulo the rational
-matrices. So the hypothesis `TauCeti.GlobalNumberFields.HasVanishingConstantTerms` of the theorem
-that cuspidal functions are determined by their Whittaker coefficients says that the constant terms
-along the standard maximal parabolic subgroups vanish.
+parabolic subgroup. For a continuous function left invariant under `N(K)`, this file identifies the
+constant term `Subgroup.constantTerm` along `N(𝔸)` for the subgroup `GLₙ(K)` of `GLₙ(𝔸)` with the
+mean over the adelic matrices `X` modulo the rational matrices. So, for such functions, the
+hypothesis `TauCeti.GlobalNumberFields.HasVanishingConstantTerms` of the theorem that cuspidal
+functions are determined by their Whittaker coefficients says that the constant terms along the
+standard maximal parabolic subgroups vanish.
 
 ## Main results
 
 * `TauCeti.GlobalNumberFields.constantTerm_unitriangularSubgroup_eq_quotientMean`: the constant term
-  along `N(𝔸)` as a mean over matrices.
+  along `N(𝔸)` of a continuous function left invariant under `N(K)`, as a mean over matrices.
 * `TauCeti.GlobalNumberFields.hasVanishingConstantTerms_iff_constantTerm_eq_zero`: the comparison
   with `TauCeti.GlobalNumberFields.HasVanishingConstantTerms`.
 -/

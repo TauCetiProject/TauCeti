@@ -179,7 +179,6 @@ private theorem continuous_uncurry_integrand (hψ : Continuous ψ) (hφ : Contin
     Continuous fun p : GL (Fin (n + 1)) 𝔸[K] × upperUnitriangularGroup (Fin (n + 1)) 𝔸[K] ↦
       (UpperUnitriangularGroup.adjacentChar ψ 1 p.2 : ℂ)⁻¹ * φ (p.2 * p.1) := by
   refine .mul ?_ (hφ.comp ((continuous_subtypeVal.comp continuous_snd).mul continuous_fst))
-  have := UpperUnitriangularGroup.continuous_adjacentChar hψ (1 : Fin n → 𝔸[K])
   fun_prop (disch := simp)
 
 private theorem continuous_integrand (hψ : Continuous ψ) (hφ : Continuous φ)

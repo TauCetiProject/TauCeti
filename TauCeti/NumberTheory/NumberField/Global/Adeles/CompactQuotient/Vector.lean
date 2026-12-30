@@ -19,9 +19,10 @@ import TauCeti.Topology.Algebra.Group.Quotient.Basic
 Let `K` be a number field with adeles `𝔸` and `ι` an index type. The quotient `𝔸^ι / K^ι` is a
 compact group. The subgroup `K^ι` is written as the product over `ι` of copies of
 `NumberField.AdeleRing.principalSubgroup`, with membership described by
-`TauCeti.GlobalNumberFields.mem_pi_principalSubgroup_iff`. For finite `ι`, this file computes means
-(`AddSubgroup.quotientMean`) over the quotient as averages over the fundamental domain `(F × Ô)^ι`,
-and shows that they are unchanged by a linear change of variables in `GL_ι(K)`.
+`TauCeti.GlobalNumberFields.mem_pi_principalSubgroup_iff`. For finite `ι`, this file computes the
+mean (`AddSubgroup.quotientMean`) over the quotient of a continuous function invariant under `K^ι`
+as its average over the fundamental domain `(F × Ô)^ι`, and shows that the mean of a function
+invariant under `K^ι` is unchanged by a linear change of variables in `GL_ι(K)`.
 
 `TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient.Matrix` has the corresponding
 quotient of matrices.
@@ -34,9 +35,10 @@ quotient of matrices.
   character of `𝔸` trivial on `K` at a coordinate.
 * `TauCeti.GlobalNumberFields.extendByZero_mem_pi_principalSubgroup`: extension by zero of
   vectors over `K`.
-* `TauCeti.GlobalNumberFields.quotientMean_pi_principalSubgroup_eq_setAverage`: means over
-  `𝔸^ι / K^ι` are averages over `(F × Ô)^ι`.
-* `TauCeti.GlobalNumberFields.quotientMean_comp_map_mulVec`: change of variables by `GL_ι(K)`.
+* `TauCeti.GlobalNumberFields.quotientMean_pi_principalSubgroup_eq_setAverage`: for continuous
+  functions invariant under `K^ι`, means over `𝔸^ι / K^ι` are averages over `(F × Ô)^ι`.
+* `TauCeti.GlobalNumberFields.quotientMean_comp_map_mulVec`: change of variables by `GL_ι(K)` in the
+  mean of a function invariant under `K^ι`.
 -/
 
 public section

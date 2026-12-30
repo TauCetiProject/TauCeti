@@ -32,7 +32,7 @@ are described here without reference to the blocks.
   are fixed.
 * `Matrix.reindexGL_sumCompl_upperBlockGL_mem_upperUnitriangularGroup`: if the first block is an
   initial segment, the matrix is upper unitriangular.
-* `Matrix.mem_unitriangularSubgroup_iff_exists_reindexGL_upperBlockGL`: these matrices form the
+* `TauCeti.mem_unitriangularSubgroup_iff_exists_reindexGL_upperBlockGL`: these matrices form the
   block upper unitriangular subgroup for the two blocks.
 * `Matrix.reindexGL_sumCompl_upperBlockGL_eq_leftCornerGL`: if the last coordinate lies in the
   second block, the matrix is a left corner matrix.
@@ -114,8 +114,8 @@ end Ring
 
 section Map
 
-variable {R S m k n : Type*} [CommRing R] [CommRing S] [Fintype m] [DecidableEq m] [Fintype k]
-  [DecidableEq k] [Fintype n] [DecidableEq n]
+variable {R S m k : Type*} [CommRing R] [CommRing S] [Fintype m] [DecidableEq m] [Fintype k]
+  [DecidableEq k]
 
 /-- Applying a ring homomorphism `f` to the entries of the block unipotent matrix
 `fromBlocks 1 X 0 1` gives the block unipotent matrix of `f X`. -/
@@ -124,13 +124,23 @@ theorem GeneralLinearGroup.map_upperBlockGL (f : R →+* S) (X : Matrix m k R) :
     map f (upperBlockGL X) = upperBlockGL (X.map f) := by
   ext (i | i) (j | j) <;> simp [Matrix.one_apply, apply_ite f]
 
+end Map
+
+end Matrix
+
+namespace TauCeti
+
+open Matrix
+
+variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
+
 /-- The matrices `fromBlocks 1 X 0 1`, relabelled along `{i // p i} ⊕ {i // ¬ p i} ≃ n`, are the
 block upper unitriangular matrices for the two blocks, the one with `p i` first. -/
 theorem mem_unitriangularSubgroup_iff_exists_reindexGL_upperBlockGL (p : n → Prop) [DecidablePred p]
-    {g : GL n R} : g ∈ TauCeti.unitriangularSubgroup (fun i ↦ decide (¬ p i)) R ↔
+    {g : GL n R} : g ∈ unitriangularSubgroup (fun i ↦ decide (¬ p i)) R ↔
       ∃ X : Matrix {i // p i} {i // ¬ p i} R,
         (Equiv.sumCompl p).reindexGL R (upperBlockGL X) = g := by
-  rw [TauCeti.mem_unitriangularSubgroup, blockUnitriangular_iff_forall_le]
+  rw [mem_unitriangularSubgroup, blockUnitriangular_iff_forall_le]
   refine ⟨fun h ↦ ⟨.of fun i j ↦ g i j, ?_⟩, ?_⟩
   · ext i j
     rw [coe_reindexGL_sumCompl_upperBlockGL_apply]
@@ -142,6 +152,4 @@ theorem mem_unitriangularSubgroup_iff_exists_reindexGL_upperBlockGL (p : n → P
     rw [decide_eq_false (not_not.2 h.1), decide_eq_true h.2]
     decide
 
-end Map
-
-end Matrix
+end TauCeti

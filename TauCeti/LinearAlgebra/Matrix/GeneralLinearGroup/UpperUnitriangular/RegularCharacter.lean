@@ -71,8 +71,8 @@ yields a primitive additive character when `n ≥ 1`, and `U₁(F)` is trivial.
   given primitive `ψ` with values in an `RCLike` field, the regular characters are the
   `adjacentChar ψ a` with no vanishing coefficient.
 * `TauCeti.UpperUnitriangularGroup.adjacentChar_map`: compatibility with ring homomorphisms.
-* `TauCeti.UpperUnitriangularGroup.adjacentChar_map_eq_one`: triviality on the matrices over a
-  subring on which `ψ` is trivial.
+* `TauCeti.UpperUnitriangularGroup.adjacentChar_map_eq_one`: for coefficients `a` in a subring on
+  which `ψ` is trivial, `adjacentChar ψ a` is trivial on the matrices over that subring.
 * `TauCeti.UpperUnitriangularGroup.adjacentChar_comp_diagGLConj`: conjugation multiplies
   the `i`-th coefficient by `tᵢ tᵢ₊₁⁻¹`.
 * `TauCeti.UpperUnitriangularGroup.adjacentChar_comp_diagGLConj_pow`: conjugation by the diagonal

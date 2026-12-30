@@ -29,8 +29,8 @@ columns of length `n`.
 * `TauCeti.isClosed_upperUnitriangularGroup`: the closedness instance.
 * `TauCeti.locallyCompactSpace_upperUnitriangularGroup`: the group is locally compact when the
   general linear group is.
-* `TauCeti.continuous_upperUnitriangularOfEntries`: over a commutative topological ring, an
-  upper-unitriangular matrix depends continuously on its entries above the diagonal.
+* `TauCeti.continuous_upperUnitriangularOfEntries`: over a topological ring, an upper-unitriangular
+  matrix depends continuously on its entries above the diagonal.
 * `TauCeti.UpperUnitriangularGroup.continuous_adjacentChar`: continuity of adjacent characters.
 * `TauCeti.UpperUnitriangularGroup.lastColumnHomeomorph`: splitting off the last column.
 
@@ -73,11 +73,11 @@ instance locallyCompactSpace_upperUnitriangularGroup [LocallyCompactSpace (GL ι
 
 end Closed
 
-/-- Over a commutative topological ring, an upper-unitriangular matrix depends continuously on its
-entries above the diagonal. -/
+/-- Over a topological ring, an upper-unitriangular matrix depends continuously on its entries above
+the diagonal. -/
 @[fun_prop]
 theorem continuous_upperUnitriangularOfEntries {ι R : Type*} [Fintype ι] [LinearOrder ι]
-    [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] :
+    [Ring R] [TopologicalSpace R] [IsTopologicalRing R] :
     Continuous (upperUnitriangularOfEntries : _ → upperUnitriangularGroup ι R) := by
   have hc : Continuous fun f : {p : ι × ι // p.1 < p.2} → R ↦
       ((upperUnitriangularOfEntries f : GL ι R) : Matrix ι ι R) := by
@@ -85,11 +85,16 @@ theorem continuous_upperUnitriangularOfEntries {ι R : Type*} [Fintype ι] [Line
     simp only [coe_upperUnitriangularOfEntries_apply, unitDiagonalMatrixOfEntries_apply]
     split_ifs <;> fun_prop
   refine Topology.IsInducing.subtypeVal.continuous_iff.2 (Units.continuous_iff.2 ⟨hc, ?_⟩)
-  refine hc.matrix_adjugate.congr fun f ↦ ?_
-  have hf : IsUpperUnitriangular ((upperUnitriangularOfEntries f : GL ι R) : Matrix ι ι R) :=
+  -- `1 - g` is strictly upper triangular, so `g⁻¹` is a finite geometric series in `1 - g`
+  have hs : Continuous fun f : {p : ι × ι // p.1 < p.2} → R ↦ ∑ k ∈ Finset.range (Fintype.card ι),
+      (1 - ((upperUnitriangularOfEntries f : GL ι R) : Matrix ι ι R)) ^ k := by fun_prop
+  refine hs.congr fun f ↦ (Units.inv_eq_of_mul_eq_one_right ?_).symm
+  have hg : IsUpperUnitriangular ((upperUnitriangularOfEntries f : GL ι R) : Matrix ι ι R) :=
     UpperUnitriangularGroup.mem_iff.1 (upperUnitriangularOfEntries f).property
-  rw [coe_units_inv, inv_def, Function.comp_apply, hf.det_eq_one,
-    Ring.inverse_one, one_smul]
+  have hpow := pow_card_eq_zero_of_isUpperTriangular_of_diag_eq_zero
+    (blockTriangular_one.sub hg.isUpperTriangular) fun i ↦ by simp
+  simpa [hpow] using mul_neg_geom_sum
+    (1 - ((upperUnitriangularOfEntries f : GL ι R) : Matrix ι ι R)) (Fintype.card ι)
 
 section LastColumn
 
@@ -99,6 +104,7 @@ namespace UpperUnitriangularGroup
 
 /-- The adjacent character `u ↦ ψ (∑ᵢ aᵢ uᵢ,ᵢ₊₁)` attached to a continuous additive character `ψ` is
 continuous. -/
+@[fun_prop]
 theorem continuous_adjacentChar {M : Type*} [Monoid M] [TopologicalSpace M] {ψ : AddChar R M}
     (hψ : Continuous ψ) (a : Fin n → R) : Continuous (adjacentChar ψ a) := by
   have hc : Continuous fun u : upperUnitriangularGroup (Fin (n + 1)) R ↦
