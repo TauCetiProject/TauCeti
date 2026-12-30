@@ -8,8 +8,7 @@ module
 public import TauCeti.Probability.Process.SimpleProcess.Basic
 import TauCeti.Probability.Process.SimpleProcess.ElementaryPredictableSet
 import TauCeti.Probability.Process.SimpleProcess.Map
-import TauCeti.Probability.Process.StoppedValue
-import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Stopping the elementary stochastic integral
@@ -105,7 +104,7 @@ theorem exists_simpleProcess_integral_eq_stoppedProcess (hρ : IsStoppingTime �
   classical
   -- `V` vanishes after its last endpoint `T`, so `ρ` can be replaced by `min ρ T`
   let T : ι := V.value.support.sup Prod.snd
-  have hT {p : ι × ι} (hp : p ∈ V.value.support) : p.2 ≤ T := Finset.le_sup (f := Prod.snd) hp
+  have hT (p : ι × ι) (hp : p ∈ V.value.support) : p.2 ≤ T := Finset.le_sup (f := Prod.snd) hp
   have hfinT : (range fun ω ↦ min (ρ ω) (T : WithTop ι)).Finite := by
     rw [range_comp' (min · (T : WithTop ι)) ρ]
     exact hfin.image _
@@ -117,18 +116,12 @@ theorem exists_simpleProcess_integral_eq_stoppedProcess (hρ : IsStoppingTime �
       congrFun hK (t, ω)
     rcases le_or_gt t T with ht | ht
     · simp [SimpleProcess.coe_map₂, hK, indicator_apply, uncurry, ht]
-    · have hV : V t ω = 0 := by
-        rw [V.apply_of_ne_bot (bot_le.trans_lt ht).ne']
-        exact Finset.sum_eq_zero fun p hp ↦
-          indicator_of_notMem (fun h ↦ (h.2.trans (hT hp)).not_gt ht) _
+    · have hV : V t ω = 0 := congrFun (V.apply_eq_zero_of_forall_snd_lt
+        (bot_le.trans_lt ht).ne' fun p hp ↦ (hT p hp).trans_lt ht) ω
       simp [SimpleProcess.coe_map₂, hV, indicator_apply, uncurry]
   · have hV : stoppedProcess (V ●[B] X) (fun _ ↦ (T : WithTop ι)) = (V ●[B] X) := by
       ext t ω
-      rw [stoppedProcess_of_eq rfl, WithTop.untopD_coe, SimpleProcess.integral_apply,
-        SimpleProcess.integral_apply]
-      refine Finset.sum_congr rfl fun p hp ↦ ?_
-      rw [← min_assoc, ← min_assoc, min_eq_left (hT hp),
-        min_eq_left ((V.le_of_mem_support_value p hp).trans (hT hp))]
+      rw [stoppedProcess_of_eq rfl, WithTop.untopD_coe, V.integral_apply_min_of_forall_snd_le X hT]
     rw [← SimpleProcess.integral_assoc (B₁ := ContinuousLinearMap.lsmul ℝ ℝ) (B₂ := B)
       (fun x y z ↦ by simp)]
     ext t ω

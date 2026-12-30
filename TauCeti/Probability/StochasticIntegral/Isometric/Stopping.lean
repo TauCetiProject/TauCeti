@@ -23,9 +23,8 @@ predictable rectangles: `E[1_A ‖M v - M u‖²] ≤ ν((u, v] × A)` for `u �
 a stopping time. This file proves that stopping `N` at `τ` amounts to stopping the integrand:
 `N^τ = ∫ B(1_{⟦⊥, τ⟧} V, dM)`.
 
-The equality holds up to indistinguishability. In particular `N^τ` is again a square-integrable
-martingale, up to indistinguishability, and its distance to `N` in `ℳ²(G)` is at most
-`‖B‖ ‖1_{⟧τ, ∞⟦} V‖_{L²(ν)}`.
+The equality holds up to indistinguishability. As a consequence, the distance in `ℳ²(G)` between `N`
+and the square-integrable martingale `N^τ` is at most `‖B‖ ‖1_{⟧τ, ∞⟦} V‖_{L²(ν)}`.
 
 The stopping time may take the value `⊤`, and the filtration is not assumed to be right-continuous.
 The equality is an explicit computation for a simple process `V` and a stopping time with finitely
@@ -41,8 +40,6 @@ so that, for each time `t`, `t ∧ ρ n` tends to `t ∧ τ` from above.
 
 * `TauCeti.stoppedProcess_stochasticIntegralL2_indist_indicatorCLM`: stopping the integral is
   multiplying the integrand by the indicator of `⟦⊥, τ⟧`.
-* `TauCeti.isAESquareIntegrable_stoppedProcess_stochasticIntegralL2`: the stopped integral has a
-  class in `ℳ²(G)`.
 * `TauCeti.stochasticIntegralL2_indicatorCLM`: in `ℳ²(G)`, the integral of `1_{⟦⊥, τ⟧} V` is the
   class of the stopped integral of `V`.
 * `TauCeti.norm_stochasticIntegralL2_sub_stoppedProcess_le`: the distance in `ℳ²(G)` between the
@@ -121,20 +118,12 @@ theorem stoppedProcess_stochasticIntegralL2_indist_indicatorCLM (hτ : IsStoppin
   rw [hW_int n]
   exact (SimpleProcess.coeFn_integralL2ₗ hM (U n)).symm.stoppedProcess (ρ n)
 
-/-- The stopped isometric stochastic integral is, up to indistinguishability, a square-integrable
-martingale. -/
-theorem isAESquareIntegrable_stoppedProcess_stochasticIntegralL2 (hτ : IsStoppingTime 𝓕 τ)
-    (V : L2Predictable E 𝓕 ν) :
-    IsAESquareIntegrable (stoppedProcess (stochasticIntegralL2 B hM ν V) τ) 𝓕 P :=
-  (SquareIntegrable.isSquareIntegrable _).isAESquareIntegrable.congr
-    (stoppedProcess_stochasticIntegralL2_indist_indicatorCLM hM hν hτ V).symm
-
 /-- **Stopping the integral is stopping the integrand**, as an equality in `ℳ²(G)`: the integral of
 `1_{⟦⊥, τ⟧} V` is the class of the stopped integral of `V`. -/
 theorem stochasticIntegralL2_indicatorCLM (hτ : IsStoppingTime 𝓕 τ) (V : L2Predictable E 𝓕 ν) :
     stochasticIntegralL2 B hM ν (L2Predictable.indicatorCLM hτ.measurableSet_predictable_ge V) =
       .mk (stoppedProcess (stochasticIntegralL2 B hM ν V) τ)
-        (isAESquareIntegrable_stoppedProcess_stochasticIntegralL2 hM hν hτ V) :=
+        ((SquareIntegrable.isSquareIntegrable _).stoppedProcess hτ).isAESquareIntegrable :=
   SquareIntegrable.ext <|
     (stoppedProcess_stochasticIntegralL2_indist_indicatorCLM hM hν hτ V).symm.trans
       (SquareIntegrable.coeFn_mk _ _).symm
@@ -144,7 +133,7 @@ theorem stochasticIntegralL2_indicatorCLM (hτ : IsStoppingTime 𝓕 τ) (V : L2
 theorem norm_stochasticIntegralL2_sub_stoppedProcess_le (hτ : IsStoppingTime 𝓕 τ)
     (V : L2Predictable E 𝓕 ν) :
     ‖stochasticIntegralL2 B hM ν V - .mk (stoppedProcess (stochasticIntegralL2 B hM ν V) τ)
-        (isAESquareIntegrable_stoppedProcess_stochasticIntegralL2 hM hν hτ V)‖ ≤
+        ((SquareIntegrable.isSquareIntegrable _).stoppedProcess hτ).isAESquareIntegrable‖ ≤
       ‖B‖ * ‖L2Predictable.indicatorCLM hτ.measurableSet_predictable_lt V‖ := by
   have h_add : L2Predictable.indicatorCLM hτ.measurableSet_predictable_lt V +
       L2Predictable.indicatorCLM hτ.measurableSet_predictable_ge V = V := by

@@ -512,38 +512,36 @@ theorem norm_indicatorMultiplication_add_rpow_of_aedisjoint (hp : p ≠ ∞) {t 
     exact Set.mem_of_indicator_ne_zero (hg ▸ hx : t.indicator g x ≠ 0)
 
 open Filter Topology in
+/-- **Convergence of cut-offs.** If almost every point eventually belongs to `s i` exactly when it
+belongs to `t`, then for `p < ∞` the cut-offs of an `Lᵖ` class to the sets `s i` converge to its
+cut-off to `t`. -/
+theorem tendsto_indicatorMultiplication {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    (hp : p ≠ ∞) {s : ι → Set α} {t : Set α} (hs : ∀ i, MeasurableSet (s i)) (ht : MeasurableSet t)
+    (h : ∀ᵐ x ∂μ, ∀ᶠ i in l, x ∈ s i ↔ x ∈ t) (f : Lp E p μ) :
+    Tendsto (fun i ↦ indicatorMultiplication 𝕜 p (hs i) f) l
+      (𝓝 (indicatorMultiplication 𝕜 p ht f)) := by
+  rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
+  refine (TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto_of_eNorm_le hp
+    (.of_forall fun i ↦ (Lp.aestronglyMeasurable f).indicator (hs i)) (Lp.memLp f).eNorm
+    (.of_forall fun i ↦ .of_forall fun x ↦ eNorm_indicator_le_eNorm_self _ _)
+    (h.mono fun x hx ↦ tendsto_indicator_apply_of_eventually_mem_iff hx)).congr fun i ↦ ?_
+  exact eLpNorm_congr_ae
+    ((indicatorMultiplication_ae (hs i) f).sub (indicatorMultiplication_ae ht f)).symm
+
+open Filter Topology in
 /-- **Cut-offs to shrinking sets.** Cutting an `Lᵖ` class, `p < ∞`, off to the sets of a decreasing
-family with empty intersection gives classes whose norms tend to zero: the `p`-th powers of the
-norms are the measures of the sets for the finite measure `‖f‖ᵖ μ`. -/
+family with empty intersection gives classes whose norms tend to zero. -/
 theorem tendsto_norm_indicatorMultiplication {ι : Type*} [Preorder ι]
     [IsCountablyGenerated (atTop : Filter ι)] (hp : p ≠ ∞) {s : ι → Set α}
     (hs : ∀ i, MeasurableSet (s i)) (hanti : Antitone s) (hempty : ⋂ i, s i = ∅)
     (f : Lp E p μ) :
     Tendsto (fun i ↦ ‖indicatorMultiplication 𝕜 p (hs i) f‖) atTop (𝓝 0) := by
-  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
-  · rw [atTop.filter_eq_bot_of_isEmpty]
-    exact tendsto_bot
-  have hp0 : p ≠ 0 := (lt_of_lt_of_le zero_lt_one (Fact.out : 1 ≤ p)).ne'
-  have hpos : 0 < 1 / p.toReal := one_div_pos.2 (ENNReal.toReal_pos hp0 hp)
-  -- The `p`-th powers of the norms are the measures of the sets for `‖f‖ᵖ μ`.
-  set ν := μ.withDensity fun x ↦ ‖f x‖ₑ ^ p.toReal
-  have hν (i : ι) :
-      ‖indicatorMultiplication 𝕜 p (hs i) f‖ = (ν (s i) ^ (1 / p.toReal)).toReal := by
-    rw [Lp.norm_def, eLpNorm_congr_ae (indicatorMultiplication_ae (hs i) f),
-      eLpNorm_indicator_eq_eLpNorm_restrict (hs i).nullMeasurableSet,
-      eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp (Lp.aestronglyMeasurable f).restrict,
-      withDensity_apply _ (hs i)]
-  have hfin : ν (s i₀) ≠ ∞ := by
-    refine ne_top_of_le_ne_top ?_ (measure_mono (Set.subset_univ _))
-    rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
-    exact (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp0 hp (Lp.eLpNorm_lt_top f)).ne
-  have h := tendsto_measure_iInter_atTop (μ := ν) (fun i ↦ (hs i).nullMeasurableSet) hanti
-    ⟨i₀, hfin⟩
-  rw [hempty, measure_empty] at h
-  have h' := ((ENNReal.continuous_rpow_const (y := 1 / p.toReal)).tendsto 0).comp h
-  rw [ENNReal.zero_rpow_of_pos hpos] at h'
-  simp only [hν]
-  simpa [Function.comp_def] using (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h'
+  have h (x : α) : ∀ᶠ i in atTop, x ∈ s i ↔ x ∈ (∅ : Set α) := by
+    obtain ⟨i₀, hi₀⟩ : ∃ i, x ∉ s i := by
+      simpa using (hempty ▸ Set.notMem_empty x : x ∉ ⋂ i, s i)
+    filter_upwards [eventually_ge_atTop i₀] with i hi
+    exact iff_of_false (fun hx ↦ hi₀ (hanti hi hx)) (Set.notMem_empty x)
+  simpa using (tendsto_indicatorMultiplication (𝕜 := 𝕜) hp hs .empty (.of_forall h) f).norm
 
 open Filter Topology in
 /-- **Cut-offs to growing sets.** Cutting an `Lᵖ` class `f`, `p < ∞`, off to the complements of
@@ -567,35 +565,10 @@ theorem tendsto_indicatorMultiplication_spanningSets [SigmaFinite μ] (hp : p �
     (f : Lp E p μ) :
     Tendsto (fun n ↦ indicatorMultiplication 𝕜 p (measurableSet_spanningSets μ n) f)
       atTop (𝓝 f) := by
-  have hmem (n : ℕ) : MemLp ((spanningSets μ n).indicator ⇑f) p μ :=
-    (Lp.memLp f).indicator (measurableSet_spanningSets μ n).nullMeasurableSet
-  have heq (n : ℕ) : indicatorMultiplication 𝕜 p (measurableSet_spanningSets μ n) f =
-      (hmem n).toLp _ :=
-    Lp.ext <| (indicatorMultiplication_ae (measurableSet_spanningSets μ n) f).trans
-      (hmem n).coeFn_toLp.symm
-  simp_rw [heq]
-  refine TauCeti.tendsto_toLp_of_ae_tendsto_of_norm_le hp hmem
-    EventuallyEq.rfl (fun n ↦ .of_forall fun x ↦ norm_indicator_le_norm_self _ _) ?_
-  refine .of_forall fun x ↦ tendsto_const_nhds.congr' ?_
-  filter_upwards [eventually_mem_spanningSets μ x] with n hn
-  exact (Set.indicator_of_mem hn _).symm
-
-open Filter Topology in
-/-- **Convergence of cut-offs.** If almost every point eventually belongs to `s i` exactly when it
-belongs to `t`, then for `p < ∞` the cut-offs of an `Lᵖ` class to the sets `s i` converge to its
-cut-off to `t`. -/
-theorem tendsto_indicatorMultiplication {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
-    (hp : p ≠ ∞) {s : ι → Set α} {t : Set α} (hs : ∀ i, MeasurableSet (s i)) (ht : MeasurableSet t)
-    (h : ∀ᵐ x ∂μ, ∀ᶠ i in l, x ∈ s i ↔ x ∈ t) (f : Lp E p μ) :
-    Tendsto (fun i ↦ indicatorMultiplication 𝕜 p (hs i) f) l
-      (𝓝 (indicatorMultiplication 𝕜 p ht f)) := by
-  rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
-  refine (TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto_of_eNorm_le hp
-    (.of_forall fun i ↦ (Lp.aestronglyMeasurable f).indicator (hs i)) (Lp.memLp f).eNorm
-    (.of_forall fun i ↦ .of_forall fun x ↦ eNorm_indicator_le_eNorm_self _ _)
-    (h.mono fun x hx ↦ tendsto_indicator_apply_of_eventually_mem_iff hx)).congr fun i ↦ ?_
-  exact eLpNorm_congr_ae
-    ((indicatorMultiplication_ae (hs i) f).sub (indicatorMultiplication_ae ht f)).symm
+  have h (x : α) : ∀ᶠ n in atTop, x ∈ spanningSets μ n ↔ x ∈ (Set.univ : Set α) :=
+    (eventually_mem_spanningSets μ x).mono fun n hn ↦ iff_of_true hn (Set.mem_univ x)
+  simpa using tendsto_indicatorMultiplication (𝕜 := 𝕜) hp (measurableSet_spanningSets μ) .univ
+    (.of_forall h) f
 
 end Indicator
 
