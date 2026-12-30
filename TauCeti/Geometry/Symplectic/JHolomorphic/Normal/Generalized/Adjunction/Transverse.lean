@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Adjunction
-import Mathlib.Data.Set.Card.Arithmetic
 import TauCeti.Data.Sym.Sym2.Card
 import TauCeti.Geometry.Manifold.MFDeriv.DoublePoints
 import TauCeti.Geometry.Symplectic.JHolomorphic.IntersectionPositivity.Transverse
@@ -18,30 +17,33 @@ Let `N` be a closed connected four-manifold with an almost complex structure `J`
 and let `u : S → N` be an immersed `J`-holomorphic curve from a closed connected Riemann surface, in
 the class `A = u_*[S]`. Suppose that the double points of `u` are transverse: whenever `u x = u y`
 with `x ≠ y`, the tangent planes `du(T_x S)` and `du(T_y S)` together span the tangent space of `N`.
-This file proves that there are finitely many double points
-(`TauCeti.finite_doublePoints_of_range_mfderiv_sup_eq_top`) and that
+There are then finitely many double points, by
+`TauCeti.finite_doublePoints_of_range_mfderiv_sup_eq_top` (in `MFDeriv/DoublePoints.lean`), and this
+file proves that
 
 `c₁(u) = χ(S) + A · A - 2 δ`,
 
 where `δ` is the number of double points, the unordered pairs `{x, y}` with `x ≠ y` and `u x = u y`
 (`TauCeti.curveChernNumber_eq_eulerChar_add_intersectionForm_sub_two_mul_ncard`). In particular
 `c₁(u) ≤ χ(S) + A · A`, with equality exactly when `u` is injective, that is, an embedding
-(`TauCeti.curveChernNumber_le_eulerChar_add_intersectionForm`,
-`TauCeti.curveChernNumber_eq_eulerChar_add_intersectionForm_iff_injective`).
+(`TauCeti.curveChernNumber_le_eulerChar_add_intersectionForm_of_range_mfderiv_sup_eq_top`,
+`curveChernNumber_eq_eulerChar_add_intersectionForm_iff_injective_of_range_mfderiv_sup_eq_top`).
 
 **The proof.** In the adjunction formula for immersed curves
 (`TauCeti.curveChernNumber_eq_eulerChar_add_intersectionForm_sub_sum`) every ordered double point
 contributes the intersection index of the two branches of `u`, which is `1` when they are transverse
-(`TauCeti.intersectionIndex_eq_one_of_isPseudoholomorphicAt`). There are finitely many of them by
-`TauCeti.finite_doublePoints_of_range_mfderiv_sup_eq_top`.
+(`TauCeti.intersectionIndex_eq_one_of_range_mfderiv_sup_eq_top`). There are finitely many of them
+by `TauCeti.finite_doublePoints_of_range_mfderiv_sup_eq_top`, and twice as many as unordered ones
+(`Sym2.two_mul_ncard_setOf_not_isDiag_and_isDiag_map`).
 
 ## Main results
 
 * `TauCeti.curveChernNumber_eq_eulerChar_add_intersectionForm_sub_two_mul_ncard`: the adjunction
   formula, with the number of double points.
-* `TauCeti.curveChernNumber_le_eulerChar_add_intersectionForm`,
-  `TauCeti.curveChernNumber_eq_eulerChar_add_intersectionForm_iff_injective`: the adjunction
-  inequality, and equality exactly for injective curves.
+* `TauCeti.curveChernNumber_le_eulerChar_add_intersectionForm_of_range_mfderiv_sup_eq_top`,
+  `curveChernNumber_eq_eulerChar_add_intersectionForm_iff_injective_of_range_mfderiv_sup_eq_top`:
+  the adjunction inequality for transverse double points, and equality exactly for injective
+  curves.
 
 ## References
 
@@ -66,15 +68,6 @@ variable {S : Type} [TopologicalSpace S] [T2Space S] [ChartedSpace ℂ S] [IsMan
   {I : ModelWithCorners ℝ E E} [I.Boundaryless]
   [TopologicalSpace N] [T2Space N] [ChartedSpace E N] [IsManifold I ∞ N]
   {J : SmoothAlmostComplexStructure I N}
-
-omit [TopologicalSpace S] [T2Space S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S] [CompactSpace S]
-  [TopologicalSpace N] [T2Space N] [ChartedSpace E N] [IsManifold I ∞ N] in
-/-- The ordered double points of a map are the ordered pairs underlying its unordered ones. -/
-private theorem preimage_mk_setOf_isDiag_map (u : S → N) :
-    Sym2.mk.uncurry ⁻¹' {z : Sym2 S | ¬z.IsDiag ∧ (z.map u).IsDiag} =
-      {q : S × S | q.1 ≠ q.2 ∧ u q.1 = u q.2} := by
-  ext ⟨x, y⟩
-  simp
 
 section Adjunction
 
@@ -102,24 +95,21 @@ theorem curveChernNumber_eq_eulerChar_add_intersectionForm_sub_two_mul_ncard
       2 * {z : Sym2 S | ¬z.IsDiag ∧ (z.map u).IsDiag}.ncard := by
   let _ : ChartedSpace (ℂ × ℂ) (S × S) := prodChartedSpace ℂ S ℂ S
   intro oS oN f
-  have hD := finite_doublePoints_of_range_mfderiv_sup_eq_top (by simp [hE])
-    (u.contMDiff.of_le (by simp)) himm ht
+  have hD : {q : S × S | q.1 ≠ q.2 ∧ u q.1 = u q.2}.Finite := by
+    simpa using finite_doublePoints_of_range_mfderiv_sup_eq_top (by simp [hE]) isCompact_univ
+      (fun x _ ↦ (u.contMDiff.of_le (by simp)).contMDiffAt) (fun x _ ↦ himm x)
+      fun q hq ↦ ht q.1 q.2 hq.2.2
   -- Every ordered double point has index `1`, so their indices add up to their number.
   have hsum : ∑ q ∈ hD.toFinset, (oS.prod Complex.finrank_real_complex oS).intersectionIndex oN
       (f.comp .fst) (f.comp .snd) q = {q : S × S | q.1 ≠ q.2 ∧ u q.1 = u q.2}.ncard := by
     rw [ncard_eq_toFinset_card _ hD, Finset.card_eq_sum_ones, Nat.cast_sum, Nat.cast_one]
     refine Finset.sum_congr rfl fun q hq ↦ ?_
     have hq' := hD.mem_toFinset.1 hq
-    exact intersectionIndex_eq_one_of_isPseudoholomorphicAt hE (f := f) (g := f) hq'.2
+    exact intersectionIndex_eq_one_of_range_mfderiv_sup_eq_top hE (f := f) (g := f) hq'.2
       (hJu.isPseudoholomorphicAt q.1) (hJu.isPseudoholomorphicAt q.2) (ht _ _ hq'.1 hq'.2)
-  -- Every unordered double point gives two ordered ones.
-  have hfin : {z : Sym2 S | ¬z.IsDiag ∧ (z.map u).IsDiag}.Finite :=
-    .of_preimage (preimage_mk_setOf_isDiag_map u ▸ hD) Sym2.mk_surjective
-  have htwo := Sym2.two_mul_ncard hfin
-  have hdiag : Sym2.diag ⁻¹' {z : Sym2 S | ¬z.IsDiag ∧ (z.map u).IsDiag} = ∅ := by ext; simp
-  rw [preimage_mk_setOf_isDiag_map, hdiag, ncard_empty, add_zero] at htwo
   refine (curveChernNumber_eq_eulerChar_add_intersectionForm_sub_sum hJu G' hE himm hD).trans ?_
-  rw [hsum, ← htwo]
+  -- Every unordered double point gives two ordered ones.
+  rw [hsum, ← Sym2.two_mul_ncard_setOf_not_isDiag_and_isDiag_map]
   push_cast
   ring
 
@@ -128,7 +118,7 @@ include hJu in
 be an immersed pseudoholomorphic curve with transverse double points, from a nonempty closed
 connected Riemann surface, in the class `A` of a closed connected almost complex four-manifold,
 oriented by its almost complex structure. Then `c₁(u) ≤ χ(S) + A · A`. -/
-theorem curveChernNumber_le_eulerChar_add_intersectionForm
+theorem curveChernNumber_le_eulerChar_add_intersectionForm_of_range_mfderiv_sup_eq_top
     (hE : finrank ℝ E = 4) (himm : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I u x))
     (ht : ∀ x y, x ≠ y → u x = u y →
       ((mfderiv 𝓘(ℝ, ℂ) I u x).range : Submodule ℝ E) ⊔ (mfderiv 𝓘(ℝ, ℂ) I u y).range = ⊤) :
@@ -147,7 +137,7 @@ immersed pseudoholomorphic curve with transverse double points, from a nonempty 
 Riemann surface, in the class `A` of a closed connected almost complex four-manifold, oriented by
 its almost complex structure. Then `c₁(u) = χ(S) + A · A` if and only if `u` is injective. Being an
 immersion of a compact surface, `u` is then an embedding. -/
-theorem curveChernNumber_eq_eulerChar_add_intersectionForm_iff_injective
+theorem curveChernNumber_eq_eulerChar_add_intersectionForm_iff_injective_of_range_mfderiv_sup_eq_top
     (hE : finrank ℝ E = 4) (himm : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I u x))
     (ht : ∀ x y, x ≠ y → u x = u y →
       ((mfderiv 𝓘(ℝ, ℂ) I u x).range : Submodule ℝ E) ⊔ (mfderiv 𝓘(ℝ, ℂ) I u y).range = ⊤) :
@@ -158,9 +148,11 @@ theorem curveChernNumber_eq_eulerChar_add_intersectionForm_iff_injective
       oN.intersectionForm hE rfl (oS.mapFundamentalClass Complex.finrank_real_complex f)
         (oS.mapFundamentalClass Complex.finrank_real_complex f) ↔ Function.Injective u := by
   intro oS oN f
-  have hfin : {z : Sym2 S | ¬z.IsDiag ∧ (z.map u).IsDiag}.Finite :=
-    .of_preimage (preimage_mk_setOf_isDiag_map u ▸ finite_doublePoints_of_range_mfderiv_sup_eq_top
-      (by simp [hE]) (u.contMDiff.of_le (by simp)) himm ht) Sym2.mk_surjective
+  have hfin : {z : Sym2 S | ¬z.IsDiag ∧ (z.map u).IsDiag}.Finite := by
+    refine (Sym2.finite_setOf_not_isDiag_and_isDiag_map_iff u).2 ?_
+    simpa using finite_doublePoints_of_range_mfderiv_sup_eq_top (by simp [hE]) isCompact_univ
+      (fun x _ ↦ (u.contMDiff.of_le (by simp)).contMDiffAt) (fun x _ ↦ himm x)
+      fun q hq ↦ ht q.1 q.2 hq.2.2
   rw [curveChernNumber_eq_eulerChar_add_intersectionForm_sub_two_mul_ncard hJu G' hE himm ht,
     sub_eq_self, mul_eq_zero_iff_left two_ne_zero, Nat.cast_eq_zero, ncard_eq_zero hfin]
   refine ⟨fun h x y hxy ↦ by_contra fun hne ↦ ?_, fun h ↦ ?_⟩

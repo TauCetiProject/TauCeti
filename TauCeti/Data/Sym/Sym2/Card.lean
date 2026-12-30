@@ -19,9 +19,16 @@ elements `a` with `s(a, a) ∈ S`.
 Mathlib has the cases where `S` is the set of all unordered pairs (`Sym2.two_mul_cardinalMk_sym2`)
 and where `S` contains no pair `s(a, a)` (`Sym2.cardinalMk_prod_eq_two_mul_cardinalMk_fromRel`).
 
+For a map `f : α → β`, the unordered pairs of distinct elements with the same image under `f`
+come from the ordered ones (`Sym2.preimage_mk_uncurry_setOf_not_isDiag_and_isDiag_map`), so
+there are finitely many of them exactly when there are finitely many ordered ones, and twice their
+number is the number of ordered ones.
+
 ## Main results
 
 * `Sym2.two_mul_ncard`: the count for a finite set of unordered pairs.
+* `Sym2.two_mul_ncard_setOf_not_isDiag_and_isDiag_map`: twice the number of unordered pairs of
+  distinct elements with the same image under a map is the number of ordered ones.
 -/
 
 public section
@@ -50,5 +57,37 @@ theorem two_mul_ncard {S : Set (Sym2 α)} (hS : S.Finite) :
     simp
   rw [hmk, hdiag, ← Finset.sum_add_distrib, Set.ncard_coe_finset, mul_comm]
   exact (Finset.sum_const_nat fun z _ ↦ by split_ifs <;> rfl).symm
+
+variable {β : Type*}
+
+/-- The ordered pairs underlying the unordered pairs of distinct elements with the same image under
+`f` are the ordered pairs of distinct elements with the same image. -/
+theorem preimage_mk_uncurry_setOf_not_isDiag_and_isDiag_map (f : α → β) :
+    Sym2.mk.uncurry ⁻¹' {z : Sym2 α | ¬z.IsDiag ∧ (z.map f).IsDiag} =
+      {q : α × α | q.1 ≠ q.2 ∧ f q.1 = f q.2} := by
+  ext ⟨x, y⟩
+  simp
+
+/-- There are finitely many unordered pairs of distinct elements with the same image under `f`
+exactly when there are finitely many ordered ones. -/
+theorem finite_setOf_not_isDiag_and_isDiag_map_iff (f : α → β) :
+    {z : Sym2 α | ¬z.IsDiag ∧ (z.map f).IsDiag}.Finite ↔
+      {q : α × α | q.1 ≠ q.2 ∧ f q.1 = f q.2}.Finite := by
+  rw [← preimage_mk_uncurry_setOf_not_isDiag_and_isDiag_map]
+  exact ⟨fun h ↦ h.preimage' fun z _ ↦ z.finite_mk_fiber, fun h ↦ .of_preimage h mk_surjective⟩
+
+/-- Twice the number of unordered pairs of distinct elements with the same image under `f` is the
+number of ordered ones. Both sides are `0` when there are infinitely many. -/
+theorem two_mul_ncard_setOf_not_isDiag_and_isDiag_map (f : α → β) :
+    2 * {z : Sym2 α | ¬z.IsDiag ∧ (z.map f).IsDiag}.ncard =
+      {q : α × α | q.1 ≠ q.2 ∧ f q.1 = f q.2}.ncard := by
+  by_cases h : {z : Sym2 α | ¬z.IsDiag ∧ (z.map f).IsDiag}.Finite
+  · have hdiag : diag ⁻¹' {z : Sym2 α | ¬z.IsDiag ∧ (z.map f).IsDiag} = ∅ := by
+      ext
+      simp
+    rw [two_mul_ncard h, preimage_mk_uncurry_setOf_not_isDiag_and_isDiag_map, hdiag,
+      Set.ncard_empty, add_zero]
+  · rw [Set.Infinite.ncard h,
+      Set.Infinite.ncard ((finite_setOf_not_isDiag_and_isDiag_map_iff f).not.1 h)]
 
 end Sym2

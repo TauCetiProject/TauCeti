@@ -9,9 +9,9 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IntersectionIndex
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.Homological
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 public import TauCeti.Geometry.Symplectic.Manifold.Orientation
-import Mathlib.Geometry.Manifold.BumpFunction
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.Smooth
 import TauCeti.Geometry.Manifold.Complex.CoordinateDisc
+import TauCeti.Geometry.Manifold.ContMDiffMap.ExtChartAt
 import TauCeti.Geometry.Manifold.Degree.Homological
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.MFDeriv.ModelProd
@@ -26,7 +26,7 @@ Let `X` be a four-manifold with an almost complex structure `J`, oriented by `J`
 `J`-holomorphic at `a`, `g` is `J`-holomorphic at `b`, and the two tangent planes `df(T_a S₁)` and
 `dg(T_b S₂)` together span the tangent space of `X`, then the intersection index
 (`TauCeti.HomologicalOrientation.intersectionIndex`) of `f` and `g` at `(a, b)` is `1`
-(`TauCeti.intersectionIndex_eq_one_of_isPseudoholomorphicAt`). The two maps need only be
+(`TauCeti.intersectionIndex_eq_one_of_range_mfderiv_sup_eq_top`). The two maps need only be
 differentiable at the one point. With `g = f` and `a ≠ b` this computes the index of a transverse
 double point of one curve.
 
@@ -39,7 +39,7 @@ it preserves the complex orientations.
 
 ## Main results
 
-* `TauCeti.intersectionIndex_eq_one_of_isPseudoholomorphicAt`: a transverse intersection of two
+* `TauCeti.intersectionIndex_eq_one_of_range_mfderiv_sup_eq_top`: a transverse intersection of two
   pseudoholomorphic curves in dimension four has intersection index `1`.
 
 ## References
@@ -126,13 +126,18 @@ private theorem localIndex_sub_eq_one (hE : finrank ℝ E = 4) (K : AlmostComple
     exact (Manifold.Orientation.localIndex_toHomologicalOrientation _ hE _ _ D
       ho.isInvertible_mfderiv).trans
         (Manifold.Orientation.orientationSign_of_isOrientationPreservingAt ho)
-  · rw [hD₁]
-    exact (congrArg A' (ofComplexManifold_apply (E := ℂ) (0 : ℂ) w)).trans
-      ((congrArg A' (AlmostComplexStructure.ofComplexModule_apply (V := ℂ) w).symm).trans
-        (((isComplexLinearMap_iff_apply _ _ _).1 hAK w).trans (K.constSmooth_apply _ _).symm))
-  · rw [hD₂, map_zero, eq_comm, sub_eq_zero]
-    refine (K.constSmooth_apply _ _).trans (((map_neg K.toLinearMap _).trans ?_))
-    exact congrArg Neg.neg ((isComplexLinearMap_iff_apply _ _ _).1 hBK ν).symm
+  · -- Tangent vectors of `ℂ` and of `E` are elements of `ℂ` and `E` by definition.
+    have hw (v : ℂ) : A' (Complex.I • v) = K (A' v) := by
+      rw [← AlmostComplexStructure.ofComplexModule_apply (V := ℂ)]
+      exact (isComplexLinearMap_iff_apply _ _ _).1 hAK v
+    simp only [hD₁, ofComplexManifold_apply_tangentSpace]
+    exact (hw w).trans (K.constSmooth_apply _ _).symm
+  · -- Tangent vectors of `ℂ` and of `E` are elements of `ℂ` and `E` by definition.
+    have hν (v : ℂ) : K (-B' v) = -B' (AlmostComplexStructure.ofComplexModule ℂ v) := by
+      rw [map_neg, neg_inj]
+      exact ((isComplexLinearMap_iff_apply _ _ _).1 hBK v).symm
+    rw [hD₂, map_zero, eq_comm, sub_eq_zero]
+    exact (K.constSmooth_apply _ _).trans (hν ν)
   · rw [mfderiv_modelProd_eq_fderiv, hD.fderiv]
     exact hinj
 
@@ -147,26 +152,6 @@ variable {E X : Type} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Fi
   {S₁ S₂ : Type} [TopologicalSpace S₁] [T2Space S₁] [ChartedSpace ℂ S₁] [IsManifold 𝓘(ℂ) ∞ S₁]
   [TopologicalSpace S₂] [T2Space S₂] [ChartedSpace ℂ S₂] [IsManifold 𝓘(ℂ) ∞ S₂]
   [ChartedSpace (ℂ × ℂ) (S₁ × S₂)]
-
-omit [I.Boundaryless] [ChartedSpace E X] in
-/-- The preferred chart of `X` at `x`, cut off away from `x`: a continuous map `X → E` which near
-`x` is the chart. It is pseudoholomorphic at `x` for the constant structure given by `J` at `x`, and
-its derivative there is the identity. -/
-private theorem exists_eventuallyEq_extChartAt (J : SmoothAlmostComplexStructure I X) (x : X) :
-    ∃ Φ : C(X, E), Φ =ᶠ[𝓝 x] extChartAt I x ∧
-      HasMFDerivAt I 𝓘(ℝ, E) Φ x (ContinuousLinearMap.id ℝ E) ∧
-      IsPseudoholomorphicAt J
-        (AlmostComplexStructure.constSmooth (V := E) (J.almostComplexStructureAt x)) Φ x := by
-  let χ : SmoothBumpFunction I x := Classical.arbitrary _
-  let Φ : C(X, E) := ⟨fun y ↦ χ y • extChartAt I x y,
-    (χ.contMDiff_smul (contMDiffOn_extChartAt (n := ∞))).continuous⟩
-  have hΦ : Φ =ᶠ[𝓝 x] extChartAt I x := χ.eventuallyEq_one.mono fun y hy ↦ by simp [Φ, hy]
-  have hd : HasMFDerivAt I 𝓘(ℝ, E) Φ x (ContinuousLinearMap.id ℝ E) :=
-    (hasMFDerivAt_extChartAt_self x).congr_of_eventuallyEq hΦ
-  refine ⟨Φ, hΦ, hd, isPseudoholomorphicAt_of_hasMFDerivAt hd fun w ↦ ?_⟩
-  -- Both sides are `J x w`, read in `E`.
-  exact ((J.almostComplexStructureAt_apply x w).symm.trans
-    (AlmostComplexStructure.constSmooth_apply (V := E) (J.almostComplexStructureAt x) (Φ x) w).symm)
 
 omit [T2Space X] [ChartedSpace E X] [IsManifold I ∞ X] [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- Reading a map from a surface in a coordinate disc `ψ` and in a chart of the target whose
@@ -247,7 +232,7 @@ four-manifold with an almost complex structure `J`, and let `f` and `g` be conti
 Riemann surfaces to `X` with `f a = g b`. Suppose that `f` is `J`-holomorphic at `a` and `g` at `b`,
 and that the ranges of the two derivatives together span the tangent space of `X`. Then the
 intersection index of `f` and `g` at `(a, b)`, for the complex orientations, is `1`. -/
-theorem intersectionIndex_eq_one_of_isPseudoholomorphicAt (hE : finrank ℝ E = 4) {f : C(S₁, X)}
+theorem intersectionIndex_eq_one_of_range_mfderiv_sup_eq_top (hE : finrank ℝ E = 4) {f : C(S₁, X)}
     {g : C(S₂, X)} {a : S₁} {b : S₂} (hab : f a = g b)
     (hf : IsPseudoholomorphicAt (ofComplexManifold ℂ S₁) J f a)
     (hg : IsPseudoholomorphicAt (ofComplexManifold ℂ S₂) J g b)
@@ -263,7 +248,15 @@ theorem intersectionIndex_eq_one_of_isPseudoholomorphicAt (hE : finrank ℝ E = 
   obtain ⟨ψ₂, hψ₂, rfl, -, hJψ₂, hi₂⟩ :=
     exists_isOpenEmbedding_isPseudoholomorphicAt_zero b univ_mem
   let K : AlmostComplexStructure E := J.almostComplexStructureAt (f (ψ₁ 0))
-  obtain ⟨Φ, hΦ, hdΦ, hJΦ⟩ := exists_eventuallyEq_extChartAt J (f (ψ₁ 0))
+  -- The preferred chart of `X` at `f a`, cut off away from that point.
+  obtain ⟨F, hΦ⟩ := exists_contMDiffMap_eventuallyEq_extChartAt (I := I) (f (ψ₁ 0))
+  let Φ : C(X, E) := ⟨F, F.contMDiff.continuous⟩
+  have hdΦ : HasMFDerivAt I 𝓘(ℝ, E) Φ (f (ψ₁ 0)) (ContinuousLinearMap.id ℝ E) :=
+    (hasMFDerivAt_extChartAt_self _).congr_of_eventuallyEq hΦ
+  have hJΦ : IsPseudoholomorphicAt J K.constSmooth Φ (f (ψ₁ 0)) :=
+    isPseudoholomorphicAt_of_hasMFDerivAt hdΦ fun w ↦
+      -- Both sides are `J x w`, read in `E`.
+      (J.almostComplexStructureAt_apply _ w).symm.trans (K.constSmooth_apply (Φ _) w).symm
   have hdΦ₂ : HasMFDerivAt I 𝓘(ℝ, E) Φ (g (ψ₂ 0)) (ContinuousLinearMap.id ℝ E) := hab ▸ hdΦ
   have hJΦ₂ : IsPseudoholomorphicAt J K.constSmooth Φ (g (ψ₂ 0)) := hab ▸ hJΦ
   -- The two curves, read in the discs and in the chart of `X`.
@@ -285,8 +278,8 @@ theorem intersectionIndex_eq_one_of_isPseudoholomorphicAt (hE : finrank ℝ E = 
     comap_complexHomologicalOrientation_of_isPseudoholomorphicAt hψ₁ hJψ₁ hi₁,
     comap_complexHomologicalOrientation_of_isPseudoholomorphicAt hψ₂ hJψ₂ hi₂] at hdisc
   exact hdisc.symm.trans ((intersectionIndex_eq_localIndex_comp_sub hE _
-    (f := (f.comp ψ₁).comp .fst) (g := (g.comp ψ₂).comp .snd) (p := (0, 0)) hab hΦ hJΦ hdΦ).trans
-      (localIndex_sub_eq_one hE K hA hB hspan))
+    (f := (f.comp ψ₁).comp .fst) (g := (g.comp ψ₂).comp .snd) (p := (0, 0)) (Φ := Φ) hab hΦ hJΦ
+      hdΦ).trans (localIndex_sub_eq_one hE K hA hB hspan))
 
 end Index
 
