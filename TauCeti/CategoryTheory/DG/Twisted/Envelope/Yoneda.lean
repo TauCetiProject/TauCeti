@@ -25,7 +25,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Opposite
+open CategoryTheory Opposite CochainComplex.HomComplex
 
 namespace TauCeti.DGPretriangulatedEnvelope
 
@@ -43,6 +43,15 @@ def yoneda :
   (embedding R C).dgRestrictedYoneda
 
 variable {C}
+
+/-- The right module action of a homogeneous base morphism is precomposition with its image
+under the embedding. -/
+@[simp]
+theorem yoneda_obj_dgMap (T : DGPretriangulatedEnvelope R C) {X Y : C} {n : ℤ}
+    (f : DGHom R n Y X) :
+    ((yoneda R C).obj T).toEnrichedFunctor.dgMap n (X := op X) (Y := op Y) f =
+      dgPrecomp R T n ((embedding R C).dgMap n f) :=
+  (embedding R C).dgRestrictedRepresentable_dgMap T f
 
 /-- Evaluation of the module of a twisted complex at `X` is the Hom complex from the embedded
 object `X`. -/
@@ -64,15 +73,38 @@ theorem dgApp_yoneda_dgMap {T U : DGPretriangulatedEnvelope R C} {n : ℤ}
 /-- The module of a single unshifted object is its original right representable. -/
 def yonedaObjEmbeddingIso (X : C) :
     (dgYoneda R).obj X ≅ (yoneda R C).obj ((embedding R C).obj X) :=
-  (embedding R C).dgRestrictedYonedaObjIso X
+  (embedding R C).dgRestrictedRepresentableIso X
 
 /-- The representable comparison evaluates to the embedding's map on Hom complexes. -/
 @[simp]
 theorem yonedaObjEmbeddingIso_hom_app (X Y : C) :
     ForgetEnrichment.homOf (CochainComplex (ModuleCat.{v} R) ℤ)
       ((yonedaObjEmbeddingIso R X).hom.app (op Y)) =
-      (cochainComplexToDGClosed R (ModuleCat.{v} R)).map ((embedding R C).map Y X) :=
-  (embedding R C).dgRestrictedYonedaObjIso_hom_app X Y
+      (cochainComplexToDGClosed R (ModuleCat.{v} R)).map ((embedding R C).map Y X) := by
+  erw [yonedaObjEmbeddingIso, EnrichedFunctor.dgRestrictedRepresentableIso_hom]
+  exact (embedding R C).dgRestrictedRepresentableHom_app X Y
+
+/-- The representable comparison commutes with homogeneous maps between embedded objects. -/
+theorem yonedaObjEmbeddingIso_naturality {X Y : C} {n : ℤ} (f : DGHom R n X Y) :
+    dgComp R ((dgYoneda R).dgMap n f)
+        (DGFunctor.homEquivDGCycles R _ _ (yonedaObjEmbeddingIso R Y).hom).val (add_zero n) =
+      dgComp R (DGFunctor.homEquivDGCycles R _ _ (yonedaObjEmbeddingIso R X).hom).val
+        ((yoneda R C).dgMap n ((embedding R C).dgMap n f)) (zero_add n) := by
+  apply DGFunctor.dgHom_ext R
+  rintro ⟨Z⟩
+  erw [DGFunctor.dgApp_dgComp, DGFunctor.dgApp_dgComp,
+    DGFunctor.dgApp_homEquivDGCycles_apply, DGFunctor.dgApp_homEquivDGCycles_apply,
+    yonedaObjEmbeddingIso_hom_app, yonedaObjEmbeddingIso_hom_app,
+    dgYoneda_dgMap, dgApp_dgPostcompHom, dgApp_yoneda_dgMap,
+    dgComp_degree_zero_right, dgComp_degree_zero_left]
+  refine Cochain.ext _ _ fun p q hpq ↦ ModuleCat.hom_ext (LinearMap.ext fun g ↦ ?_)
+  erw [Cochain.comp_v _ _ (add_zero n) p q q hpq (add_zero q),
+    Cochain.comp_v _ _ (zero_add n) p p q (add_zero p) hpq]
+  erw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
+    dgClosedHom_cochainComplexToDGClosed_map_v, dgClosedHom_cochainComplexToDGClosed_map_v,
+    dgPostcomp_v, dgPostcomp_v, ← EnrichedFunctor.dgMap_apply, ← EnrichedFunctor.dgMap_apply]
+  rw [map_zsmul_unit]
+  exact congrArg ((p * n).negOnePow • ·) ((embedding R C).dgMap_dgComp g f hpq)
 
 /-- On a Hom complex from an embedded object into any one-sided twisted complex, envelope
 Yoneda is an isomorphism. -/
