@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 public import Mathlib.Algebra.Lie.Sl2
-import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Differential
@@ -24,9 +23,8 @@ import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 Let `T` be a split maximal torus of a reductive group `G` over a field of characteristic zero. The
 Killing form of `Lie G` is invariant under `T`, so it pairs the weight space of a character `α`
 with that of a character `β` to zero unless `β = -α`. Its radical is the centre of `Lie G`, which
-contains no root vector. Over an algebraic closure this shows that no nonzero root vector
-commutes with the whole opposite root space. The conclusion descends because the Lie bracket and
-root spaces commute with scalar extension. In particular, the negative of a root is a root.
+contains no root vector. Hence no nonzero root vector commutes with the whole opposite root space.
+In particular, the negative of a root is a root.
 
 A nonzero root vector `x` of a root `α` therefore belongs to an `sl₂`-triple `(h, x, y)` with `h`
 in the zero weight space and `y` of weight `-α`. Indeed `h' = ⁅x, y'⁆ ≠ 0` for some `y'` of weight
@@ -56,7 +54,6 @@ as `α + β` is a weight.
 public section
 
 open Module
-open scoped TensorProduct
 
 namespace TauCeti.SplitMaximalTorus
 
@@ -65,7 +62,10 @@ universe u
 variable {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H] {r : ℕ}
 
-private theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero_of_isAlgClosed [IsAlgClosed k]
+/-- In a reductive group over a field of characteristic zero, a nonzero vector of the weight
+space of a nonzero character of a split maximal torus has a nonzero bracket with some vector of
+the opposite weight space. -/
+theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     (T : SplitMaximalTorus k H r) {α : ULift.{u} (Fin r) →₀ ℤ} (hα : α ≠ 0)
     {x : Dual k (Bialgebra.CotangentSpace k H)}
@@ -117,43 +117,6 @@ private theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero_of_isAlgClosed [Is
   have h' : κ ⁅t i, x⁆ y = κ (t i) ⁅x, y⁆ := LieModule.traceForm_apply_lie_apply _ _ _ (t i) x y
   rwa [ht i hx, h, map_zero, map_smul, LinearMap.smul_apply, LieModule.traceForm_comm] at h'
 
-/-- In a reductive group over a field of characteristic zero, a nonzero vector of the weight
-space of a nonzero character of a split maximal torus has a nonzero bracket with some vector of
-the opposite weight space. -/
-theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero
-    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
-    (T : SplitMaximalTorus k H r) {α : ULift.{u} (Fin r) →₀ ℤ} (hα : α ≠ 0)
-    {x : Dual k (Bialgebra.CotangentSpace k H)}
-    (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α))
-    (hx₀ : x ≠ 0) :
-    ∃ y ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd (-α)),
-      ⁅x, y⁆ ≠ 0 := by
-  let K := AlgebraicClosure k
-  let e := Derivation.cotangentDualBaseChangeEquiv k K H
-  let xK := e (1 ⊗ₜ[k] x)
-  have hxK : xK ∈
-      Derivation.adjointWeightSpace (T.baseChange K).coordinateMap.hom (Multiplicative.ofAdd α) :=
-    T.cotangentDualBaseChangeEquiv_tmul_mem_adjointWeightSpace K hx 1
-  have hxK₀ : xK ≠ 0 :=
-    Derivation.cotangentDualBaseChangeEquiv_one_tmul_eq_zero_iff.not.mpr hx₀
-  obtain ⟨y, hy, hxy⟩ :=
-    (T.baseChange K).exists_mem_adjointWeightSpace_neg_lie_ne_zero_of_isAlgClosed
-      (hH.baseChange (K := K)) hα hxK hxK₀
-  by_contra! h
-  obtain ⟨z, hz, rfl⟩ := Submodule.mem_map.mp
-    ((T.adjointWeightSpace_baseChange K (Multiplicative.ofAdd (-α))) ▸ hy)
-  apply hxy
-  let bracket := LieAlgebra.ad K _ xK ∘ₗ e.toLinearMap
-  have hker : (Derivation.adjointWeightSpace T.coordinateMap.hom
-      (Multiplicative.ofAdd (-α))).baseChange K ≤ LinearMap.ker bracket := by
-    rw [Submodule.baseChange_le_iff_le_comap]
-    intro v hv
-    rw [Submodule.mem_comap, Submodule.restrictScalars_mem, LinearMap.mem_ker,
-      TensorProduct.mk_apply, LinearMap.comp_apply, LieAlgebra.ad_apply,
-      LinearEquiv.coe_toLinearMap, Derivation.lie_cotangentDualBaseChangeEquiv_tmul, h v hv,
-      TensorProduct.tmul_zero, map_zero]
-  exact hker hz
-
 /-- **The negative of a root of a reductive group is a root**, for a split maximal torus over a
 field of characteristic zero. -/
 theorem ofAdd_neg_mem_nontrivialAdjointWeights_iff
@@ -189,7 +152,8 @@ theorem ofAdd_neg_mem_nontrivialAdjointWeights_iff_of_isDomain {R : Type u} [Com
   exact (T.baseChange K).ofAdd_neg_mem_nontrivialAdjointWeights_iff
     (hH.baseChange K).reductiveCommHopfAlgProperty
 
-private theorem lie_lie_ne_zero_of_isAlgClosed [IsAlgClosed k]
+/-- A nonzero commutator `⁅x, y⁆` of vectors of opposite weights does not commute with `x`. -/
+private theorem lie_lie_ne_zero
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     (T : SplitMaximalTorus k H r) {α : ULift.{u} (Fin r) →₀ ℤ}
     {x y : Dual k (Bialgebra.CotangentSpace k H)}
@@ -211,22 +175,6 @@ private theorem lie_lie_ne_zero_of_isAlgClosed [IsAlgClosed k]
       LieSubmodule.lie_mem_lie (LieSubmodule.mem_top x) (LieSubmodule.mem_top y)⟩
   rw [center_inf_derivedSeries_eq_bot, LieSubmodule.mem_bot] at hmem
   exact hxy hmem
-
-/-- A nonzero commutator `⁅x, y⁆` of vectors of opposite weights does not commute with `x`. -/
-private theorem lie_lie_ne_zero
-    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
-    (T : SplitMaximalTorus k H r) {α : ULift.{u} (Fin r) →₀ ℤ}
-    {x y : Dual k (Bialgebra.CotangentSpace k H)}
-    (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α))
-    (hy : y ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd (-α)))
-    (hxy : ⁅x, y⁆ ≠ 0) : ⁅x, ⁅x, y⁆⁆ ≠ 0 := by
-  let K := AlgebraicClosure k
-  have h := (T.baseChange K).lie_lie_ne_zero_of_isAlgClosed (hH.baseChange (K := K))
-    (T.cotangentDualBaseChangeEquiv_tmul_mem_adjointWeightSpace K hx 1)
-    (T.cotangentDualBaseChangeEquiv_tmul_mem_adjointWeightSpace K hy 1)
-  simp only [Derivation.lie_cotangentDualBaseChangeEquiv_tmul, one_mul, ne_eq,
-    Derivation.cotangentDualBaseChangeEquiv_one_tmul_eq_zero_iff] at h
-  exact h hxy
 
 /-- **Root vectors belong to `sl₂`-triples of weight vectors.** In a reductive group over a field of
 characteristic zero, a nonzero vector `x` of the weight space of a nonzero character `α` of a split
