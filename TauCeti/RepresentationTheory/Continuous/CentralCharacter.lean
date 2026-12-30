@@ -72,8 +72,9 @@ used in the source, are not formalized here.
 
 ## Main results
 
-* `ContRepresentation.isClosed_toRepresentation_weightSpace`: weight spaces are closed, hence
-  complete if the space is (`ContRepresentation.completeSpace_toRepresentation_weightSpace`).
+* `ContRepresentation.isClosed_toRepresentation_weightSpace`: weight spaces of a Hausdorff space are
+  closed, hence complete if the space is
+  (`ContRepresentation.completeSpace_toRepresentation_weightSpace`).
 * `ContRepresentation.invariants_eq_toRepresentation_weightSpace_one`:
   the invariants are the weight space of the trivial character.
 * `ContRepresentation.mem_toRepresentation_weightSpace_restrict_coind₁_trivial_iff`:
@@ -114,8 +115,8 @@ theorem isClosed_toRepresentation_weightSpace [T2Space V] [ContinuousConstSMul R
   rw [this]
   exact isClosed_iInter fun g ↦ isClosed_eq (π g).continuous (continuous_const_smul _)
 
-/-- The vectors of a complete space on which a continuous representation acts through a character
-form a complete space. -/
+/-- The vectors of a complete Hausdorff space on which a continuous representation acts through a
+character form a complete space. -/
 instance completeSpace_toRepresentation_weightSpace {V : Type*} [AddCommGroup V] [Module R V]
     [UniformSpace V] [IsTopologicalAddGroup V] [T2Space V] [ContinuousConstSMul R V]
     [CompleteSpace V] (π : ContRepresentation R G V) (c : G →* R) :

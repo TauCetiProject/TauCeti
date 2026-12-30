@@ -345,24 +345,6 @@ theorem isDiscretelyDecomposable (hπ : π.IsUnitary)
     π.IsDiscretelyDecomposable :=
   hπ.isDiscretelyDecomposable_of_forall_exists_le fun _ ↦ hπ.exists_isTopologicallyIrreducible_le h
 
-/-- If an irreducible unitary representation `σ` has a nonzero intertwining map to a
-subrepresentation `M` of a unitary representation, then `M` contains a closed subrepresentation
-unitarily equivalent to `σ`. -/
-theorem exists_unitarilyEquivalent_le_of_ne_zero (hπ : π.IsUnitary)
-    {M : Subrepresentation π.toRepresentation} {W : Type*} [NormedAddCommGroup W]
-    [InnerProductSpace ℂ W] [CompleteSpace W] {σ : ContRepresentation ℂ G W} (hσ : σ.IsUnitary)
-    (hirr : σ.IsTopologicallyIrreducible)
-    {T : σ →ⁱL π.subrepresentation M.toSubmodule M.contRepresentation_apply_mem_toSubmodule}
-    (hT : T ≠ 0) :
-    ∃ V ≤ M, IsClosed (V : Set H) ∧ σ.UnitarilyEquivalent (π.subrepresentation V.toSubmodule
-      V.contRepresentation_apply_mem_toSubmodule) := by
-  let T' : σ →ⁱL π := (π.subrepresentationInclusion M).comp T
-  have hT' (w : W) : T' w = T w := subrepresentationInclusion_apply π M (T w)
-  have h0 : T' ≠ 0 := fun h ↦ hT <| DFunLike.ext _ _ fun w ↦ Subtype.ext <| by simp [← hT', h]
-  refine ⟨T'.toIntertwiningMap.range, ?_, hirr.isClosed_range_and_unitarilyEquivalent hσ hπ h0⟩
-  rintro _ ⟨w, rfl⟩
-  exact (hT' w).symm ▸ (T w).property
-
 /-- A closed subrepresentation of a discretely decomposable unitary representation is discretely
 decomposable. -/
 theorem isDiscretelyDecomposable_subrepresentation (hπ : π.IsUnitary)
@@ -403,7 +385,7 @@ theorem isDiscretelyDecomposable_subrepresentation (hπ : π.IsUnitary)
       exact j.toContinuousLinearMap.adjoint_inner_right m (v : H)
     rw [← h1, h0]
     simp
-  obtain ⟨U, hUM, hUc, hVU⟩ := hπN.exists_unitarilyEquivalent_le_of_ne_zero hπV hVirr hT
+  obtain ⟨U, hUM, hUc, hVU⟩ := hVirr.exists_unitarilyEquivalent_le_of_ne_zero hπV hπN hT
   exact ⟨U, hUM, hUc, hVU.isTopologicallyIrreducible_iff.1 hVirr⟩
 
 /-- **The Gelfand–Piatetski-Shapiro criterion: finite multiplicities.** Let `π` be a unitary

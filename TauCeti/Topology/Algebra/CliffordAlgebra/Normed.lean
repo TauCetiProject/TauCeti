@@ -20,7 +20,7 @@ representation in the Clifford basis of the standard basis. Left multiplication 
 this is a genuine norm, and its realization as a ring homomorphism makes it submultiplicative.
 
 The topology does not depend on this presentation: the left-regular representation is a closed
-embedding for the module topology (`TauCeti.isClosedEmbedding_leftMulMatrix`), so the induced norm
+embedding for the module topology (`Algebra.isClosedEmbedding_leftMulMatrix`), so the induced norm
 topology agrees with the module topology already installed on Clifford algebras.
 
 A complex Clifford algebra is in particular a finite-dimensional normed real algebra. Its group of
@@ -64,7 +64,7 @@ noncomputable instance instMetricSpaceRealCliffordAlgebra (p q : ℕ) :
     (Matrix (Finset (Fin (p + q))) (Finset (Fin (p + q))) ℝ) f
     (Algebra.leftMulMatrix_injective b)
   exact induced.toMetricSpace.replaceTopology
-    (isClosedEmbedding_leftMulMatrix _).isEmbedding.eq_induced
+    (Algebra.isClosedEmbedding_leftMulMatrix _).isEmbedding.eq_induced
 
 /-- A real Clifford algebra is a normed ring for its left-regular matrix norm. -/
 noncomputable instance instNormedRingRealCliffordAlgebra (p q : ℕ) :
@@ -126,7 +126,7 @@ noncomputable instance instMetricSpaceComplexCliffordAlgebra :
   let induced := NormedRing.induced (CliffordAlgebra Q) (Matrix (Finset (Fin n)) (Finset (Fin n)) ℂ)
     f (Algebra.leftMulMatrix_injective b)
   exact induced.toMetricSpace.replaceTopology
-    (isClosedEmbedding_leftMulMatrix _).isEmbedding.eq_induced
+    (Algebra.isClosedEmbedding_leftMulMatrix _).isEmbedding.eq_induced
 
 /-- The Clifford algebra of a quadratic form on `ℂⁿ` is a normed ring for its left-regular matrix
 norm. -/

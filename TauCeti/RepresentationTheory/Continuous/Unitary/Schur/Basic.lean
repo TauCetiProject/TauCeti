@@ -51,6 +51,8 @@ invariant subspace lies in the commutant.
 * `ContRepresentation.IsTopologicallyIrreducible.exists_unitarilyEquivalent_subrepresentation`: an
   irreducible unitary representation with a nonzero bounded intertwining map to a unitary
   representation `σ` is unitarily equivalent to a closed subrepresentation of `σ`.
+* `ContRepresentation.IsTopologicallyIrreducible.exists_unitarilyEquivalent_le_of_ne_zero`: the same
+  for a map to a subrepresentation `M` of `σ`, with the closed subrepresentation contained in `M`.
 * `ContRepresentation.IsUnitary.isTopologicallyIrreducible_of_forall_exists_eq_smul_one`: the
   converse of Schur's lemma, over `ℝ` or `ℂ`.
 -/
@@ -166,6 +168,22 @@ theorem exists_unitarilyEquivalent_subrepresentation (hirr : π.IsTopologicallyI
     ∃ (S : Submodule ℂ W) (hS : ∀ g, ∀ w ∈ S, σ g w ∈ S), IsClosed (S : Set W) ∧
       π.UnitarilyEquivalent (subrepresentation σ S hS) :=
   ⟨_, _, hirr.isClosed_range_and_unitarilyEquivalent hπ hσ hT⟩
+
+/-- If a topologically irreducible unitary representation `π` has a nonzero bounded intertwining map
+to a subrepresentation `M` of a unitary representation on a Hilbert space, then `M` contains a
+closed subrepresentation unitarily equivalent to `π`. -/
+theorem exists_unitarilyEquivalent_le_of_ne_zero (hirr : π.IsTopologicallyIrreducible)
+    (hπ : π.IsUnitary) (hσ : σ.IsUnitary) {M : Subrepresentation σ.toRepresentation}
+    {T : ContIntertwiningMap π
+      (subrepresentation σ M.toSubmodule M.contRepresentation_apply_mem_toSubmodule)} (hT : T ≠ 0) :
+    ∃ V ≤ M, IsClosed (V : Set W) ∧ π.UnitarilyEquivalent (subrepresentation σ V.toSubmodule
+      V.contRepresentation_apply_mem_toSubmodule) := by
+  let T' : ContIntertwiningMap π σ := (σ.subrepresentationInclusion M).comp T
+  have hT' (v : H) : T' v = T v := subrepresentationInclusion_apply σ M (T v)
+  have h0 : T' ≠ 0 := fun h ↦ hT <| DFunLike.ext _ _ fun v ↦ Subtype.ext <| by simp [← hT', h]
+  refine ⟨T'.toIntertwiningMap.range, ?_, hirr.isClosed_range_and_unitarilyEquivalent hπ hσ h0⟩
+  rintro _ ⟨v, rfl⟩
+  exact (hT' v).symm ▸ (T v).property
 
 end Intertwining
 

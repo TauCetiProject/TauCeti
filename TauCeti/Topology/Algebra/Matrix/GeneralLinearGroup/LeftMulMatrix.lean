@@ -26,8 +26,8 @@ finite-dimensional algebra is the module topology (`isModuleTopologyOfFiniteDime
 ## Main results
 
 * `TauCeti.continuous_unitsLeftMulMatrix`: the left multiplication embedding is continuous.
-* `TauCeti.isClosedEmbedding_leftMulMatrix`, `TauCeti.isClosedEmbedding_unitsLeftMulMatrix`: the
-  left multiplication embeddings of `S` and of `Sˣ` are closed.
+* `Algebra.isClosedEmbedding_leftMulMatrix`, `TauCeti.isClosedEmbedding_unitsLeftMulMatrix`: the
+  left multiplication embeddings of `S` and of `Sˣ` are closed when `R` is Hausdorff.
 -/
 
 public section
@@ -41,7 +41,7 @@ variable {R S ι : Type*} [Fintype ι] [DecidableEq ι] [CommRing R] [Topologica
 
 /-- The matrix of left multiplication by `x` depends continuously on `x`. -/
 @[fun_prop]
-theorem continuous_leftMulMatrix (b : Module.Basis ι R S) :
+theorem _root_.Algebra.continuous_leftMulMatrix (b : Module.Basis ι R S) :
     Continuous (Algebra.leftMulMatrix b) :=
   IsModuleTopology.continuous_of_linearMap (Algebra.leftMulMatrix b).toLinearMap
 
@@ -51,29 +51,30 @@ theorem continuous_leftMulMatrix (b : Module.Basis ι R S) :
 theorem continuous_unitsLeftMulMatrix (b : Module.Basis ι R S) :
     Continuous (unitsLeftMulMatrix b) := by
   refine (Units.continuous_map (f := (Algebra.leftMulMatrix b).toRingHom.toMonoidHom)
-    (continuous_leftMulMatrix b)).congr fun x ↦ ?_
+    (Algebra.continuous_leftMulMatrix b)).congr fun x ↦ ?_
   ext : 1
   simp
 
-/-- An algebra with a finite basis and the module topology is a closed subspace of the matrices,
-through left multiplication. -/
-theorem isClosedEmbedding_leftMulMatrix [T2Space R] (b : Module.Basis ι R S) :
+/-- Over a Hausdorff ring, an algebra with a finite basis and the module topology is a closed
+subspace of the matrices, through left multiplication. -/
+theorem _root_.Algebra.isClosedEmbedding_leftMulMatrix [T2Space R] (b : Module.Basis ι R S) :
     IsClosedEmbedding (Algebra.leftMulMatrix b) := by
   have := IsModuleTopology.toContinuousAdd R S
   exact Function.LeftInverse.isClosedEmbedding
     (f := (LinearMap.applyₗ (1 : S)).comp (Matrix.toLin b b).toLinearMap)
     (fun x ↦ by simp [← Algebra.toMatrix_lmul_eq])
-    (IsModuleTopology.continuous_of_linearMap _) (continuous_leftMulMatrix b)
+    (IsModuleTopology.continuous_of_linearMap _) (Algebra.continuous_leftMulMatrix b)
 
-/-- The unit group of an algebra with a finite basis and the module topology is a closed subgroup of
-`GL ι R`, through left multiplication. -/
+/-- Over a Hausdorff ring `R`, the unit group of an algebra with a finite basis and the module
+topology is a closed subgroup of `GL ι R`, through left multiplication. -/
 theorem isClosedEmbedding_unitsLeftMulMatrix [T2Space R] (b : Module.Basis ι R S) :
     IsClosedEmbedding (unitsLeftMulMatrix b) := by
   have : Module.Finite R S := Module.Finite.of_basis b
   have := IsModuleTopology.isTopologicalRing R S
-  have := (isClosedEmbedding_leftMulMatrix b).isEmbedding.t2Space
+  have := (Algebra.isClosedEmbedding_leftMulMatrix b).isEmbedding.t2Space
   convert Topology.IsClosedEmbedding.units_map
-    (f := (Algebra.leftMulMatrix b).toRingHom.toMonoidHom) (isClosedEmbedding_leftMulMatrix b)
+    (f := (Algebra.leftMulMatrix b).toRingHom.toMonoidHom)
+    (Algebra.isClosedEmbedding_leftMulMatrix b)
   ext : 2
   simp
 

@@ -9,11 +9,11 @@ public import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 public import TauCeti.RingTheory.Norm.Units
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
+import TauCeti.NumberTheory.NumberField.Global.Adeles.AdeleTensor.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.RingTheory.NormTrace.Evaluation
 import TauCeti.Topology.Algebra.Algebra.Norm.Basic
-import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
+import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
@@ -44,8 +44,6 @@ norm, so `A¹` is also the group of units whose reduced norm has idele norm `1`.
   free of finite rank.
 * `TauCeti.GlobalNumberFields.range_unitsMap_algebraMap_sup_normOneUnits`: `𝔸[K]ˣ A¹ = Aˣ`.
 * `TauCeti.GlobalNumberFields.unitsMap_mem_normOneUnits`: the product formula, `Dˣ ≤ A¹`.
-* `TauCeti.GlobalNumberFields.finite_setOf_apply_mem_of_isCompact`: `D` meets a compact subset of
-  `A` in a finite set.
 * `TauCeti.GlobalNumberFields.discreteTopology_range_unitsMap`: `Dˣ` is discrete in `Aˣ`.
 
 ## References
@@ -166,17 +164,6 @@ theorem unitsMap_mem_normOneUnits (hf : IsBaseChange 𝔸[K] f.toLinearMap) (ξ 
 
 variable [FiniteDimensional K D] [TopologicalSpace A] [IsModuleTopology 𝔸[K] A]
 
-/-- If `A` is the base change to the adeles of a finite-dimensional `K`-algebra `D`, then a compact
-subset of `A` contains the image of only finitely many elements of `D`. -/
-theorem finite_setOf_apply_mem_of_isCompact (hf : IsBaseChange 𝔸[K] f.toLinearMap) {s : Set A}
-    (hs : IsCompact s) : {d : D | f d ∈ s}.Finite := by
-  let b := finBasis K D
-  have := IsModuleTopology.toContinuousAdd 𝔸[K] A
-  let e := ModuleTopology.equivFunHomeomorph (hf.basis b)
-  refine ((finite_setOf_comp_mem_of_isCompact (hs.image e.continuous)).preimage
-    b.equivFun.injective.injOn).subset fun d hd ↦ ⟨_, hd, funext fun i ↦ ?_⟩
-  simpa [e] using hf.basis_repr_comp_apply b d i
-
 /-- If `A` is the base change to the adeles of a finite-dimensional `K`-algebra `D`, then the units
 of `D` form a discrete subgroup of `Aˣ`. -/
 theorem discreteTopology_range_unitsMap (hf : IsBaseChange 𝔸[K] f.toLinearMap) :
@@ -187,11 +174,9 @@ theorem discreteTopology_range_unitsMap (hf : IsBaseChange 𝔸[K] f.toLinearMap
   have := ModuleTopology.t2Space b
   have := ModuleTopology.locallyCompactSpace b
   obtain ⟨U, hU, hU1⟩ := exists_compact_mem_nhds (1 : Aˣ)
-  refine ((Units.map (f : D →* A)).range.discreteTopology_iff_finite_inter_of_isCompact hU hU1).2 ?_
-  refine (((finite_setOf_apply_mem_of_isCompact hf (hU.image Units.continuous_val)).preimage
-    Units.val_injective.injOn).image (Units.map (f : D →* A))).subset ?_
-  rintro _ ⟨⟨ξ, rfl⟩, hξ⟩
-  exact ⟨ξ, ⟨_, hξ, rfl⟩, rfl⟩
+  exact (Units.map (f : D →* A)).discreteTopology_range_of_finite_preimage hU1
+    (((finite_setOf_apply_mem_of_isCompact hf (hU.image Units.continuous_val)).preimage
+      Units.val_injective.injOn).subset fun ξ hξ ↦ ⟨_, hξ, rfl⟩)
 
 end RationalPoints
 

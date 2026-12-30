@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Quaternion.BaseChange
-public import TauCeti.NumberTheory.NumberField.Global.DivisionAlgebra.NormOne
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Algebra
 public import TauCeti.NumberTheory.Quaternion.Adelic.Character
 public import TauCeti.RepresentationTheory.Automorphic.RightTranslation
 public import TauCeti.RepresentationTheory.Continuous.CentralCharacter
@@ -41,7 +41,7 @@ totally definite `D` (`TauCeti.QuaternionAlgebra.isDomain_of_isTotallyDefinite`)
 
 ## Main definitions
 
-* `TauCeti.QuaternionAlgebra.rationalUnitsOfNormOne`: the group `Dˣ` as a subgroup of `D(𝔸)¹`.
+* `TauCeti.QuaternionAlgebra.rationalUnitsSubgroupOf`: the group `Dˣ` as a subgroup of `D(𝔸)¹`.
 
 ## Main results
 
@@ -49,7 +49,7 @@ totally definite `D` (`TauCeti.QuaternionAlgebra.isDomain_of_isTotallyDefinite`)
   reduced norm.
 * `TauCeti.QuaternionAlgebra.discreteTopology_range_adelicUnitEmbedding`: `Dˣ` is discrete in
   `D(𝔸)ˣ`, for every `D`.
-* `TauCeti.QuaternionAlgebra.compactSpace_orbitRelQuotient_rationalUnitsOfNormOne`,
+* `TauCeti.QuaternionAlgebra.compactSpace_orbitRelQuotient_rationalUnitsSubgroupOf`,
   `compactSpace_orbitRelQuotient_range_adelicUnitEmbedding_sup_range_algebraMap`:
   `Dˣ \ D(𝔸)¹` and `Dˣ 𝔸ˣ \ D(𝔸)ˣ` are compact if `D` is a division algebra.
 * `TauCeti.QuaternionAlgebra.isDiscretelyDecomposable_centralWeightSubrepresentation`,
@@ -95,7 +95,7 @@ theorem unitsMap_mapAlgHom :
 
 /-- The rational units `ℍ[F,a,b]ˣ` as a subgroup of the units of `ℍ[𝔸_F,a,b]` of norm one, which
 contain them by the product formula. -/
-noncomputable abbrev rationalUnitsOfNormOne :
+noncomputable abbrev rationalUnitsSubgroupOf :
     Subgroup (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) :=
   (adelicUnitEmbedding a b).range.subgroupOf _
 
@@ -114,8 +114,8 @@ section Division
 variable [IsDomain ℍ[F,(a : F),(b : F)]]
 
 /-- **`Dˣ \ D(𝔸)¹` is compact** for a quaternion division algebra `D = ℍ[F,a,b]`. -/
-instance compactSpace_orbitRelQuotient_rationalUnitsOfNormOne :
-    CompactSpace (orbitRel.Quotient (rationalUnitsOfNormOne a b)
+instance compactSpace_orbitRelQuotient_rationalUnitsSubgroupOf :
+    CompactSpace (orbitRel.Quotient (rationalUnitsSubgroupOf a b)
       (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b])) := by
   have h := compactSpace_orbitRelQuotient_normOneUnits
     (isBaseChange_mapAlgHom F 𝔸[F] (a : F) 0 (b : F) rfl (map_zero _) rfl)
@@ -136,14 +136,14 @@ variable [MeasurableSpace (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,alg
 
 /-- For a quaternion division algebra `D = ℍ[F,a,b]`, the space `Dˣ \ D(𝔸)¹` carries a nonzero
 finite right invariant measure. -/
-theorem exists_smulInvariantMeasure_rationalUnitsOfNormOne :
-    ∃ ν : Measure (orbitRel.Quotient (rationalUnitsOfNormOne a b)
+theorem exists_smulInvariantMeasure_rationalUnitsSubgroupOf :
+    ∃ ν : Measure (orbitRel.Quotient (rationalUnitsSubgroupOf a b)
         (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b])),
       SMulInvariantMeasure (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b])ᵐᵒᵖ
         _ ν ∧ IsFiniteMeasure ν ∧ ν ≠ 0 :=
-  (rationalUnitsOfNormOne a b).exists_smulInvariantMeasure_isFiniteMeasure_ne_zero
+  (rationalUnitsSubgroupOf a b).exists_smulInvariantMeasure_isFiniteMeasure_ne_zero
 
-variable (ν : Measure (orbitRel.Quotient (rationalUnitsOfNormOne a b)
+variable (ν : Measure (orbitRel.Quotient (rationalUnitsSubgroupOf a b)
     (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b])))
   [SMulInvariantMeasure (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b])ᵐᵒᵖ _ ν]
   [IsFiniteMeasure ν]
@@ -159,7 +159,7 @@ theorem isDiscretelyDecomposable_centralWeightSubrepresentation (hZ : Z ≤ Subg
       ℂ ℂ 2 ν).centralWeightSubrepresentation hZ c).IsDiscretelyDecomposable := by
   rw [ContRepresentation.centralWeightSubrepresentation_eq_subrepresentation]
   exact isUnitary_lpRightTranslation.isDiscretelyDecomposable_subrepresentation
-    (rationalUnitsOfNormOne a b).isDiscretelyDecomposable_lpRightTranslation _
+    (rationalUnitsSubgroupOf a b).isDiscretelyDecomposable_lpRightTranslation _
 
 /-- **The spectrum of a quaternion division algebra has finite multiplicities.** Let `D = ℍ[F,a,b]`
 be a division algebra and `ν` a finite right invariant measure on `Dˣ \ D(𝔸)¹`. For a character `c`
@@ -173,7 +173,7 @@ theorem finiteDimensional_contIntertwiningMap_centralWeightSubrepresentation
     FiniteDimensional ℂ (σ →ⁱL (lpRightTranslation
       (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) ℂ ℂ 2
         ν).centralWeightSubrepresentation hZ c) := by
-  have := (rationalUnitsOfNormOne a b).finiteDimensional_contIntertwiningMap_lpRightTranslation
+  have := (rationalUnitsSubgroupOf a b).finiteDimensional_contIntertwiningMap_lpRightTranslation
     (ν := ν) hσ hirr
   rw [ContRepresentation.centralWeightSubrepresentation_eq_subrepresentation]
   exact ContRepresentation.finite_contIntertwiningMap_subrepresentation _
