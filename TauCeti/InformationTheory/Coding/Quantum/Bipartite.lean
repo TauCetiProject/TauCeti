@@ -36,7 +36,8 @@ every operator on `α` and every operator on `β` is detectable by `Q`, then `fi
 ## References
 
 * S. Bravyi, D. Poulin, B. Terhal, *Tradeoffs for reliable quantum information storage in 2D
-  systems*, Phys. Rev. Lett. 104 (2010), 050503; arXiv:0909.5200v1, Lemma 1 (the no-cloning step).
+  systems*, Phys. Rev. Lett. 104 (2010), 050503; arXiv:0909.5200v1, proof of Lemma 1
+  (the no-cloning step).
 -/
 
 public section

@@ -36,8 +36,8 @@ matrix blocks without introducing a Wedderburn isomorphism or changing coordinat
   `(v i)ᴴ * v j = δ_{ij} f` and `∑ i, v i * (v i)ᴴ = e`
   (`StarSubalgebra.exists_partialIsometry_of_isMinimalCentralProj`).
 
-These partial isometries supply the matrix-unit factorization of `𝒜 e` used in the Bravyi–Poulin–
-Terhal disentangling argument for commuting-projector quantum codes.
+These partial isometries supply the matrix-unit factorization of `𝒜 e` used in the adjacent-
+boundary enlargement argument (following Bravyi–Poulin–Terhal) for commuting-projector codes.
 
 ## Main definitions
 
@@ -56,7 +56,7 @@ Terhal disentangling argument for commuting-projector quantum codes.
 
 * K. R. Davidson, *C\*-Algebras by Example*, Fields Institute Monographs 6, AMS (1996), §III.1.
 * S. Bravyi, D. Poulin, B. Terhal, *Tradeoffs for reliable quantum information storage in 2D
-  systems*, Phys. Rev. Lett. 104 (2010), 050503; arXiv:0909.5200v1, Lemma 1.
+  systems*, Phys. Rev. Lett. 104 (2010), 050503; arXiv:0909.5200v1, proof of Lemma 1.
 -/
 
 public section

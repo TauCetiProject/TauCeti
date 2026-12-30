@@ -25,8 +25,9 @@ space, and proves the Bravyi–Poulin–Terhal (BPT) union lemma:
   are disjoint correctable regions and no projector overlaps both `A` and `B`, then `A ∪ B` is
   correctable.
 
-The BPT disentangling / adjacent-boundary enlargement lemma lives in
-`TauCeti.Analysis.CStarAlgebra.QuantumSpin.Cleaning.Disentangling`.
+An adjacent-boundary enlargement theorem lives in
+`TauCeti.Analysis.CStarAlgebra.QuantumSpin.Cleaning.BoundaryEnlargement`; the boundary-supported
+unitary factorization of BPT Lemma 1 (the Disentangling Lemma) remains outstanding.
 
 ## References
 

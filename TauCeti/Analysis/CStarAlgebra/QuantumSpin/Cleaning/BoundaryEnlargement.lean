@@ -13,18 +13,22 @@ import Mathlib.LinearAlgebra.Matrix.Kronecker
 import TauCeti.Data.Finset.Pi
 
 /-!
-# Disentangling and adjacent-boundary enlargement for commuting-projector codes
+# Adjacent-boundary enlargement for commuting-projector codes
 
-This file proves the Bravyi–Poulin–Terhal (BPT) disentangling / adjacent-boundary enlargement lemma
+This file proves an adjacent-boundary enlargement theorem
 (`TauCeti.QuantumSpin.CommutingProjectorFamily.isCorrectable_union_of_separates`) and its external
 boundary corollary (`CommutingProjectorFamily.isCorrectable_union_extBoundary`): if `A` and `B`
 are disjoint erasure-correctable regions of a commuting-projector code and every projector
-intersecting `A` is supported inside `A ∪ B`, then `A ∪ B` is erasure-correctable.
+intersecting `A` is supported inside `A ∪ B`, then `A ∪ B` is erasure-correctable. The proof uses
+`⋆`-subalgebra partial-isometry compression and bipartite no-cloning directly, without proving the
+boundary-supported unitary factorization of the code projector in BPT Lemma 1 (the Disentangling
+Lemma), which remains outstanding.
 
 ## References
 
 * S. Bravyi, D. Poulin, B. Terhal, *Tradeoffs for reliable quantum information storage in 2D
-  systems*, Phys. Rev. Lett. 104 (2010), 050503; arXiv:0909.5200v1, Lemma 1.
+  systems*, Phys. Rev. Lett. 104 (2010), 050503; arXiv:0909.5200v1, Corollary 1 and proof method of
+  Lemma 1.
 * S. Bravyi, M. B. Hastings, S. Michalakis, *Topological quantum order: stability under local
   perturbations*, J. Math. Phys. 51 (2010), 093512; arXiv:1001.0344v1, §2.3.
 -/
@@ -51,7 +55,7 @@ section Global
 variable {L S ι : Type*} [DecidableEq L] [Fintype S] [DecidableEq S] [Fintype ι]
   {Λ : Finset L} {supp : ι → Finset L} (F : CommutingProjectorFamily Λ S supp)
 
-/-! ### BPT Lemma 1: Disentangling Lemma and Adjacent-Boundary Enlargement -/
+/-! ### Adjacent-Boundary Enlargement via `⋆`-Subalgebra Compression -/
 
 /-- On a bipartite system `A ∪ B ⊆ Λ`, extract the `B`-matrix slice of
 `p : Matrix (↥(A ∪ B) → S) _ ℂ` indexed by configurations `σA, τA : ↥A → S`. -/
@@ -824,9 +828,9 @@ private theorem disentangle_prod_detectable {A B : Finset L} (hA : A ⊆ Λ) (hB
           exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by rw [hO_absorb]
     _ = (∑ i, ∑ j, cM i j * cT i j) • P := by simp_rw [hterm, ← Finset.sum_smul]
 
-/-- Core factorization step of BPT Lemma 1: given `PL = inclusion (A ∪ B) pL` and `PR` commuting
-with `A` and `PL`, every product `inclusion hA O_A * inclusion hB O_B` is detectable on the range
-of `PL * PR`. -/
+/-- Core compression step for adjacent-boundary enlargement: given `PL = inclusion (A ∪ B) pL` and
+`PR` commuting with `A` and `PL`, every product `inclusion hA O_A * inclusion hB O_B` is detectable
+on the range of `PL * PR`. -/
 private theorem disentangle_core {A B : Finset L} (hA : A ⊆ Λ) (hB : B ⊆ Λ) (hd : Disjoint A B)
     {pL : Matrix (↥(A ∪ B) → S) (↥(A ∪ B) → S) ℂ} (hpL : IsStarProjection pL)
     {PR : Matrix (Λ → S) (Λ → S) ℂ} (hPR : IsStarProjection PR)
@@ -886,9 +890,10 @@ private theorem disentangle_core {A B : Finset L} (hA : A ⊆ Λ) (hB : B ⊆ Λ
     hpL'_proj O_A O_B (fun i j => hcomm_𝒜_PL fun a ha =>
       (commute_twirl_𝒜 𝒜 he hf hfe hv_mem hv_orth hv_sum O_B i j ha).symm) hcorrB
 
-/-- **BPT Disentangling / Adjacent-Boundary Enlargement Lemma**: if `A` and `B` are disjoint
-erasure-correctable regions and every projector overlapping `A` is supported inside `A ∪ B`, then
-`A ∪ B` is erasure-correctable. -/
+/-- **Adjacent-boundary enlargement theorem** for commuting-projector codes: if `A` and `B` are
+disjoint erasure-correctable regions and every projector overlapping `A` is supported inside
+`A ∪ B`, then `A ∪ B` is erasure-correctable. This does not prove the boundary-supported unitary
+factorization of BPT Lemma 1. -/
 theorem isCorrectable_union_of_separates {A B : Finset L} (hA : A ⊆ Λ) (hB : B ⊆ Λ)
     (hd : Disjoint A B) (hsep : ∀ a, ¬ Disjoint (supp a) A → supp a ⊆ A ∪ B)
     (hcorrA : F.codeSpace.IsCorrectable (inclusion (S := S) (R := ℂ) hA))
@@ -922,8 +927,8 @@ theorem isCorrectable_union_of_separates {A B : Finset L} (hA : A ⊆ Λ) (hB : 
     (fun O => by rw [← hP_eq']; exact (F.isDetectable_codeSpace_iff _).1 (hcorrB O))
     O_A O_B
 
-/-- Corollary of BPT Lemma 1: if `A` and its external boundary `extBoundary supp A` are both
-erasure-correctable, then so is `A ∪ extBoundary supp A`. -/
+/-- External-boundary enlargement corollary: if `A` and its external boundary `extBoundary supp A`
+are both erasure-correctable, then so is `A ∪ extBoundary supp A`. -/
 theorem isCorrectable_union_extBoundary {A : Finset L} (hA : A ⊆ Λ)
     (hcorrA : F.codeSpace.IsCorrectable (inclusion (S := S) (R := ℂ) hA))
     (hcorrB : F.codeSpace.IsCorrectable
