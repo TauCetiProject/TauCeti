@@ -560,7 +560,8 @@ theorem exists_subseq_tendsto_floerPairsOfPants_homotopy_or_broken
   have hreg' : ∀ p ∈ Icc (0 : ℝ) 1, ∀ b, ∀ u ∈ ω.floerPairsOfPants (K p) (J p) H B E b,
       Surjective (ω.floerPairOfPantsExtendedOperator K J p u) := fun p hp b u hu ↦ by
     by_cases h : p ∈ ({0, 1} : Set ℝ)
-    · rw [floerPairOfPantsExtendedOperator_def, ← ContinuousLinearMap.coe_coe,
+    · rw [floerPairOfPantsExtendedOperator_def, floerConformalSobolevExtendedOperator_def,
+      ← ContinuousLinearMap.coe_coe,
         ContinuousLinearMap.coe_coprod]
       exact LinearMap.surjective_coprod_of_surjective_left _ (hregBdry p h b u hu)
     · exact hreg p (hIoo hp h) b u hu
@@ -585,7 +586,8 @@ theorem exists_subseq_tendsto_floerPairsOfPants_homotopy_or_broken
   · rintro ⟨q, y, hy, g, σ, hCZ, hv, hvy, hbij, h⟩
     -- The parameter direction spans the cokernel, so the limit is not regular for the data at `p₀`.
     have hsplit := hbij
-    rw [floerPairOfPantsExtendedOperator_def, ← ContinuousLinearMap.coe_coe,
+    rw [floerPairOfPantsExtendedOperator_def, floerConformalSobolevExtendedOperator_def,
+      ← ContinuousLinearMap.coe_coe,
       ContinuousLinearMap.coe_coprod, LinearMap.bijective_coprod_iff, ContinuousLinearMap.coe_coe,
       ContinuousLinearMap.coe_coe] at hsplit
     obtain ⟨hinj, hinj', hcompl⟩ := hsplit
