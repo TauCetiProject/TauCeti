@@ -72,20 +72,13 @@ variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{u} R}
   {X Y : Type u} [CommGroup X] [CommGroup Y]
   (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π) (p : Y →* X)
 
-/-- A function on `G` is invariant under right translation by `D(X ⧸ p(Y))` exactly when it has
-weight `1` for the action of `D(X ⧸ p(Y))` by right translation. -/
-theorem mem_coinvariants_latticeKernel_iff {h : H} :
-    h ∈ (π.latticeKernel hπ p).coinvariants ↔
-      h ∈ weightSpace H (π.latticeKernelMap p).toCoalgHom 1 := by
-  rw [latticeKernel_def, HopfIdeal.mem_coinvariants_kerOfSurjective_iff, mem_weightSpace,
-    Comodule.instSelf_coact, LinearMap.lTensor_def, MonoidAlgebra.one_def]
-  simp
-
-/-- Every character `p y` of `D(X)` extends to a function on `G` invariant under `D(X ⧸ p(Y))`. -/
+/-- For `y : Y`, the character `p y` of `D(X)` extends to a function on `G` invariant under
+`D(X ⧸ p(Y))`. -/
 theorem exists_mem_coinvariants_latticeKernel_map_eq_single (y : Y) :
     ∃ h ∈ (π.latticeKernel hπ p).coinvariants, π h = MonoidAlgebra.single (p y) 1 := by
   obtain ⟨h, hh, hπh⟩ := exists_mem_weightSpace_regular_map_eq_single π.toCoalgHom hπ (p y)
-  refine ⟨h, (π.mem_coinvariants_latticeKernel_iff hπ p).mpr ?_, hπh⟩
+  rw [latticeKernel_def]
+  refine ⟨h, (mem_coinvariants_kerOfSurjective_iff_mem_weightSpace_one _ _).mpr ?_, hπh⟩
   -- The character `p y` is trivial on `D(X ⧸ p(Y))`.
   have hy : QuotientGroup.mk' p.range (p y) = 1 := (QuotientGroup.eq_one_iff _).mpr ⟨y, rfl⟩
   rw [latticeKernelMap_def, ← hy]
@@ -109,8 +102,9 @@ theorem isCentral_latticeKernel (hx : ∀ i, (x i).HasConjugationWeight π (α i
   exact hgen _ (centralizerHopfIdeal_comp_le_kerOfSurjective _ hπ _) fun i ↦
     (hx i).centralizerHopfIdeal_comp_le_ker ((QuotientGroup.eq_one_iff _).mpr (hα i))
 
-/-- If `D(X ⧸ p(Y))` is normal in `G`, for instance central, and the base ring is nonzero, then
-`p(Y)` contains the character of every closed immersion `x : 𝔾ₐ → G` normalized by `D(X)`. -/
+/-- Let `D(X)` normalize a closed immersion `x : 𝔾ₐ → G` through the character given by `α : X`. If
+`D(X ⧸ p(Y))` is normal in `G`, for instance central, and the base ring is nonzero, then `p(Y)`
+contains `α`. -/
 theorem mem_range_of_isNormal_latticeKernel [Nontrivial R] {x : H →ₐc[R] SymmetricAlgebra R R}
     {α : X} (hx : x.HasConjugationWeight π α) (hs : Function.Surjective x)
     (h : (π.latticeKernel hπ p).IsNormal) : α ∈ p.range := by
@@ -140,8 +134,8 @@ theorem mem_range_of_isNormal_latticeKernel [Nontrivial R] {x : H →ₐc[R] Sym
     have ha := (CommHopfAlgCat.mem_quotientPointsSubgroup_map_iff (_root_.CommHopfAlgCat.ofHom x)
       _ A a).mpr hz
     rw [_root_.CommHopfAlgCat.hom_ofHom,
-      HopfIdeal.map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top hs
-        (π.groupLikeSetSpan_quotient_latticeKernel_eq_top hπ p)] at ha
+      latticeKernel_def, HopfIdeal.map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top hs
+        (groupLikeSetSpan_quotient_kerOfSurjective_eq_top _ _)] at ha
     rw [CommHopfAlgCat.eq_one_of_mem_quotientPointsSubgroup_augmentation _ A ha, map_one]
     exact one_mem _
   have ht : ((MonoidAlgebra.mapDomainBialgHom R (QuotientGroup.mk' p.range)).comp π).mapDomain t ∈
@@ -242,9 +236,10 @@ theorem surjective_coinvariantsι_latticeKernel_comp
     (hI : (π.latticeKernel hπ p).IsNormal) (hx : Function.Surjective x.hom) :
     Function.Surjective (CommHopfAlgCat.coinvariantsι hI ≫ x).hom :=
   (CommHopfAlgCat.surjective_coinvariantsι_comp_iff_of_finite hI x
-    (RingHom.Finite.of_surjective x.hom.toAlgHom.toRingHom hx)).mpr <|
-    HopfIdeal.map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top hx
-      (π.groupLikeSetSpan_quotient_latticeKernel_eq_top hπ p)
+    (RingHom.Finite.of_surjective x.hom.toAlgHom.toRingHom hx)).mpr <| by
+      rw [latticeKernel_def]
+      exact HopfIdeal.map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top hx
+        (groupLikeSetSpan_quotient_kerOfSurjective_eq_top _ _)
 
 /-- **The roots of the quotient.** If `D(X)` normalizes `x : 𝔾ₐ → G` through `p β`, then `D(Y)`
 normalizes the composite `𝔾ₐ → G → G ⧸ D(X ⧸ p(Y))` through `β`. -/

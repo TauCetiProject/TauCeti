@@ -161,7 +161,9 @@ namespace BialgHom
 
 open TauCeti
 
-variable {R H X Y : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X] [CommGroup Y]
+section Bialgebra
+
+variable {R H X Y : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [CommGroup X] [CommGroup Y]
   (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π) (p : Y →* X)
 
 /-- The coordinate map `H → R[X] → R[X ⧸ p(Y)]` of the homomorphism `D(X ⧸ p(Y)) → D(X) → G`. -/
@@ -185,6 +187,22 @@ theorem latticeKernelMap_surjective : Function.Surjective (π.latticeKernelMap p
   (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective R
     (QuotientGroup.mk'_surjective p.range)).comp hπ
 
+end Bialgebra
+
+variable {R H X : Type*} [CommRing R] [Ring H] [HopfAlgebra R H]
+
+/-- The functions on a closed diagonalizable subgroup `D(X)` of an affine group are spanned by its
+characters. -/
+theorem groupLikeSetSpan_quotient_kerOfSurjective_eq_top [Group X]
+    (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π) :
+    Subcoalgebra.groupLikeSetSpan (R := R) (C := H ⧸ (HopfIdeal.kerOfSurjective π hπ).toIdeal)
+      Set.univ = ⊤ :=
+  (Subcoalgebra.groupLikeSetSpan_eq_top_iff_of_coalgEquiv
+    (HopfIdeal.kerLiftBialgEquiv π hπ).toCoalgEquiv).mpr (MonoidAlgebra.groupLikeSetSpan_eq_top R X)
+
+variable {Y : Type*} [CommGroup X] [CommGroup Y]
+  (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π) (p : Y →* X)
+
 /-- The closed subgroup `D(X ⧸ p(Y))` of `G`, the kernel of `D(X) → D(Y)`, as a Hopf ideal in the
 functions on `G`. -/
 noncomputable def latticeKernel : HopfIdeal R H :=
@@ -204,15 +222,6 @@ theorem kerOfSurjective_le_latticeKernel :
     HopfIdeal.kerOfSurjective π hπ ≤ π.latticeKernel hπ p := fun h hh ↦ by
   rw [HopfIdeal.mem_kerOfSurjective] at hh
   rw [mem_latticeKernel, latticeKernelMap_apply, hh, map_zero]
-
-/-- The functions on `D(X ⧸ p(Y))` are spanned by its characters. -/
-theorem groupLikeSetSpan_quotient_latticeKernel_eq_top :
-    Subcoalgebra.groupLikeSetSpan (R := R) (C := H ⧸ (π.latticeKernel hπ p).toIdeal)
-      Set.univ = ⊤ := by
-  rw [latticeKernel_def]
-  exact (Subcoalgebra.groupLikeSetSpan_eq_top_iff_of_coalgEquiv (HopfIdeal.kerLiftBialgEquiv
-    (π.latticeKernelMap p) (π.latticeKernelMap_surjective hπ p)).toCoalgEquiv).mpr
-      (MonoidAlgebra.groupLikeSetSpan_eq_top R _)
 
 /-- `D(X ⧸ p(Y))` is finite over the base when `p` has finite cokernel. -/
 instance moduleFinite_quotient_latticeKernel [Finite (X ⧸ p.range)] :

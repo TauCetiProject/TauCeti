@@ -85,7 +85,7 @@ characters trivially**, as group schemes over any commutative ring. Let `x` be t
 a closed immersion `𝔾ₐ → G`, and let `I` define a closed subgroup of `G`, for instance a
 diagonalizable one, whose functions are spanned by their group-like elements. Then the inverse image
 of this subgroup under `x` is trivial. -/
-theorem map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top {H : Type*} [CommRing H]
+theorem map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top {H : Type*} [Ring H]
     [HopfAlgebra R H] {x : H →ₐc[R] SymmetricAlgebra R R} (hx : Function.Surjective x)
     {I : HopfIdeal R H}
     (hI : Subcoalgebra.groupLikeSetSpan (R := R) (C := H ⧸ I.toIdeal) Set.univ = ⊤) :

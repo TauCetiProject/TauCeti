@@ -127,11 +127,8 @@ theorem hopfIdeal_eq_bot_of_simpleRoot_le_ker
         (CommHopfAlgCat.mkQuotient_surjective _ _)).toIdeal ≤
       RingHom.ker (CommHopfAlgCat.mkQuotient _ _ ≫
         D.rootSubgroupCoordinateMap γ).hom.toAlgHom.toRingHom := by
-    intro y hy
-    have hy' := hγ (HopfIdeal.mem_toIdeal.mpr
-      (HopfIdeal.mem_comapOfSurjective.mp (HopfIdeal.mem_toIdeal.mp hy)))
-    rw [BialgHom.mem_ker_toAlgHom_toRingHom] at hy' ⊢
-    rwa [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
+    rw [HopfIdeal.comapOfSurjective_toIdeal]
+    exact (Ideal.comap_mono hγ).trans_eq (RingHom.comap_ker _ _)
   -- The simple root subgroups kill `J`, and they generate `G_D` inside `GLₙ`.
   have h : J.comapOfSurjective (CommHopfAlgCat.mkQuotient _ _).hom
       (CommHopfAlgCat.mkQuotient_surjective _ _) ≤ _ :=
