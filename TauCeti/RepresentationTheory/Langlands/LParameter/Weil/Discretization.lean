@@ -217,7 +217,7 @@ theorem comap_continuousToWeil_bijective :
       (f : GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] H) hf
     have hη' : IsOpen ((ρ.comp (η.comp (continuousToWeil Δ) : WeilDiscretization Δ →* Q)).ker :
         Set (WeilDiscretization Δ)) :=
-      isOpen_ker_of_eq_comp_continuousToWeil (fun _ ↦ rfl) hη
+      hη.preimage (continuousToWeil Δ).continuous
     have hψ := isLocallyConstant_iff_eventually_ofWild (c := ψ.toCrossedCocycle).1
       (isLocallyConstant_weilDiscretization (IsNoetherianRing.isAdic_jacobson R) le_rfl hp hη' ψ)
     have hext := exists_forall_apply_toWeil_eq (A := A) hf hp hη hφ hηφ hτ hΔ

@@ -155,12 +155,14 @@ theorem weilFunctorIso_inv_app_apply_toWeil {A : CommAlgCat.{w'} R}
   exact congrArg (fun c ↦ DFunLike.coe (F := CrossedCocycle (pointsAction ρ' A)) c.val x)
     (ConcreteCategory.congr_hom ((weilFunctorIso hρ hf hp hη hφ hηφ hτ hΔ).inv_hom_id_app A) c)
 
-/-- The comparison with crossed cocycles of `W_K⁰` is equivariant for gauge if `Q` is discrete: if
-`ψ` corresponds to `c`, then `g • ψ` corresponds to `g • c`. -/
+/-- The comparison with crossed cocycles of `W_K⁰` is equivariant for gauge if `Q` is discrete. -/
+-- `simp↓`: otherwise `CategoryTheory.Subfunctor.toFunctor_obj` first rewrites a type on the left.
+@[simp↓]
 theorem weilFunctorIso_hom_app_smul [DiscreteTopology Q] {A : CommAlgCat.{w'} R}
-    (g : WithConv (H →ₐ[R] A)) {ψ : LParameter ρ η A} {c : CrossedCocycle (pointsAction ρ' A)}
-    (hc : ((weilFunctorIso hρ hf hp hη hφ hηφ hτ hΔ).hom.app A ψ).val = c) :
-    ((weilFunctorIso hρ hf hp hη hφ hηφ hτ hΔ).hom.app A (g • ψ)).val = g • c := by
+    (g : WithConv (H →ₐ[R] A)) (ψ : LParameter ρ η A) :
+    ((weilFunctorIso hρ hf hp hη hφ hηφ hτ hΔ).hom.app A (g • ψ)).val =
+      HSMul.hSMul (β := CrossedCocycle (pointsAction ρ' A)) g
+        ((weilFunctorIso hρ hf hp hη hφ hηφ hτ hΔ).hom.app A ψ).val := by
   have h : ((pointsAction ρ A).comp (η : WeilGroup K →* Q)).comp (toWeil Δ) = pointsAction ρ' A :=
     MonoidHom.ext fun x ↦ (pointsAction_congr (by simpa using hρ x) A).symm
   -- The comparison is the restriction of the underlying crossed cocycle.
@@ -170,7 +172,7 @@ theorem weilFunctorIso_hom_app_smul [DiscreteTopology Q] {A : CommAlgCat.{w'} R}
     CrossedCocycle.ext (α := pointsAction ρ' A) fun x ↦
       (weilFunctorIso_hom_app_apply hρ hf hp hη hφ hηφ hτ hΔ ψ x).trans
         (ψ.toCrossedCocycle.comapOfEq_apply (toWeil Δ) h x).symm
-  rw [← hc, key ψ, ← CrossedCocycle.comapOfEq_smul, ← toCrossedCocycle_smul]
+  rw [key ψ, ← CrossedCocycle.comapOfEq_smul, ← toCrossedCocycle_smul]
   exact key (g • ψ)
 
 end Functor
@@ -356,14 +358,15 @@ theorem weilFunctorBaseChangeIso_inv_app_apply_toWeil {A : CommAlgCat.{w'} R}
       DFunLike.coe (F := CrossedCocycle (pointsAction (baseChangeAction R ρ') A)) c.val x :=
   weilFunctorIso_inv_app_apply_toWeil _ _ _ _ _ _ _ _ c x
 
-/-- The comparison `weilFunctorBaseChangeIso` is equivariant for gauge if `Q` is discrete: if `ψ`
-corresponds to `c`, then `g • ψ` corresponds to `g • c`. -/
+/-- The comparison `weilFunctorBaseChangeIso` is equivariant for gauge if `Q` is discrete. -/
+-- `simp↓`: otherwise `CategoryTheory.Subfunctor.toFunctor_obj` first rewrites a type on the left.
+@[simp↓]
 theorem weilFunctorBaseChangeIso_hom_app_smul [DiscreteTopology Q] {A : CommAlgCat.{w'} R}
-    (g : WithConv (baseChange (K := R) H →ₐ[R] A)) {ψ : LParameter (baseChangeAction R ρ) η A}
-    {c : CrossedCocycle (pointsAction (baseChangeAction R ρ') A)}
-    (hc : ((weilFunctorBaseChangeIso hρ hf hp hη hφ hηφ hτ hΔ).hom.app A ψ).val = c) :
-    ((weilFunctorBaseChangeIso hρ hf hp hη hφ hηφ hτ hΔ).hom.app A (g • ψ)).val = g • c :=
-  weilFunctorIso_hom_app_smul _ _ _ _ _ _ _ _ g hc
+    (g : WithConv (baseChange (K := R) H →ₐ[R] A)) (ψ : LParameter (baseChangeAction R ρ) η A) :
+    ((weilFunctorBaseChangeIso hρ hf hp hη hφ hηφ hτ hΔ).hom.app A (g • ψ)).val =
+      HSMul.hSMul (β := CrossedCocycle (pointsAction (baseChangeAction R ρ') A)) g
+        ((weilFunctorBaseChangeIso hρ hf hp hη hφ hηφ hτ hΔ).hom.app A ψ).val :=
+  weilFunctorIso_hom_app_smul _ _ _ _ _ _ _ _ g ψ
 
 end FunctorBaseChange
 

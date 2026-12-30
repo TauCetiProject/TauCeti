@@ -109,23 +109,24 @@ theorem cocycleFunctorBaseChangeIso_inv_app_apply {A : CommAlgCat.{w'} K}
       (pointsAction ρ (_root_.CommAlgCat.restrictScalarsObj (algebraMap k K) A))) c γ)
     (ConcreteCategory.congr_hom ((cocycleFunctorBaseChangeIso K ρ).inv_hom_id_app A) c)
 
-/-- The comparison is equivariant for gauge: if `c` corresponds to `c'`, then `g • c` corresponds to
-the gauge transform of `c'` by the point of `Spec H` given by `g`. -/
+/-- The comparison is equivariant for gauge: a point `g` of the base change acts on the values of
+the comparison as the point of `Spec H` given by `g`. -/
+-- `simp↓`: otherwise `CategoryTheory.Functor.comp_obj` first rewrites a type on the left.
+@[simp↓]
 theorem cocycleFunctorBaseChangeIso_hom_app_smul {A : CommAlgCat.{w'} K}
     (g : WithConv (baseChange (K := K) H →ₐ[K] A))
-    {c : CrossedCocycle (pointsAction (baseChangeAction K ρ) A)}
-    {c' : CrossedCocycle
-      (pointsAction ρ (_root_.CommAlgCat.restrictScalarsObj (algebraMap k K) A))}
-    (hc : (cocycleFunctorBaseChangeIso K ρ).hom.app A c = c') :
+    (c : CrossedCocycle (pointsAction (baseChangeAction K ρ) A)) :
     (cocycleFunctorBaseChangeIso K ρ).hom.app A (g • c) =
-      baseChangePointsMulEquiv A H g • c' := by
+      HSMul.hSMul (β := CrossedCocycle
+          (pointsAction ρ (_root_.CommAlgCat.restrictScalarsObj (algebraMap k K) A)))
+        (baseChangePointsMulEquiv A H g) ((cocycleFunctorBaseChangeIso K ρ).hom.app A c) := by
   let : Algebra k A := Algebra.compHom A (algebraMap k K)
   let : IsScalarTower k K A := .of_algebraMap_eq' rfl
   -- By definition, the component at `A` is the inverse of `baseChangeCocycleEquiv`.
   refine (Equiv.symm_apply_eq (baseChangeCocycleEquiv K A ρ (.id Γ))).2 <|
-    .trans ?_ (baseChangeCocycleEquiv_smul ρ (.id Γ) (baseChangePointsMulEquiv A H g) c').symm
+    .trans ?_ (baseChangeCocycleEquiv_smul ρ (.id Γ) (baseChangePointsMulEquiv A H g) _).symm
   rw [← algHomBaseChangePointsMulEquiv_symm_apply, MulEquiv.apply_symm_apply]
-  exact congrArg (g • ·) ((Equiv.symm_apply_eq (baseChangeCocycleEquiv K A ρ (.id Γ))).1 hc)
+  exact congrArg (g • ·) ((Equiv.symm_apply_eq (baseChangeCocycleEquiv K A ρ (.id Γ))).1 rfl)
 
 variable [TopologicalSpace Γ]
 
