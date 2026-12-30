@@ -11,8 +11,8 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Smoot
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Twist
 public import TauCeti.Geometry.Manifold.SmoothSingular.Area
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
+import TauCeti.Analysis.PDE.SeibergWitten.AreaBound
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Twist.AreaBound
-import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.AreaBound
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 
 /-!
