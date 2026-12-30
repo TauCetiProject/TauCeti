@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import TauCeti.Analysis.SpecialFunctions.Exp.Negative
 import Mathlib.MeasureTheory.Integral.Lebesgue.Sub
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
+import Mathlib.MeasureTheory.Integral.Layercake
 
 /-!
 # Lebesgue integral bounds for negative exponentials
@@ -32,12 +34,14 @@ measure is bounded by `1`, with no measurability assumption on `f`.
 * `Filter.Tendsto.ae_lt_top_of_frequently_expNeg_le_lintegral`: a function `f` on a probability
   space is almost surely finite if `E e^{-c f} ≥ e^{-κ c}` for arbitrarily small `c > 0`, with
   `κ c → 0` as `c → 0`.
+* `TauCeti.setLIntegral_Ioi_one_sub_expNeg_measure_eq_top`: if `∫⁻ x in {t ≤ f}, f x ∂μ = ∞` for
+  every `t`, then `1 - e^{-μ {t ≤ f}}` has an infinite integral over every half-line `t > a`.
 -/
 
 public section
 
 open Filter MeasureTheory
-open scoped ENNReal Topology
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -143,5 +147,53 @@ theorem _root_.Filter.Tendsto.ae_lt_top_of_frequently_expNeg_le_lintegral [IsPro
   filter_upwards [hae] with x hx
   by_contra hfx
   simp [hfx] at hx
+
+/-- **Divergence of saturated tails.** If the integral of `f` over the superlevel set `{t ≤ f}` is
+infinite for every `t`, then `t ↦ 1 - e^{-μ {t ≤ f}}` has an infinite integral over every half-line
+`t > a`: passing from the tail `μ {t ≤ f}` of the layer-cake formula to `1 - e^{-μ {t ≤ f}}` does
+not make the integral finite. -/
+theorem setLIntegral_Ioi_one_sub_expNeg_measure_eq_top {f : α → ℝ≥0∞} (hf : AEMeasurable f μ)
+    (hfμ : ∀ t : ℝ≥0, ∫⁻ x in {x | t ≤ f x}, f x ∂μ = ∞) (a : ℝ) :
+    ∫⁻ t in Set.Ioi a, (1 - (ENNReal.expNeg (μ {x | ENNReal.ofReal t ≤ f x}) : ℝ≥0∞)) = ∞ := by
+  have hanti : Antitone fun t : ℝ ↦ μ {x | ENNReal.ofReal t ≤ f x} := fun s t hst ↦
+    measure_mono fun x hx ↦ (ENNReal.ofReal_le_ofReal hst).trans hx
+  by_cases hsmall : ∃ t : ℝ, μ {x | ENNReal.ofReal t ≤ f x} ≤ 1
+  · obtain ⟨t, ht⟩ := hsmall
+    set b := max t (max a 0)
+    have hab : a ≤ b := (le_max_left a 0).trans (le_max_right _ _)
+    have hb0 : 0 ≤ b := (le_max_right a 0).trans (le_max_right _ _)
+    set S : Set α := {x | ENNReal.ofReal b ≤ f x}
+    have hS : μ S ≤ 1 := (hanti (le_max_left _ _)).trans ht
+    -- The layer-cake formula on `S`: the levels up to `b` contribute a finite amount.
+    have hint : ∫⁻ t in Set.Ioi b, μ {x | ENNReal.ofReal t ≤ f x} = ∞ := by
+      have h1 := hfμ b.toNNReal
+      rw [ENNReal.ofNNReal_toNNReal, lintegral_eq_lintegral_measure_ofReal_le _ hf.restrict,
+        ← Set.Ioc_union_Ioi_eq_Ioi hb0,
+        lintegral_union measurableSet_Ioi (Set.Ioc_disjoint_Ioi le_rfl), ENNReal.add_eq_top] at h1
+      have h2 (t : ℝ) : μ.restrict S {x | ENNReal.ofReal t ≤ f x} ≤ (1 : ℝ≥0) :=
+        (measure_mono (Set.subset_univ _)).trans
+          ((Measure.restrict_apply_univ _).trans_le (by simpa using hS))
+      have h3 := h1.resolve_left
+        (setLIntegral_lt_top_of_le_nnreal measure_Ioc_lt_top.ne ⟨1, fun t _ ↦ h2 t⟩).ne
+      exact top_unique (h3.ge.trans (lintegral_mono fun t ↦ Measure.restrict_apply_le _ _))
+    refine top_unique ?_
+    calc ∞ = (ENNReal.expNeg 1 : ℝ≥0∞) * ∫⁻ t in Set.Ioi b, μ {x | ENNReal.ofReal t ≤ f x} := by
+          rw [hint, ENNReal.mul_top]
+          simp
+      _ ≤ ∫⁻ t in Set.Ioi b, (ENNReal.expNeg 1 : ℝ≥0∞) * μ {x | ENNReal.ofReal t ≤ f x} :=
+          lintegral_const_mul_le _ _
+      _ ≤ ∫⁻ t in Set.Ioi b, (1 - (ENNReal.expNeg (μ {x | ENNReal.ofReal t ≤ f x}) : ℝ≥0∞)) := by
+          refine setLIntegral_mono' measurableSet_Ioi fun t ht ↦ ?_
+          refine le_trans ?_ (ENNReal.mul_expNeg_le_one_sub_expNeg _)
+          rw [mul_comm]
+          gcongr
+          exact ENNReal.antitone_expNeg ((hanti (le_of_lt ht)).trans hS)
+      _ ≤ _ := lintegral_mono_set (Set.Ioi_subset_Ioi hab)
+  · push Not at hsmall
+    refine top_unique ?_
+    calc ∞ = ∫⁻ _ in Set.Ioi a, (1 - (ENNReal.expNeg 1 : ℝ≥0∞)) := by
+          rw [setLIntegral_const, Real.volume_Ioi, ENNReal.mul_top]
+          exact (tsub_pos_of_lt (ENNReal.expNeg_lt_one one_ne_zero)).ne'
+      _ ≤ _ := lintegral_mono fun t ↦ ENNReal.monotone_one_sub_expNeg (hsmall t).le
 
 end TauCeti

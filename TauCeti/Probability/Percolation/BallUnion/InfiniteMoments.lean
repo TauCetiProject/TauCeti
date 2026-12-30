@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Percolation.BallUnion.BooleanLaw
+import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
 import TauCeti.Probability.PointProcess.Poisson.Independence
 import TauCeti.Probability.PointProcess.Poisson.LowerBound
 
@@ -15,18 +16,21 @@ import TauCeti.Probability.PointProcess.Poisson.LowerBound
 Let `D`, `|C|` and `#C` be the diameter, the volume and the number of balls of the cluster of the
 origin in the Poisson Boolean model on `ℝ^d`, `d ≥ 1`, with intensity `γ` and finite radius law `ν`.
 This file proves that, for `s > 0`, the moments `E D ^ s`, `E |C| ^ (s / d)` and `E #C ^ (s / d)`
-are infinite at every positive intensity, however small, when `ν` has an infinite moment of order
-`d + s`.
+are infinite at every positive intensity, however small, when `ν` has an infinite positive-part
+moment of order `d + s`. The *positive-part moment* of order `q` of `ν` is `∫ ρ₊ ^ q dν`, where
+`ρ₊ = max ρ 0`: a ball of radius at most `0` is empty, so negative radii do not count.
 
 One large ball near the origin is enough. If some ball `ball c ρ` has `ρ ≥ R` and `‖c‖ < ρ / 2`,
 then the cluster contains `ball 0 (R / 2)`, so `D ≥ R` and `|C|` is at least a constant times
 `R ^ d`. The function `ρ ^ s` on the balls with `‖c‖ < ρ / 2` integrates against the intensity to a
-constant times the moment of `ν` of order `d + s`, and so its largest value at the balls of the
-model has infinite mean. For `#C` the centres of the balls of bounded radius are counted: they are
-independent of the large balls, and for large `R` at least a constant times `R ^ d` of them lie in
-`ball 0 (R / 2)` with probability at least `1 / 2`.
+constant times the positive-part moment of `ν` of order `d + s`, and so the probability that the
+model has a ball with `‖c‖ < ρ / 2` and `ρ ^ s ≥ t` has an infinite integral over `t`. For `#C` the
+centres of the balls of bounded radius are counted: they are independent of the large balls, and for
+large `R` at least a constant times `R ^ d` of them lie in `ball 0 (R / 2)` with probability at
+least `1 / 2`.
 
-The covering case, in which `ν` has an infinite moment of order `d`, needs no separate argument.
+The covering case, in which `ν` has an infinite positive-part moment of order `d`, needs no separate
+argument.
 
 ## Main results
 
@@ -77,30 +81,12 @@ private theorem ball_subset_originCluster_of_largeBalls {μ : Measure (E × ℝ)
     rw [mem_ofPred_eq]
     linarith [hp.1, hp.2]) h0
 
-/-- If a finite measure on the radii has an infinite moment of positive order `q`, then the moment
-restricted to large radii is infinite. -/
-private theorem setLIntegral_ofReal_rpow_eq_top {ν : Measure ℝ} [IsFiniteMeasure ν] {s q : ℝ}
-    (hs : 0 < s) (hq : 0 < q) (hν : ∫⁻ ρ, ENNReal.ofReal ρ ^ q ∂ν = ∞) (t : ℝ≥0) :
-    ∫⁻ ρ in {ρ : ℝ | 0 < ρ ∧ (t : ℝ≥0∞) ≤ ENNReal.ofReal ρ ^ s}, ENNReal.ofReal ρ ^ q ∂ν = ∞ := by
-  have hG : MeasurableSet {ρ : ℝ | 0 < ρ ∧ (t : ℝ≥0∞) ≤ ENNReal.ofReal ρ ^ s} :=
-    measurableSet_Ioi.inter
-      (measurableSet_le measurable_const (ENNReal.measurable_ofReal.pow_const s))
-  rw [← lintegral_add_compl _ hG, ENNReal.add_eq_top] at hν
-  refine hν.resolve_right (ne_top_of_le_ne_top (b := ((t : ℝ≥0∞) ^ s⁻¹) ^ q * ν univ) ?_ ?_)
-  · exact ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hq.le
-      (ENNReal.rpow_ne_top_of_nonneg (inv_nonneg.2 hs.le) ENNReal.coe_ne_top)) (measure_ne_top _ _)
-  · refine (setLIntegral_mono' hG.compl fun ρ hρ ↦ ?_).trans
-      ((setLIntegral_const _ _).trans_le (mul_le_mul_right (measure_mono (subset_univ _)) _))
-    rcases le_or_gt ρ 0 with h0 | h0
-    · simp [ENNReal.ofReal_of_nonpos h0, hq]
-    · refine ENNReal.rpow_le_rpow ((ENNReal.le_rpow_inv_iff hs).2 ?_) hq.le
-      exact (not_le.1 fun h ↦ hρ ⟨h0, h⟩).le
-
 variable [FiniteDimensional ℝ E] [BorelSpace E] {m : Measure E} [m.IsAddHaarMeasure] {γ : ℝ≥0}
   {ν : Measure ℝ} {s : ℝ}
 
-/-- The function `r ^ s` on the balls with `‖c‖ < r / 2` has an infinite integral against the
-intensity of the Boolean model, over the set where it is at least `t`. -/
+/-- Let `γ ≠ 0` and `s > 0`, and let the finite radius law have an infinite positive-part moment of
+order `d + s`. Then the function `r ^ s` on the balls with `‖c‖ < r / 2` has an infinite integral
+against the intensity of the Boolean model, over the set where it is at least `t`. -/
 private theorem setLIntegral_indicator_largeBalls_eq_top [IsFiniteMeasure ν] (hγ : γ ≠ 0)
     (hs : 0 < s) (hν : ∫⁻ ρ, ENNReal.ofReal ρ ^ ((finrank ℝ E : ℝ) + s) ∂ν = ∞) (t : ℝ≥0) :
     ∫⁻ p in {p | (t : ℝ≥0∞) ≤ (largeBalls E 0).indicator (fun p ↦ ENNReal.ofReal p.2 ^ s) p},
@@ -112,12 +98,22 @@ private theorem setLIntegral_indicator_largeBalls_eq_top [IsFiniteMeasure ν] (h
   have hG : MeasurableSet G :=
     measurableSet_Ioi.inter
       (measurableSet_le measurable_const (ENNReal.measurable_ofReal.pow_const s))
+  -- Outside `G` the integrand is at most `(t ^ (1 / s)) ^ (d + s)`.
+  have hGν : ∫⁻ ρ in G, ENNReal.ofReal ρ ^ ((finrank ℝ E : ℝ) + s) ∂ν = ∞ := by
+    refine setLIntegral_eq_top_of_forall_notMem_le (C := (t ^ s⁻¹) ^ ((finrank ℝ E : ℝ) + s))
+      (measure_ne_top _ _) (fun ρ hρ ↦ ?_) hν
+    rw [ENNReal.coe_rpow_of_nonneg _ (by positivity),
+      ENNReal.coe_rpow_of_nonneg _ (inv_nonneg.2 hs.le)]
+    refine ENNReal.rpow_le_rpow ((ENNReal.le_rpow_inv_iff hs).2 ?_) (by positivity)
+    rcases le_or_gt ρ 0 with h0 | h0
+    · simp [ENNReal.ofReal_of_nonpos h0, hs]
+    · exact (not_le.1 fun h ↦ hρ ⟨h0, h⟩).le
   have hC : m (ball 0 (1 / 2)) ≠ 0 := (measure_ball_pos m 0 (by norm_num)).ne'
   rw [← lintegral_indicator hS, lintegral_smul_measure,
     lintegral_prod_symm' _ (hf.indicator hS), ENNReal.smul_def, smul_eq_mul]
   refine ENNReal.mul_eq_top.2 (.inl ⟨by simpa using hγ, top_unique ?_⟩)
   calc ∞ = m (ball 0 (1 / 2)) * ∫⁻ ρ in G, ENNReal.ofReal ρ ^ ((finrank ℝ E : ℝ) + s) ∂ν := by
-        rw [setLIntegral_ofReal_rpow_eq_top hs (by positivity) hν t, ENNReal.mul_top hC]
+        rw [hGν, ENNReal.mul_top hC]
     _ = ∫⁻ ρ in G, m (ball 0 (1 / 2)) * ENNReal.ofReal ρ ^ ((finrank ℝ E : ℝ) + s) ∂ν :=
         (lintegral_const_mul _ (by fun_prop)).symm
     _ ≤ ∫⁻ ρ in G, ∫⁻ c, {p | (t : ℝ≥0∞) ≤ f p}.indicator f (c, ρ) ∂m ∂ν := by
@@ -139,8 +135,9 @@ private theorem setLIntegral_indicator_largeBalls_eq_top [IsFiniteMeasure ν] (h
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {N : Ω → Measure (E × ℝ)}
 
-/-- **Comparison with one large ball.** If the probability that `Y ≥ a * R ^ k` is, for large `R`,
-at least a fixed multiple of the probability that some ball `ball c r` has `r ≥ R` and
+/-- **Comparison with one large ball.** Let `γ ≠ 0` and `s > 0`, and let the finite radius law have
+an infinite positive-part moment of order `d + s`. If the probability that `Y ≥ a * R ^ k` is, for
+large `R`, at least a fixed multiple of the probability that some ball `ball c r` has `r ≥ R` and
 `‖c‖ < r / 2`, then `Y` has an infinite moment of order `s / k`. -/
 private theorem IsPoissonRandomMeasure.lintegral_rpow_eq_top_of_largeBalls [IsFiniteMeasure ν]
     (h : IsPoissonRandomMeasure P N (γ • m.prod ν)) (hγ : γ ≠ 0) (hs : 0 < s)
@@ -160,21 +157,20 @@ private theorem IsPoissonRandomMeasure.lintegral_rpow_eq_top_of_largeBalls [IsFi
     have hR : 0 < t ^ s⁻¹ := by positivity
     have hRs : ENNReal.ofReal (t ^ s⁻¹) ^ s = ENNReal.ofReal t := by
       rw [ENNReal.ofReal_rpow_of_pos hR, Real.rpow_inv_rpow ht0.le hs.ne']
+    have hRk : (ENNReal.ofReal (t ^ s⁻¹) ^ k) ^ (s / k) = ENNReal.ofReal t := by
+      rw [← ENNReal.rpow_natCast_mul, mul_div_cancel₀ _ hk'.ne', hRs]
     -- Where the function is at least `t > 0`, the radius is at least `t ^ (1 / s)`.
     have hsub : {p | ENNReal.ofReal t ≤ (largeBalls E 0).indicator
         (fun p ↦ ENNReal.ofReal p.2 ^ s) p} ⊆ largeBalls E (t ^ s⁻¹) := fun p hp ↦ by
       rw [mem_ofPred_eq] at hp
-      have hmem : p ∈ largeBalls E 0 := by
-        by_contra hp'
-        rw [indicator_of_notMem hp', nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero] at hp
-        exact hp.not_gt ht0
+      have hmem : p ∈ largeBalls E 0 :=
+        mem_of_indicator_ne_zero ((ENNReal.ofReal_pos.2 ht0).trans_le hp).ne'
       rw [indicator_of_mem hmem, ← hRs, ENNReal.rpow_le_rpow_iff hs] at hp
       exact ⟨hmem.1, (ENNReal.ofReal_le_ofReal_iff hmem.2).1 hp⟩
     refine (mul_le_mul_right (measure_mono fun ω hω ↦ mt (measure_mono_null hsub) hω) c).trans
       (ht.trans (measure_mono fun ω hω ↦ ?_))
     rw [mem_ofPred_eq] at hω ⊢
-    rw [← hRs, ← mul_div_cancel₀ s hk'.ne', ENNReal.rpow_mul, ENNReal.rpow_natCast,
-      mul_div_cancel₀ s hk'.ne']
+    rw [← hRk]
     refine ENNReal.rpow_le_rpow ?_ hsk.le
     rwa [ENNReal.le_div_iff_mul_le (.inl ha0) (.inl ha), mul_comm]
   simp_rw [ENNReal.div_rpow_of_nonneg _ _ hsk.le, ENNReal.div_eq_inv_mul] at key
@@ -215,7 +211,7 @@ variable [Nontrivial E]
 
 /-- **Infinite moments of the diameter.** In a Poisson Boolean model of positive intensity in
 dimension `d ≥ 1`, the diameter of the cluster of the origin has an infinite moment of order `s > 0`
-when the radius law is finite with an infinite moment of order `d + s`. -/
+when the radius law is finite with an infinite positive-part moment of order `d + s`. -/
 theorem IsPoissonRandomMeasure.lintegral_clusterDiam_rpow_eq_top [IsFiniteMeasure ν]
     (h : IsPoissonRandomMeasure P N (γ • m.prod ν)) (hγ : γ ≠ 0) (hs : 0 < s)
     (hν : ∫⁻ ρ, ENNReal.ofReal ρ ^ ((finrank ℝ E : ℝ) + s) ∂ν = ∞) :
@@ -233,8 +229,8 @@ theorem IsPoissonRandomMeasure.lintegral_clusterDiam_rpow_eq_top [IsFiniteMeasur
 
 /-- **Infinite moments of the number of balls.** In a Poisson Boolean model of positive intensity in
 dimension `d ≥ 1`, the number of balls centred in the cluster of the origin has an infinite moment
-of order `s / d`, for `s > 0`, when the radius law is finite with an infinite moment of order
-`d + s`. -/
+of order `s / d`, for `s > 0`, when the radius law is finite with an infinite positive-part moment
+of order `d + s`. -/
 theorem IsPoissonRandomMeasure.lintegral_clusterBallCount_rpow_eq_top [IsFiniteMeasure ν]
     (h : IsPoissonRandomMeasure P N (γ • m.prod ν)) (hγ : γ ≠ 0) (hs : 0 < s)
     (hν : ∫⁻ ρ, ENNReal.ofReal ρ ^ ((finrank ℝ E : ℝ) + s) ∂ν = ∞) :
@@ -273,7 +269,8 @@ theorem IsPoissonRandomMeasure.lintegral_clusterBallCount_rpow_eq_top [IsFiniteM
 
 /-- **Infinite moments of the volume.** In a Poisson Boolean model of positive intensity in
 dimension `d ≥ 1`, the volume of the cluster of the origin has an infinite moment of order `s / d`,
-for `s > 0`, when the radius law is finite with an infinite moment of order `d + s`. -/
+for `s > 0`, when the radius law is finite with an infinite positive-part moment of order
+`d + s`. -/
 theorem IsPoissonRandomMeasure.lintegral_clusterVolume_rpow_eq_top {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [Nontrivial E]
     [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
@@ -301,7 +298,7 @@ variable {d : ℕ} {γ : ℝ≥0} {ν : Measure ℝ} [IsFiniteMeasure ν] {s : �
 
 /-- **Infinite moments of the diameter in the Boolean model.** In dimension `d ≥ 1` and at every
 positive intensity, the diameter of the cluster of the origin has an infinite moment of order
-`s > 0` when the radius law has an infinite moment of order `d + s`. -/
+`s > 0` when the radius law has an infinite positive-part moment of order `d + s`. -/
 theorem lintegral_clusterDiam_rpow_booleanLaw_eq_top (hd : d ≠ 0) (hγ : γ ≠ 0) (hs : 0 < s)
     (hν : ∫⁻ ρ, ENNReal.ofReal ρ ^ ((d : ℝ) + s) ∂ν = ∞) :
     ∫⁻ μ, μ.clusterDiam ^ s ∂booleanLaw d γ ν = ∞ := by
@@ -311,7 +308,7 @@ theorem lintegral_clusterDiam_rpow_booleanLaw_eq_top (hd : d ≠ 0) (hγ : γ �
 
 /-- **Infinite moments of the volume in the Boolean model.** In dimension `d ≥ 1` and at every
 positive intensity, the volume of the cluster of the origin has an infinite moment of order `s / d`,
-for `s > 0`, when the radius law has an infinite moment of order `d + s`. -/
+for `s > 0`, when the radius law has an infinite positive-part moment of order `d + s`. -/
 theorem lintegral_clusterVolume_rpow_booleanLaw_eq_top (hd : d ≠ 0) (hγ : γ ≠ 0) (hs : 0 < s)
     (hν : ∫⁻ ρ, ENNReal.ofReal ρ ^ ((d : ℝ) + s) ∂ν = ∞) :
     ∫⁻ μ, μ.clusterVolume ^ (s / d) ∂booleanLaw d γ ν = ∞ := by
@@ -321,8 +318,8 @@ theorem lintegral_clusterVolume_rpow_booleanLaw_eq_top (hd : d ≠ 0) (hγ : γ 
 
 /-- **Infinite moments of the number of balls in the Boolean model.** In dimension `d ≥ 1` and at
 every positive intensity, the number of balls centred in the cluster of the origin has an infinite
-moment of order `s / d`, for `s > 0`, when the radius law has an infinite moment of order
-`d + s`. -/
+moment of order `s / d`, for `s > 0`, when the radius law has an infinite positive-part moment of
+order `d + s`. -/
 theorem lintegral_clusterBallCount_rpow_booleanLaw_eq_top (hd : d ≠ 0) (hγ : γ ≠ 0) (hs : 0 < s)
     (hν : ∫⁻ ρ, ENNReal.ofReal ρ ^ ((d : ℝ) + s) ∂ν = ∞) :
     ∫⁻ μ, μ.clusterBallCount ^ (s / d) ∂booleanLaw d γ ν = ∞ := by
