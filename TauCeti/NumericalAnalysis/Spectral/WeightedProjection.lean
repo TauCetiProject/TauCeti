@@ -14,6 +14,7 @@ import TauCeti.Analysis.OrthogonalPolynomials.LeastSquares
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Poincare
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.L2Space.RealQuadratic
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
 # Weighted polynomial projection and its error in Jacobi-weighted Sobolev norms
@@ -165,7 +166,7 @@ theorem IsWeightedProjection.weightedNormSq_sub_le (hp : IsWeightedProjection α
   · exact h.symm ▸ le_top
   have hu : MemLp u 2 (jacobiMeasure α β) := by
     have hsub := (weightedNormSq_lt_top_iff (hu.sub hqL.aestronglyMeasurable)).mp h
-    simpa only [sub_add_cancel] using hsub.add hqL
+    exact (memLp_sub_iff_memLp_left' hqL).mp hsub
   have hmem (r : ℝ[X]) : MemLp (fun x ↦ u x - r.eval x) 2 (jacobiMeasure α β) :=
     hu.sub (hμ.memLp_eval ENNReal.ofNat_ne_top r)
   have hd := (natDegree_sub_le p q).trans (max_le hp.natDegree_le hq)

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.Measure
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
@@ -91,9 +92,8 @@ theorem weightedNormSq_add_le [TopologicalSpace E] [ESeminormedAddMonoid E] {g :
 /-- The squared weighted norm agrees with the square of the standard `L²` seminorm. -/
 theorem weightedNormSq_eq_eLpNorm_sq [TopologicalSpace E] [ENorm E] {g : ℝ → E}
     (hg : AEStronglyMeasurable g (jacobiMeasure α β)) :
-    weightedNormSq α β g = eLpNorm g 2 (jacobiMeasure α β) ^ 2 := by
-  simpa [weightedNormSq, ENNReal.rpow_two] using
-    (eLpNorm_nnreal_pow_eq_lintegral two_ne_zero hg).symm
+    weightedNormSq α β g = eLpNorm g 2 (jacobiMeasure α β) ^ 2 :=
+  (eLpNorm_two_sq_eq_lintegral hg).symm
 
 /-- For a square integrable function the squared weighted norm is the integral of `‖g‖²`. -/
 theorem weightedNormSq_eq_ofReal_integral [SeminormedAddGroup E] {g : ℝ → E}
