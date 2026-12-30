@@ -8,8 +8,10 @@ module
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import Mathlib.CategoryTheory.Limits.Shapes.Products
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Irreducible
+import TauCeti.CategoryTheory.Limits.MorphismProperty
 
 /-!
 # Geometric integrality of smooth, geometrically connected morphisms
@@ -29,6 +31,9 @@ rational point is geometrically integral. Smoothness is needed here: the connect
   morphism is geometrically integral.
 * `TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral_of_section`: a connected scheme smooth
   over a field with a rational point is geometrically integral.
+* `TauCeti.AlgebraicGeometry.Smooth.smooth_and_geometricallyConnected_of_isLimit_fan`: finite
+  products of smooth, geometrically connected schemes over a base are smooth and geometrically
+  connected.
 
 ## References
 
@@ -64,6 +69,25 @@ instance (priority := low) geometricallyIntegral_of_smoothOfRelativeDimension_on
     GeometricallyIntegral f :=
   have := SmoothOfRelativeDimension.smooth 1 f
   inferInstance
+
+open CategoryTheory.Limits in
+/-- **Finite products of smooth, geometrically connected schemes.** The product over `S` of finitely
+many schemes `X i` smooth and geometrically connected over `S` is smooth and geometrically connected
+over `S`. -/
+theorem Smooth.smooth_and_geometricallyConnected_of_isLimit_fan {S : Scheme.{u}} {ι : Type*}
+    [Finite ι] {X : ι → Over S} {c : Fan X} (hc : IsLimit c) [∀ i, Smooth (X i).hom]
+    [∀ i, GeometricallyConnected (X i).hom] :
+    Smooth c.pt.hom ∧ GeometricallyConnected c.pt.hom := by
+  let P : MorphismProperty Scheme.{u} := @Smooth ⊓ @GeometricallyConnected
+  have : P.IsStableUnderBaseChange := .inf
+  have : P.IsMultiplicative :=
+    { id_mem Y := ⟨inferInstance, ⟨fun K _ y Z fst snd h ↦ by
+        have := h.isIso_snd_of_isIso
+        exact snd.homeomorph.connectedSpace_iff.mpr inferInstance⟩⟩
+      comp_mem f g := fun ⟨_, _⟩ ⟨_, _⟩ ↦ ⟨inferInstance, .comp f g⟩ }
+  have := Over.ConstructProducts.over_finiteProducts_of_finiteWidePullbacks (B := S)
+  have := Over.isClosedUnderFiniteProducts P (X := S)
+  exact (P.overObj (X := S)).prop_of_isLimit_fan hc fun i ↦ ⟨inferInstance, inferInstance⟩
 
 /-- **A connected smooth scheme with a rational point is geometrically integral.** If `X` is a
 connected scheme, `f : X ⟶ Spec k` is smooth over a field `k`, and `f` has a section `s`, then
