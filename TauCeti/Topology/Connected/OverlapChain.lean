@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Connected.Basic
+public import Mathlib.Topology.LocallyFinite
 import Mathlib.Order.Preorder.Finite
 import TauCeti.Topology.Connected.Basic
 
@@ -28,9 +29,10 @@ in the component of `x` (`TauCeti.subset_connectedComponentIn_biUnion_of_reflTra
 When the union is connected and the cover finite, one can build up the union by adjoining
 one overlapping member at a time (`IsConnected.induction_on_finite_iUnion`).
 
-For a finite cover `𝒞` whose union is preconnected (without assuming openness), any two nonempty
-members are linked by a finite chain of members where consecutive members meet in closure
-(`Set.Finite.reflTransGen_closure_inter_of_isPreconnected_sUnion`).
+For a locally finite cover `𝒞` whose union is preconnected (without assuming openness), any two
+nonempty members are linked by a finite chain of members where consecutive members meet in closure
+(`LocallyFinite.reflTransGen_closure_inter_of_isPreconnected_sUnion`, specialized to finite covers
+as `Set.Finite.reflTransGen_closure_inter_of_isPreconnected_sUnion`).
 
 The component characterizations, except `TauCeti.connectedComponentIn_biUnion_eq`, are adapted from
 the unmerged Tau Ceti pull request 62474 by the GitHub user blakeyoung1983.
@@ -105,15 +107,16 @@ theorem connectedComponentIn_biUnion_eq (hso : ∀ i ∈ t, IsOpen (s i))
   obtain rfl | ⟨_, _, _, hj, _⟩ := h.cases_tail
   exacts [hi, hj]
 
-/-- **Closure-adjacency chains in a finite cover of a preconnected set.** If a finite family `𝒞`
-has preconnected union, then any two nonempty members of `𝒞` are linked by a finite chain in `𝒞`
-whose consecutive members satisfy `(A ∩ closure B).Nonempty ∨ (B ∩ closure A).Nonempty`. -/
-theorem _root_.Set.Finite.reflTransGen_closure_inter_of_isPreconnected_sUnion {𝒞 : Set (Set α)}
-    (h𝒞 : 𝒞.Finite) (hconn : IsPreconnected (⋃₀ 𝒞)) {C D : Set α} (hC : C ∈ 𝒞) (hD : D ∈ 𝒞)
+/-- **Closure-adjacency chains in a locally finite cover of a preconnected set.** If a locally
+finite family `𝒞` has preconnected union, then any two nonempty members of `𝒞` are linked by a
+finite chain in `𝒞` whose consecutive members satisfy
+`(A ∩ closure B).Nonempty ∨ (B ∩ closure A).Nonempty`. -/
+theorem _root_.LocallyFinite.reflTransGen_closure_inter_of_isPreconnected_sUnion
+    {𝒞 : Set (Set α)} (h𝒞 : LocallyFinite (fun A : 𝒞 => A.val))
+    (hconn : IsPreconnected (⋃₀ 𝒞)) {C D : Set α} (hC : C ∈ 𝒞) (hD : D ∈ 𝒞)
     (hCne : C.Nonempty) (hDne : D.Nonempty) :
     ReflTransGen (fun A B => A ∈ 𝒞 ∧ B ∈ 𝒞 ∧
       ((A ∩ closure B).Nonempty ∨ (B ∩ closure A).Nonempty)) C D := by
-  have : Finite 𝒞 := h𝒞.to_subtype
   let s : 𝒞 → Set (⋃₀ 𝒞) := fun A => Subtype.val ⁻¹' closure A.val
   have hcov : (⋃ A : 𝒞, s A) = univ := eq_univ_of_forall fun ⟨x, hx⟩ => by
     obtain ⟨A, hA, hxA⟩ := mem_sUnion.1 hx
@@ -122,13 +125,26 @@ theorem _root_.Set.Finite.reflTransGen_closure_inter_of_isPreconnected_sUnion {�
     hcov.symm ▸ (isPreconnected_iff_preconnectedSpace.1 hconn).isPreconnected_univ
   have hne {A : Set α} (hA : A ∈ 𝒞) (hAne : A.Nonempty) : (s ⟨A, hA⟩).Nonempty :=
     let ⟨x, hx⟩ := hAne; ⟨⟨x, mem_sUnion.2 ⟨A, hA, hx⟩⟩, subset_closure hx⟩
-  have hchain := (hpre.transGen_of_iUnion_of_isClosed (locallyFinite_of_finite s)
+  have hchain := (hpre.transGen_of_iUnion_of_isClosed
+    (h𝒞.closure.preimage_continuous continuous_subtypeVal)
     (fun A => isClosed_closure.preimage continuous_subtypeVal)
     ⟨C, hC⟩ ⟨D, hD⟩ (hne hC hCne) (hne hD hDne)).to_reflTransGen
   refine hchain.lift' Subtype.val fun A B ⟨⟨x, hx⟩, hxA, hxB⟩ => ?_
   obtain ⟨E, hE, hxE⟩ := mem_sUnion.1 hx
   exact (ReflTransGen.single ⟨A.property, hE, .inr ⟨x, hxE, hxA⟩⟩).tail
     ⟨hE, B.property, .inl ⟨x, hxE, hxB⟩⟩
+
+/-- **Closure-adjacency chains in a finite cover of a preconnected set.** If a finite family `𝒞`
+has preconnected union, then any two nonempty members of `𝒞` are linked by a finite chain in `𝒞`
+whose consecutive members satisfy `(A ∩ closure B).Nonempty ∨ (B ∩ closure A).Nonempty`. -/
+theorem _root_.Set.Finite.reflTransGen_closure_inter_of_isPreconnected_sUnion {𝒞 : Set (Set α)}
+    (h𝒞 : 𝒞.Finite) (hconn : IsPreconnected (⋃₀ 𝒞)) {C D : Set α} (hC : C ∈ 𝒞) (hD : D ∈ 𝒞)
+    (hCne : C.Nonempty) (hDne : D.Nonempty) :
+    ReflTransGen (fun A B => A ∈ 𝒞 ∧ B ∈ 𝒞 ∧
+      ((A ∩ closure B).Nonempty ∨ (B ∩ closure A).Nonempty)) C D :=
+  letI : Finite 𝒞 := h𝒞.to_subtype
+  (locallyFinite_of_finite _).reflTransGen_closure_inter_of_isPreconnected_sUnion
+    hconn hC hD hCne hDne
 
 end TauCeti
 

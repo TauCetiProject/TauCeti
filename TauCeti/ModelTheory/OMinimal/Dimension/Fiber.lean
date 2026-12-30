@@ -7,7 +7,6 @@ module
 
 public import TauCeti.ModelTheory.OMinimal.Dimension.Basic
 import TauCeti.Data.Fin.Tuple.Basic
-import TauCeti.ModelTheory.OMinimal.Cell.Fiber
 
 /-!
 # Dimension of fibres and products
@@ -60,37 +59,12 @@ private theorem Definable.exists_fiber_decomposition (hA : S.Definable (m + n) A
         ∃ c, S.dim C = S.dim ((fun z => z ∘ Fin.castAdd n) '' C) + c ∧
           ∀ x ∈ (fun z => z ∘ Fin.castAdd n) '' C,
             S.dim {y : Fin n → R | Fin.append x y ∈ C} = c := by
-  -- `σ` moves the last `n` coordinates to the front.
-  let σ : Fin (m + n) ≃ Fin (m + n) := (finCongr (m.add_comm n)).trans finAddFlip
-  have hσ (x : Fin m → R) (y : Fin n → R) :
-      Fin.append x y ∘ σ = Fin.append y x ∘ Fin.cast (m.add_comm n) := by
-    rw [Equiv.coe_trans, ← Function.comp_assoc, Fin.append_comp_finAddFlip]
-    ext i
-    simp
-  have hσa (z : Fin (m + n) → R) : (z ∘ σ) ∘ (Fin.addNat · n) = z ∘ Fin.castAdd n := by
-    ext i
-    simp [σ]
-  obtain ⟨𝒟, h𝒟, hsub⟩ := S.exists_isCellDecomposition fun _ : Unit => hA.preimage_comp σ.symm
-  refine ⟨_, preimage (· ∘ σ) '' {C ∈ 𝒟 | C ⊆ (· ∘ σ.symm) ⁻¹' A}, h𝒟.image_comp_addNat,
-    (h𝒟.finite.subset (sep_subset _ _)).image _, ?_, ?_⟩
-  · rw [sUnion_image, ← preimage_sUnion, h𝒟.sUnion_sep_subset fun C hC => hsub C hC ()]
-    ext z
-    simp [Function.comp_assoc]
-  · rintro _ ⟨C, ⟨hC, -⟩, rfl⟩
-    have hCσ : (fun z : Fin (m + n) → R => z ∘ σ) '' ((· ∘ σ) ⁻¹' C) = C :=
-      image_preimage_eq _ σ.injective.surjective_comp_right
-    have hproj : (fun z => z ∘ Fin.castAdd n) '' ((· ∘ σ) ⁻¹' C) =
-        (fun z => z ∘ (Fin.addNat · n)) '' C := by
-      conv_rhs => rw [← hCσ, image_image]
-      simp only [hσa]
-    obtain ⟨d, hd⟩ := h𝒟.exists_isCell hC
-    obtain ⟨e, c, rfl, he, hc⟩ := hd.exists_isCell_fiber
-    refine ⟨(h𝒟.definable hC).preimage_comp σ, hproj ▸ mem_image_of_mem _ hC, c, ?_, ?_⟩
-    · rw [hproj, ← dim_image_comp_of_surjective σ.surjective, hCσ, hd.dim_eq, he.dim_eq]
-      norm_cast
-    · intro x hx
-      rw [hproj] at hx
-      simpa only [← hσ, mem_preimage] using (hc x hx).dim_eq
+  obtain ⟨𝒟, 𝒞, h𝒟, h𝒞, hcover, h⟩ := hA.exists_isCellDecomposition_fiber
+  refine ⟨𝒟, 𝒞, h𝒟, h𝒞, hcover, fun C hC => ?_⟩
+  obtain ⟨hCdef, hCD, e, c, σ, hd, he, hc⟩ := h C hC
+  refine ⟨hCdef, hCD, c, ?_, fun x hx => (hc x hx).dim_eq⟩
+  rw [← dim_image_comp_of_surjective σ.surjective, hd.dim_eq, he.dim_eq]
+  norm_cast
 
 /-- The pieces `C` of `Definable.exists_fiber_decomposition`, with the dimension of their fibres
 compared to the dimension of the fibres of `A`. The latter is constant on the cells `D` of the

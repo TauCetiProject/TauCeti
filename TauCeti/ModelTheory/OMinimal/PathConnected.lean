@@ -11,22 +11,23 @@ public import TauCeti.ModelTheory.OMinimal.RealExpansion
 import Mathlib.Analysis.Convex.Basic
 import TauCeti.ModelTheory.OMinimal.Cell.Chart
 import TauCeti.ModelTheory.OMinimal.Cell.Decomposition.Existence
-import TauCeti.ModelTheory.OMinimal.Connected
 import TauCeti.ModelTheory.OMinimal.CurveSelection
+import TauCeti.Order.Interval.Set.Piecewise
 import TauCeti.Topology.Connected.OverlapChain
 import TauCeti.Topology.Order.ExtendIoo
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
-# Definable path connectedness and real o-minimal exports
+# Definable path connectedness
 
 Let `S` be an o-minimal structure on a conditionally complete densely ordered field `R` equipped
-with the order topology in which addition and multiplication are definable. Then every cell is
-definably path connected (`TauCeti.OMinimalStructure.IsCell.exists_definableMapOn_Icc`), and by
-combining this with curve selection every connected definable set is definably path connected
+with the order topology in which addition and every fixed scalar multiplication are definable. Then
+every cell is definably path connected
+(`TauCeti.OMinimalStructure.IsCell.exists_definableMapOn_Icc`), and by combining this with curve
+selection every connected definable set is definably path connected
 (`TauCeti.OMinimalStructure.Definable.exists_definableMapOn_Icc_of_isPreconnected`).
 
-Over `ℝ`, these results together with the connected-component and uniform fibre-bound theorems from
-`TauCeti/ModelTheory/OMinimal/Connected.lean` are exported directly in the namespace
+Over `ℝ`, these results are exported directly in the namespace
 `FirstOrder.Language.IsOMinimalExpansion` for any first-order o-minimal expansion of the real field.
 
 ## Main results
@@ -35,12 +36,6 @@ Over `ℝ`, these results together with the connected-component and uniform fibr
   connected.
 * `TauCeti.OMinimalStructure.Definable.exists_definableMapOn_Icc_of_isPreconnected`: connected
   definable sets are definably path connected.
-* `FirstOrder.Language.IsOMinimalExpansion.definable_connectedComponentIn`,
-  `FirstOrder.Language.IsOMinimalExpansion.finite_image_connectedComponentIn`,
-  `FirstOrder.Language.IsOMinimalExpansion.finite_connectedComponents`,
-  `FirstOrder.Language.IsOMinimalExpansion.exists_ncard_image_connectedComponentIn_fiber_le`,
-  `FirstOrder.Language.IsOMinimalExpansion.exists_natCard_connectedComponents_fiber_le`:
-  connected components and uniform fibre bounds for o-minimal expansions of `ℝ`.
 * `FirstOrder.Language.IsOMinimalExpansion.exists_definableMap_Icc_of_isPreconnected`,
   `FirstOrder.Language.IsOMinimalExpansion.isPathConnected_of_isConnected`: definable path
   connectedness and path connectedness for o-minimal expansions of `ℝ`.
@@ -74,24 +69,32 @@ private abbrev IsDefinablePath (S : OMinimalStructure R) (C : Set (Fin n → R))
     ContinuousOn γ (Icc 0 1) ∧ MapsTo γ (Icc 0 1) C ∧ γ 0 = a ∧ γ 1 = b
 
 private theorem definablePath_symm (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
-    (hmul : S.Definable 3 {x | x 2 = x 0 * x 1}) {C : Set (Fin n → R)} {a b : Fin n → R}
-    {γ : R → Fin n → R} (hγ : IsDefinablePath S C a b γ) :
-    IsDefinablePath S C b a (fun t => γ (1 + (-1) * t)) := by
-  have hmap : MapsTo (fun t : R => 1 + (-1) * t) (Icc 0 1) (Icc 0 1) := fun t ht =>
-    ⟨by linarith [ht.2], by linarith [ht.1]⟩
-  have haff : S.DefinableMapOn (fun t : Fin 1 → R => fun _ : Fin 1 => 1 + (-1) * t 0)
-      {t | t 0 ∈ Icc 0 1} :=
-    definableFunOn_def.mp
-      (definableFunOn_affine hadd hmul (S.definable_setOf_mem_Icc 0 0 1) 0 1 (-1))
-  refine ⟨hγ.1.comp haff (fun _ ht => hmap ht),
+    {C : Set (Fin n → R)} {a b : Fin n → R} {γ : R → Fin n → R}
+    (hγ : IsDefinablePath S C a b γ) :
+    IsDefinablePath S C b a (fun t => γ (1 - t)) := by
+  have hmap : MapsTo (fun t : R => 1 - t) (Icc 0 1) (Icc 0 1) := fun _ ht => Set.Icc.one_sub_mem ht
+  have hrev : S.DefinableFunOn (fun t : Fin 1 → R => 1 - t 0) {t | t 0 ∈ Icc 0 1} := by
+    rw [definableFunOn_iff_tail]
+    have hIcc : S.Definable 2 {z | Fin.tail z 0 ∈ Icc 0 1} :=
+      (S.definable_setOf_mem_Icc (n := 1) 0 0 1).setOf_tail_mem
+    have h0 := definableFunOn_apply hIcc 0
+    have h1 := definableFunOn_apply hIcc 1
+    convert (h0.add hadd h1).definable_inter_setOf_eq (definableFunOn_const hIcc 1) using 1
+    ext z
+    simp only [mem_inter_iff, mem_ofPred_eq, and_congr_right_iff]
+    intro _
+    exact ⟨fun h => by simp only [Fin.tail, Fin.succ_zero_eq_one] at h; linarith,
+      fun h => by simp only [Fin.tail, Fin.succ_zero_eq_one]; linarith⟩
+  refine ⟨hγ.1.comp (definableFunOn_def.mp hrev) (fun _ ht => hmap ht),
     hγ.2.1.comp (by fun_prop) hmap, hγ.2.2.1.comp hmap, ?_, ?_⟩
   · simpa using hγ.2.2.2.2
   · simpa using hγ.2.2.2.1
 
 private theorem definablePath_trans (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
-    (hmul : S.Definable 3 {x | x 2 = x 0 * x 1}) {C : Set (Fin n → R)} {a b c : Fin n → R}
-    {γ₁ γ₂ : R → Fin n → R} (h₁ : IsDefinablePath S C a b γ₁) (h₂ : IsDefinablePath S C b c γ₂) :
-    IsDefinablePath S C a c (fun t => if t ≤ (2 : R)⁻¹ then γ₁ (2 * t) else γ₂ (2 * t + (-1))) := by
+    {C : Set (Fin n → R)} {a b c : Fin n → R} {γ₁ γ₂ : R → Fin n → R}
+    (h₁ : IsDefinablePath S C a b γ₁) (h₂ : IsDefinablePath S C b c γ₂) :
+    IsDefinablePath S C a c
+      (fun t => if t ≤ (2 : R)⁻¹ then γ₁ (2 * t) else γ₂ (2 * t + (-1))) := by
   let γ : R → Fin n → R := fun t => if t ≤ (2 : R)⁻¹ then γ₁ (2 * t) else γ₂ (2 * t + (-1))
   have hhalf_pos : (0 : R) ≤ (2 : R)⁻¹ := by norm_num
   have hhalf_le : (2 : R)⁻¹ ≤ 1 := by norm_num
@@ -99,36 +102,27 @@ private theorem definablePath_trans (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
     ⟨by linarith [ht.1], by linarith [ht.2]⟩
   have hm₂ : MapsTo (fun t : R => 2 * t + (-1)) (Icc (2 : R)⁻¹ 1) (Icc 0 1) := fun _ ht =>
     ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  have htwo {A : Set (Fin 1 → R)} (hA : S.Definable 1 A) :
+      S.DefinableFunOn (fun t : Fin 1 → R => 2 * t 0) A := by
+    simpa only [two_nsmul, two_mul] using (definableFunOn_apply hA 0).nsmul hadd 2
   have hdef₁ : S.DefinableMapOn (fun t : Fin 1 → R => γ (t 0)) {t | t 0 ∈ Icc 0 (2 : R)⁻¹} :=
-    (h₁.1.comp (definableFunOn_def.mp
-      (definableFunOn_affine hadd hmul (S.definable_setOf_mem_Icc 0 0 (2 : R)⁻¹) 0 0 2))
+    (h₁.1.comp (definableFunOn_def.mp (htwo (by simp)))
       (fun _ ht => by simpa using hm₁ ht)).congr fun _ ht => by simp [γ, ht.2]
   have hdef₂ : S.DefinableMapOn (fun t : Fin 1 → R => γ (t 0)) {t | t 0 ∈ Ioc (2 : R)⁻¹ 1} :=
     (h₂.1.comp (definableFunOn_def.mp
-      (definableFunOn_affine hadd hmul (S.definable_setOf_mem_Ioc 0 (2 : R)⁻¹ 1) 0 (-1) 2))
-      (fun _ ht => by simpa [add_comm] using hm₂ ⟨ht.1.le, ht.2⟩)).congr fun _ ht => by
-        simp [γ, not_le_of_gt ht.1, add_comm]
-  have hcont₂ : ContinuousOn γ (Icc (2 : R)⁻¹ 1) :=
-    (h₂.2.1.comp (by fun_prop) hm₂).congr fun t ht => by
-      by_cases hle : t ≤ (2 : R)⁻¹
-      · have heq : t = (2 : R)⁻¹ := hle.antisymm ht.1
-        subst heq; norm_num [γ, h₁.2.2.2.2, h₂.2.2.2.1]
-      · simp [γ, hle]
+      ((htwo (by simp)).add hadd (definableFunOn_const (by simp) (-1))))
+      (fun _ ht => by simpa using hm₂ ⟨ht.1.le, ht.2⟩)).congr fun _ ht => by
+        simp [γ, not_le_of_gt ht.1]
+  have hcont : ContinuousOn γ (Icc 0 1) :=
+    (h₁.2.1.comp (by fun_prop) hm₁).piecewise_Iic_Icc (h₂.2.1.comp (by fun_prop) hm₂) fun _ => by
+      norm_num [h₁.2.2.2.2, h₂.2.2.2.1]
   have hIcc_eq : {t : Fin 1 → R | t 0 ∈ Icc 0 1} =
       {t | t 0 ∈ Icc 0 (2 : R)⁻¹} ∪ {t | t 0 ∈ Ioc (2 : R)⁻¹ 1} := by
-    change (fun t : Fin 1 → R => t 0) ⁻¹' Icc 0 1 =
-      (fun t : Fin 1 → R => t 0) ⁻¹' Icc 0 (2 : R)⁻¹ ∪
-        (fun t : Fin 1 → R => t 0) ⁻¹' Ioc (2 : R)⁻¹ 1
-    rw [← preimage_union, Icc_union_Ioc_eq_Icc hhalf_pos hhalf_le]
-  have hU : Icc (0 : R) 1 = Icc 0 (2 : R)⁻¹ ∪ Icc (2 : R)⁻¹ 1 :=
-    (Icc_union_Icc_eq_Icc hhalf_pos hhalf_le).symm
-  refine ⟨hIcc_eq ▸ hdef₁.union hdef₂,
-    hU ▸ ((h₁.2.1.comp (by fun_prop) hm₁).congr fun _ ht => by simp [ht.2]).union_of_isClosed
-      hcont₂ isClosed_Icc isClosed_Icc,
-    fun t ht => by
-      by_cases hle : t ≤ (2 : R)⁻¹
-      · simp only [hle, ↓reduceIte]; exact h₁.2.2.1 (hm₁ ⟨ht.1, hle⟩)
-      · simp only [hle, ↓reduceIte]; exact h₂.2.2.1 (hm₂ ⟨le_of_not_ge hle, ht.2⟩),
+    have h := congrArg (preimage fun t : Fin 1 → R => t 0)
+      (Icc_union_Ioc_eq_Icc hhalf_pos hhalf_le).symm
+    simpa only [Set.preimage, mem_union, ofPred_or] using h
+  refine ⟨hIcc_eq ▸ hdef₁.union hdef₂, hcont,
+    (h₁.2.2.1.comp hm₁).ite_le_Icc (h₂.2.2.1.comp hm₂),
     by norm_num [γ, h₁.2.2.2.1], by norm_num [γ, h₂.2.2.2.2]⟩
 
 omit [IsStrictOrderedRing R] [OrderTopology R] in
@@ -138,23 +132,25 @@ private theorem definablePath_const (S : OMinimalStructure R) {C : Set (Fin n �
     fun _ _ => ha, rfl, rfl⟩
 
 private theorem definablePath_vertical (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
-    (hmul : S.Definable 3 {x | x 2 = x 0 * x 1}) {C : Set (Fin (n + 1) → R)}
-    {y : Fin n → R} (hord : {t : R | Fin.cons t y ∈ C}.OrdConnected)
+    (hsmul : ∀ s : R, S.DefinableFunOn (fun x : Fin 1 → R => s * x 0) univ)
+    {C : Set (Fin (n + 1) → R)} {y : Fin n → R}
+    (hord : {t : R | Fin.cons t y ∈ C}.OrdConnected)
     {u v : R} (hu : Fin.cons u y ∈ C) (hv : Fin.cons v y ∈ C) :
     IsDefinablePath S C (Fin.cons u y) (Fin.cons v y)
-      (fun t => Fin.cons (u + (v + (-1) * u) * t) y) := by
+      (fun t => Fin.cons (u + (v - u) * t) y) := by
   have hIcc := S.definable_setOf_mem_Icc (n := 1) 0 0 1
-  have hhead : S.DefinableFunOn (fun t : Fin 1 → R => u + (v + (-1) * u) * t 0)
-      {t | t 0 ∈ Icc 0 1} := definableFunOn_affine hadd hmul hIcc 0 u (v + (-1) * u)
+  have hhead : S.DefinableFunOn (fun t : Fin 1 → R => u + (v - u) * t 0)
+      {t | t 0 ∈ Icc 0 1} := definableFunOn_affine hadd (hsmul (v - u)) hIcc 0 u
   have htail : S.DefinableMapOn (fun _ : Fin 1 → R => y) {t | t 0 ∈ Icc 0 1} :=
     definableMapOn_const hIcc y
   refine ⟨hhead.definableMapOn_finCons htail, by fun_prop, fun t ht => ?_, by simp, by simp⟩
   have hmem := (hord.convex (𝕜 := R)).add_smul_sub_mem hu hv ht
-  simpa only [mem_ofPred_eq, show u + t • (v - u) = u + (v + (-1) * u) * t by
-    rw [smul_eq_mul]; ring] using hmem
+  simpa only [mem_ofPred_eq, show u + t • (v - u) = u + (v - u) * t by
+    rw [smul_eq_mul, mul_comm]] using hmem
 
 private theorem IsCell.exists_definablePath_of_open
-    (hadd : S.Definable 3 {x | x 2 = x 0 + x 1}) (hmul : S.Definable 3 {x | x 2 = x 0 * x 1})
+    (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
+    (hsmul : ∀ s : R, S.DefinableFunOn (fun x : Fin 1 → R => s * x 0) univ)
     {C : Set (Fin d → R)} (h : S.IsCell d d C) {a b : Fin d → R} (ha : a ∈ C) (hb : b ∈ C) :
     ∃ γ : R → Fin d → R, IsDefinablePath S C a b γ := by
   induction d with
@@ -166,14 +162,14 @@ private theorem IsCell.exists_definablePath_of_open
     cases h with
     | graph _ hD _ _ => exfalso; have := hD.dim_le; omega
     | @band _ _ D l u hD hl hu hlu =>
-      obtain ⟨s, hs, hsc, hsband⟩ := exists_band_section hadd hmul hD.definable hl hu hlu
+      obtain ⟨s, hs, hsc, hsband⟩ := exists_band_section hadd hD.definable hl hu hlu
       obtain ⟨δ, hδ⟩ := ih hD ha.1 hb.1
       let C : Set (Fin (d + 1) → R) := {x | Fin.tail x ∈ D ∧ (∀ f ∈ l, f (Fin.tail x) < x 0) ∧
         ∀ g ∈ u, x 0 < g (Fin.tail x)}
       have hcell : S.IsCell (d + 1) (d + 1) C := IsCell.band l u hD hl hu hlu
       have hs_mem {y : Fin d → R} (hy : y ∈ D) : Fin.cons (s y) y ∈ C :=
         ⟨by simpa using hy, by simpa using (hsband y hy).1, by simpa using (hsband y hy).2⟩
-      have hγ₁ := definablePath_vertical hadd hmul
+      have hγ₁ := definablePath_vertical hadd hsmul
         (hcell.ordConnected_setOf_cons_mem (Fin.tail a))
         (by rw [Fin.cons_self_tail]; exact ha) (hs_mem ha.1)
       rw [Fin.cons_self_tail] at hγ₁
@@ -182,23 +178,23 @@ private theorem IsCell.exists_definablePath_of_open
         refine ⟨(hs.comp hδ.1 (fun _ ht => hδ.2.2.1 ht)).definableMapOn_finCons hδ.1,
           (hsc.comp hδ.2.1 hδ.2.2.1).finCons (π := fun _ => R) hδ.2.1,
           fun t ht => hs_mem (hδ.2.2.1 ht), by simp [hδ.2.2.2.1], by simp [hδ.2.2.2.2]⟩
-      have hγ₃ := definablePath_vertical hadd hmul
+      have hγ₃ := definablePath_vertical hadd hsmul
         (hcell.ordConnected_setOf_cons_mem (Fin.tail b))
         (hs_mem hb.1) (by rw [Fin.cons_self_tail]; exact hb)
       rw [Fin.cons_self_tail] at hγ₃
-      exact ⟨_, definablePath_trans hadd hmul (definablePath_trans hadd hmul hγ₁ hγ₂) hγ₃⟩
+      exact ⟨_, definablePath_trans hadd (definablePath_trans hadd hγ₁ hγ₂) hγ₃⟩
 
 /-- **Cells are definably path connected.** Over an ordered field carrying an o-minimal structure
-in which addition and multiplication are definable, any two points of a cell are joined by a
-continuous definable path `γ : [0, 1] → C`. -/
+in which addition and every fixed scalar multiplication are definable, any two points of a cell
+are joined by a continuous definable path `γ : [0, 1] → C`. -/
 theorem IsCell.exists_definableMapOn_Icc (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
-    (hmul : S.Definable 3 {x | x 2 = x 0 * x 1}) {C : Set (Fin n → R)} (h : S.IsCell n d C)
-    {a b : Fin n → R} (ha : a ∈ C) (hb : b ∈ C) :
+    (hsmul : ∀ s : R, S.DefinableFunOn (fun x : Fin 1 → R => s * x 0) univ)
+    {C : Set (Fin n → R)} (h : S.IsCell n d C) {a b : Fin n → R} (ha : a ∈ C) (hb : b ∈ C) :
     ∃ γ : R → Fin n → R,
       S.DefinableMapOn (fun t : Fin 1 → R => γ (t 0)) {t | t 0 ∈ Icc 0 1} ∧
         ContinuousOn γ (Icc 0 1) ∧ MapsTo γ (Icc 0 1) C ∧ γ 0 = a ∧ γ 1 = b := by
   obtain ⟨ι, -, hopen, -, g, hg, hgc, hgC⟩ := h.exists_isOpen_image_comp
-  obtain ⟨δ, hδ⟩ := hopen.exists_definablePath_of_open hadd hmul
+  obtain ⟨δ, hδ⟩ := hopen.exists_definablePath_of_open hadd hsmul
     (mem_image_of_mem _ ha) (mem_image_of_mem _ hb)
   have hmaps : MapsTo g ((fun x => x ∘ ι) '' C) C := LeftInvOn.mapsTo hgC (surjOn_image _ _)
   exact ⟨fun t => g (δ t), hg.comp hδ.1 (fun _ ht => hδ.2.2.1 ht), hgc.comp hδ.2.1 hδ.2.2.1,
@@ -227,11 +223,10 @@ private theorem exists_definablePath_of_mem_closure (hadd : S.Definable 3 {x | x
       (extendIoo_apply_of_left_lt_of_right_le (hcpos.trans ht.1) ht.1.le).symm
   have hIcc_eq : {t : Fin 1 → R | t 0 ∈ Icc 0 1} =
       ({t | t 0 = 0} ∪ {t | t 0 ∈ Ioc 0 c}) ∪ {t | t 0 ∈ Ioc c 1} := by
-    change (fun t : Fin 1 → R => t 0) ⁻¹' Icc 0 1 =
-      ((fun t : Fin 1 → R => t 0) ⁻¹' {0} ∪ (fun t : Fin 1 → R => t 0) ⁻¹' Ioc 0 c) ∪
-        (fun t : Fin 1 → R => t 0) ⁻¹' Ioc c 1
-    rw [← preimage_union, ← preimage_union, union_comm {0}, Ioc_union_left hcpos.le,
-      Icc_union_Ioc_eq_Icc hcpos.le hcle]
+    have h : Icc (0 : R) 1 = ({0} ∪ Ioc 0 c) ∪ Ioc c 1 := by
+      rw [union_comm {0}, Ioc_union_left hcpos.le, Icc_union_Ioc_eq_Icc hcpos.le hcle]
+    simpa only [Set.preimage, mem_union, mem_singleton_iff, ofPred_or] using
+      congrArg (preimage fun t : Fin 1 → R => t 0) h
   have hleft : ContinuousOn γ (Icc 0 c) :=
     continuousOn_Icc_extendIoo (hηcont.mono (Ioo_subset_Ioo_right hcε.le)) hηtend
       ((hηcont.continuousAt (Ioo_mem_nhds hcpos hcε)).tendsto.mono_left nhdsWithin_le_nhds)
@@ -252,7 +247,7 @@ private theorem exists_definablePath_of_mem_closure (hadd : S.Definable 3 {x | x
       exact .inr (hηmaps ⟨lt_of_not_ge h0, (lt_of_not_ge hc).trans hcε⟩)
 
 private theorem exists_definablePath_of_closure_adj
-    (hadd : S.Definable 3 {x | x 2 = x 0 + x 1}) (hmul : S.Definable 3 {x | x 2 = x 0 * x 1})
+    (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
     {A B X : Set (Fin n → R)} (hA : S.Definable n A) (hB : S.Definable n B)
     (hAX : A ⊆ X) (hBX : B ⊆ X) (hadj : (A ∩ closure B).Nonempty ∨ (B ∩ closure A).Nonempty) :
     ∃ x ∈ A, ∃ y ∈ B, ∃ γ : R → Fin n → R, IsDefinablePath S X x y γ := by
@@ -261,15 +256,17 @@ private theorem exists_definablePath_of_closure_adj
     exact ⟨p, hpA, q, hqB, γ, hγ.1, hγ.2.1,
       hγ.2.2.1.mono_right (insert_subset (hAX hpA) hBX), hγ.2.2.2⟩
   · obtain ⟨q, hqA, γ, hγ⟩ := exists_definablePath_of_mem_closure hadd hA hpA
-    have hsym := definablePath_symm hadd hmul hγ
+    have hsym := definablePath_symm hadd hγ
     exact ⟨q, hqA, p, hpB, _, hsym.1, hsym.2.1,
       hsym.2.2.1.mono_right (insert_subset (hBX hpB) hAX), hsym.2.2.2⟩
 
 /-- **Connected definable sets are definably path connected.** Over an ordered field carrying an
-o-minimal structure in which addition and multiplication are definable, any two points of a
-connected definable set `X` are joined by a continuous definable path `γ : [0, 1] → X`. -/
+o-minimal structure in which addition and every fixed scalar multiplication are definable, any two
+points of a connected definable set `X` are joined by a continuous definable path `γ : [0, 1] → X`.
+-/
 theorem Definable.exists_definableMapOn_Icc_of_isPreconnected
-    (hadd : S.Definable 3 {x | x 2 = x 0 + x 1}) (hmul : S.Definable 3 {x | x 2 = x 0 * x 1})
+    (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
+    (hsmul : ∀ s : R, S.DefinableFunOn (fun x : Fin 1 → R => s * x 0) univ)
     {X : Set (Fin n → R)} (hX : S.Definable n X) (hXc : IsPreconnected X)
     {a b : Fin n → R} (ha : a ∈ X) (hb : b ∈ X) :
     ∃ γ : R → Fin n → R,
@@ -286,7 +283,7 @@ theorem Definable.exists_definableMapOn_Icc_of_isPreconnected
   have hjoinCell {A : Set (Fin n → R)} (hA : A ∈ 𝒟₀) {x y : Fin n → R} (hx : x ∈ A) (hy : y ∈ A) :
       ∃ γ : R → Fin n → R, IsDefinablePath S X x y γ := by
     obtain ⟨_, hd⟩ := h𝒟.exists_isCell hA.1
-    obtain ⟨γ, hγ1, hγ2, hγ3, hγ4, hγ5⟩ := hd.exists_definableMapOn_Icc hadd hmul hx hy
+    obtain ⟨γ, hγ1, hγ2, hγ3, hγ4, hγ5⟩ := hd.exists_definableMapOn_Icc hadd hsmul hx hy
     exact ⟨γ, hγ1, hγ2, hγ3.mono_right hA.2, hγ4, hγ5⟩
   have hwalk : ∀ {C : Set (Fin n → R)},
       Relation.ReflTransGen (fun A B => A ∈ 𝒟₀ ∧ B ∈ 𝒟₀ ∧
@@ -297,11 +294,11 @@ theorem Definable.exists_definableMapOn_Icc_of_isPreconnected
     | refl => exact fun _ hy => hjoinCell hCa haCa hy
     | @tail B C _ hBC ih =>
       intro y hyC
-      obtain ⟨x, hxB, z, hzC, γ₁, hγ₁⟩ := exists_definablePath_of_closure_adj hadd hmul
+      obtain ⟨x, hxB, z, hzC, γ₁, hγ₁⟩ := exists_definablePath_of_closure_adj hadd
         (h𝒟.definable hBC.1.1) (h𝒟.definable hBC.2.1.1) hBC.1.2 hBC.2.1.2 hBC.2.2
       obtain ⟨γ₀, hγ₀⟩ := ih x hxB
       obtain ⟨γ₂, hγ₂⟩ := hjoinCell hBC.2.1 hzC hyC
-      exact ⟨_, definablePath_trans hadd hmul (definablePath_trans hadd hmul hγ₀ hγ₁) hγ₂⟩
+      exact ⟨_, definablePath_trans hadd (definablePath_trans hadd hγ₀ hγ₁) hγ₂⟩
   exact hwalk hchain b hbCb
 
 end Paths
@@ -314,40 +311,7 @@ namespace FirstOrder.Language.IsOMinimalExpansion
 
 open FirstOrder FirstOrder.Language TauCeti
 
-variable {L : Language} [L.Structure ℝ] {m n : ℕ}
-
-/-- Every connected component of a definable subset of `ℝⁿ` is definable. -/
-theorem definable_connectedComponentIn (hL : L.IsOMinimalExpansion) {A : Set (Fin n → ℝ)}
-    (hA : (univ : Set ℝ).Definable L A) (x : Fin n → ℝ) :
-    (univ : Set ℝ).Definable L (connectedComponentIn A x) :=
-  hL.definable_toOMinimalStructure_iff.1 <|
-    (hL.definable_toOMinimalStructure_iff.2 hA).connectedComponentIn x
-
-/-- A definable subset of `ℝⁿ` has only finitely many distinct connected components. -/
-theorem finite_image_connectedComponentIn (hL : L.IsOMinimalExpansion) {A : Set (Fin n → ℝ)}
-    (hA : (univ : Set ℝ).Definable L A) : (connectedComponentIn A '' A).Finite :=
-  (hL.definable_toOMinimalStructure_iff.2 hA).finite_image_connectedComponentIn
-
-/-- A definable subset of `ℝⁿ` has finitely many connected components. -/
-theorem finite_connectedComponents (hL : L.IsOMinimalExpansion) {A : Set (Fin n → ℝ)}
-    (hA : (univ : Set ℝ).Definable L A) : Finite (ConnectedComponents A) :=
-  (hL.definable_toOMinimalStructure_iff.2 hA).finite_connectedComponents
-
-/-- **Uniform component bound for fibres** in an o-minimal expansion of `ℝ`. -/
-theorem exists_ncard_image_connectedComponentIn_fiber_le (hL : L.IsOMinimalExpansion)
-    {A : Set (Fin (m + n) → ℝ)} (hA : (univ : Set ℝ).Definable L A) :
-    ∃ N : ℕ, ∀ x : Fin m → ℝ,
-      (connectedComponentIn {y : Fin n → ℝ | Fin.append x y ∈ A} ''
-        {y : Fin n → ℝ | Fin.append x y ∈ A}).ncard ≤ N :=
-  (hL.definable_toOMinimalStructure_iff.2 hA).exists_ncard_image_connectedComponentIn_fiber_le
-
-/-- **Uniform component bound for fibres** in an o-minimal expansion of `ℝ`, stated with
-`Nat.card (ConnectedComponents _)`. -/
-theorem exists_natCard_connectedComponents_fiber_le (hL : L.IsOMinimalExpansion)
-    {A : Set (Fin (m + n) → ℝ)} (hA : (univ : Set ℝ).Definable L A) :
-    ∃ N : ℕ, ∀ x : Fin m → ℝ,
-      Nat.card (ConnectedComponents {y : Fin n → ℝ | Fin.append x y ∈ A}) ≤ N :=
-  (hL.definable_toOMinimalStructure_iff.2 hA).exists_natCard_connectedComponents_fiber_le
+variable {L : Language} [L.Structure ℝ] {n : ℕ}
 
 /-- **Connected definable sets are definably path connected** in any o-minimal expansion of `ℝ`:
 any two points of a connected definable set `X ⊆ ℝⁿ` are joined by a continuous path `[0, 1] → X`
@@ -359,9 +323,13 @@ theorem exists_definableMap_Icc_of_isPreconnected (hL : L.IsOMinimalExpansion)
       (univ : Set ℝ).DefinableMap L (fun t : Fin 1 → ℝ => γ (t 0)) ∧
         ContinuousOn γ (Icc 0 1) ∧ MapsTo γ (Icc 0 1) X ∧ γ 0 = a ∧ γ 1 = b := by
   let S := hL.toOMinimalStructure
+  have hsmul (s : ℝ) : S.DefinableFunOn (fun x : Fin 1 → ℝ => s * x 0) univ :=
+    (OMinimalStructure.definableFunOn_const (S.definable_univ 1) s).mul
+      hL.definable_mul_toOMinimalStructure
+      (OMinimalStructure.definableFunOn_apply (S.definable_univ 1) 0)
   obtain ⟨γ, hγdef, hγcont, hγmaps, hγ0, hγ1⟩ :=
     OMinimalStructure.Definable.exists_definableMapOn_Icc_of_isPreconnected
-      hL.definable_add_toOMinimalStructure hL.definable_mul_toOMinimalStructure
+      hL.definable_add_toOMinimalStructure hsmul
       (hL.definable_toOMinimalStructure_iff.2 hX) hXc ha hb
   have hex : ∀ i : Fin n, ∃ g : ℝ → ℝ, S.DefinableFunOn (fun t : Fin 1 → ℝ => g (t 0)) univ ∧
       EqOn g (fun t => γ t i) (Icc 0 1) := fun i =>

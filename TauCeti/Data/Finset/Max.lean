@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Data.Finset.Prod
 import Mathlib.Order.Prod.Lex.Basic
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Order.Interval.Set.UnorderedInterval
@@ -24,7 +25,10 @@ values of a function: some `t ⊆ s` with `n` elements has no value above a valu
 
 A point `t` outside a finite set `Z` lies strictly between its neighbours in `Z`, taken in
 `WithBot` and `WithTop` so that a missing neighbour is `⊥` or `⊤`; no point of `Z` lies between
-`t` and any point of that gap (`Finset.exists_lt_lt_forall_notMem_uIcc`).
+`t` and any point of that gap (`Finset.exists_lt_lt_forall_notMem_uIcc`). Consequently, any set
+whose membership propagates across closed intervals avoiding `Z` is a finite union of points and
+open intervals with endpoints in `α ∪ {-∞}` and `α ∪ {+∞}`
+(`Finset.exists_eq_setOf_mem_or_exists_lt_lt`).
 
 On a nonempty finite set `s`, a supremum over the elements of `s` lying below its maximum is the
 supremum over `s` (`Finset.iSup_le_max'_eq`). This identifies a running supremum up to the last
@@ -111,6 +115,30 @@ theorem exists_lt_lt_forall_notMem_uIcc {α : Type*} [LinearOrder α] {Z : Finse
     · exact (ht hz).elim
     · exact Set.notMem_uIcc_of_gt hzt
         (WithTop.coe_lt_coe.1 (hub.trans_le (min_le (mem_filter.2 ⟨hz, hzt⟩))))
+
+/-- If membership in a set `s` of a linear order propagates across every closed interval
+`uIcc t u` avoiding a finite set `Z`, then `s` is a finite union of points and open intervals
+with endpoints in `α ∪ {-∞}` and `α ∪ {+∞}`. Factored from the finite-endpoint partition
+argument of `TauCeti.isSemialgebraic_fin_one_iff`. -/
+theorem exists_eq_setOf_mem_or_exists_lt_lt {α : Type*} [LinearOrder α] (Z : Finset α)
+    {s : Set α} (h : ∀ ⦃t u : α⦄, (∀ z ∈ Z, z ∉ Set.uIcc t u) → t ∈ s → u ∈ s) :
+    ∃ (F : Finset α) (J : Finset (WithBot α × WithTop α)),
+      s = {x : α | x ∈ F ∨ ∃ p ∈ J, p.1 < (x : WithBot α) ∧ (x : WithTop α) < p.2} := by
+  classical
+  refine ⟨Z.filter (· ∈ s),
+    ((insert ⊥ (Z.image (↑))) ×ˢ (insert ⊤ (Z.image (↑)))).filter fun p =>
+      ∀ t : α, p.1 < (t : WithBot α) → (t : WithTop α) < p.2 → t ∈ s, ?_⟩
+  ext x
+  simp only [Set.mem_ofPred_eq, mem_filter, mem_product, Prod.exists]
+  constructor
+  · intro hxs
+    by_cases hxZ : x ∈ Z
+    · exact Or.inl ⟨hxZ, hxs⟩
+    obtain ⟨a, ha, b, hb, hax, hxb, hab⟩ := exists_lt_lt_forall_notMem_uIcc hxZ
+    exact Or.inr ⟨a, b, ⟨⟨ha, hb⟩, fun u hau hub => h (hab u hau hub) hxs⟩, hax, hxb⟩
+  · rintro (⟨-, hxs⟩ | ⟨a, b, ⟨-, hsub⟩, hax, hxb⟩)
+    · exact hxs
+    · exact hsub x hax hxb
 
 /-- On a nonempty finite set `s` of a linear order, the supremum over the elements of `s`, viewed
 as a subtype, that lie below the maximum `s.max'` of `s` is the supremum over `s`: every element

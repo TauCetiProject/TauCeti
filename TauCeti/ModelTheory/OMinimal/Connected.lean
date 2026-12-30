@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.OMinimal.Cell.Decomposition.Basic
-import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.ModelTheory.OMinimal.Cell.Connected
 import TauCeti.ModelTheory.OMinimal.Cell.Decomposition.Existence
-import TauCeti.ModelTheory.OMinimal.Cell.Fiber
 import TauCeti.Topology.Connected.FiniteComponents
 
 /-!
@@ -96,43 +94,24 @@ theorem Definable.exists_ncard_image_connectedComponentIn_fiber_le {A : Set (Fin
     ∃ N : ℕ, ∀ x : Fin m → R,
       (_root_.connectedComponentIn {y : Fin n → R | Fin.append x y ∈ A} ''
         {y : Fin n → R | Fin.append x y ∈ A}).ncard ≤ N := by
-  let e : Fin (m + n) ≃ Fin (m + n) := finAddFlip.trans (finCongr (n.add_comm m))
-  have he (x : Fin m → R) (y : Fin n → R) :
-      (Fin.append y x ∘ Fin.cast (m.add_comm n)) ∘ e = Fin.append x y := by
-    change (Fin.append y x ∘ Fin.cast (m.add_comm n)) ∘ (Fin.cast (n.add_comm m) ∘ finAddFlip) =
-      Fin.append x y
-    rw [← Function.comp_assoc, Fin.comp_cast_comp_cast, Fin.cast_refl, Function.comp_id,
-      Fin.append_comp_finAddFlip]
-  let A' : Set (Fin (m + n) → R) := (fun z => z ∘ e) ⁻¹' A
-  obtain ⟨𝒟, h𝒟, hsub⟩ := S.exists_isCellDecomposition (fun _ : Unit => hA.preimage_comp e)
-  let 𝒟₀ : Set (Set (Fin (m + n) → R)) := {C ∈ 𝒟 | C ⊆ A'}
-  have h𝒟₀fin : 𝒟₀.Finite := h𝒟.finite.subset (sep_subset _ _)
-  have hA'cover : ⋃₀ 𝒟₀ = A' := h𝒟.sUnion_sep_subset fun C hC => hsub C hC ()
-  refine ⟨𝒟₀.ncard, fun x => ?_⟩
-  let ι : (Fin n → R) → Fin (m + n) → R := fun y => Fin.append y x ∘ Fin.cast (m.add_comm n)
-  let fiberOf : Set (Fin (m + n) → R) → Set (Fin n → R) := (ι ⁻¹' ·)
-  have hfcover : ⋃₀ (fiberOf '' 𝒟₀) = {y | Fin.append x y ∈ A} := by
+  obtain ⟨𝒟, 𝒞, -, h𝒞fin, hcover, h𝒞⟩ := hA.exists_isCellDecomposition_fiber
+  refine ⟨𝒞.ncard, fun x => ?_⟩
+  let fiberOf : Set (Fin (m + n) → R) → Set (Fin n → R) := fun C => {y | Fin.append x y ∈ C}
+  have hfcover : ⋃₀ (fiberOf '' 𝒞) = {y | Fin.append x y ∈ A} := by
     rw [sUnion_image]
-    change (⋃ C ∈ 𝒟₀, ι ⁻¹' C) = {y | Fin.append x y ∈ A}
-    rw [← preimage_iUnion₂, ← sUnion_eq_biUnion, hA'cover]
     ext y
-    simp only [mem_preimage, mem_ofPred_eq, A', ι, he]
-  have hfconn : ∀ t ∈ fiberOf '' 𝒟₀, IsPreconnected t := by
+    simp only [mem_iUnion, exists_prop, fiberOf, mem_ofPred_eq, ← hcover, mem_sUnion]
+  have hfconn : ∀ t ∈ fiberOf '' 𝒞, IsPreconnected t := by
     rintro _ ⟨C, hC, rfl⟩
     rcases (fiberOf C).eq_empty_or_nonempty with hemp | ⟨y, hy⟩
     · rw [hemp]; exact isPreconnected_empty
-    · obtain ⟨_, hd⟩ := h𝒟.exists_isCell hC.1
-      obtain ⟨_, _, -, -, hfib⟩ := hd.exists_isCell_fiber
-      have hx : x ∈ (fun z => z ∘ (Fin.addNat · n)) '' C :=
-        ⟨ι y, hy, by
-          ext i
-          have hi : Fin.cast (m.add_comm n) (i.addNat n) = Fin.natAdd n i := Fin.ext (by simp)
-          dsimp only [Function.comp_def, ι]
-          rw [hi, Fin.append_right]⟩
-      exact (hfib x hx).isConnected.isPreconnected
+    · obtain ⟨-, -, _, _, _, -, -, hc⟩ := h𝒞 C hC
+      have hx : x ∈ (fun z => z ∘ Fin.castAdd n) '' C :=
+        ⟨Fin.append x y, hy, by ext i; simp⟩
+      exact (hc x hx).isConnected.isPreconnected
   rw [← hfcover]
-  exact ((h𝒟₀fin.image fiberOf).ncard_image_connectedComponentIn_sUnion_le hfconn
-    Subset.rfl).trans (ncard_image_le h𝒟₀fin)
+  exact ((h𝒞fin.image fiberOf).ncard_image_connectedComponentIn_sUnion_le hfconn
+    Subset.rfl).trans (ncard_image_le h𝒞fin)
 
 /-- **Uniform component bound for fibres**, stated with `Nat.card (ConnectedComponents _)`. -/
 theorem Definable.exists_natCard_connectedComponents_fiber_le {A : Set (Fin (m + n) → R)}

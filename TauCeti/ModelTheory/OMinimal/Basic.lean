@@ -86,8 +86,9 @@ first factor are read in `Fin.append` coordinates.
 * `TauCeti.OMinimalStructure.DefinableFunOn.comp₂`: a binary operation with definable graph
   preserves definable functions; in particular (`TauCeti.OMinimalStructure.DefinableFunOn.add`,
   `TauCeti.OMinimalStructure.DefinableFunOn.mul`) sums and products of definable functions are
-  definable once the graphs of addition and multiplication are, and so are affine functions of a
-  coordinate (`TauCeti.OMinimalStructure.definableFunOn_affine`).
+  definable once the graphs of addition and multiplication are, and affine functions of a
+  coordinate are definable once addition and scaling by the coefficient are
+  (`TauCeti.OMinimalStructure.definableFunOn_affine`).
 
 ## Implementation notes
 
@@ -459,6 +460,7 @@ theorem definable_setOf_const_lt (i : Fin n) (c : R) : S.Definable n {x | c < x 
 
 variable (S) in
 /-- The set where a coordinate lies in a closed interval `[a, b]` is definable. -/
+@[simp↓]
 theorem definable_setOf_mem_Icc (i : Fin n) (a b : R) : S.Definable n {x | x i ∈ Icc a b} := by
   convert (S.definable_setOf_lt_const i a).compl.inter
     (S.definable_setOf_const_lt i b).compl using 1
@@ -467,6 +469,7 @@ theorem definable_setOf_mem_Icc (i : Fin n) (a b : R) : S.Definable n {x | x i �
 
 variable (S) in
 /-- The set where a coordinate lies in a half-open interval `(a, b]` is definable. -/
+@[simp↓]
 theorem definable_setOf_mem_Ioc (i : Fin n) (a b : R) : S.Definable n {x | x i ∈ Ioc a b} := by
   convert (S.definable_setOf_const_lt i a).inter
     (S.definable_setOf_const_lt i b).compl using 1
@@ -989,12 +992,13 @@ theorem DefinableFunOn.mul [Mul R] (hmul : S.Definable 3 {x | x 2 = x 0 * x 1})
   (definableFunOn_univ_iff_definable_graph.mpr hmul).comp₂ hf hg
 
 /-- An affine function `x ↦ c + s * x i` of a coordinate is definable on every definable set,
-provided the graphs of addition and multiplication are definable. -/
+provided addition and multiplication by the scalar `s` are definable. -/
 theorem definableFunOn_affine [Add R] [Mul R] (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
-    (hmul : S.Definable 3 {x | x 2 = x 0 * x 1}) (hA : S.Definable m A) (i : Fin m) (c s : R) :
+    {s : R} (hsmul : S.DefinableFunOn (fun x : Fin 1 → R => s * x 0) univ)
+    (hA : S.Definable m A) (i : Fin m) (c : R) :
     S.DefinableFunOn (fun x => c + s * x i) A :=
-  (definableFunOn_const hA c).add hadd
-    ((definableFunOn_const hA s).mul hmul (definableFunOn_apply hA i))
+  (definableFunOn_const hA c).add hadd <|
+    hsmul.comp (definableMapOn_precomp hA fun _ => i) (mapsTo_univ _ _)
 
 end Functions
 

@@ -11,9 +11,11 @@ public import TauCeti.ModelTheory.OMinimal.Cell.Decomposition.Basic
 import Mathlib.Order.Interval.Set.Infinite
 import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.Topology.Order.DenselyOrdered
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Geometry.RealAlgebraic.Stack.Band
 import TauCeti.ModelTheory.OMinimal.Cell.Chart
 import TauCeti.ModelTheory.OMinimal.Cell.Connected
+import TauCeti.ModelTheory.OMinimal.Cell.Fiber
 import TauCeti.ModelTheory.OMinimal.Monotonicity
 import TauCeti.ModelTheory.OMinimal.Topology
 import TauCeti.Order.Filter.Cofinite.Basic
@@ -38,6 +40,9 @@ nowhere dense set.
 
 * `TauCeti.OMinimalStructure.exists_isCellDecomposition`: finitely many definable sets are
   partitioned by one cell decomposition.
+* `TauCeti.OMinimalStructure.Definable.exists_isCellDecomposition_fiber`: a definable set in
+  `Rᵐ⁺ⁿ` is a finite union of permuted cells whose projections form a cell decomposition of `Rᵐ`
+  and whose fibres over those projections are cells of constant dimension.
 * `TauCeti.OMinimalStructure.exists_isCellDecomposition_continuousOn`: the decomposition can be
   chosen so that a given definable map is continuous on the cells in its domain.
 * `TauCeti.OMinimalStructure.exists_ncard_le`: uniform finiteness.
@@ -858,6 +863,52 @@ theorem Definable.isNowhereDense_setOf_infinite {W : Set (Fin (n + 1) → R)}
   · simp [Set.eq_empty_of_isEmpty]
   · obtain ⟨hI, hII⟩ := S.hasDecompositions_and_hasContinuousCovers n
     exact hI.isNowhereDense_setOf_infinite hII hW h
+
+/-- **Fibre cell decomposition.** A definable subset `A` of `Rᵐ⁺ⁿ` is a finite union of definable
+sets `C` whose projections to `Rᵐ` belong to one cell decomposition of `Rᵐ`, each obtained by a
+coordinate permutation from a cell of dimension `e + c` whose projection is a cell of dimension `e`
+and whose nonempty fibres over its projection are cells of dimension `c`. Factored from the
+dimension-independent core of `TauCeti/ModelTheory/OMinimal/Dimension/Fiber.lean`. -/
+theorem Definable.exists_isCellDecomposition_fiber {m : ℕ} {A : Set (Fin (m + n) → R)}
+    (hA : S.Definable (m + n) A) :
+    ∃ (𝒟 : Set (Set (Fin m → R))) (𝒞 : Set (Set (Fin (m + n) → R))),
+      S.IsCellDecomposition m 𝒟 ∧ 𝒞.Finite ∧ ⋃₀ 𝒞 = A ∧
+      ∀ C ∈ 𝒞, S.Definable (m + n) C ∧
+        (fun z => z ∘ Fin.castAdd n) '' C ∈ 𝒟 ∧
+        ∃ (e c : ℕ) (σ : Fin (m + n) ≃ Fin (m + n)),
+          S.IsCell (m + n) (e + c) ((· ∘ σ) '' C) ∧
+          S.IsCell m e ((fun z => z ∘ Fin.castAdd n) '' C) ∧
+          ∀ x ∈ (fun z => z ∘ Fin.castAdd n) '' C,
+            S.IsCell n c {y : Fin n → R | Fin.append x y ∈ C} := by
+  -- `σ` moves the last `n` coordinates to the front.
+  let σ : Fin (m + n) ≃ Fin (m + n) := (finCongr (m.add_comm n)).trans finAddFlip
+  have hσ (x : Fin m → R) (y : Fin n → R) :
+      Fin.append x y ∘ σ = Fin.append y x ∘ Fin.cast (m.add_comm n) := by
+    rw [Equiv.coe_trans, ← Function.comp_assoc, Fin.append_comp_finAddFlip]
+    ext i
+    simp
+  have hσa (z : Fin (m + n) → R) : (z ∘ σ) ∘ (Fin.addNat · n) = z ∘ Fin.castAdd n := by
+    ext i
+    simp [σ]
+  obtain ⟨𝒟, h𝒟, hsub⟩ := S.exists_isCellDecomposition fun _ : Unit => hA.preimage_comp σ.symm
+  refine ⟨_, preimage (· ∘ σ) '' {C ∈ 𝒟 | C ⊆ (· ∘ σ.symm) ⁻¹' A}, h𝒟.image_comp_addNat,
+    (h𝒟.finite.subset (sep_subset _ _)).image _, ?_, ?_⟩
+  · rw [sUnion_image, ← preimage_sUnion, h𝒟.sUnion_sep_subset fun C hC => hsub C hC ()]
+    ext z
+    simp [Function.comp_assoc]
+  · rintro _ ⟨C, ⟨hC, -⟩, rfl⟩
+    have hCσ : (fun z : Fin (m + n) → R => z ∘ σ) '' ((· ∘ σ) ⁻¹' C) = C :=
+      image_preimage_eq _ σ.injective.surjective_comp_right
+    have hproj : (fun z => z ∘ Fin.castAdd n) '' ((· ∘ σ) ⁻¹' C) =
+        (fun z => z ∘ (Fin.addNat · n)) '' C := by
+      conv_rhs => rw [← hCσ, image_image]
+      simp only [hσa]
+    obtain ⟨d, hd⟩ := h𝒟.exists_isCell hC
+    obtain ⟨e, c, rfl, he, hc⟩ := hd.exists_isCell_fiber
+    refine ⟨(h𝒟.definable hC).preimage_comp σ, hproj ▸ mem_image_of_mem _ hC, e, c, σ,
+      by rw [hCσ]; exact hd, hproj ▸ he, fun x hx => ?_⟩
+    rw [hproj] at hx
+    simpa only [← hσ, mem_preimage] using hc x hx
 
 omit [Nonempty R] [TopologicalSpace R] [OrderTopology R] in
 /-- **Uniform finiteness**: the finite fibres of a definable subset of `Rⁿ⁺¹` over `Rⁿ` have bounded

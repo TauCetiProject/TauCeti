@@ -95,22 +95,13 @@ theorem isSemialgebraic_fin_one_iff {s : Set (Fin 1 → R)} :
   have hconst (t : R) : (fun _ => t : Fin 1 → R) ∈ s ↔ Φ fun i => SignType.sign ((q i).eval t) := by
     simp [s, hq]
   have hx (x : Fin 1 → R) : (fun _ => x 0 : Fin 1 → R) = x := funext (Fin.forall_fin_one.2 rfl)
-  refine ⟨Z.filter fun t => (fun _ => t : Fin 1 → R) ∈ s,
-    ((insert ⊥ (Z.image (↑))) ×ˢ (insert ⊤ (Z.image (↑)))).filter fun p =>
-      ∀ t : R, p.1 < t → (t : WithTop R) < p.2 → (fun _ => t : Fin 1 → R) ∈ s, ?_⟩
+  obtain ⟨F, J, hFJ⟩ := Z.exists_eq_setOf_mem_or_exists_lt_lt
+    (s := {t : R | (fun _ : Fin 1 => t) ∈ s}) fun t u htu ht => by
+      rw [Set.mem_ofPred_eq, hconst, funext (hsign htu)]
+      exact (hconst t).1 ht
+  refine ⟨F, J, ?_⟩
   ext x
-  simp only [Finset.mem_filter, Finset.mem_product, mem_ofPred_eq, Prod.exists]
-  constructor
-  · intro hxs
-    by_cases hZ : x 0 ∈ Z
-    · exact Or.inl ⟨hZ, (hx x).symm ▸ hxs⟩
-    obtain ⟨a, ha, b, hb, hat, htb, hab⟩ := Finset.exists_lt_lt_forall_notMem_uIcc hZ
-    refine Or.inr ⟨a, b, ⟨⟨ha, hb⟩, fun u hau hub => ?_⟩, hat, htb⟩
-    rw [hconst, funext (hsign (hab u hau hub))]
-    simpa [s, hq] using hxs
-  · rintro (⟨-, h⟩ | ⟨a, b, ⟨-, h⟩, hat, htb⟩)
-    · exact hx x ▸ h
-    · exact hx x ▸ h _ hat htb
+  simpa only [Set.mem_ofPred_eq, hx] using Set.ext_iff.1 hFJ (x 0)
 
 end RealClosed
 

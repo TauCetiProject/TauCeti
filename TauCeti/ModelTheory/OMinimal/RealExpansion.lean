@@ -9,6 +9,7 @@ public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.RingLanguage
 public import TauCeti.ModelTheory.OMinimal.FirstOrder
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Geometry.RealAlgebraic.Semialgebraic.OMinimal
+import TauCeti.ModelTheory.OMinimal.Connected
 import TauCeti.ModelTheory.OMinimal.OneVariable
 import TauCeti.ModelTheory.OMinimal.Semialgebraic
 import TauCeti.Topology.Order.Frontier
@@ -63,6 +64,12 @@ and the ordered field `ℝ`; every countable definable subset of `ℝ` is finite
   `*`.
 * `FirstOrder.Language.IsOMinimalExpansion.finite_of_countable`: every countable definable subset
   of `ℝ` is finite.
+* `FirstOrder.Language.IsOMinimalExpansion.definable_connectedComponentIn`,
+  `FirstOrder.Language.IsOMinimalExpansion.finite_image_connectedComponentIn`,
+  `FirstOrder.Language.IsOMinimalExpansion.finite_connectedComponents`,
+  `FirstOrder.Language.IsOMinimalExpansion.exists_ncard_image_connectedComponentIn_fiber_le`,
+  `FirstOrder.Language.IsOMinimalExpansion.exists_natCard_connectedComponents_fiber_le`:
+  connected components and uniform fibre bounds for o-minimal expansions of `ℝ`.
 * `FirstOrder.Language.isOMinimalExpansion_withConstants_iff`: invariance under adding real
   constants.
 * `TauCeti.isOMinimalExpansion_ring`, `TauCeti.isOMinimalExpansion_ring_sum_order`: the real field
@@ -188,29 +195,24 @@ theorem definable_mul_toOMinimalStructure (hL : L.IsOMinimalExpansion) :
 theorem definable_of_isSemialgebraic (hL : L.IsOMinimalExpansion) {σ : Type*}
     {s : Set (σ → ℝ)} (hs : IsSemialgebraic s) :
     (univ : Set ℝ).Definable L s := by
-  classical
-  obtain ⟨F, hF⟩ := hs.exists_finset_mem_iff_of_eqOn
-  let e : F ≃ Fin F.card := F.equivFin
-  let emb : Fin F.card → σ := fun i => (e.symm i).val
-  let s' : Set (Fin F.card → ℝ) :=
-    (fun x : Fin F.card → ℝ => fun i : σ => if h : i ∈ F then x (e ⟨i, h⟩) else 0) ⁻¹' s
-  have hs' : IsSemialgebraic s' := by
-    convert hs.preimage_eval
-      (fun i : σ => if h : i ∈ F then MvPolynomial.X (e ⟨i, h⟩) else (0 : MvPolynomial _ ℝ))
-      using 1
-    ext x
-    simp only [s', mem_preimage]
-    refine iff_of_eq (congrArg (· ∈ s) (funext fun i => ?_))
-    by_cases hi : i ∈ F <;> simp [hi]
-  have hdef : (univ : Set ℝ).Definable L s' :=
+  obtain ⟨N, a, T, hT, hTa⟩ :=
+    (hs.preimage_comp (Sum.inl : σ → σ ⊕ Fin 0)).exists_sumElim_mem_iff
+  let e : Fin N ⊕ Fin 0 ≃ Fin N := Equiv.sumEmpty (Fin N) (Fin 0)
+  have hdef : (univ : Set ℝ).Definable L ((fun x : Fin N → ℝ => x ∘ e) ⁻¹' T) :=
     hL.definable_toOMinimalStructure_iff.1 <|
       hL.toOMinimalStructure.definable_of_isSemialgebraic
-        hL.definable_add_toOMinimalStructure hL.definable_mul_toOMinimalStructure hs'
-  have hpre : ((fun v : σ → ℝ => v ∘ emb) ⁻¹' s') = s := by
+        hL.definable_add_toOMinimalStructure hL.definable_mul_toOMinimalStructure
+        (hT.preimage_comp e)
+  have hpre : (fun v : σ → ℝ => v ∘ a) ⁻¹' ((fun x : Fin N → ℝ => x ∘ e) ⁻¹' T) = s := by
     ext v
-    exact hF _ v fun i hi => by simp [Finset.mem_coe.1 hi, emb]
+    have hv : (v ∘ a) ∘ e = Sum.elim (v ∘ a) Fin.elim0 := by
+      ext (i | j)
+      · rfl
+      · exact j.elim0
+    have hcomp : Sum.elim v Fin.elim0 ∘ Sum.inl = v := by ext i; rfl
+    simpa only [mem_preimage, hv, hcomp] using (hTa v Fin.elim0).symm
   rw [← hpre]
-  exact hdef.preimage_comp emb
+  exact hdef.preimage_comp a
 
 /-- Every subset of `σ → ℝ` definable with real parameters in the ordered field `ℝ` is definable in
 any o-minimal expansion of `ℝ`. -/
@@ -256,6 +258,41 @@ theorem finite_of_countable (hL : L.IsOMinimalExpansion) {A : Set ℝ}
   (hL.definable_toOMinimalStructure_iff.2 hA).finite_of_interior_eq_empty
     (interior_eq_empty_iff_dense_compl.2 (hAc.dense_compl ℝ))
 
+/-- Every connected component of a definable subset of `ℝⁿ` is definable. -/
+theorem definable_connectedComponentIn (hL : L.IsOMinimalExpansion) {n : ℕ}
+    {A : Set (Fin n → ℝ)} (hA : (univ : Set ℝ).Definable L A) (x : Fin n → ℝ) :
+    (univ : Set ℝ).Definable L (connectedComponentIn A x) :=
+  hL.definable_toOMinimalStructure_iff.1 <|
+    (hL.definable_toOMinimalStructure_iff.2 hA).connectedComponentIn x
+
+/-- A definable subset of `ℝⁿ` has only finitely many distinct connected components. -/
+theorem finite_image_connectedComponentIn (hL : L.IsOMinimalExpansion) {n : ℕ}
+    {A : Set (Fin n → ℝ)} (hA : (univ : Set ℝ).Definable L A) :
+    (connectedComponentIn A '' A).Finite :=
+  (hL.definable_toOMinimalStructure_iff.2 hA).finite_image_connectedComponentIn
+
+/-- A definable subset of `ℝⁿ` has finitely many connected components. -/
+theorem finite_connectedComponents (hL : L.IsOMinimalExpansion) {n : ℕ}
+    {A : Set (Fin n → ℝ)} (hA : (univ : Set ℝ).Definable L A) :
+    Finite (ConnectedComponents A) :=
+  (hL.definable_toOMinimalStructure_iff.2 hA).finite_connectedComponents
+
+/-- **Uniform component bound for fibres** in an o-minimal expansion of `ℝ`. -/
+theorem exists_ncard_image_connectedComponentIn_fiber_le (hL : L.IsOMinimalExpansion) {m n : ℕ}
+    {A : Set (Fin (m + n) → ℝ)} (hA : (univ : Set ℝ).Definable L A) :
+    ∃ N : ℕ, ∀ x : Fin m → ℝ,
+      (connectedComponentIn {y : Fin n → ℝ | Fin.append x y ∈ A} ''
+        {y : Fin n → ℝ | Fin.append x y ∈ A}).ncard ≤ N :=
+  (hL.definable_toOMinimalStructure_iff.2 hA).exists_ncard_image_connectedComponentIn_fiber_le
+
+/-- **Uniform component bound for fibres** in an o-minimal expansion of `ℝ`, stated with
+`Nat.card (ConnectedComponents _)`. -/
+theorem exists_natCard_connectedComponents_fiber_le (hL : L.IsOMinimalExpansion) {m n : ℕ}
+    {A : Set (Fin (m + n) → ℝ)} (hA : (univ : Set ℝ).Definable L A) :
+    ∃ N : ℕ, ∀ x : Fin m → ℝ,
+      Nat.card (ConnectedComponents {y : Fin n → ℝ | Fin.append x y ∈ A}) ≤ N :=
+  (hL.definable_toOMinimalStructure_iff.2 hA).exists_natCard_connectedComponents_fiber_le
+
 end IsOMinimalExpansion
 
 /-- A first-order structure on `ℝ` is an o-minimal expansion of the real field if and only if `<`,
@@ -296,21 +333,14 @@ theorem isOMinimalExpansion_ring :
     letI := FirstOrder.Ring.compatibleRingOfRing ℝ
     Language.ring.IsOMinimalExpansion :=
   letI := FirstOrder.Ring.compatibleRingOfRing ℝ
-  ⟨by convert (isSemialgebraic_eval_lt (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℝ)
-        (MvPolynomial.X 1)).definable_ring using 1; ext x; simp,
-   by convert (isSemialgebraic_eval_eq (MvPolynomial.X 0 + MvPolynomial.X 1 :
-        MvPolynomial (Fin 3) ℝ) (MvPolynomial.X 2)).definable_ring using 1; ext x; simp,
-   by convert (isSemialgebraic_eval_eq (MvPolynomial.X 0 * MvPolynomial.X 1 :
-        MvPolynomial (Fin 3) ℝ) (MvPolynomial.X 2)).definable_ring using 1; ext x; simp,
-   fun s hs => by
-    have hsemi : (OMinimalStructure.semialgebraic ℝ).Definable 1
-        {x : Fin 1 → ℝ | x 0 ∈ {y : ℝ | (fun _ : Fin 1 => y) ∈ s}} := by
-      rw [OMinimalStructure.definable_semialgebraic_iff]
-      convert isSemialgebraic_iff_definable_ring.2 hs using 1
-      ext x
-      have hx : (fun _ : Fin 1 => x 0) = x := funext (Fin.forall_fin_one.2 rfl)
-      simp [hx]
-    exact hsemi.finite_frontier⟩
+  (isOMinimalExpansion_iff_exists_finset_Ioo Language.ring).2
+    ⟨by convert (isSemialgebraic_eval_lt (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℝ)
+          (MvPolynomial.X 1)).definable_ring using 1; ext x; simp,
+     by convert (isSemialgebraic_eval_eq (MvPolynomial.X 0 + MvPolynomial.X 1 :
+          MvPolynomial (Fin 3) ℝ) (MvPolynomial.X 2)).definable_ring using 1; ext x; simp,
+     by convert (isSemialgebraic_eval_eq (MvPolynomial.X 0 * MvPolynomial.X 1 :
+          MvPolynomial (Fin 3) ℝ) (MvPolynomial.X 2)).definable_ring using 1; ext x; simp,
+     fun _ hs => isSemialgebraic_fin_one_iff.1 (isSemialgebraic_iff_definable_ring.2 hs)⟩
 
 /-- The real ordered field `(ℝ, +, -, *, 0, 1, ≤)` is an o-minimal expansion of itself. -/
 theorem isOMinimalExpansion_ring_sum_order :

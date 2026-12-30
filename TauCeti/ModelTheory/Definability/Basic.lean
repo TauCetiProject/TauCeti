@@ -187,10 +187,7 @@ theorem not_definable_lt_empty [LinearOrder M] [Infinite M] [Language.empty.Stru
   obtain ⟨x, hxA, y, hyA, hxy⟩ := A₀.finite_toSet.infinite_compl.nontrivial
   obtain ⟨a, b, hab, haA, hbA⟩ : ∃ a b : M, a < b ∧ a ∉ A₀ ∧ b ∉ A₀ :=
     (lt_or_gt_of_ne hxy).elim (fun h => ⟨x, y, h, hxA, hyA⟩) fun h => ⟨y, x, h, hyA, hxA⟩
-  let e : M ≃[Language.empty] M :=
-    { toEquiv := Equiv.swap a b
-      map_fun' := fun f => f.elim
-      map_rel' := fun r => r.elim }
+  let e : M ≃ M := Equiv.swap a b
   have hcomp : (e ∘ Sum.elim (Subtype.val : A₀ → M) ![a, b]) =
       Sum.elim (Subtype.val : A₀ → M) ![b, a] := by
     ext (⟨c, hc⟩ | i)

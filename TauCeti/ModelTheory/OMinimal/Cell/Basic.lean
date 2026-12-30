@@ -5,15 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Ring.Defs
-public import Mathlib.Topology.Algebra.Group.Defs
 public import Mathlib.Topology.GDelta.Basic
 public import Mathlib.Topology.LocallyClosed
 public import Mathlib.Topology.Order.Basic
 public import TauCeti.Geometry.RealAlgebraic.Stack.Basic
 public import TauCeti.ModelTheory.OMinimal.Basic
 import Mathlib.Tactic.Linarith
-import Mathlib.Topology.Algebra.MulAction
 import Mathlib.Topology.Order.DenselyOrdered
 import TauCeti.Geometry.RealAlgebraic.Stack.Band
 import TauCeti.Geometry.RealAlgebraic.Stack.Fiber
@@ -73,8 +70,8 @@ endpoints, so that every fibre of a band is infinite.
 * `TauCeti.OMinimalStructure.isCell_univ`, `TauCeti.OMinimalStructure.isCell_singleton`: the whole
   space is a cell of dimension `n`, and a point is a cell of dimension `0`.
 * `TauCeti.OMinimalStructure.exists_band_section`: over a strictly ordered field with continuous
-  addition and multiplication and definable `+` and `*`, every band over a definable base admits a
-  continuous definable section.
+  addition, separately continuous multiplication, and definable `+`, every band over a definable
+  base admits a continuous definable section.
 
 ## References
 
@@ -393,13 +390,12 @@ end Interior
 
 end IsCell
 
-/-- Over a strictly ordered field with continuous addition and multiplication in which `+` and `*`
-are definable, any band between optional continuous definable functions `l < u` over a definable
-base `D` admits a continuous definable section. -/
+/-- Over a strictly ordered field with continuous addition and separately continuous multiplication
+in which `+` is definable, any band between optional continuous definable functions `l < u` over a
+definable base `D` admits a continuous definable section. -/
 theorem exists_band_section {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
-    [TopologicalSpace R] [ContinuousAdd R] [ContinuousMul R] {S : OMinimalStructure R} {n : ℕ}
-    (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
-    (hmul : S.Definable 3 {x | x 2 = x 0 * x 1}) {D : Set (Fin n → R)}
+    [TopologicalSpace R] [ContinuousAdd R] [SeparatelyContinuousMul R] {S : OMinimalStructure R}
+    {n : ℕ} (hadd : S.Definable 3 {x | x 2 = x 0 + x 1}) {D : Set (Fin n → R)}
     (hD : S.Definable n D) {l u : Option ((Fin n → R) → R)}
     (hl : ∀ f ∈ l, S.DefinableFunOn f D ∧ ContinuousOn f D)
     (hu : ∀ g ∈ u, S.DefinableFunOn g D ∧ ContinuousOn g D)
@@ -422,9 +418,18 @@ theorem exists_band_section {R : Type*} [Field R] [LinearOrder R] [IsStrictOrder
         hfc.add continuousOn_const, fun _ _ => by simp⟩
     | some g =>
       obtain ⟨hg, hgc⟩ := hu g rfl
-      refine ⟨fun y => (2 : R)⁻¹ * (f y + g y),
-        (definableFunOn_const hD (2 : R)⁻¹).mul hmul (hf.add hadd hg),
-        continuousOn_const.mul (hfc.add hgc), fun y hy => ?_⟩
+      have hdef : S.DefinableFunOn (fun y => (2 : R)⁻¹ * (f y + g y)) D := by
+        rw [definableFunOn_iff_tail]
+        have h0 := definableFunOn_apply hD.setOf_tail_mem 0
+        convert (h0.add hadd h0).definable_inter_setOf_eq (hf.add hadd hg).comp_tail using 1
+        ext z
+        simp only [mem_inter_iff, mem_ofPred_eq, and_congr_right_iff]
+        intro _
+        exact ⟨fun h => by rw [h]; ring, fun h => by
+          have : 2 * z 0 = f (Fin.tail z) + g (Fin.tail z) := by rw [two_mul, h]
+          exact (eq_inv_mul_iff_mul_eq₀ two_ne_zero).2 this⟩
+      refine ⟨fun y => (2 : R)⁻¹ * (f y + g y), hdef,
+        (continuous_const_mul (2 : R)⁻¹).comp_continuousOn (hfc.add hgc), fun y hy => ?_⟩
       have hfg := hlu f rfl g rfl y hy
       simp only [Option.mem_def, Option.some.injEq]
       refine ⟨fun _ h => by subst h; linarith, fun _ h => by subst h; linarith⟩

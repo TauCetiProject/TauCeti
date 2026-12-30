@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Order.Basic
 public import TauCeti.ModelTheory.OMinimal.Cell.Basic
-import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.ModelTheory.OMinimal.OneVariable
 import TauCeti.Topology.Connected.Basic
 
@@ -163,8 +162,7 @@ theorem IsCell.isConnected {R : Type*} [ConditionallyCompleteLinearOrder R] [Den
   induction n generalizing d with
   | zero =>
     obtain ⟨-, rfl⟩ := isCell_zero_iff.1 h
-    exact ⟨univ_nonempty, fun u v _ _ _ ⟨x, _, hxu⟩ ⟨y, _, hyv⟩ =>
-      ⟨x, mem_univ x, hxu, (Subsingleton.elim x y ▸ hyv)⟩⟩
+    exact ⟨univ_nonempty, Set.subsingleton_univ.isPreconnected⟩
   | succ n ih =>
     obtain ⟨_, hD, -⟩ := h.exists_image_tail
     have hDconn : IsPreconnected (univ : Set (Fin.tail '' C)) :=
@@ -172,9 +170,7 @@ theorem IsCell.isConnected {R : Type*} [ConditionallyCompleteLinearOrder R] [Den
     have hopen : IsOpenMap (C.imageFactorization Fin.tail) := by
       rw [isOpenMap_iff_nhds_le]
       intro z
-      rw [← Filter.comap_map Subtype.val_injective (f := map (C.imageFactorization Fin.tail) (𝓝 z)),
-        ← Filter.comap_map Subtype.val_injective (f := 𝓝 (C.imageFactorization Fin.tail z))]
-      refine Filter.comap_mono ?_
+      refine (Filter.map_le_map_iff Subtype.val_injective).mp ?_
       rw [map_nhds_subtypeVal, Filter.map_map, imageFactorization_eq, ← Filter.map_map,
         map_nhds_subtypeVal]
       exact (h.map_tail_nhdsWithin z.property).ge
@@ -198,8 +194,7 @@ theorem IsCell.isConnected {R : Type*} [ConditionallyCompleteLinearOrder R] [Den
       simpa only [preimage_univ] using
         hopen.isPreconnected_preimage hfib hDconn
           (imageFactorization_surjective.range_eq.symm ▸ Subset.rfl)
-    exact ⟨h.nonempty, by
-      simpa only [image_univ, Subtype.range_coe] using
-        hpre.image Subtype.val continuous_subtypeVal.continuousOn⟩
+    exact ⟨h.nonempty,
+      isPreconnected_iff_preconnectedSpace.mpr (preconnectedSpace_iff_univ.mpr hpre)⟩
 
 end TauCeti.OMinimalStructure
