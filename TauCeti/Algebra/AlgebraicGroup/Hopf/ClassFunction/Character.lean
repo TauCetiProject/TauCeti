@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Character
+import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.Character
 
 /-!
 # Characters of representations are class functions
@@ -14,9 +15,10 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Character
 Let `M` be a comodule over a commutative Hopf algebra `H` over `k`, finite free as a `k`-module,
 that is a finite-dimensional representation of `G = Spec H`. Its character, the regular function
 `g ↦ tr(g | M)`, is a regular class function, and so is every coefficient of its characteristic
-polynomial `g ↦ det(X - g | M)`. Both follow from the conjugation invariance of the trace and the
-characteristic polynomial of point actions, tested on points with values in every commutative
-algebra.
+polynomial `g ↦ det(X - g | M)`. The first statement is the case `σ = 1` and `F = 1` of
+`TauCeti.Comodule.twistedCharacter_mem_twistedClassFunctions` and holds for every comodule. The
+second follows from the conjugation invariance of the characteristic polynomial of point actions,
+tested on points with values in every commutative algebra.
 
 The coefficients of the characteristic polynomial are the coordinates of the morphism of
 conjugacy quotients `Conj(G) → Conj(GL(M))` attached to the representation, and characters of
@@ -50,15 +52,15 @@ variable {k : Type u} {H : Type v} {M : Type w}
 section Semiring
 
 variable [CommSemiring k] [CommSemiring H] [HopfAlgebra k H]
-variable [AddCommMonoid M] [Module k M] [Comodule k H M] [Module.Free k M] [Module.Finite k M]
+variable [AddCommMonoid M] [Module k M] [Comodule k H M]
 
-/-- **Characters are class functions.** The character of a finite free comodule is a regular
-class function. -/
+/-- **Characters are class functions.** The character of a comodule is a regular class function. If
+`H ⊗ M` is not free over `H`, then it is zero. -/
 theorem character_mem_classFunctions :
     character k H M ∈ HopfAlgebra.classFunctions k H := by
-  rw [HopfAlgebra.mem_classFunctions_iff_forall]
-  intro A _ _ g x
-  rw [apply_character, apply_character, trace_endOfPoint_mul_mul_inv]
+  rw [← twistedCharacter_one, ← BialgHom.twistedClassFunctions_id]
+  refine twistedCharacter_mem_twistedClassFunctions ?_
+  simp [Module.End.one_eq_id, corestrictCoact_id]
 
 end Semiring
 
