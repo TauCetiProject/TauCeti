@@ -57,8 +57,8 @@ scheme represents the L-parameters with values in the base change of `G`. So one
 * `TauCeti.LParameter.weilFunctorIso_hom_app_smul` and
   `TauCeti.LParameter.weilFunctorBaseChangeIso_hom_app_smul`: the comparisons are equivariant for
   gauge if `Q` is discrete.
-* `TauCeti.LParameter.exists_comp_ι_eq_weilParameterSchemePointsIso_hom_app_iff`: the finite-wild
-  piece of `N` represents the L-parameters that are trivial on `N`.
+* `TauCeti.LParameter.exists_comp_ι_eq_weilParameterSchemePointsIso_hom_app_iff`: the point of an
+  L-parameter `ψ` lies in the finite-wild piece of `N` exactly when `ψ` is trivial on `N`.
 * `weilParameterSchemePointsIso_hom_app_comp_parameterSchemeIsoOfGenerators_hom` and
   `parameterSchemeIsoOfGenerators_trans`, in `TauCeti.LParameter`: the isomorphisms for the choices
   of generators fix every L-parameter and are compatible with each other.

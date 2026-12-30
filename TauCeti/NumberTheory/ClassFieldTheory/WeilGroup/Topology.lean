@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Basic
 import TauCeti.Algebra.Group.Hom.Powers
+import TauCeti.GroupTheory.OrderOfElement.InfiniteOrder
 public import TauCeti.NumberTheory.LocalField.WildInertia.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
@@ -293,9 +294,7 @@ theorem isOfFinOrder_apply_of_weilDegree_ne_one_of_isOfFinOrder {M : Type*} [Mon
   -- The values of `φ` are units of `M`, so they have integer powers.
   have key := isOfFinOrder_apply_iff_of_weilDegree_eq hφ h
   simp only [← φ.coe_toHomUnits, Units.isOfFinOrder_val, map_zpow] at key hφv ⊢
-  have hw := (key.2 hφv.zpow).zpow (i := (weilDegree K v).toAdd.sign)
-  rw [← zpow_mul, Int.mul_sign_self, zpow_natCast] at hw
-  exact hw.of_pow (Int.natAbs_ne_zero.2 (toAdd_eq_zero.not.2 hv))
+  exact (isOfFinOrder_zpow_iff.1 (key.2 hφv.zpow)).resolve_right (toAdd_eq_zero.not.2 hv)
 
 variable {K} in
 /-- If a homomorphism with open kernel from the Weil group sends one arithmetic Frobenius lift to an
