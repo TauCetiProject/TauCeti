@@ -33,8 +33,10 @@ of polynomial growth of a Gaussian random variable has moments of every finite o
 a function of polynomial growth is integrable for a Gaussian measure
 (`ProbabilityTheory.IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow`), for instance the
 polynomial weights `(1 + ‖x‖) ^ n` (`ProbabilityTheory.IsGaussian.integrable_one_add_norm_pow`),
-the functions of polynomial growth of a continuous seminorm, which again have every finite moment
-(`ProbabilityTheory.IsGaussian.memLp_comp_seminorm_of_norm_le`), for instance its powers
+the compositions `G ∘ p` of a function `G` of polynomial growth with a continuous seminorm `p`,
+which again have every finite moment if they are almost everywhere strongly measurable
+(`ProbabilityTheory.IsGaussian.memLp_comp_seminorm_of_norm_le`,
+`ProbabilityTheory.IsGaussian.integrable_comp_seminorm_of_norm_le`), for instance the powers of `p`
 (`ProbabilityTheory.IsGaussian.integrable_seminorm_pow`),
 the mixed moments `u ^ i * v ^ j` of two such functions
 (`ProbabilityTheory.IsGaussian.integrable_pow_mul_pow_of_norm_le`), the values `L x (g x)` of a
@@ -144,8 +146,9 @@ theorem integrable_one_add_norm_pow (n : ℕ) : Integrable (fun x : E ↦ (1 + �
     (fun x ↦ by simp [abs_of_nonneg (by positivity : (0 : ℝ) ≤ 1 + ‖x‖)])
 
 open scoped ENNReal in
-/-- A function of polynomial growth of a continuous seminorm, for instance the seminorm itself, has
-moments of every finite order for a Gaussian measure. -/
+/-- If `G` has polynomial growth on `[0, ∞)` and `p` is a continuous seminorm, then `G ∘ p` has
+moments of every finite order for a Gaussian measure, provided it is almost everywhere strongly
+measurable. An instance is the seminorm itself. -/
 theorem memLp_comp_seminorm_of_norm_le {p : Seminorm ℝ E} (hp : Continuous p) {G : ℝ → F}
     (hG : AEStronglyMeasurable (fun x ↦ G (p x)) μ) {C : ℝ} {m : ℕ}
     (hGC : ∀ t, 0 ≤ t → ‖G t‖ ≤ C * (1 + t) ^ m) {q : ℝ≥0∞} (hq : q ≠ ∞) :
@@ -160,13 +163,20 @@ theorem memLp_comp_seminorm_of_norm_le {p : Seminorm ℝ E} (hp : Continuous p) 
   gcongr
   nlinarith [hpB x, norm_nonneg x]
 
+/-- If `G` has polynomial growth on `[0, ∞)` and `p` is a continuous seminorm, then `G ∘ p` is
+integrable for a Gaussian measure, provided it is almost everywhere strongly measurable. -/
+theorem integrable_comp_seminorm_of_norm_le {p : Seminorm ℝ E} (hp : Continuous p) {G : ℝ → F}
+    (hG : AEStronglyMeasurable (fun x ↦ G (p x)) μ) {C : ℝ} {m : ℕ}
+    (hGC : ∀ t, 0 ≤ t → ‖G t‖ ≤ C * (1 + t) ^ m) : Integrable (fun x ↦ G (p x)) μ :=
+  memLp_one_iff_integrable.1 (memLp_comp_seminorm_of_norm_le hp hG hGC ENNReal.one_ne_top)
+
 /-- The powers of a continuous seminorm are integrable for a Gaussian measure. -/
 theorem integrable_seminorm_pow {p : Seminorm ℝ E} (hp : Continuous p) (n : ℕ) :
     Integrable (fun x ↦ p x ^ n) μ :=
-  memLp_one_iff_integrable.1 <| memLp_comp_seminorm_of_norm_le hp (G := fun t ↦ t ^ n) (C := 1)
-    (m := n) (by fun_prop) (fun t ht ↦ by
+  integrable_comp_seminorm_of_norm_le hp (G := fun t ↦ t ^ n) (C := 1) (m := n) (by fun_prop)
+    fun t ht ↦ by
       rw [one_mul, Real.norm_of_nonneg (pow_nonneg ht n)]
-      exact pow_le_pow_left₀ ht (by linarith) n) ENNReal.one_ne_top
+      exact pow_le_pow_left₀ ht (by linarith) n
 
 /-- Products of powers `u ^ i * v ^ j` of two real functions of polynomial growth are integrable
 for a Gaussian measure: these are the mixed moments of functions of polynomial growth. -/

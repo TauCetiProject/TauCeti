@@ -9,9 +9,11 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.RandomSums.MomentBound.Basic
 public import TauCeti.Probability.RandomSums.Norm
 import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.Probability.Distributions.Gaussian.LpSpan
 import TauCeti.Probability.Distributions.Gaussian.Norm.ConvexOrder
 import TauCeti.Probability.Distributions.Gaussian.Pi
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Sharp moment comparison for real Gaussian sums across the second moment
@@ -57,11 +59,10 @@ theorem eLpNorm_id_mul_lawNorm_gaussianReal_le {E : Type*} [SeminormedAddCommGro
     eLpNorm id p (gaussianReal 0 1) * (gaussianReal 0 1).lawNorm q x ≤
       eLpNorm id q (gaussianReal 0 1) * (gaussianReal 0 1).lawNorm p x := by
   let N : Seminorm ℝ (ι → ℝ) := (normSeminorm ℝ E).comp (Fintype.linearCombination ℝ x)
-  have hN (z : ι → ℝ) : N z = ‖∑ i, z i • x i‖ := by
+  have hN : ⇑N = fun z ↦ ‖∑ i, z i • x i‖ := by
+    ext z
     simp [N, Fintype.linearCombination_apply]
-  have hNc : Continuous N := by
-    simp only [funext hN]
-    fun_prop
+  have hNc : Continuous N := N.continuous_of_finiteDimensional
   have h0 : (Measure.pi fun _ : ι ↦ gaussianReal 0 1)[id] = 0 := by
     ext i
     have h1 := eval_integral (μ := Measure.pi fun _ : ι ↦ gaussianReal 0 1) (f := id)
@@ -72,10 +73,9 @@ theorem eLpNorm_id_mul_lawNorm_gaussianReal_le {E : Type*} [SeminormedAddCommGro
       aestronglyMeasurable_id).trans (by simp)
   have hlaw (s : ℝ≥0∞) : eLpNorm N s (Measure.pi fun _ : ι ↦ gaussianReal 0 1) =
       (gaussianReal 0 1).lawNorm s x := by
-    rw [Measure.lawNorm_def]
-    exact eLpNorm_congr_eNorm_ae hNc.aestronglyMeasurable
+    rw [Measure.lawNorm_def, hN]
+    exact eLpNorm_norm_of_seminormedAddGroup _
       (by fun_prop : Continuous fun z : ι → ℝ ↦ ∑ i, z i • x i).aestronglyMeasurable
-      (ae_of_all _ fun z ↦ by rw [hN, eNorm_norm])
   simpa only [hlaw] using IsGaussian.eLpNorm_id_mul_eLpNorm_seminorm_le h0 hNc hp hq hq'
 
 /-- **The admissible real Gaussian moment multipliers across the second moment.** For

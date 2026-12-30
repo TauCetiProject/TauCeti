@@ -20,7 +20,7 @@ import TauCeti.Probability.Distributions.Gaussian.Stein.Solution
 /-!
 # The Stein equation for stop-loss tests of a squared Gaussian variable
 
-Let `g` be a standard real Gaussian variable and `k > 0`. This file solves
+Let `g` be a standard real Gaussian variable and `k` a real number. This file solves
 
 `(t ^ 2 - 1) F(t) - t F'(t) = (t ^ 2 - k)⁺ - 𝔼 (g ^ 2 - k)⁺` for `t ≥ 0`
 
@@ -36,6 +36,7 @@ with a nondecreasing `F` of bounded derivative. If `X ≥ 0` satisfies
 
 ## Implementation notes
 
+For `k ≤ 0` the right-hand side is `t ^ 2 - 1`, and `F = 1` is a solution. Let `k > 0`.
 With `h(t) = (t ^ 2 - k)⁺`, let `H` be the negative of the solution
 `TauCeti.Probability.steinSolution h` of the normal Stein equation, so that
 `H'(w) = w H(w) + 𝔼 h(g) - h(w)`. Since `h` is even, `H(0) = 0`, and `F(w) = H(w) / w` solves the
@@ -78,11 +79,12 @@ private noncomputable def slMean (k : ℝ) : ℝ := ∫ t, max (t ^ 2 - k) 0 ∂
 private theorem slMean_nonneg (k : ℝ) : 0 ≤ slMean k :=
   integral_nonneg fun _ ↦ le_max_right _ _
 
+private theorem integral_sq_sub (k : ℝ) : ∫ t, (t ^ 2 - k) ∂gaussianReal 0 1 = 1 - k := by
+  rw [integral_sub (integrable_pow_gaussianReal 0 1 2) (integrable_const k)]
+  simp [integral_sq_gaussianReal]
+
 private theorem one_sub_le_slMean (k : ℝ) : 1 - k ≤ slMean k := by
-  have h : ∫ t, (t ^ 2 - k) ∂gaussianReal 0 1 = 1 - k := by
-    rw [integral_sub (integrable_pow_gaussianReal 0 1 2) (integrable_const k)]
-    simp [integral_sq_gaussianReal]
-  rw [← h]
+  rw [← integral_sq_sub]
   exact integral_mono (integrable_sq_sub k) (integrable_max_sq_sub k) fun _ ↦ le_max_left _ _
 
 /-- The negative of the Stein solution for the stop-loss function. -/
@@ -195,32 +197,18 @@ private theorem slNum_nonneg {w : ℝ} (hw : 0 ≤ w) : 0 ≤ slNum k w := by
     have h3 : 0 ≤ w - (w ^ 2 - 1) * millsRatio w := by nlinarith
     nlinarith [mul_nonneg hb h3]
 
-private theorem mul_slMean_le_slSol {w : ℝ} (hw : 0 ≤ w) (hk : w ^ 2 ≤ k) :
-    w * slMean k ≤ slSol k w := by
-  have hmono : MonotoneOn (fun t ↦ slSol k t - t * slMean k) (Icc 0 w) := by
-    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 w)
-      (f' := fun t ↦ t * slSol k t) ?_ ?_ ?_
-    · exact fun t _ ↦ ((hasDerivAt_slSol k t).continuousAt.sub (by fun_prop)).continuousWithinAt
-    · intro t ht
-      rw [interior_Icc] at ht
-      have hkt : t ^ 2 ≤ k := (pow_le_pow_left₀ ht.1.le ht.2.le 2).trans hk
-      refine (((hasDerivAt_slSol k t).sub
-        ((hasDerivAt_id t).mul_const (slMean k))).congr_deriv ?_).hasDerivWithinAt
-      rw [max_eq_right (by linarith)]
-      ring
-    · intro t ht
-      rw [interior_Icc] at ht
-      exact mul_nonneg ht.1.le
-        (slSol_nonneg_of_le ht.1.le ((pow_le_pow_left₀ ht.1.le ht.2.le 2).trans hk))
-  have h := hmono (left_mem_Icc.2 hw) (right_mem_Icc.2 hw) hw
-  simp only [slSol_zero, zero_mul, sub_zero] at h
-  linarith
-
 /-- The quotient `w ↦ slSol k w / w`, extended by continuity to `w = 0`. -/
 private noncomputable def slQuot (k : ℝ) : ℝ → ℝ := dslope (slSol k) 0
 
 private theorem slQuot_of_ne {w : ℝ} (hw : w ≠ 0) : slQuot k w = slSol k w / w := by
   rw [slQuot, dslope_of_ne _ hw, slope_def_field, slSol_zero, sub_zero, sub_zero]
+
+private theorem slQuot_zero (hk : 0 ≤ k) : slQuot k 0 = slMean k := by
+  rw [slQuot, dslope_same, (hasDerivAt_slSol k 0).deriv, max_eq_right (by simp [hk])]
+  ring
+
+private theorem continuousAt_slQuot_zero (k : ℝ) : ContinuousAt (slQuot k) 0 :=
+  continuousAt_dslope_same.2 (hasDerivAt_slSol k 0).differentiableAt
 
 private theorem hasDerivAt_slQuot {w : ℝ} (hw : 0 < w) :
     HasDerivAt (slQuot k) (slNum k w / w ^ 2) w := by
@@ -231,20 +219,28 @@ private theorem hasDerivAt_slQuot {w : ℝ} (hw : 0 < w) :
   · simp only [slNum, id]
     ring
 
-private theorem monotoneOn_slQuot : MonotoneOn (slQuot k) (Ioi 0) := by
-  refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ioi 0) (f' := fun w ↦ slNum k w / w ^ 2)
-    (fun w hw ↦ (hasDerivAt_slQuot hw).continuousAt.continuousWithinAt) ?_ ?_
+private theorem monotoneOn_slQuot : MonotoneOn (slQuot k) (Ici 0) := by
+  refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici 0) (f' := fun w ↦ slNum k w / w ^ 2)
+    (fun w hw ↦ ?_) ?_ ?_
+  · rcases (mem_Ici.1 hw).eq_or_lt with rfl | hw
+    · exact (continuousAt_slQuot_zero k).continuousWithinAt
+    · exact (hasDerivAt_slQuot hw).continuousAt.continuousWithinAt
   · intro w hw
-    rw [interior_Ioi] at hw
+    rw [interior_Ici] at hw
     exact (hasDerivAt_slQuot hw).hasDerivWithinAt
   · intro w hw
-    rw [interior_Ioi] at hw
+    rw [interior_Ici] at hw
     exact div_nonneg (slNum_nonneg (le_of_lt hw)) (sq_nonneg w)
+
+private theorem slMean_mul_le_slSol {w : ℝ} (hw : 0 < w) (hk : 0 ≤ k) :
+    slMean k * w ≤ slSol k w := by
+  have h := monotoneOn_slQuot (k := k) self_mem_Ici hw.le hw.le
+  rwa [slQuot_zero hk, slQuot_of_ne hw.ne', le_div_iff₀ hw] at h
 
 private theorem slSol_le_self {w : ℝ} (hw : 0 < w) (hk : w ^ 2 ≤ k) : slSol k w ≤ w := by
   have hk0 : 0 < k := (pow_pos hw 2).trans_le hk
   have hs : 0 < √k := sqrt_pos.2 hk0
-  have h := monotoneOn_slQuot (k := k) hw hs (le_sqrt_of_sq_le hk)
+  have h := monotoneOn_slQuot (k := k) hw.le hs.le (le_sqrt_of_sq_le hk)
   rw [slQuot_of_ne hw.ne', slQuot_of_ne hs.ne', slSol_eq_of_le hs.le (sq_sqrt hk0.le).ge] at h
   have hb : 0 ≤ (slMean k + k - 1) * millsRatio √k :=
     mul_nonneg (by linarith [one_sub_le_slMean k]) (millsRatio_pos _).le
@@ -256,7 +252,7 @@ private theorem slSol_le_self {w : ℝ} (hw : 0 < w) (hk : w ^ 2 ≤ k) : slSol 
 private theorem slNum_div_sq_le {w : ℝ} (hw : 0 < w) (hk : w ^ 2 ≤ k) :
     slNum k w / w ^ 2 ≤ w := by
   rw [div_le_iff₀ (by positivity), slNum, max_eq_right (by linarith)]
-  nlinarith [mul_slMean_le_slSol hw.le hk, slSol_le_self hw hk, sq_nonneg w]
+  nlinarith [slMean_mul_le_slSol hw ((sq_nonneg w).trans hk), slSol_le_self hw hk, sq_nonneg w]
 
 private theorem exists_slNum_div_sq_le (hk : 0 < k) :
     ∃ C, ∀ w, 0 < w → slNum k w / w ^ 2 ≤ C := by
@@ -283,7 +279,7 @@ private theorem hasDerivWithinAt_slQuot_zero (hk : 0 < k) :
     HasDerivWithinAt (slQuot k) 0 (Ici 0) 0 := by
   refine hasDerivWithinAt_Ici_of_tendsto_deriv (s := Ioi 0)
     (fun w hw ↦ (hasDerivAt_slQuot hw).differentiableAt.differentiableWithinAt)
-    (continuousAt_dslope_same.2 (hasDerivAt_slSol k 0).differentiableAt).continuousWithinAt
+    (continuousAt_slQuot_zero k).continuousWithinAt
     self_mem_nhdsWithin ?_
   refine squeeze_zero' (g := fun w ↦ w) ?_ ?_ (tendsto_id.mono_left nhdsWithin_le_nhds)
   · filter_upwards [self_mem_nhdsWithin] with w hw
@@ -294,15 +290,22 @@ private theorem hasDerivWithinAt_slQuot_zero (hk : 0 < k) :
     exact slNum_div_sq_le hw.1 ((le_sqrt hw.1.le hk.le).1 hw.2)
 
 /-- **A nondecreasing Stein function for stop-loss tests of a squared Gaussian variable.** For
-`k > 0` the equation `(t ^ 2 - 1) F t - t F' t = (t ^ 2 - k)⁺ - 𝔼 (g ^ 2 - k)⁺`, with `g` a
+every real `k` the equation `(t ^ 2 - 1) F t - t F' t = (t ^ 2 - k)⁺ - 𝔼 (g ^ 2 - k)⁺`, with `g` a
 standard real Gaussian variable, has a solution on `[0, ∞)` that is nondecreasing and has bounded
 derivative. In the variable `t ^ 2` this is the Stein equation of the chi-square law with one
 degree of freedom. -/
-theorem exists_nonneg_deriv_sq_sub_one_mul_sub_eq_max_sub (hk : 0 < k) :
+theorem exists_nonneg_deriv_sq_sub_one_mul_sub_eq_max_sub (k : ℝ) :
     ∃ (F F' : ℝ → ℝ) (C : ℝ), (∀ t, 0 ≤ t → HasDerivWithinAt F (F' t) (Ici 0) t) ∧
       (∀ t, 0 ≤ t → 0 ≤ F' t) ∧ (∀ t, 0 ≤ t → F' t ≤ C) ∧
       ∀ t, 0 ≤ t → (t ^ 2 - 1) * F t - t * F' t =
         max (t ^ 2 - k) 0 - ∫ s, max (s ^ 2 - k) 0 ∂gaussianReal 0 1 := by
+  rcases le_or_gt k 0 with hk | hk
+  · -- The right-hand side is `t ^ 2 - 1`, and the constant function `1` is a solution.
+    have hmax (t : ℝ) : max (t ^ 2 - k) 0 = t ^ 2 - k := max_eq_left (by linarith [sq_nonneg t])
+    refine ⟨fun _ ↦ 1, fun _ ↦ 0, 0, fun t _ ↦ hasDerivWithinAt_const _ _ _, fun _ _ ↦ le_rfl,
+      fun _ _ ↦ le_rfl, fun t _ ↦ ?_⟩
+    simp only [hmax, integral_sq_sub]
+    ring
   obtain ⟨C, hC⟩ := exists_slNum_div_sq_le hk
   refine ⟨slQuot k, fun w ↦ slNum k w / w ^ 2, max C 0, fun t ht ↦ ?_, fun t ht ↦
     div_nonneg (slNum_nonneg ht) (sq_nonneg t), fun t ht ↦ ?_, fun t ht ↦ ?_⟩ <;>
@@ -311,10 +314,7 @@ theorem exists_nonneg_deriv_sq_sub_one_mul_sub_eq_max_sub (hk : 0 < k) :
   · exact (hasDerivAt_slQuot ht).hasDerivWithinAt
   · simp
   · exact (hC t ht).trans (le_max_left _ _)
-  · have h : slQuot k 0 = slMean k := by
-      rw [slQuot, dslope_same, (hasDerivAt_slSol k 0).deriv, max_eq_right (by simp [hk.le])]
-      ring
-    rw [h, max_eq_right (by simp [hk.le]), slMean]
+  · rw [slQuot_zero hk.le, max_eq_right (by simp [hk.le]), slMean]
     ring
   · simp only [slQuot_of_ne ht.ne', slNum, ← slMean.eq_def]
     field_simp

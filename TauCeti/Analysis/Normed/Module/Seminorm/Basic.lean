@@ -18,6 +18,8 @@ This file collects basic lemmas for `Seminorm` complementing Mathlib:
 
 * `Seminorm.norm_toSeminormedAddCommGroup`: the norm of the seminormed additive commutative
   group induced by a seminorm agrees with evaluating the seminorm.
+* `Seminorm.abs_sq_map_add_sub_sq_map_sub_le`: the squares of a seminorm at `a + b` and at `a - b`
+  differ by at most `4 * (p a * p b)`.
 * `Seminorm.sSup_of_not_bddAbove` and `Seminorm.iSup_of_not_bddAbove`: Mathlib's supremum of a set
   of seminorms is the pointwise supremum when the set is bounded above (`Seminorm.sSup_apply`),
   and the junk value `⊥` otherwise (after `Real.sSup_of_not_bddAbove` and
@@ -49,6 +51,17 @@ namespace Seminorm
 theorem norm_toSeminormedAddCommGroup {𝕜 E : Type*} [SeminormedRing 𝕜] [AddCommGroup E] [SMul 𝕜 E]
     (p : Seminorm 𝕜 E) (x : E) :
     @norm E p.toAddGroupSeminorm.toSeminormedAddCommGroup.toNorm x = p x := (rfl)
+
+/-- The squares of the seminorms of `a + b` and `a - b` differ by at most `4 * (p a * p b)`. -/
+theorem abs_sq_map_add_sub_sq_map_sub_le {𝕜 E : Type*} [SeminormedRing 𝕜] [AddGroup E] [SMul 𝕜 E]
+    (p : Seminorm 𝕜 E) (a b : E) : |p (a + b) ^ 2 - p (a - b) ^ 2| ≤ 4 * (p a * p b) := by
+  have h1 := abs_le.1 (abs_sub_map_le_sub p a b)
+  have h2 := map_add_le_add p a b
+  have h3 := map_sub_le_add p a b
+  have h4 := abs_le.1 (abs_sub_map_le_sub p a (-b))
+  rw [map_neg_eq_map, sub_neg_eq_add] at h4
+  rw [abs_le]
+  constructor <;> nlinarith [apply_nonneg p (a + b), apply_nonneg p (a - b)]
 
 variable {𝕜 E : Type*} [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
 

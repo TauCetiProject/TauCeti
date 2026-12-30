@@ -12,6 +12,8 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.StochasticOrder.Convex
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
+import TauCeti.MeasureTheory.Function.LpSeminorm.IntegralRpow
+import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.LpSpan
 import TauCeti.Probability.Distributions.Gaussian.Moments
@@ -73,12 +75,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
   [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [IsGaussian μ]
   {p : Seminorm ℝ E}
 
-/-- The stop-loss comparison for a normalized seminorm and a positive threshold. -/
+/-- The stop-loss comparison for a normalized seminorm. -/
 private theorem integral_max_seminorm_sq_sub_le_of_integral_eq_one (hμ : μ[id] = 0)
-    (hp : Continuous p) (h1 : ∫ x, p x ^ 2 ∂μ = 1) {k : ℝ} (hk : 0 < k) :
+    (hp : Continuous p) (h1 : ∫ x, p x ^ 2 ∂μ = 1) (k : ℝ) :
     ∫ x, max (p x ^ 2 - k) 0 ∂μ ≤ ∫ t, max (t ^ 2 - k) 0 ∂gaussianReal 0 1 := by
   obtain ⟨F, F', C, hF, hF₀, hC, heq⟩ :=
-    TauCeti.Probability.exists_nonneg_deriv_sq_sub_one_mul_sub_eq_max_sub hk
+    TauCeti.Probability.exists_nonneg_deriv_sq_sub_one_mul_sub_eq_max_sub k
   have h := integral_sq_sub_mul_comp_seminorm_sub_nonpos (n := 0) (C := C) hμ hp hF hF₀
     (by simpa using hC)
   have hint : Integrable (fun x ↦ max (p x ^ 2 - k) 0) μ :=
@@ -87,11 +89,11 @@ private theorem integral_max_seminorm_sq_sub_le_of_integral_eq_one (hμ : μ[id]
   rw [integral_sub hint (integrable_const _), integral_const, probReal_univ, one_smul] at h
   linarith
 
-/-- The stop-loss comparison for a positive second moment and a positive threshold. -/
+/-- The stop-loss comparison for a positive second moment. -/
 private theorem integral_max_seminorm_sq_sub_le_of_pos (hμ : μ[id] = 0) (hp : Continuous p)
-    {v : ℝ≥0} (hv : ∫ x, p x ^ 2 ∂μ = v) (hv0 : 0 < v) {k : ℝ} (hk : 0 < k) :
+    {v : ℝ≥0} (hv : ∫ x, p x ^ 2 ∂μ = v) (hv0 : 0 < v) (k : ℝ) :
     ∫ x, max (p x ^ 2 - k) 0 ∂μ ≤ ∫ t, max (t ^ 2 - k) 0 ∂gaussianReal 0 v := by
-  -- Normalize the seminorm and the real Gaussian variable.
+  -- Write the seminorm and the real Gaussian variable as `√v` times normalized ones.
   have hv1 : (0 : ℝ) < v := NNReal.coe_pos.2 hv0
   have hsq : √(v : ℝ) ^ 2 = v := sq_sqrt hv1.le
   let q : Seminorm ℝ E := (NNReal.sqrt v)⁻¹ • p
@@ -101,22 +103,17 @@ private theorem integral_max_seminorm_sq_sub_le_of_pos (hμ : μ[id] = 0) (hp : 
     have h : ⇑q = fun x ↦ (√(v : ℝ))⁻¹ * p x := funext hq
     rw [h]
     fun_prop
-  have hscale (a : ℝ) : max (a ^ 2 - k) 0 = v * max (((√(v : ℝ))⁻¹ * a) ^ 2 - k / v) 0 := by
-    rw [mul_max_of_nonneg _ _ hv1.le, mul_zero, mul_pow, inv_pow, hsq]
-    congr 1
-    field_simp
   have hq1 : ∫ x, q x ^ 2 ∂μ = 1 := by
     simp only [hq, mul_pow, inv_pow, hsq]
     rw [integral_const_mul, hv, inv_mul_cancel₀ hv1.ne']
-  have h := integral_max_seminorm_sq_sub_le_of_integral_eq_one hμ hqc hq1 (div_pos hk hv1)
-  have hmap : (gaussianReal 0 v).map ((√(v : ℝ))⁻¹ * ·) = gaussianReal 0 1 := by
-    rw [gaussianReal_map_const_mul, mul_zero]
-    congr 1
-    ext
-    simp [hsq, hv1.ne']
-  rw [← hmap, integral_map (by fun_prop) (by fun_prop)] at h
-  simp only [hq] at h
-  simp only [hscale, integral_const_mul]
+  have hpq (x : E) : p x = √(v : ℝ) * q x := by
+    rw [hq, mul_inv_cancel_left₀ (sqrt_ne_zero'.2 hv1)]
+  have hscale (a : ℝ) : max ((√(v : ℝ) * a) ^ 2 - k) 0 = v * max (a ^ 2 - k / v) 0 := by
+    rw [mul_max_of_nonneg _ _ hv1.le, mul_zero, mul_pow, hsq, mul_sub, mul_div_cancel₀ _ hv1.ne']
+  have h := integral_max_seminorm_sq_sub_le_of_integral_eq_one hμ hqc hq1 (k / v)
+  rw [← TauCeti.Probability.gaussianReal_zero_one_map_const_mul _ hsq,
+    integral_map (by fun_prop) (by fun_prop)]
+  simp only [hpq, hscale, integral_const_mul]
   gcongr
 
 /-- **Stop-loss comparison for Gaussian seminorms.** Let `μ` be a centred Gaussian measure on a
@@ -126,26 +123,17 @@ real Gaussian variable of variance `v`. -/
 theorem integral_max_seminorm_sq_sub_le (hμ : μ[id] = 0) (hp : Continuous p) {v : ℝ≥0}
     (hv : ∫ x, p x ^ 2 ∂μ = v) (k : ℝ) :
     ∫ x, max (p x ^ 2 - k) 0 ∂μ ≤ ∫ t, max (t ^ 2 - k) 0 ∂gaussianReal 0 v := by
-  rcases le_or_gt k 0 with hk | hk
-  · -- Both sides are `v - k`.
-    have h1 (t : ℝ) : max (t ^ 2 - k) 0 = t ^ 2 - k := max_eq_left (by linarith [sq_nonneg t])
-    simp only [h1]
-    rw [integral_sub (integrable_seminorm_pow hp 2) (integrable_const k),
-      integral_sub (TauCeti.integrable_pow_gaussianReal 0 v 2) (integrable_const k), hv,
-      TauCeti.Probability.integral_sq_gaussianReal]
-    simp
   rcases eq_zero_or_pos v with rfl | hv0
-  · -- The seminorm vanishes almost everywhere.
+  · -- The seminorm vanishes almost everywhere, and the real Gaussian variable is zero.
     rw [NNReal.coe_zero, integral_eq_zero_iff_of_nonneg (fun x ↦ sq_nonneg _)
       (integrable_seminorm_pow hp 2)] at hv
-    have h1 : ∫ x, max (p x ^ 2 - k) 0 ∂μ = 0 := by
-      refine integral_eq_zero_of_ae ?_
+    have h1 : (fun x ↦ max (p x ^ 2 - k) 0) =ᵐ[μ] fun _ ↦ max (0 - k) 0 := by
       filter_upwards [hv] with x hx
-      simp only [Pi.zero_apply] at hx ⊢
-      rw [hx, zero_sub, max_eq_right (by linarith)]
-    rw [h1]
-    exact integral_nonneg fun _ ↦ le_max_right _ _
-  exact integral_max_seminorm_sq_sub_le_of_pos hμ hp hv hv0 hk
+      simp only [Pi.zero_apply] at hx
+      rw [hx]
+    rw [integral_congr_ae h1]
+    simp
+  exact integral_max_seminorm_sq_sub_le_of_pos hμ hp hv hv0 k
 
 /-- **The square of a Gaussian seminorm in the convex order.** Let `μ` be a centred Gaussian
 measure on a separable real Banach space and `p` a continuous seminorm with second moment `v`.
@@ -171,30 +159,16 @@ theorem convexOrderLE_map_seminorm_sq (hμ : μ[id] = 0) (hp : Continuous p) {v 
 /-- The comparison of the means of a function of the square that is convex on `[0, ∞)`. -/
 private theorem integral_comp_sq_le (hμ : μ[id] = 0) (hp : Continuous p) {v : ℝ≥0}
     (hv : ∫ x, p x ^ 2 ∂μ = v) {φ : ℝ → ℝ} (hφ : ConvexOn ℝ (Ici 0) φ) (hφc : Continuous φ)
-    (hφμ : Integrable (fun x ↦ φ (p x ^ 2)) μ)
     (hφv : Integrable (fun t ↦ φ (t ^ 2)) (gaussianReal 0 v)) :
     ∫ x, φ (p x ^ 2) ∂μ ≤ ∫ t, φ (t ^ 2) ∂gaussianReal 0 v := by
   have hm : AEMeasurable (fun x ↦ p x ^ 2) μ := (by fun_prop : Continuous _).aemeasurable
   have hm' : AEMeasurable (fun t : ℝ ↦ t ^ 2) (gaussianReal 0 v) := by fun_prop
   have hφm {m : Measure ℝ} : AEStronglyMeasurable φ m := hφc.aestronglyMeasurable
-  have h := (convexOrderLE_map_seminorm_sq hμ hp hv).integral_le_of_convexOn isClosed_Ici
-    ((ae_map_iff hm measurableSet_Ici).2 (ae_of_all _ fun x ↦ sq_nonneg (p x)))
+  have h := ((convexOrderLE_map_seminorm_sq hμ hp hv).integrable_and_integral_le_of_convexOn
+    isClosed_Ici ((ae_map_iff hm measurableSet_Ici).2 (ae_of_all _ fun x ↦ sq_nonneg (p x)))
     ((ae_map_iff hm' measurableSet_Ici).2 (ae_of_all _ fun t ↦ sq_nonneg t)) hφ
-    (hφc.lowerSemicontinuous.lowerSemicontinuousOn _)
-    ((integrable_map_measure hφm hm).2 hφμ) ((integrable_map_measure hφm hm').2 hφv)
+    (hφc.lowerSemicontinuous.lowerSemicontinuousOn _) ((integrable_map_measure hφm hm').2 hφv)).2
   rwa [integral_map hm hφm, integral_map hm' hφm] at h
-
-private theorem sq_rpow_div_two (t s : ℝ) : (t ^ 2) ^ (s / 2) = ‖t‖ ^ s := by
-  rw [← sq_abs, ← rpow_two, ← rpow_mul (abs_nonneg t), mul_div_cancel₀ _ two_ne_zero,
-    Real.norm_eq_abs]
-
-private theorem eLpNorm_le_eLpNorm_of_integral_le {α β : Type*} {mα : MeasurableSpace α}
-    {mβ : MeasurableSpace β} {m : Measure α} {m' : Measure β} {f : α → ℝ} {g : β → ℝ} {q : ℝ≥0∞}
-    (hq₀ : q ≠ 0) (hq : q ≠ ∞) (hf : MemLp f q m) (hg : MemLp g q m')
-    (h : ∫ x, ‖f x‖ ^ q.toReal ∂m ≤ ∫ x, ‖g x‖ ^ q.toReal ∂m') :
-    eLpNorm f q m ≤ eLpNorm g q m' := by
-  rw [hf.eLpNorm_eq_integral_rpow_norm hq₀ hq, hg.eLpNorm_eq_integral_rpow_norm hq₀ hq]
-  gcongr
 
 /-- **Sharp upper moments of a Gaussian seminorm.** Let `μ` be a centred Gaussian measure on a
 separable real Banach space and `p` a continuous seminorm with second moment `v`. For
@@ -205,15 +179,17 @@ theorem eLpNorm_seminorm_le (hμ : μ[id] = 0) (hp : Continuous p) {v : ℝ≥0}
     eLpNorm p q μ ≤ eLpNorm id q (gaussianReal 0 v) := by
   have hq₀ : q ≠ 0 := (zero_lt_two.trans_le hq).ne'
   have hq2 : 2 ≤ q.toReal := by simpa using ENNReal.toReal_mono hq' hq
+  have hsq (t : ℝ) : (t ^ 2) ^ (q.toReal / 2) = ‖t‖ ^ q.toReal := by
+    rw [rpow_div_two_eq_sqrt _ (sq_nonneg t), sqrt_sq_eq_abs, Real.norm_eq_abs]
   have h1 : MemLp p q μ := memLp_comp_seminorm_of_norm_le hp (G := id) (C := 1) (m := 1)
     hp.aestronglyMeasurable (fun t ht ↦ by simp [abs_of_nonneg ht]) hq'
-  have h2 := memLp_id_gaussianReal' (μ := 0) (v := v) q hq'
-  refine eLpNorm_le_eLpNorm_of_integral_le hq₀ hq' h1 h2 ?_
+  refine h1.eLpNorm_le_eLpNorm_of_integral_rpow_norm_le hq' ?_
   have h := integral_comp_sq_le hμ hp hv (φ := fun u ↦ u ^ (q.toReal / 2))
     (convexOn_rpow (by linarith)) (continuous_rpow_const (by linarith))
-    (by simp only [sq_rpow_div_two]; exact h1.integrable_norm_rpow hq₀ hq')
-    (by simp only [sq_rpow_div_two]; exact h2.integrable_norm_rpow hq₀ hq')
-  simpa only [sq_rpow_div_two, id_eq] using h
+    (by
+      simp only [hsq]
+      exact (memLp_id_gaussianReal' (μ := 0) (v := v) q hq').integrable_norm_rpow hq₀ hq')
+  simpa only [hsq, id_eq] using h
 
 /-- **Sharp lower moments of a Gaussian seminorm.** Let `μ` be a centred Gaussian measure on a
 separable real Banach space and `p` a continuous seminorm with second moment `v`. For `q ≤ 2`,
@@ -227,17 +203,15 @@ theorem le_eLpNorm_seminorm (hμ : μ[id] = 0) (hp : Continuous p) {v : ℝ≥0}
   have hq' : q ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofNat_ne_top hq
   have hq2 : q.toReal ≤ 2 := by simpa using ENNReal.toReal_mono ENNReal.ofNat_ne_top hq
   have hq0 : 0 < q.toReal := ENNReal.toReal_pos hq₀ hq'
-  have h1 : MemLp p q μ := memLp_comp_seminorm_of_norm_le hp (G := id) (C := 1) (m := 1)
-    hp.aestronglyMeasurable (fun t ht ↦ by simp [abs_of_nonneg ht]) hq'
-  have h2 := memLp_id_gaussianReal' (μ := 0) (v := v) q hq'
-  refine eLpNorm_le_eLpNorm_of_integral_le hq₀ hq' h2 h1 ?_
+  have hsq (t : ℝ) : (t ^ 2) ^ (q.toReal / 2) = ‖t‖ ^ q.toReal := by
+    rw [rpow_div_two_eq_sqrt _ (sq_nonneg t), sqrt_sq_eq_abs, Real.norm_eq_abs]
+  have h1 := memLp_id_gaussianReal' (μ := 0) (v := v) q hq'
+  refine h1.eLpNorm_le_eLpNorm_of_integral_rpow_norm_le hq' ?_
   have h := integral_comp_sq_le hμ hp hv (φ := fun u ↦ -u ^ (q.toReal / 2))
     (concaveOn_rpow (by positivity) (by linarith)).neg
     (continuous_rpow_const (by positivity)).neg
-    (by simp only [sq_rpow_div_two]; exact (h1.integrable_norm_rpow hq₀ hq').neg)
-    (by simp only [sq_rpow_div_two]; exact (h2.integrable_norm_rpow hq₀ hq').neg)
-  simp only [sq_rpow_div_two, integral_neg, neg_le_neg_iff] at h
-  exact h
+    (by simp only [hsq]; exact (h1.integrable_norm_rpow hq₀ hq').neg)
+  simpa only [hsq, integral_neg, neg_le_neg_iff, id_eq] using h
 
 /-- **Sharp comparison of the moments of a Gaussian seminorm across the second moment.** Let `μ` be
 a centred Gaussian measure on a separable real Banach space, `p` a continuous seminorm and

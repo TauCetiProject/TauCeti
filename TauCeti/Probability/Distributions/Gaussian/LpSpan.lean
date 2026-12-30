@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Lp.Summation
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Remainder
 import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus
@@ -108,15 +109,12 @@ that of a standard one. -/
 theorem eLpNorm_id_gaussianReal_eq_sqrt_mul (v : ℝ≥0) (p : ℝ≥0∞) :
     eLpNorm id p (gaussianReal 0 v) =
       ENNReal.ofReal √v * eLpNorm id p (gaussianReal 0 1) := by
-  have hmap : (gaussianReal 0 1).map (√(v : ℝ) * ·) = gaussianReal 0 v := by
-    rw [gaussianReal_map_const_mul, mul_zero]
-    congr 1
-    ext
-    simp
-  rw [← hmap, eLpNorm_map_measure (by fun_prop) (by fun_prop)]
-  have h := eLpNorm_const_smul √(v : ℝ) (id : ℝ → ℝ) p (gaussianReal 0 1)
-  rw [Real.eNorm_of_nonneg (Real.sqrt_nonneg _)] at h
-  exact h
+  have hsmul : id ∘ (√(v : ℝ) * ·) = √(v : ℝ) • id := by
+    ext t
+    rw [Function.comp_apply, Pi.smul_apply, smul_eq_mul, id, id]
+  rw [← gaussianReal_zero_one_map_const_mul _ (Real.sq_sqrt v.coe_nonneg),
+    eLpNorm_map_measure (by fun_prop) (by fun_prop), hsmul, eLpNorm_const_smul,
+    Real.eNorm_of_nonneg (Real.sqrt_nonneg _)]
 
 /-- The `Lᵖ` norm of a centered real Gaussian of variance `v` grows like `√(v p / e)`:
 divided by `√p`, it tends to `√(v / e)` as `p → ∞`. -/
