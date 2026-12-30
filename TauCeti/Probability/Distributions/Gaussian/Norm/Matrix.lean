@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.Analysis.Matrix.EuclideanLin.Transpose
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
@@ -54,5 +56,23 @@ theorem integral_norm_toEuclideanLin_stdGaussian_le (A : Matrix m n ℝ) :
   have h := hmem.integrable_sq.abs_integral_le_sqrt_integral_sq (by simp)
   rw [A.integral_norm_toEuclideanLin_sq_stdGaussian, Real.sqrt_sq (norm_nonneg A)] at h
   exact le_of_abs_le h
+
+open scoped RealInnerProductSpace in
+/-- The expected maximum of `⟪w i • Aᴴ v i, g⟫` for a standard Gaussian vector `g`, vectors
+`v i` of norm at most one, and weights of absolute value at most `C`, is at most `C` times the
+expected Euclidean norm of `A g`. -/
+theorem integral_sup'_weighted_inner_stdGaussian_le {ι : Type*} [Fintype ι] [Nonempty ι]
+    [DecidableEq m] (A : Matrix m n ℝ) (v : ι → EuclideanSpace ℝ m) (hv : ∀ i, ‖v i‖ ≤ 1)
+    (w : ι → ℝ) {C : ℝ} (hw : ∀ i, ‖w i‖ ≤ C) :
+    ∫ g, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ ⟪w i • Aᴴ.toEuclideanLin (v i), g⟫)
+        ∂stdGaussian (EuclideanSpace ℝ n) ≤
+      C * ∫ g, ‖A.toEuclideanLin g‖ ∂stdGaussian (EuclideanSpace ℝ n) := by
+  have hA : Integrable (fun g ↦ A.toEuclideanLin g) (stdGaussian (EuclideanSpace ℝ n)) :=
+    (LinearMap.toContinuousLinearMap A.toEuclideanLin).integrable_comp IsGaussian.integrable_id
+  have h := integral_finset_sup'_inner_le_mul_integral_norm
+    hA Finset.univ_nonempty (w := fun i ↦ w i • v i) fun i _ ↦
+      (norm_smul (w i) (v i)).trans_le <|
+        (mul_le_of_le_one_right (norm_nonneg _) (hv i)).trans (hw i)
+  simpa only [real_inner_smul_left, ← A.inner_toEuclideanLin_eq_inner_conjTranspose] using h
 
 end Matrix

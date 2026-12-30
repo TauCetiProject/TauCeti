@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-public import TauCeti.Analysis.Matrix.RowMajor.Integrable
 public import TauCeti.Probability.RandomMatrices.Ginibre.Chevet
 import TauCeti.Analysis.InnerProductSpace.Gram.Basic
 import TauCeti.Analysis.Matrix.L2OpNorm
@@ -84,7 +83,8 @@ theorem integral_l2_opNorm_toMatrix_le_integral_norm_add_integral_norm [Decidabl
         ‖(1 : Matrix m m ℝ)‖ * (∫ z, ‖z‖ ∂stdGaussian (EuclideanSpace ℝ n)) := by
       simpa only [Matrix.one_mul, Matrix.mul_one, Matrix.conjTranspose_one,
         Matrix.toEuclideanLin, Matrix.toLpLin_one, LinearMap.id_apply] using
-        integral_opNorm_mul_toMatrix_mul_le_integral_norm (1 : Matrix m m ℝ) (1 : Matrix n n ℝ)
+        Matrix.integral_opNorm_mul_toMatrix_mul_le_integral_norm
+          (1 : Matrix m m ℝ) (1 : Matrix n n ℝ)
     _ ≤ _ := add_le_add
       (mul_le_of_le_one_left (integral_nonneg fun _ ↦ norm_nonneg _) Matrix.l2_opNorm_one_le)
       (mul_le_of_le_one_left (integral_nonneg fun _ ↦ norm_nonneg _) Matrix.l2_opNorm_one_le)
