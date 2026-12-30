@@ -34,6 +34,8 @@ the possible coordinates of a bounded pair code are bounded (`Σ⁰₀`) operati
 * `TauCeti.SecondOrderArithmetic.L2.pair_lt_pair_of_add_lt_add`:
   `i + j < i' + j' → (i, j) < (i', j')`.
 * `TauCeti.SecondOrderArithmetic.L2.pair_inj`: `(i, j) = (i', j') ↔ i = i' ∧ j = j'`.
+* `TauCeti.SecondOrderArithmetic.L2.exists_apply_pair`: every binary function factors through
+  `L2.pair`.
 
 ## References
 
@@ -159,6 +161,15 @@ theorem pair_inj {i j i' j' : N} : pair i j = pair i' j' ↔ i = i' ∧ j = j' :
     subst hi
     exact ⟨rfl, add_left_cancel hB hI heq⟩
   · exact absurd h.symm (ne_of_lt hB hI (pair_lt_pair_of_add_lt_add hB hI hgt))
+
+/-- Every binary function `g : N → N → α` factors through quadratic pairing `L2.pair` in any
+model of `basicAxioms` and `Σ⁰₀` induction. -/
+theorem exists_apply_pair {α : Type*} (g : N → N → α) :
+    ∃ G : N → α, ∀ x y : N, G (pair x y) = g x y := by
+  have hinj : Function.Injective (Function.uncurry (pair : N → N → N)) :=
+    Function.Injective2.uncurry fun _ _ _ _ h => (pair_inj hB hI).mp h
+  obtain ⟨G, hG⟩ := hinj.surjective_comp_right' (fun _ => g zero zero) (Function.uncurry g)
+  exact ⟨G, fun x y => congrFun hG (x, y)⟩
 
 end Properties
 

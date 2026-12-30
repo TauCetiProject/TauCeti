@@ -31,8 +31,9 @@ For each kind of instance the file proves a semantic characterization in terms o
 `satisfies_deltaCAInstance`, `satisfies_sepInstance`, together with `satisfies_setInd` and one
 lemma per basic axiom), so that arguments inside models never unpack de Bruijn formulas by hand.
 Finally it proves the elementary relations between the systems: every model of `RCA₀` satisfies
-`Σ⁰₀` comprehension, `Σ⁰₀` induction and `setInd`, and every model of `ACA₀` satisfies full
-arithmetical induction, `Σ⁰₁` separation and `RCA₀`.
+`Σ⁰₀` comprehension, `Σ⁰₀` induction and `setInd` (and in particular contains the universal coded
+set `codedUniv`), and every model of `ACA₀` satisfies full arithmetical induction, `Σ⁰₁` separation
+and `RCA₀`.
 
 ## References
 
@@ -519,6 +520,26 @@ theorem models_sigma0kCA_zero_of_models_delta0kCA {k : ℕ} (h : M ⊨ delta0kCA
 /-- Every model of `RCA₀` satisfies `Σ⁰₀` comprehension [S, II.1.5]. -/
 theorem models_sigma0kCA_zero_of_models_RCA0 (hM : M ⊨ RCA0) : M ⊨ sigma0kCA 0 :=
   models_sigma0kCA_zero_of_models_delta0kCA (models_RCA0_iff.mp hM).2.2
+
+/-- The full carrier `Set.univ` is coded in any model of `Σ⁰₀` comprehension. -/
+theorem univ_mem_sets (hCA : M ⊨ sigma0kCA 0) : (Set.univ : Set N) ∈ M.sets := by
+  let φ : BareFormula L2 1 0 := ⊤
+  have hφ : φ.IsSigma0 0 := .of_isSigma00 (by simp [φ])
+  obtain ⟨U, hU⟩ :=
+    (M.satisfies_caInstance φ).mp (models_sigma0kCA_iff.mp hCA 0 0 φ hφ) Fin.elim0 Fin.elim0
+  have heq : (U : Set N) = Set.univ := Set.ext fun x => by simpa [φ] using hU x
+  exact heq ▸ U.coe_mem_sets
+
+/-- The universal coded set `N` in a model of `Σ⁰₀` comprehension. -/
+def codedUniv (hCA : M ⊨ sigma0kCA 0) : CodedSet M :=
+  ⟨Set.univ, univ_mem_sets hCA⟩
+
+@[simp] theorem coe_codedUniv (hCA : M ⊨ sigma0kCA 0) : (codedUniv hCA : Set N) = Set.univ :=
+  (rfl)
+
+@[simp] theorem mem_codedUniv (hCA : M ⊨ sigma0kCA 0) (x : N) : x ∈ codedUniv hCA := by
+  rw [codedUniv, CodedSet.mem_mk]
+  exact Set.mem_univ x
 
 /-- Induction along a `Σ⁰ₖ` formula in a model of `Σ⁰ₖ` induction, for a predicate `P` on `N`
 that the formula defines with number parameters `ρ` and set parameters `σ`: if `P 0` holds and
