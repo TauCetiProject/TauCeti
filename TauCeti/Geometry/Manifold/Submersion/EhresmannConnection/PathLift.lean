@@ -94,9 +94,11 @@ are the ingredients from which maximal horizontal lifts are glued.
   `TauCeti.IsEhresmannConnection.isHorizontalLiftOn_extChartAt_symm_comp`: horizontal lifts are
   the solutions of the lift equation in charts.
 * `TauCeti.IsHorizontalLiftOn.congr_of_eventuallyEq`, `TauCeti.IsHorizontalLiftOn.piecewise`,
-  `TauCeti.IsHorizontalLiftOn.comp_neg` and `TauCeti.IsHorizontalLiftOn.comp_neg_Ioo`: being a
-  horizontal lift is a local property, horizontal lifts agreeing on an overlap of open sets of
-  times glue, and reversing a horizontal lift gives a horizontal lift of the reversed path.
+  `TauCeti.IsHorizontalLiftOn.comp`, `TauCeti.IsHorizontalLiftOn.comp_neg` and
+  `TauCeti.IsHorizontalLiftOn.comp_neg_Ioo`: being a horizontal lift is a local property,
+  horizontal lifts agreeing on an overlap of open sets of times glue, and a differentiable
+  reparametrization of time, in particular time reversal, takes horizontal lifts of a path to
+  horizontal lifts of the reparametrized path.
 * `TauCeti.IsEhresmannConnection.exists_forall_exists_isHorizontalLiftOn`: uniform local existence
   of horizontal lifts, through all points near a given one, on one common interval of times.
 * `TauCeti.IsEhresmannConnection.exists_isHorizontalLiftOn`: local existence of horizontal lifts.
@@ -192,18 +194,22 @@ theorem piecewise {c₁ c₂ : 𝕜 → P} {s₁ s₂ : Set 𝕜} [∀ t, Decida
     · rw [piecewise_eq_of_mem _ _ _ hr₁, heq ⟨hr₁, hr⟩]
     · exact piecewise_eq_of_notMem _ _ _ hr₁
 
+/-- **Reparametrizing a horizontal lift.** If `c` is a horizontal lift of `γ` on `s`, and `φ` maps
+`s'` into `s` and is differentiable at every time of `s'`, then `c ∘ φ` is a horizontal lift of
+`γ ∘ φ` on `s'`. -/
+theorem comp (h : IsHorizontalLiftOn f D γ c s) {φ : 𝕜 → 𝕜} {s' : Set 𝕜}
+    (hφ : ∀ t ∈ s', DifferentiableAt 𝕜 φ t) (hs : MapsTo φ s' s) :
+    IsHorizontalLiftOn f D (γ ∘ φ) (c ∘ φ) s' := by
+  refine ⟨fun t ht ↦ (h.mdifferentiableAt (hs ht)).comp t (hφ t ht).mdifferentiableAt,
+    fun t ht ↦ h.apply_eq (hs ht), fun t ht ↦ ?_⟩
+  rw [Manifold.curveVelocity_comp (hφ t ht).hasDerivAt (h.mdifferentiableAt (hs ht))]
+  exact Submodule.smul_mem _ _ (h.curveVelocity_mem (hs ht))
+
 /-- **Reversing a horizontal lift.** If `c` is a horizontal lift of `γ` on `s`, then
 `t ↦ c (-t)` is a horizontal lift of `t ↦ γ (-t)` on `-s`. -/
 theorem comp_neg (h : IsHorizontalLiftOn f D γ c s) :
-    IsHorizontalLiftOn f D (fun t ↦ γ (-t)) (fun t ↦ c (-t)) (-s) := by
-  refine ⟨fun t ht ↦ ?_, fun t ht ↦ h.apply_eq ht, fun t ht ↦ ?_⟩
-  · exact (h.mdifferentiableAt ht).comp t (differentiableAt_neg_iff.2
-      differentiableAt_id).mdifferentiableAt
-  · have hv : Manifold.curveVelocity I (fun r ↦ c (-r)) t = -Manifold.curveVelocity I c (-t) := by
-      simpa only [Function.comp_def, neg_smul, one_smul] using
-        Manifold.curveVelocity_comp (I := I) (hasDerivAt_neg t) (h.mdifferentiableAt ht)
-    rw [hv]
-    exact neg_mem (h.curveVelocity_mem ht)
+    IsHorizontalLiftOn f D (fun t ↦ γ (-t)) (fun t ↦ c (-t)) (-s) :=
+  h.comp (fun _ _ ↦ differentiableAt_id.neg) fun _ ht ↦ ht
 
 end IsHorizontalLiftOn
 
