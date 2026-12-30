@@ -135,6 +135,49 @@ theorem IsPBasis.coordDerivation_apply_ne {b : ι → k} (hb : IsPBasis p b) {i 
   rw [pMonomial_single_one p (Fact.out : p.Prime).one_lt] at h
   simpa [Finsupp.single_apply, hij] using h
 
+/-- The coordinate derivations of a `p`-basis commute pairwise. -/
+theorem IsPBasis.coordDerivation_commute {b : ι → k} (hb : IsPBasis p b) (i j : ι) (x : k) :
+    hb.coordDerivation i (hb.coordDerivation j x) =
+      hb.coordDerivation j (hb.coordDerivation i x) := by
+  have heq : (hb.coordDerivation i).toLinearMap.comp (hb.coordDerivation j).toLinearMap =
+      (hb.coordDerivation j).toLinearMap.comp (hb.coordDerivation i).toLinearMap := by
+    refine hb.basis.ext fun e ↦ ?_
+    simp only [LinearMap.comp_apply, Derivation.coeFn_coe, hb.basis_apply,
+      hb.coordDerivation_apply_pMonomial, ← nsmul_eq_mul, map_nsmul]
+    rcases eq_or_ne i j with rfl | hij
+    · rfl
+    · have hi : (e - Finsupp.single j (1 : Fin p)) i = e i := by simp [hij.symm]
+      have hj : (e - Finsupp.single i (1 : Fin p)) j = e j := by simp [hij]
+      rw [hi, hj, sub_right_comm, smul_comm]
+  exact LinearMap.congr_fun heq x
+
+/-- The `p`-th iterate of each coordinate derivation of a `p`-basis vanishes. -/
+@[simp]
+theorem IsPBasis.coordDerivation_iterate_char {b : ι → k} (hb : IsPBasis p b) (j : ι) (x : k) :
+    (hb.coordDerivation j)^[p] x = 0 := by
+  have hpow : (hb.coordDerivation j).toLinearMap ^ p = 0 := by
+    refine hb.basis.ext fun e ↦ ?_
+    rw [LinearMap.zero_apply, hb.basis_apply]
+    have key : ∀ n : ℕ, ∀ e : ι →₀ Fin p, (e j : ℕ) < n →
+        ((hb.coordDerivation j).toLinearMap ^ n) (pMonomial p b e) = 0 := by
+      intro n
+      induction n with
+      | zero => intro _ h; exact absurd h (Nat.not_lt_zero _)
+      | succ n ih =>
+        intro e he
+        rw [pow_succ, mul_apply_eq_comp, Derivation.coeFn_coe, hb.coordDerivation_apply_pMonomial,
+          ← nsmul_eq_mul, map_nsmul]
+        rcases eq_or_ne (e j) 0 with h0 | hne
+        · simp [h0]
+        · have hpos : 0 < (e j : ℕ) := Nat.pos_of_ne_zero fun h ↦ hne (Fin.ext h)
+          have hval : ((e - Finsupp.single j (1 : Fin p)) j : ℕ) = (e j : ℕ) - 1 := by
+            simp [Fin.val_sub_one_of_ne_zero hne]
+          have hlt : ((e - Finsupp.single j (1 : Fin p)) j : ℕ) < n := by rw [hval]; omega
+          rw [ih _ hlt, smul_zero]
+    exact key p e (e j).isLt
+  have h1 := LinearMap.congr_fun hpow x
+  simpa [pow_apply_eq_iterate] using h1
+
 end CoordDerivation
 
 end TauCeti
