@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Galois
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Etale
-import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Fiber
+import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Fiber
 
 /-!
 # The kernel of an isogeny on points over a separable closure
@@ -61,18 +61,12 @@ theorem IsIsogeny.natCard_kerCoeff_eq_deg (hφ : IsIsogeny φ) [Etale (Hom.toSch
 /-- **The kernel of an isogeny on `A(Lˢ)` is finite**, in every characteristic. -/
 theorem IsIsogeny.finite_kerCoeff (hφ : IsIsogeny φ) : Finite (KerCoeff L φ) := by
   have := hφ.isFinite
-  -- the points of the kernel lie above the zero point of `B`
-  let T := Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K (SeparableClosure L))))
-  have := (Hom.toSchemeHom φ).finite_comp_eq (1 : T ⟶ B.toOver).left
-  let F (P : KerCoeff L φ) : {x : Spec (.of (SeparableClosure L)) ⟶ A.toScheme //
-      x ≫ Hom.toSchemeHom φ = (1 : T ⟶ B.toOver).left} :=
-    ⟨((A.pointCoeffEquiv L).symm (P : A.PointCoeff L)).toMul.left, by
-      have hP : pointCoeffMap L φ (P : A.PointCoeff L) = 0 := P.property
-      have h := congrArg (fun Q ↦ ((B.pointCoeffEquiv L).symm Q).toMul.left) hP
-      simpa only [pointCoeffEquiv_symm_pointCoeffMap, Points.toMul_mapHom, Over.comp_left,
-        map_zero, toMul_zero] using h⟩
-  exact Finite.of_injective F fun P Q h ↦ Subtype.ext <| (A.pointCoeffEquiv L).symm.injective <|
-    Additive.toMul.injective <| Over.OverMorphism.ext (congrArg Subtype.val h)
+  have := Points.finite_ker_mapHom φ (SeparableClosure L)
+  refine .of_injective (β := (Points.mapHom (SeparableClosure L) φ).ker)
+    (fun P ↦ ⟨(A.pointCoeffEquiv L).symm P.val, ?_⟩) fun P Q h ↦
+      Subtype.ext ((A.pointCoeffEquiv L).symm.injective congr(($h).val))
+  have hP : pointCoeffMap L φ P.val = 0 := P.property
+  rw [AddMonoidHom.mem_ker, ← pointCoeffEquiv_symm_pointCoeffMap, hP, map_zero]
 
 /-- **The kernel on `A(Lˢ)` of a homomorphism that divides `[n]` is finite**, for `n ≠ 0`. -/
 theorem finite_kerCoeff_of_comp_eq_mulBy {ψ : B ⟶ A} {n : ℤ} (hn : n ≠ 0)

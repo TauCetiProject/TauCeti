@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.BaseChange
 public import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Scheme.ReducedSubscheme
+import TauCeti.CategoryTheory.Comma.Over.Lift
 
 /-!
 # The reduced subscheme on an orbit
@@ -140,9 +141,7 @@ theorem isReduced_orbitScheme_iff :
   · -- The point `x` lies on `Y`, so the orbit morphism factors through `Y`.
     obtain ⟨y, hy⟩ := x.left.exists_comp_eq_of_isImmersion_of_range_subset j.left
       (hj ▸ Set.range_subset_iff.mpr (left_apply_mem_orbit G x))
-    let y' : 𝟙_ (Over (Spec (.of k))) ⟶ Y :=
-      Over.homMk y (by rw [← Over.w x, ← hy, Category.assoc, Over.w])
-    have hy' : y' ≫ j = x := Over.OverMorphism.ext hy
+    obtain ⟨y', hy'⟩ := (j.liftEquiv x).symm ⟨y, hy⟩
     let p : G ⟶ Y := lift (𝟙 G) (toUnit G ≫ y') ≫ a
     have hp : p ≫ j = orbitMap G x := by
       rw [Category.assoc, ha, lift_whiskerLeft_assoc, Category.assoc, hy', ← Hom.smul_def,

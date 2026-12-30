@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
+import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 import TauCeti.CategoryTheory.Comma.Over
 
 /-!
@@ -191,6 +192,29 @@ lemma baseChange_property_iff {A B : AbelianVariety K} (f : A ⟶ B)
         (Hom.toOverHom f)).left := by
   rw [Hom.toSchemeHom_baseChange, Over.comp_left, Over.comp_left, Over.eqToHom_left,
     Over.eqToHom_left, P.cancel_left_of_respectsIso, P.cancel_right_of_respectsIso]
+
+/-- A property of morphisms of schemes that is stable under base change and descends along
+faithfully flat quasi-compact morphisms holds for a homomorphism of abelian varieties exactly when
+it holds for its base change along a field extension. -/
+theorem property_toSchemeHom_baseChange_iff {A B : AbelianVariety K} (f : A ⟶ B)
+    (L : Type u) [Field L] [Algebra K L]
+    (P : MorphismProperty Scheme.{u}) [P.IsStableUnderBaseChange]
+    [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact)] :
+    P (Hom.toSchemeHom (Hom.baseChange f L)) ↔ P (Hom.toSchemeHom f) := by
+  let Q : MorphismProperty Scheme.{u} := @Surjective ⊓ @Flat ⊓ @QuasiCompact
+  have : (@Surjective ⊓ @Flat : MorphismProperty Scheme.{u}).IsStableUnderBaseChange :=
+    MorphismProperty.IsStableUnderBaseChange.inf
+  have : Q.IsStableUnderBaseChange := MorphismProperty.IsStableUnderBaseChange.inf
+  exact MorphismProperty.iff_of_isPullback (P := P) (Q := Q) (isPullback_toSchemeHom_baseChange f L)
+    (Q.of_isPullback (isPullback_baseChangeπ B L).flip
+      ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩)
+
+/-- A homomorphism of abelian varieties is finite exactly when its base change along a field
+extension is finite. -/
+theorem isFinite_toSchemeHom_baseChange_iff {A B : AbelianVariety K} (f : A ⟶ B)
+    (L : Type u) [Field L] [Algebra K L] :
+    IsFinite (Hom.toSchemeHom (Hom.baseChange f L)) ↔ IsFinite (Hom.toSchemeHom f) :=
+  property_toSchemeHom_baseChange_iff f L @IsFinite
 
 /-- Extending the ground field preserves closed immersions of abelian varieties. -/
 instance isClosedImmersion_baseChange {A B : AbelianVariety K} (f : A ⟶ B)

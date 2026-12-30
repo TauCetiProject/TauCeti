@@ -23,6 +23,7 @@ import TauCeti.AlgebraicGeometry.Pullback.FieldValued
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.GeometricallyIntegral
 import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.Comma.Over.Lift
 import TauCeti.Topology.KrullDimension.Basic
 
 /-!
@@ -216,10 +217,8 @@ private theorem nontrivial_sections_of_comp_effectivePicardLocusι [IsAlgClosed 
   -- The Hilbert scheme maps onto `W_d`, so the `K`-point `p` of `W_d` lifts to it.
   obtain ⟨x, hx⟩ := ((toEffectivePicardLocus f d).left.exists_comp_eq_iff_mem_range p.left).mpr
     ((toEffectivePicardLocus f d).left.surjective _)
-  refine ⟨Over.homMk x ?_, ?_⟩
-  · rw [← Over.w (toEffectivePicardLocus f d), reassoc_of% hx, Over.w p]
-  · rw [← toEffectivePicardLocus_comp_effectivePicardLocusι, ← Category.assoc]
-    exact congrArg (· ≫ _) (Over.OverMorphism.ext hx)
+  obtain ⟨x', hx'⟩ := ((toEffectivePicardLocus f d).liftEquiv p).symm ⟨x, hx⟩
+  exact ⟨x', by rw [← toEffectivePicardLocus_comp_effectivePicardLocusι, reassoc_of% hx']⟩
 
 open scoped PullbackFirstProjection FieldValuedPullback in
 variable {f d} in

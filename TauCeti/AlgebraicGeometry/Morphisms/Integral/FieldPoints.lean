@@ -7,8 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.Integral.Normal
 import TauCeti.AlgebraicGeometry.Morphisms.CodimensionOne.Normal
+import TauCeti.AlgebraicGeometry.Morphisms.Epi
+import TauCeti.AlgebraicGeometry.Morphisms.Integral.Affine
 import TauCeti.AlgebraicGeometry.Normalization.Normal
 import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.RingTheory.IntegralClosure.ExtendAlgHom
 
 /-!
@@ -19,7 +22,9 @@ canonical morphism from the function field of the target lifts. For a possibly d
 normal target, lifts of all field-valued points also imply integrality of the target.
 
 Points with values in an algebraically closed field lift along every surjective integral morphism
-(`AlgebraicGeometry.Scheme.Hom.exists_comp_eq_of_isIntegralHom`).
+(`AlgebraicGeometry.Scheme.Hom.exists_comp_eq_of_isIntegralHom`), and the lifts of a given point do
+not change when the field is extended
+(`AlgebraicGeometry.Scheme.Hom.bijective_comp_of_isIntegralHom`).
 -/
 
 public section
@@ -74,19 +79,45 @@ extending the field. -/
 theorem exists_comp_eq_of_isIntegralHom [IsIntegralHom f] [Surjective f] {K : Type u} [Field K]
     [IsAlgClosed K] (t : Spec (.of K) ⟶ Y) : ∃ x : Spec (.of K) ⟶ X, x ≫ f = t := by
   -- the fibre product is the spectrum of a nonzero integral `K`-algebra, which maps to `K`
-  let W := pullback f t
-  have : IsAffine W := isAffine_of_isAffineHom (pullback.snd f t)
-  have : Nonempty W := ⟨((pullback.snd f t).surjective default).choose⟩
-  let φ := Spec.preimage (W.isoSpec.inv ≫ pullback.snd f t)
-  have hφ : Spec.map φ = W.isoSpec.inv ≫ pullback.snd f t := Spec.map_preimage _
-  have hi : φ.hom.IsIntegral := by
-    rw [← IsIntegralHom.SpecMap_iff, hφ]
-    infer_instance
+  obtain ⟨R, φ, i, hi, h⟩ := f.exists_isPullback_specMap_of_isIntegralHom t
+  have : Surjective (Spec.map φ) := MorphismProperty.of_isPullback h ‹_›
+  have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp
+    ⟨((Spec.map φ).surjective default).choose⟩
   obtain ⟨χ, hχ⟩ := φ.hom.exists_ringHom_comp_eq_of_isIntegral (RingHom.id K) hi
     (by rw [(RingHom.injective_iff_ker_eq_bot _).mp φ.hom.injective]; exact bot_le)
   have hφχ : φ ≫ CommRingCat.ofHom χ = 𝟙 _ := CommRingCat.hom_ext hχ
-  refine ⟨Spec.map (CommRingCat.ofHom χ) ≫ W.isoSpec.inv ≫ pullback.fst f t, ?_⟩
-  rw [Category.assoc, Category.assoc, pullback.condition, ← Category.assoc W.isoSpec.inv, ← hφ,
-    ← Spec.map_comp_assoc, hφχ, Spec.map_id, Category.id_comp]
+  exact ⟨Spec.map (CommRingCat.ofHom χ) ≫ i, by
+    simp [h.w, ← Spec.map_comp_assoc, hφχ]⟩
+
+/-- **Lifts of an algebraically closed point along an integral morphism do not change under
+extension of the field.** Let `f : X ⟶ Y` be integral, `s : Spec Ω ⟶ Y` with `Ω` algebraically
+closed and `φ : Spec Ω' ⟶ Spec Ω` for a field, or only a domain, `Ω'`. Then `u ↦ φ ≫ u` is a
+bijection from the lifts of `s` to `X` onto the lifts of `φ ≫ s`. The version for unramified
+morphisms, where `Ω` need only be separably closed, is
+`AlgebraicGeometry.Scheme.Hom.bijective_comp_of_formallyUnramified`. -/
+theorem bijective_comp_of_isIntegralHom [IsIntegralHom f] {Ω Ω' : Type u} [Field Ω]
+    [IsAlgClosed Ω] [CommRing Ω'] [IsDomain Ω'] (φ : Spec (.of Ω') ⟶ Spec (.of Ω))
+    (s : Spec (.of Ω) ⟶ Y) :
+    Function.Bijective fun u : {u : Spec (.of Ω) ⟶ X // u ≫ f = s} ↦
+      (⟨φ ≫ u.val, by rw [Category.assoc, u.property]⟩ :
+        {v : Spec (.of Ω') ⟶ X // v ≫ f = φ ≫ s}) := by
+  refine ⟨fun u v h ↦ Subtype.ext ((cancel_epi φ).mp congr(($h).val)), ?_⟩
+  rintro ⟨v, hv⟩
+  -- the fibre of `f` over `s` is the spectrum of an integral `Ω`-algebra `R`
+  obtain ⟨R, ρ, i, hρ, h⟩ := f.exists_isPullback_specMap_of_isIntegralHom s
+  obtain ⟨g, rfl⟩ := Spec.map_surjective φ
+  let := ρ.hom.toAlgebra
+  let := g.hom.toAlgebra
+  have : Algebra.IsIntegral Ω R := ⟨hρ⟩
+  -- points of `Spec R` with values in `Ω` and in `Ω'` are its underlying scheme points
+  have hw : (h.lift v _ hv).IsOver (Spec (.of Ω)) := ⟨h.lift_snd v _ hv⟩
+  obtain ⟨⟨u, hu⟩, huw⟩ := (specOverPointEquivPrimeSpectrum Ω R Ω).surjective
+    (specOverPointEquivPrimeSpectrum Ω R Ω' ⟨_, hw⟩)
+  have hgu : Spec.map g ≫ u = h.lift v _ hv := congrArg Subtype.val <|
+    (specOverPointEquivPrimeSpectrum Ω R Ω').injective <|
+      (specOverPointEquivPrimeSpectrum_specMap_comp (Algebra.ofId Ω Ω') u).trans huw
+  have huρ : u ≫ Spec.map ρ = 𝟙 _ := hu.comp_over.trans (Spec.map_id _)
+  exact ⟨⟨u ≫ i, by rw [Category.assoc, h.w, reassoc_of% huρ]⟩,
+    Subtype.ext (by dsimp only; rw [reassoc_of% hgu, h.lift_fst])⟩
 
 end AlgebraicGeometry.Scheme.Hom

@@ -11,6 +11,7 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Grp
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.AlgebraicGeometry.Morphisms.Epi
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
+import TauCeti.CategoryTheory.Comma.Over.Lift
 
 /-!
 # Lang's theorem for commutative group schemes over a finite field
@@ -130,10 +131,7 @@ theorem surjective_rationalPointsNorm [LocallyOfFinitePresentation G.X.hom]
   have := locallyOfFiniteType_of_comp N.left G.X.hom
   obtain ⟨t₀, ht₀⟩ := (N.left.exists_comp_eq_iff_mem_range (T.hom ≫ y.left)).2
     ((surjective_frobeniusNorm k a ha G Module.finrank_pos.ne').surj _)
-  let t : T ⟶ G.X := Over.homMk t₀ (by
-    rw [← Over.w N, reassoc_of% ht₀, Over.w y]
-    exact Category.comp_id _)
-  have ht : t ≫ N = toUnit T ≫ y := Over.OverMorphism.ext ht₀
+  obtain ⟨t, ht⟩ := (N.liftEquiv (toUnit T ≫ y)).symm ⟨t₀, ht₀⟩
   -- `t` is fixed by the `q ^ n`-power Frobenius of `Spec Ω`: `F ^ n (t) / t = L (N t) = L y = 1`.
   have hyL : y ≫ (langMap k a ha G).hom.hom.hom = 1 :=
     (exists_comp_langKernelι_iff_comp_langMap k a ha y).1 (exists_comp_langKernelι k a ha y)

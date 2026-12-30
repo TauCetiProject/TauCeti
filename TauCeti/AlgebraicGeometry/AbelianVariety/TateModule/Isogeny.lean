@@ -29,7 +29,9 @@ by `d`. Since `T_ℓ A` is torsion-free over `ℤ_ℓ`, this gives:
 * `AbelianVariety.IsIsogeny.tateMap_baseChange_bijective`: in particular, for every isogeny, the
   induced map `V_ℓ A → V_ℓ B` on the rational Tate modules `V_ℓ = ℚ_ℓ ⊗ T_ℓ` is bijective.
 
-These statements make no assumption relating `ℓ` to the characteristic of the base field.
+These statements make no assumption relating `ℓ` to the characteristic of the base field. When `ℓ`
+is nonzero in the base field, the index of the image of `T_ℓ f` is computed in
+`TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Determinant`.
 
 ## References
 

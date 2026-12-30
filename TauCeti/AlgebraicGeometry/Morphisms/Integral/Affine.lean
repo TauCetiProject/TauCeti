@@ -22,6 +22,8 @@ downstairs. This file gives two ways to check this on fewer functions, or after 
 * `AlgebraicGeometry.IsIntegralHom.of_isPullback_of_isIntegralElem`: a morphism from a fibre product
   `Spec R ×_K Spec T` to `Spec A`, over `Spec R`, is integral as soon as the functions coming from
   `T` are integral over `A`.
+* `AlgebraicGeometry.Scheme.Hom.exists_isPullback_specMap_of_isIntegralHom`: the base change of an
+  integral morphism to the spectrum of a ring `R` is the spectrum of an integral `R`-algebra.
 -/
 
 public section
@@ -90,5 +92,18 @@ theorem IsIntegralHom.of_isPullback_of_isIntegralElem
   have : IsIntegralHom (e.hom ≫ f) := by rwa [← hφ, IsIntegralHom.SpecMap_iff]
   rw [← e.inv_hom_id_assoc f]
   infer_instance
+
+/-- The base change of an integral morphism to the spectrum of a ring `R` is the spectrum of an
+integral `R`-algebra. -/
+theorem Scheme.Hom.exists_isPullback_specMap_of_isIntegralHom {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsIntegralHom f] {R : Type u} [CommRing R] (s : Spec (.of R) ⟶ Y) :
+    ∃ (S : CommRingCat.{u}) (ρ : .of R ⟶ S) (i : Spec S ⟶ X),
+      ρ.hom.IsIntegral ∧ IsPullback i (Spec.map ρ) f s := by
+  have : IsAffine (pullback f s) := isAffine_of_isAffineHom (pullback.snd f s)
+  have h : IsPullback ((pullback f s).isoSpec.inv ≫ pullback.fst f s)
+      (Spec.map (Spec.preimage ((pullback f s).isoSpec.inv ≫ pullback.snd f s))) f s :=
+    .of_iso' (.of_hasPullback f s) (pullback f s).isoSpec.symm (Iso.refl _) (Iso.refl _)
+      (Iso.refl _) (by simp) (by simp) (by simp) (by simp)
+  exact ⟨_, _, _, IsIntegralHom.SpecMap_iff.mp (MorphismProperty.of_isPullback h ‹_›), h⟩
 
 end AlgebraicGeometry

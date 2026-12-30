@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.Fibers.Finite
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Affine
+import TauCeti.CategoryTheory.Comma.Over.Lift
 
 /-!
 # Finite fibres of field-valued points
@@ -55,11 +56,6 @@ rational lifts of a fixed rational point. -/
 instance CategoryTheory.Over.Hom.finite_rationalFiber {k : Type u} [Field k]
     {C T : Over (Spec (.of k))} (p : C ⟶ T) [LocallyQuasiFinite p.left] [QuasiCompact p.left]
     (q : 𝟙_ (Over (Spec (.of k))) ⟶ T) :
-    Finite {c : 𝟙_ (Over (Spec (.of k))) ⟶ C // c ≫ p = q} := by
-  have := p.left.finite_comp_eq q.left
+    Finite {c : 𝟙_ (Over (Spec (.of k))) ⟶ C // c ≫ p = q} :=
   -- as above, the underlying scheme of the unit of the slice is `Spec k` by definition
-  let F (c : {c : 𝟙_ (Over (Spec (.of k))) ⟶ C // c ≫ p = q}) :
-      {x : Spec (.of k) ⟶ C.left // x ≫ p.left = q.left} :=
-    ⟨c.val.left, (Over.comp_left _ _).symm.trans (congrArg Over.Hom.left c.property)⟩
-  exact Finite.of_injective F fun a b h ↦
-    Subtype.ext (Over.OverMorphism.ext (congrArg Subtype.val h))
+  (p.liftEquiv q).finite_iff.mpr (p.left.finite_comp_eq q.left)

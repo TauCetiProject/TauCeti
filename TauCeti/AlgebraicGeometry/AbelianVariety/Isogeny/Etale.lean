@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
 import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
+import TauCeti.CategoryTheory.Comma.Over.Lift
 
 /-!
 # Étale isogenies and their fibers on geometric points
@@ -84,15 +85,6 @@ theorem IsIsogeny.etale_of_charZero [CharZero K] (hf : IsIsogeny f) :
 
 variable {Ω : Type u} [Field Ω] [Algebra K Ω]
 
-/-- An `Ω`-valued scheme point of `A` lying over an `Ω`-valued point `y` of `B` is an `Ω`-valued
-point of `A` over `K`. -/
-private theorem comp_hom_eq_of_comp_eq
-    {y : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ B.toOver}
-    {l : Spec (.of Ω) ⟶ A.toScheme} (hl : l ≫ Hom.toSchemeHom f = y.left) :
-    l ≫ A.toOver.hom = Spec.map (CommRingCat.ofHom (algebraMap K Ω)) := by
-  rw [← Hom.toSchemeHom_comp_hom f, reassoc_of% hl]
-  exact Over.w y
-
 variable [IsSepClosed Ω]
 
 /-- **The fibers of an étale isogeny on geometric points.** For a separably closed extension `Ω`
@@ -107,10 +99,9 @@ theorem IsIsogeny.natCard_fiber_eq_deg (hf : IsIsogeny f) [Etale (Hom.toSchemeHo
   rw [deg_eq_finrank hf (y.left (default : Spec (.of Ω)))]
   refine (Nat.card_congr (Equiv.trans ?_ i.symm)).trans
     (FiniteEtaleScheme.natCard_fiber_obj (.ofHom (Hom.toSchemeHom f)) y.left)
-  exact
-    { toFun x := Over.homMk x.val.left (congrArg Over.Hom.left x.property)
-      invFun l := ⟨Over.homMk l.left (comp_hom_eq_of_comp_eq (Over.w l)),
-        Over.OverMorphism.ext (Over.w l)⟩
+  exact ((Hom.toOverHom f).liftEquiv y).trans
+    { toFun l := Over.homMk l.val l.property
+      invFun l := ⟨l.left, Over.w l⟩
       left_inv _ := rfl
       right_inv _ := rfl }
 
@@ -125,7 +116,7 @@ theorem exists_comp_eq_of_isSepClosed [Etale (Hom.toSchemeHom f)]
   obtain ⟨a, ha⟩ := (Hom.toSchemeHom f).surjective (y.left (default : Spec (.of Ω)))
   -- The fiber of `f` over `y` is étale over `Ω`, so it has an `Ω`-valued point.
   obtain ⟨l, hl, -⟩ := Scheme.exists_fac_of_etale_of_isSepClosed (Hom.toSchemeHom f) y.left a ha
-  exact ⟨Over.homMk l (comp_hom_eq_of_comp_eq hl), Over.OverMorphism.ext hl⟩
+  exact ⟨_, (((Hom.toOverHom f).liftEquiv y).symm ⟨l, hl⟩).property⟩
 
 variable (Ω) in
 /-- **The kernel of an étale isogeny on geometric points has as many elements as the degree.** -/
