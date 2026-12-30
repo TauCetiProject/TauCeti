@@ -195,8 +195,7 @@ theorem apply_eq_zero_of_notMem (hψ : IsKummerMap D T ψ) {g : Gal(Ω/E)}
   have : NeZero (ℓ ^ ν) := ⟨D.pos.ne'⟩
   obtain ⟨y, hy, hyψ⟩ := hψ
   rw [← ZMod.toRatAddCircle_eq_zero (ℓ ^ ν), ← one_mul (ψ g), ← hyψ,
-    (RelationSetting.mem_relations.1 hy).eq_zero_of_notMem _ hg]
-  rfl
+    (RelationSetting.mem_relations.1 hy).eq_zero_of_notMem _ hg, zero_apply]
 
 /-- The zero map is a Kummer map, for the zero relation. -/
 theorem zero : IsKummerMap D T (0 : Gal(Ω/E) → ZMod (ℓ ^ ν)) :=
