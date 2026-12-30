@@ -64,13 +64,11 @@ private theorem prime_sub_one_pos : (0 : ℤ) < p - 1 := by
   have := (Fact.out : p.Prime).two_le
   lia
 
-/-- The filtration is stable under `β`, which raises the exponent of `t_r` and does not change the
-second factor. -/
-private theorem bockstein_smul_mem_filtration : ∀ v ∈ filtration ℳ (p - 1) n,
-    (bockstein : OddPrimeSteenrodAlgebra p) • v ∈ filtration ℳ (p - 1) n := by
-  refine filtration_le_iff (U := (filtration ℳ (p - 1) n).comap (DistribSMul.toAddMonoidHom
-    (SingerModule M) (bockstein : OddPrimeSteenrodAlgebra p))).2 fun t e ht a ha ↦ ?_
-  rw [AddSubgroup.mem_comap, DistribSMul.toAddMonoidHom_apply]
+/-- The Bockstein `β` maps the terms which span a step of the filtration into that step: it raises
+the exponent of `t_r` and does not change the second factor. -/
+private theorem bockstein_smul_single_mem_filtration {t e : ℤ} (ht : (p - 1) * (e - n) ≤ t)
+    {a : M} (ha : a ∈ ℳ e) :
+    (bockstein : OddPrimeSteenrodAlgebra p) • single t a ∈ filtration ℳ (p - 1) n := by
   obtain ⟨r, rfl | rfl⟩ := Int.even_or_odd' t
   · simp
   · rw [bockstein_smul_single_two_mul_add_one]
@@ -86,17 +84,14 @@ private theorem prime_sub_one_mul_le {s j : ℕ} (hj : j ∈ Finset.range (s / p
   have : (p : ℤ) * j ≤ s := mod_cast h
   linarith
 
-/-- The filtration is stable under the reduced powers. -/
-private theorem reducedPower_smul_mem_filtration
+/-- The reduced powers map the terms which span a step of the filtration into that step. -/
+private theorem reducedPower_smul_single_mem_filtration
     (hβ : ∀ e, ∀ a ∈ ℳ e, (bockstein : OddPrimeSteenrodAlgebra p) • a ∈ ℳ (e + 1))
     (hP : ∀ (i : ℕ) (e : ℤ), ∀ a ∈ ℳ e,
-      (reducedPower i : OddPrimeSteenrodAlgebra p) • a ∈ ℳ (e + 2 * ((p - 1) * i))) (s : ℕ) :
-    ∀ v ∈ filtration ℳ (p - 1) n,
-      (reducedPower s : OddPrimeSteenrodAlgebra p) • v ∈ filtration ℳ (p - 1) n := by
+      (reducedPower i : OddPrimeSteenrodAlgebra p) • a ∈ ℳ (e + 2 * ((p - 1) * i))) (s : ℕ)
+    {t e : ℤ} (ht : (p - 1) * (e - n) ≤ t) {a : M} (ha : a ∈ ℳ e) :
+    (reducedPower s : OddPrimeSteenrodAlgebra p) • single t a ∈ filtration ℳ (p - 1) n := by
   have hp := prime_sub_one_pos p
-  refine filtration_le_iff (U := (filtration ℳ (p - 1) n).comap (DistribSMul.toAddMonoidHom
-    (SingerModule M) (reducedPower s : OddPrimeSteenrodAlgebra p))).2 fun t e ht a ha ↦ ?_
-  rw [AddSubgroup.mem_comap, DistribSMul.toAddMonoidHom_apply]
   obtain ⟨r, rfl | rfl⟩ := Int.even_or_odd' t
   · rcases s with - | s
     · simpa using single_mem_filtration ht ha
@@ -120,10 +115,15 @@ theorem smul_mem_filtration
     (hP : ∀ (i : ℕ) (e : ℤ), ∀ a ∈ ℳ e,
       (reducedPower i : OddPrimeSteenrodAlgebra p) • a ∈ ℳ (e + 2 * ((p - 1) * i)))
     (θ : OddPrimeSteenrodAlgebra p) {v : SingerModule M} (hv : v ∈ filtration ℳ (p - 1) n) :
-    θ • v ∈ filtration ℳ (p - 1) n :=
-  (filtration ℳ (p - 1) n).smul_mem_of_adjoin_zmod_eq_top adjoin_insert_bockstein_range_reducedPower
-    (Set.forall_mem_insert.2 ⟨bockstein_smul_mem_filtration,
-      Set.forall_mem_range.2 (reducedPower_smul_mem_filtration hβ hP)⟩) θ hv
+    θ • v ∈ filtration ℳ (p - 1) n := by
+  refine (filtration ℳ (p - 1) n).smul_mem_of_adjoin_zmod_eq_top
+    adjoin_insert_bockstein_range_reducedPower
+    (fun θ hθ ↦ filtration_le_iff (U := (filtration ℳ (p - 1) n).comap
+      (DistribSMul.toAddMonoidHom (SingerModule M) θ)).2 fun t e ht a ha ↦ ?_) θ hv
+  rw [AddSubgroup.mem_comap, DistribSMul.toAddMonoidHom_apply]
+  obtain rfl | ⟨s, rfl⟩ := hθ
+  · exact bockstein_smul_single_mem_filtration ht ha
+  · exact reducedPower_smul_single_mem_filtration hβ hP s ht ha
 
 end Stable
 

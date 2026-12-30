@@ -56,15 +56,14 @@ section Stable
 variable {M : Type*} [AddCommGroup M] [Module ModTwoSteenrodAlgebra M] {ℳ : ℤ → AddSubgroup M}
   {n : ℤ}
 
-/-- The filtration is stable under the squares. In Singer's formula for `Sq^s (x^r ⊗ a)`, the term
-`x^(r + s - j) ⊗ Sq^j a` occurs for `2 j ≤ s` only, so the exponent grows at least as much as the
-degree of the second factor. -/
-private theorem steenrodSq_smul_mem_filtration
-    (hℳ : ∀ (i : ℕ) (e : ℤ), ∀ a ∈ ℳ e, steenrodSq i • a ∈ ℳ (e + i)) (s : ℕ) :
-    ∀ v ∈ filtration ℳ 1 n, steenrodSq s • v ∈ filtration ℳ 1 n := by
-  refine filtration_le_iff (U := (filtration ℳ 1 n).comap
-    (DistribSMul.toAddMonoidHom (SingerModule M) (steenrodSq s))).2 fun r e hr a ha ↦ ?_
-  rw [AddSubgroup.mem_comap, DistribSMul.toAddMonoidHom_apply, steenrodSq_smul_single]
+/-- The squares map the terms which span a step of the filtration into that step. In Singer's
+formula for `Sq^s (x^r ⊗ a)`, the term `x^(r + s - j) ⊗ Sq^j a` occurs for `2 j ≤ s` only, so the
+exponent grows at least as much as the degree of the second factor. -/
+private theorem steenrodSq_smul_single_mem_filtration
+    (hℳ : ∀ (i : ℕ) (e : ℤ), ∀ a ∈ ℳ e, steenrodSq i • a ∈ ℳ (e + i)) (s : ℕ) {r e : ℤ}
+    (hr : 1 * (e - n) ≤ r) {a : M} (ha : a ∈ ℳ e) :
+    steenrodSq s • single r a ∈ filtration ℳ 1 n := by
+  rw [steenrodSq_smul_single]
   refine sum_mem fun j hj ↦ zsmul_mem (single_mem_filtration ?_ (hℳ j e a ha)) _
   have := Finset.mem_range.1 hj
   lia
@@ -74,9 +73,13 @@ degrees in `M` by `i`. -/
 theorem smul_mem_filtration
     (hℳ : ∀ (i : ℕ) (e : ℤ), ∀ a ∈ ℳ e, steenrodSq i • a ∈ ℳ (e + i))
     (θ : ModTwoSteenrodAlgebra) {v : SingerModule M} (hv : v ∈ filtration ℳ 1 n) :
-    θ • v ∈ filtration ℳ 1 n :=
-  (filtration ℳ 1 n).smul_mem_of_adjoin_zmod_eq_top adjoin_range_steenrodSq
-    (Set.forall_mem_range.2 (steenrodSq_smul_mem_filtration hℳ)) θ hv
+    θ • v ∈ filtration ℳ 1 n := by
+  refine (filtration ℳ 1 n).smul_mem_of_adjoin_zmod_eq_top adjoin_range_steenrodSq
+    (fun θ hθ ↦ filtration_le_iff (U := (filtration ℳ 1 n).comap
+      (DistribSMul.toAddMonoidHom (SingerModule M) θ)).2 fun r e hr a ha ↦ ?_) θ hv
+  rw [AddSubgroup.mem_comap, DistribSMul.toAddMonoidHom_apply]
+  obtain ⟨s, rfl⟩ := hθ
+  exact steenrodSq_smul_single_mem_filtration hℳ s hr ha
 
 end Stable
 
