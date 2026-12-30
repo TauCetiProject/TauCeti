@@ -287,7 +287,7 @@ theorem fittingDegree_eq_add_of_exact (hv : ∀ x, 0 ≤ v x) [Module.FinitePres
   obtain ⟨c, hc, hdc⟩ := v.exists_fittingIdeal_eq_span_and_fittingDegree_eq (M := C)
   rw [hda, hdc, ← v.map_mul]
   refine v.fittingDegree_eq_of_fittingIdeal_eq_span hv ?_
-  rw [fittingIdeal_eq_mul_of_exact_of_finitePresentation hi hq hiq, ha, hc,
+  rw [fittingIdeal_zero_eq_mul_of_exact_of_isPruferDomain hi hq hiq, ha, hc,
     Ideal.span_singleton_mul_span_singleton]
 
 /-- **Fargues's degree is subadditive along right exact sequences.** Over a valuation ring with an
@@ -303,7 +303,7 @@ theorem fittingDegree_le_add_of_exact (hv : ∀ x, 0 ≤ v x) [Module.Finite V A
   refine v.fittingDegree_le_add_of_fittingIdeal_mul_le hv ?_
   -- `B` is an extension of `C` by the image of `A`, a quotient of `A`.
   have hex : Function.Exact (range i).subtype q := fun b ↦ (hiq b).trans (by simp)
-  rw [fittingIdeal_eq_mul_of_exact_of_finitePresentation (Submodule.injective_subtype _) hq hex]
+  rw [fittingIdeal_zero_eq_mul_of_exact_of_isPruferDomain (Submodule.injective_subtype _) hq hex]
   exact Ideal.mul_mono_left (fittingIdeal_le_of_surjective i.surjective_rangeRestrict 0)
 
 end ValuationRing
