@@ -11,6 +11,8 @@ public import Mathlib.Analysis.ODE.Basic
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.ODE.ExistUnique
@@ -57,13 +59,15 @@ regularity and the uniqueness of solutions.
   lift of a characteristic curve of a twice differentiable solution solves the characteristic
   system. The derivatives are within a set of times, which allows endpoints; the `hasDerivAt`
   forms are the two-sided case.
+* `TauCeti.fderiv_apply_eq_inner_characteristicField`: the derivative of `F` in any direction in
+  terms of the characteristic field and the partial derivative `∂_zF`.
 * `TauCeti.fderiv_apply_characteristicField`: `F` is a first integral of its characteristic field.
 * `IsIntegralCurveOn.apply_eq_of_characteristicField`: `F` is constant along solutions of the
   characteristic system.
 * `ContDiffAt.characteristicField`: the field of a `C^{n+1}` function is `Cⁿ`.
 * `ContDiffOn.exists_contDiffOn_localFlow_characteristicField`,
   `ContDiffAt.exists_contDiffOn_localFlow_characteristicField` and
-  `IsIntegralCurveOn.eqOn_of_characteristicField`: local existence with `C^{n+1}` dependence on
+  `IsIntegralCurveOn.eqOn_of_characteristicField`: a local flow with `C^{n+1}` dependence on
   the initial point for `F` of class `C^{n+2}`, including `n = ∞`, and uniqueness for `F` of
   class `C²`.
 * `TauCeti.characteristicField_fst_of_quasilinear` and
@@ -71,7 +75,7 @@ regularity and the uniqueness of solutions.
   `⟪b(x, z), p⟫ + c(x, z) = 0` the `(x, z)`-equations are `x' = b(x, z)`, `z' = ⟪b(x, z), p⟫`.
 * `TauCeti.characteristicField_snd_fst_of_quasilinear_of_eq_zero`: where the quasilinear `F`
   vanishes the second equation is `z' = -c(x, z)`, so the `(x, z)`-equations do not involve `p`.
-* `TauCeti.isIntegralCurve_characteristicField_inner_const`: for the transport equation
+* `TauCeti.isIntegralCurve_characteristicField_inner_const_left`: for the transport equation
   `⟪b, ∇u⟫ = 0` with constant `b`, the characteristics are `s ↦ (x + s b, z + s ⟪b, p⟫, p)`.
 
 ## References
@@ -108,16 +112,6 @@ theorem inner_characteristicField_fst (F : E × ℝ × E → ℝ) (q : E × ℝ 
     ⟪(characteristicField F q).1, w⟫ = fderiv ℝ F q (0, 0, w) := by
   simp [characteristicField]
 
-/-- The derivative of `F` in a direction `(a, b, c)`, split into its position, value and momentum
-parts. -/
-private theorem fderiv_apply_eq_add_inner_characteristicField_fst (F : E × ℝ × E → ℝ)
-    (q : E × ℝ × E) (a : E) (b : ℝ) (c : E) :
-    fderiv ℝ F q (a, b, c) = fderiv ℝ F q (a, 0) + b * fderiv ℝ F q (0, 1, 0) +
-      ⟪(characteristicField F q).1, c⟫ := by
-  have h : ((a, b, c) : E × ℝ × E) = (a, 0) + b • ((0 : E), (1 : ℝ), (0 : E)) + (0, 0, c) := by
-    ext <;> simp
-  rw [h, map_add, map_add, map_smul, smul_eq_mul, inner_characteristicField_fst]
-
 /-- The `z`-component of the characteristic field is the inner product `⟪∂ₚF, p⟫` of its
 `x`-component with the momentum. -/
 theorem characteristicField_snd_fst_eq_inner (F : E × ℝ × E → ℝ) (q : E × ℝ × E) :
@@ -128,8 +122,8 @@ theorem characteristicField_snd_fst_eq_inner (F : E × ℝ × E → ℝ) (q : E 
 momentum, applied to the momentum. -/
 @[simp]
 theorem characteristicField_snd_fst (F : E × ℝ × E → ℝ) (q : E × ℝ × E) :
-    (characteristicField F q).2.1 = fderiv ℝ F q (0, 0, q.2.2) :=
-  inner_characteristicField_fst F q q.2.2
+    (characteristicField F q).2.1 = fderiv ℝ F q (0, 0, q.2.2) := by
+  rw [characteristicField_snd_fst_eq_inner, inner_characteristicField_fst]
 
 /-- The `p`-component `-∂ₓF - (∂_zF) p` of the characteristic field, tested against a vector `w`:
 the derivatives of `F` in the position, in the direction `w`, and in the value enter. -/
@@ -139,19 +133,27 @@ theorem inner_characteristicField_snd_snd (F : E × ℝ × E → ℝ) (q : E × 
       -fderiv ℝ F q (w, 0) - fderiv ℝ F q (0, 1, 0) * ⟪q.2.2, w⟫ := by
   simp [characteristicField, inner_sub_left, real_inner_smul_left, ← Prod.zero_eq_mk]
 
+/-- The derivative of `F` in a direction `(a, b, c)`, recovered from the characteristic field and
+the partial derivative `∂_zF`: it is `⟪∂ₚF, c⟫ + ⟪∂ₓF, a⟫ + (∂_zF) b`, where `⟪∂ₓF, a⟫` is
+`-⟪p', a⟫ - (∂_zF) ⟪p, a⟫` for the `p`-component `p'` of the field. -/
+theorem fderiv_apply_eq_inner_characteristicField (F : E × ℝ × E → ℝ) (q : E × ℝ × E) (a : E)
+    (b : ℝ) (c : E) :
+    fderiv ℝ F q (a, b, c) = ⟪(characteristicField F q).1, c⟫ -
+      ⟪(characteristicField F q).2.2, a⟫ + fderiv ℝ F q (0, 1, 0) * (b - ⟪q.2.2, a⟫) := by
+  have h : ((a, b, c) : E × ℝ × E) = (a, 0) + b • ((0 : E), (1 : ℝ), (0 : E)) + (0, 0, c) := by
+    ext <;> simp
+  rw [h, map_add, map_add, map_smul, smul_eq_mul, inner_characteristicField_fst,
+    inner_characteristicField_snd_snd]
+  ring
+
 /-- **`F` is a first integral of its characteristic field**: the derivative of `F` in the
 direction of the characteristic field vanishes. No differentiability of `F` is needed. -/
 @[simp]
 theorem fderiv_apply_characteristicField (F : E × ℝ × E → ℝ) (q : E × ℝ × E) :
     fderiv ℝ F q (characteristicField F q) = 0 := by
-  have h₁ := inner_characteristicField_snd_snd F q (characteristicField F q).1
-  have h₂ := fderiv_apply_eq_add_inner_characteristicField_fst F q (characteristicField F q).1
-    (characteristicField F q).2.1 (characteristicField F q).2.2
-  rw [characteristicField_snd_fst_eq_inner] at h₂
-  refine h₂.trans ?_
-  linear_combination h₁ +
-    real_inner_comm (characteristicField F q).2.2 (characteristicField F q).1 +
-    fderiv ℝ F q (0, 1, 0) * real_inner_comm q.2.2 (characteristicField F q).1
+  rw [fderiv_apply_eq_inner_characteristicField, characteristicField_snd_fst_eq_inner,
+    real_inner_comm (characteristicField F q).2.2, real_inner_comm q.2.2, sub_self, sub_self,
+    mul_zero, add_zero]
 
 variable {F : E × ℝ × E → ℝ}
 
@@ -169,18 +171,15 @@ theorem _root_.DifferentiableAt.characteristicField_eq {q : E × ℝ × E}
     hF.hasFDerivAt.comp q.2.2
       ((hasFDerivAt_prodMk_right q.1 (q.2.1, q.2.2)).comp q.2.2
         (hasFDerivAt_prodMk_right q.2.1 q.2.2))
-  have hx : HasFDerivAt (fun x ↦ F (x, q.2)) (fderiv ℝ F q ∘L inl ℝ E (ℝ × E)) q.1 :=
-    hF.hasFDerivAt.comp q.1 (hasFDerivAt_prodMk_left q.1 q.2)
   have hz : HasDerivAt (fun z ↦ F (q.1, z, q.2.2)) (fderiv ℝ F q (0, 1, 0)) q.2.1 :=
-    hF.hasFDerivAt.comp_hasDerivAt q.2.1
-      ((hasDerivAt_const q.2.1 q.1).prodMk ((hasDerivAt_id q.2.1).prodMk
-        (hasDerivAt_const q.2.1 q.2.2)))
+    hasDerivAt_slice_right_left hF
   have h₁ : (characteristicField F q).1 = gradient (fun p ↦ F (q.1, q.2.1, p)) q.2.2 :=
     ext_inner_right ℝ fun w ↦ by simp [inner_gradient_left, hp.fderiv]
   have h₂ : (characteristicField F q).2.2 = -gradient (fun x ↦ F (x, q.2)) q.1 -
       deriv (fun z ↦ F (q.1, z, q.2.2)) q.2.1 • q.2.2 :=
     ext_inner_right ℝ fun w ↦ by
-      simp [inner_sub_left, real_inner_smul_left, inner_gradient_left, hx.fderiv, hz.deriv]
+      simp [inner_sub_left, real_inner_smul_left, inner_gradient_left,
+        fderiv_slice_left (a := q.1) (b := q.2) hF, hz.deriv]
   exact Prod.ext h₁ (Prod.ext (by rw [characteristicField_snd_fst_eq_inner, h₁]) h₂)
 
 /-- **The differentiated equation.** Let `u` be differentiable near `y`, with gradient
@@ -210,12 +209,9 @@ theorem fderiv_gradient_apply_characteristicField_fst {u : E → ℝ} {y : E}
   refine ext_inner_right ℝ fun w ↦ ?_
   have hw : fderiv ℝ F q (w, fderiv ℝ u y w, A w) = 0 := by
     simpa using DFunLike.congr_fun hG₀ w
-  rw [fderiv_apply_eq_add_inner_characteristicField_fst, ← inner_gradient_left] at hw
-  have hsymm : ⟪A (characteristicField F q).1, w⟫ = ⟪(characteristicField F q).1, A w⟫ :=
-    isSymmetric_of_hasFDerivAt_gradient hu hgu.hasFDerivAt _ w
-  rw [hsymm, inner_characteristicField_snd_snd]
-  simp only [q] at hw ⊢
-  linarith
+  rw [fderiv_apply_eq_inner_characteristicField, ← inner_gradient_left, sub_self, mul_zero,
+    add_zero, sub_eq_zero] at hw
+  exact (isSymmetric_of_hasFDerivAt_gradient hu hgu.hasFDerivAt _ w).trans hw
 
 /-- **The structure theorem of the method of characteristics** (Evans, §3.2.1, Theorem 1). Let `u`
 be differentiable near `x(s)`, with gradient differentiable at `x(s)` (as it is when `u` is `C²`
@@ -259,7 +255,7 @@ theorem _root_.ContDiffAt.hasDerivWithinAt_prodMk_gradient_of_characteristicFiel
     HasDerivWithinAt (fun r ↦ (x r, u (x r), gradient u (x r)))
       (characteristicField F (x s, u (x s), gradient u (x s))) I s :=
   TauCeti.hasDerivWithinAt_prodMk_gradient_of_characteristicField
-    ((hu.eventually (by simp)).mono fun _ hy ↦ hy.differentiableAt (by norm_num))
+    (hu.eventually_differentiableAt (by norm_num))
     ((hu.gradient_right (m := 1) (by norm_num)).differentiableAt one_ne_zero) hFu hx
 
 /-- The structure theorem for a solution `u` which is `C²` at `x(s)`
@@ -301,31 +297,35 @@ protected theorem _root_.ContDiff.characteristicField {n : WithTop ℕ∞}
 
 /-- **Local existence and smooth dependence for the characteristic system.** If `F` is `C^{n+2}`
 on a neighbourhood of `q₀`, where `n` may be `∞`, the characteristic system has a local flow `Φ`
-with `Φ q 0 = q`, jointly `C^{n+1}` in the initial point and the time on a neighbourhood of
-`(q₀, 0)`, along which `r ↦ Φ q r` solves the system near `(q₀, 0)`. -/
+with `Φ q 0 = q` and the flow law `Φ q (t + u) = Φ (Φ q t) u`, jointly `C^{n+1}` in the initial
+point and the time on a neighbourhood of `(q₀, 0)`, along which `r ↦ Φ q r` solves the system near
+`(q₀, 0)`. -/
 theorem _root_.ContDiffOn.exists_contDiffOn_localFlow_characteristicField {n : ℕ∞}
     {s : Set (E × ℝ × E)} {q₀ : E × ℝ × E} (hF : ContDiffOn ℝ (n + 2) F s) (hs : s ∈ 𝓝 q₀) :
     ∃ (Φ : E × ℝ × E → ℝ → E × ℝ × E) (U : Set ((E × ℝ × E) × ℝ)), IsOpen U ∧ (q₀, 0) ∈ U ∧
       ContDiffOn ℝ (n + 1) (fun p ↦ Φ p.1 p.2) U ∧ (∀ q, Φ q 0 = q) ∧
+      (∀ q t u, Φ q (t + u) = Φ (Φ q t) u) ∧
       ∀ᶠ p in 𝓝 (q₀, 0), HasDerivAt (Φ p.1) (characteristicField F (Φ p.1 p.2)) p.2 := by
   have hv : ContDiffOn ℝ (n + 1) (characteristicField F) (interior s) := fun q hq ↦
     (ContDiffAt.characteristicField (by
       simpa [add_assoc, one_add_one_eq_two] using
         hF.contDiffAt (mem_interior_iff_mem_nhds.1 hq))).contDiffWithinAt
-  obtain ⟨Φ, U, hU, hq₀, hΦ, h₀, -, hder⟩ :=
-    ODE.exists_contDiffOn_localFlow _ hv (interior_mem_nhds.2 hs)
-  exact ⟨Φ, U, hU, hq₀, hΦ, h₀, hder⟩
+  exact ODE.exists_contDiffOn_localFlow _ hv (interior_mem_nhds.2 hs)
 
 /-- Local existence and smooth dependence for the characteristic system of a function `F` which
-is `C^{n+2}` at the point `q₀`, with `n` finite. -/
+is `C^{n+2}` at the point `q₀`, with `n` finite: a local flow, with the flow law, along which
+`r ↦ Φ q r` solves the system near `(q₀, 0)`. -/
 theorem _root_.ContDiffAt.exists_contDiffOn_localFlow_characteristicField {n : ℕ}
     {q₀ : E × ℝ × E} (hF : ContDiffAt ℝ (n + 2) F q₀) :
     ∃ (Φ : E × ℝ × E → ℝ → E × ℝ × E) (U : Set ((E × ℝ × E) × ℝ)), IsOpen U ∧ (q₀, 0) ∈ U ∧
       ContDiffOn ℝ (n + 1) (fun p ↦ Φ p.1 p.2) U ∧ (∀ q, Φ q 0 = q) ∧
+      (∀ q t u, Φ q (t + u) = Φ (Φ q t) u) ∧
       ∀ᶠ p in 𝓝 (q₀, 0), HasDerivAt (Φ p.1) (characteristicField F (Φ p.1 p.2)) p.2 := by
-  obtain ⟨s, hs, hFs⟩ := hF.contDiffOn le_rfl fun h ↦
-    absurd h (WithTop.coe_injective.ne (ENat.natCast_ne_top (n + 2)))
-  exact ContDiffOn.exists_contDiffOn_localFlow_characteristicField (n := n) hFs hs
+  have hn := WithTop.coe_injective.ne (ENat.natCast_ne_top (n + 2))
+  rw [WithTop.coe_natCast, Nat.cast_add, Nat.cast_ofNat] at hn
+  obtain ⟨s, hs, hFs⟩ := hF.contDiffOn le_rfl fun h ↦ absurd h hn
+  rw [← WithTop.coe_natCast] at hFs ⊢
+  exact ContDiffOn.exists_contDiffOn_localFlow_characteristicField hFs hs
 
 /-- **Uniqueness for the characteristic system.** Two solutions of the characteristic system of
 `F` on a preconnected set of times which agree at one time agree throughout, as soon as `F` is
@@ -374,7 +374,7 @@ theorem characteristicField_snd_fst_of_quasilinear_of_eq_zero {b : E × ℝ → 
 /-- The characteristic field of the transport equation `⟪b, ∇u⟫ = 0` with constant velocity `b`
 is `(b, ⟪b, p⟫, 0)`. -/
 @[simp]
-theorem characteristicField_inner_const (b : E) (q : E × ℝ × E) :
+theorem characteristicField_inner_const_left (b : E) (q : E × ℝ × E) :
     characteristicField (fun q ↦ ⟪b, q.2.2⟫) q = (b, ⟪b, q.2.2⟫, 0) := by
   rw [((differentiableAt_const b).inner ℝ differentiableAt_snd.snd).characteristicField_eq]
   simp [gradient_inner_const_left]
@@ -382,11 +382,11 @@ theorem characteristicField_inner_const (b : E) (q : E × ℝ × E) :
 /-- The characteristics of the transport equation `⟪b, ∇u⟫ = 0` with constant velocity `b` are
 `s ↦ (x + s b, z + s ⟪b, p⟫, p)`; where the equation holds, `⟪b, p⟫ = 0`, the position moves along
 a line and the value and the momentum are constant. -/
-theorem isIntegralCurve_characteristicField_inner_const (b : E) (q : E × ℝ × E) :
+theorem isIntegralCurve_characteristicField_inner_const_left (b : E) (q : E × ℝ × E) :
     IsIntegralCurve (fun s ↦ (q.1 + s • b, q.2.1 + s * ⟪b, q.2.2⟫, q.2.2))
       (fun _ ↦ characteristicField (fun q ↦ ⟪b, q.2.2⟫)) := by
   intro s
-  simp only [characteristicField_inner_const]
+  simp only [characteristicField_inner_const_left]
   refine HasDerivAt.congr_deriv (((hasDerivAt_id s).smul_const b |>.const_add q.1).prodMk
     (((hasDerivAt_id s).mul_const _ |>.const_add _).prodMk (hasDerivAt_const s q.2.2))) ?_
   simp
