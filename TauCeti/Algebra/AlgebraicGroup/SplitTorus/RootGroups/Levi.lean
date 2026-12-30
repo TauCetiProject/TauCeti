@@ -142,6 +142,8 @@ theorem levi_cocharacter_eq_range_sup_iSup_range [IsAlgClosed k] :
     (DiagonalizableGroup.coordinateRing k (SplitTorus.characterGroup (ULift.{u} (Fin r)))).obj
     fun _ ↦ AdditiveGroup.coordinateHopfAlgebra k
   let f : ∀ o, H ⟶ K o := Option.rec T.coordinateMap fun i ↦ D.rootHom i
+  -- By definition, the coordinate ring of the torus is the group algebra of its character lattice,
+  -- and that of `𝔾ₐ` is the symmetric algebra on `k`.
   have hdom (o : Option s) : IsDomain (K o) := by
     cases o
     exacts [inferInstanceAs (IsDomain (MonoidAlgebra k (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)))),
