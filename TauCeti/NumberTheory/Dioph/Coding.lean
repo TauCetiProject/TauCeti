@@ -68,9 +68,15 @@ namespace PolyCode
 def neg (p : PolyCode) : PolyCode :=
   .mul (.const (-1)) p
 
+/-- `PolyCode.neg` is defined as multiplication on the left by `const (-1)`. -/
+theorem neg_def (p : PolyCode) : p.neg = mul (const (-1)) p := (rfl)
+
 /-- Subtraction of coded polynomials, encoded as `p + (-1) * q`. -/
 def sub (p q : PolyCode) : PolyCode :=
   .add p (.neg q)
+
+/-- `PolyCode.sub` is defined as addition with `PolyCode.neg`. -/
+theorem sub_def (p q : PolyCode) : p.sub q = add p q.neg := (rfl)
 
 /-- Evaluates a coded polynomial on lists of integer assignments for the free and witness
 variables, defaulting out-of-range variables to `0`. -/
@@ -239,10 +245,6 @@ private theorem unpair_div_five_left_lt {n : ℕ} (hn : 0 < n) : (n / 5).unpair.
 private theorem unpair_div_five_right_lt {n : ℕ} (hn : 0 < n) : (n / 5).unpair.2 < n :=
   (Nat.unpair_right_le _).trans_lt (Nat.div_lt_self hn (by decide))
 
-private theorem div_mod_five_tag (q r : ℕ) (hr : r < 5) :
-    (5 * q + r) / 5 = q ∧ (5 * q + r) % 5 = r :=
-  (Nat.div_mod_unique (by decide : 0 < 5)).mpr ⟨Nat.add_comm r (5 * q), hr⟩
-
 /-- Encodes a `PolyCode` as a natural number using tag modulo 5. -/
 def encodeCode : PolyCode → ℕ
   | .const c => 5 * Encodable.encode c
@@ -299,30 +301,21 @@ theorem encodeCode_ofNatCode : ∀ n : ℕ, encodeCode (ofNatCode n) = n := by
 theorem ofNatCode_encodeCode (e : PolyCode) : ofNatCode (encodeCode e) = e := by
   induction e with
   | const c =>
-    have ⟨hd, hm⟩ := div_mod_five_tag (Encodable.encode c) 0 (by decide)
     rw [ofNatCode, encodeCode]
-    simp only [Nat.add_zero] at hd hm
-    simp only [hm, hd, ↓reduceDIte, Denumerable.ofNat_encode]
+    simp only [Nat.mul_mod_right, ↓reduceDIte, Nat.mul_div_cancel_left _ (by decide : 0 < 5),
+      Denumerable.ofNat_encode]
   | free i =>
-    have ⟨hd, hm⟩ := div_mod_five_tag i 1 (by decide)
     rw [ofNatCode, encodeCode]
-    simp only [hm, hd, show (1 : ℕ) ≠ 0 by decide, ↓reduceDIte]
+    simp [Nat.mul_add_div (by decide : 0 < 5)]
   | witness j =>
-    have ⟨hd, hm⟩ := div_mod_five_tag j 2 (by decide)
     rw [ofNatCode, encodeCode]
-    simp only [hm, hd, show (2 : ℕ) ≠ 0 by decide, show (2 : ℕ) ≠ 1 by decide,
-      ↓reduceDIte]
+    simp [Nat.mul_add_div (by decide : 0 < 5)]
   | add p q hp hq =>
-    have ⟨hd, hm⟩ := div_mod_five_tag (Nat.pair (encodeCode p) (encodeCode q)) 3 (by decide)
     rw [ofNatCode, encodeCode]
-    simp only [hm, hd, show (3 : ℕ) ≠ 0 by decide, show (3 : ℕ) ≠ 1 by decide,
-      show (3 : ℕ) ≠ 2 by decide, ↓reduceDIte, Nat.unpair_pair, hp, hq]
+    simp [Nat.mul_add_div (by decide : 0 < 5), Nat.unpair_pair, hp, hq]
   | mul p q hp hq =>
-    have ⟨hd, hm⟩ := div_mod_five_tag (Nat.pair (encodeCode p) (encodeCode q)) 4 (by decide)
     rw [ofNatCode, encodeCode]
-    simp only [hm, hd, show (4 : ℕ) ≠ 0 by decide, show (4 : ℕ) ≠ 1 by decide,
-      show (4 : ℕ) ≠ 2 by decide, show (4 : ℕ) ≠ 3 by decide, ↓reduceDIte,
-      Nat.unpair_pair, hp, hq]
+    simp [Nat.mul_add_div (by decide : 0 < 5), Nat.unpair_pair, hp, hq]
 
 instance instDenumerable : Denumerable PolyCode :=
   Denumerable.mk'
@@ -521,13 +514,13 @@ inductive IsVarProd (f : ℕ → PolyCode) : PolyCode → Prop
   | one : IsVarProd f (.const 1)
   | mul (i : ℕ) {p : PolyCode} : IsVarProd f p → IsVarProd f (.mul (f i) p)
 
-/-- A monomial term `const c * (fs * ws)` with free-variable block `fs` and witness-variable
-block `ws`. -/
+/-- A nonzero monomial term `const c * (fs * ws)` (`c ≠ 0`) with free-variable block `fs` and
+witness-variable block `ws`. -/
 inductive IsMonomial : PolyCode → Prop
-  | mk (c : ℤ) {fs ws : PolyCode} :
+  | mk {c : ℤ} (hc : c ≠ 0) {fs ws : PolyCode} :
       IsVarProd free fs → IsVarProd witness ws → IsMonomial (.mul (.const c) (.mul fs ws))
 
-/-- A right-associated sum of monomial terms terminated by `const 0`. -/
+/-- A right-associated sum of nonzero monomial terms terminated by `const 0`. -/
 inductive IsNormalForm : PolyCode → Prop
   | zero : IsNormalForm (.const 0)
   | add {m p : PolyCode} : IsMonomial m → IsNormalForm p → IsNormalForm (.add m p)
@@ -567,20 +560,6 @@ private theorem isVarProd_foldr (f : ℕ → PolyCode) (l : List ℕ) :
   | nil => exact .one
   | cons i _ ih => exact .mul i ih
 
-private theorem isMonomial_monomToCode (m : Monom) : (monomToCode m).IsMonomial :=
-  .mk m.1 (isVarProd_foldr free m.2.1) (isVarProd_foldr witness m.2.2)
-
-private theorem isNormalForm_ofMonomialList (l : List Monom) :
-    (ofMonomialList l).IsNormalForm := by
-  induction l with
-  | nil => exact .zero
-  | cons m _ ih => exact .add (isMonomial_monomToCode m) ih
-
-/-- Every normalized polynomial satisfies `PolyCode.IsNormalForm`. -/
-@[simp]
-theorem isNormalForm_normalize (e : PolyCode) : e.normalize.IsNormalForm :=
-  isNormalForm_ofMonomialList e.toMonomialList
-
 private theorem coeff_ne_zero_of_mem_toMonomialList {e : PolyCode} {t : Monom}
     (ht : t ∈ e.toMonomialList) : t.1 ≠ 0 := by
   induction e generalizing t with
@@ -598,6 +577,23 @@ private theorem coeff_ne_zero_of_mem_toMonomialList {e : PolyCode} {t : Monom}
     obtain ⟨h₁, h₂⟩ := List.mem_product.mp hm
     exact mul_ne_zero (hp h₁) (hq h₂)
 
+private theorem isMonomial_monomToCode {m : Monom} (hm : m.1 ≠ 0) :
+    (monomToCode m).IsMonomial :=
+  .mk hm (isVarProd_foldr free m.2.1) (isVarProd_foldr witness m.2.2)
+
+private theorem isNormalForm_ofMonomialList {l : List Monom} (hl : ∀ t ∈ l, t.1 ≠ 0) :
+    (ofMonomialList l).IsNormalForm := by
+  induction l with
+  | nil => exact .zero
+  | cons m _ ih =>
+    exact .add (isMonomial_monomToCode (hl m (List.mem_cons_self ..)))
+      (ih fun s hs => hl s (List.mem_cons_of_mem _ hs))
+
+/-- Every normalized polynomial satisfies `PolyCode.IsNormalForm`. -/
+@[simp]
+theorem isNormalForm_normalize (e : PolyCode) : e.normalize.IsNormalForm :=
+  isNormalForm_ofMonomialList fun _ => coeff_ne_zero_of_mem_toMonomialList
+
 private theorem ofMonomialList_cons (t : Monom) (l : List Monom) :
     ofMonomialList (t :: l) = add (monomToCode t) (ofMonomialList l) :=
   (rfl)
@@ -609,15 +605,15 @@ private theorem toMonomialList_foldr_mul (f : ℕ → PolyCode) (g : ℕ → Lis
   induction l with
   | nil => simp [toMonomialList]
   | cons i l ih =>
-    simp [toMonomialList, mulMonomList, mulMonom, hfg, ih, SProd.sprod, List.product]
+    simp [toMonomialList, mulMonomList, mulMonom, hfg, ih]
 
 private theorem toMonomialList_monomToCode {t : Monom} (ht : t.1 ≠ 0) :
     (monomToCode t).toMonomialList = [t] := by
   have hfs := toMonomialList_foldr_mul free (fun i => ([i], [])) (fun _ => rfl) t.2.1
   have hws := toMonomialList_foldr_mul witness (fun j => ([], [j])) (fun _ => rfl) t.2.2
   simp only [monomToCode, toMonomialList, mulMonomList, mulMonom, ht, ↓reduceIte, hfs, hws,
-    List.flatMap_singleton', SProd.sprod, List.product, List.flatMap_cons, List.flatMap_nil,
-    List.map_cons, List.map_nil, List.append_nil, List.nil_append, mul_one]
+    List.flatMap_singleton', List.product_cons, List.nil_product, List.map_cons, List.map_nil,
+    List.append_nil, List.nil_append, mul_one]
   cases t with | mk c p => cases p; simp
 
 private theorem toMonomialList_ofMonomialList {l : List Monom} (hl : ∀ t ∈ l, t.1 ≠ 0) :
@@ -672,11 +668,37 @@ theorem normalize_witness (j : ℕ) :
       add (mul (const 1) (mul (const 1) (mul (witness j) (const 1)))) (const 0) :=
   (rfl)
 
+private theorem exists_foldr_of_isVarProd {f : ℕ → PolyCode} {p : PolyCode}
+    (hp : IsVarProd f p) :
+    ∃ l : List ℕ, p = l.foldr (fun i acc => .mul (f i) acc) (.const 1) := by
+  induction hp with
+  | one => exact ⟨[], rfl⟩
+  | mul i _ ih =>
+    obtain ⟨l, rfl⟩ := ih
+    exact ⟨i :: l, rfl⟩
+
+private theorem exists_ofMonomialList_of_isNormalForm {e : PolyCode} (he : e.IsNormalForm) :
+    ∃ l : List Monom, (∀ t ∈ l, t.1 ≠ 0) ∧ e = ofMonomialList l := by
+  induction he with
+  | zero => exact ⟨[], by simp, rfl⟩
+  | add hm _ ih =>
+    rcases hm with ⟨hc, hfs, hws⟩
+    obtain ⟨fs, rfl⟩ := exists_foldr_of_isVarProd hfs
+    obtain ⟨ws, rfl⟩ := exists_foldr_of_isVarProd hws
+    obtain ⟨l, hl, rfl⟩ := ih
+    exact ⟨(_, fs, ws) :: l, by simpa [hc] using hl, rfl⟩
+
+/-- A coded polynomial is fixed by `PolyCode.normalize` if and only if it satisfies
+`PolyCode.IsNormalForm`. -/
+theorem normalize_eq_self_iff (e : PolyCode) : e.normalize = e ↔ e.IsNormalForm := by
+  refine ⟨fun h => h ▸ isNormalForm_normalize e, fun he => ?_⟩
+  obtain ⟨l, hl, rfl⟩ := exists_ofMonomialList_of_isNormalForm he
+  rw [normalize, toMonomialList_ofMonomialList hl]
+
 /-- Normalization is idempotent. -/
 @[simp]
-theorem normalize_normalize (e : PolyCode) : e.normalize.normalize = e.normalize := by
-  simp only [normalize]
-  rw [toMonomialList_ofMonomialList fun _ => coeff_ne_zero_of_mem_toMonomialList]
+theorem normalize_normalize (e : PolyCode) : e.normalize.normalize = e.normalize :=
+  (normalize_eq_self_iff _).2 (isNormalForm_normalize e)
 
 /-- A zero left summand drops out under normalization. -/
 theorem normalize_add_of_normalize_eq_const_zero {p q : PolyCode}
@@ -706,8 +728,7 @@ theorem normalize_mul_of_normalize_left_eq_add {p q m p' : PolyCode}
     (hp : p.normalize = add m p') :
     (mul p q).normalize = (add (mul m q) (mul p' q)).normalize := by
   obtain ⟨t, l, hp', rfl, rfl, ht, hl⟩ := toMonomialList_eq_cons_of_normalize hp
-  simp [normalize, toMonomialList, mulMonomList, hp', toMonomialList_monomToCode ht, hl,
-    SProd.sprod, List.product]
+  simp [normalize, toMonomialList, mulMonomList, hp', toMonomialList_monomToCode ht, hl]
 
 /-- Multiplication by a single normalized monomial distributes on the right in order. -/
 theorem normalize_mul_of_normalize_right_eq_add {p q m n q' : PolyCode}
@@ -721,7 +742,7 @@ theorem normalize_mul_of_normalize_right_eq_add {p q m n q' : PolyCode}
   subst hrest
   obtain ⟨s, l, hq₂, rfl, rfl, hs, hl⟩ := toMonomialList_eq_cons_of_normalize hq
   simp [normalize, toMonomialList, mulMonomList, hp₁, hq₂, toMonomialList_monomToCode ht,
-    toMonomialList_monomToCode hs, hl, SProd.sprod, List.product]
+    toMonomialList_monomToCode hs, hl]
 
 /-- Normalizing the product of two nonzero monomials multiplies their coefficients and concatenates
 their free and witness variable blocks in order. -/
@@ -743,17 +764,20 @@ theorem normalize_mul_monomial {c₁ c₂ : ℤ} (hc₁ : c₁ ≠ 0) (hc₂ : c
   have h₂ := toMonomialList_monomToCode (t := (c₂, fs₂, ws₂)) hc₂
   dsimp only [monomToCode] at h₁ h₂
   rw [normalize, toMonomialList, h₁, h₂]
-  simp only [mulMonomList, mulMonom, ofMonomialList, monomToCode, SProd.sprod, List.product,
-    List.flatMap_cons, List.flatMap_nil, List.map_cons, List.map_nil, List.append_nil,
+  simp only [mulMonomList, mulMonom, ofMonomialList, monomToCode, List.product_cons,
+    List.nil_product, List.map_cons, List.map_nil, List.append_nil,
     List.foldr_cons, List.foldr_nil]
 
 private theorem sum_mulMonomList {R : Type*} [NonUnitalNonAssocSemiring R] (f : Monom → R)
     (hf : ∀ m₁ m₂ : Monom, f (mulMonom m₁ m₂) = f m₁ * f m₂)
     (l₁ l₂ : List Monom) :
     ((mulMonomList l₁ l₂).map f).sum = (l₁.map f).sum * (l₂.map f).sum := by
-  simp only [mulMonomList, SProd.sprod, List.product, List.map_map, List.flatMap_def,
-    List.map_flatten, List.sum_flatten, Function.comp_def, hf, List.sum_map_mul_left,
-    List.sum_map_mul_right]
+  induction l₁ with
+  | nil => simp [mulMonomList]
+  | cons m l₁ ih =>
+    rw [mulMonomList, List.product_cons, List.map_append, List.map_append, List.sum_append,
+      List.map_cons, List.sum_cons, add_mul, ← ih]
+    simp only [mulMonomList, List.map_map, Function.comp_def, hf, List.sum_map_mul_left]
 
 private theorem toMvPolynomial_monomToCode (n m : ℕ) (t : Monom) :
     (monomToCode t).toMvPolynomial n m =

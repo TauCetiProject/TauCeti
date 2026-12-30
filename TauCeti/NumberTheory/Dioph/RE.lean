@@ -154,12 +154,9 @@ theorem exists_primrec_polyCodeToCode :
     fun n e m x => ?_⟩
   rw [Nat.Partrec.Code.eval_curry, hc]
   dsimp only
-  rw [← Encodable.encode_prod_val]
-  simp only [Encodable.encode_prod_val, Encodable.encode_nat, Denumerable.decode_eq_ofNat,
-    Denumerable.ofEquiv_ofNat, Equiv.symm_symm, Denumerable.sigma_ofNat_val, Nat.unpair_pair,
-    Denumerable.ofNat_encode, Denumerable.ofNat_nat, Equiv.sigmaEquivProd_apply, Part.coe_some,
-    Part.bind_some, Part.map_Dom, Part.assert, Part.some_dom, exists_true_iff_nonempty,
-    nonempty_prop]
+  rw [← Encodable.encode_prod_val, Encodable.encodek]
+  simp only [Part.coe_some, Part.bind_some, Part.map_Dom, Part.assert, Part.some_dom,
+    exists_true_iff_nonempty, nonempty_prop]
   exact (List.exists_length_eq_iff_exists_ofFn (m := m)
       (P := fun y => e.evalNat (List.ofFn x) y = 0)).trans <|
     exists_congr fun y =>

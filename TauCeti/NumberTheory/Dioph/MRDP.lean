@@ -81,17 +81,14 @@ private theorem dioph_graph_prec {f g : ℕ →. ℕ}
   let n : Vector3 ℕ 2 → ℕ := fun v => (v &0).unpair.2
   -- Under `∃ u`, coordinates are `[u, p, z]`.
   have dbase : Dioph {v : Vector3 ℕ 3 | Nat.beta (v &0) 0 ∈ f (v &1).unpair.1} :=
-    dioph_comp df [fun v => (v &1).unpair.1, fun v => Nat.beta (v &0) 0]
-      ⟨unpair_left_dioph (D&1), beta_dioph (D&0) (D.0)⟩
+    dioph_comp2 (S := fun x y => y ∈ f x) (unpair_left_dioph (D&1)) (beta_dioph (D&0) (D.0)) df
   -- Under `∀ y < n`, coordinates are `[y, u, p, z]`.
   have dstep : Dioph {v : Vector3 ℕ 4 |
       Nat.beta (v &1) (v &0 + 1) ∈
         g (Nat.pair (v &2).unpair.1 (Nat.pair (v &0) (Nat.beta (v &1) (v &0))))} :=
-    dioph_comp dg
-      [fun v => Nat.pair (v &2).unpair.1 (Nat.pair (v &0) (Nat.beta (v &1) (v &0))),
-       fun v => Nat.beta (v &1) (v &0 + 1)]
-      ⟨pair_dioph (unpair_left_dioph (D&2)) (pair_dioph (D&0) (beta_dioph (D&1) (D&0))),
-       beta_dioph (D&1) (D&0 D+ D.1)⟩
+    dioph_comp2 (S := fun x y => y ∈ g x)
+      (pair_dioph (unpair_left_dioph (D&2)) (pair_dioph (D&0) (beta_dioph (D&1) (D&0))))
+      (beta_dioph (D&1) (D&0 D+ D.1)) dg
   have dlast : Dioph {v : Vector3 ℕ 3 | Nat.beta (v &0) (v &1).unpair.2 = v &2} :=
     beta_dioph (D&0) (unpair_right_dioph (D&1)) D= D&2
   have hall : Dioph {v : Vector3 ℕ 2 | ∃ u : ℕ,
@@ -109,8 +106,7 @@ private theorem dioph_graph_rfind {f : ℕ →. ℕ}
     Dioph {v : Vector3 ℕ 2 | v &1 ∈ Nat.rfind fun n =>
       (fun m => decide (m = 0)) <$> f (Nat.pair (v &0) n)} := by
   have dhit : Dioph {v : Vector3 ℕ 2 | 0 ∈ f (Nat.pair (v &0) (v &1))} :=
-    dioph_comp df [fun v => Nat.pair (v &0) (v &1), fun _ => 0]
-      ⟨pair_dioph (D&0) (D&1), D.0⟩
+    dioph_comp2 (S := fun x y => y ∈ f x) (pair_dioph (D&0) (D&1)) (D.0) df
   -- Under `∀ m < z` and `∃ k`, coordinates are `[k, m, a, z]`.
   have dmiss : Dioph {v : Vector3 ℕ 3 | ∃ k, k ∈ f (Nat.pair (v &1) (v &0)) ∧ 0 < k} :=
     ((D∃) 3 (dioph_comp2 (S := fun x y => y ∈ f x) (pair_dioph (D&2) (D&1)) (D&0) df D∧
@@ -198,9 +194,9 @@ theorem diophPFun {n : ℕ} {f : (Fin n → ℕ) →. ℕ} (hf : Partrec f) : Di
       v Option.none ∈ (fun k => Part.bind (Part.ofOption
         (@Encodable.decode (Fin n → ℕ) Primcodable.finArrow.toEncodable k)) f)
         (enc (v ∘ some))} :=
-    dioph_comp (α := Option (Fin n)) (n := 2) hf'.dioph_graph
-      [fun v => enc (v ∘ some), fun v => v Option.none]
-      ⟨reindex_diophFn some (Dioph.encode_fin_dioph n), proj_dioph Option.none⟩
+    dioph_comp2 (S := fun k y => y ∈ Part.bind (Part.ofOption
+        (@Encodable.decode (Fin n → ℕ) Primcodable.finArrow.toEncodable k)) f)
+      (reindex_diophFn some (Dioph.encode_fin_dioph n)) (proj_dioph Option.none) hf'.dioph_graph
   refine hd.ext fun v => ?_
   have henc : enc (v ∘ some) =
       @Encodable.encode (Fin n → ℕ) Primcodable.finArrow.toEncodable (v ∘ some) :=
