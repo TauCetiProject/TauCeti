@@ -314,13 +314,6 @@ theorem innerConcentrationRadius_zero : S.innerConcentrationRadius Ω 0 η μ = 
 theorem outerConcentrationRadius_zero : S.outerConcentrationRadius 0 η μ = 0 :=
   hasCurvatureOn_zero.outerConcentrationRadius_eq_zero (by simp)
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] in
-/-- In dimension `d ≥ 1`, the factor `c²` of the dilated curvature is `|c| ^ (d / (d / 2))`. -/
-private theorem abs_sq_eq_rpow_finrank_div (hd : 0 < finrank ℝ E) (c : ℝ) :
-    |c ^ 2| = |c| ^ ((finrank ℝ E : ℝ) / (finrank ℝ E / 2 : ℝ≥0∞).toReal) := by
-  have hd' : (finrank ℝ E : ℝ) ≠ 0 := by exact_mod_cast hd.ne'
-  simp [div_div_cancel₀ hd']
-
 variable [BorelSpace E]
 
 /-- **Constant gauge transformations** preserve the inner concentration radius. -/
@@ -396,7 +389,7 @@ theorem innerConcentrationRadius_dilate {Ω' : Opens E} {c : ℝ} (hc : c ≠ 0)
       Real.norm_of_nonneg (sq_nonneg c)]
     exact μ.innerConcentrationRadius_smul_comp_smul
       (fun y ↦ √(2⁻¹ * (F y).bilinearHilbertSchmidtEnergy)) hc
-      (abs_sq_eq_rpow_finrank_div hd c) η Ω
+      (by simp [div_div_cancel₀ (Nat.cast_ne_zero (R := ℝ).2 hd.ne')]) η Ω
 
 /-- **Dilation of the outer concentration radius.** For `c ≠ 0` the dilate `A_c(x) = c A(c x)` has
 outer concentration radius `|c|⁻¹ R_c^η[A]`. -/
@@ -418,7 +411,7 @@ theorem outerConcentrationRadius_dilate {c : ℝ} (hc : c ≠ 0) :
       Real.norm_of_nonneg (sq_nonneg c)]
     exact μ.outerConcentrationRadius_smul_comp_smul
       (fun y ↦ √(2⁻¹ * (F y).bilinearHilbertSchmidtEnergy)) hc
-      (abs_sq_eq_rpow_finrank_div hd c) η
+      (by simp [div_div_cancel₀ (Nat.cast_ne_zero (R := ℝ).2 hd.ne')]) η
 
 namespace IsGaugeTransformOn
 

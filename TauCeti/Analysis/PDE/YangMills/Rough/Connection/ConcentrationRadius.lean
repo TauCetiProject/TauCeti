@@ -14,8 +14,9 @@ public import TauCeti.Analysis.PDE.YangMills.Rough.Connection.SmulAdd
 Let `D` be a connection of class `W^{1,d/2}_loc` on a rough bundle over an open subset `X` of a real
 inner product space `E` of finite dimension `d ≥ 3`, with curvature norm
 `|F| = (∑_{j<k} |F_{jk}|²)^{1/2}` on `X`
-(`TauCeti.CompactMatrixStructureGroup.ConnectionOn.curvatureNorm`). Although `D` has only local potentials, `|F|` is a function on all of `X`, and it measures at which
-scales the critical norm `‖F‖_{L^{d/2}}` concentrates.
+(`TauCeti.CompactMatrixStructureGroup.ConnectionOn.curvatureNorm`). Although `D` has only local
+potentials, `|F|` is a function on all of `X`, and it measures at which scales the critical norm
+`‖F‖_{L^{d/2}}` concentrates.
 
 * The **inner concentration radius** `r_c^η[D]` is the supremum of the `r > 0` with
   `‖F‖_{L^{d/2}(B(x, r) ∩ X)} ≤ η` for all `x ∈ X`.
@@ -113,10 +114,11 @@ theorem ofReal_le_innerConcentrationRadius_iff {r : ℝ} :
   simp only [innerConcentrationRadius_def, MeasureTheory.ofReal_le_innerConcentrationRadius_iff,
     SetLike.mem_coe]
 
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] in
 /-- The norms over `X ∖ B(x, r)` are those for the measure restricted to `X`, off the ball. -/
 private theorem restrict_restrict_compl_ball (x : E) (r : ℝ) :
     (μ.restrict X).restrict (ball x r)ᶜ = μ.restrict (X \ ball x r) := by
-  rw [Measure.restrict_restrict measurableSet_ball.compl, inter_comm, diff_eq]
+  rw [Measure.restrict_restrict measurableSet_ball.compl, inter_comm, sdiff_eq]
 
 /-- A radius `r` such that `‖F‖_{L^{d/2}(X ∖ B(x, r))} ≤ η` for some centre `x` bounds the outer
 concentration radius. -/
@@ -138,7 +140,7 @@ radius is positive at every threshold `η > 0`. -/
 theorem innerConcentrationRadius_pos
     (hF : MemLp (D.curvatureNorm hd) (finrank ℝ E / 2) (μ.restrict X)) (hη : 0 < η) :
     0 < D.innerConcentrationRadius hd η := by
-  have : Nontrivial E := finrank_pos_iff.1 (by omega)
+  have : Nontrivial E := (finrank_pos_iff (R := ℝ)).1 (by omega)
   exact MeasureTheory.innerConcentrationRadius_pos
     (ENNReal.div_ne_top (ENNReal.natCast_ne_top _) two_ne_zero) hF hη
 
@@ -238,21 +240,15 @@ theorem IsTransport.outerConcentrationRadius_eq {f : RoughBundle.Isomorphism.{w�
 
 variable (D) {c : ℝ} (hc : c ≠ 0) (b : E)
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-include hd in
-/-- The factor `c²` of the curvature of a pullback is `|c| ^ (d / (d / 2))`. -/
-private theorem abs_sq_eq_rpow_finrank_div (c : ℝ) :
-    |c ^ 2| = |c| ^ ((finrank ℝ E : ℝ) / (finrank ℝ E / 2 : ℝ≥0∞).toReal) := by
-  have hE : (finrank ℝ E : ℝ) ≠ 0 := by positivity
-  simp [div_div_cancel₀ hE]
-
 /-- **Scaling of the inner concentration radius**: the pullback of `D` along `x ↦ c x + b`, for
 `c ≠ 0`, has inner concentration radius `|c|⁻¹ r_c^η[D]`. -/
 theorem innerConcentrationRadius_compSmulAdd :
     (D.compSmulAdd hc b).innerConcentrationRadius hd η =
       ENNReal.ofReal |c|⁻¹ * D.innerConcentrationRadius hd η := by
-  have h := μ.innerConcentrationRadius_smul_comp_smul (fun x ↦ D.curvatureNorm hd (x + b)) hc
-    (abs_sq_eq_rpow_finrank_div hd c) η ((· + b) ⁻¹' (X : Set E))
+  have hE : (finrank ℝ E : ℝ) ≠ 0 := by positivity
+  have h := μ.innerConcentrationRadius_smul_comp_smul (a := c ^ 2) (p := finrank ℝ E / 2)
+    (fun x ↦ D.curvatureNorm hd (x + b)) hc (by simp [div_div_cancel₀ hE]) η
+    ((· + b) ⁻¹' (X : Set E))
   rw [MeasureTheory.innerConcentrationRadius_comp_add_right, ← coe_comap_smulAddMap] at h
   rw [innerConcentrationRadius_def, innerConcentrationRadius_def, ← h]
   exact MeasureTheory.innerConcentrationRadius_congr_ae
@@ -269,8 +265,9 @@ theorem outerConcentrationRadius_compSmulAdd :
       (fun x ↦ c ^ 2 * D.curvatureNorm hd (c • x + b)) = fun x ↦ c ^ 2 • φ (c • x + b) := by
     ext x
     by_cases hx : c • x + b ∈ X <;> simp [φ, hx]
-  have h := μ.outerConcentrationRadius_smul_comp_smul (fun x ↦ φ (x + b)) hc
-    (abs_sq_eq_rpow_finrank_div hd c) η
+  have hE : (finrank ℝ E : ℝ) ≠ 0 := by positivity
+  have h := μ.outerConcentrationRadius_smul_comp_smul (a := c ^ 2) (p := finrank ℝ E / 2)
+    (fun x ↦ φ (x + b)) hc (by simp [div_div_cancel₀ hE]) η
   rw [MeasureTheory.outerConcentrationRadius_comp_add_right, ← hφ,
     ← outerConcentrationRadius_restrict _ (Opens.isOpen _).measurableSet.nullMeasurableSet,
     ← outerConcentrationRadius_restrict _ X.isOpen.measurableSet.nullMeasurableSet] at h
@@ -319,7 +316,7 @@ theorem outerConcentrationRadius_ofPotential {A : E → E →L[ℝ] S.NormedLieA
   rw [hF.outerConcentrationRadius_eq, ConnectionOn.outerConcentrationRadius_def, Opens.coe_top,
     Measure.restrict_univ]
   exact MeasureTheory.outerConcentrationRadius_congr_ae
-    (by simpa using ae_curvatureNorm_ofPotential hA hd hF)
+    ((ae_curvatureNorm_ofPotential hA hd hF).mono fun x hx ↦ hx (Opens.mem_top x))
 
 end RoughConnection
 
