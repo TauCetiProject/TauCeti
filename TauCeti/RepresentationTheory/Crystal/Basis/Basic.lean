@@ -295,27 +295,16 @@ theorem list_prod_E_mem_or_exists (h : IsCrystalBasis F E P L B) {u : V} (hu : u
 
 /-- `𝔪 L` is the sum of its intersections with the `P_μ`. -/
 theorem smul_le_iSup (h : IsCrystalBasis F E P L B) :
-    maximalIdeal O • L ≤ ⨆ μ, maximalIdeal O • L ⊓ (P μ).restrictScalars O := by
-  refine (Submodule.smul_mono le_rfl h.le_iSup).trans ?_
-  rw [Submodule.smul_iSup]
-  exact iSup_mono fun μ => le_inf (Submodule.smul_mono le_rfl inf_le_left)
-    (Submodule.smul_le_right.trans inf_le_right)
+    maximalIdeal O • L ≤ ⨆ μ, maximalIdeal O • L ⊓ (P μ).restrictScalars O :=
+  Ideal.smul_le_iSup_inf_of_le_iSup_inf _ h.le_iSup
 
 /-- If the subspaces `P_μ` are independent, then members of `P_μ` and `P_ν` that agree modulo `𝔪 L`
 and are not in `𝔪 L` have `μ = ν`. -/
 theorem index_eq_of_sub_mem (h : IsCrystalBasis F E P L B) (hP : iSupIndep P) {μ ν : X} {x y : V}
     (hx : x ∈ P μ) (hy : y ∈ P ν) (hxy : x - y ∈ maximalIdeal O • L)
-    (hxL : x ∉ maximalIdeal O • L) : μ = ν := by
-  by_contra hne
-  have hind := ((Submodule.iSupIndep_restrictScalars_iff O).mpr hP).map_of_ker_inf_iSup_le
-    (maximalIdeal O • L).mkQ
-    (by rw [Submodule.ker_mkQ]; exact inf_le_left.trans h.smul_le_iSup)
-  have hmk : (maximalIdeal O • L).mkQ x = (maximalIdeal O • L).mkQ y := by
-    simpa only [Submodule.mkQ_apply] using (Submodule.Quotient.eq _).mpr hxy
-  have h0 := Submodule.disjoint_def.mp (hind.pairwiseDisjoint hne) _
-    (Submodule.mem_map_of_mem ((Submodule.restrictScalars_mem O _ _).mpr hx))
-    (hmk ▸ Submodule.mem_map_of_mem ((Submodule.restrictScalars_mem O _ _).mpr hy))
-  exact hxL (by simpa only [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] using h0)
+    (hxL : x ∉ maximalIdeal O • L) : μ = ν :=
+  ((Submodule.iSupIndep_restrictScalars_iff O).mpr hP).index_eq_of_sub_mem_smul
+    h.le_iSup hx hy hxy hxL
 
 /-! ### Change of representatives -/
 

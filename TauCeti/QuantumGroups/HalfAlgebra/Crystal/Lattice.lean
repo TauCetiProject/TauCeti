@@ -249,7 +249,7 @@ theorem mk_mem_halfCrystalClasses_iff_of_mem_halfGradedPiece_zero {x : Half χ h
         (IsLocalRing.maximalIdeal O • ⊤ : Submodule O (halfCrystalLattice χ hχ ht hgen O))) =
       Submodule.Quotient.mk ⟨1, one_mem_halfCrystalLattice ht hgen⟩ := by
   rw [halfCrystalClasses_def]
-  exact mk_mem_wordResidueClasses_iff_of_mem_self (F := 𝐟)
+  exact iSupIndep.mk_mem_wordResidueClasses_iff_of_mem_self (F := 𝐟)
     (DirectSum.Decomposition.isInternal (halfGradedPiece χ hχ)).submodule_iSupIndep
     (Finsupp.linearIndependent_single_one ℕ I)
     (fun i => isHomogeneous_halfKashiwaraF (ht i) (hgen i))
@@ -265,7 +265,7 @@ theorem mk_mem_halfCrystalClasses_iff_of_mem_halfGradedPiece_single (i : I) (n :
       Submodule.Quotient.mk ⟨_, quantumDividedPower_mem_halfCrystalLattice ht hgen i n⟩ := by
   have hne := (linearIndependent_quantumDividedPower_halfGenerator (hχ := hχ)
     (ht i) (hgen i)).ne_zero n
-  rw [halfCrystalClasses_def, mk_mem_wordResidueClasses_iff_of_mem_add_nsmul
+  rw [halfCrystalClasses_def, iSupIndep.mk_mem_wordResidueClasses_iff_of_mem_add_nsmul
     (u := quantumDividedPower (t i) (halfGenerator χ hχ i))
     (DirectSum.Decomposition.isInternal (halfGradedPiece χ hχ)).submodule_iSupIndep
     (Finsupp.linearIndependent_single_one ℕ I)

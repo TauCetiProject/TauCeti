@@ -119,7 +119,7 @@ theorem span_wordResidueClasses (hL : L = wordLattice O F v) :
 
 /-- A nonzero word class represented in weight `μ` comes from a word of weight `μ`.
 No independence of the word classes is needed. -/
-theorem mk_mem_wordResidueClasses_iff_of_mem {X : Type*} [AddCommMonoid X]
+theorem _root_.iSupIndep.mk_mem_wordResidueClasses_iff_of_mem {X : Type*} [AddCommMonoid X]
     [SMul O K] [IsScalarTower O K V] {P : X → Submodule K V} {α : κ → X} {μ₀ μ : X}
     (hP : iSupIndep P) (hF : ∀ k, (F k).IsHomogeneous P P (α k)) (hv : v ∈ P μ₀)
     (hL : L = wordLattice O F v) {x : V} (hx : x ∈ L) (hxμ : x ∈ P μ) :
@@ -132,29 +132,18 @@ theorem mk_mem_wordResidueClasses_iff_of_mem {X : Type*} [AddCommMonoid X]
     ⟨w, list_prod_apply_mem_wordLattice w, hw⟩⟩
   rintro ⟨w, -, hw⟩
   refine ⟨w, ?_, hw⟩
-  let N := maximalIdeal O • wordLattice O F v
-  have hind := ((Submodule.iSupIndep_restrictScalars_iff O).2 hP).map_of_ker_inf_iSup_le N.mkQ
-    (by
-      rw [Submodule.ker_mkQ]
-      refine inf_le_left.trans ((Submodule.smul_mono le_rfl
-        (wordLattice_le_iSup_inf (F := F) hv fun k ν =>
-          ⟨ν + α k, fun _ hy => (hF k).map_mem hy⟩)).trans ?_)
-      rw [Submodule.smul_iSup]
-      exact iSup_mono fun _ => le_inf (Submodule.smul_mono le_rfl inf_le_left)
-        (Submodule.smul_le_right.trans inf_le_right))
   have hwμ : (w.map F).prod v ∈ wordLattice O F v ⊓
       (P (μ₀ + (w.map α).sum)).restrictScalars O := by
     rw [wordLattice_inf_eq_span hP hF hv]
     exact Submodule.subset_span ⟨w, rfl, rfl⟩
-  by_contra hne
-  exact hx0 ((Submodule.Quotient.mk_eq_zero N).1 (Submodule.disjoint_def.1
-    (hind.pairwiseDisjoint hne) (N.mkQ x)
-    ⟨_, hwμ.2, (Submodule.Quotient.eq N).2 hw⟩ ⟨x, hxμ, rfl⟩))
+  exact (((Submodule.iSupIndep_restrictScalars_iff O).2 hP).index_eq_of_sub_mem_smul
+    (wordLattice_le_iSup_inf (F := F) hv fun k ν =>
+      ⟨ν + α k, fun _ hy => (hF k).map_mem hy⟩) hxμ hwμ.2 (by simpa using neg_mem hw) hx0).symm
 
 /-- If only one word has weight `μ`, the corresponding weight piece of the word classes
 consists of its class if the word acts nontrivially, and is empty otherwise. This applies
 both to the empty word and to the strings in one simple root direction. -/
-theorem mk_mem_wordResidueClasses_iff_of_unique_word {X : Type*} [AddCommMonoid X]
+theorem _root_.iSupIndep.mk_mem_wordResidueClasses_iff_of_unique_word {X : Type*} [AddCommMonoid X]
     [SMul O K] [IsScalarTower O K V] {P : X → Submodule K V} {α : κ → X} {μ₀ μ : X}
     (hP : iSupIndep P) (hF : ∀ k, (F k).IsHomogeneous P P (α k)) (hv : v ∈ P μ₀)
     (hL : L = wordLattice O F v) {w : List κ}
@@ -163,7 +152,7 @@ theorem mk_mem_wordResidueClasses_iff_of_unique_word {X : Type*} [AddCommMonoid 
     (Submodule.Quotient.mk ⟨x, hx⟩ : L ⧸ (maximalIdeal O • ⊤ : Submodule O L)) ∈
       wordResidueClasses F v L ↔ (w.map F).prod v ≠ 0 ∧
         (w.map F).prod v - x ∈ maximalIdeal O • L := by
-  rw [mk_mem_wordResidueClasses_iff_of_mem hP hF hv hL hx hxμ]
+  rw [hP.mk_mem_wordResidueClasses_iff_of_mem hF hv hL hx hxμ]
   simp only [hw, exists_eq_left]
   refine and_congr_left fun hwx => ⟨fun hx0 hz => hx0 (by simpa [hz] using hwx), ?_⟩
   intro hw0 hx0
@@ -197,7 +186,8 @@ include hP hα hF hv
 
 /-- With independent shifts, the only word class of the starting weight is the class
 of the starting vector, provided that vector is nonzero. -/
-theorem mk_mem_wordResidueClasses_iff_of_mem_self (hv0 : v ≠ 0) (hL : L = wordLattice O F v)
+theorem _root_.iSupIndep.mk_mem_wordResidueClasses_iff_of_mem_self
+    (hv0 : v ≠ 0) (hL : L = wordLattice O F v)
     {x : V} (hx : x ∈ L) (hxμ : x ∈ P μ₀) :
     (Submodule.Quotient.mk ⟨x, hx⟩ : L ⧸ (maximalIdeal O • ⊤ : Submodule O L)) ∈
       wordResidueClasses F v L ↔
@@ -205,13 +195,13 @@ theorem mk_mem_wordResidueClasses_iff_of_mem_self (hv0 : v ≠ 0) (hL : L = word
       Submodule.Quotient.mk ⟨v, hL.ge mem_wordLattice_self⟩ := by
   have hw (l : List κ) : μ₀ + (l.map α).sum = μ₀ ↔ l = [] := by
     simpa using hα.sum_map_eq_sum_map_iff (l₁ := l) (l₂ := [])
-  rw [mk_mem_wordResidueClasses_iff_of_unique_word hP hF hv hL hw hx hxμ,
+  rw [hP.mk_mem_wordResidueClasses_iff_of_unique_word hF hv hL hw hx hxμ,
     eq_comm, Submodule.Quotient.eq, Submodule.mem_smul_top_iff]
   simp [hv0]
 
 /-- For independent shifts and a string `uₙ = Fᵢⁿ v`, the word classes in weight
 `μ₀ + n αᵢ` consist of the class of `uₙ` if `uₙ ≠ 0`, and are empty if `uₙ = 0`. -/
-theorem mk_mem_wordResidueClasses_iff_of_mem_add_nsmul (hL : L = wordLattice O F v)
+theorem _root_.iSupIndep.mk_mem_wordResidueClasses_iff_of_mem_add_nsmul (hL : L = wordLattice O F v)
     (i : κ) {u : ℕ → V} (h₀ : u 0 = v) (hs : ∀ m, F i (u m) = u (m + 1))
     (n : ℕ) {x : V} (hx : x ∈ L) (hxμ : x ∈ P (μ₀ + n • α i)) :
     (Submodule.Quotient.mk ⟨x, hx⟩ : L ⧸ (maximalIdeal O • ⊤ : Submodule O L)) ∈
@@ -223,7 +213,7 @@ theorem mk_mem_wordResidueClasses_iff_of_mem_add_nsmul (hL : L = wordLattice O F
     | zero => simp [h₀]
     | succ m ih =>
       rw [List.replicate_succ, List.map_cons, List.prod_cons, mul_apply_eq_comp, ih, hs]
-  rw [mk_mem_wordResidueClasses_iff_of_unique_word hP hF hv hL hw hx hxμ, he]
+  rw [hP.mk_mem_wordResidueClasses_iff_of_unique_word hF hv hL hw hx hxμ, he]
 
 /-- Let `O → K → V` be a scalar tower, and let the weights `μ` form a cancellative commutative
 additive monoid. Let the `P μ` be independent, let `v ∈ P μ₀` be nonzero, and let `Fₖ` map `P μ`
@@ -234,7 +224,7 @@ theorem mk_self_mem_wordResidueClasses
     (hv0 : v ≠ 0) (hL : L = wordLattice O F v) :
     (Submodule.Quotient.mk ⟨v, hL.ge mem_wordLattice_self⟩ :
       L ⧸ (maximalIdeal O • ⊤ : Submodule O L)) ∈ wordResidueClasses F v L :=
-  (mk_mem_wordResidueClasses_iff_of_mem_self hP hα hF hv hv0 hL _ hv).2 rfl
+  (hP.mk_mem_wordResidueClasses_iff_of_mem_self hα hF hv hv0 hL _ hv).2 rfl
 
 end Independent
 

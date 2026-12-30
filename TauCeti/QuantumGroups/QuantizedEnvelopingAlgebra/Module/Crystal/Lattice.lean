@@ -89,6 +89,24 @@ theorem crystalLattice_def :
 
 variable {D O lam}
 
+include hq in
+/-- The divided powers of `fᵢ` on the highest vector of `V(λ)` are nonzero precisely through
+degree `⟨λ, hᵢ⟩`. -/
+theorem quantumDividedPower_normalizedF_smul_highestVector_ne_zero_iff
+    (hlam : D.IsDominant lam) (i : ι) (n : ℕ) :
+    quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n •
+      highestVector D q lam ≠ 0 ↔ (n : ℤ) ≤ D.coweight lam i := by
+  have hlen := Int.toNat_of_nonneg (D.isDominant_iff.mp hlam i)
+  have hs := ((isIntegrable_irreducibleIntegrable (lam := lam) hq).isIntegrableAlong {i})
+    |>.isOperatorString_kashiwara (hq.pow (D.symmetrizer_pos i)) highestVector_mem_weightSpace
+      (e_smul_highestVector i) (by rw [← D.coweight_def]; exact hlen.symm :
+        D.pairing lam (D.coroot i) = (D.coweight lam i).toNat)
+  have hz := hs.pow_left_apply_mem_iff (S := {0}) (k := n) (n := 0) rfl
+    (by simp [Set.MapsTo]) (by simp [highestVector_ne_zero hq.ne_zero hlam])
+  rw [hs.pow_left_apply_zero, Set.mem_singleton_iff, zero_add] at hz
+  rw [ne_eq, hz, not_lt]
+  omega
+
 @[simp]
 theorem highestVector_mem_crystalLattice : highestVector D q lam ∈ crystalLattice D hq O lam :=
   mem_wordLattice_self
@@ -242,7 +260,7 @@ theorem mk_mem_crystalClasses_iff_of_mem_weightSpace_self (hlam : D.IsDominant l
         (IsLocalRing.maximalIdeal O • ⊤ : Submodule O (crystalLattice D hq O lam))) =
       Submodule.Quotient.mk ⟨_, highestVector_mem_crystalLattice hq⟩ := by
   rw [crystalClasses_def]
-  exact mk_mem_wordResidueClasses_iff_of_mem_self (F := 𝐟) (iSupIndep_weightSpace hq)
+  exact iSupIndep.mk_mem_wordResidueClasses_iff_of_mem_self (F := 𝐟) (iSupIndep_weightSpace hq)
     D.linearIndependent_root.neg (fun _ => isHomogeneous_kashiwaraF _ _)
     highestVector_mem_weightSpace (highestVector_ne_zero hq.ne_zero hlam)
     (crystalLattice_def ..) hx hxlam
@@ -259,30 +277,15 @@ theorem mk_mem_crystalClasses_iff_of_mem_weightSpace_sub_nsmul_root
         (IsLocalRing.maximalIdeal O • ⊤ : Submodule O (crystalLattice D hq O lam))) =
       Submodule.Quotient.mk
         ⟨_, quantumDividedPower_normalizedF_smul_highestVector_mem_crystalLattice hq i n⟩ := by
-  have hne : quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n •
-      highestVector D q lam ≠ 0 ↔ (n : ℤ) ≤ D.coweight lam i := by
-    rw [quantumDividedPower_normalizedF_smul i highestVector_mem_weightSpace]
-    constructor
-    · contrapose!
-      intro hn
-      have := D.isDominant_iff.mp hlam i
-      rw [quantumDividedPower_smul_eq_zero_of_le (f_pow_toNat_succ_smul_highestVector_eq_zero i)
-        (by omega : (D.coweight lam i).toNat + 1 ≤ n), smul_zero]
-    · intro hn
-      rw [D.coweight_def] at hn
-      have hqi := (hq.pow (D.symmetrizer_pos i)).ne_zero
-      exact smul_ne_zero (mul_ne_zero (pow_ne_zero _ (inv_ne_zero hqi))
-        (pow_ne_zero _ (zpow_ne_zero _ hqi))) (quantumDividedPower_f_smul_ne_zero i
-        (hq.pow (D.symmetrizer_pos i)) highestVector_mem_weightSpace
-        (highestVector_ne_zero hq.ne_zero hlam) ⟨1, by simp⟩ hn)
-  rw [crystalClasses_def, mk_mem_wordResidueClasses_iff_of_mem_add_nsmul
+  rw [crystalClasses_def, iSupIndep.mk_mem_wordResidueClasses_iff_of_mem_add_nsmul
     (u := fun m => quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) m •
       highestVector D q lam)
     (iSupIndep_weightSpace hq) D.linearIndependent_root.neg
     (fun _ => isHomogeneous_kashiwaraF _ _) highestVector_mem_weightSpace
     (crystalLattice_def ..) i (by simp)
     (kashiwaraF_quantumDividedPower_smul _ _ (e_smul_highestVector i)) n hx
-    (by simpa [sub_eq_add_neg] using hxμ), hne,
+    (by simpa [sub_eq_add_neg] using hxμ),
+    quantumDividedPower_normalizedF_smul_highestVector_ne_zero_iff hq hlam,
     eq_comm, Submodule.Quotient.eq, Submodule.mem_smul_top_iff]
   simp
 
