@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Finset.Interval
 public import Mathlib.Data.Finset.NoncommProd
@@ -16,6 +17,7 @@ public import TauCeti.Algebra.GroupWithZero.Indicator
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Sups
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Order.Preorder.Finite
@@ -86,6 +88,8 @@ Over a commutative ring without zero divisors in which `2 ≠ 0`, the sign chara
   of a function of the cardinality, grouped by cardinality.
 * `Finset.sum_powerset_card`: the sum of the cardinalities of all subsets of `s` equals
   `#s * 2 ^ (#s - 1)`.
+* `Finset.sum_powerset_filter_not_disjoint_le`: a sum of nonnegative terms over the subsets of
+  `Λ` meeting `X` is bounded by the sum over `x ∈ X` of the sums over subsets containing `x`.
 * `Finset.prod_powerset_eq_mul_prod_insert_max`, `Finset.sum_powerset_eq_add_sum_insert_max`:
   splitting a product or sum over `u.powerset` in a linear order into `∅` and nonempty subsets
   grouped by their maximum element.
@@ -435,6 +439,24 @@ theorem exists_minimal_nonempty_subprod_eq {s : Finset α} (hs : s.Nonempty) (f 
     simpa [candidates] using hI.prop
   refine ⟨I, hIs, hne, hprod, fun J hJI hJ hprodJ ↦ hJI.not_ge (hI.le_of_le ?_ hJI.le)⟩
   simp [candidates, hJI.le.trans hIs, hJ, hprodJ]
+
+/-- A sum of nonnegative terms over the subsets of `Λ` meeting `X` is at most the sum over
+`x ∈ X` of the sums over subsets of `Λ` containing `x`. -/
+theorem sum_powerset_filter_not_disjoint_le {α M : Type*} [DecidableEq α] [AddCommMonoid M]
+    [PartialOrder M] [IsOrderedAddMonoid M] (Λ X : Finset α) (g : Finset α → M)
+    (hg : ∀ Z ∈ Λ.powerset, 0 ≤ g Z) :
+    ∑ Z ∈ Λ.powerset.filter (fun Z => ¬Disjoint Z X), g Z ≤
+      ∑ x ∈ X, ∑ Z ∈ Λ.powerset.filter (x ∈ ·), g Z := by
+  rw [show ∑ x ∈ X, ∑ Z ∈ Λ.powerset.filter (x ∈ ·), g Z =
+      ∑ Z ∈ Λ.powerset, ∑ x ∈ X, if x ∈ Z then g Z else 0 by
+    simp_rw [Finset.sum_filter]; exact Finset.sum_comm]
+  refine (Finset.sum_le_sum fun Z hZ => ?_).trans
+    (Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun Z hZ _ =>
+      Finset.sum_nonneg fun _ _ => by split_ifs <;> [exact hg Z hZ; exact le_rfl])
+  obtain ⟨x, hxZ, hxX⟩ := Finset.not_disjoint_iff.1 (Finset.mem_filter.1 hZ).2
+  have hsingle := Finset.single_le_sum (s := X) (f := fun y => if y ∈ Z then g Z else 0)
+    (fun y _ => by split_ifs <;> [exact hg Z (Finset.mem_filter.1 hZ).1; exact le_rfl]) hxX
+  simpa [hxZ] using hsingle
 
 end Finset
 

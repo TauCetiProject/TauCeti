@@ -51,7 +51,9 @@ form `w₁ * w₂ = w₁`),
 the lower bound `1 - ‖q‖ ≤ ‖1 - qⁿ‖` for `‖q‖ ≤ 1` and `n ≠ 0`
 (`TauCeti.one_sub_norm_le_norm_one_sub_pow`),
 and `‖a * c - b * d‖ₑ ≤ ‖a - b‖ₑ + ‖c - d‖ₑ` for `‖b‖ ≤ 1` and `‖c‖ ≤ 1`
-(`TauCeti.eNorm_mul_sub_mul_le`), which bounds the change of a product of two factors.
+(`TauCeti.eNorm_mul_sub_mul_le`), which bounds the change of a product of two factors,
+and the commutator bound `‖a * b - b * a‖ ≤ 2 * ‖a‖ * ‖b‖`
+(`TauCeti.norm_commutator_le_two_mul`).
 
 Under a multiplicative norm, multiplication by an element of norm `1` maps each punctured ball
 about `0` to itself (`TauCeti.mul_mem_ball_zero_sdiff_singleton_of_norm_eq_one`).
@@ -90,6 +92,12 @@ theorem sub_mul_mem_closedBall_of_norm_le {R : Type*} [NonUnitalSeminormedRing R
     w₀ - w₁ * u ∈ Metric.closedBall w₀ (‖w₁‖ * ρ) := by
   rw [mem_closedBall_iff_norm, sub_sub_cancel_left, norm_neg]
   exact norm_mul_le_of_le le_rfl hu
+
+/-- In a non-unital seminormed ring, the commutator satisfies
+`‖a * b - b * a‖ ≤ 2 * ‖a‖ * ‖b‖`. -/
+theorem norm_commutator_le_two_mul {A : Type*} [NonUnitalSeminormedRing A] (a b : A) :
+    ‖a * b - b * a‖ ≤ 2 * ‖a‖ * ‖b‖ := by
+  linarith [norm_sub_le (a * b) (b * a), norm_mul_le a b, norm_mul_le b a]
 
 /-- If `‖w‖ ≤ 1` and `‖c‖ ≤ 1`, the squared norm of `w - z * c` is at most `2 + 2 * ‖z‖ ^ 2`. -/
 theorem sq_norm_sub_mul_le {R : Type*} [NonUnitalSeminormedRing R] {w c : R} (hw : ‖w‖ ≤ 1)

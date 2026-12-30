@@ -10,9 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.Basic
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 import Mathlib.Analysis.CStarAlgebra.Hom
-import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
-import Mathlib.Data.ZMod.Basic
-import Mathlib.LinearAlgebra.UnitaryGroup
+import TauCeti.Analysis.Matrix.DiscreteWeyl
 import TauCeti.LinearAlgebra.Matrix.TensorProduct
 
 /-!
@@ -38,7 +36,7 @@ From this identity we deduce:
 * `Matrix.l2_opNorm_partialTraceRight_le` and `Matrix.l2_opNorm_partialTraceLeft_le`: operator
   norm bounds for the unnormalized partial traces.
 * `Matrix.l2_opNorm_sub_inv_card_smul_partialTraceRight_kronecker_one_le` and
-  `Matrix.l2_opNorm_sub_inv_card_smul_one_kronecker_partialTraceLeft_le`: localization bounds
+  `Matrix.l2_opNorm_sub_one_kronecker_inv_card_smul_partialTraceLeft_le`: localization bounds
   from commutator bounds against unitaries on the traced factor.
 -/
 
@@ -52,101 +50,11 @@ variable {m n : Type*} [Fintype m] [Fintype n]
 
 section Weyl
 
-private noncomputable def weylMatrix [DecidableEq n] [NeZero (Fintype.card n)]
-    (e : n ≃ ZMod (Fintype.card n)) (a b : ZMod (Fintype.card n)) : Matrix n n ℂ :=
-  (diagonal fun i => ZMod.stdAddChar (a * e i)).submatrix (Equiv.refl n)
-    (e.trans ((Equiv.subRight b).trans e.symm))
-
-private theorem weylMatrix_apply [DecidableEq n] [NeZero (Fintype.card n)]
-    (e : n ≃ ZMod (Fintype.card n)) (a b : ZMod (Fintype.card n)) (i j : n) :
-    weylMatrix e a b i j = if e j = e i + b then ZMod.stdAddChar (a * e i) else 0 := by
-  simp only [weylMatrix, submatrix_apply, Equiv.refl_apply, Equiv.trans_apply,
-    Equiv.subRight_apply, diagonal_apply]
-  refine if_congr ?_ rfl rfl
-  rw [eq_comm, Equiv.symm_apply_eq, sub_eq_iff_eq_add]
-
-private theorem weylMatrix_mem_unitary [DecidableEq n] [NeZero (Fintype.card n)]
-    (e : n ≃ ZMod (Fintype.card n)) (a b : ZMod (Fintype.card n)) :
-    weylMatrix e a b ∈ unitary (Matrix n n ℂ) := by
-  rw [weylMatrix, submatrix_equiv_mem_unitary, diagonal_mem_unitary, Pi.mem_unitary_iff]
-  intro i
-  rw [Unitary.mem_iff]
-  constructor
-  · rw [Complex.star_def, ← AddChar.map_neg_eq_conj, ← AddChar.map_add_eq_mul, neg_add_cancel,
-      AddChar.map_zero_eq_one]
-  · rw [Complex.star_def, ← AddChar.map_neg_eq_conj, ← AddChar.map_add_eq_mul, add_neg_cancel,
-      AddChar.map_zero_eq_one]
-
-private theorem weylMatrix_conj_apply [DecidableEq m] [DecidableEq n] [NeZero (Fintype.card n)]
-    (e : n ≃ ZMod (Fintype.card n)) (Y : Matrix (m × n) (m × n) ℂ)
-    (a b : ZMod (Fintype.card n)) (i₁ i₂ : m) (j₁ j₂ : n) :
-    (((1 : Matrix m m ℂ) ⊗ₖ weylMatrix e a b) * Y *
-      ((1 : Matrix m m ℂ) ⊗ₖ (weylMatrix e a b)ᴴ)) (i₁, j₁) (i₂, j₂) =
-    (ZMod.stdAddChar (a * e j₁) * star (ZMod.stdAddChar (a * e j₂))) *
-      Y (i₁, e.symm (e j₁ + b)) (i₂, e.symm (e j₂ + b)) := by
-  simp only [Matrix.mul_apply, Fintype.sum_prod_type, kronecker_apply, Matrix.one_apply,
-    conjTranspose_apply, weylMatrix_apply]
-  rw [Finset.sum_eq_single i₂]
-  · rw [Finset.sum_eq_single (e.symm (e j₂ + b))]
-    · rw [Finset.sum_eq_single i₁]
-      · rw [Finset.sum_eq_single (e.symm (e j₁ + b))]
-        · simp; ring
-        · intro k₁ _ hk₁
-          have : e k₁ ≠ e j₁ + b := fun h => hk₁ (e.injective (by rw [h]; simp))
-          simp [this]
-        · simp
-      · intro k₁ _ hk₁; simp [hk₁.symm]
-      · simp
-    · intro k₂ _ hk₂
-      have : e k₂ ≠ e j₂ + b := fun h => hk₂ (e.injective (by rw [h]; simp))
-      simp [this]
-    · simp
-  · intro k₂ _ hk₂; simp [hk₂]
-  · simp
-
-private theorem sum_weylMatrix_conj_eq [DecidableEq m] [DecidableEq n] [Nonempty n]
-    (Y : Matrix (m × n) (m × n) ℂ) :
-    let d := Fintype.card n
-    letI : NeZero d := ⟨Fintype.card_ne_zero⟩
-    let e : n ≃ ZMod d := (Fintype.equivFin n).trans (ZMod.finEquiv d).toEquiv
-    ∑ p : ZMod d × ZMod d,
-      ((1 : Matrix m m ℂ) ⊗ₖ weylMatrix e p.1 p.2) * Y *
-        ((1 : Matrix m m ℂ) ⊗ₖ (weylMatrix e p.1 p.2)ᴴ) =
-      (d : ℂ) • (partialTraceRight Y ⊗ₖ (1 : Matrix n n ℂ)) := by
-  set d := Fintype.card n
-  let : NeZero d := ⟨Fintype.card_ne_zero⟩
-  set e : n ≃ ZMod d := (Fintype.equivFin n).trans (ZMod.finEquiv d).toEquiv
-  ext ⟨i₁, j₁⟩ ⟨i₂, j₂⟩
-  simp only [Matrix.sum_apply, Fintype.sum_prod_type]
-  trans ∑ b : ZMod d,
-      (∑ a : ZMod d, ZMod.stdAddChar (a * e j₁) * star (ZMod.stdAddChar (a * e j₂))) *
-        Y (i₁, e.symm (e j₁ + b)) (i₂, e.symm (e j₂ + b))
-  · rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun b _ => ?_
-    rw [Finset.sum_mul]
-    exact Finset.sum_congr rfl fun a _ => weylMatrix_conj_apply e Y a b i₁ i₂ j₁ j₂
-  have horth : ∑ a : ZMod d, ZMod.stdAddChar (a * e j₁) * star (ZMod.stdAddChar (a * e j₂)) =
-      if j₁ = j₂ then (d : ℂ) else 0 := by
-    simp_rw [Complex.star_def, ← AddChar.map_neg_eq_conj, ← AddChar.map_add_eq_mul,
-      ← sub_eq_add_neg, ← mul_sub]
-    rw [AddChar.sum_mulShift (e j₁ - e j₂) (ZMod.isPrimitive_stdAddChar d)]
-    simp [ZMod.card, sub_eq_zero, e.injective.eq_iff]
-  simp_rw [horth]
-  simp only [Matrix.smul_apply, kronecker_apply, Matrix.one_apply, smul_eq_mul]
-  by_cases hj : j₁ = j₂
-  · subst hj
-    simp only [↓reduceIte, mul_one, partialTraceRight_apply, Finset.mul_sum]
-    have hbij : ∑ b : ZMod d, Y (i₁, e.symm (e j₁ + b)) (i₂, e.symm (e j₁ + b)) =
-        ∑ k : n, Y (i₁, k) (i₂, k) :=
-      Equiv.sum_comp ((Equiv.addLeft (e j₁)).trans e.symm) fun k => Y (i₁, k) (i₂, k)
-    rw [← Finset.mul_sum, hbij, Finset.mul_sum]
-  · simp [hj]
-
 private noncomputable def weylRightUnitary [DecidableEq n] [Nonempty n]
     (p : ZMod (Fintype.card n) × ZMod (Fintype.card n)) : unitary (Matrix n n ℂ) :=
   letI : NeZero (Fintype.card n) := ⟨Fintype.card_ne_zero⟩
   let e : n ≃ ZMod (Fintype.card n) := (Fintype.equivFin n).trans (ZMod.finEquiv _).toEquiv
-  ⟨weylMatrix e p.1 p.2, weylMatrix_mem_unitary e p.1 p.2⟩
+  ⟨TauCeti.weylMatrix e p.1 p.2, TauCeti.weylMatrix_mem_unitary e p.1 p.2⟩
 
 private noncomputable def weylUnitary [DecidableEq m] [DecidableEq n] [Nonempty n]
     (p : ZMod (Fintype.card n) × ZMod (Fintype.card n)) : unitary (Matrix (m × n) (m × n) ℂ) :=
@@ -161,10 +69,11 @@ private theorem inv_card_smul_partialTraceRight_kronecker_one_eq_weyl_avg
           (weylUnitary (m := m) (n := n) p : Matrix _ _ ℂ) * Y *
             star (weylUnitary (m := m) (n := n) p : Matrix _ _ ℂ) := by
   let : NeZero (Fintype.card n) := ⟨Fintype.card_ne_zero⟩
+  set e : n ≃ ZMod (Fintype.card n) := (Fintype.equivFin n).trans (ZMod.finEquiv _).toEquiv
   have hd_ne : (Fintype.card n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   simp only [weylUnitary, weylRightUnitary, star_eq_conjTranspose, conjTranspose_kronecker,
     conjTranspose_one]
-  rw [sum_weylMatrix_conj_eq Y, smul_smul, smul_kronecker]
+  rw [TauCeti.sum_weylMatrix_conj_eq e Y, smul_smul, smul_kronecker]
   congr 1
   simp only [Finset.card_univ, Fintype.card_prod, ZMod.card, Nat.cast_mul]
   field_simp [hd_ne]
@@ -186,10 +95,7 @@ theorem l2_opNorm_inv_card_smul_partialTraceRight_le [DecidableEq m] [DecidableE
         (kroneckerOneStarAlgHom ℂ n (α := ℂ) (m := m)).toNonUnitalStarAlgHom
         (kroneckerOneStarAlgHom_injective (R := ℂ) (α := ℂ) (m := m) (n := n))
         ((Fintype.card n : ℂ)⁻¹ • partialTraceRight Y)
-      rw [show (kroneckerOneStarAlgHom ℂ n (α := ℂ) (m := m)).toNonUnitalStarAlgHom
-          ((Fintype.card n : ℂ)⁻¹ • partialTraceRight Y) =
-          ((Fintype.card n : ℂ)⁻¹ • partialTraceRight Y) ⊗ₖ (1 : Matrix n n ℂ) from
-        kroneckerOneStarAlgHom_apply _] at this
+      rw [StarAlgHom.coe_toNonUnitalStarAlgHom, kroneckerOneStarAlgHom_apply] at this
       exact this.symm
     rw [hnorm_eq, inv_card_smul_partialTraceRight_kronecker_one_eq_weyl_avg Y]
     exact CStarRing.norm_average_unitary_conj_le (𝕜 := ℂ) Y (weylUnitary (m := m) (n := n))
@@ -287,7 +193,7 @@ theorem l2_opNorm_partialTraceLeft_le [DecidableEq m] [DecidableEq n]
 /-- **Unitary-commutator localization (left partial trace).** If `‖[Y, U ⊗ₖ 1]‖ ≤ ε` for every
 unitary `U` on `m`, then `Y` is within `ε` of `1 ⊗ₖ (|m|⁻¹ • Tr₁ Y)` in the Euclidean (`ℓ²`)
 operator norm. -/
-theorem l2_opNorm_sub_inv_card_smul_one_kronecker_partialTraceLeft_le
+theorem l2_opNorm_sub_one_kronecker_inv_card_smul_partialTraceLeft_le
     [DecidableEq m] [DecidableEq n] (Y : Matrix (m × n) (m × n) ℂ) {ε : ℝ}
     (h : ∀ U : unitary (Matrix m m ℂ),
       ‖Y * ((U : Matrix m m ℂ) ⊗ₖ (1 : Matrix n n ℂ)) -
@@ -309,11 +215,8 @@ theorem l2_opNorm_sub_inv_card_smul_one_kronecker_partialTraceLeft_le
     have hk : reindex e e ((U : Matrix m m ℂ) ⊗ₖ (1 : Matrix n n ℂ)) =
         (1 : Matrix n n ℂ) ⊗ₖ (U : Matrix m m ℂ) := by
       ext ⟨j₁, i₁⟩ ⟨j₂, i₂⟩; simp [e, mul_comm]
-    change (reindexStarAlgEquiv ℂ ℂ e) _ = _
-    simp only [map_sub, map_mul]
-    rw [show reindexStarAlgEquiv ℂ ℂ e ((U : Matrix m m ℂ) ⊗ₖ (1 : Matrix n n ℂ)) =
-        (1 : Matrix n n ℂ) ⊗ₖ (U : Matrix m m ℂ) from hk]
-    rfl
+    rw [← coe_reindexStarAlgEquiv ℂ ℂ e, map_sub, map_mul, map_mul,
+      coe_reindexStarAlgEquiv, hk]
   rw [← hU, reindex_apply, l2_opNorm_submatrix_equiv _ e.symm e.symm]
   exact h U
 

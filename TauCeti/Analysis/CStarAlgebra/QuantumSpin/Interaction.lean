@@ -25,9 +25,12 @@ observable `a` of `A_Λ` is the sum of the commutators `[Φ X, a]` over the regi
 meet `Λ`, `QuantumSpin.Interaction.localHamiltonian_mul_inclusion_sub_inclusion_mul`. For
 disjoint regions `Λ₁` and `Λ₂`, the local Hamiltonian of `Λ₁ ∪ Λ₂` is the sum of those of `Λ₁` and
 `Λ₂` and of the interactions of the subregions contained in neither,
-`QuantumSpin.Interaction.localHamiltonian_union`. Over `ℂ` the operator norm of `H_Φ(Λ)` is at
-most `∑_{X ⊆ Λ} ‖Φ X‖`, `QuantumSpin.Interaction.norm_localHamiltonian_le`, and that of
-`H_Φ(Λ) - H_Ψ(Λ)` at most `∑_{X ⊆ Λ} ‖Φ X - Ψ X‖`,
+`QuantumSpin.Interaction.localHamiltonian_union`. Interactions also carry pointwise
+`AddCommMonoid`, `AddCommGroup`, and `Module k` structures together with restriction
+`QuantumSpin.Interaction.restrict` to a subregion, compatible with `localHamiltonian` and
+continuity (`QuantumSpin.Interaction.continuous_localHamiltonian`). Over `ℂ` the operator norm of
+`H_Φ(Λ)` is at most `∑_{X ⊆ Λ} ‖Φ X‖`, `QuantumSpin.Interaction.norm_localHamiltonian_le`, and
+that of `H_Φ(Λ) - H_Ψ(Λ)` at most `∑_{X ⊆ Λ} ‖Φ X - Ψ X‖`,
 `QuantumSpin.Interaction.norm_localHamiltonian_sub_le`.
 
 Over `ℂ` the local Hamiltonian generates the *local dynamics*
@@ -122,6 +125,114 @@ theorem apply_empty (Φ : Interaction R L S) : Φ ∅ = 0 :=
 
 end Basic
 
+section Algebra
+
+variable {k : Type*}
+
+instance [AddCommMonoid R] [StarAddMonoid R] : Zero (Interaction R L S) :=
+  ⟨⟨fun _ => 0, fun _ => isHermitian_zero, rfl⟩⟩
+
+@[simp]
+theorem zero_apply [AddCommMonoid R] [StarAddMonoid R] (X : Finset L) :
+    (0 : Interaction R L S) X = 0 :=
+  (rfl)
+
+instance [AddCommMonoid R] [StarAddMonoid R] : Add (Interaction R L S) :=
+  ⟨fun Φ Ψ => ⟨fun X => Φ X + Ψ X, fun X => (Φ.isHermitian X).add (Ψ.isHermitian X), by simp⟩⟩
+
+@[simp]
+theorem add_apply [AddCommMonoid R] [StarAddMonoid R] (Φ Ψ : Interaction R L S) (X : Finset L) :
+    (Φ + Ψ) X = Φ X + Ψ X :=
+  (rfl)
+
+instance [AddCommGroup R] [StarAddMonoid R] : Neg (Interaction R L S) :=
+  ⟨fun Φ => ⟨fun X => -Φ X, fun X => (Φ.isHermitian X).neg, by simp⟩⟩
+
+@[simp]
+theorem neg_apply [AddCommGroup R] [StarAddMonoid R] (Φ : Interaction R L S) (X : Finset L) :
+    (-Φ) X = -Φ X :=
+  (rfl)
+
+instance [AddCommGroup R] [StarAddMonoid R] : Sub (Interaction R L S) :=
+  ⟨fun Φ Ψ => ⟨fun X => Φ X - Ψ X, fun X => (Φ.isHermitian X).sub (Ψ.isHermitian X), by simp⟩⟩
+
+@[simp]
+theorem sub_apply [AddCommGroup R] [StarAddMonoid R] (Φ Ψ : Interaction R L S) (X : Finset L) :
+    (Φ - Ψ) X = Φ X - Ψ X :=
+  (rfl)
+
+instance [Zero R] [Star R] [Star k] [TrivialStar k] [SMulZeroClass k R] [StarModule k R] :
+    SMul k (Interaction R L S) :=
+  ⟨fun c Φ => ⟨fun X => c • Φ X, fun X => (Φ.isHermitian X).smul (IsSelfAdjoint.all c), by
+    ext σ τ; simp⟩⟩
+
+@[simp]
+theorem smul_apply [Zero R] [Star R] [Star k] [TrivialStar k] [SMulZeroClass k R] [StarModule k R]
+    (c : k) (Φ : Interaction R L S) (X : Finset L) :
+    (c • Φ) X = c • Φ X :=
+  (rfl)
+
+instance [AddCommMonoid R] [StarAddMonoid R] : AddCommMonoid (Interaction R L S) where
+  add_assoc Φ Ψ Θ := by ext X; exact add_assoc _ _ _
+  zero_add Φ := by ext X; exact zero_add _
+  add_zero Φ := by ext X; exact add_zero _
+  add_comm Φ Ψ := by ext X; exact add_comm _ _
+  nsmul n Φ :=
+    ⟨fun X => n • Φ X, fun X => by
+      rw [isHermitian_iff_isSelfAdjoint, IsSelfAdjoint, star_nsmul,
+        (Φ.isHermitian X).isSelfAdjoint.star_eq], by simp⟩
+  nsmul_zero Φ := by ext X; exact zero_nsmul _
+  nsmul_succ n Φ := by ext X; exact succ_nsmul _ _
+
+/-- Pointwise evaluation of a finite sum of interactions. -/
+@[simp]
+theorem sum_apply {ι : Type*} [AddCommMonoid R] [StarAddMonoid R]
+    (s : Finset ι) (Φ : ι → Interaction R L S) (X : Finset L) :
+    (∑ i ∈ s, Φ i) X = ∑ i ∈ s, Φ i X := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih => simp [Finset.sum_insert ha, ih]
+
+instance [AddCommGroup R] [StarAddMonoid R] : AddCommGroup (Interaction R L S) where
+  neg_add_cancel Φ := by ext X; exact neg_add_cancel _
+  sub_eq_add_neg Φ Ψ := by ext X; exact sub_eq_add_neg _ _
+  zsmul z Φ :=
+    ⟨fun X => z • Φ X, fun X => by
+      rw [isHermitian_iff_isSelfAdjoint, IsSelfAdjoint, star_zsmul,
+        (Φ.isHermitian X).isSelfAdjoint.star_eq], by simp⟩
+  zsmul_zero' Φ := by ext X; exact zero_zsmul _
+  zsmul_succ' n Φ := by ext X; exact SubNegMonoid.zsmul_succ' n _
+  zsmul_neg' n Φ := by ext X; exact SubNegMonoid.zsmul_neg' n _
+
+instance [Semiring k] [Star k] [TrivialStar k] [AddCommMonoid R] [StarAddMonoid R]
+    [Module k R] [StarModule k R] : Module k (Interaction R L S) where
+  one_smul Φ := by ext X; exact one_smul _ _
+  mul_smul a b Φ := by ext X; exact mul_smul _ _ _
+  smul_zero a := by ext X; exact smul_zero _
+  smul_add a Φ Ψ := by ext X; exact smul_add _ _ _
+  add_smul a b Φ := by ext X; exact add_smul _ _ _
+  zero_smul Φ := by ext X; exact zero_smul _ _
+
+/-- The **restriction** of an interaction `Φ` to a region `Λ₀`: it keeps terms supported in
+subregions of `Λ₀` and sets all other terms to `0`. -/
+def restrict [DecidableEq L] [AddCommMonoid R] [StarAddMonoid R]
+    (Φ : Interaction R L S) (Λ₀ : Finset L) : Interaction R L S where
+  toFun Z := if Z ⊆ Λ₀ then Φ Z else 0
+  isHermitian' Z := by
+    split_ifs
+    · exact Φ.isHermitian Z
+    · exact isHermitian_zero
+  apply_empty' := by simp
+
+@[simp]
+theorem restrict_apply [DecidableEq L] [AddCommMonoid R] [StarAddMonoid R]
+    (Φ : Interaction R L S) (Λ₀ Z : Finset L) :
+    Φ.restrict Λ₀ Z = if Z ⊆ Λ₀ then Φ Z else 0 :=
+  (rfl)
+
+end Algebra
+
 variable [DecidableEq L] [Fintype S] [DecidableEq S] {Λ Λ' : Finset L}
 
 section LocalHamiltonian
@@ -206,7 +317,74 @@ theorem localHamiltonian_union (Φ : Interaction R L S) {Λ₁ Λ₂ : Finset L}
     Finset.subset_empty.1 fun x hx => (Finset.disjoint_left.1 hd (h₁ hx) (h₂ hx)).elim
   simp
 
+/-- The local Hamiltonian of the zero interaction vanishes. -/
+@[simp]
+theorem localHamiltonian_zero (Λ : Finset L) :
+    (0 : Interaction R L S).localHamiltonian Λ = 0 := by
+  simp [localHamiltonian_def]
+
+/-- The local Hamiltonian is additive in the interaction. -/
+@[simp]
+theorem localHamiltonian_add (Φ Ψ : Interaction R L S) (Λ : Finset L) :
+    (Φ + Ψ).localHamiltonian Λ = Φ.localHamiltonian Λ + Ψ.localHamiltonian Λ := by
+  simp [localHamiltonian_def, Finset.sum_add_distrib]
+
+/-- The local Hamiltonian commutes with finite sums of interactions. -/
+@[simp]
+theorem localHamiltonian_sum {ι : Type*} (s : Finset ι) (Φ : ι → Interaction R L S)
+    (Λ : Finset L) :
+    (∑ i ∈ s, Φ i).localHamiltonian Λ = ∑ i ∈ s, (Φ i).localHamiltonian Λ := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih => simp [Finset.sum_insert ha, ih]
+
+/-- The local Hamiltonian commutes with scalar multiplication. -/
+@[simp]
+theorem localHamiltonian_smul {k : Type*} [CommSemiring k] [Star k] [TrivialStar k]
+    [Algebra k R] [StarModule k R] (c : k) (Φ : Interaction R L S) (Λ : Finset L) :
+    (c • Φ).localHamiltonian Λ = c • Φ.localHamiltonian Λ := by
+  rw [localHamiltonian_def, localHamiltonian_def, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun Z _ => ?_
+  rw [smul_apply, ← algebraMap_smul R c (Φ Z.val), map_smul, algebraMap_smul]
+
+/-- For `Λ₁ ⊆ Λ₂`, the local Hamiltonian of `Φ.restrict Λ₁` on `Λ₂` is the inclusion of the local
+Hamiltonian of `Φ` on `Λ₁`. -/
+@[simp]
+theorem localHamiltonian_restrict (Φ : Interaction R L S) {Λ₁ Λ₂ : Finset L} (h : Λ₁ ⊆ Λ₂) :
+    (Φ.restrict Λ₁).localHamiltonian Λ₂ = inclusion h (Φ.localHamiltonian Λ₁) := by
+  rw [inclusion_localHamiltonian, localHamiltonian_def, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun Z _ => ?_
+  by_cases hZ : Z.val ⊆ Λ₁ <;> simp [hZ]
+
+/-- If every interaction term `r ↦ Φ r Z` supported in `Λ` is continuous, then the local
+Hamiltonian `r ↦ (Φ r).localHamiltonian Λ` is continuous. -/
+theorem continuous_localHamiltonian {T : Type*} [TopologicalSpace T] [TopologicalSpace R]
+    [ContinuousAdd R] {Φ : T → Interaction R L S} {Λ : Finset L}
+    (hΦterm : ∀ Z ∈ Λ.powerset, Continuous fun r => Φ r Z) :
+    Continuous fun r => (Φ r).localHamiltonian Λ := by
+  simp_rw [localHamiltonian_def]
+  exact continuous_finsetSum _ fun Z _ => (continuous_inclusion _).comp (hΦterm Z.val Z.property)
+
 end LocalHamiltonian
+
+section LocalHamiltonianRing
+
+variable [CommRing R] [StarRing R]
+
+/-- The local Hamiltonian commutes with negation. -/
+@[simp]
+theorem localHamiltonian_neg (Φ : Interaction R L S) (Λ : Finset L) :
+    (-Φ).localHamiltonian Λ = -Φ.localHamiltonian Λ := by
+  simp [localHamiltonian_def]
+
+/-- The local Hamiltonian commutes with subtraction. -/
+@[simp]
+theorem localHamiltonian_sub (Φ Ψ : Interaction R L S) (Λ : Finset L) :
+    (Φ - Ψ).localHamiltonian Λ = Φ.localHamiltonian Λ - Ψ.localHamiltonian Λ := by
+  simp [localHamiltonian_def, Finset.sum_sub_distrib]
+
+end LocalHamiltonianRing
 
 section Commutator
 

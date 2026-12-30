@@ -41,6 +41,10 @@ exponential of the Hamiltonian frozen at the start of the step.
   that `Uₐ s = U (a + s) U(a)⁻¹`.
 * `TauCeti.hamiltonianPropagator_comp_const_add_eq_mul_star`: `Uₐ s = U (a + s) U(a)⋆` for a
   self-adjoint family.
+* `TauCeti.hamiltonianPropagator_neg_comp_neg`: the propagator of `r ↦ -H (-r)` at `s` equals
+  the propagator of `H` at `-s`.
+* `TauCeti.hasDerivAt_star_hamiltonianPropagator`: for a self-adjoint family,
+  `(U⋆)' s = U(s)⋆ * (iT H(s))`.
 * `TauCeti.norm_hamiltonianPropagator_sub_le`: `‖U₁ s - U₂ s‖ ≤ |T| ∫₀ˢ ‖H₁ - H₂‖` for `s ≥ 0`.
 
 ## References
@@ -130,6 +134,13 @@ theorem hamiltonianPropagator_comp_const_add (hH : Continuous H) (T a s : ℝ) :
   rw [hamiltonianPropagator_add hH,
     Ring.mul_inverse_cancel_right _ _ (isUnit_hamiltonianPropagator hH T a)]
 
+/-- The propagator of the reflected negated family `r ↦ -H (-r)` at time `s` equals the
+propagator of `H` at time `-s`. -/
+theorem hamiltonianPropagator_neg_comp_neg (hH : Continuous H) (T s : ℝ) :
+    hamiltonianPropagator (fun r => -H (-r)) T s = hamiltonianPropagator H T (-s) := by
+  simp only [hamiltonianPropagator_eq_dysonSeriesLeft, smul_neg]
+  exact dysonSeriesLeft_neg_comp_neg (hH.const_smul _) s
+
 section Star
 
 variable [StarRing B] [StarModule ℂ B]
@@ -146,6 +157,18 @@ variable [ContinuousStar B]
 theorem hamiltonianPropagator_mem_unitary (hH : Continuous H) (hsa : ∀ r, IsSelfAdjoint (H r))
     (T s : ℝ) : hamiltonianPropagator H T s ∈ unitary B :=
   dysonSeriesLeft_mem_unitary (hH.const_smul _) (fun r => star_neg_mul_I_smul (hsa r) T) s
+
+/-- The adjoint of the Schrödinger propagator of a continuous self-adjoint family solves
+`(U⋆)' s = U(s)⋆ * (iT H(s))`. -/
+theorem hasDerivAt_star_hamiltonianPropagator (hH : Continuous H) (hsa : ∀ r, IsSelfAdjoint (H r))
+    (T s : ℝ) :
+    HasDerivAt (fun r => star (hamiltonianPropagator H T r))
+      (star (hamiltonianPropagator H T s) * (((T * I) : ℂ) • H s)) s := by
+  have hd := (hasDerivAt_hamiltonianPropagator hH T s).star
+  rw [star_smul, star_mul, (hsa s).star_eq, ← mul_smul_comm] at hd
+  refine hd.congr_deriv ?_
+  congr 2
+  simp [star_neg, Complex.conj_I]
 
 /-- For a self-adjoint family, the propagator of the translated family `r ↦ H (a + r)` is
 `U (a + s) U(a)⋆`. -/
