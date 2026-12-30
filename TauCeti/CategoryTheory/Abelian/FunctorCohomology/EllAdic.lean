@@ -40,6 +40,8 @@ rings is `ℚ_ℓ` tensored with it.
   `ℓ ^ k`, is short exact.
 * `TauCeti.TestRingCat.modShortExact_ellAdicConstantCoeff`: the case `k = 1`, with last term
   `LC_{𝔽_ℓ}`.
+* `TauCeti.TestRingCat.isDerivedComplete_ellAdicCoeff_obj`: the value of `ℤ_ℓ` on each test ring is
+  derived `ℓ`-complete.
 * `TauCeti.TestRingCat.isDerivedComplete_extWithAction_ellAdicCoeff`: cohomology with coefficients
   `ℤ_ℓ` is derived `ℓ`-complete in every degree.
 * `TauCeti.TestRingCat.finite_extWithAction_ellAdicCoeff`: if cohomology with coefficients
@@ -162,7 +164,7 @@ theorem modShortExact_ellAdicConstantCoeff :
 section Cohomology
 
 /-- Each test ring has a derived `ℓ`-complete module of Witt-vector coefficients. -/
-private theorem isDerivedComplete_ellAdicCoeff_obj (A : TestRingCat.{u}) :
+theorem isDerivedComplete_ellAdicCoeff_obj (A : TestRingCat.{u}) :
     IsDerivedComplete (Ideal.span {(ℓ : ℤ_[ℓ])}) ((ellAdicCoeff ℓ).obj A) := by
   rw [ellAdicCoeff_obj]
   exact _root_.WittVector.isDerivedComplete_span_natCast ℤ_[ℓ]
@@ -200,8 +202,7 @@ theorem isDerivedComplete_extWithAction_ellAdicCoeff_ulift
 
 /-- If the degree-`n` cohomology of a functor `N` from test rings to abelian groups in universe
 `max u w` with lifted `LC_{𝔽_ℓ}` coefficients is finite, then the cohomology with the lifted `ℤ_ℓ`
-coefficient in degree `n` is a finitely generated `ℤ_ℓ`-module.
-The source of the lifted reduction is identified by `Functor.uliftCoeff_obj_moduleCoeff`. -/
+coefficient in degree `n` is a finitely generated `ℤ_ℓ`-module. -/
 theorem finite_extWithAction_ellAdicCoeff_ulift
     [HasExt.{t} (TestRingCat.{u} ⥤ AddCommGrpCat.{max u w})]
     {N : TestRingCat.{u} ⥤ AddCommGrpCat.{max u w}} {n : ℕ}

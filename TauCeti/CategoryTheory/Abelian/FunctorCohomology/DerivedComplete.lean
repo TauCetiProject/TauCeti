@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.AB
-public import Mathlib.Algebra.Category.ModuleCat.Ulift
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.FunctorCategory
 public import TauCeti.Algebra.Category.ModuleCat.Basic
@@ -91,28 +90,6 @@ theorem modShortExact_iff {G : C ⥤ AddCommGrpCat.{w}} (a : S) (q : Functor.mod
     ModShortExact a q ↔ ∃ zero_comp : (Functor.moduleScalarAction Φ a).asHom ≫ q = 0,
       (ShortComplex.mk (Functor.moduleScalarAction Φ a).asHom q zero_comp).ShortExact :=
   Iff.rfl
-
-/-- Lifting the underlying additive coefficients agrees with taking the additive coefficients of
-the lifted module functor, by unfolding the two universe lifts. -/
-theorem _root_.CategoryTheory.Functor.uliftCoeff_obj_moduleCoeff (Φ : C ⥤ ModuleCat.{w} S) :
-    (Functor.uliftCoeff.{w'} C).obj (Functor.moduleCoeff Φ) =
-      Functor.moduleCoeff (Φ ⋙ ModuleCat.uliftFunctor.{w'} S) :=
-  (rfl)
-
-/-- Raising the universe of the additive coefficients carries the scalar map of `Φ` to the
-scalar map of its universe lift as a module-valued functor. The common source and target are
-identified by `Functor.uliftCoeff_obj_moduleCoeff`. -/
-theorem _root_.CategoryTheory.Functor.uliftCoeff_map_moduleScalarAction
-    (Φ : C ⥤ ModuleCat.{w} S) (a : S) :
-    (Functor.uliftCoeff.{w'} C).map (Functor.moduleScalarAction Φ a).asHom =
-      (Functor.moduleScalarAction (Φ ⋙ ModuleCat.uliftFunctor.{w'} S) a).asHom := by
-  refine NatTrans.ext (funext fun A ↦ ?_)
-  ext x : 2
-  rw [Functor.whiskeringRight_obj_map, Functor.whiskerRight_app, AddCommGrpCat.uliftFunctor_map]
-  have hleft := Functor.moduleScalarAction_app_apply Φ a A x.down
-  have hright := Functor.moduleScalarAction_app_apply (Φ ⋙ ModuleCat.uliftFunctor.{w'} S) a A x
-  have hdown := ULift.smul_down (α := Φ.obj A) x a
-  exact ULift.ext (hleft.trans ((congrArg ULift.down hright).trans hdown).symm)
 
 /-- A short exact reduction sequence modulo `a` stays short exact after lifting the coefficient
 universes, with multiplication by `a` on the lifted module functor.
