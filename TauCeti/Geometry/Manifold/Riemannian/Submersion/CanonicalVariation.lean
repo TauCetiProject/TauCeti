@@ -7,9 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Submersion.Curvature.Fiber
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartSectionTopology
-import TauCeti.Analysis.InnerProductSpace.Projection.Inner
-import TauCeti.Geometry.Manifold.Distribution.Kernel
-import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.RegularValue
 import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Scaling
@@ -24,11 +21,13 @@ its metric fixed. In particular, shrinking lengths in the fibres by `ε` means t
 `c = ε²`. This is the deformation used to produce positive scalar curvature on bundles
 with fibres of positive scalar curvature.
 
-The vertical projection of the bracket determines O'Neill's tensor `A` on horizontal pairs.
-The Koszul formula controls the second fundamental form `T` on vertical pairs. In particular,
-total geodesicity persists and the squared norm of `A` scales by `c`. Applying
-`scalarCurvature_eq_add_scalarCurvature_sub_oneillANormSq` to the varied submersion gives
-`scalarCurvature_canonicalVariation` for an isometric fibre parametrization.
+The bracket identity `starProjection_ker_mlieBracket` determines O'Neill's tensor `A` on
+horizontal pairs. The sum in `oneillANormSq_eq_sum` thus scales by `c`. The Koszul
+formula controls the second fundamental form `T` of the fibres, so total geodesicity persists.
+For a local isometric fibre parametrization with `T` vanishing near the evaluation point,
+`scalarCurvature_canonicalVariation` combines the submersion formula
+`scalarCurvature_eq_add_scalarCurvature_sub_oneillANormSq` with
+`Bundle.ContMDiffRiemannianMetric.scalarCurvature_rescale_const` on the fibre.
 
 We use the affine expression `c g + (1 - c) f* g_N` for the metric. Its positivity for
 `c > 1` uses the fact that the differential of a Riemannian submersion decreases norms.
@@ -223,25 +222,29 @@ theorem starProjection_ker_canonicalVariation (x : M) (v : TangentSpace I x) :
   rw [hl] at he'
   exact add_right_cancel (he'.trans he.symm)
 
-/-- O'Neill's integrability tensor on horizontal arguments is unchanged by the canonical
-variation. It is half the vertical projection of the bracket of horizontal extensions. -/
-theorem oneillA_canonicalVariation_of_mem_orthogonal_ker {x : M} {u v : TangentSpace I x}
-    (hu : u ∈ (mfderiv I J f x).kerᗮ) (hv : v ∈ (mfderiv I J f x).kerᗮ) :
+/-- The canonical variation preserves O'Neill's tensor `A` whenever its second argument
+is horizontal. Only the horizontal component of the first argument contributes. -/
+theorem oneillA_canonicalVariation_of_mem_orthogonal_ker {x : M} (u : TangentSpace I x)
+    {v : TangentSpace I x} (hv : v ∈ (mfderiv I J f x).kerᗮ) :
     (let h' := h.isRiemannianSubmersion_canonicalVariation hc
      letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
        ⟨(h.canonicalVariation hc).toRiemannianMetric⟩
      h'.oneillA x u v) = h.oneillA x u v := by
-  obtain ⟨X, hX, rfl, hXh⟩ := h.exists_mdifferentiableAt_mem_orthogonal_ker hu
+  obtain ⟨X, hX, hXx, hXh⟩ := h.exists_mdifferentiableAt_mem_orthogonal_ker
+    (h.horizontalLift_mem_orthogonal_ker x (mfderiv I J f x u))
   obtain ⟨Y, hY, rfl, hYh⟩ := h.exists_mdifferentiableAt_mem_orthogonal_ker hv
   have hX' y := (h.mem_orthogonal_ker_canonicalVariation_iff hc y _).mpr (hXh y)
   have hY' y := (h.mem_orthogonal_ker_canonicalVariation_iff hc y _).mpr (hYh y)
   have he := (h.starProjection_ker_canonicalVariation hc x _).trans
     (h.starProjection_ker_mlieBracket hX hY (.of_forall hXh) (.of_forall hYh))
+  rw [hXx, h.horizontalLift_mfderiv, h.oneillA_starProjection_orthogonal_ker] at he
+  have hl := h.horizontalLift_canonicalVariation hc x (mfderiv I J f x u)
   let h' := h.isRiemannianSubmersion_canonicalVariation hc
   let : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
     ⟨(h.canonicalVariation hc).toRiemannianMetric⟩
-  exact smul_right_injective _ (two_ne_zero : (2 : ℝ) ≠ 0)
-    ((h'.starProjection_ker_mlieBracket hX hY (.of_forall hX') (.of_forall hY')).symm.trans he)
+  have he' := h'.starProjection_ker_mlieBracket hX hY (.of_forall hX') (.of_forall hY')
+  rw [hXx, ← hl, h'.horizontalLift_mfderiv, h'.oneillA_starProjection_orthogonal_ker] at he'
+  exact smul_right_injective _ (two_ne_zero : (2 : ℝ) ≠ 0) (he'.symm.trans he)
 
 /-- The squared norm of O'Neill's horizontal tensor scales by the vertical metric factor. -/
 @[simp]
@@ -252,7 +255,8 @@ theorem oneillANormSq_canonicalVariation (x : M) :
      h'.oneillANormSq x) = c * h.oneillANormSq x := by
   let b := stdOrthonormalBasis ℝ (TangentSpace J (f x))
   have hm i := h.horizontalLift_mem_orthogonal_ker x (b i)
-  have ha i j := h.oneillA_canonicalVariation_of_mem_orthogonal_ker hc (hm i) (hm j)
+  have ha i j := h.oneillA_canonicalVariation_of_mem_orthogonal_ker hc
+    (h.horizontalLift x (b i)) (hm j)
   have hv i j := h.canonicalVariation_inner_of_mem_ker hc
     (h.oneillA_apply_mem_ker (h.horizontalLift x (b i)) (hm j))
     (h.oneillA x (h.horizontalLift x (b i)) (h.horizontalLift x (b j)))
@@ -266,53 +270,30 @@ theorem oneillANormSq_canonicalVariation (x : M) :
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [hl, hl, ha, g.norm_sq, hv, hn]
+  simp only [hl]
+  rw [ha, g.norm_sq, hv, hn]
 
 /-! ### The second fundamental form of the fibres -/
 
 variable {x : M}
 
-/-- The Koszul formula for the second fundamental form of a fibre, paired with a horizontal
-field. All three pairings on the right have a vertical argument. -/
-theorem two_inner_oneillT_of_eventually_mem_ker {U V Z : Π y : M, TangentSpace I y}
-    (hU : MDiffAt (T% U) x) (hV : MDiffAt (T% V) x) (hZ : MDiffAt (T% Z) x)
-    (hu : ∀ᶠ y in 𝓝 x, U y ∈ (mfderiv I J f y).ker)
-    (hv : ∀ᶠ y in 𝓝 x, V y ∈ (mfderiv I J f y).ker)
-    (hz : ∀ᶠ y in 𝓝 x, Z y ∈ (mfderiv I J f y).kerᗮ) :
-    2 * ⟪Z x, h.oneillT x (U x) (V x)⟫_ℝ =
-      -mvfderiv I (fun y ↦ ⟪U y, V y⟫_ℝ) x (Z x) -
-        ⟪V x, mlieBracket I U Z x⟫_ℝ - ⟪U x, mlieBracket I V Z x⟫_ℝ := by
-  let := IsManifold.minSmoothness_of_isRCLikeNormedField (I := I) (M := M) (n := 2)
-  let := IsManifold.minSmoothness_of_isRCLikeNormedField (I := J) (M := N) (n := 2)
-  have hbr := (h.isSubmersion.contMDiff x).mlieBracket_mem_ker_mfderiv
-    (by simp [minSmoothness_of_isRCLikeNormedField]) hU hV hu hv
-  have hVZ : (fun y ↦ ⟪V y, Z y⟫_ℝ) =ᶠ[𝓝 x] fun _ ↦ 0 :=
-    (hv.and hz).mono fun _ hy ↦ Submodule.inner_right_of_mem_orthogonal hy.1 hy.2
-  have hZU : (fun y ↦ ⟪Z y, U y⟫_ℝ) =ᶠ[𝓝 x] fun _ ↦ 0 :=
-    (hu.and hz).mono fun _ hy ↦ Submodule.inner_left_of_mem_orthogonal hy.1 hy.2
-  rw [h.oneillT_apply_of_eventually_mem_ker hV hv,
-    Submodule.starProjection_eq_self_iff.mpr hu.self_of_nhds, real_inner_comm,
-    Submodule.inner_starProjection_left_of_mem hz.self_of_nhds,
-    CovariantDerivative.two_inner_leviCivitaConnection_eq_koszul hU hV hZ, Manifold.koszul_apply]
-  simp only [hVZ.mvfderiv_eq, hZU.mvfderiv_eq,
-    Submodule.inner_right_of_mem_orthogonal hbr hz.self_of_nhds, mvfderiv_const,
-    zero_apply, zero_sub, add_zero]
-  rw [real_inner_comm (V x), real_inner_comm (U x)]
-
-private theorem inner_oneillT_canonicalVariation_of_mem_ker {u v z : TangentSpace I x}
-    (hu₀ : u ∈ (mfderiv I J f x).ker) (hv₀ : v ∈ (mfderiv I J f x).ker)
+private theorem inner_oneillT_canonicalVariation_of_mem_ker (u : TangentSpace I x)
+    {v z : TangentSpace I x} (hv₀ : v ∈ (mfderiv I J f x).ker)
     (hz₀ : z ∈ (mfderiv I J f x).kerᗮ) :
     ⟪z, (let h' := h.isRiemannianSubmersion_canonicalVariation hc
          letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
            ⟨(h.canonicalVariation hc).toRiemannianMetric⟩
          h'.oneillT x u v)⟫_ℝ = c * ⟪z, h.oneillT x u v⟫_ℝ := by
-  obtain ⟨U, hU, rfl, hu⟩ := h.exists_mdifferentiableAt_mem_ker hu₀
+  obtain ⟨U, hU, hUx, hu⟩ := h.exists_mdifferentiableAt_mem_ker
+    (Submodule.starProjection_apply_mem (mfderiv I J f x).ker u)
   obtain ⟨V, hV, rfl, hv⟩ := h.exists_mdifferentiableAt_mem_ker hv₀
   obtain ⟨Z, hZ, rfl, hz⟩ := h.exists_mdifferentiableAt_mem_orthogonal_ker hz₀
   apply mul_left_cancel₀ (two_ne_zero : (2 : ℝ) ≠ 0)
-  rw [mul_left_comm, h.two_inner_oneillT_of_eventually_mem_ker hU hV hZ
-    (.of_forall hu) (.of_forall hv) (.of_forall hz),
-    ← h.canonicalVariation_inner_of_mem_orthogonal_ker hc (hz x)]
+  have ht := h.two_inner_oneillT_of_eventually_mem_orthogonal_ker hU hV hZ
+    (hu x) (hv x) (.of_forall hz)
+  conv_lhs at ht => rw [hUx, h.oneillT_starProjection_ker]
+  rw [mul_left_comm, ht, ← h.canonicalVariation_inner_of_mem_orthogonal_ker hc (hz x)]
+  have hp := h.starProjection_ker_canonicalVariation hc x u
   let g := h.canonicalVariation hc
   have hUV : (fun y ↦ g.inner y (U y) (V y)) = c • (fun y ↦ ⟪U y, V y⟫_ℝ) :=
     funext fun y ↦ h.canonicalVariation_inner_of_mem_ker hc (hu y) _
@@ -321,16 +302,18 @@ private theorem inner_oneillT_canonicalVariation_of_mem_ker {u v z : TangentSpac
   have hz' y := (h.mem_orthogonal_ker_canonicalVariation_iff hc y _).mpr (hz y)
   let h' := h.isRiemannianSubmersion_canonicalVariation hc
   let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-  have he := h'.two_inner_oneillT_of_eventually_mem_ker hU hV hZ
-    (.of_forall hu) (.of_forall hv) (.of_forall hz')
+  have he := h'.two_inner_oneillT_of_eventually_mem_orthogonal_ker hU hV hZ
+    (hu x) (hv x) (.of_forall hz')
+  conv_lhs at he => rw [hUx, ← hp, h'.oneillT_starProjection_ker]
   simp only [g.inner_eq] at he
-  rw [he, hUV, mvfderiv_const_smul_field, smul_apply, smul_eq_mul, hVZ, hUZ]
+  rw [he, hVZ, hUZ]
+  simp only [hUV, mvfderiv_const_smul_field, smul_apply, smul_eq_mul]
   ring
 
-/-- The vertical-vertical component of O'Neill's tensor `T` (the second fundamental form of
-the fibres) scales by `c` under the canonical variation. -/
-theorem oneillT_canonicalVariation_of_mem_ker {u v : TangentSpace I x}
-    (hu : u ∈ (mfderiv I J f x).ker) (hv : v ∈ (mfderiv I J f x).ker) :
+/-- O'Neill's tensor `T` scales by `c` whenever its second argument is vertical.
+Only the vertical component of the first argument contributes. -/
+theorem oneillT_canonicalVariation_of_mem_ker (u : TangentSpace I x) {v : TangentSpace I x}
+    (hv : v ∈ (mfderiv I J f x).ker) :
     (let h' := h.isRiemannianSubmersion_canonicalVariation hc
      letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
        ⟨(h.canonicalVariation hc).toRiemannianMetric⟩
@@ -338,7 +321,7 @@ theorem oneillT_canonicalVariation_of_mem_ker {u v : TangentSpace I x}
   apply sub_eq_zero.mp
   apply (inner_self_eq_zero (𝕜 := ℝ)).mp
   rw [inner_sub_right, real_inner_smul_right, sub_eq_zero]
-  apply h.inner_oneillT_canonicalVariation_of_mem_ker hc hu hv
+  apply h.inner_oneillT_canonicalVariation_of_mem_ker hc u hv
   refine sub_mem ?_ (Submodule.smul_mem _ c (h.oneillT_apply_mem_orthogonal_ker u hv))
   rw [← h.mem_orthogonal_ker_canonicalVariation_iff hc]
   let h' := h.isRiemannianSubmersion_canonicalVariation hc
@@ -355,15 +338,14 @@ theorem oneillT_canonicalVariation_eq_zero_iff :
        ⟨(h.canonicalVariation hc).toRiemannianMetric⟩
      h'.oneillT x = 0) ↔ h.oneillT x = 0 := by
   rw [h.oneillT_eq_zero_iff]
-  have ht (u v : TangentSpace I x) (hu : u ∈ (mfderiv I J f x).ker)
-      (hv : v ∈ (mfderiv I J f x).ker) := h.oneillT_canonicalVariation_of_mem_ker hc hu hv
+  have ht := h.oneillT_canonicalVariation_of_mem_ker hc (x := x)
   let h' := h.isRiemannianSubmersion_canonicalVariation hc
   let : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
     ⟨(h.canonicalVariation hc).toRiemannianMetric⟩
   rw [h'.oneillT_eq_zero_iff]
   refine forall_congr' fun u ↦ forall_congr' fun v ↦
-    forall_congr' fun hu ↦ forall_congr' fun hv ↦ ?_
-  rw [ht u v hu hv, smul_eq_zero, or_iff_right hc.ne']
+    forall_congr' fun _ ↦ forall_congr' fun hv ↦ ?_
+  rw [ht u hv, smul_eq_zero, or_iff_right hc.ne']
 
 /-! ### Scalar curvature -/
 
