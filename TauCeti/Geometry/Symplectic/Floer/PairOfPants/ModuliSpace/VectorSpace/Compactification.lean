@@ -37,8 +37,12 @@ once-broken pairs of pants, to the moduli space.
   Leibniz rule for the pair-of-pants product.
 * `TauCeti.SymplecticForm.pairOfPantsBreakingFilter` is the filter of the elements of the moduli
   space converging to a once-broken pair of pants. It does not depend on the representative `v` of
-  its class, since translating `v` by `e` amounts to adding `e` to `σ`
-  (`TauCeti.SymplecticForm.mem_pairOfPantsBreakingFilter_iff`).
+  its class, since translating `v` by `e` amounts to adding `e` to `σ`: any representative gives the
+  filter (`TauCeti.SymplecticForm.pairOfPantsBreakingFilter_eq`) and its sets
+  (`TauCeti.SymplecticForm.mem_pairOfPantsBreakingFilter_iff`). Along it, the maps converge to `u`
+  (`TauCeti.SymplecticForm.tendsto_val_pairOfPantsBreakingFilter`) and their ends at `q` to the
+  filter of the maps passing near `v`
+  (`TauCeti.SymplecticForm.tendsto_comp_positiveEndLift_pairOfPantsBreakingFilter`).
 * `TauCeti.SymplecticForm.CompactifiedPairOfPantsSpace` is the moduli space with a point adjoined
   for each once-broken pair of pants `b`, to which `pairOfPantsBreakingFilter b` converges. The
   moduli space is an open subspace (`TauCeti.AdjoinPoints.isOpenEmbedding_of`).
@@ -113,7 +117,7 @@ noncomputable def pairOfPantsBreakingFilter (b : ω.BrokenPairOfPantsSpace K J H
     ((translationFlow ((1, 0) : ℝ × ℝ)).passingFilter atTop b.2.2.2.out.val)
 
 /-- The filter of a broken pair of pants, in terms of any representative of the trajectory. -/
-private theorem pairOfPantsBreakingFilter_eq {b : ω.BrokenPairOfPantsSpace K J H Je B x}
+theorem pairOfPantsBreakingFilter_eq {b : ω.BrokenPairOfPantsSpace K J H Je B x}
     {v : ω.connectingTrajectorySpace (positiveEndHamiltonian H b.1) (Je b.1) B b.2.1 (x b.1)}
     (hv : Quotient.mk _ v = b.2.2.2) :
     pairOfPantsBreakingFilter b =
@@ -126,7 +130,7 @@ private theorem pairOfPantsBreakingFilter_eq {b : ω.BrokenPairOfPantsSpace K J 
 
 /-- Along the filter of a broken pair of pants, the ends at `q` converge to the filter of the maps
 passing near any representative of the trajectory. -/
-private theorem tendsto_comp_positiveEndLift_pairOfPantsBreakingFilter
+theorem tendsto_comp_positiveEndLift_pairOfPantsBreakingFilter
     {b : ω.BrokenPairOfPantsSpace K J H Je B x}
     {v : ω.connectingTrajectorySpace (positiveEndHamiltonian H b.1) (Je b.1) B b.2.1 (x b.1)}
     (hv : Quotient.mk _ v = b.2.2.2) :
@@ -143,20 +147,11 @@ theorem mem_pairOfPantsBreakingFilter_iff {b : ω.BrokenPairOfPantsSpace K J H J
     {v : ω.connectingTrajectorySpace (positiveEndHamiltonian H b.1) (Je b.1) B b.2.1 (x b.1)}
     (hv : Quotient.mk _ v = b.2.2.2) {s : Set (ω.floerPairOfPantsSpace K J H B x)} :
     s ∈ pairOfPantsBreakingFilter b ↔ ∃ U ∈ 𝓝 b.2.2.1.val, ∃ W ∈ 𝓝 v.val, ∃ ρ,
-      ∀ f : ω.floerPairOfPantsSpace K J H B x, ∀ σ ≥ ρ, f.val ∈ U →
+      ∀ f : ω.floerPairOfPantsSpace K J H B x, f.val ∈ U → ∀ σ ≥ ρ,
         translationFlow ((1, 0) : ℝ × ℝ) σ (f.val.comp (positiveEndLift b.1)) ∈ W → f ∈ s := by
-  rw [pairOfPantsBreakingFilter_eq hv, mem_inf_iff_superset]
-  constructor
-  · rintro ⟨_, ⟨U, hU, hU'⟩, _, ⟨A, hA, hA'⟩, h⟩
-    obtain ⟨W, hW, T, hT, hWT⟩ := Flow.mem_passingFilter_iff.1 hA
-    obtain ⟨ρ, hρ⟩ := mem_atTop_sets.1 hT
-    exact ⟨U, hU, W, hW, ρ, fun f σ hσ hfU hfW ↦ h ⟨hU' hfU, hA' (hWT _ σ (hρ σ hσ) hfW)⟩⟩
-  · rintro ⟨U, hU, W, hW, ρ, h⟩
-    have hA : {g | ∃ σ ≥ ρ, translationFlow ((1, 0) : ℝ × ℝ) σ g ∈ W} ∈
-        (translationFlow ((1, 0) : ℝ × ℝ)).passingFilter atTop v.val :=
-      Flow.mem_passingFilter_iff.2 ⟨W, hW, Ici ρ, Ici_mem_atTop ρ, fun g σ hσ hg ↦ ⟨σ, hσ, hg⟩⟩
-    exact ⟨_, preimage_mem_comap hU, _, preimage_mem_comap hA,
-      fun f ⟨hfU, σ, hσ, hfW⟩ ↦ h f σ hσ hfU hfW⟩
+  rw [pairOfPantsBreakingFilter_eq hv,
+    Flow.mem_comap_nhds_inf_comap_passingFilter_iff atTop_basis]
+  simp only [true_and, mem_Ici, ge_iff_le]
 
 /-- **A criterion in terms of distances.** Let `u` be the pair of pants of a broken pair `b`, broken
 at the end `q`, and `v` a representative of its trajectory. A set `s` of elements of the moduli
@@ -225,16 +220,15 @@ theorem tendsto_val_pairOfPantsBreakingFilter (b : ω.BrokenPairOfPantsSpace K J
 members. -/
 theorem interior_mem_pairOfPantsBreakingFilter {b : ω.BrokenPairOfPantsSpace K J H Je B x}
     {s : Set (ω.floerPairOfPantsSpace K J H B x)} (hs : s ∈ pairOfPantsBreakingFilter b) :
-    interior s ∈ pairOfPantsBreakingFilter b := by
-  obtain ⟨_, ⟨U, hU, hU'⟩, _, ⟨A, hA, hA'⟩, h⟩ := mem_inf_iff_superset.1 hs
-  have hc : Continuous fun f : ω.floerPairOfPantsSpace K J H B x ↦
-      f.val.comp (positiveEndLift b.1) :=
-    (ContinuousMap.continuous_precomp _).comp continuous_subtypeVal
-  exact mem_of_superset (inter_mem_inf (preimage_mem_comap (interior_mem_nhds.2 hU))
-    (preimage_mem_comap (Flow.interior_mem_passingFilter hA)))
-    (interior_maximal (fun f hf ↦ h ⟨hU' (interior_subset (s := U) hf.1),
-        hA' (interior_subset (s := A) hf.2)⟩)
-      ((isOpen_interior.preimage continuous_subtypeVal).inter (isOpen_interior.preimage hc)))
+    interior s ∈ pairOfPantsBreakingFilter b :=
+  Flow.interior_mem_comap_nhds_inf_comap_passingFilter continuous_subtypeVal
+    ((ContinuousMap.continuous_precomp _).comp continuous_subtypeVal) hs
+
+instance (b : ω.BrokenPairOfPantsSpace K J H Je B x) :
+    (pairOfPantsBreakingFilter b).IsCountablyGenerated := by
+  have : LocallyCompactSpace thricePuncturedSphereReal :=
+    isOpen_thricePuncturedSphereReal.locallyCompactSpace
+  exact Inf.isCountablyGenerated _ _
 
 /-- **Broken pairs of pants are separated from pairs of pants.** Elements of the moduli space close
 to a once-broken pair of pants are not close to an element of the moduli space, since the pair of
@@ -345,15 +339,14 @@ theorem disjoint_pairOfPantsBreakingFilter {b b' : ω.BrokenPairOfPantsSpace K J
   obtain ⟨rfl, rfl⟩ := (update_eq_update_iff.1 hends).resolve_right fun h ↦ hyq h.1
   obtain rfl : u = u' := Subtype.ext huu'
   -- The two trajectories are limits of translates of the same maps.
-  obtain ⟨l₁, _, hl₁, hσ, hv⟩ := Flow.exists_neBot_of_tendsto_passingFilter
-    ((tendsto_comp_positiveEndLift_pairOfPantsBreakingFilter
-      (b := ⟨q, ⟨y, hy, hyq⟩, u, Quotient.mk _ v⟩) rfl).mono_left
-        (inf_le_left (b := pairOfPantsBreakingFilter ⟨q, ⟨y, hy', hyq'⟩, u, Quotient.mk _ v'⟩)))
-  obtain ⟨l₂, _, hl₂, hτ, hv'⟩ := Flow.exists_neBot_of_tendsto_passingFilter
-    (((tendsto_comp_positiveEndLift_pairOfPantsBreakingFilter
-      (b := ⟨q, ⟨y, hy', hyq'⟩, u, Quotient.mk _ v'⟩) rfl).mono_left inf_le_right).comp hl₁)
+  obtain ⟨l, _, -, hσ, hτ, hv, hv'⟩ :=
+    Flow.exists_neBot_of_tendsto_passingFilter_of_tendsto_passingFilter
+      ((tendsto_comp_positiveEndLift_pairOfPantsBreakingFilter
+        (b := ⟨q, ⟨y, hy, hyq⟩, u, Quotient.mk _ v⟩) rfl).mono_left inf_le_left)
+      ((tendsto_comp_positiveEndLift_pairOfPantsBreakingFilter
+        (b := ⟨q, ⟨y, hy', hyq'⟩, u, Quotient.mk _ v'⟩) rfl).mono_left inf_le_right)
   have hvv' := mk_eq_mk_of_tendsto_translationFlow_comp_positiveEndLift hKH hH hB hJt hKs hKt hJ
-    (hJeq q) hyq (hσ.comp hl₂) hτ (hv.comp hl₂) hv'
+    (hJeq q) hyq hσ hτ hv hv'
   exact hbb' (by rw [hvv'])
 
 /-- **The compactified moduli space is Hausdorff.** Let `K` be equal to `H_q(t) dt` beyond `T₀` on
