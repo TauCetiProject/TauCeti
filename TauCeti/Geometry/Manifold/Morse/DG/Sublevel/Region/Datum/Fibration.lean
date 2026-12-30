@@ -188,9 +188,8 @@ theorem homologyMap_complexFunctor_map_homotopyPullbackHomologyMap {Z'' : Type}
       D.homotopyPullbackHomologyMap p n ≫ homologyMap ((normalizedCubicalChainComplex k).map
         (TopCat.ofHom (MooreReplacementPullback.mapOver φ l hl))) n := by
   rw [homotopyPullbackHomologyMap_def, homotopyPullbackHomologyMap_def,
-    homologyMap_complexFunctor_map_fibrationHomologyMap_assoc, Category.assoc, ← homologyMap_comp,
-    ← homologyMap_comp, ← Functor.map_comp, ← Functor.map_comp, ← TopCat.ofHom_comp,
-    ← TopCat.ofHom_comp, MooreReplacementPullback.homotopyEquivOfHomotopy_toFun,
+    homologyMap_complexFunctor_map_fibrationHomologyMap_assoc, Category.assoc]
+  simp only [← homologyMap_comp, ← Functor.map_comp, ← TopCat.ofHom_comp,
     MooreReplacementPullback.homotopyEquivOfHomotopy_toFun,
     MooreReplacementPullback.mapOver_comp_mapTrack]
 

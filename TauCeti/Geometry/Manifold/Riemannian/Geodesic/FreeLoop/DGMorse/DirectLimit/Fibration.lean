@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.Dir
 import TauCeti.AlgebraicTopology.DGLocalSystem.FiberHomotopyEquiv
 import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.MooreReplacement
 import TauCeti.AlgebraicTopology.Singular.Fibration.CompactApproximation
+import TauCeti.CategoryTheory.Limits.Sequential
 import TauCeti.Topology.Homotopy.SerreFibration.MooreReplacement
 
 /-!
@@ -77,26 +78,6 @@ namespace TauCeti.Manifold.FreeLoopDGMorseSystem
 /-- Normalized cubical homology in degree `m`, as a functor. -/
 private abbrev cubicalHomology (k : Type) [CommRing k] (m : ℕ) : TopCat.{0} ⥤ ModuleCat.{0} k :=
   normalizedCubicalChainComplex k ⋙ HomologicalComplex.homologyFunctor _ _ m
-
-/-- Let `X` receive compatible maps `t n` from a sequence `A 0 ⟶ A 1 ⟶ ⋯` which determine the maps
-out of `X`, and let the sequence be isomorphic to one with colimit `c`. A map `f : X ⟶ Y` is an
-isomorphism if it restricts on each `A n` to the leg of `c` followed by an isomorphism `q`. -/
-private theorem isIso_of_isColimit_nat {C : Type*} [Category C] {F : ℕ ⥤ C} {c : Cocone F}
-    (hc : IsColimit c) {A : ℕ → C} (a : ∀ n, A n ⟶ A (n + 1)) {X Y : C} (t : ∀ n, A n ⟶ X)
-    (ht : ∀ n, a n ≫ t (n + 1) = t n)
-    (hext : ∀ {g h : X ⟶ X}, (∀ n, t n ≫ g = t n ≫ h) → g = h) (e : ∀ n, A n ≅ F.obj n)
-    (he : ∀ n, a n ≫ (e (n + 1)).hom = (e n).hom ≫ F.map (homOfLE n.le_succ)) (f : X ⟶ Y)
-    (q : c.pt ⟶ Y) (hq : IsIso q) (hf : ∀ n, t n ≫ f = (e n).hom ≫ c.ι.app n ≫ q) : IsIso f := by
-  let d : Cocone F :=
-    { pt := X
-      ι := NatTrans.ofSequence (fun n ↦ (e n).inv ≫ t n) fun n ↦ by
-        refine Eq.trans ?_ (Category.comp_id _).symm
-        rw [Iso.eq_inv_comp, ← reassoc_of% he, Iso.hom_inv_id_assoc, ht] }
-  have hd (n : ℕ) : c.ι.app n ≫ hc.desc d = (e n).inv ≫ t n := hc.fac d n
-  refine ⟨inv q ≫ hc.desc d, hext fun n ↦ ?_, ?_⟩
-  · rw [reassoc_of% hf, IsIso.hom_inv_id_assoc, hd, Iso.hom_inv_id_assoc, Category.comp_id]
-  · rw [Category.assoc, IsIso.inv_comp_eq, Category.comp_id]
-    exact hc.hom_ext fun n ↦ by rw [reassoc_of% hd, hf, Iso.inv_hom_id_assoc]
 
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -183,23 +164,14 @@ theorem homologyFunctor_map_fibrationHomologyMap {Z' : Type} [TopologicalSpace Z
   rw [toHomology_app_fibrationHomologyMap, toHomology_app_fibrationHomologyMap_assoc]
   refine (DGMorseRegionDatum.homologyMap_complexFunctor_map_homotopyPullbackHomologyMap_assoc
     _ l hl m _).trans ?_
-  rw [← homologyMap_comp, ← homologyMap_comp, ← Functor.map_comp,
-    ← Functor.map_comp, ← TopCat.ofHom_comp, ← TopCat.ofHom_comp, hl']
+  simp only [← homologyMap_comp, ← Functor.map_comp, ← TopCat.ofHom_comp]
+  rw [hl']
 
 /-! ### The fibration theorem -/
 
 section Component
 
 variable {p}
-
-omit [CompactSpace M] in
-/-- If `p` maps to the path component of `γ₀`, the paths of the Moore-path replacement of `p` end in
-it. -/
-private theorem endpoint_mem (hp : ∀ z, p z ∈ pathComponent γ₀) (x : MooreReplacement p) :
-    MooreReplacement.endpoint p x ∈ pathComponent γ₀ := by
-  have h := (x.path.joinedIn_source_apply (F := univ) (fun _ ↦ mem_univ _) x.path.length).joined
-  rw [MooreReplacement.source_path, ← MoorePath.target_def, ← MooreReplacement.endpoint_apply] at h
-  exact (mem_pathComponent_iff.1 (hp x.point)).trans h
 
 variable {c : ℝ} (hc : √(2 * c) < r) (n : ℕ)
 
@@ -227,7 +199,8 @@ private def stageHomeomorph (hr : ∀ q : M, IsNormalDomain I M q (ball 0 r))
           (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) (Fin (n + 1) → M) x.val.1.val ∈
             freeLoopRegion hr hc n (pathComponent γ₀) := by
     rw [freeLoopRegion_eq_image]
-    exact ⟨x.val.1, (congrArg (· ∈ pathComponent γ₀) x.property).mpr (endpoint_mem hp _), rfl⟩
+    exact ⟨x.val.1, (congrArg (· ∈ pathComponent γ₀) x.property).mpr <| mem_pathComponent_iff.2 <|
+      (mem_pathComponent_iff.1 (hp _)).trans (MooreReplacement.joined_endpoint _), rfl⟩
   { toFun y := ⟨(⟨(BoundarylessModel.homeomorph _ _).symm y.val.1.val,
       ((mem_freeLoopRegion hr hc).1 y.val.1.property).choose⟩, y.val.2),
       (freeLoopRegionMap_apply hr hc _ _).symm.trans y.property⟩
@@ -330,9 +303,9 @@ private theorem stageHomologyIso_hom_comp_ι (hp : ∀ z, p z ∈ pathComponent 
       (S.datum n).homotopyPullbackHomologyMap p m ≫
         homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom
           (ContinuousMap.pullbackSnd _ (MooreReplacement.endpoint p)))) m := by
-  rw [stageHomologyIso_hom, Category.assoc]
-  refine congrArg _ (((cubicalHomology k m).map_comp _ _).symm.trans ?_)
-  exact congrArg (cubicalHomology k m).map (stageIso_hom_comp_ι _ n hp)
+  rw [stageHomologyIso_hom, Category.assoc, Functor.mapCocone_ι_app, ← Functor.map_comp,
+    stageIso_hom_comp_ι]
+  rfl
 
 open scoped Classical in
 /-- The comparisons at the stages carry the direct maps to the maps of the topological sequence. -/
@@ -355,12 +328,9 @@ private theorem stageHomologyIso_hom_comp_map (hp : ∀ z, p z ∈ pathComponent
   rw [stageHomologyIso_hom, stageHomologyIso_hom,
     DGMorseRegionDatum.DirectMapDatum.homologyMap_hom_app_homotopyPullbackHomologyMap_assoc,
     Category.assoc]
-  refine congrArg _ ((congrArg
-    (· ≫ (cubicalHomology k m).map
-      (stageIso S.sqrt_two_mul_cutoff_lt (n + 1) hr hp).hom) h).trans ?_)
-  refine ((cubicalHomology k m).map_comp _ _).symm.trans (Eq.trans ?_
-    ((cubicalHomology k m).map_comp _ _))
-  exact congrArg (cubicalHomology k m).map (stageIso_hom_comp_map _ n hp).symm
+  -- Fold the maps of homology into `cubicalHomology`, a composite of two functors.
+  change _ ≫ (cubicalHomology k m).map _ ≫ _ = _ ≫ _ ≫ (cubicalHomology k m).map _
+  rw [h, ← Functor.map_comp, ← Functor.map_comp, stageIso_hom_comp_map]
 
 /-- **The fibration theorem for the free loop space.** Let `p : Z → 𝓛M` map to the path component of
 `γ₀`. Over a ring whose only unit is `1`, the fibration comparison is an isomorphism from the DG
@@ -370,19 +340,20 @@ theorem isIso_fibrationHomologyMap (hp : ∀ z, p z ∈ pathComponent γ₀) :
     IsIso (S.fibrationHomologyMap p m) := by
   classical
   have := quasiIso_normalizedCubicalChainComplex_map_proj k p
-  let q := homologyMap ((normalizedCubicalChainComplex k).map
-    (TopCat.ofHom (MooreReplacement.proj p))) m
-  have hq : IsIso q := inferInstanceAs (IsIso (homologyMap _ m))
+  let q : ((cubicalHomology k m).mapCocone ((cyclicDiscreteEnergyCocone hr
+      S.sqrt_two_mul_cutoff_lt).pullback (endpointHom hr S.sqrt_two_mul_cutoff_lt p))).pt ≅
+      ((normalizedCubicalChainComplex k).obj (TopCat.of Z)).homology m :=
+    isoOfQuasiIsoAt ((normalizedCubicalChainComplex k).map
+      (TopCat.ofHom (MooreReplacement.proj p))) m
   refine isIso_of_isColimit_nat
     (isColimitCubicalHomology (k := k) m S.sqrt_two_mul_cutoff_lt hr S.cutoff_pos p)
     _ (fun n ↦ (S.toHomology n m).app (fibrationLocalSystem k p γ₀))
     (fun n ↦ S.homologyMap_hom_comp_toHomology n m _) (fun h ↦ S.hom_ext h)
     (fun n ↦ S.stageHomologyIso m n hp) (fun n ↦ S.stageHomologyIso_hom_comp_map m n hp) _
-    q hq fun n ↦ ?_
-  rw [toHomology_app_fibrationHomologyMap, TopCat.ofHom_comp, Functor.map_comp, homologyMap_comp]
-  exact (Category.assoc _ _ _).symm.trans
-    ((congrArg (CategoryStruct.comp · q) (S.stageHomologyIso_hom_comp_ι m n hp).symm).trans
-      (Category.assoc _ _ _))
+    q fun n ↦ ?_
+  rw [toHomology_app_fibrationHomologyMap, TopCat.ofHom_comp, Functor.map_comp, homologyMap_comp,
+    ← Category.assoc, ← stageHomologyIso_hom_comp_ι]
+  exact Category.assoc _ _ _
 
 end Component
 

@@ -185,9 +185,8 @@ theorem homologyMap_hom_app_homotopyPullbackHomologyMap :
     rw [← ContinuousMap.comp_assoc]
     exact (e.left_inv.comp (.refl _)).trans (by rw [ContinuousMap.id_comp])
   rw [homotopyPullbackHomologyMap_def, homotopyPullbackHomologyMap_def,
-    homologyMap_hom_app_fibrationHomologyMap_assoc, Category.assoc, ← homologyMap_comp,
-    ← homologyMap_comp, ← Functor.map_comp, ← Functor.map_comp, ← TopCat.ofHom_comp,
-    ← TopCat.ofHom_comp, he]
+    homologyMap_hom_app_fibrationHomologyMap_assoc, Category.assoc, he]
+  simp only [← homologyMap_comp, ← Functor.map_comp, ← TopCat.ofHom_comp]
   exact congrArg _ (TopCat.Homotopy.congr_homologyMap_normalizedCubicalChainComplex
     (f := TopCat.ofHom _) (g := TopCat.ofHom _) h.some n)
 

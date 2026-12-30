@@ -33,8 +33,7 @@ So the homotopy pullbacks of `p` along homotopic maps are identified by the homo
 with concatenation. This is what allows one to replace an evaluation map on an approximation of `B`
 by a homotopic one.
 
-The proofs use the tracks of reversed homotopies, of homotopies composed with a map of parameters,
-and of concatenations, which are computed first.
+The proofs use the tracks of concatenations, which are computed first.
 
 ## Main definitions
 
@@ -50,9 +49,7 @@ and of concatenations, which are computed first.
   homotopy is the homotopy equivalence of the homotopy, followed by a base change.
 * `TauCeti.MooreReplacementPullback.homotopic_mapTrack_trans_compContinuousMap`: changing the target
   map along a homotopy.
-* `ContinuousMap.Homotopy.mooreTrack_symm`, `ContinuousMap.Homotopy.mooreTrack_compContinuousMap`,
-  `ContinuousMap.Homotopy.mooreTrack_trans_mooreTrack`: the tracks of reversed, composed and
-  concatenated homotopies.
+* `ContinuousMap.Homotopy.mooreTrack_trans_mooreTrack`: the tracks of concatenated homotopies.
 
 ## References
 
@@ -65,33 +62,11 @@ public noncomputable section
 open Function unitInterval
 open scoped NNReal
 
-/-! ### Tracks of reversed and of concatenated homotopies -/
+/-! ### Tracks of concatenated homotopies -/
 
 namespace ContinuousMap.Homotopy
 
 variable {D B : Type*} [TopologicalSpace D] [TopologicalSpace B] {θ₀ θ₁ θ₂ : C(D, B)}
-
-/-- The track of the reversed homotopy is the reversed track. -/
-@[simp]
-theorem mooreTrack_symm (H : θ₀.Homotopy θ₁) (d : D) :
-    H.symm.mooreTrack d = (H.mooreTrack d).symm := by
-  refine TauCeti.MoorePath.ext (by simp) fun t ↦ ?_
-  simp only [mooreTrack_apply, symm_apply, TauCeti.MoorePath.symm_apply, length_mooreTrack]
-  congr 2
-  rcases le_total t 1 with ht | ht
-  · have ht' : (t : ℝ) ∈ Set.Icc (0 : ℝ) 1 := ⟨t.coe_nonneg, ht⟩
-    rw [Set.projIcc_of_mem _ ht', Set.projIcc_of_mem _ (by simp [NNReal.coe_sub ht, ht])]
-    ext
-    simp [NNReal.coe_sub ht]
-  · rw [Set.projIcc_of_right_le _ (by exact_mod_cast ht), tsub_eq_zero_of_le ht]
-    simp
-
-/-- The track at `d` of a homotopy composed with a map `φ` of parameters is its track at `φ d`. -/
-@[simp]
-theorem mooreTrack_compContinuousMap {D' : Type*} [TopologicalSpace D'] {θ θ' : C(D', B)}
-    (H : θ.Homotopy θ') (φ : C(D, D')) (d : D) :
-    (H.compContinuousMap φ).mooreTrack d = H.mooreTrack (φ d) :=
-  TauCeti.MoorePath.ext (by simp) fun t ↦ by simp
 
 /-- The tracks of two homotopies, one after the other, are the track of their concatenation,
 reparametrized from length one to length two. -/

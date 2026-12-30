@@ -15,7 +15,8 @@ public import TauCeti.Topology.PathSpace.Moore.Truncate
 
 Let `H` be a homotopy from `θ₀ : B → X` to `θ₁ : B → X`. The **track** of `H` at a point `b`
 (`ContinuousMap.Homotopy.mooreTrack`) is the path `t ↦ H (t, b)` from `θ₀ b` to `θ₁ b`, as a
-Moore path of length one; it depends continuously on `b`.
+Moore path of length one; it depends continuously on `b`. The reversed homotopy has the reversed
+tracks (`ContinuousMap.Homotopy.mooreTrack_symm`).
 
 A Moore path `γ` in `B` and a time `τ` give the Moore path in `X`
 
@@ -119,6 +120,27 @@ theorem target_mooreTrack : (H.mooreTrack b).target = θ₁ b := by
 @[simp]
 theorem mooreTrack_cast {θ₀' θ₁' : C(B, X)} (h₀ : θ₀ = θ₀') (h₁ : θ₁ = θ₁') :
     (H.cast h₀ h₁).mooreTrack b = H.mooreTrack b :=
+  TauCeti.MoorePath.ext (by simp) fun t ↦ by simp
+
+/-- The track of the reversed homotopy is the reversed track. -/
+@[simp]
+theorem mooreTrack_symm : H.symm.mooreTrack b = (H.mooreTrack b).symm := by
+  refine TauCeti.MoorePath.ext (by simp) fun t ↦ ?_
+  simp only [mooreTrack_apply, symm_apply, TauCeti.MoorePath.symm_apply, length_mooreTrack]
+  congr 2
+  rcases le_total t 1 with ht | ht
+  · have ht' : (t : ℝ) ∈ Set.Icc (0 : ℝ) 1 := ⟨t.coe_nonneg, ht⟩
+    rw [Set.projIcc_of_mem _ ht', Set.projIcc_of_mem _ (by simp [NNReal.coe_sub ht, ht])]
+    ext
+    simp [NNReal.coe_sub ht]
+  · rw [Set.projIcc_of_right_le _ (by exact_mod_cast ht), tsub_eq_zero_of_le ht]
+    simp
+
+/-- The track at `b` of a homotopy composed with a map `φ` of parameters is its track at `φ b`. -/
+@[simp]
+theorem mooreTrack_compContinuousMap {B' : Type*} [TopologicalSpace B'] {θ θ' : C(B', X)}
+    (H : θ.Homotopy θ') (φ : C(B, B')) (b : B) :
+    (H.compContinuousMap φ).mooreTrack b = H.mooreTrack (φ b) :=
   TauCeti.MoorePath.ext (by simp) fun t ↦ by simp
 
 /-- The **track loop** of a homotopy `H` from `θ₀` to `θ₁` at a point `b` which both maps send to
