@@ -45,7 +45,8 @@ summing these bounds controls the difference of the product integrals.
 
 ## Main statements
 
-* `TauCeti.integrable_and_integral_sum_Ioi_eval_pair`: for a probability measure `μ` and a kernel
+* `MeasureTheory.Integrable.integrable_and_integral_sum_Ioi_eval_pair`: for a probability measure
+  `μ` and a kernel
   `f` integrable under `μ.prod μ`, the sum `∑_{i<j} f (x i, x j)` is integrable under the product
   of copies of `μ`. Its integral is the number of pairs times the integral of `f`.
 * `TauCeti.lintegral_fintype_prod_eq_prod`: the product formula, for measurable factors.
@@ -741,10 +742,11 @@ end Replacement
 open Finset in
 /-- Summing an integrable kernel over pairs of independent samples gives an integrable
 function whose integral is the number of pairs times the integral of the kernel. -/
-theorem integrable_and_integral_sum_Ioi_eval_pair {X E : Type*} [MeasurableSpace X]
+theorem _root_.MeasureTheory.Integrable.integrable_and_integral_sum_Ioi_eval_pair
+    {X E : Type*} [MeasurableSpace X]
     [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure X} [IsProbabilityMeasure μ]
     {f : X × X → E} (hf : Integrable f (μ.prod μ)) (ι : Type*) [Fintype ι]
-    [LinearOrder ι] [LocallyFiniteOrderTop ι] :
+    [Preorder ι] [LocallyFiniteOrderTop ι] :
     Integrable (fun x : ι → X ↦ ∑ i, ∑ j ∈ Ioi i, f (x i, x j)) (Measure.pi fun _ ↦ μ) ∧
       ∫ x : ι → X, ∑ i, ∑ j ∈ Ioi i, f (x i, x j) ∂Measure.pi (fun _ ↦ μ) =
         (∑ i : ι, #(Ioi i)) • ∫ p, f p ∂μ.prod μ := by

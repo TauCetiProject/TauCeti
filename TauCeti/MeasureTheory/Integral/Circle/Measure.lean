@@ -52,7 +52,7 @@ is a measurable embedding. -/
 theorem measurableEmbedding_domRestrict_circleMap (c : ℂ) {r : ℝ} (hr : r ≠ 0)
     {a b : ℝ} (hab : |a - b| ≤ 2 * π) :
     MeasurableEmbedding ((Set.uIoc a b).domRestrict (circleMap c r)) :=
-  (continuous_circleMap c r).continuousOn.measurableEmbedding measurableSet_Ioc
+  (continuous_circleMap c r).continuousOn.measurableEmbedding measurableSet_uIoc
     (injOn_circleMap_of_abs_sub_le hr hab)
 
 end TauCeti
@@ -139,8 +139,8 @@ theorem integrable_circleMeasure_iff :
     Integrable f (circleMeasure c r) ↔ CircleIntegrable f c r := by
   rw [CircleIntegrable, intervalIntegrable_iff_integrableOn_Ioc_of_le two_pi_pos.le]
   by_cases hf : AEStronglyMeasurable f (circleMeasure c r)
-  · rw [circleMeasure_def,
-      integrable_smul_measure (by positivity) ENNReal.ofReal_ne_top]
+  · rw [circleMeasure_def] at hf ⊢
+    rw [integrable_smul_measure (by positivity) ENNReal.ofReal_ne_top]
     exact integrable_map_measure (hf.mono_ac (Measure.absolutelyContinuous_smul (by positivity)))
       (continuous_circleMap c r).aemeasurable
   · exact iff_of_false (fun h ↦ hf h.1) fun h ↦ hf (aestronglyMeasurable_circleMeasure_iff.mpr h.1)

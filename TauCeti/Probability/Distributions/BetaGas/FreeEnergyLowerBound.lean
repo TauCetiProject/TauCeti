@@ -111,7 +111,7 @@ private theorem integrable_and_integral_log_expansion (n : ℕ) (β : ℝ) (hV :
   set I := ∫ z, Real.log |z.1 - z.2| ∂μ.prod μ
   have hVi (i : Fin n) : Integrable (fun x : Fin n → ℝ ↦ V (x i)) P :=
     integrable_comp_eval hV
-  obtain ⟨hsumL, hL⟩ := integrable_and_integral_sum_Ioi_eval_pair hlog (Fin n)
+  obtain ⟨hsumL, hL⟩ := hlog.integrable_and_integral_sum_Ioi_eval_pair (Fin n)
   have hsumV : Integrable (fun x : Fin n → ℝ ↦ ∑ i, V (x i)) P :=
     integrable_finsetSum _ fun i _ ↦ hVi i
   refine ⟨(hsumV.const_mul _).add (hsumL.const_mul _), ?_⟩

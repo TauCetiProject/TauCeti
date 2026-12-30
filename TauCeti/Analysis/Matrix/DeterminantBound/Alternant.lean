@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.LinearAlgebra.Vandermonde
 import Mathlib.Analysis.Normed.Module.Ball.Pointwise
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Analysis.Matrix.DeterminantBound
 import TauCeti.Analysis.Matrix.DeterminantBound.Hadamard
 import TauCeti.Analysis.Normed.Algebra.Exponential
@@ -81,10 +82,10 @@ theorem prod_prod_norm_sub_le_sqrt_pow {n : ℕ} (a : Fin n → 𝕜) (ha : ∀ 
 open Finset in
 /-- **Hadamard's bound for nodes in a closed ball.** For `n` nodes with `‖a i - c‖ ≤ R`, the
 product of the pairwise distances `∏_{i < j} ‖a j - a i‖` is at most `R ^ N * √n ^ n`, where
-`N = ∑ i, #(Ioi i)` is the number of pairs. -/
+`N = n.choose 2` is the number of pairs. -/
 theorem prod_prod_norm_sub_le_pow_mul_sqrt_pow {n : ℕ} (a : Fin n → 𝕜) {c : 𝕜} {R : ℝ}
     (ha : ∀ i, ‖a i - c‖ ≤ R) :
-    ∏ i, ∏ j ∈ Ioi i, ‖a j - a i‖ ≤ R ^ (∑ i : Fin n, #(Ioi i)) * √n ^ n := by
+    ∏ i, ∏ j ∈ Ioi i, ‖a j - a i‖ ≤ R ^ n.choose 2 * √n ^ n := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp
   have hR : 0 ≤ R := (norm_nonneg _).trans (ha ⟨0, hn⟩)
@@ -95,7 +96,9 @@ theorem prod_prod_norm_sub_le_pow_mul_sqrt_pow {n : ℕ} (a : Fin n → 𝕜) {c
   choose u hu heq using hex
   have hau (i j : Fin n) : ‖a j - a i‖ = R * ‖u j - u i‖ := by
     rw [← norm_smul_of_nonneg hR, smul_sub, heq, heq, sub_sub_sub_cancel_right]
-  simp_rw [hau, prod_mul_distrib, prod_const, prod_pow_eq_pow_sum]
+  simp_rw [hau, prod_mul_distrib]
+  rw [← prod_prod_Iio_eq_prod_prod_Ioi (fun _ _ : Fin n ↦ R)]
+  simp_rw [prod_const, Fin.card_Iio, prod_pow_eq_pow_sum, Fin.sum_val_eq_choose_two]
   gcongr
   exact prod_prod_norm_sub_le_sqrt_pow u hu
 

@@ -7,9 +7,11 @@ module
 
 public import TauCeti.MeasureTheory.Integral.Circle.Measure
 public import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Equilibrium
+import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Analysis.Matrix.DeterminantBound.Alternant
 import TauCeti.Analysis.SpecialFunctions.Integrals.PosLog
+import TauCeti.Data.Fin.Basic
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 import TauCeti.Probability.Independence.InfinitePi
@@ -28,6 +30,8 @@ logarithmic energy is `-log |r|`.
 * `MeasureTheory.ProbabilityMeasure.logPotential_circleMeasure`: the potential
   `-log (max ‖z - c‖ |r|)`.
 * `MeasureTheory.ProbabilityMeasure.logarithmicEnergy_circleMeasure`: the energy `-log |r|`.
+* `MeasureTheory.card_mul_integral_log_dist_le`: the integrated Vandermonde bound for samples
+  from an atomless probability measure on a closed ball with integrable log distance.
 * `MeasureTheory.ProbabilityMeasure.neg_log_le_logarithmicEnergy`: every probability measure
   carried by a closed ball of radius `R` in an `RCLike` field has energy at least `-log R`.
 * `MeasureTheory.ProbabilityMeasure.isEquilibriumMeasure_circleMeasure`: `circleMeasure c r` is
@@ -104,20 +108,20 @@ theorem logarithmicEnergy_circleMeasure (c : ℂ) {r : ℝ} (hr : r ≠ 0) :
 
 section
 
-variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
 
 /-- Integrating Hadamard's bound for the Vandermonde determinant: if `ν` is an atomless probability
 measure carried by `closedBall c R` with `log ‖z - w‖` integrable for `ν ⊗ ν`, then for every `n`,
-`N * ∫∫ log ‖z - w‖ ≤ N * log R + n * log √n`, where `N = ∑ i : Fin n, #(Ioi i)` is the number of
+`N * ∫∫ log ‖z - w‖ ≤ N * log R + n * log √n`, where `N = n.choose 2` is the number of
 pairs. -/
-private theorem card_mul_integral_log_dist_le {ν : Measure 𝕜} [IsProbabilityMeasure ν]
+theorem _root_.MeasureTheory.card_mul_integral_log_dist_le {ν : Measure 𝕜} [IsProbabilityMeasure ν]
     [NullSingletonClass ν] {c : 𝕜} {R : ℝ} (hν : ∀ᵐ x ∂ν, x ∈ closedBall c R)
     (hint : Integrable (fun p : 𝕜 × 𝕜 ↦ Real.log (dist p.1 p.2)) (ν.prod ν)) (n : ℕ) :
-    (∑ i : Fin n, #(Ioi i) : ℝ) * ∫ p, Real.log (dist p.1 p.2) ∂ν.prod ν ≤
-      (∑ i : Fin n, #(Ioi i) : ℝ) * Real.log R + n * Real.log √n := by
+    (n.choose 2 : ℝ) * ∫ p, Real.log (dist p.1 p.2) ∂ν.prod ν ≤
+      (n.choose 2 : ℝ) * Real.log R + n * Real.log √n := by
   set P := Measure.pi fun _ : Fin n ↦ ν
   have hbound : ∀ᵐ x ∂P, ∑ i : Fin n, ∑ j ∈ Ioi i, Real.log ‖x j - x i‖ ≤
-      (∑ i : Fin n, #(Ioi i) : ℝ) * Real.log R + n * Real.log √n := by
+      (n.choose 2 : ℝ) * Real.log R + n * Real.log √n := by
     have hball : ∀ᵐ x ∂P, ∀ k, x k ∈ closedBall c R := ae_all_iff.mpr fun k ↦
       (measurePreserving_eval (fun _ ↦ ν) k).quasiMeasurePreserving.ae hν
     filter_upwards [TauCeti.Probability.ae_injective_pi (fun _ : Fin n ↦ ν), hball]
@@ -133,14 +137,15 @@ private theorem card_mul_integral_log_dist_le {ν : Measure 𝕜} [IsProbability
         = Real.log (∏ i : Fin n, ∏ j ∈ Ioi i, ‖x j - x i‖) := by
           rw [Real.log_prod fun i _ ↦ prod_ne_zero_iff.mpr (hne i)]
           exact sum_congr rfl fun i _ ↦ (Real.log_prod (hne i)).symm
-      _ ≤ Real.log (R ^ (∑ i : Fin n, #(Ioi i)) * √n ^ n) := Real.log_le_log hpos hle
+      _ ≤ Real.log (R ^ n.choose 2 * √n ^ n) := Real.log_le_log hpos hle
       _ = _ := by
           rw [Real.log_mul (left_ne_zero_of_mul h0) (right_ne_zero_of_mul h0), Real.log_pow,
             Real.log_pow]
-          push_cast
-          ring
-  obtain ⟨hint', hF⟩ := TauCeti.integrable_and_integral_sum_Ioi_eval_pair hint (Fin n)
-  simp only [nsmul_eq_mul, Nat.cast_sum] at hF
+  obtain ⟨hint', hF⟩ := hint.integrable_and_integral_sum_Ioi_eval_pair (Fin n)
+  have hN : ∑ i : Fin n, #(Ioi i) = n.choose 2 := by
+    simpa [Fin.card_Iio, Fin.sum_val_eq_choose_two] using
+      (sum_sum_Iio_eq_sum_sum_Ioi (fun _ _ : Fin n ↦ (1 : ℕ))).symm
+  rw [hN, nsmul_eq_mul] at hF
   rw [← hF]
   have hdist (x y : 𝕜) : ‖y - x‖ = dist x y := by rw [dist_comm, dist_eq_norm]
   simp_rw [hdist] at hbound
@@ -170,10 +175,7 @@ theorem neg_log_le_logarithmicEnergy {ν : ProbabilityMeasure 𝕜} {c : 𝕜} {
     simpa [sub_eq_add_neg] using tendsto_const_nhds.add this
   refine ge_of_tendsto hlim (eventually_atTop.mpr ⟨2, fun n hn ↦ ?_⟩)
   have h := card_mul_integral_log_dist_le hνK hint n
-  -- The number of pairs is `n (n - 1) / 2`.
-  have hN : 2 * (∑ i : Fin n, #(Ioi i) : ℝ) = n * (n - 1) := by
-    simpa [nsmul_eq_mul, ← sum_mul, mul_comm, one_add_one_eq_two] using
-      sum_sum_Ioi_add_eq_card_sub_one_mul (fun _ : Fin n ↦ (1 : ℝ))
+  rw [Nat.cast_choose_two] at h
   have hn1 : (0 : ℝ) < n - 1 := by
     have : (2 : ℝ) ≤ n := by exact_mod_cast hn
     linarith
@@ -181,7 +183,7 @@ theorem neg_log_le_logarithmicEnergy {ν : ProbabilityMeasure 𝕜} {c : 𝕜} {
   rw [← sub_le_iff_le_add', le_div_iff₀ hn1]
   generalize ∫ p, Real.log (dist p.1 p.2) ∂(ν : Measure 𝕜).prod (ν : Measure 𝕜) = J at h ⊢
   refine le_of_mul_le_mul_left ?_ (by linarith : (0 : ℝ) < n)
-  linear_combination 2 * h - (J - Real.log R) * hN
+  linear_combination 2 * h
 
 end
 
