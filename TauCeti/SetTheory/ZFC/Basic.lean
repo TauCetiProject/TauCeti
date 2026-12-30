@@ -31,7 +31,6 @@ Membership facts about ZFC sets that complement Mathlib's `ZFSet.coe_pair`,
 * `ZFSet.countable_coe_iff_card_le_aleph0`: a set is countable exactly when its cardinality is at
   most `ℵ₀`.
 * `ZFSet.insert_self_injective`: the successor operation `x ↦ insert x x` is injective.
-* `ZFSet.not_isOrdinal_pair`: no Kuratowski ordered pair is a von Neumann ordinal.
 * `ZFSet.IsFunc.eq_of_pair_mem`: a function relates each element of its domain to at most one
   value.
 * `ZFSet.IsFunction`: predicate for function graphs without fixed domain and codomain, with
@@ -119,17 +118,6 @@ theorem countable_coe_iff_card_le_aleph0 {x : ZFSet.{u}} :
     (x : Set ZFSet.{u}).Countable ↔ card x ≤ Cardinal.aleph0 := by
   rw [← Cardinal.le_aleph0_iff_set_countable, SetLike.coe_sort_coe,
     cardinalMk_coe_sort, Cardinal.lift_le_aleph0]
-
-/-- No Kuratowski ordered pair is a von Neumann ordinal. -/
-@[simp]
-theorem not_isOrdinal_pair (a b : ZFSet.{u}) : ¬(pair a b).IsOrdinal := by
-  intro h
-  have h0 : ∅ ∈ pair a b :=
-    ((isOrdinal_empty.subset_iff_eq_or_mem h).1 (empty_subset _)).resolve_left
-      (pair_ne_empty a b).symm
-  rcases mem_pair.1 h0 with h1 | h1
-  · exact singleton_ne_empty a h1.symm
-  · exact notMem_empty a (h1 ▸ mem_pair.2 (.inl rfl))
 
 /-- The graph of a function relates each element of its domain to at most one element. -/
 theorem IsFunc.eq_of_pair_mem {x y f : ZFSet.{u}} (hf : IsFunc x y f) {a b b' : ZFSet.{u}}

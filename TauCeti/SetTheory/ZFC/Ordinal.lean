@@ -39,6 +39,7 @@ hierarchy `V_ α`.
   order-isomorphic to the ordinals below it.
 * `ZFSet.IsOrdinal.forall_mem_iff`, `ZFSet.IsOrdinal.exists_mem_iff`: quantification over the
   members of a von Neumann ordinal rewritten as quantification over ordinals below its rank.
+* `ZFSet.not_isOrdinal_pair`: no Kuratowski ordered pair is a von Neumann ordinal.
 -/
 
 public section
@@ -158,5 +159,16 @@ theorem IsOrdinal.exists_mem_iff {x : ZFSet.{u}} (hx : x.IsOrdinal) {P : ZFSet.{
     (∃ y ∈ x, P y) ↔ ∃ b < x.rank, P b.toZFSet := by
   conv_lhs => rw [← hx.toZFSet_rank_eq]
   simp only [← SetLike.mem_coe, Ordinal.coe_toZFSet, Set.exists_mem_image, Set.mem_Iio]
+
+/-- No Kuratowski ordered pair is a von Neumann ordinal. -/
+@[simp]
+theorem not_isOrdinal_pair (a b : ZFSet.{u}) : ¬(pair a b).IsOrdinal := by
+  intro h
+  have h0 : ∅ ∈ pair a b :=
+    ((isOrdinal_empty.subset_iff_eq_or_mem h).1 (empty_subset _)).resolve_left
+      (pair_ne_empty a b).symm
+  rcases mem_pair.1 h0 with h1 | h1
+  · exact singleton_ne_empty a h1.symm
+  · exact notMem_empty a (h1 ▸ mem_pair.2 (.inl rfl))
 
 end ZFSet
