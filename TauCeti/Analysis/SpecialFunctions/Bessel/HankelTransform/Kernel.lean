@@ -45,11 +45,6 @@ public section
 
 namespace Complex
 
-private theorem comp_const_mul_ofReal {F : ℂ → ℂ} {F' k : ℂ} {r : ℝ}
-    (h : HasDerivAt F F' (k * r)) :
-    HasDerivAt (fun t : ℝ ↦ F (k * t)) (F' * k) r :=
-  (h.comp (r : ℂ) (hasDerivAt_const_mul k)).comp_ofReal
-
 /-- **The derivative of the Hankel kernel**: for every complex order `ν`, every complex `k` and
 every real `r ≠ 0`, the derivative of `r J_ν(k r)` is `(1 − ν) J_ν(k r) + k r J_{ν−1}(k r)`. -/
 theorem hasDerivAt_ofReal_mul_besselJ_mul (ν k : ℂ) {r : ℝ} (hr : r ≠ 0) :
@@ -62,9 +57,9 @@ theorem hasDerivAt_ofReal_mul_besselJ_mul (ν k : ℂ) {r : ℝ} (hr : r ≠ 0) 
   ring
 
 /-- The derivative of the Hankel kernel `r J_ν(k r)` in terms of the two adjacent orders: for
-`ν ≠ 0`, every real `k` and every real `r ≠ 0`, it is
+`ν ≠ 0`, every complex `k` and every real `r ≠ 0`, it is
 `(k r / (2ν)) ((1 + ν) J_{ν−1}(k r) + (1 − ν) J_{ν+1}(k r))`. -/
-theorem hasDerivAt_ofReal_mul_besselJ_mul' {ν : ℂ} (hν : ν ≠ 0) (k : ℝ) {r : ℝ}
+theorem hasDerivAt_ofReal_mul_besselJ_mul' {ν : ℂ} (hν : ν ≠ 0) (k : ℂ) {r : ℝ}
     (hr : r ≠ 0) :
     HasDerivAt (fun r : ℝ ↦ (r : ℂ) * besselJ ν (k * r))
       (k * r / (2 * ν) *
@@ -73,8 +68,7 @@ theorem hasDerivAt_ofReal_mul_besselJ_mul' {ν : ℂ} (hν : ν ≠ 0) (k : ℝ)
   by_cases hk : k = 0
   · simp [hk, besselJ_zero, hν]
   have hr0 : (r : ℂ) ≠ 0 := ofReal_ne_zero.2 hr
-  have hk0 : (k : ℂ) ≠ 0 := ofReal_ne_zero.2 hk
-  rw [eq_sub_of_add_eq' (besselJ_sub_one_add_besselJ_add_one ν (mul_ne_zero hk0 hr0))]
+  rw [eq_sub_of_add_eq' (besselJ_sub_one_add_besselJ_add_one ν (mul_ne_zero hk hr0))]
   field_simp
   ring
 
