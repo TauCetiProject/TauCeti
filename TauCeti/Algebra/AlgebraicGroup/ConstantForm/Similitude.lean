@@ -220,6 +220,22 @@ theorem relationMatrix_def :
         multiplierCoord R n • C.map (algebraMap R (ambientHopfAlgebra R n)) := by
   rw [relationMatrix]
 
+/-- The entries of the relation matrix, with `X C Xᵀ` computed in the coordinate Hopf algebra of
+`GLₙ`. -/
+theorem relationMatrix_apply (i j : Fin n) :
+    relationMatrix R n C i j =
+      (inl R n).hom ((GeneralLinear.genericMatrix R n *
+        C.map (algebraMap R (GeneralLinear.coordinateHopfAlgebra R n)) *
+          (GeneralLinear.genericMatrix R n)ᵀ) i j) -
+        multiplierCoord R n * algebraMap R (ambientHopfAlgebra R n) (C i j) := by
+  have hC : (C.map (algebraMap R (GeneralLinear.coordinateHopfAlgebra R n))).map (inl R n).hom =
+      C.map (algebraMap R (ambientHopfAlgebra R n)) := by
+    ext a b
+    simp only [Matrix.map_apply, AlgHomClass.commutes]
+  rw [relationMatrix_def, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, Matrix.map_apply,
+    ← Matrix.map_apply (f := (inl R n).hom), Matrix.map_mul, Matrix.map_mul, hC,
+    Matrix.transpose_map, ← matrixCoord_def]
+
 /-- The set of defining relations: the entries of the relation matrix. -/
 noncomputable def relationSet : Set (ambientHopfAlgebra R n) :=
   Set.range fun ij : Fin n × Fin n => relationMatrix R n C ij.1 ij.2
@@ -228,6 +244,12 @@ noncomputable def relationSet : Set (ambientHopfAlgebra R n) :=
 theorem relationMatrix_mem_relationSet (i j : Fin n) :
     relationMatrix R n C i j ∈ relationSet R n C :=
   ⟨(i, j), rfl⟩
+
+/-- An element is a defining relation exactly when it is an entry of the relation matrix. -/
+@[simp]
+theorem mem_relationSet_iff {x : ambientHopfAlgebra R n} :
+    x ∈ relationSet R n C ↔ ∃ i j, relationMatrix R n C i j = x :=
+  Set.mem_range.trans Prod.exists
 
 /-- Mapping the relation matrix through an algebra morphism gives the relation of the images of
 the generic matrix and the multiplier coordinate. -/
@@ -472,18 +494,7 @@ theorem coordinateMap_inl_genericMatrix_mul_mul_transpose_apply (i j : Fin n) :
           (GeneralLinear.genericMatrix R n)ᵀ) i j)) =
       (coordinateMap R n C).hom (multiplierCoord R n) * algebraMap R _ (C i j) := by
   have h := coordinateMap_relationMatrix R n C i j
-  rw [relationMatrix_def, Matrix.sub_apply, map_sub, sub_eq_zero, Matrix.smul_apply, smul_eq_mul,
-    map_mul] at h
-  have hC : (C.map (algebraMap R (GeneralLinear.coordinateHopfAlgebra R n))).map (inl R n).hom =
-      C.map (algebraMap R (ambientHopfAlgebra R n)) := by
-    ext a b
-    simp only [Matrix.map_apply, AlgHomClass.commutes]
-  have hX : (GeneralLinear.genericMatrix R n *
-        C.map (algebraMap R (GeneralLinear.coordinateHopfAlgebra R n)) *
-          (GeneralLinear.genericMatrix R n)ᵀ).map (inl R n).hom =
-      matrixCoord R n * C.map (algebraMap R _) * (matrixCoord R n)ᵀ := by
-    rw [matrixCoord_def, Matrix.map_mul, Matrix.map_mul, Matrix.transpose_map, hC]
-  rw [← Matrix.map_apply (f := (inl R n).hom), hX, h, Matrix.map_apply, AlgHomClass.commutes]
+  rwa [relationMatrix_apply, map_sub, sub_eq_zero, map_mul, AlgHomClass.commutes] at h
 
 /-- **The matrix projection `GSim(C) → GLₙ`, `(h, r) ↦ h`, is a closed immersion** when the
 entries of `C` generate the unit ideal: its coordinate morphism `O(GLₙ) → O(GSim(C))` is

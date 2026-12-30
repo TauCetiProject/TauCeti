@@ -42,6 +42,8 @@ complex scalars to be central; the results that need it assume `IsScalarTower �
   `(0, 0)`.
 * `TauCeti.Hodge.DolbeaultAlgebra.conj_eq_of_mul_eq`: a left multiplicative identity of type
   `(0, 0)` is fixed by the conjugation.
+* `TauCeti.Hodge.DolbeaultAlgebra.d_eq_zero_of_mul_eq`: a left multiplicative identity of type
+  `(0, 0)` is closed.
 * `TauCeti.Hodge.DolbeaultComplex.mul_mem_totalPiece` and
   `TauCeti.Hodge.DolbeaultComplex.mul_mem_hodgeFiltrationPiece`: under `SetLike.GradedMul 𝒜`, the
   terms `Aⁿ` and the Hodge filtration are multiplicative.
@@ -171,6 +173,13 @@ theorem conj_eq_of_mul_eq {e : A} (he : e ∈ 𝒜 (0, 0)) (hl : ∀ a, e * a = 
     rw [← X.conj_mul, hl]
   have h := X.mul_comm_of_mem he (X.conj_mem he)
   rwa [hl', hl, add_zero, mul_zero, Int.negOnePow_zero, one_smul, eq_comm] at h
+
+/-- A left multiplicative identity of type `(0, 0)` is closed: its total differential vanishes. -/
+theorem d_eq_zero_of_mul_eq {e : A} (he : e ∈ 𝒜 (0, 0)) (hl : ∀ a, e * a = a) : X.d e = 0 := by
+  have hd := X.mul_eq_left_of_mul_eq he hl (DolbeaultComplex.d_mem_totalPiece
+    (X := X.toDolbeaultComplex) (DolbeaultComplex.mem_totalPiece_of_mem he))
+  have h := X.d_mul he e
+  rwa [hl, hd, zero_add, Int.negOnePow_zero, one_smul, hl, left_eq_add] at h
 
 /-- The product of vectors of the real twists `A_ℝ(p)` and `A_ℝ(q)` lies in `A_ℝ(p + q)`. -/
 theorem mul_mem_twist {p q : ℤ} {x y : A} (hx : x ∈ X.conj.twist p) (hy : y ∈ X.conj.twist q) :
