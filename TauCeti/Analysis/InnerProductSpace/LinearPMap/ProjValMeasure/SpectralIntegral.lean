@@ -20,6 +20,9 @@ self-adjoint partial operator, including its full domain. Bounded spectral cuts 
 the graph, and maximality of self-adjoint operators identifies the two partial maps.
 `IsSelfAdjoint.eq_spectralPVM_of_spectralIntegral_ofReal_eq` identifies any PVM representing
 the whole real coordinate operator with its canonical PVM.
+Conversely, `TauCeti.ProjValMeasure.spectralPVM_spectralIntegral_ofReal` says that the canonical PVM
+of the coordinate integral of a PVM `P` on `ℝ` is `P`, and `TauCeti.ProjValMeasure.selfAdjointEquiv`
+is the resulting bijection between PVMs on `ℝ` and self-adjoint operators.
 `IsSelfAdjoint.spectralPVM_eq_map_of_spectralIntegral_ofReal_eq` identifies the canonical PVM
 of a whole real multiplier with the pushforward PVM under that multiplier.
 `IsSelfAdjoint.smul_eq_spectralIntegral` expresses multiplication by a nonzero complex scalar
@@ -177,3 +180,41 @@ theorem _root_.IsSelfAdjoint.spectralPVM_adjointComp_eq_map_sq {Q : H →ₗ.[�
     (congrArg LinearPMap.adjointComp hQ.spectralIntegral_ofReal_spectralPVM)
 
 end LinearPMap
+
+namespace TauCeti.ProjValMeasure
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+  (P : ProjValMeasure ℝ H)
+
+/-- **The spectral measure of the coordinate integral** `∫ s dP(s)` is `P`. -/
+@[simp]
+theorem spectralPVM_spectralIntegral_ofReal
+    (hA : IsSelfAdjoint
+      (P.spectralIntegral (fun s : ℝ ↦ (s : ℂ)) Complex.continuous_ofReal.measurable)) :
+    (P.spectralIntegral (fun s : ℝ ↦ (s : ℂ))
+      Complex.continuous_ofReal.measurable).spectralPVM hA = P :=
+  (hA.eq_spectralPVM_of_spectralIntegral_ofReal_eq P rfl).symm
+
+variable (H) in
+/-- **Projection-valued measures on the line are self-adjoint operators.** The coordinate integral
+`P ↦ ∫ s dP(s)` is a bijection from the projection-valued measures on `ℝ` acting on `H` to the
+self-adjoint operators on `H`, with inverse the spectral measure. -/
+def selfAdjointEquiv : ProjValMeasure ℝ H ≃ {A : H →ₗ.[ℂ] H // IsSelfAdjoint A} where
+  toFun P := ⟨P.spectralIntegral (fun s : ℝ ↦ (s : ℂ)) Complex.continuous_ofReal.measurable,
+    P.isSelfAdjoint_spectralIntegral_ofReal (f := fun s : ℝ ↦ s) measurable_id⟩
+  invFun A := (A : H →ₗ.[ℂ] H).spectralPVM A.property
+  left_inv P := P.spectralPVM_spectralIntegral_ofReal _
+  right_inv A := Subtype.ext A.property.spectralIntegral_ofReal_spectralPVM
+
+@[simp]
+theorem coe_selfAdjointEquiv_apply :
+    (selfAdjointEquiv H P : H →ₗ.[ℂ] H) =
+      P.spectralIntegral (fun s : ℝ ↦ (s : ℂ)) Complex.continuous_ofReal.measurable :=
+  (rfl)
+
+@[simp]
+theorem selfAdjointEquiv_symm_apply (A : {A : H →ₗ.[ℂ] H // IsSelfAdjoint A}) :
+    (selfAdjointEquiv H).symm A = (A : H →ₗ.[ℂ] H).spectralPVM A.property :=
+  (rfl)
+
+end TauCeti.ProjValMeasure
