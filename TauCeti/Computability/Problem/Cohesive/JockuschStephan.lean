@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.Approximation.Jump
+public import TauCeti.Computability.SingleOracle.Agreement
 public import TauCeti.SecondOrderArithmetic.OmegaModels.PA
 import Mathlib.Data.List.GetD
+import Mathlib.Order.Filter.AtTopBot.Finite
 import Mathlib.Order.Filter.Cofinite
 import TauCeti.Computability.Enumeration.Relative.Range
 import TauCeti.Computability.Hierarchy.Post
@@ -91,13 +93,11 @@ private theorem infSlice_nil (R : Set ℕ) : InfSlice R [] :=
 private theorem infSlice_append_or (R : Set ℕ) {σ : List Bool} (hσ : InfSlice R σ) :
     InfSlice R (σ ++ [false]) ∨ InfSlice R (σ ++ [true]) := by
   classical
-  by_contra h
-  simp only [InfSlice, not_or, not_forall, not_exists, not_and] at h
-  obtain ⟨⟨m₀, hm₀⟩, ⟨m₁, hm₁⟩⟩ := h
-  obtain ⟨x, hx, hslice⟩ := hσ (max m₀ m₁)
+  simp only [InfSlice, ← frequently_atTop, ← frequently_or_distrib] at hσ ⊢
+  refine hσ.mono fun x hslice => ?_
   by_cases hmem : Nat.pair σ.length x ∈ R
-  · exact hm₁ x ((le_max_right m₀ m₁).trans hx) (Set.extendsBits_concat.2 ⟨hslice, by simp [hmem]⟩)
-  · exact hm₀ x ((le_max_left m₀ m₁).trans hx) (Set.extendsBits_concat.2 ⟨hslice, by simp [hmem]⟩)
+  · exact Or.inr (Set.extendsBits_concat.2 ⟨hslice, by simp [hmem]⟩)
+  · exact Or.inl (Set.extendsBits_concat.2 ⟨hslice, by simp [hmem]⟩)
 
 private theorem isSigma_zero_pair_mem_iff {α : Type*} [Primcodable α] {X R : Set ℕ}
     {g : α → ℕ → Bool} (hRX : R.oracle ≤ᵀ X.oracle) (hg : ComputableIn₂ {X.oracle} g) :
@@ -190,12 +190,12 @@ private theorem isCohesive_range_of_cohStep {R : Set ℕ} {f : ℕ → Bool} {g 
     Set.range seq ∈ Problem.coh.solutions R := by
   refine Problem.mem_solutions_coh.2
     (Set.isCohesive_iff.2 ⟨Set.infinite_range_of_injective hmono.injective, fun i => ?_⟩)
-  obtain ⟨T, hT⟩ := eventually_atTop.1 (converges_iff_eventually.1 hconv i)
-  have hagree : ∀ᶠ k in atTop, Nat.pair i (seq k) ∈ R ↔ f i = true :=
-    eventually_atTop.2 ⟨max (i + 1) T + 1, fun k hk => by
-      obtain ⟨s, rfl⟩ : ∃ s, k = s + 1 := ⟨k - 1, by omega⟩
-      obtain ⟨t, htge, hts⟩ := hstep s
-      simpa [hT t (by omega)] using hts i (by omega)⟩
+  have hagree : ∀ᶠ k in atTop, Nat.pair i (seq k) ∈ R ↔ f i = true := by
+    rw [← map_add_atTop_eq_nat 1, eventually_map]
+    filter_upwards [eventually_gt_atTop i,
+      eventually_forall_ge_atTop.2 (converges_iff_eventually.1 hconv i)] with s hs hts
+    obtain ⟨t, htge, ht⟩ := hstep s
+    rw [ht i hs, hts t htge]
   cases hfi : f i with
   | false =>
     refine Or.inl (Set.finite_of_finite_preimage ?_ Set.inter_subset_left)
@@ -247,29 +247,29 @@ theorem exists_mem_solutions_coh_of_isPAOver_jump {A X R : Set ℕ}
 the bounded simulation of program `e` on its own code `e`, using `A.jumpApproximation x` as the
 approximate oracle, halts with output `0`. -/
 noncomputable def universalCohInst (A : Set ℕ) : Set ℕ :=
-  {p | (Code.evaln (fun z => some (A.jumpApproximation p.unpair.2 z)) p.unpair.2
-      (Code.ofNatCode p.unpair.1) p.unpair.1).map Code.Halt.output = some 0}
+  {p | Code.AgreesAt (fun z => some (A.jumpApproximation p.unpair.2 z)) p.unpair.2
+      (Code.ofNatCode p.unpair.1) (fun _ => 0) p.unpair.1}
 
 /-- Defining equality of `universalCohInst`. -/
 theorem universalCohInst_def (A : Set ℕ) :
     universalCohInst A =
-      {p | (Code.evaln (fun z => some (A.jumpApproximation p.unpair.2 z)) p.unpair.2
-          (Code.ofNatCode p.unpair.1) p.unpair.1).map Code.Halt.output = some 0} :=
+      {p | Code.AgreesAt (fun z => some (A.jumpApproximation p.unpair.2 z)) p.unpair.2
+          (Code.ofNatCode p.unpair.1) (fun _ => 0) p.unpair.1} :=
   (rfl)
 
 /-- Membership in `universalCohInst A` at an arbitrary code `p`. -/
 theorem mem_universalCohInst_iff {A : Set ℕ} {p : ℕ} :
     p ∈ universalCohInst A ↔
-      (Code.evaln (fun z => some (A.jumpApproximation p.unpair.2 z)) p.unpair.2
-        (Code.ofNatCode p.unpair.1) p.unpair.1).map Code.Halt.output = some 0 :=
+      Code.AgreesAt (fun z => some (A.jumpApproximation p.unpair.2 z)) p.unpair.2
+        (Code.ofNatCode p.unpair.1) (fun _ => 0) p.unpair.1 :=
   Iff.rfl
 
 /-- Membership in column `e` of `universalCohInst A`. -/
 @[simp]
 theorem pair_mem_universalCohInst_iff {A : Set ℕ} {e x : ℕ} :
     Nat.pair e x ∈ universalCohInst A ↔
-      (Code.evaln (fun z => some (A.jumpApproximation x z)) x
-        (Code.ofNatCode e) e).map Code.Halt.output = some 0 := by
+      Code.AgreesAt (fun z => some (A.jumpApproximation x z)) x
+        (Code.ofNatCode e) (fun _ => 0) e := by
   simp [mem_universalCohInst_iff]
 
 /-- The universal `COH` instance `universalCohInst A` is Turing reducible to `A`. -/
@@ -288,7 +288,8 @@ theorem turingReducible_universalCohInst (A : Set ℕ) :
       (Primrec.option_map Primrec.id (Code.Halt.primrec_output.comp Primrec.snd).to₂)
       (Primrec.const (some 0))
   exact isSigma_zero_mem_iff_turingReducible.1 <|
-    isSigma_zero_iff.2 ⟨_, hcheck.computableIn.comp hrun, fun _ => by simp [universalCohInst]⟩
+    isSigma_zero_iff.2 ⟨_, hcheck.computableIn.comp hrun,
+      fun _ => by simp [universalCohInst, Code.agreesAt_iff]⟩
 
 /-- **Reverse direction of Jockusch–Stephan**: if `G` is cohesive for `universalCohInst A`, `G` is
 c.e. in `X` (`IsSigma X 1 (· ∈ G)`), and `A ≤ᵀ X`, then `X'` has PA degree over `A'`. -/
@@ -317,8 +318,8 @@ theorem isPAOver_jump_of_mem_solutions_universalCohInst {A G X : Set ℕ}
   obtain ⟨n, hrun, hdn⟩ :=
     ((hpTend.eventually hevRun).and (converges_iff_eventually.1 hconv c.encodeCode)).exists
   have hmem : Nat.pair c.encodeCode (p n) ∈ universalCohInst A ↔ (d c.encodeCode).toNat = 0 := by
-    rw [pair_mem_universalCohInst_iff, Code.ofNatCode_encodeCode, hrun, Option.map_some,
-      Option.some.injEq, hout]
+    rw [pair_mem_universalCohInst_iff, Code.ofNatCode_encodeCode,
+      Code.agreesAt_iff_of_evaln_eq_some hrun, hout]
   have hself : d c.encodeCode = decide ((d c.encodeCode).toNat = 0) :=
     hdn.symm.trans (Bool.eq_iff_iff.2 (by
       dsimp only [approx]
