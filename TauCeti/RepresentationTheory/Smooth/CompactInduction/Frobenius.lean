@@ -210,14 +210,21 @@ theorem IntertwiningMap.exists_compactInduction_extend [IsSmooth τ] {U : Type*}
       have h := IntertwiningMap.isIntertwining _ _ ι' (e k) w
       have hk : σ (e k) = τ k := congrArg τ (e.symm_apply_apply k)
       rwa [hk, MonoidHom.comp_apply, Subgroup.subtype_apply, he] at h
+  have hφ (w : W) : φ w = p (ι w) :=
+    (LinearMap.toIntertwiningMap _ _ _ _ w).trans <| by
+      rw [LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply,
+        IntertwiningMap.toLinearMap_apply]
+  have hψ (w : W) : ψ w = ι' w :=
+    (LinearMap.toIntertwiningMap _ _ _ _ w).trans (IntertwiningMap.toLinearMap_apply _ _ ι' w)
   let P := φ.compactInductionLift hK'
   let j := ψ.compactInductionLift hK
   have hPj : (P.res H.subtype).comp j = p :=
     IntertwiningMap.compactInduction_ext hK fun w hw ↦ by
       rw [← compactInductionUnit_apply hK w hw, IntertwiningMap.comp_apply,
-        IntertwiningMap.compactInductionLift_apply_compactInductionUnit, IntertwiningMap.coe_res]
-      exact φ.compactInductionLift_apply_compactInductionUnit hK' w
-  refine ⟨P, j, fun x ↦ ?_, fun w _ ↦ ψ.compactInductionLift_apply_compactInductionUnit hK w⟩
+        IntertwiningMap.compactInductionLift_apply_compactInductionUnit, IntertwiningMap.coe_res,
+        hψ, φ.compactInductionLift_apply_compactInductionUnit hK' w, hφ]
+  refine ⟨P, j, fun x ↦ ?_, fun w _ ↦ by
+    rw [ψ.compactInductionLift_apply_compactInductionUnit hK w, hψ]⟩
   rw [← hPj, IntertwiningMap.comp_apply, IntertwiningMap.coe_res]
 
 end Extend

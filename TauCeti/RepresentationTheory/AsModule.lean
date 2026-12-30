@@ -44,6 +44,8 @@ representation with projective group-algebra module is a retract of Mathlib's fr
   generated if a finite set lies in no proper submodule stable under the generators.
 * `Representation.IntertwiningMap.equivLinearMapAsModule_surjective_iff`: an intertwining map
   is surjective exactly when its attached `k[G]`-linear map is.
+* `Representation.IntertwiningMap.mem_ker_equivLinearMapAsModule_iff`: the kernel of the attached
+  `k[G]`-linear map consists of the vectors that the intertwining map kills.
 * `Representation.IntertwiningMap.equivLinearMapAsModule_comp`: the `k[G]`-linear map attached to a
   composite is the composite of the attached maps.
 * `Representation.finrank_moduleCat_asModule`: bundling the attached module and restricting
@@ -287,6 +289,18 @@ theorem _root_.Representation.IntertwiningMap.equivLinearMapAsModule_surjective_
       _root_.Representation.asModuleEquiv_symm_apply,
       _root_.Representation.IntertwiningMap.equivLinearMapAsModule_apply]
   rw [h, EquivLike.comp_surjective, EquivLike.surjective_comp]
+
+/-- **Kernels transfer across the module dictionary.** A vector lies in the kernel of the
+`k[G]`-linear map that `Representation.IntertwiningMap.equivLinearMapAsModule` attaches to an
+intertwining map exactly when the intertwining map kills it. -/
+theorem _root_.Representation.IntertwiningMap.mem_ker_equivLinearMapAsModule_iff
+    (f : _root_.Representation.IntertwiningMap ρ σ) {v : ρ.asModule} :
+    v ∈ LinearMap.ker (_root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ σ f) ↔
+      f (ρ.asModuleEquiv v) = 0 := by
+  rw [LinearMap.mem_ker, _root_.Representation.IntertwiningMap.equivLinearMapAsModule_apply,
+    _root_.Representation.asModuleEquiv_apply]
+  -- Both sides are now `f v = 0`, on the left in the type synonym `σ.asModule` of `W`.
+  exact Iff.rfl
 
 /-- **Composition transfers across the module dictionary.** The `k[G]`-linear map that
 `Representation.IntertwiningMap.equivLinearMapAsModule` attaches to a composite of intertwining maps

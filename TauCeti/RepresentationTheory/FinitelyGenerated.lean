@@ -62,6 +62,8 @@ for any subgroups `U_i` fixing `v_i`.
   many `G`-orbits on `X` is finitely generated; in particular so is `A[G ⧸ U]`.
 * `Representation.span_biUnion_range_apply_eq_top`: the translates of a generating set over `A[G]`
   span the representation over `A`.
+* `Representation.exists_span_range_apply_eq_top`: a finitely generated representation is spanned
+  over `A` by the translates of finitely many vectors.
 * `Representation.IntertwiningMap.surjective_of_span_eq_top`: an intertwiner is surjective
   if its range contains a generating family of the target.
 * `Representation.IntertwiningMap.directSumToModule_surjective_of_span_eq_top`: intertwining
@@ -96,6 +98,18 @@ theorem span_biUnion_range_apply_eq_top (ρ : Representation A G V) {T : Set ρ.
   rw [Submodule.span_iUnion₂, iSup_subtype', eq_top_iff]
   simp_rw [← toSubmodule_cyclicSubrepresentation]
   exact fun w _ ↦ Subrepresentation.mem_iSup_asSubmodule_iff.1 (h Submodule.mem_top)
+
+/-- **Finitely many vectors whose translates span.** If `ρ` is finitely generated over `A[G]`, then
+there are finitely many vectors `x i` whose translates `ρ g (x i)` span `V` over `A`. -/
+theorem exists_span_range_apply_eq_top (ρ : Representation A G V) [Module.Finite A[G] ρ.asModule] :
+    ∃ (n : ℕ) (x : Fin n → V),
+      Submodule.span A (Set.range fun p : G × Fin n ↦ ρ p.1 (x p.2)) = ⊤ := by
+  obtain ⟨n, x, hx⟩ := Module.Finite.exists_fin (R := A[G]) (M := ρ.asModule)
+  refine ⟨n, fun i ↦ ρ.asModuleEquiv (x i), ?_⟩
+  rw [← span_biUnion_range_apply_eq_top ρ hx, Set.biUnion_range]
+  congr 1
+  ext w
+  simp [exists_comm (α := G)]
 
 /-- **Finite generation passes to quotients.** -/
 theorem finite_asModule_of_surjective [Module.Finite A[G] ρ.asModule] (f : IntertwiningMap ρ σ)

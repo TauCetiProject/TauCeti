@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.FinitelyGenerated
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
 import TauCeti.LinearAlgebra.LinearMap.Range
+import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Subrepresentation.Comap
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
@@ -99,37 +100,6 @@ private theorem map_apply_of_forall_out {X : Type*} [AddCommGroup X] [Module A X
   have hπh : π (τ' h' (x i)) = τ (Subgroup.inclusion hle h') (π (x i)) := π.isIntertwining _ _ _ _
   simp only [LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply]
   rw [hπh, ← mul_apply_eq_comp, ← map_mul, hx', hx', hHmul]
-
-omit [TopologicalSpace G] [SeparatelyContinuousMul G] in
-/-- A representation finitely generated over the group algebra has finitely many vectors whose
-translates span it over the coefficients. -/
-private theorem exists_span_range_apply_eq_top (τ' : Representation A H' W')
-    [Module.Finite A[H'] τ'.asModule] : ∃ (n : ℕ) (x : Fin n → W'),
-      Submodule.span A (Set.range fun p : H' × Fin n ↦ τ' p.1 (x p.2)) = ⊤ := by
-  obtain ⟨n, x, hx⟩ := Module.Finite.exists_fin (R := A[H']) (M := τ'.asModule)
-  refine ⟨n, fun i ↦ τ'.asModuleEquiv (x i), ?_⟩
-  rw [← span_biUnion_range_apply_eq_top τ' hx, Set.biUnion_range]
-  congr 1
-  ext w
-  simp [exists_comm (α := H')]
-
-omit [TopologicalSpace G] [SeparatelyContinuousMul G] in
-/-- An `H'`-equivariant map `e` from `τ'` to a representation `P` of `G` sends `ker π` into
-a subrepresentation `N` of `P` if it sends generators of this kernel over `A[H']` into `N`. -/
-private theorem apply_mem_of_ker_le_span {X Y : Type*} [AddCommMonoid X] [Module A X]
-    [AddCommMonoid Y] [Module A Y] {P : Representation A G X} {υ : Representation A H' Y}
-    {π : IntertwiningMap τ' υ} {s : Set τ'.asModule}
-    (hs : LinearMap.ker (IntertwiningMap.equivLinearMapAsModule _ _ π) ≤ Submodule.span A[H'] s)
-    (e : IntertwiningMap τ' (P.comp H'.subtype)) (N : Subrepresentation P)
-    (h : ∀ k ∈ s, e (τ'.asModuleEquiv k) ∈ N) {k : W'} (hk : π k = 0) : e k ∈ N := by
-  -- The preimage of `N` under `e` is an `A[H']`-submodule containing the generators.
-  have hle : Submodule.span A[H'] s ≤ ((N.res H'.subtype).comap e).asSubmodule :=
-    Submodule.span_le.2 fun k hk ↦ Subrepresentation.mem_asSubmodule_iff.2 <|
-      Subrepresentation.mem_comap.2 <| Subrepresentation.mem_res.2 (h k hk)
-  have hk' : τ'.asModuleEquiv.symm k ∈ Submodule.span A[H'] s := hs <| by
-    rw [LinearMap.mem_ker, IntertwiningMap.equivLinearMapAsModule_apply]
-    exact hk
-  exact Subrepresentation.mem_res.1 (Subrepresentation.mem_comap.1 (hle hk'))
 
 /-- **Descent along compact induction from a smaller subgroup.** Let
 `F : c-Ind_{H'}^G τ' → c-Ind_H^G τ` send the identity-coset vector of `w` to that of `π w`. An
@@ -237,20 +207,26 @@ theorem IntertwiningMap.finite_asModule_ker_of_apply_compactInductionUnit
     let Nr : Subrepresentation P' := Subrepresentation.ofSubmodule' N
     have hgen (j) : P'.asModuleEquiv (gen j) ∈ Nr :=
       Subrepresentation.mem_ofSubmodule'_iff.2 (Submodule.subset_span ⟨j, rfl⟩)
-    have hk (k : W') (hπk : π k = 0) : e' k ∈ Nr :=
-      apply_mem_of_ker_le_span (X := τ'.compactInduction.toSubmodule) hs.ge e' Nr
-        (fun k hk ↦ hgen (.inl ⟨k, hk⟩)) hπk
-    exact mem_of_apply_eq_zero hH' hle hπ hF Nr hk hx hy (fun q i ↦ hgen (.inr (q, i))) hv
+    -- `e'` sends `ker π` into `N`, as it sends its generators into `N`.
+    have hsN : Submodule.span A[H'] s ≤ ((Nr.res H'.subtype).comap e').asSubmodule :=
+      Subrepresentation.span_le_asSubmodule_comap_iff.2 fun k hk ↦
+        Subrepresentation.mem_res.2 (hgen (.inl ⟨k, hk⟩))
+    have hk (k : W') (hk : π k = 0) : e' k ∈ Nr := by
+      have hkN := hsN <| hs.ge <| (mem_ker_equivLinearMapAsModule_iff _).2 <| by
+        rwa [LinearEquiv.apply_symm_apply]
+      rw [asModuleEquiv_symm_apply] at hkN
+      exact Subrepresentation.mem_res.1
+        (Subrepresentation.mem_comap.1 (Subrepresentation.mem_asSubmodule_iff.1 hkN))
+    exact mem_of_apply_eq_zero hH' hle hπ hF Nr hk hx hy (fun q i ↦ hgen (.inr (q, i)))
+      ((mem_ker_equivLinearMapAsModule_iff _).1 hv)
   · -- The generators lie in `ker F`; the goals are stated on `A[G]`-modules, whose elements are
     -- those of the compact induction.
     rw [Submodule.span_le]
     rintro _ ⟨j, rfl⟩
     rw [SetLike.mem_coe, LinearMap.mem_ker, equivLinearMapAsModule_apply]
     rcases j with ⟨k, hk⟩ | ⟨q, i⟩
-    · have hk0 : π (τ'.asModuleEquiv k) = 0 := by
-        have hk' : k ∈ LinearMap.ker (equivLinearMapAsModule _ _ π) :=
-          hs ▸ Submodule.subset_span hk
-        rwa [LinearMap.mem_ker, equivLinearMapAsModule_apply] at hk'
+    · have hk0 : π (τ'.asModuleEquiv k) = 0 :=
+        (mem_ker_equivLinearMapAsModule_iff _).1 (hs ▸ Submodule.subset_span hk)
       have h0 : F (e' (τ'.asModuleEquiv k)) = 0 := by rw [hF, hk0, map_zero]
       exact h0
     · have h0 : F (e' (y q i) - P' (q.out⁻¹ : H) (e' (x i))) = 0 := by
