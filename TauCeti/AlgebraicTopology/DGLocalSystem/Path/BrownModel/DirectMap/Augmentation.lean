@@ -130,31 +130,6 @@ variable {B B' : Type u} [TopologicalSpace B] [TopologicalSpace B'] {b : B} {b' 
   {R : Type u} [CommRing R] {P Q : Type*} {ind : P → ℤ} {indQ : Q → ℤ} {φ : C(B, B')}
   {hb : φ b = b'}
 
-/-- The image `g_N(ν x)` of a generator under a continuation cocycle followed by the comparison of
-`N` has the degree of the generator. -/
-private theorem linearCombination_comparison_ν_mem (N : BrownModel B' b' H R Q indQ)
-    {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B' b' R)
-      (cubicalChainGrading (MooreLoopSpace B' b') R)
-      (cubicalChainDifferential (MooreLoopSpace B' b') R) P ind}
-    (ν : RowFiniteContinuationCocycle m N.cocycle) (x : P) :
-    linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x) ∈
-      cubicalChainModuleGrading (MoorePathFrom B' b') H R (-ind x) :=
-  linearCombination_mem_of_mem_rowFiniteTotalGrading N.comparison_mem
-    (ν.ν_mem_rowFiniteTotalGrading x)
-
-/-- The images `g_N(ν x)` of the generators under a continuation cocycle followed by the
-comparison of `N` form a chain map, by the continuation equation of `ν`. -/
-private theorem linearCombination_comparison_ν_m (N : BrownModel B' b' H R Q indQ)
-    {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B' b' R)
-      (cubicalChainGrading (MooreLoopSpace B' b') R)
-      (cubicalChainDifferential (MooreLoopSpace B' b') R) P ind}
-    (ν : RowFiniteContinuationCocycle m N.cocycle) (x : P) :
-    linearCombination (loopChainAlgebra B' b' R)
-        (fun y ↦ linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν y)) (m.m x) =
-      cubicalChainModuleDifferential (MoorePathFrom B' b') H R
-        (linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x)) := by
-  rw [← linearCombination_linearCombination, ← ν.continuation x, N.linearCombination_differential]
-
 /-- Two chain maps `g₀` and `g₁` out of the semi-free `K_{C_*(Ωφ) ∘ m_M}` into the chains on the
 Moore paths from `b'`, given on the generators, which agree after the augmentation
 `TauCeti.pathFromChainAugmentationHom` on every generator, are homotopic by a homotopy of degree
@@ -217,10 +192,13 @@ theorem exists_homotopy_of_augmentation_eq (M : BrownModel B b H R P ind)
         cubicalChainModuleLinearMap R (MoorePathFrom.map φ hb) (M.comparison x) -
           linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x) :=
   -- The two maps out of `K_{C_*(Ωφ) ∘ m_M}` agree after the augmentation, on every generator.
-  M.exists_homotopy_of_pathFromChainAugmentationHom_eq (linearCombination_comparison_ν_mem N ν)
+  M.exists_homotopy_of_pathFromChainAugmentationHom_eq
+    (ν.linearCombination_ν_mem N.comparison_mem)
     (fun x ↦ cubicalChainModuleLinearMap_mem _ (M.comparison_mem x))
-    (linearCombination_comparison_ν_m N ν) (M.linearCombination_map_m φ hb) fun x ↦
-      pathFromChainAugmentationHom_eq_of_augmentation_eq (linearCombination_comparison_ν_mem N ν x)
+    (ν.linearCombination_linearCombination_ν (pathFromChain_isDGLeftModule B' b' H R)
+      N.linearCombination_comparison_m) (M.linearCombination_map_m φ hb) fun x ↦
+      pathFromChainAugmentationHom_eq_of_augmentation_eq
+        (ν.linearCombination_ν_mem N.comparison_mem x)
         (cubicalChainModuleLinearMap_mem _ (M.comparison_mem x)) fun hx ↦ by
           rw [cubicalChainModuleAugmentation_linearMap]
           exact (hε x (neg_eq_zero.1 hx)).symm
@@ -288,11 +266,14 @@ theorem nonempty_rowFiniteParametrizedCocycle_of_augmentation_eq (M : BrownModel
   -- The two maps `g_N ∘ νᵢ` out of `K_{C_*(Ωφ) ∘ m_M}` agree after the augmentation, on every
   -- generator: off index zero both sides vanish by degree. So they are homotopic.
   obtain ⟨k, hk_mem, hk⟩ := M.exists_homotopy_of_pathFromChainAugmentationHom_eq
-    (linearCombination_comparison_ν_mem N ν₀) (linearCombination_comparison_ν_mem N ν₁)
-    (linearCombination_comparison_ν_m N ν₀) (linearCombination_comparison_ν_m N ν₁) fun x ↦
+    (ν₀.linearCombination_ν_mem N.comparison_mem) (ν₁.linearCombination_ν_mem N.comparison_mem)
+    (ν₀.linearCombination_linearCombination_ν (pathFromChain_isDGLeftModule B' b' H R)
+      N.linearCombination_comparison_m)
+    (ν₁.linearCombination_linearCombination_ν (pathFromChain_isDGLeftModule B' b' H R)
+      N.linearCombination_comparison_m) fun x ↦
       pathFromChainAugmentationHom_eq_of_augmentation_eq
-        (linearCombination_comparison_ν_mem N ν₀ x) (linearCombination_comparison_ν_mem N ν₁ x)
-        fun hx ↦ hε x (neg_eq_zero.1 hx)
+        (ν₀.linearCombination_ν_mem N.comparison_mem x)
+        (ν₁.linearCombination_ν_mem N.comparison_mem x) fun hx ↦ hε x (neg_eq_zero.1 hx)
   -- The homotopy from `g_N ∘ ν₀` to `g_N ∘ ν₁` joins the two cocycles, `g_N` being a
   -- quasi-isomorphism out of the semi-free `K_{m_N}`.
   exact RowFiniteContinuationCocycle.nonempty_rowFiniteParametrizedCocycle_of_homotopy
@@ -446,7 +427,8 @@ private theorem sum_augmentation_differential_eq_zero (M : BrownModel B b H R P 
     (loopChainAugmentation B b R).isDGBimodule.toIsDGLeftModule M.cocycle.m (g := e)
     (fun x ↦ by
       have hx := congrArg (cubicalChainModuleAugmentation (MoorePathFrom B' b') H R)
-        (linearCombination_comparison_ν_m N ν x)
+        (ν.linearCombination_linearCombination_ν (pathFromChain_isDGLeftModule B' b' H R)
+          N.linearCombination_comparison_m x)
       rw [cubicalChainModuleAugmentation_differential, linearCombination_apply, map_finsuppSum,
         RowFiniteTwistingCocycle.map_m, Finsupp.sum_mapRange_index (by simp)] at hx
       have hφ (a : loopChainAlgebra B b R) :
@@ -480,7 +462,7 @@ theorem existsUnique_augmentation_eq_mul (M : BrownModel B b H R P ind)
     (linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x))
   have he (x : P) (hx : ind x ≠ 0) : e x = 0 :=
     cubicalChainModuleAugmentation_eq_zero_of_mem (neg_ne_zero.2 hx)
-      (linearCombination_comparison_ν_mem N ν x)
+      (ν.linearCombination_ν_mem N.comparison_mem x)
   refine ⟨u₀.sum fun x a ↦ loopChainAugmentation B b R a * e x, fun x hx ↦ ?_, fun r hr ↦ ?_⟩
   · set c := cubicalChainModuleAugmentation (MoorePathFrom B b) H R (M.comparison x)
     have hm : M.cocycle.m x = 0 := Finsupp.ext fun y ↦
