@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Current.Mass.Compactness
 import Mathlib.Data.Finsupp.Encodable
 import Mathlib.Logic.Equiv.List
-import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.SecondCountable
 import TauCeti.Geometry.Manifold.Current.DenseTests
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
@@ -139,31 +139,6 @@ private theorem exists_forall_norm_formEquiv_sub_sum_le {κ : Type*} {g : ℕ �
   linarith [norm_formEquiv_sub_sum_smulLeftCLM_le (half_pos hε).le hsum (hχ · x) (hχ₁ x)
     (fun c ↦ hclose c x) hg']
 
-omit [I.Boundaryless] [IsManifold I ∞ M] [T2Space M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
-/-- On a second countable manifold there is a sequence of smooth functions which approximates every
-smooth function uniformly on every compact set. -/
-private theorem exists_seq_forall_isCompact_abs_sub_lt :
-    ∃ g : ℕ → C^∞⟮I, M; ℝ⟯, ∀ (f : C^∞⟮I, M; ℝ⟯) (K : Set M), IsCompact K → ∀ ε > 0,
-      ∃ n, ∀ x ∈ K, |f x - g n x| < ε := by
-  have : LocallyCompactSpace H := I.locallyCompactSpace
-  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
-  -- A dense sequence among the smooth functions, in the compact-open topology.
-  let c (f : C^∞⟮I, M; ℝ⟯) : C(M, ℝ) := ⟨f, f.contMDiff.continuous⟩
-  have : Nonempty (range c) := ⟨⟨_, mem_range_self 0⟩⟩
-  choose g hg using fun n ↦ (denseSeq (range c) n).property
-  refine ⟨g, fun f K hK ε hε ↦ ?_⟩
-  have hnhds : ∀ᶠ h : C(M, ℝ) in 𝓝 (c f), ∀ x ∈ K, dist (c f x) (h x) < ε :=
-    Metric.tendstoUniformlyOn_iff.1
-      (ContinuousMap.tendsto_iff_forall_isCompact_tendstoUniformlyOn.1 tendsto_id K hK) ε hε
-  obtain ⟨n, hn⟩ := (denseRange_denseSeq (range c)).exists_mem_open
-    (isOpen_interior.preimage continuous_subtypeVal)
-    ⟨⟨_, mem_range_self f⟩, mem_interior_iff_mem_nhds.2 hnhds⟩
-  refine ⟨n, fun x hx ↦ ?_⟩
-  have h := interior_subset hn x hx
-  rwa [← hg n, Real.dist_eq] at h
-
 /-- **A countable uniformly dense set of test forms.** On a second countable manifold without
 boundary, with a continuous Riemannian metric, there is a countable set of test `k`-forms such that
 every test `k`-form is within every `ε > 0` of a member of the set in comass, uniformly on the
@@ -172,7 +147,7 @@ theorem TestForm.exists_countable_forall_exists_norm_formEquiv_sub_le :
     ∃ D : Set (TestForm I M k), D.Countable ∧ ∀ s : TestForm I M k, ∀ ε > 0, ∃ t ∈ D,
       ∀ x, ‖formEquiv (s - t) x‖ ≤ ε := by
   obtain ⟨Φ, hΦ⟩ := exists_addMonoidHom_forall_denseRange (I := I) (M := M) (k := k)
-  obtain ⟨g, hdense⟩ := exists_seq_forall_isCompact_abs_sub_lt (I := I) (M := M)
+  obtain ⟨g, hdense⟩ := ContMDiffMap.exists_seq_forall_isCompact_abs_sub_lt (I := I) (M := M)
   -- The finite sums of products of a function `g n` and a form `Φ c`.
   let S (l : List (ℕ × (ℕ →₀ ℚ))) : TestForm I M k :=
     (l.map fun p ↦ BundleTest.smulLeftCLM (g p.1) (Φ p.2)).sum
