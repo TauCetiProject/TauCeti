@@ -57,6 +57,32 @@ theorem derivationComp_apply (D : Derivation k S M) (a : A) :
     f.derivationComp q hq D a = q (D (f a)) :=
   (rfl)
 
+/-- Transporting along the identity algebra map and the identity linear map is the identity. -/
+@[simp]
+theorem derivationComp_id :
+    (AlgHom.id k A).derivationComp (LinearMap.id : N →ₗ[k] N) (fun _ _ ↦ by simp) =
+      LinearMap.id := by
+  ext D a
+  rw [LinearMap.id_apply, derivationComp_apply, LinearMap.id_apply, AlgHom.id_apply]
+
+/-- Transporting along the zero linear map is zero. -/
+@[simp]
+theorem derivationComp_zero :
+    f.derivationComp (0 : M →ₗ[k] N) (fun _ _ ↦ by simp) = 0 := by
+  ext D a
+  simp
+
+/-- Transporting derivations along compatible maps is functorial in `(f, q)`. -/
+theorem derivationComp_comp {T P : Type*} [CommSemiring T] [Algebra k T]
+    [AddCommMonoid P] [Module k P] [Module T P] [SMulCommClass k T P]
+    (g : S →ₐ[k] T) (q' : P →ₗ[k] M) (hq' : ∀ s p, q' (g s • p) = s • q' p) :
+    (g.comp f).derivationComp (q.comp q')
+        (fun a p ↦ by rw [LinearMap.comp_apply, AlgHom.comp_apply, hq', hq,
+          LinearMap.comp_apply]) =
+      (f.derivationComp q hq).comp (g.derivationComp q' hq') := by
+  ext D a
+  simp
+
 end AlgHom
 
 namespace LinearMap
