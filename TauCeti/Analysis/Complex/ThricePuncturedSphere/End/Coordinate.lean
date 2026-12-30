@@ -141,6 +141,17 @@ theorem endSign_eq_one_or_eq_neg_one (q : Puncture) : q.endSign = 1 ∨ q.endSig
 theorem endSign_ne_zero (q : Puncture) : q.endSign ≠ 0 := by
   cases q <;> simp
 
+/-- If `c ∉ 2πℤ`, then `±c ∉ 2πℤ` for the sign `±` of an end. For the slope `c` of a quadratic
+Hamiltonian this says that non-resonance does not depend on the sign of the end. -/
+theorem endSign_mul_ne_two_pi_mul_intCast {c : ℝ} (hc : ∀ k : ℤ, c ≠ 2 * π * k) (q : Puncture)
+    (k : ℤ) : q.endSign * c ≠ 2 * π * k := by
+  rcases q.endSign_eq_one_or_eq_neg_one with h | h
+  · rw [h, one_mul]
+    exact hc k
+  · intro h'
+    rw [h] at h'
+    exact hc (-k) (by push_cast; linarith)
+
 /-- Bounds `|H_q| ≤ B_q` give the one-sided bounds `±h_q ≤ ±H_q` for the constants
 `h_q = ∓B_q`. -/
 theorem endSign_mul_neg_endSign_mul_le {V : Type*} {H : Puncture → ℝ → V → ℝ} {B : Puncture → ℝ}

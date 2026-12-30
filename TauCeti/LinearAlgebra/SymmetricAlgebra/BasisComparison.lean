@@ -41,7 +41,8 @@ the Finsupp specialization also retains an arbitrary unchanged index type.
   polynomial coordinates evaluates at the new linear forms on generators and all states.
 
 * `SymmetricAlgebra.equivMvPolynomial_ι`: the basis-induced equivalence sends the generator of `x`
-  to the linear form `∑ᵢ (b.repr x i) Xᵢ`.
+  to the linear form `∑ᵢ (b.repr x i) Xᵢ`. For the standard basis of `ι →₀ R` it sends
+  `single i 1` to `Xᵢ` (`SymmetricAlgebra.equivMvPolynomial_basisSingleOne_ι_single`).
 * `map_homogeneousSubmodule_equivMvPolynomial`: the basis-induced equivalence carries the degree
   `n` part of a symmetric algebra to the degree `n` part of a multivariate polynomial ring.
 * `SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff`: the degreewise form of that comparison.
@@ -95,6 +96,16 @@ theorem _root_.SymmetricAlgebra.equivMvPolynomial_ι {ι : Type w} (b : Basis ι
   have : (SymmetricAlgebra.equivMvPolynomial b).toLinearMap ∘ₗ SymmetricAlgebra.ι R M =
       b.constr R MvPolynomial.X := b.ext fun i ↦ by simp
   exact LinearMap.congr_fun this x
+
+variable {R} in
+/-- The algebra equivalence induced by the standard basis of `ι →₀ R` sends the generator of the
+basis vector `single i 1` to the variable `X i`. It has high priority so that `simp` uses it before
+the general `SymmetricAlgebra.equivMvPolynomial_ι`. -/
+@[simp high]
+theorem _root_.SymmetricAlgebra.equivMvPolynomial_basisSingleOne_ι_single {ι : Type*} (i : ι) :
+    SymmetricAlgebra.equivMvPolynomial Finsupp.basisSingleOne
+        (SymmetricAlgebra.ι R (ι →₀ R) (Finsupp.single i 1)) = MvPolynomial.X i := by
+  rw [← congrFun Finsupp.coe_basisSingleOne i, SymmetricAlgebra.equivMvPolynomial_ι_apply]
 
 variable {R M} in
 /-- In the polynomial coordinates induced by a basis, the augmentation of the symmetric algebra

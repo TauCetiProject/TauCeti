@@ -189,7 +189,8 @@ theorem exists_pos_forall_injOn_riemannianExpChart
   refine ⟨r, hr, a / 2, half_pos ha, 2 * b, D, hD, fun x ↦ hdiag x (mem_univ x), fun z hz ↦ ?_⟩
   have hΦ : Φ z = fun y ↦ riemannianExp I M (u z) (F z y) := funext (riemannianExpChart_def z)
   rw [hΦ]
-  exact h (u z) (mem_univ _) (F z) (hab z hz)
+  obtain ⟨h1, h2, h3⟩ := h (u z) (mem_univ _) (F z) (hab z hz)
+  exact ⟨h1, fun y hy ↦ h2 y (Metric.ball_subset_closedBall hy), h3⟩
 
 /-- **Charts of uniform size along a pair of pants.** Let `F` be a `C^n` frame with asymptotic
 frames along a map `u` of the pair of pants `S` into a closed manifold `M`. There are a radius

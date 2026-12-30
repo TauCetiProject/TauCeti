@@ -17,6 +17,7 @@ import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 import Mathlib.Topology.Bornology.BoundedOperation
+import TauCeti.Analysis.Polynomial.Basic
 
 /-!
 # Norm bounds for Pochhammer polynomials
@@ -56,6 +57,8 @@ with indices `1 ≤ j ≤ k` stay uniformly away from zero.
   `a (n + 1)! ≤ (ascPochhammer ℝ (n + 1)).eval a`.
 * `TauCeti.mul_factorial_le_norm_ascPochhammer_eval`: the same lower bound for the norm after
   mapping to a normed real algebra with `‖1‖ = 1`.
+* `TauCeti.tendsto_ascPochhammer_eval_div_pow_cobounded`: in a normed division ring,
+  `(x)ₙ / xⁿ → 1` as `‖x‖ → ∞` for fixed `n`.
 * `TauCeti.tendsto_ascPochhammer_eval_add_natCast_div_pow`: over `ℝ`, `ℂ` or any topological
   field of characteristic zero with continuous `ℚ≥0`-action, `(x + n)ₖ / nᵏ → 1` as `n → ∞`.
 * `TauCeti.tendsto_ascPochhammer_eval_add_natCast_sub_div_pow`: the same limit for the shifted
@@ -269,6 +272,13 @@ theorem mul_factorial_le_norm_ascPochhammer_eval {R : Type*} [SeminormedRing R]
   rw [ascPochhammer_eval₂ (algebraMap ℝ R), Polynomial.eval₂_at_apply, norm_algebraMap',
     Real.norm_eq_abs, abs_of_nonneg (ascPochhammer_pos _ _ (zero_lt_one.trans_le ha)).le]
   exact mul_factorial_le_ascPochhammer_eval ha n
+
+open Bornology Filter Topology in
+/-- For fixed `n`, the normalized rising factorial `(x)ₙ / xⁿ` tends to one as `‖x‖ → ∞`. -/
+theorem tendsto_ascPochhammer_eval_div_pow_cobounded {𝕜 : Type*} [NormedDivisionRing 𝕜] (n : ℕ) :
+    Tendsto (fun x : 𝕜 => (ascPochhammer 𝕜 n).eval x / x ^ n) (cobounded 𝕜) (𝓝 1) := by
+  simpa [(monic_ascPochhammer 𝕜 n).leadingCoeff] using
+    (ascPochhammer 𝕜 n).tendsto_eval_div_pow_natDegree_cobounded
 
 open Filter Topology in
 /-- In a topological field of characteristic zero in which `1 / n → 0` (such as `ℝ` or `ℂ`), the

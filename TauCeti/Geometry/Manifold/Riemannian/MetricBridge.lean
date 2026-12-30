@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
+import TauCeti.Geometry.Manifold.ContMDiffMap.ExtChartAt
 import TauCeti.Geometry.Manifold.ExtChartAt.Lipschitz
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
@@ -75,6 +77,9 @@ corresponding constructions in Mathlib's `Geometry/Manifold/Riemannian/Basic.lea
   `TauCeti.Manifold.exists_eventually_dist_le_mul_dist_extChartAt`: for the ambient distance of a
   Riemannian manifold, the extended chart at `x` is bi-Lipschitz at its centre, comparing the
   distance from `x` to nearby points with the distance of their images from the image of `x`.
+* `TauCeti.Manifold.exists_contMDiff_forall_dist_sq_le`: near each point, the squared distance
+  is bounded by a multiple of the sum of the squared differences of finitely many globally smooth
+  functions, the chart coordinates cut off by a bump function.
 * `ContMDiffAt.exists_lipschitzOnWith`, `ContMDiff.locallyLipschitz` and
   `ContMDiff.exists_lipschitzWith`: a `C¹` map between Riemannian manifolds, with boundary and
   corners allowed, is Lipschitz near each point, and globally when the source is compact and
@@ -684,6 +689,51 @@ theorem exists_eventually_dist_le_mul_dist_extChartAt (x : M) :
   simpa [edist_dist, ENNReal.toReal_mul] using ENNReal.toReal_mono (by finiteness) hy
 
 end Centre
+
+section Coordinates
+
+open scoped ContDiff
+
+variable [FiniteDimensional ℝ E] {M : Type*} [MetricSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+
+/-- **Smooth functions controlling the distance.** Near every point `p` of a Riemannian manifold
+there are `dim M` globally defined smooth functions `uᵢ` and a constant `C` with
+`dist a b ^ 2 ≤ C ∑ᵢ (uᵢ b - uᵢ a) ^ 2` for all `a, b` near `p`. They are the coordinates of the
+chart at `p`, cut off by a smooth bump function. -/
+theorem exists_contMDiff_forall_dist_sq_le (p : M) :
+    ∃ W ∈ 𝓝 p, ∃ C ≥ 0, ∃ u : Fin (Module.finrank ℝ E) → M → ℝ, (∀ i, ContMDiff I 𝓘(ℝ) ∞ (u i)) ∧
+      ∀ a ∈ W, ∀ b ∈ W, dist a b ^ 2 ≤ C * ∑ i, (u i b - u i a) ^ 2 := by
+  let φ := extChartAt I p
+  obtain ⟨g, hg⟩ := exists_contMDiffMap_eventuallyEq_extChartAt (I := I) p
+  let e : E ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) := toEuclidean
+  let N : ℝ := ‖(e.symm : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) →L[ℝ] E)‖
+  obtain ⟨K, t, ht, hK⟩ := locallyLipschitzOn_extChartAt_symm (I := I) p (mem_extChartAt_target p)
+  -- On this neighbourhood `g` is the chart, whose inverse is Lipschitz.
+  have hW : {x | φ x ∈ t} ∩ (φ.source ∩ {x | g x = φ x}) ∈ 𝓝 p := by
+    refine inter_mem ?_ (inter_mem (extChartAt_source_mem_nhds p) hg)
+    rw [nhdsWithin_extChartAt_target_eq, ← map_extChartAt_nhds] at ht
+    exact ht
+  refine ⟨_, hW, (K * N) ^ 2, by positivity, fun i x ↦ e (g x) i, fun i ↦ ?_,
+    fun a ⟨hat, has, hga⟩ b ⟨hbt, hbs, hgb⟩ ↦ ?_⟩
+  · exact ((EuclideanSpace.proj i : _ →L[ℝ] ℝ).comp (e : E →L[ℝ] _)).contMDiff.comp g.contMDiff
+  · have hga : g a = φ a := hga
+    have hgb : g b = φ b := hgb
+    have h₁ : dist a b ≤ K * dist (φ a) (φ b) := by
+      simpa only [φ, (extChartAt I p).left_inv has, (extChartAt I p).left_inv hbs] using
+        hK.dist_le_mul _ hat _ hbt
+    have h₂ : dist (φ a) (φ b) ≤ N * ‖e (g b) - e (g a)‖ := by
+      rw [dist_comm, dist_eq_norm, ← hga, ← hgb, ← map_sub e]
+      simpa using ContinuousLinearMap.le_opNorm
+        (e.symm : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) →L[ℝ] E) (e (g b - g a))
+    calc dist a b ^ 2 ≤ (K * (N * ‖e (g b) - e (g a)‖)) ^ 2 := by
+          gcongr
+          exact h₁.trans (by gcongr)
+      _ = (K * N) ^ 2 * ‖e (g b) - e (g a)‖ ^ 2 := by ring
+      _ = _ := by simp [EuclideanSpace.norm_sq_eq]
+
+end Coordinates
 
 section ContMDiff
 

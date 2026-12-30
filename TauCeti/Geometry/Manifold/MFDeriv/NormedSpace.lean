@@ -89,6 +89,7 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
   a normed algebra acting on the target.
 * `TauCeti.mvfderiv_apply_eq_neg_mul_mul_of_mul_eq_one`: the derivative of a pointwise inverse in a
   normed algebra is `dg = -g (df) g`.
+* `TauCeti.mvfderiv_fun_div_apply`: the quotient rule `d(u / f)(v) = du(v) / f - u df(v) / f²`.
 * `TauCeti.mvfderiv_smul_left`: for a group acting on a normed space by continuous linear maps,
   the derivative of `k • ·` is `k • ·`.
 * `TauCeti.mvfderiv_add_const`: adding a constant does not change `mvfderiv`, without a
@@ -669,6 +670,22 @@ theorem mvfderiv_apply_eq_neg_mul_mul_of_mul_eq_one {A : Type*} [NormedRing A]
   calc mvfderiv I g x v = g x * (f x * mvfderiv I g x v) := by
         rw [← mul_assoc, hgf, one_mul]
     _ = _ := by rw [eq_neg_of_add_eq_zero_left h']; noncomm_ring
+
+/-- **The quotient rule** on a manifold: `d(u / f)(v) = du(v) / f - u df(v) / f²` at a point where
+`u` and `f` are differentiable and `f` does not vanish. -/
+theorem mvfderiv_fun_div_apply {u f : M → 𝕜} {x : M} (hu : MDiffAt u x) (hf : MDiffAt f x)
+    (hx : f x ≠ 0) (v : TangentSpace I x) :
+    mvfderiv I (fun y ↦ u y / f y) x v =
+      mvfderiv I u x v / f x - u x * mvfderiv I f x v / f x ^ 2 := by
+  have hinv := mvfderiv_apply_eq_neg_mul_mul_of_mul_eq_one hf (hf.inv hx)
+    ((hf.continuousAt.eventually_ne hx).mono fun _ hy ↦ mul_inv_cancel₀ hy)
+    (inv_mul_cancel₀ hx) v
+  have hdiv : (fun y ↦ u y / f y) = u * f⁻¹ := by
+    ext y
+    rw [Pi.mul_apply, Pi.inv_apply, div_eq_mul_inv]
+  rw [hdiv, mvfderiv_mul hu (hf.inv hx)]
+  simp only [add_apply, smul_apply, smul_eq_mul, hinv, Pi.inv_apply]
+  ring
 
 /-- For a group acting on a normed space by continuous linear maps, the derivative of `k • ·`, read
 in the space, is `k • ·` at every point. -/
