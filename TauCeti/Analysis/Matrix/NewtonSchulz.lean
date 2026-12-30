@@ -172,7 +172,9 @@ open TauCeti
 
 variable {Y : Matrix m n ℝ}
 
-/-- The cubic correction is controlled by the original defect and the squared step length. -/
+/-- Suppose `‖Y‖_op ≤ 1`, `Yᵀ * Z + Zᵀ * Y = 0`, and `‖Z‖ ≤ 1 / 2` in Frobenius norm.
+Then the cubic correction satisfies
+`‖Ψ (Y + Z) - Y - Z‖ ≤ 3 / 4 * (‖1 - Yᵀ * Y‖ + ‖Z‖ ^ 2)` in Frobenius norm. -/
 theorem frobenius_norm_newtonSchulz_add_sub_sub_le {Z : Matrix m n ℝ}
     (hYZ : Yᵀ * Z + Zᵀ * Y = 0) (hY : Y ∈ opUnitBall m n) (hZ : ‖Z‖ ≤ 1 / 2) :
     ‖newtonSchulz (Y + Z) - Y - Z‖ ≤ 3 / 4 * (‖1 - Yᵀ * Y‖ + ‖Z‖ ^ 2) := by

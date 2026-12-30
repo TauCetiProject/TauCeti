@@ -19,7 +19,7 @@ need not have orthonormal columns.
 * For any bounded field, the iteration stays in the operator-norm unit ball and the
   Frobenius norm of the Gram defect stays at most `4 * (η * G) ^ 4` for `0 ≤ η * G ≤ 1/2`
   and nonnegative step size.
-* For a smooth objective along these feasible iterates, use the potential
+* For a smooth objective on the operator-norm unit ball, use the potential
   `f Y + (L + G) * ‖1 - Yᵀ * Y‖`. One step decreases this potential by at least
   `η / 2 * ‖S‖ ^ 2` when `0 ≤ η` and `3 * η * (L + G) ≤ 1`.
   The sum of these decreases is bounded by `f Y₀ - f Y_K`. A uniform lower bound on the
@@ -67,8 +67,10 @@ private theorem norm_skew_step_le (hY : Y ∈ opUnitBall m n) (hη : 0 ≤ η) :
   rw [norm_smul, norm_neg, Real.norm_of_nonneg hη]
   exact mul_le_mul_of_nonneg_left (frobenius_norm_mul_le_of_mem_opUnitBall_right hY _) hη
 
-/-- **Feasibility of the iterates.** Starting with orthonormal columns, a bounded field
-on the operator-norm unit ball and `0 ≤ η` with `η * G ≤ 1 / 2` suffice. -/
+/-- Start with orthonormal columns and a field bounded by `G` on the operator-norm unit
+ball. If `0 ≤ η` and `η * G ≤ 1 / 2`, every iterate lies in that ball and its Gram defect
+satisfies `‖1 - Yₖᵀ * Yₖ‖ ≤ 4 * (η * G) ^ 4` in Frobenius norm. The columns need not
+remain orthonormal. -/
 theorem skewDescentSeq_mem_and_defect (hg : ∀ X ∈ opUnitBall m n, ‖g X‖ ≤ G)
     (hη : 0 ≤ η) (hs : η * G ≤ 1 / 2) (h₀ : Y₀ᵀ * Y₀ = 1) (k : ℕ) :
     skewDescentSeq g η Y₀ k ∈ opUnitBall m n ∧
@@ -100,15 +102,13 @@ theorem skewDescentSeq_mem_and_defect (hg : ∀ X ∈ opUnitBall m n, ‖g X‖ 
         mul_le_mul_of_nonneg_right hs' (sq_nonneg (η * G))]
     exact (pow_le_pow_left₀ (by positivity) hb 2).trans_eq (by ring)
 
-private theorem defect_budget {d z σ : ℝ} (hd : 0 ≤ d) (hd' : d ≤ 4 * (η * G) ^ 4)
-    (hη : 0 ≤ η) (hs : η * G ≤ 1 / 3) (hz : 0 ≤ z) (hzσ : z ≤ η * σ) (hσ : σ ≤ G) :
+private theorem defect_budget {d z : ℝ} (hd : 0 ≤ d) (hd' : d ≤ 1 / 8)
+    (hz : 0 ≤ z) (hz' : z ≤ 1 / 3) :
     z ≤ 1 / 2 ∧ (d + z ^ 2) ^ 2 ≤ (d + z ^ 2) / 4 := by
-  have h := hzσ.trans (mul_le_mul_of_nonneg_left hσ hη)
-  have hb := pow_le_pow_left₀ (hz.trans h) hs 4
-  have hc := pow_le_pow_left₀ hz (h.trans hs) 2
-  have hu : d + z ^ 2 ≤ 1 / 4 := by linarith only [hd', hb, hc]
-  exact ⟨by linarith [h], by
-    linarith [mul_le_mul_of_nonneg_right hu (by positivity : 0 ≤ d + z ^ 2)]⟩
+  have hu : d + z ^ 2 ≤ 1 / 4 := by
+    linarith only [hd', pow_le_pow_left₀ hz hz' 2]
+  exact ⟨hz'.trans (by norm_num), by
+    linarith only [mul_le_mul_of_nonneg_right hu (by positivity : 0 ≤ d + z ^ 2)]⟩
 
 private theorem potential_arithmetic {d d' z b a σ : ℝ} (hd : 0 ≤ d) (hz : 0 ≤ z)
     (hb : 0 ≤ b) (ha : 0 ≤ a) (hL : 0 ≤ L) (hG : 0 ≤ G) (hη : 0 ≤ η)
@@ -135,12 +135,12 @@ namespace SmoothOnOpBall
 variable {f : Matrix m n ℝ → ℝ}
 
 /-- **One-step potential decrease.** At a point of the operator-norm unit ball with
-Gram defect at most `4 * (η * G) ^ 4`, suppose `0 ≤ η` and `3 * η * (L + G) ≤ 1`.
+Frobenius Gram defect at most `1 / 8`, suppose `0 ≤ η` and `3 * η * (L + G) ≤ 1`.
 One step decreases `f Y + (L + G) * ‖1 - Yᵀ * Y‖` by at least `η / 2 * ‖S‖ ^ 2`,
 where `S = Y.stiefelSkew (g Y)`. -/
 theorem skew_step_potential_le (hf : SmoothOnOpBall f g L G) (hη : 0 ≤ η)
     (hs : η * (3 * (L + G)) ≤ 1) (hY : Y ∈ opUnitBall m n)
-    (hd : ‖1 - Yᵀ * Y‖ ≤ 4 * (η * G) ^ 4) :
+    (hd : ‖1 - Yᵀ * Y‖ ≤ 1 / 8) :
     let Y' := newtonSchulz (Y + (-η) • (Y.stiefelSkew (g Y) * Y))
     f Y' + (L + G) * ‖1 - Y'ᵀ * Y'‖ + η / 2 * ‖Y.stiefelSkew (g Y)‖ ^ 2 ≤
       f Y + (L + G) * ‖1 - Yᵀ * Y‖ := by
@@ -149,8 +149,9 @@ theorem skew_step_potential_le (hf : SmoothOnOpBall f g L G) (hη : 0 ≤ η)
   · let Z := (-η) • (Y.stiefelSkew (g Y) * Y)
     have hstep := norm_skew_step_le (g := g) hY hη
     have hs' : η * G ≤ 1 / 3 := by linarith [mul_nonneg hη hL]
-    obtain ⟨hz, hu⟩ := defect_budget (norm_nonneg _) hd hη hs' (norm_nonneg Z) hstep
-      ((frobenius_norm_stiefelSkew_le hY _).trans (hf.norm_le Y hY))
+    have hσ := (frobenius_norm_stiefelSkew_le hY _).trans (hf.norm_le Y hY)
+    obtain ⟨hz, hu⟩ := defect_budget (norm_nonneg _) hd (norm_nonneg Z)
+      (hstep.trans ((mul_le_mul_of_nonneg_left hσ hη).trans hs'))
     have ht := Y.transpose_mul_stiefelSkew_mul_add (g Y) (-η)
     have hop := mem_opUnitBall.mp (mem_opUnitBall_of_frobenius_norm_le_one
       (hz.trans (by norm_num)))
@@ -175,8 +176,9 @@ theorem skew_step_potential_le (hf : SmoothOnOpBall f g L G) (hη : 0 ≤ η)
     rw [hzero Y', hzero Y, hzero (g 0)]
     simp [stiefelSkew_def]
 
-/-- Starting with orthonormal columns, the descent step-size condition ensures
-feasibility for all iterates. -/
+/-- Starting with orthonormal columns, if `0 ≤ η` and `3 * η * (L + G) ≤ 1`, every iterate
+lies in the operator-norm unit ball with `‖1 - Yₖᵀ * Yₖ‖ ≤ 4 * (η * G) ^ 4` in Frobenius norm.
+The columns need not remain orthonormal. -/
 theorem skewDescentSeq_mem_and_defect (hf : SmoothOnOpBall f g L G) (hη : 0 ≤ η)
     (hs : η * (3 * (L + G)) ≤ 1) (h₀ : Y₀ᵀ * Y₀ = 1) (k : ℕ) :
     skewDescentSeq g η Y₀ k ∈ opUnitBall m n ∧
@@ -202,7 +204,15 @@ theorem mul_sum_sq_norm_stiefelSkew_le (hf : SmoothOnOpBall f g L G) (hη : 0 �
     rw [le_sub_iff_add_le, add_comm]
     dsimp only [F, X]
     rw [skewDescentSeq_succ]
-    exact hf.skew_step_potential_le hη hs hy hd
+    apply hf.skew_step_potential_le hη hs hy
+    rcases eq_or_ne (skewDescentSeq g η Y₀ k) Y₀ with he | he
+    · rw [he, h₀, sub_self, norm_zero]
+      norm_num
+    have hL := hf.lipschitz_nonneg (sub_ne_zero.mpr he)
+    have hG : η * G ≤ 1 / 3 := by linarith only [hs, mul_nonneg hη hL]
+    exact hd.trans ((mul_le_mul_of_nonneg_left
+      (pow_le_pow_left₀ (mul_nonneg hη hf.bound_nonneg) hG 4) (by norm_num : (0 : ℝ) ≤ 4)).trans
+        (by norm_num))
   have hini : F 0 = f Y₀ := by simp [F, X, h₀]
   have hfin : f (X K) ≤ F K := by
     dsimp only [F]
