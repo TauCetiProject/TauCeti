@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Coinduced
 public import TauCeti.RepresentationTheory.GFinite
 public import TauCeti.RepresentationTheory.Intertwining.DirectSum
+import TauCeti.RepresentationTheory.Intertwining
 
 /-!
 # Compact-finite coinduction and direct sums
@@ -33,16 +34,6 @@ namespace Representation
 variable {k P G K ι : Type*} [Field k] [Monoid P] [Monoid G] [Monoid K] {V : ι → Type*}
   [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)] (φ : P →* G) (κ : K →* G)
   (ρ : ∀ i, Representation k P (V i))
-
-/-- Coinduction of intertwining maps preserves `K`-finite vectors. -/
-theorem IsGFinite.coindMap {U U' : Type*} [AddCommGroup U] [Module k U] [AddCommGroup U']
-    [Module k U'] {σ : Representation k P U} {τ : Representation k P U'}
-    {f : coindV φ σ} (hf : IsGFinite (MonoidHom.comp (coind φ σ) κ) f)
-    (q : σ.IntertwiningMap τ) :
-    IsGFinite (MonoidHom.comp (coind φ τ) κ) (Representation.coindMap φ q f) := by
-  rw [isGFinite_iff] at hf
-  exact IsGFinite.of_apply_eq (Representation.coindMap φ q).toLinearMap fun x ↦
-    (IntertwiningMap.isIntertwining _ _ (Representation.coindMap φ q) (κ x) f).symm
 
 /-- A `K`-finite covariant function on `G = P K` with values in a direct sum has nonzero
 components for only finitely many indices. -/
@@ -93,10 +84,14 @@ theorem gFiniteSubmodule_coind_directSum [DecidableEq ι] (hG : ∀ g, ∃ p x, 
       · rw [Finset.sum_eq_zero fun i hi ↦ ?_]
         · exact hs g j hj
         · rw [DirectSum.lof_eq_of, DirectSum.of_eq_of_ne _ _ _ (by rintro rfl; exact hj hi)]
+    have hfin (i : ι) : IsGFinite (MonoidHom.comp (coind φ (ρ i)) κ)
+        (coindMap φ (IntertwiningMap.component ρ i) f) := by
+      simpa only [IntertwiningMap.coe_res] using
+        hf.map ((coindMap φ (IntertwiningMap.component ρ i)).res κ)
     rw [hsum]
     exact Submodule.sum_mem _ fun i _ ↦ Submodule.mem_iSup_of_mem i
-      ⟨_, (mem_gFiniteSubmodule _).2 (hf.coindMap φ κ _), rfl⟩
-  · rintro _ ⟨f, hf, rfl⟩
-    exact (mem_gFiniteSubmodule _).2 (((mem_gFiniteSubmodule _).1 hf).coindMap φ κ _)
+      (Submodule.mem_map_of_mem ((mem_gFiniteSubmodule _).2 (hfin i)))
+  · rw [← IntertwiningMap.toLinearMap_res _ κ]
+    exact map_gFiniteSubmodule_le _
 
 end Representation

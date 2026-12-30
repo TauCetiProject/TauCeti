@@ -118,9 +118,11 @@ section Group
 variable [Group G] [TopologicalSpace G] {A : CommutingAction M G} {B : CommutingAction N G}
   {C : ∀ i, CommutingAction (P i) G}
 
-/-- **Automorphic representations are constituents of cuspidal induction**, in the form in which
-the spaces and the constant terms are given: an irreducible admissible subquotient of `A` is an
-irreducible admissible subquotient of one of the summands `U i s` of the cuspidal parts. -/
+/-- **Admissible constituents through constant terms.** In the situation of
+`IsSubquotientOf.exists_of_constantTerms_iSup`, an irreducible admissible subquotient of `A` is an
+irreducible admissible subquotient of some `U i s`. When `A` is the space of automorphic forms, the
+`T i` are the constant terms and the `U i s` are induced from cuspidal representations, this is the
+step from automorphic representations to constituents of cuspidal induction. -/
 theorem IsIrreducibleAdmissibleSubquotientOf.exists_of_constantTerms [Preorder ι]
     (h : B.IsIrreducibleAdmissibleSubquotientOf A) {T : ∀ i, M.Hom (P i)}
     (hT : ∀ i, A.ρ.IsIntertwiningMap (C i).ρ (T i).toLieModuleHom.toLinearMap)

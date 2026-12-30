@@ -255,7 +255,7 @@ theorem _root_.Representation.IsIntertwiningMap.isStable_ker {f : M.Hom N}
   rw [e, hv, map_zero]
 
 /-- Subtracting a scalar from a joint endomorphism gives a joint endomorphism. -/
-theorem _root_.Representation.IsIntertwiningMap.sub_smul_id {f : M.Hom M}
+theorem _root_.Representation.IsIntertwiningMap.sub_smul_id_gkModuleHom {f : M.Hom M}
     (hf : A.ρ.IsIntertwiningMap A.ρ f.toLieModuleHom.toLinearMap) (c : k) :
     A.ρ.IsIntertwiningMap A.ρ (f - c • Hom.id M).toLieModuleHom.toLinearMap := by
   refine ⟨fun g v ↦ ?_⟩
@@ -266,12 +266,12 @@ theorem _root_.Representation.IsIntertwiningMap.sub_smul_id {f : M.Hom M}
 theorem _root_.Representation.IsIntertwiningMap.isStable_eigenspace {f : M.Hom M}
     (hf : A.ρ.IsIntertwiningMap A.ρ f.toLieModuleHom.toLinearMap) (c : k) :
     A.IsStable (f.eigenspace c) :=
-  Hom.ker_sub_smul_id f c ▸ (hf.sub_smul_id c).isStable_ker
+  Hom.ker_sub_smul_id f c ▸ (hf.sub_smul_id_gkModuleHom c).isStable_ker
 
 /-- A joint intertwiner that factors through a surjective joint intertwiner has a factor which
 is a joint intertwiner. -/
-theorem _root_.Representation.IsIntertwiningMap.liftOfSurjective {q : M.Hom P} {f : M.Hom N}
-    (hq : A.ρ.IsIntertwiningMap C.ρ q.toLieModuleHom.toLinearMap)
+theorem _root_.Representation.IsIntertwiningMap.liftOfSurjective_gkModuleHom {q : M.Hom P}
+    {f : M.Hom N} (hq : A.ρ.IsIntertwiningMap C.ρ q.toLieModuleHom.toLinearMap)
     (hf : A.ρ.IsIntertwiningMap B.ρ f.toLieModuleHom.toLinearMap)
     (hs : Function.Surjective q) (h : q.ker ≤ f.ker) :
     C.ρ.IsIntertwiningMap B.ρ (q.liftOfSurjective hs f h).toLieModuleHom.toLinearMap := by

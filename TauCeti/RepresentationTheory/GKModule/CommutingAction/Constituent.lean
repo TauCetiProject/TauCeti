@@ -22,9 +22,10 @@ series, and the arguments follow a single vector instead.
   The same holds for the common kernel of a commuting family of such endomorphisms, provided each
   vector lies in a finite-dimensional subspace stable under the family.
 
-The last statement is about generalized eigenspaces. If a group acts by joint endomorphisms and
-every vector of `A` is a generalized eigenvector for a character `χ`, then the eigenvectors for
-`χ` may span a much smaller submodule, but each irreducible constituent of `A` occurs in it.
+The last statement applies to generalized eigenspaces. Let `T i` be commuting joint endomorphisms
+of `A` such that each vector lies in a finite-dimensional subspace stable under all of them and is
+a generalized eigenvector of every `T i` for a scalar `c i`. The joint eigenvectors for the `c i`
+may form a much smaller submodule, but each irreducible constituent of `A` occurs in it.
 
 ## Main statements
 
@@ -125,8 +126,8 @@ theorem IsSubquotientOf.inf_ker_or (hB : B.IsIrreducible) {X : GKSubmodule M}
     have hrker : p.rangeRestrict.ker ≤ f.ker := p.ker_rangeRestrict.trans_le hker
     refine (isSubquotientOf_submodule_iff hY).2 ⟨p.range, hp.isStable_range,
       p.rangeRestrict.liftOfSurjective p.rangeRestrict_surjective f hrker, ?_,
-      hp.rangeRestrict_gkModuleHom.liftOfSurjective hf p.rangeRestrict_surjective hrker,
-      fun w ↦ ?_⟩
+      hp.rangeRestrict_gkModuleHom.liftOfSurjective_gkModuleHom hf p.rangeRestrict_surjective
+        hrker, fun w ↦ ?_⟩
     · intro y hy
       obtain ⟨v, rfl⟩ := Hom.mem_range.1 hy
       rw [hpv]
@@ -299,7 +300,13 @@ private theorem exists_finset_inf_biInf_ker_le {ι : Type*} {S : ι → M.Hom M}
       rw [Hom.mem_ker] at hy ⊢
       rw [hRg, hy, map_zero]
     · rw [Hom.mem_ker, hR, sub_eq_zero]
-      simpa [L] using (congrArg Subtype.val (LinearMap.congr_fun hc ⟨y, hy⟩)).symm
+      have hL (i : ι) : (L i ⟨y, hy⟩ : V) = S i y := by
+        rw [LinearMap.coe_restrict_apply, LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom]
+      have hy' : ∑ i : s, c i • L i ⟨y, hy⟩ = L j ⟨y, hy⟩ := by
+        rw [← hc, LinearMap.sum_apply]
+        simp only [LinearMap.smul_apply]
+      rw [← hL j, ← hy', Submodule.coe_sum]
+      simp only [Submodule.coe_smul, hL]
   have hRx := Hom.mem_ker.1 (hRX hxX)
   rw [hR, Finset.sum_eq_zero fun i _ ↦ by rw [hx i i.property, smul_zero], sub_zero] at hRx
   exact Hom.mem_ker.2 hRx
@@ -347,13 +354,17 @@ theorem IsSubquotientOf.iInf_eigenspace (hB : B.IsIrreducible)
     B.IsSubquotientOf (A.submodule (⨅ i, (T i).eigenspace (c i))
       (isStable_iInf fun i ↦ (hT i).isStable_eigenspace (c i))) := by
   have hS (i : ι) : A.ρ.IsIntertwiningMap A.ρ
-      (T i - c i • Hom.id M).toLieModuleHom.toLinearMap := (hT i).sub_smul_id (c i)
+      (T i - c i • Hom.id M).toLieModuleHom.toLinearMap :=
+    (hT i).sub_smul_id_gkModuleHom (c i)
+  have hSv (i : ι) (v : V) : (T i - c i • Hom.id M) v = T i v - c i • v := by
+    rw [sub_apply, smul_apply, Hom.id_apply]
   refine (h.iInf_ker_of_locally_nilpotent hB hS (fun i j v ↦ ?_) (fun v ↦ ?_) hgen).of_le _
     (iInf_mono fun i ↦ (Hom.ker_sub_smul_id (T i) (c i)).le)
-  · simp [hcomm i j, smul_sub, smul_comm (c i) (c j)]
+  · simp only [hSv, map_sub, map_smul, hcomm i j, smul_sub, smul_comm (c i) (c j)]
     abel
   · obtain ⟨E, hE, hv, hTE⟩ := hfin v
     refine ⟨E, hE, hv, fun i w hw ↦ ?_⟩
-    simpa using E.sub_mem (hTE i w hw) (E.smul_mem (c i) hw)
+    rw [hSv]
+    exact E.sub_mem (hTE i w hw) (E.smul_mem (c i) hw)
 
 end TauCeti.GKModule.CommutingAction

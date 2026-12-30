@@ -269,29 +269,42 @@ theorem inverse_bijective (φ : Hom M N) (h : Function.Bijective φ) :
     Function.Bijective (φ.inverse h) :=
   (Equiv.ofBijective φ h).symm.bijective
 
+/-- An inclusion of kernels as `(𝔤, K)`-submodules is one of kernels of linear maps. -/
+private theorem ker_toLinearMap_le {q : Hom M P} {f : Hom M N} (h : q.ker ≤ f.ker) :
+    LinearMap.ker q.toLieModuleHom.toLinearMap ≤ LinearMap.ker f.toLieModuleHom.toLinearMap := by
+  intro v hv
+  rw [LinearMap.mem_ker, LieModuleHom.coe_toLinearMap, coe_toLieModuleHom, ← mem_ker] at hv ⊢
+  exact h hv
+
+/-- The linear map underlying `liftOfSurjective q hq f h` sends `q v` to `f v`. -/
+private theorem toLinearMap_liftOfSurjective_apply {q : Hom M P}
+    (hq : Function.Surjective q.toLieModuleHom.toLinearMap) {f : Hom M N}
+    (h : LinearMap.ker q.toLieModuleHom.toLinearMap ≤ LinearMap.ker f.toLieModuleHom.toLinearMap)
+    (v : V) :
+    q.toLieModuleHom.toLinearMap.liftOfSurjective hq ⟨f.toLieModuleHom.toLinearMap, h⟩ (q v) =
+      f v := by
+  simpa only [LieModuleHom.coe_toLinearMap, coe_toLieModuleHom] using
+    LinearMap.equivOfSurjective_apply hq h (m := v)
+
 /-- A morphism `f` that vanishes on the kernel of a surjective morphism `q` factors through
 `q`. -/
 noncomputable def liftOfSurjective (q : Hom M P) (hq : Function.Surjective q) (f : Hom M N)
-    (h : q.ker ≤ f.ker) : Hom P N :=
-  let l := q.toLieModuleHom.toLinearMap.liftOfSurjective hq ⟨f.toLieModuleHom.toLinearMap, h⟩
-  have hl (v : V) : l (q v) = f v :=
-    LinearMap.equivOfSurjective_apply (f := q.toLieModuleHom.toLinearMap) hq h
-  { toLinearMap := l
-    map_lie' := by
-      intro x w
-      obtain ⟨v, rfl⟩ := hq w
-      change l ⁅x, q v⁆ = ⁅x, l (q v)⁆
-      rw [← q.map_lie, hl, hl, f.map_lie]
-    map_ρ := by
-      intro a w
-      obtain ⟨v, rfl⟩ := hq w
-      change l (P.ρ a (q v)) = N.ρ a (l (q v))
-      rw [← q.map_ρ_apply, hl, hl, f.map_ρ_apply] }
+    (h : q.ker ≤ f.ker) : Hom P N where
+  toLinearMap := q.toLieModuleHom.toLinearMap.liftOfSurjective
+    (by rwa [LieModuleHom.coe_toLinearMap, coe_toLieModuleHom])
+    ⟨f.toLieModuleHom.toLinearMap, ker_toLinearMap_le h⟩
+  map_lie' {x w} := by
+    obtain ⟨v, rfl⟩ := hq w
+    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, ← map_lie,
+      toLinearMap_liftOfSurjective_apply]
+  map_ρ a w := by
+    obtain ⟨v, rfl⟩ := hq w
+    simp only [LieModuleHom.coe_mk, ← map_ρ_apply, toLinearMap_liftOfSurjective_apply]
 
 @[simp]
 theorem liftOfSurjective_apply (q : Hom M P) (hq : Function.Surjective q) (f : Hom M N)
-    (h : q.ker ≤ f.ker) (v : V) : q.liftOfSurjective hq f h (q v) = f v :=
-  LinearMap.equivOfSurjective_apply (f := q.toLieModuleHom.toLinearMap) hq h
+    (h : q.ker ≤ f.ker) (v : V) : q.liftOfSurjective hq f h (q v) = f v := by
+  rw [liftOfSurjective, coe_mk, LieModuleHom.coe_mk, toLinearMap_liftOfSurjective_apply]
 
 /-- A morphism whose image lies in a submodule, with codomain restricted to that submodule. -/
 def codRestrict (φ : Hom M N) (S : GKSubmodule N) (h : ∀ v, φ v ∈ S) :
