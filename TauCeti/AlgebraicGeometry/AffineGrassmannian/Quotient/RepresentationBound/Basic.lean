@@ -190,8 +190,8 @@ theorem isClosedSubfunctor_representationBound [Module.Projective k V] :
   rw [loopGrassmannianMapValue_def] at hg
   rw [hg, loopGrassmannian_map_loopGrassmannianClass]
   refine loopGrassmannianClass_mem_representationBound_iff.trans ?_
-  have hker (K : Ideal S) : (∀ s ∈ K, ψ.hom s = 0) ↔ K ≤ RingHom.ker (ψ.hom : S →+* C) := by
-    simp only [IsMemLE.le_iff_mem_imp_mem, RingHom.mem_ker, RingHom.coe_coe]
+  have hker (K : Ideal S) := (mem_closedSubfunctor_iff (I := K) ψ).symm.trans
+    (mem_closedSubfunctor_iff_le_ker ψ)
   rw [← map_inv, hI, hJ, hker, hker, hker, sup_le_iff]
 
 /-- The bounds given by a projective representation are stable under positive loops. -/

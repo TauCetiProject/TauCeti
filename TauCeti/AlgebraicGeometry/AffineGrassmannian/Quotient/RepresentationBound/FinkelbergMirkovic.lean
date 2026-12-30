@@ -57,6 +57,8 @@ studied in `TauCeti.AlgebraicGeometry.AffineGrassmannian.Schubert.MinorBound`.
 * `TauCeti.HopfAlgebra.finkelbergMirkovicBound_def` and
   `TauCeti.HopfAlgebra.mem_finkelbergMirkovicBound_iff`: the bound and its points in terms of the
   bounds on the modules `∇(ν)`.
+* `TauCeti.HopfAlgebra.finkelbergMirkovicBound_mono` and
+  `TauCeti.HopfAlgebra.finkelbergMirkovicBound_mono_of_rootLE`: the bound is monotone in `μ`.
 * `TauCeti.HopfAlgebra.isClosedSubfunctor_finkelbergMirkovicBound`: the bound is closed.
 * `TauCeti.HopfAlgebra.positiveLoopPerm_mem_finkelbergMirkovicBound_iff`: stability under `L⁺G`.
 * `TauCeti.HopfAlgebra.finkelbergMirkovicBound_eq_iInf_dual`: the definition by Weyl modules.
@@ -137,6 +139,28 @@ theorem mem_finkelbergMirkovicBound_iff {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ}
         z ∈ (representationBound k H (π.oppositeParabolicInduced ψ χ)
           (P.toLinearMap (longestElement P b • ν) μ) (-P.toLinearMap ν μ)).obj A := by
   simp [finkelbergMirkovicBound_def]
+
+variable (π ψ) in
+/-- The Finkelberg–Mirković bound of `lam` is contained in that of `μ` if `⟨ν, lam⟩ ≤ ⟨ν, μ⟩` for all
+dominant weights `ν`. -/
+theorem finkelbergMirkovicBound_mono
+    (h : ∀ ν ∈ dominantChamber P b, P.toLinearMap ν lam ≤ P.toLinearMap ν μ) :
+    finkelbergMirkovicBound b π ψ lam ≤ finkelbergMirkovicBound b π ψ μ := by
+  have := b.flip.isReduced
+  simp_rw [finkelbergMirkovicBound_def]
+  refine iInf₂_mono fun ν hν ↦ iInf₂_mono fun χ _ ↦
+    representationBound_anti k H _ ?_ (neg_le_neg (h ν hν))
+  -- The bound for `w₀ ν` is that for the dominant weight `-w₀ ν`.
+  simpa using h _ (neg_smul_mem_dominantChamber_longestElement hν)
+
+variable (π ψ) in
+/-- The Finkelberg–Mirković bound of `lam` is contained in that of `μ` if `μ - lam` is a sum of
+simple coroots. -/
+theorem finkelbergMirkovicBound_mono_of_rootLE (h : P.flip.rootLE b.flip lam μ) :
+    finkelbergMirkovicBound b π ψ lam ≤ finkelbergMirkovicBound b π ψ μ :=
+  finkelbergMirkovicBound_mono π ψ fun ν hν ↦
+    P.flip.map_le_map_of_rootLE b.flip (P.toLinearMap ν).toAddMonoidHom
+      (fun i hi ↦ by simpa using (mem_dominantChamber P b ν).mp hν i hi) h
 
 variable (b π ψ μ) in
 /-- **The Finkelberg–Mirković bound is a closed subfunctor of the loop Grassmannian.** -/
@@ -248,11 +272,9 @@ section, if `lam` is dominant and `⟨ν, lam⟩ ≤ ⟨ν, μ⟩` for all domin
 theorem positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound
     (h : ∀ ν ∈ dominantChamber P b, P.toLinearMap ν lam ≤ P.toLinearMap ν μ) :
     positiveLoopOrbit (loopPoint k (π.cocharacter (P.coweightCocharacter lam))) ≤
-      finkelbergMirkovicBound b π ψ μ := by
-  have := b.flip.isReduced
-  refine (positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound_iff hroot hψ hW hlam).mpr
-    fun ν hν _ _ _ ↦ ⟨?_, h ν hν⟩
-  simpa using h _ (neg_smul_mem_dominantChamber_longestElement hν)
+      finkelbergMirkovicBound b π ψ μ :=
+  ((positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound_iff hroot hψ hW hlam).mpr
+    fun _ _ _ _ _ ↦ ⟨le_rfl, le_rfl⟩).trans (finkelbergMirkovicBound_mono π ψ h)
 
 /-- **The orbit of `t^lam` satisfies the bounds of `μ`**, under the standing hypotheses of this
 section, if `lam` is dominant and `μ - lam` is a sum of simple coroots. For `lam = μ` this
@@ -262,9 +284,8 @@ theorem positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound_of_rootLE
     (h : P.flip.rootLE b.flip lam μ) :
     positiveLoopOrbit (loopPoint k (π.cocharacter (P.coweightCocharacter lam))) ≤
       finkelbergMirkovicBound b π ψ μ :=
-  positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound hroot hψ hW hlam fun ν hν ↦
-    P.flip.map_le_map_of_rootLE b.flip (P.toLinearMap ν).toAddMonoidHom
-      (fun i hi ↦ by simpa using (mem_dominantChamber P b ν).mp hν i hi) h
+  (positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound hroot hψ hW hlam fun _ _ ↦ le_rfl).trans
+    (finkelbergMirkovicBound_mono_of_rootLE π ψ h)
 
 end Orbit
 
