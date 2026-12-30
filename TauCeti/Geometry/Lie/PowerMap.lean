@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
@@ -19,12 +20,16 @@ import TauCeti.Geometry.Manifold.ModelWithCorners.Boundaryless
 import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Ultrametric
 
 /-!
-# Powers and commutators on small balls in an analytic Lie group
+# Powers and commutators on small balls in a Lie group
 
 In a complete ultrametric chart at the identity, powers with exponent nonzero in the
 field scale sufficiently small balls by the norm of the exponent. Commutators shrink
 them by an arbitrarily small factor. In particular, commutators on a sufficiently
 small ball are fourth powers in that ball even over the 2-adics.
+
+The statements about commutators alone hold in every chart at the identity, over any nontrivially
+normed field `𝕜`, for Lie groups of smoothness at least `minSmoothness 𝕜 1`: `C¹` over `ℝ` or `ℂ`,
+and analytic over other fields.
 
 The argument uses strict differentiation as in the chart estimates for left translations
 in `TauCeti.Geometry.Lie.Haar.Ultrametric`. Compare Schneider, *p-Adic Lie Groups*, Theorem 27.1.
@@ -55,7 +60,7 @@ theorem hasStrictFDerivAt_extChartAt_mul (h₁ : I.IsInteriorPoint (1 : G)) :
     exact (e).right_inv ha
   refine ContMDiffAt.hasStrictFDerivAt_extChartAt_of_slices (I := I) (J := I) (K := I)
     (x := (1 : G)) (y := 1) (z := 1) (m := fun z ↦ z.1 * z.2)
-    (contMDiffAt_fst.mul contMDiffAt_snd) (one_mul _) h₁ h₁ _ ?_ ?_
+    (contMDiffAt_fst.mul contMDiffAt_snd) le_top (one_mul _) h₁ h₁ _ ?_ ?_
   · simp only [mul_one]
     exact h.congr_fderiv (by ext; simp)
   · simp only [one_mul]
@@ -168,27 +173,29 @@ theorem eventually_image_pow_extChartAt_symm_closedBall [CompleteSpace E]
 
 end Monoid
 
-variable [Group G] [LieGroup I ω G]
+section Commutator
+
+variable [Group G] {n : ℕ∞ω} [LieGroup I n G]
 
 /-- In coordinates at the identity the commutator has zero strict derivative. -/
-theorem hasStrictFDerivAt_extChartAt_commutatorElement :
+theorem hasStrictFDerivAt_extChartAt_commutatorElement (hn : minSmoothness 𝕜 1 ≤ n) :
     HasStrictFDerivAt (fun z : E × E ↦ e ⁅(e).symm z.1, (e).symm z.2⁆)
       (0 : E × E →L[𝕜] E) (e 1, e 1) := by
-  have h₁ := ContMDiffMul.isInteriorPoint (I := I) (n := ω) (by simp) (1 : G)
-  refine ContMDiffAt.hasStrictFDerivAt_extChartAt_of_slices (I := I) (J := I) (K := I)
-    (x := (1 : G)) (y := 1) (z := 1) (m := fun z ↦ ⁅z.1, z.2⁆) ?_ (by simp) h₁ h₁ _ ?_ ?_
+  have h₁ := ContMDiffMul.isInteriorPoint (I := I) (n := n)
+    (ENat.one_le_iff_ne_zero_withTop.1 (le_minSmoothness.trans hn)) (1 : G)
+  refine ContMDiffAt.hasStrictFDerivAt_extChartAt_of_slices (I := I) (J := I) (K := I) (n := n)
+    (x := (1 : G)) (y := 1) (z := 1) (m := fun z ↦ ⁅z.1, z.2⁆) ?_ hn (by simp) h₁ h₁ _ ?_ ?_
   · simp only [commutatorElement_def]
     exact ((contMDiffAt_fst.mul contMDiffAt_snd).mul contMDiffAt_fst.inv).mul contMDiffAt_snd.inv
   all_goals simpa using (hasFDerivAt_const (𝕜 := 𝕜) (e 1) (e 1))
 
-/-- The commutators of elements of a small chart ball lie in the ball scaled by
-any prescribed positive factor. -/
-theorem eventually_commutatorElement_mem_extChartAt_symm_closedBall
+/-- Near the identity, a commutator `⁅x, y⁆` lies in the chart at the identity, and its distance
+from the identity there is at most that of `y` times any prescribed positive factor. -/
+theorem eventually_norm_extChartAt_commutatorElement_sub_le (hn : minSmoothness 𝕜 1 ≤ n)
     {c : ℝ} (hc : 0 < c) :
-    ∀ᶠ r in 𝓝 (0 : ℝ), ∀ x ∈ (e).symm '' closedBall (e 1) r,
-      ∀ y ∈ (e).symm '' closedBall (e 1) r,
-        ⁅x, y⁆ ∈ (e).symm '' closedBall (e 1) (c * r) := by
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ω
+    ∀ᶠ z : E × E in 𝓝 (e 1, e 1), ⁅(e).symm z.1, (e).symm z.2⁆ ∈ (e).source ∧
+      ‖e ⁅(e).symm z.1, (e).symm z.2⁆ - e 1‖ ≤ c * ‖z.2 - e 1‖ := by
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I n
   let m := fun z : E × E ↦ ⁅(e).symm z.1, (e).symm z.2⁆
   have hm : m (e 1, e 1) = 1 := by simp [m]
   have ht : ∀ᶠ z in 𝓝 (e 1, e 1), m z ∈ (e).source := by
@@ -198,18 +205,35 @@ theorem eventually_commutatorElement_mem_extChartAt_symm_closedBall
     have hcont : ContinuousAt m (e 1, e 1) :=
       ((h₁.mul h₂).mul h₁.inv).mul h₂.inv
     exact hcont.eventually (by rw [hm]; exact extChartAt_source_mem_nhds _)
-  have hd := hasStrictFDerivAt_extChartAt_commutatorElement I G
+  have hd := hasStrictFDerivAt_extChartAt_commutatorElement I G hn
   obtain ⟨s, hs, h⟩ := hd.approximates_deriv_on_nhds (c := ⟨c, hc.le⟩) (Or.inr hc)
-  filter_upwards [eventually_closedBall_subset (inter_mem hs ht)] with r hr
+  -- Compare the commutators at `(a, b)` and at `(a, e 1)`; the second is trivial.
+  have hs' : ∀ᶠ z : E × E in 𝓝 (e 1, e 1), (z.1, e 1) ∈ s :=
+    (continuousAt_fst.prodMk continuousAt_const).eventually hs
+  filter_upwards [hs, hs', ht] with ⟨a, b⟩ hab ha hsource
+  refine ⟨hsource, ?_⟩
+  -- The approximation bound coerces the nonnegative constant ⟨c, hc.le⟩ back to ℝ.
+  simpa using! h (a, b) hab (a, e 1) ha
+
+/-- The commutators of elements of a small chart ball lie in the ball scaled by
+any prescribed positive factor. -/
+theorem eventually_commutatorElement_mem_extChartAt_symm_closedBall
+    (hn : minSmoothness 𝕜 1 ≤ n) {c : ℝ} (hc : 0 < c) :
+    ∀ᶠ r in 𝓝 (0 : ℝ), ∀ x ∈ (e).symm '' closedBall (e 1) r,
+      ∀ y ∈ (e).symm '' closedBall (e 1) r,
+        ⁅x, y⁆ ∈ (e).symm '' closedBall (e 1) (c * r) := by
+  filter_upwards [eventually_closedBall_subset
+    (eventually_norm_extChartAt_commutatorElement_sub_le I G hn hc)] with r hr
   rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩
-  have hab : (a, b) ∈ closedBall (e 1, e 1) r := by
+  obtain ⟨hsource, hle⟩ := hr (x := (a, b)) (by
     rw [← closedBall_prod_same]
-    exact mk_mem_prod ha hb
-  refine ⟨e (m (a, b)), mem_closedBall_iff_norm.mpr ?_, (e).left_inv (hr hab).2⟩
-  have hle : ‖e (m (a, b)) - e 1‖ ≤ c * ‖(a, b) - (e 1, e 1)‖ := by
-    -- The approximation bound coerces the nonnegative constant ⟨c, hc.le⟩ back to ℝ.
-    simpa [m] using! h (a, b) (hr hab).1 (e 1, e 1) (mem_of_mem_nhds hs)
-  exact hle.trans (mul_le_mul_of_nonneg_left (mem_closedBall_iff_norm.mp hab) hc.le)
+    exact mk_mem_prod ha hb)
+  exact ⟨_, mem_closedBall_iff_norm.2 (hle.trans (mul_le_mul_of_nonneg_left
+    (mem_closedBall_iff_norm.1 hb) hc.le)), (e).left_inv hsource⟩
+
+end Commutator
+
+variable [Group G] [LieGroup I ω G]
 
 /-- On sufficiently small chart balls every commutator is a single `n`-th power
 of an element of the same ball, for any fixed exponent nonzero in the field. -/
@@ -230,7 +254,8 @@ theorem eventually_exists_pow_eq_commutatorElement [CompleteSpace E]
     (c := ‖(n : 𝕜)‖₊ / 2) (Or.inr (by simpa using half_pos hn'))
   filter_upwards [eventually_closedBall_subset hs,
     eventually_closedBall_subset (eventually_pow_mem_extChartAt_source I G n),
-    eventually_commutatorElement_mem_extChartAt_symm_closedBall I G (half_pos hn')]
+    eventually_commutatorElement_mem_extChartAt_symm_closedBall I G (n := ω) le_top
+      (half_pos hn')]
     with r hr ht hc x hx y hy
   obtain ⟨a, ha, he⟩ := hc x hx y hy
   have hr0 := dist_nonneg.trans (mem_closedBall.mp hx.choose_spec.1)
