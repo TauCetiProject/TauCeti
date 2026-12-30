@@ -122,21 +122,12 @@ private theorem fderiv_comp_slice_apply (h : σ.IsToricOrbifoldPresentation I π
         (π.groupLieAlgebraMap I IT ξ) =
       σ.eval₂ (s 0) (fundamentalVectorField IP ξ (s 0))
         (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0 v) := by
-  set f := fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET)
-  have hf : MDifferentiableAt IP 𝓘(ℝ, StrongDual ℝ ET) f (s 0) :=
-    h.contMDiff_toContinuousLinearMap.mdifferentiableAt (by simp)
-  have hd : DifferentiableAt ℝ (f ∘ s) 0 := (hf.comp _ hs).differentiableAt
+  have hc := (mvfderiv_eq_fderiv_apply _ 0 v).symm.trans (mvfderiv_comp_apply
+    (0 : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
+    (h.contMDiff_toContinuousLinearMap.mdifferentiableAt (by simp)) hs v)
   -- `GroupLieAlgebra IT T` is the model space `ET` by definition, so `dπ ξ` is a vector of `ET`.
-  let τ : ET := π.groupLieAlgebraMap I IT ξ
-  have h1 : fderiv ℝ (fun z ↦ f (s z) τ) 0 v = fderiv ℝ (f ∘ s) 0 v τ :=
-    congr($(((ContinuousLinearMap.apply ℝ ℝ τ).hasFDerivAt.comp _ hd.hasFDerivAt).fderiv) v)
-  refine h1.symm.trans ?_
-  have hm := h.isEquivariantMomentMap.toIsMomentMap.eval₂_apply ξ (s 0)
-    (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0 v)
-  rw [InfinitesimalAction.fundamental_apply] at hm
-  exact (mvfderiv_eq_fderiv_apply (fun z ↦ f (s z) τ) 0 v).symm.trans
-    (congr($(mvfderiv_comp (x := (0 : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)))
-      ((h.contMDiff_apply τ).mdifferentiableAt (by simp)) hs) v) |>.trans hm.symm)
+  exact congr($hc (π.groupLieAlgebraMap I IT ξ : ET)).trans
+    (h.mvfderiv_toContinuousLinearMap_apply (s 0) _ ξ)
 
 omit [I.Boundaryless] in
 /-- **The orbit directions in a symplectic slice.** Let `s` be a slice at `s 0` transverse to the
