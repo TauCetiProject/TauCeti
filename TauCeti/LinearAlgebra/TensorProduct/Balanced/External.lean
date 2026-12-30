@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TensorProduct.External
+public import TauCeti.Algebra.TensorProduct.External.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
 

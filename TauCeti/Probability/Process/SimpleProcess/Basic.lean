@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Process.Predictable
 public import TauCeti.Probability.Process.SingleJump.Basic
+public import TauCeti.Topology.Order.HasNoJumps
 import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Analysis.Normed.Group.Indicator
 import TauCeti.Data.Finsupp.Single
@@ -44,6 +45,7 @@ semimartingales extend.
 
 * `TauCeti.SimpleProcess E 𝓕`: simple processes with values in `E`.
 * `TauCeti.SimpleProcess.toFun`: the process of a simple process (a coercion).
+* `TauCeti.SimpleProcess.ofLE h V`: the simple process `V`, seen in a larger filtration.
 * `TauCeti.SimpleProcess.piecewise`: the pasting of two simple processes along an event known
   before their intervals start.
 * `TauCeti.SimpleProcess.integral B V X`: the elementary integral `V ●[B] X`.
@@ -84,10 +86,14 @@ semimartingales extend.
 * `TauCeti.SimpleProcess.isCadlag_integral`, `TauCeti.SimpleProcess.continuous_integral`: the
   elementary integral of a process with càdlàg (resp. continuous) paths has càdlàg
   (resp. continuous) paths.
+* `TauCeti.SimpleProcess.hasNoJumps_integral`: the elementary integral of a process whose paths have
+  no jumps has no jumps.
 * `TauCeti.SimpleProcess.memLp_integral_apply`: if `X s` is in `L^p` for every `s ≤ t`, so is
   `(V ●[B] X) t`; `TauCeti.SimpleProcess.integrable_integral_apply` is the case `p = 1`, and
   `TauCeti.SimpleProcess.memLp_integral_apply_sub` is the version for increments.
-* `TauCeti.SimpleProcess.isStronglyPredictable`: simple processes are strongly predictable.
+* `TauCeti.SimpleProcess.isStronglyPredictable`: simple processes are strongly predictable, hence
+  jointly strongly measurable in time and outcome
+  (`TauCeti.SimpleProcess.stronglyMeasurable_uncurry`).
 * `TauCeti.SimpleProcess.integral_ofFamily_apply`: the elementary integral of `ofFamily I a b c` is
   `∑ i ∈ I, B (c i) (X (b i ∧ t) - X (a i ∧ t))`.
 * `TauCeti.SimpleProcess.integral_apply_eq_sum_range`: on `ℕ`, the elementary integral at time `t`
@@ -114,7 +120,8 @@ integral is written with `min` rather than with a process stopped at a constant 
 heights of `ofNat` are a finite sum of single intervals. The statements and proofs about them
 were written for this file from the mathematics. The definition `ofFamily` and the lemmas about it
 are adapted from the file `BrownianMotion/BichtelerDellacherie/Grid.lean` of the same commit, by
-Rémy Degenne.
+Rémy Degenne. The definition `ofLE` and the lemmas about it are adapted from the file
+`BrownianMotion/BichtelerDellacherie/Corollaries.lean` of the same commit, by Rémy Degenne.
 
 The same repository has prior formalizations, by Rémy Degenne, of properties of the elementary
 integral: `BrownianMotion/StochasticIntegral/ElementaryIntegralJump.lean` proves the existence of
@@ -383,6 +390,37 @@ theorem exists_forall_lt_apply_eq_zero {ι : Type*} [LinearOrder ι] [OrderBot �
   ⟨V.value.support.sup Prod.snd, fun _ ω ht ↦ congrFun (V.apply_eq_zero_of_forall_snd_lt
     (bot_le.trans_lt ht).ne' fun _ hp ↦ (Finset.le_sup (f := Prod.snd) hp).trans_lt ht) ω⟩
 
+/-! ### Larger filtrations -/
+
+section OfLE
+
+variable {𝓖 : Filtration ι mΩ}
+
+/-- A simple process for a filtration `𝓖`, seen as a simple process for a larger filtration `𝓕`,
+with the same intervals and heights. -/
+def ofLE (h : 𝓖 ≤ 𝓕) (V : SimpleProcess E 𝓖) : SimpleProcess E 𝓕 where
+  valueBot := V.valueBot
+  value := V.value
+  le_of_mem_support_value := V.le_of_mem_support_value
+  stronglyMeasurable_valueBot := V.stronglyMeasurable_valueBot.mono (h ⊥)
+  stronglyMeasurable_value' p hp := (V.stronglyMeasurable_value' p hp).mono (h p.1)
+  bounded_valueBot := V.bounded_valueBot
+  bounded_value := V.bounded_value
+
+@[simp] theorem valueBot_ofLE (h : 𝓖 ≤ 𝓕) (V : SimpleProcess E 𝓖) :
+    (V.ofLE h).valueBot = V.valueBot := (rfl)
+
+@[simp] theorem value_ofLE (h : 𝓖 ≤ 𝓕) (V : SimpleProcess E 𝓖) :
+    (V.ofLE h).value = V.value := (rfl)
+
+/-- Enlarging the filtration does not change the process of a simple process. -/
+@[simp]
+theorem coe_ofLE (h : 𝓖 ≤ 𝓕) (V : SimpleProcess E 𝓖) : ⇑(V.ofLE h) = ⇑V := by
+  ext t ω
+  simp only [coe_apply, valueBot_ofLE, value_ofLE]
+
+end OfLE
+
 /-! ### The simple process of a finite family of intervals -/
 
 section OfFamily
@@ -561,6 +599,13 @@ theorem integralEval_apply (V : SimpleProcess (E →L[ℝ] F) 𝓕) (X : ι → 
 theorem integral_bot (V : SimpleProcess E 𝓕) (X : ι → Ω → F) : (V ●[B] X) ⊥ = 0 := by
   ext ω
   simp [integral_apply]
+
+/-- Enlarging the filtration does not change the elementary integral. -/
+@[simp]
+theorem integral_ofLE {𝓖 : Filtration ι mΩ} (h : 𝓖 ≤ 𝓕) (V : SimpleProcess E 𝓖)
+    (X : ι → Ω → F) : (V.ofLE h ●[B] X) = (V ●[B] X) := by
+  ext t ω
+  simp only [integral_apply, value_ofLE]
 
 /-! #### Linearity in the simple process -/
 
@@ -888,6 +933,19 @@ theorem continuous_integral [TopologicalSpace ι] [ContinuousInf ι]
   exact continuous_finsetSum _ fun p _ ↦
     (B (V.value p ω)).continuous.comp ((hmin p.2).sub (hmin p.1))
 
+/-- If a path of `X` has no jumps, neither has the path of `V ●[B] X`. -/
+theorem hasNoJumps_integral [TopologicalSpace ι] [ContinuousInf ι]
+    (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {ω : Ω} (hX : HasNoJumps (X · ω)) :
+    HasNoJumps ((V ●[B] X) · ω) where
+  continuous := V.continuous_integral hX.continuous
+  eq_of_covBy s t hst := by
+    have h (a : ι) : X (max s (min a t)) ω = X s ω := by
+      rcases hst.eq_or_eq (le_max_left s (min a t)) (max_le hst.le (min_le_right a t)) with h | h
+      · rw [h]
+      · rw [h, hX.eq_of_covBy hst]
+    rw [← sub_eq_zero, V.integral_apply_sub_integral_apply_eq_sum X hst.le]
+    simp [h]
+
 /-- If `X s` is in `L^p` for every `s ≤ t`, so is `(V ●[B] X) t`. -/
 theorem memLp_integral_apply (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {t : ι} {p : ℝ≥0∞}
     {P : Measure Ω} (hX : ∀ s ≤ t, MemLp (X s) p P) : MemLp ((V ●[B] X) t) p P := by
@@ -935,6 +993,11 @@ theorem isStronglyPredictable (V : SimpleProcess E 𝓕) : IsStronglyPredictable
       fun _ hA ↦ measurableSet_predictable_singleton_bot_prod hA).add
     (Finset.stronglyMeasurable_sum _ fun q _ ↦
       𝓕.stronglyMeasurable_indicator_Ioc_predictable q.1 q.2 (V.stronglyMeasurable_value q))
+
+/-- Every simple process is jointly strongly measurable in time and outcome. -/
+theorem stronglyMeasurable_uncurry [TopologicalSpace ι] [ClosedIicTopology ι] [MeasurableSpace ι]
+    [OpensMeasurableSpace ι] (V : SimpleProcess E 𝓕) : StronglyMeasurable (Function.uncurry V) :=
+  V.isStronglyPredictable.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod
 
 /-! ### Heights held up to a common time -/
 

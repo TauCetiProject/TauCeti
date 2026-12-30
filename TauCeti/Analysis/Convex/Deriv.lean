@@ -43,6 +43,8 @@ positive derivative at the second.
   interlace.
 * `ConvexOn.add_rightDeriv_mul_sub_le`: the tangent line with the right derivative as slope lies
   below a convex function.
+* `ConcaveOn.le_add_rightDeriv_mul_sub`: the tangent line with the right derivative as slope lies
+  above a concave function.
 * `ConvexOn.exists_mul_sub_le_max_zero`: a supporting line with nonnegative slope and
   nonpositive intercept to the positive part of a convex function `Φ` on `[0, ∞)` with
   `Φ 0 ≤ 0`.
@@ -178,19 +180,25 @@ theorem hasDerivAt_of_isLocalMin_sub {w f : ℝ → ℝ} {s : Set ℝ} {a D : �
   have hr' : HasDerivWithinAt w D (Ici a) a := hr.Ici_of_Ioi.congr_deriv (by linarith)
   simpa only [Iic_union_Ici, hasDerivWithinAt_univ] using hl'.union hr'
 
+/-- **The tangent line of a concave function.** At an interior point `x` of `I`, the line through
+`(x, ψ x)` whose slope is the right derivative of `ψ` at `x` lies above `ψ` on all of `I`. -/
+theorem le_add_rightDeriv_mul_sub {ψ : ℝ → ℝ} {I : Set ℝ} (hψ : ConcaveOn ℝ I ψ) {x y : ℝ}
+    (hx : x ∈ interior I) (hy : y ∈ I) : ψ y ≤ ψ x + derivWithin ψ (Ioi x) x * (y - x) := by
+  have h := hψ.neg.add_rightDeriv_mul_sub_le hx hy
+  rw [derivWithin.neg] at h
+  simp only [Pi.neg_apply] at h
+  linarith
+
 /-- **A supporting line to a nonnegative concave function.** If `ψ` is concave and nonnegative on
 `(0, ∞)`, then at every `x > 0` it has a supporting line `r ↦ k * r + d` with slope `k ≥ 0` and
 intercept `d ≥ 0`: it lies above `ψ` on `(0, ∞)` and touches it at `x`. -/
 theorem exists_le_mul_add {ψ : ℝ → ℝ} (hψ : ConcaveOn ℝ (Ioi 0) ψ)
     (hψ₀ : ∀ r, 0 < r → 0 ≤ ψ r) {x : ℝ} (hx : 0 < x) :
     ∃ k d : ℝ, 0 ≤ k ∧ 0 ≤ d ∧ (∀ r, 0 < r → ψ r ≤ k * r + d) ∧ ψ x = k * x + d := by
-  -- The tangent line of the convex function `-ψ` at `x`, with the right derivative as slope.
-  set k := -derivWithin (-ψ) (Ioi x) x with hk_def
+  -- The tangent line of `ψ` at `x`, with the right derivative as slope.
+  set k := derivWithin ψ (Ioi x) x
   have htan (r : ℝ) (hr : 0 < r) : ψ r ≤ k * r + (ψ x - k * x) := by
-    have h := hψ.neg.add_rightDeriv_mul_sub_le (x := x) (by rwa [interior_Ioi]) (mem_Ioi.2 hr)
-    rw [← neg_neg (derivWithin (-ψ) (Ioi x) x), ← hk_def] at h
-    simp only [Pi.neg_apply] at h
-    linarith
+    linarith [hψ.le_add_rightDeriv_mul_sub (x := x) (by rwa [interior_Ioi]) (mem_Ioi.2 hr)]
   -- The slope is nonnegative since `ψ` is nondecreasing, and the intercept since `ψ ≥ 0`.
   have hk : 0 ≤ k := by
     have hmono := hψ.monotoneOn_Ioi_of_nonneg hψ₀ (mem_Ioi.2 hx)

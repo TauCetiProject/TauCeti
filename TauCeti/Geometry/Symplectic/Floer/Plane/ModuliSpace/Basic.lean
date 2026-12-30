@@ -9,8 +9,13 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.PrescribedActi
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Limit
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling
+import TauCeti.Geometry.Symplectic.Floer.CylindricalEnd
+import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Chain
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
 import TauCeti.Geometry.Symplectic.Floer.Plane.EnergyBound
+import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.Basic
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
@@ -25,22 +30,30 @@ planes the conditions at the end are stable.
 
 * `TauCeti.SymplecticForm.IsFloerPlane` is the condition on a map, and
   `TauCeti.SymplecticForm.floerPlaneSpace` the space of the solutions, a subspace of `C(ℝ × ℝ, V)`
-  with the compact-open topology. It is Hausdorff and second countable as such a subspace.
+  with the compact-open topology. It is Hausdorff and second countable as such a subspace. The
+  planes whose loops along the end of the negative PSS plane converge to `x` form the space for the
+  reversed loop `t ↦ x(-t)` (`TauCeti.SymplecticForm.mem_floerPlaneSpace_comp_neg`).
 * **Every confined solution is asymptotic to an orbit.** Suppose that far out on the end `K` is
   `H(t) dt`, that `B` is compact and `ω` tames `J` on `B`, and that the one-periodic orbits of `H`
   in `B` are nondegenerate. Then every solution with values in `B` is a Floer plane asymptotic to
   one of these orbits (`TauCeti.SymplecticForm.exists_isFloerPlane_and_tendsto_hamiltonianAction`).
-* **The asymptotic orbit is locally constant.** Solutions in `B` uniformly close to a Floer plane
-  have the same asymptotic orbit
+* **The asymptotic orbit is locally constant.** A solution in `B` whose loops far out on the end
+  stay close to a nondegenerate orbit is asymptotic to it
+  (`TauCeti.SymplecticForm.exists_pos_forall_isFloerPlane_of_eventually_norm_sub_le`), so solutions
+  in `B` uniformly close to a Floer plane have the same asymptotic orbit
   (`TauCeti.SymplecticForm.IsFloerPlane.exists_pos_forall_isFloerPlane_of_norm_sub_le`).
-* **Action and energy.** Floer planes asymptotic to `x` have uniformly bounded energy, and the
-  actions of their loops tend to that of `x`
-  (`TauCeti.SymplecticForm.IsFloerPlane.exists_forall_mem_floerPlanes`). So the results on
+* **Action and energy.** Floer planes asymptotic to `x` have uniformly bounded energy, the loop `x`
+  is an orbit, and the actions of their loops tend to that of `x`
+  (`TauCeti.SymplecticForm.IsFloerPlane.hasDerivAt_and_tendsto_hamiltonianAction` and
+  `TauCeti.SymplecticForm.IsFloerPlane.exists_forall_mem_floerPlanes`). No nondegeneracy is needed
+  here, as the asymptotic loop is part of the condition on the plane. So the results on
   `TauCeti.SymplecticForm.floerPlanes`, where the energy bound and the limit of the actions are
   prescribed instead of the orbit, apply to them.
-* **Convergence.** Pointwise convergence of Floer planes to a `C¹` map gives locally uniform
-  convergence of their derivatives
-  (`TauCeti.SymplecticForm.IsFloerPlane.tendstoLocallyUniformly_fderiv`).
+* **Convergence.** Pointwise convergence of Floer planes gives locally uniform convergence of
+  their derivatives
+  (`TauCeti.SymplecticForm.IsFloerPlane.tendstoLocallyUniformly_fderiv`). The same holds for
+  planes with a common asymptotic loop, read in the end lift at heights tending to infinity
+  (`TauCeti.SymplecticForm.IsFloerPlane.tendstoLocallyUniformly_fderiv_comp_realChart_add`).
 
 ## References
 
@@ -53,7 +66,7 @@ planes the conditions at the end are stable.
 public section
 
 open Filter Function MeasureTheory Set Topology
-open TauCeti.Complex (realChart contDiff_realChart)
+open TauCeti.Complex (realChart realChart_mk)
 open scoped ENNReal NNReal Manifold
 
 namespace TauCeti.SymplecticForm
@@ -100,6 +113,20 @@ variable {ω : SymplecticForm V} {K : ℂ → V → ℂ →L[ℝ] ℝ}
 theorem mem_floerPlaneSpace {u : C(ℝ × ℝ, V)} :
     u ∈ ω.floerPlaneSpace K J B x ↔ ω.IsFloerPlane K J B x u :=
   Iff.rfl
+
+/-- **Floer planes with an output end.** The Floer planes in `B` asymptotic to the reversed loop
+`t ↦ x(-t)` along the positive end lift `exp (2π (s + i t))` are the solutions of the Floer equation
+in `B` whose loops along the end lift `exp (-2π (s + i t))` of the negative PSS plane converge
+uniformly to `x` as `s → -∞`. -/
+theorem mem_floerPlaneSpace_comp_neg {x : ℝ → V} {u : C(ℝ × ℝ, V)} :
+    u ∈ ω.floerPlaneSpace K J B (fun t ↦ x (-t)) ↔ ContDiff ℝ 1 u ∧ (∀ z, u z ∈ B) ∧
+      (∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+        (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z : ℝ × ℝ →ₗ[ℝ] V)) ∧
+      TendstoUniformly (fun s t ↦ (u ∘ realChart negative.cylindricalEndLift) (s, t)) x atBot := by
+  rw [mem_floerPlaneSpace, tendstoUniformly_comp_realChart_negative_iff]
+  exact ⟨fun h ↦ ⟨h.contDiff, h.mem, h.isComplexLinearMap, h.tendstoUniformly⟩,
+    fun h ↦ ⟨h.1, h.2.1, h.2.2.1, h.2.2.2⟩⟩
 
 /-- An element of the moduli space of Floer planes is a Floer plane. -/
 theorem isFloerPlane_val (u : ω.floerPlaneSpace K J B x) : ω.IsFloerPlane K J B x u.val :=
@@ -184,8 +211,8 @@ theorem exists_isFloerPlane_and_tendsto_hamiltonianAction
         (fun t ↦ (u ∘ realChart positive.cylindricalEndLift) (s, t))) atTop
         (𝓝 (ω.hamiltonianAction H y)) := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hJet (t : ℝ) (x : V) (hx : x ∈ B) : ω.Tames (Je t x) := by
-    simpa only [hJeq (T₀, t) le_rfl] using hJt (realChart positive.cylindricalEndLift (T₀, t)) x hx
+  have hJet (t : ℝ) (x : V) (hx : x ∈ B) : ω.Tames (Je t x) :=
+    ω.tames_endStructure_of_eq (fun z ↦ hJt z x hx) hJeq t
   obtain ⟨E, hE⟩ := ω.exists_forall_lintegral_floerEnergyDensity_le_of_isCompact hKH hH hB hJt hJeq
     (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2)))
   obtain ⟨y, -, hy, -, hA, κ, hκ, C, h⟩ :=
@@ -195,12 +222,12 @@ theorem exists_isFloerPlane_and_tendsto_hamiltonianAction
     (Real.tendsto_const_mul_exp_neg_mul_atTop C hκ) (h.mono fun s hs t _ ↦
       (dist_eq_norm _ _).trans_le ((le_add_of_nonneg_right (norm_nonneg _)).trans (hs t)))⟩, hA⟩
 
-namespace IsFloerPlane
-
-/-- **The asymptotic loop of a Floer plane is an orbit**, and the actions of the loops of the plane
-tend to the action of the orbit. The hypotheses on the data are those of
-`TauCeti.SymplecticForm.exists_isFloerPlane_and_tendsto_hamiltonianAction`. -/
-theorem hasDerivAt_and_tendsto_hamiltonianAction
+/-- **Nondegenerate orbits are isolated asymptotic orbits.** For data as in
+`TauCeti.SymplecticForm.exists_isFloerPlane_and_tendsto_hamiltonianAction`, let `x` be a
+one-periodic orbit of `H` in `B`. There is `ε > 0` such that a `C¹` solution `u` with values in
+`B` is a Floer plane asymptotic to `x` as soon as, along some path `γ` with `γ(s) → x(0)`, its
+values `(u ∘ φ)(s, 0)` in the end lift `φ` eventually stay within `ε` of `γ(s)`. -/
+theorem exists_pos_forall_isFloerPlane_of_eventually_norm_sub_le
     (hKH : ∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
       K w x = H (positive.endCoord w).im x • positive.endAngularForm w)
     (hH : Periodic H 1) (hB : IsCompact B) (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x))
@@ -214,14 +241,73 @@ theorem hasDerivAt_and_tendsto_hamiltonianAction
       (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I))
     (hJ : ContDiff ℝ (⊤ : ℕ∞)
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hxper : Periodic x 1) (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hxB : ∀ t, x t ∈ B) :
+    ∃ ε > 0, ∀ u : ℝ × ℝ → V, ContDiff ℝ 1 u → (∀ z, u z ∈ B) →
+      (∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+        (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z : ℝ × ℝ →ₗ[ℝ] V)) →
+      ∀ γ : ℝ → V, Tendsto γ atTop (𝓝 (x 0)) →
+      (∀ᶠ s in atTop, ‖(u ∘ realChart positive.cylindricalEndLift) (s, 0) - γ s‖ ≤ ε) →
+      ω.IsFloerPlane K J B x u := by
+  obtain ⟨ε, hε, hiso⟩ :=
+    ω.exists_pos_forall_eq_of_isNondegenerateFixedPt hL hx (hnd x hxper hx hxB)
+  refine ⟨ε / 2, half_pos hε, fun u hu huB hfl γ hγ huγ ↦ ?_⟩
+  obtain ⟨y, hy, huy, -⟩ := exists_isFloerPlane_and_tendsto_hamiltonianAction hKH hH hB hJt hJeq hL
+    hnd hKs hKt hJ hu huB hfl
+  have hyx : dist (y 0) (x 0) ≤ ε / 2 := by
+    rw [dist_eq_norm]
+    exact le_of_tendsto ((huy.tendstoUniformly.tendsto_at 0).sub hγ).norm huγ
+  exact hiso y huy.periodic hy (hyx.trans_lt (half_lt_self hε)) ▸ huy
+
+namespace IsFloerPlane
+
+/-- **The asymptotic loop of a Floer plane is an orbit**, and the actions of the loops of the plane
+tend to the action of the orbit. Let `K` be `C³` and equal to `H(t) dt` beyond the height `T₀` of
+the end, for a `1`-periodic Hamiltonian `H`. Let `J(z, x)` be `C²`, tamed by `ω` for `x` in a
+compact set `B`, and equal to `J_e(t, x)` beyond `T₀` in the end lift. The orbits of `H` may be
+degenerate, and finite energy is not assumed. -/
+theorem hasDerivAt_and_tendsto_hamiltonianAction
+    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
+      K w x = H (positive.endCoord w).im x • positive.endAngularForm w)
+    (hH : Periodic H 1) (hB : IsCompact B) (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x))
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
+    (hKs : ContDiff ℝ 3 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
+    (hKt : ContDiff ℝ 3 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I))
+    (hJ : ContDiff ℝ 2 (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
     {u : ℝ × ℝ → V} (hu : ω.IsFloerPlane K J B x u) :
     (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧
       Tendsto (fun s ↦ ω.hamiltonianAction H
         (fun t ↦ (u ∘ realChart positive.cylindricalEndLift) (s, t))) atTop
         (𝓝 (ω.hamiltonianAction H x)) := by
-  obtain ⟨y, hy, huy, hA⟩ := exists_isFloerPlane_and_tendsto_hamiltonianAction hKH hH hB hJt hJeq hL
-    hnd hKs hKt hJ hu.contDiff hu.mem hu.isComplexLinearMap
-  obtain rfl := hu.asymptotic_unique huy
+  have hKH' : ∀ w x, w ≠ 0 → T₀ ≤ positive.endSign * (positive.endCoord w).re →
+      K w x = H (positive.endCoord w).im x • positive.endAngularForm w := by simpa using hKH
+  obtain ⟨hHs, hJe, hJeper⟩ := contDiff_and_periodic_endData hKH hH hJeq hKs hKt hJ
+  obtain ⟨c, hc, M, hcM⟩ := exists_pos_forall_mul_norm_sq_le_and_norm_le (ω := ω) hB
+    hJe.continuous.continuousOn hJeper fun t x hx ↦ by
+      simpa only [hJeq (T₀, t) le_rfl] using
+        hJt (realChart positive.cylindricalEndLift (T₀, t)) x hx
+  obtain ⟨E, hE⟩ := ω.exists_forall_lintegral_floerEnergyDensity_le_of_isCompact hKH hH hB hJt hJeq
+    hKs hKt hJ
+  -- The bounds on `Je` are bounds on `J` along `u` at the points of the end of height above `T₀`.
+  have hJu (z : ℝ × ℝ) (hz : Real.exp (2 * Real.pi * T₀) < ‖Complex.equivRealProdCLM.symm z‖)
+      (v : V) : c * ‖v‖ ^ 2 ≤ ω v (J z (u z) v) ∧ ‖J z (u z) v‖ ≤ M * ‖v‖ := by
+    obtain ⟨ζ, hζ, -, rfl⟩ := positive.exists_realChart_cylindricalEndLift_eq hz
+    rw [hJeq ζ (by simpa using hζ.le)]
+    exact hcM ζ.2 _ (hu.mem _) v
+  -- The energy of `u` is finite, so its loops converge to an orbit along a sequence of heights, and
+  -- their actions converge. That orbit is the uniform limit `x` of the loops.
+  obtain ⟨y, -, hy, ⟨σ, hσ, hσy⟩, hA⟩ :=
+    exists_periodic_hasDerivAt_tendsto_hamiltonianAction_cylindricalEndLift_of_floer (ω := ω)
+      (p := positive) (J := fun z ↦ J z (u z)) hKH' hH (hHs.of_le (by norm_num))
+      (contDiff_of_contDiff (ℓ := 2) hKs hKt hJ hu).contDiffOn hB (fun z _ ↦ hu.mem z) hc
+      (fun z hz v ↦ (hJu z hz v).1) (fun z hz v ↦ (hJu z hz v).2)
+      (fun z _ ↦ hu.isComplexLinearMap z)
+      (ne_top_of_le_ne_top ENNReal.ofReal_ne_top ((setLIntegral_le_lintegral _ _).trans
+        (hE u hu.contDiff hu.mem hu.isComplexLinearMap)))
+  simp only [endSign_positive, one_mul, ← realChart_mk] at hσy hA
+  obtain rfl : x = y := funext fun t ↦
+    tendsto_nhds_unique ((hu.tendstoUniformly.tendsto_at t).comp hσ) (hσy.tendsto_at t)
   exact ⟨hy, hA⟩
 
 /-- **Solutions near a Floer plane have the same asymptotic orbit.** Let `w` be a Floer plane in `B`
@@ -249,21 +335,17 @@ theorem exists_pos_forall_isFloerPlane_of_norm_sub_le
         (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z : ℝ × ℝ →ₗ[ℝ] V)) →
       (∀ z, ‖u z - w z‖ ≤ ε) → ω.IsFloerPlane K J B x u := by
-  have hx := (hw.hasDerivAt_and_tendsto_hamiltonianAction hKH hH hB hJt hJeq hL hnd hKs hKt hJ).1
-  obtain ⟨ε, hε, hiso⟩ := ω.exists_pos_forall_eq_of_isNondegenerateFixedPt hL hx
-    (hnd x hw.periodic hx (hw.asymptotic_mem hB.isClosed))
-  refine ⟨ε / 2, half_pos hε, fun u hu huB hfl huw ↦ ?_⟩
-  obtain ⟨y, hy, huy, -⟩ := exists_isFloerPlane_and_tendsto_hamiltonianAction hKH hH hB hJt hJeq hL
-    hnd hKs hKt hJ hu huB hfl
-  have hyx : dist (y 0) (x 0) ≤ ε / 2 := by
-    rw [dist_eq_norm]
-    exact le_of_tendsto ((huy.tendstoUniformly.tendsto_at 0).sub
-      (hw.tendstoUniformly.tendsto_at 0)).norm (.of_forall fun s ↦ huw _)
-  exact hiso y huy.periodic hy (hyx.trans_lt (half_lt_self hε)) ▸ huy
+  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
+  have hx := (hw.hasDerivAt_and_tendsto_hamiltonianAction hKH hH hB hJt hJeq
+    (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2)))).1
+  obtain ⟨ε, hε, hiso⟩ := exists_pos_forall_isFloerPlane_of_eventually_norm_sub_le hKH hH hB hJt
+    hJeq hL hnd hKs hKt hJ hw.periodic hx (hw.asymptotic_mem hB.isClosed)
+  exact ⟨ε, hε, fun u hu huB hfl huw ↦ hiso u hu huB hfl _ (hw.tendstoUniformly.tendsto_at 0)
+    (.of_forall fun s ↦ huw _)⟩
 
 /-- **Floer planes asymptotic to an orbit have its action and bounded energy.** For data as in
-`TauCeti.SymplecticForm.exists_isFloerPlane_and_tendsto_hamiltonianAction`, there is a constant `E`
-such that every Floer plane in `B`, asymptotic to any loop `x`, belongs to the set
+`TauCeti.SymplecticForm.IsFloerPlane.hasDerivAt_and_tendsto_hamiltonianAction`, there is a constant
+`E` such that every Floer plane in `B`, asymptotic to any loop `x`, belongs to the set
 `TauCeti.SymplecticForm.floerPlanes` of Floer planes of energy at most `E` whose loops have actions
 tending to that of `x`. -/
 theorem exists_forall_mem_floerPlanes
@@ -271,28 +353,21 @@ theorem exists_forall_mem_floerPlanes
       K w x = H (positive.endCoord w).im x • positive.endAngularForm w)
     (hH : Periodic H 1) (hB : IsCompact B) (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x))
     (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
-    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
-    (hnd : ∀ y : ℝ → V, Periodic y 1 →
-      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ B) →
-      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
-    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
-    (hKt : ContDiff ℝ (⊤ : ℕ∞)
-      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I))
-    (hJ : ContDiff ℝ (⊤ : ℕ∞)
-      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)) :
+    (hKs : ContDiff ℝ 3 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
+    (hKt : ContDiff ℝ 3 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I))
+    (hJ : ContDiff ℝ 2 (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)) :
     ∃ E : ℝ, ∀ (x : ℝ → V) (u : ℝ × ℝ → V), ω.IsFloerPlane K J B x u →
       u ∈ ω.floerPlanes K J H B E (ω.hamiltonianAction H x) := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   obtain ⟨E, hE⟩ := ω.exists_forall_lintegral_floerEnergyDensity_le_of_isCompact hKH hH hB hJt hJeq
-    (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2)))
+    hKs hKt hJ
   exact ⟨E, fun x u hu ↦ mem_floerPlanes.2 ⟨hu.contDiff, hu.mem, hu.isComplexLinearMap,
     hE u hu.contDiff hu.mem hu.isComplexLinearMap,
-    (hu.hasDerivAt_and_tendsto_hamiltonianAction hKH hH hB hJt hJeq hL hnd hKs hKt hJ).2⟩⟩
+    (hu.hasDerivAt_and_tendsto_hamiltonianAction hKH hH hB hJt hJeq hKs hKt hJ).2⟩⟩
 
-/-- **Pointwise convergence of Floer planes to a `C¹` map gives convergence of the derivatives.** If
-Floer planes `w_k` in the compact set `B`, asymptotic to loops `x_k`, converge pointwise to a `C¹`
-map `f` along a countably generated filter, then their derivatives converge to that of `f`, locally
-uniformly. Nothing is said here about the asymptotics of `f`: it need not be asymptotic to the limit
+/-- **Pointwise convergence of Floer planes gives convergence of the derivatives.** If Floer planes
+`w_k` in the compact set `B`, asymptotic to loops `x_k`, converge pointwise to a map `f` along a
+countably generated filter, then their derivatives converge to that of `f`, locally uniformly.
+Nothing is said here about the asymptotics of `f`: it need not be asymptotic to the limit
 of the `x_k`, as energy can be lost at the end. -/
 theorem tendstoLocallyUniformly_fderiv
     (hKH : ∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
@@ -305,7 +380,7 @@ theorem tendstoLocallyUniformly_fderiv
     (hJ : ContDiff ℝ (⊤ : ℕ∞)
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
     {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {y : ι → ℝ → V} {w : ι → ℝ × ℝ → V}
-    (hw : ∀ k, ω.IsFloerPlane K J B (y k) (w k)) {f : ℝ × ℝ → V} (hf : ContDiff ℝ 1 f)
+    (hw : ∀ k, ω.IsFloerPlane K J B (y k) (w k)) {f : ℝ × ℝ → V}
     (hlim : ∀ z, Tendsto (fun k ↦ w k z) l (𝓝 (f z))) :
     TendstoLocallyUniformly (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ f) l := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
@@ -313,28 +388,49 @@ theorem tendstoLocallyUniformly_fderiv
     (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2)))
   have hs (k : ι) : ContDiff ℝ (⊤ : ℕ∞) (w k) := (hw k).contDiff_of_contDiff (hKs.of_le (by simp))
     (hKt.of_le (by simp)) hJ
-  -- Convergence in the compact-open topology is detected by sequences.
-  let F (k : ι) : C(ℝ × ℝ, ℝ × ℝ →L[ℝ] V) :=
-    ⟨fderiv ℝ (w k), (hw k).contDiff.continuous_fderiv one_ne_zero⟩
-  let F' : C(ℝ × ℝ, ℝ × ℝ →L[ℝ] V) := ⟨fderiv ℝ f, hf.continuous_fderiv one_ne_zero⟩
-  have hF : Tendsto F l (𝓝 F') → TendstoLocallyUniformly (fun k ↦ ⇑(F k)) F' l :=
-    ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1
-  refine hF (tendsto_of_seq_tendsto fun k hk ↦ ?_)
-  refine ContinuousMap.tendsto_iff_tendstoLocallyUniformly.2 (tendstoLocallyUniformlyOn_univ.1 ?_)
-  refine (ω.tendstoLocallyUniformlyOn_fderiv_of_floer isOpen_univ
-    (hKs.of_le (hle (n := 2))).contDiffOn (hKt.of_le (hle (n := 2))).contDiffOn
-    (hJ.of_le (hle (n := 1))).contDiffOn isOpen_univ (fun _ _ ↦ mem_univ _)
-    (fun n ↦ (hs (k n)).contDiffOn) (fun n z _ ↦ (hw (k n)).isComplexLinearMap z)
-    (fun D hD _ ↦ ?_) fun z _ ↦ (hlim z).comp hk).2.1
+  refine tendstoLocallyUniformly_fderiv_of_eventually_floer (hKs.of_le (hle (n := 2)))
+    (hKt.of_le (hle (n := 2))) (hJ.of_le (hle (n := 1))) hs (fun D hD ↦ ?_)
+    (fun _ ↦ ⟨univ, univ_mem, .of_forall fun k z _ ↦ (hw k).isComplexLinearMap z⟩) hlim
   obtain ⟨M, hM⟩ :=
     ω.exists_forall_norm_fderiv_le_of_isCompact_of_setLIntegral_floerEnergyDensity_le
       isOpen_univ hD (subset_univ D) hB (hKs.of_le (hle (n := 2))).contDiffOn
       (hKt.of_le (hle (n := 2))).contDiffOn (hJ.of_le (hle (n := 2))).contDiffOn
       (fun z _ ↦ hJt z) E
-  exact ⟨M, fun n z hz ↦ hM (hs (k n)).contDiffOn (fun z _ ↦ (hw (k n)).mem z)
-    (fun z _ ↦ (hw (k n)).isComplexLinearMap z)
-    ((setLIntegral_univ _).trans_le (hE _ (hw (k n)).contDiff (hw (k n)).mem
-      (hw (k n)).isComplexLinearMap)) z hz⟩
+  exact ⟨M, fun k z hz ↦ hM (hs k).contDiffOn (fun z _ ↦ (hw k).mem z)
+    (fun z _ ↦ (hw k).isComplexLinearMap z)
+    ((setLIntegral_univ _).trans_le (hE _ (hw k).contDiff (hw k).mem
+      (hw k).isComplexLinearMap)) z hz⟩
+
+/-- **Convergence of the derivatives far out on the end.** Let `w_k` be, for large `k` along a
+countably generated filter, Floer planes in the compact set `B` with the same asymptotic loop `x`,
+for data as in `TauCeti.SymplecticForm.exists_isFloerPlane_and_tendsto_hamiltonianAction`, and let
+`σ_k → ∞`. If the `w_k`, read in the end lift `φ` and translated by `σ_k`, converge pointwise to a
+map `v` of the cylinder, then their derivatives converge to that of `v`, locally uniformly. -/
+theorem tendstoLocallyUniformly_fderiv_comp_realChart_add
+    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
+      K w x = H (positive.endCoord w).im x • positive.endAngularForm w)
+    (hH : Periodic H 1) (hB : IsCompact B) (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x))
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
+    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
+    (hKt : ContDiff ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {w : ι → ℝ × ℝ → V}
+    (hw : ∀ᶠ k in l, ω.IsFloerPlane K J B x (w k)) {σ : ι → ℝ} (hσ : Tendsto σ l atTop)
+    {v : ℝ × ℝ → V} (hlim : ∀ z, Tendsto
+      (fun k ↦ (w k ∘ realChart positive.cylindricalEndLift) (z + (σ k, 0))) l (𝓝 (v z))) :
+    TendstoLocallyUniformly
+      (fun k z ↦ fderiv ℝ (w k ∘ realChart positive.cylindricalEndLift) (z + (σ k, 0)))
+      (fderiv ℝ v) l := by
+  obtain ⟨hHs, hJe, -⟩ := contDiff_and_periodic_endData hKH hH hJeq hKs hKt hJ
+  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
+  obtain ⟨E, hE⟩ := exists_forall_mem_floerPlanes hKH hH hB hJt hJeq
+    (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2)))
+  exact IsFloerHalfCylinder.tendstoLocallyUniformly_fderiv_comp_add hHs hH hJe hB
+    (fun t y hy ↦ ω.tames_endStructure_of_eq (fun z ↦ hJt z y hy) hJeq t)
+    (hw.mono fun k hk ↦ isFloerHalfCylinder_comp_realChart_of_mem_floerPlanes hKH hH hJeq hKs hKt
+      hJ (hE x _ hk) hk.tendstoUniformly) hσ hlim
 
 end IsFloerPlane
 
