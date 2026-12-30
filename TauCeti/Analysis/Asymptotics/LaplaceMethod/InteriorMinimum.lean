@@ -95,7 +95,8 @@ private theorem tendsto_rpow_smul_setIntegral_ball (μ : Measure E) [μ.IsAddHaa
     ((integrable_exp_neg_mul_norm μ hσ).const_mul _) (.of_forall fun v => ?_)
   · refine hdom.congr' ?_
     filter_upwards [eventually_ge_atTop 0] with lam hlam
-    exact μ.integral_indicator_comp_add_inv_sqrt_smul measurableSet_ball _ x₀ hlam
+    exact μ.integral_indicator_comp_add_inv_sqrt_smul
+      measurableSet_ball.nullMeasurableSet _ x₀ hlam
   · filter_upwards [eventually_gt_atTop 0] with lam hlam
     exact ((aestronglyMeasurable_indicator_iff measurableSet_ball).mpr (hm lam))
       |>.comp_quasiMeasurePreserving ((measurePreserving_add_left μ x₀).quasiMeasurePreserving.comp
@@ -113,8 +114,9 @@ private theorem tendsto_rpow_smul_setIntegral_ball (μ : Measure E) [μ.IsAddHaa
     rw [norm_smul, norm_of_nonneg (exp_pos _).le, mul_comm, mul_assoc, ← exp_add]
     refine mul_le_mul (hC _ hx) (exp_le_exp.mpr ?_) (exp_pos _).le hC0
     nlinarith [mul_nonneg hσ.le (sq_nonneg (‖v‖ - 1 / 2))]
-  · refine (((hphi.tendsto_mul_sub_inv_sqrt_smul_of_posDef hcrit hH v).neg.rexp).smul
-      (hA.tendsto.comp (hs v))).congr' ?_
+  · have hlim := hphi.tendsto_mul_sub_inv_sqrt_smul_of_injective_fderiv_fderiv hcrit
+      hH.injective_fderiv_fderiv v
+    refine (hlim.neg.rexp.smul (hA.tendsto.comp (hs v))).congr' ?_
     filter_upwards [hs v (ball_mem_nhds x₀ hr)] with lam hx
     rw [indicator_of_mem (mem_preimage.mp hx)]
     rfl

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.StretchedDecay
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.MeasureTheory.Integral.Exp.Decay
@@ -170,15 +169,10 @@ exponential `e^{-c t^κ}` on `(0, ∞)` passes to every larger rate `z ≥ c`. -
 theorem _root_.MeasureTheory.IntegrableOn.exp_neg_mul_rpow_smul_of_le {g : ℝ → E} {κ c z : ℝ}
     (hint : IntegrableOn (fun t => Real.exp (-c * t ^ κ) • g t) (Ioi 0)) (hcz : c ≤ z) :
     IntegrableOn (fun t => Real.exp (-z * t ^ κ) • g t) (Ioi 0) := by
-  have h := hint.bdd_smul 1
-    (φ := fun t => Real.exp (-(z - c) * t ^ κ))
-    (by fun_prop : Measurable fun t : ℝ => Real.exp (-(z - c) * t ^ κ)).aestronglyMeasurable
-    (by
-      filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
-      rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-      simpa using exp_neg_sub_mul_le_of_le hcz (Real.rpow_nonneg ht.le κ))
-  refine h.congr (.of_forall fun t => ?_)
-  simp only [Pi.smul_apply', smul_smul, ← Real.exp_add]
-  ring_nf
+  simp only [neg_mul] at hint ⊢
+  refine hint.integrable.exp_neg_mul_smul_of_le (phi := fun t => t ^ κ) (c := 0)
+    (by fun_prop) ?_ hcz
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
+  exact Real.rpow_nonneg ht.le κ
 
 end TauCeti

@@ -134,13 +134,13 @@ theorem integral_comp_inv_sqrt_smul (g : E → F) {lam : ℝ} (hlam : 0 ≤ lam)
     ∫ v, g ((√lam)⁻¹ • v) ∂μ = lam ^ ((finrank ℝ E : ℝ) / 2) • ∫ v, g v ∂μ := by
   rw [integral_comp_inv_smul_of_nonneg μ g (sqrt_nonneg _), pow_sqrt_eq_rpow hlam]
 
-/-- The substitution `x = x₀ + v / √λ` in an integral over a set. -/
+/-- The substitution `x = x₀ + v / √λ` in an integral over a null-measurable set. -/
 theorem integral_indicator_comp_add_inv_sqrt_smul {S : Set E}
-    (hS : MeasurableSet S) (g : E → F) (x₀ : E) {lam : ℝ} (hlam : 0 ≤ lam) :
+    (hS : NullMeasurableSet S μ) (g : E → F) (x₀ : E) {lam : ℝ} (hlam : 0 ≤ lam) :
     ∫ v, S.indicator g (x₀ + (√lam)⁻¹ • v) ∂μ =
       lam ^ ((finrank ℝ E : ℝ) / 2) • ∫ x in S, g x ∂μ := by
   rw [integral_comp_inv_sqrt_smul μ (fun v => S.indicator g (x₀ + v)) hlam,
-    integral_add_left_eq_self (S.indicator g) x₀, integral_indicator hS]
+    integral_add_left_eq_self (S.indicator g) x₀, integral_indicator₀ hS]
 
 end
 
