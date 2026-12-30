@@ -89,6 +89,7 @@ theorem manifoldMorseIndex_comp_subtypeVal_interior (f : M → ℝ) (x : I.inter
 
 /-- **Morse functions on the interior.** A function on `M` is Morse on the interior exactly when
 its restriction to the interior is a Morse function. -/
+@[simp]
 theorem isMorse_comp_subtypeVal_interior_iff {f : M → ℝ} :
     IsMorse 𝓘(ℝ, E) (f ∘ (Subtype.val : I.interior M → M)) ↔
       IsMorseOn I f (I.interior M) := by

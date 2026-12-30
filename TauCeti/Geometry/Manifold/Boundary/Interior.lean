@@ -84,8 +84,9 @@ For a manifold `M` that is already boundaryless as a `C¹` manifold,
 * `ContMDiffOn.isLocalDiffeomorph_comp_subtypeVal_interior`: a map that is `C^n` on the interior,
   `1 ≤ n`, with invertible differential at every interior point is a local diffeomorphism on the
   interior.
-* `ContMDiff.extend_zero_of_tsupport_subset_interior`: extension by zero of a map that is `C^n`
-  on the interior is `C^n` when its topological support stays in the interior.
+* `ContMDiff.extend_one_of_mulTSupport_subset_interior`: extension by one of a map that is `C^n`
+  on the interior is `C^n` when its multiplicative topological support stays in the interior, with
+  additive version `ContMDiff.extend_zero_of_tsupport_subset_interior`.
 
 ## References
 
@@ -419,17 +420,19 @@ theorem isLocalDiffeomorph_subtypeVal_interior {n : WithTop ℕ∞} [IsManifold 
   filter_upwards [(isOpen_extChartAt_target (I := 𝓘(𝕜, E)) x).mem_nhds hx] with v hv
   exact (extChartAt 𝓘(𝕜, E) x).right_inv hv
 
-/-- Extension by zero of a function `g` that is `C^n` on the interior is `C^n` when its
-topological support stays in the interior. -/
-theorem _root_.ContMDiff.extend_zero_of_tsupport_subset_interior {n : WithTop ℕ∞}
-    [Zero N] {g : I.interior M → N}
-    (hg : ContMDiff 𝓘(𝕜, E) J n g) (hs : tsupport (Subtype.val.extend g 0) ⊆ I.interior M) :
-    ContMDiff I J n (Subtype.val.extend g 0) := by
-  apply contMDiff_of_tsupport
+/-- Extension by one of a function `g` that is `C^n` on the interior is `C^n` when its
+multiplicative topological support stays in the interior. -/
+@[to_additive /-- Extension by zero of a function `g` that is `C^n` on the interior is `C^n` when
+its topological support stays in the interior. -/]
+theorem _root_.ContMDiff.extend_one_of_mulTSupport_subset_interior {n : WithTop ℕ∞}
+    [One N] {g : I.interior M → N}
+    (hg : ContMDiff 𝓘(𝕜, E) J n g) (hs : mulTSupport (Subtype.val.extend g 1) ⊆ I.interior M) :
+    ContMDiff I J n (Subtype.val.extend g 1) := by
+  apply contMDiff_of_mulTSupport
   intro x hxT
   let xi : I.interior M := ⟨x, hs hxT⟩
   apply (I.contMDiffAt_comp_subtypeVal_interior_iff (J := J) (n := n)
-    (f := Subtype.val.extend g 0) (x := xi)).1
+    (f := Subtype.val.extend g 1) (x := xi)).1
   rw [Function.extend_comp Subtype.val_injective]
   exact hg.contMDiffAt
 

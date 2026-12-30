@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Boundary.DefiningFunction.Basic
 public import TauCeti.Geometry.Manifold.Morse.Triad.Excellent
 public import TauCeti.Geometry.Manifold.Morse.Interior
 import TauCeti.Algebra.Order.Ring.Basic
-import TauCeti.Geometry.Manifold.ContMDiff.LineMap
+import TauCeti.Geometry.Manifold.ContMDiff.Splice
 import TauCeti.Geometry.Manifold.Metrizable
 import TauCeti.Geometry.Manifold.Morse.Generic.Strong
 import TauCeti.Geometry.Manifold.Morse.ScalarComposition
@@ -19,7 +19,7 @@ import TauCeti.Geometry.Manifold.Morse.ScalarComposition
 
 Every compact triad modelled on a Euclidean half-space carries an excellent Morse function.
 The initial triad-function construction is available more generally on Hausdorff sigma-compact
-manifolds. On a compact manifold, every triad function whose two prescribed ends lie in the
+manifolds. On a sigma-compact manifold, every triad function whose two prescribed ends lie in the
 boundary has an interior perturbation which is Morse on the interior and whose difference from the
 original function has topological support contained in the interior. The initial function
 interpolates between `1 - exp (-ρ)` and its complement, where `ρ` defines the boundary and a
@@ -30,7 +30,7 @@ cutoff is `0` near `V₀` and `1` near `V₁`.
 * `IsClosed.exists_isTriadFunction`: existence of a triad function on a sigma-compact
   manifold with a closed boundary partition.
 * `TauCeti.IsTriadFunction.exists_isTriadFunction_isMorseOn_interior`: an interiorly supported
-  Morse perturbation of a triad function on a compact manifold.
+  Morse perturbation of a triad function on a sigma-compact manifold.
 * `IsClosed.exists_isTriadFunction_isExcellent`: existence of an excellent Morse triad
   function on every compact triad.
 
@@ -56,32 +56,11 @@ variable {E H W : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 `[0, 1)` where `ρ` is nonnegative. -/
 private noncomputable def boundaryHeight (ρ : W → ℝ) (x : W) : ℝ := 1 - Real.exp (-ρ x)
 
-/-- Interpolate between `1 - exp (-ρ)` and its complement, where `ρ` is a boundary-defining
-function and `χ` is a cutoff that is `0` near the first end and `1` near the second. -/
-private noncomputable def triadInterpolation (ρ χ : W → ℝ) (x : W) : ℝ :=
-  AffineMap.lineMap (boundaryHeight ρ x) (1 - boundaryHeight ρ x) (χ x)
-
 omit [TopologicalSpace W] in
 /-- The defining equation for `boundaryHeight`. -/
 private theorem boundaryHeight_apply (ρ : W → ℝ) (x : W) :
     boundaryHeight ρ x = 1 - Real.exp (-ρ x) :=
   (rfl)
-
-omit [TopologicalSpace W] in
-/-- The expanded evaluation equation for `triadInterpolation`. -/
-private theorem triadInterpolation_apply (ρ χ : W → ℝ) (x : W) : triadInterpolation ρ χ x =
-    (1 - χ x) * boundaryHeight ρ x + χ x * (1 - boundaryHeight ρ x) := by
-  rw [triadInterpolation, AffineMap.lineMap_apply_ring]
-
-omit [TopologicalSpace W] in
-/-- At a zero of the cutoff, triad interpolation is the boundary height. -/
-@[simp] private theorem triadInterpolation_of_eq_zero {ρ χ : W → ℝ} {x : W} (hx : χ x = 0) :
-    triadInterpolation ρ χ x = boundaryHeight ρ x := by simp [triadInterpolation_apply, hx]
-
-omit [TopologicalSpace W] in
-/-- At a point where the cutoff is one, triad interpolation is one minus the boundary height. -/
-@[simp] private theorem triadInterpolation_of_eq_one {ρ χ : W → ℝ} {x : W} (hx : χ x = 1) :
-    triadInterpolation ρ χ x = 1 - boundaryHeight ρ x := by simp [triadInterpolation_apply, hx]
 
 /-- The boundary height has the same regularity as the original function. -/
 private theorem _root_.ContMDiff.boundaryHeight {ρ : W → ℝ}
@@ -90,14 +69,6 @@ private theorem _root_.ContMDiff.boundaryHeight {ρ : W → ℝ}
   rw [show TauCeti.boundaryHeight ρ = fun x ↦ 1 - Real.exp (-ρ x) from
     funext fun x ↦ boundaryHeight_apply ρ x]
   exact contMDiff_const.sub (Real.contDiff_exp.contMDiff.comp hρ.neg)
-
-/-- Triad interpolation has the common regularity of its two inputs. -/
-private theorem _root_.ContMDiff.triadInterpolation {ρ χ : W → ℝ}
-    (hρ : ContMDiff I 𝓘(ℝ) k ρ)
-    (hχ : ContMDiff I 𝓘(ℝ) k χ) :
-    ContMDiff I 𝓘(ℝ) k (triadInterpolation ρ χ) :=
-  (ContMDiff.boundaryHeight hρ).lineMap
-    (contMDiff_const.sub (ContMDiff.boundaryHeight hρ)) hχ
 
 omit [TopologicalSpace W] in
 /-- The boundary height is nonnegative at a nonnegative point of the original function. -/
@@ -125,33 +96,37 @@ omit [TopologicalSpace W] in
     simp
 
 omit [TopologicalSpace W] in
-/-- Triad interpolation lies in `[0, 1]` where `ρ` is nonnegative and `χ` lies in `[0, 1]`. -/
-private theorem triadInterpolation_mem_Icc {ρ χ : W → ℝ} {x : W} (hρ : 0 ≤ ρ x)
-    (hχ : χ x ∈ Icc (0 : ℝ) 1) : triadInterpolation ρ χ x ∈ Icc 0 1 := by
+/-- The splice lies in `[0, 1]` where `ρ` is nonnegative and `χ` lies in `[0, 1]`. -/
+private theorem cutoffSplice_mem_Icc {ρ χ : W → ℝ} {x : W} (hρ : 0 ≤ ρ x)
+    (hχ : χ x ∈ Icc (0 : ℝ) 1) :
+    cutoffSplice χ (boundaryHeight ρ) (fun x ↦ 1 - boundaryHeight ρ x) x ∈ Icc 0 1 := by
+  rw [cutoffSplice_apply]
   have hr : boundaryHeight ρ x ∈ Icc (0 : ℝ) 1 :=
     ⟨boundaryHeight_nonneg hρ, (boundaryHeight_lt_one ρ x).le⟩
   exact (convex_Icc (0 : ℝ) 1).lineMap_mem hr (Set.Icc.one_sub_mem hr) hχ
 
 omit [TopologicalSpace W] in
-/-- Where `ρ` is nonnegative and `χ` lies in `[0, 1]`, the interpolation vanishes exactly
-when `χ` and `ρ` both vanish. -/
-private theorem triadInterpolation_eq_zero_iff {ρ χ : W → ℝ} {x : W} (hρ : 0 ≤ ρ x)
+/-- Where `ρ` is nonnegative and `χ` lies in `[0, 1]`, the splice vanishes exactly when `χ` and
+`ρ` both vanish. -/
+private theorem cutoffSplice_eq_zero_iff {ρ χ : W → ℝ} {x : W} (hρ : 0 ≤ ρ x)
     (hχ : χ x ∈ Icc (0 : ℝ) 1) :
-    triadInterpolation ρ χ x = 0 ↔ χ x = 0 ∧ ρ x = 0 := by
-  rw [triadInterpolation_apply, one_sub_mul_add_mul_eq_zero_iff hχ.1 hχ.2
-    (boundaryHeight_nonneg hρ) (sub_pos.mpr (boundaryHeight_lt_one ρ x))]
+    cutoffSplice χ (boundaryHeight ρ) (fun x ↦ 1 - boundaryHeight ρ x) x = 0 ↔
+      χ x = 0 ∧ ρ x = 0 := by
+  rw [cutoffSplice_apply_eq, mul_add_mul_eq_zero_iff_of_pos hχ.1 (sub_nonneg.mpr hχ.2)
+    (by linarith) (boundaryHeight_nonneg hρ) (sub_pos.mpr (boundaryHeight_lt_one ρ x))]
   exact and_congr_right fun _ ↦ boundaryHeight_eq_zero_iff
 
 omit [TopologicalSpace W] in
-/-- Where `ρ` is nonnegative and `χ` lies in `[0, 1]`, the interpolation is one exactly
-when `χ` is one and `ρ` vanishes. -/
-private theorem triadInterpolation_eq_one_iff {ρ χ : W → ℝ} {x : W} (hρ : 0 ≤ ρ x)
+/-- Where `ρ` is nonnegative and `χ` lies in `[0, 1]`, the splice is one exactly when `χ` is one
+and `ρ` vanishes. -/
+private theorem cutoffSplice_eq_one_iff {ρ χ : W → ℝ} {x : W} (hρ : 0 ≤ ρ x)
     (hχ : χ x ∈ Icc (0 : ℝ) 1) :
-    triadInterpolation ρ χ x = 1 ↔ χ x = 1 ∧ ρ x = 0 := by
-  rw [triadInterpolation_apply]
-  have h := one_sub_mul_add_mul_eq_zero_iff (a := 1 - χ x) (r := boundaryHeight ρ x)
-    (s := 1 - boundaryHeight ρ x) (sub_nonneg.mpr hχ.2) (sub_le_self 1 hχ.1)
-    (boundaryHeight_nonneg hρ) (sub_pos.mpr (boundaryHeight_lt_one ρ x))
+    cutoffSplice χ (boundaryHeight ρ) (fun x ↦ 1 - boundaryHeight ρ x) x = 1 ↔
+      χ x = 1 ∧ ρ x = 0 := by
+  rw [cutoffSplice_apply_eq]
+  have h := mul_add_mul_eq_zero_iff_of_pos (a := 1 - χ x) (b := χ x)
+    (r := boundaryHeight ρ x) (s := 1 - boundaryHeight ρ x) (sub_nonneg.mpr hχ.2) hχ.1
+    (by linarith) (boundaryHeight_nonneg hρ) (sub_pos.mpr (boundaryHeight_lt_one ρ x))
   rw [show (1 - χ x) * boundaryHeight ρ x + χ x * (1 - boundaryHeight ρ x) = 1 ↔
       χ x * boundaryHeight ρ x + (1 - χ x) * (1 - boundaryHeight ρ x) = 0 by
     constructor <;> intro hx <;> nlinarith]
@@ -192,13 +167,13 @@ private theorem mem_first_end_of_chi_eq_and_rho_eq_zero
     rw [hχx] at heq
     exact (hab heq).elim
 
-/-- The zero fibre of triad interpolation is exactly the end where the cutoff is zero. -/
-private theorem triadInterpolation_eq_zero_iff_mem {V₀ V₁ : Set W}
+/-- The zero fibre of the splice is exactly the end where the cutoff is zero. -/
+private theorem cutoffSplice_eq_zero_iff_mem {V₀ V₁ : Set W}
     (hV : (𝓡∂ (n + 1)).boundary W = V₀ ∪ V₁) {ρ χ : W → ℝ}
     (hρ : IsBoundaryDefiningFunctionOn n ρ univ) {x : W} (hχ : χ x ∈ Icc (0 : ℝ) 1)
     (hχ₀ : ∀ y ∈ V₀, χ y = 0) (hχ₁ : ∀ y ∈ V₁, χ y = 1) :
-    triadInterpolation ρ χ x = 0 ↔ x ∈ V₀ := by
-  rw [triadInterpolation_eq_zero_iff (hρ.nonneg (mem_univ x)) hχ]
+    cutoffSplice χ (boundaryHeight ρ) (fun x ↦ 1 - boundaryHeight ρ x) x = 0 ↔ x ∈ V₀ := by
+  rw [cutoffSplice_eq_zero_iff (hρ.nonneg (mem_univ x)) hχ]
   constructor
   · rintro ⟨hxχ, hxρ⟩
     exact mem_first_end_of_chi_eq_and_rho_eq_zero hV hρ zero_ne_one hχ₁ hxχ hxρ
@@ -206,13 +181,13 @@ private theorem triadInterpolation_eq_zero_iff_mem {V₀ V₁ : Set W}
     have hb : x ∈ (𝓡∂ (n + 1)).boundary W := by rw [hV]; exact Or.inl hx₀
     exact ⟨hχ₀ x hx₀, hρ.eq_zero x (mem_univ x) hb⟩
 
-/-- The one fibre of triad interpolation is exactly the end where the cutoff is one. -/
-private theorem triadInterpolation_eq_one_iff_mem {V₀ V₁ : Set W}
+/-- The one fibre of the splice is exactly the end where the cutoff is one. -/
+private theorem cutoffSplice_eq_one_iff_mem {V₀ V₁ : Set W}
     (hV : (𝓡∂ (n + 1)).boundary W = V₀ ∪ V₁) {ρ χ : W → ℝ}
     (hρ : IsBoundaryDefiningFunctionOn n ρ univ) {x : W} (hχ : χ x ∈ Icc (0 : ℝ) 1)
     (hχ₀ : ∀ y ∈ V₀, χ y = 0) (hχ₁ : ∀ y ∈ V₁, χ y = 1) :
-    triadInterpolation ρ χ x = 1 ↔ x ∈ V₁ := by
-  rw [triadInterpolation_eq_one_iff (hρ.nonneg (mem_univ x)) hχ]
+    cutoffSplice χ (boundaryHeight ρ) (fun x ↦ 1 - boundaryHeight ρ x) x = 1 ↔ x ∈ V₁ := by
+  rw [cutoffSplice_eq_one_iff (hρ.nonneg (mem_univ x)) hχ]
   constructor
   · rintro ⟨hxχ, hxρ⟩
     have hswap : (𝓡∂ (n + 1)).boundary W = V₁ ∪ V₀ := hV.trans (union_comm _ _)
@@ -222,20 +197,22 @@ private theorem triadInterpolation_eq_one_iff_mem {V₀ V₁ : Set W}
     exact ⟨hχ₁ x hx₁, hρ.eq_zero x (mem_univ x) hb⟩
 
 /-- If `ρ` defines the boundary, `χ` is smooth with values in `[0, 1]`, `χ` is `0` near `V₀`
-and `1` near `V₁`, and `V₀`, `V₁` partition the boundary, then `triadInterpolation ρ χ` is a
-triad function. -/
-private theorem isTriadFunction_triadInterpolation {V₀ V₁ : Set W}
+and `1` near `V₁`, and `V₀`, `V₁` partition the boundary, then their splice is a triad function. -/
+private theorem isTriadFunction_cutoffSplice {V₀ V₁ : Set W}
     (hV : (𝓡∂ (n + 1)).boundary W = V₀ ∪ V₁) {ρ χ : W → ℝ}
     (hρ : IsBoundaryDefiningFunctionOn n ρ univ)
     (hχ : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ) ∞ χ)
     (hχ₀ : ∀ᶠ x in 𝓝ˢ V₀, χ x = 0) (hχ₁ : ∀ᶠ x in 𝓝ˢ V₁, χ x = 1)
     (hχr : ∀ x, χ x ∈ Icc (0 : ℝ) 1) :
-    IsTriadFunction (𝓡∂ (n + 1)) V₀ V₁ (triadInterpolation ρ χ) where
-  contMDiff := ContMDiff.triadInterpolation (contMDiffOn_univ.1 hρ.contMDiffOn) hχ
-  mem_Icc := fun x ↦ triadInterpolation_mem_Icc (hρ.nonneg (mem_univ x)) (hχr x)
-  preimage_zero := Set.ext fun x ↦ triadInterpolation_eq_zero_iff_mem hV hρ (hχr x)
+    IsTriadFunction (𝓡∂ (n + 1)) V₀ V₁
+      (cutoffSplice χ (boundaryHeight ρ) (fun x ↦ 1 - boundaryHeight ρ x)) where
+  contMDiff := by
+    have hρs := contMDiffOn_univ.1 hρ.contMDiffOn
+    exact hχ.cutoffSplice hρs.boundaryHeight (contMDiff_const.sub hρs.boundaryHeight)
+  mem_Icc := fun x ↦ cutoffSplice_mem_Icc (hρ.nonneg (mem_univ x)) (hχr x)
+  preimage_zero := Set.ext fun x ↦ cutoffSplice_eq_zero_iff_mem hV hρ (hχr x)
     (fun y hy ↦ hχ₀.self_of_nhdsSet y hy) (fun y hy ↦ hχ₁.self_of_nhdsSet y hy)
-  preimage_one := Set.ext fun x ↦ triadInterpolation_eq_one_iff_mem hV hρ (hχr x)
+  preimage_one := Set.ext fun x ↦ cutoffSplice_eq_one_iff_mem hV hρ (hχr x)
     (fun y hy ↦ hχ₀.self_of_nhdsSet y hy) (fun y hy ↦ hχ₁.self_of_nhdsSet y hy)
   disjoint_criticalPoints_boundary := by
     rw [disjoint_left]
@@ -245,13 +222,14 @@ private theorem isTriadFunction_triadInterpolation {V₀ V₁ : Set W}
       (hρ.mvfderiv_ne_zero x (mem_univ x) hxb)
     rw [hV] at hxb
     rcases hxb with hx₀ | hx₁
-    · have heq : triadInterpolation ρ χ =ᶠ[𝓝 x] boundaryHeight ρ := by
+    · have heq : cutoffSplice χ (boundaryHeight ρ) (fun x ↦ 1 - boundaryHeight ρ x) =ᶠ[𝓝 x]
+          boundaryHeight ρ := by
         filter_upwards [hχ₀.filter_mono (nhds_le_nhdsSet hx₀)] with y hy
-        simp [hy]
+        exact cutoffSplice_of_eq_zero hy
       exact hn (heq.mem_criticalPoints_iff.1 hxc)
-    · have heq : triadInterpolation ρ χ =ᶠ[𝓝 x] fun y ↦ 1 - boundaryHeight ρ y := by
-        filter_upwards [hχ₁.filter_mono (nhds_le_nhdsSet hx₁)] with y hy
-        simp [hy]
+    · have heq : cutoffSplice χ (boundaryHeight ρ) (fun x ↦ 1 - boundaryHeight ρ x) =ᶠ[𝓝 x]
+          fun y ↦ 1 - boundaryHeight ρ y :=
+        cutoffSplice_eventuallyEq_right (hχ₁.filter_mono (nhds_le_nhdsSet hx₁))
       rw [← criticalPoints_const_sub (I := 𝓡∂ (n + 1)) (c := 1) (f := boundaryHeight ρ)] at hn
       exact hn (heq.mem_criticalPoints_iff.1 hxc)
 
@@ -261,7 +239,8 @@ section InteriorApproximation
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] [CompactSpace M]
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+  [SigmaCompactSpace M]
 
 /-- Construct the protected interior approximation, preserving a closed neighbourhood of the
 boundary and controlling its values everywhere. -/
@@ -276,6 +255,7 @@ private theorem exists_relative_approximation
   let N : Set M := (criticalPoints I f₀)ᶜ
   have hN : IsOpen N := hf.isClosed_criticalPoints.isOpen_compl
   have hbN : I.boundary M ⊆ N := hN.mem_nhdsSet.1 hf.compl_criticalPoints_mem_nhdsSet_boundary
+  have := Manifold.metrizableSpace I M
   obtain ⟨U, hU, hbU, hclU⟩ := normal_exists_closure_subset
     (I.isClosed_boundary (n := ∞) (by simp)) hN hbN
   let C : Set (I.interior M) := Subtype.val ⁻¹' closure U
@@ -306,7 +286,7 @@ private theorem exists_relative_approximation
     exact ⟨by linarith [hx.1], by linarith [hx.2]⟩
   · simpa only [F₀, ContMDiffMap.coeFn_mk, Function.comp_apply] using hgs
 
-omit [CompactSpace M] [IsManifold I ∞ M] [T2Space M] in
+omit [SigmaCompactSpace M] [IsManifold I ∞ M] [T2Space M] in
 /-- The interior approximation extends to an interiorly supported perturbation which is a triad
 function and is Morse on the interior. -/
 private theorem exists_extended_of_approximation
@@ -353,9 +333,9 @@ private theorem exists_extended_of_approximation
   rw [← hfd] at hs
   simpa only [ContMDiffMap.coeFn_mk] using hs
 
-/-- A triad function on a compact manifold, with both prescribed ends contained in the boundary,
-has an interior perturbation which is again a triad function and is Morse on the interior, with the
-difference supported topologically in the interior. -/
+/-- A triad function on a sigma-compact manifold, with both prescribed ends contained in the
+boundary, has an interior perturbation which is again a triad function and is Morse on the interior,
+with the difference supported topologically in the interior. -/
 theorem IsTriadFunction.exists_isTriadFunction_isMorseOn_interior
     {V₀ V₁ : Set M} (hV : V₀ ∪ V₁ ⊆ I.boundary M)
     {f₀ : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯} (hf : IsTriadFunction I V₀ V₁ f₀) :
@@ -384,9 +364,8 @@ theorem _root_.IsClosed.exists_isTriadFunction {V₀ V₁ : Set W}
   obtain ⟨ρ, hρ⟩ := exists_isBoundaryDefiningFunctionOn_univ (n := n) (M := W)
   obtain ⟨χ, hχ₀, hχ₁, hχr⟩ := exists_contMDiffMap_zero_one_nhds_of_isClosed
     (𝓡∂ (n + 1)) (n := ⊤) hV₀ hV₁ hd
-  exact ⟨⟨triadInterpolation ρ χ,
-    ContMDiff.triadInterpolation (contMDiffOn_univ.1 hρ.contMDiffOn) χ.contMDiff⟩,
-    isTriadFunction_triadInterpolation hV hρ χ.contMDiff hχ₀ hχ₁ hχr⟩
+  have ht := isTriadFunction_cutoffSplice hV hρ χ.contMDiff hχ₀ hχ₁ hχr
+  exact ⟨⟨_, ht.contMDiff⟩, ht⟩
 
 end ExplicitSeed
 
