@@ -243,6 +243,15 @@ theorem taylor_arithmeticHabiroRingEquiv (n : ℕ+) (f : arithmeticHabiroRing R)
     arithmeticHabiroRing.taylor_apply]
   simp only [coe_twistEquivOfInt]
 
+/-- The identification of the arithmetic Habiro ring with the Taylor equalizer sends `q` to `q`. -/
+@[simp]
+theorem arithmeticHabiroRingEquiv_q : arithmeticHabiroRingEquiv R (arithmeticHabiroRing.q R) =
+    q (of ArithmeticLambdaStructure.isPerfectlyCovered_int R) :=
+  ext fun n ↦ by
+    rw [taylor_arithmeticHabiroRingEquiv, arithmeticHabiroRing.taylor_apply,
+      arithmeticHabiroRing.coe_q_apply, taylor_q, map_add, PowerSeries.map_X, PowerSeries.map_C,
+      AdjoinRoot.map_root]
+
 variable {R S} in
 /-- The identification of the arithmetic Habiro ring with the Taylor equalizer is natural in the
 étale `ℤ`-algebra. -/

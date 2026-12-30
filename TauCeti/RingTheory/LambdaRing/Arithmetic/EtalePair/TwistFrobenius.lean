@@ -48,11 +48,12 @@ completion all twists along a chain `m, p m, p ^ 2 m, …` can be identified wit
 * `TauCeti.EtaleLambdaPair.twistCompletionMap_completedEtaleFrobenius`: the completed maps of twists
   commute with the Frobenius maps.
 * `TauCeti.EtaleLambdaPair.twistFrobeniusEquiv_algebraMap`,
+  `TauCeti.EtaleLambdaPair.twistFrobeniusEquiv_twistCompletionInclude`,
   `TauCeti.EtaleLambdaPair.twistFrobeniusEquiv_zero`,
   `TauCeti.EtaleLambdaPair.twistFrobeniusEquiv_twistFrobeniusEquiv`,
   `TauCeti.EtaleLambdaPair.twistFrobeniusEquiv_twistCompletionMap`: the isomorphism extends the
-  twist Frobenius, is the identity for `v = 0`, is compatible with composition, and is natural in
-  the pair.
+  twist Frobenius, is the `v`-th iterate of the Frobenius on `R^_p`, is the identity for `v = 0`, is
+  compatible with composition, and is natural in the pair.
 
 ## References
 
@@ -268,6 +269,29 @@ private theorem completionTwistEquiv_twistFrobeniusEquiv (h : (n : ℕ) = p ^ v 
         (adams_eq_comp_pow p h) (completionTwistEquiv P p n x) := by
   simp [twistFrobeniusEquiv]
 
+/-- On the completed inclusion of `R^_p` the iterated twist Frobenius is the `v`-th iterate of the
+Frobenius of `R^_p`. -/
+@[simp]
+theorem twistFrobeniusEquiv_twistCompletionInclude (h : (n : ℕ) = p ^ v * m)
+    (x : AdicCompletion (span {(p : P.alg)}) P.alg) :
+    twistFrobeniusEquiv P p h (twistCompletionInclude P p n x) =
+      twistCompletionInclude P p m
+        (((P.isFrobeniusLift_adams_base p).completedEtaleFrobenius P.alg)^[v] x) := by
+  apply (completionTwistEquiv P p m).injective
+  rw [completionTwistEquiv_twistFrobeniusEquiv, completionTwistEquiv_twistCompletionInclude,
+    completionTwistEquiv_twistCompletionInclude,
+    IsFrobeniusLift.completedEtaleFrobeniusTwist_completionMk]
+
+/-- The inverse of the iterated twist Frobenius undoes the `v`-th iterate of the Frobenius of `R^_p`
+on the completed inclusion. -/
+@[simp]
+theorem twistFrobeniusEquiv_symm_twistCompletionInclude (h : (n : ℕ) = p ^ v * m)
+    (x : AdicCompletion (span {(p : P.alg)}) P.alg) :
+    (twistFrobeniusEquiv P p h).symm (twistCompletionInclude P p m
+        (((P.isFrobeniusLift_adams_base p).completedEtaleFrobenius P.alg)^[v] x)) =
+      twistCompletionInclude P p n x := by
+  rw [AlgEquiv.symm_apply_eq, twistFrobeniusEquiv_twistCompletionInclude]
+
 /-- On `r ∈ R` the iterated twist Frobenius is the `v`-th iterate of the Frobenius of `R^_p`,
 followed by the completed inclusion `R^_p → (R^(m))^_p`. -/
 theorem twistFrobeniusEquiv_one_tmul (h : (n : ℕ) = p ^ v * m) (r : P.alg) :
@@ -275,10 +299,7 @@ theorem twistFrobeniusEquiv_one_tmul (h : (n : ℕ) = p ^ v * m) (r : P.alg) :
       twistCompletionInclude P p m
         (((P.isFrobeniusLift_adams_base p).completedEtaleFrobenius P.alg)^[v]
           (algebraMap P.alg _ r)) := by
-  apply (completionTwistEquiv P p m).injective
-  rw [completionTwistEquiv_twistFrobeniusEquiv, completionTwistEquiv_one_tmul,
-    completionTwistEquiv_twistCompletionInclude,
-    IsFrobeniusLift.completedEtaleFrobeniusTwist_completionMk]
+  rw [← twistCompletionInclude_algebraMap, twistFrobeniusEquiv_twistCompletionInclude]
 
 /-- For `n = p * m` the isomorphism of completions extends the twist Frobenius. -/
 theorem twistFrobeniusEquiv_algebraMap (h : (n : ℕ) = p * m) (h' : (n : ℕ) = p ^ 1 * m)

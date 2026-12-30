@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Joint
-import Mathlib.Algebra.Divisibility.Prod
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Adjugate
-import TauCeti.RingTheory.PowerSeries.Dvd
 
 /-!
 # Approximation by locally glued Taylor families
@@ -21,18 +19,19 @@ besides the local ones.
 
 Let `A_m` be a ring for every order `m ≥ 1`, and give the coefficient of `X ^ k` in order `m` of a
 family in `∏_m A_m⟦X⟧` the weight `m (k + 1)`. The place `i` sees the orders in a set `S_i`, through
-ring homomorphisms `u_{i,m} : A_m → B_i[X]/(Φ_m)`. Suppose that `B_i` is torsion-free, that some
-element of the full cyclotomic completion of `B_i[q]` has the Taylor expansion `1` at the orders in
-`S_i` and `0` at the others, and that for every `m` and `n ≠ 0` elements of the rings
-`B_i[X]/(Φ_m)`, for all places `i` that see `m`, can be approximated modulo `n` by one element of
-`A_m`. If a family satisfies the local equations up to weight `N`, then it agrees up to weight `N`
-with a family that satisfies them
-(`TauCeti.CycloCompletion.exists_sub_mem_weightIdeal_forall_taylorAt_eq`).
+ring homomorphisms `u_{i,m} : A_m → B_i[X]/(Φ_m)`. Suppose that for every `m` and `n ≠ 0` elements
+of the rings `B_i[X]/(Φ_m)`, for all places `i` that see `m`, can be approximated modulo `n` by one
+element of `A_m`. If a family satisfies the local equations up to weight `N`, then it agrees up to
+weight `N` with a family that satisfies them
+(`TauCeti.CycloCompletion.exists_sub_mem_weightIdeal_forall_taylorAt_eq`). The rings `B_i` and the
+sets `S_i` are arbitrary.
 
-The proof is by successive approximation. The cokernel of the Taylor map at precision `N + 1` is
-killed by the positive integer `δ_{N+1} = |det M_{N+1}|`, which depends neither on the place nor on
-the coefficients. So to go from precision `N` to `N + 1` it is enough to correct the error, which
-has weight at least `N`, modulo `δ_{N+1}`.
+The proof is by successive approximation, in which the family and the elements of the completions
+are corrected together. An error of weight at least `N` becomes, after multiplication by the
+positive integer `δ_{N+1} = |det M_{N+1}|`, the Taylor family of an element of the factorial ideal of
+level `N`, up to weight `N + 1`. This integer depends neither on the place nor on the coefficients.
+So to go from precision `N` to `N + 1` it is enough to correct the error of the family modulo
+`δ_{N+1}`.
 
 ## Main results
 
@@ -54,153 +53,128 @@ namespace TauCeti.CycloCompletion
 
 open TaylorProduct
 
-section Filtered
-
-variable {𝕜 M ι : Type*} [Ring 𝕜] [AddCommGroup M] [Module 𝕜 M] {W : ℕ → Submodule 𝕜 M}
-  {B : ι → Type*} [∀ i, CommRing (B i)] {F : ∀ i, M →+ TaylorProduct (B i)}
-  {ε : ∀ i, CycloCompletion (B i) {n | 0 < n}}
-
-/-- **The approximation step.** Let `F i` be homomorphisms to the Taylor families over `B i`, whose
-images are fixed by the Taylor families of idempotents `ε i`. If an element of `W N` can approximate
-modulo any `n ≠ 0` every collection of families of weight at least `N` that are fixed by the `ε i`,
-then an element which is glued to precision `N` can be corrected by an element of `W N` so that it
-is glued to precision `N + 1`. -/
-private theorem exists_sub_mem_forall_exists_succ (hε : ∀ i, ε i * ε i = ε i)
-    (hεF : ∀ i f, iota _ (ε i) * F i f = F i f) {N : ℕ}
-    (hdense : ∀ n : ℕ, n ≠ 0 → ∀ e : ∀ i, TaylorProduct (B i), (∀ i, e i ∈ weightIdeal _ N) →
-      (∀ i, iota _ (ε i) * e i = e i) → ∃ a ∈ W N, ∀ i, (n : TaylorProduct (B i)) ∣ e i - F i a)
-    {f : M} (hf : ∀ i, ∃ x, F i f - iota _ x ∈ weightIdeal _ N) :
-    ∃ g, g - f ∈ W N ∧ ∀ i, ∃ x, F i g - iota _ x ∈ weightIdeal _ (N + 1) := by
-  choose x hx using hf
-  have he (i : ι) : iota _ (ε i) * (F i f - iota _ (x i)) = F i f - iota _ (ε i * x i) := by
-    rw [mul_sub, hεF, map_mul]
-  -- Approximate the errors `F i f - ι(ε i * x i)` modulo `δ_{N+1}`.
-  obtain ⟨a, ha, h⟩ := hdense _ (taylorAbsDet_pos (N + 1)).ne'
-    (fun i ↦ F i f - iota _ (ε i * x i)) (fun i ↦ he i ▸ Ideal.mul_mem_left _ _ (hx i))
-    fun i ↦ by rw [mul_sub, hεF, ← map_mul, ← mul_assoc, hε]
-  refine ⟨f - a, by simpa using ha, fun i ↦ ?_⟩
-  -- The remaining error is a multiple of `δ_{N+1}`, so it is in the image modulo weight `N + 1`.
-  obtain ⟨t, ht⟩ := h i
-  obtain ⟨y, hy⟩ := exists_taylorAbsDet_mul_sub_iota_mem_weightIdeal (N + 1) t
-  refine ⟨ε i * x i + y, ?_⟩
-  convert hy using 1
-  rw [← ht, map_sub, map_add]
-  abel
-
-/-- **The limit.** Under the hypotheses of the approximation step for all `N`, and for a complete
-filtration `W`, an element which is glued to precision `N` is congruent modulo `W N` to one which is
-glued. -/
-private theorem exists_sub_mem_forall_mem_range_iota [∀ i, Module.IsTorsionFree ℤ (B i)]
-    (hW : IsCompleteFiltration W) (hF : ∀ i N, ∀ f ∈ W N, F i f ∈ weightIdeal _ N)
-    (hε : ∀ i, ε i * ε i = ε i) (hεF : ∀ i f, iota _ (ε i) * F i f = F i f)
-    (hdense : ∀ N n : ℕ, n ≠ 0 → ∀ e : ∀ i, TaylorProduct (B i), (∀ i, e i ∈ weightIdeal _ N) →
-      (∀ i, iota _ (ε i) * e i = e i) → ∃ a ∈ W N, ∀ i, (n : TaylorProduct (B i)) ∣ e i - F i a)
-    {N : ℕ} {f : M} (hf : ∀ i, ∃ x, F i f - iota _ x ∈ weightIdeal _ N) :
-    ∃ g, g - f ∈ W N ∧ ∀ i, F i g ∈ Set.range (iota (B i)) := by
-  choose! s hs hs' using fun (n : ℕ) (g : M)
-    (hg : ∀ i, ∃ x, F i g - iota _ x ∈ weightIdeal _ n) ↦
-      exists_sub_mem_forall_exists_succ hε hεF (hdense n) hg
-  let u : ℕ → M := fun n ↦ Nat.rec f (fun n g ↦ s (n + N) g) n
-  have hu (n : ℕ) : ∀ i, ∃ x, F i (u n) - iota _ x ∈ weightIdeal _ (n + N) := by
-    induction n with
-    | zero => simpa [u] using hf
-    | succ n ih =>
-      rw [Nat.add_right_comm]
-      exact hs' _ _ ih
-  obtain ⟨g, hg⟩ := (hW.comp_add_right N).exists_limit u fun n ↦ hs _ _ (hu n)
-  refine ⟨g, by simpa [u] using hg 0, fun i ↦
-    mem_range_iota_iff_forall_exists_sub_mem.2 fun n ↦ ?_⟩
-  obtain ⟨x, hx⟩ := hu n i
-  refine ⟨x, PowerSeries.weightIdeal_antitone (Nat.le_add_right n N) ?_⟩
-  convert add_mem (hF i _ _ (hg n)) hx using 1
-  rw [map_sub, sub_add_sub_cancel]
-
-end Filtered
-
 variable {ι : Type*} {A : ℕ+ → Type*} [∀ m, CommRing (A m)] {B : ι → Type*} [∀ i, CommRing (B i)]
   {S : ι → Set ℕ+} (u : ∀ i, ∀ m ∈ S i, A m →+* AdjoinRoot (cyclotomic (m : ℕ) (B i)))
 
-open scoped Classical in
-/-- The image of a family at the place `i`, extended by zero to the orders which `i` does not see,
-in the multiplicative coordinates. -/
-private noncomputable def localImage (i : ι) :
-    (∀ m, PowerSeries (A m)) →+ TaylorProduct (B i) :=
-  (AddMonoidHom.ofClass (multiplicativeCoordinates (B i))).comp <|
-    AddMonoidHom.mk' (fun f m ↦ if h : m ∈ S i then PowerSeries.map (u i m h) (f m) else 0)
-      fun f g ↦ funext fun m ↦ by by_cases h : m ∈ S i <;> simp [h]
+/-- The gluing error of a family `f` and of elements `x i` of the completions: at the place `i`, and
+at the orders in `S i`, the difference between the image of `f` and the Taylor expansion of
+`x i`. -/
+private noncomputable def gluingError :
+    ((∀ m, PowerSeries (A m)) × ∀ i, CycloCompletion (B i) {n | 0 < n}) →+
+      ∀ i, ∀ m : S i, PowerSeries (AdjoinRoot (cyclotomic ((m : ℕ+) : ℕ) (B i))) :=
+  AddMonoidHom.mk' (fun p i m ↦ PowerSeries.map (u i m m.property) (p.1 m) -
+      taylorAt (m : ℕ+).pos _ (aeval_root_cyclotomic (B i) (B i) _) (p.2 i))
+    fun p q ↦ funext fun i ↦ funext fun m ↦ by simp [add_sub_add_comm]
 
-open scoped Classical in
-private theorem localImage_apply (i : ι) (f : ∀ m, PowerSeries (A m)) :
-    localImage u i f = multiplicativeCoordinates (B i)
-      fun m ↦ if h : m ∈ S i then PowerSeries.map (u i m h) (f m) else 0 :=
+private theorem gluingError_apply
+    (p : (∀ m, PowerSeries (A m)) × ∀ i, CycloCompletion (B i) {n | 0 < n}) (i : ι) (m : S i) :
+    gluingError u p i m = PowerSeries.map (u i m m.property) (p.1 m) -
+      taylorAt (m : ℕ+).pos _ (aeval_root_cyclotomic (B i) (B i) _) (p.2 i) :=
   (rfl)
 
-private theorem localImage_mem_weightIdeal {N : ℕ} {f : ∀ m, PowerSeries (A m)}
-    (hf : f ∈ PowerSeries.weightIdeal A N) (i : ι) : localImage u i f ∈ weightIdeal (B i) N := by
-  rw [localImage_apply, multiplicativeCoordinates_mem_weightIdeal_iff,
-    PowerSeries.mem_weightIdeal_iff_coeff_eq_zero]
-  intro m k hk
-  split_ifs with h
-  · rw [PowerSeries.coeff_map, PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.1 hf m k hk, map_zero]
-  · rw [map_zero]
+variable (B S) in
+/-- The errors whose coefficients of weight less than `N` vanish. -/
+private def errorFiltration (N : ℕ) :
+    Submodule ℤ (∀ i, ∀ m : S i, PowerSeries (AdjoinRoot (cyclotomic ((m : ℕ+) : ℕ) (B i)))) where
+  carrier := {z | ∀ i (m : S i) k, ((m : ℕ+) : ℕ) * (k + 1) < N → PowerSeries.coeff k (z i m) = 0}
+  zero_mem' i m k _ := map_zero _
+  add_mem' hy hz i m k hk := by simp [hy i m k hk, hz i m k hk]
+  smul_mem' c z hz i m k hk := by simp [hz i m k hk]
 
-/-- If `ε` has the Taylor expansion `1` at the orders in `S i` and `0` at the others, then
-multiplication by its Taylor family fixes the family `e`, in the multiplicative coordinates, exactly
-when `e` vanishes at all orders outside `S i`. -/
-private theorem iota_mul_multiplicativeCoordinates {i : ι} {ε : CycloCompletion (B i) {n | 0 < n}}
-    (h1 : ∀ m ∈ S i, taylorAt m.pos _ (aeval_root_cyclotomic (B i) (B i) m) ε = 1)
-    (h0 : ∀ m ∉ S i, taylorAt m.pos _ (aeval_root_cyclotomic (B i) (B i) m) ε = 0)
-    {e : TaylorProduct (B i)} :
-    iota _ ε * multiplicativeCoordinates _ e = multiplicativeCoordinates _ e ↔
-      ∀ m ∉ S i, e m = 0 := by
-  rw [iota_eq_multiplicativeCoordinates, ← map_mul, EmbeddingLike.apply_eq_iff_eq, funext_iff]
-  refine forall_congr' fun m ↦ ?_
-  by_cases h : m ∈ S i
-  · simp [h1 m h, h]
-  · simp [h0 m h, h, eq_comm]
+private theorem mem_errorFiltration {N : ℕ}
+    {z : ∀ i, ∀ m : S i, PowerSeries (AdjoinRoot (cyclotomic ((m : ℕ+) : ℕ) (B i)))} :
+    z ∈ errorFiltration B S N ↔
+      ∀ i (m : S i) k, ((m : ℕ+) : ℕ) * (k + 1) < N → PowerSeries.coeff k (z i m) = 0 :=
+  Iff.rfl
 
-/-- If elements of the rings `(B i)[X]/(Φ_m)` can be approximated modulo `n` by one element of
-`A m`, then families of weight at least `N` can be approximated modulo `n` by one family of weight
-at least `N`. -/
-private theorem exists_mem_weightIdeal_forall_dvd_sub_localImage {n : ℕ}
-    (hu : ∀ (m : ℕ+) (z : ∀ i, AdjoinRoot (cyclotomic (m : ℕ) (B i))),
+variable (A B) in
+/-- The families of weight at least `N`, with elements of the factorial ideals of level `N`. -/
+private noncomputable def sourceFiltration (N : ℕ) :
+    Submodule ℤ ((∀ m, PowerSeries (A m)) × ∀ i, CycloCompletion (B i) {n | 0 < n}) :=
+  ((PowerSeries.weightIdeal A N).restrictScalars ℤ).prod
+    (.pi Set.univ fun i ↦ (factorialIdeal (B i) N).restrictScalars ℤ)
+
+private theorem mem_sourceFiltration {N : ℕ}
+    {p : (∀ m, PowerSeries (A m)) × ∀ i, CycloCompletion (B i) {n | 0 < n}} :
+    p ∈ sourceFiltration A B N ↔
+      p.1 ∈ PowerSeries.weightIdeal A N ∧ ∀ i, p.2 i ∈ factorialIdeal (B i) N := by
+  simp [sourceFiltration, Submodule.mem_prod]
+
+private theorem isCompleteFiltration_sourceFiltration :
+    IsCompleteFiltration (sourceFiltration A B) :=
+  (PowerSeries.isCompleteFiltration_weightIdeal.restrictScalars ℤ).prod <|
+    .pi fun i ↦ (isCompleteFiltration_factorialIdeal (B i)).restrictScalars ℤ
+
+/-- The Taylor expansions of an element of the factorial ideal of level `N` have weight at least
+`N`. -/
+private theorem coeff_taylorAt_eq_zero {R : Type*} [CommRing R] {N : ℕ}
+    {x : CycloCompletion R {n | 0 < n}} (hx : x ∈ factorialIdeal R N) {m : ℕ+} {k : ℕ}
+    (hk : (m : ℕ) * (k + 1) < N) :
+    PowerSeries.coeff k (taylorAt m.pos _ (aeval_root_cyclotomic R R m) x) = 0 := by
+  have h := iota_mem_weightIdeal hx
+  rw [iota_eq_multiplicativeCoordinates, multiplicativeCoordinates_mem_weightIdeal_iff] at h
+  exact PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.1 h m k hk
+
+private theorem gluingError_mem_errorFiltration {N : ℕ}
+    {p : (∀ m, PowerSeries (A m)) × ∀ i, CycloCompletion (B i) {n | 0 < n}}
+    (hp : p ∈ sourceFiltration A B N) : gluingError u p ∈ errorFiltration B S N := by
+  obtain ⟨h1, h2⟩ := mem_sourceFiltration.1 hp
+  refine mem_errorFiltration.2 fun i m k hk ↦ ?_
+  rw [gluingError_apply, map_sub, PowerSeries.coeff_map,
+    PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.1 h1 m k hk, map_zero,
+    coeff_taylorAt_eq_zero (h2 i) hk, sub_zero]
+
+/-- **The approximation step.** An error of weight at least `N` is, up to weight `N + 1`, the error
+of a family of weight at least `N` and of elements of the factorial ideals of level `N`. -/
+private theorem exists_mem_sourceFiltration_sub_mem
+    (hu : ∀ (m : ℕ+) (n : ℕ), n ≠ 0 → ∀ z : ∀ i, AdjoinRoot (cyclotomic (m : ℕ) (B i)),
       ∃ a : A m, ∀ i (h : m ∈ S i), (n : AdjoinRoot (cyclotomic (m : ℕ) (B i))) ∣ z i - u i m h a)
-    {N : ℕ} {e : ∀ i, TaylorProduct (B i)} (he : ∀ i, e i ∈ weightIdeal _ N)
-    (he0 : ∀ i, ∀ m ∉ S i, e i m = 0) :
-    ∃ a ∈ PowerSeries.weightIdeal A N, ∀ i, (n : TaylorProduct (B i)) ∣
-      multiplicativeCoordinates _ (e i) - localImage u i a := by
-  -- Approximate the coefficients separately.
-  choose a ha using fun (m : ℕ+) (k : ℕ) ↦ hu m fun i ↦ PowerSeries.coeff k (e i m)
-  refine ⟨fun m ↦ .mk fun k ↦ if (m : ℕ) * (k + 1) < N then 0 else a m k,
-    PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.2 fun m k hk ↦ by simp [hk], fun i ↦ ?_⟩
-  rw [localImage_apply, ← map_sub, ← map_natCast (multiplicativeCoordinates (B i))]
-  refine map_dvd _ (pi_dvd_iff.2 fun m ↦ ?_)
-  rw [Pi.natCast_apply, ← map_natCast PowerSeries.C, PowerSeries.C_dvd_iff_dvd_coeff]
-  intro k
-  rw [Pi.sub_apply, map_sub]
-  split_ifs with h
-  · rw [PowerSeries.coeff_map, PowerSeries.coeff_mk]
-    split_ifs with hk
-    · simp [PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.1 (he i) m k hk]
-    · exact ha m k i h
-  · simp [he0 i m h]
+    {N : ℕ} {z : ∀ i, ∀ m : S i, PowerSeries (AdjoinRoot (cyclotomic ((m : ℕ+) : ℕ) (B i)))}
+    (hz : z ∈ errorFiltration B S N) :
+    ∃ p ∈ sourceFiltration A B N, z - gluingError u p ∈ errorFiltration B S (N + 1) := by
+  classical
+  -- Approximate the coefficients of `z` separately, modulo `δ_{N+1}`.
+  choose a ha using fun (m : ℕ+) (k : ℕ) ↦ hu m _ (taylorAbsDet_pos (N + 1)).ne' fun i ↦
+    if h : m ∈ S i then PowerSeries.coeff k (z i ⟨m, h⟩) else 0
+  choose t ht using ha
+  -- The quotients by `δ_{N+1}` form at each place a family of weight at least `N`.
+  let T (i : ι) : TaylorProduct (B i) := fun m ↦ .mk fun k ↦
+    if h : m ∈ S i ∧ ¬(m : ℕ) * (k + 1) < N then t m k i h.1 else 0
+  have hT (i : ι) : T i ∈ weightIdeal (B i) N :=
+    PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.2 fun m k hk ↦ by simp [T, hk]
+  choose y hyN hy using fun i ↦
+    exists_mem_factorialIdeal_taylorAbsDet_mul_sub_iota_mem_weightIdeal
+      ((multiplicativeCoordinates_mem_weightIdeal_iff (x := T i)).2 (hT i))
+  refine ⟨(fun m ↦ .mk fun k ↦ if (m : ℕ) * (k + 1) < N then 0 else a m k, -y),
+    mem_sourceFiltration.2 ⟨PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.2
+      fun m k hk ↦ by simp [hk], fun i ↦ neg_mem (hyN i)⟩,
+    mem_errorFiltration.2 fun i m k hk ↦ ?_⟩
+  have h := hy i
+  rw [iota_eq_multiplicativeCoordinates, ← map_natCast (multiplicativeCoordinates (B i)),
+    ← map_mul, ← map_sub, multiplicativeCoordinates_mem_weightIdeal_iff] at h
+  have h := PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.1 h m k hk
+  rw [Pi.sub_apply, Pi.mul_apply, Pi.natCast_apply, map_sub, ← nsmul_eq_mul, map_nsmul,
+    nsmul_eq_mul, PowerSeries.coeff_mk] at h
+  rw [Pi.sub_apply, Pi.sub_apply, gluingError_apply, map_sub, map_sub, PowerSeries.coeff_map,
+    PowerSeries.coeff_mk]
+  dsimp only
+  rw [Pi.neg_apply, map_neg, map_neg, sub_neg_eq_add, ← sub_sub]
+  refine Eq.trans (congrArg (· - _) ?_) h
+  split_ifs with hkN h' h'
+  · exact absurd hkN h'.2
+  · simp [mem_errorFiltration.1 hz i m k hkN]
+  · simpa [m.property] using ht m k i m.property
+  · exact absurd ⟨m.property, hkN⟩ h'
 
 /-- **The approximation theorem.** For every order `m` let `A m` be a ring, and let the place `i`
-see the orders in `S i`, through ring homomorphisms `u i m : A m →+* (B i)[X]/(Φ_m)` with `B i`
-torsion-free. Assume that
-
-* some element of the full cyclotomic completion of `(B i)[q]` has the Taylor expansion `1` at the
-  orders in `S i`, and `0` at the others;
-* for every order `m` and `n ≠ 0`, elements of the rings `(B i)[X]/(Φ_m)` can be approximated modulo
-  `n` by one element of `A m`, at all places that see `m`.
+see the orders in `S i`, through ring homomorphisms `u i m : A m →+* (B i)[X]/(Φ_m)`. Assume that
+for every order `m` and `n ≠ 0`, elements of the rings `(B i)[X]/(Φ_m)` can be approximated modulo
+`n` by one element of `A m`, at all places that see `m`.
 
 If at every place the components of a family `f` agree up to weight `N` with the Taylor expansions
 of an element of the full cyclotomic completion, then `f` agrees up to weight `N` with a family `g`
 whose components at every place are the Taylor expansions of such an element. -/
-theorem exists_sub_mem_weightIdeal_forall_taylorAt_eq [∀ i, Module.IsTorsionFree ℤ (B i)]
-    (hS : ∀ i, ∃ ε : CycloCompletion (B i) {n | 0 < n}, ∀ m : ℕ+,
-      (m ∈ S i → taylorAt m.pos _ (aeval_root_cyclotomic (B i) (B i) m) ε = 1) ∧
-      (m ∉ S i → taylorAt m.pos _ (aeval_root_cyclotomic (B i) (B i) m) ε = 0))
+theorem exists_sub_mem_weightIdeal_forall_taylorAt_eq
     (hu : ∀ (m : ℕ+) (n : ℕ), n ≠ 0 → ∀ z : ∀ i, AdjoinRoot (cyclotomic (m : ℕ) (B i)),
       ∃ a : A m, ∀ i (h : m ∈ S i), (n : AdjoinRoot (cyclotomic (m : ℕ) (B i))) ∣ z i - u i m h a)
     {N : ℕ} {f : ∀ m, PowerSeries (A m)}
@@ -211,40 +185,27 @@ theorem exists_sub_mem_weightIdeal_forall_taylorAt_eq [∀ i, Module.IsTorsionFr
       ∀ i, ∃ x : CycloCompletion (B i) {n | 0 < n}, ∀ m (h : m ∈ S i),
         taylorAt m.pos _ (aeval_root_cyclotomic (B i) (B i) m) x =
           PowerSeries.map (u i m h) (g m) := by
-  classical
-  choose ε hε using hS
-  have h1 (i : ι) := fun m ↦ (hε i m).1
-  have h0 (i : ι) := fun m ↦ (hε i m).2
-  have hf' (i : ι) : ∃ x, localImage u i f - iota _ x ∈ weightIdeal _ N := by
-    obtain ⟨x, hx⟩ := hf i
-    refine ⟨ε i * x, ?_⟩
-    rw [localImage_apply, iota_eq_multiplicativeCoordinates, ← map_sub,
-      multiplicativeCoordinates_mem_weightIdeal_iff, PowerSeries.mem_weightIdeal_iff_coeff_eq_zero]
-    intro m k hk
-    by_cases h : m ∈ S i
-    · simp [h, h1 i m h, hx m h k hk]
-    · simp [h, h0 i m h]
-  obtain ⟨g, hgf, hg⟩ := exists_sub_mem_forall_mem_range_iota (ε := ε)
-    PowerSeries.isCompleteFiltration_weightIdeal
-    (fun i N f hf ↦ localImage_mem_weightIdeal u hf i)
-    (fun i ↦ eq_of_forall_taylorAt_eq fun m ↦ by
-      by_cases h : m ∈ S i
-      · simp [h1 i m h]
-      · simp [h0 i m h])
-    (fun i f ↦ by
-      rw [localImage_apply, iota_mul_multiplicativeCoordinates (h1 i) (h0 i)]
-      exact fun m h ↦ dite_eq_right h)
-    (fun N n hn e he hεe ↦ by
-      choose e' he' using fun i ↦ (multiplicativeCoordinates (B i)).surjective (e i)
-      obtain rfl : (fun i ↦ multiplicativeCoordinates (B i) (e' i)) = e := funext he'
-      exact exists_mem_weightIdeal_forall_dvd_sub_localImage u (hu · n hn)
-        (fun i ↦ multiplicativeCoordinates_mem_weightIdeal_iff.1 (he i))
-        fun i ↦ (iota_mul_multiplicativeCoordinates (h1 i) (h0 i)).1 (hεe i))
-    hf'
-  refine ⟨g, hgf, fun i ↦ ?_⟩
-  have h := hg i
-  rw [localImage_apply, multiplicativeCoordinates_mem_range_iota_iff] at h
-  obtain ⟨x, hx⟩ := h
-  exact ⟨x, fun m h ↦ (hx m).trans (dite_eq_left h)⟩
+  choose x hx using hf
+  have he : gluingError u (f, x) ∈ errorFiltration B S (0 + N) :=
+    mem_errorFiltration.2 fun i m k hk ↦ by
+      rw [gluingError_apply, map_sub, PowerSeries.coeff_map,
+        hx i m m.property k (by simpa using hk), sub_self]
+  -- The error is the error of a family of weight at least `N`, which can be subtracted.
+  obtain ⟨p, hp, hpe⟩ := (isCompleteFiltration_sourceFiltration.comp_add_right N).surjOn
+    (G := fun n ↦ errorFiltration B S (n + N))
+    (fun z hz ↦ funext fun i ↦ funext fun m ↦ PowerSeries.ext fun k ↦
+      mem_errorFiltration.1 (hz ((m : ℕ+) * (k + 1) + 1)) i m k (by omega))
+    (gluingError u).toIntLinearMap (fun _ _ ↦ gluingError_mem_errorFiltration u)
+    (fun n z hz ↦ by
+      rw [Nat.add_right_comm]
+      exact exists_mem_sourceFiltration_sub_mem u hu hz) he
+  rw [AddMonoidHom.coe_toIntLinearMap] at hpe
+  have hp1 := (mem_sourceFiltration.1 hp).1
+  rw [zero_add] at hp1
+  refine ⟨f - p.1, by simpa using hp1, fun i ↦ ⟨x i - p.2 i, fun m h ↦ ?_⟩⟩
+  have h0 := congr($hpe i ⟨m, h⟩)
+  rw [gluingError_apply, gluingError_apply] at h0
+  rw [map_sub, Pi.sub_apply, map_sub]
+  linear_combination h0
 
 end TauCeti.CycloCompletion

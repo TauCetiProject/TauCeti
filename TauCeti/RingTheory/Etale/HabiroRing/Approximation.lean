@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Etale.HabiroRing
-import Mathlib.RingTheory.Flat.TorsionFree
-import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.RingTheory.AdicCompletion.AdjoinRoot
-import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Approximation
 
 /-!
@@ -96,10 +93,6 @@ theorem exists_mem_arithmeticHabiroRing_sub_mem_weightIdeal_iff {N : ℕ} {f : T
       PowerSeries.map (u ⟨p, hp.out⟩ m trivial) (g m) =
         padicTwist p (φ p) (TaylorProduct.map (algebraMap R _) g) m := by
     rw [padicTwist_apply, TaylorProduct.map_map, TaylorProduct.map_apply]
-  have (p : Nat.Primes) :
-      Module.IsTorsionFree ℤ (AdicCompletion (span {((p : ℕ) : R)}) R) :=
-    have : Module.IsTorsionFree ℤ R := inferInstance
-    AdicCompletion.isTorsionFree_int_span_natCast (M := R) (p : ℕ) (R := R)
   have hf (p : Nat.Primes) : ∃ x : CycloCompletion (AdicCompletion (span {((p : ℕ) : R)}) R)
       {n | 0 < n}, ∀ (m : ℕ+) (h : m ∈ Set.univ) (k : ℕ), (m : ℕ) * (k + 1) < N →
         u p m h (PowerSeries.coeff k (f m)) =
@@ -114,7 +107,6 @@ theorem exists_mem_arithmeticHabiroRing_sub_mem_weightIdeal_iff {N : ℕ} {f : T
     rw [map_sub, Pi.sub_apply, map_sub, sub_eq_zero] at this
     rw [hx, this, ← hu p f m, PowerSeries.coeff_map]
   obtain ⟨g, hgf, hg⟩ := exists_sub_mem_weightIdeal_forall_taylorAt_eq u
-    (fun p ↦ ⟨1, fun m ↦ ⟨fun _ ↦ map_one _, fun h ↦ absurd (Set.mem_univ m) h⟩⟩)
     (fun m n hn z ↦ (exists_forall_natCast_dvd_sub_map_completedEtaleFrobenius_pow m hn z).imp
       fun _ ha p _ ↦ ha p) hf
   refine ⟨g, mem_arithmeticHabiroRing_iff_padicTwist_mem_padicHabiroRing.2 fun p hp ↦

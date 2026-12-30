@@ -274,8 +274,6 @@ theorem exists_mem_taylorEqualizer_sub_mem_weightIdeal_iff {N : ℕ}
     {m | ∃ v, (m : ℕ) = (i.1 : ℕ) ^ v * (i.2 : ℕ+)}
   obtain ⟨g, hgf, hg⟩ := CycloCompletion.exists_sub_mem_weightIdeal_forall_taylorAt_eq (S := S)
     (fun i m h ↦ P.taylorLocalCoeff (i.1 : ℕ) h.choose_spec)
-    (fun i ↦ exists_taylorAt_eq_of_chain i.2.property (fun _ ↦ 1)
-      fun _ _ _ _ _ ↦ map_one _)
     (fun m n hn z ↦ (P.exists_forall_natCast_dvd_sub_taylorLocalCoeff m hn z).imp
       fun _ ha i h ↦ ha i _ h.choose_spec)
     (fun i ↦ by
