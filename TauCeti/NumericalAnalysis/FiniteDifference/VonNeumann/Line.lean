@@ -15,6 +15,7 @@ import Mathlib.Analysis.CStarAlgebra.Spectrum
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Topology.ContinuousMap.Units
 import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.Analysis.Normed.Lp.Reindex
 
 /-!
 # Von Neumann's criterion on `ℓ²(ℤ)`
@@ -62,6 +63,13 @@ open MeasureTheory Real
 open scoped ENNReal
 
 namespace TauCeti
+
+/-- A finite stencil preserves `ℓᵖ` membership for every exponent. -/
+theorem memℓp_linearScheme {R : Type*} [NormedRing R] {p : ℝ≥0∞}
+    (c : ℤ →₀ R) {v : ℤ → R} (hv : Memℓp v p) : Memℓp (linearScheme c v) p := by
+  rw [show linearScheme c v = _ from funext (linearScheme_def c v)]
+  exact Memℓp.finsetSum c.support (f := fun k j => c k * v (j + k))
+    fun k _ => (hv.comp_injective (add_left_injective k)).const_mul (c k)
 
 /-! ### The symbol on the circle -/
 
@@ -198,13 +206,6 @@ private theorem exists_stepSymbol (a b : ℤ →₀ ℂ) (hb : ∀ θ : ℝ, ste
   · exact (ContinuousLinearMap.isUnit_iff_bijective.mp
       (((ContinuousMap.isUnit_iff_forall_ne_zero _).2 hb').map
         (continuousMapMultiplication AddCircle.haarAddCircle))).injective
-
-/-- A finite stencil preserves square summability. -/
-theorem memℓp_linearScheme (a : ℤ →₀ ℂ) {v : ℤ → ℂ} (hv : Memℓp v 2) :
-    Memℓp (linearScheme a v) 2 := by
-  change Memℓp (linearScheme a ⇑(⟨v, hv⟩ : lp (fun _ : ℤ => ℂ) 2)) 2
-  rw [linearScheme_eq_fourierBasis_repr (T := 2 * π) a ⟨v, hv⟩]
-  exact lp.memℓp _
 
 /-- If the symbol of `b` has no zero on the circle, then for every square-summable `f`
 there is exactly one square-summable `w` with `b w = f`. -/
