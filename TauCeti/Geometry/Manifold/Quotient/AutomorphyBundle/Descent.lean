@@ -100,8 +100,8 @@ theorem contMDiff_frameFactor (hp_diff : IsLocalDiffeomorph IE IB n p)
   have h := ((hφn (p y)).units_inv_pi.comp (contMDiff_const_smul g).contMDiffOn hmaps).clm_comp
     (hφn (p y))
   refine (h.congr fun z hz ↦ ?_).contMDiffAt (hO.mem_nhds (A.mem_baseSet_self _))
-  rw [hp.frameFactor_apply hφ g hz]
-  rfl
+  rw [hp.frameFactor_apply hφ g hz, Units.val_mul, ContinuousLinearMap.mul_def,
+    Function.comp_apply]
 
 variable (hJ : ∀ g, Continuous fun y ↦ (hp.frameFactor φ g y).val)
 
@@ -144,49 +144,63 @@ variable {A : ContMDiffFiniteRankBundleCore IB n X}
   (hφn : ∀ i, ContMDiffOn IE 𝓘(𝕜, (Fin A.toCore.rank → 𝕜) →L[𝕜] Fin A.toCore.rank → 𝕜) n
     (fun y ↦ (φ i y).val) (p ⁻¹' A.toCore.core.baseSet i))
 
-include hφn hp_diff in
-/-- The frame, read along a local section of the covering, is `C^n`. -/
+/-- The frame, read along a local section of the covering, is `C^n` on the common domain of a chart
+of the automorphy bundle and a chart of `A`. -/
 private theorem contMDiffOn_frame_localInverseAt (i j : X) :
     ContMDiffOn IB 𝓘(𝕜, (Fin A.toCore.rank → 𝕜) →L[𝕜] Fin A.toCore.rank → 𝕜) n
       (fun x ↦ (φ j (hp.isLocalHomeomorph.localInverseAt
         (Function.surjInv hp.surjective i) x)).val)
-      ((hp.isLocalHomeomorph.localInverseAt (Function.surjInv hp.surjective i)).source ∩
-        A.toCore.core.baseSet j) :=
-  (hφn j).comp ((hp.isLocalHomeomorph.contMDiffOn_localInverseAt hp_diff _).mono inter_subset_left)
-    fun x hx ↦ by
-      rw [mem_preimage, mem_preimage, hp.isLocalHomeomorph.apply_localInverseAt_of_mem hx.1]
-      exact hx.2
+      ((hp.automorphyContMDiffCore IB n (hp.frameFactor φ) hp_diff
+        (hp.contMDiff_frameFactor hφ hp_diff hφn)).toCore.core.baseSet i ∩
+          A.toCore.core.baseSet j) := by
+  rw [toCore_automorphyContMDiffCore, automorphyFiniteRankCore_baseSet]
+  refine (hφn j).comp ((hp.isLocalHomeomorph.contMDiffOn_localInverseAt hp_diff _).mono
+    inter_subset_left) fun x hx ↦ ?_
+  rw [mem_preimage, mem_preimage, hp.isLocalHomeomorph.apply_localInverseAt_of_mem hx.1]
+  exact hx.2
+
+/-- The inverse of the frame, read along a local section of the covering, is `C^n` on the common
+domain of a chart of `A` and a chart of the automorphy bundle. -/
+private theorem contMDiffOn_frame_inv_localInverseAt (j i : X) :
+    ContMDiffOn IB 𝓘(𝕜, (Fin A.toCore.rank → 𝕜) →L[𝕜] Fin A.toCore.rank → 𝕜) n
+      (fun x ↦ (φ j (hp.isLocalHomeomorph.localInverseAt
+        (Function.surjInv hp.surjective i) x))⁻¹.val)
+      (A.toCore.core.baseSet j ∩ (hp.automorphyContMDiffCore IB n (hp.frameFactor φ) hp_diff
+        (hp.contMDiff_frameFactor hφ hp_diff hφn)).toCore.core.baseSet i) := by
+  rw [inter_comm]
+  exact (hp.contMDiffOn_frame_localInverseAt hφ hp_diff hφn i j).units_inv_pi
 
 /-- The map from the automorphy bundle of a frame to the bundle: in the chart `j` it is the frame
 at the value of the local section. -/
 private noncomputable def frameFactorHom :
     (hp.automorphyContMDiffCore IB n (hp.frameFactor φ) hp_diff
       (hp.contMDiff_frameFactor hφ hp_diff hφn)).toCore ⟶ A.toCore :=
-  { operator i j :=
-      ⟨fun x ↦ (φ j (hp.isLocalHomeomorph.localInverseAt
-        (Function.surjInv hp.surjective i) x)).val, by
-        have h := (hp.contMDiffOn_frame_localInverseAt hp_diff hφn i j).continuousOn
-        rw [← hp.automorphyFiniteRankCore_baseSet (hp.frameFactor φ) fun g ↦
-          (hp.contMDiff_frameFactor hφ hp_diff hφn g).continuous] at h
-        exact continuousOn_iff_continuous_domRestrict.1 h⟩
+  { operator i j := ⟨_, continuousOn_iff_continuous_domRestrict.1
+      (hp.contMDiffOn_frame_localInverseAt hφ hp_diff hφn i j).continuousOn⟩
     compatible i i' j j' x hi hi' hj hj' v := by
       have h₁ := hp.coordChange_comp_frame hφ _ hi hj hj'
       have h₂ := hp.mul_frameFactor_deckChange hφ _ hi hi' hj'
-      have h₃ := (h₁.trans (congrArg Units.val h₂).symm)
-      simp only [toCore_automorphyContMDiffCore, automorphyFiniteRankCore_coordChange]
-      exact congrArg (fun T : (Fin A.toCore.rank → 𝕜) →L[𝕜] Fin A.toCore.rank → 𝕜 ↦ T v) h₃ }
+      rw [← h₂, Units.val_mul, ContinuousLinearMap.mul_def] at h₁
+      simpa only [toCore_automorphyContMDiffCore, automorphyFiniteRankCore_coordChange,
+        ContinuousMap.coe_mk, domRestrict_apply, ContinuousLinearMap.comp_apply] using
+        congr($h₁ v) }
+
+/-- The operators of `IsQuotientCoveringMap.frameFactorHom` are the frame. -/
+private theorem frameFactorHom_operator (i j : X)
+    (x : ↥((hp.automorphyContMDiffCore IB n (hp.frameFactor φ) hp_diff
+      (hp.contMDiff_frameFactor hφ hp_diff hφn)).toCore.core.baseSet i ∩
+        A.toCore.core.baseSet j)) :
+    (hp.frameFactorHom hφ hp_diff hφn).operator i j x =
+      (φ j (hp.isLocalHomeomorph.localInverseAt (Function.surjInv hp.surjective i) x)).val :=
+  -- The operator is the value of a continuous map which is this function by definition.
+  rfl
 
 /-- The inverse of `IsQuotientCoveringMap.frameFactorHom`. -/
 private noncomputable def frameFactorInv :
     A.toCore ⟶ (hp.automorphyContMDiffCore IB n (hp.frameFactor φ) hp_diff
       (hp.contMDiff_frameFactor hφ hp_diff hφn)).toCore :=
-  { operator j i :=
-      ⟨fun x ↦ (φ j (hp.isLocalHomeomorph.localInverseAt
-        (Function.surjInv hp.surjective i) x))⁻¹.val, by
-        have h := (hp.contMDiffOn_frame_localInverseAt hp_diff hφn i j).units_inv_pi.continuousOn
-        rw [← hp.automorphyFiniteRankCore_baseSet (hp.frameFactor φ) fun g ↦
-          (hp.contMDiff_frameFactor hφ hp_diff hφn g).continuous, inter_comm] at h
-        exact continuousOn_iff_continuous_domRestrict.1 h⟩
+  { operator j i := ⟨_, continuousOn_iff_continuous_domRestrict.1
+      (hp.contMDiffOn_frame_inv_localInverseAt hφ hp_diff hφn j i).continuousOn⟩
     compatible j j' i i' x hj hj' hi hi' v := by
       have h₁ := hp.coordChange_comp_frame hφ _ hi hj hj'
       have h₂ := hp.mul_frameFactor_deckChange hφ _ hi hi' hj'
@@ -198,8 +212,18 @@ private noncomputable def frameFactorInv :
             (φ j' s')⁻¹.val.comp (A.toCore.core.coordChange j j' x) := by
         rw [h₂, Units.val_mul, ← h₁]
         simp only [← ContinuousLinearMap.mul_def, mul_assoc, Units.mul_inv, mul_one]
-      simp only [toCore_automorphyContMDiffCore, automorphyFiniteRankCore_coordChange]
-      exact congrArg (fun T : (Fin A.toCore.rank → 𝕜) →L[𝕜] Fin A.toCore.rank → 𝕜 ↦ T v) h₃ }
+      simpa only [toCore_automorphyContMDiffCore, automorphyFiniteRankCore_coordChange,
+        ContinuousMap.coe_mk, domRestrict_apply, ContinuousLinearMap.comp_apply] using
+        congr($h₃ v) }
+
+/-- The operators of `IsQuotientCoveringMap.frameFactorInv` are the inverse of the frame. -/
+private theorem frameFactorInv_operator (j i : X)
+    (x : ↥(A.toCore.core.baseSet j ∩ (hp.automorphyContMDiffCore IB n (hp.frameFactor φ) hp_diff
+      (hp.contMDiff_frameFactor hφ hp_diff hφn)).toCore.core.baseSet i)) :
+    (hp.frameFactorInv hφ hp_diff hφn).operator j i x =
+      (φ j (hp.isLocalHomeomorph.localInverseAt (Function.surjInv hp.surjective i) x))⁻¹.val :=
+  -- The operator is the value of a continuous map which is this function by definition.
+  rfl
 
 /-- **A bundle whose pull-back to the covering has a `C^n` frame is an automorphy bundle.** Let `A`
 be a `C^n` vector bundle on `X`, and let `φ i y`, for `y` over the domain of the chart `i` of `A`,
@@ -213,24 +237,20 @@ noncomputable def frameFactorIso :
       inv := hp.frameFactorInv hφ hp_diff hφn
       hom_inv_id := FiniteRankBundleCore.hom_ext fun x ↦ by
         rw [FiniteRankBundleCore.fiberMap_comp, FiniteRankBundleCore.fiberMap_id,
-          CoordinateHom.fiberMap_def, CoordinateHom.fiberMap_def]
-        exact (φ _ _).inv_mul
+          CoordinateHom.fiberMap_def, CoordinateHom.fiberMap_def, frameFactorHom_operator,
+          frameFactorInv_operator, ← ContinuousLinearMap.mul_def, Units.inv_mul,
+          ContinuousLinearMap.one_def]
       inv_hom_id := FiniteRankBundleCore.hom_ext fun x ↦ by
         rw [FiniteRankBundleCore.fiberMap_comp, FiniteRankBundleCore.fiberMap_id,
-          CoordinateHom.fiberMap_def, CoordinateHom.fiberMap_def]
-        exact (φ _ _).mul_inv }
-    (CoordinateHom.contMDiff_totalSpaceMap _ fun i j ↦ by
-      have h := hp.contMDiffOn_frame_localInverseAt hp_diff hφn i j
-      rw [← hp.automorphyFiniteRankCore_baseSet (hp.frameFactor φ) fun g ↦
-        (hp.contMDiff_frameFactor hφ hp_diff hφn g).continuous] at h
-      exact h.congr fun x hx ↦
-        ((hp.frameFactorHom hφ hp_diff hφn).operator_eq i j ⟨x, hx⟩).symm)
-    (CoordinateHom.contMDiff_totalSpaceMap _ fun j i ↦ by
-      have h := (hp.contMDiffOn_frame_localInverseAt hp_diff hφn i j).units_inv_pi
-      rw [← hp.automorphyFiniteRankCore_baseSet (hp.frameFactor φ) fun g ↦
-        (hp.contMDiff_frameFactor hφ hp_diff hφn g).continuous, inter_comm] at h
-      exact h.congr fun x hx ↦
-        ((hp.frameFactorInv hφ hp_diff hφn).operator_eq j i ⟨x, hx⟩).symm)
+          CoordinateHom.fiberMap_def, CoordinateHom.fiberMap_def, frameFactorHom_operator,
+          frameFactorInv_operator, ← ContinuousLinearMap.mul_def, Units.mul_inv,
+          ContinuousLinearMap.one_def] }
+    (CoordinateHom.contMDiff_totalSpaceMap _ fun i j ↦
+      (hp.contMDiffOn_frame_localInverseAt hφ hp_diff hφn i j).congr fun x hx ↦ by
+        rw [← CoordinateHom.operator_eq _ i j ⟨x, hx⟩, frameFactorHom_operator])
+    (CoordinateHom.contMDiff_totalSpaceMap _ fun j i ↦
+      (hp.contMDiffOn_frame_inv_localInverseAt hφ hp_diff hφn j i).congr fun x hx ↦ by
+        rw [← CoordinateHom.operator_eq _ j i ⟨x, hx⟩, frameFactorInv_operator])
 
 /-- In the chart `i` of the automorphy bundle and the chart `j` of `A`, the isomorphism
 `IsQuotientCoveringMap.frameFactorIso` is the frame at the value of the local section `i` of the
@@ -241,9 +261,7 @@ theorem frameFactorIso_hom_operator (i j : X)
         A.toCore.core.baseSet j)) :
     (hp.frameFactorIso hφ hp_diff hφn).hom.toHom.operator i j x =
       (φ j (hp.isLocalHomeomorph.localInverseAt (Function.surjInv hp.surjective i) x)).val := by
-  rw [frameFactorIso, ContMDiffFiniteRankBundleCore.isoMk_hom_toHom]
-  -- The operator is the value of a continuous map which is this function by definition.
-  rfl
+  rw [frameFactorIso, ContMDiffFiniteRankBundleCore.isoMk_hom_toHom, frameFactorHom_operator]
 
 /-- In the chart `j` of `A` and the chart `i` of the automorphy bundle, the inverse of
 `IsQuotientCoveringMap.frameFactorIso` is the inverse of the frame at the value of the local section
@@ -253,9 +271,7 @@ theorem frameFactorIso_inv_operator (j i : X)
       (hp.contMDiff_frameFactor hφ hp_diff hφn)).toCore.core.baseSet i)) :
     (hp.frameFactorIso hφ hp_diff hφn).inv.toHom.operator j i x =
       (φ j (hp.isLocalHomeomorph.localInverseAt (Function.surjInv hp.surjective i) x))⁻¹.val := by
-  rw [frameFactorIso, ContMDiffFiniteRankBundleCore.isoMk_inv_toHom]
-  -- The operator is the value of a continuous map which is this function by definition.
-  rfl
+  rw [frameFactorIso, ContMDiffFiniteRankBundleCore.isoMk_inv_toHom, frameFactorInv_operator]
 
 end Iso
 

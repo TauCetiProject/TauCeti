@@ -41,18 +41,6 @@ open scoped Manifold ContDiff
 
 namespace IsQuotientCoveringMap
 
-/-- A linear endomorphism of a line `Fin r → ℂ`, with `r = 1`, is the multiplication by its value
-at the vector `1`. -/
-private theorem eq_smul_id_of_rank_eq_one {r : ℕ} (hr : r = 1)
-    (T : (Fin r → ℂ) →L[ℂ] Fin r → ℂ) (k : Fin r) : T = T 1 k • .id ℂ _ := by
-  subst hr
-  obtain rfl := Subsingleton.elim k 0
-  ext v l
-  obtain rfl := Subsingleton.elim l 0
-  have hv : v = v 0 • 1 := by ext l; simp [Subsingleton.elim l 0]
-  rw [hv, map_smul]
-  simp [mul_comm]
-
 variable {V X G : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   [TopologicalSpace X] [Group G] [MulAction G V] {p : V → X} (hp : IsQuotientCoveringMap p G)
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℂ EB] {HB : Type*} [TopologicalSpace HB]
@@ -78,8 +66,11 @@ theorem exists_nonempty_iso_automorphyContMDiffCore (hn : n ≠ 0)
     eq_univ_of_forall fun y ↦ mem_iUnion.2 ⟨p y, A.toCore.mem_baseSet_self _⟩
   -- The transition functions of the pull-back of `A`.
   let g (i j : X) (y : V) : ℂ := Z.coordChange j i (p y) 1 k
-  have hT (i j : X) (y : V) : Z.coordChange j i (p y) = g i j y • .id ℂ _ :=
-    eq_smul_id_of_rank_eq_one hA _ k
+  have hT (i j : X) (y : V) : Z.coordChange j i (p y) = g i j y • .id ℂ _ := by
+    obtain ⟨c, hc, -⟩ := LinearMap.existsUnique_eq_smul_id_of_finrank_eq_one
+      ((Module.finrank_fin_fun ℂ).trans hA) (Z.coordChange j i (p y)).toLinearMap
+    have hc' : Z.coordChange j i (p y) = c • .id ℂ _ := ContinuousLinearMap.coe_injective hc
+    simp [g, hc']
   have hcomp (i j l : X) (y : V) (hy : y ∈ U i ∩ U j ∩ U l) : g i j y * g j l y = g i l y := by
     have h := Z.coordChange_comp l j i (p y) ⟨⟨hy.2, hy.1.2⟩, hy.1.1⟩ 1
     rw [hT i j, hT j l] at h
@@ -104,14 +95,15 @@ theorem exists_nonempty_iso_automorphyContMDiffCore (hn : n ≠ 0)
   have hφ (i : X) (y : V) (hy : y ∈ U i) : (φ i y).val = f i y • .id ℂ _ := by
     simp only [φ, hf₀ i y hy, ↓reduceDIte]
     exact Algebra.algebraMap_eq_smul_one _
-  refine ⟨hp.frameFactor φ, hp.contMDiff_frameFactor (A := A.toCore) (φ := φ) ?_ hp_diff ?_,
-    ⟨(hp.frameFactorIso ?_ hp_diff ?_).symm⟩⟩
-  all_goals
-    first
-    | exact fun i j y hi hj ↦ by
-        rw [hφ i y hi, hφ j y hj, hfg j i y ⟨hj, hi⟩, hT j i y, ContinuousLinearMap.smul_comp,
-          ContinuousLinearMap.comp_smul, smul_smul, ContinuousLinearMap.id_comp]
-    | exact fun i ↦ contMDiffOn_iff_contDiffOn.2 <|
-        (((hf i).contDiffOn_of_finiteDimensional (hU i)).smul contDiffOn_const).congr (hφ i)
+  have hφA (i j : X) (y : V) (hi : y ∈ U i) (hj : y ∈ U j) :
+      (φ j y).val = (Z.coordChange i j (p y)).comp (φ i y).val := by
+    rw [hφ i y hi, hφ j y hj, hfg j i y ⟨hj, hi⟩, hT j i y, ContinuousLinearMap.smul_comp,
+      ContinuousLinearMap.comp_smul, smul_smul, ContinuousLinearMap.id_comp]
+  have hφn (i : X) : ContMDiffOn 𝓘(ℂ, V)
+      𝓘(ℂ, (Fin A.toCore.rank → ℂ) →L[ℂ] Fin A.toCore.rank → ℂ) n (fun y ↦ (φ i y).val) (U i) :=
+    contMDiffOn_iff_contDiffOn.2 <|
+      (((hf i).contDiffOn_of_finiteDimensional (hU i)).smul contDiffOn_const).congr (hφ i)
+  exact ⟨hp.frameFactor φ, hp.contMDiff_frameFactor hφA hp_diff hφn,
+    ⟨(hp.frameFactorIso hφA hp_diff hφn).symm⟩⟩
 
 end IsQuotientCoveringMap
