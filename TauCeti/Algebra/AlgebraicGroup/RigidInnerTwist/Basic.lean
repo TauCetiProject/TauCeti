@@ -5,15 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.PureInnerTwist.Basic
+public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Basic
 
 /-!
 # Rigid inner twists of an affine group
 
 Let `G` be an affine group over a field `k`, let `L/k` be a field extension, and let
 `π : W → Gal(L/k)` be a homomorphism of groups, for instance the projection of an extension `W` of
-the Galois group. The group `W` acts on `G(L)` through `π`. Let `Z` be a subgroup of `G(L)`, for
-instance the points of a finite central subgroup of `G`.
+the Galois group. The action of `W` on `G(L)` is a parameter. The intended action
+is through `π`, as required by `hact` in the descent argument. Let `Z` be a subgroup of `G(L)`,
+for instance the points of a finite central subgroup of `G`.
 
 A **rigid inner twist** of `G` realized by `Z` is a triple `(G', ψ, z)` of an affine group `G'` over
 `k`, an isomorphism `ψ : G_L ≅ G'_L`, and a continuous 1-cocycle `z` of `W` in the discrete group
@@ -37,7 +39,6 @@ and `f` are given by coordinate maps in the opposite direction.
   coordinate Hopf algebra `H`. They form a groupoid.
 * `TauCeti.RigidInnerTwist.homOfPoint`: the isomorphism of a point `g` with
   `z₂(w) = g z₁(w) w(g)⁻¹`.
-* `TauCeti.RigidInnerTwist.ofPure`: a pure inner twist is a rigid one, by inflation of the cocycle.
 * `TauCeti.RigidInnerTwist.ofIsCocomm`: the rigid inner twist `(G, id, z)` of a commutative group.
 
 ## Main results
@@ -62,7 +63,8 @@ open TauCeti.CommHopfAlgCat GaloisPoints
 /-- A **rigid inner twist** of the affine group `G` over `k` with coordinate Hopf algebra `H`,
 realized by the subgroup `Z` of `G(L)`, for a homomorphism `π : W → Gal(L/k)`: a triple `(G', ψ, z)`
 of an affine group `G'` over `k`, an isomorphism `ψ : G_L ≅ G'_L` and a continuous cocycle `z` of
-`W` in `G(L)` with values in `Z` on the kernel of `π` and `ψ⁻¹ ∘ π(w)(ψ) = Ad(z(w))` for all `w`. -/
+`W` in `G(L)` with values in `Z` on the kernel of `π` and `ψ⁻¹ ∘ π(w)(ψ) = Ad(z(w))` for all `w`.
+The action on `G(L)` is a parameter. Descent assumes it factors through `π` via `hact`. -/
 structure RigidInnerTwist {k : Type u} [Field k] (H : _root_.CommHopfAlgCat.{u} k) {L : Type u}
     [Field L] [Algebra k L] {W : Type*} [Group W] [TopologicalSpace W]
     [MulDistribMulAction W (GaloisPoints k H L)] (π : W →* (L ≃ₐ[k] L))
@@ -187,6 +189,13 @@ noncomputable instance : Groupoid (RigidInnerTwist H π Z) where
 theorem inv_point (a : P ⟶ Q) : Hom.point (inv a) = (Hom.point a)⁻¹ :=
   eq_inv_of_mul_eq_one_left (by rw [← comp_point, IsIso.hom_inv_id, id_point])
 
+/-- The isomorphism over `k` of the inverse is the inverse. -/
+@[simp]
+theorem inv_iso (a : P ⟶ Q) : Hom.iso (inv a) = (Hom.iso a).symm := by
+  apply Iso.ext
+  rw [Iso.symm_hom, ← Iso.comp_hom_eq_id, ← Iso.trans_hom, ← comp_iso, IsIso.hom_inv_id, id_iso,
+    Iso.refl_hom]
+
 section Galois
 
 /-- The isomorphism `ψ₂ ∘ Ad(g) ∘ ψ₁⁻¹` over `L`, in coordinates. -/
@@ -194,6 +203,7 @@ private noncomputable def isoOfPoint (P Q : RigidInnerTwist H π Z) (g : GaloisP
     baseChange (K := L) Q.form ≅ baseChange (K := L) P.form :=
   Q.iso ≪≫ conjIso g ≪≫ P.iso.symm
 
+/-- The comparison over `L` intertwines the two splitting isomorphisms up to conjugation. -/
 private theorem isoOfPoint_hom_comp (P Q : RigidInnerTwist H π Z) (g : GaloisPoints k H L) :
     (isoOfPoint P Q g).hom ≫ P.iso.hom = Q.iso.hom ≫ (conjIso g).hom := by
   rw [isoOfPoint, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Category.assoc, Category.assoc,
@@ -226,26 +236,6 @@ theorem homOfPoint_point (hπ : Function.Surjective π)
 
 end Galois
 
-/-- A pure inner twist `(G', ψ, z)` gives the rigid inner twist `(G', ψ, z ∘ π)`, for each `Z`. -/
--- Exposed because the types of the other components depend on the component `form`.
-@[expose, simps]
-noncomputable def ofPure (π : W →ₜ* (L ≃ₐ[k] L)) (Z : Subgroup (GaloisPoints k H L))
-    (hact : ∀ (w : W) (g : GaloisPoints k H L), π w • g = w • g) (P : PureInnerTwist H L) :
-    RigidInnerTwist H (π : W →* (L ≃ₐ[k] L)) Z where
-  form := P.form
-  iso := P.iso
-  cocycle := P.cocycle.map π (.id _) fun w g ↦ by simpa using hact w g
-  scalarConj_iso w := by
-    have h : P.cocycle.map π (.id _) (fun w g ↦ by simpa using hact w g) w =
-        P.cocycle (π w) := by simp
-    exact (P.scalarConj_iso (π w)).trans (by rw [h])
-  cocycle_mem n hn := by
-    have h : P.cocycle.map π (.id _) (fun w g ↦ by simpa using hact w g) n = 1 := by
-      have hn' : π n = 1 := hn
-      simp [hn']
-    rw [h]
-    exact one_mem Z
-
 /-- For a commutative affine group `G`, every cocycle `z` of `W` with values in `Z` on the kernel of
 `π` gives a rigid inner twist `(G, id, z)`, whose underlying group is `G` itself. -/
 -- Exposed because the types of the other components depend on the component `form`.
@@ -256,10 +246,7 @@ noncomputable def ofIsCocomm [Coalgebra.IsCocomm k H] (π : W →* (L ≃ₐ[k] 
   form := H
   iso := Iso.refl _
   cocycle := z
-  scalarConj_iso w := by
-    exact (PureInnerTwist.trivial H L).scalarConj_iso (π w) |>.trans <| by
-      rw [conjIso_of_isCocomm, conjIso_of_isCocomm]
-      rfl
+  scalarConj_iso _ := by exact scalarConj_refl_hom_of_conjIso_eq_refl (conjIso_of_isCocomm _)
   cocycle_mem := hz
 
 end RigidInnerTwist

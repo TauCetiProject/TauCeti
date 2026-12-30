@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.CategoryTheory.Triangulated.Orthogonal.Basic
+import TauCeti.CategoryTheory.Localization.Bousfield
 import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
 
 /-!
@@ -38,12 +39,6 @@ third object. -/
 theorem isZero_obj_obj₃_of_isIso_map {T : Triangle D} (hT : T ∈ distTriang D)
     (h : IsIso (R.map T.mor₁)) : IsZero (R.obj T.obj₃) := by
   apply (adj.rightOrthogonal_essImage_iff _).1
-  apply L.essImage.rightOrthogonal_obj₃_of_isColocal hT
-  -- On objects of the image, postcomposition corresponds under adjunction to
-  -- postcomposition with the isomorphism `R.map T.mor₁`.
-  rw [← L.isoClosure_eq_essImage, ObjectProperty.isoClosure_isColocal]
-  rintro _ ⟨X, rfl⟩
-  exact (adj.comp_map_bijective_iff T.mor₁ X).1
-    (ObjectProperty.isColocal_of_isIso ⊤ (R.map T.mor₁) X trivial)
+  exact L.essImage.rightOrthogonal_obj₃_of_isColocal hT ((adj.isColocal_essImage_iff _).2 h)
 
 end CategoryTheory.Adjunction

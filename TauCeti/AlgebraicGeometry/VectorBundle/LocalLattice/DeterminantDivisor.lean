@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.Lattice.LengthIndex
-public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Basic
+public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Smith
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Principal
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.RegularLocus
 import TauCeti.AlgebraicGeometry.OrderOfVanishing.LengthIndex
 
@@ -62,6 +62,13 @@ noncomputable def determinantDivisor : SchemeWeilDivisor X :=
       (F.localLattice p).lengthIndex (modifiedLattice g.symm p) := by
   rw [WeilDivisor.coeff_eq_apply, determinantDivisor, Finsupp.ofSupportFinite_coe]
 
+/-- At a DVR stalk the coefficient of the determinant divisor is the sum of the
+local Smith exponents, with negative exponents contributing poles. -/
+theorem coeff_determinantDivisor_eq_sum_smithExponents (p : CodimensionOnePoint X)
+    [IsDiscreteValuationRing (X.presheaf.stalk (p : X))] :
+    WeilDivisor.coeff (determinantDivisor g) p = (smithExponents g p).sum := by
+  rw [coeff_determinantDivisor, lengthIndex_modifiedLattice_symm_eq_sum_smithExponents]
+
 @[simp] theorem determinantDivisor_mapIso (φ : E ≅ F) :
     determinantDivisor ((genericFiber X).mapIso φ) = 0 := by
   apply WeilDivisor.ext
@@ -86,6 +93,34 @@ theorem coeff_determinantDivisor_eq_length (p : CodimensionOnePoint X)
         (modifiedLattice g.symm p).comap (F.localLattice p).subtype)).toNat := by
   rw [coeff_determinantDivisor, Submodule.lengthIndex_of_le
     ((modifiedLattice_symm_le_iff g p).mpr hp)]
+
+/-- If a generic isomorphism extends to a map of bundles, its coefficient is the length of
+the stalk of the cokernel. As for `coeff_determinantDivisor_eq_length`, infinite length
+contributes zero. -/
+theorem coeff_determinantDivisor_eq_length_stalk_cokernel (φ : E ⟶ F)
+    (hg : g.hom = (genericFiber X).map φ) (p : CodimensionOnePoint X) :
+    WeilDivisor.coeff (determinantDivisor g) p =
+      (Module.length (X.presheaf.stalk (p : X))
+        ((Limits.cokernel φ.hom).presheaf.stalk p)).toNat := by
+  let e := X.stalkSubringEquiv p
+  have := RingHomInvPair.of_ringEquiv e
+  have := RingHomInvPair.of_ringEquiv_symm e
+  let f := LinearEquiv.ofInjective _ (F.stalkToGenericFiber_injective p)
+  rw [coeff_determinantDivisor_eq_length g p (by
+        rw [hg]
+        exact fun _ hv ↦ genericFiber_map_mem_localLattice φ p hv),
+      ← (φ.hom.cokernelStalkLinearEquiv p).length_eq, localLattice_def]
+  apply congrArg (fun n : ENat ↦ (n.toNat : ℤ))
+  suffices h : (φ.hom.stalkₗ p).range.map f.toLinearMap =
+      (modifiedLattice g.symm p).comap (LinearMap.range (F.stalkToGenericFiber p)).subtype by
+    let q := Submodule.Quotient.equiv _ _ f h
+    exact (LinearMap.length_eq_of_bijective q.toLinearMap q.bijective).symm
+  rw [modifiedLattice_symm, hg, localLattice_def]
+  ext ⟨v, hv⟩
+  simp only [Submodule.mem_map, LinearMap.mem_range, Submodule.mem_comap,
+    Submodule.subtype_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.ofInjective_apply,
+    Subtype.ext_iff, LinearMap.restrictScalars_apply, f]
+  simp [stalkToGenericFiber_naturality]
 
 include hg in
 /-- If the generic map preserves lattices in codimension one, its divisor is effective. -/
@@ -113,6 +148,14 @@ private theorem coeff_determinantDivisor_eq_lengthIndex_trans (p : CodimensionOn
   rw [coeff_determinantDivisor_eq_lengthIndex_trans g.symm g, Iso.symm_self_id,
     Iso.refl_symm, modifiedLattice_refl, WeilDivisor.coeff_neg, coeff_determinantDivisor,
     Submodule.neg_lengthIndex]
+
+/-- The coefficient computed in the source generic fiber, with the target lattice
+transported back along the isomorphism. -/
+theorem coeff_determinantDivisor_eq_lengthIndex (p : CodimensionOnePoint X) :
+    WeilDivisor.coeff (determinantDivisor g) p =
+      (modifiedLattice g p).lengthIndex (E.localLattice p) := by
+  simpa only [determinantDivisor_symm, WeilDivisor.coeff_neg, neg_neg, Iso.symm_symm_eq,
+    Submodule.neg_lengthIndex] using congrArg Neg.neg (coeff_determinantDivisor g.symm p)
 
 /-- The determinant divisor of a composite is the sum of the two divisors. -/
 @[simp] theorem determinantDivisor_trans
@@ -164,6 +207,41 @@ theorem existsUnique_genericFiber_mapIso_eq_iff_weightedDegree_eq_zero
     rw [← coeff_determinantDivisor_eq_zero_iff g p (hg p), hd, WeilDivisor.coeff_zero]
 
 end
+
+section Pullback
+
+variable {Y : Scheme.{u}} [IsIntegral Y]
+
+/-- An isomorphism of schemes transports the local lattice and preserves its index
+relative to any submodule of the generic fiber. -/
+theorem lengthIndex_localLattice_pullback (e : Y ≅ X)
+    (E : FiniteLocallyFreeSheaf X) (y : Y)
+    (L : Submodule (X.stalkSubring (e.hom y)) ((genericFiber X).obj E).obj) :
+    (((pullback e.hom).obj E).localLattice y).lengthIndex
+      (L.map (pullbackGenericSemilinearStalkOfIso e E y)) =
+      (E.localLattice (e.hom y)).lengthIndex L := by
+  let := RingHomInvPair.of_ringEquiv (Scheme.stalkSubringEquivOfIso e y)
+  let := RingHomInvPair.of_ringEquiv (Scheme.stalkSubringEquivOfIso e y).symm
+  have hi : Function.Injective (pullbackGenericSemilinearStalkOfIso e E y) := by
+    simpa only [Function.Injective, pullbackGenericSemilinearStalkOfIso_apply] using
+      pullbackGenericSemilinear_injective e.hom E
+  rw [localLattice_pullback_of_iso, Submodule.lengthIndex_map hi]
+
+/-- Determinant divisors commute with pullback along an isomorphism of schemes. -/
+@[simp]
+theorem determinantDivisor_pullbackGenericIso [NoetherianSpace X] [NoetherianSpace Y] (e : Y ≅ X)
+    {E F : FiniteLocallyFreeSheaf X}
+    (g : (genericFiber X).obj E ≅ (genericFiber X).obj F) :
+    determinantDivisor (pullbackGenericIso e.hom g) = WeilDivisor.pullback
+      (CodimensionOnePoint.isoCongr e).injective (determinantDivisor g) := by
+  apply WeilDivisor.ext
+  intro p
+  rw [WeilDivisor.coeff_pullback, coeff_determinantDivisor, coeff_determinantDivisor,
+    CodimensionOnePoint.coe_isoCongr_apply, ← pullbackGenericIso_symm,
+    modifiedLattice_pullbackGenericIso,
+    lengthIndex_localLattice_pullback]
+
+end Pullback
 
 variable [IsNoetherian X]
 

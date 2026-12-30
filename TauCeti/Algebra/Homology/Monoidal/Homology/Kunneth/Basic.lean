@@ -179,9 +179,9 @@ theorem isIso_homologyKunneth_iff_of_homotopyEquiv (eK : HomotopyEquiv K K')
       (fun q ↦ homologyMap eL.hom q)) :=
     (GradedObject.Monoidal.tensorIso (GradedObject.isoMk _ _ fun p ↦ eK.toHomologyIso p)
       (GradedObject.isoMk _ _ fun q ↦ eL.toHomologyIso q)).isIso_hom
-  have : IsIso (homologyMap (tensorHom eK.hom eL.hom) n) := by
-    rw [tensorHom, ← HomotopyEquiv.mapBifunctor_hom (F := curriedTensor C) (c := c) eK eL]
-    exact ((HomotopyEquiv.mapBifunctor (curriedTensor C) c eK eL).toHomologyIso n).isIso_hom
+  have : IsIso (homologyMap (tensorHom eK.hom eL.hom) n) :=
+    (quasiIsoAt_iff_isIso_homologyMap _ _).1
+      (eK.quasiIsoAt_mapBifunctorMap (curriedTensor C) c eL n)
   rw [← isIso_comp_right_iff (homologyKunneth K L n) (homologyMap (tensorHom eK.hom eL.hom) n),
     ← e, isIso_comp_left_iff]
 
@@ -537,8 +537,8 @@ theorem isIso_homologyKunneth_of_d_eq_zero_of_flat (n : I) : IsIso (homologyKunn
     have hnat : (K.homology p ◁ homologyMap L.cyclesComplexShortComplex.f q) ≫
         homologyCross K L.cyclesComplexShortComplex.X₂ p q n h =
           homologyCross K L.cyclesComplexShortComplex.X₁ p q n h ≫
-            homologyMap (tensorHom (𝟙 K) L.cyclesComplexShortComplex.f) n := by
-      simpa using homologyCross_naturality (𝟙 K) L.cyclesComplexShortComplex.f p q n h
+            homologyMap (tensorHom (𝟙 K) L.cyclesComplexShortComplex.f) n :=
+      homologyCross_naturality_right p q n h L.cyclesComplexShortComplex.f
     rw [← cancel_epi (K.homology p ◁ homologyMap L.cyclesComplexShortComplex.f q),
       ι_homologyKunneth_assoc, reassoc_of% hnat, hψ, ← ι_homologyKunneth_assoc]
     simp [T]
@@ -717,8 +717,8 @@ theorem isIso_homologyKunneth_of_d_eq_zero_of_flat_right (n : I) :
     have hnat : (homologyMap K.cyclesComplexShortComplex.f p ▷ L.homology q) ≫
         homologyCross K.cyclesComplexShortComplex.X₂ L p q n h =
           homologyCross K.cyclesComplexShortComplex.X₁ L p q n h ≫
-            homologyMap (tensorHom K.cyclesComplexShortComplex.f (𝟙 L)) n := by
-      simpa using homologyCross_naturality K.cyclesComplexShortComplex.f (𝟙 L) p q n h
+            homologyMap (tensorHom K.cyclesComplexShortComplex.f (𝟙 L)) n :=
+      homologyCross_naturality_left p q n h K.cyclesComplexShortComplex.f
     rw [← cancel_epi (homologyMap K.cyclesComplexShortComplex.f p ▷ L.homology q),
       ι_homologyKunneth_assoc, reassoc_of% hnat, hψ, ← ι_homologyKunneth_assoc]
     simp [T]
@@ -731,39 +731,6 @@ theorem isIso_homologyKunneth_of_d_eq_zero_of_flat_right (n : I) :
       reassoc_of% hψ, Category.comp_id, IsIso.inv_comp_eq, hnat]
 
 end FlatZeroDifferentialRight
-
-section ModuleCatCross
-
-/-! ### The cross product on classes of cycles of complexes of modules -/
-
-universe u
-
-open scoped TensorProduct
-
-variable {R : Type u} [CommRing R] {I : Type*} [AddMonoid I] {c : ComplexShape I}
-  [c.TensorSigns] [DecidableEq I] (K L : HomologicalComplex (ModuleCat.{u} R) c)
-  {M : HomologicalComplex (ModuleCat.{u} R) c} [HasTensor K L] (p q n : I) (h : p + q = n)
-  [K.HasHomology p] [L.HasHomology q] [(tensorObj K L).HasHomology n] [M.HasHomology n]
-  [PreservesColimitsOfShape WalkingParallelPair (tensorLeft (K.homology p))]
-  [PreservesColimitsOfShape WalkingParallelPair (tensorRight (L.cycles q))]
-  [PreservesColimitsOfShape WalkingParallelPair (tensorRight (L.X (c.prev q)))]
-
-/-- Element-wise form of `HomologicalComplex.homologyπ_tensorHom_homologyCross`, followed by a
-chain map `φ` out of the tensor product: `φ` sends the cross product of the classes of cycles `z`
-and `w` to the class of the image under `φ` of the cycle `z ⊗ w`. -/
-theorem moduleCat_homologyMap_homologyCross_tmul (φ : tensorObj K L ⟶ M) (z : K.cycles p)
-    (w : L.cycles q) :
-    (homologyMap φ n).hom
-        ((homologyCross K L p q n h).hom (K.homologyπ p z ⊗ₜ L.homologyπ q w)) =
-      M.homologyπ n ((cyclesMap φ n).hom ((cyclesCross K L p q n h).hom (z ⊗ₜ w))) := by
-  have h' := congrArg (fun f ↦ f.hom (z ⊗ₜ w))
-    (homologyπ_tensorHom_homologyCross_assoc K L p q n h (homologyMap φ n))
-  rw [homologyπ_naturality] at h'
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
-    ModuleCat.MonoidalCategory.tensorHom_tmul] at h'
-  exact h'
-
-end ModuleCatCross
 
 end HomologicalComplex
 

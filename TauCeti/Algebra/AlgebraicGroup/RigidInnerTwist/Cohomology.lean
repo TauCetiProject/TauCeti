@@ -59,7 +59,8 @@ noncomputable def cohomologyClass (P : RigidInnerTwist H π Z) :
     NonabelianH1.mem_centralRestriction_iff.2 ⟨P.cocycle, P.cocycle_mem, rfl⟩⟩
 
 /-- The cohomology class of `(G', ψ, z)` is the class of `z`. -/
-@[simp]
+-- Keep the cocycle representative out of simp, so coe_cohomologyClass_ofPure can normalize
+-- inflation directly to the map on classes in PureInnerTwist/Cohomology.
 theorem coe_cohomologyClass (P : RigidInnerTwist H π Z) :
     (P.cohomologyClass : NonabelianH1 W (GaloisPoints k H L)) = .mk P.cocycle :=
   (rfl)
@@ -102,7 +103,8 @@ theorem isoClassToH1_injective : Function.Injective (isoClassToH1 H π Z) := by
   exact Quotient.sound ((nonempty_iso_iff hπ hact).mpr h)
 
 /-- **For a commutative group `G` the isomorphism classes of rigid inner twists are
-`H¹(N → W, Z → G)`**: a cocycle `z` gives the rigid inner twist `(G, id, z)`. -/
+`H¹(N → W, Z → G)`** if `W` acts on `G(L)` through a surjective map to `Gal(L/k)` and `k` is the
+fixed field of `Gal(L/k)`. A cocycle `z` gives the rigid inner twist `(G, id, z)`. -/
 theorem isoClassToH1_bijective [Coalgebra.IsCocomm k H] :
     Function.Bijective (isoClassToH1 H π Z) := by
   refine ⟨isoClassToH1_injective hπ hact, fun ⟨x, hx⟩ ↦ ?_⟩

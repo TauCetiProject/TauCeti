@@ -6,15 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Etale.Basic
+import TauCeti.RingTheory.Kaehler.BaseChange
 import TauCeti.RingTheory.Kaehler.FormallyEtale
+import TauCeti.RingTheory.OrzechProperty
 
 /-!
-# Unramified maps between smooth algebras of the same relative dimension
+# Formal étaleness from the ranks of Kähler differentials
 
-Let `R → S → T` be commutative rings with `T` formally smooth over `R` and formally unramified
-over `S`. The map `T ⊗[S] Ω[S⁄R] → Ω[T⁄R]` is then surjective. If `Ω[S⁄R]` is finite free over `S`,
-of rank at most the rank of `Ω[T⁄R]` over `T`, this surjection is bijective, so `T` is formally
-étale over `S`.
+Let `R → S → T` be commutative rings with `H¹(L_{T/R}) = 0` and `T` formally unramified over `S`.
+The map `T ⊗[S] Ω[S⁄R] → Ω[T⁄R]` is then surjective. If `Ω[S⁄R]` is finite free over `S`, of rank at
+most the rank of `Ω[T⁄R]` over `T`, this surjection is bijective, so `T` is formally étale over `S`.
+The condition `H¹(L_{T/R}) = 0` holds when `T` is formally smooth over `R`.
 
 ## Main results
 
@@ -27,27 +29,19 @@ open Module TensorProduct KaehlerDifferential
 
 namespace TauCeti
 
-/-- **Unramified maps between smooth algebras of the same relative dimension are étale.** Let `T`
-be formally smooth over `R` and formally unramified over an intermediate algebra `S`. If the
-differentials `Ω[S⁄R]` are finite free over `S`, of rank at most that of `Ω[T⁄R]` over `T`, then `T`
-is formally étale over `S`. -/
+/-- Let `T` be an `R`-algebra with `H¹(L_{T/R}) = 0`, for example a formally smooth one, and let `T`
+be formally unramified over an intermediate algebra `S`. If the differentials `Ω[S⁄R]` are finite
+free over `S`, of rank at most that of `Ω[T⁄R]` over `T`, then `T` is formally étale over `S`. -/
 theorem formallyEtale_of_formallyUnramified_of_finrank_le {R S T : Type*} [CommRing R]
     [CommRing S] [CommRing T] [Algebra R S] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
-    [Algebra.FormallySmooth R T] [Algebra.FormallyUnramified S T] [Module.Free S Ω[S⁄R]]
-    [Module.Finite S Ω[S⁄R]] (h : finrank S Ω[S⁄R] ≤ finrank T Ω[T⁄R]) :
-    Algebra.FormallyEtale S T := by
-  -- The cokernel of `T ⊗[S] Ω[S⁄R] → Ω[T⁄R]` is `Ω[T⁄S]`, which vanishes.
-  have hsurj : Function.Surjective (mapBaseChange R S T) := fun x ↦
-    (exact_mapBaseChange_map R S T x).mp (Subsingleton.elim _ _)
-  refine formallyEtale_of_bijective_mapBaseChange (R := R) ?_
-  rcases subsingleton_or_nontrivial T with hT | hT
-  · have := Module.subsingleton T (T ⊗[S] Ω[S⁄R])
-    exact ⟨Function.injective_of_subsingleton _, hsurj⟩
+    [Subsingleton (Algebra.H1Cotangent R T)] [Algebra.FormallyUnramified S T]
+    [Module.Free S Ω[S⁄R]] [Module.Finite S Ω[S⁄R]]
+    (h : finrank S Ω[S⁄R] ≤ finrank T Ω[T⁄R]) : Algebra.FormallyEtale S T := by
+  have hsurj := mapBaseChange_surjective_of_formallyUnramified R S T
+  refine formallyEtale_of_bijective_mapBaseChange (R := R) (hsurj.bijective_of_finrank_le ?_)
+  cases subsingleton_or_nontrivial T
+  · rw [finrank_subsingleton, finrank_subsingleton]
   have : Nontrivial S := (algebraMap S T).domain_nontrivial
-  obtain ⟨v, hv⟩ := exists_linearIndependent_of_le_finrank h
-  let b := (finBasis S Ω[S⁄R]).baseChange T
-  have : Module.Finite T Ω[T⁄R] := .of_surjective _ hsurj
-  exact OrzechProperty.bijective_of_surjective_of_injective (b.constr T v) _
-    (b.injective_constr_of_linearIndependent hv) hsurj
+  rwa [finrank_baseChange]
 
 end TauCeti

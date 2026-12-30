@@ -7,8 +7,11 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.Fell.Basic
+import TauCeti.Data.Finset.SubtypeNe
+import TauCeti.Logic.Equiv.Fin.Basic
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.Probability.IdentDistrib
+import TauCeti.MeasureTheory.Measure.AESubset
 
 /-!
 # Capacity functionals of random closed sets
@@ -22,6 +25,9 @@ are `S_0(C_0) = 1 − T(C_0)` and
 
 ## Main results
 
+* `TauCeti.RandomClosedSet.succDiff_eq_sum`: the successive differences are the alternating sums
+  `S_k(C_0; C_1, …, C_k) = ∑_J (-1)^|J| (1 - T(C_0 ∪ ⋃_{i ∈ J} C_i))` over the subsets `J` of
+  `{1, …, k}`, for any set function `T`.
 * `TauCeti.RandomClosedSet.succDiff_eq`: for a probability measure and compact `C_0, …, C_k`,
   `S_k(C_0; C_1, …, C_k) = P(Z ∩ C_0 = ∅, Z ∩ C_i ≠ ∅ for i = 1, …, k)`, in any topological space.
 * `TauCeti.RandomClosedSet.capacity_properties`: in a Hausdorff space, under a probability
@@ -95,6 +101,34 @@ theorem capacity_preimage {E' : Type*} [TopologicalSpace E'] (P : Measure Ω) (Z
   simp only [capacity_def, Closeds.coe_preimage, inter_comm _ C, inter_comm _ (f '' C),
     image_inter_nonempty_iff]
 
+/-- Capacity is additive on a pair of compact sets exactly when almost surely hitting both
+implies hitting their intersection. -/
+theorem capacity_union_add_inter_eq_iff [T2Space E] {P : Measure Ω} [IsFiniteMeasure P]
+    {Z : Ω → Closeds E} (hZ : AEMeasurable Z P) {K L : Set E} (hK : IsCompact K)
+    (hL : IsCompact L) :
+    capacity P Z (K ∪ L) + capacity P Z (K ∩ L) = capacity P Z K + capacity P Z L ↔
+      ∀ᵐ ω ∂P, ((Z ω : Set E) ∩ K).Nonempty → ((Z ω : Set E) ∩ L).Nonempty →
+        ((Z ω : Set E) ∩ (K ∩ L)).Nonempty := by
+  let H := fun C : Set E ↦ {ω | ((Z ω : Set E) ∩ C).Nonempty}
+  have hm {C : Set E} (hC : IsCompact C) : NullMeasurableSet (H C) P :=
+    hZ.nullMeasurableSet_preimage (measurableSet_setOf_inter_nonempty_of_isCompact
+      (Z := id) measurable_id hC)
+  have hu : H (K ∪ L) = H K ∪ H L := by
+    ext
+    simp only [H, mem_ofPred_eq, inter_union_distrib_left, union_nonempty, mem_union]
+  have hi : H (K ∩ L) ⊆ H K ∩ H L := fun _ h ↦
+    ⟨h.mono (inter_subset_inter_right _ inter_subset_left),
+      h.mono (inter_subset_inter_right _ inter_subset_right)⟩
+  have hc (C : Set E) : capacity P Z C = P.real (H C) := by
+    rw [capacity_def, measureReal_def]
+  simp only [hc]
+  rw [hu, ← measureReal_union_add_inter₀ (s := H K) (hm hL), add_right_inj,
+    measureReal_eq_measureReal_iff]
+  have he := ae_subset_iff_measure_inter_eq (hm (hK.inter hL)) (measure_ne_top P (H K ∩ H L))
+  rw [inter_eq_right.mpr hi] at he
+  rw [← he]
+  exact Filter.eventually_congr (Filter.Eventually.of_forall fun _ ↦ and_imp)
+
 /-- The **successive differences** of a set function `T`: `S_0(C_0) = 1 − T(C_0)` and
 `S_k(C_0; C_1, …, C_k) = S_{k−1}(C_0; C_1, …, C_{k−1}) − S_{k−1}(C_0 ∪ C_k; C_1, …, C_{k−1})`. -/
 def succDiff (T : Set E → ℝ) : (k : ℕ) → Set E → (Fin k → Set E) → ℝ
@@ -119,6 +153,30 @@ theorem succDiff_one (T : Set E → ℝ) (C₀ : Set E) (C : Fin 1 → Set E) :
     succDiff T 1 C₀ C = T (C₀ ∪ C 0) - T C₀ := by
   simp only [succDiff_succ, succDiff_zero, Fin.last_zero]
   ring
+
+omit [TopologicalSpace E] in
+/-- The **successive differences as alternating sums**: `S_k(C_0; C_1, …, C_k)` is the sum of
+`(-1)^|J| (1 - T(C_0 ∪ ⋃_{i ∈ J} C_i))` over the subsets `J` of `{1, …, k}`. -/
+theorem succDiff_eq_sum (T : Set E → ℝ) (k : ℕ) (C₀ : Set E) (C : Fin k → Set E) :
+    succDiff T k C₀ C = ∑ J : Finset (Fin k), (-1 : ℝ) ^ J.card * (1 - T (C₀ ∪ ⋃ i ∈ J, C i)) := by
+  induction k generalizing C₀ with
+  | zero => simp [show (default : Finset (Fin 0)) = ∅ from Subsingleton.elim _ _]
+  | succ k ih =>
+    let e := finSuccAboveEquiv (Fin.last k)
+    have hJ (J : Finset (Fin k)) :
+        (⋃ i ∈ (e.finsetCongr J).map (Function.Embedding.subtype _), C i) =
+          ⋃ i ∈ J, Fin.init C i := by
+      simp only [Equiv.finsetCongr_apply, Finset.map_eq_image, Finset.set_biUnion_finset_image,
+        Function.Embedding.coe_subtype, Equiv.coe_toEmbedding, e, finSuccAboveEquiv_last_apply,
+        Fin.init_def]
+    rw [Fintype.sum_finset_eq_sum_map_subtype_add_sum_insert (Fin.last k),
+      ← e.finsetCongr.sum_comp, ← e.finsetCongr.sum_comp, succDiff_succ, ih, ih]
+    have hnot (J : Finset {i // i ≠ Fin.last k}) :
+        Fin.last k ∉ J.map (Function.Embedding.subtype _) :=
+      J.notMem_map_subtype_of_not_property (not_not_intro rfl)
+    simp only [Finset.set_biUnion_insert, hJ, Finset.card_insert_of_notMem (hnot _)]
+    simp only [Finset.card_map, Equiv.finsetCongr_apply, pow_succ, mul_neg_one, neg_mul,
+      Finset.sum_neg_distrib, ← union_assoc, sub_eq_add_neg]
 
 /-- For a random closed set under a finite measure and a compact set `C`, the measure of the event
 of missing `C` is the total mass minus `T(C)`. -/

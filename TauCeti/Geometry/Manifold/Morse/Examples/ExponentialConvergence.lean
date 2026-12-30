@@ -101,7 +101,8 @@ theorem maximalIntegralCurve_neg_mgradient_pow_four {x₀ t : ℝ} (ht : 0 < 1 +
   have h0 : (0 : ℝ) ∈ Ioo a (max t 0 + 1) :=
     ⟨ha0.trans_le (min_le_right _ _), by linarith [le_max_right t 0]⟩
   simpa using eqOn_maximalIntegralCurve_neg_mgradient_of_hasDerivAt (f := fun y : ℝ ↦ y ^ 4)
-    (contDiff_id.pow 4) h0 (fun s hs ↦ hasDerivAt_mul_rpow_neg_gradient_pow_four (hpos s hs.1)) hIoo
+    (fun _ _ ↦ (contDiff_id.pow 4).contDiffAt) h0
+    (fun s hs ↦ hasDerivAt_mul_rpow_neg_gradient_pow_four (hpos s hs.1)) hIoo
 
 /-- The trajectory of `-grad x⁴` through any `x₀` converges to the critical point `0`. -/
 theorem tendsto_maximalIntegralCurve_neg_mgradient_pow_four (x₀ : ℝ) :
@@ -218,7 +219,8 @@ theorem maximalIntegralCurve_neg_mgradient_sq_sub_sq (a t : ℝ) :
         (fun z : EuclideanSpace ℝ (Fin 2) ↦ z 0 ^ 2 - z 1 ^ 2)) (EuclideanSpace.single 0 a) t =
       EuclideanSpace.single 0 (a * Real.exp (-(2 * t))) := by
   have hb : 0 < |t| + 1 := by positivity
-  simpa using eqOn_maximalIntegralCurve_neg_mgradient_of_hasDerivAt contDiff_sq_sub_sq
+  simpa using eqOn_maximalIntegralCurve_neg_mgradient_of_hasDerivAt
+    (fun _ _ ↦ contDiff_sq_sub_sq.contDiffAt)
     (a := -(|t| + 1)) (b := |t| + 1) ⟨neg_lt_zero.2 hb, hb⟩
     (fun s _ ↦ hasDerivAt_sqSubSqTrajectory a s)
     ⟨by linarith [neg_abs_le t], by linarith [le_abs_self t]⟩

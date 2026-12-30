@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.Algebra.Colimit.Ring.Iterate
+public import TauCeti.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.WittVector.Frobenius.Basic
 public import TauCeti.RingTheory.WittVector.Ideal.Basic
 public import TauCeti.RingTheory.WittVector.MapEquiv
@@ -64,6 +65,8 @@ a nil ideal of unbounded exponent is one, yet its `W(f)[1/F]` is not injective. 
   if `f` has an inverse up to the `p ^ N`-th power map.
 * `TauCeti.WittVector.FrobeniusInverted.isLocalization_away_natCast`: inverting `p` in
   `W(A)[1/F]` inverts `p` in `W(A)`.
+* `TauCeti.WittVector.surjective_awayNatCastMap_frobenius_pow`: the powers of the Frobenius are
+  surjective on `W(A)[1/p]`.
 
 ## References
 
@@ -289,5 +292,23 @@ theorem isLocalization_away_natCast [CharP A p] (L : Type*) [CommRing L]
     linear_combination this
 
 end FrobeniusInverted
+
+variable {p A} in
+/-- The powers of the Frobenius are surjective on `W(A)[1/p]`, for every commutative ring `A`. -/
+theorem surjective_awayNatCastMap_frobenius_pow (r : ℕ) :
+    Function.Surjective (Localization.awayNatCastMap p ((frobenius : 𝕎 A →+* 𝕎 A) ^ r)) := by
+  intro y
+  obtain ⟨n, w, hw⟩ := IsLocalization.Away.surj (p : 𝕎 A) y
+  have hp := (IsLocalization.Away.algebraMap_isUnit
+    (S := Localization.Away (p : 𝕎 A)) (p : 𝕎 A)).pow (n + r)
+  -- As `F ^ r (V ^ r w) = p ^ r w`, the element `V ^ r w / p ^ (n + r)` maps to `w / p ^ n = y`.
+  obtain ⟨z, hz⟩ := hp.dvd (a := algebraMap _ _ (verschiebung^[r] w))
+  refine ⟨z, hp.mul_left_cancel ?_⟩
+  have := congrArg (Localization.awayNatCastMap p ((frobenius : 𝕎 A →+* 𝕎 A) ^ r)) hz
+  rw [Localization.awayNatCastMap_algebraMap, RingHom.coe_pow,
+    iterate_frobenius_iterate_verschiebung, map_mul, ← hw, map_mul, map_pow, map_pow,
+    Localization.awayNatCastMap_algebraMap, map_natCast ((frobenius : 𝕎 A →+* 𝕎 A) ^ r)] at this
+  rw [← this, pow_add]
+  ring
 
 end TauCeti.WittVector

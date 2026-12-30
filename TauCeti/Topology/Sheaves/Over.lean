@@ -13,6 +13,7 @@ public import TauCeti.CategoryTheory.Sites.GlobalSections
 public import TauCeti.CategoryTheory.Sites.Over.Basic
 
 public import Mathlib.Topology.Sheaves.Over
+public import TauCeti.Topology.Sheaves.Stalks
 public import TauCeti.Topology.Category.TopCat.Opens
 
 /-!
@@ -42,6 +43,8 @@ The construction of the dense-subsite instances is adapted from
   and transporting it along `overEquivalence` is pushforward along the image functor `f(-)`.
 * `TopologicalSpace.Opens.isLeftAdjoint_sheafRestrict`: restriction of sheaves to an open subset
   is a left adjoint whenever restriction to the over site is a left adjoint.
+* `TopologicalSpace.Opens.sheafRestrictCompStalkFunctorIso`: restriction to an open subset
+  preserves the stalk at each point of that subset, compatibly with germs.
 * `TopologicalSpace.Opens.coversTop_over_iff`: the coverings of the terminal object of the site of
   open subsets of `U` are the open coverings of `U`.
 -/
@@ -143,6 +146,43 @@ instance sheafRestrict_additive {X : Type*} [TopologicalSpace X] (U : Opens X)
     (U.sheafRestrict (X := TopCat.of X) (C := A)).Additive := by
   unfold TopologicalSpace.Opens.sheafRestrict
   infer_instance
+
+section Stalks
+
+open CategoryTheory.Limits TopCat.Presheaf Opposite
+
+variable {X : TopCat.{u}} (U : Opens X) {A : Type*} [Category.{u} A] [HasColimits A]
+
+/-- Restricting a sheaf to an open subset does not change its stalk at a point of the subset.
+The comparison is natural in the sheaf. -/
+noncomputable def sheafRestrictCompStalkFunctorIso (y : U) :
+    U.sheafRestrict ⋙ TopCat.Sheaf.forget A (TopCat.of U) ⋙
+      stalkFunctor (X := TopCat.of U) A y ≅
+    TopCat.Sheaf.forget A X ⋙ stalkFunctor A (y : X) :=
+  (TopCat.Sheaf.forget A X).isoWhiskerLeft
+    (U.isOpenEmbedding.isOpenMap.whiskeringLeftCompStalkFunctorIso (y : TopCat.of U))
+
+/-- The stalk comparison takes a germ on the open subset to its germ on the image open. -/
+@[simp, reassoc]
+lemma germ_sheafRestrictCompStalkFunctorIso_hom_app (F : X.Sheaf A) (V : Opens U)
+    (y : U) (hy : y ∈ V) :
+    germ (X := TopCat.of U) (U.sheafRestrict.obj F).obj V y hy ≫
+      (U.sheafRestrictCompStalkFunctorIso y).hom.app F =
+    F.presheaf.germ (U.isOpenEmbedding.functor.obj V) (y : X) ⟨y, hy, rfl⟩ :=
+  germ_whiskeringLeftCompStalkFunctorIso_hom_app U.isOpenEmbedding.isOpenMap
+    (y : TopCat.of U) F.presheaf V hy
+
+/-- The inverse comparison sends a germ on the image open back to the restricted germ. -/
+@[simp, reassoc]
+lemma germ_sheafRestrictCompStalkFunctorIso_inv_app (F : X.Sheaf A) (V : Opens U)
+    (y : U) (hy : y ∈ V) :
+    F.presheaf.germ (U.isOpenEmbedding.functor.obj V) (y : X) ⟨y, hy, rfl⟩ ≫
+      (U.sheafRestrictCompStalkFunctorIso y).inv.app F =
+    germ (X := TopCat.of U) (U.sheafRestrict.obj F).obj V y hy :=
+  germ_whiskeringLeftCompStalkFunctorIso_inv_app U.isOpenEmbedding.isOpenMap
+    (y : TopCat.of U) F.presheaf V hy
+
+end Stalks
 
 end TopologicalSpace.Opens
 

@@ -84,6 +84,12 @@ theorem mem_positiveSolutions {Φ : Matrix κ ι ℤ} {α : ι → ℕ} :
     α ∈ Φ.positiveSolutions ↔ α ∈ Φ.solutionMonoid ∧ ∀ i, 0 < α i :=
   Iff.rfl
 
+/-- The positive solutions are the solutions `α` with `1 ≤ α` in the pointwise order. -/
+theorem mem_positiveSolutions_iff_one_le {Φ : Matrix κ ι ℤ} {α : ι → ℕ} :
+    α ∈ Φ.positiveSolutions ↔ α ∈ Φ.solutionMonoid ∧ 1 ≤ α := by
+  simp only [mem_positiveSolutions, Pi.le_def, Pi.one_apply, Nat.one_le_iff_ne_zero,
+    Nat.pos_iff_ne_zero]
+
 theorem positiveSolutions_subset_solutionMonoid (Φ : Matrix κ ι ℤ) :
     Φ.positiveSolutions ⊆ Φ.solutionMonoid :=
   fun _ h => h.1
@@ -105,6 +111,20 @@ theorem nsmulSaturated_solutionMonoid (Φ : Matrix κ ι ℤ) : Φ.solutionMonoi
 theorem fg_solutionMonoid (Φ : Matrix κ ι ℤ) : Φ.solutionMonoid.FG := by
   rw [solutionMonoid, ← AddMonoidHom.comap_bot']
   exact AddSubmonoid.FG.bot.comap _
+
+/-- If a solution plus a vector is a solution, then the vector is a solution. -/
+theorem mem_solutionMonoid_of_add_mem {Φ : Matrix κ ι ℤ} {α β : ι → ℕ}
+    (hα : α ∈ Φ.solutionMonoid) (h : α + β ∈ Φ.solutionMonoid) : β ∈ Φ.solutionMonoid := by
+  rw [mem_solutionMonoid] at *
+  have hsum : (fun i => ((α + β) i : ℤ)) = (fun i => (α i : ℤ)) + fun i => (β i : ℤ) := by
+    ext; simp
+  rwa [hsum, mulVec_add, hα, zero_add] at h
+
+/-- The difference `β - α` of two solutions with `α ≤ β` is a solution. -/
+theorem tsub_mem_solutionMonoid {Φ : Matrix κ ι ℤ} {α β : ι → ℕ} (hα : α ∈ Φ.solutionMonoid)
+    (hβ : β ∈ Φ.solutionMonoid) (h : α ≤ β) : β - α ∈ Φ.solutionMonoid :=
+  mem_solutionMonoid_of_add_mem hα (by rwa [show α + (β - α) = β from funext fun i =>
+    Nat.add_sub_cancel' (h i)])
 
 /-- There is a positive solution exactly when no coordinate vanishes on all solutions. -/
 theorem positiveSolutions_nonempty_iff {Φ : Matrix κ ι ℤ} :

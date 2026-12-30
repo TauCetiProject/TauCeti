@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.SU11.MatrixElement
+public import TauCeti.RepresentationTheory.SU11.MatrixElement.Basic
 public import Mathlib.Analysis.SpecialFunctions.Arcosh
 
 /-!
@@ -24,15 +24,15 @@ the sum over the weights `k ∈ -e/2 + ℤ`, where
 The identity holds for every complex degree `τ`.
 
 At `m' = m = 0` the phase is `1`, and the addition theorem expresses the Legendre function
-`P_τ(x) = 𝔓^τ_{00}(arcosh x)` at `x = cosh t₁ cosh t₂ + sinh t₁ sinh t₂ cos φ` as a Fourier series
-in `φ`. At `φ = 0` the boosts compose, `b_{t₁} b_{t₂} = b_{t₁ + t₂}`, and at `t₂ = -t₁` they
-cancel, which gives the matrix of `T(b_{t₁ + t₂})` and the inverse matrix of `T(b_t)`.
+`P_τ(x) = 𝔓^τ_{00}(x)` at `x = cosh t₁ cosh t₂ + sinh t₁ sinh t₂ cos φ` as a Fourier series in `φ`.
+At `φ = 0` the boosts compose, `b_{t₁} b_{t₂} = b_{t₁ + t₂}`, and at `t₂ = -t₁` they cancel, which
+gives the matrix of `T(b_{t₁ + t₂})` and the inverse matrix of `T(b_t)`.
 
 ## Main results
 
 * `TauCeti.SU11.hasSum_boostMatrixElement_addition`: the addition theorem.
 * `TauCeti.SU11.hasSum_boostMatrixElement_zero_zero_addition`: at `m' = m = 0`,
-  `𝔓^τ_{00}(arcosh x) = Σ_k e^{ikφ} 𝔓^τ_{0k}(cosh t₁) 𝔓^τ_{k0}(cosh t₂)`.
+  `𝔓^τ_{00}(x) = Σ_k e^{ikφ} 𝔓^τ_{0k}(cosh t₁) 𝔓^τ_{k0}(cosh t₂)`.
 * `TauCeti.SU11.hasSum_boostMatrixElement_add`: at `φ = 0`,
   `Σ_k 𝔓^τ_{m'k}(cosh t₁) 𝔓^τ_{km}(cosh t₂) = 𝔓^τ_{m'm}(cosh (t₁ + t₂))`.
 * `TauCeti.SU11.hasSum_boostMatrixElement_mul_boostMatrixElement_neg`: the inverse,
@@ -82,8 +82,9 @@ theorem hasSum_boostMatrixElement_addition (τ : ℂ) (e : Fin 2) (n' n : ℤ) (
     add_zero, mul_assoc]
 
 /-- **The Legendre addition theorem.** At `m' = m = 0`, with
-`x = cosh t₁ cosh t₂ + sinh t₁ sinh t₂ cos φ`, the Legendre function
-`P_τ(x) = 𝔓^τ_{00}(arcosh x)` is `Σ_{k ∈ ℤ} e^{ikφ} 𝔓^τ_{0k}(cosh t₁) 𝔓^τ_{k0}(cosh t₂)`. -/
+`x = cosh t₁ cosh t₂ + sinh t₁ sinh t₂ cos φ`, the Legendre function `P_τ(x) = 𝔓^τ_{00}(x)`, the
+value of `boostMatrixElement τ 0 0` at `arcosh x`, is
+`Σ_{k ∈ ℤ} e^{ikφ} 𝔓^τ_{0k}(cosh t₁) 𝔓^τ_{k0}(cosh t₂)`. -/
 theorem hasSum_boostMatrixElement_zero_zero_addition (τ : ℂ) (t₁ t₂ φ : ℝ) :
     HasSum (fun k : ℤ =>
         exp (((k * φ : ℝ) : ℂ) * I) * boostMatrixElement τ 0 k t₁ * boostMatrixElement τ k 0 t₂)

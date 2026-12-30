@@ -375,7 +375,13 @@ variable {R : Type u} {M : Type v} {N : Type w} [CommRing R]
 /-- The special orthogonal group: the orthogonal automorphisms of determinant one.
 
 The determinant is Mathlib's `LinearEquiv.det`, which is `1` by convention on a module that is not
-finite free; on such a module this subgroup is therefore all of `orthogonalGroup Q`. -/
+finite free; on such a module this subgroup is therefore all of `orthogonalGroup Q`.
+
+This is the usual special orthogonal group when `2` is invertible. Over a field of characteristic
+two every orthogonal automorphism of a nondegenerate form has determinant one, so this subgroup is
+the whole orthogonal group. In even dimension the group usually called special orthogonal is then
+the kernel of the Dickson invariant, a proper subgroup in positive dimension; in odd dimension the
+determinant definition is the usual one. -/
 noncomputable def specialOrthogonalGroup (Q : QuadraticMap R M N) :
     Subgroup (M ≃ₗ[R] M) :=
   orthogonalGroup Q ⊓ (LinearEquiv.det (R := R) (M := M)).ker
@@ -796,6 +802,14 @@ theorem coe_orthogonalToGeneralLinear
   ext i j
   simp only [orthogonalToGeneralLinear_apply, LinearMap.toMatrix'_apply,
     LinearEquiv.coe_toLinearMap]
+
+/-- An orthogonal transformation acts through its coordinate matrix. This is not a simp lemma:
+`coe_orthogonalToGeneralLinear` already rewrites its left-hand side. -/
+theorem orthogonalToGeneralLinear_mulVec {Q : QuadraticMap R (n → R) N} (g : orthogonalGroup Q)
+    (v : n → R) :
+    ((orthogonalToGeneralLinear Q g : Matrix.GeneralLinearGroup n R) : Matrix n n R) *ᵥ v =
+      (g : (n → R) ≃ₗ[R] (n → R)) v := by
+  rw [coe_orthogonalToGeneralLinear, LinearMap.toMatrix'_mulVec, LinearEquiv.coe_toLinearMap]
 
 /-- The coordinate inclusion of an orthogonal group is injective. -/
 theorem orthogonalToGeneralLinear_injective

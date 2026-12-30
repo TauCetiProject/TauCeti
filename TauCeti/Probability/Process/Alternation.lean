@@ -40,6 +40,9 @@ When `T` is countable and `X` is adapted, `regularitySet T X d` is known at time
 * `TauCeti.exists_tendsto_nhdsGT_of_notMem_infiniteAlt`,
   `TauCeti.exists_tendsto_nhdsLT_of_notMem_infiniteAlt`: Doob's criterion.
 * `TauCeti.isRegularityFamily_regularitySet`: `regularitySet T X` is a regularity family.
+* `TauCeti.exists_tendsto_nhdsGT_of_forall_mem_regularitySet`,
+  `TauCeti.exists_tendsto_nhdsLT_of_forall_mem_regularitySet`: a path which is regular between any
+  two times has one-sided limits at every time.
 * `MeasureTheory.StronglyAdapted.measurableSet_regularitySet`: measurability at time `d`.
 
 ## References
@@ -309,13 +312,18 @@ structure IsRegularityFamily [Preorder ι] [TopologicalSpace ι] {E : Type*} [To
   exists_tendsto_nhdsLT ⦃x d : ι⦄ ⦃ω : Ω⦄ (hxd : x ≤ d) (hω : ω ∈ R d) :
     ∃ y, Tendsto (X · ω) (𝓝[T ∩ Iio x] x) (𝓝 y)
 
+/-- A path which is regular along the times of `S` up to `e` is regular along any smaller set of
+times. -/
+theorem regularitySet_subset_regularitySet [Preorder ι] {S : Set ι} {d e : ι}
+    (h : T ∩ Iic d ⊆ S ∩ Iic e) : regularitySet S X e ⊆ regularitySet T X d :=
+  fun _ ⟨hω, M, hM⟩ ↦ ⟨fun q r hqr hT ↦
+    hω q r hqr (infiniteAlt_subset_infiniteAlt h le_rfl le_rfl hT), M, fun s hs ↦ hM s (h hs)⟩
+
 /-- A path which is regular up to a time is regular up to every earlier time. -/
 theorem regularitySet_antitone [Preorder ι] (T : Set ι) (X : ι → Ω → ℝ) :
-    Antitone (regularitySet T X) := by
-  rintro d e hde ω ⟨hω, M, hM⟩
-  have hsub : T ∩ Iic d ⊆ T ∩ Iic e := inter_subset_inter_right _ (Iic_subset_Iic.2 hde)
-  exact ⟨fun q r hqr h ↦ hω q r hqr (infiniteAlt_subset_infiniteAlt hsub le_rfl le_rfl h),
-    M, fun s hs ↦ hM s (hsub hs)⟩
+    Antitone (regularitySet T X) :=
+  fun _ _ hde ↦ regularitySet_subset_regularitySet
+    (inter_subset_inter_right _ (Iic_subset_Iic.2 hde))
 
 /-- Bounded paths with finitely many alternations between rational numbers have one-sided limits. -/
 theorem isRegularityFamily_regularitySet [LinearOrder ι] [TopologicalSpace ι]
@@ -332,6 +340,29 @@ theorem isRegularityFamily_regularitySet [LinearOrder ι] [TopologicalSpace ι]
     have hsub : T ∩ Iio x ⊆ T ∩ Iic d := fun s hs ↦ ⟨hs.1, hs.2.le.trans hxd⟩
     exact exists_tendsto_nhdsLT_of_notMem_infiniteAlt (fun s hs ↦ hM s (hsub hs))
       fun q r hqr h ↦ hω q r hqr (infiniteAlt_subset_infiniteAlt hsub le_rfl le_rfl h)
+
+/-- If the path of `X` along `T` is regular between any two times, then it has a limit along `T`
+from the right at every time. -/
+theorem exists_tendsto_nhdsGT_of_forall_mem_regularitySet [LinearOrder ι] [TopologicalSpace ι]
+    [OrderClosedTopology ι] (h : ∀ r d, ω ∈ regularitySet (T ∩ Ici r) X d) (x : ι) :
+    ∃ y, Tendsto (X · ω) (𝓝[T ∩ Ioi x] x) (𝓝 y) := by
+  obtain hT | ⟨d, -, hxd⟩ := (T ∩ Ioi x).eq_empty_or_nonempty
+  · simp [hT]
+  · have hsub : T ∩ Ioi x ⊆ T ∩ Ici x ∩ Ioi x := fun s hs ↦ ⟨⟨hs.1, hs.2.le⟩, hs.2⟩
+    obtain ⟨y, hy⟩ := (isRegularityFamily_regularitySet _ X).exists_tendsto_nhdsGT hxd (h x d)
+    exact ⟨y, hy.mono_left (nhdsWithin_mono _ hsub)⟩
+
+/-- If the path of `X` along `T` is regular between any two times, then it has a limit along `T`
+from the left at every time. -/
+theorem exists_tendsto_nhdsLT_of_forall_mem_regularitySet [LinearOrder ι] [TopologicalSpace ι]
+    [OrderClosedTopology ι] (h : ∀ r d, ω ∈ regularitySet (T ∩ Ici r) X d) (x : ι) :
+    ∃ y, Tendsto (X · ω) (𝓝[T ∩ Iio x] x) (𝓝 y) := by
+  obtain hT | ⟨r, -, hrx⟩ := (T ∩ Iio x).eq_empty_or_nonempty
+  · simp [hT]
+  · obtain ⟨y, hy⟩ := (isRegularityFamily_regularitySet _ X).exists_tendsto_nhdsLT le_rfl (h r x)
+    refine ⟨y, hy.mono_left (nhdsWithin_le_of_mem ?_)⟩
+    filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hrx)]
+      with s hs hrs using ⟨⟨hs.1, hrs.le⟩, hs.2⟩
 
 /-- Along a countable set of times, the regularity set at `d` is measurable for any σ-algebra for
 which the values of the process at these times up to `d` are. -/

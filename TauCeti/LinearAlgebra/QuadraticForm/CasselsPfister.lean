@@ -18,9 +18,10 @@ the mixed terms of `Q`, so the theorem holds in every characteristic, and `Q` ma
 isotropic.
 
 For anisotropic `Q` there is also a constrained form (Elman--Karpenko--Merkurjev,
-Proposition 17.9): if `v` has `Q(v) ∈ K[t]` and polar pairing `b_Q(s, v) ∈ K[t]` with a fixed
-vector `s` with coordinates in `K`, then a polynomial vector `w` has the same value and the same
-pairing with `s`.
+Proposition 17.9): if `v` has `Q(v) ∈ K[t]` and polar pairings `b_Q(s_j, v) ∈ K[t]` with a fixed
+family of vectors `s_j` with coordinates in `K`, then a polynomial vector `w` has the same value
+and the same pairings with every `s_j`. The source states it for one vector `s`; the proof keeps
+the pairing with every constant vector at once.
 
 ## Implementation notes
 
@@ -30,8 +31,8 @@ coordinate of `r` of degree less than that of `f`. If `r = 0` then `Q(w) = h`. O
 is nonzero, because `Q` stays anisotropic over `K[t]`, and `Q(r) = f g` with `g ≠ 0` of smaller
 degree than `f`. Reflecting `u / f` in `r` and multiplying by `g` gives the vector
 `u' = (Q(w) - h) u + (2 f h - b_Q(u, w)) w` with `Q(u') = g² h`, and induction on the degree of
-the denominator applies. The pairing with a constant vector `s` is carried along: `b_Q(s, r)` is
-divisible by `f` and of smaller degree, hence zero.
+the denominator applies. The pairing with each constant vector `s` is carried along: `b_Q(s, r)`
+is divisible by `f` and of smaller degree, hence zero.
 
 For isotropic `Q`, take a nonzero vector `e` with `Q(e) = 0`. Either `e` is outside the kernel of
 the polar form, and then `Q` contains a hyperbolic pair and represents every element of every
@@ -43,7 +44,7 @@ dimension applies.
 ## Main results
 
 * `QuadraticForm.exists_extendScalars_polynomial_eq_and_polar_eq_of_eq_sq_mul`: the descent for
-  anisotropic `Q`, with a fixed polar pairing.
+  anisotropic `Q`, with fixed polar pairings against a family of vectors.
 * `QuadraticForm.exists_extendScalars_polynomial_eq_of_eq_sq_mul`: if `f² h` is a value of `Q` over
   `K[t]` with `f ≠ 0`, then so is `h`, for every `Q`.
 * `QuadraticForm.exists_extendScalars_polynomial_eq_and_polar_eq`: the constrained
@@ -69,21 +70,20 @@ namespace QuadraticForm
 variable {K : Type*} [Field K] {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- One step of the Cassels–Pfister descent for anisotropic `Q`: if `Q(u) = f² h` and
-`b_Q(s, u) = f k` with `f ≠ 0`, then either `u / f` is already a polynomial vector with value `h`
-and pairing `k`, or the reflection of `u / f` in the remainder of `u` modulo `f`, scaled by some
-`g ≠ 0` of smaller degree than `f`, is a polynomial vector `u'` with `Q(u') = g² h` and
-`b_Q(s, u') = g k`. -/
-private theorem exists_eq_or_exists_natDegree_lt {Q : QuadraticForm K (ι → K)}
-    (hQ : Q.Anisotropic) (s : ι → K) {f h k : K[X]} (hf : f ≠ 0) {u : ι → K[X]}
-    (hu : extendScalars K[X] Q u = f ^ 2 * h)
-    (hus : polar (extendScalars K[X] Q) (algebraMap K K[X] ∘ s) u = f * k) :
+`b_Q(s_j, u) = f k_j` for every `j`, with `f ≠ 0`, then either `u / f` is already a polynomial
+vector with value `h` and pairings `k_j`, or the reflection of `u / f` in the remainder of `u`
+modulo `f`, scaled by some `g ≠ 0` of smaller degree than `f`, is a polynomial vector `u'` with
+`Q(u') = g² h` and `b_Q(s_j, u') = g k_j`. -/
+private theorem exists_eq_or_exists_natDegree_lt {μ : Type*} {Q : QuadraticForm K (ι → K)}
+    (hQ : Q.Anisotropic) (s : μ → ι → K) {f h : K[X]} {k : μ → K[X]} (hf : f ≠ 0)
+    {u : ι → K[X]} (hu : extendScalars K[X] Q u = f ^ 2 * h)
+    (hus : ∀ j, polar (extendScalars K[X] Q) (algebraMap K K[X] ∘ s j) u = f * k j) :
     (∃ w : ι → K[X], extendScalars K[X] Q w = h ∧
-      polar (extendScalars K[X] Q) (algebraMap K K[X] ∘ s) w = k) ∨
+      ∀ j, polar (extendScalars K[X] Q) (algebraMap K K[X] ∘ s j) w = k j) ∨
     ∃ g : K[X], g ≠ 0 ∧ g.natDegree < f.natDegree ∧ ∃ u' : ι → K[X],
       extendScalars K[X] Q u' = g ^ 2 * h ∧
-      polar (extendScalars K[X] Q) (algebraMap K K[X] ∘ s) u' = g * k := by
+      ∀ j, polar (extendScalars K[X] Q) (algebraMap K K[X] ∘ s j) u' = g * k j := by
   set P := extendScalars K[X] Q
-  set S := algebraMap K K[X] ∘ s
   -- divide `u = f w + r` coordinatewise, with remainder `r`
   set w : ι → K[X] := fun i ↦ u i / f
   set r : ι → K[X] := fun i ↦ u i % f
@@ -92,9 +92,9 @@ private theorem exists_eq_or_exists_natDegree_lt {Q : QuadraticForm K (ι → K)
   by_cases hr : r = 0
   · -- `u = f w`, so `w` itself works
     have hu_eq : u = f • w := by rw [← sub_eq_zero, ← hr_eq, hr]
-    refine .inl ⟨w, mul_left_cancel₀ (pow_ne_zero 2 hf) ?_, mul_left_cancel₀ hf ?_⟩
+    refine .inl ⟨w, mul_left_cancel₀ (pow_ne_zero 2 hf) ?_, fun j ↦ mul_left_cancel₀ hf ?_⟩
     · rw [← hu, hu_eq, QuadraticMap.map_smul, smul_eq_mul, pow_two]
-    · rw [← hus, hu_eq, polar_smul_right, smul_eq_mul]
+    · rw [← hus j, hu_eq, polar_smul_right, smul_eq_mul]
   -- otherwise `f` is not constant and every coordinate of `r` has smaller degree than `f`
   have hdeg : f.natDegree ≠ 0 := by
     intro h0
@@ -115,33 +115,36 @@ private theorem exists_eq_or_exists_natDegree_lt {Q : QuadraticForm K (ι → K)
     have h1 := natDegree_extendScalars_le Q hr_deg
     rw [hPr, natDegree_mul hf hg] at h1
     omega
-  -- the pairing of `s` with `r` is divisible by `f` and of smaller degree, hence zero
-  have hSw : polar P S w = k := by
-    have h1 : polar P S r = f * (k - polar P S w) := by
+  -- the pairing of each `s j` with `r` is divisible by `f` and of smaller degree, hence zero
+  have hSw (j : μ) : polar P (algebraMap K K[X] ∘ s j) w = k j := by
+    have h1 : polar P (algebraMap K K[X] ∘ s j) r =
+        f * (k j - polar P (algebraMap K K[X] ∘ s j) w) := by
       rw [hr_eq, polar_sub_right, polar_smul_right, hus, smul_eq_mul]
       ring
     by_contra hne
-    have h2 := natDegree_polar_extendScalars_le Q (x := S) (D₁ := 0) (fun _ ↦ by simp [S]) hr_deg
+    have h2 := natDegree_polar_extendScalars_le Q (x := algebraMap K K[X] ∘ s j) (D₁ := 0)
+      (fun _ ↦ by simp) hr_deg
     rw [h1, natDegree_mul hf (sub_ne_zero.mpr (Ne.symm hne))] at h2
     omega
-  -- the reflection of `u / f` in `r`, scaled by `g`, has value `g² h` and pairing `g k`
-  refine .inr ⟨g, hg, hg_deg, (P w - h) • u + (2 * f * h - B) • w, ?_, ?_⟩
+  -- the reflection of `u / f` in `r`, scaled by `g`, has value `g² h` and pairings `g k j`
+  refine .inr ⟨g, hg, hg_deg, (P w - h) • u + (2 * f * h - B) • w, ?_, fun j ↦ ?_⟩
   · simp only [QuadraticMap.map_add P, QuadraticMap.map_smul, polar_smul_left, polar_smul_right,
       hu, smul_eq_mul]
     ring
   · simp only [polar_add_right, polar_smul_right, hus, hSw, smul_eq_mul]
     ring
 
-/-- **The Cassels–Pfister descent with a fixed polar pairing** (Elman--Karpenko--Merkurjev,
-Theorem 17.3 and Proposition 17.9): let `Q` be anisotropic, `s` a vector with coordinates in `K`
-and `f ≠ 0`. If a polynomial vector `u` has `Q(u) = f² h` and `b_Q(s, u) = f k`, then some
-polynomial vector `w` has `Q(w) = h` and `b_Q(s, w) = k`. -/
-theorem exists_extendScalars_polynomial_eq_and_polar_eq_of_eq_sq_mul
-    {Q : QuadraticForm K (ι → K)} (hQ : Q.Anisotropic) (s : ι → K) {f h k : K[X]} (hf : f ≠ 0)
-    {u : ι → K[X]} (hu : extendScalars K[X] Q u = f ^ 2 * h)
-    (hus : polar (extendScalars K[X] Q) (algebraMap K K[X] ∘ s) u = f * k) :
+/-- **The Cassels–Pfister descent with fixed polar pairings** (Elman--Karpenko--Merkurjev,
+Theorem 17.3 and Proposition 17.9): let `Q` be anisotropic, `(s_j)` a family of vectors with
+coordinates in `K` and `f ≠ 0`. If a polynomial vector `u` has `Q(u) = f² h` and
+`b_Q(s_j, u) = f k_j` for every `j`, then some polynomial vector `w` has `Q(w) = h` and
+`b_Q(s_j, w) = k_j` for every `j`. -/
+theorem exists_extendScalars_polynomial_eq_and_polar_eq_of_eq_sq_mul {μ : Type*}
+    {Q : QuadraticForm K (ι → K)} (hQ : Q.Anisotropic) (s : μ → ι → K) {f h : K[X]}
+    {k : μ → K[X]} (hf : f ≠ 0) {u : ι → K[X]} (hu : extendScalars K[X] Q u = f ^ 2 * h)
+    (hus : ∀ j, polar (extendScalars K[X] Q) (algebraMap K K[X] ∘ s j) u = f * k j) :
     ∃ w : ι → K[X], extendScalars K[X] Q w = h ∧
-      polar (extendScalars K[X] Q) (algebraMap K K[X] ∘ s) w = k := by
+      ∀ j, polar (extendScalars K[X] Q) (algebraMap K K[X] ∘ s j) w = k j := by
   induction hn : f.natDegree using Nat.strong_induction_on generalizing f u with
   | _ n ih =>
   obtain hw | ⟨g, hg, hg_deg, u', hu', hus'⟩ := exists_eq_or_exists_natDegree_lt hQ s hf hu hus
@@ -157,8 +160,8 @@ theorem exists_extendScalars_polynomial_eq_of_eq_sq_mul (Q : QuadraticForm K (ι
   induction hn : Fintype.card ι using Nat.strong_induction_on generalizing ι with
   | _ n ih =>
   by_cases hQ : Q.Anisotropic
-  · obtain ⟨w, hw, -⟩ := exists_extendScalars_polynomial_eq_and_polar_eq_of_eq_sq_mul hQ 0 hf
-      (k := 0) hu (by simp [Pi.comp_zero])
+  · obtain ⟨w, hw, -⟩ := exists_extendScalars_polynomial_eq_and_polar_eq_of_eq_sq_mul hQ
+      (Empty.elim : Empty → ι → K) (k := Empty.elim) hf hu Empty.rec
     exact ⟨w, hw⟩
   -- a nonzero isotropic vector `e`; it is either outside the polar kernel or in the radical
   obtain ⟨e, he0, he⟩ := (not_anisotropic_iff_exists Q).mp hQ
@@ -178,42 +181,43 @@ theorem exists_extendScalars_polynomial_eq_of_eq_sq_mul (Q : QuadraticForm K (ι
   rw [← QuadraticMap.comp_apply, ← extendScalars_comp_extendByZero, hw']
 
 /-- Clearing denominators: a value of `Q` over a fraction field `L` of `K[t]` at `v`, with polar
-pairing `b_Q(s, v)`, is `f⁻²` times a value at a polynomial vector `u` with pairing `f b_Q(s, v)`,
-for some nonzero `f`. -/
-private theorem exists_extendScalars_polynomial_eq_sq_mul (Q : QuadraticForm K (ι → K)) (s : ι → K)
-    (L : Type*) [CommRing L] [Algebra K L] [Algebra K[X] L] [IsScalarTower K K[X] L]
-    [IsFractionRing K[X] L] (v : ι → L) :
+pairings `b_Q(s_j, v)`, is `f⁻²` times a value at a polynomial vector `u` with pairings
+`f b_Q(s_j, v)`, for some nonzero `f`. -/
+private theorem exists_extendScalars_polynomial_eq_sq_mul {μ : Type*} (Q : QuadraticForm K (ι → K))
+    (s : μ → ι → K) (L : Type*) [CommRing L] [Algebra K L] [Algebra K[X] L]
+    [IsScalarTower K K[X] L] [IsFractionRing K[X] L] (v : ι → L) :
     ∃ f : K[X], f ≠ 0 ∧ ∃ u : ι → K[X],
       algebraMap K[X] L (extendScalars K[X] Q u) = algebraMap K[X] L f ^ 2 * extendScalars L Q v ∧
-      algebraMap K[X] L (polar (extendScalars K[X] Q) (algebraMap K K[X] ∘ s) u) =
-        algebraMap K[X] L f * polar (extendScalars L Q) (algebraMap K L ∘ s) v := by
+      ∀ j, algebraMap K[X] L (polar (extendScalars K[X] Q) (algebraMap K K[X] ∘ s j) u) =
+        algebraMap K[X] L f * polar (extendScalars L Q) (algebraMap K L ∘ s j) v := by
   obtain ⟨⟨f, hf⟩, hfv⟩ := IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors K[X]) v
   choose u hu using hfv
   have hu' : algebraMap K[X] L ∘ u = f • v := funext hu
   let φ := IsScalarTower.toAlgHom K K[X] L
-  have hs : φ ∘ (algebraMap K K[X] ∘ s) = algebraMap K L ∘ s :=
-    funext fun i ↦ (IsScalarTower.algebraMap_apply K K[X] L (s i)).symm
-  refine ⟨f, nonZeroDivisors.ne_zero hf, u, ?_, ?_⟩
+  have hs (j : μ) : φ ∘ (algebraMap K K[X] ∘ s j) = algebraMap K L ∘ s j :=
+    funext fun i ↦ (IsScalarTower.algebraMap_apply K K[X] L (s j i)).symm
+  refine ⟨f, nonZeroDivisors.ne_zero hf, u, ?_, fun j ↦ ?_⟩
   · rw [← IsScalarTower.coe_toAlgHom' K K[X] L, map_extendScalars, IsScalarTower.coe_toAlgHom',
       hu', ← algebraMap_smul L f v, QuadraticMap.map_smul, smul_eq_mul, pow_two]
   · rw [← IsScalarTower.coe_toAlgHom' K K[X] L, map_polar_extendScalars, hs,
       IsScalarTower.coe_toAlgHom', hu', ← algebraMap_smul L f v, polar_smul_right, smul_eq_mul]
 
 /-- **The constrained Cassels–Pfister theorem** (Elman--Karpenko--Merkurjev, Proposition 17.9):
-let `Q` be anisotropic, `s` a vector with coordinates in `K`, and `L` a fraction field of `K[t]`,
-such as `RatFunc K`. If `v` over `L` has a polynomial value `Q(v) = h` and a polynomial polar
-pairing `b_Q(s, v) = k`, then some polynomial vector `w` has `Q(w) = h` and `b_Q(s, w) = k`. -/
-theorem exists_extendScalars_polynomial_eq_and_polar_eq {Q : QuadraticForm K (ι → K)}
-    (hQ : Q.Anisotropic) (s : ι → K) (L : Type*) [CommRing L] [Algebra K L] [Algebra K[X] L]
-    [IsScalarTower K K[X] L] [IsFractionRing K[X] L] {h k : K[X]} {v : ι → L}
+let `Q` be anisotropic, `(s_j)` a family of vectors with coordinates in `K`, and `L` a fraction
+field of `K[t]`, such as `RatFunc K`. If `v` over `L` has a polynomial value `Q(v) = h` and
+polynomial polar pairings `b_Q(s_j, v) = k_j`, then some polynomial vector `w` has `Q(w) = h` and
+`b_Q(s_j, w) = k_j` for every `j`. -/
+theorem exists_extendScalars_polynomial_eq_and_polar_eq {μ : Type*} {Q : QuadraticForm K (ι → K)}
+    (hQ : Q.Anisotropic) (s : μ → ι → K) (L : Type*) [CommRing L] [Algebra K L] [Algebra K[X] L]
+    [IsScalarTower K K[X] L] [IsFractionRing K[X] L] {h : K[X]} {k : μ → K[X]} {v : ι → L}
     (hv : extendScalars L Q v = algebraMap K[X] L h)
-    (hvs : polar (extendScalars L Q) (algebraMap K L ∘ s) v = algebraMap K[X] L k) :
+    (hvs : ∀ j, polar (extendScalars L Q) (algebraMap K L ∘ s j) v = algebraMap K[X] L (k j)) :
     ∃ w : ι → K[X], extendScalars K[X] Q w = h ∧
-      polar (extendScalars K[X] Q) (algebraMap K K[X] ∘ s) w = k := by
+      ∀ j, polar (extendScalars K[X] Q) (algebraMap K K[X] ∘ s j) w = k j := by
   obtain ⟨f, hf, u, hu, hus⟩ := exists_extendScalars_polynomial_eq_sq_mul Q s L v
   have hinj := IsFractionRing.injective K[X] L
   refine exists_extendScalars_polynomial_eq_and_polar_eq_of_eq_sq_mul hQ s hf (u := u)
-    (hinj ?_) (hinj ?_)
+    (hinj ?_) fun j ↦ hinj ?_
   · rw [hu, hv, map_mul, map_pow]
   · rw [hus, hvs, map_mul]
 
@@ -226,7 +230,8 @@ theorem exists_extendScalars_polynomial_eq_of_isFractionRing (Q : QuadraticForm 
     (hv : ∃ v : ι → L, extendScalars L Q v = algebraMap K[X] L h) :
     ∃ w : ι → K[X], extendScalars K[X] Q w = h := by
   obtain ⟨v, hv⟩ := hv
-  obtain ⟨f, hf, u, hu, -⟩ := exists_extendScalars_polynomial_eq_sq_mul Q 0 L v
+  obtain ⟨f, hf, u, hu, -⟩ := exists_extendScalars_polynomial_eq_sq_mul Q
+    (Empty.elim : Empty → ι → K) L v
   refine exists_extendScalars_polynomial_eq_of_eq_sq_mul Q hf (u := u)
     (IsFractionRing.injective K[X] L ?_)
   rw [hu, hv, map_mul, map_pow]

@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Excision
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.ZariskiDescent
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.Basic
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
+import TauCeti.CategoryTheory.Abelian.FunctorCohomology.UliftCoeff.ClosedClass
 
 /-!
 # Raised Hodge classes
@@ -33,6 +34,10 @@ algebras of `CategoryTheory.isExtEquivFor_uliftCoeff_whiskerRight_ι`.
   `CategoryTheory.NatTrans.raisedHodgeCohomologyPullback_comp`), compatible with raising
   (`CategoryTheory.NatTrans.raisedHodgeCohomologyPullback_raiseHodgeCohomology`) and exact on short
   exact sequences (`CategoryTheory.NatTrans.exact_raisedHodgeCohomologyPullback`).
+* `CategoryTheory.Functor.raiseHodgeCohomology_bijective`: raising is bijective on the Hodge
+  classes of a functor built from corepresentable ones.
+* `CategoryTheory.NatTrans.raisedHodgeCohomologyPullback_free_bijective`: pull-back along `ℤ[α]`,
+  for a monomorphism `α` whose range is Zariski-locally everything, is bijective on raised classes.
 * `TauCeti.CommAlgCat.HodgePair.isExtEquivFor_uliftCoeff_whiskerRight_ι`: raised density.
 -/
 
@@ -100,6 +105,21 @@ lemma toExt_raiseHodgeCohomology (N : _root_.CommAlgCat.{u} k ⥤ AddCommGrpCat.
     ExtWithAction.toExt _ (N.raiseHodgeCohomology.{t, t'} q x) =
       Ext.mapExactFunctor.{t, t'} (uliftCoeff.{u + 1, u} _) (ExtWithAction.toExt _ x) :=
   AddEquiv.apply_symm_apply _ _
+
+/-- Raising the coefficients is bijective on the Hodge classes of a functor `N` whose restriction
+to Hodge pairs lies in every closed class containing the free abelian functors `ℤ[h_c]`. -/
+theorem raiseHodgeCohomology_bijective {N : _root_.CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}}
+    (hN : ∀ (P : ObjectProperty (HodgePair.{u} k ⥤ AddCommGrpCat.{u})) [P.IsClosedClass],
+      (∀ c, P (coyoneda.obj (op c) ⋙ AddCommGrpCat.free)) → P (HodgePair.sqZeroExt ⋙ N))
+    (q : ℕ) : Function.Bijective (N.raiseHodgeCohomology.{t, t'} q) := by
+  have h := TotalExt.mapExactFunctor_bijective_of_map_bijective _
+    (TotalExt.map_uliftCoeff_bijective.{t, t', u + 1} HodgePair.exteriorAddCommGrp
+      fun P _ hP ↦ hN P fun c ↦ hP _ inferInstance) q
+  have e : ⇑(N.raiseHodgeCohomology.{t, t'} q) = (ExtWithAction.toExt _).symm ∘
+      Ext.mapExactFunctor.{t, t'} (uliftCoeff.{u + 1, u} _) ∘ ExtWithAction.toExt _ :=
+    funext fun x ↦ (ExtWithAction.toExt _).eq_symm_apply.2 (toExt_raiseHodgeCohomology N q x)
+  rw [e]
+  exact (ExtWithAction.toExt _).symm.bijective.comp (h.comp (ExtWithAction.toExt _).bijective)
 
 end Functor
 
@@ -171,6 +191,28 @@ variable {k : Type u} [CommRing k]
 variable [HasExt.{t'} (HodgePair.{u} k ⥤ AddCommGrpCat.{u + 1})]
   {N N' : _root_.CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}}
 
+/-- Pull-back of raised Hodge classes along an isomorphism is bijective. -/
+lemma raisedHodgeCohomologyPullback_bijective_of_isIso (α : N' ⟶ N) [IsIso α] (q : ℕ) :
+    Function.Bijective (raisedHodgeCohomologyPullback.{t'} α q) :=
+  raisedHodgeCohomologyPullback_bijective (isExtEquivFor_of_isIso _)
+
+/-- If the range of a monomorphism `α : X' ⟶ X` of functors on commutative `k`-algebras is
+Zariski-locally everything, then pull-back along `ℤ[α] : ℤ[X'] ⟶ ℤ[X]` is bijective on raised Hodge
+classes. -/
+theorem raisedHodgeCohomologyPullback_free_bijective {X' X : _root_.CommAlgCat.{u} k ⥤ Type u}
+    (α : X' ⟶ X) [Mono α] (hα : (Subfunctor.range α).IsZariskiLocallyTop
+      (forget₂ (_root_.CommAlgCat.{u} k) CommRingCat.{u})) (q : ℕ) :
+    Function.Bijective
+      (raisedHodgeCohomologyPullback.{t'} (Functor.whiskerRight α AddCommGrpCat.free) q) := by
+  have : Mono (Functor.whiskerLeft HodgePair.sqZeroExt α) :=
+    ((Functor.whiskeringLeft _ _ _).obj HodgePair.sqZeroExt).map_mono α
+  have h := hα.whiskerLeft HodgePair.sqZeroExt
+  rw [Subfunctor.whiskerLeft_range] at h
+  exact raisedHodgeCohomologyPullback_bijective
+    (isExtEquivFor_uliftCoeff_whiskerRight_of_range _
+      HodgePair.hasZariskiDescent_uliftCoeff_exteriorAddCommGrp.{t', u + 1, u}
+      (Functor.whiskerLeft HodgePair.sqZeroExt α) h)
+
 /-- Pull-back of raised Hodge classes along `0` is `0`. -/
 @[simp]
 lemma raisedHodgeCohomologyPullback_zero (q : ℕ) :
@@ -220,5 +262,27 @@ lemma exact_raisedHodgeCohomologyPullback
   ExtWithAction.exact_precompLinearMap_mk₀_g_f _
     ((hS.map_of_exact ((Functor.whiskeringLeft _ _ AddCommGrpCat.{u}).obj
       HodgePair.sqZeroExt)).map_of_exact (Functor.uliftCoeff.{u + 1, u} _)) q
+
+/-- Pulling relative classes back along two maps of pairs is pulling back along the composite. -/
+@[simp]
+lemma raisedHodgeCohomologyPullback_relativeFreeMap_relativeFreeMap
+    {Y'' Y' Y : _root_.CommAlgCat.{u} k ⥤ Type u} {U'' : Subfunctor Y''} {U' : Subfunctor Y'}
+    {U : Subfunctor Y} (v : Y'' ⟶ Y') (u : Y' ⟶ Y) (h₁ : U'' ≤ U'.preimage v)
+    (h₂ : U' ≤ U.preimage u) (q : ℕ)
+    (x : (cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free)).RaisedHodgeCohomology.{t'} q) :
+    raisedHodgeCohomologyPullback.{t'} (U''.relativeFreeMap U' v h₁) q
+        (raisedHodgeCohomologyPullback.{t'} (U'.relativeFreeMap U u h₂) q x) =
+      raisedHodgeCohomologyPullback.{t'} (U''.relativeFreeMap U (v ≫ u)
+        (by simpa only [Subfunctor.preimage_comp] using h₁.trans (U'.preimage_mono h₂ v))) q x := by
+  rw [← raisedHodgeCohomologyPullback_comp_apply, Subfunctor.relativeFreeMap_comp]
+
+/-- Replacing a subfunctor by an equal one does not change relative classes. -/
+lemma raisedHodgeCohomologyPullback_relativeFreeMap_id_bijective
+    {Y : _root_.CommAlgCat.{u} k ⥤ Type u} {U V : Subfunctor Y} (h : U = V) (q : ℕ) :
+    Function.Bijective (raisedHodgeCohomologyPullback.{t'}
+      (U.relativeFreeMap V (𝟙 Y) (h.le.trans V.preimage_id.ge)) q) := by
+  subst h
+  rw [Subfunctor.relativeFreeMap_id, raisedHodgeCohomologyPullback_id]
+  exact Function.bijective_id
 
 end CategoryTheory.NatTrans

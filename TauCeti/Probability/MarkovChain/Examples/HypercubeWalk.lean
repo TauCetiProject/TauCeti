@@ -6,6 +6,8 @@ Authors: Claude Code
 module
 
 public import Mathlib.Probability.UniformOn
+public import TauCeti.Logic.Equiv.BitFlip
+public import TauCeti.Probability.Kernel.Matrix.Transition
 public import TauCeti.Probability.MarkovChain.Product.Coordinate.Refresh
 import TauCeti.Algebra.BigOperators.Field
 import TauCeti.MeasureTheory.MeasurableSpace.Sigma
@@ -41,6 +43,10 @@ the coupon collector's time, which is computed by inclusion and exclusion.
   drive the walk are uniform, so `TauCeti.Probability.isStrongStationaryTime_coordinateRefresh`
   applies to independent uniform pairs.
 * `TauCeti.Probability.invariant_hypercubeWalk`: the uniform law is stationary.
+* `TauCeti.Probability.transitionMatrix_hypercubeWalk_mulVec`,
+  `TauCeti.Probability.transitionMatrix_hypercubeWalk_apply`: one step of the walk on functions, and
+  the transition probabilities.
+* `TauCeti.Probability.isReversible_hypercubeWalk`: the walk is reversible for the uniform law.
 * `TauCeti.Probability.sepDist_hypercubeWalk_eq`: the exact separation distance.
 * `TauCeti.Probability.sepDist_hypercubeWalk_le`: `s_x(t) ≤ n (1 - 1/n) ^ t`.
 * `TauCeti.Probability.tvToStationary_hypercubeWalk_le_exp_neg`: `d(t) ≤ exp (-c)` for
@@ -55,7 +61,7 @@ the coupon collector's time, which is computed by inclusion and exclusion.
 
 public section
 
-open MeasureTheory ProbabilityTheory Function
+open MeasureTheory ProbabilityTheory Function Matrix
 open scoped ENNReal NNReal
 
 namespace TauCeti.Probability
@@ -101,6 +107,47 @@ theorem invariant_hypercubeWalk (n : ℕ) [NeZero n] :
   rw [uniformOn_univ_pi]
   exact Kernel.invariant_coordinateKernel (fun _ ↦ Kernel.invariant_const _)
     (Fin.sum_inv_natCast_eq_one n)
+
+/-- One step of the hypercube walk averages a function between its value at the current vertex and
+the mean of its values at the `n` neighbours. -/
+theorem transitionMatrix_hypercubeWalk_mulVec {n : ℕ} [NeZero n] (f : (Fin n → Bool) → ℝ) :
+    (hypercubeWalk n).transitionMatrix *ᵥ f =
+      fun x ↦ (f x + (∑ i, f (bitFlip i x)) / n) / 2 := by
+  have hn := NeZero.ne (n : ℝ)
+  rw [Kernel.transitionMatrix_mulVec]
+  ext x
+  rw [hypercubeWalk_eq_coordinateKernel, Kernel.coordinateKernel_apply,
+    integral_finsetSum_measure fun i _ ↦ Integrable.of_finite.smul_measure ENNReal.coe_ne_top]
+  have hstep (i : Fin n) : ∫ y, f y ∂(uniformOn Set.univ).map (update x i) =
+      (f x + f (bitFlip i x)) / 2 := by
+    have hsum : ∑ b, f (update x i b) = f x + f (bitFlip i x) := by
+      nth_rw 2 [← update_eq_self i x]
+      rw [bitFlip_apply, Fintype.sum_bool]
+      cases x i <;> simp [add_comm]
+    rw [integral_map (measurable_of_countable _).aemeasurable
+      Measurable.of_discrete.aestronglyMeasurable, integral_uniformOn_univ, hsum]
+    simp [div_eq_inv_mul]
+  simp only [integral_smul_measure, Kernel.const_apply, hstep, ← Finset.mul_sum,
+    ← Finset.sum_div, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+    ENNReal.coe_toReal, NNReal.coe_inv, NNReal.coe_natCast, smul_eq_mul, nsmul_eq_mul]
+  field_simp
+
+/-- The transition probabilities of the hypercube walk: from `x` the walk stays put with
+probability `1/2`, and moves with probability `1/2` to the vertex obtained by flipping a uniform
+bit. -/
+theorem transitionMatrix_hypercubeWalk_apply {n : ℕ} [NeZero n] (x y : Fin n → Bool) :
+    (hypercubeWalk n).transitionMatrix x y =
+      ((if x = y then 1 else 0) + (Finset.univ.filter fun i ↦ bitFlip i x = y).card / n) / 2 := by
+  have h := congrFun (transitionMatrix_hypercubeWalk_mulVec (Pi.single y 1)) x
+  rw [mulVec_single_one, col_apply] at h
+  rw [h]
+  simp only [Pi.single_apply, Finset.sum_boole]
+
+/-- The hypercube walk is reversible for the uniform law. -/
+theorem isReversible_hypercubeWalk (n : ℕ) :
+    (hypercubeWalk n).IsReversible (uniformOn Set.univ) := by
+  rw [uniformOn_univ_pi, hypercubeWalk_eq_coordinateKernel]
+  exact Kernel.isReversible_coordinateKernel _ fun _ ↦ Kernel.isReversible_const _
 
 /-- **Separation distance of the hypercube walk.** For `n ≥ 1` and every starting point, the
 separation distance to the uniform law after `t` steps is at most `n (1 - 1/n) ^ t`. -/

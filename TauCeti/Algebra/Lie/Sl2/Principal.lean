@@ -101,6 +101,8 @@ vectors lies in `n⁺` and is principal, so `n⁺` contains a regular element
   `ad (2ρ^∨)` at `0` is `H`, and for `k ≠ 0` the one at `2k` is the span of the root spaces of the
   roots of height `k`; its dimension is the number of these roots
   (`RootPairing.Base.finrank_eigenspace_ad_twoWeylVector_flip_two_mul`).
+* `RootPairing.Base.eigenspace_ad_twoWeylVector_flip_two_mul_le_negativeNilradical`: the negative
+  principal degrees lie in the negative nilradical.
 * `TauCeti.isSl2Triple_sum_of_root_apply_eq_two` and
   `TauCeti.exists_mem_negativeNilradical_isSl2Triple_sum`: the principal `sl₂` triple of the
   standard Levi subalgebra of any nonempty set of simple roots, built from its root vectors.
@@ -249,6 +251,24 @@ theorem _root_.RootPairing.Base.eigenspace_ad_twoWeylVector_flip_two_mul_eq_root
       fun _ _ ↦ add_mem
     have hγ : b.height (γ : H.root) = k := γ.property
     simpa only [hγ] using mem_eigenspace_ad_twoWeylVector_flip_of_mem_rootSpace b hz
+
+/-- **The negative principal degrees lie in the negative nilradical.** For `k < 0`, the negative
+nilradical contains the eigenspace of `ad (2ρ^∨)` at `2k`. For `k = -1` this applies to the
+nilnegative element of a principal triple. -/
+theorem _root_.RootPairing.Base.eigenspace_ad_twoWeylVector_flip_two_mul_le_negativeNilradical
+    {k : ℤ} (hk : k < 0) :
+    (ad K L ((twoWeylVector (rootSystem H).flip b.flip : H) : L)).eigenspace ((2 * k : ℤ) : K) ≤
+      (negativeNilradical H b).toSubmodule := by
+  intro y hy
+  rw [b.eigenspace_ad_twoWeylVector_flip_two_mul_eq_rootSpaceSpan hk.ne,
+    LieSubmodule.mem_toSubmodule] at hy
+  rw [LieSubalgebra.mem_toSubmodule, mem_negativeNilradical]
+  refine rootSpaceSpan_mono (fun α hα ↦ ?_) hy
+  rw [Set.mem_ofPred_eq] at hα
+  rw [← not_mem_posRoots_iff_mem_negRoots]
+  intro hpos
+  have h := one_le_height_of_mem_posRoots (rootSystem H) b hpos
+  omega
 
 /-- **The dimension of a nonzero principal degree.** For `k ≠ 0`, the eigenspace of `ad (2ρ^∨)` at
 `2k` has dimension the number of roots of height `k`. -/

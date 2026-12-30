@@ -11,6 +11,8 @@ public import TauCeti.NumberTheory.NumberField.Units.Log.BaseChange
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.Algebra.TensorProduct.CommonOverfield
+import TauCeti.LinearAlgebra.FreeModule.PID
+import TauCeti.NumberTheory.NumberField.Units.TensorProduct
 import TauCeti.RepresentationTheory.BaseChange.Invariants
 import TauCeti.RepresentationTheory.LinearCharacter.BaseChange
 import TauCeti.RingTheory.Invariant.Units
@@ -39,7 +41,12 @@ The hypothesis concerns the actual stabilizers, so no assumption on the roots of
 closure of `F` is needed. The trivial character has multiplicity `r₁(F) + r₂(F) - 1` instead,
 because the units of `L` fixed by `Gal(L/F)` are the units of `F`
 (`TauCeti.Algebra.IsInvariant.invariantsUnitsEquiv`); see
-`TauCeti.NumberField.Units.finrank_invariants_units`.
+`TauCeti.NumberField.Units.finrank_invariants_units`. A nontrivial character that is even, in the
+sense that it is trivial on the stabilizer of every infinite place of `L` (for instance any
+nontrivial character when `L` is totally real), has multiplicity the number `r₁(F) + r₂(F)` of
+infinite places of `F`, which is `1` for `F = ℚ`. If moreover `R` is a principal ideal domain in
+which the number of roots of unity of `L` is a unit, such as `ℤ_p` for an odd prime `p` when `L` is
+totally real, then `R ⊗[ℤ] (𝓞 L)ˣ` is free, and so is its `χ`-eigenspace, of that rank.
 
 ## Main definitions
 
@@ -57,6 +64,15 @@ because the units of `L` fixed by `Gal(L/F)` are the units of `F`
   case of a faithful character for `L` totally complex.
 * `TauCeti.NumberField.Units.finrank_invariants_units`: the multiplicity of the trivial character
   in the units is the unit rank of `F`.
+* `TauCeti.NumberField.Units.finrank_charEigenspace_units_eq_card_infinitePlace`: the multiplicity
+  of a nontrivial even character in the units is the number of infinite places of `F`.
+* `TauCeti.NumberField.Units.free_charEigenspace_units`: over a principal ideal ring without zero
+  divisors in which the number of roots of unity of `L` is a unit, the eigenspaces of the units are
+  free.
+* `TauCeti.NumberField.Units.nonempty_charEigenspace_units_linearEquiv`: the eigenspace of the
+  units for a nontrivial even character is then free on the infinite places of `F`, and
+  `TauCeti.NumberField.Units.nonempty_charEigenspace_units_linearEquiv_rat`: free of rank one for
+  `F = ℚ`.
 
 ## References
 
@@ -66,7 +82,8 @@ because the units of `L` fixed by `Gal(L/F)` are the units of `F`
 
 public noncomputable section
 
-open Module MonoidAlgebra NumberField NumberField.InfinitePlace Representation TensorProduct
+open Module MonoidAlgebra NumberField NumberField.InfinitePlace NumberField.Units Representation
+  TensorProduct
 
 namespace TauCeti.NumberField.Units
 
@@ -83,11 +100,9 @@ private theorem bijective_charEigenspaceMap_unitsLog (χ : (L ≃ₐ[K] L) →* 
     rw [range_unitsLog]
     exact charEigenspace_ofMulAction_le_augmentationSubrepresentation χ hχ v.property
   rw [IntertwiningMap.toLinearMap_apply] at hx
-  -- the preimage `x` of `v` is an eigenvector, by injectivity and equivariance
-  refine ⟨⟨x, (mem_charEigenspace_iff _ χ).2 fun g ↦ unitsLog_injective (K := K) ?_⟩,
-    Subtype.ext ((IntertwiningMap.coe_charEigenspaceMap_apply _ _ _).trans hx)⟩
-  rw [(unitsLog K L k).isIntertwining, map_smul, hx]
-  exact (mem_charEigenspace_iff _ χ).1 v.property g
+  refine ⟨⟨x, ?_⟩, Subtype.ext ((IntertwiningMap.coe_charEigenspaceMap_apply _ _ _).trans hx)⟩
+  exact (IntertwiningMap.apply_mem_charEigenspace_iff χ unitsLog_injective).1
+    (by rw [hx]; exact v.property)
 
 /-- **The units and the infinite places have the same eigenspaces for a nontrivial character.**
 For a field `k` which is an `ℝ`-algebra and a nontrivial character `χ : Aut(L/K) →* kˣ`, the
@@ -160,6 +175,57 @@ theorem finrank_charEigenspace_units_eq_nrComplexPlaces_of_injective [IsGalois F
   finrank_charEigenspace_units_eq_nrComplexPlaces
     (fun h ↦ not_subsingleton Gal(L/F) ⟨fun _ _ ↦ hχ (by simp [h])⟩)
     fun w ↦ not_stabilizer_le_ker_of_injective hχ (IsTotallyComplex.isComplex w)
+
+/-- **The multiplicity of an even character in the units.** Let `L/F` be a finite Galois extension
+of number fields and `R` a domain of characteristic zero, such as `ℂ` or `ℤ_p`. Let `χ` be a
+nontrivial character of `Gal(L/F)` with values in `R` that is trivial on the stabilizer of every
+infinite place of `L`, for instance any nontrivial character when `L` is totally real
+(`NumberField.InfinitePlace.IsUnramified.stabilizer_eq_bot`). Then the `χ`-eigenspace of
+`R ⊗[ℤ] (𝓞 L)ˣ` has rank the number `r₁(F) + r₂(F)` of infinite places of `F`. -/
+theorem finrank_charEigenspace_units_eq_card_infinitePlace [IsGalois F L] {χ : Gal(L/F) →* Rˣ}
+    (hχ : χ ≠ 1) (heven : ∀ w : InfinitePlace L, MulAction.stabilizer Gal(L/F) w ≤ χ.ker) :
+    finrank R (((ofMulDistribMulAction Gal(L/F) (𝓞 L)ˣ).baseChange R).charEigenspace χ) =
+      Fintype.card (InfinitePlace F) := by
+  rw [finrank_charEigenspace_units χ hχ,
+    finrank_charEigenspace_ofMulAction_infinitePlace_eq_card heven]
+
+omit [IsDomain R] [CharZero R] in
+/-- **The eigenspaces of the units are free** over a principal ideal ring `R` without zero divisors
+in which the number of roots of unity of `L` is a unit, for instance over `ℤ_p` for an odd prime `p`
+when `L` has a real place: then `R ⊗[ℤ] (𝓞 L)ˣ` is free
+(`TauCeti.NumberField.Units.free_tensorProduct`), and so is each of its submodules. -/
+theorem free_charEigenspace_units [NoZeroDivisors R] [IsPrincipalIdealRing R]
+    (h : IsUnit (torsionOrder L : R)) (χ : (L ≃ₐ[K] L) →* Rˣ) :
+    Module.Free R (((ofMulDistribMulAction (L ≃ₐ[K] L) (𝓞 L)ˣ).baseChange R).charEigenspace χ) := by
+  have := free_tensorProduct L R h
+  exact Submodule.free_of_isPrincipalIdealRing _
+
+/-- **The `χ`-part of the units is free.** Let `L/F` be a finite Galois extension of number fields
+and `R` a principal ideal domain of characteristic zero in which the number of roots of unity of `L`
+is a unit, for instance `ℤ_p` for an odd prime `p` when `L` has a real place. For a nontrivial
+character `χ` of `Gal(L/F)` with values in `R` that is trivial on the stabilizer of every infinite
+place of `L`, the `χ`-eigenspace of `R ⊗[ℤ] (𝓞 L)ˣ` is free on the infinite places of `F`. -/
+theorem nonempty_charEigenspace_units_linearEquiv [IsPrincipalIdealRing R] [IsGalois F L]
+    (h : IsUnit (torsionOrder L : R)) {χ : Gal(L/F) →* Rˣ} (hχ : χ ≠ 1)
+    (heven : ∀ w : InfinitePlace L, MulAction.stabilizer Gal(L/F) w ≤ χ.ker) :
+    Nonempty (((ofMulDistribMulAction Gal(L/F) (𝓞 L)ˣ).baseChange R).charEigenspace χ ≃ₗ[R]
+      (InfinitePlace F → R)) := by
+  have := free_charEigenspace_units h χ
+  exact ⟨.ofFinrankEq _ _ <| by
+    rw [finrank_charEigenspace_units_eq_card_infinitePlace hχ heven, finrank_fintype_fun_eq_card]⟩
+
+/-- **The `χ`-part of the units is free of rank one** for a number field `L` Galois over `ℚ`, a
+nontrivial character `χ` of `Gal(L/ℚ)` that is trivial on the stabilizer of every infinite place of
+`L`, and coefficients in a principal ideal domain `R` of characteristic zero in which the number of
+roots of unity of `L` is a unit. For `L` totally real every character has the stabilizer property
+(`NumberField.InfinitePlace.IsUnramified.stabilizer_eq_bot`) and the number of roots of unity is
+`2`, so this applies to `R = ℤ_p` for every odd prime `p`. -/
+theorem nonempty_charEigenspace_units_linearEquiv_rat [IsPrincipalIdealRing R] [IsGalois ℚ L]
+    (h : IsUnit (torsionOrder L : R)) {χ : Gal(L/ℚ) →* Rˣ} (hχ : χ ≠ 1)
+    (heven : ∀ w : InfinitePlace L, MulAction.stabilizer Gal(L/ℚ) w ≤ χ.ker) :
+    Nonempty (((ofMulDistribMulAction Gal(L/ℚ) (𝓞 L)ˣ).baseChange R).charEigenspace χ ≃ₗ[R] R) :=
+  (nonempty_charEigenspace_units_linearEquiv h hχ heven).map
+    (·.trans (LinearEquiv.funUnique (InfinitePlace ℚ) R R))
 
 /-- **The multiplicity of the trivial character in the units** of a finite Galois extension `L/F`
 of number fields is the unit rank `r₁(F) + r₂(F) - 1` of `F`, over any domain `R` of

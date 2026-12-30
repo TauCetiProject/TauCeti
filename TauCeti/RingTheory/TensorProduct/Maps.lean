@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.GroupAction.AlgHom
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.TensorProduct.LiftEquiv
@@ -69,6 +70,7 @@ ones, so the public `LinearMap.baseChange` API applies.
 * `Algebra.TensorProduct.lift_comp_assoc_comp_rTensor`: for `c : A →ₐ[R] B ⊗[R] C`, evaluation
   on `B ⊗ (C ⊗ D)` at `p`, `g` and `h` after `c ⊗ D` and the associator is evaluation
   at the point `(p, g) ∘ c` of `A` and at `h`.
+* `AlgHom.productMap_comp_map`: precomposition of a product map with a tensor product of maps.
 * `AlgHom.productMap_comp_lTensor`: precomposition of a product map along its second factor.
 * `AlgHom.productMap_comp_lTensor_of_comp_eq`: naturality of a product map under a compatible
   map of coefficient algebras.
@@ -102,7 +104,9 @@ ones, so the public `LinearMap.baseChange` API applies.
 * `Algebra.TensorProduct.map_baseChange_apply`: `φ ⊗ id` after the base change of a linear map
   `L` is the base change of `L` after `φ ⊗ id`.
 * `Algebra.TensorProduct.map_assoc_tmul_one`: applying `f : B ⊗[R] C → D` after
-  reassociating `y ⊗ 1` is the base change of `b ↦ f (b ⊗ 1)`.
+  reassociating `y ⊗ 1` is the base change of `b ↦ f (b ⊗ 1)`. For `f` the identity,
+  `TensorProduct.assoc_symm_map_id_includeLeft` says that the base change of `b ↦ b ⊗ 1` is
+  `y ↦ y ⊗ 1`.
 * `Algebra.TensorProduct.assoc_comp_includeLeft_comp_includeLeft`,
   `Algebra.TensorProduct.assoc_comp_includeLeft_comp_includeRight`,
   `Algebra.TensorProduct.assoc_comp_includeRight`: the associator restricted to each of the three
@@ -110,6 +114,8 @@ ones, so the public `LinearMap.baseChange` API applies.
 * `Algebra.TensorProduct.map_comm_comp_map_includeLeft`,
   `Algebra.TensorProduct.map_comm_comp_map_includeRight`: the flip of the first two factors
   after `includeLeft ⊗ id` or `includeRight ⊗ id`.
+* `AlgHom.map_map_comp_assoc_comp_map`: naturality of reassociation after mapping
+  the first factor into a tensor product.
 * `Algebra.TensorProduct.map_comp_map_of_comp_eq_left`,
   `Algebra.TensorProduct.map_comp_map_of_comp_eq_right`: `g ⊗ id` and `id ⊗ g` commute with
   tensor maps when `g` commutes with their factors.
@@ -312,8 +318,17 @@ theorem AlgHom.lTensor_rTensor_comm {R B C D E : Type*} [CommSemiring R]
   exact LinearMap.lTensor_rTensor_comm ρ.toLinearMap φ.toLinearMap x
 
 open Algebra.TensorProduct in
-/-- Precomposing a product map with scalar extension precomposes its second factor. -/
+/-- Precomposing a product map with a tensor product of algebra maps precomposes each factor. -/
 @[simp]
+theorem AlgHom.productMap_comp_map {R A B C D E : Type*}
+    [CommSemiring R] [Semiring A] [Semiring B] [Semiring C] [Semiring D] [CommSemiring E]
+    [Algebra R A] [Algebra R B] [Algebra R C] [Algebra R D] [Algebra R E]
+    (f : A →ₐ[R] E) (g : B →ₐ[R] E) (h : C →ₐ[R] A) (k : D →ₐ[R] B) :
+    (productMap f g).comp (map h k) = productMap (f.comp h) (g.comp k) :=
+  Algebra.TensorProduct.ext' (by simp)
+
+open Algebra.TensorProduct in
+/-- Precomposing a product map with scalar extension precomposes its second factor. -/
 theorem AlgHom.productMap_comp_lTensor {R A B C D : Type*}
     [CommSemiring R] [Semiring A] [Semiring B] [Semiring C] [CommSemiring D]
     [Algebra R A] [Algebra R B]
@@ -495,6 +510,19 @@ theorem map_comm_comp_map_includeRight :
 variable {D E F : Type*} [Semiring D] [Algebra R D] [Semiring E] [Algebra R E] [Semiring F]
   [Algebra R F]
 
+/-- After splitting the first factor by `c`, mapping the three factors commutes with
+reassociation. -/
+theorem _root_.AlgHom.map_map_comp_assoc_comp_map {G : Type*} [Semiring G] [Algebra R G]
+    (c : A →ₐ[R] B ⊗[R] C) (f : B →ₐ[R] D) (g : C →ₐ[R] E) (h : F →ₐ[R] G) :
+    (map f (map g h)).comp ((Algebra.TensorProduct.assoc R R R B C F).toAlgHom.comp
+      (map c (AlgHom.id R F))) =
+      (Algebra.TensorProduct.assoc R R R D E G).toAlgHom.comp (map ((map f g).comp c) h) := by
+  apply AlgHom.toLinearMap_injective
+  simp only [AlgHom.comp_toLinearMap, toLinearMap_map, AlgHom.toLinearMap_id,
+    AlgEquiv.toAlgHom_toLinearMap, assoc_toLinearEquiv, TensorProduct.AlgebraTensorModule.map_eq]
+  exact (CoassocSimps.assoc_comp_map_map_comp
+    f.toLinearMap g.toLinearMap h.toLinearMap c.toLinearMap).symm
+
 /-- A map `g' ⊗ id` after `φ ⊗ χ` is `ψ ⊗ χ` after `g ⊗ id` when `ψ ∘ g = g' ∘ φ`. -/
 theorem map_comp_map_of_comp_eq_left {φ : A →ₐ[R] B} {g : A →ₐ[R] C} {g' : B →ₐ[R] D}
     {ψ : C →ₐ[R] D} (χ : E →ₐ[R] F) (hg : ψ.comp g = g'.comp φ) :
@@ -526,15 +554,32 @@ theorem liftRingHom_assoc_symm_tmul {R A B C T : Type*} [CommSemiring R]
 variable {R S A B : Type*} [CommSemiring R] [CommSemiring S] [Semiring A] [Algebra R A]
   [Semiring B] [Algebra R B]
 
-/-- Reassociating `y ⊗ 1 ∈ (A ⊗[R] B) ⊗[R] C` and applying `f : B ⊗[R] C → D` to the last two
+section AssocTower
+
+variable {R S T A B C D : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] [CommSemiring T]
+  [Algebra R T] [Algebra S T] [Semiring A] [Algebra R A] [Algebra S A]
+  [Algebra T A] [IsScalarTower R S A] [IsScalarTower R T A] [IsScalarTower S T A] [Semiring B]
+  [Algebra R B] [Algebra S B] [IsScalarTower R S B] [Semiring C] [Algebra R C] [Semiring D]
+  [Algebra S D]
+
+/-- Reassociating `y ⊗ 1 ∈ (A ⊗[S] B) ⊗[R] C` and applying `f : B ⊗[R] C → D` to the last two
 factors is the base change of `b ↦ f (b ⊗ 1)`. -/
-theorem map_assoc_tmul_one {C D : Type*} [Semiring C] [Algebra R C] [Semiring D] [Algebra R D]
-    (f : B ⊗[R] C →ₐ[R] D) (y : A ⊗[R] B) :
-    map (AlgHom.id R A) f (Algebra.TensorProduct.assoc R R R A B C (y ⊗ₜ 1)) =
-      map (AlgHom.id R A) (f.comp includeLeft) y := by
+theorem map_assoc_tmul_one (f : B ⊗[R] C →ₐ[S] D) (y : A ⊗[S] B) :
+    map (AlgHom.id T A) f (Algebra.TensorProduct.assoc R S T A B C (y ⊗ₜ 1)) =
+      map (AlgHom.id T A) (f.comp includeLeft) y := by
   induction y using TensorProduct.inductionOn with
   | tmul a b => simp
   | add x y hx hy => simp only [TensorProduct.add_tmul, map_add, hx, hy]
+
+/-- After reassociation, the base change of `b ↦ b ⊗ₜ 1` is `y ↦ y ⊗ₜ 1`. -/
+@[simp]
+theorem _root_.TensorProduct.assoc_symm_map_id_includeLeft (y : A ⊗[S] B) :
+    (Algebra.TensorProduct.assoc R S T A B C).symm
+        (map (AlgHom.id T A) (includeLeft : B →ₐ[S] B ⊗[R] C) y) = y ⊗ₜ 1 := by
+  rw [AlgEquiv.symm_apply_eq, ← AlgHom.id_comp includeLeft, ← map_assoc_tmul_one, map_id,
+    AlgHom.id_apply]
+
+end AssocTower
 
 /-- Applying `g ⊗ φ` after `f ⊗ id`, for algebra maps `g, φ` and a linear map `f` into the source
 of `g`, is applying `id ⊗ φ` and then `(g ∘ f) ⊗ id`. For `g` the identity this lets tensor

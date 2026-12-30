@@ -54,8 +54,9 @@ admit a closed ball `B(y, ε) ⊆ Ω` with `‖x - y‖ ≤ κ ε` and the segme
 then extend up to the boundary of such a domain.
 
 A set `Ω` has *Lipschitz graph boundary* (`Set.HasLipschitzGraphBoundary`) if it has such a patch,
-on a ball and with `‖ν‖ = 1` and `γ` Lipschitz, at every frontier point. A bounded such set of a
-proper space therefore satisfies a *uniform cone condition*
+on a ball and with `‖ν‖ = 1` and `γ` Lipschitz, at every frontier point. Such a set is open, as it
+contains none of its frontier points (`Set.HasLipschitzGraphBoundary.isOpen`). A bounded such set
+of a proper space satisfies a *uniform cone condition*
 (`TauCeti.exists_forall_segment_subset_closure`): there are an aperture `θ ∈ (0, 1]` and a scale
 `ε₀ > 0` such that for every `ε ≤ ε₀`, every point `x` of `closure Ω` has a point `p` within `ε`
 of it with all segments from `x` to the closed ball of radius `θ ε` about `p` inside
@@ -389,6 +390,17 @@ theorem hasLipschitzGraphBoundary_iff {Ω : Set E} :
       ‖ν‖ = 1 ∧ LipschitzWith G γ ∧ (∀ z (t : ℝ), γ (z + t • ν) = γ z) ∧ 0 < r ∧
       ball x r ∩ Ω = ball x r ∩ {z | γ z < ⟪z, ν⟫_ℝ} :=
   Iff.rfl
+
+open Metric in
+/-- A set with Lipschitz graph boundary is open: near each frontier point `x` it is the open region
+above the graph of a continuous function, so it cannot contain `x`. -/
+theorem HasLipschitzGraphBoundary.isOpen {Ω : Set E} (h : Ω.HasLipschitzGraphBoundary) :
+    IsOpen Ω := by
+  refine disjoint_frontier_iff_isOpen.1 (Set.disjoint_left.2 fun x hx hxΩ => hx.2 ?_)
+  obtain ⟨ν, γ, G, r, -, hγ, -, hr, hpatch⟩ := hasLipschitzGraphBoundary_iff.1 h x hx
+  refine mem_interior.2 ⟨ball x r ∩ {z | γ z < ⟪z, ν⟫_ℝ}, hpatch ▸ inter_subset_right,
+    isOpen_ball.inter (isOpen_lt hγ.continuous (continuous_id.inner continuous_const)), ?_⟩
+  exact hpatch ▸ ⟨mem_ball_self hr, hxΩ⟩
 
 open Metric in
 /-- A set `Ω` has **`C¹` graph boundary** if near every point `x` of its frontier, in some ball

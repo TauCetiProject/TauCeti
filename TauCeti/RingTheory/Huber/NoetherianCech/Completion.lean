@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Huber.NoetherianCech.Continuous
-public import Mathlib.Topology.Algebra.GroupCompletion
+public import TauCeti.Topology.Algebra.GroupCompletion
 
 /-!
 # The separated completed rational-localization Čech complex
@@ -45,6 +45,48 @@ variable {B : Type*} [CommRing B] [TopologicalSpace B] [IsTopologicalRing B]
 for the product of the natural module topologies on its faces. -/
 abbrev completedTerm (p : ℕ) :=
   @Completion (cechLocalizationTerm M f p) (termUniformSpace f P M hf p)
+
+section Product
+
+variable (p : ℕ)
+
+/-- The completion of the module on a single face. -/
+abbrev completedFace (S : Finset ι) :=
+  @Completion (LocalizedModule (.powers (∏ i ∈ S, f i)) M) (faceModuleUniformSpace f P M hf p S)
+
+private theorem exists_completedTermPiEquiv
+    (u : UniformSpace (cechLocalizationTerm M f p)) [@IsUniformAddGroup _ u _]
+    (hu : u = @Pi.uniformSpace {S : Finset ι // S.card = p + 1}
+      (fun S ↦ LocalizedModule (.powers (∏ i ∈ S.val, f i)) M)
+      fun S ↦ faceModuleUniformSpace f P M hf p S.val) :
+    ∃ e : Completion (cechLocalizationTerm M f p) ≃ₜ+
+        ∀ S : {S : Finset ι // S.card = p + 1}, completedFace f P M hf p S.val,
+      ∀ (x : cechLocalizationTerm M f p) S,
+        e x S = (x S : completedFace f P M hf p S.val) := by
+  subst u
+  let G := fun S : {S : Finset ι // S.card = p + 1} ↦
+    LocalizedModule (.powers (∏ i ∈ S.val, f i)) M
+  let _ : ∀ S, UniformSpace (G S) := fun S ↦ faceModuleUniformSpace f P M hf p S.val
+  have : ∀ S, IsUniformAddGroup (G S) := fun S ↦
+    isUniformAddGroup_faceModuleUniformSpace f P M hf p S.val
+  exact ⟨Completion.piContinuousAddEquiv G,
+    fun x S ↦ congrFun (Completion.piContinuousAddEquiv_coe G x) S⟩
+
+/-- Completing the Čech term amounts to completing the modules on its faces separately. -/
+noncomputable def completedTermPiEquiv :
+    completedTerm f P M hf p ≃ₜ+
+      ∀ S : {S : Finset ι // S.card = p + 1}, completedFace f P M hf p S.val :=
+  (exists_completedTermPiEquiv f P M hf p _ (termUniformSpace_eq_pi f P M hf p)).choose
+
+/-- The comparison on an algebraic cochain is coordinatewise completion. -/
+@[simp]
+theorem completedTermPiEquiv_coe (x : cechLocalizationTerm M f p)
+    (S : {S : Finset ι // S.card = p + 1}) :
+    completedTermPiEquiv f P M hf p (x : completedTerm f P M hf p) S =
+      (x S : completedFace f P M hf p S.val) :=
+  (exists_completedTermPiEquiv f P M hf p _ (termUniformSpace_eq_pi f P M hf p)).choose_spec x S
+
+end Product
 
 section Differential
 

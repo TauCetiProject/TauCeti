@@ -161,6 +161,17 @@ theorem contMDiffAt_pullbackComplexStructure (J : SmoothAlmostComplexStructure I
       ((J.toEndomorphism.contMDiff (f x)).of_le (mod_cast le_top) |>.comp x hf)
   simpa only [pullbackComplexStructure_apply] using h
 
+omit [FiniteDimensional ℝ E] in
+/-- Along a `C^n` map `f`, the pulled-back structure `x ↦ J (f x)` is a `C^n` section of the
+endomorphism bundle of `f *ᵖ TN`. -/
+theorem contMDiff_pullbackComplexStructure (J : SmoothAlmostComplexStructure I N) {n : ℕ∞}
+    (f : C^n⟮IX, X; I, N⟯) :
+    ContMDiff IX (IX.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x ↦ ((f : X → N) *ᵖ (TangentSpace I)) x →L[ℝ]
+          ((f : X → N) *ᵖ (TangentSpace I)) x) x (J.pullbackComplexStructure f x)) :=
+  fun x ↦ J.contMDiffAt_pullbackComplexStructure (f.contMDiff x)
+
 /-- Along a `C^n` map `f`, the pulled-back structure `x ↦ J (f x)` acts as a `C^n` map on the
 total space of `f *ᵖ TN`. -/
 theorem contMDiff_totalSpace_pullbackComplexStructure (J : SmoothAlmostComplexStructure I N)
@@ -351,6 +362,19 @@ theorem linearizedCauchyRiemannSmoothL_def :
 theorem linearizedCauchyRiemannSmoothL_apply (ξ : Cₛ^∞⟮𝓘(ℝ, ℂ); G, (Jf).Fiber⟯) (x : S) :
     (linearizedCauchyRiemannSmoothL G hf ξ).val x = linearizedCauchyRiemannOperator f J ξ x := by
   rw [linearizedCauchyRiemannSmoothL_def, IsRealCauchyRiemannOperator.smoothL_apply]
+
+/-- A smooth section `ξ` lies in the kernel of `D_f` exactly when `D_f ξ` vanishes on every tangent
+vector. -/
+theorem mem_ker_linearizedCauchyRiemannSmoothL_iff {ξ : Cₛ^∞⟮𝓘(ℝ, ℂ); G, (Jf).Fiber⟯} :
+    ξ ∈ LinearMap.ker (linearizedCauchyRiemannSmoothL G hf) ↔
+      ∀ x v, linearizedCauchyRiemannOperator f J ξ x v = 0 := by
+  rw [LinearMap.mem_ker, Subtype.ext_iff]
+  refine ⟨fun h x v ↦ ?_, fun h ↦ ?_⟩
+  · rw [← linearizedCauchyRiemannSmoothL_apply hf, h]
+    simp
+  · ext x v
+    rw [linearizedCauchyRiemannSmoothL_apply, h x v]
+    simp
 
 end SmoothL
 

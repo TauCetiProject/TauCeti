@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.GroupWithZero.OrderIso
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Basic.ENNReal.Real
 public import TauCeti.Topology.Instances.NNReal.OrderIso
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # The log-slope of a time change of the half-line
@@ -85,11 +86,8 @@ theorem logSlope_le_coe_iff {l : ℝ≥0 ≃o ℝ≥0} {r : ℝ≥0} :
   apply forall_congr'; intro t
   apply imp_congr_right; intro hst
   rw [ENNReal.coe_nnreal_eq r, ENNReal.ofReal_le_ofReal_iff r.coe_nonneg]
-  have hpos : 0 < (t : ℝ) - s := sub_pos.2 (by exact_mod_cast hst)
-  have hratio : 0 < ((l t : ℝ) - l s) / ((t : ℝ) - s) :=
-    div_pos (sub_pos.2 (by exact_mod_cast l.strictMono hst)) hpos
-  rw [abs_le, Real.le_log_iff_exp_le hratio, Real.log_le_iff_le_exp hratio,
-    le_div_iff₀ hpos, div_le_iff₀ hpos]
+  exact TauCeti.abs_log_div_le_iff (sub_pos.2 (by exact_mod_cast hst))
+    (sub_pos.2 (by exact_mod_cast l.strictMono hst))
 
 /-- The identity time change has log-slope `0`. -/
 @[simp] theorem logSlope_refl : (OrderIso.refl ℝ≥0).logSlope = 0 := by

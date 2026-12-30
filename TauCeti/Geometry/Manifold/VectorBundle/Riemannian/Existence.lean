@@ -43,6 +43,8 @@ parts, and it gives the exponential maps, distances and volumes built from a met
 
 ## Main results
 
+* `TauCeti.exists_contMDiffOn_baseSet_symm_pos_isVonNBounded`: local metrics, over the base set of a
+  trivialization.
 * `TauCeti.nonempty_contMDiffRiemannianMetric`: a `C^n` vector bundle with finite-dimensional
   fibres over a σ-compact Hausdorff smooth manifold modelled on a finite-dimensional space has a
   `C^n` Riemannian metric.
@@ -79,6 +81,32 @@ variable
   [∀ b, TopologicalSpace (E b)] [∀ b, AddCommGroup (E b)] [∀ b, Module ℝ (E b)]
   [FiberBundle F E] [VectorBundle ℝ F E]
 
+/-- **Local metrics.** Over the base set of the preferred trivialization at `x`, a `C^n` real vector
+bundle with finite-dimensional fibres carries a `C^n` field of symmetric positive definite bilinear
+forms with von Neumann bounded unit sets: a fixed inner product on the model fibre, read in the
+trivialization. No separation or countability of the base is needed. -/
+theorem exists_contMDiffOn_baseSet_symm_pos_isVonNBounded [FiniteDimensional ℝ F]
+    [ContMDiffVectorBundle n F E IB] (x : B) :
+    ∃ g : (b : B) → E b →L[ℝ] E b →L[ℝ] ℝ,
+      ContMDiffOn IB (IB.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
+        (fun b ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) b (g b)) (trivializationAt F E x).baseSet ∧
+      ∀ b ∈ (trivializationAt F E x).baseSet, (∀ v w, g b v w = g b w v) ∧
+        (∀ v, v ≠ 0 → 0 < g b v v) ∧ IsVonNBounded ℝ {v | g b v v < 1} := by
+  -- A fixed inner product `φ` on the model fibre, transported from a Euclidean space.
+  let T : F ≃L[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ F)) :=
+    ContinuousLinearEquiv.ofFinrankEq finrank_euclideanSpace_fin.symm
+  let φ : F →L[ℝ] F →L[ℝ] ℝ :=
+    (innerSL ℝ).bilinearComp T.toContinuousLinearMap T.toContinuousLinearMap
+  -- The local metric pulled back along the preferred trivialization at `x`.
+  let g (b : B) : E b →L[ℝ] E b →L[ℝ] ℝ :=
+    (ContinuousLinearMap.precomp ℝ ((trivializationAt F E x).continuousLinearMapAt ℝ b)).comp
+      (φ.comp ((trivializationAt F E x).continuousLinearMapAt ℝ b))
+  refine ⟨g, Manifold.contMDiffOn_trivializationAt_pullbackForm φ x, fun b hb ↦ ?_⟩
+  -- Over the base set, `g b` is the Euclidean inner product read through `T ∘ e b`.
+  set L := ((trivializationAt F E x).continuousLinearEquivAt ℝ b hb).trans T
+  refine L.mem_setOfPred_symm_pos_isVonNBounded_of_inner fun v w ↦ ?_
+  simp [g, φ, L, Trivialization.coe_continuousLinearEquivAt_eq _ hb]
+
 /-- **Existence of Riemannian metrics.** A `C^n` real vector bundle with finite-dimensional fibres
 over a σ-compact Hausdorff smooth manifold modelled on a finite-dimensional space carries a `C^n`
 Riemannian metric. -/
@@ -86,15 +114,6 @@ theorem nonempty_contMDiffRiemannianMetric [∀ b, ContinuousConstSMul ℝ (E b)
     [FiniteDimensional ℝ EB] [T2Space B] [SigmaCompactSpace B] [IsManifold IB ∞ B]
     [FiniteDimensional ℝ F] [ContMDiffVectorBundle n F E IB] :
     Nonempty (ContMDiffRiemannianMetric IB n F E) := by
-  -- A fixed inner product `φ` on the model fibre, transported from a Euclidean space.
-  let T : F ≃L[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ F)) :=
-    ContinuousLinearEquiv.ofFinrankEq finrank_euclideanSpace_fin.symm
-  let φ : F →L[ℝ] F →L[ℝ] ℝ :=
-    (innerSL ℝ).bilinearComp T.toContinuousLinearMap T.toContinuousLinearMap
-  -- The local metric pulled back along the preferred trivialization at `x`.
-  let g (x b : B) : E b →L[ℝ] E b →L[ℝ] ℝ :=
-    (ContinuousLinearMap.precomp ℝ ((trivializationAt F E x).continuousLinearMapAt ℝ b)).comp
-      (φ.comp ((trivializationAt F E x).continuousLinearMapAt ℝ b))
   -- As in `Manifold.contMDiffOn_trivializationAt_pullbackForm`, these local instances keep the
   -- instance search for the bundle of bilinear forms within the default budget.
   have : ∀ b, ContinuousAdd (E b →L[ℝ] ℝ) := fun b ↦ inferInstance
@@ -104,13 +123,11 @@ theorem nonempty_contMDiffRiemannianMetric [∀ b, ContinuousConstSMul ℝ (E b)
     (fun b ↦ {g : E b →L[ℝ] E b →L[ℝ] ℝ | (∀ v w, g v w = g w v) ∧
       (∀ v, v ≠ 0 → 0 < g v v) ∧ IsVonNBounded ℝ {v | g v v < 1}})
     (fun _ ↦ convex_setOfPred_symm_pos_isVonNBounded) fun x ↦ by
-      refine ⟨(trivializationAt F E x).baseSet,
+      obtain ⟨g, hg, hgb⟩ := exists_contMDiffOn_baseSet_symm_pos_isVonNBounded (IB := IB) (n := n)
+        (F := F) (E := E) x
+      exact ⟨(trivializationAt F E x).baseSet,
         (trivializationAt F E x).open_baseSet.mem_nhds (mem_baseSet_trivializationAt F E x),
-        g x, Manifold.contMDiffOn_trivializationAt_pullbackForm φ x, fun b hb ↦ ?_⟩
-      -- Over the base set, `g x b` is the Euclidean inner product read through `T ∘ e b`.
-      set L := ((trivializationAt F E x).continuousLinearEquivAt ℝ b hb).trans T
-      refine L.mem_setOfPred_symm_pos_isVonNBounded_of_inner fun v w ↦ ?_
-      simp [g, φ, L, Trivialization.coe_continuousLinearEquivAt_eq _ hb]
+        g, hg, hgb⟩
   exact ⟨⟨s, fun b ↦ (hs b).1, fun b ↦ (hs b).2.1, fun b ↦ (hs b).2.2, s.contMDiff⟩⟩
 
 /-- **Riemannian metrics with prescribed values on closed sets and a convex fibrewise condition.**
