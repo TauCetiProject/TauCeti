@@ -562,8 +562,8 @@ theorem orderSubmodule_add_le_span_lie (hL : LieAlgebra.derivedSeries R L 1 = �
     have h := add_le_add (HahnSeries.orderTop_single_le (a := -M) (r := (1 : R))) hf
     rw [← WithTop.coe_add, neg_add_cancel_left] at h
     exact h.trans HahnSeries.orderTop_add_le_mul
-  have hx := LieAlgebra.ExtendScalars.mul_tmul_mem_span_lie hL (HahnSeries.single M (1 : R))
-    (HahnSeries.single (-M) 1 * f) x
+  have hx := LieAlgebra.ExtendScalars.mul_tmul_mem_span_lie (HahnSeries.single M (1 : R))
+    (HahnSeries.single (-M) 1 * f) (hL ▸ LieSubmodule.mem_top x)
   simp only [← mul_assoc, HahnSeries.single_mul_single, add_neg_cancel, mul_one,
     HahnSeries.single_zero_one, one_mul] at hx
   refine Submodule.span_mono ?_ hx
@@ -583,15 +583,11 @@ theorem orderSubmodule_add_le_ker_of_map_lie_eq_zero {P : Type*} [AddCommGroup P
     exact hF u hu v hv
 
 /-- **Formal currents of a perfect Lie algebra are perfect** as a Lie algebra over the base ring:
-every current is an `R`-linear combination of brackets of currents. Mathlib's
-`LieAlgebra.derivedSeries_baseChange` gives the weaker statement over the Laurent series ring; the
-statement over `R` is the one that applies to `R`-linear cochains. -/
+every current is an `R`-linear combination of brackets of currents. This specializes
+`TauCeti.LieAlgebra.ExtendScalars.derivedSeries_eq_top` to the `currentAlgebra` instances. -/
 theorem derivedSeries_one_eq_top (hL : LieAlgebra.derivedSeries R L 1 = ⊤) :
-    LieAlgebra.derivedSeries R (currentAlgebra R L) 1 = ⊤ := by
-  refine LieAlgebra.derivedSeries_one_eq_top_of_le_span_lie fun u _ ↦ ?_
-  obtain ⟨N, hN⟩ := exists_mem_orderSubmodule R L u
-  exact Submodule.span_mono (by rintro _ ⟨a, -, b, -, rfl⟩; exact ⟨a, b, rfl⟩)
-    (orderSubmodule_add_le_span_lie R L hL N 0 (by simpa using hN))
+    LieAlgebra.derivedSeries R (currentAlgebra R L) 1 = ⊤ :=
+  LieAlgebra.ExtendScalars.derivedSeries_eq_top hL
 
 /-- The inclusion of polynomial currents into formal currents. -/
 def ofLoop : LieAlgebra.loopAlgebra R ℤ L →ₗ⁅R⁆ currentAlgebra R L :=
