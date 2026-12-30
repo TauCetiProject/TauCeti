@@ -187,10 +187,9 @@ theorem eq_integral_pow_of_eq_integral_succ {E : Type*} [NormedAddCommGroup E] [
   induction m with
   | zero =>
     rw [pow_zero, one_apply, add_zero] at hint ⊢
-    have hmk : Λ n y = hint.1.mk (Λ n) y := by
-      by_contra hne
-      exact one_ne_zero ((Measure.dirac_apply_of_mem hne).symm.trans (ae_iff.1 hint.1.ae_eq_mk))
-    rw [integral_congr_ae hint.1.ae_eq_mk, integral_dirac' _ _ hint.1.stronglyMeasurable_mk, hmk]
+    borelize E
+    rw [integral_congr_ae (ae_eq_dirac₀ hint.1.aemeasurable (measurableSet_singleton _))]
+    simp
   | succ m ih =>
     rw [pow_succ', mul_def] at hint ⊢
     rw [integral_comp hint]
