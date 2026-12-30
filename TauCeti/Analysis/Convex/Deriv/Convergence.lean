@@ -14,10 +14,11 @@ import Mathlib.Analysis.Convex.Slope
 /-!
 # Convergence of convex derivatives at moving points
 
-Choose a secant of the limit function with both endpoints to the left of `x`, and another
-with both endpoints to the right. Pointwise convergence controls the slopes of the corresponding
-secants of the approximating functions. Convexity then bounds their derivatives at moving
-points lying between the secants.
+Suppose a family of real functions converges pointwise on a common neighborhood of `x` and is
+eventually convex there. If the limit is differentiable at `x` and the approximating functions
+are eventually differentiable at points `u i` tending to `x`, their derivatives at `u i` converge
+to the derivative of the limit at `x`. This lets us pass to the limit in derivative formulas
+whose evaluation points vary with the approximation.
 
 ## References
 
@@ -57,8 +58,7 @@ theorem tendsto_deriv_of_eventually_convexOn {ι : Type*} {l : Filter ι} {s : S
   have hslopeWithin {a : ℝ} (hxa : x ≠ a) {t : Set ℝ} :
       Tendsto (slope g a) (𝓝[t] x) (𝓝 (slope g a x)) := by
     have hc : ContinuousAt (slope g a) x := by
-      change ContinuousAt (fun b ↦ slope g a b) x
-      simp_rw [slope_def_field]
+      rw [slope_fun_def_field]
       exact (hgd.continuousAt.sub continuousAt_const).div
         (continuousAt_id.sub continuousAt_const) (sub_ne_zero.mpr hxa)
     exact hc.tendsto.mono_left nhdsWithin_le_nhds
