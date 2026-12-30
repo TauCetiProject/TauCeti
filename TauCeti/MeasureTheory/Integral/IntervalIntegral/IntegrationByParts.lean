@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -21,7 +20,8 @@ Mathlib's change of variables `intervalIntegral.integral_deriv_smul_comp_of_deri
 to any integrand `g` with values in a real normed space, with no continuity or integrability
 hypothesis on `g`: `∫ x in a..b, (2 x) • g (x²) = ∫ u in a²..b², g u`.
 
-For a positive real `p` and `R ≥ 0`, the substitution `u = t^p` gives
+For a positive real `p`, the substitution `u = t^p` works between any nonnegative endpoints.
+With the inverse power weight and `R ≥ 0`, it gives
 `∫ u in 0..R^p, u^(1/p - 1) • g u = p • ∫ t in 0..R, g (t^p)`.
 If the weighted integral tends to `L` as its upper endpoint tends to infinity, then
 `∫ t in 0..R, g (t^p)` tends to `p⁻¹ • L` as `R → ∞`.
@@ -45,6 +45,7 @@ from `lean-DLMF`, `DLMF/Gamma/IntegralRepresentations/PrymAndOscillatory.lean`.
 
 ## Main declarations
 
+* `TauCeti.intervalIntegral.integral_mul_rpow_smul_comp_rpow`
 * `TauCeti.intervalIntegral.integral_rpow_smul_eq_integral_comp_rpow`
 * `TauCeti.intervalIntegral.tendsto_integral_comp_rpow`
 * `TauCeti.intervalIntegral.integral_two_mul_smul_comp_sq`
@@ -62,15 +63,25 @@ namespace TauCeti
 
 namespace intervalIntegral
 
+/-- Substitute `u = t^p` between nonnegative endpoints for any positive real exponent.
+No integrability assumption on `g` is needed. -/
+theorem integral_mul_rpow_smul_comp_rpow {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {p a b : ℝ} (hp : 0 < p) (ha : 0 ≤ a) (hb : 0 ≤ b) (g : ℝ → E) :
+    ∫ t in a..b, (p * t ^ (p - 1)) • g (t ^ p) = ∫ u in a ^ p..b ^ p, g u :=
+  _root_.intervalIntegral.integral_deriv_smul_comp_of_deriv_nonneg
+    (f := fun t ↦ t ^ p) (f' := fun t ↦ p * t ^ (p - 1))
+    (Real.continuous_rpow_const hp.le).continuousOn
+    (fun _ ht ↦ Real.hasDerivAt_rpow_const (.inl ((le_min ha hb).trans_lt ht.1).ne'))
+    fun _ ht ↦ mul_nonneg hp.le (Real.rpow_nonneg ((le_min ha hb).trans ht.1.le) _)
+
 /-- **Substituting `u = x²`.** For `0 ≤ a` and `0 ≤ b`,
 `∫ x in a..b, (2 x) • g (x²) = ∫ u in a²..b², g u` for every `g` with values in a real normed
 space. -/
 theorem integral_two_mul_smul_comp_sq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {a b : ℝ}
     (ha : 0 ≤ a) (hb : 0 ≤ b) (g : ℝ → E) :
     ∫ x in a..b, (2 * x) • g (x ^ 2) = ∫ u in a ^ 2..b ^ 2, g u :=
-  _root_.intervalIntegral.integral_deriv_smul_comp_of_deriv_nonneg (f := fun x => x ^ 2)
-    (f' := fun x => 2 * x) (by fun_prop) (fun x _ => by simpa using hasDerivAt_pow 2 x)
-    fun x hx => by linarith [(le_min ha hb).trans_lt hx.1]
+  by simpa [Real.rpow_two, show (2 : ℝ) - 1 = 1 by norm_num] using
+    integral_mul_rpow_smul_comp_rpow zero_lt_two ha hb g
 
 /-- **Substituting in an iterated interval integral.** If `β` has a derivative `β'` at every point
 of `[a, b]`, with `β'` continuous on `[a, b]` and nonnegative on `(a, b)`, then for every `K`
@@ -175,26 +186,19 @@ open scoped Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- The substitution `u = t^p`: for `p > 0` and `R ≥ 0`,
-`∫₀^(R^p) u^(1/p - 1) • g u du = p • ∫₀^R g(t^p) dt`. -/
-theorem integral_rpow_smul_eq_integral_comp_rpow {p : ℝ} (hp : 0 < p) {R : ℝ} (hR : 0 ≤ R)
-    (g : ℝ → E) :
-    ∫ u in (0 : ℝ)..R ^ p, u ^ (1 / p - 1) • g u =
-      p • ∫ t in (0 : ℝ)..R, g (t ^ p) := by
-  have h := intervalIntegral.integral_deriv_smul_comp_of_deriv_nonneg (a := 0) (b := R)
-    (f := fun t ↦ t ^ p) (f' := fun t ↦ p * t ^ (p - 1))
-    (g := fun u ↦ u ^ (1 / p - 1) • g u) (Real.continuous_rpow_const hp.le).continuousOn
-    (fun t ht ↦ Real.hasDerivAt_rpow_const (.inl (show 0 < t by simpa [hR] using ht.1).ne'))
-    (fun t ht ↦ by have : 0 < t := by simpa [hR] using ht.1
-                   positivity)
-  rw [Real.zero_rpow hp.ne'] at h
-  rw [← h, ← intervalIntegral.integral_smul]
+/-- The substitution `u = t^p` between nonnegative endpoints, with the weight
+`u^(1/p - 1)` cancelling the power in the derivative. -/
+theorem integral_rpow_smul_eq_integral_comp_rpow {p a b : ℝ} (hp : 0 < p) (ha : 0 ≤ a)
+    (hb : 0 ≤ b) (g : ℝ → E) :
+    ∫ u in a ^ p..b ^ p, u ^ (1 / p - 1) • g u =
+      p • ∫ t in a..b, g (t ^ p) := by
+  rw [← integral_mul_rpow_smul_comp_rpow hp ha hb, ← intervalIntegral.integral_smul]
   refine intervalIntegral.integral_congr_ae (.of_forall fun t ht ↦ ?_)
-  rw [uIoc_of_le hR] at ht
+  have ht0 : 0 < t := (le_min ha hb).trans_lt ht.1
   have h1 : (t ^ p) ^ (1 / p - 1) * t ^ (p - 1) = 1 := by
-    rw [← Real.rpow_mul ht.1.le, ← Real.rpow_add ht.1,
+    rw [← Real.rpow_mul ht0.le, ← Real.rpow_add ht0,
       show p * (1 / p - 1) + (p - 1) = 0 by field_simp; ring, Real.rpow_zero]
-  rw [Function.comp_apply, smul_smul, mul_assoc, mul_comm _ ((t ^ p) ^ _), h1, mul_one]
+  rw [smul_smul, mul_assoc, mul_comm _ ((t ^ p) ^ _), h1, mul_one]
 
 /-- For `p > 0`, if `∫₀^R t^(1/p - 1) • g t dt → L`, then `∫₀^R g(t^p) dt → (1/p) • L`. -/
 theorem tendsto_integral_comp_rpow {p : ℝ} (hp : 0 < p) {g : ℝ → E} {L : E}
@@ -202,7 +206,9 @@ theorem tendsto_integral_comp_rpow {p : ℝ} (hp : 0 < p) {g : ℝ → E} {L : E
     Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..R, g (t ^ p)) atTop (𝓝 (p⁻¹ • L)) := by
   refine ((hg.comp (tendsto_rpow_atTop hp)).const_smul p⁻¹).congr' ?_
   filter_upwards [eventually_ge_atTop 0] with R hR
-  rw [Function.comp_apply, integral_rpow_smul_eq_integral_comp_rpow hp hR,
+  have h := integral_rpow_smul_eq_integral_comp_rpow hp le_rfl hR g
+  rw [Real.zero_rpow hp.ne'] at h
+  rw [Function.comp_apply, h,
     inv_smul_smul₀ (by positivity)]
 
 end intervalIntegral

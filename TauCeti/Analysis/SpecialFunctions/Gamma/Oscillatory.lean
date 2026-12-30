@@ -34,8 +34,8 @@ The sine form is DLMF's `Γ(z) sin(π z / 2)` with the removable singularity at
 is Dirichlet's `π / 2`, whereas `Γ(0) = 0` in Mathlib. All powers are principal powers of
 nonnegative real bases.
 
-The generalized Fresnel integrals (DLMF 5.9.8–5.9.9) follow by the substitution `u = tⁿ`: for
-`n ≥ 2`, `∫₀^R cos(tⁿ) dt → Γ(1 + 1/n) cos(π / (2n))` and
+The generalized Fresnel integrals follow by substituting `u = t^p` for real `p > 1`. For integers
+`n ≥ 2` (DLMF 5.9.8–5.9.9), `∫₀^R cos(tⁿ) dt → Γ(1 + 1/n) cos(π / (2n))` and
 `∫₀^R sin(tⁿ) dt → Γ(1 + 1/n) sin(π / (2n))`.
 
 For `Re z < 1` and `t > 0` the power `t^(z-1)` is a Gamma mixture of exponentials,
@@ -50,6 +50,7 @@ transforms `∫₀^∞ s^(a-1) / (1 + s²) ds = π / (2 sin(π a / 2))` at `a = 
 
 * `Complex.tendsto_integral_cpow_mul_cos`: DLMF 5.9.6.
 * `Complex.tendsto_integral_cpow_mul_sin`: DLMF 5.9.7.
+* `Complex.tendsto_integral_cos_rpow_sin_rpow`: the limits for real exponents `p > 1`.
 * `Complex.tendsto_integral_cos_pow_sin_pow`: DLMF 5.9.8–5.9.9.
 
 ## References
@@ -214,22 +215,21 @@ theorem tendsto_integral_cpow_mul_sin {z : ℂ} (h₀ : -1 < z.re) (h₁ : z.re 
     (intervalIntegral_cpow_smul_eq_inv_Gamma_smul_integral_Ioi h₁ hR
       (g := fun t ↦ (Real.sin t : ℂ)) hint).symm
 
-/-- **The generalized Fresnel integrals** (DLMF 5.9.8–5.9.9): for `n ≥ 2`,
-`∫₀^R cos(tⁿ) dt → Γ(1 + 1/n) cos(π / (2n))` and `∫₀^R sin(tⁿ) dt → Γ(1 + 1/n) sin(π / (2n))` as
+/-- **The generalized Fresnel integrals** (real exponents): for `p > 1`,
+`∫₀^R cos(t^p) dt → Γ(1 + 1/p) cos(π / (2p))` and `∫₀^R sin(t^p) dt → Γ(1 + 1/p) sin(π / (2p))` as
 `R → ∞`. -/
-theorem tendsto_integral_cos_pow_sin_pow {n : ℕ} (hn : 2 ≤ n) :
-    Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..R, Real.cos (t ^ n)) atTop
-        (𝓝 (Real.Gamma (1 + 1 / n) * Real.cos (π / (2 * n)))) ∧
-      Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..R, Real.sin (t ^ n)) atTop
-        (𝓝 (Real.Gamma (1 + 1 / n) * Real.sin (π / (2 * n)))) := by
-  have hn0 : 0 < (n : ℝ) := by exact_mod_cast (show 0 < n by omega)
-  have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
-  set x : ℝ := 1 / n with hx
+theorem tendsto_integral_cos_rpow_sin_rpow {p : ℝ} (hp : 1 < p) :
+    Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..R, Real.cos (t ^ p)) atTop
+        (𝓝 (Real.Gamma (1 + 1 / p) * Real.cos (π / (2 * p)))) ∧
+      Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..R, Real.sin (t ^ p)) atTop
+        (𝓝 (Real.Gamma (1 + 1 / p) * Real.sin (π / (2 * p)))) := by
+  have hp0 : 0 < p := zero_lt_one.trans hp
+  set x : ℝ := 1 / p with hx
   have hx0 : 0 < x := by positivity
-  have hx1 : x < 1 := by rw [hx, div_lt_one (by linarith)]; linarith
-  have hΓ : Real.Gamma (1 + 1 / n) = (n : ℝ)⁻¹ * Real.Gamma x := by
+  have hx1 : x < 1 := (div_lt_one hp0).2 hp
+  have hΓ : Real.Gamma (1 + 1 / p) = p⁻¹ * Real.Gamma x := by
     rw [add_comm, Real.Gamma_add_one hx0.ne', hx, one_div]
-  have harg : π / (2 * n) = π * x / 2 := by rw [hx]; ring
+  have harg : π / (2 * p) = π * x / 2 := by rw [hx]; ring
   rw [hΓ, harg]
   constructor
   · have h := tendsto_integral_rpow_mul_of_cpow (x := x) (g := Real.cos)
@@ -238,8 +238,8 @@ theorem tendsto_integral_cos_pow_sin_pow {n : ℕ} (hn : 2 ≤ n) :
         ((Real.Gamma x * Real.cos (π * x / 2) : ℝ) : ℂ) := by
       simp only [ofReal_mul, ofReal_div, ofReal_cos, ofReal_ofNat, Gamma_ofReal]
     rw [hv, ofReal_re] at h
-    simpa only [Real.rpow_natCast, smul_eq_mul, mul_assoc] using
-      TauCeti.intervalIntegral.tendsto_integral_comp_rpow hn0 h
+    simpa only [smul_eq_mul, mul_assoc] using
+      TauCeti.intervalIntegral.tendsto_integral_comp_rpow hp0 h
   · have h := tendsto_integral_rpow_mul_of_cpow (x := x) (g := Real.sin)
       (tendsto_integral_cpow_mul_sin (z := x) (by simp; linarith) (by simpa using hx1))
     have hv : Gamma (x : ℂ) * sin (π * (x : ℂ) / 2) =
@@ -248,7 +248,18 @@ theorem tendsto_integral_cos_pow_sin_pow {n : ℕ} (hn : 2 ≤ n) :
     rw [← Gamma_mul_sin_pi_mul_div_two (z := x) (fun m hm ↦
       TauCeti.ne_intCast_of_mem_Ioo_zero_one ⟨hx0, hx1⟩ m (by exact_mod_cast hm)), hv,
       ofReal_re] at h
-    simpa only [Real.rpow_natCast, smul_eq_mul, mul_assoc] using
-      TauCeti.intervalIntegral.tendsto_integral_comp_rpow hn0 h
+    simpa only [smul_eq_mul, mul_assoc] using
+      TauCeti.intervalIntegral.tendsto_integral_comp_rpow hp0 h
+
+/-- **The generalized Fresnel integrals** (DLMF 5.9.8–5.9.9): for `n ≥ 2`,
+`∫₀^R cos(tⁿ) dt → Γ(1 + 1/n) cos(π / (2n))` and `∫₀^R sin(tⁿ) dt → Γ(1 + 1/n) sin(π / (2n))` as
+`R → ∞`. -/
+theorem tendsto_integral_cos_pow_sin_pow {n : ℕ} (hn : 2 ≤ n) :
+    Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..R, Real.cos (t ^ n)) atTop
+        (𝓝 (Real.Gamma (1 + 1 / n) * Real.cos (π / (2 * n)))) ∧
+      Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..R, Real.sin (t ^ n)) atTop
+        (𝓝 (Real.Gamma (1 + 1 / n) * Real.sin (π / (2 * n)))) := by
+  have hn' : (1 : ℝ) < n := by exact_mod_cast (show 1 < n from hn)
+  simpa only [Real.rpow_natCast] using tendsto_integral_cos_rpow_sin_rpow hn'
 
 end Complex
