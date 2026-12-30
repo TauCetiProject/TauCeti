@@ -163,13 +163,14 @@ private theorem iteratedDeriv_succ_of_eq_smul {F : ℂ → E}
     iteratedDeriv (k + 1) r x =
       (x : ℂ) • iteratedDeriv (k + 1) F x + ((k : ℂ) + 1) • iteratedDeriv k F x := by
   let G (n : ℕ) (u : ℝ) := iteratedDeriv n F u
+  have hG (n : ℕ) {u : ℝ} (hu : 0 < u) : HasDerivAt (G n) (G (n + 1) u) u :=
+    hasDerivAt_iteratedDeriv_ofReal (eventually_hasLaplace_of_re_gt hF hu) n
   have heq (n : ℕ) : EqOn (iteratedDeriv n (G 0)) (G n) (Ioi 0) :=
-    iteratedDeriv_eqOn_of_derivative_tower (F := G) isOpen_Ioi fun j _ _ hj ↦
-      hasDerivAt_iteratedDeriv_ofReal hF j hj
+    iteratedDeriv_eqOn_of_derivative_tower (F := G) isOpen_Ioi fun j _ _ hj ↦ hG j hj
   have hs : ContDiffOn ℝ (⊤ : ℕ∞) (G 0) (Ioi 0) := by
     refine contDiffOn_of_differentiableOn_deriv fun n _ ↦ ?_
     have hd : DifferentiableOn ℝ (G n) (Ioi 0) :=
-      fun _ hy ↦ (hasDerivAt_iteratedDeriv_ofReal hF n hy).differentiableAt.differentiableWithinAt
+      fun _ hy ↦ (hG n hy).differentiableAt.differentiableWithinAt
     exact hd.congr ((iteratedDerivWithin_of_isOpen isOpen_Ioi).trans (heq n))
   have h : r =ᶠ[𝓝 x] fun u : ℝ ↦ u • G 0 u :=
     eventually_of_mem (Ioi_mem_nhds hx) fun u hu ↦ by
@@ -192,8 +193,8 @@ private theorem exists_hasLaplace_and_eq_smul
     smul_inv_smul₀ (Complex.ofReal_ne_zero.2 hx.ne')]
 
 /-- Where `r x = x * (𝓛Φ)(x)` for `x > 0`, the average of `y ↦ Φ (t * y)` against the Gamma law of
-shape `k + 1` and rate `1` has derivative in `t` equal to `k + 1` times the signed weighted
-derivative of order `k + 1` of `r` at `t⁻¹`. -/
+shape `k + 1` and rate `1` has derivative at `t > 0` equal to `k + 1` times the signed
+weighted derivative of order `k + 1` of `r` at `t⁻¹`. -/
 private theorem hasDerivAt_integral_gammaMeasure_comp_mul
     (hr : ∀ x : ℝ, 0 < x → HasLaplace Φ x ((x : ℂ)⁻¹ • r x)) (k : ℕ) {t : ℝ} (ht : 0 < t) :
     HasDerivAt (fun u : ℝ ↦ ∫ y, Φ (u * y) ∂gammaMeasure (k + 1 : ℕ) 1)
@@ -205,14 +206,15 @@ private theorem hasDerivAt_integral_gammaMeasure_comp_mul
   have hpow : HasDerivAt (fun x : ℝ ↦ (x : ℂ) ^ (k + 1) • iteratedDeriv k F x)
       (((t⁻¹ : ℝ) : ℂ) ^ k • iteratedDeriv (k + 1) r t⁻¹) t⁻¹ := by
     refine ((Complex.ofRealCLM.hasDerivAt.fun_pow (k + 1)).fun_smul
-      (hasDerivAt_iteratedDeriv_ofReal hF k hx)).congr_deriv ?_
+      (hasDerivAt_iteratedDeriv_ofReal (eventually_hasLaplace_of_re_gt hF hx) k)).congr_deriv ?_
     rw [iteratedDeriv_succ_of_eq_smul hF hrF k hx]
     simp only [Complex.ofRealCLM_apply, Complex.ofReal_one, Nat.add_sub_cancel]
     push_cast
     module
   refine (((hpow.scomp t (hasDerivAt_inv ht.ne')).const_smul
     ((-1) ^ k / k ! : ℂ)).congr_of_eventuallyEq (eventually_of_mem (Ioi_mem_nhds ht) fun u hu ↦
-      integral_gammaMeasure_comp_mul_eq hF k hu)).congr_deriv ?_
+      integral_gammaMeasure_comp_mul_eq hu
+        (eventually_hasLaplace_of_re_gt hF (inv_pos.2 hu)) k)).congr_deriv ?_
   have hk : (k ! : ℂ) ≠ 0 := by exact_mod_cast k.factorial_ne_zero
   have hk' : (k : ℂ) + 1 ≠ 0 := by exact_mod_cast k.succ_ne_zero
   have ht' : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 ht.ne'
@@ -237,7 +239,8 @@ theorem _root_.LipschitzOnWith.widderNorm_le_of_lipschitzOnWith {K : ℝ≥0}
   | zero =>
     obtain ⟨F, hF, hrF⟩ := exists_hasLaplace_and_eq_smul hr
     have havg : r x = ∫ y, Φ (x⁻¹ * y) ∂gammaMeasure (0 + 1 : ℕ) 1 := by
-      rw [integral_gammaMeasure_comp_mul_eq hF 0 hx', hrF x hx]
+      rw [integral_gammaMeasure_comp_mul_eq hx'
+        (eventually_hasLaplace_of_re_gt hF (inv_pos.2 hx')) 0, hrF x hx]
       simp
     have h := Probability.norm_integral_gammaMeasure_comp_mul_sub_le (a := (0 + 1 : ℕ))
       (by positivity) zero_le_one hΦ le_rfl hx'.le

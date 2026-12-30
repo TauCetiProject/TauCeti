@@ -58,18 +58,18 @@ theorem integral_gammaMeasure_eq_smul_iteratedDeriv {E : Type*} [NormedAddCommGr
   rw [neg_mul]
   ring
 
-/-- The average of `y ↦ Φ (t * y)` against the Gamma law of shape `k + 1` and rate `1` is the
-normalized coefficient of degree `k` of the Laplace transform `F` of `Φ` at `t⁻¹`. -/
+/-- For `t > 0`, if `F` is the Laplace transform of `Φ` near `t⁻¹`, the average of `y ↦ Φ (t * y)`
+against the Gamma law of shape `k + 1` and rate `1` is the normalized coefficient of degree `k`
+of `F` at `t⁻¹`. -/
 theorem integral_gammaMeasure_comp_mul_eq {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℂ E] {Φ : ℝ → E} {F : ℂ → E}
-    (hF : ∀ z : ℂ, 0 < z.re → HasLaplace Φ z (F z)) (k : ℕ) {t : ℝ} (ht : 0 < t) :
+    {t : ℝ} (ht : 0 < t) (hF : ∀ᶠ z in 𝓝 ((t⁻¹ : ℝ) : ℂ), HasLaplace Φ z (F z)) (k : ℕ) :
     ∫ y, Φ (t * y) ∂gammaMeasure (k + 1 : ℕ) 1 =
       ((-1) ^ k / k ! : ℂ) • ((t⁻¹ : ℝ) : ℂ) ^ (k + 1) • iteratedDeriv k F (t⁻¹ : ℝ) := by
   have hx : 0 < t⁻¹ := inv_pos.2 ht
   rw [← (measurableEmbedding_mulLeft₀ ht.ne').integral_map,
     Probability.gammaMeasure_map_const_mul ht, one_div,
-    integral_gammaMeasure_eq_smul_iteratedDeriv hx.le (eventually_hasLaplace_of_pos hF hx),
-    smul_smul]
+    integral_gammaMeasure_eq_smul_iteratedDeriv hx.le hF, smul_smul]
   congr 1
   ring
 

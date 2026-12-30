@@ -27,7 +27,8 @@ the constant of `f` multiplied by the mean `a / r`.
   value at the mean.
 * `TauCeti.Probability.norm_integral_gammaMeasure_comp_mul_sub_le`: the averages of the dilations
   depend on the dilation factor in a Lipschitz way.
-* `LipschitzOnWith.tendsto_integral_gammaMeasure_comp_mul`: the averages of
+* `LipschitzOnWith.tendsto_integral_gammaMeasure_comp_mul`: for `t ≥ 0` and `f` Lipschitz on
+  `(0, ∞)` with values in a real Banach space, the averages of
   `y ↦ f (t / (n + 1) * y)` against the Gamma laws of shape `n + 1` and rate `1` tend to `f t`.
 -/
 
@@ -124,8 +125,9 @@ theorem norm_integral_gammaMeasure_comp_mul_sub_le {E : Type*} [NormedAddCommGro
       rw [integral_const_mul, integral_id_gammaMeasure ha hr]
       ring
 
-/-- If `f` is Lipschitz on `(0, ∞)`, then for `t ≥ 0` the averages of `y ↦ f (t / (n + 1) * y)`
-against the Gamma laws of shape `n + 1` and rate `1` tend to `f t`. -/
+/-- If `f` takes values in a real Banach space and is Lipschitz on `(0, ∞)`, then for `t ≥ 0` the
+averages of `y ↦ f (t / (n + 1) * y)` against the Gamma laws of shape `n + 1` and rate `1` tend
+to `f t`. -/
 theorem _root_.LipschitzOnWith.tendsto_integral_gammaMeasure_comp_mul {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {K : ℝ≥0}
     (hf : LipschitzOnWith K f (Ioi 0))

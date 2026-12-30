@@ -661,22 +661,21 @@ theorem hasLaplace_neg_pow_smul_iteratedDeriv {E : Type*} [NormedAddCommGroup E]
     rw [iteratedDeriv_succ, hder.deriv]
     simpa only [pow_succ', mul_smul] using hz'
 
-/-- A Laplace transform on `Re z > 0` is the Laplace transform near every real `x > 0`. -/
-theorem eventually_hasLaplace_of_pos {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [SMul ℂ E] {Φ : ℝ → E} {F : ℂ → E} {μ : Measure ℝ}
-    (hF : ∀ z : ℂ, 0 < z.re → HasLaplace Φ z (F z) μ) {x : ℝ} (hx : 0 < x) :
-    ∀ᶠ z in 𝓝 (x : ℂ), HasLaplace Φ z (F z) μ :=
-  ((isOpen_lt continuous_const Complex.continuous_re).eventually_mem (by simpa using hx)).mono hF
+/-- A Laplace transform on `Re z > a` is a Laplace transform near every point of that half-plane. -/
+theorem eventually_hasLaplace_of_re_gt {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [SMul ℂ E] {Φ : ℝ → E} {F : ℂ → E} {μ : Measure ℝ} {a : ℝ}
+    (hF : ∀ z : ℂ, a < z.re → HasLaplace Φ z (F z) μ) {s : ℂ} (hs : a < s.re) :
+    ∀ᶠ z in 𝓝 s, HasLaplace Φ z (F z) μ :=
+  ((isOpen_lt continuous_const Complex.continuous_re).eventually_mem hs).mono hF
 
-/-- Along the positive real axis, the derivative of the `k`-th complex derivative of a Laplace
-transform is the `k + 1`-st complex derivative. -/
+/-- If `F` is a Laplace transform near a real point `x`, then along the real axis its `k`-th
+complex derivative has derivative equal to the `k + 1`-st complex derivative at `x`. -/
 theorem hasDerivAt_iteratedDeriv_ofReal {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℂ E] {Φ : ℝ → E} {F : ℂ → E}
-    (hF : ∀ z : ℂ, 0 < z.re → HasLaplace Φ z (F z)) (k : ℕ) {x : ℝ} (hx : 0 < x) :
+    {x : ℝ} (hF : ∀ᶠ z in 𝓝 (x : ℂ), HasLaplace Φ z (F z)) (k : ℕ) :
     HasDerivAt (fun u : ℝ ↦ iteratedDeriv k F u) (iteratedDeriv (k + 1) F x) x := by
   obtain ⟨_, -, h⟩ := exists_hasLaplace_neg_smul_and_hasDerivAt
-    ((eventually_hasLaplace_of_pos hF hx).eventually_nhds.mono fun z hz ↦
-      hasLaplace_neg_pow_smul_iteratedDeriv hz k)
+    (hF.eventually_nhds.mono fun z hz ↦ hasLaplace_neg_pow_smul_iteratedDeriv hz k)
   rw [iteratedDeriv_succ, h.deriv]
   simpa [Function.comp_def] using h.scomp x Complex.ofRealCLM.hasDerivAt
 
@@ -694,8 +693,7 @@ theorem hasLaplace_neg_smul_deriv_of_re_gt {E : Type*} [NormedAddCommGroup E] [N
     {f : ℝ → E} {F : ℂ → E} {a : ℝ} (hF : ∀ s : ℂ, a < s.re → HasLaplace f s (F s)) {s : ℂ}
     (hs : a < s.re) :
     HasLaplace (fun t : ℝ ↦ -(t : ℂ) • f t) s (deriv F s) :=
-  hasLaplace_neg_smul_deriv
-    (((isOpen_lt continuous_const Complex.continuous_re).eventually_mem hs).mono hF)
+  hasLaplace_neg_smul_deriv (eventually_hasLaplace_of_re_gt hF hs)
 
 open scoped Nat in
 /-- **Taylor coefficients of a Laplace transform.** If `F` is the one-sided Laplace transform of
