@@ -712,11 +712,7 @@ theorem exists_memLp_forall_norm_le
     {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) (hT : MemLp (M T) p μ) :
     ∃ g : Ω → ℝ, MemLp g p μ ∧ ∀ᵐ ω ∂μ, ∀ t ≤ T, ‖M t ω‖ ≤ g ω := by
   refine ⟨_, hM.memLp_toReal_iSup_eNorm hcont hp hp_top hT, ?_⟩
-  have hfin : eLpNorm (fun ω ↦ ⨆ t ≤ T, ‖M t ω‖ₑ) p μ < ∞ :=
-    (hM.eLpNorm_iSup_eNorm_le hcont hp hp_top).trans_lt
-      (ENNReal.mul_lt_top (ENNReal.div_lt_top hp_top (tsub_pos_of_lt hp).ne') hT.eLpNorm_lt_top)
-  filter_upwards [TauCeti.ae_lt_top_of_eLpNorm_ne_top (zero_lt_one.trans hp).ne' hfin.ne]
-    with ω hω t ht
+  filter_upwards [hM.ae_iSup_eNorm_lt_top hcont] with ω hω t ht
   rw [← toReal_eNorm]
   exact ENNReal.toReal_mono hω.ne (le_iSup₂ (f := fun s (_ : s ≤ T) ↦ ‖M s ω‖ₑ) t ht)
 
