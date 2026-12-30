@@ -28,10 +28,12 @@ weighted integral of a derivative is at most a seminorm of the function times
 
 ## Main results
 
-* `TauCeti.AdelicSchwartzFunction.integrable_pow_mul_invariantDeriv`: weighted integrability of the
+* `TauCeti.AdelicSchwartzFunction.integrable_pow_smul_invariantDeriv`: weighted integrability of the
   derivatives, with the weight `H g ^ r`.
-* `TauCeti.AdelicSchwartzFunction.integrable_height_prod_pow_mul_invariantDeriv`: the same with the
-  weight `K (g, h) ^ r`.
+* `TauCeti.AdelicSchwartzFunction.integrable_pow_mul_invariantDeriv`: the same for the norms of the
+  derivatives.
+* `TauCeti.AdelicSchwartzFunction.integrable_height_prod_pow_mul_invariantDeriv`: the same for
+  the norms, with the weight `K (g, h) ^ r`.
 * `TauCeti.AdelicSchwartzFunction.integrable_pow_mul_norm`: the function `K ^ k * ‖Φ‖` is
   integrable.
 * `TauCeti.AdelicSchwartzFunction.integrable`: adelic Schwartz functions are integrable.
@@ -63,13 +65,15 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 namespace AdelicSchwartzFunction
 
-/-- The derivatives of an adelic Schwartz function, multiplied by a power of the height, are
-integrable. -/
-private theorem integrable_pow_smul_invariantDeriv (hH : H.HasIntegrableInvPow μ) (r : ℕ)
+/-- **Weighted integrability of derivatives.** If some negative power of the height `H` is
+integrable, every invariant derivative of an adelic Schwartz function in the archimedean variable,
+multiplied by a power of `H`, is integrable on `G × Gf`. -/
+theorem integrable_pow_smul_invariantDeriv (hH : H.HasIntegrableInvPow μ) (r : ℕ)
     (w v : List (GroupLieAlgebra I G)) (Φ : AdelicSchwartzFunction I H Gf) :
-    Integrable (fun p ↦ (H p.1 ^ r : ℝ) • invariantDeriv w v (slice I H p.2 Φ) p.1)
+    Integrable (fun p ↦ H p.1 ^ r • invariantDeriv w v (fun g ↦ Φ (g, p.2)) p.1)
       (μ.prod m) := by
   classical
+  simp only [← coe_slice]
   -- The slices of `Φ` take finitely many values `a`, and the nonzero ones on compact open sets.
   have hF := mem_compactlySupported.1 (compactlySupportedEquiv I H Gf Φ).property
   have hfin := finite_range_of_hasCompactSupport hF
@@ -93,15 +97,15 @@ private theorem integrable_pow_smul_invariantDeriv (hH : H.HasIntegrableInvPow �
     hfin.mem_toFinset.2 ⟨p.2, compactlySupportedEquiv_apply Φ p.2⟩
   simp [Finset.sum_ite_eq, hp, -coe_slice, -Finite.mem_toFinset]
 
-/-- **Weighted integrability of derivatives.** If some negative power of the height `H` is
-integrable, every invariant derivative of an adelic Schwartz function in the archimedean variable is
-integrable on `G × Gf` against every power of `H`. -/
+/-- **Weighted integrability of the norms of derivatives.** If some negative power of the height `H`
+is integrable, the norm of every invariant derivative of an adelic Schwartz function in the
+archimedean variable is integrable on `G × Gf` against every power of `H`. -/
 theorem integrable_pow_mul_invariantDeriv (hH : H.HasIntegrableInvPow μ) (r : ℕ)
     (w v : List (GroupLieAlgebra I G)) (Φ : AdelicSchwartzFunction I H Gf) :
     Integrable (fun p ↦ H p.1 ^ r * ‖invariantDeriv w v (fun g ↦ Φ (g, p.2)) p.1‖)
       (μ.prod m) :=
   (integrable_pow_smul_invariantDeriv hH r w v Φ).norm.congr <| .of_forall fun p ↦ by
-    simp only [norm_smul, Real.norm_of_nonneg (pow_nonneg (H.nonneg p.1) r), coe_slice]
+    simp only [norm_smul, Real.norm_of_nonneg (pow_nonneg (H.nonneg p.1) r)]
 
 /-- **Adelic Schwartz functions are integrable** on `G × Gf` if some negative power of the height is
 integrable on `G`. -/
@@ -121,7 +125,7 @@ theorem integrable_height_prod_pow_mul_invariantDeriv [SecondCountableTopologyEi
   obtain ⟨C, hC⟩ := Φ.exists_compacts_forall_eq_zero
   obtain ⟨c, -, hle⟩ := K.exists_forall_mem_le_restrictFst C.isCompact
   have hm := (integrable_pow_smul_invariantDeriv hK 0 w v Φ (m := m)).aestronglyMeasurable
-  simp only [pow_zero, one_smul, coe_slice] at hm
+  simp only [pow_zero, one_smul] at hm
   refine ((integrable_pow_mul_invariantDeriv hK r w v Φ).const_mul (c ^ r)).mono'
     ((K.continuous.pow r).aestronglyMeasurable.mul hm.norm) (.of_forall fun p ↦ ?_)
   rw [Real.norm_of_nonneg (mul_nonneg (pow_nonneg (K.nonneg p) r) (norm_nonneg _))]
