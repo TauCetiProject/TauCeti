@@ -13,6 +13,7 @@ import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Probability.Distributions.Gaussian.Density
 
 /-!
@@ -99,8 +100,8 @@ private theorem tendsto_rpow_smul_setIntegral_ball (μ : Measure E) [μ.IsAddHaa
       measurableSet_ball.nullMeasurableSet _ x₀ hlam
   · filter_upwards [eventually_gt_atTop 0] with lam hlam
     exact ((aestronglyMeasurable_indicator_iff measurableSet_ball).mpr (hm lam))
-      |>.comp_quasiMeasurePreserving ((measurePreserving_add_left μ x₀).quasiMeasurePreserving.comp
-        (Measure.quasiMeasurePreserving_smul μ (inv_ne_zero (sqrt_pos.mpr hlam).ne')))
+      |>.comp_quasiMeasurePreserving
+        (μ.quasiMeasurePreserving_add_smul x₀ (inv_ne_zero (sqrt_pos.mpr hlam).ne'))
   · filter_upwards [eventually_gt_atTop 0] with lam hlam
     refine .of_forall fun v => ?_
     by_cases hx : x₀ + (√lam)⁻¹ • v ∈ ball x₀ r

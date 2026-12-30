@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Morse.Index
-import Mathlib.Analysis.Calculus.FDeriv.Equiv
-import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Calculus.SecondOrderExpansion
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Module.QuadraticMap
@@ -49,27 +47,6 @@ theorem _root_.QuadraticMap.PosDef.exists_pos_mul_norm_sq_le_fderiv_fderiv
   refine ⟨c, hc, fun v => ?_⟩
   rw [← hessianQuadraticForm_apply, ← abs_of_nonneg (hH.nonneg v), ← Real.norm_eq_abs]
   exact hcQ v
-
-/-- **The second-order Taylor expansion at a nondegenerate critical point.** If `phi` is
-differentiable at `x₀` and its second derivative there is injective, then
-`phi x = phi x₀ + ½ D²phi(x₀) (x - x₀) (x - x₀) + o(‖x - x₀‖²)`. Near `x₀` the derivative of `phi`
-is nonzero off `x₀`, so `phi` is differentiable there. -/
-theorem _root_.DifferentiableAt.isLittleO_sub_taylor_two_of_injective_fderiv_fderiv
-    [FiniteDimensional ℝ E] {phi : E → ℝ} {x₀ : E}
-    (hphi : DifferentiableAt ℝ phi x₀) (hcrit : fderiv ℝ phi x₀ = 0)
-    (hinj : Function.Injective (fderiv ℝ (fderiv ℝ phi) x₀)) :
-    (fun x => phi x - phi x₀ - (2⁻¹ : ℝ) • fderiv ℝ (fderiv ℝ phi) x₀ (x - x₀) (x - x₀))
-      =o[𝓝 x₀] fun x => ‖x - x₀‖ ^ 2 := by
-  have hA := (differentiableAt_of_fderiv_injective hinj).hasFDerivAt
-  obtain ⟨K, _, hK⟩ :=
-    (fderiv ℝ (fderiv ℝ phi) x₀).toLinearMap.injective_iff_antilipschitz.mp hinj
-  have hne := hA.eventually_ne (c := 0) ⟨K, hK⟩
-  have hd : ∀ᶠ y in 𝓝 x₀, HasFDerivAt phi (fderiv ℝ phi y) y := by
-    filter_upwards [eventually_nhdsWithin_iff.mp hne] with y hy
-    rcases eq_or_ne y x₀ with rfl | h
-    · exact hphi.hasFDerivAt
-    · exact (differentiableAt_of_fderiv_ne_zero (hy h)).hasFDerivAt
-  simpa [hcrit] using isLittleO_sub_taylor_two_of_hasFDerivAt hd hA
 
 /-- At a critical point `x₀` where `phi` is differentiable with injective second
 derivative, the increments of `phi` on the scale `1 / √λ`, multiplied by `λ`, converge to half the
