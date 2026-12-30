@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Adjoint.Stabilizer
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Basic
 
 /-!
@@ -19,20 +18,18 @@ they act on its Lie algebra by the adjoint representation of `G`. If `Lie U(λ)`
 projective module, the determinant of this action is a character of `P(λ)(R)` with values in `Rˣ`.
 Over a field, if `G` is of finite type, it is trivial on `U(λ)(R)`.
 
-Over a nonarchimedean local field, if `G` is smooth, its absolute value is the factor by which
-conjugation scales Haar measure on the points of `U(λ)`; see
-`TauCeti.Cocharacter.conjModulus_unipotent`.
+Over a nonarchimedean local field, if `U(λ)` is smooth, as it is for smooth `G`, its
+absolute value is the factor by which conjugation scales Haar measure on the points of `U(λ)`; see
+`BialgHom.conjModulus_unipotent`.
 
 ## Main definitions
 
-* `TauCeti.Cocharacter.unipotentAdjointDet`: the character `p ↦ det(Ad(p) | Lie U(λ))`.
+* `BialgHom.unipotentAdjointDet`: the character `p ↦ det(Ad(p) | Lie U(λ))`.
 
 ## Main results
 
-* `TauCeti.Cocharacter.parabolic_le_normalizer_unipotent` and
-  `TauCeti.Cocharacter.parabolic_le_stabilizer_unipotentDefiningHopfIdeal`: `P(λ)` normalizes
-  `U(λ)`, on points and as a closed subgroup.
-* `TauCeti.Cocharacter.unipotentAdjointDet_eq_one_of_mem_unipotent`: it is trivial on `U(λ)`.
+* `BialgHom.unipotentAdjointDet_eq_one_of_mem_unipotent`: over a field, if the cotangent space
+  of `G` at the identity is finite-dimensional, it is trivial on `U(λ)`.
 
 ## References
 
@@ -41,30 +38,14 @@ conjugation scales Haar measure on the points of `U(λ)`; see
 
 public section
 
-open TauCeti WithConv
+open TauCeti TauCeti.Cocharacter WithConv
 
-universe u
-
-namespace TauCeti.Cocharacter
+namespace BialgHom
 
 section CommRing
 
-variable {R H : Type*} [CommRing R] [CommRing H] [_root_.HopfAlgebra R H]
+variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
   (l : H →ₐc[R] LaurentPolynomial R)
-
-variable {l} in
-/-- The points of the dynamic parabolic `P(λ)`, with values in any algebra, normalize those of the
-dynamic unipotent subgroup `U(λ)`. -/
-theorem parabolic_le_normalizer_unipotent {A : Type*} [CommRing A] [Algebra R A] :
-    parabolic A l ≤ Subgroup.normalizer (unipotent A l : Set (WithConv (H →ₐ[R] A))) :=
-  Subgroup.le_normalizer_iff.mpr fun _ hp _ hu ↦ conj_mem_unipotent hp hu
-
-/-- The rational points of the dynamic parabolic `P(λ)` normalize the closed subgroup `U(λ)`. -/
-theorem parabolic_le_stabilizer_unipotentDefiningHopfIdeal :
-    parabolic R l ≤
-      MulAction.stabilizer (WithConv (H →ₐ[R] R)) l.unipotentDefiningHopfIdeal := fun _ hp ↦
-  MulAction.mem_stabilizer_iff.mpr
-    (l.conjugate_unipotentDefiningHopfIdeal_eq_self_of_mem_parabolic hp)
 
 variable [Module.Finite R (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := R))]
   [Module.Projective R (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := R))]
@@ -74,29 +55,30 @@ the Lie algebra of the dynamic unipotent subgroup `U(λ)`, which is assumed to b
 module. -/
 noncomputable def unipotentAdjointDet : parabolic R l →* Rˣ :=
   l.unipotentDefiningHopfIdeal.stabilizerAdjointDet.comp
-    (Subgroup.inclusion (parabolic_le_stabilizer_unipotentDefiningHopfIdeal l))
+    (Subgroup.inclusion l.parabolic_le_stabilizer_unipotentDefiningHopfIdeal)
 
 /-- `unipotentAdjointDet` is the character `TauCeti.HopfIdeal.stabilizerAdjointDet` of the closed
 subgroup `U(λ)`, at the rational points of `P(λ)`. -/
 theorem unipotentAdjointDet_apply (p : parabolic R l) :
-    unipotentAdjointDet l p = l.unipotentDefiningHopfIdeal.stabilizerAdjointDet
-      ⟨p, parabolic_le_stabilizer_unipotentDefiningHopfIdeal l p.property⟩ :=
+    l.unipotentAdjointDet p = l.unipotentDefiningHopfIdeal.stabilizerAdjointDet
+      ⟨p, l.parabolic_le_stabilizer_unipotentDefiningHopfIdeal p.property⟩ :=
   (rfl)
 
 end CommRing
 
 section Field
 
-variable {k H : Type u} [Field k] [CommRing H] [_root_.HopfAlgebra k H] [Algebra.FiniteType k H]
-  {l : H →ₐc[k] LaurentPolynomial k}
+variable {k H : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
+  [Module.Finite k (Bialgebra.CotangentSpace k H)] (l : H →ₐc[k] LaurentPolynomial k)
 
-/-- The rational points of `U(λ)` act on the Lie algebra of `U(λ)` with determinant `1`. -/
+/-- The rational points of `U(λ)` act on the Lie algebra of `U(λ)` with determinant `1`, if the
+cotangent space of the ambient affine group at the identity is finite-dimensional. -/
 theorem unipotentAdjointDet_eq_one_of_mem_unipotent {p : parabolic k l}
-    (hp : (p : WithConv (H →ₐ[k] k)) ∈ unipotent k l) : unipotentAdjointDet l p = 1 := by
+    (hp : (p : WithConv (H →ₐ[k] k)) ∈ unipotent k l) : l.unipotentAdjointDet p = 1 := by
   rw [unipotentAdjointDet_apply]
   exact HopfIdeal.stabilizerAdjointDet_eq_one_of_isUnipotentPoint _
     (isUnipotentPoint_of_mem_unipotent l hp)
 
 end Field
 
-end TauCeti.Cocharacter
+end BialgHom

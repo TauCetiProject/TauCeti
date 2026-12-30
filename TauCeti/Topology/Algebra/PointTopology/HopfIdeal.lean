@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
-public import TauCeti.Topology.Algebra.PointTopology.Basic
-import TauCeti.Topology.Algebra.PointTopology.Group
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
+public import TauCeti.Topology.Algebra.Group.Conjugacy
+public import TauCeti.Topology.Algebra.PointTopology.Group
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Closed subgroups cut out by Hopf ideals in the point topology
@@ -23,7 +24,10 @@ zero sets of the continuous evaluations at the elements of `I`.
 * `TauCeti.PointTopology.isEmbedding_quotientPointsHom`: the point topology on a quotient
   coordinate algebra agrees with the subspace topology on its image.
 * `TauCeti.PointTopology.quotientPointsContinuousMulEquiv`: the points of the quotient coordinate
-  algebra are the points of the closed subgroup, as topological groups.
+  algebra are the points of the closed subgroup, by a multiplicative homeomorphism.
+* `TauCeti.PointTopology.quotientPointsContinuousMulEquiv_mapDomain_quotientConjugationEquiv`:
+  under this identification, conjugation on the quotient coordinate algebra by a rational point
+  normalizing the closed subgroup is conjugation on the points.
 * `TauCeti.PointTopology.isClosed_quotientPointsSubgroup`: over a T1 ring the points of a closed
   subgroup are closed.
 -/
@@ -48,16 +52,14 @@ theorem isEmbedding_quotientPointsHom (H : _root_.CommHopfAlgCat.{u} R) (I : Hop
     (CommHopfAlgCat.mkQuotient_surjective H I)
 
 /-- **The points of a closed subgroup in its own coordinate algebra**: the `A`-points of `H ⧸ I` are
-the `A`-points of `Spec H` that kill `I`, as topological groups. -/
+the `A`-points of `Spec H` that kill `I`, by an isomorphism of groups that is a homeomorphism. No
+compatibility of the topology of `A` with its ring structure is assumed. -/
 noncomputable def quotientPointsContinuousMulEquiv (H : _root_.CommHopfAlgCat.{u} R)
     (I : HopfIdeal R H) :
-    WithConv (H ⧸ I.toIdeal →ₐ[R] A) ≃ₜ* quotientPointsSubgroup H I (CommAlgCat.of R A) where
-  toMulEquiv := MonoidHom.ofInjective (f := (quotientPointsHom H I (CommAlgCat.of R A)).hom)
-    (quotientPointsHom_injective H I (CommAlgCat.of R A))
-  continuous_toFun := (isEmbedding_quotientPointsHom A H I).continuous.subtype_mk _
-  continuous_invFun := (isEmbedding_quotientPointsHom A H I).isInducing.continuous_iff.2 <|
-    continuous_subtypeVal.congr fun y ↦ (MonoidHom.apply_ofInjective_symm
-      (quotientPointsHom_injective H I (CommAlgCat.of R A)) y).symm
+    WithConv (H ⧸ I.toIdeal →ₐ[R] A) ≃ₜ* quotientPointsSubgroup H I (CommAlgCat.of R A) :=
+  ContinuousMonoidHom.equivRangeOfIsEmbedding
+    ⟨(quotientPointsHom H I (CommAlgCat.of R A)).hom,
+      (isEmbedding_quotientPointsHom A H I).continuous⟩ (isEmbedding_quotientPointsHom A H I)
 
 /-- The point of `Spec H` attached to a point of `H ⧸ I` is its composite with the quotient map. -/
 @[simp]
@@ -66,7 +68,45 @@ theorem coe_quotientPointsContinuousMulEquiv_apply (H : _root_.CommHopfAlgCat.{u
     (quotientPointsContinuousMulEquiv A H I x : WithConv (H →ₐ[R] A)) =
       quotientPointsHom H I (CommAlgCat.of R A) x := by
   rw [quotientPointsContinuousMulEquiv]
-  exact MonoidHom.ofInjective_apply (quotientPointsHom_injective H I (CommAlgCat.of R A))
+  exact congrArg Subtype.val (ContinuousMonoidHom.equivRangeOfIsEmbedding_apply _ _ x)
+
+/-- The point of `H ⧸ I` attached to a point `y` of the closed subgroup takes the value `y h` at the
+class of `h`. -/
+@[simp]
+theorem quotientPointsContinuousMulEquiv_symm_apply_mk (H : _root_.CommHopfAlgCat.{u} R)
+    (I : HopfIdeal R H) (y : quotientPointsSubgroup H I (CommAlgCat.of R A)) (h : H) :
+    ((quotientPointsContinuousMulEquiv A H I).symm y).ofConv (Ideal.Quotient.mk I.toIdeal h) =
+      (y : WithConv (H →ₐ[R] A)).ofConv h := by
+  obtain ⟨x, rfl⟩ := (quotientPointsContinuousMulEquiv A H I).surjective y
+  rw [ContinuousMulEquiv.symm_apply_apply, coe_quotientPointsContinuousMulEquiv_apply]
+  exact (quotientPointsHom_apply_apply H I (CommAlgCat.of R A) x h).symm
+
+/-- **Conjugation on the points of a closed subgroup.** For a rational point `g` normalizing the
+closed subgroup cut out by `I`, precomposition with the automorphism of `H ⧸ I` given by conjugation
+by `g` is conjugation by `g` on the points of the closed subgroup. -/
+theorem quotientPointsContinuousMulEquiv_mapDomain_quotientConjugationEquiv {H : Type*}
+    [CommRing H] [HopfAlgebra R H] [TopologicalSpace R] (I : HopfIdeal R H)
+    {g : WithConv (H →ₐ[R] R)} (hg : I.conjugate g = I) (x : WithConv (H ⧸ I.toIdeal →ₐ[R] R)) :
+    quotientPointsContinuousMulEquiv R (.of R H) I
+        (BialgHom.mapDomain (I.quotientConjugationEquiv I g hg.symm).toBialgHom x) =
+      Subgroup.normalizerConj _
+        ⟨g, I.mem_normalizer_quotientPointsSubgroup_of_conjugate_eq_self (K := .of R H) g hg⟩
+        (quotientPointsContinuousMulEquiv R (.of R H) I x) := by
+  have h : quotientPointsHom (.of R H) I (.of R R)
+      (BialgHom.mapDomain (I.quotientConjugationEquiv I g hg.symm).toBialgHom x) =
+        BialgHom.mapDomain (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom
+          (quotientPointsHom (.of R H) I (.of R R) x) := by
+    apply WithConv.ofConv_injective
+    refine AlgHom.ext fun y ↦ ?_
+    simp only [BialgHom.mapDomain_apply, WithConv.ofConv_toConv, AlgHom.comp_apply,
+      HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
+    exact (quotientPointsHom_apply_apply (.of R H) I (.of R R) _ y).trans <|
+      (congrArg x.ofConv (I.quotientConjugationEquiv_mk I g hg.symm y)).trans
+        (quotientPointsHom_apply_apply (.of R H) I (.of R R) x _).symm
+  refine Subtype.ext ?_
+  rw [Subgroup.coe_normalizerConj_apply, coe_quotientPointsContinuousMulEquiv_apply,
+    coe_quotientPointsContinuousMulEquiv_apply]
+  exact h.trans (HopfAlgebra.mapDomain_pointConjugationBialgEquiv_self g _)
 
 variable [T1Space A]
 

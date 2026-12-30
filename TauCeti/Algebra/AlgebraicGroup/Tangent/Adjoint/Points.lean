@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 
 /-!
@@ -28,6 +30,8 @@ the Lie algebra over `R`.
 * `Derivation.adjointRepresentation_eq_trivial_of_isCocomm`: it is trivial for a commutative group.
 * `Derivation.adDerivation_pointsMulEquiv_symm`: the same action for a point transported along
   `TauCeti.Bialgebra.CounitAlgebra.pointsMulEquiv`.
+* `Derivation.adjointRepresentation_apply_eq_derivationComp`: a rational point acts by the
+  differential of conjugation by it.
 * `Derivation.mapValue_adjointRepresentation`: it is natural in the coefficient algebra `B`.
 * `Derivation.derivationComp_adjointRepresentation`: it is natural in the affine group.
 -/
@@ -67,6 +71,14 @@ theorem adDerivation_pointsMulEquiv_symm (g : WithConv (A →ₐ[R] B))
     adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R A B).symm g) d =
       adjointRepresentation R A B g d := by
   rw [adjointRepresentation_apply, pointInCounitAlgebra_eq_pointsMulEquiv_symm]
+
+/-- The adjoint action of a rational point is the differential of conjugation by it. -/
+theorem adjointRepresentation_apply_eq_derivationComp (g : WithConv (A →ₐ[R] R))
+    (d : Derivation R A (Bialgebra.CounitAlgebra R A R)) :
+    adjointRepresentation R A R g d =
+      derivationComp (B := R) (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom d := by
+  rw [derivationComp_pointConjugationBialgEquiv, mapValue_ofId_eq_pointInCounitAlgebra,
+    adjointRepresentation_apply]
 
 /-- The adjoint representation of a commutative affine group is trivial. -/
 theorem adjointRepresentation_eq_trivial_of_isCocomm [Coalgebra.IsCocomm R A] :

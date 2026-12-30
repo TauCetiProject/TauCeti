@@ -40,8 +40,8 @@ coefficients in any ring in which the indices are invertible.
 
 * `TauCeti.ContinuousAut.modulus_apply_eq_indexRatio`: the modulus can be computed with any compact
   open subgroup.
-* `TauCeti.ContinuousAut.modulus_eq_modulus_of_forall_apply_eq`: automorphisms that correspond under
-  an isomorphism of topological groups have the same modulus.
+* `ContinuousMulEquiv.modulus_eq_modulus_of_forall_apply_eq`: automorphisms that correspond under an
+  isomorphism of topological groups have the same modulus.
 * `TauCeti.ContinuousAut.modulus_apply_eq_one_of_compactSpace`: automorphisms of a compact group
   have modulus `1`.
 * `Subgroup.conjModulus_apply_eq_indexRatio`:
@@ -140,9 +140,10 @@ theorem modulus_apply_symm (φ : ContinuousAut N) : modulus N φ.symm = (modulus
 
 /-- **The modulus is invariant under isomorphisms of topological groups**: automorphisms `φ` of `N`
 and `ψ` of `N'` that correspond under an isomorphism `e : N ≃ₜ* N'` have the same modulus. -/
-theorem modulus_eq_modulus_of_forall_apply_eq {N' : Type*} [Group N'] [TopologicalSpace N']
-    [NonarchimedeanGroup N'] [WeaklyLocallyCompactSpace N'] (e : N ≃ₜ* N') {φ : ContinuousAut N}
-    {ψ : ContinuousAut N'} (h : ∀ x, e (φ x) = ψ (e x)) : modulus N φ = modulus N' ψ := by
+theorem _root_.ContinuousMulEquiv.modulus_eq_modulus_of_forall_apply_eq {N' : Type*}
+    [Group N'] [TopologicalSpace N'] [NonarchimedeanGroup N'] [WeaklyLocallyCompactSpace N']
+    (e : N ≃ₜ* N') {φ : ContinuousAut N} {ψ : ContinuousAut N'} (h : ∀ x, e (φ x) = ψ (e x)) :
+    modulus N φ = modulus N' ψ := by
   obtain ⟨U⟩ : Nonempty (CompactOpenSubgroup N) := inferInstance
   let f : N →* N' := e.toMulEquiv.toMonoidHom
   have hU : ((U.toSubgroup.map f : Subgroup N') : Set N') = e.toHomeomorph '' U.toSubgroup := rfl

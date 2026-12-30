@@ -42,7 +42,7 @@ topological group of points in the model `WithConv (H →ₐ[k] R)`, for every t
 * `TauCeti.SchemePointTopology.continuous_mapMonoidHom`: a homomorphism of monoid schemes is
   continuous on points.
 * `TauCeti.SchemePointTopology.affineContinuousMulEquiv`: the points of an affine monoid scheme
-  `Spec H` are the topological monoid `WithConv (H →ₐ[k] R)`.
+  `Spec H` are `WithConv (H →ₐ[k] R)`, by a multiplicative homeomorphism.
 
 ## References
 
@@ -135,7 +135,8 @@ private theorem affineHomeomorph_ofConv (H : Type u) [CommRing H] [Bialgebra k H
 variable (k R) in
 /-- **The two models of the points of an affine monoid scheme agree**: for a bialgebra `H` over
 `k`, the algebra homomorphisms `H →ₐ[k] R` with the convolution product and the topology of
-evaluation are the `R`-points of `Spec H`, as topological monoids. -/
+evaluation are the `R`-points of `Spec H`, by an isomorphism of monoids that is a homeomorphism. No
+compatibility of the topology of `R` with its ring structure is assumed. -/
 noncomputable def affineContinuousMulEquiv (H : Type u) [CommRing H] [Bialgebra k H] :
     WithConv (H →ₐ[k] R) ≃ₜ* Points (R := R) ((Spec (.of H)).asOver (Spec (.of k))).hom where
   toHomeomorph := isHomeomorph_ofConv.homeomorph.trans (affineHomeomorph (k := k) (R := R) H)
@@ -156,10 +157,23 @@ theorem affineContinuousMulEquiv_apply_val (H : Type u) [CommRing H] [Bialgebra 
       Spec.map (CommRingCat.ofHom (x.ofConv : H →+* R)) :=
   congrArg Subtype.val (affineHomeomorph_apply H x.ofConv)
 
+/-- The algebra homomorphism given by a point of `Spec H` is that of `Spec.homEquivAlgHom`. -/
+@[simp]
+theorem ofConv_affineContinuousMulEquiv_symm_apply (H : Type u) [CommRing H] [Bialgebra k H]
+    (y : Points (R := R) ((Spec (.of H)).asOver (Spec (.of k))).hom) :
+    ((affineContinuousMulEquiv k R H).symm y).ofConv = Spec.homEquivAlgHom y := by
+  obtain ⟨x, rfl⟩ := (affineContinuousMulEquiv k R H).surjective y
+  rw [ContinuousMulEquiv.symm_apply_apply]
+  -- A term, not `rw`: the structure morphism of `(Spec H).asOver (Spec k)` is `Spec.algebraMap k H`
+  -- by definition only.
+  exact (Equiv.symm_apply_eq _).1 <| Subtype.ext <|
+    (Spec.homEquivAlgHom_symm_apply_val x.ofConv).trans
+      (affineContinuousMulEquiv_apply_val H x).symm
+
 /-- A homomorphism of affine monoid schemes given on coordinate rings by the bialgebra homomorphism
 `φ` acts on points, seen as algebra homomorphisms, by precomposition with `φ`. -/
-theorem affineContinuousMulEquiv_mapDomain {H H' : Type u} [CommRing H] [Bialgebra k H]
-    [CommRing H'] [Bialgebra k H'] (φ : H →ₐc[k] H')
+theorem _root_.BialgHom.affineContinuousMulEquiv_mapDomain {H H' : Type u} [CommRing H]
+    [Bialgebra k H] [CommRing H'] [Bialgebra k H'] (φ : H →ₐc[k] H')
     (g : (Spec (.of H')).asOver (Spec (.of k)) ⟶ (Spec (.of H)).asOver (Spec (.of k))) [IsMonHom g]
     (hg : g.left = Spec.map (CommRingCat.ofHom (φ : H →+* H'))) (x : WithConv (H' →ₐ[k] R)) :
     affineContinuousMulEquiv k R H (BialgHom.mapDomain φ x) =

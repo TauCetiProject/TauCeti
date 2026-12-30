@@ -81,6 +81,8 @@ over a commutative base ring.
 * `BialgHom.parabolicDefiningHopfIdeal_conjCocharacter_of_mem_parabolic` and
   `BialgHom.unipotentDefiningHopfIdeal_conjCocharacter_of_mem_parabolic`: conjugating by a
   rational point of `P(λ)` does not change `P(λ)` or `U(λ)`.
+* `BialgHom.parabolic_le_stabilizer_unipotentDefiningHopfIdeal`: the rational points of `P(λ)`
+  normalize the closed subgroup `U(λ)`.
 * `BialgHom.conjugate_leviDefiningHopfIdeal_eq_self_iff` and
   `BialgHom.stabilizer_leviDefiningHopfIdeal_inf_parabolic`: the normalizer of `Z(λ)` in
   `P(λ)` is `Z(λ)`, on rational points.
@@ -605,6 +607,14 @@ theorem conjugate_unipotentDefiningHopfIdeal_eq_self_of_mem_parabolic
     l.unipotentDefiningHopfIdeal.conjugate p = l.unipotentDefiningHopfIdeal := by
   rw [← unipotentDefiningHopfIdeal_conjCocharacter,
     unipotentDefiningHopfIdeal_conjCocharacter_of_mem_parabolic l hp]
+
+/-- The rational points of `P(λ)` lie in the stabilizer of the closed subgroup `U(λ)` under
+conjugation. -/
+theorem parabolic_le_stabilizer_unipotentDefiningHopfIdeal (l : H →ₐc[R] LaurentPolynomial R) :
+    parabolic R l ≤ MulAction.stabilizer (WithConv (H →ₐ[R] R)) l.unipotentDefiningHopfIdeal :=
+  fun _ hp ↦ by
+    rw [MulAction.mem_stabilizer_iff, HopfIdeal.smul_eq_conjugate,
+      l.conjugate_unipotentDefiningHopfIdeal_eq_self_of_mem_parabolic hp]
 
 /-- **The normalizer of the dynamic Levi in the dynamic parabolic is the Levi.** A rational
 point `p` of `P(λ)` conjugates the closed subgroup `Z(λ)` to itself exactly when `p` lies in
