@@ -241,8 +241,7 @@ completed enveloping algebra `Û` acts on it via `TauCeti.ModuleTower.limSmul`. 
 theorem smoothModules_natCast_vacuumModule :
     smoothModules (fun n : ℕ ↦ orderLeftIdeal Φ hΦ hΦs a n)
       (ModuleCat.of UK (VacuumModule Φ hΦ hΦs a)) :=
-  (smoothModules_orderLeftIdeal_natCast Φ hΦ hΦs a).symm ▸
-    smoothModules_quotient_orderLeftIdeal Φ hΦ hΦs a 0
+  smoothModules_natCast_quotient_orderLeftIdeal Φ hΦ hΦs a 0
 
 /-- **The vacuum axiom for current fields.** The nonnegative modes `J^x[[n]] = xₙ` of the current
 field of `x` on the vacuum module kill the vacuum, so `J^x(z)|0⟩` is a power series in `z`. -/
