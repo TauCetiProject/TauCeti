@@ -45,8 +45,8 @@ Every result has an additive form, for an additive action.
 * `MeasureTheory.Measure.IsSMulStationary.add`, `MeasureTheory.Measure.IsSMulStationary.smul`: the
   stationary measures are closed under sums and scalar multiples.
 * `MeasureTheory.Measure.IsSMulStationary.map`: images under equivariant maps are stationary.
-* `MeasureTheory.Measure.isSMulStationary_map_iff`: stationarity when the acting variable is read
-  in another set, for example in a monoid containing the given one.
+* `MeasureTheory.Measure.isSMulStationary_map_left_iff`: stationarity when the acting variable is
+  read in another set, for example in a monoid containing the given one.
 * `MeasureTheory.Measure.IsSMulStationary.mconv`,
   `MeasureTheory.Measure.IsSMulStationary.mconvolutionPower`: stationarity for convolutions and
   convolution powers.
@@ -106,7 +106,7 @@ theorem isSMulStationary_zero (μ : Measure G) : μ.IsSMulStationary (0 : Measur
 variable [MeasurableSMul₂ G X]
 
 /-- A scalar multiple of a stationary measure is stationary. -/
-@[to_additive /-- A scalar multiple of a stationary measure is stationary. -/]
+@[to_additive IsVAddStationary.smul /-- A scalar multiple of a stationary measure is stationary. -/]
 theorem IsSMulStationary.smul (h : μ.IsSMulStationary ν) (c : ℝ≥0∞) :
     μ.IsSMulStationary (c • ν) := by
   rw [isSMulStationary_def, smulConv_smul_right, h.smulConv_eq]
@@ -210,10 +210,10 @@ that stationarity can be read on the submonoid or on the monoid. -/
   the image of `μ` under `f` if and only if it is `μ`-stationary. For the inclusion `f` of an
   additive submonoid this says that stationarity can be read on the submonoid or on the
   monoid. -/]
-theorem isSMulStationary_map_iff [SMul H X] [MeasurableSMul₂ H X] {f : G → H}
+theorem isSMulStationary_map_left_iff [SMul H X] [MeasurableSMul₂ H X] {f : G → H}
     (hf : AEMeasurable f μ) (h : ∀ᵐ p ∂μ.prod ν, f p.1 • p.2 = p.1 • p.2) :
     (μ.map f).IsSMulStationary ν ↔ μ.IsSMulStationary ν := by
-  rw [isSMulStationary_def, isSMulStationary_def, map_smulConv hf h]
+  rw [isSMulStationary_def, isSMulStationary_def, map_left_smulConv hf h]
 
 end SMul
 

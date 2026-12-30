@@ -50,13 +50,14 @@ Every result has an additive form, for an additive action and `μ.vaddConv ν`.
   `MeasureTheory.Measure.add_smulConv`, `MeasureTheory.Measure.smulConv_add`,
   `MeasureTheory.Measure.smulConv_smul_left`, `MeasureTheory.Measure.smulConv_smul_right`,
   `MeasureTheory.Measure.sum_smulConv`, `MeasureTheory.Measure.smulConv_sum`: linearity.
-* `MeasureTheory.Measure.map_smulConv`, `MeasureTheory.Measure.map_smulConv_of_equivariant`: change
-  of the acting set, and images under equivariant maps.
+* `MeasureTheory.Measure.map_left_smulConv`, `MeasureTheory.Measure.map_smulConv_of_equivariant`:
+  change of the acting set, and images under equivariant maps.
 * `MeasureTheory.Measure.smulConv_assoc`: `(μ₁ ∗ₘ μ₂).smulConv ν = μ₁.smulConv (μ₂.smulConv ν)`.
 * `MeasureTheory.Measure.bind_smulKernel`: `ν.bind μ.smulKernel = μ.smulConv ν`.
 * `MeasureTheory.Measure.smulKernel_mconv`: the kernel of `μ₁ ∗ₘ μ₂` is the composition of the
   kernels.
-* `ProbabilityTheory.IndepFun.map_smul_eq_smulConv`: the law of `g • x` for independent `g`, `x`.
+* `ProbabilityTheory.IndepFun.map_smul_eq_map_smulConv_map₀`: the law of `g • x` for independent
+  `g`, `x`.
 
 ## References
 
@@ -271,8 +272,8 @@ says that a measure carried by `G` has the same convolution when it is read on `
   everywhere, does not change the convolution. For the inclusion `f` of an additive submonoid `G`
   of `H` this says that a measure carried by `G` has the same convolution when it is read on
   `H`. -/]
-theorem map_smulConv [SMul H X] [MeasurableSMul₂ H X] {μ : Measure G} {ν : Measure X} {f : G → H}
-    (hf : AEMeasurable f μ) (h : ∀ᵐ p ∂μ.prod ν, f p.1 • p.2 = p.1 • p.2) :
+theorem map_left_smulConv [SMul H X] [MeasurableSMul₂ H X] {μ : Measure G} {ν : Measure X}
+    {f : G → H} (hf : AEMeasurable f μ) (h : ∀ᵐ p ∂μ.prod ν, f p.1 • p.2 = p.1 • p.2) :
     (μ.map f).smulConv ν = μ.smulConv ν := by
   by_cases hν : SFinite ν
   · have hprod : (μ.map f).prod ν = (μ.prod ν).map (Prod.map f id) := by
@@ -459,8 +460,9 @@ open MeasureTheory
 law of `x`. -/
 @[to_additive /-- If `g` and `x` are independent, the law of `g +ᵥ x` is the convolution of the law
   of `g` and the law of `x`. -/]
-theorem IndepFun.map_smul_eq_smulConv {Ω G X : Type*} [MeasurableSpace Ω] [MeasurableSpace G]
-    [MeasurableSpace X] [SMul G X] [MeasurableSMul₂ G X] {P : Measure Ω} {g : Ω → G} {x : Ω → X}
+theorem IndepFun.map_smul_eq_map_smulConv_map₀ {Ω G X : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace G] [MeasurableSpace X] [SMul G X] [MeasurableSMul₂ G X]
+    {P : Measure Ω} {g : Ω → G} {x : Ω → X}
     [IsFiniteMeasure P] (h : g ⟂ᵢ[P] x) (hg : AEMeasurable g P)
     (hx : AEMeasurable x P) :
     P.map (fun ω ↦ g ω • x ω) = (P.map g).smulConv (P.map x) := by
