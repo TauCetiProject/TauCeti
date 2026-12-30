@@ -53,6 +53,8 @@ smooth manifold of dimension `dim G - dim K`, the **homogeneous space** of `G` b
   `Ad_k` for `k ∈ K` with the differential of the translation by `k`
   (`Subgroup.mfderiv_smul_mfderiv_quotientMk_one`) and `dπ_g` on left-invariant vector fields with
   `dπ_1` (`Subgroup.mfderiv_smul_inv_mfderiv_quotientMk_mulInvariantVectorField`);
+* the orbit of the base point under a one-parameter group is the projection of the exponential line
+  (`Subgroup.mulInvariantExp_smul_mk_one_eq_mk_lieExp`);
 * for closed subgroups `K ≤ G` and `L ≤ G'`, the map `[(g, g')] ↦ ([g], [g'])` is a diffeomorphism
   `(G × G') ⧸ (K × L) ≃ (G ⧸ K) × (G' ⧸ L)` (`Subgroup.quotientProdDiffeomorph`).
 
@@ -500,6 +502,18 @@ theorem mfderiv_quotientMk_one_eq_fundamentalVectorField (a : GroupLieAlgebra I 
   -- defeq, which the reducible `rfl` tried by `rw` does not see; the default-transparency `rfl`
   -- closes the goal.
   rfl
+
+omit [I.Boundaryless] in
+/-- The orbit of the base point of `G ⧸ K` under the one-parameter group of a left-invariant
+derivation `X` is the projection of `t ↦ exp(t X)`. The subgroup `K` need not be closed. -/
+theorem mulInvariantExp_smul_mk_one_eq_mk_lieExp [T2Space G] [BoundarylessManifold I G]
+    (X : LeftInvariantDerivation I G) :
+    (fun t : ℝ ↦ mulInvariantExp (t • leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+      BoundarylessManifold.isInteriorPoint X) • ((1 : G) : G ⧸ K)) =
+      fun t : ℝ ↦ ((lieExp (t • X) : G) : G ⧸ K) :=
+  funext fun t ↦ by
+    rw [← lieExp_smul_eq_mulInvariantExp]
+    exact congrFun QuotientGroup.smul_mk_one_eq_mk _
 
 /-- **The projection intertwines conjugation and translation.** For `k ∈ K`, the differential at
 the base point of the translation by `k` sends `dπ_1 a` to `dπ_1 (Ad_k a)`, where `π` is the
