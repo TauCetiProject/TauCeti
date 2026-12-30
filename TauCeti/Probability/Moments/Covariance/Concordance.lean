@@ -8,8 +8,9 @@ module
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Moments.Covariance
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.MeasureTheory.Measure.OpenPos
-import TauCeti.Probability.Cdf
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Moments.Covariance.Hoeffding
 
 /-!
@@ -120,7 +121,7 @@ private theorem measureReal_le_and_le_le_add [IsFiniteMeasure P] (hX : AEMeasura
 
 /-- Two comparable joint distribution functions with the same margins that agree Lebesgue-almost
 everywhere on the plane agree everywhere, by right continuity. -/
-private theorem measureReal_le_and_le_eq_of_ae_eq [IsProbabilityMeasure P]
+private theorem measureReal_le_and_le_eq_of_ae_eq [IsFiniteMeasure P]
     (hX : AEMeasurable X P) (hY : AEMeasurable Y P) [IsFiniteMeasure P']
     (h : ∀ x y, P.real {ω | X ω ≤ x ∧ Y ω ≤ y} ≤ P'.real {ω | X' ω ≤ x ∧ Y' ω ≤ y})
     (hae : ∀ᵐ p : ℝ × ℝ, P'.real {ω | X' ω ≤ p.1 ∧ Y' ω ≤ p.2} =
@@ -128,10 +129,8 @@ private theorem measureReal_le_and_le_eq_of_ae_eq [IsProbabilityMeasure P]
     P.real {ω | X ω ≤ x ∧ Y ω ≤ y} = P'.real {ω | X' ω ≤ x ∧ Y' ω ≤ y} := by
   have hcdf {Z : Ω → ℝ} (hZ : AEMeasurable Z P) (z : ℝ) :
       Tendsto (fun t ↦ P.real {ω | Z ω ≤ t}) (𝓝[>] z) (𝓝 (P.real {ω | Z ω ≤ z})) := by
-    have hF : (fun t ↦ P.real {ω | Z ω ≤ t}) = cdf (P.map Z) :=
-      funext fun t ↦ (P.cdf_map Z hZ t).symm
-    have := ((cdf (P.map Z)).right_continuous z).mono Ioi_subset_Ici_self
-    rwa [← hF] at this
+    simpa only [map_measureReal_apply_of_aemeasurable hZ measurableSet_Iic] using!
+      tendsto_measureReal_Iic_nhdsGT (μ := P.map Z) ⟨z + 1, lt_add_one z, measure_ne_top _ _⟩
   -- Approach the corner from its open upper quadrant, avoiding the exceptional null set.
   have hne : (𝓝[Ioi x ×ˢ Ioi y] (x, y) ⊓ ae volume).NeBot :=
     (isOpen_Ioi.prod isOpen_Ioi).neBot_nhdsWithin_inf_ae (by simp [closure_prod_eq])
@@ -167,11 +166,7 @@ theorem covariance_eq_covariance_iff [IsZeroOrProbabilityMeasure P]
   have mX' := hX.aemeasurable_snd
   have mY' := hY.aemeasurable_snd
   refine ⟨fun hcov ↦ ?_, fun hid ↦ ?_⟩
-  · have huniv : P univ = P' univ := by simpa using hX.measure_mem_eq MeasurableSet.univ
-    rcases eq_zero_or_isProbabilityMeasure P with rfl | _
-    · obtain rfl : P' = 0 := Measure.measure_univ_eq_zero.1 (by simpa using huniv.symm)
-      exact ⟨by fun_prop, by fun_prop, by simp⟩
-    have : IsProbabilityMeasure P' := ⟨huniv ▸ measure_univ⟩
+  · have := hX.isFiniteMeasure_snd
     obtain ⟨hint, heq⟩ := hX.covariance_sub_covariance_eq_integral hY iX iY iXY iXY'
     have hae := (integral_eq_zero_iff_of_nonneg
       (fun p : ℝ × ℝ ↦ sub_nonneg.2 (h p.1 p.2)) hint).1 (heq.symm.trans (sub_eq_zero.2 hcov.symm))
