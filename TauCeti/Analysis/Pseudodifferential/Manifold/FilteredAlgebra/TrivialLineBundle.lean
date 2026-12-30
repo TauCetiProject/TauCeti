@@ -93,11 +93,8 @@ def classicalFullSymbolAlgebraEquivTrivialLineBundle :
     ext P Q
     refine Iff.trans ?_ (RingCon.comap_rel
       (f := classicalPseudodifferentialRealOrderAlgebraEquivTrivialLineBundle n M)).symm
-    rw [TwoSidedIdeal.rel_iff, TwoSidedIdeal.rel_iff,
-      mem_smoothingPseudodifferentialTwoSidedIdeal_iff,
+    simp only [TwoSidedIdeal.rel_iff, mem_smoothingPseudodifferentialTwoSidedIdeal_iff,
       mem_sectionSmoothingPseudodifferentialTwoSidedIdeal_iff, Subalgebra.coe_sub,
-      Subalgebra.coe_sub,
-      coe_classicalPseudodifferentialRealOrderAlgebraEquivTrivialLineBundle_apply,
       coe_classicalPseudodifferentialRealOrderAlgebraEquivTrivialLineBundle_apply, ← map_sub,
       trivialLineBundleAlgEquiv_mem_sectionSmoothingPseudodifferentialOperators_iff]
 

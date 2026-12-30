@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.FilteredAlgebra.TrivialLineBundle
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FilteredAlgebra.ExponentClass
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.RingTheory.GradedAlgebra.Basic
 
 /-!
@@ -24,11 +25,15 @@ in `ℝ/ℤ` instead, and this file shows that the sorting is a grading modulo t
   (`TauCeti.instGradedMonoidExponentClassPseudodifferentialOperators`), distinct classes meet in
   the operators of order `-∞`
   (`TauCeti.exponentClassPseudodifferentialOperators_inf_eq_smoothingPseudodifferentialOperators`),
-  and the class `0` consists of the operators of integer order
+  and finitely many distinct classes are independent modulo order `-∞`
+  (`TauCeti.mem_smoothingPseudodifferentialOperators_of_sum_exponentClass_mem`). The class `0`
+  consists of the operators of integer order
   (`TauCeti.exponentClassPseudodifferentialOperators_zero`).
 * **The grading.** The full symbol algebra `Ψ^ℝ / Ψ^{-∞}` of the operators of all real orders is
   graded by `ℝ/ℤ`, with the classes of `Ψ^[c]` in degree `c`
-  (`TauCeti.instGradedAlgebraClassicalFullSymbolGrading`). On a σ-compact manifold an elliptic
+  (`TauCeti.instGradedAlgebraClassicalFullSymbolGrading`); the component of degree `c` of the full
+  symbol of a sum of operators of distinct classes is the full symbol of its summand of class `c`
+  (`TauCeti.coe_decompose_classicalFullSymbol_sum`). On a σ-compact manifold an elliptic
   operator of real order `m` is a homogeneous unit of degree `m`, whose inverse has degree `-m`
   (`TauCeti.IsClassicalElliptic.exists_units_classicalFullSymbol`).
 * **The full symbols of order `m`.** The full symbols `S^m` of the operators of order `m`
@@ -103,6 +108,14 @@ theorem mem_exponentClassPseudodifferentialOperators_coe_iff :
   simpa using mem_sectionExponentClassPseudodifferentialOperators_coe_iff
     (P := trivialLineBundleAlgEquiv n M P) (m := m)
 
+/-- The operators of exponent class `c` are the union of the operators of the orders of class
+`c`. -/
+theorem exponentClassPseudodifferentialOperators_eq_iSup (c : UnitAddCircle) :
+    exponentClassPseudodifferentialOperators (n := n) (M := M) c =
+      ⨆ (m : ℝ) (_ : (m : UnitAddCircle) = c), classicalPseudodifferentialOperators m :=
+  le_antisymm (fun _ ⟨m, hm, hP⟩ ↦ Submodule.mem_iSup_of_mem m (Submodule.mem_iSup_of_mem hm hP))
+    (iSup₂_le fun m hm ↦ hm ▸ classicalPseudodifferentialOperators_le_exponentClass m)
+
 /-- Operators of order `-∞` have every exponent class. -/
 theorem smoothingPseudodifferentialOperators_le_exponentClass (c : UnitAddCircle) :
     smoothingPseudodifferentialOperators (n := n) (M := M) ≤
@@ -134,6 +147,19 @@ theorem mem_smoothingPseudodifferentialOperators_or_of_add_mem_exponentClass
     ← trivialLineBundleAlgEquiv_mem_sectionSmoothingPseudodifferentialOperators_iff,
     map_add] at hP hQ h ⊢
   exact mem_sectionSmoothingPseudodifferentialOperators_or_of_add_mem_exponentClass hc hP hQ h
+
+/-- **The exponent classes are independent modulo order `-∞`.** If a finite sum of operators `P i`
+of pairwise distinct exponent classes `c i` has order `-∞`, then so does every `P i`. -/
+theorem mem_smoothingPseudodifferentialOperators_of_sum_exponentClass_mem
+    {ι : Type*} {s : Finset ι} {c : ι → UnitAddCircle} (hc : Set.InjOn c s)
+    {P : ι → Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hP : ∀ i ∈ s, P i ∈ exponentClassPseudodifferentialOperators (c i))
+    (h : ∑ i ∈ s, P i ∈ smoothingPseudodifferentialOperators) {i : ι} (hi : i ∈ s) :
+    P i ∈ smoothingPseudodifferentialOperators := by
+  simp only [← trivialLineBundleAlgEquiv_mem_sectionExponentClassPseudodifferentialOperators_iff,
+    ← trivialLineBundleAlgEquiv_mem_sectionSmoothingPseudodifferentialOperators_iff,
+    map_sum] at hP h ⊢
+  exact mem_sectionSmoothingPseudodifferentialOperators_of_sum_exponentClass_mem hc hP h hi
 
 variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
 
@@ -218,7 +244,8 @@ private theorem classicalFullSymbolGrading_eq_orderIso_apply :
       (classicalFullSymbolAlgebraEquivTrivialLineBundle n M).toLinearEquiv).symm
         (sectionClassicalFullSymbolGrading n M ℂ (Bundle.Trivial M ℂ) c) := by
   ext c a
-  exact classicalFullSymbolAlgebraEquivTrivialLineBundle_mem_grading_iff.symm
+  rw [Submodule.orderIsoMapComap_symm_apply, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
+    AlgEquiv.toLinearEquiv_apply, classicalFullSymbolAlgebraEquivTrivialLineBundle_mem_grading_iff]
 
 /-- Full symbols of exponent classes `c` and `c'` multiply to a full symbol of class `c + c'`. -/
 instance instGradedMonoidClassicalFullSymbolGrading :
@@ -253,6 +280,23 @@ instance instGradedAlgebraClassicalFullSymbolGrading [DecidableEq UnitAddCircle]
     GradedAlgebra (classicalFullSymbolGrading n M) :=
   DirectSum.IsInternal.gradedAlgebra (M := classicalFullSymbolGrading n M)
     isInternal_classicalFullSymbolGrading
+
+/-- **The graded components of a sum of operators of distinct exponent classes.** If `P c` has
+exponent class `c` for every `c ∈ s`, then the component of degree `c` of the full symbol of
+`∑ c ∈ s, P c` is the full symbol of `P c`. -/
+theorem coe_decompose_classicalFullSymbol_sum [DecidableEq UnitAddCircle]
+    {s : Finset UnitAddCircle} {P : UnitAddCircle → classicalPseudodifferentialRealOrderAlgebra n M}
+    (hP : ∀ c ∈ s, (P c).val ∈ exponentClassPseudodifferentialOperators c) (hc : c ∈ s) :
+    (DirectSum.decompose (classicalFullSymbolGrading n M)
+      (classicalFullSymbol n M (∑ c ∈ s, P c)) c : ClassicalFullSymbolAlgebra n M) =
+        classicalFullSymbol n M (P c) := by
+  have hP' (d : UnitAddCircle) (hd : d ∈ s) :
+      classicalFullSymbol n M (P d) ∈ classicalFullSymbolGrading n M d :=
+    classicalFullSymbol_mem_grading_iff.2 (hP d hd)
+  rw [map_sum, DirectSum.coe_decompose_sum,
+    Finset.sum_eq_single_of_mem c hc fun d hd hdc ↦ DirectSum.decompose_of_mem_ne
+      (classicalFullSymbolGrading n M) (hP' d hd) hdc]
+  exact DirectSum.decompose_of_mem_same (classicalFullSymbolGrading n M) (hP' c hc)
 
 /-- **Elliptic operators are homogeneous units of the full symbol algebra.** On a σ-compact
 manifold, the full symbol of an elliptic operator of real order `m` is a unit of degree `m`, and
