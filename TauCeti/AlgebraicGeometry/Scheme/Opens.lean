@@ -79,7 +79,7 @@ This file records general-purpose facts about open subsets of schemes.
 * `AlgebraicGeometry.Scheme.isUnit_res_of_le_basicOpen`: a section restricts to a unit on any
   open contained in its basic open, and `AlgebraicGeometry.Scheme.isUnit_basicOpen_ι_appTop`: a
   global function pulls back to a unit on the open subscheme where it is invertible.
-* `AlgebraicGeometry.Scheme.Opens.toSpecΓ_SpecMap_injective`: a morphism from an open subscheme to
+* `AlgebraicGeometry.Scheme.Opens.toSpecΓ_SpecMap_inj`: a morphism from an open subscheme to
   `Spec R` is determined by the ring homomorphism from `R` to its functions.
 * `AlgebraicGeometry.Scheme.restrictionAlgebra`: for opens `V ≤ U`, `Γ(X, V)` as a
   `Γ(X, U)`-algebra through restriction of functions.
@@ -489,9 +489,10 @@ lemma _root_.AlgebraicGeometry.Scheme.isUnit_basicOpen_ι_appTop (t : Γ(X, ⊤)
 
 /-- A morphism from an open subscheme `V` to an affine scheme `Spec R` is determined by the ring
 homomorphism from `R` to the functions on `V`. -/
-lemma _root_.AlgebraicGeometry.Scheme.Opens.toSpecΓ_SpecMap_injective {V : X.Opens}
-    {R : CommRingCat.{u}} {φ φ' : R ⟶ Γ(X, V)}
-    (h : V.toSpecΓ ≫ Spec.map φ = V.toSpecΓ ≫ Spec.map φ') : φ = φ' := by
+lemma _root_.AlgebraicGeometry.Scheme.Opens.toSpecΓ_SpecMap_inj {V : X.Opens}
+    {R : CommRingCat.{u}} {φ φ' : R ⟶ Γ(X, V)} :
+    V.toSpecΓ ≫ Spec.map φ = V.toSpecΓ ≫ Spec.map φ' ↔ φ = φ' := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
   have h' := congrArg Scheme.Hom.appTop h
   rw [Scheme.Hom.comp_appTop, Scheme.Hom.comp_appTop, Scheme.Opens.toSpecΓ_appTop,
     Scheme.ΓSpecIso_naturality_assoc, Scheme.ΓSpecIso_naturality_assoc, cancel_epi,

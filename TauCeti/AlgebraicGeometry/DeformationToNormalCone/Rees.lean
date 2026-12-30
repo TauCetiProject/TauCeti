@@ -19,8 +19,10 @@ of the Rees algebra. It is used to compute the fibre of the deformation space ov
 
 * `AlgebraicGeometry.Scheme.IdealSheafData.deformationSpaceToReesSpec`: the morphism from the
   deformation space of `I` to `Spec_Y (⨁ₙ Iⁿ)`.
-* `AlgebraicGeometry.Scheme.IdealSheafData.isPullback_deformationSpaceChart_toReesSpec`: the
-  morphism is given on charts by the inclusion of the Rees algebra in the extended Rees algebra.
+* `AlgebraicGeometry.Scheme.IdealSheafData.deformationSpaceChart_toReesSpec`: the morphism is given
+  on charts by the inclusion of the Rees algebra in the extended Rees algebra.
+* `AlgebraicGeometry.Scheme.IdealSheafData.isPullback_deformationSpaceChart_toReesSpec`: the chart
+  of the deformation space over an affine open `U` is the preimage of the chart `reesSpecChart I U`.
 
 ## References
 

@@ -145,7 +145,7 @@ def relativeGluingDataFunction : Γ((relativeGluingData H).glued, ⊤) :=
                     (fun _ ↦ (Scheme.ΓSpecIso (F.obj (op V))).inv (s V)) =
                   (AffineSpace.toSpecMvPolyIntEquiv (ULift.{u} Unit)).symm
                     fun _ ↦ (Scheme.ΓSpecIso (F.obj (op U))).inv (s U) := by
-                rw [AffineSpace.comp_toSpecMvPolyIntEquiv_symm, ← hs i]
+                rw [AffineSpace.comp_toSpecMvPolyIntEquiv_symm, Function.comp_def, ← hs i]
                 simp only [← ConcreteCategory.comp_apply, Scheme.ΓSpecIso_inv_naturality]
               exact (congrArg (· ≫ _) (relativeGluingData_functor_map H i)).trans
                 (h.trans (Category.comp_id _).symm) } })
@@ -283,7 +283,7 @@ theorem exists_ι_comp_eq_of_comp_toBase {q : T ⟶ X} {f : T ⟶ (relativeGluin
     rw [Scheme.Opens.toSpecΓ, Category.assoc, ← Spec.map_comp, Category.assoc, Category.assoc, h,
       Category.comp_id]
     exact Scheme.toSpecΓ_SpecMap_eq_iff.mpr rfl
-  have ha : a ≫ ψ = q.app U.toOpens := Scheme.Opens.toSpecΓ_SpecMap_injective <| by
+  have ha : a ≫ ψ = q.app U.toOpens := Scheme.Opens.toSpecΓ_SpecMap_inj.mp <| by
     rw [Spec.map_comp, reassoc_of% hψ, Scheme.Opens.toSpecΓ_naturality, ← hU.isoSpec_hom, ← hk₁,
       Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
   exact ⟨ψ, ha, by rw [reassoc_of% hψ, hk₂]⟩

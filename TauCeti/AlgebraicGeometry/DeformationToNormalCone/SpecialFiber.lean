@@ -162,8 +162,8 @@ section Closed
 
 variable {X Y : Scheme.{u}} (j : X ⟶ Y)
 
-/-- The relative spectrum over `X` of the pullback along `j` of the Rees algebra of the ideal sheaf
-of `j`. -/
+/-- The pullback along `j` of the Rees algebra `⨁ₙ Iⁿ` of the ideal sheaf `I` of `j`, as a
+commutative `𝒪_X`-algebra. -/
 private abbrev coneCommMon : CommMon X.Modules :=
   (GradedQuasicoherentAlgebra.toQuasicoherentAlgebra.obj
     ((GradedQuasicoherentAlgebra.pullback j).obj j.ker.reesAlgebra)).obj
@@ -217,7 +217,8 @@ end Closed
 
 variable {X Y : Scheme.{u}} (i : X ⟶ Y) [IsClosedImmersion i]
 
-/-- The normal cone is defined as the relative spectrum of the pullback of a Rees algebra. -/
+/-- The isomorphism from the normal cone to `Spec_X (j^* ⨁ₙ Iⁿ)`, for `j = i.liftCoborder` with
+ideal sheaf `I`, which unfolds the definition of the normal cone. -/
 private def normalConeToCone : i.normalCone ⟶ i.liftCoborder.coneCommMon.relativeSpec :=
   CommMon.relativeSpecMap (GradedQuasicoherentAlgebra.toQuasicoherentAlgebra.map
     (eqToHom i.normalConeAlgebra_def.symm)).hom
