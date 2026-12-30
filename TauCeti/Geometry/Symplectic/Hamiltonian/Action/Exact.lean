@@ -16,9 +16,8 @@ cotangent bundle, a primitive `α` defines the Hamiltonian action
 `A_H(γ) = -∫_γ α - ∫₀¹ H(t, γ(t)) dt`
 
 of every loop `γ` (`TauCeti.exactLoopAction`), contractible or not. On the loops with a cap it is
-the contractible action of `dα`, by Stokes' theorem (`TauCeti.contractibleLoopAction_mextDeriv`,
-whose right-hand side is `exactLoopAction α H γ` by `TauCeti.exactLoopAction_def`), so there it does
-not depend on the primitive.
+the contractible action of `dα`, by Stokes' theorem (`TauCeti.contractibleLoopAction_mextDeriv`),
+so there it does not depend on the primitive.
 
 ## References
 

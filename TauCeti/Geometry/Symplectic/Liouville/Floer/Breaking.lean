@@ -144,12 +144,13 @@ theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add
       (fun z x _ ↦ (hJt z.2).eval₂_nonneg x) ((hus k).of_le (by simp)) (hper k) (hfl k) hx₀R hx₁R
       (fun t _ ↦ (hx₀ k t).mono_left (prod_mono_right _ nhdsWithin_le_nhds))
       (fun t _ ↦ (hx₁ k t).mono_left (prod_mono_right _ nhdsWithin_le_nhds)) z
-  exact hω.exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_mextDeriv_eq h.mextDeriv_eq
-    (h.isCompact_setOf_liouvilleRadialCoordinate_le hZ R) hG
-    (hω.forall_mem_periodicSolutions_hamiltonianVectorField_eventually_eq
-      (K := {x | liouvilleRadialCoordinate Z W x ≤ R}) (hG.of_le (by simp)) hnd)
-    hJ (fun t ↦ hω.tames_iff.1 (hJt t)) he hu hper huR hfl hne
-    (fun k t ↦ (hx₀ k t).comp (tendsto_id.prodMk tendsto_const_nhds))
-    fun k t ↦ (hx₁ k t).comp (tendsto_id.prodMk tendsto_const_nhds)
+  simpa only [exactLoopAction_def, mem_ofPred_eq] using
+    hω.exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_mextDeriv_eq h.mextDeriv_eq
+      (h.isCompact_setOf_liouvilleRadialCoordinate_le hZ R) hG
+      (hω.forall_mem_periodicSolutions_hamiltonianVectorField_eventually_eq
+        (K := {x | liouvilleRadialCoordinate Z W x ≤ R}) (hG.of_le (by simp)) hnd)
+      hJ (fun t ↦ hω.tames_iff.1 (hJt t)) he hu hper huR hfl hne
+      (fun k t ↦ (hx₀ k t).comp (tendsto_id.prodMk tendsto_const_nhds))
+      fun k t ↦ (hx₁ k t).comp (tendsto_id.prodMk tendsto_const_nhds)
 
 end TauCeti.IsLiouvilleCompletion

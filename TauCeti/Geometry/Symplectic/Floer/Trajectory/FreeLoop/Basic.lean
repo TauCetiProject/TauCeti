@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Stationary
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.CompactSet
+import TauCeti.Topology.Compactness.EventuallyMapsTo
 import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
 /-!
@@ -219,26 +220,15 @@ theorem eq_of_forall_apply_eq [T2Space M] (hu : IsFreeLoopFloerTrajectory ω H J
     (tendsto_const_nhds.congr fun s ↦ (hst s t).symm)
   exact ⟨funext fun t ↦ (h₀ t).trans (h₁ t).symm, funext fun z ↦ (hst z.1 z.2).trans (h₀ z.2).symm⟩
 
-/-- Near the end along `l`, a Floer cylinder whose loops converge to `x` along `l`, locally
-uniformly, has values in a compact set. -/
-private theorem exists_isCompact_eventually_forall_mem [WeaklyLocallyCompactSpace M]
-    {l : Filter ℝ} {x : ℝ → M} (hx : ∀ t, Tendsto u (l ×ˢ 𝓝 t) (𝓝 (x t))) :
-    ∃ K, IsCompact K ∧ ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1, u (s, t) ∈ K := by
-  choose K hK hKx using fun t ↦ exists_compact_mem_nhds (x t)
-  -- Near each `t` and along `l`, the map has values in a compact neighbourhood of `x t`.
-  choose A hA B hB hAB using fun t ↦ mem_prod_iff.1 (hx t (hKx t))
-  obtain ⟨F, -, hF⟩ := isCompact_Icc.elim_nhds_subcover B fun t _ ↦ hB t
-  refine ⟨⋃ t ∈ F, K t, F.isCompact_biUnion fun t _ ↦ hK t, ?_⟩
-  filter_upwards [(biInter_finset_mem F).2 fun t _ ↦ hA t] with s hs t' ht'
-  obtain ⟨t, htF, ht'B⟩ := mem_iUnion₂.1 (hF ht')
-  exact mem_iUnion₂.2 ⟨t, htF, hAB t ⟨mem_iInter₂.1 hs t htF, ht'B⟩⟩
-
 /-- **A Floer trajectory has values in a compact set**, since it is periodic in `t` and its loops
 converge locally uniformly at both ends. -/
 theorem exists_isCompact_forall_mem [WeaklyLocallyCompactSpace M]
     (hu : IsFreeLoopFloerTrajectory ω H J x₀ x₁ u) : ∃ K, IsCompact K ∧ ∀ z, u z ∈ K := by
-  obtain ⟨K₀, hK₀, h₀⟩ := exists_isCompact_eventually_forall_mem hu.tendsto_atBot
-  obtain ⟨K₁, hK₁, h₁⟩ := exists_isCompact_eventually_forall_mem hu.tendsto_atTop
+  have hI : IsCompact (Icc (0 : ℝ) 1) := isCompact_Icc
+  obtain ⟨K₀, hK₀, h₀⟩ := hI.exists_isCompact_eventually_mapsTo (g := fun s t ↦ u (s, t))
+    fun t _ ↦ hu.tendsto_atBot t
+  obtain ⟨K₁, hK₁, h₁⟩ := hI.exists_isCompact_eventually_mapsTo (g := fun s t ↦ u (s, t))
+    fun t _ ↦ hu.tendsto_atTop t
   obtain ⟨a, ha⟩ := eventually_atBot.1 h₀
   obtain ⟨b, hb⟩ := eventually_atTop.1 h₁
   refine ⟨K₀ ∪ K₁ ∪ u '' Icc a b ×ˢ Icc 0 1, (hK₀.union hK₁).union
@@ -248,9 +238,9 @@ theorem exists_isCompact_forall_mem [WeaklyLocallyCompactSpace M]
     (fun t ↦ hu.apply_add_one s t) one_pos t
   rw [heq]
   rcases le_or_gt s a with hsa | has
-  · exact .inl (.inl (ha s hsa t' (Ico_subset_Icc_self ht')))
+  · exact .inl (.inl (ha s hsa (Ico_subset_Icc_self ht')))
   rcases le_or_gt b s with hbs | hsb
-  · exact .inl (.inr (hb s hbs t' (Ico_subset_Icc_self ht')))
+  · exact .inl (.inr (hb s hbs (Ico_subset_Icc_self ht')))
   · exact .inr ⟨(s, t'), ⟨⟨has.le, hsb.le⟩, Ico_subset_Icc_self ht'⟩, rfl⟩
 
 /-- A Floer trajectory between different loops depends on `s`. -/
@@ -288,6 +278,20 @@ def freeLoopFloerTrajectorySpace (ω : SmoothTwoForm I M) (H : ℝ → M → ℝ
 theorem mem_freeLoopFloerTrajectorySpace {u : C(ℝ × ℝ, M)} :
     u ∈ freeLoopFloerTrajectorySpace ω H J x₀ x₁ ↔ IsFreeLoopFloerTrajectory ω H J x₀ x₁ u :=
   Iff.rfl
+
+/-- A Floer trajectory with values in `Q` is a point of the space of Floer cylinders with values in
+`Q`. -/
+theorem IsFreeLoopFloerTrajectory.mem_floerCylinderSpace {u : C(ℝ × ℝ, M)}
+    (hu : IsFreeLoopFloerTrajectory ω H J x₀ x₁ u) (huQ : ∀ z, u z ∈ Q) :
+    u ∈ floerCylinderSpace ω H J Q :=
+  ⟨hu.toIsFloerCylinder, huQ⟩
+
+/-- If all Floer trajectories from `x₀` to `x₁` have values in `Q`, then their space is contained
+in the space of Floer cylinders with values in `Q`. -/
+theorem freeLoopFloerTrajectorySpace_subset_floerCylinderSpace
+    (huQ : ∀ u ∈ freeLoopFloerTrajectorySpace ω H J x₀ x₁, ∀ z, u z ∈ Q) :
+    freeLoopFloerTrajectorySpace ω H J x₀ x₁ ⊆ floerCylinderSpace ω H J Q :=
+  fun u hu ↦ IsFreeLoopFloerTrajectory.mem_floerCylinderSpace hu (huQ u hu)
 
 /-- The translations along `s` preserve the space of Floer trajectories. -/
 theorem isInvariant_translationFlow_freeLoopFloerTrajectorySpace :

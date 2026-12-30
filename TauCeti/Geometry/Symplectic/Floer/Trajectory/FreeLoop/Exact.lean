@@ -275,8 +275,7 @@ theorem range_exactLoopAction (hne : x₀ ≠ x₁) :
   -- The action is continuous in the height, since the translates depend continuously on it.
   have hcont : Continuous fun s ↦ exactLoopAction α.val H fun t ↦ u (s, t) := by
     let u' : C(ℝ × ℝ, M) := ⟨u, hu.contMDiff_one.continuous⟩
-    have hu' : u' ∈ floerCylinderSpace ω H J K :=
-      mem_floerCylinderSpace.2 ⟨hu.toIsFloerCylinder, huK⟩
+    have hu' : u' ∈ floerCylinderSpace ω H J K := mem_floerCylinderSpace (u := u') hu huK
     exact ((hω.continuousOn_exactLoopAction_floerCylinderSpace hα hK hH hJ hJt 0).comp_continuous
       ((translationFlow ((1, 0) : ℝ × ℝ)).continuous continuous_id continuous_const) fun s ↦
         isInvariant_translationFlow_floerCylinderSpace s hu').congr fun s ↦ by simp [u']
@@ -322,9 +321,9 @@ the action of the loop `u(s, ·)` at any height `s` depends continuously on the 
 theorem continuousOn_exactLoopAction_freeLoopFloerTrajectorySpace (s : ℝ) :
     ContinuousOn (fun u : C(ℝ × ℝ, M) ↦ exactLoopAction α.val H fun t ↦ u (s, t))
       (freeLoopFloerTrajectorySpace ω H J x₀ x₁) :=
-  (hω.continuousOn_exactLoopAction_floerCylinderSpace hα hQ hH hJ hJt s).mono fun u hu ↦
-    have hu := mem_freeLoopFloerTrajectorySpace.1 hu
-    mem_floerCylinderSpace.2 ⟨hu.toIsFloerCylinder, huQ u hu⟩
+  (hω.continuousOn_exactLoopAction_floerCylinderSpace hα hQ hH hJ hJt s).mono
+    (freeLoopFloerTrajectorySpace_subset_floerCylinderSpace fun u hu ↦
+      huQ u (mem_freeLoopFloerTrajectorySpace.1 hu))
 
 section Slice
 
@@ -467,10 +466,9 @@ theorem metrizableSpace_freeLoopFloerModuliSpace :
   rcases lt_or_ge (exactLoopAction α.val H x₁) (exactLoopAction α.val H x₀) with h | h
   · have := metrizableSpace_floerCylinderSpace (ω := ω) (H := H) (J := J) hQ
     -- The level slice is a subspace of the space of Floer cylinders with values in `Q`.
-    have hsub : freeLoopFloerTrajectorySpace ω H J x₀ x₁ ⊆ floerCylinderSpace ω H J Q := fun u hu ↦
-      have hu := mem_freeLoopFloerTrajectorySpace.1 hu
-      mem_floerCylinderSpace.2 ⟨hu.toIsFloerCylinder, huQ u hu⟩
-    exact ((IsEmbedding.inclusion (inter_subset_left.trans hsub)).comp
+    exact ((IsEmbedding.inclusion (inter_subset_left.trans
+        (freeLoopFloerTrajectorySpace_subset_floerCylinderSpace fun u hu ↦
+          huQ u (mem_freeLoopFloerTrajectorySpace.1 hu)))).comp
       (freeLoopFloerModuliSpaceHomeomorph hω hα hQ hH hJ hJt huQ
         (nonempty_Ioo.2 h).some_mem).isEmbedding).metrizableSpace
   · have := (subsingleton_freeLoopFloerTrajectorySpace_of_le hω hα hH hJ hJt h).coe_sort
@@ -513,7 +511,7 @@ theorem exists_subseq_forall_tendsto_translationFlow_freeLoop (hne : x₀ ≠ x�
   replace hu (k : ℕ) := mem_freeLoopFloerTrajectorySpace.1 (hu k)
   obtain ⟨φ, hφ, ℓ, τ, g, y, hy0, hyl, hy, hg, hconv, hdiv, hends, hlt⟩ :=
     hω.exists_subseq_forall_tendsto_translationFlow_of_mextDeriv_eq hα hQ hH hiso hJ hJt
-      (fun k ↦ mem_floerCylinderSpace.2 ⟨(hu k).toIsFloerCylinder, hukQ k⟩) hne
+      (fun k ↦ (hu k).mem_floerCylinderSpace (hukQ k)) hne
       (fun k ↦ (hu k).tendsto_apply_atBot) fun k ↦ (hu k).tendsto_apply_atTop
   refine ⟨φ, hφ, ℓ, τ, g, y, hy0, hyl, hy, Fin.strictAnti_iff_succ_lt.2 fun j ↦ (hlt j).1,
     fun j ↦ ⟨mem_freeLoopFloerTrajectorySpace.2 ?_, (mem_floerCylinderSpace.1 (hg j)).2⟩, hconv,

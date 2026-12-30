@@ -356,19 +356,16 @@ theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_mextDeriv_eq
           (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (g j) z).toLinearMap) ∧
       (∀ j t, Tendsto (g j) (atBot ×ˢ 𝓝 t) (𝓝 (y j.castSucc t)) ∧
         Tendsto (g j) (atTop ×ˢ 𝓝 t) (𝓝 (y j.succ t))) ∧
-      ∀ j, -pathIntegral α.val (y j.succ) 0 1 - ∫ t in 0..1, H t (y j.succ t) <
-          -pathIntegral α.val (y j.castSucc) 0 1 - ∫ t in 0..1, H t (y j.castSucc t) ∧
+      ∀ j, exactLoopAction α.val H (y j.succ) < exactLoopAction α.val H (y j.castSucc) ∧
         ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
             ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (g j) z) =
           ENNReal.ofReal
-            ((-pathIntegral α.val (y j.castSucc) 0 1 - ∫ t in 0..1, H t (y j.castSucc t)) -
-              (-pathIntegral α.val (y j.succ) 0 1 - ∫ t in 0..1, H t (y j.succ t))) := by
+            (exactLoopAction α.val H (y j.castSucc) - exactLoopAction α.val H (y j.succ)) := by
   obtain ⟨φ, hφ, ℓ, τ, g, y, hy0, hyl, hy, hg, hconv, hdiv, hends, hlt⟩ :=
     hω.exists_subseq_forall_tendsto_translationFlow_of_mextDeriv_eq hα hQ hH hiso hJ hJt
       (u := fun k ↦ ⟨u k, (hu k).continuous⟩)
       (fun k ↦ mem_floerCylinderSpace.2 ⟨⟨hu k, hper k, hfl k⟩, huQ k⟩) hne hx₀ hx₁
   have hgS (j : Fin (ℓ + 1)) := mem_floerCylinderSpace.1 (hg j)
-  simp only [← exactLoopAction_def]
   refine ⟨φ, hφ, ℓ, τ, fun j ↦ g j, y, hy0, hyl, hy, fun j ↦ ⟨?_, fun z ↦ ?_, fun x hx ↦ ?_⟩, hdiv,
     fun j ↦ ⟨(hgS j).1.contMDiff hω hH hJ, (hgS j).1.apply_add_one, (hgS j).2,
       (hgS j).1.isComplexLinearMap⟩, hends, hlt⟩
