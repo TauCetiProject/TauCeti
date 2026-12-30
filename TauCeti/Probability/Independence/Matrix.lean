@@ -24,8 +24,8 @@ independent. The index types need not be finite.
 
 For an array `X` and deterministic coefficients `a`, the vector with the coordinates
 `∑ i ∈ s, star (X (i, j)) * a i` is a linear combination of finitely many entrywise starred rows.
-If the columns of `X` are independent, then so are its coordinates. If the rows of `X` are
-independent, then it is independent of all the rows that do not enter it.
+If the columns of `X`, restricted to the rows in `s`, are independent, then so are its coordinates.
+If the rows of `X` are independent, then it is independent of all the rows that do not enter it.
 
 For finite index types, `TauCeti.Probability.hasLaw_map_pi_matrix_iff` characterizes reshaped
 product laws by entry independence and marginal laws.
@@ -132,14 +132,18 @@ section LinearCombination
 variable {Ω ι m n R : Type*} [MeasurableSpace Ω] {P : Measure Ω} [Mul R] [AddCommMonoid R] [Star R]
   [MeasurableSpace R] [MeasurableMul R] [MeasurableAdd₂ R]
 
-/-- For an array with independent columns, the coordinates of a linear combination
-`∑ i ∈ s, star (X (i, ·)) * a i` of the entrywise starred rows are independent, even for infinitely
-many columns. The entries within a column may be dependent. -/
-theorem iIndepFun_sum_star_mul {X : m × n → Ω → R} (hX : iIndepFun (fun j ω i ↦ X (i, j) ω) P)
-    (hstar : Measurable (star : R → R)) (s : Finset m) (a : m → R) :
-    iIndepFun (fun j ω ↦ ∑ i ∈ s, star (X (i, j) ω) * a i) P :=
-  hX.comp (fun _ c ↦ ∑ i ∈ s, star (c i) * a i) fun _ ↦ Finset.measurable_sum _ fun i _ ↦
-    (hstar.comp (measurable_pi_apply i)).mul_const (a i)
+/-- Let the columns of an array, restricted to a finite set `s` of rows, be independent. Then the
+coordinates of a linear combination `∑ i ∈ s, star (X (i, ·)) * a i` of these rows, starred
+entrywise, are independent, even for infinitely many columns. The entries within a column may be
+dependent. -/
+theorem iIndepFun_sum_star_mul {X : m × n → Ω → R} {s : Finset m}
+    (hX : iIndepFun (fun j ω (i : s) ↦ X (i, j) ω) P) (hstar : Measurable (star : R → R))
+    (a : m → R) : iIndepFun (fun j ω ↦ ∑ i ∈ s, star (X (i, j) ω) * a i) P := by
+  have hsum (j : n) (ω : Ω) : ∑ i : s, star (X (i, j) ω) * a i = ∑ i ∈ s, star (X (i, j) ω) * a i :=
+    s.sum_coe_sort fun i ↦ star (X (i, j) ω) * a i
+  have h := hX.comp (fun _ c ↦ ∑ i : s, star (c i) * a i) fun _ ↦ Finset.measurable_sum _
+    fun i _ ↦ (hstar.comp (measurable_pi_apply i)).mul_const (a i)
+  simpa only [Function.comp_def, hsum] using h
 
 /-- For an array with independent rows, the rows `f k` are jointly independent of every linear
 combination `∑ i ∈ s, star (X (g i, ·)) * a i` of finitely many other rows `g i`, starred

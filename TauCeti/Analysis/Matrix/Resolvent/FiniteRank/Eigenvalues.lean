@@ -108,7 +108,8 @@ theorem card_le_card_lt_eigenvalues₀_add_mul_mul_conjTranspose (hA : A.IsHermi
   rw [← LinearMap.finrank_range_of_inj hinj, LinearMap.range_domRestrict] at hdim
   refine hdim.trans (hB.finrank_le_card_lt_eigenvalues₀ ?_)
   rintro _ ⟨a, ha, rfl⟩ hv
-  have hpos := h a (hS a ha) (by rintro rfl; simp at hv)
+  rw [mulVecLin_apply] at hv ⊢
+  have hpos := h a (hS a (SetLike.mem_coe.1 ha)) (by rintro rfl; simp at hv)
   rw [← hform', map_sub, RCLike.re_ofReal_mul] at hpos
   exact sub_pos.1 hpos
 

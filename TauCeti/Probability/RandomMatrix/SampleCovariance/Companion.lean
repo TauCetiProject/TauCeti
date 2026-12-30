@@ -18,6 +18,7 @@ import TauCeti.Analysis.Matrix.SampleCovariance.OperatorNorm
 import TauCeti.Analysis.SpecificLimits.NatSub
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.Probability.Independence.Matrix
+import TauCeti.Probability.Moments.LinearForms
 import TauCeti.Probability.Moments.SubGaussian.LinearForms
 import TauCeti.Probability.RandomMatrix.QuadraticForm
 import TauCeti.Probability.RandomMatrix.SampleCovariance.Edge
@@ -232,21 +233,23 @@ theorem ae_forall_tendsto_conjTranspose_mul_inv_sampleCovarianceCompanion_sub_sm
   have hrows : Function.Injective fun ij : Fin r × ℕ ↦ ((ij.1 : ℕ), ij.2) :=
     Fin.val_injective.prodMap Function.injective_id
   choose ν₀ hlaw hsq using exists_hasLaw_sum_star_mul
-    (X := fun ij : Fin r × ℕ ↦ x (ij.1, ij.2)) (s := Finset.univ) (fun j ↦ hindep.precomp (hcol j))
+    (X := fun ij : Fin r × ℕ ↦ x (ij.1, ij.2)) (s := Finset.univ)
+    (fun j ↦ (hindep.precomp (hcol j)).restrict Finset.univ)
     (fun i _ j ↦ hx _) (fun _ _ ↦ hν.integral_eq_zero) (fun _ _ ↦ hν.memLp 2)
   simp only [hvar, mul_one] at hsq
   have hcols := iIndepFun.matrix_col (P := P)
     (X := fun ω ↦ Matrix.of fun (i : Fin r) (j : ℕ) ↦ x (i, j) ω)
   simp only [col_apply', of_apply] at hcols
-  have hcomb := (hcols (hindep.precomp hrows) fun i j ↦ (hx _).aemeasurable).iIndepFun_sum_star_mul
-    (X := fun ij : Fin r × ℕ ↦ x (ij.1, ij.2)) continuous_star.measurable Finset.univ
+  have hcomb := ((hcols (hindep.precomp hrows) fun i j ↦ (hx _).aemeasurable).comp
+    (fun _ z (i : (Finset.univ : Finset (Fin r))) ↦ z i) fun _ ↦ by fun_prop).iIndepFun_sum_star_mul
+      (X := fun ij : Fin r × ℕ ↦ x (ij.1, ij.2)) continuous_star.measurable
   let a (i j : Fin r) (c : ℂ) : Fin r → ℂ := Pi.single i 1 + c • Pi.single j 1
   have hdir := ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦
     (ae_ball_iff (Set.toFinite ({0, 1, Complex.I} : Set ℂ)).countable).2 fun c _ ↦
       ae_forall_tendsto_star_dotProduct_inv_sampleCovarianceCompanion_sub_smul_one_mulVec
         (fun ij ↦ hx _) (hindep.precomp hinj) hν.integral_eq_zero hvar (hν.memLp 4) hy hq
         (hlaw (a i j c)) (hcomb (a i j c))
-        (fun k ↦ (hindep.precomp (hcol k)).isSubgaussianVector_sum_star_mul
+        (fun k ↦ ((hindep.precomp (hcol k)).restrict _).isSubgaussianVector_sum_star_mul
           (fun i _ ↦ hsub (i, k)) _) fun n ↦
             indepFun_sampleCovarianceCompanion_sum_star_mul hx hindep (a i j c) (q n) n
   filter_upwards [hdir] with ω hω t ht

@@ -310,6 +310,7 @@ theorem max_sqrt_mul_sq_lt_abs_sq_sub {a r t : ℝ} (ha : 0 ≤ a) (ht : 0 ≤ t
 
 
 /-- The inverse of the square root of a nonnegative real `a`, times itself, is `a⁻¹`. -/
+@[simp]
 theorem inv_sqrt_mul_inv_sqrt {a : ℝ} (ha : 0 ≤ a) : (√a)⁻¹ * (√a)⁻¹ = a⁻¹ := by
   rw [← mul_inv, mul_self_sqrt ha]
 

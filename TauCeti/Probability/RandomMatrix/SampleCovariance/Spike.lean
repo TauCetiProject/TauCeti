@@ -116,7 +116,12 @@ private lemma companion_spikedCorner (hℓ : 0 ≤ ℓ) (a : ℕ × ℕ → ℂ)
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne r)
   refine (congrArg _ (conjTranspose_mul_self_spikedData_zero
     (Matrix.of fun (i : Fin (m + 1)) (j : Fin n) ↦ a (i, j)) hℓ)).trans ?_
-  rw [smul_add, spikedCompanion, sampleCovarianceCompanion_def, Fintype.card_fin]
+  have hsucc : (Matrix.of fun (i : Fin (m + 1)) (j : Fin n) ↦ a (i, j)).submatrix Fin.succ id =
+      Matrix.of fun (i : Fin m) (j : Fin n) ↦ a (i + 1, j) := by
+    ext i j
+    simp only [submatrix_apply, of_apply, id_eq, Fin.val_succ]
+  rw [smul_add, spikedCompanion, sampleCovarianceCompanion_def, Fintype.card_fin, hsucc,
+    Nat.succ_sub_one]
   congr 1
   ext i j
   simp only [Matrix.smul_apply, vecMulVec_apply, Pi.star_apply, spikeVector, star_mul',

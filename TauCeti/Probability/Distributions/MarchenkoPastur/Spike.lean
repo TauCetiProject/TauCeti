@@ -238,6 +238,7 @@ theorem marchenkoPasturSpikeLimit_of_lt {ℓ : ℝ} (hℓ : 1 + √(y : ℝ) < �
   ite_eq_left hℓ
 
 /-- At or below the threshold, the limit of the sample eigenvalue is the upper edge of `MP_y`. -/
+@[simp]
 theorem marchenkoPasturSpikeLimit_of_le {ℓ : ℝ} (hℓ : ℓ ≤ 1 + √(y : ℝ)) :
     marchenkoPasturSpikeLimit y ℓ = (1 + √(y : ℝ)) ^ 2 :=
   ite_eq_right hℓ.not_gt

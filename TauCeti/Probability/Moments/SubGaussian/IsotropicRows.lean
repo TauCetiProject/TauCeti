@@ -13,6 +13,7 @@ public import Mathlib.Analysis.Matrix.Hermitian
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 import TauCeti.LinearAlgebra.Matrix.Gram.Basic
 import TauCeti.Probability.Independence.Matrix
+import TauCeti.Probability.Moments.LinearForms
 import TauCeti.Probability.Moments.SubGaussian.LinearForms
 import TauCeti.Probability.Moments.SubGaussian.Net
 
