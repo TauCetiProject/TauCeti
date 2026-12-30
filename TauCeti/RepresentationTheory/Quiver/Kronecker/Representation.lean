@@ -12,7 +12,7 @@ public import Mathlib.CategoryTheory.PathCategory.MorphismProperty
 /-!
 # Representations of the generalized Kronecker quiver
 
-A representation of the generalized Kronecker quiver is a pair of vector spaces together with one
+A representation of the generalized Kronecker quiver is a pair of modules together with one
 linear map between them for each arrow: no two arrows compose, so the only paths are the identities
 and the arrows themselves. This file builds such a representation from that datum, as
 `TauCeti.kroneckerRep`, computes its two vertex spaces and the action of each arrow, and identifies
@@ -72,11 +72,11 @@ open CategoryTheory
 
 universe u v t
 
-variable {k : Type u} [Field k] {A : Type v}
+variable {k : Type u} [Ring k] {A : Type v}
 
 variable (k) in
-/-- **A representation of the generalized Kronecker quiver**: a vector space `M` at the source, a
-vector space `N` at the target, and a linear map `f a : M ⟶ N` along the arrow indexed by `a`. No
+/-- **A representation of the generalized Kronecker quiver** with a module `M` at the source, a
+module `N` at the target, and a linear map `f a : M ⟶ N` along the arrow indexed by `a`. No
 two arrows compose, so the only paths are the identities and the arrows themselves, and this is the
 whole datum. -/
 @[expose]

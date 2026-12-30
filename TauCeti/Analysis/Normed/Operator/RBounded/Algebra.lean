@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Pointwise.Set.Scalar
+public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
 public import TauCeti.Probability.RandomSums.Norm.Sign
+import TauCeti.Analysis.Normed.Operator.LinearIsometry
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.Probability.RandomSums.Norm.Map
 
 /-!
@@ -28,6 +31,8 @@ family `S` of bounded operators, with output moment `p` and input moment `q`.
 * `TauCeti.RBounded.familyBound_image_comp_right_le`: composing every member on the right with a
   fixed operator `L` multiplies the bound by at most `‖L‖ₑ`, for every coefficient law and pair
   of moments.
+* `LinearIsometry.familyBound_image_postcomp`: composing every operator of a family on the left
+  with a linear isometry preserves its bound, for every coefficient law and pair of moments.
 * `TauCeti.RBounded.familyBound_union_le`: over `ℝ` or `ℂ`, a union has bound at most the sum of
   the two bounds, for a σ-finite coefficient law invariant under negation and `1 ≤ p`.
 * `TauCeti.RBounded.familyBound_insert_zero`: under the same hypotheses, adding the zero operator
@@ -267,3 +272,34 @@ theorem familyBound_comp_le (hν : MemLp id r ν) (h0 : eLpNorm id r ν ≠ 0)
 end NontriviallyNormedField
 
 end TauCeti.RBounded
+
+namespace LinearIsometry
+
+open TauCeti.RBounded
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [MeasurableSpace 𝕜]
+  {X Y Z : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+  [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [NormedAddCommGroup Z] [NormedSpace 𝕜 Z]
+  {ν : Measure 𝕜} {p q : ℝ≥0∞}
+
+/-- Composing every operator of a family on the left with a linear isometry preserves its bound,
+for every coefficient law and pair of moments. In particular, the bound does not change when the
+codomain is replaced by its completion. -/
+@[simp]
+theorem familyBound_image_postcomp (J : Y →ₗᵢ[𝕜] Z) (S : Set (X →L[𝕜] Y)) :
+    familyBound ν p q (J.postcomp '' S) = familyBound ν p q S := by
+  have hJ {k : ℕ} (T : Fin k → X →L[𝕜] Y) (x : Fin k → X) :
+      lawNorm ν p (fun i ↦ J.postcomp (T i) (x i)) = lawNorm ν p fun i ↦ T i (x i) := by
+    -- `J` commutes with the random sum. Since `J` is an embedding, `J.eLpNorm_comp` needs no
+    -- measurability, whereas `J.lawNorm_comp` assumes that `𝕜` is second countable.
+    simp only [lawNorm_def, postcomp_apply, ← J.map_smul, ← _root_.map_sum J, J.eLpNorm_comp]
+  apply le_antisymm <;> rw [familyBound_def] <;>
+    refine iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦ ?_
+  · choose A hA hAT using hT
+    obtain rfl : (fun i ↦ J.postcomp (A i)) = T := funext hAT
+    rw [hJ]
+    exact div_le_familyBound hA x
+  · rw [← hJ]
+    exact div_le_familyBound (fun i ↦ Set.mem_image_of_mem _ (hT i)) x
+
+end LinearIsometry

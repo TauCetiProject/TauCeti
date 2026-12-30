@@ -73,6 +73,8 @@ the coordinates `Φ → n → ℂ` given by `Φ`, where `Eⁿ` sits diagonally
   lemma split into its left and right halves. The same commit, file
   `Lib/Shimura/Transfer/MarkedPairs` (`New.Variety.isSignedFrame_mul_iff`), is the source of
   `TauCeti.isSignedFrame_mul_iff`.
+* M. Rapoport, B. Smithling, W. Zhang, *Arithmetic diagonal cycles on unitary Shimura varieties*,
+  arXiv:1710.06962, (1.4)–(1.5) and Remark 5.3 (the remark on the parity of `|n|`).
 -/
 
 public section
@@ -179,7 +181,16 @@ theorem isSignedFrame_one_map_mul_mul_iff (z : GL n E) {x g : GL n 𝔸ᶠ[E]}
 variable (Φ φ₀ n) in
 /-- A **moduli point** with marked vectors indexed by `ι`: a signed frame `(x, J)` whose matrix
 `J` is a negative reflection, together with vectors `P_i` of `(E ⊗ ℝ)ⁿ`, written in the
-coordinates `Φ → n → ℂ`. -/
+coordinates `Φ → n → ℂ`.
+
+*Remark*, not formalised here: there are no moduli points when `|n|` is even, and there are some
+when `|n|` is odd. Let `|n|` be even and nonzero, and let `β` be the matrix of the signed frame.
+Then `x* β x = ε·1` makes `det β` a norm from `E` at every finite place of the totally real
+subfield of `E`, as `ε ^ |n|` is a square. But `det β` is negative at `φ₀` and positive at the
+other embeddings in `Φ`, which contradicts the product formula for the norm residue symbol of `E`
+over its totally real subfield. See Rapoport–Smithling–Zhang, (1.4)–(1.5), for the product formula
+and the existence of hermitian spaces with given completions, and Remark 5.3 there for a parity
+condition of the same kind. -/
 @[ext]
 structure ModuliPoint (ι : Type*) where
   /-- The finite adelic frame `x`, which gives the lattice `Eⁿ ∩ x Ôⁿ`. -/
