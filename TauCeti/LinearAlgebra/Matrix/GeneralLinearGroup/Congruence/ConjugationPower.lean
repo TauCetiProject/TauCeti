@@ -9,9 +9,10 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.DedekindDomain.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Localization.FractionRing
+import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CongruenceSubgroup
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 import TauCeti.RingTheory.Localization.IntegerMultiple
 
 /-!
@@ -77,7 +78,7 @@ theorem exists_conj_pow_mem_range_map_algebraMap {A K ι : Type*} [CommRing A] [
   have hpow := ker_map_quotientMk_mono ((Ideal.pow_le_pow_right n.le_succ).trans hn)
     (pow_pow_mem_ker_map_quotientMk_pow_succ hq hu n)
   rw [conj_pow, ← map_pow]
-  simpa only [inv_inv] using HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_mem_ker
+  simpa only [inv_inv] using inv_mul_map_mul_mem_range_map_algebraMap_of_mem_ker
     (IsFractionRing.injective A K) hB hC hpow
 
 end Matrix.GeneralLinearGroup

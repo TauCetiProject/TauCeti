@@ -15,6 +15,7 @@ public import TauCeti.NumberTheory.HeckeRing.Associativity
 import Mathlib.Tactic.Group
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.GroupTheory.DoubleCoset.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.Localization.IntegerMultiple
@@ -36,9 +37,11 @@ are derived from this one.
 The proof is the usual congruence argument. For `g ∈ GL_ι(K)` clear denominators, `b g = A` and
 `c g⁻¹ = B` with `A`, `B` integral and `b, c ∈ R` nonzero. If `γ ∈ GL_ι(R)` is congruent to `1`
 modulo `b c`, say `γ = 1 + b c C`, then `g⁻¹ γ g = 1 + B C A` is integral with unit determinant,
-so it lies in `GL_ι(R)`. The congruence subgroup of level `b c` is the kernel of reduction to the
-finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it lies in
-`g GL_ι(R) g⁻¹`. By `Subgroup.Commensurable.commensurator_eq_top_iff` this suffices.
+so it lies in `GL_ι(R)`
+(`Matrix.GeneralLinearGroup.inv_mul_map_mul_mem_range_map_algebraMap_of_mem_ker`). The congruence
+subgroup of level `b c` is the kernel of reduction to the finite group `GL_ι(R ⧸ (b c))`, so it has
+finite index in `GL_ι(R)`, and it lies in `g GL_ι(R) g⁻¹`. By
+`Subgroup.Commensurable.commensurator_eq_top_iff` this suffices.
 
 ## Main definitions
 
@@ -54,14 +57,6 @@ finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it 
   matrix with unit determinant.
 * `HeckeRing.GLn.transpose_inv_mul_transpose_mem_integralGL_iff`: transposition swaps left and
   right cosets of `GL_ι(R)`, `gᵀ GL_ι(R) = hᵀ GL_ι(R)` exactly when `GL_ι(R) g = GL_ι(R) h`.
-* `HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_map_eq`: a conjugate `g⁻¹ γ g` of
-  `γ ∈ GL_ι(R)` with integral entries lies in `GL_ι(R)`, since its determinant is that of `γ`
-  (`HeckeRing.GLn.det_inv_mul_map_mul`).
-* `HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul`: the conjugation step of the
-  congruence argument: if `b g` and `c g⁻¹` are integral, the conjugate of `γ = 1 + b c C` is the
-  integral matrix `g⁻¹ γ g = 1 + (c g⁻¹) C (b g)`, so it lies in `GL_ι(R)`.
-* `HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_mem_ker`: the same step for `γ` in the kernel of
-  reduction modulo `b c`.
 * `HeckeRing.GLn.commensurator_integralGL_eq_top`: the commensurator of `GL_ι(R)` in `GL_ι(K)` is
   the whole group.
 * the `IsHeckeTriple` instance for `(⊤, GL_ι(R))`.
@@ -154,17 +149,6 @@ theorem transpose_inv_mul_transpose_mem_integralGL_iff (g h : GL ι K) :
     ← map_mul, inverseTranspose_mem_integralGL_iff, ← inv_mem_iff (x := h * g⁻¹),
     _root_.mul_inv_rev, inv_inv]
 
-/-- When `R → K` is injective, an invertible matrix over `K` whose determinant is the image of a
-unit of `R` lies in `GL_ι(R)` as soon as its entries lie in `R`. -/
-theorem mem_integralGL_of_map_eq (hinj : Function.Injective (algebraMap R K)) {g : GL ι K}
-    {A : Matrix ι ι R} (hA : A.map (algebraMap R K) = g) {u : Rˣ}
-    (hdet : (g : Matrix ι ι K).det = algebraMap R K u) : g ∈ integralGL R K ι := by
-  refine mem_integralGL_iff.mpr ⟨A, ?_, hA⟩
-  have h : algebraMap R K A.det = algebraMap R K u := by
-    rw [RingHom.map_det, RingHom.mapMatrix_apply, hA, hdet]
-  rw [hinj h]
-  exact u.isUnit
-
 /-- The determinant of an element of `GL_ι(R)` is the image of a unit of `R`. -/
 theorem exists_det_eq_algebraMap_of_mem_integralGL {g : GL ι K} (hg : g ∈ integralGL R K ι) :
     ∃ u : Rˣ, (g : Matrix ι ι K).det = algebraMap R K u := by
@@ -172,54 +156,6 @@ theorem exists_det_eq_algebraMap_of_mem_integralGL {g : GL ι K} (hg : g ∈ int
   refine ⟨GeneralLinearGroup.det k, ?_⟩
   rw [GeneralLinearGroup.val_det_apply, RingHom.map_det, GeneralLinearGroup.val_map_apply,
     RingHom.mapMatrix_apply]
-
-/-- The determinant of a conjugate `g⁻¹ γ g` of an element `γ` of `GL_ι(R)` by `g ∈ GL_ι(K)` is
-the image of the determinant of `γ`. -/
-theorem det_inv_mul_map_mul (g : GL ι K) (γ : GL ι R) :
-    ((g⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ * g : GL ι K) : Matrix ι ι K).det =
-      algebraMap R K (GeneralLinearGroup.det γ : R) := by
-  rw [← GeneralLinearGroup.val_det_apply, map_mul, map_mul, mul_right_comm, map_inv,
-    inv_mul_cancel, one_mul, GeneralLinearGroup.val_det_apply, GeneralLinearGroup.val_map_apply,
-    GeneralLinearGroup.val_det_apply, RingHom.map_det, RingHom.mapMatrix_apply]
-
-/-- When `R → K` is injective, a conjugate `g⁻¹ γ g` of an element `γ` of `GL_ι(R)` lies in
-`GL_ι(R)` as soon as its entries lie in `R`. -/
-theorem inv_mul_map_mul_mem_integralGL_of_map_eq (hinj : Function.Injective (algebraMap R K))
-    {g : GL ι K} {γ : GL ι R} {A : Matrix ι ι R}
-    (hA : A.map (algebraMap R K) = ↑(g⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ * g)) :
-    g⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ * g ∈ integralGL R K ι :=
-  mem_integralGL_of_map_eq hinj hA (det_inv_mul_map_mul g γ)
-
-/-- **The conjugation step of the congruence argument.** Let `algebraMap R K` be injective. If
-`b g = A` and `c g⁻¹ = B` are integral and `γ = 1 + b c C` for a matrix `C` over `R`, then the
-conjugate `g⁻¹ γ g`, which is the integral matrix `1 + B C A`, lies in `GL_ι(R)`. -/
-theorem inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul
-    (hinj : Function.Injective (algebraMap R K)) {g : GL ι K} {b c : R} {A B C : Matrix ι ι R}
-    (hA : A.map (algebraMap R K) = b • (g : Matrix ι ι K))
-    (hB : B.map (algebraMap R K) = c • (↑g⁻¹ : Matrix ι ι K)) {γ : GL ι R}
-    (hγ : (γ : Matrix ι ι R) = 1 + (b * c) • C) :
-    g⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ * g ∈ integralGL R K ι := by
-  refine inv_mul_map_mul_mem_integralGL_of_map_eq hinj (A := 1 + B * C * A) ?_
-  rw [Matrix.map_one_add_mul_mul_eq hA hB g.inv_mul, Units.val_mul, Units.val_mul,
-    GeneralLinearGroup.val_map_apply, hγ]
-
-/-- **Conjugating a congruence subgroup.** Let `algebraMap R K` be injective. If `b g` and `c g⁻¹`
-are integral and `γ ∈ GL_ι(R)` lies in the kernel of reduction modulo `b c`, then `g⁻¹ γ g` lies in
-`GL_ι(R)`. -/
-theorem inv_mul_map_mul_mem_integralGL_of_mem_ker
-    (hinj : Function.Injective (algebraMap R K)) {g : GL ι K} {b c : R} {A B : Matrix ι ι R}
-    (hA : A.map (algebraMap R K) = b • (g : Matrix ι ι K))
-    (hB : B.map (algebraMap R K) = c • (↑g⁻¹ : Matrix ι ι K)) {γ : GL ι R}
-    (hγ : γ ∈ (GeneralLinearGroup.map (n := ι) (Ideal.Quotient.mk (Ideal.span {b * c}))).ker) :
-    g⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ * g ∈ integralGL R K ι := by
-  -- the entries of `γ - 1` are multiples of `b c`
-  choose C hC using fun i j ↦ Ideal.mem_span_singleton'.mp
-    ((GeneralLinearGroup.mem_ker_map_quotientMk_iff _).mp hγ i j)
-  have hγC : (γ : Matrix ι ι R) = 1 + (b * c) • Matrix.of C := by
-    ext i j
-    rw [Matrix.add_apply, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul, mul_comm, hC,
-      add_sub_cancel]
-  exact inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul hinj hA hB hγC
 
 section Residue
 
@@ -319,7 +255,8 @@ theorem commensurator_integralGL_eq_top : commensurator (integralGL R K ι) = �
   -- and it lies in `g GL_ι(R) g⁻¹`
   rintro _ ⟨γ, hγ, rfl⟩
   rw [mem_pointwise_smul_iff_inv_smul_mem, MulAut.smul_def, MulAut.conj_inv_apply]
-  exact inv_mul_map_mul_mem_integralGL_of_mem_ker (IsFractionRing.injective R K) hA hB hγ
+  exact GeneralLinearGroup.inv_mul_map_mul_mem_range_map_algebraMap_of_mem_ker
+    (IsFractionRing.injective R K) hA hB hγ
 
 /-- The local Hecke pair `(GL_ι(K), GL_ι(R))`. -/
 instance instIsHeckeTripleTopIntegralGL :

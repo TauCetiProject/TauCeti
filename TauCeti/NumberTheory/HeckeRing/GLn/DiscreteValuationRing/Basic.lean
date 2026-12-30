@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Conjugation
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
@@ -68,7 +69,7 @@ theorem diagGL_inv_mul_map_mul_mem_integralGL {ι : Type*} [Fintype ι] [Decidab
     · exact ⟨(γ : Matrix ι ι R) a b * ϖ, by rw [map_mul, hπ]⟩
     · exact ⟨(γ : Matrix ι ι R) a b, rfl⟩
   choose A hA using hent
-  exact inv_mul_map_mul_mem_integralGL_of_map_eq
+  exact GeneralLinearGroup.inv_mul_map_mul_mem_range_map_of_map_eq
     (IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ)
     (A := Matrix.of A) (by ext a b; exact hA a b)
 

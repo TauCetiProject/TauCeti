@@ -15,6 +15,7 @@ public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.NumberTheory.Padics.Matrix
@@ -198,8 +199,9 @@ theorem exists_map_mem_conjAct_of_mem_ker (g : GL ι ℚ_[p]) :
   refine ⟨m + k, fun γ hγ ↦ ?_⟩
   obtain ⟨C, hC⟩ := PadicInt.exists_eq_one_add_pow_smul_of_mem_ker hγ
   rw [mem_conjAct_smul_iff, glPadicInt_eq_integralGL]
-  refine inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul (IsFractionRing.injective ℤ_[p] ℚ_[p])
-    (b := (p : ℤ_[p]) ^ m) (c := (p : ℤ_[p]) ^ k) (A := A) (B := B) ?_ ?_ (by rw [hC, pow_add])
+  refine GeneralLinearGroup.inv_mul_map_mul_mem_range_map_algebraMap_of_eq_one_add_smul
+    (IsFractionRing.injective ℤ_[p] ℚ_[p]) (b := (p : ℤ_[p]) ^ m) (c := (p : ℤ_[p]) ^ k)
+    (A := A) (B := B) ?_ ?_ (by rw [hC, pow_add])
   · rw [← algebraMap_smul ℚ_[p], map_pow, map_natCast]
     exact hA
   · rw [← algebraMap_smul ℚ_[p], map_pow, map_natCast]
