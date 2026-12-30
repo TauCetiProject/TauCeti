@@ -51,6 +51,7 @@ counts are `Nat.card`s, so both sides are `0` when there are infinitely many suc
 
 * `TauCeti.weightedQuery_eq_card_sub_card`: for finitely many maps, the query is the number of
   maps with `φ h > 0` minus the number with `φ h < 0`.
+* `TauCeti.weightedQuery_algEquiv`: the query is invariant under isomorphisms of `K`-algebras.
 * `TauCeti.weightedQuery_one_tmul`: the query is unchanged by extending scalars to `R`.
 * `TauCeti.weightedQuery_eq_sigPos_sub_sigNeg_traceForm`: over a real closed field, the query of
   a finite-dimensional algebra is the signature of its trace form twisted by `h`.
@@ -122,6 +123,13 @@ are infinitely many maps, both sides are `0`. -/
 theorem weightedQuery_one [ZeroLEOneClass R] [NeZero (1 : R)] :
     weightedQuery K R (1 : A) = Nat.card (A →ₐ[K] R) := by
   simp [weightedQuery_def, finsum_const]
+
+/-- Transporting the element along an isomorphism of `K`-algebras does not change the query. -/
+@[simp]
+theorem weightedQuery_algEquiv {B : Type*} [Semiring B] [Algebra K B] (e : A ≃ₐ[K] B) (h : A) :
+    weightedQuery K R (e h) = weightedQuery K R h := by
+  rw [weightedQuery_def, weightedQuery_def, ← finsum_comp_equiv (e.arrowCongr AlgEquiv.refl)]
+  simp
 
 end Defs
 

@@ -56,6 +56,8 @@ file does not show that the map to `Gr_{≤μ}` is proper. The valuative criteri
 * `TauCeti.AffineGrassmannian.wittDemazureResolutionToSchubert p n μ`: the map to `Gr_{≤μ}`.
 * `TauCeti.AffineGrassmannian.perfectAlgebraWittDemazureResolution p n μ k`: the restriction of
   `D_μ` to perfect `k`-algebras, for a commutative ring `k`.
+* `TauCeti.AffineGrassmannian.perfectAlgebraWittDemazureResolutionToLattice p n μ k`: its map to the
+  functor of Witt vector lattices.
 
 ## Main results
 
@@ -270,10 +272,8 @@ goes to the points of `TauCeti.AffineGrassmannian.wittDemazureResolution` over `
 `W(S)ⁿ`; give its elements this type explicitly to use the structure on them. -/
 noncomputable abbrev perfectAlgebraWittDemazureResolution :
     CommAlgCat.PerfectFpAlgCat.{u} p k ⥤ Type u :=
-  ObjectProperty.lift (isPerfectFpAlgebra.{u} p)
-    (ObjectProperty.ι _ ⋙ forget₂ (CommAlgCat.{u} k) CommRingCat.{u})
-    (fun S ↦ isPerfectFpAlgebra_iff.mpr (CommAlgCat.isPerfectFpAlgebra_iff.mp S.property)) ⋙
-      ObjectProperty.ιOfLE isPerfectFpAlgebra_le_isReducedFpAlgebra ⋙ wittDemazureResolution p n μ
+  CommAlgCat.perfectForgetToRing p k ⋙
+    ObjectProperty.ιOfLE isPerfectFpAlgebra_le_isReducedFpAlgebra ⋙ wittDemazureResolution p n μ
 
 variable {p n μ k}
 
@@ -285,6 +285,22 @@ theorem perfectAlgebraWittDemazureResolution_map_apply {S T : CommAlgCat.Perfect
     (perfectAlgebraWittDemazureResolution p n μ k).map f x =
       DemazureSublattice.awayNatCastBaseChange (WittVector.map (f.hom.hom : S.obj →+* T.obj))
         (awayNatCastBaseChange_standard _) x :=
+  (rfl)
+
+variable (p n μ k) in
+/-- The map from the Demazure resolution to the functor of Witt vector lattices, on perfect
+`k`-algebras. It forgets the filtration. -/
+noncomputable def perfectAlgebraWittDemazureResolutionToLattice :
+    perfectAlgebraWittDemazureResolution.{v, u} p n μ k ⟶ perfectAlgebraWittLatticeFunctor p n k :=
+  Functor.whiskerLeft _ (Functor.whiskerLeft _ (wittDemazureResolutionToLattice p n μ))
+
+/-- On perfect `k`-algebras, the map to the functor of lattices sends a point of the Demazure
+resolution to its lattice. -/
+@[simp]
+theorem perfectAlgebraWittDemazureResolutionToLattice_app_apply
+    {S : CommAlgCat.PerfectFpAlgCat.{u} p k} (x : DemazureSublattice (Ideal.span {(p : 𝕎 S.obj)}) μ
+      (standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin n))) :
+    dsimp% (perfectAlgebraWittDemazureResolutionToLattice p n μ k).app S x = x.lattice :=
   (rfl)
 
 end TauCeti.AffineGrassmannian

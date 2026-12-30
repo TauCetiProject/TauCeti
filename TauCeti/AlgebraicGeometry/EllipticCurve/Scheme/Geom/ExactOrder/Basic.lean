@@ -88,6 +88,8 @@ Following `EllipticCurveGeom.mulBy`, the group law on points of `E` is written m
   (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.exists_eq_pow_of_mem_support_multiplesDivisor`).
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.ker_comap_leftTranslation_hom`: translation by
   `Q` pulls the divisor `[x]` of a point back to `[x - Q]`.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.multiplesDivisor_mul_of_pow_eq_one`: the divisor
+  of the first `n * m` multiples of a point killed by `n`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsOfExactOrder.pow_eq_one`: a point of exact order
   `N` is killed by `N`; `IsOfExactOrder.comp_mulBy_eq_one` is the same statement for
   multiplication by `N`, which places the point in `E[N]`.
@@ -220,6 +222,12 @@ theorem multiplesDivisor_zero (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap) :
     E.multiplesDivisor P 0 = ⊤ := by
   simp [multiplesDivisor]
 
+/-- The divisor of the first `N` multiples of the zero section is the zero section counted `N`
+times. -/
+@[simp]
+theorem multiplesDivisor_one_left (N : ℕ) : E.multiplesDivisor 1 N = E.zero.ker ^ N := by
+  simp [multiplesDivisor, hom_one_left]
+
 /-- **No point has exact order zero over a nonempty base**: the divisor of the first zero multiples
 is empty, and the unit of a group structure on it would be a section of it over `S`. -/
 theorem isEmpty_of_isOfExactOrder_zero {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap}
@@ -239,6 +247,17 @@ theorem multiplesDivisor_succ (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap) (N
     E.multiplesDivisor P (N + 1) =
       E.multiplesDivisor P N * Scheme.Hom.ker (Y := E.carrier) (P ^ (N + 1)).left :=
   Finset.prod_range_succ _ _
+
+/-- If `P` is killed by `n`, then the divisor of its first `n * m` multiples is the divisor
+`[P] + ⋯ + [nP]` counted `m` times. -/
+theorem multiplesDivisor_mul_of_pow_eq_one {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap} {n : ℕ}
+    (hP : P ^ n = 1) (m : ℕ) : E.multiplesDivisor P (n * m) = E.multiplesDivisor P n ^ m := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [pow_succ, ← ih, Nat.mul_succ, multiplesDivisor, multiplesDivisor, multiplesDivisor,
+      Finset.prod_range_add]
+    simp [add_assoc, pow_add _ (n * m), pow_mul, hP]
 
 /-- `[P] + [2P] + ⋯ + [NP]` is the divisor of the family of points `P, 2P, …, NP`, indexed by
 `Fin N`. -/
@@ -317,35 +336,6 @@ theorem ker_comap_leftTranslation_hom (Q x : 𝟙_ (Over S) ⟶ Over.mk E.struct
   rw [Category.id_comp, ← Over.comp_left, comp_leftTranslation_hom,
     toUnit_unique (toUnit _) (𝟙 _), Category.id_comp, mul_inv_cancel_left]
 
-/-- If `P` has exact order `N`, translation by `-P` carries the divisor `[P] + ⋯ + [NP]` onto
-itself. -/
-private theorem IsOfExactOrder.comap_leftTranslation_inv
-    {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap} {N : ℕ} (h : E.IsOfExactOrder P N) (hN : N ≠ 0) :
-    (E.multiplesDivisor P N).comap (leftTranslation P).inv.left = E.multiplesDivisor P N := by
-  obtain ⟨_, _⟩ := h
-  let i : Over.mk ((E.multiplesDivisor P N).subschemeι ≫ E.structureMap) ⟶
-      Over.mk E.structureMap := Over.homMk (E.multiplesDivisor P N).subschemeι
-  have : IsClosedImmersion i.left :=
-    inferInstanceAs (IsClosedImmersion (E.multiplesDivisor P N).subschemeι)
-  have hi : i.left.ker = E.multiplesDivisor P N := Scheme.IdealSheafData.ker_subschemeι _
-  -- `P` is a point of the subgroup scheme `D`, through the lift `closedImmersionOverLift i P hP`.
-  have hP : i.left.ker ≤ P.left.ker := by
-    simpa only [hi, zero_add, pow_one] using multiplesDivisor_le_ker (P := P) (a := 0) (by omega)
-  have hp : closedImmersionOverLift i P hP ≫ i = P := closedImmersionOverLift_comp i P hP
-  -- Translations by the points `P` and `-P` of `D` carry `D` into itself.
-  have h₁ := GroupScheme.ker_comap_leftTranslation_le i (closedImmersionOverLift i P hP)
-  have h₂ := GroupScheme.ker_comap_leftTranslation_le i (closedImmersionOverLift i P hP)⁻¹
-  rw [hp] at h₁
-  rw [GrpObj.inv_comp, hp, ← leftTranslation_inv] at h₂
-  rw [← hi]
-  refine le_antisymm h₂ ?_
-  calc i.left.ker
-      = i.left.ker.comap ((leftTranslation P).inv ≫ (leftTranslation P).hom).left := by
-        rw [Iso.inv_hom_id, Over.id_left, Scheme.IdealSheafData.comap_id]
-    _ = (i.left.ker.comap (leftTranslation P).hom.left).comap (leftTranslation P).inv.left := by
-        rw [Over.comp_left, Scheme.IdealSheafData.comap_comp]
-    _ ≤ i.left.ker.comap (leftTranslation P).inv.left := Scheme.IdealSheafData.comap_mono _ h₁
-
 /-! ### Points of exact order `N` are killed by `N` -/
 
 /-- **A point of exact order `N` is killed by `N`** (Katz–Mazur, §1.4): if the divisor
@@ -354,13 +344,18 @@ theorem IsOfExactOrder.pow_eq_one {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap
     (h : E.IsOfExactOrder P N) : P ^ N = 1 := by
   obtain _ | n := N
   · exact pow_zero P
+  have hP : E.multiplesDivisor P (n + 1) ≤ P.left.ker := by
+    simpa only [zero_add, pow_one] using multiplesDivisor_le_ker (P := P) (a := 0) n.succ_pos
+  have htrans : (E.multiplesDivisor P (n + 1)).comap (leftTranslation P).inv.left =
+      E.multiplesDivisor P (n + 1) :=
+    GroupScheme.comap_leftTranslation_inv_of_le_ker (G := Over.mk E.structureMap)
+      (isOfExactOrder_def.mp h) hP
   -- Both `D + [(n + 1 + 1)P]` and `D + [P]` are `[P] + ⋯ + [(n + 1 + 1)P]`: the second because
   -- translation by `-P` carries `D` to `[2P] + ⋯ + [(n + 1 + 1)P]`.
   have hcancel : E.multiplesDivisor P (n + 1) * Scheme.Hom.ker (Y := E.carrier)
       (P ^ (n + 1 + 1)).left =
       E.multiplesDivisor P (n + 1) * Scheme.Hom.ker (Y := E.carrier) (P ^ (0 + 1)).left := by
-    conv_rhs => rw [← h.comap_leftTranslation_inv (Nat.succ_ne_zero n), multiplesDivisor,
-      Scheme.IdealSheafData.comap_prod]
+    conv_rhs => rw [← htrans, multiplesDivisor, Scheme.IdealSheafData.comap_prod]
     simp only [leftTranslation_inv, ker_comap_leftTranslation_hom, inv_inv, ← pow_succ']
     rw [multiplesDivisor, ← Finset.prod_range_succ, Finset.prod_range_succ']
   -- Cancel the effective Cartier divisor `D`; a section of the separated morphism `E ⟶ S` is
@@ -443,8 +438,7 @@ theorem isOfExactOrder_one_iff {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap} :
     E.IsOfExactOrder P 1 ↔ P = 1 := by
   refine ⟨fun h ↦ by simpa using h.pow_eq_one, ?_⟩
   rintro rfl
-  have hD : E.multiplesDivisor 1 1 = E.zero.ker := by
-    simp [multiplesDivisor, hom_one_left]
+  have hD : E.multiplesDivisor 1 1 = E.zero.ker := by simp
   let i : Over.mk ((E.multiplesDivisor 1 1).subschemeι ≫ E.structureMap) ⟶
       Over.mk E.structureMap := Over.homMk (E.multiplesDivisor 1 1).subschemeι
   have : IsClosedImmersion i.left :=

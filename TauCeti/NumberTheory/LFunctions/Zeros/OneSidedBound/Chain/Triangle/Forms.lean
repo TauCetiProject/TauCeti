@@ -37,7 +37,8 @@ principal level of the triangle modulus.
 * `TauCeti.OneSidedBound.AdmissibleData.TriangleTypes`: the types of the nodes of the triangles,
   and `TauCeti.OneSidedBound.AdmissibleData.TriangleTypes.ofPlaceHaar`: those with the product
   Haar measure.
-* `TauCeti.OneSidedBound.AdmissibleData.TriangleForm`: the forms at a node.
+* `TauCeti.OneSidedBound.AdmissibleData.TriangleForm`: the forms at a node, and
+  `TauCeti.OneSidedBound.AdmissibleData.ConjTriangleForm`: those of the conjugate type.
 * `TauCeti.OneSidedBound.AdmissibleData.triangleNegEquiv`: the negations down the column `0`.
 * `TauCeti.OneSidedBound.AdmissibleData.triangleBaseLevel`,
   `TauCeti.OneSidedBound.AdmissibleData.triangleBase`: the base level and the base.
@@ -59,6 +60,10 @@ Adapted from `New.Data.TriangleForm`, `New.Data.triangleNegEquiv`, `New.Data.tri
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean). There the
 types of the nodes are fixed; here they are a parameter `TriangleTypes`.
+
+`ConjTriangleForm` is adapted from `New.Data.ConjFormY` in
+`grh/src/New/UpperBound/Seesaw/SeesawIdentity.lean` of https://github.com/lsernau/grh-lean at
+commit `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -166,6 +171,11 @@ variable {D} (T : D.TriangleTypes)
 `gridSpace i z 0 n`. -/
 abbrev TriangleForm (z : Bool) (i n : ℕ) : Type :=
   ((D.gridSpace W i z 0 n).formsOfType (T.μ z i n) (T.e z i n)).toSubmodule
+
+/-- The forms of the conjugate type `star (T.e z i n)` at the node `(i, n)` of the triangle `z`,
+paired against `TriangleForm W T z i n`. -/
+abbrev ConjTriangleForm (z : Bool) (i n : ℕ) : Type :=
+  ((D.gridSpace W i z 0 n).formsOfType (T.μ z i n) (star (T.e z i n))).toSubmodule
 
 /-- At the corner, the rational points of row `i + 1` are those of row `i` under the negation. -/
 theorem negEquivOfEq_mem_rationalPoints_gridSpace_succ_iff (z : Bool) (i : ℕ)

@@ -13,6 +13,7 @@ public import Mathlib.NumberTheory.LSeries.PrimesInAP
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
 public import TauCeti.NumberTheory.DirichletCharacter.Quadratic.LegendreTwist
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LocalPrimeSum
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.NumberTheory.Chebyshev.ResidueClass
 
 /-!
@@ -341,13 +342,8 @@ theorem abs_primeRemainder_sub_le [NeZero q] {y z : ℝ} (hy : 0 < y) (hyz : y �
   have hlog₀ : 0 ≤ Real.log z - Real.log y := sub_nonneg.2 (Real.log_le_log hy hyz)
   have hL := div_le_self hlog₀ hφ
   have hL₀ := div_nonneg hlog₀ (zero_le_one.trans hφ)
-  have h4 : Real.log 4 ≤ 2 := by
-    have h2 := Real.log_le_sub_one_of_pos (two_pos (α := ℝ))
-    have h22 : (4 : ℝ) = 2 ^ 2 := by norm_num
-    rw [h22, Real.log_pow]
-    push_cast
-    linarith
-  have h4t := mul_le_mul_of_nonneg_right h4 (div_nonneg (sub_nonneg.2 hyz) hy.le)
+  have h4t := mul_le_mul_of_nonneg_right Real.log_four_le_two
+    (div_nonneg (sub_nonneg.2 hyz) hy.le)
   have hLsub : Real.log z / Nat.totient q - Real.log y / Nat.totient q =
       (Real.log z - Real.log y) / Nat.totient q := by ring
   rw [primeRemainder_def, primeRemainder_def, mul_div_assoc, abs_le]

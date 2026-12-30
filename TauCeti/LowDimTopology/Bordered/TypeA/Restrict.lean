@@ -26,9 +26,9 @@ arguments:
 
 * `TauCeti.TypeDStructure.typeABoxDifferential_comp_apply`: maps of modules intertwining the
   operations intertwine the box tensor differentials.
-* `TauCeti.TypeDStructure.typeABoxDifferential_restrict_apply_of_act_eq_zero`: the box tensor
+* `TauCeti.TypeDStructure.typeABoxDifferential_restrict_apply`: the box tensor
   differential of a restriction.
-* `TauCeti.TypeDStructure.typeABoxDifferential_apply_eq_zero_of_not_of_act_eq_zero`: the box tensor
+* `TauCeti.TypeDStructure.typeABoxDifferential_apply_eq_zero_of_not`: the box tensor
   differential does not leave a closed set of generators.
 * `TauCeti.TypeDStructure.typeABoxDifferential_reindex_apply`: the box tensor differential of a
   relabelling.
@@ -74,35 +74,46 @@ variable {p : X → Prop} [DecidablePred p] (hp : ∀ x y, p x → ¬p y → N.c
 include hp in
 /-- **The box tensor differential of a restriction.** If no coefficient of `N` leads from the
 generators satisfying `p` to the others, the box tensor differential of the restriction of `N` to
-them is that of `N` on row vectors vanishing off them, when the operations of `M` vanish from some
-arity on. -/
-theorem typeABoxDifferential_restrict_apply_of_act_eq_zero {K : ℕ}
-    (hK : ∀ n, K ≤ n → Mm.act n = 0) {φ : X → M} (hφ : ∀ x, ¬p x → φ x = 0) (z : {x // p x}) :
+them is that of `N` on row vectors vanishing off them, when the operations of the matrix module of
+`M` along the coefficient matrix of `N` vanish from some arity on, for instance because `N` is
+bounded (`TauCeti.TypeDStructure.IsBounded.exists_matrixAct_eq_zero`). -/
+theorem typeABoxDifferential_restrict_apply {K : ℕ}
+    (hK : ∀ n, K ≤ n → (Mm.matrixAct X n fun _ => N.coeff) = 0) {φ : X → M}
+    (hφ : ∀ x, ¬p x → φ x = 0) (z : {x // p x}) :
     (N.restrict p hp).typeABoxDifferential Mm (fun x => φ x) z = N.typeABoxDifferential Mm φ z := by
-  -- The operations of every matrix module of `M` vanish from arity `K` on.
-  have hmat (Z : Type _) [Fintype Z] [DecidableEq Z] (δ : Matrix Z Z A) (n : ℕ) (hn : K ≤ n) :
-      ((Mm.matrix Z).act n fun _ => δ) = 0 := by
-    rw [UngradedAInfinityRightModule.matrix_act, Mm.matrixAct_eq_zero_of_act_eq_zero _ (hK n hn),
-      _root_.zero_apply]
+  -- The operations along `N` on row vectors vanishing off `p` are those along the restriction.
+  have hact (n : ℕ) {ψ : X → M} (hψ : ∀ x, ¬p x → ψ x = 0) (z : {x // p x}) :
+      Mm.matrixAct {x // p x} n (fun _ => (N.restrict p hp).coeff) (fun x => ψ x) z =
+        Mm.matrixAct X n (fun _ => N.coeff) ψ z :=
+    (Mm.matrixAct_apply_of_injective_of_forall_notMem_range Subtype.val_injective _ _
+      (fun _ _ _ => by rw [restrict_coeff]) (fun _ a b hb => hp _ _ a.property fun hpb =>
+        hb ⟨⟨b, hpb⟩, rfl⟩) (fun a ha => hψ a fun hpa => ha ⟨⟨a, hpa⟩, rfl⟩) z).symm
+  -- Extending a row vector by zero, the operations along the restriction vanish with those of `N`.
+  have hK' (n : ℕ) (hn : K ≤ n) :
+      (Mm.matrixAct {x // p x} n fun _ => (N.restrict p hp).coeff) = 0 := by
+    refine LinearMap.ext fun ψ => funext fun z => ?_
+    have h := hact n (ψ := fun x => if hx : p x then ψ ⟨x, hx⟩ else 0)
+      (fun x hx => dite_eq_right hx) z
+    simp only [Subtype.prop, dite_true, Subtype.coe_eta, hK n hn] at h
+    exact h
   rw [typeABoxDifferential_def, typeABoxDifferential_def,
-    UngradedAInfinityRightModule.twistedDifferential_eq_sum _ (hmat _ _),
-    UngradedAInfinityRightModule.twistedDifferential_eq_sum _ (hmat _ _)]
+    UngradedAInfinityRightModule.twistedDifferential_eq_sum _ (K := K) fun n hn => by
+      rw [UngradedAInfinityRightModule.matrix_act, hK' n hn],
+    UngradedAInfinityRightModule.twistedDifferential_eq_sum _ (K := K) fun n hn => by
+      rw [UngradedAInfinityRightModule.matrix_act, hK n hn]]
   simp only [LinearMap.sum_apply, Finset.sum_apply, UngradedAInfinityRightModule.matrix_act]
-  refine sum_congr rfl fun n _ => ?_
-  refine (Mm.matrixAct_apply_of_injective_of_forall_notMem_range Subtype.val_injective _ _
-    (fun _ _ _ => by rw [restrict_coeff]) (fun _ a b hb => hp _ _ a.property fun hpb =>
-      hb ⟨⟨b, hpb⟩, rfl⟩) (fun a ha => hφ a fun hpa => ha ⟨⟨a, hpa⟩, rfl⟩) z).symm
+  exact sum_congr rfl fun n _ => hact n hφ z
 
 omit [DecidablePred p] in
 include hp in
 /-- **The box tensor differential does not leave a closed set of generators.** If no coefficient
 of `N` leads from the generators satisfying `p` to the others, the box tensor differential of a
-row vector vanishing off them vanishes off them, when the operations of `M` vanish from some arity
-on. -/
-theorem typeABoxDifferential_apply_eq_zero_of_not_of_act_eq_zero {K : ℕ}
-    (hK : ∀ n, K ≤ n → Mm.act n = 0) {φ : X → M} (hφ : ∀ x, ¬p x → φ x = 0) {z : X}
-    (hz : ¬p z) : N.typeABoxDifferential Mm φ z = 0 := by
-  rw [N.typeABoxDifferential_apply_eq_sum_of_act_eq_zero Mm hK]
+row vector vanishing off them vanishes off them, when the operations of the matrix module of `M`
+along the coefficient matrix of `N` vanish from some arity on. -/
+theorem typeABoxDifferential_apply_eq_zero_of_not {K : ℕ}
+    (hK : ∀ n, K ≤ n → (Mm.matrixAct X n fun _ => N.coeff) = 0) {φ : X → M}
+    (hφ : ∀ x, ¬p x → φ x = 0) {z : X} (hz : ¬p z) : N.typeABoxDifferential Mm φ z = 0 := by
+  rw [N.typeABoxDifferential_apply_eq_sum Mm hK]
   refine sum_eq_zero fun n _ => sum_eq_zero fun x _ => ?_
   split_ifs with hxz
   · by_cases hx0 : p (x 0)

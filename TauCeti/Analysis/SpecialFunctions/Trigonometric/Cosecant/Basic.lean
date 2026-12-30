@@ -16,8 +16,10 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Convex.HermiteHadamard
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 
@@ -25,10 +27,12 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 # Cosecant sums and integrals
 
 The sum of `1 / sin (π k / q)` over the nonzero frequencies `1 ≤ k < q` is bounded
-by `(2q / π) log (4q / π)`. The leading constant `2 / π` is used in explicit
+by `(2q / π) log (4q / π)`, and so is the sum of `1 / |sin (π (j - i) / q)|` over `0 ≤ j < q` with
+`j ≢ i` modulo `q`. The leading constant `2 / π` is used in explicit
 Pólya–Vinogradov bounds for character interval sums. Every natural power of cosecant is convex
 between the poles, and the squared cosecant is log-convex there because `log ∘ sin` is concave;
-for its squared and fourth powers we give integral formulas.
+for its squared and fourth powers we give integral formulas. The difference `1 / sin x - 1 / x`,
+which measures how far the cosecant is from its polar part at `0`, is nondecreasing on `[0, π)`.
 
 The midpoint integral comparison is from C. Pomerance, *Remarks on the Pólya–Vinogradov
 inequality*, Integers 11 (2011), 531–542, proof of Lemma 4. Here the symmetric integral is
@@ -90,6 +94,29 @@ private theorem intervalIntegrable_inv_sin_of_mem_Ioo {a b : ℝ}
     (ha : a ∈ Ioo 0 π) (hb : b ∈ Ioo 0 π) :
     IntervalIntegrable (fun x ↦ (sin x)⁻¹) volume a b :=
   (continuousOn_inv_sin_Ioo.mono (ordConnected_Ioo.uIcc_subset ha hb)).intervalIntegrable
+
+/-- The difference `1 / sin x - 1 / x` is nondecreasing on `[0, π)`. At `x = 0`, where both terms
+have a pole, it takes its limit `0`, by the convention `0⁻¹ = 0`. -/
+theorem monotoneOn_inv_sin_sub_inv : MonotoneOn (fun x ↦ (sin x)⁻¹ - x⁻¹) (Ico 0 π) := by
+  have hsin {x : ℝ} (hx : x ∈ Ioo 0 π) : 0 < sin x := sin_pos_of_pos_of_lt_pi hx.1 hx.2
+  have hderiv {x : ℝ} (hx : x ∈ Ioo 0 π) :
+      HasDerivAt (fun x ↦ (sin x)⁻¹ - x⁻¹) (-cos x / sin x ^ 2 - -(x ^ 2)⁻¹) x :=
+    ((hasDerivAt_sin x).fun_inv (hsin hx).ne').sub (hasDerivAt_inv hx.1.ne')
+  have hmono : MonotoneOn (fun x ↦ (sin x)⁻¹ - x⁻¹) (Ioo 0 π) := by
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ioo 0 π)
+      (fun x hx ↦ (hderiv hx).continuousAt.continuousWithinAt)
+      (fun x hx ↦ (hderiv (interior_subset hx)).hasDerivWithinAt) fun x hx ↦ ?_
+    replace hx := interior_subset hx
+    have h := sq_mul_cos_le_sin_sq (x := x) (by rw [abs_of_pos hx.1]; linarith [hx.2, pi_pos])
+    rw [sub_neg_eq_add, neg_div, neg_add_eq_sub, sub_nonneg, inv_eq_one_div,
+      div_le_div_iff₀ (pow_pos (hsin hx) 2) (pow_pos hx.1 2)]
+    linarith
+  intro x hx y hy hxy
+  rcases hx.1.eq_or_lt with rfl | hx₀
+  · rcases hxy.eq_or_lt with rfl | hy₀
+    · exact le_rfl
+    · simpa using inv_anti₀ (hsin ⟨hy₀, hy.2⟩) (sin_le hy.1)
+  · exact hmono ⟨hx₀, hx.2⟩ ⟨hx₀.trans_le hxy, hy.2⟩ hxy
 
 /-- Every natural power of cosecant is convex between `0` and `π`. -/
 theorem convexOn_inv_sin_pow_Ioo (n : ℕ) : ConvexOn ℝ (Ioo 0 π) (fun x ↦ (sin x ^ n)⁻¹) := by
@@ -225,5 +252,29 @@ theorem sum_inv_sin_pi_mul_div_lt {q : ℕ} (hq : 0 < q) :
     _ < (q / π) * (2 * log (4 * q / π)) :=
       mul_lt_mul_of_pos_left (mul_lt_mul_of_pos_left hlog (by norm_num)) hscale_pos
     _ = _ := by ring
+
+/-- For every natural number `i`, the sum over `0 ≤ j < q` of `|sin (π j / q - π i / q)|⁻¹` is
+strictly less than `(2q / π) log (4q / π)`. The terms with `j ≡ i` modulo `q` are `0⁻¹ = 0`. -/
+theorem sum_range_inv_abs_sin_sub_lt {q : ℕ} (hq : 0 < q) (i : ℕ) :
+    ∑ j ∈ Finset.range q, |sin (π * j / q - π * i / q)|⁻¹ <
+      (2 * q / π) * log (4 * q / π) := by
+  have hq' : (q : ℝ) ≠ 0 := by positivity
+  have hper : Function.Periodic (fun j : ℕ ↦ |sin (π * j / q - π * i / q)|⁻¹) q := fun j ↦ by
+    have : π * (j + q : ℕ) / q - π * i / q = π * j / q - π * i / q + π := by
+      push_cast
+      field_simp
+      ring
+    simp only [this, sin_add_pi, abs_neg]
+  rw [← Finset.sum_Ico_add_of_periodic hper i, Finset.sum_Ico_eq_sum_range, Nat.add_sub_cancel_left,
+    Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot hq]
+  refine lt_of_eq_of_lt ?_ (sum_inv_sin_pi_mul_div_lt hq)
+  have h0 : |sin (π * (i + 0 : ℕ) / q - π * i / q)|⁻¹ = 0 := by simp
+  rw [h0, zero_add]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  have hk := Finset.mem_Ico.1 hk
+  have hkq : (k : ℝ) < q := by exact_mod_cast hk.2
+  have hsin : 0 ≤ sin (π * k / q) :=
+    sin_nonneg_of_nonneg_of_le_pi (by positivity) ((div_le_iff₀ (by positivity)).2 (by gcongr))
+  rw [show π * (i + k : ℕ) / q - π * i / q = π * k / q by push_cast; ring, abs_of_nonneg hsin]
 
 end Real

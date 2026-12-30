@@ -82,4 +82,18 @@ theorem coindHeckeCharacter_indicatorDoubleCoset {g : G}
     finsum_eq_sum_of_fintype, ← σ.coindEvalOne_apply B.subtype, map_sum]
   simp only [coindEvalOne_apply, coe_coind_apply, one_mul, v]
 
+/-- A factorization of each representative of `K g K / K` gives the scalar directly
+in terms of the inducing representation. The finite relative index ensures that
+there are only finitely many terms. -/
+theorem coindHeckeCharacter_indicatorDoubleCoset_eq_finsum {g : G}
+    [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] {ι : Type*}
+    (b : ι → B) (k : ι → K)
+    (hr : K.IsCosetSystem K g fun i ↦ (b i).val * (k i).val) :
+    σ.coindHeckeCharacter hBK hσ (indicatorDoubleCoset K A g) = ∑ᶠ i, σ (b i) 1 := by
+  let := hr.finite_of_isFiniteRelIndex
+  let := Fintype.ofFinite ι
+  rw [coindHeckeCharacter_indicatorDoubleCoset _ _ _ hr, finsum_eq_sum_of_fintype]
+  exact Finset.sum_congr rfl fun i _ ↦
+    coindSphericalEquiv_symm_apply_mul _ _ _ 1 (b i) (k i).property
+
 end Representation

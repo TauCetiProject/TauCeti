@@ -75,7 +75,11 @@ In the namespace `CochainComplex.SubmoduleFiltration`:
 
 ## Main results
 
+* `homologyFiltration_eq_top_of_F_eq_top`, `homologyFiltration_eq_bot_of_F_eq_bot`: the filtration
+  of the cohomology is everything, or zero, where that of the complex is.
 * `toHomologyGr_eq_zero_iff`: `gr^s Hⁿ(K) = Z_∞^{s,n} / (Z_∞^{s+1,n} + B_∞^{s,n})`.
+* `toHomologyGr_eq_zero_of_mem_sup`: a cocycle vanishing on some page has zero class in
+  `gr^s Hⁿ(K)`.
 * `pageToHomologyGr_surjective`, `pageToHomologyGr_injective`: the limit page is the graded piece.
 * `moduleCatHomologyMap₂_mem_homologyFiltration`: the product on cohomology respects the induced
   filtrations.
@@ -268,6 +272,16 @@ theorem homologyFiltration_le_homologyFiltration {s s' : ℤ} (h : s ≤ s') (n 
     𝓕.homologyFiltration s' n ≤ 𝓕.homologyFiltration s n :=
   moduleCatHomologyImage_mono K n (𝓕.antitone n h)
 
+/-- If every `n`-cochain has filtration `s`, then so has every class in `Hⁿ(K)`. -/
+theorem homologyFiltration_eq_top_of_F_eq_top {s : ℤ} {n : ℕ} (h : 𝓕.F s n = ⊤) :
+    𝓕.homologyFiltration s n = ⊤ := by
+  rw [homologyFiltration, h, moduleCatHomologyImage_top]
+
+/-- If no nonzero `n`-cochain has filtration `s`, then neither has any nonzero class in `Hⁿ(K)`. -/
+theorem homologyFiltration_eq_bot_of_F_eq_bot {s : ℤ} {n : ℕ} (h : 𝓕.F s n = ⊥) :
+    𝓕.homologyFiltration s n = ⊥ := by
+  rw [homologyFiltration, h, moduleCatHomologyImage_bot]
+
 /-- The **graded piece** `gr^s Hⁿ(K) = F^s Hⁿ(K) / F^{s+1} Hⁿ(K)` of the induced filtration. -/
 abbrev homologyGr (s : ℤ) (n : ℕ) : Type v :=
   𝓕.homologyFiltration s n ⧸
@@ -312,18 +326,19 @@ theorem toHomologyGr_eq_zero_iff {s : ℤ} {n : ℕ} (x : 𝓕.filtrationCycles 
 /-! ### The limit of the pages -/
 
 variable {𝓕} in
-/-- An almost cycle of depth `r` vanishing on page `r` has zero class in `gr^s Hⁿ(K)`, when the
-differential sends no nonzero element of `F^s Kⁿ` into `F^{s+r} K^{n+1}`. -/
-private lemma toHomologyGr_eq_zero_of_mem_sup {r s : ℤ} {n : ℕ}
-    (hZ : 𝓕.F (s + r) (n + 1) ⊓ (𝓕.F s n).map (K.d n (n + 1)).hom = ⊥)
-    (x : 𝓕.filtrationCycles s n)
-    (hx : (x : K.X n) ∈ 𝓕.almostCycles (r - 1) (s + 1) n ⊔ 𝓕.almostBoundaries (r - 1) s n) :
-    𝓕.toHomologyGr s n x = 0 :=
-  (𝓕.toHomologyGr_eq_zero_iff x).2 (sup_le_sup
-    -- `d (F^{s+1} Kⁿ) ⊆ d (F^s Kⁿ)`, so the hypothesis also holds for filtration `s + 1`.
-    (𝓕.almostCycles_le_filtrationCycles (t := s + r) (by omega) (eq_bot_iff.2
-      ((inf_le_inf_left _ (Submodule.map_mono (𝓕.antitone n (by omega)))).trans hZ.le)))
-    (𝓕.almostBoundaries_le_filtrationBoundaries (r - 1) s n) hx)
+/-- A cocycle of filtration `s` which is the sum of an almost cycle of filtration `s + 1` and an
+almost boundary of filtration `s` has zero class in `gr^s Hⁿ(K)`. In particular, for depth `r - 1`,
+a cocycle vanishing on page `r` has zero class there. -/
+theorem toHomologyGr_eq_zero_of_mem_sup {r s : ℤ} {n : ℕ} (x : 𝓕.filtrationCycles s n)
+    (hx : (x : K.X n) ∈ 𝓕.almostCycles r (s + 1) n ⊔ 𝓕.almostBoundaries r s n) :
+    𝓕.toHomologyGr s n x = 0 := by
+  -- `x = a + b` with `d b = 0`, so `a` is a cocycle of filtration `s + 1`.
+  obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.1 hx
+  refine (𝓕.toHomologyGr_eq_zero_iff x).2 (Submodule.mem_sup.2
+    ⟨a, 𝓕.mem_filtrationCycles_iff.2 ⟨𝓕.mem_F_of_mem_almostCycles ha, ?_⟩,
+      b, 𝓕.almostBoundaries_le_filtrationBoundaries r s n hb, hab⟩)
+  rw [← add_sub_cancel_right a b, hab, map_sub, (𝓕.mem_filtrationCycles_iff.1 x.property).2,
+    𝓕.d_eq_zero_of_mem_almostBoundaries hb, sub_zero]
 
 /-- **The limit of the pages**: when the differential sends no nonzero element of `F^s Kⁿ` into
 `F^{s+r} K^{n+1}`, so that the differentials `d_{r'}`, `r' ≥ r`, out of `(s, n)` vanish, the class
@@ -334,7 +349,7 @@ def pageToHomologyGr {r s : ℤ} {n : ℕ}
     𝓕.page r s n →ₗ[R] 𝓕.homologyGr s n :=
   Submodule.liftQ _
     (𝓕.toHomologyGr s n ∘ₗ Submodule.inclusion (𝓕.almostCycles_le_filtrationCycles rfl hZ))
-    fun _ hx ↦ toHomologyGr_eq_zero_of_mem_sup hZ _ hx
+    fun _ hx ↦ toHomologyGr_eq_zero_of_mem_sup _ hx
 
 /-- The map from page `r` to `gr^s Hⁿ(K)` sends the class of an almost cycle to the class of its
 cohomology class. -/

@@ -14,7 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Semilinear
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Weight
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.TwistedConj
 import TauCeti.RingTheory.Isocrystal.DecentBasis.LocalField
-import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.NewtonSlopes
+import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.Slopes
 
 /-!
 # Rational Newton representatives
@@ -57,6 +57,8 @@ The names are in the namespace `TauCeti.MaxUnramifiedCompletion`.
   central representative, and a basic class has exactly one representative.
 * `KottwitzSet.IsNewtonRepresentative.isBasic_iff_centralizerHopfIdeal_eq_bot`: the class is basic
   exactly when the centralizer of a representative is `G`.
+* `KottwitzSet.IsNewtonRepresentative.isBasic_of_character_comp`: the class is basic if a
+  representative factors through a central cocharacter.
 * `mapValue_mul_newtonCentralizerHom_mul_inv`: a conjugator from `ν_b` to `ν` carries the
   homomorphism `D → J_b` to `ν`.
 * `KottwitzSet.bijOn_mapDomain_centralizer`: the reduction to the centralizer of a representative.
@@ -243,6 +245,15 @@ theorem IsNewtonRepresentative.isBasic_iff (h : x.IsNewtonRepresentative ν) :
   obtain ⟨b, rfl, hb⟩ := h
   rw [isBasic_mk_iff, hb]
   exact BialgHom.isCentralPoint_monoidAlgebraBaseChange_iff (K := Breve E) ν
+
+/-- A class with a rational representative which factors through a central cocharacter `l` of `G`
+over `E` and a character of the slope protorus is basic. -/
+theorem IsNewtonRepresentative.isBasic_of_character_comp {l : H →ₐc[E] LaurentPolynomial E} {q : ℚ}
+    (h : x.IsNewtonRepresentative ((SlopeProtorus.character E q).comp l))
+    (hl : HopfAlgebra.IsCentralPoint (toConv l.toAlgHom)) : x.IsBasic :=
+  h.isBasic_iff.2 <| by
+    simpa only [AlgHom.mapValue_apply, ofConv_toConv, BialgHom.comp_toAlgHom] using
+      hl.mapValue (SlopeProtorus.character E q).toAlgHom
 
 /-- A class with a rational representative `ν` is basic if and only if `ν` centralizes all of `G`,
 that is, the ideal of its centralizer is zero. -/

@@ -30,6 +30,9 @@ type over a field, this compares the integrals of two functions when the transla
 differs from the other by a constant on geometric points
 (`LinearMap.IsLeftInvariantIntegral.apply_eq_add_of_forall_mul_apply_eq`).
 
+Left translations commute with right translations
+(`TauCeti.HopfAlgebra.leftTranslationAlgEquiv_rightTranslationAlgHom`).
+
 Right translation and conjugation by the same point are related by
 `(ρ_g f)(x (g y g⁻¹)) = f((x g) y)`
 (`TauCeti.HopfAlgebra.map_id_pointConjugationAlgHom_comp_comulAlgHom_comp_rightTranslationAlgHom`),
@@ -97,16 +100,30 @@ variable {R H : Type*} [CommSemiring R] [CommSemiring H] [_root_.HopfAlgebra R H
 noncomputable def leftTranslationAlgEquiv (g : WithConv (H →ₐ[R] R)) : H ≃ₐ[R] H :=
   (pointConjugationBialgEquiv g).toAlgEquiv.trans (rightTranslationAlgAut g)
 
+/-- Left translation is conjugation followed by right translation, on coordinate rings. -/
+theorem leftTranslationAlgEquiv_toAlgHom (g : WithConv (H →ₐ[R] R)) :
+    (leftTranslationAlgEquiv g).toAlgHom =
+      (rightTranslationAlgHom g).comp (pointConjugationAlgHom g) := by
+  rw [← pointConjugationBialgEquiv_toAlgHom, ← rightTranslationAlgAut_toAlgHom]
+  -- `leftTranslationAlgEquiv g` is by definition the `AlgEquiv.trans` of the two equivalences, and
+  -- the algebra map of a `trans` is the composite.
+  rfl
+
+/-- A homomorphism of affine groups commutes with left translation by a point and its image. -/
+theorem _root_.BialgHom.comp_leftTranslationAlgEquiv {K : Type*} [CommSemiring K]
+    [_root_.HopfAlgebra R K] (f : H →ₐc[R] K) (g : WithConv (K →ₐ[R] R)) :
+    f.toAlgHom.comp (leftTranslationAlgEquiv (BialgHom.mapDomain f g)).toAlgHom =
+      (leftTranslationAlgEquiv g).toAlgHom.comp f.toAlgHom := by
+  rw [leftTranslationAlgEquiv_toAlgHom, leftTranslationAlgEquiv_toAlgHom, ← AlgHom.comp_assoc,
+    f.comp_rightTranslationAlgHom, AlgHom.comp_assoc, f.comp_pointConjugationAlgHom_mapDomain,
+    AlgHom.comp_assoc]
+
 /-- The coordinate map of left translation is convolution of the constant translating
 point with the universal point. -/
 theorem toConv_leftTranslationAlgEquiv (g : WithConv (H →ₐ[R] R)) :
     toConv (leftTranslationAlgEquiv g).toAlgHom =
       AlgHom.mapValue (Algebra.ofId R H) g * toConv (AlgHom.id R H) := by
-  have hcomp : (leftTranslationAlgEquiv g).toAlgHom =
-      (rightTranslationAlgHom g).comp (pointConjugationAlgHom g) := by
-    rw [← pointConjugationBialgEquiv_toAlgHom, ← rightTranslationAlgAut_toAlgHom]
-    rfl
-  rw [hcomp, comp_pointConjugationAlgHom, toConv_rightTranslationAlgHom]
+  rw [leftTranslationAlgEquiv_toAlgHom, comp_pointConjugationAlgHom, toConv_rightTranslationAlgHom]
   simp [mul_assoc]
 
 /-- Left translation evaluates by applying the point to the first tensor factor of the
@@ -192,6 +209,17 @@ theorem leftTranslationAlgEquiv_inv (g : WithConv (H →ₐ[R] R)) :
     leftTranslationAlgEquiv g⁻¹ = (leftTranslationAlgEquiv g)⁻¹ := by
   apply eq_inv_of_mul_eq_one_left
   rw [← leftTranslationAlgEquiv_mul, mul_inv_cancel, leftTranslationAlgEquiv_one]
+
+/-- Left translations commute with right translations. -/
+theorem leftTranslationAlgEquiv_rightTranslationAlgHom (g g' : WithConv (H →ₐ[R] R)) (h : H) :
+    leftTranslationAlgEquiv g (rightTranslationAlgHom g' h) =
+      rightTranslationAlgHom g' (leftTranslationAlgEquiv g h) := by
+  refine DFunLike.congr_fun (f := (leftTranslationAlgEquiv g).toAlgHom.comp
+    (rightTranslationAlgHom g')) (g := (rightTranslationAlgHom g').comp
+      (leftTranslationAlgEquiv g).toAlgHom) (toConv_injective ?_) h
+  rw [toConv_comp_leftTranslationAlgEquiv g (toConv (rightTranslationAlgHom g')),
+    comp_rightTranslationAlgHom (toConv (leftTranslationAlgEquiv g).toAlgHom),
+    toConv_leftTranslationAlgEquiv, toConv_rightTranslationAlgHom, mul_assoc]
 
 /-- Left translation by a base-valued point fixes a point valued in an algebra with injective
 structure map only when the translating point is the identity. Thus the left translation action

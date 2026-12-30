@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Polynomial.Opposites
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import Mathlib.Algebra.Polynomial.RingDivision
 import Mathlib.RingTheory.Ideal.Quotient.Basic
+import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.Polynomial.Opposites
 
 /-!
@@ -26,7 +27,8 @@ to quotients of degree less than `N`, and a polynomial that is a multiple of `Φ
 `t` has remainder divisible by `t`; in particular a monic `Φ` of positive degree divides a constant
 `C r` modulo `t` only if `t ∣ r`. If moreover that polynomial is monic, then `t` is a unit or `Φ`
 has degree at most its degree. The quotient of `p` by `X - a` has the coefficients
-`∑ₖ aᵏ p_{n + k + 1}` of synthetic division.
+`∑ₖ aᵏ p_{n + k + 1}` of synthetic division. Over a commutative ring its value at `b` is the divided
+difference of `p` at `a` and `b`, which is symmetric in the two points.
 
 Over a commutative ring, a divisor `f` of a monic polynomial, for instance a monic `f`, can be
 cancelled against constants that are not zero divisors: if `f` divides `c p`, it divides `p`. So if
@@ -64,6 +66,12 @@ every `b : R`, with no centrality assumption on `b`.
 * `Polynomial.degree_divByMonic_lt_of_degree_lt`: if `deg q < deg Φ + N` then `deg (q /ₘ Φ) < N`.
 * `Polynomial.coeff_divByMonic_X_sub_C_eq_sum_range`: synthetic division by `X - a`, the
   coefficients of the quotient as sums over `k < deg p`.
+* `Polynomial.C_divByMonic_X_sub_C`: the quotient of a constant by `X - z` is `0`.
+* `Polynomial.X_sub_C_mul_divByMonic_X_sub_C`: the quotient of `(X - a) q` by `X - z`.
+* `Polynomial.sub_mul_eval_divByMonic_X_sub_C`: the value at `y` of the quotient of `p` by `X - x`,
+  multiplied by `y - x`, is `p(y) - p(x)`.
+* `Polynomial.eval_divByMonic_X_sub_C_comm`: the value at `y` of the quotient of `p` by `X - x`,
+  the divided difference `(p(y) - p(x)) / (y - x)`, is symmetric in `x` and `y`.
 * `Polynomial.C_dvd_modByMonic_of_dvd_sub_mul`: if `q ≡ Φ a` modulo `t`, then `t` divides the
   remainder of `q` modulo `Φ`.
 * `Polynomial.C_dvd_divByMonic_sub_of_dvd_sub_mul`: if `q ≡ Φ a` modulo `t`, then the quotient of
@@ -210,6 +218,13 @@ theorem natDegree_modByMonic_X_pow_sub_X_lt (f : R[X]) {n : ℕ} (hn : 1 < n) :
     rw [h1, natDegree_one] at this
     omega
   simpa only [natDegree_X_pow_sub_X hn] using natDegree_modByMonic_lt f hm h1
+
+/-- The quotient of a constant polynomial by `X - z` is `0`. -/
+@[simp]
+theorem C_divByMonic_X_sub_C (a z : R) : C a /ₘ (X - C z) = 0 := by
+  nontriviality R
+  exact (divByMonic_eq_zero_iff (monic_X_sub_C z)).2
+    (degree_C_le.trans_lt (by rw [degree_X_sub_C]; exact zero_lt_one))
 
 section RightDiv
 
@@ -555,6 +570,38 @@ theorem dvd_eval_self_iff {a : R} {p : R[X]} : a ∣ p.eval a ↔ a ∣ p.coeff 
   have h := sub_dvd_eval_sub a 0 p
   rw [sub_zero, ← coeff_zero_eq_eval_zero] at h
   exact dvd_iff_dvd_of_dvd_sub h
+
+/-- The quotient of `(X - a) q` by `X - z` is `q` plus `z - a` times the quotient of `q` by
+`X - z`. -/
+theorem X_sub_C_mul_divByMonic_X_sub_C (q : R[X]) (a z : R) :
+    (X - C a) * q /ₘ (X - C z) = q + C (z - a) * (q /ₘ (X - C z)) := by
+  have h : (X - C a) * q = (X - C z) * q + (z - a) • q := by
+    rw [smul_eq_C_mul, C_sub]
+    ring
+  rw [h, add_divByMonic, smul_divByMonic, mul_divByMonic_cancel_left _ (monic_X_sub_C z),
+    smul_eq_C_mul]
+
+/-- **The quotient of `p` by `X - x` is a divided difference**: `y - x` times its value at `y` is
+`p(y) - p(x)`. -/
+theorem sub_mul_eval_divByMonic_X_sub_C (p : R[X]) (x y : R) :
+    (y - x) * (p /ₘ (X - C x)).eval y = p.eval y - p.eval x := by
+  have h := congrArg (eval y) (modByMonic_add_div p (X - C x))
+  exact eq_sub_of_add_eq' (by simpa [modByMonic_X_sub_C_eq_C_eval] using h)
+
+/-- **The divided difference is symmetric**: the value at `y` of the quotient of `p` by `X - x`,
+which is `(p(y) - p(x)) / (y - x)` when `y - x` is invertible, equals the value at `x` of the
+quotient of `p` by `X - y`. -/
+theorem eval_divByMonic_X_sub_C_comm (p : R[X]) (x y : R) :
+    (p /ₘ (X - C x)).eval y = (p /ₘ (X - C y)).eval x := by
+  have hX (q : R[X]) (z w : R) :
+      (X * q /ₘ (X - C z)).eval w = q.eval w + z * (q /ₘ (X - C z)).eval w := by
+    simpa using congrArg (eval w) (X_sub_C_mul_divByMonic_X_sub_C q 0 z)
+  induction p using Polynomial.induction_on with
+  | C a => simp
+  | add p q hp hq => rw [add_divByMonic, add_divByMonic, eval_add, eval_add, hp, hq]
+  | monomial n a ih =>
+    rw [show C a * X ^ (n + 1) = X * (C a * X ^ n) by ring, hX, hX]
+    linear_combination x * ih + sub_mul_eval_divByMonic_X_sub_C (C a * X ^ n) y x
 
 /-- If `q ≡ Φ a` modulo `t`, the remainder of `q` modulo the monic `Φ` is divisible by `t`. -/
 theorem C_dvd_modByMonic_of_dvd_sub_mul {q Φ a : R[X]} {t : R} (hΦ : Φ.Monic)

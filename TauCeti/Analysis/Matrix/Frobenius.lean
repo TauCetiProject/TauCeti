@@ -102,7 +102,10 @@ and the inner product together.
   @sqrt-of-2, at commit `3b96e8da672318d62adcdf5fcd27ec0d5d784083`.)
 * `Matrix.norm_trace_mul_le_frobenius_norm_mul` — `‖tr (A * B)‖ ≤ ‖A‖ * ‖B‖` for the Frobenius
   norm, over any seminormed ring; `Matrix.norm_trace_mul_le_sqrt_mul_sqrt` is the same inequality
-  with the norms written as square sums, for use together with another norm on matrices.
+  with the norms written as square sums, for use together with another norm on matrices;
+  `Matrix.norm_trace_list_prod_le_prod_frobenius_norm` — the same bound for a product of at least
+  two square matrices; `Matrix.UnitaryGroup.norm_trace_mul_conj_le_frobenius_norm_mul` — the bound
+  `‖tr (A * (U * B * Uᴴ))‖ ≤ ‖A‖ * ‖B‖` for a unitary matrix `U`.
 * `Matrix.frobenius_norm_le_of_norm_le` and `Matrix.frobenius_norm_of_ite_le` — entrywise
   monotonicity and entrywise masking contraction of the Frobenius norm.
   (The star-projection and entrywise-masking Frobenius bounds are adapted from
@@ -161,7 +164,8 @@ and the inner product together.
   part `(X, Y) ↦ Re tr(X Yᴴ)` of the trace pairing as a symmetric positive-definite real bilinear
   form, equal to the real Frobenius inner product (`TauCeti.reTraceForm_eq_frobenius_real_inner`)
   and to a sum over the entries (`TauCeti.reTraceForm_eq_sum`). It is positive definite on every
-  real subspace (`TauCeti.posDef_reTraceForm_restrict`).
+  real subspace (`TauCeti.posDef_reTraceForm_restrict`), and unitary conjugation preserves it
+  (`TauCeti.reTraceForm_unitary_conj`).
 * `Matrix.frobenius_norm_mul_le_norm_mul_of_posSemidef_conjTranspose_mul_self_sub` and
   `Matrix.PosSemidef.frobenius_norm_sub_one_le_norm_mul_self_sub_one` — if `Aᴴ * A - Bᴴ * B` is
   positive semidefinite, then `‖B * X‖ ≤ ‖A * X‖` in Frobenius norm for rectangular `A`, `B`, `X`;
@@ -1039,6 +1043,27 @@ theorem norm_trace_mul_le_sqrt_mul_sqrt {R : Type*} [NonUnitalSeminormedRing R]
   simpa only [← frobenius_norm_sq_eq_sum_norm_sq, Real.sqrt_sq (norm_nonneg _)] using
     norm_trace_mul_le_frobenius_norm_mul A B
 
+/-- The trace of the product of a matrix `A` and a unitary conjugate of a matrix `B` is bounded by
+the product of the Frobenius norms of `A` and `B`. -/
+theorem UnitaryGroup.norm_trace_mul_conj_le_frobenius_norm_mul [DecidableEq n]
+    (U : Matrix.unitaryGroup n 𝕜) (A B : Matrix n n 𝕜) :
+    ‖(A * ((U : Matrix n n 𝕜) * B * (U : Matrix n n 𝕜)ᴴ)).trace‖ ≤ ‖A‖ * ‖B‖ :=
+  (norm_trace_mul_le_frobenius_norm_mul _ _).trans_eq (by rw [UnitaryGroup.frobenius_norm_conj])
+
+/-- The trace of a product of at least two square matrices is bounded by the product of the
+Frobenius norms of the factors, over any seminormed ring. For a single matrix this fails: the real
+`n × n` identity matrix has trace `n` and Frobenius norm `√n`. -/
+theorem norm_trace_list_prod_le_prod_frobenius_norm {R : Type*} [SeminormedRing R] [DecidableEq n]
+    {l : List (Matrix n n R)} (hl : 2 ≤ l.length) : ‖l.prod.trace‖ ≤ (l.map norm).prod := by
+  let : SeminormedRing (Matrix n n R) :=
+    { frobeniusSeminormedAddCommGroup, Matrix.instRing with norm_mul_le := frobenius_norm_mul_le }
+  match l with
+  | [] | [_] => simp at hl
+  | A :: B :: l =>
+    rw [List.prod_cons, List.map_cons, List.prod_cons (a := ‖A‖)]
+    exact (norm_trace_mul_le_frobenius_norm_mul _ _).trans
+      (mul_le_mul_of_nonneg_left (List.norm_prod_le' (List.cons_ne_nil B l)) (norm_nonneg A))
+
 end Matrix
 
 namespace TauCeti
@@ -1103,6 +1128,13 @@ theorem posDef_reTraceForm : (reTraceForm 𝕜 m n).toQuadraticMap.PosDef := by
 theorem posDef_reTraceForm_restrict (t : Submodule ℝ (Matrix m n 𝕜)) :
     ((reTraceForm 𝕜 m n).restrict t).toQuadraticMap.PosDef := fun X hX ↦
   posDef_reTraceForm 𝕜 m n X (Submodule.coe_eq_zero.not.mpr hX)
+
+/-- Unitary conjugation preserves `Re tr(X Yᴴ)`. -/
+@[simp↓]
+theorem reTraceForm_unitary_conj [DecidableEq n] (U : unitaryGroup n 𝕜) (X Y : Matrix n n 𝕜) :
+    reTraceForm 𝕜 n n ((U : Matrix n n 𝕜) * X * (U : Matrix n n 𝕜)ᴴ)
+      ((U : Matrix n n 𝕜) * Y * (U : Matrix n n 𝕜)ᴴ) = reTraceForm 𝕜 n n X Y := by
+  simp only [reTraceForm_eq_frobenius_real_inner, UnitaryGroup.frobenius_real_inner_conj]
 
 /-- For a skew-Hermitian matrix `Y` and any square matrix `N`, the pairing `Re tr(X Yᴴ)` of the
 skew-Hermitian part of `N` with `Y` is `-Re tr(Y N)`. -/

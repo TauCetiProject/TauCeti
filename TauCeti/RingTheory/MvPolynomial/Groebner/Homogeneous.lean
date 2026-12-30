@@ -41,6 +41,8 @@ the weight.
   homogeneous if and only if it has a Gröbner basis of weighted homogeneous polynomials, and
   `MonomialOrder.exists_finset_isGroebnerBasis_isWeightedHomogeneous` provides a finite one over a
   Noetherian ring in finitely many variables.
+* `MonomialOrder.eq_span_isWeightedHomogeneous_of_span_leadingTerm`: a weight bound
+  on the monomial generators of the ideal of leading terms gives a bound for the original ideal.
 * `MonomialOrder.IsReducedGroebnerBasis.isWeightedHomogeneous`: the members of the reduced monic
   Gröbner basis of a homogeneous ideal are weighted homogeneous.
 * `MonomialOrder.IsGroebnerBasis.normalForm_weightedHomogeneousComponent`: the normal form
@@ -349,5 +351,37 @@ theorem finrank_map_weightedHomogeneousSubmodule_span_leadingTerm
     (fun _ _ hg ↦ m.isUnit_leadingCoeff.2 hg) hI n).finrank_eq.symm
 
 end Field
+
+section CommRing
+
+variable [CommRing R] [DecidableEq M] {w} {I : Ideal (MvPolynomial σ R)}
+
+/-- A weight bound on the monomial generators of the ideal of leading terms also bounds
+the weights needed to generate a weighted homogeneous ideal. -/
+theorem eq_span_isWeightedHomogeneous_of_span_leadingTerm
+    (m : MonomialOrder σ) [PartialOrder M] [CanonicallyOrderedAdd M] {N : M}
+    (hI : I.IsHomogeneous (weightedHomogeneousSubmodule R w))
+    (h : let J := Ideal.span (m.leadingTerm '' (I : Set (MvPolynomial σ R)))
+      J = Ideal.span ((fun u ↦ monomial u (1 : R)) '' {u | monomial u 1 ∈ J ∧ weight w u ≤ N})) :
+    I = Ideal.span {p | p ∈ I ∧ ∃ n ≤ N, p.IsWeightedHomogeneous w n} := by
+  classical
+  let S := {p | p ∈ I ∧ ∃ n ≤ N, (p : MvPolynomial σ R).IsWeightedHomogeneous w n}
+  obtain ⟨G, hG, hg⟩ := m.exists_isGroebnerBasis_isWeightedHomogeneous hI
+  refine (IsGroebnerBasis.mk (m := m) (G := S) (I := I) (fun _ hp ↦ hp.1) ?_).ideal_eq_span
+  refine le_antisymm ?_ (Ideal.span_mono <| Set.image_mono fun _ hp ↦ hp.1)
+  rw [show Ideal.span (m.leadingTerm '' (I : Set (MvPolynomial σ R))) = _ from h]
+  refine Ideal.span_le.2 ?_
+  rintro _ ⟨u, ⟨hu, hw⟩, rfl⟩
+  have huG : monomial u (1 : R) ∈ Ideal.span (m.leadingTerm '' G) :=
+    hG.span_leadingTerm_image ▸ hu
+  have hc := m.coeff_mem_span_leadingCoeff huG u
+  rw [coeff_monomial, ite_eq_left rfl] at hc
+  apply m.monomial_mem_span_leadingTerm_of_mem_span_leadingCoeff
+  refine Ideal.span_mono (Set.image_mono ?_) hc
+  intro g hgG
+  have hwt := weight_mono_of_nonneg (w := w) (fun _ ↦ _root_.zero_le) hgG.2
+  exact ⟨⟨hG.subset hgG.1, _, hwt.trans hw, hg g hgG.1⟩, hgG.2⟩
+
+end CommRing
 
 end MonomialOrder

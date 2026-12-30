@@ -6,12 +6,12 @@ Authors: Jin-Cheng Guu
 module
 /- AI assistance: aided by Muse Spark, Codex, Claude -/
 public import TauCeti.CategoryTheory.Monoidal.Action.Product.Commute.Coherence
+public import TauCeti.CategoryTheory.Monoidal.Action.Restriction
 public import Mathlib.CategoryTheory.Monoidal.Action.Opposites
 /-! # Native restrictions of a product monoidal action
 
-The first restriction uses `Prod.sectL` and the native left-action constructor
-`actionOfMonoidalFunctorToEndofunctorMop`. The second uses `Prod.sectR` into the
-monoidal opposite, followed by
+The first restriction is `Functor.restrictMonoidalLeftAction` along `Prod.sectL`.
+The second uses `Prod.sectR` into the monoidal opposite, followed by
 `MonoidalRightAction.rightActionOfMonoidalOppositeLeftAction`. Both restrictions
 reuse the native associator and unit comparisons.
 
@@ -46,8 +46,7 @@ variable (M : Type u₃) [Category.{v₃} M]
 /-- Native left restriction through the first separated strong monoidal actor. -/
 @[expose, instance_reducible] def productFirstLeftAction [MonoidalLeftAction (C × D) M] :
     MonoidalLeftAction C M :=
-  actionOfMonoidalFunctorToEndofunctorMop
-    (Prod.sectL C (𝟙_ D) ⋙ curriedActionMop (C × D) M)
+  (Prod.sectL C (𝟙_ D)).restrictMonoidalLeftAction M
 
 attribute [local instance] endofunctorMonoidalCategory
 
@@ -95,24 +94,14 @@ def productRestrictedCUnit : actionLeft M (𝟙_ C, 𝟙_ D) ≅ 𝟭 M := by
   letI := productFirstLeftAction C D M
   exact actionUnitNatIso C M
 
-/-- Shared native constructor calculation for the first restriction's unit component. -/
-private theorem restrictedFirstUnit_hom_app (m : M) :
-    (productRestrictedCUnit C D M).hom.app m = (λₗ[(C × D)] m).hom := by
-  simp only [productRestrictedCUnit, actionUnitNatIso_hom_app]
-  -- The composite monoidal functor's unit is its mapped section unit followed by η.
-  change ((curriedActionMop (C × D) M).map
-    (𝟙 ((𝟙_ C, 𝟙_ D) : C × D))).unmop.app m ≫
-    (λₗ[(C × D)] m).hom = (λₗ[(C × D)] m).hom
-  rw [curriedActionMop_map_unmop_app]
-  rw [id_actionHomLeft]
-  exact Category.id_comp _
-
 @[simp] theorem productRestrictedCUnit_eq : productRestrictedCUnit C D M =
     actionUnitNatIso (C × D) M := by
   apply Iso.ext
   apply NatTrans.ext
   funext m
-  exact restrictedFirstUnit_hom_app C D M m
+  simp only [productRestrictedCUnit, actionUnitNatIso_hom_app]
+  rw [Functor.restrictMonoidalLeftAction_actionUnitIso_hom, Prod.sectL_η, id_actionHomLeft]
+  exact Category.id_comp _
 
 /-- The native C associator is the restricted tensor comparison. -/
 theorem productFirstLeft_actionAssocNatIso_eq (c c' : C) :
@@ -160,8 +149,7 @@ variable [MonoidalLeftAction (C × Dᴹᵒᵖ) M]
 
 /-- Native right D restriction of the opposite second product actor. -/
 @[expose, instance_reducible] def productSecondRightAction : MonoidalRightAction D M := by
-  letI := actionOfMonoidalFunctorToEndofunctorMop
-    (Prod.sectR (𝟙_ C) Dᴹᵒᵖ ⋙ curriedActionMop (C × Dᴹᵒᵖ) M)
+  letI := (Prod.sectR (𝟙_ C) Dᴹᵒᵖ).restrictMonoidalLeftAction M
   exact MonoidalRightAction.rightActionOfMonoidalOppositeLeftAction D M
 
 /-- The native restricted right action has the opposite separated product functor. -/

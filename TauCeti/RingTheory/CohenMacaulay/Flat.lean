@@ -49,6 +49,8 @@ over themselves (Stacks, Definition 10.103.12 (0AAH)).
   ring of the fibre `κ(p) ⊗[R] S` at the point corresponding to `q` is.
 * `TauCeti.Ring.IsCohenMacaulay.of_flat`: a flat Noetherian algebra over a Cohen–Macaulay ring
   whose fibres `κ(p) ⊗[R] S` are Cohen–Macaulay rings is a Cohen–Macaulay ring.
+* `TauCeti.Ring.IsCohenMacaulay.of_finite_of_flat`: in particular a finite flat algebra over a
+  Cohen–Macaulay ring is Cohen–Macaulay, as its fibres are Artinian.
 * `Polynomial.isCohenMacaulay_localization_atPrime` and
   `MvPolynomial.isCohenMacaulay_localization_atPrime`: polynomial rings in finitely many variables
   over a Noetherian Cohen–Macaulay ring are Cohen–Macaulay (Stacks, Lemma 10.103.13 (0AAI)).
@@ -193,6 +195,16 @@ theorem IsCohenMacaulay.of_flat [IsCohenMacaulay R] [IsNoetherianRing S] [Module
     Module.isCohenMacaulay_localization_atPrime_of_flat (q.under R) q
       (IsCohenMacaulay.isCohenMacaulay_localization _) fun Q _ _ ↦
         (h (q.under R)).isCohenMacaulay_localization Q
+
+/-- **Finite flat algebras over Cohen–Macaulay rings.** A finite flat algebra `S` over a
+Cohen–Macaulay ring `R` is Cohen–Macaulay: each fibre `κ(p) ⊗[R] S` is a finite algebra over a
+field, hence Artinian, and Artinian rings are Cohen–Macaulay. -/
+theorem IsCohenMacaulay.of_finite_of_flat [IsCohenMacaulay R] [Module.Finite R S]
+    [Module.Flat R S] : IsCohenMacaulay S :=
+  have : IsNoetherianRing S := Algebra.FiniteType.isNoetherianRing R S
+  IsCohenMacaulay.of_flat (R := R) fun p _ ↦
+    have : IsArtinianRing (p.Fiber S) := IsArtinianRing.of_finite p.ResidueField _
+    IsCohenMacaulay.of_krullDimLE_zero
 
 end TauCeti.Ring
 

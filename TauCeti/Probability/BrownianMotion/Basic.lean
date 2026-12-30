@@ -29,7 +29,8 @@ Basic unfiltered properties of a standard real pre-Brownian motion
 * every even moment `(B s - B t) ^ (2 * m)` of a pre-Brownian increment equals
   `(2 * m - 1)‼ * dist s t ^ m`, regardless of the order of `s` and `t`;
 * the values at finitely many times of `σ B`, for a pre-Brownian motion `B` and a real `σ`, form a
-  centred Gaussian vector with covariance matrix `σ² (min s t)`, including `σ = 0`.
+  centred Gaussian vector with covariance matrix `σ² (min s t)`, including `σ = 0`;
+* the reflection of a pre-Brownian motion after a fixed time is a pre-Brownian motion.
 
 ## Main results
 
@@ -40,6 +41,7 @@ Basic unfiltered properties of a standard real pre-Brownian motion
   increments.
 * `ProbabilityTheory.IsPreBrownianReal.integral_pow_two_mul_sub`: even moments of pre-Brownian
   increments in either time order.
+* `ProbabilityTheory.IsPreBrownianReal.two_mul_min_sub`: the reflection of `B` after a fixed time.
 * `ProbabilityTheory.IsPreBrownianReal.hasLaw_toLp`,
   `ProbabilityTheory.IsPreBrownianReal.hasLaw_toLp_const_mul`: the finite-dimensional laws of `B`
   and of `σ B`, as laws on Euclidean space.
@@ -99,6 +101,27 @@ theorem IsPreBrownianReal.integral_pow_two_mul_sub (hB : IsPreBrownianReal B P) 
   have hm := TauCeti.Probability.integral_sub_pow_two_mul_gaussianReal 0 (nnDist s t) m
   simp only [sub_zero, coe_nnDist] at hm
   simpa only [Function.comp_apply, Pi.sub_apply, mul_comm] using h.trans hm
+
+/-- **Reflection after a fixed time.** If `B` is a pre-Brownian motion and `u` a time, then the
+process which is `B t` for `t ≤ u` and `2 B u - B t` for `t ≥ u` is a pre-Brownian motion. -/
+theorem IsPreBrownianReal.two_mul_min_sub (hB : IsPreBrownianReal B P) (u : ℝ≥0) :
+    IsPreBrownianReal (fun t ω ↦ 2 * B (min t u) ω - B t ω) P := by
+  have := (hB.hasLaw_eval 0).isProbabilityMeasure
+  have hL (s : ℝ≥0) : MemLp (fun ω ↦ B s ω) 2 P :=
+    (hB.isGaussianProcess.hasGaussianLaw_eval s).memLp_two
+  refine IsGaussianProcess.isPreBrownianReal_of_covariance ?_ (fun t ↦ ?_) fun s t hst ↦ ?_
+  · refine hB.isGaussianProcess.of_isGaussianProcess fun t ↦ ⟨{min t u, t},
+      (2 : ℝ) • ContinuousLinearMap.proj ⟨min t u, by simp⟩ - ContinuousLinearMap.proj ⟨t, by simp⟩,
+      fun ω ↦ by simp⟩
+  · rw [integral_sub ((hB.integrable_eval _).const_mul 2) (hB.integrable_eval _),
+      integral_const_mul, hB.integral_eval, hB.integral_eval, mul_zero, sub_zero]
+  · rw [covariance_fun_sub_fun_sub ((hL _).const_mul 2) (hL _) ((hL _).const_mul 2) (hL _)]
+    simp only [covariance_const_mul_left, covariance_const_mul_right, hB.covariance_fun_eval]
+    have h1 : min (min s u) (min t u) = min s u := min_eq_left (min_le_min_right u hst)
+    have h2 : min (min s u) t = min s u := min_eq_left ((min_le_left s u).trans hst)
+    have h3 : min s (min t u) = min s u := by rw [← min_assoc, min_eq_left hst]
+    rw [h1, h2, h3, min_eq_left hst]
+    ring
 
 /-- The values of a pre-Brownian motion at the times of a finite set `J`, as a vector of Euclidean
 space, have the centred Gaussian law with covariance matrix `(min s t)`. -/

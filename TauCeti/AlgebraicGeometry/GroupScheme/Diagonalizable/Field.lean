@@ -49,7 +49,7 @@ torus, split by the quadratic extension, and not a split torus.
 * `TauCeti.GroupScheme.isDiagonalizable_hopfSpec_iff`: over a field, the Hopf spectrum of a
   finite-type Hopf algebra is diagonalizable exactly when the Hopf algebra is spanned by its
   group-like elements.
-* `TauCeti.GroupScheme.isDiagonalizable_pullback_hopfSpec_iff`: the Hopf spectrum of a
+* `TauCeti.GroupScheme.isDiagonalizable_hopfSpecOver_iff`: the Hopf spectrum of a
   finite-type Hopf algebra over a commutative ring `R` is diagonalizable after base change to a
   field `L` over `R` exactly when the base change of the Hopf algebra to `L` is spanned by its
   group-like elements.
@@ -63,7 +63,7 @@ torus, split by the quadratic extension, and not a split torus.
   of multiplicative type exactly when it is the Hopf spectrum of a finite-type Hopf algebra of
   multiplicative type.
 * `TauCeti.GroupScheme.isSplitTorus_hopfSpec_iff` and
-  `TauCeti.GroupScheme.isSplitTorus_pullback_hopfSpec_iff`: over a commutative ring, the Hopf
+  `TauCeti.GroupScheme.isSplitTorus_hopfSpecOver_iff`: over a commutative ring, the Hopf
   spectrum of a finite-type Hopf algebra, or its base change, is a split torus exactly when the
   Hopf algebra, or its base change, satisfies `TauCeti.splitTorusCommHopfAlgProperty`.
 * `TauCeti.GroupScheme.isTorus_hopfSpec_iff`,
@@ -148,10 +148,10 @@ theorem isDiagonalizable_hopfSpec_iff (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
 /-- Let `L` be a field which is an algebra over a commutative ring `R`. The base change to `L` of
 the Hopf spectrum of a finite-type Hopf algebra `H` over `R` is diagonalizable exactly when the
 base change of `H` to `L` is spanned by its group-like elements. -/
-theorem isDiagonalizable_pullback_hopfSpec_iff {R : Type u} [CommRing R] (L : Type u) [Field L]
+theorem isDiagonalizable_hopfSpecOver_iff {R : Type u} [CommRing R] (L : Type u) [Field L]
     [Algebra R L] (H : FiniteTypeCommHopfAlgCat.{u, u} R) :
-    IsDiagonalizable ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R L)))).mapGrp.obj
-        ((hopfSpec (CommRingCat.of R)).obj (op H.obj))) ↔
+    IsDiagonalizable
+        (GroupScheme.hopfSpecOver H.obj (Spec.map (CommRingCat.ofHom (algebraMap R L)))) ↔
       groupLikeSpannedProperty L (FiniteTypeCommHopfAlgCat.baseChange (K := L) H) :=
   ⟨fun h ↦ (isDiagonalizable_hopfSpec_iff _).mp
       (h.of_iso (AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso H.obj)),
@@ -166,12 +166,12 @@ theorem isMultiplicativeType_hopfSpec_iff (H : FiniteTypeCommHopfAlgCat.{u, u} k
       multiplicativeTypeCommHopfAlgProperty k H := by
   refine ⟨fun hG ↦ ?_, fun hH ↦ ?_⟩
   · exact (multiplicativeTypeCommHopfAlgProperty_iff k H).mpr
-      ((isDiagonalizable_pullback_hopfSpec_iff (AlgebraicClosure k) H).mp
+      ((isDiagonalizable_hopfSpecOver_iff (AlgebraicClosure k) H).mp
         (isMultiplicativeType_iff_isDiagonalizable_of_isAlgClosed.mp (hG.baseChange _)))
   · -- `H` is split by a finite extension `L` of `k`, and `Spec L ⟶ Spec k` is an fppf cover.
     obtain ⟨L, _, hL⟩ := hH.exists_finiteDimensional_groupLikeSpanned_baseChange
     exact isMultiplicativeType_iff.mpr <| exists_cover_of_finite_baseChange _ L
-      ((isDiagonalizable_pullback_hopfSpec_iff L H).mpr hL)
+      ((isDiagonalizable_hopfSpecOver_iff L H).mpr hL)
 
 /-- A finite-type affine group scheme over a field `k` is of multiplicative type as a group scheme
 over `Spec k`, that is diagonalizable over the members of an fppf cover of `Spec k`, exactly when
@@ -235,10 +235,10 @@ theorem isSplitTorus_hopfSpec_iff {R : Type u} [CommRing R]
 /-- Let `S` be an algebra over a commutative ring `R`. The base change to `S` of the Hopf spectrum
 of a finite-type Hopf algebra `H` over `R` is a split torus exactly when the base change of `H` to
 `S` is the coordinate ring of a split torus of finite rank. -/
-theorem isSplitTorus_pullback_hopfSpec_iff {R : Type u} [CommRing R] (S : Type u) [CommRing S]
+theorem isSplitTorus_hopfSpecOver_iff {R : Type u} [CommRing R] (S : Type u) [CommRing S]
     [Algebra R S] (H : FiniteTypeCommHopfAlgCat.{u, u} R) :
-    IsSplitTorus ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R S)))).mapGrp.obj
-        ((hopfSpec (CommRingCat.of R)).obj (op H.obj))) ↔
+    IsSplitTorus
+        (GroupScheme.hopfSpecOver H.obj (Spec.map (CommRingCat.ofHom (algebraMap R S)))) ↔
       splitTorusCommHopfAlgProperty S (FiniteTypeCommHopfAlgCat.baseChange (K := S) H) :=
   ⟨fun h ↦ (isSplitTorus_hopfSpec_iff _).mp
       (h.of_iso (AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso H.obj)),
@@ -254,12 +254,12 @@ theorem isTorus_hopfSpec_iff (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
     IsTorus ((hopfSpec (CommRingCat.of k)).obj (op H.obj)) ↔ torusCommHopfAlgProperty k H := by
   refine ⟨fun hG ↦ ?_, fun hH ↦ ?_⟩
   · rw [torusCommHopfAlgProperty_iff, ← splitTorusCommHopfAlgProperty_iff]
-    exact (isSplitTorus_pullback_hopfSpec_iff (AlgebraicClosure k) H).mp
+    exact (isSplitTorus_hopfSpecOver_iff (AlgebraicClosure k) H).mp
       (isTorus_iff_isSplitTorus_of_isAlgClosed.mp (hG.baseChange _))
   · -- `H` is split by a finite extension `E` of `k`, and `Spec E ⟶ Spec k` is an fppf cover.
     obtain ⟨E, hE⟩ := hH.exists_finiteGalois_split
     exact isTorus_iff.mpr <| exists_cover_of_finite_baseChange _ E
-      ((isSplitTorus_pullback_hopfSpec_iff E H).mpr hE)
+      ((isSplitTorus_hopfSpecOver_iff E H).mpr hE)
 
 /-- A finite-type affine group scheme over a field `k` is a torus as a group scheme over `Spec k`,
 that is a split torus over the members of an fppf cover of `Spec k`, exactly when its coordinate

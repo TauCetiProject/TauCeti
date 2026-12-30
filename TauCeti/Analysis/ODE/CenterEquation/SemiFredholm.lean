@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Analysis.ODE.CenterEquation.LinearizedOperator
 public import TauCeti.Analysis.ODE.CenterEquation.Localization
 import Mathlib.Analysis.InnerProductSpace.Semisimple
+import TauCeti.Analysis.Calculus.Deriv.Basic
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.ODE.CenterEquation.NondegenerateEnd
@@ -44,7 +45,8 @@ There the hypotheses on the two ends are the geometric ones: the limit of the sy
 `B s` is injective at `-∞`, and at `+∞` its kernel is the line spanned by the limiting direction of
 the velocity, as at a fold point.
 
-The finite dimension of the cokernel of `D` and its index are not treated here.
+The Fredholm property of `D` and its index are treated in
+`TauCeti.Analysis.ODE.CenterEquation.Index`.
 
 ## Main results
 

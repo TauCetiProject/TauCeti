@@ -24,6 +24,8 @@ of this action (Hörmander III, §18.1), for every distributional section `u` of
   and, on the `H^s` scale, `WF_{s - m}(P u) ⊆ WF_s(u)`
   (`sobolevWaveFrontSet_extendBundleDistributionCLM_sectionPseudodifferentialCLM_subset`);
   in particular `P` does not enlarge singular supports;
+* **smoothing**: if `P` has order `-∞`, then `P u` is smooth, whatever `u`
+  (`singularSupport_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq_empty`);
 * **microlocal elliptic regularity**: `WF(u) ⊆ WF(P u) ∪ Char(P) ∪ -Char(P)`
   (`waveFrontSet_subset_waveFrontSet_extendBundleDistributionCLM_union`),
   and `WF_{s + m}(u) ⊆ WF_s(P u) ∪ Char(P) ∪ -Char(P)`, where `Char(P)` is the characteristic set
@@ -48,7 +50,9 @@ Distributional sections are real functionals, so `WF(u)` is symmetric under `ξ 
 reflected set `-Char(P)` is needed. It is not needed for the complex-linear functionals with real
 parts `u` and `P u`
 (`waveFrontSet_extendComplexCLM_subset_union_sectionClassicalCharacteristicSet`, in the namespace
-`TauCeti.BundleTest`).
+`TauCeti.BundleTest`), whose wave front sets are detected by test operators which are
+noncharacteristic at `ξ` alone
+(`notMem_waveFrontSet_extendComplexCLM_iff_exists_extendBundleDistributionCLM`).
 
 The corresponding statements for the transpose action `T ↦ T ∘ P` on functionals on the bundle
 tests of `F` are `TauCeti.BundleTest.waveFrontSet_sectionPseudodifferentialDualCLM_subset`,
@@ -244,6 +248,28 @@ theorem sobolevSingularSupport_extendBundleDistributionCLM_sectionPseudodifferen
   exact image_mono
     (sobolevWaveFrontSet_extendBundleDistributionCLM_sectionPseudodifferentialCLM_subset hP s u)
 
+/-- **Operators of order `-∞` are smoothing.** If a classical pseudodifferential operator
+`P : Γ(E) → Γ(F)` has order `-∞`, then the image `P u` of every distributional section `u` of `E`
+has empty singular support, so it is the distributional section of a smooth section of `F`
+(`TauCeti.BundleDistribution.singularSupport_eq_empty_iff_exists_contMDiffSection`). -/
+theorem singularSupport_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq_empty
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPs : P ∈ sectionSmoothingPseudodifferentialOperators)
+    (u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E) :
+    singularSupport 𝓘(ℝ, CoordinateSpace n)
+      ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) = ∅ := by
+  refine singularSupport_eq_empty_iff_forall_sobolevSingularSupport_eq_empty.2 fun s ↦
+    eq_empty_iff_forall_notMem.2 fun x hx ↦ ?_
+  -- Near `x` the section `u` is `H^t` for some `t`, and `P` has order `t - s`.
+  obtain ⟨t, ht⟩ := exists_forall_isLocallySobolevAt u (isCompact_singleton (x := x))
+  have hPt :=
+    sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators
+      (t - s) hPs
+  have h := sobolevSingularSupport_extendBundleDistributionCLM_sectionPseudodifferentialCLM_subset
+    hPt t u
+  rw [sub_sub_cancel, ← sectionPseudodifferentialCLM_eq_of_mem hP hPt] at h
+  exact mem_sobolevSingularSupport_iff.1 (h hx) (ht x rfl)
+
 /-! ### Microlocal elliptic regularity -/
 
 /-- **Microlocal elliptic regularity on distributional sections** (Hörmander III, §18.1). For a
@@ -306,7 +332,7 @@ private theorem exists_forall_exists_waveFrontSet_extendBundleDistributionCLM_eq
             ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) =
           sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) s
             (sectionPseudodifferentialDualCLM Q hQ (e u)) := by
-  obtain ⟨ϕ, hϕ, ψ, hψ, hQP⟩ :=
+  obtain ⟨ϕ, hϕ, ψ, hψ, -, -, hQP⟩ :=
     exists_forall_exists_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq (n := n)
       (M := M) (V := V) (E := E) (W := W) (F := F) (m := m)
   obtain ⟨he, he', hPQ⟩ := waveFrontSet_localOperatorDualCLM_dualDensity hϕ hψ

@@ -10,7 +10,9 @@ public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.RingTheory.WittVector.Ramified.Teichmuller
 public import TauCeti.RingTheory.WittVector.Ramified.Truncated
 public import TauCeti.RingTheory.WittVector.Ramified.Verschiebung
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Coordinates
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 import TauCeti.RingTheory.Ideal.Span.Pair
 
 /-!
@@ -27,10 +29,14 @@ the `ϖ`-adic topology, and that `W_O(A)` is `(π, [ϖ])`-adically complete when
 
 * `TauCeti.RamifiedWittVector.mem_span_algebraMap_self_pow_teichmuller_pow_iff`: membership in
   `(π ^ n, [ϖ] ^ m)`.
+* `TauCeti.RamifiedWittVector.mem_span_algebraMap_self_teichmuller_pow_of_forall_dvd`: a criterion
+  for membership in `(π, [ϖ]) ^ n`.
 * `TauCeti.RamifiedWittVector.isHausdorff_span_algebraMap_self_teichmuller`: `W_O(A)` is
   `(π, [ϖ])`-adically Hausdorff.
 * `TauCeti.RamifiedWittVector.isAdicComplete_span_algebraMap_self_teichmuller`: `W_O(A)` is
   `(π, [ϖ])`-adically complete.
+* `TauCeti.RamifiedWittVector.isAdicComplete_span_algebraMap_self`: `W_O(A)` is `π`-adically
+  complete. This needs no condition on the `q`-power map of `A`.
 * `TauCeti.RamifiedWittVector.adicTopology_span_algebraMap_self_teichmuller_eq_induced_coeff`: the
   `(π, [ϖ])`-adic topology is the product topology on coordinates.
 
@@ -60,9 +66,8 @@ theorem pow_dvd_coeff_of_mem_span_algebraMap_self_pow_teichmuller_pow (hπ : alg
     {ϖ : A} {x : W A} {n m : ℕ} (hx : x ∈ span {algebraMap O (W A) π ^ n, teichmuller ϖ ^ m})
     {i : ℕ} (hi : i < n) : ϖ ^ (m * q ^ i) ∣ x.coeff i := by
   obtain ⟨a, b, rfl⟩ := mem_span_pair.1 hx
-  have h0 : truncate n (a * algebraMap O (W A) π ^ n) = 0 :=
-    RingHom.mem_ker.1 <| (mem_ker_truncate _).2 fun j hj ↦ by
-      rw [mul_comm, coeff_algebraMap_pow_mul hπ, ite_eq_left hj]
+  have h0 : truncate n (a * algebraMap O (W A) π ^ n) = 0 := by
+    rw [mul_comm, truncate_algebraMap_self_pow_mul hπ]
   have htr : truncate n (a * algebraMap O (W A) π ^ n + b * teichmuller ϖ ^ m) =
       truncate n (teichmuller ϖ ^ m * b) := by
     rw [mul_comm b, map_add, h0, zero_add]
@@ -109,6 +114,26 @@ theorem mem_span_algebraMap_self_pow_teichmuller_pow_iff (hπ : algebraMap O A �
   · rw [coeff_mk]
     exact (ha _).trans (by rw [Nat.sub_add_cancel (by omega : n ≤ i)])
 
+/-- **A criterion for membership in `(π, [ϖ]) ^ n`.** If `π = 0` in `A` and the `q`-power map of `A`
+is surjective, a ramified Witt vector `x` lies in `(π, [ϖ]) ^ n` as soon as `ϖ ^ ((n - i) * q ^ i)`
+divides its `i`-th coordinate for all `i < n`. -/
+theorem mem_span_algebraMap_self_teichmuller_pow_of_forall_dvd (hπ : algebraMap O A π = 0)
+    (hA : Function.Surjective fun a : A ↦ a ^ q) {ϖ : A} {x : W A} {n : ℕ}
+    (hx : ∀ i < n, ϖ ^ ((n - i) * q ^ i) ∣ x.coeff i) :
+    x ∈ span {algebraMap O (W A) π, teichmuller ϖ} ^ n := by
+  set I := span {algebraMap O (W A) π, teichmuller ϖ}
+  have hV (i : ℕ) (y : W A) : (verschiebung ^ i) y ∈ I ^ i :=
+    mem_of_dvd _ ((pow_dvd_iff_truncate_eq_zero hπ hA i _).2 (truncate_verschiebung_pow i y))
+      (pow_mem_pow (subset_span (by simp)) i)
+  rw [← sum_verschiebung_pow_teichmuller_add x n]
+  refine add_mem (sum_mem fun i hi ↦ ?_) (hV n _)
+  -- `V ^ i [x_i]` is a multiple `[ϖ] ^ (n - i) V ^ i [b]`
+  have hi := Finset.mem_range.1 hi
+  obtain ⟨b, hb⟩ := hx i hi
+  rw [hb, pow_mul, map_mul, ← teichmuller_mul_verschiebung_pow, map_pow,
+    ← Nat.sub_add_cancel hi.le, pow_add, Nat.add_sub_cancel]
+  exact mul_mem_mul (pow_mem_pow (subset_span (by simp)) _) (hV i _)
+
 /-- The first `m` coordinates of an element of `(π, [ϖ]) ^ (m + n)` are divisible by `ϖ ^ n`. -/
 private theorem pow_dvd_coeff_of_mem_pow (hπ : algebraMap O A π = 0)
     {ϖ : A} {x : W A} {m n : ℕ}
@@ -146,6 +171,27 @@ theorem isAdicComplete_span_algebraMap_self_teichmuller (hπ : algebraMap O A π
         (pow_dvd_pow ϖ (Nat.mul_le_mul_left n
           (Nat.pow_le_pow_right Nat.card_pos hi.le))).trans
           (by simpa only [span_singleton_pow, mem_span_singleton] using hx i hi)⟩
+
+/-- If `π = 0` in `A`, then `W_O(A)` is `π`-adically complete. The `q`-power map of `A` need not be
+surjective. -/
+theorem isAdicComplete_span_algebraMap_self (hπ : algebraMap O A π = 0) :
+    IsAdicComplete (span {algebraMap O (W A) π}) (W A) := by
+  have hH : IsHausdorff (span {algebraMap O (W A) π}) (W A) :=
+    IsHausdorff.span_singleton_iff_forall_pow_dvd.2 fun x hx ↦ ext_truncate fun k ↦ by
+      obtain ⟨y, rfl⟩ := hx k
+      rw [truncate_algebraMap_self_pow_mul hπ, map_zero]
+  refine (isAdicComplete_iff_isDerivedComplete_and_isHausdorff (Submodule.fg_span_singleton _)).2
+    ⟨isDerivedComplete_span_singleton_iff.2 ⟨telescope_injective_of_isHausdorff, fun z ↦ ?_⟩, hH⟩
+  -- the first `n` coordinates of `π ^ n x` vanish, so the series
+  -- `y m = ∑ i, π ^ i z (m + i)` can be summed coordinatewise
+  choose y hy using fun m ↦ exists_forall_truncate_eq (π := π)
+    (u := fun k ↦ ∑ i ∈ Finset.range k, algebraMap O (W A) π ^ i * z (m + i)) fun k ↦ by
+      rw [Finset.sum_range_succ, map_add, truncate_algebraMap_self_pow_mul hπ, add_zero]
+  refine ⟨y, funext fun m ↦ ext_truncate fun k ↦ ?_⟩
+  have h := congrArg (truncate k)
+    (congrFun (telescope_sum_range_pow_smul (algebraMap O (W A) π) z k) m)
+  simpa only [telescope_apply, smul_eq_mul, map_sub, map_mul, ← hy,
+    truncate_algebraMap_self_pow_mul hπ, sub_zero] using h
 
 /-- If `π = 0` in `A` and the `q`-power map of `A` is surjective, the `(π, [ϖ])`-adic topology
 on `W_O(A)` is the product topology of the coordinates, each with the `ϖ`-adic topology. -/

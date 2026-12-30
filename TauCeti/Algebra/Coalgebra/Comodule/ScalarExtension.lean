@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Cat
 public import TauCeti.Algebra.Coalgebra.Comodule.Preadditive
 
 import Mathlib.CategoryTheory.EqToHom
-import TauCeti.LinearAlgebra.LinearMap.BaseChange
 
 /-!
 # Scalar extension of comodules
@@ -169,11 +168,7 @@ instance faithful_baseChange (R : Type u) [CommRing R] (C : Type v) [AddCommMono
     [Coalgebra R C] (A : Type x) [CommRing A] [Algebra R A] [Module.FaithfullyFlat R A] :
     (baseChange.{u, v, w, x} R C A).Faithful where
   map_injective {M N} f g h := by
-    -- `LinearMap.baseChange_injective` is stated for additive groups.
-    let : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
-    let : AddCommGroup N := Module.addCommMonoidToAddCommGroup R
-    exact Comodule.Hom.toLinearMap_injective <| LinearMap.baseChange_injective (A := A) <| by
-      rw [← baseChange_map_toLinearMap, h, baseChange_map_toLinearMap]
+    exact Comodule.Hom.baseChange_injective (R := R) (H := C) (M := M) (N := N) A h
 
 end CommRing
 

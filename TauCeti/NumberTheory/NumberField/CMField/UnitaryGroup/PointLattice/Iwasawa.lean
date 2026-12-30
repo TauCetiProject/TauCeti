@@ -109,9 +109,6 @@ theorem exists_raisesDegree_and_conjTranspose_mul_mul_eq {ζ : E} (hζ : IsPrimi
         (Matrix.degreeComponent (b : Matrix ι ι 𝔸ᶠ[E]) Y.grade Y.grade 0)ᴴ *
           V.gram.map (algebraMap E 𝔸ᶠ[E]) *
           Matrix.degreeComponent (b : Matrix ι ι 𝔸ᶠ[E]) Y.grade Y.grade 0 := by
-  -- `X` is finite, as it embeds in `ι`
-  have : Finite X := .of_injective _ (Y.indexEquiv.symm.injective.comp Sum.inl_injective)
-  have : Fintype X := .ofFinite X
   set w := Y.grade
   set ρ : FiniteAdeleRing.integralAdeles (𝓞 E) E →+* 𝔸ᶠ[E] :=
     (FiniteAdeleRing.integralAdeles (𝓞 E) E).val.toRingHom
