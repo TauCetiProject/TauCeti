@@ -349,7 +349,8 @@ theorem map_wittenExtDerivₗ_range_wittenCodifferential (hkl : k + 1 + l = m) :
   have hkl' : k + (l + 1) = m := by omega
   obtain ⟨h, hh, β, hβ⟩ := exists_mem_wittenHarmonicForms_wittenLaplacian_eq_sub o f t hkl' α
   refine ⟨_, ⟨wittenExtDerivₗ f t k β, rfl⟩, ?_⟩
-  rw [← wittenLaplacian_eq_of_wittenExtDerivₗ_eq_zero o f t hkl (by simp),
+  rw [← wittenLaplacian_eq_wittenExtDerivₗ_wittenCodifferential_of_wittenExtDerivₗ_eq_zero o f t hkl
+      (by simp),
     wittenLaplacian_wittenExtDerivₗ o f t hkl hkl', hβ, map_sub,
     wittenExtDerivₗ_eq_zero_of_mem_wittenHarmonicForms o f t hkl' hh, sub_zero]
 

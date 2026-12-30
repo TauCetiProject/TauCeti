@@ -115,7 +115,8 @@ theorem norm_sq_wittenExtDerivₗ_le_of_mem_map_pointSpectralSubspace (hkl : k +
   have hw := wittenExtDerivₗ_mem_pointSpectralSubspace_wittenLaplacian o f t hkl hkl' hβ
   rw [hβα] at hw
   have h1 := inner_wittenLaplacian_le_of_mem_pointSpectralSubspace o f t hkl hw
-  rw [wittenLaplacian_eq_of_wittenExtDerivₗ_eq_zero o f t hkl (by simp),
+  rw [wittenLaplacian_eq_wittenExtDerivₗ_wittenCodifferential_of_wittenExtDerivₗ_eq_zero o f t hkl
+      (by simp),
     inner_toL2Form_ofCompactSpace_wittenExtDerivₗ o f t hkl, real_inner_self_eq_norm_sq] at h1
   have h2 := inner_toL2Form_ofCompactSpace_wittenExtDerivₗ o f t hkl α (wittenExtDerivₗ f t k α)
   rw [real_inner_self_eq_norm_sq] at h2
@@ -153,7 +154,8 @@ private theorem inner_wittenLaplacian_add_le (hkl : k + 1 + l = m) (hkl' : k + (
   obtain ⟨β, hβ⟩ := hu
   have hΔu : wittenLaplacian o f t hkl' u =
       wittenCodifferential o f t hkl (wittenExtDerivₗ f t k u) := by
-    rw [← hβ, wittenLaplacian_wittenCodifferential_eq o f t hkl hkl']
+    rw [← hβ,
+      wittenLaplacian_wittenCodifferential_eq_wittenCodifferential_wittenExtDerivₗ o f t hkl hkl']
   -- A form in the image of `d_t^*` is orthogonal to the `d_t`-closed forms.
   have horth (z : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k) (hz : wittenExtDerivₗ f t k z = 0)
       (γ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :

@@ -113,9 +113,9 @@ treated here.
 * `TauCeti.wittenLaplacian_zero`: at `t = 0` the Witten Laplacian is the Hodge Laplacian.
 * `TauCeti.wittenLaplacian_wittenExtDerivₗ`, `TauCeti.wittenLaplacian_wittenCodifferential`: `Δ_t`
   commutes with `d_t` and with `d_t^*`.
-* `TauCeti.wittenLaplacian_eq_of_wittenExtDerivₗ_eq_zero`,
-  `TauCeti.wittenLaplacian_wittenCodifferential_eq`: `Δ_t = d_t d_t^*` on `d_t`-closed forms and
-  `Δ_t = d_t^* d_t` on the image of `d_t^*`.
+* `TauCeti.wittenLaplacian_eq_wittenExtDerivₗ_wittenCodifferential_of_wittenExtDerivₗ_eq_zero`,
+  `TauCeti.wittenLaplacian_wittenCodifferential_eq_wittenCodifferential_wittenExtDerivₗ`:
+  `Δ_t = d_t d_t^*` on `d_t`-closed forms and `Δ_t = d_t^* d_t` on the image of `d_t^*`.
 * `TauCeti.wittenLaplacian_eq_add_smul_add_smul`, `TauCeti.wittenLaplacian_apply`: Witten's
   expansion `Δ_t = Δ + t K_f + t² |df|²`.
 * `TauCeti.wittenHessianTerm_funSMulₗ`: the Hessian term is linear over smooth functions.
@@ -360,8 +360,9 @@ theorem wittenLaplacian_wittenCodifferential (o : Manifold.Orientation I M (Fin 
     (fun hkl hkl' β ↦ wittenCodifferential_wittenCodifferential o f t hkl hkl' β) hkl hkl' β
 
 /-- On `d_t`-closed forms of positive degree the Witten Laplacian is `Δ_t β = d_t d_t^* β`. -/
-theorem wittenLaplacian_eq_of_wittenExtDerivₗ_eq_zero (o : Manifold.Orientation I M (Fin m))
-    (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + l = m) {β : SmoothForm I M ℝ (k + 1)}
+theorem wittenLaplacian_eq_wittenExtDerivₗ_wittenCodifferential_of_wittenExtDerivₗ_eq_zero
+    (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) (t : ℝ)
+    (hkl : k + 1 + l = m) {β : SmoothForm I M ℝ (k + 1)}
     (hβ : wittenExtDerivₗ f t (k + 1) β = 0) :
     wittenLaplacian o f t hkl β = wittenExtDerivₗ f t k (wittenCodifferential o f t hkl β) := by
   rcases l with _ | l
@@ -370,8 +371,9 @@ theorem wittenLaplacian_eq_of_wittenExtDerivₗ_eq_zero (o : Manifold.Orientatio
 
 /-- On the image of `d_t^*` the Witten Laplacian is `d_t^* d_t`:
 `Δ_t (d_t^* β) = d_t^* d_t (d_t^* β)`. -/
-theorem wittenLaplacian_wittenCodifferential_eq (o : Manifold.Orientation I M (Fin m))
-    (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m)
+theorem wittenLaplacian_wittenCodifferential_eq_wittenCodifferential_wittenExtDerivₗ
+    (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) (t : ℝ)
+    (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m)
     (β : SmoothForm I M ℝ (k + 1)) :
     wittenLaplacian o f t hkl' (wittenCodifferential o f t hkl β) =
       wittenCodifferential o f t hkl
