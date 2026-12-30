@@ -157,9 +157,8 @@ private theorem max_mul_eval_sq_le {b x : ℝ} (hs : s.OrdConnected) (hb : IsGre
     have hq0 : derivative q ≠ 0 := right_ne_zero_of_mul h0
     rw [← hfgq]
     refine horth _ ?_
-    rw [hfgq, natDegree_mul hg0 hq0, natDegree_mul hg0 (fun h => hq0 (by rw [h, derivative_zero]))]
-    exact Nat.add_lt_add_left
-      (natDegree_derivative_lt fun h => hq0 (derivative_of_natDegree_zero h)) _
+    rw [hfgq, natDegree_mul hg0 hq0, natDegree_mul hg0 (rootsFactor_ne_zero (x < ·) f)]
+    exact Nat.add_lt_add_left (natDegree_derivative_lt (derivative_ne_zero.mp hq0)) _
   rw [hfgq]
   exact max_mul_eval_mul_sq_le hs hb hw hint hgmono hq hqx horth' hx
 

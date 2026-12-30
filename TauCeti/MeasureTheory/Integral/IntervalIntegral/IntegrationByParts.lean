@@ -178,13 +178,10 @@ theorem integral_mul_deriv_le_of_monotoneOn {W F F' : ℝ → ℝ} {a b : ℝ} (
   have hb : b ∈ Icc a b := right_mem_Icc.2 hab
   -- the fundamental theorem of calculus on every subinterval `[ξ, b]`
   have hFTC {ξ : ℝ} (hξ : ξ ∈ Icc a b) : ∫ x in ξ..b, F' x = F b - F ξ := by
-    have hsub : uIcc ξ b ⊆ uIcc a b := by
-      rw [uIcc_of_le hab, uIcc_of_le hξ.2]
-      exact Icc_subset_Icc_left hξ.1
+    have hsub := uIcc_subset_uIcc_right (Icc_subset_uIcc hξ)
     apply (hF.mono hsub).integral_eq_sub_of_ae_hasDerivAt
     filter_upwards [hFF'] with x hx h
-    rw [uIoc_of_le hξ.2] at h
-    exact hx (by rw [uIoc_of_le hab]; exact ⟨hξ.1.trans_lt h.1, h.2⟩)
+    exact hx (uIoc_subset_uIoc_of_uIcc_subset_uIcc hsub h)
   have hF'i := hF.intervalIntegrable_of_ae_hasDerivAt hFF'
   -- the shifted weight `V = W - W a` vanishes at `a`
   have hV : MonotoneOn (fun x => W x - W a) (Icc a b) := fun x hx y hy hxy =>
