@@ -763,22 +763,20 @@ theorem fundamentalAlcove_nonempty [Finite ι] [Nonempty ι] :
   ⟨x₀, hx₀⟩
 
 /-- **There is a point at which every positive root takes a value in `(0, 1)`**, for a finite root
-pairing over a linearly ordered field, which may be reducible. In the irreducible case this is
-`RootPairing.fundamentalAlcove_nonempty`. -/
+pairing over a linearly ordered field. Unlike the fundamental alcove, which only takes the highest
+root into account, this describes an alcove also when the pairing is reducible. -/
 theorem Base.exists_forall_isPos_root'_mem_Ioo [Finite ι] :
     ∃ x, ∀ i, b.IsPos i → P.root' i x ∈ Ioo 0 1 := by
-  obtain ⟨n, hn⟩ := (finite_range b.height).bddAbove
-  have hD : (0 : R) < ((max n 0 : ℤ) : R) + 1 := by positivity
-  obtain ⟨x, hx⟩ := b.exists_forall_root'_eq fun _ ↦ (((max n 0 : ℤ) : R) + 1)⁻¹
+  cases isEmpty_or_nonempty ι
+  · exact ⟨0, fun i ↦ isEmptyElim i⟩
+  obtain ⟨x, -, hx⟩ := exists_mem_fundamentalAlcove_root'_eq_height_div b
   refine ⟨x, fun i hi ↦ ?_⟩
-  have hxi : P.root' i x = b.height i / (((max n 0 : ℤ) : R) + 1) := by
-    have h := b.apply_root_eq_height_zsmul (P.toLinearMap.flip x) (fun j hj ↦ hx j hj) i
-    rwa [zsmul_eq_mul, ← div_eq_mul_inv] at h
-  have hle : (b.height i : R) ≤ (max n 0 : ℤ) :=
-    Int.cast_le.mpr ((hn (mem_range_self i)).trans (le_max_left _ _))
   have hpos : (0 : R) < b.height i := Int.cast_pos.mpr hi
-  rw [hxi, mem_Ioo, div_lt_one hD]
-  exact ⟨div_pos hpos hD, hle.trans_lt (lt_add_one _)⟩
+  have hle : (b.height i : R) ≤ b.height b.highestRoot :=
+    Int.cast_le.mpr (b.height_le_height_highestRoot i)
+  have hD : (0 : R) < b.height b.highestRoot + 1 := by linarith
+  rw [hx, mem_Ioo, div_lt_one hD]
+  exact ⟨div_pos hpos hD, by linarith⟩
 
 end Field
 

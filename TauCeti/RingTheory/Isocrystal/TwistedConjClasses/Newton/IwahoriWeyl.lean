@@ -35,7 +35,7 @@ determine the dominant Newton point of `w`. It follows that the lifts of two str
   same Newton slopes have the same dominant Newton point.
 * `TauCeti.GeneralLinear.hasNewtonSlopes_mapIwahoriWeylLift` and
   `TauCeti.GeneralLinear.kottwitzInvariant_mapIwahoriWeylLift`: the map on classes is compatible, up
-  to a sign, with Newton points and Kottwitz classes.
+  to a sign, with Newton points and, if `u` is a uniformizer, with Kottwitz classes.
 * `TauCeti.GeneralLinear.mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff`: if `σ` has elements of
   every minimal period, the lifts of two elements are `σ`-conjugate if and only if the elements have
   the same dominant Newton point.

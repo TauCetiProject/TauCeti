@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Classes
 public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.LocalField
 public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.IwahoriWeyl
-import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Existence
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
 import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.IwahoriWeyl

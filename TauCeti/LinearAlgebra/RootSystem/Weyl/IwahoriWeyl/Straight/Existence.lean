@@ -20,8 +20,8 @@ contains a `σ`-straight element with the same dominant Newton point as `w`.
 
 The elements of a coset of `W_a` have the same Kottwitz class. So every `σ`-conjugacy class has the
 Newton point and the Kottwitz class of a straight class. This class is unique by
-`RootPairing.Base.injOn_twistedConjClassesNewtonPoint_twistedConjClassesToCoinvariants`. Hence the
-straight classes are in bijection with the pairs of invariants which occur in `N ⋊ W`.
+`RootPairing.Base.injOn_twistedConjClassesInvariants`. Hence the straight classes are in bijection
+with the pairs of invariants which occur in `N ⋊ W`.
 
 ## The proof
 
@@ -44,9 +44,8 @@ It replaces the reduction to minimal length elements in the literature.
 
 * `RootPairing.Base.exists_isStraight_inclusion_affineWeylGroup_mul`: every coset of the affine Weyl
   group contains a straight element with a given Newton point, among those which occur.
-* `RootPairing.Base.bijOn_twistedConjClassesNewtonPoint_twistedConjClassesToCoinvariants`: the
-  Newton point and the Kottwitz class give a bijection from the straight classes to the pairs which
-  occur.
+* `RootPairing.Base.bijOn_twistedConjClassesInvariants`: the Newton point and the Kottwitz class
+  give a bijection from the straight classes to the pairs which occur.
 * `RootPairing.Base.existsUnique_isStraight`: every class has the invariants of a unique straight
   class.
 
@@ -111,7 +110,7 @@ private theorem newtonPoint_mul_eq [Finite ι] (hF : P.IsInnerFrobenius δ σ F)
   set ν := P.extendedAffineWeylGroup.subtype.newtonPoint σ w
   have hmul : (u * w).val.toAffineMap.baseChange ℚ =
       (u.val.toAffineMap.baseChange ℚ).comp (w.val.toAffineMap.baseChange ℚ) :=
-    AffineMap.baseChange_mul ℚ u.val w.val
+    AffineEquiv.baseChange_toAffineMap_mul ℚ u.val w.val
   have huν : (u.val.toAffineMap.baseChange ℚ).linear ν = ν := by
     have h := (u.val.toAffineMap.baseChange ℚ).map_vadd q ν
     rw [vadd_eq_add, vadd_eq_add, add_comm ν, hu', hu, add_comm q] at h
@@ -134,7 +133,8 @@ private theorem mul_mul_inv_apply_eq (hF : P.IsInnerFrobenius δ σ F)
   have hmul : (g * w * (σ g)⁻¹).val * (σ g).val = g.val * w.val := by simp
   have hFq : F (g.val.toAffineMap.baseChange ℚ q) =
       (σ g).val.toAffineMap.baseChange ℚ (F q) := (hF.map_apply g q).symm
-  rw [hFq, ← AffineMap.comp_apply, ← AffineMap.baseChange_mul, hmul, AffineMap.baseChange_mul,
+  rw [hFq, ← AffineMap.comp_apply, ← AffineEquiv.baseChange_toAffineMap_mul, hmul,
+    AffineEquiv.baseChange_toAffineMap_mul,
     AffineMap.comp_apply, hw, newtonPoint_mul_mul_inv _ _ (hF.mem_periodicPts g), add_comm q,
     ← vadd_eq_add, AffineMap.map_vadd, vadd_eq_add, add_comm, AffineMap.baseChange_linear,
     Subgroup.subtype_apply, AffineEquiv.linear_toAffineMap]
@@ -210,7 +210,7 @@ private theorem exists_isStraight_mul_of_apply_eq (hδ : δ ∈ b.basedAut)
     simpa using congr($hgf y)
   have huw (y) : (u * w).val.toAffineMap.baseChange ℚ y =
       f (w.val.toAffineMap.baseChange ℚ y) := by
-    rw [Subgroup.coe_mul, AffineMap.baseChange_mul, AffineMap.comp_apply, huf]
+    rw [Subgroup.coe_mul, AffineEquiv.baseChange_toAffineMap_mul, AffineMap.comp_apply, huf]
   have hν := newtonPoint_mul_eq hF hw ((huf _).trans hfq) ((huf _).trans hfν)
   refine ⟨u, hg, ?_, hν⟩
   rw [isStraight_iff_forall_alcoveShift_nonneg hδ hσ (hF.mem_periodicPts _), hν]
@@ -268,18 +268,18 @@ finite order which preserves the base, and let every `μ γ` be a power of `μ �
 Newton point and the Kottwitz class in the coinvariants of `π₁` give a bijection from the
 `σ`-straight classes to the pairs of invariants of all `σ`-conjugacy classes of the Iwahori–Weyl
 group. -/
-theorem bijOn_twistedConjClassesNewtonPoint_twistedConjClassesToCoinvariants
+theorem bijOn_twistedConjClassesInvariants
     (hb : μ φ ∈ b.basedAut) (hfin : IsOfFinOrder (μ φ))
     (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ))
     (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup (μ φ) f) :
-    let I := fun c : σ.TwistedConjClasses ↦
-      (b.twistedConjClassesNewtonPoint
-        (mem_periodicPts_of_eq_conjExtendedAffineWeylGroup hfin hσ) c,
-        twistedConjClassesToCoinvariants (μ := μ)
-          (fun f ↦ by rw [hσ, extendedAffineWeylGroupToCoinvariants_conj]) c)
-    BijOn I {c | c.IsStraight b.iwahoriWeylLength} (range I) := by
-  refine ⟨fun c _ ↦ mem_range_self c,
-    injOn_twistedConjClassesNewtonPoint_twistedConjClassesToCoinvariants hb hfin hφ hσ, ?_⟩
+    BijOn (b.twistedConjClassesInvariants (μ := μ)
+        (fun f ↦ by rw [hσ, extendedAffineWeylGroupToCoinvariants_conj])
+        (mem_periodicPts_of_eq_conjExtendedAffineWeylGroup hfin hσ))
+      {c | c.IsStraight b.iwahoriWeylLength}
+      (range (b.twistedConjClassesInvariants (μ := μ)
+        (fun f ↦ by rw [hσ, extendedAffineWeylGroupToCoinvariants_conj])
+        (mem_periodicPts_of_eq_conjExtendedAffineWeylGroup hfin hσ))) := by
+  refine ⟨fun c _ ↦ mem_range_self c, injOn_twistedConjClassesInvariants hb hfin hφ hσ, ?_⟩
   rintro _ ⟨c, rfl⟩
   obtain ⟨w, rfl⟩ := TwistedConjClasses.mk_surjective σ c
   obtain ⟨u, hu, hν⟩ := exists_isStraight_inclusion_affineWeylGroup_mul hb hfin hσ w
@@ -299,18 +299,14 @@ theorem existsUnique_isStraight (hb : μ φ ∈ b.basedAut)
     (hfin : IsOfFinOrder (μ φ)) (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ))
     (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup (μ φ) f) (c : σ.TwistedConjClasses) :
     ∃! d : σ.TwistedConjClasses, d.IsStraight b.iwahoriWeylLength ∧
-      b.twistedConjClassesNewtonPoint
+      b.twistedConjClassesInvariants (μ := μ)
+          (fun f ↦ by rw [hσ, extendedAffineWeylGroupToCoinvariants_conj])
           (mem_periodicPts_of_eq_conjExtendedAffineWeylGroup hfin hσ) d =
-        b.twistedConjClassesNewtonPoint
-          (mem_periodicPts_of_eq_conjExtendedAffineWeylGroup hfin hσ) c ∧
-      twistedConjClassesToCoinvariants (μ := μ)
-          (fun f ↦ by rw [hσ, extendedAffineWeylGroupToCoinvariants_conj]) d =
-        twistedConjClassesToCoinvariants (μ := μ)
-          (fun f ↦ by rw [hσ, extendedAffineWeylGroupToCoinvariants_conj]) c := by
-  have h := bijOn_twistedConjClassesNewtonPoint_twistedConjClassesToCoinvariants hb hfin hφ hσ
+        b.twistedConjClassesInvariants (μ := μ)
+          (fun f ↦ by rw [hσ, extendedAffineWeylGroupToCoinvariants_conj])
+          (mem_periodicPts_of_eq_conjExtendedAffineWeylGroup hfin hσ) c := by
+  have h := bijOn_twistedConjClassesInvariants hb hfin hφ hσ
   obtain ⟨d, hd, hdc⟩ := h.surjOn (mem_range_self c)
-  obtain ⟨hν, hκ⟩ := Prod.ext_iff.mp hdc
-  exact ⟨d, ⟨hd, hν, hκ⟩, fun d' ⟨hd', hν', hκ'⟩ ↦
-    h.injOn hd' hd (Prod.ext (hν'.trans hν.symm) (hκ'.trans hκ.symm))⟩
+  exact ⟨d, ⟨hd, hdc⟩, fun d' ⟨hd', hdc'⟩ ↦ h.injOn hd' hd (hdc'.trans hdc.symm)⟩
 
 end RootPairing.Base

@@ -31,6 +31,7 @@ For instance, an affine automorphism of a lattice extends to its rational vector
   determined by its values at the vectors `1 ⊗ x`, so the base change is the only such extension.
 * `AffineMap.baseChange_toAffineMap`: the base change of a linear map.
 * `AffineMap.baseChange_comp`, `AffineMap.baseChange_id`: functoriality.
+* `AffineEquiv.baseChange_toAffineMap_mul`: the base change of a product of affine automorphisms.
 * `AffineMap.baseChange_constVAdd`: the base change of a translation.
 -/
 
@@ -94,12 +95,6 @@ theorem baseChange_comp (f : N →ᵃ[R] Q) (g : M →ᵃ[R] N) :
     (f.comp g).baseChange S = (f.baseChange S).comp (g.baseChange S) :=
   (eq_baseChange_iff.mpr fun x ↦ by simp).symm
 
-/-- Base change respects the product of affine automorphisms. -/
-theorem baseChange_mul (f g : M ≃ᵃ[R] M) :
-    (f * g).toAffineMap.baseChange S =
-      (f.toAffineMap.baseChange S).comp (g.toAffineMap.baseChange S) := by
-  rw [AffineEquiv.mul_def, AffineEquiv.coe_trans_to_affineMap, baseChange_comp]
-
 /-- The base change of the identity is the identity. -/
 @[simp]
 theorem baseChange_id : (AffineMap.id R M).baseChange S = AffineMap.id S (S ⊗[R] M) :=
@@ -113,3 +108,11 @@ theorem baseChange_constVAdd (x : M) :
   (eq_baseChange_iff.mpr fun y ↦ by simp [tmul_add]).symm
 
 end AffineMap
+
+/-- The base change of the affine map of a product of affine automorphisms is the composite of the
+base changes. -/
+theorem AffineEquiv.baseChange_toAffineMap_mul {R M : Type*} (S : Type*) [CommRing R] [Ring S]
+    [Algebra R S] [AddCommGroup M] [Module R M] (f g : M ≃ᵃ[R] M) :
+    (f * g).toAffineMap.baseChange S =
+      (f.toAffineMap.baseChange S).comp (g.toAffineMap.baseChange S) := by
+  rw [mul_def, coe_trans_to_affineMap, AffineMap.baseChange_comp]

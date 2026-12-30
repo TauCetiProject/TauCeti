@@ -30,8 +30,9 @@ translation, and shows which tuples of slopes occur.
   in which each slope `λ` of multiplicity `m` has `m λ ∈ ℤ` consists of the Newton slopes of a lift.
 * `MonoidHom.TwistedConjClasses.isBasic_mk_iwahoriWeylLift_of_pow_eq_inl`: if a nonzero power
   of `w` is the translation by a constant vector, the class of the lift of `w` is basic.
-* `MonoidHom.TwistedConjClasses.kottwitzInvariant_mk_iwahoriWeylLift`: the Kottwitz invariant of the
-  lift of `w` is minus the sum of the entries of the translation part of `w`.
+* `MonoidHom.TwistedConjClasses.kottwitzInvariant_mk_iwahoriWeylLift`: if `π` is a
+  uniformizer, the Kottwitz invariant of the lift of `w` is minus the sum of the entries of the
+  translation part of `w`.
 
 ## References
 

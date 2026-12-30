@@ -84,7 +84,7 @@ theorem exists_mem_affineWeylGroup_baseChange_eq {f : S ⊗[R] N ≃ᵃ[S] S ⊗
     obtain ⟨f', hf', hf⟩ := hf
     obtain ⟨g', hg', hg⟩ := hg
     refine ⟨f' * g', mul_mem hf' hg', ?_⟩
-    rw [AffineMap.baseChange_mul, hf, hg]
+    rw [AffineEquiv.baseChange_toAffineMap_mul, hf, hg]
     ext y
     simp
   | inv f _ hf =>
