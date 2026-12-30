@@ -11,11 +11,12 @@ import Mathlib.Analysis.Calculus.ContDiff.Bounds
 /-!
 # Directional derivatives of `C^n` maps on open sets
 
-A map that is `C^n` on an open set `s` has `C^m` directional derivatives `x ↦ fderiv 𝕜 f x v` on
-`s` whenever `m + 1 ≤ n` (`ContDiffOn.fderiv_apply_of_isOpen`). This is the form in which partial
-derivatives of a smooth coefficient or cutoff are used, without passing through the full
-derivative field `fderiv 𝕜 f`. At each point of `s`, the derivative of order `i` of
-`x ↦ fderiv 𝕜 f x v` is bounded by `‖v‖` times the derivative of `f` of order `i + 1`
+A map that is `C^n` on an open set `s` has `C^m` directional derivatives `x ↦ fderiv 𝕜 f x v` on `s`
+whenever `m + 1 ≤ n` (`ContDiffOn.fderiv_apply_of_isOpen`). This is the form in which partial
+derivatives of a smooth coefficient or cutoff are used, without passing through the full derivative
+field `fderiv 𝕜 f`. The directional derivative is also `C^m` in the point and the direction together
+(`ContDiffOn.fderiv_apply_prod_of_isOpen`). At each point of `s`, the derivative of order `i` of `x
+↦ fderiv 𝕜 f x v` is bounded by `‖v‖` times the derivative of `f` of order `i + 1`
 (`ContDiffOn.norm_iteratedFDeriv_fderiv_apply_le`), so bounds on the derivatives of `f` pass to its
 directional derivatives.
 
@@ -35,6 +36,14 @@ variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E
 theorem ContDiffOn.fderiv_apply_of_isOpen (hf : ContDiffOn 𝕜 n f s) (hs : IsOpen s)
     (hmn : m + 1 ≤ n) (v : E) : ContDiffOn 𝕜 m (fun x => fderiv 𝕜 f x v) s :=
   (hf.fderiv_of_isOpen hs hmn).clm_apply contDiffOn_const
+
+/-- If `f` is `C^n` on an open set `s` and `m + 1 ≤ n`, then `(x, v) ↦ fderiv 𝕜 f x v` is `C^m` on
+`s × E`. This is Mathlib's `contDiffOn_fderivWithin_apply` for the derivative itself. -/
+theorem ContDiffOn.fderiv_apply_prod_of_isOpen (hf : ContDiffOn 𝕜 n f s) (hs : IsOpen s)
+    (hmn : m + 1 ≤ n) :
+    ContDiffOn 𝕜 m (fun q : E × E => fderiv 𝕜 f q.1 q.2) (s ×ˢ Set.univ) :=
+  (contDiffOn_fderivWithin_apply hf hs.uniqueDiffOn hmn).congr fun q hq => by
+    rw [fderivWithin_of_isOpen hs hq.1]
 
 /-- **Derivatives of a directional derivative.** If `f` is `C^{k+1}` on an open set `s`, then at
 each `x ∈ s` the derivative of order `i ≤ k` of `x ↦ ∂ᵥf(x) = fderiv 𝕜 f x v` is bounded by

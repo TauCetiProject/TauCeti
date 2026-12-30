@@ -287,21 +287,15 @@ theorem prev_fderiv_superposition_apply {f : F → G} {u : ContinuousW1p μ Ω p
   have hf' (x) : ContDiffAt ℝ ((1 + 1 : ℕ∞) : ℕ∞ω) f (prev _ u x) := by
     simpa [one_add_one_eq_two] using hf x
   have hd := (contDiffAt_superposition 1 hf').differentiableAt (by simp)
-  let ev : ContinuousW1p μ Ω p G →L[ℝ] G :=
-    ContinuousMap.evalCLM ℝ x ∘L prevL (closureToLp μ p ℝ (Ω := Ω) (F := G))
-  let ev' : ContinuousW1p μ Ω p F →L[ℝ] F :=
-    ContinuousMap.evalCLM ℝ x ∘L prevL (closureToLp μ p ℝ (Ω := Ω) (F := F))
-  have hev (v) : ev v = prev _ v x := by simp [ev]
-  have hev' (v) : ev' v = prev _ v x := by simp [ev']
-  have hfx : HasFDerivAt f (fderiv ℝ f (prev _ u x)) (ev' u) :=
-    hev' u ▸ ((hf x).differentiableAt (by simp)).hasFDerivAt
-  have heq : ev ∘ superposition f =ᶠ[𝓝 u] f ∘ ev' := by
+  have hfx : HasFDerivAt f (fderiv ℝ f (prev _ u x)) (evalL μ p F x u) :=
+    evalL_apply x u ▸ ((hf x).differentiableAt (by simp)).hasFDerivAt
+  have heq : evalL μ p G x ∘ superposition f =ᶠ[𝓝 u] f ∘ evalL μ p F x := by
     filter_upwards [eventually_contDiffAt (by decide) hf] with v hv
-    simp only [Function.comp_apply, hev, hev',
+    simp only [Function.comp_apply, evalL_apply,
       prev_superposition_apply fun x ↦ (hv x).of_le one_le_two]
-  have key := DFunLike.congr_fun ((ev.hasFDerivAt.comp u hd.hasFDerivAt).unique
-    ((hfx.comp u ev'.hasFDerivAt).congr_of_eventuallyEq heq)) h
-  simpa only [ContinuousLinearMap.comp_apply, hev, hev'] using key
+  have key := DFunLike.congr_fun (((evalL μ p G x).hasFDerivAt.comp u hd.hasFDerivAt).unique
+    ((hfx.comp u (evalL μ p F x).hasFDerivAt).congr_of_eventuallyEq heq)) h
+  simpa only [ContinuousLinearMap.comp_apply, evalL_apply] using key
 
 /-- Superposition with a continuous linear map is postcomposition. -/
 @[simp]

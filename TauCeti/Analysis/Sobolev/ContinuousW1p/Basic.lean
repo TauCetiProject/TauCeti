@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Sobolev.GraphStep.Basic
 public import TauCeti.Analysis.Sobolev.GraphStep.ScalarProjection
 public import TauCeti.MeasureTheory.Function.Lp.ClosureToLp
+public import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.Analysis.Sobolev.GraphStep.Map
-import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Topology.ContinuousMap.Algebra
 
@@ -41,6 +41,8 @@ here.
 * `TauCeti.ContinuousW1p.mapsToSet`: the elements with values in a set.
 * `TauCeti.ContinuousW1p.restrictL`: the restriction to a smaller open set.
 * `TauCeti.ContinuousW1p.postcompL`: postcomposition with a continuous linear map.
+* `TauCeti.ContinuousW1p.prodMkL`: the pairing `(u, v) ↦ (x ↦ (u x, v x))`.
+* `TauCeti.ContinuousW1p.evalL`: the evaluation at a point of the closure of `Ω`.
 
 ## Main results
 
@@ -150,6 +152,68 @@ theorem weakFDeriv_postcompL (L : F →L[ℝ] G) (u : ContinuousW1p μ Ω p F) :
         (weakFDeriv _ u) := by
   simp [postcompL]
 
+/-! ### Pairs -/
+
+variable (μ Ω p F G) in
+/-- **Pairing**: the element `x ↦ (u x, v x)` of `W^{1,p}(Ω, F × G) ∩ C⁰(closure Ω, F × G)`, as a
+continuous linear function of the pair `(u, v)`. -/
+def prodMkL :
+    ContinuousW1p μ Ω p F × ContinuousW1p μ Ω p G →L[ℝ] ContinuousW1p μ Ω p (F × G) :=
+  (postcompL μ Ω p (.inl ℝ F G)).coprod (postcompL μ Ω p (.inr ℝ F G))
+
+/-- The value of the pair of `u` and `v` at `x` is `(u x, v x)`. -/
+@[simp]
+theorem prev_prodMkL_apply (u : ContinuousW1p μ Ω p F) (v : ContinuousW1p μ Ω p G)
+    (x : closure (Ω : Set E)) : prev _ (prodMkL μ Ω p F G (u, v)) x = (prev _ u x, prev _ v x) := by
+  simp [prodMkL]
+
+/-- The extension by zero of a pair is the pair of the extensions by zero. -/
+theorem extendZero_prev_prodMkL (u : ContinuousW1p μ Ω p F) (v : ContinuousW1p μ Ω p G) (x : E) :
+    (prev _ (prodMkL μ Ω p F G (u, v))).extendZero x =
+      ((prev _ u).extendZero x, (prev _ v).extendZero x) := by
+  by_cases hx : x ∈ closure (Ω : Set E)
+  · simp [ContinuousMap.extendZero_of_mem _ hx]
+  · simp only [ContinuousMap.extendZero_of_notMem _ hx, Prod.mk_zero_zero]
+
+/-- The weak derivative of a pair is the pair of the weak derivatives. -/
+theorem coeFn_weakFDeriv_prodMkL (u : ContinuousW1p μ Ω p F) (v : ContinuousW1p μ Ω p G) :
+    weakFDeriv _ (prodMkL μ Ω p F G (u, v)) =ᵐ[μ.restrict (Ω : Set E)] fun x ↦
+      (weakFDeriv _ u x).prod (weakFDeriv _ v x) := by
+  rw [prodMkL, ContinuousLinearMap.coprod_apply, ← weakFDerivL_apply, map_add, weakFDerivL_apply,
+    weakFDerivL_apply, weakFDeriv_postcompL, weakFDeriv_postcompL]
+  filter_upwards [Lp.coeFn_add
+      ((ContinuousLinearMap.compL ℝ E F (F × G) (.inl ℝ F G)).compLpL p _ (weakFDeriv _ u))
+      ((ContinuousLinearMap.compL ℝ E G (F × G) (.inr ℝ F G)).compLpL p _ (weakFDeriv _ v)),
+    (ContinuousLinearMap.compL ℝ E F (F × G) (.inl ℝ F G)).coeFn_compLpL (weakFDeriv _ u),
+    (ContinuousLinearMap.compL ℝ E G (F × G) (.inr ℝ F G)).coeFn_compLpL (weakFDeriv _ v)]
+    with x h h₁ h₂
+  rw [h, Pi.add_apply, h₁, h₂]
+  ext v <;> simp
+
+/-! ### Evaluation at a point -/
+
+variable (μ p F) in
+/-- **Evaluation at a point** of the closure of `Ω`, as a continuous linear map on
+`W^{1,p}(Ω, F) ∩ C⁰(closure Ω, F)`. -/
+def evalL (x : closure (Ω : Set E)) : ContinuousW1p μ Ω p F →L[ℝ] F :=
+  ContinuousMap.evalCLM ℝ x ∘L prevL (closureToLp μ p ℝ (Ω := Ω) (F := F))
+
+/-- The evaluation at `x` is the value at `x`. -/
+@[simp]
+theorem evalL_apply (x : closure (Ω : Set E)) (u : ContinuousW1p μ Ω p F) :
+    evalL μ p F x u = prev _ u x := by
+  simp [evalL]
+
+/-- The values at a point of two elements are at most as far apart as the elements. -/
+theorem dist_extendZero_prev_le (u v : ContinuousW1p μ Ω p F) (x : E) :
+    dist ((prev _ u).extendZero x) ((prev _ v).extendZero x) ≤ dist u v := by
+  by_cases hx : x ∈ closure (Ω : Set E)
+  · rw [ContinuousMap.extendZero_of_mem _ hx, ContinuousMap.extendZero_of_mem _ hx]
+    refine (ContinuousMap.dist_apply_le_dist _).trans ?_
+    rw [dist_eq_norm, dist_eq_norm, ← prev_sub]
+    exact norm_prev_le _ _
+  · simp [ContinuousMap.extendZero_of_notMem _ hx]
+
 /-! ### Restriction to a smaller open set -/
 
 private theorem hasWeakFDerivOn_restrict {O : Opens E} (hO : O ≤ Ω)
@@ -187,13 +251,19 @@ theorem prev_restrictL_apply {O : Opens E} [CompactSpace (closure (O : Set E))] 
 
 /-- The weak derivative of the restriction to a smaller open set is the restriction of the weak
 derivative. -/
+@[simp]
+theorem weakFDeriv_restrictL {O : Opens E} [CompactSpace (closure (O : Set E))] (hO : O ≤ Ω)
+    (u : ContinuousW1p μ Ω p F) :
+    weakFDeriv _ (restrictL hO u) =
+      Lp.restrictOfSubsetL (SetLike.coe_subset_coe.2 hO) (weakFDeriv _ u) := by
+  simp [weakFDeriv_coe, restrictL]
+
+/-- The weak derivative of the restriction to a smaller open set agrees almost everywhere there with
+the weak derivative. -/
 theorem coeFn_weakFDeriv_restrictL {O : Opens E} [CompactSpace (closure (O : Set E))] (hO : O ≤ Ω)
     (u : ContinuousW1p μ Ω p F) :
     weakFDeriv _ (restrictL hO u) =ᵐ[μ.restrict (O : Set E)] weakFDeriv _ u := by
-  have h : weakFDeriv _ (restrictL hO u) =
-      Lp.restrictOfSubsetL (SetLike.coe_subset_coe.2 hO) (weakFDeriv _ u) := by
-    simp [weakFDeriv_coe, restrictL]
-  rw [h]
+  rw [weakFDeriv_restrictL]
   exact Lp.coeFn_restrictOfSubsetL _ _
 
 /-! ### Scalar projections -/

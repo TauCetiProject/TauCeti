@@ -28,7 +28,8 @@ pseudoholomorphic for `t` near `t₀`, then `(t, y) ↦ exp_u (ξ t) (y)` is `C^
 In a bundle chart of `u^* TN` and a chart of `N`, the curves `exp_u (ξ t)` are obtained from the
 coordinates of `ξ t` by superposition with a smooth function. So they are a `C^n` family in
 `W^{1,p} ∩ C⁰` of a small disc, of solutions of `∂ₛv + J(v) ∂ₜv = 0`, and the theorem for families
-of solutions on a plane domain applies (`TauCeti.ContinuousW1p.contDiffAt_extendZero`).
+of solutions on a plane domain applies
+(`TauCeti.ContinuousW1p.contDiffAt_uncurry_extendZero_of_cauchyRiemannSection_eq_zero`).
 
 ## Main results
 
@@ -273,8 +274,9 @@ private theorem exists_contDiffAt_reading (hp : (finrank ℝ ℂ : ℝ≥0∞) <
   refine ⟨fun q ↦ (WeakDerivStep.prev _ (curveReading hu hU hr h a hO (ξ q.1))).extendZero q.2,
     ?_, ?_, ?_⟩
   · -- The readings form a family of zeros of the Cauchy–Riemann section on `O`.
-    exact ContinuousW1p.contDiffAt_extendZero (J := J.inChart a)
-      (by simpa [Complex.finrank_real_complex] using hp) hp_top (isOpen_extChartAt_target a)
+    exact ContinuousW1p.contDiffAt_uncurry_extendZero_of_cauchyRiemannSection_eq_zero
+      (J := J.inChart a) (by simpa [Complex.finrank_real_complex] using hp) hp_top
+      (isOpen_extChartAt_target a)
       (J.contDiffOn_inChart a) (fun w hw ↦ J.inChart_comp_inChart a hw)
       (((contDiffAt_curveReading hu hU hr (h := h) hO fun z hz ↦ (hread z hz).1).of_le
         (by exact_mod_cast le_top)).comp t₀ hξ)

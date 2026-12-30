@@ -19,7 +19,9 @@ product as the pair of its components (`ContMDiffMap.prodMk_fst_comp_snd_comp`),
 `C^n` function `e^{t f}` of a real `C^n` function `f` (`ContMDiffMap.expMul`), with inverse
 `e^{-t f}` (`ContMDiffMap.expMul_mul_expMul_neg`). A continuous map is a `C⁰` map
 (`ContMDiffMap.ofContinuous`), with the order written as the cast of the natural number `0`, and a
-`C^n` map between normed spaces is a bundled `C^n` map (`ContMDiffMap.ofContDiff`). For `n ≠ 0`,
+`C^n` map between normed spaces is a bundled `C^n` map (`ContMDiffMap.ofContDiff`). A family of maps
+is bundled at the indices where its members are `C^n`
+(`ContMDiffMap.exists_forall_coe_eq_of_contMDiff`). For `n ≠ 0`,
 the derivative of a composite of bundled `C^n` maps is the composite of their derivatives
 (`ContMDiffMap.mfderiv_comp`, and `ContMDiffMap.mvfderiv_comp` for a composite with values in a
 normed space).
@@ -120,6 +122,14 @@ def ofContDiff (f : E → E') (hf : ContDiff 𝕜 n f) : C^n⟮𝓘(𝕜, E), E;
 @[simp]
 theorem coe_ofContDiff (f : E → E') (hf : ContDiff 𝕜 n f) : ⇑(ofContDiff f hf) = f :=
   (rfl)
+
+/-- A family of maps, bundled as `C^n` maps at the indices where its members are `C^n`. At the other
+indices the value is the given map `u`. -/
+theorem exists_forall_coe_eq_of_contMDiff (u : C^n⟮I, M; I', M'⟯) {ι : Type*} (f : ι → M → M') :
+    ∃ V : ι → C^n⟮I, M; I', M'⟯, ∀ i, ContMDiff I I' n (f i) → ⇑(V i) = f i := by
+  classical
+  exact ⟨fun i ↦ if hi : ContMDiff I I' n (f i) then ⟨f i, hi⟩ else u, fun i hi ↦
+    congrArg DFunLike.coe (dite_eq_left hi)⟩
 
 /-- **The chain rule** for bundled `C^n` maps with `n ≠ 0`: `D (g ∘ f)(x) = D g(f x) ∘ D f(x)`. -/
 theorem mfderiv_comp (hn : n ≠ 0) (g : C^n⟮I', M'; J, N⟯) (f : C^n⟮I, M; I', M'⟯) (x : M) :

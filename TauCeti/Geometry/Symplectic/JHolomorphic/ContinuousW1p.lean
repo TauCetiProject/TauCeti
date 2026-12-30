@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.CauchyRiemann.Weak
 public import TauCeti.Analysis.Distribution.TestFunction.Banach
 public import TauCeti.Analysis.Sobolev.ContinuousW1p.Superposition
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Linearization
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap
 import TauCeti.Analysis.Sobolev.WeakDeriv.DifferentiableAt
+import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
 # The Cauchy–Riemann section on continuous `W^{1,p}` maps
@@ -23,7 +26,11 @@ an endomorphism `j` of `E`, and let `J : F → End F` be a field of endomorphism
 
 (`TauCeti.ContinuousW1p.cauchyRiemannSection`). For almost complex structures `j` and `J` its zeros
 are the weak solutions of the equation of `J`-holomorphic curves, and where `u` is differentiable it
-is the operator `TauCeti.cauchyRiemannOperator`.
+is the operator `TauCeti.cauchyRiemannOperator`. On an open subset of `ℂ`, with `j` the
+multiplication by `i`, the weak equation is `∂ₛu + J(u) ∂ₜu = 0`
+(`TauCeti.ContinuousW1p.cauchyRiemannSection_lsmul_I_eq_zero_iff`), and for `p > 2` its solutions
+are as regular in the interior as `J`
+(`TauCeti.ContinuousW1p.contDiffOn_extendZero_of_cauchyRiemannSection_eq_zero`).
 
 **Regularity in the map and the structure together.** The section is studied over a parameter space
 of structures: let `J (a, y)` be `C^n` in the parameter `a` of a normed space and the point `y` of
@@ -62,6 +69,10 @@ the two have the same zeros.
 
 * `TauCeti.ContinuousW1p.coeFn_cauchyRiemannSection`: its pointwise formula.
 * `TauCeti.ContinuousW1p.cauchyRiemannSection_eq_zero_iff`: its zeros are the weak solutions.
+* `TauCeti.ContinuousW1p.cauchyRiemannSection_lsmul_I_eq_zero_iff`: on a plane domain, the zeros `u`
+  of the section are the weak solutions of `∂ₛu + J(u) ∂ₜu = 0`, if `J(u x)² = -1` for all `x`.
+* `TauCeti.ContinuousW1p.contDiffOn_extendZero_of_cauchyRiemannSection_eq_zero`: for `p > 2` they
+  are of class `C^n` in the interior if `J` is.
 * `TauCeti.ContinuousW1p.cauchyRiemannSection_ae_eq_cauchyRiemannOperator_of_differentiableAt`:
   it is the classical operator where the map is differentiable.
 * `TauCeti.ContinuousW1p.coeFn_cauchyRiemannSection_superposition`: changes of target coordinates.
@@ -76,8 +87,8 @@ the two have the same zeros.
 ## References
 
 * D. McDuff, D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., Section 3.1
-  (the linearized operator) and Section 3.2 (the universal section over the almost complex
-  structures of finite regularity).
+  (the linearized operator), Section 3.2 (the universal section over the almost complex structures
+  of finite regularity) and Appendix B.4 (elliptic regularity).
 -/
 
 public section
@@ -195,6 +206,64 @@ theorem cauchyRiemannSection_eq_zero_iff (j : E →L[ℝ] E) {J : F → F →L[�
     filter_upwards [h, coeFn_cauchyRiemannSection j hJ] with x hx hs
   · rwa [hs, Pi.zero_apply, sub_eq_zero] at hx
   · rw [hs, Pi.zero_apply, sub_eq_zero, hx]
+
+section Plane
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  {Ω : Opens ℂ} [CompactSpace (closure (Ω : Set ℂ))] {J : V → V →L[ℝ] V} {W : Set V}
+
+/-- **Zeros of the Cauchy–Riemann section on a plane domain.** If `J` is an almost complex structure
+along `u`, that is, `J(u x)² = -1` for every `x`, and `J ∘ u` is continuous, then `u` is a zero of
+the section of `J` if and only if it is a weak solution of `∂ₛu + J(u) ∂ₜu = 0`. -/
+theorem cauchyRiemannSection_lsmul_I_eq_zero_iff {u : ContinuousW1p volume Ω p V}
+    (hJ : Continuous fun x ↦ J (prev _ u x))
+    (hJsq : ∀ x, J (prev _ u x) * J (prev _ u x) = -1) :
+    cauchyRiemannSection (ContinuousLinearMap.lsmul ℝ ℂ Complex.I) J u = 0 ↔
+      IsWeakCauchyRiemannOn p Ω (fun _ ↦ J) 0 (prev _ u).extendZero := by
+  rw [cauchyRiemannSection_eq_zero_iff _ hJ]
+  have key {z : ℂ} (hz : z ∈ Ω) :=
+    (weakFDeriv _ u z : ℂ →ₗ[ℝ] V).forall_apply_I_mul_eq_iff
+      (A := (J ((prev _ u).extendZero z) : V →ₗ[ℝ] V)) fun v ↦ by
+        rw [extendZero_of_mem _ (subset_closure hz)]
+        simpa using DFunLike.congr_fun (hJsq ⟨z, subset_closure hz⟩) v
+  constructor
+  · intro h
+    refine isWeakCauchyRiemannOn_iff_of_isOpen.2
+      ⟨(prev _ u).continuousOn_extendZero.mono subset_closure,
+        (ContinuousMap.memLp_extendZero volume p (prev _ u)).memLpLoc, _, hasWeakFDerivOn u,
+        (Lp.memLp (weakFDeriv _ u)).memLpLoc, ?_⟩
+    filter_upwards [h, ae_restrict_mem Ω.isOpen.measurableSet] with z hz hzΩ
+    exact (key hzΩ).1 fun w ↦ by simpa using DFunLike.congr_fun hz w
+  · intro h
+    filter_upwards [h.ae_eq_of_hasWeakFDerivOn_of_isOpen (hasWeakFDerivOn u),
+      ae_restrict_mem Ω.isOpen.measurableSet] with z hz hzΩ
+    exact ContinuousLinearMap.ext fun w ↦ by simpa using (key hzΩ).2 hz w
+
+/-- A zero of the Cauchy–Riemann section on a plane domain, with values in a set `W` on which `J` is
+a continuous almost complex structure, is a weak solution of `∂ₛu + J(u) ∂ₜu = 0`. -/
+theorem isWeakCauchyRiemannOn_of_cauchyRiemannSection_eq_zero (hJ : ContinuousOn J W)
+    (hJsq : ∀ x ∈ W, J x * J x = -1) {u : ContinuousW1p volume Ω p V} (hu : u ∈ mapsToSet W)
+    (h : cauchyRiemannSection (ContinuousLinearMap.lsmul ℝ ℂ Complex.I) J u = 0) :
+    IsWeakCauchyRiemannOn p Ω (fun _ ↦ J) 0 (prev _ u).extendZero :=
+  (cauchyRiemannSection_lsmul_I_eq_zero_iff (hJ.comp_continuous (prev _ u).continuous
+    (mem_mapsToSet.1 hu)) fun x ↦ hJsq _ (mem_mapsToSet.1 hu x)).1 h
+
+/-- **Interior regularity.** Let `2 < p`, and let `J` be an almost complex structure of class `C^n`,
+`n ≤ ∞`, on an open set `W`. The zeros of the Cauchy–Riemann section of `J` on a plane domain, with
+values in `W`, are of class `C^n` on the domain. -/
+theorem contDiffOn_extendZero_of_cauchyRiemannSection_eq_zero (hp : 2 < p) (hW : IsOpen W)
+    {n : ℕ∞} (hJ : ContDiffOn ℝ n J W) (hJsq : ∀ x ∈ W, J x * J x = -1)
+    {u : ContinuousW1p volume Ω p V} (hu : u ∈ mapsToSet W)
+    (h : cauchyRiemannSection (ContinuousLinearMap.lsmul ℝ ℂ Complex.I) J u = 0) :
+    ContDiffOn ℝ n (prev _ u).extendZero Ω := by
+  have hmaps : MapsTo (prev _ u).extendZero Ω W := fun z hz ↦ by
+    rw [extendZero_of_mem _ (subset_closure hz)]
+    exact mem_mapsToSet.1 hu _
+  exact contDiffOn_of_isWeakCauchyRiemannOn_of_sq_eq_neg_one hp hW hJ hmaps
+    (fun z hz v ↦ by simpa using DFunLike.congr_fun (hJsq _ (hmaps hz)) v)
+    (isWeakCauchyRiemannOn_of_cauchyRiemannSection_eq_zero hJ.continuousOn hJsq hu h)
+
+end Plane
 
 variable [FiniteDimensional ℝ E] in
 /-- The Cauchy–Riemann section is the classical Cauchy–Riemann operator at almost every point at
