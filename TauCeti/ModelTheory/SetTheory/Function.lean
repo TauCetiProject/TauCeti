@@ -23,7 +23,8 @@ The cardinality comparison is the usual one: an injection from `x` to `y` exists
 `ZFSet.card x ≤ ZFSet.card y` (`ZFSet.exists_isInjFunc_iff_card_le`), and a surjection bounds the
 cardinality of its target by that of its source (`ZFSet.IsSurjFunc.card_le`).
 
-The formulas are written with every quantifier bounded by `x`, by `y` or by the graph `f`, so that
+The formulas are written with every quantifier bounded by membership (with outer bounds `x`, `y`,
+and `f`, and inner bounds introduced by the embedded ordered-pair formulas), so that
 they are `Δ₀` and hence absolute for transitive sets and transitive classes: in a transitive set
 `M` or transitive class `C` with the inherited membership, the formula holds of three elements
 exactly when the third is the graph of a function (an injection, a surjection) from the first to
