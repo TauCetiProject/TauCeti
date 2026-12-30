@@ -94,8 +94,8 @@ variable (N : ElectricalNetwork (Fin 3)) [DecidableRel N.graph.Adj]
 
 /-- The total weight of the spanning trees of a network on `0, 1, 2`, one term for each pair of
 edges. Terms with a pair of conductance `0` vanish. -/
-theorem sum_prod_edgeCond_fin_three :
-    ∑ T ∈ N.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e =
+theorem sum_forestWeight_edgeCond_fin_three :
+    ∑ T ∈ N.graph.spanningTrees, forestWeight N.edgeCond T =
       N.cond 0 1 * N.cond 0 2 + N.cond 0 1 * N.cond 1 2 + N.cond 0 2 * N.cond 1 2 := by
   -- The grounded Laplacian at `2`, with rows and columns `0` and `1`.
   rw [← N.det_groundedLaplacian 2, ← Matrix.det_submatrix_equiv_self (finSuccAboveEquiv 2),
@@ -110,10 +110,10 @@ theorem sum_prod_edgeCond_fin_three :
 
 /-- The forests rooted at `{0, 2}` have total weight `c(0, 1) + c(1, 2)`. -/
 theorem sum_rootedForests_zero_two :
-    ∑ F ∈ N.graph.rootedForests {0, 2}, ∏ e ∈ F, N.edgeCond e = N.cond 0 1 + N.cond 1 2 := by
+    ∑ F ∈ N.graph.rootedForests {0, 2}, forestWeight N.edgeCond F = N.cond 0 1 + N.cond 1 2 := by
   rw [zero_two_eq_univ_erase, rootedForests_univ_erase,
     sum_image fun _ _ _ _ h => Sym2.congr_right.1 (singleton_injective h)]
-  simp only [prod_singleton, edgeCond_mk]
+  simp only [forestWeight_singleton, edgeCond_mk]
   -- Vertices that are not neighbours of `1` contribute conductance `0`.
   rw [N.symm 0 1, ← sum_pair (show (0 : Fin 3) ≠ 2 by decide), zero_two_eq_univ_erase]
   refine sum_subset (fun y hy => mem_erase.2 ⟨((mem_neighborFinset _ _ _).1 hy).ne', mem_univ y⟩)
@@ -124,7 +124,7 @@ theorem sum_rootedForests_zero_two :
 theorem sum_filter_rootedForests_zero_two :
     ∑ F ∈ N.graph.rootedForests {0, 2} with
         (fromEdgeSet ((F : Finset (Sym2 (Fin 3))) : Set (Sym2 (Fin 3)))).Reachable 1 0,
-      ∏ e ∈ F, N.edgeCond e = N.cond 0 1 := by
+      forestWeight N.edgeCond F = N.cond 0 1 := by
   rw [zero_two_eq_univ_erase, rootedForests_univ_erase, filter_image,
     sum_image fun _ _ _ _ h => Sym2.congr_right.1 (singleton_injective h),
     filter_congr fun y hy =>
@@ -147,7 +147,7 @@ theorem voltage_zero_two :
       0] := by
   classical
   have h02 : (0 : Fin 3) ≠ 2 := by decide
-  rw [← sum_prod_edgeCond_fin_three]
+  rw [← sum_forestWeight_edgeCond_fin_three]
   ext x
   fin_cases x
   · simp [← effResistance_def, N.effResistance_eq_sum_rootedForests_div h02,
@@ -165,19 +165,19 @@ variable [DecidableRel unitPath.graph.Adj]
 
 /-- The spanning trees of the unit path `0 — 1 — 2` have total weight `1`: the path is the only
 one. -/
-theorem sum_prod_edgeCond_unitPath :
-    ∑ T ∈ unitPath.graph.spanningTrees, ∏ e ∈ T, unitPath.edgeCond e = 1 := by
-  simp [sum_prod_edgeCond_fin_three, unitPath_cond]
+theorem sum_forestWeight_edgeCond_unitPath :
+    ∑ T ∈ unitPath.graph.spanningTrees, forestWeight unitPath.edgeCond T = 1 := by
+  simp [sum_forestWeight_edgeCond_fin_three, unitPath_cond]
 
 /-- **The forests of the unit path.** The forests rooted at `{0, 2}` are `{01}` and `{12}`, of
 weight `1` each. Both have `0` on the side of `0`, and `{01}` alone has `1` on that side: the
 weights are `2` and `1`. As the only spanning tree has weight `1`, these are the voltages at `0` and
 `1` of the unit current from `0` to `2`, and the first is `R(0 ↔ 2) = 2`. -/
 theorem sum_rootedForests_unitPath :
-    ∑ F ∈ unitPath.graph.rootedForests {0, 2}, ∏ e ∈ F, unitPath.edgeCond e = 2 ∧
+    ∑ F ∈ unitPath.graph.rootedForests {0, 2}, forestWeight unitPath.edgeCond F = 2 ∧
       ∑ F ∈ unitPath.graph.rootedForests {0, 2} with
           (fromEdgeSet ((F : Finset (Sym2 (Fin 3))) : Set (Sym2 (Fin 3)))).Reachable 1 0,
-        ∏ e ∈ F, unitPath.edgeCond e = 1 := by
+        forestWeight unitPath.edgeCond F = 1 := by
   rw [sum_rootedForests_zero_two, sum_filter_rootedForests_zero_two]
   constructor <;> norm_num [unitPath_cond]
 
@@ -191,9 +191,9 @@ variable [DecidableRel weightedTriangle.graph.Adj]
 
 /-- The three spanning trees of the triangle with `c(0, 1) = 1`, `c(1, 2) = 2` and `c(0, 2) = 3`
 have total weight `3 + 2 + 6 = 11`. -/
-theorem sum_prod_edgeCond_weightedTriangle :
-    ∑ T ∈ weightedTriangle.graph.spanningTrees, ∏ e ∈ T, weightedTriangle.edgeCond e = 11 := by
-  rw [sum_prod_edgeCond_fin_three]
+theorem sum_forestWeight_edgeCond_weightedTriangle :
+    ∑ T ∈ weightedTriangle.graph.spanningTrees, forestWeight weightedTriangle.edgeCond T = 11 := by
+  rw [sum_forestWeight_edgeCond_fin_three]
   norm_num [weightedTriangle_cond]
 
 /-- **The forests of the weighted triangle.** The forests rooted at `{0, 2}` are `{01}`, of weight
@@ -202,10 +202,10 @@ side: the weights are `3` and `1`. Dividing them by the weight `11` of the spann
 voltages `3/11` and `1/11` of `voltage_weightedTriangle_zero_two`. -/
 theorem sum_rootedForests_weightedTriangle :
     ∑ F ∈ weightedTriangle.graph.rootedForests {0, 2},
-        ∏ e ∈ F, weightedTriangle.edgeCond e = 3 ∧
+        forestWeight weightedTriangle.edgeCond F = 3 ∧
       ∑ F ∈ weightedTriangle.graph.rootedForests {0, 2} with
           (fromEdgeSet ((F : Finset (Sym2 (Fin 3))) : Set (Sym2 (Fin 3)))).Reachable 1 0,
-        ∏ e ∈ F, weightedTriangle.edgeCond e = 1 := by
+        forestWeight weightedTriangle.edgeCond F = 1 := by
   rw [sum_rootedForests_zero_two, sum_filter_rootedForests_zero_two]
   constructor <;> norm_num [weightedTriangle_cond]
 
@@ -223,11 +223,11 @@ forests rooted at `{a}` are the spanning trees, and each of them joins every ver
 theorem sum_rootedForests_div_eq_one (hN : N.graph.Connected) (a x : V) :
     (∑ F ∈ N.graph.rootedForests {a, a} with
         (fromEdgeSet ((F : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x a,
-        ∏ e ∈ F, N.edgeCond e) /
-      ∑ T ∈ N.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e = 1 := by
+        forestWeight N.edgeCond F) /
+      ∑ T ∈ N.graph.spanningTrees, forestWeight N.edgeCond T = 1 := by
   rw [pair_eq_singleton, rootedForests_singleton, filter_true_of_mem fun T hT =>
     (mem_spanningTrees.1 hT).2.connected.preconnected x a]
-  exact div_self (N.sum_prod_edgeCond_pos_iff.2 hN).ne'
+  exact div_self (N.sum_forestWeight_edgeCond_pos_iff.2 hN).ne'
 
 /-- **Distinct terminals are needed.** On a connected network the forest formula for the voltage
 fails for `a = z` at every vertex: the voltage is `0` and the quotient is `1`. -/
@@ -235,8 +235,8 @@ theorem voltage_self_ne_sum_rootedForests_div (hN : N.graph.Connected) (a x : V)
     N.voltage a a x ≠
       (∑ F ∈ N.graph.rootedForests {a, a} with
           (fromEdgeSet ((F : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x a,
-          ∏ e ∈ F, N.edgeCond e) /
-        ∑ T ∈ N.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e := by
+          forestWeight N.edgeCond F) /
+        ∑ T ∈ N.graph.spanningTrees, forestWeight N.edgeCond T := by
   rw [sum_rootedForests_div_eq_one N hN, voltage_self]
   simp
 

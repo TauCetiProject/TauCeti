@@ -48,10 +48,10 @@ weighted uniform spanning tree is invariant exactly when `ν` is invariant for t
 
 ## Main results
 
-* `TauCeti.ElectricalNetwork.sum_cond_mul_prod_edgeCond_treeStep`: the rooted weight
+* `TauCeti.ElectricalNetwork.sum_cond_mul_forestWeight_edgeCond_treeStep`: the rooted weight
   `c(r) w(T)` is stationary for the rooted-tree chain.
-* `TauCeti.ElectricalNetwork.sum_filter_cond_mul_prod_edgeCond_treeStep`: the part of this weight
-  that flows into `(r', T')` through one edge `s(r, r')` of `T'`.
+* `TauCeti.ElectricalNetwork.sum_filter_cond_mul_forestWeight_edgeCond_treeStep`: the part of this
+  weight that flows into `(r', T')` through one edge `s(r, r')` of `T'`.
 * `TauCeti.ElectricalNetwork.communicatingClass_rootedTreeWalk`: the rooted spanning trees form one
   communicating class of the chain, closed by
   `TauCeti.ElectricalNetwork.isClosedSet_rootedTreeWalk`.
@@ -87,11 +87,11 @@ through `s(r, r')`. The spanning trees `T` with `treeStep T r r' = T'` are those
 by replacing `s(r, r')` with an edge `s(u, r')`, `u` on the side of `r` in `T'` with `s(r, r')`
 deleted, and `c(r, r') w(T) = c(r', u) w(T')`. So they contribute the conductances from `r'` to the
 side of `r`, times `w(T')`. -/
-theorem sum_filter_cond_mul_prod_edgeCond_treeStep {r r' : V} {T' : Finset (Sym2 V)}
+theorem sum_filter_cond_mul_forestWeight_edgeCond_treeStep {r r' : V} {T' : Finset (Sym2 V)}
     (hT' : T' ∈ N.graph.spanningTrees) (hrr' : s(r, r') ∈ T') :
-    ∑ T ∈ N.graph.spanningTrees with treeStep T r r' = T', N.cond r r' * ∏ e ∈ T, N.edgeCond e =
+    ∑ T ∈ N.graph.spanningTrees with treeStep T r r' = T', N.cond r r' * forestWeight N.edgeCond T =
       ∑ u with (fromEdgeSet ((T'.erase s(r, r') : Finset (Sym2 V)) : Set (Sym2 V))).Reachable r u,
-        N.cond r' u * ∏ e ∈ T', N.edgeCond e := by
+        N.cond r' u * forestWeight N.edgeCond T' := by
   have h : r ≠ r' := (adj_of_mk_mem_spanningTrees hT' hrr').ne
   set F := T'.erase s(r, r') with hF
   have hFr := erase_mem_rootedForests_pair hT' hrr'
@@ -103,7 +103,7 @@ theorem sum_filter_cond_mul_prod_edgeCond_treeStep {r r' : V} {T' : Finset (Sym2
   -- An edge `s(u, r')` with `u` on the side of `r` is not in `F`.
   have hnotMem : ∀ {u}, (fromEdgeSet (F : Set (Sym2 V))).Reachable r u → s(u, r') ∉ F :=
     fun hru hu => hsep hru <| ((fromEdgeSet_adj _).2 ⟨hu, fun h => hsep hru (h ▸ .rfl)⟩).reachable
-  have hpos : 0 < ∏ e ∈ T', N.edgeCond e := prod_pos fun e he =>
+  have hpos : 0 < forestWeight N.edgeCond T' := forestWeight_pos fun e he =>
     N.edgeCond_pos_of_mem_edgeSet (mem_edgeFinset.1 ((mem_spanningTrees.1 hT').1 he))
   symm
   refine sum_bij_ne_zero (fun u _ _ => insert s(u, r') F) (fun u hu hc => ?_)
@@ -135,7 +135,7 @@ theorem sum_filter_cond_mul_prod_edgeCond_treeStep {r r' : V} {T' : Finset (Sym2
     exact ⟨w, mem_filter.2 ⟨mem_univ _, hFT ▸ hrw⟩, (mul_pos hc hpos).ne',
       by rw [hFT, insert_erase hw]⟩
   · -- The weights match: both sides are `c(r, r') c(r', u) w(F)`.
-    rw [prod_insert (hnotMem (mem_filter.1 hu).2), ← mul_prod_erase T' N.edgeCond hrr', ← hF,
+    rw [forestWeight_insert _ (hnotMem (mem_filter.1 hu).2), ← mul_forestWeight_erase _ hrr', ← hF,
       N.edgeCond_mk, N.edgeCond_mk, N.symm u r']
     ring
 
@@ -143,27 +143,27 @@ theorem sum_filter_cond_mul_prod_edgeCond_treeStep {r r' : V} {T' : Finset (Sym2
 vertex `r'` and every spanning tree `T'`, the weights `c(r) w(T)` of the rooted spanning trees
 `(r, T)`, carried to `(r', treeStep T r r')` with probability `c(r, r') / c(r)`, add up at
 `(r', T')` to `c(r') w(T')`; here `w(T) = ∏_{e ∈ T} c e`. -/
-theorem sum_cond_mul_prod_edgeCond_treeStep (r' : V) {T' : Finset (Sym2 V)}
+theorem sum_cond_mul_forestWeight_edgeCond_treeStep (r' : V) {T' : Finset (Sym2 V)}
     (hT' : T' ∈ N.graph.spanningTrees) :
     ∑ r, ∑ T ∈ N.graph.spanningTrees with treeStep T r r' = T',
-        N.cond r r' * ∏ e ∈ T, N.edgeCond e =
-      N.weight r' * ∏ e ∈ T', N.edgeCond e := by
+        N.cond r r' * forestWeight N.edgeCond T =
+      N.weight r' * forestWeight N.edgeCond T' := by
   classical
-  set W := ∏ e ∈ T', N.edgeCond e
+  set W := forestWeight N.edgeCond T'
   -- The vertex `r'` itself: the loop at `r'` leaves `T'` unchanged.
   have h₁ : ∑ T ∈ N.graph.spanningTrees with treeStep T r' r' = T',
-      N.cond r' r' * ∏ e ∈ T, N.edgeCond e = N.cond r' r' * W := by
+      N.cond r' r' * forestWeight N.edgeCond T = N.cond r' r' * W := by
     simp only [treeStep_self]
     rw [filter_eq', ite_eq_left hT', sum_singleton]
   -- A vertex `r ≠ r'` contributes through the vertices `u` on its side of `s(r, r') ∈ T'`.
   have h₂ : ∀ r ∈ univ.erase r', ∑ T ∈ N.graph.spanningTrees with treeStep T r r' = T',
-      N.cond r r' * ∏ e ∈ T, N.edgeCond e = ∑ u, if s(r, r') ∈ T' ∧
+      N.cond r r' * forestWeight N.edgeCond T = ∑ u, if s(r, r') ∈ T' ∧
         (fromEdgeSet ((T'.erase s(r, r') : Finset (Sym2 V)) : Set (Sym2 V))).Reachable r u
         then N.cond r' u * W else 0 := by
     intro r hr
     by_cases hrr' : s(r, r') ∈ T'
     · simp only [hrr', true_and]
-      rw [sum_filter_cond_mul_prod_edgeCond_treeStep N hT' hrr', sum_filter]
+      rw [sum_filter_cond_mul_forestWeight_edgeCond_treeStep N hT' hrr', sum_filter]
     · simp only [hrr', false_and, ite_false, sum_const_zero]
       refine sum_eq_zero fun T hT => absurd ?_ hrr'
       exact (mem_filter.1 hT).2 ▸ mk_mem_treeStep T (ne_of_mem_erase hr).symm
@@ -182,7 +182,7 @@ theorem sum_cond_mul_prod_edgeCond_treeStep (r' : V) {T' : Finset (Sym2 V)}
         ite_eq_left ⟨hw, huw.symm⟩]
       exact fun b _ hb => ite_eq_right fun ⟨hb₁, hb₂⟩ => hb (hwu b ⟨hb₁, hb₂.symm⟩)
   calc ∑ r, ∑ T ∈ N.graph.spanningTrees with treeStep T r r' = T',
-        N.cond r r' * ∏ e ∈ T, N.edgeCond e
+        N.cond r r' * forestWeight N.edgeCond T
       = N.cond r' r' * W + ∑ u, ∑ r ∈ univ.erase r', (if s(r, r') ∈ T' ∧
           (fromEdgeSet ((T'.erase s(r, r') : Finset (Sym2 V)) : Set (Sym2 V))).Reachable r u
           then N.cond r' u * W else 0) := by
@@ -285,8 +285,8 @@ probability `c(r) w(T) / (c_G Z)`, where `w(T) = ∏_{e ∈ T} c e` and `Z = ∑
 theorem stationaryMeasure_prod_ust_singleton_of_mem (r : V) {T : Finset (Sym2 V)}
     (hT : T ∈ N.graph.spanningTrees) :
     N.stationaryMeasure.prod N.ust {(r, T)} =
-      ENNReal.ofReal ((N.weight r * ∏ e ∈ T, N.edgeCond e) /
-        (N.totalWeight * ∑ T' ∈ N.graph.spanningTrees, ∏ e ∈ T', N.edgeCond e)) := by
+      ENNReal.ofReal ((N.weight r * forestWeight N.edgeCond T) /
+        (N.totalWeight * ∑ T' ∈ N.graph.spanningTrees, forestWeight N.edgeCond T')) := by
   rw [← Set.singleton_prod_singleton, Measure.prod_prod, stationaryMeasure_singleton,
     N.ust_singleton_of_mem hT,
     ← ENNReal.ofReal_mul (div_nonneg (N.weight_nonneg r) N.totalWeight_nonneg), div_mul_div_comm]
@@ -308,8 +308,8 @@ normalized rooted weight: `c(r, r') w(T) / (c_G Z)` if `T` is a spanning tree an
 private theorem prod_singleton_mul_rootedTreeWalk (r r' : V) (T T' : Finset (Sym2 V)) :
     N.stationaryMeasure.prod N.ust {(r, T)} * N.rootedTreeWalk (r, T) {(r', T')} =
       if T ∈ N.graph.spanningTrees ∧ treeStep T r r' = T' then
-        ENNReal.ofReal (N.cond r r' * (∏ e ∈ T, N.edgeCond e) /
-          (N.totalWeight * ∑ T' ∈ N.graph.spanningTrees, ∏ e ∈ T', N.edgeCond e)) else 0 := by
+        ENNReal.ofReal (N.cond r r' * forestWeight N.edgeCond T /
+          (N.totalWeight * ∑ T' ∈ N.graph.spanningTrees, forestWeight N.edgeCond T')) else 0 := by
   by_cases hT : T ∈ N.graph.spanningTrees
   swap
   · rw [N.stationaryMeasure_prod_ust_singleton_of_notMem r hT, zero_mul,
@@ -338,14 +338,14 @@ theorem invariant_rootedTreeWalk :
     · exact mul_eq_zero_of_right _ <| measure_mono_null (Set.singleton_subset_iff.2 hT') <|
         (Kernel.isClosedSet_def _ _).1 N.isClosedSet_rootedTreeWalk (r, T) hT
     · rw [N.stationaryMeasure_prod_ust_singleton_of_notMem r hT, zero_mul]
-  have h0 (r : V) (T : Finset (Sym2 V)) : 0 ≤ N.cond r r' * (∏ e ∈ T, N.edgeCond e) /
-      (N.totalWeight * ∑ T' ∈ N.graph.spanningTrees, ∏ e ∈ T', N.edgeCond e) :=
-    div_nonneg (mul_nonneg (N.nonneg r r') (prod_nonneg fun e _ => N.edgeCond_nonneg e))
+  have h0 (r : V) (T : Finset (Sym2 V)) : 0 ≤ N.cond r r' * forestWeight N.edgeCond T /
+      (N.totalWeight * ∑ T' ∈ N.graph.spanningTrees, forestWeight N.edgeCond T') :=
+    div_nonneg (mul_nonneg (N.nonneg r r') (forestWeight_nonneg fun e _ => N.edgeCond_nonneg e))
       (mul_nonneg N.totalWeight_nonneg
-        (sum_nonneg fun T _ => prod_nonneg fun e _ => N.edgeCond_nonneg e))
+        (sum_nonneg fun T _ => forestWeight_nonneg fun e _ => N.edgeCond_nonneg e))
   -- The mass flowing into `(r', T')` is a sum over the spanning trees that move to `T'`.
   rw [tsum_fintype, Fintype.sum_prod_type, N.stationaryMeasure_prod_ust_singleton_of_mem r' hT',
-    ← N.sum_cond_mul_prod_edgeCond_treeStep r' hT']
+    ← N.sum_cond_mul_forestWeight_edgeCond_treeStep r' hT']
   simp_rw [prod_singleton_mul_rootedTreeWalk, ← sum_filter, filter_and, filter_mem_eq_inter,
     univ_inter, inter_filter, inter_univ, ← ENNReal.ofReal_sum_of_nonneg fun T _ => h0 _ T]
   rw [← ENNReal.ofReal_sum_of_nonneg fun r _ => sum_nonneg fun T _ => h0 r T]

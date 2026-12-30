@@ -20,7 +20,7 @@ The square of side `2` is tiled by four rectangles whose ratios of width to heig
 * The network has three segments (`segmentEquiv`), at the levels `0, 1, 2` (`level_eq`). Two tiles
   are parallel wires between the upper two, so the conductances are `3 / 2`, `3 / 2` and `1 / 4`
   (`smithNetwork_cond_segmentEquiv_symm`).
-* The spanning trees have total weight `3` (`sum_prod_edgeCond_smithNetwork`).
+* The spanning trees have total weight `3` (`sum_forestWeight_edgeCond_smithNetwork`).
 * The effective resistance between the top and the bottom edge is `1`, the ratio of height to
   width of the square (`effResistance_smithNetwork`).
 
@@ -139,15 +139,15 @@ theorem smithNetwork_cond_segmentEquiv_symm (k l : Fin 3) :
   fin_cases k <;> fin_cases l <;> norm_num [Fin.ext_iff]
 
 /-- The total weight of the spanning trees of the Smith network is `3`. -/
-theorem sum_prod_edgeCond_smithNetwork [DecidableRel tiling.smithNetwork.graph.Adj] :
-    ∑ T ∈ tiling.smithNetwork.graph.spanningTrees, ∏ e ∈ T, tiling.smithNetwork.edgeCond e =
+theorem sum_forestWeight_edgeCond_smithNetwork [DecidableRel tiling.smithNetwork.graph.Adj] :
+    ∑ T ∈ tiling.smithNetwork.graph.spanningTrees, forestWeight tiling.smithNetwork.edgeCond T =
       3 := by
   have h : (tiling.tileIncMatrix ℝ).submatrix id (segmentEquiv.symm ∘ Fin.succ) =
       !![1, 0; 0, 1; -1, 1; -1, 1] := by
     ext i j
     simp only [submatrix_tileIncMatrix_symm, segmentEquiv_topOf, segmentEquiv_bottomOf]
     fin_cases i <;> fin_cases j <;> norm_num [Fin.ext_iff]
-  rw [tiling.sum_prod_edgeCond_smithNetwork_eq_det segmentEquiv (Fin.succ_injective 2)
+  rw [tiling.sum_forestWeight_edgeCond_smithNetwork_eq_det segmentEquiv (Fin.succ_injective 2)
     (Fin.range_succ 2), h, aspectRatio_tiling, Matrix.det_fin_two]
   norm_num [Matrix.mul_apply, Fin.sum_univ_four]
 

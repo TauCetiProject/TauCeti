@@ -72,7 +72,7 @@ theorem star_mem_spanningTrees (h₁ : N.graph.Adj 0 1) (h₂ : N.graph.Adj 0 2)
 theorem sum_treeStep_of_ne_zero (h₁ : N.graph.Adj 0 1) (h₂ : N.graph.Adj 0 2) {r : Fin 3}
     (hr : r ≠ 0) :
     ∑ T ∈ N.graph.spanningTrees with treeStep T r 0 = {s(0, 1), s(0, 2)},
-        N.cond r 0 * ∏ e ∈ T, N.edgeCond e =
+        N.cond r 0 * forestWeight N.edgeCond T =
       N.cond r 0 * (N.cond 0 1 * N.cond 0 2) := by
   classical
   have hrT : s(r, 0) ∈ ({s(0, 1), s(0, 2)} : Finset (Sym2 (Fin 3))) := by
@@ -87,20 +87,20 @@ theorem sum_treeStep_of_ne_zero (h₁ : N.graph.Adj 0 1) (h₂ : N.graph.Adj 0 2
     clear hv h hu hrT
     revert r v
     decide
-  rw [sum_filter_cond_mul_prod_edgeCond_treeStep N (star_mem_spanningTrees N h₁ h₂) hrT]
+  rw [sum_filter_cond_mul_forestWeight_edgeCond_treeStep N (star_mem_spanningTrees N h₁ h₂) hrT]
   simp_rw [hside]
-  rw [filter_eq' univ r, ite_eq_left (mem_univ r), sum_singleton, N.symm, prod_pair (by decide),
-    N.edgeCond_mk, N.edgeCond_mk]
+  rw [filter_eq' univ r, ite_eq_left (mem_univ r), sum_singleton, N.symm,
+    forestWeight_pair _ (by decide), N.edgeCond_mk, N.edgeCond_mk]
 
 /-- On a triangle, the weight flowing into `(0, {01, 02})` from the root `0` is that of the loop at
 `0`, which moves no tree. -/
 theorem sum_treeStep_zero (h₁ : N.graph.Adj 0 1) (h₂ : N.graph.Adj 0 2) :
     ∑ T ∈ N.graph.spanningTrees with treeStep T 0 0 = {s(0, 1), s(0, 2)},
-        N.cond 0 0 * ∏ e ∈ T, N.edgeCond e =
+        N.cond 0 0 * forestWeight N.edgeCond T =
       N.cond 0 0 * (N.cond 0 1 * N.cond 0 2) := by
   simp only [treeStep_self]
   rw [filter_eq', ite_eq_left (star_mem_spanningTrees N h₁ h₂), sum_singleton,
-    prod_pair (by decide), N.edgeCond_mk, N.edgeCond_mk]
+    forestWeight_pair _ (by decide), N.edgeCond_mk, N.edgeCond_mk]
 
 end Triangle
 
@@ -114,7 +114,7 @@ variable [DecidableRel unitTriangle.graph.Adj]
 are `0`, `1` and `1`. -/
 theorem sum_treeStep_unitTriangle (r : Fin 3) :
     ∑ T ∈ unitTriangle.graph.spanningTrees with treeStep T r 0 = {s(0, 1), s(0, 2)},
-        unitTriangle.cond r 0 * ∏ e ∈ T, unitTriangle.edgeCond e = ![0, 1, 1] r := by
+        unitTriangle.cond r 0 * forestWeight unitTriangle.edgeCond T = ![0, 1, 1] r := by
   have h₁ : unitTriangle.graph.Adj 0 1 := by simp [unitTriangle_cond]
   have h₂ : unitTriangle.graph.Adj 0 2 := by simp [unitTriangle_cond]
   by_cases hr : r = 0
@@ -127,7 +127,7 @@ theorem sum_treeStep_unitTriangle (r : Fin 3) :
 /-- On the unit triangle, the flows into `(0, {01, 02})` add up to `2 = c(0) w({01, 02})`. -/
 theorem sum_sum_treeStep_unitTriangle :
     ∑ r, ∑ T ∈ unitTriangle.graph.spanningTrees with treeStep T r 0 = {s(0, 1), s(0, 2)},
-        unitTriangle.cond r 0 * ∏ e ∈ T, unitTriangle.edgeCond e = 2 := by
+        unitTriangle.cond r 0 * forestWeight unitTriangle.edgeCond T = 2 := by
   simp only [sum_treeStep_unitTriangle, Fin.sum_univ_three]
   norm_num
 
@@ -152,7 +152,7 @@ variable [DecidableRel loopTriangle.graph.Adj]
 `(0, {01, 02})` from the roots `0`, `1` and `2` are `15`, `3` and `9`. -/
 theorem sum_treeStep_loopTriangle (r : Fin 3) :
     ∑ T ∈ loopTriangle.graph.spanningTrees with treeStep T r 0 = {s(0, 1), s(0, 2)},
-        loopTriangle.cond r 0 * ∏ e ∈ T, loopTriangle.edgeCond e = ![15, 3, 9] r := by
+        loopTriangle.cond r 0 * forestWeight loopTriangle.edgeCond T = ![15, 3, 9] r := by
   have h₁ : loopTriangle.graph.Adj 0 1 := by simp [loopTriangle_cond]
   have h₂ : loopTriangle.graph.Adj 0 2 := by simp [loopTriangle_cond]
   by_cases hr : r = 0
@@ -167,12 +167,12 @@ theorem sum_treeStep_loopTriangle (r : Fin 3) :
 `c(0) w({01, 02}) = 9 · 3 = 27`; without the loop term `15` they would add up to `12`. -/
 theorem sum_sum_treeStep_loopTriangle :
     ∑ r, ∑ T ∈ loopTriangle.graph.spanningTrees with treeStep T r 0 = {s(0, 1), s(0, 2)},
-        loopTriangle.cond r 0 * ∏ e ∈ T, loopTriangle.edgeCond e = 27 ∧
-      loopTriangle.weight 0 * ∏ e ∈ {s(0, 1), s(0, 2)}, loopTriangle.edgeCond e = 27 := by
+        loopTriangle.cond r 0 * forestWeight loopTriangle.edgeCond T = 27 ∧
+      loopTriangle.weight 0 * forestWeight loopTriangle.edgeCond {s(0, 1), s(0, 2)} = 27 := by
   refine ⟨?_, ?_⟩
   · simp only [sum_treeStep_loopTriangle, Fin.sum_univ_three]
     norm_num
-  · rw [prod_pair (by decide), weight_eq_sum, Fin.sum_univ_three]
+  · rw [forestWeight_pair _ (by decide), weight_eq_sum, Fin.sum_univ_three]
     norm_num [loopTriangle_cond]
 
 end Loop
@@ -187,11 +187,11 @@ theorem sum_sum_treeStep_div_weight_weightedTriangle
     [DecidableRel weightedTriangle.graph.Adj] :
     ∑ r, ∑ T ∈ weightedTriangle.graph.spanningTrees with treeStep T r 0 = {s(0, 1), s(0, 2)},
         weightedTriangle.cond r 0 / weightedTriangle.weight r *
-          ∏ e ∈ T, weightedTriangle.edgeCond e = 1 + 9 / 5 ∧
-      ∏ e ∈ {s(0, 1), s(0, 2)}, weightedTriangle.edgeCond e = 3 := by
+          forestWeight weightedTriangle.edgeCond T = 1 + 9 / 5 ∧
+      forestWeight weightedTriangle.edgeCond {s(0, 1), s(0, 2)} = 3 := by
   have h₁ : weightedTriangle.graph.Adj 0 1 := by simp [weightedTriangle_cond]
   have h₂ : weightedTriangle.graph.Adj 0 2 := by simp [weightedTriangle_cond]
-  refine ⟨?_, by rw [prod_pair (by decide)]; norm_num [weightedTriangle_cond]⟩
+  refine ⟨?_, by rw [forestWeight_pair _ (by decide)]; norm_num [weightedTriangle_cond]⟩
   simp_rw [div_mul_eq_mul_div, ← sum_div]
   rw [Fin.sum_univ_three, sum_treeStep_zero _ h₁ h₂, sum_treeStep_of_ne_zero _ h₁ h₂ (by decide),
     sum_treeStep_of_ne_zero _ h₁ h₂ (by decide)]

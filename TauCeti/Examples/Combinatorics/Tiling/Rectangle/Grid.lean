@@ -58,8 +58,8 @@ example : tallTile.smithNetwork.effResistance (tallTileSegment 1) (tallTileSegme
 /-- The total weight of the spanning trees is not an integer. -/
 example [DecidableRel tallTile.smithNetwork.graph.Adj] :
     ∑ T ∈ tallTile.smithNetwork.graph.spanningTrees,
-      ∏ e ∈ T, tallTile.smithNetwork.edgeCond e = 1 / 2 :=
-  (sum_prod_edgeCond_grid 1 1 one_pos two_pos).trans (by norm_num)
+      forestWeight tallTile.smithNetwork.edgeCond T = 1 / 2 :=
+  (sum_forestWeight_edgeCond_grid 1 1 one_pos two_pos).trans (by norm_num)
 
 /-! ### Two unit squares in parallel and in series -/
 
@@ -134,8 +134,8 @@ theorem voltage_squareGrid (s : Fin 3) :
 /-- The spanning trees have total weight `4`: one of two squares is chosen in each row. -/
 example [DecidableRel squareGrid.smithNetwork.graph.Adj] :
     ∑ T ∈ squareGrid.smithNetwork.graph.spanningTrees,
-      ∏ e ∈ T, squareGrid.smithNetwork.edgeCond e = 4 :=
-  (sum_prod_edgeCond_grid 2 2 one_pos one_pos).trans (by norm_num)
+      forestWeight squareGrid.smithNetwork.edgeCond T = 4 :=
+  (sum_forestWeight_edgeCond_grid 2 2 one_pos one_pos).trans (by norm_num)
 
 /-- The Smith multigraph, with one edge for each square, has four spanning trees. -/
 example : Nat.card squareGrid.smithMultigraph.SpanningTree = 4 :=

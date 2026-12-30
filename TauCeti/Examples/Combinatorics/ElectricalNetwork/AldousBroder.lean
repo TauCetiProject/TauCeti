@@ -89,14 +89,15 @@ theorem markovChainLaw_firstEntranceTree_weightedTriangle (x : Fin 3) :
     rw [← spanningTrees_triangle]
     ext; simp [subset_iff, graph_weightedTriangle]
   have hZ : ∑ T ∈ weightedTriangle.graph.spanningTrees,
-      ∏ e ∈ T, weightedTriangle.edgeCond e = 11 := by
+      forestWeight weightedTriangle.edgeCond T = 11 := by
     rw [hS, sum_insert (by decide), sum_insert (by decide), sum_singleton,
-      prod_pair (by decide), prod_pair (by decide), prod_pair (by decide)]
+      forestWeight_pair _ (by decide), forestWeight_pair _ (by decide),
+      forestWeight_pair _ (by decide)]
     norm_num [weightedTriangle_cond]
   simp only [measureReal_def, markovChainLaw_firstEntranceTree_eq _ weightedTriangle_preconnected]
   simp only [← measureReal_def]
   refine ⟨?_, ?_, ?_⟩ <;>
-  · rw [ust_real_singleton_of_mem _ (by rw [hS]; decide), hZ, prod_pair (by decide)]
+  · rw [ust_real_singleton_of_mem _ (by rw [hS]; decide), hZ, forestWeight_pair _ (by decide)]
     norm_num [weightedTriangle_cond]
 
 /-! ### A loop -/
