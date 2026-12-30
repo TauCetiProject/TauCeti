@@ -37,6 +37,9 @@ tree has an odd number of vertices.
   vertex at position `i` come immediately after the position `i`.
 * `BinaryTree.add_numNodes_right_getElem_inorderSubtrees_lt_or_le`: a vertex together with its right
   subtree occupies an interval of positions, and two such intervals are disjoint or nested.
+* `BinaryTree.getElem_mem_inorderSubtrees_right_getElem`,
+  `BinaryTree.getElem_mem_inorderSubtrees_left_getElem`: the vertices immediately before and after a
+  subtree in symmetric order are ancestors of it.
 * `BinaryTree.isComplete_node`: the recursive description of complete trees.
 * `BinaryTree.IsComplete.odd_numNodes`: a nonempty complete tree has an odd number of vertices.
 
@@ -49,7 +52,8 @@ tree has an odd number of vertices.
   `BinaryTree.isComplete_node`. The consecutive labels of a subtree follow `exists_subtreeAt_eq` in
   `EnumerativeCombinatorics/Permutation/CDIndex/MinMaxTree.lean` there, which finds a subtree by its
   label, and the comparison of two right subtrees corresponds to `rightLabels_laminar` in the same
-  file.
+  file. The vertices next to a subtree correspond to the letters next to the factor in
+  `exists_block` in the same file, which is a statement about min-max trees.
 -/
 
 public section
@@ -194,6 +198,70 @@ theorem add_numNodes_right_getElem_inorderSubtrees_lt_or_le (t : BinaryTree α) 
         List.getElem_append_cons_add_succ _ _ _ rfl (by omega)]
       have := hr (i := i) (j := j) (by omega) hj'
       omega
+
+/-- The vertex immediately before a subtree in symmetric order is an ancestor of it: the subtree is
+contained in the right subtree of this vertex. The subtree rooted at the vertex at position `i`
+begins at the position `i - left.numNodes`. -/
+theorem getElem_mem_inorderSubtrees_right_getElem (t : BinaryTree α) {i j : ℕ}
+    (hi : i < t.inorderSubtrees.length) (h : j + t.inorderSubtrees[i].left.numNodes + 1 = i) :
+    t.inorderSubtrees[i] ∈ (t.inorderSubtrees[j]'(by omega)).right.inorderSubtrees := by
+  induction t generalizing i j with
+  | nil => simp at hi
+  | node a l r hl hr =>
+    simp only [inorderSubtrees_node] at hi h ⊢
+    rcases lt_trichotomy i l.inorderSubtrees.length with hi' | rfl | hi'
+    · simp only [List.getElem_append_left hi'] at h ⊢
+      rw [List.getElem_append_left (by omega)]
+      exact hl hi' h
+    · -- The tree itself begins at the first position.
+      rw [List.getElem_of_append rfl rfl, left, length_inorderSubtrees] at h
+      omega
+    · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_lt hi'
+      have hir : i < r.inorderSubtrees.length := by
+        simp only [List.length_append, List.length_cons] at hi
+        omega
+      simp only [List.getElem_append_cons_add_succ _ _ _ rfl hir] at h ⊢
+      -- The left subtree lies in `r`, so it has at most `i` vertices.
+      obtain ⟨p, q, -, hp⟩ := r.exists_inorder_eq_append_inorder_getElem_inorderSubtrees hir
+      obtain rfl | hj := Nat.eq_or_lt_of_le (show l.inorderSubtrees.length ≤ j by omega)
+      · rw [List.getElem_of_append rfl rfl, right]
+        exact List.getElem_mem hir
+      · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_lt hj
+        rw [List.getElem_append_cons_add_succ _ _ _ rfl (by omega)]
+        exact hr hir (by omega)
+
+/-- The vertex immediately after a subtree in symmetric order is an ancestor of it: the subtree is
+contained in the left subtree of this vertex. The subtree rooted at the vertex at position `i` ends
+at the position `i + right.numNodes`. -/
+theorem getElem_mem_inorderSubtrees_left_getElem (t : BinaryTree α) {i j : ℕ}
+    (hi : i < t.inorderSubtrees.length) (hj : j < t.inorderSubtrees.length)
+    (h : i + t.inorderSubtrees[i].right.numNodes + 1 = j) :
+    t.inorderSubtrees[i] ∈ t.inorderSubtrees[j].left.inorderSubtrees := by
+  induction t generalizing i j with
+  | nil => simp at hi
+  | node a l r hl hr =>
+    simp only [inorderSubtrees_node] at hi hj h ⊢
+    rcases lt_trichotomy i l.inorderSubtrees.length with hi' | rfl | hi'
+    · have hend := l.add_numNodes_right_getElem_inorderSubtrees_lt hi'
+      rw [← l.length_inorderSubtrees] at hend
+      simp only [List.getElem_append_left hi'] at h ⊢
+      obtain hj' | rfl := Nat.lt_or_eq_of_le (show j ≤ l.inorderSubtrees.length by omega)
+      · rw [List.getElem_append_left hj']
+        exact hl hi' hj' h
+      · rw [List.getElem_of_append (l₁ := l.inorderSubtrees) rfl rfl, left]
+        exact List.getElem_mem hi'
+    · -- The tree itself ends at the last position.
+      rw [List.getElem_of_append rfl rfl, right, ← length_inorderSubtrees] at h
+      simp only [List.length_append, List.length_cons] at hj
+      omega
+    · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_lt hi'
+      obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_lt (show l.inorderSubtrees.length < j by omega)
+      simp only [List.length_append, List.length_cons] at hi hj
+      have hir : i < r.inorderSubtrees.length := by omega
+      have hjr : j < r.inorderSubtrees.length := by omega
+      simp only [List.getElem_append_cons_add_succ _ _ _ rfl hir,
+        List.getElem_append_cons_add_succ _ _ _ rfl hjr] at h ⊢
+      exact hr hir hjr (by omega)
 
 /-- The subtrees rooted at the vertices are not empty. -/
 @[simp]

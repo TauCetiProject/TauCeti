@@ -30,8 +30,9 @@ over a commutative ring `R`, the `B`-modules of finite length over `R` are the i
 (`ModuleCat.isFiniteLength_inverseImage_restrictScalars_iff`).
 
 The modules of a given length `n : ℕ` form the object property `ModuleCat.hasLength R n`, closed
-under isomorphisms. A module has at most one length (`ModuleCat.hasLength.unique`), and the modules
-of length zero are the zero modules (`ModuleCat.hasLength_zero_iff`).
+under isomorphisms. A module has at most one length (`ModuleCat.hasLength.unique`), the modules of
+length `n` have finite length (`ModuleCat.hasLength.isFiniteLength`), and the modules of length zero
+are the zero modules (`ModuleCat.hasLength_zero_iff`).
 -/
 
 public section
@@ -116,6 +117,11 @@ instance (n : ℕ) : (hasLength.{u} R n).IsClosedUnderIsomorphisms where
 theorem hasLength.unique {m n : ℕ} {M : ModuleCat.{u} R} (hm : hasLength R m M)
     (hn : hasLength R n M) : m = n := by
   exact_mod_cast (hasLength_iff.mp hm).symm.trans (hasLength_iff.mp hn)
+
+/-- A module of length `n`, for a natural number `n`, has finite length. -/
+theorem hasLength.isFiniteLength {n : ℕ} {M : ModuleCat.{u} R} (h : hasLength R n M) :
+    IsFiniteLength R M :=
+  Module.length_ne_top_iff.mp <| (hasLength_iff.mp h).trans_ne (ENat.natCast_ne_top n)
 
 /-- The modules of length zero are the zero modules. -/
 theorem hasLength_zero_iff {M : ModuleCat.{u} R} : hasLength R 0 M ↔ IsZero M := by

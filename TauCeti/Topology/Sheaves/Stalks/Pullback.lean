@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.RingedSpace.Stalks
 public import Mathlib.Topology.Sheaves.Functors
 public import TauCeti.Topology.Sheaves.Stalks
 
@@ -247,31 +246,27 @@ variable (C : Type*) [Category.{u} C] [HasColimits C] {X Y : TopCat.{u}} {f : Y 
 noncomputable def sheafPullbackCompStalkFunctorIso (y : Y) :
     hf.sheafPullback C ⋙ TopCat.Sheaf.forget C Y ⋙ TopCat.Presheaf.stalkFunctor C y ≅
       TopCat.Sheaf.forget C X ⋙ TopCat.Presheaf.stalkFunctor C (f y) :=
-  NatIso.ofComponents
-    (fun F ↦ AlgebraicGeometry.PresheafedSpace.restrictStalkIso ⟨X, F.obj⟩ hf y) fun α ↦
-      -- `restrictStalkIso` is `colimit.pre` along `hf.functorNhds y` by definition.
-      (colimit.pre_map (Functor.whiskerLeft (OpenNhds.inclusion (f y)).op α.hom)
-        (hf.functorNhds y).op).symm
+  (TopCat.Sheaf.forget C X).isoWhiskerLeft
+    (hf.isOpenMap.whiskeringLeftCompStalkFunctorIso y)
 
 /-- `sheafPullbackCompStalkFunctorIso` sends the germ at `y` of a section over `V` to its germ at
 `f y` as a section over `f '' V`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem germ_comp_sheafPullbackCompStalkFunctorIso_hom_app (y : Y) (F : X.Sheaf C) (V : Opens Y)
     (hy : y ∈ V) :
     ((hf.sheafPullback C).obj F).presheaf.germ V y hy ≫
         (hf.sheafPullbackCompStalkFunctorIso C y).hom.app F =
       F.presheaf.germ (hf.functor.obj V) (f y) ⟨y, hy, rfl⟩ :=
-  AlgebraicGeometry.PresheafedSpace.restrictStalkIso_hom_eq_germ ⟨X, F.obj⟩ hf V y hy
+  TopCat.Presheaf.germ_whiskeringLeftCompStalkFunctorIso_hom_app hf.isOpenMap y F.presheaf V hy
 
 /-- The inverse of `sheafPullbackCompStalkFunctorIso` sends the germ at `f y` of a section over
 `f '' V` to its germ at `y` as a section of the restriction over `V`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem germ_comp_sheafPullbackCompStalkFunctorIso_inv_app (y : Y) (F : X.Sheaf C) (V : Opens Y)
     (hy : y ∈ V) :
     F.presheaf.germ (hf.functor.obj V) (f y) ⟨y, hy, rfl⟩ ≫
         (hf.sheafPullbackCompStalkFunctorIso C y).inv.app F =
       ((hf.sheafPullback C).obj F).presheaf.germ V y hy :=
-  (((hf.sheafPullbackCompStalkFunctorIso C y).app F).comp_inv_eq).2
-    (hf.germ_comp_sheafPullbackCompStalkFunctorIso_hom_app C y F V hy).symm
+  TopCat.Presheaf.germ_whiskeringLeftCompStalkFunctorIso_inv_app hf.isOpenMap y F.presheaf V hy
 
 end Topology.IsOpenEmbedding

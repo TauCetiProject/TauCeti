@@ -105,6 +105,11 @@ two shorter closed walks, one of them of odd length.
   different distances from every vertex of their component, and
   `SimpleGraph.Colorable.dist_eq_dist_add_one_of_adj_of_reachable`: these distances differ by
   exactly `1`.
+* `SimpleGraph.Coloring.eq_not_of_adj`: in a graph coloured by `Bool`, adjacent vertices have
+  opposite colours. Hence `SimpleGraph.Coloring.natCard_adj_eq_degree` and
+  `SimpleGraph.Coloring.natCard_adj_adj_eq_ncard_commonNeighbors`: counting the neighbours of a
+  vertex, or its common neighbours with another vertex, within the opposite colour class counts
+  all of them.
 * `SimpleGraph.Coloring.eq_or_eq_recolorOfEquiv_boolNot`: on a preconnected graph, two
   `Bool`-colourings agree or differ by exchanging the colours.
 * `SimpleGraph.Coloring.agreementEquiv`: the `Bool`-colourings of a graph with a `Bool`-colouring
@@ -678,6 +683,29 @@ end SimpleGraph
 namespace SimpleGraph.Coloring
 
 variable {V : Type*} {G : SimpleGraph V}
+
+/-- In a graph coloured by `Bool`, adjacent vertices have opposite colours. -/
+theorem eq_not_of_adj (c : G.Coloring Bool) {x y : V} (h : G.Adj x y) : c y = !c x :=
+  Bool.eq_not.2 (c.valid h).symm
+
+/-- In a graph coloured by `Bool`, the number of neighbours of `x` in the colour class not
+containing `x` is the degree of `x`. -/
+theorem natCard_adj_eq_degree (c : G.Coloring Bool) {b : Bool} {x : V} [Fintype (G.neighborSet x)]
+    (hx : c x ≠ b) : Nat.card {y : {y // c y = b} // G.Adj x y} = G.degree x := by
+  rw [Nat.card_congr (Equiv.subtypeSubtypeEquivSubtype fun h ↦
+      (c.eq_not_of_adj h).trans (Bool.eq_not.2 hx.symm).symm),
+    ← G.ncard_neighborSet x, ← Nat.card_coe_set_eq]
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun y ↦ (G.mem_neighborSet x y).symm)
+
+/-- In a graph coloured by `Bool`, the number of common neighbours of `x` and `y` in the colour
+class not containing `x` is the number of all common neighbours of `x` and `y`. -/
+theorem natCard_adj_adj_eq_ncard_commonNeighbors (c : G.Coloring Bool) {b : Bool} {x : V}
+    (hx : c x ≠ b) (y : V) :
+    Nat.card {z : {z // c z = b} // G.Adj x z ∧ G.Adj y z} = (G.commonNeighbors x y).ncard := by
+  have hb {z : V} (h : G.Adj x z ∧ G.Adj y z) : c z = b :=
+    (c.eq_not_of_adj h.1).trans (Bool.eq_not.2 hx.symm).symm
+  rw [Nat.card_congr (Equiv.subtypeSubtypeEquivSubtype hb), ← Nat.card_coe_set_eq]
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ G.mem_commonNeighbors.symm)
 
 /-- **A preconnected graph has at most two colourings by `Bool`**: any two of them agree, or are
 exchanged by `not`. -/

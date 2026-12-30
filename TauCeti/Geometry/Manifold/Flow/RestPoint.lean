@@ -20,7 +20,8 @@ import TauCeti.Geometry.Manifold.VectorField.Regularity
 /-!
 # The flow near a rest point
 
-If a vector field `v` vanishes at `p`, then `p` lies in the flow domain at every time. If `v`
+If a vector field `v` vanishes at `p`, then `p` lies in the flow domain at every time
+(`TauCeti.mem_flowDomain_of_eq_zero` from `TauCeti.Geometry.Manifold.Flow.Basic`). If `v`
 is C¹ at `p`, every time-`t` map fixes `p` (`ContMDiffAt.flowOf_eq_self_of_eq_zero`). On a
 boundaryless Hausdorff manifold modelled on a Banach space, for a C¹ field, the differentials
 `dφ_t(p) : T_p M → T_p M` of these maps form a one-parameter family of operators on
@@ -56,8 +57,7 @@ nondegeneracy there.
 
 ## Main results
 
-* `TauCeti.mem_flowDomain_of_eq_zero`, `ContMDiffAt.flowOf_eq_self_of_eq_zero`: the flow is defined
-  at a rest point for all time and fixes it if the field is C¹ there.
+* `ContMDiffAt.flowOf_eq_self_of_eq_zero`: the flow fixes a rest point if the field is C¹ there.
 * `ContMDiffAt.eq_of_tendsto_flowOf_of_eq_zero`: the trajectory of a rest point, at which the field
   is C¹, converges to no other point.
 * `ContMDiffAt.eq_of_flowOf_eq_of_eq_zero`: the flow reaches a rest point, at which the field is
@@ -99,11 +99,6 @@ namespace TauCeti
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   {v : (x : M) → TangentSpace I x} {p : M}
-
-/-- **The flow is defined at a rest point for all time.** -/
-theorem mem_flowDomain_of_eq_zero (hp : v p = 0) (t : ℝ) : (t, p) ∈ flowDomain v :=
-  mem_flowDomain.2 ((isMIntegralCurve_const hp).maximalIntegralCurveInterval_eq_univ rfl ▸
-    mem_univ t)
 
 /-- The flow fixes a rest point at which the vector field is C¹. -/
 theorem _root_.ContMDiffAt.flowOf_eq_self_of_eq_zero [IsManifold I 1 M]

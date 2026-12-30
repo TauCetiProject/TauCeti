@@ -43,6 +43,8 @@ On a manifold, the corresponding statements on one-periodic orbits and their non
 
 ## Main results
 
+* `TauCeti.SymplecticForm.periodicOrbitsIn.rotate`: the bijection `x ↦ x(· + a)` from the
+  one-periodic orbits of `H` in a set `K` to those of `H_a`.
 * `TauCeti.SymplecticForm.orbitConleyZehnderIndex_comp_add_right`: the rotation identity
   `CZ(H_a, x_a) = CZ(H, x)`.
 
@@ -64,8 +66,40 @@ open scoped unitInterval NNReal Manifold
 namespace TauCeti.SymplecticForm
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  (ω : SymplecticForm V) {H : ℝ → V → ℝ} {x : ℝ → V}
+  {ω : SymplecticForm V} {H : ℝ → V → ℝ} {K : Set V} {x : ℝ → V}
 
+/-- Moving the time origin by `a` turns the one-periodic orbits of `H` in `K` into those of
+`t ↦ H (t + a)`. -/
+theorem comp_add_right_mem_periodicOrbitsIn (hx : x ∈ ω.periodicOrbitsIn H K)
+    (a : ℝ) : (fun t ↦ x (t + a)) ∈ ω.periodicOrbitsIn (fun t ↦ H (t + a)) K := by
+  obtain ⟨hp, hd, hm⟩ := mem_periodicOrbitsIn.1 hx
+  exact mem_periodicOrbitsIn.2 ⟨fun t ↦ by simp only [add_right_comm t 1 a, hp (t + a)],
+    fun t ↦ (hd (t + a)).comp_add_const t a, fun t ↦ hm (t + a)⟩
+
+/-- **The rotation of the one-periodic orbits**: the bijection `x ↦ x(· + a)` from the one-periodic
+orbits of `H` in `K` to those of the Hamiltonian `t ↦ H (t + a)`. -/
+def periodicOrbitsIn.rotate (a : ℝ) :
+    ω.periodicOrbitsIn H K ≃ ω.periodicOrbitsIn (fun t ↦ H (t + a)) K where
+  toFun x := ⟨fun t ↦ x.val (t + a), comp_add_right_mem_periodicOrbitsIn x.property a⟩
+  invFun y := ⟨fun t ↦ y.val (t + -a), by
+    simpa only [neg_add_cancel_right] using comp_add_right_mem_periodicOrbitsIn y.property (-a)⟩
+  left_inv x := by simp
+  right_inv y := by simp
+
+/-- The rotated orbit is `t ↦ x (t + a)`. -/
+@[simp]
+theorem periodicOrbitsIn.coe_rotate (a : ℝ) (x : ω.periodicOrbitsIn H K) :
+    (periodicOrbitsIn.rotate a x).val = fun t ↦ x.val (t + a) :=
+  (rfl)
+
+/-- The inverse of the rotation by `a` is the rotation by `-a`. -/
+@[simp]
+theorem periodicOrbitsIn.coe_rotate_symm (a : ℝ)
+    (y : ω.periodicOrbitsIn (fun t ↦ H (t + a)) K) :
+    ((periodicOrbitsIn.rotate a).symm y).val = fun t ↦ y.val (t + -a) :=
+  (rfl)
+
+variable (ω) in
 /-- **The rotation identity for Hamiltonian orbits.** Let `H` be a jointly `C²` Hamiltonian of
 period one in time on a finite-dimensional symplectic vector space and `x` a continuous path of
 period one, for instance a one-periodic orbit of `H`. Moving the time origin by `a`, the
