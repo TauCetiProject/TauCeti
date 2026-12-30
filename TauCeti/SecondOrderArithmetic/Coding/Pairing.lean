@@ -37,6 +37,10 @@ the possible coordinates of a bounded pair code are bounded (`Σ⁰₀`) operati
 * `TauCeti.SecondOrderArithmetic.L2.pair_inj`: `(i, j) = (i', j') ↔ i = i' ∧ j = j'`.
 * `TauCeti.SecondOrderArithmetic.L2.exPairFormula`: bounded `Σ⁰₀` existential decoding of a pair
   code `t = (a, b)`.
+* `TauCeti.SecondOrderArithmetic.L2.exists_codedSet_pair_rel` and
+  `TauCeti.SecondOrderArithmetic.L2.exists_codedSet_pair_pair_rel`: coded-set existence for binary
+  and ternary relations encoded via `L2.pair` in models of `basicAxioms`, `Σ⁰₀` induction, and
+  `Σ⁰₀` comprehension.
 
 ## References
 
@@ -217,11 +221,15 @@ theorem exPairFormula_def {α : Type u'} {β : Type v'} {n s : ℕ} (t : L2.Term
     (exPairFormula t φ).renameS τ = exPairFormula t (φ.renameS τ) := by
   simp [exPairFormula_def]
 
+/-- `exPairFormula t φ` is `Σ⁰₀` if and only if its body `φ` is `Σ⁰₀`. -/
 @[simp] theorem isSigma00_exPairFormula_iff {α : Type u'} {β : Type v'} {n s : ℕ}
     (t : L2.Term (α ⊕ Fin n)) (φ : SecondOrder.BoundedFormula L2 α β (n + 2) s) :
     (exPairFormula t φ).IsSigma00 ↔ φ.IsSigma00 := by
   simp [exPairFormula_def]
 
+/-- In any model of `basicAxioms` and `Σ⁰₀` induction, `exPairFormula t φ` holds iff `t`
+realizes a pair `pair a b` such that `φ` holds with `a` and `b` appended to the bound-variable
+valuation. -/
 @[simp] theorem realize_exPairFormula {α : Type u'} {β : Type v'} {N : Type w}
     [L2.Structure N] {M : SecondOrder.Model N} (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     {n s : ℕ} {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M}
@@ -232,14 +240,82 @@ theorem exPairFormula_def {α : Type u'} {β : Type v'} {n s : ℕ} (t : L2.Term
   simp only [exPairFormula_def, realize_exLtN, SecondOrder.BoundedFormula.realize_inf,
     SecondOrder.BoundedFormula.realize_equal, realize_pairTerm, realize_add, realize_one,
     Function.comp_apply, FirstOrder.Language.Term.realize_var, Sum.elim_inr, Fin.snoc_last,
-    Fin.snoc_castSucc, Term.realize_liftAt_self (k := 1), Term.realize_liftAt_self (k := 2),
-    Fin.snoc_comp_castAdd (m := 1), Fin.snoc_comp_castAdd (m := 0),
-    Fin.castAdd_zero, Fin.cast_refl, Function.comp_id]
+    Fin.snoc_castSucc, Term.liftAt_add_one 1, Term.realize_liftAt_one_snoc]
   constructor
   · rintro ⟨a, -, b, -, ht, hφ⟩
     exact ⟨a, b, ht, hφ⟩
   · rintro ⟨a, b, ht, hφ⟩
     exact ⟨a, (lt_add_one_iff hB).mpr (ht ▸ left_le_pair hB hI a b),
       b, (lt_add_one_iff hB).mpr (ht ▸ right_le_pair hB hI a b), ht, hφ⟩
+
+section PairCodedSets
+
+variable {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
+variable (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) (hCA : M ⊨ sigma0kCA 0)
+include hB hI hCA
+
+/-- In any model of `basicAxioms`, `Σ⁰₀` induction, and `Σ⁰₀` comprehension, every binary relation
+defined by a `Σ⁰₀` formula exists as a coded set of quadratic pairs `pair z₁ z₂`. -/
+theorem exists_codedSet_pair_rel {n s : ℕ} (φ : BareFormula L2 (n + 2) s) (hφ : φ.IsSigma00)
+    (ρ : Fin n → N) (σ : Fin s → CodedSet M) {R : N → N → Prop}
+    (hR : ∀ z₁ z₂ : N, φ.Realize M (Fin.snoc (Fin.snoc ρ z₁) z₂) σ ↔ R z₁ z₂) :
+    ∃ G : CodedSet M, ∀ p : N, p ∈ G ↔ ∃ z₁ z₂ : N, p = pair z₁ z₂ ∧ R z₁ z₂ := by
+  let φ' : BareFormula L2 (n + 3) s :=
+    φ.substBoundN (Fin.snoc (Fin.snoc (fun i : Fin n => &(i.castSucc.castSucc.castSucc))
+      (&(Fin.last (n + 1)).castSucc)) (&(Fin.last (n + 2))))
+  let ψ : BareFormula L2 (n + 1) s := exPairFormula (&(Fin.last n)) φ'
+  have hψ : ψ.IsSigma0 0 := .of_isSigma00 (by simp [ψ, φ', hφ.substBoundN])
+  obtain ⟨G, hG⟩ :=
+    (M.satisfies_caInstance ψ).mp (models_sigma0kCA_iff.mp hCA n s ψ hψ) ρ σ
+  refine ⟨G, fun p => (hG p).trans ?_⟩
+  simp only [ψ, BareFormula.Realize, realize_exPairFormula hB hI, Function.comp_apply,
+    FirstOrder.Language.Term.realize_var, Sum.elim_inr, Fin.snoc_last]
+  refine exists_congr fun z₁ => exists_congr fun z₂ => and_congr_right fun _ => ?_
+  have hreal : φ'.Realize M (Fin.snoc (Fin.snoc (Fin.snoc ρ p) z₁) z₂) σ ↔
+      φ.Realize M (Fin.snoc (Fin.snoc ρ z₁) z₂) σ := by
+    refine (SecondOrder.BoundedFormula.realize_substBoundN_snoc_snoc _ _ _ φ).trans ?_
+    simp [Fin.snoc_castSucc, Fin.snoc_last]
+  exact hreal.trans (hR z₁ z₂)
+
+/-- In any model of `basicAxioms`, `Σ⁰₀` induction, and `Σ⁰₀` comprehension, every ternary relation
+defined by a `Σ⁰₀` formula exists as a coded set of nested quadratic pairs
+`pair (pair z₁ z₂) z₃`. -/
+theorem exists_codedSet_pair_pair_rel {n s : ℕ} (φ : BareFormula L2 (n + 3) s) (hφ : φ.IsSigma00)
+    (ρ : Fin n → N) (σ : Fin s → CodedSet M) {R : N → N → N → Prop}
+    (hR : ∀ z₁ z₂ z₃ : N,
+      φ.Realize M (Fin.snoc (Fin.snoc (Fin.snoc ρ z₁) z₂) z₃) σ ↔ R z₁ z₂ z₃) :
+    ∃ G : CodedSet M, ∀ p : N, p ∈ G ↔
+      ∃ z₁ z₂ z₃ : N, p = pair (pair z₁ z₂) z₃ ∧ R z₁ z₂ z₃ := by
+  let φ' : BareFormula L2 (n + 4) s :=
+    φ.substBoundN (Fin.snoc (Fin.snoc (Fin.snoc
+      (fun i : Fin n => &(i.castSucc.castSucc.castSucc.castSucc))
+      (&(Fin.last (n + 2)).castSucc)) (&(Fin.last (n + 3))))
+      (&(Fin.last (n + 1)).castSucc.castSucc))
+  let ψ : BareFormula L2 (n + 2) s := exPairFormula (&(Fin.last n).castSucc) φ'
+  have hψ : ψ.IsSigma00 := by simp [ψ, φ', hφ.substBoundN]
+  have hRψ : ∀ w z₃ : N, ψ.Realize M (Fin.snoc (Fin.snoc ρ w) z₃) σ ↔
+      ∃ z₁ z₂ : N, w = pair z₁ z₂ ∧ R z₁ z₂ z₃ := fun w z₃ => by
+    simp only [ψ, BareFormula.Realize, realize_exPairFormula hB hI, Function.comp_apply,
+      FirstOrder.Language.Term.realize_var, Sum.elim_inr, Fin.snoc_castSucc, Fin.snoc_last]
+    refine exists_congr fun z₁ => exists_congr fun z₂ => and_congr_right fun _ => ?_
+    have hreal : φ'.Realize M (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc ρ w) z₃) z₁) z₂) σ ↔
+        φ.Realize M (Fin.snoc (Fin.snoc (Fin.snoc ρ z₁) z₂) z₃) σ := by
+      rw [BareFormula.Realize, BareFormula.Realize,
+        SecondOrder.BoundedFormula.realize_substBoundN]
+      refine iff_of_eq (congrArg (fun xs =>
+        SecondOrder.BoundedFormula.Realize φ M Empty.elim xs Empty.elim σ) ?_)
+      funext i
+      refine Fin.lastCases ?_ (fun i => Fin.lastCases ?_ (fun i => Fin.lastCases ?_
+        (fun i => ?_) i) i) i <;> simp [Fin.snoc_castSucc, Fin.snoc_last]
+    exact hreal.trans (hR z₁ z₂ z₃)
+  obtain ⟨G, hG⟩ := exists_codedSet_pair_rel hB hI hCA ψ hψ ρ σ hRψ
+  refine ⟨G, fun p => (hG p).trans ?_⟩
+  constructor
+  · rintro ⟨w, z₃, hp, z₁, z₂, hw, hrel⟩
+    exact ⟨z₁, z₂, z₃, hw ▸ hp, hrel⟩
+  · rintro ⟨z₁, z₂, z₃, hp, hrel⟩
+    exact ⟨pair z₁ z₂, z₃, hp, z₁, z₂, rfl, hrel⟩
+
+end PairCodedSets
 
 end TauCeti.SecondOrderArithmetic.L2
