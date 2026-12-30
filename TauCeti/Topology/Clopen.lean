@@ -15,6 +15,9 @@ Every member of a finite pairwise disjoint closed cover is clopen
 quotient map which is a union of fibres is the preimage of a clopen subset of the target
 (`Topology.IsQuotientMap.exists_isClopen_preimage_eq`).
 
+Along a convergent map, membership in a clopen set eventually agrees with membership of the limit
+(`IsClopen.eventually_mem_iff_of_tendsto`).
+
 ## Applications
 
 * If a set meets only finitely many orbits and each is relatively closed, every orbit is clopen
@@ -28,6 +31,16 @@ quotient map which is a union of fibres is the preimage of a clopen subset of th
 public section
 
 open Function Set
+
+/-- Along a convergent map, membership in a clopen set eventually agrees with membership of the
+limit. -/
+theorem IsClopen.eventually_mem_iff_of_tendsto {α X : Type*} [TopologicalSpace X]
+    {l : Filter α} {f : α → X} {x : X} {s : Set X} (hs : IsClopen s)
+    (h : Filter.Tendsto f l (nhds x)) : ∀ᶠ i in l, f i ∈ s ↔ x ∈ s := by
+  have ht := ((continuous_boolIndicator_iff_isClopen s).2 hs).tendsto x |>.comp h
+  rw [nhds_discrete, Filter.tendsto_pure] at ht
+  exact ht.mono fun i hi ↦ by
+    simpa only [s.mem_iff_boolIndicator, Function.comp_apply] using Bool.eq_iff_iff.mp hi
 
 namespace TauCeti
 
