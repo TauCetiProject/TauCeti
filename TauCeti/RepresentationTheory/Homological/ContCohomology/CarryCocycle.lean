@@ -50,6 +50,8 @@ actions, as does the degree-two cohomology carrier `H2`.
 
 * `TauCeti.ContCohomology.intCast_characterCarry`: `⌊χ'(g) + χ'(h)⌋ = χ'(g) + χ'(h) - χ'(gh)`.
 * `TauCeti.ContCohomology.characterCarry_mul_add`: the carry is an integer `2`-cocycle.
+* `TauCeti.ContCohomology.intCast_sum_characterCarry`: on a finite group the carries against `g`
+  add up to `#G * χ'(g)`.
 * `TauCeti.ContCohomology.characterCarry_eq_ite`: if `χ(g)` and `χ(h)` are the classes of
   `i / n` and `j / n` with `i, j < n`, the carry is `1` if `n ≤ i + j` and `0` otherwise.
 * `TauCeti.ContCohomology.cocyclesMap2_characterCarryCocycle`: pulling back the carry cocycle of
@@ -145,6 +147,18 @@ theorem characterCarry_mul_add (χ : Additive G →+ AddCircle (1 : ℚ)) (g h j
   rw [mul_assoc] at h₁
   exact_mod_cast (by linarith : (characterCarry χ (g * h) j + characterCarry χ g h : ℚ) =
     characterCarry χ h j + characterCarry χ g (h * j))
+
+/-- **The sum of the carries** of a character of a finite group against a fixed element `g` is
+`#G * χ'(g)`: the representatives `χ'(h)` and `χ'(hg)` have the same sum over `h`. -/
+theorem intCast_sum_characterCarry [Fintype G] (χ : Additive G →+ AddCircle (1 : ℚ))
+    (g : G) : ((∑ h, characterCarry χ h g : ℤ) : ℚ) =
+      Nat.card G * AddCircle.equivIco 1 0 (χ (.ofMul g)) := by
+  have h := Equiv.sum_comp (Equiv.mulRight g)
+    fun h ↦ (AddCircle.equivIco 1 0 (χ (.ofMul h)) : ℚ)
+  simp only [Equiv.coe_mulRight] at h
+  simp only [Int.cast_sum, intCast_characterCarry, Finset.sum_sub_distrib, Finset.sum_add_distrib,
+    h]
+  simp
 
 end Carry
 
