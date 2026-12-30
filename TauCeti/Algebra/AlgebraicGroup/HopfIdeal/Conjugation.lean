@@ -386,9 +386,7 @@ theorem quotientConjugationEquiv_toBialgHom_comp_mkBialgHom (I J : HopfIdeal R H
       (Bialgebra.Quotient.mkBialgHom I.toIdeal).comp
         (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom := by
   ext x
-  have hx : HopfAlgebra.pointConjugationBialgEquiv g x = HopfAlgebra.pointConjugationAlgHom g x :=
-    DFunLike.congr_fun (HopfAlgebra.pointConjugationBialgEquiv_toAlgHom g) x
-  simp [hx]
+  simp [← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
 
 /-- The inverse coordinate isomorphism pulls back by the inverse conjugation automorphism. -/
 @[simp]
