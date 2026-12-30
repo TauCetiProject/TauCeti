@@ -183,7 +183,7 @@ variable {Y : Type} [TopologicalSpace Y] [PathConnectedSpace Y]
   [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommGroup (E b)]
   [∀ b, Module ℝ (E b)] [∀ b, Module ℂ (E b)] [∀ b, IsScalarTower ℝ ℂ (E b)]
   [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℂ F E]
-  (hV : finrank ℂ V = r + 1) (hfix : ∀ v : V, (∀ t : ι → sphere (0 : ℂ) 1, t • v = v) → v = 0)
+  (hfix : ∀ v : V, (∀ t : ι → sphere (0 : ℂ) 1, t • v = v) → v = 0)
   (hF : finrank ℂ F = r + 1) (y : Y)
   {φ : ∀ b, AssociatedBundle (ι → sphere (0 : ℂ) 1)
     (MilnorBundleFiber (ι → sphere (0 : ℂ) 1)) V b ≃L[ℂ] E (b, y)}
@@ -191,7 +191,7 @@ variable {Y : Type} [TopologicalSpace Y] [PathConnectedSpace Y]
     (MilnorBundleFiber (ι → sphere (0 : ℂ) 1)) V) ↦
       TotalSpace.mk' F (v.proj, y) (φ v.proj v.snd))
 
-include hV hfix hφ in
+include hfix hφ in
 /-- **Euler classes over a fixed component are regular.** Let `Y` be a path-connected space whose
 homology with coefficients in `k`, an integral domain of characteristic zero, is free of finite rank
 in every degree. Let `E` be a complex vector bundle over `BT × Y` whose restriction to a slice
@@ -207,6 +207,11 @@ theorem isRegular_complexEulerClassCoeff_of_fiberwise_slice
       (ι → sphere (0 : ℂ) 1) × Y)).singularCohomology
         (𝟙_ (ModuleCat.{0} k)) k (𝟙_ (ModuleCat.{0} k)) n : Type)) (2 * (r + 1))
       (complexEulerClassCoeff F E hF k)) := by
+  -- The rank of `V` is that of `E`, by the isomorphism on any fibre.
+  have hV : finrank ℂ V = r + 1 := by
+    rw [← AssociatedBundle.finrank_eq ℂ (ι → sphere (0 : ℂ) 1) V
+      (MilnorBundleFiber (ι → sphere (0 : ℂ) 1)) default, (φ default).toLinearEquiv.finrank_eq,
+      VectorBundle.finrank_eq ℂ F E, hF]
   have h := isRegular_complexEulerClassCoeff_associatedBundle_torus k hV hfix
   rw [complexEulerClassCoeff_eq_singularCohomologyMap_of_fiberwise hF k hV
     (g := ⟨fun b ↦ (b, y), by fun_prop⟩) hφ] at h
@@ -229,7 +234,7 @@ theorem isRegular_complexEulerClassCoeff_of_fiberwise_slice
 local instance instVectorBundleRealEquivariantEulerClass : VectorBundle ℝ F E :=
   VectorBundle.restrictScalars ℝ ℂ F E
 
-include hV hfix hF hφ in
+include hfix hF hφ in
 /-- Under the hypotheses of
 `TauCeti.EquivariantCohomology.isRegular_complexEulerClassCoeff_of_fiberwise_slice`, over a field
 `K` of characteristic zero, the bundle `E` has a Thom class with coefficients in `K` whose Euler
@@ -248,7 +253,7 @@ theorem exists_isThomClass_isRegular_eulerClass_of_fiberwise_slice (K : Type) [F
     (by rw [Fintype.card_fin, finrank_real_eq_two_mul_finrank_complex])
     (VectorBundleOrientation.complex F E) K
   exact ⟨u, hu, hu.isRegular_eulerClass_of_isRegular_complexEulerClassCoeff hF
-    (isRegular_complexEulerClassCoeff_of_fiberwise_slice hV hfix hF y hφ K)⟩
+    (isRegular_complexEulerClassCoeff_of_fiberwise_slice hfix hF y hφ K)⟩
 
 variable {K : Type} [Field K] [CharZero K]
   [∀ p, Module.Finite K (((singularHomologyFunctor (ModuleCat.{0} K) p).obj
@@ -258,7 +263,7 @@ variable {K : Type} [Field K] [CharZero K]
   (hψ : ∀ m, IsIso (TopPair.singularCohomologyMap (R := ModuleCat.of K K) (k := K)
     (M := ModuleCat.of K K) ψ m))
 
-include hV hfix hF hφ hρ hψ in
+include hfix hF hφ hρ hψ in
 /-- **The equivariant Morse exact sequences.** Let `K` be a field of characteristic zero, let `Y`
 be a path-connected space whose homology with coefficients in `K` is finite-dimensional in every
 degree, and let `E` be a complex vector bundle over `BT × Y` whose restriction to a slice
@@ -271,10 +276,10 @@ theorem shortExact_singularCohomology_of_fiberwise_slice (m : ℕ) :
       (TopCat.singularCohomologyMap P.map m)
       (P.singularCohomologyπ_comp_singularCohomologyMap _ K _ m)).ShortExact := by
   obtain ⟨u, hu, hreg⟩ :=
-    exists_isThomClass_isRegular_eulerClass_of_fiberwise_slice hV hfix hF y hφ K
+    exists_isThomClass_isRegular_eulerClass_of_fiberwise_slice hfix hF y hφ K
   exact hu.shortExact_singularCohomology_of_isRegular_eulerClass hreg hρ ψ hψ m
 
-include hV hfix hF hφ hρ hψ in
+include hfix hF hφ hρ hψ in
 /-- **Equivariant perfection across a critical level.** Under the hypotheses of
 `TauCeti.EquivariantCohomology.shortExact_singularCohomology_of_fiberwise_slice`, for `E` of complex
 rank `r + 1`, and if `Hᵐ(X; K)` is finite-dimensional,
@@ -286,7 +291,7 @@ theorem finrank_singularCohomology_eq_add_of_fiberwise_slice {p m : ℕ} (h : p 
         (ModuleCat.of K K) K (ModuleCat.of K K) p) +
         finrank K (P.snd.singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) m) := by
   obtain ⟨u, hu, hreg⟩ :=
-    exists_isThomClass_isRegular_eulerClass_of_fiberwise_slice hV hfix hF y hφ K
+    exists_isThomClass_isRegular_eulerClass_of_fiberwise_slice hfix hF y hφ K
   exact hu.finrank_singularCohomology_eq_add_of_isRegular_eulerClass hreg hρ ψ hψ
     (by rw [finrank_real_eq_two_mul_finrank_complex, hF, h])
 

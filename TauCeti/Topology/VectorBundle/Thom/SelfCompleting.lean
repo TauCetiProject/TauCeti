@@ -101,6 +101,9 @@ theorem IsThomClass.isRegular_eulerClass_of_isRegular (hu : IsThomClass F E u) {
     IsRegular (DirectSum.of (fun n ↦ ((TopCat.of B).singularCohomology
       (𝟙_ (ModuleCat.{w} K)) K (𝟙_ (ModuleCat.{w} K)) n : Type w)) (finrank ℝ F)
         (eulerClass (ModuleCat.of K K) K (ModuleCat.of K K) F E (finrank ℝ F) u)) := by
+  -- The Gysin sequence and the Thom isomorphism write the coefficients as `ModuleCat.of K K`, while
+  -- `c` has coefficients `𝟙_ (ModuleCat K)`, as in the cohomology ring; they agree by the
+  -- definition of the monoidal structure of `ModuleCat`.
   obtain ⟨x, rfl⟩ := (exact_eulerClass_singularCohomologyMap_zeroSectionComplProjHom
     (ModuleCat.of K K) K (ModuleCat.of K K) F E m c).1 hc
   obtain ⟨a, rfl⟩ := (bijective_thomMap_of_field (ModuleCat.of K K) p m h hu).2 x
@@ -125,8 +128,12 @@ theorem IsThomClass.injective_eulerClass_of_isRegular (hu : IsThomClass F E u)
     refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
     obtain ⟨a, rfl⟩ := (bijective_thomMap_of_field (ModuleCat.of K K) p _ rfl hu).2 x
     rw [eulerClass_thomMap_eq_singularCup_leftUnitor] at hx
-    rw [TopCat.isRegular_of_singularCohomology_iff.1 hreg p _ rfl a hx]
-    exact map_zero _
+    -- The regularity criterion takes `a` with coefficients `𝟙_ (ModuleCat K)`, the Thom map with
+    -- coefficients `ModuleCat.of K K`; they agree by the definition of the monoidal structure of
+    -- `ModuleCat`. Stating `a = 0` for the latter lets `rw` use `map_zero`, which it could not
+    -- match with a zero written for the former.
+    have ha : a = 0 := TopCat.isRegular_of_singularCohomology_iff.1 hreg p _ rfl a hx
+    rw [ha, map_zero]
 
 /-- **The self-completing principle**, in one degree. Let `u` be a Thom class of `E` whose Euler
 class is a regular element of `H*(B; K)`, and let `(E, E₀) ⟵ Q ⟶ P` be maps of pairs, the first
