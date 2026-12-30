@@ -12,8 +12,9 @@ import TauCeti.Algebra.AlgebraicGroup.Centralizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Basic
 import TauCeti.Algebra.AlgebraicGroup.Reductive.IdentityComponent
-import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
+import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Unipotent
+import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Basic
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.LocallyNilpotent
@@ -75,6 +76,7 @@ namespace TauCeti.HopfIdeal
 
 variable {k : Type u} [Field k] [IsAlgClosed k] [CharZero k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 
+omit [IsAlgClosed k] in
 /-- Let `N` be a normal closed subgroup with reductive identity component, on whose Lie algebra `Γ`
 acts semisimply, and let `U` be a commutative unipotent subgroup of the centralizer `C` of `Γ` in
 `N`. If `Lie C` normalizes `Lie U`, then `Lie U` commutes with `Lie N`. -/
