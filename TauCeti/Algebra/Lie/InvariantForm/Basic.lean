@@ -21,8 +21,8 @@ import TauCeti.Algebra.Lie.Weights.Basic
 # Invariant bilinear forms on Lie modules
 
 A bilinear form `Φ` on a Lie module `M` is invariant when `Φ ⁅x, y⁆ z = -Φ y ⁅x, z⁆`
-(`LinearMap.BilinForm.lieInvariant`). On a Lie algebra, a symmetric invariant form satisfies the
-cyclic identity `Φ ⁅b, c⁆ a = Φ ⁅a, b⁆ c`, and for commuting `p` and `X` any invariant form makes
+(`LinearMap.BilinForm.lieInvariant`). On a Lie algebra, every invariant form satisfies the
+cyclic identity `Φ ⁅b, c⁆ a = Φ ⁅a, b⁆ c`, and for commuting `p` and `X` it makes
 `(A, C) ↦ Φ ⁅A, p⁆ ⁅C, X⁆` symmetric. This file collects the invariant symmetric forms into the
 submodule `TauCeti.LieModule.invariantForms R L M` and shows that on a finite-dimensional
 irreducible module over an algebraically closed field there is at most one invariant form up to
@@ -79,7 +79,7 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
   perfect Lie algebra is symmetric.
 * `LinearMap.BilinForm.lieInvariant.apply_lie_assoc`: an invariant form on a Lie algebra satisfies
   `Φ ⁅a, b⁆ c = Φ a ⁅b, c⁆`.
-* `LinearMap.BilinForm.lieInvariant.apply_lie_cyclic`: a symmetric invariant form satisfies
+* `LinearMap.BilinForm.lieInvariant.apply_lie_cyclic`: an invariant form on a Lie algebra satisfies
   `Φ ⁅b, c⁆ a = Φ ⁅a, b⁆ c`.
 * `LinearMap.BilinForm.lieInvariant.lie_apply_eq`: an invariant form intertwines a Lie module with
   its dual, `⁅x, Φ y⁆ = Φ ⁅x, y⁆`.
@@ -203,23 +203,18 @@ namespace LinearMap.BilinForm.lieInvariant
 
 variable {R L : Type*} [CommRing R] [LieRing L] [Module R L] {Φ : LinearMap.BilinForm R L}
 
-/-- A symmetric invariant form on a Lie algebra is invariant under cyclic permutation of a
-bracket and a third argument: `Φ ⁅b, c⁆ a = Φ ⁅a, b⁆ c`. -/
-theorem apply_lie_cyclic (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm) (a b c : L) :
-    Φ ⁅b, c⁆ a = Φ ⁅a, b⁆ c := by
-  rw [hΦ, ← lie_skew a b, map_neg, LinearMap.neg_apply, hΦs.eq]
-
 /-- **Associativity of an invariant form** on a Lie algebra: `Φ ⁅a, b⁆ c = Φ a ⁅b, c⁆`. -/
 theorem apply_lie_assoc (hΦ : Φ.lieInvariant L) (a b c : L) : Φ ⁅a, b⁆ c = Φ a ⁅b, c⁆ := by
   rw [← lie_skew, map_neg, LinearMap.neg_apply, hΦ, neg_neg]
 
+/-- An invariant form on a Lie algebra is invariant under cyclic permutation of a bracket and a
+third argument: `Φ ⁅b, c⁆ a = Φ ⁅a, b⁆ c`. No symmetry of `Φ` is needed. -/
+theorem apply_lie_cyclic (hΦ : Φ.lieInvariant L) (a b c : L) : Φ ⁅b, c⁆ a = Φ ⁅a, b⁆ c := by
+  rw [hΦ.apply_lie_assoc, ← lie_skew, map_neg, hΦ a b c]
+
 /-- An invariant form on a Lie algebra is symmetric when one of the arguments is a bracket. -/
 theorem apply_lie_comm (hΦ : Φ.lieInvariant L) (a b c : L) : Φ ⁅a, b⁆ c = Φ c ⁅a, b⁆ := by
-  calc Φ ⁅a, b⁆ c = -Φ b ⁅a, c⁆ := hΦ a b c
-    _ = Φ b ⁅c, a⁆ := by rw [← lie_skew a c, map_neg, neg_neg]
-    _ = Φ ⁅b, c⁆ a := (hΦ.apply_lie_assoc b c a).symm
-    _ = -Φ c ⁅b, a⁆ := hΦ b c a
-    _ = Φ c ⁅a, b⁆ := by rw [← lie_skew b a, map_neg, neg_neg]
+  rw [hΦ.apply_lie_cyclic c a b, hΦ.apply_lie_assoc]
 
 /-- **An invariant form on a perfect Lie algebra is symmetric.** -/
 theorem isSymm_of_derivedSeries_one_eq_top {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
