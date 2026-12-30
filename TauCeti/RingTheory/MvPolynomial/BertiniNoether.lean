@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.Data.Finsupp.Interval
 import Mathlib.Data.Finsupp.Multiset
+import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.Algebra.MvPolynomial.Units
 import TauCeti.RingTheory.FiniteType.GenericPointLifting
@@ -131,8 +132,8 @@ private theorem exists_apply_ne_zero_of_eq_mul {k : Type*} [Field k] [Algebra A 
   have hG0 : G ≠ 0 := by rintro rfl; exact hF (by simpa using hGH)
   have hH0 : H ≠ 0 := by rintro rfl; exact hF (by simpa using hGH)
   have hdeg (i : σ) : degreeOf i G + degreeOf i H ≤ degreeOf i F := by
-    rw [← degreeOf_mul_eq hG0 hH0, ← hGH, degreeOf_le_iff]
-    exact fun m hm ↦ degreeOf_le_iff.mp le_rfl m (support_map_subset _ _ hm)
+    rw [← degreeOf_mul_eq hG0 hH0, ← hGH]
+    exact degreeOf_map_le _ F i
   have hsupp {P : MvPolynomial σ k} (hP : ∀ i, degreeOf i P ≤ degreeOf i F) : P.support ⊆ D :=
     fun m hm ↦ hD m fun i ↦ degreeOf_le_iff.mp (hP i) m hm
   have hGD := hsupp fun i ↦ (Nat.le_add_right _ _).trans (hdeg i)
@@ -170,7 +171,7 @@ theorem exists_ne_zero_forall_irreducible_map {A : Type*} (L : Type*) [CommRing 
     exact hm i
   choose! a ha n hn using exists_smul_pow_mem_factorIdeal D L hF
   obtain ⟨⟨d₀, _⟩, hd₀, hc⟩ := exists_ne_zero_coeff_ne_zero D (fun m hm ↦ hD m fun i ↦
-    degreeOf_le_iff.mp le_rfl m (support_map_subset _ _ hm)) hF.ne_zero hF.not_isUnit
+    monomial_le_degreeOf i (support_map_subset _ _ hm)) hF.ne_zero hF.not_isUnit
   rw [coeff_map] at hc
   refine ⟨F.coeff d₀ * ∏ p : D × D with p.1.val ≠ 0 ∧ p.2.val ≠ 0, a p,
     mul_ne_zero (fun h ↦ hc (by rw [h, map_zero]))

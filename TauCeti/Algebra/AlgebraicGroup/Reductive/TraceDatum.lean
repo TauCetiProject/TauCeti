@@ -8,13 +8,16 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Faithful
+import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
 import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.MatrixComodule
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.TraceForm
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
 import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.Coalgebra.BaseChange
 import TauCeti.Algebra.HopfAlgebra.BaseChange
+import TauCeti.RingTheory.Smooth.GeometricallyReduced
 import TauCeti.RingTheory.TensorProduct.DirectLimitFG
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -45,6 +48,8 @@ because its faithful representations are completely reducible.
   subalgebra over the base.
 * `TauCeti.FaithfulTraceDatum.unipotentRadicalDefiningIdeal_eq_augmentation`: a reduced group over
   an algebraically closed field with a faithful trace datum has trivial unipotent radical.
+* `TauCeti.reductiveCommHopfAlgProperty.of_faithfulTraceDatum`: a smooth connected group over a
+  field with a faithful trace datum is reductive.
 * `TauCeti.FaithfulTraceDatum.nonempty_of_reductive`: reductive groups over algebraically closed
   fields of characteristic zero have faithful trace data.
 -/
@@ -131,14 +136,10 @@ section Descent
 
 section Subalgebra
 
+open TensorProduct.Algebra (rTensor_val_apply)
+
 variable {A L H : Type u} [CommRing A] [CommRing L] [Algebra A L] [CommRing H] [HopfAlgebra A H]
   {A' : Subalgebra A L}
-
-/-- Extension of scalars `A' ⊗[A] H → L ⊗[A] H` is a homomorphism of `A'`-algebras. -/
-private theorem rTensor_val_apply (x : A' ⊗[A] H) : A'.val.toLinearMap.rTensor H x =
-    Algebra.TensorProduct.rTensor H (Algebra.ofId A' L) x :=
-  -- The maps of algebras over `A` and over `A'` have the same underlying function.
-  (A'.val.rTensor_toLinearMap_apply H x).trans rfl
 
 variable [Module.Flat A H] (D : FaithfulTraceDatum L (L ⊗[A] H))
 
@@ -185,6 +186,7 @@ private theorem comul_eq_sum_of_rTensor_eq {Y : Fin D.n → Fin D.n → A' ⊗[A
     refine (TensorProduct.congr e.toLinearEquiv e.toLinearEquiv).injective ?_
     have hc := CoalgHomClass.map_comp_comul_apply e ((1 : L) ⊗ₜ[A'] Y i k)
     rw [he, hY, D.comul_matrix] at hc
+    -- By definition `TensorProduct.congr` acts as the tensor product of the two maps, as in `hc`.
     refine Eq.trans hc ?_
     simp [he, hY]
   refine Module.Flat.tensorProduct_mk_injective (R := A') (S := L) _
@@ -220,6 +222,7 @@ private theorem nonempty_of_rTensor_eq {Y : Fin D.n → Fin D.n → A' ⊗[A] H}
     isUnit_det := .of_mul_eq_one d (hL ?_) }⟩
   · have h := LinearMap.counit_rTensor A'.val.toLinearMap (Y i k)
     rw [hY, D.counit_matrix] at h
+    -- By definition the inclusion `A'.val` is the algebra map `A' → L`.
     refine h.symm.trans ?_
     split_ifs <;> simp
   · rw [map_sum, Matrix.of_apply, hY, ← D.sum_point_smul_coeff i k]
@@ -236,9 +239,9 @@ private theorem nonempty_of_rTensor_eq {Y : Fin D.n → Fin D.n → A' ⊗[A] H}
 
 end Subalgebra
 
-/-- **Faithful trace data descend to finitely generated subalgebras.** Let `H` be a flat Hopf algebra
-of finite type over `A`, and let `L` be an `A`-algebra. If `L ⊗[A] H` has a faithful trace datum,
-then so does `A' ⊗[A] H` for some finitely generated `A`-subalgebra `A'` of `L`. -/
+/-- **Faithful trace data descend to finitely generated subalgebras.** Let `H` be a flat Hopf
+algebra of finite type over `A`, and let `L` be an `A`-algebra. If `L ⊗[A] H` has a faithful trace
+datum, then so does `A' ⊗[A] H` for some finitely generated `A`-subalgebra `A'` of `L`. -/
 theorem exists_fg_nonempty {A L H : Type u} [CommRing A] [CommRing L]
     [Algebra A L] [CommRing H] [HopfAlgebra A H] [Algebra.FiniteType A H] [Module.Flat A H]
     (D : FaithfulTraceDatum L (L ⊗[A] H)) :
@@ -334,5 +337,19 @@ theorem nonempty_of_reductive [CharZero k] {H : FiniteTypeCommHopfAlgCat.{u, u} 
 end Field
 
 end FaithfulTraceDatum
+
+/-- A smooth connected affine group over a field, of any characteristic, is reductive as soon as it
+carries a faithful trace datum. -/
+theorem reductiveCommHopfAlgProperty.of_faithfulTraceDatum {k : Type u} [Field k]
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)]
+    (D : FaithfulTraceDatum k H) : reductiveCommHopfAlgProperty k H := by
+  -- The datum extends to the geometric fibre, whose coordinate algebra is `AlgebraicClosure k ⊗ H`
+  -- by definition.
+  obtain ⟨D'⟩ := D.nonempty_baseChange (AlgebraicClosure k)
+  have : IsReduced (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H) :=
+    isReduced_of_smooth (AlgebraicClosure k) (AlgebraicClosure k ⊗[k] H)
+  exact (reductiveCommHopfAlgProperty_iff_unipotentRadicalDefiningIdeal_baseChange_eq_augmentation
+    k H).mpr ⟨inferInstance, geometricallyConnectedCommHopfAlgProperty.of_connectedSpace k H.obj,
+      D'.unipotentRadicalDefiningIdeal_eq_augmentation⟩
 
 end TauCeti

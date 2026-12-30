@@ -111,23 +111,6 @@ theorem isCompletelyReducible_of_det_trace_ne_zero [Fintype ι] (b : Basis ι k 
   exact Submodule.sum_mem _ fun l _ ↦
     ⟨⟨_, Q.apply_mem_toSubmodule (toConv (g l)) hm⟩ ⊗ₜ c l, by simp [ρ]⟩
 
-/-- Every linear functional of the operators of the points is a regular function of the points. -/
-private theorem exists_forall_apply_eq_basePointsRepresentation [Finite ι] (b : Basis ι k M)
-    (φ : End k M →ₗ[k] k) :
-    ∃ c : H, ∀ x : WithConv (H →ₐ[k] k),
-      x.ofConv c = φ (basePointsRepresentation (H := H) M x) := by
-  classical
-  have := Fintype.ofFinite ι
-  let Y := coefficientMatrix (C := H) b
-  refine ⟨∑ i, ∑ j, φ ((LinearMap.toMatrix b b).symm (Matrix.single i j 1)) • Y i j, fun x ↦ ?_⟩
-  have : basePointsRepresentation (H := H) M x = ∑ i, ∑ j, x.ofConv (Y i j) •
-      (LinearMap.toMatrix b b).symm (Matrix.single i j 1) := by
-    refine (LinearMap.toMatrix b b).injective ?_
-    rw [toMatrix_basePointsRepresentation, Matrix.matrix_eq_sum_single (Matrix.map _ _)]
-    simp [Y, Matrix.smul_single]
-  rw [this]
-  simp [mul_comm]
-
 /-- **The trace criterion for complete reducibility is necessary in characteristic zero.** The
 coefficient matrix `Y` of a completely reducible comodule of an affine group of finite type over an
 algebraically closed field of characteristic zero is a combination of its values at finitely
@@ -158,7 +141,7 @@ theorem IsCompletelyReducible.exists_det_trace_ne_zero [CharZero k] [IsAlgClosed
     exact congrArg f (LinearMap.congr_fun hp a)
   -- The coordinates of the operator of a point are regular functions of the point.
   choose c hc using fun l ↦
-    exists_forall_apply_eq_basePointsRepresentation (H := H) b (LinearMap.proj l ∘ₗ p)
+    exists_forall_apply_eq_basePointsRepresentation (H := H) (LinearMap.proj l ∘ₗ p)
   refine ⟨_, fun l ↦ (g l).ofConv, c, fun i j ↦ ?_, ?_⟩
   · refine eq_of_forall_algHom_apply_eq (k := k) (K := k) fun x ↦ ?_
     have h := congrArg (fun y ↦ LinearMap.toMatrix b b y i j)

@@ -43,6 +43,9 @@ disjoint sets of variables, the coefficients of `p * q` are products of coeffici
   polynomial families is bijective if it sends single monomials to the corresponding basis.
 
 * `TauCeti.MvPolynomial.finite_map`: `MvPolynomial.map f` is finite when `f` is.
+* `MvPolynomial.isPushout_of_isPushout`: the base change along `A → k` of an algebra over
+  `MvPolynomial σ A` is also its base change along `MvPolynomial σ A → MvPolynomial σ k`;
+  `MvPolynomial.isScalarTower_of_algebraMap_X` provides the scalar tower.
 * `AlgHom.Finite.aeval_comp_of_surjective`: `(MvPolynomial.aeval x).Finite` implies
   `(MvPolynomial.aeval (x ∘ e)).Finite` when `e` is surjective.
 * `MvPolynomial.basisMonomials_repr_apply`: coordinates in the monomial basis are coefficients.
@@ -206,3 +209,42 @@ theorem MvPolynomial.finite_map {σ R S : Type*} [CommRing R] [CommRing S] {f : 
   exact h
 
 end TauCeti
+
+namespace MvPolynomial
+
+attribute [local instance] MvPolynomial.algebraMvPolynomial
+
+/-- If `T` is the base change of an `A[X_σ]`-algebra `E` along `A → k`, then it is also its base
+change along `A[X_σ] → k[X_σ]`. -/
+theorem isPushout_of_isPushout (A k : Type*) {σ E T : Type*} [CommSemiring A]
+    [CommSemiring E] [CommSemiring k] [CommSemiring T] [Algebra A E] [Algebra A k] [Algebra A T]
+    [Algebra k T] [Algebra E T]
+    [IsScalarTower A k T] [IsScalarTower A E T] [Algebra.IsPushout A k E T]
+    [Algebra (MvPolynomial σ A) E] [IsScalarTower A (MvPolynomial σ A) E]
+    [Algebra (MvPolynomial σ k) T] [IsScalarTower k (MvPolynomial σ k) T]
+    [Algebra (MvPolynomial σ A) T] [IsScalarTower (MvPolynomial σ A) E T]
+    [IsScalarTower (MvPolynomial σ A) (MvPolynomial σ k) T] :
+    Algebra.IsPushout (MvPolynomial σ A) (MvPolynomial σ k) E T := by
+  have hp : Algebra.IsPushout A E k T := .symm inferInstance
+  have : IsScalarTower A (MvPolynomial σ k) T := .of_algebraMap_eq fun a ↦ by
+    rw [IsScalarTower.algebraMap_apply A k T, IsScalarTower.algebraMap_apply k (MvPolynomial σ k) T,
+      ← IsScalarTower.algebraMap_apply A k (MvPolynomial σ k)]
+  have h := (Algebra.IsPushout.comp_iff A (MvPolynomial σ A) k (MvPolynomial σ k) (T := E)
+    (T' := T)).mp hp
+  exact h.symm
+
+/-- Compatible coefficient structures and agreement on the variables give a scalar tower
+`A[X_σ] → k[X_σ] → T`. -/
+theorem isScalarTower_of_algebraMap_X {A k σ T : Type*} [CommSemiring A] [CommSemiring k]
+    [CommSemiring T] [Algebra A k] [Algebra A T] [Algebra k T] [IsScalarTower A k T]
+    [Algebra (MvPolynomial σ A) T] [IsScalarTower A (MvPolynomial σ A) T]
+    [Algebra (MvPolynomial σ k) T] [IsScalarTower k (MvPolynomial σ k) T]
+    (h : ∀ i, algebraMap (MvPolynomial σ k) T (.X i) = algebraMap (MvPolynomial σ A) T (.X i)) :
+    IsScalarTower (MvPolynomial σ A) (MvPolynomial σ k) T := .of_algebraMap_eq' <| by
+  refine MvPolynomial.ringHom_ext (fun a ↦ ?_) fun i ↦ ?_
+  · rw [RingHom.comp_apply, algebraMap_def, map_C, ← MvPolynomial.algebraMap_eq,
+      ← MvPolynomial.algebraMap_eq, ← IsScalarTower.algebraMap_apply A _ T,
+      ← IsScalarTower.algebraMap_apply k _ T, ← IsScalarTower.algebraMap_apply A k T]
+  · rw [RingHom.comp_apply, algebraMap_def, map_X, h]
+
+end MvPolynomial

@@ -193,6 +193,7 @@ private theorem exists_ne_zero_smul_pow_eq_zero_aux {A S L : Type*} (K : Type*)
   rw [Algebra.TensorProduct.tmul_pow, one_pow] at hn
   obtain ⟨a, ha⟩ := (IsLocalizedModule.eq_zero_iff (nonZeroDivisors A)
     (TensorProduct.mk A K S 1)).mp hn
+  rw [Submonoid.smul_def] at ha
   exact ⟨a, nonZeroDivisors.ne_zero a.property, n, ha⟩
 
 /-- **Points of a finite-type algebra near the generic point.** Let `S` be an algebra of finite type

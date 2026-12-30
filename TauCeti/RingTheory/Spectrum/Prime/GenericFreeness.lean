@@ -18,6 +18,7 @@ import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
+import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
 import TauCeti.LinearAlgebra.Matrix.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
@@ -469,11 +470,8 @@ theorem _root_.LinearMap.exists_ne_zero_forall_lTensor_injective {A : Type*} [Co
     -- By definition `lTensor R` is `TensorProduct.map id`, for which there is an instance.
     have : IsLocalizedModule S ((LocalizedModule.mkLinearMap S M).lTensor R) :=
       inferInstanceAs (IsLocalizedModule S (TensorProduct.map _ _))
-    refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
-    obtain ⟨⟨_, n, rfl⟩, hc⟩ := (IsLocalizedModule.eq_zero_iff S _).mp hx
-    rw [Submonoid.smul_def] at hc
-    have h : (algebraMap A R a ^ n) • x = 0 := by rwa [← map_pow, algebraMap_smul]
-    exact (hu.pow n).smul_eq_zero.mp h
+    exact IsLocalizedModule.injective_of_isSMulRegular_powers (r := a) _
+      ((isSMulRegular_algebraMap_iff R).mp (hu.isSMulRegular _))
   have hcomm : gS ∘ₗ LocalizedModule.mkLinearMap S M = LocalizedModule.mkLinearMap S N ∘ₗ g :=
     IsLocalizedModule.map_comp S _ _ g
   refine Function.Injective.of_comp (f := (LocalizedModule.mkLinearMap S N).lTensor R) ?_

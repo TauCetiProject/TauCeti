@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Etale.StandardEtale
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
-import TauCeti.RingTheory.TensorProduct.MvPolynomial
+import TauCeti.RingTheory.MvPolynomial.Basic
 
 /-!
 # Standard étale algebras over a polynomial ring, after extension of the coefficients
@@ -31,10 +31,10 @@ open TensorProduct Polynomial
 namespace StandardEtalePresentation
 
 /-- **Extension of the coefficients of a standard étale algebra over a polynomial ring.** Let `E` be
-the standard étale algebra `(A[X_σ][Y]/f)[1/g]`, let `T` be the base change of `E` along `A → k`, and
-suppose that `T` is an algebra over `k[X_σ]` in which `X i` acts as the image of `X i` in `E`. Then
-`T` has a standard étale presentation over `k[X_σ]` with the images of `f` and `g`, whose generator
-is the image of the generator of `E`. -/
+the standard étale algebra `(A[X_σ][Y]/f)[1/g]`, let `T` be the base change of `E` along `A → k`,
+and suppose that `T` is an algebra over `k[X_σ]` in which `X i` acts as the image of `X i` in `E`.
+Then `T` has a standard étale presentation over `k[X_σ]` with the images of `f` and `g`, whose
+generator is the image of the generator of `E`. -/
 theorem exists_presentation_of_isPushout {A k σ E T : Type*} [CommRing A] [CommRing k] [CommRing E]
     [CommRing T] [Algebra A k] [Algebra A E] [Algebra A T] [Algebra k T] [Algebra E T]
     [IsScalarTower A k T] [IsScalarTower A E T] [Algebra.IsPushout A k E T]
@@ -50,7 +50,12 @@ theorem exists_presentation_of_isPushout {A k σ E T : Type*} [CommRing A] [Comm
   let : Algebra (MvPolynomial σ A) T := Algebra.compHom _ (algebraMap (MvPolynomial σ A) E)
   have : IsScalarTower (MvPolynomial σ A) E T := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower (MvPolynomial σ A) (MvPolynomial σ k) T :=
-    MvPolynomial.isScalarTower_of_algebraMap_X hX
+    have : IsScalarTower A (MvPolynomial σ A) T := .of_algebraMap_eq fun a ↦ by
+      rw [IsScalarTower.algebraMap_apply (MvPolynomial σ A) E T,
+        ← IsScalarTower.algebraMap_apply A (MvPolynomial σ A) E,
+        ← IsScalarTower.algebraMap_apply A E T]
+    MvPolynomial.isScalarTower_of_algebraMap_X fun i ↦
+      (hX i).trans (IsScalarTower.algebraMap_apply (MvPolynomial σ A) E T _).symm
   have := MvPolynomial.isPushout_of_isPushout A k (σ := σ) (E := E) (T := T)
   let e := Algebra.IsPushout.equiv (MvPolynomial σ A) (MvPolynomial σ k) E T
   -- By definition, `baseChange` maps the coefficients of `f` and `g` and has generator `1 ⊗ x`,

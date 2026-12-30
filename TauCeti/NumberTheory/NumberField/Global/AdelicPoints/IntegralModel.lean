@@ -57,8 +57,8 @@ into a general linear group (`TauCeti.CommHopfAlgCat.exists_flat_bialgEquiv_base
 * `TauCeti.IntegralModel.SIntegerModel.enlarge`: the base change of a model to a set `S'` of
   places, keeping the integral points at the places outside `S` and `S'`
   (`SIntegerModel.localPoints_enlarge`, `SIntegerModel.level_enlarge`).
-* `TauCeti.IntegralModel.SIntegerModel.finiteTypeCoord`: the coordinate algebra of a model, as a Hopf
-  algebra of finite type, with its generic fibre `SIntegerModel.finiteTypeGenericFiberIso`.
+* `TauCeti.IntegralModel.SIntegerModel.finiteTypeCoord`: the coordinate algebra of a model, as a
+  Hopf algebra of finite type, with its generic fibre `SIntegerModel.finiteTypeGenericFiberIso`.
 * `TauCeti.IntegralModel.SIntegerModel.exists_finset_nonempty`,
   `TauCeti.IntegralModel.SIntegerModel.nonempty`: existence of integral models.
 
