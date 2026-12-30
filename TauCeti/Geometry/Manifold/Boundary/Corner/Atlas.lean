@@ -10,7 +10,11 @@ public import TauCeti.Geometry.Manifold.Boundary.Collar.Smooth
 public import TauCeti.Geometry.Manifold.Instances.EuclideanProd.HalfSpace
 public import TauCeti.Geometry.Manifold.Gluing.Basic
 public import TauCeti.Geometry.Manifold.Corners.Depth
+public import TauCeti.Geometry.Manifold.Boundary.SmoothMap
+public import TauCeti.Geometry.Manifold.Boundary.Interior
+import TauCeti.Geometry.Manifold.Boundary.TangentSpace
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 
 /-!
 # Rounding the corner of a product of manifolds with boundary
@@ -59,6 +63,15 @@ differentiable at the corner, since squaring has zero derivative at the origin
   `M° × N°` and its boundary is `∂M × N ∪ M × ∂N`.
 * `TauCeti.contMDiff_id_roundedChartedSpace`: the identity of `M × N` from the product atlas to the
   rounded atlas is `C^k`.
+* `TauCeti.roundedBoundaryInl`, `TauCeti.roundedBoundaryInr`: the faces `∂M × N°` and `M° × ∂N`
+  of the boundary of the rounded product, as `C^k` maps into it
+  (`TauCeti.contMDiff_roundedBoundaryInl`, `TauCeti.contMDiff_roundedBoundaryInr`). Off the
+  corner, every boundary point lies on one of them
+  (`TauCeti.mem_range_roundedBoundaryInl_or_mem_range_roundedBoundaryInr`). They are open
+  embeddings (`TauCeti.isOpenEmbedding_roundedBoundaryInl`,
+  `TauCeti.isOpenEmbedding_roundedBoundaryInr`) and `C^k` local diffeomorphisms for every `k`
+  (`TauCeti.isLocalDiffeomorph_roundedBoundaryInl`,
+  `TauCeti.isLocalDiffeomorph_roundedBoundaryInr`).
 * `TauCeti.isLocalDiffeomorphAt_id_roundedChartedSpace`: off `∂M × ∂N`, the identity of `M × N`
   from the rounded atlas to the product atlas is a `C^k` local diffeomorphism.
 * `TauCeti.isLocalDiffeomorph_roundedCorner`: the corner chart is a `C^k` local diffeomorphism
@@ -168,7 +181,6 @@ private instance Piece.instIsManifold (j : Piece) :
     isManifold_prodHalfSpaceChartedSpace (p := p) (q := q + 1) k
 
 end IsManifold
-
 
 /-- The collar depths of a point of the rounded square. -/
 private def depths (z : roundedSquare) : normalIioOpens 1 × normalIioOpens 1 :=
@@ -536,6 +548,282 @@ theorem contMDiff_id_roundedChartedSpace [IsManifold (𝓡∂ (p + 1)) k M]
   · -- Away from the corner, invert the comparison local diffeomorphism.
     have h := isLocalDiffeomorphAt_id_roundedChartedSpace c d hz
     exact h.contMDiffAt_localInverse.congr_of_eventuallyEq h.localInverse_eventuallyEq_right.symm
+
+/-! ### The faces of the boundary -/
+
+/-- The face `∂M × N°` of the rounded product, as a map into its boundary. -/
+def roundedBoundaryInl :
+    letI := roundedChartedSpace c d
+    (𝓡∂ (p + 1)).boundary M × (𝓡∂ (q + 1)).interior N →
+      (𝓡∂ (p + q + 1 + 1)).boundary (M × N) :=
+  letI := roundedChartedSpace c d
+  fun w ↦ ⟨(w.1, w.2), by
+    rw [boundary_roundedChartedSpace]
+    exact Or.inl ⟨w.1.property, trivial⟩⟩
+
+/-- The inclusion of `∂M × N°` into the boundary of the rounded product is the inclusion of the
+points. -/
+@[simp]
+theorem coe_roundedBoundaryInl
+    (w : (𝓡∂ (p + 1)).boundary M × (𝓡∂ (q + 1)).interior N) :
+    letI := roundedChartedSpace c d
+    (roundedBoundaryInl c d w : M × N) = ((w.1 : M), (w.2 : N)) :=
+  by unfold roundedBoundaryInl; rfl
+
+/-- The inclusion of the face `∂M × N°` into the boundary of the rounded product is `C^k`. -/
+theorem contMDiff_roundedBoundaryInl [IsManifold (𝓡∂ (p + 1)) k M]
+    [IsManifold (𝓡∂ (q + 1)) k N] :
+    letI := roundedChartedSpace c d
+    ContMDiff ((𝓡 p).prod (𝓡 (q + 1))) (𝓡 (p + q + 1)) k (roundedBoundaryInl c d) := by
+  let _ := roundedChartedSpace c d
+  refine contMDiff_iff_comp_subtypeVal_boundary.2 ?_
+  rw [show Subtype.val ∘ roundedBoundaryInl c d = id ∘ Prod.map Subtype.val Subtype.val from
+    funext (coe_roundedBoundaryInl c d)]
+  exact (contMDiff_id_roundedChartedSpace c d).comp
+    (contMDiff_subtypeVal_boundary.prodMap (𝓡∂ (q + 1)).contMDiff_subtypeVal_interior)
+
+/-- The face `M° × ∂N` of the rounded product, as a map into its boundary. -/
+def roundedBoundaryInr :
+    letI := roundedChartedSpace c d
+    (𝓡∂ (p + 1)).interior M × (𝓡∂ (q + 1)).boundary N →
+      (𝓡∂ (p + q + 1 + 1)).boundary (M × N) :=
+  letI := roundedChartedSpace c d
+  fun w ↦ ⟨(w.1, w.2), by
+    rw [boundary_roundedChartedSpace]
+    exact Or.inr ⟨trivial, w.2.property⟩⟩
+
+/-- The inclusion of `M° × ∂N` into the boundary of the rounded product is the inclusion of the
+points. -/
+@[simp]
+theorem coe_roundedBoundaryInr
+    (w : (𝓡∂ (p + 1)).interior M × (𝓡∂ (q + 1)).boundary N) :
+    letI := roundedChartedSpace c d
+    (roundedBoundaryInr c d w : M × N) = ((w.1 : M), (w.2 : N)) :=
+  by unfold roundedBoundaryInr; rfl
+
+/-- The inclusion of the face `M° × ∂N` into the boundary of the rounded product is `C^k`. -/
+theorem contMDiff_roundedBoundaryInr [IsManifold (𝓡∂ (p + 1)) k M]
+    [IsManifold (𝓡∂ (q + 1)) k N] :
+    letI := roundedChartedSpace c d
+    ContMDiff ((𝓡 (p + 1)).prod (𝓡 q)) (𝓡 (p + q + 1)) k (roundedBoundaryInr c d) := by
+  let _ := roundedChartedSpace c d
+  refine contMDiff_iff_comp_subtypeVal_boundary.2 ?_
+  rw [show Subtype.val ∘ roundedBoundaryInr c d = id ∘ Prod.map Subtype.val Subtype.val from
+    funext (coe_roundedBoundaryInr c d)]
+  exact (contMDiff_id_roundedChartedSpace c d).comp
+    ((𝓡∂ (p + 1)).contMDiff_subtypeVal_interior.prodMap contMDiff_subtypeVal_boundary)
+
+/-- A boundary point of the rounded product lies on the face `∂M × N°` exactly when its second
+coordinate is an interior point of `N`. -/
+theorem mem_range_roundedBoundaryInl_iff
+    (z : letI := roundedChartedSpace c d; (𝓡∂ (p + q + 1 + 1)).boundary (M × N)) :
+    letI := roundedChartedSpace c d
+    z ∈ range (roundedBoundaryInl c d) ↔ (z : M × N).2 ∈ (𝓡∂ (q + 1)).interior N := by
+  let _ := roundedChartedSpace c d
+  refine ⟨?_, fun hz ↦ ?_⟩
+  · rintro ⟨w, rfl⟩
+    rw [coe_roundedBoundaryInl]
+    exact w.2.property
+  have h := (boundary_roundedChartedSpace c d).subset z.property
+  have h₁ : (z : M × N).1 ∈ (𝓡∂ (p + 1)).boundary M := h.elim (fun h ↦ h.1) fun h ↦
+    ((𝓡∂ (q + 1)).disjoint_interior_boundary.notMem_of_mem_left hz h.2).elim
+  exact ⟨(⟨_, h₁⟩, ⟨_, hz⟩), Subtype.ext (coe_roundedBoundaryInl c d _)⟩
+
+/-- A boundary point of the rounded product lies on the face `M° × ∂N` exactly when its first
+coordinate is an interior point of `M`. -/
+theorem mem_range_roundedBoundaryInr_iff
+    (z : letI := roundedChartedSpace c d; (𝓡∂ (p + q + 1 + 1)).boundary (M × N)) :
+    letI := roundedChartedSpace c d
+    z ∈ range (roundedBoundaryInr c d) ↔ (z : M × N).1 ∈ (𝓡∂ (p + 1)).interior M := by
+  let _ := roundedChartedSpace c d
+  refine ⟨?_, fun hz ↦ ?_⟩
+  · rintro ⟨w, rfl⟩
+    rw [coe_roundedBoundaryInr]
+    exact w.1.property
+  have h := (boundary_roundedChartedSpace c d).subset z.property
+  have h₂ : (z : M × N).2 ∈ (𝓡∂ (q + 1)).boundary N := h.elim (fun h ↦
+    ((𝓡∂ (p + 1)).disjoint_interior_boundary.notMem_of_mem_left hz h.1).elim) fun h ↦ h.2
+  exact ⟨(⟨_, hz⟩, ⟨_, h₂⟩), Subtype.ext (coe_roundedBoundaryInr c d _)⟩
+
+/-- **The two faces cover the boundary off the corner**: a boundary point of the rounded product
+outside `∂M × ∂N` lies on the face `∂M × N°` or on the face `M° × ∂N`. -/
+theorem mem_range_roundedBoundaryInl_or_mem_range_roundedBoundaryInr
+    (z : letI := roundedChartedSpace c d; (𝓡∂ (p + q + 1 + 1)).boundary (M × N))
+    (hz : (z : M × N) ∉ ((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N)) :
+    letI := roundedChartedSpace c d
+    z ∈ range (roundedBoundaryInl c d) ∨ z ∈ range (roundedBoundaryInr c d) := by
+  let _ := roundedChartedSpace c d
+  by_cases h₂ : (z : M × N).2 ∈ (𝓡∂ (q + 1)).interior N
+  · exact Or.inl ((mem_range_roundedBoundaryInl_iff c d z).2 h₂)
+  · refine Or.inr ((mem_range_roundedBoundaryInr_iff c d z).2 ?_)
+    rw [← ModelWithCorners.compl_boundary] at h₂ ⊢
+    exact fun h₁ ↦ hz ⟨h₁, not_not.1 h₂⟩
+
+/-- The face `∂M × N°` is an open embedding into the boundary of the rounded product. -/
+theorem isOpenEmbedding_roundedBoundaryInl :
+    letI := roundedChartedSpace c d
+    IsOpenEmbedding (roundedBoundaryInl c d) := by
+  let _ := roundedChartedSpace c d
+  refine ⟨IsEmbedding.subtypeVal.of_comp_iff.1 ?_, ?_⟩
+  · rw [show Subtype.val ∘ roundedBoundaryInl c d = Prod.map Subtype.val Subtype.val from
+      funext (coe_roundedBoundaryInl c d)]
+    exact IsEmbedding.subtypeVal.prodMap IsEmbedding.subtypeVal
+  · rw [show range (roundedBoundaryInl c d) =
+        (fun z : (𝓡∂ (p + q + 1 + 1)).boundary (M × N) ↦ (z : M × N).2) ⁻¹'
+          (𝓡∂ (q + 1)).interior N from
+      ext (mem_range_roundedBoundaryInl_iff c d)]
+    exact ((𝓡∂ (q + 1)).isOpen_interior_of_finiteDimensional N).preimage
+      (continuous_snd.comp continuous_subtypeVal)
+
+/-- The face `M° × ∂N` is an open embedding into the boundary of the rounded product. -/
+theorem isOpenEmbedding_roundedBoundaryInr :
+    letI := roundedChartedSpace c d
+    IsOpenEmbedding (roundedBoundaryInr c d) := by
+  let _ := roundedChartedSpace c d
+  refine ⟨IsEmbedding.subtypeVal.of_comp_iff.1 ?_, ?_⟩
+  · rw [show Subtype.val ∘ roundedBoundaryInr c d = Prod.map Subtype.val Subtype.val from
+      funext (coe_roundedBoundaryInr c d)]
+    exact IsEmbedding.subtypeVal.prodMap IsEmbedding.subtypeVal
+  · rw [show range (roundedBoundaryInr c d) =
+        (fun z : (𝓡∂ (p + q + 1 + 1)).boundary (M × N) ↦ (z : M × N).1) ⁻¹'
+          (𝓡∂ (p + 1)).interior M from
+      ext (mem_range_roundedBoundaryInr_iff c d)]
+    exact ((𝓡∂ (p + 1)).isOpen_interior_of_finiteDimensional M).preimage
+      (continuous_fst.comp continuous_subtypeVal)
+
+section LocalDiffeomorph
+
+attribute [local instance] isManifold_boundary
+
+variable [IsManifold (𝓡∂ (p + 1)) k M] [IsManifold (𝓡∂ (q + 1)) k N] (hk : 1 ≤ k)
+
+include hk in
+/-- Off the corner, a map `F` into the boundary of the rounded product whose underlying map is,
+near `w`, a product `fA × fB` of maps differentiable at `w` with injective derivatives there has
+invertible derivative at `w`, read in the product atlas as the product of the derivatives of `fA`
+and `fB`. -/
+theorem exists_mfderiv_roundedBoundary_eq_prodMap {EA HA A EB HB B : Type*}
+    [NormedAddCommGroup EA] [NormedSpace ℝ EA] [TopologicalSpace HA]
+    {IA : ModelWithCorners ℝ EA HA} [TopologicalSpace A] [ChartedSpace HA A]
+    [NormedAddCommGroup EB] [NormedSpace ℝ EB] [TopologicalSpace HB]
+    {IB : ModelWithCorners ℝ EB HB} [TopologicalSpace B] [ChartedSpace HB B]
+    {fA : A → M} {fB : B → N} (w : A × B) (hA : MDifferentiableAt IA (𝓡∂ (p + 1)) fA w.1)
+    (hB : MDifferentiableAt IB (𝓡∂ (q + 1)) fB w.2)
+    (hAi : Injective (mfderiv IA (𝓡∂ (p + 1)) fA w.1))
+    (hBi : Injective (mfderiv IB (𝓡∂ (q + 1)) fB w.2))
+    (hdim : Module.finrank ℝ EA + Module.finrank ℝ EB = p + q + 1)
+    (hz : (fA w.1, fB w.2) ∉ ((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N)) :
+    letI := roundedChartedSpace c d
+    ∀ F : A × B → (𝓡∂ (p + q + 1 + 1)).boundary (M × N),
+      (∀ᶠ w' in 𝓝 w, (F w' : M × N) = (fA w'.1, fB w'.2)) →
+      ∃ Dj : TangentSpace (IA.prod IB) w ≃L[ℝ] TangentSpace (𝓡 (p + q + 1)) (F w),
+        (Dj : TangentSpace (IA.prod IB) w →L[ℝ] TangentSpace (𝓡 (p + q + 1)) (F w)) =
+          mfderiv (IA.prod IB) (𝓡 (p + q + 1)) F w ∧
+        ∀ t, mfderiv (𝓡 (p + q + 1)) ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1)))
+          (fun u : (𝓡∂ (p + q + 1 + 1)).boundary (M × N) ↦ id (u : M × N)) (F w)
+            (mfderiv (IA.prod IB) (𝓡 (p + q + 1)) F w t) =
+          ((mfderiv IA (𝓡∂ (p + 1)) fA w.1).prodMap (mfderiv IB (𝓡∂ (q + 1)) fB w.2)) t := by
+  have : FiniteDimensional ℝ EA := .of_injective (mfderiv IA (𝓡∂ (p + 1)) fA w.1).toLinearMap hAi
+  have : FiniteDimensional ℝ EB := .of_injective (mfderiv IB (𝓡∂ (q + 1)) fB w.2).toLinearMap hBi
+  let _ := roundedChartedSpace c d
+  have := (isManifold_roundedChartedSpace c d).of_le hk
+  intro F hF
+  have hk0 : k ≠ 0 := ENat.one_le_iff_ne_zero_withTop.mp hk
+  have hFz : (F w : M × N) = (fA w.1, fB w.2) := hF.self_of_nhds
+  have hF' : Subtype.val ∘ F =ᶠ[𝓝 w] Prod.map fA fB := hF
+  have hid : MDifferentiableAt (𝓡∂ (p + q + 1 + 1)) ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) id
+      (F w : M × N) :=
+    hFz ▸ (isLocalDiffeomorphAt_id_roundedChartedSpace c d hz).mdifferentiableAt hk0
+  have hJ : MDifferentiableAt (IA.prod IB) (𝓡∂ (p + q + 1 + 1)) (Subtype.val ∘ F) w :=
+    ((((contMDiff_id_roundedChartedSpace c d).of_le hk).mdifferentiableAt one_ne_zero).comp w
+      (hA.prodMap' hB)).congr_of_eventuallyEq hF'
+  have hj : MDifferentiableAt (IA.prod IB) (𝓡 (p + q + 1)) F w :=
+    mdifferentiableAt_iff_comp_subtypeVal_boundary.2 hJ
+  have hvalr : MDifferentiableAt (𝓡 (p + q + 1)) (𝓡∂ (p + q + 1 + 1))
+      (Subtype.val : (𝓡∂ (p + q + 1 + 1)).boundary (M × N) → M × N) (F w) :=
+    (contMDiff_subtypeVal_boundary (k := 1) _).mdifferentiableAt one_ne_zero
+  have hchain (t : TangentSpace (IA.prod IB) w) :
+      mfderiv (𝓡 (p + q + 1)) ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1)))
+        (fun u : (𝓡∂ (p + q + 1 + 1)).boundary (M × N) ↦ id (u : M × N)) (F w)
+        (mfderiv (IA.prod IB) (𝓡 (p + q + 1)) F w t) =
+        ((mfderiv IA (𝓡∂ (p + 1)) fA w.1).prodMap (mfderiv IB (𝓡∂ (q + 1)) fB w.2)) t := by
+    have h1 := mfderiv_comp_apply (F w) hid hvalr (mfderiv (IA.prod IB) (𝓡 (p + q + 1)) F w t)
+    have h2 := mfderiv_comp_apply w hvalr hj t
+    have h3 := mfderiv_comp_apply w hid hJ t
+    have h4 := mfderiv_prodMap (p := w) hA hB
+    have h5 : mfderiv (IA.prod IB) ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) (Subtype.val ∘ F) w =
+        (mfderiv IA (𝓡∂ (p + 1)) fA w.1).prodMap (mfderiv IB (𝓡∂ (q + 1)) fB w.2) :=
+      hF'.mfderiv_eq.trans h4
+    -- The chain rule at `F w` (`h1`, `h2`) and at `w` (`h3`) reduces the left side to the
+    -- derivative of `Subtype.val ∘ F`, which is `fA × fB` near `w` (`h5`).
+    calc _ = mfderiv (𝓡∂ (p + q + 1 + 1)) ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) id (F w : M × N)
+          (mfderiv (IA.prod IB) (𝓡∂ (p + q + 1 + 1)) (Subtype.val ∘ F) w t) := by
+          rw [h2]
+          exact h1
+      _ = mfderiv (IA.prod IB) ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) (Subtype.val ∘ F) w t := h3.symm
+      _ = _ := DFunLike.congr_fun h5 t
+  have hinj : Injective (mfderiv (IA.prod IB) (𝓡 (p + q + 1)) F w) := fun t t' h ↦ by
+    have hP := hAi.prodMap hBi
+    rw [← ContinuousLinearMap.coe_prodMap'] at hP
+    exact hP <| (hchain t).symm.trans ((congrArg _ h).trans (hchain t'))
+  obtain ⟨Dj, hDj⟩ := (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq
+    (show Module.finrank ℝ (EA × EB) = Module.finrank ℝ (EuclideanSpace ℝ (Fin (p + q + 1))) by
+      rw [Module.finrank_prod, hdim, finrank_euclideanSpace_fin])).2 hinj
+  exact ⟨Dj, hDj, hchain⟩
+
+
+
+/-- The face `∂M × N°` is a `C^k` local diffeomorphism into the boundary of the rounded product,
+for every `k`. -/
+theorem isLocalDiffeomorph_roundedBoundaryInl :
+    letI := roundedChartedSpace c d
+    haveI := isManifold_roundedChartedSpace c d
+    IsLocalDiffeomorph ((𝓡 p).prod (𝓡 (q + 1))) (𝓡 (p + q + 1)) k (roundedBoundaryInl c d) := by
+  let _ := roundedChartedSpace c d
+  have := isManifold_roundedChartedSpace c d
+  rcases eq_or_ne k 0 with rfl | hk0
+  · exact (isOpenEmbedding_roundedBoundaryInl c d).isLocalDiffeomorph_zero
+  have hk : 1 ≤ k := ENat.one_le_iff_ne_zero_withTop.mpr hk0
+  have : IsManifold (𝓡∂ (q + 1)) 1 N := .of_le hk
+  rintro ⟨x, y⟩
+  have hz : ((x : M), (y : N)) ∉ ((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N) :=
+    fun h ↦ (𝓡∂ (q + 1)).disjoint_interior_boundary.notMem_of_mem_left y.property h.2
+  obtain ⟨E, hE⟩ := ((𝓡∂ (q + 1)).isLocalDiffeomorph_subtypeVal_interior (n := 1)
+    y).isInvertible_mfderiv one_ne_zero
+  obtain ⟨Dj, hDj, -⟩ := exists_mfderiv_roundedBoundary_eq_prodMap c d hk (x, y)
+    ((contMDiff_subtypeVal_boundary (k := 1) x).mdifferentiableAt one_ne_zero)
+    (((𝓡∂ (q + 1)).contMDiff_subtypeVal_interior (n := 1) y).mdifferentiableAt one_ne_zero)
+    (injective_mfderiv_subtypeVal_boundary x) (hE ▸ E.injective) (by simp; omega) hz
+    (roundedBoundaryInl c d) (.of_forall (coe_roundedBoundaryInl c d))
+  exact isLocalDiffeomorphAt_of_mfderiv_eq (contMDiff_roundedBoundaryInl c d).contMDiffOn
+    isOpen_univ (mem_univ _) (BoundarylessManifold.isInteriorPoint) hk hDj
+
+/-- The face `M° × ∂N` is a `C^k` local diffeomorphism into the boundary of the rounded product,
+for every `k`. -/
+theorem isLocalDiffeomorph_roundedBoundaryInr :
+    letI := roundedChartedSpace c d
+    haveI := isManifold_roundedChartedSpace c d
+    IsLocalDiffeomorph ((𝓡 (p + 1)).prod (𝓡 q)) (𝓡 (p + q + 1)) k (roundedBoundaryInr c d) := by
+  let _ := roundedChartedSpace c d
+  have := isManifold_roundedChartedSpace c d
+  rcases eq_or_ne k 0 with rfl | hk0
+  · exact (isOpenEmbedding_roundedBoundaryInr c d).isLocalDiffeomorph_zero
+  have hk : 1 ≤ k := ENat.one_le_iff_ne_zero_withTop.mpr hk0
+  have : IsManifold (𝓡∂ (p + 1)) 1 M := .of_le hk
+  rintro ⟨x, y⟩
+  have hz : ((x : M), (y : N)) ∉ ((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N) :=
+    fun h ↦ (𝓡∂ (p + 1)).disjoint_interior_boundary.notMem_of_mem_left x.property h.1
+  obtain ⟨E, hE⟩ := ((𝓡∂ (p + 1)).isLocalDiffeomorph_subtypeVal_interior (n := 1)
+    x).isInvertible_mfderiv one_ne_zero
+  obtain ⟨Dj, hDj, -⟩ := exists_mfderiv_roundedBoundary_eq_prodMap c d hk (x, y)
+    (((𝓡∂ (p + 1)).contMDiff_subtypeVal_interior (n := 1) x).mdifferentiableAt one_ne_zero)
+    ((contMDiff_subtypeVal_boundary (k := 1) y).mdifferentiableAt one_ne_zero)
+    (hE ▸ E.injective) (injective_mfderiv_subtypeVal_boundary y) (by simp; omega) hz
+    (roundedBoundaryInr c d) (.of_forall (coe_roundedBoundaryInr c d))
+  exact isLocalDiffeomorphAt_of_mfderiv_eq (contMDiff_roundedBoundaryInr c d).contMDiffOn
+    isOpen_univ (mem_univ _) (BoundarylessManifold.isInteriorPoint) hk hDj
+
+end LocalDiffeomorph
 
 /-! ### The corner chart -/
 

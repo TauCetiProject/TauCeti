@@ -34,7 +34,9 @@ orientation by `(-1) ^ i` (`Module.Basis.orientation_reindex_cycleRange`,
 combinations of them preserves the orientation exactly when the determinant of the coefficients is
 positive (`Module.Basis.orientation_eq_iff_of_cons_cons`). A basis read in its own coordinates
 carries its orientation to that of the standard basis of the coordinate space
-(`Module.Basis.orientation_map_equivFun`).
+(`Module.Basis.orientation_map_equivFun`). An orientation test that holds for one basis transports
+to a basis whose orientation differs from it by a unit
+(`Module.Basis.orientation_eq_units_smul_iff`).
 -/
 
 public section
@@ -130,6 +132,28 @@ theorem orientation_map_equivFun (b : Basis ι R E) :
   refine Basis.eq_of_apply_eq fun i ↦ ?_
   ext j
   simp [Pi.single_apply, eq_comm]
+
+/-- **Transporting an orientation test along a unit.** Let `b'` and `B'` be bases of modules over
+an ordered commutative ring, with `b'` oriented for `oV` exactly when `B'` is oriented for `oW`,
+and let the orientation of `B'` be `u` times that of `C`. Then `b'` is oriented for `u • oV`
+exactly when `C` is oriented for `oW`. -/
+theorem orientation_eq_units_smul_iff {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {V W ι ι' : Type*} [AddCommGroup V] [Module R V] [AddCommGroup W]
+    [Module R W] [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι']
+    {b' : Module.Basis ι R V} {oV : Orientation R V ι}
+    {B' C : Module.Basis ι' R W} {oW : Orientation R W ι'} (u : Rˣ)
+    (hspec : b'.orientation = oV ↔ B'.orientation = oW)
+    (h : B'.orientation = u • C.orientation) :
+    b'.orientation = u • oV ↔ C.orientation = oW := by
+  rcases lt_or_gt_of_ne u.ne_zero with hu | hu
+  · rw [Module.Ray.units_smul_of_neg u hu] at h ⊢
+    -- `b'` is oriented for `-oV` exactly when it is not oriented for `oV`, that is, when `B'` is
+    -- not oriented for `oW`. As `B'` is oriented for `-[C]`, this means `C` is oriented for `oW`.
+    rw [eq_comm, neg_eq_iff_eq_neg (G := Orientation R V ι), ← b'.orientation_ne_iff_eq_neg,
+      ne_comm, ne_eq, hspec, h, @eq_comm _ (-C.orientation), ← C.orientation_ne_iff_eq_neg,
+      not_not, eq_comm]
+  · rw [Module.Ray.units_smul_of_pos u hu] at h ⊢
+    exact hspec.trans (Eq.congr_left h)
 
 end Module.Basis
 

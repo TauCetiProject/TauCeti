@@ -16,6 +16,7 @@ import Mathlib.Geometry.Manifold.MFDeriv.Tangent
 import Mathlib.Topology.Algebra.Group.Order
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 
 /-!
 # Outward-pointing vectors at the boundary
@@ -46,7 +47,9 @@ the preferred chart at `q` (`exists_pos_mvfderiv_eq_smul_chartAt_of_isLocalMin`)
 exactly for the outward vectors `v` (`isOutwardPointing_iff_mvfderiv_neg_of_isLocalMin`). Applied
 to the normal coordinate of the preferred chart at the image point, this shows that local
 diffeomorphisms of manifolds with boundary preserve outward vectors
-(`IsLocalDiffeomorphAt.isOutwardPointing_mfderiv_iff`, `isOutwardPointing_mfderiv_iff`).
+(`IsLocalDiffeomorphAt.isOutwardPointing_mfderiv_iff`, `isOutwardPointing_mfderiv_iff`), and that
+outward vectors pull back along any differentiable map of boundary points
+(`isOutwardPointing_of_isOutwardPointing_mfderiv`).
 
 The sign convention follows J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Proposition
 15.33, adapted to Mathlib's convention that the constrained coordinate is in slot `0`.
@@ -610,6 +613,29 @@ section LocalDiffeomorph
 
 variable {M' : Type*} [TopologicalSpace M'] [ChartedSpace (EuclideanHalfSpace (n + 1)) M']
 
+/-- **Outward vectors pull back along differentiable maps of boundary points.** Let `f` map a
+manifold with boundary `M` to a manifold with boundary `X`, possibly of another dimension, and be
+differentiable at a boundary point `q`. A tangent vector `v` at `q` whose image `df_q v` is outward
+at `f q` is outward at `q`. -/
+theorem isOutwardPointing_of_isOutwardPointing_mfderiv {m : ℕ} {X : Type*} [TopologicalSpace X]
+    [ChartedSpace (EuclideanHalfSpace (m + 1)) X] {f : M → X} {q : M}
+    (hq : q ∈ (𝓡∂ (n + 1)).boundary M) (hf : MDifferentiableAt (𝓡∂ (n + 1)) (𝓡∂ (m + 1)) f q)
+    {v : TangentSpace (𝓡∂ (n + 1)) q}
+    (hv : IsOutwardPointing (f q) (mfderiv (𝓡∂ (n + 1)) (𝓡∂ (m + 1)) f q v)) :
+    IsOutwardPointing q v := by
+  have hfq := hv.mem_boundary
+  -- The normal coordinate of the preferred chart at `f q` has a minimum at `f q`, and its
+  -- pullback along `f` decreases along `v`.
+  let x₀ : X → ℝ := fun y ↦ (chartAt (EuclideanHalfSpace (m + 1)) (f q) y).val 0
+  have hmin : IsLocalMin x₀ (f q) := Filter.Eventually.of_forall fun y ↦
+    normal_le_of_mem_boundary hfq (mem_chart_source _ _) y
+  have hx₀ : MDifferentiableAt (𝓡∂ (m + 1)) 𝓘(ℝ) x₀ (f q) := mdifferentiableAt_chartAt_normal (f q)
+  have hneg : mvfderiv (𝓡∂ (n + 1)) (x₀ ∘ f) q v < 0 := by
+    rw [mvfderiv_comp_apply q hx₀ hf]
+    exact (isOutwardPointing_iff_mvfderiv_chartAt_normal_neg hfq _).1 hv
+  exact (isOutwardPointing_iff_mvfderiv_neg_of_isLocalMin hq (hmin.comp_continuous hf.continuousAt)
+    (fun h ↦ hneg.ne (by rw [h]; simp)) v).2 hneg
+
 /-- **Local diffeomorphisms preserve outward vectors.** For a local diffeomorphism `f` at `q` of
 manifolds with boundary, of class `C^k` with `k ≠ 0`, a tangent vector `v` at `q` is outward
 exactly when its image `df_q v` is outward at `f q`. -/
@@ -618,23 +644,17 @@ theorem _root_.IsLocalDiffeomorphAt.isOutwardPointing_mfderiv_iff {k : WithTop �
     (v : TangentSpace (𝓡∂ (n + 1)) q) :
     IsOutwardPointing (f q) (mfderiv (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) f q v) ↔
       IsOutwardPointing q v := by
-  by_cases hq : q ∈ (𝓡∂ (n + 1)).boundary M
-  swap
-  · exact iff_of_false (fun h ↦ hq ((hf.isBoundaryPoint_iff hk).mpr h.mem_boundary))
-      fun h ↦ hq h.mem_boundary
-  have hfq : f q ∈ (𝓡∂ (n + 1)).boundary M' := (hf.isBoundaryPoint_iff hk).mp hq
-  -- The normal coordinate of the preferred chart at `f q`, and its pullback along `f`.
-  let x₀ : M' → ℝ := fun y ↦ (chartAt (EuclideanHalfSpace (n + 1)) (f q) y).val 0
-  have hmin' : IsLocalMin x₀ (f q) := Filter.Eventually.of_forall fun y ↦
-    normal_le_of_mem_boundary hfq (mem_chart_source _ _) y
-  have hx₀ : MDifferentiableAt (𝓡∂ (n + 1)) 𝓘(ℝ) x₀ (f q) := mdifferentiableAt_chartAt_normal (f q)
-  have hne' : mvfderiv (𝓡∂ (n + 1)) x₀ (f q) ≠ 0 := DFunLike.ne_iff.mpr
-    ⟨_, (mvfderiv_chartAt_normal_single (f q)).trans_ne one_ne_zero⟩
-  rw [isOutwardPointing_iff_mvfderiv_neg_of_isLocalMin hfq hmin' hne',
-    isOutwardPointing_iff_mvfderiv_neg_of_isLocalMin hq
-      (hmin'.comp_continuous (hf.mdifferentiableAt hk).continuousAt)
-      (mt (mvfderiv_comp_eq_zero_iff_of_isInvertible hx₀ (hf.isInvertible_mfderiv hk)).mp hne'),
-    mvfderiv_comp_apply q hx₀ (hf.mdifferentiableAt hk)]
+  refine ⟨fun hv ↦ isOutwardPointing_of_isOutwardPointing_mfderiv
+    ((hf.isBoundaryPoint_iff hk).mpr hv.mem_boundary) (hf.mdifferentiableAt hk) hv, fun hv ↦ ?_⟩
+  -- Pull `v` back along the local inverse `s` of `f`, whose derivative at `f q` undoes `df_q`.
+  have hs : MDifferentiableAt (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) hf.localInverse (f q) :=
+    (hf.contMDiffOn_localInverse.contMDiffAt (hf.localInverse_open_source.mem_nhds
+      hf.localInverse_mem_source)).mdifferentiableAt hk
+  have hsq : hf.localInverse (f q) = q := hf.localInverse_left_inv hf.localInverse_mem_target
+  have hsv := hf.mfderiv_localInverse_apply_mfderiv_apply hk hf.localInverse_mem_target v
+  refine isOutwardPointing_of_isOutwardPointing_mfderiv
+    ((hf.isBoundaryPoint_iff hk).mp hv.mem_boundary) hs ?_
+  convert hv
 
 /-- **Diffeomorphisms preserve outward vectors.** For a diffeomorphism `Φ` of manifolds with
 boundary, of class `C^k` with `k ≠ 0`, a tangent vector `v` at `q` is outward exactly when its
