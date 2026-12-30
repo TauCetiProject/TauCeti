@@ -76,7 +76,7 @@ formula `V u * y = V (u * F y)` for the Verschiebung `V u = (0, u₀, u₁, …)
   `TauCeti.RamifiedWittVector.gaussNorm_frobenius`: for power-multiplicative `f` these are the
   equalities `|π x|_ρ = c |x|_ρ` and `|F x|_ρ = |x|_{q ρ}`.
 * `TauCeti.RamifiedWittVector.gaussTerm_sub_sum_verschiebung_pow_teichmuller`: the terms of the
-  remainder `x - ∑_{i < n} V ^ i [x_i]`.
+  remainder `x - ∑_{i < n} V ^ i [x_i]`, for exponents `ρ ≠ 0`.
 * `TauCeti.RamifiedWittVector.hasGaussNorm_and_gaussNorm_le_one_of_one_sub_mul_eq_one`: a bound for
   the inverse of `1 - z`.
 * `TauCeti.RamifiedWittVector.gaussNorm_eq_zero_iff`: if `f` is a norm, so is `|·|_ρ`.
@@ -646,8 +646,8 @@ theorem gaussNorm_algebraMap_self_mul (hpow : IsPowMul f) (hπ : algebraMap O A 
     mul_div_cancel₀ _ hq]
 
 omit [RingSeminormClass F A ℝ] in
-/-- **The Gauss norm of a truncation remainder**: the terms of `x - ∑_{i < n} V ^ i [x_i]` are those
-of `x` for the indices `k ≥ n` and vanish for `k < n`. -/
+/-- **The terms of a truncation remainder**: for an exponent `ρ ≠ 0`, the terms of
+`x - ∑_{i < n} V ^ i [x_i]` are those of `x` for the indices `k ≥ n` and vanish for `k < n`. -/
 theorem gaussTerm_sub_sum_verschiebung_pow_teichmuller [ZeroHomClass F A ℝ] (hρ : ρ ≠ 0) (x : W A)
     (n k : ℕ) :
     gaussTerm f c ρ

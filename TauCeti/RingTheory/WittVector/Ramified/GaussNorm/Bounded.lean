@@ -53,7 +53,8 @@ localization depends neither on `A⁺` nor on `ϖ`.
 * `TauCeti.RamifiedWittVector.exists_sum_boundedVerschiebung_pow_add_eq`: every bounded vector is a
   finite sum of terms `V ^ i [x_i]` and of a bounded vector of small Gauss norms.
 * `TauCeti.RamifiedWittVector.HasGaussNorm.exists_forall_gaussNorm_sub_lt`: a vector with finite
-  Gauss norm for one exponent is approximated by bounded vectors for all smaller exponents.
+  Gauss norm for the exponent `σ` is approximated by bounded vectors for all exponents `ρ` with
+  `0 < ρ ≤ s` at once, if `s < σ`.
 * `TauCeti.RamifiedWittVector.boundedFrobenius_bijective`: the Frobenius is bijective if `A` is
   perfect and `f` is power-multiplicative.
 * `TauCeti.RamifiedWittVector.boundedFrobenius_boundedVerschiebung`: `F (V x) = π x`. So the image

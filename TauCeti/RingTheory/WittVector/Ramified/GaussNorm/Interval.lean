@@ -46,8 +46,9 @@ power-multiplicative.
 * `TauCeti.RamifiedWittVector.convexOn_gaussNorm`: convexity in the exponent, and hence continuity
   on open sets of exponents.
 * `TauCeti.RamifiedWittVector.HasGaussNorm.of_exponent_le`,
-  `TauCeti.RamifiedWittVector.HasGaussNorm.gaussTerm_le_rpow_mul_rpow_pow`: below an exponent with
-  finite Gauss norm, the Gauss norms are finite and their terms have a geometric bound.
+  `TauCeti.RamifiedWittVector.HasGaussNorm.gaussTerm_le_rpow_mul_rpow_pow`: if the Gauss norm
+  for the exponent `σ` is finite, so are those for the exponents in `[0, σ]`, and their terms have a
+  geometric bound.
 * `TauCeti.RamifiedWittVector.exists_add_eq_forall_gaussTerm_le`: every vector is the sum of one
   that is controlled at smaller exponents and one that is controlled at larger exponents. The
   threshold `δ` between the coordinates of the two parts can be chosen.
@@ -143,7 +144,7 @@ theorem gaussNorm_le_max_of_mem_Icc (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hr :
     gaussNorm f c ρ x ≤ max (gaussNorm f c r x) (gaussNorm f c s x) :=
   gaussNorm_le (gaussTerm_le_max_of_mem_Icc hf hc hr hρ hxr hxs)
 
-/-- If `|x|_σ` is finite, so is `|x|_ρ` for all smaller exponents `ρ ≥ 0`. -/
+/-- For `0 ≤ c ≤ 1`, if `|x|_σ` is finite, so is `|x|_ρ` for all exponents `ρ ∈ [0, σ]`. -/
 theorem HasGaussNorm.of_exponent_le {σ : ℝ} (h : HasGaussNorm f c σ x) (hf : ∀ a, 0 ≤ f a)
     (hc : 0 ≤ c) (hc1 : c ≤ 1) (hρ : 0 ≤ ρ) (hρσ : ρ ≤ σ) : HasGaussNorm f c ρ x :=
   .of_mem_Icc hf hc le_rfl ⟨hρ, hρσ⟩ (hasGaussNorm_of_eq_zero hf hc hc1 (.inr rfl) x) h
@@ -163,8 +164,8 @@ theorem HasGaussNorm.gaussTerm_le_rpow_mul_rpow_pow {σ : ℝ} (h : HasGaussNorm
   gcongr
   exacts [ht.1, h.gaussTerm_le n]
 
-/-- If `|x|_σ` is finite and `x₀` has size zero, then `|x|_ρ` is at most any given `ε > c` for some
-exponent `ρ ∈ (0, σ]`. -/
+/-- For `0 ≤ c ≤ 1` and `σ > 0`, if `|x|_σ` is finite and `x₀` has size zero, then `|x|_ρ` is at
+most any given `ε > c` for some exponent `ρ ∈ (0, σ]`. -/
 theorem HasGaussNorm.exists_gaussNorm_le_of_apply_coeff_zero_eq_zero {σ : ℝ}
     (h : HasGaussNorm f c σ x) (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hc1 : c ≤ 1) (hσ : 0 < σ)
     (hx : f (x.coeff 0) = 0) {ε : ℝ} (hε : c < ε) : ∃ ρ ∈ Ioc 0 σ, gaussNorm f c ρ x ≤ ε := by
@@ -328,7 +329,7 @@ theorem directed_gaussSubalgebra : Directed (· ≤ ·) fun ρ : Ioi (0 : ℝ) �
   Antitone.directed_le fun ρ _ h ↦ gaussSubalgebra_anti hf hO hπ hc hc1 ρ.property h
 
 /-- If a Gauss norm is finite for the exponent `σ`, it is finite on every interval `[r, s]` with
-`r, s ≤ σ`. -/
+endpoints in `(0, σ]`. -/
 theorem gaussSubalgebra_le_gaussSubalgebraIcc {σ : ℝ} (hσ : 0 < σ) (hrσ : r ≤ σ) (hsσ : s ≤ σ) :
     gaussSubalgebra (π := π) (f := f) hf hO hπ hc hc1 hσ ≤
       gaussSubalgebraIcc hf hO hπ hc hc1 hr hs :=
