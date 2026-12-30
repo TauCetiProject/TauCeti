@@ -88,6 +88,8 @@ The orbits and fixed points of the model, its infinitesimal action, and the acti
 * `TauCeti.contDiff_weightRotation`, `TauCeti.fderiv_weightRotation_apply`: the rotation is
   jointly smooth in the angles and the point, and varying the angles by `a` moves the rotated point
   by the generator of `a`.
+* `TauCeti.frequently_halfSqRadii_eq`: there are points arbitrarily close to `0` with equal
+  positive half squared radii on a given set of coordinates, and vanishing elsewhere.
 * `TauCeti.halfSqRadii_weightRotation`, `TauCeti.contDiff_halfSqRadii`,
   `TauCeti.fderiv_halfSqRadii_apply`: the half squared radii are invariant under every rotation
   and smooth, with derivative `(δq, δp) ↦ (q_i δq_i + p_i δp_i)_i`.
@@ -188,6 +190,35 @@ theorem range_halfSqRadii : Set.range (halfSqRadii (ι := ι)) = Set.Ici 0 := by
   simp only [halfSqRadii_apply, PiLp.zero_apply]
   rw [sq_sqrt (mul_nonneg zero_le_two (hs i))]
   ring
+
+open Filter Topology in
+/-- **Points of `ℂ^ι` supported on given coordinates.** For an injective family `κ` of coordinates
+and a finite set `S` of its indices, there are points `z` of `ℂ^ι` arbitrarily close to `0` whose
+coordinates `κ i`, `i ∈ S`, have the same half squared radius `ε > 0`, and whose other coordinates
+vanish. -/
+theorem frequently_halfSqRadii_eq {ι' : Type*} [DecidableEq ι'] {κ : ι' → ι}
+    (hκ : Function.Injective κ) (S : Finset ι') :
+    ∃ᶠ z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι in 𝓝 0, ∃ ε > 0,
+      (∀ i, halfSqRadii z (κ i) = if i ∈ S then ε else 0) ∧
+      ∀ k, (z.1 k ≠ 0 ∨ z.2 k ≠ 0) → ∃ i ∈ S, κ i = k := by
+  classical
+  let w₁ : ι → ℝ := fun k ↦ if k ∈ S.image κ then 1 else 0
+  let w : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι := (WithLp.toLp 2 w₁, 0)
+  -- `t • w` is continuous in `t`, read in the product topology of `ℝ^ι`.
+  have hc : Continuous fun t : ℝ ↦ t • w := by
+    have : (fun t : ℝ ↦ t • w) = fun t ↦ (WithLp.toLp 2 (t • w₁), 0) := by
+      ext t <;> simp [w]
+    rw [this]
+    exact ((PiLp.continuous_toLp 2 _).comp (continuous_id.smul continuous_const)).prodMk
+      continuous_const
+  have ht : Tendsto (fun t : ℝ ↦ t • w) (𝓝[>] 0) (𝓝 0) :=
+    (hc.tendsto' 0 0 (zero_smul ℝ w)).mono_left nhdsWithin_le_nhds
+  refine ht.frequently (Eventually.frequently ?_)
+  filter_upwards [self_mem_nhdsWithin] with t (htpos : 0 < t)
+  refine ⟨t ^ 2 / 2, by positivity, fun i ↦ ?_, fun k hk ↦ ?_⟩
+  · by_cases hi : i ∈ S <;> simp [halfSqRadii_apply, w, w₁, hκ.eq_iff, hi]
+  · by_contra hne
+    simp [w, w₁, hne] at hk
 
 section Smooth
 

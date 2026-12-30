@@ -70,6 +70,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPres
   the period lattice of `G_x`.
 * `mulInvariantExp_two_pi_smul_eq_one_iff_mem_labeledActiveLattice`: for `ξ ∈ 𝔤_x`,
   `exp (2π ξ) = 1` exactly when `dπ ξ ∈ L`.
+* `map_two_pi_smul_eq_zero_iff_mem_labeledActiveLattice`: the same for any homomorphism
+  `𝔤_x → G_x` given by the exponential map, such as that of `exists_isOpenQuotientMap_isotropy`.
 * `natCard_stabilizer_ker_eq_relIndex`, `natCard_stabilizer_ker_eq_natCard_quotient`: the orders of
   the orbifold isotropy groups.
 * `forall_stabilizer_ker_eq_bot_iff_isDelzant`: the smoothness criterion.
@@ -97,7 +99,7 @@ attribute [local instance] ContMDiffMul.boundarylessManifold
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   {ET HT : Type*} [NormedAddCommGroup ET] [NormedSpace ℝ ET] [FiniteDimensional ℝ ET]
   [TopologicalSpace HT] {IT : ModelWithCorners ℝ ET HT}
   {T : Type*} [TopologicalSpace T] [ChartedSpace HT T] [CommGroup T] [LieGroup IT ∞ T]
@@ -114,6 +116,13 @@ variable [CompactSpace (Quotient (orbitRel π.ker P))]
 
 /-! ### Isotropy algebras over the faces of the moment polytope -/
 
+/-- The differential `dπ` on the isotropy algebra `𝔤_x`, with values in the model space `ET` of the
+Lie algebra of `T`, which is `GroupLieAlgebra IT T` by definition. -/
+private def isotropyDiff (π : G →* T) (x : P) :
+    (InfinitesimalAction.fundamental I G IP P).isotropy x →ₗ[ℝ] ET :=
+  (π.groupLieAlgebraMap I IT).toLinearMap ∘ₗ
+    ((InfinitesimalAction.fundamental I G IP P).isotropy x).toSubmodule.subtype
+
 omit [T2Space T] in
 /-- **Isotropy algebras over the faces of the moment polytope of a toric orbifold.** Let the image
 of the moment map `μ` of a toric orbifold presentation, with `T` compact and `P / K` compact and
@@ -126,11 +135,9 @@ theorem map_isotropy_eq_span_image_activeSet [Finite ι] (h : σ.IsToricOrbifold
         (π.groupLieAlgebraMap I IT).toLinearMap =
       Submodule.span ℝ ((fun j ↦ i (u j)) '' activeSet (Toric.facetPairing i u) c
         (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ ET)) := by
-  -- `GroupLieAlgebra IT T` is `ET` by definition, and `LinearMap.toContinuousLinearMap` does not
-  -- change values.
-  let D : (InfinitesimalAction.fundamental I G IP P).isotropy x →ₗ[ℝ] ET :=
-    (π.groupLieAlgebraMap I IT).toLinearMap ∘ₗ
-      ((InfinitesimalAction.fundamental I G IP P).isotropy x).toSubmodule.subtype
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  -- `LinearMap.toContinuousLinearMap` does not change values.
+  let D := isotropyDiff (I := I) (IT := IT) (IP := IP) π x
   refine le_antisymm ?_ (Submodule.span_le.2 ?_)
   · rintro _ ⟨ξ, hξ, rfl⟩
     obtain ⟨b, -, hmin, -⟩ := h.exists_basis_isotropy x
@@ -157,10 +164,7 @@ theorem exists_linearEquiv_isotropy_span [Finite ι] (h : σ.IsToricOrbifoldPres
         Submodule.span ℝ ((fun j ↦ i (u j)) '' activeSet (Toric.facetPairing i u) c
           (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ ET)),
       ∀ ξ, (e ξ : ET) = π.groupLieAlgebraMap I IT ξ := by
-  -- `GroupLieAlgebra IT T` is `ET` by definition.
-  let D : (InfinitesimalAction.fundamental I G IP P).isotropy x →ₗ[ℝ] ET :=
-    (π.groupLieAlgebraMap I IT).toLinearMap ∘ₗ
-      ((InfinitesimalAction.fundamental I G IP P).isotropy x).toSubmodule.subtype
+  let D := isotropyDiff (I := I) (IT := IT) (IP := IP) π x
   have hD : Injective D := fun ξ η hξη ↦
     Subtype.ext (h.injOn_groupLieAlgebraMap_isotropy x ξ.property η.property hξη)
   refine ⟨(LinearEquiv.ofInjective D hD).trans (LinearEquiv.ofEq _ _
@@ -193,7 +197,8 @@ omit [I.Boundaryless] [CompactSpace T] [IP.Boundaryless]
   [PreconnectedSpace (Quotient (orbitRel π.ker P))] in
 /-- If `dπ ξ = r • i v` for a primitive lattice vector `v`, then `exp (2π t ξ)` is in the kernel of
 `π` exactly when `t * r` is an integer. -/
-private theorem map_mulInvariantExp_smul_eq_one_iff (h : σ.IsToricOrbifoldPresentation I π μ)
+private theorem map_mulInvariantExp_smul_eq_one_iff [T2Space G]
+    (h : σ.IsToricOrbifoldPresentation I π μ)
     (hi : Toric.IsIntegralLattice i)
     (hT : ∀ τ : ET, mulInvariantExp (I := IT) (G := T) ((2 * Real.pi) • τ) = 1 ↔ τ ∈ range i)
     {ξ : GroupLieAlgebra I G} {v : N} (hv : IsPrimitive v) {r : ℝ}
@@ -201,6 +206,7 @@ private theorem map_mulInvariantExp_smul_eq_one_iff (h : σ.IsToricOrbifoldPrese
     π (mulInvariantExp (I := I) ((2 * Real.pi) • t • ξ)) = 1 ↔ ∃ z : ℤ, t * r = z := by
   have hv0 : i v ≠ 0 := by simpa using hi.injective.ne hv.ne_zero
   rw [π.map_mulInvariantExp h.contMDiff_hom, map_smul, map_smul]
+  -- `GroupLieAlgebra IT T` is `ET` by definition.
   have hts : (t • π.groupLieAlgebraMap I IT ξ : ET) = (t * r) • i v :=
     (congrArg (fun w : ET ↦ t • w) hrv).trans (smul_smul _ _ _)
   refine (hT (t • π.groupLieAlgebraMap I IT ξ : ET)).trans ?_
@@ -220,7 +226,8 @@ omit [CompactSpace (Quotient (orbitRel π.ker P))] in
 spanned by `ξ`, where `exp (2π t ξ) = 1` exactly for integers `t`, and let `dπ ξ` be a positive
 multiple of `i v` for a primitive lattice vector `v`. Then that multiple is the order of the
 stabilizer of `y` in the kernel of `π`. -/
-private theorem groupLieAlgebraMap_eq_natCard_smul (h : σ.IsToricOrbifoldPresentation I π μ)
+private theorem groupLieAlgebraMap_eq_natCard_smul [T2Space G]
+    (h : σ.IsToricOrbifoldPresentation I π μ)
     (hi : Toric.IsIntegralLattice i)
     (hT : ∀ τ : ET, mulInvariantExp (I := IT) (G := T) ((2 * Real.pi) • τ) = 1 ↔ τ ∈ range i)
     {y : P} {ξ : GroupLieAlgebra I G}
@@ -248,13 +255,13 @@ private theorem groupLieAlgebraMap_eq_natCard_smul (h : σ.IsToricOrbifoldPresen
     (hπ _).2 ⟨1, by simp [hq]⟩⟩, hmem _⟩
   have hg₀ (k : ℕ) : ((g₀ ^ k : stabilizer π.ker y) : G) =
       mulInvariantExp (I := I) ((2 * Real.pi) • ((k : ℝ) * (q : ℝ)⁻¹) • ξ) := by
-    rw [mul_smul (k : ℝ), smul_comm (2 * Real.pi) (k : ℝ), Nat.cast_smul_eq_nsmul,
-      mulInvariantExp_nsmul]
-    rfl
+    rw [Subgroup.coe_pow, Subgroup.coe_pow, mul_smul (k : ℝ), smul_comm (2 * Real.pi) (k : ℝ),
+      Nat.cast_smul_eq_nsmul, mulInvariantExp_nsmul]
   have hpow (k : ℕ) : g₀ ^ k = 1 ↔ q ∣ k := by
-    rw [← Subtype.val_injective.eq_iff, ← Subtype.val_injective.eq_iff]
-    refine (Eq.congr_left (hg₀ k)).trans ((hexp _).trans ⟨fun ⟨z, hz⟩ ↦ ?_, fun ⟨l, hl⟩ ↦
-      ⟨l, by rw [hl]; push_cast; field_simp⟩⟩)
+    rw [← Subtype.val_injective.eq_iff, ← Subtype.val_injective.eq_iff, hg₀, OneMemClass.coe_one,
+      OneMemClass.coe_one]
+    refine (hexp _).trans ⟨fun ⟨z, hz⟩ ↦ ?_, fun ⟨l, hl⟩ ↦
+      ⟨l, by rw [hl]; push_cast; field_simp⟩⟩
     rw [← div_eq_mul_inv, div_eq_iff hq] at hz
     exact Int.natCast_dvd_natCast.1 ⟨z, by rw [mul_comm]; exact_mod_cast hz⟩
   have hgen : Subgroup.zpowers g₀ = ⊤ := by
@@ -281,34 +288,7 @@ private theorem groupLieAlgebraMap_eq_natCard_smul (h : σ.IsToricOrbifoldPresen
     ((hpow _).1 (pow_orderOf_eq_one g₀))
 
 omit [T2Space T] [CompactSpace T] [CompactSpace (Quotient (orbitRel π.ker P))]
-  [PreconnectedSpace (Quotient (orbitRel π.ker P))] [I.Boundaryless] [T2Space G]
-  [IP.Boundaryless] [LieGroup IT ∞ T] in
-/-- Near `x`, no facets of the moment polytope are active except those through `μ x`. -/
-private theorem eventually_activeSet_subset [Finite ι] (h : σ.IsToricOrbifoldPresentation I π μ)
-    (hΔ : Toric.facetPolyhedron i u c =
-      range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET)) (x : P) :
-    ∀ᶠ y in 𝓝 x, activeSet (Toric.facetPairing i u) c
-        (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET) ⊆
-      activeSet (Toric.facetPairing i u) c
-        (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ ET) := by
-  have hx : (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ ET) ∈
-    Toric.facetPolyhedron i u c := hΔ ▸ mem_range_self x
-  refine (eventually_all.2 fun j ↦ ?_).mono fun y hy j ↦ hy j
-  by_cases hj : j ∈ activeSet (Toric.facetPairing i u) c
-      (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ ET)
-  · exact .of_forall fun _ _ ↦ hj
-  · have hlt := (Toric.mem_facetPolyhedron.1 hx j).lt_of_ne fun heq ↦
-      hj (Toric.mem_activeSet_facetPairing.2 heq.symm)
-    have hcont : Continuous fun y ↦
-        (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET) (i (u j)) :=
-      ((Toric.continuous_facetPairing i u j).comp
-        h.contMDiff_toContinuousLinearMap.continuous).congr fun _ ↦ Toric.facetPairing_apply i u j _
-    filter_upwards [hcont.continuousAt.eventually (lt_mem_nhds hlt)] with y hy hjy
-    exact absurd (Toric.mem_activeSet_facetPairing.1 hjy) hy.ne'
-
-omit [T2Space T] [CompactSpace T] [CompactSpace (Quotient (orbitRel π.ker P))]
-  [PreconnectedSpace (Quotient (orbitRel π.ker P))] [I.Boundaryless] [T2Space G]
-  [LieGroup IT ∞ T] in
+  [PreconnectedSpace (Quotient (orbitRel π.ker P))] [I.Boundaryless] [LieGroup IT ∞ T] in
 /-- **Points on a single facet.** Let `b` be a basis of `𝔤_x` with the third property of
 `exists_basis_isotropy`. For each `k` there is a point `y` whose isotropy algebra contains `b k`,
 such that `dπ (b k)`, given as a vector `w` of `ET`, is a positive multiple of the normals of all
@@ -331,14 +311,22 @@ private theorem exists_mem_isotropy_forall_mem_activeSet [Finite ι]
         j ∈ activeSet (Toric.facetPairing i u) c
           (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ ET) ∧
         ∃ r : ℝ, 0 < r ∧ w = r • i (u j) := by
+  -- Near `x`, no facets of the moment polytope are active except those through `μ x`.
+  have hact : ∀ᶠ y in 𝓝 x, activeSet (Toric.facetPairing i u) c
+      (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET) ⊆
+        activeSet (Toric.facetPairing i u) c
+          (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ ET) :=
+    (h.contMDiff_toContinuousLinearMap.continuous.tendsto x).eventually
+      (eventually_activeSet_subset (Toric.continuous_facetPairing i u))
   -- A point `y` near `x` whose isotropy algebra contains `b k`, and not the rest of the basis.
-  obtain ⟨y, ⟨ε, hε, hy⟩, hsub⟩ :=
-    ((hb {k}ᶜ).and_eventually (h.eventually_activeSet_subset hΔ x)).exists
+  obtain ⟨y, ⟨ε, hε, hy⟩, hsub⟩ := ((hb {k}ᶜ).and_eventually hact).exists
   have hbk : (b k : GroupLieAlgebra I G) ∈
       (InfinitesimalAction.fundamental I G IP P).isotropy y := (hy (b k)).2 fun l hl ↦ by
     rw [b.repr_self, Finsupp.single_eq_of_ne (by simpa using hl)]
   refine ⟨y, hbk, fun j hj ↦ ⟨hsub hj, ?_⟩⟩
   obtain ⟨ξ, hξ, hξj⟩ := h.exists_mem_isotropy_eq_of_mem_activeSet hΔ.ge (hsub hj)
+  -- Below, `GroupLieAlgebra IT T` is `ET` by definition, and `LinearMap.toContinuousLinearMap` does
+  -- not change values.
   have hxj : μ x (π.groupLieAlgebraMap I IT ξ) = c j :=
     (congrArg (μ x) hξj).trans (Toric.mem_activeSet_facetPairing.1 (hsub hj))
   have hnn (l) : 0 ≤ b.repr ⟨ξ, hξ⟩ l := by
@@ -373,7 +361,7 @@ private theorem exists_mem_isotropy_forall_mem_activeSet [Finite ι]
 /-- **The period lattice of an isotropy group is spanned by labelled normals**, one vector at a
 time: in the setting of `exists_basis_isotropy_groupLieAlgebraMap_eq`, `dπ` maps each vector of a
 basis as in `exists_basis_isotropy` to `m j • i (u j)` for a facet `j` through `μ x`. -/
-private theorem exists_groupLieAlgebraMap_basis_eq [Finite ι]
+private theorem exists_groupLieAlgebraMap_basis_eq [Finite ι] [T2Space G]
     (h : σ.IsToricOrbifoldPresentation I π μ) (hi : Toric.IsIntegralLattice i)
     (hT : ∀ τ : ET, mulInvariantExp (I := IT) (G := T) ((2 * Real.pi) • τ) = 1 ↔ τ ∈ range i)
     (hS : Toric.IsRationalSimple i u c)
@@ -432,6 +420,7 @@ private theorem exists_groupLieAlgebraMap_basis_eq [Finite ι]
     rw [hsing, image_singleton, Submodule.mem_span_singleton] at hmem
     obtain ⟨a, ha⟩ := hmem
     refine ⟨a * r⁻¹, h.injOn_groupLieAlgebraMap_isotropy y hη (Submodule.smul_mem _ _ hbk) ?_⟩
+    -- `GroupLieAlgebra IT T` is `ET` by definition.
     have hww : w' = (a * r⁻¹) • w := by rw [hrj, mul_smul, inv_smul_smul₀ hr.ne', ha]
     refine (hw'.symm.trans (hww.trans ?_)).trans (map_smul _ _ _).symm
     exact congrArg (fun v : ET ↦ (a * r⁻¹) • v) hw
@@ -454,7 +443,7 @@ Then the isotropy algebra `𝔤_x` has a basis `b`, indexed by the facets throug
 
 * `dπ (b j) = m j • i (u j)`;
 * `exp (2π ξ) = 1` exactly when `ξ ∈ 𝔤_x` has integral coordinates in `b`. -/
-theorem exists_basis_isotropy_groupLieAlgebraMap_eq [Finite ι]
+theorem exists_basis_isotropy_groupLieAlgebraMap_eq [Finite ι] [T2Space G]
     (h : σ.IsToricOrbifoldPresentation I π μ) (hi : Toric.IsIntegralLattice i)
     (hT : ∀ τ : ET, mulInvariantExp (I := IT) (G := T) ((2 * Real.pi) • τ) = 1 ↔ τ ∈ range i)
     (hS : Toric.IsRationalSimple i u c)
@@ -492,7 +481,7 @@ theorem exists_basis_isotropy_groupLieAlgebraMap_eq [Finite ι]
 setting of `exists_basis_isotropy_groupLieAlgebraMap_eq`, an element `ξ` of `𝔤_x` satisfies
 `exp (2π ξ) = 1` exactly when `dπ ξ` is the image of an integral combination of the labelled normals
 `m j • u j` of the facets through `μ x`. -/
-theorem mulInvariantExp_two_pi_smul_eq_one_iff_mem_labeledActiveLattice [Finite ι]
+theorem mulInvariantExp_two_pi_smul_eq_one_iff_mem_labeledActiveLattice [Finite ι] [T2Space G]
     (h : σ.IsToricOrbifoldPresentation I π μ) (hi : Toric.IsIntegralLattice i)
     (hT : ∀ τ : ET, mulInvariantExp (I := IT) (G := T) ((2 * Real.pi) • τ) = 1 ↔ τ ∈ range i)
     (hS : Toric.IsRationalSimple i u c)
@@ -515,6 +504,7 @@ theorem mulInvariantExp_two_pi_smul_eq_one_iff_mem_labeledActiveLattice [Finite 
     rw [map_sum, map_sum, Submodule.coe_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [map_smul, map_zsmul, map_nsmul, ← Int.cast_smul_eq_zsmul ℝ]
+    -- `GroupLieAlgebra IT T` is `ET` by definition.
     exact congrArg (fun w : ET ↦ (z j : ℝ) • w) ((he (b j)).trans (hb j))
   have hmem (n : N) : n ∈ Toric.labeledActiveLattice i u c m
       (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ ET) ↔
@@ -534,6 +524,29 @@ theorem mulInvariantExp_two_pi_smul_eq_one_iff_mem_labeledActiveLattice [Finite 
       ∑ j, (z j : ℝ) • b j :=
         e.injective (Subtype.ext ((he _).trans (hnξ.symm.trans (hsum z).symm)))
     exact ⟨z j, by rw [hξz, b.repr_sum_self]⟩
+
+/-- **The kernel of the exponential map of an isotropy group**, for any homomorphism `Φ` of the
+isotropy algebra `𝔤_x` to `G_x`, written additively, which is the exponential map of `G` (such as
+the one of `exists_isOpenQuotientMap_isotropy`): in the setting of
+`exists_basis_isotropy_groupLieAlgebraMap_eq`, `Φ (2π ξ) = 0` exactly when `dπ ξ` is the image of
+an integral combination of the labelled normals `m j • u j` of the facets through `μ x`. -/
+theorem map_two_pi_smul_eq_zero_iff_mem_labeledActiveLattice [Finite ι] [T2Space G]
+    (h : σ.IsToricOrbifoldPresentation I π μ) (hi : Toric.IsIntegralLattice i)
+    (hT : ∀ τ : ET, mulInvariantExp (I := IT) (G := T) ((2 * Real.pi) • τ) = 1 ↔ τ ∈ range i)
+    (hS : Toric.IsRationalSimple i u c)
+    (hΔ : Toric.facetPolyhedron i u c =
+      range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET))
+    (hm : ∀ y j, activeSet (Toric.facetPairing i u) c
+      (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET) = {j} →
+        Nat.card (stabilizer π.ker y) = m j) {x : P}
+    {Φ : (InfinitesimalAction.fundamental I G IP P).isotropy x →+ Additive (stabilizer G x)}
+    (hΦ : ∀ ξ, ((Φ ξ).toMul : G) = mulInvariantExp (I := I) (G := G) (ξ : GroupLieAlgebra I G))
+    (ξ : (InfinitesimalAction.fundamental I G IP P).isotropy x) :
+    Φ ((2 * Real.pi) • ξ) = 0 ↔
+      (π.groupLieAlgebraMap I IT ξ : ET) ∈ i '' Toric.labeledActiveLattice i u c m
+        (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ ET) := by
+  rw [← toMul_eq_one, ← Subtype.val_injective.eq_iff, hΦ, OneMemClass.coe_one, SetLike.val_smul]
+  exact h.mulInvariantExp_two_pi_smul_eq_one_iff_mem_labeledActiveLattice hi hT hS hΔ hm ξ.property
 
 /-! ### The orders of the orbifold isotropy groups -/
 
@@ -579,6 +592,7 @@ theorem natCard_stabilizer_ker_eq_relIndex [Finite ι]
         (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ ET)).toAddSubgroup.relIndex
         (Toric.facetSaturation i u (activeSet (Toric.facetPairing i u) c
           (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ ET))) := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
   obtain ⟨Φ, hΦ, hΦe⟩ := h.exists_isOpenQuotientMap_isotropy x
   set S := Toric.facetSaturation i u (activeSet (Toric.facetPairing i u) c
     (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ ET))
@@ -588,6 +602,7 @@ theorem natCard_stabilizer_ker_eq_relIndex [Finite ι]
         (π.groupLieAlgebraMap I IT ξ : ET) ∈ range i := by
     rw [hΦe, π.map_mulInvariantExp h.contMDiff_hom]
     refine Iff.trans ?_ (hT (π.groupLieAlgebraMap I IT ξ))
+    -- `GroupLieAlgebra IT T` is `ET` by definition.
     exact Eq.congr_left (congrArg _ (map_smul (π.groupLieAlgebraMap I IT) _ _))
   let Ψ : S →+ Additive (stabilizer G x) :=
     Φ.comp ((DistribSMul.toAddMonoidHom _ (2 * Real.pi)).comp r)
@@ -595,17 +610,13 @@ theorem natCard_stabilizer_ker_eq_relIndex [Finite ι]
   have hker : Ψ.ker = (Toric.labeledActiveLattice i u c m
       (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ ET)).toAddSubgroup.addSubgroupOf S := by
     ext n
-    have h1 := h.mulInvariantExp_two_pi_smul_eq_one_iff_mem_labeledActiveLattice hi hT hS hΔ hm
-      (r n).property
     have h2 : (π.groupLieAlgebraMap I IT (r n) : ET) ∈ i '' Toric.labeledActiveLattice i u c m
         (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ ET) ↔
           (n : N) ∈ Toric.labeledActiveLattice i u c m
             (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ ET) :=
       (congrArg (· ∈ i '' _) (hr n)).to_iff.trans hi.injective.mem_set_image
     rw [AddMonoidHom.mem_ker, AddSubgroup.mem_addSubgroupOf, Submodule.mem_toAddSubgroup, hΨ]
-    refine Iff.trans ?_ (h1.trans h2)
-    rw [← toMul_eq_one, ← Subtype.val_injective.eq_iff]
-    exact Eq.congr_left (hΦe _)
+    exact (h.map_two_pi_smul_eq_zero_iff_mem_labeledActiveLattice hi hT hS hΔ hm hΦe _).trans h2
   -- The image of `Ψ` is the kernel of `π` on `G_x`.
   have hmem (n : S) : π ((Ψ n).toMul : G) = 1 := (hexp (r n)).2 ⟨n, (hr n).symm⟩
   let f (g : Ψ.range) : stabilizer π.ker x := ⟨⟨(g.val.toMul : G), by

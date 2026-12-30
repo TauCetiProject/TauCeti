@@ -77,6 +77,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPres
   open set.
 * `natCard_stabilizer_ker_eq`, `map_stabilizer_eq_of_apply_eq`: the order of the orbifold isotropy
   group and the isotropy group in `T` depend only on the value of `μ`.
+* `exists_mem_ker_add_mfderiv_eq`: a slice for the kernel of `π` is transverse to the null
+  directions of `σ`.
 
 ## References
 
@@ -329,7 +331,7 @@ private theorem eventually_exists_smul_eq_of_slice (h : σ.IsToricOrbifoldPresen
 /-- **A slice for the kernel is transverse to the null directions.** If the slice map
 `(k, z) ↦ k • s z` of the kernel `K` of `π` has surjective differential at `(1, 0)`, then every
 tangent vector at `s 0` is the sum of a null vector of `σ` and a vector in the image of `ds`. -/
-private theorem exists_mem_ker_add_mfderiv_eq (h : σ.IsToricOrbifoldPresentation I π μ)
+theorem exists_mem_ker_add_mfderiv_eq (h : σ.IsToricOrbifoldPresentation I π μ)
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
     (d : Lie.EmbeddedLieSubgroupData I π.ker F)
     (hs : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0)

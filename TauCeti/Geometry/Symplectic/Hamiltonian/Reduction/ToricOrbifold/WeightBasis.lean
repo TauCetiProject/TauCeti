@@ -7,12 +7,14 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Basic
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
-import TauCeti.Geometry.Lie.Subgroup.Stabilizer
+import TauCeti.Geometry.Lie.Subgroup.Stabilizer.Exponential
 import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Restrict
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Fiber
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Isotropy
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.PresymplecticSlice
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Slice
+import TauCeti.LinearAlgebra.Dual.SeparatingBasis
+import TauCeti.LinearAlgebra.Projection.Bijective
 
 /-!
 # Exponential coordinates on the isotropy groups of a toric orbifold
@@ -92,26 +94,6 @@ section Slice
 
 variable {n : ℕ} {s : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) → P}
 
-omit [TopologicalSpace G] [FiniteDimensional ℝ EP] [IP.Boundaryless] [IsManifold IP ∞ P] in
-/-- If a slice `s` intertwines near `0` the rotation by the angles `θ` with the action of `g`, then
-so does its differential at `0`. -/
-private theorem mfderiv_slice_weightRotation
-    (hs : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0)
-    {g : G} (hd : MDifferentiableAt IP IP (fun y : P ↦ g • y) (s 0)) {θ : Fin n → ℝ}
-    (hg : ∀ᶠ z in 𝓝 0, s (weightRotation θ z) = g • s z)
-    (v : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) :
-    (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0
-      (weightRotation θ v) : EP) =
-    mfderiv IP IP (fun y : P ↦ g • y) (s 0)
-      (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0 v) := by
-  have h1 := mfderiv_comp_apply_of_eq (I' := 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ
-    (Fin n))) (g := s) (f := weightRotation θ) (y := 0) (0 : EuclideanSpace ℝ (Fin n) ×
-    EuclideanSpace ℝ (Fin n)) hs (weightRotation θ).mdifferentiableAt (map_zero _) v
-  have h2 := mfderiv_comp_apply (g := fun y : P ↦ g • y) (f := s) (0 : EuclideanSpace ℝ (Fin n) ×
-    EuclideanSpace ℝ (Fin n)) hd hs v
-  rw [ContinuousLinearMap.mfderiv_eq] at h1
-  exact h1.symm.trans (congr($(EventuallyEq.mfderiv_eq (I := 𝓘(ℝ, _)) (I' := IP) hg) v).trans h2)
-
 omit [FiniteDimensional ℝ ET] [I.Boundaryless] [IP.Boundaryless] in
 /-- The elements of `G_x` fix the null directions of the form at `x` modulo null directions. -/
 private theorem exists_mem_ker_mfderiv_smul_eq_add_of_mem_ker
@@ -124,11 +106,18 @@ private theorem exists_mem_ker_mfderiv_smul_eq_add_of_mem_ker
   exact (InfinitesimalAction.mem_orbitTangent_iff _ _).2
     ⟨κ, (InfinitesimalAction.eval_apply _ _ _).symm.trans hκ⟩
 
+omit [FiniteDimensional ℝ EP] [IP.Boundaryless] [IsManifold IP ∞ P] in
+/-- The tangent spaces of `P` at `y` and at `f y` are both the model space `EP`, so vectors of both
+can be added. If `df u = u + u'` and `df w = w`, then `df (u + w) = (u + w) + u'`. -/
+private theorem mfderiv_add_eq_add_add {f : P → P} {y : P} {u w u' : EP}
+    (hu : (mfderiv IP IP f y u : EP) = u + u') (hw : (mfderiv IP IP f y w : EP) = w) :
+    (mfderiv IP IP f y (u + w) : EP) = u + w + u' :=
+  (map_add _ _ _).trans ((congrArg₂ (· + ·) hu hw).trans (add_right_comm _ _ _))
+
 /-- **The isotropy group acts faithfully on a slice.** An element of `G` which fixes the points
 near `0` of a slice transverse to the null directions of `σ` is `1`. -/
 private theorem eq_one_of_eventually_smul_slice_eq (h : σ.IsToricOrbifoldPresentation I π μ)
     [ProperSMul G P] [PreconnectedSpace (orbitRel.Quotient π.ker P)]
-    (hs : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0)
     (hspan : ∀ w : TangentSpace IP (s 0), ∃ u ∈ LinearMap.ker (σ.bilinFormAt (s 0)), ∃ v,
       u + mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0 v = w)
     {g : G} (hg : ∀ᶠ z in 𝓝 0, g • s z = s z) : g = 1 := by
@@ -136,14 +125,11 @@ private theorem eq_one_of_eventually_smul_slice_eq (h : σ.IsToricOrbifoldPresen
   refine h.eq_one_of_forall_mfderiv_smul_eq_add hg0 fun w ↦ ?_
   obtain ⟨u, hu, v, rfl⟩ := hspan w
   obtain ⟨u', hu', hgu⟩ := h.exists_mem_ker_mfderiv_smul_eq_add_of_mem_ker hg0 hu
-  have hv := mfderiv_slice_weightRotation (θ := 0) hs
+  have hv := mfderiv_slice_weightRotation (IP := IP) (θ := 0)
     (ContMDiffSMul.mdifferentiable_const_smul (I := I) (n := ∞) (by simp) g (s 0))
     (hg.mono fun z hz ↦ by simpa using hz.symm) v
   rw [weightRotation_zero] at hv
-  refine ⟨u', hu', (map_add _ _ _).trans ?_⟩
-  rw [hgu]
-  refine (congrArg (u + u' + ·) hv.symm).trans ?_
-  exact add_right_comm _ _ _
+  exact ⟨u', hu', mfderiv_add_eq_add_add hgu hv.symm⟩
 
 omit [IP.Boundaryless] [FiniteDimensional ℝ EP] in
 /-- A slice pulling `σ` back to the standard form at `0` has a differential which maps no nonzero
@@ -165,7 +151,6 @@ omit [FiniteDimensional ℝ ET] [I.Boundaryless] [IP.Boundaryless] in
 modulo null directions with a vector fixed by `dg`, then the rotation fixes `v`. -/
 private theorem weightRotation_apply_eq_self_of_mfderiv_smul_eq
     (h : σ.IsToricOrbifoldPresentation I π μ)
-    (hs : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0)
     (hform : ∀ v w, σ.eval₂ (s 0)
       (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0 v)
       (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0 w) =
@@ -177,12 +162,10 @@ private theorem weightRotation_apply_eq_self_of_mfderiv_smul_eq
     (hv : mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0 v = u + w)
     (hw : (mfderiv IP IP (fun y : P ↦ g • y) (s 0) w : EP) = w) : weightRotation θ v = v := by
   obtain ⟨u', hu', hgu⟩ := h.exists_mem_ker_mfderiv_smul_eq_add_of_mem_ker hg hu
-  have hrv := mfderiv_slice_weightRotation hs
+  have hrv := mfderiv_slice_weightRotation (IP := IP)
     (ContMDiffSMul.mdifferentiable_const_smul (I := I) (n := ∞) (by simp) g (s 0)) hgs v
-  -- The tangent spaces at `s 0` and `g • s 0` are both the model space `EP`.
   have hsum : (mfderiv IP IP (fun y : P ↦ g • y) (s 0) (u + w) : EP) = (u + w : EP) + u' :=
-    (map_add _ _ _).trans ((congrArg₂ (fun a b : EP ↦ a + b) hgu hw).trans
-      (add_right_comm (G := EP) _ _ _))
+    mfderiv_add_eq_add_add hgu hw
   refine sub_eq_zero.1 (eq_zero_of_mfderiv_slice_mem_ker hform ?_)
   have hsub : (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0
       (weightRotation θ v - v) : EP) = u' := by
@@ -191,38 +174,9 @@ private theorem weightRotation_apply_eq_self_of_mfderiv_smul_eq
     exact (sub_eq_iff_eq_add' (G := EP)).2 (hrv.trans hsum)
   exact Set.mem_of_eq_of_mem hsub hu'
 
-/-- The vectors of a basis indexed by `Fin m × Fin 2` whose first index is outside `t` span a
-subspace of dimension `2 (m - |t|)`. -/
-private theorem finrank_span_range_notMem {V : Type*} [AddCommGroup V] [Module ℝ V] {m : ℕ}
-    (b : Basis (Fin m × Fin 2) ℝ V) (t : Finset (Fin m)) :
-    finrank ℝ (Submodule.span ℝ (range fun p : {k // k ∉ t} × Fin 2 ↦ b (p.1, p.2))) =
-      2 * (m - t.card) := by
-  have hli : LinearIndependent ℝ fun p : {k // k ∉ t} × Fin 2 ↦ b (p.1, p.2) :=
-    b.linearIndependent.comp (Prod.map Subtype.val id) (Subtype.val_injective.prodMap injective_id)
-  rw [finrank_span_eq_card hli, Fintype.card_prod, Fintype.card_subtype_compl]
-  simp [mul_comm]
-
-/-- Let `f : W → V'` be a linear map and `V' = A ⊕ V`. If `f` is injective and surjective modulo
-`A`, then `f` agrees modulo `A` with a linear bijection of `W` onto `V`. -/
-private theorem exists_bijective_sub_mem {V' W : Type*} [AddCommGroup V'] [Module ℝ V']
-    [AddCommGroup W] [Module ℝ W] {A V : Submodule ℝ V'} (hV : IsCompl A V) (f : W →ₗ[ℝ] V')
-    (hinj : ∀ v, f v ∈ A → v = 0) (hsurj : ∀ w, ∃ u ∈ A, ∃ v, u + f v = w) :
-    ∃ L : W →ₗ[ℝ] V, Bijective L ∧ ∀ v, f v - L v ∈ A := by
-  let L : W →ₗ[ℝ] V := Submodule.projectionOnto V A hV.symm ∘ₗ f
-  have hL (v) : f v - L v ∈ A := Submodule.sub_projection_mem hV.symm (f v)
-  refine ⟨L, ⟨(injective_iff_map_eq_zero L).2 fun v hv ↦ hinj v ?_, fun w ↦ ?_⟩, hL⟩
-  · have := hL v
-    rwa [hv, Submodule.coe_zero, sub_zero] at this
-  · obtain ⟨u, hu, v, huv⟩ := hsurj w
-    refine ⟨v, Subtype.ext (sub_eq_zero.1 (Submodule.disjoint_def.1 hV.disjoint _ ?_
-      (sub_mem (L v).property w.property)))⟩
-    have := neg_mem (add_mem (hL v) hu)
-    rwa [← huv, show ((L v : V') - (u + f v)) = -(f v - L v + u) by abel]
-
 /-- **At most `dim 𝔤_x` weights of a slice are nonzero.** -/
 private theorem ncard_setOf_weight_ne_zero_le (h : σ.IsToricOrbifoldPresentation I π μ)
     [ProperSMul G P] [PreconnectedSpace (orbitRel.Quotient π.ker P)]
-    (hs : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0)
     (hspan : ∀ w : TangentSpace IP (s 0), ∃ u ∈ LinearMap.ker (σ.bilinFormAt (s 0)), ∃ v,
       u + mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0 v = w)
     (hform : ∀ v w, σ.eval₂ (s 0)
@@ -243,7 +197,7 @@ private theorem ncard_setOf_weight_ne_zero_le (h : σ.IsToricOrbifoldPresentatio
   -- The differential of `s` agrees modulo the null directions with a bijection onto `V`.
   obtain ⟨L, ⟨hLi, hLs⟩, hL⟩ : ∃ L : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) →ₗ[ℝ] V,
       Bijective L ∧ ∀ v, ds v - L v ∈ A :=
-    exists_bijective_sub_mem (V' := EP) (A := A) (V := V) hV ds.toLinearMap
+    Submodule.exists_bijective_sub_mem_of_isCompl (M := EP) (A := A) (V := V) hV ds.toLinearMap
       (fun v hv ↦ eq_zero_of_mfderiv_slice_mem_ker hform hv) hspan
   -- `G_x` fixes the planes of the trivial characters, which `L` maps to coordinates of weight zero.
   let F' : Submodule ℝ V := Submodule.span ℝ (range fun p : {k // k ∉ t} × Fin 2 ↦ b (p.1, p.2))
@@ -262,17 +216,20 @@ private theorem ncard_setOf_weight_ne_zero_le (h : σ.IsToricOrbifoldPresentatio
     refine ⟨v, mem_coordSubmodule.2 ?_, rfl⟩
     refine (forall_weightRotation_apply_eq_self_iff β v).1 fun η ↦ ?_
     obtain ⟨g, hg, hgs⟩ := hβ η
-    exact h.weightRotation_apply_eq_self_of_mfderiv_smul_eq hs hform hg hgs (hL v)
+    exact h.weightRotation_apply_eq_self_of_mfderiv_smul_eq hform hg hgs (hL v)
       (sub_add_cancel (ds v) (L v : EP)).symm
       ((hρ ⟨g, hg⟩ (L v)).symm.trans (congrArg Subtype.val (hfix ⟨g, hg⟩ _ hw)))
+  -- The basis vectors spanning `F'` are linearly independent, so `dim F' = 2 (dim V / 2 - |t|)`.
+  have hli : LinearIndependent ℝ fun p : {k // k ∉ t} × Fin 2 ↦ b (p.1, p.2) :=
+    b.linearIndependent.comp (Prod.map Subtype.val id) (Subtype.val_injective.prodMap injective_id)
   have h1 := (Submodule.finrank_mono hle).trans (Submodule.finrank_map_le L _)
-  rw [finrank_span_range_notMem b t,
+  rw [finrank_span_eq_card hli, Fintype.card_prod, Fintype.card_subtype_compl,
     finrank_eq_two_mul_ncard_of_mem_iff _ fun _ ↦ mem_coordSubmodule] at h1
   have h2 := LinearMap.finrank_le_finrank_of_injective hLi
   have h3 := finrank_eq_card_basis b
   have h4 := Set.ncard_add_ncard_compl {k | β k = 0}
   simp only [finrank_prod, finrank_euclideanSpace_fin, Fintype.card_prod, Fintype.card_fin,
-    Nat.card_eq_fintype_card] at h2 h3 h4
+    Fintype.card_coe, Nat.card_eq_fintype_card] at h1 h2 h3 h4
   rw [compl_ofPred] at h4
   rw [← hcard]
   simp only [ne_eq]
@@ -283,26 +240,6 @@ end Slice
 variable [CompactSpace T] [PreconnectedSpace (Quotient (orbitRel π.ker P))] [T2Space G]
 
 /-! ### The exponential map of an isotropy group -/
-
-omit [CompactSpace T] [PreconnectedSpace (Quotient (orbitRel π.ker P))] [I.Boundaryless]
-  [IP.Boundaryless] in
-/-- The Lie algebra of the stabilizer `G_x`, for an embedded Lie subgroup structure on it, is the
-isotropy algebra `𝔤_x`, by an isomorphism which is compatible with the exponential maps. -/
-private theorem exists_linearEquiv_isotropy (x : P)
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-    (d : Lie.EmbeddedLieSubgroupData I (stabilizer G x) F) :
-    letI := d.chartedSpace
-    haveI := d.lieGroup
-    ∃ e : F ≃ₗ[ℝ] (InfinitesimalAction.fundamental I G IP P).isotropy x, ∀ η : F,
-      (e η : GroupLieAlgebra I G) = (stabilizer G x).subtype.groupLieAlgebraMap 𝓘(ℝ, F) I η ∧
-      ((mulInvariantExp (I := 𝓘(ℝ, F)) (G := stabilizer G x) η : stabilizer G x) : G) =
-        mulInvariantExp (I := I) (e η : GroupLieAlgebra I G) := by
-  let _ := d.chartedSpace
-  have := d.lieGroup
-  have := d.finiteDimensional
-  exact ⟨(LinearEquiv.ofInjective _ d.injective_groupLieAlgebraMap_subtype).trans
-    (LinearEquiv.ofEq _ _ (Lie.range_groupLieAlgebraMap_subtype_stabilizer (I' := IP) d)),
-    fun η ↦ ⟨rfl, (stabilizer G x).subtype.map_mulInvariantExp d.contMDiff_subtypeVal η⟩⟩
 
 /-- **The exponential map of an isotropy group of a toric orbifold.** For a toric orbifold
 presentation with `T` compact and `P / K` connected, where `K` is the kernel of `π`, the exponential
@@ -322,7 +259,7 @@ theorem exists_isOpenQuotientMap_isotropy (h : σ.IsToricOrbifoldPresentation I 
   have := dA.finiteDimensional
   let FA := (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G x)).toSubmodule
   have : IsTopologicalGroup (stabilizer G x) := topologicalGroup_of_lieGroup 𝓘(ℝ, FA) ∞
-  obtain ⟨e, he⟩ := exists_linearEquiv_isotropy (IP := IP) x dA
+  obtain ⟨e, he⟩ := Lie.exists_linearEquiv_isotropy (I' := IP) x dA
   have hexp : IsOpenQuotientMap (mulInvariantExpAddMonoidHom 𝓘(ℝ, FA) (stabilizer G x)) :=
     ⟨mulInvariantExpAddMonoidHom_surjective, continuous_mulInvariantExpAddMonoidHom,
       isOpenMap_mulInvariantExpAddMonoidHom⟩
@@ -411,13 +348,8 @@ private theorem exists_slice (h : σ.IsToricOrbifoldPresentation I π μ) (x : P
   refine ⟨n, β, s, _, hU.mem_nhds h0, rfl, hs0, fun w ↦ ?_, (hs 0 h0).2.1, ?_,
     fun η ↦ ⟨fun hη k ↦ ?_, fun z hz ↦ ⟨?_, ((hs z hz).2.2 η).trans ?_⟩⟩⟩
   · -- The null directions are the orbit directions of `K`.
-    obtain ⟨⟨κ, v⟩, hκ⟩ :=
+    exact h.exists_mem_ker_add_mfderiv_eq d hs0
       ((hloc ⟨(1, 0), mem_univ _, h0⟩).isInvertible_mfderiv (by simp)).surjective w
-    refine ⟨fundamentalVectorField (G := π.ker) (I := 𝓘(ℝ, FK)) IP κ (s 0), ?_, v,
-      (mfderiv_smul_slice_apply hs0 κ v).symm.trans hκ⟩
-    rw [h.ker_bilinFormAt_eq_orbitTangent d]
-    exact (InfinitesimalAction.mem_orbitTangent_iff _ _).2
-      ⟨κ, congrFun (InfinitesimalAction.fundamental_apply (G := π.ker) κ) (s 0)⟩
   · have hnhds := hloc.isLocalHomeomorphOn.map_nhds_eq (x := (1, 0)) ⟨mem_univ _, h0⟩
     rw [← one_smul π.ker (s 0), ← hnhds, eventually_map]
     filter_upwards [(continuous_snd.tendsto ((1 : π.ker), _)).eventually (hU.mem_nhds h0)]
@@ -455,7 +387,7 @@ private theorem exists_slice_weights (h : σ.IsToricOrbifoldPresentation I π μ
     (ProperSMul.isCompact_stabilizer (G := G) x).isClosed
   let _ := dA.chartedSpace
   have := dA.lieGroup
-  obtain ⟨e, he⟩ := exists_linearEquiv_isotropy (IP := IP) x dA
+  obtain ⟨e, he⟩ := Lie.exists_linearEquiv_isotropy (I' := IP) x dA
   obtain ⟨n, β, s, U, hU, rfl, hs0, hspan, hform, hnhds, hs⟩ := h.exists_slice x dA
   have hβ (k η) : ((β k).toLinearMap ∘ₗ e.symm.toLinearMap) (e η) = β k η :=
     congrArg (β k) (e.symm_apply_apply η)
@@ -465,64 +397,15 @@ private theorem exists_slice_weights (h : σ.IsToricOrbifoldPresentation I π μ
       fun hk ↦ LinearMap.ext fun ξ ↦ congr($hk (e.symm ξ))⟩
     exact (hβ k η).symm.trans congr($hk (e η))
   refine ⟨n, fun k ↦ (β k).toLinearMap ∘ₗ e.symm.toLinearMap, s, U, hU, rfl, hs0.continuousAt,
-    hnhds, ?_, fun g hg ↦ h.eq_one_of_eventually_smul_slice_eq hs0 hspan (eventually_of_mem hU hg),
+    hnhds, ?_, fun g hg ↦ h.eq_one_of_eventually_smul_slice_eq hspan (eventually_of_mem hU hg),
     e.surjective.forall.2 fun η ↦ ?_⟩
   · rw [hβ0]
-    refine h.ncard_setOf_weight_ne_zero_le hs0 hspan hform fun η ↦
+    refine h.ncard_setOf_weight_ne_zero_le hspan hform fun η ↦
       ⟨_, SetLike.coe_mem (mulInvariantExp (I := 𝓘(ℝ, _)) (G := stabilizer G (s 0)) η), ?_⟩
     filter_upwards [hU] with z hz using ((hs η).2 z hz).1
   · simp only [hβ]
     rw [← (he η).2, (he η).1]
     exact ⟨fun hη ↦ (hs η).1 (Subtype.ext hη), (hs η).2⟩
-
-/-- If at most `dim V` linear forms `βₖ` on `V` are nonzero and together they separate the points
-of `V`, then the nonzero ones are, up to sign, the coordinates of a basis of `V`. -/
-private theorem exists_basis_repr_eq_neg {V : Type*} [AddCommGroup V] [Module ℝ V] {n : ℕ}
-    {β : Fin n → Dual ℝ V}
-    (hcard : {k | β k ≠ 0}.ncard ≤ finrank ℝ V) (hsep : ∀ ξ, (∀ k, β k ξ = 0) → ξ = 0) :
-    ∃ (κ : Fin (finrank ℝ V) → Fin n) (b : Basis (Fin (finrank ℝ V)) ℝ V),
-      Injective κ ∧ (∀ k ∉ range κ, β k = 0) ∧ ∀ ξ i, b.repr ξ i = -β (κ i) ξ := by
-  let W := {k // β k ≠ 0}
-  let φ : V →ₗ[ℝ] W → ℝ := LinearMap.pi fun k ↦ -β k
-  have hφ : Injective φ := (injective_iff_map_eq_zero φ).2 fun ξ hξ ↦ hsep ξ fun k ↦ by
-    by_cases hk : β k = 0
-    · simp [hk]
-    · simpa [φ] using congrFun hξ ⟨k, hk⟩
-  have hWf : finrank ℝ (W → ℝ) = Nat.card W := by
-    have := Fintype.ofFinite W
-    rw [finrank_fintype_fun_eq_card, Nat.card_eq_fintype_card]
-  have hW : Nat.card W = finrank ℝ V := by
-    refine le_antisymm hcard ?_
-    exact (LinearMap.finrank_le_finrank_of_injective hφ).trans_eq hWf
-  let ε : Fin (finrank ℝ V) ≃ W := (finCongr hW.symm).trans (Finite.equivFin W).symm
-  let ψ : V ≃ₗ[ℝ] Fin (finrank ℝ V) → ℝ :=
-    (LinearEquiv.ofInjectiveOfFinrankEq φ hφ (hW.symm.trans hWf.symm)).trans
-      (LinearEquiv.funCongrLeft ℝ ℝ ε)
-  refine ⟨fun i ↦ ε i, .ofEquivFun ψ, Subtype.val_injective.comp ε.injective, fun k hk ↦ ?_,
-    fun ξ i ↦ rfl⟩
-  by_contra hk0
-  exact hk ⟨ε.symm ⟨k, hk0⟩, congrArg Subtype.val (ε.apply_symm_apply _)⟩
-
-/-- **Points of `ℂⁿ` supported on given coordinates.** For an injective family `κ` of coordinates
-and a set `S` of its indices, there are points `z` of `ℂⁿ` arbitrarily close to `0` whose
-coordinates `κ i`, `i ∈ S`, have the same half squared radius `ε > 0`, and whose other coordinates
-vanish. -/
-private theorem frequently_halfSqRadii_eq {n d : ℕ} {κ : Fin d → Fin n} (hκ : Injective κ)
-    (S : Finset (Fin d)) :
-    ∃ᶠ z : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) in 𝓝 0, ∃ ε > 0,
-      (∀ i, halfSqRadii z (κ i) = if i ∈ S then ε else 0) ∧
-      ∀ k, (z.1 k ≠ 0 ∨ z.2 k ≠ 0) → ∃ i ∈ S, κ i = k := by
-  let w : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) :=
-    (WithLp.toLp 2 fun k ↦ if k ∈ S.image κ then 1 else 0, 0)
-  have ht : Tendsto (fun t : ℝ ↦ t • w) (𝓝[>] 0) (𝓝 0) :=
-    ((continuous_id.smul continuous_const).tendsto' 0 0 (zero_smul ℝ w)).mono_left
-      nhdsWithin_le_nhds
-  refine ht.frequently (Eventually.frequently ?_)
-  filter_upwards [self_mem_nhdsWithin] with t (htpos : 0 < t)
-  refine ⟨t ^ 2 / 2, by positivity, fun i ↦ ?_, fun k hk ↦ ?_⟩
-  · by_cases hi : i ∈ S <;> simp [halfSqRadii_apply, w, hκ.eq_iff, hi]
-  · by_contra hne
-    simp [w, hne] at hk
 
 variable [CompactSpace (Quotient (orbitRel π.ker P))]
 
@@ -551,12 +434,15 @@ theorem exists_basis_isotropy (h : σ.IsToricOrbifoldPresentation I π μ) (x : 
           ((∀ k ∈ S, b.repr ξ k = 0) →
             (ξ : GroupLieAlgebra I G) ∈ (InfinitesimalAction.fundamental I G IP P).isotropy y) := by
   obtain ⟨n, β, s, U, hU, rfl, hsc, hnhds, hcard, hfaith, hs⟩ := h.exists_slice_weights x
-  -- The weights separate the points of `𝔤_x`, since no component of `μ` is locally constant.
-  obtain ⟨κ, b, hκ, hκ0, hb⟩ := exists_basis_repr_eq_neg hcard fun ξ hξ ↦ by
+  -- The weights separate the points of `𝔤_x`, since no component of `μ` is locally constant. So
+  -- the nonzero ones are the coordinates of a basis `b'`; take its opposite `b`.
+  obtain ⟨κ, b', hκ, hκ0, hb'⟩ := exists_basis_repr_eq_of_separating hcard fun ξ hξ ↦ by
     refine Subtype.ext (h.injOn_groupLieAlgebraMap_isotropy (s 0) ξ.property (zero_mem _) ?_)
     refine (h.eq_zero_of_eventually_apply_eq (x := s 0) ?_).trans (map_zero _).symm
     filter_upwards [hnhds] with y ⟨z, hz, hzy⟩
     simp [← hzy, ((hs ξ).2 z hz).2, hξ]
+  let b := b'.map (LinearEquiv.neg ℝ)
+  have hb (ξ i) : b.repr ξ i = -β (κ i) ξ := by simp [b, hb']
   have hμ {z} (hz : z ∈ U) (ξ : (InfinitesimalAction.fundamental I G IP P).isotropy (s 0)) :
       μ (s z) (π.groupLieAlgebraMap I IT ξ) =
         μ (s 0) (π.groupLieAlgebraMap I IT ξ) + ∑ i, halfSqRadii z (κ i) * b.repr ξ i := by
