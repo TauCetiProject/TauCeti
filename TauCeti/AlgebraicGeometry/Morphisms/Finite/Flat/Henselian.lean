@@ -15,10 +15,16 @@ import TauCeti.AlgebraicGeometry.Morphisms.Finite.SurjectiveDescent
 /-!
 # Finiteness over a Henselian local ring from fibre ranks
 
-Over a Henselian local ring, let a flat separated morphism locally of finite type
-have finite fibres. The clopen finite part contains the closed fibre. Its rank is constant as
-every point specializes to the closed point. If the full fibre ranks are locally constant
-as well, each inclusion of fibres is a closed immersion of equal rank, hence an isomorphism.
+Over a Henselian local ring, a flat, separated morphism locally of finite type with finite
+fibres is finite if its fibre rank is locally constant on the base.
+
+This criterion gives the finiteness step over the henselization before descent.
+The clopen finite part containing the closed fibre exhausts every fibre by equality of ranks.
+
+## Main results
+
+* `AlgebraicGeometry.Scheme.Hom.isFinite_of_isLocallyConstant_finrank_fiber_of_henselianLocalRing`
+  gives the finiteness criterion over a Henselian local ring.
 
 ## References
 
@@ -33,9 +39,15 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-/-- The Henselian local case of Conrad's finiteness criterion. The rank of a fibre is the
-rank of its structure morphism at the unique point of the residue field spectrum. -/
-theorem isFinite_of_isLocallyConstant_fiberFinrank_of_henselianLocalRing
+/-- Let `A` be a Henselian local ring and `f : X ⟶ Spec A` a flat, separated morphism
+locally of finite type with finite fibres. If the fibre rank is locally constant on `Spec A`,
+then `f` is finite. The rank of a fibre is the rank of its structure morphism at the unique
+point of the residue field spectrum.
+
+This proves the implication to finiteness in Conrad's Lemma A.1.4 over a Henselian local
+base. Conrad proves an equivalence for flat morphisms locally of finite presentation.
+Here local finite type suffices. -/
+theorem isFinite_of_isLocallyConstant_finrank_fiber_of_henselianLocalRing
     {A : CommRingCat.{u}} [HenselianLocalRing A] {X : Scheme.{u}} (f : X ⟶ Spec A)
     [Flat f] [IsSeparated f] [LocallyOfFiniteType f]
     (hf : ∀ y, (f ⁻¹' {y}).Finite)
