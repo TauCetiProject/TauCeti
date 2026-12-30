@@ -13,6 +13,7 @@ import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.TFAE
+import TauCeti.Analysis.Convex.NormalCone.Basic
 import TauCeti.Analysis.Normed.Module.HalfSpace
 import TauCeti.LinearAlgebra.AffineSpace.Span
 import TauCeti.Topology.Algebra.Module.AddSMul
@@ -184,14 +185,17 @@ theorem isIlluminatedBy_empty_left (U : Finset E) : (∅ : Set E).IsIlluminatedB
 /-- Any two nonzero supporting functionals at `x` are positive multiples of one another.
 The condition holds vacuously when there are no such functionals. -/
 def HasUniqueSupportAt (K : Set E) (x : E) : Prop :=
-  ∀ f g : StrongDual ℝ E, f ≠ 0 → g ≠ 0 → (∀ y ∈ K, f y ≤ f x) → (∀ y ∈ K, g y ≤ g x) →
-    ∃ c : ℝ, 0 < c ∧ g = c • f
+  ∀ f g : StrongDual ℝ E, f ≠ 0 → g ≠ 0 →
+    f ∈ TauCeti.normalCone K x → g ∈ TauCeti.normalCone K x → SameRay ℝ g f
 
 /-- Uniqueness of support in terms of inequalities on the set. -/
 theorem hasUniqueSupportAt_iff :
     K.HasUniqueSupportAt x ↔
       ∀ f g : StrongDual ℝ E, f ≠ 0 → g ≠ 0 → (∀ y ∈ K, f y ≤ f x) → (∀ y ∈ K, g y ≤ g x) →
-        ∃ c : ℝ, 0 < c ∧ g = c • f := Iff.rfl
+        ∃ c : ℝ, 0 < c ∧ g = c • f := by
+  simp only [HasUniqueSupportAt, TauCeti.mem_normalCone_iff, map_sub, sub_nonpos]
+  refine forall₄_congr fun f g hf hg ↦ ?_
+  rw [exists_pos_right_iff_sameRay hg hf]
 
 /-- An interior point is illuminated in every direction, including the zero direction. -/
 theorem interior_subset_illuminatedRegion [SeparatelyContinuousAdd E] [ContinuousSMul ℝ E]
@@ -280,7 +284,7 @@ theorem HasUniqueSupportAt.mem_illuminatedRegion_iff (hs : K.HasUniqueSupportAt 
     (hfx : ∀ y ∈ K, f y ≤ f x) : x ∈ K.illuminatedRegion u ↔ f u < 0 := by
   refine ⟨fun hx ↦ apply_neg_of_mem_illuminatedRegion hx hf hfx, fun hu ↦ ?_⟩
   refine (hc.mem_illuminatedRegion_iff_forall_support hi x u).mpr fun g hg hgx ↦ ?_
-  obtain ⟨c, hc, rfl⟩ := hs f g hf hg hfx hgx
+  obtain ⟨c, hc, rfl⟩ := hasUniqueSupportAt_iff.mp hs f g hf hg hfx hgx
   simpa using mul_neg_of_pos_of_neg hc hu
 
 end Directions
@@ -481,10 +485,9 @@ theorem ConvexBody.homothetyCoveringNumber_eq_of_hasUniqueSupportAt (K : ConvexB
   apply (K.isCompact.homothetyCoveringNumber_le_iff hi).mpr
   apply ((K.isCoveredBySmallerHomothets_tfae hi (Nat.succ_pos (finrank ℝ E))).out 1 4).mpr
   obtain ⟨p, hp⟩ := hi
-  let : UniformSpace E := IsTopologicalAddGroup.rightUniformSpace E
-  have : IsUniformAddGroup E := isUniformAddGroup_of_addCommGroup
-  have := FiniteDimensional.of_totallyBounded_nhds ℝ (mem_interior_iff_mem_nhds.mp hp)
-    K.isCompact.totallyBounded
+  have := K.isCompact.locallyCompactSpace_of_mem_nhds_of_addGroup
+    (mem_interior_iff_mem_nhds.mp hp)
+  have : FiniteDimensional ℝ E := .of_locallyCompactSpace ℝ
   let b := Module.finBasis ℝ E
   let U := insert (∑ i, b i) (Finset.univ.image fun i ↦ -b i)
   refine ⟨U, (Finset.card_insert_le _ _).trans (Nat.succ_le_succ
