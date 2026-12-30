@@ -13,6 +13,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Summable
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
@@ -35,10 +36,11 @@ convergence criterion for reciprocal natural powers.
 series into the nearest term and the remaining paired tail. In `ℝ≥0`,
 `NNReal.summable_one_div_nat_add_one_rpow_iff` is the criterion for real powers of `1 / (n + 1)`.
 
-A sequence bounded on `m ≥ t` by `E (m + n₀) ^ (e - s)` with `0 ≤ E`, `e ≤ 0`, and `1 < s` has
-shifted `tsum` tails `∑' i, b (i + t)` bounded by `E S (t + n₀) ^ e` (where Lean's `tsum` is `0`
-for nonsummable tails; the inequality does not establish summability). In particular the tails
-`∑ᵢ (i + k)^{-(N + 2)}` of the `p`-series with a natural exponent `N + 2` are `O(k^{-N})`.
+A sequence bounded on `m ≥ t` by `E (m + n₀) ^ (e - s)` with `0 ≤ E`, `e ≤ 0`, `1 < s`, and
+`0 < t + n₀` has shifted `tsum` tails `∑' i, b (i + t)` bounded by `E S (t + n₀) ^ e` (where
+Lean's `tsum` is `0` for nonsummable tails; the inequality does not establish summability). In
+particular the tails `∑ᵢ (i + k)^{-(N + 2)}` of the `p`-series with a natural exponent `N + 2` are
+`O(k^{-N})`.
 
 In a normed division ring, the shifted `p`-series `∑ k, ‖((k + 1) ^ n)⁻¹‖` converges if and only
 if `1 < n` under `[NormSMulClass ℤ 𝕜]`, and along any nontrivial arithmetic progression `w + v n`
@@ -216,8 +218,6 @@ theorem tsum_nat_add_le_of_le_rpow {b : ℕ → ℝ} {E e s : ℝ} {n₀ : ℕ} 
   by_cases hbs : Summable fun i : ℕ ↦ b (i + t)
   · have hsumm₂ : Summable fun m : ℕ ↦ ((m + n₀ : ℕ) : ℝ) ^ (-s) :=
       Real.summable_nat_add_rpow_iff.2 (by linarith)
-    have hshift : Summable fun i : ℕ ↦ ((i + t + n₀ : ℕ) : ℝ) ^ (-s) :=
-      (summable_nat_add_iff t).2 hsumm₂
     -- `(i + t + n₀) ^ e ≤ (t + n₀) ^ e` since `e ≤ 0`
     have hbound (i : ℕ) :
         b (i + t) ≤ E * ((t + n₀ : ℕ) : ℝ) ^ e * ((i + t + n₀ : ℕ) : ℝ) ^ (-s) := by
@@ -227,13 +227,10 @@ theorem tsum_nat_add_le_of_le_rpow {b : ℕ → ℝ} {E e s : ℝ} {n₀ : ℕ} 
       exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
         (Real.rpow_le_rpow_of_nonpos (by exact_mod_cast ht) (Nat.cast_le.2 (by omega)) he) hE)
         (by positivity)
-    calc _ ≤ ∑' i : ℕ, E * ((t + n₀ : ℕ) : ℝ) ^ e * ((i + t + n₀ : ℕ) : ℝ) ^ (-s) :=
-          hbs.tsum_le_tsum hbound (hshift.mul_left _)
-      _ ≤ E * ((t + n₀ : ℕ) : ℝ) ^ e * ∑' m : ℕ, ((m + n₀ : ℕ) : ℝ) ^ (-s) := by
-          rw [tsum_mul_left]
-          exact mul_le_mul_of_nonneg_left (hshift.tsum_le_tsum_of_inj (· + t) (add_left_injective t)
-            (fun _ _ ↦ by positivity) (fun _ ↦ le_rfl) hsumm₂) (by positivity)
-      _ = _ := by ring
+    refine (hbs.tsum_le_tsum_of_inj (· + t) (add_left_injective t) (fun _ _ ↦ by positivity)
+      hbound (hsumm₂.mul_left _)).trans_eq ?_
+    rw [tsum_mul_left]
+    ring
   · rw [tsum_eq_zero_of_not_summable hbs]
     exact mul_nonneg (mul_nonneg hE (tsum_nonneg fun _ ↦ by positivity)) (by positivity)
 
@@ -255,17 +252,16 @@ theorem tsum_Ioi_le_of_le_rpow {b : ℕ → ℝ} {E e s : ℝ} {n₀ n : ℕ} (h
 theorem tsum_inv_natCast_add_pow_le (N : ℕ) {k : ℕ} (hk : 1 ≤ k) :
     ∑' i : ℕ, (((i + k : ℕ) : ℝ) ^ (N + 2))⁻¹ ≤
       (∑' i : ℕ, (((i : ℝ) + 1) ^ 2)⁻¹) * ((k : ℝ) ^ N)⁻¹ := by
-  have hinv (x : ℝ) (hx : 0 ≤ x) (p : ℕ) : (x ^ p)⁻¹ = x ^ (-(p : ℝ)) := by
-    rw [Real.rpow_neg hx, Real.rpow_natCast]
   have h := tsum_nat_add_le_of_le_rpow (b := fun m ↦ (((m + 1 : ℕ) : ℝ) ^ (N + 2))⁻¹) (E := 1)
     (e := -N) (s := 2) (n₀ := 1) zero_le_one (by simp) one_lt_two (t := k - 1) (by omega)
-    fun m _ ↦ le_of_eq (by rw [one_mul, hinv _ (by positivity)]; congr 1; push_cast; ring)
+    fun m _ ↦ le_of_eq (by
+      rw [one_mul, ← Real.rpow_neg_natCast_eq_inv_pow]; congr 1; push_cast; ring)
   have hk' : k - 1 + 1 = k := by omega
   simp only [one_mul, Nat.add_assoc, hk'] at h
   refine h.trans_eq ?_
-  rw [hinv _ (by positivity)]
+  rw [← Real.rpow_neg_natCast_eq_inv_pow]
   congr 1
-  exact tsum_congr fun i ↦ by rw [hinv _ (by positivity) 2]; push_cast; rfl
+  exact tsum_congr fun i ↦ by rw [← Real.rpow_neg_natCast_eq_inv_pow]; push_cast; rfl
 
 /-- **The shifted `p`-series in a normed division ring.** For an integer exponent `n` and a normed
 division ring `𝕜` satisfying `[NormSMulClass ℤ 𝕜]`, the norms of the reciprocals `((k + 1) ^ n)⁻¹`
@@ -286,32 +282,26 @@ theorem not_summable_norm_zpow_neg_add_mul {𝕜 : Type*} [NormedDivisionRing �
     {k : ℤ} (hk : k < 2) {w v : 𝕜} (h : w ≠ 0 ∨ v ≠ 0) :
     ¬ Summable fun n : ℕ ↦ ‖(w + v * n) ^ (-k)‖ := by
   intro h1
-  have hlim := h1.tendsto_atTop_zero
+  rcases eq_or_ne v 0 with rfl | hv
+  · have hw : w ≠ 0 := h.resolve_right (not_not.mpr rfl)
+    simp only [zero_mul, add_zero, summable_const_iff, norm_eq_zero] at h1
+    exact zpow_ne_zero (-k) hw h1
   have hstep (n : ℕ) : (w + v * ((n + 1 : ℕ) : 𝕜)) - (w + v * n) = v := by
     rw [Nat.cast_add_one, mul_add, mul_one, ← add_assoc, add_sub_cancel_left]
   rcases lt_or_eq_of_le (show k ≤ 1 by omega) with hk0 | rfl
   · obtain ⟨m, hm⟩ : ∃ m : ℕ, -k = m := ⟨(-k).toNat, by omega⟩
     have h0 : Tendsto (fun n : ℕ ↦ w + v * n) atTop (𝓝 0) :=
       tendsto_of_dist_pow_le_of_tendsto_zero (n := m) (.of_forall fun n ↦ by
-        simp [dist_zero_right, hm, zpow_natCast, norm_pow]) hlim
-    have hv : v = 0 := tendsto_nhds_unique tendsto_const_nhds <| by
+        simp [dist_zero_right, hm, zpow_natCast, norm_pow]) h1.tendsto_atTop_zero
+    exact hv <| tendsto_nhds_unique tendsto_const_nhds <| by
       simpa only [hstep, sub_self] using ((tendsto_add_atTop_iff_nat 1).2 h0).sub h0
-    have hw : w = 0 := tendsto_nhds_unique tendsto_const_nhds <| by
-      simpa only [hv, zero_mul, add_zero] using h0
-    exact h.elim (· hw) (· hv)
-  · rcases eq_or_ne v 0 with rfl | hv
-    · simp only [zero_mul, add_zero, zpow_neg_one, norm_inv] at hlim
-      exact inv_ne_zero (norm_ne_zero_iff.mpr (h.resolve_right (not_not.mpr rfl)))
-        (tendsto_nhds_unique tendsto_const_nhds hlim)
-    set C : ℝ := ‖w‖ + ‖v‖ + 1
+  · set C : ℝ := ‖w‖ + ‖v‖ + 1
     have hC : 0 < C := by positivity
     have hpair (m : ℕ) : (1 / (2 * C)) / ((m : ℝ) + 1) ≤
         ‖(w + v * (2 * m : ℕ)) ^ (-1 : ℤ)‖ + ‖(w + v * (2 * m + 1 : ℕ)) ^ (-1 : ℤ)‖ := by
       have hle_j (j : ℕ) (hj : j ≤ 2 * m + 1) (hj0 : w + v * j ≠ 0) :
           (1 / (2 * C)) / ((m : ℝ) + 1) ≤ ‖(w + v * j) ^ (-1 : ℤ)‖ := by
-        have hnj : ‖(j : 𝕜)‖ ≤ j := by
-          simpa only [nsmul_one, norm_one, mul_one] using
-            (norm_nsmul_le : ‖j • (1 : 𝕜)‖ ≤ j * ‖(1 : 𝕜)‖)
+        have hnj : ‖(j : 𝕜)‖ ≤ j := by simpa using Nat.norm_cast_le (α := 𝕜) j
         have htri : ‖w + v * j‖ ≤ ‖w‖ + ‖v‖ * j :=
           (norm_add_le w (v * j)).trans (add_le_add_right (by rw [norm_mul]; gcongr) _)
         rw [div_div, zpow_neg_one, norm_inv, one_div]

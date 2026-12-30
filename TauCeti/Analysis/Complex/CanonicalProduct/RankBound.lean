@@ -237,7 +237,7 @@ theorem hasRankBound_of_ncard_inter_closedBall_le {C B : ℝ}
     (hfin : ∀ R, (Λ ∩ closedBall 0 R).Finite) (hB : B < p + 1)
     (hcount : ∀ᶠ R in atTop, ((Λ ∩ closedBall 0 R).ncard : ℝ) ≤ C * R ^ B) :
     Λ.HasRankBound p := by
-  -- Apply the dyadic counting criterion to the norms of the nonzero points.
+  -- Apply the weighted sublevel-count criterion to the norms of the nonzero points.
   let r : ↥(Λ \ {0}) → ℝ := fun w ↦ ‖(w : ℂ)‖
   have hsub (R : ℝ) : Subtype.val '' {w | r w ≤ R} ⊆ Λ ∩ closedBall 0 R := by
     rintro _ ⟨w, hw, rfl⟩

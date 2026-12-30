@@ -23,7 +23,7 @@ The same family indexed by all nonzero complex numbers, with analytic orders as 
 `TauCeti.OrderLE.summable_analyticOrderNatAt_mul_norm_inv_rpow`.
 
 The proof uses `TauCeti.OrderLE.eventually_sum_divisor_le` at an intermediate
-exponent `B < p`, followed by the dyadic counting criterion
+exponent `B < p`, followed by the weighted sublevel-count criterion
 `TauCeti.summable_mul_rpow_of_count_growth`. Local finiteness of the
 native divisor handles the zeros in the unit disk. No enumeration of the
 zeros is required.
