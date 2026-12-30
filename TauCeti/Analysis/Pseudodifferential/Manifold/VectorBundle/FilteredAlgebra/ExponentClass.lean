@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ExponentClass
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FilteredAlgebra.PrincipalSymbol
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.RingTheory.GradedAlgebra.Basic
 import TauCeti.Topology.Circle.AddCircle
 
@@ -73,7 +74,8 @@ instance instGradedMonoidSectionExponentClassPseudodifferentialOperators :
     rw [Module.End.mul_eq_comp]
     exact comp_mem_sectionExponentClassPseudodifferentialOperators hP hQ
 
-/-- **The operators of exponent class zero are the operators of integer order.** -/
+/-- **The operators of exponent class zero are the operators of integer order.** So the degree-zero
+part of the full symbol algebra consists of the full symbols of the operators of integer order. -/
 @[simp]
 theorem sectionExponentClassPseudodifferentialOperators_zero :
     sectionExponentClassPseudodifferentialOperators (n := n) (M := M) (V := V) (E := E) (W := V)
@@ -194,19 +196,10 @@ theorem coe_decompose_sectionClassicalFullSymbol_sum [DecidableEq UnitAddCircle]
   have hP' (d : UnitAddCircle) (hd : d ∈ s) : sectionClassicalFullSymbol n M V E (P d) ∈
       sectionClassicalFullSymbolGrading n M V E d :=
     sectionClassicalFullSymbol_mem_grading_iff.2 (hP d hd)
-  rw [map_sum, DirectSum.decompose_sum, DFinsupp.finsetSum_apply, AddSubmonoidClass.coe_finsetSum,
+  rw [map_sum, DirectSum.coe_decompose_sum,
     Finset.sum_eq_single_of_mem c hc fun d hd hdc ↦ DirectSum.decompose_of_mem_ne
       (sectionClassicalFullSymbolGrading n M V E) (hP' d hd) hdc]
   exact DirectSum.decompose_of_mem_same (sectionClassicalFullSymbolGrading n M V E) (hP' c hc)
-
-/-- **The degree-zero part of the full symbol algebra** consists of the full symbols of the
-operators of integer order. -/
-theorem sectionClassicalFullSymbol_mem_grading_zero_iff
-    {P : sectionClassicalPseudodifferentialRealOrderAlgebra n M V E} :
-    sectionClassicalFullSymbol n M V E P ∈ sectionClassicalFullSymbolGrading n M V E 0 ↔
-      P.val ∈ sectionClassicalPseudodifferentialAlgebra n M V E := by
-  rw [sectionClassicalFullSymbol_mem_grading_iff,
-    sectionExponentClassPseudodifferentialOperators_zero, Subalgebra.mem_toSubmodule]
 
 /-- **Elliptic operators are homogeneous units of the full symbol algebra.** On a σ-compact
 manifold, the full symbol of an elliptic operator of real order `m` is a unit of degree `m`, and
