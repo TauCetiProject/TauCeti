@@ -9,6 +9,7 @@ public import Mathlib.Data.Finite.Perm
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import Mathlib.LinearAlgebra.RootSystem.Finite.Nondegenerate
+import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.RootSpan
 
@@ -872,9 +873,8 @@ theorem exists_mem_span_range_forall_apply_eq [Algebra ℚ A] [Finite ι]
     ∃ v ∈ Submodule.span A (range b), ∀ i, r i v = c i := by
   let : Fintype P.weylGroupToPerm.range := Fintype.ofFinite _
   have : HasUniqueDiv A := .of_isTorsionFree ℚ _
-  have hcard : IsUnit (Fintype.card P.weylGroupToPerm.range : A) := by
-    simpa using (IsUnit.mk0 (Fintype.card P.weylGroupToPerm.range : ℚ)
-      (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)).map (algebraMap ℚ A)
+  have hcard : IsUnit (Fintype.card P.weylGroupToPerm.range : A) :=
+    TauCeti.isUnit_natCast_of_ne_zero ℚ Fintype.card_ne_zero
   -- Averaging over the permutations of the roots kills `c`, because `c` is odd.
   choose v hv h using fun g : P.weylGroupToPerm.range ↦
     P.exists_mem_span_range_forall_sub_apply_eq hr g.property hc
@@ -897,7 +897,9 @@ the coroot span. -/
 theorem exists_mem_corootSpan_forall_root'_eq [Algebra ℚ R] [Finite ι] {c : ι → R}
     (hc : ∀ i j, c (P.reflectionPerm i j) = c j - P.pairing j i * c i) :
     ∃ v ∈ P.corootSpan R, ∀ i, P.root' i v = c i :=
-  P.exists_mem_span_range_forall_apply_eq (fun i j ↦ P.root'_coroot_eq_pairing j i) hc
+  P.exists_mem_span_range_forall_apply_eq
+    (fun i j ↦ by rw [root'_coroot_eq_pairing, Algebra.algebraMap_self_apply])
+    fun i j ↦ by rw [hc, Algebra.algebraMap_self_apply]
 
 end
 

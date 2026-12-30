@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.RootSystem.Defs
+import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Basic
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
@@ -70,9 +71,8 @@ theorem isCompl_span_coroot_iInf_ker_baseChange :
   let : Module ℚ (A ⊗[R] N) := Module.compHom _ (algebraMap ℚ A)
   have : HasUniqueDiv (A ⊗[R] N) := .of_isTorsionFree ℚ _
   have : HasUniqueDiv A := .of_isTorsionFree ℚ _
-  have hcard : IsUnit (Fintype.card P.weylGroupToPerm.range : A) := by
-    simpa using (IsUnit.mk0 (Fintype.card P.weylGroupToPerm.range : ℚ)
-      (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)).map (algebraMap ℚ A)
+  have hcard : IsUnit (Fintype.card P.weylGroupToPerm.range : A) :=
+    TauCeti.isUnit_natCast_of_ne_zero ℚ Fintype.card_ne_zero
   constructor
   · -- A vector of the span killed by all roots equals its average, which is zero.
     refine Submodule.disjoint_def.mpr fun y hy hker ↦ hcard.smul_eq_zero.mp ?_
