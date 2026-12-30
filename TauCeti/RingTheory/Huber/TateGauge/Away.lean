@@ -284,7 +284,7 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 by `θ`, and the image of `R` lies between `{f < 1}` and `{f ≤ 1}`. -/
 structure IsAwayGauge (f : A → ℝ) (θ : ℝ) (ϖ : R) : Prop where
   /-- Multiplication by `ϖ` scales the gauge by `θ`. -/
-  map_mul : ∀ x, f (algebraMap R A ϖ * x) = θ * f x
+  map_algebraMap_mul : ∀ x, f (algebraMap R A ϖ * x) = θ * f x
   /-- The gauge is at most `1` on the image of `R`. -/
   map_algebraMap_le_one : ∀ a, f (algebraMap R A a) ≤ 1
   /-- The image of `R` contains the open unit ball of the gauge. -/
@@ -295,19 +295,20 @@ namespace IsAwayGauge
 variable {f : A → ℝ} {θ : ℝ} {ϖ : R}
 
 /-- Multiplication by `ϖ ^ n` scales the gauge by `θ ^ n`. -/
-theorem map_pow_mul (h : IsAwayGauge f θ ϖ) (n : ℕ) (x : A) :
+theorem map_algebraMap_pow_mul (h : IsAwayGauge f θ ϖ) (n : ℕ) (x : A) :
     f (algebraMap R A ϖ ^ n * x) = θ ^ n * f x :=
-  apply_pow_mul_eq_pow_mul h.map_mul n x
+  apply_pow_mul_eq_pow_mul h.map_algebraMap_mul n x
 
 /-- The gauge of `ϖ ^ n` is at most `θ ^ n`. -/
-theorem map_pow_le (h : IsAwayGauge f θ ϖ) (hθ : 0 ≤ θ) (n : ℕ) :
+theorem map_algebraMap_pow_le (h : IsAwayGauge f θ ϖ) (hθ : 0 ≤ θ) (n : ℕ) :
     f (algebraMap R A ϖ ^ n) ≤ θ ^ n := by
-  rw [← mul_one (algebraMap R A ϖ ^ n), h.map_pow_mul]
+  rw [← mul_one (algebraMap R A ϖ ^ n), h.map_algebraMap_pow_mul]
   exact mul_le_of_le_one_right (pow_nonneg hθ n) (by simpa using h.map_algebraMap_le_one 1)
 
 /-- The gauge of `ϖ` is less than `1`. -/
-theorem map_lt_one (h : IsAwayGauge f θ ϖ) (hθ : θ ∈ Set.Ico 0 1) : f (algebraMap R A ϖ) < 1 := by
-  simpa using (h.map_pow_le hθ.1 1).trans_lt (by simpa using hθ.2)
+theorem map_algebraMap_lt_one (h : IsAwayGauge f θ ϖ) (hθ : θ ∈ Set.Ico 0 1) :
+    f (algebraMap R A ϖ) < 1 := by
+  simpa using (h.map_algebraMap_pow_le hθ.1 1).trans_lt (by simpa using hθ.2)
 
 /-- **Small elements are almost divisible**: if `R` is reduced and `f a ≤ θ ^ n` for `a ∈ R`, then
 `ϖ ^ n` divides `ϖ ^ 2 a` in `R`. One factor `ϖ` moves `ϖ ^ (-n) a` into the open unit ball, and
@@ -317,12 +318,12 @@ theorem exists_sq_mul_eq_pow_mul [IsReduced R] [IsLocalization.Away ϖ A]
     (ha : f (algebraMap R A a) ≤ θ ^ n) : ∃ b, ϖ ^ 2 * a = ϖ ^ n * b := by
   have hu : IsUnit (algebraMap R A ϖ) := IsLocalization.Away.algebraMap_isUnit ϖ
   obtain ⟨y, hy⟩ := (hu.pow n).dvd (a := algebraMap R A a)
-  rw [hy, h.map_pow_mul, mul_le_iff_le_one_right (pow_pos hθ.1 n)] at ha
+  rw [hy, h.map_algebraMap_pow_mul, mul_le_iff_le_one_right (pow_pos hθ.1 n)] at ha
   obtain ⟨b, hb⟩ := h.mem_range_of_lt_one (algebraMap R A ϖ * y) <| by
-    rw [h.map_mul]
+    rw [h.map_algebraMap_mul]
     exact (mul_le_of_le_one_right hθ.1.le ha).trans_lt hθ.2
   have hab : algebraMap R A (ϖ * a) = algebraMap R A (ϖ ^ n * b) := by
-    rw [_root_.map_mul, _root_.map_mul, hy, map_pow, hb]
+    rw [map_mul, map_mul, hy, map_pow, hb]
     ring
   obtain ⟨⟨_, k, rfl⟩, hk⟩ := (IsLocalization.eq_iff_exists (Submonoid.powers ϖ) A).1 hab
   have hz : (ϖ * a - ϖ ^ n * b) * ϖ = 0 := mul_eq_zero_of_mul_pow_eq_zero (k := k) <| by

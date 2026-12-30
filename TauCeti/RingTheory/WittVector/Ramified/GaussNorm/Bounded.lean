@@ -35,8 +35,8 @@ localization depends neither on `A⁺` nor on `ϖ`.
   multiplicative map to the bounded vectors.
 * `TauCeti.RamifiedWittVector.boundedSeminormIcc`: the maximum of the Gauss norms for the endpoints
   of `[r, s]`, as a ring seminorm on the bounded vectors.
-* `TauCeti.RamifiedWittVector.mapBounded`: the map from the ramified Witt vectors over a subalgebra
-  of `{f ≤ 1}` to the bounded vectors.
+* `TauCeti.RamifiedWittVector.mapBounded`: the map from the ramified Witt vectors over an algebra
+  `R` whose image in `A` lies in `{f ≤ 1}` to the bounded vectors.
 * `TauCeti.RamifiedWittVector.boundedFrobenius`, `TauCeti.RamifiedWittVector.boundedVerschiebung`:
   the Frobenius and the Verschiebung on bounded vectors.
 * `TauCeti.RamifiedWittVector.boundedMap`: functoriality in the coefficient algebra.
@@ -445,31 +445,35 @@ section Localization
 
 variable {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F}
   (hf : IsNonarchimedean f) (hO : ∀ a : O, f (algebraMap O A a) ≤ 1) (hπ : algebraMap O A π = 0)
-  {B : Subalgebra O A} (hB : ∀ a ∈ B, f a ≤ 1)
+  {R : Type*} [CommRing R] [Algebra O R] [Algebra R A] [IsScalarTower O R A]
+  (hR : ∀ a, f (algebraMap R A a) ≤ 1)
 
-/-- For a subalgebra `B ⊆ A` on which `f ≤ 1`, for instance the ring of integral elements of a
-perfectoid Tate pair, ramified Witt vectors over `B` are bounded as ramified Witt vectors
-over `A`. -/
-noncomputable def mapBounded : W B →ₐ[O] boundedSubalgebra (π := π) (f := f) hf hO hπ :=
-  (map B.val).codRestrict _ fun _ ↦ (mem_boundedSubalgebra ..).2 <|
+/-- For an `O`-algebra `R` over which `A` is an algebra, such that `f ≤ 1` on the image of `R`,
+ramified Witt vectors over `R` are bounded as ramified Witt vectors over `A`. For instance, `R` can
+be the ring of integral elements of a perfectoid Tate pair. -/
+noncomputable def mapBounded : W R →ₐ[O] boundedSubalgebra (π := π) (f := f) hf hO hπ :=
+  (map (IsScalarTower.toAlgHom O R A)).codRestrict _ fun _ ↦ (mem_boundedSubalgebra ..).2 <|
     (hasGaussNorm_map_iff _).2 <| hasGaussNorm_of_forall_le_one (fun _ ↦ apply_nonneg f _)
-      (fun b : B ↦ hB b b.property) zero_le_one le_rfl zero_le_one _
+      hR zero_le_one le_rfl zero_le_one _
 
 @[simp]
-theorem coe_mapBounded (x : W B) :
-    (mapBounded (π := π) (f := f) hf hO hπ hB x : W A) = map B.val x :=
+theorem coe_mapBounded (x : W R) :
+    (mapBounded (π := π) (f := f) hf hO hπ hR x : W A) = map (IsScalarTower.toAlgHom O R A) x :=
   (rfl)
 
-theorem mapBounded_injective :
-    Function.Injective (mapBounded (π := π) (f := f) hf hO hπ hB) := fun x y h ↦ by
+theorem mapBounded_injective (hinj : Function.Injective (algebraMap R A)) :
+    Function.Injective (mapBounded (π := π) (f := f) hf hO hπ hR) := fun x y h ↦ by
   ext n
+  apply hinj
   simpa using congrArg (fun z : boundedSubalgebra (f := f) hf hO hπ ↦ (z : W A).coeff n) h
 
 @[simp]
-theorem mapBounded_teichmuller (b : B) :
-    mapBounded (π := π) (f := f) hf hO hπ hB (teichmuller b) =
-      boundedTeichmuller hf hO hπ (b : A) :=
+theorem mapBounded_teichmuller (a : R) :
+    mapBounded (π := π) (f := f) hf hO hπ hR (teichmuller a) =
+      boundedTeichmuller hf hO hπ (algebraMap R A a) :=
   Subtype.ext (by simp)
+
+variable {B : Subalgebra O A} (hB : ∀ b : B, f (algebraMap B A b) ≤ 1)
 
 /-- **Small elements clear denominators.** Let `A⁺` be a subalgebra of `A` with
 `{f < 1} ⊆ A⁺ ⊆ {f ≤ 1}`. If `f(ϖ) < 1`, then every bounded ramified Witt vector over `A` becomes a
@@ -506,11 +510,12 @@ theorem isLocalizationAway_boundedSubalgebra (hB' : ∀ a, f a < 1 → a ∈ B) 
     rw [RingHom.algebraMap_toAlgebra]
     simp
   refine IsLocalization.Away.mk _ ?_ (fun x ↦ ?_) fun x y h ↦
-    ⟨0, by rw [mapBounded_injective hf hO hπ hB h]⟩
-  · rw [hmap, mapBounded_teichmuller]
+    ⟨0, by rw [mapBounded_injective hf hO hπ hB (fun _ _ h ↦ Subtype.ext (by simpa using h)) h]⟩
+  · rw [hmap, mapBounded_teichmuller, Subalgebra.algebraMap_apply]
     exact hϖ.map _
   · obtain ⟨k, w, hw⟩ := exists_boundedTeichmuller_pow_mul_eq_mapBounded hf hO hπ hB hB' hϖ1 x
-    exact ⟨k, w, by rw [hmap, hmap, mapBounded_teichmuller, mul_comm, hw]⟩
+    exact ⟨k, w, by
+      rw [hmap, hmap, mapBounded_teichmuller, Subalgebra.algebraMap_apply, mul_comm, hw]⟩
 
 end Localization
 

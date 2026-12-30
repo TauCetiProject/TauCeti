@@ -104,7 +104,7 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
   [Fact (π ∈ nonZeroDivisors O)] [CommRing A] [Algebra O A]
   {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {c r s ρ : ℝ}
   {hpow : IsPowMul f} {hπ : algebraMap O A π = 0} {hc : c ∈ Set.Ioo 0 1} {hr : 0 < r} {hs : 0 < s}
-  {A' : Subalgebra O A} {hA' : ∀ a ∈ A', f a ≤ 1} (hA'' : ∀ a, f a < 1 → a ∈ A')
+  {A' : Subalgebra O A} {hA' : ∀ a : A', f (algebraMap A' A a) ≤ 1} (hA'' : ∀ a, f a < 1 → a ∈ A')
   {ξ : RamifiedWittVector π A'}
 
 local notation "q" => Nat.card (ResidueField O)
@@ -166,8 +166,8 @@ exponent `ρ`. -/
 private theorem IsDistinguishedAt.mem_span_pow_of_gaussNorm_le
     (hq : Function.Surjective fun a : A' ↦ a ^ q) (h : IsDistinguishedAt f c ρ ξ)
     (hc : c ∈ Set.Ioo 0 1) (hρ : 0 < ρ) {w : W A'} {n : ℕ}
-    (hw : HasGaussNorm f c ρ (map A'.val w))
-    (hn : gaussNorm f c ρ (map A'.val w) ≤ c ^ (n + 1)) :
+    (hw : HasGaussNorm f c ρ (map (IsScalarTower.toAlgHom O A' A) w))
+    (hn : gaussNorm f c ρ (map (IsScalarTower.toAlgHom O A' A) w) ≤ c ^ (n + 1)) :
     w ∈ span {algebraMap O (W A') π, teichmuller (ξ.coeff 0)} ^ n := by
   have h1 := h.map_coeff_zero_lt_one hc.2 hρ.le
   have h0 := h.map_coeff_zero_pos (apply_nonneg f _) hc.1 hρ.ne'
@@ -177,8 +177,9 @@ private theorem IsDistinguishedAt.mem_span_pow_of_gaussNorm_le
   have hle := (gaussTerm_le_iff hc.1 hρ (pow_nonneg hc.1.le _) _ i).1 ((hw.gaussTerm_le i).trans hn)
   have hroot : c ^ ρ⁻¹ = f (ξ.coeff 0 : A) := by
     rw [← h.map_coeff_zero_rpow, Real.rpow_rpow_inv h0.le hρ.ne']
-  rw [coeff_map, Subalgebra.coe_val, div_eq_mul_inv, ← pow_sub₀ _ hc.1.ne' (by omega : i ≤ n + 1),
-    ← Real.rpow_pow_comm hc.1.le, hroot, ← pow_mul] at hle
+  rw [coeff_map, IsScalarTower.coe_toAlgHom', Subalgebra.algebraMap_apply, div_eq_mul_inv,
+    ← pow_sub₀ _ hc.1.ne' (by omega : i ≤ n + 1), ← Real.rpow_pow_comm hc.1.le, hroot,
+    ← pow_mul] at hle
   refine hle.trans (pow_le_pow_of_le_one h0.le h1.le ?_)
   rw [Nat.sub_add_comm hi.le, add_mul, one_mul]
   exact Nat.add_le_add_left (Nat.pow_pos Nat.card_pos) _
@@ -215,7 +216,7 @@ private theorem exists_eq_of_norm_le
   -- multiplication by `[ξ₀]` multiplies the Gauss norm for `ρ` by `c`
   have hcoe := coe_mapBounded (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
     (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ) hπ hA' w
-  have hwρ : gaussNorm f c ρ (map A'.val w) ≤ c ^ (n + (n + k) + 1) := by
+  have hwρ : gaussNorm f c ρ (map (IsScalarTower.toAlgHom O A' A) w) ≤ c ^ (n + (n + k) + 1) := by
     have hmul := pow_mul_apply_eq_pow_mul (gaussNorm f c ρ : W A → ℝ)
       (x := teichmuller (ξ.coeff 0 : A)) (fun x ↦ by
         rw [gaussNorm_teichmuller_mul h.map_coeff_zero_mul, gaussNorm_teichmuller hρ0]) n (y : W A)
@@ -229,7 +230,8 @@ private theorem exists_eq_of_norm_le
   obtain ⟨p, hp⟩ := (IntervalLocalization.isUnit_algebraMap_self hpow hπ hc hr hs).exists_right_inv
   replace hp : algebraMap O L π ^ (n + n) * p ^ (n + n) = 1 := pow_mul_pow_eq_one (n + n) hp
   replace hw : ιL (teichmuller (ξ.coeff 0)) ^ n * (algebraMap O L π ^ n * z) = ιL w := by
-    simp only [hy, toIntervalLocalization_apply, ← hw, mapBounded_teichmuller, map_mul, map_pow]
+    simp only [hy, toIntervalLocalization_apply, ← hw, mapBounded_teichmuller,
+      Subalgebra.algebraMap_apply, map_mul, map_pow]
   replace ht := congrArg ιL ht
   replace ht' := congrArg ιL ht'
   simp only [map_mul, map_sub, map_pow, AlgHom.commutes] at ht ht'
@@ -557,9 +559,10 @@ theorem IsDistinguishedAt.quotientMap_intervalRingRestrict_bijective
     hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
   let A₀ : Subalgebra O A := hf.unitClosedBall
     (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
-  have hle : A' ≤ A₀ := fun a ha ↦ IsNonarchimedean.mem_unitClosedBall.2 (hA' a ha)
+  have hle : A' ≤ A₀ := fun a ha ↦
+    IsNonarchimedean.mem_unitClosedBall.2 (by simpa using hA' ⟨a, ha⟩)
   exact (h.map_inclusion hle).quotientMap_intervalRingRestrict_bijective_aux
-    (hA' := fun a ha ↦ IsNonarchimedean.mem_unitClosedBall.1 ha)
+    (hA' := fun a ↦ by simpa using IsNonarchimedean.mem_unitClosedBall.1 a.property)
     (fun a ha ↦ IsNonarchimedean.mem_unitClosedBall.2 ha.le) h₁ h₁₂ h₂
     (hpow.pow_surjective_unitClosedBall hq) hρ
     (by rw [toIntervalRing_map_inclusion]) (by rw [toIntervalRing_map_inclusion]) _

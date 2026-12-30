@@ -418,8 +418,8 @@ private theorem ramifiedFrobeniusHomeomorph_zpow_apply_val_mem_iff
     exact h.symm
 
 /-- **Frobenius scales windows**: for an integer `k`, the `k`-th power of Frobenius carries a point
-of `𝒴` into the window from `q ^ k r` to `q ^ k s` exactly when the point lies in the window from `r`
-to `s`. -/
+of `𝒴` into the window from `q ^ k r` to `q ^ k s` exactly when the point lies in the window from
+`r` to `s`. -/
 theorem ramifiedFrobeniusHomeomorph_zpow_apply_mem_ramifiedSpaYWindow_iff
     (hI : IsAdic (Ideal.span {algebraMap O (W R) π, teichmuller ϖ} : Ideal (W R)))
     (hπ : algebraMap O R π = 0) (hR : Function.Bijective fun a : R ↦ a ^ q)

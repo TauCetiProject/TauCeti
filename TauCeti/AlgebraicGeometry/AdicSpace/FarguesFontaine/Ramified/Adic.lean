@@ -40,6 +40,11 @@ window. The windows `[2 ^ (-n), 2 ^ n]` increase and exhaust `𝒴`, and every o
 of `𝒴` is quasi-compact, so it lies in one of them. The sheaf condition on `𝒴` can be tested on open
 affinoid subspaces.
 
+## Main definitions
+
+* `TauCeti.FarguesFontaine.ramifiedSpaYAdicSpace`, `TauCeti.FarguesFontaine.ramifiedSpaXAdicSpace`:
+  `𝒴` and `X = 𝒴 / φ^ℤ` as objects of `(Adic)`.
+
 ## Main results
 
 * `TauCeti.FarguesFontaine.rationalSubset_windowNumerators_eq_image`: a window of `𝒴` is a rational
@@ -174,6 +179,19 @@ theorem isAdic_ramifiedSpaYPreAdicSpace :
   PreAdicSpace.isAdic_iff.mpr ⟨isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR,
     (isPreAdic_ramifiedSpaYPreAdicSpace P hI).isLocallyAffinoid⟩
 
+-- The object is exposed, as `ramifiedSpaYPreAdicSpace` is: its underlying pre-adic space must be
+-- `𝒴` by definition for the morphisms out of it to typecheck.
+/-- **`𝒴` as an adic space**, an object of `(Adic)`. -/
+@[expose]
+def ramifiedSpaYAdicSpace : AdicSpace.{v} :=
+  ⟨ramifiedSpaYPreAdicSpace P hI, isAdic_ramifiedSpaYPreAdicSpace P hI hπ hR⟩
+
+/-- The pre-adic space underlying the adic space `𝒴` is `ramifiedSpaYPreAdicSpace`. -/
+@[simp]
+theorem ramifiedSpaYAdicSpace_obj :
+    (ramifiedSpaYAdicSpace P hI hπ hR).obj = ramifiedSpaYPreAdicSpace P hI :=
+  (rfl)
+
 /-! ### The curve as an adic space -/
 
 /-- **The Fargues–Fontaine curve `X = 𝒴 / φ^ℤ` is an adic space.** The proof `h` that `𝒪_𝒴` is a
@@ -183,5 +201,19 @@ theorem isAdic_ramifiedSpaXPreAdicSpace
     PreAdicSpace.isAdic (ramifiedSpaXPreAdicSpace P hI hπ hR h) :=
   PreAdicSpace.isAdic_cyclicQuotient _ _ _
     (isPreAdic_ramifiedSpaYPreAdicSpace P hI).isLocallyAffinoid
+
+-- The object is exposed for the same reason as `ramifiedSpaYAdicSpace`.
+/-- **The Fargues–Fontaine curve `X = 𝒴 / φ^ℤ` as an adic space**, an object of `(Adic)`. -/
+@[expose]
+def ramifiedSpaXAdicSpace : AdicSpace.{v} :=
+  ⟨ramifiedSpaXPreAdicSpace P hI hπ hR (isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR),
+    isAdic_ramifiedSpaXPreAdicSpace P hI hπ hR _⟩
+
+/-- The pre-adic space underlying the adic space `X` is `ramifiedSpaXPreAdicSpace`. -/
+@[simp]
+theorem ramifiedSpaXAdicSpace_obj :
+    (ramifiedSpaXAdicSpace P hI hπ hR).obj =
+      ramifiedSpaXPreAdicSpace P hI hπ hR (isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR) :=
+  (rfl)
 
 end TauCeti.FarguesFontaine

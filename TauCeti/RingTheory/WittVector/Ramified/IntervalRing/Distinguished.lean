@@ -200,7 +200,7 @@ theorem IsDistinguishedAt.mul_left {F : Type*} [FunLike F A ℝ] [NonnegHomClass
 variable {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {c r s ρ : ℝ}
   {ξ : RamifiedWittVector π A'}
   (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hc : c ∈ Set.Ioo 0 1) (hr : 0 < r)
-  (hs : 0 < s) (hA' : ∀ a ∈ A', f a ≤ 1)
+  (hs : 0 < s) (hA' : ∀ a : A', f (algebraMap A' A a) ≤ 1)
 
 /-- The bounded ramified Witt vectors. -/
 local notation "Wᵇ" => boundedSubalgebra (π := π) (f := f)
@@ -216,7 +216,8 @@ of `π`** on every interval ring. -/
 theorem IsDistinguished.mul_norm_le_intervalRing (hξ : ξ.IsDistinguished) (x : B) :
     c * ‖x‖ ≤ ‖toIntervalRing hpow hπ hc hr hs hA' ξ * x‖ := by
   -- `f` is invariant under multiplication by the unit `ξ₁` of `A'`
-  have hmul := apply_mul_eq_of_isUnit hA' (isDistinguished_iff.1 hξ)
+  have hmul := apply_mul_eq_of_isUnit (M := A')
+    (fun a ha ↦ by simpa using hA' ⟨a, ha⟩) (isDistinguished_iff.1 hξ)
   have h1 : f (ξ.coeff 1 : A) = f 1 := by rw [← hmul 1, mul_one]
   rcases hpow.map_one_eq_zero_or_one with h0 | h1'
   · -- then `f = 0` and `B_[r,s] = 0`
@@ -228,11 +229,12 @@ theorem IsDistinguished.mul_norm_le_intervalRing (hξ : ξ.IsDistinguished) (x :
     simp
   · -- the first term of both Gauss norms of `ξ` is `c`
     have hterm (σ : ℝ) : gaussTerm f c σ ((mapBounded _ _ hπ hA' ξ : Wᵇ) : W A) 1 = c := by
-      rw [gaussTerm_def, coe_mapBounded, coeff_map, Subalgebra.coe_val, h1, h1', Real.one_rpow,
-        one_mul, pow_one]
+      rw [gaussTerm_def, coe_mapBounded, coeff_map, IsScalarTower.coe_toAlgHom',
+        Subalgebra.algebraMap_apply, h1, h1', Real.one_rpow, one_mul, pow_one]
     have h := min_gaussTerm_mul_norm_le_intervalRing hpow hπ hc hr hs (mapBounded _ _ hπ hA' ξ)
       (m := 1) (fun a ↦ by
-        rw [coe_mapBounded, coeff_map, Subalgebra.coe_val, hmul, h1, h1', one_mul]) x
+        rw [coe_mapBounded, coeff_map, IsScalarTower.coe_toAlgHom', Subalgebra.algebraMap_apply,
+          hmul, h1, h1', one_mul]) x
     rwa [hterm, hterm, min_self, ← toIntervalRing_apply] at h
 
 /-- Multiplication by a distinguished element is a closed embedding of `B_[r,s]` into itself. -/
@@ -258,11 +260,12 @@ theorem IsDistinguished.isClosed_span_toIntervalRing (hξ : ξ.IsDistinguished) 
 /-- If the exponent `ρ` of `ξ` is smaller than `r` and `s`, then `ξ` is a unit of `B_[r,s]`. -/
 private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_lt (h : IsDistinguishedAt f c ρ ξ)
     (hρr : ρ < r) (hρs : ρ < s) : IsUnit (toIntervalRing hpow hπ hc hr hs hA' ξ) := by
-  have hρ := h.exponent_pos (apply_nonneg f _) (hA' _ (ξ.coeff 0).property) hc
+  have hρ := h.exponent_pos (apply_nonneg f _) (by simpa using hA' (ξ.coeff 0)) hc
   have h0 := h.map_coeff_zero_pos (apply_nonneg f _) hc.1 hρ.ne'
   have h1 := h.map_coeff_zero_lt_one hc.2 hρ.le
   have hT : ‖toIntervalRing hpow hπ hc hr hs hA' (teichmuller (ξ.coeff 0))‖ < c := by
-    rw [toIntervalRing_teichmuller, norm_teichmuller_intervalRing, ← h.map_coeff_zero_rpow]
+    rw [toIntervalRing_teichmuller, Subalgebra.algebraMap_apply,
+      norm_teichmuller_intervalRing, ← h.map_coeff_zero_rpow]
     exact max_lt (Real.rpow_lt_rpow_of_exponent_gt h0 h1 hρr)
       (Real.rpow_lt_rpow_of_exponent_gt h0 h1 hρs)
   -- `V [ξ₁]` is the dominant term of `ξ = [ξ₀] + V [ξ₁] + V ^ 2 y`, and its inverse is
@@ -300,7 +303,7 @@ private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_lt (h : IsDistinguish
 /-- If the exponent `ρ` of `ξ` is larger than `r` and `s`, then `ξ` is a unit of `B_[r,s]`. -/
 private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_gt (h : IsDistinguishedAt f c ρ ξ)
     (hrρ : r < ρ) (hsρ : s < ρ) : IsUnit (toIntervalRing hpow hπ hc hr hs hA' ξ) := by
-  have hρ := h.exponent_pos (apply_nonneg f _) (hA' _ (ξ.coeff 0).property) hc
+  have hρ := h.exponent_pos (apply_nonneg f _) (by simpa using hA' (ξ.coeff 0)) hc
   have h0 := h.map_coeff_zero_pos (apply_nonneg f _) hc.1 hρ.ne'
   have h1 := h.map_coeff_zero_lt_one hc.2 hρ.le
   obtain ⟨b, hb⟩ := h.isUnit_coeff_zero.exists_right_inv
@@ -317,7 +320,8 @@ private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_gt (h : IsDistinguish
     ⟨_, by simpa using (sum_verschiebung_pow_teichmuller_add ξ 1).symm⟩
   have hz : toIntervalRing hpow hπ hc hr hs hA' (teichmuller (ξ.coeff 0)) *
       algebraMap Wᵇ B (boundedTeichmuller _ _ hπ b) = 1 := by
-    rw [toIntervalRing_teichmuller, ← map_mul, ← map_mul, hb, map_one, map_one]
+    rw [toIntervalRing_teichmuller, Subalgebra.algebraMap_apply, ← map_mul, ← map_mul, hb,
+      map_one, map_one]
   rw [hy, map_add]
   refine NormedRing.isUnit_add_of_norm_inv_mul_lt_one (.mk _ _ hz ((mul_comm _ _).trans hz)) ?_
   rw [Units.inv_mk]

@@ -50,8 +50,8 @@ a localization at `S` is also a localization at `S.map (powMonoidHom n)` for `n 
 (`Submonoid.isLocalization_map_powMonoidHom`). The map of localizations induced by the `n`-th power
 map `x ↦ x ^ n` is again the `n`-th power map (`IsLocalization.toLocalizationMap_map_powMonoidHom`),
 so injectivity and surjectivity of this map pass from `R` to its localizations
-(`IsLocalization.injective_pow`, `IsLocalization.surjective_pow`), also for `n = 0`, where they say that `R` is trivial. No saturation
-of the submonoid is needed.
+(`IsLocalization.injective_pow`, `IsLocalization.surjective_pow`), also for `n = 0`, where they
+say that `R` is trivial. No saturation of the submonoid is needed.
 
 ## References
 

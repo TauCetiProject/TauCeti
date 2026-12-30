@@ -46,7 +46,7 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {p :
 variable
     (hq : Nat.card (ResidueField O) = p) (hv : v.Integers B)
     (hpow : IsPowMul f) (hπ : algebraMap O K (p : O) = 0)
-    (hB : ∀ a ∈ B, f a ≤ 1) (hf : ∀ a : B, f a = (v (algebraMap B K a) : ℝ))
+    (hB : ∀ a : B, f (algebraMap B K a) ≤ 1) (hf : ∀ a : B, f a = (v (algebraMap B K a) : ℝ))
     (hc : (c : ℝ) ∈ Set.Ioo 0 1) (hr : 0 < r) (hs : 0 < s) (hrs : r ≤ s)
     (hϖ : ϖ ≠ 0) (hϖ' : v (algebraMap B K ϖ) < 1)
     (h₁ : c ^ r⁻¹ ∈ Set.Ioo 0 1) (h₂ : c ^ s⁻¹ ∈ Set.Ioo 0 1)
@@ -64,7 +64,8 @@ theorem norm_toIntervalRing_bounds (x : RamifiedWittVector (p : O) B) :
     ‖algebraMap (_root_.WittVector p B) P (ringEquivWittVector hq x)‖ ^ s ≤ ‖ι x‖ ∧
       ‖ι x‖ ≤ ‖algebraMap (_root_.WittVector p B) P (ringEquivWittVector hq x)‖ ^ r := by
   have hc' : c < 1 := by exact_mod_cast hc.2
-  have he : (f : K → ℝ) ∘ B.val = fun a ↦ (v (algebraMap B K a) : ℝ) := funext hf
+  have he : (f : K → ℝ) ∘ IsScalarTower.toAlgHom O B K = fun a ↦ (v (algebraMap B K a) : ℝ) :=
+    funext fun a ↦ by simpa using hf a
   rw [toIntervalRing_apply, norm_algebraMap_intervalRing, WittVector.norm_algebraMap_intervalRing,
     coe_mapBounded, gaussNorm_map, gaussNorm_map]
   rw [he, gaussNorm_eq_gaussValuation_rpow_inv_rpow hq hv hc' hr,

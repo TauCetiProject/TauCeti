@@ -38,9 +38,9 @@ larger of the two monomials by the factor `c`, the value of `π`, and there is a
 * `TauCeti.RamifiedWittVector.norm_teichmullerMonomial`: `‖πⁱ [a]‖ = cⁱ max (f(a) ^ r, f(a) ^ s)`;
   `TauCeti.RamifiedWittVector.norm_teichmullerMonomial_natCast_sub_le_one_iff` says when a monomial
   `πⁱ⁻ᵐ [a]` lies in the unit ball.
-* `TauCeti.RamifiedWittVector.continuous_periodToIntervalRing`: the map `W_π(R) → B_[r,s]`, for an
-  algebra `R` whose image in `A` lies in `{f ≤ 1}`, is continuous for the `(π, [ϖ])`-adic topology if
-  `f(ϖ) < 1`.
+* `TauCeti.RamifiedWittVector.continuous_toIntervalRing`: the map `W_π(R) → B_[r,s]`, for an
+  algebra `R` whose image in `A` lies in `{f ≤ 1}`, is continuous for the `(π, [ϖ])`-adic topology
+  if `f(ϖ) < 1`.
 * `TauCeti.RamifiedWittVector.exists_norm_algebraMap_self_pow_mul_sub_sum_lt`: finite sums of
   elements `V ^ k [x_k]`, divided by powers of `π`, are dense, for every `A`.
 * `TauCeti.RamifiedWittVector.norm_teichmullerMonomial_le_norm_sum`: the norm of a finite sum of
@@ -223,23 +223,18 @@ section Period
 variable {R : Type*} [CommRing R] [Algebra O R] [Algebra R A] [IsScalarTower O R A]
   (hf : ∀ a, f (algebraMap R A a) ≤ 1)
 
-local notation "ι" => periodToIntervalRing hpow hπ hc hr hs hf
-
-/-- The map `W_π(R) → B_[r,s]` sends `[a]` to the Teichmüller monomial `[a]`. -/
-@[simp]
-theorem periodToIntervalRing_teichmuller (a : R) : ι (teichmuller a) = t 0 (algebraMap R A a) := by
-  simp [periodToIntervalRing_apply]
+local notation "ι" => toIntervalRing hpow hπ hc hr hs hf
 
 /-- The map `W_π(R) → B_[r,s]` sends `V ^ n [a]` to `V ^ n [a]`. -/
-theorem periodToIntervalRing_verschiebung_pow_teichmuller (n : ℕ) (a : R) :
+theorem toIntervalRing_verschiebung_pow_teichmuller (n : ℕ) (a : R) :
     ι ((verschiebung ^ n) (teichmuller a)) = algebraMap Wᵇ B ((V ^ n) (τ (algebraMap R A a))) := by
-  rw [periodToIntervalRing_apply, toIntervalRing_apply]
+  rw [toIntervalRing_apply]
   refine congrArg _ (Subtype.ext ?_)
   simp [map_verschiebung_pow]
 
 /-- **The map `W_π(R) → B_[r,s]` is continuous** for the `(π, [ϖ])`-adic topology if `f ϖ < 1`:
 both `π` and `[ϖ]` have topologically nilpotent images. -/
-theorem continuous_periodToIntervalRing [TopologicalSpace (RamifiedWittVector π R)] {ϖ : R}
+theorem continuous_toIntervalRing [TopologicalSpace (RamifiedWittVector π R)] {ϖ : R}
     (hI : IsAdic (Ideal.span {algebraMap O (RamifiedWittVector π R) π, teichmuller ϖ}))
     (hϖ : f (algebraMap R A ϖ) < 1) : Continuous ι := by
   have : IsTopologicalRing (W R) := hI ▸ (Ideal.span _).nonarchimedean.toIsTopologicalRing
@@ -252,12 +247,13 @@ theorem continuous_periodToIntervalRing [TopologicalSpace (RamifiedWittVector π
     refine ⟨n, fun y ↦ mem_ball_zero_iff.1 ?_⟩
     rw [map_mul, map_pow, mul_comm]
     exact hn (Set.mul_mem_mul rfl (mem_closedBall_zero_iff.2
-      (norm_periodToIntervalRing_le_one ..)))
+      (norm_toIntervalRing_le_one ..)))
   obtain ⟨n, hn⟩ := hsmall (z := algebraMap O (W R) π) <| by
     rw [AlgHom.commutes]
-    exact (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isTopologicallyNilpotent
+    exact
+      (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isTopologicallyNilpotent
   obtain ⟨m, hm⟩ := hsmall (z := teichmuller ϖ) <| tendsto_pow_atTop_nhds_zero_of_norm_lt_one <| by
-    rw [periodToIntervalRing_teichmuller, norm_teichmullerMonomial, zpow_zero, one_mul]
+    rw [toIntervalRing_teichmuller, norm_teichmuller_intervalRing]
     exact max_lt (Real.rpow_lt_one (apply_nonneg f _) hϖ hr)
       (Real.rpow_lt_one (apply_nonneg f _) hϖ hs)
   refine ⟨n + m, trivial, fun x hx ↦ ?_⟩
