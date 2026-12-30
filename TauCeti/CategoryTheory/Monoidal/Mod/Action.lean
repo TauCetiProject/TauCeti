@@ -9,6 +9,8 @@ public import Mathlib.CategoryTheory.Monoidal.Action.Opposites
 public import Mathlib.CategoryTheory.Monoidal.Opposite.Mon
 public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 public import TauCeti.CategoryTheory.Monoidal.Mod.InternalHom
+import Mathlib.CategoryTheory.Monad.Coequalizer
+import TauCeti.CategoryTheory.Monoidal.Mod.Free.Right
 
 /-!
 # Tensor actions on internal module categories
@@ -23,10 +25,12 @@ this is the multiplication `A ⊗ A ⟶ A` (`CategoryTheory.Mod.rightModMulHom`)
 
 Every right `A`-module is presented by free right modules: `M` is the coequalizer, in right
 `A`-modules, of the two morphisms `(M ⊗ A) ⊗ A ⇉ M ⊗ A` given by the action on `M` and the
-multiplication of `A` (`CategoryTheory.Mod.isColimitRightModSmulHomCofork`). No colimit
-assumptions are needed, since the underlying coequalizer is split by the unit of `A`. A functor
-that preserves this coequalizer and commutes with the action of `C` on free modules is thus
-recovered from its value on the regular module.
+multiplication of `A` (`CategoryTheory.Mod.isColimitRightModSmulHomCofork`). This is Beck's
+coequalizer of free algebras (`CategoryTheory.Monad.beckAlgebraCoequalizer`) for the monad
+`X ↦ X ⊗ A`, whose algebras are right `A`-modules
+(`TauCeti.freeRightModAdjunction_comparison_isEquivalence`), so no colimit assumptions are needed.
+A functor that preserves this coequalizer and commutes with the action of `C` on free modules is
+thus recovered from its value on the regular module.
 
 ## References
 
@@ -360,52 +364,40 @@ theorem rightModSmulHom_actionObj (X : C) (M : Mod Cᴹᵒᵖ (mop A)) :
 /-- A right `A`-module `M` is the coequalizer, in right `A`-modules, of the two morphisms of free
 right modules `(M ⊗ A) ⊗ A ⇉ M ⊗ A` given by the action of `A` on `M` and by the multiplication of
 `A`, through the action `rightModSmulHom M : M ⊗ A ⟶ M`. This is the canonical presentation of a
-module by free modules. -/
-def isColimitRightModSmulHomCofork (M : Mod Cᴹᵒᵖ (mop A)) :
+module by free modules: Beck's coequalizer `Monad.beckAlgebraCoequalizer` for the monad
+`X ↦ X ⊗ A`, transported along the equivalence between its algebras and right `A`-modules. -/
+noncomputable def isColimitRightModSmulHomCofork (M : Mod Cᴹᵒᵖ (mop A)) :
     IsColimit (Cofork.ofπ (rightModSmulHom M)
-      ((actionHomLeft_smul_rightModSmulHom M).trans (Category.assoc _ _ _).symm)) :=
-  Cofork.IsColimit.mk' _ fun s ↦ by
-    -- Work in `C` with the action `a : M ⊗ A ⟶ M` and the underlying morphism `p` of `s.π`.
-    let a : unmop M.X ⊗ A ⟶ unmop M.X := γ[mop A, M.X].unmop
-    let p : unmop M.X ⊗ A ⟶ unmop s.pt.X := s.π.hom.unmop
-    have hp : a ▷ A ≫ p = (α_ _ A A).hom ≫ unmop M.X ◁ μ[A] ≫ p := by
-      have h := congrArg (fun f ↦ f.hom.unmop) s.condition
-      simp only [Mod.comp_hom', unmop_comp, rightModLeftAction_actionHomLeft_hom,
+      ((actionHomLeft_smul_rightModSmulHom M).trans (Category.assoc _ _ _).symm)) := by
+  open TauCeti in
+  -- The comparison with algebras over `X ↦ X ⊗ A` sends the free right module `X ⊗ A` to the free
+  -- algebra on `X`; both have carrier `X ⊗ A` and action `(α_ X A A).hom ≫ X ◁ μ`.
+  let e (X : C) : (Monad.comparison (freeRightModAdjunction A)).obj (X ⊙ₗ regular (mop A)) ≅
+      (freeRightModAdjunction A).toMonad.free.obj X :=
+    Monad.Algebra.isoMk (Iso.refl (X ⊗ A)) (by
+      simp only [Iso.refl_hom, Monad.free_obj_a, freeRightModAdjunction_toMonad_μ_app,
+        freeRightModAdjunction_comparison_obj_a, rightModLeftAction_actionObj_smul]
+      exact ((Functor.map_id _ _ =≫ _).trans (Category.id_comp _)).trans (Category.comp_id _).symm)
+  have ha := freeRightModAdjunction_comparison_obj_a A M
+  -- The comparison is an equivalence, so it reflects the Beck coequalizer of `M`. The underlying
+  -- morphisms of `e` are identities, so the compatibilities hold on underlying morphisms of `C`,
+  -- up to the action of `M` (`ha`) and the multiplication of the monad.
+  apply isColimitOfIsColimitCoforkMap (Monad.comparison (freeRightModAdjunction A))
+  refine Cofork.isColimitOfIsos _ (Monad.beckAlgebraCoequalizer
+    ((Monad.comparison (freeRightModAdjunction A)).obj M)) _ (e _).symm (e _).symm (Iso.refl _)
+    ?_ ?_ ?_
+  all_goals ext
+  · exact ((Category.id_comp _).trans (congrArg (· ▷ A) ha.symm)).trans (Category.comp_id _).symm
+  · have h : ((Monad.comparison (freeRightModAdjunction A)).map
+        ((αₗ (unmop M.X) A (regular (mop A))).hom ≫ unmop M.X ⊴ₗ rightModMulHom A)).f =
+          (α_ (unmop M.X) A A).hom ≫ unmop M.X ◁ μ[A] := by
+      rw [freeRightModAdjunction_comparison_map_f, Mod.comp_hom', unmop_comp,
         rightModLeftAction_actionAssocIso_hom_hom, rightModLeftAction_actionHomRight_hom,
-        rightModMulHom_hom_unmop, Category.assoc] at h
-      exact h
-    have hs : (α_ _ A A).hom ≫ unmop M.X ◁ μ[A] ≫ p = p ▷ A ≫ γ[mop A, s.pt.X].unmop :=
-      rightModLeftAction_smul_comp_hom_unmop s.π
-    have ha : unmop M.X ◁ η[A] ≫ a = (ρ_ _).hom := by
-      have h := congrArg Quiver.Hom.unmop (ModObj.one_smul (M := mop A) M.X)
-      rw [unmop_comp] at h
-      exact h
-    -- The descent is `p` restricted along the unit `M ⟶ M ⊗ A`, a section of `a`.
-    have hl : a ≫ (ρ_ (unmop M.X)).inv ≫ unmop M.X ◁ η[A] ≫ p = p := by
-      rw [rightUnitor_inv_naturality_assoc, ← whisker_exchange_assoc, hp,
-        associator_naturality_right_assoc, ← whiskerLeft_comp_assoc, MonObj.mul_one]
-      simp
-    have hd : a ≫ (ρ_ (unmop M.X)).inv ≫ unmop M.X ◁ η[A] ≫ p =
-        ((ρ_ (unmop M.X)).inv ≫ unmop M.X ◁ η[A] ≫ p) ▷ A ≫ γ[mop A, s.pt.X].unmop := by
-      rw [hl, ← Category.assoc ((ρ_ _).inv), comp_whiskerRight_assoc, ← hs, comp_whiskerRight,
-        Category.assoc, associator_naturality_middle_assoc, ← whiskerLeft_comp_assoc,
-        MonObj.one_mul]
-      simp
-    refine ⟨Hom.mk' ((ρ_ (unmop M.X)).inv ≫ unmop M.X ◁ η[A] ≫ p).mop
-      (Quiver.Hom.unmop_inj hd), ?_, fun {m} hm ↦ ?_⟩
-    · ext
-      apply Quiver.Hom.unmop_inj
-      simp only [Cofork.π_ofπ, Mod.comp_hom', Mod.Hom.mk'_hom, unmop_comp, Quiver.Hom.unmop_mop,
-        rightModSmulHom_hom_unmop]
-      exact hl
-    · ext
-      apply Quiver.Hom.unmop_inj
-      have h : a ≫ m.hom.unmop = p := by
-        have h := congrArg (fun f ↦ f.hom.unmop) hm
-        simp only [Cofork.π_ofπ, Mod.comp_hom', unmop_comp, rightModSmulHom_hom_unmop] at h
-        exact h
-      simp only [Mod.Hom.mk'_hom, Quiver.Hom.unmop_mop]
-      rw [← h, reassoc_of% ha, Iso.inv_hom_id_assoc]
+        rightModMulHom_hom_unmop]
+      rfl
+    exact ((Category.id_comp _).trans
+      (h.trans (freeRightModAdjunction_toMonad_μ_app A _).symm)).trans (Category.comp_id _).symm
+  · exact ((Category.id_comp _).trans (Category.comp_id _)).trans ha
 
 end SmulHom
 
