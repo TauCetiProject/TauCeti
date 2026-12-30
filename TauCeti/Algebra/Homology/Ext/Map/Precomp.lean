@@ -19,7 +19,9 @@ instance the functor which forgets the module structure of a sheaf of modules.
 
 If `C` has enough injectives, the map is bijective in degree `0` for all `Y`, and
 `Extⁿ(Q, F I) = 0` for `I` injective and `n > 0`, then it is bijective in every degree. The functor
-`F` need not preserve injective objects.
+`F` need not preserve injective objects. The proof of this criterion adapts the one of Mathlib's
+`CategoryTheory.Functor.mapExt_bijective_of_preservesInjectiveObjects` by Nailin Guan to a functor
+that need not be fully faithful or preserve injective objects.
 
 ## Main declarations
 

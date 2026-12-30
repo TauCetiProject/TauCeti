@@ -18,8 +18,8 @@ This also holds after a morphism from the image sequence to another short exact 
 
 These results adapt `CategoryTheory.Sheaf.H.pullback_δ` and `CategoryTheory.Sheaf.H.map_pullback_δ`
 by the Tau Ceti contributors to objects of the sites. They use
-`CategoryTheory.Functor.mapExtPrecomp_comp` and `Ext.mapExactFunctor_extClass` by Nailin Guan,
-Jingting Wang and Joël Riou in Mathlib.
+`CategoryTheory.Functor.mapExtPrecomp_comp` by the Tau Ceti contributors, and
+`Ext.mapExactFunctor_extClass` by Nailin Guan, Jingting Wang and Joël Riou in Mathlib.
 -/
 
 public section
