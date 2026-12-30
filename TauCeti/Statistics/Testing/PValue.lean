@@ -38,8 +38,7 @@ mass of `μ` is larger than `1`.
 * `TauCeti.isPVar_iff_forall_lt_one`: for measures of mass at most `1`, it is enough to bound
   `μ {p ≤ u}` for `u < 1`.
 * `Measurable.isPVar_image_map_iff`: p-variables for the images of the null by a measurable map.
-* `TauCeti.IsEVar.measure_inv_le_le`, `TauCeti.IsEVar.isPVar_inv`: Markov's inequality for an
-  e-variable, as the level of a test and as the statement that its inverse is a p-variable.
+* `TauCeti.IsEVar.isPVar_inv`: the inverse of an e-variable is a p-variable, by Markov's inequality.
 * `TauCeti.IsPVar.lintegral_comp_le`: the integral of a nonincreasing function of a p-variable is at
   most its integral for the Lebesgue measure on `(0, ∞)`.
 * `TauCeti.IsPVar.isEVar_comp`: a nonincreasing function which vanishes on `(1, ∞]` and has integral
@@ -167,14 +166,7 @@ theorem IsPVar.comp {q : 𝓨 → ℝ≥0∞} {φ : 𝓧 → 𝓨} (hq : IsPVar 
 
 /-! ### Markov's inequality -/
 
-/-- **Markov's inequality** for an e-variable `X`: for a measure of the null, the event that `X` is
-at least `α⁻¹` has mass at most `α`. So rejecting the null on this event is a test of level `α`. -/
-theorem IsEVar.measure_inv_le_le (hX : IsEVar X S) (hμ : μ ∈ S) (α : ℝ≥0∞) :
-    μ {ω | α⁻¹ ≤ X ω} ≤ α := by
-  rw [← inv_inv α, ENNReal.le_inv_iff_mul_le, inv_inv, mul_comm]
-  exact (mul_meas_ge_le_lintegral hX.measurable α⁻¹).trans (hX.lintegral_le_one hμ)
-
-/-- The inverse of an e-variable is a p-variable. -/
+/-- **Markov's inequality**: the inverse of an e-variable is a p-variable. -/
 theorem IsEVar.isPVar_inv (hX : IsEVar X S) : IsPVar X⁻¹ S := by
   refine ⟨hX.measurable.inv, fun μ hμ u ↦ ?_⟩
   simpa only [Pi.inv_apply, ENNReal.inv_le_iff_inv_le] using hX.measure_inv_le_le hμ u
