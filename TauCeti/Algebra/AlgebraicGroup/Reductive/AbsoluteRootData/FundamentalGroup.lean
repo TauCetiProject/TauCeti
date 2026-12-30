@@ -83,6 +83,15 @@ theorem fundamentalGroupRepresentation_eq_torusGaloisAction :
       D.rootDatum.fundamentalGroupRepresentation D.torusGaloisAction :=
   (rfl)
 
+/-- An absolute Galois automorphism acts on the class of a coweight through the dual of its action
+on the root datum of the torus. -/
+@[simp]
+theorem fundamentalGroupRepresentation_mk (σ : Field.absoluteGaloisGroup k) (y : Y) :
+    D.fundamentalGroupRepresentation σ (Submodule.Quotient.mk y) =
+      Submodule.Quotient.mk (dualGaloisAction D.torusGaloisAction σ • y) := by
+  rw [fundamentalGroupRepresentation, RootPairing.fundamentalGroupRepresentation_mk,
+    dualGaloisRepresentation_apply]
+
 /-- **The Galois action on the based root datum induces the same action on the algebraic fundamental
 group** as the action on the cocharacters of the torus: the two differ by the Weyl group. -/
 theorem fundamentalGroupRepresentation_eq_galoisAction :
@@ -99,8 +108,7 @@ theorem fundamentalGroupRepresentation_eq_one_of_split (h : splitTorusCommHopfAl
     (FiniteTypeCommHopfAlgCat.quotient H D.torus)) : D.fundamentalGroupRepresentation = 1 := by
   refine MonoidHom.ext fun σ ↦ LinearMap.ext fun c ↦ ?_
   obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ c
-  rw [fundamentalGroupRepresentation, fundamentalGroupRepresentation_mk,
-    D.torusGaloisAction_eq_one_of_split_self h]
+  rw [fundamentalGroupRepresentation_mk, D.torusGaloisAction_eq_one_of_split_self h]
   simp
 
 /-! ### The projection from the cocharacters -/
@@ -142,8 +150,7 @@ theorem cocharacterToFundamentalGroup_cocharacterGaloisRepresentation
   obtain ⟨y, rfl⟩ := D.cocharacterEquiv.surjective y
   rw [← cocharacterEquiv_dualGaloisAction_torusGaloisAction_smul,
     cocharacterToFundamentalGroup_cocharacterEquiv, cocharacterToFundamentalGroup_cocharacterEquiv,
-    fundamentalGroupRepresentation, fundamentalGroupRepresentation_mk,
-    dualGaloisRepresentation_apply]
+    fundamentalGroupRepresentation_mk]
 
 /-- **The algebraic fundamental group of a group without roots**, such as a torus, is its
 cocharacter lattice. -/
@@ -159,6 +166,14 @@ theorem cocharacterToFundamentalGroup_bijective [IsEmpty ι] :
 root data of `G`. -/
 noncomputable def fundamentalGroupEquiv : D.fundamentalGroup ≃ₗ[ℤ] D'.fundamentalGroup :=
   (D.comparison D').fundamentalGroupEquiv
+
+/-- The canonical isomorphism sends the class of a coweight to the class of its image under the
+canonical equivalence of based root data. -/
+@[simp]
+theorem fundamentalGroupEquiv_mk (y : Y) :
+    D.fundamentalGroupEquiv D' (Submodule.Quotient.mk y) =
+      Submodule.Quotient.mk ((D.comparison D').coweightEquiv.symm y) := by
+  rw [fundamentalGroupEquiv, Equiv.fundamentalGroupEquiv_mk]
 
 variable {D D'} in
 /-- **Every conjugation of maximal tori induces the canonical isomorphism** of algebraic fundamental

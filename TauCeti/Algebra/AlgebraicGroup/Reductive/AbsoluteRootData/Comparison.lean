@@ -171,6 +171,7 @@ theorem characterMulAut_mem_absoluteWeylGroup_iff {f : D.rootDatum.Aut} :
   have hsmooth : Algebra.Smooth k H.obj := hH.1
   have hconn : ConnectedSpace (PrimeSpectrum (AlgebraicClosure k ⊗[k] H.obj)) :=
     hH.2.1.connectedSpace_algebraicClosureBaseChange
+  -- By definition, an automorphism acts on the weights through its weight map, which determines it.
   have hinj : Function.Injective (MulDistribMulAction.toMulAut D.characterDatum.Aut (Multiplicative
       (CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus)))) :=
     fun a b h ↦ Equiv.weightHom_injective _ <| LinearEquiv.ext fun m ↦

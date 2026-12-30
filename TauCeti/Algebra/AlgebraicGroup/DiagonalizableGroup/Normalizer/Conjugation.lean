@@ -83,8 +83,8 @@ variable (π) in
 theorem isConjugationEquiv_domCongr (u : X ≃* Y) :
     π.IsConjugationEquiv ((MonoidAlgebra.domCongrBialgEquiv R R u).toBialgHom.comp π) u :=
   ⟨1, by
-    rw [HopfAlgebra.pointConjugationAlgHom_one, AlgHom.comp_id]
-    rfl⟩
+    rw [HopfAlgebra.pointConjugationAlgHom_one, AlgHom.comp_id, comp_toAlgHom,
+      MonoidAlgebra.domCongrBialgEquiv_toAlgHom]⟩
 
 /-- If `u` is induced by conjugation by `g`, then `u⁻¹` is induced by conjugation by `g⁻¹`. -/
 theorem IsConjugationEquiv.symm {u : X ≃* Y} (h : π.IsConjugationEquiv ρ u) :
@@ -103,8 +103,9 @@ theorem IsConjugationEquiv.trans {u : X ≃* Y} {v : Y ≃* Z} (hu : π.IsConjug
   obtain ⟨h, hh⟩ := hv
   refine ⟨g * h, ?_⟩
   rw [HopfAlgebra.pointConjugationAlgHom_mul, ← AlgHom.comp_assoc, hh, AlgHom.comp_assoc, hg,
-    ← MonoidAlgebra.trans_domCongr_domCongr, ← AlgHom.comp_assoc]
-  rfl
+    ← MonoidAlgebra.trans_domCongr_domCongr]
+  exact AlgHom.ext fun x ↦ by
+    simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.trans_apply]
 
 end Groupoid
 
@@ -158,8 +159,8 @@ theorem IsConjugationEquiv.apply_mem_nontrivialAdjointWeights_iff {u : X ≃* Y}
   have hcomp : ρ.comp (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom =
       (MonoidAlgebra.domCongrBialgEquiv R R u).toBialgHom.comp π :=
     coe_toAlgHom_injective <| by
-      rw [comp_toAlgHom, HopfAlgebra.pointConjugationBialgEquiv_toAlgHom, hg]
-      rfl
+      rw [comp_toAlgHom, HopfAlgebra.pointConjugationBialgEquiv_toAlgHom, hg, comp_toAlgHom,
+        MonoidAlgebra.domCongrBialgEquiv_toAlgHom]
   rw [← Derivation.nontrivialAdjointWeights_comp_bialgEquiv
     (HopfAlgebra.pointConjugationBialgEquiv g), hcomp, Derivation.mem_nontrivialAdjointWeights,
     Derivation.mem_nontrivialAdjointWeights, Derivation.adjointWeightSpace_domCongr]

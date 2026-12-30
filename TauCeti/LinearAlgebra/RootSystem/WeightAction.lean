@@ -55,13 +55,6 @@ namespace Equiv
 variable {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
   (P : RootPairing ι R M N) (Q : RootPairing ι₂ R M₂ N₂)
 
-variable {P Q} in
-/-- The weight map of the inverse of an equivalence is the inverse of its weight map. -/
-theorem weightEquiv_symm (e : P.Equiv Q) :
-    (Equiv.symm P Q e).weightEquiv = e.weightEquiv.symm := by
-  ext x
-  simp
-
 /-- An equivalence of root pairings from its action on weights and on indices: a linear equivalence
 which carries roots to roots and coroot functionals to coroot functionals. In contrast to
 `RootPairing.Equiv.mk'`, neither finiteness nor spanning is assumed. -/

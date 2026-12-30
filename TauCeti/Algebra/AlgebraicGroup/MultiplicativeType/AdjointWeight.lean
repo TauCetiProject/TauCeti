@@ -33,6 +33,11 @@ For a maximal torus `T` of a reductive group and `K` an algebraic closure, the n
 weights are the absolute roots, and these are the Galois actions on the absolute roots and on the
 absolute Weyl group.
 
+It also compares two homomorphisms `T → G` and `T' → G` which both become diagonalizable over `K`.
+The isomorphisms between the characters of `T_K` and `T'_K` induced by conjugation by a `K`-point of
+`G` (`BialgHom.IsConjugationEquiv`) are preserved by `K ≃ₐ[k] K`, and they exist if `T_K` and `T'_K`
+are conjugate closed subgroups of `G_K`. The Weyl group is the case `T' = T`.
+
 ## Main definitions
 
 * `BialgHom.characterRestriction`: the restriction of functions on `G_K` to `T_K`, as a map to the
@@ -46,11 +51,14 @@ absolute Weyl group.
   fields.
 * `BialgHom.smul_mem_nontrivialAdjointWeights_iff`: the automorphisms of the splitting field permute
   the nontrivial adjoint weights.
+* `BialgHom.isConjugationEquiv_characterRestriction_iff`: the isomorphisms induced by conjugation in
+  terms of the `K`-points of `G`.
 * `BialgHom.exists_isConjugationEquiv_characterRestriction`: conjugate diagonalizable subgroups have
   isomorphic character groups, through an isomorphism induced by conjugation.
-* `BialgHom.IsConjugationEquiv.conj_toMulAut`: they preserve the isomorphisms induced by conjugation
-  between the characters of two tori.
-* `BialgHom.conj_toMulAut_mem_weylGroup`: they normalize the Weyl group.
+* `BialgHom.IsConjugationEquiv.conj_toMulAut`: the automorphisms of the splitting field preserve the
+  isomorphisms induced by conjugation between two character groups.
+* `BialgHom.conj_toMulAut_mem_weylGroup`: the automorphisms of the splitting field normalize the
+  Weyl group.
 
 ## References
 
@@ -231,6 +239,7 @@ theorem isConjugationEquiv_characterRestriction_iff
         BialgEquiv.symm_apply_apply, MonoidAlgebra.domCongrBialgEquiv_single]
     · simp only [BialgHom.comp_apply, BialgEquiv.coe_toBialgHom, ← hρ, ← hρ',
         BialgEquiv.symm_apply_apply]
+      rw [← MonoidAlgebra.domCongrBialgEquiv_toAlgHom] at hg
       exact congrArg ev' (AlgHom.congr_fun hg x)
   · rintro ⟨g, u, hu, hg⟩
     refine ⟨g, AlgHom.ext fun x ↦ (show Function.Injective ev' from ev'.injective) ?_⟩

@@ -274,6 +274,11 @@ theorem characterMulEquiv_injective : Function.Injective (D.characterMulEquiv D'
   LinearEquiv.ext fun x ↦ D'.characterEquiv.injective <| Additive.toMul.injective <| by
     rw [← D.characterMulEquiv_apply D', h, D.characterMulEquiv_apply D']
 
+/-- The isomorphism of characters attached to the identity is the identity. -/
+@[simp]
+theorem characterMulEquiv_refl : D.characterMulEquiv D (.refl ℤ X) = .refl _ :=
+  (D.characterMulEquiv_eq_iff D).mpr fun x ↦ by simp
+
 /-- The isomorphism of characters attached to a composite is the composite. -/
 theorem characterMulEquiv_trans {ι'' X'' Y'' : Type*} [AddCommGroup X''] [AddCommGroup Y'']
     (D'' : AbsoluteRootData H ι'' X'' Y'') (g : X ≃ₗ[ℤ] X') (g' : X' ≃ₗ[ℤ] X'') :
@@ -282,6 +287,7 @@ theorem characterMulEquiv_trans {ι'' X'' Y'' : Type*} [AddCommGroup X''] [AddCo
   (D.characterMulEquiv_eq_iff D'').mpr fun x ↦ by simp
 
 /-- The isomorphism of characters attached to the inverse is the inverse. -/
+@[simp]
 theorem characterMulEquiv_symm (g : X ≃ₗ[ℤ] X') :
     D'.characterMulEquiv D g.symm = (D.characterMulEquiv D' g).symm :=
   (D'.characterMulEquiv_eq_iff D).mpr fun x ↦ by
@@ -291,11 +297,12 @@ theorem characterMulEquiv_symm (g : X ≃ₗ[ℤ] X') :
 noncomputable def characterMulAut : (X ≃ₗ[ℤ] X) →* MulAut
     (CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus)) where
   toFun v := D.characterMulEquiv D v
-  map_one' := by ext1; simp [characterMulEquiv]
-  map_mul' _ _ := by ext1; simp [characterMulEquiv]
+  map_one' := D.characterMulEquiv_refl
+  map_mul' v w := D.characterMulEquiv_trans D D w v
 
 /-- The automorphism of the characters attached to `v` is the case `D' = D` of
 `TauCeti.AbsoluteRootData.characterMulEquiv`. -/
+@[simp]
 theorem characterMulAut_apply (v : X ≃ₗ[ℤ] X) :
     D.characterMulAut v = D.characterMulEquiv D v :=
   (rfl)
